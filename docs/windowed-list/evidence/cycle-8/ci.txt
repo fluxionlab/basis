@@ -1,0 +1,118 @@
+2db2b47 | bash scripts/ci.sh | excerpts from _build/w3-ci.log
+{'W1': 144, 'W2': 216, 'W2Width': 180, 'W2Pixel': 234, 'W3Commit': 306, 'W3Cancel': 306, 'W4Head': 54, 'W4Batch': 126}
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+Editor atom writes=1 unclassified=0 EditorRow::resolve
+Window edge readers checked, both viewport comparisons use the shared boundary
+Window size callback, supplied dimensions and both effective axes checked
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:2 ("window layout, scrolling, structure, size refresh and incarnation turnover") ok
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:218 ("window bounds and malformed scroll sources") ok
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:268 ("pixel edges at the viewport bottom") ok
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:294 ("pixel edges at both ends in both scroll directions") ok
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:358 ("pixel edges reproject on a scale change without another scroll") ok
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:373 ("anchor follows the first visible key on insertion and size changes") ok
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:419 ("window bottom stays aligned across density changes without resizing the column") ok
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:440 ("anchor clamp, predecessor fallback, no survivor and fresh scroll") ok
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:481 ("focus, scroll and native revision share one window decision") ok
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:542 ("off-screen edits follow the accepted source, never a slot") ok
+Total tests: 59, passed: 59, failed: 0.
+MoonBit discovery passed=59 failed=0 unknown=0
+K1/K2 W3Commit n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+K1/K2 W3Commit n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+K1/K2 W3Commit n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+K1/K2 W3Cancel n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+K1/K2 W3Cancel n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+K1/K2 W3Cancel n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+==> [5/7] Running isomorphic test suite on js backend...
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:2 ("window layout, scrolling, structure, size refresh and incarnation turnover") ok
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:218 ("window bounds and malformed scroll sources") ok
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:268 ("pixel edges at the viewport bottom") ok
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:294 ("pixel edges at both ends in both scroll directions") ok
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:358 ("pixel edges reproject on a scale change without another scroll") ok
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:373 ("anchor follows the first visible key on insertion and size changes") ok
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:419 ("window bottom stays aligned across density changes without resizing the column") ok
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:440 ("anchor clamp, predecessor fallback, no survivor and fresh scroll") ok
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:481 ("focus, scroll and native revision share one window decision") ok
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:542 ("off-screen edits follow the accepted source, never a slot") ok
+Total tests: 59, passed: 59, failed: 0.
+MoonBit discovery passed=59 failed=0 unknown=0
+K1/K2 W3Commit n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+K1/K2 W3Commit n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+K1/K2 W3Commit n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+K1/K2 W3Cancel n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+K1/K2 W3Cancel n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+K1/K2 W3Cancel n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:2 ("window layout, scrolling, structure, size refresh and incarnation turnover") ok
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:218 ("window bounds and malformed scroll sources") ok
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:268 ("pixel edges at the viewport bottom") ok
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:294 ("pixel edges at both ends in both scroll directions") ok
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:358 ("pixel edges reproject on a scale change without another scroll") ok
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:373 ("anchor follows the first visible key on insertion and size changes") ok
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:419 ("window bottom stays aligned across density changes without resizing the column") ok
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:440 ("anchor clamp, predecessor fallback, no survivor and fresh scroll") ok
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:481 ("focus, scroll and native revision share one window decision") ok
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:542 ("off-screen edits follow the accepted source, never a slot") ok
+Total tests: 59, passed: 59, failed: 0.
+MoonBit discovery passed=59 failed=0 unknown=0
+K1/K2 W3Commit n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+K1/K2 W3Commit n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+K1/K2 W3Commit n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+K1/K2 W3Cancel n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+K1/K2 W3Cancel n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+K1/K2 W3Cancel n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+JNI: 12 Java methods, 4 callbacks
+JNI: 12 Java methods, 4 callbacks
+JNI: 12 Java methods, 4 callbacks
+K1/K2 W3Commit n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+K1/K2 W3Commit n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+K1/K2 W3Commit n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+K1/K2 W3Cancel n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+K1/K2 W3Cancel n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+K1/K2 W3Cancel n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+Passed XCTest passed 13 of 13
+UIKit W3Commit n=32 scale=2 layouts=36 measures=0 scrolls=6 snapshots=5
+K1/K2 W3Commit n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+UIKit W3Commit n=1000 scale=2 layouts=36 measures=0 scrolls=6 snapshots=5
+K1/K2 W3Commit n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+UIKit W3Commit n=10000 scale=2 layouts=36 measures=0 scrolls=6 snapshots=5
+K1/K2 W3Commit n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+UIKit W3Cancel n=32 scale=2 layouts=36 measures=0 scrolls=6 snapshots=5
+K1/K2 W3Cancel n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+UIKit W3Cancel n=1000 scale=2 layouts=36 measures=0 scrolls=6 snapshots=5
+K1/K2 W3Cancel n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+UIKit W3Cancel n=10000 scale=2 layouts=36 measures=0 scrolls=6 snapshots=5
+K1/K2 W3Cancel n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+UIKit W3Commit n=32 scale=3 layouts=44 measures=0 scrolls=6 snapshots=5
+K1/K2 W3Commit n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+UIKit W3Commit n=1000 scale=3 layouts=44 measures=0 scrolls=6 snapshots=5
+K1/K2 W3Commit n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+UIKit W3Commit n=10000 scale=3 layouts=44 measures=0 scrolls=6 snapshots=5
+K1/K2 W3Commit n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+UIKit W3Cancel n=32 scale=3 layouts=44 measures=0 scrolls=6 snapshots=5
+K1/K2 W3Cancel n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+UIKit W3Cancel n=1000 scale=3 layouts=44 measures=0 scrolls=6 snapshots=5
+K1/K2 W3Cancel n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+UIKit W3Cancel n=10000 scale=3 layouts=44 measures=0 scrolls=6 snapshots=5
+K1/K2 W3Cancel n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+UIKit gesture drag=1 samples=141 batches=19 reused=10 first=17 offset=800.0
+C11 root=1 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1
+Passed XCTest passed 9 of 9
+C11 root=2 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1
+Passed XCTest passed 9 of 9
+==> Verifying failure propagation in an isolated fixture...
+Rejected window lost offscreen composition (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Commit record 'W3Commit n=32 step=3 action=965 offset=965 content=640,3088 rows=2:2:96:97:640:-869:2:2:2:-1:-1:1:110,105/10:5:868:97:640:-97:0:0:0:-1:-1:0:/11:6:965:96:640:0:0:0:0:-1:-1:0:/12:7:1061:97:640:96:0:0:0:-1:-1:0:/13:8:1158:96:640:193:0:0:0:-1:-1:0:/14:9:1254:97:640:289:0:0:0:-1:-1:0: work=1,0,10,9,6,3,3,6 stats=1,3,11,0,2,1,15,10,22,1184,2,28,7,7,10,0,0,9,0,0,1,6,0,0,0,0,0,0,0,3,0,7,7,0,32,11,10,6,10,3,11,9,31', expected 'W3Commit n=32 step=3 action=965 offset=965 content=640,3088 rows=2:2:96:97:640:-869:2:2:2:0:2:1:110,105/10:5:868:97:640:-97:0:0:0:-1:-1:0:/11:6:965:96:640:0:0:0:0:-1:-1:0:/12:7:1061:97:640:96:0:0:0:-1:-1:0:/13:8:1158:96:640:193:0:0:0:-1:-1:0:/14:9:1254:97:640:289:0:0:0:-1:-1:0: work=1,0,10,9,6,3,3,6 stats=1,3,11,0,2,1,15,10,22,1184,2,28,7,7,10,0,0,9,0,0,1,6,0,0,0,0,0,0,0,3,0,7,7,0,32,11,10,6,10,3,11,9,31'
+Rejected window dropped focused control (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Cancel record 'W3Cancel n=1000 step=4 action=-123 offset=869 content=640,96500 rows=10:5:772:97:640:-97:0:0:0:-1:-1:0:/11:6:869:96:640:0:0:0:0:-1:-1:0:/12:7:965:97:640:96:0:0:0:-1:-1:0:/13:8:1062:96:640:193:0:0:0:-1:-1:0:/14:9:1158:97:640:289:0:0:0:-1:-1:0: work=1,0,16,9,6,3,0,6 stats=1,3,11,0,3,7,18,16,29,1624,3,27,7,7,9,0,0,9,1,1,1,6,0,0,0,0,0,0,0,3,0,7,7,0,2000,30,16,6,10,2,11,42,2002', expected 'W3Cancel n=1000 step=4 action=-123 offset=869 content=640,96500 rows=2:2:0:97:640:-869:2:2:2:0:2:1:110,105/10:5:772:97:640:-97:0:0:0:-1:-1:0:/11:6:869:96:640:0:0:0:0:-1:-1:0:/12:7:965:97:640:96:0:0:0:-1:-1:0:/13:8:1062:96:640:193:0:0:0:-1:-1:0:/14:9:1158:97:640:289:0:0:0:-1:-1:0: work=1,0,16,9,6,3,0,6 stats=1,3,11,0,3,7,18,16,29,1624,3,27,7,7,9,0,0,9,1,1,1,6,0,0,0,0,0,0,0,3,0,7,7,0,2000,30,16,6,10,2,11,42,2002'
+Rejected window lost restored selection (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Commit record 'W3Commit n=10000 step=10 action=0 offset=0 content=640,965000 rows=2:18:0:97:640:0:4:0:0:-1:-1:0:20320/3:19:97:96:640:97:0:0:0:-1:-1:0:/4:20:193:97:640:193:0:0:0:-1:-1:0:/5:21:290:96:640:290:0:0:0:-1:-1:0: work=1,0,28,21,7,14,4,6 stats=1,8,25,0,6,8,37,28,56,3104,6,20,5,5,6,0,0,21,1,1,1,4,0,0,0,0,0,0,0,17,0,5,5,0,20000,83,29,6,10,1,2,97,20010', expected 'W3Commit n=10000 step=10 action=0 offset=0 content=640,965000 rows=2:18:0:97:640:0:4:1:1:-1:-1:0:20320/3:19:97:96:640:97:0:0:0:-1:-1:0:/4:20:193:97:640:193:0:0:0:-1:-1:0:/5:21:290:96:640:290:0:0:0:-1:-1:0: work=1,0,28,21,7,14,4,6 stats=1,8,25,0,6,8,37,28,56,3104,6,20,5,5,6,0,0,21,1,1,1,4,0,0,0,0,0,0,0,17,0,5,5,0,20000,83,29,6,10,1,2,97,20010'
+Rejected window restored deleted input (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Cancel record 'W3Cancel n=10000 step=16 action=0 offset=0 content=640,965000 rows=2:27:0:97:640:0:99:1:1:-1:-1:0:26087/3:28:97:96:640:97:0:0:0:-1:-1:0:/4:29:193:97:640:193:0:0:0:-1:-1:0:/5:30:290:96:640:290:0:0:0:-1:-1:0: work=1,0,49,30,9,21,4,6 stats=1,11,35,0,10,22,54,49,91,5120,10,20,5,5,6,0,0,30,3,1,1,4,0,0,2,0,0,0,0,26,0,5,5,0,39999,138,49,6,10,1,2,165,40020', expected 'W3Cancel n=10000 step=16 action=0 offset=0 content=640,965000 rows=2:27:0:97:640:0:0:0:0:-1:-1:0:/3:28:97:96:640:97:0:0:0:-1:-1:0:/4:29:193:97:640:193:0:0:0:-1:-1:0:/5:30:290:96:640:290:0:0:0:-1:-1:0: work=1,0,49,30,9,21,4,6 stats=1,11,35,0,10,22,54,49,91,5120,10,20,5,5,6,0,0,30,3,1,1,4,0,0,2,0,0,0,0,26,0,5,5,0,39999,138,49,6,10,1,2,165,40020'
+Rejected C11 stale editor tag on reentry (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Commit record 'W3Commit n=32 step=10 action=0 offset=0 content=640,3088 rows=2:2:0:97:640:0:4:1:1:-1:-1:0:20320/3:19:97:96:640:97:0:0:0:-1:-1:0:/4:20:193:97:640:193:0:0:0:-1:-1:0:/5:21:290:96:640:290:0:0:0:-1:-1:0: work=1,0,28,21,7,14,4,6 stats=1,8,25,0,6,8,37,28,56,3104,6,20,5,5,6,0,0,21,1,1,1,4,0,0,0,0,0,0,0,17,0,5,5,0,64,33,29,6,10,1,2,25,62', expected 'W3Commit n=32 step=10 action=0 offset=0 content=640,3088 rows=2:18:0:97:640:0:4:1:1:-1:-1:0:20320/3:19:97:96:640:97:0:0:0:-1:-1:0:/4:20:193:97:640:193:0:0:0:-1:-1:0:/5:21:290:96:640:290:0:0:0:-1:-1:0: work=1,0,28,21,7,14,4,6 stats=1,8,25,0,6,8,37,28,56,3104,6,20,5,5,6,0,0,21,1,1,1,4,0,0,0,0,0,0,0,17,0,5,5,0,64,33,29,6,10,1,2,25,62'
+Rejected UIKit cancellation retained preedit (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Cancel record 'W3Cancel n=32 step=6 action=-7 offset=0 content=960,4632 rows=2:2:0:146:960:0:3:2:2:0:2:1:110,105/3:10:146:144:960:146:0:0:0:-1:-1:0:/4:11:290:145:960:290:0:0:0:-1:-1:0:/5:12:435:144:960:435:0:0:0:-1:-1:0: work=0,0,19,12,6,6,0,6 stats=1,5,15,0,4,8,23,19,36,2008,4,20,5,5,6,0,0,12,1,1,1,4,0,0,0,0,0,0,0,8,0,5,5,0,64,22,20,6,10,1,2,18,62', expected 'W3Cancel n=32 step=6 action=-7 offset=0 content=960,4632 rows=2:2:0:146:960:0:3:0:0:-1:-1:1:/3:10:146:144:960:146:0:0:0:-1:-1:0:/4:11:290:145:960:290:0:0:0:-1:-1:0:/5:12:435:144:960:435:0:0:0:-1:-1:0: work=0,0,19,12,6,6,0,6 stats=1,5,15,0,4,8,23,19,36,2008,4,20,5,5,6,0,0,12,1,1,1,4,0,0,0,0,0,0,0,8,0,5,5,0,64,22,20,6,10,1,2,18,62'
+Rejected UIKit focus lost on move (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Commit record 'W3Commit n=1000 step=4 action=-123 offset=869 content=640,96500 rows=2:2:0:97:640:-869:2:2:2:0:2:0:110,105/10:5:772:97:640:-97:0:0:0:-1:-1:0:/11:6:869:96:640:0:0:0:0:-1:-1:0:/12:7:965:97:640:96:0:0:0:-1:-1:0:/13:8:1062:96:640:193:0:0:0:-1:-1:0:/14:9:1158:97:640:289:0:0:0:-1:-1:0: work=1,0,16,9,6,3,0,6 stats=1,3,11,0,3,7,18,16,29,1624,3,27,7,7,9,0,0,9,1,1,1,6,0,0,0,0,0,0,0,3,0,7,7,0,2000,30,16,6,10,2,11,42,2002', expected 'W3Commit n=1000 step=4 action=-123 offset=869 content=640,96500 rows=2:2:0:97:640:-869:2:2:2:0:2:1:110,105/10:5:772:97:640:-97:0:0:0:-1:-1:0:/11:6:869:96:640:0:0:0:0:-1:-1:0:/12:7:965:97:640:96:0:0:0:-1:-1:0:/13:8:1062:96:640:193:0:0:0:-1:-1:0:/14:9:1158:97:640:289:0:0:0:-1:-1:0: work=1,0,16,9,6,3,0,6 stats=1,3,11,0,3,7,18,16,29,1624,3,27,7,7,9,0,0,9,1,1,1,6,0,0,0,0,0,0,0,3,0,7,7,0,2000,30,16,6,10,2,11,42,2002'
+==> All basis CI gates passed.
+bash scripts/ci.sh  269.28s user 95.21s system 109% cpu 5:32.16 total
+exit=0
