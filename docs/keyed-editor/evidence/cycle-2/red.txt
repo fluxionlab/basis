@@ -1,0 +1,2 @@
+[fluxionlab/basis] test app/editor_batch_wbtest.mbt:2 ("batch membership follows final keys, including corrections after rejection") failed: src/app/editor_batch_wbtest.mbt:10:3-10:27@fluxionlab/basis FAILED: `false` is not true
+Total tests: 1, passed: 0, failed: 1.

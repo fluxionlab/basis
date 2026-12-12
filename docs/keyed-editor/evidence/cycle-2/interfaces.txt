@@ -1,0 +1,14 @@
+Finished. moon: ran 1 task, now up to date
+Finished. moon: ran 5 tasks, now up to date
+diff --git a/src/app/pkg.generated.mbti b/src/app/pkg.generated.mbti
+index 33e033a..40ee6e6 100644
+--- a/src/app/pkg.generated.mbti
++++ b/src/app/pkg.generated.mbti
+@@ -26,6 +26,7 @@ pub struct App {
+   // private fields
+ }
+ pub fn App::dispose(Self, &@text.TextMeasurer) -> Bool
++pub fn App::editor_branch(Self, EditorItem?) -> Bool
+ pub fn App::enqueue(Self, Bytes, from_submit? : Bool) -> Bool
+ pub fn App::flush(Self, &@text.TextMeasurer, (Bytes) -> Bool, copied? : () -> Int32) -> Bool
+ pub fn App::reconnect(Self, &@text.TextMeasurer, Int32, Double, Double, Double) -> Bool
