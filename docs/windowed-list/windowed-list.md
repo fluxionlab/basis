@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 1/3
-cycle: 4/10
+cycle: 5/10
 current-milestone: M-02
 milestones: 1/3
 risks: 3/5
-progress: W2–4完整组数(up): 0, 2, 0, 3 || 0, 0
+progress: W2–4完整组数(up): 0, 2, 0, 3 || 0, 0, 0
 reentries: 0
-next-step: M-02 S3 续修 WL-C4-01，确保窗口内外最宽行变化时内容尺寸与全量布局一致，三宿主复验 W2、W4 结构、增量和 G
+next-step: 复评：W2 连续两圈在末行尺寸边界退回，WL-C5-01 离屏接受正尺寸、对齐为零后入窗持续拒帧，见 evidence/cycle-5/accept.txt 与 FR-03；恢复点：M-02 S3 开放
 ```
 
 # Q-04 可编辑列表窗口化与系统滚动
