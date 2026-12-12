@@ -74,12 +74,17 @@ expect_failure 'article missing retry' 1 'incomplete A3' \
 sed '/^Adaptive A3 step=1 /s/scale=1000/scale=1250/' adaptive.txt > incomplete.txt
 expect_failure 'article refused font published' 1 'unexpected A3 frame' \
     python3 scripts/check-adaptive.py moon incomplete.txt
+# The C11 classifier verifies symbols in the object that produced this log.
+# Keep its symbol check enabled inside the isolated source fixture too.
+mkdir -p _build/hosts/editor
+cp ../hosts/editor/generated.o _build/hosts/editor/
 sed '/^Adaptive A3 step=1 /s/pool=4,2,3/pool=4,2,2/' ../hosts/editor/roundtrip.txt > incomplete.txt
 expect_failure 'article old presentation released' 1 'unexpected A3 frame' \
     python3 scripts/check-adaptive.py c11 incomplete.txt
 sed '/^A3 validation /s/invalid=[0-9]*/invalid=0/' ../hosts/editor/roundtrip.txt > incomplete.txt
 expect_failure 'article invalid scale not exercised' 1 'wrong A3 validation or baseline' \
     python3 scripts/check-adaptive.py c11 incomplete.txt
+rm _build/hosts/editor/generated.o
 sed '/^Adaptive A2 step=10 /s/flags=1 /flags=5 /' adaptive.txt > incomplete.txt
 expect_failure 'document refused tint published' 1 'unexpected A2 frame' \
     python3 scripts/check-adaptive.py moon incomplete.txt
