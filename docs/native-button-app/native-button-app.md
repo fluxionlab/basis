@@ -1,5 +1,5 @@
 ```text
-status: 立项中
+status: 实现中
 design-round: 0/3
 cycle: 0/6
 current-milestone: M-01
@@ -7,7 +7,7 @@ milestones: 0/3
 risks: 1/4
 progress: 第一根可运行组数(up): 0
 reentries: 0
-next-step: 待评审
+next-step: M-01 S1 第一根贯通 release 归档、真实 C11 往返与 iOS 双目标链接，模拟器 XCTest 点击系统按钮验证 CoreText 实际绘制和无下一帧退出。
 ```
 
 # 原生计数按钮
