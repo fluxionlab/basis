@@ -1,0 +1,57 @@
+moon 0 step=0 -> step=1 K2 A4 passed=0 failed=1 unknown=0 wrong A4 order
+moon 1 base=1 -> base=2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 presentation
+moon 1 calls=0 -> calls=2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 presentation
+moon 2 paint=1,3 -> paint=2,3 K2 A4 passed=0 failed=1 unknown=0 wrong A4 paint
+moon 3 candidate=4 -> candidate=2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 candidate or adoption
+moon 3 pool=4,2,3,1,1,0 -> pool=4,2,2,2,1,0 K2 A4 passed=0 failed=1 unknown=0 wrong A4 ownership
+moon 4 paint=2,4 -> paint=1,4 K2 A4 passed=0 failed=1 unknown=0 wrong A4 paint
+moon 4 work=2,18,2 -> work=2,36,2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 work
+moon 5 shown=2 -> shown=4 K2 A4 passed=0 failed=1 unknown=0 wrong A4 candidate or adoption
+moon 5 rows=16 -> rows=15 K2 A4 passed=0 failed=1 unknown=0 wrong A4 presentation
+moon 5 pool=2,0,2,0,0,1 -> pool=2,0,2,0,0,2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 ownership
+moon 7 pool=2,0,2,0,1,0 -> pool=2,0,2,0,0,0 K2 A4 passed=0 failed=1 unknown=0 wrong A4 ownership
+moon 8 paint=3,6 -> paint=3,7 K2 A4 passed=0 failed=1 unknown=0 wrong A4 paint
+moon 9 y=47 -> y=95 K2 A4 passed=0 failed=1 unknown=0 wrong A4 presentation
+moon 9 shown=0 -> shown=2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 candidate or adoption
+moon 9 native= -> missing= K2 A4 passed=0 failed=0 unknown=1 unknown A4 frame
+moon 10 clean=1 -> clean=0 K2 A4 passed=0 failed=0 unknown=1 incomplete A4 or exit 11
+moon 3 native=0,17,0,0 -> native=0,17,0,16 K2 A4 passed=0 failed=1 unknown=0 wrong A4 host work
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close median 0.687 s
+c11 0 step=0 -> step=1 K2 A4 passed=0 failed=1 unknown=0 wrong A4 order
+c11 1 base=1 -> base=2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 presentation
+c11 1 calls=0 -> calls=2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 presentation
+c11 2 paint=1,3 -> paint=2,3 K2 A4 passed=0 failed=1 unknown=0 wrong A4 paint
+c11 3 candidate=4 -> candidate=2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 candidate or adoption
+c11 3 pool=4,2,3,1,1,0 -> pool=4,2,2,2,1,0 K2 A4 passed=0 failed=1 unknown=0 wrong A4 ownership
+c11 4 paint=2,4 -> paint=1,4 K2 A4 passed=0 failed=1 unknown=0 wrong A4 paint
+c11 4 work=2,18,2 -> work=2,36,2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 work
+c11 5 shown=2 -> shown=4 K2 A4 passed=0 failed=1 unknown=0 wrong A4 candidate or adoption
+c11 5 rows=16 -> rows=15 K2 A4 passed=0 failed=1 unknown=0 wrong A4 presentation
+c11 5 pool=2,0,2,0,0,1 -> pool=2,0,2,0,0,2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 ownership
+c11 7 pool=2,0,2,0,1,0 -> pool=2,0,2,0,0,0 K2 A4 passed=0 failed=1 unknown=0 wrong A4 ownership
+c11 8 paint=3,6 -> paint=3,7 K2 A4 passed=0 failed=1 unknown=0 wrong A4 paint
+c11 9 y=47 -> y=95 K2 A4 passed=0 failed=1 unknown=0 wrong A4 presentation
+c11 9 shown=0 -> shown=2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 candidate or adoption
+c11 9 native= -> missing= K2 A4 passed=0 failed=0 unknown=1 unknown A4 frame
+c11 10 clean=1 -> clean=0 K2 A4 passed=0 failed=0 unknown=1 incomplete A4 or exit 11
+c11 3 native=0,17,0,0 -> native=0,17,0,16 K2 A4 passed=0 failed=1 unknown=0 wrong A4 host work
+K2 A4 c11 passed=11 failed=0 unknown=0 steps=0..9,close median 0.691 s
+ios 0 step=0 -> step=1 K2 A4 passed=0 failed=1 unknown=0 wrong A4 order
+ios 1 base=1 -> base=2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 presentation
+ios 1 calls=0 -> calls=2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 presentation
+ios 2 paint=1,3 -> paint=2,3 K2 A4 passed=0 failed=1 unknown=0 wrong A4 paint
+ios 3 candidate=4 -> candidate=2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 candidate or adoption
+ios 3 pool=4,2,3,1,1,0 -> pool=4,2,2,2,1,0 K2 A4 passed=0 failed=1 unknown=0 wrong A4 ownership
+ios 4 paint=2,4 -> paint=1,4 K2 A4 passed=0 failed=1 unknown=0 wrong A4 paint
+ios 4 work=2,18,2 -> work=2,36,2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 work
+ios 5 shown=2 -> shown=4 K2 A4 passed=0 failed=1 unknown=0 wrong A4 candidate or adoption
+ios 5 rows=16 -> rows=15 K2 A4 passed=0 failed=1 unknown=0 wrong A4 presentation
+ios 5 pool=2,0,2,0,0,1 -> pool=2,0,2,0,0,2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 ownership
+ios 7 pool=2,0,2,0,1,0 -> pool=2,0,2,0,0,0 K2 A4 passed=0 failed=1 unknown=0 wrong A4 ownership
+ios 8 paint=3,6 -> paint=3,7 K2 A4 passed=0 failed=1 unknown=0 wrong A4 paint
+ios 9 y=47 -> y=95 K2 A4 passed=0 failed=1 unknown=0 wrong A4 presentation
+ios 9 shown=0 -> shown=2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 candidate or adoption
+ios 9 native= -> missing= K2 A4 passed=0 failed=0 unknown=1 unknown A4 frame
+ios 10 clean=1 -> clean=0 K2 A4 passed=0 failed=0 unknown=1 incomplete A4 or exit 11
+ios 4 native=0,35,0,32 -> native=0,35,0,16 K2 A4 passed=0 failed=1 unknown=0 wrong A4 native work
+K2 A4 ios passed=11 failed=0 unknown=0 steps=0..9,close median 0.688 s

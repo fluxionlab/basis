@@ -27,10 +27,10 @@ M-02 S4，按[冻结 A4](evidence/d1/inputs.md)核验采纳、绘制、编辑排
 
 ## 工作者提案
 
-M-02 S3，产品检查点 `b254dda`、隔离夹具 `0ef442d`。gpt-6.3-astra High，活动约 27 分钟，用量无，新增付费 0。提请独立验收 A3，本步建议进度 A3–4 为 1/2。A4 未测，M-02 与 R-04 保持开放。没有复评、换量、编号要求取舍或方法偏离，未向主 agent 提问。
+M-02 S4，产品检查点 `ea12ef7`。gpt-6.3-astra High，活动约 16 分钟，用量无，新增付费 0。提请独立验收 K2 与 R-04，建议 A3–4 为 2/2，M-02 标为待审。无复评、换量、编号要求取舍或方法偏离，未向主 agent 提问。
 
-1. 预期 1 本机命中。[实际回放](evidence/cycle-5/frames.txt)和[样本说明](evidence/cycle-5/run.md)核对 A中文🙂 的 5 个 UTF-16 单元、三段字号与字重、非法边界及代理对。UIKit 实际字形来自 HelveticaNeue、PingFangSC-Semibold、AppleColorEmoji。显示和无障碍标签是全文，顺序保留。拒收仍为 16 点，重试才为 20 点，恢复 16 点。编辑字段与标题一致，检查边界、像素和读序。系统字号 XXXL 及 L 实测为 21.008、16 点，另查最大辅助字号。真机发声与 Android 设备未实测。
-2. 预期 2 命中。三后端 [A3 baseline](evidence/cycle-5/frames.txt) 固定文本 24×24，显式失效后对照真实树根、包装、文本和兄弟的全部冷解框与基线。顶边差 +4、−4、+4，测量次数 2、1、1。空闲求解统计和补丁归零，重复字号无多余求解、排版和下行。
-3. 预期 3 本机命中。[G](evidence/cycle-5/gates.txt) 退出 0、零警告，三后端各 80 项，XCTest 21、9、9 项。三后端、C11 和 UIKit 的 A1、A2、A3 各 12/0/0、19/0/0、8/0/0，每帧至多一次提交。拒收持有 3 份，重试降为 2，局部退出 6 次测量全部退役，关根无下一帧。门禁保留 121 个旧故障，新增 9 个。另验 [21 个日志变体](evidence/cycle-5/qualify.txt)、[92 个 JNI 错配](evidence/cycle-5/order.txt)、[所有权](evidence/cycle-5/owners.txt)和 [JUnit 4 项、桌面 JNI 三组各 32 轮](evidence/cycle-5/java.txt)。[同类普查及先红后绿](evidence/cycle-5/run.md)覆盖大字号遮挡、局部摘除后直接重连、提交期字号回调和隔离夹具缺对象。Android 工程、设备测试和强制 CI 入口已接入。本机缺 SDK、NDK、Gradle、adb 和设备，Android 设备、双端真机及远程作业按 Q-10 移交。
+1. 预期 1 本机命中。[同源记录](evidence/cycle-6/frames.txt)和[计数方法](evidence/cycle-6/run.md)覆盖确认前后采纳与实际绘制，P 重绘与切换强调色时没有新测量、求解或编辑排版。拒收候选 4 仍展示旧池 2，重试采纳 Q，再换池为新池 2。UIKit 检查 CTLine 身份和图层像素，累计 3 次采纳、6 次绘制，编辑排版在重试时 16 增至 32。各行编辑内容与位置保持。
+2. 预期 2 命中。旧池换代时 Q 消失，P 仅靠在途绘制存活，末次使用后结清。新池 R 保持到局部卸载、关根后结束绘制，无下一帧。补验拒收后双读者与直接关根、移除及换池。先红后绿与同类分析见[候选登记](evidence/cycle-6/candidate-red.txt)、[测试弱引用](evidence/cycle-6/weak-red.txt)和[复跑说明](evidence/cycle-6/run.md)。[UIKit 隔离反例](evidence/cycle-6/ios-faults.txt)分别忽略在途使用和跳过绘制，真实失败，复原后通过。
+3. 预期 3 本机命中。[完整 G](evidence/cycle-6/gates.txt)零警告退出 0，三后端各 82 项，XCTest 22、9、9 项。三后端、C11 和 UIKit 各 A1–4 为 12/19/8/11 项通过，无失败和未知，[逐帧对照](evidence/cycle-6/cross.txt)每路 46 帧一致。保留 130 项旧故障，新增 10 项均被拒。另验[54 项变体](evidence/cycle-6/qualify.txt)、[C11 宿主插桩](evidence/cycle-6/c11.txt)、[JUnit 与桌面 JNI](evidence/cycle-6/java.txt)。Android 工程、设备测试和强制作业同步。本机缺 Android 工具链、设备，真机与远程作业按[Q-10 交接](evidence/cycle-6/run.md)追验。
 
-若独立验收通过，建议 M-02 S4 按[冻结 A4](evidence/d1/inputs.md)核对重绘和纯色沿用 P、拒收后重试 Q、换池 R、旧池和卸载后的末次绘制。分列采纳、绘制和系统编辑排版，复验 A1–3 与 G，供判断 R-04。预计 S4 工作 30 分钟，独立验收 8 分钟。
+若独立复验通过，建议进入 M-03 S5。按[冻结 A5](evidence/d1/inputs.md)验证真实图片解码与明确占位、坏数据及拒收后重试、首行变高时锚点和边界。换图与回收后读序含实际插图，复跑 K1、K2、G。预计 S5 工作 35 分钟，验收 8 分钟。
