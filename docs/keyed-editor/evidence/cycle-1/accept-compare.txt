@@ -1,0 +1,11 @@
+native matches archived replay, 21/21
+js matches archived replay, 21/21
+wasm-gc matches archived replay, 21/21
+C11 matches archived replay, 21/21
+path 0 matched order, commit bound, identity counts and input pre/post retry for 7 observations
+path 1 matched order, commit bound, identity counts and input pre/post retry for 7 observations
+path 2 matched order, commit bound, identity counts and input pre/post retry for 4 observations
+rejected row 3 base=1 => base=2 exit 1
+rejected row 12 edit=3,1,1 => edit=2,1,1 exit 1
+rejected row 4 work=1,2,0 => work=1,2,1 exit 1
+rejected row 20 clean=1 => clean=0 exit 1
