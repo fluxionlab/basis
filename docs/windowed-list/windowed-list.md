@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 1/3
-cycle: 6/13
+cycle: 7/13
 current-milestone: M-02
 milestones: 1/3
 risks: 3/5
-progress: W2–4完整组数(up): 0, 2, 0, 3 || 0, 0, 0
+progress: W2–4完整组数(up): 0, 2, 0, 3 || 0, 0, 0, 1
 reentries: 0
-next-step: M-02 S3 续修 WL-C5-01，合法行尺寸的两轴物理边界在初挂、刷新、移动、滚动及变密度后均可正确提交，补齐三宿主 K1/K2 对照与 G
+next-step: M-02 S4a 按 W3 验收内存、C11、UIKit 的提交和取消两分支，离屏保焦、换代恢复与删除重插隔离，逐帧核对 K1、K2 并纳入 G
 ```
 
 # Q-04 可编辑列表窗口化与系统滚动

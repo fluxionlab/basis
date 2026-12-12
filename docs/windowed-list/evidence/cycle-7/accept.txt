@@ -1,0 +1,266 @@
+c7 独立验收。_build/verify-wl-c7/basis 为 git clone --no-local 的干净检出。
+git diff --exit-code cefb03c HEAD -- src platforms scripts 退出 0。
+三个 DIR 环境变量指原仓依赖。bash scripts/ensure-deps.sh、bash scripts/update-mbti.sh、git diff --exit-code 均退出 0。
+e0ea41a9a79c11081acdbe708b858139d459106c
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+Finished. moon: ran 24 tasks, now up to date
+Finished. moon: ran 5 tasks, now up to date
+interfaces exit 0
+
+历史反例。git archive 3ab27f9 的 src、moon.mod、moon.work、README.mbt.md，在单独 red 副本运行 c7 的 replay.sh。
+[fluxionlab/basis] test app/pixel_probe_wbtest.mbt:2 ("nominal row size reaches physical extent boundary") failed: src/app/pixel_probe_wbtest.mbt:31:3-31:24@fluxionlab/basis FAILED: `15 != 0`
+[fluxionlab/basis] test app/review_wbtest.mbt:2 ("first commit and scale transition of a subpixel editor") failed: src/app/review_wbtest.mbt:32:3-32:24@fluxionlab/basis FAILED: `5 != 0`
+[fluxionlab/basis] test app/pixel_probe_wbtest.mbt:2 ("nominal row size reaches physical extent boundary") failed: src/app/pixel_probe_wbtest.mbt:31:3-31:24@fluxionlab/basis FAILED: `15 != 0`
+[fluxionlab/basis] test app/review_wbtest.mbt:2 ("first commit and scale transition of a subpixel editor") failed: src/app/review_wbtest.mbt:32:3-32:24@fluxionlab/basis FAILED: `5 != 0`
+[fluxionlab/basis] test app/pixel_probe_wbtest.mbt:2 ("nominal row size reaches physical extent boundary") failed: src/app/pixel_probe_wbtest.mbt:31:3-31:24@fluxionlab/basis FAILED: `15 != 0`
+[fluxionlab/basis] test app/review_wbtest.mbt:2 ("first commit and scale transition of a subpixel editor") failed: src/app/review_wbtest.mbt:32:3-32:24@fluxionlab/basis FAILED: `5 != 0`
+c5 replay exit 2
+
+依次 bash docs/windowed-list/evidence/ 下列脚本。动作 103 只把 W2 的 299 改成 0.125。
+cycle-7/replay start Sat Dec 12 23:19:22 CST 2026
+cycle-7/replay exit 0 Sat Dec 12 23:19:26 CST 2026
+cycle-7/mixed start Sat Dec 12 23:19:26 CST 2026
+mixed frames=576 cold failures=0
+mixed frames=576 cold failures=0
+mixed frames=576 cold failures=0
+cycle-7/mixed exit 0 Sat Dec 12 23:19:29 CST 2026
+cycle-4/run-anchor-probe start Sat Dec 12 23:19:29 CST 2026
+movement and deletion trials=2304
+movement and deletion trials=2304
+movement and deletion trials=2304
+cycle-4/run-anchor-probe exit 0 Sat Dec 12 23:19:31 CST 2026
+cycle-7/action103 start Sat Dec 12 23:19:31 CST 2026
+K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161 widthReads=53 widthUpdates=157
+K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001 widthReads=145 widthUpdates=4048
+K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001 widthReads=177 widthUpdates=40082
+K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161 widthReads=53 widthUpdates=157
+K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001 widthReads=145 widthUpdates=4048
+K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001 widthReads=177 widthUpdates=40082
+Passed XCTest passed 13 of 13
+BasisWindow mode=2 scale=2 W2 n=32 step=5 action=-104 offset=343 content=640,3212 rows=32:6:220:97:1:-123:0/2:2:317:97:640:-26:0/3:3:414:96:640:71:0/4:4:510:97:640:167:0/5:5:607:96:640:264:0 work=1,0,23,6,5,1,1,5 stats=1,1,6,0,5,19,18,23,36,2104,5,24,6,6,8,0,0,6,4,1,1,5,0,0,1,2,0,0,0,1,0,6,6,0,130,32,29,5,8,2,2,27,116 native=9,0,0,0,1,3
+BasisWindow mode=0 scale=3 W2 n=32 step=5 action=-104 offset=515 content=960,4818 rows=32:6:330:146:1:-185:0/2:2:476:145:960:-39:0/3:3:621:144:960:106:0/4:4:765:146:960:250:0/5:5:911:144:960:396:0 work=1,0,23,6,5,1,1,5 stats=1,1,6,0,5,19,18,23,36,2104,5,24,6,6,8,0,0,6,4,1,1,5,0,0,1,2,0,0,0,1,0,6,6,0,130,32,29,5,8,2,2,27,116 native=12,0,0,0,1,3
+K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161 widthReads=53 widthUpdates=157
+K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001 widthReads=145 widthUpdates=4048
+K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001 widthReads=177 widthUpdates=40082
+K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161 widthReads=53 widthUpdates=157
+K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001 widthReads=145 widthUpdates=4048
+K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001 widthReads=177 widthUpdates=40082
+cycle-7/action103 exit 0 Sat Dec 12 23:20:13 CST 2026
+ci start Sat Dec 12 23:20:13 CST 2026
+ci exit 0 Sat Dec 12 23:25:31 CST 2026
+native hidden/retry 36 initial/scale/repair 12 fail=0
+js hidden/retry 36 initial/scale/repair 12 fail=0
+wasm-gc hidden/retry 36 initial/scale/repair 12 fail=0
+
+统一门禁 bash scripts/ci.sh 只在上述模拟器检查退出后启动。复算所有 K1/K2 汇总行。
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+Window edge readers checked, both viewport comparisons use the shared boundary
+Window size callback, supplied dimensions and both effective axes checked
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+Physical floor frames=180
+Single-axis cases=48
+Total tests: 57, passed: 57, failed: 0.
+K1/K2 W2Pixel n=32 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=57 projected=54 indexed=164 widthReads=48 widthUpdates=140
+K1/K2 W2Pixel n=1000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=110 projected=54 indexed=5004 widthReads=135 widthUpdates=3068
+K1/K2 W2Pixel n=10000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=145 projected=54 indexed=50004 widthReads=162 widthUpdates=30106
+==> [5/7] Running isomorphic test suite on js backend...
+Physical floor frames=180
+Single-axis cases=48
+Total tests: 57, passed: 57, failed: 0.
+K1/K2 W2Pixel n=32 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=57 projected=54 indexed=164 widthReads=48 widthUpdates=140
+K1/K2 W2Pixel n=1000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=110 projected=54 indexed=5004 widthReads=135 widthUpdates=3068
+K1/K2 W2Pixel n=10000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=145 projected=54 indexed=50004 widthReads=162 widthUpdates=30106
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+Physical floor frames=180
+Single-axis cases=48
+Total tests: 57, passed: 57, failed: 0.
+K1/K2 W2Pixel n=32 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=57 projected=54 indexed=164 widthReads=48 widthUpdates=140
+K1/K2 W2Pixel n=1000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=110 projected=54 indexed=5004 widthReads=135 widthUpdates=3068
+K1/K2 W2Pixel n=10000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=145 projected=54 indexed=50004 widthReads=162 widthUpdates=30106
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+K1/K2 W2Pixel n=32 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=57 projected=54 indexed=164 widthReads=48 widthUpdates=140
+K1/K2 W2Pixel n=1000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=110 projected=54 indexed=5004 widthReads=135 widthUpdates=3068
+K1/K2 W2Pixel n=10000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=145 projected=54 indexed=50004 widthReads=162 widthUpdates=30106
+Passed XCTest passed 13 of 13
+UIKit W2Pixel n=32 scale=2 layouts=16 measures=0 scrolls=2
+K1/K2 W2Pixel n=32 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=57 projected=54 indexed=164 widthReads=48 widthUpdates=140
+UIKit W2Pixel n=1000 scale=2 layouts=16 measures=0 scrolls=2
+K1/K2 W2Pixel n=1000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=110 projected=54 indexed=5004 widthReads=135 widthUpdates=3068
+UIKit W2Pixel n=10000 scale=2 layouts=16 measures=0 scrolls=2
+K1/K2 W2Pixel n=10000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=145 projected=54 indexed=50004 widthReads=162 widthUpdates=30106
+UIKit W2Pixel n=32 scale=3 layouts=26 measures=0 scrolls=2
+K1/K2 W2Pixel n=32 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=57 projected=54 indexed=194 widthReads=48 widthUpdates=140
+UIKit W2Pixel n=1000 scale=3 layouts=26 measures=0 scrolls=2
+K1/K2 W2Pixel n=1000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=110 projected=54 indexed=6002 widthReads=135 widthUpdates=3068
+UIKit W2Pixel n=10000 scale=3 layouts=26 measures=0 scrolls=2
+K1/K2 W2Pixel n=10000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=145 projected=54 indexed=60002 widthReads=162 widthUpdates=30106
+Passed XCTest passed 9 of 9
+Passed XCTest passed 9 of 9
+==> Verifying failure propagation in an isolated fixture...
+Rejected window collapsed pixel height (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W2Pixel record 'W2Pixel n=32 step=7 action=-119 offset=247 content=640,3116 rows=32:6:220:0:1:-27:0/2:2:221:97:640:-26:0/3:3:318:96:640:71:0/4:4:414:97:640:167:0/5:5:511:96:640:264:0 work=1,0,29,6,5,1,0,5 stats=1,1,6,0,6,25,20,29,43,2544,6,24,6,6,8,0,0,6,5,1,1,5,0,0,1,3,0,0,0,1,0,6,6,0,161,37,34,5,8,2,2,32,122', expected 'W2Pixel n=32 step=7 action=-119 offset=247 content=640,3116 rows=32:6:220:1:1:-27:0/2:2:221:97:640:-26:0/3:3:318:96:640:71:0/4:4:414:97:640:167:0/5:5:511:96:640:264:0 work=1,0,29,6,5,1,0,5 stats=1,1,6,0,6,25,20,29,43,2544,6,24,6,6,8,0,0,6,5,1,1,5,0,0,1,3,0,0,0,1,0,6,6,0,161,37,34,5,8,2,2,32,122'
+Rejected window missing subpixel tail (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W2Pixel record 'W2Pixel n=1000 step=10 action=-3 offset=96193 content=640,96433 rows=995:7:96046:96:640:-147:0/996:8:96142:97:640:-51:0/997:9:96239:96:640:46:0/998:10:96335:97:640:142:0 work=1,0,35,11,5,6,5,5 stats=1,2,11,0,8,31,29,35,55,3240,8,23,6,6,7,0,0,11,7,1,1,5,0,0,1,5,0,0,0,6,0,6,6,0,5003,100,49,5,8,1,996,129,3058', expected 'W2Pixel n=1000 step=10 action=-3 offset=96193 content=640,96433 rows=995:7:96046:96:640:-147:0/996:8:96142:97:640:-51:0/997:9:96239:96:640:46:0/998:10:96335:97:640:142:0/999:11:96432:1:1:239:0 work=1,0,35,11,5,6,5,5 stats=1,2,11,0,8,31,29,35,55,3240,8,23,6,6,7,0,0,11,7,1,1,5,0,0,1,5,0,0,0,6,0,6,6,0,5003,100,49,5,8,1,996,129,3058'
+Rejected raw window edge bypass (exit 1): Unknown window edge use: /Users/draco/Work/fluxionlab/basis/main/_build/verify-wl-c7/basis/_build/negative.2URbDT/src/app/editor_window.mbt:313:18 [('EditorWindow::index_items', 'let mut bottom = self.edge(start)'), ('EditorWindow::index_items', 'if i >= end && bottom == self.edge(i) {'), ('EditorWindow::index_items', 'let old_top = self.edge(self.first)'), ('EditorWindow::index_items', 'self.edge(self.first) != old_top ||'), ('EditorWindow::index_items', 'let top = editor_pixels(self.edge(j), scale)'), ('EditorWindow::index_items', 'let last = editor_pixels(self.edge(j + 1), scale) - 1'), ('EditorWindow::select', 'let extent = editor_pixels(self.edge(n), scale) / scale'), ('EditorWindow::select', 'editor_pixels(self.edge(i), scale)'), ('EditorWindow::select', 'while end < n && self.edge(end) < self.offset + viewport {'), ('EditorWindow::children', 'let height = self.edge(end) - self.edge(start)'), ('EditorWindow::children', 'let height = self.edge(end) - self.edge(start)')]
+Rejected raw window width bypass (exit 1): Unknown editor size use: /Users/draco/Work/fluxionlab/basis/main/_build/verify-wl-c7/basis/_build/negative.2URbDT/src/app/editor_window.mbt:24:3 [('EditorWindow::index_items', 'self.index[j].supplied'), ('EditorWindow::index_items', 'index.push(IndexedEditor::{ supply, supplied, width, height, bottom, })'), ('EditorWindow::span_width', 'self.index[i].supplied.0')]
+Rejected raw window height bypass (exit 1): Unknown editor size use: /Users/draco/Work/fluxionlab/basis/main/_build/verify-wl-c7/basis/_build/negative.2URbDT/src/app/editor_window.mbt:159:9 [('EditorWindow::index_items', 'guard supplied.0 > 0 &&'), ('EditorWindow::index_items', 'supplied.0.is_finite() &&'), ('EditorWindow::index_items', 'supplied.1 > 0 &&'), ('EditorWindow::index_items', 'supplied.1.is_finite() else {'), ('EditorWindow::index_items', 'let width = supplied.0.max(pixel)'), ('EditorWindow::index_items', 'let height = supplied.1'), ('EditorWindow::index_items', 'index.push(IndexedEditor::{ supply, supplied, width, height, bottom, })')]
+Rejected UIKit collapsed pixel width (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W2Pixel record 'W2Pixel n=32 step=5 action=-104 offset=343 content=640,3212 rows=32:6:220:97:0:-123:0/2:2:317:97:640:-26:0/3:3:414:96:640:71:0/4:4:510:97:640:167:0/5:5:607:96:640:264:0 work=1,0,23,6,5,1,1,5 stats=1,1,6,0,5,19,18,23,36,2104,5,24,6,6,8,0,0,6,4,1,1,5,0,0,1,2,0,0,0,1,0,6,6,0,130,32,29,5,8,2,2,27,116', expected 'W2Pixel n=32 step=5 action=-104 offset=343 content=640,3212 rows=32:6:220:97:1:-123:0/2:2:317:97:640:-26:0/3:3:414:96:640:71:0/4:4:510:97:640:167:0/5:5:607:96:640:264:0 work=1,0,23,6,5,1,1,5 stats=1,1,6,0,5,19,18,23,36,2104,5,24,6,6,8,0,0,6,4,1,1,5,0,0,1,2,0,0,0,1,0,6,6,0,130,32,29,5,8,2,2,27,116'
+==> All basis CI gates passed.
+W1 {32: 48, 1000: 48, 10000: 48} total 144
+W2 {32: 72, 1000: 72, 10000: 72} total 216
+W2Pixel {32: 78, 1000: 78, 10000: 78} total 234
+W2Width {32: 60, 1000: 60, 10000: 60} total 180
+W4Batch {32: 42, 1000: 42, 10000: 42} total 126
+W4Head {32: 18, 1000: 18, 10000: 18} total 54
+
+独立负例，在 probe 副本只修改 src/app/editor_window.mbt。
+1. style 内经 let bad = item.supplied 将 item.height 改用 bad.1。moon check --target native src/app 通过后运行 python3 scripts/check-editor-writer.py。
+2. 还原后将 let pixel = 1.0 / scale 替换为 let pixel = 0.5，运行 moon test src/app/editor_pixel_wbtest.mbt --target native。其后还原并重跑二者。
+Finished. moon: ran 22 tasks, now up to date
+Editor atom writes=1 unclassified=0 EditorRow::resolve
+Window edge readers checked, both viewport comparisons use the shared boundary
+Unknown editor size use: _build/verify-wl-c7/probe/src/app/editor_window.mbt:24:3 [('EditorWindow::index_items', 'self.index[j].supplied'), ('EditorWindow::index_items', 'index.push(IndexedEditor::{ supply, supplied, width, height, bottom, })'), ('EditorWindow::style', 'let bad = item.supplied')]
+raw height via style alias rc=1
+[fluxionlab/basis] test app/editor_pixel_wbtest.mbt:5 ("physical floor on each axis precedes every cumulative edge") failed: src/app/editor_pixel_wbtest.mbt:52:11-52:54@fluxionlab/basis FAILED: `false` is not true
+[fluxionlab/basis] test app/editor_pixel_wbtest.mbt:94 ("retained supplies survive resize, rejected frame, branch, and repair") failed: src/app/editor_pixel_wbtest.mbt:137:3-137:50@fluxionlab/basis FAILED: `Some(13.5) != Some(13.333333333333334)`
+diff:
+Some(-13.5 +13.333333333333334)
+[fluxionlab/basis] test app/editor_pixel_wbtest.mbt:179 ("reject invalid source dimensions before applying the pixel minimum") failed: src/app/editor_pixel_wbtest.mbt:211:7-211:81@fluxionlab/basis FAILED: `(0.6666666666666666, 0.6666666666666666) != (0.3333333333333333, 0.3333333333333333)`
+diff:
+-(0.6666666666666666, 0.6666666666666666)
++(0.3333333333333333, 0.3333333333333333)
+[fluxionlab/basis] test app/editor_pixel_wbtest.mbt:220 ("a single narrow axis on first mount or tail entry never stalls a retry") failed: src/app/editor_pixel_wbtest.mbt:253:11-253:54@fluxionlab/basis FAILED: `false` is not true
+Total tests: 4, passed: 0, failed: 4.
+forced 2x floor after 3x switch rc=2
+Editor atom writes=1 unclassified=0 EditorRow::resolve
+Window edge readers checked, both viewport comparisons use the shared boundary
+Window size callback, supplied dimensions and both effective axes checked
+Physical floor frames=180
+Single-axis cases=48
+Total tests: 4, passed: 4, failed: 0.
+
+独立正例，在同一干净源的副本 probe 新增 src/app/verify_cross_wbtest.mbt。
+moon test src/app/verify_cross_wbtest.mbt --target <target> -v
+native
+group move and resize: frames=270 cold failures=0
+[fluxionlab/basis] test app/verify_cross_wbtest.mbt:2 ("move and resize a group of narrow replacements, with a distinct single-row anchor") ok
+Total tests: 1, passed: 1, failed: 0.
+js
+group move and resize: frames=270 cold failures=0
+[fluxionlab/basis] test app/verify_cross_wbtest.mbt:2 ("move and resize a group of narrow replacements, with a distinct single-row anchor") ok
+Total tests: 1, passed: 1, failed: 0.
+wasm-gc
+group move and resize: frames=270 cold failures=0
+[fluxionlab/basis] test app/verify_cross_wbtest.mbt:2 ("move and resize a group of narrow replacements, with a distinct single-row anchor") ok
+Total tests: 1, passed: 1, failed: 0.
+///|
+test "move and resize a group of narrow replacements, with a distinct single-row anchor" {
+  let mut frames = 0
+  let mut cold_failures = 0
+  for n in [32,1000,10000] {
+    for moved in 1..<=6 {
+      for axis in [0,1,2] {
+        let app = mount(rt => editor_fixture_root(rt,n),17,320,120,2).unwrap()
+        let host = Memory::new(app, (_,_) => abort("unexpected measure"))
+        let list = app.editors.unwrap()
+        let fixture = window_fixture(list)
+        let items = list.source
+        assert_true(host.tick())
+        assert_true(host.edit(Scroll(61)) && host.tick())
+        let original = host.editor_at(1).unwrap()
+        assert_eq(original.key,2)
+        app.rt.batch(() => {
+          for i in (n-moved)..<n {
+            let w = if axis == 1 {0.5} else {0.125}
+            let h = if axis == 0 {0.5} else {0.125}
+            fixture.sizes[i+1] = (w,h)
+            items.set(i,items.peek_at(i).unwrap())
+          }
+        })
+        assert_true(host.tick())
+        for phase in [0,1,2,3,4] {
+          let s = if phase%2 == 0 {2} else {3}
+          let scale = s.to_double()
+          if phase == 1 {
+            app.rt.batch(() => {
+              for _i in 0..<moved { items.reposition(n-1,1) }
+            })
+          }
+          if phase == 4 {
+            app.rt.batch(() => {
+              for _i in 0..<moved { items.reposition(1,n-1) }
+            })
+          }
+          assert_true(host.resize(320,120,scale) && host.tick())
+          assert_true(host.tick())
+          let doubles = if axis == 0 {s} else {2}
+          let ahead = if phase>0 && phase<4 {moved} else {0}
+          let expected = 61*s + (doubles*ahead+1)/2
+          let px = fn(z : Double) { (z*scale).round().to_int() }
+          assert_eq(px(host.editor_offset().unwrap()), expected)
+          assert_eq(app.stat(40),2)
+          assert_true(physical_equal(host.editor_at(1).unwrap(),original))
+          assert_eq(px(original.rect().y()), expected-13*s)
+          let total = ((n-moved)*96 + (n-moved)/2)*s + doubles*moved
+          assert_eq(px(host.column.unwrap().content.height()), (total+1)/2)
+          if ahead>0 {
+            let first = host.editor_at(0).unwrap()
+            assert_eq(first.key,n)
+            assert_eq(px(first.rect().width()), if axis==1 {(s+1)/2} else {1})
+            assert_eq(px(first.rect().height()), (doubles*ahead+1)/2 - (doubles*(ahead-1)+1)/2)
+          }
+          if !editor_fixture_action(app,90) {
+            if cold_failures<10 {println("cold mismatch n=\{n} moved=\{moved} axis=\{axis} phase=\{phase}")}
+            cold_failures+=1
+          }
+          frames+=1
+        }
+        assert_true(host.close() && host.is_drained())
+      }
+    }
+  }
+  println("group move and resize: frames=\{frames} cold failures=\{cold_failures}")
+  assert_eq(cold_failures,0)
+}
+
+下一步 S4a 的起始红例。未计入 S3 或门禁通过项。
+moon test src/app/verify_w3_wbtest.mbt --target native -v
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe verify_w3_wbtest.mbt:0-1
+W3 n=32 first=11 key2 retained=false
+W3 n=1000 first=11 key2 retained=false
+W3 n=10000 first=11 key2 retained=false
+[fluxionlab/basis] test app/verify_w3_wbtest.mbt:2 ("W3 next-step baseline: retain key 2 when scrolling away from the composition") failed: src/app/verify_w3_wbtest.mbt:21:3-21:24@fluxionlab/basis FAILED: `0 != 3`
+diff:
+-0 +3
+Total tests: 1, passed: 0, failed: 1.
+W3 baseline exit 2
+
+///|
+test "W3 next-step baseline: retain key 2 when scrolling away from the composition" {
+  let mut retained = 0
+  for n in [32,1000,10000] {
+    let app = mount(rt => editor_fixture_root(rt,n),17,320,120,2).unwrap()
+    let host = Memory::new(app, (_,_) => abort("unexpected measure"))
+    assert_true(host.tick())
+    let original = host.editor_at(1).unwrap()
+    let tag = original.tag
+    assert_eq(original.key,2)
+    for action in [1,2] {
+      assert_true(host.edit(Snapshot(tag,b_snapshot(action))) && host.tick())
+      assert_true(original.edit == b_snapshot(action))
+    }
+    assert_true(host.edit(Scroll(482.5)) && host.tick())
+    let present = host.editors.get(tag) is Some(v) && physical_equal(original,v) && v.key==2 && v.edit==b_snapshot(2)
+    println("W3 n=\{n} first=\{app.stat(40)} key2 retained=\{present}")
+    if present { retained+=1 }
+    assert_true(host.close() && host.is_drained())
+  }
+  assert_eq(retained,3)
+}
