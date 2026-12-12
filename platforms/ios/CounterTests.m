@@ -1,5 +1,6 @@
+#if BASIS_ROOT != 3
 #import <XCTest/XCTest.h>
-#import "Counter.h"
+#import "TestWindow.h"
 #include "basis.h"
 #include "journey.h"
 
@@ -98,10 +99,10 @@
 
 - (FaultController *)mount {
     FaultController *host = [FaultController new];
-    UIWindowScene *scene = (UIWindowScene *)UIApplication.sharedApplication.connectedScenes.anyObject;
+    UIWindow *window = awaitWindow(self);
     host.view.frame = CGRectMake(0, 0, 320, 480);
     [host beginAppearanceTransition:YES animated:NO];
-    [scene.keyWindow addSubview:host.view];
+    [window addSubview:host.view];
     [host endAppearanceTransition];
     XCTAssertEqual(host.commits, 1u);
     return host;
@@ -599,8 +600,8 @@
 
 - (void)testNativeButton {
     XCTAssertTrue(NSThread.isMainThread);
-    UIWindowScene *scene = (UIWindowScene *)UIApplication.sharedApplication.connectedScenes.anyObject;
-    CounterController *owner = (CounterController *)scene.keyWindow.rootViewController;
+    UIWindow *window = awaitWindow(self);
+    CounterController *owner = (CounterController *)window.rootViewController;
     XCTAssertTrue([owner isKindOfClass:NSClassFromString(@"CounterController")]);
     NSPredicate *ready = [NSPredicate predicateWithBlock:^BOOL(id object, NSDictionary *bindings) {
         return owner.label.draws > 0;
@@ -610,7 +611,7 @@
     if (!owner.label) { XCTFail(@"Missing mounted label"); return; }
     UIButton *button = owner.button;
     CounterLabel *label = owner.label;
-    XCTAssertEqual(button.window, scene.keyWindow);
+    XCTAssertEqual(button.window, window);
     XCTAssertEqual(button.buttonType, UIButtonTypeSystem);
     XCTAssertEqual([owner.view hitTest:button.center withEvent:nil], button);
     XCTAssertEqual(label.superview, owner.column);
@@ -715,3 +716,4 @@
     XCTAssertNil(owner.column);
 }
 @end
+#endif

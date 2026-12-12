@@ -1,6 +1,10 @@
 #import "Counter.h"
 #include "basis.h"
 
+#ifndef BASIS_ROOT
+#define BASIS_ROOT 1
+#endif
+
 @interface Paragraph ()
 @property(nonatomic) NSInteger token, drawings;
 @property(nonatomic) CGFloat size;
@@ -261,10 +265,44 @@ static int apply(void *context, const BasisBatch *batch) {
     [_pending addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
 }
 
+- (int32_t)instance { return _host.instance; }
+
+- (BOOL)move:(BasisEditorField *)field to:(int32_t)index {
+    if (!_opened || ![_editors synchronize] ||
+        !editor_send(&_host, field.generation, (int32_t)field.tag, EDITOR_MOVE, NULL, index)) return NO;
+    [self schedule];
+    return YES;
+}
+
+- (BOOL)sendSnapshot:(const EditorValue *)value generation:(uint32_t)generation tag:(int32_t)tag {
+    if (!_opened || !editor_send(&_host, generation, tag, EDITOR_SNAPSHOT, value, 0)) return NO;
+    [self schedule];
+    return YES;
+}
+
+static int applyEditors(void *context, const EditorBatch *batch) {
+    CounterController *owner = (__bridge CounterController *)context;
+    return [owner applyEditors:batch];
+}
+
+- (BOOL)applyEditors:(const EditorBatch *)batch {
+    if (!_editors) {
+        _editors = [EditorColumn new];
+        __weak CounterController *owner = self;
+        _editors.schedule = ^{ [owner schedule]; };
+        _column = _editors;
+        [self.view addSubview:_column];
+    }
+    [_editors apply:batch host:&_host];
+    return YES;
+}
+
 - (void)prepare {
     _pool = [NSMutableDictionary dictionary];
     _resources = [NSMutableDictionary dictionary];
-    _host = (BasisHost){.context = (__bridge void *)self, .measure = measure, .release = retire, .apply = apply};
+    _host = (BasisHost){.context = (__bridge void *)self, .measure = measure, .release = retire,
+                        .apply = BASIS_ROOT == 3 ? NULL : apply,
+                        .apply_editors = BASIS_ROOT == 3 ? applyEditors : NULL};
 }
 
 - (BOOL)detach {
@@ -273,6 +311,8 @@ static int apply(void *context, const BasisBatch *batch) {
     _opened = NO;
     [_button removeTarget:_target action:NULL forControlEvents:UIControlEventAllEvents];
     _target = nil;
+    [_editors detach];
+    _editors = nil;
     [_column removeFromSuperview];
     [_label removeFromSuperview];
     [_button removeFromSuperview];
@@ -289,6 +329,7 @@ static int apply(void *context, const BasisBatch *batch) {
 // no view or measured text until the next window supplies its viewport.
 - (BOOL)inheritSession:(CounterController *)old {
     if (!old || !old->_opened || _pool || old->_flushing) return NO;
+    if (old.editors && ![old.editors synchronize]) return NO;
     [self prepare];
     _viewport = old->_viewport;
     _scale = old->_scale;
@@ -352,7 +393,7 @@ static int apply(void *context, const BasisBatch *batch) {
     [_pending invalidate];
     _pending = nil;
     _flushing = YES;
-    BOOL accepted = basis_tick(&_host);
+    BOOL accepted = (!_editors || [_editors synchronize]) && basis_tick(&_host);
     _flushing = NO;
     [self collect];
     if (!accepted) [self schedule];

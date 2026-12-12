@@ -40,7 +40,7 @@
   };
   A00000000000000000000004 = {
    isa = PBXGroup;
-   children = (B00000000000000000000006, B00000000000000000000007, B00000000000000000000008, C00000000000000000000006, A00000000000000000000005);
+   children = (B00000000000000000000006, B00000000000000000000007, B00000000000000000000008, C00000000000000000000006, B0000000000000000000000B, B0000000000000000000000C, C0000000000000000000000B, A00000000000000000000005);
    sourceTree = "<group>";
   };
   A00000000000000000000005 = {
@@ -69,16 +69,21 @@
     INFOPLIST_FILE = Info.plist;
     INFOPLIST_KEY_UILaunchScreen_Generation = YES;
     PRODUCT_BUNDLE_IDENTIFIER = lab.fluxion.basis;
-    OTHER_LDFLAGS = ("$(SRCROOT)/../../_build/hosts/$(PLATFORM_NAME)/libbasis.a", "-framework", UIKit, "-framework", CoreText, "-framework", CoreGraphics, "-framework", Foundation);
+    OTHER_LDFLAGS = ("$(BASIS_REPLAY_FLAGS)", "$(SRCROOT)/../../_build/hosts/$(PLATFORM_NAME)/libbasis.a", "-framework", UIKit, "-framework", CoreText, "-framework", CoreGraphics, "-framework", Foundation);
    };
   };
-  B00000000000000000000004 = {isa = PBXSourcesBuildPhase; files = (B00000000000000000000009, B0000000000000000000000A); };
+  B00000000000000000000004 = {isa = PBXSourcesBuildPhase; files = (B00000000000000000000009, B0000000000000000000000A, B0000000000000000000000D); };
   B00000000000000000000005 = {isa = PBXFileReference; explicitFileType = wrapper.application; path = Basis.app; sourceTree = BUILT_PRODUCTS_DIR; };
   B00000000000000000000006 = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
   B00000000000000000000007 = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = Counter.m; sourceTree = "<group>"; };
   B00000000000000000000008 = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Counter.h; sourceTree = "<group>"; };
   B00000000000000000000009 = {isa = PBXBuildFile; fileRef = B00000000000000000000006; };
   B0000000000000000000000A = {isa = PBXBuildFile; fileRef = B00000000000000000000007; };
+  B0000000000000000000000B = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = Editor.m; sourceTree = "<group>"; };
+  B0000000000000000000000C = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = Editor.h; sourceTree = "<group>"; };
+  B0000000000000000000000D = {isa = PBXBuildFile; fileRef = B0000000000000000000000B; };
+  C0000000000000000000000B = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = EditorTests.m; sourceTree = "<group>"; };
+  C0000000000000000000000C = {isa = PBXBuildFile; fileRef = C0000000000000000000000B; };
   C00000000000000000000001 = {
    isa = PBXNativeTarget;
    buildConfigurationList = C00000000000000000000002;
@@ -103,7 +108,7 @@
     BUNDLE_LOADER = "$(TEST_HOST)";
    };
   };
-  C00000000000000000000004 = {isa = PBXSourcesBuildPhase; files = (C00000000000000000000007); };
+  C00000000000000000000004 = {isa = PBXSourcesBuildPhase; files = (C00000000000000000000007, C0000000000000000000000C); };
   C00000000000000000000005 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = BasisTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
   C00000000000000000000006 = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = CounterTests.m; sourceTree = "<group>"; };
   C00000000000000000000007 = {isa = PBXBuildFile; fileRef = C00000000000000000000006; };

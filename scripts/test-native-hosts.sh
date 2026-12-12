@@ -48,6 +48,10 @@ for name in editor counter pairs; do
     "$out/roundtrip" | tee "$out/roundtrip.txt"
     if [[ $name == editor ]]; then
         python3 scripts/check-editor-coverage.py "$out/roundtrip.txt"
+        if [[ $(uname -s) == Darwin ]]; then
+            bash scripts/test-ios.sh "$out/button_native.c" 3 | tee "$out/ios.txt"
+            python3 scripts/check-editor-platform.py "$out/roundtrip.txt" "$out/ios.txt"
+        fi
         continue
     fi
     grep -q "^C11 root=$root .* clean=1$" "$out/roundtrip.txt"

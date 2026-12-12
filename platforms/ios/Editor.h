@@ -1,0 +1,23 @@
+#import <UIKit/UIKit.h>
+#include "basis.h"
+
+@class EditorColumn;
+
+__attribute__((visibility("default")))
+@interface BasisEditorField : UITextField <UITextFieldDelegate>
+@property(nonatomic, readonly) int32_t key;
+@property(nonatomic, readonly) uint32_t generation;
+@property(nonatomic, weak, readonly) EditorColumn *column;
+@property(nonatomic, readonly) EditorValue snapshot;
+@end
+
+__attribute__((visibility("default")))
+@interface EditorColumn : UIView
+@property(nonatomic, readonly) CGSize contentSize;
+@property(nonatomic, readonly) NSUInteger frameWrites, updates, texts, selections, selectionWrites;
+@property(nonatomic, readonly) NSUInteger mounts, removals, layouts, snapshots, nativeMeasures, decisions;
+@property(nonatomic, copy) void (^schedule)(void);
+- (void)apply:(const EditorBatch *)batch host:(BasisHost *)host;
+- (BOOL)synchronize;
+- (void)detach;
+@end

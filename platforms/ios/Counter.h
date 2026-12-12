@@ -1,5 +1,6 @@
 #import <UIKit/UIKit.h>
 #include "basis.h"
+#import "Editor.h"
 #import <CoreText/CoreText.h>
 
 @interface Paragraph : NSObject
@@ -39,6 +40,11 @@ __attribute__((visibility("default")))
                tag:(uint32_t)tag sequence:(uint32_t)sequence;
 // Returning NO while staging a label update rolls it back before publication.
 - (BOOL)stageParagraph:(Paragraph *)paragraph;
+@property(nonatomic, readonly) EditorColumn *editors;
+@property(nonatomic, readonly) int32_t instance;
+- (BOOL)move:(BasisEditorField *)field to:(int32_t)index;
+- (BOOL)sendSnapshot:(const EditorValue *)value generation:(uint32_t)generation tag:(int32_t)tag;
+- (BOOL)applyEditors:(const EditorBatch *)batch;
 - (BOOL)applyBatch:(const BasisBatch *)batch;
 - (void)tint;
 - (int)stat:(int)field;

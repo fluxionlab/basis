@@ -9,6 +9,10 @@ export TMPDIR="$out/tmp"
 mkdir -p "$TMPDIR"
 python3 scripts/journey.py > "$out/journey.h"
 project=("GCC_PREPROCESSOR_DEFINITIONS=BASIS_ROOT=$root" -project platforms/ios/Basis.xcodeproj -scheme Basis -configuration Release -derivedDataPath "$out/DerivedData")
+if [[ "$root" == 3 ]]; then
+    python3 scripts/editor-journey.py > "$out/editor_journey.h"
+    project+=("BASIS_REPLAY_FLAGS=-Wl,-u,_basis_editor_fixture")
+fi
 device=$(xcrun simctl list -j devices available | python3 -c '
 import json,re,sys
 runtimes=json.load(sys.stdin)["devices"]
@@ -19,6 +23,7 @@ phones=[d for key in sorted(versions,reverse=True) for d in versions[key]
 if not phones: sys.exit("An available iPhone simulator (iOS 17+) is required")
 print(next((d for d in phones if d["state"]=="Booted"),phones[0])["udid"])')
 echo "XCTest on iOS Simulator $device"
+xcrun simctl bootstatus "$device" -b
 for sdk in iphoneos iphonesimulator; do
     target=arm64-apple-ios16.0
     if [[ "$sdk" == iphonesimulator ]]; then
@@ -66,8 +71,8 @@ cases=[case for node in json.load(sys.stdin)["testNodes"] for case in tests(node
 print("XCTest discovered",cases)
 symbols = subprocess.check_output(["nm", "-j", sys.argv[1]], text=True)
 expected = re.findall(r"^-\[(\w+) (test\w+)\]$", symbols, re.M)
-if len(expected) < 9 or sorted(cases) != sorted((cls + "/" + name, "Passed") for cls, name in expected):
-    sys.exit(f"Missing or unknown XCTest cases. Compiled methods {expected}")' "$bundle"
+if len(expected) < (5 if sys.argv[2]=="3" else 9) or sorted(cases) != sorted((cls + "/" + name, "Passed") for cls, name in expected):
+    sys.exit(f"Missing or unknown XCTest cases. Compiled methods {expected}")' "$bundle" "$root"
         xcrun xcresulttool get log --type action --path "$result" | python3 -c '
 import json,sys
 # Suite summaries repeat their descendants. Only consume leaf case logs.
@@ -77,6 +82,8 @@ def traces(value):
             for line in value.get("emittedOutput","").splitlines():
                 if "Basis trace " in line:
                     print(line[line.index("Basis trace "):])
+                elif "BasisEditor " in line:
+                    print(line[line.index("BasisEditor "):])
                 elif "FR03 root=" in line:
                     print(line[line.index("FR03 root="):])
         else:
