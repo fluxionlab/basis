@@ -38,6 +38,7 @@ for name in counter pairs; do
     clang "${common[@]}" "${strict[@]}" "$out"/{basis.o,roundtrip.o,button_native.a} -lm -o "$out/roundtrip"
     "$out/roundtrip" | tee "$out/roundtrip.txt"
     grep -q "^C11 root=$root .* clean=1$" "$out/roundtrip.txt"
+    python3 scripts/check-frame-coverage.py "$out/roundtrip.txt" "$root"
     if [[ $(uname -s) == Darwin ]]; then
         bash scripts/test-ios.sh "$out/button_native.c" "$root"
     fi

@@ -4,13 +4,22 @@
 pub struct Memory {
   priv app : App
   priv metric : (String, Double) -> (Double, Double, Double)
-  priv pool : Map[Int32, String]
+  priv pool : Map[Int32, MemoryParagraph]
+  priv mut shown : Int32
+  priv mut candidate : Int32
+  priv mut freed : Int32
   priv views : Map[Int32, MemoryView]
   priv mut base : Int32
   priv mut measured : Int32
   priv mut retired : Int32
   priv mut closed : Bool
   priv mut bad_release : Bool
+}
+
+///|
+priv struct MemoryParagraph {
+  text : String
+  mut tree : Bool
 }
 
 ///|
@@ -30,6 +39,9 @@ pub fn Memory::new(
     app,
     metric,
     pool: {},
+    shown: 0,
+    candidate: 0,
+    freed: 0,
     views: {},
     base: 0,
     measured: 0,
@@ -60,7 +72,12 @@ pub fn Memory::close(self : Memory) -> Bool {
   self.closed = true
   let clean = self.app.dispose(self)
   self.views.clear()
+  let previous = self.shown
+  self.shown = 0
+  self.collect(previous)
   clean &&
+  self.candidate == 0 &&
+  self.freed == self.measured &&
   self.measured == self.retired &&
   self.pool.is_empty() &&
   !self.bad_release
@@ -70,7 +87,7 @@ pub fn Memory::close(self : Memory) -> Bool {
 impl @layout.TextMeasurer for Memory with fn measure(self, text, style, _, _) {
   let (width, height, baseline) = (self.metric)(text, style.font_size())
   self.measured += 1
-  self.pool[self.measured] = text
+  self.pool[self.measured] = {text, tree: true}
   @layout.TextMeasureResult::new(
     size=@layout.Size::new(width, height),
     first_baseline=baseline,
@@ -83,11 +100,23 @@ impl @layout.TextMeasurer for Memory with fn measure(self, text, style, _, _) {
 ///|
 impl @layout.TextMeasurer for Memory with fn release(self, id) {
   let key = id.to_u64().to_int()
-  if !self.pool.contains(key) {
+  guard self.pool.get(key) is Some(resource) && resource.tree else {
     self.bad_release = true
+    return
   }
-  self.pool.remove(key)
+  resource.tree = false
   self.retired += 1
+  self.collect(key)
+}
+
+///|
+/// Tree retirement can precede both submission and the last visible use.
+fn Memory::collect(self : Memory, key : Int32) -> Unit {
+  if key != self.shown && key != self.candidate &&
+    self.pool.get(key) is Some(resource) && !resource.tree {
+    self.pool.remove(key)
+    self.freed += 1
+  }
 }
 
 ///|
@@ -98,7 +127,7 @@ fn number(bytes : Bytes, offset : Int32) -> Double {
 }
 
 ///|
-fn Memory::apply(self : Memory, bytes : Bytes) -> Bool {
+fn Memory::apply(self : Memory, bytes : Bytes, accept? : () -> Bool = () => true) -> Bool {
   guard !self.closed &&
     bytes.length() >= 32 &&
     word(bytes, 0) == 0x46534142 &&
@@ -117,6 +146,7 @@ fn Memory::apply(self : Memory, bytes : Bytes) -> Bool {
   let commands : Array[Command] = []
   let mut seen = 0
   let mut ink = false
+  let mut paragraph = 0
   for index in 0..<count {
     let pos = 32 + index * 48
     let op = word(bytes, pos)
@@ -129,7 +159,7 @@ fn Memory::apply(self : Memory, bytes : Bytes) -> Bool {
           slot >= 1 &&
           slot <= 3 &&
           (seen & (1 << slot)) == 0 &&
-          (if slot == 2 { self.pool.contains(arg) } else { arg == 0 }) else {
+          (if slot == 2 { self.pool.get(arg) is Some(p) && p.tree } else { arg == 0 }) else {
           return false
         }
         let x = number(bytes, pos + 16)
@@ -143,6 +173,7 @@ fn Memory::apply(self : Memory, bytes : Bytes) -> Bool {
           @layout.Rect::try_new(x, y, w, h) is Some(rect) else {
           return false
         }
+        if slot == 2 { paragraph = arg }
         commands.push(View(slot, arg, rect))
         seen = seen | (1 << slot)
       }
@@ -160,7 +191,15 @@ fn Memory::apply(self : Memory, bytes : Bytes) -> Bool {
     }
   }
   guard self.base > 0 || seen == 14 else { return false }
-  // Validate the entire batch before touching the installed tree.
+  // The host may reject even a well-formed batch. Keep the old display
+  // and the candidate independently pinned until the decision.
+  self.candidate = paragraph
+  defer {
+    self.candidate = 0
+    self.collect(paragraph)
+  }
+  guard accept() else { return false }
+  let previous = self.shown
   for command in commands {
     match command {
       View(slot, id, rect) => {
@@ -177,11 +216,15 @@ fn Memory::apply(self : Memory, bytes : Bytes) -> Bool {
           }
         }
         self.views[slot].rect = rect
-        self.views[slot].text = self.pool.get(id)
+        if slot == 2 {
+          self.views[slot].text = Some(self.pool[id].text)
+          self.shown = id
+        }
       }
       Ink(tinted) => self.views[2].tinted = tinted
     }
   }
   self.base += 1
+  self.collect(previous)
   true
 }

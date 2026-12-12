@@ -32,6 +32,10 @@ pub struct App {
   priv caption : @delta.Atom[String?]
   priv ink : Ref[Bool]
   priv mut shown_ink : Bool
+  // Layout consumes patches even when the host rejects their submission.
+  // Keep the latest unconfirmed changes until they are superseded or accepted.
+  priv nodes : Array[@layout.LayoutNodeId]
+  priv pending : Map[Int32, (Int32, @layout.Rect)]
   priv boxes : Array[@layout.Rect?]
   priv mut paragraph : Int32
   priv counts : Counters
@@ -133,6 +137,8 @@ pub fn mount(
     caption,
     ink,
     shown_ink: false,
+    nodes: [root, label, button],
+    pending: {},
     boxes: Array::make(4, None),
     paragraph: 0,
     counts,
@@ -160,7 +166,8 @@ pub fn App::flush(
   submit : (Bytes) -> Bool,
 ) -> Bool {
   guard !self.stopped && self.base < 2147483647 else { return false }
-  if self.base != 0 && self.queued.is_empty() {
+  if self.base != 0 && self.queued.is_empty() && self.pending.is_empty() &&
+    self.shown_ink == self.ink.val {
     return true
   }
   let counts = self.counts
@@ -181,7 +188,7 @@ pub fn App::flush(
   self.queued.clear()
   self.scheduler.flush()
   let commands : Array[Command] = []
-  if self.base == 0 || reads != counts.text_reads {
+  if (self.base == 0 && self.pending.is_empty()) || reads != counts.text_reads {
     let result = self.tree.compute(
       self.root,
       self.width,
@@ -193,13 +200,14 @@ pub fn App::flush(
     counts.hits += result.stats.layout_cache_hits
     counts.misses += result.stats.visited_nodes
     for patch in result.patches {
-      guard patch is Upsert(user_tag~, frame~, ..) else {
+      guard patch is Upsert(node_id~, user_tag~, frame~) else {
         self.stopped = true
         return false
       }
       let id = frame.shaped_text_id().to_u64()
       guard user_tag >= 1UL &&
         user_tag <= 3UL &&
+        self.nodes[user_tag.to_int() - 1] == node_id &&
         id <= 2147483647UL &&
         (user_tag == 2UL) == (id != 0UL) else {
         self.stopped = true
@@ -210,9 +218,14 @@ pub fn App::flush(
       // fields the native view consumes, relative to the last accepted batch.
       if self.boxes[slot] != Some(frame.rect()) ||
         (slot == 2 && self.paragraph != id.to_int()) {
-        commands.push(View(slot, id.to_int(), frame.rect()))
+        self.pending[slot] = (id.to_int(), frame.rect())
+      } else {
+        self.pending.remove(slot)
       }
     }
+  }
+  for slot, view in self.pending {
+    commands.push(View(slot, view.0, view.1))
   }
   if self.shown_ink != self.ink.val {
     commands.push(Ink(self.ink.val))
@@ -223,10 +236,8 @@ pub fn App::flush(
   let bytes = frame_bytes(self.generation, self.base, commands)
   counts.commands += commands.length()
   counts.bytes += bytes.length()
-  guard submit(bytes) else {
-    self.stopped = true
-    return false
-  }
+  guard submit(bytes) else { return false }
+  self.pending.clear()
   for command in commands {
     match command {
       View(slot, id, rect) => {
@@ -271,6 +282,7 @@ pub fn App::stat(self : App, field : Int32) -> Int32 {
 ///|
 pub fn App::dispose(self : App, measure : &@layout.TextMeasurer) -> Bool {
   self.stopped = true
+  self.pending.clear()
   self.queued.clear()
   // Drain the component while its parent is still alive. Root teardown
   // must not mask accumulated cleanup records or dangling subscriptions.

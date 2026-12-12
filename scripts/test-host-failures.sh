@@ -30,6 +30,23 @@ echo 'echo sentinel >&2; exit 42' > scripts/test-native-hosts.sh
 expect_failure 'runner status' 42 '^sentinel$' bash scripts/ci.sh
 mv runner scripts/test-native-hosts.sh
 
+# Exercise the classifier on actual replay output and each structural source.
+moon test --target native ./src/app > observed.txt
+sed 's/ commands=[0-9]* / commands=0 /' observed.txt > incomplete.txt
+expect_failure 'missing command coverage' 1 'unknown or missing K2 coverage: Command' \
+    python3 scripts/check-frame-coverage.py incomplete.txt
+sed '/^S1 root=2 retry=0 row=4 /d' observed.txt > incomplete.txt
+expect_failure 'missing retry row' 1 'unknown or missing S1 rows' \
+    python3 scripts/check-frame-coverage.py incomplete.txt
+cp platforms/shared/basis.h original.h
+sed 's/BASIS_INK }/BASIS_INK, BASIS_UNKNOWN }/' original.h > platforms/shared/basis.h
+expect_failure 'unmatched wire command' 1 'unknown or mismatched protocol' \
+    python3 scripts/check-frame-coverage.py observed.txt
+sed 's/BASIS_BUTTON = 3 }/BASIS_BUTTON = 3, BASIS_NEW_CONTROL }/' original.h > platforms/shared/basis.h
+expect_failure 'unvisited control' 1 'unknown or missing K2 coverage: Slot' \
+    python3 scripts/check-frame-coverage.py observed.txt
+mv original.h platforms/shared/basis.h
+
 cp platforms/shared/roundtrip.c original.c
 sed 's/int main(void) {/extern void missing_link(void); int main(void) { missing_link();/' \
     original.c > platforms/shared/roundtrip.c

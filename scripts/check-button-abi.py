@@ -56,3 +56,4 @@ for path in Path('src/button_native').glob('*.mbt'):
             print(f'{symbol} borrows {param}: {ty}')
 if seen | {'moonbit_init'} != exports | callbacks:
     sys.exit('generated ABI and source boundaries disagree')
+print(f'ABI exports={len(exports)} callbacks={len(callbacks)} failed=0 unknown=0')

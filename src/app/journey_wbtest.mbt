@@ -77,3 +77,23 @@ let mixed_faults : Array[(Int, Int)] = [
   (88, 2),
   (124, 1),
 ]
+
+///|
+/// S1 after initial mount. Action 4 rejects Press + Tint once. Columns match
+/// journey. The two paths differ only in whether more input arrives on retry.
+let recovery : Array[(Int32, Int32, Int32, Int32, Int32, Int32, Int32)] = [
+  (4, 0, 10, 2, 1, 2, 2),
+  (1, 2, 14, 3, 2, 3, 2),
+  (0, 2, 14, 3, 2, 3, 2),
+  (2, 2, 14, 4, 3, 3, 3),
+  (1, 3, 16, 5, 4, 4, 3),
+]
+
+///|
+let idle_recovery : Array[(Int32, Int32, Int32, Int32, Int32, Int32, Int32)] = [
+  (4, 0, 10, 2, 1, 2, 2),
+  (0, 1, 12, 2, 2, 2, 2),
+  (0, 1, 12, 2, 2, 2, 2),
+  (2, 1, 12, 3, 3, 2, 3),
+  (1, 2, 14, 4, 4, 3, 3),
+]

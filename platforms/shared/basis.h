@@ -3,9 +3,9 @@
 #include "abi.h"
 
 // Slot 1 owns slots 2 and 3. Only read slots whose bit is set in changed.
-enum { BASIS_COLUMN = 1, BASIS_LABEL = 2, BASIS_BUTTON = 3 };
-typedef enum { BASIS_PRESS = 1, BASIS_CANCEL, BASIS_TINT, BASIS_CAPTION } BasisEvent;
-typedef enum { BASIS_VIEW = 1, BASIS_INK } BasisCommand;
+typedef enum BasisSlot { BASIS_COLUMN = 1, BASIS_LABEL = 2, BASIS_BUTTON = 3 } BasisSlot;
+typedef enum BasisEvent { BASIS_PRESS = 1, BASIS_CANCEL, BASIS_TINT, BASIS_CAPTION } BasisEvent;
+typedef enum BasisCommand { BASIS_VIEW = 1, BASIS_INK } BasisCommand;
 enum {
     BASIS_BUILDS, BASIS_INPUTS, BASIS_TEXT_READS, BASIS_COLOR_READS, BASIS_SOLVES,
     BASIS_HITS, BASIS_MISSES, BASIS_BOXES, BASIS_COMMANDS, BASIS_BYTES, BASIS_COMMITS,

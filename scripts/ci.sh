@@ -47,25 +47,28 @@ if ! git diff --exit-code -- 'src/*.mbti' 'src/**/*.mbti' || [[ -n "$UNTRACKED_M
   exit 1
 fi
 
+# Moon ignores a package-external README argument. The root package includes
+# the actual README through a relative link so every target runs its examples.
+[[ src/README.mbt.md -ef README.mbt.md ]] || { echo "Missing root README test link" >&2; exit 1; }
 echo "==> [3/7] Typechecking across targets (moon check --deny-warn)..."
-moon check --deny-warn --target native "${ALL_PKGS[@]}" README.mbt.md
+moon check --deny-warn --target native "${ALL_PKGS[@]}"
 if [[ ${#ISOMORPHIC_PKGS[@]} -gt 0 ]]; then
-  moon check --deny-warn --target js "${ISOMORPHIC_PKGS[@]}" README.mbt.md
-  moon check --deny-warn --target wasm-gc "${ISOMORPHIC_PKGS[@]}" README.mbt.md
+  moon check --deny-warn --target js "${ISOMORPHIC_PKGS[@]}"
+  moon check --deny-warn --target wasm-gc "${ISOMORPHIC_PKGS[@]}"
 fi
 
 echo "==> [4/7] Running test suite on native backend (and building foreign_library archives)..."
-bash scripts/test-moon.sh --target native "${ALL_PKGS[@]}" README.mbt.md
+bash scripts/test-moon.sh --target native "${ALL_PKGS[@]}"
 if [[ ${#NATIVE_FFI_PKGS[@]} -gt 0 ]]; then
   moon build --target native "${NATIVE_FFI_PKGS[@]}"
 fi
 
 if [[ ${#ISOMORPHIC_PKGS[@]} -gt 0 ]]; then
   echo "==> [5/7] Running isomorphic test suite on js backend..."
-  bash scripts/test-moon.sh --target js "${ISOMORPHIC_PKGS[@]}" README.mbt.md
+  bash scripts/test-moon.sh --target js "${ISOMORPHIC_PKGS[@]}"
 
   echo "==> [6/7] Running isomorphic test suite on wasm-gc backend..."
-  bash scripts/test-moon.sh --target wasm-gc "${ISOMORPHIC_PKGS[@]}" README.mbt.md
+  bash scripts/test-moon.sh --target wasm-gc "${ISOMORPHIC_PKGS[@]}"
 fi
 
 echo "==> [7/7] Checking native gate dispatch and running required C-ABI & host tests..."

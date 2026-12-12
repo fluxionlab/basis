@@ -6,7 +6,7 @@ mkdir -p _build
 results=$(mktemp -d "$PWD/_build/discovery.XXXXXX")
 trap 'rm -rf "$results"' EXIT
 moon test "$@" --outline > "$results/outline"
-moon test "$@" 2>&1 | tee "$results/run"
+moon test "$@" -v 2>&1 | tee "$results/run"
 python3 - "$results" <<'PY'
 from pathlib import Path
 import re
@@ -17,10 +17,22 @@ if not lines or any(not re.match(r'\s*\d+\. fluxionlab/basis(?:/\S+)? .* index=\
     sys.exit('empty or unrecognized MoonBit suite')
 # Retain the root smoke/upstream cases and the app replay suite, even when
 # the other package still has a non-empty discovery result.
-for package, minimum in [('fluxionlab/basis', 6), ('fluxionlab/basis/app', 5)]:
+for package, minimum in [('fluxionlab/basis', 7), ('fluxionlab/basis/app', 8)]:
     if sum(line.split()[1] == package for line in lines) < minimum:
         sys.exit(f'incomplete MoonBit suite: {package}')
+discovered = []
+for line in lines:
+    package, position = line.split()[1:3]
+    path = package.removeprefix('fluxionlab/basis').lstrip('/')
+    discovered.append((path + '/' if path else '') + position)
+executed = re.findall(r'^\[fluxionlab/basis\] test (\S+) .* ok$', (out / 'run').read_text(), re.M)
+if not any(item.startswith('README.mbt.md:') for item in executed):
+    sys.exit('README examples did not run')
+if sorted(discovered) != sorted(executed):
+    sys.exit(f'MoonBit discovery mismatch: {discovered} vs {executed}')
+print(f'MoonBit discovery passed={len(executed)} failed=0 unknown=0')
 totals = re.findall(r'^Total tests: (\d+), passed: (\d+), failed: (\d+)\.$', (out / 'run').read_text(), re.M)
 if totals != [(str(len(lines)), str(len(lines)), '0')]:
     sys.exit(f'MoonBit discovery disagrees with results: {len(lines)} vs {totals}')
 PY
+python3 scripts/check-frame-coverage.py "$results/run"
