@@ -1,0 +1,104 @@
+Clean clone 53cd07b, product d5ac147. Absolute DELTA_DIR LAYOUT_DIR LOCUS_DIR and BASIS_JAVA_DEPS per cycle-4/run.md.
+bash scripts/ensure-deps.sh && bash scripts/update-mbti.sh && git diff --exit-code -- "*.mbti" => 0
+bash scripts/ci.sh
+Sun Dec 13 06:28:15 CST 2026
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+Adaptive A5 step=6 image=7,0,0,40,1,0 anchor=98,2,-10 rows=18 base=5 calls=1 work=6,21,1,1,1,5,68,41,75,97,6328,0,72,22,23,26,0,0 native=0,69,0
+Adaptive A5 step=7 image=0,7,0,40,1,0 anchor=98,2,-10 rows=18 base=5 calls=1 work=7,21,1,1,1,6,88,44,75,118,7640,0,72,22,23,26,0,0 native=0,69,0
+Adaptive A5 step=8 image=0,7,7,88,1,0 anchor=146,2,-10 rows=18 base=6 calls=1 work=7,21,1,1,1,6,88,44,95,139,8952,0,72,22,23,26,0,0 native=0,88,0
+Adaptive A5 clean=1 events=49152 invalid=49152 rejected=64
+Total tests: 86, passed: 86, failed: 0.
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+==> [5/7] Running isomorphic test suite on js backend...
+Adaptive A5 step=6 image=7,0,0,40,1,0 anchor=98,2,-10 rows=18 base=5 calls=1 work=6,21,1,1,1,5,68,41,75,97,6328,0,72,22,23,26,0,0 native=0,69,0
+Adaptive A5 step=7 image=0,7,0,40,1,0 anchor=98,2,-10 rows=18 base=5 calls=1 work=7,21,1,1,1,6,88,44,75,118,7640,0,72,22,23,26,0,0 native=0,69,0
+Adaptive A5 step=8 image=0,7,7,88,1,0 anchor=146,2,-10 rows=18 base=6 calls=1 work=7,21,1,1,1,6,88,44,95,139,8952,0,72,22,23,26,0,0 native=0,88,0
+Adaptive A5 clean=1 events=49152 invalid=49152 rejected=64
+Total tests: 86, passed: 86, failed: 0.
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+Adaptive A5 step=6 image=7,0,0,40,1,0 anchor=98,2,-10 rows=18 base=5 calls=1 work=6,21,1,1,1,5,68,41,75,97,6328,0,72,22,23,26,0,0 native=0,69,0
+Adaptive A5 step=7 image=0,7,0,40,1,0 anchor=98,2,-10 rows=18 base=5 calls=1 work=7,21,1,1,1,6,88,44,75,118,7640,0,72,22,23,26,0,0 native=0,69,0
+Adaptive A5 step=8 image=0,7,7,88,1,0 anchor=146,2,-10 rows=18 base=6 calls=1 work=7,21,1,1,1,6,88,44,95,139,8952,0,72,22,23,26,0,0 native=0,88,0
+Adaptive A5 clean=1 events=49152 invalid=49152 rejected=64
+Total tests: 86, passed: 86, failed: 0.
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+JNI: 19 Java methods, 4 callbacks
+JNI: 19 Java methods, 4 callbacks
+JNI: 19 Java methods, 4 callbacks
+Adaptive A5 step=6 image=7,0,0,40,1,0 anchor=98,2,-10 rows=18 base=5 calls=1 work=6,21,1,1,1,5,68,41,75,97,6328,0,72,22,23,26,0,0 native=0,69,0
+Adaptive A5 step=7 image=0,7,0,40,1,0 anchor=98,2,-10 rows=18 base=5 calls=1 work=7,21,1,1,1,6,88,44,75,118,7640,0,72,22,23,26,0,0 native=0,69,0
+Adaptive A5 step=8 image=0,7,7,88,1,0 anchor=146,2,-10 rows=18 base=6 calls=1 work=7,21,1,1,1,6,88,44,95,139,8952,0,72,22,23,26,0,0 native=0,88,0
+Adaptive A5 clean=1 events=49152 invalid=49152 rejected=64
+A5 refused producer recovery: accepted and refused host retry, anchor and binding verified
+K1 A1 c11 passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 c11 passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 c11 passed=8 failed=0 unknown=0 steps=0..6,close extra=1
+K2 A4 c11 passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 c11 passed=17 failed=0 unknown=0 steps=0..15,close
+Passed XCTest passed 26 of 26
+Adaptive A5 step=6 image=7,0,0,40,1,0 anchor=98,2,-10 rows=18 base=5 calls=1 work=6,21,1,1,1,5,68,41,75,97,6328,0,72,22,23,26,0,0 native=0,19,0
+Adaptive A5 step=7 image=0,7,0,40,1,0 anchor=98,2,-10 rows=18 base=5 calls=1 work=7,21,1,1,1,6,88,44,75,118,7640,0,72,22,23,26,0,0 native=0,19,0
+Adaptive A5 step=8 image=0,7,7,88,1,0 anchor=146,2,-10 rows=18 base=6 calls=1 work=7,21,1,1,1,6,88,44,95,139,8952,0,72,22,23,26,0,0 native=0,19,0
+Adaptive A5 clean=1 worker=4 ui=4
+K1 A1 ios passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 ios passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 ios passed=8 failed=0 unknown=0 steps=0..6,close extra=10
+K2 A4 ios passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 ios passed=17 failed=0 unknown=0 steps=0..15,close
+Passed XCTest passed 9 of 9
+Passed XCTest passed 9 of 9
+==> Verifying failure propagation in an isolated fixture...
+Rejected picture missing moon source recovery (exit 1): K1 A1 passed=0 failed=0 unknown=1 MoonBit observations ['A1 safe area, focus, refused keyboard, rotation and release', 'invalid insets, coalesced focus and geometry-only shifts', 'A2 document geometry, preview, palette and traversal', 'A2 input validation, cancellation and lifecycle boundaries', 'A3 article title, native edit scale and confirmation', 'A3 UTF-16 run and scale boundaries', 'A3 fixed text propagates its baseline through a wrapper', 'A3 large type reserves vertical space through reconnect and restore', 'A3 unconfirmed local removal retires into the old pool on reconnect', 'A4 candidate, adoption and late draws across pools', 'A4 refused scale can be superseded by removal, close or a new pool', 'A5 illustration sizing, rejection, anchor and rebind', 'A5 picture releases when header alone leaves or the root closes', 'A5 refused source retains header effects even if decoding fails']
+Rejected picture missing c11 source recovery (exit 1): K3 A5 passed=0 failed=0 unknown=1 missing C11 picture source recovery
+Rejected picture missing ios source recovery (exit 1): K1 A1 passed=0 failed=0 unknown=1 missing XCTest ['EditorTests/testWindowSafeArea', 'EditorTests/testAdaptiveWindow', 'EditorTests/testRegistration', 'EditorTests/testDocumentToolbar', 'EditorTests/testDocumentAppearanceAndActivation', 'EditorTests/testArticleTitle', 'EditorTests/testArticleDraws', 'EditorTests/testArticlePictures', 'EditorTests/testArticleCoalescedClear', 'EditorTests/testArticleSourceRecovery', 'EditorTests/testArticleStagedRelease', 'EditorTests/testSystemFontScale']
+==> All basis CI gates passed.
+Sun Dec 13 06:37:01 CST 2026
+ci exit 0
+python3 docs/adaptive-content/evidence/cycle-8/audit.py _build/accept8.log
+A1 native 11 frames match before native counters
+A1 js 11 frames match before native counters
+A1 wasm-gc 11 frames match before native counters
+A1 c11 11 frames match before native counters
+A1 ios 11 frames match before native counters
+A2 native 18 frames match before native counters
+A2 js 18 frames match before native counters
+A2 wasm-gc 18 frames match before native counters
+A2 c11 18 frames match before native counters
+A2 ios 18 frames match before native counters
+A3 native 7 frames match before native counters
+A3 js 7 frames match before native counters
+A3 wasm-gc 7 frames match before native counters
+A3 c11 7 frames match before native counters
+A3 ios 7 frames match before native counters
+A4 native 10 frames match before native counters
+A4 js 10 frames match before native counters
+A4 wasm-gc 10 frames match before native counters
+A4 c11 10 frames match before native counters
+A4 ios 10 frames match before native counters
+A5 native 16 frames match before native counters
+A5 js 16 frames match before native counters
+A5 wasm-gc 16 frames match before native counters
+A5 c11 16 frames match before native counters
+A5 ios 16 frames match before native counters
+All 85 A5 rows also match cycle 7 including native and exit counters.
+Retained all 150 negatives. New: Counter({'Rejected picture missing moon source recovery': 1, 'Rejected picture missing c11 source recovery': 1, 'Rejected picture missing ios source recovery': 1})
+warning count 0, negative checks 153

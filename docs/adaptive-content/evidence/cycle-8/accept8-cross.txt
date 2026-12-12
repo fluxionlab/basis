@@ -1,0 +1,251 @@
+Clone 53cd07b488a45ef6e99f163d1742f6a4bdb7abe8, product d5ac1470e11090d23f1b47a878da9eaee3022cad
+bash docs/adaptive-content/evidence/cycle-7/accept7-probe.sh
+native
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:698 ("refused sources cannot swallow focus, blur or a scroll") ok
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:1019 ("A5 refused source cannot swallow an accepted illustration") ok
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:1117 ("A5 refused source retains header effects even if decoding fails") ok
+C7 height 40/64/88, depth 0/1/2, 7 offsets and 4 scales, retained composition, pure color, rebind, toolbar removal, drain: 252
+mode=0 scroll=false missing or retry refused=0/7
+mode=0 scroll=true missing or retry refused=0/7
+mode=1 scroll=false missing or retry refused=0/7
+mode=1 scroll=true missing or retry refused=0/7
+mode=2 scroll=false missing or retry refused=0/7
+mode=2 scroll=true missing or retry refused=0/7
+mode=3 scroll=false missing or retry refused=0/7
+mode=3 scroll=true missing or retry refused=0/7
+mode=4 scroll=false missing or retry refused=0/7
+mode=4 scroll=true missing or retry refused=0/7
+mode=5 scroll=false missing or retry refused=0/7
+mode=5 scroll=true missing or retry refused=0/7
+probe exit 0
+js
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:698 ("refused sources cannot swallow focus, blur or a scroll") ok
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:1019 ("A5 refused source cannot swallow an accepted illustration") ok
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:1117 ("A5 refused source retains header effects even if decoding fails") ok
+C7 height 40/64/88, depth 0/1/2, 7 offsets and 4 scales, retained composition, pure color, rebind, toolbar removal, drain: 252
+mode=0 scroll=false missing or retry refused=0/7
+mode=0 scroll=true missing or retry refused=0/7
+mode=1 scroll=false missing or retry refused=0/7
+mode=1 scroll=true missing or retry refused=0/7
+mode=2 scroll=false missing or retry refused=0/7
+mode=2 scroll=true missing or retry refused=0/7
+mode=3 scroll=false missing or retry refused=0/7
+mode=3 scroll=true missing or retry refused=0/7
+mode=4 scroll=false missing or retry refused=0/7
+mode=4 scroll=true missing or retry refused=0/7
+mode=5 scroll=false missing or retry refused=0/7
+mode=5 scroll=true missing or retry refused=0/7
+probe exit 0
+wasm-gc
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:698 ("refused sources cannot swallow focus, blur or a scroll") ok
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:1019 ("A5 refused source cannot swallow an accepted illustration") ok
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:1117 ("A5 refused source retains header effects even if decoding fails") ok
+C7 height 40/64/88, depth 0/1/2, 7 offsets and 4 scales, retained composition, pure color, rebind, toolbar removal, drain: 252
+mode=0 scroll=false missing or retry refused=0/7
+mode=0 scroll=true missing or retry refused=0/7
+mode=1 scroll=false missing or retry refused=0/7
+mode=1 scroll=true missing or retry refused=0/7
+mode=2 scroll=false missing or retry refused=0/7
+mode=2 scroll=true missing or retry refused=0/7
+mode=3 scroll=false missing or retry refused=0/7
+mode=3 scroll=true missing or retry refused=0/7
+mode=4 scroll=false missing or retry refused=0/7
+mode=4 scroll=true missing or retry refused=0/7
+mode=5 scroll=false missing or retry refused=0/7
+mode=5 scroll=true missing or retry refused=0/7
+probe exit 0
+bash docs/adaptive-content/evidence/cycle-8/suffix.sh
+native
+72 cases: preserved unapplied edits through 1-2 invalid batches and 0-2 refused submissions
+Total tests: 1, passed: 1, failed: 0.
+js
+72 cases: preserved unapplied edits through 1-2 invalid batches and 0-2 refused submissions
+Total tests: 1, passed: 1, failed: 0.
+wasm-gc
+72 cases: preserved unapplied edits through 1-2 invalid batches and 0-2 refused submissions
+Total tests: 1, passed: 1, failed: 0.
+bash docs/adaptive-content/evidence/cycle-8/accept8-cross.sh e220f74
+native
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe accept8_wbtest.mbt:0-1
+[fluxionlab/basis] test app/accept8_wbtest.mbt:2 ("A5 rejected producer and candidate recovery with new host metrics and insertion") failed: src/app/accept8_wbtest.mbt:41:17-41:38@fluxionlab/basis FAILED: `false` is not true
+Total tests: 1, passed: 0, failed: 1.
+bash docs/adaptive-content/evidence/cycle-8/accept8-cross.sh
+native
+A5: 324 input combinations, prefix 0..2, before/after source rejection, 3 densities, 2 font sizes, 3 image heights, 0..2 refusals
+[fluxionlab/basis] test app/accept8_wbtest.mbt:2 ("A5 rejected producer and candidate recovery with new host metrics and insertion") ok
+Total tests: 1, passed: 1, failed: 0.
+js
+A5: 324 input combinations, prefix 0..2, before/after source rejection, 3 densities, 2 font sizes, 3 image heights, 0..2 refusals
+[fluxionlab/basis] test app/accept8_wbtest.mbt:2 ("A5 rejected producer and candidate recovery with new host metrics and insertion") ok
+Total tests: 1, passed: 1, failed: 0.
+wasm-gc
+A5: 324 input combinations, prefix 0..2, before/after source rejection, 3 densities, 2 font sizes, 3 image heights, 0..2 refusals
+[fluxionlab/basis] test app/accept8_wbtest.mbt:2 ("A5 rejected producer and candidate recovery with new host metrics and insertion") ok
+Total tests: 1, passed: 1, failed: 0.
+bash docs/adaptive-content/evidence/cycle-8/accept8-ios.sh
+Sun Dec 13 06:30:54 CST 2026
+early exit 65
+Test Case '-[EditorTests testArticleSourceRecovery]' started.
+Test Case '-[EditorTests testArticleSourceRecovery]' failed (0.076 seconds).
+Test Case '-[EditorTests testArticleStagedRelease]' started.
+_build/a5-ios.cui3fY/platforms/ios/EditorTests.m:476: error: -[EditorTests testArticleStagedRelease] : ((h.stagedImage) != nil) failed
+Test Case '-[EditorTests testArticleStagedRelease]' failed (0.022 seconds).
+late exit 65
+Test Case '-[EditorTests testArticleSourceRecovery]' started.
+Test Case '-[EditorTests testArticleSourceRecovery]' passed (0.068 seconds).
+Test Case '-[EditorTests testArticleStagedRelease]' started.
+_build/a5-ios.cui3fY/platforms/ios/EditorTests.m:480: error: -[EditorTests testArticleStagedRelease] : ((h.stagedImage) == nil) failed: "<UIImage:0x115c72300 anonymous {80, 88} renderingMode=automatic(original)>"
+Test Case '-[EditorTests testArticleStagedRelease]' failed (0.036 seconds).
+original exit 0
+Test Case '-[EditorTests testArticleSourceRecovery]' started.
+Test Case '-[EditorTests testArticleSourceRecovery]' passed (0.065 seconds).
+Test Case '-[EditorTests testArticleStagedRelease]' started.
+Test Case '-[EditorTests testArticleStagedRelease]' passed (0.019 seconds).
+Sun Dec 13 06:31:25 CST 2026
+bash docs/adaptive-content/evidence/cycle-8/compare-ios.sh
+Sun Dec 13 06:31:25 CST 2026
+e220f74 coordinator with repaired host
+Finished. moon: ran 50 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  _build/c8-comparison.cJBdZL/_build/hosts/editor/tmp/build.mZf4J5/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+xcodebuild exit 0
+Test Case '-[EditorTests testAcceptedImageWithInvalidSource]' started.
+2026-12-13 06:31:40.949190+0800 Basis[53958:74460702] C7 idle=1 calls=0 target=5 shown=0 staged=1 height=40
+2026-12-13 06:31:40.949530+0800 Basis[53958:74460702] C7 repair=1 again=1 calls=1 target=5 shown=5 staged=0 height=64
+Test Case '-[EditorTests testAcceptedImageWithInvalidSource]' passed (0.042 seconds).
+Test Case '-[EditorTests testArticleCoalescedClear]' started.
+Test Case '-[EditorTests testArticleCoalescedClear]' passed (0.019 seconds).
+Test Case '-[EditorTests testArticlePictures]' started.
+2026-12-13 06:31:41.012407+0800 Basis[53958:74460702] Adaptive A5 clean=1 worker=4 ui=4
+Test Case '-[EditorTests testArticlePictures]' passed (0.040 seconds).
+current coordinator, d99ffc5 host
+xcodebuild exit 65
+Test Case '-[EditorTests testAcceptedImageWithInvalidSource]' started.
+2026-12-13 06:31:51.707439+0800 Basis[54330:74463678] C7 idle=1 calls=1 target=5 shown=5 staged=0 height=64
+2026-12-13 06:31:51.707571+0800 Basis[54330:74463678] C7 repair=1 again=1 calls=1 target=5 shown=5 staged=0 height=64
+Test Case '-[EditorTests testAcceptedImageWithInvalidSource]' passed (0.044 seconds).
+Test Case '-[EditorTests testArticleCoalescedClear]' started.
+_build/a5-ios.RLeZVm/platforms/ios/EditorTests.m:484: error: -[EditorTests testArticleCoalescedClear] : ((h.stagedImage) == nil) failed: "<UIImage:0x107cefde0 anonymous {80, 64} renderingMode=automatic(original)>"
+Test Case '-[EditorTests testArticleCoalescedClear]' failed (0.034 seconds).
+Test Case '-[EditorTests testArticlePictures]' started.
+2026-12-13 06:31:51.791428+0800 Basis[54330:74463678] Adaptive A5 clean=1 worker=4 ui=4
+Test Case '-[EditorTests testArticlePictures]' passed (0.045 seconds).
+restored
+xcodebuild exit 0
+Test Case '-[EditorTests testAcceptedImageWithInvalidSource]' started.
+2026-12-13 06:32:09.478265+0800 Basis[54874:74467717] C7 idle=1 calls=1 target=5 shown=5 staged=0 height=64
+2026-12-13 06:32:09.478396+0800 Basis[54874:74467717] C7 repair=1 again=1 calls=1 target=5 shown=5 staged=0 height=64
+Test Case '-[EditorTests testAcceptedImageWithInvalidSource]' passed (0.047 seconds).
+Test Case '-[EditorTests testArticleCoalescedClear]' started.
+Test Case '-[EditorTests testArticleCoalescedClear]' passed (0.019 seconds).
+Test Case '-[EditorTests testArticlePictures]' started.
+2026-12-13 06:32:09.545006+0800 Basis[54874:74467717] Adaptive A5 clean=1 worker=4 ui=4
+Test Case '-[EditorTests testArticlePictures]' passed (0.043 seconds).
+Sun Dec 13 06:32:09 CST 2026
+bash docs/adaptive-content/evidence/cycle-6/c11.sh
+K1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE', 'EDITOR_REQUEST', 'EDITOR_DECODED'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR', 'EDITOR_ILLUSTRATION']}
+K1 required c11 ['basis_editor_resize']
+K1 A1 c11 passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 c11 passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 c11 passed=8 failed=0 unknown=0 steps=0..6,close extra=1
+K2 A4 c11 passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 c11 passed=17 failed=0 unknown=0 steps=0..15,close
+bash docs/adaptive-content/evidence/cycle-8/jni.sh
+javac 17.0.21.1
+JUnit version 4.13.2
+....
+Time: 0.002
+
+OK (4 tests)
+
+JNI: 19 Java methods, 4 callbacks
+Desktop JNI A1 x32, 352 ticks, no sessions after close
+Desktop JNI A2 x32, 576 ticks, 480 commits, no sessions after close
+Desktop JNI A3 x32, 224 ticks, 192 measurements and retirements, no sessions after close
+Desktop JNI A4 x32, 320 active ticks, old session rejected, 192 measurements and retirements, no sessions after close
+Desktop JNI A5 x32, 512 ticks, verified image records, rejected publication, anchors, tags and no sessions after close
+Compiled public cases [('lab.fluxion.basis.WindowTest', 'adaptiveWindow'), ('lab.fluxion.basis.WindowTest', 'articleTitle'), ('lab.fluxion.basis.WindowTest', 'articleStagedRelease'), ('lab.fluxion.basis.WindowTest', 'articleCoalescedClear'), ('lab.fluxion.basis.WindowTest', 'articleSourceRecovery'), ('lab.fluxion.basis.WindowTest', 'articlePictures'), ('lab.fluxion.basis.WindowTest', 'articleDraws'), ('lab.fluxion.basis.WindowTest', 'systemFontScale'), ('lab.fluxion.basis.WindowTest', 'documentToolbar'), ('lab.fluxion.basis.WindowTest', 'windows'), ('lab.fluxion.basis.WindowTest', 'publication'), ('lab.fluxion.basis.WindowTest', 'pixelEdges'), ('lab.fluxion.basis.WindowTest', 'newerScrollBeforeTraversal'), ('lab.fluxion.basis.WindowTest', 'minimumSizeAcrossDensityChanges'), ('lab.fluxion.basis.WindowTest', 'physicalDensity'), ('lab.fluxion.basis.WindowTest', 'coast'), ('lab.fluxion.basis.EditorTest', 'replay'), ('lab.fluxion.basis.EditorTest', 'registration'), ('lab.fluxion.basis.EditorTest', 'handover'), ('lab.fluxion.basis.EditorTest', 'inputLimitAndSelection'), ('lab.fluxion.basis.EditorTest', 'pendingAndInFlight'), ('lab.fluxion.basis.EditorTest', 'composingConnectionSurvivesReorder')]
+Synthetic XML articleSourceRecovery missing exit 1
+Synthetic XML articleSourceRecovery duplicate exit 1
+Synthetic XML articleSourceRecovery unknown exit 1
+Synthetic XML articleSourceRecovery skipped exit 1
+Synthetic XML articleSourceRecovery failure exit 1
+Synthetic XML articleSourceRecovery correct exit 0
+Synthetic XML articleStagedRelease missing exit 1
+Synthetic XML articleStagedRelease duplicate exit 1
+Synthetic XML articleStagedRelease unknown exit 1
+Synthetic XML articleStagedRelease skipped exit 1
+Synthetic XML articleStagedRelease failure exit 1
+Synthetic XML articleStagedRelease correct exit 0
+JNI source recovery x72, refusal depth 0..2 and all repair times, anchor, identity, idle and release
+python3 docs/adaptive-content/evidence/cycle-7/qualify.py
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe adaptive_wbtest.mbt:0-15
+moon 0 rows=16 -> rows=15 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+moon 1 image=5,0,0,40,1,1 -> image=5,0,0,0,1,1 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+moon 2 image=0,0,0,40,1,1 -> image=5,0,0,40,1,1 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+moon 3 calls=0 -> calls=2 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+moon 4 image=0,6,6,64 -> image=0,6,6,88 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+moon 5 image=7,0,0,40 -> image=7,0,6,64 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+moon 6 anchor=98,2,-10 -> anchor=146,2,-10 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+moon 7 image=0,7,0,40 -> image=0,7,7,88 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+moon 7 base=5 -> base=6 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+moon 8 anchor=146,2,-10 -> anchor=146,2,-9 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+moon 8 work=7,21,1,1,1,6 -> work=7,21,1,1,1,7 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+moon 9 anchor=0,1,0 -> anchor=48,1,-48 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+moon 10 image=8,0,0,40 -> image=8,7,7,88 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+moon 11 image=0,8,8,88 -> image=0,8,7,88 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+moon 12 anchor=909,18,-5 -> anchor=910,18,-6 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+moon 12 image=0,8,8,88,0,0 -> image=0,8,8,88,1,1 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+moon 13 image=0,8,8,88,1,1 -> image=0,8,8,88,1,2 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+moon 14 native= -> missing= K3 A5 passed=0 failed=0 unknown=1 unknown A5 record
+moon 15 image=0,0,0,0 -> image=0,8,8,88 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+moon 16 clean=1 -> clean=0 K3 A5 passed=0 failed=1 unknown=0 wrong A5 exit, delivery or wire coverage
+moon 16 invalid=49152 -> invalid=0 K3 A5 passed=0 failed=1 unknown=0 wrong A5 exit, delivery or wire coverage
+moon 16 rejected=64 -> rejected=0 K3 A5 passed=0 failed=1 unknown=0 wrong A5 exit, delivery or wire coverage
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close median 0.7 s
+c11 0 rows=16 -> rows=15 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+c11 1 image=5,0,0,40,1,1 -> image=5,0,0,0,1,1 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+c11 2 image=0,0,0,40,1,1 -> image=5,0,0,40,1,1 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+c11 3 calls=0 -> calls=2 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+c11 4 image=0,6,6,64 -> image=0,6,6,88 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+c11 5 image=7,0,0,40 -> image=7,0,6,64 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+c11 6 anchor=98,2,-10 -> anchor=146,2,-10 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+c11 7 image=0,7,0,40 -> image=0,7,7,88 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+c11 7 base=5 -> base=6 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+c11 8 anchor=146,2,-10 -> anchor=146,2,-9 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+c11 8 work=7,21,1,1,1,6 -> work=7,21,1,1,1,7 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+c11 9 anchor=0,1,0 -> anchor=48,1,-48 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+c11 10 image=8,0,0,40 -> image=8,7,7,88 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+c11 11 image=0,8,8,88 -> image=0,8,7,88 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+c11 12 anchor=909,18,-5 -> anchor=910,18,-6 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+c11 12 image=0,8,8,88,0,0 -> image=0,8,8,88,1,1 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+c11 13 image=0,8,8,88,1,1 -> image=0,8,8,88,1,2 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+c11 14 native= -> missing= K3 A5 passed=0 failed=0 unknown=1 unknown A5 record
+c11 15 image=0,0,0,0 -> image=0,8,8,88 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+c11 16 clean=1 -> clean=0 K3 A5 passed=0 failed=1 unknown=0 wrong A5 exit, delivery or wire coverage
+c11 16 invalid=49152 -> invalid=0 K3 A5 passed=0 failed=1 unknown=0 wrong A5 exit, delivery or wire coverage
+c11 16 rejected=64 -> rejected=0 K3 A5 passed=0 failed=1 unknown=0 wrong A5 exit, delivery or wire coverage
+K3 A5 c11 passed=17 failed=0 unknown=0 steps=0..15,close median 0.734 s
+ios 0 rows=16 -> rows=15 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+ios 1 image=5,0,0,40,1,1 -> image=5,0,0,0,1,1 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+ios 2 image=0,0,0,40,1,1 -> image=5,0,0,40,1,1 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+ios 3 calls=0 -> calls=2 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+ios 4 image=0,6,6,64 -> image=0,6,6,88 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+ios 5 image=7,0,0,40 -> image=7,0,6,64 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+ios 6 anchor=98,2,-10 -> anchor=146,2,-10 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+ios 7 image=0,7,0,40 -> image=0,7,7,88 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+ios 7 base=5 -> base=6 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+ios 8 anchor=146,2,-10 -> anchor=146,2,-9 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+ios 8 work=7,21,1,1,1,6 -> work=7,21,1,1,1,7 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+ios 9 anchor=0,1,0 -> anchor=48,1,-48 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+ios 10 image=8,0,0,40 -> image=8,7,7,88 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+ios 11 image=0,8,8,88 -> image=0,8,7,88 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+ios 12 anchor=909,18,-5 -> anchor=910,18,-6 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+ios 12 image=0,8,8,88,0,0 -> image=0,8,8,88,1,1 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+ios 13 image=0,8,8,88,1,1 -> image=0,8,8,88,1,2 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+ios 14 native= -> missing= K3 A5 passed=0 failed=0 unknown=1 unknown A5 record
+ios 15 image=0,0,0,0 -> image=0,8,8,88 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame
+ios 16 clean=1 -> clean=0 K3 A5 passed=0 failed=1 unknown=0 wrong A5 exit, delivery or wire coverage
+ios 16 worker=4 -> worker=3 K3 A5 passed=0 failed=1 unknown=0 wrong A5 exit, delivery or wire coverage
+ios 16 ui=4 -> ui=3 K3 A5 passed=0 failed=1 unknown=0 wrong A5 exit, delivery or wire coverage
+K3 A5 ios passed=17 failed=0 unknown=0 steps=0..15,close median 0.702 s
