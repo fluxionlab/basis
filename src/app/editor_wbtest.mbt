@@ -374,3 +374,10 @@ let w4_batch : Array[Int32] = [-1, 122, -108, -109, -110, -111, -112]
 let w2_width : Array[Int32] = [
   -1, 122, -101, -102, -103, -113, -114, -115, -116, -117,
 ]
+
+///|
+/// WL-C5-01. Move a narrow off-screen editor in front of the anchor,
+/// resize both axes, then scroll another subpixel editor into view.
+let w2_pixel : Array[Int32] = [
+  -1, 122, -101, -102, -118, -104, -1, -119, -120, -121, -3, -1, -122,
+]

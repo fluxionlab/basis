@@ -193,6 +193,7 @@
             [self windowReplay:n scale:scale weak:weak name:@"W1" actions:w1 count:ROWS(w1)];
             [self windowReplay:n scale:scale weak:weak name:@"W2" actions:w2 count:ROWS(w2)];
             [self windowReplay:n scale:scale weak:weak name:@"W2Width" actions:w2_width count:ROWS(w2_width)];
+            [self windowReplay:n scale:scale weak:weak name:@"W2Pixel" actions:w2_pixel count:ROWS(w2_pixel)];
             [self windowReplay:n scale:scale weak:weak name:@"W4Head" actions:w4_head count:ROWS(w4_head)];
             [self windowReplay:n scale:scale weak:weak name:@"W4Batch" actions:w4_batch count:ROWS(w4_batch)];
         }

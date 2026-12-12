@@ -316,7 +316,10 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
   } else if self.patches.is_empty() &&
     self.window is Some(window) &&
     (scroll || window.viewport != app.height || window.scale != app.scale) {
-    ok = self.slide(app, window)
+    ok = (
+        window.scale == app.scale || window.index_items(None, app.scale, scroll)
+      ) &&
+      self.slide(app, window)
   }
   // A duplicate alone is a refused input, not a rejected host submission.
   // If other callbacks made valid changes, still schedule those for retry.
@@ -380,7 +383,7 @@ fn EditorList::project(
     if self.branch_dirty {
       window.touch(self.cursor.length(), items.length())
     }
-    guard window.index_items(items, app.scale, scroll) else {
+    guard window.index_items(Some(items), app.scale, scroll) else {
       self.refused += 1
       return false
     }

@@ -5,6 +5,7 @@ test "window layout, scrolling, structure, size refresh and incarnation turnover
       ("W1", w1),
       ("W2", w2),
       ("W2Width", w2_width),
+      ("W2Pixel", w2_pixel),
       ("W4Head", w4_head),
       ("W4Batch", w4_batch),
     ] {
@@ -72,6 +73,14 @@ fn replay_window(name : String, journey : Array[Int32]) -> Unit raise {
           }
           if host.apply(damage(bytes, pos + field, -1)) {
             abort("accepted bad window command")
+          }
+          if op == 2 {
+            for axis in [32, 40] {
+              let zero = damage(damage(bytes, pos + axis, 0), pos + axis + 4, 0)
+              if host.apply(zero) {
+                abort("accepted zero editor dimension")
+              }
+            }
           }
           rejected.val = rejected.val | (1 << op)
           pos += word(bytes, pos + 4)

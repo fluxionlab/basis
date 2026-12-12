@@ -91,7 +91,7 @@ fn editor_fixture_action(app : App, action : Int32) -> Bool {
   let z : EditorItem = { key: 90, text: "Z", }
   match action {
     90 => return check_window_layout(app, list)
-    101..<=117 => {
+    101..<=122 => {
       let fixture = window_fixture(list)
       let n = fixture.count
       let blank = fn(key) { EditorItem::{ key, text: "", } }
@@ -142,6 +142,19 @@ fn editor_fixture_action(app : App, action : Int32) -> Bool {
         115 => return items.pop() == Some(blank(n))
         116 => return items.splice(1, 1) == [blank(1)]
         117 => items.push(blank(n))
+        118..<=122 => {
+          let (index, key, size) : (Int32, Int32, (Double, Double)) = match
+            action {
+            118 => (n, n, (0.125, 48.5))
+            119 => (2, n, (0.125, 0.125))
+            120 => (2, n, (0.5, 0.5))
+            121 => (n, n - 1, (0.25, 0.25))
+            _ => (n, n - 1, (320, 48))
+          }
+          guard items.peek_at(index) == Some(blank(key)) else { return false }
+          fixture.sizes[key] = size
+          items.set(index, blank(key))
+        }
         _ => return false
       }
     }
@@ -362,7 +375,9 @@ fn check_window_layout(app : App, list : EditorList) -> Bool {
     return false
   }
   let nodes = keys.map(key => {
-    let (w, h) = fixture.size(key)
+    let (width, height) = fixture.size(key)
+    let w = if width * app.scale < 1 { 1.0 / app.scale } else { width }
+    let h = if height * app.scale < 1 { 1.0 / app.scale } else { height }
     full.create_node(
       owner~,
       style=@layout.block_style()

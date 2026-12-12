@@ -152,6 +152,15 @@ expect_failure 'window lost tied maximum' 1 'unexpected W2Width record' \
 sed '/^W2Width n=1000 step=1 /s/,[0-9]*,[0-9]*$/,10000,1001/' observed.txt > incomplete.txt
 expect_failure 'window scanned widths on scroll' 1 'width lookup outside logarithmic bound' \
     python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^W2Pixel n=32 step=7 /s/220:1:1:/220:0:1:/' observed.txt > incomplete.txt
+expect_failure 'window collapsed pixel height' 1 'unexpected W2Pixel record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^W2Pixel n=1000 step=10 /s@/999:[^ ]* work=@ work=@' observed.txt > incomplete.txt
+expect_failure 'window missing subpixel tail' 1 'unexpected W2Pixel record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^W2Pixel n=10000 step=6 /d' observed.txt > incomplete.txt
+expect_failure 'window missing retry' 1 'missing or extra window records' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
 sed '/^W4Batch n=32 step=3 /s/:30002/:20057/' observed.txt > incomplete.txt
 expect_failure 'window duplicate leaked text' 1 'unexpected W4Batch record' \
     python3 scripts/check-editor-coverage.py incomplete.txt
@@ -167,6 +176,10 @@ expect_failure 'window bottom equals row top' 1 'wrong or missing physical edge 
 cp src/app/editor_window.mbt original-window.mbt
 sed 's/boundary(end) < bottom/self.edge(end) < self.offset + viewport/' original-window.mbt > src/app/editor_window.mbt
 expect_failure 'raw window edge bypass' 1 'Unknown window edge use' python3 scripts/check-editor-writer.py
+sed 's/self.index\[i\].width/self.index[i].supplied.0/' original-window.mbt > src/app/editor_window.mbt
+expect_failure 'raw window width bypass' 1 'Unknown editor size use' python3 scripts/check-editor-writer.py
+sed 's/supplied.1.max(pixel)/supplied.1/' original-window.mbt > src/app/editor_window.mbt
+expect_failure 'raw window height bypass' 1 'Unknown editor size use' python3 scripts/check-editor-writer.py
 mv original-window.mbt src/app/editor_window.mbt
 if [[ $(uname -s) == Darwin ]]; then
     # Qualify both the controlled density and the simulator's native scale.
@@ -191,6 +204,9 @@ if [[ $(uname -s) == Darwin ]]; then
         python3 scripts/check-editor-coverage.py --ios incomplete.txt
     sed '/^BasisWindow mode=2 .*W2Width n=10000 step=4 /s/content=598,/content=640,/' "$ios" > incomplete.txt
     expect_failure 'UIKit stale content width' 1 'unexpected W2Width record' \
+        python3 scripts/check-editor-coverage.py --ios incomplete.txt
+    sed '/^BasisWindow mode=2 .*W2Pixel n=32 step=5 /s/220:97:1:/220:97:0:/' "$ios" > incomplete.txt
+    expect_failure 'UIKit collapsed pixel width' 1 'unexpected W2Pixel record' \
         python3 scripts/check-editor-coverage.py --ios incomplete.txt
     sed '/^BasisWindow coast /d' "$ios" > incomplete.txt
     expect_failure 'UIKit missing deceleration' 1 'missing or invalid UIKit deceleration' \

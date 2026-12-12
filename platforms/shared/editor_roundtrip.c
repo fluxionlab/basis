@@ -128,6 +128,13 @@ static int submit(void *context, const uint8_t *p, int32_t length) {
         int offset = op == EDITOR_VALUE ? 20 : (word(p+pos+4) == 8 ? 4 : 12);
         memset(bad + pos + offset, 0xff, 4);
         assert(!editor_decode(&w->host, bad, length, &batch));
+        if (op == EDITOR_BOX) {
+            for (int axis = 32; axis <= 40; axis += 8) {
+                memcpy(bad, p, (size_t)length);
+                memset(bad + pos + axis, 0, 8);
+                assert(!editor_decode(&w->host, bad, length, &batch));
+            }
+        }
         w->rejected |= 1u << op;
     }
     free(bad);
@@ -646,6 +653,7 @@ int main(void) {
         window_replay(n, "W1", w1, sizeof w1 / sizeof *w1);
         window_replay(n, "W2", w2, sizeof w2 / sizeof *w2);
         window_replay(n, "W2Width", w2_width, sizeof w2_width / sizeof *w2_width);
+        window_replay(n, "W2Pixel", w2_pixel, sizeof w2_pixel / sizeof *w2_pixel);
         window_replay(n, "W4Head", w4_head, sizeof w4_head / sizeof *w4_head);
         window_replay(n, "W4Batch", w4_batch, sizeof w4_batch / sizeof *w4_batch);
         mismatches += pixel_edges(window_sizes[i]);

@@ -319,6 +319,7 @@ def check_window(log, native, ios_scale=None):
         'W1': [-1, -1, 96, 122, 965, -2, 122, 0],
         'W2': [-1, 122, -101, -102, -103, -104, -105, -106, -3, -107, 122, 0],
         'W2Width': [-1, 122, -101, -102, -103, -113, -114, -115, -116, -117],
+        'W2Pixel': [-1, 122, -101, -102, -118, -104, -1, -119, -120, -121, -3, -1, -122],
         'W4Head': [-1, 240, -101],
         'W4Batch': [-1, 122, -108, -109, -110, -111, -112],
     }
@@ -338,6 +339,17 @@ def window_reference(name, actions, n, records, native, ios_scale):
 
     def snap(half_points):
         return (half_points * scale + 1) // 2
+
+    # The effective lengths of this corpus are exact half pixels. Apply
+    # the one-pixel floor before summing, never to a rounded edge delta.
+    def half_pixels(half_points):
+        units = max(2, half_points * scale)
+        if int(units) != units:
+            fail(f'unsupported half-pixel length {units}', True)
+        return int(units)
+
+    def breadth(k):
+        return half_pixels(2 * widths.get(k, 320))
 
     data = list(range(1, n+1))
     heights = {k: 96 if k % 2 else 97 for k in range(1, n+4)}
@@ -391,6 +403,14 @@ def window_reference(name, actions, n, records, native, ios_scale):
                 data.append(n)
                 splices += 1
                 indexed += 1
+            elif action in (-118, -119, -120, -121, -122):
+                key = n if action >= -120 else n-1
+                w, h = {-118: (0.125, 48.5), -119: (0.125, 0.125),
+                        -120: (0.5, 0.5), -121: (0.25, 0.25), -122: (320, 48)}[action]
+                propagate = half_pixels(2*h) != half_pixels(heights[key])
+                widths[key], heights[key] = w, 2*h
+                indexed += len(data)-data.index(key) if propagate else 1
+                sets += 1
             elif action == -104:
                 data.insert(data.index(2), data.pop())
                 reorders += 1
@@ -430,9 +450,14 @@ def window_reference(name, actions, n, records, native, ios_scale):
             else:
                 fail(f'unknown reference action {action}', True)
         raw = [0]
+        # Only the cache key uses unrounded logical lengths. Two
+        # mathematically equal gaps can differ by an ULP after subtraction.
+        logical = [0.0]
         for key in data:
-            raw.append(raw[-1] + heights[key])
-        edges = list(map(snap, raw))
+            units = half_pixels(heights[key])
+            raw.append(raw[-1] + units)
+            logical.append(logical[-1] + units/(2*scale))
+        edges = [(y+1)//2 for y in raw]
         if action <= -101:
             ranks = {k: i for i, k in enumerate(data)}
             anchor = next((ranks[k] for k in prior[first:] + prior[:first][::-1] if k in ranks), None)
@@ -444,8 +469,8 @@ def window_reference(name, actions, n, records, native, ios_scale):
         keys = data[start:limit]
         # Width is a cross-axis maximum, not the viewport. The reference
         # scans all rows even though the production solve is sparse.
-        width = max((widths.get(k, 320) for k in data), default=0) * scale
-        gaps = [(raw[b]-raw[a], max(widths.get(k, 320) for k in data[a:b]))
+        width = (max(map(breadth, data), default=0)+1)//2
+        gaps = [(logical[b]-logical[a], max(map(breadth, data[a:b])))
                 for a, b in [(0, start), (limit, len(data))] if b > a]
         live = len(keys)
         nodes = live+1+len(gaps)
@@ -458,8 +483,8 @@ def window_reference(name, actions, n, records, native, ios_scale):
         rebound = min(len(new), len(set(old)-set(keys)))
         allocated += len(new)-rebound
         recycled += rebound
-        style = {k: (heights[k], widths.get(k, 320)) for k in keys}
-        rect = {k: (edges[i], edges[i+1]-edges[i], widths.get(k, 320)*scale)
+        style = {k: (half_pixels(heights[k]), breadth(k)) for k in keys}
+        rect = {k: (edges[i], edges[i+1]-edges[i], (breadth(k)+1)//2)
                 for i, k in enumerate(keys, start)}
         if style != old_style or gaps != old_gaps or old != keys:
             solves += 1
@@ -512,7 +537,9 @@ def window_reference(name, actions, n, records, native, ios_scale):
                 -104: (2, length), -105: (3, n//2+1), -106: (n//2, length),
                 -107: (n-1, n), -108: (0, n), -110: (3, 4), -111: (0, length),
                 -113: (n, n+1), -114: (1, 2), -115: (length, length),
-                -116: (1, length), -117: (length-1, length)}
+                -116: (1, length), -117: (length-1, length),
+                -118: (n, n+1), -119: (2, 3), -120: (2, 3),
+                -121: (n, n+1), -122: (n, n+1)}
         a, b = (0, n) if step == 0 else span.get(action, (0, 0))
         for power in range(1, levels+1):
             block = 1 << power
@@ -608,7 +635,7 @@ def check_ios(log):
         if line.startswith('BasisWindow coast '):
             coast.append(line)
             continue
-        frame = re.fullmatch(r'BasisWindow mode=([02]) scale=([23]) (W(?:1|2|2Width|4Head|4Batch)(?:Close)? .+)', line)
+        frame = re.fullmatch(r'BasisWindow mode=([02]) scale=([23]) (W(?:1|2|2Width|2Pixel|4Head|4Batch)(?:Close)? .+)', line)
         if not frame:
             fail(f'unknown UIKit frame {line!r}', True)
         mode, scale = map(int, frame.groups()[:2])

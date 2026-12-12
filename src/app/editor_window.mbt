@@ -1,9 +1,13 @@
 ///|
 /// Windowed editors share the keyed list and edit protocol. Supply logical
-/// width and height by key. Supply the item again with RxList::set to
-/// refresh its size even when the text is unchanged. Reordering preserves
-/// the last supplied size. The viewport, prefetch
-/// on both sides and retained editors must fit the 64-control batch limit.
+/// width and height by key. Both must be finite and strictly positive.
+/// Each effective dimension is max(supplied, 1 / display scale), before
+/// accumulating distances and snapping shared edges. A density change
+/// reapplies that minimum to the original values without calling size.
+/// Supply the item again with RxList::set to refresh its size even when
+/// the text is unchanged. Reordering preserves the last supplied size.
+/// The viewport, prefetch on both sides and retained editors must fit
+/// the 64-control batch limit.
 pub fn Column::windowed_editors(
   self : Column,
   items : @delta.RxList[EditorItem],
@@ -17,6 +21,7 @@ pub fn Column::windowed_editors(
 ///|
 priv struct IndexedEditor {
   supply : EditorSupply
+  supplied : (Double, Double)
   width : Double
   height : Double
   bottom : Double
@@ -109,19 +114,26 @@ fn EditorWindow::anchor(self : EditorWindow) -> Int32? {
 /// Validate all keys and sizes before touching the accepted projection.
 fn EditorWindow::index_items(
   self : EditorWindow,
-  items : Array[EditorSupply],
+  items : Array[EditorSupply]?,
   scale : Double,
   scroll : Bool,
 ) -> Bool {
   guard self.prefetch >= 0 && self.prefetch <= MAX_ROWS else { return false }
-  let n = items.length()
   let old = self.index.length()
-  let (start, stop) = self.changed.unwrap_or((0, n))
+  // On a density-only projection use the last accepted supplies, even
+  // if the producer is currently repairing an invalid source batch.
+  let n = if items is Some(rows) { rows.length() } else { old }
+  let (start, stop) = if self.scale != scale {
+    (0, n)
+  } else {
+    self.changed.unwrap_or((0, n))
+  }
   let start = start.min(old).min(n)
   let end = if old != n { n } else { stop.min(n) }
   let removed_end = if old != n { old } else { end }
   let positions : Map[Int32, Int32] = Map([])
   let index = []
+  let pixel = 1.0 / scale
   let mut bottom = self.edge(start)
   let mut i = start
   while i < n {
@@ -129,7 +141,11 @@ fn EditorWindow::index_items(
       break
     }
     self.indexed += 1
-    let supply = items[i]
+    let supply = if items is Some(rows) {
+      rows[i]
+    } else {
+      self.index[i].supply
+    }
     let key = supply.item.key
     let prior = self.positions.get(key)
     guard key > 0 &&
@@ -140,23 +156,26 @@ fn EditorWindow::index_items(
     if prior is Some(j) && i < end && (j < start || j >= removed_end) {
       return false
     }
-    let (width, height) = if prior is Some(j) &&
+    let supplied = if prior is Some(j) &&
       physical_equal(self.index[j].supply, supply) {
-      let row = self.index[j]
-      (row.width, row.height)
+      self.index[j].supplied
     } else {
       (self.size)(key)
     }
-    guard width > 0 &&
-      width.is_finite() &&
-      height > 0 &&
-      (bottom + height).is_finite() &&
-      bottom + height > bottom else {
+    guard supplied.0 > 0 &&
+      supplied.0.is_finite() &&
+      supplied.1 > 0 &&
+      supplied.1.is_finite() else {
+      return false
+    }
+    let width = supplied.0.max(pixel)
+    let height = supplied.1.max(pixel)
+    guard (bottom + height).is_finite() && bottom + height > bottom else {
       return false
     }
     bottom += height
     positions[key] = i
-    index.push(IndexedEditor::{ supply, width, height, bottom, })
+    index.push(IndexedEditor::{ supply, supplied, width, height, bottom, })
     i += 1
   }
   for j in start..<removed_end {
@@ -166,8 +185,16 @@ fn EditorWindow::index_items(
     self.positions[key] = j
   }
   let anchor = if scroll || old == 0 { None } else { self.anchor() }
-  let within = editor_pixels(self.offset, scale) -
-    editor_pixels(self.edge(self.first), scale)
+  let old_top = self.edge(self.first)
+  let old_height = if self.first < old {
+    self.index[self.first].height
+  } else {
+    0
+  }
+  let previous = if old == 0 { scale } else { self.scale }
+  let within = editor_pixels(self.offset, previous) -
+    editor_pixels(old_top, previous)
+  let displacement = (within * scale / previous).round()
   for j, item in index {
     if start + j < old {
       self.index[start + j] = item
@@ -179,13 +206,22 @@ fn EditorWindow::index_items(
     self.index.truncate(n)
   }
   self.update_widths(start, end)
-  self.changed = None
-  if !scroll {
+  if items is Some(_) {
+    self.changed = None
+  }
+  // A density change alone normally reprojects the reported offset.
+  // Restore the anchor only when the pixel minimum changed its geometry.
+  let resized = self.first < n &&
+    (
+      self.edge(self.first) != old_top ||
+      self.index[self.first].height != old_height
+    )
+  if !scroll && (items is Some(_) || resized) {
     self.offset = match anchor {
       Some(j) => {
         let top = editor_pixels(self.edge(j), scale)
         let last = editor_pixels(self.edge(j + 1), scale) - 1
-        (top + within).min(last).max(top) / scale
+        (top + displacement).min(last).max(top) / scale
       }
       None => 0
     }

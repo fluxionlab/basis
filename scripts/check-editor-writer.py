@@ -82,17 +82,21 @@ select = 'EditorWindow::select'
 edge = 'EditorWindow::edge'
 gaps = 'EditorWindow::children'
 source, lines, blocks = definitions('src/app/editor_window.mbt', 'IndexedEditor',
-                                    'EditorWindow::index_items', edge, select, gaps)
+                                    'EditorWindow::index_items', edge, select, gaps,
+                                    'EditorWindow', 'EditorWindow::new',
+                                    'EditorWindow::span_width', 'EditorWindow::style')
 bottom = location('IndexedEditor', r'  (bottom) : Double')
 distance = location(edge, r'fn EditorWindow::(edge)\(.*')
 boundary = location(select, r'  fn (boundary)\(.*')
 update = 'EditorWindow::index_items'
+store = 'index.push(IndexedEditor::{ supply, supplied, width, height, bottom, })'
 expected_edges = [
-    (bottom, [('EditorWindow::index_items', 'index.push(IndexedEditor::{ supply, width, height, bottom, })'),
+    (bottom, [(update, store),
               (edge, 'self.index[i - 1].bottom')]),
     (distance, [(update, 'let mut bottom = self.edge(start)'),
                 (update, 'if i >= end && bottom == self.edge(i) {'),
-                (update, 'editor_pixels(self.edge(self.first), scale)'),
+                (update, 'let old_top = self.edge(self.first)'),
+                (update, 'self.edge(self.first) != old_top ||'),
                 (update, 'let top = editor_pixels(self.edge(j), scale)'),
                 (update, 'let last = editor_pixels(self.edge(j + 1), scale) - 1'),
                 (select, 'let extent = editor_pixels(self.edge(n), scale) / scale'),
@@ -107,3 +111,30 @@ for symbol, allowed in expected_edges:
     if sorted(actual, key=str) != sorted(allowed, key=str):
         sys.exit(f'Unknown window edge use: {symbol} {actual}')
 print('Window edge readers checked, both viewport comparisons use the shared boundary')
+
+# The size callback and stored source dimensions may feed only the index
+# update. Use compiler references for every consumer, including local aliases.
+# A raw width must never reach a style or a range maximum, and a raw height
+# must never contribute to a cumulative edge.
+style = ('EditorWindow::style', '.with_size(@layout.px(item.width), @layout.px(item.height))')
+sizes = [
+    (location('EditorWindow', r'  (size) : .*'),
+     [('EditorWindow::new', 'size: config.0,'), (update, '(self.size)(key)')]),
+    (location('IndexedEditor', r'  (supplied) : .*'),
+     [(update, 'self.index[j].supplied'), (update, store)]),
+    (location(update, r'    let (supplied) = .*'),
+     [(update, use) for use in ('guard supplied.0 > 0 &&', 'supplied.0.is_finite() &&',
+                                'supplied.1 > 0 &&', 'supplied.1.is_finite() else {',
+                                'let width = supplied.0.max(pixel)',
+                                'let height = supplied.1.max(pixel)', store)]),
+    (location('IndexedEditor', r'  (width) : Double'),
+     [(update, store), ('EditorWindow::span_width', 'self.index[i].width'), style]),
+    (location('IndexedEditor', r'  (height) : Double'),
+     [(update, store), (update, 'self.index[self.first].height'),
+      (update, 'self.index[self.first].height != old_height'), style]),
+]
+for symbol, allowed in sizes:
+    actual = uses(symbol)
+    if sorted(actual, key=str) != sorted(allowed, key=str):
+        sys.exit(f'Unknown editor size use: {symbol} {actual}')
+print('Window size callback, supplied dimensions and both effective axes checked')
