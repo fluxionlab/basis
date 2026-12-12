@@ -1,0 +1,45 @@
+generation and test population
+pub(all) enum ListPatch[T] {
+  Splice(start~ : Int32, delete_count~ : Int32, deleted~ : Array[T], inserted~ : Array[T])
+  SetAt(index~ : Int32, old_value~ : T, new_value~ : T)
+  ReplaceAll(old_items~ : Array[T], new_items~ : Array[T])
+  Clear(deleted~ : Array[T])
+  Reorder(ReorderInfo)
+}
+.deps/locus/src/scene/pkg.generated.mbti:pub fn RetainedDiagnostics::is_strictly_clean(Self) -> Bool
+.deps/delta/src/list/pkg.generated.mbti:pub fn[T] RxList::on_change(Self[T], scheduler? : &@core.Scheduler, (Array[@patch.ListPatch[T]]) -> Unit) -> @patch.PatchSubscription
+.deps/locus/src/input/pkg.generated.mbti:pub fn RouterDiagnostics::is_strictly_clean(Self) -> Bool
+.deps/delta/src/core/pkg.generated.mbti:pub fn Runtime::is_scope_empty(Self, ScopeId) -> Bool
+.deps/delta/src/core/pkg.generated.mbti:pub fn Runtime::try_create_child_scope(Self, owner? : OwnerScope) -> OwnerScope?
+.deps/layout/src/pkg.generated.mbti:pub fn LayoutEngine::set_children(Self, @geom.LayoutNodeId, Array[@geom.LayoutNodeId]) -> Bool
+.deps/layout/src/geom/pkg.generated.mbti:pub fn LayoutFrame::content_size(Self) -> Size
+   1. fluxionlab/basis upstream_contract_test.mbt:75 index=0 name="wire handoff keeps a shared paragraph alive through the last scene update"
+   2. fluxionlab/basis upstream_contract_test.mbt:139 index=1 name="changing only the scene generation rebinds a cached layout frame"
+   3. fluxionlab/basis upstream_contract_test.mbt:181 index=2 name="layout, scene and input reject an owner being disposed by a common parent"
+   4. fluxionlab/basis upstream_contract_test.mbt:212 index=3 name="hiding and showing an owned row keeps its identity and rearms its text"
+   5. fluxionlab/basis upstream_contract_test.mbt:260 index=4 name="queued list insertions attach layout, scene and input to the row owner"
+   6. fluxionlab/basis upstream_contract_test.mbt:306 index=5 name="A to B to A cancels the first pending scene retirement before drain"
+   7. fluxionlab/basis basis_test.mbt:2 index=0 name="workspace smoke check linking @delta, @layout, and @locus"
+   8. fluxionlab/basis README.mbt.md:11 index=0 name="readme: workspace baseline"
+   9. fluxionlab/basis/app structure_wbtest.mbt:2 index=0 name="layout hide sends Remove and keeps the business root alive"
+  10. fluxionlab/basis/app structure_wbtest.mbt:34 index=1 name="S4 migrate without geometry, hide, reorder, reject, remove confirmed mapping"
+  11. fluxionlab/basis/app structure_wbtest.mbt:152 index=2 name="S5 tree, candidate, two display users and draws retire independently"
+  12. fluxionlab/basis/app structure_wbtest.mbt:243 index=3 name="S5 same-frame return, old pool draw after replacement and root teardown"
+  13. fluxionlab/basis/app structure_wbtest.mbt:295 index=4 name="K2 paragraph range before narrowing, last valid ID commits and retires"
+  14. fluxionlab/basis/app structure_wbtest.mbt:324 index=5 name="K2 invalid structure or final record leaves all fields and routing intact"
+  15. fluxionlab/basis/app structure_wbtest.mbt:367 index=6 name="a late slot cannot claim it was copied during an earlier submission"
+  16. fluxionlab/basis/app replay_wbtest.mbt:20 index=0 name="same journey with both mounted roots and independent digit metrics"
+  17. fluxionlab/basis/app replay_wbtest.mbt:108 index=1 name="reject malformed or stale events without sequence gaps or partial writes"
+  18. fluxionlab/basis/app replay_wbtest.mbt:130 index=2 name="reject damaged candidates before applying any record and recover from old base"
+  19. fluxionlab/basis/app replay_wbtest.mbt:181 index=3 name="UTF-16, cancel, mixed batch, queued teardown and repeated local drain"
+  20. fluxionlab/basis/app replay_wbtest.mbt:215 index=4 name="single-line overflow changes content size without rewriting the column frame"
+  21. fluxionlab/basis/app replay_wbtest.mbt:252 index=5 name="S1 reject, retry with or without input, compare fresh replay and local updates"
+  22. fluxionlab/basis/app replay_wbtest.mbt:347 index=6 name="unconfirmed initial frame, superseded tint, and shutdown after rejection"
+  23. fluxionlab/basis/app replay_wbtest.mbt:368 index=7 name="K2 observe event codes, view slots, accepted and rejected command codes"
+  24. fluxionlab/basis/app recovery_wbtest.mbt:11 index=0 name="S2 interrupted apply rolls back, queues callbacks once, isolates two live hosts"
+  25. fluxionlab/basis/app recovery_wbtest.mbt:113 index=1 name="S3 viewport, loss and repeated pool identity reuse preserve business scope"
+  26. fluxionlab/basis/app recovery_wbtest.mbt:196 index=2 name="callbacks during an interrupted first frame survive rejection"
+  27. fluxionlab/basis/app caption_wbtest.mbt:2 index=0 name="FR03 recover a caption with no advance, subpixel advance or normal advance"
+  28. fluxionlab/basis/app caption_wbtest.mbt:69 index=1 name="minimum text bounds preserve a thin valid line and reject invalid metrics"
+  29. fluxionlab/basis/app attachment_wbtest.mbt:40 index=0 name="FR-02 first attachment and rollback select only the active callback source"
+  30. fluxionlab/basis/app attachment_wbtest.mbt:160 index=1 name="FR-02 ordinary updates keep the previous source through apply and switch on success only"
