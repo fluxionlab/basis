@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 1/3
-cycle: 6/13
+cycle: 7/13
 current-milestone: M-03
 milestones: 2/3
 risks: 4/6
-progress: A5、A6与完整交付达标组(up): 0, 1, 1, 1, 2 || 0, 1, 2 || 0
+progress: A5、A6与完整交付达标组(up): 0, 1, 1, 1, 2 || 0, 1, 2 || 0, 0
 reentries: 0
-next-step: M-03 S5 同页完成 A5 异步解码与实际图片、失败占位、拒收重试、变高锚点及回收重绑，核对读序与释放，复验 G、K1、K2 和 K3 的 A5
+next-step: M-03 S5 续修 AC-C7-01，业务源被拒后已接受的图片仍须按有效行重试，修源后实际可显示，兼顾合并卸载释放。复跑三端探针、UIKit 反例与 G、K1、K2、A5。
 ```
 
 # Q-05 图文编辑页
