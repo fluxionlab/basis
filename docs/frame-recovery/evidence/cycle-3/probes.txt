@@ -1,0 +1,30 @@
+moon app.mbt: Structure(self.confirmed.tag, self.current) -> Structure(self.current.tag, self.current) exit 2
+[fluxionlab/basis] test app/structure_wbtest.mbt:34 ("S4 migrate without geometry, hide, reorder, reject, remove confirmed mapping") failed: src/app/structure_wbtest.mbt:64:7-64:33@fluxionlab/basis FAILED: `false != true`
+moon app.mbt: from_submit == (self.copied > 0) && ->  exit 2
+[fluxionlab/basis] test app/structure_wbtest.mbt:367 ("a late slot cannot claim it was copied during an earlier submission") failed: src/app/structure_wbtest.mbt:370:3-372:4@fluxionlab/basis FAILED: `true` is not false
+moon topology.mbt: self.tag.to_uint64() -> 3UL exit 2
+[fluxionlab/basis] test app/structure_wbtest.mbt:34 ("S4 migrate without geometry, hide, reorder, reject, remove confirmed mapping") failed: src/app/structure_wbtest.mbt:82:9-85:10@fluxionlab/basis FAILED: `Some(3) != Some(7)`
+moon memory.mbt: resource.draws == 0 -> true exit 2
+[fluxionlab/basis] test app/structure_wbtest.mbt:152 ("S5 tree, candidate, two display users and draws retire independently") failed: src/app/structure_wbtest.mbt:200:7-200:32@fluxionlab/basis FAILED: `2 != 1`
+moon memory.mbt: word(bytes, pos + 16) == self.topology.tag && ->  exit 2
+[fluxionlab/basis] test app/replay_wbtest.mbt:130 ("reject damaged candidates before applying any record and recover from old base") failed: src/app/replay_wbtest.mbt:148:9-153:10@fluxionlab/basis FAILED: `true` is not false
+moon memory.mbt: let mounted = required | (if next.hidden { 8 } else { 0 }) -> let mounted = required exit 2
+[fluxionlab/basis] test app/structure_wbtest.mbt:243 ("S5 same-frame return, old pool draw after replacement and root teardown") failed: src/app/structure_wbtest.mbt:264:5-264:45@fluxionlab/basis FAILED: `None != Some("0")`
+restored memory suite exit 0
+Total tests: 18, passed: 18, failed: 0.
+C11 basis.c: word(record+16) != host->button_tag || ->  exit -6
+Assertion failed: (!basis_tick(&w.host)), function bad_frame, file roundtrip.c, line 420.
+C11 basis.c: if (tag != slot) return 0; -> if (!tag) return 0; exit -6
+Assertion failed: (!basis_send_tagged(h, h->generation, h->sequence+1, 3, BASIS_PRESS, NULL, 0)), function copy_across_rebind, file roundtrip.c, line 870.
+C11 basis.c: if (i || tag != BASIS_COLUMN -> if (tag != BASIS_COLUMN exit -6
+Assertion failed: (!basis_commit(context, m, length)), function conflicting, file roundtrip.c, line 841.
+C11 basis.c: running->button_tag = batch.button_tag; ->  exit -6
+Assertion failed: (basis_commit(context, bytes, length) && h->button_tag == 7), function copy_across_rebind, file roundtrip.c, line 869.
+C11 roundtrip.c: !w->pool[id].draws && ->  exit -6
+Assertion failed: (!p->live && p->length && !old.freed), function pool_draw, file roundtrip.c, line 802.
+C11 roundtrip.c: w->title = batch->shared ? id : 0; -> w->title = 0; exit -6
+Assertion failed: (next.shown == 1 && next.title == 1 && next.pool[1].live), function pool_draw, file roundtrip.c, line 804.
+C11 roundtrip.c: w->order = batch->reverse ? 32 : w->order * 10 + 3; -> w->order = w->order * 10 + 3; exit -6
+Assertion failed: (w.tinted && w.order == 32 && w.views[BASIS_BUTTON].y == 194), function mixed_structure, file roundtrip.c, line 861.
+restored C11 exit 0
+C11 root=1 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1

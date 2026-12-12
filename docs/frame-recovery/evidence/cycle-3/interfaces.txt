@@ -1,0 +1,39 @@
+Finished. moon: ran 21 tasks, now up to date
+Finished. moon: no work to do
+diff --git a/src/app/pkg.generated.mbti b/src/app/pkg.generated.mbti
+index b5b9d35..69fd611 100644
+--- a/src/app/pkg.generated.mbti
++++ b/src/app/pkg.generated.mbti
+@@ -24,7 +24,7 @@ pub struct App {
+ }
+ pub fn App::dispose(Self, &@text.TextMeasurer) -> Bool
+ pub fn App::enqueue(Self, Bytes, from_submit? : Bool) -> Bool
+-pub fn App::flush(Self, &@text.TextMeasurer, (Bytes) -> Bool) -> Bool
++pub fn App::flush(Self, &@text.TextMeasurer, (Bytes) -> Bool, copied? : () -> Int32) -> Bool
+ pub fn App::reconnect(Self, &@text.TextMeasurer, Int32, Double, Double, Double) -> Bool
+ pub fn App::resize(Self, Double, Double, Double) -> Bool
+ pub fn App::stat(Self, Int32) -> Int32
+@@ -40,13 +40,22 @@ pub(all) enum Event {
+   Cancel
+   Tint
+   Caption(String)
++  Rebind
++  Hide
++  Show
++  Reorder
++  RemoveButton
++  Share
++  RemoveLabel
+ }
+-pub fn Event::encode(Self, Int32, Int32) -> Bytes
++pub fn Event::encode(Self, Int32, Int32, button_tag? : Int32) -> Bytes
+
+ pub struct Memory {
+   // private fields
+ }
++pub fn Memory::begin_draw(Self, Int32) -> (() -> Bool)?
+ pub fn Memory::close(Self) -> Bool
++pub fn Memory::is_drained(Self) -> Bool
+ pub fn Memory::new(App, (String, Double) -> (Double, Double, Double)) -> Self
+ pub fn Memory::reconnect(Self, Int32, Double, Double, Double) -> Self?
+ pub fn Memory::resize(Self, Double, Double, Double) -> Bool

@@ -1,0 +1,30 @@
+int original_main(void);
+#define main original_main
+#include "roundtrip.c"
+#undef main
+int main(void) {
+    Witness w;
+    start(&w);
+    for (int kind = 5; kind <= 11; kind++) {
+        int ok = basis_send(&w.host, (BasisEvent)kind, NULL, 0);
+        printf("input %d accepted %d\n", kind, ok);
+    }
+    assert(w.host.sequence == 7);
+    finish(&w);
+}
+6a6fa61 root 1 archive, renamed roundtrip entry with return 0
+input 5 accepted 0
+input 6 accepted 0
+input 7 accepted 0
+input 8 accepted 0
+input 9 accepted 0
+input 10 accepted 0
+input 11 accepted 0
+Assertion failed: (w.host.sequence == 7), function main, file probe.c, line 12.
+exit=134
+Warning: no test entry found.
+Total tests: 0, passed: 0, failed: 0.
+exit=0
+[fluxionlab/basis] test app/structure_wbtest.mbt:2 ("layout hide sends Remove and keeps the business root alive") failed: src/app/structure_wbtest.mbt:9:3-9:24@fluxionlab/basis FAILED: `false` is not true
+Total tests: 1, passed: 0, failed: 1.
+exit=2

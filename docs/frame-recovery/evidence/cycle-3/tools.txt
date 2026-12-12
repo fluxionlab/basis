@@ -1,0 +1,18 @@
+Sat Dec 12 17:17:19 CST 2026
+6a6fa61e8ab2614eb624ba19bac923d24360ec39
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+gradle absent
+adb absent
+/usr/bin/java
+/usr/bin/javac
+/usr/bin/xcodebuild
+/usr/bin/clang
+The operation couldn’t be completed. Unable to locate a Java Runtime.
+Please visit http://www.java.com for information on installing Java.
+
+Android SDK: unset NDK: unset
