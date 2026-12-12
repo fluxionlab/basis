@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 1/3
-cycle: 7/10
+cycle: 8/10
 current-milestone: M-03
 milestones: 2/3
 risks: 4/5
-progress: 平台交付与核对组数(up): 0, 3 || 0, 1, 1, 2, 3 || 0, 0
+progress: 平台交付与核对组数(up): 0, 3 || 0, 1, 1, 2, 3 || 0, 0, 1
 reentries: 0
-next-step: M-03 步 4 续修 KE-C7-01。交接时实际 UIKit 与业务及内存组合状态一致，核验组合结束、回写和退出。按验收记录复验六路时序、K1/K2 与 G。
+next-step: M-03 步 5。Android Views/JNI 真实编辑工程、同轨迹逐点核对与分级移交。按验收记录核验 K1/K2、E1–E4、平台注册及适用门禁。
 ```
 
 # 稳定业务键列表的原生中文编辑

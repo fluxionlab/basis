@@ -2,29 +2,26 @@
 
 ## 未闭合缺陷
 
-第 7 圈不接受 M-03 步 4。M-03 开放，R-05 未退休，独立计量 0/3。以下证据位于 evidence/cycle-7/。原提案的 UIKit 固定轨迹通过，但交接后新控件与业务组合范围不符。此项在本步修正，暂不进入 Android。
+第 8 圈接受 M-03 步 4。当前无未闭合缺陷。iOS 实跑取得 1/3，Android 交付与跨端核对待步 5。M-03 和 R-05 仍开放。下文证据默认位于 evidence/cycle-8/。
 
-**KE-C7-01，跨边界丢字段·platforms/ios，逃逸 B，阻塞。** 097eba2 中空 B 聚焦、标记 ni 并刷新，再继承会话，新系统输入框的 markedTextRange 为空，业务仍确认 [0,2)。以新宿主当前版本写“拟”后，EDITOR_PENDING_WRITES 为 1，实际控件已无对应组合。三次空闲刷新仍不一致。见 accept-repro.md、accept-probe.json、accept-variants-tests.json。违反要求 2、D-02、K1 对组合重验、系统与业务状态一致的要求，位于本步新增的真实控件。基线 5a4c760 没有编辑根，无法触发此路径。需闭合交接前后业务与控件对组合的不同认定，并回归新宿主随后回写、旧宿主迟到事件和退出。
-
-**步内已闭合的输入长度边界。** 直接 insertText: 绕过代理，在已满 256 单元时插入表情可使 flush 失败。见 input-limit-red.json 和 input-limit-green.json。本次 G 独立实跑 testInputLimit，插入、替换、标记、代理入口以及等长替换均保持上限。释放检查的谓词观察对象问题属于测试观察方法，见 release-isolated-red.json、release-green.json，当前 testRelease 通过。
+**KE-C7-01，跨边界丢字段·platforms/ios，逃逸 B，原阻塞已关闭。** 097eba2 从聚焦空 B 标记 ni 后交接，业务仍确认 [0,2)，新系统输入框无标记，当前版本写“拟”滞留。见上圈 accept-repro.md。5a4c760 无编辑根。上圈 G 和原 testReplay 通过，交接与活动组合未交叉。此前首帧只装文本、选区和焦点，记录了未落实的组合。修复 bb3318e 后，原样测试与七路回归均通过。原输入长度上限和释放观察问题已在步内闭合，本次 testInputLimit 和 testRelease 再验通过。
 
 ## 根因与范围
 
-1. 预期一在固定 E1–E3 命中，扩展的同类交接未命中。就绪窗口实跑两种拒绝时序、重排、刷新、切换和删除，实际字段、逻辑身份及计数对照 93 条通过。三种结束均从版本 2 升至 3。E3 路 4 仅在无组合时执行 80 换宿主。路 5 在暂存时直接退出。两者未交叉，原 testReplay 和 G 通过，属于用例缺维度。现有断言可检出该差异，不是比较器忽略了已送入的字段。
-2. 097eba2 的 platforms/ios/Editor.m:145–164 对新控件仅落实焦点、文字和选区，再把含组合范围的整个值记为已安装，未落实的范围不会触发新的原生通知。src/app/app.mbt 的编辑重连保留业务快照，src/app/editor.mbt 的 resolve 以该范围决定暂存。检查同一安装入口，普通首挂没有组合，原控件增量路径保留原生标记，只有带未结束组合的新控件恢复会产生这项差异。与 KE-C2-01、KE-C3-01 的业务刷新竞态和既往按钮换代均不同。未发现需要调整 D-02 或重做已完成里程碑的依据。
-3. 独立按 E1/E3 的交接入口和实际组合状态扩展。内存三后端 6 路均保持业务和控件一致。UIKit 路 0 已暂存、路 1 暂存后重排拒帧、路 2 未刷新组合均丢标记。路 3 解除标记、路 4 取消、路 5 提交“你”后交接均一致。另测拒帧后先提交再交接、同宿主焦点切换均通过。见 accept-extra.m、accept-variants.m、accept-memory.mbt 及对应输出。只要求实际控件和业务一致并正确继续编辑，真机候选体验仍待追验。
-4. 预期二命中。真实注册和编译产物、发现及实跑一致，编辑器 5/5、既有两根各 9/9。提交中输入、局部卸载、三轮弱持有清空和直接退出通过。独立在 G 输出上重做三后端与归档对照，93 处删行、92 对相邻交换、错误编辑状态、顺序、写入、计数和未知行均能拒绝，见 accept-qualify.py、accept-qualify.txt。无待补的方法偏离。
+1. 预期一命中。对照 App::reconnect、editor_decode、EditorColumn 和 BasisEditorField 的安装、同步及撤回路径。普通首挂为空组合，存续控件由实际输入状态决定是否接受回写，唯有换代首帧需还原存续行的活动组合。此处与 FR-03 退化标题框、KE-C2-01 和 KE-C3-01 业务刷新时序根因不同。旧回调、旧暂存和实际组合状态分别核验，未见复发。无方法偏离或冻结项变化。
+2. 同例证据为 cycle-7/accept-probe.json、accept-variants-tests.json 及本圈 probe-red.json。前三路实测 (-1,-1) 与业务 (0,2) 不一致。独立在 bb3318e 隔离副本重放 c7 两个原片段，加入 256 单元边界，13/13 通过。用尾部 n😀i 组合分别选起点、代理对和末尾，各连续换两次宿主，核对每次交接后焦点、版本、文本、选区、标记、旧事件无效及暂存作废。再提交“你”、写“好”并无下一帧退出。见 accept-probe.sh、accept-boundary.m、accept-probe.json 和 accept-probe.txt。
+3. 预期二命中。G 的三后端与 UIKit 七路结果一致。活动组合四路为 v2 [0,2)，已结束三路 v3 无标记，分别验证保留、取消、提交与有效回写。未就绪窗口重试、内部选区、局部释放和直接退出通过。独立核对 E1–E3 三后端与归档、93 条 UIKit 记录和真实注册与测试发现。原删行、错序、状态、计数和未知负例仍拒绝。交接判定另拒绝 7 处删行、6 对交换、56 处改单字段及未知行。见 accept-qualify.py 和 accept-qualify.txt。
 
 ## 下一步要达成的结果
 
-M-03 步 4 续修 KE-C7-01。预计工作 8–18 分钟，验收 4–8 分钟。问题在新控件恢复，当前范围和对照足以验证，不调整里程碑。
+M-03 步 5。接受工作者的后续提案。共用协调器和 UIKit 证据成立，剩余两组有明确的平台交付和分级复核口径。预计工作 15–35 分钟，验收 4–8 分钟。
 
-1. 在 accept-repro.md 的最小轨迹及六路交接中，实际 UIKit、业务与内存的文本、焦点、选区、组合范围和版本一致。未结束组合不会被程序写覆盖，结束时按最新原生提交重验。新宿主有效写入不能因不存在的组合滞留，旧宿主回调无效。对照提交、取消、保留 ni、尚未刷新的输入和拒帧路径，换代与直接退出后资源排空。
-2. 以同例先红后绿核验系统控件的交接，补齐对应回归。原 K1/K2、注册与实跑、E1–E4 和 G 零退化。
+1. Android Views 与 JNI 沿相同应用入口、真实编辑控件和同输入逐点核验 K1/K2。覆盖 E1–E3 的组合、焦点、身份、选区、回写版本、重排拒帧与恢复，以及 E4 对应的卸载、资源及无下一帧退出。实际命令、符号、控件和测试注册与执行相符，缺漏和错误可检出。
+2. 完成跨端核对与分级移交。原有 K1/K2、E1–E4、KE2/KE3、KE-C7-01 及 G 不退化。保留 Android 强制作业及真实工程测试，列明缺项、命令和预期，真输入法与可重复注入分列。满足 M-03 及全部契约后交待审。
 
 ## 门禁
 
-干净克隆 _build/keyed-accept7 检出 097eba2，依赖指向原仓，bash scripts/ensure-deps.sh、bash scripts/update-mbti.sh、git diff --exit-code、bash scripts/ci.sh 均退出 0。G 用时 215.71 秒，三后端各 42/42。见 accept-env.txt、accept-ci.txt。隔离副本 _build/keyed-probe7 的 testMarkedHandover 和 testHandoverVariants 当前应红，完成应绿，其余对照、原门禁与原有负例检出须保持。设备目标仅构建链接，iOS 模拟器为可重复注入。缺 Android SDK、NDK、JDK、Gradle、adb，本机只验 Clang/JNI 与 ABI，Linux、Android 设备和真机输入法按分级移交。
+干净克隆 _build/keyed-accept8 的 bb3318e 执行 bash scripts/ensure-deps.sh、bash scripts/update-mbti.sh、git diff --exit-code、bash scripts/ci.sh 均退出 0。G 用时 220.36 秒，三后端各 43/43，模拟器编辑器 8/8，原两根各 9/9。见 accept-env.txt、accept-ci.txt。无应红的正例。错误与缺失输入仍须被拒。缺 SDK、NDK、JDK、Gradle、adb，Android 本机按 Clang/JNI 及 ABI 检查，专用环境以 BASIS_ANDROID=required bash scripts/ci.sh 实跑。Linux、Android 设备、双端真机及真实候选行为按约定移交 Q-10。
 
 ## 工作者提案
 

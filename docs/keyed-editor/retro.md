@@ -134,3 +134,9 @@ d0 评审返回需要修订，按 KE-01 保存快照并补足 E2–E4，同类�
 
 - 20:32:26 主 agent gpt-6.3-astra High，收到步 4 续修 bb3318e 和提案 bc05cd1，七路交接待复验。核对记录与派发用量无，活动约 1 分钟。
 - 20:32:26 派发第 8 圈验收者，预计 4–8 分钟，gpt-6.3-astra High，涉及跨层或输入时序，用量无。
+
+## c8 验收者 · M-03 步 4 首次续修 · gpt-6.3-astra High
+
+接受，实测 1/3。① 命中。最小轨迹、六路交接以及 256 单元连续两次换代的三种选区均保持组合和版本，旧回调无效，写入及退出通过。② 命中。独立附加 XCTest 13/13，干净克隆 bb3318e 的 G 220.36 秒退出 0，UIKit 93 条和交接 7 条对照及变异检出通过。证据见 evidence/cycle-8/ 下 accept-probe.json、accept-boundary.m、accept-qualify.txt、accept-env.txt 与 accept-ci.txt。无方法偏离。工作者约 8 分钟，验收活动 20:32–20:37 约 4 分钟，用量无。下一步 M-03 步 5，预期 Android 同轨迹真实工程及适用检查、跨端核对与分级移交完成，G 无退化。预计工作 15–35 分钟，验收 4–8 分钟。
+
+缺陷 | Q-03 要求 2、D-02、K1 | 跨边界丢字段·platforms/ios | 活动组合换代后实际标记与业务不一致 | KE-C7-01 逃逸 B，独立复验关闭 | bb3318e、evidence/cycle-8/accept-probe.json、accept-ci.txt
