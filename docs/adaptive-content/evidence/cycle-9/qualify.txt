@@ -1,0 +1,10 @@
+native single faults rejected 2695 {'incomplete A6': 150, 'wrong A6 frame': 2405, 'unknown A6 record': 65, 'wrong A6 host work': 65, 'wrong A6 exit': 10}
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+js single faults rejected 2695 {'incomplete A6': 150, 'wrong A6 frame': 2405, 'unknown A6 record': 65, 'wrong A6 host work': 65, 'wrong A6 exit': 10}
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+wasm-gc single faults rejected 2695 {'incomplete A6': 150, 'wrong A6 frame': 2405, 'unknown A6 record': 65, 'wrong A6 host work': 65, 'wrong A6 exit': 10}
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+c11 single faults rejected 2695 {'incomplete A6': 150, 'wrong A6 frame': 2405, 'unknown A6 record': 65, 'wrong A6 host work': 65, 'wrong A6 exit': 10}
+K3 A6 c11 passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+ios single faults rejected 2695 {'incomplete A6': 150, 'wrong A6 frame': 2405, 'unknown A6 record': 65, 'wrong A6 native work': 65, 'wrong A6 exit': 10}
+K3 A6 ios passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
