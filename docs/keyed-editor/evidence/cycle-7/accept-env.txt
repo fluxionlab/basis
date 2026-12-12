@@ -1,0 +1,11 @@
+Sat Dec 12 20:18:44 CST 2026
+## HEAD (no branch)
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+Finished. moon: ran 24 tasks, now up to date
+Finished. moon: ran 5 tasks, now up to date
+== Devices ==
+-- iOS 27.2 --
+    iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097) (Booted)
+-- iOS 27.2 --

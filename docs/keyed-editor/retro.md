@@ -118,3 +118,9 @@ d0 评审返回需要修订，按 KE-01 保存快照并补足 E2–E4，同类�
 
 - 20:18:18 主 agent gpt-6.3-astra High，步 4 检查点 097eba2 和提案 4576f4e 已核对，UIKit 系统控件待验。核对记录与派发用量无，活动约 1 分钟。
 - 20:18:18 派发第 7 圈验收者，预计 4–8 分钟，gpt-6.3-astra High，涉及跨层或输入时序，用量无。
+
+## c7 验收者 · M-03 步 4 · gpt-6.3-astra High
+
+不接受，实测 0/3。① 原定 E1–E3 命中，交接时仍在组合的同类边界未命中。六路交接中，内存三端和业务均保留前三路标记，实际 UIKit 丢失 3/3，当前版本写回滞留。已结束的三路一致。② 命中。干净克隆 097eba2 的 G 215.71 秒退出 0，编辑 XCTest 5/5、两根各 9/9，93 条对照及删行、错序和状态变异检出。证据见 evidence/cycle-7/accept-repro.md、accept-probe.json、accept-variants-tests.json、accept-memory.txt、accept-ci.txt、accept-qualify.txt。无方法偏离。工作者约 15 分钟，验收活动 20:18–20:23 约 5 分钟，用量无。下一步 M-03 步 4 续修，预期六路交接与回写一致、原 K1/K2 及 G 无退化。预计工作 8–18 分钟、验收 4–8 分钟。
+
+缺陷 | Q-03 要求 2、D-02、K1 | 跨边界丢字段·platforms/ios | 未结束的组合交给新宿主时实际标记与业务不一致 | KE-C7-01 逃逸 B，阻塞 | 097eba2、evidence/cycle-7/accept-repro.md

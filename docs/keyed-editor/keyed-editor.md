@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 1/3
-cycle: 6/10
+cycle: 7/10
 current-milestone: M-03
 milestones: 2/3
 risks: 4/5
-progress: 平台交付与核对组数(up): 0, 3 || 0, 1, 1, 2, 3 || 0
+progress: 平台交付与核对组数(up): 0, 3 || 0, 1, 1, 2, 3 || 0, 0
 reentries: 0
-next-step: M-03 步 4 在就绪窗口实跑 UIKit 系统编辑控件，按 K1/K2 对照 E1–E3、分层计数、卸载与全部适用门禁。
+next-step: M-03 步 4 续修 KE-C7-01。交接时实际 UIKit 与业务及内存组合状态一致，核验组合结束、回写和退出。按验收记录复验六路时序、K1/K2 与 G。
 ```
 
 # 稳定业务键列表的原生中文编辑
