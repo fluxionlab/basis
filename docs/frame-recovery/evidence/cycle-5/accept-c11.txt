@@ -1,0 +1,18 @@
+counter
+width=0 first=0 again=0 sequence=3 base=1 apply_calls=2
+width=0.125 first=0 again=0 sequence=3 base=1 apply_calls=2
+width=1 first=1 again=1 sequence=3 base=2 apply_calls=3
+exit=2
+pairs
+width=0 first=0 again=0 sequence=3 base=1 apply_calls=2
+width=0.125 first=0 again=0 sequence=3 base=1 apply_calls=2
+width=1 first=1 again=1 sequence=3 base=2 apply_calls=3
+exit=2
+
+Reproduce after G in the same checkout
+cp docs/frame-recovery/evidence/cycle-5/accept-c11.inc _build/hosts/accept.c
+for sample in counter pairs; do
+  out="_build/hosts/$sample"
+  clang -std=c11 -I"$HOME/.moon/include" -Isrc/button_native -Iplatforms/shared -fwrapv -fno-strict-aliasing -ffp-contract=off -Wall -Wextra -Werror -Wswitch-enum _build/hosts/accept.c "$out/basis.o" "$out/button_native.a" -lm -o "$out/accept"
+  "$out/accept"
+done

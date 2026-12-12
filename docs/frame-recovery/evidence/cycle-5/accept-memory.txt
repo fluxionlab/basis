@@ -1,0 +1,57 @@
+moon test --target native ./src/app --file accept_extra_wbtest.mbt
+error: the argument '[PATH]...' cannot be used with '--file <FILE>'
+
+Usage: moon test --target <TARGET> <PATH>...
+
+For more information, try '--help'.
+exit=2
+moon test --target js ./src/app --file accept_extra_wbtest.mbt
+error: the argument '[PATH]...' cannot be used with '--file <FILE>'
+
+Usage: moon test --target <TARGET> <PATH>...
+
+For more information, try '--help'.
+exit=2
+moon test --target wasm-gc ./src/app --file accept_extra_wbtest.mbt
+error: the argument '[PATH]...' cannot be used with '--file <FILE>'
+
+Usage: moon test --target <TARGET> <PATH>...
+
+For more information, try '--help'.
+exit=2
+moon test --target native ./src/app/accept_extra_wbtest.mbt
+FR03 pairs=false width=0 first=false again=false base=1 tint=false matches=false
+FR03 pairs=false width=0.125 first=false again=false base=1 tint=false matches=false
+FR03 pairs=false width=1 first=true again=true base=2 tint=true matches=true
+FR03 pairs=true width=0 first=false again=false base=1 tint=false matches=false
+FR03 pairs=true width=0.125 first=false again=false base=1 tint=false matches=false
+FR03 pairs=true width=1 first=true again=true base=2 tint=true matches=true
+[fluxionlab/basis] test app/accept_extra_wbtest.mbt:2 ("FR03 zero width after rejection") failed: src/app/accept_extra_wbtest.mbt:27:3-27:23@fluxionlab/basis FAILED: `4 != 0`
+diff:
+-4 +0
+Total tests: 1, passed: 0, failed: 1.
+exit=2
+moon test --target js ./src/app/accept_extra_wbtest.mbt
+FR03 pairs=false width=0 first=false again=false base=1 tint=false matches=false
+FR03 pairs=false width=0.125 first=false again=false base=1 tint=false matches=false
+FR03 pairs=false width=1 first=true again=true base=2 tint=true matches=true
+FR03 pairs=true width=0 first=false again=false base=1 tint=false matches=false
+FR03 pairs=true width=0.125 first=false again=false base=1 tint=false matches=false
+FR03 pairs=true width=1 first=true again=true base=2 tint=true matches=true
+[fluxionlab/basis] test app/accept_extra_wbtest.mbt:2 ("FR03 zero width after rejection") failed: src/app/accept_extra_wbtest.mbt:27:3-27:23@fluxionlab/basis FAILED: `4 != 0`
+diff:
+-4 +0
+Total tests: 1, passed: 0, failed: 1.
+exit=2
+moon test --target wasm-gc ./src/app/accept_extra_wbtest.mbt
+FR03 pairs=false width=0 first=false again=false base=1 tint=false matches=false
+FR03 pairs=false width=0.125 first=false again=false base=1 tint=false matches=false
+FR03 pairs=false width=1 first=true again=true base=2 tint=true matches=true
+FR03 pairs=true width=0 first=false again=false base=1 tint=false matches=false
+FR03 pairs=true width=0.125 first=false again=false base=1 tint=false matches=false
+FR03 pairs=true width=1 first=true again=true base=2 tint=true matches=true
+[fluxionlab/basis] test app/accept_extra_wbtest.mbt:2 ("FR03 zero width after rejection") failed: src/app/accept_extra_wbtest.mbt:27:3-27:23@fluxionlab/basis FAILED: `4 != 0`
+diff:
+-4 +0
+Total tests: 1, passed: 0, failed: 1.
+exit=2
