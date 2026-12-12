@@ -1,0 +1,31 @@
+length=1 mask=14 frame width=320
+length=1 mask=4 frame width=0
+length=0 mask=0 frame width=0
+length=1 mask=4 frame width=0
+length=1 mask=14 frame width=320
+length=64 mask=6 frame width=320
+Assertion failed: (batch->changed == (1u << BASIS_LABEL) || (!batch->changed && batch->ink_changed)), function apply, file debug.c, line 56.
+root=1 step=0 value=0 measured=1 retired=0 stats: 1 0 1 1 1 0 4 3 3 176 1 7 2 3 3 0 0
+root=1 step=1 value=0 measured=1 retired=0 stats: 1 0 1 1 1 0 4 3 3 176 1 7 2 3 3 0 0
+root=1 step=2 value=1 measured=2 retired=1 stats: 1 1 2 1 2 1 7 4 4 256 2 7 2 3 3 0 0
+root=1 step=3 value=1 measured=2 retired=1 stats: 1 1 2 1 2 1 7 4 4 256 2 7 2 3 3 0 0
+root=1 step=4 value=1 measured=2 retired=1 stats: 1 2 2 2 2 1 7 4 5 336 3 7 2 3 3 0 0
+root=1 step=5 value=3 measured=3 retired=2 stats: 1 4 3 2 3 2 10 5 6 416 4 7 2 3 3 0 0
+bash: line 3: 55898 Abort trap: 6           _build/s2/check
+[fluxionlab/basis] test app/replay_wbtest.mbt:190 ("single-line overflow changes content size without rewriting the column frame") failed: src/app/replay_wbtest.mbt:200:3-200:33@fluxionlab/basis FAILED: `5 != 4`
+diff:
+-5 +4
+Total tests: 5, passed: 4, failed: 1.
+
+After filtering against accepted rectangles and paragraph IDs
+Total tests: 5, passed: 5, failed: 0.
+Finished. moon: ran 5 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+root=1 step=0 value=0 measured=1 retired=0 stats: 1 0 1 1 1 0 4 3 3 176 1 7 2 3 3 0 0
+root=1 step=1 value=0 measured=1 retired=0 stats: 1 0 1 1 1 0 4 3 3 176 1 7 2 3 3 0 0
+root=1 step=2 value=1 measured=2 retired=1 stats: 1 1 2 1 2 1 7 4 4 256 2 7 2 3 3 0 0
+root=1 step=3 value=1 measured=2 retired=1 stats: 1 1 2 1 2 1 7 4 4 256 2 7 2 3 3 0 0
+root=1 step=4 value=1 measured=2 retired=1 stats: 1 2 2 2 2 1 7 4 5 336 3 7 2 3 3 0 0
+root=1 step=5 value=3 measured=3 retired=2 stats: 1 4 3 2 3 2 10 5 6 416 4 7 2 3 3 0 0
+C11 root=1 rejected_events=14 rejected_frames=35 lifecycle=1000 clean=1

@@ -1,0 +1,38 @@
+Isolated release copy skip parent disposal: bash scripts/test-native-hosts.sh
+--- /Users/draco/Work/fluxionlab/basis/main/src/app/app.mbt	2026-12-12 16:02:12
++++ src/app/app.mbt	2026-12-12 16:07:13
+@@ -276,7 +276,7 @@
+     snapshot.active_edges == 0 &&
+     self.tree.diagnostics().is_clean() &&
+     self.scheduler.pending_count() == 0
+-  self.scope.dispose()
++  ignore(self.scope.is_alive())
+   empty &&
+   self.rt.diagnostics().is_clean() &&
+   self.tree.diagnostics().is_clean() &&
+Finished. moon: ran 50 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/s2/probe.8gg1GY/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+ABI basis_dispose x1
+ABI basis_enqueue x1
+ABI basis_flush x1
+ABI basis_metric x1
+ABI basis_mount x1
+ABI basis_retire x1
+ABI basis_shape x1
+ABI basis_stat x1
+ABI basis_submit x1
+ABI moonbit_init x1
+basis_shape borrows text: String
+basis_submit borrows frame: Bytes
+basis_enqueue borrows event: Bytes
+Assertion failed: (basis_close(&w->host) && w->retired == w->measured), function finish, file roundtrip.c, line 92.
+root=1 step=0 value=0 measured=1 retired=0 stats: 1 0 1 1 1 0 4 3 3 176 1 7 2 3 3 0 0
+root=1 step=1 value=0 measured=1 retired=0 stats: 1 0 1 1 1 0 4 3 3 176 1 7 2 3 3 0 0
+root=1 step=2 value=1 measured=2 retired=1 stats: 1 1 2 1 2 1 7 4 4 256 2 7 2 3 3 0 0
+root=1 step=3 value=1 measured=2 retired=1 stats: 1 1 2 1 2 1 7 4 4 256 2 7 2 3 3 0 0
+root=1 step=4 value=1 measured=2 retired=1 stats: 1 2 2 2 2 1 7 4 5 336 3 7 2 3 3 0 0
+root=1 step=5 value=3 measured=3 retired=2 stats: 1 4 3 2 3 2 10 5 6 416 4 7 2 3 3 0 0
+scripts/test-native-hosts.sh: line 13: 54899 Abort trap: 6           "$out/roundtrip"
+     54900 Done                    | tee "$out/roundtrip.txt"
+exit=134

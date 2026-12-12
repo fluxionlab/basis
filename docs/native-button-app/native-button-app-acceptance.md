@@ -24,9 +24,10 @@ c1 无应红的既有命令。保留错误绘制与泄漏负例的判别力，�
 
 ## 工作者提案
 
-c1 · M-01 S1 · 检查点 `3b4ce56`，约 11 分钟。建议待审。按第一根可运行组数提报 2/2，交独立验收复核。证据均在 `evidence/cycle-1/`。
+c2 · M-02 S2 · 代码检查点 `920d915`，活动墙钟约 14 分钟。提报待审，按设计 §6 已验证行为组数提案 3/3，待独立复验。下列文件均在 `evidence/cycle-2/`。
 
-1. 第一组见 `abi.txt`、`interfaces.txt`、`ci.txt`。同构 app 设立作用域、读取绑定和布局，入口 button_native 单归档。四个导出、四个函数表回调的生成声明与头文件同编，归档与两个 iOS 程序各有一个 moonbit_init。既有分派经真实 C11 程序观察 0→1、1 个事件、2 次提交、2 次测量和 2 次退役。隔离副本删掉 scope.dispose 后同一退出断言失败，见 `leak.txt`。
-2. 第二组见 `tests.json`、`ci.txt`。arm64 两目标均为 iOS 16.0 部署、SDK 27.2，XCTest bundle 最低 17.0。iPhone 18 Pro 模拟器上 `CounterTests/testNativeButton` 核验按钮命中、系统 target/action、前后视图身份与标签图层对照、采纳段落归属、空闲无提交、退役与退出时两个弱引用归零。只把 drawRect 改为画 0，点击后实际像素断言失败，见 `stale-draw.txt`。测试用 `sendActionsForControlEvents`，未模拟物理触屏。
-3. `bash scripts/update-mbti.sh` 后核对 app 和 button_native 新接口，根包无变化。`bash scripts/ci.sh` 退出 0，三个后端各 6/6，完整门禁约 27 秒，XCTest 段约 11 秒。初次冷启动 XCTest 约 31 秒。环境见 `environment.txt`。Linux 待跑同命令检查三后端和归档往返。iOS 设备只做无签名链接。未运行 Android、真机、远端作业，Android 工程和工具链门禁在 S3，缺失的实测按约定移交 Q-10。
-4. 建议接 M-02 S2。沿已接通的第一根扩到两份业务根、内存回放、完整拒绝轨迹、工作量和生命周期，检验 R-03。当前协议仅单宿主固定槽位，计数为单行，首挂时取视口尺寸。本步不替代两根完整轨迹与后续门禁。无换量、复评或向主 agent 提问。
+1. **两根和内存**。同一入口分别构建 counter 和 pairs，第二次只在仓内临时副本替换一次业务函数。内存测试直接读取 `src/app/journey_wbtest.mbt`，C11 和 XCTest 由 `scripts/journey.py` 读取同一输入及预期。输入依次为初始、空闲、单击、空闲、换色、双击。两根得到 0→1→3 与 10→12→16。内存与 C 采用同一数字字宽规则和 320×480、2 倍比例，逐步检查父子关系、身份、逻辑框与物理边缘。UIKit 使用本机字号 36 的独立 CoreText 预期。见 `interfaces.txt` 的接口差异和三后端测试清单、`ci.txt` 的实际执行与声明、符号核对。
+2. **协议与释放**。每根 C11 拒绝 14 个错误事件（含 1 个 C 声明长度错误）、35 个错误帧，内存重放相同的 13+35 个缓冲损坏样本。含混合批次末条损坏，确认基准、旧展示和作用域退出均受断言约束。已覆盖取消、队列中销毁、内嵌零及代理对、64 单元借用上限和失效代数。每根 C11 另跑 1,000 轮，子作用域先拆除并确认父作用域未累积，随后根与布局均检查 is_clean。采纳段落在池退役后仍由展示方持有，拒绝后不再推进。见 `ci.txt`、漏掉根清理时断言退出 134 的 `leak.txt`。额外每根 1 万轮的 macOS malloc 区抽查见 `heap.txt`，4 次均为 182 块、13,824 字节，仅表示系统 malloc 区，不涵盖分配器全部内部保留。
+3. **UIKit**。两次 arm64 模拟器 XCTest 各 1/1，arm64 iOS 16.0 设备目标各链接一次，SDK 27.2。见 `counter-tests.json`、`pairs-tests.json` 和 `ci.txt`。以系统按钮 target/action 驱动，核对注册、命中、引用、图层和独立预期。换色只增加一次绘制，末步两个点击只提交一次。两根各构建一次，最终累计 3 次测量、3 次标签 layoutSubviews、4 批、6 条指令、416 字节。换回旧数字绘制的隔离副本在图层对照处失败，见 `stale-draw.txt`。不模拟物理触屏，未计全系统视图遍历。同步触摸仲裁为 0，按压命中与取消交给 UIButton，无额外同步仲裁入口。
+4. **计量与修复**。日志 stats 顺序见 `platforms/shared/basis.h`，依次为构建、接收事件、文本和颜色订阅、求解、缓存命中和未命中、已变框、指令、字节、确认数，之后是活跃作用域、效果、依赖边、节点、调度与输入队列。未命中取 layout solver 的 visited_nodes，见 `.deps/layout/src/tree/solver.mbt` 命中提前返回后的计数。探测 64 单元时发现文字溢出导致根内容尺寸变化，根框未变却多发指令，内存 5≠4、C 掩码 6。对全部三个槽位按已确认框和标签采纳 ID 过滤，保留相同框换段落。颜色指令独立且无几何。原回归在溢出及恢复后通过，见 `long-caption.txt`。
+5. **门禁与提案**。`bash scripts/update-mbti.sh` 后核对两个变化接口和未变根包。`bash scripts/ci.sh` 退出 0，57 秒，三后端各 11/11。环境见 `environment.txt`。Linux 尚待相同命令，预期三后端和双归档 C11 通过。未运行 Android、真机或远端作业。建议 M-03 S3 沿 `bash scripts/build-button-root.sh counter|pairs` 的两个 release 产物继续 Android、门禁故障验证、安装替换文档和 Q-10 追验登记。无复评、换量或向主 agent 提问。

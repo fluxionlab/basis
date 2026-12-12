@@ -1,0 +1,102 @@
+Isolated draw-only stale digit: bash scripts/test-ios.sh "$repo/_build/hosts/counter/button_native.c" 1
+--- /Users/draco/Work/fluxionlab/basis/main/platforms/ios/Counter.m	2026-12-12 16:04:46
++++ platforms/ios/Counter.m	2026-12-12 16:07:17
+@@ -26,7 +26,7 @@
+     _layouts++;
+ }
+ - (void)drawRect:(CGRect)rect {
+-    Paragraph *p = self.paragraph;
++    Paragraph *p = [[Paragraph alloc] initWithText:@"0" size:36];
+     if (!p) return;
+     CGContextRef context = UIGraphicsGetCurrentContext();
+     CGContextSaveGState(context);
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Building arm64-apple-ios16.0 with /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS27.2.sdk
+2026-12-12 16:07:21.201 xcodebuild[54963:68712277] [MT] IDESchemeActionsInvocationRecord: Device <DVTiPhonePlaceholder: 0x7807cd2440 (Any iOS Device | undefined_arch)> is missing operatingSystemVersion, operatingSystemVersionWithBuildNumber.
+/Users/draco/Work/fluxionlab/basis/main/_build/s2/probe.8gg1GY/_build/hosts/DerivedData/Build/Products/Release-iphoneos/Basis.app/Basis: Mach-O 64-bit executable arm64
+/Users/draco/Work/fluxionlab/basis/main/_build/s2/probe.8gg1GY/_build/hosts/DerivedData/Build/Products/Release-iphoneos/Basis.app/Basis:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOS
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+Building arm64-apple-ios16.0-simulator with /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk
+Writing result bundle at path:
+	/Users/draco/Work/fluxionlab/basis/main/_build/s2/probe.8gg1GY/_build/hosts/run.xvms0Q/tests.xcresult
+
+2026-12-12 16:07:47.464 xcodebuild[55076:68712755] [MT] IDETestOperationsObserverDebug: 19.722 elapsed -- Testing started completed.
+2026-12-12 16:07:47.464 xcodebuild[55076:68712755] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-12 16:07:47.464 xcodebuild[55076:68712755] [MT] IDETestOperationsObserverDebug: 19.722 sec, +19.722 sec -- end
+Failing tests:
+	-[CounterTests testNativeButton]
+	-[CounterTests testNativeButton]
+
+** TEST FAILED **
+
+Testing started
+exit=65
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "72082763-F9D0-4597-9569-6E702C6D3097",
+        "deviceName" : "iPhone 18 Pro",
+        "modelName" : "iPhone 18 Pro",
+        "osBuildNumber" : "24B8117",
+        "osVersion" : "27.2",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 1,
+      "passedTests" : 0,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "Basis · Built with macOS 27.2.1",
+  "expectedFailures" : 0,
+  "failedTests" : 1,
+  "finishTime" : 1797062867.465,
+  "passedTests" : 0,
+  "result" : "Failed",
+  "runtimeWarnings" : [
+
+  ],
+  "skippedTests" : 0,
+  "startTime" : 1797062846.021,
+  "statistics" : [
+
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "(([actual isEqual:expected(value, tinted)]) is true) failed",
+      "targetName" : "BasisTests",
+      "testIdentifier" : 1,
+      "testIdentifierString" : "CounterTests/testNativeButton",
+      "testIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/CounterTests/testNativeButton",
+      "testName" : "testNativeButton"
+    }
+  ],
+  "title" : "Test - Basis",
+  "topInsights" : [
+    {
+      "category" : "Common Failures",
+      "impact" : "100% of failures",
+      "text" : "4 runs of 1 test failed with (([actual isEqual:expected(value, tinted)]) is true) failed"
+    },
+    {
+      "category" : "Common Failures",
+      "impact" : "100% of failures",
+      "text" : "4 runs of 1 test failed with (([actual isEqual:expected([value isEqual:@\"0\"] ? @\"1\" : @\"0\", tinted)]) is false) failed"
+    }
+  ],
+  "totalTestCount" : 1
+}
