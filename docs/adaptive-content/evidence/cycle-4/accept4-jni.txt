@@ -1,0 +1,91 @@
+Independent c4 supplementary runs in clean clone 0693dd9. BASIS_JAVA_DEPS is the original absolute path _build/android-source-check.
+All commands below exited 0. The required-classpath case points the existing API 35 compile jar at the owner checker only. No actual Android SDK or device run.
+
+bash docs/adaptive-content/evidence/cycle-3/accept3-jni.sh (selected lines)
+e7e3d0a inherited exit=1
+platforms/android/bridge.c:207:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+e7e3d0a unset exit=1
+platforms/android/bridge.c:207:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+27556e6 inherited exit=1
+platforms/android/bridge.c:218:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+27556e6 unset exit=1
+platforms/android/bridge.c:218:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+adfb78d inherited exit=1
+platforms/android/app/src/main/java/lab/fluxion/basis/CounterActivity.java:152: error: incompatible types: possible lossy conversion from double to int
+adfb78d unset exit=1
+platforms/android/bridge.c:218:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+
+python3 docs/adaptive-content/evidence/cycle-4/check-order.py
+javac -h ['open', 'replace', 'viewport', 'editorViewport', 'buttonEvent', 'snapshot', 'move', 'documentEvent', 'scroll', 'offsetCurrent', 'nextWindow', 'fixture', 'sessions', 'send', 'tick', 'stat', 'close']
+javap ['applyEditors', 'measure', 'retire', 'apply']
+absent platforms/android/bridge.c:218:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+absent 17/17 C prototype, 4/4 callback, 1/1 symbol conflicts, all exit 1
+explicit platforms/android/bridge.c:218:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+explicit 17/17 C prototype, 4/4 callback, 1/1 symbol conflicts, all exit 1
+explicit restored JNI Android ownership violation: DocumentToolbar$Preview.this$0 DocumentToolbar
+required-no-sdk platforms/android/bridge.c:218:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+required-no-sdk 17/17 C prototype, 4/4 callback, 1/1 symbol conflicts, all exit 1
+required-no-sdk restored JNI scripts/check-android-owners.sh: line 6: ANDROID_HOME: Android SDK required
+auto platforms/android/bridge.c:218:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+auto 17/17 C prototype, 4/4 callback, 1/1 symbol conflicts, all exit 1
+auto restored JNI Android ownership violation: DocumentToolbar$Preview.this$0 DocumentToolbar
+
+python3 docs/adaptive-content/evidence/cycle-4/accept4.py
+explicit exit=1 platforms/android/bridge.c:271:28: error: conflicting types for 'Java_lab_fluxion_basis_Native_documentEvent'
+explicit exit=1 platforms/android/bridge.c:237:28: error: conflicting types for 'Java_lab_fluxion_basis_Native_editorViewport'
+explicit restored ABI exit=1 Android ownership violation: DocumentToolbar$Title.this$0 DocumentToolbar
+explicit restored ABI exit=1 Android ownership violation: DocumentToolbar$Preview.this$0 DocumentToolbar
+required-classpath exit=1 platforms/android/bridge.c:271:28: error: conflicting types for 'Java_lab_fluxion_basis_Native_documentEvent'
+required-classpath exit=1 platforms/android/bridge.c:237:28: error: conflicting types for 'Java_lab_fluxion_basis_Native_editorViewport'
+required-classpath restored ABI exit=1 Android ownership violation: DocumentToolbar$Title.this$0 DocumentToolbar
+required-classpath restored ABI exit=1 Android ownership violation: DocumentToolbar$Preview.this$0 DocumentToolbar
+auto exit=1 platforms/android/bridge.c:271:28: error: conflicting types for 'Java_lab_fluxion_basis_Native_documentEvent'
+auto exit=1 platforms/android/bridge.c:237:28: error: conflicting types for 'Java_lab_fluxion_basis_Native_editorViewport'
+auto restored ABI exit=1 Android ownership violation: DocumentToolbar$Title.this$0 DocumentToolbar
+auto restored ABI exit=1 Android ownership violation: DocumentToolbar$Preview.this$0 DocumentToolbar
+
+bash docs/adaptive-content/evidence/cycle-3/qualify.sh and bash docs/adaptive-content/evidence/cycle-2/accept2-owners.sh
+javac 17.0.21.1
+ROOT=1 main + androidTest compiled
+ROOT=2 main + androidTest compiled
+Android ownership violation: DocumentToolbar$Title.sibling java.lang.Object
+Android ownership violation: DocumentToolbar$Input.alias java.lang.Object
+Android ownership violation: DocumentToolbar.<init> captures Llab/fluxion/basis/DocumentToolbar;
+Android ownership violation: DocumentToolbar.setOnClickListener null
+Android ownership violation: CounterActivity$Host.observeInsets captures Llab/fluxion/basis/CounterActivity$Host;
+Android ownership violation: DocumentToolbar.setOnClickListener input
+Android ownership violation: DocumentToolbar.setOnClickListener input
+Android ownership classes=[Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=28 captures=11 violations=0
+lab.fluxion.basis.CounterActivity$Host lab.fluxion.basis.CounterActivity.host
+lab.fluxion.basis.EditorColumn lab.fluxion.basis.CounterActivity$Host.editors
+lab.fluxion.basis.DocumentToolbar lab.fluxion.basis.CounterActivity$Host.toolbar
+lab.fluxion.basis.CounterActivity$Label lab.fluxion.basis.CounterActivity$Host.label
+final lab.fluxion.basis.DocumentToolbar$Title lab.fluxion.basis.DocumentToolbar.title
+final lab.fluxion.basis.DocumentToolbar$Preview lab.fluxion.basis.DocumentToolbar.preview
+final lab.fluxion.basis.DocumentToolbar$Input lab.fluxion.basis.DocumentToolbar.input
+private final lab.fluxion.basis.EditorColumn$Marks lab.fluxion.basis.EditorColumn$Field.marks
+private lab.fluxion.basis.EditorColumn$Value lab.fluxion.basis.EditorColumn$Field.last
+main classes=16 reciprocal strongly typed field pairs=0
+
+python3 docs/adaptive-content/evidence/cycle-3/accept3.py
+explicit-owner-field exit=1 Android ownership violation: DocumentToolbar$Preview.parentBar DocumentToolbar
+strong-handler-array exit=1 Android ownership violation: DocumentToolbar$Input.pinned CounterActivity$Host[]
+anonymous-handler exit=1 Android ownership violation: DocumentToolbar$1.this$0 DocumentToolbar
+lost-click-cleanup exit=1 Android ownership violation: missing listeners [DocumentToolbar.setOnClickListener null]
+swapped-touch-unbind exit=1 Android ownership violation: DocumentToolbar.setOnTouchListener null
+posted-activity exit=1 Android ownership violation: CounterActivity.lambda$onCreate$1 captures Llab/fluxion/basis/CounterActivity;
+button-reference exit=1 Android ownership violation: CounterActivity$Host.attach captures Llab/fluxion/basis/CounterActivity$Host;
+extra-watcher-field exit=1 Android ownership violation: EditorColumn$Marks.pinned EditorColumn$Field
+original Android ownership classes=[Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=28 captures=11 violations=0
+
+bash docs/adaptive-content/evidence/cycle-2/jni.sh
+javac 17.0.21.1
+JUnit version 4.13.2
+....
+Time: 0.003
+
+OK (4 tests)
+
+JNI: 17 Java methods, 4 callbacks
+Desktop JNI A1 x32, 352 ticks, no sessions after close
+Desktop JNI A2 x32, 576 ticks, 480 commits, no sessions after close
