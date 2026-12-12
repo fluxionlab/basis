@@ -17,7 +17,11 @@ import android.view.inputmethod.TextAttribute;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import java.lang.ref.WeakReference;
+import java.lang.reflect.Proxy;
+import java.util.Collections;
 import java.util.LinkedHashSet;
+import java.util.Set;
+import java.util.WeakHashMap;
 import lab.fluxion.basis.CounterActivity.Host;
 
 /** One retained EditText per live tag. Only a host replacement restores focus. */
@@ -28,6 +32,7 @@ final class EditorColumn extends FrameLayout {
     final LinkedHashSet<Field> dirty = new LinkedHashSet<>();
     int mounts, removals, frameWrites, updates, texts, selections, setters;
     int measures, layouts, snapshots, decisions;
+    int allocations, reuses, peak, requests, traversals, passes;
     double contentWidth, contentHeight;
 
     EditorColumn(Host host) {
@@ -36,6 +41,16 @@ final class EditorColumn extends FrameLayout {
         // Keep automatic focus search off the first editable row.
         setFocusableInTouchMode(true);
         setDescendantFocusability(FOCUS_BEFORE_DESCENDANTS);
+    }
+
+    @Override protected void onMeasure(int width, int height) {
+        super.onMeasure(width, height);
+        passes++;
+    }
+
+    @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
+        super.onLayout(changed, l, t, r, b);
+        traversals++;
     }
 
     static LayoutParams[] frames(double[] batch, int count, double scale) {
@@ -104,18 +119,37 @@ final class EditorColumn extends FrameLayout {
     }
 
     static final class Field extends EditText {
-        final int generation, key, tag;
+        final int generation;
+        int key, tag, measures, layouts, requests;
+        // An IME may hold more than one connection. Sever every old target
+        // on unbind, including selection, deletion and composition methods.
+        private final Set<Connection> connections =
+                Collections.newSetFromMap(new WeakHashMap<>());
+        private static final InputConnection INACTIVE = (InputConnection) Proxy.newProxyInstance(
+                Field.class.getClassLoader(), new Class<?>[]{InputConnection.class}, (proxy, method, args) -> {
+                    if (method.getReturnType() == boolean.class) return false;
+                    if (method.getReturnType() == int.class) return 0;
+                    return null;
+                });
         private final Marks marks = new Marks(this);
         private Value last;
         private boolean installing = true;
 
-        Field(Host host, int key, int tag) {
+        Field(Host host) {
             super(host.screen.getContext());
             generation = host.generation;
-            this.key = key;
-            this.tag = tag;
             setSaveEnabled(false);
             setFilters(new InputFilter[]{new InputFilter.LengthFilter(LIMIT)});
+        }
+
+        void bind(int key, int tag) {
+            this.key = key;
+            this.tag = tag;
+            if (last != null) {
+                last = null;
+                setText("", BufferType.EDITABLE);
+                scrollTo(0, 0);
+            }
             getText().setSpan(marks, 0, getText().length(), Spanned.SPAN_INCLUSIVE_INCLUSIVE);
         }
 
@@ -129,13 +163,23 @@ final class EditorColumn extends FrameLayout {
             column.owner.get().schedule();
         }
 
+        @Override public void requestLayout() {
+            super.requestLayout();
+            requests++;
+            if (column() != null) column().requests++;
+        }
+
         @Override protected void onMeasure(int w, int h) {
+            if (MeasureSpec.getMode(w) != MeasureSpec.EXACTLY || MeasureSpec.getMode(h) != MeasureSpec.EXACTLY)
+                throw new IllegalStateException("Editor needs exact layout bounds");
             super.onMeasure(w, h);
+            measures++;
             if (column() != null) column().measures++;
         }
 
         @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
             super.onLayout(changed, l, t, r, b);
+            layouts++;
             if (column() != null) column().layouts++;
         }
 
@@ -167,26 +211,48 @@ final class EditorColumn extends FrameLayout {
             return replacement.length() <= LIMIT - text.length() + removed;
         }
 
+        private static final class Connection extends InputConnectionWrapper {
+            private final WeakReference<Field> field;
+
+            Connection(InputConnection target, Field owner) {
+                super(target, true);
+                field = new WeakReference<>(owner);
+            }
+
+            private boolean accepts(CharSequence text) {
+                Field owner = field.get();
+                return owner != null && owner.accepts(text);
+            }
+
+            void disconnect() {
+                field.clear();
+                super.closeConnection();
+                setTarget(INACTIVE);
+            }
+
+            @Override public boolean commitText(CharSequence text, int position) {
+                return accepts(text) && super.commitText(text, position);
+            }
+
+            @Override public boolean setComposingText(CharSequence text, int position) {
+                return accepts(text) && super.setComposingText(text, position);
+            }
+
+            @Override public boolean commitText(CharSequence text, int position, TextAttribute attr) {
+                return accepts(text) && super.commitText(text, position, attr);
+            }
+
+            @Override public boolean setComposingText(CharSequence text, int position, TextAttribute attr) {
+                return accepts(text) && super.setComposingText(text, position, attr);
+            }
+        }
+
         @Override public InputConnection onCreateInputConnection(EditorInfo info) {
             InputConnection connection = super.onCreateInputConnection(info);
             if (connection == null) return null;
-            return new InputConnectionWrapper(connection, false) {
-                @Override public boolean commitText(CharSequence text, int position) {
-                    return accepts(text) && super.commitText(text, position);
-                }
-
-                @Override public boolean setComposingText(CharSequence text, int position) {
-                    return accepts(text) && super.setComposingText(text, position);
-                }
-
-                @Override public boolean commitText(CharSequence text, int position, TextAttribute attr) {
-                    return accepts(text) && super.commitText(text, position, attr);
-                }
-
-                @Override public boolean setComposingText(CharSequence text, int position, TextAttribute attr) {
-                    return accepts(text) && super.setComposingText(text, position, attr);
-                }
-            };
+            Connection wrapper = new Connection(connection, this);
+            connections.add(wrapper);
+            return wrapper;
         }
 
         boolean synchronize() {
@@ -232,6 +298,9 @@ final class EditorColumn extends FrameLayout {
         void detach() {
             installing = true;
             EditorColumn column = column();
+            for (Connection connection : connections) connection.disconnect();
+            connections.clear();
+            cancelPendingInputEvents();
             column.dirty.remove(this);
             getText().removeSpan(marks);
             if (isFocused()) column.requestFocus();
@@ -250,17 +319,31 @@ final class EditorColumn extends FrameLayout {
         if (first) requestFocus();
         Field[] next = new Field[values.length];
         SparseArray<Field> removed = fields.clone();
+        EditorViewport viewport = getParent() instanceof EditorViewport ? (EditorViewport) getParent() : null;
+        for (int i = 0; i < next.length; i++) removed.remove((int) changes[(i + 1) * STRIDE + 1]);
+        // A late edit can arrive during submit on a field about to leave.
+        if (viewport != null && removed.size() > 0 && !synchronize()) return false;
         boolean changed = false;
         for (int i = 0; i < next.length; i++) {
             int offset = (i + 1) * STRIDE;
             int key = (int) changes[offset], tag = (int) changes[offset + 1];
             Field field = fields.get(tag);
-            removed.remove(tag);
             if (field == null) {
-                field = new Field(owner.get(), key, tag);
+                if (viewport != null && removed.size() > 0) {
+                    field = removed.valueAt(0);
+                    removed.removeAt(0);
+                    fields.remove(field.tag);
+                    field.detach();
+                    reuses++;
+                } else {
+                    field = new Field(owner.get());
+                    allocations++;
+                }
+                field.bind(key, tag);
                 fields.put(tag, field);
-                addView(field);
+                addView(field, frames[i + 1]);
                 mounts++;
+                peak = Math.max(peak, getChildCount());
             }
             next[i] = field;
             changed |= getChildAt(i) != field;
@@ -269,14 +352,29 @@ final class EditorColumn extends FrameLayout {
         // or input connection. Preserve even a focused, composing EditText.
         if (reordered && changed) for (Field field : next) bringChildToFront(field);
         if (frames[0] != null) {
-            setLayoutParams(frames[0]);
             contentWidth = changes[6];
             contentHeight = changes[7];
+            if (viewport == null) {
+                setLayoutParams(frames[0]);
+            } else {
+                double scale = owner.get().scale;
+                viewport.setLayoutParams(frames[0]);
+                setLayoutParams(new LayoutParams(Bounds.extent(contentWidth, scale),
+                        Bounds.extent(contentHeight, scale), Gravity.TOP | Gravity.LEFT));
+            }
             frameWrites++;
         }
         for (int i = 0; i < next.length; i++) {
             if (frames[i + 1] != null) {
-                next[i].setLayoutParams(frames[i + 1]);
+                LayoutParams old = (LayoutParams) next[i].getLayoutParams(), frame = frames[i + 1];
+                if (old.width != frame.width || old.height != frame.height) {
+                    next[i].setLayoutParams(frame);
+                } else if (old.leftMargin != frame.leftMargin || old.topMargin != frame.topMargin) {
+                    // A translation needs the parent pass, not a new text measurement.
+                    old.leftMargin = frame.leftMargin;
+                    old.topMargin = frame.topMargin;
+                    requestLayout();
+                }
                 frameWrites++;
             }
             if (values[i] != null && !next[i].install(new Value(changes, (i + 1) * STRIDE, values[i]))) {
@@ -288,10 +386,15 @@ final class EditorColumn extends FrameLayout {
             fields.remove(removed.keyAt(i));
             removed.valueAt(i).detach();
         }
+        if (viewport != null && changes[8] == 1) {
+            Host host = owner.get();
+            if (host.offsetCurrent(host.generation)) viewport.correct(Bounds.extent(changes[9], host.scale));
+        }
         return true;
     }
 
     void detach() {
+        if (getParent() instanceof EditorViewport) ((EditorViewport) getParent()).removeView(this);
         for (int i = 0; i < fields.size(); i++) fields.valueAt(i).detach();
         fields.clear();
         owner.clear();

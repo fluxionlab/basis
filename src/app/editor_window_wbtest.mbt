@@ -848,3 +848,48 @@ test "resize after refusing a source reprojects the last legal sizes" {
   assert_eq(app.stat(40), 3)
   assert_true(host.close() && host.is_drained())
 }
+
+///|
+/// Physical hosts need the unchanged logical edges and scroll position
+/// again on a density switch, including when the first delivery failed.
+test "editor density change republishes physical bounds until acknowledged" {
+  for n in [0, 32, 1000, 10000] {
+    let app = mount(rt => editor_fixture_root(rt, n), 17, 320, 120, 2).unwrap()
+    let host = Memory::new(app, (_, _) => abort("unexpected shaping"))
+    assert_true(host.tick())
+    if n > 0 {
+      assert_true(host.edit(Scroll(61)) && host.tick())
+    }
+    let original = host.order.copy()
+    let values = host.editor_writes
+    for scale in [3.0, 2.0] {
+      let layouts = host.editor_layouts
+      let base = host.base
+      let count = 1 + host.order.length()
+      let expected = if n > 0 { count + 1 } else { count }
+      assert_true(host.resize(320, 120, scale))
+      for reject in [true, false] {
+        let size = Ref(0)
+        let accepted = app.flush(host, bytes => {
+          size.val = word(bytes, 24)
+          host.apply(bytes, accept=() => !reject)
+        })
+        assert_eq(size.val, expected)
+        assert_eq(accepted, !reject)
+        assert_true(host.order == original)
+        assert_eq(
+          host.editor_layouts,
+          layouts + (if reject { 0 } else { count }),
+        )
+        assert_eq(host.editor_writes, values)
+      }
+      assert_true(host.tick())
+      assert_eq(host.base, base + 1)
+      if n > 0 {
+        assert_eq(host.editor_offset(), Some(61.0))
+        assert_true(editor_fixture_action(app, 90))
+      }
+    }
+    assert_true(host.close() && host.is_drained())
+  }
+}

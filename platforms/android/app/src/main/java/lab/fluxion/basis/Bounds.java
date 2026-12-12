@@ -13,6 +13,11 @@ final class Bounds {
 
     static final int EDITOR_STRIDE = 14;
 
+    static int extent(double points, double scale) {
+        double pixels = points * scale;
+        return pixels >= 0 && pixels <= 0x7fffff ? (int) Math.round(pixels) : -1;
+    }
+
     static int[][] editor(double[] batch, int count, double scale) {
         if (count < 0 || count > 64 || batch.length != (count + 1) * EDITOR_STRIDE
                 || !(scale > 0 && scale <= 64)) return null;
@@ -24,6 +29,8 @@ final class Bounds {
             frames[i] = new int[4];
             if (!box(batch, p, scale, frames[i], 0)) return null;
         }
+        if ((frames[0] != null && (extent(batch[6], scale) < 0 || extent(batch[7], scale) < 0))
+                || !(batch[8] == 0 || (batch[8] == 1 && extent(batch[9], scale) >= 0))) return null;
         return frames;
     }
 

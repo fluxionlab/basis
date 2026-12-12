@@ -233,6 +233,14 @@ expect_failure 'C11 lost departing snapshot' 1 'unexpected publication record' \
     python3 scripts/check-editor-coverage.py incomplete.txt
 # Reintroduce both publication races independently, through the real replay.
 cp src/app/editor.mbt original-editor-route.mbt
+sed 's/let rescale = self.shown_scale != app.scale/let alias = self; alias.shown_scale = app.scale; let rescale = self.shown_scale != app.scale/' original-editor-route.mbt > src/app/editor.mbt
+expect_failure 'density advanced before confirmation' 1 'Unknown editor density use' python3 scripts/check-editor-writer.py
+sed 's/if rescale || self.shown.get/if self.shown.get/' original-editor-route.mbt > src/app/editor.mbt
+expect_failure 'density switch missing physical boxes' 2 'editor density change republishes.*failed:' \
+    moon test --target native ./src/app/editor_window_wbtest.mbt -v --filter 'editor density change*'
+sed 's/|| rescale || window.reported/|| window.reported/' original-editor-route.mbt > src/app/editor.mbt
+expect_failure 'density switch stale physical offset' 2 'editor density change republishes.*failed:' \
+    moon test --target native ./src/app/editor_window_wbtest.mbt -v --filter 'editor density change*'
 sed 's/self.events.is_empty() && app.copied == 0/app.copied == 0/' original-editor-route.mbt > src/app/editor.mbt
 expect_failure 'lost input on acknowledged removal' 2 'window callbacks across publication.*failed:' \
     moon test --target native ./src/app/editor_retry_wbtest.mbt -v --filter 'window callbacks across publication*'
@@ -242,6 +250,36 @@ sed 's/self.last_scroll <= sequence/self.app.sequence == sequence/' original-edi
 expect_failure 'text input suppresses anchor correction' 2 'window callbacks across publication.*failed:' \
     moon test --target native ./src/app/editor_retry_wbtest.mbt -v --filter 'window callbacks across publication*'
 mv original-editor-offset.mbt src/app/editor_memory.mbt
+if [[ ${BASIS_ANDROID:-} == required ]]; then
+    android=../hosts/editor/android.txt
+    sed '/^BasisWindow scale=2 W1 n=32 step=0 /s/,[0-9]*$/,0/' "$android" > incomplete.txt
+    expect_failure 'Android missing layout traversal' 1 'unexpected Android work' \
+        python3 scripts/check-editor-coverage.py --android incomplete.txt
+    sed '/^BasisWindow scale=2 W2 n=32 step=9 /s/,[0-9]*,\([0-9]*,[0-9]*\)$/,0,\1/' "$android" > incomplete.txt
+    expect_failure 'Android missing requestLayout' 1 'unexpected Android work' \
+        python3 scripts/check-editor-coverage.py --android incomplete.txt
+    sed '/^BasisWindow scale=3 W1 n=32 step=1 /s/ android=\([0-9]*\),[0-9]*,/ android=\1,999,/' "$android" > incomplete.txt
+    expect_failure 'Android unrelated measurement' 1 'unexpected Android work' \
+        python3 scripts/check-editor-coverage.py --android incomplete.txt
+    sed '/^BasisWindow scale=2 W2Pixel n=32 step=5 /s/220:97:1:/220:97:0:/' "$android" > incomplete.txt
+    expect_failure 'Android collapsed pixel width' 1 'unexpected W2Pixel record' \
+        python3 scripts/check-editor-coverage.py --android incomplete.txt
+    sed '/^BasisWindow scale=2 W3Commit n=1000 step=10 /s/2:18:0:/2:2:0:/' "$android" > incomplete.txt
+    expect_failure 'Android stale incarnation' 1 'unexpected W3Commit record' \
+        python3 scripts/check-editor-coverage.py --android incomplete.txt
+    sed '/^BasisWindow scale=2 W4Head n=32 step=4 /s/offset=122 /offset=340 /' "$android" > incomplete.txt
+    expect_failure 'Android stale anchor after rejection' 1 'unexpected W4Head record' \
+        python3 scripts/check-editor-coverage.py --android incomplete.txt
+    sed '/^Publication scale=2 stage=2 source=101 input=1 /s/offset=170/offset=120/' "$android" > incomplete.txt
+    expect_failure 'Android suppressed anchor during edit' 1 'unexpected publication record' \
+        python3 scripts/check-editor-coverage.py --android incomplete.txt
+    sed '/^BasisWindow scale=3 W4BatchClose n=10000 /d' "$android" > incomplete.txt
+    expect_failure 'Android missing exit' 1 'missing or extra window records' \
+        python3 scripts/check-editor-coverage.py --android incomplete.txt
+    sed '/^BasisWindow coast /d' "$android" > incomplete.txt
+    expect_failure 'Android missing fling' 1 'missing or invalid Android deceleration' \
+        python3 scripts/check-editor-coverage.py --android incomplete.txt
+fi
 if [[ $(uname -s) == Darwin ]]; then
     # Qualify both the controlled density and the simulator's native scale.
     ios=../hosts/editor/ios.txt

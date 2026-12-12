@@ -15,6 +15,7 @@ typedef struct {
     JNIEnv *env;
     jobject peer;
     jmethodID measure, retire, apply, editors;
+    const EditorBatch *submitting;
 } Scope;
 
 // Only borrow the receiver and environment across a synchronous callback.
@@ -108,6 +109,10 @@ static int apply_editors(void *context, const EditorBatch *batch) {
     jdoubleArray changes = (*env)->NewDoubleArray(env, (n + 1) * STRIDE);
     if (!changes) goto done;
     jdouble data[(EDITOR_ROWS + 1) * STRIDE] = {0};
+    // Only row zero can carry a window correction. Check it again at
+    // installation, since a new scroll may arrive inside applyEditors.
+    data[8] = batch->correct_offset;
+    data[9] = batch->offset;
     for (int i = -1; i < n; ++i) {
         jdouble *row = data + (i + 1) * STRIDE;
         const EditorBox *box = i < 0 ? &batch->column : &batch->changes[i].box;
@@ -137,9 +142,12 @@ static int apply_editors(void *context, const EditorBatch *batch) {
         if ((*env)->ExceptionCheck(env)) goto done;
     }
     (*env)->SetDoubleArrayRegion(env, changes, 0, (n + 1) * STRIDE, data);
-    if (!(*env)->ExceptionCheck(env))
+    if (!(*env)->ExceptionCheck(env)) {
+        s->submitting = batch;
         ok = (*env)->CallBooleanMethod(env, s->peer, s->editors, (jboolean)batch->reordered,
                                        changes, values);
+        s->submitting = NULL;
+    }
 done:
     if (changes) (*env)->DeleteLocalRef(env, changes);
     (*env)->DeleteLocalRef(env, values);
@@ -240,6 +248,29 @@ JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_move(
     JNIEnv *env, jobject peer, jint gen, jint tag, jint destination) {
     Session *s = find(env, peer, gen);
     return s && editor_send(&s->host, (uint32_t)gen, tag, EDITOR_MOVE, NULL, destination);
+}
+
+JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_scroll(
+    JNIEnv *env, jobject peer, jint gen, jdouble offset) {
+    Session *s = find(env, peer, gen);
+    return s && editor_scroll(&s->host, (uint32_t)gen, offset);
+}
+
+JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_offsetCurrent(
+    JNIEnv *env, jobject peer, jint gen) {
+    Session *s = find(env, peer, gen);
+    return s && s->scope.submitting && editor_offset_applies(&s->host, s->scope.submitting);
+}
+
+JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_nextWindow(
+    JNIEnv *env, jobject peer, jint gen, jint count) {
+#if BASIS_EDITOR_REPLAY
+    Session *s = find(env, peer, gen);
+    return s && !s->scope.env && (count > 3 || count < -3) && basis_editor_fixture(0, count);
+#else
+    (void)env; (void)peer; (void)gen; (void)count;
+    return 0;
+#endif
 }
 
 JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_fixture(

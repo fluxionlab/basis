@@ -10,6 +10,9 @@ abstract class Native {
     final native boolean buttonEvent(int generation, int tag, int sequence, int kind);
     final native boolean snapshot(int generation, int tag, int version, String text, int start, int end, int mark, int limit, boolean focused);
     final native boolean move(int generation, int tag, int destination);
+    final native boolean scroll(int generation, double offset);
+    final native boolean offsetCurrent(int generation);
+    final native boolean nextWindow(int generation, int count);
     final native boolean fixture(int generation, int action);
     final native int sessions();
     final native boolean send(int generation, int kind, String text);

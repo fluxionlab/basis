@@ -44,4 +44,34 @@ public final class BoundsTest {
         data[b + 5] = Double.POSITIVE_INFINITY;
         assertNull(Bounds.editor(data, 3, 2.51));
     }
+
+    @Test public void windowGeometry() {
+        double[] batch = new double[3 * Bounds.EDITOR_STRIDE];
+        batch[4] = batch[6] = 320;
+        batch[5] = 120;
+        batch[7] = 482500;
+        batch[8] = 1;
+        batch[9] = 482.5;
+        int a = Bounds.EDITOR_STRIDE, b = a * 2;
+        batch[a + 4] = 320;
+        batch[b + 4] = 1.0/3;
+        batch[a + 3] = 96.5;
+        batch[a + 5] = batch[b + 3] = 144.5;
+        batch[b + 5] = 144.5 + 1.0/3;
+        int[][] frames = Bounds.editor(batch, 2, 3);
+        assertEquals(1447500, Bounds.extent(batch[7], 3));
+        assertEquals(1448, Bounds.extent(batch[9], 3));
+        assertArrayEquals(new int[]{0, 290, 960, 434}, frames[1]);
+        assertArrayEquals(new int[]{0, 434, 1, 435}, frames[2]);
+        for (int slot : new int[]{6, 7, 9}) {
+            double original = batch[slot];
+            for (double invalid : new double[]{Double.NaN, -1, Double.POSITIVE_INFINITY, 3e6}) {
+                batch[slot] = invalid;
+                assertNull(Bounds.editor(batch, 2, 3));
+            }
+            batch[slot] = original;
+        }
+        batch[8] = 2;
+        assertNull(Bounds.editor(batch, 2, 3));
+    }
 }

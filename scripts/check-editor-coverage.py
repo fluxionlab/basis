@@ -310,7 +310,7 @@ def check_edits(log):
     print('M-02 groups=3 (E2, E4, E3)')
 
 
-def check_window(log, native, ios_scale=None):
+def check_window(log, native, device_scale=None, android=False):
     """Independent full-order scan. Distances are integer half-points,
     visibility and anchor preservation use absolute device pixels.
     """
@@ -335,11 +335,11 @@ def check_window(log, native, ios_scale=None):
             group = [line for line in records if line.startswith((f'{name} n={n} ', f'{name}Close n={n} '))]
             if len(group) != len(actions)+1:
                 fail(f'unknown window record or missing {name} n={n}', True)
-            window_reference(name, actions, n, group, native, ios_scale)
+            window_reference(name, actions, n, group, native, device_scale, android)
 
 
-def window_reference(name, actions, n, records, native, ios_scale):
-    scale = ios_scale or 2
+def window_reference(name, actions, n, records, native, device_scale, android):
+    scale = device_scale or 2
 
     def snap(half_points):
         return (half_points * scale + 1) // 2
@@ -379,6 +379,7 @@ def window_reference(name, actions, n, records, native, ios_scale):
         widths = {k: 299 for k in range(1, n+2) if k != n}
     # An attempted solve can differ from the confirmed display. Keep
     # separate counters for logical work and this generation's controls.
+    requests = passes = traversals = 0
     host_boxes = host_writes = host_peak = scroll_base = 0
     old_allocations = old_reuse = old_layouts = old_measures = 0
     width_reads = width_updates = 0
@@ -401,6 +402,7 @@ def window_reference(name, actions, n, records, native, ios_scale):
             old_measures += measures
             commits = allocated = recycled = host_boxes = host_writes = host_peak = 0
             layouts = measures = corrections = 0
+            requests = passes = traversals = decisions_before = 0
             scroll_base = inputs-edits
             reported = 0
         conflict = action in (-9, -10, -11, -12)
@@ -571,6 +573,7 @@ def window_reference(name, actions, n, records, native, ios_scale):
             hits += cached
             misses += nodes-cached
         changed = (edges[-1] != old_total or width != old_width) + sum(old_rect.get(k) != rect[k] for k in keys)
+        resized = sum(k in old_rect and old_rect[k][1:] != rect[k][1:] for k in keys)
         values = [k for k in keys if k in new or chars.get(k) != old_chars.get(k)]
         correction = offset != reported
         order = reconnect or old != keys
@@ -597,7 +600,31 @@ def window_reference(name, actions, n, records, native, ios_scale):
             old, old_rect, old_chars = keys, rect, chars.copy()
             old_total, old_width = edges[-1], width
         display = reported if reject else offset
-        if ios_scale:
+        if android:
+            counters = re.fullmatch(r'(.+) android=([0-9]+(?:,[0-9]+){8})', line)
+            if not counters:
+                fail(f'unknown Android counters {line!r}', True)
+            current, measured, snapshots, decisions, scrolls, corrected, asks, measured_tree, laid_out = (
+                map(int, counters[2].split(',')))
+            # An exact frame is required for every entrant and size change.
+            # Field-local checks on the device also distinguish pure moves
+            # from unrelated EditText work in a frame that does real work.
+            minimum = 0 if reject else live if reconnect else len(new) + resized
+            mutation = not reject and (order or changed > 0)
+            idle = not snapshot and not mutation and not values
+            explicit = not reject and correction and bool(data)
+            decision_delta = decisions - decisions_before
+            if (current < layouts + minimum or measured < measures + minimum or snapshots != edits
+                    or (decision_delta < 1 if action in (-5, -6, -7, -10, -14) else decision_delta != 0)
+                    or scrolls != inputs-edits-scroll_base or corrected != corrections + explicit
+                    or asks < requests + (0 if reject or reconnect else resized)
+                    or measured_tree < passes + int(mutation) or laid_out < traversals + int(mutation)
+                    or (idle and (current, measured, asks) != (layouts, measures, requests))):
+                fail(f'unexpected Android work {line!r}')
+            layouts, measures, corrections, decisions_before = current, measured, corrected, decisions
+            requests, passes, traversals = asks, measured_tree, laid_out
+            line = counters[1]
+        elif device_scale:
             counters = re.fullmatch(r'(.+) native=(\d+),(\d+),(\d+),(\d+),(\d+),(\d+)', line)
             if not counters:
                 fail(f'unknown UIKit counters {line!r}', True)
@@ -662,12 +689,13 @@ def window_reference(name, actions, n, records, native, ios_scale):
     if editing:
         events |= 1 << (1 + native['EditorEvent'].index('EDITOR_SNAPSHOT'))
     commands = mask(native['EditorCommand'])
-    close = f'{name}Close n={n} clean=1' if ios_scale else (
+    close = f'{name}Close n={n} clean=1' if device_scale else (
         f'{name}Close n={n} events={events} invalid={events} commands={commands} rejected={commands} clean=1')
     if records[-1] != close:
         fail(f'missing {name} teardown or wire coverage n={n}')
-    if ios_scale:
-        print(f'UIKit {name} n={n} scale={scale} layouts={layouts+old_layouts} measures={measures+old_measures} scrolls={inputs-edits} snapshots={edits}')
+    if device_scale:
+        device = 'Android' if android else 'UIKit'
+        print(f'{device} {name} n={n} scale={scale} layouts={layouts+old_layouts} measures={measures+old_measures} scrolls={inputs-edits} snapshots={edits}')
     print(f'K1/K2 {name} n={n} passed={len(actions)} failed=0 unknown=0 peak={peak} nodes={peak_nodes} '
           f'allocations={allocated+old_allocations} recycled={recycled+old_reuse} probes={probes} projected={projected} indexed={indexed} '
           f'widthReads={width_reads} widthUpdates={width_updates}')
@@ -684,11 +712,11 @@ def check_edges(log):
     print(f'PixelEdge passed={len(rows)} failed=0 unknown=0')
 
 
-def check_publication(log, ios=False):
+def check_publication(log, device=False):
     rows = [line for line in log.splitlines() if line.startswith('Publication')]
     # Inputs are delivered during refusal, before retry, during successful
     # retry, after release, or during direct success. Only the last three
-    # leave a queue after publication. UIKit samples focus and blur separately.
+    # leave a queue after publication. The device hosts sample focus and blur separately.
     expected = []
     for scale in (2, 3):
         for stage in range(5):
@@ -697,8 +725,8 @@ def check_publication(log, ios=False):
                 stale = moved and stage == 3
                 front = event in (2, 5) and not stale
                 edit = event not in (2, 3) and not stale
-                queued = 0 if stale or stage < 2 else 1 + int(event >= 4) + 2 * int(ios and moved and edit)
-                version = (2 if ios and not moved else 3) if edit else int(not moved)
+                queued = 0 if stale or stage < 2 else 1 + int(event >= 4) + 2 * int(device and moved and edit)
+                version = (2 if device and not moved else 3) if edit else int(not moved)
                 offset = (0 if front else 1424) if moved else (170 if event == 1 else 61)
                 y = (0 if front else 1495.5) if moved else 146.5
                 expected.append(f'Publication scale={scale} stage={stage} source={source} input={event} '
@@ -770,7 +798,7 @@ def check_ios(log):
             fail(f'missing UIKit mode {mode}', True)
         check_window('\n'.join(frames), native, scales[mode])
     check_edges(log)
-    check_publication(log, ios=True)
+    check_publication(log, device=True)
     gesture = re.fullmatch(r'BasisWindow coast 1 (\d+) (\d+) 1 (\d+) 0 (\d+) (\d+\.\d+)', '\n'.join(coast))
     if not gesture:
         fail(f'missing or invalid UIKit deceleration {coast!r}', True)
@@ -781,7 +809,42 @@ def check_ios(log):
     print(f'UIKit gesture drag=1 samples={samples} batches={batches} reused={reused} first={first} offset={y}')
 
 
-if sys.argv[1] == '--ios':
+def check_android(log):
+    native, _ = population()
+    modes = {2: [], 3: []}
+    coast, density = [], []
+    for line in log.splitlines():
+        if not line.startswith('BasisWindow'):
+            continue
+        if line.startswith('BasisWindow coast '):
+            coast.append(line)
+        elif line.startswith('BasisWindow density='):
+            density.append(line)
+        else:
+            frame = re.fullmatch(r'BasisWindow scale=([23]) (W\w* .+)', line)
+            if not frame:
+                fail(f'unknown Android frame {line!r}', True)
+            modes[int(frame[1])].append(frame[2])
+    for scale, frames in modes.items():
+        check_window('\n'.join(frames), native, scale, android=True)
+    check_edges(log)
+    check_publication(log, device=True)
+    physical = re.fullmatch(r'BasisWindow density=(\d+\.\d+) edges=56 clean=1', '\n'.join(density))
+    if not physical or not 0 < float(physical[1]) <= 64:
+        fail(f'unknown Android density replay {density!r}', True)
+    gesture = re.fullmatch(r'BasisWindow coast 1 (\d+) (\d+) (\d+) 0 (\d+) (\d+)', '\n'.join(coast))
+    if not gesture:
+        fail(f'missing or invalid Android deceleration {coast!r}', True)
+    samples, batches, reused, first, y = map(int, gesture.groups())
+    if not (samples >= batches >= 2 and reused > 0 and first > 1 and y > 48*float(physical[1])):
+        fail(f'no window updates during Android deceleration {coast!r}')
+    print(f'Android density={physical[1]} edges=56 fling=1 samples={samples} batches={batches} '
+          f'reused={reused} first={first} offset={y}')
+
+
+if sys.argv[1] == '--android':
+    check_android(Path(sys.argv[2]).read_text())
+elif sys.argv[1] == '--ios':
     check_ios(Path(sys.argv[2]).read_text())
 else:
     check(Path(sys.argv[1]).read_text())

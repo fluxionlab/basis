@@ -63,6 +63,7 @@ for name in editor counter pairs; do
             bash scripts/build-android.sh editor test
             python3 scripts/check-editor-handover.py "$out/android.txt"
             python3 scripts/check-editor-platform.py --android "$out/roundtrip.txt" "$out/android.txt"
+            python3 scripts/check-editor-coverage.py --android "$out/android.txt"
         fi
         continue
     fi

@@ -66,7 +66,7 @@ window = definitions('src/app/editor_window.mbt', 'EditorList::slide', 'IndexedE
                      'EditorWindow::index_items', 'EditorWindow::edge', 'EditorWindow::select',
                      'EditorWindow::children', 'EditorWindow', 'EditorWindow::new',
                      'EditorWindow::span_width', 'EditorWindow::style', 'EditorWindow::departing_focus')
-source, lines, blocks = definitions('src/app/editor.mbt', 'EditorRow', 'EditorList::mount_row',
+source, lines, blocks = definitions('src/app/editor.mbt', 'EditorRow', 'EditorList', 'EditorList::mount_row',
                                     'EditorRow::resolve', 'EditorList::consume', 'EditorList::flush')
 editor = source, lines, blocks
 mount = 'EditorList::mount_row'
@@ -87,6 +87,17 @@ for symbol, allowed in expected:
     if sorted(actual, key=str) != sorted(allowed, key=str):
         fail((symbol, actual))
 print('Editor atom writes=1 unclassified=0 EditorRow::resolve')
+
+# The density baseline advances with the same successful publication as
+# the editor boxes. Reject a second writer, including a mutation by alias.
+scale = location('EditorList', r'  mut (shown_scale) : Double')
+actual = uses(scale, definitions('src/app/app.mbt', 'mount'))
+allowed = [('mount', 'shown_scale: 0,'),
+           ('EditorList::flush', 'let rescale = self.shown_scale != app.scale'),
+           ('EditorList::flush', 'self.shown_scale = app.scale')]
+if sorted(actual, key=str) != sorted(allowed, key=str):
+    sys.exit(f'Unknown editor density use: {actual}')
+print('Editor density projection checked against the published frame')
 
 # Raw cumulative distances feed the layout gaps and clamp. The only projection
 # to a visible interval uses the same snapped boundary for both comparisons.

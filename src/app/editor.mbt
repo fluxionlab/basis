@@ -73,6 +73,7 @@ priv struct EditorList {
   mut before : Array[(Int32, Int32)]
   frames : Map[Int32, EditorBox]
   shown : Map[Int32, EditorBox]
+  mut shown_scale : Double
   mut retry : Bool
   mut mounts : Int32
   mut batches : Int32
@@ -743,8 +744,11 @@ fn EditorList::flush(
   if app.base == 0 || order != self.confirmed {
     commands.push(Order(order))
   }
+  // Android retains physical pixels. A scale change can leave logical
+  // rectangles and offset identical while changing every physical edge.
+  let rescale = self.shown_scale != app.scale
   for tag, box in self.frames {
-    if self.shown.get(tag) != Some(box) {
+    if rescale || self.shown.get(tag) != Some(box) {
       commands.push(Box(tag, box))
     }
   }
@@ -754,7 +758,7 @@ fn EditorList::flush(
     }
   }
   if self.window is Some(window) &&
-    (app.base == 0 || window.reported != window.offset) {
+    (app.base == 0 || rescale || window.reported != window.offset) {
     commands.push(Window(app.sequence, window.offset))
   }
   self.retry = false
@@ -775,6 +779,7 @@ fn EditorList::flush(
     }
   }
   self.confirmed = order
+  self.shown_scale = app.scale
   if self.window is Some(window) {
     if self.events.is_empty() && app.copied == 0 {
       window.departing.clear()

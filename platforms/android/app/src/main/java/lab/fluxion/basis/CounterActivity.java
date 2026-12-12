@@ -363,11 +363,13 @@ public final class CounterActivity extends Activity {
             if (frames == null || !screen.isAttachedToWindow()) return false;
             boolean first = editors == null;
             if (first) {
-                column = editors = new EditorColumn(this);
+                editors = new EditorColumn(this);
+                column = changes[8] == 1 ? new EditorViewport(editors) : editors;
                 screen.addView(column);
             }
             if (!editors.apply(first, reordered, changes, values, frames)) {
-                // Only a not-yet-published first frame can fail after staging.
+                // A published column can refuse only before mutating it.
+                if (!first) return false;
                 editors.detach();
                 screen.removeView(column);
                 column = editors = null;

@@ -1,0 +1,528 @@
+package lab.fluxion.basis;
+
+import static org.junit.Assert.*;
+import static lab.fluxion.basis.EditorJourney.*;
+
+import android.os.SystemClock;
+import android.util.Log;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.inputmethod.InputConnection;
+import android.widget.FrameLayout;
+import android.widget.ScrollView;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import java.util.HashMap;
+import java.util.StringJoiner;
+import lab.fluxion.basis.EditorColumn.Field;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+@RunWith(AndroidJUnit4.class)
+public final class WindowTest extends EditorDevice {
+    private int px(double points) { return (int) Math.round(points * density); }
+
+    private Replay openList(int count, double scale) {
+        density = scale;
+        root.setLayoutParams(new FrameLayout.LayoutParams(px(320), px(120)));
+        layout(root);
+        assertTrue(application.nextWindow(application.generation, count));
+        Replay h = mount(null);
+        assertTrue(h.column instanceof ScrollView);
+        assertSame(h.editors, h.viewport().getChildAt(0));
+        assertFalse(h.scroll(h.generation - 1, 0));
+        assertFalse(h.scroll(h.generation, Double.NaN));
+        assertFalse(h.scroll(h.generation, -1));
+        assertFalse(h.offsetCurrent(h.generation));
+        layout(root);
+        return h;
+    }
+
+    private static Field find(Replay h, int key) {
+        for (Field f : fields(h.editors)) if (f.key == key) return f;
+        throw new AssertionError("Missing editor " + key);
+    }
+
+    private static int screenY(View field, View root) {
+        int[] screen = new int[2], origin = new int[2];
+        field.getLocationInWindow(screen);
+        root.getLocationInWindow(origin);
+        assertEquals(origin[0], screen[0]);
+        return screen[1] - origin[1];
+    }
+
+    private static final class Before {
+        final Field field;
+        final int key, width, height, measures, layouts, requests, version;
+        final String text;
+
+        Before(Field f) {
+            field = f;
+            key = f.key;
+            width = f.getWidth();
+            height = f.getHeight();
+            measures = f.measures;
+            layouts = f.layouts;
+            requests = f.requests;
+            version = f.version();
+            text = f.getText().toString();
+        }
+
+        void check(Field f) {
+            assertSame(field, f);
+            assertEquals(key, f.key);
+            if (width != f.getWidth() || height != f.getHeight()) {
+                assertTrue(f.requests > requests && f.measures > measures && f.layouts > layouts);
+            } else if (version == f.version() && text.contentEquals(f.getText())) {
+                // Even a new content range or a new y must not measure an
+                // unchanged EditText. A position change can require layout.
+                assertEquals(measures, f.measures);
+            }
+        }
+    }
+
+    private void trace(String name, int[] actions, int n, int scale) {
+        Replay h = openList(actions == W2_WIDTH ? -n : n, scale);
+        boolean editing = actions == W3_COMMIT || actions == W3_CANCEL || actions == W3_REFUSAL || actions == W4_HEAD;
+        HashMap<Integer, Before> prior = new HashMap<>();
+        int generation = h.generation, tag = h.field(0).tag;
+        int baseMounts = 0, baseRemovals = 0, reuses = 0;
+        InputConnection old = input(h.field(0));
+        String prefix = "BasisWindow scale=" + scale + " " + name;
+        for (int step = 0; step < actions.length; ++step) {
+            int action = actions[step];
+            if (action == -15) {
+                Field two = find(h, 2);
+                tag = two.tag;
+                generation = h.generation;
+                old = input(two);
+                EditorViewport viewport = h.viewport();
+                h = mount(h);
+                assertNotEquals(generation, h.generation);
+                assertFalse(h.scroll(generation, 61));
+                assertEquals(0, viewport.getChildCount());
+                assertNull(viewport.getParent());
+                assertNotSame(two, find(h, 2));
+                assertEquals(tag, find(h, 2).tag);
+                baseMounts = h.read(17) - h.read(21);
+                baseRemovals = h.read(29);
+                reuses = 0;
+                prior.clear();
+            }
+            EditorViewport viewport = h.viewport();
+            EditorColumn c = h.editors;
+            h.reject = actions == W4_HEAD && action == -101;
+            boolean conflict = action >= -12 && action <= -9;
+            if (conflict) assertTrue(h.business(109));
+            if (action == -11) {
+                Field two = find(h, 2);
+                old = input(two);
+                tag = two.tag;
+            }
+            int edit = action == -9 ? -8 : action == -10 ? -6 :
+                    action == -12 || action == -13 ? -4 : action;
+            if (edit <= -4 && edit >= -8) {
+                Field target = find(h, action == -13 ? 3 : 2);
+                if (edit == -4) {
+                    tag = target.tag;
+                    generation = target.generation;
+                    assertTrue(target.requestFocus());
+                    old = input(target);
+                } else if (edit == -8) {
+                    assertTrue(c.requestFocus());
+                } else {
+                    // Retain the original connection across the offscreen move.
+                    assertTrue(edit == -5 ? old.setComposingText("ni", 1)
+                            : old.commitText(edit == -6 ? "你" : "", 1));
+                }
+                assertTrue(h.pending);
+            }
+            int y = action == -11 || action == -12 ? 965 : action == -14 ? 122 : action;
+            if (y >= 0 || y == -3) {
+                viewport.scrollTo(0, y == -3 ? c.getHeight() - viewport.getHeight() : px(y / 2.0));
+                assertTrue(h.pending);
+                if (action == -14) assertTrue(old.commitText("新", 1));
+            } else if (action == -2 || action == -16) {
+                assertFalse(h.snapshot(generation, tag, 99, "旧", 1, 1, -1, -1, false));
+                assertFalse(old.commitText("旧", 1));
+                assertFalse(old.setComposingText("旧", 1));
+                assertFalse(old.setSelection(0, 0));
+                assertFalse(old.deleteSurroundingText(1, 1));
+                if (action == -16) generation = h.generation;
+            } else if (action <= -101) {
+                assertTrue(h.business(-action));
+            } else {
+                assertTrue(action == -1 || action == -15 || (action >= -13 && action <= -4));
+            }
+            if (step != 0 && action != -15)
+                assertEquals(!h.reject && !conflict && action != -109, h.flush());
+            if (h.reject || conflict || action == -109) assertTrue(h.pending);
+            if (h.reject) {
+                assertEquals(170, h.proposed, 0);
+                assertEquals(px(120), viewport.getScrollY());
+            }
+            assertTrue(h.calls <= 1);
+            assertEquals(h.read(10), h.commits);
+            layout(root);
+            assertTrue(h.business(h.reject ? 91 : 90));
+            assertEquals(h.read(21), c.getChildCount());
+            assertEquals(c.fields.size(), c.getChildCount());
+            assertEquals(h.read(17), c.mounts + baseMounts);
+            assertEquals(h.read(29), c.removals + baseRemovals);
+            assertEquals(1, viewport.getChildCount());
+            assertEquals(0, viewport.getScrollX());
+            assertEquals(px(320), viewport.getWidth());
+            assertEquals(px(120), viewport.getHeight());
+            assertEquals(px(c.contentHeight), c.getHeight());
+            assertEquals(px(c.contentWidth), c.getWidth());
+            assertEquals(c.getHeight(), c.getMeasuredHeight());
+            assertEquals(c.getWidth(), c.getMeasuredWidth());
+            assertEquals(0, c.getLeft() | c.getTop());
+            assertEquals(0, viewport.flings);
+            if (actions == W1) assertEquals(0, viewport.corrections);
+            int rebound = 0, first = 0;
+            StringJoiner rows = new StringJoiner("/");
+            HashMap<Integer, Before> next = new HashMap<>();
+            for (int i = 0; i < c.getChildCount(); ++i) {
+                Field f = h.field(i);
+                checkField(h, f, i);
+                assertSame(f, c.fields.get(f.tag));
+                assertEquals(f.getWidth(), f.getMeasuredWidth());
+                assertEquals(f.getHeight(), f.getMeasuredHeight());
+                assertTrue(f.getWidth() > 0 && f.getHeight() > 0 && f.getLayout() != null);
+                assertEquals(0, f.getLeft());
+                if (prior.containsKey(f.tag)) prior.get(f.tag).check(f);
+                else for (Before previous : prior.values()) if (previous.field == f) rebound++;
+                next.put(f.tag, new Before(f));
+                int top = screenY(f, root);
+                assertEquals(f.getTop() - viewport.getScrollY(), top);
+                if (first == 0 && top + f.getHeight() > 0 && top < viewport.getHeight()) first = f.key;
+                String detail = "";
+                if (editing) detail = ":" + numbers(edit(f)).replace(',', ':') + ":" + units(f);
+                else {
+                    assertFalse(f.isFocused());
+                    assertEquals(-1, edit(f)[3]);
+                    assertTrue(f.length() <= (actions == W1 ? 0 : 1));
+                    if (actions != W1) detail = ":" + (f.length() == 0 ? 0 : (int) f.getText().charAt(0));
+                }
+                rows.add(f.key + ":" + f.tag + ":" + f.getTop() + ":" + f.getHeight() + ":"
+                        + f.getWidth() + ":" + top + detail);
+            }
+            assertEquals(conflict && y >= 0 ? 0 : h.read(40), first);
+            for (Before previous : prior.values()) if (previous.field.getParent() != c) detached(previous.field);
+            prior = next;
+            assertEquals(c.reuses - reuses, rebound);
+            reuses = c.reuses;
+            int[] stats = new int[43];
+            for (int i = 0; i < stats.length; i++) stats[i] = h.read(i);
+            int[] work = {h.calls, h.measured, c.frameWrites, c.updates, c.allocations, c.reuses, rebound, c.peak};
+            int[] actual = {c.layouts, c.measures, c.snapshots, c.decisions, viewport.scrolls,
+                    viewport.corrections, c.requests, c.passes, c.traversals};
+            Log.i("Basis", prefix + " n=" + n + " step=" + step + " action=" + action +
+                    " offset=" + viewport.getScrollY() + " content=" + c.getWidth() + "," + c.getHeight()
+                    + " rows=" + rows + " work=" + numbers(work) + " stats=" + numbers(stats)
+                    + " android=" + numbers(actual));
+            h.calls = 0;
+        }
+        if (actions == W1) {
+            h.viewport().scrollTo(0, px(48));
+            assertTrue(h.pending);
+        }
+        if (actions == W4_BATCH) {
+            assertTrue(h.business(127));
+            assertEquals(1, h.read(15));
+        }
+        close(h);
+        Log.i("Basis", prefix + "Close n=" + n + " clean=1");
+    }
+
+    @Test public void windows() {
+        scenario(app -> {
+            for (int scale : new int[]{2, 3}) for (int n : WINDOW_SIZES) {
+                app.onActivity(a -> trace("W1", W1, n, scale));
+                app.onActivity(a -> trace("W2", W2, n, scale));
+                app.onActivity(a -> trace("W2Width", W2_WIDTH, n, scale));
+                app.onActivity(a -> trace("W2Pixel", W2_PIXEL, n, scale));
+                app.onActivity(a -> trace("W3Commit", W3_COMMIT, n, scale));
+                app.onActivity(a -> trace("W3Cancel", W3_CANCEL, n, scale));
+                app.onActivity(a -> trace("W3Refusal", W3_REFUSAL, n, scale));
+                app.onActivity(a -> trace("W4Head", W4_HEAD, n, scale));
+                app.onActivity(a -> trace("W4Batch", W4_BATCH, n, scale));
+            }
+        });
+    }
+
+    private void publish(int[] pair, int stage, int scale, boolean stopQueued) {
+        Replay h = openList(32, scale);
+        EditorColumn c = h.editors;
+        EditorViewport view = h.viewport();
+        int source = pair[0], event = pair[1];
+        boolean moving = source == 128, front = event == 2 || event == 5;
+        boolean edit = event != 2 && event != 3, newer = event == 3 || event == 4 || event == 6;
+        if (!moving) {
+            view.scrollTo(0, px(120));
+            assertTrue(find(h, 3).requestFocus() && h.flush());
+            layout(root);
+        }
+        Field field = h.field(1);
+        int tag = field.tag;
+        assertEquals(moving ? 2 : 3, field.key);
+        Runnable deliver = () -> {
+            if (event == 6) view.scrollTo(0, px(61));
+            if (edit) {
+                if (moving) assertTrue(field.requestFocus() && c.synchronize());
+                assertTrue(input(field).commitText("新", 1) && c.synchronize());
+                if (moving) {
+                    assertTrue(c.requestFocus());
+                    // Leave the final blur for the host to capture on departure.
+                    if (stage != 2 && stage != 4) assertTrue(c.synchronize());
+                }
+            }
+            if (front) assertTrue(h.moveEditor(field, 0));
+            if (event == 3 || event == 4) view.scrollTo(0, px(61));
+        };
+        assertTrue(h.business(source));
+        if (stage != 4) {
+            if (stage == 0) h.duringApply = deliver;
+            h.reject = true;
+            assertFalse(h.flush());
+            h.duringApply = null;
+            h.reject = false;
+        }
+        if (stage == 1) deliver.run();
+        if (stage == 2 || stage == 4) h.duringApply = deliver;
+        assertTrue(h.flush());
+        h.duringApply = null;
+        layout(root);
+        boolean stale = moving && stage == 3;
+        if (stage == 3 && !stale) deliver.run();
+        int queued = h.read(16);
+        if (stopQueued) {
+            assertEquals(3, queued);
+            close(h);
+            return;
+        }
+        assertTrue(h.flush());
+        layout(root);
+        assertTrue(h.business(90));
+        boolean atFront = front && !stale;
+        boolean retained = !moving || (atFront && stage < 2);
+        if (!retained) {
+            assertFalse(h.snapshot(h.generation, tag, 99, "旧", 1, 1, -1, -1, false));
+            assertFalse(h.move(h.generation, tag, 0));
+        }
+        if (moving) {
+            view.scrollTo(0, atFront ? 0 : px(1424));
+            assertTrue(h.flush());
+            layout(root);
+            assertEquals(atFront ? 2 : 1, h.read(19));
+        } else {
+            assertEquals(px(newer ? 61 : 170), view.getScrollY());
+            assertEquals(!newer || stage == 3 ? 1 : 0, view.corrections);
+            assertEquals(newer ? 1 : 3, h.read(40));
+            assertEquals(5, c.getChildCount());
+            for (int i = 0; i < 5; ++i) assertEquals(newer ? (i == 0 ? 33 : i) : i + 2, h.field(i).key);
+        }
+        Field actual = find(h, moving ? 2 : 3);
+        assertEquals(retained, actual.tag == tag);
+        if (retained) assertSame(field, actual);
+        assertEquals(px(moving ? (atFront ? 0 : 1495.5) : 146.5), actual.getTop());
+        assertEquals(actual.getTop() - view.getScrollY(), screenY(actual, root));
+        assertEquals(edit && !stale ? "新" : "", actual.getText().toString());
+        assertEquals(!moving, actual.isFocused());
+        assertEquals(actual.length(), actual.getSelectionStart());
+        assertEquals(actual.length(), actual.getSelectionEnd());
+        assertTrue(h.business(90));
+        for (int i = 0; i < c.getChildCount(); i++) checkField(h, h.field(i), i);
+        assertEquals(0, h.read(16));
+        assertTrue(c.peak <= 5 && h.read(38) <= 8);
+        int calls = h.calls, corrections = view.corrections;
+        assertTrue(h.flush());
+        layout(root);
+        assertEquals(calls, h.calls);
+        assertEquals(corrections, view.corrections);
+        Log.i("Basis", "Publication scale=" + scale + " stage=" + stage + " source=" + source +
+                " input=" + event + " queued=" + queued + " offset=" + view.getScrollY()/scale +
+                " key=" + actual.key + " y=" + actual.getTop() + " version=" + actual.version());
+        close(h);
+    }
+
+    @Test public void publication() {
+        scenario(app -> {
+            for (int scale : new int[]{2, 3}) for (int stage : new int[]{0, 1, 2, 3, 4})
+                for (int[] pair : PUBLICATION) app.onActivity(a -> publish(pair, stage, scale, false));
+            app.onActivity(a -> publish(PUBLICATION[0], 2, 2, true));
+        });
+    }
+
+    @Test public void pixelEdges() {
+        device(a -> {
+            for (int n : WINDOW_SIZES) {
+                Replay h = openList(n, 3);
+                for (int pixels : WINDOW_EDGES) {
+                    h.viewport().scrollTo(0, pixels);
+                    assertTrue(h.flush());
+                    layout(root);
+                    assertTrue(h.business(90));
+                    int y = screenY(find(h, 4), root);
+                    assertEquals(pixels, h.viewport().getScrollY());
+                    StringJoiner keys = new StringJoiner(",");
+                    for (Field f : fields(h.editors)) keys.add(Integer.toString(f.key));
+                    Log.i("Basis", "PixelEdge n=" + n + " px=" + pixels + " y4=" + y + " keys=" + keys);
+                }
+                close(h);
+            }
+        });
+    }
+
+    @Test public void newerScrollBeforeTraversal() {
+        device(a -> {
+            Replay h = openList(32, 2);
+            EditorViewport view = h.viewport();
+            view.scrollTo(0, px(120));
+            assertTrue(h.flush());
+            layout(root);
+            assertTrue(h.business(101) && h.flush());
+            // Publication has returned but the old extent still constrains
+            // scrollTo. A new motion before traversal owns the next frame.
+            view.scrollTo(0, px(61));
+            assertTrue(h.pending);
+            layout(root);
+            assertEquals(px(61), view.getScrollY());
+            assertTrue(h.flush());
+            layout(root);
+            assertEquals(1, h.read(40));
+            assertEquals(px(61), view.getScrollY());
+            assertEquals(0, view.corrections);
+            assertTrue(h.business(90));
+            close(h);
+        });
+    }
+
+    @Test public void minimumSizeAcrossDensityChanges() {
+        device(a -> {
+            Replay h = openList(32, 2);
+            h.viewport().scrollTo(0, px(61));
+            assertTrue(h.flush());
+            for (int action : new int[]{101, 102, 118, 104, 119}) {
+                assertTrue(h.business(action) && h.flush());
+                layout(root);
+                assertTrue(h.business(90));
+            }
+            Field tiny = find(h, 32);
+            for (int scale : new int[]{2, 3, 2}) {
+                if (scale != density) {
+                    density = h.scale = scale;
+                    root.setLayoutParams(new FrameLayout.LayoutParams(px(320), px(120)));
+                    layout(root);
+                    h.resize();
+                    assertTrue(h.flush());
+                    layout(root);
+                }
+                assertEquals(px(320), h.viewport().getWidth());
+                assertEquals(px(320), find(h, 1).getWidth());
+                assertEquals(px(120), h.viewport().getHeight());
+                assertSame(tiny, find(h, 32));
+                assertEquals(1, tiny.getWidth());
+                assertEquals(1, tiny.getHeight());
+                assertEquals(px(110), tiny.getTop());
+                assertEquals(tiny.getBottom(), find(h, 2).getTop());
+                assertEquals(-px(13), screenY(find(h, 2), root));
+                assertTrue(h.business(90));
+            }
+            close(h);
+        });
+    }
+
+    @Test public void physicalDensity() {
+        device(a -> {
+            Replay h = openList(32, a.getResources().getDisplayMetrics().density);
+            EditorViewport viewport = h.viewport();
+            int extent = px(1544);
+            assertEquals(extent, h.editors.getHeight());
+            for (int key = 1; key <= 28; key++) {
+                int edge = px(key * 48 + (key / 2) * .5);
+                for (int before = 1; before >= 0; before--) {
+                    viewport.scrollTo(0, edge - before);
+                    assertTrue(h.flush());
+                    layout(root);
+                    assertEquals(key + 1 - before, h.read(40));
+                    Field current = find(h, key), next = find(h, key + 1);
+                    assertEquals(edge, current.getBottom());
+                    assertEquals(current.getBottom(), next.getTop());
+                    assertEquals(before, screenY(next, root));
+                }
+            }
+            viewport.scrollTo(0, extent + 1);
+            assertTrue(h.flush());
+            layout(root);
+            assertEquals(extent - px(120), viewport.getScrollY());
+            assertFalse(viewport.canScrollVertically(1));
+            int scrolls = viewport.scrolls;
+            for (int height : new int[]{200, 120}) {
+                root.setLayoutParams(new FrameLayout.LayoutParams(px(320), px(height)));
+                layout(root);
+                h.resize();
+                assertTrue(h.flush());
+                layout(root);
+                assertEquals(extent - px(200), viewport.getScrollY());
+                assertEquals(scrolls, viewport.scrolls);
+            }
+            close(h);
+            Log.i("Basis", "BasisWindow density=" + density + " edges=56 clean=1");
+        });
+    }
+
+    private static void touch(EditorViewport viewport, long start, int action, int ms, float y) {
+        MotionEvent event = MotionEvent.obtain(start, start + ms, action, 12, y, 0);
+        try {
+            assertTrue(viewport.dispatchTouchEvent(event));
+        } finally {
+            event.recycle();
+        }
+    }
+
+    @Test public void coast() {
+        scenario(app -> {
+            Replay[] live = new Replay[1];
+            int[] start = new int[3];
+            app.onActivity(a -> {
+                Replay h = live[0] = openList(1000, a.getResources().getDisplayMetrics().density);
+                EditorViewport view = h.viewport();
+                long down = SystemClock.uptimeMillis() - 48;
+                touch(view, down, MotionEvent.ACTION_DOWN, 0, px(112));
+                for (int i = 1; i <= 5; i++) touch(view, down, MotionEvent.ACTION_MOVE, 8*i, px(112 - 16*i));
+                touch(view, down, MotionEvent.ACTION_UP, 48, px(16));
+                assertTrue(h.flush());
+                start[0] = view.scrolls;
+                start[1] = h.commits;
+                start[2] = view.getScrollY();
+                assertTrue(start[2] > 0);
+            });
+            // Allow real Choreographer and ScrollView frames to run after UP.
+            long until = SystemClock.uptimeMillis() + 10000;
+            int[] idle = {0, -1};
+            do {
+                SystemClock.sleep(50);
+                app.onActivity(a -> {
+                    int y = live[0].viewport().getScrollY();
+                    idle[0] = y == idle[1] && !live[0].pending ? idle[0] + 1 : 0;
+                    idle[1] = y;
+                });
+            } while (idle[0] < 5 && SystemClock.uptimeMillis() < until);
+            app.onActivity(a -> {
+                Replay h = live[0];
+                EditorViewport view = h.viewport();
+                assertEquals(5, idle[0]);
+                assertTrue(view.getScrollY() > start[2]);
+                assertTrue(h.business(90));
+                int first = h.read(40);
+                Field row = find(h, first);
+                assertTrue(screenY(row, root) <= 0 && row.getBottom() > view.getScrollY());
+                Log.i("Basis", "BasisWindow coast " + view.flings + " " + (view.scrolls - start[0])
+                        + " " + (h.commits - start[1]) + " " + h.editors.reuses + " " + view.corrections
+                        + " " + first + " " + view.getScrollY());
+                close(h);
+            });
+        });
+    }
+}

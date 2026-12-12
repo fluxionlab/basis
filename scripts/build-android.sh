@@ -34,8 +34,16 @@ if [[ $mode == test ]]; then
     adb="$sdk/platform-tools/adb"
     [[ $("$adb" get-state) == device ]]
     "$adb" shell getprop ro.product.cpu.abi | grep -E '^(arm64-v8a|x86_64)$'
-    # Restrict logcat to this invocation without clearing other applications' logs.
+    # Stream the full replay while it runs. Waiting for Gradle to return
+    # can lose the first traces to the device's bounded logcat buffer.
     stamp=$("$adb" shell date +%s | tr -d '\r')
+    "$adb" logcat -v raw -T "${stamp}.000" -s Basis:I > "$dir/android.txt" &
+    logger=$!
+    stop_logger() {
+        kill "$logger" 2>/dev/null || true
+        wait "$logger" 2>/dev/null || true
+    }
+    trap stop_logger EXIT
     gradle_args+=(-Preplay=true)
     tasks+=(:app:testDebugUnitTest :app:connectedDebugAndroidTest)
 fi
@@ -62,5 +70,8 @@ echo "Android sample: $apk"
 if [[ $mode == test ]]; then
     python3 scripts/check-android-results.py test "$output/test-results/testDebugUnitTest"
     python3 scripts/check-android-results.py "$suite" "$output/outputs/androidTest-results/connected"
-    "$adb" logcat -d -v raw -T "${stamp}.000" -s Basis:I | tee "$dir/android.txt"
+    kill -0 "$logger"
+    stop_logger
+    trap - EXIT
+    cat "$dir/android.txt"
 fi

@@ -121,6 +121,7 @@ pub fn mount(
       before: [],
       frames: {},
       shown: {},
+      shown_scale: 0,
       retry: false,
       mounts: 0,
       batches: 0,
