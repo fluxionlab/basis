@@ -1,0 +1,3 @@
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe adaptive_wbtest.mbt:7-8
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:627 ("A3 large type reserves vertical space through reconnect and restore") failed: src/app/adaptive_wbtest.mbt:632:3-632:44@fluxionlab/basis FAILED: `false` is not true
+Total tests: 1, passed: 0, failed: 1.

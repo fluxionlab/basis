@@ -1,0 +1,27 @@
+Finished. moon: ran 50 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/hosts/editor/tmp/build.25aFYw/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+ABI basis_copied x1
+ABI basis_dispose x1
+ABI basis_editor_fixture x1
+ABI basis_editor_resize x1
+ABI basis_enqueue x1
+ABI basis_flush x1
+ABI basis_metric x1
+ABI basis_mount x1
+ABI basis_reconnect x1
+ABI basis_resize x1
+ABI basis_retire x1
+ABI basis_rich_shape x1
+ABI basis_shape x1
+ABI basis_stat x1
+ABI basis_submit x1
+ABI moonbit_init x1
+basis_shape borrows text: String
+basis_rich_shape borrows text: String
+basis_rich_shape borrows runs: Bytes
+basis_submit borrows frame: Bytes
+basis_enqueue borrows event: Bytes
+ABI exports=10 callbacks=6 failed=0 unknown=0
+Assertion failed: (basis_tick(h) && !w.during_removal && !h->toolbar), function adaptive_article, file editor_roundtrip.c, line 1124.
+_build/a3.sh: line 17: 27758 Abort trap: 6           "$out/roundtrip" > "$out/roundtrip.txt"

@@ -28,9 +28,10 @@ M-02 S3，沿用同一张图文编辑页与[冻结 A3](evidence/d1/inputs.md)。
 
 ## 工作者提案
 
-M-01 S2 第二次续用，产品检查点 `b8d1421`。gpt-6.3-astra High，活动约 10 分钟，新增付费 0。M-01 标为待审，提请验收者核对 AC-C3-01、R-03 及 A1–2 进度 2/2。没有复评、换量或编号要求取舍提案，未向主 agent 提问。
+M-02 S3，产品检查点 `b254dda`、隔离夹具 `0ef442d`。gpt-6.3-astra High，活动约 27 分钟，用量无，新增付费 0。提请独立验收 A3，本步建议进度 A3–4 为 1/2。A4 未测，M-02 与 R-04 保持开放。没有复评、换量、编号要求取舍或方法偏离，未向主 agent 提问。
 
-1. 预期 1 本机命中。[历史复现](evidence/cycle-4/history.txt) 确认显式依赖时 javac 先拒绝调用处。现由原生 runner 先核对 JNI 头、编译桥和检查符号，再按原条件检查 Java 应用所有权。原有嵌套 G 的 Native.open 和[三个补充入口](evidence/cycle-4/isolated.txt) 均由 Clang 报真实原型冲突。核对 [7 个嵌套 CI 入口与排除依据](evidence/cycle-4/run.md)，另从编译产物派生 17 个导出、4 个回调和符号改名，[四种配置的 88 项错配](evidence/cycle-4/order.txt) 均在目标断言失败。ABI 正常时保留应用编译失败、所有权与必需 SDK 缺失的拒绝。
-2. 预期 2 命中。[干净克隆 G](evidence/cycle-4/gates.txt) 显式传入主仓绝对路径 BASIS_JAVA_DEPS，退出 0、零警告。与上圈默认环境完整日志按故障名及次数核对，117 项全保留，新增 4 项，共 121 项被拒。三后端各 75 项，XCTest 19、9、9 项。三后端、C11 与 UIKit 的 A1、A2 分别 12/0/0、19/0/0。接口无变化，AC-C2-01 两处字段、监听捕获和清理故障均被拒。[JUnit 4 项和桌面 JNI 各 32 轮](evidence/cycle-4/java.txt) 通过。本机缺 SDK、NDK、Gradle、adb 与设备，Android 强制入口仅核到正确失败边界。完整设备作业、真机及远程验证保留 [Q-10 移交](evidence/cycle-2/run.md)。
+1. 预期 1 本机命中。[实际回放](evidence/cycle-5/frames.txt)和[样本说明](evidence/cycle-5/run.md)核对 A中文🙂 的 5 个 UTF-16 单元、三段字号与字重、非法边界及代理对。UIKit 实际字形来自 HelveticaNeue、PingFangSC-Semibold、AppleColorEmoji。显示和无障碍标签是全文，顺序保留。拒收仍为 16 点，重试才为 20 点，恢复 16 点。编辑字段与标题一致，检查边界、像素和读序。系统字号 XXXL 及 L 实测为 21.008、16 点，另查最大辅助字号。真机发声与 Android 设备未实测。
+2. 预期 2 命中。三后端 [A3 baseline](evidence/cycle-5/frames.txt) 固定文本 24×24，显式失效后对照真实树根、包装、文本和兄弟的全部冷解框与基线。顶边差 +4、−4、+4，测量次数 2、1、1。空闲求解统计和补丁归零，重复字号无多余求解、排版和下行。
+3. 预期 3 本机命中。[G](evidence/cycle-5/gates.txt) 退出 0、零警告，三后端各 80 项，XCTest 21、9、9 项。三后端、C11 和 UIKit 的 A1、A2、A3 各 12/0/0、19/0/0、8/0/0，每帧至多一次提交。拒收持有 3 份，重试降为 2，局部退出 6 次测量全部退役，关根无下一帧。门禁保留 121 个旧故障，新增 9 个。另验 [21 个日志变体](evidence/cycle-5/qualify.txt)、[92 个 JNI 错配](evidence/cycle-5/order.txt)、[所有权](evidence/cycle-5/owners.txt)和 [JUnit 4 项、桌面 JNI 三组各 32 轮](evidence/cycle-5/java.txt)。[同类普查及先红后绿](evidence/cycle-5/run.md)覆盖大字号遮挡、局部摘除后直接重连、提交期字号回调和隔离夹具缺对象。Android 工程、设备测试和强制 CI 入口已接入。本机缺 SDK、NDK、Gradle、adb 和设备，Android 设备、双端真机及远程作业按 Q-10 移交。
 
-M-01 独立验收通过后建议 M-02 S3，沿同页工具区和编辑列核对 A3 多样式、字体回退、字号失效及同尺寸冷解。预计工作约 35 分钟，独立验收约 8 分钟。
+若独立验收通过，建议 M-02 S4 按[冻结 A4](evidence/d1/inputs.md)核对重绘和纯色沿用 P、拒收后重试 Q、换池 R、旧池和卸载后的末次绘制。分列采纳、绘制和系统编辑排版，复验 A1–3 与 G，供判断 R-04。预计 S4 工作 30 分钟，独立验收 8 分钟。

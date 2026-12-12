@@ -1,0 +1,443 @@
+0ef442d · BASIS_JAVA_DEPS=$PWD/_build/android-source-check bash scripts/ci.sh · exit 0
+finished 2026-12-13 04:55:47 CST
+warnings=0 rejected=130 retained=121 added=9 missing=0
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+Editor atom writes=1 unclassified=0 EditorRow::resolve
+Window size callback, supplied dimensions and both effective axes checked
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+FR03 root=1 row=0 unit=8203
+FR03 root=1 row=1 unit=8205
+FR03 root=1 row=2 unit=10
+FR03 root=1 row=3 unit=65
+FR03 root=2 row=0 unit=8203
+FR03 root=2 row=1 unit=8205
+FR03 root=2 row=2 unit=10
+FR03 root=2 row=3 unit=65
+FR02 root=1 row=0 abort=0 tried=4094 accepted=4094
+FR02 root=1 row=0 abort=1 tried=4094 accepted=4094
+FR02 root=1 row=1 abort=0 tried=4094 accepted=4094
+FR02 root=1 row=1 abort=1 tried=4094 accepted=4094
+FR02 root=1 row=2 abort=0 tried=4094 accepted=4094
+FR02 root=1 row=2 abort=1 tried=4094 accepted=4094
+FR02 root=1 row=3 abort=0 tried=4094 accepted=4088
+FR02 root=1 row=3 abort=1 tried=4094 accepted=4088
+FR02 root=1 row=4 abort=0 tried=4094 accepted=4088
+FR02 root=1 row=4 abort=1 tried=4094 accepted=4088
+FR02 root=1 row=5 abort=0 tried=4094 accepted=4070
+FR02 root=1 row=5 abort=1 tried=4094 accepted=4070
+FR02 root=1 row=6 abort=0 tried=4094 accepted=4088
+FR02 root=1 row=6 abort=1 tried=4094 accepted=4088
+FR02 root=1 row=7 abort=0 tried=4094 accepted=4064
+FR02 root=1 row=7 abort=1 tried=4094 accepted=4064
+FR02 root=2 row=0 abort=0 tried=4094 accepted=4094
+FR02 root=2 row=0 abort=1 tried=4094 accepted=4094
+FR02 root=2 row=1 abort=0 tried=4094 accepted=4094
+FR02 root=2 row=1 abort=1 tried=4094 accepted=4094
+FR02 root=2 row=2 abort=0 tried=4094 accepted=4094
+FR02 root=2 row=2 abort=1 tried=4094 accepted=4094
+FR02 root=2 row=3 abort=0 tried=4094 accepted=4088
+FR02 root=2 row=3 abort=1 tried=4094 accepted=4088
+FR02 root=2 row=4 abort=0 tried=4094 accepted=4088
+FR02 root=2 row=4 abort=1 tried=4094 accepted=4088
+FR02 root=2 row=5 abort=0 tried=4094 accepted=4070
+FR02 root=2 row=5 abort=1 tried=4094 accepted=4070
+FR02 root=2 row=6 abort=0 tried=4094 accepted=4088
+FR02 root=2 row=6 abort=1 tried=4094 accepted=4088
+FR02 root=2 row=7 abort=0 tried=4094 accepted=4064
+FR02 root=2 row=7 abort=1 tried=4094 accepted=4064
+Total tests: 80, passed: 80, failed: 0.
+MoonBit discovery passed=80 failed=0 unknown=0
+FR02 passed=352 failed=0 unknown=0
+FR03 passed=8 failed=0 unknown=0
+K1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR']}
+K1 required moon ['A1 safe area, focus, refused keyboard, rotation and release', 'invalid insets, coalesced focus and geometry-only shifts', 'A2 document geometry, preview, palette and traversal', 'A2 input validation, cancellation and lifecycle boundaries', 'A3 article title, native edit scale and confirmation', 'A3 UTF-16 run and scale boundaries', 'A3 fixed text propagates its baseline through a wrapper', 'A3 large type reserves vertical space through reconnect and restore', 'A3 unconfirmed local removal retires into the old pool on reconnect']
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+==> [5/7] Running isomorphic test suite on js backend...
+FR03 root=1 row=0 unit=8203
+FR03 root=1 row=1 unit=8205
+FR03 root=1 row=2 unit=10
+FR03 root=1 row=3 unit=65
+FR03 root=2 row=0 unit=8203
+FR03 root=2 row=1 unit=8205
+FR03 root=2 row=2 unit=10
+FR03 root=2 row=3 unit=65
+FR02 root=1 row=0 abort=0 tried=4094 accepted=4094
+FR02 root=1 row=0 abort=1 tried=4094 accepted=4094
+FR02 root=1 row=1 abort=0 tried=4094 accepted=4094
+FR02 root=1 row=1 abort=1 tried=4094 accepted=4094
+FR02 root=1 row=2 abort=0 tried=4094 accepted=4094
+FR02 root=1 row=2 abort=1 tried=4094 accepted=4094
+FR02 root=1 row=3 abort=0 tried=4094 accepted=4088
+FR02 root=1 row=3 abort=1 tried=4094 accepted=4088
+FR02 root=1 row=4 abort=0 tried=4094 accepted=4088
+FR02 root=1 row=4 abort=1 tried=4094 accepted=4088
+FR02 root=1 row=5 abort=0 tried=4094 accepted=4070
+FR02 root=1 row=5 abort=1 tried=4094 accepted=4070
+FR02 root=1 row=6 abort=0 tried=4094 accepted=4088
+FR02 root=1 row=6 abort=1 tried=4094 accepted=4088
+FR02 root=1 row=7 abort=0 tried=4094 accepted=4064
+FR02 root=1 row=7 abort=1 tried=4094 accepted=4064
+FR02 root=2 row=0 abort=0 tried=4094 accepted=4094
+FR02 root=2 row=0 abort=1 tried=4094 accepted=4094
+FR02 root=2 row=1 abort=0 tried=4094 accepted=4094
+FR02 root=2 row=1 abort=1 tried=4094 accepted=4094
+FR02 root=2 row=2 abort=0 tried=4094 accepted=4094
+FR02 root=2 row=2 abort=1 tried=4094 accepted=4094
+FR02 root=2 row=3 abort=0 tried=4094 accepted=4088
+FR02 root=2 row=3 abort=1 tried=4094 accepted=4088
+FR02 root=2 row=4 abort=0 tried=4094 accepted=4088
+FR02 root=2 row=4 abort=1 tried=4094 accepted=4088
+FR02 root=2 row=5 abort=0 tried=4094 accepted=4070
+FR02 root=2 row=5 abort=1 tried=4094 accepted=4070
+FR02 root=2 row=6 abort=0 tried=4094 accepted=4088
+FR02 root=2 row=6 abort=1 tried=4094 accepted=4088
+FR02 root=2 row=7 abort=0 tried=4094 accepted=4064
+FR02 root=2 row=7 abort=1 tried=4094 accepted=4064
+Total tests: 80, passed: 80, failed: 0.
+MoonBit discovery passed=80 failed=0 unknown=0
+FR02 passed=352 failed=0 unknown=0
+FR03 passed=8 failed=0 unknown=0
+K1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR']}
+K1 required moon ['A1 safe area, focus, refused keyboard, rotation and release', 'invalid insets, coalesced focus and geometry-only shifts', 'A2 document geometry, preview, palette and traversal', 'A2 input validation, cancellation and lifecycle boundaries', 'A3 article title, native edit scale and confirmation', 'A3 UTF-16 run and scale boundaries', 'A3 fixed text propagates its baseline through a wrapper', 'A3 large type reserves vertical space through reconnect and restore', 'A3 unconfirmed local removal retires into the old pool on reconnect']
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+FR03 root=1 row=0 unit=8203
+FR03 root=1 row=1 unit=8205
+FR03 root=1 row=2 unit=10
+FR03 root=1 row=3 unit=65
+FR03 root=2 row=0 unit=8203
+FR03 root=2 row=1 unit=8205
+FR03 root=2 row=2 unit=10
+FR03 root=2 row=3 unit=65
+FR02 root=1 row=0 abort=0 tried=4094 accepted=4094
+FR02 root=1 row=0 abort=1 tried=4094 accepted=4094
+FR02 root=1 row=1 abort=0 tried=4094 accepted=4094
+FR02 root=1 row=1 abort=1 tried=4094 accepted=4094
+FR02 root=1 row=2 abort=0 tried=4094 accepted=4094
+FR02 root=1 row=2 abort=1 tried=4094 accepted=4094
+FR02 root=1 row=3 abort=0 tried=4094 accepted=4088
+FR02 root=1 row=3 abort=1 tried=4094 accepted=4088
+FR02 root=1 row=4 abort=0 tried=4094 accepted=4088
+FR02 root=1 row=4 abort=1 tried=4094 accepted=4088
+FR02 root=1 row=5 abort=0 tried=4094 accepted=4070
+FR02 root=1 row=5 abort=1 tried=4094 accepted=4070
+FR02 root=1 row=6 abort=0 tried=4094 accepted=4088
+FR02 root=1 row=6 abort=1 tried=4094 accepted=4088
+FR02 root=1 row=7 abort=0 tried=4094 accepted=4064
+FR02 root=1 row=7 abort=1 tried=4094 accepted=4064
+FR02 root=2 row=0 abort=0 tried=4094 accepted=4094
+FR02 root=2 row=0 abort=1 tried=4094 accepted=4094
+FR02 root=2 row=1 abort=0 tried=4094 accepted=4094
+FR02 root=2 row=1 abort=1 tried=4094 accepted=4094
+FR02 root=2 row=2 abort=0 tried=4094 accepted=4094
+FR02 root=2 row=2 abort=1 tried=4094 accepted=4094
+FR02 root=2 row=3 abort=0 tried=4094 accepted=4088
+FR02 root=2 row=3 abort=1 tried=4094 accepted=4088
+FR02 root=2 row=4 abort=0 tried=4094 accepted=4088
+FR02 root=2 row=4 abort=1 tried=4094 accepted=4088
+FR02 root=2 row=5 abort=0 tried=4094 accepted=4070
+FR02 root=2 row=5 abort=1 tried=4094 accepted=4070
+FR02 root=2 row=6 abort=0 tried=4094 accepted=4088
+FR02 root=2 row=6 abort=1 tried=4094 accepted=4088
+FR02 root=2 row=7 abort=0 tried=4094 accepted=4064
+FR02 root=2 row=7 abort=1 tried=4094 accepted=4064
+Total tests: 80, passed: 80, failed: 0.
+MoonBit discovery passed=80 failed=0 unknown=0
+FR02 passed=352 failed=0 unknown=0
+FR03 passed=8 failed=0 unknown=0
+K1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR']}
+K1 required moon ['A1 safe area, focus, refused keyboard, rotation and release', 'invalid insets, coalesced focus and geometry-only shifts', 'A2 document geometry, preview, palette and traversal', 'A2 input validation, cancellation and lifecycle boundaries', 'A3 article title, native edit scale and confirmation', 'A3 UTF-16 run and scale boundaries', 'A3 fixed text propagates its baseline through a wrapper', 'A3 large type reserves vertical space through reconnect and restore', 'A3 unconfirmed local removal retires into the old pool on reconnect']
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Native host gate self-tests passed.
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+JNI: 18 Java methods, 4 callbacks
+Android ownership classes=[Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=29 captures=11 violations=0
+JNI: 18 Java methods, 4 callbacks
+JNI: 18 Java methods, 4 callbacks
+ABI basis_copied x1
+ABI basis_dispose x1
+ABI basis_editor_fixture x1
+ABI basis_editor_resize x1
+ABI basis_enqueue x1
+ABI basis_flush x1
+ABI basis_metric x1
+ABI basis_mount x1
+ABI basis_reconnect x1
+ABI basis_resize x1
+ABI basis_retire x1
+ABI basis_rich_shape x1
+ABI basis_shape x1
+ABI basis_stat x1
+ABI basis_submit x1
+ABI moonbit_init x1
+basis_rich_shape borrows text: String
+basis_rich_shape borrows runs: Bytes
+ABI exports=10 callbacks=6 failed=0 unknown=0
+K1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR']}
+K1 required c11 ['basis_editor_resize']
+K1 A1 c11 passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 c11 passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 c11 passed=8 failed=0 unknown=0 steps=0..6,close extra=1
+Passed XCTest passed 21 of 21
+XCTest discovered [('EditorTests/testAdaptiveWindow', 'Passed'), ('EditorTests/testArticleTitle', 'Passed'), ('EditorTests/testDocumentAppearanceAndActivation', 'Passed'), ('EditorTests/testDocumentToolbar', 'Passed'), ('EditorTests/testEditWhileMoveIsUnconfirmed', 'Passed'), ('EditorTests/testHandover', 'Passed'), ('EditorTests/testHandoverBeforeWindow', 'Passed'), ('EditorTests/testHandoverInteriorSelection', 'Passed'), ('EditorTests/testInputLimit', 'Passed'), ('EditorTests/testPendingAndInFlight', 'Passed'), ('EditorTests/testPixelEdges', 'Passed'), ('EditorTests/testPublication', 'Passed'), ('EditorTests/testRegistration', 'Passed'), ('EditorTests/testRelease', 'Passed'), ('EditorTests/testReplacementBeforeResign', 'Passed'), ('EditorTests/testReplay', 'Passed'), ('EditorTests/testSystemFontScale', 'Passed'), ('EditorTests/testWindow', 'Passed'), ('EditorTests/testWindowBounds', 'Passed'), ('EditorTests/testWindowSafeArea', 'Passed'), ('WindowGestureTests/testInertialScroll', 'Passed')]
+K1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR']}
+K1 required ios ['EditorTests/testWindowSafeArea', 'EditorTests/testAdaptiveWindow', 'EditorTests/testRegistration', 'EditorTests/testDocumentToolbar', 'EditorTests/testDocumentAppearanceAndActivation', 'EditorTests/testArticleTitle', 'EditorTests/testSystemFontScale']
+K1 A1 ios passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 ios passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 ios passed=8 failed=0 unknown=0 steps=0..6,close extra=10
+ABI basis_copied x1
+ABI basis_dispose x1
+ABI basis_editor_resize x1
+ABI basis_enqueue x1
+ABI basis_flush x1
+ABI basis_metric x1
+ABI basis_mount x1
+ABI basis_reconnect x1
+ABI basis_resize x1
+ABI basis_retire x1
+ABI basis_rich_shape x1
+ABI basis_shape x1
+ABI basis_stat x1
+ABI basis_submit x1
+ABI moonbit_init x1
+basis_rich_shape borrows text: String
+basis_rich_shape borrows runs: Bytes
+ABI exports=9 callbacks=6 failed=0 unknown=0
+ABI basis_copied x1
+ABI basis_dispose x1
+ABI basis_editor_resize x1
+ABI basis_enqueue x1
+ABI basis_flush x1
+ABI basis_metric x1
+ABI basis_mount x1
+ABI basis_reconnect x1
+ABI basis_resize x1
+ABI basis_retire x1
+ABI basis_rich_shape x1
+ABI basis_shape x1
+ABI basis_stat x1
+ABI basis_submit x1
+ABI moonbit_init x1
+basis_rich_shape borrows text: String
+basis_rich_shape borrows runs: Bytes
+ABI exports=9 callbacks=6 failed=0 unknown=0
+FR03 root=1 row=0 unit=8203
+FR03 root=1 row=1 unit=8205
+FR03 root=1 row=2 unit=10
+FR03 root=1 row=3 unit=65
+FR02 root=1 row=0 abort=0 tried=4094 accepted=4094
+FR02 root=1 row=0 abort=1 tried=4094 accepted=4094
+FR02 root=1 row=1 abort=0 tried=4094 accepted=4094
+FR02 root=1 row=1 abort=1 tried=4094 accepted=4094
+FR02 root=1 row=2 abort=0 tried=4094 accepted=4094
+FR02 root=1 row=2 abort=1 tried=4094 accepted=4094
+FR02 root=1 row=3 abort=0 tried=4094 accepted=4088
+FR02 root=1 row=3 abort=1 tried=4094 accepted=4088
+FR02 root=1 row=4 abort=0 tried=4094 accepted=4088
+FR02 root=1 row=4 abort=1 tried=4094 accepted=4088
+FR02 root=1 row=5 abort=0 tried=4094 accepted=4070
+FR02 root=1 row=5 abort=1 tried=4094 accepted=4070
+FR02 root=1 row=6 abort=0 tried=4094 accepted=4088
+FR02 root=1 row=6 abort=1 tried=4094 accepted=4088
+FR02 root=1 row=7 abort=0 tried=4094 accepted=4064
+FR02 root=1 row=7 abort=1 tried=4094 accepted=4064
+FR02 passed=176 failed=0 unknown=0
+FR03 passed=4 failed=0 unknown=0
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+FR03 root=1 row=0 unit=8203
+FR03 root=1 row=1 unit=8205
+FR03 root=1 row=2 unit=10
+FR03 root=1 row=3 unit=65
+Platform recovery root=1 passed=39 failed=0 unknown=0
+Platform FR03 root=1 passed=4 failed=0 unknown=0
+ABI basis_copied x1
+ABI basis_dispose x1
+ABI basis_editor_resize x1
+ABI basis_enqueue x1
+ABI basis_flush x1
+ABI basis_metric x1
+ABI basis_mount x1
+ABI basis_reconnect x1
+ABI basis_resize x1
+ABI basis_retire x1
+ABI basis_rich_shape x1
+ABI basis_shape x1
+ABI basis_stat x1
+ABI basis_submit x1
+ABI moonbit_init x1
+basis_rich_shape borrows text: String
+basis_rich_shape borrows runs: Bytes
+ABI exports=9 callbacks=6 failed=0 unknown=0
+FR03 root=2 row=0 unit=8203
+FR03 root=2 row=1 unit=8205
+FR03 root=2 row=2 unit=10
+FR03 root=2 row=3 unit=65
+FR02 root=2 row=0 abort=0 tried=4094 accepted=4094
+FR02 root=2 row=0 abort=1 tried=4094 accepted=4094
+FR02 root=2 row=1 abort=0 tried=4094 accepted=4094
+FR02 root=2 row=1 abort=1 tried=4094 accepted=4094
+FR02 root=2 row=2 abort=0 tried=4094 accepted=4094
+FR02 root=2 row=2 abort=1 tried=4094 accepted=4094
+FR02 root=2 row=3 abort=0 tried=4094 accepted=4088
+FR02 root=2 row=3 abort=1 tried=4094 accepted=4088
+FR02 root=2 row=4 abort=0 tried=4094 accepted=4088
+FR02 root=2 row=4 abort=1 tried=4094 accepted=4088
+FR02 root=2 row=5 abort=0 tried=4094 accepted=4070
+FR02 root=2 row=5 abort=1 tried=4094 accepted=4070
+FR02 root=2 row=6 abort=0 tried=4094 accepted=4088
+FR02 root=2 row=6 abort=1 tried=4094 accepted=4088
+FR02 root=2 row=7 abort=0 tried=4094 accepted=4064
+FR02 root=2 row=7 abort=1 tried=4094 accepted=4064
+FR02 passed=176 failed=0 unknown=0
+FR03 passed=4 failed=0 unknown=0
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+FR03 root=2 row=0 unit=8203
+FR03 root=2 row=1 unit=8205
+FR03 root=2 row=2 unit=10
+FR03 root=2 row=3 unit=65
+Platform recovery root=2 passed=39 failed=0 unknown=0
+Platform FR03 root=2 passed=4 failed=0 unknown=0
+==> Verifying failure propagation in an isolated fixture...
+Rejected missing runner (exit 1): error: native packages or host sources require a non-empty scripts/test-native-hosts.sh
+Rejected runner status (exit 42): sentinel
+Rejected document retained by Title (exit 1): Android ownership violation: DocumentToolbar$Title.this$0 DocumentToolbar
+Rejected document retained by Preview (exit 1): Android ownership violation: DocumentToolbar$Preview.this$0 DocumentToolbar
+Rejected document listener retained host (exit 1): Android ownership violation: DocumentToolbar.<init> captures Llab/fluxion/basis/CounterActivity$Host;
+Rejected document touch listener not cleared (exit 1): Android ownership violation: missing listeners [DocumentToolbar.setOnTouchListener null]
+Rejected Android app compilation (exit 1):   symbol:   class UnknownToolbarType
+Rejected document retained by style span (exit 1): Android ownership violation: CounterActivity$Host.measure setSpan
+Rejected article stale aligned sibling (exit 1): K2 A3 passed=0 failed=1 unknown=0 wrong A3 validation or baseline ['A3 validation events=8192 invalid=8192 runs=1', 'A3 baseline step=0 ascent=10 gap=4 cold=4 probes=2', 'A3 baseline step=1 ascent=18 gap=4 cold=4 probes=1', 'A3 baseline step=2 ascent=10 gap=4 cold=4 probes=1']
+Rejected article missing retry (exit 1): K2 A3 passed=0 failed=0 unknown=1 incomplete A3 or exit 7
+Rejected article refused font published (exit 1): K2 A3 passed=0 failed=1 unknown=0 unexpected A3 frame Adaptive A3 step=1 scale=1250 y=95 rows=16 base=1 calls=1 work=1,18,1,1,1,2,2,28,20,37,2264,0,65,20,21,23,0,0 pool=4,2,3 native=0,17,0 expected Adaptive A3 step=1 scale=1000 y=95 rows=16 base=1 calls=1 work=1,18,1,1,1,2,2,28,20,37,2264,0,65,20,21,23,0,0 pool=4,2,3
+Rejected article old presentation released (exit 1): K2 A3 passed=0 failed=1 unknown=0 unexpected A3 frame Adaptive A3 step=1 scale=1000 y=95 rows=16 base=1 calls=1 work=1,18,1,1,1,2,2,28,20,37,2264,0,65,20,21,23,0,0 pool=4,2,2 native=0,17,0 expected Adaptive A3 step=1 scale=1000 y=95 rows=16 base=1 calls=1 work=1,18,1,1,1,2,2,28,20,37,2264,0,65,20,21,23,0,0 pool=4,2,3
+Rejected article invalid scale not exercised (exit 1): K2 A3 passed=0 failed=1 unknown=0 wrong A3 validation or baseline ['A3 validation events=8192 invalid=0 runs=1']
+Rejected document refused tint published (exit 1): K1 A2 passed=0 failed=1 unknown=0 unexpected A2 frame Adaptive A2 step=10 rect=0,95,390,715 split=326 flags=5 actions=1 offset=0 visible=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 base=9 calls=1 work=8,26,2,1,7,3,3,61,52,81,5264,0,65,20,21,23,0,0 native=0,43,0 expected Adaptive A2 step=10 rect=0,95,390,715 split=326 flags=1 actions=1 offset=0 visible=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 base=9 calls=1 work=8,26,2,1,7,3,3,61,52,81,5264,0,65,20,21,23,0,0
+Rejected document background triggered action (exit 1): K1 A2 passed=0 failed=1 unknown=0 unexpected A2 frame Adaptive A2 step=8 rect=0,95,390,715 split=326 flags=1 actions=2 offset=0 visible=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 base=9 calls=1 work=6,26,1,1,7,3,3,61,52,80,5176,0,65,20,21,23,0,0 native=0,43,0 expected Adaptive A2 step=8 rect=0,95,390,715 split=326 flags=1 actions=1 offset=0 visible=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 base=9 calls=1 work=6,26,1,1,7,3,3,61,52,80,5176,0,65,20,21,23,0,0
+Rejected document exposed prefetched editor (exit 1): K1 A2 passed=0 failed=1 unknown=0 unexpected A2 frame Adaptive A2 step=14 rect=0,95,390,715 split=326 flags=5 actions=1 offset=821 visible=17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32 base=13 calls=1 work=11,42,4,3,7,4,5,79,68,117,7616,0,65,20,21,23,0,0 native=0,59,0 expected Adaptive A2 step=14 rect=0,95,390,715 split=326 flags=5 actions=1 offset=821 visible=18,19,20,21,22,23,24,25,26,27,28,29,30,31,32 base=13 calls=1 work=11,42,4,3,7,4,5,79,68,117,7616,0,65,20,21,23,0,0
+Rejected document pure theme relayout (exit 1): K1 A2 passed=0 failed=1 unknown=0 unexpected A2 host work Adaptive A2 step=12 rect=0,95,390,715 split=326 flags=13 actions=1 offset=0 visible=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 base=11 calls=1 work=9,26,3,2,7,3,3,61,52,83,5440,0,65,20,21,23,0,0 native=0,44,0
+Rejected document missing invalid event coverage (exit 1): K1 A2 passed=0 failed=0 unknown=1 incomplete A2, exit or wire coverage 19
+Rejected document missing press (exit 1): K1 A2 passed=0 failed=0 unknown=1 incomplete A2, exit or wire coverage 18
+Rejected adaptive refused offset published (exit 1): K1 A1 passed=0 failed=1 unknown=0 unexpected A1 frame Adaptive A1 step=3 rect=0,47,390,763 offset=175 rows=1,17 focus=14 base=2 calls=1 work=1,20,3,0,56,21,46,2960,0,48,14,14,16,0,0 native=0,21,0, expected Adaptive A1 step=3 rect=0,47,390,763 offset=0 rows=1,17 focus=14 base=2 calls=1 work=1,20,3,0,56,21,46,2960,0,48,14,14,16,0,0
+Rejected adaptive keyboard deducted twice (exit 1): K1 A1 passed=0 failed=1 unknown=0 unexpected A1 frame Adaptive A1 step=5 rect=47,0,750,189 offset=462 rows=9,7 focus=14 base=4 calls=1 work=1,20,4,0,66,30,59,3824,0,30,8,8,10,0,0 native=0,30,0, expected Adaptive A1 step=5 rect=47,0,750,210 offset=462 rows=9,7 focus=14 base=4 calls=1 work=1,20,4,0,66,30,59,3824,0,30,8,8,10,0,0
+Rejected adaptive missing idle (exit 1): K1 A1 passed=0 failed=0 unknown=1 missing or extra adaptive records or exit (11)
+Rejected adaptive missing close (exit 1): K1 A1 passed=0 failed=0 unknown=1 missing or extra adaptive records or exit (11)
+Rejected missing command coverage (exit 1): unknown or missing K2 coverage: Command ['BASIS_VIEW', 'BASIS_INK', 'BASIS_STRUCTURE'] mask=0
+Rejected missing retry row (exit 1): unknown or missing S1 rows: [('1', '1', '0'), ('1', '1', '1'), ('1', '1', '2'), ('1', '1', '3'), ('1', '1', '4'), ('1', '0', '0'), ('1', '0', '1'), ('1', '0', '2'), ('1', '0', '3'), ('1', '0', '4'), ('2', '1', '0'), ('2', '1', '1'), ('2', '1', '2'), ('2', '1', '3'), ('2', '1', '4'), ('2', '0', '0'), ('2', '0', '1'), ('2', '0', '2'), ('2', '0', '3')]
+Rejected missing interrupted retry (exit 1): missing or duplicate S2 rows: [(2, 2, 2)]
+Rejected new pool premature release (exit 1): unexpected S3 row: S3 root=1 row=4 value=1 tint=1 base=1 measured=1 retired=0 freed=1 stats=1,2,4,2,6,2,22,16,19,1104,1,7,2,3,3,0,0 expected [1, 1, 1, 1, 0, 0, 1, 2, 4, 2, 6, 2, 22, 16, 19, 1104, 1, 7, 2, 3, 3, 0, 0]
+Rejected unconfirmed slot migration (exit 1): unexpected S4 row: S4 root=1 row=5 tag=11 order=32 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,6,2,1,7,8,11,8,13,848,6,7,2,3,3,0,0 expected [7, 32, 2, 0, 0, 2, 1, 1, 1, 6, 2, 1, 7, 8, 11, 8, 13, 848, 6, 7, 2, 3, 3, 0, 0]
+Rejected release during final draw (exit 1): unexpected S5 row: S5 root=2 row=6 tag=0 order=0 shown=0 title=0 draws=2 measured=5 retired=5 freed=3 stats=1,7,5,1,8,6,18,4,10,704,6,4,1,1,1,0,0 expected [0, 0, 0, 0, 2, 5, 5, 2, 1, 7, 5, 1, 8, 6, 18, 4, 10, 704, 6, 4, 1, 1, 1, 0, 0]
+Rejected wrong attachment source mask (exit 1): wrong or incomplete FR02 attachment coverage: {(2, 3, 1, 4094, 4088)}
+Rejected missing narrow caption (exit 1): wrong or incomplete FR03 captions: ['FR03 root=1 row=0 unit=8203', 'FR03 root=1 row=1 unit=8205', 'FR03 root=1 row=2 unit=10', 'FR03 root=1 row=3 unit=65', 'FR03 root=2 row=0 unit=8203', 'FR03 root=2 row=2 unit=10', 'FR03 root=2 row=3 unit=65']
+Rejected editor premature reorder (exit 1): Editor passed=0 failed=1 unknown=0 unexpected E1 record 'E1 path=0 step=3 action=3 keys=66,65,67 shown=66,65,67 base=1 edit=2,2,2,0,2,1,110,105 work=1,2,0,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1', expected 'E1 path=0 step=3 action=3 keys=66,65,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=1,2,0,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1'
+Rejected editor lost composition (exit 1): Editor passed=0 failed=1 unknown=0 unexpected E1 record 'E1 path=1 step=2 action=2 keys=65,66,67 shown=65,66,67 base=1 edit=2,2,2,-1,-1,1,110,105 work=0,0,0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0', expected 'E1 path=1 step=2 action=2 keys=65,66,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=0,0,0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0'
+Rejected editor missing stats (exit 1): Editor passed=0 failed=1 unknown=0 unexpected E1 record 'E1 path=0 step=6 action=0 keys=66,65,67 shown=66,65,67 base=2 edit=3,1,1,-1,-1,1,20320 work=0,0,0,0,6,3', expected 'E1 path=0 step=6 action=0 keys=66,65,67 shown=66,65,67 base=2 edit=3,1,1,-1,-1,1,20320 work=0,0,0,0,6,3 stats=1,4,6,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0'
+Rejected editor missing command (exit 1): Editor passed=0 failed=1 unknown=0 unexpected E1 record 'E1Close path=2 events=6 invalid=6 commands=6 rejected=14 clean=1', expected 'E1Close path=2 events=6 invalid=6 commands=14 rejected=14 clean=1'
+Rejected editor missing teardown (exit 1): Editor passed=0 failed=0 unknown=1 incomplete or extra E1 records 20 of 21
+Rejected editor mixed order (exit 1): Editor passed=0 failed=1 unknown=0 unexpected batch record 'E2 path=0 step=13 action=13 keys=71,66,69,70 shown=66:2:110,105:2,2,2,0,2,1/71:8:71:0,0,0,-1,-1,0/69:6:20057:0,0,0,-1,-1,0/70:7:70:0,0,0,-1,-1,0 content=320,192 work=1,0,23,10 stats=1,3,12,0,9,23,17,23,45,2776,10,19,5,5,5,0,0,8,8,2,1,4,0,0,3,4,1,0,0,4,0,5,5', expected 'E2 path=0 step=13 action=13 keys=66,71,69,70 shown=66:2:110,105:2,2,2,0,2,1/71:8:71:0,0,0,-1,-1,0/69:6:20057:0,0,0,-1,-1,0/70:7:70:0,0,0,-1,-1,0 content=320,192 work=1,0,23,10 stats=1,3,12,0,9,23,17,23,45,2776,10,19,5,5,5,0,0,8,8,2,1,4,0,0,3,4,1,0,0,4,0,5,5'
+Rejected editor partial duplicate update (exit 1): Editor passed=0 failed=1 unknown=0 unexpected batch record 'E2 path=0 step=14 action=14 keys=66,71,69,70 shown=66:2:110,105:2,2,2,0,2,1/71:8:38169:0,0,0,-1,-1,0/69:6:20057:0,0,0,-1,-1,0/70:7:70:0,0,0,-1,-1,0 content=320,192 work=0,0,23,10 stats=1,3,12,0,9,23,17,23,45,2776,10,19,5,5,5,0,0,8,9,2,1,4,0,0,3,6,1,0,1,4,0,5,5', expected 'E2 path=0 step=14 action=14 keys=66,71,69,70 shown=66:2:110,105:2,2,2,0,2,1/71:8:71:0,0,0,-1,-1,0/69:6:20057:0,0,0,-1,-1,0/70:7:70:0,0,0,-1,-1,0 content=320,192 work=0,0,23,10 stats=1,3,12,0,9,23,17,23,45,2776,10,19,5,5,5,0,0,8,9,2,1,4,0,0,3,6,1,0,1,4,0,5,5'
+Rejected editor missing ReplaceAll (exit 1): Editor passed=0 failed=1 unknown=0 unexpected batch record 'E2 path=0 step=15 action=15 keys=66,71,69,72 shown=66:2:110,105:2,2,2,0,2,1/71:8:27491:0,0,0,-1,-1,0/69:6:20057:0,0,0,-1,-1,0/72:9:72:0,0,0,-1,-1,0 content=320,192 work=1,0,24,12 stats=1,3,14,0,10,26,19,24,49,3008,11,19,5,5,5,0,0,9,10,2,1,4,0,0,3,6,1,0,1,5,0,5,5', expected 'E2 path=0 step=15 action=15 keys=66,71,69,72 shown=66:2:110,105:2,2,2,0,2,1/71:8:27491:0,0,0,-1,-1,0/69:6:20057:0,0,0,-1,-1,0/72:9:72:0,0,0,-1,-1,0 content=320,192 work=1,0,24,12 stats=1,3,14,0,10,26,19,24,49,3008,11,19,5,5,5,0,0,9,10,2,1,4,0,0,3,6,2,0,1,5,0,5,5'
+Rejected editor revived old instance (exit 1): Editor passed=0 failed=1 unknown=0 unexpected batch record 'E2 path=0 step=18 action=18 keys=66 shown=66:2::0,0,0,-1,-1,0 content=320,48 work=0,0,27,13 stats=1,3,15,0,12,26,22,27,55,3328,13,10,2,2,2,0,0,10,12,2,1,1,0,0,4,6,2,1,1,9,0,2,2', expected 'E2 path=0 step=18 action=18 keys=66 shown=66:10::0,0,0,-1,-1,0 content=320,48 work=0,0,27,13 stats=1,3,15,0,12,26,22,27,55,3328,13,10,2,2,2,0,0,10,12,2,1,1,0,0,4,6,2,1,1,9,0,2,2'
+Rejected editor pending row cleanup (exit 1): Editor passed=0 failed=1 unknown=0 unexpected batch record 'E4 path=1 step=5 action=19 keys= shown= content=0,0 work=1,0,10,3 stats=1,0,3,0,6,6,9,10,19,1088,6,7,1,1,1,0,0,3,3,0,1,0,0,0,3,0,0,0,0,2,0,1,1', expected 'E4 path=1 step=5 action=19 keys= shown= content=0,0 work=1,0,10,3 stats=1,0,3,0,6,6,9,10,19,1088,6,7,1,1,1,0,0,3,3,0,1,0,0,0,3,0,0,0,0,3,1,1,1'
+Rejected editor missing pre-flush close (exit 1): Editor passed=0 failed=0 unknown=1 incomplete or extra batch records 38 of 39
+Rejected editor stale branch value (exit 1): Editor passed=0 failed=1 unknown=0 unexpected KE2 record 'KE2 path=8 step=6 action=24 keys=66,65,67,90 shown=66:2::0,0,0,-1,-1,0/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:110,105:3,1,1,-1,-1,1 content=320,192 work=0,0,7,5 stats=1,4,8,0,2,4,6,7,17,1048,3,19,5,5,5,0,0,4,2,1,1,4,0,0,0,1,0,0,0,0,0,5,5', expected 'KE2 path=8 step=6 action=24 keys=66,65,67,90 shown=66:2::0,0,0,-1,-1,0/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:20320:3,1,1,-1,-1,1 content=320,192 work=0,0,7,5 stats=1,4,8,0,2,4,6,7,17,1048,3,19,5,5,5,0,0,4,2,1,1,4,0,0,0,1,0,0,0,0,0,5,5'
+Rejected editor missing mixed refresh (exit 1): Editor passed=0 failed=0 unknown=1 incomplete or extra KE2 records 55 of 56
+Rejected editor stale branch after two refusals (exit 1): Editor passed=0 failed=1 unknown=0 unexpected KE3 records paths=['path=24'], first=('KE3 path=24 step=5 action=47 keys=65,66,67,90 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:110,105:3,1,1,-1,-1,1 content=320,192 work=0,0,5,4 stats=1,3,7,0,1,0,5,5,10,568,1,19,5,5,5,0,0,4,3,0,1,4,0,0,0,3,0,0,2,0,0,5,5', 'KE3 path=24 step=5 action=47 keys=65,66,67,90 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:20320:3,1,1,-1,-1,1 content=320,192 work=0,0,5,4 stats=1,3,7,0,1,0,5,5,10,568,1,19,5,5,5,0,0,4,3,0,1,4,0,0,0,3,0,0,2,0,0,5,5')
+Rejected editor lost fresh repair value (exit 1): Editor passed=0 failed=1 unknown=0 unexpected KE3 records paths=['path=13'], first=('KE3 path=13 step=4 action=48 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:20320:3,1,1,-1,-1,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,4 stats=1,3,7,0,1,0,4,4,9,536,2,16,4,4,4,0,0,3,2,0,1,3,0,0,0,4,0,0,1,0,0,4,4', 'KE3 path=13 step=4 action=48 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:26032:3,1,1,-1,-1,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,4 stats=1,3,7,0,1,0,4,4,9,536,2,16,4,4,4,0,0,3,2,0,1,3,0,0,0,4,0,0,1,0,0,4,4')
+Rejected editor missing pop repair (exit 1): Editor passed=0 failed=0 unknown=1 incomplete or extra KE3 records 159 of 160
+Rejected editor selection replaced text (exit 1): Editor passed=0 failed=1 unknown=0 unexpected E3 record 'E3 path=0 step=4 action=70 accepted=1 edit=3,3,3,-1,-1,1,20013,55357,56832,25991 work=1,0,4,4,1,1 stats=1,3,7,0,1,0,4,4,9,536,2,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0', expected 'E3 path=0 step=4 action=70 accepted=1 edit=3,3,3,-1,-1,1,20013,55357,56832,25991 work=1,0,4,4,0,1 stats=1,3,7,0,1,0,4,4,9,536,2,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0'
+Rejected editor dropped deferred program write (exit 1): Editor passed=0 failed=1 unknown=0 unexpected E3 record 'E3 path=1 step=3 action=74 accepted=1 edit=2,2,2,0,2,1,110,105 work=0,0,4,3,0,0 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0', expected 'E3 path=1 step=3 action=74 accepted=1 edit=2,2,2,0,2,1,110,105 work=0,0,4,3,0,0 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,1'
+Rejected editor stale revision after composition (exit 1): Editor passed=0 failed=1 unknown=0 unexpected E3 record 'E3 path=3 step=4 action=63 accepted=1 edit=2,2,2,-1,-1,1,110,105 work=0,0,4,3,0,0 stats=1,3,6,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0', expected 'E3 path=3 step=4 action=63 accepted=1 edit=3,2,2,-1,-1,1,110,105 work=0,0,4,3,0,0 stats=1,3,6,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0'
+Rejected editor missing stale host event (exit 1): Editor passed=0 failed=0 unknown=1 incomplete or extra E3 records 51 of 52
+Rejected window edge gap (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W1 record 'W1 n=32 step=2 action=96 offset=96 content=640,3088 rows=1:1:0:96:640:-96/2:2:97:97:640:0/3:3:193:96:640:97/4:4:289:97:640:193/5:5:386:96:640:290 work=1,0,6,5,5,0,0,5 stats=1,1,5,0,2,4,9,6,14,760,2,23,6,6,7,0,0,5,0,0,1,5,0,0,0,0,0,0,0,0,0,6,6,0,32,12,9,5,7,1,2,7,31', expected 'W1 n=32 step=2 action=96 offset=96 content=640,3088 rows=1:1:0:96:640:-96/2:2:96:97:640:0/3:3:193:96:640:97/4:4:289:97:640:193/5:5:386:96:640:290 work=1,0,6,5,5,0,0,5 stats=1,1,5,0,2,4,9,6,14,760,2,23,6,6,7,0,0,5,0,0,1,5,0,0,0,0,0,0,0,0,0,6,6,0,32,12,9,5,7,1,2,7,31'
+Rejected window missing prefetch (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W1 record 'W1 n=1000 step=3 action=122 offset=122 content=640,96500 rows=2:2:96:97:640:-26/3:3:193:96:640:71/4:4:289:97:640:167/5:5:386:96:640:264 work=0,0,6,5,5,0,0,5 stats=1,2,5,0,2,4,9,6,14,760,2,23,6,6,7,0,0,5,0,0,1,5,0,0,0,0,0,0,0,0,0,6,6,0,1000,30,14,5,7,1,2,38,1001', expected 'W1 n=1000 step=3 action=122 offset=122 content=640,96500 rows=1:1:0:96:640:-122/2:2:96:97:640:-26/3:3:193:96:640:71/4:4:289:97:640:167/5:5:386:96:640:264 work=0,0,6,5,5,0,0,5 stats=1,2,5,0,2,4,9,6,14,760,2,23,6,6,7,0,0,5,0,0,1,5,0,0,0,0,0,0,0,0,0,6,6,0,1000,30,14,5,7,1,2,38,1001'
+Rejected window extra editor (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W1 record 'W1 n=10000 step=4 action=965 offset=965 content=640,965000 rows=1:1:0:96:640:-965/10:6:868:97:640:-97/11:7:965:96:640:0/12:8:1061:97:640:96/13:9:1158:96:640:193/14:10:1254:97:640:289 work=1,0,11,10,5,5,5,5 stats=1,3,10,0,3,4,17,11,25,1360,3,24,6,6,8,0,0,10,0,0,1,5,0,0,0,0,0,0,0,5,0,6,6,0,10000,56,19,5,8,2,11,63,10005', expected 'W1 n=10000 step=4 action=965 offset=965 content=640,965000 rows=10:6:868:97:640:-97/11:7:965:96:640:0/12:8:1061:97:640:96/13:9:1158:96:640:193/14:10:1254:97:640:289 work=1,0,11,10,5,5,5,5 stats=1,3,10,0,3,4,17,11,25,1360,3,24,6,6,8,0,0,10,0,0,1,5,0,0,0,0,0,0,0,5,0,6,6,0,10000,56,19,5,8,2,11,63,10005'
+Rejected window stale incarnation (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W1 record 'W1 n=10000 step=6 action=122 offset=122 content=640,965000 rows=1:1:0:96:640:-122/2:12:96:97:640:-26/3:13:193:96:640:71/4:14:289:97:640:167/5:15:386:96:640:264 work=1,0,16,15,5,10,5,5 stats=1,4,15,0,4,4,24,16,36,1960,4,23,6,6,7,0,0,15,0,0,1,5,0,0,0,0,0,0,0,10,0,6,6,0,10000,70,24,5,8,1,2,79,10005', expected 'W1 n=10000 step=6 action=122 offset=122 content=640,965000 rows=1:11:0:96:640:-122/2:12:96:97:640:-26/3:13:193:96:640:71/4:14:289:97:640:167/5:15:386:96:640:264 work=1,0,16,15,5,10,5,5 stats=1,4,15,0,4,4,24,16,36,1960,4,23,6,6,7,0,0,15,0,0,1,5,0,0,0,0,0,0,0,10,0,6,6,0,10000,70,24,5,8,1,2,79,10005'
+Rejected window stale callback accepted (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W1 record 'W1 n=1000 step=5 action=-2 offset=965 content=640,96500 rows=10:6:868:97:640:-97/11:7:965:96:640:0/12:8:1061:97:640:96/13:9:1158:96:640:193/14:10:1254:97:640:289 work=0,0,11,10,5,5,0,5 stats=1,4,10,0,3,4,17,11,25,1360,3,24,6,6,8,0,0,10,0,0,1,5,0,0,0,0,0,0,0,5,0,6,6,0,1000,40,19,5,8,2,11,51,1001', expected 'W1 n=1000 step=5 action=-2 offset=965 content=640,96500 rows=10:6:868:97:640:-97/11:7:965:96:640:0/12:8:1061:97:640:96/13:9:1158:96:640:193/14:10:1254:97:640:289 work=0,0,11,10,5,5,0,5 stats=1,3,10,0,3,4,17,11,25,1360,3,24,6,6,8,0,0,10,0,0,1,5,0,0,0,0,0,0,0,5,0,6,6,0,1000,40,19,5,8,2,11,51,1001'
+Rejected window unknown frame (exit 1): Editor passed=0 failed=0 unknown=1 unknown window record or missing W1 n=32
+Rejected window lost insertion anchor (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W2 record 'W2 n=32 step=2 action=-101 offset=122 content=640,3188 rows=1:1:100:96:640:-122:0/2:2:196:97:640:-26:0/3:3:293:96:640:71:0/4:4:389:97:640:167:0/5:5:486:96:640:264:0 work=1,0,12,5,5,0,0,5 stats=1,1,5,0,3,9,12,12,21,1200,3,24,6,6,8,0,0,5,1,0,1,5,0,0,1,0,0,0,0,0,0,6,6,0,65,17,14,5,8,2,2,12,68', expected 'W2 n=32 step=2 action=-101 offset=222 content=640,3188 rows=1:1:100:96:640:-122:0/2:2:196:97:640:-26:0/3:3:293:96:640:71:0/4:4:389:97:640:167:0/5:5:486:96:640:264:0 work=1,0,12,5,5,0,0,5 stats=1,1,5,0,3,9,12,12,21,1200,3,24,6,6,8,0,0,5,1,0,1,5,0,0,1,0,0,0,0,0,0,6,6,0,65,17,14,5,8,2,2,12,68'
+Rejected window unrelated tail measure (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W2 record 'W2 n=10000 step=4 action=-103 offset=246 content=640,965124 rows=1:1:124:96:640:-122:0/2:2:220:97:640:-26:0/3:3:317:96:640:71:0/4:4:413:97:640:167:0/5:5:510:96:640:264:0 work=0,1,18,5,5,0,0,5 stats=1,1,5,0,4,15,14,18,28,1640,4,24,6,6,8,0,0,5,3,0,1,5,0,0,1,2,0,0,0,0,0,6,6,0,30003,67,24,5,8,2,2,82,20042', expected 'W2 n=10000 step=4 action=-103 offset=246 content=640,965124 rows=1:1:124:96:640:-122:0/2:2:220:97:640:-26:0/3:3:317:96:640:71:0/4:4:413:97:640:167:0/5:5:510:96:640:264:0 work=0,0,18,5,5,0,0,5 stats=1,1,5,0,4,15,14,18,28,1640,4,24,6,6,8,0,0,5,3,0,1,5,0,0,1,2,0,0,0,0,0,6,6,0,30003,67,24,5,8,2,2,82,20042'
+Rejected window stale width (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W2 record 'W2 n=1000 step=9 action=-107 offset=96287 content=640,96527 rows=996:12:96141:97:640:-146:0/997:13:96238:96:640:-49:0/998:14:96334:97:640:47:0/999:15:96431:96:598:144:0 work=1,0,38,15,5,10,0,5 stats=1,2,15,0,9,29,36,38,64,3712,9,20,5,5,6,0,0,15,7,2,1,4,0,0,2,3,0,0,0,11,0,5,5,0,5001,98,47,5,8,1,997,120,4048', expected 'W2 n=1000 step=9 action=-107 offset=96287 content=640,96527 rows=996:12:96141:97:640:-146:0/997:13:96238:96:640:-49:0/998:14:96334:97:640:47:0/999:15:96431:96:596:144:0 work=1,0,38,15,5,10,0,5 stats=1,2,15,0,9,29,36,38,64,3712,9,20,5,5,6,0,0,15,7,2,1,4,0,0,2,3,0,0,0,11,0,5,5,0,5001,98,47,5,8,1,997,120,4048'
+Rejected window offscreen maximum ignored (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W2Width record 'W2Width n=32 step=4 action=-103 offset=246 content=640,3212 rows=1:1:124:96:598:-122:0/2:2:220:97:598:-26:0/3:3:317:96:598:71:0/4:4:413:97:598:167:0/5:5:510:96:598:264:0 work=1,0,19,5,5,0,0,5 stats=1,1,5,0,5,21,16,19,29,1736,5,24,6,6,8,0,0,5,3,0,1,5,0,0,1,2,0,0,0,0,0,6,6,0,99,27,24,5,8,2,2,22,80', expected 'W2Width n=32 step=4 action=-103 offset=246 content=598,3212 rows=1:1:124:96:598:-122:0/2:2:220:97:598:-26:0/3:3:317:96:598:71:0/4:4:413:97:598:167:0/5:5:510:96:598:264:0 work=1,0,19,5,5,0,0,5 stats=1,1,5,0,5,21,16,19,29,1736,5,24,6,6,8,0,0,5,3,0,1,5,0,0,1,2,0,0,0,0,0,6,6,0,99,27,24,5,8,2,2,22,80'
+Rejected window lost tied maximum (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W2Width record 'W2Width n=10000 step=7 action=-115 offset=246 content=598,965027 rows=1:1:124:96:700:-122:0/2:2:220:97:598:-26:0/3:3:317:96:598:71:0/4:4:413:97:598:167:0/5:5:510:96:598:264:0 work=1,0,22,5,5,0,0,5 stats=1,1,5,0,8,39,22,22,32,2024,8,24,6,6,8,0,0,5,6,0,1,5,0,0,2,4,0,0,0,0,0,6,6,0,30005,106,39,5,8,2,2,132,20080', expected 'W2Width n=10000 step=7 action=-115 offset=246 content=700,965027 rows=1:1:124:96:700:-122:0/2:2:220:97:598:-26:0/3:3:317:96:598:71:0/4:4:413:97:598:167:0/5:5:510:96:598:264:0 work=1,0,22,5,5,0,0,5 stats=1,1,5,0,8,39,22,22,32,2024,8,24,6,6,8,0,0,5,6,0,1,5,0,0,2,4,0,0,0,0,0,6,6,0,30005,106,39,5,8,2,2,132,20080'
+Rejected window scanned widths on scroll (exit 1): Editor passed=0 failed=1 unknown=0 width lookup outside logarithmic bound 'W2Width n=1000 step=1 action=122 offset=122 content=640,96500 rows=1:1:0:96:598:-122:0/2:2:96:97:598:-26:0/3:3:193:96:598:71:0/4:4:289:97:598:167:0/5:5:386:96:598:264:0 work=1,0,6,5,5,0,0,5 stats=1,1,5,0,2,4,9,6,14,760,2,23,6,6,7,0,0,5,0,0,1,5,0,0,0,0,0,0,0,0,0,6,6,0,1000,20,9,5,7,1,2,10000,1001'
+Rejected window collapsed pixel height (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W2Pixel record 'W2Pixel n=32 step=7 action=-119 offset=247 content=640,3116 rows=32:6:220:0:1:-27:0/2:2:221:97:640:-26:0/3:3:318:96:640:71:0/4:4:414:97:640:167:0/5:5:511:96:640:264:0 work=1,0,29,6,5,1,0,5 stats=1,1,6,0,6,25,20,29,43,2544,6,24,6,6,8,0,0,6,5,1,1,5,0,0,1,3,0,0,0,1,0,6,6,0,161,37,34,5,8,2,2,32,122', expected 'W2Pixel n=32 step=7 action=-119 offset=247 content=640,3116 rows=32:6:220:1:1:-27:0/2:2:221:97:640:-26:0/3:3:318:96:640:71:0/4:4:414:97:640:167:0/5:5:511:96:640:264:0 work=1,0,29,6,5,1,0,5 stats=1,1,6,0,6,25,20,29,43,2544,6,24,6,6,8,0,0,6,5,1,1,5,0,0,1,3,0,0,0,1,0,6,6,0,161,37,34,5,8,2,2,32,122'
+Rejected window missing subpixel tail (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W2Pixel record 'W2Pixel n=1000 step=10 action=-3 offset=96193 content=640,96433 rows=995:7:96046:96:640:-147:0/996:8:96142:97:640:-51:0/997:9:96239:96:640:46:0/998:10:96335:97:640:142:0 work=1,0,35,11,5,6,5,5 stats=1,2,11,0,8,31,29,35,55,3240,8,23,6,6,7,0,0,11,7,1,1,5,0,0,1,5,0,0,0,6,0,6,6,0,5003,100,49,5,8,1,996,129,3058', expected 'W2Pixel n=1000 step=10 action=-3 offset=96193 content=640,96433 rows=995:7:96046:96:640:-147:0/996:8:96142:97:640:-51:0/997:9:96239:96:640:46:0/998:10:96335:97:640:142:0/999:11:96432:1:1:239:0 work=1,0,35,11,5,6,5,5 stats=1,2,11,0,8,31,29,35,55,3240,8,23,6,6,7,0,0,11,7,1,1,5,0,0,1,5,0,0,0,6,0,6,6,0,5003,100,49,5,8,1,996,129,3058'
+Rejected window missing retry (exit 1): Editor passed=0 failed=0 unknown=1 missing or extra window records: 368
+Rejected window lost offscreen composition (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Commit record 'W3Commit n=32 step=3 action=965 offset=965 content=640,3088 rows=2:2:96:97:640:-869:2:2:2:-1:-1:1:110,105/10:5:868:97:640:-97:0:0:0:-1:-1:0:/11:6:965:96:640:0:0:0:0:-1:-1:0:/12:7:1061:97:640:96:0:0:0:-1:-1:0:/13:8:1158:96:640:193:0:0:0:-1:-1:0:/14:9:1254:97:640:289:0:0:0:-1:-1:0: work=1,0,10,9,6,3,3,6 stats=1,3,11,0,2,1,15,10,22,1184,2,28,7,7,10,0,0,9,0,0,1,6,0,0,0,0,0,0,0,3,0,7,7,0,32,11,10,6,10,3,11,9,31', expected 'W3Commit n=32 step=3 action=965 offset=965 content=640,3088 rows=2:2:96:97:640:-869:2:2:2:0:2:1:110,105/10:5:868:97:640:-97:0:0:0:-1:-1:0:/11:6:965:96:640:0:0:0:0:-1:-1:0:/12:7:1061:97:640:96:0:0:0:-1:-1:0:/13:8:1158:96:640:193:0:0:0:-1:-1:0:/14:9:1254:97:640:289:0:0:0:-1:-1:0: work=1,0,10,9,6,3,3,6 stats=1,3,11,0,2,1,15,10,22,1184,2,28,7,7,10,0,0,9,0,0,1,6,0,0,0,0,0,0,0,3,0,7,7,0,32,11,10,6,10,3,11,9,31'
+Rejected window dropped focused control (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Cancel record 'W3Cancel n=1000 step=4 action=-123 offset=869 content=640,96500 rows=10:5:772:97:640:-97:0:0:0:-1:-1:0:/11:6:869:96:640:0:0:0:0:-1:-1:0:/12:7:965:97:640:96:0:0:0:-1:-1:0:/13:8:1062:96:640:193:0:0:0:-1:-1:0:/14:9:1158:97:640:289:0:0:0:-1:-1:0: work=1,0,16,9,6,3,0,6 stats=1,3,11,0,3,7,18,16,29,1624,3,27,7,7,9,0,0,9,1,1,1,6,0,0,0,0,0,0,0,3,0,7,7,0,2000,30,16,6,10,2,11,42,2002', expected 'W3Cancel n=1000 step=4 action=-123 offset=869 content=640,96500 rows=2:2:0:97:640:-869:2:2:2:0:2:1:110,105/10:5:772:97:640:-97:0:0:0:-1:-1:0:/11:6:869:96:640:0:0:0:0:-1:-1:0:/12:7:965:97:640:96:0:0:0:-1:-1:0:/13:8:1062:96:640:193:0:0:0:-1:-1:0:/14:9:1158:97:640:289:0:0:0:-1:-1:0: work=1,0,16,9,6,3,0,6 stats=1,3,11,0,3,7,18,16,29,1624,3,27,7,7,9,0,0,9,1,1,1,6,0,0,0,0,0,0,0,3,0,7,7,0,2000,30,16,6,10,2,11,42,2002'
+Rejected window lost restored selection (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Commit record 'W3Commit n=10000 step=10 action=0 offset=0 content=640,965000 rows=2:18:0:97:640:0:4:0:0:-1:-1:0:20320/3:19:97:96:640:97:0:0:0:-1:-1:0:/4:20:193:97:640:193:0:0:0:-1:-1:0:/5:21:290:96:640:290:0:0:0:-1:-1:0: work=1,0,28,21,7,14,4,6 stats=1,8,25,0,6,8,37,28,56,3104,6,20,5,5,6,0,0,21,1,1,1,4,0,0,0,0,0,0,0,17,0,5,5,0,20000,83,29,6,10,1,2,97,20010', expected 'W3Commit n=10000 step=10 action=0 offset=0 content=640,965000 rows=2:18:0:97:640:0:4:1:1:-1:-1:0:20320/3:19:97:96:640:97:0:0:0:-1:-1:0:/4:20:193:97:640:193:0:0:0:-1:-1:0:/5:21:290:96:640:290:0:0:0:-1:-1:0: work=1,0,28,21,7,14,4,6 stats=1,8,25,0,6,8,37,28,56,3104,6,20,5,5,6,0,0,21,1,1,1,4,0,0,0,0,0,0,0,17,0,5,5,0,20000,83,29,6,10,1,2,97,20010'
+Rejected window restored deleted input (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Cancel record 'W3Cancel n=10000 step=16 action=0 offset=0 content=640,965000 rows=2:27:0:97:640:0:99:1:1:-1:-1:0:26087/3:28:97:96:640:97:0:0:0:-1:-1:0:/4:29:193:97:640:193:0:0:0:-1:-1:0:/5:30:290:96:640:290:0:0:0:-1:-1:0: work=1,0,49,30,9,21,4,6 stats=1,11,35,0,10,22,54,49,91,5120,10,20,5,5,6,0,0,30,3,1,1,4,0,0,2,0,0,0,0,26,0,5,5,0,39999,138,49,6,10,1,2,165,40020', expected 'W3Cancel n=10000 step=16 action=0 offset=0 content=640,965000 rows=2:27:0:97:640:0:0:0:0:-1:-1:0:/3:28:97:96:640:97:0:0:0:-1:-1:0:/4:29:193:97:640:193:0:0:0:-1:-1:0:/5:30:290:96:640:290:0:0:0:-1:-1:0: work=1,0,49,30,9,21,4,6 stats=1,11,35,0,10,22,54,49,91,5120,10,20,5,5,6,0,0,30,3,1,1,4,0,0,2,0,0,0,0,26,0,5,5,0,39999,138,49,6,10,1,2,165,40020'
+Rejected C11 stale editor tag on reentry (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Commit record 'W3Commit n=32 step=10 action=0 offset=0 content=640,3088 rows=2:2:0:97:640:0:4:1:1:-1:-1:0:20320/3:19:97:96:640:97:0:0:0:-1:-1:0:/4:20:193:97:640:193:0:0:0:-1:-1:0:/5:21:290:96:640:290:0:0:0:-1:-1:0: work=1,0,28,21,7,14,4,6 stats=1,8,25,0,6,8,37,28,56,3104,6,20,5,5,6,0,0,21,1,1,1,4,0,0,0,0,0,0,0,17,0,5,5,0,64,33,29,6,10,1,2,25,62', expected 'W3Commit n=32 step=10 action=0 offset=0 content=640,3088 rows=2:18:0:97:640:0:4:1:1:-1:-1:0:20320/3:19:97:96:640:97:0:0:0:-1:-1:0:/4:20:193:97:640:193:0:0:0:-1:-1:0:/5:21:290:96:640:290:0:0:0:-1:-1:0: work=1,0,28,21,7,14,4,6 stats=1,8,25,0,6,8,37,28,56,3104,6,20,5,5,6,0,0,21,1,1,1,4,0,0,0,0,0,0,0,17,0,5,5,0,64,33,29,6,10,1,2,25,62'
+Rejected window retained blurred editor after source refusal (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Refusal record 'W3Refusal n=32 step=8 action=-1 offset=965 content=640,3088 rows=2:2:96:97:640:-869:4:1:1:-1:-1:0:20320/10:5:868:97:640:-97:0:0:0:-1:-1:0:/11:6:965:96:640:0:0:0:0:-1:-1:0:/12:7:1061:97:640:96:0:0:0:-1:-1:0:/13:8:1158:96:640:193:0:0:0:-1:-1:0:/14:9:1254:97:640:289:0:0:0:-1:-1:0: work=1,0,10,9,6,3,0,6 stats=1,5,13,0,3,6,18,10,23,1264,3,24,6,6,8,0,0,9,3,0,1,5,0,0,0,3,0,0,2,4,0,6,6,0,35,21,21,6,10,2,11,19,36', expected 'W3Refusal n=32 step=8 action=-1 offset=965 content=640,3088 rows=10:5:868:97:640:-97:0:0:0:-1:-1:0:/11:6:965:96:640:0:0:0:0:-1:-1:0:/12:7:1061:97:640:96:0:0:0:-1:-1:0:/13:8:1158:96:640:193:0:0:0:-1:-1:0:/14:9:1254:97:640:289:0:0:0:-1:-1:0: work=1,0,10,9,6,3,0,6 stats=1,5,13,0,3,6,18,10,23,1264,3,24,6,6,8,0,0,9,3,0,1,5,0,0,0,3,0,0,2,4,0,6,6,0,35,21,21,6,10,2,11,19,36'
+Rejected window stale position after refused scroll (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Refusal record 'W3Refusal n=10000 step=13 action=-1 offset=965 content=640,965000 rows=10:14:868:97:640:-97:0:0:0:-1:-1:0:/11:15:0:96:640:-965:0:0:0:-1:-1:0:/12:16:1061:97:640:96:0:0:0:-1:-1:0:/13:17:1158:96:640:193:0:0:0:-1:-1:0:/14:18:1254:97:640:289:0:0:0:-1:-1:0: work=1,0,19,18,7,11,4,6 stats=1,7,22,0,5,6,32,19,43,2360,5,24,6,6,8,0,0,18,5,0,1,5,0,0,0,5,0,0,3,13,0,6,6,0,10005,98,35,6,10,2,11,114,10033', expected 'W3Refusal n=10000 step=13 action=-1 offset=965 content=640,965000 rows=10:14:868:97:640:-97:0:0:0:-1:-1:0:/11:15:965:96:640:0:0:0:0:-1:-1:0:/12:16:1061:97:640:96:0:0:0:-1:-1:0:/13:17:1158:96:640:193:0:0:0:-1:-1:0:/14:18:1254:97:640:289:0:0:0:-1:-1:0: work=1,0,19,18,7,11,4,6 stats=1,7,22,0,5,6,32,19,43,2360,5,24,6,6,8,0,0,18,5,0,1,5,0,0,0,5,0,0,3,13,0,6,6,0,10005,98,35,6,10,2,11,114,10033'
+Rejected C11 stale re-entry after source refusal (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Refusal record 'W3Refusal n=1000 step=11 action=0 offset=0 content=640,96500 rows=1:10:0:96:640:0:0:0:0:-1:-1:0:/2:2:96:97:640:96:99:0:0:-1:-1:0:20320/3:12:193:96:640:193:0:0:0:-1:-1:0:/4:13:289:97:640:289:0:0:0:-1:-1:0: work=1,0,14,13,6,7,4,6 stats=1,6,17,0,4,6,24,14,32,1760,4,20,5,5,6,0,0,13,4,0,1,4,0,0,0,4,0,0,2,9,0,5,5,0,1004,60,30,6,10,1,1,80,1021', expected 'W3Refusal n=1000 step=11 action=0 offset=0 content=640,96500 rows=1:10:0:96:640:0:0:0:0:-1:-1:0:/2:11:96:97:640:96:4:1:1:-1:-1:0:20320/3:12:193:96:640:193:0:0:0:-1:-1:0:/4:13:289:97:640:289:0:0:0:-1:-1:0: work=1,0,14,13,6,7,4,6 stats=1,6,17,0,4,6,24,14,32,1760,4,20,5,5,6,0,0,13,4,0,1,4,0,0,0,4,0,0,2,9,0,5,5,0,1004,60,30,6,10,1,1,80,1021'
+Rejected window duplicate leaked text (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W4Batch record 'W4Batch n=32 step=3 action=-109 offset=219 content=640,3088 rows=1:1:97:96:640:-122:0/2:2:193:97:640:-26:20057/3:3:290:96:640:71:0/33:6:386:96:640:167:0/34:7:482:97:640:263:0 work=0,0,11,8,5,2,0,5 stats=1,1,8,0,3,7,14,11,24,1312,3,24,6,6,8,0,0,7,2,1,1,5,0,0,1,3,0,0,1,2,0,6,6,0,65,17,14,5,8,2,2,11,62', expected 'W4Batch n=32 step=3 action=-109 offset=219 content=640,3088 rows=1:1:97:96:640:-122:0/2:2:193:97:640:-26:30002/3:3:290:96:640:71:0/33:6:386:96:640:167:0/34:7:482:97:640:263:0 work=0,0,11,8,5,2,0,5 stats=1,1,8,0,3,7,14,11,24,1312,3,24,6,6,8,0,0,7,2,1,1,5,0,0,1,3,0,0,1,2,0,6,6,0,65,17,14,5,8,2,2,11,62'
+Rejected window replace lost identity (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W4Batch record 'W4Batch n=10000 step=5 action=-111 offset=122 content=640,385 rows=3:3:0:96:640:-122:20057/2:9:96:97:640:-26:30002/10003:8:193:96:640:71:0/1:1:289:96:640:167:0 work=1,0,16,10,5,3,1,5 stats=1,1,10,0,4,10,16,16,33,1848,5,19,5,5,5,0,0,8,4,1,1,4,0,0,1,4,1,0,1,4,0,5,5,0,20006,57,23,5,8,0,2,63,20027', expected 'W4Batch n=10000 step=5 action=-111 offset=122 content=640,385 rows=3:3:0:96:640:-122:20057/2:2:96:97:640:-26:30002/10003:8:193:96:640:71:0/1:1:289:96:640:167:0 work=1,0,16,10,5,3,1,5 stats=1,1,10,0,4,10,16,16,33,1848,5,19,5,5,5,0,0,8,4,1,1,4,0,0,1,4,1,0,1,4,0,5,5,0,20006,57,23,5,8,0,2,63,20027'
+Rejected window missing head frame (exit 1): Editor passed=0 failed=0 unknown=1 missing or extra window records: 368
+Rejected window advanced unconfirmed base (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W4Head record 'W4Head n=32 step=3 action=-101 offset=240 content=640,3088 rows=2:2:96:97:640:-144:0:0:0:-1:-1:0:/3:3:193:96:640:-47:1:0:0:-1:-1:1:/4:4:289:97:640:49:0:0:0:-1:-1:0:/5:5:386:96:640:146:0:0:0:-1:-1:0:/6:6:482:97:640:242:0:0:0:-1:-1:0: work=1,0,7,6,5,1,0,5 stats=1,2,7,0,3,9,13,7,23,1304,3,24,6,6,8,0,0,6,1,0,1,5,0,1,1,0,0,0,0,1,0,6,6,0,65,16,14,5,8,2,3,12,68', expected 'W4Head n=32 step=3 action=-101 offset=240 content=640,3088 rows=2:2:96:97:640:-144:0:0:0:-1:-1:0:/3:3:193:96:640:-47:1:0:0:-1:-1:1:/4:4:289:97:640:49:0:0:0:-1:-1:0:/5:5:386:96:640:146:0:0:0:-1:-1:0:/6:6:482:97:640:242:0:0:0:-1:-1:0: work=1,0,7,6,5,1,0,5 stats=1,2,7,0,3,9,13,7,23,1304,2,24,6,6,8,0,0,6,1,0,1,5,0,1,1,0,0,0,0,1,0,6,6,0,65,16,14,5,8,2,3,12,68'
+Rejected window stale anchor over newer scroll (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W4Head record 'W4Head n=1000 step=4 action=-14 offset=340 content=640,96600 rows=1001:7:0:100:640:-122:0:0:0:-1:-1:0:/1:8:100:96:640:-22:0:0:0:-1:-1:0:/2:2:196:97:640:74:0:0:0:-1:-1:0:/3:3:293:96:640:171:2:1:1:-1:-1:1:26032/4:4:389:97:640:267:0:0:0:-1:-1:0: work=1,0,13,8,5,3,2,5 stats=1,4,10,0,4,12,17,13,32,1848,3,23,6,6,7,0,0,8,1,0,1,5,0,0,1,0,0,0,0,3,0,6,6,0,2001,40,19,5,8,1,1,53,2005', expected 'W4Head n=1000 step=4 action=-14 offset=122 content=640,96600 rows=1001:7:0:100:640:-122:0:0:0:-1:-1:0:/1:8:100:96:640:-22:0:0:0:-1:-1:0:/2:2:196:97:640:74:0:0:0:-1:-1:0:/3:3:293:96:640:171:2:1:1:-1:-1:1:26032/4:4:389:97:640:267:0:0:0:-1:-1:0: work=1,0,13,8,5,3,2,5 stats=1,4,10,0,4,12,17,13,32,1848,3,23,6,6,7,0,0,8,1,0,1,5,0,0,1,0,0,0,0,3,0,6,6,0,2001,40,19,5,8,1,1,53,2005'
+Rejected C11 idle retry submitted twice (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W4Head record 'W4Head n=10000 step=5 action=-1 offset=122 content=640,965100 rows=10001:7:0:100:640:-122:0:0:0:-1:-1:0:/1:8:100:96:640:-22:0:0:0:-1:-1:0:/2:2:196:97:640:74:0:0:0:-1:-1:0:/3:3:293:96:640:171:2:1:1:-1:-1:1:26032/4:4:389:97:640:267:0:0:0:-1:-1:0: work=1,0,13,8,5,3,0,5 stats=1,4,10,0,4,12,17,13,32,1848,3,23,6,6,7,0,0,8,1,0,1,5,0,0,1,0,0,0,0,3,0,6,6,0,20001,54,19,5,8,1,1,65,20014', expected 'W4Head n=10000 step=5 action=-1 offset=122 content=640,965100 rows=10001:7:0:100:640:-122:0:0:0:-1:-1:0:/1:8:100:96:640:-22:0:0:0:-1:-1:0:/2:2:196:97:640:74:0:0:0:-1:-1:0:/3:3:293:96:640:171:2:1:1:-1:-1:1:26032/4:4:389:97:640:267:0:0:0:-1:-1:0: work=0,0,13,8,5,3,0,5 stats=1,4,10,0,4,12,17,13,32,1848,3,23,6,6,7,0,0,8,1,0,1,5,0,0,1,0,0,0,0,3,0,6,6,0,20001,54,19,5,8,1,1,65,20014'
+Rejected C11 old generation write (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W4Batch record 'W4Batch n=1000 step=7 action=-16 offset=122 content=640,385 rows=3:3:0:96:640:-122:20057/2:2:96:97:640:-26:26087/1003:8:193:96:640:71:0/1:1:289:96:640:167:0 work=0,0,5,4,4,0,0,4 stats=1,1,10,0,5,10,16,21,44,2440,1,19,5,5,5,0,0,8,4,1,1,4,0,0,1,4,1,0,1,4,0,5,5,0,2006,43,23,5,8,0,2,51,2015', expected 'W4Batch n=1000 step=7 action=-16 offset=122 content=640,385 rows=3:3:0:96:640:-122:20057/2:2:96:97:640:-26:30002/1003:8:193:96:640:71:0/1:1:289:96:640:167:0 work=0,0,5,4,4,0,0,4 stats=1,1,10,0,5,10,16,21,44,2440,1,19,5,5,5,0,0,8,4,1,1,4,0,0,1,4,1,0,1,4,0,5,5,0,2006,43,23,5,8,0,2,51,2015'
+Rejected window event after clear (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W4Batch record 'W4Batch n=32 step=9 action=-2 offset=0 content=0,0 rows= work=0,0,6,4,4,0,0,4 stats=1,2,10,0,6,10,17,22,47,2568,2,7,1,1,1,0,0,8,5,1,1,0,0,0,1,4,1,1,1,8,1,1,1,0,70,25,23,5,8,0,0,15,70', expected 'W4Batch n=32 step=9 action=-2 offset=0 content=0,0 rows= work=0,0,6,4,4,0,0,4 stats=1,1,10,0,6,10,17,22,47,2568,2,7,1,1,1,0,0,8,5,1,1,0,0,0,1,4,1,1,1,8,1,1,1,0,70,25,23,5,8,0,0,15,70'
+Rejected window pending teardown leak (exit 1): Editor passed=0 failed=1 unknown=0 missing W4Batch teardown or wire coverage n=10000
+Rejected window bottom equals row top (exit 1): Editor passed=0 failed=1 unknown=0 wrong or missing physical edge rows ['PixelEdge n=32 px=73 y4=361 keys=1,2,3,4', 'PixelEdge n=32 px=74 y4=360 keys=1,2,3,4,5', 'PixelEdge n=32 px=75 y4=359 keys=1,2,3,4,5', 'PixelEdge n=32 px=74 y4=360 keys=1,2,3,4,5', 'PixelEdge n=32 px=73 y4=361 keys=1,2,3,4', 'PixelEdge n=1000 px=73 y4=361 keys=1,2,3,4', 'PixelEdge n=1000 px=74 y4=360 keys=1,2,3,4,5', 'PixelEdge n=1000 px=75 y4=359 keys=1,2,3,4,5', 'PixelEdge n=1000 px=74 y4=360 keys=1,2,3,4,5', 'PixelEdge n=1000 px=73 y4=361 keys=1,2,3,4', 'PixelEdge n=10000 px=73 y4=361 keys=1,2,3,4', 'PixelEdge n=10000 px=74 y4=360 keys=1,2,3,4,5', 'PixelEdge n=10000 px=75 y4=359 keys=1,2,3,4,5', 'PixelEdge n=10000 px=74 y4=360 keys=1,2,3,4,5', 'PixelEdge n=10000 px=73 y4=361 keys=1,2,3,4']
+Rejected standalone windowed root reaches wrong row (exit 2): [fluxionlab/basis] test app/windowed_test.mbt:2 ("standalone windowed root keeps edits across a trip to the end") failed: src/app/windowed_test.mbt:12:3-12:63@fluxionlab/basis FAILED: `"Row 9948" != "Row 10000"`
+Rejected raw window edge bypass (exit 1): Unknown window edge use: /Users/draco/Work/fluxionlab/basis/main/_build/negative.Y2HYVx/src/app/editor_window.mbt:365:18 [('EditorWindow::index_items', 'let mut bottom = self.edge(start)'), ('EditorWindow::index_items', 'if i >= end && bottom == self.edge(i) {'), ('EditorWindow::index_items', 'let old_top = self.edge(self.first)'), ('EditorWindow::index_items', 'self.edge(self.first) != old_top ||'), ('EditorWindow::index_items', 'let top = editor_pixels(self.edge(j), scale)'), ('EditorWindow::index_items', 'let last = editor_pixels(self.edge(j + 1), scale) - 1'), ('EditorWindow::select', 'let extent = editor_pixels(self.edge(n), scale) / scale'), ('EditorWindow::select', 'editor_pixels(self.edge(i), scale)'), ('EditorWindow::select', 'while end < n && self.edge(end) < self.offset + viewport {'), ('EditorWindow::children', 'let height = self.edge(end) - self.edge(start)'), ('EditorWindow::children', 'let height = self.edge(end) - self.edge(start)'), ('EditorList::slide', 'let top = editor_pixels(window.edge(i), app.scale)'), ('EditorList::slide', 'let bottom = editor_pixels(window.edge(i + 1), app.scale)')]
+Rejected raw window width bypass (exit 1): Unknown editor size use: /Users/draco/Work/fluxionlab/basis/main/_build/negative.Y2HYVx/src/app/editor_window.mbt:33:3 [('EditorWindow::index_items', 'self.index[j].supplied'), ('EditorWindow::index_items', 'supplied,'), ('EditorWindow::span_width', 'self.index[i].supplied.0')]
+Rejected raw window height bypass (exit 1): Unknown editor size use: /Users/draco/Work/fluxionlab/basis/main/_build/negative.Y2HYVx/src/app/editor_window.mbt:191:9 [('EditorWindow::index_items', 'guard supplied.0 > 0 &&'), ('EditorWindow::index_items', 'supplied.0.is_finite() &&'), ('EditorWindow::index_items', 'supplied.1 > 0 &&'), ('EditorWindow::index_items', 'supplied.1.is_finite() else {'), ('EditorWindow::index_items', 'let width = supplied.0.max(pixel)'), ('EditorWindow::index_items', 'let height = supplied.1.max(self.font_height)'), ('EditorWindow::index_items', 'supplied,')]
+Rejected early release of pending window removals via alias (exit 1): Unknown departing editor use: [('App::dispose', 'window.departing.clear()'), ('EditorList::mount_row', 'let previous = window.departing.get(item.key)'), ('EditorList::mount_row', 'window.departing.remove(item.key)'), ('EditorList::consume', 'window.departing.get(item.key) is Some(old) &&'), ('EditorList::flush', 'window.departing.clear()'), ('EditorList::flush', 'for key, old in window.departing {'), ('EditorList::flush', 'window.departing[key] = { ..old, detached: true, }'), ('EditorWindow::new', 'departing: {},'), ('EditorWindow::departing_focus', 'let bypass = self.departing; bypass.clear(); let focused = []'), ('EditorWindow::departing_focus', 'for key in self.departing.keys().to_array() {'), ('EditorWindow::departing_focus', 'self.departing.remove(key)'), ('EditorWindow::departing_focus', 'let old = self.departing[key]'), ('EditorWindow::departing_focus', 'self.departing[key] = { ..old, shown: Some(edit), }'), ('EditorWindow::departing_focus', 'self.departing.remove(key)'), ('EditorList::slide', 'window.departing[row.key] = {')]
+Rejected missing publication callback (exit 1): Editor passed=0 failed=0 unknown=1 incomplete or extra publication records 69 of 70
+Rejected C11 lost departing snapshot (exit 1): Editor passed=0 failed=1 unknown=0 unexpected publication record 'Publication scale=3 stage=2 source=128 input=1 queued=1 offset=1424 key=2 y=4487 version=0', expected 'Publication scale=3 stage=2 source=128 input=1 queued=1 offset=1424 key=2 y=4487 version=3'
+Rejected density advanced before confirmation (exit 1): Unknown editor density use: [('mount', 'shown_scale: 0,'), ('EditorList::flush', 'let alias = self; alias.shown_scale = app.scale; let rescale = self.shown_scale != app.scale'), ('EditorList::flush', 'let alias = self; alias.shown_scale = app.scale; let rescale = self.shown_scale != app.scale'), ('EditorList::flush', 'self.shown_scale = app.scale')]
+Rejected density switch missing physical boxes (exit 2): [fluxionlab/basis] test app/editor_window_wbtest.mbt:855 ("editor density change republishes physical bounds until acknowledged") failed: src/app/editor_window_wbtest.mbt:877:9-877:38@fluxionlab/basis FAILED: `0 != 4`
+Rejected density switch stale physical offset (exit 2): [fluxionlab/basis] test app/editor_window_wbtest.mbt:855 ("editor density change republishes physical bounds until acknowledged") failed: src/app/editor_window_wbtest.mbt:877:9-877:38@fluxionlab/basis FAILED: `6 != 7`
+Rejected lost input on acknowledged removal (exit 2): [fluxionlab/basis] test app/editor_retry_wbtest.mbt:145 ("window callbacks across publication and offset correction") failed: src/app/editor_retry_wbtest.mbt:234:11-234:37@fluxionlab/basis FAILED: `false` is not true
+Rejected text input suppresses anchor correction (exit 2): [fluxionlab/basis] test app/editor_retry_wbtest.mbt:145 ("window callbacks across publication and offset correction") failed: src/app/editor_retry_wbtest.mbt:221:11-221:79@fluxionlab/basis FAILED: `Some(120) != Some(170)`
+Rejected UIKit ignored correction during edit (exit 1): Editor passed=0 failed=1 unknown=0 unexpected publication record 'Publication scale=2 stage=2 source=101 input=1 queued=1 offset=120 key=3 y=293 version=2', expected 'Publication scale=2 stage=2 source=101 input=1 queued=1 offset=170 key=3 y=293 version=2'
+Rejected UIKit wrong edge (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W1 record 'W1 n=32 step=2 action=96 offset=96 content=640,3088 rows=1:1:0:96:640:-96/2:2:97:97:640:0/3:3:193:96:640:97/4:4:289:97:640:193/5:5:386:96:640:290 work=1,0,6,5,5,0,0,5 stats=1,1,5,0,2,4,9,6,14,760,2,23,6,6,7,0,0,5,0,0,1,5,0,0,0,0,0,0,0,0,0,6,6,0,32,12,9,5,7,1,2,7,31', expected 'W1 n=32 step=2 action=96 offset=96 content=640,3088 rows=1:1:0:96:640:-96/2:2:96:97:640:0/3:3:193:96:640:97/4:4:289:97:640:193/5:5:386:96:640:290 work=1,0,6,5,5,0,0,5 stats=1,1,5,0,2,4,9,6,14,760,2,23,6,6,7,0,0,5,0,0,1,5,0,0,0,0,0,0,0,0,0,6,6,0,32,12,9,5,7,1,2,7,31'
+Rejected UIKit stale incarnation (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W1 record 'W1 n=10000 step=6 action=122 offset=183 content=960,1447500 rows=1:1:0:144:960:-183/2:12:144:146:960:-39/3:13:290:144:960:107/4:14:434:145:960:251/5:15:579:144:960:396 work=1,0,16,15,5,10,5,5 stats=1,4,15,0,4,4,24,16,36,1960,4,23,6,6,7,0,0,15,0,0,1,5,0,0,0,0,0,0,0,10,0,6,6,0,10000,70,24,5,8,1,2,79,10005', expected 'W1 n=10000 step=6 action=122 offset=183 content=960,1447500 rows=1:11:0:144:960:-183/2:12:144:146:960:-39/3:13:290:144:960:107/4:14:434:145:960:251/5:15:579:144:960:396 work=1,0,16,15,5,10,5,5 stats=1,4,15,0,4,4,24,16,36,1960,4,23,6,6,7,0,0,15,0,0,1,5,0,0,0,0,0,0,0,10,0,6,6,0,10000,70,24,5,8,1,2,79,10005'
+Rejected UIKit missing frame (exit 1): Editor passed=0 failed=0 unknown=1 missing or extra window records: 368
+Rejected UIKit unknown frame (exit 1): Editor passed=0 failed=0 unknown=1 unknown UIKit frame 'BasisWindow mode=2 scale=2 W9 n=32 step=7 action=0 offset=0 content=640,3088 rows=1:11:0:96:640:0/2:12:96:97:640:96/3:13:193:96:640:193/4:14:289:97:640:289 work=1,0,16,15,5,10,0,5 stats=1,5,15,0,5,8,26,16,37,2032,5,20,5,5,6,0,0,15,0,0,1,4,0,0,0,0,0,0,0,11,0,5,5,0,32,35,28,5,8,1,1,22,31 native=15,0,0,0,5,0'
+Rejected UIKit lost move anchor (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W2 record 'W2 n=32 step=5 action=-104 offset=246 content=640,3212 rows=32:6:220:97:598:-123:0/2:2:317:97:640:-26:0/3:3:414:96:640:71:0/4:4:510:97:640:167:0/5:5:607:96:640:264:0 work=1,0,23,6,5,1,1,5 stats=1,1,6,0,5,19,18,23,36,2104,5,24,6,6,8,0,0,6,4,1,1,5,0,0,1,2,0,0,0,1,0,6,6,0,130,32,29,5,8,2,2,27,116', expected 'W2 n=32 step=5 action=-104 offset=343 content=640,3212 rows=32:6:220:97:598:-123:0/2:2:317:97:640:-26:0/3:3:414:96:640:71:0/4:4:510:97:640:167:0/5:5:607:96:640:264:0 work=1,0,23,6,5,1,1,5 stats=1,1,6,0,5,19,18,23,36,2104,5,24,6,6,8,0,0,6,4,1,1,5,0,0,1,2,0,0,0,1,0,6,6,0,130,32,29,5,8,2,2,27,116'
+Rejected UIKit changed refused row (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W4Batch record 'W4Batch n=32 step=3 action=-109 offset=329 content=960,4632 rows=1:1:146:144:960:-183:0/2:2:290:145:960:-39:20057/3:3:435:144:960:106:0/33:6:579:144:960:250:0/34:7:723:146:960:394:0 work=0,0,11,8,5,2,0,5 stats=1,1,8,0,3,7,14,11,24,1312,3,24,6,6,8,0,0,7,2,1,1,5,0,0,1,3,0,0,1,2,0,6,6,0,65,17,14,5,8,2,2,11,62', expected 'W4Batch n=32 step=3 action=-109 offset=329 content=960,4632 rows=1:1:146:144:960:-183:0/2:2:290:145:960:-39:30002/3:3:435:144:960:106:0/33:6:579:144:960:250:0/34:7:723:146:960:394:0 work=0,0,11,8,5,2,0,5 stats=1,1,8,0,3,7,14,11,24,1312,3,24,6,6,8,0,0,7,2,1,1,5,0,0,1,3,0,0,1,2,0,6,6,0,65,17,14,5,8,2,2,11,62'
+Rejected UIKit stale content width (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W2Width record 'W2Width n=10000 step=4 action=-103 offset=246 content=640,965124 rows=1:1:124:96:598:-122:0/2:2:220:97:598:-26:0/3:3:317:96:598:71:0/4:4:413:97:598:167:0/5:5:510:96:598:264:0 work=1,0,19,5,5,0,0,5 stats=1,1,5,0,5,21,16,19,29,1736,5,24,6,6,8,0,0,5,3,0,1,5,0,0,1,2,0,0,0,0,0,6,6,0,30003,67,24,5,8,2,2,82,20042', expected 'W2Width n=10000 step=4 action=-103 offset=246 content=598,965124 rows=1:1:124:96:598:-122:0/2:2:220:97:598:-26:0/3:3:317:96:598:71:0/4:4:413:97:598:167:0/5:5:510:96:598:264:0 work=1,0,19,5,5,0,0,5 stats=1,1,5,0,5,21,16,19,29,1736,5,24,6,6,8,0,0,5,3,0,1,5,0,0,1,2,0,0,0,0,0,6,6,0,30003,67,24,5,8,2,2,82,20042'
+Rejected UIKit collapsed pixel width (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W2Pixel record 'W2Pixel n=32 step=5 action=-104 offset=343 content=640,3212 rows=32:6:220:97:0:-123:0/2:2:317:97:640:-26:0/3:3:414:96:640:71:0/4:4:510:97:640:167:0/5:5:607:96:640:264:0 work=1,0,23,6,5,1,1,5 stats=1,1,6,0,5,19,18,23,36,2104,5,24,6,6,8,0,0,6,4,1,1,5,0,0,1,2,0,0,0,1,0,6,6,0,130,32,29,5,8,2,2,27,116', expected 'W2Pixel n=32 step=5 action=-104 offset=343 content=640,3212 rows=32:6:220:97:1:-123:0/2:2:317:97:640:-26:0/3:3:414:96:640:71:0/4:4:510:97:640:167:0/5:5:607:96:640:264:0 work=1,0,23,6,5,1,1,5 stats=1,1,6,0,5,19,18,23,36,2104,5,24,6,6,8,0,0,6,4,1,1,5,0,0,1,2,0,0,0,1,0,6,6,0,130,32,29,5,8,2,2,27,116'
+Rejected UIKit cancellation retained preedit (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Cancel record 'W3Cancel n=32 step=6 action=-7 offset=0 content=960,4632 rows=2:2:0:146:960:0:3:2:2:0:2:1:110,105/3:10:146:144:960:146:0:0:0:-1:-1:0:/4:11:290:145:960:290:0:0:0:-1:-1:0:/5:12:435:144:960:435:0:0:0:-1:-1:0: work=0,0,19,12,6,6,0,6 stats=1,5,15,0,4,8,23,19,36,2008,4,20,5,5,6,0,0,12,1,1,1,4,0,0,0,0,0,0,0,8,0,5,5,0,64,22,20,6,10,1,2,18,62', expected 'W3Cancel n=32 step=6 action=-7 offset=0 content=960,4632 rows=2:2:0:146:960:0:3:0:0:-1:-1:1:/3:10:146:144:960:146:0:0:0:-1:-1:0:/4:11:290:145:960:290:0:0:0:-1:-1:0:/5:12:435:144:960:435:0:0:0:-1:-1:0: work=0,0,19,12,6,6,0,6 stats=1,5,15,0,4,8,23,19,36,2008,4,20,5,5,6,0,0,12,1,1,1,4,0,0,0,0,0,0,0,8,0,5,5,0,64,22,20,6,10,1,2,18,62'
+Rejected UIKit focus lost on move (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Commit record 'W3Commit n=1000 step=4 action=-123 offset=869 content=640,96500 rows=2:2:0:97:640:-869:2:2:2:0:2:0:110,105/10:5:772:97:640:-97:0:0:0:-1:-1:0:/11:6:869:96:640:0:0:0:0:-1:-1:0:/12:7:965:97:640:96:0:0:0:-1:-1:0:/13:8:1062:96:640:193:0:0:0:-1:-1:0:/14:9:1158:97:640:289:0:0:0:-1:-1:0: work=1,0,16,9,6,3,0,6 stats=1,3,11,0,3,7,18,16,29,1624,3,27,7,7,9,0,0,9,1,1,1,6,0,0,0,0,0,0,0,3,0,7,7,0,2000,30,16,6,10,2,11,42,2002', expected 'W3Commit n=1000 step=4 action=-123 offset=869 content=640,96500 rows=2:2:0:97:640:-869:2:2:2:0:2:1:110,105/10:5:772:97:640:-97:0:0:0:-1:-1:0:/11:6:869:96:640:0:0:0:0:-1:-1:0:/12:7:965:97:640:96:0:0:0:-1:-1:0:/13:8:1062:96:640:193:0:0:0:-1:-1:0:/14:9:1158:97:640:289:0:0:0:-1:-1:0: work=1,0,16,9,6,3,0,6 stats=1,3,11,0,3,7,18,16,29,1624,3,27,7,7,9,0,0,9,1,1,1,6,0,0,0,0,0,0,0,3,0,7,7,0,2000,30,16,6,10,2,11,42,2002'
+Rejected UIKit focus dropped on rejected source retry (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Refusal record 'W3Refusal n=10000 step=18 action=-1 offset=1448 content=960,1447500 rows=10:23:1302:146:960:-146:0:0:0:-1:-1:0:/11:24:1448:144:960:0:0:0:0:-1:-1:0:/12:25:1592:145:960:144:0:0:0:-1:-1:0:/13:26:1737:144:960:289:0:0:0:-1:-1:0:/14:27:1881:146:960:433:0:0:0:-1:-1:0: work=1,0,28,27,9,18,3,6 stats=1,10,32,0,7,7,47,28,63,3464,7,28,7,7,10,0,0,27,7,0,1,6,0,0,0,7,0,0,4,21,0,7,7,0,10007,140,50,6,10,3,11,163,10047', expected 'W3Refusal n=10000 step=18 action=-1 offset=1448 content=960,1447500 rows=2:20:144:146:960:-1304:5:1:1:-1:-1:1:20320/10:23:1302:146:960:-146:0:0:0:-1:-1:0:/11:24:1448:144:960:0:0:0:0:-1:-1:0:/12:25:1592:145:960:144:0:0:0:-1:-1:0:/13:26:1737:144:960:289:0:0:0:-1:-1:0:/14:27:1881:146:960:433:0:0:0:-1:-1:0: work=1,0,28,27,9,18,3,6 stats=1,10,32,0,7,7,47,28,63,3464,7,28,7,7,10,0,0,27,7,0,1,6,0,0,0,7,0,0,4,21,0,7,7,0,10007,140,50,6,10,3,11,163,10047'
+Rejected UIKit dropped input after rejected insertion (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W4Head record 'W4Head n=1000 step=4 action=-14 offset=183 content=960,144900 rows=1001:7:0:150:960:-183:0:0:0:-1:-1:0:/1:8:150:144:960:-33:0:0:0:-1:-1:0:/2:2:294:146:960:111:0:0:0:-1:-1:0:/3:3:440:144:960:257:1:0:0:-1:-1:0:/4:4:584:145:960:401:0:0:0:-1:-1:0: work=1,0,13,8,5,3,2,5 stats=1,4,10,0,4,12,17,13,32,1848,3,23,6,6,7,0,0,8,1,0,1,5,0,0,1,0,0,0,0,3,0,6,6,0,2001,40,19,5,8,1,1,53,2005', expected 'W4Head n=1000 step=4 action=-14 offset=183 content=960,144900 rows=1001:7:0:150:960:-183:0:0:0:-1:-1:0:/1:8:150:144:960:-33:0:0:0:-1:-1:0:/2:2:294:146:960:111:0:0:0:-1:-1:0:/3:3:440:144:960:257:2:1:1:-1:-1:1:26032/4:4:584:145:960:401:0:0:0:-1:-1:0: work=1,0,13,8,5,3,2,5 stats=1,4,10,0,4,12,17,13,32,1848,3,23,6,6,7,0,0,8,1,0,1,5,0,0,1,0,0,0,0,3,0,6,6,0,2001,40,19,5,8,1,1,53,2005'
+Rejected UIKit lost restored offset (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W4Batch record 'W4Batch n=32 step=6 action=-15 offset=0 content=640,385 rows=3:3:0:96:640:-122:20057/2:2:96:97:640:-26:30002/35:8:193:96:640:71:0/1:1:289:96:640:167:0 work=1,0,5,4,4,0,0,4 stats=1,1,10,0,5,10,16,21,44,2440,1,19,5,5,5,0,0,8,4,1,1,4,0,0,1,4,1,0,1,4,0,5,5,0,70,25,23,5,8,0,2,15,70', expected 'W4Batch n=32 step=6 action=-15 offset=122 content=640,385 rows=3:3:0:96:640:-122:20057/2:2:96:97:640:-26:30002/35:8:193:96:640:71:0/1:1:289:96:640:167:0 work=1,0,5,4,4,0,0,4 stats=1,1,10,0,5,10,16,21,44,2440,1,19,5,5,5,0,0,8,4,1,1,4,0,0,1,4,1,0,1,4,0,5,5,0,70,25,23,5,8,0,2,15,70'
+Rejected article lost glyph fallback (exit 1): K2 A3 passed=0 failed=1 unknown=0 wrong A3 fallback Latin,Latin,Emoji
+Rejected article stale style size (exit 1): K2 A3 passed=0 failed=1 unknown=0 wrong A3 style 2 16.000
+Rejected article missing system font callback (exit 1): K2 A3 passed=0 failed=0 unknown=1 missing A3 native metrics ['A3 fonts base=16.000 actual=HelveticaNeue,PingFangSC-Semibold,AppleColorEmoji', 'A3 fonts base=16.000 actual=HelveticaNeue,PingFangSC-Semibold,AppleColorEmoji', 'A3 fonts base=20.000 actual=HelveticaNeue,PingFangSC-Semibold,AppleColorEmoji', 'A3 fonts base=16.000 actual=HelveticaNeue,PingFangSC-Semibold,AppleColorEmoji', 'A3 fonts base=16.000 actual=HelveticaNeue,PingFangSC-Semibold,AppleColorEmoji', 'A3 fonts base=16.000 actual=HelveticaNeue,PingFangSC-Semibold,AppleColorEmoji', 'A3 fonts base=21.008 actual=HelveticaNeue,PingFangSC-Semibold,AppleColorEmoji', 'A3 fonts base=16.000 actual=HelveticaNeue,PingFangSC-Semibold,AppleColorEmoji']
+Rejected UIKit missing deceleration (exit 1): Editor passed=0 failed=0 unknown=1 missing or invalid UIKit deceleration []
+Rejected editor extra writer via alias (exit 1): Unknown editor writer or atom escape: ('/Users/draco/Work/fluxionlab/basis/main/_build/negative.Y2HYVx/src/app/editor.mbt:39:3', [('EditorList::mount_row', 'value,'), ('EditorRow::resolve', 'let current = self.value.peek()'), ('EditorRow::resolve', 'let second = self.value; second.set(next); self.value.set(next)'), ('EditorRow::resolve', 'let second = self.value; second.set(next); self.value.set(next)')])
+Rejected editor unknown wire command (exit 1): Editor passed=0 failed=0 unknown=1 mismatched editor types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR', 'EDITOR_UNKNOWN']} vs {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR']}
+Rejected unmatched wire command (exit 1): unknown or mismatched protocol: {'Slot': ['BASIS_COLUMN', 'BASIS_LABEL', 'BASIS_BUTTON'], 'Event': ['BASIS_PRESS', 'BASIS_CANCEL', 'BASIS_TINT', 'BASIS_CAPTION', 'BASIS_REBIND', 'BASIS_HIDE', 'BASIS_SHOW', 'BASIS_REORDER', 'BASIS_REMOVEBUTTON', 'BASIS_SHARE', 'BASIS_REMOVELABEL'], 'Command': ['BASIS_VIEW', 'BASIS_INK', 'BASIS_STRUCTURE', 'BASIS_UNKNOWN']} vs {'Event': ['BASIS_PRESS', 'BASIS_CANCEL', 'BASIS_TINT', 'BASIS_CAPTION', 'BASIS_REBIND', 'BASIS_HIDE', 'BASIS_SHOW', 'BASIS_REORDER', 'BASIS_REMOVEBUTTON', 'BASIS_SHARE', 'BASIS_REMOVELABEL'], 'Command': ['BASIS_VIEW', 'BASIS_INK', 'BASIS_STRUCTURE']}
+Rejected unvisited control (exit 1): unknown or missing K2 coverage: Slot ['BASIS_COLUMN', 'BASIS_LABEL', 'BASIS_BUTTON', 'BASIS_NEW_CONTROL'] mask=14
+Rejected broken C11 link (exit 1):   "_missing_link", referenced from:
+Rejected missing archive (exit 1): Missing release artifact: _build/native/release/build/fluxionlab/basis/button_native/button_native.a
+Rejected zero MoonBit tests (exit 1): empty or unrecognized MoonBit suite
+Rejected JNI return mismatch (exit 1): platforms/android/bridge.c:241:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+Rejected JNI return mismatch without Java dependencies (exit 1): platforms/android/bridge.c:241:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+Rejected JNI return mismatch with Java dependencies (exit 1): platforms/android/bridge.c:241:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+Rejected JNI return mismatch on required Android entry (exit 1): platforms/android/bridge.c:241:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+Rejected zero Android test (exit 1): missing, duplicate or unknown Android tests, expected [('lab.fluxion.basis.BoundsTest', 'sharedEdge'), ('lab.fluxion.basis.BoundsTest', 'rejectEntireBatch'), ('lab.fluxion.basis.BoundsTest', 'editorBatch'), ('lab.fluxion.basis.BoundsTest', 'windowGeometry')]
+Rejected zero Android androidTest (exit 1): missing, duplicate or unknown Android tests, expected [('lab.fluxion.basis.CounterTest', 'nativeButton'), ('lab.fluxion.basis.CounterTest', 'rejectAndRetire'), ('lab.fluxion.basis.CounterTest', 'recreate'), ('lab.fluxion.basis.CounterTest', 'scheduledRecovery'), ('lab.fluxion.basis.CounterTest', 'captionRecovery'), ('lab.fluxion.basis.CounterTest', 'replayRecovery')]
+Rejected zero Android editorTest (exit 1): missing, duplicate or unknown Android tests, expected [('lab.fluxion.basis.EditorTest', 'replay'), ('lab.fluxion.basis.EditorTest', 'registration'), ('lab.fluxion.basis.EditorTest', 'handover'), ('lab.fluxion.basis.EditorTest', 'inputLimitAndSelection'), ('lab.fluxion.basis.EditorTest', 'pendingAndInFlight'), ('lab.fluxion.basis.EditorTest', 'composingConnectionSurvivesReorder'), ('lab.fluxion.basis.WindowTest', 'adaptiveWindow'), ('lab.fluxion.basis.WindowTest', 'articleTitle'), ('lab.fluxion.basis.WindowTest', 'systemFontScale'), ('lab.fluxion.basis.WindowTest', 'documentToolbar'), ('lab.fluxion.basis.WindowTest', 'windows'), ('lab.fluxion.basis.WindowTest', 'publication'), ('lab.fluxion.basis.WindowTest', 'pixelEdges'), ('lab.fluxion.basis.WindowTest', 'newerScrollBeforeTraversal'), ('lab.fluxion.basis.WindowTest', 'minimumSizeAcrossDensityChanges'), ('lab.fluxion.basis.WindowTest', 'physicalDensity'), ('lab.fluxion.basis.WindowTest', 'coast')]
+Rejected missing Android SDK (exit 1): Missing Android tool: /Users/draco/Work/fluxionlab/basis/main/_build/negative.Y2HYVx/absent/build-tools/35.0.0/aapt2
+Rejected zero XCTest cases (exit 1): unknown XCTest passed 0 of 0
+==> All basis CI gates passed.
