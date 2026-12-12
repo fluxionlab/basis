@@ -1,5 +1,5 @@
 ```text
-status: 立项中
+status: 实现中
 design-round: 0/3
 cycle: 0/7
 current-milestone: M-01
@@ -7,7 +7,7 @@ milestones: 0/3
 risks: 1/5
 progress: 拒帧恢复组数(up): 0
 reentries: 0
-next-step: 待评审
+next-step: M-01 步 1，内存和双根 C11 归档跑通 S1 拒后恢复与增量对照，实跑 K2 覆盖计数及候选持有。
 ```
 
 # 帧恢复与确认
