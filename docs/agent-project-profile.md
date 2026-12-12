@@ -2,63 +2,76 @@
 
 ## 1. 项目定位
 
-`fluxionlab/basis` 是 FluxionLab 全栈跨端软件栈的 **L3 Mobile（`iOS + Android`）编译到原生应用框架**，直接构建在已完成的 L0 增量响应式内核 `fluxionlab/delta`（`@delta`）、L2 增量布局引擎 `fluxionlab/layout`（`@layout`）与 L2 保留模式 2D 场景图引擎 `fluxionlab/locus`（`@locus`）之上。
+`fluxionlab/basis` 是 FluxionLab 的 L3 Mobile 项目，目标是把 MoonBit 应用逻辑 AOT 编译为原生代码，以增量指令驱动 iOS UIKit 和 Android Views，在需要自定义图形的区域嵌入 2D 画布。
 
-核心架构方向：**100% MoonBit AOT 编译到原生机器码（零 JS 解释器、零虚拟 DOM、零 GC STW 停顿）、组件函数只执行一次（Run-Once）、与 Web 端 `fluxionlab/facet` 同范式的静态级联构建器 DSL；通过单帧批量扁平指令流直驱平台原生视图树（iOS `UIKit` / Android `Views`）以保留 100% 系统原生交互特权，并在局部图形区域按需挂载 `@locus` 高帧率 2D 画布。**
+**当前为工程骨架。** [根包公开接口](../src/pkg.generated.mbti)只有 `version()`。[包清单](../src/moon.pkg)仅在测试中导入 `@delta`、`@layout`、`@locus`。[烟测](../src/basis_test.mbt)覆盖创建与释放布局、场景节点及诊断检查。尚无组件协调器、帧协议、原生导出包、双端宿主或可安装应用，未做真机性能验证。
 
-本仓库的权威工程规则为 `docs/agent-project-profile.md`（本文件）与统一门禁脚本 `scripts/ci.sh`；全栈背景、上游接口地图、MoonBit 1.0 C-FFI 规则与双端原生宿主设计参考见 [`docs/mobile-architecture-overview.md`](mobile-architecture-overview.md)。
+本文约束项目目标、包边界和验收条件。[架构指南](mobile-architecture-overview.md)记录上游行为、接入决策和分阶段验证步骤。[统一门禁](../scripts/ci.sh)检查当前已落地的部分。
 
 ## 2. 功能目标
 
-### 长期产品目标与核心概念
+1. 用 MoonBit 静态函数和 `..` 级联构建器描述视图蓝图。每个持续挂载的逻辑组件实例在独立的 `@delta.OwnerScope` 中构建一次（Run-Once）。属性跟踪响应式读取，列表直接消费 `RxList` 的 `ListPatch`。同一蓝图可在内存测试宿主和真实宿主上回放。
+2. 提供弹性与层叠容器、文本、按压与手势、原生输入、惯性滚动与窗口化列表、异步图像固有尺寸回填。覆盖安全区、键盘避让、动态字号、深色模式、生命周期、触觉、VoiceOver 与 TalkBack。导航栈和底部抽屉应支持手势中途取消。
+3. 用 `@layout.LayoutEngine` 求解几何。首期让 CoreText 和 StaticLayout 的只读段落测量结果可供绘制复用。富文本区间、字体回退和编辑态各自验证。系统输入框负责选区、组合输入和候选词，验证码填充与 Passkey 认证分别按平台配置和验收。
+4. 在局部画布中复用 `@locus.SceneGraph`、`@locus.PointerRouter` 和脏区绘制流，支持图表和白板。宿主负责持久背板、手势仲裁及读屏语义。
+5. 提供可移植的 C11 桥接、双端宿主工程与应用入口样例，验证事件上行、同步测量、帧提交、拒帧恢复和资源回收。
 
-1. **宿主解耦的声明式视图蓝图与 Run-Once 组件模型**：采用纯静态函数与 `..` 级联构建器组装视图蓝图，组件在独立子 `@delta.OwnerScope` 内仅运行一次，属性与子视图集合直接订阅 `@delta` 响应式读取源与 `RxList` 结构化 `ListPatch`；蓝图构造与平台宿主物化解耦，使同一棵组件树既能挂载至 iOS/Android 真机宿主，也能挂载至纯内存虚拟测试宿主完成确定性断言。
-2. **一等公民移动端原生控件与系统环境集成**：提供移动端核心视图与交互契约——弹性/层叠容器、富文本段落、按压与手势反馈、保留完整系统特权（软键盘预测、验证码/Passkey 填充、选词菜单及输入法组合态保护）的原生文本输入框、原生惯性滚动与窗口化列表复用容器、支持异步解码固有尺寸回填的图像、安全区（Safe Area）/软键盘避让/深色模式/动态字号等响应式环境信号、支持手势中途取消与提交事务同步的页面导航栈（Navigation Stack）与底部抽屉（Sheet）、无障碍语义（VoiceOver / TalkBack）以及生命周期与触觉接口。
-3. **`@layout` 增量几何驱动与原生文本一次塑形复用**：直接委托 `@layout.LayoutEngine` 维护布局树与求解几何帧；由双端原生宿主通过同步测量通道对接 `CoreText`（iOS）与 `StaticLayout`（Android），将采纳的塑形段落标识直接透传至原生文本视图绘制并在退役时确定性释放，避免二次文本塑形。
-4. **`<LocusView>` 嵌入式 2D 场景图画布**：将 `@locus.SceneGraph` 与 `@locus.PointerRouter` 封装为原生视图树中的画布叶子节点，利用 `@locus` 的脏区裁剪绘制流与几何命中路由承载自定义图表、白板与复杂矢量图形，并妥善协同父级原生滚动手势拦截与持久画布缓冲。
-5. **iOS / Android 薄原生宿主运行时与工程脚手架**：提供基于可移植 C11 ABI 桥接的双端帧级指令执行器（iOS `UIKit`/`CoreText`/Metal-CG 与 Android NDK/JNI/`Views`/`StaticLayout`）、上行事件批次通道、主线程安全的异步系统能力回跳机制及可真实编译验证的宿主工程。
+### 首期非目标
 
-### 明确的非目标（首期边界）
+- 不为移动端业务引入额外的 JavaScript 解释器、字节码虚拟机或虚拟 DOM。
+- 不用全屏自绘模拟系统输入框或接管常规页面的原生滚动。
+- 不重复实现 `@layout` 的盒模型、Flexbox、Grid 或 `@locus` 的场景图、脏区和命中引擎。
+- 不跨操作系统线程共享 MoonBit 对象图或同一 `@delta.Runtime`。异步结果回到所属 UI 线程后再进入协调器。
 
-- 不引入任何 JavaScript 或字节码虚拟机（无 QuickJS / Hermes / JavaScriptCore 动态解释层）；
-- 不用全屏自绘 GPU 画布去模拟系统文本输入框或强行接管常规页面的系统原生滚动容器；
-- 不在本仓重复实现盒模型/Flexbox/Grid 布局算法或 2D 矢量场景图脏区/命中引擎（必须直接复用 `@layout` 与 `@locus`）；
-- 不跨操作系统线程共享同一个 MoonBit `Runtime`（遵循 MoonBit Native 非原子 Perceus 引用计数边界）。
+## 3. 技术目标与验收口径
 
-## 3. 技术目标
+### 增量更新
 
-1. **全链路 Perceus 与原生句柄零泄漏保证**：严禁双向对象强引用环；局部子树或页面卸载后，本仓与上游 `@delta`、`@layout`、`@locus`（含 `SceneGraph` 与 `PointerRouter` 诊断）及宿主塑形文本池的存活计数须精确回到挂载前基线（`Δ == 0`），根宿主销毁后全部诊断计数严格归零（`is_clean() == true`）。
-2. **严格的 `O(|Δ|)` 增量突变复杂度**：单信号变更或 `RxList` 单项增删重排所触发的原生突变指令条数、布局重算范围及宿主视图树排版范围必须严格与变更规模 `O(|Δ|)` 成正比，严禁整页重建或触发全树重排瀑布；每类核心绑定须有显式的突变指令计数断言测试。
-3. **帧级单次批量提交与安全指令序**：每帧 VSync 下行视图突变至多单次跨 C-FFI / JNI 批量提交（布局期缓存未命中的同步文本测量回调除外），连续缓冲须自然字节对齐且零堆指针，严格保证“创建与父子拓扑调整 → 属性与未滚动布局框更新 → 销毁与句柄回收”的确定性执行序；严禁违反 `#borrow`/`#owned` 引用计数所有权或跨帧持有裸指针。
-4. **杜绝纯 Mock 空心验收的分级真机/宿主门禁**：同构核心必须在 `native` / `js` / `wasm-gc` 三后端编译零警告且测试 100% 通过；同时 C-FFI 静态库、`platforms/ios` 与 `platforms/android` 必须通过真实编译器与宿主集成验证，严禁仅靠纯内存虚拟宿主通过而留存无法编译运行的原生空壳。
+以实际受影响的绑定、几何和可见窗口衡量工作量。一个主题变化可能通知所有订阅者，一行变高也可能移动所有后继行。每类绑定都要有独立的计数断言，禁止用整页重建掩盖局部更新错误。
+
+| 场景 | 必须验证 |
+| --- | --- |
+| 输入未变，或只改一个叶子的颜色 | 空闲求解无布局补丁。局部外观变化仅更新目标属性，不重建节点、不触发布局 |
+| 同 key 重排或行高变化 | 保留存续实例、句柄和焦点。验证受影响的坐标及内容尺寸，检查无关分支的额外工作 |
+| 固定窗口和预取范围，扩大总行数 | 布局节点与原生行数受窗口及显式保留项约束。覆盖头部插入、行高变化、反向滚动、焦点行离屏和锚点恢复 |
+
+分别统计输入补丁、订阅执行、布局缓存命中与未命中、变化的框、宿主指令数和字节数、原生测量与排版次数。MoonBit Native 使用引用计数，Android 宿主仍有 [ART 垃圾回收](https://developer.android.com/topic/performance/memory-overview)。高刷新率是指定设备与负载下的优化目标。用真机测量各阶段耗时、长帧比例、释放峰值及内存，公开结果时附运行条件。
+
+### 提交和生命周期
+
+- 每个宿主每帧至多一次下行视图突变批量提交。同步测量和必须当场回答的输入仲裁单独计数。连续缓冲规定字段对齐，不包含堆指针。先创建和挂接或重排，再应用属性、未滚动布局框及画布更新，最后销毁已卸载的视图。遵守 `#borrow` / `#owned`，不得跨帧持有借用指针。
+- 逻辑组件、布局可见性和原生视图复用独立管理。树或图的塑形 ID 退役通知只结束该层的持有。宿主提交生效且全部使用者（含在途绘制）结束后才物理释放。
+- 禁止双向强引用环。局部卸载并排空后，相关活跃资源回到挂载前基线。根宿主销毁后要求各层 `is_clean()` 通过，新版场景图与指针路由还须通过 `is_strictly_clean()`。逐项核对作用域、监听、指针、捕获、调度与退役队列、视图、文本池、平台引用和在途任务归零。累计计数和有界缓存单列。反复挂载和卸载还要检查原生堆与平台引用是否持续增长。
 
 ## 4. 代码职责
 
-仓库分为**纯 MoonBit 核心与桥接包（`src/`）**及**双端原生宿主层（`platforms/`）**，`src/` 下按单向无环子包分层组织（严禁反向跨层依赖）：
+`moon.mod` 设置 `source = "src"`。保持包依赖单向无环，按以下边界演进。
 
-- 同构核心层（三后端通用，零平台 FFI）：视图蓝图与级联构建器 DSL、Run-Once 组件与作用域协调器、`@layout` 布局与文本测量桥接、`@locus` 画布桥接、移动导航/环境/无障碍状态抽象、扁平二进制突变与事件流编解码协议、纯内存虚拟原生宿主（`VirtualHost`）；
-- `src/`（根包 `fluxionlab/basis`）：保持三后端同构的轻量统一对外门面（**不得直接导入 `src/ffi` / `src/*_native`**）；
-- `src/ffi/`（或 `src/*_native/`，`supported_targets = "native"`，`pkgtype(kind: "foreign_library")`）：基于纯 ISO C11 函数表桩的 MoonBit Native C-ABI 导出层；
-- `platforms/ios/` 与 `platforms/android/`（及共享可移植 C 协议层）：真实可编译测试的 iOS（Xcode / UIKit / CoreText）与 Android（NDK CMake / JNI / Views / StaticLayout）原生宿主运行时。
+| 位置 | 职责与约束 |
+| --- | --- |
+| `src/` 根包 | 轻量门面。与 `README.mbt.md` 一起在 native、js、wasm-gc 上编译。严禁引入 native 专用包 |
+| 同构子包 | 蓝图、作用域协调、布局与画布适配、导航和环境状态、协议编解码、内存测试宿主。不得引入平台 FFI |
+| `src/ffi/` 或 `src/*_native/` | Native C-ABI 导出包使用 `supported_targets = "native"` 和 `pkgtype(kind: "foreign_library")`，只绑定可移植 ISO C11 函数表桩。最终应用由一个入口包导出所需符号 |
+| `platforms/` | 共享 C 协议层及 `ios/`、`android/` 宿主。平台 SDK、UIKit、JNI、Views 和平台绘制代码留在此层 |
 
 ## 5. 编码与修改原则
 
-1. **根因修复原则**：遇到布局错位、列表重排闪烁、手势取消状态撕裂、输入法打断或卸载残留时，必须在增量指令状态机、坐标契约或所有权层面定位根因，不得通过“强制销毁重建父容器”绕过。
-2. **生成文件纪律**：所有 `pkg.generated.mbti` 由 `bash scripts/update-mbti.sh` 自动生成并纳入 Git 跟踪，严禁手工编辑，亦严禁不带路径裸跑 `moon info` 触碰 `.deps/*`。
-3. **MoonBit 类型与跨界铁律**：公开函数写明完整类型签名；索引/计数采用 `Int32`，逻辑几何采用 `Double` 左上角原点，文本与光标偏移采用 UTF-16 代码单元 `Int32`，共享塑形文本句柄采用正 31 位整型域（兼容 `@layout` 与 `@locus`），带 `Eq` 结构禁存 `NaN`。
-4. **外部仓库只读纪律**：`.deps/delta`、`.deps/layout`、`.deps/locus` 对本仓库严格只读，严禁修改本仓库之外的任何文件。
+1. 从增量指令、状态机、坐标或所有权定位错位、闪烁、手势取消、输入中断与卸载残留。只在宿主丢失等明确的恢复流程中重新物化视图树。
+2. 顶层项以 `///|` 分隔。公开函数写明完整类型。索引和计数用 `Int32`，逻辑几何用 `Double`，原点在左上角。文本和光标偏移用 UTF-16 代码单元数（`Int32`）。共享塑形句柄限定在 `1..2147483647`。带 `Eq` 的结构禁存 `NaN`。
+3. 运行 `bash scripts/update-mbti.sh` 生成并核对本仓的 `pkg.generated.mbti`，纳入 Git。禁止手改或无包路径运行 `moon info`。
+4. `.deps/delta`、`.deps/layout`、`.deps/locus` 严格只读。严禁修改仓库外文件。
 
 ## 6. 调研入口
 
-- **本仓规范与全局架构全景**：`docs/agent-project-profile.md`、[`docs/mobile-architecture-overview.md`](mobile-architecture-overview.md)、`AGENTS.md`、`scripts/ci.sh`。
-- **已完成上游公开接口契约（运行 `bash scripts/ensure-deps.sh` 后就绪，严格只读）**：
-  - `@delta`：`.deps/delta/src/**/pkg.generated.mbti`；
-  - `@layout`：`.deps/layout/src/**/pkg.generated.mbti`（及 `.deps/layout/docs/l2-architecture-and-seam-contract.md`）；
-  - `@locus`：`.deps/locus/src/**/pkg.generated.mbti`。
+先读 [AGENTS.md](../AGENTS.md) 和 [架构指南](mobile-architecture-overview.md)。通过 `bash scripts/ensure-deps.sh` 准备工作区后，核对三个上游各自的 `src/**/pkg.generated.mbti`，布局契约另见 layout 仓的 `docs/l2-architecture-and-seam-contract.md`。核对时记录实际提交和工具链版本。
 
 ## 7. 测试与分级验收门禁
 
-标准门禁入口 `bash scripts/ci.sh`（作为 A 类可执行验收契约）按模块演进强制执行以下分级检查：
-1. **MoonBit 全包门禁**：格式检查、`.mbti` 零漂移与零未跟踪残留、同构包在 `native` / `js` / `wasm-gc` 三后端的 `moon check --deny-warn` 与 `moon test` 全绿，以及 `.deps/*` 零污染断言；
-2. **MoonBit Native 归档与可移植 C11 ABI 门禁**（当 `src/ffi` 或原生 C 协议层存在时自动激活）：执行 `moon build --target native` 生成静态库，并用 C11 编译器（`-Wall -Wextra -Werror`）编译链接 C↔MoonBit 帧提交与同步测量回调往返测试二进制并运行通过；
-3. **双端原生宿主真编译与自动化测试门禁**（当 `platforms/ios` / `platforms/android` 落地时激活）：在本机 macOS 及 `macos-latest` CI 上通过 `xcodebuild` 编译并运行无头 `iphonesimulator` XCTest；在具备 Android SDK/NDK + JDK 的环境（如 `ubuntu-latest` CI）上通过 NDK CMake 与 Gradle 完成 `.so` 构建及宿主单元测试（无本地 Android SDK 的开发机至少通过 Android C/JNI 层可移植 Clang 语法与 ABI 编译检查）。
+每个里程碑前运行 `bash scripts/ci.sh`，所有适用门禁须零警告通过。
+
+1. 检查格式、生成接口漂移与未跟踪文件。所有包执行 native 检查与测试，同构包和 README 还执行 js、wasm-gc 检查与测试。类型检查使用 `--deny-warn`。末尾检查三个上游工作树无污染。
+2. [原生门禁](../scripts/check-native-hosts.sh)在发现 native 专用包、`src/ffi`、`src/*_native`、`platforms/ios`、`platforms/android` 或 `src/`、`platforms/` 内的 `.c`、`.h` 文件时，要求存在非空的 `scripts/test-native-hosts.sh`。只要有非空 runner 就执行一次，失败码向上传递。没有原生产物时允许暂缺 runner。可单独运行 `bash scripts/test-native-host-gate.sh` 验证分派和错误传播。
+3. 导出包由 `moon build --target native` 生成归档。桥接落地时，runner 必须以 C11 和 `-Wall -Wextra -Werror` 编译、链接并运行真实的事件、提交、同步测量和释放往返测试，覆盖 macOS 和 Linux。
+4. 宿主落地时，iOS 在本机 macOS 和 `macos-latest` 用 `xcodebuild` 运行无头模拟器 XCTest。Android 在配有 SDK、NDK 和 JDK 的 CI 作业用 CMake、Gradle 构建 `.so` 并跑宿主单测，另在模拟器或设备加载库并操作 Views。缺 Android SDK 的开发机至少跑 C/JNI 层可移植 Clang 语法及 ABI 编译检查，列明未运行项。指定平台 CI 缺工具、缺预期产物或未执行测试均须失败。
+
+当前尚无原生 runner。分派自测只验证何时必须运行它，内存回放和脚本自测均不能代替真实宿主验收。

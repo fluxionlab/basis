@@ -13,7 +13,7 @@ keywords = [
   "fine-grained-reactivity",
   "no-vdom",
 ]
-description = "Compile-to-native iOS & Android app framework in MoonBit. Zero GC pauses, surgical view mutations, and 120fps native performance."
+description = "MoonBit framework in development for native iOS and Android apps, targeting incremental updates to UIKit and Android Views."
 
 import {
   "fluxionlab/delta@0.1.0",
