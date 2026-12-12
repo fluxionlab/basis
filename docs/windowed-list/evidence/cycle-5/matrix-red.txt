@@ -1,0 +1,30 @@
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe editor_width_wbtest.mbt:0-1
+scale=2 narrow=299 wide=320 checks=384 cold failures before=0 shrunk=128 regrown=0
+scale=2 narrow=320 wide=350 checks=384 cold failures before=110 shrunk=0 regrown=110
+scale=3 narrow=299 wide=320 checks=384 cold failures before=0 shrunk=128 regrown=0
+scale=3 narrow=320 wide=350 checks=384 cold failures before=110 shrunk=0 regrown=110
+[fluxionlab/basis] test app/editor_width_wbtest.mbt:2 ("unique widest row shrinks and regrows at every position") failed: src/app/editor_width_wbtest.mbt:36:3-36:22@fluxionlab/basis FAILED: `696 != 0`
+diff:
+-696 +0
+Total tests: 1, passed: 0, failed: 1.
+native rc=2
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js editor_width_wbtest.mbt:0-1
+scale=2 narrow=299 wide=320 checks=384 cold failures before=0 shrunk=128 regrown=0
+scale=2 narrow=320 wide=350 checks=384 cold failures before=110 shrunk=0 regrown=110
+scale=3 narrow=299 wide=320 checks=384 cold failures before=0 shrunk=128 regrown=0
+scale=3 narrow=320 wide=350 checks=384 cold failures before=110 shrunk=0 regrown=110
+[fluxionlab/basis] test app/editor_width_wbtest.mbt:2 ("unique widest row shrinks and regrows at every position") failed: src/app/editor_width_wbtest.mbt:36:3-36:22@fluxionlab/basis FAILED: `696 != 0`
+diff:
+-696 +0
+Total tests: 1, passed: 0, failed: 1.
+js rc=2
+moonrun '--test-args=editor_width_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+scale=2 narrow=299 wide=320 checks=384 cold failures before=0 shrunk=128 regrown=0
+scale=2 narrow=320 wide=350 checks=384 cold failures before=110 shrunk=0 regrown=110
+scale=3 narrow=299 wide=320 checks=384 cold failures before=0 shrunk=128 regrown=0
+scale=3 narrow=320 wide=350 checks=384 cold failures before=110 shrunk=0 regrown=110
+[fluxionlab/basis] test app/editor_width_wbtest.mbt:2 ("unique widest row shrinks and regrows at every position") failed: src/app/editor_width_wbtest.mbt:36:3-36:22@fluxionlab/basis FAILED: `696 != 0`
+diff:
+-696 +0
+Total tests: 1, passed: 0, failed: 1.
+wasm-gc rc=2

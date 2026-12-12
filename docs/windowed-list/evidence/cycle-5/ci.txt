@@ -1,0 +1,164 @@
+3ab27f9 bash scripts/ci.sh
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+Editor atom writes=1 unclassified=0 EditorRow::resolve
+Window edge readers checked, both viewport comparisons use the shared boundary
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+Total tests: 53, passed: 53, failed: 0.
+MoonBit discovery passed=53 failed=0 unknown=0
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28 indexed=32 widthReads=22 widthUpdates=31
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28 indexed=1000 widthReads=76 widthUpdates=1001
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28 indexed=10000 widthReads=94 widthUpdates=10005
+K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161 widthReads=53 widthUpdates=157
+K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001 widthReads=145 widthUpdates=4048
+K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001 widthReads=177 widthUpdates=40082
+K1/K2 W2Width n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=53 projected=49 indexed=132 widthReads=47 widthUpdates=128
+K1/K2 W2Width n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=100 projected=49 indexed=4004 widthReads=136 widthUpdates=3063
+K1/K2 W2Width n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=134 projected=49 indexed=40004 widthReads=167 widthUpdates=30099
+K1/K2 W4Head n=32 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=16 projected=14 indexed=65 widthReads=12 widthUpdates=68
+K1/K2 W4Head n=1000 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=30 projected=14 indexed=2001 widthReads=39 widthUpdates=2005
+K1/K2 W4Head n=10000 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=40 projected=14 indexed=20001 widthReads=48 widthUpdates=20014
+K1/K2 W4Batch n=32 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=25 projected=23 indexed=70 widthReads=15 widthUpdates=70
+K1/K2 W4Batch n=1000 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=43 projected=23 indexed=2006 widthReads=51 widthUpdates=2015
+K1/K2 W4Batch n=10000 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=57 projected=23 indexed=20006 widthReads=63 widthUpdates=20027
+PixelEdge passed=15 failed=0 unknown=0
+==> [5/7] Running isomorphic test suite on js backend...
+Total tests: 53, passed: 53, failed: 0.
+MoonBit discovery passed=53 failed=0 unknown=0
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28 indexed=32 widthReads=22 widthUpdates=31
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28 indexed=1000 widthReads=76 widthUpdates=1001
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28 indexed=10000 widthReads=94 widthUpdates=10005
+K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161 widthReads=53 widthUpdates=157
+K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001 widthReads=145 widthUpdates=4048
+K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001 widthReads=177 widthUpdates=40082
+K1/K2 W2Width n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=53 projected=49 indexed=132 widthReads=47 widthUpdates=128
+K1/K2 W2Width n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=100 projected=49 indexed=4004 widthReads=136 widthUpdates=3063
+K1/K2 W2Width n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=134 projected=49 indexed=40004 widthReads=167 widthUpdates=30099
+K1/K2 W4Head n=32 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=16 projected=14 indexed=65 widthReads=12 widthUpdates=68
+K1/K2 W4Head n=1000 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=30 projected=14 indexed=2001 widthReads=39 widthUpdates=2005
+K1/K2 W4Head n=10000 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=40 projected=14 indexed=20001 widthReads=48 widthUpdates=20014
+K1/K2 W4Batch n=32 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=25 projected=23 indexed=70 widthReads=15 widthUpdates=70
+K1/K2 W4Batch n=1000 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=43 projected=23 indexed=2006 widthReads=51 widthUpdates=2015
+K1/K2 W4Batch n=10000 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=57 projected=23 indexed=20006 widthReads=63 widthUpdates=20027
+PixelEdge passed=15 failed=0 unknown=0
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+Total tests: 53, passed: 53, failed: 0.
+MoonBit discovery passed=53 failed=0 unknown=0
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28 indexed=32 widthReads=22 widthUpdates=31
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28 indexed=1000 widthReads=76 widthUpdates=1001
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28 indexed=10000 widthReads=94 widthUpdates=10005
+K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161 widthReads=53 widthUpdates=157
+K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001 widthReads=145 widthUpdates=4048
+K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001 widthReads=177 widthUpdates=40082
+K1/K2 W2Width n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=53 projected=49 indexed=132 widthReads=47 widthUpdates=128
+K1/K2 W2Width n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=100 projected=49 indexed=4004 widthReads=136 widthUpdates=3063
+K1/K2 W2Width n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=134 projected=49 indexed=40004 widthReads=167 widthUpdates=30099
+K1/K2 W4Head n=32 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=16 projected=14 indexed=65 widthReads=12 widthUpdates=68
+K1/K2 W4Head n=1000 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=30 projected=14 indexed=2001 widthReads=39 widthUpdates=2005
+K1/K2 W4Head n=10000 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=40 projected=14 indexed=20001 widthReads=48 widthUpdates=20014
+K1/K2 W4Batch n=32 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=25 projected=23 indexed=70 widthReads=15 widthUpdates=70
+K1/K2 W4Batch n=1000 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=43 projected=23 indexed=2006 widthReads=51 widthUpdates=2015
+K1/K2 W4Batch n=10000 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=57 projected=23 indexed=20006 widthReads=63 widthUpdates=20027
+PixelEdge passed=15 failed=0 unknown=0
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+JNI: 12 Java methods, 4 callbacks
+JNI: 12 Java methods, 4 callbacks
+JNI: 12 Java methods, 4 callbacks
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28 indexed=32 widthReads=22 widthUpdates=31
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28 indexed=1000 widthReads=76 widthUpdates=1001
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28 indexed=10000 widthReads=94 widthUpdates=10005
+K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161 widthReads=53 widthUpdates=157
+K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001 widthReads=145 widthUpdates=4048
+K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001 widthReads=177 widthUpdates=40082
+K1/K2 W2Width n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=53 projected=49 indexed=132 widthReads=47 widthUpdates=128
+K1/K2 W2Width n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=100 projected=49 indexed=4004 widthReads=136 widthUpdates=3063
+K1/K2 W2Width n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=134 projected=49 indexed=40004 widthReads=167 widthUpdates=30099
+K1/K2 W4Head n=32 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=16 projected=14 indexed=65 widthReads=12 widthUpdates=68
+K1/K2 W4Head n=1000 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=30 projected=14 indexed=2001 widthReads=39 widthUpdates=2005
+K1/K2 W4Head n=10000 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=40 projected=14 indexed=20001 widthReads=48 widthUpdates=20014
+K1/K2 W4Batch n=32 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=25 projected=23 indexed=70 widthReads=15 widthUpdates=70
+K1/K2 W4Batch n=1000 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=43 projected=23 indexed=2006 widthReads=51 widthUpdates=2015
+K1/K2 W4Batch n=10000 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=57 projected=23 indexed=20006 widthReads=63 widthUpdates=20027
+PixelEdge passed=15 failed=0 unknown=0
+Passed XCTest passed 13 of 13
+XCTest discovered [('EditorTests/testHandover', 'Passed'), ('EditorTests/testHandoverBeforeWindow', 'Passed'), ('EditorTests/testHandoverInteriorSelection', 'Passed'), ('EditorTests/testInputLimit', 'Passed'), ('EditorTests/testPendingAndInFlight', 'Passed'), ('EditorTests/testPixelEdges', 'Passed'), ('EditorTests/testRegistration', 'Passed'), ('EditorTests/testRelease', 'Passed'), ('EditorTests/testReplacementBeforeResign', 'Passed'), ('EditorTests/testReplay', 'Passed'), ('EditorTests/testWindow', 'Passed'), ('EditorTests/testWindowBounds', 'Passed'), ('WindowGestureTests/testInertialScroll', 'Passed')]
+UIKit W1 n=32 scale=2 layouts=15 measures=0 scrolls=5
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28 indexed=32 widthReads=22 widthUpdates=31
+UIKit W1 n=1000 scale=2 layouts=15 measures=0 scrolls=5
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28 indexed=1000 widthReads=76 widthUpdates=1001
+UIKit W1 n=10000 scale=2 layouts=15 measures=0 scrolls=5
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28 indexed=10000 widthReads=94 widthUpdates=10005
+UIKit W2 n=32 scale=2 layouts=24 measures=0 scrolls=4
+K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161 widthReads=53 widthUpdates=157
+UIKit W2 n=1000 scale=2 layouts=24 measures=0 scrolls=4
+K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001 widthReads=145 widthUpdates=4048
+UIKit W2 n=10000 scale=2 layouts=24 measures=0 scrolls=4
+K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001 widthReads=177 widthUpdates=40082
+UIKit W2Width n=32 scale=2 layouts=10 measures=0 scrolls=1
+K1/K2 W2Width n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=53 projected=49 indexed=132 widthReads=47 widthUpdates=128
+UIKit W2Width n=1000 scale=2 layouts=10 measures=0 scrolls=1
+K1/K2 W2Width n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=100 projected=49 indexed=4004 widthReads=136 widthUpdates=3063
+UIKit W2Width n=10000 scale=2 layouts=10 measures=0 scrolls=1
+K1/K2 W2Width n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=134 projected=49 indexed=40004 widthReads=167 widthUpdates=30099
+UIKit W4Head n=32 scale=2 layouts=7 measures=0 scrolls=1
+K1/K2 W4Head n=32 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=16 projected=14 indexed=65 widthReads=12 widthUpdates=68
+UIKit W4Head n=1000 scale=2 layouts=7 measures=0 scrolls=1
+K1/K2 W4Head n=1000 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=30 projected=14 indexed=2001 widthReads=39 widthUpdates=2005
+UIKit W4Head n=10000 scale=2 layouts=7 measures=0 scrolls=1
+K1/K2 W4Head n=10000 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=40 projected=14 indexed=20001 widthReads=48 widthUpdates=20014
+UIKit W4Batch n=32 scale=2 layouts=14 measures=0 scrolls=1
+K1/K2 W4Batch n=32 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=25 projected=23 indexed=70 widthReads=15 widthUpdates=70
+UIKit W4Batch n=1000 scale=2 layouts=14 measures=0 scrolls=1
+K1/K2 W4Batch n=1000 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=43 projected=23 indexed=2006 widthReads=51 widthUpdates=2015
+UIKit W4Batch n=10000 scale=2 layouts=14 measures=0 scrolls=1
+K1/K2 W4Batch n=10000 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=57 projected=23 indexed=20006 widthReads=63 widthUpdates=20027
+UIKit W1 n=32 scale=3 layouts=15 measures=0 scrolls=5
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28 indexed=32 widthReads=22 widthUpdates=31
+UIKit W1 n=1000 scale=3 layouts=15 measures=0 scrolls=5
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28 indexed=1000 widthReads=76 widthUpdates=1001
+UIKit W1 n=10000 scale=3 layouts=15 measures=0 scrolls=5
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28 indexed=10000 widthReads=94 widthUpdates=10005
+UIKit W2 n=32 scale=3 layouts=30 measures=0 scrolls=4
+K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161 widthReads=53 widthUpdates=157
+UIKit W2 n=1000 scale=3 layouts=30 measures=0 scrolls=4
+K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001 widthReads=145 widthUpdates=4048
+UIKit W2 n=10000 scale=3 layouts=30 measures=0 scrolls=4
+K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001 widthReads=177 widthUpdates=40082
+UIKit W2Width n=32 scale=3 layouts=13 measures=0 scrolls=1
+K1/K2 W2Width n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=53 projected=49 indexed=132 widthReads=47 widthUpdates=128
+UIKit W2Width n=1000 scale=3 layouts=13 measures=0 scrolls=1
+K1/K2 W2Width n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=100 projected=49 indexed=4004 widthReads=136 widthUpdates=3063
+UIKit W2Width n=10000 scale=3 layouts=13 measures=0 scrolls=1
+K1/K2 W2Width n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=134 projected=49 indexed=40004 widthReads=167 widthUpdates=30099
+UIKit W4Head n=32 scale=3 layouts=8 measures=0 scrolls=1
+K1/K2 W4Head n=32 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=16 projected=14 indexed=65 widthReads=12 widthUpdates=68
+UIKit W4Head n=1000 scale=3 layouts=8 measures=0 scrolls=1
+K1/K2 W4Head n=1000 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=30 projected=14 indexed=2001 widthReads=39 widthUpdates=2005
+UIKit W4Head n=10000 scale=3 layouts=8 measures=0 scrolls=1
+K1/K2 W4Head n=10000 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=40 projected=14 indexed=20001 widthReads=48 widthUpdates=20014
+UIKit W4Batch n=32 scale=3 layouts=15 measures=0 scrolls=1
+K1/K2 W4Batch n=32 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=25 projected=23 indexed=70 widthReads=15 widthUpdates=70
+UIKit W4Batch n=1000 scale=3 layouts=15 measures=0 scrolls=1
+K1/K2 W4Batch n=1000 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=43 projected=23 indexed=2006 widthReads=51 widthUpdates=2015
+UIKit W4Batch n=10000 scale=3 layouts=15 measures=0 scrolls=1
+K1/K2 W4Batch n=10000 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=57 projected=23 indexed=20006 widthReads=63 widthUpdates=20027
+PixelEdge passed=15 failed=0 unknown=0
+UIKit gesture drag=1 samples=141 batches=23 reused=7 first=18 offset=820.666667
+C11 root=1 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+C11 root=2 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+==> Verifying failure propagation in an isolated fixture...
+Rejected window offscreen maximum ignored (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W2Width record 'W2Width n=32 step=4 action=-103 offset=246 content=640,3212 rows=1:1:124:96:598:-122:0/2:2:220:97:598:-26:0/3:3:317:96:598:71:0/4:4:413:97:598:167:0/5:5:510:96:598:264:0 work=1,0,19,5,5,0,0,5 stats=1,1,5,0,5,21,16,19,29,1736,5,24,6,6,8,0,0,5,3,0,1,5,0,0,1,2,0,0,0,0,0,6,6,0,99,27,24,5,8,2,2,22,80', expected 'W2Width n=32 step=4 action=-103 offset=246 content=598,3212 rows=1:1:124:96:598:-122:0/2:2:220:97:598:-26:0/3:3:317:96:598:71:0/4:4:413:97:598:167:0/5:5:510:96:598:264:0 work=1,0,19,5,5,0,0,5 stats=1,1,5,0,5,21,16,19,29,1736,5,24,6,6,8,0,0,5,3,0,1,5,0,0,1,2,0,0,0,0,0,6,6,0,99,27,24,5,8,2,2,22,80'
+Rejected window lost tied maximum (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W2Width record 'W2Width n=10000 step=7 action=-115 offset=246 content=598,965027 rows=1:1:124:96:700:-122:0/2:2:220:97:598:-26:0/3:3:317:96:598:71:0/4:4:413:97:598:167:0/5:5:510:96:598:264:0 work=1,0,22,5,5,0,0,5 stats=1,1,5,0,8,39,22,22,32,2024,8,24,6,6,8,0,0,5,6,0,1,5,0,0,2,4,0,0,0,0,0,6,6,0,30005,106,39,5,8,2,2,132,20080', expected 'W2Width n=10000 step=7 action=-115 offset=246 content=700,965027 rows=1:1:124:96:700:-122:0/2:2:220:97:598:-26:0/3:3:317:96:598:71:0/4:4:413:97:598:167:0/5:5:510:96:598:264:0 work=1,0,22,5,5,0,0,5 stats=1,1,5,0,8,39,22,22,32,2024,8,24,6,6,8,0,0,5,6,0,1,5,0,0,2,4,0,0,0,0,0,6,6,0,30005,106,39,5,8,2,2,132,20080'
+Rejected window scanned widths on scroll (exit 1): Editor passed=0 failed=1 unknown=0 width lookup outside logarithmic bound 'W2Width n=1000 step=1 action=122 offset=122 content=640,96500 rows=1:1:0:96:598:-122:0/2:2:96:97:598:-26:0/3:3:193:96:598:71:0/4:4:289:97:598:167:0/5:5:386:96:598:264:0 work=1,0,6,5,5,0,0,5 stats=1,1,5,0,2,4,9,6,14,760,2,23,6,6,7,0,0,5,0,0,1,5,0,0,0,0,0,0,0,0,0,6,6,0,1000,20,9,5,7,1,2,10000,1001'
+Rejected UIKit stale content width (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W2Width record 'W2Width n=10000 step=4 action=-103 offset=246 content=640,965124 rows=1:1:124:96:598:-122:0/2:2:220:97:598:-26:0/3:3:317:96:598:71:0/4:4:413:97:598:167:0/5:5:510:96:598:264:0 work=1,0,19,5,5,0,0,5 stats=1,1,5,0,5,21,16,19,29,1736,5,24,6,6,8,0,0,5,3,0,1,5,0,0,1,2,0,0,0,0,0,6,6,0,30003,67,24,5,8,2,2,82,20042', expected 'W2Width n=10000 step=4 action=-103 offset=246 content=598,965124 rows=1:1:124:96:598:-122:0/2:2:220:97:598:-26:0/3:3:317:96:598:71:0/4:4:413:97:598:167:0/5:5:510:96:598:264:0 work=1,0,19,5,5,0,0,5 stats=1,1,5,0,5,21,16,19,29,1736,5,24,6,6,8,0,0,5,3,0,1,5,0,0,1,2,0,0,0,0,0,6,6,0,30003,67,24,5,8,2,2,82,20042'
+Rejected missing Android SDK (exit 1): Missing Android tool: /Users/draco/Work/fluxionlab/basis/main/_build/negative.PrzI0W/absent/build-tools/35.0.0/aapt2
+Rejected zero XCTest cases (exit 1): unknown XCTest passed 0 of 0
+==> All basis CI gates passed.
+exit=0
