@@ -1,0 +1,104 @@
+python3 scripts/check-editor-coverage.py _build/hosts/editor/roundtrip.txt [1.065, 1.029, 1.041, 1.067, 1.025] 1.041
+K1 E1 passed=18 failed=0 unknown=0
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28 indexed=32 widthReads=22 widthUpdates=31
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28 indexed=1000 widthReads=76 widthUpdates=1001
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28 indexed=10000 widthReads=94 widthUpdates=10005
+K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161 widthReads=53 widthUpdates=157
+K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001 widthReads=145 widthUpdates=4048
+K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001 widthReads=177 widthUpdates=40082
+K1/K2 W2Width n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=53 projected=49 indexed=132 widthReads=47 widthUpdates=128
+K1/K2 W2Width n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=100 projected=49 indexed=4004 widthReads=136 widthUpdates=3063
+K1/K2 W2Width n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=134 projected=49 indexed=40004 widthReads=167 widthUpdates=30099
+K1/K2 W2Pixel n=32 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=57 projected=54 indexed=164 widthReads=48 widthUpdates=140
+K1/K2 W2Pixel n=1000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=110 projected=54 indexed=5004 widthReads=135 widthUpdates=3068
+K1/K2 W2Pixel n=10000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=145 projected=54 indexed=50004 widthReads=162 widthUpdates=30106
+K1/K2 W3Commit n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+K1/K2 W3Commit n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+K1/K2 W3Commit n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+K1/K2 W3Cancel n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+K1/K2 W3Cancel n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+K1/K2 W3Cancel n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+K1/K2 W3Refusal n=32 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=64 projected=60 indexed=40 widthReads=52 widthUpdates=51
+K1/K2 W3Refusal n=1000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=120 projected=60 indexed=1008 widthReads=160 widthUpdates=1041
+K1/K2 W3Refusal n=10000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=168 projected=60 indexed=10008 widthReads=196 widthUpdates=10061
+K1/K2 W4Head n=32 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=22 projected=19 indexed=65 widthReads=17 widthUpdates=68
+K1/K2 W4Head n=1000 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=40 projected=19 indexed=2001 widthReads=53 widthUpdates=2005
+K1/K2 W4Head n=10000 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=54 projected=19 indexed=20001 widthReads=65 widthUpdates=20014
+K1/K2 W4Batch n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=25 projected=23 indexed=70 widthReads=15 widthUpdates=70
+K1/K2 W4Batch n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=43 projected=23 indexed=2006 widthReads=51 widthUpdates=2015
+K1/K2 W4Batch n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=57 projected=23 indexed=20006 widthReads=63 widthUpdates=20027
+PixelEdge passed=15 failed=0 unknown=0
+Publication passed=70 failed=0 unknown=0
+K2 EditorEvent passed=3 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE EDITOR_SCROLL
+K2 EditorCommand passed=4 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE EDITOR_WINDOW
+KE-C3-01 passed=139 exits=21 failed=0 unknown=0 sources=5 timings=4 pop=1
+KE-C2-01 passed=50 exits=5 submit=1 failed=0 unknown=0 SetAt ReplaceAll Splice branch Clear+Splice
+K1/K2 E2 passed=19 duplicate=1 failed=0 unknown=0
+K2 E4 passed=14 failed=0 unknown=0 plus E1 path 2
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+K1/K2 E3 passed=45 exits=6 invalid=12 failed=0 unknown=0 composition=commit,cancel,retain
+M-02 groups=3 (E2, E4, E3)
+K2 edit teardown passed=3 failed=0 unknown=0
+M-01 groups=3 (identity, rejection and exit, protocol and work)
+
+W1 n=32 step=0 action=-1 offset=0 => W1 n=32 step=0 action=-1 offset=1 rc 1 Editor passed=0 failed=1 unknown=0 unexpected W1 record 'W1 n=32 step=0 action=-1 offset=1 content=640,3088 rows=1:1:0:96:640:0/2:2:96:97:640:96/3:3:193:96:640:193/4:4:289:97:640:289 work=1,0,5,4,4,0,0,4 stats=1,0,4,0,1,0,6,5,11,576,1,20,5,5,6,0,0,4,0,0,1,4,0,0,0,0,0,0,0,0,0,5,5,0,32,6,4,4,6,1,1,3,31', expected 'W1 n=3
+python3 scripts/check-frame-coverage.py _build/hosts/counter/roundtrip.txt 1 [0.685, 0.69, 0.713, 0.7, 0.697] 0.697
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+S1 passed=10 failed=0 unknown=0
+S2 passed=6 failed=0 unknown=0
+S3 passed=7 failed=0 unknown=0
+S4 passed=9 failed=0 unknown=0
+S5 passed=7 failed=0 unknown=0
+FR02 passed=176 failed=0 unknown=0
+FR03 passed=4 failed=0 unknown=0
+
+S3 root=1 row=0 value=1 => S3 root=1 row=0 value=2 rc 1 unexpected S3 row: S3 root=1 row=0 value=2 tint=1 base=2 measured=2 retired=1 freed=1 stats=1,2,2,2,2,1,7,4,5,304,2,7,2,3,3,0,0 expected [1, 1, 2, 2, 1, 1, 1, 2, 2, 2, 2, 1, 7, 4, 5, 304, 2, 7, 2, 3, 3, 0, 0]
+
+python3 scripts/check-editor-coverage.py _build/hosts/editor/roundtrip.txt [1.158, 1.064, 1.093, 1.06, 1.109] 1.093
+K1 E1 passed=18 failed=0 unknown=0
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28 indexed=32 widthReads=22 widthUpdates=31
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28 indexed=1000 widthReads=76 widthUpdates=1001
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28 indexed=10000 widthReads=94 widthUpdates=10005
+K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161 widthReads=53 widthUpdates=157
+K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001 widthReads=145 widthUpdates=4048
+K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001 widthReads=177 widthUpdates=40082
+K1/K2 W2Width n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=53 projected=49 indexed=132 widthReads=47 widthUpdates=128
+K1/K2 W2Width n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=100 projected=49 indexed=4004 widthReads=136 widthUpdates=3063
+K1/K2 W2Width n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=134 projected=49 indexed=40004 widthReads=167 widthUpdates=30099
+K1/K2 W2Pixel n=32 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=57 projected=54 indexed=164 widthReads=48 widthUpdates=140
+K1/K2 W2Pixel n=1000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=110 projected=54 indexed=5004 widthReads=135 widthUpdates=3068
+K1/K2 W2Pixel n=10000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=145 projected=54 indexed=50004 widthReads=162 widthUpdates=30106
+K1/K2 W3Commit n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+K1/K2 W3Commit n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+K1/K2 W3Commit n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+K1/K2 W3Cancel n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+K1/K2 W3Cancel n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+K1/K2 W3Cancel n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+K1/K2 W3Refusal n=32 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=64 projected=60 indexed=40 widthReads=52 widthUpdates=51
+K1/K2 W3Refusal n=1000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=120 projected=60 indexed=1008 widthReads=160 widthUpdates=1041
+K1/K2 W3Refusal n=10000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=168 projected=60 indexed=10008 widthReads=196 widthUpdates=10061
+K1/K2 W4Head n=32 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=22 projected=19 indexed=65 widthReads=17 widthUpdates=68
+K1/K2 W4Head n=1000 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=40 projected=19 indexed=2001 widthReads=53 widthUpdates=2005
+K1/K2 W4Head n=10000 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=54 projected=19 indexed=20001 widthReads=65 widthUpdates=20014
+K1/K2 W4Batch n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=25 projected=23 indexed=70 widthReads=15 widthUpdates=70
+K1/K2 W4Batch n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=43 projected=23 indexed=2006 widthReads=51 widthUpdates=2015
+K1/K2 W4Batch n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=57 projected=23 indexed=20006 widthReads=63 widthUpdates=20027
+PixelEdge passed=15 failed=0 unknown=0
+Publication passed=70 failed=0 unknown=0
+K2 EditorEvent passed=3 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE EDITOR_SCROLL
+K2 EditorCommand passed=4 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE EDITOR_WINDOW
+KE-C3-01 passed=139 exits=21 failed=0 unknown=0 sources=5 timings=4 pop=1
+KE-C2-01 passed=50 exits=5 submit=1 failed=0 unknown=0 SetAt ReplaceAll Splice branch Clear+Splice
+K1/K2 E2 passed=19 duplicate=1 failed=0 unknown=0
+K2 E4 passed=14 failed=0 unknown=0 plus E1 path 2
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+K1/K2 E3 passed=45 exits=6 invalid=12 failed=0 unknown=0 composition=commit,cancel,retain
+M-02 groups=3 (E2, E4, E3)
+K2 edit teardown passed=3 failed=0 unknown=0
+M-01 groups=3 (identity, rejection and exit, protocol and work)
+
+E1 path=0 step=0 action=0 keys=65,66,67 => E1 path=0 step=0 action=0 keys=65,66,66 rc 1 Editor passed=0 failed=1 unknown=0 unexpected E1 record 'E1 path=0 step=0 action=0 keys=65,66,66 shown=65,66,67 base=1 edit=0,0,0,-1,-1,0, work=1,4,3,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0', expected 'E1 path=0 step=0 action=0 keys=65,66,67 shown=65,66,67 base=1 edit=0,0,0,-1,-1,0, work=1,4,3,0,
+W2 n=32 step=3 offset 246 => 222 rc=1
+Editor passed=0 failed=1 unknown=0 unexpected W2 record 'W2 n=32 step=3 action=-102 offset=222 content=640,3212 rows=1:1:124:96:640:-122:0/2:2:220:97:640:-26:0/3:3:317:96:640:71:0/4:4:413:97:640:167:0/5:5:510:96:640:264:0 work=1,0,18,5,5,0,0,5 stats=1,1,5,0,4,15,14,18,28,1640,4,24,6,6,8,0,0,5,2,0,1,5,0,0,1,1,0,0,0,0,0,6,6,0,98,22,19,5,8,2,2,17,74', expected 'W2 n=32 step=3 action=-102 offset=246 c

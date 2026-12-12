@@ -1,0 +1,6 @@
+./_build/native/debug/test/fluxionlab/layout/layout.blackbox_test.exe baseline_test.mbt:0-4
+[fluxionlab/layout] test baseline_test.mbt:39 ("font change in a fixed text boundary updates the parent baseline before committing") ok
+[fluxionlab/layout] test baseline_test.mbt:173 ("changed and cleared baselines cross nested boundaries to flex and grid peers in the same frame") ok
+[fluxionlab/layout] test baseline_test.mbt:201 ("nested flex, block and grid baseline changes in both directions match cold layout") ok
+[fluxionlab/layout] test baseline_test.mbt:228 ("two changed text boundaries share a parent solve and stop at its stable exported baseline") ok
+Total tests: 4, passed: 4, failed: 0.
