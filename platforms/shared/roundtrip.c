@@ -747,12 +747,12 @@ static void ownership_replay(void) {
 }
 
 // Exercise real native measurement at the signed wire boundary.
-typedef struct { int32_t token; int applied, retired; } Boundary;
+typedef struct { int32_t token; int applied, retired; const BasisShape *metric; } Boundary;
 
 static BasisShape boundary_measure(void *context, const uint16_t *text, int32_t length, double size) {
     Boundary *b = context;
     assert(length && text && size == 36);
-    return (BasisShape){b->token, 20, 36, 20};
+    return b->metric ? *b->metric : (BasisShape){b->token, 20, 36, 20};
 }
 
 static void boundary_release(void *context, int32_t token) {
@@ -765,6 +765,11 @@ static int boundary_apply(void *context, const BasisBatch *batch) {
     Boundary *b = context;
     assert(batch->views[BASIS_LABEL].paragraph == b->token && b->token > 0);
     assert(!batch->views[BASIS_COLUMN].paragraph && !batch->views[BASIS_BUTTON].paragraph);
+    if (b->metric) {
+        BasisView label = batch->views[BASIS_LABEL];
+        assert(label.width == .5 && label.height == .5);
+        assert(label.y + label.height == batch->views[BASIS_BUTTON].y);
+    }
     b->applied++;
     return 1;
 }
@@ -779,6 +784,94 @@ static void paragraph_limits(void) {
         assert(basis_tick(&h) == (ids[i] > 0));
         assert(b.applied == (ids[i] > 0) && h.base == (unsigned)b.applied);
         assert(!b.retired && basis_close(&h) && b.retired == b.applied);
+    }
+    // A positive subpixel line can take the minimum size. Invalid metrics
+    // still fail before any mutation, and retire the returned token once.
+    const BasisShape metrics[] = {
+        {1, .125, .125, .1}, {1, -1, 2, 1}, {1, 0, 0, 0}, {1, 0, 1, 2},
+        {1, 1, 1, -1}, {1, NAN, 1, 1}, {1, INFINITY, 1, 1}
+    };
+    for (size_t i = 0; i < ROWS(metrics); i++) {
+        Boundary b = {.token = 1, .metric = &metrics[i]};
+        BasisHost h = {.context = &b, .measure = boundary_measure, .release = boundary_release,
+                       .apply = boundary_apply};
+        assert(basis_open(&h, 320, 480, 2));
+        assert(basis_tick(&h) == (i == 0));
+        assert(b.applied == (i == 0) && h.base == (unsigned)b.applied);
+        assert(basis_close(&h) && b.retired == 1);
+    }
+}
+
+static BasisShape caption_measure(void *context, const uint16_t *text, int32_t n, double size) {
+    BasisShape shape = measure(context, text, n, size);
+    for (size_t i = 0; i < ROWS(captions); i++)
+        if (n == 1 && text[0] == captions[i][0]) shape.width = captions[i][1] / 8.0;
+    return shape;
+}
+
+static void caption_recovery(void) {
+    for (size_t i = 0; i < ROWS(captions); i++) {
+        uint16_t unit = (uint16_t)captions[i][0];
+        Witness old, ref, next;
+        Witness *pair[] = {&old, &ref};
+        for (size_t k = 0; k < ROWS(pair); k++) {
+            Witness *w = pair[k];
+            start(w);
+            w->host.measure = caption_measure;
+            w->reject = !k;
+            assert(basis_press(&w->host) && basis_send(&w->host, BASIS_TINT, NULL, 0));
+            assert(basis_tick(&w->host) == !!k);
+            if (!k) {
+                assert(w->host.base == 1 && !w->tinted && !w->freed && w->retired == 1);
+                visible(w, journey[0][BASIS_ROOT]);
+            }
+            assert(basis_send(&w->host, BASIS_CAPTION, &unit, 1) && basis_tick(&w->host));
+            assert(w->host.sequence == 3 && w->tinted && w->order == 23);
+            assert(w->pool[w->shown].length == 1 && w->pool[w->shown].units[0] == unit);
+            assert(w->views[BASIS_LABEL].width == (captions[i][1] < 4 ? .5 : 1.));
+        }
+        Snapshot expected = snapshot(&ref);
+        compare(&old, &expected);
+        assert(old.host.base == 2 && old.freed == 2 && old.submissions == 3);
+        assert(basis_tick(&old.host) && old.submissions == 3 && old.host.base == 2);
+        for (size_t k = 0; k < ROWS(pair); k++) {
+            Witness *w = pair[k];
+            assert(basis_send(&w->host, BASIS_SHARE, NULL, 0) && basis_tick(&w->host));
+            assert(basis_viewport(&w->host, 320, 480, 1) && basis_tick(&w->host));
+            assert(w->views[BASIS_LABEL].width == 1 && w->title == w->shown);
+        }
+        int draw = old.title;
+        old.pool[draw].draws++;
+        prepare(&next);
+        next.host.measure = caption_measure;
+        assert(basis_replace(&old.host, &next.host, 320, 480, 4));
+        old.title = old.shown = 0;
+        collect(&old, draw);
+        assert(old.pool[draw].length && !old.pool[draw].live);
+        assert(basis_tick(&next.host) && next.host.base == 1 && next.title == 1);
+        assert(next.views[BASIS_LABEL].width == (captions[i][1] < 2 ? .25 : 1.));
+        assert(basis_viewport(&ref.host, 320, 480, 4) && basis_tick(&ref.host));
+        expected = snapshot(&ref);
+        expected.views[BASIS_LABEL].paragraph = 1;
+        compare(&next, &expected);
+        old.pool[draw].draws--;
+        collect(&old, draw);
+        detach(&old);
+        int solves = basis_stat(next.host.instance, BASIS_SOLVES);
+        int commands = basis_stat(next.host.instance, BASIS_COMMANDS);
+        assert(basis_send(&next.host, BASIS_TINT, NULL, 0) && basis_tick(&next.host));
+        assert(!next.tinted && basis_stat(next.host.instance, BASIS_SOLVES) == solves);
+        assert(basis_stat(next.host.instance, BASIS_COMMANDS) == commands + 1);
+        assert(basis_press(&next.host) && basis_tick(&next.host));
+        assert(next.host.sequence == 6 && next.title == next.shown);
+        assert(basis_stat(next.host.instance, BASIS_BUILDS) == 1);
+        char digits[8];
+        int n = snprintf(digits, sizeof digits, "%d", recovery[1][BASIS_ROOT]);
+        assert(next.pool[next.shown].length == n);
+        for (int j = 0; j < n; j++) assert(next.pool[next.shown].units[j] == digits[j]);
+        finish(&next);
+        finish(&ref);
+        printf("FR03 root=%d row=%zu unit=%u\n", BASIS_ROOT, i, (unsigned)unit);
     }
 }
 
@@ -1018,6 +1111,7 @@ static void first_attachments(void) {
 }
 
 int main(void) {
+    caption_recovery();
     first_attachments();
     bounded_callback_replay();
     paragraph_limits();

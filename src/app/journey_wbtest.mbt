@@ -191,3 +191,8 @@ let attachments : Array[(Int32, Int32, Int32, Int32)] = [
   (5, 6, 0, 1),
   (9, 11, 0, 0),
 ]
+
+///|
+/// FR-03. BMP code point and synthetic advance in eighths of a logical unit.
+/// The platform hosts measure the same strings with their own fonts.
+let captions : Array[(Int32, Int32)] = [(8203, 0), (8205, 1), (10, 0), (65, 8)]

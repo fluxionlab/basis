@@ -53,6 +53,9 @@ expect_failure 'release during final draw' 1 'unexpected S5' \
 sed '/^FR02 root=2 row=3 abort=1 /s/accepted=[0-9]*/accepted=0/' observed.txt > incomplete.txt
 expect_failure 'wrong attachment source mask' 1 'wrong or incomplete FR02' \
     python3 scripts/check-frame-coverage.py incomplete.txt
+sed '/^FR03 root=2 row=1 /d' observed.txt > incomplete.txt
+expect_failure 'missing narrow caption' 1 'wrong or incomplete FR03' \
+    python3 scripts/check-frame-coverage.py incomplete.txt
 cp platforms/shared/basis.h original.h
 sed 's/BASIS_STRUCTURE }/BASIS_STRUCTURE, BASIS_UNKNOWN }/' original.h > platforms/shared/basis.h
 expect_failure 'unmatched wire command' 1 'unknown or mismatched protocol' \

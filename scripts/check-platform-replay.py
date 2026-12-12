@@ -5,7 +5,9 @@ import sys
 
 archive, platform, root = sys.argv[1:]
 expected = {}
-for line in Path(archive).read_text().splitlines():
+archive_rows = Path(archive).read_text().splitlines()
+platform_rows = Path(platform).read_text().splitlines()
+for line in archive_rows:
     if not line.startswith("S"):
         continue
     header = re.match(rf"S([1-5]) root={root} (?:retry=([01]) )?row=(\d+) ", line)
@@ -23,7 +25,7 @@ for line in Path(archive).read_text().splitlines():
     expected[key] = (measured, retired, int(fields["freed"]), counts)
 
 seen = set()
-for line in Path(platform).read_text().splitlines():
+for line in platform_rows:
     if not line.startswith("Basis trace ") or " step=" in line:
         continue
     match = re.fullmatch(
@@ -46,3 +48,7 @@ for line in Path(platform).read_text().splitlines():
 if not expected or seen != set(expected):
     sys.exit(f"missing platform recovery rows: {set(expected) - seen}")
 print(f"Platform recovery root={root} passed={len(seen)} failed=0 unknown=0")
+captions = sorted(line for line in archive_rows if line.startswith("FR03 "))
+if not captions or sorted(line for line in platform_rows if line.startswith("FR03 ")) != captions:
+    sys.exit("wrong or incomplete platform FR03 captions")
+print(f"Platform FR03 root={root} passed={len(captions)} failed=0 unknown=0")

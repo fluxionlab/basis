@@ -92,7 +92,7 @@ pub fn mount(
     (build(rt), color, caption)
   })
   guard create_nodes(
-      tree, owner, width, height, scheduler, counts, caption, component,
+      tree, owner, width, height, scale, scheduler, counts, caption, component,
     )
     is Some(nodes) else {
     scope.dispose()
@@ -152,11 +152,21 @@ fn root_style(width : Double, height : Double) -> @layout.BoxStyle {
 }
 
 ///|
+/// A valid run can have zero advance or round to zero on the pixel grid.
+/// Size its view in layout so centering, sibling edges and the committed
+/// frame all agree. Keep the paragraph and its actual metrics unchanged.
+fn label_style(scale : Double) -> @layout.BoxStyle {
+  let pixel = @layout.px(1.0 / scale)
+  @layout.BoxStyle::default().with_min_width(pixel).with_min_height(pixel)
+}
+
+///|
 fn create_nodes(
   tree : @layout.LayoutEngine,
   owner : @delta.OwnerScope,
   width : Double,
   height : Double,
+  scale : Double,
   scheduler : @delta.QueueScheduler,
   counts : Counters,
   caption : @delta.Atom[String?],
@@ -168,7 +178,13 @@ fn create_nodes(
     owner~,
   )
   let font = @layout.TextStyle::new(font_size=36.0)
-  let label = tree.create_text_node("", text_style=font, user_tag=2UL, owner~)
+  let label = tree.create_text_node(
+    "",
+    text_style=font,
+    style=label_style(scale),
+    user_tag=2UL,
+    owner~,
+  )
   let button = tree.create_node(style=button_style(false), user_tag=3UL, owner~)
   guard tree.is_alive(root) &&
     tree.is_alive(label) &&
@@ -206,7 +222,8 @@ pub fn App::resize(
     return false
   }
   if self.scale != scale && self.current.label {
-    guard self.tree.invalidate_text_measurement(self.nodes[1]) else {
+    guard self.tree.set_style(self.nodes[1], label_style(scale)) &&
+      self.tree.invalidate_text_measurement(self.nodes[1]) else {
       return false
     }
   }
@@ -245,6 +262,7 @@ pub fn App::reconnect(
       self.owner,
       width,
       height,
+      scale,
       self.scheduler,
       self.counts,
       self.caption,

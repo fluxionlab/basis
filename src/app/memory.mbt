@@ -151,6 +151,13 @@ impl @layout.TextMeasurer for Memory with fn measure(self, text, style, _, _) {
     return @layout.TextMeasureResult::empty()
   }
   let (width, height, baseline) = (self.metric)(text, style.font_size())
+  // Match basis_shape before layout can sanitize invalid values to zero.
+  guard @layout.Size::try_new(width, height) is Some(size) &&
+    height > 0.0 &&
+    baseline >= 0.0 &&
+    baseline <= height else {
+    return @layout.TextMeasureResult::empty()
+  }
   self.measured += 1
   // A detached tree entry can still be in the same pool while displayed
   // or drawn. Reacquire that exact object before its last user drains.
@@ -167,7 +174,7 @@ impl @layout.TextMeasurer for Memory with fn measure(self, text, style, _, _) {
     self.pool[token] = { text, tree: true, draws: 0, }
   }
   @layout.TextMeasureResult::new(
-    size=@layout.Size::new(width, height),
+    size~,
     first_baseline=baseline,
     last_baseline=baseline,
     line_count=1,

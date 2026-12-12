@@ -43,7 +43,7 @@ public final class CounterTest {
         TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         paint.setTextSize((float) (36 * scale));
         paint.setColor(tinted ? Color.BLUE : Color.BLACK);
-        int width = (int) Math.ceil(Layout.getDesiredWidth(text, paint));
+        int width = Math.max(1, (int) Math.ceil(Layout.getDesiredWidth(text, paint)));
         return StaticLayout.Builder.obtain(text, 0, text.length(), paint, width).build();
     }
 
@@ -709,6 +709,92 @@ public final class CounterTest {
         assertEquals(3, h.freed);
         assertEquals(0, h.resources.size());
         assertTrue(h.drawings.isEmpty());
+    }
+
+    @Test public void captionRecovery() {
+        try (ActivityScenario<CounterActivity> app = ActivityScenario.launch(CounterActivity.class)) {
+            await(app, h -> h.label.draws > 0);
+            app.onActivity(a -> {
+                FrameLayout root = a.host.screen;
+                a.host.stop();
+                int row = 0;
+                for (int[] sample : Journey.CAPTIONS) {
+                    String value = Character.toString((char) sample[0]);
+                    FaultHost h = mount(root), r = mount(root);
+                    Label label = h.label;
+                    StaticLayout shown = label.paragraph;
+                    h.reject = true;
+                    for (Host host : new Host[]{h, r}) {
+                        event(host, 1);
+                        event(host, 3);
+                    }
+                    assertFalse(h.flush());
+                    assertTrue(r.flush());
+                    assertSame(shown, label.paragraph);
+                    assertTrue(h.pending);
+                    assertEquals(1, h.commits);
+                    h.reject = false;
+                    for (Host host : new Host[]{h, r}) {
+                        assertTrue(host.event(4, value));
+                        assertTrue(host.flush());
+                    }
+                    assertSame(label, h.label);
+                    assertEquals(2, h.commits);
+                    assertEquals(3, h.stat(h.generation, 1));
+                    assertEquals(2, h.freed);
+                    assertFalse(h.pending);
+                    layout(h.screen, h.screen.getWidth(), h.screen.getHeight());
+                    compare(h, r);
+                    assertEquals(value, label.paragraph.getText().toString());
+                    assertEquals(value, label.getContentDescription().toString());
+                    assertEquals(Color.BLUE, label.paragraph.getPaint().getColor());
+                    assertEquals(expected(value, h.scale, true).getWidth(), label.getWidth());
+                    assertTrue(raster(label, null).sameAs(raster(label, expected(value, h.scale, true))));
+                    assertTrue(h.flush());
+                    assertEquals(3, h.calls);
+                    assertFalse(h.pending);
+                    for (Host host : new Host[]{h, r}) {
+                        event(host, 10);
+                        assertTrue(host.flush());
+                    }
+                    StaticLayout late = h.title;
+                    assertSame(label.paragraph, late);
+                    h.beginDraw(late);
+                    FaultHost next = new FaultHost(h.screen);
+                    next.inherit(h);
+                    assertTrue(next.flush());
+                    assertEquals(h.measured, h.retired);
+                    assertEquals(2, h.freed);
+                    assertNull(label.paragraph);
+                    assertEquals(1, next.measured);
+                    assertNotSame(late, next.label.paragraph);
+                    assertSame(next.title, next.label.paragraph);
+                    assertEquals(value, next.button.getText().toString());
+                    layout(next.screen, next.screen.getWidth(), next.screen.getHeight());
+                    compare(next, r);
+                    h.endDraw(late);
+                    assertEquals(3, h.freed);
+                    int solves = next.stat(next.generation, 4), writes = next.writes;
+                    event(next, 3);
+                    assertTrue(next.flush());
+                    assertFalse(next.tinted);
+                    assertEquals(solves, next.stat(next.generation, 4));
+                    assertEquals(writes, next.writes);
+                    event(next, 1);
+                    assertTrue(next.flush());
+                    assertEquals(6, next.stat(next.generation, 1));
+                    assertEquals(1, next.stat(next.generation, 0));
+                    assertEquals(Integer.toString(Journey.RECOVERY[1][BuildConfig.ROOT]),
+                            next.label.paragraph.getText().toString());
+                    finish(r);
+                    finish(next);
+                    assertEquals(next.measured, next.freed);
+                    Log.i("Basis", "FR03 root=" + BuildConfig.ROOT + " row=" + row++ + " unit=" + sample[0]);
+                }
+                assertEquals(0, a.host.sessions());
+                assertEquals(0, root.getChildCount());
+            });
+        }
     }
 
     @Test public void replayRecovery() {

@@ -107,6 +107,118 @@
     return host;
 }
 
+- (void)checkCaption:(FaultController *)h reference:(FaultController *)r value:(NSString *)value {
+    XCTAssertTrue(CGRectEqualToRect(h.column.frame, r.column.frame));
+    XCTAssertTrue(CGRectEqualToRect(h.label.frame, r.label.frame));
+    XCTAssertTrue(CGRectEqualToRect(h.button.frame, r.button.frame));
+    XCTAssertEqualObjects(h.column.subviews, (@[h.label, h.button]));
+    XCTAssertEqualObjects(h.label.paragraph.text, value);
+    XCTAssertEqualObjects(h.label.accessibilityLabel, value);
+    XCTAssertTrue(h.label.tinted);
+    [h.view layoutIfNeeded];
+    [h.label.layer displayIfNeeded];
+    XCTAssertGreaterThan(h.label.draws, 0);
+    CGFloat width = CTLineGetTypographicBounds(h.label.paragraph.line, NULL, NULL, NULL);
+    if ([value isEqual:@"A"]) {
+        XCTAssertGreaterThan(width, 0);
+        [self checkLabel:h.label value:value tinted:YES];
+        return;
+    }
+    // The visible background must be clear of the previous digits. A blank
+    // run has no glyph with which to distinguish ink, so check the property.
+    XCTAssertEqual(width, 0);
+    XCTAssertEqualWithAccuracy(h.label.bounds.size.width * h.view.traitCollection.displayScale, 1, .0001);
+    // Read exactly the single physical column. PNGs can differ in their
+    // color profile, or round the fractional point extent up to two pixels.
+    CGFloat scale = h.view.traitCollection.displayScale;
+    size_t height = (size_t)llround(h.label.bounds.size.height * scale);
+    CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+    CGContextRef pixels = CGBitmapContextCreate(NULL, 1, height, 8, 4, space,
+                                                kCGImageAlphaPremultipliedLast);
+    CGColorSpaceRelease(space);
+    XCTAssertNotEqual(pixels, NULL);
+    if (!pixels) return;
+    CGContextScaleCTM(pixels, scale, scale);
+    [h.label.layer renderInContext:pixels];
+    const uint8_t *bytes = CGBitmapContextGetData(pixels);
+    for (size_t j = 0; j < height * 4; j++) XCTAssertEqual(bytes[j], 255);
+    CGContextRelease(pixels);
+}
+
+- (void)testCaptionRecovery {
+    for (int i = 0; i < ROWS(captions); ++i) {
+        unichar unit = captions[i][0];
+        NSString *value = [NSString stringWithCharacters:&unit length:1];
+        FaultController *h = [self mount], *r = [self mount];
+        CounterLabel *label = h.label;
+        Paragraph *shown = label.paragraph;
+        [label.layer displayIfNeeded];
+        h.reject = YES;
+        for (FaultController *host in @[h, r]) {
+            [self event:BASIS_PRESS host:host];
+            [host tint];
+        }
+        XCTAssertFalse([h flush]);
+        XCTAssertTrue([r flush]);
+        XCTAssertTrue(h.scheduled);
+        XCTAssertEqual(label.paragraph, shown);
+        XCTAssertEqual(h.commits, 1u);
+        h.reject = NO;
+        for (FaultController *host in @[h, r]) {
+            XCTAssertTrue([host send:BASIS_CAPTION caption:value]);
+            XCTAssertTrue([host flush]);
+        }
+        XCTAssertEqual(h.label, label);
+        XCTAssertEqual(h.commits, 2u);
+        XCTAssertEqual([h stat:BASIS_INPUTS], 3);
+        XCTAssertEqual(h.freed, 2u);
+        XCTAssertFalse(h.scheduled);
+        [self checkCaption:h reference:r value:value];
+        XCTAssertTrue([h flush]);
+        XCTAssertEqual(h.calls, 3);
+        XCTAssertFalse(h.scheduled);
+        [self event:BASIS_SHARE host:h];
+        XCTAssertTrue([h flush]);
+        Paragraph *late = h.sharedTitle;
+        XCTAssertEqual(late, label.paragraph);
+        XCTAssertTrue([h beginDraw:late]);
+        FaultController *next = [FaultController new];
+        XCTAssertTrue([next inheritSession:h]);
+        next.view.frame = h.view.frame;
+        [next beginAppearanceTransition:YES animated:NO];
+        [h.view.window addSubview:next.view];
+        [h.view removeFromSuperview];
+        [next endAppearanceTransition];
+        XCTAssertEqual(h.measured, h.retired);
+        XCTAssertEqual(h.freed, 2u);
+        XCTAssertNil(label.paragraph);
+        XCTAssertEqual(next.measured, 1);
+        XCTAssertNotEqual(late, next.label.paragraph);
+        XCTAssertEqual(next.sharedTitle, next.label.paragraph);
+        XCTAssertEqualObjects(next.button.currentTitle, value);
+        [self checkCaption:next reference:r value:value];
+        XCTAssertTrue([h endDraw:late]);
+        XCTAssertEqual(h.freed, 3u);
+        int solves = [next stat:BASIS_SOLVES];
+        NSUInteger writes = next.frameWrites;
+        [next tint];
+        XCTAssertTrue([next flush]);
+        XCTAssertFalse(next.label.tinted);
+        XCTAssertEqual([next stat:BASIS_SOLVES], solves);
+        XCTAssertEqual(next.frameWrites, writes);
+        [self event:BASIS_PRESS host:next];
+        XCTAssertTrue([next flush]);
+        XCTAssertEqual([next stat:BASIS_INPUTS], 6);
+        XCTAssertEqual([next stat:BASIS_BUILDS], 1);
+        [next.label.layer displayIfNeeded];
+        [self checkLabel:next.label value:@(recovery[1][BASIS_ROOT]).stringValue tinted:NO];
+        [self finish:r];
+        [self finish:next];
+        XCTAssertEqual(next.freed, next.measured);
+        NSLog(@"FR03 root=%d row=%d unit=%d", BASIS_ROOT, i, unit);
+    }
+}
+
 - (void)testScheduledRecovery {
     FaultController *host = [self mount];
     host.reject = YES;

@@ -238,3 +238,12 @@ for line in log.splitlines():
 if sorted(actual) != expected:
     sys.exit(f'wrong or incomplete FR02 attachment coverage: {set(expected) - set(actual)}')
 print(f'FR02 passed={len(actual) * len(events)} failed=0 unknown=0')
+
+# FR-03. Preserve the independent counterexample set, including its ordinary
+# positive control. Each replay prints only after the replacement pool drains.
+expected = [f"FR03 root={root} row={row} unit={ord(char)}" for root in roots
+            for row, char in enumerate("\u200b\u200d\nA")]
+actual = [line for line in log.splitlines() if line.startswith("FR03 ")]
+if sorted(actual) != sorted(expected):
+    sys.exit(f"wrong or incomplete FR03 captions: {actual}")
+print(f"FR03 passed={len(actual)} failed=0 unknown=0")
