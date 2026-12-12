@@ -233,7 +233,7 @@ fn check_window_layout(app : App, list : EditorList) -> Bool {
   })
   guard full.set_children(column, nodes) else { return false }
   let measure = @layout.VirtualTextMeasurer::new()
-  ignore(full.compute(column, 320, 120, measure, scale_factor=2))
+  ignore(full.compute(column, 320, 120, measure, scale_factor=app.scale))
   let same = fn(node, other) {
     let a = tree.committed_frame(node).unwrap()
     let b = full.committed_frame(other).unwrap()

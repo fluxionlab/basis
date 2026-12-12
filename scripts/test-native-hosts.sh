@@ -57,6 +57,7 @@ for name in editor counter pairs; do
             bash scripts/test-ios.sh "$out/button_native.c" 3 | tee "$out/ios.txt"
             python3 scripts/check-editor-handover.py "$out/ios.txt"
             python3 scripts/check-editor-platform.py "$out/roundtrip.txt" "$out/ios.txt"
+            python3 scripts/check-editor-coverage.py --ios "$out/ios.txt"
         fi
         if [[ ${BASIS_ANDROID:-} == required ]]; then
             bash scripts/build-android.sh editor test

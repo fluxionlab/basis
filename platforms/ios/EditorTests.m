@@ -39,7 +39,7 @@
     XCTAssertNotNil(self.window);
 }
 
-- (FaultEditors *)mount:(FaultEditors *)old {
+- (FaultEditors *)mount:(FaultEditors *)old scale:(CGFloat)scale {
     FaultEditors *h = [FaultEditors new];
     if (old) {
         XCTAssertTrue([h inheritSession:old]);
@@ -50,10 +50,200 @@
         self.identities = [NSMutableDictionary dictionary];
     }
     h.view.frame = CGRectMake(0, 0, 320, 120);
+    if (scale) h.view.traitOverrides.displayScale = scale;
     [h beginAppearanceTransition:YES animated:NO];
     [self.window addSubview:h.view];
     [h endAppearanceTransition];
     return h;
+}
+
+- (FaultEditors *)mount:(FaultEditors *)old {
+    return [self mount:old scale:0];
+}
+
+// Use actual UIView conversion for the screen position. The coordinator's
+// frame remains in the parent's unscrolled coordinate system.
+- (NSInteger)pixels:(CGFloat)value scale:(CGFloat)scale {
+    NSInteger pixels = lround(value*scale);
+    XCTAssertEqualWithAccuracy(value*scale, pixels, 1e-6);
+    return pixels;
+}
+
+- (void)windowReplay:(int)n scale:(CGFloat)override weak:(NSHashTable *)weak {
+    XCTAssertTrue(basis_editor_fixture(0, n));
+    FaultEditors *h = [self mount:nil scale:override];
+    EditorColumn *column = h.editors;
+    UIScrollView *scroll = column.scrollView;
+    XCTAssertNotNil(scroll);
+    XCTAssertEqual(h.column, scroll);
+    XCTAssertEqual(scroll.delegate, column);
+    XCTAssertTrue(scroll.scrollEnabled && scroll.panGestureRecognizer.enabled);
+    XCTAssertEqual(scroll.decelerationRate, UIScrollViewDecelerationRateNormal);
+    CGFloat scale = scroll.traitCollection.displayScale;
+    XCTAssertEqual(scale, override ?: self.window.traitCollection.displayScale);
+    [weak addObject:h];
+    [weak addObject:scroll];
+    [weak addObject:column];
+    NSDictionary *prior = @{};
+    NSUInteger reuse = 0;
+    int tag = 0;
+    uint32_t generation = 0;
+    for (int step = 0; step < ROWS(w1); ++step) {
+        int action = w1[step];
+        if (action >= 0) {
+            scroll.contentOffset = CGPointMake(0, action/2.0);
+            XCTAssertTrue(h.scheduled);
+        } else if (action == -2) {
+            EditorValue late = e3_samples[4];
+            late.text[0] = 0x65e7;
+            XCTAssertFalse([h sendSnapshot:&late generation:generation tag:tag]);
+        } else {
+            XCTAssertEqual(action, -1);
+        }
+        if (step) XCTAssertTrue([h flush]);
+        [h.view layoutIfNeeded];
+        [column layoutIfNeeded];
+        XCTAssertTrue(basis_editor_fixture(h.instance, 90));
+        XCTAssertLessThanOrEqual(h.calls, 1);
+        XCTAssertEqual(column.subviews.count, [h stat:EDITOR_COUNT]);
+        XCTAssertEqual(column.mounts, [h stat:EDITOR_MOUNTS]);
+        XCTAssertEqual(column.removals, [h stat:EDITOR_DISPOSALS]);
+        XCTAssertEqual(column.superview, scroll);
+        XCTAssertTrue(CGRectEqualToRect(scroll.frame, h.view.bounds));
+        XCTAssertTrue(CGPointEqualToPoint(scroll.bounds.origin, scroll.contentOffset));
+        XCTAssertEqual(scroll.bounds.origin.x, 0);
+        XCTAssertTrue(CGSizeEqualToSize(scroll.contentSize, column.contentSize));
+        XCTAssertTrue(CGRectEqualToRect(column.frame, ((CGRect){CGPointZero, scroll.contentSize})));
+        XCTAssertEqual(column.corrections, 0);
+        XCTAssertEqual(column.drags + column.coastSamples + column.coastBatches + column.coastEnds, 0);
+        NSMutableArray *rows = [NSMutableArray array];
+        NSMutableDictionary *next = [NSMutableDictionary dictionary];
+        NSUInteger rebound = 0;
+        int first = 0;
+        for (int i = 0; i < column.subviews.count; ++i) {
+            BasisEditorField *field = column.subviews[i];
+            [weak addObject:field];
+            [self checkField:field host:h offset:EDITOR_ROW + i * EDITOR_STRIDE];
+            XCTAssertTrue([field.allTargets containsObject:field]);
+            XCTAssertEqual(field.text.length, 0);
+            XCTAssertFalse(field.isFirstResponder || field.markedTextRange);
+            if (!step && !i) {
+                tag = (int)field.tag;
+                generation = field.generation;
+            }
+            if (prior[@(field.tag)]) XCTAssertEqual(prior[@(field.tag)], field);
+            else if ([prior.allValues containsObject:field]) ++rebound;
+            next[@(field.tag)] = field;
+            CGRect box = field.frame;
+            CGRect onScreen = [field convertRect:field.bounds toView:h.view];
+            XCTAssertEqual(box.origin.x, 0);
+            XCTAssertEqual(onScreen.origin.x, 0);
+            XCTAssertEqual([self pixels:box.size.width scale:scale], [self pixels:onScreen.size.width scale:scale]);
+            XCTAssertEqual([self pixels:box.size.height scale:scale], [self pixels:onScreen.size.height scale:scale]);
+            if (!first && CGRectIntersectsRect(onScreen, h.view.bounds)) first = field.key;
+            [rows addObject:[NSString stringWithFormat:@"%d:%ld:%ld:%ld:%ld:%ld", field.key,
+                (long)field.tag, (long)[self pixels:box.origin.y scale:scale],
+                (long)[self pixels:box.size.height scale:scale], (long)[self pixels:box.size.width scale:scale],
+                (long)[self pixels:onScreen.origin.y scale:scale]]];
+        }
+        XCTAssertEqual(first, [h stat:EDITOR_FIRST]);
+        for (BasisEditorField *field in prior.allValues)
+            if (![column.subviews containsObject:field]) [self checkDetached:field];
+        prior = next;
+        XCTAssertEqual(column.reuses - reuse, rebound);
+        reuse = column.reuses;
+        NSMutableArray *stats = [NSMutableArray array];
+        for (int i = 0; i < EDITOR_WINDOW_STATS; ++i) [stats addObject:@([h stat:i])];
+        NSArray *work = @[@(h.calls), @(h.measured), @(column.frameWrites), @(column.updates),
+                          @(column.allocations), @(column.reuses), @(rebound), @(column.peak)];
+        NSArray *native = @[@(column.layouts), @(column.nativeMeasures), @(column.snapshots),
+                            @(column.decisions), @(column.scrolls), @(column.corrections)];
+        NSLog(@"BasisWindow mode=%d scale=%.0f W1 n=%d step=%d action=%d offset=%ld content=%ld,%ld rows=%@ work=%@ stats=%@ native=%@",
+              override ? 2 : 0, scale, n, step, action, (long)[self pixels:scroll.bounds.origin.y scale:scale],
+              (long)[self pixels:scroll.contentSize.width scale:scale],
+              (long)[self pixels:scroll.contentSize.height scale:scale], [rows componentsJoinedByString:@"/"],
+              [work componentsJoinedByString:@","], [stats componentsJoinedByString:@","],
+              [native componentsJoinedByString:@","]);
+        h.calls = 0;
+    }
+    // Teardown with both a queued scroll and a pending display link.
+    scroll.contentOffset = CGPointMake(0, 48);
+    XCTAssertTrue(h.scheduled);
+    [self close:h];
+    XCTAssertNil(scroll.delegate);
+    XCTAssertNil(scroll.superview);
+    XCTAssertNil(column.scrollView);
+    NSLog(@"BasisWindow mode=%d scale=%.0f W1Close n=%d clean=1", override ? 2 : 0, scale, n);
+}
+
+- (void)testWindow {
+    NSHashTable *weak = [NSHashTable weakObjectsHashTable];
+    for (int i = 0; i < ROWS(window_sizes); ++i) {
+        for (int scale = 2; scale >= 0; scale -= 2) @autoreleasepool {
+            [self windowReplay:window_sizes[i] scale:scale weak:weak];
+        }
+    }
+    NSPredicate *released = [NSPredicate predicateWithBlock:^BOOL(id object, NSDictionary *bindings) {
+        @autoreleasepool { return !weak.allObjects.count; }
+    }];
+    [self expectationForPredicate:released evaluatedWithObject:self.window handler:nil];
+    [self waitForExpectationsWithTimeout:5 handler:nil];
+    XCTAssertEqualObjects(weak.allObjects, @[]);
+}
+
+// A genuinely removed control can cause synchronous callbacks on resign.
+// At that point its replacement must already carry its final geometry and text.
+- (void)testReplacementBeforeResign {
+    FaultEditors *h = [self mount:nil];
+    BasisEditorField *old = h.editors.subviews[2];
+    XCTAssertTrue([old becomeFirstResponder] && [h flush]);
+    __block NSString *replacement;
+    __block CGRect box = CGRectZero;
+    NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+    id observer = [center addObserverForName:UITextFieldTextDidEndEditingNotification object:old
+                                       queue:nil usingBlock:^(NSNotification *note) {
+        BasisEditorField *live = h.editors.subviews[2];
+        replacement = live.text;
+        box = live.frame;
+    }];
+    XCTAssertTrue(basis_editor_fixture(h.instance, 10) && [h flush]);
+    [center removeObserver:observer];
+    XCTAssertEqualObjects(replacement, @"E");
+    XCTAssertTrue(CGRectEqualToRect(box, CGRectMake(0, 96, 320, 48)));
+    [self checkDetached:old];
+    [self close:h];
+}
+
+- (void)testWindowBounds {
+    XCTAssertTrue(basis_editor_fixture(0, 32));
+    FaultEditors *h = [self mount:nil];
+    UIScrollView *scroll = h.editors.scrollView;
+    CGFloat scale = scroll.traitCollection.displayScale;
+    // Exercise both sides of fractional row edges on the actual device.
+    for (int key = 1; key <= 28; ++key) {
+        CGFloat bottom = round((key*48 + (key/2)*0.5)*scale)/scale;
+        for (int prior = 1; prior >= 0; --prior) {
+            scroll.contentOffset = CGPointMake(0, bottom - prior/scale);
+            XCTAssertTrue([h flush]);
+            XCTAssertEqual([h stat:EDITOR_FIRST], key + 1 - prior);
+            XCTAssertTrue(basis_editor_fixture(h.instance, 90));
+        }
+    }
+    scroll.contentOffset = CGPointMake(0, 1424);
+    XCTAssertTrue([h flush]);
+    XCTAssertEqual([h stat:EDITOR_FIRST], 30);
+    NSUInteger scrolls = h.editors.scrolls;
+    for (NSNumber *height in @[@200, @120]) {
+        h.view.frame = CGRectMake(0, 0, 320, height.doubleValue);
+        [h.view setNeedsLayout];
+        [h.view layoutIfNeeded];
+        XCTAssertTrue([h flush]);
+        XCTAssertEqual(scroll.bounds.origin.y, 1344);
+        XCTAssertEqual([h stat:EDITOR_FIRST], 28);
+        XCTAssertEqual(h.editors.scrolls, scrolls);
+        XCTAssertFalse(h.scheduled);
+    }
+    [self close:h];
 }
 
 - (void)checkDetached:(BasisEditorField *)field {

@@ -134,6 +134,25 @@ expect_failure 'window stale callback accepted' 1 'unexpected W1 record' \
 sed '/^W1 n=32 step=7 /s/W1 /W9 /' observed.txt > incomplete.txt
 expect_failure 'window unknown frame' 1 'unknown window record' \
     python3 scripts/check-editor-coverage.py incomplete.txt
+if [[ $(uname -s) == Darwin ]]; then
+    # Qualify both the controlled density and the simulator's native scale.
+    ios=../hosts/editor/ios.txt
+    sed '/^BasisWindow mode=2 .*W1 n=32 step=2 /s/2:2:96:97/2:2:97:97/' "$ios" > incomplete.txt
+    expect_failure 'UIKit wrong edge' 1 'unexpected W1 record' \
+        python3 scripts/check-editor-coverage.py --ios incomplete.txt
+    sed '/^BasisWindow mode=0 .*W1 n=10000 step=6 /s/1:11:0/1:1:0/' "$ios" > incomplete.txt
+    expect_failure 'UIKit stale incarnation' 1 'unexpected W1 record' \
+        python3 scripts/check-editor-coverage.py --ios incomplete.txt
+    sed '/^BasisWindow mode=0 .*W1 n=1000 step=3 /d' "$ios" > incomplete.txt
+    expect_failure 'UIKit missing frame' 1 'missing or extra window records' \
+        python3 scripts/check-editor-coverage.py --ios incomplete.txt
+    sed '/^BasisWindow mode=2 .*W1 n=32 step=7 /s/W1 /W9 /' "$ios" > incomplete.txt
+    expect_failure 'UIKit unknown frame' 1 'unknown UIKit frame' \
+        python3 scripts/check-editor-coverage.py --ios incomplete.txt
+    sed '/^BasisWindow coast /d' "$ios" > incomplete.txt
+    expect_failure 'UIKit missing deceleration' 1 'missing or invalid UIKit deceleration' \
+        python3 scripts/check-editor-coverage.py --ios incomplete.txt
+fi
 cp src/app/editor.mbt original.mbt
 sed 's/self.value.set(next)/let second = self.value; second.set(next); self.value.set(next)/' \
     original.mbt > src/app/editor.mbt

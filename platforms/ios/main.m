@@ -1,5 +1,23 @@
 #import "Counter.h"
 
+#if BASIS_EDITOR_REPLAY
+#include "editor_replay.h"
+// The first ordinary open initializes the one linked MoonBit runtime.
+// Switch the test application to a large list only for XCUITest launches.
+@interface GestureLaunch : CounterController
+@end
+@implementation GestureLaunch
+- (void)viewDidAppear:(BOOL)animated {
+    [super viewDidAppear:animated];
+    dispatch_async(dispatch_get_main_queue(), ^{
+        UIWindow *window = self.view.window;
+        if ([self close] && basis_editor_fixture(0, 1000))
+            window.rootViewController = [CounterController new];
+    });
+}
+@end
+#endif
+
 // A scene can be disconnected without its session being discarded.
 static NSMutableDictionary<NSString *, CounterController *> *parked;
 
@@ -12,6 +30,10 @@ static NSMutableDictionary<NSString *, CounterController *> *parked;
       options:(UISceneConnectionOptions *)options {
     self.window = [[UIWindow alloc] initWithWindowScene:(UIWindowScene *)scene];
     self.window.rootViewController = parked[session.persistentIdentifier] ?: [CounterController new];
+#if BASIS_EDITOR_REPLAY
+    if ([NSProcessInfo.processInfo.arguments containsObject:@"-BasisWindowGesture"])
+        self.window.rootViewController = [GestureLaunch new];
+#endif
     [parked removeObjectForKey:session.persistentIdentifier];
     [self.window makeKeyAndVisible];
 }

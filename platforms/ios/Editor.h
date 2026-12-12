@@ -12,11 +12,15 @@ __attribute__((visibility("default")))
 @end
 
 __attribute__((visibility("default")))
-@interface EditorColumn : UIView
+@interface EditorColumn : UIView <UIScrollViewDelegate>
+@property(nonatomic, weak, readonly) UIScrollView *scrollView;
 @property(nonatomic, readonly) CGSize contentSize;
+@property(nonatomic, readonly) NSUInteger allocations, reuses, peak, scrolls, corrections;
+@property(nonatomic, readonly) NSUInteger drags, coastSamples, coastBatches, coastEnds;
 @property(nonatomic, readonly) NSUInteger frameWrites, updates, texts, selections, selectionWrites;
 @property(nonatomic, readonly) NSUInteger mounts, removals, layouts, snapshots, nativeMeasures, decisions;
 @property(nonatomic, copy) void (^schedule)(void);
+- (UIView *)containerForWindow:(BOOL)windowed;
 - (BOOL)apply:(const EditorBatch *)batch host:(BasisHost *)host;
 - (BOOL)synchronize;
 - (void)detach;

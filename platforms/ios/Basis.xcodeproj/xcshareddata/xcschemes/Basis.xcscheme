@@ -12,6 +12,9 @@
       <TestableReference skipped="NO">
         <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="C00000000000000000000001" BuildableName="BasisTests.xctest" BlueprintName="BasisTests" ReferencedContainer="container:Basis.xcodeproj"/>
       </TestableReference>
+      <TestableReference skipped="NO">
+        <BuildableReference BuildableIdentifier="primary" BlueprintIdentifier="D00000000000000000000001" BuildableName="BasisUITests.xctest" BlueprintName="BasisUITests" ReferencedContainer="container:Basis.xcodeproj"/>
+      </TestableReference>
     </Testables>
   </TestAction>
   <LaunchAction buildConfiguration="Release">

@@ -310,8 +310,8 @@ def check_edits(log):
     print('M-02 groups=3 (E2, E4, E3)')
 
 
-def check_window(log, native):
-    """Reference works in physical half-points, scanning the full source.
+def check_window(log, native, ios_scale=None):
+    """Reference works on physical edges, scanning the full source.
     Only the reference sees all rows on a scroll. Both replays additionally
     check committed frames, physical identity, editing values, and N=32
     against a newly built full LayoutEngine inside the fixture.
@@ -321,10 +321,18 @@ def check_window(log, native):
     sizes = (32, 1000, 10000)
     if len(records) != len(sizes)*(len(actions)+1):
         fail(f'missing or extra window records: {len(records)}', True)
+    scale = ios_scale or 2
+
+    def snap(half_points):
+        return (half_points * scale + 1) // 2
+
     for n in sizes:
+        half_points = 0
         edges = [0]
         for key in range(1, n+1):
-            edges.append(edges[-1] + (96 if key % 2 else 97))
+            half_points += 96 if key % 2 else 97
+            edges.append(snap(half_points))
+        layouts = measures = 0
         old = []
         tags = {}
         offset = inputs = mounts = boxes = commits = commands = size = hits = misses = 0
@@ -334,10 +342,10 @@ def check_window(log, native):
             if not line.startswith(f'W1 n={n} step={step} action={action} '):
                 fail(f'unknown window record {line!r}', True)
             if action >= 0:
-                offset = action
+                offset = snap(action)
                 inputs += 1
             visible = [k for k in range(1, n+1)
-                       if edges[k] > offset and edges[k-1] < offset+240]
+                       if edges[k] > offset and edges[k-1] < offset+120*scale]
             keys = list(range(max(1, visible[0]-1), min(n, visible[-1]+1)+1))
             gaps = (keys[0] > 1) + (keys[-1] < n)
             live = len(keys)
@@ -362,6 +370,17 @@ def check_window(log, native):
                 commands += 1+2*len(new)+2*(step == 0)
                 size += 32 + 8 + 8*live + (64+40)*len(new) + (64+24)*(step == 0)
             old = keys
+            if ios_scale:
+                counters = re.fullmatch(r'(.+) native=(\d+),(\d+),(\d+),(\d+),(\d+),(\d+)', line)
+                if not counters:
+                    fail(f'unknown UIKit counters {line!r}', True)
+                current, measured, snapshots, decisions, scrolls, corrections = map(int, counters.groups()[1:])
+                if (current < max(layouts, allocated) or measured < measures or snapshots or decisions
+                        or scrolls != inputs or corrections
+                        or (not called and (current != layouts or measured != measures))):
+                    fail(f'unexpected UIKit work {line!r}')
+                layouts, measures = current, measured
+                line = counters[1]
             match = re.search(r' stats=([0-9,]+)$', line)
             if not match or len(match[1].split(',')) != 41:
                 fail(f'unknown window counters {line!r}', True)
@@ -377,18 +396,21 @@ def check_window(log, native):
                      size, commits, 7+3*live+gaps, 1+live, 1+live, nodes, 0, 0,
                      mounts, 0, 0, 1, live, 0, 0, 0, 0, 0, 0, 0, mounts-live, 0,
                      1+live, 1+live, 0, n, probes, projected, peak, peak_nodes, gaps, visible[0]]
-            rows = '/'.join(f'{k}:{tags[k]}:{edges[k-1]}:{edges[k]-edges[k-1]}:640:{edges[k-1]-offset}'
+            rows = '/'.join(f'{k}:{tags[k]}:{edges[k-1]}:{edges[k]-edges[k-1]}:{320*scale}:{edges[k-1]-offset}'
                             for k in keys)
             work = [called, 0, boxes, mounts, allocated, recycled, rebound, peak]
-            expected = (f'W1 n={n} step={step} action={action} offset={offset} content=640,{edges[-1]} '
+            expected = (f'W1 n={n} step={step} action={action} offset={offset} content={320*scale},{edges[-1]} '
                         f'rows={rows} work=' + ','.join(map(str, work)) + ' stats=' + ','.join(map(str, stats)))
             if line != expected:
                 fail(f'unexpected W1 record {line!r}, expected {expected!r}')
         events = 1 << (1 + native['EditorEvent'].index('EDITOR_SCROLL'))
         commands = mask(native['EditorCommand'])
-        if records.pop(0) != (f'W1Close n={n} events={events} invalid={events} commands={commands} '
-                              f'rejected={commands} clean=1'):
+        close = f'W1Close n={n} clean=1' if ios_scale else (
+            f'W1Close n={n} events={events} invalid={events} commands={commands} rejected={commands} clean=1')
+        if records.pop(0) != close:
             fail(f'missing W1 teardown or wire coverage n={n}')
+        if ios_scale:
+            print(f'UIKit W1 n={n} scale={scale} layouts={layouts} measures={measures} scrolls={inputs}')
         print(f'K1/K2 W1 n={n} passed={len(actions)} failed=0 unknown=0 peak={peak} nodes={peak_nodes} '
               f'allocations={allocated} recycled={recycled} probes={probes} projected={projected}')
 
@@ -426,4 +448,39 @@ def check(log):
     print('M-01 groups=3 (identity, rejection and exit, protocol and work)')
 
 
-check(Path(sys.argv[1]).read_text())
+def check_ios(log):
+    native, _ = population()
+    modes = {2: [], 0: []}
+    scales = {2: 2}
+    coast = []
+    for line in log.splitlines():
+        if not line.startswith('BasisWindow'):
+            continue
+        if line.startswith('BasisWindow coast '):
+            coast.append(line)
+            continue
+        frame = re.fullmatch(r'BasisWindow mode=([02]) scale=([23]) (W1(?:Close)? .+)', line)
+        if not frame:
+            fail(f'unknown UIKit frame {line!r}', True)
+        mode, scale = map(int, frame.groups()[:2])
+        if scales.setdefault(mode, scale) != scale:
+            fail(f'inconsistent display scale {line!r}')
+        modes[mode].append(frame[3])
+    for mode, frames in modes.items():
+        if not frames:
+            fail(f'missing UIKit mode {mode}', True)
+        check_window('\n'.join(frames), native, scales[mode])
+    gesture = re.fullmatch(r'BasisWindow coast 1 (\d+) (\d+) 1 (\d+) 0 (\d+) (\d+\.\d+)', '\n'.join(coast))
+    if not gesture:
+        fail(f'missing or invalid UIKit deceleration {coast!r}', True)
+    samples, batches, reused, first = map(int, gesture.groups()[:4])
+    y = float(gesture[5])
+    if not (samples >= batches >= 2 and reused > 0 and first > 1 and y > 48):
+        fail(f'no window updates during UIKit deceleration {coast!r}')
+    print(f'UIKit gesture drag=1 samples={samples} batches={batches} reused={reused} first={first} offset={y}')
+
+
+if sys.argv[1] == '--ios':
+    check_ios(Path(sys.argv[2]).read_text())
+else:
+    check(Path(sys.argv[1]).read_text())

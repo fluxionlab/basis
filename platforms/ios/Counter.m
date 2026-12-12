@@ -290,11 +290,12 @@ static int applyEditors(void *context, const EditorBatch *batch) {
         _editors = [EditorColumn new];
         __weak CounterController *owner = self;
         _editors.schedule = ^{ [owner schedule]; };
-        _column = _editors;
+        _column = [_editors containerForWindow:batch->correct_offset];
         [self.view addSubview:_column];
     }
     if ([_editors apply:batch host:&_host]) return YES;
     [_editors detach];
+    [_column removeFromSuperview];
     _editors = nil;
     _column = nil;
     return NO;

@@ -7,7 +7,7 @@
 @end
 
 @interface BasisEditorField ()
-- (instancetype)initWithIdentity:(EditorIdentity)identity column:(EditorColumn *)column;
+- (void)bind:(EditorIdentity)identity column:(EditorColumn *)column;
 - (void)install:(const EditorValue *)value fresh:(BOOL)fresh;
 - (BOOL)synchronize;
 - (void)detach;
@@ -18,17 +18,15 @@
     BOOL _installing;
 }
 
-- (instancetype)initWithIdentity:(EditorIdentity)identity column:(EditorColumn *)column {
-    if ((self = [super initWithFrame:CGRectZero])) {
-        _column = column;
-        _generation = column.host->generation;
-        _key = identity.key;
-        self.tag = identity.tag;
-        self.borderStyle = UITextBorderStyleRoundedRect;
-        self.delegate = self;
-        [self addTarget:self action:@selector(changed) forControlEvents:UIControlEventAllEditingEvents];
-    }
-    return self;
+- (void)bind:(EditorIdentity)identity column:(EditorColumn *)column {
+    _last = (EditorValue){0};
+    _column = column;
+    _generation = column.host->generation;
+    _key = identity.key;
+    self.tag = identity.tag;
+    self.borderStyle = UITextBorderStyleRoundedRect;
+    self.delegate = self;
+    [self addTarget:self action:@selector(changed) forControlEvents:UIControlEventAllEditingEvents];
 }
 
 - (CGSize)intrinsicContentSize {
@@ -199,6 +197,44 @@ static CGRect frame(EditorBox box) {
 
 @implementation EditorColumn {
     NSMutableDictionary<NSNumber *, BasisEditorField *> *_fields;
+    BOOL _installingGeometry;
+}
+
+- (UIView *)containerForWindow:(BOOL)windowed {
+    if (!windowed) return self;
+    UIScrollView *scroll = [UIScrollView new];
+    scroll.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
+    scroll.bounces = NO;
+#if BASIS_EDITOR_REPLAY
+    scroll.accessibilityIdentifier = @"window";
+#endif
+    scroll.delegate = self;
+    [scroll addSubview:self];
+    _scrollView = scroll;
+    return scroll;
+}
+
+- (void)scrollViewDidScroll:(UIScrollView *)scroll {
+    if (_installingGeometry || scroll != _scrollView || !_host) return;
+    if (editor_scroll(_host, _host->generation, scroll.contentOffset.y)) {
+        _scrolls++;
+        if (scroll.decelerating) _coastSamples++;
+        if (self.schedule) self.schedule();
+    }
+}
+
+- (void)scrollViewWillBeginDragging:(UIScrollView *)scroll {
+    _drags++;
+}
+
+- (void)scrollViewDidEndDecelerating:(UIScrollView *)scroll {
+    _coastEnds++;
+#if BASIS_EDITOR_REPLAY
+    scroll.accessibilityLabel = [NSString stringWithFormat:@"coast %lu %lu %lu %lu %lu %lu %d %.6f",
+        (unsigned long)_drags, (unsigned long)_coastSamples, (unsigned long)_coastBatches,
+        (unsigned long)_coastEnds, (unsigned long)_reuses, (unsigned long)_corrections,
+        basis_stat(_host->instance, EDITOR_FIRST), scroll.contentOffset.y];
+#endif
 }
 
 - (BOOL)synchronize {
@@ -210,6 +246,14 @@ static CGRect frame(EditorBox box) {
     return YES;
 }
 
+- (BasisEditorField *)unbind:(NSNumber *)tag {
+    BasisEditorField *field = _fields[tag];
+    [field detach];
+    [_fields removeObjectForKey:tag];
+    _removals++;
+    return field;
+}
+
 - (BOOL)apply:(const EditorBatch *)batch host:(BasisHost *)host {
     _host = host;
     if (!_fields) {
@@ -217,29 +261,57 @@ static CGRect frame(EditorBox box) {
         _dirty = [NSMutableOrderedSet orderedSet];
     }
     NSMutableSet *removed = [NSMutableSet setWithArray:_fields.allKeys];
+    for (int i = 0; i < batch->order.count; ++i)
+        [removed removeObject:@(batch->order.rows[i].tag)];
     BOOL fresh[EDITOR_ROWS] = {0};
     for (int i = 0; i < batch->order.count; ++i) {
         EditorIdentity identity = batch->order.rows[i];
         NSNumber *tag = @(identity.tag);
-        [removed removeObject:tag];
         BasisEditorField *field = _fields[tag];
         if (!field) {
             fresh[i] = YES;
-            field = [[BasisEditorField alloc] initWithIdentity:identity column:self];
+            // Rebind departures directly, never park a pool between frames.
+            if (_scrollView && removed.count) {
+                NSNumber *outgoing = removed.anyObject;
+                field = [self unbind:outgoing];
+                [removed removeObject:outgoing];
+                _reuses++;
+            } else {
+                field = [[BasisEditorField alloc] initWithFrame:CGRectZero];
+                _allocations++;
+            }
+            [field bind:identity column:self];
             _fields[tag] = field;
             [self addSubview:field];
             _mounts++;
+            _peak = MAX(_peak, self.subviews.count);
         }
         // Exchange siblings without ever taking the first responder out
         // of its window, including when another sibling is being removed.
         if (batch->reordered && self.subviews[i] != field)
             [self exchangeSubviewAtIndex:i withSubviewAtIndex:[self.subviews indexOfObjectIdenticalTo:field]];
     }
+    UIScrollView *scroll = _scrollView;
+    if (scroll.decelerating) _coastBatches++;
+    _installingGeometry = YES;
     if (batch->column.changed) {
-        self.frame = frame(batch->column);
         _contentSize = CGSizeMake(batch->column.content_width, batch->column.content_height);
+        if (scroll) {
+            scroll.frame = frame(batch->column);
+            scroll.contentSize = _contentSize;
+            self.frame = (CGRect){CGPointZero, _contentSize};
+        } else {
+            self.frame = frame(batch->column);
+        }
         _frameWrites++;
     }
+    // Ordinary window changes must not stop a UIKit pan or deceleration.
+    if (scroll && batch->correct_offset && batch->offset_sequence == host->sequence &&
+        scroll.contentOffset.y != batch->offset) {
+        scroll.contentOffset = CGPointMake(0, batch->offset);
+        _corrections++;
+    }
+    _installingGeometry = NO;
     for (int i = 0; i < batch->order.count; ++i) {
         const EditorChange *change = &batch->changes[i];
         BasisEditorField *field = _fields[@(batch->order.rows[i].tag)];
@@ -262,16 +334,16 @@ static CGRect frame(EditorBox box) {
             if (!matches(&live, &batch->changes[i].value)) return NO;
         }
     }
-    for (NSNumber *tag in removed) {
-        [_fields[tag] detach];
-        [_fields removeObjectForKey:tag];
-        _removals++;
-    }
+    // A real removal can synchronously end editing. Publish the incoming
+    // controls' final values and frames before resigning the old responder.
+    for (NSNumber *tag in removed) [self unbind:tag];
     return YES;
 }
 
 - (void)detach {
     self.schedule = nil;
+    _scrollView.delegate = nil;
+    _scrollView = nil;
     _host = NULL;
     for (BasisEditorField *field in _fields.allValues) {
         [field detach];

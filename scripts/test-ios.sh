@@ -8,10 +8,15 @@ runtime="$HOME/.moon/lib/runtime"
 export TMPDIR="$out/tmp"
 mkdir -p "$TMPDIR"
 python3 scripts/journey.py > "$out/journey.h"
-project=("GCC_PREPROCESSOR_DEFINITIONS=BASIS_ROOT=$root" -project platforms/ios/Basis.xcodeproj -scheme Basis -configuration Release -derivedDataPath "$out/DerivedData")
+project=(-project platforms/ios/Basis.xcodeproj -scheme Basis -configuration Release -derivedDataPath "$out/DerivedData")
+tests=(-only-testing:BasisTests)
 if [[ "$root" == 3 ]]; then
     python3 scripts/editor-journey.py > "$out/editor_journey.h"
     project+=("BASIS_REPLAY_FLAGS=-Wl,-u,_basis_editor_fixture")
+    project+=("GCC_PREPROCESSOR_DEFINITIONS=BASIS_ROOT=3 BASIS_EDITOR_REPLAY=1")
+    tests+=(-only-testing:BasisUITests)
+else
+    project+=("GCC_PREPROCESSOR_DEFINITIONS=BASIS_ROOT=$root")
 fi
 device=$(xcrun simctl list -j devices available | python3 -c '
 import json,re,sys
@@ -52,7 +57,7 @@ for sdk in iphoneos iphonesimulator; do
     else
         result=$(mktemp -d "$out/run.XXXXXX")/tests.xcresult
         xcodebuild "${project[@]}" -quiet -destination "platform=iOS Simulator,id=$device" \
-            ONLY_ACTIVE_ARCH=YES -parallel-testing-enabled NO -resultBundlePath "$result" test
+            ONLY_ACTIVE_ARCH=YES -parallel-testing-enabled NO "${tests[@]}" -resultBundlePath "$result" test
         xcrun xcresulttool get test-results summary --path "$result" | python3 -c '
 import json,sys
 r=json.load(sys.stdin)
@@ -69,7 +74,10 @@ def tests(node):
         yield from tests(child)
 cases=[case for node in json.load(sys.stdin)["testNodes"] for case in tests(node)]
 print("XCTest discovered",cases)
-symbols = subprocess.check_output(["nm", "-j", sys.argv[1]], text=True)
+bundles = [sys.argv[1]]
+if sys.argv[2] == "3":
+    bundles.append(sys.argv[1].split("/Basis.app/")[0] + "/BasisUITests-Runner.app/PlugIns/BasisUITests.xctest/BasisUITests")
+symbols = "\n".join(subprocess.check_output(["nm", "-j", path], text=True) for path in bundles)
 expected = re.findall(r"^-\[(\w+) (test\w+)\]$", symbols, re.M)
 if len(expected) < (8 if sys.argv[2]=="3" else 9) or sorted(cases) != sorted((cls + "/" + name, "Passed") for cls, name in expected):
     sys.exit(f"Missing or unknown XCTest cases. Compiled methods {expected}")' "$bundle" "$root"
@@ -84,6 +92,8 @@ def traces(value):
                     print(line[line.index("Basis trace "):])
                 elif "Handover path=" in line:
                     print(line[line.index("Handover path="):])
+                elif "BasisWindow " in line:
+                    print(line[line.index("BasisWindow "):])
                 elif "BasisEditor " in line:
                     print(line[line.index("BasisEditor "):])
                 elif "FR03 root=" in line:
