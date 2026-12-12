@@ -1,0 +1,11 @@
+javac 17.0.21.1
+Compiled production Java and generated JNI declarations
+Compiled both instrumentation suites and unit tests against API 35 stubs
+JUnit version 4.13.2
+...
+Time: 0.003
+
+OK (3 tests)
+
+JNI: 12 Java methods, 4 callbacks
+Desktop JNI x32 OK, active composition, stale, UTF-16, rejected reorder, reconnect, write, teardown

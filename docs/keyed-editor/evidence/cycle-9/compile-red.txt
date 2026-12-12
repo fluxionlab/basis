@@ -1,0 +1,16 @@
+javac 17.0.21.1
+Compiled production Java and generated JNI declarations
+warning: unknown enum constant AnnotationTarget.FIELD
+  reason: class file for kotlin.annotation.AnnotationTarget not found
+warning: unknown enum constant AnnotationTarget.FUNCTION
+warning: unknown enum constant AnnotationTarget.PROPERTY_GETTER
+warning: unknown enum constant AnnotationTarget.PROPERTY_SETTER
+warning: unknown enum constant AnnotationRetention.BINARY
+  reason: class file for kotlin.annotation.AnnotationRetention not found
+error: warnings found and -Werror specified
+platforms/android/app/src/editorTest/java/lab/fluxion/basis/EditorTest.java:331: error: incompatible types: try-with-resources not applicable to variable type
+            try (DexFile apk = new DexFile(a.getApplicationInfo().sourceDir)) {
+                         ^
+    (DexFile cannot be converted to AutoCloseable)
+2 errors
+5 warnings
