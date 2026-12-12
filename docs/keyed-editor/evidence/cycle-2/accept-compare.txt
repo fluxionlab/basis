@@ -1,0 +1,7 @@
+E1 memory native/js/wasm-gc = C11 archive 21 records
+E2 memory native/js/wasm-gc = C11 archive 21 records
+E4 memory native/js/wasm-gc = C11 archive 18 records
+E2 path=0 step=6 stat 2 6->7 rejected, exit=1
+E2 path=0 step=13 stat 19 2->0 rejected, exit=1
+E2 path=0 step=14 stat 28 1->0 rejected, exit=1
+E4 path=2 step=5 stat 30 1->0 rejected, exit=1

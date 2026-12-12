@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 1/3
-cycle: 1/8
+cycle: 2/8
 current-milestone: M-02
 milestones: 1/3
 risks: 2/5
-progress: 列表与编辑轨迹组数(up): 0, 3 || 0
+progress: 列表与编辑轨迹组数(up): 0, 3 || 0, 1
 reentries: 0
-next-step: M-02 步 2，在内存和 C11 真实归档完成 E2 与 E4，核对整批协调、重复拒绝及恢复、条件分支、显式父级与资源排空，补齐五类补丁和分层计数。
+next-step: M-02 步 2 续修 KE-C2-01，存续列表行与条件分支的旧刷新不得覆盖同帧较新原生提交，补全输入交错判定并复跑 E1、E2、E4 与 G。
 ```
 
 # 稳定业务键列表的原生中文编辑
