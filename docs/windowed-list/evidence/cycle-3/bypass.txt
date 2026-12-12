@@ -1,0 +1,42 @@
+Editor atom writes=1 unclassified=0 EditorRow::resolve
+Unknown window edge use: /Users/draco/Work/fluxionlab/basis/main/_build/s3-recheck/src/app/editor_window.mbt:95:18 [('EditorWindow::select', 'self.offset = self.offset.min((self.edge(n) - viewport).max(0.0))'), ('EditorWindow::select', 'editor_pixels(self.edge(i), scale)'), ('EditorWindow::select', 'while end < n && self.edge(end) < self.offset + viewport {'), ('EditorWindow::children', 'if self.start > 0 && !gap(self.edge(self.start)) {'), ('EditorWindow::children', '!gap(self.edge(self.index.length()) - self.edge(self.limit)) {'), ('EditorWindow::children', '!gap(self.edge(self.index.length()) - self.edge(self.limit)) {')]
+exit=1
+Warning: [0002]
+     ╭─[ /Users/draco/Work/fluxionlab/basis/main/_build/s3-recheck/src/app/editor_window.mbt:125:7 ]
+     │
+ 125 │   let bottom = top + editor_pixels(viewport, scale)
+     │       ───┬──
+     │          ╰──── Warning (unused_value): Unused variable 'bottom'
+─────╯
+PixelEdge n=32 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=32 px=74 y4=360 keys=1,2,3,4,5
+PixelEdge n=32 px=75 y4=359 keys=1,2,3,4,5
+PixelEdge n=32 px=74 y4=360 keys=1,2,3,4,5
+PixelEdge n=32 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=1000 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=1000 px=74 y4=360 keys=1,2,3,4,5
+PixelEdge n=1000 px=75 y4=359 keys=1,2,3,4,5
+PixelEdge n=1000 px=74 y4=360 keys=1,2,3,4,5
+PixelEdge n=1000 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=10000 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=10000 px=74 y4=360 keys=1,2,3,4,5
+PixelEdge n=10000 px=75 y4=359 keys=1,2,3,4,5
+PixelEdge n=10000 px=74 y4=360 keys=1,2,3,4,5
+PixelEdge n=10000 px=73 y4=361 keys=1,2,3,4
+PixelMatrix n=32 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=32 scale=3 positions=8545 wrongFirst=0 wrongSet=28
+PixelMatrix n=1000 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=1000 scale=3 positions=8545 wrongFirst=0 wrongSet=30
+PixelMatrix n=10000 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=10000 scale=3 positions=8545 wrongFirst=0 wrongSet=30
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:170 ("pixel edges at the viewport bottom") failed: src/app/editor_window_wbtest.mbt:190:3-190:27@fluxionlab/basis FAILED: `6 != 0`
+diff:
+-6 +0
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:196 ("pixel edges at both ends in both scroll directions") failed: src/app/editor_window_wbtest.mbt:244:3-244:30@fluxionlab/basis FAILED: `88 != 0`
+diff:
+-88 +0
+Total tests: 3, passed: 1, failed: 2.
+exit=2
+Editor atom writes=1 unclassified=0 EditorRow::resolve
+Window edge readers checked, both viewport comparisons use the shared boundary
+exit=0

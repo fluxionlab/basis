@@ -1,0 +1,99 @@
+moon test --target native src/app/editor_window_wbtest.mbt --filter '*pixel edges*'
+PixelEdge n=32 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=32 px=74 y4=360 keys=1,2,3,4,5
+PixelEdge n=32 px=75 y4=359 keys=1,2,3,4,5
+PixelEdge n=32 px=74 y4=360 keys=1,2,3,4,5
+PixelEdge n=32 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=1000 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=1000 px=74 y4=360 keys=1,2,3,4,5
+PixelEdge n=1000 px=75 y4=359 keys=1,2,3,4,5
+PixelEdge n=1000 px=74 y4=360 keys=1,2,3,4,5
+PixelEdge n=1000 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=10000 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=10000 px=74 y4=360 keys=1,2,3,4,5
+PixelEdge n=10000 px=75 y4=359 keys=1,2,3,4,5
+PixelEdge n=10000 px=74 y4=360 keys=1,2,3,4,5
+PixelEdge n=10000 px=73 y4=361 keys=1,2,3,4
+PixelMatrix n=32 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=32 scale=3 positions=8545 wrongFirst=0 wrongSet=28
+PixelMatrix n=1000 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=1000 scale=3 positions=8545 wrongFirst=0 wrongSet=30
+PixelMatrix n=10000 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=10000 scale=3 positions=8545 wrongFirst=0 wrongSet=30
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:170 ("pixel edges at the viewport bottom") failed: src/app/editor_window_wbtest.mbt:190:3-190:27@fluxionlab/basis FAILED: `6 != 0`
+diff:
+-6 +0
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:196 ("pixel edges at both ends in both scroll directions") failed: src/app/editor_window_wbtest.mbt:244:3-244:30@fluxionlab/basis FAILED: `88 != 0`
+diff:
+-88 +0
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:248 ("pixel edges reproject on a scale change without another scroll") failed: src/app/editor_window_wbtest.mbt:255:3-255:29@fluxionlab/basis FAILED: `2 != 3`
+diff:
+-2 +3
+Total tests: 3, passed: 0, failed: 3.
+exit=2
+moon test --target js src/app/editor_window_wbtest.mbt --filter '*pixel edges*'
+PixelEdge n=32 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=32 px=74 y4=360 keys=1,2,3,4,5
+PixelEdge n=32 px=75 y4=359 keys=1,2,3,4,5
+PixelEdge n=32 px=74 y4=360 keys=1,2,3,4,5
+PixelEdge n=32 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=1000 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=1000 px=74 y4=360 keys=1,2,3,4,5
+PixelEdge n=1000 px=75 y4=359 keys=1,2,3,4,5
+PixelEdge n=1000 px=74 y4=360 keys=1,2,3,4,5
+PixelEdge n=1000 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=10000 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=10000 px=74 y4=360 keys=1,2,3,4,5
+PixelEdge n=10000 px=75 y4=359 keys=1,2,3,4,5
+PixelEdge n=10000 px=74 y4=360 keys=1,2,3,4,5
+PixelEdge n=10000 px=73 y4=361 keys=1,2,3,4
+PixelMatrix n=32 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=32 scale=3 positions=8545 wrongFirst=0 wrongSet=28
+PixelMatrix n=1000 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=1000 scale=3 positions=8545 wrongFirst=0 wrongSet=30
+PixelMatrix n=10000 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=10000 scale=3 positions=8545 wrongFirst=0 wrongSet=30
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:170 ("pixel edges at the viewport bottom") failed: src/app/editor_window_wbtest.mbt:190:3-190:27@fluxionlab/basis FAILED: `6 != 0`
+diff:
+-6 +0
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:196 ("pixel edges at both ends in both scroll directions") failed: src/app/editor_window_wbtest.mbt:244:3-244:30@fluxionlab/basis FAILED: `88 != 0`
+diff:
+-88 +0
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:248 ("pixel edges reproject on a scale change without another scroll") failed: src/app/editor_window_wbtest.mbt:255:3-255:29@fluxionlab/basis FAILED: `2 != 3`
+diff:
+-2 +3
+Total tests: 3, passed: 0, failed: 3.
+exit=2
+moon test --target wasm-gc src/app/editor_window_wbtest.mbt --filter '*pixel edges*'
+PixelEdge n=32 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=32 px=74 y4=360 keys=1,2,3,4,5
+PixelEdge n=32 px=75 y4=359 keys=1,2,3,4,5
+PixelEdge n=32 px=74 y4=360 keys=1,2,3,4,5
+PixelEdge n=32 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=1000 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=1000 px=74 y4=360 keys=1,2,3,4,5
+PixelEdge n=1000 px=75 y4=359 keys=1,2,3,4,5
+PixelEdge n=1000 px=74 y4=360 keys=1,2,3,4,5
+PixelEdge n=1000 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=10000 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=10000 px=74 y4=360 keys=1,2,3,4,5
+PixelEdge n=10000 px=75 y4=359 keys=1,2,3,4,5
+PixelEdge n=10000 px=74 y4=360 keys=1,2,3,4,5
+PixelEdge n=10000 px=73 y4=361 keys=1,2,3,4
+PixelMatrix n=32 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=32 scale=3 positions=8545 wrongFirst=0 wrongSet=28
+PixelMatrix n=1000 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=1000 scale=3 positions=8545 wrongFirst=0 wrongSet=30
+PixelMatrix n=10000 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=10000 scale=3 positions=8545 wrongFirst=0 wrongSet=30
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:170 ("pixel edges at the viewport bottom") failed: src/app/editor_window_wbtest.mbt:190:3-190:27@fluxionlab/basis FAILED: `6 != 0`
+diff:
+-6 +0
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:196 ("pixel edges at both ends in both scroll directions") failed: src/app/editor_window_wbtest.mbt:244:3-244:30@fluxionlab/basis FAILED: `88 != 0`
+diff:
+-88 +0
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:248 ("pixel edges reproject on a scale change without another scroll") failed: src/app/editor_window_wbtest.mbt:255:3-255:29@fluxionlab/basis FAILED: `2 != 3`
+diff:
+-2 +3
+Total tests: 3, passed: 0, failed: 3.
+exit=2

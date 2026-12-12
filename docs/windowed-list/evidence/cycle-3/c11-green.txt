@@ -1,0 +1,16 @@
+PixelEdge n=32 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=32 px=74 y4=360 keys=1,2,3,4
+PixelEdge n=32 px=75 y4=359 keys=1,2,3,4,5
+PixelEdge n=32 px=74 y4=360 keys=1,2,3,4
+PixelEdge n=32 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=1000 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=1000 px=74 y4=360 keys=1,2,3,4
+PixelEdge n=1000 px=75 y4=359 keys=1,2,3,4,5
+PixelEdge n=1000 px=74 y4=360 keys=1,2,3,4
+PixelEdge n=1000 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=10000 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=10000 px=74 y4=360 keys=1,2,3,4
+PixelEdge n=10000 px=75 y4=359 keys=1,2,3,4,5
+PixelEdge n=10000 px=74 y4=360 keys=1,2,3,4
+PixelEdge n=10000 px=73 y4=361 keys=1,2,3,4
+exit=0
