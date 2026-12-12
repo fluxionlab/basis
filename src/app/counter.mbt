@@ -1,0 +1,30 @@
+///|
+/// A single read-only label and system action in a column.
+pub struct Column {
+  priv mut read : () -> String
+  priv mut press : () -> Unit
+}
+
+///|
+pub fn column() -> Column {
+  { read: () => "", press: () => (), }
+}
+
+///|
+pub fn Column::text(self : Column, read : () -> String) -> Unit {
+  self.read = read
+}
+
+///|
+pub fn Column::button(self : Column, press : () -> Unit) -> Unit {
+  self.press = press
+}
+
+///|
+/// Invoked once, inside the mounted component's scope.
+pub fn counter(rt : @delta.Runtime) -> Column {
+  let count = @delta.atom(rt, 0)
+  column()
+  ..text(() => count.get().to_string())
+  ..button(() => count.update(n => n + 1))
+}

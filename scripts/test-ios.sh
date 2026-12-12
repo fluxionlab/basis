@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+generated=${1:?expected generated MoonBit C}
+out="$PWD/_build/hosts"
+runtime="$HOME/.moon/lib/runtime"
+export TMPDIR="$out/tmp"
+mkdir -p "$TMPDIR"
+project=(-project platforms/ios/Basis.xcodeproj -scheme Basis -configuration Release -derivedDataPath "$out/DerivedData")
+device=$(xcrun simctl list -j devices available | python3 -c '
+import json,re,sys
+runtimes=json.load(sys.stdin)["devices"]
+versions={tuple(map(int, k.split(".iOS-")[1].split("-"))): devices
+          for k,devices in runtimes.items() if re.search(r"\.iOS-\d+(?:-\d+)*$",k)}
+phones=[d for key in sorted(versions,reverse=True) for d in versions[key]
+        if d["name"].startswith("iPhone") and d["isAvailable"] and key[0]>=17]
+if not phones: sys.exit("An available iPhone simulator (iOS 17+) is required")
+print(next((d for d in phones if d["state"]=="Booted"),phones[0])["udid"])')
+echo "XCTest on iOS Simulator $device"
+for sdk in iphoneos iphonesimulator; do
+    target=arm64-apple-ios16.0
+    if [[ "$sdk" == iphonesimulator ]]; then
+        target="$(uname -m)-apple-ios16.0-simulator"
+    fi
+    dir="$out/$sdk"
+    mkdir -p "$dir"
+    sdkpath=$(xcrun --sdk "$sdk" --show-sdk-path)
+    echo "Building $target with $sdkpath"
+    ios=(-O2 -target "$target" -isysroot "$sdkpath" -I "$HOME/.moon/include" -I src/button_native
+         -fwrapv -fno-strict-aliasing -ffp-contract=off -fno-modules)
+    clang "${ios[@]}" -Wno-unused-value -c "$generated" -o "$dir/app.o"
+    for unit in runtime backtrace utf env; do
+        unit_flags=("${ios[@]}")
+        if [[ $unit == env && ! -e "$sdkpath/usr/include/sys/random.h" ]]; then
+            unit_flags+=(-I platforms/ios/compat)
+        fi
+        clang "${unit_flags[@]}" -c "$runtime/$unit.c" -o "$dir/$unit.o"
+    done
+    for source in src/button_native/stub.c platforms/shared/basis.c; do
+        clang "${ios[@]}" -std=c11 -Wall -Wextra -Werror -c "$source" -o "$dir/$(basename "$source" .c).o"
+    done
+    xcrun libtool -static -o "$dir/libbasis.a" "$dir"/{app,runtime,backtrace,utf,env,stub,basis}.o
+    if [[ "$sdk" == iphoneos ]]; then
+        xcodebuild "${project[@]}" -quiet -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
+    else
+        result=$(mktemp -d "$out/run.XXXXXX")/tests.xcresult
+        xcodebuild "${project[@]}" -quiet -destination "platform=iOS Simulator,id=$device" \
+            ONLY_ACTIVE_ARCH=YES -parallel-testing-enabled NO -resultBundlePath "$result" test
+        xcrun xcresulttool get test-results summary --path "$result" | python3 -c '
+import json,sys
+r=json.load(sys.stdin)
+print(r["result"],"XCTest passed",r["passedTests"],"of",r["totalTestCount"])
+if (r["result"]!="Passed" or not r["passedTests"] or r["passedTests"]!=r["totalTestCount"]
+    or r["runtimeWarnings"]): sys.exit(1)'
+    fi
+    product="$out/DerivedData/Build/Products/Release-$sdk/Basis.app/Basis"
+    test -s "$product"
+    nm -g "$product" | awk '$2=="T" && $3=="_moonbit_init" { n++ } END { exit n!=1 }'
+    file "$product"
+    xcrun vtool -show-build "$product"
+done

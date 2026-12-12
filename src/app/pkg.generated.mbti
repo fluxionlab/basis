@@ -1,0 +1,34 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/basis/app"
+
+import {
+  "fluxionlab/delta/core",
+  "fluxionlab/layout/text",
+}
+
+// Values
+pub fn column() -> Column
+
+pub fn counter(@core.Runtime) -> Column
+
+pub fn mount((@core.Runtime) -> Column, Int32, Double, Double, Double) -> App?
+
+// Errors
+
+// Types and methods
+pub struct App {
+  // private fields
+}
+pub fn App::dispose(Self, &@text.TextMeasurer) -> Bool
+pub fn App::enqueue(Self, Bytes) -> Bool
+pub fn App::flush(Self, &@text.TextMeasurer, (Bytes) -> Bool) -> Bool
+
+pub struct Column {
+  // private fields
+}
+pub fn Column::button(Self, () -> Unit) -> Unit
+pub fn Column::text(Self, () -> String) -> Unit
+
+// Type aliases
+
+// Traits
