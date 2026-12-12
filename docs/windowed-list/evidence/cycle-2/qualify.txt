@@ -1,0 +1,9 @@
+3x translation twice exit=1 Editor passed=0 failed=1 unknown=0 unexpected W1 record 'W1 n=1000 step=4 action=965 offset=1448 content=960,144750
+stale first key exit=1 Editor passed=0 failed=1 unknown=0 unexpected W1 record 'W1 n=1000 step=4 action=965 offset=965 content=640,96500 r
+unbounded peak exit=1 Editor passed=0 failed=1 unknown=0 unexpected W1 record 'W1 n=10000 step=4 action=965 offset=965 content=640,965000
+revived key 1 exit=1 Editor passed=0 failed=1 unknown=0 unexpected W1 record 'W1 n=32 step=4 action=965 offset=1448 content=960,4632 row
+stale input accepted exit=1 Editor passed=0 failed=1 unknown=0 unexpected W1 record 'W1 n=32 step=5 action=-2 offset=965 content=640,3088 rows=
+idle traversal exit=1 Editor passed=0 failed=1 unknown=0 unexpected UIKit work 'W1 n=1000 step=1 action=-1 offset=0 content=960,144750 ro
+unreleased exit=1 Editor passed=0 failed=1 unknown=0 missing W1 teardown or wire coverage n=32
+no deceleration batches exit=1 Editor passed=0 failed=1 unknown=0 no window updates during UIKit deceleration ['BasisWindow coast 1 141 0 1 7 0 18
+Original exit=0

@@ -1,0 +1,64 @@
+Writing result bundle at path:
+	/Users/draco/Work/fluxionlab/basis/main/_build/s2-release/_build/hosts/run.UtUOig/tests.xcresult
+
+2026-12-12 21:44:57.158 xcodebuild[6042:70780841] [MT] IDETestOperationsObserverDebug: 7.708 elapsed -- Testing started completed.
+2026-12-12 21:44:57.158 xcodebuild[6042:70780841] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-12 21:44:57.158 xcodebuild[6042:70780841] [MT] IDETestOperationsObserverDebug: 7.708 sec, +7.708 sec -- end
+Failing tests:
+	-[EditorTests testReplacementBeforeResign]
+
+** TEST FAILED **
+
+Testing started
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "72082763-F9D0-4597-9569-6E702C6D3097",
+        "deviceName" : "iPhone 18 Pro",
+        "modelName" : "iPhone 18 Pro",
+        "osBuildNumber" : "24B8117",
+        "osVersion" : "27.2",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 1,
+      "passedTests" : 0,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "Basis · Built with macOS 27.2.1",
+  "expectedFailures" : 0,
+  "failedTests" : 1,
+  "finishTime" : 1797083097.159,
+  "passedTests" : 0,
+  "result" : "Failed",
+  "runtimeWarnings" : [
+
+  ],
+  "skippedTests" : 0,
+  "startTime" : 1797083086.996,
+  "statistics" : [
+
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "((replacement) equal to (@\"E\")) failed: (\"C\") is not equal to (\"E\")",
+      "targetName" : "BasisTests",
+      "testIdentifier" : 1,
+      "testIdentifierString" : "EditorTests/testReplacementBeforeResign",
+      "testIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/EditorTests/testReplacementBeforeResign",
+      "testName" : "testReplacementBeforeResign"
+    }
+  ],
+  "title" : "Test - Basis",
+  "topInsights" : [
+
+  ],
+  "totalTestCount" : 1
+}
