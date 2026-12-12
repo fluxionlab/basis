@@ -1,0 +1,5 @@
+native vs C11 exact comparison: 21 rows incl. 3 teardown, no differences
+js vs C11 exact comparison: 21 rows incl. 3 teardown, no differences
+wasm-gc vs C11 exact comparison: 21 rows incl. 3 teardown, no differences
+C11 vs C11 exact comparison: 21 rows incl. 3 teardown, no differences
+Command: _build/hosts/editor/roundtrip x5 exit=0 each, elapsed ms incl. launch [4.014709, 3.263583, 3.126667, 3.049917, 3.076416] median 3.126667
