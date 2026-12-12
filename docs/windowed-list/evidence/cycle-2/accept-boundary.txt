@@ -1,0 +1,215 @@
+ce3bb007946819898885219ce58cf743041e32a8
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+Xcode 27.2
+Build version 27B52
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+Finished. moon: ran 24 tasks, now up to date
+Finished. moon: ran 5 tasks, now up to date
+独立验收，原检查点全套脚本输出见 _build/verify-wl-c2/ci.log。反例仅在第二克隆和编译产物上附加临时测试。
+MoonBit native、js、wasm-gc，命令 moon test --target <target> src/app/accept_c2_wbtest.mbt。
+///|
+test "accept c2 scale 3 viewport end equal rounded row end" {
+  for n in [32, 1000, 10000] {
+    let app = mount(rt => editor_fixture_root(rt, n), 17, 320, 120, 3).unwrap()
+    let host = Memory::new(app, (_, _) => abort("unexpected shape"))
+    assert_true(host.tick())
+    assert_true(host.edit(Scroll(74.0/3)))
+    assert_true(host.tick())
+    assert_true(editor_fixture_action(app, 90))
+    let keys = host.order.map(tag => host.editors[tag].key)
+    let fourth = host.editor_at(3).unwrap()
+    println("n=\{n} count=\{keys.length()} first=\{app.stat(40)} fourth_y_px=\{fourth.rect().y()*3} offset=\{host.editor_offset().unwrap()}")
+    assert_true(host.close() && host.is_drained())
+    assert_eq(keys, [1, 2, 3, 4])
+  }
+}
+edge-red
+n=32 count=5 first=1 fourth_y_px=434 offset=24.666666666666668
+[fluxionlab/basis] test app/accept_c2_wbtest.mbt:2 ("accept c2 scale 3 viewport end equal rounded row end") failed: src/app/accept_c2_wbtest.mbt:14:5-14:34@fluxionlab/basis FAILED: `[1, 2, 3, 4, 5] != [1, 2, 3, 4]`
+diff:
+[1, 2, 3, 4, -5]
+Total tests: 1, passed: 0, failed: 1.
+js-red
+n=32 count=5 first=1 fourth_y_px=434 offset=24.666666666666668
+[fluxionlab/basis] test app/accept_c2_wbtest.mbt:2 ("accept c2 scale 3 viewport end equal rounded row end") failed: src/app/accept_c2_wbtest.mbt:14:5-14:34@fluxionlab/basis FAILED: `[1, 2, 3, 4, 5] != [1, 2, 3, 4]`
+diff:
+[1, 2, 3, 4, -5]
+Total tests: 1, passed: 0, failed: 1.
+exit=2
+wasm-gc-red
+n=32 count=5 first=1 fourth_y_px=434 offset=24.666666666666668
+[fluxionlab/basis] test app/accept_c2_wbtest.mbt:2 ("accept c2 scale 3 viewport end equal rounded row end") failed: src/app/accept_c2_wbtest.mbt:14:5-14:34@fluxionlab/basis FAILED: `[1, 2, 3, 4, 5] != [1, 2, 3, 4]`
+diff:
+[1, 2, 3, 4, -5]
+Total tests: 1, passed: 0, failed: 1.
+exit=2
+moon test --target native src/app/accept_matrix_wbtest.mbt
+///|
+test "c2 two-way viewport against every physical pixel in small shared prefix" {
+  let mut failures = 0
+  for n in [32, 1000, 10000] {
+    for s in [2, 3] {
+      let scale = s.to_double()
+      let app = mount(rt => editor_fixture_root(rt, n), 17, 320, 120, scale).unwrap()
+      let host = Memory::new(app, (_, _) => abort("unexpected shape"))
+      assert_true(host.tick())
+      let mut bad = 0
+      let mut lower = 0
+      let mut upper = 0
+      let max_px = 1424 * s
+      for k in 0..<=(max_px*2) {
+        let px = if k <= max_px { k } else { max_px*2-k }
+        assert_true(host.edit(Scroll(px.to_double()/scale)))
+        assert_true(host.tick())
+        assert_true(editor_fixture_action(app, 90))
+        let mut first = 0
+        let mut last = 0
+        let mut top = 0
+        for key in 1..<=34 {
+          if key > n { break }
+          let bottom = ((key*96+key/2)*s + 1)/2
+          if bottom > px && top < px + 120*s {
+            if first == 0 { first = key }
+            last = key
+          }
+          top = bottom
+        }
+        let start = (first - 1).max(1)
+        let end = (last + 1).min(n)
+        if app.stat(40) != first || host.editor_at(0).unwrap().key != start { upper += 1 }
+        let actual = host.editor_at(host.editors.length()-1).unwrap().key
+        if actual != end {
+          lower += 1
+          if lower <= 3 { println("bottom mismatch px=\{px} first=\{first} last=\{last} actualEnd=\{actual} expectedEnd=\{end}") }
+        }
+        if host.editors.length() != end - start + 1 { bad += 1 }
+      }
+      println("n=\{n} s=\{s} positions=\{max_px*2+1} wrongCount=\{bad} wrongFirst=\{upper} wrongEnd=\{lower}")
+      assert_true(host.close() && host.is_drained())
+      failures += bad
+    }
+  }
+  assert_eq(failures, 0)
+}
+n=32 s=2 positions=5697 wrongCount=0 wrongFirst=0 wrongEnd=0
+bottom mismatch px=74 first=1 last=3 actualEnd=5 expectedEnd=4
+bottom mismatch px=509 first=4 last=6 actualEnd=8 expectedEnd=7
+bottom mismatch px=653 first=5 last=7 actualEnd=9 expectedEnd=8
+n=32 s=3 positions=8545 wrongCount=28 wrongFirst=0 wrongEnd=28
+n=1000 s=2 positions=5697 wrongCount=0 wrongFirst=0 wrongEnd=0
+bottom mismatch px=74 first=1 last=3 actualEnd=5 expectedEnd=4
+bottom mismatch px=509 first=4 last=6 actualEnd=8 expectedEnd=7
+bottom mismatch px=653 first=5 last=7 actualEnd=9 expectedEnd=8
+n=1000 s=3 positions=8545 wrongCount=30 wrongFirst=0 wrongEnd=30
+n=10000 s=2 positions=5697 wrongCount=0 wrongFirst=0 wrongEnd=0
+bottom mismatch px=74 first=1 last=3 actualEnd=5 expectedEnd=4
+bottom mismatch px=509 first=4 last=6 actualEnd=8 expectedEnd=7
+bottom mismatch px=653 first=5 last=7 actualEnd=9 expectedEnd=8
+n=10000 s=3 positions=8545 wrongCount=30 wrongFirst=0 wrongEnd=30
+[fluxionlab/basis] test app/accept_matrix_wbtest.mbt:2 ("c2 two-way viewport against every physical pixel in small shared prefix") failed: src/app/accept_matrix_wbtest.mbt:46:3-46:25@fluxionlab/basis FAILED: `88 != 0`
+diff:
+-88 +0
+Total tests: 1, passed: 0, failed: 1.
+C11 从干净克隆的 _build/hosts/editor 链接原归档和测试宿主。
+clang -std=c11 -I"$HOME/.moon/include" -Isrc/button_native -Iplatforms/shared -I_build/hosts -Wall -Wextra -Werror -Wswitch-enum -DBASIS_ROOT=1 ../probe-c11.c _build/hosts/editor/{basis.o,editor.o,button_native.a} -lm -o ../probe-c11 && ../probe-c11
+#define main original_main
+#include "editor_roundtrip.c"
+#undef main
+int main(void) {
+  replay(0);
+  int failures = 0;
+  for (size_t i = 0; i < sizeof window_sizes / sizeof *window_sizes; ++i) {
+    int n = window_sizes[i];
+    Window w = {0};
+    BasisHost *h = &w.host;
+    prepare_window(&w);
+    assert(basis_editor_fixture(0, n) && basis_open(h, 320, 120, 3) && basis_tick(h));
+    for (int p = 73; p <= 75; ++p) {
+      w.offset = p/3.;
+      assert(editor_scroll(h, h->generation, w.offset) && basis_tick(h));
+      assert(basis_editor_fixture(h->instance, 90) && w.live == h->editors.count);
+      printf("C2-C n=%d off=%d y4px=%.0f live=%d expected=%d\n", n, p, w.order[3]->box.y*3, w.live, 4+(p==75));
+      if (w.live != 4+(p==75)) failures++;
+    }
+    assert(basis_close(h));
+    release_controls(&w);
+  }
+  return failures != 0;
+}
+C2-C n=32 off=73 y4px=434 live=4 expected=4
+C2-C n=32 off=74 y4px=434 live=5 expected=4
+C2-C n=32 off=75 y4px=434 live=5 expected=5
+C2-C n=1000 off=73 y4px=434 live=4 expected=4
+C2-C n=1000 off=74 y4px=434 live=5 expected=4
+C2-C n=1000 off=75 y4px=434 live=5 expected=5
+C2-C n=10000 off=73 y4px=434 live=4 expected=4
+C2-C n=10000 off=74 y4px=434 live=5 expected=4
+C2-C n=10000 off=75 y4px=434 live=5 expected=5
+exit=1
+模拟器使用检查点 editor 归档，EditorTests 增加以下临时方法。
+- (void)testAcceptanceBottom {
+    self.continueAfterFailure = YES;
+    for (int i = 0; i < ROWS(window_sizes); ++i) {
+        int n = window_sizes[i];
+        XCTAssertTrue(basis_editor_fixture(0, n));
+        FaultEditors *h = [self mount:nil scale:3];
+        UIScrollView *scroll = h.editors.scrollView;
+        XCTAssertEqual(scroll.traitCollection.displayScale, 3);
+        for (int px = 73; px <= 75; px++) {
+            scroll.contentOffset = CGPointMake(0, px / 3.);
+            XCTAssertTrue([h flush]);
+            [h.view layoutIfNeeded];
+            XCTAssertTrue(basis_editor_fixture(h.instance, 90));
+            XCTAssertEqual([self pixels:scroll.bounds.origin.y scale:3], px);
+            BasisEditorField *fourth = h.editors.subviews[3];
+            XCTAssertEqual(fourth.key, 4);
+            CGRect screen = [fourth convertRect:fourth.bounds toView:h.view];
+            XCTAssertEqual([self pixels:screen.origin.y scale:3], 434-px);
+            NSLog(@"C2 n=%d off=%d screen4=%ld heightPx=%ld live=%ld",n,px,(long)lround(screen.origin.y*3),(long)lround(scroll.bounds.size.height*3),(long)h.editors.subviews.count);
+            XCTAssertEqual(h.editors.subviews.count, px == 75 ? 5 : 4, @"n=%d px=%d", n, px);
+        }
+        [self close:h];
+    }
+}
+set -eu
+id=$(awk '/^XCTest on iOS Simulator/{print $NF;exit}' ../ci.log)
+xcodebuild -quiet -project platforms/ios/Basis.xcodeproj -scheme Basis -configuration Release -derivedDataPath "$PWD/_build/hosts/DerivedData" "BASIS_REPLAY_FLAGS=-Wl,-u,_basis_editor_fixture" "GCC_PREPROCESSOR_DEFINITIONS=BASIS_ROOT=3 BASIS_EDITOR_REPLAY=1" -destination "platform=iOS Simulator,id=$id" ONLY_ACTIVE_ARCH=YES -parallel-testing-enabled NO -only-testing:BasisTests/EditorTests/testAcceptanceBottom -resultBundlePath "$PWD/../probe.xcresult" test
+C2 n=32 off=73 screen4=361 heightPx=360 live=4
+C2 n=32 off=74 screen4=360 heightPx=360 live=5
+C2 n=32 off=75 screen4=359 heightPx=360 live=5
+C2 n=1000 off=73 screen4=361 heightPx=360 live=4
+C2 n=1000 off=74 screen4=360 heightPx=360 live=5
+C2 n=1000 off=75 screen4=359 heightPx=360 live=5
+C2 n=10000 off=73 screen4=361 heightPx=360 live=4
+C2 n=10000 off=74 screen4=360 heightPx=360 live=5
+C2 n=10000 off=75 screen4=359 heightPx=360 live=5
+        "deviceName" : "iPhone 18 Pro",
+        "osVersion" : "27.2",
+      "failureText" : "((h.editors.subviews.count) equal to (px == 75 ? 5 : 4)) failed: (\"5\") is not equal to (\"4\") - n=32 px=74",
+exit=65
+
+干净克隆 G 摘要
+MoonBit discovery passed=45 failed=0 unknown=0
+MoonBit discovery passed=45 failed=0 unknown=0
+MoonBit discovery passed=45 failed=0 unknown=0
+Passed XCTest passed 12 of 12
+UIKit W1 n=32 scale=2 layouts=15 measures=0 scrolls=5
+UIKit W1 n=1000 scale=2 layouts=15 measures=0 scrolls=5
+UIKit W1 n=10000 scale=2 layouts=15 measures=0 scrolls=5
+UIKit W1 n=32 scale=3 layouts=15 measures=0 scrolls=5
+UIKit W1 n=1000 scale=3 layouts=15 measures=0 scrolls=5
+UIKit W1 n=10000 scale=3 layouts=15 measures=0 scrolls=5
+UIKit gesture drag=1 samples=141 batches=23 reused=7 first=18 offset=820.666667
+Passed XCTest passed 9 of 9
+Passed XCTest passed 9 of 9
+Rejected UIKit wrong edge (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W1 record 'W1 n=32 step=2 action=
+Rejected UIKit stale incarnation (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W1 record 'W1 n=10000 step
+Rejected UIKit missing frame (exit 1): Editor passed=0 failed=0 unknown=1 missing or extra window records: 26
+Rejected UIKit unknown frame (exit 1): Editor passed=0 failed=0 unknown=1 unknown UIKit frame 'BasisWindow mode=2 s
+Rejected UIKit missing deceleration (exit 1): Editor passed=0 failed=0 unknown=1 missing or invalid UIKit decelerat
+==> All basis CI gates passed.
+exit=0
