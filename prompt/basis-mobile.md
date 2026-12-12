@@ -97,7 +97,7 @@ ${范围}，深度求证其中指出的所有问题，如果问题存在就进�
 |---|---|---|---|---|---|---|---|
 | Q-01 | P0 | 已修复 | 编排 | native-button-app | 无 | main | 阅读本文 Q-01 正文 |
 | Q-02 | P0 | 已修复 | 编排 | frame-recovery | Q-01 | main | 阅读本文 Q-02 正文 |
-| Q-03 | P0 | 修复中 | 编排 | keyed-editor | Q-02 | main | 阅读本文 Q-03 正文 |
+| Q-03 | P0 | 已修复 | 编排 | keyed-editor | Q-02 | main | 阅读本文 Q-03 正文 |
 | Q-04 | P1 | 未修复 | 编排 | windowed-list | Q-03 | main | 阅读本文 Q-04 正文 |
 | Q-05 | P1 | 未修复 | 编排 | adaptive-content | Q-04 | main | 阅读本文 Q-05 正文 |
 | Q-06 | P1 | 未修复 | 编排 | interactive-navigation | Q-04, Q-05 | main | 阅读本文 Q-06 正文 |
