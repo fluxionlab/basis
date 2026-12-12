@@ -30,10 +30,10 @@ if [[ ${BASIS_ANDROID:-} == required || -n ${BASIS_JAVA_DEPS:-} || -s _build/and
 else
     echo "Android ownership check needs JDK 17 and API 35. Required on the Android job."
 fi
-for name in editor windowed counter pairs; do
+for name in editor article windowed counter pairs; do
     root=1
     if [[ $name == pairs ]]; then root=2; fi
-    if [[ $name == windowed || $name == editor ]]; then root=3; fi
+    if [[ $name == windowed || $name == editor || $name == article ]]; then root=3; fi
     if [[ $name == editor ]]; then
         bash scripts/build-button-root.sh "$name" replay
     else
@@ -44,6 +44,7 @@ for name in editor windowed counter pairs; do
         -c "$out/button_native.c" -o "$out/generated.o"
     test_unit=roundtrip
     if [[ $name == windowed ]]; then test_unit=windowed_roundtrip; fi
+    if [[ $name == article ]]; then test_unit=article_roundtrip; fi
     if [[ $name == editor ]]; then
         test_unit=editor_roundtrip
         python3 scripts/editor-journey.py "$hosts/androidTest/EditorJourney.java" > "$hosts/editor_journey.h"
@@ -82,6 +83,15 @@ for name in editor windowed counter pairs; do
             python3 scripts/check-editor-platform.py --android "$out/roundtrip.txt" "$out/android.txt"
             python3 scripts/check-editor-coverage.py --android "$out/android.txt"
             python3 scripts/check-adaptive.py android "$out/android.txt"
+        fi
+        continue
+    fi
+    if [[ $name == article ]]; then
+        if [[ $(uname -s) == Darwin ]]; then
+            bash scripts/test-ios.sh "$out/button_native.c" article | tee "$out/ios.txt"
+        fi
+        if [[ ${BASIS_ANDROID:-} == required ]]; then
+            bash scripts/build-android.sh article test
         fi
         continue
     fi

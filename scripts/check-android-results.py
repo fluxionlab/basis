@@ -1,10 +1,11 @@
 """Require each test declared in the Android project to run and pass once."""
 from pathlib import Path
 import re
+import subprocess
 import sys
 from xml.etree import ElementTree
 
-kind, folder = sys.argv[1:]
+kind, folder, *classes = sys.argv[1:]
 expected = []
 for path in Path('platforms/android/app/src', kind).rglob('*.java'):
     source = path.read_text()
@@ -13,6 +14,19 @@ for path in Path('platforms/android/app/src', kind).rglob('*.java'):
         sys.exit(f'unknown test declaration in {path}')
     package = re.search(r'package ([\w.]+);', source)[1]
     expected.extend((package + '.' + path.stem, name) for name in methods)
+
+# The device gate also supplies the javac output from this exact Gradle
+# invocation. Keep report-only checks usable for isolated negative tests.
+if classes:
+    directory, = classes
+    methods = subprocess.check_output([
+        'java', '--add-exports', 'java.base/jdk.internal.org.objectweb.asm=ALL-UNNAMED',
+        '--add-exports', 'java.base/jdk.internal.org.objectweb.asm.tree=ALL-UNNAMED',
+        'scripts/AndroidTests.java', directory], text=True)
+    compiled = [tuple(line.split()) for line in methods.splitlines()]
+    print(f'{kind} compiled: {compiled}')
+    if not compiled or sorted(compiled) != sorted(expected):
+        sys.exit(f'unknown or missing compiled Android tests, expected {expected}')
 
 found = []
 for path in Path(folder).rglob('TEST-*.xml'):
@@ -29,6 +43,8 @@ if kind == 'editorTest':
     for name in ['WindowTest.adaptiveWindow', 'WindowTest.documentToolbar', 'WindowTest.articleTitle', 'WindowTest.articleDraws', 'WindowTest.articlePictures', 'WindowTest.articleRaces', 'WindowTest.articleRejectedRemoval', 'WindowTest.articleCoalescedClear', 'WindowTest.articleSourceRecovery', 'WindowTest.articleStagedRelease', 'WindowTest.systemFontScale', 'EditorTest.registration']:
         if tuple(('lab.fluxion.basis.' + name).rsplit('.', 1)) not in expected:
             sys.exit(f'missing adaptive test {name}')
-minimum = {"test": 4, "androidTest": 6, "editorTest": 13}
+if kind == 'articleTest' and ('lab.fluxion.basis.ArticleTest', 'article') not in expected:
+    sys.exit('missing ordinary article test')
+minimum = {"test": 4, "androidTest": 6, "editorTest": 13, "articleTest": 1}
 if len(expected) < minimum[kind] or sorted(expected) != sorted(found):
     sys.exit(f'missing, duplicate or unknown Android tests, expected {expected}')

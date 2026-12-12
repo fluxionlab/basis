@@ -131,6 +131,9 @@
 
 @implementation CounterController {
     int32_t _stagedToken, _stagedTag;
+#if BASIS_ARTICLE
+    int32_t _requestedTag;
+#endif
     BOOL _reportedDark;
     int32_t _reportedFont;
     id _appearance;
@@ -812,6 +815,19 @@ static int applyEditors(void *context, const EditorBatch *batch) {
     _flushing = NO;
     [self updateAppearance];
     [self collect];
+#if BASIS_ARTICLE
+    // Only a confirmed first row can own the sample image. A cancelled
+    // offscreen decode can restart on a new binding or a new scene.
+    if (accepted && _host.rich_title && !_shownImage && !_stagedImage &&
+        _host.editors.count && _host.editors.rows[0].key == 1) {
+        int32_t tag = _host.editors.rows[0].tag;
+        if (tag != _requestedTag) {
+            NSURL *url = [NSBundle.mainBundle URLForResource:@"Article" withExtension:@"png"];
+            NSData *data = url ? [NSData dataWithContentsOfURL:url] : nil;
+            if ([self loadPicture:data ?: NSData.data request:tag]) _requestedTag = tag;
+        }
+    }
+#endif
     if (!accepted) [self schedule];
     return accepted;
 }

@@ -62,6 +62,26 @@ if [[ ${BASIS_ANDROID:-} == required || -s $java_deps/api35.jar ]]; then
     mv activity.original "$activity"
 fi
 
+# The ordinary article must be qualified independently of the replay root.
+expect_failure 'article missing standalone run' 1 'Missing or incorrect standalone' \
+    python3 scripts/check-article.py ../hosts/windowed/roundtrip.txt
+sed 's/actions=1/actions=0/' ../hosts/article/roundtrip.txt > incomplete.txt
+expect_failure 'article action missing' 1 'Missing or incorrect standalone' \
+    python3 scripts/check-article.py incomplete.txt
+if [[ $(uname -s) == Darwin ]]; then
+    expect_failure 'article ordinary XCTest missing' 1 'Missing or duplicate ordinary' \
+        python3 scripts/check-article.py ../hosts/article/roundtrip.txt
+fi
+mkdir -p _build/hosts/article
+cp ../hosts/article/{generated.o,basis.o,roundtrip.o} _build/hosts/article/
+cp ../hosts/editor/button_native.a _build/hosts/article/
+expect_failure 'article replay archive' 1 'unexpected replay fixture' \
+    python3 scripts/check-button-abi.py _build/hosts/article
+sed 's/int32_t basis_editor_resize/double basis_editor_resize/' src/button_native/abi.h > incompatible.h
+expect_failure 'article editor signature' 1 'conflicting types for .*basis_editor_resize' \
+    clang -std=c11 -I"$HOME/.moon/include" -Isrc/button_native -Wno-unused-value \
+    -include incompatible.h -fsyntax-only ../hosts/article/button_native.c
+
 # Exercise the classifier on actual replay output and each structural source.
 moon test --target native ./src/app > observed.txt
 moon test --target native ./src/app/adaptive_wbtest.mbt -v > adaptive.txt
@@ -621,7 +641,7 @@ mv original.java platforms/android/app/src/main/java/lab/fluxion/basis/Native.ja
 
 mkdir reports
 echo '<testsuite tests="0"/>' > reports/TEST-empty.xml
-for suite in test androidTest editorTest; do
+for suite in test androidTest editorTest articleTest; do
     expect_failure "zero Android $suite" 1 'missing, duplicate or unknown' \
         python3 scripts/check-android-results.py "$suite" reports
 done

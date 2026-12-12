@@ -14,9 +14,11 @@ mkdir -p _build
 out=$(mktemp -d "$PWD/_build/android-owners.XXXXXX")
 trap 'rm -rf -- "$out"' EXIT
 export TMPDIR="$out"
-echo 'package lab.fluxion.basis; final class BuildConfig { static final int ROOT=3; }' > "$out/BuildConfig.java"
 find platforms/android/app/src/main/java -name '*.java' > "$out/sources"
-javac -Werror -Xlint:deprecation -cp "$api" -d "$out/classes" "$out/BuildConfig.java" @"$out/sources"
-java --add-exports java.base/jdk.internal.org.objectweb.asm=ALL-UNNAMED \
-     --add-exports java.base/jdk.internal.org.objectweb.asm.tree=ALL-UNNAMED \
-     scripts/AndroidOwners.java "$out/classes"
+for root in 3 4; do
+    echo "package lab.fluxion.basis; final class BuildConfig { static final int ROOT=$root; }" > "$out/BuildConfig.java"
+    javac -Werror -Xlint:deprecation -cp "$api" -d "$out/classes-$root" "$out/BuildConfig.java" @"$out/sources"
+    java --add-exports java.base/jdk.internal.org.objectweb.asm=ALL-UNNAMED \
+         --add-exports java.base/jdk.internal.org.objectweb.asm.tree=ALL-UNNAMED \
+         scripts/AndroidOwners.java "$out/classes-$root"
+done

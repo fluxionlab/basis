@@ -3,10 +3,10 @@ plugins {
 }
 
 def sample = providers.gradleProperty("sample").get()
-def editor = sample in ['editor', 'windowed']
+def editor = sample in ['editor', 'windowed', 'article']
 def replay = sample == 'editor' && providers.gradleProperty('replay').isPresent()
 def hosts = rootProject.file('../../_build/hosts')
-if (!(sample in ['counter', 'pairs', 'editor', 'windowed'])) throw new GradleException("Unknown sample: $sample")
+if (!(sample in ['counter', 'pairs', 'editor', 'windowed', 'article'])) throw new GradleException("Unknown sample: $sample")
 layout.buildDirectory.set(new File(hosts, "$sample/android"))
 android {
     namespace 'lab.fluxion.basis'
@@ -20,7 +20,7 @@ android {
         versionCode 1
         versionName '1.0'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
-        buildConfigField 'int', 'ROOT', sample == 'counter' ? '1' : sample == 'pairs' ? '2' : '3'
+        buildConfigField 'int', 'ROOT', sample == 'counter' ? '1' : sample == 'pairs' ? '2' : sample == 'article' ? '4' : '3'
         ndk { abiFilters 'arm64-v8a', 'x86_64' }
         externalNativeBuild {
             cmake {
@@ -39,7 +39,8 @@ android {
         }
     }
     buildFeatures { buildConfig true }
-    def suite = editor ? 'editorTest' : 'androidTest'
+    if (sample == 'article') sourceSets.main.assets.srcDirs = [file('../../shared/assets')]
+    def suite = sample == 'article' ? 'articleTest' : editor ? 'editorTest' : 'androidTest'
     sourceSets.androidTest.java.srcDirs = [file("src/$suite/java"), new File(hosts, 'androidTest')]
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

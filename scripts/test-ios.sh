@@ -13,6 +13,8 @@ tests=(-only-testing:BasisTests)
 if [[ "$root" == windowed ]]; then
     # Build the standalone application without the replay-only export.
     project+=("GCC_PREPROCESSOR_DEFINITIONS=BASIS_ROOT=3")
+elif [[ "$root" == article ]]; then
+    project+=("GCC_PREPROCESSOR_DEFINITIONS=BASIS_ROOT=3 BASIS_ARTICLE=1")
 elif [[ "$root" == 3 ]]; then
     python3 scripts/editor-journey.py > "$out/editor_journey.h"
     project+=("BASIS_REPLAY_FLAGS=-Wl,-u,_basis_editor_fixture")
@@ -88,7 +90,10 @@ if sys.argv[2] == "3":
     bundles.append(sys.argv[1].split("/Basis.app/")[0] + "/BasisUITests-Runner.app/PlugIns/BasisUITests.xctest/BasisUITests")
 symbols = "\n".join(subprocess.check_output(["nm", "-j", path], text=True) for path in bundles)
 expected = re.findall(r"^-\[(\w+) (test\w+)\]$", symbols, re.M)
-if len(expected) < (8 if sys.argv[2]=="3" else 9) or sorted(cases) != sorted((cls + "/" + name, "Passed") for cls, name in expected):
+if sys.argv[2] == "article" and ("ArticleTests", "testArticle") not in expected:
+    sys.exit("Missing ordinary article test")
+minimum = {"3":8, "article":1}.get(sys.argv[2], 9)
+if len(expected) < minimum or sorted(cases) != sorted((cls + "/" + name, "Passed") for cls, name in expected):
     sys.exit(f"Missing or unknown XCTest cases. Compiled methods {expected}")' "$bundle" "$root"
         xcrun xcresulttool get log --type action --path "$result" | python3 -c '
 import json,sys
@@ -128,7 +133,10 @@ traces(json.load(sys.stdin))'
     product="$out/DerivedData/Build/Products/Release-$sdk/Basis.app/Basis"
     test -s "$product"
     nm -g "$product" | awk '$2=="T" && $3=="_moonbit_init" { n++ } END { exit n!=1 }'
-    if [[ "$root" == windowed ]]; then
+    if [[ "$root" == article ]]; then
+        test -s "$(dirname "$product")/Article.png"
+    fi
+    if [[ "$root" == windowed || "$root" == article ]]; then
         nm -g "$product" | awk '$NF=="_basis_editor_fixture" { exit 1 }'
     fi
     file "$product"

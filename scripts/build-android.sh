@@ -2,9 +2,9 @@
 # Build an installable sample and optionally run the device gates.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-sample=${1:?expected counter, pairs, editor or windowed}
+sample=${1:?expected counter, pairs, editor, windowed or article}
 mode=${2:-build}
-case "$sample" in counter|pairs|editor|windowed) ;; *) exit 1 ;; esac
+case "$sample" in counter|pairs|editor|windowed|article) ;; *) exit 1 ;; esac
 case "$mode" in build|test) ;; *) exit 1 ;; esac
 if [[ $sample == windowed && $mode == test ]]; then
     echo "Use editor test for the shared window replay suite" >&2
@@ -31,6 +31,7 @@ python3 scripts/journey.py "$hosts/androidTest/Journey.java" > "$hosts/journey.h
 python3 scripts/editor-journey.py "$hosts/androidTest/EditorJourney.java" > "$hosts/editor_journey.h"
 suite=androidTest
 if [[ $sample == editor ]]; then suite=editorTest; fi
+if [[ $sample == article ]]; then suite=articleTest; fi
 gradle_args=(-p platforms/android --project-cache-dir "$hosts/project-cache" --no-daemon --console=plain "-Psample=$sample")
 # Never admit APKs or test reports from an earlier invocation.
 tasks=(:app:clean :app:assembleDebug)
@@ -48,13 +49,16 @@ if [[ $mode == test ]]; then
         wait "$logger" 2>/dev/null || true
     }
     trap stop_logger EXIT
-    gradle_args+=(-Preplay=true)
+    if [[ $sample == editor ]]; then gradle_args+=(-Preplay=true); fi
     tasks+=(:app:testDebugUnitTest :app:connectedDebugAndroidTest)
 fi
 gradle "${gradle_args[@]}" --no-build-cache --rerun-tasks "${tasks[@]}"
 output="$dir/android"
 apk="$output/outputs/apk/debug/app-debug.apk"
 [[ -s $apk ]] || { echo "Missing APK: $apk" >&2; exit 1; }
+if [[ $sample == article ]]; then
+    unzip -p "$apk" assets/Article.png | cmp - platforms/shared/assets/Article.png
+fi
 nm_tools=("$ndk"/toolchains/llvm/prebuilt/*/bin/llvm-nm)
 for abi in x86_64 arm64-v8a; do
     so="$dir/libbasis-$abi.so"
@@ -72,8 +76,9 @@ for abi in x86_64 arm64-v8a; do
 done
 echo "Android sample: $apk"
 if [[ $mode == test ]]; then
-    python3 scripts/check-android-results.py test "$output/test-results/testDebugUnitTest"
-    python3 scripts/check-android-results.py "$suite" "$output/outputs/androidTest-results/connected"
+    classes="$output/intermediates/javac"
+    python3 scripts/check-android-results.py test "$output/test-results/testDebugUnitTest" "$classes/debugUnitTest"
+    python3 scripts/check-android-results.py "$suite" "$output/outputs/androidTest-results/connected" "$classes/debugAndroidTest"
     kill -0 "$logger"
     stop_logger
     trap - EXIT

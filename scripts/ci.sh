@@ -76,7 +76,10 @@ fi
 echo "==> [7/7] Checking native gate dispatch and running required C-ABI & host tests..."
 bash scripts/test-native-host-gate.sh
 NATIVE_PKG_COUNT=$((${#ALL_PKGS[@]} - ${#ISOMORPHIC_PKGS[@]}))
-bash scripts/check-native-hosts.sh "$NATIVE_PKG_COUNT"
+host_results=$(mktemp "$TMPDIR/host-results.XXXXXX")
+trap 'rm -f "$host_results"' EXIT
+bash scripts/check-native-hosts.sh "$NATIVE_PKG_COUNT" | tee "$host_results"
+python3 scripts/check-article.py "$host_results"
 echo "==> Verifying failure propagation in an isolated fixture..."
 bash scripts/test-host-failures.sh
 

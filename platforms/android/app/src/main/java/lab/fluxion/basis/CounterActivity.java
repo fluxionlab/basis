@@ -32,6 +32,9 @@ import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.IOException;
 import java.lang.ref.WeakReference;
 import java.util.IdentityHashMap;
 
@@ -42,7 +45,7 @@ public final class CounterActivity extends Activity {
     @SuppressWarnings("deprecation")
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        if (BuildConfig.ROOT == 3) {
+        if (BuildConfig.ROOT >= 3) {
             getWindow().setDecorFitsSystemWindows(false);
             getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
         }
@@ -75,7 +78,7 @@ public final class CounterActivity extends Activity {
         if (isDestroyed() || isFinishing()) return;
         if (host == null) {
             host = new Host(screen);
-            if (BuildConfig.ROOT == 3) host.observeInsets();
+            if (BuildConfig.ROOT >= 3) host.observeInsets();
             host.start();
         } else if (host.screen == null && host.generation != 0) {
             host.connect(screen);
@@ -150,6 +153,7 @@ public final class CounterActivity extends Activity {
         ImageView illustration;
         Bitmap stagedImage, shownImage;
         int stagedToken, stagedTag, imageToken, backgroundDecodes, uiDeliveries;
+        private int requestedTag;
         private boolean reportedNight;
         private int reportedFont;
         int titleAdoptions;
@@ -191,7 +195,7 @@ public final class CounterActivity extends Activity {
         void connect(FrameLayout screen) {
             this.screen = screen;
             scale = screen.getResources().getDisplayMetrics().density;
-            if (BuildConfig.ROOT == 3) observeInsets();
+            if (BuildConfig.ROOT >= 3) observeInsets();
             resize();
             flush();
         }
@@ -313,6 +317,12 @@ public final class CounterActivity extends Activity {
             }
             if (accepted && toolbar != null) {
                 appearance(configuration());
+                if (BuildConfig.ROOT == 4 && title != null && shownImage == null && stagedImage == null
+                        && editors.getChildAt(0) instanceof EditorColumn.Field first
+                        && first.key == 1 && first.tag != requestedTag) {
+                    // A new binding may retry a cancelled offscreen decode.
+                    if (loadPicture(articleBytes(), first.tag)) requestedTag = first.tag;
+                }
             }
             if (!accepted) schedule();
             return accepted;
@@ -519,6 +529,18 @@ public final class CounterActivity extends Activity {
         private void discardCandidate() {
             stagedImage = null;
             stagedToken = stagedTag = 0;
+        }
+
+        private byte[] articleBytes() {
+            try (InputStream asset = screen.getContext().getAssets().open("Article.png")) {
+                ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+                byte[] buffer = new byte[4096];
+                int n;
+                while ((n = asset.read(buffer)) != -1) bytes.write(buffer, 0, n);
+                return bytes.toByteArray();
+            } catch (IOException error) {
+                return new byte[0]; // A failed load keeps the normal placeholder.
+            }
         }
 
         boolean loadPicture(byte[] data, int request) {

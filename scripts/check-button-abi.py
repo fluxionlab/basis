@@ -23,6 +23,8 @@ exports = set(symbols(generated, 'T'))
 callbacks = {name for name in symbols(generated, 'U') if name.startswith('basis_')}
 called = set(symbols(out / 'basis.o', 'U') + symbols(out / 'roundtrip.o', 'U'))
 archive = Counter(symbols(out / 'button_native.a', 'T'))
+if sys.argv[2:] != ['--editor-replay'] and archive['basis_editor_fixture']:
+    sys.exit('unexpected replay fixture in ordinary archive')
 if 'moonbit_init' not in exports or exports - called:
     sys.exit(f'missing initialization or uncalled generated exports: {exports - called}')
 for name in sorted(exports | callbacks):

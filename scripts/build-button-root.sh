@@ -2,8 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.moon/bin:$PATH"
-root=${1:?expected counter, pairs, editor or windowed}
-case "$root" in counter|pairs|editor|windowed) ;; *) echo "Unknown root: $root" >&2; exit 1;; esac
+root=${1:?expected counter, pairs, editor, windowed or article}
+case "$root" in counter|pairs|editor|windowed|article) ;; *) echo "Unknown root: $root" >&2; exit 1;; esac
 out="$PWD/_build/hosts/$root"
 export TMPDIR="$out/tmp"
 mkdir -p "$TMPDIR"

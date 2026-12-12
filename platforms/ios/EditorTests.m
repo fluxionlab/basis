@@ -1,4 +1,68 @@
-#if BASIS_ROOT == 3
+#if BASIS_ARTICLE
+#import "TestWindow.h"
+
+// Exercise the scene opened by the installable root. No fixture selection,
+// manual decoding, substitute controller or synthetic viewport.
+@interface ArticleTests : XCTestCase
+@end
+@implementation ArticleTests
+- (void)testArticle {
+    self.continueAfterFailure = NO;
+    UIWindow *window = awaitWindow(self);
+    CounterController *host = (CounterController *)window.rootViewController;
+    NSPredicate *loaded = [NSPredicate predicateWithBlock:^BOOL(id object, NSDictionary *bindings) {
+        return host.illustration.image && host.titleDraws && host.illustration.window == window;
+    }];
+    [self expectationForPredicate:loaded evaluatedWithObject:host handler:nil];
+    [self waitForExpectationsWithTimeout:10 handler:nil];
+    XCTAssertEqualObjects(host.headline.accessibilityLabel, @"A中文🙂");
+    XCTAssertEqualObjects(host.preview.accessibilityLabel, @"预览");
+    XCTAssertEqualObjects(host.illustration.accessibilityLabel, @"插图");
+    XCTAssertEqual(host.backgroundDecodes, 1);
+    XCTAssertEqual(host.uiDeliveries, 1);
+    XCTAssertEqual(host.shownImage, host.illustration.image);
+    XCTAssertTrue(CGSizeEqualToSize(host.shownImage.size, CGSizeMake(288, 96)));
+    XCTAssertTrue(CGSizeEqualToSize(host.illustration.frame.size, host.shownImage.size));
+    XCTAssertTrue(CGRectContainsRect(host.column.bounds, host.illustration.frame));
+    XCTAssertEqualWithAccuracy(host.headline.frame.origin.y, window.safeAreaInsets.top, 0.5);
+    BasisEditorField *first = host.editors.subviews.firstObject;
+    XCTAssertEqual(first.key, 1);
+    XCTAssertEqualObjects(first.text, @"行1·5");
+    XCTAssertEqual(CGRectGetMinY(first.frame), CGRectGetMaxY(host.illustration.frame));
+    NSArray *order = host.view.accessibilityElements;
+    XCTAssertEqualObjects([order subarrayWithRange:NSMakeRange(0, 4)],
+                          (@[host.headline,host.preview,host.illustration,first]));
+    [host.preview sendActionsForControlEvents:UIControlEventTouchDown];
+    XCTAssertTrue([host flush]);
+    XCTAssertFalse(host.indicator.hidden);
+    [host.preview sendActionsForControlEvents:UIControlEventTouchUpInside];
+    XCTAssertTrue([host flush]);
+    XCTAssertTrue(host.indicator.hidden);
+    XCTAssertEqual([host stat:EDITOR_ACTIONS], 1);
+    XCTAssertTrue([first becomeFirstResponder]);
+    first.selectedTextRange = [first textRangeFromPosition:first.endOfDocument toPosition:first.endOfDocument];
+    [first insertText:@"好"];
+    XCTAssertTrue([host flush]);
+    XCTAssertEqual([host stat:EDITOR_ROW + EDITOR_LENGTH], 5);
+    UIColor *previous = host.headline.textColor;
+    host.overrideUserInterfaceStyle = host.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark
+        ? UIUserInterfaceStyleLight : UIUserInterfaceStyleDark;
+    [host.view layoutIfNeeded];
+    XCTAssertTrue([host flush]);
+    XCTAssertNotEqualObjects(previous, host.headline.textColor);
+    XCTAssertTrue(first.isFirstResponder);
+    XCTAssertEqualObjects(first.text, @"行1·5好");
+    XCTAssertEqual(host.editors.subviews.firstObject, first);
+    XCTAssertEqual(host.uiDeliveries, 1);
+    XCTAssertEqual([host stat:BASIS_BUILDS], 1);
+    XCTAssertTrue([host close]);
+    XCTAssertNil(host.illustration);
+    XCTAssertNil(host.shownImage);
+    XCTAssertEqual(host.paragraphCount, 0);
+    XCTAssertFalse(host.scheduled);
+}
+@end
+#elif BASIS_ROOT == 3
 #import <XCTest/XCTest.h>
 #import "TestWindow.h"
 #import <objc/runtime.h>
