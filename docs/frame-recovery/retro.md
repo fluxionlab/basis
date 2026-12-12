@@ -95,3 +95,15 @@
 已完成，M-03 实测 3/3，R-05 退休。① 命中，原 FR-03 两根两归档及三后端误差归零，pairs 补充 XCTest 2/2，见 evidence/cycle-6/accept-c11.txt、accept-memory.txt、accept-ios.txt。② 命中，另测 5 个比例、两根三后端共 30 次隐藏换绑与拒后换池，旧绘制只归还一次。破坏新比例、换池沿用旧比例及重复字符行均失败，见 accept-probes.txt。③ 按本机分级命中。模拟器两次冷启动中 SpringBoard 因系统 MercuryPoster 快照异常重启，G 退出 65，见 accept-interruption.txt 和 accept-interruption2.txt。按资源恢复规则先启动同一模拟器，干净克隆 01e800b 唯一完整 G 用时 1:52.15，退出 0，见 accept-booted.txt。三后端各 30/30，双根模拟器各 9/9、39 行恢复与 4 行 FR-03。无方法偏离。用量无，活动墙钟约 7 分钟。无下一圈，主 agent 总结接力，未跑项按 replay.md 交 Q-10。
 
 缺陷 | 核心目标 1、要求 1、2、D-01 | 跨边界丢字段·跨模块 | 有效文字测量对齐后退化导致拒后无法恢复 | FR-03 逃逸 B，独立复验关闭 | 44ce1c5、evidence/cycle-6/accept-booted.txt、accept-ios.txt、accept-memory.txt、accept-c11.txt
+
+- 18:31 主 agent gpt-6.3-astra High 收到第 6 圈独立验收 2863671，三项命中，FR-03 关闭。按终态完成总结、报告和接力。用量无，核对与总结约 1 分钟。
+
+## 终态总结 · 2026-12-12
+
+按独立验收结论，Q-02 本机工程范围已完成。一次立项 d0 通过，修订 0。6 圈，估计 7 圈，M-01、M-02、M-03 均已完成，5 项风险已退休。立项两项预期命中，逐圈预期命中 3/3、3/3、2/3、3/3、1/3、3/3，c5 第三项门禁与移交命中但全链未命中。两次退回均由原工作者在同一步续做一次。进度完整序列为拒帧恢复 0, 3 || 交错与持有 0, 2, 2, 3 || 平台恢复 0, 1, 3。账本阻塞 0、注意 1、驳回 0、转风险 0、范围外 0。N-01 已交付解除故障后的 Android 设备测试，实跑移交 Q-10。再入 0，人工介入 0。
+
+按验收卡计 3 个缺陷，含 1 个基线验证体系缺陷和 2 个本项实现缺陷。逃逸 A/B/C 分别 1/2/0。未闭合缺陷 0。FR-01 配置接线·scripts，基线门禁跳过 README，e7e4abf 让根包发现唯一示例并逐项核对实跑，见 cycle-1/readme.txt。FR-02 状态模型缺维度·跨模块，f3b67d5 区分首次挂接、已确认与回滚来源，见 cycle-3/accept-probes.txt、cycle-4/accept.txt。FR-03 跨边界丢字段·跨模块，44ce1c5 统一标签最小物理尺寸，见 cycle-5/accept-ios.txt、cycle-6/accept-ios.txt。另 1 处独立取样缺口在 c4 补齐普通更新 apply 内取样并复验，见 cycle-4/missing-apply.txt 和 probes.txt。无其他基线登记。路径均相对于 evidence/。
+
+目标 1、2 与要求 1–4 均无取舍。按 cycle-1、cycle-2、cycle-4 的 accept.txt 和 cycle-6/accept-booted.txt，S1–S5、协议人口、确认边界、资源排空和适用工程门禁分别复验。最终三后端各 30/30，两份归档各拒 14 个坏事件、60 个坏帧，176 个首挂组合、1000 次挂卸，两根各 9/9 模拟器 XCTest。冷启动两次 SpringBoard 崩溃，退出 65，见 cycle-6/accept-interruption*.txt。同一模拟器 bootstatus 后重跑完整 G 用时 112.15 秒，退出 0。保留中断记录。Android 只实跑 Clang/JNI 编译及 ABI 检查。Linux、远端 CI、Android 实际加载和设备测试、双端真机验证按 cycle-6/replay.md 交 Q-10。真实场景和背板按原范围留 Q-07。未作阶段或项目验收。
+
+全部角色 gpt-6.3-astra High，用量报告均无，新增付费 0。工作者六次合计约 76.5 分钟，每次 12.75 分钟，按四步含续做平均 19.1 分钟。验收者约 26.7 分钟，平均 4.45 分钟/圈。独立评审约 2.5 分钟，运行期复评 0/6。主 agent 首次立项约 4 分钟，其余为调度、核对、总结，含等待总墙钟约 114 分钟。建议下一项把平台冷启动与门禁失败分开记录系统日志，依据为 c6 两次环境中断。下一步按运行标题后的条款接力。
