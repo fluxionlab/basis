@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 1/3
-cycle: 8/13
+cycle: 9/13
 current-milestone: M-03
 milestones: 2/3
 risks: 4/6
-progress: A5、A6与完整交付达标组(up): 0, 1, 1, 1, 2 || 0, 1, 2 || 0, 0, 1
+progress: A5、A6与完整交付达标组(up): 0, 1, 1, 1, 2 || 0, 1, 2 || 0, 0, 1, 1
 reentries: 0
-next-step: M-03 S6，按冻结 A6 验证图片替换、乱序、复用、身份与换代、拒收重试、取消与迟到交付，逐次核对展示和释放，复跑 G、K1、K2、K3。
+next-step: M-03 S6 续修 AC-C9-01，删除被拒后旧控件的请求、结果及占位不得迁入同 key 新绑定，等待与持有结清，保留同标签回滚和新请求，按验收记录复跑交错、G、K1–3。
 ```
 
 # Q-05 图文编辑页

@@ -1,0 +1,6 @@
+XCTest exit 65
+Test Case '-[EditorTests testRejectedDeleteRequest]' started.
+2026-12-13 07:09:57.181710+0800 Basis[93909:74741614] C9 early=0 admitted=1 tag=1->20 pending=6 wanted=0 token=0 actualPixels=0 display=40 y=40
+2026-12-13 07:09:57.201496+0800 Basis[93909:74741614] C9 early=1 admitted=1 tag=1->20 pending=0 wanted=6 token=6 actualPixels=88 display=88 y=88
+/Users/draco/Work/fluxionlab/basis/main/_build/accept-c9-764c56b/_build/a5-ios.8a5ck4/platforms/ios/EditorTests.m:771: error: -[EditorTests testRejectedDeleteRequest] : ((failed) equal to (0)) failed: ("2") is not equal to ("0")
+Test Case '-[EditorTests testRejectedDeleteRequest]' failed (0.090 seconds).
