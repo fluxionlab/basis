@@ -128,12 +128,16 @@
     return v;
 }
 
+static BOOL matches(const EditorValue *v, const EditorValue *other) {
+    return editor_valid(v) && v->focused == other->focused && v->marked_start == other->marked_start &&
+        v->marked_end == other->marked_end && !editor_text_differs(v, other) &&
+        !editor_selection_differs(v, other);
+}
+
 - (BOOL)synchronize {
     EditorValue v = self.snapshot;
     if (!editor_valid(&v)) return NO;
-    if (v.focused == _last.focused && v.marked_start == _last.marked_start &&
-        v.marked_end == _last.marked_end && !editor_text_differs(&v, &_last) &&
-        !editor_selection_differs(&v, &_last)) return YES;
+    if (matches(&v, &_last)) return YES;
     if (v.version == INT32_MAX || !_column.host) return NO;
     ++v.version;
     if (!editor_send(_column.host, _generation, (int32_t)self.tag, EDITOR_SNAPSHOT, &v, 0)) return NO;
@@ -142,11 +146,29 @@
     return YES;
 }
 
+- (void)selectFrom:(int32_t)start to:(int32_t)end {
+    UITextPosition *origin = self.beginningOfDocument;
+    UITextPosition *a = [self positionFromPosition:origin offset:start];
+    UITextPosition *b = [self positionFromPosition:origin offset:end];
+    self.selectedTextRange = [self textRangeFromPosition:a toPosition:b];
+}
+
 - (void)install:(const EditorValue *)value fresh:(BOOL)fresh {
     _installing = YES;
     if (!fresh && editor_selection_differs(&_last, value)) self.column.selections++;
     if (fresh && value->focused) [self becomeFirstResponder];
-    if (fresh || editor_text_differs(&_last, value)) {
+    if (fresh && value->marked_start >= 0) {
+        // A replacement host has no IME state. Install the committed prefix
+        // and suffix, then insert the preedit using UIKit's relative selection.
+        NSString *text = [NSString stringWithCharacters:value->text length:value->units];
+        NSRange mark = NSMakeRange(value->marked_start, value->marked_end - value->marked_start);
+        self.text = [text stringByReplacingCharactersInRange:mark withString:@""];
+        [self selectFrom:value->marked_start to:value->marked_start];
+        if (value->start >= value->marked_start && value->end <= value->marked_end) {
+            NSRange selection = NSMakeRange(value->start - value->marked_start, value->end - value->start);
+            [self setMarkedText:[text substringWithRange:mark] selectedRange:selection];
+        }
+    } else if (fresh || editor_text_differs(&_last, value)) {
         self.text = [NSString stringWithCharacters:value->text length:value->units];
         if (!fresh) self.column.texts++;
     }
@@ -154,10 +176,7 @@
     // did not already put it where the application requested.
     EditorValue current = self.snapshot;
     if (editor_selection_differs(&current, value)) {
-        UITextPosition *origin = self.beginningOfDocument;
-        UITextPosition *a = [self positionFromPosition:origin offset:value->start];
-        UITextPosition *b = [self positionFromPosition:origin offset:value->end];
-        self.selectedTextRange = [self textRangeFromPosition:a toPosition:b];
+        [self selectFrom:value->start to:value->end];
         if (!fresh) self.column.selectionWrites++;
     }
     _last = *value;
@@ -191,7 +210,7 @@ static CGRect frame(EditorBox box) {
     return YES;
 }
 
-- (void)apply:(const EditorBatch *)batch host:(BasisHost *)host {
+- (BOOL)apply:(const EditorBatch *)batch host:(BasisHost *)host {
     _host = host;
     if (!_fields) {
         _fields = [NSMutableDictionary dictionary];
@@ -235,11 +254,20 @@ static CGRect frame(EditorBox box) {
             _updates++;
         }
     }
+    // Only a first frame can restore an active editor. If UIKit could not
+    // realize the snapshot, discard the unpublished column and retry later.
+    if (!host->base) {
+        for (int i = 0; i < batch->order.count; ++i) {
+            EditorValue live = _fields[@(batch->order.rows[i].tag)].snapshot;
+            if (!matches(&live, &batch->changes[i].value)) return NO;
+        }
+    }
     for (NSNumber *tag in removed) {
         [_fields[tag] detach];
         [_fields removeObjectForKey:tag];
         _removals++;
     }
+    return YES;
 }
 
 - (void)detach {

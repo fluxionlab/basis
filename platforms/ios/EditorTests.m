@@ -333,6 +333,142 @@
     [self close:h];
 }
 
+- (void)checkHandover:(BasisEditorField *)field host:(FaultEditors *)h
+                index:(int)index expected:(int)action {
+    [self checkField:field host:h offset:EDITOR_ROW+index*EDITOR_STRIDE];
+    const EditorValue *expected = &e3_samples[action];
+    EditorValue live = field.snapshot;
+    XCTAssertEqual(live.version, expected->version);
+    XCTAssertEqual(live.focused, expected->focused);
+    XCTAssertEqual(live.marked_start, expected->marked_start);
+    XCTAssertEqual(live.marked_end, expected->marked_end);
+    XCTAssertFalse(editor_text_differs(&live, expected));
+    XCTAssertFalse(editor_selection_differs(&live, expected));
+}
+
+- (void)testHandover {
+    for (int path = 0; path < ROWS(handover); ++path) @autoreleasepool {
+        int before = handover[path][0], after = handover[path][1];
+        FaultEditors *h = [self mount:nil];
+        EditorColumn *retired = h.editors;
+        NSArray *previous = retired.subviews;
+        BasisEditorField *old = previous[1];
+        [self checkField:old host:h offset:EDITOR_ROW+EDITOR_STRIDE];
+        XCTAssertTrue([self action:1 host:h original:old] && [h flush]);
+        XCTAssertTrue([self action:2 host:h original:old]);
+        if (before != 2) {
+            XCTAssertTrue([h flush]);
+            if (before != 0) {
+                XCTAssertTrue(basis_editor_fixture(h.instance, 74) && [h flush]);
+                XCTAssertEqual([h stat:EDITOR_PENDING_WRITES], 1);
+            }
+        }
+        if (before == 3) {
+            h.reject = YES;
+            XCTAssertTrue([h move:old to:0]);
+            XCTAssertFalse([h flush]);
+        } else if (!after) {
+            XCTAssertTrue([self action:before host:h original:old]);
+        }
+        h = [self mount:h];
+        [self checkReleased:retired fields:previous];
+        int index = before == 3 ? 0 : 1;
+        BasisEditorField *b = h.editors.subviews[index];
+        XCTAssertNotEqual(old, b);
+        XCTAssertEqual(b.key, 'B');
+        XCTAssertEqual(b.tag, old.tag);
+        XCTAssertNotEqual(b.generation, old.generation);
+        XCTAssertFalse([self action:66 host:h original:old]);
+        EditorValue initial = b.snapshot;
+        for (int i = 0; i < 4; ++i) {
+            if (i) XCTAssertTrue([h flush]);
+            [self checkHandover:b host:h index:index expected:after ? 2 : before];
+            XCTAssertEqual([h stat:EDITOR_PENDING_WRITES], 0);
+            XCTAssertEqual(h.editors.snapshots, 0);
+            XCTAssertEqual(h.calls, 1);
+        }
+        if (after) {
+            XCTAssertTrue(basis_editor_fixture(h.instance, 74) && [h flush]);
+            XCTAssertEqual([h stat:EDITOR_PENDING_WRITES], 1);
+            [self checkHandover:b host:h index:index expected:2];
+            XCTAssertTrue([self action:after host:h original:b] && [h flush]);
+            XCTAssertEqual([h stat:EDITOR_PENDING_WRITES], 0);
+            [self checkHandover:b host:h index:index expected:after];
+        }
+        NSString *ended = b.text;
+        XCTAssertEqual(b.snapshot.version, 3);
+        XCTAssertNil(b.markedTextRange);
+        XCTAssertFalse(basis_editor_fixture(h.instance, 75));
+        XCTAssertTrue(basis_editor_fixture(h.instance, 76) && [h flush]);
+        [self checkField:b host:h offset:EDITOR_ROW+index*EDITOR_STRIDE];
+        XCTAssertEqualObjects(b.text, @"好");
+        XCTAssertEqual(b.snapshot.version, 3);
+        XCTAssertEqual(b.snapshot.start, 1);
+        XCTAssertEqual(b.snapshot.end, 1);
+        XCTAssertTrue(b.isFirstResponder);
+        XCTAssertEqual(h.editors.snapshots, after ? 1 : 0);
+        XCTAssertEqual(h.editors.updates, 4);
+        XCTAssertEqual(h.calls, 2);
+        XCTAssertEqual([h stat:EDITOR_PENDING_WRITES], 0);
+        [self close:h];
+        NSLog(@"Handover path=%d before=%d after=%d version=%d mark=%d,%d ended=%@ write=好 clean=1",
+              path, before, after, initial.version, initial.marked_start, initial.marked_end, ended);
+    }
+}
+
+- (void)testHandoverBeforeWindow {
+    FaultEditors *old = [self mount:nil];
+    BasisEditorField *field = old.editors.subviews[1];
+    XCTAssertTrue([field becomeFirstResponder] && [old flush]);
+    [field setMarkedText:@"ni" selectedRange:NSMakeRange(2, 0)];
+    FaultEditors *h = [FaultEditors new];
+    XCTAssertTrue([h inheritSession:old]);
+    [old.view removeFromSuperview];
+    h.view.frame = CGRectMake(0, 0, 320, 120);
+    XCTAssertFalse([h flush]);
+    XCTAssertNil(h.column);
+    XCTAssertEqual(h.commits, 0);
+    XCTAssertTrue(h.scheduled);
+    [self.window addSubview:h.view];
+    XCTAssertTrue([h flush]);
+    XCTAssertEqual(h.commits, 1);
+    [self checkHandover:h.editors.subviews[1] host:h index:1 expected:2];
+    [self close:h];
+}
+
+- (void)testHandoverInteriorSelection {
+    FaultEditors *h = [self mount:nil];
+    BasisEditorField *old = h.editors.subviews[1];
+    XCTAssertTrue([old becomeFirstResponder]);
+    XCTAssertTrue([h flush]);
+    [old insertText:@"😀字中"];
+    UITextPosition *a = [old positionFromPosition:old.beginningOfDocument offset:2];
+    UITextPosition *z = [old positionFromPosition:a offset:1];
+    old.selectedTextRange = [old textRangeFromPosition:a toPosition:z];
+    [old setMarkedText:@"nin" selectedRange:NSMakeRange(1, 1)];
+    XCTAssertTrue([h flush]);
+    XCTAssertEqualObjects(old.text, @"😀nin中");
+    XCTAssertEqual(old.snapshot.marked_start, 2);
+    XCTAssertEqual(old.snapshot.marked_end, 5);
+    XCTAssertEqual(old.snapshot.start, 3);
+    XCTAssertEqual(old.snapshot.end, 4);
+    h = [self mount:h];
+    BasisEditorField *b = h.editors.subviews[1];
+    [self checkField:b host:h offset:EDITOR_ROW+EDITOR_STRIDE];
+    XCTAssertEqualObjects(b.text, @"😀nin中");
+    XCTAssertEqual(b.snapshot.marked_start, 2);
+    XCTAssertEqual(b.snapshot.marked_end, 5);
+    XCTAssertEqual(b.snapshot.start, 3);
+    XCTAssertEqual(b.snapshot.end, 4);
+    XCTAssertEqual(h.editors.snapshots, 0);
+    [b insertText:@"您"];
+    XCTAssertTrue([h flush]);
+    XCTAssertEqualObjects(b.text, @"😀您中");
+    XCTAssertNil(b.markedTextRange);
+    [self checkField:b host:h offset:EDITOR_ROW+EDITOR_STRIDE];
+    [self close:h];
+}
+
 - (void)testRelease {
     NSHashTable *weak = [NSHashTable weakObjectsHashTable];
     for (int i = 0; i < 3; ++i) @autoreleasepool {
@@ -342,8 +478,21 @@
         for (BasisEditorField *field in h.editors.subviews) [weak addObject:field];
         BasisEditorField *b = h.editors.subviews[1];
         XCTAssertTrue([b becomeFirstResponder]);
+        if (i) XCTAssertTrue([h flush]); // fixture 74 targets native revision 2
         [b setMarkedText:@"ni" selectedRange:NSMakeRange(2, 0)];
         XCTAssertTrue(h.scheduled);
+        if (i) {
+            h = [self mount:h];
+            [weak addObject:h];
+            [weak addObject:h.editors];
+            for (BasisEditorField *field in h.editors.subviews) [weak addObject:field];
+            BasisEditorField *fresh = h.editors.subviews[1];
+            XCTAssertNotNil(fresh.markedTextRange);
+            if (i == 2) {
+                XCTAssertTrue(basis_editor_fixture(h.instance, 74) && [h flush]);
+                XCTAssertEqual([h stat:EDITOR_PENDING_WRITES], 1);
+            }
+        }
         [self close:h];
     }
     NSPredicate *released = [NSPredicate predicateWithBlock:^BOOL(id object, NSDictionary *bindings) {

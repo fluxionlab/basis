@@ -50,6 +50,7 @@ for name in editor counter pairs; do
         python3 scripts/check-editor-coverage.py "$out/roundtrip.txt"
         if [[ $(uname -s) == Darwin ]]; then
             bash scripts/test-ios.sh "$out/button_native.c" 3 | tee "$out/ios.txt"
+            python3 scripts/check-editor-handover.py "$out/ios.txt"
             python3 scripts/check-editor-platform.py "$out/roundtrip.txt" "$out/ios.txt"
         fi
         continue

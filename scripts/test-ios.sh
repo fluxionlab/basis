@@ -71,7 +71,7 @@ cases=[case for node in json.load(sys.stdin)["testNodes"] for case in tests(node
 print("XCTest discovered",cases)
 symbols = subprocess.check_output(["nm", "-j", sys.argv[1]], text=True)
 expected = re.findall(r"^-\[(\w+) (test\w+)\]$", symbols, re.M)
-if len(expected) < (5 if sys.argv[2]=="3" else 9) or sorted(cases) != sorted((cls + "/" + name, "Passed") for cls, name in expected):
+if len(expected) < (8 if sys.argv[2]=="3" else 9) or sorted(cases) != sorted((cls + "/" + name, "Passed") for cls, name in expected):
     sys.exit(f"Missing or unknown XCTest cases. Compiled methods {expected}")' "$bundle" "$root"
         xcrun xcresulttool get log --type action --path "$result" | python3 -c '
 import json,sys
@@ -82,6 +82,8 @@ def traces(value):
             for line in value.get("emittedOutput","").splitlines():
                 if "Basis trace " in line:
                     print(line[line.index("Basis trace "):])
+                elif "Handover path=" in line:
+                    print(line[line.index("Handover path="):])
                 elif "BasisEditor " in line:
                     print(line[line.index("BasisEditor "):])
                 elif "FR03 root=" in line:

@@ -4,7 +4,7 @@ from pathlib import Path
 import re
 
 tables = re.findall(r'^let (\w+) : [^=]+ = (\[[^\]]*\])', Path('src/app/editor_wbtest.mbt').read_text(), re.M)
-if [name for name, _ in tables] != ['e1', 'e2', 'e4', 'overlap', 'repair', 'e3_samples', 'e3']:
+if [name for name, _ in tables] != ['e1', 'e2', 'e4', 'overlap', 'repair', 'e3_samples', 'e3', 'handover']:
     raise ValueError('missing or unknown editor input table')
 for name, literal in tables:
     rows = ast.literal_eval(literal)
@@ -22,7 +22,7 @@ for name, literal in tables:
                   ', '.join(map(str, units or [0])) + '}},')
         print('};')
         continue
-    if name not in ('e1', 'repair', 'e3'):
+    if name not in ('e1', 'repair', 'e3', 'handover'):
         if not rows or not all(type(n) is int for n in rows):
             raise ValueError(name)
         print(f'static const int {name}[] = {{' + ', '.join(map(str, rows)) + '};')

@@ -1,0 +1,5 @@
+native and UIKit match on 7/7 handovers
+js and UIKit match on 7/7 handovers
+wasm-gc and UIKit match on 7/7 handovers
+Rejected each deletion and 35 incorrect status values, including KE-C7-01, plus one unknown row
+Unmodified simulator sample accepted before and after

@@ -17,7 +17,7 @@ __attribute__((visibility("default")))
 @property(nonatomic, readonly) NSUInteger frameWrites, updates, texts, selections, selectionWrites;
 @property(nonatomic, readonly) NSUInteger mounts, removals, layouts, snapshots, nativeMeasures, decisions;
 @property(nonatomic, copy) void (^schedule)(void);
-- (void)apply:(const EditorBatch *)batch host:(BasisHost *)host;
+- (BOOL)apply:(const EditorBatch *)batch host:(BasisHost *)host;
 - (BOOL)synchronize;
 - (void)detach;
 @end

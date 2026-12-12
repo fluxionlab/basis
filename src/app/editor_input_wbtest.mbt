@@ -215,3 +215,65 @@ test "E3 rejects invalid UTF-16 snapshots without consuming the next sequence" {
   assert_true(host.close() && host.is_drained())
   println("E3Invalid refused=\{invalid.length()} clean=1")
 }
+
+///|
+test "handover preserves marked text and invalidates the old writer" {
+  for path, pair in handover {
+    let (before, after) = pair
+    let app = mount(editor, 17, 320, 120, 2).unwrap()
+    let old = Memory::new(app, (_, _) => abort("unexpected shaping"))
+    assert_true(old.tick())
+    let tag = old.editor_at(1).unwrap().tag
+    assert_true(old.edit(Snapshot(tag, e3_sample(1))) && old.tick())
+    assert_true(old.edit(Snapshot(tag, e3_sample(2))))
+    if before != 2 {
+      assert_true(old.tick())
+      if before != 0 {
+        assert_true(editor_fixture_action(app, 74) && old.tick())
+        assert_eq(app.stat(33), 1)
+      }
+    }
+    if before == 3 {
+      assert_true(old.edit(Move(tag, 0)))
+      assert_false(app.flush(old, _ => false))
+    } else if after == 0 {
+      assert_true(old.edit(Snapshot(tag, e3_sample(before))))
+    }
+    let next = old.reconnect(18, 320, 120, 2).unwrap()
+    assert_true(old.is_drained() && next.tick())
+    let index = if before == 3 { 0 } else { 1 }
+    let b = next.editor_at(index).unwrap()
+    let expected = e3_sample(if after == 0 { before } else { 2 })
+    assert_true(b.key == 66 && b.tag == tag)
+    let late = EditorEvent::Snapshot(tag, e3_sample(66))
+    assert_false(app.enqueue(late.encode(17, app.sequence + 1)))
+    for i in 0..<4 {
+      if i != 0 {
+        assert_true(next.tick())
+      }
+      assert_true(b.edit == expected)
+      assert_true(app.editor_snapshot(66) == Some((18, tag, b.edit)))
+      assert_eq(app.stat(33), 0)
+    }
+    if after != 0 {
+      assert_true(editor_fixture_action(app, 74) && next.tick())
+      assert_eq(app.stat(33), 1)
+      assert_true(b.edit == expected)
+      assert_true(next.edit(Snapshot(tag, e3_sample(after))) && next.tick())
+      assert_eq(app.stat(33), 0)
+      assert_true(b.edit == e3_sample(after))
+    }
+    let ended = b.edit
+    assert_true(ended.version == 3 && ended.marked_start == -1)
+    assert_false(editor_fixture_action(app, 75))
+    assert_true(editor_fixture_action(app, 76) && next.tick())
+    assert_true(b.edit == { ..e3_sample(4), text: "好", })
+    assert_true(app.editor_snapshot(66) == Some((18, tag, b.edit)))
+    assert_eq(next.editor_writes, 4)
+    assert_eq(app.stat(33), 0)
+    assert_true(next.close() && next.is_drained())
+    println(
+      "Handover path=\{path} before=\{before} after=\{after} version=\{expected.version} mark=\{expected.marked_start},\{expected.marked_end} ended=\{ended.text} write=好 clean=1",
+    )
+  }
+}

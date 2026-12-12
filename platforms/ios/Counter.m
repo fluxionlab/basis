@@ -293,8 +293,11 @@ static int applyEditors(void *context, const EditorBatch *batch) {
         _column = _editors;
         [self.view addSubview:_column];
     }
-    [_editors apply:batch host:&_host];
-    return YES;
+    if ([_editors apply:batch host:&_host]) return YES;
+    [_editors detach];
+    _editors = nil;
+    _column = nil;
+    return NO;
 }
 
 - (void)prepare {

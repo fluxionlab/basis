@@ -1,0 +1,125 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "72082763-F9D0-4597-9569-6E702C6D3097",
+      "deviceName" : "iPhone 18 Pro",
+      "modelName" : "iPhone 18 Pro",
+      "osBuildNumber" : "24B8117",
+      "osVersion" : "27.2",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "duration" : "0.46s",
+                  "durationInSeconds" : 0.4578360319137573,
+                  "name" : "testFocusMoves",
+                  "nodeIdentifier" : "EditorTests/testFocusMoves",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/EditorTests/testFocusMoves",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.98s",
+                  "durationInSeconds" : 0.9784740209579468,
+                  "name" : "testHandoverVariants",
+                  "nodeIdentifier" : "EditorTests/testHandoverVariants",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/EditorTests/testHandoverVariants",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.1s",
+                  "durationInSeconds" : 0.09965896606445312,
+                  "name" : "testInputLimit",
+                  "nodeIdentifier" : "EditorTests/testInputLimit",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/EditorTests/testInputLimit",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.16s",
+                  "durationInSeconds" : 0.15725600719451904,
+                  "name" : "testMarkedHandover",
+                  "nodeIdentifier" : "EditorTests/testMarkedHandover",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/EditorTests/testMarkedHandover",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.17s",
+                  "durationInSeconds" : 0.1678539514541626,
+                  "name" : "testMarkedRejectedHandover",
+                  "nodeIdentifier" : "EditorTests/testMarkedRejectedHandover",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/EditorTests/testMarkedRejectedHandover",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.076s",
+                  "durationInSeconds" : 0.07562601566314697,
+                  "name" : "testPendingAndInFlight",
+                  "nodeIdentifier" : "EditorTests/testPendingAndInFlight",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/EditorTests/testPendingAndInFlight",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.0092s",
+                  "durationInSeconds" : 0.009170055389404297,
+                  "name" : "testRegistration",
+                  "nodeIdentifier" : "EditorTests/testRegistration",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/EditorTests/testRegistration",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.2858829498291016,
+                  "name" : "testRelease",
+                  "nodeIdentifier" : "EditorTests/testRelease",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/EditorTests/testRelease",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.0300630331039429,
+                  "name" : "testReplay",
+                  "nodeIdentifier" : "EditorTests/testReplay",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/EditorTests/testReplay",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "EditorTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/EditorTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            }
+          ],
+          "name" : "BasisTests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests",
+          "nodeType" : "Unit test bundle",
+          "result" : "Passed"
+        }
+      ],
+      "name" : "Basis",
+      "nodeType" : "Test Plan",
+      "result" : "Passed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ]
+}

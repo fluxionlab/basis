@@ -325,3 +325,18 @@ let e3 : Array[(Int32, Int32)] = [
   (5, 2),
   (5, 74),
 ]
+
+///|
+/// KE-C7-01. Actions on either side of host replacement. Start from focused
+/// B with marked ni. Before: 74 stages a write, 3 adds rejected reorder,
+/// 2 leaves ni unflushed, 0 only flushes ni. Endings 63/62/4 retain,
+/// cancel or commit. A pre-handover ending is queued after staging.
+let handover : Array[(Int32, Int32)] = [
+  (74, 4),
+  (3, 62),
+  (2, 63),
+  (63, 0),
+  (62, 0),
+  (4, 0),
+  (0, 4),
+]
