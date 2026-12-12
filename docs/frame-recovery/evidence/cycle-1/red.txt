@@ -1,0 +1,37 @@
+8348d2f + revised bad-frame tests, no product changes
+moon test --target native ./src/app --filter "*damaged candidates*"
+Warning: [0002]
+    ╭─[ /Users/draco/Work/fluxionlab/basis/main/src/app/journey_wbtest.mbt:84:5 ]
+    │
+ 84 │ let recovery : Array[(Int32, Int32, Int32, Int32, Int32, Int32, Int32)] = [
+    │     ────┬───
+    │         ╰───── Warning (unused_value): Unused variable 'recovery'
+────╯
+Warning: [0002]
+    ╭─[ /Users/draco/Work/fluxionlab/basis/main/src/app/journey_wbtest.mbt:93:5 ]
+    │
+ 93 │ let idle_recovery : Array[(Int32, Int32, Int32, Int32, Int32, Int32, Int32)] = [
+    │     ──────┬──────
+    │           ╰──────── Warning (unused_value): Unused variable 'idle_recovery'
+────╯
+[fluxionlab/basis] test app/replay_wbtest.mbt:125 ("reject damaged candidates before applying any record and recover from old base") failed: src/app/replay_wbtest.mbt:147:9-147:33@fluxionlab/basis FAILED: `false` is not true
+Total tests: 1, passed: 0, failed: 1.
+exit=2
+clang -std=c11 -Wall -Wextra -Werror -Wswitch-enum -DBASIS_ROOT=1 -I$HOME/.moon/include -Isrc/button_native -Iplatforms/shared -I_build/hosts platforms/shared/roundtrip.c _build/hosts/counter/{basis.o,button_native.a} -lm -o _build/tmp/bad-frame
+Assertion failed: (basis_tick(&w.host) && w.host.base == 2 && basis_stat(BASIS_COMMITS) == 2), function bad_frame, file roundtrip.c, line 191.
+root=1 step=0 value=0 measured=1 retired=0 stats: 1 0 1 1 1 0 4 3 3 176 1 7 2 3 3 0 0
+root=1 step=1 value=0 measured=1 retired=0 stats: 1 0 1 1 1 0 4 3 3 176 1 7 2 3 3 0 0
+root=1 step=2 value=1 measured=2 retired=1 stats: 1 1 2 1 2 1 7 4 4 256 2 7 2 3 3 0 0
+root=1 step=3 value=1 measured=2 retired=1 stats: 1 1 2 1 2 1 7 4 4 256 2 7 2 3 3 0 0
+root=1 step=4 value=1 measured=2 retired=1 stats: 1 2 2 2 2 1 7 4 5 336 3 7 2 3 3 0 0
+root=1 step=5 value=3 measured=3 retired=2 stats: 1 4 3 2 3 2 10 5 6 416 4 7 2 3 3 0 0
+exit=134
+clang -std=c11 -Wall -Wextra -Werror -Wswitch-enum -DBASIS_ROOT=2 -I$HOME/.moon/include -Isrc/button_native -Iplatforms/shared -I_build/hosts platforms/shared/roundtrip.c _build/hosts/pairs/{basis.o,button_native.a} -lm -o _build/tmp/bad-frame
+Assertion failed: (basis_tick(&w.host) && w.host.base == 2 && basis_stat(BASIS_COMMITS) == 2), function bad_frame, file roundtrip.c, line 191.
+root=2 step=0 value=10 measured=1 retired=0 stats: 1 0 1 1 1 0 4 3 3 176 1 7 2 3 3 0 0
+root=2 step=1 value=10 measured=1 retired=0 stats: 1 0 1 1 1 0 4 3 3 176 1 7 2 3 3 0 0
+root=2 step=2 value=12 measured=2 retired=1 stats: 1 1 2 1 2 1 7 3 4 256 2 7 2 3 3 0 0
+root=2 step=3 value=12 measured=2 retired=1 stats: 1 1 2 1 2 1 7 3 4 256 2 7 2 3 3 0 0
+root=2 step=4 value=12 measured=2 retired=1 stats: 1 2 2 2 2 1 7 3 5 336 3 7 2 3 3 0 0
+root=2 step=5 value=16 measured=3 retired=2 stats: 1 4 3 2 3 2 10 3 6 416 4 7 2 3 3 0 0
+exit=134
