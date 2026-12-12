@@ -1,0 +1,82 @@
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Building arm64-apple-ios16.0 with /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS27.2.sdk
+2026-12-12 17:52:44.147 xcodebuild[59252:69325455] [MT] IDESchemeActionsInvocationRecord: Device <DVTiPhonePlaceholder: 0x74f7d6e580 (Any iOS Device | undefined_arch)> is missing operatingSystemVersion, operatingSystemVersionWithBuildNumber.
+/Users/draco/Work/fluxionlab/basis/main/_build/hosts/DerivedData/Build/Products/Release-iphoneos/Basis.app/Basis: Mach-O 64-bit executable arm64
+/Users/draco/Work/fluxionlab/basis/main/_build/hosts/DerivedData/Build/Products/Release-iphoneos/Basis.app/Basis:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOS
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+Building arm64-apple-ios16.0-simulator with /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk
+Writing result bundle at path:
+	/Users/draco/Work/fluxionlab/basis/main/_build/hosts/run.lfjjpu/tests.xcresult
+
+2026-12-12 17:53:13.372 xcodebuild[59295:69325709] [MT] IDETestOperationsObserverDebug: 24.374 elapsed -- Testing started completed.
+2026-12-12 17:53:13.372 xcodebuild[59295:69325709] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-12 17:53:13.372 xcodebuild[59295:69325709] [MT] IDETestOperationsObserverDebug: 24.374 sec, +24.374 sec -- end
+Failing tests:
+	-[CounterTests testScheduledRecovery]
+	-[CounterTests testScheduledRecovery]
+	-[CounterTests testScheduledRecovery]
+
+** TEST FAILED **
+
+Testing started
+exit=65
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "72082763-F9D0-4597-9569-6E702C6D3097",
+        "deviceName" : "iPhone 18 Pro",
+        "modelName" : "iPhone 18 Pro",
+        "osBuildNumber" : "24B8117",
+        "osVersion" : "27.2",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 1,
+      "passedTests" : 1,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "Basis · Built with macOS 27.2.1",
+  "expectedFailures" : 0,
+  "failedTests" : 1,
+  "finishTime" : 1797069193.374,
+  "passedTests" : 1,
+  "result" : "Failed",
+  "runtimeWarnings" : [
+
+  ],
+  "skippedTests" : 0,
+  "startTime" : 1797069168.162,
+  "statistics" : [
+
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "((host.scheduled) is true) failed - rejection must schedule recovery without input",
+      "targetName" : "BasisTests",
+      "testIdentifier" : 2,
+      "testIdentifierString" : "CounterTests/testScheduledRecovery",
+      "testIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/CounterTests/testScheduledRecovery",
+      "testName" : "testScheduledRecovery"
+    }
+  ],
+  "title" : "Test - Basis",
+  "topInsights" : [
+
+  ],
+  "totalTestCount" : 2
+}
