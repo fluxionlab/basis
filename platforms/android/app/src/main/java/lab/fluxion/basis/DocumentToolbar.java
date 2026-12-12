@@ -2,6 +2,9 @@ package lab.fluxion.basis;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.Canvas;
+import android.text.StaticLayout;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -27,7 +30,18 @@ final class DocumentToolbar {
 
     static final class Title extends TextView {
         private int layouts, measures;
+        StaticLayout paragraph;
+        int draws;
         Title(Context context) { super(context); }
+        @Override protected void onDraw(Canvas canvas) {
+            if (paragraph == null) { super.onDraw(canvas); return; }
+            int save = canvas.save();
+            canvas.translate(0, (getHeight() - paragraph.getHeight()) / 2f);
+            paragraph.getPaint().setColor(getCurrentTextColor());
+            paragraph.draw(canvas);
+            canvas.restoreToCount(save);
+            draws++;
+        }
         @Override protected void onMeasure(int w, int h) {
             measures++;
             super.onMeasure(w, h);
@@ -86,10 +100,10 @@ final class DocumentToolbar {
         }
     }
 
-    DocumentToolbar(Host host) {
+    DocumentToolbar(Host host, boolean rich) {
         Context context = host.screen.getContext();
         title = new Title(context);
-        title.setText("文章");
+        if (!rich) title.setText("文章");
         title.setGravity(Gravity.CENTER_VERTICAL);
         preview = new Preview(context);
         preview.setText("预览");
@@ -116,11 +130,18 @@ final class DocumentToolbar {
         host.column.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
 
-    void apply(Host host, int next, int[] edges, boolean reordered) {
+    void apply(Host host, int next, int[] edges, boolean reordered, boolean adopted) {
         if (edges != null) {
             host.place(title, edges, 0);
             host.place(preview, edges, 4);
             host.place(indicator, edges, 4);
+        }
+        if (title.paragraph != null && (adopted || reordered)) {
+            float size = title.paragraph.getPaint().getTextSize();
+            for (int i = 0; i < host.editors.getChildCount(); i++) {
+                EditorColumn.Field field = (EditorColumn.Field) host.editors.getChildAt(i);
+                if (field.getTextSize() != size) field.setTextSize(TypedValue.COMPLEX_UNIT_PX, size);
+            }
         }
         boolean dark = (next & NIGHT) != 0;
         int changed = next ^ flags;
@@ -165,6 +186,7 @@ final class DocumentToolbar {
     }
 
     void detach(Host host) {
+        title.paragraph = null;
         input.owner.clear();
         preview.setOnClickListener(null);
         preview.setOnTouchListener(null);

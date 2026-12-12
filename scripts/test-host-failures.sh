@@ -54,11 +54,32 @@ if [[ ${BASIS_ANDROID:-} == required || -s $java_deps/api35.jar ]]; then
     expect_failure 'Android app compilation' 1 'symbol:.*class UnknownToolbarType' \
         env BASIS_JAVA_DEPS="$java_deps" bash scripts/test-native-hosts.sh
     mv toolbar.original "$toolbar"
+    activity=platforms/android/app/src/main/java/lab/fluxion/basis/CounterActivity.java
+    cp "$activity" activity.original
+    sed 's/new StyleSpan(runs\[i+3\] == 0 ? Typeface.NORMAL : Typeface.BOLD)/this/' activity.original > "$activity"
+    expect_failure 'document retained by style span' 1 'Android ownership violation: .*Host.measure setSpan' \
+        env BASIS_JAVA_DEPS="$java_deps" bash scripts/check-android-owners.sh
+    mv activity.original "$activity"
 fi
 
 # Exercise the classifier on actual replay output and each structural source.
 moon test --target native ./src/app > observed.txt
 moon test --target native ./src/app/adaptive_wbtest.mbt -v > adaptive.txt
+sed '/^A3 baseline step=1 /s/gap=-4/gap=4/' adaptive.txt > incomplete.txt
+expect_failure 'article stale aligned sibling' 1 'wrong A3 validation or baseline' \
+    python3 scripts/check-adaptive.py moon incomplete.txt
+sed '/^Adaptive A3 step=2 /d' adaptive.txt > incomplete.txt
+expect_failure 'article missing retry' 1 'incomplete A3' \
+    python3 scripts/check-adaptive.py moon incomplete.txt
+sed '/^Adaptive A3 step=1 /s/scale=1000/scale=1250/' adaptive.txt > incomplete.txt
+expect_failure 'article refused font published' 1 'unexpected A3 frame' \
+    python3 scripts/check-adaptive.py moon incomplete.txt
+sed '/^Adaptive A3 step=1 /s/pool=4,2,3/pool=4,2,2/' ../hosts/editor/roundtrip.txt > incomplete.txt
+expect_failure 'article old presentation released' 1 'unexpected A3 frame' \
+    python3 scripts/check-adaptive.py c11 incomplete.txt
+sed '/^A3 validation /s/invalid=[0-9]*/invalid=0/' ../hosts/editor/roundtrip.txt > incomplete.txt
+expect_failure 'article invalid scale not exercised' 1 'wrong A3 validation or baseline' \
+    python3 scripts/check-adaptive.py c11 incomplete.txt
 sed '/^Adaptive A2 step=10 /s/flags=1 /flags=5 /' adaptive.txt > incomplete.txt
 expect_failure 'document refused tint published' 1 'unexpected A2 frame' \
     python3 scripts/check-adaptive.py moon incomplete.txt
@@ -388,6 +409,15 @@ if [[ $(uname -s) == Darwin ]]; then
     sed '/^BasisWindow mode=2 .*W4Batch n=32 step=6 /s/offset=122 /offset=0 /' "$ios" > incomplete.txt
     expect_failure 'UIKit lost restored offset' 1 'unexpected W4Batch record' \
         python3 scripts/check-editor-coverage.py --ios incomplete.txt
+    sed '/^A3 fonts /s/actual=.*/actual=Latin,Latin,Emoji/' "$ios" > incomplete.txt
+    expect_failure 'article lost glyph fallback' 1 'wrong A3 fallback' \
+        python3 scripts/check-adaptive.py ios incomplete.txt
+    sed '/^A3 fonts /s/base=20[.]000/base=16.000/' "$ios" > incomplete.txt
+    expect_failure 'article stale style size' 1 'wrong A3 style' \
+        python3 scripts/check-adaptive.py ios incomplete.txt
+    sed '/^A3 system /d' "$ios" > incomplete.txt
+    expect_failure 'article missing system font callback' 1 'missing A3 native metrics' \
+        python3 scripts/check-adaptive.py ios incomplete.txt
     sed '/^BasisWindow coast /d' "$ios" > incomplete.txt
     expect_failure 'UIKit missing deceleration' 1 'missing or invalid UIKit deceleration' \
         python3 scripts/check-editor-coverage.py --ios incomplete.txt

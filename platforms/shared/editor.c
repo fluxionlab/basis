@@ -101,8 +101,19 @@ int editor_decode(const BasisHost *host, const uint8_t *p, int32_t length, Edito
                 if (size != 16 || !host->toolbar) return 0;
                 break;
             }
-            if (size != 56 || (tag & ~14) != TOOLBAR_PRESENT || (host->base && !host->toolbar)) return 0;
-            *bar = (EditorToolbar){1, tag, number(p+16), number(p+24), number(p+32), number(p+40), number(p+48)};
+            if ((size != 56 && size != 64) || (tag & ~14) != TOOLBAR_PRESENT ||
+                (host->base && (!host->toolbar || host->rich_title != (size == 64)))) return 0;
+            if (size == 64) {
+                bar->paragraph = (int32_t)word(p+56);
+                bar->permille = (int32_t)word(p+60);
+                if (bar->paragraph <= 0 || bar->permille < 500 || bar->permille > 4000) return 0;
+            }
+            bar->flags = tag;
+            bar->x = number(p+16);
+            bar->y = number(p+24);
+            bar->split = number(p+32);
+            bar->right = number(p+40);
+            bar->bottom = number(p+48);
             if (!(bar->x >= 0 && bar->y >= 0 && bar->split > bar->x && bar->right > bar->split &&
                   bar->bottom > bar->y && isfinite(bar->right) && isfinite(bar->bottom))) return 0;
             break;

@@ -3,6 +3,10 @@
 extern "C" fn shape(text : String, size : Double) -> Int32 = "basis_shape"
 
 ///|
+#borrow(text, runs)
+extern "C" fn rich_shape(text : String, size : Double, runs : Bytes) -> Int32 = "basis_rich_shape"
+
+///|
 extern "C" fn metric(field : Int32) -> Double = "basis_metric"
 
 ///|
@@ -17,6 +21,7 @@ extern "C" fn copied() -> Int32 = "basis_copied"
 
 ///|
 priv struct NativeMeasure {
+  runs : Bytes
   mut failed : Bool
 }
 
@@ -30,7 +35,11 @@ impl @layout.TextMeasurer for NativeMeasure with fn measure(
 ) {
   // The counter is a single, unwrapped line. Metrics are read synchronously
   // from the same host call before any other paragraph can be requested.
-  let id = shape(text, style.font_size())
+  let id = if self.runs.length() == 0 {
+    shape(text, style.font_size())
+  } else {
+    rich_shape(text, style.font_size(), self.runs)
+  }
   if id <= 0 {
     self.failed = true
   }
@@ -89,7 +98,7 @@ pub fn enqueue(instance : Int32, event : Bytes, length : Int32, deferred : Int32
 #export_name("basis_flush")
 pub fn flush(instance : Int32) -> Int32 {
   guard instances.get(instance) is Some(app) else { return 0 }
-  let measure = NativeMeasure::{ failed: false, }
+  let measure = NativeMeasure::{ runs: app.title_runs(), failed: false, }
   if app.flush(measure, bytes => {
       !measure.failed && submit(bytes, bytes.length()) == 1
     }, copied~) {
@@ -104,7 +113,7 @@ pub fn flush(instance : Int32) -> Int32 {
 pub fn dispose(instance : Int32) -> Int32 {
   guard instances.get(instance) is Some(app) else { return 0 }
   instances.remove(instance)
-  if app.dispose(NativeMeasure::{ failed: false, }) {
+  if app.dispose(NativeMeasure::{ runs: app.title_runs(), failed: false, }) {
     1
   } else {
     0
@@ -129,7 +138,7 @@ pub fn resize(instance : Int32, width : Double, height : Double, scale : Double)
 #export_name("basis_reconnect")
 pub fn reconnect(instance : Int32, generation : Int32, width : Double, height : Double, scale : Double) -> Int32 {
   guard instances.get(instance) is Some(app) else { return 0 }
-  if app.reconnect(NativeMeasure::{ failed: false }, generation, width, height, scale) { 1 } else { 0 }
+  if app.reconnect(NativeMeasure::{ runs: app.title_runs(), failed: false }, generation, width, height, scale) { 1 } else { 0 }
 }
 
 ///|

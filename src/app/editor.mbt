@@ -252,7 +252,13 @@ fn EditorList::enqueue(
     | Accent
     | Dark
     | Light
-    | Activate => {
+    | Activate
+    | FontScale(_) => {
+      // Route callbacks by the visible header. The logical title may
+      // already be gone when a submit-time callback is drained.
+      guard !(event is FontScale(_)) || app.component.rich is Some(_) else {
+        return false
+      }
       guard (if deferred {
         self.before_toolbar
       } else {
@@ -285,6 +291,7 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
   // An event names an incarnation, not a key or an array position. Keep
   // the highest native revision per tag until membership is final.
   let snapshots : Map[Int32, Editing] = Map([])
+  let font = Ref(0)
   app.rt.batch(() => {
     for event in self.events {
       match event {
@@ -300,6 +307,7 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
           if self.toolbar is Some(toolbar) {
             toolbar.input(app, event)
           }
+        FontScale(value) => font.val = value
         Scroll(offset) => {
           let window = self.window.unwrap()
           window.reported = offset
@@ -336,6 +344,33 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
     }
   })
   self.events.clear()
+  if font.val > 0 &&
+    self.toolbar is Some(toolbar) &&
+    app.component.rich is Some(title) &&
+    toolbar.permille != font.val {
+    guard app.tree.invalidate_text_measurement(toolbar.title) &&
+      app.tree.set_text(
+        toolbar.title,
+        title.text,
+        text_style=title_style(font.val),
+      ) else {
+      return false
+    }
+    toolbar.permille = font.val
+    // Keep 48-point rows unchanged at the normal text sizes. Beyond
+    // that, reproject the supplied heights, preserving the scroll anchor.
+    let window = self.window.unwrap()
+    let minimum = font.val.to_double() * 32 / 1000
+    let height = if minimum > 48 { minimum } else { 0.0 }
+    if window.font_height != height {
+      window.font_height = height
+      window.viewport = -1
+      guard self.size_page(app, app.width, app.height, app.scale) else {
+        return false
+      }
+    }
+    app.dirty = true
+  }
   let scroll = self.window is Some(window) && window.pending_scroll
   app.scheduler.flush()
   let mut ok = true
@@ -420,7 +455,10 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
     ) {
     if ok {
       ok = (
-          window.scale == app.scale ||
+          (
+            window.scale == app.scale &&
+            window.font_height == window.indexed_height
+          ) ||
           window.index_items(None, app.scale, scroll)
         ) &&
         self.slide(app, window, snapshots)
@@ -814,7 +852,13 @@ fn EditorList::flush(
   // rectangles and offset identical while changing every physical edge.
   let rescale = self.shown_scale != app.scale
   let header = if self.toolbar is Some(toolbar) {
-    guard toolbar.frame(app, self.origin) is Some(frame) else { return false }
+    guard toolbar.frame(app, self.origin) is Some(frame) else {
+      if app.component.rich is Some(_) {
+        app.dirty = true
+        ignore(app.tree.invalidate_text_measurement(toolbar.title))
+      }
+      return false
+    }
     Some(frame)
   } else {
     None
@@ -886,6 +930,8 @@ fn EditorList::flush(
             self.shown_toolbar.map(old => ToolbarFrame::{
               ..old,
               flags: frame.flags,
+              paragraph: frame.paragraph,
+              permille: frame.permille,
             }) !=
             next
           ) {

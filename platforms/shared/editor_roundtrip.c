@@ -22,7 +22,8 @@ typedef struct {
     int scale;
     Control *order[EDITOR_ROWS];
     int reject, calls, boxes, writes, measured, live, created, layouts, updates;
-    int texts, selections;
+    int texts, selections, retired;
+    int sizes[32], during_removal;
     int reused, peak;
     double offset;
     unsigned events, invalid, commands, rejected;
@@ -42,6 +43,14 @@ static void no_release(void *context, int32_t id) {
 static int apply(void *context, const EditorBatch *batch) {
     Window *w = context;
     assert(batch->order.count >= 0 && batch->order.count <= EDITOR_ROWS);
+    if (w->during_removal && batch->toolbar.changed && !batch->toolbar.flags) {
+        assert(editor_send(&w->host, w->host.generation, 0, EDITOR_FONTSCALE, NULL, 1250));
+        w->during_removal = 0;
+    }
+    if (batch->toolbar.paragraph) {
+        int id = batch->toolbar.paragraph;
+        assert(id > 0 && id <= w->measured && w->sizes[id] == batch->toolbar.permille);
+    }
     if (w->reject) {
         if (batch->toolbar.changed) return 0;
         if (w->host.windowed && !batch->reordered) {
@@ -144,6 +153,15 @@ static int submit(void *context, const uint8_t *p, int32_t length) {
         int offset = op == EDITOR_VALUE ? 20 : (word(p+pos+4) == 8 ? 4 : 12);
         memset(bad + pos + offset, 0xff, 4);
         assert(!editor_decode(&w->host, bad, length, &batch));
+        if (op == EDITOR_TOOLBAR && word(p+pos+4) == 64) {
+            for (int field = 56; field <= 60; field += 4) {
+                for (int fill = 0; fill <= 255; fill += 255) {
+                    memcpy(bad, p, (size_t)length);
+                    memset(bad + pos + field, fill, 4);
+                    assert(!editor_decode(&w->host, bad, length, &batch));
+                }
+            }
+        }
         if (op == EDITOR_BOX) {
             for (int axis = 32; axis <= 40; axis += 8) {
                 memcpy(bad, p, (size_t)length);
@@ -983,10 +1001,137 @@ static void adaptive_toolbar(void) {
            w.events, w.invalid, w.commands, w.rejected);
 }
 
+static BasisShape article_measure(void *context, const uint16_t *text, int32_t n, double size,
+                                  const BasisRun *runs, int32_t count) {
+    Window *w = context;
+    const uint16_t expected[] = {'A', 0x4e2d, 0x6587, 0xd83d, 0xde42};
+    assert(n == 5 && !memcmp(text, expected, sizeof expected));
+    assert(count == 3 && runs[0].start == 0 && runs[0].end == 1 && runs[0].size == 16 && !runs[0].bold);
+    assert(runs[1].start == 1 && runs[1].end == 3 && runs[1].size == 18 && runs[1].bold);
+    assert(runs[2].start == 3 && runs[2].end == 5 && runs[2].size == 16 && !runs[2].bold);
+    int id = ++w->measured;
+    assert(id < 32 && (size == 16 || size == 20));
+    w->sizes[id] = (int)(size * 1000 / 16);
+    return (BasisShape){id, 4*size, 1.5*size, size};
+}
+
+static void article_retire(void *context, int32_t id) {
+    Window *w = context;
+    assert(id > 0 && id <= w->measured && w->sizes[id] > 0);
+    w->sizes[id] = 0;
+    w->retired++;
+}
+
+// Exercise the same C stub with real MoonBit allocations after initialization.
+// Invalid intervals must fail before the platform sees any pointer.
+static void malformed_styles(void) {
+    Window w = {0};
+    const uint16_t text[] = {'A', 0x4e2d, 0x6587, 0xd83d, 0xde42};
+    const uint8_t data[] = {0,1,16,0, 1,3,18,1, 3,5,16,0};
+    moonbit_string_t s = moonbit_make_string_raw(5);
+    moonbit_bytes_t runs = moonbit_make_bytes_raw(12);
+    memcpy(s, text, sizeof text);
+    memcpy(runs, data, sizeof data);
+    basis_install((BasisCallbacks){.context=&w, .rich=article_measure, .release=article_retire});
+    for (int i = 0; i < 12; ++i) {
+        runs[i] = i % 4 == 2 ? 0 : 255;
+        assert(!basis_rich_shape(s, 16, runs));
+        runs[i] = data[i];
+    }
+    runs[5] = runs[8] = 4;
+    assert(!basis_rich_shape(s, 16, runs));
+    runs[5] = runs[8] = 3;
+    assert(!basis_rich_shape(s, NAN, runs));
+    assert(!basis_rich_shape(s, 0, runs));
+    assert(!basis_rich_shape(s, 65, runs));
+    for (int n = 1; n <= 132; ++n) {
+        if (n == 12) continue;
+        moonbit_bytes_t bad = moonbit_make_bytes_raw(n);
+        memset(bad, 0, (size_t)n);
+        memcpy(bad, data, n < 12 ? (size_t)n : sizeof data);
+        assert(!basis_rich_shape(s, 16, bad));
+        moonbit_decref(bad);
+    }
+    assert(w.measured == 0 && basis_rich_shape(s, 16, runs) == 1);
+    basis_retire(1);
+    assert(w.retired == 1 && Moonbit_array_length(s) == 5 && Moonbit_array_length(runs) == 12);
+    basis_install((BasisCallbacks){0});
+    moonbit_decref(runs);
+    moonbit_decref(s);
+}
+
+static void adaptive_article(void) {
+    malformed_styles();
+    Window w = {0};
+    prepare_window(&w);
+    BasisHost *h = &w.host;
+    h->rich = article_measure;
+    h->release = article_retire;
+    assert(basis_editor_fixture(0, 7) && basis_open(h, 390, 844, 2));
+    assert(!editor_send(h, h->generation, 0, EDITOR_FONTSCALE, NULL, 1250));
+    for (size_t step = 0; step < sizeof a3 / sizeof *a3; ++step) {
+        int op = a3[step][0], arg = a3[step][1], prior = w.toolbar.paragraph;
+        w.reject = op == 1;
+        w.calls = 0;
+        switch (op) {
+        case 0: assert(basis_editor_viewport(h, 390, 844, 2, 0, 47, 0, 34, 0)); break;
+        case 1: case 3: {
+            uint32_t seq = h->sequence;
+            assert(!editor_send(h, h->generation-1, 0, EDITOR_FONTSCALE, NULL, arg));
+            assert(!editor_send(h, h->generation, 1, EDITOR_FONTSCALE, NULL, arg));
+            assert(!editor_send(h, h->generation, 0, EDITOR_FONTSCALE, &w.order[0]->value, arg));
+            assert(!editor_send(h, h->generation, 0, EDITOR_FONTSCALE, NULL, 499));
+            assert(!editor_send(h, h->generation, 0, EDITOR_FONTSCALE, NULL, 4001));
+            assert(h->sequence == seq);
+            w.invalid |= 1u << EDITOR_FONTSCALE;
+            assert(editor_send(h, h->generation, 0, EDITOR_FONTSCALE, NULL, arg));
+            w.events |= 1u << EDITOR_FONTSCALE;
+            break;
+        }
+        case 2: break;
+        case 4: assert(basis_editor_fixture(h->instance, 129)); break;
+        default: abort();
+        }
+        assert(basis_tick(h) == !w.reject && w.calls <= 1 && w.live == h->editors.count);
+        int token = w.toolbar.paragraph;
+        int held = 0;
+        for (int id = 1; id <= w.measured; ++id) held += w.sizes[id] || token == id;
+        if (token) {
+            assert(w.toolbar.split == 326 && w.toolbar.bottom == w.column.y);
+            assert(w.reject ? token == prior : w.sizes[token] == w.toolbar.permille);
+            for (int i = 0; i < w.live; ++i) {
+                Control *row = w.order[i];
+                check_control(h, row, EDITOR_ROW + i*EDITOR_STRIDE);
+                assert(row->id.key == i+1 && row->box.height == 48 && row->box.y == i*48);
+            }
+        }
+        printf("Adaptive A3 step=%zu scale=%d y=%.0f rows=%d base=%u calls=%d work=", step,
+               w.toolbar.permille, w.column.y, w.live, h->base, w.calls);
+        int fields[] = {1,2,3,44,45,4,5,6,7,8,9,27,11,12,13,14,15,16};
+        for (size_t j = 0; j < sizeof fields / sizeof *fields; ++j)
+            printf("%s%d", j ? "," : "", basis_stat(h->instance, fields[j]));
+        printf(" pool=%d,%d,%d native=0,%d,0\n", w.measured, w.retired, held, w.layouts);
+    }
+    assert(!w.live && !h->toolbar && !h->rich_title && w.measured == w.retired);
+    assert(!editor_send(h, h->generation, 0, EDITOR_FONTSCALE, NULL, 1000));
+    assert(basis_stat(h->instance, EDITOR_PARENT_EMPTY) && basis_close(h));
+    printf("A3 validation events=%u invalid=%u runs=1\n", w.events, w.invalid);
+    // The previous title can still originate an input during application.
+    // Its queued event must drain even though the title is now gone.
+    assert(basis_editor_fixture(0, 7) && basis_open(h, 390, 844, 2) && basis_tick(h));
+    w.during_removal = 1;
+    assert(basis_editor_fixture(h->instance, 129));
+    assert(basis_tick(h) && !w.during_removal && !h->toolbar);
+    assert(basis_tick(h) && h->base == 2 && w.retired == w.measured);
+    assert(!w.live && basis_close(h));
+    puts("Adaptive A3 clean=1");
+}
+
 int main(void) {
     for (int path = 0; path < 3; ++path) replay(path);
     adaptive_window();
     adaptive_toolbar();
+    adaptive_article();
     for (int path = 0; path < 10 + (int)(sizeof repair / sizeof *repair); ++path) batch_replay(path);
     Window w = {0};
     w.host.context = &w;

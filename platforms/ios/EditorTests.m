@@ -9,12 +9,14 @@
 @property(nonatomic) UIEdgeInsets editorSafeArea;
 @property(nonatomic) CGFloat editorKeyboardOverlap;
 @property(nonatomic) BOOL reject;
+@property(nonatomic) int32_t controlledFont;
 @property(nonatomic) BOOL rejectedHead;
 @property(nonatomic, copy) void (^duringApply)(void);
 @property(nonatomic) int calls, boxes, values;
 @end
 
 @implementation FaultEditors
+- (int32_t)editorFontScale { return self.controlledFont ?: [super editorFontScale]; }
 @synthesize editorSafeArea = _editorSafeArea, editorKeyboardOverlap = _editorKeyboardOverlap;
 - (BOOL)applyEditors:(const EditorBatch *)batch {
     self.calls++;
@@ -262,6 +264,183 @@
     XCTAssertEqual([h stat:EDITOR_PARENT_EMPTY], 1);
     [self close:h];
     NSLog(@"Adaptive A2 clean=1");
+}
+
+- (void)checkArticle:(FaultEditors *)h size:(CGFloat)size {
+    Paragraph *p = h.sharedTitle;
+    XCTAssertEqualObjects(p.text, @"A中文🙂");
+    XCTAssertEqual(p.text.length, 5);
+    XCTAssertEqualObjects(h.headline.accessibilityLabel, p.text);
+    XCTAssertTrue(h.headline.isAccessibilityElement && (h.headline.accessibilityTraits & UIAccessibilityTraitStaticText));
+    XCTAssertEqual(p.size, size);
+    for (int i = 0; i < 5; ++i) {
+        NSRange expected = i == 0 ? NSMakeRange(0, 1) : i < 3 ? NSMakeRange(1, 2) : NSMakeRange(3, 2);
+        NSRange range;
+        UIFont *font = [p.styled attribute:NSFontAttributeName atIndex:i effectiveRange:&range];
+        XCTAssertTrue(NSEqualRanges(expected, range));
+        XCTAssertEqualObjects(font.fontName, i == 1 || i == 2 ? @"HelveticaNeue-Bold" : @"HelveticaNeue");
+        XCTAssertEqual(font.pointSize, expected.location == 1 ? size*18/16 : size);
+    }
+    CGFloat ascent = 0, descent = 0;
+    double width = CTLineGetTypographicBounds(p.line, &ascent, &descent, NULL);
+    XCTAssertTrue(width > 0 && width <= h.headline.bounds.size.width);
+    XCTAssertLessThanOrEqual(ceil(ascent)+ceil(descent), h.headline.bounds.size.height);
+    int units = 0;
+    NSMutableArray *names = [NSMutableArray array];
+    for (id value in (__bridge NSArray *)CTLineGetGlyphRuns(p.line)) {
+        CTRunRef run = (__bridge CTRunRef)value;
+        CFRange range = CTRunGetStringRange(run);
+        CTFontRef actual = CFDictionaryGetValue(CTRunGetAttributes(run), kCTFontAttributeName);
+        NSString *name = CFBridgingRelease(CTFontCopyPostScriptName(actual));
+        [names addObject:name];
+        XCTAssertEqual(range.location, units);
+        if (units == 0) {
+            XCTAssertEqualObjects(name, @"HelveticaNeue");
+            XCTAssertEqual(range.length, 1);
+        } else {
+            XCTAssertFalse([name hasPrefix:@"HelveticaNeue"]);
+            if (units == 3) {
+                XCTAssertEqual(range.length, 2);
+                XCTAssertEqual(CTRunGetGlyphCount(run), 1);
+            } else {
+                XCTAssertLessThanOrEqual(units + range.length, 3);
+            }
+        }
+        units += (int)range.length;
+        XCTAssertGreaterThan(CTRunGetGlyphCount(run), 0);
+        for (CFIndex j = 0; j < CTRunGetGlyphCount(run); ++j) {
+            CGGlyph glyph;
+            CTRunGetGlyphs(run, CFRangeMake(j, 1), &glyph);
+            XCTAssertNotEqual(glyph, 0);
+        }
+    }
+    XCTAssertEqual(units, 5);
+    XCTAssertEqual(CGRectGetMaxY(h.headline.frame), h.editors.scrollView.frame.origin.y);
+    XCTAssertEqual(CGRectGetMaxX(h.headline.frame), h.preview.frame.origin.x);
+    XCTAssertEqual(h.headline.frame.size.width, 326);
+    NSMutableArray *order = [NSMutableArray arrayWithObjects:h.headline, h.preview, nil];
+    for (BasisEditorField *row in h.editors.subviews) {
+        XCTAssertEqual(row.font.pointSize, size);
+        XCTAssertLessThanOrEqual(row.font.lineHeight, [row textRectForBounds:row.bounds].size.height);
+        XCTAssertEqualObjects(row.text, ([NSString stringWithFormat:@"行%d·5", row.key]));
+        XCTAssertEqual(row.frame.origin.y, (row.key-1)*48);
+        XCTAssertEqual(row.frame.size.height, 48);
+        BOOL visible = row.key <= 15;
+        XCTAssertEqual(row.isAccessibilityElement, visible);
+        if (visible) [order addObject:row];
+    }
+    XCTAssertEqualObjects(h.view.accessibilityElements, order);
+    NSLog(@"A3 fonts base=%.3f actual=%@", size, [names componentsJoinedByString:@","]);
+}
+
+- (void)testArticleTitle {
+    XCTAssertTrue(basis_editor_fixture(0, 7));
+    FaultEditors *h = [FaultEditors new];
+    h.view.traitOverrides.displayScale = 2;
+    h.view.traitOverrides.userInterfaceStyle = UIUserInterfaceStyleLight;
+    h.editorSafeArea = UIEdgeInsetsMake(47, 0, 34, 0);
+    NSUInteger measures = 0, layouts = 0;
+    NSData *initial = nil;
+    for (int step = 0; step < ROWS(a3); ++step) {
+        int op = a3[step][0], arg = a3[step][1];
+        Paragraph *previous = h.sharedTitle;
+        h.calls = 0;
+        h.reject = op == 1;
+        switch (op) {
+        case 0:
+            h.controlledFont = arg;
+            h.view.frame = CGRectMake(0, 0, 390, 844);
+            [h beginAppearanceTransition:YES animated:NO];
+            [self.window addSubview:h.view];
+            [h endAppearanceTransition];
+            break;
+        case 1: case 3:
+            h.controlledFont = arg;
+            XCTAssertTrue([h sendFontScale:arg]);
+            break;
+        case 2: break;
+        case 4: XCTAssertTrue(basis_editor_fixture(h.instance, 129)); break;
+        default: XCTFail(@"Unknown A3 action");
+        }
+        if (step) XCTAssertEqual([h flush], !h.reject);
+        [h.view layoutIfNeeded];
+        EditorColumn *column = h.editors;
+        if (op != 4) {
+            [self checkArticle:h size:step == 2 ? 20 : 16];
+            if (step == 1 || step >= 4) XCTAssertEqual(h.sharedTitle, previous);
+            else XCTAssertNotEqual(h.sharedTitle, previous);
+            // Observe the backing layer, including on refusal and idle. The
+            // initial and restored renderings must match pixel for pixel.
+            [h.headline.layer displayIfNeeded];
+            XCTAssertGreaterThan(h.titleDraws, 0);
+            UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:h.headline.bounds.size];
+            NSData *pixels = [renderer PNGDataWithActions:^(UIGraphicsImageRendererContext *ctx) {
+                [h.headline.layer renderInContext:ctx.CGContext];
+            }];
+            if (!step) initial = pixels;
+            XCTAssertEqual([pixels isEqual:initial], step != 2);
+            measures = h.toolbarMeasures;
+            layouts = h.toolbarLayouts;
+        } else {
+            XCTAssertNil(h.sharedTitle);
+            XCTAssertNil(h.headline);
+            XCTAssertEqual(h.paragraphCount, 0);
+            XCTAssertEqual(column.mounts, column.removals);
+        }
+        int fields[] = {1,2,3,44,45,4,5,6,7,8,9,27,11,12,13,14,15,16};
+        NSMutableArray *work = [NSMutableArray array];
+        for (int j = 0; j < ROWS(fields); ++j) [work addObject:@([h stat:fields[j]])];
+        NSLog(@"Adaptive A3 step=%d scale=%ld y=%.0f rows=%lu base=%lu calls=%d work=%@ pool=%ld,%ld,%lu native=%lu,%lu,%lu",
+              step, lround(h.sharedTitle.size*1000/16), column.scrollView.frame.origin.y,
+              (unsigned long)column.subviews.count, (unsigned long)h.commits, h.calls, [work componentsJoinedByString:@","],
+              (long)h.measured, (long)h.retired, (unsigned long)h.paragraphCount,
+              (unsigned long)(column.nativeMeasures+measures), (unsigned long)(column.layouts+layouts),
+              (unsigned long)column.decisions);
+    }
+    XCTAssertEqual([h stat:EDITOR_PARENT_EMPTY], 1);
+    [self close:h];
+    NSLog(@"Adaptive A3 clean=1");
+}
+
+- (void)testSystemFontScale {
+    XCTAssertTrue(basis_editor_fixture(0, 7));
+    FaultEditors *h = [FaultEditors new];
+    h.view.frame = CGRectMake(0, 0, 390, 844);
+    h.editorSafeArea = UIEdgeInsetsMake(47, 0, 34, 0);
+    h.view.traitOverrides.preferredContentSizeCategory = UIContentSizeCategoryLarge;
+    [h beginAppearanceTransition:YES animated:NO];
+    [self.window addSubview:h.view];
+    [h endAppearanceTransition];
+    XCTAssertEqual(h.sharedTitle.size, 16);
+    for (NSString *category in @[UIContentSizeCategoryExtraExtraExtraLarge, UIContentSizeCategoryLarge]) {
+        h.view.traitOverrides.preferredContentSizeCategory = category;
+        [h.view layoutIfNeeded];
+        XCTAssertTrue(h.scheduled);
+        XCTAssertTrue([h flush]);
+        [h.view layoutIfNeeded];
+        CGFloat expected = [UIFontMetrics.defaultMetrics scaledValueForValue:16 compatibleWithTraitCollection:h.view.traitCollection];
+        XCTAssertEqualWithAccuracy(h.sharedTitle.size, expected, .009);
+        if ([category isEqual:UIContentSizeCategoryLarge]) XCTAssertEqual(h.sharedTitle.size, 16);
+        else XCTAssertGreaterThan(h.sharedTitle.size, 16);
+        [self checkArticle:h size:h.sharedTitle.size];
+        NSLog(@"A3 system category=%@ size=%.3f", category, h.sharedTitle.size);
+    }
+    h.view.traitOverrides.preferredContentSizeCategory = UIContentSizeCategoryAccessibilityExtraExtraExtraLarge;
+    [h.view layoutIfNeeded];
+    XCTAssertTrue(h.scheduled);
+    XCTAssertTrue([h flush]);
+    [h.view layoutIfNeeded];
+    CGFloat ascent = 0, descent = 0;
+    double width = CTLineGetTypographicBounds(h.sharedTitle.line, &ascent, &descent, NULL);
+    XCTAssertLessThanOrEqual(width, h.headline.bounds.size.width);
+    XCTAssertGreaterThan(h.headline.bounds.size.height, 48);
+    XCTAssertLessThanOrEqual(ascent+descent, h.headline.bounds.size.height);
+    for (BasisEditorField *row in h.editors.subviews) {
+        XCTAssertEqual(row.font.pointSize, h.sharedTitle.size);
+        XCTAssertLessThanOrEqual(row.font.lineHeight, [row textRectForBounds:row.bounds].size.height);
+    }
+    [self close:h];
+    XCTAssertEqual(h.paragraphCount, 0);
 }
 
 - (void)testDocumentAppearanceAndActivation {

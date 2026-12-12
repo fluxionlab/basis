@@ -31,6 +31,7 @@ typedef struct {
 typedef struct BasisHost {
     void *context;
     BasisShape (*measure)(void *, const uint16_t *, int32_t, double);
+    BasisRichMeasure rich;
     void (*release)(void *, int32_t);
     // Verify all platform references before changing any UI. Copy retained data.
     // A failed apply must restore any partial writes before returning 0.
@@ -38,7 +39,7 @@ typedef struct BasisHost {
     // Set exactly one apply callback for the selected application root.
     int (*apply_editors)(void *, const EditorBatch *);
     EditorOrder editors;
-    int windowed, toolbar;
+    int windowed, toolbar, rich_title;
     // Optional transport, defaults to basis_commit.
     int (*submit)(void *, const uint8_t *, int32_t);
     int32_t instance;

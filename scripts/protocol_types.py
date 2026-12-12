@@ -55,9 +55,9 @@ def c_variants(prefix):
 
 
 # Every extension has its own mandatory trajectory. E1 exercises the first
-# two events / three commands. W1 adds scroll and window. A2 covers the rest.
+# two events / three commands. W1 adds scroll and window. A2 covers toolbar gestures and themes. A3 covers font scale.
 EDITOR_VOCABULARY = dict(
     EditorEvent=['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN',
                  'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND',
-                 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE'],
+                 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE'],
     EditorCommand=['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR'])

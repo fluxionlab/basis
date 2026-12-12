@@ -37,13 +37,32 @@ static Session *find(JNIEnv *env, jobject peer, jint generation) {
     return NULL;
 }
 
-static BasisShape measure(void *context, const uint16_t *chars, int32_t length, double size) {
+static BasisShape measure_runs(void *context, const uint16_t *chars, int32_t length, double size,
+                               const BasisRun *runs, int32_t count) {
     Scope *s = context;
     JNIEnv *env = s->env;
     if ((*env)->ExceptionCheck(env)) return (BasisShape){0};
     jstring text = (*env)->NewString(env, chars, length);
     if (!text) return (BasisShape){0};
-    jdoubleArray result = (*env)->CallObjectMethod(env, s->peer, s->measure, text, size);
+    jdoubleArray styles = NULL;
+    if (count) {
+        jdouble fields[4 * 32];
+        for (int32_t i = 0; i < count; ++i) {
+            fields[i*4] = runs[i].start;
+            fields[i*4+1] = runs[i].end;
+            fields[i*4+2] = runs[i].size;
+            fields[i*4+3] = runs[i].bold;
+        }
+        styles = (*env)->NewDoubleArray(env, count * 4);
+        if (styles) (*env)->SetDoubleArrayRegion(env, styles, 0, count * 4, fields);
+        if (!styles || (*env)->ExceptionCheck(env)) {
+            if (styles) (*env)->DeleteLocalRef(env, styles);
+            (*env)->DeleteLocalRef(env, text);
+            return (BasisShape){0};
+        }
+    }
+    jdoubleArray result = (*env)->CallObjectMethod(env, s->peer, s->measure, text, size, styles);
+    if (styles) (*env)->DeleteLocalRef(env, styles);
     (*env)->DeleteLocalRef(env, text);
     if ((*env)->ExceptionCheck(env) || !result) return (BasisShape){0};
     jdouble values[4] = {0};
@@ -53,6 +72,10 @@ static BasisShape measure(void *context, const uint16_t *chars, int32_t length, 
     if (!(values[0] >= 1 && values[0] <= INT32_MAX) || values[0] != (int32_t)values[0])
         return (BasisShape){0};
     return (BasisShape){(int32_t)values[0], values[1], values[2], values[3]};
+}
+
+static BasisShape measure(void *context, const uint16_t *chars, int32_t length, double size) {
+    return measure_runs(context, chars, length, size, NULL, 0);
 }
 
 static void retire(void *context, int32_t id) {
@@ -156,7 +179,7 @@ static int apply_editors(void *context, const EditorBatch *batch) {
     if (!(*env)->ExceptionCheck(env)) {
         s->submitting = batch;
         ok = (*env)->CallBooleanMethod(env, s->peer, s->editors, (jboolean)batch->reordered,
-                                       changes, values);
+                                       changes, values, batch->toolbar.paragraph, batch->toolbar.permille);
         s->submitting = NULL;
     }
 done:
@@ -180,17 +203,17 @@ static jint attach(JNIEnv *env, jobject peer, jdouble width, jdouble height, jdo
     Scope scope = {0};
     jclass cls = (*env)->GetObjectClass(env, peer);
     if (!cls) return 0;
-    scope.measure = (*env)->GetMethodID(env, cls, "measure", "(Ljava/lang/String;D)[D");
+    scope.measure = (*env)->GetMethodID(env, cls, "measure", "(Ljava/lang/String;D[D)[D");
     if (scope.measure) scope.retire = (*env)->GetMethodID(env, cls, "retire", "(I)V");
     if (scope.retire) scope.apply = (*env)->GetMethodID(env, cls, "apply", "(III[DII)Z");
-    if (scope.apply) scope.editors = (*env)->GetMethodID(env, cls, "applyEditors", "(Z[D[Ljava/lang/String;)Z");
+    if (scope.apply) scope.editors = (*env)->GetMethodID(env, cls, "applyEditors", "(Z[D[Ljava/lang/String;II)Z");
     (*env)->DeleteLocalRef(env, cls);
     if (!scope.editors) return 0;
     Session *s = calloc(1, sizeof *s);
     if (!s) return 0;
     s->scope = scope;
     s->owner = (*env)->NewWeakGlobalRef(env, peer);
-    s->host = (BasisHost){.context=&s->scope, .measure=measure, .release=retire,
+    s->host = (BasisHost){.context=&s->scope, .measure=measure, .rich=measure_runs, .release=retire,
                           .apply=BASIS_EDITOR ? NULL : apply,
                           .apply_editors=BASIS_EDITOR ? apply_editors : NULL};
     int ok = 0;
@@ -266,6 +289,12 @@ JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_move(
     JNIEnv *env, jobject peer, jint gen, jint tag, jint destination) {
     Session *s = find(env, peer, gen);
     return s && editor_send(&s->host, (uint32_t)gen, tag, EDITOR_MOVE, NULL, destination);
+}
+
+JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_fontScale(
+    JNIEnv *env, jobject peer, jint gen, jint permille) {
+    Session *s = find(env, peer, gen);
+    return s && editor_send(&s->host, (uint32_t)gen, 0, EDITOR_FONTSCALE, NULL, permille);
 }
 
 JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_documentEvent(

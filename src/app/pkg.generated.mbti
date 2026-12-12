@@ -11,6 +11,8 @@ import {
 // Values
 pub fn adaptive(@core.Runtime) -> Column
 
+pub fn article(@core.Runtime) -> Column
+
 pub fn column() -> Column
 
 pub fn counter(@core.Runtime) -> Column
@@ -41,13 +43,14 @@ pub fn App::flush(Self, &@text.TextMeasurer, (Bytes) -> Bool, copied? : () -> In
 pub fn App::reconnect(Self, &@text.TextMeasurer, Int32, Double, Double, Double) -> Bool
 pub fn App::resize(Self, Double, Double, Double) -> Bool
 pub fn App::stat(Self, Int32) -> Int32
+pub fn App::title_runs(Self) -> Bytes
 pub fn App::write_editor(Self, Int32, Int32, Int32, String, Int32, Int32) -> Bool
 
 pub struct Column {
   // private fields
 }
 pub fn Column::button(Self, () -> Unit) -> Unit
-pub fn Column::document_toolbar(Self, () -> Unit) -> Unit
+pub fn Column::document_toolbar(Self, title? : RichTitle, () -> Unit) -> Unit
 pub fn Column::editors(Self, @list.RxList[EditorItem]) -> Unit
 pub fn Column::text(Self, () -> String) -> Unit
 pub fn Column::windowed_editors(Self, @list.RxList[EditorItem], (Int32) -> (Double, Double), prefetch? : Int32, fill_width? : Bool) -> Unit
@@ -76,6 +79,7 @@ pub(all) enum EditorEvent {
   Dark
   Light
   Activate
+  FontScale(Int32)
 }
 pub fn EditorEvent::encode(Self, Int32, Int32) -> Bytes
 
@@ -132,6 +136,18 @@ pub struct MemoryView {
   mut rect : @geom.Rect
   mut text : String?
   mut tinted : Bool
+}
+
+pub struct RichTitle {
+  // private fields
+}
+pub fn RichTitle::new(String, Array[TitleRun]) -> Self?
+
+pub(all) struct TitleRun {
+  start : Int32
+  end : Int32
+  size : Int32
+  bold : Bool
 }
 
 // Type aliases

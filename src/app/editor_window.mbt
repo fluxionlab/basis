@@ -1,7 +1,8 @@
 ///|
 /// Windowed editors share the keyed list and edit protocol. Supply logical
 /// width and height by key. Both must be finite and strictly positive.
-/// Each effective dimension is max(supplied, 1 / display scale), before
+/// Rich titles can also raise the row minimum for large system fonts.
+/// Otherwise each axis uses max(supplied, 1 / display scale), before
 /// accumulating distances and snapping shared edges. A density change
 /// reapplies that minimum to the original values without calling size.
 /// Supply the item again with RxList::set to refresh its size even when
@@ -48,6 +49,8 @@ priv struct EditorWindow {
   prefetch : Int32
   fill_width : Bool
   mut width : Double
+  mut font_height : Double
+  mut indexed_height : Double
   index : Array[IndexedEditor]
   positions : Map[Int32, Int32]
   // A confirmed control remains editable until publication. Once detached,
@@ -83,6 +86,8 @@ fn EditorWindow::new(
     prefetch: config.1,
     fill_width: config.2,
     width: 0,
+    font_height: 0,
+    indexed_height: 0,
     index: [],
     positions: {},
     departing: {},
@@ -149,7 +154,8 @@ fn EditorWindow::index_items(
   // On a density-only projection use the last accepted supplies, even
   // if the producer is currently repairing an invalid source batch.
   let n = if items is Some(rows) { rows.length() } else { old }
-  let (start, stop) = if self.scale != scale {
+  let (start, stop) = if self.scale != scale ||
+    self.font_height != self.indexed_height {
     (0, n)
   } else {
     self.changed.unwrap_or((0, n))
@@ -195,7 +201,7 @@ fn EditorWindow::index_items(
       return false
     }
     let width = supplied.0.max(pixel)
-    let height = supplied.1.max(pixel)
+    let height = supplied.1.max(pixel).max(self.font_height)
     guard (bottom + height).is_finite() && bottom + height > bottom else {
       return false
     }
@@ -250,6 +256,7 @@ fn EditorWindow::index_items(
   if n < old {
     self.index.truncate(n)
   }
+  self.indexed_height = self.font_height
   self.update_widths(start, end)
   if items is Some(_) {
     self.changed = None

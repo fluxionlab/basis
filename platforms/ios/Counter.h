@@ -6,7 +6,8 @@
 @interface Paragraph : NSObject
 @property(nonatomic, readonly) NSString *text;
 @property(nonatomic, readonly) CTLineRef line;
-@property(nonatomic, readonly) CGFloat baseline;
+@property(nonatomic, readonly) CGFloat baseline, size;
+@property(nonatomic, readonly) NSAttributedString *styled;
 - (instancetype)initWithText:(NSString *)text size:(CGFloat)size;
 @end
 
@@ -45,6 +46,9 @@ __attribute__((visibility("default")))
 @property(nonatomic, readonly) UIButton *preview;
 @property(nonatomic, readonly) UIView *indicator;
 @property(nonatomic, readonly) NSUInteger toolbarLayouts, toolbarMeasures;
+@property(nonatomic, readonly) NSUInteger titleAdoptions, titleDraws, paragraphCount;
+- (int32_t)editorFontScale;
+- (BOOL)sendFontScale:(int32_t)permille;
 - (BOOL)sendDocument:(EditorEvent)event;
 @property(nonatomic, readonly) int32_t instance;
 - (BOOL)move:(BasisEditorField *)field to:(int32_t)index;

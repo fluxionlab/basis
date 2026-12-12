@@ -35,6 +35,7 @@ pub struct Memory {
 
 ///|
 priv struct MemoryParagraph {
+  size : Double
   text : String
   mut tree : Bool
   mut draws : Int32
@@ -191,7 +192,7 @@ impl @layout.TextMeasurer for Memory with fn measure(self, text, style, _, _) {
   // or drawn. Reacquire that exact object before its last user drains.
   let mut token = self.measured
   for key, item in self.pool {
-    if !item.tree && item.text == text {
+    if !item.tree && item.text == text && item.size == style.font_size() {
       token = key
       item.tree = true
       break
@@ -199,7 +200,7 @@ impl @layout.TextMeasurer for Memory with fn measure(self, text, style, _, _) {
   }
   if token == self.measured {
     self.allocated += 1
-    self.pool[token] = { text, tree: true, draws: 0, }
+    self.pool[token] = { text, size: style.font_size(), tree: true, draws: 0, }
   }
   @layout.TextMeasureResult::new(
     size~,

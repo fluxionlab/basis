@@ -148,7 +148,7 @@ sizes = [
      [(update, use) for use in ('guard supplied.0 > 0 &&', 'supplied.0.is_finite() &&',
                                 'supplied.1 > 0 &&', 'supplied.1.is_finite() else {',
                                 'let width = supplied.0.max(pixel)',
-                                'let height = supplied.1.max(pixel)', 'supplied,')]),
+                                'let height = supplied.1.max(pixel).max(self.font_height)', 'supplied,')]),
     (location('IndexedEditor', r'  (width) : Double'),
      [(update, 'width,'), ('EditorWindow::span_width', 'self.index[i].width'),
       (style, '@layout.px(if self.fill_width { self.width } else { item.width }),')]),

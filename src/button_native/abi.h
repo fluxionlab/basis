@@ -8,16 +8,25 @@ typedef struct {
     double width, height, baseline;
 } BasisShape;
 
+// Runs are contiguous UTF-16 ranges. All pointers are borrowed only until
+// the synchronous call returns. The base size is 16 scaled logical points.
+typedef struct {
+    int32_t start, end, size, bold;
+} BasisRun;
+typedef BasisShape (*BasisRichMeasure)(void *, const uint16_t *, int32_t, double,
+                                       const BasisRun *, int32_t);
 typedef struct {
     void *context;
     BasisShape (*measure)(void *, const uint16_t *, int32_t, double);
     void (*release)(void *, int32_t);
     int (*submit)(void *, const uint8_t *, int32_t);
     int32_t (*copied)(void);
+    BasisRichMeasure rich;
 } BasisCallbacks;
 
 void basis_install(BasisCallbacks callbacks);
 int32_t basis_shape(moonbit_string_t text, double size);
+int32_t basis_rich_shape(moonbit_string_t text, double size, moonbit_bytes_t runs);
 double basis_metric(int32_t field);
 void basis_retire(int32_t id);
 int32_t basis_copied(void);

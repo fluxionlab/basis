@@ -1,8 +1,13 @@
 ///|
 /// Add a document toolbar to a windowed column. The action receives a
 /// completed press, including a keyboard or accessibility activation.
-pub fn Column::document_toolbar(self : Column, preview : () -> Unit) -> Unit {
+pub fn Column::document_toolbar(
+  self : Column,
+  title? : RichTitle,
+  preview : () -> Unit,
+) -> Unit {
   self.toolbar = true
+  self.rich = title
   self.press = preview
 }
 
@@ -15,6 +20,8 @@ pub fn document(rt : @delta.Runtime) -> Column {
 #derive(Eq)
 priv struct ToolbarFrame {
   flags : Int32
+  paragraph : Int32
+  permille : Int32
   x : Double
   y : Double
   split : Double
@@ -27,7 +34,8 @@ priv struct Toolbar {
   owner : @delta.OwnerScope
   page : @layout.LayoutNodeId
   bar : @layout.LayoutNodeId
-  title : @layout.LayoutNodeId
+  mut title : @layout.LayoutNodeId
+  mut permille : Int32
   preview : @layout.LayoutNodeId
   overlay : @layout.LayoutNodeId
   pressed : @delta.Atom[Bool]
@@ -48,10 +56,7 @@ fn EditorList::attach_toolbar(self : EditorList, app : App) -> Bool {
   let tree = app.tree
   let page = tree.create_node(owner~)
   let bar = tree.create_node(owner~)
-  let title = tree.create_node(
-    owner~,
-    style=@layout.block_style().with_flex_grow(1),
-  )
+  let title = create_title(app, owner, 1000)
   let preview = tree.create_node(
     owner~,
     style=@layout.flex_column().with_width(@layout.px(64)).with_flex_shrink(0),
@@ -102,6 +107,7 @@ fn EditorList::attach_toolbar(self : EditorList, app : App) -> Bool {
         page,
         bar,
         title,
+        permille: 1000,
         preview,
         overlay,
         pressed,
@@ -128,7 +134,8 @@ fn EditorList::size_page(
 ) -> Bool {
   let mut available = height
   if self.toolbar is Some(toolbar) {
-    let h = editor_pixels(48.0.min(height / 2), scale) / scale
+    let desired = 48.0.max(self.window.unwrap().font_height)
+    let h = editor_pixels(desired.min(height / 2), scale) / scale
     guard h > 0 &&
       h < height &&
       width > 64 &&
@@ -192,7 +199,14 @@ fn Toolbar::frame(
     self.background.val == ((self.ink.val & 8) != 0) else {
     return None
   }
+  let token = title.shaped_text_id().to_u64()
+  guard token <= 2147483647UL &&
+    (token > 0UL) == (app.component.rich is Some(_)) else {
+    return None
+  }
   Some({
+    paragraph: token.to_int(),
+    permille: self.permille,
     flags: 1 + self.ink.val + (if self.indicator.val { 2 } else { 0 }),
     x: origin.x(),
     y: origin.y(),
@@ -221,6 +235,6 @@ fn Toolbar::input(self : Toolbar, app : App, event : EditorEvent) -> Unit {
     Accent => self.accent.update(value => !value)
     Dark => self.dark.set(true)
     Light => self.dark.set(false)
-    Snapshot(_, _) | Scroll(_) | Move(_, _) => ()
+    Snapshot(_, _) | Scroll(_) | Move(_, _) | FontScale(_) => ()
   }
 }

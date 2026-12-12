@@ -334,6 +334,12 @@ fn App::resize_at(
     guard !resized || list.size_page(self, width, height, scale) else {
       return false
     }
+    if self.scale != scale &&
+      self.component.rich is Some(_) &&
+      list.toolbar is Some(toolbar) &&
+      !self.tree.invalidate_text_measurement(toolbar.title) {
+      return false
+    }
     if list.origin != origin {
       list.origin = origin
       self.dirty = true
@@ -382,6 +388,12 @@ pub fn App::reconnect(
   }
   if self.editors is Some(list) {
     guard list.size_page(self, width, height, scale) else { return false }
+    if list.toolbar is Some(toolbar) && !toolbar.replace_title(self) {
+      return false
+    }
+    // A local dismissal may already have disposed the text node, without a
+    // subsequent compute to deliver its retirement.
+    ignore(self.tree.release_retired_shaped_texts(old))
     self.width = width
     self.height = height
     self.scale = scale

@@ -9,7 +9,7 @@ let editor_mode : Ref[Int32] = Ref(0)
 pub fn editor_fixture(instance : Int32, action : Int32) -> Int32 {
   // Negative row counts select the narrow-width variant of W2.
   if instance == 0 && ((action >= 0 && action <= 3) ||
-      action == 5 || action == 6 || action == 32 || action == 1000 || action == 10000 ||
+      action == 5 || action == 6 || action == 7 || action == 32 || action == 1000 || action == 10000 ||
       action == -32 || action == -1000 || action == -10000) {
     editor_mode.val = action
     return 1

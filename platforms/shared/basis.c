@@ -42,7 +42,7 @@ static int32_t copied_count(void) {
 
 static void begin(BasisHost *host) {
     running = host;
-    basis_install((BasisCallbacks){host->context, host->measure, host->release, dispatch, copied_count});
+    basis_install((BasisCallbacks){host->context, host->measure, host->release, dispatch, copied_count, host->rich});
 }
 
 static void end(void) {
@@ -121,7 +121,10 @@ int basis_commit(void *context, const uint8_t *bytes, int32_t length) {
         submitted = 1;
         if (!running->apply_editors(context, &candidate)) return 0;
         running->editors = candidate.order;
-        if (candidate.toolbar.changed) running->toolbar = candidate.toolbar.flags;
+        if (candidate.toolbar.changed) {
+            running->toolbar = candidate.toolbar.flags;
+            running->rich_title = candidate.toolbar.paragraph != 0;
+        }
         if (candidate.correct_offset) running->windowed = 1;
         running->base++;
         published = 1;
@@ -154,7 +157,7 @@ static int available(BasisHost *host) {
 
 static void reset_topology(BasisHost *host) {
     host->editors = (EditorOrder){0};
-    host->windowed = host->toolbar = 0;
+    host->windowed = host->toolbar = host->rich_title = 0;
     host->last_scroll = 0;
     host->button_tag = BASIS_BUTTON;
     host->label = 1;
@@ -298,6 +301,9 @@ int editor_send(BasisHost *host, uint32_t source, int32_t tag, EditorEvent kind,
     case EDITOR_BACKGROUND: case EDITOR_FOREGROUND: case EDITOR_ACCENT: case EDITOR_DARK: case EDITOR_LIGHT:
         if (!host->toolbar || tag || value || destination) return 0;
         break;
+    case EDITOR_FONTSCALE:
+        if (!host->rich_title || tag || value || destination < 500 || destination > 4000) return 0;
+        break;
     case EDITOR_SCROLL: return 0; // use editor_scroll for binary64 offsets
     case EDITOR_MOVE:
         if (!found || value || destination < 0 || destination >= host->editors.count) return 0;
@@ -360,7 +366,7 @@ int basis_close(BasisHost *host) {
     *lookup(host) = host->next;
     host->next = NULL;
     host->editors = (EditorOrder){0};
-    host->windowed = host->toolbar = 0;
+    host->windowed = host->toolbar = host->rich_title = 0;
     host->last_scroll = 0;
     host->generation = 0;
     return clean;

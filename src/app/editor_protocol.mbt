@@ -51,6 +51,7 @@ pub(all) enum EditorEvent {
   Dark
   Light
   Activate
+  FontScale(Int32)
 }
 
 ///|
@@ -75,6 +76,7 @@ pub fn EditorEvent::encode(
     Dark => (10, 0, 0, 32)
     Light => (11, 0, 0, 32)
     Activate => (12, 0, 0, 32)
+    FontScale(permille) => (13, 0, permille, 32)
   }
   let _ = out
     ..write_int_le(0x45534142)
@@ -163,6 +165,8 @@ fn editor_event(
       guard offset >= 0 && offset.is_finite() else { return None }
       Some(Scroll(offset))
     }
+    13 if bytes.length() == 32 && tag == 0 && arg >= 500 && arg <= 4000 =>
+      Some(FontScale(arg))
     op if bytes.length() == 32 && tag == 0 && arg == 0 =>
       match op {
         4 => Some(Down)
@@ -221,7 +225,7 @@ fn editor_frame(
           }
           Some(frame) => {
             let _ = body
-              ..write_int_le(56)
+              ..write_int_le(if frame.paragraph == 0 { 56 } else { 64 })
               ..write_int_le(frame.flags)
               ..write_int_le(0)
               ..write_double_le(frame.x)
@@ -229,6 +233,11 @@ fn editor_frame(
               ..write_double_le(frame.split)
               ..write_double_le(frame.right)
               ..write_double_le(frame.bottom)
+            if frame.paragraph > 0 {
+              let _ = body
+                ..write_int_le(frame.paragraph)
+                ..write_int_le(frame.permille)
+            }
           }
         }
       }

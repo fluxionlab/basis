@@ -92,12 +92,27 @@ fn Memory::apply_editors(
         guard size == 16 && toolbar is Some(_) else { return false }
         toolbar = None
       } else {
-        guard size == 56 &&
+        guard (size == 56 || size == 64) &&
+          (size == 64) == (self.app.component.rich is Some(_)) &&
           (flags & -15) == 1 &&
           (self.base == 0 || toolbar is Some(_)) else {
           return false
         }
+        let paragraph = if size == 64 { word(bytes, pos + 56) } else { 0 }
+        let permille = if size == 64 { word(bytes, pos + 60) } else { 1000 }
+        if size == 64 {
+          guard permille >= 500 &&
+            permille <= 4000 &&
+            paragraph > 0 &&
+            self.pool.get(paragraph) is Some(resource) &&
+            resource.tree &&
+            resource.size == title_style(permille).font_size() else {
+            return false
+          }
+        }
         let frame : ToolbarFrame = {
+          paragraph,
+          permille,
           flags,
           x: number(bytes, pos + 16),
           y: number(bytes, pos + 24),
@@ -189,6 +204,9 @@ fn Memory::apply_editors(
     return false
   }
   guard accept() else { return false }
+  let prior = self.shown
+  self.shown = toolbar.map(t => t.paragraph).unwrap_or(0)
+  self.collect(prior)
   self.toolbar = toolbar
   if correction is Some(_) && self.last_scroll <= sequence {
     self.offset = correction

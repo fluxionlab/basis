@@ -107,6 +107,8 @@ def traces(value):
                     print(line[line.index("PixelEdge "):])
                 elif "Docked keyboard " in line:
                     print(line[line.index("Docked keyboard "):])
+                elif "A3 fonts " in line or "A3 system " in line:
+                    print(line[line.index("A3 "):])
                 elif "Adaptive A" in line:
                     print(line[line.index("Adaptive A"):])
                 elif "BasisWindow " in line:

@@ -54,7 +54,9 @@ for path in sources:
             param, ty = (x.strip() for x in field.split(':'))
             if ty in ('Int32', 'Double'):
                 continue
-            if ty not in ('String', 'Bytes') or f'#borrow({param})' not in block.split('fn ')[0].splitlines():
+            borrowed = [name.strip() for group in re.findall(r'^#borrow\(([^)]+)\)$', block.split('fn ')[0], re.M)
+                        for name in group.split(',')]
+            if ty not in ('String', 'Bytes') or borrowed.count(param) != 1:
                 sys.exit(f'unknown ownership: {symbol} {field}')
             print(f'{symbol} borrows {param}: {ty}')
 if seen | {'moonbit_init'} != exports | callbacks:

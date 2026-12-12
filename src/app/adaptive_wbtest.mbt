@@ -364,3 +364,293 @@ test "A2 input validation, cancellation and lifecycle boundaries" {
     "Adaptive A2 clean=1 events=\{events} invalid=\{invalid} commands=\{commands.val} rejected=\{rejected.val}",
   )
 }
+
+///|
+/// 0 mount, 1 font (reject), 2 retry/idle, 3 font, 4 local exit.
+let a3 : Array[(Int32, Int32)] = [
+  (0, 1000),
+  (1, 1250),
+  (2, 0),
+  (3, 1000),
+  (3, 1000),
+  (2, 0),
+  (4, 0),
+]
+
+///|
+test "A3 article title, native edit scale and confirmation" {
+  let app = mount(article, 17, 390, 844, 2).unwrap()
+  let host = Memory::new(app, (text, size) => {
+    guard text == "A中文🙂" && text.length() == 5 else {
+      abort("wrong title")
+    }
+    (size * 4, size * 1.5, size)
+  })
+  assert_eq(
+    app.title_runs(),
+    b"\x00\x01\x10\x00\x01\x03\x12\x01\x03\x05\x10\x00",
+  )
+  let list = app.editors.unwrap()
+  let mut previous = 0
+  for step, (action, arg) in a3 {
+    match action {
+      0 => assert_true(app.editor_viewport(390, 844, 2, 0, 47, 0, 34, 0))
+      1 | 3 => assert_true(host.edit(FontScale(arg)))
+      2 => ()
+      4 => assert_true(editor_fixture_action(app, 129))
+      _ => fail("unknown rich input")
+    }
+    let calls = Ref(0)
+    let ok = app.flush(host, bytes => {
+      calls.val += 1
+      let pos = if word(bytes, 32) == 1 { 32 + word(bytes, 36) } else { 32 }
+      if word(bytes, pos) == 5 && word(bytes, pos + 4) == 64 {
+        for
+          (offset, value) in [
+            (56, 0),
+            (56, -1),
+            (56, 2147483647),
+            (60, 499),
+            (60, 4001),
+          ] {
+          if host.apply(damage(bytes, pos + offset, value)) {
+            abort("bad toolbar reference")
+          }
+        }
+      }
+      host.apply(bytes, accept=() => action != 1)
+    })
+    assert_eq(ok, action != 1)
+    assert_true(host.base == app.base && calls.val <= 1)
+    let rect = host.column.unwrap().rect
+    let mut permille = 0
+    if action != 4 {
+      let frame = host.toolbar.unwrap()
+      assert_eq(frame.split, 326.0)
+      assert_eq(frame.bottom, rect.y())
+      permille = frame.permille
+      assert_eq(permille, if step == 2 { 1250 } else { 1000 })
+      assert_eq(host.shown, frame.paragraph)
+      let p = host.pool[host.shown]
+      assert_eq(p.text, "A中文🙂")
+      assert_eq(p.size, if step == 2 { 20.0 } else { 16.0 })
+      if step == 1 || step >= 4 {
+        assert_eq(host.shown, previous)
+      }
+      let token = app.tree
+        .committed_frame(list.toolbar.unwrap().title)
+        .unwrap()
+        .shaped_text_id()
+        .to_u64()
+        .to_int()
+      assert_eq(token == host.shown, action != 1)
+      previous = host.shown
+      for i, tag in host.order {
+        let field = host.editors[tag]
+        assert_eq(field.key, i + 1)
+        assert_eq(field.edit.text, "行\{i+1}·5")
+      }
+    } else {
+      assert_true(
+        host.toolbar is None && host.pool.is_empty() && host.order.is_empty(),
+      )
+    }
+    adaptive_cold(host, if action == 4 { 0 } else { 32 })
+    let stats = [1, 2, 3, 44, 45, 4, 5, 6, 7, 8, 9, 27, 11, 12, 13, 14, 15, 16]
+      .map(field => app.stat(field).to_string())
+      .join(",")
+    println(
+      "Adaptive A3 step=\{step} scale=\{permille} y=\{rect.y().to_int()} rows=\{host.order.length()} base=\{host.base} calls=\{calls.val} work=\{stats} pool=\{host.measured},\{host.retired},\{host.pool.length()} native=0,\{host.editor_layouts},0",
+    )
+  }
+  assert_true(
+    app.stat(30) == 1 &&
+    list.mounts == list.disposals.val &&
+    list.window.unwrap().departing.is_empty(),
+  )
+  assert_true(host.close() && host.is_drained())
+  println("Adaptive A3 clean=1")
+}
+
+///|
+test "A3 UTF-16 run and scale boundaries" {
+  let a : TitleRun = { start: 0, end: 3, size: 16, bold: false, }
+  let b : TitleRun = { start: 3, end: 5, size: 18, bold: true, }
+  for
+    runs in [
+      [],
+      [a],
+      [b],
+      [b, a],
+      [{ ..a, start: -1, }, b],
+      [{ ..a, end: 0, }, b],
+      [{ ..a, end: 4, }, { ..b, start: 4, }],
+      [{ ..a, end: 2, }, b],
+      [a, { ..b, start: 2, }],
+      [a, { ..b, end: 6, }],
+      [a, { ..b, size: 0, }],
+      [a, { ..b, size: 256, }],
+    ] {
+    assert_true(RichTitle::new("A中文🙂", runs) is None)
+  }
+  assert_true(RichTitle::new("A中文🙂", [a, b]) is Some(_))
+  for n in [32, 33] {
+    let runs = Array::makei(n, i => TitleRun::{ ..a, start: i, end: i + 1, })
+    assert_eq(RichTitle::new("A".repeat(n), runs) is Some(_), n == 32)
+  }
+  for n in [255, 256] {
+    assert_eq(
+      RichTitle::new("A".repeat(n), [{ ..a, end: n, size: 255, }]) is Some(_),
+      n == 255,
+    )
+  }
+  for text in ["A\nB", "A\rB"] {
+    assert_true(RichTitle::new(text, [a]) is None)
+  }
+  let app = mount(article, 17, 390, 844, 2).unwrap()
+  let bad = Ref(true)
+  let h = Memory::new(app, (_, _) => {
+    if bad.val {
+      (0, 0, 0)
+    } else {
+      (60, 24, 16)
+    }
+  })
+  assert_false(h.edit(FontScale(1250)))
+  assert_false(h.tick())
+  bad.val = false
+  assert_true(h.tick())
+  for v in [-1, 0, 499, 4001, 2147483647] {
+    assert_false(h.edit(FontScale(v)))
+  }
+  let bytes = FontScale(1250).encode(17, 1)
+  for (pos, v) in [(8, 40), (12, 16), (16, 2), (20, 1), (24, 14)] {
+    assert_false(app.enqueue(damage(bytes, pos, v)))
+  }
+  for v in [500, 4000, 1000] {
+    assert_true(h.edit(FontScale(v)) && h.tick())
+    assert_eq(h.toolbar.unwrap().permille, v)
+  }
+  assert_true(h.close() && h.is_drained())
+  let plain = mount(document, 17, 390, 844, 2).unwrap()
+  let simple = Memory::new(plain, (_, _) => abort("unexpected title"))
+  assert_true(simple.tick())
+  assert_false(simple.edit(FontScale(1250)))
+  assert_true(simple.close() && simple.is_drained())
+  let mask = 1 << word(bytes, 24)
+  println("A3 validation events=\{mask} invalid=\{mask} runs=1")
+}
+
+///|
+priv struct BaselineFont {
+  mut ascent : Double
+}
+
+///|
+impl @layout.TextMeasurer for BaselineFont with fn measure(self, text, _, _, _) {
+  let value = if text == "peer" { 14.0 } else { self.ascent }
+  @layout.TextMeasureResult::new(
+    size=@layout.Size::new(24, 24),
+    first_baseline=value,
+    last_baseline=value,
+    line_count=1,
+  )
+}
+
+///|
+impl @layout.TextMeasurer for BaselineFont with fn release(_, _) {
+  abort("no resources allocated")
+}
+
+///|
+fn baseline_sample(ascents : Array[Double]) -> Array[@layout.LayoutFrame] raise {
+  let rt = @delta.Runtime::new()
+  let owner = rt.create_scope()
+  let tree = @layout.LayoutEngine::new(rt)
+  let style = @layout.block_style()
+    .with_size(@layout.px(24), @layout.px(24))
+    .with_overflow(@layout.OverflowAxes::both(Hidden))
+  let row = tree.create_node(
+    owner~,
+    style=@layout.flex_row().with_align_items(Baseline),
+  )
+  let ancestor = tree.create_node(owner~, style~)
+  let text = tree.create_text_node("A中文🙂", owner~, style~)
+  let peer = tree.create_text_node("peer", owner~, style~)
+  assert_true(
+    tree.set_children(row, [ancestor, peer]) &&
+    tree.append_child(ancestor, text),
+  )
+  let font : BaselineFont = { ascent: 0, }
+  let mut frames = []
+  for i, next in ascents {
+    font.ascent = next
+    if i > 0 {
+      assert_true(tree.invalidate_text_measurement(text))
+    }
+    let solved = tree.compute(row, 100, 100, font, scale_factor=2)
+    frames = [row, ancestor, text, peer].map(node => {
+      tree.committed_frame(node).unwrap()
+    })
+    let gap = frames[1].rect().y() + frames[2].rect().y() - frames[3].rect().y()
+    assert_eq(gap, 14.0 - next)
+    assert_eq(frames[2].rect(), @layout.Rect::new(0, 0, 24, 24))
+    assert_eq(frames[3].first_baseline(), Some(14.0))
+    assert_eq(frames[1].first_baseline(), Some(next))
+    assert_eq(frames[2].first_baseline(), Some(next))
+    if ascents.length() > 1 {
+      let cold = baseline_sample([next])
+      for j, observed in frames {
+        assert_eq(observed, cold[j])
+      }
+      if i > 0 {
+        assert_eq(solved.stats.text_measure_calls, 1)
+      }
+      println(
+        "A3 baseline step=\{i} ascent=\{next.to_int()} gap=\{gap.to_int()} cold=\{cold.length()} probes=\{solved.stats.text_measure_calls}",
+      )
+    }
+    let idle = tree.compute(row, 100, 100, font, scale_factor=2)
+    assert_eq(idle.stats, @layout.SolverStats::zero())
+    assert_true(idle.patches.is_empty())
+  }
+  owner.dispose()
+  assert_true(tree.diagnostics().is_clean() && rt.diagnostics().is_clean())
+  frames
+}
+
+///|
+test "A3 fixed text propagates its baseline through a wrapper" {
+  ignore(baseline_sample([10, 18, 10]))
+}
+
+///|
+test "A3 large type reserves vertical space through reconnect and restore" {
+  let app = mount(article, 17, 390, 844, 2).unwrap()
+  let h = Memory::new(app, (_, size) => (size * 4, size * 1.5, size))
+  assert_true(h.tick() && h.edit(FontScale(4000)) && h.tick())
+  let title = h.toolbar.unwrap()
+  assert_true(title.bottom - title.y >= 96)
+  let first = h.editor_at(0).unwrap()
+  assert_true(first.rect().height() >= 96)
+  assert_eq(h.column.unwrap().rect.y(), title.bottom)
+  let fresh = h.reconnect(18, 390, 844, 2).unwrap()
+  assert_true(h.is_drained() && fresh.tick())
+  assert_eq(fresh.toolbar.unwrap().permille, 4000)
+  assert_true(fresh.edit(FontScale(1000)) && fresh.tick())
+  assert_eq(fresh.column.unwrap().rect.y(), 48.0)
+  assert_eq(fresh.editor_at(0).unwrap().rect().height(), 48.0)
+  assert_true(fresh.close() && fresh.is_drained())
+}
+
+///|
+test "A3 unconfirmed local removal retires into the old pool on reconnect" {
+  let app = mount(article, 17, 390, 844, 2).unwrap()
+  let h = Memory::new(app, (_, size) => (size * 4, size * 1.5, size))
+  assert_true(h.tick())
+  assert_true(app.dismiss_toolbar())
+  let fresh = h.reconnect(18, 390, 844, 2).unwrap()
+  assert_true(h.is_drained())
+  assert_true(fresh.tick() && fresh.toolbar is None && fresh.measured == 0)
+  assert_true(fresh.close() && fresh.is_drained())
+}

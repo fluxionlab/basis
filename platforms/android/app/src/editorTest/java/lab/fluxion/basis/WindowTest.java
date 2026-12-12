@@ -4,6 +4,15 @@ import static org.junit.Assert.*;
 import static lab.fluxion.basis.EditorJourney.*;
 
 import android.os.SystemClock;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Typeface;
+import android.graphics.text.PositionedGlyphs;
+import android.graphics.text.TextRunShaper;
+import android.text.Spanned;
+import android.text.TextPaint;
+import android.text.style.RelativeSizeSpan;
+import android.text.style.StyleSpan;
 import android.graphics.Insets;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
@@ -111,6 +120,163 @@ public final class WindowTest extends EditorDevice {
             assertEquals(1, h.read(30));
             close(h);
             Log.i("Basis", "Adaptive A1 clean=1");
+        });
+    }
+
+    // Shape the three *adopted* UTF-16 ranges with their effective paint.
+    // Compare each fallback against Latin at the same weight and scale.
+    private void checkFonts(Replay h, double size) {
+        android.text.StaticLayout title = h.title;
+        DocumentToolbar bar = h.toolbar;
+        assertSame(title, bar.title.paragraph);
+        assertEquals("A中文🙂", bar.title.getContentDescription().toString());
+        assertEquals("A中文🙂", title.getText().toString());
+        assertEquals(5, title.getLineEnd(0));
+        assertEquals(1, title.getLineCount());
+        assertEquals(size*density, title.getPaint().getTextSize(), .01);
+        assertTrue(title.getHeight() <= bar.title.getHeight());
+        assertTrue(title.getLineWidth(0) <= bar.title.getWidth());
+        assertEquals(px(326), bar.title.getWidth());
+        assertEquals(bar.title.getRight(), bar.preview.getLeft());
+        assertEquals(bar.title.getBottom(), h.column.getTop());
+        assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_YES, bar.title.getImportantForAccessibility());
+        assertEquals(bar.title.getId(), bar.preview.getAccessibilityTraversalAfter());
+        Spanned content = (Spanned) title.getText();
+        assertEquals(3, content.getSpans(0, 5, StyleSpan.class).length);
+        assertEquals(3, content.getSpans(0, 5, RelativeSizeSpan.class).length);
+        StringJoiner names = new StringJoiner(",");
+        for (int start : new int[]{0,1,3}) {
+            int end = start == 0 ? 1 : start == 1 ? 3 : 5;
+            StyleSpan[] styles = content.getSpans(start, end, StyleSpan.class);
+            RelativeSizeSpan[] sizes = content.getSpans(start, end, RelativeSizeSpan.class);
+            assertEquals(1, styles.length);
+            assertEquals(1, sizes.length);
+            for (Object span : new Object[]{styles[0], sizes[0]}) {
+                assertEquals(start, content.getSpanStart(span));
+                assertEquals(end, content.getSpanEnd(span));
+            }
+            assertEquals(start == 1 ? Typeface.BOLD : Typeface.NORMAL, styles[0].getStyle());
+            assertEquals(start == 1 ? 18.0 / 16 : 1, sizes[0].getSizeChange(), 0);
+            TextPaint paint = new TextPaint(title.getPaint());
+            styles[0].updateMeasureState(paint);
+            sizes[0].updateMeasureState(paint);
+            PositionedGlyphs latin = TextRunShaper.shapeTextRun("A", 0, 1, 0, 1, 0, 0, false, paint);
+            PositionedGlyphs glyphs = TextRunShaper.shapeTextRun(content.toString(), start, end-start,
+                    start, end-start, 0, 0, false, paint);
+            assertEquals(start == 1 ? 2 : 1, glyphs.glyphCount());
+            for (int i = 0; i < glyphs.glyphCount(); ++i) {
+                assertNotEquals(0, glyphs.getGlyphId(i));
+                assertEquals(start == 0, latin.getFont(0).equals(glyphs.getFont(i)));
+            }
+            names.add(String.valueOf(glyphs.getFont(0).getFile()));
+        }
+        int previous = bar.preview.getId();
+        for (Field field : fields(h.editors)) {
+            assertEquals(size*density, field.getTextSize(), .01);
+            assertTrue(field.getLayout().getHeight() <= field.getHeight());
+            assertEquals("行" + field.key + "·5", field.getText().toString());
+            assertEquals(px(48), field.getHeight());
+            assertEquals(px((field.key-1)*48), field.getTop());
+            if (field.key <= 15) {
+                assertEquals(previous, field.getAccessibilityTraversalAfter());
+                previous = field.getId();
+            } else {
+                assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS,
+                        field.getImportantForAccessibility());
+            }
+        }
+        Log.i("Basis", "A3 fonts base=" + size + " actual=" + names);
+    }
+
+    @Test public void articleTitle() {
+        device(a -> {
+            assertTrue(application.nextWindow(application.generation, 7));
+            Replay h = new Replay(root, density);
+            h.configuration = new Configuration(a.getResources().getConfiguration());
+            h.configuration.uiMode = Configuration.UI_MODE_NIGHT_NO;
+            h.configuration.fontScale = 1;
+            h.generation = h.open(390, 844, density);
+            assertTrue(h.generation > 0);
+            h.observeInsets();
+            DocumentToolbar bar = null;
+            for (int step = 0; step < A3.length; ++step) {
+                int op = A3[step][0], arg = A3[step][1];
+                android.text.StaticLayout previous = h.title;
+                h.calls = 0;
+                h.reject = op == 1;
+                switch (op) {
+                case 0:
+                    root.setLayoutParams(new FrameLayout.LayoutParams(px(390), px(844)));
+                    layout(root);
+                    root.dispatchApplyWindowInsets(new WindowInsets.Builder()
+                            .setInsets(WindowInsets.Type.statusBars(), Insets.of(0, 94, 0, 0))
+                            .setInsets(WindowInsets.Type.navigationBars(), Insets.of(0, 0, 0, 68)).build());
+                    break;
+                case 1: case 3:
+                    assertFalse(h.fontScale(h.generation-1, arg));
+                    assertTrue(h.fontScale(h.generation, arg));
+                    break;
+                case 2: break;
+                case 4: assertTrue(h.business(129)); break;
+                default: fail("unknown A3 action");
+                }
+                assertEquals(!h.reject, h.flush());
+                layout(root);
+                if (step == 0) bar = h.toolbar;
+                int scale = 0;
+                if (op != 4) {
+                    assertSame(bar, h.toolbar);
+                    checkFonts(h, step == 2 ? 20 : 16);
+                    scale = (int)Math.round(h.title.getPaint().getTextSize() * 1000 / density / 16);
+                    if (step == 1 || step >= 4) assertSame(previous, h.title);
+                    else {
+                        assertNotSame(previous, h.title);
+                        int before = bar.title.draws;
+                        Bitmap bitmap = Bitmap.createBitmap(bar.title.getWidth(), bar.title.getHeight(), Bitmap.Config.ARGB_8888);
+                        bar.title.draw(new Canvas(bitmap));
+                        assertEquals(before+1, bar.title.draws);
+                        bitmap.recycle();
+                    }
+                } else {
+                    released(bar);
+                    assertNull(bar.title.paragraph);
+                    assertNull(h.title);
+                    assertEquals(0, h.resources.size());
+                }
+                int[] work = {1,2,3,44,45,4,5,6,7,8,9,27,11,12,13,14,15,16};
+                for (int i = 0; i < work.length; ++i) work[i] = h.read(work[i]);
+                Log.i("Basis", "Adaptive A3 step=" + step + " scale=" + scale + " y=" + h.column.getTop()/2
+                        + " rows=" + h.editors.getChildCount() + " base=" + h.commits + " calls=" + h.calls
+                        + " work=" + numbers(work) + " pool=" + h.measured + "," + h.retired + "," + h.resources.size()
+                        + " native=" + (h.editors.measures + bar.measures()) + ","
+                        + (h.editors.layouts + bar.layouts()) + "," + h.editors.decisions);
+            }
+            assertEquals(1, h.read(30));
+            close(h);
+            Log.i("Basis", "Adaptive A3 clean=1");
+        });
+    }
+
+    @Test public void systemFontScale() {
+        device(a -> {
+            assertTrue(application.nextWindow(application.generation, 7));
+            root.setLayoutParams(new FrameLayout.LayoutParams(px(390), px(844)));
+            layout(root);
+            Replay h = new Replay(root, density);
+            h.configuration = new Configuration(a.getResources().getConfiguration());
+            h.configuration.fontScale = 1;
+            h.start();
+            for (float factor : new float[]{1.25f, 1}) {
+                h.configuration.fontScale = factor;
+                h.appearance(h.configuration);
+                assertTrue(h.pending);
+                assertTrue(h.flush());
+                layout(root);
+                assertEquals(16 * factor * density, h.title.getPaint().getTextSize(), .01);
+                assertEquals(h.title.getPaint().getTextSize(), h.field(0).getTextSize(), .01);
+                Log.i("Basis", "A3 system category=" + factor + " size=" + h.field(0).getTextSize()/density);
+            }
+            close(h);
         });
     }
 

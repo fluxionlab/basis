@@ -1,4 +1,4 @@
-"""Check K1 against a full document and the editor wire sizes, independently of the window index."""
+"""Check K1 and K2 against a full document and the editor wire sizes, independently of the window index."""
 import ast
 from pathlib import Path
 import re
@@ -39,10 +39,15 @@ def population(source, log):
         if sorted(tests) != ['A1 safe area, focus, refused keyboard, rotation and release',
                             'A2 document geometry, preview, palette and traversal',
                             'A2 input validation, cancellation and lifecycle boundaries',
+                            'A3 UTF-16 run and scale boundaries',
+                            'A3 article title, native edit scale and confirmation',
+                            'A3 fixed text propagates its baseline through a wrapper',
+                            'A3 large type reserves vertical space through reconnect and restore',
+                            'A3 unconfirmed local removal retires into the old pool on reconnect',
                             'invalid insets, coalesced focus and geometry-only shifts']:
             fail(f'MoonBit observations {tests}', True)
     elif source == 'ios':
-        tests = ['EditorTests/test' + case for case in ('WindowSafeArea', 'AdaptiveWindow', 'Registration', 'DocumentToolbar', 'DocumentAppearanceAndActivation')]
+        tests = ['EditorTests/test' + case for case in ('WindowSafeArea', 'AdaptiveWindow', 'Registration', 'DocumentToolbar', 'DocumentAppearanceAndActivation', 'ArticleTitle', 'SystemFontScale')]
         if any(log.count(f"('{name}', 'Passed')") != 1 for name in tests):
             fail(f'missing XCTest {tests}', True)
         docked = re.findall(r'^Docked keyboard bottom=([\d.]+) shown=([\d.]+) guide=([\d.]+) restored=([\d.]+) focus=(\d+)$', log, re.M)
@@ -61,7 +66,7 @@ def population(source, log):
             fail('missing editor resize export', True)
     elif source == 'android':
         # check-android-results.py also requires both in the device XML.
-        tests = ['WindowTest.adaptiveWindow', 'WindowTest.documentToolbar', 'EditorTest.registration']
+        tests = ['WindowTest.adaptiveWindow', 'WindowTest.documentToolbar', 'WindowTest.articleTitle', 'WindowTest.systemFontScale', 'EditorTest.registration']
     else:
         fail(f'unclassified host {source}', True)
     print('K1 required', source, tests)
@@ -178,7 +183,7 @@ def check_document(source, log):
     rows = [line for line in log.splitlines() if line.startswith('Adaptive A2 ')]
     close = 'Adaptive A2 clean=1'
     if source in ('moon', 'c11'):
-        events = sum(1 << i for i, _ in enumerate(EDITOR_VOCABULARY['EditorEvent'], 1) if i > 3)
+        events = sum(1 << i for i, name in enumerate(EDITOR_VOCABULARY['EditorEvent'], 1) if i > 3 and name != 'EDITOR_FONTSCALE')
         commands = sum(1 << i for i, _ in enumerate(EDITOR_VOCABULARY['EditorCommand'], 1))
         close += f' events={events} invalid={events} commands={commands} rejected={commands}'
     if len(rows) != len(document)+1 or rows[-1] != close:
@@ -203,10 +208,90 @@ def check_document(source, log):
     print(f'K1 A2 {source} passed={len(rows)} failed=0 unknown=0 steps=0..17,close')
 
 
+# Scale is carried as integer thousandths of the unscaled base.
+article = [(0, 1000), (1, 1250), (2, 0), (3, 1000), (3, 1000), (2, 0), (4, 0)]
+
+
+def check_article(source, log):
+    def reject(reason, unknown=False):
+        sys.exit(f'K2 A3 passed=0 failed={int(not unknown)} unknown={int(unknown)} {reason}')
+
+    data = Path('src/app/adaptive_wbtest.mbt').read_text()
+    tables = re.findall(r'^let a3 : [^=]+ = (\[[^\]]*\])', data, re.M)
+    if len(tables) != 1 or ast.literal_eval(tables[0]) != article:
+        reject('missing or changed A3 input', True)
+    lines = log.splitlines()
+    rows = [line for line in lines if line.startswith('Adaptive A3 ')]
+    meta = [line for line in lines if line.startswith('A3 ')]
+    if len(rows) != len(article)+1 or rows[-1] != 'Adaptive A3 clean=1':
+        reject(f'incomplete A3 or exit {len(rows)}', True)
+    mask = 1 << (EDITOR_VOCABULARY['EditorEvent'].index('EDITOR_FONTSCALE') + 1)
+    if source in ('moon', 'c11'):
+        expected = [f'A3 validation events={mask} invalid={mask} runs=1']
+        if source == 'moon':
+            for i, ascent in enumerate([10, 18, 10]):
+                expected.append(f'A3 baseline step={i} ascent={ascent} gap={14-ascent} cold=4 probes={1+int(i==0)}')
+        if meta != expected:
+            reject(f'wrong A3 validation or baseline {meta}')
+    else:
+        fonts = re.findall(r'^A3 fonts base=([\d.]+) actual=(\S+)$', log, re.M)
+        system = re.findall(r'^A3 system category=(\S+) size=([\d.]+)$', log, re.M)
+        if len(system) != 2 or (len(fonts) != (8 if source == 'ios' else 6)) or len(meta) != len(system)+len(fonts):
+            reject(f'missing A3 native metrics {meta}', True)
+        if system[0][0] == system[1][0] or not 16 < float(system[0][1]) < 64 or float(system[1][1]) != 16:
+            reject(f'wrong system size {system}')
+        # The platform test also checks UTF-16 boundaries, weight, nonzero glyphs
+        # and actual fonts relative to Latin at the same size and weight.
+        for i, (size, names) in enumerate(fonts):
+            face = names.split(',')
+            if len(face) < 3 or any(name in ('', 'null') for name in face) or face[0] in face[1:]:
+                reject(f'wrong A3 fallback {names}')
+            if i < 6 and float(size) != (20 if i == 2 else 16):
+                reject(f'wrong A3 style {i} {size}')
+    # 15 visible rows + one prefetch. The 64-byte extended toolbar carries
+    # a shaped token and font scale. No edit or geometry write for scaling.
+    count = 16
+    size = 32 + 8*(count+1) + 64 + 64*(count+1) + 24
+    size += sum((47 + len(f'行{k}·5')*2) & ~7 for k in range(1, count+1))
+    prior = (0, 0, 0)
+    for i, row in enumerate(rows[:-1]):
+        parsed = re.fullmatch(r'(.+) native=(\d+),(\d+),(\d+)', row)
+        if not parsed:
+            reject(f'unknown A3 frame {row}', True)
+        live = i < 6
+        updates = int(i >= 1) + int(i >= 3)
+        signals = updates + int(i >= 4)
+        base = 1 + int(i >= 2) + int(i >= 3) + int(not live)
+        scale = (1250 if i == 2 else 1000) if live else 0
+        frames = min(3, i)
+        # Each changed scale probes layout twice. Fixed-input cache work
+        # comes from SolverStats, independent of the changed host boxes.
+        work = [signals, 18, 1, 1, 1, 1+updates+int(not live), 2*updates, 24+4*updates+int(not live),
+                20+int(not live), 36+frames+3*(not live), size+96*frames+120*(not live), int(not live),
+                *([65,20,21,23] if live else [7,1,1,1]), 0, 0]
+        pool = (2+2*updates, 2*updates+2*(not live), (2+int(i == 1))*live)
+        expected = (f'Adaptive A3 step={i} scale={scale} y={95 if live else 47} rows={count*live} '
+                    f'base={base} calls={int(i not in (4,5))} work={",".join(map(str, work))} '
+                    f'pool={",".join(map(str, pool))}')
+        if parsed[1] != expected:
+            reject(f'unexpected A3 frame {row} expected {expected}')
+        native = tuple(map(int, parsed.groups()[1:]))
+        if source in ('moon', 'c11'):
+            if native != (0, 17+int(not live), 0):
+                reject(f'wrong A3 work {row}')
+        elif (any(x < y for x, y in zip(native, prior)) or native[1] < count
+              or (source == 'android' and native[0] < count)
+              or (i in (1,4,5) and native != prior)
+              or (i in (2,3) and native[1] < prior[1]+count)):
+            reject(f'wrong A3 native work {row}')
+        prior = native
+    print(f'K2 A3 {source} passed={len(rows)} failed=0 unknown=0 steps=0..6,close extra={len(meta)}')
+
+
 def check(source, log):
     population(source, log)
     records = [s for s in log.splitlines() if s.startswith('Adaptive A1 ')]
-    if any(line.startswith('Adaptive ') and not line.startswith(('Adaptive A1 ', 'Adaptive A2 '))
+    if any(line.startswith('Adaptive ') and not line.startswith(('Adaptive A1 ', 'Adaptive A2 ', 'Adaptive A3 '))
            for line in log.splitlines()):
         fail('missing or extra adaptive group', True)
     if len(records) != len(inputs)+1 or records[-1] != 'Adaptive A1 clean=1':
@@ -230,6 +315,7 @@ def check(source, log):
         prior = native
     print(f'K1 A1 {source} passed={len(records)} failed=0 unknown=0 steps=0..10,close')
     check_document(source, log)
+    check_article(source, log)
 
 
 if __name__ == '__main__':

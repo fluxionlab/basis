@@ -7,11 +7,14 @@
 
 @interface Paragraph ()
 @property(nonatomic) NSInteger token, drawings;
-@property(nonatomic) CGFloat size;
+- (instancetype)initWithText:(NSString *)text size:(CGFloat)size runs:(const BasisRun *)runs count:(int32_t)count;
 @end
 
 @implementation Paragraph
 - (instancetype)initWithText:(NSString *)text size:(CGFloat)size {
+    return [self initWithText:text size:size runs:NULL count:0];
+}
+- (instancetype)initWithText:(NSString *)text size:(CGFloat)size runs:(const BasisRun *)runs count:(int32_t)count {
     if ((self = [super init])) {
         _size = size;
         _text = [text copy];
@@ -19,8 +22,15 @@
             NSFontAttributeName: [UIFont systemFontOfSize:size],
             (__bridge NSString *)kCTForegroundColorFromContextAttributeName: @YES
         };
-        NSAttributedString *run = [[NSAttributedString alloc] initWithString:text attributes:attrs];
-        _line = CTLineCreateWithAttributedString((__bridge CFAttributedStringRef)run);
+        NSMutableAttributedString *styled = [[NSMutableAttributedString alloc] initWithString:text attributes:attrs];
+        for (int32_t i = 0; i < count; ++i) {
+            BasisRun r = runs[i];
+            UIFont *font = [UIFont fontWithName:r.bold ? @"HelveticaNeue-Bold" : @"HelveticaNeue"
+                                           size:r.size * size / 16];
+            [styled addAttribute:NSFontAttributeName value:font range:NSMakeRange(r.start, r.end-r.start)];
+        }
+        _styled = styled.copy;
+        _line = CTLineCreateWithAttributedString((__bridge CFAttributedStringRef)_styled);
         CGFloat ascent = 0;
         CTLineGetTypographicBounds(_line, &ascent, NULL, NULL);
         _baseline = ceil(ascent);
@@ -78,9 +88,26 @@
 @end
 
 @interface DocumentTitle : UILabel
-@property(nonatomic) NSUInteger layouts, measures;
+@property(nonatomic) Paragraph *paragraph;
+@property(nonatomic) NSUInteger layouts, measures, draws;
 @end
 @implementation DocumentTitle
+- (void)drawRect:(CGRect)rect {
+    if (!_paragraph) { [super drawRect:rect]; return; }
+    CGFloat descent = 0;
+    CTLineGetTypographicBounds(_paragraph.line, NULL, &descent, NULL);
+    CGContextRef c = UIGraphicsGetCurrentContext();
+    CGContextSaveGState(c);
+    CGContextSetTextMatrix(c, CGAffineTransformIdentity);
+    CGFloat y = floor((self.bounds.size.height - _paragraph.baseline - descent) / 2);
+    CGContextTranslateCTM(c, 0, y + _paragraph.baseline);
+    CGContextScaleCTM(c, 1, -1);
+    CGContextSetTextPosition(c, 0, 0);
+    CGContextSetFillColorWithColor(c, self.textColor.CGColor);
+    CTLineDraw(_paragraph.line, c);
+    CGContextRestoreGState(c);
+    _draws++;
+}
 - (void)layoutSubviews { [super layoutSubviews]; _layouts++; }
 - (CGSize)intrinsicContentSize { _measures++; return [super intrinsicContentSize]; }
 - (CGSize)sizeThatFits:(CGSize)size { _measures++; return [super sizeThatFits:size]; }
@@ -101,6 +128,7 @@
 
 @implementation CounterController {
     BOOL _reportedDark;
+    int32_t _reportedFont;
     id _appearance;
     BasisHost _host;
     NSMutableDictionary<NSNumber *, Paragraph *> *_pool;
@@ -150,7 +178,8 @@
 - (NSUInteger)commits { return _host.base; }
 - (BOOL)scheduled { return _pending != nil; }
 
-static BasisShape measure(void *context, const uint16_t *chars, int32_t length, double size) {
+static BasisShape measureRuns(void *context, const uint16_t *chars, int32_t length, double size,
+                              const BasisRun *runs, int32_t count) {
     CounterController *owner = (__bridge CounterController *)context;
     if (owner->_measured == INT32_MAX) return (BasisShape){0};
     NSString *text = [[NSString alloc] initWithCharacters:chars length:(NSUInteger)length];
@@ -158,14 +187,14 @@ static BasisShape measure(void *context, const uint16_t *chars, int32_t length, 
     Paragraph *p = nil;
     for (NSNumber *key in owner->_resources) {
         Paragraph *held = owner->_resources[key];
-        if (!owner->_pool[key] && held.size == size && [held.text isEqual:text]) {
+        if (!count && !owner->_pool[key] && held.size == size && [held.text isEqual:text]) {
             p = held;
             token = key.intValue;
             break;
         }
     }
     if (!p) {
-        p = [[Paragraph alloc] initWithText:text size:size];
+        p = [[Paragraph alloc] initWithText:text size:size runs:runs count:count];
         p.token = token;
         owner->_resources[@(token)] = p;
     }
@@ -173,6 +202,10 @@ static BasisShape measure(void *context, const uint16_t *chars, int32_t length, 
     CGFloat descent = 0, leading = 0;
     double width = CTLineGetTypographicBounds(p.line, NULL, &descent, &leading);
     return (BasisShape){token, ceil(width), p.baseline + ceil(descent + leading), p.baseline};
+}
+
+static BasisShape measure(void *context, const uint16_t *chars, int32_t length, double size) {
+    return measureRuns(context, chars, length, size, NULL, 0);
 }
 
 static void retire(void *context, int32_t token) {
@@ -332,8 +365,25 @@ static int apply(void *context, const BasisBatch *batch) {
     [self sendDocument:EDITOR_FOREGROUND];
 }
 
+- (int32_t)editorFontScale {
+    UIFontMetrics *body = [UIFontMetrics metricsForTextStyle:UIFontTextStyleBody];
+    CGFloat size = [body scaledValueForValue:16 compatibleWithTraitCollection:self.view.traitCollection];
+    return (int32_t)lround(size * 1000 / 16);
+}
+
+- (BOOL)sendFontScale:(int32_t)permille {
+    if (!_opened || !editor_send(&_host, _host.generation, 0, EDITOR_FONTSCALE, NULL, permille)) return NO;
+    _reportedFont = permille;
+    [self schedule];
+    return YES;
+}
+
 - (void)updateAppearance {
     if (!_preview) return;
+    if (_host.rich_title) {
+        int32_t scale = [self editorFontScale];
+        if (scale != _reportedFont) [self sendFontScale:scale];
+    }
     BOOL dark = self.view.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
     if (dark != _reportedDark && [self sendDocument:dark ? EDITOR_DARK : EDITOR_LIGHT]) _reportedDark = dark;
 }
@@ -368,6 +418,8 @@ static int apply(void *context, const BasisBatch *batch) {
         }
     }
     [_preview removeFromSuperview];
+    ((DocumentTitle *)_headline).paragraph = nil;
+    _sharedTitle = nil;
     [_headline removeFromSuperview];
     [_indicator removeFromSuperview];
     _preview = nil;
@@ -402,7 +454,8 @@ static int apply(void *context, const BasisBatch *batch) {
         // retained by the business session. Reconcile after confirmation.
         _reportedDark = !!(flags & TOOLBAR_DARK);
         _headline = [DocumentTitle new];
-        _headline.text = @"文章";
+        if (!bar.paragraph) _headline.text = @"文章";
+        _reportedFont = bar.permille;
         _headline.isAccessibilityElement = YES;
         _headline.accessibilityTraits = UIAccessibilityTraitStaticText;
         _headline.accessibilityLabel = _headline.text;
@@ -428,7 +481,7 @@ static int apply(void *context, const BasisBatch *batch) {
         __weak CounterController *owner = self;
         _editors.visibilityChanged = ^{ [owner updateReadingOrder]; };
         if (@available(iOS 17.0, *)) {
-            _appearance = [self.view registerForTraitChanges:@[UITraitUserInterfaceStyle.class]
+            _appearance = [self.view registerForTraitChanges:@[UITraitUserInterfaceStyle.class, UITraitPreferredContentSizeCategory.class]
                 withHandler:^(__kindof id<UITraitEnvironment> view, UITraitCollection *previous) {
                     [owner updateAppearance];
                 }];
@@ -444,11 +497,26 @@ static int apply(void *context, const BasisBatch *batch) {
         if (!CGRectEqualToRect(title, _headline.frame)) _headline.frame = title;
         if (!CGRectEqualToRect(preview, _preview.frame)) _indicator.frame = _preview.frame = preview;
     }
+    BOOL changedTitle = bar.paragraph && _sharedTitle != _pool[@(bar.paragraph)];
+    if (changedTitle) {
+        _sharedTitle = _pool[@(bar.paragraph)];
+        ((DocumentTitle *)_headline).paragraph = _sharedTitle;
+        _headline.accessibilityLabel = _sharedTitle.text;
+        [_headline setNeedsDisplay];
+        _titleAdoptions++;
+    }
+    if (_sharedTitle && (changedTitle || batch->reordered)) {
+        for (BasisEditorField *field in _editors.subviews) {
+            if (field.font.pointSize != _sharedTitle.size)
+                field.font = [UIFont systemFontOfSize:_sharedTitle.size];
+        }
+    }
     BOOL dark = flags & TOOLBAR_DARK, accent = flags & TOOLBAR_ACCENT;
     if (!old || ((flags ^ old) & TOOLBAR_PRESSED)) _indicator.hidden = !(flags & TOOLBAR_PRESSED);
     if (!old || ((flags ^ old) & (TOOLBAR_ACCENT | TOOLBAR_DARK))) {
         _headline.textColor = accent ? (dark ? UIColor.cyanColor : UIColor.blueColor)
                                      : (dark ? UIColor.whiteColor : UIColor.blackColor);
+        if (_sharedTitle) [_headline setNeedsDisplay];
         _inkWrites++;
     }
     if (!old || ((flags ^ old) & TOOLBAR_DARK)) {
@@ -465,6 +533,9 @@ static int apply(void *context, const BasisBatch *batch) {
     if (!old || batch->reordered || batch->column.changed || batch->correct_offset) [self updateReadingOrder];
 }
 
+- (NSUInteger)titleDraws { return ((DocumentTitle *)_headline).draws; }
+- (NSUInteger)paragraphCount { return _resources.count; }
+
 - (NSUInteger)toolbarLayouts {
     return ((DocumentTitle *)_headline).layouts + ((PreviewButton *)_preview).layouts;
 }
@@ -479,6 +550,10 @@ static int applyEditors(void *context, const EditorBatch *batch) {
 }
 
 - (BOOL)applyEditors:(const EditorBatch *)batch {
+    if (batch->toolbar.paragraph) {
+        Paragraph *p = _pool[@(batch->toolbar.paragraph)];
+        if (!p || p.size != 16.0 * batch->toolbar.permille / 1000) return NO;
+    }
     if (!_editors) {
         _editors = [EditorColumn new];
         __weak CounterController *owner = self;
@@ -501,7 +576,7 @@ static int applyEditors(void *context, const EditorBatch *batch) {
 - (void)prepare {
     _pool = [NSMutableDictionary dictionary];
     _resources = [NSMutableDictionary dictionary];
-    _host = (BasisHost){.context = (__bridge void *)self, .measure = measure, .release = retire,
+    _host = (BasisHost){.context = (__bridge void *)self, .measure = measure, .rich = measureRuns, .release = retire,
                         .apply = BASIS_ROOT == 3 ? NULL : apply,
                         .apply_editors = BASIS_ROOT == 3 ? applyEditors : NULL};
 }

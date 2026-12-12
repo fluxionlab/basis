@@ -38,6 +38,7 @@ class AndroidOwners {
                  "DocumentToolbar.indicator android.view.View",
                  "DocumentToolbar.input DocumentToolbar$Input",
                  "CounterActivity$Label.paragraph android.text.StaticLayout",
+                 "DocumentToolbar$Title.paragraph android.text.StaticLayout",
                  "EditorColumn.fields android.util.SparseArray",
                  "EditorColumn.dirty java.util.LinkedHashSet",
                  "EditorColumn$Field.connections java.util.Set",
@@ -50,6 +51,7 @@ class AndroidOwners {
     }
 
     static final Set<String> expected = new HashSet<>(List.of(
+        HOST + ".measure RelativeSizeSpan", HOST + ".measure StyleSpan",
         HOST + ".schedule postFrameCallback", HOST + ".flush removeFrameCallback",
         HOST + ".detach removeFrameCallback", "EditorColumn$Field.bind setSpan",
         "EditorColumn$Field.detach removeSpan", "EditorColumn$Field.<clinit> newProxyInstance",
@@ -81,6 +83,22 @@ class AndroidOwners {
             }
         }
         if (!(insn instanceof MethodInsnNode call)) return;
+        // The two immutable platform metric spans own only primitive values.
+        // Require their direct constructors immediately before the three
+        // range/flag operands. A watcher or an escaped span is still unknown.
+        if (call.owner.equals("android/text/SpannableString") && call.name.equals("setSpan")
+                && owner.equals(HOST) && method.equals("measure")) {
+            AbstractInsnNode flags = before(call), end = before(flags), start = before(end);
+            if (flags.getOpcode() == Opcodes.BIPUSH && end.getOpcode() == Opcodes.ILOAD
+                    && start.getOpcode() == Opcodes.ILOAD && before(start) instanceof MethodInsnNode init
+                    && init.getOpcode() == Opcodes.INVOKESPECIAL && init.name.equals("<init>")
+                    && ((init.owner.equals("android/text/style/RelativeSizeSpan") && init.desc.equals("(F)V"))
+                    || (init.owner.equals("android/text/style/StyleSpan") && init.desc.equals("(I)V")))) {
+                String site = owner + "." + method + " " + init.owner.substring(init.owner.lastIndexOf('/') + 1);
+                check(expected.remove(site), site);
+                return;
+            }
+        }
         // The scheduler owns pending frames, the editable owns the weak span
         // watcher, and the inactive proxy has a capture-free handler.
         if (call.desc.contains("Callback;") || call.desc.contains("InvocationHandler;")

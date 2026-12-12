@@ -10,6 +10,11 @@ import android.graphics.Insets;
 import android.os.Bundle;
 import android.text.Layout;
 import android.text.StaticLayout;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.RelativeSizeSpan;
+import android.text.style.StyleSpan;
+import android.graphics.Typeface;
 import android.text.TextPaint;
 import android.util.SparseArray;
 import android.view.Choreographer;
@@ -136,6 +141,8 @@ public final class CounterActivity extends Activity {
         EditorColumn editors;
         DocumentToolbar toolbar;
         private boolean reportedNight;
+        private int reportedFont;
+        int titleAdoptions;
         Button button;
         Label label;
         StaticLayout title;
@@ -327,11 +334,11 @@ public final class CounterActivity extends Activity {
             }
         }
 
-        @Override double[] measure(String text, double size) {
+        @Override double[] measure(String text, double size, double[] runs) {
             if (measured == Integer.MAX_VALUE) return null;
             int token = ++measured;
             StaticLayout paragraph = null;
-            for (int i = 0; i < resources.size(); i++) {
+            for (int i = 0; runs == null && i < resources.size(); i++) {
                 StaticLayout held = resources.valueAt(i);
                 if (pool.get(resources.keyAt(i)) == null && text.contentEquals(held.getText())
                         && held.getPaint().getTextSize() == (float) (size * scale)) {
@@ -343,9 +350,22 @@ public final class CounterActivity extends Activity {
             if (paragraph == null) {
                 TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
                 paint.setTextSize((float) (size * scale));
-                int width = Math.max(1, (int) Math.ceil(Layout.getDesiredWidth(text, paint)));
-                paragraph = StaticLayout.Builder.obtain(text, 0, text.length(), paint, width)
-                        .setMaxLines(1).build();
+                CharSequence content = text;
+                if (runs != null) {
+                    paint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+                    SpannableString styled = new SpannableString(text);
+                    for (int i = 0; i < runs.length; i += 4) {
+                        int start = (int) runs[i], end = (int) runs[i+1];
+                        styled.setSpan(new RelativeSizeSpan((float) (runs[i+2] / 16)),
+                                start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                        styled.setSpan(new StyleSpan(runs[i+3] == 0 ? Typeface.NORMAL : Typeface.BOLD),
+                                start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    }
+                    content = styled;
+                }
+                int width = Math.max(1, (int) Math.ceil(Layout.getDesiredWidth(content, paint)));
+                paragraph = StaticLayout.Builder.obtain(content, 0, content.length(), paint, width)
+                        .setUseLineSpacingFromFallbacks(runs != null).setMaxLines(1).build();
                 resources.put(token, paragraph);
             }
             pool.put(token, paragraph);
@@ -439,12 +459,20 @@ public final class CounterActivity extends Activity {
         Configuration configuration() { return screen.getResources().getConfiguration(); }
 
         void appearance(Configuration config) {
+            int nextFont = Math.round(config.fontScale * 1000);
+            if (toolbar != null && title != null && reportedFont != nextFont && fontScale(generation, nextFont)) {
+                reportedFont = nextFont;
+                schedule();
+            }
             boolean dark = (config.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
             if (reportedNight != dark && documentInput(dark ? DocumentToolbar.DARK : DocumentToolbar.LIGHT))
                 reportedNight = dark;
         }
 
-        @Override boolean applyEditors(boolean reordered, double[] changes, String[] values) {
+        @Override boolean applyEditors(boolean reordered, double[] changes, String[] values, int paragraph, int permille) {
+            StaticLayout next = pool.get(paragraph);
+            if (paragraph != 0 && (next == null ||
+                    next.getPaint().getTextSize() != (float) (16.0 * permille / 1000 * scale))) return false;
             FrameLayout.LayoutParams[] frames = EditorColumn.frames(changes, values.length, scale);
             if (frames == null || !screen.isAttachedToWindow()) return false;
             int flags = (int) changes[0];
@@ -469,15 +497,26 @@ public final class CounterActivity extends Activity {
                 return false;
             }
             if (flags < 0) {
+                title = null;
                 toolbar.detach(this);
                 toolbar = null;
             } else {
                 if (flags > 0 && toolbar == null) {
-                    toolbar = new DocumentToolbar(this);
+                    toolbar = new DocumentToolbar(this, next != null);
+                    reportedFont = permille;
                     reportedNight = (flags & 8) != 0;
                 }
-                if (toolbar != null)
-                    toolbar.apply(this, flags > 0 ? flags : toolbar.flags(), edges, reordered);
+                if (toolbar != null) {
+                    boolean adopted = next != null && next != title;
+                    if (adopted) {
+                        title = next;
+                        titleAdoptions++;
+                        toolbar.title.paragraph = next;
+                        toolbar.title.setContentDescription(next.getText().toString());
+                        toolbar.title.invalidate();
+                    }
+                    toolbar.apply(this, flags > 0 ? flags : toolbar.flags(), edges, reordered, adopted);
+                }
             }
             commits++;
             return true;
@@ -496,6 +535,7 @@ public final class CounterActivity extends Activity {
             generation = 0;
             removeButton();
             removeLabel();
+            title = null;
             if (toolbar != null) toolbar.detach(this);
             toolbar = null;
             if (editors != null) editors.detach();
