@@ -33,7 +33,9 @@ abstract class EditorDevice {
         boolean reject;
         double proposed = -1;
         Runnable duringApply;
-        boolean holdImage;
+        boolean holdImage, manualFrames;
+        @Override void schedule() { if (!manualFrames) super.schedule(); }
+
         volatile Decode delivery;
 
         @Override void deliverPicture(Decode job) {

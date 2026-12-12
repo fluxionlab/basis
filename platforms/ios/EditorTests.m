@@ -53,6 +53,12 @@
 }
 @end
 
+@interface ManualPictureFrames : FaultEditors
+@end
+@implementation ManualPictureFrames
+- (void)schedule {}
+@end
+
 #define ROWS(a) ((int)(sizeof(a)/sizeof((a)[0])))
 
 @interface EditorTests : XCTestCase
@@ -412,6 +418,36 @@
     XCTAssertEqual([h stat:EDITOR_PARENT_EMPTY], 1);
     [self close:h];
     NSLog(@"Adaptive A3 clean=1");
+}
+
+- (void)testArticleCoalescedClear {
+    // Decode finishes before the first picture frame, followed by a
+    // removal in the same tick. No prior image exists to send a removal for.
+    XCTAssertTrue(basis_editor_fixture(0, 7));
+    ManualPictureFrames *h = [ManualPictureFrames new];
+    h.controlledFont = 1000;
+    h.view.traitOverrides.displayScale = 2;
+    h.view.traitOverrides.userInterfaceStyle = UIUserInterfaceStyleLight;
+    h.view.frame = CGRectMake(0, 0, 390, 844);
+    [h beginAppearanceTransition:YES animated:NO];
+    [self.window addSubview:h.view];
+    [h endAppearanceTransition];
+    h.ready = [self expectationWithDescription:@"coalesced image"];
+    NSString *encoded = [NSString stringWithUTF8String:picture_png[1]];
+    NSData *data = [[NSData alloc] initWithBase64EncodedString:encoded options:0];
+    XCTAssertTrue([h loadPicture:data request:5]);
+    [self waitForExpectations:@[h.ready] timeout:5];
+    h.delivery();
+    h.delivery = nil;
+    XCTAssertNotNil(h.stagedImage);
+    XCTAssertNil(h.illustration);
+    XCTAssertTrue(basis_editor_fixture(h.instance, 129));
+    XCTAssertTrue([h flush]);
+    XCTAssertEqual([h stat:EDITOR_WANTED_IMAGE], 0);
+    XCTAssertNil(h.stagedImage);
+    XCTAssertNil(h.shownImage);
+    XCTAssertNil(h.illustration);
+    [self close:h];
 }
 
 - (void)testArticlePictures {

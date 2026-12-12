@@ -801,6 +801,12 @@ static int applyEditors(void *context, const EditorBatch *batch) {
     _flushing = YES;
     BOOL accepted = (!_editors || [_editors synchronize]) && basis_tick(&_host);
     _flushing = NO;
+    // A result and a removal can coalesce before the first image frame.
+    // Acknowledgment also ends that candidate when no image command ran.
+    if (accepted) {
+        _stagedImage = nil;
+        _stagedToken = 0;
+    }
     [self updateAppearance];
     [self collect];
     if (!accepted) [self schedule];

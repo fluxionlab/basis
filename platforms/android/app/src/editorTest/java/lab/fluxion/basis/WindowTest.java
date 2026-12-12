@@ -258,6 +258,37 @@ public final class WindowTest extends EditorDevice {
         });
     }
 
+    @Test public void articleCoalescedClear() {
+        scenario(app -> {
+            Replay[] session = new Replay[1];
+            app.onActivity(a -> {
+                assertTrue(application.nextWindow(application.generation, 7));
+                root.setLayoutParams(new FrameLayout.LayoutParams(px(390), px(844)));
+                layout(root);
+                Replay h = session[0] = new Replay(root, density);
+                h.manualFrames = h.holdImage = true;
+                h.start();
+                byte[] file = android.util.Base64.decode(PNG[1], android.util.Base64.DEFAULT);
+                assertTrue(h.loadPicture(file, 5));
+            });
+            Replay h = session[0];
+            long deadline = SystemClock.uptimeMillis() + 5000;
+            while (h.delivery == null && SystemClock.uptimeMillis() < deadline) SystemClock.sleep(10);
+            app.onActivity(a -> {
+                h.publishImage();
+                assertNotNull(h.stagedImage);
+                assertNull(h.illustration);
+                assertTrue(h.business(129));
+                assertTrue(h.flush());
+                assertEquals(0, h.read(47));
+                assertNull(h.stagedImage);
+                assertNull(h.shownImage);
+                assertNull(h.illustration);
+                close(h);
+            });
+        });
+    }
+
     @Test public void articlePictures() {
         scenario(app -> {
             Replay[] session = new Replay[1];
@@ -274,7 +305,9 @@ public final class WindowTest extends EditorDevice {
                         assertTrue(application.nextWindow(application.generation, 7));
                         root.setLayoutParams(new FrameLayout.LayoutParams(px(390), px(844)));
                         layout(root);
-                        h.holdImage = true;
+                        // Each Activity callback executes exactly one recorded
+                        // tick. A VSync between callbacks must not retry step 7.
+                        h.manualFrames = h.holdImage = true;
                         h.configuration = new Configuration(a.getResources().getConfiguration());
                         h.configuration.uiMode = Configuration.UI_MODE_NIGHT_NO;
                         h.configuration.fontScale = 1;

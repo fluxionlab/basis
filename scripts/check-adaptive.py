@@ -51,7 +51,7 @@ def population(source, log):
                             'invalid insets, coalesced focus and geometry-only shifts']:
             fail(f'MoonBit observations {tests}', True)
     elif source == 'ios':
-        tests = ['EditorTests/test' + case for case in ('WindowSafeArea', 'AdaptiveWindow', 'Registration', 'DocumentToolbar', 'DocumentAppearanceAndActivation', 'ArticleTitle', 'ArticleDraws', 'ArticlePictures', 'SystemFontScale')]
+        tests = ['EditorTests/test' + case for case in ('WindowSafeArea', 'AdaptiveWindow', 'Registration', 'DocumentToolbar', 'DocumentAppearanceAndActivation', 'ArticleTitle', 'ArticleDraws', 'ArticlePictures', 'ArticleCoalescedClear', 'SystemFontScale')]
         if any(log.count(f"('{name}', 'Passed')") != 1 for name in tests):
             fail(f'missing XCTest {tests}', True)
         docked = re.findall(r'^Docked keyboard bottom=([\d.]+) shown=([\d.]+) guide=([\d.]+) restored=([\d.]+) focus=(\d+)$', log, re.M)
@@ -70,7 +70,7 @@ def population(source, log):
             fail('missing editor resize export', True)
     elif source == 'android':
         # check-android-results.py also requires both in the device XML.
-        tests = ['WindowTest.adaptiveWindow', 'WindowTest.documentToolbar', 'WindowTest.articleTitle', 'WindowTest.articleDraws', 'WindowTest.articlePictures', 'WindowTest.systemFontScale', 'EditorTest.registration']
+        tests = ['WindowTest.adaptiveWindow', 'WindowTest.documentToolbar', 'WindowTest.articleTitle', 'WindowTest.articleDraws', 'WindowTest.articlePictures', 'WindowTest.articleCoalescedClear', 'WindowTest.systemFontScale', 'EditorTest.registration']
     else:
         fail(f'unclassified host {source}', True)
     print('K1 required', source, tests)

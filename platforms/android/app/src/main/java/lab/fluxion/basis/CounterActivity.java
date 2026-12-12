@@ -311,6 +311,12 @@ public final class CounterActivity extends Activity {
                 flushing = false;
                 collect();
             }
+            // A coalesced removal may have consumed a decode without
+            // publishing any image command. Only a retry needs the pixels.
+            if (accepted) {
+                stagedImage = null;
+                stagedToken = 0;
+            }
             if (accepted && toolbar != null) {
                 appearance(configuration());
             }
