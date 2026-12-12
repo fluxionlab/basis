@@ -1,0 +1,60 @@
+native exit=2
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe structure_wbtest.mbt:0-7/replay_wbtest.mbt:0-8/recovery_wbtest.mbt:0-3/editor_wbtest.mbt:0-2/editor_batch_wbtest.mbt:0-5/caption_wbtest.mbt:0-2/attachment_wbtest.mbt:0-2/accept_repair_wbtest.mbt:0-1
+kind=0 tag=2 expected=你 business=ni control=ni version=3 writes=1
+kind=1 tag=2 expected=你 business=ni control=ni version=3 writes=1
+kind=2 tag=2 expected=你 business=ni control=ni version=3 writes=1
+kind=3 tag=4 expected=你 business=ni control=ni version=3 writes=1
+kind=4 tag=2 expected=你 business=ni control=ni version=3 writes=1
+[fluxionlab/basis] test app/accept_repair_wbtest.mbt:2 ("untouched B after rejected duplicate then C-only repair") failed: src/app/accept_repair_wbtest.mbt:41:3-41:22@fluxionlab/basis FAILED: `5 != 0`
+Total tests: 30, passed: 29, failed: 1.
+K1 E1 passed=18 failed=0 unknown=0
+K2 EditorEvent passed=2 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE
+K2 EditorCommand passed=3 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE
+KE-C2-01 passed=50 exits=5 submit=1 failed=0 unknown=0 SetAt ReplaceAll Splice branch Clear+Splice
+K1/K2 E2 passed=19 duplicate=1 failed=0 unknown=0
+K2 E4 passed=14 failed=0 unknown=0 plus E1 path 2
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+M-02 groups=2 (E2, E4); E3 pending
+K2 edit teardown passed=3 failed=0 unknown=0
+M-01 groups=3 (identity, rejection and exit, protocol and work)
+checker exit=0
+js exit=2
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js structure_wbtest.mbt:0-7/replay_wbtest.mbt:0-8/recovery_wbtest.mbt:0-3/editor_wbtest.mbt:0-2/editor_batch_wbtest.mbt:0-5/caption_wbtest.mbt:0-2/attachment_wbtest.mbt:0-2/accept_repair_wbtest.mbt:0-1
+kind=0 tag=2 expected=你 business=ni control=ni version=3 writes=1
+kind=1 tag=2 expected=你 business=ni control=ni version=3 writes=1
+kind=2 tag=2 expected=你 business=ni control=ni version=3 writes=1
+kind=3 tag=4 expected=你 business=ni control=ni version=3 writes=1
+kind=4 tag=2 expected=你 business=ni control=ni version=3 writes=1
+[fluxionlab/basis] test app/accept_repair_wbtest.mbt:2 ("untouched B after rejected duplicate then C-only repair") failed: src/app/accept_repair_wbtest.mbt:41:3-41:22@fluxionlab/basis FAILED: `5 != 0`
+Total tests: 30, passed: 29, failed: 1.
+K1 E1 passed=18 failed=0 unknown=0
+K2 EditorEvent passed=2 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE
+K2 EditorCommand passed=3 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE
+KE-C2-01 passed=50 exits=5 submit=1 failed=0 unknown=0 SetAt ReplaceAll Splice branch Clear+Splice
+K1/K2 E2 passed=19 duplicate=1 failed=0 unknown=0
+K2 E4 passed=14 failed=0 unknown=0 plus E1 path 2
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+M-02 groups=2 (E2, E4); E3 pending
+K2 edit teardown passed=3 failed=0 unknown=0
+M-01 groups=3 (identity, rejection and exit, protocol and work)
+checker exit=0
+wasm-gc exit=2
+moonrun '--test-args=structure_wbtest.mbt:0-7/replay_wbtest.mbt:0-8/recovery_wbtest.mbt:0-3/editor_wbtest.mbt:0-2/editor_batch_wbtest.mbt:0-5/caption_wbtest.mbt:0-2/attachment_wbtest.mbt:0-2/accept_repair_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+kind=0 tag=2 expected=你 business=ni control=ni version=3 writes=1
+kind=1 tag=2 expected=你 business=ni control=ni version=3 writes=1
+kind=2 tag=2 expected=你 business=ni control=ni version=3 writes=1
+kind=3 tag=4 expected=你 business=ni control=ni version=3 writes=1
+kind=4 tag=2 expected=你 business=ni control=ni version=3 writes=1
+[fluxionlab/basis] test app/accept_repair_wbtest.mbt:2 ("untouched B after rejected duplicate then C-only repair") failed: src/app/accept_repair_wbtest.mbt:41:3-41:22@fluxionlab/basis FAILED: `5 != 0`
+Total tests: 30, passed: 29, failed: 1.
+K1 E1 passed=18 failed=0 unknown=0
+K2 EditorEvent passed=2 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE
+K2 EditorCommand passed=3 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE
+KE-C2-01 passed=50 exits=5 submit=1 failed=0 unknown=0 SetAt ReplaceAll Splice branch Clear+Splice
+K1/K2 E2 passed=19 duplicate=1 failed=0 unknown=0
+K2 E4 passed=14 failed=0 unknown=0 plus E1 path 2
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+M-02 groups=2 (E2, E4); E3 pending
+K2 edit teardown passed=3 failed=0 unknown=0
+M-01 groups=3 (identity, rejection and exit, protocol and work)
+checker exit=0

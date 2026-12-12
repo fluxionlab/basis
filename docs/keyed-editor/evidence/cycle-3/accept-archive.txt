@@ -1,0 +1,3 @@
+reject duplicate: latest=4f60 actual=4f60 version=3 units=1 writes=0
+E2 actions 6+17 -> E1 action 4 -> reject -> 11 (pop duplicate) -> tick: latest=4f60 actual=006e version=3 units=2 writes=1
+C11 exit=1
