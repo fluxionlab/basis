@@ -57,6 +57,8 @@ if [[ ${#ISOMORPHIC_PKGS[@]} -gt 0 ]]; then
   moon check --deny-warn --target wasm-gc "${ISOMORPHIC_PKGS[@]}"
 fi
 
+python3 scripts/check-editor-writer.py
+
 echo "==> [4/7] Running test suite on native backend (and building foreign_library archives)..."
 bash scripts/test-moon.sh --target native "${ALL_PKGS[@]}"
 if [[ ${#NATIVE_FFI_PKGS[@]} -gt 0 ]]; then

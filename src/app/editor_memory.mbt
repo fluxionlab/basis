@@ -143,7 +143,9 @@ fn Memory::apply_editors(
         view.box = box
         self.editor_layouts += 1
       }
-      if values.get(tag) is Some(edit) {
+      // A callback inside accept may already have advanced the control.
+      // Keep its queued snapshot authoritative at the actual write site.
+      if values.get(tag) is Some(edit) && edit.version == view.edit.version {
         view.edit = edit
         self.editor_writes += 1
       }

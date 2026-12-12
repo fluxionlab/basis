@@ -49,7 +49,8 @@ static int apply(void *context, const EditorBatch *batch) {
                 w->order[j] = NULL;
             }
         }
-        if (!next[i]) {
+        int fresh = !next[i];
+        if (fresh) {
             next[i] = calloc(1, sizeof(Control));
             ++w->live;
             ++w->created;
@@ -62,7 +63,7 @@ static int apply(void *context, const EditorBatch *batch) {
             next[i]->box = update->box;
             ++w->layouts;
         }
-        if (update->has_value) {
+        if (editor_value_applies(update, fresh ? NULL : &next[i]->value)) {
             next[i]->value = update->value;
             ++w->updates;
         }
@@ -137,7 +138,7 @@ static void send_action(Window *w, Control *b, int action) {
         assert(!editor_send(h, g, tag, kind, &bad, 0));
         b->value = edit;
     } else {
-        assert(!editor_send(h, g, tag, kind, NULL, 3));
+        assert(!editor_send(h, g, tag, kind, NULL, h->editors.count));
     }
     w->invalid |= 1u << kind;
     assert(editor_send(h, g, tag, kind, value, 0));
@@ -226,15 +227,20 @@ static void batch_replay(int path) {
     h->release = no_release;
     h->apply_editors = apply;
     h->submit = submit;
-    assert(basis_editor_fixture(0, !path ? 0 : path == 4 ? 3 : 1));
+    int refresh = path >= 5 ? overlap[path-5] : 0;
+    int branch = refresh == 24;
+    assert(basis_editor_fixture(0, !path || refresh ? 0 : path == 4 ? 3 : 1));
     assert(basis_open(h, 320, 120, 2));
-    const char *track = path ? "E4" : "E2";
-    int count = !path ? (int)(sizeof e2 / sizeof *e2) :
+    if (branch) assert(basis_editor_fixture(h->instance, 26));
+    const char *track = refresh ? "KE2" : path ? "E4" : "E2";
+    int count = refresh ? 10 : !path ? (int)(sizeof e2 / sizeof *e2) :
         path <= 2 ? (int)(sizeof e4 / sizeof *e4) : 1;
     int initial_b = 0;
     uintptr_t control_address[128] = {0};
     for (int step = 0; step < count; ++step) {
-        int action = path ? e4[step] : e2[step];
+        int action;
+        if (refresh) action = step < 6 ? e2[step] : step == 6 ? refresh : step == 8 ? refresh+10 : 0;
+        else action = path ? e4[step] : e2[step];
         w.reject = action == 3;
         w.calls = 0;
         if (action == 18) {
@@ -242,10 +248,12 @@ static void batch_replay(int path) {
             late.text[0] = 0x65e7;
             assert(!editor_send(h, h->generation, initial_b, EDITOR_SNAPSHOT, &late, 0));
         } else if (action && action <= 3) {
-            send_action(&w, w.order[1], action);
+            send_action(&w, w.order[branch && action != 3 ? 3 : 1], action);
         } else if (action) {
             assert(basis_editor_fixture(h->instance, action));
         }
+        if (refresh && (step == 6 || step == 8))
+            send_action(&w, w.order[branch ? 3 : 0], 4);
         assert(basis_tick(h) == (!w.reject && action != 14));
         assert(w.calls <= 1 && w.live == h->editors.count);
         assert(w.live == basis_stat(h->instance, EDITOR_COUNT));
@@ -303,9 +311,45 @@ static void batch_replay(int path) {
     printf("%sClose path=%d mounts=%d batches=%d clean=1\n", track, path, mounts, batches);
 }
 
+static int inject_before_write(void *context, const EditorBatch *batch) {
+    Window *w = context;
+    assert(batch->changes[0].has_value);
+    send_action(w, w->order[0], 4);
+    assert(!basis_tick(&w->host));
+    return apply(context, batch);
+}
+
+static void inflight_refresh(void) {
+    Window w = {0};
+    BasisHost *h = &w.host;
+    h->context = &w;
+    h->measure = unexpected;
+    h->release = no_release;
+    h->apply_editors = apply;
+    h->submit = submit;
+    assert(basis_open(h, 320, 120, 2) && basis_tick(h));
+    Control *b = w.order[1];
+    send_action(&w, b, 1);
+    send_action(&w, b, 3);
+    assert(basis_tick(h) && w.order[0] == b);
+    check_control(h, b, EDITOR_ROW);
+    int before = w.updates;
+    assert(basis_editor_fixture(h->instance, 6));
+    h->apply_editors = inject_before_write;
+    assert(basis_tick(h) && basis_stat(h->instance, BASIS_QUEUED) == 1);
+    assert(b->value.text[0] == 0x4f60 && b->value.units == 1);
+    h->apply_editors = apply;
+    assert(basis_tick(h) && basis_stat(h->instance, BASIS_QUEUED) == 0);
+    assert(w.order[0] == b && w.updates == before && b->value.version == 3);
+    check_control(h, b, EDITOR_ROW);
+    assert(basis_close(h));
+    for (int i = 0; i < w.live; ++i) free(w.order[i]);
+    puts("KE2Submit late=1 writes=0 clean=1");
+}
+
 int main(void) {
     for (int path = 0; path < 3; ++path) replay(path);
-    for (int path = 0; path < 5; ++path) batch_replay(path);
+    for (int path = 0; path < 5 + (int)(sizeof overlap / sizeof *overlap); ++path) batch_replay(path);
     Window w = {0};
     w.host.context = &w;
     w.host.measure = unexpected;
@@ -316,5 +360,6 @@ int main(void) {
     assert(!basis_tick(&w.host) && !basis_close(&w.host) && !w.live && !w.host.base);
     assert(basis_stat(w.host.instance, BASIS_SCOPES) == -1);
     puts("E2Duplicate refused=1");
+    inflight_refresh();
     return 0;
 }

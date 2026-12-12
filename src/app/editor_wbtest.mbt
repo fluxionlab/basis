@@ -225,3 +225,8 @@ let e2 : Array[Int32] = [
 
 ///|
 let e4 : Array[Int32] = [0, 17, 7, 8, 19, 19]
+
+///|
+/// KE-C2-01. Reuse E2 steps 0..5 and queue each of these source changes
+/// before E1's final snapshot. Repeat with a fresh source and a stale snapshot.
+let overlap : Array[Int32] = [21, 22, 23, 24, 25]

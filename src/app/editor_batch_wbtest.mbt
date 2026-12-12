@@ -27,30 +27,47 @@ test "batch membership follows final keys, including corrections after rejection
 
 ///|
 test "E2 and E4 keyed projection, branch, retirement and late input" {
-  for path in 0..<=4 {
-    let mode = if path == 0 { 0 } else if path == 4 { 3 } else { 1 }
+  for path in 0..<(5 + overlap.length()) {
+    let mode = if path == 0 || path >= 5 {
+      0
+    } else if path == 4 {
+      3
+    } else {
+      1
+    }
     let app = mount(rt => editor_fixture_root(rt, mode), 17, 320, 120, 2).unwrap()
     let host = Memory::new(app, (_, _) => abort("unexpected shaping"))
     let list = app.editors.unwrap()
     let controls : Map[Int32, MemoryEditor] = Map([])
     let rows : Map[Int32, EditorRow] = Map([])
-    let track = if path == 0 { "E2" } else { "E4" }
+    let track = if path == 0 { "E2" } else if path >= 5 { "KE2" } else { "E4" }
+    let branch = path >= 5 && overlap[path - 5] == 24
+    if branch {
+      assert_true(editor_fixture_action(app, 26))
+    }
     let actions = match path {
       0 => e2
       1 | 2 => e4
-      _ => [0]
+      3 | 4 => [0]
+      _ => {
+        let action = overlap[path - 5]
+        e2[:6].to_owned() + [action, 0, action + 10, 0]
+      }
     }
     let old = Ref(0)
     for step, action in actions {
       match action {
         0 => ()
         1 | 2 => assert_true(host.edit(Snapshot(old.val, b_snapshot(action))))
-        3 => assert_true(host.edit(Move(old.val, 0)))
+        3 => assert_true(host.edit(Move(host.editor_at(1).unwrap().tag, 0)))
         18 =>
           assert_false(
             host.edit(Snapshot(old.val, { ..b_snapshot(4), text: "旧", })),
           )
         _ => assert_true(editor_fixture_action(app, action))
+      }
+      if path >= 5 && (step == 6 || step == 8) {
+        assert_true(host.edit(Snapshot(old.val, b_snapshot(4))))
       }
       let calls = Ref(0)
       let applied = app.flush(host, bytes => {
@@ -59,8 +76,8 @@ test "E2 and E4 keyed projection, branch, retirement and late input" {
       })
       assert_eq(applied, action != 3 && action != 14)
       assert_true(calls.val <= 1)
-      if step == 0 && path == 0 {
-        old.val = host.editor_at(1).unwrap().tag
+      if step == 0 && (path == 0 || path >= 5) {
+        old.val = host.editor_at(if branch { 3 } else { 1 }).unwrap().tag
       }
       for row in list.rows {
         if rows.get(row.key) is Some(prior) {
@@ -201,4 +218,89 @@ test "editor drops stale callbacks across rejected deletion and key reuse" {
     assert_eq(list.shown.length(), 1)
   }
   assert_true(host.close() && host.is_drained())
+}
+
+///|
+/// Compare complete native snapshots, not just the text of one commit.
+/// A lower or equal version at the tail cannot undo the chosen result.
+test "editor resolves each surviving tag once across interleaved native snapshots" {
+  let app = mount(editor, 17, 320, 120, 2).unwrap()
+  let host = Memory::new(app, (_, _) => abort("unexpected shaping"))
+  assert_true(host.tick())
+  let b = host.editor_at(1).unwrap()
+  let list = app.editors.unwrap()
+  let reads = app.stat(2)
+  let composed : Editing = {
+    text: "xiao",
+    start: 1,
+    end: 4,
+    marked_start: 0,
+    marked_end: 4,
+    version: 5,
+    focused: true,
+  }
+  let latest : Editing = {
+    text: "小😀",
+    start: 1,
+    end: 3,
+    marked_start: -1,
+    marked_end: -1,
+    version: 6,
+    focused: true,
+  }
+  for
+    index, edit in [
+      composed,
+      latest,
+      { ..latest, version: 7, text: "", start: 0, end: 0, focused: false, },
+    ] {
+    list.source.set(1, { key: 66, text: "old\{index}", })
+    assert_true(host.edit(Snapshot(b.tag, edit)))
+    assert_true(
+      host.edit(Snapshot(b.tag, { ..b_snapshot(4), version: edit.version, })),
+    )
+    assert_true(host.edit(Snapshot(b.tag, b_snapshot(2))))
+    assert_true(host.tick())
+    assert_true(physical_equal(b, host.editor_at(1).unwrap()))
+    assert_true(b.edit == edit && list.rows[1].bound.val == edit)
+    assert_eq(host.base, 1)
+    assert_eq(app.stat(2), reads + index + 1)
+  }
+  list.source.reposition(1, 0)
+  assert_true(host.tick())
+  assert_true(physical_equal(b, host.editor_at(0).unwrap()))
+  assert_eq(b.edit.text, "")
+  assert_false(b.edit.focused)
+  assert_eq(host.editor_writes, 3)
+  assert_true(host.close() && host.is_drained())
+}
+
+///|
+test "source value in flight cannot overwrite a newer submit callback" {
+  let app = mount(editor, 17, 320, 120, 2).unwrap()
+  let host = Memory::new(app, (_, _) => abort("unexpected shaping"))
+  assert_true(host.tick())
+  let b = host.editor_at(1).unwrap()
+  assert_true(host.edit(Snapshot(b.tag, b_snapshot(1))))
+  assert_true(host.edit(Move(b.tag, 0)))
+  assert_true(host.tick())
+  assert_true(editor_fixture_action(app, 6))
+  let before = host.editor_writes
+  assert_true(
+    app.flush(host, bytes => {
+      host.apply(bytes, accept=() => {
+        host.edit(Snapshot(b.tag, b_snapshot(4))) && !host.tick()
+      })
+    }),
+  )
+  assert_eq(app.stat(16), 1)
+  assert_eq(b.edit.text, "你")
+  assert_true(host.tick())
+  assert_eq(app.stat(16), 0)
+  assert_true(b.edit == b_snapshot(4))
+  assert_true(physical_equal(b, host.editor_at(0).unwrap()))
+  assert_true(app.editors.unwrap().rows[0].bound.val == b.edit)
+  assert_eq(host.editor_writes, before)
+  assert_true(host.close() && host.is_drained())
+  println("KE2Submit late=1 writes=0 clean=1")
 }

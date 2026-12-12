@@ -30,6 +30,7 @@ pub fn editor(rt : @delta.Runtime) -> Column {
 priv struct EditorRow {
   key : Int32
   mut input : String
+  mut refreshed : Bool
   tag : Int32
   owner : @delta.OwnerScope
   node : @layout.LayoutNodeId
@@ -119,6 +120,7 @@ fn EditorList::mount_row(
   Some({
     key: item.key,
     input: item.text,
+    refreshed: false,
     tag,
     owner,
     node,
@@ -188,6 +190,9 @@ fn EditorList::enqueue(
 
 ///|
 fn EditorList::consume(self : EditorList, app : App) -> Bool {
+  // An event names an incarnation, not a key or an array position. Keep
+  // the highest native revision per tag until membership is final.
+  let snapshots : Map[Int32, Editing] = Map([])
   app.rt.batch(() => {
     for event in self.events {
       match event {
@@ -201,15 +206,8 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
             }
           }
         Snapshot(tag, edit) =>
-          for row in self.rows {
-            if row.tag == tag && edit.version > row.value.peek().version {
-              // The native control already owns this edit, independently
-              // of any pending reorder or geometry confirmation.
-              if app.base > 0 {
-                row.shown = Some(edit)
-              }
-              row.value.set(edit)
-            }
+          if snapshots.get(tag) is None || edit.version > snapshots[tag].version {
+            snapshots[tag] = edit
           }
       }
     }
@@ -260,6 +258,11 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
   }
   self.patches.clear()
   self.branch_dirty = false
+  app.rt.batch(() => {
+    for row in self.rows {
+      row.resolve(snapshots.get(row.tag), app.base > 0)
+    }
+  })
   app.scheduler.flush()
   ok
 }
@@ -351,20 +354,42 @@ fn EditorList::reconcile(
     let text = items[i].text
     if row.input != text {
       row.input = text
-      let edit = row.value.peek()
-      // An unchanged source must not replay an obsolete initial value over
-      // a native edit. In particular, never replace active marked text.
-      if edit.text != text && edit.marked_start < 0 {
-        row.value.set({
-          ..edit,
-          text,
-          start: edit.start.min(text.length()),
-          end: edit.end.min(text.length()),
-        })
-      }
+      row.refreshed = true
     }
   }
   true
+}
+
+///|
+/// Resolve the two inputs once per surviving incarnation. An unversioned
+/// source refresh was based on the last consumed edit. It cannot supersede
+/// a newer native snapshot in this tick. Consume the source change either
+/// way so a later reorder cannot replay it. A stale event has no priority.
+fn EditorRow::resolve(
+  self : EditorRow,
+  snapshot : Editing?,
+  attached : Bool,
+) -> Unit {
+  guard self.refreshed || snapshot is Some(_) else { return }
+  let current = self.value.peek()
+  let refresh = self.refreshed
+  self.refreshed = false
+  let next = if snapshot is Some(native) && native.version > current.version {
+    if attached {
+      self.shown = Some(native)
+    }
+    native
+  } else if refresh && self.input != current.text && current.marked_start < 0 {
+    {
+      ..current,
+      text: self.input,
+      start: current.start.min(self.input.length()),
+      end: current.end.min(self.input.length()),
+    }
+  } else {
+    return
+  }
+  self.value.set(next)
 }
 
 ///|

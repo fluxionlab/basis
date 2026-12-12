@@ -58,7 +58,18 @@ def batch_reference(path, population):
     # Frozen business outputs. Patches here describe actual RxList operations,
     # including both writes in the refused batch. Reference layout, resource
     # counts and command sizes are derived from the old and new keys below.
-    if path == 0:
+    overlap = path >= 5
+    target = 'Z' if path == 8 else 'B'
+    if overlap:
+        # KE-C2-01. All payload-producing ListPatch variants, a conditional
+        # sibling, and a mixed clear/reinsert retaining B in the same batch.
+        refresh = ['S', 'A', 'I', '', 'CI'][path-5]
+        suffix = 'Z' if target == 'Z' else ''
+        steps = [(action, ('ABC' if i < 3 else 'BAC') + suffix, patches)
+                 for i, (action, patches) in enumerate([
+                     (0, ''), (1, ''), (2, ''), (3, 'R'), (0, ''), (5, 'S'),
+                     (16 + path, refresh), (0, ''), (26 + path, refresh), (0, '')])]
+    elif path == 0:
         steps = [(0, 'ABC', ''), (1, 'ABC', ''), (2, 'ABC', ''),
                  (3, 'BAC', 'R'), (0, 'BAC', ''), (5, 'BAC', 'S'),
                  (6, 'BAC', 'S'), (7, 'BACZ', ''), (8, 'BAC', ''),
@@ -70,7 +81,7 @@ def batch_reference(path, population):
                  (19, 'B', 'I'), (19, '', 'I')]
     else:
         steps = [(0, 'A' if path == 3 else '', '')]
-    track = 'E4' if path else 'E2'
+    track = 'KE2' if overlap else 'E4' if path else 'E2'
     old = displayed = seen = ''
     tag = {}
     mounts = solves = hits = misses = reads = boxes = writes = commands = size = 0
@@ -79,7 +90,7 @@ def batch_reference(path, population):
         seen += patches
         batches += bool(patches)
         refused += action == 14
-        events += action in (1, 2, 3)
+        events += action in (1, 2, 3) or (overlap and step in (6, 8))
         new = [k for k in keys if k not in old]
         for key in new:
             mounts += 1
@@ -97,9 +108,21 @@ def batch_reference(path, population):
         changed = int(not step or len(displayed) != n)
         changed += sum(displayed.find(k) != i for i, k in enumerate(keys))
         values = new + {5: ['A'], 13: ['E'], 15: ['G']}.get(action, [])
+        if overlap:
+            # At step 6 the newer commit wins. Only C's independent text
+            # change in the mixed batch is sent. A duplicate native event
+            # at step 8 cannot suppress the subsequent legitimate refresh.
+            if step == 6:
+                reads += 1
+                if path == 9:
+                    values.append('C')
+                    reads += 1
+            if step == 8:
+                reads += 1
+                values.append(target)
         called = int(order or changed or bool(values))
         commands += int(order) + changed + len(values)
-        size += 32*called + (8 + 8*n)*order + 64*changed + sum(40 if k == 'B' else 48 for k in values)
+        size += 32*called + (8 + 8*n)*order + 64*changed + sum(40 if k in new and (k == 'B' or (overlap and k == 'Z')) else 48 for k in values)
         if action != 3:
             commits += called
             displayed = keys
@@ -109,12 +132,23 @@ def batch_reference(path, population):
         for key in displayed:
             text = key
             state = '0,0,0,-1,-1,0'
-            if key == 'B':
+            if overlap and key == target:
+                text = ''
+                if step == 1:
+                    state = '1,0,0,-1,-1,1'
+                elif 2 <= step < 6:
+                    text, state = 'ni', '2,2,2,0,2,1'
+                elif step >= 6:
+                    text = '你' if step < 8 else '新'
+                    state = '3,1,1,-1,-1,1'
+            elif key == 'B':
                 text = ''
                 if not path and 1 <= step < 16:
                     text = 'ni' if step >= 2 else ''
                     state = '2,2,2,0,2,1' if text else '1,0,0,-1,-1,1'
-            elif not path:
+            elif not path or overlap:
+                if path == 9 and step >= 6 and key == 'C':
+                    text = '丙'
                 if key == 'A' and step >= 5:
                     text = '甲'
                 if key == 'E' and step >= 13:
@@ -150,6 +184,15 @@ def check_batches(log, population):
     for line, reference in zip(actual, expected):
         if line != reference:
             fail(f'unexpected batch record {line!r}, expected {reference!r}')
+    overlap = [line for line in log.splitlines() if line.startswith('KE2')]
+    expected = [line for path in range(5, 10) for line in batch_reference(path, population)]
+    expected.append('KE2Submit late=1 writes=0 clean=1')
+    if len(overlap) != len(expected):
+        fail(f'incomplete or extra KE2 records {len(overlap)} of {len(expected)}', True)
+    for line, reference in zip(overlap, expected):
+        if line != reference:
+            fail(f'unexpected KE2 record {line!r}, expected {reference!r}')
+    print('KE-C2-01 passed=50 exits=5 submit=1 failed=0 unknown=0 SetAt ReplaceAll Splice branch Clear+Splice')
     print('K1/K2 E2 passed=19 duplicate=1 failed=0 unknown=0')
     print('K2 E4 passed=14 failed=0 unknown=0 plus E1 path 2')
     print('K2 ListPatch passed=5 failed=0 unknown=0', *sorted(population))

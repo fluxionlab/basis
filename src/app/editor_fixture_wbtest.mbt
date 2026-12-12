@@ -82,6 +82,33 @@ fn editor_fixture_action(app : App, action : Int32) -> Bool {
         list.mounts == 0 &&
         list.source.patch_channel().subscriber_count() == 1
     }
+    26 => return app.editor_branch(Some({ key: 90, text: "", }))
+    21..<=25 | 31..<=35 => {
+      let current : EditorItem = {
+        key: 66,
+        text: if action > 30 {
+          "新"
+        } else {
+          "ni"
+        },
+      }
+      let all = items.peek_array()
+      match action % 10 {
+        1 => items.set(0, current)
+        2 => items.replace_data([current, all[1], all[2]])
+        3 => ignore(items.splice(0, 1, inserted=[current]))
+        4 => return app.editor_branch(Some({ key: 90, text: current.text, }))
+        5 => {
+          items.clear()
+          items.push_all([
+            { ..current, text: if action > 30 { "新" } else { "早" }, },
+            all[1],
+            { key: 67, text: "丙", },
+          ])
+        }
+        _ => return false
+      }
+    }
     _ => return false
   }
   true

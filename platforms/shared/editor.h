@@ -36,6 +36,13 @@ typedef struct {
     EditorChange changes[EDITOR_ROWS];
 } EditorBatch;
 
+// Recheck at the actual control write, after any callbacks inside submit.
+// Pass NULL only for new controls. A newer native snapshot is already on
+// screen and will reach the business state through the queued event.
+static inline int editor_value_applies(const EditorChange *change, const EditorValue *live) {
+    return change->has_value && (!live || live->version == change->value.version);
+}
+
 struct BasisHost;
 int editor_decode(const struct BasisHost *, const uint8_t *, int32_t, EditorBatch *);
 int editor_valid(const EditorValue *);

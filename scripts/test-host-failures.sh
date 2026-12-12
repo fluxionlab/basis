@@ -89,6 +89,18 @@ expect_failure 'editor pending row cleanup' 1 'unexpected batch record' \
 sed '/^E4Close path=3 /d' observed.txt > incomplete.txt
 expect_failure 'editor missing pre-flush close' 1 'incomplete or extra batch records' \
     python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^KE2 path=8 step=6 /s/90:4:20320:/90:4:110,105:/' observed.txt > incomplete.txt
+expect_failure 'editor stale branch value' 1 'unexpected KE2 record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^KE2 path=9 step=8 /d' observed.txt > incomplete.txt
+expect_failure 'editor missing mixed refresh' 1 'incomplete or extra KE2' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+cp src/app/editor.mbt original.mbt
+sed 's/self.value.set(next)/let second = self.value; second.set(next); self.value.set(next)/' \
+    original.mbt > src/app/editor.mbt
+expect_failure 'editor extra writer via alias' 1 'Unknown editor writer or atom escape' \
+    python3 scripts/check-editor-writer.py
+mv original.mbt src/app/editor.mbt
 cp platforms/shared/editor.h original.h
 sed 's/EDITOR_BOX, EDITOR_VALUE }/EDITOR_BOX, EDITOR_VALUE, EDITOR_UNKNOWN }/' original.h > platforms/shared/editor.h
 expect_failure 'editor unknown wire command' 1 'mismatched editor types' \
