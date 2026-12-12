@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Checkout fluxionlab/delta into .deps/delta
+        uses: actions/checkout@v4
+        with:
+          repository: fluxionlab/delta
+          ref: main
+          path: .deps/delta
+      - name: Checkout fluxionlab/layout into .deps/layout
+        uses: actions/checkout@v4
+        with:
+          repository: fluxionlab/layout
+          ref: main
+          path: .deps/layout
+      - name: Checkout fluxionlab/locus into .deps/locus
+        uses: actions/checkout@v4
+        with:
+          repository: fluxionlab/locus
+          ref: main
+          path: .deps/locus
+      - name: Install MoonBit toolchain
+        run: |
+          curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run CI gates
+        run: bash scripts/ci.sh

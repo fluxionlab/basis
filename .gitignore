@@ -1,0 +1,13 @@
+.DS_Store
+_build/
+target/
+target
+.mooncakes/
+.moonagent/
+.deps/
+node_modules/
+prompt/output/
+DerivedData/
+.gradle/
+build/
+*.log
