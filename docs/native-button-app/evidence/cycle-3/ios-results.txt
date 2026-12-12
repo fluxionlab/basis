@@ -1,0 +1,54 @@
+{
+  "path": "/Users/draco/Work/fluxionlab/basis/main/_build/hosts/run.Nl4NKb/tests.xcresult",
+  "passed": 1,
+  "total": 1,
+  "warnings": [],
+  "devices": [
+    {
+      "device": {
+        "architecture": "arm64",
+        "deviceId": "72082763-F9D0-4597-9569-6E702C6D3097",
+        "deviceName": "iPhone 18 Pro",
+        "modelName": "iPhone 18 Pro",
+        "osBuildNumber": "24B8117",
+        "osVersion": "27.2",
+        "platform": "iOS Simulator"
+      },
+      "expectedFailures": 0,
+      "failedTests": 0,
+      "passedTests": 1,
+      "skippedTests": 0,
+      "testPlanConfiguration": {
+        "configurationId": "1",
+        "configurationName": "Test Scheme Action"
+      }
+    }
+  ]
+}
+{
+  "path": "/Users/draco/Work/fluxionlab/basis/main/_build/hosts/run.cZkPBp/tests.xcresult",
+  "passed": 1,
+  "total": 1,
+  "warnings": [],
+  "devices": [
+    {
+      "device": {
+        "architecture": "arm64",
+        "deviceId": "72082763-F9D0-4597-9569-6E702C6D3097",
+        "deviceName": "iPhone 18 Pro",
+        "modelName": "iPhone 18 Pro",
+        "osBuildNumber": "24B8117",
+        "osVersion": "27.2",
+        "platform": "iOS Simulator"
+      },
+      "expectedFailures": 0,
+      "failedTests": 0,
+      "passedTests": 1,
+      "skippedTests": 0,
+      "testPlanConfiguration": {
+        "configurationId": "1",
+        "configurationName": "Test Scheme Action"
+      }
+    }
+  ]
+}

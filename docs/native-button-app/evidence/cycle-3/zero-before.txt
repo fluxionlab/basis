@@ -1,0 +1,4 @@
+$ moon test --target native --filter "no-such-test-fault" ./src ./src/app
+Warning: no test entry found.
+Total tests: 0, passed: 0, failed: 0.
+exit=0
