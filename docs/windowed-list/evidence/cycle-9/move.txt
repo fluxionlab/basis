@@ -1,0 +1,26 @@
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe verify_w3_wbtest.mbt:0-2
+W3 n=32 first=11 key2 retained=true
+W3 n=1000 first=11 key2 retained=true
+W3 n=10000 first=11 key2 retained=true
+Focus matrix frames=1536 peak=6 nodes=10
+[fluxionlab/basis] test app/verify_w3_wbtest.mbt:3 ("W3 next-step baseline: retain key 2 when scrolling away from the composition") ok
+[fluxionlab/basis] test app/verify_w3_wbtest.mbt:28 ("move a composing editor across every slot at three viewport positions") ok
+Total tests: 2, passed: 2, failed: 0.
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js verify_w3_wbtest.mbt:0-2
+W3 n=32 first=11 key2 retained=true
+W3 n=1000 first=11 key2 retained=true
+W3 n=10000 first=11 key2 retained=true
+Focus matrix frames=1536 peak=6 nodes=10
+[fluxionlab/basis] test app/verify_w3_wbtest.mbt:3 ("W3 next-step baseline: retain key 2 when scrolling away from the composition") ok
+[fluxionlab/basis] test app/verify_w3_wbtest.mbt:28 ("move a composing editor across every slot at three viewport positions") ok
+Total tests: 2, passed: 2, failed: 0.
+moonrun '--test-args=verify_w3_wbtest.mbt:0-2' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+W3 n=32 first=11 key2 retained=true
+W3 n=1000 first=11 key2 retained=true
+W3 n=10000 first=11 key2 retained=true
+Focus matrix frames=1536 peak=6 nodes=10
+[fluxionlab/basis] test app/verify_w3_wbtest.mbt:3 ("W3 next-step baseline: retain key 2 when scrolling away from the composition") ok
+[fluxionlab/basis] test app/verify_w3_wbtest.mbt:28 ("move a composing editor across every slot at three viewport positions") ok
+Total tests: 2, passed: 2, failed: 0.
+  5.38s user 2.08s system 246% cpu 3.020 total
+exit=0
