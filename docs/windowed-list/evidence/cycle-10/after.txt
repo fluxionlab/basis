@@ -1,0 +1,21 @@
+native
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe editor_retry_wbtest.mbt:0-3
+Confirmed-only retry cases=36
+[fluxionlab/basis] test app/editor_retry_wbtest.mbt:2 ("refused scroll leaves the displayed editor live for a newer input") ok
+[fluxionlab/basis] test app/editor_retry_wbtest.mbt:28 ("refused move keeps the displayed control connected until confirmation") ok
+[fluxionlab/basis] test app/editor_retry_wbtest.mbt:60 ("confirmed-only snapshots through repeated rejection and handover") ok
+Total tests: 3, passed: 3, failed: 0.
+js
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js editor_retry_wbtest.mbt:0-3
+Confirmed-only retry cases=36
+[fluxionlab/basis] test app/editor_retry_wbtest.mbt:2 ("refused scroll leaves the displayed editor live for a newer input") ok
+[fluxionlab/basis] test app/editor_retry_wbtest.mbt:28 ("refused move keeps the displayed control connected until confirmation") ok
+[fluxionlab/basis] test app/editor_retry_wbtest.mbt:60 ("confirmed-only snapshots through repeated rejection and handover") ok
+Total tests: 3, passed: 3, failed: 0.
+wasm-gc
+moonrun '--test-args=editor_retry_wbtest.mbt:0-3' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+Confirmed-only retry cases=36
+[fluxionlab/basis] test app/editor_retry_wbtest.mbt:2 ("refused scroll leaves the displayed editor live for a newer input") ok
+[fluxionlab/basis] test app/editor_retry_wbtest.mbt:28 ("refused move keeps the displayed control connected until confirmation") ok
+[fluxionlab/basis] test app/editor_retry_wbtest.mbt:60 ("confirmed-only snapshots through repeated rejection and handover") ok
+Total tests: 3, passed: 3, failed: 0.

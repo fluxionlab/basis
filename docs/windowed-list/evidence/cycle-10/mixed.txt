@@ -1,0 +1,12 @@
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe mixed_wbtest.mbt:0-1
+mixed frames=576 cold failures=0
+[fluxionlab/basis] test app/mixed_wbtest.mbt:2 ("independent mixed-size prefix and tail across scales") ok
+Total tests: 1, passed: 1, failed: 0.
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js mixed_wbtest.mbt:0-1
+mixed frames=576 cold failures=0
+[fluxionlab/basis] test app/mixed_wbtest.mbt:2 ("independent mixed-size prefix and tail across scales") ok
+Total tests: 1, passed: 1, failed: 0.
+moonrun '--test-args=mixed_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+mixed frames=576 cold failures=0
+[fluxionlab/basis] test app/mixed_wbtest.mbt:2 ("independent mixed-size prefix and tail across scales") ok
+Total tests: 1, passed: 1, failed: 0.

@@ -1,0 +1,4 @@
+[fluxionlab/basis] test app/editor_retry_wbtest.mbt:2 ("refused scroll leaves the displayed editor live for a newer input") failed: src/app/editor_retry_wbtest.mbt:17:5-17:38@fluxionlab/basis FAILED: `"" != "新"`
+diff:
+-"" +"新"
+Total tests: 1, passed: 0, failed: 1.
