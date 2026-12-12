@@ -4,19 +4,35 @@ from pathlib import Path
 import re
 
 tables = re.findall(r'^let (\w+) : [^=]+ = (\[[^\]]*\])', Path('src/app/editor_wbtest.mbt').read_text(), re.M)
-if [name for name, _ in tables] != ['e1', 'e2', 'e4', 'overlap', 'repair']:
+if [name for name, _ in tables] != ['e1', 'e2', 'e4', 'overlap', 'repair', 'e3_samples', 'e3']:
     raise ValueError('missing or unknown editor input table')
 for name, literal in tables:
     rows = ast.literal_eval(literal)
     if (name == 'e2' and len(rows) < 6) or (name == 'overlap' and len(rows) != 5):
         raise ValueError('invalid editor replay prefix or overlap count')
-    if name not in ('e1', 'repair'):
+    if name == 'e3_samples':
+        if not rows or len({row[0] for row in rows}) != len(rows):
+            raise ValueError('missing or duplicate E3 samples')
+        samples = {row[0] for row in rows}
+        print('static const EditorValue e3_samples[] = {')
+        for action, text, version, start, end, mark, limit in rows:
+            data = text.encode('utf-16-le')
+            units = [int.from_bytes(data[i:i+2], 'little') for i in range(0, len(data), 2)]
+            print(f'    [{action}] = {{{version}, {start}, {end}, {mark}, {limit}, 1, {len(units)}, {{' +
+                  ', '.join(map(str, units or [0])) + '}},')
+        print('};')
+        continue
+    if name not in ('e1', 'repair', 'e3'):
         if not rows or not all(type(n) is int for n in rows):
             raise ValueError(name)
         print(f'static const int {name}[] = {{' + ', '.join(map(str, rows)) + '};')
         continue
     if not rows or any(len(row) != 2 or not all(type(n) is int for n in row) for row in rows):
         raise ValueError(name)
+    if name == 'e3':
+        actions = {action for _, action in rows}
+        if actions != samples | set(range(70, 79)) | {0, 80} or samples & ({0, 80} | set(range(70, 79))):
+            raise ValueError('missing or unclassified E3 input')
     print(f'static const int {name}[][2] = {{')
     for row in rows:
         print('    {' + ', '.join(map(str, row)) + '},')

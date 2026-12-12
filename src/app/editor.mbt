@@ -31,6 +31,7 @@ priv struct EditorRow {
   key : Int32
   mut input : String
   mut refresh_basis : Int32?
+  mut pending : Editing?
   tag : Int32
   owner : @delta.OwnerScope
   node : @layout.LayoutNodeId
@@ -56,6 +57,7 @@ priv struct EditorList {
   mut cursor : Array[EditorSupply]
   mut branch : EditorSupply?
   mut branch_dirty : Bool
+  mut write_queued : Bool
   mut splices : Int32
   mut sets : Int32
   mut replaces : Int32
@@ -129,6 +131,7 @@ fn EditorList::mount_row(
     key: item.key,
     input: item.text,
     refresh_basis: None,
+    pending: None,
     tag,
     owner,
     node,
@@ -274,11 +277,12 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
   }
   // A duplicate alone is a refused input, not a rejected host submission.
   // If other callbacks made valid changes, still schedule those for retry.
-  if !ok && self.patches.length() > 1 {
+  if !ok && (self.patches.length() > 1 || self.write_queued) {
     self.retry = true
   }
   self.patches.clear()
   self.branch_dirty = false
+  self.write_queued = false
   app.rt.batch(() => {
     for row in self.rows {
       row.resolve(snapshots.get(row.tag), app.base > 0)
@@ -384,34 +388,115 @@ fn EditorList::reconcile(
 }
 
 ///|
-/// Resolve the two inputs once per surviving incarnation. Consume any
-/// refresh even if it lost to an edit in this tick or during an earlier
-/// refusal. Neither a retry nor an unrelated reorder may replay it.
+/// Read the last consumed snapshot by business key. Keep its generation,
+/// incarnation tag and native version together for a later write.
+pub fn App::editor_snapshot(
+  self : App,
+  key : Int32,
+) -> (Int32, Int32, Editing)? {
+  guard !self.stopped && !self.busy && self.editors is Some(list) else {
+    return None
+  }
+  for row in list.rows {
+    if row.key == key {
+      return Some((self.generation, row.tag, row.bound.val))
+    }
+  }
+  None
+}
+
+///|
+/// Queue a text and UTF-16 selection update for this incarnation. The last
+/// valid write wins over a list refresh in the same tick. Acceptance does
+/// not guarantee application: composition delays the write, and a newer
+/// native revision, replacement host or unmount invalidates it.
+pub fn App::write_editor(
+  self : App,
+  generation : Int32,
+  tag : Int32,
+  version : Int32,
+  text : String,
+  start : Int32,
+  end : Int32,
+) -> Bool {
+  guard !self.stopped &&
+    !self.busy &&
+    generation == self.generation &&
+    self.editors is Some(list) else {
+    return false
+  }
+  for row in list.rows {
+    if row.tag == tag {
+      let current = row.bound.val
+      let update : Editing = {
+        ..current,
+        text,
+        start,
+        end,
+        marked_start: -1,
+        marked_end: -1,
+      }
+      guard version == current.version && update.valid() else { return false }
+      row.pending = Some(update)
+      list.write_queued = true
+      return true
+    }
+  }
+  false
+}
+
+///|
+/// Resolve once per incarnation. A native snapshot always includes the
+/// composition ranges. Ending composition advances its version even if the
+/// spelling stays unchanged, so revalidate the retained update before use.
 fn EditorRow::resolve(
   self : EditorRow,
   snapshot : Editing?,
   attached : Bool,
 ) -> Unit {
-  guard self.refresh_basis is Some(_) || snapshot is Some(_) else { return }
+  guard self.refresh_basis is Some(_) ||
+    snapshot is Some(_) ||
+    self.pending is Some(_) else {
+    return
+  }
   let current = self.value.peek()
-  let refresh = self.refresh_basis == Some(current.version)
-  self.refresh_basis = None
-  let next = if snapshot is Some(native) && native.version > current.version {
+  let native = if snapshot is Some(edit) && edit.version > current.version {
     if attached {
-      self.shown = Some(native)
+      self.shown = Some(edit)
     }
-    native
-  } else if refresh && self.input != current.text && current.marked_start < 0 {
-    {
+    edit
+  } else {
+    current
+  }
+  if self.pending is None &&
+    self.refresh_basis == Some(current.version) &&
+    self.input != current.text {
+    self.pending = Some({
       ..current,
       text: self.input,
       start: current.start.min(self.input.length()),
       end: current.end.min(self.input.length()),
-    }
-  } else {
-    return
+      marked_start: -1,
+      marked_end: -1,
+    })
   }
-  self.value.set(next)
+  self.refresh_basis = None
+  let next = match self.pending {
+    Some(update) if update.version == native.version =>
+      if native.marked_start >= 0 {
+        native
+      } else {
+        self.pending = None
+        update
+      }
+    _ => {
+      self.pending = None
+      native
+    }
+  }
+  if next != current {
+    self.value.set(next)
+  }
 }
 
 ///|
@@ -427,6 +512,7 @@ fn EditorList::flush(
   if !app.dirty &&
     !self.retry &&
     !self.branch_dirty &&
+    !self.write_queued &&
     self.events.is_empty() &&
     self.patches.is_empty() &&
     app.scheduler.pending_count() == 0 {
@@ -543,6 +629,7 @@ fn EditorList::stat(self : EditorList, app : App, field : Int32) -> Int32 {
       }
     31 => self.frames.length()
     32 => self.shown.length()
+    33 => self.rows.filter(r => r.pending is Some(_)).length()
     _ if field >= 1000 => {
       let index = (field - 1000) / 512
       guard index < self.rows.length() else { return -1 }

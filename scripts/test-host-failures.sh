@@ -104,6 +104,18 @@ expect_failure 'editor lost fresh repair value' 1 'unexpected KE3 records' \
 sed '/^KE3 path=30 step=7 /d' observed.txt > incomplete.txt
 expect_failure 'editor missing pop repair' 1 'incomplete or extra KE3' \
     python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^E3 path=0 step=4 /s/work=1,0,4,4,0,1/work=1,0,4,4,1,1/' observed.txt > incomplete.txt
+expect_failure 'editor selection replaced text' 1 'unexpected E3 record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^E3 path=1 step=3 /s/,1$/,0/' observed.txt > incomplete.txt
+expect_failure 'editor dropped deferred program write' 1 'unexpected E3 record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^E3 path=3 step=4 /s/edit=3/edit=2/' observed.txt > incomplete.txt
+expect_failure 'editor stale revision after composition' 1 'unexpected E3 record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^E3 path=4 step=7 /d' observed.txt > incomplete.txt
+expect_failure 'editor missing stale host event' 1 'incomplete or extra E3 records' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
 cp src/app/editor.mbt original.mbt
 sed 's/self.value.set(next)/let second = self.value; second.set(next); self.value.set(next)/' \
     original.mbt > src/app/editor.mbt

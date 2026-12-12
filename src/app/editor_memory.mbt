@@ -145,7 +145,16 @@ fn Memory::apply_editors(
       }
       // A callback inside accept may already have advanced the control.
       // Keep its queued snapshot authoritative at the actual write site.
-      if values.get(tag) is Some(edit) && edit.version == view.edit.version {
+      if values.get(tag) is Some(edit) &&
+        edit.version == view.edit.version &&
+        view.edit.marked_start < 0 &&
+        edit != view.edit {
+        if view.edit.text != edit.text {
+          self.text_changes += 1
+        }
+        if view.edit.start != edit.start || view.edit.end != edit.end {
+          self.selection_changes += 1
+        }
         view.edit = edit
         self.editor_writes += 1
       }
@@ -174,4 +183,11 @@ fn Memory::apply_editors(
 /// Cumulative applied editor boxes and values, excluding rejected attempts.
 pub fn Memory::editor_work(self : Memory) -> (Int32, Int32) {
   (self.editor_layouts, self.editor_writes)
+}
+
+///|
+/// Applied changes on existing controls, excluding initial installation.
+/// Text and selection are counted independently, with no event echo.
+pub fn Memory::editor_changes(self : Memory) -> (Int32, Int32) {
+  (self.text_changes, self.selection_changes)
 }

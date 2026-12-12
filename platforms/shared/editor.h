@@ -1,6 +1,7 @@
 #ifndef EDITOR_H
 #define EDITOR_H
 #include <stdint.h>
+#include <string.h>
 
 // Version 2 under the common event and frame headers. UI-thread calls only.
 // Bounded, fully mounted lists. All string lengths and ranges are UTF-16.
@@ -36,11 +37,21 @@ typedef struct {
     EditorChange changes[EDITOR_ROWS];
 } EditorBatch;
 
+static inline int editor_text_differs(const EditorValue *a, const EditorValue *b) {
+    return a->units != b->units || memcmp(a->text, b->text, (size_t)a->units * sizeof(uint16_t));
+}
+
+static inline int editor_selection_differs(const EditorValue *a, const EditorValue *b) {
+    return a->start != b->start || a->end != b->end;
+}
+
 // Recheck at the actual control write, after any callbacks inside submit.
 // Pass NULL only for new controls. A newer native snapshot is already on
 // screen and will reach the business state through the queued event.
 static inline int editor_value_applies(const EditorChange *change, const EditorValue *live) {
-    return change->has_value && (!live || live->version == change->value.version);
+    const EditorValue *v = &change->value;
+    return change->has_value && (!live || (live->version == v->version && live->marked_start < 0 &&
+        (editor_text_differs(live, v) || editor_selection_differs(live, v))));
 }
 
 struct BasisHost;
@@ -57,7 +68,8 @@ enum {
     EDITOR_MOUNTS = 17, EDITOR_BATCHES, EDITOR_REORDERS, EDITOR_SUBSCRIBERS,
     EDITOR_COUNT, EDITOR_PENDING, EDITOR_RETRY,
     EDITOR_SPLICES, EDITOR_SETS, EDITOR_REPLACES, EDITOR_CLEARS, EDITOR_REFUSED,
-    EDITOR_DISPOSALS, EDITOR_PARENT_EMPTY, EDITOR_FRAMES, EDITOR_SHOWN, EDITOR_STATS,
+    EDITOR_DISPOSALS, EDITOR_PARENT_EMPTY, EDITOR_FRAMES, EDITOR_SHOWN,
+    EDITOR_PENDING_WRITES, EDITOR_STATS,
     EDITOR_ROW = 1000, EDITOR_STRIDE = 512
 };
 enum {

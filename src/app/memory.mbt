@@ -7,6 +7,8 @@ pub struct Memory {
   priv mut column : EditorBox?
   priv mut editor_layouts : Int32
   priv mut editor_writes : Int32
+  priv mut text_changes : Int32
+  priv mut selection_changes : Int32
   priv generation : Int32
   priv metric : (String, Double) -> (Double, Double, Double)
   priv pool : Map[Int32, MemoryParagraph]
@@ -51,6 +53,8 @@ pub fn Memory::new(
     column: None,
     editor_layouts: 0,
     editor_writes: 0,
+    text_changes: 0,
+    selection_changes: 0,
     generation: app.generation,
     metric,
     pool: {},

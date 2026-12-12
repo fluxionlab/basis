@@ -18,6 +18,7 @@ typedef struct {
     EditorBox column;
     Control *order[EDITOR_ROWS];
     int reject, calls, boxes, writes, measured, live, created, layouts, updates;
+    int texts, selections;
     unsigned events, invalid, commands, rejected;
 } Window;
 
@@ -64,6 +65,10 @@ static int apply(void *context, const EditorBatch *batch) {
             ++w->layouts;
         }
         if (editor_value_applies(update, fresh ? NULL : &next[i]->value)) {
+            if (!fresh) {
+                w->texts += !!editor_text_differs(&next[i]->value, &update->value);
+                w->selections += editor_selection_differs(&next[i]->value, &update->value);
+            }
             next[i]->value = update->value;
             ++w->updates;
         }
@@ -311,7 +316,7 @@ static void batch_replay(int path) {
         }
         printf(" content=%.0f,%.0f work=%d,%d,%d,%d stats=", w.column.content_width,
                w.column.content_height, w.calls, w.measured, w.layouts, w.updates);
-        for (int i = 0; i < EDITOR_STATS; ++i) printf("%s%d", i ? "," : "", basis_stat(h->instance, i));
+        for (int i = 0; i < EDITOR_PENDING_WRITES; ++i) printf("%s%d", i ? "," : "", basis_stat(h->instance, i));
         puts("");
     }
     if (path == 3) {
@@ -367,6 +372,120 @@ static void inflight_refresh(void) {
     puts("KE2Submit late=1 writes=0 clean=1");
 }
 
+static void prepare_window(Window *w) {
+    w->host.context = w;
+    w->host.measure = unexpected;
+    w->host.release = no_release;
+    w->host.apply_editors = apply;
+    w->host.submit = submit;
+}
+
+static void release_controls(Window *w) {
+    for (int i = 0; i < 3; ++i) {
+        free(w->order[i]);
+        w->order[i] = NULL;
+        --w->live;
+    }
+    assert(!w->live);
+}
+
+static void input_replay(int path) {
+    Window initial = {0}, next = {0}, *w = &initial;
+    prepare_window(&initial);
+    prepare_window(&next);
+    assert(basis_open(&initial.host, 320, 120, 2));
+    int step = 0;
+    Control *original[3] = {0};
+    int32_t identities[3][6] = {{0}};
+    for (size_t k = 0; k < sizeof e3 / sizeof *e3; ++k) {
+        if (e3[k][0] != path) continue;
+        int action = e3[k][1], accepted = 1;
+        if (action == 80) {
+            assert(basis_replace(&initial.host, &next.host, 320, 120, 2));
+            release_controls(&initial);
+            w = &next;
+        } else if (action >= 70) {
+            accepted = basis_editor_fixture(w->host.instance, action);
+        } else if (action) {
+            assert(action > 0 && (size_t)action < sizeof e3_samples / sizeof *e3_samples);
+            const EditorValue *v = &e3_samples[action];
+            assert(v->version > 0);
+            Control *b = w->order[1];
+            BasisHost *source = action == 66 ? &initial.host : &w->host;
+            accepted = editor_send(source, source->generation, b->id.tag, EDITOR_SNAPSHOT, v, 0);
+            if (action == 66)
+                assert(!editor_send(&w->host, source->generation, b->id.tag, EDITOR_SNAPSHOT, v, 0));
+            if (accepted && v->version > b->value.version) b->value = *v;
+        }
+        BasisHost *h = &w->host;
+        w->calls = 0;
+        assert(basis_tick(h) && w->calls <= 1 && w->live == 3 && w->created == 3);
+        assert(h->editors.count == 3 && w->column.content_width == 320 && w->column.content_height == 144);
+        if (!step || action == 80) memcpy(original, w->order, sizeof original);
+        for (int i = 0; i < 3; ++i) {
+            Control *c = w->order[i];
+            assert(original[i] == c && c->id.key == 'A' + i && c->id.tag == i+1);
+            assert(h->editors.rows[i].key == c->id.key && h->editors.rows[i].tag == c->id.tag);
+            assert(c->box.x == 0 && c->box.y == 48*i && c->box.width == 320 && c->box.height == 48);
+            check_control(h, c, EDITOR_ROW + i*EDITOR_STRIDE);
+            if (!step) memcpy(identities[i], c->identity, sizeof c->identity);
+            assert(!memcmp(identities[i], c->identity, sizeof c->identity));
+            if (i != 1) assert(!c->value.focused && c->value.units == 1 && c->value.text[0] == c->id.key);
+        }
+        EditorValue *v = &w->order[1]->value;
+        printf("E3 path=%d step=%d action=%d accepted=%d edit=%d,%d,%d,%d,%d,%d,",
+               path, step++, action, accepted, v->version, v->start, v->end,
+               v->marked_start, v->marked_end, v->focused);
+        for (int i = 0; i < v->units; ++i) printf("%s%u", i ? "," : "", (unsigned)v->text[i]);
+        printf(" work=%d,%d,%d,%d,%d,%d stats=", w->calls, w->measured, w->layouts, w->updates,
+               w->texts, w->selections);
+        for (int i = 0; i < EDITOR_STATS; ++i)
+            printf("%s%d", i ? "," : "", basis_stat(h->instance, i));
+        puts("");
+    }
+    assert(step && basis_close(&w->host) && basis_stat(w->host.instance, BASIS_SCOPES) == -1);
+    assert(!w->host.editors.count && !w->host.generation);
+    release_controls(w);
+    assert(!initial.live && !next.live);
+    printf("E3Close path=%d clean=1\n", path);
+}
+
+static void invalid_input(void) {
+    Window w = {0};
+    prepare_window(&w);
+    BasisHost *h = &w.host;
+    assert(basis_open(h, 320, 120, 2) && basis_tick(h));
+    Control *b = w.order[1];
+    for (int i = 0; i < 12; ++i) {
+        EditorValue v = e3_samples[60];
+        EditorEvent event = EDITOR_SNAPSHOT;
+        switch (i) {
+        case 0: event = (EditorEvent)99; break;
+        case 1: v.units = EDITOR_UNITS+1; break;
+        case 2: v.version = 0; break;
+        case 3: v.start = -1; break;
+        case 4: v.start = 5; break;
+        case 5: v.end = 3; break;
+        case 6: v.end = 5; break;
+        case 7: v.marked_start = 0; break;
+        case 8: v.marked_end = 0; break;
+        case 9: v.focused = 2; break;
+        case 10: v.text[0] = 0xdc00; v.text[1] = 0; break;
+        case 11: v.text[2] = 0xd800; v.text[3] = 0; break;
+        default: abort();
+        }
+        assert(!editor_send(h, h->generation, b->id.tag, event, &v, 0));
+    }
+    assert(!h->sequence && !basis_stat(h->instance, BASIS_INPUTS));
+    b->value = e3_samples[60];
+    assert(editor_send(h, h->generation, b->id.tag, EDITOR_SNAPSHOT, &b->value, 0));
+    assert(basis_tick(h) && h->sequence == 1 && w.calls == 1);
+    check_control(h, b, EDITOR_ROW + EDITOR_STRIDE);
+    assert(basis_close(h));
+    release_controls(&w);
+    puts("E3Invalid refused=12 clean=1");
+}
+
 int main(void) {
     for (int path = 0; path < 3; ++path) replay(path);
     for (int path = 0; path < 10 + (int)(sizeof repair / sizeof *repair); ++path) batch_replay(path);
@@ -381,5 +500,7 @@ int main(void) {
     assert(basis_stat(w.host.instance, BASIS_SCOPES) == -1);
     puts("E2Duplicate refused=1");
     inflight_refresh();
+    for (int path = 0; path < 6; ++path) input_replay(path);
+    invalid_input();
     return 0;
 }

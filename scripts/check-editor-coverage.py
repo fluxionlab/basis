@@ -242,11 +242,79 @@ def check_batches(log, population):
     print('K1/K2 E2 passed=19 duplicate=1 failed=0 unknown=0')
     print('K2 E4 passed=14 failed=0 unknown=0 plus E1 path 2')
     print('K2 ListPatch passed=5 failed=0 unknown=0', *sorted(population))
-    print('M-02 groups=2 (E2, E4); E3 pending')
+
+
+def editing_reference():
+    # E3 includes focus as revision 1. Native actions supply the expected
+    # post-state. Program changes keep the last native revision. Captured
+    # late callbacks 64/65 enter the FIFO but cannot advance that revision.
+    native = {
+        1: ('', 1, 0, 0, -1, -1), 2: ('ni', 2, 2, 2, 0, 2),
+        4: ('你', 3, 1, 1, -1, -1), 60: ('中😀文', 2, 4, 4, -1, -1),
+        61: ('中😀文', 3, 1, 3, -1, -1), 62: ('', 3, 0, 0, -1, -1),
+        63: ('ni', 3, 2, 2, -1, -1),
+    }
+    programs = {70: ('中😀文', 3), 71: ('新😀', 3), 76: ('好', 1), 77: ('正', 1), 78: ('准', 1)}
+    paths = [
+        [0, 1, 60, 61, 70, 70, 71, 72, 73, 0],
+        [0, 1, 2, 74, 4, 75, 76, 0],
+        [0, 1, 2, 74, 62, 77, 0],
+        [0, 1, 2, 74, 63, 78, 0],
+        [0, 1, 60, 61, 64, 65, 80, 66, 0],
+        [0, 1, 2, 74],
+    ]
+    for path, actions in enumerate(paths):
+        state = ('', 0, 0, 0, -1, -1)
+        inputs = writes = texts = selections = replaced = 0
+        for step, action in enumerate(actions):
+            accepted = action not in (66, 72, 73, 75)
+            inputs += action in native or action in (64, 65)
+            changed = False
+            if action in native:
+                state = native[action]
+            if action in programs:
+                text, cursor = programs[action]
+                changed = state[:4] != (text, 3, cursor, cursor)
+                texts += text != state[0]
+                selections += state[2:4] != (cursor, cursor)
+                writes += changed
+                state = (text, 3, cursor, cursor, -1, -1)
+            if action == 80:
+                replaced = 1
+            text, version, start, end, mark, limit = state
+            encoded = text.encode('utf-16-le')
+            units = ','.join(str(int.from_bytes(encoded[i:i+2], 'little')) for i in range(0, len(encoded), 2))
+            value = f'{version},{start},{end},{mark},{limit},{int(step > 0)},{units}'
+            calls = int(not step or changed or action == 80)
+            # A full installation sends three values, four boxes and one
+            # order. B is empty on first mount and has four units on replace.
+            installs = 1 + replaced
+            size = (32 + 32 + 4*64 + 3*48)*installs - 8 + 80*writes
+            stats = [1, inputs, 3+version+writes, 0, installs, 0, 4, 4*installs,
+                     8*installs+writes, size, 1+writes, 16, 4, 4, 4, 0, 0, 3,
+                     0, 0, 1, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 4, int(action == 74)]
+            yield (f'E3 path={path} step={step} action={action} accepted={int(accepted)} edit={value} '
+                   f'work={calls},0,4,{3+writes},{texts},{selections} stats=' + ','.join(map(str, stats)))
+        yield f'E3Close path={path} clean=1'
+
+
+def check_edits(log):
+    expected = list(editing_reference()) + ['E3Invalid refused=12 clean=1']
+    actual = [line for line in log.splitlines() if line.startswith('E3')]
+    if len(actual) != len(expected):
+        fail(f'incomplete or extra E3 records {len(actual)} of {len(expected)}', True)
+    for line, reference in zip(actual, expected):
+        if line != reference:
+            fail(f'unexpected E3 record {line!r}, expected {reference!r}')
+    print(f'K1/K2 E3 passed={len(expected)-7} exits=6 invalid=12 failed=0 unknown=0 composition=commit,cancel,retain')
+    print('M-02 groups=3 (E2, E4, E3)')
 
 
 def check(log):
     native, patches = population()
+    for line in log.splitlines():
+        if re.match(r'^(?:KE|E)\d', line) and not re.match(r'^(?:E[1-4]|KE[23])(?:Close|Invalid|Duplicate|Submit)? ', line):
+            fail(f'unknown editor record {line!r}', True)
     events, commands = mask(native['EditorEvent']), mask(native['EditorCommand'])
     lines = [line for line in log.splitlines() if line.startswith('E1')]
     expected = []
@@ -263,6 +331,7 @@ def check(log):
     for name, members in native.items():
         print(f'K2 {name} passed={len(members)} failed=0 unknown=0', *members)
     check_batches(log, patches)
+    check_edits(log)
     print('K2 edit teardown passed=3 failed=0 unknown=0')
     print('M-01 groups=3 (identity, rejection and exit, protocol and work)')
 

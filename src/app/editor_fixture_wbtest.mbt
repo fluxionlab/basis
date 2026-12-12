@@ -110,6 +110,23 @@ fn editor_fixture_action(app : App, action : Int32) -> Bool {
         return app.editor_branch(Some({ key: 90, text: "新", }))
       }
     }
+    70..<=78 => {
+      guard app.editor_snapshot(66) is Some((generation, tag, _)) else {
+        return false
+      }
+      let (version, text, start, end) = match action {
+        70 => (3, "中😀文", 3, 3)
+        71 => (3, "新😀", 3, 3)
+        72 => (2, "旧", 1, 1)
+        73 => (3, "新😀", 0, 4)
+        74 => (2, "拟", 1, 1)
+        75 => (2, "迟", 1, 1)
+        76 => (3, "好", 1, 1)
+        77 => (3, "正", 1, 1)
+        _ => (3, "准", 1, 1)
+      }
+      return app.write_editor(generation, tag, version, text, start, end)
+    }
     50 => return editor_fixture_action(app, 6) && editor_fixture_action(app, 17)
     26 => return app.editor_branch(Some({ key: 90, text: "", }))
     21..<=25 | 31..<=35 => {

@@ -105,6 +105,7 @@ pub fn mount(
       cursor: [],
       branch: None,
       branch_dirty: false,
+      write_queued: false,
       splices: 0,
       sets: 0,
       replaces: 0,
@@ -318,7 +319,9 @@ pub fn App::reconnect(
     list.confirmed = []
     list.before = []
     list.shown.clear()
+    list.write_queued = false
     for row in list.rows {
+      row.pending = None
       row.shown = None
     }
     return true
@@ -644,6 +647,7 @@ pub fn App::dispose(self : App, measure : &@layout.TextMeasurer) -> Bool {
     list.cursor.clear()
     list.branch = None
     list.branch_dirty = false
+    list.write_queued = false
     list.shown.clear()
     list.frames.clear()
     list.confirmed.clear()
