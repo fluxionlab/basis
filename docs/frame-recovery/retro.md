@@ -87,3 +87,11 @@
 ## c6 工作者 · M-03 步 4 首次续做 · gpt-6.3-astra High
 
 提请待审，检查点 44ce1c5。① 命中，宽 0 与 0.125 @2 两根归档各 2 处、内存每后端 4 处错误全部归零，UIKit 原反例恢复，见 evidence/cycle-6/red.txt、green.txt、green-ios.txt。② 命中，双根四种字符检查共享、换池、旧绘制退出和清理，五种实现变异及平台漏行被拦下，见 probes.txt。③ 按本机分级命中，G 123.79 秒退出 0，三后端各 30/30，模拟器两根各 9/9、39 行恢复及 4 行 FR-03，见 ci.txt。空白 PNG 编码比较误报后改查真实像素与墨色，见 renderer.txt。冻结比例的隔离变异另有未用变量警告，判据取运行时断言。无方法偏离。用量无，活动墙钟约 10 分钟。下一步独立验收约 3–6 分钟，预期干净克隆复现上述三项，缺项按 replay.md 交 Q-10。
+
+- 18:23:42 主 agent gpt-6.3-astra High，步 4 续做检查点 44ce1c5 和提案 01e800b 齐备，原反例自报归零。派发 c6 验收者 gpt-6.3-astra High，复验 FR-03、资源持有和全链契约，预计 3–6 分钟。本次调度与核对不足 1 分钟，用量无。
+
+## c6 验收者 · M-03 步 4 首次续做 · gpt-6.3-astra High
+
+已完成，M-03 实测 3/3，R-05 退休。① 命中，原 FR-03 两根两归档及三后端误差归零，pairs 补充 XCTest 2/2，见 evidence/cycle-6/accept-c11.txt、accept-memory.txt、accept-ios.txt。② 命中，另测 5 个比例、两根三后端共 30 次隐藏换绑与拒后换池，旧绘制只归还一次。破坏新比例、换池沿用旧比例及重复字符行均失败，见 accept-probes.txt。③ 按本机分级命中。模拟器两次冷启动中 SpringBoard 因系统 MercuryPoster 快照异常重启，G 退出 65，见 accept-interruption.txt 和 accept-interruption2.txt。按资源恢复规则先启动同一模拟器，干净克隆 01e800b 唯一完整 G 用时 1:52.15，退出 0，见 accept-booted.txt。三后端各 30/30，双根模拟器各 9/9、39 行恢复与 4 行 FR-03。无方法偏离。用量无，活动墙钟约 7 分钟。无下一圈，主 agent 总结接力，未跑项按 replay.md 交 Q-10。
+
+缺陷 | 核心目标 1、要求 1、2、D-01 | 跨边界丢字段·跨模块 | 有效文字测量对齐后退化导致拒后无法恢复 | FR-03 逃逸 B，独立复验关闭 | 44ce1c5、evidence/cycle-6/accept-booted.txt、accept-ios.txt、accept-memory.txt、accept-c11.txt

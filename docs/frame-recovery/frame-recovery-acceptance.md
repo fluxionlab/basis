@@ -2,27 +2,25 @@
 
 ## 未闭合缺陷
 
-第 5 圈不接受。M-03 步 4 开放，实测 1/3。Android 工程及本机适用验证命中。UIKit 恢复与全链对照受 FR-03 阻塞，R-05 保持开放。证据均在 [evidence/cycle-5/](evidence/cycle-5/)。
-
-**FR-03，跨边界丢字段·跨模块，逃逸 B，阻塞。** 合法 Caption 的零宽测量在视图几何边界无法提交。首挂后拒绝 Press + Tint 一次，解除拒绝，再送一个 U+200B。输入序号已到 3，预期确认基准 2、采用新段落和颜色、空闲无重试。iOS pairs 实测两次 flush 都失败，仍显示 10、基准 1，scheduled 为真。U+200D 和换行结果同样，普通 A 恢复成功。见 accept-ios.txt、accept-extra.inc。两根真实 C11 归档、内存三后端两根在 @2 下测量宽度 0 和 0.125 均失败，宽 1 成功，见 accept-c11.txt、accept-memory.txt。违反目标 1、要求 1、2 及 D-01，改动中的回调入口和拒后调度均属本步。
+第 6 圈已完成。无未闭合阻塞项。M-03 实测 3/3，R-05 已退休。两项核心目标、要求 1–4 均按原口径验收。结论限 Q-02 本机工程范围。以下本圈证据均位于 [evidence/cycle-6/](evidence/cycle-6/)。
 
 ## 根因与范围
 
-- 本项机制是有效测量结果无法表达为可提交几何。src/app/protocol.mbt 接纳 1..64 个 UTF-16 单元，U+200B 单独合法。src/button_native/stub.c:14 允许非负宽度，platforms/ios/Counter.m:145 实测返回 0。正宽还可在物理边缘对齐后归零。src/app/memory.mbt:305 及 platforms/shared/basis.c:114 都拒绝非正框，后者连第 3 次 apply 都未进入。拒后未确认内容持续重试。Android CounterActivity.java:271 对静态段落已有 1 像素下限，Bounds 仍拒绝退化边缘，设备未跑。实际 3 槽中只有标签接收测量，按钮共享其标题，列和按钮直接用约定尺寸。11 事件中仅 Caption 能直接提供任意合法短文本，两业务根计数均产生数字。池更换、重新测量与首次提交复用此边界，正宽、零宽、对齐归零都须核对。继续拒绝坏帧，不能靠放开非法框校验取得通过。
-- 基线 e58a334 的 UIKit 没有带文本的 send:caption:，协调器拒绝后停止，不能运行该拒后再输入路径。既有合法文本和几何限制在基线上可见。已查可用任务 retro，FR-01 是测试发现，FR-02 是首次挂接来源，均非此机制复发。G 和最近的 S1–S5、testScheduledRecovery、testOwnership 全绿，原测量样本只给数字与可见字母，未给合法无字形宽度。判定器对新增实际反例明确失败，补救须覆盖测量结果类别及确认边界。无改变冻结决定的依据。
-- 上圈预期一未命中。两根设备链接和 iOS 模拟器各 8/8、39 行通过，额外 4 次换绑共享后拒绝、追加点击再换池也通过。真实 UIKit 的 FR-03 失败，见 accept-ios.txt。预期二按分级命中。核对 Android 2 项单测、5 项仪器测试、N-01 连拒两次后解除共十轮、重建与平台同源记录、CI 两个 ABI 和测试发现要求。Clang JNI 9 方法、3 回调通过。预期三的 G、移交命中，全链恢复未命中。干净克隆 f9b297e，接口无漂移，G 130.11 秒退出 0，三后端各 28 项。K2 覆盖 11 事件、3 命令、3 槽、17 项统计，各归档 8 导出、5 回调、14 个坏事件、60 个坏帧、176 次 FR-02 和 1000 次挂卸。见 accept.txt。独立改变 S2 排队数、S3 基准、S4 输入数、S5 调度数各 1，两根八次均被拦下，恢复后各过 39 行，见 accept-probes.txt。试验中 MoonBit 首次参数互斥未进测试，改按单文件实跑再判。工作者记录的夹具问题均有后续实跑，无未补的方法偏离。Linux、远端 CI、Android 真运行和真机按 replay.md 交 Q-10。
+**FR-03，跨边界丢字段·跨模块，逃逸 B，已关闭。** 有效 Caption 的测量宽度可以是 0，正的亚像素尺寸对齐后也可能变为 0，而提交要求正框。第 5 圈在已通过原 G 的 f9b297e 上复现。先拒绝 Press + Tint 再发 U+200B，输入 3 后两次 flush 都停在基准 1，仍显示旧内容。基线 e58a334 无该 UIKit 输入入口和重试，旧测试仅用可见字形。见 [原反例](evidence/cycle-5/accept-ios.txt) 及 red.txt。该缺陷阻塞目标 1 和要求 1、2。检查各任务运行记录，与 FR-01 发现缺项、FR-02 回调来源不同，非复发。
+
+- 预期一命中。重用第 5 圈原反例，两个归档、内存三端的两根在 @2 宽 0、0.125、1 均恢复至基准 2，空闲不再写。pairs 原两项补充 XCTest 通过，A、U+200B、U+200D、换行均序号 3，无遗留调度。见 accept-c11.txt、accept-memory.txt、accept-ios.txt。两根实际 UIKit 均比较无故障控件的几何、拓扑和内容。空白图层逐像素检查不透明白并核对墨色属性，普通 A 核对字形，满足原绘制判据。
+- 预期二命中。K2 三槽中只有标签取测量，标题可共享，11 类事件只有 Caption 可提供任意合法短文本。44ce1c5 将创建、改比例和换池的最小尺寸集中到 label_style，保留原始测量和坏帧拒绝边界。另将 [补充测试](evidence/cycle-6/accept-density.inc) 接在上一圈 accept-memory.inc 后作为 src/app/accept_extra_wbtest.mbt，实测两根各 5 个比例、三后端共 30 次。共享后重排、换绑、隐藏、连发双零宽字符与着色，原宿主拒绝再换池，新宿主首帧再拒，最终确认后显示、归还旧绘制、增量点击及关闭均成功。单独破坏 2.625 比例、在换池沿用旧比例、两个归档各用 U+200B 覆盖 U+200D 行均被拦下。还原后通过，见 accept-probes.txt。
+- 预期三按本机分级命中。S1–S5 和原 Q-01、FR-02/03 验证拒后收事件、多实例中断、旋转重建、映射迁移、共享与最后使用者退出。K2 检查 11 事件、3 命令、3 槽、17 项统计和两根各 8 导出、5 回调。两归档各拒 14 个坏事件和 60 个坏帧，176 次 FR-02、1000 次挂卸通过。Android 工程含 2 个单元测试和 6 个仪器测试，含 N-01 连拒后恢复、重建与窄字符。Clang 本机检查 9 个 JNI 方法、3 个回调。对照和清理符合 K1/K2、D-01 至 03。无编号要求取舍或未补的方法偏离。
 
 ## 下一步要达成的结果
 
-M-03 步 4 续做，预期工作 10–20 分钟，独立验收 3–6 分钟。
-
-1. FR-03 先红后绿。解除拒帧后收到有效 Caption，即使测量宽度为零或对齐后退化，确认文本、颜色、拓扑与同输入从头物化一致。业务和输入不丢不重，恢复后空闲零写且无无效调度，随后局部更新和无下一帧清理正确。
-2. 按实际文字测量与提交入口核对同类边界，覆盖普通正宽对照、换池重新测量、共享与旧展示退出。检查两根、内存三后端、真实归档和 UIKit，Android 按本机分级。保留已有非法候选、错误几何与资源拒收。
-3. 两平台既有旅程、K1/K2、S1–S5、FR-02、分级移交和完整适用门禁不退化。
+本任务无下一圈。主 agent 总结并接力。Linux、远端 CI、Android SDK/NDK/JDK/Gradle 与设备运行、双端真机依 [移交](evidence/cycle-6/replay.md) 交 Q-10，真实画布与背板留 Q-07。未作阶段、项目或真机性能验收。
 
 ## 门禁
 
-当前红项见 accept-ios.txt 内定向 XCTest 命令、accept-c11.txt 内两归档命令。将 accept-memory.inc 复制到克隆 src/app/accept_extra_wbtest.mbt，对 native、js、wasm-gc 各执行 `moon test --target <target> ./src/app/accept_extra_wbtest.mbt`，每端 4 处错。修后以上应绿。按真实环境保留稳定回归和同类范围证据。代码修改后执行 `bash scripts/update-mbti.sh`，逐一核对接口，再执行 `bash scripts/ci.sh`，包含完整适用门禁和失败传播。下一圈证据记入 evidence/cycle-6/。
+两次冷启动因模拟器系统进程中断，分别在 counter、pairs 的 8 项 XCTest 报错，退出 65，均未算通过。两份 xcresult 的系统日志均记录 SpringBoard 在系统 MercuryPoster 快照时 RBSAssertion 断言触发 SIGABRT，重启后 Basis 留在后台，测试取不到窗口。见 accept.txt、accept-summary.json、accept-recovered.txt 和 [第一次日志](evidence/cycle-6/accept-interruption.txt)、[第二次日志](evidence/cycle-6/accept-interruption2.txt)。同机基线单独运行通过，见 accept-baseline.txt。判为环境中断的依据是上述系统进程退出和后台时序。按资源恢复规则，在同圈先对同一设备运行 `xcrun simctl bootstatus 72082763-F9D0-4597-9569-6E702C6D3097 -b`，恢复后按原标准重验。源码、断言和环境配置未变。
+
+在仓内新干净克隆 01e800b，依次执行 `bash scripts/ensure-deps.sh`、`bash scripts/update-mbti.sh`、接口差异检查和 `bash scripts/ci.sh`，完整 G 退出 0，用时 1:52.15，见 [accept-booted.txt](evidence/cycle-6/accept-booted.txt)。三后端各 30/30，含 README 和跨仓回归。双根设备链接成功，模拟器各 9/9、39 行恢复及 4 行 FR-03。故障注入和失败传播均通过。无接口漂移、无上游污染。
 
 ## 工作者提案
 
