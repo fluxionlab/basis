@@ -1,0 +1,54 @@
+javac 17.0.21.1
+field CounterActivity$Host.screen android.widget.FrameLayout
+field CounterActivity$Host.insets android.view.WindowInsets
+field CounterActivity$Host.resources android.util.SparseArray
+field CounterActivity$Host.drawings java.util.IdentityHashMap
+field CounterActivity$Host.pool android.util.SparseArray
+field CounterActivity$Host.column android.widget.FrameLayout
+field CounterActivity$Host.editors EditorColumn
+field CounterActivity$Host.toolbar DocumentToolbar
+field CounterActivity$Host.button android.widget.Button
+field CounterActivity$Host.label CounterActivity$Label
+field CounterActivity$Host.title android.text.StaticLayout
+lambda CounterActivity$Host.observeInsets (Ljava/lang/ref/WeakReference;)Landroid/view/View$OnApplyWindowInsetsListener;
+listener CounterActivity$Host.setOnApplyWindowInsetsListener lambda in observeInsets
+lambda CounterActivity$Host.attach (Ljava/lang/ref/WeakReference;II)Landroid/view/View$OnClickListener;
+listener CounterActivity$Host.setOnClickListener lambda in attach
+lambda CounterActivity$Host.attach (Ljava/lang/ref/WeakReference;II)Landroid/view/View$OnTouchListener;
+listener CounterActivity$Host.setOnTouchListener lambda in attach
+listener CounterActivity$Host.setOnClickListener null in removeButton
+listener CounterActivity$Host.setOnTouchListener null in removeButton
+callback CounterActivity$Host.schedule postFrameCallback
+callback CounterActivity$Host.flush removeFrameCallback
+callback CounterActivity$Host.detach removeFrameCallback
+listener CounterActivity$Host.setOnApplyWindowInsetsListener null in detach
+field CounterActivity$Label.paragraph android.text.StaticLayout
+field CounterActivity.host CounterActivity$Host
+lambda CounterActivity.onCreate (Ljava/lang/ref/WeakReference;Ljava/lang/ref/WeakReference;)Landroid/view/View$OnLayoutChangeListener;
+listener CounterActivity.addOnLayoutChangeListener lambda in onCreate
+lambda CounterActivity.lambda$onCreate$1 (Ljava/lang/ref/WeakReference;Ljava/lang/ref/WeakReference;)Ljava/lang/Runnable;
+listener CounterActivity.post lambda in lambda$onCreate$1
+field DocumentToolbar$Input.owner java.lang.ref.WeakReference
+field DocumentToolbar.title DocumentToolbar$Title
+field DocumentToolbar.preview DocumentToolbar$Preview
+field DocumentToolbar.indicator android.view.View
+field DocumentToolbar.input DocumentToolbar$Input
+listener DocumentToolbar.setOnClickListener input in <init>
+listener DocumentToolbar.setOnTouchListener input in <init>
+listener DocumentToolbar.setOnClickListener null in detach
+listener DocumentToolbar.setOnTouchListener null in detach
+field EditorColumn$Field$Connection.field java.lang.ref.WeakReference
+field EditorColumn$Field.connections java.util.Set
+field EditorColumn$Field.INACTIVE android.view.inputmethod.InputConnection
+field EditorColumn$Field.marks EditorColumn$Marks
+field EditorColumn$Field.last EditorColumn$Value
+callback EditorColumn$Field.bind setSpan
+callback EditorColumn$Field.detach removeSpan
+lambda EditorColumn$Field.<clinit> ()Ljava/lang/reflect/InvocationHandler;
+callback EditorColumn$Field.<clinit> newProxyInstance
+field EditorColumn$Marks.target java.lang.ref.WeakReference
+field EditorColumn$Value.text java.lang.String
+field EditorColumn.owner java.lang.ref.WeakReference
+field EditorColumn.fields android.util.SparseArray
+field EditorColumn.dirty java.util.LinkedHashSet
+Android ownership classes=[Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=28 captures=11 violations=0
