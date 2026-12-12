@@ -1,0 +1,56 @@
+Active main source classes only. javac 17 / API 35, -Werror.
+Run bash docs/adaptive-content/evidence/cycle-2/accept2-owners.sh in each checkout with BASIS_JAVA_DEPS set to the original _build/android-source-check directory.
+The probe detects reciprocal concrete field types, including compiler-synthesized fields. Inspect construction and teardown for each candidate. It does not prove all ownership invariants or detect indirect captures.
+e7e3d0a baseline, exit 0
+lab.fluxion.basis.CounterActivity$Host lab.fluxion.basis.CounterActivity.host
+lab.fluxion.basis.EditorColumn lab.fluxion.basis.CounterActivity$Host.editors
+lab.fluxion.basis.CounterActivity$Label lab.fluxion.basis.CounterActivity$Host.label
+private final lab.fluxion.basis.EditorColumn$Marks lab.fluxion.basis.EditorColumn$Field.marks
+private lab.fluxion.basis.EditorColumn$Value lab.fluxion.basis.EditorColumn$Field.last
+main classes=12 reciprocal strongly typed field pairs=0
+e519774 with b264666 product, exit 1
+lab.fluxion.basis.CounterActivity$Host lab.fluxion.basis.CounterActivity.host
+final lab.fluxion.basis.DocumentToolbar lab.fluxion.basis.DocumentToolbar$Preview.this$0
+lab.fluxion.basis.EditorColumn lab.fluxion.basis.CounterActivity$Host.editors
+lab.fluxion.basis.DocumentToolbar lab.fluxion.basis.CounterActivity$Host.toolbar
+lab.fluxion.basis.CounterActivity$Label lab.fluxion.basis.CounterActivity$Host.label
+final lab.fluxion.basis.DocumentToolbar$Title lab.fluxion.basis.DocumentToolbar.title
+reciprocal fields: final lab.fluxion.basis.DocumentToolbar$Title lab.fluxion.basis.DocumentToolbar.title <=> final lab.fluxion.basis.DocumentToolbar lab.fluxion.basis.DocumentToolbar$Title.this$0
+final lab.fluxion.basis.DocumentToolbar$Preview lab.fluxion.basis.DocumentToolbar.preview
+reciprocal fields: final lab.fluxion.basis.DocumentToolbar$Preview lab.fluxion.basis.DocumentToolbar.preview <=> final lab.fluxion.basis.DocumentToolbar lab.fluxion.basis.DocumentToolbar$Preview.this$0
+private final lab.fluxion.basis.EditorColumn$Marks lab.fluxion.basis.EditorColumn$Field.marks
+private lab.fluxion.basis.EditorColumn$Value lab.fluxion.basis.EditorColumn$Field.last
+final lab.fluxion.basis.DocumentToolbar lab.fluxion.basis.DocumentToolbar$Title.this$0
+main classes=15 reciprocal strongly typed field pairs=2
+javap -p -c in _build/a1-jdk, selected constructors and detach instructions
+Compiled from "DocumentToolbar.java"
+final class lab.fluxion.basis.DocumentToolbar {
+  final lab.fluxion.basis.DocumentToolbar$Title title;
+  final lab.fluxion.basis.DocumentToolbar$Preview preview;
+  lab.fluxion.basis.DocumentToolbar(lab.fluxion.basis.CounterActivity$Host);
+      18: new           #25                 // class lab/fluxion/basis/DocumentToolbar$Title
+      24: invokespecial #27                 // Method lab/fluxion/basis/DocumentToolbar$Title."<init>":(Llab/fluxion/basis/DocumentToolbar;Landroid/content/Context;)V
+      27: putfield      #30                 // Field title:Llab/fluxion/basis/DocumentToolbar$Title;
+      49: new           #46                 // class lab/fluxion/basis/DocumentToolbar$Preview
+      55: invokespecial #48                 // Method lab/fluxion/basis/DocumentToolbar$Preview."<init>":(Llab/fluxion/basis/DocumentToolbar;Landroid/content/Context;)V
+      58: putfield      #49                 // Field preview:Llab/fluxion/basis/DocumentToolbar$Preview;
+     119: invokedynamic #77,  0             // InvokeDynamic #0:onClick:(Llab/fluxion/basis/CounterActivity$Host;)Landroid/view/View$OnClickListener;
+     124: invokevirtual #81                 // Method lab/fluxion/basis/DocumentToolbar$Preview.setOnClickListener:(Landroid/view/View$OnClickListener;)V
+     133: invokedynamic #85,  0             // InvokeDynamic #1:onTouch:(Llab/fluxion/basis/DocumentToolbar;Llab/fluxion/basis/CounterActivity$Host;)Landroid/view/View$OnTouchListener;
+     138: invokevirtual #89                 // Method lab/fluxion/basis/DocumentToolbar$Preview.setOnTouchListener:(Landroid/view/View$OnTouchListener;)V
+  void detach(lab.fluxion.basis.CounterActivity$Host);
+       5: invokevirtual #81                 // Method lab/fluxion/basis/DocumentToolbar$Preview.setOnClickListener:(Landroid/view/View$OnClickListener;)V
+      13: invokevirtual #89                 // Method lab/fluxion/basis/DocumentToolbar$Preview.setOnTouchListener:(Landroid/view/View$OnTouchListener;)V
+      32: invokevirtual #192                // Method android/widget/FrameLayout.removeView:(Landroid/view/View;)V
+      43: invokevirtual #192                // Method android/widget/FrameLayout.removeView:(Landroid/view/View;)V
+      54: invokevirtual #192                // Method android/widget/FrameLayout.removeView:(Landroid/view/View;)V
+Compiled from "DocumentToolbar.java"
+final class lab.fluxion.basis.DocumentToolbar$Title extends android.widget.TextView {
+  final lab.fluxion.basis.DocumentToolbar this$0;
+  lab.fluxion.basis.DocumentToolbar$Title(lab.fluxion.basis.DocumentToolbar, android.content.Context);
+       2: putfield      #1                  // Field this$0:Llab/fluxion/basis/DocumentToolbar;
+Compiled from "DocumentToolbar.java"
+final class lab.fluxion.basis.DocumentToolbar$Preview extends android.widget.Button {
+  final lab.fluxion.basis.DocumentToolbar this$0;
+  lab.fluxion.basis.DocumentToolbar$Preview(lab.fluxion.basis.DocumentToolbar, android.content.Context);
+       2: putfield      #1                  // Field this$0:Llab/fluxion/basis/DocumentToolbar;
