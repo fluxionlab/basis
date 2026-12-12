@@ -1,0 +1,12 @@
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe anchor_probe_wbtest.mbt:0-1
+movement and deletion trials=2304
+[fluxionlab/basis] test app/anchor_probe_wbtest.mbt:2 ("bounded single movement and deletion matrix") ok
+Total tests: 1, passed: 1, failed: 0.
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js anchor_probe_wbtest.mbt:0-1
+movement and deletion trials=2304
+[fluxionlab/basis] test app/anchor_probe_wbtest.mbt:2 ("bounded single movement and deletion matrix") ok
+Total tests: 1, passed: 1, failed: 0.
+moonrun '--test-args=anchor_probe_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+movement and deletion trials=2304
+[fluxionlab/basis] test app/anchor_probe_wbtest.mbt:2 ("bounded single movement and deletion matrix") ok
+Total tests: 1, passed: 1, failed: 0.
