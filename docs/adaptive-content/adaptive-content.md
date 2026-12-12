@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 1/3
-cycle: 9/13
+cycle: 10/13
 current-milestone: M-03
 milestones: 2/3
-risks: 4/6
-progress: A5、A6与完整交付达标组(up): 0, 1, 1, 1, 2 || 0, 1, 2 || 0, 0, 1, 1
+risks: 5/6
+progress: A5、A6与完整交付达标组(up): 0, 1, 1, 1, 2 || 0, 1, 2 || 0, 0, 1, 1, 2
 reentries: 0
-next-step: M-03 S6 续修 AC-C9-01，删除被拒后旧控件的请求、结果及占位不得迁入同 key 新绑定，等待与持有结清，保留同标签回滚和新请求，按验收记录复跑交错、G、K1–3。
+next-step: M-03 S7 完整交付和终验，普通可替换图文样例在真实宿主可操作，核对协议、控件、导出与测试覆盖，交付复跑文档及平台移交，按验收记录复跑 G、K1–3 和全部里程碑。
 ```
 
 # Q-05 图文编辑页
@@ -32,7 +32,7 @@ next-step: M-03 S6 续修 AC-C9-01，删除被拒后旧控件的请求、结果�
 - R-02 已退休，M-01 S1。D-01 边距与窗口确认在 A1 键盘同变、受控旋转、拒收重试中仅生效一次。UIKit 另测系统安全区与停靠输入视图。见 [c1 复验](evidence/cycle-1/accept.txt)，真机旋转及 Android 设备按环境分级交 Q-10。
 - R-03 已退休，M-01 S2。D-01 在 A2 的按压与后台取消、拒收强调色与全局主题、首尾读序及局部退出均通过，见 [c4 复验](evidence/cycle-4/accept4.txt) 与[所有权和 JNI 反例](evidence/cycle-4/accept4-jni.txt)。真机读屏与 Android 设备按环境分级交 Q-10。
 - R-04 已退休，M-02 S3–4。D-02 的真实回退、字号、基线冷解、采纳绘制和编辑排版分列见 [A3–4 复验](evidence/cycle-6/accept6.txt)。拒收、换池与延后绘制释放另见[交错补验](evidence/cycle-6/accept6-mixed.txt)。Android 设备和双端真机按环境分级交 Q-10。
-- R-05 开放，M-03。D-03 在复用、换代、拒收与取消后能否阻断迟到资源。A5–6 逐次核对活跃请求、尺寸及持有，失败修正准入或持有时点，无法闭合则复评。
+- R-05 已退休，M-03 S5–6。D-03 在复用、换代、拒收与取消后的持有及发布时间见 [A5–6 五路复验](evidence/cycle-10/accept10.txt)。另测[拒绝滚出后删除及重挂](evidence/cycle-10/accept10-mix.txt)、[UIKit 交付和释放](evidence/cycle-10/accept10-ios.txt)。Android 设备和双端真机按环境分级交 Q-10。
 - R-06 开放，M-03 终验。三契约在可安装普通入口与平台作业是否齐全。按 G 追查漏测、判定器负例、普通归档与样例复跑，修正接线，按环境分级移交实测。
 
 ## 5. 验收契约
