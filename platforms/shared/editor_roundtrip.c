@@ -515,7 +515,7 @@ static void invalid_input(void) {
     puts("E3Invalid refused=12 clean=1");
 }
 
-static void window_replay(int n) {
+static void window_replay(int n, const char *name, const int *actions, size_t count) {
     Window w = {0};
     BasisHost *h = &w.host;
     prepare_window(&w);
@@ -523,40 +523,43 @@ static void window_replay(int n) {
     assert(basis_open(h, 320, 120, 2));
     assert(!editor_scroll(h, h->generation, 0));
     int old = 0;
-    for (size_t step = 0; step < sizeof w1 / sizeof *w1; ++step) {
-        int action = w1[step];
+    for (size_t step = 0; step < count; ++step) {
+        int action = actions[step];
         int reused = w.reused;
         w.calls = 0;
-        if (action >= 0) {
+        if (action >= 0 || action == -3) {
             assert(!editor_scroll(h, h->generation - 1, 0));
             assert(!editor_scroll(h, h->generation, -1));
             assert(!editor_scroll(h, h->generation, NAN));
             assert(!editor_scroll(h, h->generation, INFINITY));
             w.invalid |= 1u << EDITOR_SCROLL;
-            w.offset = action / 2.0;
+            w.offset = action == -3 ? w.column.content_height - 120 : action / 2.0;
             assert(editor_scroll(h, h->generation, w.offset));
             w.events |= 1u << EDITOR_SCROLL;
         } else if (action == -2) {
             EditorValue late = snapshot(4);
             late.text[0] = 0x65e7;
             assert(old && !editor_send(h, h->generation, old, EDITOR_SNAPSHOT, &late, 0));
+        } else if (action <= -101) {
+            assert(basis_editor_fixture(h->instance, -action));
         } else assert(action == -1);
-        assert(basis_tick(h) && w.calls <= 1 && h->windowed);
+        assert(basis_tick(h) == (action != -109) && w.calls <= 1 && h->windowed);
         assert(basis_editor_fixture(h->instance, 90));
         assert(w.live == h->editors.count && w.live == basis_stat(h->instance, EDITOR_COUNT));
         assert(w.column.x == 0 && w.column.y == 0 && w.column.width == 320 && w.column.height == 120);
         if (!step) old = w.order[0]->id.tag;
-        printf("W1 n=%d step=%zu action=%d offset=%.17g content=%.17g,%.17g rows=",
-               n, step, action, w.offset*2, w.column.content_width*2, w.column.content_height*2);
+        printf("%s n=%d step=%zu action=%d offset=%.17g content=%.17g,%.17g rows=",
+               name, n, step, action, w.offset*2, w.column.content_width*2, w.column.content_height*2);
         for (int i = 0; i < w.live; ++i) {
             Control *c = w.order[i];
             check_control(h, c, EDITOR_ROW + i*EDITOR_STRIDE);
             assert(c->id.key == h->editors.rows[i].key && c->id.tag == h->editors.rows[i].tag);
-            assert(!c->value.units && !c->value.focused && !c->value.version && !c->value.start &&
+            assert(c->value.units <= (actions == w1 ? 0 : 1) && !c->value.focused && !c->value.version && !c->value.start &&
                    !c->value.end && c->value.marked_start == -1 && c->value.marked_end == -1);
             assert(c->box.x == 0);
             printf("%s%d:%d:%.17g:%.17g:%.17g:%.17g", i ? "/" : "", c->id.key, c->id.tag,
                    c->box.y*2, c->box.height*2, c->box.width*2, (c->box.y-w.offset)*2);
+            if (actions != w1) printf(":%d", c->value.units ? c->value.text[0] : 0);
         }
         printf(" work=%d,%d,%d,%d,%d,%d,%d,%d stats=", w.calls, w.measured, w.layouts,
                w.updates, w.created, w.reused, w.reused-reused, w.peak);
@@ -567,8 +570,8 @@ static void window_replay(int n) {
     assert(basis_close(h) && !h->windowed && !h->editors.count && !h->generation);
     assert(!editor_scroll(h, 0, 0) && basis_stat(h->instance, BASIS_SCOPES) == -1);
     release_controls(&w);
-    printf("W1Close n=%d events=%u invalid=%u commands=%u rejected=%u clean=1\n",
-           n, w.events, w.invalid, w.commands, w.rejected);
+    printf("%sClose n=%d events=%u invalid=%u commands=%u rejected=%u clean=1\n",
+           name, n, w.events, w.invalid, w.commands, w.rejected);
 }
 
 static void window_bounds(void) {
@@ -636,7 +639,11 @@ int main(void) {
     window_bounds();
     int mismatches = 0;
     for (size_t i = 0; i < sizeof window_sizes / sizeof *window_sizes; ++i) {
-        window_replay(window_sizes[i]);
+        int n = window_sizes[i];
+        window_replay(n, "W1", w1, sizeof w1 / sizeof *w1);
+        window_replay(n, "W2", w2, sizeof w2 / sizeof *w2);
+        window_replay(n, "W4Head", w4_head, sizeof w4_head / sizeof *w4_head);
+        window_replay(n, "W4Batch", w4_batch, sizeof w4_batch / sizeof *w4_batch);
         mismatches += pixel_edges(window_sizes[i]);
     }
     if (mismatches) fprintf(stderr, "unexpected editor sets at viewport boundary: %d\n", mismatches);

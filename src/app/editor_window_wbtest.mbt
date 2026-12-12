@@ -1,5 +1,18 @@
 ///|
-test "W1 window layout, scrolling and incarnation turnover" {
+test "window layout, scrolling, structure, size refresh and incarnation turnover" {
+  for
+    (name, journey) in [
+      ("W1", w1),
+      ("W2", w2),
+      ("W4Head", w4_head),
+      ("W4Batch", w4_batch),
+    ] {
+    replay_window(name, journey)
+  }
+}
+
+///|
+fn replay_window(name : String, journey : Array[Int32]) -> Unit raise {
   for n in window_sizes {
     let app = mount(rt => editor_fixture_root(rt, n), 17, 320, 120, 2).unwrap()
     let host = Memory::new(app, (_, _) => abort("unexpected shaping"))
@@ -10,11 +23,16 @@ test "W1 window layout, scrolling and incarnation turnover" {
     let mut invalid = 0
     let commands = Ref(0)
     let rejected = Ref(0)
-    for step, action in w1 {
+    for step, action in journey {
       let before = host.editors.copy()
       let prior = list.rows.copy()
-      if action >= 0 {
-        let event = EditorEvent::Scroll(action.to_double() / 2)
+      if action >= 0 || action == -3 {
+        let value = if action == -3 {
+          host.column.unwrap().content.height() - 120.0
+        } else {
+          action.to_double() / 2
+        }
+        let event = EditorEvent::Scroll(value)
         let bytes = event.encode(app.generation, app.sequence + 1)
         let op = word(bytes, 24)
         assert_false(app.enqueue(damage(bytes, 20, 1)))
@@ -29,28 +47,34 @@ test "W1 window layout, scrolling and incarnation turnover" {
         assert_false(
           host.edit(Snapshot(old, { ..b_snapshot(4), text: "旧", })),
         )
+      } else if action <= -101 {
+        assert_true(editor_fixture_action(app, -action))
       } else {
         assert_eq(action, -1)
       }
       let calls = Ref(0)
-      assert_true(
-        app.flush(host, bytes => {
-          calls.val += 1
-          let mut pos = 32
-          for _ in 0..<word(bytes, 24) {
-            let op = word(bytes, pos)
-            commands.val = commands.val | (1 << op)
-            if host.apply(
-                damage(bytes, pos + (if op == 3 { 20 } else { 12 }), -1),
-              ) {
-              abort("accepted bad window command")
-            }
-            rejected.val = rejected.val | (1 << op)
-            pos += word(bytes, pos + 4)
+      let accepted = app.flush(host, bytes => {
+        calls.val += 1
+        let mut pos = 32
+        for _ in 0..<word(bytes, 24) {
+          let op = word(bytes, pos)
+          commands.val = commands.val | (1 << op)
+          let field = if op == 3 {
+            20
+          } else if word(bytes, pos + 4) == 8 {
+            4
+          } else {
+            12
           }
-          host.apply(bytes)
-        }),
-      )
+          if host.apply(damage(bytes, pos + field, -1)) {
+            abort("accepted bad window command")
+          }
+          rejected.val = rejected.val | (1 << op)
+          pos += word(bytes, pos + 4)
+        }
+        host.apply(bytes)
+      })
+      assert_eq(accepted, action != -109)
       assert_true(calls.val <= 1)
       assert_true(editor_fixture_action(app, 90))
       if step == 0 {
@@ -68,8 +92,16 @@ test "W1 window layout, scrolling and incarnation turnover" {
         assert_eq(view.tag, row.tag)
         assert_true(
           row.bound.val == view.edit &&
-          view.edit == { ..b_snapshot(1), focused: false, version: 0, },
+          view.edit ==
+          { ..b_snapshot(1), text: view.edit.text, focused: false, version: 0, },
         )
+        assert_true(view.edit.text.length() <= 1)
+        let unit = if view.edit.text.is_empty() {
+          0
+        } else {
+          view.edit.text[0].to_int()
+        }
+        let text = if name == "W1" { "" } else { ":\{unit}" }
         assert_true(list.frames[row.tag].rect == view.rect())
         if before.get(view.tag) is Some(control) {
           assert_true(physical_equal(control, view))
@@ -80,7 +112,7 @@ test "W1 window layout, scrolling and incarnation turnover" {
         let rect = view.rect()
         assert_eq(rect.x(), 0)
         rows.push(
-          "\{view.key}:\{view.tag}:\{rect.y()*2}:\{rect.height()*2}:\{rect.width()*2}:\{(rect.y()-offset)*2}",
+          "\{view.key}:\{view.tag}:\{rect.y()*2}:\{rect.height()*2}:\{rect.width()*2}:\{(rect.y()-offset)*2}\{text}",
         )
       }
       for row in prior {
@@ -94,14 +126,16 @@ test "W1 window layout, scrolling and incarnation turnover" {
       let peak = host.editor_peak
       let stats = Array::makei(41, i => app.stat(i).to_string()).join(",")
       println(
-        "W1 n=\{n} step=\{step} action=\{action} offset=\{offset*2} content=\{root.content.width()*2},\{root.content.height()*2} rows=\{rows.join("/")} work=\{calls.val},\{host.measured},\{host.editor_layouts},\{host.editor_writes},\{created},\{recycled},\{reuse},\{peak} stats=\{stats}",
+        "\{name} n=\{n} step=\{step} action=\{action} offset=\{offset*2} content=\{root.content.width()*2},\{root.content.height()*2} rows=\{rows.join("/")} work=\{calls.val},\{host.measured},\{host.editor_layouts},\{host.editor_writes},\{created},\{recycled},\{reuse},\{peak} stats=\{stats}",
       )
     }
     assert_true(host.close() && host.is_drained())
     assert_true(
       host.editors.is_empty() &&
       window.gaps.is_empty() &&
-      window.index.is_empty(),
+      window.index.is_empty() &&
+      window.positions.is_empty() &&
+      window_fixtures.is_empty(),
     )
     for field in 11..<=16 {
       assert_eq(app.stat(field), 0)
@@ -109,7 +143,7 @@ test "W1 window layout, scrolling and incarnation turnover" {
     assert_eq(app.stat(17), app.stat(29))
     assert_eq(app.stat(20), 0)
     println(
-      "W1Close n=\{n} events=\{events} invalid=\{invalid} commands=\{commands.val} rejected=\{rejected.val} clean=1",
+      "\{name}Close n=\{n} events=\{events} invalid=\{invalid} commands=\{commands.val} rejected=\{rejected.val} clean=1",
     )
   }
 }
@@ -212,29 +246,41 @@ test "pixel edges at both ends in both scroll directions" {
         let mut top = 0
         let mut half = 0
         for key in 1..<=n {
-          if top >= px + 120 * s { break }
+          if top >= px + 120 * s {
+            break
+          }
           half += if key % 2 == 1 { 96 } else { 97 }
           let bottom = (half * s + 1) / 2
           if bottom > px {
-            if first == 0 { first = key }
+            if first == 0 {
+              first = key
+            }
             end = key
           }
           top = bottom
         }
         let start = (first - 1).max(1)
         let limit = (end + 1).min(n)
-        if first != app.stat(40) { wrong_first += 1 }
+        if first != app.stat(40) {
+          wrong_first += 1
+        }
         let mut matching = host.order.length() == limit - start + 1 &&
           host.editors.length() == host.order.length()
         for i, tag in host.order {
-          if host.editors[tag].key != start + i { matching = false }
+          if host.editors[tag].key != start + i {
+            matching = false
+          }
         }
-        if !matching { wrong_set += 1 }
+        if !matching {
+          wrong_set += 1
+        }
         if step == 0 || px == last || px == 74 {
           assert_true(editor_fixture_action(app, 90))
         }
       }
-      println("PixelMatrix n=\{n} scale=\{s} positions=\{last * 2 + 1} wrongFirst=\{wrong_first} wrongSet=\{wrong_set}")
+      println(
+        "PixelMatrix n=\{n} scale=\{s} positions=\{last * 2 + 1} wrongFirst=\{wrong_first} wrongSet=\{wrong_set}",
+      )
       discrepancies += wrong_first + wrong_set
       assert_eq(app.stat(34), n)
       assert_eq(host.measured, 0)
@@ -256,5 +302,110 @@ test "pixel edges reproject on a scale change without another scroll" {
   assert_true(editor_fixture_action(app, 90))
   assert_true(host.resize(320, 120, 3) && host.tick())
   assert_eq(app.stat(40), 2)
+  assert_true(host.close() && host.is_drained())
+}
+
+///|
+test "anchor follows the first visible key on insertion and size changes" {
+  let width = Ref(320.0)
+  let head = Ref(50.0)
+  let reads = Ref(0)
+  let app = mount(
+    rt => {
+      let items = @delta.rx_list(
+        rt,
+        Array::makei(32, i => EditorItem::{ key: i + 1, text: "", }),
+      )
+      column()..windowed_editors(items, key => {
+        reads.val += 1
+        if key == 33 {
+          (320.0, head.val)
+        } else {
+          (width.val, 48.0)
+        }
+      })
+    },
+    17,
+    320,
+    120,
+    2,
+  ).unwrap()
+  let host = Memory::new(app, (_, _) => abort("unexpected measure"))
+  let source = app.editors.unwrap().source
+  assert_true(host.tick() && host.edit(Scroll(61)) && host.tick())
+  source.unshift({ key: 33, text: "", })
+  assert_true(host.tick())
+  assert_eq(host.editor_offset(), Some(111.0))
+  head.val = 62
+  source.set(0, source.peek_at(0).unwrap())
+  assert_true(host.tick())
+  assert_eq(host.editor_offset(), Some(123.0))
+  let previous = reads.val
+  width.val = 299
+  source.set(32, source.peek_at(32).unwrap())
+  assert_true(host.tick())
+  assert_eq(reads.val - previous, 1)
+  assert_eq(host.editor_offset(), Some(123.0))
+  assert_true(host.close())
+}
+
+///|
+/// LayoutFrame retains raw content dimensions even when the final row's
+/// rect is snapped. Both must describe the same physical scroll boundary.
+test "window bottom stays aligned across density changes without resizing the column" {
+  let app = mount(rt => editor_fixture_root(rt, 32), 17, 320, 120, 3).unwrap()
+  let host = Memory::new(app, (_, _) => abort("unexpected shaping"))
+  let items = app.editors.unwrap().source
+  items.set(0, { key: 34, text: "", })
+  for scale in [3.0, 2.0, 3.0] {
+    assert_true(host.resize(320, 120, scale) && host.tick())
+    let height = (1544.5 * scale).round() / scale
+    assert_eq(host.column.unwrap().content.height(), height)
+    assert_true(host.edit(Scroll(1700)) && host.tick())
+    assert_eq(host.editor_offset(), Some(height - 120))
+    let last = host.editor_at(host.order.length() - 1).unwrap().rect()
+    assert_eq((last.y() + last.height()) * scale, height * scale)
+    assert_true(editor_fixture_action(app, 90))
+  }
+  assert_true(host.close())
+}
+
+///|
+/// Exercise the other anchor branches with a viewport shorter than a row.
+/// The retained displacement must remain inside a shrunken half-open row.
+test "anchor clamp, predecessor fallback, no survivor and fresh scroll" {
+  let height = Ref(48.0)
+  let blank = fn(key) { EditorItem::{ key, text: "", } }
+  let app = mount(
+    rt => {
+      let items = @delta.rx_list(rt, Array::makei(10, i => blank(i + 1)))
+      column()..windowed_editors(items, k => {
+        (320.0, if k == 3 { height.val } else { 48.0 })
+      })
+    },
+    17,
+    320,
+    20,
+    2,
+  ).unwrap()
+  let host = Memory::new(app, (_, _) => abort("unexpected shaping"))
+  let items = app.editors.unwrap().source
+  assert_true(host.tick() && host.edit(Scroll(117)) && host.tick())
+  height.val = 10
+  items.set(2, blank(3))
+  assert_true(host.tick())
+  assert_eq((app.stat(40), host.editor_offset()), (3, Some(105.5)))
+  // Remove the anchor and all later original keys. Choose key 2,
+  // despite inserting more than a viewport of replacement content.
+  items.replace_data([blank(2), blank(1), blank(11), blank(12)])
+  assert_true(host.tick())
+  assert_eq((app.stat(40), host.editor_offset()), (2, Some(9.5)))
+  items.replace_data([blank(13), blank(14), blank(15)])
+  assert_true(host.tick())
+  assert_eq((app.stat(40), host.editor_offset()), (13, Some(0.0)))
+  assert_true(host.edit(Scroll(61)))
+  items.unshift(blank(22))
+  assert_true(host.tick())
+  assert_eq((app.stat(40), host.editor_offset()), (13, Some(61.0)))
   assert_true(host.close() && host.is_drained())
 }

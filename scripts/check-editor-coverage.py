@@ -311,108 +311,206 @@ def check_edits(log):
 
 
 def check_window(log, native, ios_scale=None):
-    """Reference works on physical edges, scanning the full source.
-    Only the reference sees all rows on a scroll. Both replays additionally
-    check committed frames, physical identity, editing values, and N=32
-    against a newly built full LayoutEngine inside the fixture.
+    """Independent full-order scan. Distances are integer half-points,
+    visibility and anchor preservation use absolute device pixels.
     """
     records = [line for line in log.splitlines() if line.startswith('W')]
-    actions = [-1, -1, 96, 122, 965, -2, 122, 0]
+    traces = {
+        'W1': [-1, -1, 96, 122, 965, -2, 122, 0],
+        'W2': [-1, 122, -101, -102, -103, -104, -105, -106, -3, -107, 122, 0],
+        'W4Head': [-1, 240, -101],
+        'W4Batch': [-1, 122, -108, -109, -110, -111, -112],
+    }
     sizes = (32, 1000, 10000)
-    if len(records) != len(sizes)*(len(actions)+1):
+    if len(records) != len(sizes)*sum(len(actions)+1 for actions in traces.values()):
         fail(f'missing or extra window records: {len(records)}', True)
+    for name, actions in traces.items():
+        for n in sizes:
+            group = [line for line in records if line.startswith((f'{name} n={n} ', f'{name}Close n={n} '))]
+            if len(group) != len(actions)+1:
+                fail(f'unknown window record or missing {name} n={n}', True)
+            window_reference(name, actions, n, group, native, ios_scale)
+
+
+def window_reference(name, actions, n, records, native, ios_scale):
     scale = ios_scale or 2
 
     def snap(half_points):
         return (half_points * scale + 1) // 2
 
-    for n in sizes:
-        half_points = 0
-        edges = [0]
-        for key in range(1, n+1):
-            half_points += 96 if key % 2 else 97
-            edges.append(snap(half_points))
-        layouts = measures = 0
-        old = []
-        tags = {}
-        offset = inputs = mounts = boxes = commits = commands = size = hits = misses = 0
-        peak = peak_nodes = projected = probes = allocated = recycled = 0
-        for step, action in enumerate(actions):
-            line = records.pop(0)
-            if not line.startswith(f'W1 n={n} step={step} action={action} '):
-                fail(f'unknown window record {line!r}', True)
-            if action >= 0:
-                offset = snap(action)
-                inputs += 1
-            visible = [k for k in range(1, n+1)
-                       if edges[k] > offset and edges[k-1] < offset+120*scale]
-            keys = list(range(max(1, visible[0]-1), min(n, visible[-1]+1)+1))
-            gaps = (keys[0] > 1) + (keys[-1] < n)
-            live = len(keys)
-            nodes = live+1+gaps
-            peak = max(peak, live)
-            peak_nodes = max(peak_nodes, nodes)
-            new = [k for k in keys if k not in old]
-            for k in new:
-                mounts += 1
-                tags[k] = mounts
-            rebound = min(len(new), len(set(old)-set(keys)))
-            allocated += len(new)-rebound
-            recycled += rebound
-            called = int(keys != old)
-            if called:
-                # A new order changes both the root's child list and every
-                # omitted stretch on this trace. Retained rows are cache hits.
-                commits += 1
-                hits += live-len(new)
-                misses += 1+gaps+len(new)
-                boxes += len(new) + (step == 0)
-                commands += 1+2*len(new)+2*(step == 0)
-                size += 32 + 8 + 8*live + (64+40)*len(new) + (64+24)*(step == 0)
-            old = keys
-            if ios_scale:
-                counters = re.fullmatch(r'(.+) native=(\d+),(\d+),(\d+),(\d+),(\d+),(\d+)', line)
-                if not counters:
-                    fail(f'unknown UIKit counters {line!r}', True)
-                current, measured, snapshots, decisions, scrolls, corrections = map(int, counters.groups()[1:])
-                if (current < max(layouts, allocated) or measured < measures or snapshots or decisions
-                        or scrolls != inputs or corrections
-                        or (not called and (current != layouts or measured != measures))):
-                    fail(f'unexpected UIKit work {line!r}')
-                layouts, measures = current, measured
-                line = counters[1]
-            match = re.search(r' stats=([0-9,]+)$', line)
-            if not match or len(match[1].split(',')) != 41:
-                fail(f'unknown window counters {line!r}', True)
-            actual_probes = int(match[1].split(',')[35])
-            if step == 0 or action >= 0:
-                projected += live
-                if not 1 <= actual_probes-probes <= n.bit_length():
-                    fail(f'window lookup outside logarithmic bound {line!r}')
-                probes = actual_probes
-            # Active runtime and engine diagnostics, allocation high water,
-            # projection counters and the actual first visible business key.
-            stats = [1, inputs, mounts, 0, commits, hits, misses, boxes, commands,
-                     size, commits, 7+3*live+gaps, 1+live, 1+live, nodes, 0, 0,
-                     mounts, 0, 0, 1, live, 0, 0, 0, 0, 0, 0, 0, mounts-live, 0,
-                     1+live, 1+live, 0, n, probes, projected, peak, peak_nodes, gaps, visible[0]]
-            rows = '/'.join(f'{k}:{tags[k]}:{edges[k-1]}:{edges[k]-edges[k-1]}:{320*scale}:{edges[k-1]-offset}'
-                            for k in keys)
-            work = [called, 0, boxes, mounts, allocated, recycled, rebound, peak]
-            expected = (f'W1 n={n} step={step} action={action} offset={offset} content={320*scale},{edges[-1]} '
-                        f'rows={rows} work=' + ','.join(map(str, work)) + ' stats=' + ','.join(map(str, stats)))
-            if line != expected:
-                fail(f'unexpected W1 record {line!r}, expected {expected!r}')
-        events = 1 << (1 + native['EditorEvent'].index('EDITOR_SCROLL'))
-        commands = mask(native['EditorCommand'])
-        close = f'W1Close n={n} clean=1' if ios_scale else (
-            f'W1Close n={n} events={events} invalid={events} commands={commands} rejected={commands} clean=1')
-        if records.pop(0) != close:
-            fail(f'missing W1 teardown or wire coverage n={n}')
+    data = list(range(1, n+1))
+    heights = {k: 96 if k % 2 else 97 for k in range(1, n+4)}
+    widths, chars, tags = {}, {}, {}
+    old, old_gaps, old_rect, old_style, old_chars = [], [], {}, {}, {}
+    old_total = None
+    layouts = measures = writes = corrections = solves = 0
+    offset = inputs = mounts = boxes = commits = commands = size = hits = misses = 0
+    peak = peak_nodes = projected = probes = allocated = recycled = 0
+    indexed = n
+    batches = reorders = splices = sets = replaces = clears = refused = 0
+    for step, action in enumerate(actions):
+        line = records[step]
+        if not line.startswith(f'{name} n={n} step={step} action={action} '):
+            fail(f'unknown window record {line!r}', True)
+        reported = offset
+        if action >= 0 or action == -3:
+            offset = reported = snap(action) if action >= 0 else old_total - 120*scale
+            inputs += 1
+        elif action <= -101:
+            batches += 1
+            # The old visible row owns the anchor. Preserve its offset even
+            # when deletion transfers ownership to a surviving neighbour.
+            prior, intra = data.copy(), offset - edges[first]
+            if action == -101:
+                data.insert(0, n+1)
+                heights[n+1] = 100
+                splices += 1
+                indexed += n+1
+            elif action == -102:
+                heights[n+1] += 24
+                sets += 1
+                indexed += n+1
+            elif action in (-103, -107):
+                widths[data[-1]] = 299 if action == -103 else 298
+                sets += 1
+                indexed += 1
+            elif action == -104:
+                data.insert(data.index(2), data.pop())
+                reorders += 1
+                indexed += n-1
+            elif action == -105:
+                data.remove(2)
+                data.insert(n//2, 2)
+                reorders += 1
+                indexed += n//2 - 2
+            elif action == -106:
+                data.remove(2)
+                splices += 1
+                indexed += n//2
+            elif action == -108:
+                chars[2] = ord('甲')
+                data = [n, 1, 2, 3, n+1, n+2] + list(range(6, n))
+                sets += 2
+                splices += 1
+                reorders += 1
+                indexed += n
+            elif action == -109:
+                # A duplicate affects only the producer and refusal counters.
+                sets += 1
+                refused += 1
+                indexed += 1
+            elif action == -110:
+                chars[3] = ord('乙')
+                sets += 1
+                indexed += 1
+            elif action == -111:
+                data = [3, 2, n+3, 1]
+                replaces += 1
+                indexed += len(data)
+            elif action == -112:
+                data = []
+                clears += 1
+            else:
+                fail(f'unknown reference action {action}', True)
+        raw = [0]
+        for key in data:
+            raw.append(raw[-1] + heights[key])
+        edges = list(map(snap, raw))
+        if action <= -101:
+            ranks = {k: i for i, k in enumerate(data)}
+            anchor = next((ranks[k] for k in prior[first:] + prior[:first][::-1] if k in ranks), None)
+            offset = 0 if anchor is None else min(edges[anchor]+intra, edges[anchor+1]-1)
+            offset = min(offset, max(0, edges[-1]-120*scale))
+        visible = [i for i in range(len(data)) if edges[i+1] > offset and edges[i] < offset+120*scale]
+        first = visible[0] if visible else 0
+        start, limit = max(first-1, 0), min(visible[-1]+2, len(data)) if visible else 0
+        keys = data[start:limit]
+        gaps = [h for h in (raw[start], raw[-1]-raw[limit]) if h]
+        live = len(keys)
+        nodes = live+1+len(gaps)
+        peak = max(peak, live)
+        peak_nodes = max(peak_nodes, nodes)
+        new = [k for k in keys if k not in old]
+        for k in new:
+            mounts += 1
+            tags[k] = mounts
+        rebound = min(len(new), len(set(old)-set(keys)))
+        allocated += len(new)-rebound
+        recycled += rebound
+        style = {k: (heights[k], widths.get(k, 320)) for k in keys}
+        rect = {k: (edges[i], edges[i+1]-edges[i], widths.get(k, 320)*scale)
+                for i, k in enumerate(keys, start)}
+        if style != old_style or gaps != old_gaps or old != keys:
+            solves += 1
+            cached = sum(old_style.get(k) == style[k] for k in keys)
+            cached += sum(x == y for x, y in zip(gaps, old_gaps))
+            hits += cached
+            misses += nodes-cached
+        changed = (edges[-1] != old_total) + sum(old_rect.get(k) != rect[k] for k in keys)
+        values = [k for k in keys if k in new or chars.get(k) != old_chars.get(k)]
+        correction = offset != reported
+        order = old != keys
+        count = changed + len(values) + order + (correction or step == 0)
+        called = int(count != 0)
+        if called:
+            commits += 1
+            commands += count
+            boxes += changed
+            writes += len(values)
+            size += 32 + order*(8+8*live) + changed*64 + (correction or step == 0)*24
+            size += sum(48 if k in chars else 40 for k in values)
+        old, old_gaps, old_style, old_rect, old_chars = keys, gaps, style, rect, chars.copy()
+        old_total = edges[-1]
         if ios_scale:
-            print(f'UIKit W1 n={n} scale={scale} layouts={layouts} measures={measures} scrolls={inputs}')
-        print(f'K1/K2 W1 n={n} passed={len(actions)} failed=0 unknown=0 peak={peak} nodes={peak_nodes} '
-              f'allocations={allocated} recycled={recycled} probes={probes} projected={projected}')
+            counters = re.fullmatch(r'(.+) native=(\d+),(\d+),(\d+),(\d+),(\d+),(\d+)', line)
+            if not counters:
+                fail(f'unknown UIKit counters {line!r}', True)
+            current, measured, snapshots, decisions, scrolls, corrected = map(int, counters.groups()[1:])
+            # These fixed-size fields need no intrinsic measurement on
+            # update, including the visible and off-window tail changes.
+            # Clearing content clamps UIScrollView to zero as soon as its
+            # size changes. The wire command is present but no setter runs.
+            explicit = correction and bool(data)
+            if (current < max(layouts, allocated) or measured < measures or snapshots or decisions
+                    or (action <= -101 and measured != measures)
+                    or scrolls != inputs or corrected != corrections + explicit
+                    or (not called and (current != layouts or measured != measures))):
+                fail(f'unexpected UIKit work {line!r}')
+            layouts, measures, corrections = current, measured, corrected
+            line = counters[1]
+        match = re.search(r' stats=([0-9,]+)$', line)
+        if not match or len(match[1].split(',')) != 41:
+            fail(f'unknown window counters {line!r}', True)
+        actual_probes = int(match[1].split(',')[35])
+        if step == 0 or action not in (-1, -2, -109):
+            projected += live
+            if not int(bool(data)) <= actual_probes-probes <= len(data).bit_length():
+                fail(f'window lookup outside logarithmic bound {line!r}')
+            probes = actual_probes
+        stats = [1, inputs, writes, 0, solves, hits, misses, boxes, commands,
+                 size, commits, 7+3*live+len(gaps), 1+live, 1+live, nodes, 0, 0,
+                 mounts, batches, reorders, 1, live, 0, 0, splices, sets, replaces, clears,
+                 refused, mounts-live, int(not live), 1+live, 1+live, 0, indexed, probes,
+                 projected, peak, peak_nodes, len(gaps), data[first] if data else 0]
+        rows = '/'.join(f'{k}:{tags[k]}:{y}:{h}:{w}:{y-offset}' +
+                        ('' if name == 'W1' else f':{chars.get(k, 0)}')
+                        for k, (y, h, w) in rect.items())
+        work = [called, 0, boxes, writes, allocated, recycled, rebound, peak]
+        expected = (f'{name} n={n} step={step} action={action} offset={offset} '
+                    f'content={320*scale if data else 0},{edges[-1]} rows={rows} work=' +
+                    ','.join(map(str, work)) + ' stats=' + ','.join(map(str, stats)))
+        if line != expected:
+            fail(f'unexpected {name} record {line!r}, expected {expected!r}')
+    events = 1 << (1 + native['EditorEvent'].index('EDITOR_SCROLL'))
+    commands = mask(native['EditorCommand'])
+    close = f'{name}Close n={n} clean=1' if ios_scale else (
+        f'{name}Close n={n} events={events} invalid={events} commands={commands} rejected={commands} clean=1')
+    if records[-1] != close:
+        fail(f'missing {name} teardown or wire coverage n={n}')
+    if ios_scale:
+        print(f'UIKit {name} n={n} scale={scale} layouts={layouts} measures={measures} scrolls={inputs}')
+    print(f'K1/K2 {name} n={n} passed={len(actions)} failed=0 unknown=0 peak={peak} nodes={peak_nodes} '
+          f'allocations={allocated} recycled={recycled} probes={probes} projected={projected} indexed={indexed}')
 
 
 def check_edges(log):
@@ -471,7 +569,7 @@ def check_ios(log):
         if line.startswith('BasisWindow coast '):
             coast.append(line)
             continue
-        frame = re.fullmatch(r'BasisWindow mode=([02]) scale=([23]) (W1(?:Close)? .+)', line)
+        frame = re.fullmatch(r'BasisWindow mode=([02]) scale=([23]) (W(?:1|2|4Head|4Batch)(?:Close)? .+)', line)
         if not frame:
             fail(f'unknown UIKit frame {line!r}', True)
         mode, scale = map(int, frame.groups()[:2])

@@ -69,7 +69,8 @@
     return pixels;
 }
 
-- (void)windowReplay:(int)n scale:(CGFloat)override weak:(NSHashTable *)weak {
+- (void)windowReplay:(int)n scale:(CGFloat)override weak:(NSHashTable *)weak
+                name:(NSString *)name actions:(const int *)actions count:(int)count {
     XCTAssertTrue(basis_editor_fixture(0, n));
     FaultEditors *h = [self mount:nil scale:override];
     EditorColumn *column = h.editors;
@@ -88,19 +89,21 @@
     NSUInteger reuse = 0;
     int tag = 0;
     uint32_t generation = 0;
-    for (int step = 0; step < ROWS(w1); ++step) {
-        int action = w1[step];
-        if (action >= 0) {
-            scroll.contentOffset = CGPointMake(0, action/2.0);
+    for (int step = 0; step < count; ++step) {
+        int action = actions[step];
+        if (action >= 0 || action == -3) {
+            scroll.contentOffset = CGPointMake(0, action == -3 ? scroll.contentSize.height - 120 : action/2.0);
             XCTAssertTrue(h.scheduled);
         } else if (action == -2) {
             EditorValue late = e3_samples[4];
             late.text[0] = 0x65e7;
             XCTAssertFalse([h sendSnapshot:&late generation:generation tag:tag]);
+        } else if (action <= -101) {
+            XCTAssertTrue(basis_editor_fixture(h.instance, -action));
         } else {
             XCTAssertEqual(action, -1);
         }
-        if (step) XCTAssertTrue([h flush]);
+        if (step) XCTAssertEqual([h flush], action != -109);
         [h.view layoutIfNeeded];
         [column layoutIfNeeded];
         XCTAssertTrue(basis_editor_fixture(h.instance, 90));
@@ -114,7 +117,7 @@
         XCTAssertEqual(scroll.bounds.origin.x, 0);
         XCTAssertTrue(CGSizeEqualToSize(scroll.contentSize, column.contentSize));
         XCTAssertTrue(CGRectEqualToRect(column.frame, ((CGRect){CGPointZero, scroll.contentSize})));
-        XCTAssertEqual(column.corrections, 0);
+        if (actions == w1) XCTAssertEqual(column.corrections, 0);
         XCTAssertEqual(column.drags + column.coastSamples + column.coastBatches + column.coastEnds, 0);
         NSMutableArray *rows = [NSMutableArray array];
         NSMutableDictionary *next = [NSMutableDictionary dictionary];
@@ -125,7 +128,7 @@
             [weak addObject:field];
             [self checkField:field host:h offset:EDITOR_ROW + i * EDITOR_STRIDE];
             XCTAssertTrue([field.allTargets containsObject:field]);
-            XCTAssertEqual(field.text.length, 0);
+            XCTAssertLessThanOrEqual(field.text.length, actions == w1 ? 0 : 1);
             XCTAssertFalse(field.isFirstResponder || field.markedTextRange);
             if (!step && !i) {
                 tag = (int)field.tag;
@@ -141,10 +144,12 @@
             XCTAssertEqual([self pixels:box.size.width scale:scale], [self pixels:onScreen.size.width scale:scale]);
             XCTAssertEqual([self pixels:box.size.height scale:scale], [self pixels:onScreen.size.height scale:scale]);
             if (!first && CGRectIntersectsRect(onScreen, h.view.bounds)) first = field.key;
-            [rows addObject:[NSString stringWithFormat:@"%d:%ld:%ld:%ld:%ld:%ld", field.key,
+            NSString *text = actions == w1 ? @"" : [NSString stringWithFormat:@":%d",
+                field.text.length ? [field.text characterAtIndex:0] : 0];
+            [rows addObject:[NSString stringWithFormat:@"%d:%ld:%ld:%ld:%ld:%ld%@", field.key,
                 (long)field.tag, (long)[self pixels:box.origin.y scale:scale],
                 (long)[self pixels:box.size.height scale:scale], (long)[self pixels:box.size.width scale:scale],
-                (long)[self pixels:onScreen.origin.y scale:scale]]];
+                (long)[self pixels:onScreen.origin.y scale:scale], text]];
         }
         XCTAssertEqual(first, [h stat:EDITOR_FIRST]);
         for (BasisEditorField *field in prior.allValues)
@@ -158,8 +163,8 @@
                           @(column.allocations), @(column.reuses), @(rebound), @(column.peak)];
         NSArray *native = @[@(column.layouts), @(column.nativeMeasures), @(column.snapshots),
                             @(column.decisions), @(column.scrolls), @(column.corrections)];
-        NSLog(@"BasisWindow mode=%d scale=%.0f W1 n=%d step=%d action=%d offset=%ld content=%ld,%ld rows=%@ work=%@ stats=%@ native=%@",
-              override ? 2 : 0, scale, n, step, action, (long)[self pixels:scroll.bounds.origin.y scale:scale],
+        NSLog(@"BasisWindow mode=%d scale=%.0f %@ n=%d step=%d action=%d offset=%ld content=%ld,%ld rows=%@ work=%@ stats=%@ native=%@",
+              override ? 2 : 0, scale, name, n, step, action, (long)[self pixels:scroll.bounds.origin.y scale:scale],
               (long)[self pixels:scroll.contentSize.width scale:scale],
               (long)[self pixels:scroll.contentSize.height scale:scale], [rows componentsJoinedByString:@"/"],
               [work componentsJoinedByString:@","], [stats componentsJoinedByString:@","],
@@ -167,20 +172,26 @@
         h.calls = 0;
     }
     // Teardown with both a queued scroll and a pending display link.
-    scroll.contentOffset = CGPointMake(0, 48);
-    XCTAssertTrue(h.scheduled);
+    if (actions == w1) {
+        scroll.contentOffset = CGPointMake(0, 48);
+        XCTAssertTrue(h.scheduled);
+    }
     [self close:h];
     XCTAssertNil(scroll.delegate);
     XCTAssertNil(scroll.superview);
     XCTAssertNil(column.scrollView);
-    NSLog(@"BasisWindow mode=%d scale=%.0f W1Close n=%d clean=1", override ? 2 : 0, scale, n);
+    NSLog(@"BasisWindow mode=%d scale=%.0f %@Close n=%d clean=1", override ? 2 : 0, scale, name, n);
 }
 
 - (void)testWindow {
     NSHashTable *weak = [NSHashTable weakObjectsHashTable];
     for (int i = 0; i < ROWS(window_sizes); ++i) {
         for (int scale = 2; scale >= 0; scale -= 2) @autoreleasepool {
-            [self windowReplay:window_sizes[i] scale:scale weak:weak];
+            int n = window_sizes[i];
+            [self windowReplay:n scale:scale weak:weak name:@"W1" actions:w1 count:ROWS(w1)];
+            [self windowReplay:n scale:scale weak:weak name:@"W2" actions:w2 count:ROWS(w2)];
+            [self windowReplay:n scale:scale weak:weak name:@"W4Head" actions:w4_head count:ROWS(w4_head)];
+            [self windowReplay:n scale:scale weak:weak name:@"W4Batch" actions:w4_batch count:ROWS(w4_batch)];
         }
     }
     NSPredicate *released = [NSPredicate predicateWithBlock:^BOOL(id object, NSDictionary *bindings) {

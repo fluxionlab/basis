@@ -134,6 +134,24 @@ expect_failure 'window stale callback accepted' 1 'unexpected W1 record' \
 sed '/^W1 n=32 step=7 /s/W1 /W9 /' observed.txt > incomplete.txt
 expect_failure 'window unknown frame' 1 'unknown window record' \
     python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^W2 n=32 step=2 /s/offset=222 /offset=122 /' observed.txt > incomplete.txt
+expect_failure 'window lost insertion anchor' 1 'unexpected W2 record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^W2 n=10000 step=4 /s/work=0,0,/work=0,1,/' observed.txt > incomplete.txt
+expect_failure 'window unrelated tail measure' 1 'unexpected W2 record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^W2 n=1000 step=9 /s/:596:/:598:/' observed.txt > incomplete.txt
+expect_failure 'window stale width' 1 'unexpected W2 record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^W4Batch n=32 step=3 /s/:30002/:20057/' observed.txt > incomplete.txt
+expect_failure 'window duplicate leaked text' 1 'unexpected W4Batch record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^W4Batch n=10000 step=5 /s/2:2:/2:9:/' observed.txt > incomplete.txt
+expect_failure 'window replace lost identity' 1 'unexpected W4Batch record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^W4Head n=32 step=2 /d' observed.txt > incomplete.txt
+expect_failure 'window missing head frame' 1 'missing or extra window records' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
 sed '/^PixelEdge .*px=74 /s/keys=1,2,3,4$/keys=1,2,3,4,5/' observed.txt > incomplete.txt
 expect_failure 'window bottom equals row top' 1 'wrong or missing physical edge rows' \
     python3 scripts/check-editor-coverage.py incomplete.txt
@@ -155,6 +173,12 @@ if [[ $(uname -s) == Darwin ]]; then
         python3 scripts/check-editor-coverage.py --ios incomplete.txt
     sed '/^BasisWindow mode=2 .*W1 n=32 step=7 /s/W1 /W9 /' "$ios" > incomplete.txt
     expect_failure 'UIKit unknown frame' 1 'unknown UIKit frame' \
+        python3 scripts/check-editor-coverage.py --ios incomplete.txt
+    sed '/^BasisWindow mode=2 .*W2 n=32 step=5 /s/offset=343 /offset=246 /' "$ios" > incomplete.txt
+    expect_failure 'UIKit lost move anchor' 1 'unexpected W2 record' \
+        python3 scripts/check-editor-coverage.py --ios incomplete.txt
+    sed '/^BasisWindow mode=0 .*W4Batch n=32 step=3 /s/:30002/:20057/' "$ios" > incomplete.txt
+    expect_failure 'UIKit changed refused row' 1 'unexpected W4Batch record' \
         python3 scripts/check-editor-coverage.py --ios incomplete.txt
     sed '/^BasisWindow coast /d' "$ios" > incomplete.txt
     expect_failure 'UIKit missing deceleration' 1 'missing or invalid UIKit deceleration' \

@@ -353,3 +353,17 @@ let window_sizes : Array[Int32] = [32, 1000, 10000]
 /// 3x physical offsets. The fourth row starts at 434 pixels and the
 /// viewport ends at 360 + offset. Exercise both directions.
 let window_edges : Array[Int32] = [73, 74, 75, 74, 73]
+
+///|
+/// Shared window inputs. Nonnegative numbers are half-points, -3 means
+/// scroll to the actual bottom, -101 and below are business writes.
+let w2 : Array[Int32] = [
+  -1, 122, -101, -102, -103, -104, -105, -106, -3, -107, 122, 0,
+]
+
+///|
+/// W4 structural prefixes, without the host failure or handover.
+let w4_head : Array[Int32] = [-1, 240, -101]
+
+///|
+let w4_batch : Array[Int32] = [-1, 122, -108, -109, -110, -111, -112]

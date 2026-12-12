@@ -1,6 +1,8 @@
 ///|
 /// Windowed editors share the keyed list and edit protocol. Supply logical
-/// width and height by key, sampled on list updates. The viewport, prefetch
+/// width and height by key. Supply the item again with RxList::set to
+/// refresh its size even when the text is unchanged. Reordering preserves
+/// the last supplied size. The viewport, prefetch
 /// on both sides and retained editors must fit the 64-control batch limit.
 pub fn Column::windowed_editors(
   self : Column,
@@ -24,7 +26,9 @@ priv struct IndexedEditor {
 priv struct EditorWindow {
   size : (Int32) -> (Double, Double)
   prefetch : Int32
-  mut index : Array[IndexedEditor]
+  index : Array[IndexedEditor]
+  positions : Map[Int32, Int32]
+  mut changed : (Int32, Int32)?
   mut viewport : Double
   mut scale : Double
   mut reported : Double
@@ -48,6 +52,8 @@ fn EditorWindow::new(
     size: config.0,
     prefetch: config.1,
     index: [],
+    positions: {},
+    changed: None,
     viewport: 0,
     scale: 0,
     reported: 0,
@@ -65,18 +71,76 @@ fn EditorWindow::new(
 }
 
 ///|
-/// Keep the last valid projection separate from the producer's patch cursor.
-/// Never sample business data or copy the source array on a scroll event.
+/// Track changed producer positions until the entire projection succeeds.
+/// A duplicate may take more than one batch to repair.
+fn EditorWindow::touch(self : EditorWindow, start : Int32, end : Int32) -> Unit {
+  self.changed = match self.changed {
+    None => Some((start, end))
+    Some((a, b)) => Some((a.min(start), b.max(end)))
+  }
+}
+
+///|
+/// Prefer a surviving successor, then the nearest surviving predecessor.
+/// The old index still has the order and edges seen before this patch.
+fn EditorWindow::anchor(self : EditorWindow) -> Int32? {
+  for i in self.first..<self.index.length() {
+    if self.positions.get(self.index[i].supply.item.key) is Some(next) {
+      return Some(next)
+    }
+  }
+  for i = self.first - 1; i >= 0; i = i - 1 {
+    if self.positions.get(self.index[i].supply.item.key) is Some(next) {
+      return Some(next)
+    }
+  }
+  None
+}
+
+///|
+/// Stage only the affected range. If its total height changes, propagate
+/// cumulative distances through the suffix without resampling those items.
+/// Validate all keys and sizes before touching the accepted projection.
 fn EditorWindow::index_items(
   self : EditorWindow,
   items : Array[EditorSupply],
+  scale : Double,
+  scroll : Bool,
 ) -> Bool {
   guard self.prefetch >= 0 && self.prefetch <= MAX_ROWS else { return false }
+  let n = items.length()
+  let old = self.index.length()
+  let (start, stop) = self.changed.unwrap_or((0, n))
+  let start = start.min(old).min(n)
+  let end = if old != n { n } else { stop.min(n) }
+  let removed_end = if old != n { old } else { end }
+  let positions : Map[Int32, Int32] = Map([])
   let index = []
-  let mut bottom = 0.0
-  for supply in items {
+  let mut bottom = self.edge(start)
+  let mut i = start
+  while i < n {
+    if i >= end && bottom == self.edge(i) {
+      break
+    }
     self.indexed += 1
-    let (width, height) = (self.size)(supply.item.key)
+    let supply = items[i]
+    let key = supply.item.key
+    let prior = self.positions.get(key)
+    guard key > 0 &&
+      supply.item.text.length() <= MAX_UNITS &&
+      !positions.contains(key) else {
+      return false
+    }
+    if prior is Some(j) && i < end && (j < start || j >= removed_end) {
+      return false
+    }
+    let (width, height) = if prior is Some(j) &&
+      physical_equal(self.index[j].supply, supply) {
+      let row = self.index[j]
+      (row.width, row.height)
+    } else {
+      (self.size)(key)
+    }
     guard width > 0 &&
       width.is_finite() &&
       height > 0 &&
@@ -85,9 +149,40 @@ fn EditorWindow::index_items(
       return false
     }
     bottom += height
+    positions[key] = i
     index.push(IndexedEditor::{ supply, width, height, bottom, })
+    i += 1
   }
-  self.index = index
+  for j in start..<removed_end {
+    self.positions.remove(self.index[j].supply.item.key)
+  }
+  for key, j in positions {
+    self.positions[key] = j
+  }
+  let anchor = if scroll || old == 0 { None } else { self.anchor() }
+  let within = editor_pixels(self.offset, scale) -
+    editor_pixels(self.edge(self.first), scale)
+  for j, item in index {
+    if start + j < old {
+      self.index[start + j] = item
+    } else {
+      self.index.push(item)
+    }
+  }
+  if n < old {
+    self.index.truncate(n)
+  }
+  self.changed = None
+  if !scroll {
+    self.offset = match anchor {
+      Some(j) => {
+        let top = editor_pixels(self.edge(j), scale)
+        let last = editor_pixels(self.edge(j + 1), scale) - 1
+        (top + within).min(last).max(top) / scale
+      }
+      None => 0
+    }
+  }
   true
 }
 
@@ -120,7 +215,9 @@ fn EditorWindow::select(
   scale : Double,
 ) -> Array[EditorSupply]? {
   let n = self.index.length()
-  self.offset = self.offset.min((self.edge(n) - viewport).max(0.0))
+  let extent = editor_pixels(self.edge(n), scale) / scale
+  let height = editor_pixels(viewport, scale) / scale
+  self.offset = self.offset.min((extent - height).max(0.0))
   let top = editor_pixels(self.offset, scale)
   let bottom = top + editor_pixels(viewport, scale)
   fn boundary(i : Int32) -> Double {
@@ -214,7 +311,9 @@ fn EditorList::slide(
   app : App,
   window : EditorWindow,
 ) -> Bool {
-  guard window.select(app.height, app.scale) is Some(items) else { return false }
+  guard window.select(app.height, app.scale) is Some(items) else {
+    return false
+  }
   // Release departing owners before allocating entrants. Confirmed controls
   // still live in the host and keep their own tags until the batch commits.
   let keep : Map[Int32, Bool] = Map([])

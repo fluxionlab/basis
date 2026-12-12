@@ -1,4 +1,29 @@
 ///|
+/// Test-only business state. Match a replay to its size callback (multiple
+/// hosts may coexist) and drop the registration on owner disposal.
+priv struct WindowFixture {
+  count : Int32
+  mut accepted : Array[Int32]
+  sizes : Map[Int32, (Double, Double)]
+}
+
+///|
+let window_fixtures : Array[((Int32) -> (Double, Double), WindowFixture)] = []
+
+///|
+fn window_fixture(list : EditorList) -> WindowFixture {
+  window_fixtures
+  .iter()
+  .find_first(f => physical_equal(f.0, list.window.unwrap().size))
+  .unwrap().1
+}
+
+///|
+fn WindowFixture::size(self : WindowFixture, key : Int32) -> (Double, Double) {
+  self.sizes.get(key).unwrap_or((320.0, if key % 2 == 1 { 48.0 } else { 48.5 }))
+}
+
+///|
 /// Also compiled into the native test entry, never into the public app.
 /// These are application writes to the actual RxList, not wire opcodes.
 fn editor_fixture_root(rt : @delta.Runtime, mode : Int32) -> Column {
@@ -14,9 +39,18 @@ fn editor_fixture_root(rt : @delta.Runtime, mode : Int32) -> Column {
         rt,
         Array::makei(mode, i => EditorItem::{ key: i + 1, text: "", }),
       )
-      column()..windowed_editors(items, key => {
-        (320.0, if key % 2 == 1 { 48.0 } else { 48.5 })
+      let fixture = WindowFixture::{ count: mode, accepted: [], sizes: {}, }
+      let size = fn(key) { fixture.size(key) }
+      window_fixtures.push((size, fixture))
+      rt.on_cleanup(() => {
+        for i, f in window_fixtures {
+          if physical_equal(f.1, fixture) {
+            ignore(window_fixtures.remove(i))
+            break
+          }
+        }
       })
+      column()..windowed_editors(items, size)
     }
     _ => abort("unknown editor fixture")
   }
@@ -31,6 +65,49 @@ fn editor_fixture_action(app : App, action : Int32) -> Bool {
   let z : EditorItem = { key: 90, text: "Z", }
   match action {
     90 => return check_window_layout(app, list)
+    101..<=112 => {
+      let fixture = window_fixture(list)
+      let n = fixture.count
+      let blank = fn(key) { EditorItem::{ key, text: "", } }
+      match action {
+        101 => {
+          fixture.sizes[n + 1] = (320, 50)
+          items.unshift(blank(n + 1))
+        }
+        102 | 103 | 107 => {
+          let (index, key, size) : (Int32, Int32, (Double, Double)) = match
+            action {
+            102 => (0, n + 1, (320, 62))
+            103 => (n, n, (299, 48.5))
+            _ => (n - 1, n - 1, (298, 48))
+          }
+          guard items.peek_at(index) == Some(blank(key)) else { return false }
+          fixture.sizes[key] = size
+          items.set(index, blank(key))
+        }
+        104 => items.reposition(n, 2)
+        105 => items.reposition(3, n / 2)
+        106 => return items.splice(n / 2, 1) == [blank(2)]
+        108 =>
+          app.rt.batch(() => {
+            items.set(1, { key: 2, text: "甲", })
+            items.set(3, blank(n + 1))
+            ignore(items.splice(4, 1, inserted=[blank(n + 2)]))
+            items.reposition(n - 1, 0)
+          })
+        109 => items.set(3, blank(2))
+        110 => items.set(3, { key: 3, text: "乙", })
+        111 =>
+          items.replace_data([
+            { key: 3, text: "乙", },
+            { key: 2, text: "甲", },
+            blank(n + 3),
+            blank(1),
+          ])
+        112 => items.clear()
+        _ => return false
+      }
+    }
     5 => items.set(1, { key: 65, text: "甲", })
     6 => items.set(0, b)
     7 => return app.editor_branch(Some(z))
@@ -206,12 +283,23 @@ fn check_window_layout(app : App, list : EditorList) -> Bool {
       list.frames.get(tag) is Some(box) else {
       return false
     }
-    box.rect == frame.rect() && box.content == frame.content_size()
+    let content = frame.content_size()
+    let expected = if tag == 0 {
+      @layout.Size::new(
+        (content.width() * app.scale).round() / app.scale,
+        (content.height() * app.scale).round() / app.scale,
+      )
+    } else {
+      content
+    }
+    box.rect == frame.rect() && box.content == expected
   }
   guard check(root, 0) && list.rows.iter().all(row => check(row.node, row.tag)) else {
     return false
   }
-  if list.source.peek_length() != 32 {
+  let fixture = window_fixture(list)
+  guard window.positions.length() == window.index.length() else { return false }
+  if fixture.count != 32 {
     return true
   }
   let rt = @delta.Runtime::new()
@@ -222,12 +310,26 @@ fn check_window_layout(app : App, list : EditorList) -> Bool {
     style=@layout.flex_column().with_size(@layout.px(320), @layout.px(120)),
   )
   let items = list.source.peek_array()
-  let nodes = items.map(item => {
-    let h = if item.key % 2 == 0 { 48.5 } else { 48.0 }
+  // During a rejected duplicate the live source has advanced but the accepted
+  // order is unchanged. Use the last unique keys for the cold layout.
+  let incoming = items.map(item => item.key)
+  let seen : Map[Int32, Bool] = Map([])
+  for key in incoming {
+    seen[key] = true
+  }
+  if seen.length() == incoming.length() {
+    fixture.accepted = incoming
+  }
+  let keys = fixture.accepted
+  guard keys == window.index.map(item => item.supply.item.key) else {
+    return false
+  }
+  let nodes = keys.map(key => {
+    let (w, h) = fixture.size(key)
     full.create_node(
       owner~,
       style=@layout.block_style()
-        .with_size(@layout.px(320), @layout.px(h))
+        .with_size(@layout.px(w), @layout.px(h))
         .with_flex_shrink(0),
     )
   })
@@ -240,7 +342,12 @@ fn check_window_layout(app : App, list : EditorList) -> Bool {
     a.rect() == b.rect() && a.content_size() == b.content_size()
   }
   let equal = same(root, column) &&
-    list.rows.iter().all(row => same(row.node, nodes[row.key - 1]))
+    list.rows
+    .iter()
+    .all(row => {
+      guard keys.search(row.key) is Some(i) else { return false }
+      same(row.node, nodes[i])
+    })
   owner.dispose()
   equal &&
   measure.measure_calls() == 0 &&

@@ -86,10 +86,16 @@ source, lines, blocks = definitions('src/app/editor_window.mbt', 'IndexedEditor'
 bottom = location('IndexedEditor', r'  (bottom) : Double')
 distance = location(edge, r'fn EditorWindow::(edge)\(.*')
 boundary = location(select, r'  fn (boundary)\(.*')
+update = 'EditorWindow::index_items'
 expected_edges = [
     (bottom, [('EditorWindow::index_items', 'index.push(IndexedEditor::{ supply, width, height, bottom, })'),
               (edge, 'self.index[i - 1].bottom')]),
-    (distance, [(select, 'self.offset = self.offset.min((self.edge(n) - viewport).max(0.0))'),
+    (distance, [(update, 'let mut bottom = self.edge(start)'),
+                (update, 'if i >= end && bottom == self.edge(i) {'),
+                (update, 'editor_pixels(self.edge(self.first), scale)'),
+                (update, 'let top = editor_pixels(self.edge(j), scale)'),
+                (update, 'let last = editor_pixels(self.edge(j + 1), scale) - 1'),
+                (select, 'let extent = editor_pixels(self.edge(n), scale) / scale'),
                 (select, 'editor_pixels(self.edge(i), scale)'),
                 (gaps, 'if self.start > 0 && !gap(self.edge(self.start)) {'),
                 (gaps, '!gap(self.edge(self.index.length()) - self.edge(self.limit)) {'),

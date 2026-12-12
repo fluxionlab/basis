@@ -261,35 +261,58 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
       match patch {
         Reorder(info) => {
           self.reorders += 1
+          if self.window is Some(window) && info.affected_range is Some((a, b)) {
+            window.touch(a, b + 1)
+          }
           info.apply_to_array(self.cursor)
         }
         Splice(start~, delete_count~, inserted~, ..) => {
           self.splices += 1
-          let next = self.cursor[:start].to_owned()
-          next.append(inserted.map(supply))
-          next.append(self.cursor[start + delete_count:].to_owned())
-          self.cursor = next
+          let tail = start + delete_count
+          let after = start + inserted.length()
+          if self.window is Some(window) {
+            window.touch(start, if tail == after { after } else { 2147483647 })
+          }
+          if tail != after {
+            let suffix = self.cursor[tail:].to_owned()
+            self.cursor.truncate(start)
+            self.cursor.append(inserted.map(supply))
+            self.cursor.append(suffix)
+          } else {
+            for i, item in inserted {
+              self.cursor[start + i] = supply(item)
+            }
+          }
         }
         SetAt(index~, new_value~, ..) => {
           self.sets += 1
+          if self.window is Some(window) {
+            window.touch(index, index + 1)
+          }
           self.cursor[index] = supply(new_value)
         }
         ReplaceAll(new_items~, ..) => {
           self.replaces += 1
+          if self.window is Some(window) {
+            window.touch(0, 2147483647)
+          }
           self.cursor = new_items.map(supply)
         }
         Clear(..) => {
           self.clears += 1
+          if self.window is Some(window) {
+            window.touch(0, 2147483647)
+          }
           self.cursor.clear()
         }
       }
     }
-    if !self.project(app) {
+    if !self.project(app, scroll~) {
       ok = false
     }
   }
   if self.patches.is_empty() && self.branch_dirty {
-    ok = self.project(app)
+    ok = self.project(app, scroll~)
   } else if self.patches.is_empty() &&
     self.window is Some(window) &&
     (scroll || window.viewport != app.height || window.scale != app.scale) {
@@ -340,7 +363,11 @@ fn valid_items(items : Array[EditorSupply]) -> Bool {
 }
 
 ///|
-fn EditorList::project(self : EditorList, app : App) -> Bool {
+fn EditorList::project(
+  self : EditorList,
+  app : App,
+  scroll~ : Bool = false,
+) -> Bool {
   let items = if self.branch is Some(_) {
     self.cursor.copy()
   } else {
@@ -349,14 +376,19 @@ fn EditorList::project(self : EditorList, app : App) -> Bool {
   if self.branch is Some(item) {
     items.push(item)
   }
-  guard (self.window is Some(_) || items.length() <= MAX_ROWS) &&
-    valid_items(items) else {
+  if self.window is Some(window) {
+    if self.branch_dirty {
+      window.touch(self.cursor.length(), items.length())
+    }
+    guard window.index_items(items, app.scale, scroll) else {
+      self.refused += 1
+      return false
+    }
+    return self.slide(app, window)
+  }
+  guard items.length() <= MAX_ROWS && valid_items(items) else {
     self.refused += 1
     return false
-  }
-  if self.window is Some(window) {
-    guard window.index_items(items) else { return false }
-    return self.slide(app, window)
   }
   self.reconcile(app, items)
 }
@@ -603,6 +635,22 @@ fn EditorList::flush(
       self.frames[user_tag.to_int()] = {
         rect: frame.rect(),
         content: frame.content_size(),
+      }
+    }
+    // Layout rounds the rect but retains logical content_size. Align the
+    // scroll extent with the absolute end edge, including density changes
+    // that do not emit a new root patch.
+    if self.window is Some(_) {
+      guard app.tree.committed_frame(app.nodes[0]) is Some(root) else {
+        return false
+      }
+      let content = root.content_size()
+      self.frames[0] = {
+        rect: root.rect(),
+        content: @layout.Size::new(
+          editor_pixels(content.width(), app.scale) / app.scale,
+          editor_pixels(content.height(), app.scale) / app.scale,
+        ),
       }
     }
     app.dirty = false
