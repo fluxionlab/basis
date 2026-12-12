@@ -1,0 +1,194 @@
+c5 supplementary tests from 516a7dc, in a separate git archive under the acceptance clone _build/mixed.
+Memory. After ensure-deps, added the test below as src/app/accept5_wbtest.mbt. Ran moon test --target TARGET ./src/app/accept5_wbtest.mbt -v in order native, js, wasm-gc. All exited 0.
+///|
+test "article after rejected scale+keyboard with focus, then restore" {
+  for density in [2.0, 2.625, 3.0] {
+    for new_scale in [500, 1250, 1500, 1501, 1875, 2250, 3000, 4000] {
+      let app = mount(article, 17, 390, 844, density).unwrap()
+      let host = Memory::new(app, (_, size) => (size * 4, size * 1.5, size))
+      assert_true(app.editor_viewport(390, 844, density, 0, 47, 0, 34, 0))
+      assert_true(host.tick())
+      let row = host.editor_at(13).unwrap()
+      assert_true(host.edit(Snapshot(row.tag, {
+        ..row.edit, focused: true, text: "行14·5好", start: 6, end: 6, version: 1,
+      })))
+      let previous = host.shown
+      assert_true(host.edit(FontScale(1000)) && host.edit(FontScale(new_scale)))
+      assert_true(app.editor_viewport(390, 844, density, 0, 47, 0, 30, 300))
+      assert_false(app.flush(host, _ => false))
+      assert_eq(host.shown, previous)
+      for scale in [new_scale, 1000] {
+        if scale == 1000 {
+          assert_true(host.edit(FontScale(1000)))
+          assert_true(app.editor_viewport(390, 844, density, 0, 47, 0, 34, 0))
+        }
+        assert_true(host.tick())
+        assert_eq(host.toolbar.unwrap().permille,scale)
+        let box = host.column.unwrap().rect
+        let offset=host.offset.unwrap()
+        let frame = row.rect()
+        println("density=\{density} size=\{scale} range=\{offset}..\{offset+box.height()} row=\{frame.y()}..\{frame.y()+frame.height()}")
+        assert_true(physical_equal(row,host.editors[row.tag]) && row.edit.focused && row.edit.start==6 && row.edit.end==6 && row.edit.text=="行14·5好")
+        assert_true(frame.y() >= offset - 0.001 && frame.y()+frame.height() <= offset+box.height()+0.001)
+        let base=host.base
+        let measured=host.measured
+        assert_true(host.tick())
+        assert_eq(base,host.base)
+        assert_eq(measured,host.measured)
+      }
+      assert_true(host.close() && host.is_drained())
+    }
+  }
+}
+Observed ranges in logical points. The range for each density and scale includes the focused row.
+density=2 size=500 range=223..672 row=624..672
+density=2 size=1000 range=223..938 row=624..672
+density=2 size=1250 range=223..672 row=624..672
+density=2 size=1000 range=223..938 row=624..672
+density=2 size=1500 range=223..672 row=624..672
+density=2 size=1000 range=223..938 row=624..672
+density=2 size=1501 range=223.5..672.5 row=624.5..672.5
+density=2 size=1000 range=223.5..938.5 row=624..672
+density=2 size=1875 range=403..840 row=780..840
+density=2 size=1000 range=331..1046 row=624..672
+density=2 size=2250 range=583..1008 row=936..1008
+density=2 size=1000 range=391..1106 row=624..672
+density=2 size=3000 range=943..1344 row=1248..1344
+density=2 size=1000 range=479.5..1194.5 row=624..672
+density=2 size=4000 range=1423..1792 row=1664..1792
+density=2 size=1000 range=543..1258 row=624..672
+density=2.625 size=500 range=222.85714285714286..672 row=624..672
+density=2.625 size=1000 range=222.85714285714286..937.9047619047619 row=624..672
+density=2.625 size=1250 range=222.85714285714286..672 row=624..672
+density=2.625 size=1000 range=222.85714285714286..937.9047619047619 row=624..672
+density=2.625 size=1500 range=222.85714285714286..672 row=624..672
+density=2.625 size=1000 range=222.85714285714286..937.9047619047619 row=624..672
+density=2.625 size=1501 range=223.23809523809524..672.3809523809524 row=624.3809523809524..672.3809523809524
+density=2.625 size=1000 range=223.23809523809524..938.2857142857142 row=624..672
+density=2.625 size=1875 range=403.04761904761904..840 row=780.1904761904761..840
+density=2.625 size=1000 range=331.04761904761904..1046.095238095238 row=624..672
+density=2.625 size=2250 range=582.8571428571429..1008 row=936..1008
+density=2.625 size=1000 range=390.85714285714283..1105.904761904762 row=624..672
+density=2.625 size=3000 range=942.8571428571429..1344 row=1248..1344
+density=2.625 size=1000 range=479.6190476190476..1194.6666666666665 row=624..672
+density=2.625 size=4000 range=1422.857142857143..1792 row=1664..1792
+density=2.625 size=1000 range=542.8571428571429..1257.904761904762 row=624..672
+density=3 size=500 range=223..672 row=624..672
+density=3 size=1000 range=223..938 row=624..672
+density=3 size=1250 range=223..672 row=624..672
+density=3 size=1000 range=223..938 row=624..672
+density=3 size=1500 range=223..672 row=624..672
+density=3 size=1000 range=223..938 row=624..672
+density=3 size=1501 range=223.33333333333334..672.3333333333334 row=624.3333333333334..672.3333333333334
+density=3 size=1000 range=223.33333333333334..938.3333333333334 row=624..672
+density=3 size=1875 range=403..840 row=780..840
+density=3 size=1000 range=331..1046 row=624..672
+density=3 size=2250 range=583..1008 row=936..1008
+density=3 size=1000 range=391..1106 row=624..672
+density=3 size=3000 range=943..1344 row=1248..1344
+density=3 size=1000 range=479.6666666666667..1194.6666666666667 row=624..672
+density=3 size=4000 range=1423..1792 row=1664..1792
+density=3 size=1000 range=543..1258 row=624..672
+Total tests: 1, passed: 1, failed: 0.
+Total tests: 1, passed: 1, failed: 0.
+Total tests: 1, passed: 1, failed: 0.
+UIKit. Inserted this test before testAdaptiveWindow in the isolated EditorTests.m. Used the G build of _build/hosts/editor/button_native.c and scripts/test-ios.sh 3 simulator compile flags. Ran xcodebuild with -only-testing:BasisTests/EditorTests/testAcceptFiveArticle. Exited 0, 1 of 1 passed, no runtime warnings. Log from xcresulttool get log --type action, sorted by size below.
+- (void)testAcceptFiveArticle {
+    XCTAssertTrue(basis_editor_fixture(0, 7));
+    FaultEditors *h = [FaultEditors new];
+    h.view.traitOverrides.displayScale = 2;
+    h.view.traitOverrides.userInterfaceStyle = UIUserInterfaceStyleLight;
+    h.editorSafeArea = UIEdgeInsetsMake(47, 0, 34, 0);
+    h.controlledFont = 1000;
+    h.view.frame = CGRectMake(0, 0, 390, 844);
+    [h beginAppearanceTransition:YES animated:NO];
+    [self.window addSubview:h.view];
+    [h endAppearanceTransition];
+    BasisEditorField *row = h.editors.subviews[13];
+    XCTAssertEqual(row.key,14);
+    XCTAssertTrue([row becomeFirstResponder]);
+    UITextPosition *end = row.endOfDocument;
+    row.selectedTextRange = [row textRangeFromPosition:end toPosition:end];
+    [row insertText:@"好"];
+    Paragraph *initial = h.sharedTitle;
+    h.editorSafeArea = UIEdgeInsetsMake(47,0,30,0);
+    h.editorKeyboardOverlap = 300;
+    h.controlledFont = 1250;
+    h.reject = YES;
+    XCTAssertFalse([h flush]);
+    XCTAssertEqual(h.sharedTitle,initial);
+    XCTAssertEqual(row.font.pointSize,16);
+    h.reject = NO;
+    for (NSNumber *next in @[@1250, @2250, @1000]) {
+        h.controlledFont = next.intValue;
+        XCTAssertTrue([h flush]);
+        [h.view layoutIfNeeded];
+        CGRect actual = [row convertRect:row.bounds toView:h.view];
+        CGRect viewport = h.editors.scrollView.frame;
+        NSLog(@"A3 mixed key=%d size=%f title=%f row=%@ viewport=%@ focus=%d range=%d,%d",
+            row.key,row.font.pointSize,h.sharedTitle.size,NSStringFromCGRect(actual),NSStringFromCGRect(viewport),
+            row.isFirstResponder,row.snapshot.start,row.snapshot.end);
+        XCTAssertTrue(CGRectContainsRect(viewport,actual));
+        XCTAssertTrue(row.isFirstResponder);
+        XCTAssertEqual(row.snapshot.start,6);
+        XCTAssertEqual(row.snapshot.end,6);
+        XCTAssertEqualObjects(row.text,@"行14·5好");
+        XCTAssertEqual(row.font.pointSize,16.0*next.intValue/1000);
+        XCTAssertEqual(h.sharedTitle.size,row.font.pointSize);
+        XCTAssertTrue([h.view.accessibilityElements containsObject:row]);
+        for (BasisEditorField *field in h.editors.subviews) XCTAssertEqual(field.font.pointSize,row.font.pointSize);
+    }
+    [self close:h];
+    XCTAssertEqual(h.paragraphCount,0);
+}
+A3 mixed key=14 size=16.000000 title=16.000000 row={{0, 328}, {390, 48}} viewport={{0, 95}, {390, 449}} focus=1 range=6,6
+A3 mixed key=14 size=20.000000 title=20.000000 row={{0, 496}, {390, 48}} viewport={{0, 95}, {390, 449}} focus=1 range=6,6
+A3 mixed key=14 size=36.000000 title=36.000000 row={{0, 472}, {390, 72}} viewport={{0, 119}, {390, 425}} focus=1 range=6,6
+      "passedTests" : 1,
+      "skippedTests" : 0,
+  "passedTests" : 1,
+  "result" : "Passed",
+  "skippedTests" : 0,
+  "totalTestCount" : 1
+Independent executable mutations in the isolated archive, then restoration.
+from pathlib import Path
+from subprocess import run
+for name,file,old,new in [
+    ('swapped title weight','rich_title.mbt','end: 3, size: 18, bold: true','end: 3, size: 18, bold: false'),
+    ('unchanged text measurement','adaptive_wbtest.mbt','assert_true(tree.invalidate_text_measurement(text))','assert_true(tree.committed_frame(text) is Some(_))'),
+    ('misaligned peer','adaptive_wbtest.mbt','if text == "peer" { 14.0 }','if text == "peer" { 14.5 }'),
+    ('drop the upper font scale boundary','editor_protocol.mbt','arg <= 4000','arg < 4000'),
+    ('accept zero-sized runs','rich_title.mbt','run.size > 0','run.size >= 0'),
+]:
+    source = Path('src/app')/file
+    orig = source.read_text()
+    assert orig.count(old)==1
+    try:
+        source.write_text(orig.replace(old,new))
+        r=run(['moon','test','--target','native','./src/app/adaptive_wbtest.mbt','-v'],capture_output=True,text=True)
+        print(name, "exit",r.returncode)
+        for ln in (r.stdout+r.stderr).splitlines():
+            if 'failed' in ln or 'FAILED' in ln or 'Error' in ln: print(ln[:220])
+        assert r.returncode and 'Total tests: 9,' in r.stdout+r.stderr, (r.stdout+r.stderr)[-800:]
+    finally:
+        source.write_text(orig)
+r=run(['moon','test','--target','native','./src/app/adaptive_wbtest.mbt','-v'],capture_output=True,text=True)
+assert not r.returncode
+print("restored",r.returncode,[ln for ln in (r.stdout+r.stderr).splitlines() if 'Total tests:' in ln])
+swapped title weight exit 2
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:381 ("A3 article title, native edit scale and confirmation") failed: src/app/adaptive_wbtest.mbt:389:3-392:4@fluxionlab/basis FAILED: `<Bytes:
+Total tests: 9, passed: 8, failed: 1.
+unchanged text measurement exit 2
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:623 ("A3 fixed text propagates its baseline through a wrapper") failed: src/app/adaptive_wbtest.mbt:596:5-596:32@fluxionlab/basis FAILED: `4 != -4`
+Total tests: 9, passed: 8, failed: 1.
+misaligned peer exit 2
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:623 ("A3 fixed text propagates its baseline through a wrapper") failed: src/app/adaptive_wbtest.mbt:596:5-596:32@fluxionlab/basis FAILED: `4.5 != 4`
+Total tests: 9, passed: 8, failed: 1.
+drop the upper font scale boundary exit 2
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:476 ("A3 UTF-16 run and scale boundaries") failed: src/app/adaptive_wbtest.mbt:531:5-531:50@fluxionlab/basis FAILED: `false` is not true
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:628 ("A3 large type reserves vertical space through reconnect and restore") failed: src/app/adaptive_wbtest.mbt:631:3-631:63@fluxionlab/basis FAILED: `false` is not true
+Total tests: 9, passed: 7, failed: 2.
+accept zero-sized runs exit 2
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:476 ("A3 UTF-16 run and scale boundaries") failed: src/app/adaptive_wbtest.mbt:494:5-494:54@fluxionlab/basis FAILED: `false` is not true
+Total tests: 9, passed: 8, failed: 1.
+restored 0 ['Total tests: 9, passed: 9, failed: 0.']

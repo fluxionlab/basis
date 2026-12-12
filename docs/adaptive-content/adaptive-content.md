@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 1/3
-cycle: 4/13
+cycle: 5/13
 current-milestone: M-02
 milestones: 1/3
 risks: 3/6
-progress: A3–4达标组(up): 0, 1, 1, 1, 2 || 0
+progress: A3–4达标组(up): 0, 1, 1, 1, 2 || 0, 1
 reentries: 0
-next-step: M-02 S3 在同页完成 A3 多样式标题、字体回退和动态字号拒收重试，核对同尺寸基线失效、祖先与兄弟冷解及跨宿主回放，保持 G 和 K1
+next-step: M-02 S4 同页完成 A4 采纳、绘制复用、系统编辑排版和换池退出，核对延后绘制持有、拒收重试及无下一帧清理，复验 G、K1、K2 与 R-04
 ```
 
 # Q-05 图文编辑页
