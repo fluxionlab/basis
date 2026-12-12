@@ -92,6 +92,8 @@ def traces(value):
                     print(line[line.index("Basis trace "):])
                 elif "Handover path=" in line:
                     print(line[line.index("Handover path="):])
+                elif "PixelEdge " in line:
+                    print(line[line.index("PixelEdge "):])
                 elif "BasisWindow " in line:
                     print(line[line.index("BasisWindow "):])
                 elif "BasisEditor " in line:

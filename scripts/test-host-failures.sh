@@ -134,6 +134,13 @@ expect_failure 'window stale callback accepted' 1 'unexpected W1 record' \
 sed '/^W1 n=32 step=7 /s/W1 /W9 /' observed.txt > incomplete.txt
 expect_failure 'window unknown frame' 1 'unknown window record' \
     python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^PixelEdge .*px=74 /s/keys=1,2,3,4$/keys=1,2,3,4,5/' observed.txt > incomplete.txt
+expect_failure 'window bottom equals row top' 1 'wrong or missing physical edge rows' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+cp src/app/editor_window.mbt original-window.mbt
+sed 's/boundary(end) < bottom/self.edge(end) < self.offset + viewport/' original-window.mbt > src/app/editor_window.mbt
+expect_failure 'raw window edge bypass' 1 'Unknown window edge use' python3 scripts/check-editor-writer.py
+mv original-window.mbt src/app/editor_window.mbt
 if [[ $(uname -s) == Darwin ]]; then
     # Qualify both the controlled density and the simulator's native scale.
     ios=../hosts/editor/ios.txt

@@ -214,6 +214,39 @@
     [self close:h];
 }
 
+- (void)testPixelEdges {
+    NSUInteger mismatches = 0;
+    for (int i = 0; i < ROWS(window_sizes); ++i) {
+        int n = window_sizes[i];
+        XCTAssertTrue(basis_editor_fixture(0, n));
+        FaultEditors *h = [self mount:nil scale:3];
+        UIScrollView *scroll = h.editors.scrollView;
+        XCTAssertEqual(scroll.traitCollection.displayScale, 3);
+        for (int j = 0; j < ROWS(window_edges); ++j) {
+            int px = window_edges[j];
+            scroll.contentOffset = CGPointMake(0, px / 3.);
+            XCTAssertTrue([h flush]);
+            [h.view layoutIfNeeded];
+            XCTAssertTrue(basis_editor_fixture(h.instance, 90));
+            XCTAssertEqual([self pixels:scroll.bounds.origin.y scale:3], px);
+            NSArray *fields = h.editors.subviews;
+            NSMutableArray *keys = [NSMutableArray array];
+            for (BasisEditorField *field in fields) {
+                [keys addObject:@(field.key)];
+                XCTAssertEqual(field.key, keys.count);
+            }
+            BasisEditorField *fourth = fields[3];
+            CGRect screen = [fourth convertRect:fourth.bounds toView:h.view];
+            NSInteger y = [self pixels:screen.origin.y scale:3];
+            XCTAssertEqual(y, 434 - px);
+            NSLog(@"PixelEdge n=%d px=%d y4=%ld keys=%@", n, px, (long)y, [keys componentsJoinedByString:@","]);
+            if (fields.count != 4 + (y < 360)) ++mismatches;
+        }
+        [self close:h];
+    }
+    XCTAssertEqual(mismatches, 0);
+}
+
 - (void)testWindowBounds {
     XCTAssertTrue(basis_editor_fixture(0, 32));
     FaultEditors *h = [self mount:nil];

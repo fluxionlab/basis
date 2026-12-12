@@ -292,7 +292,7 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
     ok = self.project(app)
   } else if self.patches.is_empty() &&
     self.window is Some(window) &&
-    (scroll || window.viewport != app.height) {
+    (scroll || window.viewport != app.height || window.scale != app.scale) {
     ok = self.slide(app, window)
   }
   // A duplicate alone is a refused input, not a rejected host submission.

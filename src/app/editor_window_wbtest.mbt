@@ -165,3 +165,96 @@ test "window bounds and malformed scroll sources" {
     )
   }
 }
+
+///|
+test "pixel edges at the viewport bottom" {
+  let mut mismatches = 0
+  for n in window_sizes {
+    let app = mount(rt => editor_fixture_root(rt, n), 17, 320, 120, 3).unwrap()
+    let host = Memory::new(app, (_, _) => abort("unexpected measure"))
+    assert_true(host.tick())
+    for px in window_edges {
+      assert_true(host.edit(Scroll(px.to_double() / 3)) && host.tick())
+      assert_true(editor_fixture_action(app, 90))
+      let keys = host.order.map(tag => host.editors[tag].key)
+      let y = (host.editor_at(3).unwrap().rect().y() * 3).round().to_int() - px
+      assert_eq(y, 434 - px)
+      let order = keys.map(key => key.to_string()).join(",")
+      println("PixelEdge n=\{n} px=\{px} y4=\{y} keys=\{order}")
+      if keys != (if y < 360 { [1, 2, 3, 4, 5] } else { [1, 2, 3, 4] }) {
+        mismatches += 1
+      }
+    }
+    assert_true(host.close() && host.is_drained())
+  }
+  assert_eq(mismatches, 0)
+}
+
+///|
+/// Scan the entire short list and the same prefix of each large list.
+/// This integer reference does not call the window or layout snap helpers.
+test "pixel edges at both ends in both scroll directions" {
+  let mut discrepancies = 0
+  for n in window_sizes {
+    for s in [2, 3] {
+      let scale = s.to_double()
+      let app = mount(rt => editor_fixture_root(rt, n), 17, 320, 120, scale).unwrap()
+      let host = Memory::new(app, (_, _) => abort("unexpected measure"))
+      assert_true(host.tick())
+      let last = 1424 * s
+      let mut wrong_first = 0
+      let mut wrong_set = 0
+      for step in 0..<=(2 * last) {
+        let px = if step <= last { step } else { 2 * last - step }
+        assert_true(host.edit(Scroll(px.to_double() / scale)) && host.tick())
+        let mut first = 0
+        let mut end = 0
+        let mut top = 0
+        let mut half = 0
+        for key in 1..<=n {
+          if top >= px + 120 * s { break }
+          half += if key % 2 == 1 { 96 } else { 97 }
+          let bottom = (half * s + 1) / 2
+          if bottom > px {
+            if first == 0 { first = key }
+            end = key
+          }
+          top = bottom
+        }
+        let start = (first - 1).max(1)
+        let limit = (end + 1).min(n)
+        if first != app.stat(40) { wrong_first += 1 }
+        let mut matching = host.order.length() == limit - start + 1 &&
+          host.editors.length() == host.order.length()
+        for i, tag in host.order {
+          if host.editors[tag].key != start + i { matching = false }
+        }
+        if !matching { wrong_set += 1 }
+        if step == 0 || px == last || px == 74 {
+          assert_true(editor_fixture_action(app, 90))
+        }
+      }
+      println("PixelMatrix n=\{n} scale=\{s} positions=\{last * 2 + 1} wrongFirst=\{wrong_first} wrongSet=\{wrong_set}")
+      discrepancies += wrong_first + wrong_set
+      assert_eq(app.stat(34), n)
+      assert_eq(host.measured, 0)
+      assert_true(host.close() && host.is_drained())
+    }
+  }
+  assert_eq(discrepancies, 0)
+}
+
+///|
+test "pixel edges reproject on a scale change without another scroll" {
+  let app = mount(rt => editor_fixture_root(rt, 32), 17, 320, 120, 3).unwrap()
+  let host = Memory::new(app, (_, _) => abort("unexpected measure"))
+  assert_true(host.tick())
+  assert_true(host.edit(Scroll(289.0 / 3)) && host.tick())
+  assert_eq(app.stat(40), 2)
+  assert_true(host.resize(320, 120, 2) && host.tick())
+  assert_eq(app.stat(40), 3)
+  assert_true(editor_fixture_action(app, 90))
+  assert_true(host.resize(320, 120, 3) && host.tick())
+  assert_eq(app.stat(40), 2)
+  assert_true(host.close() && host.is_drained())
+}

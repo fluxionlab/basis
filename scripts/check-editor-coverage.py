@@ -415,6 +415,17 @@ def check_window(log, native, ios_scale=None):
               f'allocations={allocated} recycled={recycled} probes={probes} projected={projected}')
 
 
+def check_edges(log):
+    # The fourth row starts at (48 + 48.5 + 48) * 3 = 433.5,
+    # snapped up to 434. Equality at the viewport bottom is not visible.
+    rows = [line for line in log.splitlines() if line.startswith('PixelEdge')]
+    expected = [f'PixelEdge n={n} px={px} y4={434-px} keys=1,2,3,4' + (',5' if px > 74 else '')
+                for n in (32, 1000, 10000) for px in (73, 74, 75, 74, 73)]
+    if rows != expected:
+        fail(f'wrong or missing physical edge rows {rows}', len(rows) != len(expected))
+    print(f'PixelEdge passed={len(rows)} failed=0 unknown=0')
+
+
 def check(log):
     native, patches = population()
     for line in log.splitlines():
@@ -440,6 +451,7 @@ def check(log):
             fail(f'unexpected E1 record {actual!r}, expected {reference!r}')
     print('K1 E1 passed=18 failed=0 unknown=0')
     check_window(log, native)
+    check_edges(log)
     for name, members in native.items():
         print(f'K2 {name} passed={len(members)} failed=0 unknown=0', *members)
     check_batches(log, patches)
@@ -470,6 +482,7 @@ def check_ios(log):
         if not frames:
             fail(f'missing UIKit mode {mode}', True)
         check_window('\n'.join(frames), native, scales[mode])
+    check_edges(log)
     gesture = re.fullmatch(r'BasisWindow coast 1 (\d+) (\d+) 1 (\d+) 0 (\d+) (\d+\.\d+)', '\n'.join(coast))
     if not gesture:
         fail(f'missing or invalid UIKit deceleration {coast!r}', True)

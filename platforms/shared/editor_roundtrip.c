@@ -3,6 +3,7 @@
 #include "editor_replay.h"
 #include "wire.h"
 #include <assert.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -589,6 +590,33 @@ static void window_bounds(void) {
     release_controls(&w);
 }
 
+static int pixel_edges(int n) {
+    Window w = {0};
+    BasisHost *h = &w.host;
+    prepare_window(&w);
+    assert(basis_editor_fixture(0, n) && basis_open(h, 320, 120, 3) && basis_tick(h));
+    int mismatches = 0;
+    for (size_t i = 0; i < sizeof window_edges / sizeof *window_edges; ++i) {
+        int px = window_edges[i];
+        w.offset = px / 3.;
+        assert(editor_scroll(h, h->generation, w.offset) && basis_tick(h));
+        assert(basis_editor_fixture(h->instance, 90));
+        assert(w.live == h->editors.count && w.live >= 4 && w.measured == 0);
+        long y = lround((w.order[3]->box.y - w.offset) * 3);
+        assert(y == 434 - px);
+        printf("PixelEdge n=%d px=%d y4=%ld keys=", n, px, y);
+        for (int j = 0; j < w.live; ++j) {
+            assert(w.order[j]->id.key == j + 1);
+            printf("%s%d", j ? "," : "", w.order[j]->id.key);
+        }
+        puts("");
+        if (w.live != 4 + (y < 360)) ++mismatches;
+    }
+    assert(basis_close(h));
+    release_controls(&w);
+    return mismatches;
+}
+
 int main(void) {
     for (int path = 0; path < 3; ++path) replay(path);
     for (int path = 0; path < 10 + (int)(sizeof repair / sizeof *repair); ++path) batch_replay(path);
@@ -606,6 +634,11 @@ int main(void) {
     for (int path = 0; path < 6; ++path) input_replay(path);
     invalid_input();
     window_bounds();
-    for (size_t i = 0; i < sizeof window_sizes / sizeof *window_sizes; ++i) window_replay(window_sizes[i]);
-    return 0;
+    int mismatches = 0;
+    for (size_t i = 0; i < sizeof window_sizes / sizeof *window_sizes; ++i) {
+        window_replay(window_sizes[i]);
+        mismatches += pixel_edges(window_sizes[i]);
+    }
+    if (mismatches) fprintf(stderr, "unexpected editor sets at viewport boundary: %d\n", mismatches);
+    return mismatches != 0;
 }

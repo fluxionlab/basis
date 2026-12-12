@@ -26,6 +26,7 @@ priv struct EditorWindow {
   prefetch : Int32
   mut index : Array[IndexedEditor]
   mut viewport : Double
+  mut scale : Double
   mut reported : Double
   mut offset : Double
   mut first : Int32
@@ -48,6 +49,7 @@ fn EditorWindow::new(
     prefetch: config.1,
     index: [],
     viewport: 0,
+    scale: 0,
     reported: 0,
     offset: 0,
     first: 0,
@@ -99,18 +101,37 @@ fn EditorWindow::edge(self : EditorWindow, i : Int32) -> Double {
 }
 
 ///|
+/// Use the layout engine's absolute edge rule, including its half-pixel
+/// stabilization. Compare integer pixels so that adding the viewport cannot
+/// move an exactly coincident edge by one floating-point unit at 3x.
+fn editor_pixels(y : Double, scale : Double) -> Double {
+  let snapped = @layout.round_rect_to_pixel_grid(
+    @layout.Point::zero(),
+    @layout.Rect::new(0, y, 0, 0),
+    scale,
+  )
+  (snapped.y() * scale).round()
+}
+
+///|
 fn EditorWindow::select(
   self : EditorWindow,
   viewport : Double,
+  scale : Double,
 ) -> Array[EditorSupply]? {
   let n = self.index.length()
   self.offset = self.offset.min((self.edge(n) - viewport).max(0.0))
+  let top = editor_pixels(self.offset, scale)
+  let bottom = top + editor_pixels(viewport, scale)
+  fn boundary(i : Int32) -> Double {
+    editor_pixels(self.edge(i), scale)
+  }
   let mut low = 0
   let mut high = n
   while low < high {
     self.probes += 1
     let mid = low + (high - low) / 2
-    if self.index[mid].bottom <= self.offset {
+    if boundary(mid + 1) <= top {
       low = mid + 1
     } else {
       high = mid
@@ -118,13 +139,14 @@ fn EditorWindow::select(
   }
   let start = (low - self.prefetch).max(0)
   let mut end = low
-  while end < n && self.edge(end) < self.offset + viewport {
+  while end < n && boundary(end) < bottom {
     end += 1
     guard end - start <= MAX_ROWS else { return None }
   }
   let limit = end + (n - end).min(self.prefetch)
   guard limit - start <= MAX_ROWS else { return None }
   self.viewport = viewport
+  self.scale = scale
   self.first = low
   self.start = start
   self.limit = limit
@@ -192,7 +214,7 @@ fn EditorList::slide(
   app : App,
   window : EditorWindow,
 ) -> Bool {
-  guard window.select(app.height) is Some(items) else { return false }
+  guard window.select(app.height, app.scale) is Some(items) else { return false }
   // Release departing owners before allocating entrants. Confirmed controls
   // still live in the host and keep their own tags until the batch commits.
   let keep : Map[Int32, Bool] = Map([])
@@ -218,7 +240,7 @@ fn EditorWindow::stat(self : EditorWindow, field : Int32) -> Int32 {
     38 => self.peak_nodes
     39 => self.gaps.length()
     40 =>
-      if self.index.is_empty() {
+      if self.first >= self.index.length() {
         0
       } else {
         self.index[self.first].supply.item.key

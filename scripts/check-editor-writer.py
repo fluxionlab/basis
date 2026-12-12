@@ -1,4 +1,4 @@
-"""Check the ownership of the editor atom through compiler-resolved references."""
+"""Check editor atom and window edge ownership through compiler-resolved references."""
 import json
 from pathlib import Path
 import re
@@ -18,17 +18,18 @@ def line(ref):
     return int(ref['range'].split(':')[0])
 
 
-source = Path('src/app/editor.mbt').resolve()
-lines = source.read_text().splitlines()
-blocks = {}
-for query in ide('peek-def', 'EditorRow', 'EditorList::mount_row', 'EditorRow::resolve',
-                 'EditorList::consume', '--loc', str(source)):
-    definition, = query['result']
-    if Path(definition['path']) != source:
-        fail(definition)
-    first = line(definition)
-    last = next(i for i in range(first, len(lines)) if lines[i] == '}')
-    blocks[query['query']] = range(first, last+2)
+def definitions(path, *names):
+    source = Path(path).resolve()
+    lines = source.read_text().splitlines()
+    blocks = {}
+    for query in ide('peek-def', *names, '--loc', str(source)):
+        definition, = query['result']
+        if Path(definition['path']) != source:
+            fail(definition)
+        first = line(definition)
+        last = next(i for i in range(first, len(lines)) if lines[i] == '}')
+        blocks[query['query']] = range(first, last+2)
+    return source, lines, blocks
 
 
 def location(block, pattern):
@@ -55,6 +56,8 @@ def uses(symbol):
 
 # The compiler supplies all uses, including aliases, other files and local
 # bindings. Only the known read, handoff and final write may hold the atom.
+source, lines, blocks = definitions('src/app/editor.mbt', 'EditorRow', 'EditorList::mount_row',
+                                    'EditorRow::resolve', 'EditorList::consume')
 mount = 'EditorList::mount_row'
 field = location('EditorRow', r'  (value) : @delta\.Atom\[Editing\]')
 inner = location(mount, r'    let (value) = @delta\.atom\(rt, edit\)')
@@ -72,3 +75,30 @@ for symbol, allowed in expected:
     if sorted(actual, key=str) != sorted(allowed, key=str):
         fail((symbol, actual))
 print('Editor atom writes=1 unclassified=0 EditorRow::resolve')
+
+# Raw cumulative distances feed the layout gaps and clamp. The only projection
+# to a visible interval uses the same snapped boundary for both comparisons.
+select = 'EditorWindow::select'
+edge = 'EditorWindow::edge'
+gaps = 'EditorWindow::children'
+source, lines, blocks = definitions('src/app/editor_window.mbt', 'IndexedEditor',
+                                    'EditorWindow::index_items', edge, select, gaps)
+bottom = location('IndexedEditor', r'  (bottom) : Double')
+distance = location(edge, r'fn EditorWindow::(edge)\(.*')
+boundary = location(select, r'  fn (boundary)\(.*')
+expected_edges = [
+    (bottom, [('EditorWindow::index_items', 'index.push(IndexedEditor::{ supply, width, height, bottom, })'),
+              (edge, 'self.index[i - 1].bottom')]),
+    (distance, [(select, 'self.offset = self.offset.min((self.edge(n) - viewport).max(0.0))'),
+                (select, 'editor_pixels(self.edge(i), scale)'),
+                (gaps, 'if self.start > 0 && !gap(self.edge(self.start)) {'),
+                (gaps, '!gap(self.edge(self.index.length()) - self.edge(self.limit)) {'),
+                (gaps, '!gap(self.edge(self.index.length()) - self.edge(self.limit)) {')]),
+    (boundary, [(select, 'if boundary(mid + 1) <= top {'),
+                (select, 'while end < n && boundary(end) < bottom {')]),
+]
+for symbol, allowed in expected_edges:
+    actual = uses(symbol)
+    if sorted(actual, key=str) != sorted(allowed, key=str):
+        sys.exit(f'Unknown window edge use: {symbol} {actual}')
+print('Window edge readers checked, both viewport comparisons use the shared boundary')
