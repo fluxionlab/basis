@@ -101,7 +101,15 @@ fn EditorList::mount_row(
     owner.dispose()
     return None
   }
-  let edit : Editing = {
+  let saved = if self.window is Some(window) {
+    let entry = window.index[window.positions[item.key]]
+    let saved = entry.saved
+    entry.saved = None
+    saved
+  } else {
+    None
+  }
+  let edit : Editing = saved.unwrap_or({
     text: item.text,
     version: 0,
     start: 0,
@@ -109,7 +117,7 @@ fn EditorList::mount_row(
     marked_start: -1,
     marked_end: -1,
     focused: false,
-  }
+  })
   let counts = app.counts
   let bound = Ref(edit)
   let scheduler = app.scheduler
@@ -154,7 +162,18 @@ fn EditorList::supplier(self : EditorList) -> (EditorItem) -> EditorSupply {
   for row in self.rows {
     versions[row.key] = row.bound.val.version
   }
-  item => { item, basis: versions.get(item.key).unwrap_or(0), }
+  item => {
+    let basis = if versions.get(item.key) is Some(version) {
+      version
+    } else if self.window is Some(window) &&
+      window.positions.get(item.key) is Some(i) &&
+      window.index[i].saved is Some(edit) {
+      edit.version
+    } else {
+      0
+    }
+    { item, basis, }
+  }
 }
 
 ///|
@@ -307,19 +326,30 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
         }
       }
     }
-    if !self.project(app, scroll~) {
+    if !self.project(app, scroll~, snapshots~) {
       ok = false
     }
   }
   if self.patches.is_empty() && self.branch_dirty {
-    ok = self.project(app, scroll~)
+    ok = self.project(app, scroll~, snapshots~)
   } else if self.patches.is_empty() &&
     self.window is Some(window) &&
-    (scroll || window.viewport != app.height || window.scale != app.scale) {
+    (
+      scroll ||
+      window.viewport != app.height ||
+      window.scale != app.scale ||
+      self.rows
+      .iter()
+      .any(row => {
+        let i = window.positions[row.key]
+        (i < window.start || i >= window.limit) &&
+        !row.bound.val.native_edit(snapshots.get(row.tag)).focused
+      })
+    ) {
     ok = (
         window.scale == app.scale || window.index_items(None, app.scale, scroll)
       ) &&
-      self.slide(app, window)
+      self.slide(app, window, snapshots)
   }
   // A duplicate alone is a refused input, not a rejected host submission.
   // If other callbacks made valid changes, still schedule those for retry.
@@ -331,7 +361,7 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
   self.write_queued = false
   app.rt.batch(() => {
     for row in self.rows {
-      row.resolve(snapshots.get(row.tag), app.base > 0)
+      ignore(row.resolve(snapshots.get(row.tag), app.base > 0))
     }
   })
   app.scheduler.flush()
@@ -370,6 +400,7 @@ fn EditorList::project(
   self : EditorList,
   app : App,
   scroll~ : Bool = false,
+  snapshots~ : Map[Int32, Editing] = {},
 ) -> Bool {
   let items = if self.branch is Some(_) {
     self.cursor.copy()
@@ -387,7 +418,7 @@ fn EditorList::project(
       self.refused += 1
       return false
     }
-    return self.slide(app, window)
+    return self.slide(app, window, snapshots)
   }
   guard items.length() <= MAX_ROWS && valid_items(items) else {
     self.refused += 1
@@ -419,14 +450,14 @@ fn EditorList::reconcile(
       row.owner.dispose()
     }
   })
-  for i, supply in items {
+  for supply in items {
     let item = supply.item
     let style = match self.window {
       None =>
         @layout.block_style()
         .with_height(@layout.px(48.0))
         .with_flex_shrink(0.0)
-      Some(window) => window.style(i)
+      Some(window) => window.style(item.key)
     }
     if existing.get(item.key) is Some(row) {
       if self.window is Some(_) && app.tree.style(row.node) != Some(style) {
@@ -464,11 +495,7 @@ fn EditorList::reconcile(
     self.frames.remove(row.tag)
   }
   for i, row in next {
-    let text = items[i].item.text
-    if row.input != text {
-      row.input = text
-      row.refresh_basis = Some(items[i].basis)
-    }
+    row.refresh(items[i])
   }
   true
 }
@@ -532,6 +559,37 @@ pub fn App::write_editor(
 }
 
 ///|
+fn EditorRow::refresh(self : EditorRow, supply : EditorSupply) -> Unit {
+  if self.input != supply.item.text {
+    self.input = supply.item.text
+    self.refresh_basis = Some(supply.basis)
+  }
+}
+
+///|
+/// Focus used to choose the next sparse window and input used to resolve
+/// the edit must refer to the same revision, including a scroll in this tick.
+fn Editing::native_edit(self : Editing, snapshot : Editing?) -> Editing {
+  if snapshot is Some(edit) && edit.version > self.version {
+    edit
+  } else {
+    self
+  }
+}
+
+///|
+fn Editing::refreshed(self : Editing, text : String) -> Editing {
+  {
+    ..self,
+    text,
+    start: self.start.min(text.length()),
+    end: self.end.min(text.length()),
+    marked_start: -1,
+    marked_end: -1,
+  }
+}
+
+///|
 /// Resolve once per incarnation. A native snapshot always includes the
 /// composition ranges. Ending composition advances its version even if the
 /// spelling stays unchanged, so revalidate the retained update before use.
@@ -539,32 +597,21 @@ fn EditorRow::resolve(
   self : EditorRow,
   snapshot : Editing?,
   attached : Bool,
-) -> Unit {
+) -> Editing {
+  let current = self.value.peek()
   guard self.refresh_basis is Some(_) ||
     snapshot is Some(_) ||
     self.pending is Some(_) else {
-    return
+    return current
   }
-  let current = self.value.peek()
-  let native = if snapshot is Some(edit) && edit.version > current.version {
-    if attached {
-      self.shown = Some(edit)
-    }
-    edit
-  } else {
-    current
+  let native = current.native_edit(snapshot)
+  if attached && native.version > current.version {
+    self.shown = Some(native)
   }
   if self.pending is None &&
     self.refresh_basis == Some(current.version) &&
     self.input != current.text {
-    self.pending = Some({
-      ..current,
-      text: self.input,
-      start: current.start.min(self.input.length()),
-      end: current.end.min(self.input.length()),
-      marked_start: -1,
-      marked_end: -1,
-    })
+    self.pending = Some(current.refreshed(self.input))
   }
   self.refresh_basis = None
   let next = match self.pending {
@@ -583,6 +630,7 @@ fn EditorRow::resolve(
   if next != current {
     self.value.set(next)
   }
+  next
 }
 
 ///|

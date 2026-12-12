@@ -6,8 +6,10 @@
 /// reapplies that minimum to the original values without calling size.
 /// Supply the item again with RxList::set to refresh its size even when
 /// the text is unchanged. Reordering preserves the last supplied size.
-/// The viewport, prefetch on both sides and retained editors must fit
-/// the 64-control batch limit.
+/// A focused editor stays mounted outside the viewport. Other departing
+/// keys retain their text, UTF-16 selection and revision until deletion.
+/// A returning key receives a new tag. The viewport, prefetch on both
+/// sides and retained editors must fit the 64-control batch limit.
 pub fn Column::windowed_editors(
   self : Column,
   items : @delta.RxList[EditorItem],
@@ -21,6 +23,7 @@ pub fn Column::windowed_editors(
 ///|
 priv struct IndexedEditor {
   supply : EditorSupply
+  mut saved : Editing?
   supplied : (Double, Double)
   width : Double
   height : Double
@@ -175,7 +178,26 @@ fn EditorWindow::index_items(
     }
     bottom += height
     positions[key] = i
-    index.push(IndexedEditor::{ supply, supplied, width, height, bottom, })
+    // A saved value belongs to this accepted key, never its old rank.
+    // Failed batches leave both the index and its off-screen edits intact.
+    let saved = if prior is Some(j) && self.index[j].saved is Some(edit) {
+      if self.index[j].supply.item.text != supply.item.text &&
+        supply.basis == edit.version {
+        Some(edit.refreshed(supply.item.text))
+      } else {
+        Some(edit)
+      }
+    } else {
+      None
+    }
+    index.push(IndexedEditor::{
+      supply,
+      saved,
+      supplied,
+      width,
+      height,
+      bottom,
+    })
     i += 1
   }
   for j in start..<removed_end {
@@ -336,6 +358,7 @@ fn EditorWindow::select(
   self : EditorWindow,
   viewport : Double,
   scale : Double,
+  retained : Array[Int32],
 ) -> Array[EditorSupply]? {
   let n = self.index.length()
   let extent = editor_pixels(self.edge(n), scale) / scale
@@ -370,17 +393,23 @@ fn EditorWindow::select(
   self.first = low
   self.start = start
   self.limit = limit
-  Some(
-    Array::makei(limit - start, i => {
-      self.projected += 1
-      self.index[start + i].supply
-    }),
-  )
+  let ranks = Array::makei(limit - start, i => start + i)
+  for key in retained {
+    if self.positions.get(key) is Some(i) && (i < start || i >= limit) {
+      guard ranks.length() < MAX_ROWS else { return None }
+      ranks.push(i)
+    }
+  }
+  if ranks.length() > limit - start {
+    ranks.sort()
+  }
+  self.projected += ranks.length()
+  Some(ranks.map(i => self.index[i].supply))
 }
 
 ///|
-fn EditorWindow::style(self : EditorWindow, i : Int32) -> @layout.BoxStyle {
-  let item = self.index[self.start + i]
+fn EditorWindow::style(self : EditorWindow, key : Int32) -> @layout.BoxStyle {
+  let item = self.index[self.positions[key]]
   @layout.block_style()
   .with_size(@layout.px(item.width), @layout.px(item.height))
   .with_flex_shrink(0)
@@ -414,13 +443,16 @@ fn EditorWindow::children(
     used += 1
     true
   }
-  if self.start > 0 && !gap(0, self.start) {
-    return None
-  }
+  let mut cursor = 0
   for row in rows {
+    let i = self.positions[row.key]
+    if cursor < i && !gap(cursor, i) {
+      return None
+    }
     nodes.push(row.node)
+    cursor = i + 1
   }
-  if self.limit < self.index.length() && !gap(self.limit, self.index.length()) {
+  if cursor < self.index.length() && !gap(cursor, self.index.length()) {
     return None
   }
   while self.gaps.length() > used {
@@ -434,8 +466,12 @@ fn EditorList::slide(
   self : EditorList,
   app : App,
   window : EditorWindow,
+  snapshots : Map[Int32, Editing],
 ) -> Bool {
-  guard window.select(app.height, app.scale) is Some(items) else {
+  let retained = self.rows
+    .filter(row => row.bound.val.native_edit(snapshots.get(row.tag)).focused)
+    .map(row => row.key)
+  guard window.select(app.height, app.scale, retained) is Some(items) else {
     return false
   }
   // Release departing owners before allocating entrants. Confirmed controls
@@ -446,6 +482,19 @@ fn EditorList::slide(
   }
   for row in self.rows {
     if !keep.contains(row.key) {
+      if window.positions.get(row.key) is Some(i) {
+        // Blur, edit and scroll may share one tick. Resolve the departing
+        // incarnation before discarding its atom and layout owner.
+        let entry = window.index[i]
+        row.refresh(entry.supply)
+        let edit = row.resolve(snapshots.get(row.tag), app.base > 0)
+        if edit.version > 0 ||
+          edit.text != row.input ||
+          edit.start != 0 ||
+          edit.end != 0 {
+          entry.saved = Some(edit)
+        }
+      }
       row.owner.dispose()
       self.frames.remove(row.tag)
     }

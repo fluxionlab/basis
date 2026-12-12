@@ -529,7 +529,7 @@ static void window_replay(int n, const char *name, const int *actions, size_t co
     assert(basis_editor_fixture(0, actions == w2_width ? -n : n));
     assert(basis_open(h, 320, 120, 2));
     assert(!editor_scroll(h, h->generation, 0));
-    int old = 0;
+    int old = 0, editing = actions == w3_commit || actions == w3_cancel;
     for (size_t step = 0; step < count; ++step) {
         int action = actions[step];
         int reused = w.reused;
@@ -546,7 +546,28 @@ static void window_replay(int n, const char *name, const int *actions, size_t co
         } else if (action == -2) {
             EditorValue late = snapshot(4);
             late.text[0] = 0x65e7;
+            if (editing) late.version = 99;
             assert(old && !editor_send(h, h->generation, old, EDITOR_SNAPSHOT, &late, 0));
+        } else if (action <= -4 && action >= -8) {
+            Control *row = NULL;
+            for (int i = 0; i < w.live; ++i)
+                if (w.order[i]->id.key == 2) row = w.order[i];
+            assert(row);
+            if (action == -4) old = row->id.tag;
+            EditorValue v = row->value;
+            if (action == -5) v = snapshot(2);
+            if (action == -6) v = snapshot(4);
+            if (action == -7) v = snapshot(1);
+            v.focused = action != -8;
+            v.version = row->value.version + 1;
+            int tag = row->id.tag;
+            EditorValue bad = v;
+            bad.end = -1;
+            assert(!editor_send(h, h->generation, tag, EDITOR_SNAPSHOT, &bad, 0));
+            w.invalid |= 1u << EDITOR_SNAPSHOT;
+            row->value = v;
+            assert(editor_send(h, h->generation, tag, EDITOR_SNAPSHOT, &v, 0));
+            w.events |= 1u << EDITOR_SNAPSHOT;
         } else if (action <= -101) {
             assert(basis_editor_fixture(h->instance, -action));
         } else assert(action == -1);
@@ -564,12 +585,17 @@ static void window_replay(int n, const char *name, const int *actions, size_t co
             Control *c = w.order[i];
             check_control(h, c, EDITOR_ROW + i*EDITOR_STRIDE);
             assert(c->id.key == h->editors.rows[i].key && c->id.tag == h->editors.rows[i].tag);
-            assert(c->value.units <= (actions == w1 ? 0 : 1) && !c->value.focused && !c->value.version && !c->value.start &&
-                   !c->value.end && c->value.marked_start == -1 && c->value.marked_end == -1);
+            EditorValue v = c->value;
+            if (!editing)
+                assert(v.units <= (actions == w1 ? 0 : 1) && !v.focused && !v.version && !v.start &&
+                       !v.end && v.marked_start == -1 && v.marked_end == -1);
             assert(c->box.x == 0);
             printf("%s%d:%d:%.17g:%.17g:%.17g:%.17g", i ? "/" : "", c->id.key, c->id.tag,
                    c->box.y*2, c->box.height*2, c->box.width*2, (c->box.y-w.offset)*2);
-            if (actions != w1) printf(":%d", c->value.units ? c->value.text[0] : 0);
+            if (editing) {
+                printf(":%d:%d:%d:%d:%d:%d:", v.version, v.start, v.end, v.marked_start, v.marked_end, v.focused);
+                for (int j = 0; j < v.units; ++j) printf("%s%d", j ? "," : "", v.text[j]);
+            } else if (actions != w1) printf(":%d", v.units ? v.text[0] : 0);
         }
         printf(" work=%d,%d,%d,%d,%d,%d,%d,%d stats=", w.calls, w.measured, w.layouts,
                w.updates, w.created, w.reused, w.reused-reused, w.peak);
@@ -654,6 +680,8 @@ int main(void) {
         window_replay(n, "W2", w2, sizeof w2 / sizeof *w2);
         window_replay(n, "W2Width", w2_width, sizeof w2_width / sizeof *w2_width);
         window_replay(n, "W2Pixel", w2_pixel, sizeof w2_pixel / sizeof *w2_pixel);
+        window_replay(n, "W3Commit", w3_commit, sizeof w3_commit / sizeof *w3_commit);
+        window_replay(n, "W3Cancel", w3_cancel, sizeof w3_cancel / sizeof *w3_cancel);
         window_replay(n, "W4Head", w4_head, sizeof w4_head / sizeof *w4_head);
         window_replay(n, "W4Batch", w4_batch, sizeof w4_batch / sizeof *w4_batch);
         mismatches += pixel_edges(window_sizes[i]);

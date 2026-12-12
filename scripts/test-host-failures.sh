@@ -161,6 +161,21 @@ expect_failure 'window missing subpixel tail' 1 'unexpected W2Pixel record' \
 sed '/^W2Pixel n=10000 step=6 /d' observed.txt > incomplete.txt
 expect_failure 'window missing retry' 1 'missing or extra window records' \
     python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^W3Commit n=32 step=3 /s/:2:2:2:0:2:1:110,105/:2:2:2:-1:-1:1:110,105/' observed.txt > incomplete.txt
+expect_failure 'window lost offscreen composition' 1 'unexpected W3Commit record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^W3Cancel n=1000 step=4 /s@rows=2:[^/]*/@rows=@' observed.txt > incomplete.txt
+expect_failure 'window dropped focused control' 1 'unexpected W3Cancel record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^W3Commit n=10000 step=10 /s/:4:1:1:-1:-1:0:20320/:4:0:0:-1:-1:0:20320/' observed.txt > incomplete.txt
+expect_failure 'window lost restored selection' 1 'unexpected W3Commit record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^W3Cancel n=10000 step=16 /s/:0:0:0:-1:-1:0:/:99:1:1:-1:-1:0:26087/' observed.txt > incomplete.txt
+expect_failure 'window restored deleted input' 1 'unexpected W3Cancel record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^W3Commit n=32 step=10 /s/2:18:0:/2:2:0:/' ../hosts/editor/roundtrip.txt > incomplete.txt
+expect_failure 'C11 stale editor tag on reentry' 1 'unexpected W3Commit record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
 sed '/^W4Batch n=32 step=3 /s/:30002/:20057/' observed.txt > incomplete.txt
 expect_failure 'window duplicate leaked text' 1 'unexpected W4Batch record' \
     python3 scripts/check-editor-coverage.py incomplete.txt
@@ -207,6 +222,12 @@ if [[ $(uname -s) == Darwin ]]; then
         python3 scripts/check-editor-coverage.py --ios incomplete.txt
     sed '/^BasisWindow mode=2 .*W2Pixel n=32 step=5 /s/220:97:1:/220:97:0:/' "$ios" > incomplete.txt
     expect_failure 'UIKit collapsed pixel width' 1 'unexpected W2Pixel record' \
+        python3 scripts/check-editor-coverage.py --ios incomplete.txt
+    sed '/^BasisWindow mode=0 .*W3Cancel n=32 step=6 /s/:3:0:0:-1:-1:1:/:3:2:2:0:2:1:110,105/' "$ios" > incomplete.txt
+    expect_failure 'UIKit cancellation retained preedit' 1 'unexpected W3Cancel record' \
+        python3 scripts/check-editor-coverage.py --ios incomplete.txt
+    sed '/^BasisWindow mode=2 .*W3Commit n=1000 step=4 /s/:2:2:2:0:2:1:110,105/:2:2:2:0:2:0:110,105/' "$ios" > incomplete.txt
+    expect_failure 'UIKit focus lost on move' 1 'unexpected W3Commit record' \
         python3 scripts/check-editor-coverage.py --ios incomplete.txt
     sed '/^BasisWindow coast /d' "$ios" > incomplete.txt
     expect_failure 'UIKit missing deceleration' 1 'missing or invalid UIKit deceleration' \

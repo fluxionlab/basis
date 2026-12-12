@@ -87,6 +87,7 @@
     [weak addObject:column];
     NSDictionary *prior = @{};
     NSUInteger reuse = 0;
+    BOOL editing = actions == w3_commit || actions == w3_cancel;
     int tag = 0;
     uint32_t generation = 0;
     for (int step = 0; step < count; ++step) {
@@ -97,7 +98,24 @@
         } else if (action == -2) {
             EditorValue late = e3_samples[4];
             late.text[0] = 0x65e7;
+            if (editing) late.version = 99;
             XCTAssertFalse([h sendSnapshot:&late generation:generation tag:tag]);
+        } else if (action <= -4 && action >= -8) {
+            BasisEditorField *target = nil;
+            for (BasisEditorField *field in column.subviews)
+                if (field.key == 2) target = field;
+            XCTAssertNotNil(target);
+            if (action == -4) {
+                tag = (int)target.tag;
+                generation = target.generation;
+                XCTAssertTrue([target becomeFirstResponder]);
+            } else if (action == -8) {
+                XCTAssertTrue([target resignFirstResponder]);
+            } else {
+                int input = action == -5 ? 2 : (action == -6 ? 4 : 62);
+                XCTAssertTrue([self action:input host:h original:target]);
+            }
+            XCTAssertTrue(h.scheduled);
         } else if (action <= -101) {
             XCTAssertTrue(basis_editor_fixture(h.instance, -action));
         } else {
@@ -130,8 +148,10 @@
             [weak addObject:field];
             [self checkField:field host:h offset:EDITOR_ROW + i * EDITOR_STRIDE];
             XCTAssertTrue([field.allTargets containsObject:field]);
-            XCTAssertLessThanOrEqual(field.text.length, actions == w1 ? 0 : 1);
-            XCTAssertFalse(field.isFirstResponder || field.markedTextRange);
+            if (!editing) {
+                XCTAssertLessThanOrEqual(field.text.length, actions == w1 ? 0 : 1);
+                XCTAssertFalse(field.isFirstResponder || field.markedTextRange);
+            }
             if (!step && !i) {
                 tag = (int)field.tag;
                 generation = field.generation;
@@ -148,6 +168,11 @@
             if (!first && CGRectIntersectsRect(onScreen, h.view.bounds)) first = field.key;
             NSString *text = actions == w1 ? @"" : [NSString stringWithFormat:@":%d",
                 field.text.length ? [field.text characterAtIndex:0] : 0];
+            if (editing) {
+                EditorValue v = field.snapshot;
+                text = [NSString stringWithFormat:@":%d:%d:%d:%d:%d:%d:%@", v.version, v.start, v.end,
+                    v.marked_start, v.marked_end, v.focused, [self units:v]];
+            }
             [rows addObject:[NSString stringWithFormat:@"%d:%ld:%ld:%ld:%ld:%ld%@", field.key,
                 (long)field.tag, (long)[self pixels:box.origin.y scale:scale],
                 (long)[self pixels:box.size.height scale:scale], (long)[self pixels:box.size.width scale:scale],
@@ -194,6 +219,8 @@
             [self windowReplay:n scale:scale weak:weak name:@"W2" actions:w2 count:ROWS(w2)];
             [self windowReplay:n scale:scale weak:weak name:@"W2Width" actions:w2_width count:ROWS(w2_width)];
             [self windowReplay:n scale:scale weak:weak name:@"W2Pixel" actions:w2_pixel count:ROWS(w2_pixel)];
+            [self windowReplay:n scale:scale weak:weak name:@"W3Commit" actions:w3_commit count:ROWS(w3_commit)];
+            [self windowReplay:n scale:scale weak:weak name:@"W3Cancel" actions:w3_cancel count:ROWS(w3_cancel)];
             [self windowReplay:n scale:scale weak:weak name:@"W4Head" actions:w4_head count:ROWS(w4_head)];
             [self windowReplay:n scale:scale weak:weak name:@"W4Batch" actions:w4_batch count:ROWS(w4_batch)];
         }

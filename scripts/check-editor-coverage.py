@@ -320,6 +320,8 @@ def check_window(log, native, ios_scale=None):
         'W2': [-1, 122, -101, -102, -103, -104, -105, -106, -3, -107, 122, 0],
         'W2Width': [-1, 122, -101, -102, -103, -113, -114, -115, -116, -117],
         'W2Pixel': [-1, 122, -101, -102, -118, -104, -1, -119, -120, -121, -3, -1, -122],
+        'W3Commit': [-1, -4, -5, 965, -123, 0, -6, -8, 965, -2, 0, -4, 965, -124, -125, -2, 0],
+        'W3Cancel': [-1, -4, -5, 965, -123, 0, -7, -8, 965, -2, 0, -4, 965, -124, -125, -2, 0],
         'W4Head': [-1, 240, -101],
         'W4Batch': [-1, 122, -108, -109, -110, -111, -112],
     }
@@ -351,6 +353,20 @@ def window_reference(name, actions, n, records, native, ios_scale):
     def breadth(k):
         return half_pixels(2 * widths.get(k, 320))
 
+    editing = name in ('W3Commit', 'W3Cancel')
+    revision = edits = decisions_before = 0
+    focused = False
+    text = ''
+
+    def detail(key):
+        if not editing:
+            return '' if name == 'W1' else f':{chars.get(key, 0)}'
+        if key != 2:
+            return ':0:0:0:-1:-1:0:'
+        mark = '0:2' if text == 'ni' else '-1:-1'
+        units = ','.join(str(ord(c)) for c in text)
+        return f':{revision}:{len(text)}:{len(text)}:{mark}:{int(focused)}:{units}'
+
     data = list(range(1, n+1))
     heights = {k: 96 if k % 2 else 97 for k in range(1, n+4)}
     widths, chars, tags = {}, {}, {}
@@ -369,7 +385,14 @@ def window_reference(name, actions, n, records, native, ios_scale):
         if not line.startswith(f'{name} n={n} step={step} action={action} '):
             fail(f'unknown window record {line!r}', True)
         reported = offset
-        if action >= 0 or action == -3:
+        snapshot = action in (-4, -5, -6, -7, -8)
+        if snapshot:
+            revision += 1
+            edits += 1
+            inputs += 1
+            focused = action != -8
+            text = {-5: 'ni', -6: '你', -7: ''}.get(action, text)
+        elif action >= 0 or action == -3:
             offset = reported = snap(action) if action >= 0 else old_total - 120*scale
             inputs += 1
         elif action <= -101:
@@ -411,6 +434,18 @@ def window_reference(name, actions, n, records, native, ios_scale):
                 widths[key], heights[key] = w, 2*h
                 indexed += len(data)-data.index(key) if propagate else 1
                 sets += 1
+            elif action == -123:
+                data.append(data.pop(0))
+                reorders += 1
+                indexed += n
+            elif action in (-124, -125):
+                if action == -124:
+                    data.remove(2)
+                    revision, text, focused = 0, '', False
+                else:
+                    data.insert(0, 2)
+                splices += 1
+                indexed += len(data)
             elif action == -104:
                 data.insert(data.index(2), data.pop())
                 reorders += 1
@@ -466,12 +501,13 @@ def window_reference(name, actions, n, records, native, ios_scale):
         visible = [i for i in range(len(data)) if edges[i+1] > offset and edges[i] < offset+120*scale]
         first = visible[0] if visible else 0
         start, limit = max(first-1, 0), min(visible[-1]+2, len(data)) if visible else 0
-        keys = data[start:limit]
+        ranks = sorted(set(range(start, limit)) | ({data.index(2)} if focused else set()))
+        keys = [data[i] for i in ranks]
         # Width is a cross-axis maximum, not the viewport. The reference
         # scans all rows even though the production solve is sparse.
         width = (max(map(breadth, data), default=0)+1)//2
         gaps = [(logical[b]-logical[a], max(map(breadth, data[a:b])))
-                for a, b in [(0, start), (limit, len(data))] if b > a]
+                for a, b in zip([0] + [i+1 for i in ranks], ranks + [len(data)]) if b > a]
         live = len(keys)
         nodes = live+1+len(gaps)
         peak = max(peak, live)
@@ -485,7 +521,7 @@ def window_reference(name, actions, n, records, native, ios_scale):
         recycled += rebound
         style = {k: (half_pixels(heights[k]), breadth(k)) for k in keys}
         rect = {k: (edges[i], edges[i+1]-edges[i], (breadth(k)+1)//2)
-                for i, k in enumerate(keys, start)}
+                for i, k in zip(ranks, keys)}
         if style != old_style or gaps != old_gaps or old != keys:
             solves += 1
             cached = sum(old_style.get(k) == style[k] for k in keys)
@@ -504,7 +540,7 @@ def window_reference(name, actions, n, records, native, ios_scale):
             boxes += changed
             writes += len(values)
             size += 32 + order*(8+8*live) + changed*64 + (correction or step == 0)*24
-            size += sum(48 if k in chars else 40 for k in values)
+            size += sum(48 if k in chars or (k == 2 and text) else 40 for k in values)
         old, old_gaps, old_style, old_rect, old_chars = keys, gaps, style, rect, chars.copy()
         old_total, old_width = edges[-1], width
         if ios_scale:
@@ -517,12 +553,14 @@ def window_reference(name, actions, n, records, native, ios_scale):
             # Clearing content clamps UIScrollView to zero as soon as its
             # size changes. The wire command is present but no setter runs.
             explicit = correction and bool(data)
-            if (current < max(layouts, allocated) or measured < measures or snapshots or decisions
-                    or (action <= -101 and measured != measures)
-                    or scrolls != inputs or corrected != corrections + explicit
-                    or (not called and (current != layouts or measured != measures))):
+            decision_delta = decisions - decisions_before
+            if (current < max(layouts, allocated) or measured < measures or snapshots != edits
+                    or (decision_delta < 1 if action in (-5, -6, -7) else decision_delta != 0)
+                    or ((editing or action <= -101) and measured != measures)
+                    or scrolls != inputs-edits or corrected != corrections + explicit
+                    or (not called and not snapshot and (current != layouts or measured != measures))):
                 fail(f'unexpected UIKit work {line!r}')
-            layouts, measures, corrections = current, measured, corrected
+            layouts, measures, corrections, decisions_before = current, measured, corrected, decisions
             line = counters[1]
         match = re.search(r' stats=([0-9,]+)$', line)
         if not match or len(match[1].split(',')) != 43:
@@ -539,12 +577,13 @@ def window_reference(name, actions, n, records, native, ios_scale):
                 -113: (n, n+1), -114: (1, 2), -115: (length, length),
                 -116: (1, length), -117: (length-1, length),
                 -118: (n, n+1), -119: (2, 3), -120: (2, 3),
-                -121: (n, n+1), -122: (n, n+1)}
+                -121: (n, n+1), -122: (n, n+1), -123: (0, length),
+                -124: (0, length), -125: (0, length)}
         a, b = (0, n) if step == 0 else span.get(action, (0, 0))
         for power in range(1, levels+1):
             block = 1 << power
             width_updates += (b + block - 1)//block - a//block
-        if step == 0 or action not in (-1, -2, -109):
+        if step == 0 or (not snapshot and action not in (-1, -2, -109)):
             projected += live
             if not len(gaps) <= counters[41]-width_reads <= 2*(levels+1)*len(gaps):
                 fail(f'width lookup outside logarithmic bound {line!r}')
@@ -552,13 +591,12 @@ def window_reference(name, actions, n, records, native, ios_scale):
             if not int(bool(data)) <= actual_probes-probes <= len(data).bit_length():
                 fail(f'window lookup outside logarithmic bound {line!r}')
             probes = actual_probes
-        stats = [1, inputs, writes, 0, solves, hits, misses, boxes, commands,
+        stats = [1, inputs, writes+edits, 0, solves, hits, misses, boxes, commands,
                  size, commits, 7+3*live+len(gaps), 1+live, 1+live, nodes, 0, 0,
                  mounts, batches, reorders, 1, live, 0, 0, splices, sets, replaces, clears,
                  refused, mounts-live, int(not live), 1+live, 1+live, 0, indexed, probes,
                  projected, peak, peak_nodes, len(gaps), data[first] if data else 0, width_reads, width_updates]
-        rows = '/'.join(f'{k}:{tags[k]}:{y}:{h}:{w}:{y-offset}' +
-                        ('' if name == 'W1' else f':{chars.get(k, 0)}')
+        rows = '/'.join(f'{k}:{tags[k]}:{y}:{h}:{w}:{y-offset}{detail(k)}'
                         for k, (y, h, w) in rect.items())
         work = [called, 0, boxes, writes, allocated, recycled, rebound, peak]
         expected = (f'{name} n={n} step={step} action={action} offset={offset} '
@@ -567,13 +605,15 @@ def window_reference(name, actions, n, records, native, ios_scale):
         if line != expected:
             fail(f'unexpected {name} record {line!r}, expected {expected!r}')
     events = 1 << (1 + native['EditorEvent'].index('EDITOR_SCROLL'))
+    if editing:
+        events |= 1 << (1 + native['EditorEvent'].index('EDITOR_SNAPSHOT'))
     commands = mask(native['EditorCommand'])
     close = f'{name}Close n={n} clean=1' if ios_scale else (
         f'{name}Close n={n} events={events} invalid={events} commands={commands} rejected={commands} clean=1')
     if records[-1] != close:
         fail(f'missing {name} teardown or wire coverage n={n}')
     if ios_scale:
-        print(f'UIKit {name} n={n} scale={scale} layouts={layouts} measures={measures} scrolls={inputs}')
+        print(f'UIKit {name} n={n} scale={scale} layouts={layouts} measures={measures} scrolls={inputs-edits} snapshots={edits}')
     print(f'K1/K2 {name} n={n} passed={len(actions)} failed=0 unknown=0 peak={peak} nodes={peak_nodes} '
           f'allocations={allocated} recycled={recycled} probes={probes} projected={projected} indexed={indexed} '
           f'widthReads={width_reads} widthUpdates={width_updates}')
@@ -635,7 +675,7 @@ def check_ios(log):
         if line.startswith('BasisWindow coast '):
             coast.append(line)
             continue
-        frame = re.fullmatch(r'BasisWindow mode=([02]) scale=([23]) (W(?:1|2|2Width|2Pixel|4Head|4Batch)(?:Close)? .+)', line)
+        frame = re.fullmatch(r'BasisWindow mode=([02]) scale=([23]) (W(?:1|2|2Width|2Pixel|3Commit|3Cancel|4Head|4Batch)(?:Close)? .+)', line)
         if not frame:
             fail(f'unknown UIKit frame {line!r}', True)
         mode, scale = map(int, frame.groups()[:2])

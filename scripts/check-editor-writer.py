@@ -39,7 +39,7 @@ def location(block, pattern):
     return f'{source}:{matches[0][0]}:{matches[0][1]}'
 
 
-def uses(symbol):
+def uses(symbol, other=None):
     refs = ide('find-references', '--loc', symbol)
     if not refs:
         fail(symbol)
@@ -50,12 +50,18 @@ def uses(symbol):
         i = line(ref)
         path = Path(ref['path'])
         block = next((name for name, span in blocks.items() if path == source and i in span), None)
+        if other and path == other[0]:
+            block = next((name for name, span in other[2].items() if i in span), None)
         results.append((block, path.read_text().splitlines()[i-1].strip()))
     return results
 
 
 # The compiler supplies all uses, including aliases, other files and local
 # bindings. Only the known read, handoff and final write may hold the atom.
+window = definitions('src/app/editor_window.mbt', 'EditorList::slide', 'IndexedEditor',
+                     'EditorWindow::index_items', 'EditorWindow::edge', 'EditorWindow::select',
+                     'EditorWindow::children', 'EditorWindow', 'EditorWindow::new',
+                     'EditorWindow::span_width', 'EditorWindow::style')
 source, lines, blocks = definitions('src/app/editor.mbt', 'EditorRow', 'EditorList::mount_row',
                                     'EditorRow::resolve', 'EditorList::consume')
 mount = 'EditorList::mount_row'
@@ -64,14 +70,15 @@ inner = location(mount, r'    let (value) = @delta\.atom\(rt, edit\)')
 outer = location(mount, r'  let (value) = owner\.with_scope\(\(\) => \{')
 resolver = location('EditorRow::resolve', r'fn EditorRow::(resolve)\(')
 expected = [
-    (resolver, [('EditorList::consume', 'row.resolve(snapshots.get(row.tag), app.base > 0)')]),
+    (resolver, [('EditorList::consume', 'ignore(row.resolve(snapshots.get(row.tag), app.base > 0))'),
+                ('EditorList::slide', 'let edit = row.resolve(snapshots.get(row.tag), app.base > 0)')]),
     (inner, [(mount, 'bound.val = value.get()'), (mount, 'value')]),
     (outer, [(mount, 'value,')]),
     (field, [(mount, 'value,'), ('EditorRow::resolve', 'let current = self.value.peek()'),
              ('EditorRow::resolve', 'self.value.set(next)')]),
 ]
 for symbol, allowed in expected:
-    actual = uses(symbol)
+    actual = uses(symbol, window)
     if sorted(actual, key=str) != sorted(allowed, key=str):
         fail((symbol, actual))
 print('Editor atom writes=1 unclassified=0 EditorRow::resolve')
@@ -81,15 +88,12 @@ print('Editor atom writes=1 unclassified=0 EditorRow::resolve')
 select = 'EditorWindow::select'
 edge = 'EditorWindow::edge'
 gaps = 'EditorWindow::children'
-source, lines, blocks = definitions('src/app/editor_window.mbt', 'IndexedEditor',
-                                    'EditorWindow::index_items', edge, select, gaps,
-                                    'EditorWindow', 'EditorWindow::new',
-                                    'EditorWindow::span_width', 'EditorWindow::style')
+source, lines, blocks = window
 bottom = location('IndexedEditor', r'  (bottom) : Double')
 distance = location(edge, r'fn EditorWindow::(edge)\(.*')
 boundary = location(select, r'  fn (boundary)\(.*')
 update = 'EditorWindow::index_items'
-store = 'index.push(IndexedEditor::{ supply, supplied, width, height, bottom, })'
+store = 'bottom,'
 expected_edges = [
     (bottom, [(update, store),
               (edge, 'self.index[i - 1].bottom')]),
@@ -121,16 +125,16 @@ sizes = [
     (location('EditorWindow', r'  (size) : .*'),
      [('EditorWindow::new', 'size: config.0,'), (update, '(self.size)(key)')]),
     (location('IndexedEditor', r'  (supplied) : .*'),
-     [(update, 'self.index[j].supplied'), (update, store)]),
+     [(update, 'self.index[j].supplied'), (update, 'supplied,')]),
     (location(update, r'    let (supplied) = .*'),
      [(update, use) for use in ('guard supplied.0 > 0 &&', 'supplied.0.is_finite() &&',
                                 'supplied.1 > 0 &&', 'supplied.1.is_finite() else {',
                                 'let width = supplied.0.max(pixel)',
-                                'let height = supplied.1.max(pixel)', store)]),
+                                'let height = supplied.1.max(pixel)', 'supplied,')]),
     (location('IndexedEditor', r'  (width) : Double'),
-     [(update, store), ('EditorWindow::span_width', 'self.index[i].width'), style]),
+     [(update, 'width,'), ('EditorWindow::span_width', 'self.index[i].width'), style]),
     (location('IndexedEditor', r'  (height) : Double'),
-     [(update, store), (update, 'self.index[self.first].height'),
+     [(update, 'height,'), (update, 'self.index[self.first].height'),
       (update, 'self.index[self.first].height != old_height'), style]),
 ]
 for symbol, allowed in sizes:

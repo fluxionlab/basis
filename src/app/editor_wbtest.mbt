@@ -381,3 +381,16 @@ let w2_width : Array[Int32] = [
 let w2_pixel : Array[Int32] = [
   -1, 122, -101, -102, -118, -104, -1, -119, -120, -121, -3, -1, -122,
 ]
+
+///|
+/// -4 focuses key 2, -5 marks "ni", -6 commits, -7 cancels, -8 blurs.
+/// Each -2 targets the tag captured by the preceding focus, even after reuse.
+/// Move key 1 to the tail, then delete and reinsert key 2 on separate ticks.
+let w3_commit : Array[Int32] = [
+  -1, -4, -5, 965, -123, 0, -6, -8, 965, -2, 0, -4, 965, -124, -125, -2, 0,
+]
+
+///|
+let w3_cancel : Array[Int32] = [
+  -1, -4, -5, 965, -123, 0, -7, -8, 965, -2, 0, -4, 965, -124, -125, -2, 0,
+]
