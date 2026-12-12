@@ -33,15 +33,22 @@ priv struct IndexedEditor {
 }
 
 ///|
+priv struct DepartingEditor {
+  tag : Int32
+  shown : Editing?
+  detached : Bool
+}
+
+///|
 priv struct EditorWindow {
   size : (Int32) -> (Double, Double)
   prefetch : Int32
   index : Array[IndexedEditor]
   positions : Map[Int32, Int32]
-  // The host can still edit a confirmed control while its removal is
-  // unacknowledged. Keep only the tag and last displayed value, never
-  // the departed row's owner, node or subscriptions.
-  departing : Map[Int32, (Int32, Editing?)]
+  // A confirmed control remains editable until publication. Once detached,
+  // only callbacks accepted before that boundary may still name its tag.
+  // Neither state retains the owner's node, scope or subscriptions.
+  departing : Map[Int32, DepartingEditor]
   widths : Array[Array[Double]]
   mut width_reads : Int32
   mut width_updates : Int32
@@ -486,14 +493,17 @@ fn EditorWindow::departing_focus(
       continue
     }
     let entry = self.index[i]
-    let (tag, _) = self.departing[key]
-    if snapshots.get(tag) is Some(edit) &&
+    let old = self.departing[key]
+    if snapshots.get(old.tag) is Some(edit) &&
       (entry.saved is None || edit.version > entry.saved.unwrap().version) {
       entry.saved = Some(edit)
-      self.departing[key] = (tag, Some(edit))
+      self.departing[key] = { ..old, shown: Some(edit), }
     }
     if entry.saved is Some(edit) && edit.focused {
       focused.push(key)
+    } else if old.detached {
+      // Moves have already run. The index now owns the latest revision.
+      self.departing.remove(key)
     }
   }
   focused
@@ -528,7 +538,11 @@ fn EditorList::slide(
         row.refresh(entry.supply)
         let edit = row.resolve(snapshots.get(row.tag), app.base > 0)
         if self.shown.contains(row.tag) {
-          window.departing[row.key] = (row.tag, row.shown)
+          window.departing[row.key] = {
+            tag: row.tag,
+            shown: row.shown,
+            detached: false,
+          }
         }
         if edit.version > 0 ||
           edit.text != row.input ||

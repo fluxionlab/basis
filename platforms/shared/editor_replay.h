@@ -6,6 +6,17 @@ int32_t basis_editor_fixture(int32_t instance, int32_t action);
 
 // Split mixed source and native inputs into the same actions as the
 // ordinary replay. A focus and scroll can occupy the same tick.
+enum { DURING_REFUSAL, BEFORE_RETRY, DURING_RETRY, AFTER_RETRY, DIRECT_APPLY };
+typedef struct {
+    int moving, edit, to_front, scroll_before, scroll_after;
+} PublicationInput;
+
+static inline PublicationInput publication_input(const int pair[2]) {
+    int path = pair[1];
+    return (PublicationInput){pair[0] == 128, path != 2 && path != 3,
+                              path == 2 || path == 5, path == 6, path == 3 || path == 4};
+}
+
 typedef struct {
     int duplicate, edit, scroll;
 } WindowInput;

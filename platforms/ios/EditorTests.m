@@ -365,6 +365,127 @@
     }
 }
 
+- (void)publication:(const int *)pair stage:(int)stage scale:(CGFloat)scale closeQueued:(BOOL)closeQueued {
+    PublicationInput p = publication_input(pair);
+    XCTAssertTrue(basis_editor_fixture(0, 32));
+    FaultEditors *h = [self mount:nil scale:scale];
+    EditorColumn *column = h.editors;
+    UIScrollView *scroll = column.scrollView;
+    if (!p.moving) {
+        scroll.contentOffset = CGPointMake(0, 120);
+        XCTAssertTrue([column.subviews[2] becomeFirstResponder] && [h flush]);
+    }
+    BasisEditorField *field = column.subviews[1];
+    XCTAssertEqual(field.key, p.moving ? 2 : 3);
+    int tag = (int)field.tag;
+    void (^input)(void) = ^{
+        if (p.scroll_before) scroll.contentOffset = CGPointMake(0, 61);
+        if (p.edit) {
+            if (p.moving) XCTAssertTrue([field becomeFirstResponder] && [column synchronize]);
+            [field insertText:@"新"];
+            XCTAssertTrue([column synchronize]);
+            if (p.moving) {
+                XCTAssertTrue([field resignFirstResponder]);
+                // On successful apply the column itself must synchronize this
+                // final blur before detaching and reusing the departing field.
+                if (stage != DURING_RETRY && stage != DIRECT_APPLY)
+                    XCTAssertTrue([column synchronize]);
+            }
+        }
+        if (p.to_front) XCTAssertTrue([h move:field to:0]);
+        if (p.scroll_after) scroll.contentOffset = CGPointMake(0, 61);
+    };
+    XCTAssertTrue(basis_editor_fixture(h.instance, pair[0]));
+    if (stage != DIRECT_APPLY) {
+        if (stage == DURING_REFUSAL) h.duringApply = input;
+        h.reject = YES;
+        XCTAssertFalse([h flush]);
+        h.duringApply = nil;
+        h.reject = NO;
+    }
+    if (stage == BEFORE_RETRY) input();
+    if (stage == DURING_RETRY || stage == DIRECT_APPLY) h.duringApply = input;
+    XCTAssertTrue([h flush]);
+    h.duringApply = nil;
+    BOOL stale = p.moving && stage == AFTER_RETRY;
+    if (stage == AFTER_RETRY && !stale) input();
+    int count = stale ? 0 : p.edit*(p.moving ? 3 : 1) + p.to_front + p.scroll_before + p.scroll_after;
+    int queued = [h stat:BASIS_QUEUED];
+    XCTAssertEqual(queued, stage < DURING_RETRY ? 0 : count);
+    if (closeQueued) {
+        XCTAssertEqual(queued, 3);
+        [self close:h];
+        return;
+    }
+    XCTAssertTrue([h flush]);
+    XCTAssertTrue(basis_editor_fixture(h.instance, 90));
+    BOOL newer = p.scroll_before || p.scroll_after;
+    BOOL front = p.to_front && !stale;
+    BOOL retained = front && stage < DURING_RETRY;
+    if (p.moving) {
+        if (!retained) {
+            EditorValue late = e3_samples[4];
+            late.version = 99;
+            XCTAssertFalse([h sendSnapshot:&late generation:h.generation tag:tag]);
+        }
+        scroll.contentOffset = CGPointMake(0, front ? 0 : 1424);
+        XCTAssertTrue([h flush]);
+        XCTAssertEqual([h stat:EDITOR_REORDERS], front ? 2 : 1);
+    } else {
+        XCTAssertEqual(scroll.bounds.origin.y, newer ? 61 : 170);
+        XCTAssertEqual(column.corrections, !newer || stage == AFTER_RETRY);
+        XCTAssertEqual([h stat:EDITOR_FIRST], newer ? 1 : 3);
+        XCTAssertEqual(column.subviews.count, 5);
+        for (int i = 0; i < 5; ++i) {
+            BasisEditorField *row = column.subviews[i];
+            XCTAssertEqual(row.key, newer ? (i ? i : 33) : i + 2);
+        }
+    }
+    BasisEditorField *actual = column.subviews[p.moving ? (front ? 0 : 3) : (newer ? 3 : 1)];
+    XCTAssertEqual(actual.key, p.moving ? 2 : 3);
+    XCTAssertEqual(actual.tag == tag, !p.moving || retained);
+    if (!p.moving || retained) XCTAssertEqual(actual, field);
+    CGFloat y = p.moving ? (front ? 0 : 1495.5) : 146.5;
+    CGRect screen = [actual convertRect:actual.bounds toView:h.view];
+    XCTAssertEqual([self pixels:actual.frame.origin.y scale:scale], lround(y * scale));
+    XCTAssertEqual([self pixels:screen.origin.y scale:scale], lround(y * scale) - lround(scroll.contentOffset.y * scale));
+    XCTAssertEqualObjects(actual.text, p.edit && !stale ? @"新" : @"");
+    XCTAssertEqual(actual.isFirstResponder, !p.moving);
+    if (p.edit && !stale) {
+        XCTAssertEqual(actual.snapshot.version, p.moving ? 3 : 2);
+        XCTAssertEqual(actual.snapshot.start, 1);
+        XCTAssertEqual(actual.snapshot.end, 1);
+    }
+    XCTAssertTrue(basis_editor_fixture(h.instance, 90));
+    for (int i = 0; i < column.subviews.count; ++i)
+        [self checkField:(BasisEditorField *)column.subviews[i] host:h offset:EDITOR_ROW + i*EDITOR_STRIDE];
+    XCTAssertEqual([h stat:BASIS_QUEUED], 0);
+    XCTAssertEqual(column.texts + column.selections + column.nativeMeasures, 0);
+    XCTAssertLessThanOrEqual(column.peak, 5);
+    XCTAssertLessThanOrEqual([h stat:EDITOR_PEAK_NODES], 8);
+    NSUInteger corrections = column.corrections;
+    int calls = h.calls;
+    XCTAssertTrue([h flush]);
+    XCTAssertEqual(h.calls, calls);
+    XCTAssertEqual(column.corrections, corrections);
+    NSLog(@"Publication scale=%.0f stage=%d source=%d input=%d queued=%d offset=%.0f key=%d y=%ld version=%d",
+          scale, stage, pair[0], pair[1], queued, scroll.bounds.origin.y, actual.key,
+          lround(actual.frame.origin.y * scale), actual.snapshot.version);
+    [self close:h];
+}
+
+- (void)testPublication {
+    int cases = 0;
+    for (int scale = 2; scale <= 3; ++scale)
+        for (int stage = DURING_REFUSAL; stage <= DIRECT_APPLY; ++stage)
+            for (int i = 0; i < ROWS(publication); ++i) @autoreleasepool {
+                [self publication:publication[i] stage:stage scale:scale closeQueued:NO];
+                ++cases;
+            }
+    XCTAssertEqual(cases, 70);
+    [self publication:publication[0] stage:DURING_RETRY scale:2 closeQueued:YES];
+}
+
 - (void)testPixelEdges {
     NSUInteger mismatches = 0;
     for (int i = 0; i < ROWS(window_sizes); ++i) {

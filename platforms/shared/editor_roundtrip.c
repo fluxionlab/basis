@@ -17,6 +17,8 @@ typedef struct {
 typedef struct {
     BasisHost host;
     EditorBox column;
+    PublicationInput input;
+    int scale;
     Control *order[EDITOR_ROWS];
     int reject, calls, boxes, writes, measured, live, created, layouts, updates;
     int texts, selections;
@@ -43,9 +45,10 @@ static int apply(void *context, const EditorBatch *batch) {
         if (w->host.windowed && !batch->reordered) {
             assert(batch->correct_offset && batch->offset == 170 && w->offset == 120);
             assert(!batch->reordered && batch->column.content_height == w->column.content_height + 50);
+            int scale = w->scale ? w->scale : 2;
             for (int i = 0; i < w->live; ++i) {
                 assert(batch->order.rows[i].tag == w->order[i]->id.tag);
-                assert(batch->changes[i].box.y == w->order[i]->box.y + 50);
+                assert(lround(batch->changes[i].box.y * scale) == lround(w->order[i]->box.y * scale) + 50 * scale);
             }
         }
         return 0;
@@ -54,7 +57,7 @@ static int apply(void *context, const EditorBatch *batch) {
         w->column = batch->column;
         ++w->layouts;
     }
-    if (batch->correct_offset && batch->offset_sequence == w->host.sequence)
+    if (editor_offset_applies(&w->host, batch))
         w->offset = batch->offset;
     Control *next[EDITOR_ROWS] = {0};
     Control *available[EDITOR_ROWS];
@@ -691,6 +694,107 @@ static void rejected_move(int n) {
     release_controls(&w);
 }
 
+static void send_publication(Window *w) {
+    BasisHost *h = &w->host;
+    PublicationInput p = w->input;
+    Control *c = w->order[1];
+    int tag = c->id.tag;
+    assert(c->id.key == (p.moving ? 2 : 3));
+    if (p.scroll_before) assert(editor_scroll(h, h->generation, w->offset = 61));
+    if (p.edit) {
+        c->value = snapshot(4);
+        c->value.text[0] = 0x65b0;
+        c->value.focused = !p.moving;
+        assert(editor_send(h, h->generation, tag, EDITOR_SNAPSHOT, &c->value, 0));
+    }
+    if (p.to_front) assert(editor_send(h, h->generation, tag, EDITOR_MOVE, NULL, 0));
+    if (p.scroll_after) assert(editor_scroll(h, h->generation, w->offset = 61));
+}
+
+static int apply_with_input(void *context, const EditorBatch *batch) {
+    Window *w = context;
+    if (w->reject) assert(!apply(context, batch));
+    send_publication(w);
+    return !w->reject && apply(context, batch);
+}
+
+static void publication_replay(const int pair[2], int stage, int scale, int close_queued) {
+    PublicationInput p = publication_input(pair);
+    Window w = {.input = p, .scale = scale};
+    prepare_window(&w);
+    BasisHost *h = &w.host;
+    assert(basis_editor_fixture(0, 32) && basis_open(h, 320, 120, scale) && basis_tick(h));
+    if (!p.moving) {
+        assert(editor_scroll(h, h->generation, w.offset = 120));
+        send_action(&w, w.order[2], 1);
+        assert(basis_tick(h));
+    }
+    int tag = w.order[1]->id.tag;
+    uint32_t sequence = h->sequence;
+    assert(basis_editor_fixture(h->instance, pair[0]));
+    if (stage != DIRECT_APPLY) {
+        if (stage == DURING_REFUSAL) h->apply_editors = apply_with_input;
+        w.reject = 1;
+        assert(!basis_tick(h));
+        w.reject = 0;
+    }
+    if (stage == BEFORE_RETRY) send_publication(&w);
+    h->apply_editors = stage == DURING_RETRY || stage == DIRECT_APPLY ? apply_with_input : apply;
+    assert(basis_tick(h));
+    h->apply_editors = apply;
+    int stale = p.moving && stage == AFTER_RETRY;
+    if (stage == AFTER_RETRY && !stale) send_publication(&w);
+    int count = stale ? 0 : p.edit + p.to_front + p.scroll_before + p.scroll_after;
+    assert(h->sequence - sequence == (unsigned)count);
+    int queued = basis_stat(h->instance, BASIS_QUEUED);
+    assert(queued == (stage < DURING_RETRY ? 0 : count));
+    if (close_queued) {
+        assert(queued == 1 && basis_close(h) && !h->generation && !h->editors.count);
+        assert(basis_stat(h->instance, BASIS_SCOPES) == -1);
+        release_controls(&w);
+        return;
+    }
+    assert(basis_tick(h) && basis_editor_fixture(h->instance, 90));
+    int scroll = p.scroll_before || p.scroll_after;
+    int front = p.to_front && !stale;
+    int retained = front && stage < DURING_RETRY;
+    if (p.moving) {
+        if (!retained) {
+            EditorValue late = snapshot(4);
+            late.version = 99;
+            assert(!editor_send(h, h->generation, tag, EDITOR_SNAPSHOT, &late, 0));
+            assert(!editor_send(h, h->generation, tag, EDITOR_MOVE, NULL, 0));
+        }
+        w.offset = front ? 0 : 1424;
+        assert(editor_scroll(h, h->generation, w.offset) && basis_tick(h));
+        assert(basis_stat(h->instance, EDITOR_REORDERS) == (front ? 2 : 1));
+    } else {
+        assert(w.offset == (scroll ? 61 : 170));
+        assert(basis_stat(h->instance, EDITOR_FIRST) == (scroll ? 1 : 3));
+        assert(w.live == 5);
+        for (int i = 0; i < w.live; ++i)
+            assert(w.order[i]->id.key == (scroll ? (i ? i : 33) : i + 2));
+    }
+    Control *target = w.order[p.moving ? (front ? 0 : 3) : (scroll ? 3 : 1)];
+    assert(target->id.key == (p.moving ? 2 : 3));
+    assert((target->id.tag == tag) == (!p.moving || retained));
+    long y = lround(target->box.y * scale);
+    assert(y == lround((p.moving ? (front ? 0 : 1495.5) : 146.5) * scale));
+    EditorValue v = target->value;
+    if (p.edit && !stale)
+        assert(v.version == 3 && v.start == 1 && v.end == 1 && v.units == 1 && v.text[0] == 0x65b0);
+    else assert(v.version == !p.moving && !v.units);
+    assert(basis_editor_fixture(h->instance, 90) && !basis_stat(h->instance, BASIS_QUEUED));
+    for (int i = 0; i < w.live; ++i) check_control(h, w.order[i], EDITOR_ROW + i*EDITOR_STRIDE);
+    assert(!w.measured && !w.texts && !w.selections && w.peak <= 5);
+    assert(basis_stat(h->instance, EDITOR_PEAK_NODES) <= 8);
+    w.calls = 0;
+    assert(basis_tick(h) && !w.calls && basis_close(h));
+    printf("Publication scale=%d stage=%d source=%d input=%d queued=%d offset=%.0f key=%d y=%ld version=%d\n",
+           scale, stage, pair[0], pair[1], queued, w.offset, target->id.key, y, v.version);
+    release_controls(&w);
+}
+
 static void window_bounds(void) {
     Window w = {0};
     BasisHost *h = &w.host;
@@ -754,6 +858,11 @@ int main(void) {
     for (int path = 0; path < 6; ++path) input_replay(path);
     invalid_input();
     window_bounds();
+    for (int scale = 2; scale <= 3; ++scale)
+        for (int stage = DURING_REFUSAL; stage <= DIRECT_APPLY; ++stage)
+            for (size_t i = 0; i < sizeof publication / sizeof *publication; ++i)
+                publication_replay(publication[i], stage, scale, 0);
+    publication_replay(publication[0], DURING_RETRY, 2, 1);
     int mismatches = 0;
     for (size_t i = 0; i < sizeof window_sizes / sizeof *window_sizes; ++i) {
         int n = window_sizes[i];

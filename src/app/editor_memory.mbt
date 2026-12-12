@@ -28,6 +28,7 @@ pub fn Memory::edit(self : Memory, event : EditorEvent) -> Bool {
     return false
   }
   if event is Scroll(offset) {
+    self.last_scroll = self.app.sequence
     self.offset = Some(offset)
   }
   if event is Snapshot(tag, value) &&
@@ -149,7 +150,7 @@ fn Memory::apply_editors(
   }
   let sequence = self.app.sequence
   guard accept() else { return false }
-  if correction is Some(_) && sequence == self.app.sequence {
+  if correction is Some(_) && self.last_scroll <= sequence {
     self.offset = correction
   }
   let recycled : Array[MemoryEditor] = []

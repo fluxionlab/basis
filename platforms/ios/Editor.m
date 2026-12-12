@@ -263,6 +263,9 @@ static CGRect frame(EditorBox box) {
     NSMutableSet *removed = [NSMutableSet setWithArray:_fields.allKeys];
     for (int i = 0; i < batch->order.count; ++i)
         [removed removeObject:@(batch->order.rows[i].tag)];
+    // A field can become dirty during submission. Sample it while its
+    // original tag is still bound, before any removal or immediate reuse.
+    if (_scrollView && removed.count && ![self synchronize]) return NO;
     BOOL fresh[EDITOR_ROWS] = {0};
     for (int i = 0; i < batch->order.count; ++i) {
         EditorIdentity identity = batch->order.rows[i];
@@ -306,7 +309,7 @@ static CGRect frame(EditorBox box) {
         _frameWrites++;
     }
     // Ordinary window changes must not stop a UIKit pan or deceleration.
-    if (scroll && batch->correct_offset && batch->offset_sequence == host->sequence &&
+    if (scroll && editor_offset_applies(host, batch) &&
         scroll.contentOffset.y != batch->offset) {
         scroll.contentOffset = CGPointMake(0, batch->offset);
         _corrections++;

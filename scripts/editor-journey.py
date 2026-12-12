@@ -5,7 +5,7 @@ import re
 import sys
 
 tables = re.findall(r'^let (\w+) : [^=]+ = (\[[^\]]*\])', Path('src/app/editor_wbtest.mbt').read_text(), re.M)
-if [name for name, _ in tables] != ['e1', 'e2', 'e4', 'overlap', 'repair', 'e3_samples', 'e3', 'handover', 'w1', 'window_sizes', 'window_edges', 'w2', 'w4_head', 'w4_batch', 'w2_width', 'w2_pixel', 'w3_commit', 'w3_cancel', 'w3_refusal']:
+if [name for name, _ in tables] != ['e1', 'e2', 'e4', 'overlap', 'repair', 'e3_samples', 'e3', 'handover', 'w1', 'window_sizes', 'window_edges', 'w2', 'w4_head', 'w4_batch', 'w2_width', 'w2_pixel', 'w3_commit', 'w3_cancel', 'w3_refusal', 'publication']:
     raise ValueError('missing or unknown editor input table')
 java = ['package lab.fluxion.basis;', 'final class EditorJourney {']
 for name, literal in tables:
@@ -30,7 +30,7 @@ for name, literal in tables:
         java.append('    }')
         print('};')
         continue
-    if name not in ('e1', 'repair', 'e3', 'handover'):
+    if name not in ('e1', 'repair', 'e3', 'handover', 'publication'):
         if not rows or not all(type(n) is int for n in rows):
             raise ValueError(name)
         java.append(f'    static final int[] {name.upper()} = {{' + ', '.join(map(str, rows)) + '};')

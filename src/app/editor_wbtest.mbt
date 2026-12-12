@@ -408,3 +408,17 @@ let w3_refusal : Array[Int32] = [
   -1, -4, -5, 965, -10, -1, -126, -9, -1, -2, -126, 0, -11, -1, -2, -126, 0, -12,
   -1, -126, 0,
 ]
+
+///|
+/// Source action (move key 2 to the tail or insert at the head), followed
+/// by input from the still bound editor. 1 snapshot, 2 move, 3 scroll,
+/// 4 snapshot then scroll, 5 snapshot then move, 6 scroll then snapshot.
+let publication : Array[(Int32, Int32)] = [
+  (128, 1),
+  (128, 2),
+  (101, 1),
+  (101, 3),
+  (101, 4),
+  (128, 5),
+  (101, 6),
+]

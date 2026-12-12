@@ -155,15 +155,18 @@ departing = location('EditorWindow', r'  (departing) : .*')
 focus = 'EditorWindow::departing_focus'
 routes = [
     ('EditorWindow::new', 'departing: {},'),
-    ('EditorList::slide', 'window.departing[row.key] = (row.tag, row.shown)'),
+    ('EditorList::slide', 'window.departing[row.key] = {'),
     (focus, 'for key in self.departing.keys().to_array() {'),
     (focus, 'self.departing.remove(key)'),
-    (focus, 'let (tag, _) = self.departing[key]'),
-    (focus, 'self.departing[key] = (tag, Some(edit))'),
+    (focus, 'self.departing.remove(key)'),
+    (focus, 'let old = self.departing[key]'),
+    (focus, 'self.departing[key] = { ..old, shown: Some(edit), }'),
     (mount, 'let previous = window.departing.get(item.key)'),
     (mount, 'window.departing.remove(item.key)'),
-    ('EditorList::consume', 'window.departing.get(item.key) is Some((old, _)) &&'),
+    ('EditorList::consume', 'window.departing.get(item.key) is Some(old) &&'),
     ('EditorList::flush', 'window.departing.clear()'),
+    ('EditorList::flush', 'for key, old in window.departing {'),
+    ('EditorList::flush', 'window.departing[key] = { ..old, detached: true, }'),
     ('App::dispose', 'window.departing.clear()'),
 ]
 actual = uses(departing, editor, definitions('src/app/app.mbt', 'App::dispose'))

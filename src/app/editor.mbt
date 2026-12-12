@@ -98,11 +98,15 @@ fn EditorList::mount_row(
   let returning = if self.window is Some(window) {
     let previous = window.departing.get(item.key)
     window.departing.remove(item.key)
-    previous
+    if previous is Some(old) && !old.detached {
+      previous
+    } else {
+      None
+    }
   } else {
     None
   }
-  let tag = if returning is Some((tag, _)) { tag } else { self.mounts + 1 }
+  let tag = if returning is Some(old) { old.tag } else { self.mounts + 1 }
   let node = app.tree.create_node(owner~, style~, user_tag=tag.to_uint64())
   guard app.tree.is_alive(node) else {
     owner.dispose()
@@ -156,8 +160,8 @@ fn EditorList::mount_row(
     node,
     value,
     bound,
-    shown: if app.base > 0 && returning is Some((_, shown)) {
-      shown
+    shown: if app.base > 0 && returning is Some(old) {
+      old.shown
     } else {
       None
     },
@@ -271,8 +275,8 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
                 self.rows.iter().any(r => r.key == item.key && r.tag == tag) ||
                 (
                   self.window is Some(window) &&
-                  window.departing.get(item.key) is Some((old, _)) &&
-                  old == tag
+                  window.departing.get(item.key) is Some(old) &&
+                  old.tag == tag
                 )
               ) &&
               to < self.source.peek_length() {
@@ -772,7 +776,15 @@ fn EditorList::flush(
   }
   self.confirmed = order
   if self.window is Some(window) {
-    window.departing.clear()
+    if self.events.is_empty() && app.copied == 0 {
+      window.departing.clear()
+    } else {
+      // In-process callbacks are queued now. Native copies reach enqueue
+      // after flush returns. Neither may resurrect a released control.
+      for key, old in window.departing {
+        window.departing[key] = { ..old, detached: true, }
+      }
+    }
   }
   for command in commands {
     match command {

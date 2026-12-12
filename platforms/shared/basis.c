@@ -154,6 +154,7 @@ static int available(BasisHost *host) {
 static void reset_topology(BasisHost *host) {
     host->editors = (EditorOrder){0};
     host->windowed = 0;
+    host->last_scroll = 0;
     host->button_tag = BASIS_BUTTON;
     host->label = 1;
     host->hidden = host->reverse = host->shared = host->button_framed = 0;
@@ -320,7 +321,9 @@ int editor_scroll(BasisHost *host, uint32_t source, double offset) {
     uint8_t event[40];
     for (unsigned i = 0; i < sizeof event; ++i)
         event[i] = (uint8_t)(fields[i/4] >> (8*(i%4)));
-    return deliver(host, event, sizeof event);
+    if (!deliver(host, event, sizeof event)) return 0;
+    host->last_scroll = host->sequence;
+    return 1;
 }
 
 int basis_tick(BasisHost *host) {
@@ -348,6 +351,7 @@ int basis_close(BasisHost *host) {
     host->next = NULL;
     host->editors = (EditorOrder){0};
     host->windowed = 0;
+    host->last_scroll = 0;
     host->generation = 0;
     return clean;
 }

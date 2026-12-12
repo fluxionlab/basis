@@ -225,9 +225,29 @@ expect_failure 'raw window height bypass' 1 'Unknown editor size use' python3 sc
 sed 's/let focused = \[\]/let bypass = self.departing; bypass.clear(); let focused = []/' original-window.mbt > src/app/editor_window.mbt
 expect_failure 'early release of pending window removals via alias' 1 'Unknown departing editor use' python3 scripts/check-editor-writer.py
 mv original-window.mbt src/app/editor_window.mbt
+sed '/^Publication scale=2 stage=2 source=128 input=1 /d' observed.txt > incomplete.txt
+expect_failure 'missing publication callback' 1 'incomplete or extra publication records' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^Publication scale=3 stage=2 source=128 input=1 /s/version=3/version=0/' ../hosts/editor/roundtrip.txt > incomplete.txt
+expect_failure 'C11 lost departing snapshot' 1 'unexpected publication record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+# Reintroduce both publication races independently, through the real replay.
+cp src/app/editor.mbt original-editor-route.mbt
+sed 's/self.events.is_empty() && app.copied == 0/app.copied == 0/' original-editor-route.mbt > src/app/editor.mbt
+expect_failure 'lost input on acknowledged removal' 2 'window callbacks across publication.*failed:' \
+    moon test --target native ./src/app/editor_retry_wbtest.mbt -v --filter 'window callbacks across publication*'
+mv original-editor-route.mbt src/app/editor.mbt
+cp src/app/editor_memory.mbt original-editor-offset.mbt
+sed 's/self.last_scroll <= sequence/self.app.sequence == sequence/' original-editor-offset.mbt > src/app/editor_memory.mbt
+expect_failure 'text input suppresses anchor correction' 2 'window callbacks across publication.*failed:' \
+    moon test --target native ./src/app/editor_retry_wbtest.mbt -v --filter 'window callbacks across publication*'
+mv original-editor-offset.mbt src/app/editor_memory.mbt
 if [[ $(uname -s) == Darwin ]]; then
     # Qualify both the controlled density and the simulator's native scale.
     ios=../hosts/editor/ios.txt
+    sed '/^Publication scale=2 stage=2 source=101 input=1 /s/offset=170/offset=120/' "$ios" > incomplete.txt
+    expect_failure 'UIKit ignored correction during edit' 1 'unexpected publication record' \
+        python3 scripts/check-editor-coverage.py --ios incomplete.txt
     sed '/^BasisWindow mode=2 .*W1 n=32 step=2 /s/2:2:96:97/2:2:97:97/' "$ios" > incomplete.txt
     expect_failure 'UIKit wrong edge' 1 'unexpected W1 record' \
         python3 scripts/check-editor-coverage.py --ios incomplete.txt

@@ -5,6 +5,7 @@ pub struct Memory {
   priv app : App
   priv editors : Map[Int32, MemoryEditor]
   priv mut offset : Double?
+  priv mut last_scroll : Int32
   priv mut editor_created : Int32
   priv mut editor_reused : Int32
   priv mut editor_peak : Int32
@@ -55,6 +56,7 @@ pub fn Memory::new(
     app,
     editors: {},
     offset: None,
+    last_scroll: 0,
     editor_created: 0,
     editor_reused: 0,
     editor_peak: 0,

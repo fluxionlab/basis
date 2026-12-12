@@ -684,6 +684,34 @@ def check_edges(log):
     print(f'PixelEdge passed={len(rows)} failed=0 unknown=0')
 
 
+def check_publication(log, ios=False):
+    rows = [line for line in log.splitlines() if line.startswith('Publication')]
+    # Inputs are delivered during refusal, before retry, during successful
+    # retry, after release, or during direct success. Only the last three
+    # leave a queue after publication. UIKit samples focus and blur separately.
+    expected = []
+    for scale in (2, 3):
+        for stage in range(5):
+            for source, event in ((128, 1), (128, 2), (101, 1), (101, 3), (101, 4), (128, 5), (101, 6)):
+                moved = source == 128
+                stale = moved and stage == 3
+                front = event in (2, 5) and not stale
+                edit = event not in (2, 3) and not stale
+                queued = 0 if stale or stage < 2 else 1 + int(event >= 4) + 2 * int(ios and moved and edit)
+                version = (2 if ios and not moved else 3) if edit else int(not moved)
+                offset = (0 if front else 1424) if moved else (170 if event == 1 else 61)
+                y = (0 if front else 1495.5) if moved else 146.5
+                expected.append(f'Publication scale={scale} stage={stage} source={source} input={event} '
+                                f'queued={queued} offset={offset} key={2 if moved else 3} '
+                                f'y={int(y * scale + .5)} version={version}')
+    if len(rows) != len(expected):
+        fail(f'incomplete or extra publication records {len(rows)} of {len(expected)}', True)
+    for actual, reference in zip(rows, expected):
+        if actual != reference:
+            fail(f'unexpected publication record {actual!r}, expected {reference!r}')
+    print(f'Publication passed={len(rows)} failed=0 unknown=0')
+
+
 def check(log):
     native, patches = population()
     for line in log.splitlines():
@@ -710,6 +738,7 @@ def check(log):
     print('K1 E1 passed=18 failed=0 unknown=0')
     check_window(log, native)
     check_edges(log)
+    check_publication(log)
     for name, members in native.items():
         print(f'K2 {name} passed={len(members)} failed=0 unknown=0', *members)
     check_batches(log, patches)
@@ -741,6 +770,7 @@ def check_ios(log):
             fail(f'missing UIKit mode {mode}', True)
         check_window('\n'.join(frames), native, scales[mode])
     check_edges(log)
+    check_publication(log, ios=True)
     gesture = re.fullmatch(r'BasisWindow coast 1 (\d+) (\d+) 1 (\d+) 0 (\d+) (\d+\.\d+)', '\n'.join(coast))
     if not gesture:
         fail(f'missing or invalid UIKit deceleration {coast!r}', True)

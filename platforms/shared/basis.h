@@ -42,11 +42,16 @@ typedef struct BasisHost {
     // Optional transport, defaults to basis_commit.
     int (*submit)(void *, const uint8_t *, int32_t);
     int32_t instance;
-    uint32_t generation, sequence, base;
+    uint32_t generation, sequence, base, last_scroll;
     uint32_t button_tag;
     int label, hidden, reverse, shared, button_framed;
     struct BasisHost *next;
 } BasisHost;
+
+// An intervening edit or move does not change the native viewport.
+static inline int editor_offset_applies(const BasisHost *host, const EditorBatch *batch) {
+    return batch->correct_offset && host->last_scroll <= batch->offset_sequence;
+}
 
 // All entries and callbacks execute serially on the UI thread.
 // The host and context remain valid from open through close.
