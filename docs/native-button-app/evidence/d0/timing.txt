@@ -1,0 +1,6 @@
+1 8.717625 ms 1000 cycles OK. 1000 rejected lengths, 1000 accepted input events, 2000 measure callbacks, 1000 pre-apply rejections, 1000 accepted retries, 2000 retirements.
+2 8.214625 ms 1000 cycles OK. 1000 rejected lengths, 1000 accepted input events, 2000 measure callbacks, 1000 pre-apply rejections, 1000 accepted retries, 2000 retirements.
+3 8.275125 ms 1000 cycles OK. 1000 rejected lengths, 1000 accepted input events, 2000 measure callbacks, 1000 pre-apply rejections, 1000 accepted retries, 2000 retirements.
+4 7.878375 ms 1000 cycles OK. 1000 rejected lengths, 1000 accepted input events, 2000 measure callbacks, 1000 pre-apply rejections, 1000 accepted retries, 2000 retirements.
+5 8.244458 ms 1000 cycles OK. 1000 rejected lengths, 1000 accepted input events, 2000 measure callbacks, 1000 pre-apply rejections, 1000 accepted retries, 2000 retirements.
+median ms/1000 8.244458 us/round 8.244458
