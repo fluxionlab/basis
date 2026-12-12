@@ -10,6 +10,7 @@ import android.graphics.Typeface;
 import android.graphics.text.PositionedGlyphs;
 import android.graphics.text.TextRunShaper;
 import android.text.Spanned;
+import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.style.RelativeSizeSpan;
 import android.text.style.StyleSpan;
@@ -254,6 +255,169 @@ public final class WindowTest extends EditorDevice {
             assertEquals(1, h.read(30));
             close(h);
             Log.i("Basis", "Adaptive A3 clean=1");
+        });
+    }
+
+    @Test public void articleDraws() {
+        device(a -> {
+            assertTrue(application.nextWindow(application.generation, 7));
+            root.setLayoutParams(new FrameLayout.LayoutParams(px(390), px(844)));
+            layout(root);
+            Replay old = null, h = null;
+            StaticLayout p = null, q = null, r = null;
+            DocumentToolbar bar = null;
+            Bitmap previous = null;
+            int pastDraws = 0;
+            for (int step = 0; step < A4.length; ++step) {
+                int op = A4[step][0], arg = A4[step][1];
+                if (h != null) {
+                    h.calls = h.candidate = 0;
+                    h.reject = op == 3;
+                }
+                switch (op) {
+                case 0: case 5:
+                    old = h;
+                    h = new Replay(root, density);
+                    if (old == null) {
+                        h.configuration = new Configuration(a.getResources().getConfiguration());
+                        h.configuration.uiMode = Configuration.UI_MODE_NIGHT_NO;
+                        h.configuration.fontScale = arg / 1000f;
+                        h.generation = h.open(390, 844, density);
+                    } else {
+                        h.configuration = new Configuration(old.configuration);
+                        EditorColumn column = old.editors;
+                        Field[] rows = fields(column);
+                        pastDraws = bar.title.draws;
+                        h.inherit(old);
+                        released(bar);
+                        assertNull(bar.title.paragraph);
+                        for (Field row : rows) detached(row);
+                        assertNull(column.owner.get());
+                        assertEquals(column.mounts, column.removals);
+                        assertNull(old.title);
+                        assertFalse(old.pending);
+                        assertEquals(0, old.generation);
+                        assertEquals(0, old.pool.size());
+                        assertEquals(old.measured, old.retired);
+                        assertEquals(1, old.resources.size());
+                        assertSame(p, old.resources.valueAt(0));
+                        assertEquals(-1, old.resources.indexOfValue(q));
+                    }
+                    assertTrue(h.generation > 0);
+                    h.observeInsets();
+                    root.dispatchApplyWindowInsets(new WindowInsets.Builder()
+                            .setInsets(WindowInsets.Type.statusBars(), Insets.of(0, 94, 0, 0))
+                            .setInsets(WindowInsets.Type.navigationBars(), Insets.of(0, 0, 0, 68)).build());
+                    break;
+                case 1: case 4: case 7: case 8: break;
+                case 2: assertTrue(h.documentInput(DocumentToolbar.ACCENT)); break;
+                case 3:
+                    h.configuration.fontScale = arg / 1000f;
+                    h.appearance(h.configuration);
+                    assertTrue(h.pending);
+                    break;
+                case 6:
+                    assertEquals(16*density, p.getPaint().getTextSize(), .01);
+                    assertEquals(old.resources.keyAt(old.resources.indexOfValue(p)),
+                            h.resources.keyAt(h.resources.indexOfValue(r)));
+                    try { h.beginDraw(p); fail("foreign paragraph"); }
+                    catch (IllegalArgumentException expected) { }
+                    try { h.endDraw(p); fail("foreign completion"); }
+                    catch (IllegalArgumentException expected) { }
+                    old.endDraw(p);
+                    assertEquals(0, old.resources.size());
+                    assertEquals(old.measured, old.freed);
+                    assertTrue(old.drawings.isEmpty());
+                    break;
+                case 9: assertTrue(h.business(129)); break;
+                case 10:
+                    assertEquals(1, h.read(30));
+                    EditorColumn column = h.editors;
+                    h.stop();
+                    assertEquals(1, h.resources.size());
+                    assertSame(r, h.resources.valueAt(0));
+                    assertEquals(20*density, r.getPaint().getTextSize(), .01);
+                    h.endDraw(r);
+                    try { h.endDraw(r); fail("duplicate completion"); }
+                    catch (IllegalArgumentException expected) { }
+                    assertEquals(h.measured, h.freed);
+                    released(h, column, new Field[0]);
+                    assertEquals(1, h.sessions());
+                    previous.recycle();
+                    Log.i("Basis", "Adaptive A4 clean=1");
+                    continue;
+                default: fail("unknown drawing action");
+                }
+                assertEquals(!h.reject, h.flush());
+                layout(root);
+                int shown = 0;
+                if (op != 9) {
+                    if (op == 0 || op == 5) bar = h.toolbar;
+                    assertSame(bar, h.toolbar);
+                    if (op == 0) p = h.title;
+                    if (op == 3) {
+                        q = h.pool.get(h.candidate);
+                        assertNotNull(q);
+                        assertNotSame(p, q);
+                        assertEquals(-1, h.pool.indexOfValue(p));
+                        try { h.beginDraw(q); fail("unconfirmed paragraph"); }
+                        catch (IllegalArgumentException expected) { }
+                    } else assertTrue(h.pool.indexOfValue(h.title) >= 0);
+                    if (op == 5) {
+                        r = h.title;
+                        assertNotSame(p, r);
+                        assertNotSame(q, r);
+                    }
+                    assertSame(step < 4 ? p : step == 4 ? q : r, h.title);
+                    assertSame(h.title, bar.title.paragraph);
+                    shown = h.resources.keyAt(h.resources.indexOfValue(h.title));
+                    assertEquals("A中文🙂", h.title.getText().toString());
+                    assertEquals(step < 2 ? Color.BLACK : Color.BLUE, bar.title.getCurrentTextColor());
+                    assertEquals(px(326), bar.title.getWidth());
+                    assertEquals(bar.title.getBottom(), h.column.getTop());
+                    int key = 0;
+                    for (Field field : fields(h.editors)) {
+                        key++;
+                        assertEquals(key, field.key);
+                        assertEquals("行" + key + "·5", field.getText().toString());
+                        assertEquals(px((key-1)*48), field.getTop());
+                        assertEquals(px(48), field.getHeight());
+                        assertEquals((step < 4 ? 16 : 20)*density, field.getLayout().getPaint().getTextSize(), .01);
+                        assertEquals(field.getTextSize(), h.title.getPaint().getTextSize(), .01);
+                    }
+                    if (op == 0 || op == 7) h.beginDraw(h.title);
+                    if (op == 0 || op == 1 || op == 2 || op == 4 || op == 5 || op == 7) {
+                        int before = bar.title.draws;
+                        Bitmap image = Bitmap.createBitmap(bar.title.getWidth(), bar.title.getHeight(), Bitmap.Config.ARGB_8888);
+                        bar.title.draw(new Canvas(image));
+                        assertEquals(before + 1, bar.title.draws);
+                        if (previous != null) {
+                            assertEquals(op != 2 && op != 4, previous.sameAs(image));
+                            previous.recycle();
+                        }
+                        previous = image;
+                    }
+                } else {
+                    released(bar);
+                    assertNull(bar.title.paragraph);
+                    assertNull(h.title);
+                    assertEquals(h.editors.mounts, h.editors.removals);
+                    try { h.beginDraw(r); fail("detached title"); }
+                    catch (IllegalArgumentException expected) { }
+                }
+                int[] work = {1,2,3,44,45,4,5,6,7,8,9,27,11,12,13,14,15,16};
+                for (int i = 0; i < work.length; i++) work[i] = h.read(work[i]);
+                int held = 0;
+                for (int count : h.drawings.values()) held += count;
+                Log.i("Basis", "Adaptive A4 step=" + step + " epoch=" + (old == null ? 1 : 2)
+                        + " candidate=" + h.candidate + " shown=" + shown + " y=" + h.column.getTop()/2
+                        + " rows=" + h.editors.getChildCount() + " base=" + h.commits + " calls=" + h.calls
+                        + " work=" + numbers(work) + " pool=" + h.measured + "," + h.retired + ","
+                        + h.resources.size() + "," + h.freed + "," + held + "," + (old == null ? 0 : old.resources.size())
+                        + " paint=" + (h.titleAdoptions + (old == null ? 0 : old.titleAdoptions))
+                        + "," + (pastDraws + bar.title.draws) + " native=" + (h.editors.measures + bar.measures())
+                        + "," + (h.editors.layouts + bar.layouts()) + "," + h.editors.decisions + "," + h.editors.layouts);
+            }
         });
     }
 

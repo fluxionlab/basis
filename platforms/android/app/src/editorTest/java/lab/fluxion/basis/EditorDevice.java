@@ -29,7 +29,7 @@ abstract class EditorDevice {
             return configuration == null ? super.configuration() : configuration;
         }
 
-        int calls, boxes, values;
+        int calls, boxes, values, candidate;
         boolean reject;
         double proposed = -1;
         Runnable duringApply;
@@ -43,6 +43,7 @@ abstract class EditorDevice {
 
         @Override boolean applyEditors(boolean reordered, double[] changes, String[] texts, int paragraph, int permille) {
             calls++;
+            candidate = paragraph;
             proposed = changes[8] == 1 ? changes[9] : -1;
             if (duringApply != null) duringApply.run();
             for (int i = 0; i < changes.length; i += EditorColumn.STRIDE)

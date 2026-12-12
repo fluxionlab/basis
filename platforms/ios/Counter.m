@@ -7,6 +7,7 @@
 
 @interface Paragraph ()
 @property(nonatomic) NSInteger token, drawings;
+@property(nonatomic) NSUInteger draws;
 - (instancetype)initWithText:(NSString *)text size:(CGFloat)size runs:(const BasisRun *)runs count:(int32_t)count;
 @end
 
@@ -105,6 +106,7 @@
     CGContextSetTextPosition(c, 0, 0);
     CGContextSetFillColorWithColor(c, self.textColor.CGColor);
     CTLineDraw(_paragraph.line, c);
+    _paragraph.draws++;
     CGContextRestoreGState(c);
     _draws++;
 }

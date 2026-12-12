@@ -24,6 +24,7 @@ typedef struct {
     int reject, calls, boxes, writes, measured, live, created, layouts, updates;
     int texts, selections, retired;
     int sizes[32], during_removal;
+    int resources[32], candidate, drawing, freed;
     int reused, peak;
     double offset;
     unsigned events, invalid, commands, rejected;
@@ -47,6 +48,7 @@ static int apply(void *context, const EditorBatch *batch) {
         assert(editor_send(&w->host, w->host.generation, 0, EDITOR_FONTSCALE, NULL, 1250));
         w->during_removal = 0;
     }
+    w->candidate = batch->toolbar.paragraph;
     if (batch->toolbar.paragraph) {
         int id = batch->toolbar.paragraph;
         assert(id > 0 && id <= w->measured && w->sizes[id] == batch->toolbar.permille);
@@ -1011,7 +1013,7 @@ static BasisShape article_measure(void *context, const uint16_t *text, int32_t n
     assert(runs[2].start == 3 && runs[2].end == 5 && runs[2].size == 16 && !runs[2].bold);
     int id = ++w->measured;
     assert(id < 32 && (size == 16 || size == 20));
-    w->sizes[id] = (int)(size * 1000 / 16);
+    w->resources[id] = w->sizes[id] = (int)(size * 1000 / 16);
     return (BasisShape){id, 4*size, 1.5*size, size};
 }
 
@@ -1020,6 +1022,23 @@ static void article_retire(void *context, int32_t id) {
     assert(id > 0 && id <= w->measured && w->sizes[id] > 0);
     w->sizes[id] = 0;
     w->retired++;
+}
+
+// A headless draw reads a pool-owned shape. The tree can release its
+// reference before the transaction or before a delayed reader finishes.
+static int article_collect(Window *w) {
+    int alive = 0;
+    for (int id = 1; id <= w->measured; ++id) {
+        if (w->sizes[id] || w->toolbar.paragraph == id || w->drawing == id) {
+            assert(w->resources[id]);
+            ++alive;
+        } else if (w->resources[id]) {
+            w->resources[id] = 0;
+            ++w->freed;
+        }
+    }
+    assert(alive + w->freed == w->measured);
+    return alive;
 }
 
 // Exercise the same C stub with real MoonBit allocations after initialization.
@@ -1054,6 +1073,7 @@ static void malformed_styles(void) {
     }
     assert(w.measured == 0 && basis_rich_shape(s, 16, runs) == 1);
     basis_retire(1);
+    assert(!article_collect(&w));
     assert(w.retired == 1 && Moonbit_array_length(s) == 5 && Moonbit_array_length(runs) == 12);
     basis_install((BasisCallbacks){0});
     moonbit_decref(runs);
@@ -1094,8 +1114,7 @@ static void adaptive_article(void) {
         }
         assert(basis_tick(h) == !w.reject && w.calls <= 1 && w.live == h->editors.count);
         int token = w.toolbar.paragraph;
-        int held = 0;
-        for (int id = 1; id <= w.measured; ++id) held += w.sizes[id] || token == id;
+        int held = article_collect(&w);
         if (token) {
             assert(w.toolbar.split == 326 && w.toolbar.bottom == w.column.y);
             assert(w.reject ? token == prior : w.sizes[token] == w.toolbar.permille);
@@ -1124,7 +1143,80 @@ static void adaptive_article(void) {
     assert(basis_tick(h) && !w.during_removal && !h->toolbar);
     assert(basis_tick(h) && h->base == 2 && w.retired == w.measured);
     assert(!w.live && basis_close(h));
+    assert(!article_collect(&w));
     puts("Adaptive A3 clean=1");
+}
+
+static void adaptive_draws(void) {
+    Window old = {0}, fresh = {0}, *w = &old;
+    int adoptions = 0, draws = 0;
+    prepare_window(&old);
+    prepare_window(&fresh);
+    old.host.rich = fresh.host.rich = article_measure;
+    old.host.release = fresh.host.release = article_retire;
+    assert(basis_editor_fixture(0, 7) && basis_open(&old.host, 390, 844, 2));
+    for (size_t step = 0; step < sizeof a4 / sizeof *a4; ++step) {
+        int op = a4[step][0], arg = a4[step][1];
+        if (op == 5) {
+            assert(basis_replace(&old.host, &fresh.host, 390, 844, 2));
+            release_controls(&old);
+            old.toolbar = (EditorToolbar){0};
+            assert(old.measured == old.retired && article_collect(&old) == 1);
+            assert(!basis_tick(&old.host));
+            w = &fresh;
+        }
+        BasisHost *h = &w->host;
+        int prior = w->toolbar.paragraph;
+        w->calls = w->candidate = 0;
+        w->reject = op == 3;
+        switch (op) {
+        case 0: case 5: assert(basis_editor_viewport(h, 390, 844, 2, 0, 47, 0, 34, 0)); break;
+        case 1: case 4: case 7: case 8: break;
+        case 2: assert(editor_send(h, h->generation, 0, EDITOR_ACCENT, NULL, 0)); break;
+        case 3: assert(editor_send(h, h->generation, 0, EDITOR_FONTSCALE, NULL, arg)); break;
+        case 6:
+            assert(old.drawing && old.resources[old.drawing] == 1000);
+            assert(old.drawing == prior && w->resources[prior] == 1250);
+            old.drawing = 0;
+            assert(!article_collect(&old));
+            break;
+        case 9: assert(basis_editor_fixture(h->instance, 129)); break;
+        case 10:
+            assert(!w->live && basis_stat(h->instance, EDITOR_PARENT_EMPTY) && basis_close(h));
+            assert(w->retired == w->measured && article_collect(w) == 1);
+            assert(w->drawing && w->resources[w->drawing] == 1250);
+            w->drawing = 0;
+            assert(!article_collect(w));
+            puts("Adaptive A4 clean=1");
+            continue;
+        default: abort();
+        }
+        assert(basis_tick(h) == !w->reject && w->calls <= 1 && h->editors.count == w->live);
+        int shown = w->toolbar.paragraph;
+        if (shown && shown != prior) ++adoptions;
+        if (op == 3) assert(w->candidate != prior && shown == prior && !w->sizes[prior]);
+        if (op != 9) {
+            assert(shown && w->resources[shown] == (step < 4 ? 1000 : 1250));
+            assert(w->toolbar.flags == (step < 2 ? 1 : 5));
+            assert(w->toolbar.split == 326 && w->toolbar.bottom == w->column.y);
+            if (op == 0 || op == 7) w->drawing = shown;
+            if (op == 0 || op == 1 || op == 2 || op == 4 || op == 5 || op == 7) ++draws;
+            for (int i = 0; i < w->live; ++i) {
+                Control *row = w->order[i];
+                check_control(h, row, EDITOR_ROW + i*EDITOR_STRIDE);
+                assert(row->id.key == i+1 && row->box.y == i*48 && row->box.height == 48);
+            }
+        }
+        int alive = article_collect(w);
+        int detached = w == &old ? 0 : article_collect(&old);
+        printf("Adaptive A4 step=%zu epoch=%d candidate=%d shown=%d y=%.0f rows=%d base=%u calls=%d work=",
+               step, 1 + (w == &fresh), w->candidate, shown, w->column.y, w->live, h->base, w->calls);
+        int fields[] = {1,2,3,44,45,4,5,6,7,8,9,27,11,12,13,14,15,16};
+        for (size_t j = 0; j < sizeof fields / sizeof *fields; ++j)
+            printf("%s%d", j ? "," : "", basis_stat(h->instance, fields[j]));
+        printf(" pool=%d,%d,%d,%d,%d,%d paint=%d,%d native=0,%d,0,0\n",
+               w->measured, w->retired, alive, w->freed, !!w->drawing, detached, adoptions, draws, w->layouts);
+    }
 }
 
 int main(void) {
@@ -1132,6 +1224,7 @@ int main(void) {
     adaptive_window();
     adaptive_toolbar();
     adaptive_article();
+    adaptive_draws();
     for (int path = 0; path < 10 + (int)(sizeof repair / sizeof *repair); ++path) batch_replay(path);
     Window w = {0};
     w.host.context = &w;

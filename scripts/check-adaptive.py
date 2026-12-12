@@ -44,10 +44,12 @@ def population(source, log):
                             'A3 fixed text propagates its baseline through a wrapper',
                             'A3 large type reserves vertical space through reconnect and restore',
                             'A3 unconfirmed local removal retires into the old pool on reconnect',
+                            'A4 candidate, adoption and late draws across pools',
+                            'A4 refused scale can be superseded by removal, close or a new pool',
                             'invalid insets, coalesced focus and geometry-only shifts']:
             fail(f'MoonBit observations {tests}', True)
     elif source == 'ios':
-        tests = ['EditorTests/test' + case for case in ('WindowSafeArea', 'AdaptiveWindow', 'Registration', 'DocumentToolbar', 'DocumentAppearanceAndActivation', 'ArticleTitle', 'SystemFontScale')]
+        tests = ['EditorTests/test' + case for case in ('WindowSafeArea', 'AdaptiveWindow', 'Registration', 'DocumentToolbar', 'DocumentAppearanceAndActivation', 'ArticleTitle', 'ArticleDraws', 'SystemFontScale')]
         if any(log.count(f"('{name}', 'Passed')") != 1 for name in tests):
             fail(f'missing XCTest {tests}', True)
         docked = re.findall(r'^Docked keyboard bottom=([\d.]+) shown=([\d.]+) guide=([\d.]+) restored=([\d.]+) focus=(\d+)$', log, re.M)
@@ -66,7 +68,7 @@ def population(source, log):
             fail('missing editor resize export', True)
     elif source == 'android':
         # check-android-results.py also requires both in the device XML.
-        tests = ['WindowTest.adaptiveWindow', 'WindowTest.documentToolbar', 'WindowTest.articleTitle', 'WindowTest.systemFontScale', 'EditorTest.registration']
+        tests = ['WindowTest.adaptiveWindow', 'WindowTest.documentToolbar', 'WindowTest.articleTitle', 'WindowTest.articleDraws', 'WindowTest.systemFontScale', 'EditorTest.registration']
     else:
         fail(f'unclassified host {source}', True)
     print('K1 required', source, tests)
@@ -288,10 +290,110 @@ def check_article(source, log):
     print(f'K2 A3 {source} passed={len(rows)} failed=0 unknown=0 steps=0..6,close extra={len(meta)}')
 
 
+# The drawing steps are actions on the last confirmed presentation, not
+# coordinator inputs. Only a font change, mount or removal may dirty layout.
+drawing = [(0, 1000), (1, 0), (2, 0), (3, 1250), (4, 0), (5, 0),
+           (6, 0), (7, 0), (8, 0), (9, 0), (10, 0)]
+
+
+def check_draws(source, log):
+    def reject(reason, unknown=False):
+        sys.exit(f'K2 A4 passed=0 failed={int(not unknown)} unknown={int(unknown)} {reason}')
+
+    data = Path('src/app/adaptive_wbtest.mbt').read_text()
+    tables = re.findall(r'^let a4 : [^=]+ = (\[[^\]]*\])', data, re.M)
+    if len(tables) != 1 or ast.literal_eval(tables[0]) != drawing:
+        reject('missing or changed A4 input', True)
+    records = [line for line in log.splitlines() if line.startswith('Adaptive A4 ')]
+    if len(records) != len(drawing) or records[-1] != 'Adaptive A4 clean=1':
+        reject(f'incomplete A4 or exit {len(records)}', True)
+
+    # All three presentations have the same row geometry. Each fresh pool
+    # requires an order, root and row boxes, values, toolbar and offset.
+    count = 16
+    install = 32 + 8*(count+1) + 64 + 64*(count+1) + 24
+    install += sum((47 + len(f'行{k}·5')*2) & ~7 for k in range(1, count+1))
+    adoptions = draws = signals = changes = base = 0
+    previous = None
+    for i, row in enumerate(records[:-1]):
+        match = re.fullmatch(
+            r'Adaptive A4 step=(\d+) epoch=(\d+) candidate=(\d+) shown=(\d+) y=(\d+) '
+            r'rows=(\d+) base=(\d+) calls=(\d+) work=([\d,]+) pool=(\d+),(\d+),(\d+),(\d+),(\d+),(\d+) '
+            r'paint=(\d+),(\d+) native=(\d+),(\d+),(\d+),(\d+)', row)
+        if not match:
+            reject(f'unknown A4 frame {row}', True)
+        step, epoch, candidate, shown, y, rows, actual_base, calls = map(int, match.groups()[:8])
+        if step != i:
+            reject(f'wrong A4 order {row}')
+        live = i != 9
+        fresh = i in (0, 5)
+        changed = i in (2, 3, 4)
+        signals += int(i in (2, 3))
+        changes += int(changed)
+        adoptions += int(fresh or i == 4)
+        draws += int(i in (0, 1, 2, 4, 5, 7))
+        base = 1 if fresh else base + int(i in (2, 4, 9))
+        active = 1 + int(i >= 5)
+        expected = (active, 95 if live else 47, count*live, base, int(fresh or changed or not live))
+        if (epoch, y, rows, actual_base, calls) != expected:
+            reject(f'wrong A4 presentation {row}')
+        solves = active + int(i >= 3) + int(not live)
+        hits, misses = [(0, 24), (2, 28), (20, 33), (20, 34)][solves-1]
+        work = [signals, 18, 1+int(i >= 2), 1, 1, solves, hits, misses, 20*active+int(not live),
+                36*active+changes+3*(not live), install*active+96*changes+120*(not live), int(not live),
+                *([65,20,21,23] if live else [7,1,1,1]), 0, 0]
+        if match[9] != ','.join(map(str, work)):
+            reject(f'wrong A4 work {row}')
+
+        # Shape IDs are local to a pool. For this input all hosts allocate
+        # monotonically and the final probe supplies the adopted ID. Observe
+        # the probe count separately at each scale, without equating platforms.
+        measured, retired, alive, freed, held, old = map(int, match.groups()[9:15])
+        if fresh:
+            if not measured:
+                reject(f'missing A4 measurement {row}')
+            probes = measured
+            tree_retired = 0
+            token = measured
+        elif i == 3:
+            if measured <= probes:
+                reject(f'missing A4 scale measurement {row}')
+            tree_retired = probes
+            probes = measured
+        if i == 4:
+            token = probes
+        if not live:
+            tree_retired = probes
+            token = 0
+        if measured != probes or shown != token or candidate != (probes if changed or fresh else 0):
+            reject(f'wrong A4 candidate or adoption {row}')
+        # P is outside the old tree from refusal to replacement. R leaves
+        # the new tree on removal. Both still have an outstanding reader.
+        live_count = probes - tree_retired + int(i in (3, 4, 9))
+        pool = (tree_retired, live_count, probes-live_count, int(i <= 4 or i >= 7), int(i == 5))
+        if (retired, alive, freed, held, old) != pool:
+            reject(f'wrong A4 ownership {row}')
+        if (int(match[16]), int(match[17])) != (adoptions, draws):
+            reject(f'wrong A4 paint {row}')
+
+        native = tuple(map(int, match.groups()[17:]))
+        if source in ('moon', 'c11'):
+            if native != (0, 17+int(not live), 0, 0):
+                reject(f'wrong A4 host work {row}')
+        elif (native[3] < count or native[1] < native[3] or native[2] or
+              (source == 'android' and native[0] < count) or
+              (not fresh and any(x < y for x, y in zip(native, previous))) or
+              (i in (1,2,3,6,7,8) and native != previous) or
+              (i == 4 and native[3] < previous[3]+count)):
+            reject(f'wrong A4 native work {row}')
+        previous = native
+    print(f'K2 A4 {source} passed={len(records)} failed=0 unknown=0 steps=0..9,close')
+
+
 def check(source, log):
     population(source, log)
     records = [s for s in log.splitlines() if s.startswith('Adaptive A1 ')]
-    if any(line.startswith('Adaptive ') and not line.startswith(('Adaptive A1 ', 'Adaptive A2 ', 'Adaptive A3 '))
+    if any(line.startswith('Adaptive ') and not line.startswith(('Adaptive A1 ', 'Adaptive A2 ', 'Adaptive A3 ', 'Adaptive A4 '))
            for line in log.splitlines()):
         fail('missing or extra adaptive group', True)
     if len(records) != len(inputs)+1 or records[-1] != 'Adaptive A1 clean=1':
@@ -316,6 +418,7 @@ def check(source, log):
     print(f'K1 A1 {source} passed={len(records)} failed=0 unknown=0 steps=0..10,close')
     check_document(source, log)
     check_article(source, log)
+    check_draws(source, log)
 
 
 if __name__ == '__main__':

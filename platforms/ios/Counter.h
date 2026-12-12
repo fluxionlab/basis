@@ -4,6 +4,8 @@
 #import <CoreText/CoreText.h>
 
 @interface Paragraph : NSObject
+@property(nonatomic, readonly) NSInteger token, drawings;
+@property(nonatomic, readonly) NSUInteger draws;
 @property(nonatomic, readonly) NSString *text;
 @property(nonatomic, readonly) CTLineRef line;
 @property(nonatomic, readonly) CGFloat baseline, size;

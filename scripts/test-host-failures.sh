@@ -74,6 +74,21 @@ expect_failure 'article missing retry' 1 'incomplete A3' \
 sed '/^Adaptive A3 step=1 /s/scale=1000/scale=1250/' adaptive.txt > incomplete.txt
 expect_failure 'article refused font published' 1 'unexpected A3 frame' \
     python3 scripts/check-adaptive.py moon incomplete.txt
+sed '/^Adaptive A4 step=4 /d' adaptive.txt > incomplete.txt
+expect_failure 'article draw missing retry' 1 'incomplete A4' \
+    python3 scripts/check-adaptive.py moon incomplete.txt
+sed '/^Adaptive A4 step=3 /s/shown=2/shown=4/' adaptive.txt > incomplete.txt
+expect_failure 'article draw refused candidate displayed' 1 'wrong A4 candidate or adoption' \
+    python3 scripts/check-adaptive.py moon incomplete.txt
+sed '/^Adaptive A4 step=1 /s/pool=2,0,2/pool=3,0,3/' adaptive.txt > incomplete.txt
+expect_failure 'article draw repeated measurement' 1 'wrong A4 candidate or adoption' \
+    python3 scripts/check-adaptive.py moon incomplete.txt
+sed '/^Adaptive A4 step=5 /s/epoch=2/epoch=1/' adaptive.txt > incomplete.txt
+expect_failure 'article draw reused old pool' 1 'wrong A4 presentation' \
+    python3 scripts/check-adaptive.py moon incomplete.txt
+sed '/^Adaptive A4 step=2 /s/work=1,18,2,1,1,1,/work=1,18,2,1,1,2,/' adaptive.txt > incomplete.txt
+expect_failure 'article draw recomputed on tint' 1 'wrong A4 work' \
+    python3 scripts/check-adaptive.py moon incomplete.txt
 # The C11 classifier verifies symbols in the object that produced this log.
 # Keep its symbol check enabled inside the isolated source fixture too.
 mkdir -p _build/hosts/editor
@@ -83,6 +98,12 @@ expect_failure 'article old presentation released' 1 'unexpected A3 frame' \
     python3 scripts/check-adaptive.py c11 incomplete.txt
 sed '/^A3 validation /s/invalid=[0-9]*/invalid=0/' ../hosts/editor/roundtrip.txt > incomplete.txt
 expect_failure 'article invalid scale not exercised' 1 'wrong A3 validation or baseline' \
+    python3 scripts/check-adaptive.py c11 incomplete.txt
+sed '/^Adaptive A4 step=5 /s/pool=2,0,2,0,0,1/pool=2,0,2,0,0,0/' ../hosts/editor/roundtrip.txt > incomplete.txt
+expect_failure 'article draw premature old release' 1 'wrong A4 ownership' \
+    python3 scripts/check-adaptive.py c11 incomplete.txt
+sed '/^Adaptive A4 step=6 /s/pool=2,0,2,0,0,0/pool=2,0,2,0,0,1/' ../hosts/editor/roundtrip.txt > incomplete.txt
+expect_failure 'article draw leaked old pool' 1 'wrong A4 ownership' \
     python3 scripts/check-adaptive.py c11 incomplete.txt
 rm _build/hosts/editor/generated.o
 sed '/^Adaptive A2 step=10 /s/flags=1 /flags=5 /' adaptive.txt > incomplete.txt
@@ -414,6 +435,15 @@ if [[ $(uname -s) == Darwin ]]; then
     sed '/^BasisWindow mode=2 .*W4Batch n=32 step=6 /s/offset=122 /offset=0 /' "$ios" > incomplete.txt
     expect_failure 'UIKit lost restored offset' 1 'unexpected W4Batch record' \
         python3 scripts/check-editor-coverage.py --ios incomplete.txt
+    sed '/^Adaptive A4 step=4 /s/paint=2,4/paint=2,3/' "$ios" > incomplete.txt
+    expect_failure 'article draw did not render accepted scale' 1 'wrong A4 paint' \
+        python3 scripts/check-adaptive.py ios incomplete.txt
+    sed '/^Adaptive A4 step=9 /s/pool=2,2,1,1,1,0/pool=2,2,0,2,0,0/' "$ios" > incomplete.txt
+    expect_failure 'article draw premature release on unmount' 1 'wrong A4 ownership' \
+        python3 scripts/check-adaptive.py ios incomplete.txt
+    sed '/^Adaptive A4 step=2 /s/,[0-9]*$/,1000/' "$ios" > incomplete.txt
+    expect_failure 'article draw editor relayout on tint' 1 'wrong A4 native work' \
+        python3 scripts/check-adaptive.py ios incomplete.txt
     sed '/^A3 fonts /s/actual=.*/actual=Latin,Latin,Emoji/' "$ios" > incomplete.txt
     expect_failure 'article lost glyph fallback' 1 'wrong A3 fallback' \
         python3 scripts/check-adaptive.py ios incomplete.txt

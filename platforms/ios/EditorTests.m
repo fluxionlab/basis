@@ -12,7 +12,7 @@
 @property(nonatomic) int32_t controlledFont;
 @property(nonatomic) BOOL rejectedHead;
 @property(nonatomic, copy) void (^duringApply)(void);
-@property(nonatomic) int calls, boxes, values;
+@property(nonatomic) int calls, boxes, values, candidate;
 @end
 
 @implementation FaultEditors
@@ -20,6 +20,7 @@
 @synthesize editorSafeArea = _editorSafeArea, editorKeyboardOverlap = _editorKeyboardOverlap;
 - (BOOL)applyEditors:(const EditorBatch *)batch {
     self.calls++;
+    self.candidate = batch->toolbar.paragraph;
     if (self.reject && self.editors.scrollView) {
         CGFloat scale = self.editors.traitCollection.displayScale;
         self.rejectedHead = batch->correct_offset && batch->offset == 170 &&
@@ -400,6 +401,151 @@
     XCTAssertEqual([h stat:EDITOR_PARENT_EMPTY], 1);
     [self close:h];
     NSLog(@"Adaptive A3 clean=1");
+}
+
+- (void)testArticleDraws {
+    XCTAssertTrue(basis_editor_fixture(0, 7));
+    FaultEditors *h = nil, *old = nil;
+    __weak Paragraph *p = nil;
+    __weak Paragraph *q = nil;
+    __weak Paragraph *r = nil;
+    NSData *lastPixels = nil;
+    NSUInteger draws = 0, toolbarMeasures = 0, toolbarLayouts = 0;
+    for (int step = 0; step < ROWS(a4); ++step) @autoreleasepool {
+        int op = a4[step][0], arg = a4[step][1];
+        h.calls = h.candidate = 0;
+        h.reject = op == 3;
+        switch (op) {
+        case 0: case 5: {
+            old = h;
+            h = [FaultEditors new];
+            if (old) {
+                EditorColumn *column = old.editors;
+                NSArray *fields = column.subviews;
+                XCTAssertTrue([h inheritSession:old]);
+                [self checkReleased:column fields:fields];
+                XCTAssertFalse(old.scheduled || old.generation);
+                XCTAssertNil(old.sharedTitle);
+                XCTAssertEqual(old.paragraphs.count, 0);
+                XCTAssertEqual(old.measured, old.retired);
+                XCTAssertEqual(old.paragraphCount, 1);
+                XCTAssertFalse([old beginDraw:p]);
+                [old.view removeFromSuperview];
+            }
+            h.controlledFont = old ? old.controlledFont : arg;
+            h.view.traitOverrides.displayScale = 2;
+            h.view.traitOverrides.userInterfaceStyle = UIUserInterfaceStyleLight;
+            h.editorSafeArea = UIEdgeInsetsMake(47, 0, 34, 0);
+            h.view.frame = CGRectMake(0, 0, 390, 844);
+            [h beginAppearanceTransition:YES animated:NO];
+            [self.window addSubview:h.view];
+            [h endAppearanceTransition];
+            break;
+        }
+        case 1: case 4: case 7: case 8: break;
+        case 2: XCTAssertTrue([h sendDocument:EDITOR_ACCENT]); break;
+        case 3:
+            h.controlledFont = arg;
+            XCTAssertTrue([h sendFontScale:arg]);
+            break;
+        case 6:
+            XCTAssertNil(q);
+            XCTAssertNotNil(p);
+            XCTAssertEqual(p.token, r.token);
+            XCTAssertFalse([h beginDraw:p] || [h endDraw:p]);
+            XCTAssertEqual(p.size, 16);
+            XCTAssertGreaterThan(CTLineGetGlyphCount(p.line), 0);
+            XCTAssertTrue([old endDraw:p]);
+            XCTAssertFalse([old endDraw:p]);
+            XCTAssertEqual(old.freed, old.measured);
+            break;
+        case 9: XCTAssertTrue(basis_editor_fixture(h.instance, 129)); break;
+        case 10:
+            XCTAssertEqual([h stat:EDITOR_PARENT_EMPTY], 1);
+            [self close:h];
+            XCTAssertEqual(h.paragraphCount, 1);
+            XCTAssertNotNil(r);
+            XCTAssertGreaterThan(CTLineGetGlyphCount(r.line), 0);
+            XCTAssertTrue([h endDraw:r]);
+            XCTAssertFalse([h endDraw:r]);
+            XCTAssertEqual(h.paragraphCount, 0);
+            XCTAssertEqual(h.measured, h.freed);
+            continue;
+        default: XCTFail(@"unknown drawing action");
+        }
+        if (op != 0 && op != 5) XCTAssertEqual([h flush], !h.reject);
+        [h.view layoutIfNeeded];
+        EditorColumn *column = h.editors;
+        Paragraph *shown = h.sharedTitle;
+        if (op != 9) {
+            XCTAssertNotNil(shown);
+            if (op == 0) p = shown;
+            if (op == 3) {
+                q = h.paragraphs[@(h.candidate)];
+                XCTAssertNotNil(q);
+                XCTAssertNotEqual(p, q);
+                XCTAssertNil(h.paragraphs[@(p.token)]);
+                XCTAssertFalse([h beginDraw:q]);
+            } else {
+                XCTAssertEqual(shown, h.paragraphs[@(shown.token)]);
+            }
+            if (op == 5) {
+                r = shown;
+                XCTAssertNotEqual(p, r);
+                XCTAssertNotEqual(p.line, r.line);
+            }
+            XCTAssertEqual(shown, step < 4 ? p : step == 4 ? q : r);
+            if (step >= 7) XCTAssertNil(p);
+            XCTAssertEqual(shown.size, step < 4 ? 16 : 20);
+            XCTAssertEqualObjects(shown.text, @"A中文🙂");
+            XCTAssertEqualObjects(h.headline.accessibilityLabel, shown.text);
+            XCTAssertEqualObjects(h.headline.textColor, step < 2 ? UIColor.blackColor : UIColor.blueColor);
+            XCTAssertEqual(h.headline.frame.size.width, 326);
+            XCTAssertEqual(CGRectGetMaxY(h.headline.frame), column.scrollView.frame.origin.y);
+            int key = 0;
+            for (BasisEditorField *row in column.subviews) {
+                key++;
+                XCTAssertEqual(row.key, key);
+                XCTAssertEqual(row.font.pointSize, shown.size);
+                XCTAssertEqualObjects(row.text, ([NSString stringWithFormat:@"行%d·5", key]));
+                XCTAssertEqual(row.frame.origin.y, (key-1)*48);
+                XCTAssertEqual(row.frame.size.height, 48);
+            }
+            if (op == 0 || op == 7) XCTAssertTrue([h beginDraw:shown]);
+            if (op == 1 || op == 7) [h.headline setNeedsDisplay];
+            NSUInteger prior = shown.draws;
+            [h.headline.layer displayIfNeeded];
+            BOOL painted = op == 0 || op == 1 || op == 2 || op == 4 || op == 5 || op == 7;
+            XCTAssertEqual(shown.draws, prior + painted);
+            draws += shown.draws - prior;
+            UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:h.headline.bounds.size];
+            NSData *pixels = [renderer PNGDataWithActions:^(UIGraphicsImageRendererContext *ctx) {
+                [h.headline.layer renderInContext:ctx.CGContext];
+            }];
+            if (lastPixels) XCTAssertEqual([pixels isEqual:lastPixels], op != 2 && op != 4);
+            lastPixels = pixels;
+            toolbarMeasures = h.toolbarMeasures;
+            toolbarLayouts = h.toolbarLayouts;
+        } else {
+            XCTAssertNil(shown);
+            XCTAssertNil(h.headline);
+            XCTAssertFalse([h beginDraw:r]);
+            XCTAssertEqual(column.mounts, column.removals);
+        }
+        int fields[] = {1,2,3,44,45,4,5,6,7,8,9,27,11,12,13,14,15,16};
+        NSMutableArray *work = [NSMutableArray array];
+        for (int j = 0; j < ROWS(fields); ++j) [work addObject:@([h stat:fields[j]])];
+        NSLog(@"Adaptive A4 step=%d epoch=%d candidate=%d shown=%ld y=%.0f rows=%lu base=%lu calls=%d work=%@ pool=%ld,%ld,%lu,%lu,%ld,%lu paint=%lu,%lu native=%lu,%lu,%lu,%lu",
+            step, old ? 2 : 1, h.candidate, (long)shown.token, column.scrollView.frame.origin.y,
+            (unsigned long)column.subviews.count, (unsigned long)h.commits, h.calls, [work componentsJoinedByString:@","],
+            (long)h.measured, (long)h.retired, (unsigned long)h.paragraphCount, (unsigned long)h.freed,
+            (long)(old ? r : p).drawings, (unsigned long)old.paragraphCount,
+            (unsigned long)(h.titleAdoptions + old.titleAdoptions), (unsigned long)draws,
+            (unsigned long)(column.nativeMeasures + toolbarMeasures), (unsigned long)(column.layouts + toolbarLayouts),
+            (unsigned long)column.decisions, (unsigned long)column.layouts);
+    }
+    XCTAssertNil(r);
+    NSLog(@"Adaptive A4 clean=1");
 }
 
 - (void)testSystemFontScale {

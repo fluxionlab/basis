@@ -50,6 +50,7 @@ fn Memory::apply_editors(
   let count = word(bytes, 24)
   let mut correction : Double? = None
   let mut toolbar = self.toolbar
+  let mut candidate = 0
   guard count > 0 && count <= 2 * MAX_ROWS + 4 else { return false }
   let mut order = self.order
   let keys : Map[Int32, Int32] = Map([])
@@ -129,6 +130,7 @@ fn Memory::apply_editors(
           frame.bottom.is_finite() else {
           return false
         }
+        candidate = paragraph
         toolbar = Some(frame)
       }
     } else if op == 4 {
@@ -202,6 +204,13 @@ fn Memory::apply_editors(
   let sequence = self.app.sequence
   guard toolbar is None || self.offset is Some(_) || correction is Some(_) else {
     return false
+  }
+  // Keep the candidate independent of both the tree and the last
+  // presentation until the host has made its decision.
+  self.candidate = candidate
+  defer {
+    self.candidate = 0
+    self.collect(candidate)
   }
   guard accept() else { return false }
   let prior = self.shown

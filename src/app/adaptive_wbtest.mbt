@@ -654,3 +654,184 @@ test "A3 unconfirmed local removal retires into the old pool on reconnect" {
   assert_true(fresh.tick() && fresh.toolbar is None && fresh.measured == 0)
   assert_true(fresh.close() && fresh.is_drained())
 }
+
+///|
+/// Start drawing P, redraw, tint, refuse scale, retry, replace pool,
+/// finish P, draw R, idle, remove locally, close and finish R without a tick.
+let a4 : Array[(Int32, Int32)] = [
+  (0, 1000),
+  (1, 0),
+  (2, 0),
+  (3, 1250),
+  (4, 0),
+  (5, 0),
+  (6, 0),
+  (7, 0),
+  (8, 0),
+  (9, 0),
+  (10, 0),
+]
+
+///|
+test "A4 candidate, adoption and late draws across pools" {
+  let app = mount(article, 17, 390, 844, 2).unwrap()
+  let old = Memory::new(app, (_, size) => (4 * size, 1.5 * size, size))
+  let list = app.editors.unwrap()
+  let mut host = old
+  let mut late = None
+  let mut prior = 0
+  let mut adopted = 0
+  let mut draws = 0
+  let mut refused = 0
+  for step, (op, arg) in a4 {
+    match op {
+      0 => assert_true(app.editor_viewport(390, 844, 2, 0, 47, 0, 34, 0))
+      1 | 4 | 7 | 8 => ()
+      2 => assert_true(host.edit(Accent))
+      3 => assert_true(host.edit(FontScale(arg)))
+      5 => {
+        host = old.reconnect(18, 390, 844, 2).unwrap()
+        assert_true(app.editor_viewport(390, 844, 2, 0, 47, 0, 34, 0))
+        assert_true(old.closed && old.begin_draw(2) is None)
+        assert_eq(old.pool.length(), 1)
+        prior = 0
+      }
+      6 | 10 => {
+        if op == 10 {
+          assert_true(app.stat(30) == 1 && list.mounts == list.disposals.val)
+          assert_true(host.close() && !host.is_drained())
+        }
+        let finish : () -> Bool = late.unwrap()
+        assert_true(finish() && !finish())
+        late = None
+        assert_true(old.is_drained())
+        if op == 10 {
+          assert_true(host.is_drained())
+          println("Adaptive A4 clean=1")
+          continue
+        }
+      }
+      9 => assert_true(editor_fixture_action(app, 129))
+      _ => fail("unknown draw action")
+    }
+    let calls = Ref(0)
+    let candidate = Ref(0)
+    let ok = app.flush(host, bytes => {
+      calls.val += 1
+      host.apply(bytes, accept=() => {
+        candidate.val = host.candidate
+        op != 3
+      })
+    })
+    assert_eq(ok, op != 3)
+    assert_eq(host.candidate, 0)
+    assert_true(host.base == app.base && calls.val <= 1)
+    if op != 9 {
+      let frame = host.toolbar.unwrap()
+      let token = app.tree
+        .committed_frame(list.toolbar.unwrap().title)
+        .unwrap()
+        .shaped_text_id()
+        .to_u64()
+        .to_int()
+      if calls.val != 0 {
+        assert_eq(candidate.val, token)
+      }
+      if op == 3 {
+        refused = token
+        assert_true(
+          token != prior && host.shown == prior && !host.pool[prior].tree,
+        )
+      } else {
+        assert_eq(host.shown, token)
+        if op == 4 {
+          assert_eq(host.shown, refused)
+        }
+      }
+      if host.shown != prior {
+        adopted += 1
+        prior = host.shown
+      }
+      assert_eq(frame.paragraph, prior)
+      let p = host.pool[prior]
+      assert_eq(p.text, "A中文🙂")
+      assert_eq(p.size, if step < 4 { 16.0 } else { 20.0 })
+      assert_eq(frame.flags, if step < 2 { 1 } else { 5 })
+      assert_eq(frame.bottom, host.column.unwrap().rect.y())
+      assert_eq(frame.split, 326.0)
+      if op == 0 || op == 7 {
+        late = Some(host.begin_draw(2).unwrap())
+        draws += 1
+      } else if op == 1 || op == 2 || op == 4 || op == 5 {
+        let finish = host.begin_draw(2).unwrap()
+        assert_true(finish() && !finish())
+        draws += 1
+      }
+      for i, tag in host.order {
+        let row = host.editors[tag]
+        assert_eq(row.key, i + 1)
+        assert_eq(row.edit.text, "行\{i+1}·5")
+      }
+    } else {
+      assert_true(host.toolbar is None && host.begin_draw(2) is None)
+      assert_true(
+        host.pool.length() == 1 &&
+        host.pool[prior].draws == 1 &&
+        !host.pool[prior].tree,
+      )
+    }
+    adaptive_cold(host, if op == 9 { 0 } else { 32 })
+    let held = host.pool.values().fold(init=0, (n, p) => n + p.draws)
+    let stats = [1, 2, 3, 44, 45, 4, 5, 6, 7, 8, 9, 27, 11, 12, 13, 14, 15, 16]
+      .map(field => app.stat(field).to_string())
+      .join(",")
+    let epoch = host.generation - 16
+    let detached = if old.closed { old.pool.length() } else { 0 }
+    println(
+      "Adaptive A4 step=\{step} epoch=\{epoch} candidate=\{candidate.val} shown=\{host.shown} y=\{host.column.unwrap().rect.y().to_int()} rows=\{host.order.length()} base=\{host.base} calls=\{calls.val} work=\{stats} pool=\{host.measured},\{host.retired},\{host.pool.length()},\{host.freed},\{held},\{detached} paint=\{adopted},\{draws} native=0,\{host.editor_layouts},0,0",
+    )
+  }
+}
+
+///|
+test "A4 refused scale can be superseded by removal, close or a new pool" {
+  for action in 0..<3 {
+    let app = mount(article, 17, 390, 844, 2).unwrap()
+    let h = Memory::new(app, (_, size) => (4 * size, 1.5 * size, size))
+    assert_true(h.tick())
+    let p = h.pool[h.shown]
+    let first = h.begin_draw(2).unwrap()
+    let second = h.begin_draw(2).unwrap()
+    assert_true(h.edit(FontScale(1250)))
+    let observed = Ref(false)
+    assert_false(
+      app.flush(h, bytes => {
+        h.apply(bytes, accept=() => {
+          observed.val = !p.tree &&
+            p.draws == 2 &&
+            h.candidate != h.shown &&
+            h.pool[h.candidate].tree &&
+            h.pool[h.candidate].size == 20
+          false
+        })
+      }),
+    )
+    assert_true(observed.val && h.candidate == 0)
+    assert_true(second() && !second() && p.draws == 1)
+    if action == 0 {
+      assert_true(editor_fixture_action(app, 129))
+      assert_true(h.tick() && h.shown == 0 && h.pool.length() == 1)
+    }
+    if action == 2 {
+      let fresh = h.reconnect(18, 390, 844, 2).unwrap()
+      assert_true(fresh.tick())
+      assert_true(fresh.pool[fresh.shown].size == 20)
+      assert_false(physical_equal(p, fresh.pool[fresh.shown]))
+      assert_true(fresh.close() && fresh.is_drained())
+    } else {
+      assert_true(h.close())
+    }
+    assert_true(h.pool.length() == 1 && !h.is_drained())
+    assert_true(first() && !first() && h.is_drained())
+  }
+}
