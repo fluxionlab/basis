@@ -72,7 +72,7 @@ int editor_decode(const BasisHost *host, const uint8_t *p, int32_t length, Edito
         word(p+8) != (uint32_t)length || word(p+12) != host->generation ||
         word(p+16) != host->base + 1 || word(p+20) != host->base || word(p+28) != 32) return 0;
     uint32_t count = word(p+24);
-    if (!count || count > 2 * EDITOR_ROWS + 3) return 0;
+    if (!count || count > 2 * EDITOR_ROWS + 4) return 0;
     memset(out, 0, sizeof *out);
     out->order = host->editors;
     int wrote = 0;
@@ -93,6 +93,20 @@ int editor_decode(const BasisHost *host, const uint8_t *p, int32_t length, Edito
             if (wrote || (tag && index < 0) ||
                 !decode_box(tag ? &out->changes[index].box : &out->column, p, size)) return 0;
             break;
+        case EDITOR_TOOLBAR: {
+            if (i != (uint32_t)out->reordered || size < 16 || word(p+12)) return 0;
+            EditorToolbar *bar = &out->toolbar;
+            bar->changed = 1;
+            if (!tag) {
+                if (size != 16 || !host->toolbar) return 0;
+                break;
+            }
+            if (size != 56 || (tag & ~14) != TOOLBAR_PRESENT || (host->base && !host->toolbar)) return 0;
+            *bar = (EditorToolbar){1, tag, number(p+16), number(p+24), number(p+32), number(p+40), number(p+48)};
+            if (!(bar->x >= 0 && bar->y >= 0 && bar->split > bar->x && bar->right > bar->split &&
+                  bar->bottom > bar->y && isfinite(bar->right) && isfinite(bar->bottom))) return 0;
+            break;
+        }
         case EDITOR_WINDOW:
             if (size != 24 || i + 1 != count || (host->base && !host->windowed) ||
                 word(p+8) != host->sequence || word(p+12)) return 0;
@@ -110,6 +124,7 @@ int editor_decode(const BasisHost *host, const uint8_t *p, int32_t length, Edito
         p += size;
         remaining -= size;
     }
+    if (out->toolbar.flags && !host->windowed && !out->correct_offset) return 0;
     if (remaining || (!host->base && (!out->reordered || !out->column.changed))) return 0;
     for (int i = 0; i < out->order.count; ++i) {
         if (locate(&host->editors, out->order.rows[i].tag) < 0 &&

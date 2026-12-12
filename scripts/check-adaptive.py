@@ -1,4 +1,4 @@
-"""Check A1 against a full document and the editor wire sizes, independently of the window index."""
+"""Check K1 against a full document and the editor wire sizes, independently of the window index."""
 import ast
 from pathlib import Path
 import re
@@ -6,7 +6,7 @@ import subprocess
 import sys
 
 sys.dont_write_bytecode = True
-from protocol_types import c_variants, moon_variants
+from protocol_types import EDITOR_VOCABULARY, c_variants, moon_variants
 
 
 def fail(reason, unknown=False):
@@ -31,17 +31,18 @@ def population(source, log):
     # and malformed command against these same resolved definitions.
     c = {'Editor' + key: values for key, values in c_variants('Editor').items()}
     moon = moon_variants('src/app/editor_protocol.mbt', ['EditorEvent', 'EditorCommand'], 'EDITOR')
-    if c != moon or c != dict(EditorEvent=['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL'],
-                             EditorCommand=['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW']):
+    if c != moon or c != EDITOR_VOCABULARY:
         fail(f'unclassified editor types {c} {moon}', True)
-    print('A1 types', moon)
+    print('K1 types', moon)
     if source == 'moon':
         tests = re.findall(r'^\[fluxionlab/basis\] test app/adaptive_wbtest.mbt:\d+ \("(.+)"\) ok$', log, re.M)
         if sorted(tests) != ['A1 safe area, focus, refused keyboard, rotation and release',
+                            'A2 document geometry, preview, palette and traversal',
+                            'A2 input validation, cancellation and lifecycle boundaries',
                             'invalid insets, coalesced focus and geometry-only shifts']:
             fail(f'MoonBit observations {tests}', True)
     elif source == 'ios':
-        tests = ['EditorTests/test' + case for case in ('WindowSafeArea', 'AdaptiveWindow', 'Registration')]
+        tests = ['EditorTests/test' + case for case in ('WindowSafeArea', 'AdaptiveWindow', 'Registration', 'DocumentToolbar', 'DocumentAppearanceAndActivation')]
         if any(log.count(f"('{name}', 'Passed')") != 1 for name in tests):
             fail(f'missing XCTest {tests}', True)
         docked = re.findall(r'^Docked keyboard bottom=([\d.]+) shown=([\d.]+) guide=([\d.]+) restored=([\d.]+) focus=(\d+)$', log, re.M)
@@ -60,10 +61,10 @@ def population(source, log):
             fail('missing editor resize export', True)
     elif source == 'android':
         # check-android-results.py also requires both in the device XML.
-        tests = ['WindowTest.adaptiveWindow', 'EditorTest.registration']
+        tests = ['WindowTest.adaptiveWindow', 'WindowTest.documentToolbar', 'EditorTest.registration']
     else:
         fail(f'unclassified host {source}', True)
-    print('A1 required', source, tests)
+    print('K1 required', source, tests)
 
 
 def reference():
@@ -111,9 +112,103 @@ def reference():
                f'calls={calls} work={",".join(map(str, work))}'), boxes
 
 
+# Down/cancel, down/release, down/background/foreground, refuse accent,
+# retry, dark/light, bottom/top, idle and local unmount.
+document = [(0, 390), (0, 844), (0, 390), (4, 0), (5, 0), (4, 0), (6, 0),
+            (4, 0), (7, 0), (8, 0), (9, 0), (1, 0), (10, 0), (11, 0),
+            (2, 821), (2, 0), (1, 0), (3, 0)]
+
+
+def document_reference():
+    # At open, the outer size is known before the initial insets arrive.
+    # There are 17 intersecting rows plus one prefetched at that point.
+    reads = 18
+    ink = background = pressed = 1
+    base = inputs = solves = boxes = row_boxes = commands = size = offset = 0
+    old = []
+    for i, (op, arg) in enumerate(document):
+        live = op != 3
+        x, y, w, h = (47, 48, 750, 321) if i == 1 else ((0, 95, 390, 715) if live else (0, 47, 390, 763))
+        if op == 2:
+            offset = arg
+        visible = [key for key in range(1, 33)
+                   if live and (key-1)*48 < offset+h and key*48 > offset]
+        keys = list(range(max(1, visible[0]-1), min(32, visible[-1]+1)+1)) if visible else []
+        fresh = set(keys) - set(old)
+        if i:
+            reads += len(fresh)
+        inputs += int(op == 2 or op >= 4)
+        ink += int(op in (9, 10, 11))
+        background += int(op in (10, 11))
+        pressed += int(3 <= i <= 8)
+        calls = int(i not in (9, 16))
+        flags = 0 if not live else 1 + 2*(i in (3, 5, 7)) + 4*(i >= 11) + 8*(i == 12)
+        if calls:
+            order = int(keys != old)
+            geometry = int(op in (0, 3))
+            solves += int(op in (0, 2, 3))
+            base += int(op != 9)
+            updates = geometry + (len(keys) if geometry else len(fresh))
+            row_boxes += updates
+            boxes += updates + 3*(op == 0)
+            commands += order + updates + len(fresh) + int(i == 0) + int(op != 2)
+            size += 32 + order*8*(len(keys)+1) + updates*64 + 24*(i == 0)
+            size += sum((47 + 2*len(f'行{k}·5')) & ~7 for k in fresh)
+            size += 0 if op == 2 else (56 if live else 16)
+        old = keys
+        n = len(keys)
+        # Layout diagnostics from the fixed input include the extra flex
+        # probes. Pin the observed cache work independently of patch counts.
+        hits, misses = [(0, 24), (1, 39), (3, 61), (5, 79), (7, 97), (7, 98)][solves-1]
+        work = [inputs, reads, ink, background, pressed, solves, hits, misses, boxes, commands, size,
+                int(not live), 7+3*n+10*live, 1+n+3*live, 1+n+4*live, 1+n+6*live, 0, 0]
+        yield (f'Adaptive A2 step={i} rect={x},{y},{w},{h} split={x+w-64 if live else 0} '
+               f'flags={flags} actions={int(i >= 6)} offset={offset} visible={",".join(map(str, visible))} '
+               f'base={base} calls={calls} work={",".join(map(str, work))}'), row_boxes
+
+
+def check_document(source, log):
+    def reject(reason, unknown=False):
+        sys.exit(f'K1 A2 passed=0 failed={int(not unknown)} unknown={int(unknown)} {reason}')
+
+    data = Path('src/app/adaptive_wbtest.mbt').read_text()
+    tables = re.findall(r'^let a2 : [^=]+ = (\[[^\]]*\])', data, re.M)
+    if len(tables) != 1 or ast.literal_eval(tables[0]) != document:
+        reject('missing or changed A2 input', True)
+    rows = [line for line in log.splitlines() if line.startswith('Adaptive A2 ')]
+    close = 'Adaptive A2 clean=1'
+    if source in ('moon', 'c11'):
+        events = sum(1 << i for i, _ in enumerate(EDITOR_VOCABULARY['EditorEvent'], 1) if i > 3)
+        commands = sum(1 << i for i, _ in enumerate(EDITOR_VOCABULARY['EditorCommand'], 1))
+        close += f' events={events} invalid={events} commands={commands} rejected={commands}'
+    if len(rows) != len(document)+1 or rows[-1] != close:
+        reject(f'incomplete A2, exit or wire coverage {len(rows)}', True)
+    prior = (0, 0, 0)
+    for i, (expected, row_boxes) in enumerate(document_reference()):
+        line = rows[i]
+        match = re.fullmatch(r'(.+) native=(\d+),(\d+),(\d+)', line)
+        if not match:
+            reject(f'unclassified A2 observation {line}', True)
+        if match[1] != expected:
+            reject(f'unexpected A2 frame {line} expected {expected}')
+        native = tuple(map(int, match.groups()[1:]))
+        if source in ('moon', 'c11'):
+            if native != (0, row_boxes, 0):
+                reject(f'unexpected A2 host work {line}')
+        elif (any(x < y for x, y in zip(native, prior)) or native[1] < 16 or
+              (source == 'android' and native[0] < 16) or
+              ((3 <= i <= 13 or i == 16) and native != prior)):
+            reject(f'unexpected A2 native work {line}')
+        prior = native
+    print(f'K1 A2 {source} passed={len(rows)} failed=0 unknown=0 steps=0..17,close')
+
+
 def check(source, log):
     population(source, log)
-    records = [s for s in log.splitlines() if s.startswith('Adaptive ')]
+    records = [s for s in log.splitlines() if s.startswith('Adaptive A1 ')]
+    if any(line.startswith('Adaptive ') and not line.startswith(('Adaptive A1 ', 'Adaptive A2 '))
+           for line in log.splitlines()):
+        fail('missing or extra adaptive group', True)
     if len(records) != len(inputs)+1 or records[-1] != 'Adaptive A1 clean=1':
         fail(f'missing or extra adaptive records or exit ({len(records)})', True)
     prior = (0, 0, 0)
@@ -134,6 +229,7 @@ def check(source, log):
             fail(f'wrong native work {line}')
         prior = native
     print(f'K1 A1 {source} passed={len(records)} failed=0 unknown=0 steps=0..10,close')
+    check_document(source, log)
 
 
 if __name__ == '__main__':

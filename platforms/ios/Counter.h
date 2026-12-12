@@ -41,6 +41,11 @@ __attribute__((visibility("default")))
 // Returning NO while staging a label update rolls it back before publication.
 - (BOOL)stageParagraph:(Paragraph *)paragraph;
 @property(nonatomic, readonly) EditorColumn *editors;
+@property(nonatomic, readonly) UILabel *headline;
+@property(nonatomic, readonly) UIButton *preview;
+@property(nonatomic, readonly) UIView *indicator;
+@property(nonatomic, readonly) NSUInteger toolbarLayouts, toolbarMeasures;
+- (BOOL)sendDocument:(EditorEvent)event;
 @property(nonatomic, readonly) int32_t instance;
 - (BOOL)move:(BasisEditorField *)field to:(int32_t)index;
 - (BOOL)sendSnapshot:(const EditorValue *)value generation:(uint32_t)generation tag:(int32_t)tag;

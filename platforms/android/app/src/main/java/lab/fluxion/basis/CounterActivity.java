@@ -2,6 +2,7 @@ package lab.fluxion.basis;
 
 import android.app.Activity;
 import android.content.Context;
+import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -66,6 +67,21 @@ public final class CounterActivity extends Activity {
         return next;
     }
 
+    @Override protected void onPause() {
+        if (host != null) host.documentInput(DocumentToolbar.BACKGROUND);
+        super.onPause();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (host != null) host.documentInput(DocumentToolbar.FOREGROUND);
+    }
+
+    @Override public void onConfigurationChanged(Configuration config) {
+        super.onConfigurationChanged(config);
+        if (host != null) host.appearance(config);
+    }
+
     @Override protected void onDestroy() {
         if (host != null && host.generation != 0) host.stop();
         host = null;
@@ -106,6 +122,8 @@ public final class CounterActivity extends Activity {
         final SparseArray<StaticLayout> pool = new SparseArray<>();
         FrameLayout column;
         EditorColumn editors;
+        DocumentToolbar toolbar;
+        private boolean reportedNight;
         Button button;
         Label label;
         StaticLayout title;
@@ -257,6 +275,9 @@ public final class CounterActivity extends Activity {
                 flushing = false;
                 collect();
             }
+            if (accepted && toolbar != null) {
+                appearance(configuration());
+            }
             if (!accepted) schedule();
             return accepted;
         }
@@ -320,7 +341,7 @@ public final class CounterActivity extends Activity {
             retired++;
         }
 
-        private void place(View view, int[] edges, int i) {
+        void place(View view, int[] edges, int i) {
             int left = edges[i], top = edges[i + 1];
             int width = edges[i + 2] - left, height = edges[i + 3] - top;
             FrameLayout.LayoutParams previous = (FrameLayout.LayoutParams) view.getLayoutParams();
@@ -390,9 +411,30 @@ public final class CounterActivity extends Activity {
             return true;
         }
 
+        boolean documentInput(int event) {
+            if (toolbar == null || !documentEvent(generation, event)) return false;
+            schedule();
+            return true;
+        }
+
+        Configuration configuration() { return screen.getResources().getConfiguration(); }
+
+        void appearance(Configuration config) {
+            boolean dark = (config.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+            if (reportedNight != dark && documentInput(dark ? DocumentToolbar.DARK : DocumentToolbar.LIGHT))
+                reportedNight = dark;
+        }
+
         @Override boolean applyEditors(boolean reordered, double[] changes, String[] values) {
             FrameLayout.LayoutParams[] frames = EditorColumn.frames(changes, values.length, scale);
             if (frames == null || !screen.isAttachedToWindow()) return false;
+            int flags = (int) changes[0];
+            int[] edges = null;
+            if (flags > 0) {
+                edges = Bounds.pixels(6, new double[]{changes[1], changes[10], changes[11], changes[13],
+                        changes[11], changes[10], changes[12], changes[13], 0, 0, 0, 0}, scale);
+                if (edges == null) return false;
+            }
             boolean first = editors == null;
             if (first) {
                 editors = new EditorColumn(this);
@@ -406,6 +448,17 @@ public final class CounterActivity extends Activity {
                 screen.removeView(column);
                 column = editors = null;
                 return false;
+            }
+            if (flags < 0) {
+                toolbar.detach(this);
+                toolbar = null;
+            } else {
+                if (flags > 0 && toolbar == null) {
+                    toolbar = new DocumentToolbar(this);
+                    reportedNight = (flags & 8) != 0;
+                }
+                if (toolbar != null)
+                    toolbar.apply(this, flags > 0 ? flags : toolbar.flags(), edges, reordered);
             }
             commits++;
             return true;
@@ -424,6 +477,8 @@ public final class CounterActivity extends Activity {
             generation = 0;
             removeButton();
             removeLabel();
+            if (toolbar != null) toolbar.detach(this);
+            toolbar = null;
             if (editors != null) editors.detach();
             editors = null;
             if (column != null) screen.removeView(column);

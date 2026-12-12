@@ -24,6 +24,11 @@ abstract class EditorDevice {
     double density = 2;
 
     static final class Replay extends Host {
+        android.content.res.Configuration configuration;
+        @Override android.content.res.Configuration configuration() {
+            return configuration == null ? super.configuration() : configuration;
+        }
+
         int calls, boxes, values;
         boolean reject;
         double proposed = -1;

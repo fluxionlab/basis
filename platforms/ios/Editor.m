@@ -29,6 +29,13 @@
     [self addTarget:self action:@selector(changed) forControlEvents:UIControlEventAllEditingEvents];
 }
 
+// Read the current native value at query time, including during composition
+// and on the first accessibility query after an in-place rebind.
+- (NSString *)accessibilityLabel {
+    if (self.column.visibilityChanged) return self.text.length ? self.text : @"正文";
+    return [super accessibilityLabel];
+}
+
 - (CGSize)intrinsicContentSize {
     self.column.nativeMeasures++;
     return [super intrinsicContentSize];
@@ -224,6 +231,7 @@ static CGRect frame(EditorBox box) {
 
 - (void)scrollViewDidScroll:(UIScrollView *)scroll {
     if (_installingGeometry || scroll != _scrollView || !_host) return;
+    if (_visibilityChanged) _visibilityChanged();
     if (editor_scroll(_host, _host->generation, scroll.contentOffset.y)) {
         _scrolls++;
         if (scroll.decelerating) _coastSamples++;
@@ -353,6 +361,7 @@ static CGRect frame(EditorBox box) {
 
 - (void)detach {
     self.schedule = nil;
+    self.visibilityChanged = nil;
     _scrollView.delegate = nil;
     _scrollView = nil;
     _host = NULL;

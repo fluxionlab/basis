@@ -15,6 +15,8 @@ pub fn column() -> Column
 
 pub fn counter(@core.Runtime) -> Column
 
+pub fn document(@core.Runtime) -> Column
+
 pub fn editor(@core.Runtime) -> Column
 
 pub fn mount((@core.Runtime) -> Column, Int32, Double, Double, Double) -> App?
@@ -29,6 +31,7 @@ pub fn windowed(@core.Runtime) -> Column
 pub struct App {
   // private fields
 }
+pub fn App::dismiss_toolbar(Self) -> Bool
 pub fn App::dispose(Self, &@text.TextMeasurer) -> Bool
 pub fn App::editor_branch(Self, EditorItem?) -> Bool
 pub fn App::editor_snapshot(Self, Int32) -> (Int32, Int32, Editing)?
@@ -44,6 +47,7 @@ pub struct Column {
   // private fields
 }
 pub fn Column::button(Self, () -> Unit) -> Unit
+pub fn Column::document_toolbar(Self, () -> Unit) -> Unit
 pub fn Column::editors(Self, @list.RxList[EditorItem]) -> Unit
 pub fn Column::text(Self, () -> String) -> Unit
 pub fn Column::windowed_editors(Self, @list.RxList[EditorItem], (Int32) -> (Double, Double), prefetch? : Int32, fill_width? : Bool) -> Unit
@@ -63,6 +67,15 @@ pub(all) enum EditorEvent {
   Snapshot(Int32, Editing)
   Move(Int32, Int32)
   Scroll(Double)
+  Down
+  Cancel
+  Release
+  Background
+  Foreground
+  Accent
+  Dark
+  Light
+  Activate
 }
 pub fn EditorEvent::encode(Self, Int32, Int32) -> Bytes
 

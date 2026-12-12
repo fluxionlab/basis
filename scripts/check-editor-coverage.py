@@ -4,7 +4,7 @@ import re
 import sys
 
 sys.dont_write_bytecode = True
-from protocol_types import c_variants, moon_variants
+from protocol_types import EDITOR_VOCABULARY, c_variants, moon_variants
 
 
 def fail(reason, unknown=False):
@@ -688,7 +688,7 @@ def window_reference(name, actions, n, records, native, device_scale, android):
     events = 1 << (1 + native['EditorEvent'].index('EDITOR_SCROLL'))
     if editing:
         events |= 1 << (1 + native['EditorEvent'].index('EDITOR_SNAPSHOT'))
-    commands = mask(native['EditorCommand'])
+    commands = mask(native['EditorCommand'][:4])
     close = f'{name}Close n={n} clean=1' if device_scale else (
         f'{name}Close n={n} events={events} invalid={events} commands={commands} rejected={commands} clean=1')
     if records[-1] != close:
@@ -747,11 +747,10 @@ def check(log):
             fail(f'unknown editor record {line!r}', True)
     # E1 is the fully mounted dialect. W1 adds the scroll event and
     # anchored offset command. Do not let a new unclassified opcode escape.
-    if (native['EditorEvent'] != ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL'] or
-            native['EditorCommand'] != ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW']):
+    if native != EDITOR_VOCABULARY:
         fail(f'unknown editor protocol {native!r}', True)
-    events = mask(native['EditorEvent'][:-1])
-    commands = mask(native['EditorCommand'][:-1])
+    events = mask(native['EditorEvent'][:2])
+    commands = mask(native['EditorCommand'][:3])
     lines = [line for line in log.splitlines() if line.startswith('E1')]
     expected = []
     for path, count in enumerate((7, 7, 4)):

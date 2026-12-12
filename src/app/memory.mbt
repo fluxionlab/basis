@@ -9,6 +9,7 @@ pub struct Memory {
   priv mut editor_created : Int32
   priv mut editor_reused : Int32
   priv mut editor_peak : Int32
+  priv mut toolbar : ToolbarFrame?
   priv mut column : EditorBox?
   priv mut editor_layouts : Int32
   priv mut editor_writes : Int32
@@ -60,6 +61,7 @@ pub fn Memory::new(
     editor_created: 0,
     editor_reused: 0,
     editor_peak: 0,
+    toolbar: None,
     column: None,
     editor_layouts: 0,
     editor_writes: 0,
@@ -144,6 +146,7 @@ fn Memory::detach(self : Memory) -> Unit {
   self.closed = true
   self.views.clear()
   self.editors.clear()
+  self.toolbar = None
   self.column = None
   self.offset = None
   self.order.clear()
@@ -264,6 +267,7 @@ pub fn Memory::begin_draw(self : Memory, slot : Int32) -> (() -> Bool)? {
 pub fn Memory::is_drained(self : Memory) -> Bool {
   self.closed &&
   self.editors.is_empty() &&
+  self.toolbar is None &&
   self.column is None &&
   self.allocated == self.freed &&
   !self.bad_release &&

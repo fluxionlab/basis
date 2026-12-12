@@ -121,6 +121,7 @@ int basis_commit(void *context, const uint8_t *bytes, int32_t length) {
         submitted = 1;
         if (!running->apply_editors(context, &candidate)) return 0;
         running->editors = candidate.order;
+        if (candidate.toolbar.changed) running->toolbar = candidate.toolbar.flags;
         if (candidate.correct_offset) running->windowed = 1;
         running->base++;
         published = 1;
@@ -153,7 +154,7 @@ static int available(BasisHost *host) {
 
 static void reset_topology(BasisHost *host) {
     host->editors = (EditorOrder){0};
-    host->windowed = 0;
+    host->windowed = host->toolbar = 0;
     host->last_scroll = 0;
     host->button_tag = BASIS_BUTTON;
     host->label = 1;
@@ -289,14 +290,17 @@ int editor_send(BasisHost *host, uint32_t source, int32_t tag, EditorEvent kind,
     int found = 0;
     for (int i = 0; i < host->editors.count; ++i)
         if (host->editors.rows[i].tag == tag) found = 1;
-    if (!found) return 0;
     switch (kind) {
     case EDITOR_SNAPSHOT:
-        if (!editor_valid(value) || !value->version || destination) return 0;
+        if (!found || !editor_valid(value) || !value->version || destination) return 0;
+        break;
+    case EDITOR_DOWN: case EDITOR_CANCEL: case EDITOR_RELEASE: case EDITOR_ACTIVATE:
+    case EDITOR_BACKGROUND: case EDITOR_FOREGROUND: case EDITOR_ACCENT: case EDITOR_DARK: case EDITOR_LIGHT:
+        if (!host->toolbar || tag || value || destination) return 0;
         break;
     case EDITOR_SCROLL: return 0; // use editor_scroll for binary64 offsets
     case EDITOR_MOVE:
-        if (value || destination < 0 || destination >= host->editors.count) return 0;
+        if (!found || value || destination < 0 || destination >= host->editors.count) return 0;
         break;
     default: return 0;
     }
@@ -356,7 +360,7 @@ int basis_close(BasisHost *host) {
     *lookup(host) = host->next;
     host->next = NULL;
     host->editors = (EditorOrder){0};
-    host->windowed = 0;
+    host->windowed = host->toolbar = 0;
     host->last_scroll = 0;
     host->generation = 0;
     return clean;

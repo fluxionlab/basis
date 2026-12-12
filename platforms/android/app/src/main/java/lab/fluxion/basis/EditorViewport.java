@@ -38,7 +38,17 @@ final class EditorViewport extends ScrollView {
 
     @Override protected void onScrollChanged(int x, int y, int oldX, int oldY) {
         super.onScrollChanged(x, y, oldX, oldY);
-        if (!installing) report();
+        if (!installing) {
+            readingOrder();
+            report();
+        }
+    }
+
+    private void readingOrder() {
+        if (getChildCount() == 0) return;
+        EditorColumn column = (EditorColumn) getChildAt(0);
+        Host host = column.owner.get();
+        if (host != null && host.toolbar != null) host.toolbar.readingOrder(column, this);
     }
 
     private void report() {
@@ -76,6 +86,7 @@ final class EditorViewport extends ScrollView {
         } finally {
             installing = false;
         }
+        readingOrder();
         // A size change can clamp a newer scroll that displaced a pending
         // correction. In that case report the actual, now legal position.
         report();

@@ -5,6 +5,9 @@ import static lab.fluxion.basis.EditorJourney.*;
 
 import android.os.SystemClock;
 import android.graphics.Insets;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.content.res.Configuration;
 import android.view.WindowInsets;
 import android.util.Log;
 import android.view.MotionEvent;
@@ -108,6 +111,142 @@ public final class WindowTest extends EditorDevice {
             assertEquals(1, h.read(30));
             close(h);
             Log.i("Basis", "Adaptive A1 clean=1");
+        });
+    }
+
+    @Test public void documentToolbar() {
+        device(a -> {
+            assertTrue(application.nextWindow(application.generation, 6));
+            Replay h = new Replay(root, density);
+            h.configuration = new Configuration(a.getResources().getConfiguration());
+            h.configuration.uiMode = Configuration.UI_MODE_NIGHT_NO;
+            h.generation = h.open(390, 844, density);
+            assertTrue(h.generation > 0);
+            h.observeInsets();
+            DocumentToolbar toolbar = null;
+            long down = 0;
+            for (int step = 0; step < A2.length; ++step) {
+                int op = A2[step][0], arg = A2[step][1];
+                h.calls = 0;
+                h.reject = op == DocumentToolbar.ACCENT;
+                switch (op) {
+                case 0:
+                    boolean portrait = arg == 390;
+                    root.setLayoutParams(new FrameLayout.LayoutParams(px(arg), px(portrait ? 844 : 390)));
+                    layout(root);
+                    root.dispatchApplyWindowInsets(new WindowInsets.Builder()
+                            .setInsets(WindowInsets.Type.statusBars(), portrait ? Insets.of(0, 94, 0, 0)
+                                    : Insets.of(94, 0, 94, 0))
+                            .setInsets(WindowInsets.Type.navigationBars(), Insets.of(0, 0, 0, portrait ? 68 : 42))
+                            .build());
+                    break;
+                case 1: break;
+                case 2: h.viewport().scrollTo(0, px(arg)); break;
+                case 3: assertTrue(h.business(129)); break;
+                case DocumentToolbar.DOWN: case DocumentToolbar.CANCEL: case DocumentToolbar.RELEASE:
+                    if (op == DocumentToolbar.DOWN) down = SystemClock.uptimeMillis();
+                    int action = op == DocumentToolbar.DOWN ? MotionEvent.ACTION_DOWN :
+                            op == DocumentToolbar.CANCEL ? MotionEvent.ACTION_CANCEL : MotionEvent.ACTION_UP;
+                    MotionEvent motion = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action,
+                            toolbar.preview.getLeft() + px(32), toolbar.preview.getTop() + px(24), 0);
+                    assertTrue(root.dispatchTouchEvent(motion));
+                    motion.recycle();
+                    break;
+                case DocumentToolbar.DARK: case DocumentToolbar.LIGHT:
+                    h.configuration.uiMode = op == DocumentToolbar.DARK
+                            ? Configuration.UI_MODE_NIGHT_YES : Configuration.UI_MODE_NIGHT_NO;
+                    h.appearance(h.configuration);
+                    assertTrue(h.pending);
+                    break;
+                default: assertTrue(h.documentInput(op));
+                }
+                assertEquals(!h.reject, h.flush());
+                assertTrue(h.calls <= 1);
+                layout(root);
+                if (step == 0) toolbar = h.toolbar;
+                EditorViewport scroll = h.viewport();
+                int split = 0, flags = 0;
+                StringJoiner visible = new StringJoiner(",");
+                if (op == 3) {
+                    assertNull(h.toolbar);
+                    assertNull(toolbar.preview.getParent());
+                    assertNull(toolbar.title.getParent());
+                    assertNull(toolbar.indicator.getParent());
+                    assertFalse(toolbar.preview.performClick());
+                    assertFalse(h.documentInput(DocumentToolbar.ACTIVATE));
+                } else {
+                    assertNotNull(toolbar);
+                    assertSame(toolbar, h.toolbar);
+                    assertEquals(4, root.getChildCount());
+                    assertSame(scroll, root.getChildAt(0));
+                    assertSame(toolbar.title, root.getChildAt(1));
+                    assertSame(toolbar.preview, root.getChildAt(2));
+                    assertSame(toolbar.indicator, root.getChildAt(3));
+                    assertEquals("文章", toolbar.title.getText().toString());
+                    assertEquals("预览", toolbar.preview.getText().toString());
+                    assertTrue(toolbar.title instanceof android.widget.TextView);
+                    assertTrue(toolbar.preview instanceof android.widget.Button);
+                    assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_YES, toolbar.title.getImportantForAccessibility());
+                    assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_YES, toolbar.preview.getImportantForAccessibility());
+                    assertEquals(toolbar.title.getId(), toolbar.preview.getAccessibilityTraversalAfter());
+                    assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO, toolbar.indicator.getImportantForAccessibility());
+                    assertFalse(toolbar.indicator.isClickable() || toolbar.indicator.isFocusable());
+                    split = toolbar.title.getRight() / 2;
+                    assertEquals(scroll.getLeft(), toolbar.title.getLeft());
+                    assertEquals(scroll.getTop(), toolbar.title.getBottom());
+                    assertEquals(px(48), toolbar.title.getHeight());
+                    for (View v : new View[]{toolbar.preview, toolbar.indicator}) {
+                        assertEquals(toolbar.title.getRight(), v.getLeft());
+                        assertEquals(scroll.getRight(), v.getRight());
+                        assertEquals(scroll.getTop(), v.getBottom());
+                        assertEquals(px(64), v.getWidth());
+                        assertEquals(px(48), v.getHeight());
+                    }
+                    int fill = ((ColorDrawable) h.editors.getBackground()).getColor();
+                    boolean dark = fill == Color.BLACK;
+                    assertEquals(dark ? Color.BLACK : Color.WHITE, fill);
+                    int ink = toolbar.title.getCurrentTextColor();
+                    boolean accent = ink == (dark ? Color.CYAN : Color.BLUE);
+                    if (!accent) assertEquals(dark ? Color.WHITE : Color.BLACK, ink);
+                    flags = 1 + (toolbar.indicator.getAlpha() == 1 ? 2 : 0) + (accent ? 4 : 0) + (dark ? 8 : 0);
+                    assertEquals(1 + Math.max(0, Math.min(step, 13) - 10), h.inks);
+                    int previous = toolbar.preview.getId();
+                    for (Field row : fields(h.editors)) {
+                        assertTrue(row.onCheckIsTextEditor());
+                        assertEquals("行" + row.key + "·5", row.getText().toString());
+                        assertEquals(dark ? Color.DKGRAY : Color.WHITE, ((ColorDrawable) row.getBackground()).getColor());
+                        int y = row.getTop() - scroll.getScrollY();
+                        if (y + row.getHeight() > 0 && y < scroll.getHeight()) {
+                            assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_YES, row.getImportantForAccessibility());
+                            assertEquals(previous, row.getAccessibilityTraversalAfter());
+                            previous = row.getId();
+                            visible.add(Integer.toString(row.key));
+                        } else {
+                            assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS,
+                                    row.getImportantForAccessibility());
+                            assertEquals(View.NO_ID, row.getAccessibilityTraversalAfter());
+                        }
+                    }
+                }
+                int[] work = {1, 2, 3, 44, 45, 4, 5, 6, 7, 8, 9, 27, 11, 12, 13, 14, 15, 16};
+                for (int i = 0; i < work.length; i++) work[i] = h.read(work[i]);
+                int[] box = {scroll.getLeft(), scroll.getTop(), scroll.getWidth(), scroll.getHeight()};
+                for (int i = 0; i < box.length; i++) {
+                    assertEquals(0, box[i] % 2);
+                    box[i] /= 2;
+                }
+                Log.i("Basis", "Adaptive A2 step=" + step + " rect=" + numbers(box)
+                        + " split=" + split + " flags=" + flags + " actions=" + h.read(43)
+                        + " offset=" + scroll.getScrollY()/2 + " visible=" + visible
+                        + " base=" + h.commits + " calls=" + h.calls + " work=" + numbers(work)
+                        + " native=" + (h.editors.measures + toolbar.measures) + ","
+                        + (h.editors.layouts + toolbar.layouts) + "," + h.editors.decisions);
+            }
+            assertTrue(h.editors.reuses > 0);
+            assertEquals(h.editors.mounts, h.editors.removals);
+            assertEquals(1, h.read(30));
+            close(h);
+            Log.i("Basis", "Adaptive A2 clean=1");
         });
     }
 

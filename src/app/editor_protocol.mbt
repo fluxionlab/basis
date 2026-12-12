@@ -42,6 +42,15 @@ pub(all) enum EditorEvent {
   Snapshot(Int32, Editing)
   Move(Int32, Int32)
   Scroll(Double)
+  Down
+  Cancel
+  Release
+  Background
+  Foreground
+  Accent
+  Dark
+  Light
+  Activate
 }
 
 ///|
@@ -57,6 +66,15 @@ pub fn EditorEvent::encode(
       (1, tag, edit.text.length(), 56 + 2 * edit.text.length())
     Move(tag, to) => (2, tag, to, 32)
     Scroll(_) => (3, 0, 0, 40)
+    Down => (4, 0, 0, 32)
+    Cancel => (5, 0, 0, 32)
+    Release => (6, 0, 0, 32)
+    Background => (7, 0, 0, 32)
+    Foreground => (8, 0, 0, 32)
+    Accent => (9, 0, 0, 32)
+    Dark => (10, 0, 0, 32)
+    Light => (11, 0, 0, 32)
+    Activate => (12, 0, 0, 32)
   }
   let _ = out
     ..write_int_le(0x45534142)
@@ -145,6 +163,19 @@ fn editor_event(
       guard offset >= 0 && offset.is_finite() else { return None }
       Some(Scroll(offset))
     }
+    op if bytes.length() == 32 && tag == 0 && arg == 0 =>
+      match op {
+        4 => Some(Down)
+        5 => Some(Cancel)
+        6 => Some(Release)
+        7 => Some(Background)
+        8 => Some(Foreground)
+        9 => Some(Accent)
+        10 => Some(Dark)
+        11 => Some(Light)
+        12 => Some(Activate)
+        _ => None
+      }
     _ => None
   }
 }
@@ -162,6 +193,7 @@ priv enum EditorCommand {
   Box(Int32, EditorBox)
   Value(Int32, Editing)
   Window(Int32, Double)
+  Toolbar(ToolbarFrame?)
 }
 
 ///|
@@ -179,6 +211,25 @@ fn editor_frame(
         let _ = body..write_int_le(1)..write_int_le(8 + 8 * order.length())
         for pair in order {
           let _ = body..write_int_le(pair.0)..write_int_le(pair.1)
+        }
+      }
+      Toolbar(header) => {
+        let _ = body..write_int_le(5)
+        match header {
+          None => {
+            let _ = body..write_int_le(16)..write_int_le(0)..write_int_le(0)
+          }
+          Some(frame) => {
+            let _ = body
+              ..write_int_le(56)
+              ..write_int_le(frame.flags)
+              ..write_int_le(0)
+              ..write_double_le(frame.x)
+              ..write_double_le(frame.y)
+              ..write_double_le(frame.split)
+              ..write_double_le(frame.right)
+              ..write_double_le(frame.bottom)
+          }
         }
       }
       Box(tag, box) => {

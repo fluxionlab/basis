@@ -6,8 +6,10 @@
 // Version 2 under the common event and frame headers. UI-thread calls only.
 // Bounded active controls. All string lengths and ranges are UTF-16.
 enum { EDITOR_ROWS = 64, EDITOR_UNITS = 256 };
-typedef enum EditorEvent { EDITOR_SNAPSHOT = 1, EDITOR_MOVE, EDITOR_SCROLL } EditorEvent;
-typedef enum EditorCommand { EDITOR_ORDER = 1, EDITOR_BOX, EDITOR_VALUE, EDITOR_WINDOW } EditorCommand;
+typedef enum EditorEvent { EDITOR_SNAPSHOT = 1, EDITOR_MOVE, EDITOR_SCROLL,
+    EDITOR_DOWN, EDITOR_CANCEL, EDITOR_RELEASE, EDITOR_BACKGROUND, EDITOR_FOREGROUND,
+    EDITOR_ACCENT, EDITOR_DARK, EDITOR_LIGHT, EDITOR_ACTIVATE } EditorEvent;
+typedef enum EditorCommand { EDITOR_ORDER = 1, EDITOR_BOX, EDITOR_VALUE, EDITOR_WINDOW, EDITOR_TOOLBAR } EditorCommand;
 typedef struct {
     int32_t version, start, end, marked_start, marked_end, focused, units;
     uint16_t text[EDITOR_UNITS];
@@ -28,7 +30,15 @@ typedef struct {
     int has_value;
     EditorValue value;
 } EditorChange;
+// The title and preview share a snapped edge. The foreground is coincident
+// with the preview. A changed toolbar with flags == 0 removes all three.
+enum { TOOLBAR_PRESENT = 1, TOOLBAR_PRESSED = 2, TOOLBAR_ACCENT = 4, TOOLBAR_DARK = 8 };
 typedef struct {
+    int changed, flags;
+    double x, y, split, right, bottom;
+} EditorToolbar;
+typedef struct {
+    EditorToolbar toolbar;
     EditorOrder order;
     int reordered;
     EditorBox column;
@@ -64,6 +74,7 @@ int editor_decode(const struct BasisHost *, const uint8_t *, int32_t, EditorBatc
 int editor_valid(const EditorValue *);
 int editor_scroll(struct BasisHost *, uint32_t generation, double offset);
 // Pass the generation and incarnation captured by the native control.
+// Use tag zero and no payload for document toolbar events.
 // Snapshot accepts a value, move accepts a zero-based destination instead.
 int editor_send(struct BasisHost *, uint32_t generation, int32_t tag, EditorEvent,
                 const EditorValue *value, int32_t destination);
@@ -79,6 +90,7 @@ enum {
     EDITOR_INDEXED = EDITOR_STATS, EDITOR_PROBES, EDITOR_PROJECTED, EDITOR_PEAK_ROWS,
     EDITOR_PEAK_NODES, EDITOR_GAPS, EDITOR_FIRST,
     EDITOR_WIDTH_READS, EDITOR_WIDTH_UPDATES, EDITOR_WINDOW_STATS,
+    EDITOR_ACTIONS = EDITOR_WINDOW_STATS, EDITOR_BACKGROUND_READS, EDITOR_PRESS_READS,
     EDITOR_ROW = 1000, EDITOR_STRIDE = 512
 };
 enum {

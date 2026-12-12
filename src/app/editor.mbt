@@ -51,6 +51,10 @@ priv struct EditorSupply {
 
 ///|
 priv struct EditorList {
+  mut toolbar : Toolbar?
+  mut shown_toolbar : ToolbarFrame?
+  mut before_toolbar : Bool
+  mut available : Double
   window : EditorWindow?
   source : @delta.RxList[EditorItem]
   parent : @delta.OwnerScope
@@ -208,6 +212,7 @@ fn EditorList::attach(self : EditorList, app : App) -> Bool {
   )
   guard app.tree.is_alive(root) else { return false }
   app.nodes.push(root)
+  guard !app.component.toolbar || self.attach_toolbar(app) else { return false }
   guard self.project(app) else { return false }
   // Capture only the inbox. The subscription must not retain its owner.
   let patches = self.patches
@@ -239,13 +244,32 @@ fn EditorList::enqueue(
       guard self.window is Some(_) && app.base > 0 else { return false }
       0
     }
+    Down
+    | Cancel
+    | Release
+    | Background
+    | Foreground
+    | Accent
+    | Dark
+    | Light
+    | Activate => {
+      guard (if deferred {
+        self.before_toolbar
+      } else {
+        self.shown_toolbar is Some(_)
+      }) else {
+        return false
+      }
+      0
+    }
     Snapshot(tag, _) => tag
     Move(tag, to) => {
       guard to >= 0 && to < source.length() else { return false }
       tag
     }
   }
-  guard event is Scroll(_) || source.iter().any(pair => pair.1 == tag) else {
+  guard !(event is Snapshot(_, _) || event is Move(_, _)) ||
+    source.iter().any(pair => pair.1 == tag) else {
     return false
   }
   if deferred {
@@ -264,6 +288,18 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
   app.rt.batch(() => {
     for event in self.events {
       match event {
+        Down
+        | Cancel
+        | Release
+        | Background
+        | Foreground
+        | Accent
+        | Dark
+        | Light
+        | Activate =>
+          if self.toolbar is Some(toolbar) {
+            toolbar.input(app, event)
+          }
         Scroll(offset) => {
           let window = self.window.unwrap()
           window.reported = offset
@@ -291,6 +327,12 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
             snapshots[tag] = edit
           }
       }
+    }
+    // No event can originate in an unconfirmed host. Finish already queued
+    // actions from its predecessor in order, then end any incomplete gesture.
+    if app.base == 0 && self.toolbar is Some(toolbar) {
+      toolbar.pressed.set(false)
+      toolbar.active = true
     }
   })
   self.events.clear()
@@ -365,7 +407,7 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
     (
       !window.departing_focus(snapshots).is_empty() ||
       window.pending_scroll ||
-      window.viewport != app.height ||
+      window.viewport != self.available ||
       window.width != app.width ||
       window.scale != app.scale ||
       self.rows
@@ -691,7 +733,11 @@ fn EditorList::flush(
   let counts = app.counts
   if app.dirty {
     let result = app.tree.compute(
-      app.nodes[0],
+      if self.toolbar is Some(toolbar) {
+        toolbar.page
+      } else {
+        app.nodes[0]
+      },
       app.width,
       app.height,
       measure,
@@ -702,6 +748,11 @@ fn EditorList::flush(
     counts.misses += result.stats.visited_nodes
     for patch in result.patches {
       if patch is Remove(node_id~, ..) && !app.tree.is_alive(node_id) {
+        continue
+      }
+      if patch is Upsert(node_id~, user_tag=0UL, ..) &&
+        self.toolbar is Some(toolbar) &&
+        toolbar.contains(node_id) {
         continue
       }
       if patch is Upsert(node_id~, user_tag=0UL, ..) &&
@@ -746,7 +797,8 @@ fn EditorList::flush(
       ..box,
       rect: @layout.Rect::new(
         self.origin.x(),
-        self.origin.y(),
+        self.origin.y() +
+        (if self.toolbar is Some(_) { box.rect.y() } else { 0 }),
         box.rect.width(),
         box.rect.height(),
       ),
@@ -761,6 +813,15 @@ fn EditorList::flush(
   // Android retains physical pixels. A scale change can leave logical
   // rectangles and offset identical while changing every physical edge.
   let rescale = self.shown_scale != app.scale
+  let header = if self.toolbar is Some(toolbar) {
+    guard toolbar.frame(app, self.origin) is Some(frame) else { return false }
+    Some(frame)
+  } else {
+    None
+  }
+  if header != self.shown_toolbar || (rescale && header is Some(_)) {
+    commands.push(Toolbar(header))
+  }
   for tag, box in self.frames {
     if rescale || self.shown.get(tag) != Some(box) {
       commands.push(Box(tag, box))
@@ -783,6 +844,7 @@ fn EditorList::flush(
   counts.commands += commands.length()
   counts.bytes += bytes.length()
   self.before = self.confirmed
+  self.before_toolbar = self.shown_toolbar is Some(_)
   guard app.submit_frame(bytes, submit, copied) else {
     self.retry = true
     return false
@@ -817,6 +879,20 @@ fn EditorList::flush(
             row.shown = Some(edit)
           }
         }
+      Toolbar(next) => {
+        if next is Some(frame) &&
+          (
+            rescale ||
+            self.shown_toolbar.map(old => ToolbarFrame::{
+              ..old,
+              flags: frame.flags,
+            }) !=
+            next
+          ) {
+          counts.boxes += 3
+        }
+        self.shown_toolbar = next
+      }
       Window(_, offset) => self.window.unwrap().reported = offset
       Order(_) => ()
     }
@@ -830,6 +906,9 @@ fn EditorList::flush(
 /// The same counters are available through the existing C stat entry.
 fn EditorList::stat(self : EditorList, app : App, field : Int32) -> Int32 {
   match field {
+    43 => app.counts.actions
+    44 => app.counts.background_reads
+    45 => app.counts.press_reads
     17 => self.mounts
     18 => self.batches
     19 => self.reorders

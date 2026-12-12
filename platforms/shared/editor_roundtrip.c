@@ -17,6 +17,7 @@ typedef struct {
 typedef struct {
     BasisHost host;
     EditorBox column;
+    EditorToolbar toolbar;
     PublicationInput input;
     int scale;
     Control *order[EDITOR_ROWS];
@@ -42,6 +43,7 @@ static int apply(void *context, const EditorBatch *batch) {
     Window *w = context;
     assert(batch->order.count >= 0 && batch->order.count <= EDITOR_ROWS);
     if (w->reject) {
+        if (batch->toolbar.changed) return 0;
         if (w->host.windowed && !batch->reordered) {
             assert(batch->correct_offset && batch->offset == 170 && w->offset == 120);
             assert(!batch->reordered && batch->column.content_height == w->column.content_height + 50);
@@ -53,6 +55,7 @@ static int apply(void *context, const EditorBatch *batch) {
         }
         return 0;
     }
+    if (batch->toolbar.changed) w->toolbar = batch->toolbar;
     if (batch->column.changed) {
         w->column = batch->column;
         ++w->layouts;
@@ -907,9 +910,83 @@ static void adaptive_window(void) {
     puts("Adaptive A1 clean=1");
 }
 
+static void adaptive_toolbar(void) {
+    Window w = {0};
+    prepare_window(&w);
+    BasisHost *h = &w.host;
+    assert(basis_editor_fixture(0, 6) && basis_open(h, 390, 844, 2));
+    assert(!editor_send(h, h->generation, 0, EDITOR_DOWN, NULL, 0));
+    for (size_t step = 0; step < sizeof a2 / sizeof *a2; ++step) {
+        int op = a2[step][0], arg = a2[step][1];
+        w.calls = 0;
+        w.reject = op == EDITOR_ACCENT;
+        switch (op) {
+        case 0:
+            assert(arg == 390 ? basis_editor_viewport(h, 390, 844, 2, 0, 47, 0, 34, 0)
+                              : basis_editor_viewport(h, 844, 390, 2, 47, 0, 47, 21, 0));
+            break;
+        case 1: break;
+        case 2: assert(editor_scroll(h, h->generation, w.offset = arg)); break;
+        case 3: assert(basis_editor_fixture(h->instance, 129)); break;
+        default:
+            assert(editor_send(h, h->generation, 0, (EditorEvent)op, NULL, 0));
+            break;
+        }
+        assert(basis_tick(h) == !w.reject && w.calls <= 1 && w.live == h->editors.count);
+        EditorToolbar bar = w.toolbar;
+        assert(h->toolbar == bar.flags);
+        if (bar.flags) {
+            assert(bar.x == w.column.x && bar.right == w.column.x + w.column.width &&
+                bar.right - bar.split == 64 && bar.bottom - bar.y == 48 && bar.bottom == w.column.y);
+        }
+        printf("Adaptive A2 step=%zu rect=%.0f,%.0f,%.0f,%.0f split=%.0f flags=%d actions=%d offset=%.0f visible=",
+               step, w.column.x, w.column.y, w.column.width, w.column.height, bar.split, bar.flags,
+               basis_stat(h->instance, EDITOR_ACTIONS), w.offset);
+        int visible = 0;
+        for (int i = 0; i < w.live; ++i) {
+            Control *row = w.order[i];
+            check_control(h, row, EDITOR_ROW + i*EDITOR_STRIDE);
+            assert(row->box.height == 48 && row->box.y == (row->id.key-1)*48);
+            if (row->box.y < w.offset+w.column.height && row->box.y+row->box.height > w.offset)
+                printf("%s%d", visible++ ? "," : "", row->id.key);
+        }
+        printf(" base=%u calls=%d work=", h->base, w.calls);
+        int fields[] = {BASIS_INPUTS, BASIS_TEXT_READS, BASIS_COLOR_READS, EDITOR_BACKGROUND_READS,
+                        EDITOR_PRESS_READS, BASIS_SOLVES, BASIS_HITS, BASIS_MISSES, BASIS_BOXES,
+                        BASIS_COMMANDS, BASIS_BYTES, EDITOR_CLEARS, BASIS_SCOPES, BASIS_EFFECTS,
+                        BASIS_EDGES, BASIS_NODES, BASIS_PENDING, BASIS_QUEUED};
+        for (size_t j = 0; j < sizeof fields / sizeof *fields; ++j)
+            printf("%s%d", j ? "," : "", basis_stat(h->instance, fields[j]));
+        printf(" native=%d,%d,0\n", w.measured, w.layouts);
+    }
+    assert(!w.live && !w.measured && !h->toolbar && basis_stat(h->instance, EDITOR_PARENT_EMPTY));
+    assert(!editor_send(h, h->generation, 0, EDITOR_DOWN, NULL, 0));
+    assert(basis_close(h));
+    // Exercise every event, including standalone screen-reader activation,
+    // and each invalid source, tag and payload before consuming any sequence.
+    assert(basis_editor_fixture(0, 6) && basis_open(h, 390, 844, 2) && basis_tick(h));
+    for (int op = EDITOR_DOWN; op <= EDITOR_ACTIVATE; ++op) {
+        uint32_t seq = h->sequence;
+        EditorEvent e = (EditorEvent)op;
+        assert(!editor_send(h, h->generation - 1, 0, e, NULL, 0));
+        assert(!editor_send(h, h->generation, w.order[0]->id.tag, e, NULL, 0));
+        assert(!editor_send(h, h->generation, 0, e, NULL, 1));
+        assert(!editor_send(h, h->generation, 0, e, &w.order[0]->value, 0));
+        assert(seq == h->sequence);
+        w.invalid |= 1u << op;
+        assert(editor_send(h, h->generation, 0, e, NULL, 0) && basis_tick(h));
+        w.events |= 1u << op;
+    }
+    assert(basis_stat(h->instance, EDITOR_ACTIONS) == 1 && basis_close(h));
+    release_controls(&w);
+    printf("Adaptive A2 clean=1 events=%u invalid=%u commands=%u rejected=%u\n",
+           w.events, w.invalid, w.commands, w.rejected);
+}
+
 int main(void) {
     for (int path = 0; path < 3; ++path) replay(path);
     adaptive_window();
+    adaptive_toolbar();
     for (int path = 0; path < 10 + (int)(sizeof repair / sizeof *repair); ++path) batch_replay(path);
     Window w = {0};
     w.host.context = &w;

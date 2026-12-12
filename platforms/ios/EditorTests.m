@@ -138,6 +138,159 @@
     NSLog(@"Adaptive A1 clean=1");
 }
 
+- (void)testDocumentToolbar {
+    XCTAssertTrue(basis_editor_fixture(0, 6));
+    FaultEditors *h = [FaultEditors new];
+    h.view.traitOverrides.displayScale = 2;
+    h.view.traitOverrides.userInterfaceStyle = UIUserInterfaceStyleLight;
+    UIButton *preview = nil;
+    UILabel *title = nil;
+    UIView *overlay = nil;
+    NSUInteger toolbarMeasures = 0, toolbarLayouts = 0;
+    for (int step = 0; step < ROWS(a2); step++) {
+        int op = a2[step][0], arg = a2[step][1];
+        h.calls = 0;
+        h.reject = op == EDITOR_ACCENT;
+        NSUInteger priorLayout = h.toolbarLayouts + h.editors.layouts;
+        NSUInteger priorMeasure = h.toolbarMeasures + h.editors.nativeMeasures;
+        switch (op) {
+        case 0:
+            h.editorSafeArea = arg == 390 ? UIEdgeInsetsMake(47, 0, 34, 0) : UIEdgeInsetsMake(0, 47, 21, 47);
+            h.view.frame = CGRectMake(0, 0, arg, arg == 390 ? 844 : 390);
+            [h.view setNeedsLayout];
+            if (!step) {
+                [h beginAppearanceTransition:YES animated:NO];
+                [self.window addSubview:h.view];
+                [h endAppearanceTransition];
+                preview = h.preview;
+                title = h.headline;
+                overlay = h.indicator;
+            }
+            break;
+        case 1: break;
+        case 2: h.editors.scrollView.contentOffset = CGPointMake(0, arg); break;
+        case 3: XCTAssertTrue(basis_editor_fixture(h.instance, 129)); break;
+        case EDITOR_DOWN: [preview sendActionsForControlEvents:UIControlEventTouchDown]; break;
+        case EDITOR_CANCEL: [preview sendActionsForControlEvents:UIControlEventTouchCancel]; break;
+        case EDITOR_RELEASE: [preview sendActionsForControlEvents:UIControlEventTouchUpInside]; break;
+        case EDITOR_BACKGROUND: case EDITOR_FOREGROUND:
+            [NSNotificationCenter.defaultCenter postNotificationName:
+                op == EDITOR_BACKGROUND ? UISceneWillDeactivateNotification : UISceneDidActivateNotification
+                object:self.window.windowScene];
+            break;
+        case EDITOR_ACCENT: case EDITOR_DARK: case EDITOR_LIGHT:
+            XCTAssertTrue([h sendDocument:(EditorEvent)op]);
+            break;
+        default: XCTFail(@"Unknown A2 action");
+        }
+        if (step) XCTAssertEqual([h flush], !h.reject);
+        [h.view layoutIfNeeded];
+        EditorColumn *column = h.editors;
+        UIScrollView *scroll = column.scrollView;
+        CGRect rect = scroll.frame;
+        NSMutableArray *visible = [NSMutableArray array];
+        int flags = 0;
+        CGFloat split = 0;
+        if (op != 3) {
+            XCTAssertNotNil(preview);
+            XCTAssertEqual(h.preview, preview);
+            XCTAssertEqual(h.headline, title);
+            XCTAssertEqual(h.indicator, overlay);
+            XCTAssertEqualObjects(h.view.subviews, (@[scroll, title, preview, overlay]));
+            XCTAssertTrue(CGRectEqualToRect(overlay.frame, preview.frame));
+            XCTAssertTrue(CGRectEqualToRect(title.frame, CGRectMake(rect.origin.x, rect.origin.y-48, rect.size.width-64, 48)));
+            split = CGRectGetMaxX(title.frame);
+            XCTAssertTrue(CGRectEqualToRect(preview.frame, CGRectMake(split, rect.origin.y-48, 64, 48)));
+            XCTAssertFalse(overlay.userInteractionEnabled || overlay.isAccessibilityElement);
+            XCTAssertEqual([h.view hitTest:preview.center withEvent:nil], preview);
+            XCTAssertTrue(title.isAccessibilityElement && (title.accessibilityTraits & UIAccessibilityTraitStaticText));
+            XCTAssertTrue(preview.isAccessibilityElement && (preview.accessibilityTraits & UIAccessibilityTraitButton));
+            XCTAssertEqualObjects(title.accessibilityLabel, @"文章");
+            XCTAssertEqualObjects(title.text, title.accessibilityLabel);
+            XCTAssertEqualObjects(preview.accessibilityLabel, @"预览");
+            XCTAssertEqualObjects(preview.currentTitle, preview.accessibilityLabel);
+            NSMutableArray *order = [NSMutableArray arrayWithObjects:title, preview, nil];
+            BOOL dark = [column.backgroundColor isEqual:UIColor.blackColor];
+            BOOL accent = [title.textColor isEqual:dark ? UIColor.cyanColor : UIColor.blueColor];
+            if (!accent) XCTAssertEqualObjects(title.textColor, dark ? UIColor.whiteColor : UIColor.blackColor);
+            XCTAssertEqualObjects(column.backgroundColor, dark ? UIColor.blackColor : UIColor.whiteColor);
+            XCTAssertEqual(h.inkWrites, 1 + (step >= 11) + (step >= 12) + (step >= 13));
+            flags = 1 + 2*!overlay.hidden + 4*accent + 8*dark;
+            for (BasisEditorField *row in column.subviews) {
+                XCTAssertEqual(row.class, BasisEditorField.class);
+                XCTAssertTrue([row isKindOfClass:UITextField.class]);
+                XCTAssertEqualObjects(row.text, ([NSString stringWithFormat:@"行%d·5", row.key]));
+                XCTAssertEqualObjects(row.backgroundColor, dark ? UIColor.darkGrayColor : UIColor.whiteColor);
+                BOOL shown = CGRectIntersectsRect(rect, [row convertRect:row.bounds toView:h.view]);
+                XCTAssertEqual(row.isAccessibilityElement, shown);
+                XCTAssertEqual(row.accessibilityElementsHidden, !shown);
+                if (shown) {
+                    XCTAssertEqualObjects(row.accessibilityLabel, row.text);
+                    [visible addObject:@(row.key)];
+                    [order addObject:row];
+                }
+            }
+            XCTAssertEqualObjects(h.view.accessibilityElements, order);
+            if (step >= 10 && step <= 13) {
+                XCTAssertEqual(h.toolbarLayouts + column.layouts, priorLayout);
+                XCTAssertEqual(h.toolbarMeasures + column.nativeMeasures, priorMeasure);
+            }
+            toolbarMeasures = h.toolbarMeasures;
+            toolbarLayouts = h.toolbarLayouts;
+        } else {
+            XCTAssertNil(h.preview);
+            XCTAssertNil(preview.superview);
+            XCTAssertNil(title.superview);
+            XCTAssertNil(overlay.superview);
+            XCTAssertNil(column.visibilityChanged);
+            XCTAssertFalse(preview.allControlEvents);
+            XCTAssertFalse([preview accessibilityActivate]);
+            XCTAssertFalse(h.view.accessibilityElements.count);
+        }
+        int fields[] = {1, 2, 3, 44, 45, 4, 5, 6, 7, 8, 9, 27, 11, 12, 13, 14, 15, 16};
+        NSMutableArray *work = [NSMutableArray array];
+        for (int j = 0; j < ROWS(fields); ++j) [work addObject:@([h stat:fields[j]])];
+        NSLog(@"Adaptive A2 step=%d rect=%.0f,%.0f,%.0f,%.0f split=%.0f flags=%d actions=%d offset=%.0f visible=%@ base=%lu calls=%d work=%@ native=%lu,%lu,%lu",
+              step, rect.origin.x, rect.origin.y, rect.size.width, rect.size.height, split, flags,
+              [h stat:EDITOR_ACTIONS], scroll.contentOffset.y, [visible componentsJoinedByString:@","],
+              (unsigned long)h.commits, h.calls, [work componentsJoinedByString:@","],
+              (unsigned long)(column.nativeMeasures + toolbarMeasures), (unsigned long)(column.layouts + toolbarLayouts),
+              (unsigned long)column.decisions);
+    }
+    XCTAssertTrue(h.editors.reuses > 0);
+    XCTAssertEqual(h.editors.mounts, h.editors.removals);
+    XCTAssertEqual([h stat:EDITOR_PARENT_EMPTY], 1);
+    [self close:h];
+    NSLog(@"Adaptive A2 clean=1");
+}
+
+- (void)testDocumentAppearanceAndActivation {
+    XCTAssertTrue(basis_editor_fixture(0, 6));
+    FaultEditors *h = [FaultEditors new];
+    h.view.frame = self.window.bounds;
+    h.view.traitOverrides.userInterfaceStyle = UIUserInterfaceStyleLight;
+    [h beginAppearanceTransition:YES animated:NO];
+    [self.window addSubview:h.view];
+    [h endAppearanceTransition];
+    UIButton *preview = h.preview;
+    XCTAssertTrue([preview accessibilityActivate]);
+    XCTAssertTrue([h flush]);
+    XCTAssertEqual([h stat:EDITOR_ACTIONS], 1);
+    for (NSNumber *style in @[@(UIUserInterfaceStyleDark), @(UIUserInterfaceStyleLight)]) {
+        h.view.traitOverrides.userInterfaceStyle = style.integerValue;
+        [h.view layoutIfNeeded];
+        XCTAssertTrue(h.scheduled);
+        XCTAssertTrue([h flush]);
+        XCTAssertEqualObjects(h.editors.backgroundColor, style.integerValue == UIUserInterfaceStyleDark ?
+                              UIColor.blackColor : UIColor.whiteColor);
+    }
+    [preview sendActionsForControlEvents:UIControlEventTouchDown];
+    [self close:h];
+    XCTAssertFalse([preview accessibilityActivate]);
+    XCTAssertFalse(preview.allControlEvents);
+    XCTAssertNil(preview.superview);
+}
+
 - (void)testWindowSafeArea {
     XCTAssertTrue(basis_editor_fixture(0, 32));
     CounterController *page = [CounterController new];
@@ -896,14 +1049,14 @@
 }
 
 - (void)testRegistration {
-    // Enumerate application-owned UITextInput controls from the loaded
-    // image, then match the registered class against actual row instances.
+    // Compare image registrations with controls from both real editor roots.
     unsigned int count = 0;
     const char **names = objc_copyClassNamesForImage(class_getImageName(CounterController.class), &count);
     NSMutableSet *types = [NSMutableSet set];
     for (unsigned int i = 0; i < count; ++i) {
         Class cls = objc_getClass(names[i]);
-        if ([cls conformsToProtocol:@protocol(UITextInput)]) [types addObject:NSStringFromClass(cls)];
+        if ([cls conformsToProtocol:@protocol(UITextInput)] || [cls isSubclassOfClass:UILabel.class] ||
+            [cls isSubclassOfClass:UIButton.class]) [types addObject:NSStringFromClass(cls)];
     }
     free(names);
     CounterController *live = (CounterController *)self.window.rootViewController;
@@ -916,7 +1069,16 @@
         XCTAssertTrue([field.allTargets containsObject:field]);
         [seen addObject:NSStringFromClass(field.class)];
     }
+    XCTAssertTrue(basis_editor_fixture(0, 6));
+    FaultEditors *article = [FaultEditors new];
+    article.view.frame = self.window.bounds;
+    [article beginAppearanceTransition:YES animated:NO];
+    [self.window addSubview:article.view];
+    [article endAppearanceTransition];
+    [seen addObject:NSStringFromClass(article.headline.class)];
+    [seen addObject:NSStringFromClass(article.preview.class)];
     XCTAssertEqualObjects(seen, types);
+    [self close:article];
 }
 
 - (void)testPendingAndInFlight {

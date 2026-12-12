@@ -52,3 +52,12 @@ def c_variants(prefix):
                 sys.exit(f'zero protocol code: {name}')
             types[name].append(field['name'])
     return types
+
+
+# Every extension has its own mandatory trajectory. E1 exercises the first
+# two events / three commands. W1 adds scroll and window. A2 covers the rest.
+EDITOR_VOCABULARY = dict(
+    EditorEvent=['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN',
+                 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND',
+                 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE'],
+    EditorCommand=['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR'])

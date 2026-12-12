@@ -49,7 +49,8 @@ fn Memory::apply_editors(
 ) -> Bool {
   let count = word(bytes, 24)
   let mut correction : Double? = None
-  guard count > 0 && count <= 2 * MAX_ROWS + 3 else { return false }
+  let mut toolbar = self.toolbar
+  guard count > 0 && count <= 2 * MAX_ROWS + 4 else { return false }
   let mut order = self.order
   let keys : Map[Int32, Int32] = Map([])
   let boxes : Map[Int32, EditorBox] = Map([])
@@ -79,6 +80,41 @@ fn Memory::apply_editors(
         }
         order.push(tag)
         keys[tag] = key
+      }
+    } else if op == 5 {
+      guard i == (if word(bytes, 32) == 1 { 1 } else { 0 }) &&
+        size >= 16 &&
+        word(bytes, pos + 12) == 0 else {
+        return false
+      }
+      let flags = word(bytes, pos + 8)
+      if flags == 0 {
+        guard size == 16 && toolbar is Some(_) else { return false }
+        toolbar = None
+      } else {
+        guard size == 56 &&
+          (flags & -15) == 1 &&
+          (self.base == 0 || toolbar is Some(_)) else {
+          return false
+        }
+        let frame : ToolbarFrame = {
+          flags,
+          x: number(bytes, pos + 16),
+          y: number(bytes, pos + 24),
+          split: number(bytes, pos + 32),
+          right: number(bytes, pos + 40),
+          bottom: number(bytes, pos + 48),
+        }
+        guard frame.x >= 0 &&
+          frame.y >= 0 &&
+          frame.split > frame.x &&
+          frame.right > frame.split &&
+          frame.bottom > frame.y &&
+          frame.right.is_finite() &&
+          frame.bottom.is_finite() else {
+          return false
+        }
+        toolbar = Some(frame)
       }
     } else if op == 4 {
       guard size == 24 &&
@@ -149,7 +185,11 @@ fn Memory::apply_editors(
     }
   }
   let sequence = self.app.sequence
+  guard toolbar is None || self.offset is Some(_) || correction is Some(_) else {
+    return false
+  }
   guard accept() else { return false }
+  self.toolbar = toolbar
   if correction is Some(_) && self.last_scroll <= sequence {
     self.offset = correction
   }

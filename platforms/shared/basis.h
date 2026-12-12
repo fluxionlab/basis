@@ -38,7 +38,7 @@ typedef struct BasisHost {
     // Set exactly one apply callback for the selected application root.
     int (*apply_editors)(void *, const EditorBatch *);
     EditorOrder editors;
-    int windowed;
+    int windowed, toolbar;
     // Optional transport, defaults to basis_commit.
     int (*submit)(void *, const uint8_t *, int32_t);
     int32_t instance;

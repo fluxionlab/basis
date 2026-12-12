@@ -2,6 +2,9 @@
 priv struct Counters {
   mut builds : Int32
   mut text_reads : Int32
+  mut actions : Int32
+  mut background_reads : Int32
+  mut press_reads : Int32
   mut color_reads : Int32
   mut solves : Int32
   mut hits : Int32
@@ -71,6 +74,9 @@ pub fn mount(
   let counts = Counters::{
     builds: 0,
     text_reads: 0,
+    actions: 0,
+    background_reads: 0,
+    press_reads: 0,
     color_reads: 0,
     solves: 0,
     hits: 0,
@@ -102,6 +108,10 @@ pub fn mount(
     }
     Some({
       parent,
+      toolbar: None,
+      shown_toolbar: None,
+      before_toolbar: false,
+      available: height,
       window: component.window.map(EditorWindow::new),
       cursor: [],
       branch: None,
@@ -317,19 +327,24 @@ fn App::resize_at(
   scale : Double,
   origin : @layout.Point,
 ) -> Bool {
-  if self.editors is Some(list) && list.origin != origin {
-    list.origin = origin
-    self.dirty = true
+  let resized = self.width != width ||
+    self.height != height ||
+    self.scale != scale
+  if self.editors is Some(list) {
+    guard !resized || list.size_page(self, width, height, scale) else {
+      return false
+    }
+    if list.origin != origin {
+      list.origin = origin
+      self.dirty = true
+    }
+  } else if resized &&
+    !self.tree.set_style(self.nodes[0], root_style(width, height)) {
+    return false
   }
-  if self.width == width && self.height == height && self.scale == scale {
+  if !resized {
     return true
   }
-  let style = if self.editors is Some(_) {
-    editor_style(width, height)
-  } else {
-    root_style(width, height)
-  }
-  guard self.tree.set_style(self.nodes[0], style) else { return false }
   if self.editors is None && self.scale != scale && self.current.label {
     guard self.tree.set_style(self.nodes[1], label_style(scale)) &&
       self.tree.invalidate_text_measurement(self.nodes[1]) else {
@@ -366,15 +381,15 @@ pub fn App::reconnect(
     self.busy = false
   }
   if self.editors is Some(list) {
-    guard self.tree.set_style(self.nodes[0], editor_style(width, height)) else {
-      return false
-    }
+    guard list.size_page(self, width, height, scale) else { return false }
     self.width = width
     self.height = height
     self.scale = scale
     self.dirty = true
     self.base = 0
     self.generation = generation
+    list.shown_toolbar = None
+    list.before_toolbar = false
     list.origin = @layout.Point::zero()
     list.confirmed = []
     list.before = []

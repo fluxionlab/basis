@@ -33,6 +33,24 @@ mv runner scripts/test-native-hosts.sh
 # Exercise the classifier on actual replay output and each structural source.
 moon test --target native ./src/app > observed.txt
 moon test --target native ./src/app/adaptive_wbtest.mbt -v > adaptive.txt
+sed '/^Adaptive A2 step=10 /s/flags=1 /flags=5 /' adaptive.txt > incomplete.txt
+expect_failure 'document refused tint published' 1 'unexpected A2 frame' \
+    python3 scripts/check-adaptive.py moon incomplete.txt
+sed '/^Adaptive A2 step=8 /s/actions=1 /actions=2 /' adaptive.txt > incomplete.txt
+expect_failure 'document background triggered action' 1 'unexpected A2 frame' \
+    python3 scripts/check-adaptive.py moon incomplete.txt
+sed '/^Adaptive A2 step=14 /s/visible=18,/visible=17,18,/' adaptive.txt > incomplete.txt
+expect_failure 'document exposed prefetched editor' 1 'unexpected A2 frame' \
+    python3 scripts/check-adaptive.py moon incomplete.txt
+sed '/^Adaptive A2 step=12 /s/native=0,43,0/native=0,44,0/' adaptive.txt > incomplete.txt
+expect_failure 'document pure theme relayout' 1 'unexpected A2 host work' \
+    python3 scripts/check-adaptive.py moon incomplete.txt
+sed '/^Adaptive A2 clean=/s/invalid=[0-9]*/invalid=0/' adaptive.txt > incomplete.txt
+expect_failure 'document missing invalid event coverage' 1 'incomplete A2' \
+    python3 scripts/check-adaptive.py moon incomplete.txt
+sed '/^Adaptive A2 step=5 /d' adaptive.txt > incomplete.txt
+expect_failure 'document missing press' 1 'incomplete A2' \
+    python3 scripts/check-adaptive.py moon incomplete.txt
 sed '/^Adaptive A1 step=3 /s/offset=0/offset=175/' adaptive.txt > incomplete.txt
 expect_failure 'adaptive refused offset published' 1 'unexpected A1 frame' \
     python3 scripts/check-adaptive.py moon incomplete.txt
@@ -355,7 +373,7 @@ expect_failure 'editor extra writer via alias' 1 'Unknown editor writer or atom 
     python3 scripts/check-editor-writer.py
 mv original.mbt src/app/editor.mbt
 cp platforms/shared/editor.h original.h
-sed 's/EDITOR_VALUE, EDITOR_WINDOW }/EDITOR_VALUE, EDITOR_WINDOW, EDITOR_UNKNOWN }/' original.h > platforms/shared/editor.h
+sed 's/EDITOR_WINDOW, EDITOR_TOOLBAR }/EDITOR_WINDOW, EDITOR_TOOLBAR, EDITOR_UNKNOWN }/' original.h > platforms/shared/editor.h
 expect_failure 'editor unknown wire command' 1 'mismatched editor types' \
     python3 scripts/check-editor-coverage.py observed.txt
 mv original.h platforms/shared/editor.h

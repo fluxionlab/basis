@@ -48,6 +48,7 @@ fn editor_fixture_root(rt : @delta.Runtime, mode : Int32) -> Column {
   match mode {
     0 => editor(rt)
     5 => adaptive(rt)
+    6 => document(rt)
     1 => column()..editors(@delta.rx_list(rt, [a]))
     2 => column()..editors(@delta.rx_list(rt, [a, b, b]))
     3 => column()..editors(@delta.rx_list(rt, []))
@@ -196,6 +197,10 @@ fn editor_fixture_action(app : App, action : Int32) -> Bool {
         { key: 72, text: "H", },
       ])
     16 => items.clear()
+    129 => {
+      items.clear()
+      return app.dismiss_toolbar()
+    }
     17 => {
       items.push({ key: 66, text: "", })
       return app.scheduler.pending_count() == 1

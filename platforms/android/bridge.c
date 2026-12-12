@@ -111,6 +111,17 @@ static int apply_editors(void *context, const EditorBatch *batch) {
     jdouble data[(EDITOR_ROWS + 1) * STRIDE] = {0};
     // Only row zero can carry a window correction. Check it again at
     // installation, since a new scroll may arrive inside applyEditors.
+    // Row zero has no identity or edit selection. Use its free fields for
+    // the optional toolbar update. Zero preserves it and -1 removes it.
+    if (batch->toolbar.changed) {
+        const EditorToolbar *bar = &batch->toolbar;
+        data[0] = bar->flags ? bar->flags : -1;
+        data[1] = bar->x;
+        data[10] = bar->y;
+        data[11] = bar->split;
+        data[12] = bar->right;
+        data[13] = bar->bottom;
+    }
     data[8] = batch->correct_offset;
     data[9] = batch->offset;
     for (int i = -1; i < n; ++i) {
@@ -255,6 +266,12 @@ JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_move(
     JNIEnv *env, jobject peer, jint gen, jint tag, jint destination) {
     Session *s = find(env, peer, gen);
     return s && editor_send(&s->host, (uint32_t)gen, tag, EDITOR_MOVE, NULL, destination);
+}
+
+JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_documentEvent(
+    JNIEnv *env, jobject peer, jint gen, jint event) {
+    Session *s = find(env, peer, gen);
+    return s && editor_send(&s->host, (uint32_t)gen, 0, (EditorEvent)event, NULL, 0);
 }
 
 JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_scroll(

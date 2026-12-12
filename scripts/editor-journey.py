@@ -50,7 +50,7 @@ for name, literal in tables:
         print('    {' + ', '.join(map(str, row)) + '},')
     print('};')
 adaptive = Path('src/app/adaptive_wbtest.mbt').read_text()
-for name, width in [('a1', 8)]:
+for name, width in [('a1', 8), ('a2', 2)]:
     literal, = re.findall(r'^let ' + name + r' : [^=]+ = (\[[^\]]*\])', adaptive, re.M)
     rows = ast.literal_eval(literal)
     if not rows or any(len(row) != width or any(type(n) is not int for n in row) for row in rows):

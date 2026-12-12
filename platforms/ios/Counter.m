@@ -77,7 +77,31 @@
 }
 @end
 
+@interface DocumentTitle : UILabel
+@property(nonatomic) NSUInteger layouts, measures;
+@end
+@implementation DocumentTitle
+- (void)layoutSubviews { [super layoutSubviews]; _layouts++; }
+- (CGSize)intrinsicContentSize { _measures++; return [super intrinsicContentSize]; }
+- (CGSize)sizeThatFits:(CGSize)size { _measures++; return [super sizeThatFits:size]; }
+@end
+
+@interface PreviewButton : UIButton
+@property(nonatomic, weak) CounterController *owner;
+@property(nonatomic) NSUInteger layouts, measures;
+@end
+@implementation PreviewButton
+- (void)layoutSubviews { [super layoutSubviews]; _layouts++; }
+- (CGSize)intrinsicContentSize { _measures++; return [super intrinsicContentSize]; }
+- (CGSize)sizeThatFits:(CGSize)size { _measures++; return [super sizeThatFits:size]; }
+- (BOOL)accessibilityActivate {
+    return _owner.preview == self && [_owner sendDocument:EDITOR_ACTIVATE];
+}
+@end
+
 @implementation CounterController {
+    BOOL _reportedDark;
+    id _appearance;
     BasisHost _host;
     NSMutableDictionary<NSNumber *, Paragraph *> *_pool;
     CADisplayLink *_pending;
@@ -282,6 +306,173 @@ static int apply(void *context, const BasisBatch *batch) {
     return YES;
 }
 
+// The foreground is a non-interactive sibling, so the sole native target
+// receives both ordinary touches and assistive activation.
+- (BOOL)sendDocument:(EditorEvent)event {
+    if (!_opened || !_preview || !editor_send(&_host, _host.generation, 0, event, NULL, 0)) return NO;
+    [self schedule];
+    return YES;
+}
+
+- (void)pressPreview:(UIButton *)sender {
+    if (sender == _preview) [self sendDocument:EDITOR_DOWN];
+}
+- (void)releasePreview:(UIButton *)sender {
+    if (sender == _preview) [self sendDocument:EDITOR_RELEASE];
+}
+- (void)cancelPreview:(UIButton *)sender {
+    if (sender == _preview) [self sendDocument:EDITOR_CANCEL];
+}
+
+- (void)sceneInactive:(NSNotification *)note {
+    [self sendDocument:EDITOR_BACKGROUND];
+}
+
+- (void)sceneActive:(NSNotification *)note {
+    [self sendDocument:EDITOR_FOREGROUND];
+}
+
+- (void)updateAppearance {
+    if (!_preview) return;
+    BOOL dark = self.view.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
+    if (dark != _reportedDark && [self sendDocument:dark ? EDITOR_DARK : EDITOR_LIGHT]) _reportedDark = dark;
+}
+
+- (void)traitCollectionDidChange:(UITraitCollection *)previous {
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+    [super traitCollectionDidChange:previous];
+#pragma clang diagnostic pop
+    [self updateAppearance];
+}
+
+- (void)removeToolbar {
+    if (!_preview) return;
+    for (NSNotificationName name in @[UISceneWillDeactivateNotification, UISceneDidActivateNotification])
+        [NSNotificationCenter.defaultCenter removeObserver:self name:name object:nil];
+    [_preview removeTarget:self action:NULL forControlEvents:UIControlEventAllEvents];
+    if (@available(iOS 17.0, *)) {
+        if (_appearance) [self.view unregisterForTraitChanges:_appearance];
+        _appearance = nil;
+    }
+    _editors.visibilityChanged = nil;
+    self.view.accessibilityElements = nil;
+    if (_opened) {
+        self.view.backgroundColor = UIColor.whiteColor;
+        _editors.backgroundColor = nil;
+        for (BasisEditorField *field in _editors.subviews) {
+            field.accessibilityElementsHidden = NO;
+            field.isAccessibilityElement = YES;
+            field.textColor = UIColor.labelColor;
+            field.backgroundColor = nil;
+        }
+    }
+    [_preview removeFromSuperview];
+    [_headline removeFromSuperview];
+    [_indicator removeFromSuperview];
+    _preview = nil;
+    _headline = nil;
+    _indicator = nil;
+    _reportedDark = NO;
+}
+
+- (void)updateReadingOrder {
+    if (!_preview) return;
+    NSMutableArray *elements = [NSMutableArray arrayWithObjects:_headline, _preview, nil];
+    CGRect visible = _editors.scrollView.bounds;
+    for (BasisEditorField *field in _editors.subviews) {
+        BOOL shown = CGRectIntersectsRect(field.frame, visible);
+        field.accessibilityElementsHidden = !shown;
+        field.isAccessibilityElement = shown;
+        if (shown) [elements addObject:field];
+    }
+    if (![self.view.accessibilityElements isEqual:elements]) self.view.accessibilityElements = elements;
+}
+
+- (void)applyToolbar:(const EditorBatch *)batch {
+    EditorToolbar bar = batch->toolbar;
+    int old = _host.toolbar;
+    int flags = bar.changed ? bar.flags : old;
+    if (!flags) {
+        [self removeToolbar];
+        return;
+    }
+    if (!_preview) {
+        // A replacement scene may have a different style from the one
+        // retained by the business session. Reconcile after confirmation.
+        _reportedDark = !!(flags & TOOLBAR_DARK);
+        _headline = [DocumentTitle new];
+        _headline.text = @"文章";
+        _headline.isAccessibilityElement = YES;
+        _headline.accessibilityTraits = UIAccessibilityTraitStaticText;
+        _headline.accessibilityLabel = _headline.text;
+        _preview = [PreviewButton buttonWithType:UIButtonTypeCustom];
+        ((PreviewButton *)_preview).owner = self;
+        [_preview setTitle:@"预览" forState:UIControlStateNormal];
+        // UIButton's title-color setter invalidates its layout. Keep the
+        // high-contrast action stable across appearance changes.
+        _preview.backgroundColor = [UIColor colorWithRed:0.08 green:0.29 blue:0.65 alpha:1];
+        [_preview setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
+        _preview.accessibilityLabel = _preview.currentTitle;
+        _preview.isAccessibilityElement = YES;
+        [_preview addTarget:self action:@selector(pressPreview:) forControlEvents:UIControlEventTouchDown];
+        [_preview addTarget:self action:@selector(releasePreview:) forControlEvents:UIControlEventTouchUpInside];
+        [_preview addTarget:self action:@selector(cancelPreview:) forControlEvents:UIControlEventTouchCancel | UIControlEventTouchUpOutside];
+        _indicator = [UIView new];
+        _indicator.userInteractionEnabled = NO;
+        _indicator.isAccessibilityElement = NO;
+        _indicator.backgroundColor = [UIColor.systemBlueColor colorWithAlphaComponent:0.25];
+        [self.view addSubview:_headline];
+        [self.view addSubview:_preview];
+        [self.view addSubview:_indicator];
+        __weak CounterController *owner = self;
+        _editors.visibilityChanged = ^{ [owner updateReadingOrder]; };
+        if (@available(iOS 17.0, *)) {
+            _appearance = [self.view registerForTraitChanges:@[UITraitUserInterfaceStyle.class]
+                withHandler:^(__kindof id<UITraitEnvironment> view, UITraitCollection *previous) {
+                    [owner updateAppearance];
+                }];
+        }
+        NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+        UIScene *scene = self.view.window.windowScene;
+        [center addObserver:self selector:@selector(sceneInactive:) name:UISceneWillDeactivateNotification object:scene];
+        [center addObserver:self selector:@selector(sceneActive:) name:UISceneDidActivateNotification object:scene];
+    }
+    if (bar.changed) {
+        CGRect title = CGRectMake(bar.x, bar.y, bar.split-bar.x, bar.bottom-bar.y);
+        CGRect preview = CGRectMake(bar.split, bar.y, bar.right-bar.split, bar.bottom-bar.y);
+        if (!CGRectEqualToRect(title, _headline.frame)) _headline.frame = title;
+        if (!CGRectEqualToRect(preview, _preview.frame)) _indicator.frame = _preview.frame = preview;
+    }
+    BOOL dark = flags & TOOLBAR_DARK, accent = flags & TOOLBAR_ACCENT;
+    if (!old || ((flags ^ old) & TOOLBAR_PRESSED)) _indicator.hidden = !(flags & TOOLBAR_PRESSED);
+    if (!old || ((flags ^ old) & (TOOLBAR_ACCENT | TOOLBAR_DARK))) {
+        _headline.textColor = accent ? (dark ? UIColor.cyanColor : UIColor.blueColor)
+                                     : (dark ? UIColor.whiteColor : UIColor.blackColor);
+        _inkWrites++;
+    }
+    if (!old || ((flags ^ old) & TOOLBAR_DARK)) {
+        self.view.backgroundColor = _editors.backgroundColor = dark ? UIColor.blackColor : UIColor.whiteColor;
+    }
+    if (!old || ((flags ^ old) & TOOLBAR_DARK) || batch->reordered) {
+        for (BasisEditorField *field in _editors.subviews) {
+            UIColor *ink = dark ? UIColor.whiteColor : UIColor.blackColor;
+            if (![ink isEqual:field.textColor]) field.textColor = ink;
+            UIColor *fill = dark ? UIColor.darkGrayColor : UIColor.whiteColor;
+            if (![fill isEqual:field.backgroundColor]) field.backgroundColor = fill;
+        }
+    }
+    if (!old || batch->reordered || batch->column.changed || batch->correct_offset) [self updateReadingOrder];
+}
+
+- (NSUInteger)toolbarLayouts {
+    return ((DocumentTitle *)_headline).layouts + ((PreviewButton *)_preview).layouts;
+}
+
+- (NSUInteger)toolbarMeasures {
+    return ((DocumentTitle *)_headline).measures + ((PreviewButton *)_preview).measures;
+}
+
 static int applyEditors(void *context, const EditorBatch *batch) {
     CounterController *owner = (__bridge CounterController *)context;
     return [owner applyEditors:batch];
@@ -295,7 +486,11 @@ static int applyEditors(void *context, const EditorBatch *batch) {
         _column = [_editors containerForWindow:batch->correct_offset];
         [self.view addSubview:_column];
     }
-    if ([_editors apply:batch host:&_host]) return YES;
+    if ([_editors apply:batch host:&_host]) {
+        [self applyToolbar:batch];
+        return YES;
+    }
+    if (_host.base) return NO;
     [_editors detach];
     [_column removeFromSuperview];
     _editors = nil;
@@ -315,6 +510,7 @@ static int applyEditors(void *context, const EditorBatch *batch) {
     [_pending invalidate];
     _pending = nil;
     _opened = NO;
+    [self removeToolbar];
     [_button removeTarget:_target action:NULL forControlEvents:UIControlEventAllEvents];
     _target = nil;
     if (_observingKeyboard) {
@@ -394,7 +590,7 @@ static int applyEditors(void *context, const EditorBatch *batch) {
 
 - (void)viewDidAppear:(BOOL)animated {
     [super viewDidAppear:animated];
-    self.view.backgroundColor = UIColor.whiteColor;
+    if (!_preview) self.view.backgroundColor = UIColor.whiteColor;
     if (!_pool) {
         [self prepare];
         _viewport = self.view.bounds.size;
@@ -435,12 +631,13 @@ static int applyEditors(void *context, const EditorBatch *batch) {
 
 - (BOOL)flush {
     if (!_opened || _flushing) return NO;
-    if (_host.apply_editors) [self updateViewport];
+    if (_host.apply_editors) { [self updateViewport]; [self updateAppearance]; }
     [_pending invalidate];
     _pending = nil;
     _flushing = YES;
     BOOL accepted = (!_editors || [_editors synchronize]) && basis_tick(&_host);
     _flushing = NO;
+    [self updateAppearance];
     [self collect];
     if (!accepted) [self schedule];
     return accepted;

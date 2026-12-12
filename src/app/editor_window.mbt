@@ -537,14 +537,14 @@ fn EditorList::slide(
   // Native drags may deliberately move the focused control off screen.
   // Reveal it only when the available window changes. Use the latest
   // snapshot even when focus and the keyboard arrive in the same tick.
-  if window.viewport != app.height ||
+  if window.viewport != self.available ||
     window.width != app.width ||
     window.scale != app.scale {
     for key in retained {
       if window.positions.get(key) is Some(i) {
         let top = editor_pixels(window.edge(i), app.scale)
         let bottom = editor_pixels(window.edge(i + 1), app.scale)
-        let height = editor_pixels(app.height, app.scale)
+        let height = editor_pixels(self.available, app.scale)
         let offset = editor_pixels(window.offset, app.scale)
         if top < offset || bottom > offset + height {
           window.offset = offset.max(bottom - height).min(top) / app.scale
@@ -553,7 +553,7 @@ fn EditorList::slide(
       }
     }
   }
-  guard window.select(app.height, app.scale, retained) is Some(items) else {
+  guard window.select(self.available, app.scale, retained) is Some(items) else {
     return false
   }
   window.width = app.width

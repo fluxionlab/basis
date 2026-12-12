@@ -142,7 +142,7 @@ public final class EditorTest extends EditorDevice {
                         String name = names.nextElement();
                         if (!name.startsWith(a.getPackageName() + ".")) continue;
                         Class<?> type = Class.forName(name, false, a.getClassLoader());
-                        if (EditText.class.isAssignableFrom(type) || ScrollView.class.isAssignableFrom(type))
+                        if (android.widget.TextView.class.isAssignableFrom(type) || ScrollView.class.isAssignableFrom(type))
                             controls.add(type);
                     }
                 } finally {
@@ -165,8 +165,16 @@ public final class EditorTest extends EditorDevice {
             assertSame(list.editors, list.viewport().getChildAt(0));
             live.add(list.column.getClass());
             for (Field f : fields(list.editors)) live.add(f.getClass());
-            assertEquals(controls, live);
             close(list);
+            assertTrue(application.nextWindow(application.generation, 6));
+            Replay article = mount(null);
+            live.add(article.toolbar.title.getClass());
+            live.add(article.toolbar.preview.getClass());
+            assertEquals(controls, live);
+            assertTrue(article.toolbar.preview.performClick());
+            assertTrue(article.flush());
+            assertEquals(1, article.read(43));
+            close(article);
         });
     }
 
