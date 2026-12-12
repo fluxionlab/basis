@@ -1,0 +1,5 @@
+C11 first_frame->hidden ? 0 : first_frame->button_tag -> host->button_tag exit -6
+Assertion failed: (!basis_send_tagged(h, h->generation, sequence, wrong, BASIS_PRESS, NULL, 0)), function attach_and_route, file roundtrip.c, line 930.
+C11 first_frame ? first_frame->label : host->label -> host->label exit -6
+Assertion failed: (basis_tick(h) == !interrupt), function first_attachments, file roundtrip.c, line 971.
+C11 if (!running->base) attaching = &batch; -> attaching = &batch; exit 0

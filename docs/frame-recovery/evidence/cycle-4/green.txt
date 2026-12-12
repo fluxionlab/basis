@@ -1,0 +1,89 @@
+moon test --target native ./src/app --filter '*attachment routing probe*'
+memory second=false case=0 current=true stale=false
+label=1
+memory second=false case=1 current=true stale=false
+label=1
+memory second=false case=2 current=false stale=false
+label=0
+memory second=false case=3 current=false stale=false
+label=0
+memory second=false case=4 current=false stale=false
+memory second=true case=0 current=true stale=false
+label=12
+memory second=true case=1 current=true stale=false
+label=12
+memory second=true case=2 current=false stale=false
+label=10
+memory second=true case=3 current=false stale=false
+label=10
+memory second=true case=4 current=false stale=false
+Total tests: 1, passed: 1, failed: 0.
+exit=0
+moon test --target js ./src/app --filter '*attachment routing probe*'
+memory second=false case=0 current=true stale=false
+label=1
+memory second=false case=1 current=true stale=false
+label=1
+memory second=false case=2 current=false stale=false
+label=0
+memory second=false case=3 current=false stale=false
+label=0
+memory second=false case=4 current=false stale=false
+memory second=true case=0 current=true stale=false
+label=12
+memory second=true case=1 current=true stale=false
+label=12
+memory second=true case=2 current=false stale=false
+label=10
+memory second=true case=3 current=false stale=false
+label=10
+memory second=true case=4 current=false stale=false
+Total tests: 1, passed: 1, failed: 0.
+exit=0
+moon test --target wasm-gc ./src/app --filter '*attachment routing probe*'
+memory second=false case=0 current=true stale=false
+label=1
+memory second=false case=1 current=true stale=false
+label=1
+memory second=false case=2 current=false stale=false
+label=0
+memory second=false case=3 current=false stale=false
+label=0
+memory second=false case=4 current=false stale=false
+memory second=true case=0 current=true stale=false
+label=12
+memory second=true case=1 current=true stale=false
+label=12
+memory second=true case=2 current=false stale=false
+label=10
+memory second=true case=3 current=false stale=false
+label=10
+memory second=true case=4 current=false stale=false
+Total tests: 1, passed: 1, failed: 0.
+exit=0
+Finished. moon: ran 5 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+root=1 new-host=2 base=0 mounted-tag=3 hidden=0 accepted-current=1 accepted-stale=0
+after drain: queued=1 text=1 expected=1
+root=1 new-host=4 base=0 mounted-tag=7 hidden=0 accepted-current=1 accepted-stale=0
+after drain: queued=1 text=1 expected=1
+root=1 new-host=6 base=0 mounted-tag=3 hidden=1 accepted-current=0 accepted-stale=0
+after drain: queued=0 text=0 expected=0
+root=1 new-host=8 base=0 mounted-tag=0 hidden=0 accepted-current=0 accepted-stale=0
+after drain: queued=0 text=0 expected=0
+mismatches=0
+exit=0
+Finished. moon: ran 50 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/hosts/pairs/tmp/build.YbRkHt/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+root=2 new-host=2 base=0 mounted-tag=3 hidden=0 accepted-current=1 accepted-stale=0
+after drain: queued=1 text=12 expected=12
+root=2 new-host=4 base=0 mounted-tag=7 hidden=0 accepted-current=1 accepted-stale=0
+after drain: queued=1 text=12 expected=12
+root=2 new-host=6 base=0 mounted-tag=3 hidden=1 accepted-current=0 accepted-stale=0
+after drain: queued=0 text=10 expected=10
+root=2 new-host=8 base=0 mounted-tag=0 hidden=0 accepted-current=0 accepted-stale=0
+after drain: queued=0 text=10 expected=10
+mismatches=0
+exit=0

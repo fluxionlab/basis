@@ -1,0 +1,24 @@
+[fluxionlab/basis] test app/attachment_wbtest.mbt:40 ("FR-02 first attachment and rollback select only the active callback source") failed: src/app/attachment_wbtest.mbt:91:11-91:44@fluxionlab/basis FAILED: `false` is not true
+[fluxionlab/basis] test app/attachment_wbtest.mbt:160 ("FR-02 ordinary updates keep the previous source through apply and switch on success only") failed: src/app/attachment_wbtest.mbt:183:5-183:74@fluxionlab/basis FAILED: `false` is not true
+Total tests: 2, passed: 0, failed: 2.
+native exit=2
+[fluxionlab/basis] test app/attachment_wbtest.mbt:40 ("FR-02 first attachment and rollback select only the active callback source") failed: src/app/attachment_wbtest.mbt:91:11-91:44@fluxionlab/basis FAILED: `false` is not true
+[fluxionlab/basis] test app/attachment_wbtest.mbt:160 ("FR-02 ordinary updates keep the previous source through apply and switch on success only") failed: src/app/attachment_wbtest.mbt:183:5-183:74@fluxionlab/basis FAILED: `false` is not true
+Total tests: 2, passed: 0, failed: 2.
+js exit=2
+[fluxionlab/basis] test app/attachment_wbtest.mbt:40 ("FR-02 first attachment and rollback select only the active callback source") failed: src/app/attachment_wbtest.mbt:91:11-91:44@fluxionlab/basis FAILED: `false` is not true
+[fluxionlab/basis] test app/attachment_wbtest.mbt:160 ("FR-02 ordinary updates keep the previous source through apply and switch on success only") failed: src/app/attachment_wbtest.mbt:183:5-183:74@fluxionlab/basis FAILED: `false` is not true
+Total tests: 2, passed: 0, failed: 2.
+wasm-gc exit=2
+Finished. moon: ran 50 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/c4/baseline/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+Assertion failed: (!basis_press(&w->host) && !issue(&w->host, BASIS_REORDER)), function attachment_boundary, file roundtrip.c, line 958.
+_build/c4/baseline.sh: line 21: 48127 Abort trap: 6           "./$name"
+counter exit=134
+Finished. moon: ran 50 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/c4/baseline/_build/hosts/pairs/tmp/build.O3xlgt/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+Assertion failed: (!basis_press(&w->host) && !issue(&w->host, BASIS_REORDER)), function attachment_boundary, file roundtrip.c, line 958.
+_build/c4/baseline.sh: line 21: 48266 Abort trap: 6           "./$name"
+pairs exit=134

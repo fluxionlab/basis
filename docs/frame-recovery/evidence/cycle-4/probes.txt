@@ -1,0 +1,27 @@
+C11 first_frame->hidden ? 0 : first_frame->button_tag -> host->button_tag exit -6
+Assertion failed: (!basis_send_tagged(h, h->generation, sequence, wrong, BASIS_PRESS, NULL, 0)), function attach_and_route, file roundtrip.c, line 941.
+C11 first_frame ? first_frame->label : host->label -> host->label exit -6
+Assertion failed: (basis_tick(h) == !interrupt), function first_attachments, file roundtrip.c, line 982.
+C11 if (!running->base) attaching = &batch; -> attaching = &batch; exit -6
+Assertion failed: (!basis_send_tagged(h, h->generation, h->sequence+1, 7, BASIS_CANCEL, NULL, 0)), function route_during_rebind, file roundtrip.c, line 869.
+C11 attaching = NULL; ->  exit -6
+Assertion failed: (!basis_press(&w->host) && !issue(&w->host, BASIS_REORDER)), function attachment_boundary, file roundtrip.c, line 958.
+restored C11 exit 0
+C11 root=1 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1
+Moon memory.mbt: if self.base == 0 {     self.app.attached = Some(next) -> if true {     self.app.attached = Some(next) exit 2
+[fluxionlab/basis] test app/attachment_wbtest.mbt:160 ("FR-02 ordinary updates keep the previous source through apply and switch on success only") failed: src/app/attachment_wbtest.mbt:183:5-183:74@fluxionlab/basis FAILED: `false` is not true
+Moon memory.mbt: self.app.attached = None -> self.app.attached = Some(next) exit 2
+[fluxionlab/basis] test app/attachment_wbtest.mbt:40 ("FR-02 first attachment and rollback select only the active callback source") failed: src/app/attachment_wbtest.mbt:91:11-91:44@fluxionlab/basis FAILED: `false` is not true
+Moon memory.mbt: button_tag=source.tag -> button_tag=if source.tag == 7 { 3 } else { source.tag } exit 2
+[fluxionlab/basis] test app/attachment_wbtest.mbt:40 ("FR-02 first attachment and rollback select only the active callback source") failed: src/app/attachment_wbtest.mbt:91:11-91:44@fluxionlab/basis FAILED: `false` is not true
+Moon app.mbt: Some(source)   } else if self.base -> Some(if self.base == 0 {initial} else {source})   } else if self.base exit 2
+[fluxionlab/basis] test app/attachment_wbtest.mbt:40 ("FR-02 first attachment and rollback select only the active callback source") failed: src/app/attachment_wbtest.mbt:91:11-91:44@fluxionlab/basis FAILED: `false` is not true
+restored Moon exit 0
+Total tests: 2, passed: 2, failed: 0.
+Finished. moon: ran 50 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/c4/mutations/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+replay copied callbacks against default instead of new attachment exit -6
+Assertion failed: (basis_tick(h) == !interrupt), function first_attachments, file roundtrip.c, line 982.
+restored generation routing exit 0
+C11 root=1 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1
