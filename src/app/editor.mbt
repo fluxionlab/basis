@@ -30,7 +30,7 @@ pub fn editor(rt : @delta.Runtime) -> Column {
 priv struct EditorRow {
   key : Int32
   mut input : String
-  mut refreshed : Bool
+  mut refresh_basis : Int32?
   tag : Int32
   owner : @delta.OwnerScope
   node : @layout.LayoutNodeId
@@ -40,13 +40,21 @@ priv struct EditorRow {
 }
 
 ///|
+/// A source can outlive a refused projection. Its basis belongs to the
+/// supplied value itself, not to the later batch that restores uniqueness.
+priv struct EditorSupply {
+  item : EditorItem
+  basis : Int32
+}
+
+///|
 priv struct EditorList {
   source : @delta.RxList[EditorItem]
   parent : @delta.OwnerScope
   // Delta patches refer to the producer's array, even after rejecting
   // a duplicate. Only rows reflect the last accepted keyed projection.
-  mut cursor : Array[EditorItem]
-  mut branch : EditorItem?
+  mut cursor : Array[EditorSupply]
+  mut branch : EditorSupply?
   mut branch_dirty : Bool
   mut splices : Int32
   mut sets : Int32
@@ -120,7 +128,7 @@ fn EditorList::mount_row(
   Some({
     key: item.key,
     input: item.text,
-    refreshed: false,
+    refresh_basis: None,
     tag,
     owner,
     node,
@@ -131,6 +139,18 @@ fn EditorList::mount_row(
 }
 
 ///|
+/// Sample the last consumed native revision before considering snapshots
+/// in this tick. Only a patch carrying a new item can renew its basis.
+/// Reorders and repairs of other items move the original supply unchanged.
+fn EditorList::supplier(self : EditorList) -> (EditorItem) -> EditorSupply {
+  let versions : Map[Int32, Int32] = Map([])
+  for row in self.rows {
+    versions[row.key] = row.bound.val.version
+  }
+  item => { item, basis: versions.get(item.key).unwrap_or(0), }
+}
+
+///|
 fn EditorList::attach(self : EditorList, app : App) -> Bool {
   guard self.source.is_alive() &&
     !self.source.is_readonly() &&
@@ -138,7 +158,7 @@ fn EditorList::attach(self : EditorList, app : App) -> Bool {
     self.source.peek_length() <= MAX_ROWS else {
     return false
   }
-  self.cursor = self.source.peek_array()
+  self.cursor = self.source.peek_array().map(self.supplier())
   guard valid_items(self.cursor) else { return false }
   let root = app.tree.create_node(
     owner=app.owner,
@@ -217,6 +237,7 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
   let mut ok = true
   for batch in self.patches {
     self.batches += 1
+    let supply = self.supplier()
     for patch in batch {
       match patch {
         Reorder(info) => {
@@ -226,17 +247,17 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
         Splice(start~, delete_count~, inserted~, ..) => {
           self.splices += 1
           let next = self.cursor[:start].to_owned()
-          next.append(inserted)
+          next.append(inserted.map(supply))
           next.append(self.cursor[start + delete_count:].to_owned())
           self.cursor = next
         }
         SetAt(index~, new_value~, ..) => {
           self.sets += 1
-          self.cursor[index] = new_value
+          self.cursor[index] = supply(new_value)
         }
         ReplaceAll(new_items~, ..) => {
           self.replaces += 1
-          self.cursor = new_items.copy()
+          self.cursor = new_items.map(supply)
         }
         Clear(..) => {
           self.clears += 1
@@ -274,16 +295,17 @@ pub fn App::editor_branch(self : App, item : EditorItem?) -> Bool {
   guard !self.busy && !self.stopped && self.editors is Some(list) else {
     return false
   }
-  list.branch = item
+  list.branch = item.map(list.supplier())
   list.branch_dirty = true
   true
 }
 
 ///|
-fn valid_items(items : Array[EditorItem]) -> Bool {
+fn valid_items(items : Array[EditorSupply]) -> Bool {
   guard items.length() <= MAX_ROWS else { return false }
   let keys : Map[Int32, Bool] = Map([])
-  for item in items {
+  for supply in items {
+    let item = supply.item
     guard item.key > 0 &&
       !keys.contains(item.key) &&
       item.text.length() <= MAX_UNITS else {
@@ -314,7 +336,7 @@ fn EditorList::project(self : EditorList, app : App) -> Bool {
 fn EditorList::reconcile(
   self : EditorList,
   app : App,
-  items : Array[EditorItem],
+  items : Array[EditorSupply],
 ) -> Bool {
   let existing : Map[Int32, EditorRow] = Map([])
   for row in self.rows {
@@ -328,7 +350,8 @@ fn EditorList::reconcile(
       row.owner.dispose()
     }
   })
-  for item in items {
+  for supply in items {
+    let item = supply.item
     if existing.get(item.key) is Some(row) {
       next.push(row)
       existing.remove(item.key)
@@ -351,29 +374,28 @@ fn EditorList::reconcile(
     self.frames.remove(row.tag)
   }
   for i, row in next {
-    let text = items[i].text
+    let text = items[i].item.text
     if row.input != text {
       row.input = text
-      row.refreshed = true
+      row.refresh_basis = Some(items[i].basis)
     }
   }
   true
 }
 
 ///|
-/// Resolve the two inputs once per surviving incarnation. An unversioned
-/// source refresh was based on the last consumed edit. It cannot supersede
-/// a newer native snapshot in this tick. Consume the source change either
-/// way so a later reorder cannot replay it. A stale event has no priority.
+/// Resolve the two inputs once per surviving incarnation. Consume any
+/// refresh even if it lost to an edit in this tick or during an earlier
+/// refusal. Neither a retry nor an unrelated reorder may replay it.
 fn EditorRow::resolve(
   self : EditorRow,
   snapshot : Editing?,
   attached : Bool,
 ) -> Unit {
-  guard self.refreshed || snapshot is Some(_) else { return }
+  guard self.refresh_basis is Some(_) || snapshot is Some(_) else { return }
   let current = self.value.peek()
-  let refresh = self.refreshed
-  self.refreshed = false
+  let refresh = self.refresh_basis == Some(current.version)
+  self.refresh_basis = None
   let next = if snapshot is Some(native) && native.version > current.version {
     if attached {
       self.shown = Some(native)

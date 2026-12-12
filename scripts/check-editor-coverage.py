@@ -58,9 +58,38 @@ def batch_reference(path, population):
     # Frozen business outputs. Patches here describe actual RxList operations,
     # including both writes in the refused batch. Reference layout, resource
     # counts and command sizes are derived from the old and new keys below.
-    overlap = path >= 5
-    target = 'Z' if path == 8 else 'B'
-    if overlap:
+    overlap = 5 <= path < 10
+    repair = path >= 10
+    target = 'Z' if path == 8 or 22 <= path <= 25 else 'B'
+    commit_at = 6
+    fresh_at = 8 if overlap else None
+    if path == 30:
+        # Archive counterexample. Reorder B with refusal and retry. Restore
+        # uniqueness by popping the duplicate, without resupplying B.
+        steps = [(0, 'ABC', ''), (1, 'ABC', ''), (2, 'ABC', ''),
+                 (3, 'BAC', 'R'), (0, 'BAC', ''), (5, 'BAC', 'S'),
+                 (50, 'BAC', 'SI'), (11, 'BAC', 'I'), (0, 'BAC', '')]
+    elif repair:
+        route, timing = divmod(path-10, 4)
+        keys = 'ABCZ' if target == 'Z' else 'ABC'
+        supply = ['S', 'A', 'I', '', 'CI'][route]
+        commit_at = 4 if timing == 1 else 3
+        if timing == 3:
+            fresh_at = 4
+        steps = [(0, keys, ''), (1, keys, ''), (2, keys, ''),
+                 (41+route, keys, supply+'S')]
+        if timing == 1:
+            steps.append((4, keys, ''))
+        if timing == 2:
+            steps.append((46, keys, 'S'))
+        if timing != 3:
+            steps.append((47, keys, 'S'))
+        elif target == 'Z':
+            steps.append((49, keys, 'S'))
+        else:
+            steps.append((48, keys, 'SS'))
+        steps.append((0, keys, ''))
+    elif overlap:
         # KE-C2-01. All payload-producing ListPatch variants, a conditional
         # sibling, and a mixed clear/reinsert retaining B in the same batch.
         refresh = ['S', 'A', 'I', '', 'CI'][path-5]
@@ -81,7 +110,7 @@ def batch_reference(path, population):
                  (19, 'B', 'I'), (19, '', 'I')]
     else:
         steps = [(0, 'A' if path == 3 else '', '')]
-    track = 'KE2' if overlap else 'E4' if path else 'E2'
+    track = 'KE3' if repair else 'KE2' if overlap else 'E4' if path else 'E2'
     old = displayed = seen = ''
     tag = {}
     mounts = solves = hits = misses = reads = boxes = writes = commands = size = 0
@@ -89,8 +118,11 @@ def batch_reference(path, population):
     for step, (action, keys, patches) in enumerate(steps):
         seen += patches
         batches += bool(patches)
-        refused += action == 14
+        refused += action == 14 or 41 <= action <= 46 or action == 50
         events += action in (1, 2, 3) or (overlap and step in (6, 8))
+        if repair and step == commit_at:
+            events += 1
+            reads += 1
         new = [k for k in keys if k not in old]
         for key in new:
             mounts += 1
@@ -120,9 +152,13 @@ def batch_reference(path, population):
             if step == 8:
                 reads += 1
                 values.append(target)
+        if repair and action in (48, 49):
+            reads += 1
+            values.append(target)
         called = int(order or changed or bool(values))
         commands += int(order) + changed + len(values)
-        size += 32*called + (8 + 8*n)*order + 64*changed + sum(40 if k in new and (k == 'B' or (overlap and k == 'Z')) else 48 for k in values)
+        size += 32*called + (8 + 8*n)*order + 64*changed
+        size += sum(40 if k in new and k in ('B', target) else 48 for k in values)
         if action != 3:
             commits += called
             displayed = keys
@@ -132,21 +168,22 @@ def batch_reference(path, population):
         for key in displayed:
             text = key
             state = '0,0,0,-1,-1,0'
-            if overlap and key == target:
+            if (overlap or repair) and key == target:
                 text = ''
                 if step == 1:
                     state = '1,0,0,-1,-1,1'
-                elif 2 <= step < 6:
+                elif 2 <= step < commit_at:
                     text, state = 'ni', '2,2,2,0,2,1'
-                elif step >= 6:
-                    text = '你' if step < 8 else '新'
+                elif step >= commit_at:
+                    fresh = fresh_at is not None and step >= fresh_at
+                    text = '新' if fresh else '你'
                     state = '3,1,1,-1,-1,1'
             elif key == 'B':
                 text = ''
                 if not path and 1 <= step < 16:
                     text = 'ni' if step >= 2 else ''
                     state = '2,2,2,0,2,1' if text else '1,0,0,-1,-1,1'
-            elif not path or overlap:
+            elif not path or overlap or path == 30:
                 if path == 9 and step >= 6 and key == 'C':
                     text = '丙'
                 if key == 'A' and step >= 5:
@@ -192,6 +229,15 @@ def check_batches(log, population):
     for line, reference in zip(overlap, expected):
         if line != reference:
             fail(f'unexpected KE2 record {line!r}, expected {reference!r}')
+    repairs = [line for line in log.splitlines() if line.startswith('KE3')]
+    expected = [line for path in range(10, 31) for line in batch_reference(path, population)]
+    if len(repairs) != len(expected):
+        fail(f'incomplete or extra KE3 records {len(repairs)} of {len(expected)}', True)
+    bad = [(a, e) for a, e in zip(repairs, expected) if a != e]
+    if bad:
+        paths = sorted({line.split()[1] for _, line in bad})
+        fail(f'unexpected KE3 records paths={paths}, first={bad[0]}')
+    print('KE-C3-01 passed=139 exits=21 failed=0 unknown=0 sources=5 timings=4 pop=1')
     print('KE-C2-01 passed=50 exits=5 submit=1 failed=0 unknown=0 SetAt ReplaceAll Splice branch Clear+Splice')
     print('K1/K2 E2 passed=19 duplicate=1 failed=0 unknown=0')
     print('K2 E4 passed=14 failed=0 unknown=0 plus E1 path 2')

@@ -26,8 +26,43 @@ test "batch membership follows final keys, including corrections after rejection
 }
 
 ///|
+test "unrelated source changes survive refusal and reordering without replaying stale text" {
+  let app = mount(editor, 17, 320, 120, 2).unwrap()
+  let host = Memory::new(app, (_, _) => abort("unexpected shaping"))
+  assert_true(host.tick())
+  let list = app.editors.unwrap()
+  let b = host.editor_at(1).unwrap()
+  assert_true(host.edit(Snapshot(b.tag, b_snapshot(2))))
+  assert_true(host.tick())
+  let writes = host.editor_writes
+  list.source.set(0, { key: 65, text: "甲", })
+  list.source.set(1, { key: 66, text: "ni", })
+  list.source.set(2, { key: 65, text: "错", })
+  assert_true(host.edit(Snapshot(b.tag, b_snapshot(4))))
+  assert_false(host.tick())
+  assert_eq(list.rows[0].bound.val.text, "A")
+  assert_eq(host.editor_at(0).unwrap().edit.text, "A")
+  assert_eq(host.editor_writes, writes)
+  list.source.reposition(1, 0)
+  list.source.set(2, { key: 67, text: "C", })
+  assert_true(host.tick())
+  assert_true(host.tick())
+  assert_true(physical_equal(host.editor_at(0).unwrap(), b))
+  assert_true(b.edit == b_snapshot(4) && list.rows[0].bound.val == b.edit)
+  assert_eq(list.rows[1].bound.val.text, "甲")
+  assert_eq(host.editor_at(1).unwrap().edit.text, "甲")
+  assert_eq(host.editor_writes, writes + 1)
+  assert_true(host.close() && host.is_drained())
+}
+
+///|
 test "E2 and E4 keyed projection, branch, retirement and late input" {
-  for path in 0..<(5 + overlap.length()) {
+  for path in 0..<(10 + repair.length()) {
+    let (source_action, timing) = if path >= 10 {
+      repair[path - 10]
+    } else {
+      (0, 0)
+    }
     let mode = if path == 0 || path >= 5 {
       0
     } else if path == 4 {
@@ -40,8 +75,17 @@ test "E2 and E4 keyed projection, branch, retirement and late input" {
     let list = app.editors.unwrap()
     let controls : Map[Int32, MemoryEditor] = Map([])
     let rows : Map[Int32, EditorRow] = Map([])
-    let track = if path == 0 { "E2" } else if path >= 5 { "KE2" } else { "E4" }
-    let branch = path >= 5 && overlap[path - 5] == 24
+    let track = if timing > 0 {
+      "KE3"
+    } else if path == 0 {
+      "E2"
+    } else if path >= 5 {
+      "KE2"
+    } else {
+      "E4"
+    }
+    let branch = source_action == 44 ||
+      (path >= 5 && path < 10 && overlap[path - 5] == 24)
     if branch {
       assert_true(editor_fixture_action(app, 26))
     }
@@ -49,6 +93,19 @@ test "E2 and E4 keyed projection, branch, retirement and late input" {
       0 => e2
       1 | 2 => e4
       3 | 4 => [0]
+      _ if timing == 5 => e2[:6].to_owned() + [50, 11, 0]
+      _ if timing > 0 => {
+        let steps = [0, 1, 2, source_action]
+        if timing == 2 {
+          steps.push(4)
+        }
+        if timing == 3 {
+          steps.push(46)
+        }
+        steps.push(if timing != 4 { 47 } else if branch { 49 } else { 48 })
+        steps.push(0)
+        steps
+      }
       _ => {
         let action = overlap[path - 5]
         e2[:6].to_owned() + [action, 0, action + 10, 0]
@@ -58,7 +115,8 @@ test "E2 and E4 keyed projection, branch, retirement and late input" {
     for step, action in actions {
       match action {
         0 => ()
-        1 | 2 => assert_true(host.edit(Snapshot(old.val, b_snapshot(action))))
+        1 | 2 | 4 =>
+          assert_true(host.edit(Snapshot(old.val, b_snapshot(action))))
         3 => assert_true(host.edit(Move(host.editor_at(1).unwrap().tag, 0)))
         18 =>
           assert_false(
@@ -66,7 +124,8 @@ test "E2 and E4 keyed projection, branch, retirement and late input" {
           )
         _ => assert_true(editor_fixture_action(app, action))
       }
-      if path >= 5 && (step == 6 || step == 8) {
+      if (path >= 5 && path < 10 && (step == 6 || step == 8)) ||
+        (action == source_action && timing > 0 && timing != 2) {
         assert_true(host.edit(Snapshot(old.val, b_snapshot(4))))
       }
       let calls = Ref(0)
@@ -74,7 +133,8 @@ test "E2 and E4 keyed projection, branch, retirement and late input" {
         calls.val += 1
         host.apply(bytes, accept=() => action != 3)
       })
-      assert_eq(applied, action != 3 && action != 14)
+      let refused = (action >= 41 && action <= 46) || action == 50
+      assert_eq(applied, !refused && action != 3 && action != 14)
       assert_true(calls.val <= 1)
       if step == 0 && (path == 0 || path >= 5) {
         old.val = host.editor_at(if branch { 3 } else { 1 }).unwrap().tag

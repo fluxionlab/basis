@@ -61,12 +61,13 @@ fn editor_fixture_action(app : App, action : Int32) -> Bool {
       let before = app.rt.diagnostics()
       let rejected = Ref(0)
       list.parent.on_cleanup(() => {
-        list.cursor = [{ key: 65, text: "A", }]
+        let supply = list.supplier()
+        list.cursor = [supply({ key: 65, text: "A", })]
         if !list.project(app) {
           rejected.val += 1
         }
         list.cursor.clear()
-        list.branch = Some(z)
+        list.branch = Some(supply(z))
         if !list.project(app) {
           rejected.val += 1
         }
@@ -82,6 +83,34 @@ fn editor_fixture_action(app : App, action : Int32) -> Bool {
         list.mounts == 0 &&
         list.source.patch_channel().subscriber_count() == 1
     }
+    41..<=45 => {
+      let all = items.peek_array()
+      match action {
+        41 => items.set(1, b)
+        42 => items.replace_data([all[0], b, all[2]])
+        43 => ignore(items.splice(1, 1, inserted=[b]))
+        44 =>
+          if !app.editor_branch(Some({ key: 90, text: "ni", })) {
+            return false
+          }
+        _ => {
+          items.clear()
+          items.push_all([all[0], b, all[2]])
+        }
+      }
+      items.set(2, all[0])
+    }
+    46 => items.set(2, { key: 65, text: "又", })
+    47..<=49 => {
+      items.set(2, { key: 67, text: "C", })
+      if action == 48 {
+        items.set(1, { key: 66, text: "新", })
+      }
+      if action == 49 {
+        return app.editor_branch(Some({ key: 90, text: "新", }))
+      }
+    }
+    50 => return editor_fixture_action(app, 6) && editor_fixture_action(app, 17)
     26 => return app.editor_branch(Some({ key: 90, text: "", }))
     21..<=25 | 31..<=35 => {
       let current : EditorItem = {

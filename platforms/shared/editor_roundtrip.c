@@ -227,19 +227,36 @@ static void batch_replay(int path) {
     h->release = no_release;
     h->apply_editors = apply;
     h->submit = submit;
-    int refresh = path >= 5 ? overlap[path-5] : 0;
-    int branch = refresh == 24;
-    assert(basis_editor_fixture(0, !path || refresh ? 0 : path == 4 ? 3 : 1));
+    int refresh = path >= 5 && path < 10 ? overlap[path-5] : 0;
+    int supply = path >= 10 ? repair[path-10][0] : 0;
+    int timing = path >= 10 ? repair[path-10][1] : 0;
+    int branch = refresh == 24 || supply == 44;
+    assert(basis_editor_fixture(0, !path || refresh || timing ? 0 : path == 4 ? 3 : 1));
     assert(basis_open(h, 320, 120, 2));
     if (branch) assert(basis_editor_fixture(h->instance, 26));
-    const char *track = refresh ? "KE2" : path ? "E4" : "E2";
+    const char *track = timing ? "KE3" : refresh ? "KE2" : path ? "E4" : "E2";
     int count = refresh ? 10 : !path ? (int)(sizeof e2 / sizeof *e2) :
         path <= 2 ? (int)(sizeof e4 / sizeof *e4) : 1;
+    int repair_steps[9] = {0, 1, 2};
+    if (timing == 5) {
+        memcpy(repair_steps, e2, 6*sizeof(int));
+        repair_steps[6] = 50;
+        repair_steps[7] = 11;
+        count = 9;
+    } else if (timing) {
+        count = 3;
+        repair_steps[count++] = supply;
+        if (timing == 2) repair_steps[count++] = 4;
+        if (timing == 3) repair_steps[count++] = 46;
+        repair_steps[count++] = timing != 4 ? 47 : branch ? 49 : 48;
+        repair_steps[count++] = 0;
+    }
     int initial_b = 0;
     uintptr_t control_address[128] = {0};
     for (int step = 0; step < count; ++step) {
         int action;
-        if (refresh) action = step < 6 ? e2[step] : step == 6 ? refresh : step == 8 ? refresh+10 : 0;
+        if (timing) action = repair_steps[step];
+        else if (refresh) action = step < 6 ? e2[step] : step == 6 ? refresh : step == 8 ? refresh+10 : 0;
         else action = path ? e4[step] : e2[step];
         w.reject = action == 3;
         w.calls = 0;
@@ -247,14 +264,17 @@ static void batch_replay(int path) {
             EditorValue late = snapshot(4);
             late.text[0] = 0x65e7;
             assert(!editor_send(h, h->generation, initial_b, EDITOR_SNAPSHOT, &late, 0));
-        } else if (action && action <= 3) {
+        } else if (action && action <= 4) {
             send_action(&w, w.order[branch && action != 3 ? 3 : 1], action);
         } else if (action) {
             assert(basis_editor_fixture(h->instance, action));
         }
         if (refresh && (step == 6 || step == 8))
             send_action(&w, w.order[branch ? 3 : 0], 4);
-        assert(basis_tick(h) == (!w.reject && action != 14));
+        if (timing && action == supply && timing != 2)
+            send_action(&w, w.order[timing == 5 ? 0 : branch ? 3 : 1], 4);
+        int refused = (action >= 41 && action <= 46) || action == 50;
+        assert(basis_tick(h) == (!w.reject && !refused && action != 14));
         assert(w.calls <= 1 && w.live == h->editors.count);
         assert(w.live == basis_stat(h->instance, EDITOR_COUNT));
         assert(w.created == basis_stat(h->instance, EDITOR_MOUNTS));
@@ -349,7 +369,7 @@ static void inflight_refresh(void) {
 
 int main(void) {
     for (int path = 0; path < 3; ++path) replay(path);
-    for (int path = 0; path < 5 + (int)(sizeof overlap / sizeof *overlap); ++path) batch_replay(path);
+    for (int path = 0; path < 10 + (int)(sizeof repair / sizeof *repair); ++path) batch_replay(path);
     Window w = {0};
     w.host.context = &w;
     w.host.measure = unexpected;

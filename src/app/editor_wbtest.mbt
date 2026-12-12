@@ -230,3 +230,32 @@ let e4 : Array[Int32] = [0, 17, 7, 8, 19, 19]
 /// KE-C2-01. Reuse E2 steps 0..5 and queue each of these source changes
 /// before E1's final snapshot. Repeat with a fresh source and a stale snapshot.
 let overlap : Array[Int32] = [21, 22, 23, 24, 25]
+
+///|
+/// KE-C3-01. Each row specifies the rejected source action and the timing
+/// of commit and repair. 1 commits before refusal, 2 after, 3 refuses twice,
+/// and 4 explicitly supplies fresh text at repair. The last row pops a
+/// duplicate after the E1 reorder.
+let repair : Array[(Int32, Int32)] = [
+  (41, 1),
+  (41, 2),
+  (41, 3),
+  (41, 4),
+  (42, 1),
+  (42, 2),
+  (42, 3),
+  (42, 4),
+  (43, 1),
+  (43, 2),
+  (43, 3),
+  (43, 4),
+  (44, 1),
+  (44, 2),
+  (44, 3),
+  (44, 4),
+  (45, 1),
+  (45, 2),
+  (45, 3),
+  (45, 4),
+  (50, 5),
+]
