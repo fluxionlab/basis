@@ -66,10 +66,10 @@ if [[ ${#ISOMORPHIC_PKGS[@]} -gt 0 ]]; then
   moon test --target wasm-gc "${ISOMORPHIC_PKGS[@]}" README.mbt.md
 fi
 
-echo "==> [7/7] Running native C-ABI & platform host gates (when present)..."
-if [[ -f "scripts/test-native-hosts.sh" ]]; then
-  bash scripts/test-native-hosts.sh
-fi
+echo "==> [7/7] Checking native gate dispatch and running required C-ABI & host tests..."
+bash scripts/test-native-host-gate.sh
+NATIVE_PKG_COUNT=$((${#ALL_PKGS[@]} - ${#ISOMORPHIC_PKGS[@]}))
+bash scripts/check-native-hosts.sh "$NATIVE_PKG_COUNT"
 
 for dep in delta layout locus; do
   if [[ -e ".deps/$dep" ]] && git -C ".deps/$dep" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
