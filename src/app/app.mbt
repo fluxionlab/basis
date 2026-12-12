@@ -22,6 +22,7 @@ pub struct App {
   priv mut busy : Bool
   priv mut submitting : Bool
   priv component : Column
+  priv editors : EditorList?
   priv mut generation : Int32
   priv mut width : Double
   priv mut height : Double
@@ -82,23 +83,34 @@ pub fn mount(
   let (component, color, caption) = owner.with_scope(() => {
     let color = @delta.atom(rt, false)
     let caption : @delta.Atom[String?] = @delta.atom(rt, None)
-    ignore(
-      @delta.autorun_with_options(rt, scheduler~, _ => {
-        counts.color_reads += 1
-        ink.val = color.get()
-      }),
-    )
+    let component = build(rt)
+    if component.editors is None {
+      ignore(
+        @delta.autorun_with_options(rt, scheduler~, _ => {
+          counts.color_reads += 1
+          ink.val = color.get()
+        }),
+      )
+    }
     counts.builds += 1
-    (build(rt), color, caption)
+    (component, color, caption)
   })
-  guard create_nodes(
-      tree, owner, width, height, scale, scheduler, counts, caption, component,
-    )
-    is Some(nodes) else {
-    scope.dispose()
-    return None
-  }
-  Some({
+  let editors : EditorList? = component.editors.map(source => {
+    source,
+    patches: [],
+    events: [],
+    rows: [],
+    confirmed: [],
+    before: [],
+    frames: {},
+    shown: {},
+    retry: false,
+    mounts: 0,
+    batches: 0,
+    reorders: 0,
+  })
+  let app : App = {
+    editors,
     rt,
     scope,
     owner,
@@ -120,7 +132,7 @@ pub fn mount(
     caption,
     ink,
     shown_ink: false,
-    nodes,
+    nodes: [],
     pending: {},
     boxes: Array::make(4, None),
     paragraph: 0,
@@ -130,7 +142,23 @@ pub fn mount(
     attached: None,
     copied: 0,
     counts,
-  })
+  }
+  if editors is Some(list) {
+    guard list.attach(app) else {
+      scope.dispose()
+      return None
+    }
+  } else {
+    guard create_nodes(
+        tree, owner, width, height, scale, scheduler, counts, caption, component,
+      )
+      is Some(nodes) else {
+      scope.dispose()
+      return None
+    }
+    app.nodes = nodes
+  }
+  Some(app)
 }
 
 ///|
@@ -218,10 +246,13 @@ pub fn App::resize(
   if self.width == width && self.height == height && self.scale == scale {
     return true
   }
-  guard self.tree.set_style(self.nodes[0], root_style(width, height)) else {
-    return false
+  let style = if self.editors is Some(_) {
+    editor_style(width, height)
+  } else {
+    root_style(width, height)
   }
-  if self.scale != scale && self.current.label {
+  guard self.tree.set_style(self.nodes[0], style) else { return false }
+  if self.editors is None && self.scale != scale && self.current.label {
     guard self.tree.set_style(self.nodes[1], label_style(scale)) &&
       self.tree.invalidate_text_measurement(self.nodes[1]) else {
       return false
@@ -255,6 +286,24 @@ pub fn App::reconnect(
   self.busy = true
   defer {
     self.busy = false
+  }
+  if self.editors is Some(list) {
+    guard self.tree.set_style(self.nodes[0], editor_style(width, height)) else {
+      return false
+    }
+    self.width = width
+    self.height = height
+    self.scale = scale
+    self.dirty = true
+    self.base = 0
+    self.generation = generation
+    list.confirmed = []
+    list.before = []
+    list.shown.clear()
+    for row in list.rows {
+      row.shown = None
+    }
+    return true
   }
   let tree = @layout.LayoutEngine::new(self.rt)
   guard create_nodes(
@@ -324,8 +373,13 @@ pub fn App::enqueue(
   guard !self.stopped &&
     (!self.busy || self.submitting) &&
     from_submit == (self.copied > 0) &&
-    self.sequence < 2147483647 &&
-    decode_event(event, self.generation, self.sequence + 1) is Some(value) else {
+    self.sequence < 2147483647 else {
+    return false
+  }
+  if self.editors is Some(list) {
+    return list.enqueue(self, event, from_submit)
+  }
+  guard decode_event(event, self.generation, self.sequence + 1) is Some(value) else {
     return false
   }
   let source = if from_submit {
@@ -361,6 +415,9 @@ pub fn App::flush(
   self.busy = true
   defer {
     self.busy = false
+  }
+  if self.editors is Some(list) {
+    return list.flush(self, measure, submit, copied)
   }
   if !self.dirty &&
     self.base != 0 &&
@@ -475,13 +532,7 @@ pub fn App::flush(
   } else {
     self.confirmed
   }
-  self.submitting = true
-  let accepted = submit(bytes)
-  self.submitting = false
-  self.attached = None
-  // Only the bounded prefix copied before the confirmation boundary
-  // may replay against that mapping. Late callbacks use confirmed instead.
-  self.copied = copied()
+  let accepted = self.submit_frame(bytes, submit, copied)
   guard accepted else { return false }
   self.pending.clear()
   for command in commands {
@@ -515,6 +566,23 @@ pub fn App::flush(
 }
 
 ///|
+fn App::submit_frame(
+  self : App,
+  bytes : Bytes,
+  submit : (Bytes) -> Bool,
+  copied : () -> Int32,
+) -> Bool {
+  self.submitting = true
+  let accepted = submit(bytes)
+  self.submitting = false
+  self.attached = None
+  // Only the bounded prefix copied before the confirmation boundary
+  // may replay against that mapping. Late callbacks use confirmed instead.
+  self.copied = copied()
+  accepted
+}
+
+///|
 /// Cumulative work followed by live resources. Field numbers match basis.h.
 pub fn App::stat(self : App, field : Int32) -> Int32 {
   match field {
@@ -534,7 +602,13 @@ pub fn App::stat(self : App, field : Int32) -> Int32 {
     13 => self.rt.diagnostics().active_edges
     14 => self.tree.diagnostics().active_nodes
     15 => self.scheduler.pending_count()
-    16 => self.queued.length()
+    16 =>
+      if self.editors is Some(list) {
+        list.events.length()
+      } else {
+        self.queued.length()
+      }
+    _ if self.editors is Some(list) => list.stat(field)
     _ => -1
   }
 }
@@ -545,6 +619,16 @@ pub fn App::dispose(self : App, measure : &@layout.TextMeasurer) -> Bool {
   self.stopped = true
   self.pending.clear()
   self.queued.clear()
+  if self.editors is Some(list) {
+    list.retry = false
+    list.events.clear()
+    list.rows.clear()
+    list.shown.clear()
+    list.frames.clear()
+    list.confirmed.clear()
+    list.before.clear()
+    list.patches.clear()
+  }
   // Drain the component while its parent is still alive. Root teardown
   // must not mask accumulated cleanup records or dangling subscriptions.
   self.owner.dispose()

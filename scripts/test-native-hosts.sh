@@ -23,20 +23,29 @@ clang "${common[@]}" "${strict[@]}" -fsyntax-only src/button_native/stub.c
 python3 scripts/check-jni.py > "$hosts/lab_fluxion_basis_Native.h"
 clang "${common[@]}" "${strict[@]}" -Iplatforms/android/check -c platforms/android/bridge.c -o "$hosts/jni.o"
 python3 scripts/check-jni.py nm "$hosts/jni.o"
-for name in counter pairs; do
+for name in editor counter pairs; do
     root=1
     if [[ $name == pairs ]]; then root=2; fi
     bash scripts/build-button-root.sh "$name"
     out="$hosts/$name"
     clang "${common[@]}" -Wno-unused-value -include src/button_native/abi.h \
         -c "$out/button_native.c" -o "$out/generated.o"
-    for unit in basis roundtrip; do
+    test_unit=roundtrip
+    if [[ $name == editor ]]; then
+        test_unit=editor_roundtrip
+        python3 scripts/editor-journey.py > "$hosts/editor_journey.h"
+    fi
+    for unit in basis editor "$test_unit"; do
         clang "${common[@]}" "${strict[@]}" -DBASIS_ROOT="$root" \
-            -c "platforms/shared/$unit.c" -o "$out/$unit.o"
+            -c "platforms/shared/$unit.c" -o "$out/${unit/editor_roundtrip/roundtrip}.o"
     done
     python3 scripts/check-button-abi.py "$out"
-    clang "${common[@]}" "${strict[@]}" "$out"/{basis.o,roundtrip.o,button_native.a} -lm -o "$out/roundtrip"
+    clang "${common[@]}" "${strict[@]}" "$out"/{basis.o,editor.o,roundtrip.o,button_native.a} -lm -o "$out/roundtrip"
     "$out/roundtrip" | tee "$out/roundtrip.txt"
+    if [[ $name == editor ]]; then
+        python3 scripts/check-editor-coverage.py "$out/roundtrip.txt"
+        continue
+    fi
     grep -q "^C11 root=$root .* clean=1$" "$out/roundtrip.txt"
     python3 scripts/check-frame-coverage.py "$out/roundtrip.txt" "$root"
     if [[ $(uname -s) == Darwin ]]; then

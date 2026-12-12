@@ -1,0 +1,217 @@
+///|
+/// One E1 table for memory and native hosts. Columns are actions for the
+/// ordinary and interrupted retries. 1 focuses, 2 composes, 3 moves B to
+/// position 0 with rejection, 4 commits, 0 ticks. Path 2 exits on rejection.
+let e1 : Array[(Int32, Int32)] = [
+  (0, 0),
+  (1, 1),
+  (2, 2),
+  (3, 3),
+  (0, 4),
+  (4, 0),
+  (0, 0),
+]
+
+///|
+fn b_snapshot(action : Int32) -> Editing {
+  let n = if action == 1 { 0 } else if action == 2 { 2 } else { 1 }
+  {
+    text: if action == 1 {
+      ""
+    } else if action == 2 {
+      "ni"
+    } else {
+      "你"
+    },
+    version: if action == 4 {
+      3
+    } else {
+      action
+    },
+    start: n,
+    end: n,
+    marked_start: if action == 2 {
+      0
+    } else {
+      -1
+    },
+    marked_end: if action == 2 {
+      2
+    } else {
+      -1
+    },
+    focused: true,
+  }
+}
+
+///|
+test "E1 composing B survives rejection and retry with either event order" {
+  for path in 0..<=2 {
+    let app = mount(editor, 17, 320, 120, 2).unwrap()
+    let host = Memory::new(app, (_, _) => abort("unexpected shaping"))
+    let list = app.editors.unwrap()
+    let rows = list.rows.copy()
+    let controls : Map[Int32, MemoryEditor] = Map([])
+    let events = Ref(0)
+    let commands = Ref(0)
+    let rejected = Ref(0)
+    let invalid = Ref(0)
+    for step, pair in e1 {
+      let action = if path == 1 { pair.1 } else { pair.0 }
+      if step > 0 {
+        let tag = rows[1].tag
+        let event : EditorEvent = if action == 3 {
+          Move(tag, 0)
+        } else {
+          Snapshot(tag, b_snapshot(action))
+        }
+        if action != 0 {
+          let bytes = event.encode(app.generation, app.sequence + 1)
+          let op = word(bytes, 24)
+          assert_false(app.enqueue(damage(bytes, 20, 0)))
+          assert_false(
+            app.enqueue(damage(bytes, if op == 1 { 40 } else { 28 }, -1)),
+          )
+          invalid.val = invalid.val | (1 << op)
+          assert_true(host.edit(event))
+          events.val = events.val | (1 << op)
+        }
+      }
+      let calls = Ref(0)
+      let layout = Ref(0)
+      let writes = Ref(0)
+      let ok = app.flush(host, bytes => {
+        calls.val += 1
+        let mut pos = 32
+        for _ in 0..<word(bytes, 24) {
+          let op = word(bytes, pos)
+          commands.val = commands.val | (1 << op)
+          let bad = damage(
+            bytes,
+            pos + (if op == 1 { 12 } else if op == 2 { 12 } else { 20 }),
+            -1,
+          )
+          if host.apply(bad) {
+            abort("accepted malformed editor command")
+          }
+          rejected.val = rejected.val | (1 << op)
+          if op == 2 {
+            layout.val += 1
+          }
+          if op == 3 {
+            writes.val += 1
+          }
+          pos += word(bytes, pos + 4)
+        }
+        host.apply(bytes, accept=() => action != 3)
+      })
+      assert_eq(ok, action != 3)
+      assert_eq(
+        calls.val,
+        if step == 0 || step == 3 || step == 4 {
+          1
+        } else {
+          0
+        },
+      )
+      let order = if step >= 4 { [66, 65, 67] } else { [65, 66, 67] }
+      let logical = if step >= 3 { [66, 65, 67] } else { [65, 66, 67] }
+      let b = if step == 0 {
+        rows[1].bound.val
+      } else {
+        b_snapshot(
+          if step == 1 {
+            1
+          } else if step >= 5 || (step == 4 && path == 1) {
+            4
+          } else {
+            2
+          },
+        )
+      }
+      for index, key in order {
+        let view = host.editor_at(index).unwrap()
+        if step == 0 {
+          controls[key] = view
+        }
+        assert_true(physical_equal(controls[key], view))
+        assert_eq(view.key, key)
+        assert_eq(view.tag, rows[key - 65].tag)
+        assert_true(
+          view.rect() == @layout.Rect::new(0, index.to_double() * 48, 320, 48),
+        )
+        if key == 66 {
+          assert_true(view.edit == b)
+        } else {
+          assert_eq(view.edit.text, if key == 65 { "A" } else { "C" })
+          assert_false(view.edit.focused)
+        }
+        let row = list.rows[index]
+        assert_true(physical_equal(row, rows[logical[index] - 65]))
+        assert_true(row.owner.is_alive() && app.tree.is_alive(row.node))
+        assert_true(
+          row.value.peek() ==
+          controls.get(row.key).map(v => v.edit).unwrap_or(row.bound.val),
+        )
+        assert_true(row.bound.val == row.value.peek())
+      }
+      let root = host.column.unwrap()
+      assert_true(root.rect == @layout.Rect::new(0, 0, 320, 120))
+      assert_true(root.content == @layout.Size::new(320, 144))
+      let stats = Array::makei(24, i => app.stat(i).to_string()).join(",")
+      let shown = host.order.map(t => host.editors[t].key.to_string()).join(",")
+      let keys = list.rows.map(r => r.key.to_string()).join(",")
+      let edit = controls[66].edit
+      let focus = if edit.focused { 1 } else { 0 }
+      let units = Array::makei(edit.text.length(), i => {
+        edit.text[i].to_int().to_string()
+      }).join(",")
+      println(
+        "E1 path=\{path} step=\{step} action=\{action} keys=\{keys} shown=\{shown} base=\{host.base} edit=\{edit.version},\{edit.start},\{edit.end},\{edit.marked_start},\{edit.marked_end},\{focus},\{units} work=\{calls.val},\{layout.val},\{writes.val},\{host.measured},\{host.editor_layouts},\{host.editor_writes} stats=\{stats}",
+      )
+      if path == 2 && action == 3 {
+        break
+      }
+    }
+    assert_true(host.close() && host.is_drained())
+    for field in 11..<=16 {
+      assert_eq(app.stat(field), 0)
+    }
+    for field in 20..<=23 {
+      assert_eq(app.stat(field), 0)
+    }
+    for row in rows {
+      assert_false(row.owner.is_alive() || app.tree.is_alive(row.node))
+    }
+    println(
+      "E1Close path=\{path} events=\{events.val} invalid=\{invalid.val} commands=\{commands.val} rejected=\{rejected.val} clean=1",
+    )
+  }
+}
+
+///|
+/// Two opposite moves arrive in the same list callback. The batch has no
+/// net effect, so no layout or write is justified.
+test "editor consumes an entire Reorder batch before changing topology" {
+  let app = mount(editor, 17, 320, 120, 2).unwrap()
+  let host = Memory::new(app, (_, _) => abort("unexpected shaping"))
+  assert_true(host.tick())
+  let list = app.editors.unwrap()
+  let rows = list.rows.copy()
+  let view = host.editor_at(1).unwrap()
+  assert_true(host.edit(Snapshot(view.tag, b_snapshot(2))))
+  assert_true(host.edit(Move(view.tag, 0)))
+  assert_true(host.edit(Move(view.tag, 1)))
+  assert_true(host.tick())
+  assert_eq(list.batches, 1)
+  assert_eq(list.reorders, 2)
+  assert_eq(app.stat(4), 1)
+  assert_eq(host.base, 1)
+  assert_eq(host.editor_work(), (4, 3))
+  for i, row in rows {
+    assert_true(physical_equal(row, list.rows[i]))
+  }
+  assert_true(physical_equal(view, host.editor_at(1).unwrap()))
+  assert_true(view.edit == b_snapshot(2))
+  assert_true(host.close() && host.is_drained())
+}

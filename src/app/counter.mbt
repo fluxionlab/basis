@@ -1,13 +1,14 @@
 ///|
-/// A single read-only label and system action in a column.
+/// A column of editors or a read-only label and system action.
 pub struct Column {
+  priv mut editors : @delta.RxList[EditorItem]?
   priv mut read : () -> String
   priv mut press : () -> Unit
 }
 
 ///|
 pub fn column() -> Column {
-  { read: () => "", press: () => (), }
+  { editors: None, read: () => "", press: () => (), }
 }
 
 ///|

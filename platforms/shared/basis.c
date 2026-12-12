@@ -1,6 +1,7 @@
 #include "basis.h"
 #include <stdlib.h>
 #include <string.h>
+#include "wire.h"
 
 static BasisHost *hosts;
 static BasisHost *running;
@@ -15,7 +16,7 @@ static const BasisBatch *attaching;
 // platform. Drain after the outermost flush, never re-enter the runtime.
 typedef struct Pending {
     int32_t instance, length, deferred;
-    uint8_t bytes[160];
+    uint8_t bytes[56 + 2 * EDITOR_UNITS];
     struct Pending *next;
 } Pending;
 
@@ -47,18 +48,6 @@ static void begin(BasisHost *host) {
 static void end(void) {
     basis_install((BasisCallbacks){0});
     running = NULL;
-}
-
-static uint32_t word(const uint8_t *p) {
-    return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
-}
-
-static double number(const uint8_t *p) {
-    _Static_assert(sizeof(double) == 8, "binary64 required");
-    uint64_t bits = word(p) | (uint64_t)word(p + 4) << 32;
-    double value;
-    memcpy(&value, &bits, sizeof value);
-    return value;
 }
 
 int basis_decode(const BasisHost *host, const uint8_t *p, int32_t length, BasisBatch *out) {
@@ -125,9 +114,19 @@ int basis_decode(const BasisHost *host, const uint8_t *p, int32_t length, BasisB
 }
 
 int basis_commit(void *context, const uint8_t *bytes, int32_t length) {
+    if (!submitting || submitted || context != running->context) return 0;
+    if (running->apply_editors) {
+        EditorBatch candidate;
+        if (!editor_decode(running, bytes, length, &candidate)) return 0;
+        submitted = 1;
+        if (!running->apply_editors(context, &candidate)) return 0;
+        running->editors = candidate.order;
+        running->base++;
+        published = 1;
+        return 1;
+    }
     BasisBatch batch;
-    if (!submitting || submitted || context != running->context ||
-        !basis_decode(running, bytes, length, &batch)) return 0;
+    if (!basis_decode(running, bytes, length, &batch)) return 0;
     submitted = 1;
     if (!running->base) attaching = &batch;
     int ok = running->apply(context, &batch);
@@ -146,11 +145,13 @@ int basis_commit(void *context, const uint8_t *bytes, int32_t length) {
 }
 
 static int available(BasisHost *host) {
-    return !running && host && host->measure && host->release && host->apply &&
+    return !running && host && host->measure && host->release &&
+           (!!host->apply != !!host->apply_editors) &&
            !*lookup(host) && generation < INT32_MAX;
 }
 
 static void reset_topology(BasisHost *host) {
+    host->editors = (EditorOrder){0};
     host->button_tag = BASIS_BUTTON;
     host->label = 1;
     host->hidden = host->reverse = host->shared = host->button_framed = 0;
@@ -170,7 +171,7 @@ int basis_open(BasisHost *host, double width, double height, double scale) {
 }
 
 int basis_replace(BasisHost *old, BasisHost *next, double width, double height, double scale) {
-    if (!available(next) || !*lookup(old)) return 0;
+    if (!available(next) || !*lookup(old) || !!old->apply != !!next->apply) return 0;
     begin(old);
     int ok = basis_reconnect(old->instance, (int32_t)++generation, width, height, scale);
     end();
@@ -207,8 +208,26 @@ static int enqueue(int32_t instance, const uint8_t *event, int32_t length, int d
     return ok;
 }
 
+static int deliver(BasisHost *host, const uint8_t *event, int32_t length) {
+    if (submitting) {
+        Pending *p = malloc(sizeof *p);
+        if (!p) return 0;
+        p->instance = host->instance;
+        p->length = length;
+        p->deferred = host == running && !published;
+        if (p->deferred) ++copied;
+        p->next = NULL;
+        memcpy(p->bytes, event, (size_t)length);
+        if (last) last->next = p;
+        else first = p;
+        last = p;
+    } else if (!enqueue(host->instance, event, length, 0)) return 0;
+    host->sequence++;
+    return 1;
+}
+
 static uint32_t callback_slot(BasisHost *host, BasisEvent kind) {
-    if (!*lookup(host)) return 0;
+    if (!*lookup(host) || host->apply_editors) return 0;
     const BasisBatch *first_frame = host == running ? attaching : NULL;
     if (!host->base && !first_frame) return 0;
     switch (kind) {
@@ -251,21 +270,40 @@ int basis_send_tagged(BasisHost *host, uint32_t source, uint32_t sequence,
         event[32 + i * 2] = (uint8_t)text[i];
         event[33 + i * 2] = (uint8_t)(text[i] >> 8);
     }
-    if (submitting) {
-        Pending *p = malloc(sizeof *p);
-        if (!p) return 0;
-        p->instance = host->instance;
-        p->length = length;
-        p->deferred = host == running && !published;
-        if (p->deferred) ++copied;
-        p->next = NULL;
-        memcpy(p->bytes, event, (size_t)length);
-        if (last) last->next = p;
-        else first = p;
-        last = p;
-    } else if (!enqueue(host->instance, event, length, 0)) return 0;
-    host->sequence++;
-    return 1;
+    return deliver(host, event, length);
+}
+
+int editor_send(BasisHost *host, uint32_t source, int32_t tag, EditorEvent kind,
+                const EditorValue *value, int32_t destination) {
+    if (!*lookup(host) || !host->apply_editors || source != host->generation ||
+        !host->base || host->sequence == INT32_MAX || (running && !submitting)) return 0;
+    int found = 0;
+    for (int i = 0; i < host->editors.count; ++i)
+        if (host->editors.rows[i].tag == tag) found = 1;
+    if (!found) return 0;
+    switch (kind) {
+    case EDITOR_SNAPSHOT:
+        if (!editor_valid(value) || !value->version || destination) return 0;
+        break;
+    case EDITOR_MOVE:
+        if (value || destination < 0 || destination >= host->editors.count) return 0;
+        break;
+    default: return 0;
+    }
+    int32_t length = value ? 56 + 2 * value->units : 32;
+    uint32_t fields[] = {0x45534142, 2, (uint32_t)length, source, host->sequence + 1,
+        (uint32_t)tag, kind, (uint32_t)(value ? value->units : destination),
+        value ? (uint32_t)value->version : 0, value ? (uint32_t)value->start : 0,
+        value ? (uint32_t)value->end : 0, value ? (uint32_t)value->marked_start : 0,
+        value ? (uint32_t)value->marked_end : 0, value ? (uint32_t)value->focused : 0};
+    uint8_t event[56 + 2 * EDITOR_UNITS];
+    for (unsigned i = 0; i < sizeof fields; ++i)
+        event[i] = (uint8_t)(fields[i/4] >> (8*(i%4)));
+    if (value) for (int i = 0; i < value->units; ++i) {
+        event[56 + 2*i] = (uint8_t)value->text[i];
+        event[57 + 2*i] = (uint8_t)(value->text[i] >> 8);
+    }
+    return deliver(host, event, length);
 }
 
 int basis_tick(BasisHost *host) {
@@ -291,6 +329,7 @@ int basis_close(BasisHost *host) {
     end();
     *lookup(host) = host->next;
     host->next = NULL;
+    host->editors = (EditorOrder){0};
     host->generation = 0;
     return clean;
 }

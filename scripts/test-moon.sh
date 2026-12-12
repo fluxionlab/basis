@@ -36,3 +36,4 @@ if totals != [(str(len(lines)), str(len(lines)), '0')]:
     sys.exit(f'MoonBit discovery disagrees with results: {len(lines)} vs {totals}')
 PY
 python3 scripts/check-frame-coverage.py "$results/run"
+python3 scripts/check-editor-coverage.py "$results/run"

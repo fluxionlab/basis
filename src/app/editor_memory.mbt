@@ -1,0 +1,175 @@
+///|
+pub struct MemoryEditor {
+  key : Int32
+  tag : Int32
+  mut edit : Editing
+  priv mut box : EditorBox
+}
+
+///|
+pub fn MemoryEditor::rect(self : MemoryEditor) -> @layout.Rect {
+  self.box.rect
+}
+
+///|
+pub fn Memory::editor_at(self : Memory, index : Int32) -> MemoryEditor? {
+  if index < 0 || index >= self.order.length() {
+    None
+  } else {
+    self.editors.get(self.order[index])
+  }
+}
+
+///|
+/// A native event reports a change the control has already applied.
+pub fn Memory::edit(self : Memory, event : EditorEvent) -> Bool {
+  guard !self.closed &&
+    self.app.enqueue(event.encode(self.generation, self.app.sequence + 1)) else {
+    return false
+  }
+  if event is Snapshot(tag, value) &&
+    self.editors.get(tag) is Some(view) &&
+    value.version > view.edit.version {
+    view.edit = value
+  }
+  true
+}
+
+///|
+/// Decode and validate the entire candidate before touching any live control.
+/// Confirmed tag/key associations are immutable for the lifetime of a row.
+fn Memory::apply_editors(
+  self : Memory,
+  bytes : Bytes,
+  accept : () -> Bool,
+) -> Bool {
+  let count = word(bytes, 24)
+  guard count > 0 && count <= 2 * MAX_ROWS + 2 else { return false }
+  let mut order = self.order
+  let keys : Map[Int32, Int32] = Map([])
+  let boxes : Map[Int32, EditorBox] = Map([])
+  let values : Map[Int32, Editing] = Map([])
+  let mut pos = 32
+  for i in 0..<count {
+    guard bytes.length() - pos >= 8 else { return false }
+    let op = word(bytes, pos)
+    let size = word(bytes, pos + 4)
+    guard size >= 8 && (size & 7) == 0 && size <= bytes.length() - pos else {
+      return false
+    }
+    if op == 1 {
+      guard i == 0 && size <= 8 + MAX_ROWS * 8 else { return false }
+      order = []
+      for j in 1..<(size / 8) {
+        let key = word(bytes, pos + 8 * j)
+        let tag = word(bytes, pos + 8 * j + 4)
+        guard tag > 0 &&
+          key > 0 &&
+          !keys.contains(tag) &&
+          !keys.values().any(k => k == key) else {
+          return false
+        }
+        if self.editors.get(tag) is Some(view) && view.key != key {
+          return false
+        }
+        order.push(tag)
+        keys[tag] = key
+      }
+    } else {
+      guard size >= 16 else { return false }
+      let tag = word(bytes, pos + 8)
+      let arg = word(bytes, pos + 12)
+      guard (tag == 0 && op == 2) || order.contains(tag) else { return false }
+      match op {
+        2 => {
+          guard size == 64 &&
+            arg == 0 &&
+            !boxes.contains(tag) &&
+            values.is_empty() else {
+            return false
+          }
+          let x = number(bytes, pos + 16)
+          let y = number(bytes, pos + 24)
+          let w = number(bytes, pos + 32)
+          let h = number(bytes, pos + 40)
+          guard w > 0 &&
+            h > 0 &&
+            (x + w).is_finite() &&
+            (y + h).is_finite() &&
+            @layout.Rect::try_new(x, y, w, h) is Some(rect) &&
+            @layout.Size::try_new(
+              number(bytes, pos + 48),
+              number(bytes, pos + 56),
+            )
+            is Some(content) else {
+            return false
+          }
+          boxes[tag] = { rect, content, }
+        }
+        3 => {
+          guard !values.contains(tag) &&
+            size == ((47 + arg * 2) & -8) &&
+            read_edit(bytes, pos + 16, arg) is Some(edit) else {
+            return false
+          }
+          for j in (pos + 40 + arg * 2)..<(pos + size) {
+            guard bytes[j] == 0 else { return false }
+          }
+          values[tag] = edit
+        }
+        _ => return false
+      }
+    }
+    pos += size
+  }
+  guard pos == bytes.length() &&
+    (self.base != 0 || (boxes.contains(0) && word(bytes, 32) == 1)) else {
+    return false
+  }
+  for tag in order {
+    if !self.editors.contains(tag) &&
+      !(keys.contains(tag) && boxes.contains(tag) && values.contains(tag)) {
+      return false
+    }
+  }
+  guard accept() else { return false }
+  if boxes.get(0) is Some(box) {
+    self.column = Some(box)
+    self.editor_layouts += 1
+  }
+  for tag in order {
+    if self.editors.get(tag) is Some(view) {
+      if boxes.get(tag) is Some(box) {
+        view.box = box
+        self.editor_layouts += 1
+      }
+      if values.get(tag) is Some(edit) {
+        view.edit = edit
+        self.editor_writes += 1
+      }
+    } else {
+      self.editors[tag] = {
+        tag,
+        key: keys[tag],
+        box: boxes[tag],
+        edit: values[tag],
+      }
+      self.editor_layouts += 1
+      self.editor_writes += 1
+    }
+  }
+  for tag in self.order {
+    if !order.contains(tag) {
+      self.editors.remove(tag)
+    }
+  }
+  self.order = order
+  self.base += 1
+  true
+}
+
+///|
+/// Cumulative applied editor boxes and values, excluding rejected attempts.
+pub fn Memory::editor_work(self : Memory) -> (Int32, Int32) {
+  (self.editor_layouts, self.editor_writes)
+}

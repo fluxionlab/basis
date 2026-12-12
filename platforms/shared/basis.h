@@ -1,6 +1,7 @@
 #ifndef BASIS_H
 #define BASIS_H
 #include "abi.h"
+#include "editor.h"
 
 // Slot 1 owns slots 2 and 3. Only read slots whose bit is set in changed.
 typedef enum BasisSlot { BASIS_COLUMN = 1, BASIS_LABEL = 2, BASIS_BUTTON = 3 } BasisSlot;
@@ -34,6 +35,9 @@ typedef struct BasisHost {
     // Verify all platform references before changing any UI. Copy retained data.
     // A failed apply must restore any partial writes before returning 0.
     int (*apply)(void *, const BasisBatch *);
+    // Set exactly one apply callback for the selected application root.
+    int (*apply_editors)(void *, const EditorBatch *);
+    EditorOrder editors;
     // Optional transport, defaults to basis_commit.
     int (*submit)(void *, const uint8_t *, int32_t);
     int32_t instance;

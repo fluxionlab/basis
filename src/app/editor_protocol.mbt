@@ -1,0 +1,215 @@
+///|
+/// Editor roots use the same generation, sequence and confirmation headers as
+/// buttons. Version 2 carries dynamic tags and UTF-16 snapshots. The small
+/// fully mounted list supports up to 64 controls, each with 256 code units.
+const MAX_ROWS : Int32 = 64
+
+///|
+const MAX_UNITS : Int32 = 256
+
+///|
+#derive(Eq)
+pub(all) struct Editing {
+  text : String
+  version : Int32
+  start : Int32
+  end : Int32
+  marked_start : Int32
+  marked_end : Int32
+  focused : Bool
+}
+
+///|
+fn Editing::valid(self : Editing) -> Bool {
+  let size = self.text.length()
+  size <= MAX_UNITS &&
+  self.version >= 0 &&
+  self.start >= 0 &&
+  self.start <= self.end &&
+  self.end <= size &&
+  (
+    (self.marked_start == -1 && self.marked_end == -1) ||
+    (
+      self.marked_start >= 0 &&
+      self.marked_start <= self.marked_end &&
+      self.marked_end <= size
+    )
+  )
+}
+
+///|
+pub(all) enum EditorEvent {
+  Snapshot(Int32, Editing)
+  Move(Int32, Int32)
+}
+
+///|
+/// A tag identifies one row incarnation, even when its key is later reused.
+pub fn EditorEvent::encode(
+  self : EditorEvent,
+  generation : Int32,
+  sequence : Int32,
+) -> Bytes {
+  let out = @buffer.Buffer()
+  let (op, tag, arg, length) = match self {
+    Snapshot(tag, edit) =>
+      (1, tag, edit.text.length(), 56 + 2 * edit.text.length())
+    Move(tag, to) => (2, tag, to, 32)
+  }
+  let _ = out
+    ..write_int_le(0x45534142)
+    ..write_int_le(2)
+    ..write_int_le(length)
+    ..write_int_le(generation)
+    ..write_int_le(sequence)
+    ..write_int_le(tag)
+    ..write_int_le(op)
+    ..write_int_le(arg)
+  if self is Snapshot(_, edit) {
+    write_edit(out, edit)
+  }
+  out.to_bytes()
+}
+
+///|
+fn write_edit(out : @buffer.Buffer, edit : Editing) -> Unit {
+  let _ = out
+    ..write_int_le(edit.version)
+    ..write_int_le(edit.start)
+    ..write_int_le(edit.end)
+    ..write_int_le(edit.marked_start)
+    ..write_int_le(edit.marked_end)
+    ..write_int_le(if edit.focused { 1 } else { 0 })
+    ..write_string_utf16le(edit.text)
+}
+
+///|
+fn read_edit(bytes : Bytes, pos : Int32, units : Int32) -> Editing? {
+  guard units >= 0 &&
+    units <= MAX_UNITS &&
+    bytes.length() - pos >= 24 + units * 2 &&
+    (word(bytes, pos + 20) == 0 || word(bytes, pos + 20) == 1) else {
+    return None
+  }
+  let text = @utf16.decode(
+    bytes[pos + 24:pos + 24 + units * 2],
+    endianness=Little,
+  ) catch {
+    _ => return None
+  }
+  let edit : Editing = {
+    text,
+    version: word(bytes, pos),
+    start: word(bytes, pos + 4),
+    end: word(bytes, pos + 8),
+    marked_start: word(bytes, pos + 12),
+    marked_end: word(bytes, pos + 16),
+    focused: word(bytes, pos + 20) == 1,
+  }
+  if edit.valid() {
+    Some(edit)
+  } else {
+    None
+  }
+}
+
+///|
+fn editor_event(
+  bytes : Bytes,
+  generation : Int32,
+  sequence : Int32,
+) -> EditorEvent? {
+  guard bytes.length() >= 32 &&
+    bytes.length() <= 56 + MAX_UNITS * 2 &&
+    word(bytes, 0) == 0x45534142 &&
+    word(bytes, 4) == 2 &&
+    word(bytes, 8) == bytes.length() &&
+    word(bytes, 12) == generation &&
+    word(bytes, 16) == sequence else {
+    return None
+  }
+  let tag = word(bytes, 20)
+  let arg = word(bytes, 28)
+  match word(bytes, 24) {
+    1 if bytes.length() == 56 + arg * 2 &&
+      read_edit(bytes, 32, arg) is Some(edit) &&
+      edit.version > 0 => Some(Snapshot(tag, edit))
+    2 if bytes.length() == 32 => Some(Move(tag, arg))
+    _ => None
+  }
+}
+
+///|
+#derive(Eq)
+priv struct EditorBox {
+  rect : @layout.Rect
+  content : @layout.Size
+}
+
+///|
+priv enum EditorCommand {
+  Order(Array[(Int32, Int32)])
+  Box(Int32, EditorBox)
+  Value(Int32, Editing)
+}
+
+///|
+/// Each command starts on an eight-byte boundary with opcode and byte length.
+/// Order contains (key, tag) pairs. Tag 0 identifies the column's own box.
+fn editor_frame(
+  generation : Int32,
+  base : Int32,
+  commands : Array[EditorCommand],
+) -> Bytes {
+  let body = @buffer.Buffer()
+  for command in commands {
+    match command {
+      Order(order) => {
+        let _ = body..write_int_le(1)..write_int_le(8 + 8 * order.length())
+        for pair in order {
+          let _ = body..write_int_le(pair.0)..write_int_le(pair.1)
+        }
+      }
+      Box(tag, box) => {
+        let _ = body
+          ..write_int_le(2)
+          ..write_int_le(64)
+          ..write_int_le(tag)
+          ..write_int_le(0)
+          ..write_double_le(box.rect.x())
+          ..write_double_le(box.rect.y())
+          ..write_double_le(box.rect.width())
+          ..write_double_le(box.rect.height())
+          ..write_double_le(box.content.width())
+          ..write_double_le(box.content.height())
+      }
+      Value(tag, edit) => {
+        let units = edit.text.length()
+        let length = 40 + units * 2
+        let padded = (length + 7) & -8
+        let _ = body
+          ..write_int_le(3)
+          ..write_int_le(padded)
+          ..write_int_le(tag)
+          ..write_int_le(units)
+        write_edit(body, edit)
+        for _ in length..<padded {
+          body.write_byte(0)
+        }
+      }
+    }
+  }
+  let data = body.to_bytes()
+  let out = @buffer.Buffer()
+  let _ = out
+    ..write_int_le(0x46534142)
+    ..write_int_le(2)
+    ..write_int_le(32 + data.length())
+    ..write_int_le(generation)
+    ..write_int_le(base + 1)
+    ..write_int_le(base)
+    ..write_int_le(commands.length())
+    ..write_int_le(32)
+    ..write_bytesview(data)
+  out.to_bytes()
+}

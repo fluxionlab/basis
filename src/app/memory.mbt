@@ -3,6 +3,10 @@
 /// returns (width, height, baseline) in logical units.
 pub struct Memory {
   priv app : App
+  priv editors : Map[Int32, MemoryEditor]
+  priv mut column : EditorBox?
+  priv mut editor_layouts : Int32
+  priv mut editor_writes : Int32
   priv generation : Int32
   priv metric : (String, Double) -> (Double, Double, Double)
   priv pool : Map[Int32, MemoryParagraph]
@@ -43,6 +47,10 @@ pub fn Memory::new(
 ) -> Memory {
   {
     app,
+    editors: {},
+    column: None,
+    editor_layouts: 0,
+    editor_writes: 0,
     generation: app.generation,
     metric,
     pool: {},
@@ -121,6 +129,8 @@ pub fn Memory::reconnect(
 fn Memory::detach(self : Memory) -> Unit {
   self.closed = true
   self.views.clear()
+  self.editors.clear()
+  self.column = None
   self.order.clear()
   self.title = 0
   let previous = self.shown
@@ -238,6 +248,8 @@ pub fn Memory::begin_draw(self : Memory, slot : Int32) -> (() -> Bool)? {
 ///|
 pub fn Memory::is_drained(self : Memory) -> Bool {
   self.closed &&
+  self.editors.is_empty() &&
+  self.column is None &&
   self.allocated == self.freed &&
   !self.bad_release &&
   self.pool.is_empty() &&
@@ -265,7 +277,6 @@ fn Memory::apply(
     self.base < 2147483647 &&
     bytes.length() >= 32 &&
     word(bytes, 0) == 0x46534142 &&
-    word(bytes, 4) == 1 &&
     word(bytes, 8) == bytes.length() &&
     word(bytes, 12) == self.generation &&
     self.generation == self.app.generation &&
@@ -274,6 +285,10 @@ fn Memory::apply(
     word(bytes, 28) == 32 else {
     return false
   }
+  if self.app.editors is Some(_) {
+    return word(bytes, 4) == 2 && self.apply_editors(bytes, accept)
+  }
+  guard word(bytes, 4) == 1 else { return false }
   let count = word(bytes, 24)
   guard count > 0 && count <= 5 && bytes.length() == 32 + count * 48 else {
     return false

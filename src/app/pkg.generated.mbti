@@ -3,6 +3,7 @@ package "fluxionlab/basis/app"
 
 import {
   "fluxionlab/delta/core",
+  "fluxionlab/delta/list",
   "fluxionlab/layout/geom",
   "fluxionlab/layout/text",
 }
@@ -11,6 +12,8 @@ import {
 pub fn column() -> Column
 
 pub fn counter(@core.Runtime) -> Column
+
+pub fn editor(@core.Runtime) -> Column
 
 pub fn mount((@core.Runtime) -> Column, Int32, Double, Double, Double) -> App?
 
@@ -33,7 +36,31 @@ pub struct Column {
   // private fields
 }
 pub fn Column::button(Self, () -> Unit) -> Unit
+pub fn Column::editors(Self, @list.RxList[EditorItem]) -> Unit
 pub fn Column::text(Self, () -> String) -> Unit
+
+#derive(Eq)
+pub(all) struct Editing {
+  text : String
+  version : Int32
+  start : Int32
+  end : Int32
+  marked_start : Int32
+  marked_end : Int32
+  focused : Bool
+}
+
+pub(all) enum EditorEvent {
+  Snapshot(Int32, Editing)
+  Move(Int32, Int32)
+}
+pub fn EditorEvent::encode(Self, Int32, Int32) -> Bytes
+
+#derive(Eq)
+pub(all) struct EditorItem {
+  key : Int32
+  text : String
+}
 
 pub(all) enum Event {
   Press
@@ -55,6 +82,9 @@ pub struct Memory {
 }
 pub fn Memory::begin_draw(Self, Int32) -> (() -> Bool)?
 pub fn Memory::close(Self) -> Bool
+pub fn Memory::edit(Self, EditorEvent) -> Bool
+pub fn Memory::editor_at(Self, Int32) -> MemoryEditor?
+pub fn Memory::editor_work(Self) -> (Int32, Int32)
 pub fn Memory::is_drained(Self) -> Bool
 pub fn Memory::new(App, (String, Double) -> (Double, Double, Double)) -> Self
 pub fn Memory::reconnect(Self, Int32, Double, Double, Double) -> Self?
@@ -62,6 +92,14 @@ pub fn Memory::resize(Self, Double, Double, Double) -> Bool
 pub fn Memory::send(Self, Event) -> Bool
 pub fn Memory::tick(Self) -> Bool
 pub fn Memory::view(Self, Int32) -> MemoryView?
+
+pub struct MemoryEditor {
+  key : Int32
+  tag : Int32
+  mut edit : Editing
+  // private fields
+}
+pub fn MemoryEditor::rect(Self) -> @geom.Rect
 
 pub struct MemoryView {
   parent : Int32

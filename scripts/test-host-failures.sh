@@ -56,6 +56,27 @@ expect_failure 'wrong attachment source mask' 1 'wrong or incomplete FR02' \
 sed '/^FR03 root=2 row=1 /d' observed.txt > incomplete.txt
 expect_failure 'missing narrow caption' 1 'wrong or incomplete FR03' \
     python3 scripts/check-frame-coverage.py incomplete.txt
+sed '/^E1 path=0 step=3 /s/shown=65,66,67/shown=66,65,67/' observed.txt > incomplete.txt
+expect_failure 'editor premature reorder' 1 'unexpected E1 record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^E1 path=1 step=2 /s/edit=2,2,2,0,2/edit=2,2,2,-1,-1/' observed.txt > incomplete.txt
+expect_failure 'editor lost composition' 1 'unexpected E1 record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^E1 path=0 step=6 /s/ stats=.*$//' observed.txt > incomplete.txt
+expect_failure 'editor missing stats' 1 'unexpected E1 record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^E1Close path=2 /s/commands=14/commands=6/' observed.txt > incomplete.txt
+expect_failure 'editor missing command' 1 'unexpected E1 record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^E1Close path=2 /d' observed.txt > incomplete.txt
+expect_failure 'editor missing teardown' 1 'incomplete or extra E1' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+cp platforms/shared/editor.h original.h
+sed 's/EDITOR_BOX, EDITOR_VALUE }/EDITOR_BOX, EDITOR_VALUE, EDITOR_UNKNOWN }/' original.h > platforms/shared/editor.h
+expect_failure 'editor unknown wire command' 1 'mismatched editor types' \
+    python3 scripts/check-editor-coverage.py observed.txt
+mv original.h platforms/shared/editor.h
+
 cp platforms/shared/basis.h original.h
 sed 's/BASIS_STRUCTURE }/BASIS_STRUCTURE, BASIS_UNKNOWN }/' original.h > platforms/shared/basis.h
 expect_failure 'unmatched wire command' 1 'unknown or mismatched protocol' \
