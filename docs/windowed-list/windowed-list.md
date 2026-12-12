@@ -1,5 +1,5 @@
 ```text
-status: 立项中
+status: 实现中
 design-round: 1/3
 cycle: 0/10
 current-milestone: M-01
@@ -7,7 +7,7 @@ milestones: 0/3
 risks: 1/5
 progress: W1达标宿主(up): 0
 reentries: 0
-next-step: 待评审
+next-step: M-01 S1 真实 App 的 W1 事件至布局、内存和 C11 归档往返，三种规模、冷求解对照、K1/K2 判定与计数
 ```
 
 # Q-04 可编辑列表窗口化与系统滚动
