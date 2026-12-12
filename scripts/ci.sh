@@ -11,6 +11,8 @@ fi
 
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$ROOT_DIR"
+mkdir -p _build/tmp
+export TMPDIR="$PWD/_build/tmp"
 
 ALL_PKGS=()
 ISOMORPHIC_PKGS=()
@@ -53,23 +55,25 @@ if [[ ${#ISOMORPHIC_PKGS[@]} -gt 0 ]]; then
 fi
 
 echo "==> [4/7] Running test suite on native backend (and building foreign_library archives)..."
-moon test --target native "${ALL_PKGS[@]}" README.mbt.md
+bash scripts/test-moon.sh --target native "${ALL_PKGS[@]}" README.mbt.md
 if [[ ${#NATIVE_FFI_PKGS[@]} -gt 0 ]]; then
   moon build --target native "${NATIVE_FFI_PKGS[@]}"
 fi
 
 if [[ ${#ISOMORPHIC_PKGS[@]} -gt 0 ]]; then
   echo "==> [5/7] Running isomorphic test suite on js backend..."
-  moon test --target js "${ISOMORPHIC_PKGS[@]}" README.mbt.md
+  bash scripts/test-moon.sh --target js "${ISOMORPHIC_PKGS[@]}" README.mbt.md
 
   echo "==> [6/7] Running isomorphic test suite on wasm-gc backend..."
-  moon test --target wasm-gc "${ISOMORPHIC_PKGS[@]}" README.mbt.md
+  bash scripts/test-moon.sh --target wasm-gc "${ISOMORPHIC_PKGS[@]}" README.mbt.md
 fi
 
 echo "==> [7/7] Checking native gate dispatch and running required C-ABI & host tests..."
 bash scripts/test-native-host-gate.sh
 NATIVE_PKG_COUNT=$((${#ALL_PKGS[@]} - ${#ISOMORPHIC_PKGS[@]}))
 bash scripts/check-native-hosts.sh "$NATIVE_PKG_COUNT"
+echo "==> Verifying failure propagation in an isolated fixture..."
+bash scripts/test-host-failures.sh
 
 for dep in delta layout locus; do
   if [[ -e ".deps/$dep" ]] && git -C ".deps/$dep" rev-parse --is-inside-work-tree >/dev/null 2>&1; then

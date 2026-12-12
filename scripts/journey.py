@@ -2,6 +2,7 @@
 import ast
 from pathlib import Path
 import re
+import sys
 
 source = Path('src/app/journey_wbtest.mbt').read_text()
 tables = re.findall(r'^let (\w+) : [^=]+ = (\[[^\]]*\])', source, re.M)
@@ -13,6 +14,11 @@ for name, literal in tables:
     columns = 7 if name == 'journey' else 2
     if not rows or any(len(row) != columns or not all(type(n) is int for n in row) for row in rows):
         raise ValueError(name)
+    if name == 'journey' and len(sys.argv) > 1:
+        java = ['package lab.fluxion.basis;', 'final class Journey {',
+                '    static final int[][] ROWS = {']
+        java.extend('        {' + ', '.join(map(str, row)) + '},' for row in rows)
+        Path(sys.argv[1]).write_text('\n'.join(java + ['    };', '}', '']))
     if name != 'journey':
         print('#ifndef __OBJC__')
     print(f'static const int {name}[][{columns}] = {{')

@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Exercise the actual CI -> dispatcher -> runner chain in a disposable checkout.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+mkdir -p _build
+fixture=$(mktemp -d "$PWD/_build/negative.XXXXXX")
+trap 'rm -rf "$fixture"' EXIT
+export DELTA_DIR="$PWD/.deps/delta" LAYOUT_DIR="$PWD/.deps/layout" LOCUS_DIR="$PWD/.deps/locus"
+cp -R scripts src platforms moon.mod moon.work README.mbt.md .gitignore "$fixture/"
+cd "$fixture"
+# A missed failure must not recurse into another set of negative tests.
+echo 'exit 93' > scripts/test-host-failures.sh
+git init -q
+git add src
+expect_failure() {
+    local label=$1 code=$2 pattern=$3 actual=0
+    shift 3
+    "$@" > output.txt 2>&1 || actual=$?
+    if [[ $actual == 0 || $actual == 93 || ($code != any && $actual != "$code") ]] ||
+        ! grep -Eq "$pattern" output.txt; then
+        echo "Unexpected result for $label ($actual)" >&2
+        cat output.txt >&2
+        exit 1
+    fi
+    echo "Rejected $label (exit $actual): $(grep -E "$pattern" output.txt | tail -n 1)"
+}
+mv scripts/test-native-hosts.sh runner
+expect_failure 'missing runner' 1 'require a non-empty' bash scripts/ci.sh
+echo 'echo sentinel >&2; exit 42' > scripts/test-native-hosts.sh
+expect_failure 'runner status' 42 '^sentinel$' bash scripts/ci.sh
+mv runner scripts/test-native-hosts.sh
+
+cp platforms/shared/roundtrip.c original.c
+sed 's/int main(void) {/extern void missing_link(void); int main(void) { missing_link();/' \
+    original.c > platforms/shared/roundtrip.c
+expect_failure 'broken C11 link' any 'undefined (symbol|reference).*missing_link|_missing_link.*referenced from' bash scripts/ci.sh
+mv original.c platforms/shared/roundtrip.c
+
+cp scripts/build-button-root.sh original.sh
+sed '/for file in /i\
+    rm "$artifact.a"
+' original.sh > scripts/build-button-root.sh
+expect_failure 'missing archive' 1 'Missing release artifact: .*button_native.a' bash scripts/ci.sh
+mv original.sh scripts/build-button-root.sh
+
+cp scripts/test-moon.sh original.sh
+sed '/^moon test .*--outline/i\
+set -- "$@" --filter "no-such-test-fault"
+' original.sh > scripts/test-moon.sh
+expect_failure 'zero MoonBit tests' 1 'empty or unrecognized MoonBit suite' bash scripts/ci.sh
+mv original.sh scripts/test-moon.sh
+
+sed 's/native int open/native double open/' platforms/android/app/src/main/java/lab/fluxion/basis/Native.java > wrong.java
+mv platforms/android/app/src/main/java/lab/fluxion/basis/Native.java original.java
+mv wrong.java platforms/android/app/src/main/java/lab/fluxion/basis/Native.java
+expect_failure 'JNI return mismatch' any "conflicting types for .*Native_open" bash scripts/ci.sh
+mv original.java platforms/android/app/src/main/java/lab/fluxion/basis/Native.java
+
+mkdir reports
+echo '<testsuite tests="0"/>' > reports/TEST-empty.xml
+for suite in test androidTest; do
+    expect_failure "zero Android $suite" 1 'missing, duplicate or unknown' \
+        python3 scripts/check-android-results.py "$suite" reports
+done
+expect_failure 'missing Android SDK' 1 'Missing Android tool' \
+    env ANDROID_HOME="$PWD/absent" bash scripts/build-android.sh counter test
+if [[ $(uname -s) == Darwin ]]; then
+    mv platforms/ios/CounterTests.m original.m
+    sed 's/testNativeButton/removedButton/' original.m > platforms/ios/CounterTests.m
+    expect_failure 'zero XCTest cases' any 'XCTest passed 0 of 0|No test cases|No tests' bash scripts/ci.sh
+fi

@@ -5,11 +5,24 @@ export PATH="$HOME/.moon/bin:$PATH"
 hosts="$PWD/_build/hosts"
 mkdir -p "$hosts/tmp"
 export TMPDIR="$hosts/tmp"
-python3 scripts/journey.py > "$hosts/journey.h"
+mkdir -p "$hosts/androidTest"
+python3 scripts/journey.py "$hosts/androidTest/Journey.java" > "$hosts/journey.h"
+case ${BASIS_ANDROID:-} in
+    required) echo "Android device tests required" ;;
+    "") echo "Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device." ;;
+    *) echo "Unknown BASIS_ANDROID option" >&2; exit 1 ;;
+esac
+if [[ ${BASIS_IOS:-} == required && $(uname -s) != Darwin ]]; then
+    echo "Required iOS job needs macOS" >&2
+    exit 1
+fi
 common=(-std=c11 -I"$HOME/.moon/include" -Isrc/button_native -Iplatforms/shared -I"$hosts"
         -fwrapv -fno-strict-aliasing -ffp-contract=off)
 strict=(-Wall -Wextra -Werror -Wswitch-enum)
 clang "${common[@]}" "${strict[@]}" -fsyntax-only src/button_native/stub.c
+python3 scripts/check-jni.py > "$hosts/lab_fluxion_basis_Native.h"
+clang "${common[@]}" "${strict[@]}" -Iplatforms/android/check -c platforms/android/bridge.c -o "$hosts/jni.o"
+python3 scripts/check-jni.py nm "$hosts/jni.o"
 for name in counter pairs; do
     root=1
     if [[ $name == pairs ]]; then root=2; fi
@@ -27,5 +40,8 @@ for name in counter pairs; do
     grep -q "^C11 root=$root .* clean=1$" "$out/roundtrip.txt"
     if [[ $(uname -s) == Darwin ]]; then
         bash scripts/test-ios.sh "$out/button_native.c" "$root"
+    fi
+    if [[ ${BASIS_ANDROID:-} == required ]]; then
+        bash scripts/build-android.sh "$name" test
     fi
 done
