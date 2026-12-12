@@ -4,7 +4,7 @@
 
 `fluxionlab/basis` 是 FluxionLab 的 L3 Mobile 项目，目标是把 MoonBit 应用逻辑 AOT 编译为原生代码，以增量指令驱动 iOS UIKit 和 Android Views，在需要自定义图形的区域嵌入 2D 画布。
 
-**当前为工程骨架。** [根包公开接口](../src/pkg.generated.mbti)只有 `version()`。[包清单](../src/moon.pkg)仅在测试中导入 `@delta`、`@layout`、`@locus`。[烟测](../src/basis_test.mbt)覆盖创建与释放布局、场景节点及诊断检查。尚无组件协调器、帧协议、原生导出包、双端宿主或可安装应用，未做真机性能验证。
+**当前为工程骨架。** [根包公开接口](../src/pkg.generated.mbti)只有 `version()`。[包清单](../src/moon.pkg)仅在测试中导入 `@delta`、`@layout`、`@locus`。[烟测](../src/basis_test.mbt)覆盖节点创建与释放。[跨仓回归](../src/upstream_contract_test.mbt)用布局补丁驱动场景图，检查共享文本退役、代数换绑、隐藏恢复、延迟列表插入和销毁期注册。尚无组件协调器、移动端帧协议、原生导出包、双端宿主或可安装应用，未做真机性能验证。
 
 本文约束项目目标、包边界和验收条件。[架构指南](mobile-architecture-overview.md)记录上游行为、接入决策和分阶段验证步骤。[统一门禁](../scripts/ci.sh)检查当前已落地的部分。
 
