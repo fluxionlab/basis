@@ -1,4 +1,4 @@
-"""Require the same host-transfer outcomes from memory and UIKit."""
+"""Require the same host-transfer outcomes from memory, UIKit and Android Views."""
 from pathlib import Path
 import sys
 

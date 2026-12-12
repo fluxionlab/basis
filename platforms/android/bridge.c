@@ -1,4 +1,10 @@
 #include "basis.h"
+#ifndef BASIS_EDITOR
+#define BASIS_EDITOR 0
+#endif
+#if BASIS_EDITOR_REPLAY
+#include "editor_replay.h"
+#endif
 #include <jni.h>
 #include <stdlib.h>
 #include "lab_fluxion_basis_Native.h"
@@ -8,7 +14,7 @@ _Static_assert(sizeof(jint) == 4 && sizeof(jchar) == 2 && sizeof(jdouble) == 8, 
 typedef struct {
     JNIEnv *env;
     jobject peer;
-    jmethodID measure, retire, apply;
+    jmethodID measure, retire, apply, editors;
 } Scope;
 
 // Only borrow the receiver and environment across a synchronous callback.
@@ -84,6 +90,62 @@ static int apply(void *context, const BasisBatch *batch) {
     return !(*env)->ExceptionCheck(env) && ok;
 }
 
+// One synchronous call per batch. Row zero is the column. Each following
+// record has a key, tag, four edges, content size and six edit fields.
+// A zero right-left extent means no box, a null String means no value.
+enum { STRIDE = 14 };
+static int apply_editors(void *context, const EditorBatch *batch) {
+    Scope *s = context;
+    JNIEnv *env = s->env;
+    if ((*env)->ExceptionCheck(env)) return 0;
+    jclass string = (*env)->FindClass(env, "java/lang/String");
+    if (!string) return 0;
+    int n = batch->order.count;
+    jobjectArray values = (*env)->NewObjectArray(env, n, string, NULL);
+    (*env)->DeleteLocalRef(env, string);
+    if (!values) return 0;
+    jboolean ok = 0;
+    jdoubleArray changes = (*env)->NewDoubleArray(env, (n + 1) * STRIDE);
+    if (!changes) goto done;
+    jdouble data[(EDITOR_ROWS + 1) * STRIDE] = {0};
+    for (int i = -1; i < n; ++i) {
+        jdouble *row = data + (i + 1) * STRIDE;
+        const EditorBox *box = i < 0 ? &batch->column : &batch->changes[i].box;
+        if (box->changed) {
+            row[2] = box->x;
+            row[3] = box->y;
+            row[4] = box->x + box->width;
+            row[5] = box->y + box->height;
+            row[6] = box->content_width;
+            row[7] = box->content_height;
+        }
+        if (i < 0) continue;
+        row[0] = batch->order.rows[i].key;
+        row[1] = batch->order.rows[i].tag;
+        if (!batch->changes[i].has_value) continue;
+        const EditorValue *v = &batch->changes[i].value;
+        row[8] = v->version;
+        row[9] = v->start;
+        row[10] = v->end;
+        row[11] = v->marked_start;
+        row[12] = v->marked_end;
+        row[13] = v->focused;
+        jstring text = (*env)->NewString(env, v->text, v->units);
+        if (!text) goto done;
+        (*env)->SetObjectArrayElement(env, values, i, text);
+        (*env)->DeleteLocalRef(env, text);
+        if ((*env)->ExceptionCheck(env)) goto done;
+    }
+    (*env)->SetDoubleArrayRegion(env, changes, 0, (n + 1) * STRIDE, data);
+    if (!(*env)->ExceptionCheck(env))
+        ok = (*env)->CallBooleanMethod(env, s->peer, s->editors, (jboolean)batch->reordered,
+                                       changes, values);
+done:
+    if (changes) (*env)->DeleteLocalRef(env, changes);
+    (*env)->DeleteLocalRef(env, values);
+    return !(*env)->ExceptionCheck(env) && ok;
+}
+
 static void detach(JNIEnv *env, Session *s) {
     Session **link = &sessions;
     while (*link != s) link = &(*link)->next;
@@ -102,13 +164,16 @@ static jint attach(JNIEnv *env, jobject peer, jdouble width, jdouble height, jdo
     scope.measure = (*env)->GetMethodID(env, cls, "measure", "(Ljava/lang/String;D)[D");
     if (scope.measure) scope.retire = (*env)->GetMethodID(env, cls, "retire", "(I)V");
     if (scope.retire) scope.apply = (*env)->GetMethodID(env, cls, "apply", "(III[DII)Z");
+    if (scope.apply) scope.editors = (*env)->GetMethodID(env, cls, "applyEditors", "(Z[D[Ljava/lang/String;)Z");
     (*env)->DeleteLocalRef(env, cls);
-    if (!scope.measure || !scope.retire || !scope.apply) return 0;
+    if (!scope.editors) return 0;
     Session *s = calloc(1, sizeof *s);
     if (!s) return 0;
     s->scope = scope;
     s->owner = (*env)->NewWeakGlobalRef(env, peer);
-    s->host = (BasisHost){.context=&s->scope, .measure=measure, .release=retire, .apply=apply};
+    s->host = (BasisHost){.context=&s->scope, .measure=measure, .release=retire,
+                          .apply=BASIS_EDITOR ? NULL : apply,
+                          .apply_editors=BASIS_EDITOR ? apply_editors : NULL};
     int ok = 0;
     if (s->owner && old) {
         // Reconnect retires the old layout synchronously into the old pool.
@@ -159,6 +224,37 @@ JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_buttonEvent(
                              (uint32_t)tag, (BasisEvent)kind, NULL, 0);
 }
 
+JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_snapshot(
+    JNIEnv *env, jobject peer, jint gen, jint tag, jint version, jstring text,
+    jint start, jint end, jint mark, jint limit, jboolean focused) {
+    Session *s = find(env, peer, gen);
+    if (!s || !text) return 0;
+    EditorValue v = {version, start, end, mark, limit, focused, (*env)->GetStringLength(env, text), {0}};
+    if (v.units < 0 || v.units > EDITOR_UNITS) return 0;
+    (*env)->GetStringRegion(env, text, 0, v.units, v.text);
+    return !(*env)->ExceptionCheck(env) &&
+           editor_send(&s->host, (uint32_t)gen, tag, EDITOR_SNAPSHOT, &v, 0);
+}
+
+JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_move(
+    JNIEnv *env, jobject peer, jint gen, jint tag, jint destination) {
+    Session *s = find(env, peer, gen);
+    return s && editor_send(&s->host, (uint32_t)gen, tag, EDITOR_MOVE, NULL, destination);
+}
+
+JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_fixture(
+    JNIEnv *env, jobject peer, jint gen, jint action) {
+#if BASIS_EDITOR_REPLAY
+    Session *s = find(env, peer, gen);
+    if (!s || s->scope.env) return 0;
+    if (action >= -3 && action < 0) return basis_editor_fixture(0, -action);
+    return basis_editor_fixture(s->host.instance, action);
+#else
+    (void)env; (void)peer; (void)gen; (void)action;
+    return 0;
+#endif
+}
+
 JNIEXPORT jint JNICALL Java_lab_fluxion_basis_Native_sessions(JNIEnv *env, jobject peer) {
     (void)env;
     (void)peer;
@@ -182,7 +278,7 @@ JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_send(
 JNIEXPORT jint JNICALL Java_lab_fluxion_basis_Native_stat(
     JNIEnv *env, jobject peer, jint gen, jint field) {
     Session *s = find(env, peer, gen);
-    return s && field >= 0 && field < BASIS_STAT_COUNT ? basis_stat(s->host.instance, field) : -1;
+    return s && field >= 0 && (field < BASIS_STAT_COUNT || BASIS_EDITOR) ? basis_stat(s->host.instance, field) : -1;
 }
 
 static jboolean invoke(JNIEnv *env, jobject peer, jint gen, int closing) {

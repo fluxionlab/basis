@@ -33,7 +33,12 @@ for name in editor counter pairs; do
     test_unit=roundtrip
     if [[ $name == editor ]]; then
         test_unit=editor_roundtrip
-        python3 scripts/editor-journey.py > "$hosts/editor_journey.h"
+        python3 scripts/editor-journey.py "$hosts/androidTest/EditorJourney.java" > "$hosts/editor_journey.h"
+        for replay in 0 1; do
+            clang "${common[@]}" "${strict[@]}" -DBASIS_EDITOR=1 -DBASIS_EDITOR_REPLAY="$replay" \
+                -Iplatforms/android/check -c platforms/android/bridge.c -o "$out/jni-$replay.o"
+            python3 scripts/check-jni.py nm "$out/jni-$replay.o"
+        done
     fi
     for unit in basis editor "$test_unit"; do
         clang "${common[@]}" "${strict[@]}" -DBASIS_ROOT="$root" \
@@ -52,6 +57,11 @@ for name in editor counter pairs; do
             bash scripts/test-ios.sh "$out/button_native.c" 3 | tee "$out/ios.txt"
             python3 scripts/check-editor-handover.py "$out/ios.txt"
             python3 scripts/check-editor-platform.py "$out/roundtrip.txt" "$out/ios.txt"
+        fi
+        if [[ ${BASIS_ANDROID:-} == required ]]; then
+            bash scripts/build-android.sh editor test
+            python3 scripts/check-editor-handover.py "$out/android.txt"
+            python3 scripts/check-editor-platform.py --android "$out/roundtrip.txt" "$out/android.txt"
         fi
         continue
     fi

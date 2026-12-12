@@ -11,7 +11,7 @@ typedef int32_t jint;
 typedef jint jsize;
 typedef double jdouble;
 typedef struct _jobject *jobject;
-typedef jobject jweak, jclass, jstring, jarray, jdoubleArray;
+typedef jobject jweak, jclass, jstring, jarray, jdoubleArray, jobjectArray;
 typedef struct _jmethodID *jmethodID;
 typedef const struct JNINativeInterface *JNIEnv;
 struct JNINativeInterface {
@@ -28,6 +28,9 @@ struct JNINativeInterface {
     jdoubleArray (*NewDoubleArray)(JNIEnv *, jsize);
     void (*SetDoubleArrayRegion)(JNIEnv *, jdoubleArray, jsize, jsize, const jdouble *);
     jboolean (*CallBooleanMethod)(JNIEnv *, jobject, jmethodID, ...);
+    jclass (*FindClass)(JNIEnv *, const char *);
+    jobjectArray (*NewObjectArray)(JNIEnv *, jsize, jclass, jobject);
+    void (*SetObjectArrayElement)(JNIEnv *, jobjectArray, jsize, jobject);
     jclass (*GetObjectClass)(JNIEnv *, jobject);
     jmethodID (*GetMethodID)(JNIEnv *, jclass, const char *, const char *);
     jsize (*GetStringLength)(JNIEnv *, jstring);

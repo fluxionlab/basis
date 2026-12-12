@@ -94,6 +94,7 @@ public final class CounterActivity extends Activity {
         private boolean flushing;
         final SparseArray<StaticLayout> pool = new SparseArray<>();
         FrameLayout column;
+        EditorColumn editors;
         Button button;
         Label label;
         StaticLayout title;
@@ -120,6 +121,8 @@ public final class CounterActivity extends Activity {
         }
 
         void inherit(Host old) {
+            if (old.editors != null && !old.editors.synchronize())
+                throw new IllegalStateException("Pending editor input rejected");
             generation = replace(old, old.generation, screen.getWidth() / scale,
                     screen.getHeight() / scale, scale);
             if (generation == 0) throw new IllegalStateException("Replacement failed");
@@ -199,7 +202,7 @@ public final class CounterActivity extends Activity {
             return true;
         }
 
-        private void schedule() {
+        void schedule() {
             if (!pending && generation != 0) {
                 pending = true;
                 Choreographer.getInstance().postFrameCallback(this);
@@ -217,7 +220,7 @@ public final class CounterActivity extends Activity {
             flushing = true;
             boolean accepted;
             try {
-                accepted = tick(generation);
+                accepted = (editors == null || editors.synchronize()) && tick(generation);
             } finally {
                 flushing = false;
                 collect();
@@ -348,6 +351,32 @@ public final class CounterActivity extends Activity {
             return true;
         }
 
+        boolean moveEditor(EditorColumn.Field field, int position) {
+            if (editors == null || !editors.synchronize()
+                    || !move(field.generation, field.tag, position)) return false;
+            schedule();
+            return true;
+        }
+
+        @Override boolean applyEditors(boolean reordered, double[] changes, String[] values) {
+            FrameLayout.LayoutParams[] frames = EditorColumn.frames(changes, values.length, scale);
+            if (frames == null || !screen.isAttachedToWindow()) return false;
+            boolean first = editors == null;
+            if (first) {
+                column = editors = new EditorColumn(this);
+                screen.addView(column);
+            }
+            if (!editors.apply(first, reordered, changes, values, frames)) {
+                // Only a not-yet-published first frame can fail after staging.
+                editors.detach();
+                screen.removeView(column);
+                column = editors = null;
+                return false;
+            }
+            commits++;
+            return true;
+        }
+
         void stop() {
             if (!close(generation)) throw new IllegalStateException("Unbalanced native teardown");
             detach();
@@ -359,6 +388,8 @@ public final class CounterActivity extends Activity {
             generation = 0;
             removeButton();
             removeLabel();
+            if (editors != null) editors.detach();
+            editors = null;
             if (column != null) screen.removeView(column);
             column = null;
             collect();

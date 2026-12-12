@@ -165,7 +165,7 @@ mv original.java platforms/android/app/src/main/java/lab/fluxion/basis/Native.ja
 
 mkdir reports
 echo '<testsuite tests="0"/>' > reports/TEST-empty.xml
-for suite in test androidTest; do
+for suite in test androidTest editorTest; do
     expect_failure "zero Android $suite" 1 'missing, duplicate or unknown' \
         python3 scripts/check-android-results.py "$suite" reports
 done

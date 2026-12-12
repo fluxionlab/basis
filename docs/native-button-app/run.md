@@ -57,7 +57,7 @@ bash scripts/build-android.sh counter
 BASIS_ANDROID=required bash scripts/ci.sh
 ```
 
-每根应看到两个 BoundsTest 用例和六个 CounterTest 用例通过。前者检查物理边缘与无效批次，后者从安装的应用加载动态库，驱动 Button，检查采纳的 StaticLayout、实际绘制、身份、计数、拒帧与退出。缺少工具、设备、任一 ABI 或测试报告将导致作业失败。标准输出记录两根 C11 与可用平台轨迹。Android 的 `nativeMeasures` 和 `layouts` 为计数标签的真实回调次数，`measures` 为段落测量次数。按钮按压由系统仲裁，额外同步仲裁次数为零。
+每个按钮根应看到三个 BoundsTest 用例和六个 CounterTest 用例通过。[编辑器](../keyed-editor/run.md) 使用相同的物理边缘检查和独立的设备测试。前者检查物理边缘与无效批次，后者从安装的应用加载动态库，驱动 Button，检查采纳的 StaticLayout、实际绘制、身份、计数、拒帧与退出。缺少工具、设备、任一 ABI 或测试报告将导致作业失败。标准输出记录两根 C11 与可用平台轨迹。Android 的 `nativeMeasures` 和 `layouts` 为计数标签的真实回调次数，`measures` 为段落测量次数。按钮按压由系统仲裁，额外同步仲裁次数为零。
 
 ## Q-10 追验清单
 

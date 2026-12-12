@@ -9,7 +9,7 @@ src = (android/'app/src/main/java/lab/fluxion/basis/Native.java').read_text()
 bridge = (android/'bridge.c').read_text()
 prefix = 'Java_' + re.search(r'package ([\w.]+);', src)[1].replace('.', '_') + '_Native_'
 codes = {'int': 'I', 'double': 'D', 'boolean': 'Z', 'String': 'Ljava/lang/String;',
-         'double[]': '[D', 'void': 'V'}
+         'String[]': '[Ljava/lang/String;', 'double[]': '[D', 'void': 'V'}
 types = {'Native': 'jobject', 'String': 'jstring', 'int': 'jint', 'double': 'jdouble', 'boolean': 'jboolean'}
 exports = set()
 callbacks = set()

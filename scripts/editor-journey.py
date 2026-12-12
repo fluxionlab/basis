@@ -2,10 +2,12 @@
 import ast
 from pathlib import Path
 import re
+import sys
 
 tables = re.findall(r'^let (\w+) : [^=]+ = (\[[^\]]*\])', Path('src/app/editor_wbtest.mbt').read_text(), re.M)
 if [name for name, _ in tables] != ['e1', 'e2', 'e4', 'overlap', 'repair', 'e3_samples', 'e3', 'handover']:
     raise ValueError('missing or unknown editor input table')
+java = ['package lab.fluxion.basis;', 'final class EditorJourney {']
 for name, literal in tables:
     rows = ast.literal_eval(literal)
     if (name == 'e2' and len(rows) < 6) or (name == 'overlap' and len(rows) != 5):
@@ -14,17 +16,24 @@ for name, literal in tables:
         if not rows or len({row[0] for row in rows}) != len(rows):
             raise ValueError('missing or duplicate E3 samples')
         samples = {row[0] for row in rows}
+        size = max(samples) + 1
+        java.extend([f'    static final String[] TEXT = new String[{size}];',
+                     f'    static final int[][] SAMPLE = new int[{size}][];', '    static {'])
         print('static const EditorValue e3_samples[] = {')
         for action, text, version, start, end, mark, limit in rows:
             data = text.encode('utf-16-le')
             units = [int.from_bytes(data[i:i+2], 'little') for i in range(0, len(data), 2)]
+            java.append(f'        TEXT[{action}] = new String(new char[]{{' + ', '.join(map(str, units)) + '});')
+            java.append(f'        SAMPLE[{action}] = new int[]{{{version},{start},{end},{mark},{limit},1}};')
             print(f'    [{action}] = {{{version}, {start}, {end}, {mark}, {limit}, 1, {len(units)}, {{' +
                   ', '.join(map(str, units or [0])) + '}},')
+        java.append('    }')
         print('};')
         continue
     if name not in ('e1', 'repair', 'e3', 'handover'):
         if not rows or not all(type(n) is int for n in rows):
             raise ValueError(name)
+        java.append(f'    static final int[] {name.upper()} = {{' + ', '.join(map(str, rows)) + '};')
         print(f'static const int {name}[] = {{' + ', '.join(map(str, rows)) + '};')
         continue
     if not rows or any(len(row) != 2 or not all(type(n) is int for n in row) for row in rows):
@@ -33,7 +42,12 @@ for name, literal in tables:
         actions = {action for _, action in rows}
         if actions != samples | set(range(70, 79)) | {0, 80} or samples & ({0, 80} | set(range(70, 79))):
             raise ValueError('missing or unclassified E3 input')
+    java.append(f'    static final int[][] {name.upper()} = {{')
+    java.extend('        {' + ', '.join(map(str, row)) + '},' for row in rows)
+    java.append('    };')
     print(f'static const int {name}[][2] = {{')
     for row in rows:
         print('    {' + ', '.join(map(str, row)) + '},')
     print('};')
+if len(sys.argv) > 1:
+    Path(sys.argv[1]).write_text('\n'.join(java + ['}', '']))

@@ -2,9 +2,9 @@
 # Build an installable sample and optionally run the device gates.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-sample=${1:?expected counter or pairs}
+sample=${1:?expected counter, pairs or editor}
 mode=${2:-build}
-case "$sample" in counter|pairs) ;; *) exit 1 ;; esac
+case "$sample" in counter|pairs|editor) ;; *) exit 1 ;; esac
 case "$mode" in build|test) ;; *) exit 1 ;; esac
 sdk=${ANDROID_HOME:?Android SDK required}
 ndk="$sdk/ndk/27.2.12479018"
@@ -24,6 +24,9 @@ if [[ $mode == build ]]; then
 fi
 javac -h "$dir/jni" -d "$dir/jni" platforms/android/app/src/main/java/lab/fluxion/basis/Native.java
 python3 scripts/journey.py "$hosts/androidTest/Journey.java" > "$hosts/journey.h"
+python3 scripts/editor-journey.py "$hosts/androidTest/EditorJourney.java" > "$hosts/editor_journey.h"
+suite=androidTest
+if [[ $sample == editor ]]; then suite=editorTest; fi
 gradle_args=(-p platforms/android --project-cache-dir "$hosts/project-cache" --no-daemon --console=plain "-Psample=$sample")
 # Never admit APKs or test reports from an earlier invocation.
 tasks=(:app:clean :app:assembleDebug)
@@ -33,6 +36,7 @@ if [[ $mode == test ]]; then
     "$adb" shell getprop ro.product.cpu.abi | grep -E '^(arm64-v8a|x86_64)$'
     # Restrict logcat to this invocation without clearing other applications' logs.
     stamp=$("$adb" shell date +%s | tr -d '\r')
+    gradle_args+=(-Preplay=true)
     tasks+=(:app:testDebugUnitTest :app:connectedDebugAndroidTest)
 fi
 gradle "${gradle_args[@]}" --no-build-cache --rerun-tasks "${tasks[@]}"
@@ -48,11 +52,15 @@ for abi in x86_64 arm64-v8a; do
     if [[ $abi == arm64-v8a ]]; then arch="ARM aarch64"; fi
     file "$so" | grep -F "$arch"
     python3 scripts/check-jni.py "${nm_tools[0]}" -D "$so"
+    expected=0
+    if [[ $sample == editor && $mode == test ]]; then expected=1; fi
+    "${nm_tools[0]}" -D -g "$so" | awk -v count="$expected" \
+        '$2=="T" && $3=="basis_editor_fixture" { n++ } END { exit n+0 != count }'
     "${nm_tools[0]}" -D -g "$so" | awk '$2=="T" && $3=="moonbit_init" { n++ } END { exit n!=1 }'
 done
 echo "Android sample: $apk"
 if [[ $mode == test ]]; then
     python3 scripts/check-android-results.py test "$output/test-results/testDebugUnitTest"
-    python3 scripts/check-android-results.py androidTest "$output/outputs/androidTest-results/connected"
+    python3 scripts/check-android-results.py "$suite" "$output/outputs/androidTest-results/connected"
     "$adb" logcat -d -v raw -T "${stamp}.000" -s Basis:I | tee "$dir/android.txt"
 fi
