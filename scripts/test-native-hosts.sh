@@ -2,27 +2,30 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.moon/bin:$PATH"
-out="$PWD/_build/hosts"
-mkdir -p "$out/tmp"
-export TMPDIR="$out/tmp"
-pkg=src/button_native
-artifact="$PWD/_build/native/release/build/fluxionlab/basis/button_native/button_native"
-moon build --target native --release --deny-warn "./$pkg"
-for file in "$artifact.a" "$artifact.c"; do
-    if [[ ! -s $file ]]; then echo "Missing release artifact: $file" >&2; exit 1; fi
+hosts="$PWD/_build/hosts"
+mkdir -p "$hosts/tmp"
+export TMPDIR="$hosts/tmp"
+python3 scripts/journey.py > "$hosts/journey.h"
+common=(-std=c11 -I"$HOME/.moon/include" -Isrc/button_native -Iplatforms/shared -I"$hosts"
+        -fwrapv -fno-strict-aliasing -ffp-contract=off)
+strict=(-Wall -Wextra -Werror -Wswitch-enum)
+clang "${common[@]}" "${strict[@]}" -fsyntax-only src/button_native/stub.c
+for name in counter pairs; do
+    root=1
+    if [[ $name == pairs ]]; then root=2; fi
+    bash scripts/build-button-root.sh "$name"
+    out="$hosts/$name"
+    clang "${common[@]}" -Wno-unused-value -include src/button_native/abi.h \
+        -c "$out/button_native.c" -o "$out/generated.o"
+    for unit in basis roundtrip; do
+        clang "${common[@]}" "${strict[@]}" -DBASIS_ROOT="$root" \
+            -c "platforms/shared/$unit.c" -o "$out/$unit.o"
+    done
+    python3 scripts/check-button-abi.py "$out"
+    clang "${common[@]}" "${strict[@]}" "$out"/{basis.o,roundtrip.o,button_native.a} -lm -o "$out/roundtrip"
+    "$out/roundtrip" | tee "$out/roundtrip.txt"
+    grep -q "^C11 root=$root .* clean=1$" "$out/roundtrip.txt"
+    if [[ $(uname -s) == Darwin ]]; then
+        bash scripts/test-ios.sh "$out/button_native.c" "$root"
+    fi
 done
-nm -g "$artifact.a" > "$out/symbols"
-for name in moonbit_init $(sed -n 's/^#export_name("\([^"]*\)")/\1/p' "$pkg"/*.mbt); do
-    awk -v name="$name" '$2 == "T" && ($3 == name || $3 == "_"name) { print; n++ }
-                         END { exit n != 1 }' "$out/symbols"
-done
-common=(-std=c11 -I"$HOME/.moon/include" -I"$pkg" -Iplatforms/shared -fwrapv -fno-strict-aliasing -ffp-contract=off)
-# Compile the actual generated declarations and the ABI header together.
-clang "${common[@]}" -Wno-unused-value -include "$pkg/abi.h" -fsyntax-only "$artifact.c"
-clang "${common[@]}" -Wall -Wextra -Werror -fsyntax-only "$pkg/stub.c"
-clang "${common[@]}" -Wall -Wextra -Werror platforms/shared/{basis,roundtrip}.c "$artifact.a" -lm -o "$out/roundtrip"
-"$out/roundtrip" | tee "$out/roundtrip.txt"
-grep -q '^C11 .* clean=1$' "$out/roundtrip.txt"
-if [[ $(uname -s) == Darwin ]]; then
-    bash scripts/test-ios.sh "$artifact.c"
-fi

@@ -1,7 +1,21 @@
 ///|
+priv struct Counters {
+  mut builds : Int32
+  mut text_reads : Int32
+  mut color_reads : Int32
+  mut solves : Int32
+  mut hits : Int32
+  mut misses : Int32
+  mut boxes : Int32
+  mut commands : Int32
+  mut bytes : Int32
+}
+
+///|
 pub struct App {
   priv rt : @delta.Runtime
   priv scope : @delta.OwnerScope
+  priv owner : @delta.OwnerScope
   priv scheduler : @delta.QueueScheduler
   priv tree : @layout.LayoutEngine
   priv root : @layout.LayoutNodeId
@@ -11,9 +25,16 @@ pub struct App {
   priv height : Double
   priv scale : Double
   priv mut sequence : Int32
-  priv mut queued : Int32
+  priv queued : Array[Event]
   priv mut base : Int32
   priv mut stopped : Bool
+  priv color : @delta.Atom[Bool]
+  priv caption : @delta.Atom[String?]
+  priv ink : Ref[Bool]
+  priv mut shown_ink : Bool
+  priv boxes : Array[@layout.Rect?]
+  priv mut paragraph : Int32
+  priv counts : Counters
 }
 
 ///|
@@ -41,7 +62,30 @@ pub fn mount(
   }
   let scheduler = @delta.QueueScheduler::new()
   let tree = @layout.LayoutEngine::new(rt)
-  let component = owner.with_scope(() => build(rt))
+  let counts = Counters::{
+    builds: 0,
+    text_reads: 0,
+    color_reads: 0,
+    solves: 0,
+    hits: 0,
+    misses: 0,
+    boxes: 0,
+    commands: 0,
+    bytes: 0,
+  }
+  let ink = Ref(false)
+  let (component, color, caption) = owner.with_scope(() => {
+    let color = @delta.atom(rt, false)
+    let caption : @delta.Atom[String?] = @delta.atom(rt, None)
+    ignore(
+      @delta.autorun_with_options(rt, scheduler~, _ => {
+        counts.color_reads += 1
+        ink.val = color.get()
+      }),
+    )
+    counts.builds += 1
+    (build(rt), color, caption)
+  })
   let style = @layout.flex_column()
     .with_size(@layout.px(width), @layout.px(height))
     .with_align_items(Center)
@@ -58,13 +102,21 @@ pub fn mount(
     tree.is_alive(label) &&
     tree.is_alive(button) &&
     tree.set_children(root, [label, button]) &&
-    tree.bind_text(label, scheduler~, () => ((component.read)(), font)) else {
+    tree.bind_text(label, scheduler~, () => {
+      counts.text_reads += 1
+      let value = match caption.get() {
+        Some(text) => text
+        None => (component.read)()
+      }
+      (value, font)
+    }) else {
     scope.dispose()
     return None
   }
   Some({
     rt,
     scope,
+    owner,
     scheduler,
     tree,
     root,
@@ -74,40 +126,29 @@ pub fn mount(
     height,
     scale,
     sequence: 0,
-    queued: 0,
+    queued: [],
     base: 0,
     stopped: false,
+    color,
+    caption,
+    ink,
+    shown_ink: false,
+    boxes: Array::make(4, None),
+    paragraph: 0,
+    counts,
   })
 }
 
 ///|
-fn word(bytes : Bytes, offset : Int32) -> Int32 {
-  bytes[offset].to_int() |
-  (bytes[offset + 1].to_int() << 8) |
-  (bytes[offset + 2].to_int() << 16) |
-  (bytes[offset + 3].to_int() << 24)
-}
-
-///|
-/// One host slot per process. Its generation changes on every mount.
-/// Eight little-endian i32 fields, no native pointers or unaligned casts.
 pub fn App::enqueue(self : App, event : Bytes) -> Bool {
   guard !self.stopped &&
     self.base > 0 &&
-    event.length() == 32 &&
-    word(event, 0) == 0x45534142 &&
-    word(event, 4) == 1 &&
-    word(event, 8) == 32 &&
-    word(event, 12) == self.generation &&
     self.sequence < 2147483647 &&
-    word(event, 16) == self.sequence + 1 &&
-    word(event, 20) == 3 &&
-    word(event, 24) == 1 &&
-    word(event, 28) == 0 else {
+    decode_event(event, self.generation, self.sequence + 1) is Some(value) else {
     return false
   }
   self.sequence += 1
-  self.queued += 1
+  self.queued.push(value)
   true
 }
 
@@ -119,72 +160,133 @@ pub fn App::flush(
   submit : (Bytes) -> Bool,
 ) -> Bool {
   guard !self.stopped && self.base < 2147483647 else { return false }
-  if self.base != 0 && self.queued == 0 {
+  if self.base != 0 && self.queued.is_empty() {
     return true
   }
+  let counts = self.counts
+  let reads = counts.text_reads
   self.rt.batch(() => {
-    for _ in 0..<self.queued {
-      (self.component.press)()
+    for event in self.queued {
+      match event {
+        Press => {
+          self.caption.set(None)
+          (self.component.press)()
+        }
+        Cancel => ()
+        Tint => self.color.update(value => !value)
+        Caption(text) => self.caption.set(Some(text))
+      }
     }
   })
-  self.queued = 0
+  self.queued.clear()
   self.scheduler.flush()
-  let result = self.tree.compute(
-    self.root,
-    self.width,
-    self.height,
-    measure,
-    scale_factor=self.scale,
-  )
-  if result.patches.is_empty() {
+  let commands : Array[Command] = []
+  if self.base == 0 || reads != counts.text_reads {
+    let result = self.tree.compute(
+      self.root,
+      self.width,
+      self.height,
+      measure,
+      scale_factor=self.scale,
+    )
+    counts.solves += 1
+    counts.hits += result.stats.layout_cache_hits
+    counts.misses += result.stats.visited_nodes
+    for patch in result.patches {
+      guard patch is Upsert(user_tag~, frame~, ..) else {
+        self.stopped = true
+        return false
+      }
+      let id = frame.shaped_text_id().to_u64()
+      guard user_tag >= 1UL &&
+        user_tag <= 3UL &&
+        id <= 2147483647UL &&
+        (user_tag == 2UL) == (id != 0UL) else {
+        self.stopped = true
+        return false
+      }
+      let slot = user_tag.to_int()
+      // Layout also reports content-size and baseline changes. Only forward
+      // fields the native view consumes, relative to the last accepted batch.
+      if self.boxes[slot] != Some(frame.rect()) ||
+        (slot == 2 && self.paragraph != id.to_int()) {
+        commands.push(View(slot, id.to_int(), frame.rect()))
+      }
+    }
+  }
+  if self.shown_ink != self.ink.val {
+    commands.push(Ink(self.ink.val))
+  }
+  if commands.is_empty() {
     return self.base != 0
   }
-  // Frame header, then one fixed-size record per changed view. Slots
-  // 1/2/3 identify column, label and button within the mount generation.
-  let out = @buffer.Buffer()
-  let _ = out
-    ..write_int_le(0x46534142)
-    ..write_int_le(1)
-    ..write_int_le(32 + 40 * result.patches.length())
-    ..write_int_le(self.generation)
-    ..write_int_le(self.base + 1)
-    ..write_int_le(self.base)
-    ..write_int_le(result.patches.length())
-    ..write_int_le(0)
-  for patch in result.patches {
-    guard patch is Upsert(user_tag~, frame~, ..) else {
-      self.stopped = true
-      return false
-    }
-    let id = frame.shaped_text_id().to_u64()
-    guard id <= 2147483647UL && (user_tag == 2UL) == (id != 0UL) else {
-      self.stopped = true
-      return false
-    }
-    let rect = frame.rect()
-    let _ = out
-      ..write_int_le(user_tag.to_int())
-      ..write_int_le(id.to_int())
-      ..write_double_le(rect.x())
-      ..write_double_le(rect.y())
-      ..write_double_le(rect.width())
-      ..write_double_le(rect.height())
-  }
-  guard submit(out.to_bytes()) else {
+  let bytes = frame_bytes(self.generation, self.base, commands)
+  counts.commands += commands.length()
+  counts.bytes += bytes.length()
+  guard submit(bytes) else {
     self.stopped = true
     return false
+  }
+  for command in commands {
+    match command {
+      View(slot, id, rect) => {
+        if slot == 2 { self.paragraph = id }
+        if self.boxes[slot] != Some(rect) {
+          counts.boxes += 1
+          self.boxes[slot] = Some(rect)
+        }
+      }
+      Ink(value) => self.shown_ink = value
+    }
   }
   self.base += 1
   true
 }
 
 ///|
+/// Cumulative work followed by live resources. Field numbers match basis.h.
+pub fn App::stat(self : App, field : Int32) -> Int32 {
+  match field {
+    0 => self.counts.builds
+    1 => self.sequence
+    2 => self.counts.text_reads
+    3 => self.counts.color_reads
+    4 => self.counts.solves
+    5 => self.counts.hits
+    6 => self.counts.misses
+    7 => self.counts.boxes
+    8 => self.counts.commands
+    9 => self.counts.bytes
+    10 => self.base
+    11 => self.rt.diagnostics().active_scopes
+    12 => self.rt.diagnostics().active_effects
+    13 => self.rt.diagnostics().active_edges
+    14 => self.tree.diagnostics().active_nodes
+    15 => self.scheduler.pending_count()
+    16 => self.queued.length()
+    _ => -1
+  }
+}
+
+///|
 pub fn App::dispose(self : App, measure : &@layout.TextMeasurer) -> Bool {
   self.stopped = true
-  self.queued = 0
-  self.scope.dispose()
+  self.queued.clear()
+  // Drain the component while its parent is still alive. Root teardown
+  // must not mask accumulated cleanup records or dangling subscriptions.
+  self.owner.dispose()
   ignore(self.tree.release_retired_shaped_texts(measure))
   self.scheduler.flush()
+  let snapshot = self.rt.diagnostics()
+  let empty = snapshot.active_scopes == 1 &&
+    self.rt.is_scope_empty(self.scope.id()) &&
+    snapshot.total_active_signals() == 0 &&
+    snapshot.active_effects == 0 &&
+    snapshot.active_edges == 0 &&
+    self.tree.diagnostics().is_clean() &&
+    self.scheduler.pending_count() == 0
+  self.scope.dispose()
+  empty &&
   self.rt.diagnostics().is_clean() &&
   self.tree.diagnostics().is_clean() &&
   self.scheduler.pending_count() == 0

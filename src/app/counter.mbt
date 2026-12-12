@@ -28,3 +28,12 @@ pub fn counter(rt : @delta.Runtime) -> Column {
   ..text(() => count.get().to_string())
   ..button(() => count.update(n => n + 1))
 }
+
+///|
+/// A second business root. Host code and the widget tree are unchanged.
+pub fn pairs(rt : @delta.Runtime) -> Column {
+  let count = @delta.atom(rt, 10)
+  column()
+  ..text(() => count.get().to_string())
+  ..button(() => count.update(n => n + 2))
+}

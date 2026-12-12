@@ -108,3 +108,10 @@ pub fn dispose() -> Int32 {
     0
   }
 }
+
+///|
+#export_name("basis_stat")
+pub fn stat(field : Int32) -> Int32 {
+  guard current.val is Some(app) else { return -1 }
+  app.stat(field)
+}

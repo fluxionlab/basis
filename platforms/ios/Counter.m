@@ -21,6 +21,10 @@
 @end
 
 @implementation CounterLabel
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    _layouts++;
+}
 - (void)drawRect:(CGRect)rect {
     Paragraph *p = self.paragraph;
     if (!p) return;
@@ -30,7 +34,8 @@
     CGContextTranslateCTM(context, 0, p.baseline);
     CGContextScaleCTM(context, 1, -1);
     CGContextSetTextPosition(context, 0, 0);
-    CGContextSetFillColorWithColor(context, UIColor.blackColor.CGColor);
+    UIColor *ink = self.tinted ? UIColor.blueColor : UIColor.blackColor;
+    CGContextSetFillColorWithColor(context, ink.CGColor);
     CTLineDraw(p.line, context);
     CGContextRestoreGState(context);
     _draws++;
@@ -57,6 +62,7 @@
 }
 
 - (NSDictionary *)paragraphs { return _pool; }
+- (int)stat:(int)field { return _opened ? basis_stat(field) : -1; }
 - (NSUInteger)commits { return _host.base; }
 - (BOOL)scheduled { return _pending != nil; }
 
@@ -96,18 +102,31 @@ static int apply(void *context, const BasisBatch *batch) {
         owner->_button = [UIButton buttonWithType:UIButtonTypeSystem];
         [owner->_button setTitle:@"Increment" forState:UIControlStateNormal];
         [owner->_button addTarget:owner action:@selector(press) forControlEvents:UIControlEventTouchUpInside];
+        [owner->_button addTarget:owner action:@selector(cancel) forControlEvents:UIControlEventTouchCancel];
         [owner.view addSubview:owner->_column];
         [owner->_column addSubview:owner->_label];
         [owner->_column addSubview:owner->_button];
     }
-    if (batch->changed & (1u << BASIS_COLUMN)) owner.column.frame = rect(batch->views[BASIS_COLUMN]);
+    if (batch->changed & (1u << BASIS_COLUMN)) {
+        owner.column.frame = rect(batch->views[BASIS_COLUMN]);
+        owner->_frameWrites++;
+    }
     if (next) {
         owner.label.paragraph = next;
         owner.label.accessibilityLabel = next.text;
         owner.label.frame = rect(batch->views[BASIS_LABEL]);
+        owner->_frameWrites++;
         [owner.label setNeedsDisplay];
     }
-    if (batch->changed & (1u << BASIS_BUTTON)) owner.button.frame = rect(batch->views[BASIS_BUTTON]);
+    if (batch->changed & (1u << BASIS_BUTTON)) {
+        owner.button.frame = rect(batch->views[BASIS_BUTTON]);
+        owner->_frameWrites++;
+    }
+    if (batch->ink_changed) {
+        owner.label.tinted = batch->tinted;
+        owner->_inkWrites++;
+        [owner.label setNeedsDisplay];
+    }
     return 1;
 }
 
@@ -122,13 +141,17 @@ static int apply(void *context, const BasisBatch *batch) {
     if (!_opened || ![self flush]) NSLog(@"Basis initial frame failed");
 }
 
-- (void)press {
-    if (!basis_press(&_host) || _pending) return;
+- (void)dispatchEvent:(BasisEvent)event {
+    if (!basis_send(&_host, event, NULL, 0) || _pending) return;
     FrameTarget *target = [[FrameTarget alloc] init];
     target.controller = self;
     _pending = [CADisplayLink displayLinkWithTarget:target selector:@selector(tick:)];
     [_pending addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
 }
+
+- (void)press { [self dispatchEvent:BASIS_PRESS]; }
+- (void)cancel { [self dispatchEvent:BASIS_CANCEL]; }
+- (void)tint { [self dispatchEvent:BASIS_TINT]; }
 
 - (BOOL)flush {
     [_pending invalidate];
@@ -143,6 +166,7 @@ static int apply(void *context, const BasisBatch *batch) {
     BOOL clean = basis_close(&_host);
     _opened = NO;
     [_button removeTarget:self action:@selector(press) forControlEvents:UIControlEventTouchUpInside];
+    [_button removeTarget:self action:@selector(cancel) forControlEvents:UIControlEventTouchCancel];
     [_column removeFromSuperview];
     [_label removeFromSuperview];
     [_button removeFromSuperview];

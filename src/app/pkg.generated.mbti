@@ -3,6 +3,7 @@ package "fluxionlab/basis/app"
 
 import {
   "fluxionlab/delta/core",
+  "fluxionlab/layout/geom",
   "fluxionlab/layout/text",
 }
 
@@ -13,6 +14,8 @@ pub fn counter(@core.Runtime) -> Column
 
 pub fn mount((@core.Runtime) -> Column, Int32, Double, Double, Double) -> App?
 
+pub fn pairs(@core.Runtime) -> Column
+
 // Errors
 
 // Types and methods
@@ -22,12 +25,37 @@ pub struct App {
 pub fn App::dispose(Self, &@text.TextMeasurer) -> Bool
 pub fn App::enqueue(Self, Bytes) -> Bool
 pub fn App::flush(Self, &@text.TextMeasurer, (Bytes) -> Bool) -> Bool
+pub fn App::stat(Self, Int32) -> Int32
 
 pub struct Column {
   // private fields
 }
 pub fn Column::button(Self, () -> Unit) -> Unit
 pub fn Column::text(Self, () -> String) -> Unit
+
+pub(all) enum Event {
+  Press
+  Cancel
+  Tint
+  Caption(String)
+}
+pub fn Event::encode(Self, Int32, Int32) -> Bytes
+
+pub struct Memory {
+  // private fields
+}
+pub fn Memory::close(Self) -> Bool
+pub fn Memory::new(App, (String, Double) -> (Double, Double, Double)) -> Self
+pub fn Memory::send(Self, Event) -> Bool
+pub fn Memory::tick(Self) -> Bool
+pub fn Memory::view(Self, Int32) -> MemoryView?
+
+pub struct MemoryView {
+  parent : Int32
+  mut rect : @geom.Rect
+  mut text : String?
+  mut tinted : Bool
+}
 
 // Type aliases
 

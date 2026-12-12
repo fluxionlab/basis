@@ -30,7 +30,7 @@
     GCC_TREAT_WARNINGS_AS_ERRORS = YES;
     GENERATE_INFOPLIST_FILE = YES;
     TARGETED_DEVICE_FAMILY = 1;
-    HEADER_SEARCH_PATHS = ("$(SRCROOT)/../shared", "$(SRCROOT)/../../src/button_native", "$(HOME)/.moon/include");
+    HEADER_SEARCH_PATHS = ("$(SRCROOT)/../../_build/hosts", "$(SRCROOT)/../shared", "$(SRCROOT)/../../src/button_native", "$(HOME)/.moon/include");
     PRODUCT_NAME = "$(TARGET_NAME)";
     CURRENT_PROJECT_VERSION = 1;
     MARKETING_VERSION = 1.0;

@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PATH="$HOME/.moon/bin:$PATH"
+root=${1:?expected counter or pairs}
+case "$root" in counter|pairs) ;; *) echo "Unknown root: $root" >&2; exit 1;; esac
+out="$PWD/_build/hosts/$root"
+export TMPDIR="$out/tmp"
+mkdir -p "$TMPDIR"
+source_dir="$PWD"
+if [[ $root == pairs ]]; then
+    # Compile the same final entry with exactly one source-level substitution.
+    # Never edit a developer's source tree or any of the upstream packages.
+    source_dir=$(mktemp -d "$TMPDIR/build.XXXXXX")
+    trap 'rm -rf "$source_dir"' EXIT
+    cp -R src moon.mod moon.work README.mbt.md "$source_dir/"
+    ln -s "$PWD/.deps" "$source_dir/.deps"
+    sed 's/@app.mount(@app.counter,/@app.mount(@app.pairs,/' \
+        src/button_native/entry.mbt > "$source_dir/src/button_native/entry.mbt"
+    grep -q '@app.mount(@app.pairs,' "$source_dir/src/button_native/entry.mbt"
+fi
+(
+    cd "$source_dir"
+    moon build --target native --release --deny-warn ./src/button_native
+    artifact=_build/native/release/build/fluxionlab/basis/button_native/button_native
+    for file in "$artifact.a" "$artifact.c"; do
+        if [[ ! -s $file ]]; then echo "Missing release artifact: $file" >&2; exit 1; fi
+        cp "$file" "$out/"
+    done
+)

@@ -25,5 +25,6 @@ int32_t basis_mount(int32_t generation, double width, double height, double scal
 int32_t basis_enqueue(moonbit_bytes_t event, int32_t length);
 int32_t basis_flush(void);
 int32_t basis_dispose(void);
+int32_t basis_stat(int32_t field);
 
 #endif

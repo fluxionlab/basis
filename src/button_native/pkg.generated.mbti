@@ -10,6 +10,8 @@ pub fn flush() -> Int32
 
 pub fn mount(Int32, Double, Double, Double) -> Int32
 
+pub fn stat(Int32) -> Int32
+
 // Errors
 
 // Types and methods

@@ -4,12 +4,21 @@
 
 // Slot 1 owns slots 2 and 3. Only read slots whose bit is set in changed.
 enum { BASIS_COLUMN = 1, BASIS_LABEL = 2, BASIS_BUTTON = 3 };
+typedef enum { BASIS_PRESS = 1, BASIS_CANCEL, BASIS_TINT, BASIS_CAPTION } BasisEvent;
+typedef enum { BASIS_VIEW = 1, BASIS_INK } BasisCommand;
+enum {
+    BASIS_BUILDS, BASIS_INPUTS, BASIS_TEXT_READS, BASIS_COLOR_READS, BASIS_SOLVES,
+    BASIS_HITS, BASIS_MISSES, BASIS_BOXES, BASIS_COMMANDS, BASIS_BYTES, BASIS_COMMITS,
+    BASIS_SCOPES, BASIS_EFFECTS, BASIS_EDGES, BASIS_NODES, BASIS_PENDING, BASIS_QUEUED,
+    BASIS_STAT_COUNT
+};
 typedef struct {
     double x, y, width, height;
     int32_t paragraph;
 } BasisView;
 typedef struct {
     uint32_t changed;
+    int ink_changed, tinted;
     BasisView views[4];
 } BasisBatch;
 
@@ -26,6 +35,9 @@ typedef struct {
 // The host and context remain valid from open through close.
 int basis_open(BasisHost *host, double width, double height, double scale);
 int basis_press(BasisHost *host);
+int basis_send(BasisHost *host, BasisEvent kind, const uint16_t *text, int32_t units);
+// Synchronous submit callback. May only be called from the installed table.
+int basis_commit(void *context, const uint8_t *bytes, int32_t length);
 int basis_tick(BasisHost *host);
 int basis_close(BasisHost *host);
 int basis_decode(const BasisHost *host, const uint8_t *bytes, int32_t length, BasisBatch *batch);

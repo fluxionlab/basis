@@ -2,11 +2,13 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 generated=${1:?expected generated MoonBit C}
+root=${2:-1}
 out="$PWD/_build/hosts"
 runtime="$HOME/.moon/lib/runtime"
 export TMPDIR="$out/tmp"
 mkdir -p "$TMPDIR"
-project=(-project platforms/ios/Basis.xcodeproj -scheme Basis -configuration Release -derivedDataPath "$out/DerivedData")
+python3 scripts/journey.py > "$out/journey.h"
+project=("GCC_PREPROCESSOR_DEFINITIONS=BASIS_ROOT=$root" -project platforms/ios/Basis.xcodeproj -scheme Basis -configuration Release -derivedDataPath "$out/DerivedData")
 device=$(xcrun simctl list -j devices available | python3 -c '
 import json,re,sys
 runtimes=json.load(sys.stdin)["devices"]
@@ -52,6 +54,20 @@ r=json.load(sys.stdin)
 print(r["result"],"XCTest passed",r["passedTests"],"of",r["totalTestCount"])
 if (r["result"]!="Passed" or not r["passedTests"] or r["passedTests"]!=r["totalTestCount"]
     or r["runtimeWarnings"]): sys.exit(1)'
+        xcrun xcresulttool get test-results tests --path "$result" | python3 -c '
+import json,sys
+def tests(node):
+    if node["nodeType"] == "Test Case":
+        yield node["nodeIdentifier"],node["result"]
+    for child in node.get("children",[]):
+        yield from tests(child)
+cases=[case for node in json.load(sys.stdin)["testNodes"] for case in tests(node)]
+print("XCTest discovered",cases)
+if cases != [("CounterTests/testNativeButton","Passed")]: sys.exit(1)'
+        xcrun xcresulttool get log --type action --path "$result" | python3 -c '
+import re,sys
+for line in sorted(set(re.findall(r"Basis trace root=[0-9A-Za-z =,]+",sys.stdin.read()))):
+    print(line)'
     fi
     product="$out/DerivedData/Build/Products/Release-$sdk/Basis.app/Basis"
     test -s "$product"

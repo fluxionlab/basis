@@ -1,0 +1,187 @@
+///|
+/// In-process host for deterministic replay. The supplied single-line metric
+/// returns (width, height, baseline) in logical units.
+pub struct Memory {
+  priv app : App
+  priv metric : (String, Double) -> (Double, Double, Double)
+  priv pool : Map[Int32, String]
+  priv views : Map[Int32, MemoryView]
+  priv mut base : Int32
+  priv mut measured : Int32
+  priv mut retired : Int32
+  priv mut closed : Bool
+  priv mut bad_release : Bool
+}
+
+///|
+pub struct MemoryView {
+  parent : Int32
+  mut rect : @layout.Rect
+  mut text : String?
+  mut tinted : Bool
+}
+
+///|
+pub fn Memory::new(
+  app : App,
+  metric : (String, Double) -> (Double, Double, Double),
+) -> Memory {
+  {
+    app,
+    metric,
+    pool: {},
+    views: {},
+    base: 0,
+    measured: 0,
+    retired: 0,
+    closed: false,
+    bad_release: false,
+  }
+}
+
+///|
+pub fn Memory::view(self : Memory, slot : Int32) -> MemoryView? {
+  self.views.get(slot)
+}
+
+///|
+pub fn Memory::send(self : Memory, event : Event) -> Bool {
+  self.app.enqueue(event.encode(self.app.generation, self.app.sequence + 1))
+}
+
+///|
+pub fn Memory::tick(self : Memory) -> Bool {
+  self.app.flush(self, bytes => self.apply(bytes))
+}
+
+///|
+pub fn Memory::close(self : Memory) -> Bool {
+  guard !self.closed else { return false }
+  self.closed = true
+  let clean = self.app.dispose(self)
+  self.views.clear()
+  clean &&
+  self.measured == self.retired &&
+  self.pool.is_empty() &&
+  !self.bad_release
+}
+
+///|
+impl @layout.TextMeasurer for Memory with fn measure(self, text, style, _, _) {
+  let (width, height, baseline) = (self.metric)(text, style.font_size())
+  self.measured += 1
+  self.pool[self.measured] = text
+  @layout.TextMeasureResult::new(
+    size=@layout.Size::new(width, height),
+    first_baseline=baseline,
+    last_baseline=baseline,
+    line_count=1,
+    shaped_text_id=@layout.ShapedTextId::from_u64(self.measured.to_uint64()),
+  )
+}
+
+///|
+impl @layout.TextMeasurer for Memory with fn release(self, id) {
+  let key = id.to_u64().to_int()
+  if !self.pool.contains(key) {
+    self.bad_release = true
+  }
+  self.pool.remove(key)
+  self.retired += 1
+}
+
+///|
+fn number(bytes : Bytes, offset : Int32) -> Double {
+  let lo = word(bytes, offset).reinterpret_as_uint().to_uint64()
+  let hi = word(bytes, offset + 4).reinterpret_as_uint().to_uint64()
+  (lo | (hi << 32)).reinterpret_as_double()
+}
+
+///|
+fn Memory::apply(self : Memory, bytes : Bytes) -> Bool {
+  guard !self.closed &&
+    bytes.length() >= 32 &&
+    word(bytes, 0) == 0x46534142 &&
+    word(bytes, 4) == 1 &&
+    word(bytes, 8) == bytes.length() &&
+    word(bytes, 12) == self.app.generation &&
+    word(bytes, 16) == self.base + 1 &&
+    word(bytes, 20) == self.base &&
+    word(bytes, 28) == 32 else {
+    return false
+  }
+  let count = word(bytes, 24)
+  guard count > 0 && count <= 4 && bytes.length() == 32 + count * 48 else {
+    return false
+  }
+  let commands : Array[Command] = []
+  let mut seen = 0
+  let mut ink = false
+  for index in 0..<count {
+    let pos = 32 + index * 48
+    let op = word(bytes, pos)
+    let slot = word(bytes, pos + 4)
+    let arg = word(bytes, pos + 8)
+    guard word(bytes, pos + 12) == 0 else { return false }
+    match op {
+      1 => {
+        guard !ink &&
+          slot >= 1 &&
+          slot <= 3 &&
+          (seen & (1 << slot)) == 0 &&
+          (if slot == 2 { self.pool.contains(arg) } else { arg == 0 }) else {
+          return false
+        }
+        let x = number(bytes, pos + 16)
+        let y = number(bytes, pos + 24)
+        let w = number(bytes, pos + 32)
+        let h = number(bytes, pos + 40)
+        guard w > 0 &&
+          h > 0 &&
+          (x + w).is_finite() &&
+          (y + h).is_finite() &&
+          @layout.Rect::try_new(x, y, w, h) is Some(rect) else {
+          return false
+        }
+        commands.push(View(slot, arg, rect))
+        seen = seen | (1 << slot)
+      }
+      2 => {
+        guard self.base > 0 && !ink && slot == 2 && (arg == 0 || arg == 1) else {
+          return false
+        }
+        for i in (pos + 16)..<(pos + 48) {
+          guard bytes[i] == 0 else { return false }
+        }
+        ink = true
+        commands.push(Ink(arg == 1))
+      }
+      _ => return false
+    }
+  }
+  guard self.base > 0 || seen == 14 else { return false }
+  // Validate the entire batch before touching the installed tree.
+  for command in commands {
+    match command {
+      View(slot, id, rect) => {
+        if self.base == 0 {
+          self.views[slot] = {
+            parent: if slot == 1 {
+              0
+            } else {
+              1
+            },
+            rect,
+            text: None,
+            tinted: false,
+          }
+        }
+        self.views[slot].rect = rect
+        self.views[slot].text = self.pool.get(id)
+      }
+      Ink(tinted) => self.views[2].tinted = tinted
+    }
+  }
+  self.base += 1
+  true
+}

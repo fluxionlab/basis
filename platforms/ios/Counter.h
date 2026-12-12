@@ -11,6 +11,8 @@
 @interface CounterLabel : UIView
 @property(nonatomic, strong) Paragraph *paragraph;
 @property(nonatomic, readonly) NSInteger draws;
+@property(nonatomic, readonly) NSInteger layouts;
+@property(nonatomic) BOOL tinted;
 @end
 
 @interface CounterController : UIViewController
@@ -22,6 +24,10 @@
 @property(nonatomic, readonly) NSInteger measured;
 @property(nonatomic, readonly) NSInteger retired;
 @property(nonatomic, readonly) BOOL scheduled;
+@property(nonatomic, readonly) NSUInteger frameWrites;
+@property(nonatomic, readonly) NSUInteger inkWrites;
+- (void)tint;
+- (int)stat:(int)field;
 - (BOOL)flush;
 - (BOOL)close;
 @end
