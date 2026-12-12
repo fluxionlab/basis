@@ -77,3 +77,6 @@
 ## c4 工作者 · M-02 S3 · gpt-6.3-astra High
 
 检查点 `e49ad67`，提案 W2 完整组候选值 1，交独立验收。① 三档 W2 在内存、C11、UIKit 的逐帧几何、锚点与冷求解取得证据。自查处理 3 倍原始内容末边与物理行底不齐，见 evidence/cycle-4/{ios-red,bottom-red,bottom-green,ios}.txt，额外矩阵每后端 2304 项。② W4Head 与 W4Batch 结构、尺寸、拒重复、恢复与清空已对照，不计完整 W4。③ 逐帧资源和成本、三端负例与 G 见 evidence/cycle-4/README.md、ci.txt、memory.txt、c11.txt、ios.txt，三后端各 51 项，XCTest 13/13、9/9、9/9。Clear 在 UIKit 变更范围即自动归零，已纠正测试中实际 setter 计数，保留下行指令和偏移核对。无方法偏离或提问。活动约 15 分钟，用量无，新增付费 0。预计本步验收 6–8 分钟。若接受，提议 M-02 S4 以 W3 两分支和 W4 拒帧、重连、退出全部交错及 K1、K2、G 通过为预期，工作约 25–35 分钟。
+
+- 22:30:57 主 agent gpt-6.3-astra High 收到M-02 S3 工作者检查点 e49ad67 与提案，待独立复算。用量无，核对约 1 分钟。
+- 22:30:57 派发c4 验收者，gpt-6.3-astra High，跨层验证与资源时序。用量无，待结果。
