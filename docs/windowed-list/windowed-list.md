@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 1/3
-cycle: 11/13
+cycle: 12/13
 current-milestone: M-03
 milestones: 2/3
 risks: 4/5
-progress: Android工程、完整契约与复跑移交完成组数(up): 0, 2, 0, 3 || 0, 0, 0, 1, 1, 2, 2, 3 || 0
+progress: Android工程、完整契约与复跑移交完成组数(up): 0, 2, 0, 3 || 0, 0, 0, 1, 1, 2, 2, 3 || 0, 1
 reentries: 0
-next-step: M-03 S5 Android 系统滚动、JNI 和真实控件，覆盖 W1–4、提交期回调、测量遍历与资源。补齐自动化、强制作业和分级 G
+next-step: M-03 S6 核对 G、K1、K2 完整人口与故障判定，验证可替换入口与复跑说明，列明 Q-10 平台追验项，执行全部适用门禁并交验
 ```
 
 # Q-04 可编辑列表窗口化与系统滚动
