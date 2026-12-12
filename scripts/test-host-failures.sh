@@ -44,8 +44,14 @@ expect_failure 'missing interrupted retry' 1 'missing or duplicate S2' \
 sed '/^S3 root=1 row=4 /s/freed=0/freed=1/' observed.txt > incomplete.txt
 expect_failure 'new pool premature release' 1 'unexpected S3' \
     python3 scripts/check-frame-coverage.py incomplete.txt
+sed '/^S4 root=1 row=5 /s/tag=7/tag=11/' observed.txt > incomplete.txt
+expect_failure 'unconfirmed slot migration' 1 'unexpected S4' \
+    python3 scripts/check-frame-coverage.py incomplete.txt
+sed '/^S5 root=2 row=6 /s/freed=2/freed=3/' observed.txt > incomplete.txt
+expect_failure 'release during final draw' 1 'unexpected S5' \
+    python3 scripts/check-frame-coverage.py incomplete.txt
 cp platforms/shared/basis.h original.h
-sed 's/BASIS_INK }/BASIS_INK, BASIS_UNKNOWN }/' original.h > platforms/shared/basis.h
+sed 's/BASIS_STRUCTURE }/BASIS_STRUCTURE, BASIS_UNKNOWN }/' original.h > platforms/shared/basis.h
 expect_failure 'unmatched wire command' 1 'unknown or mismatched protocol' \
     python3 scripts/check-frame-coverage.py observed.txt
 sed 's/BASIS_BUTTON = 3 }/BASIS_BUTTON = 3, BASIS_NEW_CONTROL }/' original.h > platforms/shared/basis.h

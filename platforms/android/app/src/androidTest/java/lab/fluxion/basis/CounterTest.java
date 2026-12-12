@@ -207,8 +207,8 @@ public final class CounterTest {
                 first.stop();
                 for (int i = 0; i < 10; i++) {
                     Host host = new Host(screen) {
-                        @Override boolean apply(int changed, int id, int ink, double[] boxes) {
-                            return super.apply(changed, commits == 0 ? id : Integer.MAX_VALUE, ink, boxes);
+                        @Override boolean apply(int changed, int id, int ink, double[] boxes, int tag, int flags) {
+                            return super.apply(changed, commits == 0 ? id : Integer.MAX_VALUE, ink, boxes, tag, flags);
                         }
                     };
                     host.start();

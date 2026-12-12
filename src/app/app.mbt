@@ -40,6 +40,10 @@ pub struct App {
   priv pending : Map[Int32, (Int32, @layout.Rect)]
   priv boxes : Array[@layout.Rect?]
   priv mut paragraph : Int32
+  priv mut current : Topology
+  priv mut confirmed : Topology
+  priv mut before_submit : Topology
+  priv mut copied : Int32
   priv counts : Counters
 }
 
@@ -53,9 +57,7 @@ pub fn mount(
   height : Double,
   scale : Double,
 ) -> App? {
-  guard generation > 0 && valid_size(width, height, scale) else {
-    return None
-  }
+  guard generation > 0 && valid_size(width, height, scale) else { return None }
   let rt = @delta.Runtime::new()
   let scope = rt.create_scope()
   guard rt.try_create_child_scope(owner=scope) is Some(owner) else {
@@ -88,7 +90,10 @@ pub fn mount(
     counts.builds += 1
     (build(rt), color, caption)
   })
-  guard create_nodes(tree, owner, width, height, scheduler, counts, caption, component) is Some(nodes) else {
+  guard create_nodes(
+      tree, owner, width, height, scheduler, counts, caption, component,
+    )
+    is Some(nodes) else {
     scope.dispose()
     return None
   }
@@ -118,21 +123,30 @@ pub fn mount(
     pending: {},
     boxes: Array::make(4, None),
     paragraph: 0,
+    current: initial,
+    confirmed: initial,
+    before_submit: initial,
+    copied: 0,
     counts,
   })
 }
 
 ///|
 fn valid_size(width : Double, height : Double, scale : Double) -> Bool {
-  width > 0 && width <= 65536 && height > 0 && height <= 65536 && scale > 0 && scale <= 64
+  width > 0 &&
+  width <= 65536 &&
+  height > 0 &&
+  height <= 65536 &&
+  scale > 0 &&
+  scale <= 64
 }
 
 ///|
 fn root_style(width : Double, height : Double) -> @layout.BoxStyle {
   @layout.flex_column()
-    .with_size(@layout.px(width), @layout.px(height))
-    .with_align_items(Center)
-    .with_justify_content(Center)
+  .with_size(@layout.px(width), @layout.px(height))
+  .with_align_items(Center)
+  .with_justify_content(Center)
 }
 
 ///|
@@ -146,14 +160,14 @@ fn create_nodes(
   caption : @delta.Atom[String?],
   component : Column,
 ) -> Array[@layout.LayoutNodeId]? {
-  let root = tree.create_node(style=root_style(width, height), user_tag=1UL, owner~)
-  let font = @layout.TextStyle::new(font_size=36.0)
-  let label = tree.create_text_node("", text_style=font, user_tag=2UL, owner~)
-  let button = tree.create_node(
-    style=@layout.block_style().with_size(@layout.px(160.0), @layout.px(56.0)),
-    user_tag=3UL,
+  let root = tree.create_node(
+    style=root_style(width, height),
+    user_tag=1UL,
     owner~,
   )
+  let font = @layout.TextStyle::new(font_size=36.0)
+  let label = tree.create_text_node("", text_style=font, user_tag=2UL, owner~)
+  let button = tree.create_node(style=button_style(false), user_tag=3UL, owner~)
   guard tree.is_alive(root) &&
     tree.is_alive(label) &&
     tree.is_alive(button) &&
@@ -174,12 +188,25 @@ fn create_nodes(
 
 ///|
 /// Coalesce changes to the viewport into the next normal frame.
-pub fn App::resize(self : App, width : Double, height : Double, scale : Double) -> Bool {
-  guard !self.stopped && !self.busy && valid_size(width, height, scale) else { return false }
-  if self.width == width && self.height == height && self.scale == scale { return true }
-  guard self.tree.set_style(self.nodes[0], root_style(width, height)) else { return false }
-  if self.scale != scale {
-    guard self.tree.invalidate_text_measurement(self.nodes[1]) else { return false }
+pub fn App::resize(
+  self : App,
+  width : Double,
+  height : Double,
+  scale : Double,
+) -> Bool {
+  guard !self.stopped && !self.busy && valid_size(width, height, scale) else {
+    return false
+  }
+  if self.width == width && self.height == height && self.scale == scale {
+    return true
+  }
+  guard self.tree.set_style(self.nodes[0], root_style(width, height)) else {
+    return false
+  }
+  if self.scale != scale && self.current.label {
+    guard self.tree.invalidate_text_measurement(self.nodes[1]) else {
+      return false
+    }
   }
   self.width = width
   self.height = height
@@ -192,13 +219,40 @@ pub fn App::resize(self : App, width : Double, height : Double, scale : Double) 
 /// Retire the old layout and all of its measurement caches against the OLD
 /// pool. A numeric ID in the replacement pool may denote a different object.
 /// Business scope, atoms, ordered input and cumulative counters survive.
-pub fn App::reconnect(self : App, old : &@layout.TextMeasurer, generation : Int32, width : Double, height : Double, scale : Double) -> Bool {
-  guard !self.stopped && !self.busy && generation > self.generation && valid_size(width, height, scale) else { return false }
+pub fn App::reconnect(
+  self : App,
+  old : &@layout.TextMeasurer,
+  generation : Int32,
+  width : Double,
+  height : Double,
+  scale : Double,
+) -> Bool {
+  guard !self.stopped &&
+    !self.busy &&
+    generation > self.generation &&
+    valid_size(width, height, scale) else {
+    return false
+  }
   self.busy = true
-  defer { self.busy = false }
+  defer {
+    self.busy = false
+  }
   let tree = @layout.LayoutEngine::new(self.rt)
-  guard create_nodes(tree, self.owner, width, height, self.scheduler, self.counts, self.caption, self.component) is Some(nodes) else { return false }
-  guard self.tree.remove_node(self.nodes[0]) else {
+  guard create_nodes(
+      tree,
+      self.owner,
+      width,
+      height,
+      self.scheduler,
+      self.counts,
+      self.caption,
+      self.component,
+    )
+    is Some(nodes) else {
+    return false
+  }
+  guard self.current.install(initial, tree, nodes) &&
+    self.tree.remove_node(self.nodes[0]) else {
     ignore(tree.remove_node(nodes[0]))
     return false
   }
@@ -215,6 +269,9 @@ pub fn App::reconnect(self : App, old : &@layout.TextMeasurer, generation : Int3
   self.scale = scale
   self.dirty = true
   self.base = 0
+  self.confirmed = initial
+  self.before_submit = initial
+  self.copied = 0
   self.shown_ink = false
   self.paragraph = 0
   self.pending.clear()
@@ -225,13 +282,27 @@ pub fn App::reconnect(self : App, old : &@layout.TextMeasurer, generation : Int3
 ///|
 /// Native hosts drain copied submission callbacks after leaving the runtime.
 /// They may originate in a first frame that has since rolled back.
-pub fn App::enqueue(self : App, event : Bytes, from_submit~ : Bool = false) -> Bool {
+pub fn App::enqueue(
+  self : App,
+  event : Bytes,
+  from_submit~ : Bool = false,
+) -> Bool {
   guard !self.stopped &&
     (!self.busy || self.submitting) &&
-    (self.base > 0 || self.submitting || (from_submit && !self.pending.is_empty())) &&
+    from_submit == (self.copied > 0) &&
+    (
+      self.base > 0 ||
+      self.submitting ||
+      (from_submit && !self.pending.is_empty())
+    ) &&
     self.sequence < 2147483647 &&
     decode_event(event, self.generation, self.sequence + 1) is Some(value) else {
     return false
+  }
+  let source = if from_submit { self.before_submit } else { self.confirmed }
+  guard source.routes(value, word(event, 20)) else { return false }
+  if from_submit {
+    self.copied -= 1
   }
   self.sequence += 1
   self.queued.push(value)
@@ -240,20 +311,33 @@ pub fn App::enqueue(self : App, event : Bytes, from_submit~ : Bool = false) -> B
 
 ///|
 /// Returns false on rejection. Never advance from an unconfirmed baseline.
+/// A host that copies callbacks instead of enqueuing during submit reports
+/// the count copied against the old mapping and drains those in order before
+/// any other call. Only those copies may use enqueue(from_submit=true).
 pub fn App::flush(
   self : App,
   measure : &@layout.TextMeasurer,
   submit : (Bytes) -> Bool,
+  copied~ : () -> Int32 = () => 0,
 ) -> Bool {
-  guard !self.stopped && !self.busy && self.base < 2147483647 else { return false }
+  guard !self.stopped && !self.busy && self.base < 2147483647 else {
+    return false
+  }
   self.busy = true
-  defer { self.busy = false }
-  if !self.dirty && self.base != 0 && self.queued.is_empty() && self.pending.is_empty() &&
-    self.shown_ink == self.ink.val {
+  defer {
+    self.busy = false
+  }
+  if !self.dirty &&
+    self.base != 0 &&
+    self.queued.is_empty() &&
+    self.pending.is_empty() &&
+    self.current == self.confirmed &&
+    (!self.current.label || self.shown_ink == self.ink.val) {
     return true
   }
   let counts = self.counts
   let reads = counts.text_reads
+  let was = self.current
   self.rt.batch(() => {
     for event in self.queued {
       match event {
@@ -264,10 +348,18 @@ pub fn App::flush(
         Cancel => ()
         Tint => self.color.update(value => !value)
         Caption(text) => self.caption.set(Some(text))
+        _ => self.current = self.current.change(event)
       }
     }
   })
   self.queued.clear()
+  if self.current != was {
+    guard self.current.install(was, self.tree, self.nodes) else {
+      self.stopped = true
+      return false
+    }
+    self.dirty = true
+  }
   self.scheduler.flush()
   let commands : Array[Command] = []
   if self.dirty || reads != counts.text_reads {
@@ -283,20 +375,39 @@ pub fn App::flush(
     counts.hits += result.stats.layout_cache_hits
     counts.misses += result.stats.visited_nodes
     for patch in result.patches {
+      // A Remove carries layout's last tag, which need not be the tag
+      // accepted by the host. Resolve by node and unbind from confirmed below.
       guard patch is Upsert(node_id~, user_tag~, frame~) else {
-        self.stopped = true
-        return false
+        if patch is Remove(node_id~, ..) {
+          if node_id == self.nodes[2] {
+            self.pending.remove(3)
+            self.current = {
+              ..self.current,
+              hidden: self.tree.is_alive(node_id),
+            }
+          } else if node_id == self.nodes[1] && !self.current.label {
+            self.pending.remove(2)
+          } else {
+            self.stopped = true
+            return false
+          }
+        }
+        continue
       }
       let id = frame.shaped_text_id().to_u64()
       guard user_tag >= 1UL &&
-        user_tag <= 3UL &&
-        self.nodes[user_tag.to_int() - 1] == node_id &&
+        (
+          user_tag == 1UL ||
+          user_tag == 2UL ||
+          user_tag == self.current.tag.to_uint64()
+        ) &&
+        self.nodes[(user_tag.to_int() & 3) - 1] == node_id &&
         id <= 2147483647UL &&
         (user_tag == 2UL) == (id != 0UL) else {
         self.stopped = true
         return false
       }
-      let slot = user_tag.to_int()
+      let slot = user_tag.to_int() & 3
       // Layout also reports content-size and baseline changes. Only forward
       // fields the native view consumes, relative to the last accepted batch.
       if self.boxes[slot] != Some(frame.rect()) ||
@@ -307,10 +418,15 @@ pub fn App::flush(
       }
     }
   }
-  for slot, view in self.pending {
-    commands.push(View(slot, view.0, view.1))
+  if self.current != self.confirmed {
+    commands.push(Structure(self.confirmed.tag, self.current))
   }
-  if self.shown_ink != self.ink.val {
+  for slot, view in self.pending {
+    commands.push(
+      View(if slot == 3 { self.current.tag } else { slot }, view.0, view.1),
+    )
+  }
+  if self.current.label && self.shown_ink != self.ink.val {
     commands.push(Ink(self.ink.val))
   }
   if commands.is_empty() {
@@ -319,15 +435,33 @@ pub fn App::flush(
   let bytes = frame_bytes(self.generation, self.base, commands)
   counts.commands += commands.length()
   counts.bytes += bytes.length()
+  self.before_submit = self.confirmed
   self.submitting = true
   let accepted = submit(bytes)
   self.submitting = false
+  // Only the bounded prefix copied while the old attachment was current
+  // may replay against that mapping. Late callbacks use confirmed instead.
+  self.copied = copied()
   guard accepted else { return false }
   self.pending.clear()
   for command in commands {
     match command {
-      View(slot, id, rect) => {
-        if slot == 2 { self.paragraph = id }
+      Structure(_, next) => {
+        self.confirmed = next
+        if next.tag == 0 {
+          self.boxes[3] = None
+        }
+        if !next.label {
+          self.boxes[2] = None
+          self.paragraph = 0
+          self.shown_ink = false
+        }
+      }
+      View(tag, id, rect) => {
+        let slot = tag & 3
+        if slot == 2 {
+          self.paragraph = id
+        }
         if self.boxes[slot] != Some(rect) {
           counts.boxes += 1
           self.boxes[slot] = Some(rect)

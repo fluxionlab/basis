@@ -7,7 +7,11 @@ pub struct Memory {
   priv metric : (String, Double) -> (Double, Double, Double)
   priv pool : Map[Int32, MemoryParagraph]
   priv mut shown : Int32
+  priv mut topology : Topology
+  priv mut order : Array[Int32]
+  priv mut title : Int32
   priv mut candidate : Int32
+  priv mut allocated : Int32
   priv mut freed : Int32
   priv views : Map[Int32, MemoryView]
   priv mut base : Int32
@@ -21,6 +25,7 @@ pub struct Memory {
 priv struct MemoryParagraph {
   text : String
   mut tree : Bool
+  mut draws : Int32
 }
 
 ///|
@@ -42,7 +47,11 @@ pub fn Memory::new(
     metric,
     pool: {},
     shown: 0,
+    topology: initial,
+    order: [],
+    title: 0,
     candidate: 0,
+    allocated: 0,
     freed: 0,
     views: {},
     base: 0,
@@ -55,28 +64,57 @@ pub fn Memory::new(
 
 ///|
 pub fn Memory::view(self : Memory, slot : Int32) -> MemoryView? {
-  self.views.get(slot)
+  if slot == 3 && self.topology.hidden {
+    None
+  } else {
+    self.views.get(slot)
+  }
 }
 
 ///|
 pub fn Memory::send(self : Memory, event : Event) -> Bool {
-  !self.closed && self.app.enqueue(event.encode(self.generation, self.app.sequence + 1))
+  !self.closed &&
+  self.app.enqueue(
+    event.encode(
+      self.generation,
+      self.app.sequence + 1,
+      button_tag=self.topology.tag,
+    ),
+  )
 }
 
 ///|
 pub fn Memory::tick(self : Memory) -> Bool {
-  !self.closed && self.generation == self.app.generation && self.app.flush(self, bytes => self.apply(bytes))
+  !self.closed &&
+  self.generation == self.app.generation &&
+  self.app.flush(self, bytes => self.apply(bytes))
 }
 
 ///|
-pub fn Memory::resize(self : Memory, width : Double, height : Double, scale : Double) -> Bool {
-  !self.closed && self.generation == self.app.generation && self.app.resize(width, height, scale)
+pub fn Memory::resize(
+  self : Memory,
+  width : Double,
+  height : Double,
+  scale : Double,
+) -> Bool {
+  !self.closed &&
+  self.generation == self.app.generation &&
+  self.app.resize(width, height, scale)
 }
 
 ///|
-pub fn Memory::reconnect(self : Memory, generation : Int32, width : Double, height : Double, scale : Double) -> Memory? {
-  guard !self.closed && self.generation == self.app.generation &&
-    self.app.reconnect(self, generation, width, height, scale) else { return None }
+pub fn Memory::reconnect(
+  self : Memory,
+  generation : Int32,
+  width : Double,
+  height : Double,
+  scale : Double,
+) -> Memory? {
+  guard !self.closed &&
+    self.generation == self.app.generation &&
+    self.app.reconnect(self, generation, width, height, scale) else {
+    return None
+  }
   self.detach()
   Some(Memory::new(self.app, self.metric))
 }
@@ -85,40 +123,66 @@ pub fn Memory::reconnect(self : Memory, generation : Int32, width : Double, heig
 fn Memory::detach(self : Memory) -> Unit {
   self.closed = true
   self.views.clear()
+  self.order.clear()
+  self.title = 0
   let previous = self.shown
   self.shown = 0
   self.collect(previous)
 }
 
 ///|
+/// Dispose the application and detach its display. A draw started before
+/// close may finish later. Use is_drained to verify final pool cleanup.
 pub fn Memory::close(self : Memory) -> Bool {
-  guard !self.closed && !self.app.busy && self.generation == self.app.generation else { return false }
+  guard !self.closed && !self.app.busy && self.generation == self.app.generation else {
+    return false
+  }
   let clean = self.app.dispose(self)
   self.detach()
   clean &&
   self.candidate == 0 &&
-  self.freed == self.measured &&
   self.measured == self.retired &&
-  self.pool.is_empty() &&
+  self.allocated - self.freed == self.pool.length() &&
+  self.pool.values().all(p => !p.tree && p.draws > 0) &&
   !self.bad_release
 }
 
 ///|
 impl @layout.TextMeasurer for Memory with fn measure(self, text, style, _, _) {
+  guard self.measured < 2147483647 else {
+    return @layout.TextMeasureResult::empty()
+  }
   let (width, height, baseline) = (self.metric)(text, style.font_size())
   self.measured += 1
-  self.pool[self.measured] = {text, tree: true}
+  // A detached tree entry can still be in the same pool while displayed
+  // or drawn. Reacquire that exact object before its last user drains.
+  let mut token = self.measured
+  for key, item in self.pool {
+    if !item.tree && item.text == text {
+      token = key
+      item.tree = true
+      break
+    }
+  }
+  if token == self.measured {
+    self.allocated += 1
+    self.pool[token] = { text, tree: true, draws: 0, }
+  }
   @layout.TextMeasureResult::new(
     size=@layout.Size::new(width, height),
     first_baseline=baseline,
     last_baseline=baseline,
     line_count=1,
-    shaped_text_id=@layout.ShapedTextId::from_u64(self.measured.to_uint64()),
+    shaped_text_id=@layout.ShapedTextId::from_u64(token.to_uint64()),
   )
 }
 
 ///|
 impl @layout.TextMeasurer for Memory with fn release(self, id) {
+  if id.to_u64() < 1UL || id.to_u64() > 2147483647UL {
+    self.bad_release = true
+    return
+  }
   let key = id.to_u64().to_int()
   guard self.pool.get(key) is Some(resource) && resource.tree else {
     self.bad_release = true
@@ -132,11 +196,50 @@ impl @layout.TextMeasurer for Memory with fn release(self, id) {
 ///|
 /// Tree retirement can precede both submission and the last visible use.
 fn Memory::collect(self : Memory, key : Int32) -> Unit {
-  if key != self.shown && key != self.candidate &&
-    self.pool.get(key) is Some(resource) && !resource.tree {
+  if key != self.shown &&
+    key != self.title &&
+    key != self.candidate &&
+    self.pool.get(key) is Some(resource) &&
+    !resource.tree &&
+    resource.draws == 0 {
     self.pool.remove(key)
     self.freed += 1
   }
+}
+
+///|
+/// The completion belongs to this attachment, even if the application has
+/// since moved to a new pool or closed. Each acquisition can finish once.
+pub fn Memory::begin_draw(self : Memory, slot : Int32) -> (() -> Bool)? {
+  let key = if slot == 2 {
+    self.shown
+  } else if slot == 3 && !self.topology.hidden {
+    self.title
+  } else {
+    0
+  }
+  guard !self.closed && self.pool.get(key) is Some(p) else { return None }
+  p.draws += 1
+  let done = Ref(false)
+  Some(() => {
+    guard !done.val else { return false }
+    done.val = true
+    self.pool[key].draws -= 1
+    self.collect(key)
+    true
+  })
+}
+
+///|
+pub fn Memory::is_drained(self : Memory) -> Bool {
+  self.closed &&
+  self.allocated == self.freed &&
+  !self.bad_release &&
+  self.pool.is_empty() &&
+  self.candidate == 0 &&
+  self.shown == 0 &&
+  self.title == 0 &&
+  self.retired == self.measured
 }
 
 ///|
@@ -147,8 +250,14 @@ fn number(bytes : Bytes, offset : Int32) -> Double {
 }
 
 ///|
-fn Memory::apply(self : Memory, bytes : Bytes, accept? : () -> Bool = () => true, after_view? : () -> Bool) -> Bool {
+fn Memory::apply(
+  self : Memory,
+  bytes : Bytes,
+  accept~ : () -> Bool = () => true,
+  after_view? : () -> Bool,
+) -> Bool {
   guard !self.closed &&
+    self.base < 2147483647 &&
     bytes.length() >= 32 &&
     word(bytes, 0) == 0x46534142 &&
     word(bytes, 4) == 1 &&
@@ -161,26 +270,34 @@ fn Memory::apply(self : Memory, bytes : Bytes, accept? : () -> Bool = () => true
     return false
   }
   let count = word(bytes, 24)
-  guard count > 0 && count <= 4 && bytes.length() == 32 + count * 48 else {
+  guard count > 0 && count <= 5 && bytes.length() == 32 + count * 48 else {
     return false
   }
   let commands : Array[Command] = []
   let mut seen = 0
   let mut ink = false
   let mut paragraph = 0
+  let mut next = self.topology
   for index in 0..<count {
     let pos = 32 + index * 48
     let op = word(bytes, pos)
-    let slot = word(bytes, pos + 4)
+    let tag = word(bytes, pos + 4)
+    let slot = tag & 3
     let arg = word(bytes, pos + 8)
     guard word(bytes, pos + 12) == 0 else { return false }
     match op {
       1 => {
         guard !ink &&
           slot >= 1 &&
-          slot <= 3 &&
+          tag == (if slot == 3 { next.tag } else { slot }) &&
+          (slot != 2 || next.label) &&
+          (slot != 3 || !next.hidden) &&
           (seen & (1 << slot)) == 0 &&
-          (if slot == 2 { self.pool.get(arg) is Some(p) && p.tree } else { arg == 0 }) else {
+          (if slot == 2 {
+            arg > 0 && self.pool.get(arg) is Some(p) && p.tree
+          } else {
+            arg == 0
+          }) else {
           return false
         }
         let x = number(bytes, pos + 16)
@@ -194,12 +311,14 @@ fn Memory::apply(self : Memory, bytes : Bytes, accept? : () -> Bool = () => true
           @layout.Rect::try_new(x, y, w, h) is Some(rect) else {
           return false
         }
-        if slot == 2 { paragraph = arg }
+        if slot == 2 {
+          paragraph = arg
+        }
         commands.push(View(slot, arg, rect))
         seen = seen | (1 << slot)
       }
       2 => {
-        guard !ink && slot == 2 && (arg == 0 || arg == 1) else {
+        guard !ink && tag == 2 && next.label && (arg == 0 || arg == 1) else {
           return false
         }
         for i in (pos + 16)..<(pos + 48) {
@@ -208,10 +327,35 @@ fn Memory::apply(self : Memory, bytes : Bytes, accept? : () -> Bool = () => true
         ink = true
         commands.push(Ink(arg == 1))
       }
+      3 => {
+        guard index == 0 &&
+          tag == 1 &&
+          word(bytes, pos + 16) == self.topology.tag &&
+          self.topology.decode(word(bytes, pos + 20), arg) is Some(target) else {
+          return false
+        }
+        for i in (pos + 24)..<(pos + 48) {
+          guard bytes[i] == 0 else { return false }
+        }
+        next = target
+        commands.push(Structure(self.topology.tag, next))
+      }
       _ => return false
     }
   }
-  guard self.base > 0 || seen == 14 else { return false }
+  let required = 2 |
+    (if next.label { 4 } else { 0 }) |
+    (if next.tag != 0 && !next.hidden { 8 } else { 0 })
+  guard self.base > 0 || seen == required else { return false }
+  if !next.hidden &&
+    next.tag != 0 &&
+    (seen & 8) == 0 &&
+    !(self.views.get(3) is Some(previous) && previous.rect.width() > 0) {
+    return false
+  }
+  if next.shared && paragraph == 0 {
+    paragraph = self.shown
+  }
   // The host may reject even a well-formed batch. Keep the old display
   // and the candidate independently pinned until the decision.
   self.candidate = paragraph
@@ -221,24 +365,47 @@ fn Memory::apply(self : Memory, bytes : Bytes, accept? : () -> Bool = () => true
   }
   guard accept() else { return false }
   let previous = self.shown
-  // A failing writer must roll back in place before declining confirmation.
-  // Save only touched fields and only for fallible writes.
+  let created : Array[Int32] = []
+  let old_order = self.order
+  // First create and attach. Hidden controls stay mounted but do not
+  // participate in visible order, hit testing or event dispatch.
+  if self.base == 0 || next != self.topology {
+    let order : Array[Int32] = []
+    if next.label {
+      order.push(2)
+    }
+    if next.tag != 0 && !next.hidden {
+      if next.reverse {
+        order.insert(0, 3)
+      } else {
+        order.push(3)
+      }
+    }
+    self.order = order
+    // A replacement can start hidden. Materialize the control and its
+    // title now, but require a real frame before it becomes visible.
+    let mounted = required | (if next.hidden { 8 } else { 0 })
+    for slot in 1..<=3 {
+      if (mounted & (1 << slot)) != 0 && !self.views.contains(slot) {
+        created.push(slot)
+        self.views[slot] = {
+          parent: if slot == 1 {
+            0
+          } else {
+            1
+          },
+          rect: @layout.Rect::zero(),
+          text: None,
+          tinted: false,
+        }
+      }
+    }
+  }
   let undo : Array[() -> Unit] = []
   for command in commands {
     match command {
+      Structure(_, _) => ()
       View(slot, id, rect) => {
-        if self.base == 0 {
-          self.views[slot] = {
-            parent: if slot == 1 {
-              0
-            } else {
-              1
-            },
-            rect,
-            text: None,
-            tinted: false,
-          }
-        }
         let view = self.views[slot]
         if after_view is Some(_) {
           let old_rect = view.rect
@@ -250,12 +417,17 @@ fn Memory::apply(self : Memory, bytes : Bytes, accept? : () -> Bool = () => true
         }
         view.rect = rect
         if slot == 2 {
-          self.views[slot].text = Some(self.pool[id].text)
+          view.text = Some(self.pool[id].text)
           self.shown = id
         }
         if after_view is Some(check) && !check() {
-          for rollback in undo { rollback() }
-          if self.base == 0 { self.views.clear() }
+          for rollback in undo {
+            rollback()
+          }
+          for slot in created {
+            self.views.remove(slot)
+          }
+          self.order = old_order
           self.shown = previous
           return false
         }
@@ -263,6 +435,20 @@ fn Memory::apply(self : Memory, bytes : Bytes, accept? : () -> Bool = () => true
       Ink(tinted) => self.views[2].tinted = tinted
     }
   }
+  let title = if next.shared { self.shown } else { 0 }
+  if title != self.title && self.views.get(3) is Some(button) {
+    button.text = if next.shared { self.views[2].text } else { None }
+  }
+  self.title = title
+  // Destruction is the last, infallible phase.
+  if next.tag == 0 {
+    self.views.remove(3)
+  }
+  if !next.label {
+    self.views.remove(2)
+    self.shown = 0
+  }
+  self.topology = next
   self.base += 1
   self.collect(previous)
   true

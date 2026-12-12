@@ -12,5 +12,5 @@ abstract class Native {
 
     abstract double[] measure(String text, double size);
     abstract void retire(int id);
-    abstract boolean apply(int changed, int paragraph, int ink, double[] boxes);
+    abstract boolean apply(int changed, int paragraph, int ink, double[] boxes, int tag, int flags);
 }

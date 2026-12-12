@@ -28,6 +28,10 @@ void basis_retire(int32_t id) {
     host.release(host.context, id);
 }
 
+int32_t basis_copied(void) {
+    return host.copied ? host.copied() : 0;
+}
+
 int32_t basis_submit(moonbit_bytes_t frame, int32_t length) {
     return length >= 0 && (int32_t)Moonbit_array_length(frame) == length &&
            host.submit(host.context, frame, length);

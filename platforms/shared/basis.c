@@ -5,12 +5,13 @@
 static BasisHost *hosts;
 static BasisHost *running;
 static uint32_t generation;
-static int submitting, submitted;
+static int submitting, submitted, published;
+static int32_t copied;
 
 // Inputs raised by the apply callback are copied before returning to the
 // platform. Drain after the outermost flush, never re-enter the runtime.
 typedef struct Pending {
-    int32_t instance, length;
+    int32_t instance, length, deferred;
     uint8_t bytes[160];
     struct Pending *next;
 } Pending;
@@ -31,9 +32,13 @@ static int dispatch(void *context, const uint8_t *bytes, int32_t length) {
     return ok;
 }
 
+static int32_t copied_count(void) {
+    return copied;
+}
+
 static void begin(BasisHost *host) {
     running = host;
-    basis_install((BasisCallbacks){host->context, host->measure, host->release, dispatch});
+    basis_install((BasisCallbacks){host->context, host->measure, host->release, dispatch, copied_count});
 }
 
 static void end(void) {
@@ -54,25 +59,48 @@ static double number(const uint8_t *p) {
 }
 
 int basis_decode(const BasisHost *host, const uint8_t *p, int32_t length, BasisBatch *out) {
-    if (!host || !p || !out || length < 32 || word(p) != 0x46534142 || word(p+4) != 1 ||
+    if (!host || !p || !out || host->base >= INT32_MAX || !host->generation ||
+        host->generation > INT32_MAX || length < 32 || word(p) != 0x46534142 || word(p+4) != 1 ||
         word(p+8) != (uint32_t)length || word(p+12) != host->generation ||
         word(p+16) != host->base + 1 || word(p+20) != host->base || word(p+28) != 32) return 0;
     uint32_t count = word(p+24);
-    if (!count || count > 4 || 32 + 48 * count != (uint32_t)length) return 0;
-    BasisBatch batch = {0};
+    if (!count || count > 5 || 32 + 48 * count != (uint32_t)length) return 0;
+    BasisBatch batch = {.button_tag = host->button_tag, .label = host->label,
+        .hidden = host->hidden, .reverse = host->reverse, .shared = host->shared};
     for (uint32_t i = 0; i < count; ++i) {
         const uint8_t *record = p + 32 + 48 * i;
-        uint32_t slot = word(record+4), id = word(record+8);
+        uint32_t tag = word(record+4), slot = tag & 3u, id = word(record+8);
         if (batch.ink_changed || word(record+12)) return 0;
         switch ((BasisCommand)word(record)) {
+        case BASIS_STRUCTURE: {
+            uint32_t next = word(record+20);
+            if (i || tag != BASIS_COLUMN || id > 15 || word(record+16) != host->button_tag ||
+                (next && (!host->button_tag || next < host->button_tag ||
+                          next > INT32_MAX || (next & 3u) != BASIS_BUTTON))) return 0;
+            for (int j = 24; j < 48; ++j) if (record[j]) return 0;
+            batch.structure = 1;
+            batch.button_tag = next;
+            batch.label = id & 1u;
+            batch.hidden = !!(id & 2u);
+            batch.reverse = !!(id & 4u);
+            batch.shared = !!(id & 8u);
+            if ((batch.label && !host->label) || (batch.hidden && !next) ||
+                ((batch.reverse || batch.shared) && (!next || !batch.label)) ||
+                (batch.label == host->label && batch.hidden == host->hidden &&
+                 batch.reverse == host->reverse && batch.shared == host->shared &&
+                 next == host->button_tag)) return 0;
+            continue;
+        }
         case BASIS_INK:
-            if (slot != BASIS_LABEL || id > 1) return 0;
+            if (tag != BASIS_LABEL || !batch.label || id > 1) return 0;
             for (int j = 16; j < 48; ++j) if (record[j]) return 0;
             batch.ink_changed = 1;
             batch.tinted = (int)id;
             continue;
         case BASIS_VIEW:
-            if (slot < 1 || slot > 3 || (batch.changed & (1u << slot)) ||
+            if (!slot || tag != (slot == BASIS_BUTTON ? batch.button_tag : slot) ||
+                (slot == BASIS_BUTTON && batch.hidden) || (slot == BASIS_LABEL && !batch.label) ||
+                (batch.changed & (1u << slot)) ||
                 id > INT32_MAX || (slot == BASIS_LABEL) != (id != 0)) return 0;
             break;
         default: return 0;
@@ -85,7 +113,10 @@ int basis_decode(const BasisHost *host, const uint8_t *p, int32_t length, BasisB
         batch.views[slot] = view;
         batch.changed |= 1u << slot;
     }
-    if (!host->base && batch.changed != 14) return 0;
+    uint32_t required = 2u | (batch.label ? 4u : 0u) |
+        (batch.button_tag && !batch.hidden ? 8u : 0u);
+    if ((!host->base && batch.changed != required) ||
+        (!host->button_framed && (required & 8u) && !(batch.changed & 8u))) return 0;
     *out = batch;
     return 1;
 }
@@ -96,7 +127,16 @@ int basis_commit(void *context, const uint8_t *bytes, int32_t length) {
         !basis_decode(running, bytes, length, &batch)) return 0;
     submitted = 1;
     int ok = running->apply(context, &batch);
-    if (ok) running->base++;
+    if (ok) {
+        running->button_tag = batch.button_tag;
+        running->label = batch.label;
+        running->reverse = batch.reverse;
+        running->hidden = batch.hidden;
+        running->shared = batch.shared;
+        running->button_framed = batch.button_tag && (!batch.hidden || running->button_framed);
+        running->base++;
+        published = 1;
+    }
     return ok;
 }
 
@@ -105,12 +145,19 @@ static int available(BasisHost *host) {
            !*lookup(host) && generation < INT32_MAX;
 }
 
+static void reset_topology(BasisHost *host) {
+    host->button_tag = BASIS_BUTTON;
+    host->label = 1;
+    host->hidden = host->reverse = host->shared = host->button_framed = 0;
+}
+
 int basis_open(BasisHost *host, double width, double height, double scale) {
     if (!available(host)) return 0;
     if (!generation) moonbit_init();
     host->generation = ++generation;
     host->instance = (int32_t)generation;
     host->sequence = host->base = 0;
+    reset_topology(host);
     if (!basis_mount(host->instance, width, height, scale)) return 0;
     host->next = hosts;
     hosts = host;
@@ -127,6 +174,7 @@ int basis_replace(BasisHost *old, BasisHost *next, double width, double height, 
     next->instance = old->instance;
     next->sequence = old->sequence;
     next->base = 0;
+    reset_topology(next);
     next->next = old->next;
     *lookup(old) = next;
     old->next = NULL;
@@ -156,16 +204,35 @@ static int enqueue(int32_t instance, const uint8_t *event, int32_t length, int d
 
 int basis_send_from(BasisHost *host, uint32_t source, uint32_t sequence,
                     BasisEvent kind, const uint16_t *text, int32_t units) {
+    if (!*lookup(host)) return 0;
+    uint32_t tag = kind == BASIS_PRESS || kind == BASIS_CANCEL ? host->button_tag :
+        kind == BASIS_TINT || kind == BASIS_CAPTION ? BASIS_LABEL : BASIS_COLUMN;
+    return basis_send_tagged(host, source, sequence, tag, kind, text, units);
+}
+
+int basis_send_tagged(BasisHost *host, uint32_t source, uint32_t sequence,
+                      uint32_t tag, BasisEvent kind, const uint16_t *text, int32_t units) {
     if (!*lookup(host) || (running && !submitting) ||
         (!host->base && !(submitting && host == running)) ||
         source != host->generation || host->sequence == INT32_MAX ||
         sequence != host->sequence + 1) return 0;
     uint32_t slot;
     switch (kind) {
-    case BASIS_PRESS: case BASIS_CANCEL: slot = BASIS_BUTTON; break;
-    case BASIS_TINT: case BASIS_CAPTION: slot = BASIS_LABEL; break;
+    case BASIS_PRESS: case BASIS_CANCEL:
+        if (!host->button_tag || host->hidden) return 0;
+        slot = host->button_tag;
+        break;
+    case BASIS_TINT: case BASIS_CAPTION:
+        if (!host->label) return 0;
+        slot = BASIS_LABEL;
+        break;
+    case BASIS_REBIND: case BASIS_HIDE: case BASIS_SHOW: case BASIS_REORDER:
+    case BASIS_REMOVEBUTTON: case BASIS_SHARE: case BASIS_REMOVELABEL:
+        slot = BASIS_COLUMN;
+        break;
     default: return 0;
     }
+    if (tag != slot) return 0;
     if (kind == BASIS_CAPTION ? (!text || units < 1 || units > 64) : units != 0) return 0;
     // A queued caption must not reserve a sequence number if it cannot decode.
     for (int i = 0; i < units; ++i) {
@@ -188,6 +255,8 @@ int basis_send_from(BasisHost *host, uint32_t source, uint32_t sequence,
         if (!p) return 0;
         p->instance = host->instance;
         p->length = length;
+        p->deferred = host == running && !published;
+        if (p->deferred) ++copied;
         p->next = NULL;
         memcpy(p->bytes, event, (size_t)length);
         if (last) last->next = p;
@@ -201,13 +270,13 @@ int basis_send_from(BasisHost *host, uint32_t source, uint32_t sequence,
 int basis_tick(BasisHost *host) {
     if (running || !*lookup(host)) return 0;
     begin(host);
-    submitted = 0;
+    submitted = published = copied = 0;
     int ok = basis_flush(host->instance);
     end();
     while (first) {
         Pending *p = first;
         first = p->next;
-        if (!enqueue(p->instance, p->bytes, p->length, 1)) ok = 0;
+        if (!enqueue(p->instance, p->bytes, p->length, p->deferred)) ok = 0;
         free(p);
     }
     last = NULL;

@@ -137,3 +137,72 @@ for path, count in [(2, 6), (3, 7)]:
     if missing:
         sys.exit(f'missing or duplicate S{path} rows: {sorted(missing)}')
     print(f'S{path} passed={count * len(roots)} failed=0 unknown=0')
+
+# S4 and S5 use the same digit font. Check the source-specific holds and all
+# counters, including zero work on the last idle tick and A's reacquisition
+# after a rejected B. These vectors come from the frozen action sequences.
+def structure_work(path, row, root):
+    if path == 4:
+        tag = 7 if row < 6 else 0
+        order = [23, 23, 2, 23, 32, 32, 2, 2, 2][row]
+        shown = measured = reads = 1 if row == 0 else 2
+        title = draws = 0
+        retired = freed = measured - 1
+        inputs = min(row + 1, 8)
+        solves = min(row + 2, 8)
+        colors = 1 + (row >= 7)
+        hits = [0, 1, 3, 5, 8, 8, 10, 10, 10][row]
+        misses = [4, 7, 8, 10, 11, 11, 12, 12, 12][row]
+        boxes = [3, 3, 4, 5, 7, 7, 8, 8, 8][row] + (root == 1 and row >= 1)
+        commands = [4, 5, 7, 9, 12, 13, 15, 16, 16][row]
+        batches = inputs + 1
+        base = batches - (row >= 5)
+        nodes = 3 - (row >= 6)
+        scopes, effects, edges = 4 + nodes, 2, 3
+    else:
+        tag = 3 if row < 5 else 0
+        order = [23, 23, 23, 23, 23, 2, 0][row]
+        shown = [1, 1, 1, 4, 1, 1, 0][row]
+        title = shown if row < 5 else 0
+        draws = 2
+        inputs, solves, colors = row + 1, row + 2, 1
+        measured = reads = min(inputs, 5)
+        retired = measured - (row < 6)
+        freed = [0, 0, 1, 1, 2, 2, 2][row]
+        hits = [0, 1, 2, 3, 4, 6, 6][row]
+        misses = [4, 7, 10, 13, 16, 17, 18][row]
+        boxes = 3 + (row >= 5) + (min(2, max(0, row - 2)) if root == 1 else 0)
+        commands = [4, 5, 5, 6, 7, 9, 10][row]
+        batches = solves - (row >= 2)
+        base = batches - (row >= 1)
+        nodes = min(3, 7 - row)
+        scopes, effects = 4 + nodes - (row == 6), 2 - (row == 6)
+        edges = [3, 2, 2, 3, 2, 2, 1][row]
+    return [tag, order, shown, title, draws, measured, retired, freed,
+            1, inputs, reads, colors, solves, hits, misses, boxes, commands,
+            32 * batches + 48 * commands, base, scopes, effects, edges, nodes, 0, 0]
+
+
+counts = {4: 9, 5: 7}
+fields = 'root row tag order shown title draws measured retired freed'.split()
+pattern = r'S([45]) ' + ''.join(name + r'=(\d+) ' for name in fields) + r'stats=(\d+(?:,\d+)*)'
+for line in log.splitlines():
+    if not re.match(r'^S\d+ ', line) or line.startswith(('S1 ', 'S2 ', 'S3 ')):
+        continue
+    match = re.fullmatch(pattern, line)
+    if not match:
+        sys.exit(f'unknown topology trace: {line}')
+    path, root, row, *actual = map(int, match.groups()[:-1])
+    key = path, root, row
+    if root not in roots or key in observed or row >= counts[path]:
+        sys.exit(f'unknown or duplicate S{path} row: {line}')
+    observed.add(key)
+    actual.extend(map(int, match.groups()[-1].split(',')))
+    expected = structure_work(path, row, root)
+    if actual != expected:
+        sys.exit(f'unexpected S{path} row: {line} expected {expected}')
+for path, count in counts.items():
+    missing = {(path, root, i) for root in roots for i in range(count)} - observed
+    if missing:
+        sys.exit(f'missing or duplicate S{path} rows: {sorted(missing)}')
+    print(f'S{path} passed={count * len(roots)} failed=0 unknown=0')

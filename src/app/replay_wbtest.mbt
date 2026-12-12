@@ -1,5 +1,10 @@
 ///|
-fn fixture(second~ : Bool = false, generation~ : Int32 = 17, width~ : Double = 320, height~ : Double = 480) -> Memory {
+fn fixture(
+  second~ : Bool = false,
+  generation~ : Int32 = 17,
+  width~ : Double = 320,
+  height~ : Double = 480,
+) -> Memory {
   let build = if second { pairs } else { counter }
   let app = mount(build, generation, width, height, 2).unwrap()
   Memory::new(app, (text, size) => {
@@ -64,8 +69,8 @@ test "same journey with both mounted roots and independent digit metrics" {
       assert_eq(app.stat(2), reads)
       assert_eq(app.stat(3), colors)
       assert_eq(app.stat(4), reads)
-      assert_eq(app.stat(5), reads-1)
-      assert_eq(app.stat(6), 1+reads*3)
+      assert_eq(app.stat(5), reads - 1)
+      assert_eq(app.stat(6), 1 + reads * 3)
       assert_true(app.stat(11) > 1)
       assert_eq(app.stat(12), 2)
       assert_true(app.stat(13) > 0)
@@ -124,13 +129,21 @@ test "reject malformed or stale events without sequence gaps or partial writes" 
 ///|
 test "reject damaged candidates before applying any record and recover from old base" {
   for pair in [false, true] {
-    for (actions, faults) in [([Event::Press], view_faults), ([Tint], ink_faults), ([Press, Tint], mixed_faults)] {
+    for
+      (actions, faults) in [
+        ([Event::Press], view_faults),
+        ([Tint], ink_faults),
+        ([Press, Tint], mixed_faults),
+        ([Rebind], structure_faults),
+      ] {
       for fault in faults {
         let host = fixture(second=pair)
         assert_true(host.tick())
         let text = host.views[2].text
         let rect = host.views[2].rect
-        for action in actions { assert_true(host.send(action)) }
+        for action in actions {
+          assert_true(host.send(action))
+        }
         let reached = Ref(false)
         assert_false(
           host.app.flush(host, bytes => {
@@ -147,9 +160,16 @@ test "reject damaged candidates before applying any record and recover from old 
         assert_true(host.tick())
         assert_eq(host.base, 2)
         assert_eq(host.app.stat(10), 2)
-        let expected = if actions[0] is Press { Some(if pair { "12" } else { "1" }) } else { text }
+        let expected = if actions[0] is Press {
+          Some(if pair { "12" } else { "1" })
+        } else {
+          text
+        }
         assert_eq(host.views[2].text, expected)
-        assert_eq(host.views[2].tinted, actions.length() == 2 || actions[0] is Tint)
+        assert_eq(
+          host.views[2].tinted,
+          actions.length() == 2 || actions[0] is Tint,
+        )
         assert_true(host.send(Press))
         assert_true(host.close())
       }
@@ -297,7 +317,13 @@ test "S1 reject, retry with or without input, compare fresh replay and local upd
         assert_eq(app.stat(4), reads)
         assert_eq(app.stat(5), reads - 1)
         assert_eq(app.stat(6), 1 + 3 * reads)
-        let boxes = if second || path[1].0 == 1 || i == 0 { 3 } else if i == 4 { 5 } else { 4 }
+        let boxes = if second || path[1].0 == 1 || i == 0 {
+          3
+        } else if i == 4 {
+          5
+        } else {
+          4
+        }
         assert_eq(app.stat(7), boxes)
         let commands = [5, 7, 7, 8, 9][i]
         assert_eq(app.stat(8), commands)
@@ -307,7 +333,9 @@ test "S1 reject, retry with or without input, compare fresh replay and local upd
         assert_eq(app.stat(15), 0)
         assert_eq(app.stat(16), 0)
         let root = if second { 2 } else { 1 }
-        println("S1 root=\{root} retry=\{path[1].0} row=\{i} value=\{value} base=\{base} freed=\{host.freed}")
+        println(
+          "S1 root=\{root} retry=\{path[1].0} row=\{i} value=\{value} base=\{base} freed=\{host.freed}",
+        )
       }
       assert_true(host.close())
       assert_true(reference.close())
@@ -364,16 +392,32 @@ test "K2 observe event codes, view slots, accepted and rejected command codes" {
     true
   }
   assert_true(host.app.flush(host, submit))
-  for event in [Event::Cancel, Caption("A"), Tint, Press] {
+  for
+    event in [
+      Event::Cancel,
+      Caption("A"),
+      Tint,
+      Press,
+      Rebind,
+      Hide,
+      Show,
+      Reorder,
+      Share,
+      RemoveButton,
+      RemoveLabel,
+    ] {
     let bytes = event.encode(host.app.generation, host.app.sequence + 1)
+    assert_false(host.app.enqueue(damage(bytes, 20, 0)))
     assert_true(host.app.enqueue(bytes))
     events.val = events.val | (1 << word(bytes, 24))
     assert_true(host.app.flush(host, submit))
-  }
-  for slot, _ in host.views {
-    controls.val = controls.val | (1 << slot)
+    for slot, _ in host.views {
+      controls.val = controls.val | (1 << slot)
+    }
   }
   assert_false(partial.val)
   assert_true(host.close())
-  println("K2 events=\{events.val} commands=\{commands.val} controls=\{controls.val} rejected=\{rejected.val}")
+  println(
+    "K2 events=\{events.val} commands=\{commands.val} controls=\{controls.val} rejected=\{rejected.val}",
+  )
 }

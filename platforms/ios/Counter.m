@@ -59,6 +59,7 @@
     CADisplayLink *_pending;
     BOOL _opened;
     BOOL _badRelease;
+    Paragraph *_title;
 }
 
 - (NSDictionary *)paragraphs { return _pool; }
@@ -94,18 +95,36 @@ static int apply(void *context, const BasisBatch *batch) {
     CounterController *owner = (__bridge CounterController *)context;
     Paragraph *next = owner->_pool[@(batch->views[BASIS_LABEL].paragraph)];
     if ((batch->changed & (1u << BASIS_LABEL)) && !next) return 0;
+    Paragraph *title = batch->shared ? (next ?: owner.label.paragraph) : nil;
+    if (batch->shared && !title) return 0;
     if (!owner->_column) {
         owner->_column = [[UIView alloc] init];
+        [owner.view addSubview:owner->_column];
+    }
+    if (batch->label && !owner->_label) {
         owner->_label = [[CounterLabel alloc] init];
         owner->_label.backgroundColor = UIColor.whiteColor;
         owner->_label.isAccessibilityElement = YES;
+        [owner->_column addSubview:owner->_label];
+    }
+    if (batch->button_tag && !owner->_button) {
         owner->_button = [UIButton buttonWithType:UIButtonTypeSystem];
         [owner->_button setTitle:@"Increment" forState:UIControlStateNormal];
         [owner->_button addTarget:owner action:@selector(press) forControlEvents:UIControlEventTouchUpInside];
         [owner->_button addTarget:owner action:@selector(cancel) forControlEvents:UIControlEventTouchCancel];
-        [owner.view addSubview:owner->_column];
-        [owner->_column addSubview:owner->_label];
         [owner->_column addSubview:owner->_button];
+    }
+    if (batch->structure || !owner->_host.base) {
+        owner.button.hidden = batch->hidden;
+        owner.button.tag = batch->button_tag;
+        if (batch->button_tag && batch->label) {
+            UIView *last = batch->reverse ? (UIView *)owner.label : owner.button;
+            if (owner.column.subviews.lastObject != last) [owner.column bringSubviewToFront:last];
+        }
+    }
+    if (title != owner->_title) {
+        owner->_title = title;
+        [owner.button setTitle:(title.text ?: @"Increment") forState:UIControlStateNormal];
     }
     if (batch->changed & (1u << BASIS_COLUMN)) {
         owner.column.frame = rect(batch->views[BASIS_COLUMN]);
@@ -127,6 +146,16 @@ static int apply(void *context, const BasisBatch *batch) {
         owner->_inkWrites++;
         [owner.label setNeedsDisplay];
     }
+    if (!batch->button_tag && owner->_button) {
+        [owner.button removeTarget:owner action:NULL forControlEvents:UIControlEventAllEvents];
+        [owner.button removeFromSuperview];
+        owner->_button = nil;
+    }
+    if (!batch->label && owner->_label) {
+        [owner.label removeFromSuperview];
+        owner.label.paragraph = nil;
+        owner->_label = nil;
+    }
     return 1;
 }
 
@@ -142,7 +171,11 @@ static int apply(void *context, const BasisBatch *batch) {
 }
 
 - (void)dispatchEvent:(BasisEvent)event {
-    if (!basis_send(&_host, event, NULL, 0) || _pending) return;
+    int accepted = event == BASIS_PRESS || event == BASIS_CANCEL
+        ? basis_send_tagged(&_host, _host.generation, _host.sequence + 1,
+                            (uint32_t)_button.tag, event, NULL, 0)
+        : basis_send(&_host, event, NULL, 0);
+    if (!accepted || _pending) return;
     FrameTarget *target = [[FrameTarget alloc] init];
     target.controller = self;
     _pending = [CADisplayLink displayLinkWithTarget:target selector:@selector(tick:)];
@@ -171,6 +204,7 @@ static int apply(void *context, const BasisBatch *batch) {
     [_label removeFromSuperview];
     [_button removeFromSuperview];
     _label.paragraph = nil;
+    _title = nil;
     _column = nil;
     _label = nil;
     _button = nil;

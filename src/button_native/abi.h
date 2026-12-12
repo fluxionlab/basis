@@ -13,12 +13,14 @@ typedef struct {
     BasisShape (*measure)(void *, const uint16_t *, int32_t, double);
     void (*release)(void *, int32_t);
     int (*submit)(void *, const uint8_t *, int32_t);
+    int32_t (*copied)(void);
 } BasisCallbacks;
 
 void basis_install(BasisCallbacks callbacks);
 int32_t basis_shape(moonbit_string_t text, double size);
 double basis_metric(int32_t field);
 void basis_retire(int32_t id);
+int32_t basis_copied(void);
 int32_t basis_submit(moonbit_bytes_t frame, int32_t length);
 
 int32_t basis_mount(int32_t generation, double width, double height, double scale);

@@ -15,7 +15,7 @@ static uint32_t bit(uint32_t id) {
 
 typedef struct {
     uint16_t units[64];
-    int length, live;
+    int length, live, draws;
 } Paragraph;
 
 typedef struct {
@@ -23,6 +23,8 @@ typedef struct {
     int measured, retired, shown, applied, tinted, damaged;
     int candidate, reject, submissions, freed;
     int interrupt, partial;
+    int order, title, allocated;
+    unsigned mounted, created[4], destroyed[4];
     BasisHost *peer;
     Paragraph pool[16];
     BasisView views[4];
@@ -36,7 +38,16 @@ static BasisShape measure(void *context, const uint16_t *text, int32_t length, d
     assert(!basis_tick(&w->host) && !basis_press(&w->host) && !basis_close(&w->host));
     int32_t id = ++w->measured;
     assert(id < 16);
+    for (int i = 1; i < id; ++i) {
+        Paragraph *old = &w->pool[i];
+        if (!old->live && old->length == length &&
+            !memcmp(text, old->units, 2 * (size_t)length)) {
+            id = i;
+            break;
+        }
+    }
     Paragraph *p = &w->pool[id];
+    if (!p->length) w->allocated++;
     p->live = 1;
     p->length = length;
     memcpy(p->units, text, 2 * (size_t)length);
@@ -49,7 +60,8 @@ static BasisShape measure(void *context, const uint16_t *text, int32_t length, d
 }
 
 static void collect(Witness *w, int id) {
-    if (id && id != w->shown && id != w->candidate && !w->pool[id].live) {
+    if (id && id != w->shown && id != w->title && id != w->candidate &&
+        !w->pool[id].draws && !w->pool[id].live) {
         assert(w->pool[id].length);
         w->pool[id].length = 0;
         w->freed++;
@@ -70,13 +82,27 @@ static int apply(void *context, const BasisBatch *batch) {
     if ((batch->changed & (1u << BASIS_LABEL)) &&
         (id <= 0 || id > w->measured || !w->pool[id].live)) return 0;
     assert(!basis_tick(&w->host));
-    if (!w->applied) assert(batch->changed == 14);
-    else assert(batch->changed == 14 || batch->changed == (1u << BASIS_LABEL) ||
-                (!batch->changed && batch->ink_changed));
+    if (!w->applied && !batch->structure) assert(batch->changed == 14);
+    else if (!batch->structure && w->host.label && w->host.button_tag && !w->host.hidden)
+        assert(batch->changed == 14 || batch->changed == (1u << BASIS_LABEL) ||
+               (!batch->changed && batch->ink_changed));
+    if (batch->shared && !id) id = w->shown;
     assert(!w->candidate);
     w->submissions++;
     w->candidate = id;
     int previous = w->shown;
+    if (w->reject == 2) {
+        assert(w->host.button_tag == 7 && batch->button_tag == 11 && batch->structure);
+        assert(!batch->changed && !id);
+        return 0;
+    }
+    if (w->reject == 3) {
+        assert(id == 2 && w->pool[id].live && w->pool[id].units[0] == 'B');
+        assert(previous == 1 && w->title == 1 && !w->pool[1].live && w->pool[1].draws == 2);
+        w->candidate = 0;
+        collect(w, id);
+        return 0;
+    }
     if (w->reject) {
         assert(w->candidate == 2 && w->pool[id].live && batch->ink_changed && batch->tinted);
         assert(previous == 1 && !w->pool[previous].live && w->pool[previous].length);
@@ -127,6 +153,19 @@ static int apply(void *context, const BasisBatch *batch) {
         collect(w, id);
         return 0;
     }
+    // Apply the decoded topology first. The tag is published by basis_commit
+    // only after this callback succeeds.
+    unsigned target = 2u | (batch->label ? 4u : 0u) |
+        (batch->button_tag ? 8u : 0u);
+    for (int slot = 1; slot <= 3; ++slot) {
+        if ((target & bit(slot)) && !(w->mounted & bit(slot))) w->created[slot]++;
+    }
+    w->mounted |= target;
+    w->order = batch->label ? 2 : 0;
+    if (batch->button_tag && !batch->hidden)
+        w->order = batch->reverse ? 32 : w->order * 10 + 3;
+    assert(!(batch->changed & ~w->mounted));
+    if (batch->structure) commands |= bit(BASIS_STRUCTURE);
     if (batch->changed) commands |= bit(BASIS_VIEW);
     if (batch->ink_changed) commands |= bit(BASIS_INK);
     controls |= batch->changed;
@@ -134,6 +173,18 @@ static int apply(void *context, const BasisBatch *batch) {
     for (int slot = 1; slot <= 3; ++slot)
         if (batch->changed & (1u << slot)) w->views[slot] = batch->views[slot];
     if (batch->ink_changed) w->tinted = batch->tinted;
+    w->title = batch->shared ? id : 0;
+    if (!batch->label) {
+        w->shown = 0;
+        w->tinted = 0;
+    }
+    for (int slot = 2; slot <= 3; ++slot) {
+        if ((w->mounted & bit(slot)) && !(target & bit(slot))) {
+            w->destroyed[slot]++;
+            w->views[slot] = (BasisView){0};
+        }
+    }
+    w->mounted = target;
     w->applied++;
     w->candidate = 0;
     collect(w, previous);
@@ -168,9 +219,9 @@ static void start(Witness *w) {
 static void detach(Witness *w) {
     assert(w->retired == w->measured);
     int previous = w->shown;
-    w->shown = 0;
+    w->shown = w->title = 0;
     collect(w, previous);
-    assert(!w->candidate && w->freed == w->measured);
+    assert(!w->candidate && w->freed == w->allocated);
     for (int i = 1; i <= w->measured; i++)
         assert(!w->pool[i].length && !w->pool[i].live);
 }
@@ -374,6 +425,7 @@ static void bad_frame(const int *fault, BasisEvent action, int mixed) {
     assert(basis_tick(&w.host) && w.host.base == 2 && basis_stat(w.host.instance, BASIS_COMMITS) == 2);
     visible(&w, journey[action == BASIS_PRESS ? 2 : 0][BASIS_ROOT]);
     assert(w.tinted == (mixed || action == BASIS_TINT));
+    assert(w.host.button_tag == (action == BASIS_REBIND ? 7u : 3u));
     assert(basis_press(&w.host));
     finish(&w);
 }
@@ -398,7 +450,9 @@ static void borrowed_caption(void) {
 }
 
 static void send_observed(Witness *w, BasisEvent event, const uint16_t *text, int32_t units) {
-    assert(basis_send(&w->host, event, text, units));
+    BasisHost *h = &w->host;
+    assert(!basis_send_tagged(h, h->generation, h->sequence + 1, 0, event, text, units));
+    assert(basis_send(h, event, text, units));
     events |= bit(event);
 }
 
@@ -580,7 +634,269 @@ static void rotate_replay(void) {
     finish(w);
 }
 
+static void trace_structure(const Witness *w, int path, size_t row) {
+    int draws = 0;
+    for (int i = 1; i <= w->measured; ++i) draws += w->pool[i].draws;
+    assert(!w->candidate && w->applied == (int)w->host.base);
+    printf("S%d root=%d row=%zu tag=%u order=%d shown=%d title=%d draws=%d measured=%d retired=%d freed=%d stats=",
+           path, BASIS_ROOT, row, w->host.button_tag, w->order, w->shown, w->title,
+           draws, w->measured, w->retired, w->freed);
+    for (int field = 0; field < BASIS_STAT_COUNT; ++field)
+        printf("%s%d", field ? "," : "", basis_stat(w->host.instance, field));
+    puts("");
+}
+
+static void topology_replay(void) {
+    Witness w, ref;
+    start(&w);
+    start(&ref);
+    BasisHost *h = &w.host;
+    for (size_t i = 0; i < ROWS(topology); ++i) {
+        const int *step = topology[i];
+        int action = step[0];
+        if (action) {
+            BasisEvent event = (BasisEvent)(action < 0 ? -action : action);
+            send_observed(&w, event, NULL, 0);
+            assert(basis_send(&ref.host, event, NULL, 0));
+        }
+        int calls = w.submissions, before = basis_stat(h->instance, BASIS_COMMANDS);
+        w.reject = action < 0 ? 2 : 0;
+        assert(basis_tick(h) == (action >= 0) && basis_tick(&ref.host));
+        assert(w.submissions == calls + !!step[6]);
+        assert(basis_stat(h->instance, BASIS_COMMANDS) == before + step[6]);
+        assert((int)h->button_tag == step[1] && w.order == step[2]);
+        assert((int)h->sequence == step[3] && (int)h->base == step[4]);
+        assert(basis_stat(h->instance, BASIS_NODES) == step[5]);
+        assert(basis_stat(h->instance, BASIS_BUILDS) == 1);
+        assert(w.created[1] == 1 && w.created[2] == 1 && w.created[3] == 1);
+        assert(!w.destroyed[1] && !w.destroyed[2] && w.destroyed[3] == !h->button_tag);
+        assert(!basis_send_tagged(h, h->generation, h->sequence+1, 3, BASIS_PRESS, NULL, 0));
+        assert(!basis_send_tagged(h, h->generation, h->sequence+1, 11, BASIS_PRESS, NULL, 0));
+        assert(!basis_send_tagged(h, ref.host.generation, h->sequence+1, 7, BASIS_PRESS, NULL, 0));
+        assert(!basis_send_tagged(h, h->generation, h->sequence, 7, BASIS_PRESS, NULL, 0));
+        if (w.order == 2) {
+            assert(!basis_press(h));
+            assert(w.views[BASIS_LABEL].y == 222);
+        } else {
+            assert(w.views[BASIS_BUTTON].x == 80 && w.views[BASIS_BUTTON].y == (w.order == 32 ? 194 : 230));
+            assert(w.views[BASIS_LABEL].y == (w.order == 32 ? 250 : 194));
+        }
+        assert(w.order == ref.order && h->hidden == ref.host.hidden);
+        assert(ref.host.button_tag == (action < 0 ? 11 : h->button_tag));
+        Snapshot target = snapshot(&ref);
+        compare(&w, &target);
+        assert(w.tinted == (i >= 7));
+        if (i <= 1) visible(&w, journey[i ? 2 : 0][BASIS_ROOT]);
+        trace_structure(&w, 4, i);
+    }
+    finish(&ref);
+    finish(&w);
+}
+
+static void ownership_replay(void) {
+    Witness w, ref;
+    start(&w);
+    start(&ref);
+    Paragraph *a = &w.pool[1];
+    int length = a->length;
+    const uint16_t b[] = {'B'};
+    for (size_t i = 0; i < ROWS(ownership); ++i) {
+        const int *step = ownership[i];
+        int action = step[0];
+        Witness *hosts[] = {&w, &ref};
+        for (size_t k = 0; k < ROWS(hosts); ++k) {
+            if (action == -4) send_observed(hosts[k], BASIS_CAPTION, b, 1);
+            else if (action == 12) send_observed(hosts[k], BASIS_CAPTION, a->units, length);
+            else send_observed(hosts[k], (BasisEvent)action, NULL, 0);
+        }
+        assert(basis_tick(&ref.host));
+        int calls = w.submissions;
+        w.reject = action < 0 ? 3 : 0;
+        assert(basis_tick(&w.host) == (action >= 0));
+        assert(w.submissions - calls == (i != 2));
+        if (!i) {
+            w.pool[w.shown].draws++;
+            w.pool[w.title].draws++;
+        }
+        assert((int)w.host.base == step[1] && (size_t)w.host.sequence == i+1);
+        assert(w.measured == step[2] && w.retired == step[3] && w.freed == step[4]);
+        assert(w.shown == step[6] && w.title == (step[5] == 2 ? step[6] : 0));
+        assert(a->draws == 2 && a->length == length);
+        assert(a->live == (step[6] == 1 && action >= 0));
+        if (step[5] == 2) visible(&w, journey[step[6] == 4 ? 2 : 0][BASIS_ROOT]);
+        if (action >= 0) {
+            Snapshot expected = snapshot(&ref);
+            expected.views[BASIS_LABEL].paragraph = w.shown;
+            assert(ref.order == w.order && !!ref.title == !!w.title);
+            assert(ref.host.button_tag == w.host.button_tag);
+            compare(&w, &expected);
+        }
+        trace_structure(&w, 5, i);
+    }
+    finish(&ref);
+    assert(w.destroyed[2] == 1 && w.destroyed[3] == 1);
+    assert(basis_close(&w.host) && w.retired == w.measured && !w.candidate);
+    assert(a->draws == 2 && !a->live && a->length);
+    a->draws--;
+    collect(&w, 1);
+    assert(w.freed == 2 && a->length);
+    a->draws--;
+    collect(&w, 1);
+    assert(w.freed == 3 && !a->length);
+    detach(&w);
+}
+
+// Exercise real native measurement at the signed wire boundary.
+typedef struct { int32_t token; int applied, retired; } Boundary;
+
+static BasisShape boundary_measure(void *context, const uint16_t *text, int32_t length, double size) {
+    Boundary *b = context;
+    assert(length && text && size == 36);
+    return (BasisShape){b->token, 20, 36, 20};
+}
+
+static void boundary_release(void *context, int32_t token) {
+    Boundary *b = context;
+    assert(token > 0 && token == b->token && !b->retired);
+    b->retired++;
+}
+
+static int boundary_apply(void *context, const BasisBatch *batch) {
+    Boundary *b = context;
+    assert(batch->views[BASIS_LABEL].paragraph == b->token && b->token > 0);
+    assert(!batch->views[BASIS_COLUMN].paragraph && !batch->views[BASIS_BUTTON].paragraph);
+    b->applied++;
+    return 1;
+}
+
+static void paragraph_limits(void) {
+    const int32_t ids[] = {0, 1, INT32_MAX, INT32_MIN};
+    for (size_t i = 0; i < ROWS(ids); i++) {
+        Boundary b = {.token = ids[i]};
+        BasisHost h = {.context = &b, .measure = boundary_measure, .release = boundary_release,
+                       .apply = boundary_apply};
+        assert(basis_open(&h, 320, 480, 2));
+        assert(basis_tick(&h) == (ids[i] > 0));
+        assert(b.applied == (ids[i] > 0) && h.base == (unsigned)b.applied);
+        assert(!b.retired && basis_close(&h) && b.retired == b.applied);
+    }
+}
+
+static void pool_draw(void) {
+    Witness old, next;
+    start(&old);
+    Paragraph *p = &old.pool[1];
+    uint16_t b = 'B';
+    assert(basis_send(&old.host, BASIS_CAPTION, &b, 1));
+    assert(basis_send(&old.host, BASIS_CAPTION, p->units, p->length));
+    assert(basis_tick(&old.host) && old.host.base == 1 && !old.retired && p->live);
+    p->draws++;
+    assert(basis_send(&old.host, BASIS_SHARE, NULL, 0));
+    assert(basis_send(&old.host, BASIS_REBIND, NULL, 0));
+    assert(basis_send(&old.host, BASIS_HIDE, NULL, 0));
+    assert(basis_tick(&old.host) && !basis_press(&old.host));
+    prepare(&next);
+    assert(basis_replace(&old.host, &next.host, 320, 480, 2));
+    old.shown = old.title = 0;
+    collect(&old, 1);
+    assert(!p->live && p->length && !old.freed);
+    assert(basis_tick(&next.host) && next.host.button_tag == 7 && next.host.hidden);
+    assert(next.shown == 1 && next.title == 1 && next.pool[1].live);
+    assert(next.created[3] == 1 && !next.host.button_framed);
+    assert(basis_send(&next.host, BASIS_SHOW, NULL, 0) && basis_tick(&next.host));
+    assert(next.created[3] == 1 && next.host.button_framed);
+    assert(basis_press(&next.host) && basis_tick(&next.host));
+    visible(&next, journey[2][BASIS_ROOT]);
+    finish(&next);
+    assert(!old.freed && p->length && p->draws == 1);
+    p->draws--;
+    collect(&old, 1);
+    detach(&old);
+}
+
+// Try every damaged variant of a real mixed candidate, including an
+// invalid final record. None may enter apply or publish the new tag.
+static int conflicting(void *context, const uint8_t *bytes, int32_t length) {
+    Witness *w = context;
+    assert(length == 224 && bytes[32] == BASIS_STRUCTURE && bytes[176] == BASIS_INK);
+    assert(bytes[80] == BASIS_VIEW && bytes[128] == BASIS_VIEW);
+    int button = bytes[84] == 7 ? 80 : 128;
+    int label = button == 80 ? 128 : 80;
+    assert(bytes[button+4] == 7 && bytes[label+4] == 2);
+    for (int i = 0; i < 10; ++i) {
+        uint8_t m[224];
+        memcpy(m, bytes, sizeof m);
+        switch (i) {
+        case 0: memcpy(m+80, bytes+32, 48); break;
+        case 1: memcpy(m+128, bytes+80, 48); break;
+        case 2: put(m+button+4, 3); break;
+        case 3: put(m+40, 1); put(m+52, 0); break;
+        case 4: put(m+40, 3); break;
+        case 5: memcpy(m+32, bytes+80, 48); memcpy(m+80, bytes+32, 48); break;
+        case 6: memcpy(m+128, bytes+176, 48); memcpy(m+176, bytes+128, 48); break;
+        case 7: put(m+label+8, 0x80000000u); break;
+        case 8: put(m+184, 2); break;
+        case 9: put(m+220, 1); break;
+        }
+        assert(!basis_commit(context, m, length));
+        assert(w->host.base == 1 && w->host.button_tag == 3 && w->order == 23);
+        assert(!w->tinted && w->applied == 1 && w->submissions == 1);
+        visible(w, journey[0][BASIS_ROOT]);
+        w->damaged++;
+    }
+    assert(basis_commit(context, bytes, length));
+    assert(!basis_commit(context, bytes, length));
+    return 1;
+}
+
+static void mixed_structure(void) {
+    Witness w;
+    start(&w);
+    w.host.submit = conflicting;
+    assert(basis_send(&w.host, BASIS_REBIND, NULL, 0));
+    assert(basis_send(&w.host, BASIS_REORDER, NULL, 0));
+    assert(basis_send(&w.host, BASIS_TINT, NULL, 0));
+    assert(basis_tick(&w.host));
+    assert(w.damaged == 10 && w.host.base == 2 && w.host.button_tag == 7);
+    assert(w.tinted && w.order == 32 && w.views[BASIS_BUTTON].y == 194);
+    finish(&w);
+}
+
+static int copy_across_rebind(void *context, const uint8_t *bytes, int32_t length) {
+    Witness *w = context;
+    BasisHost *h = &w->host;
+    assert(h->button_tag == 3 && basis_press(h));
+    assert(basis_commit(context, bytes, length) && h->button_tag == 7);
+    assert(!basis_send_tagged(h, h->generation, h->sequence+1, 3, BASIS_PRESS, NULL, 0));
+    assert(basis_send(h, BASIS_CANCEL, NULL, 0));
+    return 1;
+}
+
+static void bounded_callback_replay(void) {
+    Witness w;
+    start(&w);
+    BasisHost *h = &w.host;
+    h->submit = copy_across_rebind;
+    assert(basis_send(h, BASIS_REBIND, NULL, 0) && basis_tick(h));
+    assert(h->sequence == 3 && basis_stat(h->instance, BASIS_QUEUED) == 2);
+    uint32_t fields[] = {0x45534142, 1, 32, h->generation, 4, 3, BASIS_PRESS, 0};
+    moonbit_bytes_t event = moonbit_make_bytes_raw(32);
+    for (size_t i = 0; i < ROWS(fields); i++) put(event+4*i, fields[i]);
+    assert(!basis_enqueue(h->instance, event, 32, 1));
+    moonbit_decref(event);
+    h->submit = NULL;
+    assert(basis_tick(h) && h->base == 3 && !basis_stat(h->instance, BASIS_QUEUED));
+    visible(&w, journey[2][BASIS_ROOT]);
+    finish(&w);
+}
+
 int main(void) {
+    bounded_callback_replay();
+    paragraph_limits();
+    pool_draw();
+    mixed_structure();
+    topology_replay();
+    ownership_replay();
     callback_on_first_frame();
     interrupt_replay();
     rotate_replay();
@@ -594,9 +910,10 @@ int main(void) {
     for (size_t i = 0; i < ROWS(view_faults); i++) bad_frame(view_faults[i], BASIS_PRESS, 0);
     for (size_t i = 0; i < ROWS(ink_faults); i++) bad_frame(ink_faults[i], BASIS_TINT, 0);
     for (size_t i = 0; i < ROWS(mixed_faults); i++) bad_frame(mixed_faults[i], BASIS_PRESS, 1);
+    for (size_t i = 0; i < ROWS(structure_faults); i++) bad_frame(structure_faults[i], BASIS_REBIND, 0);
     for (int i = 0; i < 1000; ++i) lifetime();
     printf("K2 events=%u commands=%u controls=%u rejected=%u\n",
            events, commands, controls, rejected);
     printf("C11 root=%d rejected_events=%zu rejected_frames=%zu lifecycle=1000 clean=1\n",
-           BASIS_ROOT, ROWS(event_faults)+1, ROWS(view_faults)+ROWS(ink_faults)+ROWS(mixed_faults));
+           BASIS_ROOT, ROWS(event_faults)+1, ROWS(view_faults)+ROWS(ink_faults)+ROWS(mixed_faults)+ROWS(structure_faults)+10);
 }

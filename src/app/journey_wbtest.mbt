@@ -70,7 +70,7 @@ let ink_faults : Array[(Int32, Int32)] = [
 
 ///|
 /// Valid replacement followed by a malformed final color record.
-let mixed_faults : Array[(Int, Int)] = [
+let mixed_faults : Array[(Int32, Int32)] = [
   (-1, 127),
   (80, 1),
   (84, 3),
@@ -124,4 +124,55 @@ let rotated : Array[(Int32, Int32, Int32, Int32, Int32, Int32, Int32)] = [
   (8, 1, 12, 2, 1, 320, 480),
   (0, 1, 12, 2, 1, 320, 480),
   (1, 2, 14, 3, 2, 320, 480),
+]
+
+///|
+/// S4. Event (negative means reject), tag, visible order, inputs, base,
+/// active layout nodes, command count in this candidate.
+let topology : Array[(Int32, Int32, Int32, Int32, Int32, Int32, Int32)] = [
+  (5, 7, 23, 1, 2, 3, 1),
+  (1, 7, 23, 2, 3, 3, 1),
+  (6, 7, 2, 3, 4, 3, 2),
+  (7, 7, 23, 4, 5, 3, 2),
+  (8, 7, 32, 5, 6, 3, 3),
+  (-5, 7, 32, 6, 6, 3, 1),
+  (9, 0, 2, 7, 7, 2, 2),
+  (3, 0, 2, 8, 8, 2, 1),
+  (0, 0, 2, 8, 8, 2, 0),
+]
+
+///|
+/// S5. Share, reject B, reacquire A, replace and reacquire across a
+/// delayed draw, then delete one user per frame. Action 12 restores the
+/// initial caption. Columns: action, base, measured, retired, freed,
+/// number of display holds, paragraph token.
+let ownership : Array[(Int32, Int32, Int32, Int32, Int32, Int32, Int32)] = [
+  (10, 2, 1, 0, 0, 2, 1),
+  (-4, 2, 2, 1, 0, 2, 1),
+  (12, 2, 3, 2, 1, 2, 1),
+  (1, 3, 4, 3, 1, 2, 4),
+  (12, 4, 5, 4, 2, 2, 1),
+  (9, 5, 5, 4, 2, 1, 1),
+  (11, 6, 5, 5, 2, 0, 0),
+]
+
+///|
+/// A tag-only migration. Corrupt parent, flags, previous and new tags,
+/// mandatory padding and header limits without changing any geometry.
+let structure_faults : Array[(Int32, Int32)] = [
+  (36, 2),
+  (40, 17),
+  (40, 4),
+  (40, 8),
+  (44, 1),
+  (48, 7),
+  (52, 3),
+  (52, 6),
+  (52, -1),
+  (56, 1),
+  (76, 1),
+  (24, -1),
+  (28, -1),
+  (8, -1),
+  (16, -1),
 ]

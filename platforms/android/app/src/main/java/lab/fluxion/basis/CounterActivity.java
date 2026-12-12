@@ -67,6 +67,8 @@ public final class CounterActivity extends Activity {
         FrameLayout column;
         Button button;
         Label label;
+        StaticLayout title;
+        int buttonTag;
         boolean pending, tinted;
         int generation, measured, retired, writes, inks, commits;
 
@@ -80,19 +82,56 @@ public final class CounterActivity extends Activity {
             if (generation == 0 || !tick(generation)) throw new IllegalStateException("Mount failed");
         }
 
-        private void attach() {
-            column = new FrameLayout(screen.getContext());
-            label = new Label(screen.getContext());
-            button = new Button(screen.getContext());
-            button.setText("Increment");
-            button.setOnClickListener(view -> event(1, null));
-            button.setOnTouchListener((view, motion) -> {
-                if (motion.getActionMasked() == MotionEvent.ACTION_CANCEL) event(2, null);
-                return false;
-            });
-            screen.addView(column);
-            column.addView(label);
-            column.addView(button);
+        private void attach(int tag, int flags) {
+            if (column == null) {
+                column = new FrameLayout(screen.getContext());
+                screen.addView(column);
+            }
+            if ((flags & 1) != 0 && label == null) {
+                label = new Label(screen.getContext());
+                column.addView(label);
+            }
+            if (tag != 0 && button == null) {
+                button = new Button(screen.getContext());
+                button.setText("Increment");
+                column.addView(button);
+            }
+            if (tag != 0 && buttonTag != tag) {
+                button.setOnClickListener(view -> {
+                    if (buttonTag == tag && view == button && view.isShown()) event(1, null);
+                });
+                button.setOnTouchListener((view, motion) -> {
+                    if (motion.getActionMasked() == MotionEvent.ACTION_CANCEL &&
+                            buttonTag == tag && view == button && view.isShown()) event(2, null);
+                    return false;
+                });
+            }
+            buttonTag = tag;
+            if (tag != 0) {
+                button.setVisibility((flags & 2) != 0 ? View.GONE : View.VISIBLE);
+                if ((flags & 1) != 0) {
+                    View last = (flags & 4) != 0 ? label : button;
+                    if (column.getChildAt(1) != last) column.bringChildToFront(last);
+                }
+            }
+        }
+
+        private void removeButton() {
+            if (button == null) return;
+            button.setOnClickListener(null);
+            button.setOnTouchListener(null);
+            column.removeView(button);
+            button = null;
+            buttonTag = 0;
+            title = null;
+        }
+
+        private void removeLabel() {
+            if (label == null) return;
+            label.paragraph = null;
+            label.setContentDescription(null);
+            column.removeView(label);
+            label = null;
         }
 
         void event(int kind, String text) {
@@ -141,11 +180,20 @@ public final class CounterActivity extends Activity {
             }
         }
 
-        @Override boolean apply(int changed, int paragraph, int ink, double[] boxes) {
+        @Override boolean apply(int changed, int paragraph, int ink, double[] boxes, int tag, int flags) {
             StaticLayout next = pool.get(paragraph);
             int[] edges = Bounds.pixels(changed, boxes, scale);
             if (edges == null || ((changed & 4) != 0 && next == null)) return false;
-            if (column == null) attach();
+            StaticLayout shared = null;
+            if ((flags & 8) != 0) {
+                shared = next != null ? next : label == null ? null : label.paragraph;
+                if (shared == null) return false;
+            }
+            attach(tag, flags);
+            if (title != shared) {
+                title = shared;
+                if (button != null) button.setText(title == null ? "Increment" : title.getText());
+            }
             if ((changed & 2) != 0) place(column, edges, 0);
             if ((changed & 4) != 0) {
                 place(label, edges, 4);
@@ -161,6 +209,8 @@ public final class CounterActivity extends Activity {
                 label.paragraph.getPaint().setColor(tinted ? Color.BLUE : Color.BLACK);
                 label.invalidate();
             }
+            if (tag == 0) removeButton();
+            if ((flags & 1) == 0) removeLabel();
             commits++;
             return true;
         }
@@ -170,17 +220,10 @@ public final class CounterActivity extends Activity {
             pending = false;
             boolean clean = close(generation);
             generation = 0;
-            if (button != null) {
-                button.setOnClickListener(null);
-                button.setOnTouchListener(null);
-                label.paragraph = null;
-                label.setContentDescription(null);
-                column.removeAllViews();
-                screen.removeView(column);
-                column = null;
-                button = null;
-                label = null;
-            }
+            removeButton();
+            removeLabel();
+            if (column != null) screen.removeView(column);
+            column = null;
             if (!clean || measured != retired || pool.size() != 0)
                 throw new IllegalStateException("Unbalanced teardown");
         }

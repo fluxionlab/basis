@@ -74,8 +74,10 @@ static int apply(void *context, const BasisBatch *batch) {
     jboolean ok = 0;
     if (!(*env)->ExceptionCheck(env)) {
         int ink = batch->ink_changed ? batch->tinted : -1;
+        jint flags = batch->label | batch->hidden << 1 | batch->reverse << 2 | batch->shared << 3;
         ok = (*env)->CallBooleanMethod(env, s->peer, s->apply, (jint)batch->changed,
-                                       batch->views[BASIS_LABEL].paragraph, ink, boxes);
+                                       batch->views[BASIS_LABEL].paragraph, ink, boxes,
+                                       (jint)batch->button_tag, flags);
     }
     (*env)->DeleteLocalRef(env, boxes);
     return !(*env)->ExceptionCheck(env) && ok;
@@ -90,7 +92,7 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_Native_open(
     if (!cls) return 0;
     scope.measure = (*env)->GetMethodID(env, cls, "measure", "(Ljava/lang/String;D)[D");
     if (scope.measure) scope.retire = (*env)->GetMethodID(env, cls, "retire", "(I)V");
-    if (scope.retire) scope.apply = (*env)->GetMethodID(env, cls, "apply", "(III[D)Z");
+    if (scope.retire) scope.apply = (*env)->GetMethodID(env, cls, "apply", "(III[DII)Z");
     (*env)->DeleteLocalRef(env, cls);
     if (!scope.measure || !scope.retire || !scope.apply) return 0;
     Session *s = calloc(1, sizeof *s);

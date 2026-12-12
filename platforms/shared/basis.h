@@ -4,8 +4,10 @@
 
 // Slot 1 owns slots 2 and 3. Only read slots whose bit is set in changed.
 typedef enum BasisSlot { BASIS_COLUMN = 1, BASIS_LABEL = 2, BASIS_BUTTON = 3 } BasisSlot;
-typedef enum BasisEvent { BASIS_PRESS = 1, BASIS_CANCEL, BASIS_TINT, BASIS_CAPTION } BasisEvent;
-typedef enum BasisCommand { BASIS_VIEW = 1, BASIS_INK } BasisCommand;
+typedef enum BasisEvent { BASIS_PRESS = 1, BASIS_CANCEL, BASIS_TINT, BASIS_CAPTION,
+    BASIS_REBIND, BASIS_HIDE, BASIS_SHOW, BASIS_REORDER, BASIS_REMOVEBUTTON, BASIS_SHARE,
+    BASIS_REMOVELABEL } BasisEvent;
+typedef enum BasisCommand { BASIS_VIEW = 1, BASIS_INK, BASIS_STRUCTURE } BasisCommand;
 enum {
     BASIS_BUILDS, BASIS_INPUTS, BASIS_TEXT_READS, BASIS_COLOR_READS, BASIS_SOLVES,
     BASIS_HITS, BASIS_MISSES, BASIS_BOXES, BASIS_COMMANDS, BASIS_BYTES, BASIS_COMMITS,
@@ -17,6 +19,9 @@ typedef struct {
     int32_t paragraph;
 } BasisView;
 typedef struct {
+    // The resulting topology is valid even for a pure property update.
+    uint32_t button_tag;
+    int structure, label, hidden, reverse, shared;
     uint32_t changed;
     int ink_changed, tinted;
     BasisView views[4];
@@ -33,6 +38,8 @@ typedef struct BasisHost {
     int (*submit)(void *, const uint8_t *, int32_t);
     int32_t instance;
     uint32_t generation, sequence, base;
+    uint32_t button_tag;
+    int label, hidden, reverse, shared, button_framed;
     struct BasisHost *next;
 } BasisHost;
 
@@ -44,7 +51,10 @@ int basis_open(BasisHost *host, double width, double height, double scale);
 int basis_replace(BasisHost *old, BasisHost *next, double width, double height, double scale);
 int basis_viewport(BasisHost *host, double width, double height, double scale);
 int basis_press(BasisHost *host);
-// Delayed callbacks must provide their captured generation and sequence.
+// Delayed control callbacks must include the captured slot generation.
+// basis_send_from is for an immediate event with a checked host and sequence.
+int basis_send_tagged(BasisHost *host, uint32_t generation, uint32_t sequence,
+                      uint32_t tag, BasisEvent kind, const uint16_t *text, int32_t units);
 int basis_send_from(BasisHost *host, uint32_t generation, uint32_t sequence,
                     BasisEvent kind, const uint16_t *text, int32_t units);
 int basis_send(BasisHost *host, BasisEvent kind, const uint16_t *text, int32_t units);

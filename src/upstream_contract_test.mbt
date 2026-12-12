@@ -301,3 +301,22 @@ test "queued list insertions attach layout, scene and input to the row owner" {
   router.dispose()
   scene.dispose()
 }
+
+///|
+test "A to B to A cancels the first pending scene retirement before drain" {
+  let rt = @delta.Runtime::new()
+  let scene = @locus.scene_graph(rt)
+  let node = scene.create_node()
+  let a = @locus.ShapedTextId::from_raw(1)
+  let b = @locus.ShapedTextId::from_raw(2147483647)
+  assert_true(scene.set_shaped_text(node, a))
+  assert_true(scene.set_shaped_text(node, b))
+  assert_eq(scene.diagnostics().pending_retired_shaped_texts, 1)
+  assert_true(scene.set_shaped_text(node, a))
+  assert_eq(scene.shaped_text(node), Some(a))
+  assert_eq(scene.drain_retired_shaped_texts(), [b])
+  scene.dispose()
+  assert_eq(scene.drain_retired_shaped_texts(), [a])
+  assert_true(scene.diagnostics().is_strictly_clean())
+  assert_true(rt.diagnostics().is_clean())
+}

@@ -13,6 +13,9 @@ extern "C" fn retire(id : Int32) -> Unit = "basis_retire"
 extern "C" fn submit(frame : Bytes, length : Int32) -> Int32 = "basis_submit"
 
 ///|
+extern "C" fn copied() -> Int32 = "basis_copied"
+
+///|
 priv struct NativeMeasure {
   mut failed : Bool
 }
@@ -89,7 +92,7 @@ pub fn flush(instance : Int32) -> Int32 {
   let measure = NativeMeasure::{ failed: false, }
   if app.flush(measure, bytes => {
       !measure.failed && submit(bytes, bytes.length()) == 1
-    }) {
+    }, copied~) {
     1
   } else {
     0
