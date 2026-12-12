@@ -102,6 +102,7 @@ pub fn mount(
     }
     Some({
       parent,
+      window: component.window.map(EditorWindow::new),
       cursor: [],
       branch: None,
       branch_dirty: false,
@@ -645,6 +646,10 @@ pub fn App::dispose(self : App, measure : &@layout.TextMeasurer) -> Bool {
     list.events.clear()
     list.rows.clear()
     list.cursor.clear()
+    if list.window is Some(window) {
+      window.index.clear()
+      window.gaps.clear()
+    }
     list.branch = None
     list.branch_dirty = false
     list.write_queued = false

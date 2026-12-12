@@ -1,6 +1,7 @@
 ///|
 /// A column of editors or a read-only label and system action.
 pub struct Column {
+  priv mut window : ((Int32) -> (Double, Double), Int32)?
   priv mut editors : @delta.RxList[EditorItem]?
   priv mut read : () -> String
   priv mut press : () -> Unit
@@ -8,7 +9,7 @@ pub struct Column {
 
 ///|
 pub fn column() -> Column {
-  { editors: None, read: () => "", press: () => (), }
+  { window: None, editors: None, read: () => "", press: () => (), }
 }
 
 ///|

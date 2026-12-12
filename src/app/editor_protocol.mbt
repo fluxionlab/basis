@@ -41,6 +41,7 @@ fn Editing::valid(self : Editing) -> Bool {
 pub(all) enum EditorEvent {
   Snapshot(Int32, Editing)
   Move(Int32, Int32)
+  Scroll(Double)
 }
 
 ///|
@@ -55,6 +56,7 @@ pub fn EditorEvent::encode(
     Snapshot(tag, edit) =>
       (1, tag, edit.text.length(), 56 + 2 * edit.text.length())
     Move(tag, to) => (2, tag, to, 32)
+    Scroll(_) => (3, 0, 0, 40)
   }
   let _ = out
     ..write_int_le(0x45534142)
@@ -67,6 +69,9 @@ pub fn EditorEvent::encode(
     ..write_int_le(arg)
   if self is Snapshot(_, edit) {
     write_edit(out, edit)
+  }
+  if self is Scroll(offset) {
+    out.write_double_le(offset)
   }
   out.to_bytes()
 }
@@ -135,6 +140,11 @@ fn editor_event(
       read_edit(bytes, 32, arg) is Some(edit) &&
       edit.version > 0 => Some(Snapshot(tag, edit))
     2 if bytes.length() == 32 => Some(Move(tag, arg))
+    3 if bytes.length() == 40 && tag == 0 && arg == 0 => {
+      let offset = number(bytes, 32)
+      guard offset >= 0 && offset.is_finite() else { return None }
+      Some(Scroll(offset))
+    }
     _ => None
   }
 }
@@ -151,6 +161,7 @@ priv enum EditorCommand {
   Order(Array[(Int32, Int32)])
   Box(Int32, EditorBox)
   Value(Int32, Editing)
+  Window(Int32, Double)
 }
 
 ///|
@@ -182,6 +193,16 @@ fn editor_frame(
           ..write_double_le(box.rect.height())
           ..write_double_le(box.content.width())
           ..write_double_le(box.content.height())
+      }
+      // An explicit correction carries the last consumed event sequence.
+      // Ordinary scrolling never writes an offset back into the host.
+      Window(sequence, offset) => {
+        let _ = body
+          ..write_int_le(4)
+          ..write_int_le(24)
+          ..write_int_le(sequence)
+          ..write_int_le(0)
+          ..write_double_le(offset)
       }
       Value(tag, edit) => {
         let units = edit.text.length()

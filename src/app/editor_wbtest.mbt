@@ -340,3 +340,11 @@ let handover : Array[(Int32, Int32)] = [
   (4, 0),
   (0, 4),
 ]
+
+///|
+/// W1 actions in half-points. -1 ticks without input, -2 delivers a stale
+/// callback to the first incarnation of key 1 immediately after it leaves.
+let w1 : Array[Int32] = [-1, -1, 96, 122, 965, -2, 122, 0]
+
+///|
+let window_sizes : Array[Int32] = [32, 1000, 10000]

@@ -12,6 +12,7 @@ pub fn Column::editors(
   self : Column,
   items : @delta.RxList[EditorItem],
 ) -> Unit {
+  self.window = None
   self.editors = Some(items)
 }
 
@@ -50,6 +51,7 @@ priv struct EditorSupply {
 
 ///|
 priv struct EditorList {
+  window : EditorWindow?
   source : @delta.RxList[EditorItem]
   parent : @delta.OwnerScope
   // Delta patches refer to the producer's array, even after rejecting
@@ -87,15 +89,13 @@ fn EditorList::mount_row(
   self : EditorList,
   app : App,
   item : EditorItem,
+  style : @layout.BoxStyle,
 ) -> EditorRow? {
   guard self.mounts < 2147483647 &&
     app.rt.try_create_child_scope(owner=self.parent) is Some(owner) else {
     return None
   }
   let tag = self.mounts + 1
-  let style = @layout.block_style()
-    .with_height(@layout.px(48.0))
-    .with_flex_shrink(0.0)
   let node = app.tree.create_node(owner~, style~, user_tag=tag.to_uint64())
   guard app.tree.is_alive(node) else {
     owner.dispose()
@@ -127,6 +127,10 @@ fn EditorList::mount_row(
   let disposals = self.disposals
   owner.on_cleanup(() => disposals.val += 1)
   self.mounts = tag
+  if self.window is Some(window) {
+    window.peak_rows = window.peak_rows.max(tag - self.disposals.val)
+    window.peak_nodes = window.peak_nodes.max(app.tree.node_count())
+  }
   Some({
     key: item.key,
     input: item.text,
@@ -158,18 +162,17 @@ fn EditorList::attach(self : EditorList, app : App) -> Bool {
   guard self.source.is_alive() &&
     !self.source.is_readonly() &&
     physical_equal(self.source.runtime(), app.rt) &&
-    self.source.peek_length() <= MAX_ROWS else {
+    (self.window is Some(_) || self.source.peek_length() <= MAX_ROWS) else {
     return false
   }
   self.cursor = self.source.peek_array().map(self.supplier())
-  guard valid_items(self.cursor) else { return false }
   let root = app.tree.create_node(
     owner=app.owner,
     style=editor_style(app.width, app.height),
   )
   guard app.tree.is_alive(root) else { return false }
   app.nodes.push(root)
-  guard self.reconcile(app, self.cursor) else { return false }
+  guard self.project(app) else { return false }
   // Capture only the inbox. The subscription must not retain its owner.
   let patches = self.patches
   app.owner
@@ -196,13 +199,19 @@ fn EditorList::enqueue(
   }
   let source = if deferred { self.before } else { self.confirmed }
   let tag = match event {
+    Scroll(_) => {
+      guard self.window is Some(_) && app.base > 0 else { return false }
+      0
+    }
     Snapshot(tag, _) => tag
     Move(tag, to) => {
       guard to >= 0 && to < source.length() else { return false }
       tag
     }
   }
-  guard source.iter().any(pair => pair.1 == tag) else { return false }
+  guard event is Scroll(_) || source.iter().any(pair => pair.1 == tag) else {
+    return false
+  }
   if deferred {
     app.copied -= 1
   }
@@ -216,9 +225,16 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
   // An event names an incarnation, not a key or an array position. Keep
   // the highest native revision per tag until membership is final.
   let snapshots : Map[Int32, Editing] = Map([])
+  let mut scroll = false
   app.rt.batch(() => {
     for event in self.events {
       match event {
+        Scroll(offset) => {
+          let window = self.window.unwrap()
+          window.reported = offset
+          window.offset = offset
+          scroll = true
+        }
         Move(tag, to) =>
           for i in 0..<self.source.peek_length() {
             if self.source.peek_at(i) is Some(item) &&
@@ -274,6 +290,10 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
   }
   if self.patches.is_empty() && self.branch_dirty {
     ok = self.project(app)
+  } else if self.patches.is_empty() &&
+    self.window is Some(window) &&
+    (scroll || window.viewport != app.height) {
+    ok = self.slide(app, window)
   }
   // A duplicate alone is a refused input, not a rejected host submission.
   // If other callbacks made valid changes, still schedule those for retry.
@@ -306,7 +326,6 @@ pub fn App::editor_branch(self : App, item : EditorItem?) -> Bool {
 
 ///|
 fn valid_items(items : Array[EditorSupply]) -> Bool {
-  guard items.length() <= MAX_ROWS else { return false }
   let keys : Map[Int32, Bool] = Map([])
   for supply in items {
     let item = supply.item
@@ -322,13 +341,22 @@ fn valid_items(items : Array[EditorSupply]) -> Bool {
 
 ///|
 fn EditorList::project(self : EditorList, app : App) -> Bool {
-  let items = self.cursor.copy()
+  let items = if self.branch is Some(_) {
+    self.cursor.copy()
+  } else {
+    self.cursor
+  }
   if self.branch is Some(item) {
     items.push(item)
   }
-  guard valid_items(items) else {
+  guard (self.window is Some(_) || items.length() <= MAX_ROWS) &&
+    valid_items(items) else {
     self.refused += 1
     return false
+  }
+  if self.window is Some(window) {
+    guard window.index_items(items) else { return false }
+    return self.slide(app, window)
   }
   self.reconcile(app, items)
 }
@@ -344,7 +372,9 @@ fn EditorList::reconcile(
 ) -> Bool {
   let existing : Map[Int32, EditorRow] = Map([])
   for row in self.rows {
-    existing[row.key] = row
+    if row.owner.is_alive() {
+      existing[row.key] = row
+    }
   }
   let next : Array[EditorRow] = []
   let fresh : Array[EditorRow] = []
@@ -354,23 +384,44 @@ fn EditorList::reconcile(
       row.owner.dispose()
     }
   })
-  for supply in items {
+  for i, supply in items {
     let item = supply.item
+    let style = match self.window {
+      None =>
+        @layout.block_style()
+        .with_height(@layout.px(48.0))
+        .with_flex_shrink(0.0)
+      Some(window) => window.style(i)
+    }
     if existing.get(item.key) is Some(row) {
+      if self.window is Some(_) && app.tree.style(row.node) != Some(style) {
+        guard app.tree.set_style(row.node, style) else { return false }
+        app.dirty = true
+      }
       next.push(row)
       existing.remove(item.key)
     } else {
-      guard self.mount_row(app, item) is Some(row) else { return false }
+      guard self.mount_row(app, item, style) is Some(row) else { return false }
       next.push(row)
       fresh.push(row)
     }
   }
-  if next.map(r => r.tag) != self.rows.map(r => r.tag) {
-    guard app.tree.set_children(app.nodes[0], next.map(r => r.node)) else {
+  if next.map(r => r.tag) != self.rows.map(r => r.tag) || self.window is Some(_) {
+    let nodes = match self.window {
+      None => next.map(r => r.node)
+      Some(window) => {
+        guard window.children(app, next) is Some(nodes) else { return false }
+        nodes
+      }
+    }
+    guard app.tree.children(app.nodes[0]) == nodes ||
+      app.tree.set_children(app.nodes[0], nodes) else {
       return false
     }
     self.rows = next
-    app.dirty = true
+    app.dirty = app.dirty ||
+      self.window is None ||
+      app.tree.is_dirty(app.nodes[0])
   }
   installed = true
   for _, row in existing {
@@ -535,6 +586,11 @@ fn EditorList::flush(
       if patch is Remove(node_id~, ..) && !app.tree.is_alive(node_id) {
         continue
       }
+      if patch is Upsert(node_id~, user_tag=0UL, ..) &&
+        self.window is Some(window) &&
+        window.gaps.contains(node_id) {
+        continue
+      }
       guard patch is Upsert(node_id~, user_tag~, frame~) &&
         (
           (user_tag == 0UL && node_id == app.nodes[0]) ||
@@ -566,6 +622,10 @@ fn EditorList::flush(
       commands.push(Value(row.tag, row.bound.val))
     }
   }
+  if self.window is Some(window) &&
+    (app.base == 0 || window.reported != window.offset) {
+    commands.push(Window(app.sequence, window.offset))
+  }
   self.retry = false
   if commands.is_empty() {
     return true
@@ -596,6 +656,7 @@ fn EditorList::flush(
             row.shown = Some(edit)
           }
         }
+      Window(_, offset) => self.window.unwrap().reported = offset
       Order(_) => ()
     }
   }
@@ -630,6 +691,7 @@ fn EditorList::stat(self : EditorList, app : App, field : Int32) -> Int32 {
     31 => self.frames.length()
     32 => self.shown.length()
     33 => self.rows.filter(r => r.pending is Some(_)).length()
+    _ if field < 1000 && self.window is Some(window) => window.stat(field)
     _ if field >= 1000 => {
       let index = (field - 1000) / 512
       guard index < self.rows.length() else { return -1 }

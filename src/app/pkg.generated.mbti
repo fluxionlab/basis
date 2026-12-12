@@ -41,6 +41,7 @@ pub struct Column {
 pub fn Column::button(Self, () -> Unit) -> Unit
 pub fn Column::editors(Self, @list.RxList[EditorItem]) -> Unit
 pub fn Column::text(Self, () -> String) -> Unit
+pub fn Column::windowed_editors(Self, @list.RxList[EditorItem], (Int32) -> (Double, Double), prefetch? : Int32) -> Unit
 
 #derive(Eq)
 pub(all) struct Editing {
@@ -56,6 +57,7 @@ pub(all) struct Editing {
 pub(all) enum EditorEvent {
   Snapshot(Int32, Editing)
   Move(Int32, Int32)
+  Scroll(Double)
 }
 pub fn EditorEvent::encode(Self, Int32, Int32) -> Bytes
 
@@ -86,8 +88,10 @@ pub struct Memory {
 pub fn Memory::begin_draw(Self, Int32) -> (() -> Bool)?
 pub fn Memory::close(Self) -> Bool
 pub fn Memory::edit(Self, EditorEvent) -> Bool
+pub fn Memory::editor_allocations(Self) -> (Int32, Int32)
 pub fn Memory::editor_at(Self, Int32) -> MemoryEditor?
 pub fn Memory::editor_changes(Self) -> (Int32, Int32)
+pub fn Memory::editor_offset(Self) -> Double?
 pub fn Memory::editor_work(Self) -> (Int32, Int32)
 pub fn Memory::is_drained(Self) -> Bool
 pub fn Memory::new(App, (String, Double) -> (Double, Double, Double)) -> Self
@@ -98,8 +102,8 @@ pub fn Memory::tick(Self) -> Bool
 pub fn Memory::view(Self, Int32) -> MemoryView?
 
 pub struct MemoryEditor {
-  key : Int32
-  tag : Int32
+  mut key : Int32
+  mut tag : Int32
   mut edit : Editing
   // private fields
 }

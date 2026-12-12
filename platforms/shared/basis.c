@@ -121,6 +121,7 @@ int basis_commit(void *context, const uint8_t *bytes, int32_t length) {
         submitted = 1;
         if (!running->apply_editors(context, &candidate)) return 0;
         running->editors = candidate.order;
+        if (candidate.correct_offset) running->windowed = 1;
         running->base++;
         published = 1;
         return 1;
@@ -152,6 +153,7 @@ static int available(BasisHost *host) {
 
 static void reset_topology(BasisHost *host) {
     host->editors = (EditorOrder){0};
+    host->windowed = 0;
     host->button_tag = BASIS_BUTTON;
     host->label = 1;
     host->hidden = host->reverse = host->shared = host->button_framed = 0;
@@ -285,6 +287,7 @@ int editor_send(BasisHost *host, uint32_t source, int32_t tag, EditorEvent kind,
     case EDITOR_SNAPSHOT:
         if (!editor_valid(value) || !value->version || destination) return 0;
         break;
+    case EDITOR_SCROLL: return 0; // use editor_scroll for binary64 offsets
     case EDITOR_MOVE:
         if (value || destination < 0 || destination >= host->editors.count) return 0;
         break;
@@ -304,6 +307,20 @@ int editor_send(BasisHost *host, uint32_t source, int32_t tag, EditorEvent kind,
         event[57 + 2*i] = (uint8_t)(value->text[i] >> 8);
     }
     return deliver(host, event, length);
+}
+
+int editor_scroll(BasisHost *host, uint32_t source, double offset) {
+    if (!host || !*lookup(host) || !host->apply_editors || !host->windowed ||
+        source != host->generation || !host->base || host->sequence == INT32_MAX ||
+        (running && !submitting) || !isfinite(offset) || offset < 0) return 0;
+    uint64_t bits;
+    memcpy(&bits, &offset, sizeof bits);
+    uint32_t fields[] = {0x45534142, 2, 40, source, host->sequence + 1,
+        0, EDITOR_SCROLL, 0, (uint32_t)bits, (uint32_t)(bits >> 32)};
+    uint8_t event[40];
+    for (unsigned i = 0; i < sizeof event; ++i)
+        event[i] = (uint8_t)(fields[i/4] >> (8*(i%4)));
+    return deliver(host, event, sizeof event);
 }
 
 int basis_tick(BasisHost *host) {
@@ -330,6 +347,7 @@ int basis_close(BasisHost *host) {
     *lookup(host) = host->next;
     host->next = NULL;
     host->editors = (EditorOrder){0};
+    host->windowed = 0;
     host->generation = 0;
     return clean;
 }

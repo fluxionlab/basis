@@ -4,10 +4,10 @@
 #include <string.h>
 
 // Version 2 under the common event and frame headers. UI-thread calls only.
-// Bounded, fully mounted lists. All string lengths and ranges are UTF-16.
+// Bounded active controls. All string lengths and ranges are UTF-16.
 enum { EDITOR_ROWS = 64, EDITOR_UNITS = 256 };
-typedef enum EditorEvent { EDITOR_SNAPSHOT = 1, EDITOR_MOVE } EditorEvent;
-typedef enum EditorCommand { EDITOR_ORDER = 1, EDITOR_BOX, EDITOR_VALUE } EditorCommand;
+typedef enum EditorEvent { EDITOR_SNAPSHOT = 1, EDITOR_MOVE, EDITOR_SCROLL } EditorEvent;
+typedef enum EditorCommand { EDITOR_ORDER = 1, EDITOR_BOX, EDITOR_VALUE, EDITOR_WINDOW } EditorCommand;
 typedef struct {
     int32_t version, start, end, marked_start, marked_end, focused, units;
     uint16_t text[EDITOR_UNITS];
@@ -32,6 +32,11 @@ typedef struct {
     EditorOrder order;
     int reordered;
     EditorBox column;
+    // Only present on installation or explicit anchor correction. Do not
+    // set a system offset on ordinary scroll frames.
+    int correct_offset;
+    uint32_t offset_sequence;
+    double offset;
     // Changes indexed by position in the resulting order. Identify the
     // control by order.rows[i].tag, never by the position itself.
     EditorChange changes[EDITOR_ROWS];
@@ -57,6 +62,7 @@ static inline int editor_value_applies(const EditorChange *change, const EditorV
 struct BasisHost;
 int editor_decode(const struct BasisHost *, const uint8_t *, int32_t, EditorBatch *);
 int editor_valid(const EditorValue *);
+int editor_scroll(struct BasisHost *, uint32_t generation, double offset);
 // Pass the generation and incarnation captured by the native control.
 // Snapshot accepts a value, move accepts a zero-based destination instead.
 int editor_send(struct BasisHost *, uint32_t generation, int32_t tag, EditorEvent,
@@ -70,6 +76,8 @@ enum {
     EDITOR_SPLICES, EDITOR_SETS, EDITOR_REPLACES, EDITOR_CLEARS, EDITOR_REFUSED,
     EDITOR_DISPOSALS, EDITOR_PARENT_EMPTY, EDITOR_FRAMES, EDITOR_SHOWN,
     EDITOR_PENDING_WRITES, EDITOR_STATS,
+    EDITOR_INDEXED = EDITOR_STATS, EDITOR_PROBES, EDITOR_PROJECTED, EDITOR_PEAK_ROWS,
+    EDITOR_PEAK_NODES, EDITOR_GAPS, EDITOR_FIRST, EDITOR_WINDOW_STATS,
     EDITOR_ROW = 1000, EDITOR_STRIDE = 512
 };
 enum {

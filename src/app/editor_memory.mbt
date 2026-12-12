@@ -1,7 +1,7 @@
 ///|
 pub struct MemoryEditor {
-  key : Int32
-  tag : Int32
+  mut key : Int32
+  mut tag : Int32
   mut edit : Editing
   priv mut box : EditorBox
 }
@@ -27,6 +27,9 @@ pub fn Memory::edit(self : Memory, event : EditorEvent) -> Bool {
     self.app.enqueue(event.encode(self.generation, self.app.sequence + 1)) else {
     return false
   }
+  if event is Scroll(offset) {
+    self.offset = Some(offset)
+  }
   if event is Snapshot(tag, value) &&
     self.editors.get(tag) is Some(view) &&
     value.version > view.edit.version {
@@ -44,7 +47,8 @@ fn Memory::apply_editors(
   accept : () -> Bool,
 ) -> Bool {
   let count = word(bytes, 24)
-  guard count > 0 && count <= 2 * MAX_ROWS + 2 else { return false }
+  let mut correction : Double? = None
+  guard count > 0 && count <= 2 * MAX_ROWS + 3 else { return false }
   let mut order = self.order
   let keys : Map[Int32, Int32] = Map([])
   let boxes : Map[Int32, EditorBox] = Map([])
@@ -75,6 +79,17 @@ fn Memory::apply_editors(
         order.push(tag)
         keys[tag] = key
       }
+    } else if op == 4 {
+      guard size == 24 &&
+        i == count - 1 &&
+        (self.base == 0 || self.offset is Some(_)) &&
+        word(bytes, pos + 8) == self.app.sequence &&
+        word(bytes, pos + 12) == 0 else {
+        return false
+      }
+      let offset = number(bytes, pos + 16)
+      guard offset.is_finite() && offset >= 0 else { return false }
+      correction = Some(offset)
     } else {
       guard size >= 16 else { return false }
       let tag = word(bytes, pos + 8)
@@ -132,7 +147,20 @@ fn Memory::apply_editors(
       return false
     }
   }
+  let sequence = self.app.sequence
   guard accept() else { return false }
+  if correction is Some(_) && sequence == self.app.sequence {
+    self.offset = correction
+  }
+  let recycled : Array[MemoryEditor] = []
+  for tag in self.order {
+    if !order.contains(tag) {
+      if self.offset is Some(_) {
+        recycled.push(self.editors[tag])
+      }
+      self.editors.remove(tag)
+    }
+  }
   if boxes.get(0) is Some(box) {
     self.column = Some(box)
     self.editor_layouts += 1
@@ -159,19 +187,25 @@ fn Memory::apply_editors(
         self.editor_writes += 1
       }
     } else {
-      self.editors[tag] = {
-        tag,
-        key: keys[tag],
-        box: boxes[tag],
-        edit: values[tag],
+      if recycled.pop() is Some(view) {
+        view.tag = tag
+        view.key = keys[tag]
+        view.box = boxes[tag]
+        view.edit = values[tag]
+        self.editors[tag] = view
+        self.editor_reused += 1
+      } else {
+        self.editors[tag] = {
+          tag,
+          key: keys[tag],
+          box: boxes[tag],
+          edit: values[tag],
+        }
+        self.editor_created += 1
+        self.editor_peak = self.editor_peak.max(self.editors.length())
       }
       self.editor_layouts += 1
       self.editor_writes += 1
-    }
-  }
-  for tag in self.order {
-    if !order.contains(tag) {
-      self.editors.remove(tag)
     }
   }
   self.order = order
@@ -190,4 +224,16 @@ pub fn Memory::editor_work(self : Memory) -> (Int32, Int32) {
 /// Text and selection are counted independently, with no event echo.
 pub fn Memory::editor_changes(self : Memory) -> (Int32, Int32) {
   (self.text_changes, self.selection_changes)
+}
+
+///|
+/// Cumulative control allocations and in-place rebindings.
+pub fn Memory::editor_allocations(self : Memory) -> (Int32, Int32) {
+  (self.editor_created, self.editor_reused)
+}
+
+///|
+/// Applied logical scroll position, or None for a fully mounted column.
+pub fn Memory::editor_offset(self : Memory) -> Double? {
+  self.offset
 }

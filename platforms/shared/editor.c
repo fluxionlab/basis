@@ -72,7 +72,7 @@ int editor_decode(const BasisHost *host, const uint8_t *p, int32_t length, Edito
         word(p+8) != (uint32_t)length || word(p+12) != host->generation ||
         word(p+16) != host->base + 1 || word(p+20) != host->base || word(p+28) != 32) return 0;
     uint32_t count = word(p+24);
-    if (!count || count > 2 * EDITOR_ROWS + 2) return 0;
+    if (!count || count > 2 * EDITOR_ROWS + 3) return 0;
     memset(out, 0, sizeof *out);
     out->order = host->editors;
     int wrote = 0;
@@ -92,6 +92,14 @@ int editor_decode(const BasisHost *host, const uint8_t *p, int32_t length, Edito
         case EDITOR_BOX:
             if (wrote || (tag && index < 0) ||
                 !decode_box(tag ? &out->changes[index].box : &out->column, p, size)) return 0;
+            break;
+        case EDITOR_WINDOW:
+            if (size != 24 || i + 1 != count || (host->base && !host->windowed) ||
+                word(p+8) != host->sequence || word(p+12)) return 0;
+            out->offset = number(p+16);
+            if (out->offset < 0 || !isfinite(out->offset)) return 0;
+            out->offset_sequence = word(p+8);
+            out->correct_offset = 1;
             break;
         case EDITOR_VALUE:
             if (index < 0 || !decode_value(&out->changes[index], p, size)) return 0;

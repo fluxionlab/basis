@@ -9,6 +9,15 @@ fn editor_fixture_root(rt : @delta.Runtime, mode : Int32) -> Column {
     1 => column()..editors(@delta.rx_list(rt, [a]))
     2 => column()..editors(@delta.rx_list(rt, [a, b, b]))
     3 => column()..editors(@delta.rx_list(rt, []))
+    32 | 1000 | 10000 => {
+      let items = @delta.rx_list(
+        rt,
+        Array::makei(mode, i => EditorItem::{ key: i + 1, text: "", }),
+      )
+      column()..windowed_editors(items, key => {
+        (320.0, if key % 2 == 1 { 48.0 } else { 48.5 })
+      })
+    }
     _ => abort("unknown editor fixture")
   }
 }
@@ -21,6 +30,7 @@ fn editor_fixture_action(app : App, action : Int32) -> Bool {
   let e : EditorItem = { key: 69, text: "E", }
   let z : EditorItem = { key: 90, text: "Z", }
   match action {
+    90 => return check_window_layout(app, list)
     5 => items.set(1, { key: 65, text: "甲", })
     6 => items.set(0, b)
     7 => return app.editor_branch(Some(z))
@@ -158,4 +168,82 @@ fn editor_fixture_action(app : App, action : Int32) -> Bool {
     _ => return false
   }
   true
+}
+
+///|
+/// Inspect the authoritative committed layout and both sides of the frame
+/// mapping inside either replay. A separate full tree is a small-list oracle.
+fn check_window_layout(app : App, list : EditorList) -> Bool {
+  let window = list.window.unwrap()
+  let tree = app.tree
+  let root = app.nodes[0]
+  let children = tree.children(root)
+  guard children.length() == window.gaps.length() + list.rows.length() &&
+    tree.node_count() == 1 + children.length() &&
+    list.frames == list.shown &&
+    list.confirmed == list.order() &&
+    list.source.peek_length() == window.index.length() else {
+    return false
+  }
+  for gap in window.gaps {
+    guard children.contains(gap) &&
+      tree.committed_frame(gap) is Some(frame) &&
+      frame.rect().height() > 0 else {
+      return false
+    }
+  }
+  for row in list.rows {
+    guard row.owner.is_alive() &&
+      tree.is_alive(row.node) &&
+      children.contains(row.node) &&
+      row.value.peek() == row.bound.val &&
+      row.shown == Some(row.bound.val) else {
+      return false
+    }
+  }
+  let check = fn(node, tag) {
+    guard tree.committed_frame(node) is Some(frame) &&
+      list.frames.get(tag) is Some(box) else {
+      return false
+    }
+    box.rect == frame.rect() && box.content == frame.content_size()
+  }
+  guard check(root, 0) && list.rows.iter().all(row => check(row.node, row.tag)) else {
+    return false
+  }
+  if list.source.peek_length() != 32 {
+    return true
+  }
+  let rt = @delta.Runtime::new()
+  let owner = rt.create_scope()
+  let full = @layout.LayoutEngine::new(rt)
+  let column = full.create_node(
+    owner~,
+    style=@layout.flex_column().with_size(@layout.px(320), @layout.px(120)),
+  )
+  let items = list.source.peek_array()
+  let nodes = items.map(item => {
+    let h = if item.key % 2 == 0 { 48.5 } else { 48.0 }
+    full.create_node(
+      owner~,
+      style=@layout.block_style()
+        .with_size(@layout.px(320), @layout.px(h))
+        .with_flex_shrink(0),
+    )
+  })
+  guard full.set_children(column, nodes) else { return false }
+  let measure = @layout.VirtualTextMeasurer::new()
+  ignore(full.compute(column, 320, 120, measure, scale_factor=2))
+  let same = fn(node, other) {
+    let a = tree.committed_frame(node).unwrap()
+    let b = full.committed_frame(other).unwrap()
+    a.rect() == b.rect() && a.content_size() == b.content_size()
+  }
+  let equal = same(root, column) &&
+    list.rows.iter().all(row => same(row.node, nodes[row.key - 1]))
+  owner.dispose()
+  equal &&
+  measure.measure_calls() == 0 &&
+  full.diagnostics().is_clean() &&
+  rt.diagnostics().is_clean()
 }

@@ -116,6 +116,24 @@ expect_failure 'editor stale revision after composition' 1 'unexpected E3 record
 sed '/^E3 path=4 step=7 /d' observed.txt > incomplete.txt
 expect_failure 'editor missing stale host event' 1 'incomplete or extra E3 records' \
     python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^W1 n=32 step=2 /s/2:2:96:97/2:2:97:97/' observed.txt > incomplete.txt
+expect_failure 'window edge gap' 1 'unexpected W1 record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^W1 n=1000 step=3 /s/1:1:0:96:640:-122\///' observed.txt > incomplete.txt
+expect_failure 'window missing prefetch' 1 'unexpected W1 record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^W1 n=10000 step=4 /s/ rows=/ rows=1:1:0:96:640:-965\//' observed.txt > incomplete.txt
+expect_failure 'window extra editor' 1 'unexpected W1 record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^W1 n=10000 step=6 /s/1:11:0/1:1:0/' observed.txt > incomplete.txt
+expect_failure 'window stale incarnation' 1 'unexpected W1 record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^W1 n=1000 step=5 /s/ stats=1,3,/ stats=1,4,/' observed.txt > incomplete.txt
+expect_failure 'window stale callback accepted' 1 'unexpected W1 record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^W1 n=32 step=7 /s/W1 /W9 /' observed.txt > incomplete.txt
+expect_failure 'window unknown frame' 1 'unknown window record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
 cp src/app/editor.mbt original.mbt
 sed 's/self.value.set(next)/let second = self.value; second.set(next); self.value.set(next)/' \
     original.mbt > src/app/editor.mbt
@@ -123,7 +141,7 @@ expect_failure 'editor extra writer via alias' 1 'Unknown editor writer or atom 
     python3 scripts/check-editor-writer.py
 mv original.mbt src/app/editor.mbt
 cp platforms/shared/editor.h original.h
-sed 's/EDITOR_BOX, EDITOR_VALUE }/EDITOR_BOX, EDITOR_VALUE, EDITOR_UNKNOWN }/' original.h > platforms/shared/editor.h
+sed 's/EDITOR_VALUE, EDITOR_WINDOW }/EDITOR_VALUE, EDITOR_WINDOW, EDITOR_UNKNOWN }/' original.h > platforms/shared/editor.h
 expect_failure 'editor unknown wire command' 1 'mismatched editor types' \
     python3 scripts/check-editor-coverage.py observed.txt
 mv original.h platforms/shared/editor.h
