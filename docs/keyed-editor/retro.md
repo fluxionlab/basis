@@ -88,3 +88,9 @@ d0 评审返回需要修订，按 KE-01 保存快照并补足 E2–E4，同类�
 
 - 19:44:53 主 agent gpt-6.3-astra High，收到步 2 第二次续修 07ec02e 及提案 c0a7bee，待核对 c4 固定补验。核对记录与派发用量无，活动约 1 分钟。
 - 19:44:53 派发第 5 圈验收者，预计 4–8 分钟，gpt-6.3-astra High，涉及跨层或输入时序，用量无。
+
+## c5 验收者 · M-02 步 2 第二次续修 · gpt-6.3-astra High
+
+接受，实测 2/3。① 命中。045b037 旧探针每后端五处丢字、C11 一处丢字，07ec02e 归零。五路四时序加弹出对照共 16 路保留“你”、5 路仅写“新”一次，见 evidence/cycle-5/accept-red.txt、accept-green.txt、accept-compare.txt。② 命中。撤去版本比较时内存与 C11 均拒绝 16 路，21 个失焦变异和缺少退出均拒绝。四端各 276 条相符，干净克隆 G 用时 162.34 秒，退出 0，见 accept-mutation.txt、accept-compare.txt、accept-ci.txt。无方法偏离。工作者约 9 分钟，验收活动 19:45–19:49 约 4 分钟，用量无。下一步 M-02 步 3，预期 E3 的版本、选区、组合与过期输入逐点符合设计，K1/K2 全人口与原有门禁无退化。预计工作 15–35 分钟、验收 4–8 分钟。
+
+缺陷 | Q-03 价值判断、要求 1–2、D-01/02 | 异步竞态·src/app | 拒批后再投影的旧值覆盖最新原生提交 | KE-C3-01 逃逸 B，复发关闭 | 07ec02e、evidence/cycle-5/accept-compare.txt、accept-mutation.txt

@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 1/3
-cycle: 4/10
+cycle: 5/10
 current-milestone: M-02
 milestones: 1/3
 risks: 2/5
-progress: 列表与编辑轨迹组数(up): 0, 3 || 0, 1, 1
+progress: 列表与编辑轨迹组数(up): 0, 3 || 0, 1, 1, 2
 reentries: 0
-next-step: M-02 步 2 续修 KE-C3-01。按验收记录和评审账本 c4 核验跨拒批时序、合法刷新与无退化。
+next-step: M-02 步 3 完成 E3 原生编辑回写、版本与组合时序，核验 K1/K2 全人口及原有门禁。
 ```
 
 # 稳定业务键列表的原生中文编辑

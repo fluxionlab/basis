@@ -1,0 +1,27 @@
+E1 21 Native = JS = Wasm-GC = archive
+E2 21 Native = JS = Wasm-GC = archive
+E4 18 Native = JS = Wasm-GC = archive
+KE2 56 Native = JS = Wasm-GC = archive
+KE3 160 Native = JS = Wasm-GC = archive
+10 actions 0,1,2,41,47,0 repair+idle 66:2:20320:3,1,1,-1,-1,1 delta writes 0 defocus rejected
+11 actions 0,1,2,41,4,47,0 repair+idle 66:2:20320:3,1,1,-1,-1,1 delta writes 0 defocus rejected
+12 actions 0,1,2,41,46,47,0 repair+idle 66:2:20320:3,1,1,-1,-1,1 delta writes 0 defocus rejected
+13 actions 0,1,2,41,48,0 repair+idle 66:2:26032:3,1,1,-1,-1,1 delta writes 1 defocus rejected
+14 actions 0,1,2,42,47,0 repair+idle 66:2:20320:3,1,1,-1,-1,1 delta writes 0 defocus rejected
+15 actions 0,1,2,42,4,47,0 repair+idle 66:2:20320:3,1,1,-1,-1,1 delta writes 0 defocus rejected
+16 actions 0,1,2,42,46,47,0 repair+idle 66:2:20320:3,1,1,-1,-1,1 delta writes 0 defocus rejected
+17 actions 0,1,2,42,48,0 repair+idle 66:2:26032:3,1,1,-1,-1,1 delta writes 1 defocus rejected
+18 actions 0,1,2,43,47,0 repair+idle 66:2:20320:3,1,1,-1,-1,1 delta writes 0 defocus rejected
+19 actions 0,1,2,43,4,47,0 repair+idle 66:2:20320:3,1,1,-1,-1,1 delta writes 0 defocus rejected
+20 actions 0,1,2,43,46,47,0 repair+idle 66:2:20320:3,1,1,-1,-1,1 delta writes 0 defocus rejected
+21 actions 0,1,2,43,48,0 repair+idle 66:2:26032:3,1,1,-1,-1,1 delta writes 1 defocus rejected
+22 actions 0,1,2,44,47,0 repair+idle 90:4:20320:3,1,1,-1,-1,1 delta writes 0 defocus rejected
+23 actions 0,1,2,44,4,47,0 repair+idle 90:4:20320:3,1,1,-1,-1,1 delta writes 0 defocus rejected
+24 actions 0,1,2,44,46,47,0 repair+idle 90:4:20320:3,1,1,-1,-1,1 delta writes 0 defocus rejected
+25 actions 0,1,2,44,49,0 repair+idle 90:4:26032:3,1,1,-1,-1,1 delta writes 1 defocus rejected
+26 actions 0,1,2,45,47,0 repair+idle 66:2:20320:3,1,1,-1,-1,1 delta writes 0 defocus rejected
+27 actions 0,1,2,45,4,47,0 repair+idle 66:2:20320:3,1,1,-1,-1,1 delta writes 0 defocus rejected
+28 actions 0,1,2,45,46,47,0 repair+idle 66:2:20320:3,1,1,-1,-1,1 delta writes 0 defocus rejected
+29 actions 0,1,2,45,48,0 repair+idle 66:2:26032:3,1,1,-1,-1,1 delta writes 1 defocus rejected
+30 actions 0,1,2,3,0,5,50,11,0 repair+idle 66:2:20320:3,1,1,-1,-1,1 delta writes 0 defocus rejected
+Missing exit unknown. Original accepted before and after.
