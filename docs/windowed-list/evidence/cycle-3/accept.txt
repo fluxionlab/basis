@@ -1,0 +1,225 @@
+a11503d · _build/verify-wl-c3/basis · bash scripts/ensure-deps.sh, bash scripts/update-mbti.sh, git diff --exit-code, bash scripts/ci.sh
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+Xcode 27.2
+Build version 27B52
+v26.13.0
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Target: arm64-apple-darwin27.2.0
+Thread model: posix
+InstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
+The operation couldn’t be completed. Unable to locate a Java Runtime.
+Please visit http://www.java.com for information on installing Java.
+
+ls: /Users/draco/Library/Android/sdk: No such file or directory
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+
+Window edge readers checked, both viewport comparisons use the shared boundary
+Total tests: 48, passed: 48, failed: 0.
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28
+PixelEdge passed=15 failed=0 unknown=0
+Total tests: 48, passed: 48, failed: 0.
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28
+PixelEdge passed=15 failed=0 unknown=0
+Total tests: 48, passed: 48, failed: 0.
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28
+PixelEdge passed=15 failed=0 unknown=0
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28
+PixelEdge passed=15 failed=0 unknown=0
+Passed XCTest passed 13 of 13
+XCTest discovered [('EditorTests/testHandover', 'Passed'), ('EditorTests/testHandoverBeforeWindow', 'Passed'), ('EditorTests/testHandoverInteriorSelection', 'Passed'), ('EditorTests/testInputLimit', 'Passed'), ('EditorTests/testPendingAndInFlight', 'Passed'), ('EditorTests/testPixelEdges', 'Passed'), ('EditorTests/testRegistration', 'Passed'), ('EditorTests/testRelease', 'Passed'), ('EditorTests/testReplacementBeforeResign', 'Passed'), ('EditorTests/testReplay', 'Passed'), ('EditorTests/testWindow', 'Passed'), ('EditorTests/testWindowBounds', 'Passed'), ('WindowGestureTests/testInertialScroll', 'Passed')]
+UIKit W1 n=32 scale=2 layouts=15 measures=0 scrolls=5
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28
+UIKit W1 n=1000 scale=2 layouts=15 measures=0 scrolls=5
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28
+UIKit W1 n=10000 scale=2 layouts=15 measures=0 scrolls=5
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28
+UIKit W1 n=32 scale=3 layouts=15 measures=0 scrolls=5
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28
+UIKit W1 n=1000 scale=3 layouts=15 measures=0 scrolls=5
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28
+UIKit W1 n=10000 scale=3 layouts=15 measures=0 scrolls=5
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28
+PixelEdge passed=15 failed=0 unknown=0
+UIKit gesture drag=1 samples=141 batches=23 reused=7 first=18 offset=820.666667
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+Rejected window bottom equals row top (exit 1)
+Rejected raw window edge bypass (exit 1)
+==> All basis CI gates passed.
+moon test --target native src/app/accept3_wbtest.mbt
+///|
+test "c2 two-way viewport against every physical pixel in small shared prefix" {
+  let mut failures = 0
+  for n in [32, 1000, 10000] {
+    for s in [2, 3] {
+      let scale = s.to_double()
+      let app = mount(rt => editor_fixture_root(rt, n), 17, 320, 120, scale).unwrap()
+      let host = Memory::new(app, (_, _) => abort("unexpected shape"))
+      assert_true(host.tick())
+      let mut bad = 0
+      let mut lower = 0
+      let mut upper = 0
+      let max_px = 1424 * s
+      for k in 0..<=(max_px*2) {
+        let px = if k <= max_px { k } else { max_px*2-k }
+        assert_true(host.edit(Scroll(px.to_double()/scale)))
+        assert_true(host.tick())
+        assert_true(editor_fixture_action(app, 90))
+        let mut first = 0
+        let mut last = 0
+        let mut top = 0
+        for key in 1..<=34 {
+          if key > n { break }
+          let bottom = ((key*96+key/2)*s + 1)/2
+          if bottom > px && top < px + 120*s {
+            if first == 0 { first = key }
+            last = key
+          }
+          top = bottom
+        }
+        let start = (first - 1).max(1)
+        let end = (last + 1).min(n)
+        if app.stat(40) != first || host.editor_at(0).unwrap().key != start { upper += 1 }
+        let actual = host.editor_at(host.editors.length()-1).unwrap().key
+        if actual != end {
+          lower += 1
+          if lower <= 3 { println("bottom mismatch px=\{px} first=\{first} last=\{last} actualEnd=\{actual} expectedEnd=\{end}") }
+        }
+        if host.editors.length() != end - start + 1 { bad += 1 }
+      }
+      println("n=\{n} s=\{s} positions=\{max_px*2+1} wrongCount=\{bad} wrongFirst=\{upper} wrongEnd=\{lower}")
+      assert_true(host.close() && host.is_drained())
+      failures += bad
+    }
+  }
+  assert_eq(failures, 0)
+}
+
+///|
+test "c3 both viewport ends at every large table boundary" {
+  for n in [1000, 10000] {
+    for s in [2, 3] {
+      let scale = s.to_double()
+      let app = mount(rt => editor_fixture_root(rt, n), 17, 320, 120, scale).unwrap()
+      let host = Memory::new(app, (_, _) => abort("unexpected shape"))
+      assert_true(host.tick())
+      let edges = Array::makei(n + 1, i => ((i * 96 + i / 2) * s + 1) / 2)
+      let mut count = 0
+      let mut errors = 0
+      for key in 1..<=n {
+        for bound in [0, 120 * s] {
+          for delta in [-1, 0, 1] {
+            let px = edges[key] - bound + delta
+            if px < 0 || px > edges[n] - 120 * s { continue }
+            assert_true(host.edit(Scroll(px.to_double()/scale)) && host.tick())
+            assert_true(editor_fixture_action(app, 90))
+            let mut first = n
+            let mut last = 1
+            for i in (key - 5).max(1)..<=(key + 5).min(n) {
+              if edges[i] > px && edges[i-1] < px + 120*s {
+                first = first.min(i)
+                last = last.max(i)
+              }
+            }
+            let start = (first - 1).max(1)
+            let end = (last + 1).min(n)
+            let mut ok = app.stat(40) == first && app.stat(34) == n && host.order.length() == end - start + 1
+            for i, tag in host.order {
+              let view = host.editors[tag]
+              let k = view.key
+              let r = view.rect()
+              if k != i + start || (r.y()*scale).round().to_int() != edges[k-1] || ((r.y()+r.height())*scale).round().to_int() != edges[k] {
+                ok = false
+              }
+            }
+            if !ok {
+              errors += 1
+              if errors <= 3 { println("bad n=\{n} s=\{s} k=\{key} px=\{px} first=\{first} reported=\{app.stat(40)}") }
+            }
+            count += 1
+          }
+        }
+      }
+      println("allEdges n=\{n} scale=\{s} samples=\{count} errors=\{errors}")
+      assert_eq(host.measured, 0)
+      assert_true(host.close() && host.is_drained())
+      assert_eq(errors, 0)
+    }
+  }
+}
+
+n=32 s=2 positions=5697 wrongCount=0 wrongFirst=0 wrongEnd=0
+n=32 s=3 positions=8545 wrongCount=0 wrongFirst=0 wrongEnd=0
+n=1000 s=2 positions=5697 wrongCount=0 wrongFirst=0 wrongEnd=0
+n=1000 s=3 positions=8545 wrongCount=0 wrongFirst=0 wrongEnd=0
+n=10000 s=2 positions=5697 wrongCount=0 wrongFirst=0 wrongEnd=0
+n=10000 s=3 positions=8545 wrongCount=0 wrongFirst=0 wrongEnd=0
+allEdges n=1000 scale=2 samples=5984 errors=0
+allEdges n=1000 scale=3 samples=5984 errors=0
+allEdges n=10000 scale=2 samples=59984 errors=0
+allEdges n=10000 scale=3 samples=59984 errors=0
+Total tests: 2, passed: 2, failed: 0.
+
+Additional temporary variants in the verification clone
+set -eu
+export PATH="$HOME/.moon/bin:$PATH" TMPDIR="$PWD"
+cd basis
+git diff --exit-code
+test -z "$(git status --short)"
+cp ../accept3_wbtest.mbt src/app/
+trap 'git restore -- src/app/editor_window.mbt; rm -f src/app/accept3_wbtest.mbt' EXIT
+moon test --target native src/app/accept3_wbtest.mbt > ../matrix.log 2>&1 || { cat ../matrix.log; exit 1; }
+cat ../matrix.log
+sed 's/if boundary(mid + 1) <= top {/if self.index[mid].bottom * scale <= top {/' src/app/editor_window.mbt > ../changed.mbt
+cp ../changed.mbt src/app/editor_window.mbt
+if python3 scripts/check-editor-writer.py > ../mutation.log 2>&1; then echo Unexpected success; exit 1; fi
+grep -F "Unknown window edge use:" ../mutation.log
+git restore -- src/app/editor_window.mbt
+sed 's/if boundary(mid + 1) <= top {/if boundary(mid + 1) < top {/' src/app/editor_window.mbt > ../changed.mbt
+cp ../changed.mbt src/app/editor_window.mbt
+if moon test --target native src/app/editor_window_wbtest.mbt --filter '*both ends*' > ../wrong-upper.log 2>&1; then echo Unexpected success; exit 1; fi
+cat ../wrong-upper.log
+grep 'FAILED' ../wrong-upper.log
+git restore -- src/app/editor_window.mbt
+python3 scripts/check-editor-writer.py
+moon test --target native src/app/editor_window_wbtest.mbt --filter '*both ends*' > ../upper-green.log 2>&1
+cat ../upper-green.log
+
+mutation.log
+Editor atom writes=1 unclassified=0 EditorRow::resolve
+Unknown window edge use: /Users/draco/Work/fluxionlab/basis/main/_build/verify-wl-c3/basis/src/app/editor_window.mbt:20:3 [('EditorWindow::index_items', 'index.push(IndexedEditor::{ supply, width, height, bottom, })'), ('EditorWindow::edge', 'self.index[i - 1].bottom'), ('EditorWindow::select', 'if self.index[mid].bottom * scale <= top {')]
+
+wrong-upper.log
+PixelMatrix n=32 scale=2 positions=5697 wrongFirst=58 wrongSet=56
+PixelMatrix n=32 scale=3 positions=8545 wrongFirst=58 wrongSet=56
+PixelMatrix n=1000 scale=2 positions=5697 wrongFirst=58 wrongSet=56
+PixelMatrix n=1000 scale=3 positions=8545 wrongFirst=58 wrongSet=56
+PixelMatrix n=10000 scale=2 positions=5697 wrongFirst=58 wrongSet=56
+PixelMatrix n=10000 scale=3 positions=8545 wrongFirst=58 wrongSet=56
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:196 ("pixel edges at both ends in both scroll directions") failed: src/app/editor_window_wbtest.mbt:244:3-244:30@fluxionlab/basis FAILED: `684 != 0`
+diff:
+-684 +0
+Total tests: 1, passed: 0, failed: 1.
+
+upper-green.log
+PixelMatrix n=32 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=32 scale=3 positions=8545 wrongFirst=0 wrongSet=0
+PixelMatrix n=1000 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=1000 scale=3 positions=8545 wrongFirst=0 wrongSet=0
+PixelMatrix n=10000 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=10000 scale=3 positions=8545 wrongFirst=0 wrongSet=0
+Total tests: 1, passed: 1, failed: 0.
