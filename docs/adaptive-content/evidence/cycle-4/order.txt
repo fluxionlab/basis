@@ -1,0 +1,13 @@
+javac -h ['open', 'replace', 'viewport', 'editorViewport', 'buttonEvent', 'snapshot', 'move', 'documentEvent', 'scroll', 'offsetCurrent', 'nextWindow', 'fixture', 'sessions', 'send', 'tick', 'stat', 'close']
+javap ['applyEditors', 'measure', 'retire', 'apply']
+absent platforms/android/bridge.c:218:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+absent 17/17 C prototype, 4/4 callback, 1/1 symbol conflicts, all exit 1
+explicit platforms/android/bridge.c:218:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+explicit 17/17 C prototype, 4/4 callback, 1/1 symbol conflicts, all exit 1
+explicit restored JNI Android ownership violation: DocumentToolbar$Preview.this$0 DocumentToolbar
+required-no-sdk platforms/android/bridge.c:218:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+required-no-sdk 17/17 C prototype, 4/4 callback, 1/1 symbol conflicts, all exit 1
+required-no-sdk restored JNI scripts/check-android-owners.sh: line 6: ANDROID_HOME: Android SDK required
+auto platforms/android/bridge.c:218:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+auto 17/17 C prototype, 4/4 callback, 1/1 symbol conflicts, all exit 1
+auto restored JNI Android ownership violation: DocumentToolbar$Preview.this$0 DocumentToolbar

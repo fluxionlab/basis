@@ -27,9 +27,9 @@ c3 **不接受** M-01 S2。AC-C2-01 关闭。K1 两组回放通过，新增门�
 
 ## 工作者提案
 
-M-01 S2 第一次续用，产品检查点 `dac4b26`，gpt-6.3-astra High。活动约 15 分钟，新增付费 0。M-01 标为待审，提请独立验收者核对 AC-C2-01、R-03 和 A1–2 进度 2/2。没有复评、换量或编号要求取舍提案，未向主 agent 提问。
+M-01 S2 第二次续用，产品检查点 `b8d1421`。gpt-6.3-astra High，活动约 10 分钟，新增付费 0。M-01 标为待审，提请验收者核对 AC-C3-01、R-03 及 A1–2 进度 2/2。没有复评、换量或编号要求取舍提案，未向主 agent 提问。
 
-1. 预期 1 的本机验证命中。JDK 17 上原诊断由 [15 类、2 对](evidence/cycle-3/red.txt) 变为 [16 类、0 对](evidence/cycle-3/green.txt)。标题和预览只保存基本类型计数，预览的点击与触控共用弱宿主监听。沿注册入口消除同类屏幕和普通按钮强捕获。对 [原编译结果](evidence/cycle-3/owners-red.txt) 和 [修复后的编译结果](evidence/cycle-3/owners.txt) 检查应用字段、捕获和注册，覆盖 28 个引用字段、11 个捕获值、18 处监听与回调调用。恢复任一控件持有、强闭包或漏清监听均在 G 被拒，另 [六种变体](evidence/cycle-3/qualify.txt) 均被拒。局部摘除、换代、直接关根的设备断言已补齐。[范围和排除依据](evidence/cycle-3/run.md) 说明系统 View 内部关系及未执行项。
-2. 预期 2 命中。接口无改动，[完整 G](evidence/cycle-3/gates.txt) 退出 0、零警告，三个后端各 75 项、XCTest 19、9、9 项，117 个故障均被拒。三后端、C11、UIKit 均 A1 12/0/0、A2 19/0/0，保留动作、读序、拒收重试、纯色零额外布局与退出。Android 主源码与两套设备测试已编译，JUnit 4 项和[桌面 JNI](evidence/cycle-3/java.txt) A1、A2 各 32 轮通过。SDK、NDK、Gradle、adb 与 Android 设备缺失，未执行 Android 设备、真机和远程作业，沿用 [Q-10 移交](evidence/cycle-2/run.md)。
+1. 预期 1 本机命中。[历史复现](evidence/cycle-4/history.txt) 确认显式依赖时 javac 先拒绝调用处。现由原生 runner 先核对 JNI 头、编译桥和检查符号，再按原条件检查 Java 应用所有权。原有嵌套 G 的 Native.open 和[三个补充入口](evidence/cycle-4/isolated.txt) 均由 Clang 报真实原型冲突。核对 [7 个嵌套 CI 入口与排除依据](evidence/cycle-4/run.md)，另从编译产物派生 17 个导出、4 个回调和符号改名，[四种配置的 88 项错配](evidence/cycle-4/order.txt) 均在目标断言失败。ABI 正常时保留应用编译失败、所有权与必需 SDK 缺失的拒绝。
+2. 预期 2 命中。[干净克隆 G](evidence/cycle-4/gates.txt) 显式传入主仓绝对路径 BASIS_JAVA_DEPS，退出 0、零警告。与上圈默认环境完整日志按故障名及次数核对，117 项全保留，新增 4 项，共 121 项被拒。三后端各 75 项，XCTest 19、9、9 项。三后端、C11 与 UIKit 的 A1、A2 分别 12/0/0、19/0/0。接口无变化，AC-C2-01 两处字段、监听捕获和清理故障均被拒。[JUnit 4 项和桌面 JNI 各 32 轮](evidence/cycle-4/java.txt) 通过。本机缺 SDK、NDK、Gradle、adb 与设备，Android 强制入口仅核到正确失败边界。完整设备作业、真机及远程验证保留 [Q-10 移交](evidence/cycle-2/run.md)。
 
-M-01 独立验收通过后建议执行 M-02 S3，复用同一工具区和编辑列，对照 A3 的多样式、字体回退、字号失效与同尺寸冷解。预计工作约 35 分钟、独立验收约 8 分钟。
+M-01 独立验收通过后建议 M-02 S3，沿同页工具区和编辑列核对 A3 多样式、字体回退、字号失效及同尺寸冷解。预计工作约 35 分钟，独立验收约 8 分钟。

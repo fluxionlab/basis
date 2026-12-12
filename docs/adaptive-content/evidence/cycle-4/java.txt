@@ -1,0 +1,10 @@
+javac 17.0.21.1
+JUnit version 4.13.2
+....
+Time: 0.002
+
+OK (4 tests)
+
+JNI: 17 Java methods, 4 callbacks
+Desktop JNI A1 x32, 352 ticks, no sessions after close
+Desktop JNI A2 x32, 576 ticks, 480 commits, no sessions after close

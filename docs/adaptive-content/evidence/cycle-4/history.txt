@@ -1,0 +1,56 @@
+    final native double open(double width, double height, double scale);
+e7e3d0a inherited exit=1
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+platforms/android/bridge.c:207:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+  207 | JNIEXPORT jint JNICALL Java_lab_fluxion_basis_Native_open(
+      |                        ^
+/Users/draco/Work/fluxionlab/basis/main/_build/accept3-abi.otLJbj/e7e3d0a/_build/hosts/lab_fluxion_basis_Native.h:1:27: note: previous declaration is here
+    1 | JNIEXPORT jdouble JNICALL Java_lab_fluxion_basis_Native_open(JNIEnv *, jobject, jdouble, jdouble, jdouble);
+      |                           ^
+1 error generated.
+e7e3d0a unset exit=1
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+platforms/android/bridge.c:207:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+  207 | JNIEXPORT jint JNICALL Java_lab_fluxion_basis_Native_open(
+      |                        ^
+/Users/draco/Work/fluxionlab/basis/main/_build/accept3-abi.otLJbj/e7e3d0a/_build/hosts/lab_fluxion_basis_Native.h:1:27: note: previous declaration is here
+    1 | JNIEXPORT jdouble JNICALL Java_lab_fluxion_basis_Native_open(JNIEnv *, jobject, jdouble, jdouble, jdouble);
+      |                           ^
+1 error generated.
+    final native double open(double width, double height, double scale);
+27556e6 inherited exit=1
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+platforms/android/bridge.c:218:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+  218 | JNIEXPORT jint JNICALL Java_lab_fluxion_basis_Native_open(
+      |                        ^
+/Users/draco/Work/fluxionlab/basis/main/_build/accept3-abi.otLJbj/27556e6/_build/hosts/lab_fluxion_basis_Native.h:1:27: note: previous declaration is here
+    1 | JNIEXPORT jdouble JNICALL Java_lab_fluxion_basis_Native_open(JNIEnv *, jobject, jdouble, jdouble, jdouble);
+      |                           ^
+1 error generated.
+27556e6 unset exit=1
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+platforms/android/bridge.c:218:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+  218 | JNIEXPORT jint JNICALL Java_lab_fluxion_basis_Native_open(
+      |                        ^
+/Users/draco/Work/fluxionlab/basis/main/_build/accept3-abi.otLJbj/27556e6/_build/hosts/lab_fluxion_basis_Native.h:1:27: note: previous declaration is here
+    1 | JNIEXPORT jdouble JNICALL Java_lab_fluxion_basis_Native_open(JNIEnv *, jobject, jdouble, jdouble, jdouble);
+      |                           ^
+1 error generated.
+    final native double open(double width, double height, double scale);
+adfb78d inherited exit=1
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+javac 17.0.21.1
+platforms/android/app/src/main/java/lab/fluxion/basis/CounterActivity.java:152: error: incompatible types: possible lossy conversion from double to int
+            generation = open(screen.getWidth() / scale, screen.getHeight() / scale, scale);
+                             ^
+1 error
+adfb78d unset exit=1
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+Android ownership check needs JDK 17 and API 35. Required on the Android job.
+platforms/android/bridge.c:218:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+  218 | JNIEXPORT jint JNICALL Java_lab_fluxion_basis_Native_open(
+      |                        ^
+/Users/draco/Work/fluxionlab/basis/main/_build/accept3-abi.otLJbj/adfb78d/_build/hosts/lab_fluxion_basis_Native.h:1:27: note: previous declaration is here
+    1 | JNIEXPORT jdouble JNICALL Java_lab_fluxion_basis_Native_open(JNIEnv *, jobject, jdouble, jdouble, jdouble);
+      |                           ^
+1 error generated.
