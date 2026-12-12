@@ -97,3 +97,31 @@ let idle_recovery : Array[(Int32, Int32, Int32, Int32, Int32, Int32, Int32)] = [
   (2, 1, 12, 3, 3, 2, 3),
   (1, 2, 14, 4, 4, 3, 3),
 ]
+
+///|
+/// S2. Instance, action, visible counter/pairs, inputs, base, queued.
+/// 4 = Press+Tint interrupted after the label write. Press,Cancel arrive
+/// during this write. 5 = interrupt the retry. 6 = close the first instance
+/// before pressing the second.
+let interleaved : Array[(Int32, Int32, Int32, Int32, Int32, Int32, Int32)] = [
+  (0, 4, 0, 10, 4, 1, 2),
+  (1, 1, 1, 12, 1, 2, 0),
+  (0, 5, 0, 10, 4, 1, 0),
+  (0, 0, 2, 14, 4, 2, 0),
+  (0, 0, 2, 14, 4, 2, 0),
+  (1, 6, 2, 14, 2, 3, 0),
+]
+
+///|
+/// S3. Action, counter/pairs, inputs, base, logical width and height.
+/// 4 = Press+Tint. 7 = resize. 8 = replace host and pool. Repeat replacement
+/// to exercise two consecutive adoptions of ID 1 in different pools.
+let rotated : Array[(Int32, Int32, Int32, Int32, Int32, Int32, Int32)] = [
+  (4, 1, 12, 2, 2, 320, 480),
+  (7, 1, 12, 2, 3, 480, 320),
+  (7, 1, 12, 2, 4, 320, 480),
+  (8, 1, 12, 2, 1, 320, 480),
+  (8, 1, 12, 2, 1, 320, 480),
+  (0, 1, 12, 2, 1, 320, 480),
+  (1, 2, 14, 3, 2, 320, 480),
+]

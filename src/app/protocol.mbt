@@ -1,5 +1,5 @@
 ///|
-/// One host slot, with a fresh generation on every mount. All integer fields
+/// Each host attachment gets a unique generation. All integer fields
 /// are little-endian i32. Caption carries 1..64 UTF-16 code units.
 pub(all) enum Event {
   Press

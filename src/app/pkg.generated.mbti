@@ -23,8 +23,10 @@ pub struct App {
   // private fields
 }
 pub fn App::dispose(Self, &@text.TextMeasurer) -> Bool
-pub fn App::enqueue(Self, Bytes) -> Bool
+pub fn App::enqueue(Self, Bytes, from_submit? : Bool) -> Bool
 pub fn App::flush(Self, &@text.TextMeasurer, (Bytes) -> Bool) -> Bool
+pub fn App::reconnect(Self, &@text.TextMeasurer, Int32, Double, Double, Double) -> Bool
+pub fn App::resize(Self, Double, Double, Double) -> Bool
 pub fn App::stat(Self, Int32) -> Int32
 
 pub struct Column {
@@ -46,6 +48,8 @@ pub struct Memory {
 }
 pub fn Memory::close(Self) -> Bool
 pub fn Memory::new(App, (String, Double) -> (Double, Double, Double)) -> Self
+pub fn Memory::reconnect(Self, Int32, Double, Double, Double) -> Self?
+pub fn Memory::resize(Self, Double, Double, Double) -> Bool
 pub fn Memory::send(Self, Event) -> Bool
 pub fn Memory::tick(Self) -> Bool
 pub fn Memory::view(Self, Int32) -> MemoryView?

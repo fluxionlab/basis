@@ -22,6 +22,8 @@ typedef struct {
     BasisHost host;
     int measured, retired, shown, applied, tinted, damaged;
     int candidate, reject, submissions, freed;
+    int interrupt, partial;
+    BasisHost *peer;
     Paragraph pool[16];
     BasisView views[4];
     const int *fault;
@@ -69,7 +71,7 @@ static int apply(void *context, const BasisBatch *batch) {
         (id <= 0 || id > w->measured || !w->pool[id].live)) return 0;
     assert(!basis_tick(&w->host));
     if (!w->applied) assert(batch->changed == 14);
-    else assert(batch->changed == (1u << BASIS_LABEL) ||
+    else assert(batch->changed == 14 || batch->changed == (1u << BASIS_LABEL) ||
                 (!batch->changed && batch->ink_changed));
     assert(!w->candidate);
     w->submissions++;
@@ -80,6 +82,47 @@ static int apply(void *context, const BasisBatch *batch) {
         assert(previous == 1 && !w->pool[previous].live && w->pool[previous].length);
         assert(w->host.base == 1 && w->applied == 1);
         w->reject = 0;
+        w->candidate = 0;
+        collect(w, id);
+        return 0;
+    }
+    if (w->interrupt == 1) {
+        assert(!w->applied && !w->host.base && w->candidate);
+        w->views[BASIS_COLUMN] = batch->views[BASIS_COLUMN];
+        assert(basis_press(&w->host) && basis_send(&w->host, BASIS_CANCEL, NULL, 0));
+        uint16_t text[] = {'A'};
+        assert(basis_send(w->peer, BASIS_CAPTION, text, 1));
+        text[0] = 0xd800;
+        assert(!basis_send(w->peer, BASIS_CAPTION, text, 1));
+        w->views[BASIS_COLUMN] = (BasisView){0};
+        w->candidate = 0;
+        w->interrupt = 0;
+        return 0;
+    }
+    if (w->interrupt) {
+        assert(batch->changed == (1u << BASIS_LABEL) && batch->ink_changed && batch->tinted);
+        BasisView saved = w->views[BASIS_LABEL];
+        w->views[BASIS_LABEL] = batch->views[BASIS_LABEL];
+        w->shown = id;
+        w->partial++;
+        // Interrupt between the paragraph and color writes. Both the old
+        // display and the new candidate remain pinned during rollback.
+        assert(previous == 1 && !w->pool[previous].live && w->pool[previous].length > 0);
+        assert(w->shown != previous && w->candidate == id && w->pool[id].live);
+        assert(!w->tinted && w->host.base == 1 && w->applied == 1);
+        if (w->interrupt == 4) {
+            BasisHost *h = &w->host;
+            assert(!basis_tick(w->peer) && !basis_close(h) && !basis_close(w->peer));
+            assert(!basis_viewport(h, 480, 320, 2));
+            assert(basis_press(h));
+            assert(!basis_send_from(h, h->generation, 3, BASIS_PRESS, NULL, 0));
+            assert(basis_send(h, BASIS_CANCEL, NULL, 0));
+            assert(!basis_send_from(h, h->generation, 1, BASIS_PRESS, NULL, 0));
+            assert(!basis_send_from(h, w->peer->generation, 5, BASIS_PRESS, NULL, 0));
+            assert(!basis_send_from(w->peer, h->generation, 1, BASIS_PRESS, NULL, 0));
+        }
+        w->views[BASIS_LABEL] = saved;
+        w->shown = previous;
         w->candidate = 0;
         collect(w, id);
         return 0;
@@ -110,24 +153,33 @@ static void visible(const Witness *w, int value) {
     assert(label.y == 194 && label.y+label.height == button.y);
 }
 
-static void start(Witness *w) {
+static void prepare(Witness *w) {
     *w = (Witness){.host = {.context = w, .measure = measure, .release = retire, .apply = apply}};
+}
+
+static void start(Witness *w) {
+    prepare(w);
     assert(basis_open(&w->host, 320, 480, 2));
     assert(!basis_press(&w->host));
     assert(basis_tick(&w->host) && w->host.base == 1);
     visible(w, journey[0][BASIS_ROOT]);
 }
 
-static void finish(Witness *w) {
-    assert(basis_close(&w->host) && w->retired == w->measured);
-    assert(!basis_tick(&w->host) && !basis_press(&w->host) && !basis_close(&w->host));
-    assert(basis_stat(0) == -1);
+static void detach(Witness *w) {
+    assert(w->retired == w->measured);
     int previous = w->shown;
     w->shown = 0;
     collect(w, previous);
     assert(!w->candidate && w->freed == w->measured);
     for (int i = 1; i <= w->measured; i++)
         assert(!w->pool[i].length && !w->pool[i].live);
+}
+
+static void finish(Witness *w) {
+    assert(basis_close(&w->host) && w->retired == w->measured);
+    assert(!basis_tick(&w->host) && !basis_press(&w->host) && !basis_close(&w->host));
+    assert(basis_stat(w->host.instance, 0) == -1);
+    detach(w);
 }
 
 static void replay(void) {
@@ -145,21 +197,21 @@ static void replay(void) {
         if (i) assert(basis_tick(&w.host));
         visible(&w, step[BASIS_ROOT]);
         int commits = step[4], reads = step[5];
-        assert((int)w.host.sequence == step[3] && basis_stat(BASIS_INPUTS) == step[3]);
-        assert((int)w.host.base == commits && basis_stat(BASIS_COMMITS) == commits && w.applied == commits);
+        assert((int)w.host.sequence == step[3] && basis_stat(w.host.instance, BASIS_INPUTS) == step[3]);
+        assert((int)w.host.base == commits && basis_stat(w.host.instance, BASIS_COMMITS) == commits && w.applied == commits);
         assert(w.tinted == (step[6] == 2) && w.measured == reads && w.retired == reads-1);
-        assert(basis_stat(BASIS_TEXT_READS) == reads && basis_stat(BASIS_COLOR_READS) == step[6]);
-        assert(basis_stat(BASIS_BUILDS) == 1 && basis_stat(BASIS_SOLVES) == reads);
-        assert(basis_stat(BASIS_HITS) == reads-1 && basis_stat(BASIS_MISSES) == 1+reads*3);
-        assert(basis_stat(BASIS_BOXES) == (BASIS_ROOT == 1 ? reads + 2 : 3));
-        assert(basis_stat(BASIS_COMMANDS) == commits+2);
-        assert(basis_stat(BASIS_BYTES) == commits*32 + (commits+2)*48);
-        assert(basis_stat(BASIS_SCOPES) > 1 && basis_stat(BASIS_EFFECTS) == 2);
-        assert(basis_stat(BASIS_EDGES) > 0 && basis_stat(BASIS_NODES) == 3);
-        assert(!basis_stat(BASIS_PENDING) && !basis_stat(BASIS_QUEUED));
+        assert(basis_stat(w.host.instance, BASIS_TEXT_READS) == reads && basis_stat(w.host.instance, BASIS_COLOR_READS) == step[6]);
+        assert(basis_stat(w.host.instance, BASIS_BUILDS) == 1 && basis_stat(w.host.instance, BASIS_SOLVES) == reads);
+        assert(basis_stat(w.host.instance, BASIS_HITS) == reads-1 && basis_stat(w.host.instance, BASIS_MISSES) == 1+reads*3);
+        assert(basis_stat(w.host.instance, BASIS_BOXES) == (BASIS_ROOT == 1 ? reads + 2 : 3));
+        assert(basis_stat(w.host.instance, BASIS_COMMANDS) == commits+2);
+        assert(basis_stat(w.host.instance, BASIS_BYTES) == commits*32 + (commits+2)*48);
+        assert(basis_stat(w.host.instance, BASIS_SCOPES) > 1 && basis_stat(w.host.instance, BASIS_EFFECTS) == 2);
+        assert(basis_stat(w.host.instance, BASIS_EDGES) > 0 && basis_stat(w.host.instance, BASIS_NODES) == 3);
+        assert(!basis_stat(w.host.instance, BASIS_PENDING) && !basis_stat(w.host.instance, BASIS_QUEUED));
         printf("root=%d step=%zu value=%d measured=%d retired=%d stats:", BASIS_ROOT, i,
                step[BASIS_ROOT], w.measured, w.retired);
-        for (int field = 0; field < BASIS_STAT_COUNT; ++field) printf(" %d", basis_stat(field));
+        for (int field = 0; field < BASIS_STAT_COUNT; ++field) printf(" %d", basis_stat(w.host.instance, field));
         puts("");
     }
     finish(&w);
@@ -222,8 +274,8 @@ static void recover(const int (*path)[7], size_t count) {
             }
             assert(w.submissions - submissions == (i != 2));
             int base = step[4], reads = step[5], commands[] = {5, 7, 7, 8, 9};
-            assert((int)w.host.base == base && basis_stat(BASIS_COMMITS) == base && w.applied == base);
-            assert((int)w.host.sequence == step[3] && basis_stat(BASIS_INPUTS) == step[3]);
+            assert((int)w.host.base == base && basis_stat(w.host.instance, BASIS_COMMITS) == base && w.applied == base);
+            assert((int)w.host.sequence == step[3] && basis_stat(w.host.instance, BASIS_INPUTS) == step[3]);
             assert(w.measured == reads && w.retired == reads-1 && w.freed == reads-1-reject);
             if (reject) {
                 initial.sequence = w.host.sequence;
@@ -235,16 +287,16 @@ static void recover(const int (*path)[7], size_t count) {
             }
             visible(&w, step[BASIS_ROOT]);
             assert(w.tinted == (i == 1 || i == 2));
-            assert(basis_stat(BASIS_BUILDS) == 1 && basis_stat(BASIS_TEXT_READS) == reads);
-            assert(basis_stat(BASIS_COLOR_READS) == step[6] && basis_stat(BASIS_SOLVES) == reads);
-            assert(basis_stat(BASIS_HITS) == reads-1 && basis_stat(BASIS_MISSES) == 1+reads*3);
+            assert(basis_stat(w.host.instance, BASIS_BUILDS) == 1 && basis_stat(w.host.instance, BASIS_TEXT_READS) == reads);
+            assert(basis_stat(w.host.instance, BASIS_COLOR_READS) == step[6] && basis_stat(w.host.instance, BASIS_SOLVES) == reads);
+            assert(basis_stat(w.host.instance, BASIS_HITS) == reads-1 && basis_stat(w.host.instance, BASIS_MISSES) == 1+reads*3);
             int boxes = BASIS_ROOT == 2 || path[1][0] || !i ? 3 : i == 4 ? 5 : 4;
-            assert(basis_stat(BASIS_BOXES) == boxes && basis_stat(BASIS_COMMANDS) == commands[i]);
-            assert(basis_stat(BASIS_BYTES) == (base+1)*32 + commands[i]*48);
-            assert(!basis_stat(BASIS_PENDING) && !basis_stat(BASIS_QUEUED));
+            assert(basis_stat(w.host.instance, BASIS_BOXES) == boxes && basis_stat(w.host.instance, BASIS_COMMANDS) == commands[i]);
+            assert(basis_stat(w.host.instance, BASIS_BYTES) == (base+1)*32 + commands[i]*48);
+            assert(!basis_stat(w.host.instance, BASIS_PENDING) && !basis_stat(w.host.instance, BASIS_QUEUED));
             printf("S1 root=%d retry=%d row=%zu value=%d tint=%d base=%d candidate=%d freed=%d stats:",
                    BASIS_ROOT, path[1][0], i, step[BASIS_ROOT], w.tinted, base, w.candidate, w.freed);
-            for (int field = 0; field < BASIS_STAT_COUNT; ++field) printf(" %d", basis_stat(field));
+            for (int field = 0; field < BASIS_STAT_COUNT; ++field) printf(" %d", basis_stat(w.host.instance, field));
             puts("");
         }
         finish(&w);
@@ -285,10 +337,10 @@ static void bad_event(const int *fault) {
     int len = fault ? damage(msg, 32, fault) : 32;
     moonbit_bytes_t bytes = moonbit_make_bytes_raw(len);
     memcpy(bytes, msg, (size_t)len);
-    assert(!basis_enqueue(bytes, fault ? len : len-1));
+    assert(!basis_enqueue(w.host.instance, bytes, fault ? len : len-1, 0));
     assert(Moonbit_rc_count(Moonbit_object_header(bytes)) == 1);
     moonbit_decref(bytes);
-    assert(basis_tick(&w.host) && w.host.base == 1 && w.measured == 1 && !basis_stat(BASIS_INPUTS));
+    assert(basis_tick(&w.host) && w.host.base == 1 && w.measured == 1 && !basis_stat(w.host.instance, BASIS_INPUTS));
     visible(&w, journey[0][BASIS_ROOT]);
     assert(basis_press(&w.host) && basis_tick(&w.host));
     visible(&w, journey[2][BASIS_ROOT]);
@@ -311,15 +363,15 @@ static void bad_frame(const int *fault, BasisEvent action, int mixed) {
     Witness w;
     start(&w);
     w.fault = fault;
-    basis_install((BasisCallbacks){&w, measure, retire, corrupt});
+    w.host.submit = corrupt;
     assert(basis_send(&w.host, action, NULL, 0));
     if (mixed) assert(basis_send(&w.host, BASIS_TINT, NULL, 0));
     assert(!basis_tick(&w.host));
     assert(w.damaged == 1);
-    assert(w.host.base == 1 && basis_stat(BASIS_COMMITS) == 1 && w.applied == 1 && !w.tinted);
+    assert(w.host.base == 1 && basis_stat(w.host.instance, BASIS_COMMITS) == 1 && w.applied == 1 && !w.tinted);
     visible(&w, journey[0][BASIS_ROOT]);
-    basis_install((BasisCallbacks){&w, measure, retire, basis_commit});
-    assert(basis_tick(&w.host) && w.host.base == 2 && basis_stat(BASIS_COMMITS) == 2);
+    w.host.submit = NULL;
+    assert(basis_tick(&w.host) && w.host.base == 2 && basis_stat(w.host.instance, BASIS_COMMITS) == 2);
     visible(&w, journey[action == BASIS_PRESS ? 2 : 0][BASIS_ROOT]);
     assert(w.tinted == (mixed || action == BASIS_TINT));
     assert(basis_press(&w.host));
@@ -335,7 +387,7 @@ static void borrowed_caption(void) {
     uint32_t header[] = {0x45534142, 1, 160, w.host.generation, 1, BASIS_LABEL, BASIS_CAPTION, 64};
     for (size_t i = 0; i < ROWS(header); ++i) put(event+4*i, header[i]);
     for (int i = 32; i < 160; i += 4) put(event+i, 0x00310031);
-    assert(basis_enqueue(event, 160));
+    assert(basis_enqueue(w.host.instance, event, 160, 0));
     assert(Moonbit_rc_count(Moonbit_object_header(event)) == 1);
     memset(event, 0, 160);
     moonbit_decref(event);
@@ -367,12 +419,171 @@ static void lifetime(void) {
     assert(basis_tick(&w.host));
     assert(w.host.base == 3 && w.tinted);
     visible(&w, journey[2][BASIS_ROOT]);
-    assert(basis_press(&w.host) && basis_stat(BASIS_QUEUED) == 1);
+    assert(basis_press(&w.host) && basis_stat(w.host.instance, BASIS_QUEUED) == 1);
     finish(&w);
     assert(w.applied == 3);
 }
 
+static void trace(const Witness *w, int path, size_t row) {
+    int32_t instance = w->host.instance;
+    assert(basis_stat(instance, BASIS_BUILDS) == 1 && basis_stat(instance, BASIS_NODES) == 3);
+    assert(!basis_stat(instance, BASIS_PENDING) && !w->candidate);
+    assert(basis_stat(instance, BASIS_COMMITS) == (int)w->host.base);
+    assert(basis_stat(instance, BASIS_INPUTS) == (int)w->host.sequence);
+    assert(w->applied == (int)w->host.base);
+    printf("S%d root=%d row=%zu value=", path, BASIS_ROOT, row);
+    for (int i = 0; i < w->pool[w->shown].length; ++i) putchar(w->pool[w->shown].units[i]);
+    printf(" tint=%d base=%u measured=%d retired=%d freed=%d stats=",
+           w->tinted, w->host.base, w->measured, w->retired, w->freed);
+    for (int i = 0; i < BASIS_STAT_COUNT; ++i) printf("%s%d", i ? "," : "", basis_stat(instance, i));
+    puts("");
+}
+
+static void callback_on_first_frame(void) {
+    Witness w, peer;
+    prepare(&w);
+    start(&peer);
+    w.peer = &peer.host;
+    w.interrupt = 1;
+    assert(basis_open(&w.host, 320, 480, 2));
+    assert(!basis_tick(&w.host) && !w.host.base && !w.shown && !w.candidate);
+    assert(!basis_press(&w.host) && !w.views[BASIS_COLUMN].width);
+    assert(basis_stat(w.host.instance, BASIS_QUEUED) == 2 && w.host.sequence == 2);
+    assert(basis_stat(peer.host.instance, BASIS_QUEUED) == 1 && peer.host.sequence == 1);
+    assert(basis_tick(&w.host) && w.host.base == 1);
+    visible(&w, journey[2][BASIS_ROOT]);
+    visible(&peer, journey[0][BASIS_ROOT]);
+    assert(basis_tick(&peer.host) && peer.host.base == 2);
+    assert(peer.pool[peer.shown].length == 1 && peer.pool[peer.shown].units[0] == 'A');
+    finish(&w);
+    finish(&peer);
+}
+
+static void interrupt_replay(void) {
+    Witness hosts[2], refs[2];
+    for (int i = 0; i < 2; ++i) {
+        start(&hosts[i]);
+        start(&refs[i]);
+    }
+    assert(hosts[0].host.instance != hosts[1].host.instance);
+    assert(!basis_open(&hosts[0].host, 320, 480, 2));
+    Snapshot initial = snapshot(&hosts[0]);
+    for (size_t i = 0; i < ROWS(interleaved); ++i) {
+        const int *row = interleaved[i];
+        int k = row[0], action = row[1];
+        Witness *w = &hosts[k], *other = &hosts[1-k], *r = &refs[k];
+        int calls = w->submissions, peer_calls = other->submissions;
+        BasisHost *h = &w->host;
+        w->interrupt = action == 4 || action == 5 ? action : 0;
+        w->peer = &other->host;
+        switch (action) {
+        case 4:
+            assert(basis_press(h) && basis_send(h, BASIS_TINT, NULL, 0));
+            assert(basis_press(&r->host) && basis_send(&r->host, BASIS_TINT, NULL, 0));
+            break;
+        case 1: case 6:
+            if (action == 6) {
+                finish(other);
+                finish(&refs[0]);
+            }
+            assert(basis_press(h) && basis_press(&r->host));
+            break;
+        case 0: case 5: break;
+        default: assert(0);
+        }
+        assert(basis_tick(h) == !w->interrupt);
+        assert(basis_tick(&r->host));
+        if (action == 4)
+            assert(basis_press(&r->host) && basis_send(&r->host, BASIS_CANCEL, NULL, 0));
+        assert(w->submissions == calls + (i != 4) && other->submissions == peer_calls);
+        assert(h->sequence == (unsigned)row[4] && h->base == (unsigned)row[5]);
+        assert(basis_stat(h->instance, BASIS_QUEUED) == row[6]);
+        assert(w->retired == w->measured-1 && w->freed == w->retired - !!w->interrupt);
+        assert(w->tinted == (k == 0 && !w->interrupt));
+        if (w->interrupt) {
+            initial.sequence = h->sequence;
+            compare(w, &initial);
+            assert(w->partial == (action == 4 ? 1 : 2));
+            assert(w->measured == w->partial + 1);
+        } else {
+            Snapshot expected = snapshot(r);
+            compare(w, &expected);
+        }
+        visible(w, row[1+BASIS_ROOT]);
+        trace(w, 2, i);
+    }
+    finish(&hosts[1]);
+    finish(&refs[1]);
+}
+
+// Materialize a fresh reference at the final size. Paragraph numbers are
+// pool-local. Compare the actual reference and text for each pool separately.
+static void fresh_display(const Witness *w, int action, double width, double height) {
+    Witness ref;
+    prepare(&ref);
+    assert(basis_open(&ref.host, width, height, 2) && basis_tick(&ref.host));
+    assert(basis_press(&ref.host) && basis_send(&ref.host, BASIS_TINT, NULL, 0));
+    if (action == 1) assert(basis_press(&ref.host));
+    assert(basis_tick(&ref.host));
+    Snapshot expected = snapshot(&ref);
+    assert(expected.views[BASIS_LABEL].paragraph == ref.shown && ref.pool[ref.shown].live);
+    assert(w->pool[w->shown].live && w->shown == w->views[BASIS_LABEL].paragraph);
+    expected.views[BASIS_LABEL].paragraph = w->shown;
+    compare(w, &expected);
+    finish(&ref);
+}
+
+static void rotate_replay(void) {
+    Witness hosts[2], *w = &hosts[0];
+    start(w);
+    assert(!basis_viewport(&w->host, 0, 480, 2));
+    assert(!basis_replace(&w->host, &w->host, 320, 480, 2));
+    int32_t instance = w->host.instance;
+    for (size_t i = 0; i < ROWS(rotated); ++i) {
+        const int *row = rotated[i];
+        int action = row[0], width = row[5], height = row[6];
+        Witness *old = w;
+        switch (action) {
+        case 0: break;
+        case 1: assert(basis_press(&w->host)); break;
+        case 4: assert(basis_press(&w->host) && basis_send(&w->host, BASIS_TINT, NULL, 0)); break;
+        case 7: assert(basis_viewport(&w->host, width, height, 2)); break;
+        case 8:
+            w = old == &hosts[0] ? &hosts[1] : &hosts[0];
+            prepare(w);
+            assert(!basis_replace(&old->host, &w->host, width, 0, 2));
+            assert(basis_replace(&old->host, &w->host, width, height, 2));
+            assert(w->host.generation > old->host.generation && w->host.instance == instance);
+            assert(!basis_press(&old->host) && !basis_tick(&old->host) && !basis_close(&old->host));
+            assert(!basis_stat(instance, BASIS_COMMITS) && !w->shown && !w->host.base);
+            assert(old->pool[old->shown].length && !old->pool[old->shown].live);
+            detach(old);
+            break;
+        default: assert(0);
+        }
+        int calls = w->submissions;
+        assert(basis_tick(&w->host));
+        assert(w->submissions == calls + (action != 0));
+        if (action == 8) {
+            assert(w->shown == 1 && w->measured == 1);
+            assert(!basis_send_from(&w->host, old->host.generation, w->host.sequence+1, BASIS_PRESS, NULL, 0));
+            assert(!basis_send_from(&w->host, w->host.generation, w->host.sequence, BASIS_PRESS, NULL, 0));
+        }
+        assert((int)w->host.base == row[4] && (int)w->host.sequence == row[3]);
+        assert(w->tinted && !basis_stat(instance, BASIS_QUEUED));
+        assert(w->views[BASIS_COLUMN].width == width && w->views[BASIS_COLUMN].height == height);
+        assert(w->views[BASIS_BUTTON].x == width/2-80 && w->views[BASIS_BUTTON].y == height/2-10);
+        if (width == 320) visible(w, row[BASIS_ROOT]);
+        fresh_display(w, action, width, height);
+        trace(w, 3, i);
+    }
+    finish(w);
+}
+
 int main(void) {
+    callback_on_first_frame();
+    interrupt_replay();
+    rotate_replay();
     replay();
     recover(recovery, ROWS(recovery));
     recover(idle_recovery, ROWS(idle_recovery));

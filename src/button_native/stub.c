@@ -1,6 +1,6 @@
 #include "abi.h"
 
-// Single UI-thread host. No MoonBit object survives a callback in the stub.
+// Installed for one non-reentrant UI-thread call only. No MoonBit object survives a callback in the stub.
 static BasisCallbacks host;
 static BasisShape last;
 

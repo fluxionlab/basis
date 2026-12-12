@@ -1,9 +1,45 @@
 #include "basis.h"
+#include <stdlib.h>
 #include <string.h>
 
-static BasisHost *active;
+static BasisHost *hosts;
+static BasisHost *running;
 static uint32_t generation;
-static int busy;
+static int submitting, submitted;
+
+// Inputs raised by the apply callback are copied before returning to the
+// platform. Drain after the outermost flush, never re-enter the runtime.
+typedef struct Pending {
+    int32_t instance, length;
+    uint8_t bytes[160];
+    struct Pending *next;
+} Pending;
+
+static Pending *first, *last;
+
+static BasisHost **lookup(BasisHost *host) {
+    BasisHost **link = &hosts;
+    while (*link && *link != host) link = &(*link)->next;
+    return link;
+}
+
+static int dispatch(void *context, const uint8_t *bytes, int32_t length) {
+    if (!running || submitting || submitted || context != running->context) return 0;
+    submitting = 1;
+    int ok = (running->submit ? running->submit : basis_commit)(context, bytes, length);
+    submitting = 0;
+    return ok;
+}
+
+static void begin(BasisHost *host) {
+    running = host;
+    basis_install((BasisCallbacks){host->context, host->measure, host->release, dispatch});
+}
+
+static void end(void) {
+    basis_install((BasisCallbacks){0});
+    running = NULL;
+}
 
 static uint32_t word(const uint8_t *p) {
     return (uint32_t)p[0] | (uint32_t)p[1] << 8 | (uint32_t)p[2] << 16 | (uint32_t)p[3] << 24;
@@ -30,7 +66,7 @@ int basis_decode(const BasisHost *host, const uint8_t *p, int32_t length, BasisB
         if (batch.ink_changed || word(record+12)) return 0;
         switch ((BasisCommand)word(record)) {
         case BASIS_INK:
-            if (!host->base || slot != BASIS_LABEL || id > 1) return 0;
+            if (slot != BASIS_LABEL || id > 1) return 0;
             for (int j = 16; j < 48; ++j) if (record[j]) return 0;
             batch.ink_changed = 1;
             batch.tinted = (int)id;
@@ -49,29 +85,56 @@ int basis_decode(const BasisHost *host, const uint8_t *p, int32_t length, BasisB
         batch.views[slot] = view;
         batch.changed |= 1u << slot;
     }
-    if (!host->base && count != 3) return 0;
+    if (!host->base && batch.changed != 14) return 0;
     *out = batch;
     return 1;
 }
 
 int basis_commit(void *context, const uint8_t *bytes, int32_t length) {
     BasisBatch batch;
-    if (!busy || !active || context != active->context || !basis_decode(active, bytes, length, &batch) ||
-        !active->apply(context, &batch)) return 0;
-    active->base++;
-    return 1;
+    if (!submitting || submitted || context != running->context ||
+        !basis_decode(running, bytes, length, &batch)) return 0;
+    submitted = 1;
+    int ok = running->apply(context, &batch);
+    if (ok) running->base++;
+    return ok;
+}
+
+static int available(BasisHost *host) {
+    return !running && host && host->measure && host->release && host->apply &&
+           !*lookup(host) && generation < INT32_MAX;
 }
 
 int basis_open(BasisHost *host, double width, double height, double scale) {
-    if (!host || !host->measure || !host->release || !host->apply || active ||
-        generation == INT32_MAX) return 0;
+    if (!available(host)) return 0;
     if (!generation) moonbit_init();
     host->generation = ++generation;
+    host->instance = (int32_t)generation;
     host->sequence = host->base = 0;
-    if (!basis_mount((int32_t)generation, width, height, scale)) return 0;
-    active = host;
-    basis_install((BasisCallbacks){host->context, host->measure, host->release, basis_commit});
+    if (!basis_mount(host->instance, width, height, scale)) return 0;
+    host->next = hosts;
+    hosts = host;
     return 1;
+}
+
+int basis_replace(BasisHost *old, BasisHost *next, double width, double height, double scale) {
+    if (!available(next) || !*lookup(old)) return 0;
+    begin(old);
+    int ok = basis_reconnect(old->instance, (int32_t)++generation, width, height, scale);
+    end();
+    if (!ok) return 0;
+    next->generation = generation;
+    next->instance = old->instance;
+    next->sequence = old->sequence;
+    next->base = 0;
+    next->next = old->next;
+    *lookup(old) = next;
+    old->next = NULL;
+    return 1;
+}
+
+int basis_viewport(BasisHost *host, double width, double height, double scale) {
+    return !running && *lookup(host) && basis_resize(host->instance, width, height, scale);
 }
 
 int basis_press(BasisHost *host) {
@@ -79,7 +142,24 @@ int basis_press(BasisHost *host) {
 }
 
 int basis_send(BasisHost *host, BasisEvent kind, const uint16_t *text, int32_t units) {
-    if (!host || host != active || busy || host->sequence == INT32_MAX) return 0;
+    if (!*lookup(host)) return 0;
+    return basis_send_from(host, host->generation, host->sequence + 1, kind, text, units);
+}
+
+static int enqueue(int32_t instance, const uint8_t *event, int32_t length, int deferred) {
+    moonbit_bytes_t bytes = moonbit_make_bytes_raw(length);
+    memcpy(bytes, event, (size_t)length);
+    int ok = basis_enqueue(instance, bytes, length, deferred);
+    moonbit_decref(bytes);
+    return ok;
+}
+
+int basis_send_from(BasisHost *host, uint32_t source, uint32_t sequence,
+                    BasisEvent kind, const uint16_t *text, int32_t units) {
+    if (!*lookup(host) || (running && !submitting) ||
+        (!host->base && !(submitting && host == running)) ||
+        source != host->generation || host->sequence == INT32_MAX ||
+        sequence != host->sequence + 1) return 0;
     uint32_t slot;
     switch (kind) {
     case BASIS_PRESS: case BASIS_CANCEL: slot = BASIS_BUTTON; break;
@@ -87,9 +167,15 @@ int basis_send(BasisHost *host, BasisEvent kind, const uint16_t *text, int32_t u
     default: return 0;
     }
     if (kind == BASIS_CAPTION ? (!text || units < 1 || units > 64) : units != 0) return 0;
+    // A queued caption must not reserve a sequence number if it cannot decode.
+    for (int i = 0; i < units; ++i) {
+        if (text[i] >= 0xd800 && text[i] < 0xdc00) {
+            if (++i == units || text[i] < 0xdc00 || text[i] >= 0xe000) return 0;
+        } else if (text[i] >= 0xdc00 && text[i] < 0xe000) return 0;
+    }
     int32_t length = 32 + units * 2;
-    uint32_t fields[] = {0x45534142, 1, (uint32_t)length, host->generation,
-                         host->sequence + 1, slot, kind, (uint32_t)units};
+    uint32_t fields[] = {0x45534142, 1, (uint32_t)length, source,
+                         sequence, slot, kind, (uint32_t)units};
     uint8_t event[160];
     for (unsigned i = 0; i < 32; ++i)
         event[i] = (uint8_t)(fields[i / 4] >> (8 * (i % 4)));
@@ -97,28 +183,44 @@ int basis_send(BasisHost *host, BasisEvent kind, const uint16_t *text, int32_t u
         event[32 + i * 2] = (uint8_t)text[i];
         event[33 + i * 2] = (uint8_t)(text[i] >> 8);
     }
-    moonbit_bytes_t bytes = moonbit_make_bytes_raw(length);
-    memcpy(bytes, event, (size_t)length);
-    int ok = basis_enqueue(bytes, length);
-    moonbit_decref(bytes);
-    if (ok) host->sequence++;
-    return ok;
+    if (submitting) {
+        Pending *p = malloc(sizeof *p);
+        if (!p) return 0;
+        p->instance = host->instance;
+        p->length = length;
+        p->next = NULL;
+        memcpy(p->bytes, event, (size_t)length);
+        if (last) last->next = p;
+        else first = p;
+        last = p;
+    } else if (!enqueue(host->instance, event, length, 0)) return 0;
+    host->sequence++;
+    return 1;
 }
 
 int basis_tick(BasisHost *host) {
-    if (!host || host != active || busy) return 0;
-    busy = 1;
-    int ok = basis_flush();
-    busy = 0;
+    if (running || !*lookup(host)) return 0;
+    begin(host);
+    submitted = 0;
+    int ok = basis_flush(host->instance);
+    end();
+    while (first) {
+        Pending *p = first;
+        first = p->next;
+        if (!enqueue(p->instance, p->bytes, p->length, 1)) ok = 0;
+        free(p);
+    }
+    last = NULL;
     return ok;
 }
 
 int basis_close(BasisHost *host) {
-    if (!host || host != active || busy) return 0;
-    busy = 1;
-    int clean = basis_dispose();
-    basis_install((BasisCallbacks){0});
-    active = NULL;
-    busy = 0;
+    if (running || !*lookup(host)) return 0;
+    begin(host);
+    int clean = basis_dispose(host->instance);
+    end();
+    *lookup(host) = host->next;
+    host->next = NULL;
+    host->generation = 0;
     return clean;
 }

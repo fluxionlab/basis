@@ -3,6 +3,7 @@
 /// returns (width, height, baseline) in logical units.
 pub struct Memory {
   priv app : App
+  priv generation : Int32
   priv metric : (String, Double) -> (Double, Double, Double)
   priv pool : Map[Int32, MemoryParagraph]
   priv mut shown : Int32
@@ -37,6 +38,7 @@ pub fn Memory::new(
 ) -> Memory {
   {
     app,
+    generation: app.generation,
     metric,
     pool: {},
     shown: 0,
@@ -58,23 +60,41 @@ pub fn Memory::view(self : Memory, slot : Int32) -> MemoryView? {
 
 ///|
 pub fn Memory::send(self : Memory, event : Event) -> Bool {
-  self.app.enqueue(event.encode(self.app.generation, self.app.sequence + 1))
+  !self.closed && self.app.enqueue(event.encode(self.generation, self.app.sequence + 1))
 }
 
 ///|
 pub fn Memory::tick(self : Memory) -> Bool {
-  self.app.flush(self, bytes => self.apply(bytes))
+  !self.closed && self.generation == self.app.generation && self.app.flush(self, bytes => self.apply(bytes))
 }
 
 ///|
-pub fn Memory::close(self : Memory) -> Bool {
-  guard !self.closed else { return false }
+pub fn Memory::resize(self : Memory, width : Double, height : Double, scale : Double) -> Bool {
+  !self.closed && self.generation == self.app.generation && self.app.resize(width, height, scale)
+}
+
+///|
+pub fn Memory::reconnect(self : Memory, generation : Int32, width : Double, height : Double, scale : Double) -> Memory? {
+  guard !self.closed && self.generation == self.app.generation &&
+    self.app.reconnect(self, generation, width, height, scale) else { return None }
+  self.detach()
+  Some(Memory::new(self.app, self.metric))
+}
+
+///|
+fn Memory::detach(self : Memory) -> Unit {
   self.closed = true
-  let clean = self.app.dispose(self)
   self.views.clear()
   let previous = self.shown
   self.shown = 0
   self.collect(previous)
+}
+
+///|
+pub fn Memory::close(self : Memory) -> Bool {
+  guard !self.closed && !self.app.busy && self.generation == self.app.generation else { return false }
+  let clean = self.app.dispose(self)
+  self.detach()
   clean &&
   self.candidate == 0 &&
   self.freed == self.measured &&
@@ -127,13 +147,14 @@ fn number(bytes : Bytes, offset : Int32) -> Double {
 }
 
 ///|
-fn Memory::apply(self : Memory, bytes : Bytes, accept? : () -> Bool = () => true) -> Bool {
+fn Memory::apply(self : Memory, bytes : Bytes, accept? : () -> Bool = () => true, after_view? : () -> Bool) -> Bool {
   guard !self.closed &&
     bytes.length() >= 32 &&
     word(bytes, 0) == 0x46534142 &&
     word(bytes, 4) == 1 &&
     word(bytes, 8) == bytes.length() &&
-    word(bytes, 12) == self.app.generation &&
+    word(bytes, 12) == self.generation &&
+    self.generation == self.app.generation &&
     word(bytes, 16) == self.base + 1 &&
     word(bytes, 20) == self.base &&
     word(bytes, 28) == 32 else {
@@ -178,7 +199,7 @@ fn Memory::apply(self : Memory, bytes : Bytes, accept? : () -> Bool = () => true
         seen = seen | (1 << slot)
       }
       2 => {
-        guard self.base > 0 && !ink && slot == 2 && (arg == 0 || arg == 1) else {
+        guard !ink && slot == 2 && (arg == 0 || arg == 1) else {
           return false
         }
         for i in (pos + 16)..<(pos + 48) {
@@ -200,6 +221,9 @@ fn Memory::apply(self : Memory, bytes : Bytes, accept? : () -> Bool = () => true
   }
   guard accept() else { return false }
   let previous = self.shown
+  // A failing writer must roll back in place before declining confirmation.
+  // Save only touched fields and only for fallible writes.
+  let undo : Array[() -> Unit] = []
   for command in commands {
     match command {
       View(slot, id, rect) => {
@@ -215,10 +239,25 @@ fn Memory::apply(self : Memory, bytes : Bytes, accept? : () -> Bool = () => true
             tinted: false,
           }
         }
-        self.views[slot].rect = rect
+        let view = self.views[slot]
+        if after_view is Some(_) {
+          let old_rect = view.rect
+          let old_text = view.text
+          undo.push(() => {
+            view.rect = old_rect
+            view.text = old_text
+          })
+        }
+        view.rect = rect
         if slot == 2 {
           self.views[slot].text = Some(self.pool[id].text)
           self.shown = id
+        }
+        if after_view is Some(check) && !check() {
+          for rollback in undo { rollback() }
+          if self.base == 0 { self.views.clear() }
+          self.shown = previous
+          return false
         }
       }
       Ink(tinted) => self.views[2].tinted = tinted

@@ -17,13 +17,15 @@ pub struct App {
   priv scope : @delta.OwnerScope
   priv owner : @delta.OwnerScope
   priv scheduler : @delta.QueueScheduler
-  priv tree : @layout.LayoutEngine
-  priv root : @layout.LayoutNodeId
+  priv mut tree : @layout.LayoutEngine
+  priv mut dirty : Bool
+  priv mut busy : Bool
+  priv mut submitting : Bool
   priv component : Column
-  priv generation : Int32
-  priv width : Double
-  priv height : Double
-  priv scale : Double
+  priv mut generation : Int32
+  priv mut width : Double
+  priv mut height : Double
+  priv mut scale : Double
   priv mut sequence : Int32
   priv queued : Array[Event]
   priv mut base : Int32
@@ -34,7 +36,7 @@ pub struct App {
   priv mut shown_ink : Bool
   // Layout consumes patches even when the host rejects their submission.
   // Keep the latest unconfirmed changes until they are superseded or accepted.
-  priv nodes : Array[@layout.LayoutNodeId]
+  priv mut nodes : Array[@layout.LayoutNodeId]
   priv pending : Map[Int32, (Int32, @layout.Rect)]
   priv boxes : Array[@layout.Rect?]
   priv mut paragraph : Int32
@@ -42,6 +44,8 @@ pub struct App {
 }
 
 ///|
+/// Allocate a distinct positive generation for every live host in a routing
+/// domain. The native entry allocates these monotonically on the UI thread.
 pub fn mount(
   build : (@delta.Runtime) -> Column,
   generation : Int32,
@@ -49,13 +53,7 @@ pub fn mount(
   height : Double,
   scale : Double,
 ) -> App? {
-  guard generation > 0 &&
-    width > 0 &&
-    width <= 65536 &&
-    height > 0 &&
-    height <= 65536 &&
-    scale > 0 &&
-    scale <= 64 else {
+  guard generation > 0 && valid_size(width, height, scale) else {
     return None
   }
   let rt = @delta.Runtime::new()
@@ -90,11 +88,65 @@ pub fn mount(
     counts.builds += 1
     (build(rt), color, caption)
   })
-  let style = @layout.flex_column()
+  guard create_nodes(tree, owner, width, height, scheduler, counts, caption, component) is Some(nodes) else {
+    scope.dispose()
+    return None
+  }
+  Some({
+    rt,
+    scope,
+    owner,
+    scheduler,
+    tree,
+    dirty: true,
+    busy: false,
+    submitting: false,
+    component,
+    generation,
+    width,
+    height,
+    scale,
+    sequence: 0,
+    queued: [],
+    base: 0,
+    stopped: false,
+    color,
+    caption,
+    ink,
+    shown_ink: false,
+    nodes,
+    pending: {},
+    boxes: Array::make(4, None),
+    paragraph: 0,
+    counts,
+  })
+}
+
+///|
+fn valid_size(width : Double, height : Double, scale : Double) -> Bool {
+  width > 0 && width <= 65536 && height > 0 && height <= 65536 && scale > 0 && scale <= 64
+}
+
+///|
+fn root_style(width : Double, height : Double) -> @layout.BoxStyle {
+  @layout.flex_column()
     .with_size(@layout.px(width), @layout.px(height))
     .with_align_items(Center)
     .with_justify_content(Center)
-  let root = tree.create_node(style~, user_tag=1UL, owner~)
+}
+
+///|
+fn create_nodes(
+  tree : @layout.LayoutEngine,
+  owner : @delta.OwnerScope,
+  width : Double,
+  height : Double,
+  scheduler : @delta.QueueScheduler,
+  counts : Counters,
+  caption : @delta.Atom[String?],
+  component : Column,
+) -> Array[@layout.LayoutNodeId]? {
+  let root = tree.create_node(style=root_style(width, height), user_tag=1UL, owner~)
   let font = @layout.TextStyle::new(font_size=36.0)
   let label = tree.create_text_node("", text_style=font, user_tag=2UL, owner~)
   let button = tree.create_node(
@@ -114,41 +166,69 @@ pub fn mount(
       }
       (value, font)
     }) else {
-    scope.dispose()
+    ignore(tree.remove_node(root))
     return None
   }
-  Some({
-    rt,
-    scope,
-    owner,
-    scheduler,
-    tree,
-    root,
-    component,
-    generation,
-    width,
-    height,
-    scale,
-    sequence: 0,
-    queued: [],
-    base: 0,
-    stopped: false,
-    color,
-    caption,
-    ink,
-    shown_ink: false,
-    nodes: [root, label, button],
-    pending: {},
-    boxes: Array::make(4, None),
-    paragraph: 0,
-    counts,
-  })
+  Some([root, label, button])
 }
 
 ///|
-pub fn App::enqueue(self : App, event : Bytes) -> Bool {
+/// Coalesce changes to the viewport into the next normal frame.
+pub fn App::resize(self : App, width : Double, height : Double, scale : Double) -> Bool {
+  guard !self.stopped && !self.busy && valid_size(width, height, scale) else { return false }
+  if self.width == width && self.height == height && self.scale == scale { return true }
+  guard self.tree.set_style(self.nodes[0], root_style(width, height)) else { return false }
+  if self.scale != scale {
+    guard self.tree.invalidate_text_measurement(self.nodes[1]) else { return false }
+  }
+  self.width = width
+  self.height = height
+  self.scale = scale
+  self.dirty = true
+  true
+}
+
+///|
+/// Retire the old layout and all of its measurement caches against the OLD
+/// pool. A numeric ID in the replacement pool may denote a different object.
+/// Business scope, atoms, ordered input and cumulative counters survive.
+pub fn App::reconnect(self : App, old : &@layout.TextMeasurer, generation : Int32, width : Double, height : Double, scale : Double) -> Bool {
+  guard !self.stopped && !self.busy && generation > self.generation && valid_size(width, height, scale) else { return false }
+  self.busy = true
+  defer { self.busy = false }
+  let tree = @layout.LayoutEngine::new(self.rt)
+  guard create_nodes(tree, self.owner, width, height, self.scheduler, self.counts, self.caption, self.component) is Some(nodes) else { return false }
+  guard self.tree.remove_node(self.nodes[0]) else {
+    ignore(tree.remove_node(nodes[0]))
+    return false
+  }
+  ignore(self.tree.release_retired_shaped_texts(old))
+  guard self.tree.diagnostics().is_clean() else {
+    self.stopped = true
+    return false
+  }
+  self.tree = tree
+  self.nodes = nodes
+  self.generation = generation
+  self.width = width
+  self.height = height
+  self.scale = scale
+  self.dirty = true
+  self.base = 0
+  self.shown_ink = false
+  self.paragraph = 0
+  self.pending.clear()
+  self.boxes.fill(None)
+  true
+}
+
+///|
+/// Native hosts drain copied submission callbacks after leaving the runtime.
+/// They may originate in a first frame that has since rolled back.
+pub fn App::enqueue(self : App, event : Bytes, from_submit~ : Bool = false) -> Bool {
   guard !self.stopped &&
-    self.base > 0 &&
+    (!self.busy || self.submitting) &&
+    (self.base > 0 || self.submitting || (from_submit && !self.pending.is_empty())) &&
     self.sequence < 2147483647 &&
     decode_event(event, self.generation, self.sequence + 1) is Some(value) else {
     return false
@@ -165,8 +245,10 @@ pub fn App::flush(
   measure : &@layout.TextMeasurer,
   submit : (Bytes) -> Bool,
 ) -> Bool {
-  guard !self.stopped && self.base < 2147483647 else { return false }
-  if self.base != 0 && self.queued.is_empty() && self.pending.is_empty() &&
+  guard !self.stopped && !self.busy && self.base < 2147483647 else { return false }
+  self.busy = true
+  defer { self.busy = false }
+  if !self.dirty && self.base != 0 && self.queued.is_empty() && self.pending.is_empty() &&
     self.shown_ink == self.ink.val {
     return true
   }
@@ -188,9 +270,10 @@ pub fn App::flush(
   self.queued.clear()
   self.scheduler.flush()
   let commands : Array[Command] = []
-  if (self.base == 0 && self.pending.is_empty()) || reads != counts.text_reads {
+  if self.dirty || reads != counts.text_reads {
+    self.dirty = false
     let result = self.tree.compute(
-      self.root,
+      self.nodes[0],
       self.width,
       self.height,
       measure,
@@ -236,7 +319,10 @@ pub fn App::flush(
   let bytes = frame_bytes(self.generation, self.base, commands)
   counts.commands += commands.length()
   counts.bytes += bytes.length()
-  guard submit(bytes) else { return false }
+  self.submitting = true
+  let accepted = submit(bytes)
+  self.submitting = false
+  guard accepted else { return false }
   self.pending.clear()
   for command in commands {
     match command {
@@ -281,6 +367,7 @@ pub fn App::stat(self : App, field : Int32) -> Int32 {
 
 ///|
 pub fn App::dispose(self : App, measure : &@layout.TextMeasurer) -> Bool {
+  guard !self.busy else { return false }
   self.stopped = true
   self.pending.clear()
   self.queued.clear()

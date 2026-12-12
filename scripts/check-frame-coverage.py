@@ -76,3 +76,64 @@ expected = [(str(root), str(retry), str(row)) for root in roots for retry in (0,
 if sorted(actual) != sorted(expected):
     sys.exit(f'unknown or missing S1 rows: {actual}')
 print(f'S1 passed={len(actual)} failed=0 unknown=0')
+
+# Both memory and C11 use the deterministic digit metric. Verify the entire
+# per-row counter vector independently of both implementations. A rotation may
+# leave two live tree entries (one for each constraint) until the pool change.
+def work(path, row, root):
+    if path == 2:
+        first = row in (0, 2, 3, 4)
+        failed = row in (0, 2)
+        presses = [0, 1, 0, 2, 2, 2][row]
+        inputs = 4 if first else presses
+        queued = 2 if row == 0 else 0
+        base = [1, 2, 1, 2, 2, 3][row]
+        batches = [2, 2, 3, 4, 4, 3][row]
+        commands = [5, 4, 7, 9, 9, 5][row]
+        reads = solves = measured = 2 if row < 2 else 3
+        retired, freed = measured - 1, measured - 1 - failed
+        colors = 2 if first else 1
+        tint = int(first and not failed)
+        hits, misses = solves - 1, 1 + 3 * solves
+        boxes = 3 + (presses if root == 1 and not first else 0)
+    else:
+        presses = 2 if row == 6 else 1
+        inputs, queued, colors, tint = presses + 1, 0, 2, 1
+        base = [2, 3, 4, 1, 1, 1, 2][row]
+        batches = solves = [2, 3, 4, 5, 6, 6, 7][row]
+        commands = [5, 8, 11, 15, 19, 19, 20][row]
+        reads = [2, 2, 2, 3, 4, 4, 5][row]
+        measured = [2, 3, 3, 1, 1, 1, 2][row]
+        retired = freed = 1 if row < 3 or row == 6 else 0
+        hits = [1, 1, 2, 2, 2, 2, 3][row]
+        misses = 4 * solves - hits
+        boxes = 3 * (1 + min(row, 4)) + (presses if root == 1 else 0)
+    value = presses if root == 1 else 10 + 2 * presses
+    stats = [1, inputs, reads, colors, solves, hits, misses, boxes, commands,
+             32 * batches + 48 * commands, base, 7, 2, 3, 3, 0, queued]
+    return [value, tint, base, measured, retired, freed, *stats]
+
+
+pattern = (r'S([23]) root=(\d+) row=(\d+) value=(\d+) tint=(\d+) base=(\d+) '
+           r'measured=(\d+) retired=(\d+) freed=(\d+) stats=(\d+(?:,\d+)*)')
+observed = set()
+for line in log.splitlines():
+    if not line.startswith(('S2 ', 'S3 ')):
+        continue
+    match = re.fullmatch(pattern, line)
+    if not match:
+        sys.exit(f'unknown recovery trace: {line}')
+    path, root, row, *actual = map(int, match.groups()[:-1])
+    key = path, root, row
+    if root not in roots or key in observed or row >= (6 if path == 2 else 7):
+        sys.exit(f'unknown or duplicate S{path} row: {line}')
+    observed.add(key)
+    actual.extend(map(int, match[10].split(',')))
+    expected = work(path, row, root)
+    if actual != expected:
+        sys.exit(f'unexpected S{path} row: {line} expected {expected}')
+for path, count in [(2, 6), (3, 7)]:
+    missing = {(path, root, i) for root in roots for i in range(count)} - observed
+    if missing:
+        sys.exit(f'missing or duplicate S{path} rows: {sorted(missing)}')
+    print(f'S{path} passed={count * len(roots)} failed=0 unknown=0')

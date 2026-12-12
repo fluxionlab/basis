@@ -38,6 +38,12 @@ expect_failure 'missing command coverage' 1 'unknown or missing K2 coverage: Com
 sed '/^S1 root=2 retry=0 row=4 /d' observed.txt > incomplete.txt
 expect_failure 'missing retry row' 1 'unknown or missing S1 rows' \
     python3 scripts/check-frame-coverage.py incomplete.txt
+sed '/^S2 root=2 row=2 /d' observed.txt > incomplete.txt
+expect_failure 'missing interrupted retry' 1 'missing or duplicate S2' \
+    python3 scripts/check-frame-coverage.py incomplete.txt
+sed '/^S3 root=1 row=4 /s/freed=0/freed=1/' observed.txt > incomplete.txt
+expect_failure 'new pool premature release' 1 'unexpected S3' \
+    python3 scripts/check-frame-coverage.py incomplete.txt
 cp platforms/shared/basis.h original.h
 sed 's/BASIS_INK }/BASIS_INK, BASIS_UNKNOWN }/' original.h > platforms/shared/basis.h
 expect_failure 'unmatched wire command' 1 'unknown or mismatched protocol' \

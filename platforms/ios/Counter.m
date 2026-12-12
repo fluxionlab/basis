@@ -62,7 +62,7 @@
 }
 
 - (NSDictionary *)paragraphs { return _pool; }
-- (int)stat:(int)field { return _opened ? basis_stat(field) : -1; }
+- (int)stat:(int)field { return _opened ? basis_stat(_host.instance, field) : -1; }
 - (NSUInteger)commits { return _host.base; }
 - (BOOL)scheduled { return _pending != nil; }
 

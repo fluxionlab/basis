@@ -52,7 +52,9 @@ impl @layout.TextMeasurer for NativeMeasure with fn release(_, id) {
 }
 
 ///|
-let current : Ref[@app.App?] = Ref(None)
+// Stable instance IDs route calls. The per-host generation on the wire
+// changes on replacement and cannot be used to select another application.
+let instances : Map[Int32, @app.App] = Map([])
 
 ///|
 #export_name("basis_mount")
@@ -62,21 +64,18 @@ pub fn mount(
   height : Double,
   scale : Double,
 ) -> Int32 {
-  guard current.val is None else { return 0 }
-  current.val = @app.mount(@app.counter, generation, width, height, scale)
-  if current.val is Some(_) {
-    1
-  } else {
-    0
-  }
+  guard !instances.contains(generation) &&
+    @app.mount(@app.counter, generation, width, height, scale) is Some(app) else { return 0 }
+  instances[generation] = app
+  1
 }
 
 ///|
 #borrow(event)
 #export_name("basis_enqueue")
-pub fn enqueue(event : Bytes, length : Int32) -> Int32 {
-  guard current.val is Some(app) else { return 0 }
-  if length == event.length() && app.enqueue(event) {
+pub fn enqueue(instance : Int32, event : Bytes, length : Int32, deferred : Int32) -> Int32 {
+  guard instances.get(instance) is Some(app) else { return 0 }
+  if length == event.length() && (deferred == 0 || deferred == 1) && app.enqueue(event, from_submit=deferred == 1) {
     1
   } else {
     0
@@ -85,8 +84,8 @@ pub fn enqueue(event : Bytes, length : Int32) -> Int32 {
 
 ///|
 #export_name("basis_flush")
-pub fn flush() -> Int32 {
-  guard current.val is Some(app) else { return 0 }
+pub fn flush(instance : Int32) -> Int32 {
+  guard instances.get(instance) is Some(app) else { return 0 }
   let measure = NativeMeasure::{ failed: false, }
   if app.flush(measure, bytes => {
       !measure.failed && submit(bytes, bytes.length()) == 1
@@ -99,9 +98,9 @@ pub fn flush() -> Int32 {
 
 ///|
 #export_name("basis_dispose")
-pub fn dispose() -> Int32 {
-  guard current.val is Some(app) else { return 0 }
-  current.val = None
+pub fn dispose(instance : Int32) -> Int32 {
+  guard instances.get(instance) is Some(app) else { return 0 }
+  instances.remove(instance)
   if app.dispose(NativeMeasure::{ failed: false, }) {
     1
   } else {
@@ -111,7 +110,21 @@ pub fn dispose() -> Int32 {
 
 ///|
 #export_name("basis_stat")
-pub fn stat(field : Int32) -> Int32 {
-  guard current.val is Some(app) else { return -1 }
+pub fn stat(instance : Int32, field : Int32) -> Int32 {
+  guard instances.get(instance) is Some(app) else { return -1 }
   app.stat(field)
+}
+
+///|
+#export_name("basis_resize")
+pub fn resize(instance : Int32, width : Double, height : Double, scale : Double) -> Int32 {
+  guard instances.get(instance) is Some(app) else { return 0 }
+  if app.resize(width, height, scale) { 1 } else { 0 }
+}
+
+///|
+#export_name("basis_reconnect")
+pub fn reconnect(instance : Int32, generation : Int32, width : Double, height : Double, scale : Double) -> Int32 {
+  guard instances.get(instance) is Some(app) else { return 0 }
+  if app.reconnect(NativeMeasure::{ failed: false }, generation, width, height, scale) { 1 } else { 0 }
 }

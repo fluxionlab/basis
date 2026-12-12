@@ -1,7 +1,7 @@
 ///|
-fn fixture(second~ : Bool = false) -> Memory {
+fn fixture(second~ : Bool = false, generation~ : Int32 = 17, width~ : Double = 320, height~ : Double = 480) -> Memory {
   let build = if second { pairs } else { counter }
-  let app = mount(build, 17, 320, 480, 2).unwrap()
+  let app = mount(build, generation, width, height, 2).unwrap()
   Memory::new(app, (text, size) => {
     let mut width = 0.0
     for c in text {

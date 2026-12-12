@@ -17,7 +17,7 @@ if not lines or any(not re.match(r'\s*\d+\. fluxionlab/basis(?:/\S+)? .* index=\
     sys.exit('empty or unrecognized MoonBit suite')
 # Retain the root smoke/upstream cases and the app replay suite, even when
 # the other package still has a non-empty discovery result.
-for package, minimum in [('fluxionlab/basis', 7), ('fluxionlab/basis/app', 8)]:
+for package, minimum in [('fluxionlab/basis', 7), ('fluxionlab/basis/app', 11)]:
     if sum(line.split()[1] == package for line in lines) < minimum:
         sys.exit(f'incomplete MoonBit suite: {package}')
 discovered = []

@@ -11,10 +11,13 @@ typedef int32_t jint;
 typedef jint jsize;
 typedef double jdouble;
 typedef struct _jobject *jobject;
-typedef jobject jclass, jstring, jarray, jdoubleArray;
+typedef jobject jweak, jclass, jstring, jarray, jdoubleArray;
 typedef struct _jmethodID *jmethodID;
 typedef const struct JNINativeInterface *JNIEnv;
 struct JNINativeInterface {
+    jweak (*NewWeakGlobalRef)(JNIEnv *, jobject);
+    void (*DeleteWeakGlobalRef)(JNIEnv *, jweak);
+    jboolean (*IsSameObject)(JNIEnv *, jobject, jobject);
     jboolean (*ExceptionCheck)(JNIEnv *);
     jstring (*NewString)(JNIEnv *, const jchar *, jsize);
     jobject (*CallObjectMethod)(JNIEnv *, jobject, jmethodID, ...);

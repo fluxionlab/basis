@@ -22,19 +22,31 @@ typedef struct {
     BasisView views[4];
 } BasisBatch;
 
-typedef struct {
+typedef struct BasisHost {
     void *context;
     BasisShape (*measure)(void *, const uint16_t *, int32_t, double);
     void (*release)(void *, int32_t);
     // Verify all platform references before changing any UI. Copy retained data.
+    // A failed apply must restore any partial writes before returning 0.
     int (*apply)(void *, const BasisBatch *);
+    // Optional transport, defaults to basis_commit.
+    int (*submit)(void *, const uint8_t *, int32_t);
+    int32_t instance;
     uint32_t generation, sequence, base;
+    struct BasisHost *next;
 } BasisHost;
 
 // All entries and callbacks execute serially on the UI thread.
 // The host and context remain valid from open through close.
 int basis_open(BasisHost *host, double width, double height, double scale);
+// Replacement transfers logical ownership to a fresh, unregistered host.
+// The caller detaches the previous views and releases their display holds.
+int basis_replace(BasisHost *old, BasisHost *next, double width, double height, double scale);
+int basis_viewport(BasisHost *host, double width, double height, double scale);
 int basis_press(BasisHost *host);
+// Delayed callbacks must provide their captured generation and sequence.
+int basis_send_from(BasisHost *host, uint32_t generation, uint32_t sequence,
+                    BasisEvent kind, const uint16_t *text, int32_t units);
 int basis_send(BasisHost *host, BasisEvent kind, const uint16_t *text, int32_t units);
 // Synchronous submit callback. May only be called from the installed table.
 int basis_commit(void *context, const uint8_t *bytes, int32_t length);
