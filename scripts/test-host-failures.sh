@@ -48,6 +48,11 @@ if [[ ${BASIS_ANDROID:-} == required || -s $java_deps/api35.jar ]]; then
     sed '/preview.setOnTouchListener(null)/d' toolbar.original > "$toolbar"
     expect_failure 'document touch listener not cleared' 1 'missing listeners .*setOnTouchListener null' \
         env BASIS_JAVA_DEPS="$java_deps" bash scripts/check-android-owners.sh
+    # A valid ABI must still reach the Java compiler through the native runner.
+    sed 's/final class DocumentToolbar {/final class DocumentToolbar { UnknownToolbarType invalid;/' \
+        toolbar.original > "$toolbar"
+    expect_failure 'Android app compilation' 1 'symbol:.*class UnknownToolbarType' \
+        env BASIS_JAVA_DEPS="$java_deps" bash scripts/test-native-hosts.sh
     mv toolbar.original "$toolbar"
 fi
 
@@ -432,6 +437,16 @@ sed 's/native int open/native double open/' platforms/android/app/src/main/java/
 mv platforms/android/app/src/main/java/lab/fluxion/basis/Native.java original.java
 mv wrong.java platforms/android/app/src/main/java/lab/fluxion/basis/Native.java
 expect_failure 'JNI return mismatch' any "conflicting types for .*Native_open" bash scripts/ci.sh
+# The isolated checkout omits the outer _build. Exercise the same fault
+# with both Java dependency paths and the mandatory Android entry point.
+expect_failure 'JNI return mismatch without Java dependencies' any "conflicting types for .*Native_open" \
+    env BASIS_ANDROID= BASIS_JAVA_DEPS= bash scripts/test-native-hosts.sh
+if [[ -s $java_deps/api35.jar ]]; then
+    expect_failure 'JNI return mismatch with Java dependencies' any "conflicting types for .*Native_open" \
+        env BASIS_ANDROID= BASIS_JAVA_DEPS="$java_deps" bash scripts/test-native-hosts.sh
+fi
+expect_failure 'JNI return mismatch on required Android entry' any "conflicting types for .*Native_open" \
+    env BASIS_ANDROID=required bash scripts/test-native-hosts.sh
 mv original.java platforms/android/app/src/main/java/lab/fluxion/basis/Native.java
 
 mkdir reports

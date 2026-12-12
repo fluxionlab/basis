@@ -12,11 +12,6 @@ case ${BASIS_ANDROID:-} in
     "") echo "Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device." ;;
     *) echo "Unknown BASIS_ANDROID option" >&2; exit 1 ;;
 esac
-if [[ ${BASIS_ANDROID:-} == required || -n ${BASIS_JAVA_DEPS:-} || -s _build/android-source-check/api35.jar ]]; then
-    bash scripts/check-android-owners.sh
-else
-    echo "Android ownership check needs JDK 17 and API 35. Required on the Android job."
-fi
 if [[ ${BASIS_IOS:-} == required && $(uname -s) != Darwin ]]; then
     echo "Required iOS job needs macOS" >&2
     exit 1
@@ -28,6 +23,13 @@ clang "${common[@]}" "${strict[@]}" -fsyntax-only src/button_native/stub.c
 python3 scripts/check-jni.py > "$hosts/lab_fluxion_basis_Native.h"
 clang "${common[@]}" "${strict[@]}" -Iplatforms/android/check -c platforms/android/bridge.c -o "$hosts/jni.o"
 python3 scripts/check-jni.py nm "$hosts/jni.o"
+# Check Java declarations against the C bridge before compiling app callers.
+# A bad JNI signature may also be a type error at a Java call site.
+if [[ ${BASIS_ANDROID:-} == required || -n ${BASIS_JAVA_DEPS:-} || -s _build/android-source-check/api35.jar ]]; then
+    bash scripts/check-android-owners.sh
+else
+    echo "Android ownership check needs JDK 17 and API 35. Required on the Android job."
+fi
 for name in editor windowed counter pairs; do
     root=1
     if [[ $name == pairs ]]; then root=2; fi
