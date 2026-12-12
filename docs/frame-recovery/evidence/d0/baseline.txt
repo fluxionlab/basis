@@ -1,0 +1,182 @@
++zsh:1> bash scripts/ensure-deps.sh
++zsh:1> moon version --all
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
++zsh:1> dep=delta
++zsh:1> git -C .deps/delta rev-parse HEAD
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
++zsh:1> git -C .deps/delta status --porcelain
++zsh:1> dep=layout
++zsh:1> git -C .deps/layout rev-parse HEAD
+c36d709db611daa51ce74a2422cce39eb9185dd3
++zsh:1> git -C .deps/layout status --porcelain
++zsh:1> dep=locus
++zsh:1> git -C .deps/locus rev-parse HEAD
+bb7d9189293deb9def8e8677265867bb1a46705d
++zsh:1> git -C .deps/locus status --porcelain
++zsh:1> bash scripts/test-native-host-gate.sh
+Native host gate self-tests passed.
++zsh:1> bash scripts/ci.sh
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+Finished. moon: no work to do
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 21 tasks, now up to date
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+Finished. moon: ran 21 tasks, now up to date
+Finished. moon: no work to do
+Finished. moon: no work to do
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+Total tests: 11, passed: 11, failed: 0.
+Finished. moon: no work to do
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/native/debug/build/fluxionlab/basis/button_native/button_native.a
+==> [5/7] Running isomorphic test suite on js backend...
+Total tests: 11, passed: 11, failed: 0.
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+Total tests: 11, passed: 11, failed: 0.
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Native host gate self-tests passed.
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+JNI: 5 Java methods, 3 callbacks
+Finished. moon: no work to do
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+ABI basis_dispose x1
+ABI basis_enqueue x1
+ABI basis_flush x1
+ABI basis_metric x1
+ABI basis_mount x1
+ABI basis_retire x1
+ABI basis_shape x1
+ABI basis_stat x1
+ABI basis_submit x1
+ABI moonbit_init x1
+basis_shape borrows text: String
+basis_submit borrows frame: Bytes
+basis_enqueue borrows event: Bytes
+root=1 step=0 value=0 measured=1 retired=0 stats: 1 0 1 1 1 0 4 3 3 176 1 7 2 3 3 0 0
+root=1 step=1 value=0 measured=1 retired=0 stats: 1 0 1 1 1 0 4 3 3 176 1 7 2 3 3 0 0
+root=1 step=2 value=1 measured=2 retired=1 stats: 1 1 2 1 2 1 7 4 4 256 2 7 2 3 3 0 0
+root=1 step=3 value=1 measured=2 retired=1 stats: 1 1 2 1 2 1 7 4 4 256 2 7 2 3 3 0 0
+root=1 step=4 value=1 measured=2 retired=1 stats: 1 2 2 2 2 1 7 4 5 336 3 7 2 3 3 0 0
+root=1 step=5 value=3 measured=3 retired=2 stats: 1 4 3 2 3 2 10 5 6 416 4 7 2 3 3 0 0
+C11 root=1 rejected_events=14 rejected_frames=35 lifecycle=1000 clean=1
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Building arm64-apple-ios16.0 with /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS27.2.sdk
+2026-12-12 16:37:59.502 xcodebuild[82040:68873146] [MT] IDESchemeActionsInvocationRecord: Device <DVTiPhonePlaceholder: 0x74e7cb6580 (Any iOS Device | undefined_arch)> is missing operatingSystemVersion, operatingSystemVersionWithBuildNumber.
+/Users/draco/Work/fluxionlab/basis/main/_build/hosts/DerivedData/Build/Products/Release-iphoneos/Basis.app/Basis: Mach-O 64-bit executable arm64
+/Users/draco/Work/fluxionlab/basis/main/_build/hosts/DerivedData/Build/Products/Release-iphoneos/Basis.app/Basis:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOS
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+Building arm64-apple-ios16.0-simulator with /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk
+Writing result bundle at path:
+	/Users/draco/Work/fluxionlab/basis/main/_build/hosts/run.wblAqs/tests.xcresult
+
+2026-12-12 16:38:17.178 xcodebuild[82100:68873432] [MT] IDETestOperationsObserverDebug: 13.065 elapsed -- Testing started completed.
+2026-12-12 16:38:17.178 xcodebuild[82100:68873432] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-12 16:38:17.178 xcodebuild[82100:68873432] [MT] IDETestOperationsObserverDebug: 13.065 sec, +13.065 sec -- end
+Testing started
+Passed XCTest passed 1 of 1
+XCTest discovered [('CounterTests/testNativeButton', 'Passed')]
+Basis trace root=1 step=0 text=0 measures=1 layouts=1 draws=1 stats=1,0,1,1,1,0,4,3,3,176,1,7,2,3,3,0,0
+Basis trace root=1 step=1 text=0 measures=1 layouts=1 draws=1 stats=1,0,1,1,1,0,4,3,3,176,1,7,2,3,3,0,0
+Basis trace root=1 step=2 text=1 measures=2 layouts=2 draws=2 stats=1,1,2,1,2,1,7,4,4,256,2,7,2,3,3,0,0
+Basis trace root=1 step=3 text=1 measures=2 layouts=2 draws=2 stats=1,1,2,1,2,1,7,4,4,256,2,7,2,3,3,0,0
+Basis trace root=1 step=4 text=1 measures=2 layouts=2 draws=3 stats=1,2,2,2,2,1,7,4,5,336,3,7,2,3,3,0,0
+Basis trace root=1 step=5 text=3 measures=3 layouts=3 draws=4 stats=1,4,3,2,3,2,10,5,6,416,4,7,2,3,3,0,0
+/Users/draco/Work/fluxionlab/basis/main/_build/hosts/DerivedData/Build/Products/Release-iphonesimulator/Basis.app/Basis: Mach-O 64-bit executable arm64
+/Users/draco/Work/fluxionlab/basis/main/_build/hosts/DerivedData/Build/Products/Release-iphonesimulator/Basis.app/Basis:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOSSIMULATOR
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+Finished. moon: ran 50 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/hosts/pairs/tmp/build.0qUiXK/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+ABI basis_dispose x1
+ABI basis_enqueue x1
+ABI basis_flush x1
+ABI basis_metric x1
+ABI basis_mount x1
+ABI basis_retire x1
+ABI basis_shape x1
+ABI basis_stat x1
+ABI basis_submit x1
+ABI moonbit_init x1
+basis_shape borrows text: String
+basis_submit borrows frame: Bytes
+basis_enqueue borrows event: Bytes
+root=2 step=0 value=10 measured=1 retired=0 stats: 1 0 1 1 1 0 4 3 3 176 1 7 2 3 3 0 0
+root=2 step=1 value=10 measured=1 retired=0 stats: 1 0 1 1 1 0 4 3 3 176 1 7 2 3 3 0 0
+root=2 step=2 value=12 measured=2 retired=1 stats: 1 1 2 1 2 1 7 3 4 256 2 7 2 3 3 0 0
+root=2 step=3 value=12 measured=2 retired=1 stats: 1 1 2 1 2 1 7 3 4 256 2 7 2 3 3 0 0
+root=2 step=4 value=12 measured=2 retired=1 stats: 1 2 2 2 2 1 7 3 5 336 3 7 2 3 3 0 0
+root=2 step=5 value=16 measured=3 retired=2 stats: 1 4 3 2 3 2 10 3 6 416 4 7 2 3 3 0 0
+C11 root=2 rejected_events=14 rejected_frames=35 lifecycle=1000 clean=1
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Building arm64-apple-ios16.0 with /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS27.2.sdk
+2026-12-12 16:38:27.914 xcodebuild[82619:68878495] [MT] IDESchemeActionsInvocationRecord: Device <DVTiPhonePlaceholder: 0x771fc86580 (Any iOS Device | undefined_arch)> is missing operatingSystemVersion, operatingSystemVersionWithBuildNumber.
+/Users/draco/Work/fluxionlab/basis/main/_build/hosts/DerivedData/Build/Products/Release-iphoneos/Basis.app/Basis: Mach-O 64-bit executable arm64
+/Users/draco/Work/fluxionlab/basis/main/_build/hosts/DerivedData/Build/Products/Release-iphoneos/Basis.app/Basis:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOS
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+Building arm64-apple-ios16.0-simulator with /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk
+Writing result bundle at path:
+	/Users/draco/Work/fluxionlab/basis/main/_build/hosts/run.6ibr3q/tests.xcresult
+
+2026-12-12 16:38:45.509 xcodebuild[82679:68878803] [MT] IDETestOperationsObserverDebug: 12.917 elapsed -- Testing started completed.
+2026-12-12 16:38:45.509 xcodebuild[82679:68878803] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-12 16:38:45.509 xcodebuild[82679:68878803] [MT] IDETestOperationsObserverDebug: 12.917 sec, +12.917 sec -- end
+Testing started
+Passed XCTest passed 1 of 1
+XCTest discovered [('CounterTests/testNativeButton', 'Passed')]
+Basis trace root=2 step=0 text=10 measures=1 layouts=1 draws=1 stats=1,0,1,1,1,0,4,3,3,176,1,7,2,3,3,0,0
+Basis trace root=2 step=1 text=10 measures=1 layouts=1 draws=1 stats=1,0,1,1,1,0,4,3,3,176,1,7,2,3,3,0,0
+Basis trace root=2 step=2 text=12 measures=2 layouts=2 draws=2 stats=1,1,2,1,2,1,7,4,4,256,2,7,2,3,3,0,0
+Basis trace root=2 step=3 text=12 measures=2 layouts=2 draws=2 stats=1,1,2,1,2,1,7,4,4,256,2,7,2,3,3,0,0
+Basis trace root=2 step=4 text=12 measures=2 layouts=2 draws=3 stats=1,2,2,2,2,1,7,4,5,336,3,7,2,3,3,0,0
+Basis trace root=2 step=5 text=16 measures=3 layouts=3 draws=4 stats=1,4,3,2,3,2,10,5,6,416,4,7,2,3,3,0,0
+/Users/draco/Work/fluxionlab/basis/main/_build/hosts/DerivedData/Build/Products/Release-iphonesimulator/Basis.app/Basis: Mach-O 64-bit executable arm64
+/Users/draco/Work/fluxionlab/basis/main/_build/hosts/DerivedData/Build/Products/Release-iphonesimulator/Basis.app/Basis:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOSSIMULATOR
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+==> Verifying failure propagation in an isolated fixture...
+Rejected missing runner (exit 1): error: native packages or host sources require a non-empty scripts/test-native-hosts.sh
+Rejected runner status (exit 42): sentinel
+Rejected broken C11 link (exit 1):   "_missing_link", referenced from:
+Rejected missing archive (exit 1): Missing release artifact: _build/native/release/build/fluxionlab/basis/button_native/button_native.a
+Rejected zero MoonBit tests (exit 1): empty or unrecognized MoonBit suite
+Rejected JNI return mismatch (exit 1): platforms/android/bridge.c:70:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+Rejected zero Android test (exit 1): missing, duplicate or unknown Android tests, expected [('lab.fluxion.basis.BoundsTest', 'sharedEdge'), ('lab.fluxion.basis.BoundsTest', 'rejectEntireBatch')]
+Rejected zero Android androidTest (exit 1): missing, duplicate or unknown Android tests, expected [('lab.fluxion.basis.CounterTest', 'nativeButton'), ('lab.fluxion.basis.CounterTest', 'rejectAndRetire')]
+Rejected missing Android SDK (exit 1): Missing Android tool: /Users/draco/Work/fluxionlab/basis/main/_build/negative.WNt96b/absent/build-tools/35.0.0/aapt2
+Rejected zero XCTest cases (exit 1): unknown XCTest passed 0 of 0
+==> All basis CI gates passed.
