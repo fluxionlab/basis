@@ -1,0 +1,43 @@
+///|
+test "bounded single movement and deletion matrix" {
+  let mut trials = 0
+  for density in [2, 3] {
+    let scale = density.to_double()
+    for key in 1..<=8 {
+      for intra in [0, 13] {
+        for from in 0..<8 {
+          for destination in -1..<8 {
+            let app = mount(rt => {
+              let source = @delta.rx_list(rt, Array::makei(8, i => EditorItem::{key: i + 1, text: "",}))
+              column()..windowed_editors(source, k => (320.0, if k % 2 == 0 {48.5} else {48.0}))
+            }, 17, 320, 20, scale).unwrap()
+            let host = Memory::new(app, (_,_) => abort("unexpected shaping"))
+            let source = app.editors.unwrap().source
+            let top = ((key - 1) * 48 * density) + (((key - 1)/2)*density + 1)/2
+            assert_true(host.tick() && host.edit(Scroll(top.to_double()/scale + intra.to_double())) && host.tick())
+            assert_eq(app.stat(40), key)
+            let original = host.editor_at(if key == 1 { 0 } else { 1 }).unwrap().tag
+            if destination < 0 { ignore(source.splice(from, 1)) } else { source.reposition(from, destination) }
+            assert_true(host.tick())
+            let expected = if destination >= 0 || from+1 != key { key } else if key == 8 { 7 } else { key+1 }
+            let mut y = 0
+            for item in source.peek_array() {
+              if item.key == expected { break }
+              y += if item.key % 2 == 0 { 97 } else { 96 }
+            }
+            assert_eq(app.stat(40), expected)
+            assert_eq((host.editor_offset().unwrap() * scale).round().to_int(), (y*density+1)/2 + intra*density)
+            if expected == key {
+              assert_true(host.editors.contains(original))
+              assert_eq(host.editors[original].key, key)
+            }
+            assert_true(host.close() && host.is_drained())
+            trials += 1
+          }
+        }
+      }
+    }
+  }
+  println("movement and deletion trials=\{trials}")
+  assert_eq(trials,2304)
+}

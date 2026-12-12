@@ -1,0 +1,5 @@
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe editor_window_wbtest.mbt:5-6
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:263 ("anchor follows the first visible key on insertion and size changes") failed: src/app/editor_window_wbtest.mbt:279:3-279:47@fluxionlab/basis FAILED: `Some(61) != Some(111)`
+diff:
+Some(-61 +111)
+Total tests: 1, passed: 0, failed: 1.

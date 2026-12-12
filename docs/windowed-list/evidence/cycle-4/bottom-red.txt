@@ -1,0 +1,5 @@
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe editor_window_wbtest.mbt:6-7
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:355 ("window bottom stays aligned across density changes without resizing the column") failed: src/app/editor_window_wbtest.mbt:363:5-363:61@fluxionlab/basis FAILED: `1544.5 != 1544.6666666666667`
+diff:
+-1544.5 +1544.6666666666667
+Total tests: 1, passed: 0, failed: 1.
