@@ -52,6 +52,11 @@ pub(all) enum EditorEvent {
   Light
   Activate
   FontScale(Int32)
+  // Image requests belong to the illustration in article row 1. Request
+  // numbers increase within one host. Decoded dimensions are pixel units
+  // at 1:1 logical scale. A pair of zeroes reports decode failure.
+  Request(Int32, Int32)
+  Decoded(Int32, Int32, Int32, Int32)
 }
 
 ///|
@@ -76,6 +81,8 @@ pub fn EditorEvent::encode(
     Dark => (10, 0, 0, 32)
     Light => (11, 0, 0, 32)
     Activate => (12, 0, 0, 32)
+    Request(tag, id) => (14, tag, id, 32)
+    Decoded(tag, id, _, _) => (15, tag, id, 40)
     FontScale(permille) => (13, 0, permille, 32)
   }
   let _ = out
@@ -89,6 +96,9 @@ pub fn EditorEvent::encode(
     ..write_int_le(arg)
   if self is Snapshot(_, edit) {
     write_edit(out, edit)
+  }
+  if self is Decoded(_, _, width, height) {
+    let _ = out..write_int_le(width)..write_int_le(height)
   }
   if self is Scroll(offset) {
     out.write_double_le(offset)
@@ -165,6 +175,16 @@ fn editor_event(
       guard offset >= 0 && offset.is_finite() else { return None }
       Some(Scroll(offset))
     }
+    14 if bytes.length() == 32 && tag > 0 && arg > 0 => Some(Request(tag, arg))
+    15 if bytes.length() == 40 && tag > 0 && arg > 0 => {
+      let width = word(bytes, 32)
+      let height = word(bytes, 36)
+      guard (width == 0 && height == 0) ||
+        (width > 0 && width <= 16384 && height > 0 && height <= 16384) else {
+        return None
+      }
+      Some(Decoded(tag, arg, width, height))
+    }
     13 if bytes.length() == 32 && tag == 0 && arg >= 500 && arg <= 4000 =>
       Some(FontScale(arg))
     op if bytes.length() == 32 && tag == 0 && arg == 0 =>
@@ -198,6 +218,7 @@ priv enum EditorCommand {
   Value(Int32, Editing)
   Window(Int32, Double)
   Toolbar(ToolbarFrame?)
+  Illustration(PictureFrame?)
 }
 
 ///|
@@ -215,6 +236,23 @@ fn editor_frame(
         let _ = body..write_int_le(1)..write_int_le(8 + 8 * order.length())
         for pair in order {
           let _ = body..write_int_le(pair.0)..write_int_le(pair.1)
+        }
+      }
+      Illustration(frame) => {
+        let _ = body..write_int_le(6)
+        match frame {
+          None => {
+            let _ = body..write_int_le(16)..write_int_le(0)..write_int_le(0)
+          }
+          Some(p) => {
+            let _ = body
+              ..write_int_le(40)
+              ..write_int_le(p.tag)
+              ..write_int_le(p.token)
+              ..write_double_le(p.y)
+              ..write_double_le(p.width)
+              ..write_double_le(p.height)
+          }
         }
       }
       Toolbar(header) => {

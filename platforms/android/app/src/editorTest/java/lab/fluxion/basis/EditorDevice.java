@@ -33,6 +33,20 @@ abstract class EditorDevice {
         boolean reject;
         double proposed = -1;
         Runnable duringApply;
+        boolean holdImage;
+        volatile Decode delivery;
+
+        @Override void deliverPicture(Decode job) {
+            if (!holdImage) { super.deliverPicture(job); return; }
+            assertSame(android.os.Looper.getMainLooper(), android.os.Looper.myLooper());
+            delivery = job;
+        }
+
+        void publishImage() {
+            assertNotNull(delivery);
+            super.deliverPicture(delivery);
+            delivery = null;
+        }
 
         Replay(FrameLayout screen, double density) {
             super(screen);
@@ -100,7 +114,9 @@ abstract class EditorDevice {
     }
 
     static Field[] fields(EditorColumn column) {
-        Field[] fields = new Field[column.getChildCount()];
+        Field[] fields = new Field[column.fields.size()];
+        Host host = column.owner.get();
+        assertEquals(fields.length + (host != null && host.illustration != null ? 1 : 0), column.getChildCount());
         for (int i = 0; i < fields.length; i++) fields[i] = (Field) column.getChildAt(i);
         return fields;
     }

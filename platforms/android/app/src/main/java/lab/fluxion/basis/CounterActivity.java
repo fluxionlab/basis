@@ -4,6 +4,13 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Canvas;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.Message;
+import android.widget.ImageView;
+import java.util.Arrays;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Insets;
@@ -140,6 +147,9 @@ public final class CounterActivity extends Activity {
         FrameLayout column;
         EditorColumn editors;
         DocumentToolbar toolbar;
+        ImageView illustration;
+        Bitmap stagedImage, shownImage;
+        int stagedToken, imageToken, backgroundDecodes, uiDeliveries;
         private boolean reportedNight;
         private int reportedFont;
         int titleAdoptions;
@@ -469,10 +479,118 @@ public final class CounterActivity extends Activity {
                 reportedNight = dark;
         }
 
+        // The worker owns only a private copy of the bytes and primitive
+        // identity. Resolve its weak receiver on the main looper, where JNI
+        // checks the exact peer, generation, row tag and current request.
+        static final class Decode extends Thread {
+            final WeakReference<Host> owner;
+            final int generation, tag, request;
+            private byte[] bytes;
+            Bitmap pixels;
+            boolean background;
+
+            Decode(Host host, int tag, int request, byte[] data) {
+                owner = new WeakReference<>(host);
+                generation = host.generation;
+                this.tag = tag;
+                this.request = request;
+                bytes = data.clone();
+            }
+
+            @Override public void run() {
+                background = Looper.myLooper() != Looper.getMainLooper();
+                pixels = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                bytes = null;
+                if (pixels != null && (pixels.getWidth() > 16384 || pixels.getHeight() > 16384))
+                    pixels = null;
+                new Delivery().obtainMessage(0, this).sendToTarget();
+            }
+        }
+
+        private static final class Delivery extends Handler {
+            Delivery() { super(Looper.getMainLooper()); }
+            @Override public void handleMessage(Message message) {
+                Decode job = (Decode) message.obj;
+                Host host = job.owner.get();
+                if (host != null) host.deliverPicture(job);
+            }
+        }
+
+        boolean loadPicture(byte[] data, int request) {
+            if (Looper.myLooper() != Looper.getMainLooper() || flushing || editors == null || data == null)
+                return false;
+            for (int i = 0; i < editors.fields.size(); i++) {
+                EditorColumn.Field field = editors.fields.valueAt(i);
+                if (field.key != 1) continue;
+                if (!picture(generation, field.tag, request, false, 0, 0)) return false;
+                stagedImage = null;
+                stagedToken = 0;
+                new Decode(this, field.tag, request, data).start();
+                schedule();
+                return true;
+            }
+            return false;
+        }
+
+        void deliverPicture(Decode job) {
+            if (Looper.myLooper() != Looper.getMainLooper() || job.owner.get() != this || generation == 0)
+                return;
+            Bitmap bitmap = job.pixels;
+            if (!picture(job.generation, job.tag, job.request, true, bitmap == null ? 0 : bitmap.getWidth(),
+                    bitmap == null ? 0 : bitmap.getHeight())) return;
+            if (job.background) backgroundDecodes++;
+            uiDeliveries++;
+            stagedImage = bitmap;
+            stagedToken = bitmap == null ? 0 : job.request;
+            schedule();
+        }
+
+        private void installPicture(int token, Bitmap pixels, int[] edges) {
+            shownImage = pixels;
+            imageToken = token;
+            stagedToken = 0;
+            stagedImage = null;
+            if (edges == null) {
+                if (illustration != null) {
+                    illustration.setImageDrawable(null);
+                    editors.removeView(illustration);
+                    illustration = null;
+                }
+                return;
+            }
+            if (illustration == null) {
+                illustration = new ImageView(screen.getContext());
+                illustration.setScaleType(ImageView.ScaleType.FIT_XY);
+                illustration.setId(View.generateViewId());
+                illustration.setContentDescription("插图");
+                illustration.setBackgroundColor(Color.GRAY);
+                editors.addView(illustration);
+            }
+            place(illustration, edges, 0);
+            illustration.setImageBitmap(pixels);
+        }
+
         @Override boolean applyEditors(boolean reordered, double[] changes, String[] values, int paragraph, int permille) {
             StaticLayout next = pool.get(paragraph);
             if (paragraph != 0 && (next == null ||
                     next.getPaint().getTextSize() != (float) (16.0 * permille / 1000 * scale))) return false;
+            int length = (values.length + 1) * EditorColumn.STRIDE;
+            int token = 0;
+            Bitmap pixels = null;
+            int[] pictureEdges = null;
+            boolean pictureChanged = changes.length == length + EditorColumn.STRIDE;
+            if (pictureChanged) {
+                token = (int) changes[length + 1];
+                if (token != 0) {
+                    pixels = token == imageToken ? shownImage : token == stagedToken ? stagedImage : null;
+                    if (pixels == null) return false;
+                }
+                if (changes[length] != 0) {
+                    pictureEdges = Bounds.pixels(2, Arrays.copyOfRange(changes, length + 2, changes.length), scale);
+                    if (pictureEdges == null) return false;
+                }
+                changes = Arrays.copyOf(changes, length);
+            }
             FrameLayout.LayoutParams[] frames = EditorColumn.frames(changes, values.length, scale);
             if (frames == null || !screen.isAttachedToWindow()) return false;
             int flags = (int) changes[0];
@@ -496,6 +614,9 @@ public final class CounterActivity extends Activity {
                 column = editors = null;
                 return false;
             }
+            if (pictureChanged) installPicture(token, pixels, pictureEdges);
+            // Keep fields at indexes 0..count-1, including after a reorder.
+            if (reordered && illustration != null) editors.bringChildToFront(illustration);
             if (flags < 0) {
                 title = null;
                 toolbar.detach(this);
@@ -536,6 +657,7 @@ public final class CounterActivity extends Activity {
             removeButton();
             removeLabel();
             title = null;
+            installPicture(0, null, null);
             if (toolbar != null) toolbar.detach(this);
             toolbar = null;
             if (editors != null) editors.detach();

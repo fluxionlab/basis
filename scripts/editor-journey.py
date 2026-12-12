@@ -1,5 +1,8 @@
 """Compile the editor fixture for the native replays."""
 import ast
+import base64
+import struct
+import zlib
 from pathlib import Path
 import re
 import sys
@@ -50,7 +53,7 @@ for name, literal in tables:
         print('    {' + ', '.join(map(str, row)) + '},')
     print('};')
 adaptive = Path('src/app/adaptive_wbtest.mbt').read_text()
-for name, width in [('a1', 8), ('a2', 2), ('a3', 2), ('a4', 2)]:
+for name, width in [('a1', 8), ('a2', 2), ('a3', 2), ('a4', 2), ('a5', 2)]:
     literal, = re.findall(r'^let ' + name + r' : [^=]+ = (\[[^\]]*\])', adaptive, re.M)
     rows = ast.literal_eval(literal)
     if not rows or any(len(row) != width or any(type(n) is not int for n in row) for row in rows):
@@ -63,5 +66,23 @@ for name, width in [('a1', 8), ('a2', 2), ('a3', 2), ('a4', 2)]:
         print('    ' + fields)
     java.append('    };')
     print('};')
+# Local encoded test inputs for the two real platform decoders. The
+# third fixture is truncated inside the PNG signature, before any IHDR.
+def png(height, pixel):
+    def chunk(name, body):
+        return struct.pack('>I', len(body)) + name + body + struct.pack('>I', zlib.crc32(name + body))
+    return (bytes.fromhex('89504e470d0a1a0a') + chunk(b'IHDR', struct.pack('>2I5B', 80, height, 8, 2, 0, 0, 0))
+            + chunk(b'IDAT', zlib.compress((bytes([0]) + bytes.fromhex(pixel)*80)*height)) + chunk(b'IEND', b''))
+
+
+red, blue = png(64, 'ff0000'), png(88, '0000ff')
+java.append('    static final String[] PNG = {')
+print('static const char *const picture_png[] = {')
+for data in (red[:4], red, blue):
+    encoded = '"' + base64.b64encode(data).decode() + '",'
+    print('    ' + encoded)
+    java.append('        ' + encoded)
+java.append('    };')
+print('};')
 if len(sys.argv) > 1:
     Path(sys.argv[1]).write_text('\n'.join(java + ['}', '']))

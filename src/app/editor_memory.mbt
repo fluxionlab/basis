@@ -49,9 +49,11 @@ fn Memory::apply_editors(
 ) -> Bool {
   let count = word(bytes, 24)
   let mut correction : Double? = None
+  let mut picture = self.picture
+  let mut picture_changed = false
   let mut toolbar = self.toolbar
   let mut candidate = 0
-  guard count > 0 && count <= 2 * MAX_ROWS + 4 else { return false }
+  guard count > 0 && count <= 2 * MAX_ROWS + 5 else { return false }
   let mut order = self.order
   let keys : Map[Int32, Int32] = Map([])
   let boxes : Map[Int32, EditorBox] = Map([])
@@ -133,6 +135,39 @@ fn Memory::apply_editors(
         candidate = paragraph
         toolbar = Some(frame)
       }
+    } else if op == 6 {
+      guard !picture_changed &&
+        boxes.is_empty() &&
+        values.is_empty() &&
+        size >= 16 else {
+        return false
+      }
+      picture_changed = true
+      let tag = word(bytes, pos + 8)
+      let token = word(bytes, pos + 12)
+      if size == 16 {
+        guard tag == 0 && token == 0 && picture is Some(_) else { return false }
+        picture = None
+      } else {
+        guard size == 40 &&
+          tag >= 0 &&
+          token >= 0 &&
+          toolbar is Some(bar) &&
+          bar.paragraph > 0 else {
+          return false
+        }
+        let y = number(bytes, pos + 16)
+        let width = number(bytes, pos + 24)
+        let height = number(bytes, pos + 32)
+        guard y >= 0 &&
+          (y + height).is_finite() &&
+          width > 0 &&
+          width.is_finite() &&
+          height > 0 else {
+          return false
+        }
+        picture = Some({ tag, token, y, width, height, })
+      }
     } else if op == 4 {
       guard size == 24 &&
         i == count - 1 &&
@@ -201,6 +236,15 @@ fn Memory::apply_editors(
       return false
     }
   }
+  if picture is Some(frame) {
+    let mut expected = 0
+    for tag in order {
+      if keys.get(tag).unwrap_or_else(() => self.editors[tag].key) == 1 {
+        expected = tag
+      }
+    }
+    guard frame.tag == expected && toolbar is Some(_) else { return false }
+  }
   let sequence = self.app.sequence
   guard toolbar is None || self.offset is Some(_) || correction is Some(_) else {
     return false
@@ -217,6 +261,7 @@ fn Memory::apply_editors(
   self.shown = toolbar.map(t => t.paragraph).unwrap_or(0)
   self.collect(prior)
   self.toolbar = toolbar
+  self.picture = picture
   if correction is Some(_) && self.last_scroll <= sequence {
     self.offset = correction
   }

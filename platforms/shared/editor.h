@@ -8,8 +8,10 @@
 enum { EDITOR_ROWS = 64, EDITOR_UNITS = 256 };
 typedef enum EditorEvent { EDITOR_SNAPSHOT = 1, EDITOR_MOVE, EDITOR_SCROLL,
     EDITOR_DOWN, EDITOR_CANCEL, EDITOR_RELEASE, EDITOR_BACKGROUND, EDITOR_FOREGROUND,
-    EDITOR_ACCENT, EDITOR_DARK, EDITOR_LIGHT, EDITOR_ACTIVATE, EDITOR_FONTSCALE } EditorEvent;
-typedef enum EditorCommand { EDITOR_ORDER = 1, EDITOR_BOX, EDITOR_VALUE, EDITOR_WINDOW, EDITOR_TOOLBAR } EditorCommand;
+    EDITOR_ACCENT, EDITOR_DARK, EDITOR_LIGHT, EDITOR_ACTIVATE, EDITOR_FONTSCALE,
+    EDITOR_REQUEST, EDITOR_DECODED } EditorEvent;
+typedef enum EditorCommand { EDITOR_ORDER = 1, EDITOR_BOX, EDITOR_VALUE, EDITOR_WINDOW, EDITOR_TOOLBAR,
+    EDITOR_ILLUSTRATION } EditorCommand;
 typedef struct {
     int32_t version, start, end, marked_start, marked_end, focused, units;
     uint16_t text[EDITOR_UNITS];
@@ -39,6 +41,14 @@ typedef struct {
     double x, y, split, right, bottom;
 } EditorToolbar;
 typedef struct {
+    int changed;
+    // A zero size releases the slot. A zero tag retains its logical
+    // resource off screen. A zero token denotes an explicit placeholder.
+    int32_t tag, token;
+    double y, width, height;
+} EditorPicture;
+typedef struct {
+    EditorPicture picture;
     EditorToolbar toolbar;
     EditorOrder order;
     int reordered;
@@ -74,6 +84,12 @@ struct BasisHost;
 int editor_decode(const struct BasisHost *, const uint8_t *, int32_t, EditorBatch *);
 int editor_valid(const EditorValue *);
 int editor_scroll(struct BasisHost *, uint32_t generation, double offset);
+// Capture the host identity and first article row at request time.
+// Start uses EDITOR_REQUEST and 0,0. EDITOR_DECODED reports the pixel
+// dimensions at logical scale 1 or the pair 0,0 for a failed decode.
+// Run only on the UI thread outside the synchronous commit callback.
+int editor_picture(struct BasisHost *, int32_t instance, uint32_t generation,
+                   int32_t tag, EditorEvent kind, int32_t request, int32_t width, int32_t height);
 // Pass the generation and incarnation captured by the native control.
 // Use tag zero and no payload for document toolbar events.
 // FontScale carries system scale in thousandths (500..4000) in destination.
@@ -93,6 +109,7 @@ enum {
     EDITOR_PEAK_NODES, EDITOR_GAPS, EDITOR_FIRST,
     EDITOR_WIDTH_READS, EDITOR_WIDTH_UPDATES, EDITOR_WINDOW_STATS,
     EDITOR_ACTIONS = EDITOR_WINDOW_STATS, EDITOR_BACKGROUND_READS, EDITOR_PRESS_READS,
+    EDITOR_PENDING_IMAGE, EDITOR_WANTED_IMAGE,
     EDITOR_ROW = 1000, EDITOR_STRIDE = 512
 };
 enum {

@@ -50,6 +50,13 @@ __attribute__((visibility("default")))
 @property(nonatomic, readonly) NSUInteger toolbarLayouts, toolbarMeasures;
 @property(nonatomic, readonly) NSUInteger titleAdoptions, titleDraws, paragraphCount;
 - (int32_t)editorFontScale;
+// Supply local encoded data on the UI thread. A higher request supersedes
+// the previous decode for article row 1. A failed decode keeps a placeholder.
+- (BOOL)loadPicture:(NSData *)data request:(int32_t)request;
+@property(nonatomic, readonly) UIImageView *illustration;
+@property(nonatomic, readonly) UIImage *shownImage, *stagedImage;
+@property(nonatomic, readonly) int32_t imageToken;
+@property(nonatomic, readonly) NSUInteger backgroundDecodes, uiDeliveries;
 - (BOOL)sendFontScale:(int32_t)permille;
 - (BOOL)sendDocument:(EditorEvent)event;
 @property(nonatomic, readonly) int32_t instance;

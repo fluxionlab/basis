@@ -1,4 +1,5 @@
 #import "Counter.h"
+#import <ImageIO/ImageIO.h>
 #include "basis.h"
 
 #ifndef BASIS_ROOT
@@ -129,6 +130,7 @@
 @end
 
 @implementation CounterController {
+    int32_t _stagedToken;
     BOOL _reportedDark;
     int32_t _reportedFont;
     id _appearance;
@@ -430,11 +432,87 @@ static int apply(void *context, const BasisBatch *batch) {
     _reportedDark = NO;
 }
 
+// The worker captures a copy of the file and scalar identity only. Marshal
+// the independently decoded pixels back to the owning main queue before
+// consulting the host. A detached or replaced controller may be gone.
+- (void)deliverPicture:(void (^)(void))completion { completion(); }
+
+- (BOOL)loadPicture:(NSData *)data request:(int32_t)request {
+    if (!NSThread.isMainThread || !_opened || _flushing || !data) return NO;
+    int32_t instance = _host.instance, tag = 0;
+    uint32_t generation = _host.generation;
+    for (BasisEditorField *field in _editors.subviews)
+        if (field.key == 1) tag = (int32_t)field.tag;
+    if (!tag || !editor_picture(&_host, instance, generation, tag, EDITOR_REQUEST, request, 0, 0)) return NO;
+    _stagedImage = nil;
+    _stagedToken = 0;
+    [self schedule];
+    NSData *bytes = [data copy];
+    __weak CounterController *owner = self;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        BOOL background = !NSThread.isMainThread;
+        CGImageSourceRef source = CGImageSourceCreateWithData((__bridge CFDataRef)bytes, NULL);
+        id pixels = nil;
+        if (source) {
+            if (CGImageSourceGetCount(source) && CGImageSourceGetStatus(source) == kCGImageStatusComplete) {
+                NSDictionary *options = @{(__bridge NSString *)kCGImageSourceShouldCacheImmediately: @YES};
+                pixels = CFBridgingRelease(CGImageSourceCreateImageAtIndex(source, 0, (__bridge CFDictionaryRef)options));
+            }
+            CFRelease(source);
+        }
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [owner deliverPicture:^{
+                CounterController *host = owner;
+                if (!host || !NSThread.isMainThread || !host->_opened) return;
+                CGImageRef cg = (__bridge CGImageRef)pixels;
+                size_t w = cg ? CGImageGetWidth(cg) : 0, h = cg ? CGImageGetHeight(cg) : 0;
+                if (w > 16384 || h > 16384) w = h = 0;
+                if (!editor_picture(&host->_host, instance, generation, tag,
+                                    EDITOR_DECODED, request, (int32_t)w, (int32_t)h)) return;
+                host->_backgroundDecodes += background;
+                host->_uiDeliveries++;
+                host->_stagedImage = w ? [UIImage imageWithCGImage:cg] : nil;
+                host->_stagedToken = w ? request : 0;
+                [host schedule];
+            }];
+        });
+    });
+    return YES;
+}
+
+- (void)installPicture:(EditorPicture)image pixels:(UIImage *)pixels {
+    _shownImage = pixels;
+    _imageToken = image.token;
+    _stagedToken = 0;
+    _stagedImage = nil;
+    if (!image.tag) {
+        _illustration.image = nil;
+        [_illustration removeFromSuperview];
+        _illustration = nil;
+        return;
+    }
+    if (!_illustration) {
+        _illustration = [UIImageView new];
+        _illustration.backgroundColor = UIColor.systemGrayColor;
+        _illustration.accessibilityTraits = UIAccessibilityTraitImage;
+        _illustration.accessibilityLabel = @"插图";
+        [_editors.scrollView addSubview:_illustration];
+    }
+    _illustration.frame = CGRectMake(0, image.y, image.width, image.height);
+    _illustration.image = pixels;
+}
+
 - (void)updateReadingOrder {
     if (!_preview) return;
     NSMutableArray *elements = [NSMutableArray arrayWithObjects:_headline, _preview, nil];
     CGRect visible = _editors.scrollView.bounds;
     for (BasisEditorField *field in _editors.subviews) {
+        if (field.key == 1 && _illustration) {
+            BOOL shown = CGRectIntersectsRect(_illustration.frame, visible);
+            _illustration.isAccessibilityElement = shown;
+            _illustration.accessibilityElementsHidden = !shown;
+            if (shown) [elements addObject:_illustration];
+        }
         BOOL shown = CGRectIntersectsRect(field.frame, visible);
         field.accessibilityElementsHidden = !shown;
         field.isAccessibilityElement = shown;
@@ -532,7 +610,7 @@ static int apply(void *context, const BasisBatch *batch) {
             if (![fill isEqual:field.backgroundColor]) field.backgroundColor = fill;
         }
     }
-    if (!old || batch->reordered || batch->column.changed || batch->correct_offset) [self updateReadingOrder];
+    if (!old || batch->reordered || batch->column.changed || batch->picture.changed || batch->correct_offset) [self updateReadingOrder];
 }
 
 - (NSUInteger)titleDraws { return ((DocumentTitle *)_headline).draws; }
@@ -552,6 +630,13 @@ static int applyEditors(void *context, const EditorBatch *batch) {
 }
 
 - (BOOL)applyEditors:(const EditorBatch *)batch {
+    EditorPicture image = batch->picture;
+    UIImage *pixels = nil;
+    if (image.token) {
+        if (image.token == _stagedToken) pixels = _stagedImage;
+        else if (image.token == _imageToken) pixels = _shownImage;
+        if (!pixels) return NO;
+    }
     if (batch->toolbar.paragraph) {
         Paragraph *p = _pool[@(batch->toolbar.paragraph)];
         if (!p || p.size != 16.0 * batch->toolbar.permille / 1000) return NO;
@@ -564,6 +649,7 @@ static int applyEditors(void *context, const EditorBatch *batch) {
         [self.view addSubview:_column];
     }
     if ([_editors apply:batch host:&_host]) {
+        if (image.changed) [self installPicture:image pixels:pixels];
         [self applyToolbar:batch];
         return YES;
     }
@@ -587,6 +673,7 @@ static int applyEditors(void *context, const EditorBatch *batch) {
     [_pending invalidate];
     _pending = nil;
     _opened = NO;
+    [self installPicture:(EditorPicture){0} pixels:nil];
     [self removeToolbar];
     [_button removeTarget:_target action:NULL forControlEvents:UIControlEventAllEvents];
     _target = nil;

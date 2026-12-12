@@ -240,6 +240,18 @@ fn EditorList::enqueue(
   }
   let source = if deferred { self.before } else { self.confirmed }
   let tag = match event {
+    Request(tag, _) | Decoded(tag, _, _, _) => {
+      guard !deferred &&
+        !app.busy &&
+        app.component.rich is Some(_) &&
+        self.toolbar is Some(_) &&
+        self.window is Some(window) &&
+        source.contains((1, tag)) &&
+        window.picture.accept(event) else {
+        return false
+      }
+      tag
+    }
     Scroll(_) => {
       guard self.window is Some(_) && app.base > 0 else { return false }
       0
@@ -307,6 +319,7 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
           if self.toolbar is Some(toolbar) {
             toolbar.input(app, event)
           }
+        Request(_, _) | Decoded(_, _, _, _) => ()
         FontScale(value) => font.val = value
         Scroll(offset) => {
           let window = self.window.unwrap()
@@ -371,6 +384,14 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
     }
     app.dirty = true
   }
+  let resize_picture = if self.window is Some(window) && window.picture.changed {
+    if window.positions.get(1) is Some(index) {
+      window.touch(index, index + 1)
+    }
+    true
+  } else {
+    false
+  }
   let scroll = self.window is Some(window) && window.pending_scroll
   app.scheduler.flush()
   let mut ok = true
@@ -431,7 +452,7 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
       ok = false
     }
   }
-  if self.patches.is_empty() && self.branch_dirty {
+  if self.patches.is_empty() && (self.branch_dirty || resize_picture) {
     ok = self.project(app, scroll~, snapshots~)
   }
   // A rejected source cannot roll back native input. Leave the published
@@ -470,6 +491,12 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
   // If other callbacks made valid changes, still schedule those for retry.
   if !ok && (self.patches.length() > 1 || self.write_queued) {
     self.retry = true
+  }
+  if ok && self.window is Some(window) {
+    if !window.positions.contains(1) {
+      window.picture.clear()
+    }
+    window.picture.changed = false
   }
   self.patches.clear()
   self.branch_dirty = false
@@ -795,7 +822,7 @@ fn EditorList::flush(
       }
       if patch is Upsert(node_id~, user_tag=0UL, ..) &&
         self.window is Some(window) &&
-        window.gaps.contains(node_id) {
+        (window.gaps.contains(node_id) || window.picture.node == Some(node_id)) {
         continue
       }
       guard patch is Upsert(node_id~, user_tag~, frame~) &&
@@ -866,6 +893,12 @@ fn EditorList::flush(
   if header != self.shown_toolbar || (rescale && header is Some(_)) {
     commands.push(Toolbar(header))
   }
+  if self.window is Some(window) {
+    let picture = window.picture.frame(app, order)
+    if picture != window.picture.shown || (rescale && picture is Some(_)) {
+      commands.push(Illustration(picture))
+    }
+  }
   for tag, box in self.frames {
     if rescale || self.shown.get(tag) != Some(box) {
       commands.push(Box(tag, box))
@@ -901,6 +934,9 @@ fn EditorList::flush(
   self.confirmed = order
   self.shown_scale = app.scale
   if self.window is Some(window) {
+    if !order.iter().any(pair => pair.0 == 1) {
+      window.picture.pending = 0
+    }
     if self.events.is_empty() && app.copied == 0 {
       window.departing.clear()
     } else {
@@ -923,6 +959,22 @@ fn EditorList::flush(
             row.shown = Some(edit)
           }
         }
+      Illustration(next) => {
+        let picture = self.window.unwrap().picture
+        if next is Some(frame) &&
+          frame.tag != 0 &&
+          (
+            rescale ||
+            picture.shown.map(old => PictureFrame::{
+              ..old,
+              token: frame.token,
+            }) !=
+            next
+          ) {
+          counts.boxes += 1
+        }
+        picture.shown = next
+      }
       Toolbar(next) => {
         if next is Some(frame) &&
           (

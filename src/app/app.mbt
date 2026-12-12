@@ -400,6 +400,9 @@ pub fn App::reconnect(
     self.dirty = true
     self.base = 0
     self.generation = generation
+    if list.window is Some(window) {
+      window.picture.reset()
+    }
     list.shown_toolbar = None
     list.before_toolbar = false
     list.origin = @layout.Point::zero()
@@ -737,6 +740,8 @@ pub fn App::dispose(self : App, measure : &@layout.TextMeasurer) -> Bool {
       window.widths.clear()
       window.positions.clear()
       window.departing.clear()
+      window.picture.clear()
+      window.picture.reset()
       window.gaps.clear()
     }
     list.branch = None

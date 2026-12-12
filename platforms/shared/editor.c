@@ -72,7 +72,7 @@ int editor_decode(const BasisHost *host, const uint8_t *p, int32_t length, Edito
         word(p+8) != (uint32_t)length || word(p+12) != host->generation ||
         word(p+16) != host->base + 1 || word(p+20) != host->base || word(p+28) != 32) return 0;
     uint32_t count = word(p+24);
-    if (!count || count > 2 * EDITOR_ROWS + 4) return 0;
+    if (!count || count > 2 * EDITOR_ROWS + 5) return 0;
     memset(out, 0, sizeof *out);
     out->order = host->editors;
     int wrote = 0;
@@ -118,6 +118,24 @@ int editor_decode(const BasisHost *host, const uint8_t *p, int32_t length, Edito
                   bar->bottom > bar->y && isfinite(bar->right) && isfinite(bar->bottom))) return 0;
             break;
         }
+        case EDITOR_ILLUSTRATION: {
+            if (i != (uint32_t)(out->reordered + out->toolbar.changed) || size < 16) return 0;
+            EditorPicture *image = &out->picture;
+            image->changed = 1;
+            if (size == 16) {
+                if (tag || word(p+12) || !host->picture.width) return 0;
+                break;
+            }
+            if (size != 40 || tag < 0 || word(p+12) > INT32_MAX) return 0;
+            image->tag = tag;
+            image->token = (int32_t)word(p+12);
+            image->y = number(p+16);
+            image->width = number(p+24);
+            image->height = number(p+32);
+            if (!(image->y >= 0 && image->width > 0 && image->height > 0 &&
+                  isfinite(image->width) && isfinite(image->y + image->height))) return 0;
+            break;
+        }
         case EDITOR_WINDOW:
             if (size != 24 || i + 1 != count || (host->base && !host->windowed) ||
                 word(p+8) != host->sequence || word(p+12)) return 0;
@@ -134,6 +152,13 @@ int editor_decode(const BasisHost *host, const uint8_t *p, int32_t length, Edito
         }
         p += size;
         remaining -= size;
+    }
+    const EditorPicture *picture = out->picture.changed ? &out->picture : &host->picture;
+    if (picture->width) {
+        int tag = 0;
+        for (int i = 0; i < out->order.count; ++i)
+            if (out->order.rows[i].key == 1) tag = out->order.rows[i].tag;
+        if (tag != picture->tag || !(out->toolbar.changed ? out->toolbar.paragraph : host->rich_title)) return 0;
     }
     if (out->toolbar.flags && !host->windowed && !out->correct_offset) return 0;
     if (remaining || (!host->base && (!out->reordered || !out->column.changed))) return 0;

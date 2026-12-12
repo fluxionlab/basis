@@ -138,7 +138,7 @@ final class DocumentToolbar {
         }
         if (title.paragraph != null && (adopted || reordered)) {
             float size = title.paragraph.getPaint().getTextSize();
-            for (int i = 0; i < host.editors.getChildCount(); i++) {
+            for (int i = 0; i < host.editors.fields.size(); i++) {
                 EditorColumn.Field field = (EditorColumn.Field) host.editors.getChildAt(i);
                 if (field.getTextSize() != size) field.setTextSize(TypedValue.COMPLEX_UNIT_PX, size);
             }
@@ -157,7 +157,7 @@ final class DocumentToolbar {
             host.editors.setBackgroundColor(dark ? Color.BLACK : Color.WHITE);
         }
         if (flags == 0 || (changed & NIGHT) != 0 || reordered) {
-            for (int i = 0; i < host.editors.getChildCount(); i++) {
+            for (int i = 0; i < host.editors.fields.size(); i++) {
                 EditorColumn.Field row = (EditorColumn.Field) host.editors.getChildAt(i);
                 if (row.getId() == View.NO_ID) row.setId(View.generateViewId());
                 int ink = dark ? Color.WHITE : Color.BLACK;
@@ -174,8 +174,19 @@ final class DocumentToolbar {
 
     void readingOrder(EditorColumn column, EditorViewport scroll) {
         int previous = preview.getId();
-        for (int i = 0; i < column.getChildCount(); ++i) {
-            View row = column.getChildAt(i);
+        Host host = column.owner.get();
+        if (host == null) return;
+        for (int i = 0; i < column.fields.size(); ++i) {
+            EditorColumn.Field row = (EditorColumn.Field) column.getChildAt(i);
+            if (row.key == 1 && host.illustration != null) {
+                View picture = host.illustration;
+                boolean show = picture.getBottom() > scroll.getScrollY()
+                        && picture.getTop() < scroll.getScrollY() + scroll.getHeight();
+                picture.setImportantForAccessibility(show ? View.IMPORTANT_FOR_ACCESSIBILITY_YES
+                        : View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+                picture.setAccessibilityTraversalAfter(show ? previous : View.NO_ID);
+                if (show) previous = picture.getId();
+            }
             boolean visible = row.getBottom() > scroll.getScrollY()
                     && row.getTop() < scroll.getScrollY() + scroll.getHeight();
             row.setImportantForAccessibility(visible ? View.IMPORTANT_FOR_ACCESSIBILITY_YES
@@ -200,7 +211,7 @@ final class DocumentToolbar {
         }
         host.editors.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
         host.column.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
-        for (int i = 0; i < host.editors.getChildCount(); ++i) {
+        for (int i = 0; i < host.editors.fields.size(); ++i) {
             EditorColumn.Field row = (EditorColumn.Field) host.editors.getChildAt(i);
             if (host.generation != 0) {
                 row.setTextColor(Color.BLACK);

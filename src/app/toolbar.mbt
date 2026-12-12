@@ -165,6 +165,12 @@ pub fn App::dismiss_toolbar(self : App) -> Bool {
     self.tree.set_children(toolbar.page, []) else {
     return false
   }
+  if list.window is Some(window) {
+    if window.picture.node is Some(node) && self.tree.is_alive(node) {
+      guard self.tree.remove_node(node) else { return false }
+    }
+    window.picture.clear()
+  }
   toolbar.owner.dispose()
   list.toolbar = None
   self.dirty = true
@@ -235,6 +241,11 @@ fn Toolbar::input(self : Toolbar, app : App, event : EditorEvent) -> Unit {
     Accent => self.accent.update(value => !value)
     Dark => self.dark.set(true)
     Light => self.dark.set(false)
-    Snapshot(_, _) | Scroll(_) | Move(_, _) | FontScale(_) => ()
+    Snapshot(_, _)
+    | Scroll(_)
+    | Move(_, _)
+    | FontScale(_)
+    | Request(_, _)
+    | Decoded(_, _, _, _) => ()
   }
 }

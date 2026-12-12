@@ -69,7 +69,7 @@
     INFOPLIST_FILE = Info.plist;
     INFOPLIST_KEY_UILaunchScreen_Generation = YES;
     PRODUCT_BUNDLE_IDENTIFIER = lab.fluxion.basis;
-    OTHER_LDFLAGS = ("$(BASIS_REPLAY_FLAGS)", "$(SRCROOT)/../../_build/hosts/$(PLATFORM_NAME)/libbasis.a", "-framework", UIKit, "-framework", CoreText, "-framework", CoreGraphics, "-framework", Foundation);
+    OTHER_LDFLAGS = ("$(BASIS_REPLAY_FLAGS)", "$(SRCROOT)/../../_build/hosts/$(PLATFORM_NAME)/libbasis.a", "-framework", UIKit, "-framework", CoreText, "-framework", CoreGraphics, "-framework", ImageIO, "-framework", Foundation);
    };
   };
   B00000000000000000000004 = {isa = PBXSourcesBuildPhase; files = (B00000000000000000000009, B0000000000000000000000A, B0000000000000000000000D); };

@@ -121,6 +121,7 @@ int basis_commit(void *context, const uint8_t *bytes, int32_t length) {
         submitted = 1;
         if (!running->apply_editors(context, &candidate)) return 0;
         running->editors = candidate.order;
+        if (candidate.picture.changed) running->picture = candidate.picture;
         if (candidate.toolbar.changed) {
             running->toolbar = candidate.toolbar.flags;
             running->rich_title = candidate.toolbar.paragraph != 0;
@@ -157,6 +158,7 @@ static int available(BasisHost *host) {
 
 static void reset_topology(BasisHost *host) {
     host->editors = (EditorOrder){0};
+    host->picture = (EditorPicture){0};
     host->windowed = host->toolbar = host->rich_title = 0;
     host->last_scroll = 0;
     host->button_tag = BASIS_BUTTON;
@@ -304,6 +306,7 @@ int editor_send(BasisHost *host, uint32_t source, int32_t tag, EditorEvent kind,
     case EDITOR_FONTSCALE:
         if (!host->rich_title || tag || value || destination < 500 || destination > 4000) return 0;
         break;
+    case EDITOR_REQUEST: case EDITOR_DECODED: return 0; // use editor_picture
     case EDITOR_SCROLL: return 0; // use editor_scroll for binary64 offsets
     case EDITOR_MOVE:
         if (!found || value || destination < 0 || destination >= host->editors.count) return 0;
@@ -324,6 +327,26 @@ int editor_send(BasisHost *host, uint32_t source, int32_t tag, EditorEvent kind,
         event[57 + 2*i] = (uint8_t)(value->text[i] >> 8);
     }
     return deliver(host, event, length);
+}
+
+int editor_picture(BasisHost *host, int32_t instance, uint32_t generation,
+                   int32_t tag, EditorEvent kind, int32_t request, int32_t width, int32_t height) {
+    if (!host || running || !*lookup(host) || host->instance != instance ||
+        host->generation != generation || !host->rich_title || request <= 0 ||
+        host->sequence == INT32_MAX || (kind != EDITOR_REQUEST && kind != EDITOR_DECODED)) return 0;
+    if ((width || height) && (kind != EDITOR_DECODED || width < 1 || height < 1 ||
+                             width > 16384 || height > 16384)) return 0;
+    for (int i = 0; i < host->editors.count; ++i) {
+        if (host->editors.rows[i].key != 1 || host->editors.rows[i].tag != tag) continue;
+        uint32_t length = kind == EDITOR_REQUEST ? 32 : 40;
+        uint32_t fields[] = {0x45534142, 2, length, generation, host->sequence + 1,
+            (uint32_t)tag, kind, (uint32_t)request, (uint32_t)width, (uint32_t)height};
+        uint8_t event[40];
+        for (unsigned j = 0; j < length; ++j)
+            event[j] = (uint8_t)(fields[j/4] >> (8*(j%4)));
+        return deliver(host, event, (int32_t)length);
+    }
+    return 0;
 }
 
 int editor_scroll(BasisHost *host, uint32_t source, double offset) {
@@ -366,6 +389,7 @@ int basis_close(BasisHost *host) {
     *lookup(host) = host->next;
     host->next = NULL;
     host->editors = (EditorOrder){0};
+    host->picture = (EditorPicture){0};
     host->windowed = host->toolbar = host->rich_title = 0;
     host->last_scroll = 0;
     host->generation = 0;

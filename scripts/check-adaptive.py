@@ -1,4 +1,4 @@
-"""Check K1 and K2 against a full document and the editor wire sizes, independently of the window index."""
+"""Check K1, K2 and K3 against a full document and the editor wire sizes, independently of the window index."""
 import ast
 from pathlib import Path
 import re
@@ -46,10 +46,12 @@ def population(source, log):
                             'A3 unconfirmed local removal retires into the old pool on reconnect',
                             'A4 candidate, adoption and late draws across pools',
                             'A4 refused scale can be superseded by removal, close or a new pool',
+                            'A5 illustration sizing, rejection, anchor and rebind',
+                            'A5 picture releases when header alone leaves or the root closes',
                             'invalid insets, coalesced focus and geometry-only shifts']:
             fail(f'MoonBit observations {tests}', True)
     elif source == 'ios':
-        tests = ['EditorTests/test' + case for case in ('WindowSafeArea', 'AdaptiveWindow', 'Registration', 'DocumentToolbar', 'DocumentAppearanceAndActivation', 'ArticleTitle', 'ArticleDraws', 'SystemFontScale')]
+        tests = ['EditorTests/test' + case for case in ('WindowSafeArea', 'AdaptiveWindow', 'Registration', 'DocumentToolbar', 'DocumentAppearanceAndActivation', 'ArticleTitle', 'ArticleDraws', 'ArticlePictures', 'SystemFontScale')]
         if any(log.count(f"('{name}', 'Passed')") != 1 for name in tests):
             fail(f'missing XCTest {tests}', True)
         docked = re.findall(r'^Docked keyboard bottom=([\d.]+) shown=([\d.]+) guide=([\d.]+) restored=([\d.]+) focus=(\d+)$', log, re.M)
@@ -68,7 +70,7 @@ def population(source, log):
             fail('missing editor resize export', True)
     elif source == 'android':
         # check-android-results.py also requires both in the device XML.
-        tests = ['WindowTest.adaptiveWindow', 'WindowTest.documentToolbar', 'WindowTest.articleTitle', 'WindowTest.articleDraws', 'WindowTest.systemFontScale', 'EditorTest.registration']
+        tests = ['WindowTest.adaptiveWindow', 'WindowTest.documentToolbar', 'WindowTest.articleTitle', 'WindowTest.articleDraws', 'WindowTest.articlePictures', 'WindowTest.systemFontScale', 'EditorTest.registration']
     else:
         fail(f'unclassified host {source}', True)
     print('K1 required', source, tests)
@@ -185,8 +187,10 @@ def check_document(source, log):
     rows = [line for line in log.splitlines() if line.startswith('Adaptive A2 ')]
     close = 'Adaptive A2 clean=1'
     if source in ('moon', 'c11'):
-        events = sum(1 << i for i, name in enumerate(EDITOR_VOCABULARY['EditorEvent'], 1) if i > 3 and name != 'EDITOR_FONTSCALE')
-        commands = sum(1 << i for i, _ in enumerate(EDITOR_VOCABULARY['EditorCommand'], 1))
+        event_names = EDITOR_VOCABULARY['EditorEvent']
+        commands_end = EDITOR_VOCABULARY['EditorCommand'].index('EDITOR_TOOLBAR') + 2
+        events = sum(1 << i for i in range(event_names.index('EDITOR_DOWN')+1, event_names.index('EDITOR_ACTIVATE')+2))
+        commands = sum(1 << i for i in range(1, commands_end))
         close += f' events={events} invalid={events} commands={commands} rejected={commands}'
     if len(rows) != len(document)+1 or rows[-1] != close:
         reject(f'incomplete A2, exit or wire coverage {len(rows)}', True)
@@ -390,10 +394,118 @@ def check_draws(source, log):
     print(f'K2 A4 {source} passed={len(records)} failed=0 unknown=0 steps=0..9,close')
 
 
+pictures = [(0, 0), (1, 5), (2, 0), (1, 6), (2, 64), (1, 7), (3, 98), (4, 88),
+            (5, 0), (3, 0), (1, 8), (2, 88), (3, 909), (3, 0), (5, 0), (6, 0)]
+
+
+def picture_reference():
+    # Full document in unscrolled coordinates. Track candidate and confirmed
+    # content independently, including the refusal and the idle retry.
+    offset = height = token = pending = base = signals = solves = boxes = commands = size = 0
+    old_height = layouts = 0
+    old_keys = []
+    reads = 18
+    # Fixed solver probes from the 390x844, 2x run. Count these independently
+    # from host layout writes and the number of fresh text bindings.
+    probes = [(0, 24), (18, 27), (34, 31), (50, 36), (68, 41), (88, 44),
+              (105, 47), (121, 52), (137, 56), (138, 75), (139, 94), (139, 95)]
+    for step, (op, arg) in enumerate(pictures):
+        live = op != 6
+        signals += int(op in (1, 2, 3, 4))
+        if op == 1:
+            pending, token, height = arg, 0, 40
+        if op in (2, 4):
+            token, pending, height = pending if arg else 0, 0, arg or 40
+        if op == 3:
+            offset = arg
+        if not live:
+            token = height = 0
+        # An anchor in the first row stays fixed. All following rows shift
+        # by the change in illustration height. The bottom clamps at 909.
+        candidate = offset + (height-old_height if offset >= old_height+48 else 0)
+        candidate = max(0, min(candidate, 32*48+height-715))
+        first = max(1, (candidate-height)//48 + 1) if live else 0
+        last = min(32, (candidate+715-height+47)//48)
+        keys = list(range(max(1, first-1), min(32, last+1)+1)) if live else []
+        gaps = int(bool(keys) and keys[0] > 1) + int(bool(keys) and keys[-1] < 32)
+        fresh = set(keys) - set(old_keys)
+        order = keys != old_keys
+        bound = int(height > 0 and 1 in keys)
+        geometry = step == 0 or height != old_height
+        illustration = int(height != old_height or bound != (old_height > 0 and 1 in old_keys))
+        calls = int(order or geometry or illustration)
+        if calls:
+            if step != 8:
+                solves += 1
+                if step:
+                    reads += len(fresh)
+            correction = int(not step or candidate != offset)
+            update = (1 + len(keys)) if geometry else len(fresh)
+            commands += int(step == 0 or not live) + order + illustration + update + len(fresh) + correction
+            size += 32 + (64 if step == 0 else 16 if not live else 0) + 8*order*(len(keys)+1)
+            size += illustration*(40 if live else 16) + 64*update + 24*correction
+            size += sum((47 + len(f'行{k}·5')*2) & ~7 for k in fresh)
+            if op != 4:
+                base += 1
+                layouts += update
+                boxes += update + 3*(step == 0) + bound*illustration
+                old_height, old_keys, offset, shown = height, keys, candidate, token
+        n = len(keys)
+        work = [signals, reads, 1, 1, 1, solves, *probes[solves-1], boxes, commands, size,
+                int(not live), 7+3*n+9*live+gaps+bound, 1+n+3*live, 1+n+4*live,
+                1+n+5*live+gaps+bound, 0, 0]
+        top = (first-1)*48 + old_height - offset if first > 1 else 0
+        visible = int(bound and offset < old_height)
+        image = (pending, token, shown, old_height, bound, visible)
+        yield (f'Adaptive A5 step={step} image={",".join(map(str, image))} anchor={offset},{first},{top} '
+               f'rows={n} base={base} calls={calls} work={",".join(map(str, work))}'), layouts
+
+
+def check_pictures(source, log):
+    def reject(reason, unknown=False):
+        sys.exit(f'K3 A5 passed=0 failed={int(not unknown)} unknown={int(unknown)} {reason}')
+
+    data = Path('src/app/adaptive_wbtest.mbt').read_text()
+    tables = re.findall(r'^let a5 : [^=]+ = (\[[^\]]*\])', data, re.M)
+    if len(tables) != 1 or ast.literal_eval(tables[0]) != pictures:
+        reject('missing or changed A5 input', True)
+    records = [line for line in log.splitlines() if line.startswith('Adaptive A5 ')]
+    if len(records) != len(pictures)+1:
+        reject('incomplete A5', True)
+    end = 'Adaptive A5 clean=1'
+    if source in ('moon', 'c11'):
+        events = sum(1 << (1 + EDITOR_VOCABULARY['EditorEvent'].index(name))
+                     for name in ('EDITOR_REQUEST', 'EDITOR_DECODED'))
+        image = 1 << (1 + EDITOR_VOCABULARY['EditorCommand'].index('EDITOR_ILLUSTRATION'))
+        end += f' events={events} invalid={events} rejected={image}'
+    else:
+        end += ' worker=4 ui=4'
+    if records[-1] != end:
+        reject(f'wrong A5 exit, delivery or wire coverage {records[-1]}')
+    prior = (0, 0, 0)
+    for i, (expected, layouts) in enumerate(picture_reference()):
+        row = records[i]
+        match = re.fullmatch(r'(.+) native=(\d+),(\d+),(\d+)', row)
+        if not match:
+            reject(f'unknown A5 record {row}', True)
+        if match[1] != expected:
+            reject(f'wrong A5 frame {row} expected {expected}')
+        native = tuple(map(int, match.groups()[1:]))
+        if source in ('moon', 'c11'):
+            if native != (0, layouts, 0):
+                reject(f'wrong A5 host work {row}')
+        elif (any(x < y for x, y in zip(native, prior)) or native[1] < 16 or native[2]
+              or (source == 'android' and native[0] < 16)
+              or (i in (2, 3, 7, 14) and native != prior)):
+            reject(f'wrong A5 native work {row}')
+        prior = native
+    print(f'K3 A5 {source} passed={len(records)} failed=0 unknown=0 steps=0..15,close')
+
+
 def check(source, log):
     population(source, log)
     records = [s for s in log.splitlines() if s.startswith('Adaptive A1 ')]
-    if any(line.startswith('Adaptive ') and not line.startswith(('Adaptive A1 ', 'Adaptive A2 ', 'Adaptive A3 ', 'Adaptive A4 '))
+    if any(line.startswith('Adaptive ') and not line.startswith(('Adaptive A1 ', 'Adaptive A2 ', 'Adaptive A3 ', 'Adaptive A4 ', 'Adaptive A5 '))
            for line in log.splitlines()):
         fail('missing or extra adaptive group', True)
     if len(records) != len(inputs)+1 or records[-1] != 'Adaptive A1 clean=1':
@@ -419,6 +531,7 @@ def check(source, log):
     check_document(source, log)
     check_article(source, log)
     check_draws(source, log)
+    check_pictures(source, log)
 
 
 if __name__ == '__main__':

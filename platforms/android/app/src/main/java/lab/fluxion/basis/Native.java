@@ -11,6 +11,7 @@ abstract class Native {
     final native boolean buttonEvent(int generation, int tag, int sequence, int kind);
     final native boolean snapshot(int generation, int tag, int version, String text, int start, int end, int mark, int limit, boolean focused);
     final native boolean move(int generation, int tag, int destination);
+    final native boolean picture(int generation, int tag, int request, boolean completed, int width, int height);
     final native boolean fontScale(int generation, int permille);
     final native boolean documentEvent(int generation, int event);
     final native boolean scroll(int generation, double offset);

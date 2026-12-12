@@ -54,7 +54,7 @@ static int apply(void *context, const EditorBatch *batch) {
         assert(id > 0 && id <= w->measured && w->sizes[id] == batch->toolbar.permille);
     }
     if (w->reject) {
-        if (batch->toolbar.changed) return 0;
+        if (batch->toolbar.changed || batch->picture.changed) return 0;
         if (w->host.windowed && !batch->reordered) {
             assert(batch->correct_offset && batch->offset == 170 && w->offset == 120);
             assert(!batch->reordered && batch->column.content_height == w->column.content_height + 50);
@@ -1219,12 +1219,77 @@ static void adaptive_draws(void) {
     }
 }
 
+static void adaptive_pictures(void) {
+    Window w = {0};
+    BasisHost *h = &w.host;
+    prepare_window(&w);
+    h->rich = article_measure;
+    h->release = article_retire;
+    assert(basis_editor_fixture(0, 7) && basis_open(h, 390, 844, 2));
+    int request = 0;
+    for (size_t step = 0; step < sizeof a5 / sizeof *a5; ++step) {
+        int op = a5[step][0], arg = a5[step][1], tag = w.live ? w.order[0]->id.tag : 0;
+        w.calls = 0;
+        w.reject = op == 4;
+        switch (op) {
+        case 0: assert(basis_editor_viewport(h, 390, 844, 2, 0, 47, 0, 34, 0)); break;
+        case 1:
+            request = arg;
+            assert(!editor_picture(h, h->instance, h->generation, tag, EDITOR_REQUEST, 0, 0, 0));
+            assert(!editor_picture(h, h->instance, h->generation, tag, EDITOR_REQUEST, arg, 1, 1));
+            w.invalid |= 1u << EDITOR_REQUEST;
+            assert(editor_picture(h, h->instance, h->generation, tag, EDITOR_REQUEST, arg, 0, 0));
+            w.events |= 1u << EDITOR_REQUEST;
+            break;
+        case 2: case 4:
+            assert(!editor_picture(h, h->instance, h->generation, tag, EDITOR_DECODED, request, 80, 0));
+            assert(!editor_picture(h, h->instance, h->generation, tag, EDITOR_DECODED, request, 80, 16385));
+            assert(!editor_picture(h, h->instance, h->generation, tag, EDITOR_DECODED, request+1, 80, 88));
+            w.invalid |= 1u << EDITOR_DECODED;
+            assert(editor_picture(h, h->instance, h->generation, tag, EDITOR_DECODED, request, arg ? 80 : 0, arg));
+            w.events |= 1u << EDITOR_DECODED;
+            break;
+        case 3: assert(editor_scroll(h, h->generation, arg)); w.offset = arg; break;
+        case 5: break;
+        case 6: assert(basis_editor_fixture(h->instance, 129)); break;
+        default: abort();
+        }
+        assert(basis_tick(h) == !w.reject && w.calls <= 1);
+        EditorPicture p = h->picture;
+        assert(!p.width || (p.width == 80 && !p.y && (!p.tag || p.tag == w.order[0]->id.tag)));
+        int first = 0, top = 0;
+        for (int i = 0; i < w.live; ++i) {
+            Control *c = w.order[i];
+            if (!w.reject) check_control(h, c, EDITOR_ROW + i*EDITOR_STRIDE);
+            assert(c->box.y == (c->id.key-1)*48+p.height && c->box.height == 48);
+            if (!first && c->box.y+48 > w.offset) {
+                first = c->id.key;
+                top = (int)((first == 1 ? 0 : c->box.y) - w.offset);
+            }
+        }
+        assert(w.offset >= 0 && w.offset <= fmax(0, w.column.content_height - w.column.height));
+        if (w.live) assert(w.column.content_height == 32*48 + p.height && article_collect(&w) == 2);
+        printf("Adaptive A5 step=%zu image=%d,%d,%d,%.0f,%d,%d anchor=%.0f,%d,%d rows=%d base=%u calls=%d work=",
+            step, basis_stat(h->instance, EDITOR_PENDING_IMAGE), basis_stat(h->instance, EDITOR_WANTED_IMAGE),
+            p.token, p.height, !!p.tag, p.tag && w.offset < p.height, w.offset, first, top, w.live, h->base, w.calls);
+        int fields[] = {1,2,3,44,45,4,5,6,7,8,9,27,11,12,13,14,15,16};
+        for (size_t j = 0; j < sizeof fields / sizeof *fields; ++j)
+            printf("%s%d", j ? "," : "", basis_stat(h->instance, fields[j]));
+        printf(" native=0,%d,0\n",w.layouts);
+    }
+    assert(!w.live && !h->picture.width && w.reused && !article_collect(&w));
+    assert(basis_stat(h->instance, EDITOR_PARENT_EMPTY) && basis_close(h));
+    printf("Adaptive A5 clean=1 events=%u invalid=%u rejected=%u\n", w.events, w.invalid,
+        w.rejected & (1u << EDITOR_ILLUSTRATION));
+}
+
 int main(void) {
     for (int path = 0; path < 3; ++path) replay(path);
     adaptive_window();
     adaptive_toolbar();
     adaptive_article();
     adaptive_draws();
+    adaptive_pictures();
     for (int path = 0; path < 10 + (int)(sizeof repair / sizeof *repair); ++path) batch_replay(path);
     Window w = {0};
     w.host.context = &w;

@@ -835,3 +835,180 @@ test "A4 refused scale can be superseded by removal, close or a new pool" {
     assert_true(first() && !first() && h.is_drained())
   }
 }
+
+///|
+/// Mount, start a local decode, complete, scroll, refuse a completion,
+/// retry or idle, then remove. Shared with all native replays.
+let a5 : Array[(Int32, Int32)] = [
+  (0, 0),
+  (1, 5),
+  (2, 0),
+  (1, 6),
+  (2, 64),
+  (1, 7),
+  (3, 98),
+  (4, 88),
+  (5, 0),
+  (3, 0),
+  (1, 8),
+  (2, 88),
+  (3, 909),
+  (3, 0),
+  (5, 0),
+  (6, 0),
+]
+
+///|
+test "A5 illustration sizing, rejection, anchor and rebind" {
+  let app = mount(article, 17, 390, 844, 2).unwrap()
+  let h = Memory::new(app, (_, size) => (4 * size, 1.5 * size, size))
+  let mut request = 0
+  let mut events = 0
+  let mut invalid = 0
+  let commands = Ref(0)
+  for step, (op, arg) in a5 {
+    let tag = h.editor_at(0).map(r => r.tag).unwrap_or(0)
+    match op {
+      0 => assert_true(app.editor_viewport(390, 844, 2, 0, 47, 0, 34, 0))
+      1 => {
+        request = arg
+        assert_false(h.edit(Request(tag, 0)))
+        assert_true(h.edit(Request(tag, request)))
+        assert_false(h.edit(Request(tag, request)))
+        events = events | (1 << 14)
+        invalid = invalid | (1 << 14)
+      }
+      2 | 4 => {
+        assert_false(h.edit(Decoded(tag, request, 80, 0)))
+        assert_false(h.edit(Decoded(tag, request, 16385, 1)))
+        assert_false(h.edit(Decoded(tag, request + 1, 80, arg)))
+        let result = Decoded(tag, request, if arg == 0 { 0 } else { 80 }, arg)
+        assert_true(h.edit(result))
+        assert_false(h.edit(result))
+        events = events | (1 << 15)
+        invalid = invalid | (1 << 15)
+      }
+      3 => assert_true(h.edit(Scroll(arg.to_double())))
+      5 => ()
+      6 => assert_true(editor_fixture_action(app, 129))
+      _ => fail("unknown image action")
+    }
+    let calls = Ref(0)
+    let ok = app.flush(h, bytes => {
+      calls.val += 1
+      let mut pos = 32
+      for _ in 0..<word(bytes, 24) {
+        if word(bytes, pos) == 6 {
+          if h.apply(damage(bytes, pos + 12, -1)) ||
+            h.apply(damage(bytes, pos + 8, -1)) ||
+            (
+              word(bytes, pos + 4) == 40 &&
+              h.apply(damage(bytes, pos + 36, 0x7ff80000))
+            ) {
+            abort("invalid picture accepted")
+          }
+          commands.val = commands.val | (1 << 6)
+        }
+        pos += word(bytes, pos + 4)
+      }
+      h.apply(bytes, accept=() => op != 4)
+    })
+    assert_eq(ok, op != 4)
+    assert_true(h.base == app.base && calls.val <= 1)
+    let offset = h.offset.unwrap()
+    let height = h.picture.map(p => p.height).unwrap_or(0)
+    let token = h.picture.map(p => p.token).unwrap_or(0)
+    let live = op != 6
+    let bound = h.picture is Some(p) && p.tag > 0
+    if h.picture is Some(p) {
+      assert_true(p.width == 80 && p.y == 0)
+      if bound {
+        assert_eq(p.tag, h.editor_at(0).unwrap().tag)
+      }
+    }
+    let extent = h.column.unwrap().content.height()
+    assert_true(
+      offset >= 0 &&
+      offset <= (extent - h.column.unwrap().rect.height()).max(0.0),
+    )
+    let mut first = 0
+    let mut top = 0
+    for i, id in h.order {
+      let row = h.editors[id]
+      assert_eq(row.edit.text, "行\{row.key}·5")
+      assert_true(
+        row.rect() ==
+        @layout.Rect::new(0, (row.key - 1).to_double() * 48 + height, 390, 48),
+      )
+      if first == 0 && row.rect().y() + 48 > offset {
+        first = row.key
+        top = ((if first == 1 { 0.0 } else { row.rect().y() }) - offset).to_int()
+      }
+      if i > 0 {
+        assert_eq(row.key, h.editor_at(i - 1).unwrap().key + 1)
+      }
+    }
+    if live {
+      assert_eq(extent, 32 * 48 + height)
+      assert_eq(h.toolbar.unwrap().paragraph, 2)
+      if step >= 6 && step <= 8 {
+        assert_true(first == 2 && top == -10)
+      }
+      if step == 7 {
+        assert_true(token == 0 && offset == 98 && app.stat(47) == 7)
+      }
+      if step == 8 {
+        assert_true(token == 7 && offset == 146)
+      }
+      if step == 13 {
+        assert_true(
+          token == 8 && h.editor_at(0).unwrap().tag != 1 && h.editor_reused > 0,
+        )
+      }
+    } else {
+      assert_true(
+        h.order.is_empty() &&
+        h.picture is None &&
+        h.pool.is_empty() &&
+        app.stat(30) == 1,
+      )
+    }
+    let stats = [1, 2, 3, 44, 45, 4, 5, 6, 7, 8, 9, 27, 11, 12, 13, 14, 15, 16]
+      .map(field => app.stat(field).to_string())
+      .join(",")
+    let visible = if bound && offset < height { 1 } else { 0 }
+    let binding = if bound { 1 } else { 0 }
+    println(
+      "Adaptive A5 step=\{step} image=\{app.stat(46)},\{app.stat(47)},\{token},\{height},\{binding},\{visible} anchor=\{offset},\{first},\{top} rows=\{h.order.length()} base=\{h.base} calls=\{calls.val} work=\{stats} native=0,\{h.editor_layouts},0",
+    )
+  }
+  assert_true(h.close() && h.is_drained())
+  println(
+    "Adaptive A5 clean=1 events=\{events} invalid=\{invalid} rejected=\{commands.val}",
+  )
+}
+
+///|
+test "A5 picture releases when header alone leaves or the root closes" {
+  for dismiss in [false, true] {
+    let app = mount(article, 17, 390, 844, 2).unwrap()
+    let h = Memory::new(app, (_, size) => (4 * size, 1.5 * size, size))
+    assert_true(h.tick())
+    let tag = h.editor_at(0).unwrap().tag
+    assert_true(h.edit(Request(tag, 5)) && h.tick())
+    assert_true(h.edit(Decoded(tag, 5, 80, 64)) && h.tick())
+    let picture = app.editors.unwrap().window.unwrap().picture
+    let node = picture.node.unwrap()
+    assert_eq(app.stat(47), 5)
+    if dismiss {
+      assert_true(app.dismiss_toolbar())
+      assert_true(h.tick())
+      assert_true(h.picture is None && !app.tree.is_alive(node))
+      assert_eq(h.editor_at(0).unwrap().rect().y(), 0.0)
+      assert_false(h.edit(Request(tag, 6)))
+    }
+    assert_true(h.close() && h.is_drained())
+    assert_true(!app.tree.is_alive(node))
+    assert_eq(app.stat(47), 0)
+  }
+}

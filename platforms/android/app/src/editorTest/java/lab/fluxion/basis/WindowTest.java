@@ -258,6 +258,132 @@ public final class WindowTest extends EditorDevice {
         });
     }
 
+    @Test public void articlePictures() {
+        scenario(app -> {
+            Replay[] session = new Replay[1];
+            app.onActivity(a -> session[0] = new Replay(root, density));
+            Replay h = session[0];
+            Bitmap[] retained = {null};
+            for (int index = 0; index < A5.length; ++index) {
+                final int step = index, op = A5[step][0], arg = A5[step][1];
+                app.onActivity(a -> {
+                    h.calls = 0;
+                    h.reject = op == 4;
+                    switch (op) {
+                    case 0:
+                        assertTrue(application.nextWindow(application.generation, 7));
+                        root.setLayoutParams(new FrameLayout.LayoutParams(px(390), px(844)));
+                        layout(root);
+                        h.holdImage = true;
+                        h.configuration = new Configuration(a.getResources().getConfiguration());
+                        h.configuration.uiMode = Configuration.UI_MODE_NIGHT_NO;
+                        h.configuration.fontScale = 1;
+                        h.generation = h.open(390, 844, density);
+                        assertTrue(h.editorViewport(h.generation, 390, 844, density, 0, 47, 0, 34, 0));
+                        break;
+                    case 1:
+                        byte[] file = android.util.Base64.decode(PNG[Math.min(2, arg - 5)], android.util.Base64.DEFAULT);
+                        assertTrue(h.loadPicture(file, arg));
+                        java.util.Arrays.fill(file, (byte) 0);
+                        break;
+                    case 2: case 4:
+                        h.publishImage();
+                        assertEquals(arg, h.stagedImage == null ? 0 : h.stagedImage.getHeight());
+                        break;
+                    case 3: h.viewport().scrollTo(0, px(arg)); break;
+                    case 5: break;
+                    case 6: assertTrue(h.business(129)); break;
+                    default: fail("unknown image action");
+                    }
+                    assertEquals(!h.reject, h.flush());
+                    layout(root);
+                    EditorViewport scroll = h.viewport();
+                    Field[] rows = fields(h.editors);
+                    int y = scroll.getScrollY();
+                    assertTrue(y >= 0 && y <= Math.max(0, h.editors.getHeight() - scroll.getHeight()));
+                    assertEquals(h.reject, h.stagedImage != null);
+                    assertEquals(h.imageToken != 0, h.shownImage != null);
+                    int height = h.shownImage != null ? h.shownImage.getHeight() : h.illustration == null ? 0 : 40;
+                    int visible = 0, first = 0, top = 0;
+                    int previous = h.toolbar == null ? View.NO_ID : h.toolbar.preview.getId();
+                    if (h.illustration != null) {
+                        assertSame(android.widget.ImageView.class, h.illustration.getClass());
+                        assertSame(h.editors, h.illustration.getParent());
+                        assertEquals("插图", h.illustration.getContentDescription());
+                        assertEquals(px(80), h.illustration.getWidth());
+                        assertEquals(px(height), h.illustration.getHeight());
+                        assertEquals(0, h.illustration.getTop());
+                        Bitmap bitmap = Bitmap.createBitmap(px(80), px(height), Bitmap.Config.ARGB_8888);
+                        h.illustration.draw(new Canvas(bitmap));
+                        assertEquals(height == 64 ? Color.RED : height == 88 ? Color.BLUE : Color.GRAY,
+                                bitmap.getPixel(px(20), px(20)));
+                        if (h.shownImage != null) {
+                            assertEquals(80, h.shownImage.getWidth());
+                            assertSame(h.shownImage, ((android.graphics.drawable.BitmapDrawable)
+                                    h.illustration.getDrawable()).getBitmap());
+                        }
+                        visible = h.illustration.getImportantForAccessibility() == View.IMPORTANT_FOR_ACCESSIBILITY_YES ? 1 : 0;
+                        assertEquals(visible == 1 ? previous : View.NO_ID, h.illustration.getAccessibilityTraversalAfter());
+                        if (visible == 1) previous = h.illustration.getId();
+                    }
+                    if (step == 11) retained[0] = h.shownImage;
+                    if (step == 12 || step == 13) {
+                        assertNotNull(retained[0]);
+                        assertSame(retained[0], h.shownImage);
+                        if (step == 13) {
+                            assertNotEquals(1, rows[0].tag);
+                            assertTrue(h.editors.reuses > 0);
+                            retained[0] = null;
+                        }
+                    }
+                    if (op != 6) {
+                        assertEquals("A中文🙂", h.toolbar.title.getContentDescription());
+                        assertEquals(px(32 * 48 + height), h.editors.getHeight());
+                    }
+                    for (int i = 0; i < rows.length; i++) {
+                        Field row = rows[i];
+                        if (!h.reject) checkField(h, row, i);
+                        assertEquals("行" + row.key + "·5", row.getText().toString());
+                        assertEquals(px((row.key - 1) * 48 + height), row.getTop());
+                        assertEquals(px(48), row.getHeight());
+                        boolean shown = row.getBottom() > y && row.getTop() < y + scroll.getHeight();
+                        assertEquals(shown ? previous : View.NO_ID, row.getAccessibilityTraversalAfter());
+                        assertEquals(shown ? View.IMPORTANT_FOR_ACCESSIBILITY_YES :
+                                View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS, row.getImportantForAccessibility());
+                        if (shown) {
+                            previous = row.getId();
+                            if (first == 0) {
+                                first = row.key;
+                                top = (int) Math.round(((first == 1 ? 0 : row.getTop()) - y) / density);
+                            }
+                        }
+                    }
+                    int[] work = {1,2,3,44,45,4,5,6,7,8,9,27,11,12,13,14,15,16};
+                    for (int i = 0; i < work.length; ++i) work[i] = h.read(work[i]);
+                    Log.i("Basis", "Adaptive A5 step=" + step + " image=" + h.read(46) + "," + h.read(47)
+                            + "," + h.imageToken + "," + height + "," + (h.illustration != null ? 1 : 0) + "," + visible
+                            + " anchor=" + Math.round(y / density) + "," + first + "," + top + " rows=" + rows.length
+                            + " base=" + h.commits + " calls=" + h.calls + " work=" + numbers(work)
+                            + " native=" + h.editors.measures + "," + h.editors.layouts + "," + h.editors.decisions);
+                });
+                if (op == 1) {
+                    long deadline = SystemClock.uptimeMillis() + 5000;
+                    while (h.delivery == null && SystemClock.uptimeMillis() < deadline) SystemClock.sleep(10);
+                    assertNotNull(h.delivery);
+                }
+            }
+            app.onActivity(a -> {
+                assertNull(h.delivery);
+                assertNull(h.illustration);
+                assertNull(h.shownImage);
+                assertNull(h.stagedImage);
+                assertEquals(1, h.read(30));
+                close(h);
+                Log.i("Basis", "Adaptive A5 clean=1 worker=" + h.backgroundDecodes + " ui=" + h.uiDeliveries);
+            });
+        });
+    }
+
     @Test public void articleDraws() {
         device(a -> {
             assertTrue(application.nextWindow(application.generation, 7));

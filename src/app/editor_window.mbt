@@ -49,6 +49,7 @@ priv struct EditorWindow {
   prefetch : Int32
   fill_width : Bool
   mut width : Double
+  picture : Picture
   mut font_height : Double
   mut indexed_height : Double
   index : Array[IndexedEditor]
@@ -86,6 +87,7 @@ fn EditorWindow::new(
     prefetch: config.1,
     fill_width: config.2,
     width: 0,
+    picture: Picture::new(),
     font_height: 0,
     indexed_height: 0,
     index: [],
@@ -201,7 +203,8 @@ fn EditorWindow::index_items(
       return false
     }
     let width = supplied.0.max(pixel)
-    let height = supplied.1.max(pixel).max(self.font_height)
+    let height = supplied.1.max(pixel).max(self.font_height) +
+      self.picture.extra(key, scale)
     guard (bottom + height).is_finite() && bottom + height > bottom else {
       return false
     }
@@ -443,7 +446,7 @@ fn EditorWindow::style(self : EditorWindow, key : Int32) -> @layout.BoxStyle {
   @layout.block_style()
   .with_size(
     @layout.px(if self.fill_width { self.width } else { item.width }),
-    @layout.px(item.height),
+    @layout.px(item.height - self.picture.extra(key, self.scale)),
   )
   .with_flex_shrink(0)
 }
@@ -485,6 +488,20 @@ fn EditorWindow::children(
     let i = self.positions[row.key]
     if cursor < i && !gap(cursor, i) {
       return None
+    }
+    if row.key == 1 && self.picture.wanted is Some(image) {
+      let style = @layout.block_style()
+        .with_size(
+          @layout.px(image.width.max(1.0 / self.scale)),
+          @layout.px(self.picture.extra(1, self.scale)),
+        )
+        .with_flex_shrink(0)
+      if self.picture.node is Some(node) && app.tree.is_alive(node) {
+        guard app.tree.set_style(node, style) else { return None }
+      } else {
+        self.picture.node = Some(app.tree.create_node(owner=row.owner, style~))
+      }
+      nodes.push(self.picture.node.unwrap())
     }
     nodes.push(row.node)
     cursor = i + 1
@@ -604,6 +621,8 @@ fn EditorList::slide(
 ///|
 fn EditorWindow::stat(self : EditorWindow, field : Int32) -> Int32 {
   match field {
+    46 => self.picture.pending
+    47 => self.picture.wanted.map(frame => frame.token).unwrap_or(0)
     34 => self.indexed
     35 => self.probes
     36 => self.projected

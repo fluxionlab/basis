@@ -129,9 +129,20 @@ static int apply_editors(void *context, const EditorBatch *batch) {
     (*env)->DeleteLocalRef(env, string);
     if (!values) return 0;
     jboolean ok = 0;
-    jdoubleArray changes = (*env)->NewDoubleArray(env, (n + 1) * STRIDE);
+    // An optional trailing record belongs to the image, not a text field.
+    int count = (n + 1 + batch->picture.changed) * STRIDE;
+    jdoubleArray changes = (*env)->NewDoubleArray(env, count);
     if (!changes) goto done;
-    jdouble data[(EDITOR_ROWS + 1) * STRIDE] = {0};
+    jdouble data[(EDITOR_ROWS + 2) * STRIDE] = {0};
+    if (batch->picture.changed) {
+        const EditorPicture *p = &batch->picture;
+        jdouble *image = data + (n + 1) * STRIDE;
+        image[0] = p->tag;
+        image[1] = p->token;
+        image[3] = p->y;
+        image[4] = p->width;
+        image[5] = p->y + p->height;
+    }
     // Only row zero can carry a window correction. Check it again at
     // installation, since a new scroll may arrive inside applyEditors.
     // Row zero has no identity or edit selection. Use its free fields for
@@ -175,7 +186,7 @@ static int apply_editors(void *context, const EditorBatch *batch) {
         (*env)->DeleteLocalRef(env, text);
         if ((*env)->ExceptionCheck(env)) goto done;
     }
-    (*env)->SetDoubleArrayRegion(env, changes, 0, (n + 1) * STRIDE, data);
+    (*env)->SetDoubleArrayRegion(env, changes, 0, count, data);
     if (!(*env)->ExceptionCheck(env)) {
         s->submitting = batch;
         ok = (*env)->CallBooleanMethod(env, s->peer, s->editors, (jboolean)batch->reordered,
@@ -289,6 +300,13 @@ JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_move(
     JNIEnv *env, jobject peer, jint gen, jint tag, jint destination) {
     Session *s = find(env, peer, gen);
     return s && editor_send(&s->host, (uint32_t)gen, tag, EDITOR_MOVE, NULL, destination);
+}
+
+JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_picture(
+    JNIEnv *env, jobject peer, jint gen, jint tag, jint request, jboolean completed, jint width, jint height) {
+    Session *s = find(env, peer, gen);
+    return s && editor_picture(&s->host, s->host.instance, (uint32_t)gen, tag,
+                               completed ? EDITOR_DECODED : EDITOR_REQUEST, request, width, height);
 }
 
 JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_fontScale(

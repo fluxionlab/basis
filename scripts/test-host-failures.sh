@@ -65,6 +65,18 @@ fi
 # Exercise the classifier on actual replay output and each structural source.
 moon test --target native ./src/app > observed.txt
 moon test --target native ./src/app/adaptive_wbtest.mbt -v > adaptive.txt
+sed '/^Adaptive A5 step=8 /d' adaptive.txt > incomplete.txt
+expect_failure 'picture missing retry' 1 'incomplete A5' \
+    python3 scripts/check-adaptive.py moon incomplete.txt
+sed '/^Adaptive A5 step=2 /s/,40,1,1 /,64,1,1 /' adaptive.txt > incomplete.txt
+expect_failure 'picture wrong placeholder' 1 'wrong A5 frame' \
+    python3 scripts/check-adaptive.py moon incomplete.txt
+sed '/^Adaptive A5 step=11 /s/image=0,8,8/image=0,8,6/' adaptive.txt > incomplete.txt
+expect_failure 'picture accepted older request' 1 'wrong A5 frame' \
+    python3 scripts/check-adaptive.py moon incomplete.txt
+sed '/^Adaptive A5 clean=/s/invalid=[0-9]*/invalid=0/' adaptive.txt > incomplete.txt
+expect_failure 'picture wrong invalid input coverage' 1 'wrong A5 exit' \
+    python3 scripts/check-adaptive.py moon incomplete.txt
 sed '/^A3 baseline step=1 /s/gap=-4/gap=4/' adaptive.txt > incomplete.txt
 expect_failure 'article stale aligned sibling' 1 'wrong A3 validation or baseline' \
     python3 scripts/check-adaptive.py moon incomplete.txt
@@ -93,6 +105,15 @@ expect_failure 'article draw recomputed on tint' 1 'wrong A4 work' \
 # Keep its symbol check enabled inside the isolated source fixture too.
 mkdir -p _build/hosts/editor
 cp ../hosts/editor/generated.o _build/hosts/editor/
+sed '/^Adaptive A5 step=7 /s/image=0,7,0/image=0,7,7/' ../hosts/editor/roundtrip.txt > incomplete.txt
+expect_failure 'picture early publication' 1 'wrong A5 frame' \
+    python3 scripts/check-adaptive.py c11 incomplete.txt
+sed '/^Adaptive A5 step=8 /s/anchor=146/anchor=98/' ../hosts/editor/roundtrip.txt > incomplete.txt
+expect_failure 'picture lost anchor' 1 'wrong A5 frame' \
+    python3 scripts/check-adaptive.py c11 incomplete.txt
+sed '/^Adaptive A5 clean=/s/rejected=[0-9]*/rejected=0/' ../hosts/editor/roundtrip.txt > incomplete.txt
+expect_failure 'picture wrong command rejection' 1 'wrong A5 exit' \
+    python3 scripts/check-adaptive.py c11 incomplete.txt
 sed '/^Adaptive A3 step=1 /s/pool=4,2,3/pool=4,2,2/' ../hosts/editor/roundtrip.txt > incomplete.txt
 expect_failure 'article old presentation released' 1 'unexpected A3 frame' \
     python3 scripts/check-adaptive.py c11 incomplete.txt
@@ -435,6 +456,15 @@ if [[ $(uname -s) == Darwin ]]; then
     sed '/^BasisWindow mode=2 .*W4Batch n=32 step=6 /s/offset=122 /offset=0 /' "$ios" > incomplete.txt
     expect_failure 'UIKit lost restored offset' 1 'unexpected W4Batch record' \
         python3 scripts/check-editor-coverage.py --ios incomplete.txt
+    sed '/^Adaptive A5 clean=/s/worker=4/worker=0/' "$ios" > incomplete.txt
+    expect_failure 'picture decode on UI thread' 1 'wrong A5 exit' \
+        python3 scripts/check-adaptive.py ios incomplete.txt
+    sed '/^Adaptive A5 step=12 /s/,88,0,0 /,88,0,1 /' "$ios" > incomplete.txt
+    expect_failure 'picture stale accessibility' 1 'wrong A5 frame' \
+        python3 scripts/check-adaptive.py ios incomplete.txt
+    sed '/^Adaptive A5 step=14 /s/native=[0-9,]*/native=0,9999,0/' "$ios" > incomplete.txt
+    expect_failure 'picture extra idle layout' 1 'wrong A5 native work' \
+        python3 scripts/check-adaptive.py ios incomplete.txt
     sed '/^Adaptive A4 step=4 /s/paint=2,4/paint=2,3/' "$ios" > incomplete.txt
     expect_failure 'article draw did not render accepted scale' 1 'wrong A4 paint' \
         python3 scripts/check-adaptive.py ios incomplete.txt
@@ -464,7 +494,7 @@ expect_failure 'editor extra writer via alias' 1 'Unknown editor writer or atom 
     python3 scripts/check-editor-writer.py
 mv original.mbt src/app/editor.mbt
 cp platforms/shared/editor.h original.h
-sed 's/EDITOR_WINDOW, EDITOR_TOOLBAR }/EDITOR_WINDOW, EDITOR_TOOLBAR, EDITOR_UNKNOWN }/' original.h > platforms/shared/editor.h
+sed 's/EDITOR_ILLUSTRATION }/EDITOR_ILLUSTRATION, EDITOR_UNKNOWN }/' original.h > platforms/shared/editor.h
 expect_failure 'editor unknown wire command' 1 'mismatched editor types' \
     python3 scripts/check-editor-coverage.py observed.txt
 mv original.h platforms/shared/editor.h

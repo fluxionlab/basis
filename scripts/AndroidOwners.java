@@ -39,6 +39,8 @@ class AndroidOwners {
                  "DocumentToolbar.input DocumentToolbar$Input",
                  "CounterActivity$Label.paragraph android.text.StaticLayout",
                  "DocumentToolbar$Title.paragraph android.text.StaticLayout",
+                 "CounterActivity$Host$Decode.bytes byte[]",
+                 "CounterActivity$Host$Decode.pixels android.graphics.Bitmap",
                  "EditorColumn.fields android.util.SparseArray",
                  "EditorColumn.dirty java.util.LinkedHashSet",
                  "EditorColumn$Field.connections java.util.Set",
