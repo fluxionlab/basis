@@ -143,6 +143,15 @@ expect_failure 'window unrelated tail measure' 1 'unexpected W2 record' \
 sed '/^W2 n=1000 step=9 /s/:596:/:598:/' observed.txt > incomplete.txt
 expect_failure 'window stale width' 1 'unexpected W2 record' \
     python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^W2Width n=32 step=4 /s/content=598,/content=640,/' observed.txt > incomplete.txt
+expect_failure 'window offscreen maximum ignored' 1 'unexpected W2Width record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^W2Width n=10000 step=7 /s/content=700,/content=598,/' observed.txt > incomplete.txt
+expect_failure 'window lost tied maximum' 1 'unexpected W2Width record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^W2Width n=1000 step=1 /s/,[0-9]*,[0-9]*$/,10000,1001/' observed.txt > incomplete.txt
+expect_failure 'window scanned widths on scroll' 1 'width lookup outside logarithmic bound' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
 sed '/^W4Batch n=32 step=3 /s/:30002/:20057/' observed.txt > incomplete.txt
 expect_failure 'window duplicate leaked text' 1 'unexpected W4Batch record' \
     python3 scripts/check-editor-coverage.py incomplete.txt
@@ -179,6 +188,9 @@ if [[ $(uname -s) == Darwin ]]; then
         python3 scripts/check-editor-coverage.py --ios incomplete.txt
     sed '/^BasisWindow mode=0 .*W4Batch n=32 step=3 /s/:30002/:20057/' "$ios" > incomplete.txt
     expect_failure 'UIKit changed refused row' 1 'unexpected W4Batch record' \
+        python3 scripts/check-editor-coverage.py --ios incomplete.txt
+    sed '/^BasisWindow mode=2 .*W2Width n=10000 step=4 /s/content=598,/content=640,/' "$ios" > incomplete.txt
+    expect_failure 'UIKit stale content width' 1 'unexpected W2Width record' \
         python3 scripts/check-editor-coverage.py --ios incomplete.txt
     sed '/^BasisWindow coast /d' "$ios" > incomplete.txt
     expect_failure 'UIKit missing deceleration' 1 'missing or invalid UIKit deceleration' \

@@ -4,6 +4,7 @@ test "window layout, scrolling, structure, size refresh and incarnation turnover
     (name, journey) in [
       ("W1", w1),
       ("W2", w2),
+      ("W2Width", w2_width),
       ("W4Head", w4_head),
       ("W4Batch", w4_batch),
     ] {
@@ -14,7 +15,8 @@ test "window layout, scrolling, structure, size refresh and incarnation turnover
 ///|
 fn replay_window(name : String, journey : Array[Int32]) -> Unit raise {
   for n in window_sizes {
-    let app = mount(rt => editor_fixture_root(rt, n), 17, 320, 120, 2).unwrap()
+    let mode = if name == "W2Width" { -n } else { n }
+    let app = mount(rt => editor_fixture_root(rt, mode), 17, 320, 120, 2).unwrap()
     let host = Memory::new(app, (_, _) => abort("unexpected shaping"))
     let list = app.editors.unwrap()
     let window = list.window.unwrap()
@@ -24,6 +26,8 @@ fn replay_window(name : String, journey : Array[Int32]) -> Unit raise {
     let commands = Ref(0)
     let rejected = Ref(0)
     for step, action in journey {
+      let reads = window.width_reads
+      let updates = window.width_updates
       let before = host.editors.copy()
       let prior = list.rows.copy()
       if action >= 0 || action == -3 {
@@ -76,6 +80,18 @@ fn replay_window(name : String, journey : Array[Int32]) -> Unit raise {
       })
       assert_eq(accepted, action != -109)
       assert_true(calls.val <= 1)
+      let levels = window.widths.length()
+      assert_true(
+        window.width_reads - reads <= 2 * (levels + 1) * window.gaps.length(),
+      )
+      if action >= -3 || action == -109 {
+        assert_eq(window.width_updates, updates)
+      } else if action == -103 || action == -107 || action == -113 {
+        assert_eq(window.width_updates - updates, levels)
+      }
+      if name == "W2Width" && action == -103 {
+        assert_eq(host.column.unwrap().content.width(), 299.0)
+      }
       assert_true(editor_fixture_action(app, 90))
       if step == 0 {
         old = host.editor_at(0).unwrap().tag
@@ -124,7 +140,7 @@ fn replay_window(name : String, journey : Array[Int32]) -> Unit raise {
       assert_eq(host.order.length(), host.editors.length())
       let (created, recycled) = host.editor_allocations()
       let peak = host.editor_peak
-      let stats = Array::makei(41, i => app.stat(i).to_string()).join(",")
+      let stats = Array::makei(43, i => app.stat(i).to_string()).join(",")
       println(
         "\{name} n=\{n} step=\{step} action=\{action} offset=\{offset*2} content=\{root.content.width()*2},\{root.content.height()*2} rows=\{rows.join("/")} work=\{calls.val},\{host.measured},\{host.editor_layouts},\{host.editor_writes},\{created},\{recycled},\{reuse},\{peak} stats=\{stats}",
       )
@@ -135,6 +151,7 @@ fn replay_window(name : String, journey : Array[Int32]) -> Unit raise {
       window.gaps.is_empty() &&
       window.index.is_empty() &&
       window.positions.is_empty() &&
+      window.widths.is_empty() &&
       window_fixtures.is_empty(),
     )
     for field in 11..<=16 {

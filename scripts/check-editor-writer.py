@@ -97,9 +97,8 @@ expected_edges = [
                 (update, 'let last = editor_pixels(self.edge(j + 1), scale) - 1'),
                 (select, 'let extent = editor_pixels(self.edge(n), scale) / scale'),
                 (select, 'editor_pixels(self.edge(i), scale)'),
-                (gaps, 'if self.start > 0 && !gap(self.edge(self.start)) {'),
-                (gaps, '!gap(self.edge(self.index.length()) - self.edge(self.limit)) {'),
-                (gaps, '!gap(self.edge(self.index.length()) - self.edge(self.limit)) {')]),
+                (gaps, 'let height = self.edge(end) - self.edge(start)'),
+                (gaps, 'let height = self.edge(end) - self.edge(start)')]),
     (boundary, [(select, 'if boundary(mid + 1) <= top {'),
                 (select, 'while end < n && boundary(end) < bottom {')]),
 ]

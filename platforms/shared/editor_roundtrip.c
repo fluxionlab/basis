@@ -519,7 +519,7 @@ static void window_replay(int n, const char *name, const int *actions, size_t co
     Window w = {0};
     BasisHost *h = &w.host;
     prepare_window(&w);
-    assert(basis_editor_fixture(0, n));
+    assert(basis_editor_fixture(0, actions == w2_width ? -n : n));
     assert(basis_open(h, 320, 120, 2));
     assert(!editor_scroll(h, h->generation, 0));
     int old = 0;
@@ -544,6 +544,9 @@ static void window_replay(int n, const char *name, const int *actions, size_t co
             assert(basis_editor_fixture(h->instance, -action));
         } else assert(action == -1);
         assert(basis_tick(h) == (action != -109) && w.calls <= 1 && h->windowed);
+        if (actions == w2_width && action == -103) {
+            assert(w.column.content_width == 299);
+        }
         assert(basis_editor_fixture(h->instance, 90));
         assert(w.live == h->editors.count && w.live == basis_stat(h->instance, EDITOR_COUNT));
         assert(w.column.x == 0 && w.column.y == 0 && w.column.width == 320 && w.column.height == 120);
@@ -642,6 +645,7 @@ int main(void) {
         int n = window_sizes[i];
         window_replay(n, "W1", w1, sizeof w1 / sizeof *w1);
         window_replay(n, "W2", w2, sizeof w2 / sizeof *w2);
+        window_replay(n, "W2Width", w2_width, sizeof w2_width / sizeof *w2_width);
         window_replay(n, "W4Head", w4_head, sizeof w4_head / sizeof *w4_head);
         window_replay(n, "W4Batch", w4_batch, sizeof w4_batch / sizeof *w4_batch);
         mismatches += pixel_edges(window_sizes[i]);

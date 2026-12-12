@@ -367,3 +367,10 @@ let w4_head : Array[Int32] = [-1, 240, -101]
 
 ///|
 let w4_batch : Array[Int32] = [-1, 122, -108, -109, -110, -111, -112]
+
+///|
+/// WL-C4-01. W2 through the off-screen shrink, then widen, create a
+/// tie, delete each widest row in turn and reinsert an off-screen maximum.
+let w2_width : Array[Int32] = [
+  -1, 122, -101, -102, -103, -113, -114, -115, -116, -117,
+]

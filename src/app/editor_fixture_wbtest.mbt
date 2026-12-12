@@ -3,6 +3,7 @@
 /// hosts may coexist) and drop the registration on owner disposal.
 priv struct WindowFixture {
   count : Int32
+  base_width : Double
   mut accepted : Array[Int32]
   sizes : Map[Int32, (Double, Double)]
 }
@@ -20,7 +21,22 @@ fn window_fixture(list : EditorList) -> WindowFixture {
 
 ///|
 fn WindowFixture::size(self : WindowFixture, key : Int32) -> (Double, Double) {
-  self.sizes.get(key).unwrap_or((320.0, if key % 2 == 1 { 48.0 } else { 48.5 }))
+  self.sizes
+  .get(key)
+  .unwrap_or(
+    (
+      if key == self.count {
+        320.0
+      } else {
+        self.base_width
+      },
+      if key % 2 == 1 {
+        48.0
+      } else {
+        48.5
+      },
+    ),
+  )
 }
 
 ///|
@@ -34,12 +50,22 @@ fn editor_fixture_root(rt : @delta.Runtime, mode : Int32) -> Column {
     1 => column()..editors(@delta.rx_list(rt, [a]))
     2 => column()..editors(@delta.rx_list(rt, [a, b, b]))
     3 => column()..editors(@delta.rx_list(rt, []))
-    32 | 1000 | 10000 => {
+    32 | 1000 | 10000 | -32 | -1000 | -10000 => {
+      let count = mode.abs()
       let items = @delta.rx_list(
         rt,
-        Array::makei(mode, i => EditorItem::{ key: i + 1, text: "", }),
+        Array::makei(count, i => EditorItem::{ key: i + 1, text: "", }),
       )
-      let fixture = WindowFixture::{ count: mode, accepted: [], sizes: {}, }
+      let fixture = WindowFixture::{
+        count,
+        base_width: if mode < 0 {
+          299
+        } else {
+          320
+        },
+        accepted: [],
+        sizes: {},
+      }
       let size = fn(key) { fixture.size(key) }
       window_fixtures.push((size, fixture))
       rt.on_cleanup(() => {
@@ -65,19 +91,19 @@ fn editor_fixture_action(app : App, action : Int32) -> Bool {
   let z : EditorItem = { key: 90, text: "Z", }
   match action {
     90 => return check_window_layout(app, list)
-    101..<=112 => {
+    101..<=117 => {
       let fixture = window_fixture(list)
       let n = fixture.count
       let blank = fn(key) { EditorItem::{ key, text: "", } }
       match action {
         101 => {
-          fixture.sizes[n + 1] = (320, 50)
+          fixture.sizes[n + 1] = (fixture.base_width, 50)
           items.unshift(blank(n + 1))
         }
         102 | 103 | 107 => {
           let (index, key, size) : (Int32, Int32, (Double, Double)) = match
             action {
-            102 => (0, n + 1, (320, 62))
+            102 => (0, n + 1, (fixture.base_width, 62))
             103 => (n, n, (299, 48.5))
             _ => (n - 1, n - 1, (298, 48))
           }
@@ -105,6 +131,17 @@ fn editor_fixture_action(app : App, action : Int32) -> Bool {
             blank(1),
           ])
         112 => items.clear()
+        113 => {
+          fixture.sizes[n] = (350, 48.5)
+          items.set(n, blank(n))
+        }
+        114 => {
+          fixture.sizes[1] = (350, 48)
+          items.set(1, blank(1))
+        }
+        115 => return items.pop() == Some(blank(n))
+        116 => return items.splice(1, 1) == [blank(1)]
+        117 => items.push(blank(n))
         _ => return false
       }
     }

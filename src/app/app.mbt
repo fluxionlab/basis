@@ -648,6 +648,7 @@ pub fn App::dispose(self : App, measure : &@layout.TextMeasurer) -> Bool {
     list.cursor.clear()
     if list.window is Some(window) {
       window.index.clear()
+      window.widths.clear()
       window.positions.clear()
       window.gaps.clear()
     }

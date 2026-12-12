@@ -71,7 +71,7 @@
 
 - (void)windowReplay:(int)n scale:(CGFloat)override weak:(NSHashTable *)weak
                 name:(NSString *)name actions:(const int *)actions count:(int)count {
-    XCTAssertTrue(basis_editor_fixture(0, n));
+    XCTAssertTrue(basis_editor_fixture(0, actions == w2_width ? -n : n));
     FaultEditors *h = [self mount:nil scale:override];
     EditorColumn *column = h.editors;
     UIScrollView *scroll = column.scrollView;
@@ -106,6 +106,8 @@
         if (step) XCTAssertEqual([h flush], action != -109);
         [h.view layoutIfNeeded];
         [column layoutIfNeeded];
+        if (actions == w2_width && action == -103)
+            XCTAssertEqual(scroll.contentSize.width, 299, @"Off-screen shrink n=%d scale=%g", n, scale);
         XCTAssertTrue(basis_editor_fixture(h.instance, 90));
         XCTAssertLessThanOrEqual(h.calls, 1);
         XCTAssertEqual(column.subviews.count, [h stat:EDITOR_COUNT]);
@@ -190,6 +192,7 @@
             int n = window_sizes[i];
             [self windowReplay:n scale:scale weak:weak name:@"W1" actions:w1 count:ROWS(w1)];
             [self windowReplay:n scale:scale weak:weak name:@"W2" actions:w2 count:ROWS(w2)];
+            [self windowReplay:n scale:scale weak:weak name:@"W2Width" actions:w2_width count:ROWS(w2_width)];
             [self windowReplay:n scale:scale weak:weak name:@"W4Head" actions:w4_head count:ROWS(w4_head)];
             [self windowReplay:n scale:scale weak:weak name:@"W4Batch" actions:w4_batch count:ROWS(w4_batch)];
         }

@@ -28,6 +28,9 @@ priv struct EditorWindow {
   prefetch : Int32
   index : Array[IndexedEditor]
   positions : Map[Int32, Int32]
+  widths : Array[Array[Double]]
+  mut width_reads : Int32
+  mut width_updates : Int32
   mut changed : (Int32, Int32)?
   mut viewport : Double
   mut scale : Double
@@ -53,6 +56,9 @@ fn EditorWindow::new(
     prefetch: config.1,
     index: [],
     positions: {},
+    widths: [],
+    width_reads: 0,
+    width_updates: 0,
     changed: None,
     viewport: 0,
     scale: 0,
@@ -172,6 +178,7 @@ fn EditorWindow::index_items(
   if n < old {
     self.index.truncate(n)
   }
+  self.update_widths(start, end)
   self.changed = None
   if !scroll {
     self.offset = match anchor {
@@ -184,6 +191,86 @@ fn EditorWindow::index_items(
     }
   }
   true
+}
+
+///|
+/// The leaves are the indexed rows. Each successive level covers twice
+/// as many adjacent leaves. Omitted spans may start and end at any row.
+fn EditorWindow::span_width(
+  self : EditorWindow,
+  level : Int32,
+  i : Int32,
+) -> Double {
+  if level == 0 {
+    self.index[i].width
+  } else {
+    self.widths[level - 1][i]
+  }
+}
+
+///|
+/// Only rebuild ancestors of changed positions. The open right edge of
+/// each level may have a single child after appending or truncating.
+fn EditorWindow::update_widths(
+  self : EditorWindow,
+  start : Int32,
+  end : Int32,
+) -> Unit {
+  let mut level = 0
+  let mut count = self.index.length()
+  let mut left = start
+  let mut right = end
+  while count > 1 {
+    if level == self.widths.length() {
+      self.widths.push([])
+    }
+    let parents = self.widths[level]
+    parents.resize(count / 2 + count % 2, 0.0)
+    left = left / 2
+    right = right / 2 + right % 2
+    for i in left..<right {
+      let a = self.span_width(level, 2 * i)
+      parents[i] = if 2 * i + 1 < count {
+        a.max(self.span_width(level, 2 * i + 1))
+      } else {
+        a
+      }
+      self.width_updates += 1
+    }
+    count = parents.length()
+    level += 1
+  }
+  self.widths.truncate(level)
+}
+
+///|
+/// Fold the two unpaired edges, then lift the remaining complete pairs.
+/// Each gap needs at most two reads per level, without scanning its rows.
+fn EditorWindow::max_width(
+  self : EditorWindow,
+  start : Int32,
+  end : Int32,
+) -> Double {
+  let mut left = start
+  let mut right = end
+  let mut level = 0
+  let mut width = 0.0
+  while left < right {
+    if left % 2 == 1 {
+      width = width.max(self.span_width(level, left))
+      self.width_reads += 1
+      left += 1
+    }
+    if right % 2 == 1 {
+      right -= 1
+      width = width.max(self.span_width(level, right))
+      self.width_reads += 1
+    }
+    left = left / 2
+    right = right / 2
+    level += 1
+  }
+  width
 }
 
 ///|
@@ -273,9 +360,11 @@ fn EditorWindow::children(
 ) -> Array[@layout.LayoutNodeId]? {
   let nodes = []
   let mut used = 0
-  fn gap(height : Double) -> Bool {
+  fn gap(start : Int32, end : Int32) -> Bool {
+    let width = self.max_width(start, end)
+    let height = self.edge(end) - self.edge(start)
     let style = @layout.block_style()
-      .with_height(@layout.px(height))
+      .with_size(@layout.px(width), @layout.px(height))
       .with_flex_shrink(0)
     if used == self.gaps.length() {
       let node = app.tree.create_node(owner=app.owner, style~)
@@ -289,14 +378,13 @@ fn EditorWindow::children(
     used += 1
     true
   }
-  if self.start > 0 && !gap(self.edge(self.start)) {
+  if self.start > 0 && !gap(0, self.start) {
     return None
   }
   for row in rows {
     nodes.push(row.node)
   }
-  if self.limit < self.index.length() &&
-    !gap(self.edge(self.index.length()) - self.edge(self.limit)) {
+  if self.limit < self.index.length() && !gap(self.limit, self.index.length()) {
     return None
   }
   while self.gaps.length() > used {
@@ -338,6 +426,8 @@ fn EditorWindow::stat(self : EditorWindow, field : Int32) -> Int32 {
     37 => self.peak_rows
     38 => self.peak_nodes
     39 => self.gaps.length()
+    41 => self.width_reads
+    42 => self.width_updates
     40 =>
       if self.first >= self.index.length() {
         0
