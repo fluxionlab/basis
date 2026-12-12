@@ -1,0 +1,113 @@
+root=1 new-host=2 base=0 mounted-tag=3 hidden=0 accepted-current=1 accepted-stale=0
+after drain: queued=1 text=1 expected=1
+root=1 new-host=4 base=0 mounted-tag=7 hidden=0 accepted-current=0 accepted-stale=1
+after drain: queued=1 text=1 expected=1
+root=1 new-host=6 base=0 mounted-tag=3 hidden=1 accepted-current=0 accepted-stale=1
+after drain: queued=1 text=1 expected=0
+root=1 new-host=8 base=0 mounted-tag=0 hidden=0 accepted-current=0 accepted-stale=1
+after drain: queued=1 text=1 expected=0
+mismatches=3
+probe exit 1
+root=2 new-host=2 base=0 mounted-tag=3 hidden=0 accepted-current=1 accepted-stale=0
+after drain: queued=1 text=12 expected=12
+root=2 new-host=4 base=0 mounted-tag=7 hidden=0 accepted-current=0 accepted-stale=1
+after drain: queued=1 text=12 expected=12
+root=2 new-host=6 base=0 mounted-tag=3 hidden=1 accepted-current=0 accepted-stale=1
+after drain: queued=1 text=12 expected=10
+root=2 new-host=8 base=0 mounted-tag=0 hidden=0 accepted-current=0 accepted-stale=1
+after drain: queued=1 text=12 expected=10
+mismatches=3
+probe exit 1
+moon test --target native ./src/app --filter '*attachment routing probe*'
+memory second=false case=0 current=true stale=false
+label=1
+memory second=false case=1 current=false stale=true
+label=1
+memory second=false case=2 current=false stale=true
+label=1
+memory second=false case=3 current=false stale=true
+label=1
+memory second=false case=4 current=false stale=true
+memory second=true case=0 current=true stale=false
+label=12
+memory second=true case=1 current=false stale=true
+label=12
+memory second=true case=2 current=false stale=true
+label=12
+memory second=true case=3 current=false stale=true
+label=12
+memory second=true case=4 current=false stale=true
+[fluxionlab/basis] test app/probe_wbtest.mbt:2 ("replacement attachment routing probe") failed: src/app/probe_wbtest.mbt:28:3-28:31@fluxionlab/basis FAILED: `8 != 0`
+diff:
+-8 +0
+Total tests: 1, passed: 0, failed: 1.
+probe exit 2
+moon test --target js ./src/app --filter '*attachment routing probe*'
+memory second=false case=0 current=true stale=false
+label=1
+memory second=false case=1 current=false stale=true
+label=1
+memory second=false case=2 current=false stale=true
+label=1
+memory second=false case=3 current=false stale=true
+label=1
+memory second=false case=4 current=false stale=true
+memory second=true case=0 current=true stale=false
+label=12
+memory second=true case=1 current=false stale=true
+label=12
+memory second=true case=2 current=false stale=true
+label=12
+memory second=true case=3 current=false stale=true
+label=12
+memory second=true case=4 current=false stale=true
+[fluxionlab/basis] test app/probe_wbtest.mbt:2 ("replacement attachment routing probe") failed: src/app/probe_wbtest.mbt:28:3-28:31@fluxionlab/basis FAILED: `8 != 0`
+diff:
+-8 +0
+Total tests: 1, passed: 0, failed: 1.
+probe exit 2
+moon test --target wasm-gc ./src/app --filter '*attachment routing probe*'
+memory second=false case=0 current=true stale=false
+label=1
+memory second=false case=1 current=false stale=true
+label=1
+memory second=false case=2 current=false stale=true
+label=1
+memory second=false case=3 current=false stale=true
+label=1
+memory second=false case=4 current=false stale=true
+memory second=true case=0 current=true stale=false
+label=12
+memory second=true case=1 current=false stale=true
+label=12
+memory second=true case=2 current=false stale=true
+label=12
+memory second=true case=3 current=false stale=true
+label=12
+memory second=true case=4 current=false stale=true
+[fluxionlab/basis] test app/probe_wbtest.mbt:2 ("replacement attachment routing probe") failed: src/app/probe_wbtest.mbt:28:3-28:31@fluxionlab/basis FAILED: `8 != 0`
+diff:
+-8 +0
+Total tests: 1, passed: 0, failed: 1.
+probe exit 2
+
+复现 FR-02。干净克隆运行 G，以下脚本在克隆内执行，d 指向证据目录绝对路径。MoonBit 探针应在独立副本运行，不改变复验 G 的源码。预期每根 C11 mismatches=0、每个 MoonBit 后端通过。
+
+export PATH="$HOME/.moon/bin:$PATH" TMPDIR="$PWD/_build/tmp"
+mkdir -p "$TMPDIR"
+sed 's/^int main(void)/int original_main(void)/; $i\
+    return 0;
+' platforms/shared/roundtrip.c > _build/tmp/probe.c
+cat "$d/accept-probe.inc" >> _build/tmp/probe.c
+for name in counter pairs; do
+    root=1
+    if [[ "$name" = pairs ]]; then root=2; fi
+    out=_build/hosts/$name
+    clang -std=c11 -Wall -Wextra -Werror -Wswitch-enum -I"$HOME/.moon/include" -Isrc/button_native -Iplatforms/shared -I_build/hosts -fwrapv -fno-strict-aliasing -ffp-contract=off -DBASIS_ROOT=$root _build/tmp/probe.c "$out"/{basis.o,button_native.a} -lm -o _build/tmp/probe-$name
+    _build/tmp/probe-$name
+done
+
+cp "$d/accept-memory.txt" src/app/probe_wbtest.mbt
+for target in native js wasm-gc; do
+    moon test --target "$target" ./src/app --filter '*attachment routing probe*'
+done
