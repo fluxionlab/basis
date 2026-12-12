@@ -1,0 +1,36 @@
+295cb43 _build/s2/probe-mb, moon test --target native ./src/app. Each mutation in isolation, restored for the final run.
+memory for rollback in undo { rollback() } => for rollback in undo { ignore(rollback) } exit= 2
+
+[fluxionlab/basis] test app/recovery_wbtest.mbt:11 ("S2 interrupted apply rolls back, queues callbacks once, isolates two live hosts") failed: src/app/recovery_wbtest.mbt:88:7-88:92@fluxionlab/basis FAILED: `Some("1") != Some("0")`
+Total tests: 11, passed: 10, failed: 1.
+app self.generation = generation => self.generation = generation - 1 exit= 2
+
+[fluxionlab/basis] test app/recovery_wbtest.mbt:113 ("S3 viewport, loss and repeated pool identity reuse preserve business scope") failed: src/app/recovery_wbtest.mbt:161:9-161:83@fluxionlab/basis FAILED: `true` is not false
+Total tests: 11, passed: 10, failed: 1.
+app self.shown_ink = false => self.shown_ink = true exit= 2
+
+[fluxionlab/basis] test app/recovery_wbtest.mbt:113 ("S3 viewport, loss and repeated pool identity reuse preserve business scope") failed: src/app/replay_wbtest.mbt:220:5-220:44@fluxionlab/basis FAILED: `false != true`
+Total tests: 11, passed: 10, failed: 1.
+app self.tree.release_retired_shaped_texts(old) => if false { self.tree.release_retired_shaped_texts(old) } else { 0 } exit= 255
+PanicError
+    at @moonbitlang/core/option.Option::unwrap[@fluxionlab/basis/app.Memory] (/Users/draco/.moon/lib/core/builtin/option.mbt:40)
+    at @fluxionlab/basis/app.__test_7265636f766572795f7762746573742e6d6274_1 (/Users/draco/Work/fluxionlab/basis/main/_build/s2/probe-mb/src/app/recovery_wbtest.mbt:136)
+    at ??? (/Users/draco/Work/fluxionlab/basis/main/_build/s2/probe-mb/src/app/__generated_driver_for_whitebox_test.mbt:0)
+    at @fluxionlab/basis/app.moonbit_test_driver_internal_catch_error (/Users/draco/Work/fluxionlab/basis/main/_build/s2/probe-mb/src/app/__generated_driver_for_whitebox_test.mbt:505)
+    at impl @fluxionlab/basis/app.MoonBit_Test_Driver for @fluxionlab/basis/app.MoonBit_Test_Driver_Internal_No_Args with run_test (/Users/draco/Work/fluxionlab/basis/main/_build/s2/probe-mb/src/app/__generated_driver_for_whitebox_test.mbt:556)
+    at @fluxionlab/basis/app.moonbit_test_driver_internal_do_execute (/Users/draco/Work/fluxionlab/basis/main/_build/s2/probe-mb/src/app/__generated_driver_for_whitebox_test.mbt:736)
+    at moonbit_main (/Users/draco/Work/fluxionlab/basis/main/_build/s2/probe-mb/src/app/__generated_driver_for_whitebox_test.mbt:572)
+    at main (/Users/draco/Work/fluxionlab/basis/main/_build/s2/probe-mb/src/app/__generated_driver_for_whitebox_test.mbt:571)
+Error: failed to run test for target Native
+
+Caused by:
+    Failed to run the test: /Users/draco/Work/fluxionlab/basis/main/_build/s2/probe-mb/_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe
+    The test executable exited with signal: 6 (SIGABRT)
+    Active test at executable exit:
+      - /Users/draco/Work/fluxionlab/basis/main/_build/s2/probe-mb/src/app/recovery_wbtest.mbt:113 "S3 viewport, loss and repeated pool identity reuse preserve business scope"
+
+
+app  =>  exit= 0
+
+Total tests: 11, passed: 11, failed: 0.
+exit=0

@@ -1,0 +1,40 @@
+295cb43 clang -std=c11 -Wall -Wextra -Werror -Wswitch-enum -I/Users/draco/.moon/include -Isrc/button_native -Iplatforms/shared -I_build/hosts -fwrapv -fno-strict-aliasing -ffp-contract=off platforms/shared/{basis,roundtrip}.c _build/hosts/<root>/button_native.a -lm
+Each mutation runs alone in _build/s2. Executable compiled under -Werror before each assertion.
+counter
+basis source != host->generation || =>
+result -6 Assertion failed: (!basis_send_from(h, w->peer->generation, 5, BASIS_PRESS, NULL, 0)), function apply, file roundtrip.c, line 121.
+basis if (ok) running->base++; => if (ok || running->base) running->base++;
+result -6 Assertion failed: (h->sequence == (unsigned)row[4] && h->base == (unsigned)row[5]), function interrupt_replay, file roundtrip.c, line 499.
+roundtrip w->views[BASIS_LABEL] = saved; => (void)saved;
+result -6 Assertion failed: (v.x == e.x && v.y == e.y && v.width == e.width && v.height == e.height), function compare, file roundtrip.c, line 243.
+basis memcpy(p->bytes, event, (size_t)length); => memcpy(p->bytes, event, (size_t)length); if (units) p->bytes[32] = 88;
+result -6 Assertion failed: (peer.pool[peer.shown].length == 1 && peer.pool[peer.shown].units[0] == 'A'), function callback_on_first_frame, file roundtrip.c, line 457.
+basis next->sequence = old->sequence; => next->sequence = 0;
+result -6 Assertion failed: ((int)w->host.base == row[4] && (int)w->host.sequence == row[3]), function rotate_replay, file roundtrip.c, line 572.
+basis next->generation = generation; => next->generation = old->generation;
+result -6 Assertion failed: (w->host.generation > old->host.generation && w->host.instance == instance), function rotate_replay, file roundtrip.c, line 556.
+basis  =>
+result 0
+second mount=1
+on_submit: press=1 cancel=1
+seen=3 expected=3
+original S2 probe exit=0
+pairs
+basis source != host->generation || =>
+result -6 Assertion failed: (!basis_send_from(h, w->peer->generation, 5, BASIS_PRESS, NULL, 0)), function apply, file roundtrip.c, line 121.
+basis if (ok) running->base++; => if (ok || running->base) running->base++;
+result -6 Assertion failed: (h->sequence == (unsigned)row[4] && h->base == (unsigned)row[5]), function interrupt_replay, file roundtrip.c, line 499.
+roundtrip w->views[BASIS_LABEL] = saved; => (void)saved;
+result -6 Assertion failed: (v.paragraph == e.paragraph && v.paragraph == (slot == BASIS_LABEL ? w->shown : 0)), function compare, file roundtrip.c, line 244.
+basis memcpy(p->bytes, event, (size_t)length); => memcpy(p->bytes, event, (size_t)length); if (units) p->bytes[32] = 88;
+result -6 Assertion failed: (peer.pool[peer.shown].length == 1 && peer.pool[peer.shown].units[0] == 'A'), function callback_on_first_frame, file roundtrip.c, line 457.
+basis next->sequence = old->sequence; => next->sequence = 0;
+result -6 Assertion failed: ((int)w->host.base == row[4] && (int)w->host.sequence == row[3]), function rotate_replay, file roundtrip.c, line 572.
+basis next->generation = generation; => next->generation = old->generation;
+result -6 Assertion failed: (w->host.generation > old->host.generation && w->host.instance == instance), function rotate_replay, file roundtrip.c, line 556.
+basis  =>
+result 0
+second mount=1
+on_submit: press=1 cancel=1
+seen=3 expected=3
+original S2 probe exit=0

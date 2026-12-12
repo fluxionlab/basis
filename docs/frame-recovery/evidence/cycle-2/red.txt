@@ -1,0 +1,71 @@
+Sat Dec 12 17:00:32 CST 2026
+0392631 Accept S1 recovery and advance frame verification to multi-instance replay
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Target: arm64-apple-darwin27.2.0
+Thread model: posix
+InstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
+The operation couldn’t be completed. Unable to locate a Java Runtime.
+Please visit http://www.java.com for information on installing Java.
+
+Xcode 27.2
+Build version 27B52
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+Finished. moon: no work to do
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+counter
+second mount=0
+on_submit: press=0 cancel=0
+seen=1 expected=3
+exit=1
+00000000000001f4 T _basis_dispose
+00000000000005bc T _basis_flush
+0000000000002450 T _basis_mount
+Finished. moon: ran 50 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/hosts/pairs/tmp/build.wlwId4/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+pairs
+second mount=0
+on_submit: press=0 cancel=0
+seen=1 expected=3
+exit=1
+00000000000001f4 T _basis_dispose
+00000000000005bc T _basis_flush
+0000000000002450 T _basis_mount
+
+Source of the probe against 0392631 and 295cb43, in _build/s2/red.c
+#include "basis.h"
+#include <assert.h>
+#include <stdio.h>
+static BasisHost first;
+static BasisShape measure(void *ctx,const uint16_t *t,int32_t n,double size) {
+    (void)ctx;(void)t;(void)n;static int id;
+    return (BasisShape){++id,size,size,size*.8};
+}
+static void retire(void *ctx,int32_t id) { (void)ctx;(void)id; }
+static int apply(void *ctx,const BasisBatch *batch) {
+    (void)ctx;(void)batch;
+    if(first.base)printf("on_submit: press=%d ",basis_press(&first));
+    if(first.base)printf("cancel=%d\n",basis_send(&first,BASIS_CANCEL,NULL,0));
+    return 1;
+}
+int main(void){
+    first=(BasisHost){.measure=measure,.release=retire,.apply=apply};
+    BasisHost other=first;
+    assert(basis_open(&first,320,480,2) && basis_tick(&first));
+    int ok=basis_open(&other,320,480,2);
+    printf("second mount=%d\n",ok);
+    assert(basis_press(&first) && basis_tick(&first));
+    int seen=(int)first.sequence;
+    printf("seen=%d expected=3\n",seen);
+    assert(basis_close(&first));
+    if(ok) assert(basis_close(&other));
+    return ok && seen==3?0:1;
+}
+bash scripts/build-button-root.sh "$root"
+clang -std=c11 -Wall -Wextra -Werror -Wswitch-enum -I"$HOME/.moon/include" -Isrc/button_native -Iplatforms/shared -I_build/hosts -fwrapv -fno-strict-aliasing -ffp-contract=off _build/s2/red.c platforms/shared/basis.c "_build/hosts/$root/button_native.a" -lm -o _build/s2/red && _build/s2/red
