@@ -1,0 +1,29 @@
+d7507e9 clean, macOS arm64, export PATH="$HOME/.moon/bin:$PATH"
+bash scripts/ensure-deps.sh; moon version --all; git rev-parse HEAD and status --porcelain (delta layout locus); bash scripts/test-native-host-gate.sh; bash scripts/ci.sh (all exit 0)
+d7507e97ef91d38c47397748b1db8f6dbe3edae3
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+Native host gate self-tests passed.
+MoonBit discovery passed=43 failed=0 unknown=0
+MoonBit discovery passed=43 failed=0 unknown=0
+MoonBit discovery passed=43 failed=0 unknown=0
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+ABI exports=9 callbacks=5 failed=0 unknown=0
+Passed XCTest passed 8 of 8
+K1/K2 editor platform passed=93 failed=0 unknown=0 E1=18 E2=19 E3=45 exits=10 duplicate=1
+ABI exports=8 callbacks=5 failed=0 unknown=0
+C11 root=1 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1
+Passed XCTest passed 9 of 9
+ABI exports=8 callbacks=5 failed=0 unknown=0
+C11 root=2 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1
+Passed XCTest passed 9 of 9
+==> All basis CI gates passed.
+bash scripts/ci.sh  186.10s user 67.17s system 123% cpu 3:25.12 total
+Xcode 27.2
+Build version 27B52
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+v26.13.0
