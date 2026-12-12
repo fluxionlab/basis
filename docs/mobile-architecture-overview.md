@@ -181,7 +181,9 @@ bash scripts/test-native-host-gate.sh
 bash scripts/ci.sh
 ```
 
-[CI 工作流](../.github/workflows/ci.yml)分别拉取三个上游的 `main` 并在线安装默认 MoonBit。[moon.work](../moon.work) 直接选择工作区源码，`moon.mod` 的三个 `0.1.0` 不能锁定这些提交。分支推进、分批合入或工具链变化都可能让同一 basis 提交得到不同结果。不要在 CI 引用本地未推送的分支或提交。待依赖按序合入且远端可取后，再固定集成验证过的提交、编译器和 SDK/NDK 配置，另设跟踪最新上游的兼容性检查。
+[moon.work](../moon.work) 直接选择工作区源码，`moon.mod` 的三个 `0.1.0` 不能锁定这些提交。[CI 工作流](../.github/workflows/ci.yml)在推送到 `main` 和拉取请求时，按完整提交 SHA 检出三个上游，并安装指定版本的 MoonBit。要单独检查最新上游，在 Actions → CI → Run workflow 中勾选 `upstream_main`。两种模式在 Linux 和 macOS 上运行相同的门禁。
+
+更新依赖时，先确认 delta 的修复已进入远端 `main`，再核对 layout 和 locus。用干净检出验证三个远端提交并运行上述门禁，通过后再更新 CI 中的 SHA。接入原生宿主时还需固定 SDK 和 NDK 配置。
 
 ### 7.2 逐阶段提供运行证据
 
