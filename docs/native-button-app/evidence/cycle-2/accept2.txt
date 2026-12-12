@@ -1,0 +1,280 @@
+ae70835c5498d0bccd8ff4da950b837da09db2aa
+Sat Dec 12 16:12:26 CST 2026
+Darwin arm64
+Xcode 27.2
+Build version 27B52
+adb not found
+gradle not found
+The operation couldn’t be completed. Unable to locate a Java Runtime.
+Please visit http://www.java.com for information on installing Java.
+
+No local SDK
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+Finished. moon: ran 24 tasks, now up to date
+Finished. moon: ran 4 tasks, now up to date
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+Finished. moon: ran 4 tasks, now up to date
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+Finished. moon: no work to do
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+Finished. moon: ran 32 tasks, now up to date
+Finished. moon: ran 30 tasks, now up to date
+Finished. moon: ran 30 tasks, now up to date
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+Total tests: 11, passed: 11, failed: 0.
+Finished. moon: ran 49 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/accept2/_build/native/debug/build/fluxionlab/basis/button_native/button_native.a
+==> [5/7] Running isomorphic test suite on js backend...
+Total tests: 11, passed: 11, failed: 0.
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+Total tests: 11, passed: 11, failed: 0.
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Native host gate self-tests passed.
+Finished. moon: ran 50 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/accept2/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+ABI basis_dispose x1
+ABI basis_enqueue x1
+ABI basis_flush x1
+ABI basis_metric x1
+ABI basis_mount x1
+ABI basis_retire x1
+ABI basis_shape x1
+ABI basis_stat x1
+ABI basis_submit x1
+ABI moonbit_init x1
+basis_shape borrows text: String
+basis_submit borrows frame: Bytes
+basis_enqueue borrows event: Bytes
+root=1 step=0 value=0 measured=1 retired=0 stats: 1 0 1 1 1 0 4 3 3 176 1 7 2 3 3 0 0
+root=1 step=1 value=0 measured=1 retired=0 stats: 1 0 1 1 1 0 4 3 3 176 1 7 2 3 3 0 0
+root=1 step=2 value=1 measured=2 retired=1 stats: 1 1 2 1 2 1 7 4 4 256 2 7 2 3 3 0 0
+root=1 step=3 value=1 measured=2 retired=1 stats: 1 1 2 1 2 1 7 4 4 256 2 7 2 3 3 0 0
+root=1 step=4 value=1 measured=2 retired=1 stats: 1 2 2 2 2 1 7 4 5 336 3 7 2 3 3 0 0
+root=1 step=5 value=3 measured=3 retired=2 stats: 1 4 3 2 3 2 10 5 6 416 4 7 2 3 3 0 0
+C11 root=1 rejected_events=14 rejected_frames=35 lifecycle=1000 clean=1
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Building arm64-apple-ios16.0 with /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS27.2.sdk
+2026-12-12 16:12:39.850 xcodebuild[59035:68739943] [MT] IDESchemeActionsInvocationRecord: Device <DVTiPhonePlaceholder: 0x788fc82440 (Any iOS Device | undefined_arch)> is missing operatingSystemVersion, operatingSystemVersionWithBuildNumber.
+/Users/draco/Work/fluxionlab/basis/main/_build/accept2/_build/hosts/DerivedData/Build/Products/Release-iphoneos/Basis.app/Basis: Mach-O 64-bit executable arm64
+/Users/draco/Work/fluxionlab/basis/main/_build/accept2/_build/hosts/DerivedData/Build/Products/Release-iphoneos/Basis.app/Basis:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOS
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+Building arm64-apple-ios16.0-simulator with /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk
+Writing result bundle at path:
+	/Users/draco/Work/fluxionlab/basis/main/_build/accept2/_build/hosts/run.7Olb47/tests.xcresult
+
+2026-12-12 16:12:59.382 xcodebuild[59125:68740396] [MT] IDETestOperationsObserverDebug: 13.029 elapsed -- Testing started completed.
+2026-12-12 16:12:59.382 xcodebuild[59125:68740396] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-12 16:12:59.383 xcodebuild[59125:68740396] [MT] IDETestOperationsObserverDebug: 13.029 sec, +13.029 sec -- end
+Testing started
+Passed XCTest passed 1 of 1
+XCTest discovered [('CounterTests/testNativeButton', 'Passed')]
+Basis trace root=1 step=0 text=0 measures=1 layouts=1 draws=1 stats=1,0,1,1,1,0,4,3,3,176,1,7,2,3,3,0,0
+Basis trace root=1 step=1 text=0 measures=1 layouts=1 draws=1 stats=1,0,1,1,1,0,4,3,3,176,1,7,2,3,3,0,0
+Basis trace root=1 step=2 text=1 measures=2 layouts=2 draws=2 stats=1,1,2,1,2,1,7,4,4,256,2,7,2,3,3,0,0
+Basis trace root=1 step=3 text=1 measures=2 layouts=2 draws=2 stats=1,1,2,1,2,1,7,4,4,256,2,7,2,3,3,0,0
+Basis trace root=1 step=4 text=1 measures=2 layouts=2 draws=3 stats=1,2,2,2,2,1,7,4,5,336,3,7,2,3,3,0,0
+Basis trace root=1 step=5 text=3 measures=3 layouts=3 draws=4 stats=1,4,3,2,3,2,10,5,6,416,4,7,2,3,3,0,0
+/Users/draco/Work/fluxionlab/basis/main/_build/accept2/_build/hosts/DerivedData/Build/Products/Release-iphonesimulator/Basis.app/Basis: Mach-O 64-bit executable arm64
+/Users/draco/Work/fluxionlab/basis/main/_build/accept2/_build/hosts/DerivedData/Build/Products/Release-iphonesimulator/Basis.app/Basis:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOSSIMULATOR
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+Finished. moon: ran 50 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/accept2/_build/hosts/pairs/tmp/build.Y5JznX/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+ABI basis_dispose x1
+ABI basis_enqueue x1
+ABI basis_flush x1
+ABI basis_metric x1
+ABI basis_mount x1
+ABI basis_retire x1
+ABI basis_shape x1
+ABI basis_stat x1
+ABI basis_submit x1
+ABI moonbit_init x1
+basis_shape borrows text: String
+basis_submit borrows frame: Bytes
+basis_enqueue borrows event: Bytes
+root=2 step=0 value=10 measured=1 retired=0 stats: 1 0 1 1 1 0 4 3 3 176 1 7 2 3 3 0 0
+root=2 step=1 value=10 measured=1 retired=0 stats: 1 0 1 1 1 0 4 3 3 176 1 7 2 3 3 0 0
+root=2 step=2 value=12 measured=2 retired=1 stats: 1 1 2 1 2 1 7 3 4 256 2 7 2 3 3 0 0
+root=2 step=3 value=12 measured=2 retired=1 stats: 1 1 2 1 2 1 7 3 4 256 2 7 2 3 3 0 0
+root=2 step=4 value=12 measured=2 retired=1 stats: 1 2 2 2 2 1 7 3 5 336 3 7 2 3 3 0 0
+root=2 step=5 value=16 measured=3 retired=2 stats: 1 4 3 2 3 2 10 3 6 416 4 7 2 3 3 0 0
+C11 root=2 rejected_events=14 rejected_frames=35 lifecycle=1000 clean=1
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Building arm64-apple-ios16.0 with /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS27.2.sdk
+2026-12-12 16:13:10.044 xcodebuild[59720:68745593] [MT] IDESchemeActionsInvocationRecord: Device <DVTiPhonePlaceholder: 0x7b95b8e440 (Any iOS Device | undefined_arch)> is missing operatingSystemVersion, operatingSystemVersionWithBuildNumber.
+/Users/draco/Work/fluxionlab/basis/main/_build/accept2/_build/hosts/DerivedData/Build/Products/Release-iphoneos/Basis.app/Basis: Mach-O 64-bit executable arm64
+/Users/draco/Work/fluxionlab/basis/main/_build/accept2/_build/hosts/DerivedData/Build/Products/Release-iphoneos/Basis.app/Basis:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOS
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+Building arm64-apple-ios16.0-simulator with /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk
+Writing result bundle at path:
+	/Users/draco/Work/fluxionlab/basis/main/_build/accept2/_build/hosts/run.9MlSir/tests.xcresult
+
+2026-12-12 16:13:29.573 xcodebuild[59806:68745979] [MT] IDETestOperationsObserverDebug: 12.954 elapsed -- Testing started completed.
+2026-12-12 16:13:29.573 xcodebuild[59806:68745979] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-12 16:13:29.573 xcodebuild[59806:68745979] [MT] IDETestOperationsObserverDebug: 12.954 sec, +12.954 sec -- end
+Testing started
+Passed XCTest passed 1 of 1
+XCTest discovered [('CounterTests/testNativeButton', 'Passed')]
+Basis trace root=2 step=0 text=10 measures=1 layouts=1 draws=1 stats=1,0,1,1,1,0,4,3,3,176,1,7,2,3,3,0,0
+Basis trace root=2 step=1 text=10 measures=1 layouts=1 draws=1 stats=1,0,1,1,1,0,4,3,3,176,1,7,2,3,3,0,0
+Basis trace root=2 step=2 text=12 measures=2 layouts=2 draws=2 stats=1,1,2,1,2,1,7,4,4,256,2,7,2,3,3,0,0
+Basis trace root=2 step=3 text=12 measures=2 layouts=2 draws=2 stats=1,1,2,1,2,1,7,4,4,256,2,7,2,3,3,0,0
+Basis trace root=2 step=4 text=12 measures=2 layouts=2 draws=3 stats=1,2,2,2,2,1,7,4,5,336,3,7,2,3,3,0,0
+Basis trace root=2 step=5 text=16 measures=3 layouts=3 draws=4 stats=1,4,3,2,3,2,10,5,6,416,4,7,2,3,3,0,0
+/Users/draco/Work/fluxionlab/basis/main/_build/accept2/_build/hosts/DerivedData/Build/Products/Release-iphonesimulator/Basis.app/Basis: Mach-O 64-bit executable arm64
+/Users/draco/Work/fluxionlab/basis/main/_build/accept2/_build/hosts/DerivedData/Build/Products/Release-iphonesimulator/Basis.app/Basis:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOSSIMULATOR
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+==> All basis CI gates passed.
+bash scripts/ci.sh  42.63s user 13.72s system 85% cpu 1:05.91 total
+ci rc=0
+Extra C probes linked with the same release archive + basis.o. Original roundtrip.c included with main renamed and explicit trailing return 0.
+#define main original_main
+#include "roundtrip.c"
+#undef main
+static int bad_mount(void *cx, const uint8_t *msg, int32_t length) {
+    uint8_t b[176];
+    assert(length == 176);
+    memcpy(b, msg, 176);
+    // Invalidate the last of three otherwise proper views by repeating the first.
+    memcpy(b+128, b+32, 48);
+    return basis_commit(cx, b, length);
+}
+int main(void) {
+    Witness w = {.host={.measure=measure, .apply=apply, .release=retire}};
+    w.host.context=&w;
+    assert(basis_open(&w.host, 320, 480, 2));
+    uint32_t old = w.host.generation;
+    basis_install((BasisCallbacks){&w, measure, retire, bad_mount});
+    assert(!basis_tick(&w.host) && !w.applied && !w.host.base && !basis_stat(BASIS_COMMITS));
+    assert(w.measured == 1 && !basis_press(&w.host));
+    finish(&w);
+    start(&w);
+    assert(old && old != w.host.generation);
+    uint32_t fields[] = {0x45534142, 1, 32, old, 1, BASIS_BUTTON, BASIS_PRESS, 0};
+    moonbit_bytes_t stale = moonbit_make_bytes_raw(32);
+    for (size_t i = 0; i < ROWS(fields); ++i) put(stale + i*4, fields[i]);
+    assert(!basis_enqueue(stale, 32));
+    assert(Moonbit_rc_count(Moonbit_object_header(stale)) == 1);
+    moonbit_decref(stale);
+    assert(!basis_stat(BASIS_INPUTS) && basis_tick(&w.host) && w.applied == 1);
+    assert(basis_send(&w.host, BASIS_TINT, NULL, 0));
+    assert(basis_send(&w.host, BASIS_TINT, NULL, 0));
+    assert(basis_tick(&w.host) && w.applied == 1 && !w.tinted && w.measured==1);
+    assert(basis_press(&w.host) && basis_tick(&w.host));
+    visible(&w, journey[2][BASIS_ROOT]);
+    finish(&w);
+    printf("root=%d rejected duplicate view at mount, rejected real stale generation and accepted next click, two tints cancelled, closed cleanly\n", BASIS_ROOT);
+    return 0;
+}
+root=1 rejected duplicate view at mount, rejected real stale generation and accepted next click, two tints cancelled, closed cleanly
+root=2 rejected duplicate view at mount, rejected real stale generation and accepted next click, two tints cancelled, closed cleanly
+Passed 1 1 iPhone 18 Pro []
+Passed 1 1 iPhone 18 Pro []
+error: unexpected argument '--list' found
+
+  tip: a similar argument exists: '--limit'
+
+Usage: moon test --limit <LIMIT> <--debug|--release|--strip|--no-strip|--target <TARGET>|--enable-coverage|--sort-input|--output-wat|--deny-warn|--no-render|--output-json|--warn-list <WARN_LIST>|--enable-value-tracing|--jobs <JOBS>|--render-no-loc <MIN_LEVEL>|--diagnostic-limit <N>> [PATH]...
+
+For more information, try '--help'.
+Additional discovery command corrected from unsupported --list to --outline
+moon test --target native --outline
+   1. fluxionlab/basis upstream_contract_test.mbt:75 index=0 name="wire handoff keeps a shared paragraph alive through the last scene update"
+   2. fluxionlab/basis upstream_contract_test.mbt:139 index=1 name="changing only the scene generation rebinds a cached layout frame"
+   3. fluxionlab/basis upstream_contract_test.mbt:181 index=2 name="layout, scene and input reject an owner being disposed by a common parent"
+   4. fluxionlab/basis upstream_contract_test.mbt:212 index=3 name="hiding and showing an owned row keeps its identity and rearms its text"
+   5. fluxionlab/basis upstream_contract_test.mbt:260 index=4 name="queued list insertions attach layout, scene and input to the row owner"
+   6. fluxionlab/basis basis_test.mbt:2 index=0 name="workspace smoke check linking @delta, @layout, and @locus"
+   7. fluxionlab/basis/app replay_wbtest.mbt:15 index=0 name="same journey with both mounted roots and independent digit metrics"
+   8. fluxionlab/basis/app replay_wbtest.mbt:103 index=1 name="reject malformed or stale events without sequence gaps or partial writes"
+   9. fluxionlab/basis/app replay_wbtest.mbt:125 index=2 name="reject damaged candidates before applying any record and stop at old base"
+  10. fluxionlab/basis/app replay_wbtest.mbt:156 index=3 name="UTF-16, cancel, mixed batch, queued teardown and repeated local drain"
+  11. fluxionlab/basis/app replay_wbtest.mbt:190 index=4 name="single-line overflow changes content size without rewriting the column frame"
+moon test --target js --outline
+   1. fluxionlab/basis upstream_contract_test.mbt:75 index=0 name="wire handoff keeps a shared paragraph alive through the last scene update"
+   2. fluxionlab/basis upstream_contract_test.mbt:139 index=1 name="changing only the scene generation rebinds a cached layout frame"
+   3. fluxionlab/basis upstream_contract_test.mbt:181 index=2 name="layout, scene and input reject an owner being disposed by a common parent"
+   4. fluxionlab/basis upstream_contract_test.mbt:212 index=3 name="hiding and showing an owned row keeps its identity and rearms its text"
+   5. fluxionlab/basis upstream_contract_test.mbt:260 index=4 name="queued list insertions attach layout, scene and input to the row owner"
+   6. fluxionlab/basis basis_test.mbt:2 index=0 name="workspace smoke check linking @delta, @layout, and @locus"
+   7. fluxionlab/basis/app replay_wbtest.mbt:15 index=0 name="same journey with both mounted roots and independent digit metrics"
+   8. fluxionlab/basis/app replay_wbtest.mbt:103 index=1 name="reject malformed or stale events without sequence gaps or partial writes"
+   9. fluxionlab/basis/app replay_wbtest.mbt:125 index=2 name="reject damaged candidates before applying any record and stop at old base"
+  10. fluxionlab/basis/app replay_wbtest.mbt:156 index=3 name="UTF-16, cancel, mixed batch, queued teardown and repeated local drain"
+  11. fluxionlab/basis/app replay_wbtest.mbt:190 index=4 name="single-line overflow changes content size without rewriting the column frame"
+moon test --target wasm-gc --outline
+   1. fluxionlab/basis upstream_contract_test.mbt:75 index=0 name="wire handoff keeps a shared paragraph alive through the last scene update"
+   2. fluxionlab/basis upstream_contract_test.mbt:139 index=1 name="changing only the scene generation rebinds a cached layout frame"
+   3. fluxionlab/basis upstream_contract_test.mbt:181 index=2 name="layout, scene and input reject an owner being disposed by a common parent"
+   4. fluxionlab/basis upstream_contract_test.mbt:212 index=3 name="hiding and showing an owned row keeps its identity and rearms its text"
+   5. fluxionlab/basis upstream_contract_test.mbt:260 index=4 name="queued list insertions attach layout, scene and input to the row owner"
+   6. fluxionlab/basis basis_test.mbt:2 index=0 name="workspace smoke check linking @delta, @layout, and @locus"
+   7. fluxionlab/basis/app replay_wbtest.mbt:15 index=0 name="same journey with both mounted roots and independent digit metrics"
+   8. fluxionlab/basis/app replay_wbtest.mbt:103 index=1 name="reject malformed or stale events without sequence gaps or partial writes"
+   9. fluxionlab/basis/app replay_wbtest.mbt:125 index=2 name="reject damaged candidates before applying any record and stop at old base"
+  10. fluxionlab/basis/app replay_wbtest.mbt:156 index=3 name="UTF-16, cancel, mixed batch, queued teardown and repeated local drain"
+  11. fluxionlab/basis/app replay_wbtest.mbt:190 index=4 name="single-line overflow changes content size without rewriting the column frame"
+root=1 6/6 expected values, 17/17 C11 and UIKit counters match at each step on this simulator
+Traceback (most recent call last):
+  File "<stdin>", line 12, in <module>
+AssertionError
+Supplementary comparison initially assumed identical changes in geometry between portable digits and system font. Only BASIS_BOXES differed. Compare at equal font per K1, using the independently asserted platform geometry in XCTest. Extra macOS widths are illustrative only.
+macOS CoreText, size 36: 0 ceil(width)=23
+macOS CoreText, size 36: 1 ceil(width)=17
+macOS CoreText, size 36: 3 ceil(width)=22
+macOS CoreText, size 36: 10 ceil(width)=39
+macOS CoreText, size 36: 12 ceil(width)=38
+macOS CoreText, size 36: 16 ceil(width)=39
+root=1 step=0 expected=0 counters agree excluding platform-dependent geometry, confirmed changed boxes portable=3 UIKit=3
+root=1 step=1 expected=0 counters agree excluding platform-dependent geometry, confirmed changed boxes portable=3 UIKit=3
+root=1 step=2 expected=1 counters agree excluding platform-dependent geometry, confirmed changed boxes portable=4 UIKit=4
+root=1 step=3 expected=1 counters agree excluding platform-dependent geometry, confirmed changed boxes portable=4 UIKit=4
+root=1 step=4 expected=1 counters agree excluding platform-dependent geometry, confirmed changed boxes portable=4 UIKit=4
+root=1 step=5 expected=3 counters agree excluding platform-dependent geometry, confirmed changed boxes portable=5 UIKit=5
+root=2 step=0 expected=10 counters agree excluding platform-dependent geometry, confirmed changed boxes portable=3 UIKit=3
+root=2 step=1 expected=10 counters agree excluding platform-dependent geometry, confirmed changed boxes portable=3 UIKit=3
+root=2 step=2 expected=12 counters agree excluding platform-dependent geometry, confirmed changed boxes portable=3 UIKit=4
+root=2 step=3 expected=12 counters agree excluding platform-dependent geometry, confirmed changed boxes portable=3 UIKit=4
+root=2 step=4 expected=12 counters agree excluding platform-dependent geometry, confirmed changed boxes portable=3 UIKit=4
+root=2 step=5 expected=16 counters agree excluding platform-dependent geometry, confirmed changed boxes portable=3 UIKit=5
