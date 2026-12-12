@@ -147,3 +147,6 @@ d0 评审返回需要修订，按 KE-01 保存快照并补足 E2–E4，同类�
 ## c9 工作者 · M-03 步 5 · gpt-6.3-astra High
 
 检查点 7c1e2da，提请待审。① 命中本机工程口径。Android 接入同根与共用轨迹，Clang/JNI 12 方法和 4 回调通过。补充本机 Java 编译、3 项 JUnit 单测和 32 轮桌面 JNI 往返见 evidence/cycle-9/portable.txt 和 worker-notes.md。② 命中本机口径。G 207.43 秒退出 0，K1/K2、既有反例与 UIKit 通过，判定器负例见同目录 ci.txt、qualify.txt。设备命令、正式 Android、Linux 与真机候选缺项见 run.md。无偏离。活动 20:37–20:55 约 18 分钟，用量无。下一步提请独立验收，预计 4–8 分钟，预期干净克隆 G、跨端工程与分级移交可复验。
+
+- 20:55:22 主 agent gpt-6.3-astra High，步 5 检查点 7c1e2da 和提案 cfb33be 已核对，M-03 待审。核对记录与派发用量无，活动约 1 分钟。
+- 20:55:22 派发第 9 圈验收者，预计 4–8 分钟，gpt-6.3-astra High，涉及跨层或输入时序，用量无。
