@@ -223,6 +223,13 @@ JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_viewport(
     return s && basis_viewport(&s->host, width, height, scale);
 }
 
+JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_editorViewport(
+    JNIEnv *env, jobject peer, jint gen, jdouble width, jdouble height, jdouble scale,
+    jdouble left, jdouble top, jdouble right, jdouble bottom, jdouble keyboard) {
+    Session *s = find(env, peer, gen);
+    return s && basis_editor_viewport(&s->host, width, height, scale, left, top, right, bottom, keyboard);
+}
+
 JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_buttonEvent(
     JNIEnv *env, jobject peer, jint gen, jint tag, jint sequence, jint kind) {
     Session *s = find(env, peer, gen);

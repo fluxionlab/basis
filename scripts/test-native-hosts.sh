@@ -61,17 +61,20 @@ for name in editor windowed counter pairs; do
     "$out/roundtrip" | tee "$out/roundtrip.txt"
     if [[ $name == editor ]]; then
         python3 scripts/check-editor-coverage.py "$out/roundtrip.txt"
+        python3 scripts/check-adaptive.py c11 "$out/roundtrip.txt"
         if [[ $(uname -s) == Darwin ]]; then
             bash scripts/test-ios.sh "$out/button_native.c" 3 | tee "$out/ios.txt"
             python3 scripts/check-editor-handover.py "$out/ios.txt"
             python3 scripts/check-editor-platform.py "$out/roundtrip.txt" "$out/ios.txt"
             python3 scripts/check-editor-coverage.py --ios "$out/ios.txt"
+            python3 scripts/check-adaptive.py ios "$out/ios.txt"
         fi
         if [[ ${BASIS_ANDROID:-} == required ]]; then
             bash scripts/build-android.sh editor test
             python3 scripts/check-editor-handover.py "$out/android.txt"
             python3 scripts/check-editor-platform.py --android "$out/roundtrip.txt" "$out/android.txt"
             python3 scripts/check-editor-coverage.py --android "$out/android.txt"
+            python3 scripts/check-adaptive.py android "$out/android.txt"
         fi
         continue
     fi

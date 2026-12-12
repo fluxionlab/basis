@@ -105,6 +105,10 @@ def traces(value):
                     print(line[line.index("Publication scale="):])
                 elif "PixelEdge " in line:
                     print(line[line.index("PixelEdge "):])
+                elif "Docked keyboard " in line:
+                    print(line[line.index("Docked keyboard "):])
+                elif "Adaptive A" in line:
+                    print(line[line.index("Adaptive A"):])
                 elif "BasisWindow " in line:
                     print(line[line.index("BasisWindow "):])
                 elif "BasisEditor " in line:

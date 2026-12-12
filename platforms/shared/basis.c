@@ -194,6 +194,12 @@ int basis_viewport(BasisHost *host, double width, double height, double scale) {
     return !running && *lookup(host) && basis_resize(host->instance, width, height, scale);
 }
 
+int basis_editor_viewport(BasisHost *host, double width, double height, double scale,
+                          double left, double top, double right, double bottom, double keyboard) {
+    return !running && host && *lookup(host) && host->apply_editors &&
+        basis_editor_resize(host->instance, width, height, scale, left, top, right, bottom, keyboard);
+}
+
 int basis_press(BasisHost *host) {
     return basis_send(host, BASIS_PRESS, NULL, 0);
 }

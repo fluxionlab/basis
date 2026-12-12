@@ -73,6 +73,7 @@ priv struct EditorList {
   mut before : Array[(Int32, Int32)]
   frames : Map[Int32, EditorBox]
   shown : Map[Int32, EditorBox]
+  mut origin : @layout.Point
   mut shown_scale : Double
   mut retry : Bool
   mut mounts : Int32
@@ -365,6 +366,7 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
       !window.departing_focus(snapshots).is_empty() ||
       window.pending_scroll ||
       window.viewport != app.height ||
+      window.width != app.width ||
       window.scale != app.scale ||
       self.rows
       .iter()
@@ -736,6 +738,18 @@ fn EditorList::flush(
           editor_pixels(content.height(), app.scale) / app.scale,
         ),
       }
+    }
+    // Only the scroll container lives in window coordinates. Its children
+    // keep their unscrolled content coordinates, even after a refused frame.
+    let box = self.frames[0]
+    self.frames[0] = {
+      ..box,
+      rect: @layout.Rect::new(
+        self.origin.x(),
+        self.origin.y(),
+        box.rect.width(),
+        box.rect.height(),
+      ),
     }
     app.dirty = false
   }

@@ -6,6 +6,8 @@
 #include "editor_replay.h"
 
 @interface FaultEditors : CounterController
+@property(nonatomic) UIEdgeInsets editorSafeArea;
+@property(nonatomic) CGFloat editorKeyboardOverlap;
 @property(nonatomic) BOOL reject;
 @property(nonatomic) BOOL rejectedHead;
 @property(nonatomic, copy) void (^duringApply)(void);
@@ -13,6 +15,7 @@
 @end
 
 @implementation FaultEditors
+@synthesize editorSafeArea = _editorSafeArea, editorKeyboardOverlap = _editorKeyboardOverlap;
 - (BOOL)applyEditors:(const EditorBatch *)batch {
     self.calls++;
     if (self.reject && self.editors.scrollView) {
@@ -49,6 +52,150 @@
     self.continueAfterFailure = NO;
     self.window = awaitWindow(self);
     XCTAssertNotNil(self.window);
+}
+
+- (void)testAdaptiveWindow {
+    XCTAssertTrue(basis_editor_fixture(0, 5));
+    FaultEditors *h = [FaultEditors new];
+    h.view.traitOverrides.displayScale = 2;
+    BasisEditorField *focused = nil;
+    for (int step = 0; step < ROWS(a1); step++) {
+        const int *v = a1[step];
+        h.calls = 0;
+        h.reject = v[0] == 2;
+        switch (v[0]) {
+        case 0: case 2:
+            h.editorSafeArea = UIEdgeInsetsMake(v[4], v[3], v[6], v[5]);
+            h.editorKeyboardOverlap = v[7];
+            h.view.frame = CGRectMake(0, 0, v[1], v[2]);
+            [h.view setNeedsLayout];
+            if (!step) {
+                [h beginAppearanceTransition:YES animated:NO];
+                [self.window addSubview:h.view];
+                [h endAppearanceTransition];
+            }
+            [h.view layoutIfNeeded];
+            break;
+        case 1: {
+            focused = h.editors.subviews[13];
+            XCTAssertEqual(focused.key, 14);
+            XCTAssertTrue([focused becomeFirstResponder]);
+            UITextPosition *end = focused.endOfDocument;
+            focused.selectedTextRange = [focused textRangeFromPosition:end toPosition:end];
+            [focused insertText:@"好"];
+            break;
+        }
+        case 3: break;
+        case 4:
+            XCTAssertTrue(basis_editor_fixture(h.instance, 16));
+            break;
+        default: XCTFail(@"Unknown A1 action");
+        }
+        if (step) XCTAssertEqual([h flush], !h.reject);
+        [h.view layoutIfNeeded];
+        EditorColumn *column = h.editors;
+        UIScrollView *scroll = column.scrollView;
+        XCTAssertEqual(scroll, h.column);
+        XCTAssertEqual(scroll.delegate, column);
+        XCTAssertEqual(scroll.traitCollection.displayScale, 2);
+        XCTAssertLessThanOrEqual(h.calls, 1);
+        CGRect rect = scroll.frame;
+        int first = 0, edit = 0, count = 0;
+        for (BasisEditorField *field in column.subviews) {
+            XCTAssertEqual(field.class, BasisEditorField.class);
+            if (!count) first = field.key;
+            XCTAssertEqual(field.key, first + count++);
+            XCTAssertTrue(CGRectEqualToRect(field.frame, CGRectMake(0, (field.key-1)*48, rect.size.width, 48)));
+            CGRect actual = [field convertRect:field.bounds toView:h.view];
+            XCTAssertEqual(actual.origin.x, rect.origin.x);
+            XCTAssertEqual(actual.origin.y, rect.origin.y + field.frame.origin.y - scroll.contentOffset.y);
+            if (field.key == 14 && focused) {
+                XCTAssertEqual(field, focused);
+                XCTAssertTrue(field.isFirstResponder && CGRectContainsRect(rect, actual));
+                XCTAssertEqualObjects(field.text, @"行14·5好");
+                XCTAssertEqual(field.snapshot.start, 6);
+                XCTAssertEqual(field.snapshot.end, 6);
+                edit = field.key;
+            } else {
+                XCTAssertEqualObjects(field.text, ([NSString stringWithFormat:@"行%d·5", field.key]));
+            }
+        }
+        if (count) XCTAssertTrue(CGSizeEqualToSize(scroll.contentSize, CGSizeMake(rect.size.width, 32*48)));
+        int fields[] = {BASIS_INPUTS, BASIS_TEXT_READS, BASIS_SOLVES, BASIS_HITS, BASIS_MISSES,
+                        BASIS_BOXES, BASIS_COMMANDS, BASIS_BYTES, EDITOR_CLEARS, BASIS_SCOPES,
+                        BASIS_EFFECTS, BASIS_EDGES, BASIS_NODES, BASIS_PENDING, BASIS_QUEUED};
+        NSMutableArray *work = [NSMutableArray array];
+        for (int j = 0; j < ROWS(fields); j++) [work addObject:@([h stat:fields[j]])];
+        NSLog(@"Adaptive A1 step=%d rect=%.0f,%.0f,%.0f,%.0f offset=%.0f rows=%d,%d focus=%d base=%lu calls=%d work=%@ native=%lu,%lu,%lu",
+              step, rect.origin.x, rect.origin.y, rect.size.width, rect.size.height, scroll.contentOffset.y,
+              first, count, edit, (unsigned long)h.commits, h.calls, [work componentsJoinedByString:@","],
+              (unsigned long)column.nativeMeasures, (unsigned long)column.layouts, (unsigned long)column.decisions);
+    }
+    [self checkDetached:focused];
+    XCTAssertEqual(h.editors.mounts, h.editors.removals);
+    XCTAssertEqual([h stat:EDITOR_PARENT_EMPTY], 1);
+    [self close:h];
+    NSLog(@"Adaptive A1 clean=1");
+}
+
+- (void)testWindowSafeArea {
+    XCTAssertTrue(basis_editor_fixture(0, 32));
+    CounterController *page = [CounterController new];
+    UIViewController *root = self.window.rootViewController;
+    [root addChildViewController:page];
+    page.view.frame = root.view.bounds;
+    [page beginAppearanceTransition:YES animated:NO];
+    [root.view addSubview:page.view];
+    [page didMoveToParentViewController:root];
+    [page endAppearanceTransition];
+    [page.view layoutIfNeeded];
+    UIScrollView *scroll = page.editors.scrollView;
+    XCTAssertNotNil(scroll);
+    for (int extra = 0; extra <= 12; extra += 12) {
+        page.additionalSafeAreaInsets = UIEdgeInsetsMake(extra, 0, 0, 0);
+        [page.view layoutIfNeeded];
+        XCTAssertTrue([page flush]);
+        CGFloat top = page.view.safeAreaInsets.top;
+        XCTAssertGreaterThan(top, 0);
+        XCTAssertEqualWithAccuracy(scroll.frame.origin.y, top, 0.01);
+        XCTAssertEqualWithAccuracy(CGRectGetMinY([page.editors.subviews.firstObject
+            convertRect:page.editors.subviews.firstObject.bounds toView:page.view]), top, 0.01);
+    }
+    // A custom input view asks UIKit to present a docked keyboard even
+    // when a hardware keyboard is connected to the simulator. No injected
+    // overlap or manual tick here: the system guide must drive both frames.
+    CGFloat before = CGRectGetMaxY(scroll.frame);
+    XCTAssertGreaterThan(scroll.bounds.size.height, 49);
+    NSUInteger index = MIN((NSUInteger)(scroll.bounds.size.height / 49), page.editors.subviews.count) - 1;
+    BasisEditorField *field = page.editors.subviews[index];
+    field.inputView = [[UIInputView alloc] initWithFrame:CGRectMake(0, 0, page.view.bounds.size.width, 224)
+                                          inputViewStyle:UIInputViewStyleKeyboard];
+    XCTAssertTrue([field becomeFirstResponder]);
+    NSPredicate *avoid = [NSPredicate predicateWithBlock:^BOOL(id obj, NSDictionary *bindings) {
+        CGFloat keyboardY = CGRectGetMinY(page.view.keyboardLayoutGuide.layoutFrame);
+        CGRect position = [field convertRect:field.bounds toView:page.view];
+        return keyboardY > 0 && keyboardY < before - 80 &&
+            fabs(CGRectGetMaxY(scroll.frame) - keyboardY) < 0.5 &&
+            CGRectGetMaxY(position) <= keyboardY + 0.5 && CGRectGetMinY(position) >= scroll.frame.origin.y;
+    }];
+    [self expectationForPredicate:avoid evaluatedWithObject:page handler:nil];
+    [self waitForExpectationsWithTimeout:5 handler:nil];
+    XCTAssertTrue(field.isFirstResponder);
+    CGFloat shown = CGRectGetMaxY(scroll.frame);
+    CGFloat guide = CGRectGetMinY(page.view.keyboardLayoutGuide.layoutFrame);
+    XCTAssertTrue([field resignFirstResponder]);
+    NSPredicate *restore = [NSPredicate predicateWithBlock:^BOOL(id obj, NSDictionary *bindings) {
+        return fabs(CGRectGetMaxY(scroll.frame) - before) < 0.5;
+    }];
+    [self expectationForPredicate:restore evaluatedWithObject:page handler:nil];
+    [self waitForExpectationsWithTimeout:5 handler:nil];
+    NSLog(@"Docked keyboard bottom=%.2f shown=%.2f guide=%.2f restored=%.2f focus=%d",
+          before, shown, guide, CGRectGetMaxY(scroll.frame), field.key);
+    XCTAssertTrue([page close]);
+    XCTAssertFalse(page.scheduled);
+    [page willMoveToParentViewController:nil];
+    [page.view removeFromSuperview];
+    [page removeFromParentViewController];
 }
 
 - (FaultEditors *)mount:(FaultEditors *)old scale:(CGFloat)scale {

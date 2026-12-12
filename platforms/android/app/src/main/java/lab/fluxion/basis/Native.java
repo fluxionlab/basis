@@ -7,6 +7,7 @@ abstract class Native {
     final native int open(double width, double height, double scale);
     final native int replace(Native previous, int generation, double width, double height, double scale);
     final native boolean viewport(int generation, double width, double height, double scale);
+    final native boolean editorViewport(int generation, double width, double height, double scale, double left, double top, double right, double bottom, double keyboard);
     final native boolean buttonEvent(int generation, int tag, int sequence, int kind);
     final native boolean snapshot(int generation, int tag, int version, String text, int start, int end, int mark, int limit, boolean focused);
     final native boolean move(int generation, int tag, int destination);

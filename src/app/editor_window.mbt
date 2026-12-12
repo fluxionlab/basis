@@ -6,6 +6,8 @@
 /// reapplies that minimum to the original values without calling size.
 /// Supply the item again with RxList::set to refresh its size even when
 /// the text is unchanged. Reordering preserves the last supplied size.
+/// Set fill_width to stretch controls and spacers to the current viewport.
+/// The supplied width is then only a positive fallback size.
 /// A focused editor stays mounted outside the viewport. Other departing
 /// keys retain their text, UTF-16 selection and revision until deletion.
 /// A returning key receives a new tag after its removal was confirmed.
@@ -17,9 +19,10 @@ pub fn Column::windowed_editors(
   items : @delta.RxList[EditorItem],
   size : (Int32) -> (Double, Double),
   prefetch~ : Int32 = 1,
+  fill_width~ : Bool = false,
 ) -> Unit {
   self.editors = Some(items)
-  self.window = Some((size, prefetch))
+  self.window = Some((size, prefetch, fill_width))
 }
 
 ///|
@@ -43,6 +46,8 @@ priv struct DepartingEditor {
 priv struct EditorWindow {
   size : (Int32) -> (Double, Double)
   prefetch : Int32
+  fill_width : Bool
+  mut width : Double
   index : Array[IndexedEditor]
   positions : Map[Int32, Int32]
   // A confirmed control remains editable until publication. Once detached,
@@ -71,11 +76,13 @@ priv struct EditorWindow {
 
 ///|
 fn EditorWindow::new(
-  config : ((Int32) -> (Double, Double), Int32),
+  config : ((Int32) -> (Double, Double), Int32, Bool),
 ) -> EditorWindow {
   {
     size: config.0,
     prefetch: config.1,
+    fill_width: config.2,
+    width: 0,
     index: [],
     positions: {},
     departing: {},
@@ -427,7 +434,10 @@ fn EditorWindow::select(
 fn EditorWindow::style(self : EditorWindow, key : Int32) -> @layout.BoxStyle {
   let item = self.index[self.positions[key]]
   @layout.block_style()
-  .with_size(@layout.px(item.width), @layout.px(item.height))
+  .with_size(
+    @layout.px(if self.fill_width { self.width } else { item.width }),
+    @layout.px(item.height),
+  )
   .with_flex_shrink(0)
 }
 
@@ -442,7 +452,11 @@ fn EditorWindow::children(
   let nodes = []
   let mut used = 0
   fn gap(start : Int32, end : Int32) -> Bool {
-    let width = self.max_width(start, end)
+    let width = if self.fill_width {
+      self.width
+    } else {
+      self.max_width(start, end)
+    }
     let height = self.edge(end) - self.edge(start)
     let style = @layout.block_style()
       .with_size(@layout.px(width), @layout.px(height))
@@ -520,9 +534,29 @@ fn EditorList::slide(
     .filter(row => row.bound.val.native_edit(snapshots.get(row.tag)).focused)
     .map(row => row.key)
   retained.append(window.departing_focus(snapshots))
+  // Native drags may deliberately move the focused control off screen.
+  // Reveal it only when the available window changes. Use the latest
+  // snapshot even when focus and the keyboard arrive in the same tick.
+  if window.viewport != app.height ||
+    window.width != app.width ||
+    window.scale != app.scale {
+    for key in retained {
+      if window.positions.get(key) is Some(i) {
+        let top = editor_pixels(window.edge(i), app.scale)
+        let bottom = editor_pixels(window.edge(i + 1), app.scale)
+        let height = editor_pixels(app.height, app.scale)
+        let offset = editor_pixels(window.offset, app.scale)
+        if top < offset || bottom > offset + height {
+          window.offset = offset.max(bottom - height).min(top) / app.scale
+        }
+        break
+      }
+    }
+  }
   guard window.select(app.height, app.scale, retained) is Some(items) else {
     return false
   }
+  window.width = app.width
   // Release departing owners before allocating entrants. Confirmed controls
   // still live in the host and keep their own tags until the batch commits.
   let keep : Map[Int32, Bool] = Map([])

@@ -85,7 +85,9 @@
     BOOL _badRelease;
     ButtonTarget *_target;
     CGSize _viewport;
-    CGFloat _scale;
+    CGFloat _scale, _keyboard;
+    UIEdgeInsets _safe;
+    BOOL _observingKeyboard;
     BOOL _flushing;
     NSMutableDictionary<NSNumber *, Paragraph *> *_resources;
 }
@@ -315,6 +317,11 @@ static int applyEditors(void *context, const EditorBatch *batch) {
     _opened = NO;
     [_button removeTarget:_target action:NULL forControlEvents:UIControlEventAllEvents];
     _target = nil;
+    if (_observingKeyboard) {
+        [NSNotificationCenter.defaultCenter removeObserver:self name:UIKeyboardWillChangeFrameNotification object:nil];
+        [NSNotificationCenter.defaultCenter removeObserver:self name:UIKeyboardDidChangeFrameNotification object:nil];
+        _observingKeyboard = NO;
+    }
     [_editors detach];
     _editors = nil;
     [_column removeFromSuperview];
@@ -344,17 +351,45 @@ static int applyEditors(void *context, const EditorBatch *batch) {
     return NO;
 }
 
-- (void)viewDidLayoutSubviews {
-    [super viewDidLayoutSubviews];
+- (UIEdgeInsets)editorSafeArea { return self.view.safeAreaInsets; }
+
+- (CGFloat)editorKeyboardOverlap {
+    // UIKit keeps the guide in this view's coordinates through rotation.
+    // With no docked keyboard its top may coincide with the safe bottom.
+    CGRect frame = self.view.keyboardLayoutGuide.layoutFrame;
+    if (CGRectIsEmpty(frame)) return 0;
+    return MAX(0, CGRectGetMaxY(self.view.bounds) - CGRectGetMinY(frame));
+}
+
+- (void)keyboardGeometryChanged:(NSNotification *)notification {
+    // The keyboard guide may change without laying out our controller.
+    // Sample the local guide with the latest safe area at the next tick.
+    [self schedule];
+}
+
+- (void)updateViewport {
     if (!_opened) return;
     CGSize size = self.view.bounds.size;
     CGFloat scale = self.view.traitCollection.displayScale;
-    if (CGSizeEqualToSize(size, _viewport) && _scale == scale) return;
-    if (basis_viewport(&_host, size.width, size.height, scale)) {
+    UIEdgeInsets safe = _host.apply_editors ? [self editorSafeArea] : UIEdgeInsetsZero;
+    CGFloat keyboard = _host.apply_editors ? [self editorKeyboardOverlap] : 0;
+    if (_host.base && CGSizeEqualToSize(size, _viewport) && _scale == scale &&
+        UIEdgeInsetsEqualToEdgeInsets(safe, _safe) && keyboard == _keyboard) return;
+    if (_host.apply_editors
+        ? basis_editor_viewport(&_host, size.width, size.height, scale,
+                                safe.left, safe.top, safe.right, safe.bottom, keyboard)
+        : basis_viewport(&_host, size.width, size.height, scale)) {
+        _safe = safe;
+        _keyboard = keyboard;
         _viewport = size;
         _scale = scale;
         [self schedule];
     }
+}
+
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    [self updateViewport];
 }
 
 - (void)viewDidAppear:(BOOL)animated {
@@ -367,6 +402,12 @@ static int applyEditors(void *context, const EditorBatch *batch) {
         _opened = basis_open(&_host, _viewport.width, _viewport.height, _scale);
     }
     if (_opened && !_host.base) {
+        if (_host.apply_editors && !_observingKeyboard) {
+            _observingKeyboard = YES;
+            for (NSNotificationName name in @[UIKeyboardWillChangeFrameNotification, UIKeyboardDidChangeFrameNotification])
+                [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(keyboardGeometryChanged:)
+                                                           name:name object:nil];
+        }
         [self.view setNeedsLayout];
         [self.view layoutIfNeeded];
         [self flush];
@@ -394,6 +435,7 @@ static int applyEditors(void *context, const EditorBatch *batch) {
 
 - (BOOL)flush {
     if (!_opened || _flushing) return NO;
+    if (_host.apply_editors) [self updateViewport];
     [_pending invalidate];
     _pending = nil;
     _flushing = YES;

@@ -5,6 +5,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Insets;
 import android.os.Bundle;
 import android.text.Layout;
 import android.text.StaticLayout;
@@ -14,6 +15,8 @@ import android.view.Choreographer;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import java.util.IdentityHashMap;
@@ -21,8 +24,14 @@ import java.util.IdentityHashMap;
 public final class CounterActivity extends Activity {
     Host host;
 
+    // API 30–34 need the same edge-to-edge coordinates enforced on API 35.
+    @SuppressWarnings("deprecation")
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        if (BuildConfig.ROOT == 3) {
+            getWindow().setDecorFitsSystemWindows(false);
+            getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
+        }
         FrameLayout screen = new FrameLayout(this);
         screen.setBackgroundColor(Color.WHITE);
         setContentView(screen);
@@ -36,6 +45,7 @@ public final class CounterActivity extends Activity {
                     if (isDestroyed() || isFinishing()) return;
                     if (host == null) {
                         host = new Host(screen);
+                        if (BuildConfig.ROOT == 3) host.observeInsets();
                         host.start();
                     } else if (host.screen == null && host.generation != 0) {
                         host.connect(screen);
@@ -87,6 +97,7 @@ public final class CounterActivity extends Activity {
     static class Host extends Native implements Choreographer.FrameCallback {
         FrameLayout screen;
         double scale;
+        private WindowInsets insets;
         // The tree, presentation and late readers have independent holds.
         final SparseArray<StaticLayout> resources = new SparseArray<>();
         final IdentityHashMap<StaticLayout, Integer> drawings = new IdentityHashMap<>();
@@ -110,6 +121,7 @@ public final class CounterActivity extends Activity {
         void start() {
             generation = open(screen.getWidth() / scale, screen.getHeight() / scale, scale);
             if (generation == 0) throw new IllegalStateException("Mount failed");
+            if (insets != null) resize();
             flush();
         }
 
@@ -132,13 +144,33 @@ public final class CounterActivity extends Activity {
         void connect(FrameLayout screen) {
             this.screen = screen;
             scale = screen.getResources().getDisplayMetrics().density;
+            if (BuildConfig.ROOT == 3) observeInsets();
             resize();
             flush();
         }
 
+        void observeInsets() {
+            insets = screen.getRootWindowInsets();
+            screen.setOnApplyWindowInsetsListener((view, next) -> {
+                if (screen == view && generation != 0) {
+                    insets = next;
+                    resize();
+                }
+                return next;
+            });
+            screen.requestApplyInsets();
+        }
+
         void resize() {
-            if (viewport(generation, screen.getWidth() / scale, screen.getHeight() / scale, scale))
-                schedule();
+            double width = screen.getWidth() / scale, height = screen.getHeight() / scale;
+            if (insets == null) {
+                if (viewport(generation, width, height, scale)) schedule();
+                return;
+            }
+            Insets safe = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            int ime = insets.getInsets(WindowInsets.Type.ime()).bottom;
+            if (editorViewport(generation, width, height, scale, safe.left / scale, safe.top / scale,
+                    safe.right / scale, safe.bottom / scale, ime / scale)) schedule();
         }
 
         private void attach(int tag, int flags) {
@@ -387,6 +419,8 @@ public final class CounterActivity extends Activity {
         private void detach() {
             Choreographer.getInstance().removeFrameCallback(this);
             pending = false;
+            if (screen != null) screen.setOnApplyWindowInsetsListener(null);
+            insets = null;
             generation = 0;
             removeButton();
             removeLabel();

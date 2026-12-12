@@ -4,6 +4,8 @@ import static org.junit.Assert.*;
 import static lab.fluxion.basis.EditorJourney.*;
 
 import android.os.SystemClock;
+import android.graphics.Insets;
+import android.view.WindowInsets;
 import android.util.Log;
 import android.view.MotionEvent;
 import android.view.View;
@@ -20,6 +22,94 @@ import org.junit.runner.RunWith;
 @RunWith(AndroidJUnit4.class)
 public final class WindowTest extends EditorDevice {
     private int px(double points) { return (int) Math.round(points * density); }
+
+    @Test public void adaptiveWindow() {
+        device(a -> {
+            // Check the Activity's own installation and real system bar coordinates.
+            WindowInsets actual = application.screen.getRootWindowInsets();
+            assertNotNull(actual);
+            Insets safe = actual.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            assertEquals(safe.top, application.column.getTop());
+            assertEquals(safe.left, application.column.getLeft());
+            assertTrue(application.nextWindow(application.generation, 5));
+            root.setLayoutParams(new FrameLayout.LayoutParams(px(A1[0][1]), px(A1[0][2])));
+            layout(root);
+            Replay h = mount(null);
+            h.observeInsets();
+            Field focused = null;
+            for (int step = 0; step < A1.length; ++step) {
+                int[] v = A1[step];
+                h.reject = v[0] == 2;
+                switch (v[0]) {
+                case 0: case 2:
+                    root.setLayoutParams(new FrameLayout.LayoutParams(px(v[1]), px(v[2])));
+                    layout(root);
+                    WindowInsets insets = new WindowInsets.Builder()
+                            .setInsets(WindowInsets.Type.statusBars(), Insets.of(px(v[3]), px(v[4]), px(v[5]), 0))
+                            .setInsets(WindowInsets.Type.navigationBars(), Insets.of(0, 0, 0, px(v[6])))
+                            .setInsets(WindowInsets.Type.ime(), Insets.of(0, 0, 0, px(v[7]))).build();
+                    root.dispatchApplyWindowInsets(insets);
+                    assertTrue(h.pending);
+                    break;
+                case 1:
+                    focused = find(h, 14);
+                    assertTrue(focused.requestFocus());
+                    focused.setSelection(focused.length());
+                    assertTrue(input(focused).commitText("好", 1));
+                    break;
+                case 3: break;
+                case 4: assertTrue(h.business(16)); break;
+                default: fail("Unknown A1 action");
+                }
+                assertEquals(!h.reject, h.flush());
+                assertTrue(h.calls <= 1);
+                layout(root);
+                EditorViewport scroll = h.viewport();
+                Field[] rows = fields(h.editors);
+                int first = rows.length > 0 ? rows[0].key : 0, edit = 0;
+                for (int i = 0; i < rows.length; ++i) {
+                    Field row = rows[i];
+                    if (!h.reject) checkField(h, row, i);
+                    assertEquals(first + i, row.key);
+                    assertEquals(0, row.getLeft());
+                    assertEquals(px((row.key - 1) * 48), row.getTop());
+                    assertEquals(scroll.getWidth(), row.getWidth());
+                    assertEquals(px(48), row.getHeight());
+                    int y = screenY(row, scroll);
+                    assertEquals(row.getTop() - scroll.getScrollY(), y);
+                    if (row.key == 14 && focused != null) {
+                        assertSame(focused, row);
+                        assertTrue(row.isFocused() && y >= 0 && y + row.getHeight() <= scroll.getHeight());
+                        assertEquals("行14·5好", row.getText().toString());
+                        assertEquals(6, row.getSelectionStart());
+                        assertEquals(6, row.getSelectionEnd());
+                        edit = row.key;
+                    } else {
+                        assertEquals("行" + row.key + "·5", row.getText().toString());
+                    }
+                }
+                int[] work = {1, 2, 4, 5, 6, 7, 8, 9, 27, 11, 12, 13, 14, 15, 16};
+                for (int i = 0; i < work.length; i++) work[i] = h.read(work[i]);
+                int[] box = {scroll.getLeft(), scroll.getTop(), scroll.getWidth(), scroll.getHeight()};
+                for (int i = 0; i < box.length; ++i) {
+                    assertEquals(0, box[i] % 2);
+                    box[i] /= 2;
+                }
+                assertEquals(0, scroll.getScrollY() % 2);
+                Log.i("Basis", "Adaptive A1 step=" + step + " rect=" + numbers(box)
+                        + " offset=" + scroll.getScrollY()/2 + " rows=" + first + "," + rows.length
+                        + " focus=" + edit + " base=" + h.commits + " calls=" + h.calls
+                        + " work=" + numbers(work) + " native=" + h.editors.measures + ","
+                        + h.editors.layouts + "," + h.editors.decisions);
+                h.calls = 0;
+            }
+            detached(focused);
+            assertEquals(h.editors.mounts, h.editors.removals);
+            assertEquals(1, h.read(30));
+            close(h);
+            Log.i("Basis", "Adaptive A1 clean=1");
+        });
+    }
 
     private Replay openList(int count, double scale) {
         density = scale;

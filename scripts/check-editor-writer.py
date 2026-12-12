@@ -119,6 +119,8 @@ expected_edges = [
                 (update, 'self.edge(self.first) != old_top ||'),
                 (update, 'let top = editor_pixels(self.edge(j), scale)'),
                 (update, 'let last = editor_pixels(self.edge(j + 1), scale) - 1'),
+                ('EditorList::slide', 'let top = editor_pixels(window.edge(i), app.scale)'),
+                ('EditorList::slide', 'let bottom = editor_pixels(window.edge(i + 1), app.scale)'),
                 (select, 'let extent = editor_pixels(self.edge(n), scale) / scale'),
                 (select, 'editor_pixels(self.edge(i), scale)'),
                 (gaps, 'let height = self.edge(end) - self.edge(start)'),
@@ -136,7 +138,7 @@ print('Window edge readers checked, both viewport comparisons use the shared bou
 # update. Use compiler references for every consumer, including local aliases.
 # A raw width must never reach a style or a range maximum, and a raw height
 # must never contribute to a cumulative edge.
-style = ('EditorWindow::style', '.with_size(@layout.px(item.width), @layout.px(item.height))')
+style = 'EditorWindow::style'
 sizes = [
     (location('EditorWindow', r'  (size) : .*'),
      [('EditorWindow::new', 'size: config.0,'), (update, '(self.size)(key)')]),
@@ -148,10 +150,11 @@ sizes = [
                                 'let width = supplied.0.max(pixel)',
                                 'let height = supplied.1.max(pixel)', 'supplied,')]),
     (location('IndexedEditor', r'  (width) : Double'),
-     [(update, 'width,'), ('EditorWindow::span_width', 'self.index[i].width'), style]),
+     [(update, 'width,'), ('EditorWindow::span_width', 'self.index[i].width'),
+      (style, '@layout.px(if self.fill_width { self.width } else { item.width }),')]),
     (location('IndexedEditor', r'  (height) : Double'),
      [(update, 'height,'), (update, 'self.index[self.first].height'),
-      (update, 'self.index[self.first].height != old_height'), style]),
+      (update, 'self.index[self.first].height != old_height'), (style, '@layout.px(item.height),')]),
 ]
 for symbol, allowed in sizes:
     actual = uses(symbol)

@@ -68,7 +68,7 @@ abstract class EditorDevice {
             long until = SystemClock.uptimeMillis() + 10000;
             do {
                 app.onActivity(a -> {
-                    if (a.host != null && a.host.editors != null && a.hasWindowFocus())
+                    if (a.host != null && a.host.editors != null && a.host.column.isLaidOut() && a.hasWindowFocus())
                         application = a.host;
                 });
                 if (application != null) break;

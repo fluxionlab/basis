@@ -25,6 +25,10 @@ for path in Path(folder).rglob('TEST-*.xml'):
             sys.exit(f'incomplete Android case in {path}: {case.attrib}')
         found.append((case.get('classname'), case.get('name')))
 print(f'{kind} discovered: {found}')
+if kind == 'editorTest':
+    for name in ['WindowTest.adaptiveWindow', 'EditorTest.registration']:
+        if tuple(('lab.fluxion.basis.' + name).rsplit('.', 1)) not in expected:
+            sys.exit(f'missing adaptive test {name}')
 minimum = {"test": 4, "androidTest": 6, "editorTest": 13}
 if len(expected) < minimum[kind] or sorted(expected) != sorted(found):
     sys.exit(f'missing, duplicate or unknown Android tests, expected {expected}')

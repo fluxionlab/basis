@@ -44,6 +44,8 @@ __attribute__((visibility("default")))
 @property(nonatomic, readonly) int32_t instance;
 - (BOOL)move:(BasisEditorField *)field to:(int32_t)index;
 - (BOOL)sendSnapshot:(const EditorValue *)value generation:(uint32_t)generation tag:(int32_t)tag;
+- (UIEdgeInsets)editorSafeArea;
+- (CGFloat)editorKeyboardOverlap;
 - (BOOL)applyEditors:(const EditorBatch *)batch;
 - (BOOL)applyBatch:(const BasisBatch *)batch;
 - (void)tint;

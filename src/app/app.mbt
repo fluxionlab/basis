@@ -121,6 +121,7 @@ pub fn mount(
       before: [],
       frames: {},
       shown: {},
+      origin: @layout.Point::zero(),
       shown_scale: 0,
       retry: false,
       mounts: 0,
@@ -264,6 +265,62 @@ pub fn App::resize(
   guard !self.stopped && !self.busy && valid_size(width, height, scale) else {
     return false
   }
+  self.resize_at(width, height, scale, @layout.Point::zero())
+}
+
+///|
+/// All distances are logical units relative to the same outer window.
+/// The bottom safe area and docked keyboard overlap. Snap their union's
+/// edges before layout and publish the origin in the ordinary editor batch.
+pub fn App::editor_viewport(
+  self : App,
+  width : Double,
+  height : Double,
+  scale : Double,
+  left : Double,
+  top : Double,
+  right : Double,
+  bottom : Double,
+  keyboard : Double,
+) -> Bool {
+  guard !self.stopped &&
+    !self.busy &&
+    self.editors is Some(_) &&
+    valid_size(width, height, scale) &&
+    left >= 0 &&
+    top >= 0 &&
+    right >= 0 &&
+    bottom >= 0 &&
+    keyboard >= 0 &&
+    left + right < width &&
+    top + bottom.max(keyboard) < height else {
+    return false
+  }
+  let x = editor_pixels(left, scale)
+  let y = editor_pixels(top, scale)
+  let w = editor_pixels(width - right, scale) - x
+  let h = editor_pixels(height - bottom.max(keyboard), scale) - y
+  guard w > 0 && h > 0 else { return false }
+  self.resize_at(
+    w / scale,
+    h / scale,
+    scale,
+    @layout.Point::new(x / scale, y / scale),
+  )
+}
+
+///|
+fn App::resize_at(
+  self : App,
+  width : Double,
+  height : Double,
+  scale : Double,
+  origin : @layout.Point,
+) -> Bool {
+  if self.editors is Some(list) && list.origin != origin {
+    list.origin = origin
+    self.dirty = true
+  }
   if self.width == width && self.height == height && self.scale == scale {
     return true
   }
@@ -318,6 +375,7 @@ pub fn App::reconnect(
     self.dirty = true
     self.base = 0
     self.generation = generation
+    list.origin = @layout.Point::zero()
     list.confirmed = []
     list.before = []
     list.shown.clear()

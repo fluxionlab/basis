@@ -32,6 +32,19 @@ mv runner scripts/test-native-hosts.sh
 
 # Exercise the classifier on actual replay output and each structural source.
 moon test --target native ./src/app > observed.txt
+moon test --target native ./src/app/adaptive_wbtest.mbt -v > adaptive.txt
+sed '/^Adaptive A1 step=3 /s/offset=0/offset=175/' adaptive.txt > incomplete.txt
+expect_failure 'adaptive refused offset published' 1 'unexpected A1 frame' \
+    python3 scripts/check-adaptive.py moon incomplete.txt
+sed '/^Adaptive A1 step=5 /s/750,210/750,189/' adaptive.txt > incomplete.txt
+expect_failure 'adaptive keyboard deducted twice' 1 'unexpected A1 frame' \
+    python3 scripts/check-adaptive.py moon incomplete.txt
+sed '/^Adaptive A1 step=9 /d' adaptive.txt > incomplete.txt
+expect_failure 'adaptive missing idle' 1 'missing or extra adaptive' \
+    python3 scripts/check-adaptive.py moon incomplete.txt
+sed '/^Adaptive A1 clean=/d' adaptive.txt > incomplete.txt
+expect_failure 'adaptive missing close' 1 'missing or extra adaptive' \
+    python3 scripts/check-adaptive.py moon incomplete.txt
 sed 's/ commands=[0-9]* / commands=0 /' observed.txt > incomplete.txt
 expect_failure 'missing command coverage' 1 'unknown or missing K2 coverage: Command' \
     python3 scripts/check-frame-coverage.py incomplete.txt

@@ -30,6 +30,8 @@ int32_t basis_dispose(int32_t instance);
 int32_t basis_stat(int32_t instance, int32_t field);
 
 int32_t basis_resize(int32_t instance, double width, double height, double scale);
+int32_t basis_editor_resize(int32_t instance, double width, double height, double scale,
+                            double left, double top, double right, double bottom, double keyboard);
 int32_t basis_reconnect(int32_t instance, int32_t generation, double width, double height, double scale);
 
 #endif

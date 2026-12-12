@@ -841,8 +841,75 @@ static int pixel_edges(int n) {
     return mismatches;
 }
 
+static void adaptive_window(void) {
+    Window w = {0};
+    prepare_window(&w);
+    BasisHost *h = &w.host;
+    assert(basis_editor_fixture(0, 5) && basis_open(h, a1[0][1], a1[0][2], 2));
+    assert(!basis_editor_viewport(h, 390, 844, 2, 0, 47, 0, 34, NAN));
+    assert(!basis_editor_viewport(h, 390, 844, 2, 0, 47, 0, 34, 797));
+    Control *focused = NULL;
+    for (size_t step = 0; step < sizeof a1 / sizeof *a1; ++step) {
+        const int *v = a1[step];
+        w.calls = 0;
+        w.reject = v[0] == 2;
+        switch (v[0]) {
+        case 0: case 2:
+            assert(basis_editor_viewport(h, v[1], v[2], 2, v[3], v[4], v[5], v[6], v[7]));
+            break;
+        case 1: {
+            focused = w.order[13];
+            assert(focused->id.key == 14);
+            EditorValue *value = &focused->value;
+            value->focused = 1;
+            value->version++;
+            value->text[value->units++] = 0x597d;
+            value->start = value->end = value->units;
+            assert(editor_send(h, h->generation, focused->id.tag, EDITOR_SNAPSHOT, value, 0));
+            break;
+        }
+        case 3: break;
+        case 4:
+            focused = NULL;
+            assert(basis_editor_fixture(h->instance, 16));
+            break;
+        default: abort();
+        }
+        assert(basis_tick(h) == !w.reject && w.calls <= 1 && w.live == h->editors.count);
+        int first = w.live ? w.order[0]->id.key : 0, edit = 0;
+        for (int i = 0; i < w.live; ++i) {
+            Control *row = w.order[i];
+            int key = row->id.key;
+            assert(key == first + i && row->box.x == 0 && row->box.y == (key-1)*48 &&
+                   row->box.width == w.column.width && row->box.height == 48);
+            if (!w.reject) check_control(h, row, EDITOR_ROW + i*EDITOR_STRIDE);
+            if (key == 14 && focused) {
+                assert(row == focused && row->value.focused && row->value.units == 6 &&
+                       row->value.start == 6 && row->value.end == 6 && row->value.text[5] == 0x597d);
+                assert(row->box.y >= w.offset && row->box.y + 48 <= w.offset + w.column.height);
+                edit = key;
+            }
+        }
+        assert(!w.live || (w.column.content_width == w.column.width && w.column.content_height == 32*48));
+        printf("Adaptive A1 step=%zu rect=%.0f,%.0f,%.0f,%.0f offset=%.0f rows=%d,%d focus=%d base=%u calls=%d work=",
+               step, w.column.x, w.column.y, w.column.width, w.column.height, w.offset, first, w.live,
+               edit, h->base, w.calls);
+        int fields[] = {BASIS_INPUTS, BASIS_TEXT_READS, BASIS_SOLVES, BASIS_HITS, BASIS_MISSES,
+                        BASIS_BOXES, BASIS_COMMANDS, BASIS_BYTES, EDITOR_CLEARS, BASIS_SCOPES,
+                        BASIS_EFFECTS, BASIS_EDGES, BASIS_NODES, BASIS_PENDING, BASIS_QUEUED};
+        for (size_t j = 0; j < sizeof fields / sizeof *fields; ++j)
+            printf("%s%d", j ? "," : "", basis_stat(h->instance, fields[j]));
+        printf(" native=%d,%d,0\n", w.measured, w.layouts);
+    }
+    assert(w.commands == 30 && w.rejected == w.commands && !w.live && !w.measured);
+    assert(basis_stat(h->instance, EDITOR_PARENT_EMPTY) && basis_close(h));
+    assert(!basis_editor_viewport(h, 390, 844, 2, 0, 0, 0, 0, 0));
+    puts("Adaptive A1 clean=1");
+}
+
 int main(void) {
     for (int path = 0; path < 3; ++path) replay(path);
+    adaptive_window();
     for (int path = 0; path < 10 + (int)(sizeof repair / sizeof *repair); ++path) batch_replay(path);
     Window w = {0};
     w.host.context = &w;

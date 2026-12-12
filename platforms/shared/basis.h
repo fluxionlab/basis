@@ -60,6 +60,9 @@ int basis_open(BasisHost *host, double width, double height, double scale);
 // The caller detaches the previous views and releases their display holds.
 int basis_replace(BasisHost *old, BasisHost *next, double width, double height, double scale);
 int basis_viewport(BasisHost *host, double width, double height, double scale);
+// Insets and docked keyboard overlap share the outer viewport's logical units.
+int basis_editor_viewport(BasisHost *host, double width, double height, double scale,
+                          double left, double top, double right, double bottom, double keyboard);
 int basis_press(BasisHost *host);
 // Delayed control callbacks must include the captured slot generation.
 // basis_send_from is for an immediate event with a checked host and sequence.

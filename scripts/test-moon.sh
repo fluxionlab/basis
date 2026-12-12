@@ -38,3 +38,4 @@ PY
 python3 scripts/check-frame-coverage.py "$results/run"
 python3 scripts/check-editor-coverage.py "$results/run"
 python3 scripts/check-editor-handover.py "$results/run"
+python3 scripts/check-adaptive.py moon "$results/run"

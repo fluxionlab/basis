@@ -131,3 +131,13 @@ pub fn reconnect(instance : Int32, generation : Int32, width : Double, height : 
   guard instances.get(instance) is Some(app) else { return 0 }
   if app.reconnect(NativeMeasure::{ failed: false }, generation, width, height, scale) { 1 } else { 0 }
 }
+
+///|
+#export_name("basis_editor_resize")
+pub fn editor_resize(
+  instance : Int32, width : Double, height : Double, scale : Double,
+  left : Double, top : Double, right : Double, bottom : Double, keyboard : Double,
+) -> Int32 {
+  guard instances.get(instance) is Some(app) else { return 0 }
+  if app.editor_viewport(width, height, scale, left, top, right, bottom, keyboard) { 1 } else { 0 }
+}

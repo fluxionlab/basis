@@ -49,5 +49,19 @@ for name, literal in tables:
     for row in rows:
         print('    {' + ', '.join(map(str, row)) + '},')
     print('};')
+adaptive = Path('src/app/adaptive_wbtest.mbt').read_text()
+for name, width in [('a1', 8)]:
+    literal, = re.findall(r'^let ' + name + r' : [^=]+ = (\[[^\]]*\])', adaptive, re.M)
+    rows = ast.literal_eval(literal)
+    if not rows or any(len(row) != width or any(type(n) is not int for n in row) for row in rows):
+        raise ValueError(name)
+    java.append(f'    static final int[][] {name.upper()} = {{')
+    print(f'static const int {name}[][{width}] = {{')
+    for row in rows:
+        fields = '{' + ', '.join(map(str, row)) + '},'
+        java.append('        ' + fields)
+        print('    ' + fields)
+    java.append('    };')
+    print('};')
 if len(sys.argv) > 1:
     Path(sys.argv[1]).write_text('\n'.join(java + ['}', '']))

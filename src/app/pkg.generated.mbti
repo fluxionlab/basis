@@ -9,6 +9,8 @@ import {
 }
 
 // Values
+pub fn adaptive(@core.Runtime) -> Column
+
 pub fn column() -> Column
 
 pub fn counter(@core.Runtime) -> Column
@@ -30,6 +32,7 @@ pub struct App {
 pub fn App::dispose(Self, &@text.TextMeasurer) -> Bool
 pub fn App::editor_branch(Self, EditorItem?) -> Bool
 pub fn App::editor_snapshot(Self, Int32) -> (Int32, Int32, Editing)?
+pub fn App::editor_viewport(Self, Double, Double, Double, Double, Double, Double, Double, Double) -> Bool
 pub fn App::enqueue(Self, Bytes, from_submit? : Bool) -> Bool
 pub fn App::flush(Self, &@text.TextMeasurer, (Bytes) -> Bool, copied? : () -> Int32) -> Bool
 pub fn App::reconnect(Self, &@text.TextMeasurer, Int32, Double, Double, Double) -> Bool
@@ -43,7 +46,7 @@ pub struct Column {
 pub fn Column::button(Self, () -> Unit) -> Unit
 pub fn Column::editors(Self, @list.RxList[EditorItem]) -> Unit
 pub fn Column::text(Self, () -> String) -> Unit
-pub fn Column::windowed_editors(Self, @list.RxList[EditorItem], (Int32) -> (Double, Double), prefetch? : Int32) -> Unit
+pub fn Column::windowed_editors(Self, @list.RxList[EditorItem], (Int32) -> (Double, Double), prefetch? : Int32, fill_width? : Bool) -> Unit
 
 #derive(Eq)
 pub(all) struct Editing {
