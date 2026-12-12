@@ -21,18 +21,21 @@ jobs:
           repository: fluxionlab/delta
           ref: main
           path: .deps/delta
+          token: ${{ secrets.FLUXIONLAB_READ_TOKEN || github.token }}
       - name: Checkout fluxionlab/layout into .deps/layout
         uses: actions/checkout@v4
         with:
           repository: fluxionlab/layout
           ref: main
           path: .deps/layout
+          token: ${{ secrets.FLUXIONLAB_READ_TOKEN || github.token }}
       - name: Checkout fluxionlab/locus into .deps/locus
         uses: actions/checkout@v4
         with:
           repository: fluxionlab/locus
           ref: main
           path: .deps/locus
+          token: ${{ secrets.FLUXIONLAB_READ_TOKEN || github.token }}
       - name: Install MoonBit toolchain
         run: |
           curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash

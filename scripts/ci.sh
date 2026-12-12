@@ -14,25 +14,26 @@ cd "$ROOT_DIR"
 
 ALL_PKGS=()
 ISOMORPHIC_PKGS=()
+NATIVE_FFI_PKGS=()
 while IFS= read -r pkg_file; do
   pkg_dir="$(dirname "$pkg_file")"
   ALL_PKGS+=("$pkg_dir")
-  case "$pkg_dir" in
-    ./src/ffi|./src/ffi/*|./src/*_native|./src/*_native/*)
-      ;;
-    *)
-      ISOMORPHIC_PKGS+=("$pkg_dir")
-      ;;
-  esac
+  if [[ "$pkg_dir" == ./src/ffi || "$pkg_dir" == ./src/ffi/* || "$pkg_dir" == ./src/*_native || "$pkg_dir" == ./src/*_native/* ]] || grep -Eq 'supported_targets[[:space:]]*=[[:space:]]*"native"|foreign_library' "$pkg_file"; then
+    if grep -Eq 'foreign_library' "$pkg_file"; then
+      NATIVE_FFI_PKGS+=("$pkg_dir")
+    fi
+  else
+    ISOMORPHIC_PKGS+=("$pkg_dir")
+  fi
 done < <(find ./src -name "moon.pkg" | sort)
 
-echo "==> [0/6] Ensuring local workspace dependencies (.deps/{delta,layout,locus})..."
+echo "==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})..."
 bash scripts/ensure-deps.sh "$ROOT_DIR"
 
-echo "==> [1/6] Checking formatting (moon fmt --check ./src)..."
-moon fmt --check ./src
+echo "==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)..."
+moon fmt --check ./src README.mbt.md
 
-echo "==> [2/6] Updating & verifying package interfaces (.mbti)..."
+echo "==> [2/7] Updating & verifying package interfaces (.mbti)..."
 moon info "${ALL_PKGS[@]}"
 UNTRACKED_MBTI="$(git ls-files --others --exclude-standard -- 'src/*.mbti' 'src/**/*.mbti')"
 if ! git diff --exit-code -- 'src/*.mbti' 'src/**/*.mbti' || [[ -n "$UNTRACKED_MBTI" ]]; then
@@ -44,28 +45,37 @@ if ! git diff --exit-code -- 'src/*.mbti' 'src/**/*.mbti' || [[ -n "$UNTRACKED_M
   exit 1
 fi
 
-echo "==> [3/6] Typechecking across targets (moon check --deny-warn)..."
+echo "==> [3/7] Typechecking across targets (moon check --deny-warn)..."
 moon check --deny-warn --target native "${ALL_PKGS[@]}" README.mbt.md
 if [[ ${#ISOMORPHIC_PKGS[@]} -gt 0 ]]; then
   moon check --deny-warn --target js "${ISOMORPHIC_PKGS[@]}" README.mbt.md
   moon check --deny-warn --target wasm-gc "${ISOMORPHIC_PKGS[@]}" README.mbt.md
 fi
 
-echo "==> [4/6] Running test suite on native backend..."
+echo "==> [4/7] Running test suite on native backend (and building foreign_library archives)..."
 moon test --target native "${ALL_PKGS[@]}" README.mbt.md
+if [[ ${#NATIVE_FFI_PKGS[@]} -gt 0 ]]; then
+  moon build --target native "${NATIVE_FFI_PKGS[@]}"
+fi
 
 if [[ ${#ISOMORPHIC_PKGS[@]} -gt 0 ]]; then
-  echo "==> [5/6] Running isomorphic test suite on js backend..."
+  echo "==> [5/7] Running isomorphic test suite on js backend..."
   moon test --target js "${ISOMORPHIC_PKGS[@]}" README.mbt.md
 
-  echo "==> [6/6] Running isomorphic test suite on wasm-gc backend..."
+  echo "==> [6/7] Running isomorphic test suite on wasm-gc backend..."
   moon test --target wasm-gc "${ISOMORPHIC_PKGS[@]}" README.mbt.md
+fi
+
+echo "==> [7/7] Running native C-ABI & platform host gates (when present)..."
+if [[ -f "scripts/test-native-hosts.sh" ]]; then
+  bash scripts/test-native-hosts.sh
 fi
 
 for dep in delta layout locus; do
   if [[ -e ".deps/$dep" ]] && git -C ".deps/$dep" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-    if ! git -C ".deps/$dep" diff --exit-code >/dev/null 2>&1; then
-      echo "error: upstream .deps/$dep working tree was unexpectedly modified!" >&2
+    if [[ -n "$(git -C ".deps/$dep" status --porcelain)" ]]; then
+      echo "error: upstream .deps/$dep working tree was unexpectedly modified or polluted!" >&2
+      git -C ".deps/$dep" status --short >&2
       exit 1
     fi
   fi
