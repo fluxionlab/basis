@@ -350,3 +350,22 @@ pub fn Memory::editor_allocations(self : Memory) -> (Int32, Int32) {
 pub fn Memory::editor_offset(self : Memory) -> Double? {
   self.offset
 }
+
+///|
+/// Start an illustration request and capture its original receiver. Deliver
+/// the result on the UI thread, passing the current host and pixel dimensions
+/// (both zero for failure). An old completion cannot target a new session
+/// even when two sessions use identical generation, tag and request numbers.
+pub fn Memory::request_picture(
+  self : Memory,
+  tag : Int32,
+  request : Int32,
+) -> ((Memory, Int32, Int32) -> Bool)? {
+  guard self.edit(Request(tag, request)) else { return None }
+  // Keeping a pending callback must not keep the app or the old pool alive.
+  let receiver = self.receiver
+  Some(fn(current, width, height) {
+    physical_equal(receiver, current.receiver) &&
+    current.edit(Decoded(tag, request, width, height))
+  })
+}

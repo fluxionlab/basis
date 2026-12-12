@@ -406,6 +406,223 @@ public final class WindowTest extends EditorDevice {
         });
     }
 
+    private Replay raceArticle(Replay old) {
+        Replay h = new Replay(root, density);
+        h.manualFrames = h.holdImage = true;
+        h.configuration = new Configuration(root.getResources().getConfiguration());
+        h.configuration.uiMode = Configuration.UI_MODE_NIGHT_NO;
+        h.configuration.fontScale = 1;
+        if (old == null) {
+            assertTrue(application.nextWindow(application.generation, 7));
+            h.generation = h.open(390, 844, density);
+        } else {
+            EditorColumn prior = old.editors;
+            Field[] rows = fields(prior);
+            DocumentToolbar bar = old.toolbar;
+            h.inherit(old);
+            released(bar);
+            released(old, prior, rows);
+            assertNull(old.stagedImage);
+            assertNull(old.shownImage);
+            assertNull(old.illustration);
+        }
+        assertTrue(h.editorViewport(h.generation, 390, 844, density, 0, 47, 0, 34, 0));
+        return h;
+    }
+
+    private static void startDecode(Replay h, int request, int index) {
+        assertNull(h.delivery);
+        byte[] data = android.util.Base64.decode(PNG[index], android.util.Base64.DEFAULT);
+        assertTrue(h.loadPicture(data, request));
+        java.util.Arrays.fill(data, (byte) 0);
+    }
+
+    private static Replay.Decode awaitDecode(Replay h, int height) {
+        long deadline = SystemClock.uptimeMillis() + 5000;
+        while (h.delivery == null && SystemClock.uptimeMillis() < deadline) SystemClock.sleep(10);
+        Replay.Decode job = h.delivery;
+        assertNotNull(job);
+        assertTrue(job.background);
+        assertSame(h, job.owner.get());
+        assertEquals(height, job.pixels == null ? 0 : job.pixels.getHeight());
+        h.delivery = null;
+        return job;
+    }
+
+    @Test public void articleRaces() {
+        scenario(app -> {
+            Replay[] session = new Replay[2];
+            Replay.Decode[] jobs = new Replay.Decode[3];
+            Field[] owner = new Field[1];
+            Bitmap[] candidate = new Bitmap[1];
+            app.onActivity(a -> {
+                root.setLayoutParams(new FrameLayout.LayoutParams(px(390), px(844)));
+                layout(root);
+            });
+            for (int i = 0; i < A6.length; ++i) {
+                final int step = i, branch = A6[i][0], op = A6[i][1];
+                // Hold the actual decoded job before ticking this request.
+                // Never block the main looper while waiting for a callback.
+                if (op == 1 || op == 2) {
+                    int index = op == 2 ? 2 : branch == 2 || branch == 10 ? 0 : 1;
+                    app.onActivity(a -> {
+                        Replay h = session[0];
+                        if (op == 1) owner[0] = h.field(0);
+                        if (op == 2 && branch == 4) assertNotEquals(jobs[0].tag, h.field(0).tag);
+                        startDecode(h, op + 4, index);
+                        assertNull(h.stagedImage);
+                        candidate[0] = null;
+                    });
+                    jobs[op-1] = awaitDecode(session[0], index == 0 ? 0 : index == 1 ? 64 : 88);
+                }
+                if (op == 8) {
+                    app.onActivity(a -> {
+                        Replay other = session[1] = raceArticle(null);
+                        assertTrue(other.flush());
+                        assertNotEquals(session[0].generation, other.generation);
+                        assertEquals(session[0].field(0).tag, other.field(0).tag);
+                        startDecode(other, 5, 1);
+                        assertTrue(other.flush());
+                    });
+                    jobs[2] = awaitDecode(session[1], 64);
+                }
+                app.onActivity(a -> {
+                    if (op == 0) session[0] = raceArticle(null);
+                    if (op == 9) {
+                        session[1] = session[0];
+                        session[0] = raceArticle(session[1]);
+                    }
+                    Replay h = session[0];
+                    h.calls = 0;
+                    h.reject = op == 12;
+                    int before = h.uiDeliveries;
+                    switch (op) {
+                    case 0: case 1: case 2: case 9: case 13: break;
+                    case 3: case 12: case 4: {
+                        int k = op == 4 ? 1 : 0;
+                        Replay.Decode job = jobs[k];
+                        if (op == 3 && branch == 6) {
+                            assertFalse(h.picture(job.generation, h.field(0).tag, 6, true, 80, 64));
+                            h.delivery = job;
+                            h.publishImage();
+                            assertEquals(before, h.uiDeliveries);
+                            session[1].delivery = job;
+                            session[1].publishImage();
+                            assertNull(session[1].stagedImage);
+                            assertFalse(session[1].pending);
+                        } else {
+                            h.delivery = job;
+                            h.publishImage();
+                        }
+                        assertNull(job.pixels);
+                        jobs[k] = null;
+                        break;
+                    }
+                    case 5: h.viewport().scrollTo(0, px(861)); break;
+                    case 6: case 7: assertTrue(h.business(op == 6 ? 19 : 130)); break;
+                    case 8: {
+                        Replay other = session[1];
+                        h.delivery = jobs[2];
+                        h.publishImage();
+                        assertEquals(5, other.read(46));
+                        EditorColumn prior = other.editors;
+                        Field[] rows = fields(prior);
+                        DocumentToolbar bar = other.toolbar;
+                        other.stop();
+                        released(bar);
+                        released(other, prior, rows);
+                        other.delivery = jobs[2];
+                        other.publishImage();
+                        assertNull(jobs[2].pixels);
+                        jobs[2] = null;
+                        session[1] = null;
+                        break;
+                    }
+                    case 10: case 11:
+                        assertTrue(h.documentInput(op == 10 ? DocumentToolbar.BACKGROUND : DocumentToolbar.FOREGROUND));
+                        break;
+                    case 14: assertTrue(h.business(129)); break;
+                    case 15: case 16:
+                        if (op == 15) assertEquals(1, h.read(30));
+                        close(h);
+                        if (op == 16) {
+                            h.delivery = jobs[0];
+                            h.publishImage();
+                            assertNull(jobs[0].pixels);
+                            jobs[0] = null;
+                        }
+                        for (Replay.Decode job : jobs) assertNull(job);
+                        assertNull(h.delivery);
+                        assertNull(h.illustration);
+                        assertNull(h.shownImage);
+                        assertNull(h.stagedImage);
+                        assertFalse(h.pending);
+                        assertEquals(0, h.calls);
+                        assertEquals(before, h.uiDeliveries);
+                        candidate[0] = null;
+                        owner[0] = null;
+                        session[0] = session[1] = null;
+                        Log.i("Basis", "Adaptive A6 step=" + step + " case=" + branch + " clean=1");
+                        return;
+                    default: fail("unknown image race action");
+                    }
+                    int accepted = h.uiDeliveries - before;
+                    if (accepted != 0) {
+                        assertEquals(1, accepted);
+                        candidate[0] = h.stagedImage;
+                        assertEquals(op == 4 ? 88 : 64, h.stagedImage.getHeight());
+                    }
+                    assertEquals(h.backgroundDecodes, h.uiDeliveries);
+                    assertEquals(!h.reject, h.flush());
+                    layout(root);
+                    if (op == 5) {
+                        assertTrue(h.editors.reuses > 0 && owner[0].key > 1);
+                        assertNotEquals(jobs[0].tag, owner[0].tag);
+                    }
+                    if (op == 10 || op == 11) {
+                        assertSame(owner[0], h.field(0));
+                        assertEquals(jobs[0].tag, owner[0].tag);
+                    }
+                    assertEquals(h.reject, h.stagedImage != null);
+                    if (h.reject) assertSame(candidate[0], h.stagedImage);
+                    assertEquals(h.imageToken != 0, h.shownImage != null);
+                    int height = h.illustration == null ? 0 : h.illustration.getHeight()/2;
+                    if (h.illustration != null) {
+                        assertEquals(px(80), h.illustration.getWidth());
+                        assertEquals(px(height), h.illustration.getHeight());
+                        if (h.shownImage != null) {
+                            assertEquals(h.imageToken == 5 ? 64 : 88, height);
+                            assertSame(candidate[0], h.shownImage);
+                            assertSame(h.shownImage, ((android.graphics.drawable.BitmapDrawable)
+                                    h.illustration.getDrawable()).getBitmap());
+                            assertEquals(height == 64 ? Color.RED : Color.BLUE, h.shownImage.getPixel(20,20));
+                        } else assertEquals(40, height);
+                    }
+                    Field[] rows = fields(h.editors);
+                    int first = rows.length == 0 ? 0 : rows[0].key;
+                    for (int j = 0; j < rows.length; ++j) {
+                        Field field = rows[j];
+                        assertEquals(first + j, field.key);
+                        assertEquals("行" + field.key + "·5", field.getText().toString());
+                        int y = (field.key - (op == 6 ? 2 : 1))*48 + (first == 17 ? 40 : height);
+                        assertEquals(px(y), field.getTop());
+                        assertEquals(px(48), field.getHeight());
+                    }
+                    int held = 0;
+                    for (Replay.Decode job : jobs) if (job != null) held++;
+                    int[] work = {1,2,3,44,45,4,5,6,7,8,9,18,19,24,25,26,27,11,12,13,14,15,16};
+                    for (int j = 0; j < work.length; ++j) work[j] = h.read(work[j]);
+                    Log.i("Basis", "Adaptive A6 step=" + step + " case=" + branch
+                            + " image=" + h.read(46) + "," + h.read(47) + "," + h.imageToken + "," + height
+                            + "," + (h.illustration == null ? 0 : 1) + " delivery=" + accepted + "," + held
+                            + " rows=" + first + "," + rows.length + "," + Math.round(h.viewport().getScrollY()/density)
+                            + " base=" + h.commits + " calls=" + h.calls + " work=" + numbers(work)
+                            + " native=" + h.editors.measures + "," + h.editors.layouts + "," + h.editors.decisions);
+                });
+            }
+        });
+    }
+
     @Test public void articlePictures() {
         scenario(app -> {
             Replay[] session = new Replay[1];

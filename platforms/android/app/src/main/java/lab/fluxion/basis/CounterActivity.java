@@ -537,9 +537,13 @@ public final class CounterActivity extends Activity {
         }
 
         void deliverPicture(Decode job) {
-            if (Looper.myLooper() != Looper.getMainLooper() || job.owner.get() != this || generation == 0)
+            if (Looper.myLooper() != Looper.getMainLooper() || job.owner.get() != this)
                 return;
+            // The Thread object can outlive delivery. Transfer or drop its
+            // pixel reference even on cancellation or a detached receiver.
             Bitmap bitmap = job.pixels;
+            job.pixels = null;
+            if (generation == 0) return;
             if (!picture(job.generation, job.tag, job.request, true, bitmap == null ? 0 : bitmap.getWidth(),
                     bitmap == null ? 0 : bitmap.getHeight())) return;
             if (job.background) backgroundDecodes++;

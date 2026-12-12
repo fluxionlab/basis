@@ -3,6 +3,7 @@
 /// returns (width, height, baseline) in logical units.
 pub struct Memory {
   priv app : App
+  priv receiver : Ref[Unit]
   priv editors : Map[Int32, MemoryEditor]
   priv mut offset : Double?
   priv mut last_scroll : Int32
@@ -57,6 +58,7 @@ pub fn Memory::new(
 ) -> Memory {
   {
     app,
+    receiver: Ref(()),
     editors: {},
     offset: None,
     last_scroll: 0,

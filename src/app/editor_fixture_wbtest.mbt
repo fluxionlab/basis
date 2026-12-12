@@ -198,6 +198,7 @@ fn editor_fixture_action(app : App, action : Int32) -> Bool {
         { key: 72, text: "H", },
       ])
     16 => items.clear()
+    130 => items.unshift({ key: 1, text: "行1·5", })
     129 => {
       items.clear()
       return app.dismiss_toolbar()

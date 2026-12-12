@@ -26,7 +26,7 @@ for path in Path(folder).rglob('TEST-*.xml'):
         found.append((case.get('classname'), case.get('name')))
 print(f'{kind} discovered: {found}')
 if kind == 'editorTest':
-    for name in ['WindowTest.adaptiveWindow', 'WindowTest.documentToolbar', 'WindowTest.articleTitle', 'WindowTest.articleDraws', 'WindowTest.articlePictures', 'WindowTest.articleCoalescedClear', 'WindowTest.articleSourceRecovery', 'WindowTest.articleStagedRelease', 'WindowTest.systemFontScale', 'EditorTest.registration']:
+    for name in ['WindowTest.adaptiveWindow', 'WindowTest.documentToolbar', 'WindowTest.articleTitle', 'WindowTest.articleDraws', 'WindowTest.articlePictures', 'WindowTest.articleRaces', 'WindowTest.articleCoalescedClear', 'WindowTest.articleSourceRecovery', 'WindowTest.articleStagedRelease', 'WindowTest.systemFontScale', 'EditorTest.registration']:
         if tuple(('lab.fluxion.basis.' + name).rsplit('.', 1)) not in expected:
             sys.exit(f'missing adaptive test {name}')
 minimum = {"test": 4, "androidTest": 6, "editorTest": 13}

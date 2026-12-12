@@ -50,10 +50,11 @@ def population(source, log):
                             'A5 picture releases when header alone leaves or the root closes',
                             'A5 refused source cannot swallow an accepted illustration',
                             'A5 refused source retains header effects even if decoding fails',
+                            'A6 out of order, reuse, cancellation and late delivery',
                             'invalid insets, coalesced focus and geometry-only shifts']:
             fail(f'MoonBit observations {tests}', True)
     elif source == 'ios':
-        tests = ['EditorTests/test' + case for case in ('WindowSafeArea', 'AdaptiveWindow', 'Registration', 'DocumentToolbar', 'DocumentAppearanceAndActivation', 'ArticleTitle', 'ArticleDraws', 'ArticlePictures', 'ArticleCoalescedClear', 'ArticleSourceRecovery', 'ArticleStagedRelease', 'SystemFontScale')]
+        tests = ['EditorTests/test' + case for case in ('WindowSafeArea', 'AdaptiveWindow', 'Registration', 'DocumentToolbar', 'DocumentAppearanceAndActivation', 'ArticleTitle', 'ArticleDraws', 'ArticlePictures', 'ArticleRaces', 'ArticleCoalescedClear', 'ArticleSourceRecovery', 'ArticleStagedRelease', 'SystemFontScale')]
         if any(log.count(f"('{name}', 'Passed')") != 1 for name in tests):
             fail(f'missing XCTest {tests}', True)
         docked = re.findall(r'^Docked keyboard bottom=([\d.]+) shown=([\d.]+) guide=([\d.]+) restored=([\d.]+) focus=(\d+)$', log, re.M)
@@ -72,7 +73,7 @@ def population(source, log):
             fail('missing editor resize export', True)
     elif source == 'android':
         # check-android-results.py also requires both in the device XML.
-        tests = ['WindowTest.adaptiveWindow', 'WindowTest.documentToolbar', 'WindowTest.articleTitle', 'WindowTest.articleDraws', 'WindowTest.articlePictures', 'WindowTest.articleCoalescedClear', 'WindowTest.articleSourceRecovery', 'WindowTest.articleStagedRelease', 'WindowTest.systemFontScale', 'EditorTest.registration']
+        tests = ['WindowTest.adaptiveWindow', 'WindowTest.documentToolbar', 'WindowTest.articleTitle', 'WindowTest.articleDraws', 'WindowTest.articlePictures', 'WindowTest.articleRaces', 'WindowTest.articleCoalescedClear', 'WindowTest.articleSourceRecovery', 'WindowTest.articleStagedRelease', 'WindowTest.systemFontScale', 'EditorTest.registration']
     else:
         fail(f'unclassified host {source}', True)
     print('K1 required', source, tests)
@@ -507,10 +508,152 @@ def check_pictures(source, log):
     print(f'K3 A5 {source} passed={len(records)} failed=0 unknown=0 steps=0..15,close')
 
 
+# Each branch starts on a fresh article. A and B are two independent
+# outstanding callbacks, even after the current request has been cancelled.
+races = []
+for case, actions in enumerate(((2,4,3), (2,4,3), (5,3), (6,7,2,3,4),
+                               (8,3), (9,2,3,4), (10,11,12,13), (12,2,4),
+                               (14,3), (16,)), 1):
+    tail = (13,14,15) if case < 9 else (13,15) if case == 9 else ()
+    races.extend((case, op) for op in (0,1) + actions + tail)
+
+
+def race_reference():
+    for step, (case, op) in enumerate(races):
+        prefix = f'Adaptive A6 step={step} case={case} '
+        fresh = op in (0, 9)
+        if op == 0:
+            pending = wanted = height = held = signals = solves = hits = misses = 0
+            boxes = commands = size = splices = 0
+            reads = 2  # initial title + action
+            logical = []
+            items = list(range(1, 33))
+        if fresh:
+            shown = old_height = offset = base = layouts = pending = 0
+            old = []
+        if op in (15, 16):
+            assert held == int(op == 16)
+            yield prefix + 'clean=1', None, False
+            continue
+
+        accepted = 0
+        prior_height = height
+        prior_offset = offset
+        if op in (1, 2):
+            pending, wanted, height = op+4, 0, 40
+            held += 1
+        elif op in (3, 4, 12):
+            held -= 1
+            request = 6 if op == 4 else 5
+            if request == pending:
+                wanted, height = request, 88 if request == 6 else 64
+                accepted, pending = 1, 0
+        elif op == 5:
+            # The first binding and its request leave the confirmed window.
+            prior_offset = offset = 32*48 + height - 715
+            pending = 0
+        elif op == 6:
+            items.pop(0)
+            pending = height = 0
+        elif op == 7:
+            items.insert(0, 1)
+        elif op == 14:
+            items.clear()
+            pending = wanted = height = 0
+        splices += int(op in (6, 7))
+        signals += accepted + int(op in (1,2,5,10,11))
+        # The same-key insertion keeps row 2 at the top. Its anchor moves
+        # with the picture even while the first row is only prefetched.
+        offset = (48+height if case == 4 and items and (op == 7 or prior_offset)
+                  else prior_offset if items else 0)
+        visible = [i for i, key in enumerate(items)
+                   if (i+1)*48 + height > offset and (0 if key == 1 else i*48 + height) < offset+715]
+        keys = items[max(0,visible[0]-1):visible[-1]+2] if items else []
+        live, n = int(bool(items)), len(keys)
+        bound = int(height > 0 and 1 in keys)
+        if fresh or keys != logical or height != prior_height:
+            # Cache probes for these fixed layout transitions. Count the
+            # logical tree separately from any refused display transaction.
+            if op == 0: delta = (0,24)
+            elif op == 9: delta = (19,5)
+            elif op == 14: delta = (0,1)
+            elif op == 5: delta = (1,19)
+            elif op == 7: delta = (18,3)
+            elif n == 17: delta = (19,3)
+            elif n == 15 or op == 6: delta = (16,4)
+            elif prior_height == 64: delta = (16,5)
+            else: delta = (18,3)
+            solves += 1
+            hits += delta[0]
+            misses += delta[1]
+            reads += len(set(keys)-set(logical))
+            logical = keys
+
+        insert = set(keys)-set(old)
+        order = keys != old
+        image = int(height != old_height or bound != (old_height > 0 and 1 in old))
+        update = n+1 if fresh or height != old_height or op in (6,7,14) else len(insert)
+        correction = int(fresh or prior_offset != offset)
+        calls = int(order or image or update or correction)
+        if calls:
+            commands += int(fresh or not live) + order + image + update + correction + len(insert)
+            size += 32 + (64 if fresh else 16 if not live else 0) + 8*order*(n+1)
+            size += image*(40 if height else 16) + 64*update + 24*correction
+            size += sum((47 + len(f'行{k}·5')*2) & ~7 for k in insert)
+            if op != 12:
+                layouts += update
+                boxes += update + 3*fresh + bound*image
+                base += 1
+                old, shown, old_height = keys, wanted, height
+        displayed = int(old_height > 0 and 1 in old)
+        work = [signals, reads, 1, 1, 1, solves, hits, misses, boxes, commands, size,
+                splices+int(not live), 0, splices, 0, 0, int(not live),
+                7+3*n+10*live+bound, 1+n+3*live, 1+n+4*live,
+                1+n+6*live+bound, 0, 0]
+        row = (prefix + f'image={pending},{wanted},{shown},{old_height*displayed},{displayed} '
+               f'delivery={accepted},{held} rows={old[0] if old else 0},{len(old)},{offset} '
+               f'base={base} calls={calls} work={",".join(map(str, work))}')
+        yield row, layouts, bool(calls and op != 12)
+
+
+def check_races(source, log):
+    def reject(why, unknown=False):
+        sys.exit(f'K3 A6 passed=0 failed={int(not unknown)} unknown={int(unknown)} {why}')
+
+    data = Path('src/app/adaptive_wbtest.mbt').read_text()
+    tables = re.findall(r'^let a6 : [^=]+ = (\[[^\]]*\])', data, re.M)
+    if len(tables) != 1 or ast.literal_eval(tables[0]) != races:
+        reject('missing or changed A6 input', True)
+    rows = [s for s in log.splitlines() if s.startswith('Adaptive A6 ')]
+    if len(rows) != len(races):
+        reject('incomplete A6', True)
+    previous = None
+    for (case, op), row, (expected, layouts, applied) in zip(races, rows, race_reference()):
+        if layouts is None:
+            if row != expected:
+                reject(f'wrong A6 exit {row}')
+            continue
+        match = re.fullmatch(r'(.+) native=(\d+),(\d+),(\d+)', row)
+        if not match:
+            reject(f'unknown A6 record {row}', True)
+        if match[1] != expected:
+            reject(f'wrong A6 frame {row} expected {expected}')
+        native = tuple(map(int, match.groups()[1:]))
+        if source in ('moon', 'c11'):
+            if native != (0, layouts, 0):
+                reject(f'wrong A6 host work {row}')
+        elif (native[1] < 16 or native[2] or (source == 'android' and native[0] < 16)
+              or (op not in (0, 9) and any(x < y for x, y in zip(native, previous)))
+              or (not applied and native != previous)):
+            reject(f'wrong A6 native work {row}')
+        previous = native
+    print(f'K3 A6 {source} passed={len(rows)} failed=0 unknown=0 cases=1..10 steps=0..{len(rows)-1}')
+
+
 def check(source, log):
     population(source, log)
     records = [s for s in log.splitlines() if s.startswith('Adaptive A1 ')]
-    if any(line.startswith('Adaptive ') and not line.startswith(('Adaptive A1 ', 'Adaptive A2 ', 'Adaptive A3 ', 'Adaptive A4 ', 'Adaptive A5 '))
+    if any(line.startswith('Adaptive ') and not line.startswith(('Adaptive A1 ', 'Adaptive A2 ', 'Adaptive A3 ', 'Adaptive A4 ', 'Adaptive A5 ', 'Adaptive A6 '))
            for line in log.splitlines()):
         fail('missing or extra adaptive group', True)
     if len(records) != len(inputs)+1 or records[-1] != 'Adaptive A1 clean=1':
@@ -537,6 +680,7 @@ def check(source, log):
     check_article(source, log)
     check_draws(source, log)
     check_pictures(source, log)
+    check_races(source, log)
 
 
 if __name__ == '__main__':

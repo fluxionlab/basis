@@ -1152,3 +1152,230 @@ test "A5 refused source retains header effects even if decoding fails" {
   assert_eq(app.stat(43), 1)
   assert_true(h.close() && h.is_drained())
 }
+
+///|
+/// (branch, action). 0 mount, 1/2 request A/B, 3/4 deliver A/B,
+/// 5 scroll to end, 6/7 remove/restore first row, 8 foreign completion,
+/// 9 reconnect, 10/11 background/foreground, 12 refuse A, 13 idle/retry,
+/// 14 remove all locally, 15 close, 16 close then deliver failure.
+/// A uses truncated data on branches 2 and 10.
+let a6 : Array[(Int32, Int32)] = [
+  (1, 0),
+  (1, 1),
+  (1, 2),
+  (1, 4),
+  (1, 3),
+  (1, 13),
+  (1, 14),
+  (1, 15),
+  (2, 0),
+  (2, 1),
+  (2, 2),
+  (2, 4),
+  (2, 3),
+  (2, 13),
+  (2, 14),
+  (2, 15),
+  (3, 0),
+  (3, 1),
+  (3, 5),
+  (3, 3),
+  (3, 13),
+  (3, 14),
+  (3, 15),
+  (4, 0),
+  (4, 1),
+  (4, 6),
+  (4, 7),
+  (4, 2),
+  (4, 3),
+  (4, 4),
+  (4, 13),
+  (4, 14),
+  (4, 15),
+  (5, 0),
+  (5, 1),
+  (5, 8),
+  (5, 3),
+  (5, 13),
+  (5, 14),
+  (5, 15),
+  (6, 0),
+  (6, 1),
+  (6, 9),
+  (6, 2),
+  (6, 3),
+  (6, 4),
+  (6, 13),
+  (6, 14),
+  (6, 15),
+  (7, 0),
+  (7, 1),
+  (7, 10),
+  (7, 11),
+  (7, 12),
+  (7, 13),
+  (7, 13),
+  (7, 14),
+  (7, 15),
+  (8, 0),
+  (8, 1),
+  (8, 12),
+  (8, 2),
+  (8, 4),
+  (8, 13),
+  (8, 14),
+  (8, 15),
+  (9, 0),
+  (9, 1),
+  (9, 14),
+  (9, 3),
+  (9, 13),
+  (9, 15),
+  (10, 0),
+  (10, 1),
+  (10, 16),
+]
+
+///|
+fn race_memory() -> Memory {
+  Memory::new(mount(article, 17, 390, 844, 2).unwrap(), (_, size) => {
+    (4 * size, 1.5 * size, size)
+  })
+}
+
+///|
+test "A6 out of order, reuse, cancellation and late delivery" {
+  let mut h = race_memory()
+  let mut a : ((Memory, Int32, Int32) -> Bool)? = None
+  let mut b : ((Memory, Int32, Int32) -> Bool)? = None
+  let mut owner = None
+  let mut tag = 0
+  for step, (branch, op) in a6 {
+    if op == 0 && step > 0 {
+      h = race_memory()
+    }
+    let app = h.app
+    let seq = app.sequence
+    let mut delivered = false
+    match op {
+      0 => assert_true(app.editor_viewport(390, 844, 2, 0, 47, 0, 34, 0))
+      1 => {
+        let row = h.editor_at(0).unwrap()
+        tag = row.tag
+        owner = Some(row)
+        a = h.request_picture(tag, 5)
+        assert_true(a is Some(_))
+      }
+      2 => {
+        let next = h.editor_at(0).unwrap()
+        assert_eq(next.key, 1)
+        if branch == 4 {
+          assert_not_eq(next.tag, tag)
+        }
+        b = h.request_picture(next.tag, 6)
+        assert_true(b is Some(_))
+      }
+      3 | 12 => {
+        let send = a.unwrap()
+        delivered = if branch == 2 { send(h, 0, 0) } else { send(h, 80, 64) }
+        assert_eq(delivered, op == 12 || branch == 5)
+        assert_false(send(h, 0, 0))
+        a = None
+      }
+      4 => {
+        let send = b.unwrap()
+        delivered = send(h, 80, 88)
+        assert_true(delivered && !send(h, 80, 88))
+        b = None
+      }
+      5 => assert_true(h.edit(Scroll(861)))
+      6 => assert_true(editor_fixture_action(app, 19))
+      7 => assert_true(editor_fixture_action(app, 130))
+      8 => {
+        let other = race_memory()
+        assert_true(other.tick())
+        assert_eq(other.editor_at(0).unwrap().tag, tag)
+        let wrong = other.request_picture(tag, 5).unwrap()
+        assert_true(other.tick())
+        assert_false(wrong(h, 80, 64))
+        assert_eq(other.app.stat(46), 5)
+        assert_true(other.close() && other.is_drained())
+      }
+      9 => {
+        let previous = h
+        h = h.reconnect(18, 390, 844, 2).unwrap()
+        assert_true(previous.is_drained())
+        assert_true(app.editor_viewport(390, 844, 2, 0, 47, 0, 34, 0))
+      }
+      10 => assert_true(h.edit(Background))
+      11 => assert_true(h.edit(Foreground))
+      13 => ()
+      14 => assert_true(editor_fixture_action(app, 129))
+      15 | 16 => {
+        if op == 15 {
+          assert_true(
+            h.order.is_empty() &&
+            h.picture is None &&
+            h.pool.is_empty() &&
+            app.stat(30) == 1,
+          )
+        }
+        assert_true(h.close() && h.is_drained())
+        if op == 16 {
+          let send = a.unwrap()
+          assert_false(send(h, 0, 0))
+          a = None
+        }
+        assert_true(a is None && b is None && h.is_drained())
+        owner = None
+        println("Adaptive A6 step=\{step} case=\{branch} clean=1")
+        continue
+      }
+      _ => fail("unknown image race action")
+    }
+    if op == 3 || op == 4 || op == 8 || op == 12 {
+      assert_eq(app.sequence, seq + (if delivered { 1 } else { 0 }))
+    }
+    let calls = Ref(0)
+    let ok = app.flush(h, bytes => {
+      calls.val += 1
+      h.apply(bytes, accept=() => op != 12)
+    })
+    assert_eq(ok, op != 12)
+    assert_true(h.base == app.base && calls.val <= 1)
+    if op == 5 {
+      assert_true(
+        h.editor_reused > 0 && owner.unwrap().key > 1 && !h.order.contains(tag),
+      )
+    }
+    if op == 10 || op == 11 {
+      assert_true(physical_equal(h.editor_at(0).unwrap(), owner.unwrap()))
+    }
+    let bound = if h.picture is Some(p) && p.tag > 0 { 1 } else { 0 }
+    let token = h.picture.map(p => p.token).unwrap_or(0)
+    let height = if bound == 1 { h.picture.unwrap().height } else { 0.0 }
+    let first = h.editor_at(0).map(r => r.key).unwrap_or(0)
+    for i, id in h.order {
+      let row = h.editors[id]
+      assert_eq(row.key, first + i)
+      assert_eq(row.edit.text, "行\{row.key}·5")
+      let y = (row.key - (if branch == 4 && op == 6 { 2 } else { 1 })).to_double() *
+        48 +
+        h.picture.map(p => p.height).unwrap_or(0)
+      assert_true(row.rect() == @layout.Rect::new(0, y, 390, 48))
+    }
+    let stats = [
+        1, 2, 3, 44, 45, 4, 5, 6, 7, 8, 9, 18, 19, 24, 25, 26, 27, 11, 12, 13, 14,
+        15, 16,
+      ]
+      .map(field => app.stat(field).to_string())
+      .join(",")
+    let accepted = if delivered { 1 } else { 0 }
+    let held = (if a is Some(_) { 1 } else { 0 }) +
+      (if b is Some(_) { 1 } else { 0 })
+    println(
+      "Adaptive A6 step=\{step} case=\{branch} image=\{app.stat(46)},\{app.stat(47)},\{token},\{height},\{bound} delivery=\{accepted},\{held} rows=\{first},\{h.order.length()},\{h.offset.unwrap()} base=\{h.base} calls=\{calls.val} work=\{stats} native=0,\{h.editor_layouts},0",
+    )
+  }
+}

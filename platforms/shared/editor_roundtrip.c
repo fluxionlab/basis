@@ -1327,6 +1327,162 @@ static void picture_source_recovery(void) {
     puts("A5 refused producer recovery: accepted and refused host retry, anchor and binding verified");
 }
 
+typedef struct {
+    int32_t instance, tag, request;
+    uint32_t generation;
+} Decode;
+
+static void prepare_article(Window *w) {
+    prepare_window(w);
+    w->host.rich = article_measure;
+    w->host.release = article_retire;
+}
+
+static void finish_article(Window *w) {
+    release_controls(w);
+    w->toolbar = (EditorToolbar){0};
+    assert(w->retired == w->measured && !article_collect(w));
+}
+
+static Decode request_image(Window *w, int request) {
+    BasisHost *h = &w->host;
+    int tag = w->order[0]->id.tag;
+    assert(w->order[0]->id.key == 1);
+    assert(editor_picture(h, h->instance, h->generation, tag, EDITOR_REQUEST, request, 0, 0));
+    return (Decode){h->instance, tag, request, h->generation};
+}
+
+static int complete_image(BasisHost *h, Decode job, int height) {
+    assert(job.request);
+    return editor_picture(h, job.instance, job.generation, job.tag, EDITOR_DECODED,
+                          job.request, height ? 80 : 0, height);
+}
+
+static void image_races(void) {
+    Window old, fresh, *w = &old;
+    Decode a = {0}, b = {0};
+    Control *owner = NULL;
+    for (size_t i = 0; i < sizeof a6 / sizeof *a6; ++i) {
+        int branch = a6[i][0], op = a6[i][1], accepted = 0;
+        if (op == 0) {
+            w = &old;
+            *w = (Window){0};
+            prepare_article(w);
+            assert(basis_editor_fixture(0, 7) && basis_open(&w->host, 390, 844, 2));
+        } else if (op == 9) {
+            fresh = (Window){0};
+            prepare_article(&fresh);
+            assert(basis_replace(&old.host, &fresh.host, 390, 844, 2));
+            finish_article(&old);
+            w = &fresh;
+        }
+        BasisHost *h = &w->host;
+        uint32_t seq = h->sequence;
+        w->calls = 0;
+        w->reject = op == 12;
+        switch (op) {
+        case 0: case 9: assert(basis_editor_viewport(h, 390, 844, 2, 0, 47, 0, 34, 0)); break;
+        case 1:
+            a = request_image(w, 5);
+            owner = w->order[0];
+            // Vary each identity independently with the right request.
+            assert(!complete_image(h, (Decode){a.instance+1,a.tag,5,a.generation}, 64));
+            assert(!complete_image(h, (Decode){a.instance,a.tag,5,a.generation-1}, 64));
+            assert(!complete_image(h, (Decode){a.instance,w->order[1]->id.tag,5,a.generation}, 64));
+            assert(h->sequence == seq+1);
+            break;
+        case 2:
+            b = request_image(w, 6);
+            if (branch == 4) assert(b.tag != a.tag);
+            if (branch == 6) {
+                assert(a.instance == b.instance && a.generation != b.generation);
+                assert(!complete_image(h, (Decode){b.instance,b.tag,6,a.generation}, 88));
+            }
+            break;
+        case 3: case 12:
+            accepted = complete_image(h, a, branch == 2 ? 0 : 64);
+            assert(accepted == (branch == 5 || op == 12));
+            assert(!complete_image(h, a, 0));
+            a = (Decode){0};
+            break;
+        case 4:
+            accepted = complete_image(h, b, 88);
+            assert(accepted && !complete_image(h, b, 88));
+            b = (Decode){0};
+            break;
+        case 5: assert(editor_scroll(h, h->generation, 861)); w->offset = 861; break;
+        case 6: case 7: assert(basis_editor_fixture(h->instance, op == 6 ? 19 : 130)); break;
+        case 8: {
+            Window other = {0};
+            prepare_article(&other);
+            assert(basis_editor_fixture(0, 7) && basis_open(&other.host, 390, 844, 2) && basis_tick(&other.host));
+            Decode wrong = request_image(&other, 5);
+            assert(basis_tick(&other.host) && wrong.instance != a.instance && wrong.tag == a.tag);
+            assert(!complete_image(h, wrong, 64));
+            wrong.generation = a.generation;
+            assert(!complete_image(h, wrong, 64));
+            assert(basis_stat(other.host.instance, EDITOR_PENDING_IMAGE) == 5 && basis_close(&other.host));
+            finish_article(&other);
+            break;
+        }
+        case 10: case 11:
+            assert(editor_send(h, h->generation, 0, op == 10 ? EDITOR_BACKGROUND : EDITOR_FOREGROUND, NULL, 0));
+            break;
+        case 13: break;
+        case 14: assert(basis_editor_fixture(h->instance, 129)); break;
+        case 15: case 16:
+            if (op == 15) assert(!w->live && !h->picture.width && basis_stat(h->instance, EDITOR_PARENT_EMPTY));
+            assert(basis_close(h));
+            finish_article(w);
+            if (op == 16) {
+                assert(!complete_image(h, a, 0) && h->sequence == seq && !w->calls);
+                a = (Decode){0};
+            }
+            assert(!a.request && !b.request && !h->picture.width && !h->generation);
+            printf("Adaptive A6 step=%zu case=%d clean=1\n", i, branch);
+            continue;
+        default: abort();
+        }
+        if (op == 3 || op == 4 || op == 8 || op == 12) assert(h->sequence == seq+accepted);
+        assert(basis_tick(h) == !w->reject && w->calls <= 1 && w->live == h->editors.count);
+        if (op == 5) assert(w->reused && owner->id.key > 1 && owner->id.tag != a.tag);
+        if (op == 10 || op == 11) assert(w->order[0] == owner && owner->id.tag == a.tag);
+        EditorPicture p = h->picture;
+        int first = w->live ? w->order[0]->id.key : 0;
+        assert(!p.tag || (first == 1 && w->order[0]->id.tag == p.tag && p.width == 80 && p.y == 0));
+        int projected = basis_stat(h->instance, EDITOR_COUNT);
+        assert(projected == w->live - w->reject);
+        for (int j = 0; j < w->live; ++j) {
+            Control *c = w->order[j];
+            int row = EDITOR_ROW + j*EDITOR_STRIDE;
+            // The refused taller candidate ends at key 15. Its host still
+            // displays 16. A superseding request re-enters that prefetch
+            // slot with the same control/tag and a new logical owner.
+            if (j >= projected) {
+                assert(c->id.key == 16 && basis_stat(h->instance, row) == -1);
+            } else {
+                if (branch == 8 && op == 2 && c->id.key == 16) {
+                    assert(c->identity[EDITOR_TAG] == basis_stat(h->instance, row+EDITOR_TAG));
+                    assert(c->identity[EDITOR_SCOPE_INDEX] != basis_stat(h->instance, row+EDITOR_SCOPE_INDEX) ||
+                           c->identity[EDITOR_SCOPE_GEN] != basis_stat(h->instance, row+EDITOR_SCOPE_GEN));
+                    c->identity[EDITOR_KEY] = 0;
+                }
+                check_control(h, c, row);
+            }
+            assert(c->id.key == first+j && c->box.height == 48 && c->box.width == 390);
+            assert(c->box.y == (c->id.key-1-(op == 6))*48+p.height);
+        }
+        assert(article_collect(w) == (w->live ? 2 : 0));
+        printf("Adaptive A6 step=%zu case=%d image=%d,%d,%d,%.0f,%d delivery=%d,%d rows=%d,%d,%.0f base=%u calls=%d work=",
+               i, branch, basis_stat(h->instance, EDITOR_PENDING_IMAGE), basis_stat(h->instance, EDITOR_WANTED_IMAGE),
+               p.token, p.tag ? p.height : 0, !!p.tag, accepted, !!a.request+!!b.request, first, w->live, w->offset, h->base, w->calls);
+        int fields[] = {1,2,3,44,45,4,5,6,7,8,9,18,19,24,25,26,27,11,12,13,14,15,16};
+        for (size_t j = 0; j < sizeof fields / sizeof *fields; ++j)
+            printf("%s%d", j ? "," : "", basis_stat(h->instance, fields[j]));
+        printf(" native=0,%d,0\n", w->layouts);
+    }
+}
+
 int main(void) {
     for (int path = 0; path < 3; ++path) replay(path);
     adaptive_window();
@@ -1335,6 +1491,7 @@ int main(void) {
     adaptive_draws();
     adaptive_pictures();
     picture_source_recovery();
+    image_races();
     for (int path = 0; path < 10 + (int)(sizeof repair / sizeof *repair); ++path) batch_replay(path);
     Window w = {0};
     w.host.context = &w;

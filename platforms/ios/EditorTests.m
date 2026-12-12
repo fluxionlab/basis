@@ -6,12 +6,14 @@
 #include "editor_replay.h"
 
 @interface CounterController (PictureDelivery)
-- (void)deliverPicture:(void (^)(void))completion;
+- (void)deliverPicture:(id)pixels completion:(void (^)(CounterController *, id))completion;
 @end
 
 @interface FaultEditors : CounterController
-@property(nonatomic, copy) void (^delivery)(void);
+@property(nonatomic, copy) void (^delivery)(CounterController *);
 @property(nonatomic) XCTestExpectation *ready;
+@property(nonatomic) BOOL deliveredOnMain;
+@property(nonatomic) size_t decodedHeight;
 @property(nonatomic) UIEdgeInsets editorSafeArea;
 @property(nonatomic) CGFloat editorKeyboardOverlap;
 @property(nonatomic) BOOL reject;
@@ -22,9 +24,11 @@
 @end
 
 @implementation FaultEditors
-- (void)deliverPicture:(void (^)(void))completion {
-    if (!_ready) { [super deliverPicture:completion]; return; }
-    _delivery = completion;
+- (void)deliverPicture:(id)pixels completion:(void (^)(CounterController *, id))completion {
+    if (!_ready) { [super deliverPicture:pixels completion:completion]; return; }
+    _deliveredOnMain = NSThread.isMainThread;
+    _decodedHeight = pixels ? CGImageGetHeight((__bridge CGImageRef)pixels) : 0;
+    _delivery = ^(CounterController *host) { completion(host, pixels); };
     [_ready fulfill];
 }
 - (int32_t)editorFontScale { return self.controlledFont ?: [super editorFontScale]; }
@@ -442,7 +446,7 @@
     NSData *data = [[NSData alloc] initWithBase64EncodedString:encoded options:0];
     XCTAssertTrue([h loadPicture:data request:5]);
     [self waitForExpectations:@[h.ready] timeout:5];
-    h.delivery();
+    h.delivery(h);
     h.delivery = nil;
     XCTAssertNotNil(h.stagedImage);
     XCTAssertNil(h.illustration);
@@ -465,7 +469,7 @@
         XCTAssertTrue([h loadPicture:data request:4+i]);
         XCTAssertNil(h.stagedImage);
         [self waitForExpectations:@[h.ready] timeout:5];
-        h.delivery();
+        h.delivery(h);
         h.delivery = nil;
         XCTAssertEqual(h.stagedImage.size.height, i == 1 ? 64 : 88);
         XCTAssertNil(h.illustration);
@@ -498,7 +502,7 @@
         h.editors.scrollView.contentOffset = CGPointMake(0, 146);
         XCTAssertTrue([h flush]);
         [self waitForExpectations:@[h.ready] timeout:5];
-        h.delivery();
+        h.delivery(h);
         h.delivery = nil;
         __weak UIImage *decoded = h.stagedImage;
         XCTAssertNotNil(decoded);
@@ -581,7 +585,7 @@
         }
         case 2: case 4:
             XCTAssertNotNil(h.delivery);
-            h.delivery();
+            h.delivery(h);
             h.delivery = nil;
             XCTAssertEqual(h.stagedImage.size.height, arg);
             break;
@@ -684,6 +688,202 @@
     XCTAssertEqual([h stat:EDITOR_PARENT_EMPTY], 1);
     [self close:h];
     NSLog(@"Adaptive A5 clean=1 worker=%lu ui=%lu", (unsigned long)h.backgroundDecodes, (unsigned long)h.uiDeliveries);
+}
+
+- (ManualPictureFrames *)raceArticle:(ManualPictureFrames *)old {
+    ManualPictureFrames *h = [ManualPictureFrames new];
+    if (!old) {
+        XCTAssertTrue(basis_editor_fixture(0, 7));
+    } else {
+        EditorColumn *column = old.editors;
+        NSArray *fields = column.subviews;
+        XCTAssertTrue([h inheritSession:old]);
+        [self checkReleased:column fields:fields];
+        XCTAssertFalse(old.scheduled || old.generation);
+        XCTAssertNil(old.illustration);
+        XCTAssertNil(old.stagedImage);
+        XCTAssertNil(old.shownImage);
+        XCTAssertEqual(old.measured, old.freed);
+        [old.view removeFromSuperview];
+    }
+    h.controlledFont = 1000;
+    h.view.traitOverrides.displayScale = 2;
+    h.view.traitOverrides.userInterfaceStyle = UIUserInterfaceStyleLight;
+    h.editorSafeArea = UIEdgeInsetsMake(47, 0, 34, 0);
+    h.view.frame = CGRectMake(0, 0, 390, 844);
+    [h beginAppearanceTransition:YES animated:NO];
+    [self.window addSubview:h.view];
+    [h endAppearanceTransition];
+    return h;
+}
+
+- (void)startDecode:(ManualPictureFrames *)h request:(int)request file:(int)index {
+    h.ready = [self expectationWithDescription:@"article decode on main queue"];
+    NSString *encoded = [NSString stringWithUTF8String:picture_png[index]];
+    NSMutableData *data = [[NSMutableData alloc] initWithBase64EncodedString:encoded options:0];
+    XCTAssertTrue([h loadPicture:data request:request]);
+    [data resetBytesInRange:NSMakeRange(0, data.length)];
+    [self waitForExpectations:@[h.ready] timeout:5];
+    h.ready = nil;
+    XCTAssertNotNil(h.delivery);
+    XCTAssertTrue(h.deliveredOnMain);
+    XCTAssertEqual(h.decodedHeight, index == 0 ? 0 : index == 1 ? 64 : 88);
+}
+
+- (void)testArticleRaces {
+    ManualPictureFrames *h = nil, *old = nil;
+    void (^a)(CounterController *) = nil, (^b)(CounterController *) = nil;
+    __weak UIImage *candidate = nil;
+    __weak UIImage *shown = nil;
+    __weak id finished = nil;
+    __weak BasisEditorField *owner = nil;
+    NSInteger tag = 0;
+    for (int step = 0; step < ROWS(a6); ++step) @autoreleasepool {
+        int branch = a6[step][0], op = a6[step][1];
+        XCTAssertNil(finished);
+        h.calls = 0;
+        h.reject = op == 12;
+        NSUInteger before = h.uiDeliveries;
+        switch (op) {
+        case 0: h = [self raceArticle:nil]; break;
+        case 1:
+            owner = h.editors.subviews.firstObject;
+            tag = owner.tag;
+            [self startDecode:h request:5 file:branch == 2 || branch == 10 ? 0 : 1];
+            a = h.delivery;
+            h.delivery = nil;
+            break;
+        case 2:
+            if (branch == 4) XCTAssertNotEqual(h.editors.subviews.firstObject.tag, tag);
+            [self startDecode:h request:6 file:2];
+            b = h.delivery;
+            h.delivery = nil;
+            XCTAssertNil(h.stagedImage);
+            if (branch == 8) XCTAssertNil(candidate);
+            break;
+        case 3: case 12:
+            XCTAssertNotNil(a);
+            if (old) {
+                a(old);
+                XCTAssertFalse(old.uiDeliveries || old.scheduled);
+                XCTAssertNil(old.stagedImage);
+            }
+            a(h);
+            finished = a;
+            a = nil;
+            break;
+        case 4:
+            XCTAssertNotNil(b);
+            b(h);
+            finished = b;
+            b = nil;
+            break;
+        case 5: h.editors.scrollView.contentOffset = CGPointMake(0, 861); break;
+        case 6: case 7: XCTAssertTrue(basis_editor_fixture(h.instance, op == 6 ? 19 : 130)); break;
+        case 8: {
+            ManualPictureFrames *other = [self raceArticle:nil];
+            XCTAssertNotEqual(other.instance, h.instance);
+            XCTAssertEqual(other.editors.subviews.firstObject.tag, tag);
+            [self startDecode:other request:5 file:1];
+            XCTAssertTrue([other flush]);
+            other.delivery(h);
+            finished = other.delivery;
+            other.delivery = nil;
+            XCTAssertEqual([other stat:EDITOR_PENDING_IMAGE], 5);
+            [self close:other];
+            break;
+        }
+        case 9:
+            old = h;
+            h = [self raceArticle:old];
+            break;
+        case 10: case 11:
+            [NSNotificationCenter.defaultCenter postNotificationName:
+                op == 10 ? UISceneWillDeactivateNotification : UISceneDidActivateNotification
+                object:self.window.windowScene];
+            break;
+        case 13: break;
+        case 14: XCTAssertTrue(basis_editor_fixture(h.instance, 129)); break;
+        case 15: case 16:
+            if (op == 15) {
+                XCTAssertEqual([h stat:EDITOR_PARENT_EMPTY], 1);
+                XCTAssertEqual(h.editors.mounts, h.editors.removals);
+                XCTAssertNil(shown);
+            }
+            [self close:h];
+            if (op == 16) {
+                XCTAssertNotNil(a);
+                a(h);
+                finished = a;
+                a = nil;
+            }
+            XCTAssertFalse(a || b || h.delivery || h.calls || h.scheduled);
+            XCTAssertEqual(h.uiDeliveries, before);
+            XCTAssertNil(h.stagedImage);
+            XCTAssertNil(h.shownImage);
+            XCTAssertNil(h.illustration);
+            XCTAssertEqual(h.measured, h.freed);
+            old = h = nil;
+            NSLog(@"Adaptive A6 step=%d case=%d clean=1", step, branch);
+            continue;
+        default: XCTFail(@"unknown image race action");
+        }
+        NSUInteger accepted = h.uiDeliveries - before;
+        XCTAssertEqual(h.backgroundDecodes, h.uiDeliveries);
+        if (accepted) {
+            XCTAssertEqual(accepted, 1);
+            candidate = h.stagedImage;
+            XCTAssertEqual(candidate.size.height, op == 4 ? 88 : 64);
+        }
+        if (op != 0 && op != 9) XCTAssertEqual([h flush], !h.reject);
+        [h.view layoutIfNeeded];
+        EditorColumn *column = h.editors;
+        if (op == 5) {
+            XCTAssertGreaterThan(column.reuses, 0u);
+            XCTAssertGreaterThan(owner.key, 1);
+            XCTAssertNotEqual(owner.tag, tag);
+        }
+        if (op == 10 || op == 11) {
+            XCTAssertEqual(column.subviews.firstObject, owner);
+            XCTAssertEqual(owner.tag, tag);
+        }
+        XCTAssertEqual(h.reject, h.stagedImage != nil);
+        if (h.reject) XCTAssertEqual(h.stagedImage, candidate);
+        UIImageView *image = h.illustration;
+        CGFloat height = image.bounds.size.height;
+        XCTAssertEqual(image.image, h.shownImage);
+        XCTAssertEqual(h.imageToken != 0, h.shownImage != nil);
+        if (h.imageToken) {
+            XCTAssertEqual(h.shownImage, candidate);
+            XCTAssertEqual(height, h.imageToken == 5 ? 64 : 88);
+            XCTAssertEqual(CGImageGetHeight(h.shownImage.CGImage), height);
+            shown = h.shownImage;
+        } else if (image) {
+            XCTAssertEqual(height, 40);
+        }
+        if (image) {
+            XCTAssertEqual(image.superview, column.scrollView);
+            XCTAssertTrue(CGRectEqualToRect(image.frame, CGRectMake(0, 0, 80, height)));
+            XCTAssertEqual(image.isAccessibilityElement, CGRectIntersectsRect(image.frame, column.scrollView.bounds));
+        }
+        int first = ((BasisEditorField *)column.subviews.firstObject).key;
+        int key = first;
+        for (BasisEditorField *field in column.subviews) {
+            XCTAssertEqual(field.key, key++);
+            XCTAssertEqualObjects(field.text, ([NSString stringWithFormat:@"行%d·5", field.key]));
+            CGFloat y = (field.key-1-(op == 6))*48 + (first == 17 ? 40 : height);
+            XCTAssertTrue(CGRectEqualToRect(field.frame, CGRectMake(0, y, 390, 48)));
+        }
+        int fields[] = {1,2,3,44,45,4,5,6,7,8,9,18,19,24,25,26,27,11,12,13,14,15,16};
+        NSMutableArray *work = [NSMutableArray array];
+        for (int j = 0; j < ROWS(fields); ++j) [work addObject:@([h stat:fields[j]])];
+        NSLog(@"Adaptive A6 step=%d case=%d image=%d,%d,%d,%.0f,%d delivery=%lu,%d rows=%d,%lu,%.0f base=%lu calls=%d work=%@ native=%lu,%lu,%lu",
+              step, branch, [h stat:EDITOR_PENDING_IMAGE], [h stat:EDITOR_WANTED_IMAGE], h.imageToken,
+              height, image != nil, (unsigned long)accepted, !!a + !!b, first, (unsigned long)column.subviews.count,
+              column.scrollView.contentOffset.y, (unsigned long)h.commits, h.calls, [work componentsJoinedByString:@","],
+              (unsigned long)column.nativeMeasures, (unsigned long)column.layouts, (unsigned long)column.decisions);
+    }
+    XCTAssertNil(finished);
 }
 
 - (void)testArticleDraws {

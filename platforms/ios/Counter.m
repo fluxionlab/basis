@@ -435,7 +435,9 @@ static int apply(void *context, const BasisBatch *batch) {
 // The worker captures a copy of the file and scalar identity only. Marshal
 // the independently decoded pixels back to the owning main queue before
 // consulting the host. A detached or replaced controller may be gone.
-- (void)deliverPicture:(void (^)(void))completion { completion(); }
+- (void)deliverPicture:(id)pixels completion:(void (^)(CounterController *, id))completion {
+    completion(self, pixels);
+}
 
 - (void)discardCandidate {
     _stagedImage = nil;
@@ -465,10 +467,9 @@ static int apply(void *context, const BasisBatch *batch) {
             CFRelease(source);
         }
         dispatch_async(dispatch_get_main_queue(), ^{
-            [owner deliverPicture:^{
-                CounterController *host = owner;
+            [owner deliverPicture:pixels completion:^(CounterController *host, id decoded) {
                 if (!host || !NSThread.isMainThread || !host->_opened) return;
-                CGImageRef cg = (__bridge CGImageRef)pixels;
+                CGImageRef cg = (__bridge CGImageRef)decoded;
                 size_t w = cg ? CGImageGetWidth(cg) : 0, h = cg ? CGImageGetHeight(cg) : 0;
                 if (w > 16384 || h > 16384) w = h = 0;
                 if (!editor_picture(&host->_host, instance, generation, tag,

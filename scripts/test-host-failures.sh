@@ -65,6 +65,21 @@ fi
 # Exercise the classifier on actual replay output and each structural source.
 moon test --target native ./src/app > observed.txt
 moon test --target native ./src/app/adaptive_wbtest.mbt -v > adaptive.txt
+sed '/A6 out of order/d' adaptive.txt > incomplete.txt
+expect_failure 'image race missing moon test' 1 'MoonBit observations' \
+    python3 scripts/check-adaptive.py moon incomplete.txt
+sed '/^Adaptive A6 step=4 /s/image=0,6,6,88/image=0,5,5,64/' adaptive.txt > incomplete.txt
+expect_failure 'image race late success changed B' 1 'wrong A6 frame' \
+    python3 scripts/check-adaptive.py moon incomplete.txt
+sed '/^Adaptive A6 step=12 /s/delivery=0,0/delivery=1,0/' adaptive.txt > incomplete.txt
+expect_failure 'image race late error accepted' 1 'wrong A6 frame' \
+    python3 scripts/check-adaptive.py moon incomplete.txt
+sed '/^Adaptive A6 step=28 /s/image=6,0,0/image=0,0,0/' adaptive.txt > incomplete.txt
+expect_failure 'image race lost remount request' 1 'wrong A6 frame' \
+    python3 scripts/check-adaptive.py moon incomplete.txt
+sed '/^Adaptive A6 step=69 /d' adaptive.txt > incomplete.txt
+expect_failure 'image race missing unmounted completion' 1 'incomplete A6' \
+    python3 scripts/check-adaptive.py moon incomplete.txt
 sed '/A5 refused source cannot swallow/d' adaptive.txt > incomplete.txt
 expect_failure 'picture missing moon source recovery' 1 'MoonBit observations' \
     python3 scripts/check-adaptive.py moon incomplete.txt
@@ -108,6 +123,24 @@ expect_failure 'article draw recomputed on tint' 1 'wrong A4 work' \
 # Keep its symbol check enabled inside the isolated source fixture too.
 mkdir -p _build/hosts/editor
 cp ../hosts/editor/generated.o _build/hosts/editor/
+sed '/^Adaptive A6 step=19 /s/rows=17/rows=1/' ../hosts/editor/roundtrip.txt > incomplete.txt
+expect_failure 'image race reused binding changed' 1 'wrong A6 frame' \
+    python3 scripts/check-adaptive.py c11 incomplete.txt
+sed '/^Adaptive A6 step=35 /s/delivery=0,1/delivery=1,1/' ../hosts/editor/roundtrip.txt > incomplete.txt
+expect_failure 'image race foreign instance' 1 'wrong A6 frame' \
+    python3 scripts/check-adaptive.py c11 incomplete.txt
+sed '/^Adaptive A6 step=44 /s/delivery=0,1/delivery=1,1/' ../hosts/editor/roundtrip.txt > incomplete.txt
+expect_failure 'image race old generation' 1 'wrong A6 frame' \
+    python3 scripts/check-adaptive.py c11 incomplete.txt
+sed '/^Adaptive A6 step=53 /s/base=2/base=3/' ../hosts/editor/roundtrip.txt > incomplete.txt
+expect_failure 'image race refusal advanced' 1 'wrong A6 frame' \
+    python3 scripts/check-adaptive.py c11 incomplete.txt
+sed '/^Adaptive A6 step=61 /s/image=6,0,0,40/image=6,5,5,64/' ../hosts/editor/roundtrip.txt > incomplete.txt
+expect_failure 'image race superseded retry' 1 'wrong A6 frame' \
+    python3 scripts/check-adaptive.py c11 incomplete.txt
+sed '/^Adaptive A6 step=74 /s/clean=1/clean=0/' ../hosts/editor/roundtrip.txt > incomplete.txt
+expect_failure 'image race unreleased root' 1 'wrong A6 exit' \
+    python3 scripts/check-adaptive.py c11 incomplete.txt
 sed '/^A5 refused producer recovery:/d' ../hosts/editor/roundtrip.txt > incomplete.txt
 expect_failure 'picture missing c11 source recovery' 1 'missing C11 picture source recovery' \
     python3 scripts/check-adaptive.py c11 incomplete.txt
@@ -462,6 +495,18 @@ if [[ $(uname -s) == Darwin ]]; then
     sed '/^BasisWindow mode=2 .*W4Batch n=32 step=6 /s/offset=122 /offset=0 /' "$ios" > incomplete.txt
     expect_failure 'UIKit lost restored offset' 1 'unexpected W4Batch record' \
         python3 scripts/check-editor-coverage.py --ios incomplete.txt
+    sed 's/testArticleRaces/testMissingRaces/g' "$ios" > incomplete.txt
+    expect_failure 'image race missing XCTest' 1 'missing XCTest' \
+        python3 scripts/check-adaptive.py ios incomplete.txt
+    sed '/^Adaptive A6 step=54 /s/calls=1/calls=2/' "$ios" > incomplete.txt
+    expect_failure 'image race duplicate retry' 1 'wrong A6 frame' \
+        python3 scripts/check-adaptive.py ios incomplete.txt
+    sed '/^Adaptive A6 step=69 /s/delivery=0,0/delivery=0,1/' "$ios" > incomplete.txt
+    expect_failure 'image race held after unmount' 1 'wrong A6 frame' \
+        python3 scripts/check-adaptive.py ios incomplete.txt
+    sed '/^Adaptive A6 step=70 /s/native=[0-9,]*/native=0,999,0/' "$ios" > incomplete.txt
+    expect_failure 'image race extra idle layout' 1 'wrong A6 native work' \
+        python3 scripts/check-adaptive.py ios incomplete.txt
     sed 's/testArticleSourceRecovery/testMissingRecovery/g' "$ios" > incomplete.txt
     expect_failure 'picture missing ios source recovery' 1 'missing XCTest' \
         python3 scripts/check-adaptive.py ios incomplete.txt
