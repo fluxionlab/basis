@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 1/3
-cycle: 3/10
+cycle: 4/10
 current-milestone: M-02
 milestones: 1/3
 risks: 3/5
-progress: W2–4完整组数(up): 0, 2, 0, 3 || 0
+progress: W2–4完整组数(up): 0, 2, 0, 3 || 0, 0
 reentries: 0
-next-step: M-02 S3 在内存、C11 和 UIKit 核对 W2 与 W4 结构补丁、尺寸变化、锚点与增量，逐帧独立对照并通过 G
+next-step: M-02 S3 续修 WL-C4-01，确保窗口内外最宽行变化时内容尺寸与全量布局一致，三宿主复验 W2、W4 结构、增量和 G
 ```
 
 # Q-04 可编辑列表窗口化与系统滚动
