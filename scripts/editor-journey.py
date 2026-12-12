@@ -5,7 +5,7 @@ import re
 import sys
 
 tables = re.findall(r'^let (\w+) : [^=]+ = (\[[^\]]*\])', Path('src/app/editor_wbtest.mbt').read_text(), re.M)
-if [name for name, _ in tables] != ['e1', 'e2', 'e4', 'overlap', 'repair', 'e3_samples', 'e3', 'handover', 'w1', 'window_sizes', 'window_edges', 'w2', 'w4_head', 'w4_batch', 'w2_width', 'w2_pixel', 'w3_commit', 'w3_cancel']:
+if [name for name, _ in tables] != ['e1', 'e2', 'e4', 'overlap', 'repair', 'e3_samples', 'e3', 'handover', 'w1', 'window_sizes', 'window_edges', 'w2', 'w4_head', 'w4_batch', 'w2_width', 'w2_pixel', 'w3_commit', 'w3_cancel', 'w3_refusal']:
     raise ValueError('missing or unknown editor input table')
 java = ['package lab.fluxion.basis;', 'final class EditorJourney {']
 for name, literal in tables:

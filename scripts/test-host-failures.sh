@@ -176,6 +176,15 @@ expect_failure 'window restored deleted input' 1 'unexpected W3Cancel record' \
 sed '/^W3Commit n=32 step=10 /s/2:18:0:/2:2:0:/' ../hosts/editor/roundtrip.txt > incomplete.txt
 expect_failure 'C11 stale editor tag on reentry' 1 'unexpected W3Commit record' \
     python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^W3Refusal n=32 step=8 /s@rows=@rows=2:2:96:97:640:-869:4:1:1:-1:-1:0:20320/@' observed.txt > incomplete.txt
+expect_failure 'window retained blurred editor after source refusal' 1 'unexpected W3Refusal record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^W3Refusal n=10000 step=13 /s/:965:96:640:0:/:0:96:640:-965:/' observed.txt > incomplete.txt
+expect_failure 'window stale position after refused scroll' 1 'unexpected W3Refusal record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^W3Refusal n=1000 step=11 /s/2:11:96:97:640:96:4:1:1/2:2:96:97:640:96:99:0:0/' ../hosts/editor/roundtrip.txt > incomplete.txt
+expect_failure 'C11 stale re-entry after source refusal' 1 'unexpected W3Refusal record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
 sed '/^W4Batch n=32 step=3 /s/:30002/:20057/' observed.txt > incomplete.txt
 expect_failure 'window duplicate leaked text' 1 'unexpected W4Batch record' \
     python3 scripts/check-editor-coverage.py incomplete.txt
@@ -228,6 +237,9 @@ if [[ $(uname -s) == Darwin ]]; then
         python3 scripts/check-editor-coverage.py --ios incomplete.txt
     sed '/^BasisWindow mode=2 .*W3Commit n=1000 step=4 /s/:2:2:2:0:2:1:110,105/:2:2:2:0:2:0:110,105/' "$ios" > incomplete.txt
     expect_failure 'UIKit focus lost on move' 1 'unexpected W3Commit record' \
+        python3 scripts/check-editor-coverage.py --ios incomplete.txt
+    sed '/^BasisWindow mode=0 .*W3Refusal n=10000 step=18 /s@rows=2:[^/]*/@rows=@' "$ios" > incomplete.txt
+    expect_failure 'UIKit focus dropped on rejected source retry' 1 'unexpected W3Refusal record' \
         python3 scripts/check-editor-coverage.py --ios incomplete.txt
     sed '/^BasisWindow coast /d' "$ios" > incomplete.txt
     expect_failure 'UIKit missing deceleration' 1 'missing or invalid UIKit deceleration' \

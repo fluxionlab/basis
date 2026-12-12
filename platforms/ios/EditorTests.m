@@ -87,41 +87,50 @@
     [weak addObject:column];
     NSDictionary *prior = @{};
     NSUInteger reuse = 0;
-    BOOL editing = actions == w3_commit || actions == w3_cancel;
+    BOOL editing = actions == w3_commit || actions == w3_cancel || actions == w3_refusal;
     int tag = 0;
     uint32_t generation = 0;
     for (int step = 0; step < count; ++step) {
         int action = actions[step];
-        if (action >= 0 || action == -3) {
-            scroll.contentOffset = CGPointMake(0, action == -3 ? scroll.contentSize.height - 120 : action/2.0);
+        WindowInput input = window_input(action);
+        if (input.duplicate) XCTAssertTrue(basis_editor_fixture(h.instance, 109));
+        if (input.duplicate && input.scroll >= 0 && !input.edit) {
+            BasisEditorField *field = column.subviews[1];
+            XCTAssertEqual(field.key, 2);
+            tag = (int)field.tag;
+        }
+        if (input.edit) {
+            BasisEditorField *target = nil;
+            for (BasisEditorField *field in column.subviews)
+                if (field.key == 2) target = field;
+            XCTAssertNotNil(target);
+            if (input.edit == -4) {
+                tag = (int)target.tag;
+                generation = target.generation;
+                XCTAssertTrue([target becomeFirstResponder]);
+            } else if (input.edit == -8) {
+                XCTAssertTrue([target resignFirstResponder]);
+            } else {
+                int edit = input.edit == -5 ? 2 : (input.edit == -6 ? 4 : 62);
+                XCTAssertTrue([self action:edit host:h original:target]);
+            }
+            XCTAssertTrue(h.scheduled);
+        }
+        if (input.scroll >= 0 || input.scroll == -3) {
+            scroll.contentOffset = CGPointMake(0, input.scroll == -3 ? scroll.contentSize.height - 120 : input.scroll/2.0);
             XCTAssertTrue(h.scheduled);
         } else if (action == -2) {
             EditorValue late = e3_samples[4];
             late.text[0] = 0x65e7;
             if (editing) late.version = 99;
             XCTAssertFalse([h sendSnapshot:&late generation:generation tag:tag]);
-        } else if (action <= -4 && action >= -8) {
-            BasisEditorField *target = nil;
-            for (BasisEditorField *field in column.subviews)
-                if (field.key == 2) target = field;
-            XCTAssertNotNil(target);
-            if (action == -4) {
-                tag = (int)target.tag;
-                generation = target.generation;
-                XCTAssertTrue([target becomeFirstResponder]);
-            } else if (action == -8) {
-                XCTAssertTrue([target resignFirstResponder]);
-            } else {
-                int input = action == -5 ? 2 : (action == -6 ? 4 : 62);
-                XCTAssertTrue([self action:input host:h original:target]);
-            }
-            XCTAssertTrue(h.scheduled);
         } else if (action <= -101) {
             XCTAssertTrue(basis_editor_fixture(h.instance, -action));
         } else {
-            XCTAssertEqual(action, -1);
+            XCTAssertEqual(input.scroll, -1);
         }
-        if (step) XCTAssertEqual([h flush], action != -109);
+        if (step) XCTAssertEqual([h flush], action != -109 && !input.duplicate);
+        if (input.duplicate) XCTAssertTrue(h.scheduled);
         [h.view layoutIfNeeded];
         [column layoutIfNeeded];
         if (actions == w2_width && action == -103)
@@ -178,7 +187,12 @@
                 (long)[self pixels:box.size.height scale:scale], (long)[self pixels:box.size.width scale:scale],
                 (long)[self pixels:onScreen.origin.y scale:scale], text]];
         }
-        XCTAssertEqual(first, [h stat:EDITOR_FIRST]);
+        if (input.duplicate && input.scroll >= 0) {
+            // The scroll moved but the rejected tick published no controls.
+            XCTAssertEqual(first, 0);
+        } else {
+            XCTAssertEqual(first, [h stat:EDITOR_FIRST]);
+        }
         for (BasisEditorField *field in prior.allValues)
             if (![column.subviews containsObject:field]) [self checkDetached:field];
         prior = next;
@@ -221,6 +235,7 @@
             [self windowReplay:n scale:scale weak:weak name:@"W2Pixel" actions:w2_pixel count:ROWS(w2_pixel)];
             [self windowReplay:n scale:scale weak:weak name:@"W3Commit" actions:w3_commit count:ROWS(w3_commit)];
             [self windowReplay:n scale:scale weak:weak name:@"W3Cancel" actions:w3_cancel count:ROWS(w3_cancel)];
+            [self windowReplay:n scale:scale weak:weak name:@"W3Refusal" actions:w3_refusal count:ROWS(w3_refusal)];
             [self windowReplay:n scale:scale weak:weak name:@"W4Head" actions:w4_head count:ROWS(w4_head)];
             [self windowReplay:n scale:scale weak:weak name:@"W4Batch" actions:w4_batch count:ROWS(w4_batch)];
         }

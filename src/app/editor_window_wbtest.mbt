@@ -8,6 +8,7 @@ test "window layout, scrolling, structure, size refresh and incarnation turnover
       ("W2Pixel", w2_pixel),
       ("W3Commit", w3_commit),
       ("W3Cancel", w3_cancel),
+      ("W3Refusal", w3_refusal),
       ("W4Head", w4_head),
       ("W4Batch", w4_batch),
     ] {
@@ -17,7 +18,7 @@ test "window layout, scrolling, structure, size refresh and incarnation turnover
 
 ///|
 fn replay_window(name : String, journey : Array[Int32]) -> Unit raise {
-  let editing = name == "W3Commit" || name == "W3Cancel"
+  let editing = name == "W3Commit" || name == "W3Cancel" || name == "W3Refusal"
   for n in window_sizes {
     let mode = if name == "W2Width" { -n } else { n }
     let app = mount(rt => editor_fixture_root(rt, mode), 17, 320, 120, 2).unwrap()
@@ -34,11 +35,37 @@ fn replay_window(name : String, journey : Array[Int32]) -> Unit raise {
       let updates = window.width_updates
       let before = host.editors.copy()
       let prior = list.rows.copy()
-      if action >= 0 || action == -3 {
-        let value = if action == -3 {
+      let refused = action <= -9 && action >= -12
+      if refused {
+        assert_true(editor_fixture_action(app, 109))
+      }
+      let input = match action {
+        -9 => -8
+        -10 => -6
+        -11 | -12 => 965
+        _ => action
+      }
+      if input >= 0 || input == -3 {
+        if refused {
+          let row = host.editor_at(1).unwrap()
+          assert_eq(row.key, 2)
+          old = row.tag
+          if action == -12 {
+            assert_true(
+              host.edit(
+                Snapshot(old, {
+                  ..row.edit,
+                  version: row.edit.version + 1,
+                  focused: true,
+                }),
+              ),
+            )
+          }
+        }
+        let value = if input == -3 {
           host.column.unwrap().content.height() - 120.0
         } else {
-          action.to_double() / 2
+          input.to_double() / 2
         }
         let event = EditorEvent::Scroll(value)
         let bytes = event.encode(app.generation, app.sequence + 1)
@@ -54,16 +81,24 @@ fn replay_window(name : String, journey : Array[Int32]) -> Unit raise {
         assert_true(old > 0)
         assert_false(
           host.edit(
-            Snapshot(old, { ..b_snapshot(4), text: "旧", version: if editing { 99 } else { 3 }, }),
+            Snapshot(old, {
+              ..b_snapshot(4),
+              text: "旧",
+              version: if editing {
+                99
+              } else {
+                3
+              },
+            }),
           ),
         )
-      } else if action <= -4 && action >= -8 {
+      } else if input <= -4 && input >= -8 {
         let row = list.rows.iter().find_first(r => r.key == 2).unwrap()
         let previous = host.editors[row.tag].edit
         if action == -4 {
           old = row.tag
         }
-        let next = match action {
+        let next = match input {
           -4 => { ..previous, focused: true, }
           -5 => b_snapshot(2)
           -6 => b_snapshot(4)
@@ -114,7 +149,7 @@ fn replay_window(name : String, journey : Array[Int32]) -> Unit raise {
         }
         host.apply(bytes)
       })
-      assert_eq(accepted, action != -109)
+      assert_eq(accepted, action != -109 && !refused)
       assert_true(calls.val <= 1)
       let levels = window.widths.length()
       assert_true(
@@ -128,9 +163,15 @@ fn replay_window(name : String, journey : Array[Int32]) -> Unit raise {
       if name == "W2Width" && action == -103 {
         assert_eq(host.column.unwrap().content.width(), 299.0)
       }
-      if editing && (step == 3 || step == 4 || step == 12) {
+      if editing &&
+        name != "W3Refusal" &&
+        (step == 3 || step == 4 || step == 12) {
         assert_true(host.editors.contains(old))
         assert_true(host.editors[old].edit.focused)
+      }
+      if name == "W3Refusal" && action == -1 && step > 0 {
+        assert_eq(app.stat(40), 11)
+        assert_eq(host.editors.contains(old), step == 5 || step == 18)
       }
       assert_true(editor_fixture_action(app, 90))
       if step == 0 {
@@ -597,4 +638,161 @@ test "off-screen edits follow the accepted source, never a slot" {
     assert_true(editor_fixture_action(app, 90))
     assert_true(host.close() && host.is_drained())
   }
+}
+
+///|
+/// Rejecting any source projection must leave host input available to
+/// project against the last accepted source on the first idle retry.
+test "refused sources cannot swallow focus, blur or a scroll" {
+  for mode in 0..<=3 {
+    for invalid in 0..<=8 {
+      let app = mount(rt => editor_fixture_root(rt, 32), 17, 320, 120, 2).unwrap()
+      let host = Memory::new(app, (_, _) => abort("unexpected measure"))
+      let list = app.editors.unwrap()
+      let source = list.source
+      assert_true(host.tick())
+      let row = list.rows[1]
+      let control = host.editors[row.tag]
+      if mode < 2 {
+        assert_true(host.edit(Snapshot(row.tag, b_snapshot(2))) && host.tick())
+        assert_true(host.edit(Scroll(482.5)) && host.tick())
+      }
+      let duplicate = EditorItem::{ key: 2, text: "", }
+      let original = source.peek_at(3).unwrap()
+      match invalid {
+        0 => ()
+        1 => source.set(3, duplicate)
+        2 => ignore(source.splice(3, 1, inserted=[duplicate]))
+        3 | 4 => {
+          let all = source.peek_array()
+          all[3] = duplicate
+          if invalid == 3 {
+            source.replace_data(all)
+          } else {
+            app.rt.batch(() => {
+              source.clear()
+              source.push_all(all)
+            })
+          }
+        }
+        5 => assert_true(app.editor_branch(Some(duplicate)))
+        6 => source.set(3, { key: 0, text: "", })
+        7 =>
+          source.set(3, { ..original, text: Array::make(257, "a").join(""), })
+        _ => {
+          window_fixture(list).sizes[4] = (0, 48.5)
+          source.set(3, original)
+        }
+      }
+      let active = mode == 1 || mode == 3
+      if mode < 2 {
+        assert_true(
+          host.edit(Snapshot(row.tag, { ..b_snapshot(4), focused: active, })),
+        )
+      } else {
+        if active {
+          assert_true(host.edit(Snapshot(row.tag, b_snapshot(2))))
+        }
+        assert_true(host.edit(Scroll(482.5)))
+      }
+      let before = host.base
+      if invalid > 0 {
+        assert_false(host.tick())
+        assert_eq(host.base, before)
+        assert_eq(list.refused, 1)
+      }
+      assert_true(host.tick())
+      assert_eq(host.editor_offset(), Some(482.5))
+      assert_eq(app.stat(40), 11)
+      let keys = if active {
+        [2, 10, 11, 12, 13, 14]
+      } else {
+        [10, 11, 12, 13, 14]
+      }
+      assert_eq(host.order.map(t => host.editors[t].key), keys)
+      assert_eq(list.rows.map(r => r.key), keys)
+      assert_eq(host.editors.length(), keys.length())
+      assert_eq(app.tree.node_count(), if active { 10 } else { 8 })
+      assert_eq(row.owner.is_alive(), active)
+      assert_eq(app.tree.is_alive(row.node), active)
+      assert_eq(list.retry, false)
+      if active {
+        assert_true(physical_equal(control, host.editors[row.tag]))
+        assert_true(
+          control.edit ==
+          (if mode == 1 { b_snapshot(4) } else { b_snapshot(2) }),
+        )
+      } else {
+        assert_false(
+          host.edit(
+            Snapshot(row.tag, { ..b_snapshot(4), version: 99, text: "旧", }),
+          ),
+        )
+      }
+      let stable = host.base
+      assert_true(host.tick())
+      assert_eq(stable, host.base)
+      if invalid == 5 {
+        assert_true(app.editor_branch(None))
+      } else if invalid != 0 {
+        window_fixture(list).sizes.remove(4)
+        source.set(3, original)
+      }
+      assert_true(host.tick() && host.edit(Scroll(0)) && host.tick())
+      assert_true(editor_fixture_action(app, 90))
+      let current = host.editor_at(1).unwrap()
+      assert_eq(current.tag == row.tag, active)
+      if mode < 2 {
+        assert_true(current.edit == { ..b_snapshot(4), focused: active, })
+      }
+      assert_true(host.close() && host.is_drained())
+    }
+  }
+}
+
+///|
+/// A repair can accompany the retry, with or without a newer scroll.
+/// Neither the pre-refusal anchor nor the invalid source owns the offset.
+test "newest scroll wins through repeated refusal and immediate repair" {
+  for newer in [false, true] {
+    let app = mount(rt => editor_fixture_root(rt, 32), 17, 320, 120, 2).unwrap()
+    let host = Memory::new(app, (_, _) => abort("measure"))
+    let source = app.editors.unwrap().source
+    assert_true(host.tick())
+    assert_true(host.edit(Scroll(482.5)))
+    source.set(3, { key: 2, text: "", })
+    assert_false(host.tick())
+    source.set(3, { key: 3, text: "", })
+    assert_false(host.tick())
+    if newer {
+      assert_true(host.edit(Scroll(61)))
+    }
+    app.rt.batch(() => {
+      source.set(3, { key: 4, text: "", })
+      source.unshift({ key: 33, text: "", })
+    })
+    assert_true(host.tick() && editor_fixture_action(app, 90))
+    assert_eq(app.stat(40), if newer { 1 } else { 10 })
+    assert_eq(host.editor_offset(), Some(if newer { 61.0 } else { 482.5 }))
+    assert_true(host.close() && host.is_drained())
+  }
+}
+
+///|
+/// With no scroll the new density alone can move the first pixel to the
+/// next row. A refused update must not force the old bounds on the retry.
+test "resize after refusing a source reprojects the last legal sizes" {
+  let app = mount(rt => editor_fixture_root(rt, 32), 17, 320, 120, 3).unwrap()
+  let host = Memory::new(app, (_, _) => abort("unexpected measure"))
+  assert_true(host.tick() && host.edit(Scroll(289.0 / 3)) && host.tick())
+  assert_eq(app.stat(40), 2)
+  assert_true(editor_fixture_action(app, 109))
+  assert_true(host.resize(320, 72, 2))
+  assert_false(host.tick())
+  assert_true(host.tick())
+  assert_eq(app.stat(40), 3)
+  assert_eq(host.order.map(t => host.editors[t].key), [2, 3, 4, 5])
+  assert_true(editor_fixture_action(app, 126) && host.tick())
+  assert_eq(app.stat(40), 3)
+  assert_true(host.close() && host.is_drained())
 }

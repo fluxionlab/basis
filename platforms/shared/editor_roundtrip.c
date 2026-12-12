@@ -529,36 +529,28 @@ static void window_replay(int n, const char *name, const int *actions, size_t co
     assert(basis_editor_fixture(0, actions == w2_width ? -n : n));
     assert(basis_open(h, 320, 120, 2));
     assert(!editor_scroll(h, h->generation, 0));
-    int old = 0, editing = actions == w3_commit || actions == w3_cancel;
+    int old = 0, editing = actions == w3_commit || actions == w3_cancel || actions == w3_refusal;
     for (size_t step = 0; step < count; ++step) {
         int action = actions[step];
         int reused = w.reused;
         w.calls = 0;
-        if (action >= 0 || action == -3) {
-            assert(!editor_scroll(h, h->generation - 1, 0));
-            assert(!editor_scroll(h, h->generation, -1));
-            assert(!editor_scroll(h, h->generation, NAN));
-            assert(!editor_scroll(h, h->generation, INFINITY));
-            w.invalid |= 1u << EDITOR_SCROLL;
-            w.offset = action == -3 ? w.column.content_height - 120 : action / 2.0;
-            assert(editor_scroll(h, h->generation, w.offset));
-            w.events |= 1u << EDITOR_SCROLL;
-        } else if (action == -2) {
-            EditorValue late = snapshot(4);
-            late.text[0] = 0x65e7;
-            if (editing) late.version = 99;
-            assert(old && !editor_send(h, h->generation, old, EDITOR_SNAPSHOT, &late, 0));
-        } else if (action <= -4 && action >= -8) {
+        WindowInput input = window_input(action);
+        if (input.duplicate) assert(basis_editor_fixture(h->instance, 109));
+        if (input.duplicate && input.scroll >= 0 && !input.edit) {
+            assert(w.order[1]->id.key == 2);
+            old = w.order[1]->id.tag;
+        }
+        if (input.edit) {
             Control *row = NULL;
             for (int i = 0; i < w.live; ++i)
                 if (w.order[i]->id.key == 2) row = w.order[i];
             assert(row);
-            if (action == -4) old = row->id.tag;
+            if (input.edit == -4) old = row->id.tag;
             EditorValue v = row->value;
-            if (action == -5) v = snapshot(2);
-            if (action == -6) v = snapshot(4);
-            if (action == -7) v = snapshot(1);
-            v.focused = action != -8;
+            if (input.edit == -5) v = snapshot(2);
+            if (input.edit == -6) v = snapshot(4);
+            if (input.edit == -7) v = snapshot(1);
+            v.focused = input.edit != -8;
             v.version = row->value.version + 1;
             int tag = row->id.tag;
             EditorValue bad = v;
@@ -568,10 +560,25 @@ static void window_replay(int n, const char *name, const int *actions, size_t co
             row->value = v;
             assert(editor_send(h, h->generation, tag, EDITOR_SNAPSHOT, &v, 0));
             w.events |= 1u << EDITOR_SNAPSHOT;
+        }
+        if (input.scroll >= 0 || input.scroll == -3) {
+            assert(!editor_scroll(h, h->generation - 1, 0));
+            assert(!editor_scroll(h, h->generation, -1));
+            assert(!editor_scroll(h, h->generation, NAN));
+            assert(!editor_scroll(h, h->generation, INFINITY));
+            w.invalid |= 1u << EDITOR_SCROLL;
+            w.offset = input.scroll == -3 ? w.column.content_height - 120 : input.scroll / 2.0;
+            assert(editor_scroll(h, h->generation, w.offset));
+            w.events |= 1u << EDITOR_SCROLL;
+        } else if (action == -2) {
+            EditorValue late = snapshot(4);
+            late.text[0] = 0x65e7;
+            if (editing) late.version = 99;
+            assert(old && !editor_send(h, h->generation, old, EDITOR_SNAPSHOT, &late, 0));
         } else if (action <= -101) {
             assert(basis_editor_fixture(h->instance, -action));
-        } else assert(action == -1);
-        assert(basis_tick(h) == (action != -109) && w.calls <= 1 && h->windowed);
+        } else assert(input.scroll == -1);
+        assert(basis_tick(h) == (action != -109 && !input.duplicate) && w.calls <= 1 && h->windowed);
         if (actions == w2_width && action == -103) {
             assert(w.column.content_width == 299);
         }
@@ -682,6 +689,7 @@ int main(void) {
         window_replay(n, "W2Pixel", w2_pixel, sizeof w2_pixel / sizeof *w2_pixel);
         window_replay(n, "W3Commit", w3_commit, sizeof w3_commit / sizeof *w3_commit);
         window_replay(n, "W3Cancel", w3_cancel, sizeof w3_cancel / sizeof *w3_cancel);
+        window_replay(n, "W3Refusal", w3_refusal, sizeof w3_refusal / sizeof *w3_refusal);
         window_replay(n, "W4Head", w4_head, sizeof w4_head / sizeof *w4_head);
         window_replay(n, "W4Batch", w4_batch, sizeof w4_batch / sizeof *w4_batch);
         mismatches += pixel_edges(window_sizes[i]);

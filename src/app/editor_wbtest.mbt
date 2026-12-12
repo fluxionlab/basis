@@ -394,3 +394,12 @@ let w3_commit : Array[Int32] = [
 let w3_cancel : Array[Int32] = [
   -1, -4, -5, 965, -123, 0, -7, -8, 965, -2, 0, -4, 965, -124, -125, -2, 0,
 ]
+
+///|
+/// WL-C8-01. A duplicate key coincides with a blur (-9), commit (-10),
+/// scroll (-11), or focus and scroll (-12). The next -1 is an idle tick,
+/// before any old callback (-2) or repair of the source (-126).
+let w3_refusal : Array[Int32] = [
+  -1, -4, -5, 965, -10, -1, -126, -9, -1, -2, -126, 0, -11, -1, -2, -126, 0, -12,
+  -1, -126, 0,
+]

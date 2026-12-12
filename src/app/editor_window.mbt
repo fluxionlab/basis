@@ -43,6 +43,7 @@ priv struct EditorWindow {
   mut viewport : Double
   mut scale : Double
   mut reported : Double
+  mut pending_scroll : Bool
   mut offset : Double
   mut first : Int32
   mut start : Int32
@@ -71,6 +72,7 @@ fn EditorWindow::new(
     viewport: 0,
     scale: 0,
     reported: 0,
+    pending_scroll: false,
     offset: 0,
     first: 0,
     start: 0,
@@ -499,7 +501,9 @@ fn EditorList::slide(
       self.frames.remove(row.tag)
     }
   }
-  self.reconcile(app, items)
+  guard self.reconcile(app, items) else { return false }
+  window.pending_scroll = false
+  true
 }
 
 ///|

@@ -244,7 +244,6 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
   // An event names an incarnation, not a key or an array position. Keep
   // the highest native revision per tag until membership is final.
   let snapshots : Map[Int32, Editing] = Map([])
-  let mut scroll = false
   app.rt.batch(() => {
     for event in self.events {
       match event {
@@ -252,7 +251,7 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
           let window = self.window.unwrap()
           window.reported = offset
           window.offset = offset
-          scroll = true
+          window.pending_scroll = true
         }
         Move(tag, to) =>
           for i in 0..<self.source.peek_length() {
@@ -271,6 +270,7 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
     }
   })
   self.events.clear()
+  let scroll = self.window is Some(window) && window.pending_scroll
   app.scheduler.flush()
   let mut ok = true
   for batch in self.patches {
@@ -332,24 +332,33 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
   }
   if self.patches.is_empty() && self.branch_dirty {
     ok = self.project(app, scroll~, snapshots~)
-  } else if self.patches.is_empty() &&
-    self.window is Some(window) &&
+  }
+  // A rejected source cannot roll back native input. Leave the published
+  // rows intact for that failed tick, but keep any unprojected viewport
+  // work pending, including a blur of an off-screen retained control.
+  // A successful source projection already consumed the scroll in slide.
+  if self.window is Some(window) &&
     (
-      scroll ||
+      window.pending_scroll ||
       window.viewport != app.height ||
       window.scale != app.scale ||
       self.rows
       .iter()
       .any(row => {
-        let i = window.positions[row.key]
+        window.positions.get(row.key) is Some(i) &&
         (i < window.start || i >= window.limit) &&
         !row.bound.val.native_edit(snapshots.get(row.tag)).focused
       })
     ) {
-    ok = (
-        window.scale == app.scale || window.index_items(None, app.scale, scroll)
-      ) &&
-      self.slide(app, window, snapshots)
+    if ok {
+      ok = (
+          window.scale == app.scale ||
+          window.index_items(None, app.scale, scroll)
+        ) &&
+        self.slide(app, window, snapshots)
+    } else {
+      self.retry = true
+    }
   }
   // A duplicate alone is a refused input, not a rejected host submission.
   // If other callbacks made valid changes, still schedule those for retry.

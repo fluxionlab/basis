@@ -322,6 +322,8 @@ def check_window(log, native, ios_scale=None):
         'W2Pixel': [-1, 122, -101, -102, -118, -104, -1, -119, -120, -121, -3, -1, -122],
         'W3Commit': [-1, -4, -5, 965, -123, 0, -6, -8, 965, -2, 0, -4, 965, -124, -125, -2, 0],
         'W3Cancel': [-1, -4, -5, 965, -123, 0, -7, -8, 965, -2, 0, -4, 965, -124, -125, -2, 0],
+        'W3Refusal': [-1, -4, -5, 965, -10, -1, -126, -9, -1, -2, -126, 0,
+                      -11, -1, -2, -126, 0, -12, -1, -126, 0],
         'W4Head': [-1, 240, -101],
         'W4Batch': [-1, 122, -108, -109, -110, -111, -112],
     }
@@ -353,7 +355,7 @@ def window_reference(name, actions, n, records, native, ios_scale):
     def breadth(k):
         return half_pixels(2 * widths.get(k, 320))
 
-    editing = name in ('W3Commit', 'W3Cancel')
+    editing = name in ('W3Commit', 'W3Cancel', 'W3Refusal')
     revision = edits = decisions_before = 0
     focused = False
     text = ''
@@ -385,13 +387,24 @@ def window_reference(name, actions, n, records, native, ios_scale):
         if not line.startswith(f'{name} n={n} step={step} action={action} '):
             fail(f'unknown window record {line!r}', True)
         reported = offset
-        snapshot = action in (-4, -5, -6, -7, -8)
+        conflict = action in (-9, -10, -11, -12)
+        pending = action in (-9, -11, -12)
+        retry = action == -1 and step > 0 and actions[step-1] in (-9, -11, -12)
+        if conflict:
+            batches += 1
+            sets += 1
+            indexed += 1
+            refused += 1
+        snapshot = action in (-4, -5, -6, -7, -8, -9, -10, -12)
         if snapshot:
             revision += 1
             edits += 1
             inputs += 1
-            focused = action != -8
-            text = {-5: 'ni', -6: '你', -7: ''}.get(action, text)
+            focused = action not in (-8, -9)
+            text = {-5: 'ni', -6: '你', -7: '', -10: '你'}.get(action, text)
+        if action in (-11, -12):
+            offset = reported = snap(965)
+            inputs += 1
         elif action >= 0 or action == -3:
             offset = reported = snap(action) if action >= 0 else old_total - 120*scale
             inputs += 1
@@ -434,6 +447,9 @@ def window_reference(name, actions, n, records, native, ios_scale):
                 widths[key], heights[key] = w, 2*h
                 indexed += len(data)-data.index(key) if propagate else 1
                 sets += 1
+            elif action == -126:
+                sets += 1
+                indexed += 1
             elif action == -123:
                 data.append(data.pop(0))
                 reorders += 1
@@ -499,9 +515,15 @@ def window_reference(name, actions, n, records, native, ios_scale):
             offset = 0 if anchor is None else min(edges[anchor]+intra, edges[anchor+1]-1)
             offset = min(offset, max(0, edges[-1]-120*scale))
         visible = [i for i in range(len(data)) if edges[i+1] > offset and edges[i] < offset+120*scale]
-        first = visible[0] if visible else 0
-        start, limit = max(first-1, 0), min(visible[-1]+2, len(data)) if visible else 0
-        ranks = sorted(set(range(start, limit)) | ({data.index(2)} if focused else set()))
+        # The failed tick publishes no order. Native state and the screen
+        # translation have advanced, but the first confirmed rank and all
+        # controls stay put until the very next (input-free) tick.
+        if conflict:
+            ranks = [data.index(k) for k in old]
+        else:
+            first = visible[0] if visible else 0
+            start, limit = max(first-1, 0), min(visible[-1]+2, len(data)) if visible else 0
+            ranks = sorted(set(range(start, limit)) | ({data.index(2)} if focused else set()))
         keys = [data[i] for i in ranks]
         # Width is a cross-axis maximum, not the viewport. The reference
         # scans all rows even though the production solve is sparse.
@@ -555,7 +577,7 @@ def window_reference(name, actions, n, records, native, ios_scale):
             explicit = correction and bool(data)
             decision_delta = decisions - decisions_before
             if (current < max(layouts, allocated) or measured < measures or snapshots != edits
-                    or (decision_delta < 1 if action in (-5, -6, -7) else decision_delta != 0)
+                    or (decision_delta < 1 if action in (-5, -6, -7, -10) else decision_delta != 0)
                     or ((editing or action <= -101) and measured != measures)
                     or scrolls != inputs-edits or corrected != corrections + explicit
                     or (not called and not snapshot and (current != layouts or measured != measures))):
@@ -578,12 +600,12 @@ def window_reference(name, actions, n, records, native, ios_scale):
                 -116: (1, length), -117: (length-1, length),
                 -118: (n, n+1), -119: (2, 3), -120: (2, 3),
                 -121: (n, n+1), -122: (n, n+1), -123: (0, length),
-                -124: (0, length), -125: (0, length)}
+                -124: (0, length), -125: (0, length), -126: (3, 4)}
         a, b = (0, n) if step == 0 else span.get(action, (0, 0))
         for power in range(1, levels+1):
             block = 1 << power
             width_updates += (b + block - 1)//block - a//block
-        if step == 0 or (not snapshot and action not in (-1, -2, -109)):
+        if step == 0 or retry or (not snapshot and not conflict and action not in (-1, -2, -109)):
             projected += live
             if not len(gaps) <= counters[41]-width_reads <= 2*(levels+1)*len(gaps):
                 fail(f'width lookup outside logarithmic bound {line!r}')
@@ -593,7 +615,7 @@ def window_reference(name, actions, n, records, native, ios_scale):
             probes = actual_probes
         stats = [1, inputs, writes+edits, 0, solves, hits, misses, boxes, commands,
                  size, commits, 7+3*live+len(gaps), 1+live, 1+live, nodes, 0, 0,
-                 mounts, batches, reorders, 1, live, 0, 0, splices, sets, replaces, clears,
+                 mounts, batches, reorders, 1, live, 0, int(pending), splices, sets, replaces, clears,
                  refused, mounts-live, int(not live), 1+live, 1+live, 0, indexed, probes,
                  projected, peak, peak_nodes, len(gaps), data[first] if data else 0, width_reads, width_updates]
         rows = '/'.join(f'{k}:{tags[k]}:{y}:{h}:{w}:{y-offset}{detail(k)}'
@@ -675,7 +697,7 @@ def check_ios(log):
         if line.startswith('BasisWindow coast '):
             coast.append(line)
             continue
-        frame = re.fullmatch(r'BasisWindow mode=([02]) scale=([23]) (W(?:1|2|2Width|2Pixel|3Commit|3Cancel|4Head|4Batch)(?:Close)? .+)', line)
+        frame = re.fullmatch(r'BasisWindow mode=([02]) scale=([23]) (W(?:1|2|2Width|2Pixel|3Commit|3Cancel|3Refusal|4Head|4Batch)(?:Close)? .+)', line)
         if not frame:
             fail(f'unknown UIKit frame {line!r}', True)
         mode, scale = map(int, frame.groups()[:2])

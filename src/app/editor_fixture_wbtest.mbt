@@ -91,7 +91,7 @@ fn editor_fixture_action(app : App, action : Int32) -> Bool {
   let z : EditorItem = { key: 90, text: "Z", }
   match action {
     90 => return check_window_layout(app, list)
-    101..<=125 => {
+    101..<=126 => {
       let fixture = window_fixture(list)
       let n = fixture.count
       let blank = fn(key) { EditorItem::{ key, text: "", } }
@@ -99,6 +99,7 @@ fn editor_fixture_action(app : App, action : Int32) -> Bool {
         123 => items.reposition(0, n - 1)
         124 => return items.shift() == Some(blank(2))
         125 => items.unshift(blank(2))
+        126 => items.set(3, blank(4))
         101 => {
           fixture.sizes[n + 1] = (fixture.base_width, 50)
           items.unshift(blank(n + 1))
