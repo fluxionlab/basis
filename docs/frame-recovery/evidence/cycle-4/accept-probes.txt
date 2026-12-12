@@ -1,0 +1,44 @@
+Using /Users/draco/Work/fluxionlab/basis/main/docs/frame-recovery/evidence/cycle-3/accept-probe.inc per cycle-3/accept-probes.txt
+root=1 new-host=2 base=0 mounted-tag=3 hidden=0 accepted-current=1 accepted-stale=0
+after drain: queued=1 text=1 expected=1
+root=1 new-host=4 base=0 mounted-tag=7 hidden=0 accepted-current=1 accepted-stale=0
+after drain: queued=1 text=1 expected=1
+root=1 new-host=6 base=0 mounted-tag=3 hidden=1 accepted-current=0 accepted-stale=0
+after drain: queued=0 text=0 expected=0
+root=1 new-host=8 base=0 mounted-tag=0 hidden=0 accepted-current=0 accepted-stale=0
+after drain: queued=0 text=0 expected=0
+mismatches=0
+root=2 new-host=2 base=0 mounted-tag=3 hidden=0 accepted-current=1 accepted-stale=0
+after drain: queued=1 text=12 expected=12
+root=2 new-host=4 base=0 mounted-tag=7 hidden=0 accepted-current=1 accepted-stale=0
+after drain: queued=1 text=12 expected=12
+root=2 new-host=6 base=0 mounted-tag=3 hidden=1 accepted-current=0 accepted-stale=0
+after drain: queued=0 text=10 expected=10
+root=2 new-host=8 base=0 mounted-tag=0 hidden=0 accepted-current=0 accepted-stale=0
+after drain: queued=0 text=10 expected=10
+mismatches=0
+Using /Users/draco/Work/fluxionlab/basis/main/docs/frame-recovery/evidence/cycle-4/accept-extra.inc per cycle-3/accept-probes.txt
+root=1 rollback tag=11 retry tag=15 sequence=7 peer_sequence=2 clean=1
+root=2 rollback tag=11 retry tag=15 sequence=7 peer_sequence=2 clean=1
+Mutate only hidden Cancel source, C11: first_frame->hidden && kind != BASIS_CANCEL
+counter exit=134
+FR02 root=1 row=2 abort=1 tried=4094 accepted=4094
+C11 root=1 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1
+pairs exit=134
+FR02 root=2 row=2 abort=1 tried=4094 accepted=4094
+C11 root=2 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1
+MoonBit variant: permit hidden Cancel, FR-02
+FR02 root=1 row=0 abort=0 tried=4094 accepted=4094
+FR02 root=1 row=0 abort=1 tried=4094 accepted=4094
+FR02 root=1 row=1 abort=0 tried=4094 accepted=4094
+FR02 root=1 row=1 abort=1 tried=4094 accepted=4094
+FR02 root=1 row=2 abort=0 tried=4094 accepted=4094
+FR02 root=1 row=2 abort=1 tried=4094 accepted=4094
+[fluxionlab/basis] test app/attachment_wbtest.mbt:40 ("FR-02 first attachment and rollback select only the active callback source") failed: src/app/attachment_wbtest.mbt:91:11-91:44@fluxionlab/basis FAILED: `false` is not true
+Total tests: 2, passed: 1, failed: 1.
+mutation exit=2
+Total tests: 2, passed: 2, failed: 0.
+counter hidden Cancel mutant, assertion, exit=134
+Assertion failed: (basis_tick(h) == !interrupt), function first_attachments, file roundtrip.c, line 982.
+pairs hidden Cancel mutant, assertion, exit=134
+Assertion failed: (basis_tick(h) == !interrupt), function first_attachments, file roundtrip.c, line 982.
