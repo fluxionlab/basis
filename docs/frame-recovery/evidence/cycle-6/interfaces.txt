@@ -1,0 +1,4 @@
+Finished. moon: ran 1 task, now up to date
+Finished. moon: ran 5 tasks, now up to date
+update-mbti exit=0
+mbti diff exit=0
