@@ -1,0 +1,11 @@
+restored
+xcodebuild exit 0
+Test Case '-[EditorTests testAcceptedImageWithInvalidSource]' started.
+2026-12-13 06:21:48.528158+0800 Basis[38390:74352995] C7 idle=1 calls=1 target=5 shown=5 staged=0 height=64
+2026-12-13 06:21:48.528294+0800 Basis[38390:74352995] C7 repair=1 again=1 calls=1 target=5 shown=5 staged=0 height=64
+Test Case '-[EditorTests testAcceptedImageWithInvalidSource]' passed (0.046 seconds).
+Test Case '-[EditorTests testArticleCoalescedClear]' started.
+Test Case '-[EditorTests testArticleCoalescedClear]' passed (0.021 seconds).
+Test Case '-[EditorTests testArticlePictures]' started.
+2026-12-13 06:21:48.590142+0800 Basis[38390:74352995] Adaptive A5 clean=1 worker=4 ui=4
+Test Case '-[EditorTests testArticlePictures]' passed (0.037 seconds).

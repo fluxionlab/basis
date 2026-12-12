@@ -1,0 +1,5 @@
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe adaptive_wbtest.mbt:14-15
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:1117 ("A5 refused source retains header effects even if decoding fails") failed: src/app/adaptive_wbtest.mbt:1138:5-1138:48@fluxionlab/basis FAILED: `1 != 5`
+diff:
+-1 +5
+Total tests: 1, passed: 0, failed: 1.

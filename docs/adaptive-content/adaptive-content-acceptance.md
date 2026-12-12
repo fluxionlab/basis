@@ -28,10 +28,10 @@ M-03 S5 续修 AC-C7-01。预计工作 25 分钟，独立验收 8 分钟。
 
 ## 工作者提案
 
-M-03 S5，产品检查点 `d99ffc5` 和 `e40f6cf`。gpt-6.3-astra High，活动约 28 分钟，用量无，新增付费 0。提请独立验收 A5。本步进度建议 1/3，按[固定输入](evidence/d1/inputs.md)与[五路记录](evidence/cycle-7/frames.txt)计 A5 一组，待验收者判定。M-03 保持开放，尚缺 A6 和完整交付。无复评、换量、编号要求取舍或方法偏离，未向主 agent 提问。
+M-03 S5 第一次续修，产品检查点 `d5ac147`。gpt-6.3-astra High，活动约 17 分钟，用量无，新增付费 0。提请独立复验 AC-C7-01。根据[逐项对照](evidence/cycle-8/run.md)建议 A5 计 1/3，是否关闭缺陷与计入进度由验收者判定。M-03 保持开放，A6 和完整交付仍待验。无方法偏离、编号要求取舍、复评或换量提案，未向主 agent 提问。
 
-1. 预期 1 本机命中。首行前明确预留 80×40，截断失败保持占位。UIKit 真正解码显示红色 80×64，换乙恢复占位，确认后显示蓝色 80×88。逐次检查像素、系统文本与读序，可见插图只排在首行编辑框前一次。四次后台解码和四次主队列回填。[隔离反例](evidence/cycle-7/ios-faults.txt)清空真实图层、重复加入读屏项、改在主线程解码，分别被 XCTest 或 K3 拒绝，恢复后通过。
-2. 预期 2 命中。原生滚动独立确认，偏移为 98。拒收时仍显示高 40 的占位，基准 5 未动，重试不再求解，确认后偏移 146、基准 6，key 2 顶边仍为 −10。顶端重放仍为 0。末端 909 后回顶重用编辑控件，绑定标记改变，仍是同一张图。摘头、关根、视图释放时点、合并卸载的[同类分析与复现](evidence/cycle-7/run.md)中，最后一项在 d99ffc5 [留下未发布图片](evidence/cycle-7/coalesced-red.txt)，e40f6cf 清理成功确认时的候选，[同一 XCTest 复跑通过](evidence/cycle-7/coalesced-green.txt)。
-3. 预期 3 本机命中。[G](evidence/cycle-7/gates.txt)退出 0、零警告，三后端各 84 项，XCTest 24、9、9 项。保留 140 项故障并新增 10 项，150 项均被拒。[逐帧比对](evidence/cycle-7/cross.txt)五路 A1–5 的非原生列一致，各组含退出分别 12、19、8、11、17 项，无失败或未知。新增事件、命令拒绝及读序、工作量、清理另测 [66 个变体](evidence/cycle-7/qualify.txt)。补跑 [C11 插桩](evidence/cycle-7/c11.txt)、[JNI 每组 32 轮](evidence/cycle-7/java.txt)和 [Android 报告判错](evidence/cycle-7/reports.txt)。Android 设备、双端真机和远程作业按[Q-10 移交](evidence/cycle-7/run.md)，未计作设备实测。
+1. 预期 1 命中。有效图片和界面状态使用已验证的索引重试，非法源与待修数据保持独立。[修前](evidence/cycle-8/probe-red.txt)每端 63/84 未恢复，[修后](evidence/cycle-8/probe-green.txt)三端均为 0/84，原 252 组和焦点、失焦、滚动恢复通过。另在三端各测 [72 组](evidence/cycle-8/suffix.txt)，核对拒源期间别处的正文未提前写入，修源后也未丢失。普查还发现坏图同帧调色[漏刷](evidence/cycle-8/effects-red.txt)，已按文档输入统一恢复。原生快照沿用原有判定，[新回归](evidence/cycle-8/effects-green.txt)与 W3Refusal 同时通过。
+2. 预期 2 本机命中。[原 UIKit 反例](evidence/cycle-8/ios-red.txt)丢失已接收的甲，修源后连续拒收。[混合版本](evidence/cycle-8/compare-ios.txt)核实旧协调器下宿主不再误释放，同时确认换回旧宿主时仍能检出合并卸载泄漏。两项修复同时生效后，首次空闲就提交一次、展示 5、高 64。修源后不需重发。双端均在确认安装、绑定或标题退出、新请求获准和销毁时结束相应持有。补测拒帧重试、未展示时替换请求、仅删除行和关闭，另有[桌面 JNI 72 组交错](evidence/cycle-8/java.txt)。
+3. 预期 3 本机命中。[完整 G](evidence/cycle-8/gates.txt)零警告退出 0，三端各 86 项，XCTest 26、9、9 项。原 150 项及新增 3 项故障均被拒。[五路对照](evidence/cycle-8/audit.txt)的 K1、K2、A5 各组含退出依次为 12、19、8、11、17 项，无失败或未知，85 条 A5 记录与 c7 一致。[C11 插桩](evidence/cycle-8/c11.txt)、[66 个日志变体](evidence/cycle-8/qualify.txt)及 Android 编译和报告判定通过。Android 设备、真机和远程门禁仍按 [Q-10](evidence/cycle-8/run.md) 移交。
 
-建议下一步 M-03 S6。R-05 尚需[冻结 A6](evidence/d1/inputs.md)的五类交错，分别核对新旧请求与重绑、错实例与换代、后台和拒收期间替换、取消与无后续帧回收。使用实际异步结果验证合法回填和无权写入不改变当前内容，复跑 K1、K2、A5 和 G。预计工作 35 分钟，独立验收 8 分钟。
+若独立验收接受本步，建议 S6 按[冻结 A6](evidence/d1/inputs.md)验证替换、复用、身份与生命周期、拒收期间交错及取消后的延迟交付和释放。R-05 仍需完整交错与 K3，另复跑 G、K1 和 K2。预计工作 35 分钟，验收 8 分钟。

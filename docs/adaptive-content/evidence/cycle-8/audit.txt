@@ -1,0 +1,27 @@
+A1 native 11 frames match before native counters
+A1 js 11 frames match before native counters
+A1 wasm-gc 11 frames match before native counters
+A1 c11 11 frames match before native counters
+A1 ios 11 frames match before native counters
+A2 native 18 frames match before native counters
+A2 js 18 frames match before native counters
+A2 wasm-gc 18 frames match before native counters
+A2 c11 18 frames match before native counters
+A2 ios 18 frames match before native counters
+A3 native 7 frames match before native counters
+A3 js 7 frames match before native counters
+A3 wasm-gc 7 frames match before native counters
+A3 c11 7 frames match before native counters
+A3 ios 7 frames match before native counters
+A4 native 10 frames match before native counters
+A4 js 10 frames match before native counters
+A4 wasm-gc 10 frames match before native counters
+A4 c11 10 frames match before native counters
+A4 ios 10 frames match before native counters
+A5 native 16 frames match before native counters
+A5 js 16 frames match before native counters
+A5 wasm-gc 16 frames match before native counters
+A5 c11 16 frames match before native counters
+A5 ios 16 frames match before native counters
+All 85 A5 rows also match cycle 7 including native and exit counters.
+Retained all 150 negatives. New: Counter({'Rejected picture missing moon source recovery': 1, 'Rejected picture missing c11 source recovery': 1, 'Rejected picture missing ios source recovery': 1})
