@@ -65,6 +65,9 @@ fi
 # Exercise the classifier on actual replay output and each structural source.
 moon test --target native ./src/app > observed.txt
 moon test --target native ./src/app/adaptive_wbtest.mbt -v > adaptive.txt
+sed '/A5 refused source cannot swallow/d' adaptive.txt > incomplete.txt
+expect_failure 'picture missing moon source recovery' 1 'MoonBit observations' \
+    python3 scripts/check-adaptive.py moon incomplete.txt
 sed '/^Adaptive A5 step=8 /d' adaptive.txt > incomplete.txt
 expect_failure 'picture missing retry' 1 'incomplete A5' \
     python3 scripts/check-adaptive.py moon incomplete.txt
@@ -105,6 +108,9 @@ expect_failure 'article draw recomputed on tint' 1 'wrong A4 work' \
 # Keep its symbol check enabled inside the isolated source fixture too.
 mkdir -p _build/hosts/editor
 cp ../hosts/editor/generated.o _build/hosts/editor/
+sed '/^A5 refused producer recovery:/d' ../hosts/editor/roundtrip.txt > incomplete.txt
+expect_failure 'picture missing c11 source recovery' 1 'missing C11 picture source recovery' \
+    python3 scripts/check-adaptive.py c11 incomplete.txt
 sed '/^Adaptive A5 step=7 /s/image=0,7,0/image=0,7,7/' ../hosts/editor/roundtrip.txt > incomplete.txt
 expect_failure 'picture early publication' 1 'wrong A5 frame' \
     python3 scripts/check-adaptive.py c11 incomplete.txt
@@ -456,6 +462,9 @@ if [[ $(uname -s) == Darwin ]]; then
     sed '/^BasisWindow mode=2 .*W4Batch n=32 step=6 /s/offset=122 /offset=0 /' "$ios" > incomplete.txt
     expect_failure 'UIKit lost restored offset' 1 'unexpected W4Batch record' \
         python3 scripts/check-editor-coverage.py --ios incomplete.txt
+    sed 's/testArticleSourceRecovery/testMissingRecovery/g' "$ios" > incomplete.txt
+    expect_failure 'picture missing ios source recovery' 1 'missing XCTest' \
+        python3 scripts/check-adaptive.py ios incomplete.txt
     sed '/^Adaptive A5 clean=/s/worker=4/worker=0/' "$ios" > incomplete.txt
     expect_failure 'picture decode on UI thread' 1 'wrong A5 exit' \
         python3 scripts/check-adaptive.py ios incomplete.txt

@@ -130,7 +130,7 @@
 @end
 
 @implementation CounterController {
-    int32_t _stagedToken;
+    int32_t _stagedToken, _stagedTag;
     BOOL _reportedDark;
     int32_t _reportedFont;
     id _appearance;
@@ -437,6 +437,11 @@ static int apply(void *context, const BasisBatch *batch) {
 // consulting the host. A detached or replaced controller may be gone.
 - (void)deliverPicture:(void (^)(void))completion { completion(); }
 
+- (void)discardCandidate {
+    _stagedImage = nil;
+    _stagedToken = _stagedTag = 0;
+}
+
 - (BOOL)loadPicture:(NSData *)data request:(int32_t)request {
     if (!NSThread.isMainThread || !_opened || _flushing || !data) return NO;
     int32_t instance = _host.instance, tag = 0;
@@ -444,8 +449,7 @@ static int apply(void *context, const BasisBatch *batch) {
     for (BasisEditorField *field in _editors.subviews)
         if (field.key == 1) tag = (int32_t)field.tag;
     if (!tag || !editor_picture(&_host, instance, generation, tag, EDITOR_REQUEST, request, 0, 0)) return NO;
-    _stagedImage = nil;
-    _stagedToken = 0;
+    [self discardCandidate];
     [self schedule];
     NSData *bytes = [data copy];
     __weak CounterController *owner = self;
@@ -473,6 +477,7 @@ static int apply(void *context, const BasisBatch *batch) {
                 host->_uiDeliveries++;
                 host->_stagedImage = w ? [UIImage imageWithCGImage:cg] : nil;
                 host->_stagedToken = w ? request : 0;
+                host->_stagedTag = w ? tag : 0;
                 [host schedule];
             }];
         });
@@ -483,8 +488,7 @@ static int apply(void *context, const BasisBatch *batch) {
 - (void)installPicture:(EditorPicture)image pixels:(UIImage *)pixels {
     _shownImage = pixels;
     _imageToken = image.token;
-    _stagedToken = 0;
-    _stagedImage = nil;
+    [self discardCandidate];
     if (!image.tag) {
         _illustration.image = nil;
         [_illustration removeFromSuperview];
@@ -651,6 +655,10 @@ static int applyEditors(void *context, const EditorBatch *batch) {
     if ([_editors apply:batch host:&_host]) {
         if (image.changed) [self installPicture:image pixels:pixels];
         [self applyToolbar:batch];
+        // A decode can be followed by removal before any illustration
+        // was published. Only a committed loss of its owner cancels it.
+        if (_stagedImage && (!_preview || ![_editors viewWithTag:_stagedTag]))
+            [self discardCandidate];
         return YES;
     }
     if (_host.base) return NO;
@@ -801,12 +809,6 @@ static int applyEditors(void *context, const EditorBatch *batch) {
     _flushing = YES;
     BOOL accepted = (!_editors || [_editors synchronize]) && basis_tick(&_host);
     _flushing = NO;
-    // A result and a removal can coalesce before the first image frame.
-    // Acknowledgment also ends that candidate when no image command ran.
-    if (accepted) {
-        _stagedImage = nil;
-        _stagedToken = 0;
-    }
     [self updateAppearance];
     [self collect];
     if (!accepted) [self schedule];

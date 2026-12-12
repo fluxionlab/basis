@@ -1283,6 +1283,50 @@ static void adaptive_pictures(void) {
         w.rejected & (1u << EDITOR_ILLUSTRATION));
 }
 
+static void picture_source_recovery(void) {
+    for (int refuse = 0; refuse <= 1; ++refuse) {
+        Window w = {0};
+        BasisHost *h = &w.host;
+        prepare_window(&w);
+        h->rich = article_measure;
+        h->release = article_retire;
+        assert(basis_editor_fixture(0, 7) && basis_open(h, 390, 844, 2) && basis_tick(h));
+        assert(basis_editor_fixture(h->instance, 9) && basis_tick(h));
+        int tag = w.order[1]->id.tag;
+        assert(w.order[1]->id.key == 1);
+        assert(editor_picture(h, h->instance, h->generation, tag, EDITOR_REQUEST, 5, 0, 0));
+        assert(basis_tick(h));
+        w.offset = 146;
+        assert(editor_scroll(h, h->generation, w.offset) && basis_tick(h));
+        assert(editor_picture(h, h->instance, h->generation, tag, EDITOR_DECODED, 5, 80, 64));
+        unsigned base = h->base;
+        w.calls = 0;
+        assert(basis_editor_fixture(h->instance, 9) && !basis_tick(h));
+        assert(!w.calls && h->base == base && h->picture.height == 40 && !h->picture.token);
+        w.reject = refuse;
+        assert(basis_tick(h) == !refuse && w.calls == 1);
+        if (refuse) {
+            assert(h->base == base && !h->picture.token && w.offset == 146);
+            w.reject = w.calls = 0;
+            assert(basis_tick(h) && w.calls == 1);
+        }
+        assert(h->base == base + 1);
+        for (int repaired = 0; repaired <= 1; ++repaired) {
+            w.calls = 0;
+            if (repaired) assert(basis_editor_fixture(h->instance, 19) && basis_tick(h) && w.calls <= 1);
+            assert(h->picture.tag == tag && h->picture.token == 5 && h->picture.height == 64);
+            assert(w.order[0]->id.tag == tag && w.order[1]->id.key == 2);
+            assert(w.offset == 170 && w.order[1]->box.y == 160);
+            w.calls = 0;
+            assert(basis_tick(h) && !w.calls);
+        }
+        assert(basis_editor_fixture(h->instance, 129) && basis_tick(h));
+        assert(!w.live && !article_collect(&w));
+        assert(basis_close(h) && w.measured == w.retired && !h->picture.width);
+    }
+    puts("A5 refused producer recovery: accepted and refused host retry, anchor and binding verified");
+}
+
 int main(void) {
     for (int path = 0; path < 3; ++path) replay(path);
     adaptive_window();
@@ -1290,6 +1334,7 @@ int main(void) {
     adaptive_article();
     adaptive_draws();
     adaptive_pictures();
+    picture_source_recovery();
     for (int path = 0; path < 10 + (int)(sizeof repair / sizeof *repair); ++path) batch_replay(path);
     Window w = {0};
     w.host.context = &w;

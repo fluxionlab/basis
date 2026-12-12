@@ -420,9 +420,7 @@
     NSLog(@"Adaptive A3 clean=1");
 }
 
-- (void)testArticleCoalescedClear {
-    // Decode finishes before the first picture frame, followed by a
-    // removal in the same tick. No prior image exists to send a removal for.
+- (ManualPictureFrames *)manualArticle {
     XCTAssertTrue(basis_editor_fixture(0, 7));
     ManualPictureFrames *h = [ManualPictureFrames new];
     h.controlledFont = 1000;
@@ -432,6 +430,13 @@
     [h beginAppearanceTransition:YES animated:NO];
     [self.window addSubview:h.view];
     [h endAppearanceTransition];
+    return h;
+}
+
+- (void)testArticleCoalescedClear {
+    // Decode finishes before the first picture frame, followed by a
+    // removal in the same tick. No prior image exists to send a removal for.
+    ManualPictureFrames *h = [self manualArticle];
     h.ready = [self expectationWithDescription:@"coalesced image"];
     NSString *encoded = [NSString stringWithUTF8String:picture_png[1]];
     NSData *data = [[NSData alloc] initWithBase64EncodedString:encoded options:0];
@@ -448,6 +453,103 @@
     XCTAssertNil(h.shownImage);
     XCTAssertNil(h.illustration);
     [self close:h];
+}
+
+- (void)testArticleStagedRelease {
+    ManualPictureFrames *h = [self manualArticle];
+    // Replace a ready but unconfirmed image, then remove only the rows.
+    for (int i = 1; i <= 2; ++i) {
+        h.ready = [self expectationWithDescription:@"staged image"];
+        NSString *encoded = [NSString stringWithUTF8String:picture_png[i]];
+        NSData *data = [[NSData alloc] initWithBase64EncodedString:encoded options:0];
+        XCTAssertTrue([h loadPicture:data request:4+i]);
+        XCTAssertNil(h.stagedImage);
+        [self waitForExpectations:@[h.ready] timeout:5];
+        h.delivery();
+        h.delivery = nil;
+        XCTAssertEqual(h.stagedImage.size.height, i == 1 ? 64 : 88);
+        XCTAssertNil(h.illustration);
+    }
+    XCTAssertTrue(basis_editor_fixture(h.instance, 16));
+    h.reject = YES;
+    XCTAssertFalse([h flush]);
+    XCTAssertNotNil(h.stagedImage);
+    h.reject = NO;
+    XCTAssertTrue([h flush]);
+    XCTAssertNotNil(h.preview);
+    XCTAssertNil(h.stagedImage);
+    XCTAssertNil(h.shownImage);
+    XCTAssertNil(h.illustration);
+    [self close:h];
+}
+
+- (void)testArticleSourceRecovery {
+    for (int refuse = 0; refuse <= 1; ++refuse) @autoreleasepool {
+        ManualPictureFrames *h = [self manualArticle];
+        XCTAssertTrue(basis_editor_fixture(h.instance, 9));
+        XCTAssertTrue([h flush]);
+        BasisEditorField *owner = h.editors.subviews[1];
+        XCTAssertEqual(owner.key, 1);
+        h.ready = [self expectationWithDescription:@"valid image and refused source"];
+        NSString *encoded = [NSString stringWithUTF8String:picture_png[1]];
+        NSData *data = [[NSData alloc] initWithBase64EncodedString:encoded options:0];
+        XCTAssertTrue([h loadPicture:data request:5]);
+        XCTAssertTrue([h flush]);
+        h.editors.scrollView.contentOffset = CGPointMake(0, 146);
+        XCTAssertTrue([h flush]);
+        [self waitForExpectations:@[h.ready] timeout:5];
+        h.delivery();
+        h.delivery = nil;
+        __weak UIImage *decoded = h.stagedImage;
+        XCTAssertNotNil(decoded);
+        // A second prepend duplicates key 68. Refuse it before submission.
+        h.calls = 0;
+        XCTAssertTrue(basis_editor_fixture(h.instance, 9));
+        XCTAssertFalse([h flush]);
+        XCTAssertEqual(h.calls, 0);
+        XCTAssertEqual(h.stagedImage, decoded);
+        XCTAssertEqual(h.imageToken, 0);
+        XCTAssertEqual(h.illustration.bounds.size.height, 40);
+        XCTAssertEqual(h.editors.scrollView.contentOffset.y, 146);
+        h.reject = refuse;
+        XCTAssertEqual([h flush], !refuse);
+        XCTAssertEqual(h.calls, 1);
+        if (refuse) {
+            XCTAssertEqual(h.stagedImage, decoded);
+            XCTAssertEqual(h.imageToken, 0);
+            XCTAssertEqual(h.editors.scrollView.contentOffset.y, 146);
+            h.reject = NO;
+            h.calls = 0;
+            XCTAssertTrue([h flush]);
+            XCTAssertEqual(h.calls, 1);
+        }
+        for (int repaired = 0; repaired <= 1; ++repaired) {
+            if (repaired) {
+                h.calls = 0;
+                XCTAssertTrue(basis_editor_fixture(h.instance, 19));
+                XCTAssertTrue([h flush]);
+                XCTAssertLessThanOrEqual(h.calls, 1);
+            }
+            XCTAssertNotNil(decoded);
+            XCTAssertNil(h.stagedImage);
+            XCTAssertEqual(h.shownImage, decoded);
+            XCTAssertEqual(h.illustration.image, decoded);
+            XCTAssertEqual(h.imageToken, 5);
+            XCTAssertEqual(h.illustration.bounds.size.height, 64);
+            XCTAssertEqual(h.editors.subviews.firstObject, owner);
+            XCTAssertEqual(h.editors.scrollView.contentOffset.y, 170);
+            XCTAssertEqual(h.editors.subviews[1].frame.origin.y, 160);
+            h.calls = 0;
+            XCTAssertTrue([h flush]);
+            XCTAssertEqual(h.calls, 0);
+        }
+        XCTAssertEqual(h.backgroundDecodes, 1);
+        XCTAssertEqual(h.uiDeliveries, 1);
+        [self close:h];
+        XCTAssertNil(h.stagedImage);
+        XCTAssertNil(h.shownImage);
+        XCTAssertNil(h.illustration);
+    }
 }
 
 - (void)testArticlePictures {

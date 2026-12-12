@@ -1012,3 +1012,143 @@ test "A5 picture releases when header alone leaves or the root closes" {
     assert_eq(app.stat(47), 0)
   }
 }
+
+///|
+/// The producer's cursor can still be invalid on the first idle tick.
+/// Neither the source error nor the retained dirty span owns a native result.
+test "A5 refused source cannot swallow an accepted illustration" {
+  for mode in 0..<6 {
+    for scroll in [false, true] {
+      for fault in 0..<7 {
+        let app = mount(article, 17, 390, 844, 2).unwrap()
+        let h = Memory::new(app, (_, size) => (4 * size, 1.5 * size, size))
+        let list = app.editors.unwrap()
+        let source = list.source
+        assert_true(h.tick())
+        let row = h.editor_at(0).unwrap()
+        let tag = row.tag
+        if mode > 0 {
+          assert_true(h.edit(Request(tag, 5)) && h.tick())
+        }
+        if mode == 1 {
+          assert_true(h.edit(Decoded(tag, 5, 80, 64)) && h.tick())
+        }
+        let height = [40, 40, 40, 64, 88, 40][mode]
+        let token = if mode >= 2 && mode <= 4 { 5 } else { 0 }
+        assert_true(
+          h.edit(
+            match mode {
+              0 | 1 => Request(tag, 5 + mode)
+              5 => Decoded(tag, 5, 0, 0)
+              _ => Decoded(tag, 5, 80, height)
+            },
+          ),
+        )
+        let original = source.peek_at(3).unwrap()
+        let duplicate = EditorItem::{ key: 2, text: "dup", }
+        match fault {
+          0 => source.set(3, duplicate)
+          1 => ignore(source.splice(3, 1, inserted=[duplicate]))
+          2 | 3 => {
+            let next = source.peek_array()
+            next[3] = duplicate
+            if fault == 2 {
+              source.replace_data(next)
+            } else {
+              app.rt.batch(() => {
+                source.clear()
+                source.push_all(next)
+              })
+            }
+          }
+          4 => assert_true(app.editor_branch(Some(duplicate)))
+          5 => source.set(3, { key: 0, text: "bad", })
+          _ => source.set(3, { key: 4, text: Array::make(257, "a").join(""), })
+        }
+        if scroll {
+          assert_true(h.edit(Scroll(98)))
+        }
+        let old = h.picture
+        let base = h.base
+        let calls = Ref(0)
+        let tick = () => {
+          app.flush(h, bytes => {
+            calls.val += 1
+            h.apply(bytes, accept=() => true)
+          })
+        }
+        assert_false(tick())
+        assert_true(h.base == base && h.picture == old && calls.val == 0)
+        for repair in [false, true] {
+          if repair {
+            if fault == 4 {
+              assert_true(app.editor_branch(None))
+            } else {
+              source.set(3, original)
+            }
+          }
+          calls.val = 0
+          assert_true(tick() && calls.val <= 1)
+          assert_true(
+            h.picture is Some(p) &&
+            p.tag == tag &&
+            p.token == token &&
+            p.height == height.to_double(),
+          )
+          assert_true(physical_equal(row, h.editor_at(0).unwrap()))
+          assert_eq(row.rect().y(), height.to_double())
+          assert_eq(h.editor_at(3).unwrap().edit.text, original.text)
+          assert_eq(h.offset.unwrap(), if scroll { 98.0 } else { 0.0 })
+          assert_eq(app.stat(40), if scroll && height == 40 { 2 } else { 1 })
+          assert_eq(list.refused, 1)
+          assert_true(!list.retry && app.base == h.base)
+          calls.val = 0
+          assert_true(tick() && calls.val == 0)
+        }
+        assert_true(h.close() && h.is_drained())
+      }
+    }
+  }
+}
+
+///|
+/// Same projection boundary with no change in image token or dimensions.
+/// A retry must publish the other consumed changes without replaying input.
+test "A5 refused source retains header effects even if decoding fails" {
+  let app = mount(article, 17, 390, 844, 2).unwrap()
+  let h = Memory::new(app, (_, size) => (4 * size, 1.5 * size, size))
+  let list = app.editors.unwrap()
+  let source = list.source
+  assert_true(h.tick())
+  let tag = h.editor_at(0).unwrap().tag
+  let item = source.peek_at(3).unwrap()
+  let inputs : Array[(EditorEvent, Int32)] = [
+    (Accent, 5),
+    (Dark, 13),
+    (Light, 5),
+    (Down, 7),
+    (Cancel, 5),
+    (Down, 7),
+    (Release, 5),
+    (Down, 7),
+    (Background, 5),
+  ]
+  for i, pair in inputs {
+    let request = i + 5
+    assert_true(h.edit(Request(tag, request)) && h.tick())
+    let before = h.base
+    assert_true(h.edit(Decoded(tag, request, 0, 0)) && h.edit(pair.0))
+    source.set(3, { key: 2, text: "dup", })
+    assert_false(h.tick())
+    assert_eq(h.base, before)
+    assert_true(h.tick())
+    assert_eq(h.toolbar.unwrap().flags, pair.1)
+    assert_eq(h.base, before + 1)
+    assert_true(h.picture is Some(p) && p.token == 0 && p.height == 40)
+    source.set(3, item)
+    assert_true(h.tick() && h.tick())
+    assert_eq(h.base, before + 1)
+  }
+  assert_eq(app.stat(43), 1)
+  assert_true(h.close() && h.is_drained())
+}

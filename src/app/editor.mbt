@@ -302,6 +302,7 @@ fn EditorList::enqueue(
 fn EditorList::consume(self : EditorList, app : App) -> Bool {
   // An event names an incarnation, not a key or an array position. Keep
   // the highest native revision per tag until membership is final.
+  let document_input = Ref(false)
   let snapshots : Map[Int32, Editing] = Map([])
   let font = Ref(0)
   app.rt.batch(() => {
@@ -318,8 +319,9 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
         | Activate =>
           if self.toolbar is Some(toolbar) {
             toolbar.input(app, event)
+            document_input.val = true
           }
-        Request(_, _) | Decoded(_, _, _, _) => ()
+        Request(_, _) | Decoded(_, _, _, _) => document_input.val = true
         FontScale(value) => font.val = value
         Scroll(offset) => {
           let window = self.window.unwrap()
@@ -384,14 +386,6 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
     }
     app.dirty = true
   }
-  let resize_picture = if self.window is Some(window) && window.picture.changed {
-    if window.positions.get(1) is Some(index) {
-      window.touch(index, index + 1)
-    }
-    true
-  } else {
-    false
-  }
   let scroll = self.window is Some(window) && window.pending_scroll
   app.scheduler.flush()
   let mut ok = true
@@ -452,7 +446,7 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
       ok = false
     }
   }
-  if self.patches.is_empty() && (self.branch_dirty || resize_picture) {
+  if self.patches.is_empty() && self.branch_dirty {
     ok = self.project(app, scroll~, snapshots~)
   }
   // A rejected source cannot roll back native input. Leave the published
@@ -463,6 +457,7 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
     (
       !window.departing_focus(snapshots).is_empty() ||
       window.pending_scroll ||
+      window.picture.changed ||
       window.viewport != self.available ||
       window.width != app.width ||
       window.scale != app.scale ||
@@ -478,7 +473,8 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
       ok = (
           (
             window.scale == app.scale &&
-            window.font_height == window.indexed_height
+            window.font_height == window.indexed_height &&
+            !window.picture.changed
           ) ||
           window.index_items(None, app.scale, scroll)
         ) &&
@@ -487,9 +483,12 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
       self.retry = true
     }
   }
-  // A duplicate alone is a refused input, not a rejected host submission.
-  // If other callbacks made valid changes, still schedule those for retry.
-  if !ok && (self.patches.length() > 1 || self.write_queued) {
+  // Document input is consumed once, independently of source validation.
+  // Retry its effects even without geometry work (same-size picture,
+  // press or palette). Native snapshots already displayed on the control
+  // need projection only in the focus and viewport cases above.
+  if !ok &&
+    (document_input.val || self.patches.length() > 1 || self.write_queued) {
     self.retry = true
   }
   if ok && self.window is Some(window) {
@@ -556,11 +555,16 @@ fn EditorList::project(
     if self.branch_dirty {
       window.touch(self.cursor.length(), items.length())
     }
+    if window.picture.changed && window.positions.get(1) is Some(i) {
+      window.touch(i, i + 1)
+    }
     guard window.index_items(Some(items), app.scale, scroll) else {
       self.refused += 1
       return false
     }
-    return self.slide(app, window, snapshots)
+    guard self.slide(app, window, snapshots) else { return false }
+    window.picture.changed = false
+    return true
   }
   guard items.length() <= MAX_ROWS && valid_items(items) else {
     self.refused += 1

@@ -258,16 +258,57 @@ public final class WindowTest extends EditorDevice {
         });
     }
 
+    private Replay manualArticle() {
+        assertTrue(application.nextWindow(application.generation, 7));
+        root.setLayoutParams(new FrameLayout.LayoutParams(px(390), px(844)));
+        layout(root);
+        Replay h = new Replay(root, density);
+        h.manualFrames = h.holdImage = true;
+        h.start();
+        return h;
+    }
+
+    @Test public void articleStagedRelease() {
+        scenario(app -> {
+            Replay[] session = new Replay[1];
+            app.onActivity(a -> session[0] = manualArticle());
+            Replay h = session[0];
+            for (int index = 1; index <= 2; ++index) {
+                int i = index;
+                app.onActivity(a -> {
+                    byte[] file = android.util.Base64.decode(PNG[i], android.util.Base64.DEFAULT);
+                    assertTrue(h.loadPicture(file, 4+i));
+                    assertNull(h.stagedImage);
+                });
+                long deadline = SystemClock.uptimeMillis() + 5000;
+                while (h.delivery == null && SystemClock.uptimeMillis() < deadline) SystemClock.sleep(10);
+                app.onActivity(a -> {
+                    h.publishImage();
+                    assertEquals(i == 1 ? 64 : 88, h.stagedImage.getHeight());
+                    assertNull(h.illustration);
+                });
+            }
+            app.onActivity(a -> {
+                assertTrue(h.business(16));
+                h.reject = true;
+                assertFalse(h.flush());
+                assertNotNull(h.stagedImage);
+                h.reject = false;
+                assertTrue(h.flush());
+                assertNotNull(h.toolbar);
+                assertNull(h.stagedImage);
+                assertNull(h.shownImage);
+                assertNull(h.illustration);
+                close(h);
+            });
+        });
+    }
+
     @Test public void articleCoalescedClear() {
         scenario(app -> {
             Replay[] session = new Replay[1];
             app.onActivity(a -> {
-                assertTrue(application.nextWindow(application.generation, 7));
-                root.setLayoutParams(new FrameLayout.LayoutParams(px(390), px(844)));
-                layout(root);
-                Replay h = session[0] = new Replay(root, density);
-                h.manualFrames = h.holdImage = true;
-                h.start();
+                Replay h = session[0] = manualArticle();
                 byte[] file = android.util.Base64.decode(PNG[1], android.util.Base64.DEFAULT);
                 assertTrue(h.loadPicture(file, 5));
             });
@@ -286,6 +327,82 @@ public final class WindowTest extends EditorDevice {
                 assertNull(h.illustration);
                 close(h);
             });
+        });
+    }
+
+    @Test public void articleSourceRecovery() {
+        scenario(app -> {
+            for (boolean refuse : new boolean[] {false, true}) {
+                Replay[] session = new Replay[1];
+                Field[] owner = new Field[1];
+                app.onActivity(a -> {
+                    Replay h = session[0] = manualArticle();
+                    assertTrue(h.business(9) && h.flush());
+                    layout(root);
+                    owner[0] = h.field(1);
+                    assertEquals(1, owner[0].key);
+                    byte[] file = android.util.Base64.decode(PNG[1], android.util.Base64.DEFAULT);
+                    assertTrue(h.loadPicture(file, 5) && h.flush());
+                    layout(root);
+                    h.viewport().scrollTo(0, px(146));
+                    assertTrue(h.flush());
+                    layout(root);
+                });
+                Replay h = session[0];
+                long deadline = SystemClock.uptimeMillis() + 5000;
+                while (h.delivery == null && SystemClock.uptimeMillis() < deadline) SystemClock.sleep(10);
+                app.onActivity(a -> {
+                    h.publishImage();
+                    Bitmap decoded = h.stagedImage;
+                    assertNotNull(decoded);
+                    h.calls = 0;
+                    assertTrue(h.business(9));
+                    assertFalse(h.flush());
+                    assertEquals(0, h.calls);
+                    assertSame(decoded, h.stagedImage);
+                    assertEquals(0, h.imageToken);
+                    assertEquals(px(40), h.illustration.getHeight());
+                    assertEquals(px(146), h.viewport().getScrollY());
+                    h.reject = refuse;
+                    assertEquals(!refuse, h.flush());
+                    assertEquals(1, h.calls);
+                    if (refuse) {
+                        assertSame(decoded, h.stagedImage);
+                        assertEquals(0, h.imageToken);
+                        assertEquals(px(146), h.viewport().getScrollY());
+                        h.reject = false;
+                        h.calls = 0;
+                        assertTrue(h.flush());
+                        assertEquals(1, h.calls);
+                    }
+                    for (int repaired = 0; repaired <= 1; ++repaired) {
+                        if (repaired == 1) {
+                            h.calls = 0;
+                            assertTrue(h.business(19) && h.flush());
+                            assertTrue(h.calls <= 1);
+                        }
+                        layout(root);
+                        assertNull(h.stagedImage);
+                        assertSame(decoded, h.shownImage);
+                        assertSame(decoded, ((android.graphics.drawable.BitmapDrawable)
+                                h.illustration.getDrawable()).getBitmap());
+                        assertEquals(5, h.imageToken);
+                        assertEquals(px(64), h.illustration.getHeight());
+                        assertSame(owner[0], h.field(0));
+                        assertEquals(px(170), h.viewport().getScrollY());
+                        assertEquals(px(160), h.field(1).getTop());
+                        h.calls = 0;
+                        assertTrue(h.flush());
+                        assertEquals(0, h.calls);
+                    }
+                    assertEquals(1, h.backgroundDecodes);
+                    assertEquals(1, h.uiDeliveries);
+                    close(h);
+                    assertNull(h.stagedImage);
+                    assertNull(h.shownImage);
+                    assertNull(h.illustration);
+                });
+            }
         });
     }
 

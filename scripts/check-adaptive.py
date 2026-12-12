@@ -48,10 +48,12 @@ def population(source, log):
                             'A4 refused scale can be superseded by removal, close or a new pool',
                             'A5 illustration sizing, rejection, anchor and rebind',
                             'A5 picture releases when header alone leaves or the root closes',
+                            'A5 refused source cannot swallow an accepted illustration',
+                            'A5 refused source retains header effects even if decoding fails',
                             'invalid insets, coalesced focus and geometry-only shifts']:
             fail(f'MoonBit observations {tests}', True)
     elif source == 'ios':
-        tests = ['EditorTests/test' + case for case in ('WindowSafeArea', 'AdaptiveWindow', 'Registration', 'DocumentToolbar', 'DocumentAppearanceAndActivation', 'ArticleTitle', 'ArticleDraws', 'ArticlePictures', 'ArticleCoalescedClear', 'SystemFontScale')]
+        tests = ['EditorTests/test' + case for case in ('WindowSafeArea', 'AdaptiveWindow', 'Registration', 'DocumentToolbar', 'DocumentAppearanceAndActivation', 'ArticleTitle', 'ArticleDraws', 'ArticlePictures', 'ArticleCoalescedClear', 'ArticleSourceRecovery', 'ArticleStagedRelease', 'SystemFontScale')]
         if any(log.count(f"('{name}', 'Passed')") != 1 for name in tests):
             fail(f'missing XCTest {tests}', True)
         docked = re.findall(r'^Docked keyboard bottom=([\d.]+) shown=([\d.]+) guide=([\d.]+) restored=([\d.]+) focus=(\d+)$', log, re.M)
@@ -70,7 +72,7 @@ def population(source, log):
             fail('missing editor resize export', True)
     elif source == 'android':
         # check-android-results.py also requires both in the device XML.
-        tests = ['WindowTest.adaptiveWindow', 'WindowTest.documentToolbar', 'WindowTest.articleTitle', 'WindowTest.articleDraws', 'WindowTest.articlePictures', 'WindowTest.articleCoalescedClear', 'WindowTest.systemFontScale', 'EditorTest.registration']
+        tests = ['WindowTest.adaptiveWindow', 'WindowTest.documentToolbar', 'WindowTest.articleTitle', 'WindowTest.articleDraws', 'WindowTest.articlePictures', 'WindowTest.articleCoalescedClear', 'WindowTest.articleSourceRecovery', 'WindowTest.articleStagedRelease', 'WindowTest.systemFontScale', 'EditorTest.registration']
     else:
         fail(f'unclassified host {source}', True)
     print('K1 required', source, tests)
@@ -469,6 +471,9 @@ def check_pictures(source, log):
     tables = re.findall(r'^let a5 : [^=]+ = (\[[^\]]*\])', data, re.M)
     if len(tables) != 1 or ast.literal_eval(tables[0]) != pictures:
         reject('missing or changed A5 input', True)
+    recovery = 'A5 refused producer recovery: accepted and refused host retry, anchor and binding verified'
+    if source == 'c11' and log.splitlines().count(recovery) != 1:
+        reject('missing C11 picture source recovery', True)
     records = [line for line in log.splitlines() if line.startswith('Adaptive A5 ')]
     if len(records) != len(pictures)+1:
         reject('incomplete A5', True)

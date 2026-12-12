@@ -149,7 +149,7 @@ public final class CounterActivity extends Activity {
         DocumentToolbar toolbar;
         ImageView illustration;
         Bitmap stagedImage, shownImage;
-        int stagedToken, imageToken, backgroundDecodes, uiDeliveries;
+        int stagedToken, stagedTag, imageToken, backgroundDecodes, uiDeliveries;
         private boolean reportedNight;
         private int reportedFont;
         int titleAdoptions;
@@ -310,12 +310,6 @@ public final class CounterActivity extends Activity {
             } finally {
                 flushing = false;
                 collect();
-            }
-            // A coalesced removal may have consumed a decode without
-            // publishing any image command. Only a retry needs the pixels.
-            if (accepted) {
-                stagedImage = null;
-                stagedToken = 0;
             }
             if (accepted && toolbar != null) {
                 appearance(configuration());
@@ -522,6 +516,11 @@ public final class CounterActivity extends Activity {
             }
         }
 
+        private void discardCandidate() {
+            stagedImage = null;
+            stagedToken = stagedTag = 0;
+        }
+
         boolean loadPicture(byte[] data, int request) {
             if (Looper.myLooper() != Looper.getMainLooper() || flushing || editors == null || data == null)
                 return false;
@@ -529,8 +528,7 @@ public final class CounterActivity extends Activity {
                 EditorColumn.Field field = editors.fields.valueAt(i);
                 if (field.key != 1) continue;
                 if (!picture(generation, field.tag, request, false, 0, 0)) return false;
-                stagedImage = null;
-                stagedToken = 0;
+                discardCandidate();
                 new Decode(this, field.tag, request, data).start();
                 schedule();
                 return true;
@@ -548,14 +546,14 @@ public final class CounterActivity extends Activity {
             uiDeliveries++;
             stagedImage = bitmap;
             stagedToken = bitmap == null ? 0 : job.request;
+            stagedTag = bitmap == null ? 0 : job.tag;
             schedule();
         }
 
         private void installPicture(int token, Bitmap pixels, int[] edges) {
             shownImage = pixels;
             imageToken = token;
-            stagedToken = 0;
-            stagedImage = null;
+            discardCandidate();
             if (edges == null) {
                 if (illustration != null) {
                     illustration.setImageDrawable(null);
@@ -645,6 +643,10 @@ public final class CounterActivity extends Activity {
                     toolbar.apply(this, flags > 0 ? flags : toolbar.flags(), edges, reordered, adopted);
                 }
             }
+            // Before the first picture frame the slot can be removed
+            // without an image record. Its confirmed owner is authoritative.
+            if (stagedImage != null && (toolbar == null || editors.fields.get(stagedTag) == null))
+                discardCandidate();
             commits++;
             return true;
         }

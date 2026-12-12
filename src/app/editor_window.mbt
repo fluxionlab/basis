@@ -153,12 +153,16 @@ fn EditorWindow::index_items(
 ) -> Bool {
   guard self.prefetch >= 0 && self.prefetch <= MAX_ROWS else { return false }
   let old = self.index.length()
-  // On a density-only projection use the last accepted supplies, even
-  // if the producer is currently repairing an invalid source batch.
+  // Host-only changes use accepted supplies and leave the producer's
+  // dirty span intact until a valid source batch can consume it.
   let n = if items is Some(rows) { rows.length() } else { old }
   let (start, stop) = if self.scale != scale ||
     self.font_height != self.indexed_height {
     (0, n)
+  } else if items is None &&
+    self.picture.changed &&
+    self.positions.get(1) is Some(i) {
+    (i, i + 1)
   } else {
     self.changed.unwrap_or((0, n))
   }
