@@ -1,0 +1,6 @@
+Rejected image removal confirmed tag alone (exit 2): [fluxionlab/basis] test app/adaptive_wbtest.mbt:1386 ("Rejected removal gates picture input by the surviving binding") failed: src/app/adaptive_wbtest.mbt:1442:11-1442:35@fluxionlab/basis FAILED: `false` is not true
+Rejected image removal skipped intermediate batch (exit 2): [fluxionlab/basis] test app/adaptive_wbtest.mbt:1505 ("Rejected removal distinguishes batch and publication boundaries") failed: src/app/adaptive_wbtest.mbt:1522:7-1522:37@fluxionlab/basis FAILED: `false` is not true
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe adaptive_wbtest.mbt:16-18
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:1386 ("Rejected removal gates picture input by the surviving binding") ok
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:1505 ("Rejected removal distinguishes batch and publication boundaries") ok
+Total tests: 2, passed: 2, failed: 0.

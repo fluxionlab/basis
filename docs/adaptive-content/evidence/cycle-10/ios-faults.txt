@@ -1,0 +1,19 @@
+stale exit 65
+Test Case '-[EditorTests testArticleRaces]' started.
+/Users/draco/Work/fluxionlab/basis/main/_build/a5-ios.CY3ccX/platforms/ios/EditorTests.m:923: error: -[EditorTests testArticleRaces] : ((h.reject) equal to (h.stagedImage != nil)) failed: ("NO") is not equal to ("1")
+Test Case '-[EditorTests testArticleRaces]' failed (0.058 seconds).
+2026-12-13 07:26:43.799948+0800 Basis[10910:74853274] Adaptive A6 step=3 case=1 image=0,6,6,88,1 delivery=1,1 rows=1,15,0 base=3 calls=1 work=3,18,1,1,1,3,34,31,55,72,4552,0,0,0,0,0,0,63,19,20,23,0,0 native=0,16,0
+early exit 65
+Test Case '-[EditorTests testArticleRaces]' started.
+/Users/draco/Work/fluxionlab/basis/main/_build/a5-ios.CY3ccX/platforms/ios/EditorTests.m:923: error: -[EditorTests testArticleRaces] : ((h.reject) equal to (h.stagedImage != nil)) failed: ("YES") is not equal to ("0")
+Test Case '-[EditorTests testArticleRaces]' failed (0.219 seconds).
+2026-12-13 07:26:53.783277+0800 Basis[11191:74856029] Adaptive A6 step=52 case=7 image=5,0,0,40,1 delivery=0,1 rows=1,16,0 base=2 calls=0 work=3,18,1,1,1,2,18,27,38,54,3328,0,0,0,0,0,0,66,20,21,24,0,0 native=0,16,0
+kept exit 65
+Test Case '-[EditorTests testArticleRaces]' started.
+/Users/draco/Work/fluxionlab/basis/main/_build/a5-ios.CY3ccX/platforms/ios/EditorTests.m:834: error: -[EditorTests testArticleRaces] : ((h.stagedImage) == nil) failed: "<UIImage:0x10a0ae4e0 anonymous {80, 64} renderingMode=automatic(original)>"
+Test Case '-[EditorTests testArticleRaces]' failed (0.221 seconds).
+2026-12-13 07:27:03.682953+0800 Basis[11489:74858740] Adaptive A6 step=60 case=8 image=0,5,0,40,1 delivery=1,0 rows=1,16,0 base=2 calls=1 work=2,18,1,1,1,3,34,31,38,72,4552,0,0,0,0,0,0,63,19,20,23,0,0 native=0,16,0
+original exit 0
+Test Case '-[EditorTests testArticleRaces]' started.
+Test Case '-[EditorTests testArticleRaces]' passed (0.244 seconds).
+2026-12-13 07:27:13.645535+0800 Basis[11764:74861577] Adaptive A6 step=74 case=10 clean=1

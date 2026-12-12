@@ -1,0 +1,8 @@
+A1 five paths match before native counters, checks per path 12
+A2 five paths match before native counters, checks per path 19
+A3 five paths match before native counters, checks per path 8
+A4 five paths match before native counters, checks per path 11
+A5 five paths match before native counters, checks per path 17
+A6 five paths match before native counters, checks per path 75
+All 375 A6 rows match cycle 9 including native and exit counters.
+Retained all 168 negatives. New: Counter({'Rejected image removal missing moon case': 1, 'Rejected image removal confirmed tag alone': 1, 'Rejected image removal skipped intermediate batch': 1, 'Rejected image removal missing c11 path': 1, 'Rejected image removal missing XCTest': 1})
