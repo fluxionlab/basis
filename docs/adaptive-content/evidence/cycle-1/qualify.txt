@@ -1,0 +1,14 @@
+K1 A1 passed=0 failed=1 unknown=0 keyboard and viewport disagree [('840.00', '650.00', '1', '840.00', '15')]
+K1 A1 passed=0 failed=0 unknown=1 missing XCTest ['EditorTests/testWindowSafeArea', 'EditorTests/testAdaptiveWindow', 'EditorTests/testRegistration']
+K1 A1 passed=0 failed=1 unknown=0 unexpected A1 frame Adaptive A1 step=5 rect=47,0,750,210 offset=462 rows=9,7 focus=0 base=4 calls=1 work=1,20,4,0,66,30,59,3824,0,30,8,8,10,0,0 native=0,29,1, expected Adaptive A1 step=5 rect=47,0,750,210 offset=462 rows=9,7 focus=14 base=4 calls=1 work=1,20,4,0,66,30,59,3824,0,30,8,8,10,0,0
+K1 A1 passed=0 failed=1 unknown=0 wrong native work Adaptive A1 step=8 rect=0,47,390,763 offset=462 rows=9,19 focus=14 base=6 calls=0 work=1,32,6,0,102,55,98,6416,0,66,20,20,22,0,0 native=0,0,0
+K1 A1 passed=0 failed=1 unknown=0 unexpected A1 frame Adaptive A1 step=4 rect=0,47,390,497 offset=175 rows=3,13 focus=14 base=4 calls=1 work=1,20,3,0,56,22,49,3192,0,48,14,14,16,0,0 native=0,22,0, expected Adaptive A1 step=4 rect=0,47,390,497 offset=175 rows=3,13 focus=14 base=3 calls=1 work=1,20,3,0,56,22,49,3192,0,48,14,14,16,0,0
+K1 A1 passed=0 failed=1 unknown=0 unexpected A1 frame Adaptive A9 step=5 rect=47,0,750,210 offset=462 rows=9,7 focus=14 base=4 calls=1 work=1,20,4,0,66,30,59,3824,0,30,8,8,10,0,0 native=0,30,0, expected Adaptive A1 step=5 rect=47,0,750,210 offset=462 rows=9,7 focus=14 base=4 calls=1 work=1,20,4,0,66,30,59,3824,0,30,8,8,10,0,0
+K1 A1 passed=0 failed=1 unknown=0 unexpected A1 frame Adaptive A1 step=2 rect=0,47,390,763 offset=0 rows=1,17 focus=14 base=2 calls=1 work=1,20,2,0,40,21,43,2728,0,59,18,18,19,0,0 native=0,21,0, expected Adaptive A1 step=2 rect=0,47,390,763 offset=0 rows=1,17 focus=14 base=2 calls=0 work=1,20,2,0,40,21,43,2728,0,59,18,18,19,0,0
+K1 A1 passed=0 failed=1 unknown=0 unexpected A1 frame Adaptive A1 step=10 rect=0,47,390,763 offset=0 rows=0,0 focus=0 base=7 calls=1 work=1,33,7,0,103,56,101,6544,1,7,1,1,1,0,0 native=0,56,0, expected Adaptive A1 step=10 rect=0,47,390,763 offset=0 rows=0,0 focus=0 base=7 calls=1 work=1,32,7,0,103,56,101,6544,1,7,1,1,1,0,0
+A1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW']}
+A1 required ios ['EditorTests/testWindowSafeArea', 'EditorTests/testAdaptiveWindow', 'EditorTests/testRegistration']
+K1 A1 ios passed=12 failed=0 unknown=0 steps=0..10,close
+A1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW']}
+A1 required c11 ['basis_editor_resize']
+K1 A1 c11 passed=12 failed=0 unknown=0 steps=0..10,close

@@ -1,0 +1,16 @@
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe adaptive_wbtest.mbt:0-2
+Adaptive A1 step=0 rect=0,0,390,844 offset=0 rows=1,19 focus=0 base=1 calls=1 work=0,19,1,0,21,20,41,2488,0,65,20,20,21,0,0 native=0,20,0
+Adaptive A1 step=1 rect=0,47,390,763 offset=0 rows=1,17 focus=0 base=2 calls=1 work=0,19,2,0,40,21,43,2728,0,59,18,18,19,0,0 native=0,21,0
+Adaptive A1 step=2 rect=0,47,390,763 offset=0 rows=1,17 focus=14 base=2 calls=0 work=1,20,2,0,40,21,43,2728,0,59,18,18,19,0,0 native=0,21,0
+Adaptive A1 step=3 rect=0,47,390,763 offset=0 rows=1,17 focus=14 base=2 calls=1 work=1,20,3,0,56,21,46,2960,0,48,14,14,16,0,0 native=0,21,0
+Adaptive A1 step=4 rect=0,47,390,497 offset=175 rows=3,13 focus=14 base=3 calls=1 work=1,20,3,0,56,22,49,3192,0,48,14,14,16,0,0 native=0,22,0
+Adaptive A1 step=5 rect=47,0,750,210 offset=462 rows=9,7 focus=14 base=4 calls=1 work=1,20,4,0,66,30,59,3824,0,30,8,8,10,0,0 native=0,30,0
+Adaptive A1 step=6 rect=47,0,750,369 offset=462 rows=9,11 focus=14 base=5 calls=1 work=1,24,5,0,80,35,69,4496,0,42,12,12,14,0,0 native=0,35,0
+Adaptive A1 step=7 rect=0,47,390,763 offset=462 rows=9,19 focus=14 base=6 calls=1 work=1,32,6,0,102,55,98,6416,0,66,20,20,22,0,0 native=0,55,0
+Adaptive A1 step=8 rect=0,47,390,763 offset=462 rows=9,19 focus=14 base=6 calls=0 work=1,32,6,0,102,55,98,6416,0,66,20,20,22,0,0 native=0,55,0
+Adaptive A1 step=9 rect=0,47,390,763 offset=462 rows=9,19 focus=14 base=6 calls=0 work=1,32,6,0,102,55,98,6416,0,66,20,20,22,0,0 native=0,55,0
+Adaptive A1 step=10 rect=0,47,390,763 offset=0 rows=0,0 focus=0 base=7 calls=1 work=1,32,7,0,103,56,101,6544,1,7,1,1,1,0,0 native=0,56,0
+Adaptive A1 clean=1
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:55 ("A1 safe area, focus, refused keyboard, rotation and release") ok
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:149 ("invalid insets, coalesced focus and geometry-only shifts") ok
+Total tests: 2, passed: 2, failed: 0.

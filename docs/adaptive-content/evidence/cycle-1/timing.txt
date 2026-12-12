@@ -1,0 +1,12 @@
+A1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW']}
+A1 required moon ['A1 safe area, focus, refused keyboard, rotation and release', 'invalid insets, coalesced focus and geometry-only shifts']
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+moon seconds including type discovery [0.645, 0.667, 0.676, 0.68, 0.667] median 0.667
+A1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW']}
+A1 required c11 ['basis_editor_resize']
+K1 A1 c11 passed=12 failed=0 unknown=0 steps=0..10,close
+c11 seconds including type discovery [0.677, 0.68, 0.724, 0.692, 0.707] median 0.692
+A1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW']}
+A1 required ios ['EditorTests/testWindowSafeArea', 'EditorTests/testAdaptiveWindow', 'EditorTests/testRegistration']
+K1 A1 ios passed=12 failed=0 unknown=0 steps=0..10,close
+ios seconds including type discovery [0.686, 0.679, 0.689, 0.682, 0.687] median 0.686

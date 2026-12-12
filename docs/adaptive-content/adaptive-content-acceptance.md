@@ -19,3 +19,13 @@ M-01 S1，预计工作者约 28 分钟、验收约 8 分钟。按 [A1 固定序�
 ## 门禁
 
 基线见 evidence/d0/base.txt，既有 G 应保持全绿。A1 尚未交付，先复现本步问题。改动后运行 bash scripts/update-mbti.sh 并核对接口，bash scripts/ci.sh 含本步 K1 A1 及原生门禁，适用项零警告通过。
+
+## 工作者提案
+
+M-01 S1，产品检查点 `38d220b`，gpt-6.3-astra High。约 25 分钟，新增付费 0。保持 M-01 开放，A2 尚待 S2。建议验收者独立复算本步进度为 A1–2 的 1/2，核对 R-02。未提出复评或换量，未向主 agent 提问。
+
+1. [回放与范围](evidence/cycle-1/run.md) 记有旧宿主起点 0 对实际安全区 62 的[红例](evidence/cycle-1/ios-red.txt)，以及仅靠布局回调漏掉键盘变化的[红例](evidence/cycle-1/keyboard-red.txt)。已由同一 XCTest 复测系统边距和停靠输入视图。A1 同源序列经内存、C11 与 UIKit 观察到可用高度 844、763、497、210、369、763，横屏宽 750。内存每帧另建全量树逐框比对。Android 工程接入 WindowInsets、旋转处理和相同回放。
+2. 真实控件保留 key 14、焦点、单次插入和末尾选区。拒收时显示基准 2、偏移 0，重试后基准 3、偏移 175，求解数保持 3。横屏偏移 462。重复输入与空闲均零批次。局部清空后仅留空列，根关闭不依赖下一帧。逐帧计数、控件、退出及系统键盘可核对 [gates.txt](evidence/cycle-1/gates.txt) 和 [moon.txt](evidence/cycle-1/moon.txt)。
+3. G 适用项零警告。三后端、C11 和 UIKit 每档 A1 均 12/0/0，含退出。沿用类型发现、符号和平台注册发现，新增判定的四条故障接入 CI，另有[八个独立错值或漏项](evidence/cycle-1/qualify.txt)与[判定耗时](evidence/cycle-1/timing.txt)。缺 SDK 与设备，未运行 Android Gradle、NDK、Views 和仪器测试，保留强制 CI 和 Q-10 复跑口径。补充编译 API 35 源码、JUnit 和桌面 JNI 32 轮见 [java.txt](evidence/cycle-1/java.txt)。这些测量仅证明对应边界。
+
+建议下一步按计划执行 M-01 S2 在同页验证 A2，保留 A1 纯窗口根回放，分别核对容器与叠放、动作及取消、主题和无障碍顺序。预计工作约 28 分钟、独立验收约 8 分钟。
