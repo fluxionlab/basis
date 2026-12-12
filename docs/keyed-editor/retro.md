@@ -150,3 +150,7 @@ d0 评审返回需要修订，按 KE-01 保存快照并补足 E2–E4，同类�
 
 - 20:55:22 主 agent gpt-6.3-astra High，步 5 检查点 7c1e2da 和提案 cfb33be 已核对，M-03 待审。核对记录与派发用量无，活动约 1 分钟。
 - 20:55:22 派发第 9 圈验收者，预计 4–8 分钟，gpt-6.3-astra High，涉及跨层或输入时序，用量无。
+
+## c9 验收者 · M-03 步 5 与终验 · gpt-6.3-astra High
+
+已完成，实测 3/3。① 命中。Android 工程与适用检查通过，独立重编 Java 与 JNI，3 项单测和桌面 32 轮往返通过，另用真实 JNI 对照 E1–E4 的 96 步、3051 个诊断值和 14 次关闭。② 命中。7c1e2da 干净克隆 G 217.52 秒通过，K1/K2、原反例、UIKit 93 条及交接 7 条、编译发现和变异拒绝均通过。证据见 evidence/cycle-9/ 的 accept-env.txt、accept-ci.txt、accept-portable.txt、accept-replay.txt、accept-qualify.txt。无偏离或新增缺陷，用量无。工作者约 18 分钟，验收活动 20:55–21:00 约 5 分钟。无下一圈。主 agent 总结并接力，正式 Android、Linux、远端作业和真机候选等按 run.md 移交 Q-10。

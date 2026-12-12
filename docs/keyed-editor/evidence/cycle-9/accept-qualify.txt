@@ -1,0 +1,9 @@
+K1/K2 editor platform passed=93 failed=0 unknown=0 E1=18 E2=19 E3=45 exits=10 duplicate=1
+Checker only UIKit deleted 93 swapped 92 changed fields 1060 bad counters and unknown rejected
+Checker only Android synthetic counters deleted 111 swapped 110 changed fields 1250 bad counters and unknown rejected
+Compiled test ['sharedEdge', 'rejectEntireBatch', 'editorBatch']
+Synthetic XML omitted, duplicate, unknown rejected
+Compiled androidTest ['nativeButton', 'rejectAndRetire', 'recreate', 'scheduledRecovery', 'captionRecovery', 'replayRecovery']
+Synthetic XML omitted, duplicate, unknown rejected
+Compiled editorTest ['replay', 'registration', 'handover', 'inputLimitAndSelection', 'pendingAndInFlight', 'composingConnectionSurvivesReorder']
+Synthetic XML omitted, duplicate, unknown rejected
