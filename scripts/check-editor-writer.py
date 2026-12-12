@@ -67,7 +67,8 @@ window = definitions('src/app/editor_window.mbt', 'EditorList::slide', 'IndexedE
                      'EditorWindow::children', 'EditorWindow', 'EditorWindow::new',
                      'EditorWindow::span_width', 'EditorWindow::style', 'EditorWindow::departing_focus')
 source, lines, blocks = definitions('src/app/editor.mbt', 'EditorRow', 'EditorList', 'EditorList::mount_row',
-                                    'EditorRow::resolve', 'EditorList::consume', 'EditorList::flush')
+                                    'EditorRow::resolve', 'EditorList::consume', 'EditorList::flush',
+                                    'EditorList::enqueue')
 editor = source, lines, blocks
 mount = 'EditorList::mount_row'
 field = location('EditorRow', r'  (value) : @delta\.Atom\[Editing\]')
@@ -177,6 +178,7 @@ routes = [
     (focus, 'self.departing[key] = { ..old, shown: Some(edit), }'),
     (mount, 'let previous = window.departing.get(item.key)'),
     (mount, 'window.departing.remove(item.key)'),
+    ('EditorList::enqueue', 'window.departing.get(1) is Some(old) &&'),
     ('EditorList::consume', 'window.departing.get(item.key) is Some(old) &&'),
     ('EditorList::flush', 'window.departing.clear()'),
     ('EditorList::flush', 'for key, old in window.departing {'),
