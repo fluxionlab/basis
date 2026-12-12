@@ -206,3 +206,35 @@ for path, count in counts.items():
     if missing:
         sys.exit(f'missing or duplicate S{path} rows: {sorted(missing)}')
     print(f'S{path} passed={count * len(roots)} failed=0 unknown=0')
+
+# FR-02 first attachment. Derive the tested and eligible event masks from
+# the actual protocol population and an independent source classification.
+sources = {
+    'button': {'BASIS_PRESS', 'BASIS_CANCEL'},
+    'label': {'BASIS_TINT', 'BASIS_CAPTION'},
+    'column': {'BASIS_REBIND', 'BASIS_HIDE', 'BASIS_SHOW', 'BASIS_REORDER',
+               'BASIS_REMOVEBUTTON', 'BASIS_SHARE', 'BASIS_REMOVELABEL'},
+}
+events = population['Event']
+if sorted(name for names in sources.values() for name in names) != sorted(events):
+    sys.exit('unclassified or duplicate callback source')
+masks = {kind: sum(1 << (events.index(name) + 1) for name in names)
+         for kind, names in sources.items()}
+both = masks['column'] | masks['label'] | masks['button']
+no_button = masks['column'] | masks['label']
+# First mount, default replacement, rebound, hidden, removed button,
+# removed label, hidden rebound button, both controls removed.
+eligible = [both, both, both, no_button, no_button,
+            masks['column'] | masks['button'], no_button, masks['column']]
+expected = [(root, row, abort, both, mask) for root in roots
+            for row, mask in enumerate(eligible) for abort in (0, 1)]
+actual = []
+for line in log.splitlines():
+    if line.startswith('FR02 '):
+        match = re.fullmatch(r'FR02 root=(\d+) row=(\d+) abort=(\d+) tried=(\d+) accepted=(\d+)', line)
+        if not match:
+            sys.exit(f'unknown FR02 trace: {line}')
+        actual.append(tuple(map(int, match.groups())))
+if sorted(actual) != expected:
+    sys.exit(f'wrong or incomplete FR02 attachment coverage: {set(expected) - set(actual)}')
+print(f'FR02 passed={len(actual) * len(events)} failed=0 unknown=0')

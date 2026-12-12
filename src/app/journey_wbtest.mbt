@@ -176,3 +176,18 @@ let structure_faults : Array[(Int32, Int32)] = [
   (8, -1),
   (16, -1),
 ]
+
+///|
+/// FR-02. Up to two actions before replacement, expected active button
+/// tag (zero if hidden or removed) and label presence. Row 0 is a first
+/// mount without replacement. Exercise every event before success and abort.
+let attachments : Array[(Int32, Int32, Int32, Int32)] = [
+  (0, 0, 3, 1),
+  (2, 0, 3, 1),
+  (5, 0, 7, 1),
+  (6, 0, 0, 1),
+  (9, 0, 0, 1),
+  (11, 0, 3, 0),
+  (5, 6, 0, 1),
+  (9, 11, 0, 0),
+]

@@ -73,13 +73,11 @@ pub fn Memory::view(self : Memory, slot : Int32) -> MemoryView? {
 
 ///|
 pub fn Memory::send(self : Memory, event : Event) -> Bool {
-  !self.closed &&
+  guard !self.closed && self.app.callback_source() is Some(source) else {
+    return false
+  }
   self.app.enqueue(
-    event.encode(
-      self.generation,
-      self.app.sequence + 1,
-      button_tag=self.topology.tag,
-    ),
+    event.encode(self.generation, self.app.sequence + 1, button_tag=source.tag),
   )
 }
 
@@ -401,6 +399,9 @@ fn Memory::apply(
       }
     }
   }
+  if self.base == 0 {
+    self.app.attached = Some(next)
+  }
   let undo : Array[() -> Unit] = []
   for command in commands {
     match command {
@@ -427,6 +428,7 @@ fn Memory::apply(
           for slot in created {
             self.views.remove(slot)
           }
+          self.app.attached = None
           self.order = old_order
           self.shown = previous
           return false
@@ -449,6 +451,7 @@ fn Memory::apply(
     self.shown = 0
   }
   self.topology = next
+  self.app.attached = Some(next)
   self.base += 1
   self.collect(previous)
   true

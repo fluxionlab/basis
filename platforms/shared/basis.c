@@ -7,6 +7,9 @@ static BasisHost *running;
 static uint32_t generation;
 static int submitting, submitted, published;
 static int32_t copied;
+// Borrowed only for the synchronous first apply. With no confirmed base,
+// decoded controls are the only possible source of callbacks in this host.
+static const BasisBatch *attaching;
 
 // Inputs raised by the apply callback are copied before returning to the
 // platform. Drain after the outermost flush, never re-enter the runtime.
@@ -126,7 +129,9 @@ int basis_commit(void *context, const uint8_t *bytes, int32_t length) {
     if (!submitting || submitted || context != running->context ||
         !basis_decode(running, bytes, length, &batch)) return 0;
     submitted = 1;
+    if (!running->base) attaching = &batch;
     int ok = running->apply(context, &batch);
+    attaching = NULL;
     if (ok) {
         running->button_tag = batch.button_tag;
         running->label = batch.label;
@@ -202,37 +207,33 @@ static int enqueue(int32_t instance, const uint8_t *event, int32_t length, int d
     return ok;
 }
 
+static uint32_t callback_slot(BasisHost *host, BasisEvent kind) {
+    if (!*lookup(host)) return 0;
+    const BasisBatch *first_frame = host == running ? attaching : NULL;
+    if (!host->base && !first_frame) return 0;
+    switch (kind) {
+    case BASIS_PRESS: case BASIS_CANCEL:
+        if (first_frame) return first_frame->hidden ? 0 : first_frame->button_tag;
+        return host->hidden ? 0 : host->button_tag;
+    case BASIS_TINT: case BASIS_CAPTION:
+        return (first_frame ? first_frame->label : host->label) ? BASIS_LABEL : 0;
+    case BASIS_REBIND: case BASIS_HIDE: case BASIS_SHOW: case BASIS_REORDER:
+    case BASIS_REMOVEBUTTON: case BASIS_SHARE: case BASIS_REMOVELABEL:
+        return BASIS_COLUMN;
+    default: return 0;
+    }
+}
+
 int basis_send_from(BasisHost *host, uint32_t source, uint32_t sequence,
                     BasisEvent kind, const uint16_t *text, int32_t units) {
-    if (!*lookup(host)) return 0;
-    uint32_t tag = kind == BASIS_PRESS || kind == BASIS_CANCEL ? host->button_tag :
-        kind == BASIS_TINT || kind == BASIS_CAPTION ? BASIS_LABEL : BASIS_COLUMN;
-    return basis_send_tagged(host, source, sequence, tag, kind, text, units);
+    return basis_send_tagged(host, source, sequence, callback_slot(host, kind), kind, text, units);
 }
 
 int basis_send_tagged(BasisHost *host, uint32_t source, uint32_t sequence,
                       uint32_t tag, BasisEvent kind, const uint16_t *text, int32_t units) {
-    if (!*lookup(host) || (running && !submitting) ||
-        (!host->base && !(submitting && host == running)) ||
+    if (!tag || tag != callback_slot(host, kind) || (running && !submitting) ||
         source != host->generation || host->sequence == INT32_MAX ||
         sequence != host->sequence + 1) return 0;
-    uint32_t slot;
-    switch (kind) {
-    case BASIS_PRESS: case BASIS_CANCEL:
-        if (!host->button_tag || host->hidden) return 0;
-        slot = host->button_tag;
-        break;
-    case BASIS_TINT: case BASIS_CAPTION:
-        if (!host->label) return 0;
-        slot = BASIS_LABEL;
-        break;
-    case BASIS_REBIND: case BASIS_HIDE: case BASIS_SHOW: case BASIS_REORDER:
-    case BASIS_REMOVEBUTTON: case BASIS_SHARE: case BASIS_REMOVELABEL:
-        slot = BASIS_COLUMN;
-        break;
-    default: return 0;
-    }
-    if (tag != slot) return 0;
     if (kind == BASIS_CAPTION ? (!text || units < 1 || units > 64) : units != 0) return 0;
     // A queued caption must not reserve a sequence number if it cannot decode.
     for (int i = 0; i < units; ++i) {
@@ -242,7 +243,7 @@ int basis_send_tagged(BasisHost *host, uint32_t source, uint32_t sequence,
     }
     int32_t length = 32 + units * 2;
     uint32_t fields[] = {0x45534142, 1, (uint32_t)length, source,
-                         sequence, slot, kind, (uint32_t)units};
+                         sequence, tag, kind, (uint32_t)units};
     uint8_t event[160];
     for (unsigned i = 0; i < 32; ++i)
         event[i] = (uint8_t)(fields[i / 4] >> (8 * (i % 4)));

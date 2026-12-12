@@ -43,6 +43,7 @@ pub struct App {
   priv mut current : Topology
   priv mut confirmed : Topology
   priv mut before_submit : Topology
+  priv mut attached : Topology?
   priv mut copied : Int32
   priv counts : Counters
 }
@@ -126,6 +127,7 @@ pub fn mount(
     current: initial,
     confirmed: initial,
     before_submit: initial,
+    attached: None,
     copied: 0,
     counts,
   })
@@ -280,6 +282,20 @@ pub fn App::reconnect(
 }
 
 ///|
+/// A default topology describes the wire baseline only. Until a first apply
+/// attaches controls there is no live source. Existing hosts keep routing
+/// through their last confirmed controls until apply succeeds.
+fn App::callback_source(self : App) -> Topology? {
+  if self.submitting && self.attached is Some(source) {
+    Some(source)
+  } else if self.base > 0 {
+    Some(self.confirmed)
+  } else {
+    None
+  }
+}
+
+///|
 /// Native hosts drain copied submission callbacks after leaving the runtime.
 /// They may originate in a first frame that has since rolled back.
 pub fn App::enqueue(
@@ -290,17 +306,18 @@ pub fn App::enqueue(
   guard !self.stopped &&
     (!self.busy || self.submitting) &&
     from_submit == (self.copied > 0) &&
-    (
-      self.base > 0 ||
-      self.submitting ||
-      (from_submit && !self.pending.is_empty())
-    ) &&
     self.sequence < 2147483647 &&
     decode_event(event, self.generation, self.sequence + 1) is Some(value) else {
     return false
   }
-  let source = if from_submit { self.before_submit } else { self.confirmed }
-  guard source.routes(value, word(event, 20)) else { return false }
+  let source = if from_submit {
+    Some(self.before_submit)
+  } else {
+    self.callback_source()
+  }
+  guard source is Some(route) && route.routes(value, word(event, 20)) else {
+    return false
+  }
   if from_submit {
     self.copied -= 1
   }
@@ -312,7 +329,7 @@ pub fn App::enqueue(
 ///|
 /// Returns false on rejection. Never advance from an unconfirmed baseline.
 /// A host that copies callbacks instead of enqueuing during submit reports
-/// the count copied against the old mapping and drains those in order before
+/// the count copied during apply and drains those in order before
 /// any other call. Only those copies may use enqueue(from_submit=true).
 pub fn App::flush(
   self : App,
@@ -435,11 +452,16 @@ pub fn App::flush(
   let bytes = frame_bytes(self.generation, self.base, commands)
   counts.commands += commands.length()
   counts.bytes += bytes.length()
-  self.before_submit = self.confirmed
+  self.before_submit = if self.base == 0 {
+    self.current
+  } else {
+    self.confirmed
+  }
   self.submitting = true
   let accepted = submit(bytes)
   self.submitting = false
-  // Only the bounded prefix copied while the old attachment was current
+  self.attached = None
+  // Only the bounded prefix copied before the confirmation boundary
   // may replay against that mapping. Late callbacks use confirmed instead.
   self.copied = copied()
   guard accepted else { return false }

@@ -862,6 +862,15 @@ static void mixed_structure(void) {
     finish(&w);
 }
 
+static int route_during_rebind(void *context, const BasisBatch *batch) {
+    Witness *w = context;
+    BasisHost *h = &w->host;
+    assert(h->base == 1 && h->button_tag == 3 && batch->button_tag == 7);
+    assert(!basis_send_tagged(h, h->generation, h->sequence+1, 7, BASIS_CANCEL, NULL, 0));
+    assert(basis_send_tagged(h, h->generation, h->sequence+1, 3, BASIS_CANCEL, NULL, 0));
+    return apply(context, batch);
+}
+
 static int copy_across_rebind(void *context, const uint8_t *bytes, int32_t length) {
     Witness *w = context;
     BasisHost *h = &w->host;
@@ -876,10 +885,12 @@ static void bounded_callback_replay(void) {
     Witness w;
     start(&w);
     BasisHost *h = &w.host;
+    h->apply = route_during_rebind;
     h->submit = copy_across_rebind;
     assert(basis_send(h, BASIS_REBIND, NULL, 0) && basis_tick(h));
-    assert(h->sequence == 3 && basis_stat(h->instance, BASIS_QUEUED) == 2);
-    uint32_t fields[] = {0x45534142, 1, 32, h->generation, 4, 3, BASIS_PRESS, 0};
+    h->apply = apply;
+    assert(h->sequence == 4 && basis_stat(h->instance, BASIS_QUEUED) == 3);
+    uint32_t fields[] = {0x45534142, 1, 32, h->generation, 5, 3, BASIS_PRESS, 0};
     moonbit_bytes_t event = moonbit_make_bytes_raw(32);
     for (size_t i = 0; i < ROWS(fields); i++) put(event+4*i, fields[i]);
     assert(!basis_enqueue(h->instance, event, 32, 1));
@@ -890,7 +901,124 @@ static void bounded_callback_replay(void) {
     finish(&w);
 }
 
+// FR-02. Try every registered event on a first attachment. Seed and reference
+// use identical actions. The reference delivers the valid event after commit.
+typedef struct {
+    Witness w;
+    BasisHost *reference;
+    BasisEvent event;
+    uint32_t button;
+    int interrupt, accepted;
+} Attachment;
+
+static int issue(BasisHost *h, BasisEvent event) {
+    const uint16_t text = 'B';
+    return event == BASIS_CAPTION ? basis_send(h, event, &text, 1) : basis_send(h, event, NULL, 0);
+}
+
+static void attach_fixture(Witness *w, const int *seed) {
+    prepare(w);
+    if (!seed[0]) {
+        assert(basis_open(&w->host, 320, 480, 2));
+        return;
+    }
+    Witness old;
+    start(&old);
+    for (int i = 0; i < 2 && seed[i]; ++i) assert(issue(&old.host, (BasisEvent)seed[i]));
+    assert(basis_tick(&old.host));
+    assert(basis_replace(&old.host, &w->host, 320, 480, 2));
+    detach(&old);
+}
+
+static int attach_and_route(void *context, const BasisBatch *batch) {
+    Attachment *probe = context;
+    Witness *w = &probe->w;
+    BasisHost *h = &w->host;
+    assert(!h->base && !w->mounted && apply(context, batch));
+    assert(probe->button == (batch->hidden ? 0 : batch->button_tag));
+    uint32_t sequence = h->sequence + 1, wrong = probe->button == 3 ? 7 : 3;
+    assert(!basis_tick(h) && !basis_close(h));
+    assert(!basis_send_tagged(h, h->generation, sequence, wrong, BASIS_PRESS, NULL, 0));
+    assert(!basis_send_from(h, h->generation-1, sequence, BASIS_REORDER, NULL, 0));
+    assert(!basis_send_from(h, probe->reference->generation, sequence, BASIS_REORDER, NULL, 0));
+    assert(!basis_send_from(h, h->generation, sequence+1, BASIS_REORDER, NULL, 0));
+    probe->accepted = issue(h, probe->event);
+    assert(!basis_send_from(h, h->generation, h->sequence, BASIS_REORDER, NULL, 0));
+    if (!probe->interrupt) return 1;
+    // No previous display exists. Drop the newly attached UI while
+    // preserving the copied callback and the tree's reference for retry.
+    memset(w->views, 0, sizeof w->views);
+    w->shown = w->title = w->order = w->tinted = w->applied = 0;
+    w->mounted = 0;
+    return 0;
+}
+
+static int attachment_boundary(void *context, const uint8_t *bytes, int32_t n) {
+    Witness *w = context;
+    assert(!basis_press(&w->host) && !issue(&w->host, BASIS_REORDER));
+    int ok = basis_commit(context, bytes, n);
+    if (!ok) assert(!basis_press(&w->host) && !issue(&w->host, BASIS_REORDER));
+    return ok;
+}
+
+static void first_attachments(void) {
+    for (size_t row = 0; row < ROWS(attachments); ++row) {
+        const int *seed = attachments[row];
+        for (int interrupt = 0; interrupt <= 1; ++interrupt) {
+            uint32_t tried = 0, accepted = 0;
+            for (int code = BASIS_PRESS; code <= BASIS_REMOVELABEL; ++code) {
+                Witness reference;
+                Attachment probe = {.reference = &reference.host, .event = (BasisEvent)code,
+                                    .button = (uint32_t)seed[2], .interrupt = interrupt};
+                Witness *w = &probe.w;
+                BasisHost *h = &w->host;
+                attach_fixture(w, seed);
+                attach_fixture(&reference, seed);
+                assert(basis_tick(&reference.host));
+                uint32_t sequence = h->sequence;
+                int expected = code <= BASIS_CANCEL ? !!seed[2] : code <= BASIS_CAPTION ? seed[3] : 1;
+                h->apply = attach_and_route;
+                h->submit = attachment_boundary;
+                assert(basis_tick(h) == !interrupt);
+                assert(probe.accepted == expected && h->sequence == sequence + expected);
+                assert(basis_stat(h->instance, BASIS_QUEUED) == expected);
+                assert(h->base == (unsigned)!interrupt && basis_stat(h->instance, BASIS_COMMITS) == !interrupt);
+                assert(!w->candidate && w->measured == seed[3] && !w->retired && !w->freed);
+                if (interrupt) assert(!w->mounted && !w->shown && !issue(h, BASIS_REORDER));
+                h->apply = apply;
+                h->submit = NULL;
+                tried |= bit(code);
+                if (expected) {
+                    assert(issue(&reference.host, probe.event));
+                    accepted |= bit(code);
+                }
+                assert(basis_tick(h) && basis_tick(&reference.host));
+                assert(!basis_stat(h->instance, BASIS_QUEUED) && basis_stat(h->instance, BASIS_BUILDS) == 1);
+                assert(h->button_tag == reference.host.button_tag && h->hidden == reference.host.hidden);
+                assert(w->order == reference.order && w->mounted == reference.mounted);
+                assert(w->title == reference.title && w->shown == reference.shown);
+                assert(w->retired == reference.retired && w->freed == reference.freed);
+                uint32_t base = h->base;
+                assert(basis_tick(h) && h->base == base);
+                // A never-visible button can have no frame yet. Compare
+                // every rectangle after showing it in both displays.
+                if (h->hidden) {
+                    assert(issue(h, BASIS_SHOW) && issue(&reference.host, BASIS_SHOW));
+                    assert(basis_tick(h) && basis_tick(&reference.host));
+                }
+                Snapshot target = snapshot(&reference);
+                compare(w, &target);
+                finish(w);
+                finish(&reference);
+            }
+            printf("FR02 root=%d row=%zu abort=%d tried=%u accepted=%u\n",
+                   BASIS_ROOT, row, interrupt, tried, accepted);
+        }
+    }
+}
+
 int main(void) {
+    first_attachments();
     bounded_callback_replay();
     paragraph_limits();
     pool_draw();
