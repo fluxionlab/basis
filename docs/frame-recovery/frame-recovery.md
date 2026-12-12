@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 0/3
-cycle: 1/7
+cycle: 2/7
 current-milestone: M-02
 milestones: 1/3
 risks: 2/5
-progress: 交错与持有组数(up): 0, 3 || 0
+progress: 交错与持有组数(up): 0, 3 || 0, 2
 reentries: 0
-next-step: M-02 步 2，在协调器、内存和双根 C11 归档验证 S2 多实例交错与局部失败、S3 旋转和换池重连，保持 K2、双端接线及 G。
+next-step: M-02 步 3，在协调器、内存和双根 C11 归档验证 S4 换绑、隐藏、删除与拓扑及 S5 共享和延迟持有，完成 K1、K2 全协议核验，保持双端接线与 G。
 ```
 
 # 帧恢复与确认

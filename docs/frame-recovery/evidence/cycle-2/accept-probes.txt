@@ -1,0 +1,79 @@
+02fc3f340fc766de67e0b1aa420da0c077450c55
+#define main tests_main
+#include "roundtrip.c"
+#undef main
+
+int main(void) {
+    Witness a, b, c;
+    start(&a);
+    start(&b);
+    uint32_t expired = a.host.generation;
+    int32_t stable = a.host.instance;
+    a.interrupt = 4;
+    a.peer = &b.host;
+    assert(basis_press(&a.host) && basis_send(&a.host, BASIS_TINT, NULL, 0));
+    assert(!basis_tick(&a.host));
+    assert(a.host.base == 1 && a.host.sequence == 4 && basis_stat(stable, BASIS_QUEUED) == 2);
+    prepare(&c);
+    assert(basis_replace(&a.host, &c.host, 320, 480, 2));
+    assert(c.host.instance == stable && c.host.generation > expired);
+    assert(c.host.sequence == 4 && c.host.base == 0 && basis_stat(stable, BASIS_QUEUED) == 2);
+    detach(&a);
+    start(&a); // same address, different live instance
+    assert(!basis_send_from(&a.host, expired, 1, BASIS_PRESS, NULL, 0));
+    assert(c.host.instance != a.host.instance && !a.host.sequence);
+    assert(basis_tick(&c.host) && c.host.base == 1 && c.tinted && c.measured == 1);
+    assert(!basis_stat(stable, BASIS_QUEUED));
+    assert(!basis_send_from(&c.host, expired, 5, BASIS_PRESS, NULL, 0));
+    visible(&c, BASIS_ROOT == 1 ? 2 : 14);
+    visible(&a, journey[0][BASIS_ROOT]);
+    visible(&b, journey[0][BASIS_ROOT]);
+    assert(basis_press(&c.host) && basis_tick(&c.host) && c.host.base == 2);
+    assert(basis_stat(stable, BASIS_BUILDS) == 1);
+    assert(c.views[2].paragraph == c.shown && c.pool[c.shown].live);
+    char digits[16];
+    snprintf(digits, sizeof digits, "%d", BASIS_ROOT == 1 ? 3 : 16);
+    assert((int)strlen(digits) == c.pool[c.shown].length);
+    for (int i=0;i<c.pool[c.shown].length;++i) assert(c.pool[c.shown].units[i]==digits[i]);
+    assert(basis_press(&c.host));
+    finish(&c);
+    finish(&a);
+    finish(&b);
+    printf("root=%d interrupted->replace->reuse-address passed, queued=2, value=%s, clean=1\n", BASIS_ROOT,digits);
+    return 0;
+}
++zsh:7> root=1
++zsh:8> dir=counter
++zsh:9> [[ 1 == 2 ]]
++zsh:10> clang '-std=c11' -Wall -Wextra -Werror -Wswitch-enum -I/Users/draco/.moon/include -Isrc/button_native -Iplatforms/shared -I_build/hosts -fwrapv -fno-strict-aliasing '-ffp-contract=off' '-DBASIS_ROOT=1' _build/c2probe/interleave.c platforms/shared/basis.c _build/hosts/counter/button_native.a -lm -o _build/c2probe/check
+In file included from _build/c2probe/interleave.c:2:
+platforms/shared/roundtrip.c:602:1: error: non-void function does not return a value [-Werror,-Wreturn-type]
+  602 | }
+      | ^
+1 error generated.
++zsh:6> sed $'$i\\\n    return 0;\n' platforms/shared/roundtrip.c
++zsh:9> root=1
++zsh:10> dir=counter
++zsh:11> [[ 1 == 2 ]]
++zsh:12> clang '-std=c11' -Wall -Wextra -Werror -Wswitch-enum -I/Users/draco/.moon/include -Isrc/button_native -Iplatforms/shared -I_build/hosts -fwrapv -fno-strict-aliasing '-ffp-contract=off' '-DBASIS_ROOT=1' _build/c2probe/interleave.c platforms/shared/basis.c _build/hosts/counter/button_native.a -lm -o _build/c2probe/check
++zsh:13> _build/c2probe/check
+root=1 interrupted->replace->reuse-address passed, queued=2, value=3, clean=1
++zsh:9> root=2
++zsh:10> dir=counter
++zsh:11> [[ 2 == 2 ]]
++zsh:11> dir=pairs
++zsh:12> clang '-std=c11' -Wall -Wextra -Werror -Wswitch-enum -I/Users/draco/.moon/include -Isrc/button_native -Iplatforms/shared -I_build/hosts -fwrapv -fno-strict-aliasing '-ffp-contract=off' '-DBASIS_ROOT=2' _build/c2probe/interleave.c platforms/shared/basis.c _build/hosts/pairs/button_native.a -lm -o _build/c2probe/check
++zsh:13> _build/c2probe/check
+root=2 interrupted->replace->reuse-address passed, queued=2, value=16, clean=1
+counter p->instance = host->instance; => p->instance = running->instance;
+exit -6 Assertion failed: (basis_stat(peer.host.instance, BASIS_QUEUED) == 1 && peer.host.sequence == 1), function callback_on_first_frame, file roundtrip.c, line 452.
+counter *lookup(old) = next; => *lookup(old) = next; next->base = old->base;
+exit -6 Assertion failed: (!basis_stat(instance, BASIS_COMMITS) && !w->shown && !w->host.base), function rotate_replay, file roundtrip.c, line 558.
+counter  =>
+exit 0
+pairs p->instance = host->instance; => p->instance = running->instance;
+exit -6 Assertion failed: (basis_stat(peer.host.instance, BASIS_QUEUED) == 1 && peer.host.sequence == 1), function callback_on_first_frame, file roundtrip.c, line 452.
+pairs *lookup(old) = next; => *lookup(old) = next; next->base = old->base;
+exit -6 Assertion failed: (!basis_stat(instance, BASIS_COMMITS) && !w->shown && !w->host.base), function rotate_replay, file roundtrip.c, line 558.
+pairs  =>
+exit 0

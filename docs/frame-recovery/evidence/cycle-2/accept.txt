@@ -1,0 +1,459 @@
+02fc3f340fc766de67e0b1aa420da0c077450c55
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+Finished. moon: ran 5 tasks, now up to date
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 24 tasks, now up to date
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+Finished. moon: ran 32 tasks, now up to date
+Finished. moon: ran 30 tasks, now up to date
+Finished. moon: ran 30 tasks, now up to date
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe replay_wbtest.mbt:0-8/recovery_wbtest.mbt:0-3
+./_build/native/debug/test/fluxionlab/basis/basis.blackbox_test.exe upstream_contract_test.mbt:0-5/basis_test.mbt:0-1/README.mbt.md:0-1
+S1 root=1 retry=1 row=0 value=0 base=1 freed=0
+S1 root=1 retry=1 row=1 value=2 base=2 freed=2
+S1 root=1 retry=1 row=2 value=2 base=2 freed=2
+S1 root=1 retry=1 row=3 value=2 base=3 freed=2
+S1 root=1 retry=1 row=4 value=3 base=4 freed=3
+S1 root=1 retry=0 row=0 value=0 base=1 freed=0
+S1 root=1 retry=0 row=1 value=1 base=2 freed=1
+S1 root=1 retry=0 row=2 value=1 base=2 freed=1
+S1 root=1 retry=0 row=3 value=1 base=3 freed=1
+S1 root=1 retry=0 row=4 value=2 base=4 freed=2
+S1 root=2 retry=1 row=0 value=10 base=1 freed=0
+S1 root=2 retry=1 row=1 value=14 base=2 freed=2
+S1 root=2 retry=1 row=2 value=14 base=2 freed=2
+S1 root=2 retry=1 row=3 value=14 base=3 freed=2
+S1 root=2 retry=1 row=4 value=16 base=4 freed=3
+S1 root=2 retry=0 row=0 value=10 base=1 freed=0
+S1 root=2 retry=0 row=1 value=12 base=2 freed=1
+S1 root=2 retry=0 row=2 value=12 base=2 freed=1
+S1 root=2 retry=0 row=3 value=12 base=3 freed=1
+S1 root=2 retry=0 row=4 value=14 base=4 freed=2
+K2 events=30 commands=6 controls=14 rejected=6
+S2 root=1 row=0 value=0 tint=0 base=1 measured=2 retired=1 freed=0 stats=1,4,2,2,2,1,7,3,5,304,1,7,2,3,3,0,2
+S2 root=1 row=1 value=1 tint=0 base=2 measured=2 retired=1 freed=1 stats=1,1,2,1,2,1,7,4,4,256,2,7,2,3,3,0,0
+S2 root=1 row=2 value=0 tint=0 base=1 measured=3 retired=2 freed=1 stats=1,4,3,2,3,2,10,3,7,432,1,7,2,3,3,0,0
+S2 root=1 row=3 value=2 tint=1 base=2 measured=3 retired=2 freed=2 stats=1,4,3,2,3,2,10,3,9,560,2,7,2,3,3,0,0
+S2 root=1 row=4 value=2 tint=1 base=2 measured=3 retired=2 freed=2 stats=1,4,3,2,3,2,10,3,9,560,2,7,2,3,3,0,0
+S2 root=1 row=5 value=2 tint=0 base=3 measured=3 retired=2 freed=2 stats=1,2,3,1,3,2,10,5,5,336,3,7,2,3,3,0,0
+S2 root=2 row=0 value=10 tint=0 base=1 measured=2 retired=1 freed=0 stats=1,4,2,2,2,1,7,3,5,304,1,7,2,3,3,0,2
+S2 root=2 row=1 value=12 tint=0 base=2 measured=2 retired=1 freed=1 stats=1,1,2,1,2,1,7,3,4,256,2,7,2,3,3,0,0
+S2 root=2 row=2 value=10 tint=0 base=1 measured=3 retired=2 freed=1 stats=1,4,3,2,3,2,10,3,7,432,1,7,2,3,3,0,0
+S2 root=2 row=3 value=14 tint=1 base=2 measured=3 retired=2 freed=2 stats=1,4,3,2,3,2,10,3,9,560,2,7,2,3,3,0,0
+S2 root=2 row=4 value=14 tint=1 base=2 measured=3 retired=2 freed=2 stats=1,4,3,2,3,2,10,3,9,560,2,7,2,3,3,0,0
+S2 root=2 row=5 value=14 tint=0 base=3 measured=3 retired=2 freed=2 stats=1,2,3,1,3,2,10,3,5,336,3,7,2,3,3,0,0
+S3 root=1 row=0 value=1 tint=1 base=2 measured=2 retired=1 freed=1 stats=1,2,2,2,2,1,7,4,5,304,2,7,2,3,3,0,0
+S3 root=1 row=1 value=1 tint=1 base=3 measured=3 retired=1 freed=1 stats=1,2,2,2,3,1,11,7,8,480,3,7,2,3,3,0,0
+S3 root=1 row=2 value=1 tint=1 base=4 measured=3 retired=1 freed=1 stats=1,2,2,2,4,2,14,10,11,656,4,7,2,3,3,0,0
+S3 root=1 row=3 value=1 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,3,2,5,2,18,13,15,880,1,7,2,3,3,0,0
+S3 root=1 row=4 value=1 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,4,2,6,2,22,16,19,1104,1,7,2,3,3,0,0
+S3 root=1 row=5 value=1 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,4,2,6,2,22,16,19,1104,1,7,2,3,3,0,0
+S3 root=1 row=6 value=2 tint=1 base=2 measured=2 retired=1 freed=1 stats=1,3,5,2,7,3,25,17,20,1184,2,7,2,3,3,0,0
+S3 root=2 row=0 value=12 tint=1 base=2 measured=2 retired=1 freed=1 stats=1,2,2,2,2,1,7,3,5,304,2,7,2,3,3,0,0
+S3 root=2 row=1 value=12 tint=1 base=3 measured=3 retired=1 freed=1 stats=1,2,2,2,3,1,11,6,8,480,3,7,2,3,3,0,0
+S3 root=2 row=2 value=12 tint=1 base=4 measured=3 retired=1 freed=1 stats=1,2,2,2,4,2,14,9,11,656,4,7,2,3,3,0,0
+S3 root=2 row=3 value=12 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,3,2,5,2,18,12,15,880,1,7,2,3,3,0,0
+S3 root=2 row=4 value=12 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,4,2,6,2,22,15,19,1104,1,7,2,3,3,0,0
+S3 root=2 row=5 value=12 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,4,2,6,2,22,15,19,1104,1,7,2,3,3,0,0
+S3 root=2 row=6 value=14 tint=1 base=2 measured=2 retired=1 freed=1 stats=1,3,5,2,7,3,25,15,20,1184,2,7,2,3,3,0,0
+[fluxionlab/basis] test app/replay_wbtest.mbt:15 ("same journey with both mounted roots and independent digit metrics") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:103 ("reject malformed or stale events without sequence gaps or partial writes") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:125 ("reject damaged candidates before applying any record and recover from old base") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:161 ("UTF-16, cancel, mixed batch, queued teardown and repeated local drain") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:195 ("single-line overflow changes content size without rewriting the column frame") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:232 ("S1 reject, retry with or without input, compare fresh replay and local updates") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:319 ("unconfirmed initial frame, superseded tint, and shutdown after rejection") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:340 ("K2 observe event codes, view slots, accepted and rejected command codes") ok
+[fluxionlab/basis] test app/recovery_wbtest.mbt:11 ("S2 interrupted apply rolls back, queues callbacks once, isolates two live hosts") ok
+[fluxionlab/basis] test app/recovery_wbtest.mbt:113 ("S3 viewport, loss and repeated pool identity reuse preserve business scope") ok
+[fluxionlab/basis] test app/recovery_wbtest.mbt:196 ("callbacks during an interrupted first frame survive rejection") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:75 ("wire handoff keeps a shared paragraph alive through the last scene update") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:139 ("changing only the scene generation rebinds a cached layout frame") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:181 ("layout, scene and input reject an owner being disposed by a common parent") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:212 ("hiding and showing an owned row keeps its identity and rearms its text") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:260 ("queued list insertions attach layout, scene and input to the row owner") ok
+[fluxionlab/basis] test basis_test.mbt:2 ("workspace smoke check linking @delta, @layout, and @locus") ok
+[fluxionlab/basis] test README.mbt.md:11 ("readme: workspace baseline") ok
+Total tests: 18, passed: 18, failed: 0.
+MoonBit discovery passed=18 failed=0 unknown=0
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=4 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION
+K2 Command passed=2 failed=0 unknown=0 BASIS_VIEW BASIS_INK
+S1 passed=20 failed=0 unknown=0
+S2 passed=12 failed=0 unknown=0
+S3 passed=14 failed=0 unknown=0
+Finished. moon: ran 49 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/accept-frame-c2/_build/native/debug/build/fluxionlab/basis/button_native/button_native.a
+==> [5/7] Running isomorphic test suite on js backend...
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js replay_wbtest.mbt:0-8/recovery_wbtest.mbt:0-3
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/basis.blackbox_test.js upstream_contract_test.mbt:0-5/basis_test.mbt:0-1/README.mbt.md:0-1
+S1 root=1 retry=1 row=0 value=0 base=1 freed=0
+S1 root=1 retry=1 row=1 value=2 base=2 freed=2
+S1 root=1 retry=1 row=2 value=2 base=2 freed=2
+S1 root=1 retry=1 row=3 value=2 base=3 freed=2
+S1 root=1 retry=1 row=4 value=3 base=4 freed=3
+S1 root=1 retry=0 row=0 value=0 base=1 freed=0
+S1 root=1 retry=0 row=1 value=1 base=2 freed=1
+S1 root=1 retry=0 row=2 value=1 base=2 freed=1
+S1 root=1 retry=0 row=3 value=1 base=3 freed=1
+S1 root=1 retry=0 row=4 value=2 base=4 freed=2
+S1 root=2 retry=1 row=0 value=10 base=1 freed=0
+S1 root=2 retry=1 row=1 value=14 base=2 freed=2
+S1 root=2 retry=1 row=2 value=14 base=2 freed=2
+S1 root=2 retry=1 row=3 value=14 base=3 freed=2
+S1 root=2 retry=1 row=4 value=16 base=4 freed=3
+S1 root=2 retry=0 row=0 value=10 base=1 freed=0
+S1 root=2 retry=0 row=1 value=12 base=2 freed=1
+S1 root=2 retry=0 row=2 value=12 base=2 freed=1
+S1 root=2 retry=0 row=3 value=12 base=3 freed=1
+S1 root=2 retry=0 row=4 value=14 base=4 freed=2
+K2 events=30 commands=6 controls=14 rejected=6
+S2 root=1 row=0 value=0 tint=0 base=1 measured=2 retired=1 freed=0 stats=1,4,2,2,2,1,7,3,5,304,1,7,2,3,3,0,2
+S2 root=1 row=1 value=1 tint=0 base=2 measured=2 retired=1 freed=1 stats=1,1,2,1,2,1,7,4,4,256,2,7,2,3,3,0,0
+S2 root=1 row=2 value=0 tint=0 base=1 measured=3 retired=2 freed=1 stats=1,4,3,2,3,2,10,3,7,432,1,7,2,3,3,0,0
+S2 root=1 row=3 value=2 tint=1 base=2 measured=3 retired=2 freed=2 stats=1,4,3,2,3,2,10,3,9,560,2,7,2,3,3,0,0
+S2 root=1 row=4 value=2 tint=1 base=2 measured=3 retired=2 freed=2 stats=1,4,3,2,3,2,10,3,9,560,2,7,2,3,3,0,0
+S2 root=1 row=5 value=2 tint=0 base=3 measured=3 retired=2 freed=2 stats=1,2,3,1,3,2,10,5,5,336,3,7,2,3,3,0,0
+S2 root=2 row=0 value=10 tint=0 base=1 measured=2 retired=1 freed=0 stats=1,4,2,2,2,1,7,3,5,304,1,7,2,3,3,0,2
+S2 root=2 row=1 value=12 tint=0 base=2 measured=2 retired=1 freed=1 stats=1,1,2,1,2,1,7,3,4,256,2,7,2,3,3,0,0
+S2 root=2 row=2 value=10 tint=0 base=1 measured=3 retired=2 freed=1 stats=1,4,3,2,3,2,10,3,7,432,1,7,2,3,3,0,0
+S2 root=2 row=3 value=14 tint=1 base=2 measured=3 retired=2 freed=2 stats=1,4,3,2,3,2,10,3,9,560,2,7,2,3,3,0,0
+S2 root=2 row=4 value=14 tint=1 base=2 measured=3 retired=2 freed=2 stats=1,4,3,2,3,2,10,3,9,560,2,7,2,3,3,0,0
+S2 root=2 row=5 value=14 tint=0 base=3 measured=3 retired=2 freed=2 stats=1,2,3,1,3,2,10,3,5,336,3,7,2,3,3,0,0
+S3 root=1 row=0 value=1 tint=1 base=2 measured=2 retired=1 freed=1 stats=1,2,2,2,2,1,7,4,5,304,2,7,2,3,3,0,0
+S3 root=1 row=1 value=1 tint=1 base=3 measured=3 retired=1 freed=1 stats=1,2,2,2,3,1,11,7,8,480,3,7,2,3,3,0,0
+S3 root=1 row=2 value=1 tint=1 base=4 measured=3 retired=1 freed=1 stats=1,2,2,2,4,2,14,10,11,656,4,7,2,3,3,0,0
+S3 root=1 row=3 value=1 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,3,2,5,2,18,13,15,880,1,7,2,3,3,0,0
+S3 root=1 row=4 value=1 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,4,2,6,2,22,16,19,1104,1,7,2,3,3,0,0
+S3 root=1 row=5 value=1 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,4,2,6,2,22,16,19,1104,1,7,2,3,3,0,0
+S3 root=1 row=6 value=2 tint=1 base=2 measured=2 retired=1 freed=1 stats=1,3,5,2,7,3,25,17,20,1184,2,7,2,3,3,0,0
+S3 root=2 row=0 value=12 tint=1 base=2 measured=2 retired=1 freed=1 stats=1,2,2,2,2,1,7,3,5,304,2,7,2,3,3,0,0
+S3 root=2 row=1 value=12 tint=1 base=3 measured=3 retired=1 freed=1 stats=1,2,2,2,3,1,11,6,8,480,3,7,2,3,3,0,0
+S3 root=2 row=2 value=12 tint=1 base=4 measured=3 retired=1 freed=1 stats=1,2,2,2,4,2,14,9,11,656,4,7,2,3,3,0,0
+S3 root=2 row=3 value=12 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,3,2,5,2,18,12,15,880,1,7,2,3,3,0,0
+S3 root=2 row=4 value=12 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,4,2,6,2,22,15,19,1104,1,7,2,3,3,0,0
+S3 root=2 row=5 value=12 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,4,2,6,2,22,15,19,1104,1,7,2,3,3,0,0
+S3 root=2 row=6 value=14 tint=1 base=2 measured=2 retired=1 freed=1 stats=1,3,5,2,7,3,25,15,20,1184,2,7,2,3,3,0,0
+[fluxionlab/basis] test app/replay_wbtest.mbt:15 ("same journey with both mounted roots and independent digit metrics") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:103 ("reject malformed or stale events without sequence gaps or partial writes") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:125 ("reject damaged candidates before applying any record and recover from old base") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:161 ("UTF-16, cancel, mixed batch, queued teardown and repeated local drain") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:195 ("single-line overflow changes content size without rewriting the column frame") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:232 ("S1 reject, retry with or without input, compare fresh replay and local updates") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:319 ("unconfirmed initial frame, superseded tint, and shutdown after rejection") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:340 ("K2 observe event codes, view slots, accepted and rejected command codes") ok
+[fluxionlab/basis] test app/recovery_wbtest.mbt:11 ("S2 interrupted apply rolls back, queues callbacks once, isolates two live hosts") ok
+[fluxionlab/basis] test app/recovery_wbtest.mbt:113 ("S3 viewport, loss and repeated pool identity reuse preserve business scope") ok
+[fluxionlab/basis] test app/recovery_wbtest.mbt:196 ("callbacks during an interrupted first frame survive rejection") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:75 ("wire handoff keeps a shared paragraph alive through the last scene update") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:139 ("changing only the scene generation rebinds a cached layout frame") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:181 ("layout, scene and input reject an owner being disposed by a common parent") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:212 ("hiding and showing an owned row keeps its identity and rearms its text") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:260 ("queued list insertions attach layout, scene and input to the row owner") ok
+[fluxionlab/basis] test basis_test.mbt:2 ("workspace smoke check linking @delta, @layout, and @locus") ok
+[fluxionlab/basis] test README.mbt.md:11 ("readme: workspace baseline") ok
+Total tests: 18, passed: 18, failed: 0.
+MoonBit discovery passed=18 failed=0 unknown=0
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=4 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION
+K2 Command passed=2 failed=0 unknown=0 BASIS_VIEW BASIS_INK
+S1 passed=20 failed=0 unknown=0
+S2 passed=12 failed=0 unknown=0
+S3 passed=14 failed=0 unknown=0
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+moonrun '--test-args=replay_wbtest.mbt:0-8/recovery_wbtest.mbt:0-3' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+moonrun '--test-args=upstream_contract_test.mbt:0-5/basis_test.mbt:0-1/README.mbt.md:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/basis.blackbox_test.wasm --
+S1 root=1 retry=1 row=0 value=0 base=1 freed=0
+S1 root=1 retry=1 row=1 value=2 base=2 freed=2
+S1 root=1 retry=1 row=2 value=2 base=2 freed=2
+S1 root=1 retry=1 row=3 value=2 base=3 freed=2
+S1 root=1 retry=1 row=4 value=3 base=4 freed=3
+S1 root=1 retry=0 row=0 value=0 base=1 freed=0
+S1 root=1 retry=0 row=1 value=1 base=2 freed=1
+S1 root=1 retry=0 row=2 value=1 base=2 freed=1
+S1 root=1 retry=0 row=3 value=1 base=3 freed=1
+S1 root=1 retry=0 row=4 value=2 base=4 freed=2
+S1 root=2 retry=1 row=0 value=10 base=1 freed=0
+S1 root=2 retry=1 row=1 value=14 base=2 freed=2
+S1 root=2 retry=1 row=2 value=14 base=2 freed=2
+S1 root=2 retry=1 row=3 value=14 base=3 freed=2
+S1 root=2 retry=1 row=4 value=16 base=4 freed=3
+S1 root=2 retry=0 row=0 value=10 base=1 freed=0
+S1 root=2 retry=0 row=1 value=12 base=2 freed=1
+S1 root=2 retry=0 row=2 value=12 base=2 freed=1
+S1 root=2 retry=0 row=3 value=12 base=3 freed=1
+S1 root=2 retry=0 row=4 value=14 base=4 freed=2
+K2 events=30 commands=6 controls=14 rejected=6
+S2 root=1 row=0 value=0 tint=0 base=1 measured=2 retired=1 freed=0 stats=1,4,2,2,2,1,7,3,5,304,1,7,2,3,3,0,2
+S2 root=1 row=1 value=1 tint=0 base=2 measured=2 retired=1 freed=1 stats=1,1,2,1,2,1,7,4,4,256,2,7,2,3,3,0,0
+S2 root=1 row=2 value=0 tint=0 base=1 measured=3 retired=2 freed=1 stats=1,4,3,2,3,2,10,3,7,432,1,7,2,3,3,0,0
+S2 root=1 row=3 value=2 tint=1 base=2 measured=3 retired=2 freed=2 stats=1,4,3,2,3,2,10,3,9,560,2,7,2,3,3,0,0
+S2 root=1 row=4 value=2 tint=1 base=2 measured=3 retired=2 freed=2 stats=1,4,3,2,3,2,10,3,9,560,2,7,2,3,3,0,0
+S2 root=1 row=5 value=2 tint=0 base=3 measured=3 retired=2 freed=2 stats=1,2,3,1,3,2,10,5,5,336,3,7,2,3,3,0,0
+S2 root=2 row=0 value=10 tint=0 base=1 measured=2 retired=1 freed=0 stats=1,4,2,2,2,1,7,3,5,304,1,7,2,3,3,0,2
+S2 root=2 row=1 value=12 tint=0 base=2 measured=2 retired=1 freed=1 stats=1,1,2,1,2,1,7,3,4,256,2,7,2,3,3,0,0
+S2 root=2 row=2 value=10 tint=0 base=1 measured=3 retired=2 freed=1 stats=1,4,3,2,3,2,10,3,7,432,1,7,2,3,3,0,0
+S2 root=2 row=3 value=14 tint=1 base=2 measured=3 retired=2 freed=2 stats=1,4,3,2,3,2,10,3,9,560,2,7,2,3,3,0,0
+S2 root=2 row=4 value=14 tint=1 base=2 measured=3 retired=2 freed=2 stats=1,4,3,2,3,2,10,3,9,560,2,7,2,3,3,0,0
+S2 root=2 row=5 value=14 tint=0 base=3 measured=3 retired=2 freed=2 stats=1,2,3,1,3,2,10,3,5,336,3,7,2,3,3,0,0
+S3 root=1 row=0 value=1 tint=1 base=2 measured=2 retired=1 freed=1 stats=1,2,2,2,2,1,7,4,5,304,2,7,2,3,3,0,0
+S3 root=1 row=1 value=1 tint=1 base=3 measured=3 retired=1 freed=1 stats=1,2,2,2,3,1,11,7,8,480,3,7,2,3,3,0,0
+S3 root=1 row=2 value=1 tint=1 base=4 measured=3 retired=1 freed=1 stats=1,2,2,2,4,2,14,10,11,656,4,7,2,3,3,0,0
+S3 root=1 row=3 value=1 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,3,2,5,2,18,13,15,880,1,7,2,3,3,0,0
+S3 root=1 row=4 value=1 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,4,2,6,2,22,16,19,1104,1,7,2,3,3,0,0
+S3 root=1 row=5 value=1 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,4,2,6,2,22,16,19,1104,1,7,2,3,3,0,0
+S3 root=1 row=6 value=2 tint=1 base=2 measured=2 retired=1 freed=1 stats=1,3,5,2,7,3,25,17,20,1184,2,7,2,3,3,0,0
+S3 root=2 row=0 value=12 tint=1 base=2 measured=2 retired=1 freed=1 stats=1,2,2,2,2,1,7,3,5,304,2,7,2,3,3,0,0
+S3 root=2 row=1 value=12 tint=1 base=3 measured=3 retired=1 freed=1 stats=1,2,2,2,3,1,11,6,8,480,3,7,2,3,3,0,0
+S3 root=2 row=2 value=12 tint=1 base=4 measured=3 retired=1 freed=1 stats=1,2,2,2,4,2,14,9,11,656,4,7,2,3,3,0,0
+S3 root=2 row=3 value=12 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,3,2,5,2,18,12,15,880,1,7,2,3,3,0,0
+S3 root=2 row=4 value=12 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,4,2,6,2,22,15,19,1104,1,7,2,3,3,0,0
+S3 root=2 row=5 value=12 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,4,2,6,2,22,15,19,1104,1,7,2,3,3,0,0
+S3 root=2 row=6 value=14 tint=1 base=2 measured=2 retired=1 freed=1 stats=1,3,5,2,7,3,25,15,20,1184,2,7,2,3,3,0,0
+[fluxionlab/basis] test app/replay_wbtest.mbt:15 ("same journey with both mounted roots and independent digit metrics") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:103 ("reject malformed or stale events without sequence gaps or partial writes") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:125 ("reject damaged candidates before applying any record and recover from old base") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:161 ("UTF-16, cancel, mixed batch, queued teardown and repeated local drain") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:195 ("single-line overflow changes content size without rewriting the column frame") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:232 ("S1 reject, retry with or without input, compare fresh replay and local updates") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:319 ("unconfirmed initial frame, superseded tint, and shutdown after rejection") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:340 ("K2 observe event codes, view slots, accepted and rejected command codes") ok
+[fluxionlab/basis] test app/recovery_wbtest.mbt:11 ("S2 interrupted apply rolls back, queues callbacks once, isolates two live hosts") ok
+[fluxionlab/basis] test app/recovery_wbtest.mbt:113 ("S3 viewport, loss and repeated pool identity reuse preserve business scope") ok
+[fluxionlab/basis] test app/recovery_wbtest.mbt:196 ("callbacks during an interrupted first frame survive rejection") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:75 ("wire handoff keeps a shared paragraph alive through the last scene update") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:139 ("changing only the scene generation rebinds a cached layout frame") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:181 ("layout, scene and input reject an owner being disposed by a common parent") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:212 ("hiding and showing an owned row keeps its identity and rearms its text") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:260 ("queued list insertions attach layout, scene and input to the row owner") ok
+[fluxionlab/basis] test basis_test.mbt:2 ("workspace smoke check linking @delta, @layout, and @locus") ok
+[fluxionlab/basis] test README.mbt.md:11 ("readme: workspace baseline") ok
+Total tests: 18, passed: 18, failed: 0.
+MoonBit discovery passed=18 failed=0 unknown=0
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=4 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION
+K2 Command passed=2 failed=0 unknown=0 BASIS_VIEW BASIS_INK
+S1 passed=20 failed=0 unknown=0
+S2 passed=12 failed=0 unknown=0
+S3 passed=14 failed=0 unknown=0
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Native host gate self-tests passed.
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+JNI: 5 Java methods, 3 callbacks
+Finished. moon: ran 50 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/accept-frame-c2/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+ABI basis_dispose x1
+ABI basis_enqueue x1
+ABI basis_flush x1
+ABI basis_metric x1
+ABI basis_mount x1
+ABI basis_reconnect x1
+ABI basis_resize x1
+ABI basis_retire x1
+ABI basis_shape x1
+ABI basis_stat x1
+ABI basis_submit x1
+ABI moonbit_init x1
+basis_shape borrows text: String
+basis_submit borrows frame: Bytes
+basis_enqueue borrows event: Bytes
+ABI exports=8 callbacks=4 failed=0 unknown=0
+S2 root=1 row=0 value=0 tint=0 base=1 measured=2 retired=1 freed=0 stats=1,4,2,2,2,1,7,3,5,304,1,7,2,3,3,0,2
+S2 root=1 row=1 value=1 tint=0 base=2 measured=2 retired=1 freed=1 stats=1,1,2,1,2,1,7,4,4,256,2,7,2,3,3,0,0
+S2 root=1 row=2 value=0 tint=0 base=1 measured=3 retired=2 freed=1 stats=1,4,3,2,3,2,10,3,7,432,1,7,2,3,3,0,0
+S2 root=1 row=3 value=2 tint=1 base=2 measured=3 retired=2 freed=2 stats=1,4,3,2,3,2,10,3,9,560,2,7,2,3,3,0,0
+S2 root=1 row=4 value=2 tint=1 base=2 measured=3 retired=2 freed=2 stats=1,4,3,2,3,2,10,3,9,560,2,7,2,3,3,0,0
+S2 root=1 row=5 value=2 tint=0 base=3 measured=3 retired=2 freed=2 stats=1,2,3,1,3,2,10,5,5,336,3,7,2,3,3,0,0
+S3 root=1 row=0 value=1 tint=1 base=2 measured=2 retired=1 freed=1 stats=1,2,2,2,2,1,7,4,5,304,2,7,2,3,3,0,0
+S3 root=1 row=1 value=1 tint=1 base=3 measured=3 retired=1 freed=1 stats=1,2,2,2,3,1,11,7,8,480,3,7,2,3,3,0,0
+S3 root=1 row=2 value=1 tint=1 base=4 measured=3 retired=1 freed=1 stats=1,2,2,2,4,2,14,10,11,656,4,7,2,3,3,0,0
+S3 root=1 row=3 value=1 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,3,2,5,2,18,13,15,880,1,7,2,3,3,0,0
+S3 root=1 row=4 value=1 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,4,2,6,2,22,16,19,1104,1,7,2,3,3,0,0
+S3 root=1 row=5 value=1 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,4,2,6,2,22,16,19,1104,1,7,2,3,3,0,0
+S3 root=1 row=6 value=2 tint=1 base=2 measured=2 retired=1 freed=1 stats=1,3,5,2,7,3,25,17,20,1184,2,7,2,3,3,0,0
+root=1 step=0 value=0 measured=1 retired=0 stats: 1 0 1 1 1 0 4 3 3 176 1 7 2 3 3 0 0
+root=1 step=1 value=0 measured=1 retired=0 stats: 1 0 1 1 1 0 4 3 3 176 1 7 2 3 3 0 0
+root=1 step=2 value=1 measured=2 retired=1 stats: 1 1 2 1 2 1 7 4 4 256 2 7 2 3 3 0 0
+root=1 step=3 value=1 measured=2 retired=1 stats: 1 1 2 1 2 1 7 4 4 256 2 7 2 3 3 0 0
+root=1 step=4 value=1 measured=2 retired=1 stats: 1 2 2 2 2 1 7 4 5 336 3 7 2 3 3 0 0
+root=1 step=5 value=3 measured=3 retired=2 stats: 1 4 3 2 3 2 10 5 6 416 4 7 2 3 3 0 0
+S1 root=1 retry=1 row=0 value=0 tint=0 base=1 candidate=0 freed=0 stats: 1 2 2 2 2 1 7 3 5 304 1 7 2 3 3 0 0
+S1 root=1 retry=1 row=1 value=2 tint=1 base=2 candidate=0 freed=2 stats: 1 3 3 2 3 2 10 3 7 432 2 7 2 3 3 0 0
+S1 root=1 retry=1 row=2 value=2 tint=1 base=2 candidate=0 freed=2 stats: 1 3 3 2 3 2 10 3 7 432 2 7 2 3 3 0 0
+S1 root=1 retry=1 row=3 value=2 tint=0 base=3 candidate=0 freed=2 stats: 1 4 3 3 3 2 10 3 8 512 3 7 2 3 3 0 0
+S1 root=1 retry=1 row=4 value=3 tint=0 base=4 candidate=0 freed=3 stats: 1 5 4 3 4 3 13 3 9 592 4 7 2 3 3 0 0
+S1 root=1 retry=0 row=0 value=0 tint=0 base=1 candidate=0 freed=0 stats: 1 2 2 2 2 1 7 3 5 304 1 7 2 3 3 0 0
+S1 root=1 retry=0 row=1 value=1 tint=1 base=2 candidate=0 freed=1 stats: 1 2 2 2 2 1 7 4 7 432 2 7 2 3 3 0 0
+S1 root=1 retry=0 row=2 value=1 tint=1 base=2 candidate=0 freed=1 stats: 1 2 2 2 2 1 7 4 7 432 2 7 2 3 3 0 0
+S1 root=1 retry=0 row=3 value=1 tint=0 base=3 candidate=0 freed=1 stats: 1 3 2 3 2 1 7 4 8 512 3 7 2 3 3 0 0
+S1 root=1 retry=0 row=4 value=2 tint=0 base=4 candidate=0 freed=2 stats: 1 4 3 3 3 2 10 5 9 592 4 7 2 3 3 0 0
+K2 events=30 commands=6 controls=14 rejected=6
+C11 root=1 rejected_events=14 rejected_frames=35 lifecycle=1000 clean=1
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=4 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION
+K2 Command passed=2 failed=0 unknown=0 BASIS_VIEW BASIS_INK
+S1 passed=10 failed=0 unknown=0
+S2 passed=6 failed=0 unknown=0
+S3 passed=7 failed=0 unknown=0
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Building arm64-apple-ios16.0 with /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS27.2.sdk
+2026-12-12 17:12:49.155 xcodebuild[19567:69089039] [MT] IDESchemeActionsInvocationRecord: Device <DVTiPhonePlaceholder: 0x78db89a440 (Any iOS Device | undefined_arch)> is missing operatingSystemVersion, operatingSystemVersionWithBuildNumber.
+/Users/draco/Work/fluxionlab/basis/main/_build/accept-frame-c2/_build/hosts/DerivedData/Build/Products/Release-iphoneos/Basis.app/Basis: Mach-O 64-bit executable arm64
+/Users/draco/Work/fluxionlab/basis/main/_build/accept-frame-c2/_build/hosts/DerivedData/Build/Products/Release-iphoneos/Basis.app/Basis:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOS
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+Building arm64-apple-ios16.0-simulator with /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk
+Writing result bundle at path:
+	/Users/draco/Work/fluxionlab/basis/main/_build/accept-frame-c2/_build/hosts/run.QkbpaY/tests.xcresult
+
+2026-12-12 17:13:08.817 xcodebuild[19652:69089445] [MT] IDETestOperationsObserverDebug: 13.040 elapsed -- Testing started completed.
+2026-12-12 17:13:08.817 xcodebuild[19652:69089445] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-12 17:13:08.817 xcodebuild[19652:69089445] [MT] IDETestOperationsObserverDebug: 13.040 sec, +13.040 sec -- end
+Testing started
+Passed XCTest passed 1 of 1
+XCTest discovered [('CounterTests/testNativeButton', 'Passed')]
+Basis trace root=1 step=0 text=0 measures=1 layouts=1 draws=1 stats=1,0,1,1,1,0,4,3,3,176,1,7,2,3,3,0,0
+Basis trace root=1 step=1 text=0 measures=1 layouts=1 draws=1 stats=1,0,1,1,1,0,4,3,3,176,1,7,2,3,3,0,0
+Basis trace root=1 step=2 text=1 measures=2 layouts=2 draws=2 stats=1,1,2,1,2,1,7,4,4,256,2,7,2,3,3,0,0
+Basis trace root=1 step=3 text=1 measures=2 layouts=2 draws=2 stats=1,1,2,1,2,1,7,4,4,256,2,7,2,3,3,0,0
+Basis trace root=1 step=4 text=1 measures=2 layouts=2 draws=3 stats=1,2,2,2,2,1,7,4,5,336,3,7,2,3,3,0,0
+Basis trace root=1 step=5 text=3 measures=3 layouts=3 draws=4 stats=1,4,3,2,3,2,10,5,6,416,4,7,2,3,3,0,0
+/Users/draco/Work/fluxionlab/basis/main/_build/accept-frame-c2/_build/hosts/DerivedData/Build/Products/Release-iphonesimulator/Basis.app/Basis: Mach-O 64-bit executable arm64
+/Users/draco/Work/fluxionlab/basis/main/_build/accept-frame-c2/_build/hosts/DerivedData/Build/Products/Release-iphonesimulator/Basis.app/Basis:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOSSIMULATOR
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+Finished. moon: ran 50 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/accept-frame-c2/_build/hosts/pairs/tmp/build.ZgymKS/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+ABI basis_dispose x1
+ABI basis_enqueue x1
+ABI basis_flush x1
+ABI basis_metric x1
+ABI basis_mount x1
+ABI basis_reconnect x1
+ABI basis_resize x1
+ABI basis_retire x1
+ABI basis_shape x1
+ABI basis_stat x1
+ABI basis_submit x1
+ABI moonbit_init x1
+basis_shape borrows text: String
+basis_submit borrows frame: Bytes
+basis_enqueue borrows event: Bytes
+ABI exports=8 callbacks=4 failed=0 unknown=0
+S2 root=2 row=0 value=10 tint=0 base=1 measured=2 retired=1 freed=0 stats=1,4,2,2,2,1,7,3,5,304,1,7,2,3,3,0,2
+S2 root=2 row=1 value=12 tint=0 base=2 measured=2 retired=1 freed=1 stats=1,1,2,1,2,1,7,3,4,256,2,7,2,3,3,0,0
+S2 root=2 row=2 value=10 tint=0 base=1 measured=3 retired=2 freed=1 stats=1,4,3,2,3,2,10,3,7,432,1,7,2,3,3,0,0
+S2 root=2 row=3 value=14 tint=1 base=2 measured=3 retired=2 freed=2 stats=1,4,3,2,3,2,10,3,9,560,2,7,2,3,3,0,0
+S2 root=2 row=4 value=14 tint=1 base=2 measured=3 retired=2 freed=2 stats=1,4,3,2,3,2,10,3,9,560,2,7,2,3,3,0,0
+S2 root=2 row=5 value=14 tint=0 base=3 measured=3 retired=2 freed=2 stats=1,2,3,1,3,2,10,3,5,336,3,7,2,3,3,0,0
+S3 root=2 row=0 value=12 tint=1 base=2 measured=2 retired=1 freed=1 stats=1,2,2,2,2,1,7,3,5,304,2,7,2,3,3,0,0
+S3 root=2 row=1 value=12 tint=1 base=3 measured=3 retired=1 freed=1 stats=1,2,2,2,3,1,11,6,8,480,3,7,2,3,3,0,0
+S3 root=2 row=2 value=12 tint=1 base=4 measured=3 retired=1 freed=1 stats=1,2,2,2,4,2,14,9,11,656,4,7,2,3,3,0,0
+S3 root=2 row=3 value=12 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,3,2,5,2,18,12,15,880,1,7,2,3,3,0,0
+S3 root=2 row=4 value=12 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,4,2,6,2,22,15,19,1104,1,7,2,3,3,0,0
+S3 root=2 row=5 value=12 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,4,2,6,2,22,15,19,1104,1,7,2,3,3,0,0
+S3 root=2 row=6 value=14 tint=1 base=2 measured=2 retired=1 freed=1 stats=1,3,5,2,7,3,25,15,20,1184,2,7,2,3,3,0,0
+root=2 step=0 value=10 measured=1 retired=0 stats: 1 0 1 1 1 0 4 3 3 176 1 7 2 3 3 0 0
+root=2 step=1 value=10 measured=1 retired=0 stats: 1 0 1 1 1 0 4 3 3 176 1 7 2 3 3 0 0
+root=2 step=2 value=12 measured=2 retired=1 stats: 1 1 2 1 2 1 7 3 4 256 2 7 2 3 3 0 0
+root=2 step=3 value=12 measured=2 retired=1 stats: 1 1 2 1 2 1 7 3 4 256 2 7 2 3 3 0 0
+root=2 step=4 value=12 measured=2 retired=1 stats: 1 2 2 2 2 1 7 3 5 336 3 7 2 3 3 0 0
+root=2 step=5 value=16 measured=3 retired=2 stats: 1 4 3 2 3 2 10 3 6 416 4 7 2 3 3 0 0
+S1 root=2 retry=1 row=0 value=10 tint=0 base=1 candidate=0 freed=0 stats: 1 2 2 2 2 1 7 3 5 304 1 7 2 3 3 0 0
+S1 root=2 retry=1 row=1 value=14 tint=1 base=2 candidate=0 freed=2 stats: 1 3 3 2 3 2 10 3 7 432 2 7 2 3 3 0 0
+S1 root=2 retry=1 row=2 value=14 tint=1 base=2 candidate=0 freed=2 stats: 1 3 3 2 3 2 10 3 7 432 2 7 2 3 3 0 0
+S1 root=2 retry=1 row=3 value=14 tint=0 base=3 candidate=0 freed=2 stats: 1 4 3 3 3 2 10 3 8 512 3 7 2 3 3 0 0
+S1 root=2 retry=1 row=4 value=16 tint=0 base=4 candidate=0 freed=3 stats: 1 5 4 3 4 3 13 3 9 592 4 7 2 3 3 0 0
+S1 root=2 retry=0 row=0 value=10 tint=0 base=1 candidate=0 freed=0 stats: 1 2 2 2 2 1 7 3 5 304 1 7 2 3 3 0 0
+S1 root=2 retry=0 row=1 value=12 tint=1 base=2 candidate=0 freed=1 stats: 1 2 2 2 2 1 7 3 7 432 2 7 2 3 3 0 0
+S1 root=2 retry=0 row=2 value=12 tint=1 base=2 candidate=0 freed=1 stats: 1 2 2 2 2 1 7 3 7 432 2 7 2 3 3 0 0
+S1 root=2 retry=0 row=3 value=12 tint=0 base=3 candidate=0 freed=1 stats: 1 3 2 3 2 1 7 3 8 512 3 7 2 3 3 0 0
+S1 root=2 retry=0 row=4 value=14 tint=0 base=4 candidate=0 freed=2 stats: 1 4 3 3 3 2 10 3 9 592 4 7 2 3 3 0 0
+K2 events=30 commands=6 controls=14 rejected=6
+C11 root=2 rejected_events=14 rejected_frames=35 lifecycle=1000 clean=1
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=4 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION
+K2 Command passed=2 failed=0 unknown=0 BASIS_VIEW BASIS_INK
+S1 passed=10 failed=0 unknown=0
+S2 passed=6 failed=0 unknown=0
+S3 passed=7 failed=0 unknown=0
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Building arm64-apple-ios16.0 with /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS27.2.sdk
+2026-12-12 17:13:20.389 xcodebuild[20249:69094712] [MT] IDESchemeActionsInvocationRecord: Device <DVTiPhonePlaceholder: 0x7823c8e440 (Any iOS Device | undefined_arch)> is missing operatingSystemVersion, operatingSystemVersionWithBuildNumber.
+/Users/draco/Work/fluxionlab/basis/main/_build/accept-frame-c2/_build/hosts/DerivedData/Build/Products/Release-iphoneos/Basis.app/Basis: Mach-O 64-bit executable arm64
+/Users/draco/Work/fluxionlab/basis/main/_build/accept-frame-c2/_build/hosts/DerivedData/Build/Products/Release-iphoneos/Basis.app/Basis:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOS
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+Building arm64-apple-ios16.0-simulator with /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk
+Writing result bundle at path:
+	/Users/draco/Work/fluxionlab/basis/main/_build/accept-frame-c2/_build/hosts/run.PrAW8a/tests.xcresult
+
+2026-12-12 17:13:39.809 xcodebuild[20332:69095089] [MT] IDETestOperationsObserverDebug: 12.919 elapsed -- Testing started completed.
+2026-12-12 17:13:39.809 xcodebuild[20332:69095089] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-12 17:13:39.809 xcodebuild[20332:69095089] [MT] IDETestOperationsObserverDebug: 12.919 sec, +12.919 sec -- end
+Testing started
+Passed XCTest passed 1 of 1
+XCTest discovered [('CounterTests/testNativeButton', 'Passed')]
+Basis trace root=2 step=0 text=10 measures=1 layouts=1 draws=1 stats=1,0,1,1,1,0,4,3,3,176,1,7,2,3,3,0,0
+Basis trace root=2 step=1 text=10 measures=1 layouts=1 draws=1 stats=1,0,1,1,1,0,4,3,3,176,1,7,2,3,3,0,0
+Basis trace root=2 step=2 text=12 measures=2 layouts=2 draws=2 stats=1,1,2,1,2,1,7,4,4,256,2,7,2,3,3,0,0
+Basis trace root=2 step=3 text=12 measures=2 layouts=2 draws=2 stats=1,1,2,1,2,1,7,4,4,256,2,7,2,3,3,0,0
+Basis trace root=2 step=4 text=12 measures=2 layouts=2 draws=3 stats=1,2,2,2,2,1,7,4,5,336,3,7,2,3,3,0,0
+Basis trace root=2 step=5 text=16 measures=3 layouts=3 draws=4 stats=1,4,3,2,3,2,10,5,6,416,4,7,2,3,3,0,0
+/Users/draco/Work/fluxionlab/basis/main/_build/accept-frame-c2/_build/hosts/DerivedData/Build/Products/Release-iphonesimulator/Basis.app/Basis: Mach-O 64-bit executable arm64
+/Users/draco/Work/fluxionlab/basis/main/_build/accept-frame-c2/_build/hosts/DerivedData/Build/Products/Release-iphonesimulator/Basis.app/Basis:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOSSIMULATOR
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+==> Verifying failure propagation in an isolated fixture...
+Rejected missing runner (exit 1): error: native packages or host sources require a non-empty scripts/test-native-hosts.sh
+Rejected runner status (exit 42): sentinel
+Rejected missing command coverage (exit 1): unknown or missing K2 coverage: Command ['BASIS_VIEW', 'BASIS_INK'] mask=0
+Rejected missing retry row (exit 1): unknown or missing S1 rows: [('1', '1', '0'), ('1', '1', '1'), ('1', '1', '2'), ('1', '1', '3'), ('1', '1', '4'), ('1', '0', '0'), ('1', '0', '1'), ('1', '0', '2'), ('1', '0', '3'), ('1', '0', '4'), ('2', '1', '0'), ('2', '1', '1'), ('2', '1', '2'), ('2', '1', '3'), ('2', '1', '4'), ('2', '0', '0'), ('2', '0', '1'), ('2', '0', '2'), ('2', '0', '3')]
+Rejected missing interrupted retry (exit 1): missing or duplicate S2 rows: [(2, 2, 2)]
+Rejected new pool premature release (exit 1): unexpected S3 row: S3 root=1 row=4 value=1 tint=1 base=1 measured=1 retired=0 freed=1 stats=1,2,4,2,6,2,22,16,19,1104,1,7,2,3,3,0,0 expected [1, 1, 1, 1, 0, 0, 1, 2, 4, 2, 6, 2, 22, 16, 19, 1104, 1, 7, 2, 3, 3, 0, 0]
+Rejected unmatched wire command (exit 1): unknown or mismatched protocol: {'Slot': ['BASIS_COLUMN', 'BASIS_LABEL', 'BASIS_BUTTON'], 'Event': ['BASIS_PRESS', 'BASIS_CANCEL', 'BASIS_TINT', 'BASIS_CAPTION'], 'Command': ['BASIS_VIEW', 'BASIS_INK', 'BASIS_UNKNOWN']} vs {'Event': ['BASIS_PRESS', 'BASIS_CANCEL', 'BASIS_TINT', 'BASIS_CAPTION'], 'Command': ['BASIS_VIEW', 'BASIS_INK']}
+Rejected unvisited control (exit 1): unknown or missing K2 coverage: Slot ['BASIS_COLUMN', 'BASIS_LABEL', 'BASIS_BUTTON', 'BASIS_NEW_CONTROL'] mask=14
+Rejected broken C11 link (exit 1):   "_missing_link", referenced from:
+Rejected missing archive (exit 1): Missing release artifact: _build/native/release/build/fluxionlab/basis/button_native/button_native.a
+Rejected zero MoonBit tests (exit 1): empty or unrecognized MoonBit suite
+Rejected JNI return mismatch (exit 1): platforms/android/bridge.c:84:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+Rejected zero Android test (exit 1): missing, duplicate or unknown Android tests, expected [('lab.fluxion.basis.BoundsTest', 'sharedEdge'), ('lab.fluxion.basis.BoundsTest', 'rejectEntireBatch')]
+Rejected zero Android androidTest (exit 1): missing, duplicate or unknown Android tests, expected [('lab.fluxion.basis.CounterTest', 'nativeButton'), ('lab.fluxion.basis.CounterTest', 'rejectAndRetire')]
+Rejected missing Android SDK (exit 1): Missing Android tool: /Users/draco/Work/fluxionlab/basis/main/_build/accept-frame-c2/_build/negative.tHzzlF/absent/build-tools/35.0.0/aapt2
+Rejected zero XCTest cases (exit 1): unknown XCTest passed 0 of 0
+==> All basis CI gates passed.
+bash scripts/ci.sh  101.51s user 41.51s system 113% cpu 2:06.19 total
+exit=0
