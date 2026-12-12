@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 1/3
-cycle: 0/10
+cycle: 1/10
 current-milestone: M-01
 milestones: 0/3
 risks: 1/5
-progress: W1达标宿主(up): 0
+progress: W1达标宿主(up): 0, 2
 reentries: 0
-next-step: M-01 S1 真实 App 的 W1 事件至布局、内存和 C11 归档往返，三种规模、冷求解对照、K1/K2 判定与计数
+next-step: M-01 S2 UIKit 三档 W1 真实系统滚动、减速与复用换代，模拟器逐帧核对 K1/K2 并全跑 M-01 门禁
 ```
 
 # Q-04 可编辑列表窗口化与系统滚动
