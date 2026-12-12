@@ -1,0 +1,7 @@
+[fluxionlab/basis] test app/inflight_wbtest.mbt:2 ("source value in flight cannot overwrite a newer submit callback") failed: src/app/inflight_wbtest.mbt:16:3-16:29@fluxionlab/basis FAILED: `"ni" != "你"`
+diff:
+-"ni" +"你"
+Total tests: 1, passed: 0, failed: 1.
+memory exit=2
+actual=006e expected=4f60 writes=1 expected=0
+C11 exit=1
