@@ -1,0 +1,31 @@
+clang -std=c11 -Wall -Wextra -Werror -Wswitch-enum -DBASIS_ROOT=1 -I/Users/draco/.moon/include -Isrc/button_native -Iplatforms/shared -I_build/hosts _build/independent/probe.c _build/hosts/counter/basis.o _build/hosts/counter/button_native.a -lm -o _build/independent/probe
+counter mapping 'w->views[BASIS_LABEL].paragraph = id;' at rejection before 'w->reject = 0;' exit -6 Assertion failed: (v.paragraph == e.paragraph && v.paragraph == (slot == BASIS_LABEL ? w->shown : 0)), function compare, file probe.c, line 192.
+counter geometry 'w->views[BASIS_BUTTON].x += 1;' at rejection before 'w->reject = 0;' exit -6 Assertion failed: (v.x == e.x && v.y == e.y && v.width == e.width && v.height == e.height), function compare, file probe.c, line 191.
+counter pin 'w->pool[previous].length = 0;' at rejection before 'w->reject = 0;' exit -6 Assertion failed: (text->length == expected->text.length), function compare, file probe.c, line 187.
+counter old baseline 'w->host.base++;' at rejection before 'w->reject = 0;' exit -6 Assertion failed: ((int)w.host.base == base && basis_stat(BASIS_COMMITS) == base && w.applied == base), function recover, file probe.c, line 225.
+counter restored '' at rejection before 'w->reject = 0;' exit 0 C11 root=1 rejected_events=14 rejected_frames=35 lifecycle=1000 clean=1
+clang -std=c11 -Wall -Wextra -Werror -Wswitch-enum -DBASIS_ROOT=2 -I/Users/draco/.moon/include -Isrc/button_native -Iplatforms/shared -I_build/hosts _build/independent/probe.c _build/hosts/pairs/basis.o _build/hosts/pairs/button_native.a -lm -o _build/independent/probe
+First pairs probe compile exit 1 before G produced pairs/basis.o and pairs/button_native.a. Independent test setup only. Retried after both files were built.
+pairs 'w->views[BASIS_LABEL].paragraph = id;' exit -6 Assertion failed: (v.paragraph == e.paragraph && v.paragraph == (slot == BASIS_LABEL ? w->shown : 0)), function compare, file probe.c, line 192.
+pairs 'w->views[BASIS_BUTTON].x += 1;' exit -6 Assertion failed: (v.x == e.x && v.y == e.y && v.width == e.width && v.height == e.height), function compare, file probe.c, line 191.
+pairs 'w->pool[previous].length = 0;' exit -6 Assertion failed: (text->length == expected->text.length), function compare, file probe.c, line 187.
+pairs 'w->host.base++;' exit -6 Assertion failed: ((int)w.host.base == base && basis_stat(BASIS_COMMITS) == base && w.applied == base), function recover, file probe.c, line 225.
+pairs '' exit 0 C11 root=2 rejected_events=14 rejected_frames=35 lifecycle=1000 clean=1
+G log comparison passed. All 80 S1 rows matched independent event totals, values, confirmed bases and retired physical counts. C11 tint set only for rows 1 and 2.
+README wrong version moon test --target native ./src --filter *workspace baseline* -v exit 2 [fluxionlab/basis] test README.mbt.md:11 ("readme: workspace baseline") failed: src/README.mbt.md:12:3-12:42@fluxionlab/basis FAILED: `"0.1.0" != "0.1.1234"`
+diff:
+-"0.1.0" +"0.1.1234"
+Total tests: 1, passed: 0, failed: 1.
+ ./_build/native/debug/test/fluxionlab/basis/basis.blackbox_test.exe README.mbt.md:0-1
+
+README wrong version moon test --target js ./src --filter *workspace baseline* -v exit 2 [fluxionlab/basis] test README.mbt.md:11 ("readme: workspace baseline") failed: src/README.mbt.md:12:3-12:42@fluxionlab/basis FAILED: `"0.1.0" != "0.1.1234"`
+diff:
+-"0.1.0" +"0.1.1234"
+Total tests: 1, passed: 0, failed: 1.
+ /Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/basis.blackbox_test.js README.mbt.md:0-1
+
+README wrong version moon test --target wasm-gc ./src --filter *workspace baseline* -v exit 2 [fluxionlab/basis] test README.mbt.md:11 ("readme: workspace baseline") failed: src/README.mbt.md:12:3-12:42@fluxionlab/basis FAILED: `"0.1.0" != "0.1.1234"`
+diff:
+-"0.1.0" +"0.1.1234"
+Total tests: 1, passed: 0, failed: 1.
+ moonrun '--test-args=README.mbt.md:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/basis.blackbox_test.wasm --
