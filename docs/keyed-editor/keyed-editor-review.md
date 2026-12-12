@@ -12,3 +12,10 @@
 2. 已核对 delta 的 list.mbt（on_change、set、replace_data、reorder）、上游接口、src/upstream_contract_test.mbt、App.flush 和 dispose、button_native/entry.mbt 与两端 Counter 挂接顺序。已有测试支持显式子作用域、提交确认、平台重排和释放的可观测性，编辑控件仍需后续实证。
 3. 亲自复跑 counter/roundtrip、check-frame-coverage.py 及 check-platform-replay.py，对照 d0 的 ios.txt 基线。S4 9、S5 7、事件 11、命令 3、槽 3、平台 39 通过，失败和未知均 0。分别改 S4 第 4 行顺序、丢命令位、删平台第 4 路第 4 行均被拒。对应 evidence/d0/slice.txt，五次中位数 20.760 ms。G 退出 0 见 baseline.txt，首次窗口失败仍单列。C=8 与上项 retro 实测和分步假设一致，付费预算独立。
 4. R-01 已退休，其他风险的里程碑和失败分支成立。M-01 先从应用到内存和归档跑 E1，再扩整批、时序与双端，分步可执行。修订限 KE-01，按任务重跑对应契约切片。
+
+## d1 首次立项 · 通过
+
+1. 对照 design-d1，KE-01 关闭成立。E2 中拒绝混批时 G 仍为 G、合法恢复才为“正”。E3 以“拟”区分暂存与提交“你”、取消后空文本、只结束组合三种结果，独立区分迟到与有效回写。E4 明确销毁与排空时点。未发现新的阻塞项。
+2. K1/K2 的固定输入、分类依据、未知失败和零容忍一致。重查 delta 的 patch/pkg.generated.mbti 五变体、list/list.mbt 的 on_change 批回调、core 的父级作用域契约及 App.flush 路径，要求 1–4 逐项可核。平台实测与缺项移交仍按共同约定。
+3. 复跑真实 counter/roundtrip、check-frame-coverage.py 和 check-platform-replay.py，对照 d1 的 counter/ios.txt。S4 9、S5 7、平台恢复 39、事件 11、命令 3、槽 3，失败和未知均 0。分别改变 S4 行 4 顺序、S5 行 6 持有、命令位及删除平台路径 4 行 4，均被拒绝。与 evidence/d1/slice.txt 相符，核对五次中位 18.679 ms。gates.txt 全套退出 0。C=8 的假设与 frame-recovery/retro.md 实测依据相符，新增付费 0。
+4. R-01 的先决路径有实证，R-02–05 分步验证未交付的编辑与平台行为。M-01 从同一入口到内存及 C11 真实归档跑 E1，两种提交时序能直接检验 R-02。首步预期见验收记录。

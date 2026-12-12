@@ -1,5 +1,5 @@
 ```text
-status: 立项中
+status: 实现中
 design-round: 1/3
 cycle: 0/8
 current-milestone: M-01
@@ -7,7 +7,7 @@ milestones: 0/3
 risks: 1/5
 progress: 编辑竖切组数(up): 0
 reentries: 0
-next-step: 待评审
+next-step: M-01 步 1，在可替换应用入口到内存和 C11 真实归档跑通 E1，验证稳定身份、两种拒帧恢复时序与退出，交付首步协议和补丁覆盖正反判定及分层计数。
 ```
 
 # 稳定业务键列表的原生中文编辑
