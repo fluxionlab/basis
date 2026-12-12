@@ -169,10 +169,7 @@ public final class WindowTest extends EditorDevice {
                 StringJoiner visible = new StringJoiner(",");
                 if (op == 3) {
                     assertNull(h.toolbar);
-                    assertNull(toolbar.preview.getParent());
-                    assertNull(toolbar.title.getParent());
-                    assertNull(toolbar.indicator.getParent());
-                    assertFalse(toolbar.preview.performClick());
+                    released(toolbar);
                     assertFalse(h.documentInput(DocumentToolbar.ACTIVATE));
                 } else {
                     assertNotNull(toolbar);
@@ -239,8 +236,8 @@ public final class WindowTest extends EditorDevice {
                         + " split=" + split + " flags=" + flags + " actions=" + h.read(43)
                         + " offset=" + scroll.getScrollY()/2 + " visible=" + visible
                         + " base=" + h.commits + " calls=" + h.calls + " work=" + numbers(work)
-                        + " native=" + (h.editors.measures + toolbar.measures) + ","
-                        + (h.editors.layouts + toolbar.layouts) + "," + h.editors.decisions);
+                        + " native=" + (h.editors.measures + toolbar.measures()) + ","
+                        + (h.editors.layouts + toolbar.layouts()) + "," + h.editors.decisions);
             }
             assertTrue(h.editors.reuses > 0);
             assertEquals(h.editors.mounts, h.editors.removals);

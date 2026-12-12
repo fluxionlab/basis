@@ -7,6 +7,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
+import java.lang.ref.WeakReference;
 import lab.fluxion.basis.CounterActivity.Host;
 
 /** Three siblings in the editor's screen. The preview and its indicator
@@ -18,10 +19,14 @@ final class DocumentToolbar {
     final Title title;
     final Preview preview;
     final View indicator;
-    private int flags, pointer = -1;
-    int layouts, measures;
+    final Input input;
+    private int flags;
 
-    final class Title extends TextView {
+    int layouts() { return title.layouts + preview.layouts; }
+    int measures() { return title.measures + preview.measures; }
+
+    static final class Title extends TextView {
+        private int layouts, measures;
         Title(Context context) { super(context); }
         @Override protected void onMeasure(int w, int h) {
             measures++;
@@ -33,7 +38,8 @@ final class DocumentToolbar {
         }
     }
 
-    final class Preview extends Button {
+    static final class Preview extends Button {
+        private int layouts, measures;
         Preview(Context context) { super(context); }
         @Override protected void onMeasure(int w, int h) {
             measures++;
@@ -45,20 +51,21 @@ final class DocumentToolbar {
         }
     }
 
-    DocumentToolbar(Host host) {
-        Context context = host.screen.getContext();
-        title = new Title(context);
-        title.setText("文章");
-        title.setGravity(Gravity.CENTER_VERTICAL);
-        preview = new Preview(context);
-        preview.setText("预览");
-        preview.setTextColor(Color.WHITE);
-        preview.setStateListAnimator(null);
-        preview.setElevation(0);
-        preview.setBackgroundColor(0xff144aa6);
-        preview.setPadding(0, 0, 0, 0);
-        preview.setOnClickListener(view -> host.documentInput(ACTIVATE));
-        preview.setOnTouchListener((view, motion) -> {
+    // Neither the listener nor the controls own a toolbar, sibling or host.
+    static final class Input implements View.OnClickListener, View.OnTouchListener {
+        final WeakReference<Host> owner;
+        private int pointer = -1;
+
+        Input(Host host) { owner = new WeakReference<>(host); }
+
+        @Override public void onClick(View view) {
+            Host host = owner.get();
+            if (host != null) host.documentInput(ACTIVATE);
+        }
+
+        @Override public boolean onTouch(View view, MotionEvent motion) {
+            Host host = owner.get();
+            if (host == null) return false;
             int action = motion.getActionMasked();
             int index = motion.getActionIndex();
             if (action == MotionEvent.ACTION_DOWN) {
@@ -76,7 +83,24 @@ final class DocumentToolbar {
                         ? RELEASE : CANCEL);
             }
             return true;
-        });
+        }
+    }
+
+    DocumentToolbar(Host host) {
+        Context context = host.screen.getContext();
+        title = new Title(context);
+        title.setText("文章");
+        title.setGravity(Gravity.CENTER_VERTICAL);
+        preview = new Preview(context);
+        preview.setText("预览");
+        preview.setTextColor(Color.WHITE);
+        preview.setStateListAnimator(null);
+        preview.setElevation(0);
+        preview.setBackgroundColor(0xff144aa6);
+        preview.setPadding(0, 0, 0, 0);
+        input = new Input(host);
+        preview.setOnClickListener(input);
+        preview.setOnTouchListener(input);
         indicator = new View(context);
         indicator.setBackgroundColor(0x66000000);
         indicator.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
@@ -141,6 +165,7 @@ final class DocumentToolbar {
     }
 
     void detach(Host host) {
+        input.owner.clear();
         preview.setOnClickListener(null);
         preview.setOnTouchListener(null);
         preview.setClickable(false);

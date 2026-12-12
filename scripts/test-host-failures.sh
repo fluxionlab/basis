@@ -7,6 +7,7 @@ fixture=$(mktemp -d "$PWD/_build/negative.XXXXXX")
 trap 'rm -rf "$fixture"' EXIT
 export DELTA_DIR="$PWD/.deps/delta" LAYOUT_DIR="$PWD/.deps/layout" LOCUS_DIR="$PWD/.deps/locus"
 cp -R scripts src platforms moon.mod moon.work README.mbt.md .gitignore "$fixture/"
+java_deps="${BASIS_JAVA_DEPS:-$PWD/_build/android-source-check}"
 cd "$fixture"
 # A missed failure must not recurse into another set of negative tests.
 echo 'exit 93' > scripts/test-host-failures.sh
@@ -29,6 +30,26 @@ expect_failure 'missing runner' 1 'require a non-empty' bash scripts/ci.sh
 echo 'echo sentinel >&2; exit 42' > scripts/test-native-hosts.sh
 expect_failure 'runner status' 42 '^sentinel$' bash scripts/ci.sh
 mv runner scripts/test-native-hosts.sh
+
+# Restore each real implicit owner separately and exercise listener capture
+# and removal. Each mutant must compile and fail in the ownership check.
+if [[ ${BASIS_ANDROID:-} == required || -s $java_deps/api35.jar ]]; then
+    toolbar=platforms/android/app/src/main/java/lab/fluxion/basis/DocumentToolbar.java
+    cp "$toolbar" toolbar.original
+    for control in Title Preview; do
+        sed "s/static final class $control/final class $control/" toolbar.original > "$toolbar"
+        expect_failure "document retained by $control" 1 "Android ownership violation: .*$control.*this" \
+            env BASIS_JAVA_DEPS="$java_deps" bash scripts/check-android-owners.sh
+    done
+    sed 's/setOnClickListener(input)/setOnClickListener(v -> host.documentInput(ACTIVATE))/' \
+        toolbar.original > "$toolbar"
+    expect_failure 'document listener retained host' 1 'Android ownership violation: .*captures .*Host' \
+        env BASIS_JAVA_DEPS="$java_deps" bash scripts/check-android-owners.sh
+    sed '/preview.setOnTouchListener(null)/d' toolbar.original > "$toolbar"
+    expect_failure 'document touch listener not cleared' 1 'missing listeners .*setOnTouchListener null' \
+        env BASIS_JAVA_DEPS="$java_deps" bash scripts/check-android-owners.sh
+    mv toolbar.original "$toolbar"
+fi
 
 # Exercise the classifier on actual replay output and each structural source.
 moon test --target native ./src/app > observed.txt

@@ -110,6 +110,15 @@ abstract class EditorDevice {
         assertFalse(f.isFocused());
     }
 
+    static void released(DocumentToolbar toolbar) {
+        assertNull(toolbar.preview.getParent());
+        assertNull(toolbar.title.getParent());
+        assertNull(toolbar.indicator.getParent());
+        assertNull(toolbar.input.owner.get());
+        assertFalse(toolbar.preview.hasOnClickListeners());
+        assertFalse(toolbar.preview.performClick());
+    }
+
     static void released(Replay old, EditorColumn column, Field[] fields) {
         for (Field f : fields) detached(f);
         assertNull(column.getParent());
@@ -120,6 +129,7 @@ abstract class EditorDevice {
         assertEquals(column.mounts, column.removals);
         assertEquals(0, old.generation);
         assertFalse(old.pending);
+        assertNull(old.toolbar);
         assertNull(old.column);
         assertNull(old.editors);
         assertEquals(0, old.pool.size());
@@ -135,7 +145,9 @@ abstract class EditorDevice {
         } else {
             EditorColumn before = old.editors;
             Field[] previous = fields(before);
+            DocumentToolbar toolbar = old.toolbar;
             h.inherit(old);
+            if (toolbar != null) released(toolbar);
             released(old, before, previous);
             assertTrue(h.flush());
         }
@@ -150,7 +162,9 @@ abstract class EditorDevice {
         EditorColumn before = h.editors;
         FrameLayout container = h.column;
         Field[] previous = fields(before);
+        DocumentToolbar toolbar = h.toolbar;
         h.stop();
+        if (toolbar != null) released(toolbar);
         released(h, before, previous);
         assertNull(container.getParent());
         assertEquals(0, container.getChildCount());

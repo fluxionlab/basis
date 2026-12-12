@@ -174,6 +174,9 @@ public final class EditorTest extends EditorDevice {
             assertTrue(article.toolbar.preview.performClick());
             assertTrue(article.flush());
             assertEquals(1, article.read(43));
+            article = mount(article);
+            assertSame(article, article.toolbar.input.owner.get());
+            assertEquals(1, article.read(43));
             close(article);
         });
     }

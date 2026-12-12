@@ -12,6 +12,11 @@ case ${BASIS_ANDROID:-} in
     "") echo "Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device." ;;
     *) echo "Unknown BASIS_ANDROID option" >&2; exit 1 ;;
 esac
+if [[ ${BASIS_ANDROID:-} == required || -n ${BASIS_JAVA_DEPS:-} || -s _build/android-source-check/api35.jar ]]; then
+    bash scripts/check-android-owners.sh
+else
+    echo "Android ownership check needs JDK 17 and API 35. Required on the Android job."
+fi
 if [[ ${BASIS_IOS:-} == required && $(uname -s) != Darwin ]]; then
     echo "Required iOS job needs macOS" >&2
     exit 1

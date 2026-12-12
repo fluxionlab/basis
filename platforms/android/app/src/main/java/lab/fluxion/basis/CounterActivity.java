@@ -20,6 +20,7 @@ import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import java.lang.ref.WeakReference;
 import java.util.IdentityHashMap;
 
 public final class CounterActivity extends Activity {
@@ -37,25 +38,36 @@ public final class CounterActivity extends Activity {
         screen.setBackgroundColor(Color.WHITE);
         setContentView(screen);
         host = (Host) getLastNonConfigurationInstance();
+        WeakReference<CounterActivity> owner = new WeakReference<>(this);
+        WeakReference<FrameLayout> target = new WeakReference<>(screen);
         screen.addOnLayoutChangeListener((view, left, top, right, bottom, l, t, r, b) -> {
-            if (isDestroyed() || isFinishing() || right <= left || bottom <= top) return;
-            if (host == null || host.screen == null) {
+            CounterActivity activity = owner.get();
+            if (activity == null || activity.isDestroyed() || activity.isFinishing()
+                    || right <= left || bottom <= top) return;
+            Host current = activity.host;
+            if (current == null || current.screen == null) {
                 // Attach after layout returns. Adding children during layout can
                 // defer their first requestLayout or trigger a second traversal.
-                screen.post(() -> {
-                    if (isDestroyed() || isFinishing()) return;
-                    if (host == null) {
-                        host = new Host(screen);
-                        if (BuildConfig.ROOT == 3) host.observeInsets();
-                        host.start();
-                    } else if (host.screen == null && host.generation != 0) {
-                        host.connect(screen);
-                    }
+                view.post(() -> {
+                    CounterActivity a = owner.get();
+                    FrameLayout frame = target.get();
+                    if (a != null && frame != null) a.attachScreen(frame);
                 });
-            } else if (host.generation != 0 && (right - left != r - l || bottom - top != b - t)) {
-                host.resize();
+            } else if (current.generation != 0 && (right - left != r - l || bottom - top != b - t)) {
+                current.resize();
             }
         });
+    }
+
+    private void attachScreen(FrameLayout screen) {
+        if (isDestroyed() || isFinishing()) return;
+        if (host == null) {
+            host = new Host(screen);
+            if (BuildConfig.ROOT == 3) host.observeInsets();
+            host.start();
+        } else if (host.screen == null && host.generation != 0) {
+            host.connect(screen);
+        }
     }
 
     // Transfer to a fresh, unmeasured pool. The retained receiver contains
@@ -169,10 +181,12 @@ public final class CounterActivity extends Activity {
 
         void observeInsets() {
             insets = screen.getRootWindowInsets();
+            WeakReference<Host> owner = new WeakReference<>(this);
             screen.setOnApplyWindowInsetsListener((view, next) -> {
-                if (screen == view && generation != 0) {
-                    insets = next;
-                    resize();
+                Host current = owner.get();
+                if (current != null && current.screen == view && current.generation != 0) {
+                    current.insets = next;
+                    current.resize();
                 }
                 return next;
             });
@@ -209,12 +223,17 @@ public final class CounterActivity extends Activity {
                 final int source = generation;
                 button.cancelPendingInputEvents();
                 button.setPressed(false);
+                WeakReference<Host> owner = new WeakReference<>(this);
                 button.setOnClickListener(view -> {
-                    if (view == button && view.isShown() && buttonEvent(source, tag, 0, 1)) schedule();
+                    Host current = owner.get();
+                    if (current != null && view == current.button && view.isShown()
+                            && current.buttonEvent(source, tag, 0, 1)) current.schedule();
                 });
                 button.setOnTouchListener((view, motion) -> {
-                    if (motion.getActionMasked() == MotionEvent.ACTION_CANCEL &&
-                            view == button && view.isShown() && buttonEvent(source, tag, 0, 2)) schedule();
+                    Host current = owner.get();
+                    if (current != null && motion.getActionMasked() == MotionEvent.ACTION_CANCEL
+                            && view == current.button && view.isShown()
+                            && current.buttonEvent(source, tag, 0, 2)) current.schedule();
                     return false;
                 });
             }

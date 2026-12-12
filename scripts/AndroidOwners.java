@@ -1,0 +1,127 @@
+// JDK 17's bundled class reader inspects every javac output, including
+// synthetic fields, anonymous classes and lambda call sites. No Android VM.
+import java.nio.file.*;
+import java.util.*;
+import jdk.internal.org.objectweb.asm.*;
+import jdk.internal.org.objectweb.asm.tree.*;
+
+class AndroidOwners {
+    static final String APP = "lab/fluxion/basis/";
+    static final String WEAK = "Ljava/lang/ref/WeakReference;";
+    static final String BAR = "DocumentToolbar", INPUT = BAR + "$Input";
+    static final String HOST = "CounterActivity$Host";
+    static final Set<String> seen = new TreeSet<>();
+    static int bad, captures, fields;
+
+    static void check(boolean pass, String detail) {
+        if (!pass) {
+            System.err.println("Android ownership violation: " + detail);
+            bad++;
+        }
+    }
+
+    // Views and listener implementations are leaves unless reviewed here.
+    // Do not follow Android's own fields (parent, context, etc.).
+    static void field(String owner, FieldNode f) {
+        Type type = Type.getType(f.desc);
+        if (type.getSort() < Type.ARRAY) return;
+        fields++;
+        String edge = owner + "." + f.name + " " + type.getClassName().replace("lab.fluxion.basis.", "");
+        System.out.println("field " + edge);
+        if (f.desc.equals(WEAK)) return;
+        switch (owner) {
+            case "CounterActivity", HOST -> { return; } // roots owning the controls
+        }
+        check(switch (edge) {
+            case "DocumentToolbar.title DocumentToolbar$Title",
+                 "DocumentToolbar.preview DocumentToolbar$Preview",
+                 "DocumentToolbar.indicator android.view.View",
+                 "DocumentToolbar.input DocumentToolbar$Input",
+                 "CounterActivity$Label.paragraph android.text.StaticLayout",
+                 "EditorColumn.fields android.util.SparseArray",
+                 "EditorColumn.dirty java.util.LinkedHashSet",
+                 "EditorColumn$Field.connections java.util.Set",
+                 "EditorColumn$Field.INACTIVE android.view.inputmethod.InputConnection",
+                 "EditorColumn$Field.marks EditorColumn$Marks",
+                 "EditorColumn$Field.last EditorColumn$Value",
+                 "EditorColumn$Value.text java.lang.String" -> true;
+            default -> false;
+        }, edge);
+    }
+
+    static final Set<String> expected = new HashSet<>(List.of(
+        HOST + ".schedule postFrameCallback", HOST + ".flush removeFrameCallback",
+        HOST + ".detach removeFrameCallback", "EditorColumn$Field.bind setSpan",
+        "EditorColumn$Field.detach removeSpan", "EditorColumn$Field.<clinit> newProxyInstance",
+        "CounterActivity.addOnLayoutChangeListener lambda", "CounterActivity.post lambda",
+        HOST + ".setOnApplyWindowInsetsListener lambda", HOST + ".setOnApplyWindowInsetsListener null",
+        HOST + ".setOnClickListener lambda", HOST + ".setOnClickListener null",
+        HOST + ".setOnTouchListener lambda", HOST + ".setOnTouchListener null",
+        BAR + ".setOnClickListener input", BAR + ".setOnClickListener null",
+        BAR + ".setOnTouchListener input", BAR + ".setOnTouchListener null"));
+
+    static AbstractInsnNode before(AbstractInsnNode insn) {
+        do { insn = insn.getPrevious(); } while (insn.getOpcode() < 0);
+        return insn;
+    }
+
+    static boolean read(AbstractInsnNode insn, String name, String type) {
+        return insn instanceof FieldInsnNode f && f.getOpcode() == Opcodes.GETFIELD
+                && f.owner.equals(APP + BAR) && f.name.equals(name) && f.desc.equals("L" + APP + type + ";");
+    }
+
+    static void instruction(String owner, String method, AbstractInsnNode insn) {
+        if (insn instanceof InvokeDynamicInsnNode lambda
+                && lambda.bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory")) {
+            System.out.println("lambda " + owner + "." + method + " " + lambda.desc);
+            for (Type arg : Type.getArgumentTypes(lambda.desc)) {
+                captures++;
+                check(arg.getSort() < Type.ARRAY || arg.getDescriptor().equals(WEAK),
+                        owner + "." + method + " captures " + arg);
+            }
+        }
+        if (!(insn instanceof MethodInsnNode call)) return;
+        // The scheduler owns pending frames, the editable owns the weak span
+        // watcher, and the inactive proxy has a capture-free handler.
+        if (call.desc.contains("Callback;") || call.desc.contains("InvocationHandler;")
+                || call.name.equals("setSpan") || call.name.equals("removeSpan")) {
+            String site = owner + "." + method + " " + call.name;
+            System.out.println("callback " + site);
+            check(expected.remove(site), site);
+            return;
+        }
+        if (!call.desc.contains("Listener;") && !call.desc.contains("Ljava/lang/Runnable;")) return;
+        AbstractInsnNode arg = before(call);
+        String kind = arg instanceof InvokeDynamicInsnNode ? "lambda"
+                : arg.getOpcode() == Opcodes.ACONST_NULL ? "null"
+                : read(arg, "input", INPUT) ? "input" : "unknown";
+        String site = owner + "." + call.name + " " + kind;
+        System.out.println("listener " + site + " in " + method);
+        check(expected.remove(site), site);
+        if (owner.equals(BAR)) {
+            // Both registration and clearing must target the same preview.
+            boolean bind = kind.equals("input");
+            check(method.equals(bind ? "<init>" : "detach")
+                    && read(bind ? before(before(arg)) : before(arg), "preview", BAR + "$Preview"), site);
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+        try (var files = Files.walk(Path.of(args[0]))) {
+            for (Path file : files.filter(p -> p.toString().endsWith(".class")).sorted().toList()) {
+                ClassNode c = new ClassNode();
+                new ClassReader(Files.readAllBytes(file)).accept(c, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+                String owner = c.name.startsWith(APP) ? c.name.substring(APP.length()) : c.name;
+                seen.add(owner);
+                for (FieldNode f : c.fields) field(owner, f);
+                for (MethodNode m : c.methods)
+                    for (AbstractInsnNode insn : m.instructions) instruction(owner, m.name, insn);
+            }
+        }
+        check(expected.isEmpty(), "missing listeners " + expected);
+        check(seen.containsAll(List.of(BAR, BAR + "$Title", BAR + "$Preview", INPUT)), "missing control");
+        System.out.println("Android ownership classes=" + seen + " reference fields=" + fields
+                + " captures=" + captures + " violations=" + bad);
+        if (bad != 0) System.exit(1);
+    }
+}
