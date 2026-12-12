@@ -1,0 +1,17 @@
+moon [0.684, 0.681, 0.68, 0.685, 0.68] median 0.681 seconds
+K1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR']}
+K1 required moon ['A1 safe area, focus, refused keyboard, rotation and release', 'invalid insets, coalesced focus and geometry-only shifts', 'A2 document geometry, preview, palette and traversal', 'A2 input validation, cancellation and lifecycle boundaries']
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+
+c11 [0.697, 0.685, 0.697, 0.685, 0.702] median 0.697 seconds
+K1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR']}
+K1 required c11 ['basis_editor_resize']
+K1 A1 c11 passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 c11 passed=19 failed=0 unknown=0 steps=0..17,close
+
+ios [0.682, 0.681, 0.681, 0.677, 0.68] median 0.681 seconds
+K1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR']}
+K1 required ios ['EditorTests/testWindowSafeArea', 'EditorTests/testAdaptiveWindow', 'EditorTests/testRegistration', 'EditorTests/testDocumentToolbar', 'EditorTests/testDocumentAppearanceAndActivation']
+K1 A1 ios passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 ios passed=19 failed=0 unknown=0 steps=0..17,close

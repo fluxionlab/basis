@@ -24,10 +24,10 @@ A2 尚未交付，新增判定须先拒绝对应反例。保留 A1 和既有 G �
 
 ## 工作者提案
 
-M-01 S1，产品检查点 `38d220b`，gpt-6.3-astra High。约 25 分钟，新增付费 0。保持 M-01 开放，A2 尚待 S2。建议验收者独立复算本步进度为 A1–2 的 1/2，核对 R-02。未提出复评或换量，未向主 agent 提问。
+M-01 S2，产品检查点 `b264666`，gpt-6.3-astra High。活动约 23 分钟，新增付费 0。M-01 标为待审。建议验收者复算 A1–2 进度为 2/2，核验 R-03。无复评、换量或编号要求取舍提案，未向主 agent 提问。
 
-1. [回放与范围](evidence/cycle-1/run.md) 记有旧宿主起点 0 对实际安全区 62 的[红例](evidence/cycle-1/ios-red.txt)，以及仅靠布局回调漏掉键盘变化的[红例](evidence/cycle-1/keyboard-red.txt)。已由同一 XCTest 复测系统边距和停靠输入视图。A1 同源序列经内存、C11 与 UIKit 观察到可用高度 844、763、497、210、369、763，横屏宽 750。内存每帧另建全量树逐框比对。Android 工程接入 WindowInsets、旋转处理和相同回放。
-2. 真实控件保留 key 14、焦点、单次插入和末尾选区。拒收时显示基准 2、偏移 0，重试后基准 3、偏移 175，求解数保持 3。横屏偏移 462。重复输入与空闲均零批次。局部清空后仅留空列，根关闭不依赖下一帧。逐帧计数、控件、退出及系统键盘可核对 [gates.txt](evidence/cycle-1/gates.txt) 和 [moon.txt](evidence/cycle-1/moon.txt)。
-3. G 适用项零警告。三后端、C11 和 UIKit 每档 A1 均 12/0/0，含退出。沿用类型发现、符号和平台注册发现，新增判定的四条故障接入 CI，另有[八个独立错值或漏项](evidence/cycle-1/qualify.txt)与[判定耗时](evidence/cycle-1/timing.txt)。缺 SDK 与设备，未运行 Android Gradle、NDK、Views 和仪器测试，保留强制 CI 和 Q-10 复跑口径。补充编译 API 35 源码、JUnit 和桌面 JNI 32 轮见 [java.txt](evidence/cycle-1/java.txt)。这些测量仅证明对应边界。
+1. 同一窗口编辑列外接工具区，纵横屏标题宽 326、686，按钮 64，前景重合且不命中或读屏。动作序列 0、0、0、1、1、1、1。补查换代时同批已完成和未完成手势，[红例](evidence/cycle-2/reconnect-red.txt) 丢失一次已释放动作，现保留原顺序并在新宿主首帧结束旧按压。[内存回归](evidence/cycle-2/moon.txt) 含七档密度、同页焦点键盘、后台、重复释放、迟到事件、拒收后退出。
+2. 强调色拒收与重试确认基准 9 → 10，标题绑定累计 2、背景 1，深浅往返后为 4、3，强调保留。拒收至恢复期间求解累计 3，UIKit 排版累计 47，均无新增。[UIKit 红例](evidence/cycle-2/ios-red.txt) 与 [同类检查及修正](evidence/cycle-2/run.md) 记录系统样式、编辑标签和按钮额外布局。XCTest 核对真实控件、命中、读屏激活、标题和预览顺序、首尾仅暴露 1–15 或 18–32，去掉工具区和编辑行后直接关根。
+3. [G 摘录](evidence/cycle-2/gates.txt) 中三个后端、C11、UIKit 分别 A1 12/0/0、A2 19/0/0。脚本打印最终成功行，113 个故障均被拒。外层 zsh 随后写只读变量失败，脚本退出 0 按末行推断，[采集最小复现](evidence/cycle-2/collector.txt) 已记录，待独立复验直接核对。新增六个 CI 故障，另有 [12 项受控反例](evidence/cycle-2/qualify.txt) 和 [判定耗时](evidence/cycle-2/timing.txt)。本机缺 Android 工具与设备，未运行 Gradle、NDK 或设备 Views。保留强制作业、完整工程与 [Q-10 移交](evidence/cycle-2/run.md)。API 35 编译、JUnit 4 项和 [桌面 JNI](evidence/cycle-2/java.txt) 的 A2 32 轮仅证明对应边界。
 
-建议下一步按计划执行 M-01 S2 在同页验证 A2，保留 A1 纯窗口根回放，分别核对容器与叠放、动作及取消、主题和无障碍顺序。预计工作约 28 分钟、独立验收约 8 分钟。
+下一步建议在 M-01 独立验收后执行 M-02 S3，沿同一工具区和编辑列验证 A3 的多样式、字体回退、字号失效与同尺寸基线冷解。预计工作约 35 分钟，独立验收约 8 分钟。

@@ -1,0 +1,14 @@
+Outer post-processing failure after bash scripts/ci.sh
+Reproducer: zsh -c "bash -c true; status=..."
+zsh:1: read-only variable: status
+outer zsh returned 1
+Fixed post-processing using a writable variable
+bash result 0
+outer zsh returned 0
+CI script flags and final statement
+#!/usr/bin/env bash
+set -euo pipefail
+echo "==> All basis CI gates passed."
+CI output, last two lines
+Rejected zero XCTest cases (exit 1): unknown XCTest passed 0 of 0
+==> All basis CI gates passed.
