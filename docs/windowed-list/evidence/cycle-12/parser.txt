@@ -1,0 +1,11 @@
+Parser-only test with synthetic Android counters. Not a device replay.
+Positive format accepted. Fault injections from test-host-failures.sh:
+Rejected Android missing layout traversal unexpected Android work
+Rejected Android missing requestLayout unexpected Android work
+Rejected Android unrelated measurement unexpected Android work
+Rejected Android collapsed pixel width unexpected W2Pixel record
+Rejected Android stale incarnation unexpected W3Commit record
+Rejected Android stale anchor after rejection unexpected W4Head record
+Rejected Android suppressed anchor during edit unexpected publication record
+Rejected Android missing exit missing or extra window records
+Rejected Android missing fling missing or invalid Android deceleration

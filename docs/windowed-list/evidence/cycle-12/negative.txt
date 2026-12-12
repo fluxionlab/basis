@@ -1,0 +1,14 @@
+Rejected missing window command
+Exception in thread "main" java.lang.AssertionError
+	at lab.fluxion.basis.WindowJNI.main(WindowJNI.java:29)
+Rejected logical scroll truncated to int
+Exception in thread "main" java.lang.AssertionError
+	at lab.fluxion.basis.WindowJNI.main(WindowJNI.java:40)
+Rejected all input suppresses correction
+JNI W1 n=10000 scale=3 clean=1
+Exception in thread "main" java.lang.AssertionError
+	at lab.fluxion.basis.WindowJNI.main(WindowJNI.java:59)
+Rejected new scroll overridden
+JNI W4 publication edit + scroll=false clean=1
+Exception in thread "main" java.lang.AssertionError
+	at lab.fluxion.basis.WindowJNI.main(WindowJNI.java:59)

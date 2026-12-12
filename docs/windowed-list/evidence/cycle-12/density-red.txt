@@ -1,0 +1,11 @@
+JNI W1 n=32 scale=2 clean=1
+JNI W1 n=32 scale=3 clean=1
+JNI W1 n=1000 scale=2 clean=1
+JNI W1 n=1000 scale=3 clean=1
+JNI W1 n=10000 scale=2 clean=1
+JNI W1 n=10000 scale=3 clean=1
+JNI W4 publication edit + scroll=false clean=1
+JNI W4 publication edit + scroll=true clean=1
+Density 3 column=0.0 first=0.0 correction=0.0 y=0.0
+Exception in thread "main" java.lang.AssertionError: missing physical projection
+	at lab.fluxion.basis.WindowJNI.main(WindowJNI.java:76)
