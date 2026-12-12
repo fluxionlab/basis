@@ -16,6 +16,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import java.util.IdentityHashMap;
 
 public final class CounterActivity extends Activity {
     Host host;
@@ -25,11 +26,34 @@ public final class CounterActivity extends Activity {
         FrameLayout screen = new FrameLayout(this);
         screen.setBackgroundColor(Color.WHITE);
         setContentView(screen);
-        screen.post(() -> {
-            if (isDestroyed() || isFinishing()) return;
-            host = new Host(screen);
-            host.start();
+        host = (Host) getLastNonConfigurationInstance();
+        screen.addOnLayoutChangeListener((view, left, top, right, bottom, l, t, r, b) -> {
+            if (isDestroyed() || isFinishing() || right <= left || bottom <= top) return;
+            if (host == null || host.screen == null) {
+                // Attach after layout returns. Adding children during layout can
+                // defer their first requestLayout or trigger a second traversal.
+                screen.post(() -> {
+                    if (isDestroyed() || isFinishing()) return;
+                    if (host == null) {
+                        host = new Host(screen);
+                        host.start();
+                    } else if (host.screen == null && host.generation != 0) {
+                        host.connect(screen);
+                    }
+                });
+            } else if (host.generation != 0 && (right - left != r - l || bottom - top != b - t)) {
+                host.resize();
+            }
         });
+    }
+
+    // Transfer to a fresh, unmeasured pool. The retained receiver contains
+    // neither a View nor an Activity reference while configuration changes.
+    @Override public Object onRetainNonConfigurationInstance() {
+        if (host == null || host.generation == 0) return null;
+        Host next = host.screen == null ? host : host.park();
+        host = null;
+        return next;
     }
 
     @Override protected void onDestroy() {
@@ -61,8 +85,13 @@ public final class CounterActivity extends Activity {
     }
 
     static class Host extends Native implements Choreographer.FrameCallback {
-        final FrameLayout screen;
-        final double scale;
+        FrameLayout screen;
+        double scale;
+        // The tree, presentation and late readers have independent holds.
+        final SparseArray<StaticLayout> resources = new SparseArray<>();
+        final IdentityHashMap<StaticLayout, Integer> drawings = new IdentityHashMap<>();
+        int freed;
+        private boolean flushing;
         final SparseArray<StaticLayout> pool = new SparseArray<>();
         FrameLayout column;
         Button button;
@@ -79,7 +108,34 @@ public final class CounterActivity extends Activity {
 
         void start() {
             generation = open(screen.getWidth() / scale, screen.getHeight() / scale, scale);
-            if (generation == 0 || !tick(generation)) throw new IllegalStateException("Mount failed");
+            if (generation == 0) throw new IllegalStateException("Mount failed");
+            flush();
+        }
+
+        Host park() {
+            Host next = new Host(screen);
+            next.inherit(this);
+            next.screen = null;
+            return next;
+        }
+
+        void inherit(Host old) {
+            generation = replace(old, old.generation, screen.getWidth() / scale,
+                    screen.getHeight() / scale, scale);
+            if (generation == 0) throw new IllegalStateException("Replacement failed");
+            old.detach();
+        }
+
+        void connect(FrameLayout screen) {
+            this.screen = screen;
+            scale = screen.getResources().getDisplayMetrics().density;
+            resize();
+            flush();
+        }
+
+        void resize() {
+            if (viewport(generation, screen.getWidth() / scale, screen.getHeight() / scale, scale))
+                schedule();
         }
 
         private void attach(int tag, int flags) {
@@ -97,12 +153,15 @@ public final class CounterActivity extends Activity {
                 column.addView(button);
             }
             if (tag != 0 && buttonTag != tag) {
+                final int source = generation;
+                button.cancelPendingInputEvents();
+                button.setPressed(false);
                 button.setOnClickListener(view -> {
-                    if (buttonTag == tag && view == button && view.isShown()) event(1, null);
+                    if (view == button && view.isShown() && buttonEvent(source, tag, 0, 1)) schedule();
                 });
                 button.setOnTouchListener((view, motion) -> {
                     if (motion.getActionMasked() == MotionEvent.ACTION_CANCEL &&
-                            buttonTag == tag && view == button && view.isShown()) event(2, null);
+                            view == button && view.isShown() && buttonEvent(source, tag, 0, 2)) schedule();
                     return false;
                 });
             }
@@ -134,28 +193,88 @@ public final class CounterActivity extends Activity {
             label = null;
         }
 
-        void event(int kind, String text) {
-            if (!send(generation, kind, text)) throw new IllegalStateException("Input rejected");
-            if (!pending) {
+        boolean event(int kind, String text) {
+            if (!send(generation, kind, text)) return false;
+            schedule();
+            return true;
+        }
+
+        private void schedule() {
+            if (!pending && generation != 0) {
                 pending = true;
                 Choreographer.getInstance().postFrameCallback(this);
             }
         }
 
         @Override public void doFrame(long frameTimeNanos) {
+            if (pending) flush();
+        }
+
+        boolean flush() {
+            if (flushing || generation == 0) return false;
+            Choreographer.getInstance().removeFrameCallback(this);
             pending = false;
-            if (!tick(generation)) throw new IllegalStateException("Frame rejected");
+            flushing = true;
+            boolean accepted;
+            try {
+                accepted = tick(generation);
+            } finally {
+                flushing = false;
+                collect();
+            }
+            if (!accepted) schedule();
+            return accepted;
+        }
+
+        void beginDraw(StaticLayout layout) {
+            if (layout == null || (layout != title && (label == null || layout != label.paragraph)))
+                throw new IllegalArgumentException("Not presented");
+            drawings.put(layout, drawings.getOrDefault(layout, 0) + 1);
+        }
+
+        void endDraw(StaticLayout layout) {
+            Integer count = drawings.get(layout);
+            if (count == null) throw new IllegalArgumentException("Unknown drawing");
+            if (count == 1) drawings.remove(layout);
+            else drawings.put(layout, count - 1);
+            collect();
+        }
+
+        private void collect() {
+            if (flushing) return;
+            for (int i = resources.size() - 1; i >= 0; i--) {
+                StaticLayout layout = resources.valueAt(i);
+                if (pool.get(resources.keyAt(i)) == null && layout != title
+                        && (label == null || layout != label.paragraph) && !drawings.containsKey(layout)) {
+                    resources.removeAt(i);
+                    freed++;
+                }
+            }
         }
 
         @Override double[] measure(String text, double size) {
             if (measured == Integer.MAX_VALUE) return null;
-            TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-            paint.setTextSize((float) (size * scale));
-            int width = Math.max(1, (int) Math.ceil(Layout.getDesiredWidth(text, paint)));
-            StaticLayout paragraph = StaticLayout.Builder.obtain(text, 0, text.length(), paint, width)
-                    .setMaxLines(1).build();
-            pool.put(++measured, paragraph);
-            return new double[]{measured, width / scale, paragraph.getHeight() / scale,
+            int token = ++measured;
+            StaticLayout paragraph = null;
+            for (int i = 0; i < resources.size(); i++) {
+                StaticLayout held = resources.valueAt(i);
+                if (pool.get(resources.keyAt(i)) == null && text.contentEquals(held.getText())
+                        && held.getPaint().getTextSize() == (float) (size * scale)) {
+                    paragraph = held;
+                    token = resources.keyAt(i);
+                    break;
+                }
+            }
+            if (paragraph == null) {
+                TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+                paint.setTextSize((float) (size * scale));
+                int width = Math.max(1, (int) Math.ceil(Layout.getDesiredWidth(text, paint)));
+                paragraph = StaticLayout.Builder.obtain(text, 0, text.length(), paint, width)
+                        .setMaxLines(1).build();
+                resources.put(token, paragraph);
+            }
+            pool.put(token, paragraph);
+            return new double[]{token, paragraph.getWidth() / scale, paragraph.getHeight() / scale,
                     paragraph.getLineBaseline(0) / scale};
         }
 
@@ -180,6 +299,11 @@ public final class CounterActivity extends Activity {
             }
         }
 
+        boolean stageParagraph(StaticLayout next) {
+            label.paragraph = next;
+            return true;
+        }
+
         @Override boolean apply(int changed, int paragraph, int ink, double[] boxes, int tag, int flags) {
             StaticLayout next = pool.get(paragraph);
             int[] edges = Bounds.pixels(changed, boxes, scale);
@@ -189,7 +313,16 @@ public final class CounterActivity extends Activity {
                 shared = next != null ? next : label == null ? null : label.paragraph;
                 if (shared == null) return false;
             }
-            attach(tag, flags);
+            // A failed paragraph write must not publish any other mutation.
+            boolean staged = next != null && label != null && (flags & 16) == 0;
+            if (staged) {
+                StaticLayout previous = label.paragraph;
+                if (!stageParagraph(next)) {
+                    label.paragraph = previous;
+                    return false;
+                }
+            }
+            if (column == null || (flags & 16) != 0) attach(tag, flags);
             if (title != shared) {
                 title = shared;
                 if (button != null) button.setText(title == null ? "Increment" : title.getText());
@@ -197,7 +330,7 @@ public final class CounterActivity extends Activity {
             if ((changed & 2) != 0) place(column, edges, 0);
             if ((changed & 4) != 0) {
                 place(label, edges, 4);
-                label.paragraph = next;
+                if (!staged) label.paragraph = next;
                 label.setContentDescription(next.getText());
             }
             if ((changed & 8) != 0) place(button, edges, 8);
@@ -216,15 +349,20 @@ public final class CounterActivity extends Activity {
         }
 
         void stop() {
+            if (!close(generation)) throw new IllegalStateException("Unbalanced native teardown");
+            detach();
+        }
+
+        private void detach() {
             Choreographer.getInstance().removeFrameCallback(this);
             pending = false;
-            boolean clean = close(generation);
             generation = 0;
             removeButton();
             removeLabel();
             if (column != null) screen.removeView(column);
             column = null;
-            if (!clean || measured != retired || pool.size() != 0)
+            collect();
+            if (measured != retired || pool.size() != 0 || resources.size() != drawings.size())
                 throw new IllegalStateException("Unbalanced teardown");
         }
     }

@@ -1,9 +1,15 @@
 #import "Counter.h"
 #include "basis.h"
 
+@interface Paragraph ()
+@property(nonatomic) NSInteger token, drawings;
+@property(nonatomic) CGFloat size;
+@end
+
 @implementation Paragraph
 - (instancetype)initWithText:(NSString *)text size:(CGFloat)size {
     if ((self = [super init])) {
+        _size = size;
         _text = [text copy];
         NSDictionary *attrs = @{
             NSFontAttributeName: [UIFont systemFontOfSize:size],
@@ -53,13 +59,60 @@
 }
 @end
 
+// A queued action has the identity of the binding that installed it.
+@interface ButtonTarget : NSObject
+@property(nonatomic, weak) CounterController *controller;
+@property(nonatomic) uint32_t generation, tag;
+@end
+@implementation ButtonTarget
+- (void)press {
+    [self.controller sendButton:BASIS_PRESS generation:self.generation tag:self.tag sequence:0];
+}
+- (void)cancel {
+    [self.controller sendButton:BASIS_CANCEL generation:self.generation tag:self.tag sequence:0];
+}
+@end
+
 @implementation CounterController {
     BasisHost _host;
     NSMutableDictionary<NSNumber *, Paragraph *> *_pool;
     CADisplayLink *_pending;
     BOOL _opened;
     BOOL _badRelease;
-    Paragraph *_title;
+    ButtonTarget *_target;
+    CGSize _viewport;
+    CGFloat _scale;
+    BOOL _flushing;
+    NSMutableDictionary<NSNumber *, Paragraph *> *_resources;
+}
+
+- (uint32_t)generation { return _opened ? _host.generation : 0; }
+
+// Layout retirement only removes a tree hold. Sweep after the outer tick
+// returns, when its candidate and the previous presentation are no longer
+// needed. In-flight readers can finish independently even after close.
+- (void)collect {
+    if (_flushing) return;
+    for (NSNumber *token in _resources.allKeys) {
+        Paragraph *p = _resources[token];
+        if (!_pool[token] && p != _label.paragraph && p != _sharedTitle && !p.drawings) {
+            [_resources removeObjectForKey:token];
+            _freed++;
+        }
+    }
+}
+
+- (BOOL)beginDraw:(Paragraph *)p {
+    if (!p || (p != _label.paragraph && p != _sharedTitle)) return NO;
+    p.drawings++;
+    return YES;
+}
+
+- (BOOL)endDraw:(Paragraph *)p {
+    if (!p.drawings || _resources[@(p.token)] != p) return NO;
+    p.drawings--;
+    [self collect];
+    return YES;
 }
 
 - (NSDictionary *)paragraphs { return _pool; }
@@ -71,8 +124,21 @@ static BasisShape measure(void *context, const uint16_t *chars, int32_t length, 
     CounterController *owner = (__bridge CounterController *)context;
     if (owner->_measured == INT32_MAX) return (BasisShape){0};
     NSString *text = [[NSString alloc] initWithCharacters:chars length:(NSUInteger)length];
-    Paragraph *p = [[Paragraph alloc] initWithText:text size:size];
     int32_t token = (int32_t)++owner->_measured;
+    Paragraph *p = nil;
+    for (NSNumber *key in owner->_resources) {
+        Paragraph *held = owner->_resources[key];
+        if (!owner->_pool[key] && held.size == size && [held.text isEqual:text]) {
+            p = held;
+            token = key.intValue;
+            break;
+        }
+    }
+    if (!p) {
+        p = [[Paragraph alloc] initWithText:text size:size];
+        p.token = token;
+        owner->_resources[@(token)] = p;
+    }
     owner->_pool[@(token)] = p;
     CGFloat descent = 0, leading = 0;
     double width = CTLineGetTypographicBounds(p.line, NULL, &descent, &leading);
@@ -93,121 +159,210 @@ static CGRect rect(BasisView view) {
 
 static int apply(void *context, const BasisBatch *batch) {
     CounterController *owner = (__bridge CounterController *)context;
-    Paragraph *next = owner->_pool[@(batch->views[BASIS_LABEL].paragraph)];
+    return [owner applyBatch:batch];
+}
+
+- (BOOL)stageParagraph:(Paragraph *)paragraph {
+    _label.paragraph = paragraph;
+    return YES;
+}
+
+- (BOOL)applyBatch:(const BasisBatch *)batch {
+    Paragraph *next = _pool[@(batch->views[BASIS_LABEL].paragraph)];
     if ((batch->changed & (1u << BASIS_LABEL)) && !next) return 0;
-    Paragraph *title = batch->shared ? (next ?: owner.label.paragraph) : nil;
+    Paragraph *title = batch->shared ? (next ?: self.label.paragraph) : nil;
     if (batch->shared && !title) return 0;
-    if (!owner->_column) {
-        owner->_column = [[UIView alloc] init];
-        [owner.view addSubview:owner->_column];
-    }
-    if (batch->label && !owner->_label) {
-        owner->_label = [[CounterLabel alloc] init];
-        owner->_label.backgroundColor = UIColor.whiteColor;
-        owner->_label.isAccessibilityElement = YES;
-        [owner->_column addSubview:owner->_label];
-    }
-    if (batch->button_tag && !owner->_button) {
-        owner->_button = [UIButton buttonWithType:UIButtonTypeSystem];
-        [owner->_button setTitle:@"Increment" forState:UIControlStateNormal];
-        [owner->_button addTarget:owner action:@selector(press) forControlEvents:UIControlEventTouchUpInside];
-        [owner->_button addTarget:owner action:@selector(cancel) forControlEvents:UIControlEventTouchCancel];
-        [owner->_column addSubview:owner->_button];
-    }
-    if (batch->structure || !owner->_host.base) {
-        owner.button.hidden = batch->hidden;
-        owner.button.tag = batch->button_tag;
-        if (batch->button_tag && batch->label) {
-            UIView *last = batch->reverse ? (UIView *)owner.label : owner.button;
-            if (owner.column.subviews.lastObject != last) [owner.column bringSubviewToFront:last];
+    // The only fallible mutation on an existing label-only update comes
+    // before geometry, accessibility, title and ink. Its undo is one pointer.
+    BOOL staged = next && _host.base && !batch->structure;
+    if (staged) {
+        Paragraph *previous = _label.paragraph;
+        if (![self stageParagraph:next]) {
+            _label.paragraph = previous;
+            return NO;
         }
     }
-    if (title != owner->_title) {
-        owner->_title = title;
-        [owner.button setTitle:(title.text ?: @"Increment") forState:UIControlStateNormal];
+    if (!_column) {
+        _column = [[UIView alloc] init];
+        [self.view addSubview:_column];
+    }
+    if (batch->label && !_label) {
+        _label = [[CounterLabel alloc] init];
+        _label.backgroundColor = UIColor.whiteColor;
+        _label.isAccessibilityElement = YES;
+        [_column addSubview:_label];
+    }
+    if (batch->button_tag && !_button) {
+        _button = [UIButton buttonWithType:UIButtonTypeSystem];
+        [_button setTitle:@"Increment" forState:UIControlStateNormal];
+        [_column addSubview:_button];
+    }
+    if (batch->structure || !_host.base) {
+        if (batch->button_tag && _target.tag != batch->button_tag) {
+            [_button removeTarget:_target action:NULL forControlEvents:UIControlEventAllEvents];
+            if (_button.tracking) [_button cancelTrackingWithEvent:nil];
+            _target = [ButtonTarget new];
+            _target.controller = self;
+            _target.generation = _host.generation;
+            _target.tag = batch->button_tag;
+            [_button addTarget:_target action:@selector(press) forControlEvents:UIControlEventTouchUpInside];
+            [_button addTarget:_target action:@selector(cancel) forControlEvents:UIControlEventTouchCancel];
+        }
+        self.button.hidden = batch->hidden;
+        self.button.tag = batch->button_tag;
+        if (batch->button_tag && batch->label) {
+            UIView *last = batch->reverse ? (UIView *)self.label : self.button;
+            if (self.column.subviews.lastObject != last) [self.column bringSubviewToFront:last];
+        }
+    }
+    if (title != _sharedTitle) {
+        _sharedTitle = title;
+        [self.button setTitle:(title.text ?: @"Increment") forState:UIControlStateNormal];
     }
     if (batch->changed & (1u << BASIS_COLUMN)) {
-        owner.column.frame = rect(batch->views[BASIS_COLUMN]);
-        owner->_frameWrites++;
+        self.column.frame = rect(batch->views[BASIS_COLUMN]);
+        _frameWrites++;
     }
     if (next) {
-        owner.label.paragraph = next;
-        owner.label.accessibilityLabel = next.text;
-        owner.label.frame = rect(batch->views[BASIS_LABEL]);
-        owner->_frameWrites++;
-        [owner.label setNeedsDisplay];
+        if (!staged) self.label.paragraph = next;
+        self.label.accessibilityLabel = next.text;
+        self.label.frame = rect(batch->views[BASIS_LABEL]);
+        _frameWrites++;
+        [self.label setNeedsDisplay];
     }
     if (batch->changed & (1u << BASIS_BUTTON)) {
-        owner.button.frame = rect(batch->views[BASIS_BUTTON]);
-        owner->_frameWrites++;
+        self.button.frame = rect(batch->views[BASIS_BUTTON]);
+        _frameWrites++;
     }
     if (batch->ink_changed) {
-        owner.label.tinted = batch->tinted;
-        owner->_inkWrites++;
-        [owner.label setNeedsDisplay];
+        self.label.tinted = batch->tinted;
+        _inkWrites++;
+        [self.label setNeedsDisplay];
     }
-    if (!batch->button_tag && owner->_button) {
-        [owner.button removeTarget:owner action:NULL forControlEvents:UIControlEventAllEvents];
-        [owner.button removeFromSuperview];
-        owner->_button = nil;
+    if (!batch->button_tag && _button) {
+        [self.button removeTarget:_target action:NULL forControlEvents:UIControlEventAllEvents];
+        _target = nil;
+        [self.button removeFromSuperview];
+        _button = nil;
     }
-    if (!batch->label && owner->_label) {
-        [owner.label removeFromSuperview];
-        owner.label.paragraph = nil;
-        owner->_label = nil;
+    if (!batch->label && _label) {
+        [self.label removeFromSuperview];
+        self.label.paragraph = nil;
+        _label = nil;
     }
     return 1;
 }
 
-- (void)viewDidAppear:(BOOL)animated {
-    [super viewDidAppear:animated];
-    if (_opened) return;
-    self.view.backgroundColor = UIColor.whiteColor;
-    _pool = [NSMutableDictionary dictionary];
-    _host = (BasisHost){.context = (__bridge void *)self, .measure = measure, .release = retire, .apply = apply};
-    CGSize size = self.view.bounds.size;
-    _opened = basis_open(&_host, size.width, size.height, self.view.traitCollection.displayScale);
-    if (!_opened || ![self flush]) NSLog(@"Basis initial frame failed");
-}
-
-- (void)dispatchEvent:(BasisEvent)event {
-    int accepted = event == BASIS_PRESS || event == BASIS_CANCEL
-        ? basis_send_tagged(&_host, _host.generation, _host.sequence + 1,
-                            (uint32_t)_button.tag, event, NULL, 0)
-        : basis_send(&_host, event, NULL, 0);
-    if (!accepted || _pending) return;
+- (void)schedule {
+    if (!_opened || _pending) return;
     FrameTarget *target = [[FrameTarget alloc] init];
     target.controller = self;
     _pending = [CADisplayLink displayLinkWithTarget:target selector:@selector(tick:)];
     [_pending addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
 }
 
-- (void)press { [self dispatchEvent:BASIS_PRESS]; }
-- (void)cancel { [self dispatchEvent:BASIS_CANCEL]; }
-- (void)tint { [self dispatchEvent:BASIS_TINT]; }
-
-- (BOOL)flush {
-    [_pending invalidate];
-    _pending = nil;
-    return basis_tick(&_host);
+- (void)prepare {
+    _pool = [NSMutableDictionary dictionary];
+    _resources = [NSMutableDictionary dictionary];
+    _host = (BasisHost){.context = (__bridge void *)self, .measure = measure, .release = retire, .apply = apply};
 }
 
-- (BOOL)close {
+- (BOOL)detach {
     [_pending invalidate];
     _pending = nil;
-    if (!_opened) return NO;
-    BOOL clean = basis_close(&_host);
     _opened = NO;
-    [_button removeTarget:self action:@selector(press) forControlEvents:UIControlEventTouchUpInside];
-    [_button removeTarget:self action:@selector(cancel) forControlEvents:UIControlEventTouchCancel];
+    [_button removeTarget:_target action:NULL forControlEvents:UIControlEventAllEvents];
+    _target = nil;
     [_column removeFromSuperview];
     [_label removeFromSuperview];
     [_button removeFromSuperview];
     _label.paragraph = nil;
-    _title = nil;
+    _sharedTitle = nil;
     _column = nil;
     _label = nil;
     _button = nil;
-    return clean && !_badRelease && !_pool.count && _measured == _retired;
+    [self collect];
+    return !_badRelease && !_pool.count && _measured == _retired;
+}
+
+// A disconnected scene parks only the logical session. The new tree has
+// no view or measured text until the next window supplies its viewport.
+- (BOOL)inheritSession:(CounterController *)old {
+    if (!old || !old->_opened || _pool || old->_flushing) return NO;
+    [self prepare];
+    _viewport = old->_viewport;
+    _scale = old->_scale;
+    if (!basis_replace(&old->_host, &_host, _viewport.width, _viewport.height, _scale)) return NO;
+    _opened = YES;
+    if ([old detach]) return YES;
+    [self close];
+    return NO;
+}
+
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    if (!_opened) return;
+    CGSize size = self.view.bounds.size;
+    CGFloat scale = self.view.traitCollection.displayScale;
+    if (CGSizeEqualToSize(size, _viewport) && _scale == scale) return;
+    if (basis_viewport(&_host, size.width, size.height, scale)) {
+        _viewport = size;
+        _scale = scale;
+        [self schedule];
+    }
+}
+
+- (void)viewDidAppear:(BOOL)animated {
+    [super viewDidAppear:animated];
+    self.view.backgroundColor = UIColor.whiteColor;
+    if (!_pool) {
+        [self prepare];
+        _viewport = self.view.bounds.size;
+        _scale = self.view.traitCollection.displayScale;
+        _opened = basis_open(&_host, _viewport.width, _viewport.height, _scale);
+    }
+    if (_opened && !_host.base) {
+        [self.view setNeedsLayout];
+        [self.view layoutIfNeeded];
+        [self flush];
+    }
+}
+
+- (BOOL)sendButton:(BasisEvent)kind generation:(uint32_t)generation
+               tag:(uint32_t)tag sequence:(uint32_t)sequence {
+    if (!_opened || (kind != BASIS_PRESS && kind != BASIS_CANCEL) ||
+        !basis_send_tagged(&_host, generation, sequence ?: _host.sequence + 1, tag, kind, NULL, 0)) return NO;
+    [self schedule];
+    return YES;
+}
+
+- (BOOL)send:(BasisEvent)kind caption:(NSString *)text {
+    if (!_opened || text.length > 64) return NO;
+    uint16_t chars[64];
+    [text getCharacters:chars range:NSMakeRange(0, text.length)];
+    if (!basis_send(&_host, kind, chars, (int32_t)text.length)) return NO;
+    [self schedule];
+    return YES;
+}
+
+- (void)tint { [self send:BASIS_TINT caption:nil]; }
+
+- (BOOL)flush {
+    if (!_opened || _flushing) return NO;
+    [_pending invalidate];
+    _pending = nil;
+    _flushing = YES;
+    BOOL accepted = basis_tick(&_host);
+    _flushing = NO;
+    [self collect];
+    if (!accepted) [self schedule];
+    return accepted;
+}
+
+- (BOOL)close {
+    if (!_opened || _flushing) return NO;
+    BOOL clean = basis_close(&_host);
+    if (_host.generation) return NO;
+    return [self detach] && clean;
 }
 @end

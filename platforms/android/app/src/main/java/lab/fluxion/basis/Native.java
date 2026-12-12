@@ -5,6 +5,10 @@ abstract class Native {
     static { System.loadLibrary("basis"); }
 
     final native int open(double width, double height, double scale);
+    final native int replace(Native previous, int generation, double width, double height, double scale);
+    final native boolean viewport(int generation, double width, double height, double scale);
+    final native boolean buttonEvent(int generation, int tag, int sequence, int kind);
+    final native int sessions();
     final native boolean send(int generation, int kind, String text);
     final native boolean tick(int generation);
     final native int stat(int generation, int field);

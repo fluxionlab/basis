@@ -74,7 +74,8 @@ static int apply(void *context, const BasisBatch *batch) {
     jboolean ok = 0;
     if (!(*env)->ExceptionCheck(env)) {
         int ink = batch->ink_changed ? batch->tinted : -1;
-        jint flags = batch->label | batch->hidden << 1 | batch->reverse << 2 | batch->shared << 3;
+        jint flags = batch->label | batch->hidden << 1 | batch->reverse << 2 | batch->shared << 3
+            | batch->structure << 4;
         ok = (*env)->CallBooleanMethod(env, s->peer, s->apply, (jint)batch->changed,
                                        batch->views[BASIS_LABEL].paragraph, ink, boxes,
                                        (jint)batch->button_tag, flags);
@@ -83,8 +84,16 @@ static int apply(void *context, const BasisBatch *batch) {
     return !(*env)->ExceptionCheck(env) && ok;
 }
 
-JNIEXPORT jint JNICALL Java_lab_fluxion_basis_Native_open(
-    JNIEnv *env, jobject peer, jdouble width, jdouble height, jdouble scale) {
+static void detach(JNIEnv *env, Session *s) {
+    Session **link = &sessions;
+    while (*link != s) link = &(*link)->next;
+    *link = s->next;
+    (*env)->DeleteWeakGlobalRef(env, s->owner);
+    free(s);
+}
+
+static jint attach(JNIEnv *env, jobject peer, jdouble width, jdouble height, jdouble scale,
+                   Session *old, jobject previous) {
     for (Session *s = sessions; s; s = s->next)
         if ((*env)->IsSameObject(env, peer, s->owner)) return 0;
     Scope scope = {0};
@@ -100,7 +109,19 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_Native_open(
     s->scope = scope;
     s->owner = (*env)->NewWeakGlobalRef(env, peer);
     s->host = (BasisHost){.context=&s->scope, .measure=measure, .release=retire, .apply=apply};
-    if (!s->owner || !basis_open(&s->host, width, height, scale)) {
+    int ok = 0;
+    if (s->owner && old) {
+        // Reconnect retires the old layout synchronously into the old pool.
+        old->scope.env = env;
+        old->scope.peer = previous;
+        ok = basis_replace(&old->host, &s->host, width, height, scale);
+        old->scope.env = NULL;
+        old->scope.peer = NULL;
+        if (ok) detach(env, old);
+    } else if (s->owner) {
+        ok = basis_open(&s->host, width, height, scale);
+    }
+    if (!ok) {
         if (s->owner) (*env)->DeleteWeakGlobalRef(env, s->owner);
         free(s);
         return 0;
@@ -108,6 +129,42 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_Native_open(
     s->next = sessions;
     sessions = s;
     return (jint)s->host.generation;
+}
+
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_Native_open(
+    JNIEnv *env, jobject peer, jdouble width, jdouble height, jdouble scale) {
+    return attach(env, peer, width, height, scale, NULL, NULL);
+}
+
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_Native_replace(
+    JNIEnv *env, jobject peer, jobject previous, jint gen,
+    jdouble width, jdouble height, jdouble scale) {
+    Session *old = find(env, previous, gen);
+    if (!old || old->scope.env) return 0;
+    return attach(env, peer, width, height, scale, old, previous);
+}
+
+JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_viewport(
+    JNIEnv *env, jobject peer, jint gen, jdouble width, jdouble height, jdouble scale) {
+    Session *s = find(env, peer, gen);
+    return s && basis_viewport(&s->host, width, height, scale);
+}
+
+JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_buttonEvent(
+    JNIEnv *env, jobject peer, jint gen, jint tag, jint sequence, jint kind) {
+    Session *s = find(env, peer, gen);
+    if (!s || (kind != BASIS_PRESS && kind != BASIS_CANCEL)) return 0;
+    return basis_send_tagged(&s->host, (uint32_t)gen,
+                             sequence ? (uint32_t)sequence : s->host.sequence + 1,
+                             (uint32_t)tag, (BasisEvent)kind, NULL, 0);
+}
+
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_Native_sessions(JNIEnv *env, jobject peer) {
+    (void)env;
+    (void)peer;
+    jint count = 0;
+    for (Session *s = sessions; s; s = s->next) count++;
+    return count;
 }
 
 JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_send(
@@ -138,11 +195,7 @@ static jboolean invoke(JNIEnv *env, jobject peer, jint gen, int closing) {
     s->scope.peer = NULL;
     // A failed cleanup diagnostic can still mean the host was detached.
     if (closing && !s->host.generation) {
-        Session **link = &sessions;
-        while (*link != s) link = &(*link)->next;
-        *link = s->next;
-        (*env)->DeleteWeakGlobalRef(env, s->owner);
-        free(s);
+        detach(env, s);
     }
     return ok;
 }

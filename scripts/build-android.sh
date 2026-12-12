@@ -31,6 +31,8 @@ if [[ $mode == test ]]; then
     adb="$sdk/platform-tools/adb"
     [[ $("$adb" get-state) == device ]]
     "$adb" shell getprop ro.product.cpu.abi | grep -E '^(arm64-v8a|x86_64)$'
+    # Restrict logcat to this invocation without clearing other applications' logs.
+    stamp=$("$adb" shell date +%s | tr -d '\r')
     tasks+=(:app:testDebugUnitTest :app:connectedDebugAndroidTest)
 fi
 gradle "${gradle_args[@]}" --no-build-cache --rerun-tasks "${tasks[@]}"
@@ -52,5 +54,5 @@ echo "Android sample: $apk"
 if [[ $mode == test ]]; then
     python3 scripts/check-android-results.py test "$output/test-results/testDebugUnitTest"
     python3 scripts/check-android-results.py androidTest "$output/outputs/androidTest-results/connected"
-    "$adb" logcat -d -s Basis:I
+    "$adb" logcat -d -v raw -T "${stamp}.000" -s Basis:I | tee "$dir/android.txt"
 fi

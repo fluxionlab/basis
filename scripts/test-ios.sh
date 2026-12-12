@@ -54,8 +54,9 @@ r=json.load(sys.stdin)
 print(r["result"],"XCTest passed",r["passedTests"],"of",r["totalTestCount"])
 if (r["result"]!="Passed" or not r["passedTests"] or r["passedTests"]!=r["totalTestCount"]
     or r["runtimeWarnings"]): sys.exit(1)'
+        bundle="$out/DerivedData/Build/Products/Release-$sdk/Basis.app/PlugIns/BasisTests.xctest/BasisTests"
         xcrun xcresulttool get test-results tests --path "$result" | python3 -c '
-import json,sys
+import json,re,subprocess,sys
 def tests(node):
     if node["nodeType"] == "Test Case":
         yield node["nodeIdentifier"],node["result"]
@@ -63,11 +64,26 @@ def tests(node):
         yield from tests(child)
 cases=[case for node in json.load(sys.stdin)["testNodes"] for case in tests(node)]
 print("XCTest discovered",cases)
-if cases != [("CounterTests/testNativeButton","Passed")]: sys.exit(1)'
+symbols = subprocess.check_output(["nm", "-j", sys.argv[1]], text=True)
+expected = re.findall(r"^-\[(\w+) (test\w+)\]$", symbols, re.M)
+if len(expected) < 8 or sorted(cases) != sorted((cls + "/" + name, "Passed") for cls, name in expected):
+    sys.exit(f"Missing or unknown XCTest cases. Compiled methods {expected}")' "$bundle"
         xcrun xcresulttool get log --type action --path "$result" | python3 -c '
-import re,sys
-for line in sorted(set(re.findall(r"Basis trace root=[0-9A-Za-z =,]+",sys.stdin.read()))):
-    print(line)'
+import json,sys
+# Suite summaries repeat their descendants. Only consume leaf case logs.
+def traces(value):
+    if isinstance(value, dict):
+        if "testName" in value:
+            for line in value.get("emittedOutput","").splitlines():
+                if "Basis trace " in line:
+                    print(line[line.index("Basis trace "):])
+        else:
+            for child in value.values():
+                traces(child)
+    elif isinstance(value, list):
+        for child in value:
+            traces(child)
+traces(json.load(sys.stdin))'
     fi
     product="$out/DerivedData/Build/Products/Release-$sdk/Basis.app/Basis"
     test -s "$product"

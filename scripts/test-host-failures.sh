@@ -98,6 +98,6 @@ expect_failure 'missing Android SDK' 1 'Missing Android tool' \
     env ANDROID_HOME="$PWD/absent" bash scripts/build-android.sh counter test
 if [[ $(uname -s) == Darwin ]]; then
     mv platforms/ios/CounterTests.m original.m
-    sed 's/testNativeButton/removedButton/' original.m > platforms/ios/CounterTests.m
+    sed 's/- (void)test/- (void)removed/' original.m > platforms/ios/CounterTests.m
     expect_failure 'zero XCTest cases' any 'XCTest passed 0 of 0|No test cases|No tests' bash scripts/ci.sh
 fi

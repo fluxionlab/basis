@@ -25,5 +25,6 @@ for path in Path(folder).rglob('TEST-*.xml'):
             sys.exit(f'incomplete Android case in {path}: {case.attrib}')
         found.append((case.get('classname'), case.get('name')))
 print(f'{kind} discovered: {found}')
-if len(expected) < 2 or sorted(expected) != sorted(found):
+minimum = {"test": 2, "androidTest": 5}
+if len(expected) < minimum[kind] or sorted(expected) != sorted(found):
     sys.exit(f'missing, duplicate or unknown Android tests, expected {expected}')

@@ -40,9 +40,11 @@ for name in counter pairs; do
     grep -q "^C11 root=$root .* clean=1$" "$out/roundtrip.txt"
     python3 scripts/check-frame-coverage.py "$out/roundtrip.txt" "$root"
     if [[ $(uname -s) == Darwin ]]; then
-        bash scripts/test-ios.sh "$out/button_native.c" "$root"
+        bash scripts/test-ios.sh "$out/button_native.c" "$root" | tee "$out/ios.txt"
+        python3 scripts/check-platform-replay.py "$out/roundtrip.txt" "$out/ios.txt" "$root"
     fi
     if [[ ${BASIS_ANDROID:-} == required ]]; then
         bash scripts/build-android.sh "$name" test
+        python3 scripts/check-platform-replay.py "$out/roundtrip.txt" "$out/android.txt" "$root"
     fi
 done
