@@ -1,0 +1,4 @@
+[fluxionlab/basis] test app/editor_input_wbtest.mbt:2 ("source updates stay pending through composition and expire at commit") failed: src/app/editor_input_wbtest.mbt:12:3-12:29@fluxionlab/basis FAILED: `0 != 1`
+diff:
+-0 +1
+Total tests: 1, passed: 0, failed: 1.
