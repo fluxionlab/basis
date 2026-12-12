@@ -1,0 +1,30 @@
+Sat Dec 12 15:44:33 CST 2026
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+Xcode 27.2
+Build version 27B52
+== Devices ==
+-- iOS 27.2 --
+    iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097) (Shutdown)
+    iPhone 18 Pro Max (A143855E-96B8-4BAC-AF7D-D84200DFCC4C) (Shutdown)
+    iPhone 17e (2D24EACA-5616-4357-B87B-4338B63CF0E2) (Shutdown)
+    iPhone Air (931C2C06-4190-4597-A531-B6CDC9AB4265) (Shutdown)
+    iPhone 17 (239D378C-40D2-4EF1-BD60-9C302E0B3BE9) (Shutdown)
+    iPad mini (A20 Pro) (E9D71EC6-25D0-4A2F-AC89-360FAD6EFC55) (Shutdown)
+    iPad Pro 13-inch (M5) (727418C0-4578-4DC3-A80D-DDB5C333EA3B) (Shutdown)
+    iPad Pro 11-inch (M5) (FAA44B01-B865-4418-8B9F-9FD395F798AA) (Shutdown)
+    iPad Air 13-inch (M4) (627C861D-03AB-4797-8F96-E39AA20AC9AB) (Shutdown)
+    iPad Air 11-inch (M4) (EEDE3D4A-F613-444B-9843-9E14F7F711A0) (Shutdown)
+    iPad (A16) (930F0A16-6E5C-4FF7-B67C-EC1F7D8FEA47) (Shutdown)
+-- iOS 27.2 --
+    iPhone Duo (AF8E5ABD-1C2F-4A33-8844-2077CD48DF5C) (Shutdown)
+adb not found
+gradle not found
+The operation couldn’t be completed. Unable to locate a Java Runtime.
+Please visit http://www.java.com for information on installing Java.
+
+no-default-sdk
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d

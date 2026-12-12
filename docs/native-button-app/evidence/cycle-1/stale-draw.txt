@@ -1,0 +1,78 @@
+Replace drawRect paragraph only with newly shaped digit 0. Application state and accessibility label still change.
+--- ../../platforms/ios/Counter.m	2026-12-12 15:48:51
++++ platforms/ios/Counter.m	2026-12-12 15:54:06
+@@ -22,7 +22,7 @@
+
+ @implementation CounterLabel
+ - (void)drawRect:(CGRect)rect {
+-    Paragraph *p = self.paragraph;
++    Paragraph *p = [[Paragraph alloc] initWithText:@"0" size:36];
+     if (!p) return;
+     CGContextRef context = UIGraphicsGetCurrentContext();
+     CGContextSaveGState(context);
+Writing result bundle at path:
+	/Users/draco/Work/fluxionlab/basis/main/_build/s1-stale/_build/stale.xcresult
+
+2026-12-12 15:54:25.947 xcodebuild[49623:68676523] [MT] IDETestOperationsObserverDebug: 18.202 elapsed -- Testing started completed.
+2026-12-12 15:54:25.947 xcodebuild[49623:68676523] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-12 15:54:25.947 xcodebuild[49623:68676523] [MT] IDETestOperationsObserverDebug: 18.202 sec, +18.202 sec -- end
+Failing tests:
+	-[CounterTests testNativeButton]
+	-[CounterTests testNativeButton]
+
+** TEST FAILED **
+
+Testing started
+exit=65
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "72082763-F9D0-4597-9569-6E702C6D3097",
+        "deviceName" : "iPhone 18 Pro",
+        "modelName" : "iPhone 18 Pro",
+        "osBuildNumber" : "24B8117",
+        "osVersion" : "27.2",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 1,
+      "passedTests" : 0,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "Basis · Built with macOS 27.2.1",
+  "expectedFailures" : 0,
+  "failedTests" : 1,
+  "finishTime" : 1797062065.948,
+  "passedTests" : 0,
+  "result" : "Failed",
+  "runtimeWarnings" : [
+
+  ],
+  "skippedTests" : 0,
+  "startTime" : 1797062047.005,
+  "statistics" : [
+
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "(([actual isEqual:expected(value)]) is true) failed",
+      "targetName" : "BasisTests",
+      "testIdentifier" : 1,
+      "testIdentifierString" : "CounterTests/testNativeButton",
+      "testIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/CounterTests/testNativeButton",
+      "testName" : "testNativeButton"
+    }
+  ],
+  "title" : "Test - Basis",
+  "topInsights" : [
+
+  ],
+  "totalTestCount" : 1
+}

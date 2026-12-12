@@ -18,3 +18,12 @@ M-01 S1。预期形成以下两组可独立复验的结果。预计工作者 30�
 ## 门禁
 
 已有三后端各 6 项回归及分派自测不得退化。按共同约定运行 `bash scripts/update-mbti.sh` 并核对接口，`bash scripts/ci.sh` 零警告通过。首次出现原生产物即要求分派 `bash scripts/test-native-hosts.sh`，执行本步真实 C11 和 iOS 检查，缺产物、缺测试或失败须报错。按平台分别记录未跑项。
+
+## 工作者提案
+
+c1 · M-01 S1 · 检查点 `3b4ce56`，约 11 分钟。建议待审。按第一根可运行组数提报 2/2，交独立验收复核。证据均在 `evidence/cycle-1/`。
+
+1. 第一组见 `abi.txt`、`interfaces.txt`、`ci.txt`。同构 app 设立作用域、读取绑定和布局，入口 button_native 单归档。四个导出、四个函数表回调的生成声明与头文件同编，归档与两个 iOS 程序各有一个 moonbit_init。既有分派经真实 C11 程序观察 0→1、1 个事件、2 次提交、2 次测量和 2 次退役。隔离副本删掉 scope.dispose 后同一退出断言失败，见 `leak.txt`。
+2. 第二组见 `tests.json`、`ci.txt`。arm64 两目标均为 iOS 16.0 部署、SDK 27.2，XCTest bundle 最低 17.0。iPhone 18 Pro 模拟器上 `CounterTests/testNativeButton` 核验按钮命中、系统 target/action、前后视图身份与标签图层对照、采纳段落归属、空闲无提交、退役与退出时两个弱引用归零。只把 drawRect 改为画 0，点击后实际像素断言失败，见 `stale-draw.txt`。测试用 `sendActionsForControlEvents`，未模拟物理触屏。
+3. `bash scripts/update-mbti.sh` 后核对 app 和 button_native 新接口，根包无变化。`bash scripts/ci.sh` 退出 0，三个后端各 6/6，完整门禁约 27 秒，XCTest 段约 11 秒。初次冷启动 XCTest 约 31 秒。环境见 `environment.txt`。Linux 待跑同命令检查三后端和归档往返。iOS 设备只做无签名链接。未运行 Android、真机、远端作业，Android 工程和工具链门禁在 S3，缺失的实测按约定移交 Q-10。
+4. 建议接 M-02 S2。沿已接通的第一根扩到两份业务根、内存回放、完整拒绝轨迹、工作量和生命周期，检验 R-03。当前协议仅单宿主固定槽位，计数为单行，首挂时取视口尺寸。本步不替代两根完整轨迹与后续门禁。无换量、复评或向主 agent 提问。
