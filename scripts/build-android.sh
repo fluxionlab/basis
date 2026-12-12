@@ -2,10 +2,14 @@
 # Build an installable sample and optionally run the device gates.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-sample=${1:?expected counter, pairs or editor}
+sample=${1:?expected counter, pairs, editor or windowed}
 mode=${2:-build}
-case "$sample" in counter|pairs|editor) ;; *) exit 1 ;; esac
+case "$sample" in counter|pairs|editor|windowed) ;; *) exit 1 ;; esac
 case "$mode" in build|test) ;; *) exit 1 ;; esac
+if [[ $sample == windowed && $mode == test ]]; then
+    echo "Use editor test for the shared window replay suite" >&2
+    exit 1
+fi
 sdk=${ANDROID_HOME:?Android SDK required}
 ndk="$sdk/ndk/27.2.12479018"
 hosts="$PWD/_build/hosts"

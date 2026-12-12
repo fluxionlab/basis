@@ -92,6 +92,12 @@
     XCTAssertEqual(scroll.delegate, column);
     XCTAssertTrue(scroll.scrollEnabled && scroll.panGestureRecognizer.enabled);
     XCTAssertEqual(scroll.decelerationRate, UIScrollViewDecelerationRateNormal);
+#if __IPHONE_OS_VERSION_MAX_ALLOWED >= 260000
+    if (@available(iOS 26.0, *)) {
+        XCTAssertTrue(scroll.topEdgeEffect.hidden && scroll.bottomEdgeEffect.hidden,
+                      @"The scroll edge must not blur visible editor text");
+    }
+#endif
     CGFloat scale = scroll.traitCollection.displayScale;
     XCTAssertEqual(scale, override ?: self.window.traitCollection.displayScale);
     [weak addObject:h];

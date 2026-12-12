@@ -205,6 +205,14 @@ static CGRect frame(EditorBox box) {
     UIScrollView *scroll = [UIScrollView new];
     scroll.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
     scroll.bounces = NO;
+#if __IPHONE_OS_VERSION_MAX_ALLOWED >= 260000
+    // No overlay bars separate the first and last editors from the viewport.
+    // Keep their text legible right up to both vertical edges.
+    if (@available(iOS 26.0, *)) {
+        scroll.topEdgeEffect.hidden = YES;
+        scroll.bottomEdgeEffect.hidden = YES;
+    }
+#endif
 #if BASIS_EDITOR_REPLAY
     scroll.accessibilityIdentifier = @"window";
 #endif

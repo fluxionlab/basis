@@ -23,14 +23,20 @@ clang "${common[@]}" "${strict[@]}" -fsyntax-only src/button_native/stub.c
 python3 scripts/check-jni.py > "$hosts/lab_fluxion_basis_Native.h"
 clang "${common[@]}" "${strict[@]}" -Iplatforms/android/check -c platforms/android/bridge.c -o "$hosts/jni.o"
 python3 scripts/check-jni.py nm "$hosts/jni.o"
-for name in editor counter pairs; do
+for name in editor windowed counter pairs; do
     root=1
     if [[ $name == pairs ]]; then root=2; fi
-    bash scripts/build-button-root.sh "$name" replay
+    if [[ $name == windowed || $name == editor ]]; then root=3; fi
+    if [[ $name == editor ]]; then
+        bash scripts/build-button-root.sh "$name" replay
+    else
+        bash scripts/build-button-root.sh "$name"
+    fi
     out="$hosts/$name"
     clang "${common[@]}" -Wno-unused-value -include src/button_native/abi.h -include platforms/shared/editor_replay.h \
         -c "$out/button_native.c" -o "$out/generated.o"
     test_unit=roundtrip
+    if [[ $name == windowed ]]; then test_unit=windowed_roundtrip; fi
     if [[ $name == editor ]]; then
         test_unit=editor_roundtrip
         python3 scripts/editor-journey.py "$hosts/androidTest/EditorJourney.java" > "$hosts/editor_journey.h"
@@ -41,8 +47,10 @@ for name in editor counter pairs; do
         done
     fi
     for unit in basis editor "$test_unit"; do
+        object=$unit
+        if [[ $unit == "$test_unit" ]]; then object=roundtrip; fi
         clang "${common[@]}" "${strict[@]}" -DBASIS_ROOT="$root" \
-            -c "platforms/shared/$unit.c" -o "$out/${unit/editor_roundtrip/roundtrip}.o"
+            -c "platforms/shared/$unit.c" -o "$out/$object.o"
     done
     if [[ $name == editor ]]; then
         python3 scripts/check-button-abi.py "$out" --editor-replay
@@ -64,6 +72,16 @@ for name in editor counter pairs; do
             python3 scripts/check-editor-handover.py "$out/android.txt"
             python3 scripts/check-editor-platform.py --android "$out/roundtrip.txt" "$out/android.txt"
             python3 scripts/check-editor-coverage.py --android "$out/android.txt"
+        fi
+        continue
+    fi
+    if [[ $name == windowed ]]; then
+        grep -qx 'Standalone windowed rows=10000 first=1,9998,1 peak=4 edits=1 clean=1' "$out/roundtrip.txt"
+        if [[ $(uname -s) == Darwin ]]; then
+            bash scripts/test-ios.sh "$out/button_native.c" windowed
+        fi
+        if [[ ${BASIS_ANDROID:-} == required ]]; then
+            bash scripts/build-android.sh windowed
         fi
         continue
     fi

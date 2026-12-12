@@ -10,7 +10,10 @@ mkdir -p "$TMPDIR"
 python3 scripts/journey.py > "$out/journey.h"
 project=(-project platforms/ios/Basis.xcodeproj -scheme Basis -configuration Release -derivedDataPath "$out/DerivedData")
 tests=(-only-testing:BasisTests)
-if [[ "$root" == 3 ]]; then
+if [[ "$root" == windowed ]]; then
+    # Build the standalone application without the replay-only export.
+    project+=("GCC_PREPROCESSOR_DEFINITIONS=BASIS_ROOT=3")
+elif [[ "$root" == 3 ]]; then
     python3 scripts/editor-journey.py > "$out/editor_journey.h"
     project+=("BASIS_REPLAY_FLAGS=-Wl,-u,_basis_editor_fixture")
     project+=("GCC_PREPROCESSOR_DEFINITIONS=BASIS_ROOT=3 BASIS_EDITOR_REPLAY=1")
@@ -27,7 +30,11 @@ phones=[d for key in sorted(versions,reverse=True) for d in versions[key]
         if d["name"].startswith("iPhone") and d["isAvailable"] and key[0]>=17]
 if not phones: sys.exit("An available iPhone simulator (iOS 17+) is required")
 print(next((d for d in phones if d["state"]=="Booted"),phones[0])["udid"])')
-echo "XCTest on iOS Simulator $device"
+if [[ "$root" == windowed ]]; then
+    echo "Standalone windowed build for iOS Simulator $device"
+else
+    echo "XCTest on iOS Simulator $device"
+fi
 xcrun simctl bootstatus "$device" -b
 for sdk in iphoneos iphonesimulator; do
     target=arm64-apple-ios16.0
@@ -54,6 +61,8 @@ for sdk in iphoneos iphonesimulator; do
     xcrun libtool -static -o "$dir/libbasis.a" "$dir"/{app,runtime,backtrace,utf,env,stub,basis,editor}.o
     if [[ "$sdk" == iphoneos ]]; then
         xcodebuild "${project[@]}" -quiet -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
+    elif [[ "$root" == windowed ]]; then
+        xcodebuild "${project[@]}" -quiet -destination "platform=iOS Simulator,id=$device" ONLY_ACTIVE_ARCH=YES build
     else
         result=$(mktemp -d "$out/run.XXXXXX")/tests.xcresult
         xcodebuild "${project[@]}" -quiet -destination "platform=iOS Simulator,id=$device" \
@@ -113,6 +122,9 @@ traces(json.load(sys.stdin))'
     product="$out/DerivedData/Build/Products/Release-$sdk/Basis.app/Basis"
     test -s "$product"
     nm -g "$product" | awk '$2=="T" && $3=="_moonbit_init" { n++ } END { exit n!=1 }'
+    if [[ "$root" == windowed ]]; then
+        nm -g "$product" | awk '$NF=="_basis_editor_fixture" { exit 1 }'
+    fi
     file "$product"
     xcrun vtool -show-build "$product"
 done

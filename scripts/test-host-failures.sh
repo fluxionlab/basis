@@ -215,6 +215,12 @@ expect_failure 'window pending teardown leak' 1 'missing W4Batch teardown' \
 sed '/^PixelEdge .*px=74 /s/keys=1,2,3,4$/keys=1,2,3,4,5/' observed.txt > incomplete.txt
 expect_failure 'window bottom equals row top' 1 'wrong or missing physical edge rows' \
     python3 scripts/check-editor-coverage.py incomplete.txt
+cp src/app/windowed.mbt original-sample.mbt
+sed 's/48\.5/49.0/' original-sample.mbt > src/app/windowed.mbt
+expect_failure 'standalone windowed root reaches wrong row' 2 'standalone windowed root.*failed:.*Row 10000' \
+    moon test --target native ./src/app/windowed_test.mbt -v
+mv original-sample.mbt src/app/windowed.mbt
+
 cp src/app/editor_window.mbt original-window.mbt
 sed 's/boundary(end) < bottom/self.edge(end) < self.offset + viewport/' original-window.mbt > src/app/editor_window.mbt
 expect_failure 'raw window edge bypass' 1 'Unknown window edge use' python3 scripts/check-editor-writer.py

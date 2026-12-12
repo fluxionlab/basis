@@ -3,9 +3,10 @@ plugins {
 }
 
 def sample = providers.gradleProperty("sample").get()
+def editor = sample in ['editor', 'windowed']
 def replay = sample == 'editor' && providers.gradleProperty('replay').isPresent()
 def hosts = rootProject.file('../../_build/hosts')
-if (!(sample in ['counter', 'pairs', 'editor'])) throw new GradleException("Unknown sample: $sample")
+if (!(sample in ['counter', 'pairs', 'editor', 'windowed'])) throw new GradleException("Unknown sample: $sample")
 layout.buildDirectory.set(new File(hosts, "$sample/android"))
 android {
     namespace 'lab.fluxion.basis'
@@ -24,7 +25,7 @@ android {
         externalNativeBuild {
             cmake {
                 arguments "-DMOON_HOME=${System.getProperty('user.home')}/.moon",
-                          "-DBASIS_EDITOR=${sample == 'editor' ? 1 : 0}",
+                          "-DBASIS_EDITOR=${editor ? 1 : 0}",
                           "-DBASIS_EDITOR_REPLAY=${replay ? 1 : 0}",
                           "-DSAMPLE_DIR=${new File(hosts, sample)}"
             }
@@ -38,7 +39,7 @@ android {
         }
     }
     buildFeatures { buildConfig true }
-    def suite = sample == 'editor' ? 'editorTest' : 'androidTest'
+    def suite = editor ? 'editorTest' : 'androidTest'
     sourceSets.androidTest.java.srcDirs = [file("src/$suite/java"), new File(hosts, 'androidTest')]
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

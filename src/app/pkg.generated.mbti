@@ -19,6 +19,8 @@ pub fn mount((@core.Runtime) -> Column, Int32, Double, Double, Double) -> App?
 
 pub fn pairs(@core.Runtime) -> Column
 
+pub fn windowed(@core.Runtime) -> Column
+
 // Errors
 
 // Types and methods
