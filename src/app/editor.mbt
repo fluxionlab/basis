@@ -247,6 +247,17 @@ fn EditorList::enqueue(
         self.toolbar is Some(_) &&
         self.window is Some(window) &&
         source.contains((1, tag)) &&
+        window.positions.contains(1) &&
+        // A refused frame leaves the old control visible. Only a surviving
+        // row or a reversible viewport departure still owns this slot.
+        (
+          self.rows.iter().any(row => row.key == 1 && row.tag == tag) ||
+          (
+            window.departing.get(1) is Some(old) &&
+            !old.detached &&
+            old.tag == tag
+          )
+        ) &&
         window.picture.accept(event) else {
         return false
       }
@@ -492,9 +503,6 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
     self.retry = true
   }
   if ok && self.window is Some(window) {
-    if !window.positions.contains(1) {
-      window.picture.clear()
-    }
     window.picture.changed = false
   }
   self.patches.clear()
@@ -561,6 +569,11 @@ fn EditorList::project(
     guard window.index_items(Some(items), app.scale, scroll) else {
       self.refused += 1
       return false
+    }
+    // Each accepted batch can end the slot, even if another batch adds
+    // the same key before submission. Retain the confirmed frame for retry.
+    if !window.positions.contains(1) {
+      window.picture.clear()
     }
     guard self.slide(app, window, snapshots) else { return false }
     window.picture.changed = false

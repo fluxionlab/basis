@@ -730,6 +730,79 @@
     XCTAssertEqual(h.decodedHeight, index == 0 ? 0 : index == 1 ? 64 : 88);
 }
 
+- (void)testArticleRejectedRemoval {
+    for (int mode = 0; mode < 3; ++mode) @autoreleasepool {
+        ManualPictureFrames *h = [self raceArticle:nil];
+        NSInteger old = h.editors.subviews.firstObject.tag;
+        UIView *second = h.editors.subviews[1];
+        [self startDecode:h request:5 file:1];
+        if (mode) {
+            h.delivery(h);
+            h.delivery = nil;
+            XCTAssertTrue([h flush]);
+            XCTAssertEqual(h.shownImage.size.height, 64);
+            [self startDecode:h request:6 file:2];
+            h.delivery(h);
+            h.delivery = nil;
+            h.reject = YES;
+            XCTAssertFalse([h flush]);
+            XCTAssertEqual(h.stagedImage.size.height, 88);
+        }
+        h.reject = YES;
+        NSData *bytes = [[NSData alloc] initWithBase64EncodedString:
+            [NSString stringWithUTF8String:picture_png[2]] options:0];
+        for (int i = 0; i < 2; ++i) {
+            h.calls = 0;
+            XCTAssertTrue(basis_editor_fixture(h.instance, i ? 130 : 19));
+            XCTAssertFalse([h flush]);
+            XCTAssertEqual(h.calls, 1);
+            XCTAssertEqual(h.editors.subviews.firstObject.tag, old);
+            XCTAssertEqual(h.editors.subviews[1], second);
+            XCTAssertEqual(second.frame.origin.y, mode ? 112 : 48);
+            XCTAssertEqual(h.editors.scrollView.contentOffset.y, 0);
+            XCTAssertFalse([h loadPicture:bytes request:7]);
+            XCTAssertEqual([h stat:EDITOR_PENDING_IMAGE], 0);
+            XCTAssertEqual([h stat:EDITOR_WANTED_IMAGE], 0);
+        }
+        if (mode != 2) {
+            h.reject = NO;
+            h.calls = 0;
+            XCTAssertTrue([h flush]);
+            NSInteger next = h.editors.subviews.firstObject.tag;
+            XCTAssertNotEqual(old, next);
+            if (!mode) {
+                h.delivery(h);
+                h.delivery = nil;
+                XCTAssertEqual(h.uiDeliveries, 0);
+            }
+            XCTAssertTrue([h flush]);
+            XCTAssertEqual(h.calls, 1);
+            XCTAssertNil(h.stagedImage);
+            XCTAssertNil(h.shownImage);
+            XCTAssertNil(h.illustration);
+            XCTAssertEqual(h.editors.subviews[1], second);
+            XCTAssertEqual(second.frame.origin.y, 48);
+            XCTAssertEqual(h.editors.scrollView.contentOffset.y, 48);
+            [self startDecode:h request:8 file:1];
+            h.delivery(h);
+            h.delivery = nil;
+            h.calls = 0;
+            XCTAssertTrue([h flush] && [h flush]);
+            XCTAssertEqual(h.calls, 1);
+            XCTAssertEqual(h.imageToken, 8);
+            XCTAssertEqual(h.illustration.image.size.height, 64);
+            XCTAssertEqual(h.editors.subviews.firstObject.tag, next);
+            XCTAssertEqual(h.editors.subviews[1], second);
+            XCTAssertEqual(second.frame.origin.y, 112);
+            XCTAssertEqual(h.editors.scrollView.contentOffset.y, 112);
+        }
+        [self close:h];
+        XCTAssertNil(h.stagedImage);
+        XCTAssertNil(h.shownImage);
+        XCTAssertNil(h.illustration);
+    }
+}
+
 - (void)testArticleRaces {
     ManualPictureFrames *h = nil, *old = nil;
     void (^a)(CounterController *) = nil, (^b)(CounterController *) = nil;

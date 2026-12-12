@@ -51,10 +51,12 @@ def population(source, log):
                             'A5 refused source cannot swallow an accepted illustration',
                             'A5 refused source retains header effects even if decoding fails',
                             'A6 out of order, reuse, cancellation and late delivery',
+                            'Rejected removal distinguishes batch and publication boundaries',
+                            'Rejected removal gates picture input by the surviving binding',
                             'invalid insets, coalesced focus and geometry-only shifts']:
             fail(f'MoonBit observations {tests}', True)
     elif source == 'ios':
-        tests = ['EditorTests/test' + case for case in ('WindowSafeArea', 'AdaptiveWindow', 'Registration', 'DocumentToolbar', 'DocumentAppearanceAndActivation', 'ArticleTitle', 'ArticleDraws', 'ArticlePictures', 'ArticleRaces', 'ArticleCoalescedClear', 'ArticleSourceRecovery', 'ArticleStagedRelease', 'SystemFontScale')]
+        tests = ['EditorTests/test' + case for case in ('WindowSafeArea', 'AdaptiveWindow', 'Registration', 'DocumentToolbar', 'DocumentAppearanceAndActivation', 'ArticleTitle', 'ArticleDraws', 'ArticlePictures', 'ArticleRaces', 'ArticleRejectedRemoval', 'ArticleCoalescedClear', 'ArticleSourceRecovery', 'ArticleStagedRelease', 'SystemFontScale')]
         if any(log.count(f"('{name}', 'Passed')") != 1 for name in tests):
             fail(f'missing XCTest {tests}', True)
         docked = re.findall(r'^Docked keyboard bottom=([\d.]+) shown=([\d.]+) guide=([\d.]+) restored=([\d.]+) focus=(\d+)$', log, re.M)
@@ -73,7 +75,7 @@ def population(source, log):
             fail('missing editor resize export', True)
     elif source == 'android':
         # check-android-results.py also requires both in the device XML.
-        tests = ['WindowTest.adaptiveWindow', 'WindowTest.documentToolbar', 'WindowTest.articleTitle', 'WindowTest.articleDraws', 'WindowTest.articlePictures', 'WindowTest.articleRaces', 'WindowTest.articleCoalescedClear', 'WindowTest.articleSourceRecovery', 'WindowTest.articleStagedRelease', 'WindowTest.systemFontScale', 'EditorTest.registration']
+        tests = ['WindowTest.adaptiveWindow', 'WindowTest.documentToolbar', 'WindowTest.articleTitle', 'WindowTest.articleDraws', 'WindowTest.articlePictures', 'WindowTest.articleRaces', 'WindowTest.articleRejectedRemoval', 'WindowTest.articleCoalescedClear', 'WindowTest.articleSourceRecovery', 'WindowTest.articleStagedRelease', 'WindowTest.systemFontScale', 'EditorTest.registration']
     else:
         fail(f'unclassified host {source}', True)
     print('K1 required', source, tests)
@@ -680,6 +682,9 @@ def check(source, log):
     check_article(source, log)
     check_draws(source, log)
     check_pictures(source, log)
+    removal = 'A6 refused removal: stale tags and mixed request numbers rejected, anchor retained'
+    if source == 'c11' and log.splitlines().count(removal) != 1:
+        sys.exit('K3 A6 passed=0 failed=0 unknown=1 missing C11 rejected removal')
     check_races(source, log)
 
 

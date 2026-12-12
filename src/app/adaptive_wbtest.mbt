@@ -1379,3 +1379,150 @@ test "A6 out of order, reuse, cancellation and late delivery" {
     )
   }
 }
+
+///|
+/// A refused scroll can return the very same control. Removing the model
+/// invalidates that control, even before a new binding reaches the host.
+test "Rejected removal gates picture input by the surviving binding" {
+  for mode in 0..<6 {
+    for prior in 0..<4 {
+      for broken in [false, true] {
+        let h = race_memory()
+        let app = h.app
+        let list = app.editors.unwrap().source
+        let saved = list.peek_at(0).unwrap()
+        if mode == 5 {
+          list.clear()
+          assert_true(app.editor_branch(Some(saved)))
+        }
+        assert_true(
+          app.editor_viewport(390, 844, 2, 0, 47, 0, 34, 0) && h.tick(),
+        )
+        let tag = h.editor_at(0).unwrap().tag
+        let refuse = fn() raise {
+          let calls = Ref(0)
+          let before = h.editor_work()
+          assert_false(
+            app.flush(h, bytes => {
+              h.apply(bytes, accept=() => {
+                calls.val += 1
+                false
+              })
+            }),
+          )
+          assert_eq(calls.val, 1)
+          assert_eq(h.editor_work(), before)
+          assert_eq(h.editor_at(0).unwrap().tag, tag)
+        }
+        if prior > 0 {
+          let first = h.request_picture(tag, 5).unwrap()
+          assert_true(h.tick())
+          if prior > 1 {
+            assert_true(first(h, 80, 64))
+            if prior == 3 {
+              refuse()
+            } else {
+              assert_true(h.tick())
+            }
+          }
+        }
+        match mode {
+          0 => assert_true(h.edit(Scroll(861)))
+          1 => assert_true(editor_fixture_action(app, 19))
+          2 => list.set(0, { key: 33, text: "new", })
+          3 => list.clear()
+          4 => list.replace_data([{ key: 33, text: "new", }])
+          _ => assert_true(app.editor_branch(None))
+        }
+        refuse()
+        let sequence = app.sequence
+        let old = h.request_picture(tag, 6)
+        let (w, height) = if broken { (0, 0) } else { (80, 88) }
+        if mode != 0 {
+          assert_true(old is None)
+          assert_false(h.edit(Decoded(tag, 5, w, height)))
+          assert_false(h.edit(Decoded(tag, 6, w, height)))
+          assert_eq(app.sequence, sequence)
+        }
+        match mode {
+          0 => assert_true(h.edit(Scroll(0)))
+          1 => assert_true(editor_fixture_action(app, 130))
+          2 => list.set(0, saved)
+          5 => assert_true(app.editor_branch(Some(saved)))
+          _ => list.replace_data([saved])
+        }
+        if mode == 0 {
+          assert_true(old.unwrap()(h, w, height))
+        } else {
+          refuse()
+          assert_true(h.request_picture(tag, 6) is None)
+          assert_false(h.edit(Decoded(tag, 6, w, height)))
+          assert_eq(app.sequence, sequence)
+        }
+        assert_true(h.tick())
+        let next = h.editor_at(0).unwrap().tag
+        assert_eq(app.stat(46), 0)
+        if mode == 0 {
+          assert_eq(next, tag)
+          assert_true(
+            h.picture is Some(p) &&
+            p.tag == tag &&
+            p.height == (if broken { 40 } else { 88 }),
+          )
+        } else {
+          assert_not_eq(next, tag)
+          assert_true(h.picture is None)
+          assert_eq(app.stat(47), 0)
+          for id in [tag, next] {
+            for request in [5, 6] {
+              assert_false(h.edit(Decoded(id, request, w, height)))
+            }
+          }
+          assert_eq(app.sequence, sequence)
+        }
+        let base = h.base
+        let before = h.editor_work()
+        assert_true(h.tick() && base == h.base && before == h.editor_work())
+        let fresh = h.request_picture(next, 7).unwrap()
+        assert_true(fresh(h, 80, 64))
+        assert_false(fresh(h, 80, 64))
+        assert_true(h.tick() && h.base == base + 1 && app.stat(46) == 0)
+        assert_true(
+          h.picture is Some(p) &&
+          p.tag == next &&
+          p.token == 7 &&
+          p.height == 64,
+        )
+        assert_true(h.close() && h.is_drained())
+      }
+    }
+  }
+}
+
+///|
+/// A single keyed patch batch retains the row. Two accepted projections
+/// can also precede one publication, and the first may end its lifetime.
+test "Rejected removal distinguishes batch and publication boundaries" {
+  for separate in [true, false] {
+    let h = race_memory()
+    let app = h.app
+    assert_true(h.tick())
+    let tag = h.editor_at(0).unwrap().tag
+    let done = h.request_picture(tag, 5).unwrap()
+    assert_true(done(h, 80, 64))
+    assert_true(editor_fixture_action(app, 19))
+    if separate {
+      app.scheduler.flush()
+    }
+    assert_true(editor_fixture_action(app, 130))
+    assert_true(h.tick())
+    let next = h.editor_at(0).unwrap().tag
+    assert_eq(tag != next, separate)
+    if separate {
+      assert_true(h.picture is None)
+    } else {
+      assert_true(h.picture is Some(p) && p.tag == tag && p.token == 5)
+    }
+    assert_true(h.close() && h.is_drained())
+  }
+}

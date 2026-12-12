@@ -65,6 +65,21 @@ fi
 # Exercise the classifier on actual replay output and each structural source.
 moon test --target native ./src/app > observed.txt
 moon test --target native ./src/app/adaptive_wbtest.mbt -v > adaptive.txt
+sed '/Rejected removal gates picture/d' adaptive.txt > incomplete.txt
+expect_failure 'image removal missing moon case' 1 'MoonBit observations' \
+    python3 scripts/check-adaptive.py moon incomplete.txt
+# The host can still display a deleted row. Restore the old admission rule,
+# then independently allow the old slot to survive an intermediate batch.
+cp src/app/editor.mbt editor.original
+sed '/window.positions.contains(1) \&\&/,/window.picture.accept(event)/{ /window.picture.accept(event)/!d; }' \
+    editor.original > src/app/editor.mbt
+expect_failure 'image removal confirmed tag alone' 2 'Rejected removal gates picture.*failed:.*FAILED:' \
+    moon test --target native ./src/app/adaptive_wbtest.mbt -f 'Rejected removal gates*'
+sed 's/if !window.positions.contains(1) {/if self.patches.length() == 1 \&\& !window.positions.contains(1) {/' \
+    editor.original > src/app/editor.mbt
+expect_failure 'image removal skipped intermediate batch' 2 'Rejected removal distinguishes batch.*failed:.*FAILED:' \
+    moon test --target native ./src/app/adaptive_wbtest.mbt -f 'Rejected removal distinguishes*'
+mv editor.original src/app/editor.mbt
 sed '/A6 out of order/d' adaptive.txt > incomplete.txt
 expect_failure 'image race missing moon test' 1 'MoonBit observations' \
     python3 scripts/check-adaptive.py moon incomplete.txt
@@ -140,6 +155,9 @@ expect_failure 'image race superseded retry' 1 'wrong A6 frame' \
     python3 scripts/check-adaptive.py c11 incomplete.txt
 sed '/^Adaptive A6 step=74 /s/clean=1/clean=0/' ../hosts/editor/roundtrip.txt > incomplete.txt
 expect_failure 'image race unreleased root' 1 'wrong A6 exit' \
+    python3 scripts/check-adaptive.py c11 incomplete.txt
+sed '/^A6 refused removal:/d' ../hosts/editor/roundtrip.txt > incomplete.txt
+expect_failure 'image removal missing c11 path' 1 'missing C11 rejected removal' \
     python3 scripts/check-adaptive.py c11 incomplete.txt
 sed '/^A5 refused producer recovery:/d' ../hosts/editor/roundtrip.txt > incomplete.txt
 expect_failure 'picture missing c11 source recovery' 1 'missing C11 picture source recovery' \
@@ -506,6 +524,9 @@ if [[ $(uname -s) == Darwin ]]; then
         python3 scripts/check-adaptive.py ios incomplete.txt
     sed '/^Adaptive A6 step=70 /s/native=[0-9,]*/native=0,999,0/' "$ios" > incomplete.txt
     expect_failure 'image race extra idle layout' 1 'wrong A6 native work' \
+        python3 scripts/check-adaptive.py ios incomplete.txt
+    sed 's/testArticleRejectedRemoval/testMissingRemoval/g' "$ios" > incomplete.txt
+    expect_failure 'image removal missing XCTest' 1 'missing XCTest' \
         python3 scripts/check-adaptive.py ios incomplete.txt
     sed 's/testArticleSourceRecovery/testMissingRecovery/g' "$ios" > incomplete.txt
     expect_failure 'picture missing ios source recovery' 1 'missing XCTest' \

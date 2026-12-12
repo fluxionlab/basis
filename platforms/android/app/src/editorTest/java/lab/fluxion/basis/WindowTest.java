@@ -449,6 +449,86 @@ public final class WindowTest extends EditorDevice {
         return job;
     }
 
+    @Test public void articleRejectedRemoval() {
+        scenario(app -> {
+            for (boolean stop : new boolean[] {false, true}) {
+                Replay[] session = new Replay[1];
+                Field[] second = new Field[1];
+                app.onActivity(a -> {
+                    root.setLayoutParams(new FrameLayout.LayoutParams(px(390), px(844)));
+                    layout(root);
+                    Replay h = session[0] = raceArticle(null);
+                    assertTrue(h.flush());
+                    layout(root);
+                    second[0] = h.field(1);
+                    startDecode(h, 5, 1);
+                });
+                Replay h = session[0];
+                Replay.Decode old = awaitDecode(h, 64);
+                app.onActivity(a -> {
+                    h.reject = true;
+                    byte[] data = android.util.Base64.decode(PNG[2], android.util.Base64.DEFAULT);
+                    for (int op : new int[] {19, 130}) {
+                        h.calls = 0;
+                        assertTrue(h.business(op));
+                        assertFalse(h.flush());
+                        assertEquals(1, h.calls);
+                        assertEquals(old.tag, h.field(0).tag);
+                        assertSame(second[0], h.field(1));
+                        assertFalse(h.loadPicture(data, 6));
+                        assertEquals(0, h.read(46));
+                        assertEquals(0, h.read(47));
+                    }
+                    if (stop) {
+                        close(h);
+                    } else {
+                        h.reject = false;
+                        h.calls = 0;
+                        assertTrue(h.flush());
+                        layout(root);
+                        int tag = h.field(0).tag;
+                        assertNotEquals(old.tag, tag);
+                        assertFalse(h.picture(h.generation, tag, 5, true, 80, 64));
+                        assertFalse(h.picture(h.generation, tag, 6, true, 0, 0));
+                        assertSame(second[0], h.field(1));
+                        assertEquals(px(48), h.viewport().getScrollY());
+                        assertEquals(px(48), h.field(1).getTop());
+                    }
+                    h.delivery = old;
+                    h.publishImage();
+                    assertNull(old.pixels);
+                    assertNull(h.stagedImage);
+                    assertNull(h.shownImage);
+                    assertNull(h.illustration);
+                    assertEquals(0, h.uiDeliveries);
+                    if (!stop) {
+                        assertTrue(h.flush());
+                        assertEquals(1, h.calls);
+                        startDecode(h, 7, 1);
+                    }
+                });
+                if (stop) continue;
+                Replay.Decode fresh = awaitDecode(h, 64);
+                app.onActivity(a -> {
+                    h.delivery = fresh;
+                    h.publishImage();
+                    h.calls = 0;
+                    assertTrue(h.flush() && h.flush());
+                    layout(root);
+                    assertEquals(1, h.calls);
+                    assertEquals(7, h.imageToken);
+                    assertEquals(px(64), h.illustration.getHeight());
+                    assertSame(second[0], h.field(1));
+                    assertEquals(px(112), h.viewport().getScrollY());
+                    assertEquals(px(112), h.field(1).getTop());
+                    close(h);
+                    assertNull(h.stagedImage);
+                    assertNull(h.shownImage);
+                });
+            }
+        });
+    }
+
     @Test public void articleRaces() {
         scenario(app -> {
             Replay[] session = new Replay[2];

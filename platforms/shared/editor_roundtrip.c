@@ -1358,6 +1358,55 @@ static int complete_image(BasisHost *h, Decode job, int height) {
                           job.request, height ? 80 : 0, height);
 }
 
+static void rejected_image_removal(void) {
+    for (int height = 0; height <= 88; height += 88) {
+        Window w = {0};
+        BasisHost *h = &w.host;
+        prepare_article(&w);
+        assert(basis_editor_fixture(0, 7) && basis_open(h, 390, 844, 2));
+        assert(basis_editor_viewport(h, 390, 844, 2, 0, 47, 0, 34, 0) && basis_tick(h));
+        Control *second = w.order[1];
+        assert(w.live == 16 && second->id.key == 2);
+        Decode stale = request_image(&w, 5);
+        uint32_t seq = h->sequence, base = h->base;
+        int layouts = w.layouts, updates = w.updates;
+        w.reject = 1;
+        for (int i = 0; i < 2; ++i) {
+            w.calls = 0;
+            assert(basis_editor_fixture(h->instance, i ? 130 : 19));
+            assert(!basis_tick(h) && w.calls == 1 && h->base == base);
+            assert(w.layouts == layouts && w.updates == updates && !h->picture.width);
+            assert(w.order[0]->id.tag == stale.tag && w.order[1] == second);
+            assert(!editor_picture(h, h->instance, h->generation, stale.tag, EDITOR_REQUEST, 6, 0, 0));
+            assert(!complete_image(h, stale, height) && h->sequence == seq);
+            assert(!basis_stat(h->instance, EDITOR_PENDING_IMAGE));
+            assert(!basis_stat(h->instance, EDITOR_WANTED_IMAGE));
+        }
+        w.reject = w.calls = 0;
+        assert(basis_tick(h) && w.calls == 1 && h->base == base+1);
+        int next = w.order[0]->id.tag;
+        assert(next != stale.tag && !h->picture.width && w.order[1] == second);
+        assert(w.offset == 48 && second->box.y == w.offset);
+        // Only the replacement and newly prefetched row 17 need writes.
+        assert(w.live == 17 && w.order[16]->id.key == 17);
+        assert(w.layouts == layouts+2 && w.updates == updates+2);
+        assert(!complete_image(h, stale, height));
+        stale.tag = next;
+        assert(!complete_image(h, stale, height));
+        stale.request = 6;
+        assert(!complete_image(h, stale, height) && h->sequence == seq);
+        assert(basis_tick(h) && w.calls == 1);
+        Decode fresh = request_image(&w, 7);
+        assert(!complete_image(h, stale, height) && complete_image(h, fresh, 64));
+        assert(basis_tick(h) && basis_tick(h) && w.calls == 2 && h->base == base+2);
+        assert(h->picture.tag == next && h->picture.token == 7 && h->picture.height == 64);
+        assert(w.order[1] == second && w.offset == 112 && second->box.y == w.offset);
+        assert(basis_close(h) && !h->picture.width);
+        finish_article(&w);
+    }
+    puts("A6 refused removal: stale tags and mixed request numbers rejected, anchor retained");
+}
+
 static void image_races(void) {
     Window old, fresh, *w = &old;
     Decode a = {0}, b = {0};
@@ -1492,6 +1541,7 @@ int main(void) {
     adaptive_pictures();
     picture_source_recovery();
     image_races();
+    rejected_image_removal();
     for (int path = 0; path < 10 + (int)(sizeof repair / sizeof *repair); ++path) batch_replay(path);
     Window w = {0};
     w.host.context = &w;
