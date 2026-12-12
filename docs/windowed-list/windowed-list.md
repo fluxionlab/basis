@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 1/3
-cycle: 7/13
+cycle: 8/13
 current-milestone: M-02
 milestones: 1/3
 risks: 3/5
-progress: W2–4完整组数(up): 0, 2, 0, 3 || 0, 0, 0, 1
+progress: W2–4完整组数(up): 0, 2, 0, 3 || 0, 0, 0, 1, 1
 reentries: 0
-next-step: M-02 S4a 按 W3 验收内存、C11、UIKit 的提交和取消两分支，离屏保焦、换代恢复与删除重插隔离，逐帧核对 K1、K2 并纳入 G
+next-step: M-02 S4a 续修 WL-C8-01，源批次被拒后已接收的失焦与滚动仍须在稳定帧决定保留集合、首见和旧代隔离，重验 W3、K1/K2 与 G
 ```
 
 # Q-04 可编辑列表窗口化与系统滚动

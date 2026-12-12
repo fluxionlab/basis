@@ -1,0 +1,259 @@
+Sat Dec 12 23:40:42 CST 2026
+e613ab547b5dc97f1bcf62cbb7e7b16c497d5e5d
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+v26.13.0
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Target: arm64-apple-darwin27.2.0
+Thread model: posix
+InstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
+Xcode 27.2
+Build version 27B52
+The operation couldn’t be completed. Unable to locate a Java Runtime.
+Please visit http://www.java.com for information on installing Java.
+
+ls: /Users/draco/Library/Android/sdk: No such file or directory
+Finished. moon: ran 24 tasks, now up to date
+Finished. moon: ran 5 tasks, now up to date
+interfaces ok
+Sat Dec 12 23:40:43 CST 2026
+ci exit=0
+Sat Dec 12 23:46:27 CST 2026
+probe exit=0
+Sat Dec 12 23:46:30 CST 2026
+仓内干净 clone e613ab5，src、platforms、scripts 对 2db2b47 无差异。依次确保依赖、更新 mbti 并核实 git diff、bash scripts/ci.sh、bash docs/windowed-list/evidence/cycle-8/probe.sh。
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+Total tests: 59, passed: 59, failed: 0.
+==> [5/7] Running isomorphic test suite on js backend...
+Total tests: 59, passed: 59, failed: 0.
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+Total tests: 59, passed: 59, failed: 0.
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+Passed XCTest passed 13 of 13
+UIKit W3Commit n=32 scale=2 layouts=36 measures=0 scrolls=6 snapshots=5
+UIKit W3Commit n=1000 scale=2 layouts=36 measures=0 scrolls=6 snapshots=5
+UIKit W3Commit n=10000 scale=2 layouts=36 measures=0 scrolls=6 snapshots=5
+UIKit W3Cancel n=32 scale=2 layouts=36 measures=0 scrolls=6 snapshots=5
+UIKit W3Cancel n=1000 scale=2 layouts=36 measures=0 scrolls=6 snapshots=5
+UIKit W3Cancel n=10000 scale=2 layouts=36 measures=0 scrolls=6 snapshots=5
+UIKit W3Commit n=32 scale=3 layouts=44 measures=0 scrolls=6 snapshots=5
+UIKit W3Commit n=1000 scale=3 layouts=44 measures=0 scrolls=6 snapshots=5
+UIKit W3Commit n=10000 scale=3 layouts=44 measures=0 scrolls=6 snapshots=5
+UIKit W3Cancel n=32 scale=3 layouts=44 measures=0 scrolls=6 snapshots=5
+UIKit W3Cancel n=1000 scale=3 layouts=44 measures=0 scrolls=6 snapshots=5
+UIKit W3Cancel n=10000 scale=3 layouts=44 measures=0 scrolls=6 snapshots=5
+C11 root=1 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1
+Passed XCTest passed 9 of 9
+C11 root=2 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1
+Passed XCTest passed 9 of 9
+==> Verifying failure propagation in an isolated fixture...
+Rejected window lost offscreen composition (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Commit record 'W3Commit n=32 step=3 action=965 offset=965 con
+Rejected window dropped focused control (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Cancel record 'W3Cancel n=1000 step=4 action=-123 offset=869 con
+Rejected window lost restored selection (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Commit record 'W3Commit n=10000 step=10 action=0 offset=0 conten
+Rejected window restored deleted input (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Cancel record 'W3Cancel n=10000 step=16 action=0 offset=0 content
+Rejected C11 stale editor tag on reentry (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Commit record 'W3Commit n=32 step=10 action=0 offset=0 content=
+Rejected UIKit cancellation retained preedit (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Cancel record 'W3Cancel n=32 step=6 action=-7 offset=0 cont
+Rejected UIKit focus lost on move (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Commit record 'W3Commit n=1000 step=4 action=-123 offset=869 content=6
+==> All basis CI gates passed.
+W1 [48, 48, 48] total 144
+W2 [72, 72, 72] total 216
+W2Width [60, 60, 60] total 180
+W2Pixel [78, 78, 78] total 234
+W3Commit [102, 102, 102] total 306
+W3Cancel [102, 102, 102] total 306
+W4Head [18, 18, 18] total 54
+W4Batch [42, 42, 42] total 126
+W3 n=32 first=11 key2 retained=true
+W3 n=1000 first=11 key2 retained=true
+W3 n=10000 first=11 key2 retained=true
+Focus matrix frames=1536 peak=6 nodes=10
+W3 n=32 first=11 key2 retained=true
+W3 n=1000 first=11 key2 retained=true
+W3 n=10000 first=11 key2 retained=true
+Focus matrix frames=1536 peak=6 nodes=10
+W3 n=32 first=11 key2 retained=true
+W3 n=1000 first=11 key2 retained=true
+W3 n=10000 first=11 key2 retained=true
+Focus matrix frames=1536 peak=6 nodes=10
+将 C11 真实 W3Commit 32 行第 8 帧首部添入失焦的 key 2，check-editor-coverage.py 退出 1，复原后退出 0。
+K1 E1 passed=18 failed=0 unknown=0
+K1/K2 W3Commit n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+下列独立复现通过同目录 accept-repro.sh 执行。首次临时 C 探针直接调用 fixture，缺初始化而退出 139，按 editor_replay.h 和 basis.c 先执行 replay(0) 后复验。临时 MoonBit 数组格式化的弃用警告已改为逐元素打印。仅取修正后的结果。
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe accept_w3_wbtest.mbt:0-2
+release n=32 duplicate=false cold=true nodes=8 retry=0 pending=0 activeFocus=0 keys=10,11,12,13,14 retained=false
+release n=32 duplicate=true cold=true nodes=10 retry=0 pending=0 activeFocus=0 keys=2,10,11,12,13,14 retained=true
+release n=1000 duplicate=false cold=true nodes=8 retry=0 pending=0 activeFocus=0 keys=10,11,12,13,14 retained=false
+release n=1000 duplicate=true cold=true nodes=10 retry=0 pending=0 activeFocus=0 keys=2,10,11,12,13,14 retained=true
+release n=10000 duplicate=false cold=true nodes=8 retry=0 pending=0 activeFocus=0 keys=10,11,12,13,14 retained=false
+release n=10000 duplicate=true cold=true nodes=10 retry=0 pending=0 activeFocus=0 keys=2,10,11,12,13,14 retained=true
+matrix mode=0 action=0 keys=10,11,12,13,14 actual=10,11,12,13,14 first=11 late=false pass=true
+matrix mode=0 action=1 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=false
+matrix mode=0 action=2 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=false
+matrix mode=0 action=3 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=false
+matrix mode=0 action=4 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=false
+matrix mode=0 action=5 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=false
+matrix mode=0 action=6 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=false
+matrix mode=0 action=7 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=false
+matrix mode=0 action=8 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=false
+matrix mode=1 action=0 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=true
+matrix mode=1 action=1 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=true
+matrix mode=1 action=2 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=true
+matrix mode=1 action=3 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=true
+matrix mode=1 action=4 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=true
+matrix mode=1 action=5 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=true
+matrix mode=1 action=6 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=true
+matrix mode=1 action=7 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=true
+matrix mode=1 action=8 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=true
+matrix mode=2 action=0 keys=10,11,12,13,14 actual=10,11,12,13,14 first=11 late=false pass=true
+matrix mode=2 action=1 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=2 action=2 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=2 action=3 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=2 action=4 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=2 action=5 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=2 action=6 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=2 action=7 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=2 action=8 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=3 action=0 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=true
+matrix mode=3 action=1 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=3 action=2 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=3 action=3 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=3 action=4 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=3 action=5 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=3 action=6 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=3 action=7 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=3 action=8 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+[fluxionlab/basis] test app/accept_w3_wbtest.mbt:2 ("released focus on a refused duplicate must not retain a nonfocused editor on the next idle tick") failed: src/app/accept_w3_wbtest.mbt:39:3-39:21@fluxionlab/basis FAILED: `3 != 0`
+diff:
+-3 +0
+[fluxionlab/basis] test app/accept_w3_wbtest.mbt:43 ("window following a refused source and an accepted event") failed: src/app/accept_w3_wbtest.mbt:96:3-96:24@fluxionlab/basis FAILED: `24 != 0`
+diff:
+-24 +0
+Total tests: 2, passed: 0, failed: 2.
+native exit=2
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js accept_w3_wbtest.mbt:0-2
+release n=32 duplicate=false cold=true nodes=8 retry=0 pending=0 activeFocus=0 keys=10,11,12,13,14 retained=false
+release n=32 duplicate=true cold=true nodes=10 retry=0 pending=0 activeFocus=0 keys=2,10,11,12,13,14 retained=true
+release n=1000 duplicate=false cold=true nodes=8 retry=0 pending=0 activeFocus=0 keys=10,11,12,13,14 retained=false
+release n=1000 duplicate=true cold=true nodes=10 retry=0 pending=0 activeFocus=0 keys=2,10,11,12,13,14 retained=true
+release n=10000 duplicate=false cold=true nodes=8 retry=0 pending=0 activeFocus=0 keys=10,11,12,13,14 retained=false
+release n=10000 duplicate=true cold=true nodes=10 retry=0 pending=0 activeFocus=0 keys=2,10,11,12,13,14 retained=true
+matrix mode=0 action=0 keys=10,11,12,13,14 actual=10,11,12,13,14 first=11 late=false pass=true
+matrix mode=0 action=1 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=false
+matrix mode=0 action=2 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=false
+matrix mode=0 action=3 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=false
+matrix mode=0 action=4 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=false
+matrix mode=0 action=5 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=false
+matrix mode=0 action=6 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=false
+matrix mode=0 action=7 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=false
+matrix mode=0 action=8 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=false
+matrix mode=1 action=0 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=true
+matrix mode=1 action=1 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=true
+matrix mode=1 action=2 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=true
+matrix mode=1 action=3 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=true
+matrix mode=1 action=4 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=true
+matrix mode=1 action=5 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=true
+matrix mode=1 action=6 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=true
+matrix mode=1 action=7 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=true
+matrix mode=1 action=8 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=true
+matrix mode=2 action=0 keys=10,11,12,13,14 actual=10,11,12,13,14 first=11 late=false pass=true
+matrix mode=2 action=1 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=2 action=2 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=2 action=3 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=2 action=4 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=2 action=5 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=2 action=6 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=2 action=7 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=2 action=8 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=3 action=0 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=true
+matrix mode=3 action=1 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=3 action=2 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=3 action=3 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=3 action=4 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=3 action=5 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=3 action=6 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=3 action=7 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=3 action=8 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+[fluxionlab/basis] test app/accept_w3_wbtest.mbt:2 ("released focus on a refused duplicate must not retain a nonfocused editor on the next idle tick") failed: src/app/accept_w3_wbtest.mbt:39:3-39:21@fluxionlab/basis FAILED: `3 != 0`
+diff:
+-3 +0
+[fluxionlab/basis] test app/accept_w3_wbtest.mbt:43 ("window following a refused source and an accepted event") failed: src/app/accept_w3_wbtest.mbt:96:3-96:24@fluxionlab/basis FAILED: `24 != 0`
+diff:
+-24 +0
+Total tests: 2, passed: 0, failed: 2.
+js exit=2
+moonrun '--test-args=accept_w3_wbtest.mbt:0-2' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+release n=32 duplicate=false cold=true nodes=8 retry=0 pending=0 activeFocus=0 keys=10,11,12,13,14 retained=false
+release n=32 duplicate=true cold=true nodes=10 retry=0 pending=0 activeFocus=0 keys=2,10,11,12,13,14 retained=true
+release n=1000 duplicate=false cold=true nodes=8 retry=0 pending=0 activeFocus=0 keys=10,11,12,13,14 retained=false
+release n=1000 duplicate=true cold=true nodes=10 retry=0 pending=0 activeFocus=0 keys=2,10,11,12,13,14 retained=true
+release n=10000 duplicate=false cold=true nodes=8 retry=0 pending=0 activeFocus=0 keys=10,11,12,13,14 retained=false
+release n=10000 duplicate=true cold=true nodes=10 retry=0 pending=0 activeFocus=0 keys=2,10,11,12,13,14 retained=true
+matrix mode=0 action=0 keys=10,11,12,13,14 actual=10,11,12,13,14 first=11 late=false pass=true
+matrix mode=0 action=1 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=false
+matrix mode=0 action=2 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=false
+matrix mode=0 action=3 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=false
+matrix mode=0 action=4 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=false
+matrix mode=0 action=5 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=false
+matrix mode=0 action=6 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=false
+matrix mode=0 action=7 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=false
+matrix mode=0 action=8 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=false
+matrix mode=1 action=0 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=true
+matrix mode=1 action=1 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=true
+matrix mode=1 action=2 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=true
+matrix mode=1 action=3 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=true
+matrix mode=1 action=4 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=true
+matrix mode=1 action=5 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=true
+matrix mode=1 action=6 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=true
+matrix mode=1 action=7 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=true
+matrix mode=1 action=8 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=true
+matrix mode=2 action=0 keys=10,11,12,13,14 actual=10,11,12,13,14 first=11 late=false pass=true
+matrix mode=2 action=1 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=2 action=2 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=2 action=3 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=2 action=4 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=2 action=5 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=2 action=6 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=2 action=7 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=2 action=8 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=3 action=0 keys=2,10,11,12,13,14 actual=2,10,11,12,13,14 first=11 late=true pass=true
+matrix mode=3 action=1 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=3 action=2 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=3 action=3 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=3 action=4 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=3 action=5 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=3 action=6 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=3 action=7 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+matrix mode=3 action=8 keys=1,2,3,4 actual=1,2,3,4 first=1 late=true pass=false
+[fluxionlab/basis] test app/accept_w3_wbtest.mbt:2 ("released focus on a refused duplicate must not retain a nonfocused editor on the next idle tick") failed: src/app/accept_w3_wbtest.mbt:39:3-39:21@fluxionlab/basis FAILED: `3 != 0`
+diff:
+-3 +0
+[fluxionlab/basis] test app/accept_w3_wbtest.mbt:43 ("window following a refused source and an accepted event") failed: src/app/accept_w3_wbtest.mbt:96:3-96:24@fluxionlab/basis FAILED: `24 != 0`
+diff:
+-24 +0
+Total tests: 2, passed: 0, failed: 2.
+wasm-gc exit=2
+E1 path=0 step=0 action=0 keys=65,66,67 shown=65,66,67 base=1 edit=0,0,0,-1,-1,0, work=1,4,3,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=0 step=1 action=1 keys=65,66,67 shown=65,66,67 base=1 edit=1,0,0,-1,-1,1, work=0,0,0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=0 step=2 action=2 keys=65,66,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=0,0,0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=0 step=3 action=3 keys=66,65,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=1,2,0,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1
+E1 path=0 step=4 action=0 keys=66,65,67 shown=66,65,67 base=2 edit=2,2,2,0,2,1,110,105 work=1,2,0,0,6,3 stats=1,3,5,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0
+E1 path=0 step=5 action=4 keys=66,65,67 shown=66,65,67 base=2 edit=3,1,1,-1,-1,1,20320 work=0,0,0,0,6,3 stats=1,4,6,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0
+E1 path=0 step=6 action=0 keys=66,65,67 shown=66,65,67 base=2 edit=3,1,1,-1,-1,1,20320 work=0,0,0,0,6,3 stats=1,4,6,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0
+E1Close path=0 events=6 invalid=6 commands=14 rejected=14 clean=1
+C11 n=32 refused=0 cold=1 focused=0 live=5 firstMounted=10 acceptedOld=0
+C11 n=32 refused=1 cold=1 focused=0 live=6 firstMounted=2 acceptedOld=1
+C11 n=1000 refused=0 cold=1 focused=0 live=5 firstMounted=10 acceptedOld=0
+C11 n=1000 refused=1 cold=1 focused=0 live=6 firstMounted=2 acceptedOld=1
+C11 n=10000 refused=0 cold=1 focused=0 live=5 firstMounted=10 acceptedOld=0
+C11 n=10000 refused=1 cold=1 focused=0 live=6 firstMounted=2 acceptedOld=1
+C11 exit=1
+repro exit=1
