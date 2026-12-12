@@ -1,5 +1,5 @@
 ```text
-status: 立项中
+status: 实现中
 design-round: 1/3
 cycle: 0/13
 current-milestone: M-01
@@ -7,7 +7,7 @@ milestones: 0/3
 risks: 1/6
 progress: A1–2达标组(up): 0
 reentries: 0
-next-step: 待评审
+next-step: M-01 S1 按冻结 A1 贯通真实窗口编辑页的安全区、键盘、旋转、焦点可见性及拒帧重试，交付跨宿主回放和首版覆盖判定，验证 R-02
 ```
 
 # Q-05 图文编辑页
