@@ -1,0 +1,192 @@
+cefb03c bash scripts/ci.sh rc=0 5:05.91
+{'W1': 144, 'W2': 216, 'W2Width': 180, 'W2Pixel': 234, 'W4Head': 54, 'W4Batch': 126}
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+Window edge readers checked, both viewport comparisons use the shared boundary
+Window size callback, supplied dimensions and both effective axes checked
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+PixelMatrix n=32 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=32 scale=3 positions=8545 wrongFirst=0 wrongSet=0
+PixelMatrix n=1000 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=1000 scale=3 positions=8545 wrongFirst=0 wrongSet=0
+PixelMatrix n=10000 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=10000 scale=3 positions=8545 wrongFirst=0 wrongSet=0
+scale=2 narrow=299 wide=320 checks=384 cold failures before=0 shrunk=0 regrown=0
+scale=2 narrow=320 wide=350 checks=384 cold failures before=0 shrunk=0 regrown=0
+scale=3 narrow=299 wide=320 checks=384 cold failures before=0 shrunk=0 regrown=0
+scale=3 narrow=320 wide=350 checks=384 cold failures before=0 shrunk=0 regrown=0
+checked width ranges=14773
+Physical floor frames=180
+Single-axis cases=48
+Total tests: 57, passed: 57, failed: 0.
+MoonBit discovery passed=57 failed=0 unknown=0
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28 indexed=32 widthReads=22 widthUpdates=31
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28 indexed=1000 widthReads=76 widthUpdates=1001
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28 indexed=10000 widthReads=94 widthUpdates=10005
+K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161 widthReads=53 widthUpdates=157
+K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001 widthReads=145 widthUpdates=4048
+K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001 widthReads=177 widthUpdates=40082
+K1/K2 W2Width n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=53 projected=49 indexed=132 widthReads=47 widthUpdates=128
+K1/K2 W2Width n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=100 projected=49 indexed=4004 widthReads=136 widthUpdates=3063
+K1/K2 W2Width n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=134 projected=49 indexed=40004 widthReads=167 widthUpdates=30099
+K1/K2 W2Pixel n=32 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=57 projected=54 indexed=164 widthReads=48 widthUpdates=140
+K1/K2 W2Pixel n=1000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=110 projected=54 indexed=5004 widthReads=135 widthUpdates=3068
+K1/K2 W2Pixel n=10000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=145 projected=54 indexed=50004 widthReads=162 widthUpdates=30106
+K1/K2 W4Head n=32 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=16 projected=14 indexed=65 widthReads=12 widthUpdates=68
+K1/K2 W4Head n=1000 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=30 projected=14 indexed=2001 widthReads=39 widthUpdates=2005
+K1/K2 W4Head n=10000 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=40 projected=14 indexed=20001 widthReads=48 widthUpdates=20014
+K1/K2 W4Batch n=32 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=25 projected=23 indexed=70 widthReads=15 widthUpdates=70
+K1/K2 W4Batch n=1000 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=43 projected=23 indexed=2006 widthReads=51 widthUpdates=2015
+K1/K2 W4Batch n=10000 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=57 projected=23 indexed=20006 widthReads=63 widthUpdates=20027
+==> [5/7] Running isomorphic test suite on js backend...
+PixelMatrix n=32 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=32 scale=3 positions=8545 wrongFirst=0 wrongSet=0
+PixelMatrix n=1000 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=1000 scale=3 positions=8545 wrongFirst=0 wrongSet=0
+PixelMatrix n=10000 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=10000 scale=3 positions=8545 wrongFirst=0 wrongSet=0
+scale=2 narrow=299 wide=320 checks=384 cold failures before=0 shrunk=0 regrown=0
+scale=2 narrow=320 wide=350 checks=384 cold failures before=0 shrunk=0 regrown=0
+scale=3 narrow=299 wide=320 checks=384 cold failures before=0 shrunk=0 regrown=0
+scale=3 narrow=320 wide=350 checks=384 cold failures before=0 shrunk=0 regrown=0
+checked width ranges=14773
+Physical floor frames=180
+Single-axis cases=48
+Total tests: 57, passed: 57, failed: 0.
+MoonBit discovery passed=57 failed=0 unknown=0
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28 indexed=32 widthReads=22 widthUpdates=31
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28 indexed=1000 widthReads=76 widthUpdates=1001
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28 indexed=10000 widthReads=94 widthUpdates=10005
+K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161 widthReads=53 widthUpdates=157
+K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001 widthReads=145 widthUpdates=4048
+K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001 widthReads=177 widthUpdates=40082
+K1/K2 W2Width n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=53 projected=49 indexed=132 widthReads=47 widthUpdates=128
+K1/K2 W2Width n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=100 projected=49 indexed=4004 widthReads=136 widthUpdates=3063
+K1/K2 W2Width n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=134 projected=49 indexed=40004 widthReads=167 widthUpdates=30099
+K1/K2 W2Pixel n=32 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=57 projected=54 indexed=164 widthReads=48 widthUpdates=140
+K1/K2 W2Pixel n=1000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=110 projected=54 indexed=5004 widthReads=135 widthUpdates=3068
+K1/K2 W2Pixel n=10000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=145 projected=54 indexed=50004 widthReads=162 widthUpdates=30106
+K1/K2 W4Head n=32 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=16 projected=14 indexed=65 widthReads=12 widthUpdates=68
+K1/K2 W4Head n=1000 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=30 projected=14 indexed=2001 widthReads=39 widthUpdates=2005
+K1/K2 W4Head n=10000 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=40 projected=14 indexed=20001 widthReads=48 widthUpdates=20014
+K1/K2 W4Batch n=32 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=25 projected=23 indexed=70 widthReads=15 widthUpdates=70
+K1/K2 W4Batch n=1000 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=43 projected=23 indexed=2006 widthReads=51 widthUpdates=2015
+K1/K2 W4Batch n=10000 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=57 projected=23 indexed=20006 widthReads=63 widthUpdates=20027
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+PixelMatrix n=32 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=32 scale=3 positions=8545 wrongFirst=0 wrongSet=0
+PixelMatrix n=1000 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=1000 scale=3 positions=8545 wrongFirst=0 wrongSet=0
+PixelMatrix n=10000 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=10000 scale=3 positions=8545 wrongFirst=0 wrongSet=0
+scale=2 narrow=299 wide=320 checks=384 cold failures before=0 shrunk=0 regrown=0
+scale=2 narrow=320 wide=350 checks=384 cold failures before=0 shrunk=0 regrown=0
+scale=3 narrow=299 wide=320 checks=384 cold failures before=0 shrunk=0 regrown=0
+scale=3 narrow=320 wide=350 checks=384 cold failures before=0 shrunk=0 regrown=0
+checked width ranges=14773
+Physical floor frames=180
+Single-axis cases=48
+Total tests: 57, passed: 57, failed: 0.
+MoonBit discovery passed=57 failed=0 unknown=0
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28 indexed=32 widthReads=22 widthUpdates=31
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28 indexed=1000 widthReads=76 widthUpdates=1001
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28 indexed=10000 widthReads=94 widthUpdates=10005
+K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161 widthReads=53 widthUpdates=157
+K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001 widthReads=145 widthUpdates=4048
+K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001 widthReads=177 widthUpdates=40082
+K1/K2 W2Width n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=53 projected=49 indexed=132 widthReads=47 widthUpdates=128
+K1/K2 W2Width n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=100 projected=49 indexed=4004 widthReads=136 widthUpdates=3063
+K1/K2 W2Width n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=134 projected=49 indexed=40004 widthReads=167 widthUpdates=30099
+K1/K2 W2Pixel n=32 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=57 projected=54 indexed=164 widthReads=48 widthUpdates=140
+K1/K2 W2Pixel n=1000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=110 projected=54 indexed=5004 widthReads=135 widthUpdates=3068
+K1/K2 W2Pixel n=10000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=145 projected=54 indexed=50004 widthReads=162 widthUpdates=30106
+K1/K2 W4Head n=32 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=16 projected=14 indexed=65 widthReads=12 widthUpdates=68
+K1/K2 W4Head n=1000 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=30 projected=14 indexed=2001 widthReads=39 widthUpdates=2005
+K1/K2 W4Head n=10000 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=40 projected=14 indexed=20001 widthReads=48 widthUpdates=20014
+K1/K2 W4Batch n=32 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=25 projected=23 indexed=70 widthReads=15 widthUpdates=70
+K1/K2 W4Batch n=1000 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=43 projected=23 indexed=2006 widthReads=51 widthUpdates=2015
+K1/K2 W4Batch n=10000 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=57 projected=23 indexed=20006 widthReads=63 widthUpdates=20027
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Native host gate self-tests passed.
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+JNI: 12 Java methods, 4 callbacks
+JNI: 12 Java methods, 4 callbacks
+JNI: 12 Java methods, 4 callbacks
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28 indexed=32 widthReads=22 widthUpdates=31
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28 indexed=1000 widthReads=76 widthUpdates=1001
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28 indexed=10000 widthReads=94 widthUpdates=10005
+K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161 widthReads=53 widthUpdates=157
+K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001 widthReads=145 widthUpdates=4048
+K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001 widthReads=177 widthUpdates=40082
+K1/K2 W2Width n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=53 projected=49 indexed=132 widthReads=47 widthUpdates=128
+K1/K2 W2Width n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=100 projected=49 indexed=4004 widthReads=136 widthUpdates=3063
+K1/K2 W2Width n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=134 projected=49 indexed=40004 widthReads=167 widthUpdates=30099
+K1/K2 W2Pixel n=32 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=57 projected=54 indexed=164 widthReads=48 widthUpdates=140
+K1/K2 W2Pixel n=1000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=110 projected=54 indexed=5004 widthReads=135 widthUpdates=3068
+K1/K2 W2Pixel n=10000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=145 projected=54 indexed=50004 widthReads=162 widthUpdates=30106
+K1/K2 W4Head n=32 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=16 projected=14 indexed=65 widthReads=12 widthUpdates=68
+K1/K2 W4Head n=1000 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=30 projected=14 indexed=2001 widthReads=39 widthUpdates=2005
+K1/K2 W4Head n=10000 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=40 projected=14 indexed=20001 widthReads=48 widthUpdates=20014
+K1/K2 W4Batch n=32 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=25 projected=23 indexed=70 widthReads=15 widthUpdates=70
+K1/K2 W4Batch n=1000 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=43 projected=23 indexed=2006 widthReads=51 widthUpdates=2015
+K1/K2 W4Batch n=10000 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=57 projected=23 indexed=20006 widthReads=63 widthUpdates=20027
+Passed XCTest passed 13 of 13
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28 indexed=32 widthReads=22 widthUpdates=31
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28 indexed=1000 widthReads=76 widthUpdates=1001
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28 indexed=10000 widthReads=94 widthUpdates=10005
+K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161 widthReads=53 widthUpdates=157
+K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001 widthReads=145 widthUpdates=4048
+K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001 widthReads=177 widthUpdates=40082
+K1/K2 W2Width n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=53 projected=49 indexed=132 widthReads=47 widthUpdates=128
+K1/K2 W2Width n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=100 projected=49 indexed=4004 widthReads=136 widthUpdates=3063
+K1/K2 W2Width n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=134 projected=49 indexed=40004 widthReads=167 widthUpdates=30099
+UIKit W2Pixel n=32 scale=2 layouts=16 measures=0 scrolls=2
+K1/K2 W2Pixel n=32 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=57 projected=54 indexed=164 widthReads=48 widthUpdates=140
+UIKit W2Pixel n=1000 scale=2 layouts=16 measures=0 scrolls=2
+K1/K2 W2Pixel n=1000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=110 projected=54 indexed=5004 widthReads=135 widthUpdates=3068
+UIKit W2Pixel n=10000 scale=2 layouts=16 measures=0 scrolls=2
+K1/K2 W2Pixel n=10000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=145 projected=54 indexed=50004 widthReads=162 widthUpdates=30106
+K1/K2 W4Head n=32 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=16 projected=14 indexed=65 widthReads=12 widthUpdates=68
+K1/K2 W4Head n=1000 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=30 projected=14 indexed=2001 widthReads=39 widthUpdates=2005
+K1/K2 W4Head n=10000 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=40 projected=14 indexed=20001 widthReads=48 widthUpdates=20014
+K1/K2 W4Batch n=32 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=25 projected=23 indexed=70 widthReads=15 widthUpdates=70
+K1/K2 W4Batch n=1000 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=43 projected=23 indexed=2006 widthReads=51 widthUpdates=2015
+K1/K2 W4Batch n=10000 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=57 projected=23 indexed=20006 widthReads=63 widthUpdates=20027
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28 indexed=32 widthReads=22 widthUpdates=31
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28 indexed=1000 widthReads=76 widthUpdates=1001
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28 indexed=10000 widthReads=94 widthUpdates=10005
+K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161 widthReads=53 widthUpdates=157
+K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001 widthReads=145 widthUpdates=4048
+K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001 widthReads=177 widthUpdates=40082
+K1/K2 W2Width n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=53 projected=49 indexed=132 widthReads=47 widthUpdates=128
+K1/K2 W2Width n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=100 projected=49 indexed=4004 widthReads=136 widthUpdates=3063
+K1/K2 W2Width n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=134 projected=49 indexed=40004 widthReads=167 widthUpdates=30099
+UIKit W2Pixel n=32 scale=3 layouts=26 measures=0 scrolls=2
+K1/K2 W2Pixel n=32 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=57 projected=54 indexed=194 widthReads=48 widthUpdates=140
+UIKit W2Pixel n=1000 scale=3 layouts=26 measures=0 scrolls=2
+K1/K2 W2Pixel n=1000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=110 projected=54 indexed=6002 widthReads=135 widthUpdates=3068
+UIKit W2Pixel n=10000 scale=3 layouts=26 measures=0 scrolls=2
+K1/K2 W2Pixel n=10000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=145 projected=54 indexed=60002 widthReads=162 widthUpdates=30106
+K1/K2 W4Head n=32 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=16 projected=14 indexed=65 widthReads=12 widthUpdates=68
+K1/K2 W4Head n=1000 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=30 projected=14 indexed=2001 widthReads=39 widthUpdates=2005
+K1/K2 W4Head n=10000 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=40 projected=14 indexed=20001 widthReads=48 widthUpdates=20014
+K1/K2 W4Batch n=32 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=25 projected=23 indexed=70 widthReads=15 widthUpdates=70
+K1/K2 W4Batch n=1000 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=43 projected=23 indexed=2006 widthReads=51 widthUpdates=2015
+K1/K2 W4Batch n=10000 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=57 projected=23 indexed=20006 widthReads=63 widthUpdates=20027
+Passed XCTest passed 9 of 9
+Platform FR03 root=1 passed=4 failed=0 unknown=0
+Passed XCTest passed 9 of 9
+Platform FR03 root=2 passed=4 failed=0 unknown=0
+==> Verifying failure propagation in an isolated fixture...
+Rejected window collapsed pixel height (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W2Pixel record 'W2Pixel n=32 step=7 action=-119 offset=247 content=640,3116 rows=32:6:220:0:1:-27:0/2:2:221:97:640:-26:0/3:3:318:96:640:71:0/4:4:414:97:640:167:0/5:5:511:96:640:264:0 work=1,0,29,6,5,1,0,5 stats=1,1,6,0,6,25,20,29,43,2544,6,24,6,6,8,0,0,6,5,1,1,5,0,0,1,3,0,0,0,1,0,6,6,0,161,37,34,5,8,2,2,32,122', expected 'W2Pixel n=32 step=7 action=-119 offset=247 content=640,3116 rows=32:6:220:1:1:-27:0/2:2:221:97:640:-26:0/3:3:318:96:640:71:0/4:4:414:97:640:167:0/5:5:511:96:640:264:0 work=1,0,29,6,5,1,0,5 stats=1,1,6,0,6,25,20,29,43,2544,6,24,6,6,8,0,0,6,5,1,1,5,0,0,1,3,0,0,0,1,0,6,6,0,161,37,34,5,8,2,2,32,122'
+Rejected window missing subpixel tail (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W2Pixel record 'W2Pixel n=1000 step=10 action=-3 offset=96193 content=640,96433 rows=995:7:96046:96:640:-147:0/996:8:96142:97:640:-51:0/997:9:96239:96:640:46:0/998:10:96335:97:640:142:0 work=1,0,35,11,5,6,5,5 stats=1,2,11,0,8,31,29,35,55,3240,8,23,6,6,7,0,0,11,7,1,1,5,0,0,1,5,0,0,0,6,0,6,6,0,5003,100,49,5,8,1,996,129,3058', expected 'W2Pixel n=1000 step=10 action=-3 offset=96193 content=640,96433 rows=995:7:96046:96:640:-147:0/996:8:96142:97:640:-51:0/997:9:96239:96:640:46:0/998:10:96335:97:640:142:0/999:11:96432:1:1:239:0 work=1,0,35,11,5,6,5,5 stats=1,2,11,0,8,31,29,35,55,3240,8,23,6,6,7,0,0,11,7,1,1,5,0,0,1,5,0,0,0,6,0,6,6,0,5003,100,49,5,8,1,996,129,3058'
+Rejected window missing retry (exit 1): Editor passed=0 failed=0 unknown=1 missing or extra window records: 176
+Rejected raw window edge bypass (exit 1): Unknown window edge use: /Users/draco/Work/fluxionlab/basis/main/_build/negative.qJMWvp/src/app/editor_window.mbt:313:18 [('EditorWindow::index_items', 'let mut bottom = self.edge(start)'), ('EditorWindow::index_items', 'if i >= end && bottom == self.edge(i) {'), ('EditorWindow::index_items', 'let old_top = self.edge(self.first)'), ('EditorWindow::index_items', 'self.edge(self.first) != old_top ||'), ('EditorWindow::index_items', 'let top = editor_pixels(self.edge(j), scale)'), ('EditorWindow::index_items', 'let last = editor_pixels(self.edge(j + 1), scale) - 1'), ('EditorWindow::select', 'let extent = editor_pixels(self.edge(n), scale) / scale'), ('EditorWindow::select', 'editor_pixels(self.edge(i), scale)'), ('EditorWindow::select', 'while end < n && self.edge(end) < self.offset + viewport {'), ('EditorWindow::children', 'let height = self.edge(end) - self.edge(start)'), ('EditorWindow::children', 'let height = self.edge(end) - self.edge(start)')]
+Rejected raw window width bypass (exit 1): Unknown editor size use: /Users/draco/Work/fluxionlab/basis/main/_build/negative.qJMWvp/src/app/editor_window.mbt:24:3 [('EditorWindow::index_items', 'self.index[j].supplied'), ('EditorWindow::index_items', 'index.push(IndexedEditor::{ supply, supplied, width, height, bottom, })'), ('EditorWindow::span_width', 'self.index[i].supplied.0')]
+Rejected raw window height bypass (exit 1): Unknown editor size use: /Users/draco/Work/fluxionlab/basis/main/_build/negative.qJMWvp/src/app/editor_window.mbt:159:9 [('EditorWindow::index_items', 'guard supplied.0 > 0 &&'), ('EditorWindow::index_items', 'supplied.0.is_finite() &&'), ('EditorWindow::index_items', 'supplied.1 > 0 &&'), ('EditorWindow::index_items', 'supplied.1.is_finite() else {'), ('EditorWindow::index_items', 'let width = supplied.0.max(pixel)'), ('EditorWindow::index_items', 'let height = supplied.1'), ('EditorWindow::index_items', 'index.push(IndexedEditor::{ supply, supplied, width, height, bottom, })')]
+Rejected UIKit collapsed pixel width (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W2Pixel record 'W2Pixel n=32 step=5 action=-104 offset=343 content=640,3212 rows=32:6:220:97:0:-123:0/2:2:317:97:640:-26:0/3:3:414:96:640:71:0/4:4:510:97:640:167:0/5:5:607:96:640:264:0 work=1,0,23,6,5,1,1,5 stats=1,1,6,0,5,19,18,23,36,2104,5,24,6,6,8,0,0,6,4,1,1,5,0,0,1,2,0,0,0,1,0,6,6,0,130,32,29,5,8,2,2,27,116', expected 'W2Pixel n=32 step=5 action=-104 offset=343 content=640,3212 rows=32:6:220:97:1:-123:0/2:2:317:97:640:-26:0/3:3:414:96:640:71:0/4:4:510:97:640:167:0/5:5:607:96:640:264:0 work=1,0,23,6,5,1,1,5 stats=1,1,6,0,5,19,18,23,36,2104,5,24,6,6,8,0,0,6,4,1,1,5,0,0,1,2,0,0,0,1,0,6,6,0,130,32,29,5,8,2,2,27,116'
+Rejected broken C11 link (exit 1):   "_missing_link", referenced from:
+Rejected zero XCTest cases (exit 1): unknown XCTest passed 0 of 0
+==> All basis CI gates passed.

@@ -36,3 +36,13 @@ M-02 S3 续修检查点 `3ab27f9`，gpt-6.3-astra High，活动约 10 分钟，�
 3. [G 摘录](evidence/cycle-5/ci.txt) 退出 0，接口无漂移。三后端各 53 项，Clang C/JNI、归档、XCTest 13/13、9/9、9/9。W1 144 帧、W2 原样本 216 帧、W4 结构子集 180 帧均有 K1/K2 逐帧对账，原[锚点矩阵](evidence/cycle-5/anchors.txt) 每后端 2304 次通过。另将 C11 真实输出中的内容宽退回 320，[变异](evidence/cycle-5/c11-mutant.txt) 退出 1。完整 Android、Linux 和真机未跑。
 
 无问题或换量、复评提案。若接受，建议下一步 M-02 S4 复验 W3 两个编辑分支与 W4 拒帧、滚动抢先、重连、迟到回调和无后续帧清理，预计工作 25–35 分钟、验收 6–8 分钟。
+
+## 工作者提案
+
+M-02 S3 续修检查点 `cefb03c`，gpt-6.3-astra High，活动约 17 分钟，用量无，新增付费 0。M-02 保持开放。提请独立核验 WL-C5-01 和进度量候选 1，仅计 W2。复跑与同类范围见 [c7 记录](evidence/cycle-7/README.md)。
+
+1. 每轴以有效逻辑尺寸 `max(原始正值, 1 / 显示比例)` 参与累计、聚合、锚点、判交和布局，公开在 Column::windowed_editors 注释。密度变化使用缓存原值重建索引，普通滚动不重建。改前各后端原 36、12 组分别失败 15、5，现均为 0，见[修前](evidence/cycle-7/red.txt)和[修后](evidence/cycle-7/green.txt)。另有 180 帧独立八分之一像素边界对照、连续微小行的 [576 帧](evidence/cycle-7/mixed.txt)，覆盖两轴、两种起点、正反变密度与共同边缘。单测另验实际拒帧后重试、修正非法源、插入、移动、分支、整表替换、重连和排空。
+2. W2Pixel 三宿主先在移动时拒帧，现 [234 帧](evidence/cycle-7/host-green.txt)逐帧按独立期望核对。原 W2 保留，另按 c5 仅改动作 103 的尾行宽为 0.125，见[完整变体](evidence/cycle-7/action103.txt)。两档大表仍最多 5 个控件、8 个节点，UIKit 未做额外原生测量。编译器引用检查覆盖原值与有效值读者，内存和 C 解码对两个轴分别注入零框验证拒绝，漏尾行、缺重试、零宽高与原值旁路负例被拒。
+3. [接口无漂移](evidence/cycle-7/interfaces.txt)，[原锚点矩阵](evidence/cycle-7/anchors.txt)每后端 2304 次。首次完整门禁的故障注入与额外动作 103 检查重叠启动同一模拟器，两个 XCTest 进程遇到 signal kill，首次结果均未计入，见[中断记录](evidence/cycle-7/interruption.txt)。串行复跑 [G](evidence/cycle-7/ci.txt) 退出 0，三后端各 57 项、C11、Clang C/JNI、XCTest 13/13、9/9、9/9。W1 144 帧、W2 216 帧、W2Width 180 帧、W4 结构 180 帧均通过。完整 Android、Linux 和真机未运行。
+
+无问题或复评、换量提案。若接受，建议 M-02 S4a 按设计验证 W3 两种组合输入结果、保焦离场与同 key 重插隔离，预计工作 20–30 分钟、验收 6–8 分钟。W4 拒帧、重连与无后续帧销毁仍按 S4b 交验。

@@ -1,0 +1,32 @@
+/Users/draco/Work/fluxionlab/basis/main/_build/window-s3-action.o6pRw4js
+K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161 widthReads=53 widthUpdates=157
+K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001 widthReads=145 widthUpdates=4048
+K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001 widthReads=177 widthUpdates=40082
+Finished. moon: ran 50 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/window-s3-action.o6pRw4js/_build/hosts/editor/tmp/build.Cy1tdu/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+W2 n=32 step=5 action=-104 offset=343 content=640,3212 rows=32:6:220:97:1:-123:0/2:2:317:97:640:-26:0/3:3:414:96:640:71:0/4:4:510:97:640:167:0/5:5:607:96:640:264:0 work=1,0,23,6,5,1,1,5 stats=1,1,6,0,5,19,18,23,36,2104,5,24,6,6,8,0,0,6,4,1,1,5,0,0,1,2,0,0,0,1,0,6,6,0,130,32,29,5,8,2,2,27,116
+K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161 widthReads=53 widthUpdates=157
+K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001 widthReads=145 widthUpdates=4048
+K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001 widthReads=177 widthUpdates=40082
+2026-12-12 23:12:37.029 xcodebuild[2480:71380887] [MT] IDESchemeActionsInvocationRecord: Device <DVTiPhonePlaceholder: 0x7bd5c66580 (Any iOS Device | undefined_arch)> is missing operatingSystemVersion, operatingSystemVersionWithBuildNumber.
+2026-12-12 23:12:59.248 xcodebuild[2592:71381415] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-12 23:12:59.248 xcodebuild[2592:71381415] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-12-12 23:13:08.296 xcodebuild[2592:71381415] [MT] IDETestOperationsObserverDebug: 22.930 elapsed -- Testing started completed.
+2026-12-12 23:13:08.296 xcodebuild[2592:71381415] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-12 23:13:08.296 xcodebuild[2592:71381415] [MT] IDETestOperationsObserverDebug: 22.930 sec, +22.930 sec -- end
+Passed XCTest passed 13 of 13
+BasisWindow mode=2 scale=2 W2 n=32 step=5 action=-104 offset=343 content=640,3212 rows=32:6:220:97:1:-123:0/2:2:317:97:640:-26:0/3:3:414:96:640:71:0/4:4:510:97:640:167:0/5:5:607:96:640:264:0 work=1,0,23,6,5,1,1,5 stats=1,1,6,0,5,19,18,23,36,2104,5,24,6,6,8,0,0,6,4,1,1,5,0,0,1,2,0,0,0,1,0,6,6,0,130,32,29,5,8,2,2,27,116 native=9,0,0,0,1,3
+BasisWindow mode=0 scale=3 W2 n=32 step=5 action=-104 offset=515 content=960,4818 rows=32:6:330:146:1:-185:0/2:2:476:145:960:-39:0/3:3:621:144:960:106:0/4:4:765:146:960:250:0/5:5:911:144:960:396:0 work=1,0,23,6,5,1,1,5 stats=1,1,6,0,5,19,18,23,36,2104,5,24,6,6,8,0,0,6,4,1,1,5,0,0,1,2,0,0,0,1,0,6,6,0,130,32,29,5,8,2,2,27,116 native=12,0,0,0,1,3
+UIKit W2 n=32 scale=2 layouts=24 measures=0 scrolls=4
+K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161 widthReads=53 widthUpdates=157
+UIKit W2 n=1000 scale=2 layouts=24 measures=0 scrolls=4
+K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001 widthReads=145 widthUpdates=4048
+UIKit W2 n=10000 scale=2 layouts=24 measures=0 scrolls=4
+K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001 widthReads=177 widthUpdates=40082
+UIKit W2 n=32 scale=3 layouts=30 measures=0 scrolls=4
+K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161 widthReads=53 widthUpdates=157
+UIKit W2 n=1000 scale=3 layouts=30 measures=0 scrolls=4
+K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001 widthReads=145 widthUpdates=4048
+UIKit W2 n=10000 scale=3 layouts=30 measures=0 scrolls=4
+K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001 widthReads=177 widthUpdates=40082

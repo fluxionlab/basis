@@ -1,0 +1,180 @@
+native pixel_probe
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe pixel_probe_wbtest.mbt:0-1
+scale=2 n=32 size=0.125 axis=0 hidden=true bottom=false retry=false row=32 box=0x48.5 ok=false
+scale=2 n=32 size=0.125 axis=1 hidden=true bottom=false retry=false row=32 box=320x0 ok=false
+scale=2 n=32 size=0.25 axis=0 hidden=true bottom=true retry=true row=32 box=0.5x48.5 ok=true
+scale=2 n=32 size=0.25 axis=1 hidden=true bottom=true retry=true row=32 box=320x0.5 ok=true
+scale=2 n=32 size=0.5 axis=0 hidden=true bottom=true retry=true row=32 box=0.5x48.5 ok=true
+scale=2 n=32 size=0.5 axis=1 hidden=true bottom=true retry=true row=32 box=320x0.5 ok=true
+scale=2 n=1000 size=0.125 axis=0 hidden=true bottom=false retry=false row=1000 box=0x48.5 ok=false
+scale=2 n=1000 size=0.125 axis=1 hidden=true bottom=false retry=false row=1000 box=320x0 ok=false
+scale=2 n=1000 size=0.25 axis=0 hidden=true bottom=true retry=true row=1000 box=0.5x48.5 ok=true
+scale=2 n=1000 size=0.25 axis=1 hidden=true bottom=true retry=true row=1000 box=320x0.5 ok=true
+scale=2 n=1000 size=0.5 axis=0 hidden=true bottom=true retry=true row=1000 box=0.5x48.5 ok=true
+scale=2 n=1000 size=0.5 axis=1 hidden=true bottom=true retry=true row=1000 box=320x0.5 ok=true
+scale=2 n=10000 size=0.125 axis=0 hidden=true bottom=false retry=false row=10000 box=0x48.5 ok=false
+scale=2 n=10000 size=0.125 axis=1 hidden=true bottom=false retry=false row=10000 box=320x0 ok=false
+scale=2 n=10000 size=0.25 axis=0 hidden=true bottom=true retry=true row=10000 box=0.5x48.5 ok=true
+scale=2 n=10000 size=0.25 axis=1 hidden=true bottom=true retry=true row=10000 box=320x0.5 ok=true
+scale=2 n=10000 size=0.5 axis=0 hidden=true bottom=true retry=true row=10000 box=0.5x48.5 ok=true
+scale=2 n=10000 size=0.5 axis=1 hidden=true bottom=true retry=true row=10000 box=320x0.5 ok=true
+scale=3 n=32 size=0.125 axis=0 hidden=true bottom=false retry=false row=32 box=0x48.33333333333326 ok=false
+scale=3 n=32 size=0.125 axis=1 hidden=true bottom=false retry=false row=32 box=320x0 ok=false
+scale=3 n=32 size=0.25 axis=0 hidden=true bottom=true retry=true row=32 box=0.3333333333333333x48.33333333333326 ok=true
+scale=3 n=32 size=0.25 axis=1 hidden=true bottom=false retry=false row=32 box=320x0 ok=false
+scale=3 n=32 size=0.5 axis=0 hidden=true bottom=true retry=true row=32 box=0.6666666666666666x48.33333333333326 ok=true
+scale=3 n=32 size=0.5 axis=1 hidden=true bottom=true retry=true row=32 box=320x0.33333333333325754 ok=true
+scale=3 n=1000 size=0.125 axis=0 hidden=true bottom=false retry=false row=1000 box=0x48.33333333333576 ok=false
+scale=3 n=1000 size=0.125 axis=1 hidden=true bottom=false retry=false row=1000 box=320x0 ok=false
+scale=3 n=1000 size=0.25 axis=0 hidden=true bottom=true retry=true row=1000 box=0.3333333333333333x48.33333333333576 ok=true
+scale=3 n=1000 size=0.25 axis=1 hidden=true bottom=false retry=false row=1000 box=320x0 ok=false
+scale=3 n=1000 size=0.5 axis=0 hidden=true bottom=true retry=true row=1000 box=0.6666666666666666x48.33333333333576 ok=true
+scale=3 n=1000 size=0.5 axis=1 hidden=true bottom=true retry=true row=1000 box=320x0.33333333333575865 ok=true
+scale=3 n=10000 size=0.125 axis=0 hidden=true bottom=false retry=false row=10000 box=0x48.33333333331393 ok=false
+scale=3 n=10000 size=0.125 axis=1 hidden=true bottom=false retry=false row=10000 box=320x0 ok=false
+scale=3 n=10000 size=0.25 axis=0 hidden=true bottom=true retry=true row=10000 box=0.3333333333333333x48.33333333331393 ok=true
+scale=3 n=10000 size=0.25 axis=1 hidden=true bottom=false retry=false row=10000 box=320x0 ok=false
+scale=3 n=10000 size=0.5 axis=0 hidden=true bottom=true retry=true row=10000 box=0.6666666666666666x48.33333333331393 ok=true
+scale=3 n=10000 size=0.5 axis=1 hidden=true bottom=true retry=true row=10000 box=320x0.3333333333139308 ok=true
+[fluxionlab/basis] test app/pixel_probe_wbtest.mbt:2 ("nominal row size reaches physical extent boundary") failed: src/app/pixel_probe_wbtest.mbt:31:3-31:24@fluxionlab/basis FAILED: `15 != 0`
+diff:
+-15 +0
+Total tests: 1, passed: 0, failed: 1.
+native review
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe review_wbtest.mbt:0-1
+axis=0 size=0.125 k=1 first=false/false scale3=false/false recovered=true/true clean=true
+axis=0 size=0.125 k=3 first=false/false scale3=false/false recovered=true/true clean=true
+axis=1 size=0.125 k=1 first=false/false scale3=false/false recovered=true/true clean=true
+axis=1 size=0.125 k=3 first=false/false scale3=false/false recovered=true/true clean=true
+axis=0 size=0.25 k=1 first=true/true scale3=true/true recovered=true/true clean=true
+axis=0 size=0.25 k=3 first=true/true scale3=true/true recovered=true/true clean=true
+axis=1 size=0.25 k=1 first=true/true scale3=true/true recovered=true/true clean=true
+axis=1 size=0.25 k=3 first=true/true scale3=false/false recovered=true/true clean=true
+axis=0 size=0.5 k=1 first=true/true scale3=true/true recovered=true/true clean=true
+axis=0 size=0.5 k=3 first=true/true scale3=true/true recovered=true/true clean=true
+axis=1 size=0.5 k=1 first=true/true scale3=true/true recovered=true/true clean=true
+axis=1 size=0.5 k=3 first=true/true scale3=true/true recovered=true/true clean=true
+[fluxionlab/basis] test app/review_wbtest.mbt:2 ("first commit and scale transition of a subpixel editor") failed: src/app/review_wbtest.mbt:32:3-32:24@fluxionlab/basis FAILED: `5 != 0`
+diff:
+-5 +0
+Total tests: 1, passed: 0, failed: 1.
+js pixel_probe
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js pixel_probe_wbtest.mbt:0-1
+scale=2 n=32 size=0.125 axis=0 hidden=true bottom=false retry=false row=32 box=0x48.5 ok=false
+scale=2 n=32 size=0.125 axis=1 hidden=true bottom=false retry=false row=32 box=320x0 ok=false
+scale=2 n=32 size=0.25 axis=0 hidden=true bottom=true retry=true row=32 box=0.5x48.5 ok=true
+scale=2 n=32 size=0.25 axis=1 hidden=true bottom=true retry=true row=32 box=320x0.5 ok=true
+scale=2 n=32 size=0.5 axis=0 hidden=true bottom=true retry=true row=32 box=0.5x48.5 ok=true
+scale=2 n=32 size=0.5 axis=1 hidden=true bottom=true retry=true row=32 box=320x0.5 ok=true
+scale=2 n=1000 size=0.125 axis=0 hidden=true bottom=false retry=false row=1000 box=0x48.5 ok=false
+scale=2 n=1000 size=0.125 axis=1 hidden=true bottom=false retry=false row=1000 box=320x0 ok=false
+scale=2 n=1000 size=0.25 axis=0 hidden=true bottom=true retry=true row=1000 box=0.5x48.5 ok=true
+scale=2 n=1000 size=0.25 axis=1 hidden=true bottom=true retry=true row=1000 box=320x0.5 ok=true
+scale=2 n=1000 size=0.5 axis=0 hidden=true bottom=true retry=true row=1000 box=0.5x48.5 ok=true
+scale=2 n=1000 size=0.5 axis=1 hidden=true bottom=true retry=true row=1000 box=320x0.5 ok=true
+scale=2 n=10000 size=0.125 axis=0 hidden=true bottom=false retry=false row=10000 box=0x48.5 ok=false
+scale=2 n=10000 size=0.125 axis=1 hidden=true bottom=false retry=false row=10000 box=320x0 ok=false
+scale=2 n=10000 size=0.25 axis=0 hidden=true bottom=true retry=true row=10000 box=0.5x48.5 ok=true
+scale=2 n=10000 size=0.25 axis=1 hidden=true bottom=true retry=true row=10000 box=320x0.5 ok=true
+scale=2 n=10000 size=0.5 axis=0 hidden=true bottom=true retry=true row=10000 box=0.5x48.5 ok=true
+scale=2 n=10000 size=0.5 axis=1 hidden=true bottom=true retry=true row=10000 box=320x0.5 ok=true
+scale=3 n=32 size=0.125 axis=0 hidden=true bottom=false retry=false row=32 box=0x48.33333333333326 ok=false
+scale=3 n=32 size=0.125 axis=1 hidden=true bottom=false retry=false row=32 box=320x0 ok=false
+scale=3 n=32 size=0.25 axis=0 hidden=true bottom=true retry=true row=32 box=0.3333333333333333x48.33333333333326 ok=true
+scale=3 n=32 size=0.25 axis=1 hidden=true bottom=false retry=false row=32 box=320x0 ok=false
+scale=3 n=32 size=0.5 axis=0 hidden=true bottom=true retry=true row=32 box=0.6666666666666666x48.33333333333326 ok=true
+scale=3 n=32 size=0.5 axis=1 hidden=true bottom=true retry=true row=32 box=320x0.33333333333325754 ok=true
+scale=3 n=1000 size=0.125 axis=0 hidden=true bottom=false retry=false row=1000 box=0x48.33333333333576 ok=false
+scale=3 n=1000 size=0.125 axis=1 hidden=true bottom=false retry=false row=1000 box=320x0 ok=false
+scale=3 n=1000 size=0.25 axis=0 hidden=true bottom=true retry=true row=1000 box=0.3333333333333333x48.33333333333576 ok=true
+scale=3 n=1000 size=0.25 axis=1 hidden=true bottom=false retry=false row=1000 box=320x0 ok=false
+scale=3 n=1000 size=0.5 axis=0 hidden=true bottom=true retry=true row=1000 box=0.6666666666666666x48.33333333333576 ok=true
+scale=3 n=1000 size=0.5 axis=1 hidden=true bottom=true retry=true row=1000 box=320x0.33333333333575865 ok=true
+scale=3 n=10000 size=0.125 axis=0 hidden=true bottom=false retry=false row=10000 box=0x48.33333333331393 ok=false
+scale=3 n=10000 size=0.125 axis=1 hidden=true bottom=false retry=false row=10000 box=320x0 ok=false
+scale=3 n=10000 size=0.25 axis=0 hidden=true bottom=true retry=true row=10000 box=0.3333333333333333x48.33333333331393 ok=true
+scale=3 n=10000 size=0.25 axis=1 hidden=true bottom=false retry=false row=10000 box=320x0 ok=false
+scale=3 n=10000 size=0.5 axis=0 hidden=true bottom=true retry=true row=10000 box=0.6666666666666666x48.33333333331393 ok=true
+scale=3 n=10000 size=0.5 axis=1 hidden=true bottom=true retry=true row=10000 box=320x0.3333333333139308 ok=true
+[fluxionlab/basis] test app/pixel_probe_wbtest.mbt:2 ("nominal row size reaches physical extent boundary") failed: src/app/pixel_probe_wbtest.mbt:31:3-31:24@fluxionlab/basis FAILED: `15 != 0`
+diff:
+-15 +0
+Total tests: 1, passed: 0, failed: 1.
+js review
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js review_wbtest.mbt:0-1
+axis=0 size=0.125 k=1 first=false/false scale3=false/false recovered=true/true clean=true
+axis=0 size=0.125 k=3 first=false/false scale3=false/false recovered=true/true clean=true
+axis=1 size=0.125 k=1 first=false/false scale3=false/false recovered=true/true clean=true
+axis=1 size=0.125 k=3 first=false/false scale3=false/false recovered=true/true clean=true
+axis=0 size=0.25 k=1 first=true/true scale3=true/true recovered=true/true clean=true
+axis=0 size=0.25 k=3 first=true/true scale3=true/true recovered=true/true clean=true
+axis=1 size=0.25 k=1 first=true/true scale3=true/true recovered=true/true clean=true
+axis=1 size=0.25 k=3 first=true/true scale3=false/false recovered=true/true clean=true
+axis=0 size=0.5 k=1 first=true/true scale3=true/true recovered=true/true clean=true
+axis=0 size=0.5 k=3 first=true/true scale3=true/true recovered=true/true clean=true
+axis=1 size=0.5 k=1 first=true/true scale3=true/true recovered=true/true clean=true
+axis=1 size=0.5 k=3 first=true/true scale3=true/true recovered=true/true clean=true
+[fluxionlab/basis] test app/review_wbtest.mbt:2 ("first commit and scale transition of a subpixel editor") failed: src/app/review_wbtest.mbt:32:3-32:24@fluxionlab/basis FAILED: `5 != 0`
+diff:
+-5 +0
+Total tests: 1, passed: 0, failed: 1.
+wasm-gc pixel_probe
+moonrun '--test-args=pixel_probe_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+scale=2 n=32 size=0.125 axis=0 hidden=true bottom=false retry=false row=32 box=0x48.5 ok=false
+scale=2 n=32 size=0.125 axis=1 hidden=true bottom=false retry=false row=32 box=320x0 ok=false
+scale=2 n=32 size=0.25 axis=0 hidden=true bottom=true retry=true row=32 box=0.5x48.5 ok=true
+scale=2 n=32 size=0.25 axis=1 hidden=true bottom=true retry=true row=32 box=320x0.5 ok=true
+scale=2 n=32 size=0.5 axis=0 hidden=true bottom=true retry=true row=32 box=0.5x48.5 ok=true
+scale=2 n=32 size=0.5 axis=1 hidden=true bottom=true retry=true row=32 box=320x0.5 ok=true
+scale=2 n=1000 size=0.125 axis=0 hidden=true bottom=false retry=false row=1000 box=0x48.5 ok=false
+scale=2 n=1000 size=0.125 axis=1 hidden=true bottom=false retry=false row=1000 box=320x0 ok=false
+scale=2 n=1000 size=0.25 axis=0 hidden=true bottom=true retry=true row=1000 box=0.5x48.5 ok=true
+scale=2 n=1000 size=0.25 axis=1 hidden=true bottom=true retry=true row=1000 box=320x0.5 ok=true
+scale=2 n=1000 size=0.5 axis=0 hidden=true bottom=true retry=true row=1000 box=0.5x48.5 ok=true
+scale=2 n=1000 size=0.5 axis=1 hidden=true bottom=true retry=true row=1000 box=320x0.5 ok=true
+scale=2 n=10000 size=0.125 axis=0 hidden=true bottom=false retry=false row=10000 box=0x48.5 ok=false
+scale=2 n=10000 size=0.125 axis=1 hidden=true bottom=false retry=false row=10000 box=320x0 ok=false
+scale=2 n=10000 size=0.25 axis=0 hidden=true bottom=true retry=true row=10000 box=0.5x48.5 ok=true
+scale=2 n=10000 size=0.25 axis=1 hidden=true bottom=true retry=true row=10000 box=320x0.5 ok=true
+scale=2 n=10000 size=0.5 axis=0 hidden=true bottom=true retry=true row=10000 box=0.5x48.5 ok=true
+scale=2 n=10000 size=0.5 axis=1 hidden=true bottom=true retry=true row=10000 box=320x0.5 ok=true
+scale=3 n=32 size=0.125 axis=0 hidden=true bottom=false retry=false row=32 box=0x48.33333333333326 ok=false
+scale=3 n=32 size=0.125 axis=1 hidden=true bottom=false retry=false row=32 box=320x0 ok=false
+scale=3 n=32 size=0.25 axis=0 hidden=true bottom=true retry=true row=32 box=0.3333333333333333x48.33333333333326 ok=true
+scale=3 n=32 size=0.25 axis=1 hidden=true bottom=false retry=false row=32 box=320x0 ok=false
+scale=3 n=32 size=0.5 axis=0 hidden=true bottom=true retry=true row=32 box=0.6666666666666666x48.33333333333326 ok=true
+scale=3 n=32 size=0.5 axis=1 hidden=true bottom=true retry=true row=32 box=320x0.33333333333325754 ok=true
+scale=3 n=1000 size=0.125 axis=0 hidden=true bottom=false retry=false row=1000 box=0x48.33333333333576 ok=false
+scale=3 n=1000 size=0.125 axis=1 hidden=true bottom=false retry=false row=1000 box=320x0 ok=false
+scale=3 n=1000 size=0.25 axis=0 hidden=true bottom=true retry=true row=1000 box=0.3333333333333333x48.33333333333576 ok=true
+scale=3 n=1000 size=0.25 axis=1 hidden=true bottom=false retry=false row=1000 box=320x0 ok=false
+scale=3 n=1000 size=0.5 axis=0 hidden=true bottom=true retry=true row=1000 box=0.6666666666666666x48.33333333333576 ok=true
+scale=3 n=1000 size=0.5 axis=1 hidden=true bottom=true retry=true row=1000 box=320x0.33333333333575865 ok=true
+scale=3 n=10000 size=0.125 axis=0 hidden=true bottom=false retry=false row=10000 box=0x48.33333333331393 ok=false
+scale=3 n=10000 size=0.125 axis=1 hidden=true bottom=false retry=false row=10000 box=320x0 ok=false
+scale=3 n=10000 size=0.25 axis=0 hidden=true bottom=true retry=true row=10000 box=0.3333333333333333x48.33333333331393 ok=true
+scale=3 n=10000 size=0.25 axis=1 hidden=true bottom=false retry=false row=10000 box=320x0 ok=false
+scale=3 n=10000 size=0.5 axis=0 hidden=true bottom=true retry=true row=10000 box=0.6666666666666666x48.33333333331393 ok=true
+scale=3 n=10000 size=0.5 axis=1 hidden=true bottom=true retry=true row=10000 box=320x0.3333333333139308 ok=true
+[fluxionlab/basis] test app/pixel_probe_wbtest.mbt:2 ("nominal row size reaches physical extent boundary") failed: src/app/pixel_probe_wbtest.mbt:31:3-31:24@fluxionlab/basis FAILED: `15 != 0`
+diff:
+-15 +0
+Total tests: 1, passed: 0, failed: 1.
+wasm-gc review
+moonrun '--test-args=review_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+axis=0 size=0.125 k=1 first=false/false scale3=false/false recovered=true/true clean=true
+axis=0 size=0.125 k=3 first=false/false scale3=false/false recovered=true/true clean=true
+axis=1 size=0.125 k=1 first=false/false scale3=false/false recovered=true/true clean=true
+axis=1 size=0.125 k=3 first=false/false scale3=false/false recovered=true/true clean=true
+axis=0 size=0.25 k=1 first=true/true scale3=true/true recovered=true/true clean=true
+axis=0 size=0.25 k=3 first=true/true scale3=true/true recovered=true/true clean=true
+axis=1 size=0.25 k=1 first=true/true scale3=true/true recovered=true/true clean=true
+axis=1 size=0.25 k=3 first=true/true scale3=false/false recovered=true/true clean=true
+axis=0 size=0.5 k=1 first=true/true scale3=true/true recovered=true/true clean=true
+axis=0 size=0.5 k=3 first=true/true scale3=true/true recovered=true/true clean=true
+axis=1 size=0.5 k=1 first=true/true scale3=true/true recovered=true/true clean=true
+axis=1 size=0.5 k=3 first=true/true scale3=true/true recovered=true/true clean=true
+[fluxionlab/basis] test app/review_wbtest.mbt:2 ("first commit and scale transition of a subpixel editor") failed: src/app/review_wbtest.mbt:32:3-32:24@fluxionlab/basis FAILED: `5 != 0`
+diff:
+-5 +0
+Total tests: 1, passed: 0, failed: 1.

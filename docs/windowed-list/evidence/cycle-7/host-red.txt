@@ -1,0 +1,21 @@
+Memory
+W2Pixel n=32 step=3 action=-102 offset=246 content=640,3212 rows=1:1:124:96:640:-122:0/2:2:220:97:640:-26:0/3:3:317:96:640:71:0/4:4:413:97:640:167:0/5:5:510:96:640:264:0 work=1,0,18,5,5,0,0,5 stats=1,1,5,0,4,15,14,18,28,1640,4,24,6,6,8,0,0,5,2,0,1,5,0,0,1,1,0,0,0,0,0,6,6,0,98,22,19,5,8,2,2,17,74
+W2Pixel n=32 step=4 action=-118 offset=246 content=640,3212 rows=1:1:124:96:640:-122:0/2:2:220:97:640:-26:0/3:3:317:96:640:71:0/4:4:413:97:640:167:0/5:5:510:96:640:264:0 work=0,0,18,5,5,0,0,5 stats=1,1,5,0,4,15,14,18,28,1640,4,24,6,6,8,0,0,5,3,0,1,5,0,0,1,2,0,0,0,0,0,6,6,0,99,27,24,5,8,2,2,22,80
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:2 ("window layout, scrolling, structure, size refresh and incarnation turnover") failed: src/app/editor_window_wbtest.mbt:82:7-82:42@fluxionlab/basis FAILED: `false != true`
+Total tests: 8, passed: 7, failed: 1.
+
+C11
+W2Pixel n=32 step=3 action=-102 offset=246 content=640,3212 rows=1:1:124:96:640:-122:0/2:2:220:97:640:-26:0/3:3:317:96:640:71:0/4:4:413:97:640:167:0/5:5:510:96:640:264:0 work=1,0,18,5,5,0,0,5 stats=1,1,5,0,4,15,14,18,28,1640,4,24,6,6,8,0,0,5,2,0,1,5,0,0,1,1,0,0,0,0,0,6,6,0,98,22,19,5,8,2,2,17,74
+W2Pixel n=32 step=4 action=-118 offset=246 content=640,3212 rows=1:1:124:96:640:-122:0/2:2:220:97:640:-26:0/3:3:317:96:640:71:0/4:4:413:97:640:167:0/5:5:510:96:640:264:0 work=0,0,18,5,5,0,0,5 stats=1,1,5,0,4,15,14,18,28,1640,4,24,6,6,8,0,0,5,3,0,1,5,0,0,1,2,0,0,0,0,0,6,6,0,99,27,24,5,8,2,2,22,80
+Assertion failed: (editor_decode(&w->host, p, length, &batch)), function submit, file editor_roundtrip.c, line 118.
+_build/pixel-native.sh: line 7: 93418 Abort trap: 6           _build/hosts/pixel-probe > _build/c7-probe-$1.txt
+C11 failed 134
+
+UIKit
+      "failedTests" : 1,
+      "passedTests" : 12,
+  "failedTests" : 1,
+  "passedTests" : 12,
+      "failureText" : "(([h flush]) equal to (action != -109)) failed: (\"NO\") is not equal to (\"1\")",
+      "testIdentifierString" : "EditorTests/testWindow",
+BasisWindow mode=2 scale=2 W2Pixel n=32 step=4 action=-118 offset=246 content=640,3212 rows=1:1:124:96:640:-122:0/2:2:220:97:640:-26:0/3:3:317:96:640:71:0/4:4:413:97:640:167:0/5:5:510:96:640:264:0 work=0,0,18,5,5,0,0,5 stats=1,1,5,0,4,15,14,18,28,1640,4,24,6,6,8,0,0,5,3,0,1,5,0,0,1,2,0,0,0,0,0,6,6,0,99,27,24,5,8,2,2,22,80 native=8,0,0,0,1,2
