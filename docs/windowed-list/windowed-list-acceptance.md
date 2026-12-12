@@ -28,12 +28,10 @@ M-03 S6，预计工作 15–25 分钟，验收 7–12 分钟。接受提案。S5
 
 ## 工作者提案
 
-M-03 S5，产品检查点 `f38faf6`，gpt-6.3-astra High，活动约 24 分钟，用量无，新增付费 0。M-03 保持开放。本步按本机工程口径提请核验进度候选 1/3。完整契约和复跑移交两组留给 S6。见[复跑与范围](evidence/cycle-12/README.md)。
+M-03 S6，产品检查点 `d3ac844`，gpt-6.3-astra High，活动约 16 分钟，用量无，新增付费 0。M-03 标为待审，按本机工程口径的进度候选为 3/3，提请独立终验。风险 R5 仍由验收者判定。无复评或换量提案。
 
-1. Android 的既有编辑入口按首批窗口标记接 ScrollView。真实 EditText 原位保留交集，离场重绑之前同步仍有效的输入，断开旧 InputConnection，按最新代数恢复。JNI 使用共享 C 的校正规则，等待布局的新校正也可被系统滚动取代。[真实桌面 JNI](evidence/cycle-12/jni.txt) 跑过三规模两密度的 W1 及 W4 两个提交内分支，旧的小表轨迹重复 32 遍。[四个桥接负例](evidence/cycle-12/negative.txt)均命中。
-2. WindowTest 从共同输入生成 684 帧回放和 54 次退出，另覆盖 70 组发布时序、边缘、密度变化、控件换代、焦点、惯性和直接销毁。实际请求、测量、遍历、未滚动框和屏幕位置分别核对，列入 Android 必跑作业。设备结果当前未知。[声明与编译产物](evidence/cycle-12/discovery.txt)有 4 项单测、6 项基础设备测试和 13 项编辑设备测试。[判定器格式与九个故障](evidence/cycle-12/parser.txt)使用人工计数做本机脚本单测，完整设备门禁要求当次真实输出。
-3. [最终 G](evidence/cycle-12/ci.txt) 退出 0、无警告，三后端各 68 项，XCTest 15/15、9/9、9/9，C11 和可移植 Clang/JNI 均过。[接口](evidence/cycle-12/interfaces.txt)无变化。另用本机 JDK 与 API 35 声明编译两套设备测试并运行 4 个 JUnit 单测。本机缺完整 Android 环境，未跑 Gradle、NDK、设备测试、Linux 与真机。强制环境命令和预期已列入上文复跑说明。
+1. 前期 Android 工程补跑了[JNI 与 Java](evidence/cycle-13/jni.txt)，4 项 JUnit、声明对账 4/6/13、密度交错 108 组、反例符合预期。完整契约组详见[来源与结果](evidence/cycle-13/README.md)。三目标内存、C11、实际 UIKit 两档各核对 342 帧和 27 次退出，首见与屏幕坐标、物化、增量、编辑、重试及资源见[逐档汇总](evidence/cycle-13/population.txt)、[原始片段](evidence/cycle-13/metrics.txt)。[24 个补充故障](evidence/cycle-13/qualify.txt)及[历史反例](evidence/cycle-13/regressions.txt)符合预期。
+2. 复跑移交组见[入口与 Q-10 追验](run.md)。普通 windowed 根使用相同编辑宿主，独立归档没有测试导出。可安装 iOS 样例已在模拟器启动。发现实际滚动容器额外模糊首行，修前[定向 XCTest](evidence/cycle-13/edge-red.txt)退出 65，修后 G 和[画面](evidence/cycle-13/after.png)验证。范围覆盖唯一窗口容器上下边缘，旧系统和普通小表无此效果。d7507e9 的[实际启动](evidence/cycle-13/baseline.txt)及[截图](evidence/cycle-13/q03.png)显示状态栏与首行同区是已有情况。向主 agent 询问范围和登记责任，答复为 Q-05 跟进安全区，新增模糊按范围内处理，由主 agent 交接时登记范围外基线。没有变更冻结项。
+3. 产品提交的干净克隆 `_build/wl13.IQ0h8F` 上[接口](evidence/cycle-13/interfaces.txt)再生成无漂移，[完整 G](evidence/cycle-13/ci.txt)退出 0，零警告。每后端 69 项、编辑器与按钮 XCTest 分别 15、9、9 项通过，103 项预期故障被拒。Linux、Android Gradle/NDK 和设备、双端真机及真实输入法候选未实测，详列指定命令与预期。
 
-自查发现物理框在密度切换时缺失。旧 [JNI](evidence/cycle-12/density-red.txt) 和 [内存](evidence/cycle-12/moon-red.txt) 均可复现。逻辑宽 320、偏移 61 不变，2 倍到 3 倍仍需发送所有存续行及根框和窗口偏移。按已确认密度统一判断，拒绝时不推进，重试后不重挂或重写文字。无根补丁、普通小表、三档窗口、两个方向、拒帧与确认后空闲均有[三目标回归](evidence/cycle-12/moon-green.txt)。同类范围、历史卡片区别与首轮故障注入时副本不匹配的原因见复跑说明。最终 G 已用同一版脚本和源码复验新增三个退化。
-
-未向主 agent 提问，无复评或换量提案。若接受，建议按 M-03 S6 核对 K1/K2 全人口、故障资格化和可替换样例，提供 Q-10 分级复跑与缺项清单，执行最终 G。预计工作 15–25 分钟，验收 6–10 分钟。
+下一步建议在新干净克隆上复核全部里程碑、K1/K2、G 及 R5 分级证据，预计验收 9–13 分钟。通过与否交验收者判定。

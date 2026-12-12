@@ -1,0 +1,127 @@
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28 indexed=32 widthReads=22 widthUpdates=31
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28 indexed=1000 widthReads=76 widthUpdates=1001
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28 indexed=10000 widthReads=94 widthUpdates=10005
+K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161 widthReads=53 widthUpdates=157
+K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001 widthReads=145 widthUpdates=4048
+K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001 widthReads=177 widthUpdates=40082
+K1/K2 W2Width n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=53 projected=49 indexed=132 widthReads=47 widthUpdates=128
+K1/K2 W2Width n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=100 projected=49 indexed=4004 widthReads=136 widthUpdates=3063
+K1/K2 W2Width n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=134 projected=49 indexed=40004 widthReads=167 widthUpdates=30099
+K1/K2 W2Pixel n=32 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=57 projected=54 indexed=164 widthReads=48 widthUpdates=140
+K1/K2 W2Pixel n=1000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=110 projected=54 indexed=5004 widthReads=135 widthUpdates=3068
+K1/K2 W2Pixel n=10000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=145 projected=54 indexed=50004 widthReads=162 widthUpdates=30106
+K1/K2 W3Commit n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+K1/K2 W3Commit n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+K1/K2 W3Commit n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+K1/K2 W3Cancel n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+K1/K2 W3Cancel n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+K1/K2 W3Cancel n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+K1/K2 W3Refusal n=32 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=64 projected=60 indexed=40 widthReads=52 widthUpdates=51
+K1/K2 W3Refusal n=1000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=120 projected=60 indexed=1008 widthReads=160 widthUpdates=1041
+K1/K2 W3Refusal n=10000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=168 projected=60 indexed=10008 widthReads=196 widthUpdates=10061
+K1/K2 W4Head n=32 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=22 projected=19 indexed=65 widthReads=17 widthUpdates=68
+K1/K2 W4Head n=1000 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=40 projected=19 indexed=2001 widthReads=53 widthUpdates=2005
+K1/K2 W4Head n=10000 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=54 projected=19 indexed=20001 widthReads=65 widthUpdates=20014
+K1/K2 W4Batch n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=25 projected=23 indexed=70 widthReads=15 widthUpdates=70
+K1/K2 W4Batch n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=43 projected=23 indexed=2006 widthReads=51 widthUpdates=2015
+K1/K2 W4Batch n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=57 projected=23 indexed=20006 widthReads=63 widthUpdates=20027
+PixelEdge passed=15 failed=0 unknown=0
+Publication passed=70 failed=0 unknown=0
+K2 EditorEvent passed=3 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE EDITOR_SCROLL
+K2 EditorCommand passed=4 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE EDITOR_WINDOW
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+UIKit W1 n=32 scale=2 layouts=15 measures=0 scrolls=5 snapshots=0
+UIKit W1 n=1000 scale=2 layouts=15 measures=0 scrolls=5 snapshots=0
+UIKit W1 n=10000 scale=2 layouts=15 measures=0 scrolls=5 snapshots=0
+UIKit W2 n=32 scale=2 layouts=24 measures=0 scrolls=4 snapshots=0
+UIKit W2 n=1000 scale=2 layouts=24 measures=0 scrolls=4 snapshots=0
+UIKit W2 n=10000 scale=2 layouts=24 measures=0 scrolls=4 snapshots=0
+UIKit W2Width n=32 scale=2 layouts=10 measures=0 scrolls=1 snapshots=0
+UIKit W2Width n=1000 scale=2 layouts=10 measures=0 scrolls=1 snapshots=0
+UIKit W2Width n=10000 scale=2 layouts=10 measures=0 scrolls=1 snapshots=0
+UIKit W2Pixel n=32 scale=2 layouts=16 measures=0 scrolls=2 snapshots=0
+UIKit W2Pixel n=1000 scale=2 layouts=16 measures=0 scrolls=2 snapshots=0
+UIKit W2Pixel n=10000 scale=2 layouts=16 measures=0 scrolls=2 snapshots=0
+UIKit W3Commit n=32 scale=2 layouts=36 measures=0 scrolls=6 snapshots=5
+UIKit W3Commit n=1000 scale=2 layouts=36 measures=0 scrolls=6 snapshots=5
+UIKit W3Commit n=10000 scale=2 layouts=36 measures=0 scrolls=6 snapshots=5
+UIKit W3Cancel n=32 scale=2 layouts=36 measures=0 scrolls=6 snapshots=5
+UIKit W3Cancel n=1000 scale=2 layouts=36 measures=0 scrolls=6 snapshots=5
+UIKit W3Cancel n=10000 scale=2 layouts=36 measures=0 scrolls=6 snapshots=5
+UIKit W3Refusal n=32 scale=2 layouts=35 measures=0 scrolls=6 snapshots=5
+UIKit W3Refusal n=1000 scale=2 layouts=35 measures=0 scrolls=6 snapshots=5
+UIKit W3Refusal n=10000 scale=2 layouts=35 measures=0 scrolls=6 snapshots=5
+UIKit W4Head n=32 scale=2 layouts=11 measures=0 scrolls=2 snapshots=2
+UIKit W4Head n=1000 scale=2 layouts=11 measures=0 scrolls=2 snapshots=2
+UIKit W4Head n=10000 scale=2 layouts=11 measures=0 scrolls=2 snapshots=2
+UIKit W4Batch n=32 scale=2 layouts=18 measures=0 scrolls=1 snapshots=0
+UIKit W4Batch n=1000 scale=2 layouts=18 measures=0 scrolls=1 snapshots=0
+UIKit W4Batch n=10000 scale=2 layouts=18 measures=0 scrolls=1 snapshots=0
+UIKit W1 n=32 scale=3 layouts=15 measures=0 scrolls=5 snapshots=0
+UIKit W1 n=1000 scale=3 layouts=15 measures=0 scrolls=5 snapshots=0
+UIKit W1 n=10000 scale=3 layouts=15 measures=0 scrolls=5 snapshots=0
+UIKit W2 n=32 scale=3 layouts=30 measures=0 scrolls=4 snapshots=0
+UIKit W2 n=1000 scale=3 layouts=30 measures=0 scrolls=4 snapshots=0
+UIKit W2 n=10000 scale=3 layouts=30 measures=0 scrolls=4 snapshots=0
+UIKit W2Width n=32 scale=3 layouts=13 measures=0 scrolls=1 snapshots=0
+UIKit W2Width n=1000 scale=3 layouts=13 measures=0 scrolls=1 snapshots=0
+UIKit W2Width n=10000 scale=3 layouts=13 measures=0 scrolls=1 snapshots=0
+UIKit W2Pixel n=32 scale=3 layouts=26 measures=0 scrolls=2 snapshots=0
+K1/K2 W2Pixel n=32 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=57 projected=54 indexed=194 widthReads=48 widthUpdates=140
+UIKit W2Pixel n=1000 scale=3 layouts=26 measures=0 scrolls=2 snapshots=0
+K1/K2 W2Pixel n=1000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=110 projected=54 indexed=6002 widthReads=135 widthUpdates=3068
+UIKit W2Pixel n=10000 scale=3 layouts=26 measures=0 scrolls=2 snapshots=0
+K1/K2 W2Pixel n=10000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=145 projected=54 indexed=60002 widthReads=162 widthUpdates=30106
+UIKit W3Commit n=32 scale=3 layouts=44 measures=0 scrolls=6 snapshots=5
+UIKit W3Commit n=1000 scale=3 layouts=44 measures=0 scrolls=6 snapshots=5
+UIKit W3Commit n=10000 scale=3 layouts=44 measures=0 scrolls=6 snapshots=5
+UIKit W3Cancel n=32 scale=3 layouts=44 measures=0 scrolls=6 snapshots=5
+UIKit W3Cancel n=1000 scale=3 layouts=44 measures=0 scrolls=6 snapshots=5
+UIKit W3Cancel n=10000 scale=3 layouts=44 measures=0 scrolls=6 snapshots=5
+UIKit W3Refusal n=32 scale=3 layouts=35 measures=0 scrolls=6 snapshots=5
+UIKit W3Refusal n=1000 scale=3 layouts=35 measures=0 scrolls=6 snapshots=5
+UIKit W3Refusal n=10000 scale=3 layouts=35 measures=0 scrolls=6 snapshots=5
+UIKit W4Head n=32 scale=3 layouts=11 measures=0 scrolls=2 snapshots=2
+UIKit W4Head n=1000 scale=3 layouts=11 measures=0 scrolls=2 snapshots=2
+UIKit W4Head n=10000 scale=3 layouts=11 measures=0 scrolls=2 snapshots=2
+UIKit W4Batch n=32 scale=3 layouts=19 measures=0 scrolls=1 snapshots=0
+UIKit W4Batch n=1000 scale=3 layouts=19 measures=0 scrolls=1 snapshots=0
+UIKit W4Batch n=10000 scale=3 layouts=19 measures=0 scrolls=1 snapshots=0
+Examples of raw records from this run
+W1 n=1000 step=0 action=-1 offset=0 content=640,96500 rows=1:1:0:96:640:0/2:2:96:97:640:96/3:3:193:96:640:193/4:4:289:97:640:289 work=1,0,5,4,4,0,0,4 stats=1,0,4,0,1,0,6,5,11,576,1,20,5,5,6,0,0,4,0,0,1,4,0,0,0,0,0,0,0,0,0,5,5,0,1000,10,4,4,6,1,1,12,1001
+W1 n=1000 step=1 action=-1 offset=0 content=640,96500 rows=1:1:0:96:640:0/2:2:96:97:640:96/3:3:193:96:640:193/4:4:289:97:640:289 work=0,0,5,4,4,0,0,4 stats=1,0,4,0,1,0,6,5,11,576,1,20,5,5,6,0,0,4,0,0,1,4,0,0,0,0,0,0,0,0,0,5,5,0,1000,10,4,4,6,1,1,12,1001
+W1 n=1000 step=4 action=965 offset=965 content=640,96500 rows=10:6:868:97:640:-97/11:7:965:96:640:0/12:8:1061:97:640:96/13:9:1158:96:640:193/14:10:1254:97:640:289 work=1,0,11,10,5,5,5,5 stats=1,3,10,0,3,4,17,11,25,1360,3,24,6,6,8,0,0,10,0,0,1,5,0,0,0,0,0,0,0,5,0,6,6,0,1000,40,19,5,8,2,11,51,1001
+W1 n=1000 step=7 action=0 offset=0 content=640,96500 rows=1:11:0:96:640:0/2:12:96:97:640:96/3:13:193:96:640:193/4:14:289:97:640:289 work=1,0,16,15,5,10,0,5 stats=1,5,15,0,5,8,26,16,37,2032,5,20,5,5,6,0,0,15,0,0,1,4,0,0,0,0,0,0,0,11,0,5,5,0,1000,60,28,5,8,1,1,76,1001
+W1 n=10000 step=0 action=-1 offset=0 content=640,965000 rows=1:1:0:96:640:0/2:2:96:97:640:96/3:3:193:96:640:193/4:4:289:97:640:289 work=1,0,5,4,4,0,0,4 stats=1,0,4,0,1,0,6,5,11,576,1,20,5,5,6,0,0,4,0,0,1,4,0,0,0,0,0,0,0,0,0,5,5,0,10000,14,4,4,6,1,1,15,10005
+W1 n=10000 step=1 action=-1 offset=0 content=640,965000 rows=1:1:0:96:640:0/2:2:96:97:640:96/3:3:193:96:640:193/4:4:289:97:640:289 work=0,0,5,4,4,0,0,4 stats=1,0,4,0,1,0,6,5,11,576,1,20,5,5,6,0,0,4,0,0,1,4,0,0,0,0,0,0,0,0,0,5,5,0,10000,14,4,4,6,1,1,15,10005
+W1 n=10000 step=4 action=965 offset=965 content=640,965000 rows=10:6:868:97:640:-97/11:7:965:96:640:0/12:8:1061:97:640:96/13:9:1158:96:640:193/14:10:1254:97:640:289 work=1,0,11,10,5,5,5,5 stats=1,3,10,0,3,4,17,11,25,1360,3,24,6,6,8,0,0,10,0,0,1,5,0,0,0,0,0,0,0,5,0,6,6,0,10000,56,19,5,8,2,11,63,10005
+W1 n=10000 step=7 action=0 offset=0 content=640,965000 rows=1:11:0:96:640:0/2:12:96:97:640:96/3:13:193:96:640:193/4:14:289:97:640:289 work=1,0,16,15,5,10,0,5 stats=1,5,15,0,5,8,26,16,37,2032,5,20,5,5,6,0,0,15,0,0,1,4,0,0,0,0,0,0,0,11,0,5,5,0,10000,84,28,5,8,1,1,94,10005
+W2 n=10000 step=2 action=-101 offset=222 content=640,965100 rows=1:1:100:96:640:-122:0/2:2:196:97:640:-26:0/3:3:293:96:640:71:0/4:4:389:97:640:167:0/5:5:486:96:640:264:0 work=1,0,12,5,5,0,0,5 stats=1,1,5,0,3,9,12,12,21,1200,3,24,6,6,8,0,0,5,1,0,1,5,0,0,1,0,0,0,0,0,0,6,6,0,20001,41,14,5,8,2,2,48,20014
+W2 n=10000 step=3 action=-102 offset=246 content=640,965124 rows=1:1:124:96:640:-122:0/2:2:220:97:640:-26:0/3:3:317:96:640:71:0/4:4:413:97:640:167:0/5:5:510:96:640:264:0 work=1,0,18,5,5,0,0,5 stats=1,1,5,0,4,15,14,18,28,1640,4,24,6,6,8,0,0,5,2,0,1,5,0,0,1,1,0,0,0,0,0,6,6,0,30002,54,19,5,8,2,2,65,20028
+W2 n=10000 step=4 action=-103 offset=246 content=640,965124 rows=1:1:124:96:640:-122:0/2:2:220:97:640:-26:0/3:3:317:96:640:71:0/4:4:413:97:640:167:0/5:5:510:96:640:264:0 work=0,0,18,5,5,0,0,5 stats=1,1,5,0,4,15,14,18,28,1640,4,24,6,6,8,0,0,5,3,0,1,5,0,0,1,2,0,0,0,0,0,6,6,0,30003,67,24,5,8,2,2,82,20042
+W2 n=10000 step=5 action=-104 offset=343 content=640,965124 rows=10000:6:220:97:598:-123:0/2:2:317:97:640:-26:0/3:3:414:96:640:71:0/4:4:510:97:640:167:0/5:5:607:96:640:264:0 work=1,0,23,6,5,1,1,5 stats=1,1,6,0,5,19,18,23,36,2104,5,24,6,6,8,0,0,6,4,1,1,5,0,0,1,2,0,0,0,1,0,6,6,0,40002,80,29,5,8,2,2,99,30050
+W2 n=10000 step=6 action=-105 offset=482553 content=640,965124 rows=4999:7:482431:96:640:-122:0/2:2:482527:97:640:-26:0/5000:8:482624:97:640:71:0/5001:9:482721:96:640:168:0/5002:10:482817:97:640:264:0 work=1,0,28,10,5,5,4,5 stats=1,1,10,0,6,20,25,28,47,2688,6,24,6,6,8,0,0,10,5,2,1,5,0,0,1,2,0,0,0,5,0,6,6,0,45000,93,34,5,8,2,2,117,35058
+W2 n=10000 step=7 action=-106 offset=482553 content=640,965027 rows=4999:7:482431:96:640:-122:0/5000:8:482527:97:640:-26:0/5001:9:482624:96:640:71:0/5002:10:482720:97:640:167:0/5003:11:482817:96:640:264:0 work=1,0,33,11,5,6,1,5 stats=1,1,11,0,7,25,28,33,54,3128,7,24,6,6,8,0,0,11,6,2,1,5,0,0,2,2,0,0,0,6,0,6,6,0,50000,106,39,5,8,2,5000,134,40068
+W2 n=10000 step=9 action=-107 offset=964787 content=640,965027 rows=9996:12:964641:97:640:-146:0/9997:13:964738:96:640:-49:0/9998:14:964834:97:640:47:0/9999:15:964931:96:596:144:0 work=1,0,38,15,5,10,0,5 stats=1,2,15,0,9,29,36,38,64,3712,9,20,5,5,6,0,0,15,7,2,1,4,0,0,2,3,0,0,0,11,0,5,5,0,50001,132,47,5,8,1,9997,146,40082
+W3Commit n=10000 step=3 action=965 offset=965 content=640,965000 rows=2:2:96:97:640:-869:2:2:2:0:2:1:110,105/10:5:868:97:640:-97:0:0:0:-1:-1:0:/11:6:965:96:640:0:0:0:0:-1:-1:0:/12:7:1061:97:640:96:0:0:0:-1:-1:0:/13:8:1158:96:640:193:0:0:0:-1:-1:0:/14:9:1254:97:640:289:0:0:0:-1:-1:0: work=1,0,10,9,6,3,3,6 stats=1,3,11,0,2,1,15,10,22,1184,2,28,7,7,10,0,0,9,0,0,1,6,0,0,0,0,0,0,0,3,0,7,7,0,10000,28,10,6,10,3,11,33,10005
+W3Commit n=10000 step=6 action=-6 offset=0 content=640,965000 rows=2:2:0:97:640:0:3:1:1:-1:-1:1:20320/3:10:97:96:640:97:0:0:0:-1:-1:0:/4:11:193:97:640:193:0:0:0:-1:-1:0:/5:12:290:96:640:290:0:0:0:-1:-1:0: work=0,0,19,12,6,6,0,6 stats=1,5,15,0,4,8,23,19,36,2008,4,20,5,5,6,0,0,12,1,1,1,4,0,0,0,0,0,0,0,8,0,5,5,0,20000,55,20,6,10,1,2,66,20010
+W3Commit n=10000 step=10 action=0 offset=0 content=640,965000 rows=2:18:0:97:640:0:4:1:1:-1:-1:0:20320/3:19:97:96:640:97:0:0:0:-1:-1:0:/4:20:193:97:640:193:0:0:0:-1:-1:0:/5:21:290:96:640:290:0:0:0:-1:-1:0: work=1,0,28,21,7,14,4,6 stats=1,8,25,0,6,8,37,28,56,3104,6,20,5,5,6,0,0,21,1,1,1,4,0,0,0,0,0,0,0,17,0,5,5,0,20000,83,29,6,10,1,2,97,20010
+W3Commit n=10000 step=16 action=0 offset=0 content=640,965000 rows=2:27:0:97:640:0:0:0:0:-1:-1:0:/3:28:97:96:640:97:0:0:0:-1:-1:0:/4:29:193:97:640:193:0:0:0:-1:-1:0:/5:30:290:96:640:290:0:0:0:-1:-1:0: work=1,0,49,30,9,21,4,6 stats=1,11,35,0,10,22,54,49,91,5128,10,20,5,5,6,0,0,30,3,1,1,4,0,0,2,0,0,0,0,26,0,5,5,0,39999,138,49,6,10,1,2,165,40020
+W4Head n=10000 step=0 action=-1 offset=0 content=640,965000 rows=1:1:0:96:640:0:0:0:0:-1:-1:0:/2:2:96:97:640:96:0:0:0:-1:-1:0:/3:3:193:96:640:193:0:0:0:-1:-1:0:/4:4:289:97:640:289:0:0:0:-1:-1:0: work=1,0,5,4,4,0,0,4 stats=1,0,4,0,1,0,6,5,11,576,1,20,5,5,6,0,0,4,0,0,1,4,0,0,0,0,0,0,0,0,0,5,5,0,10000,14,4,4,6,1,1,15,10005
+W4Head n=10000 step=1 action=240 offset=240 content=640,965000 rows=2:2:96:97:640:-144:0:0:0:-1:-1:0:/3:3:193:96:640:-47:0:0:0:-1:-1:0:/4:4:289:97:640:49:0:0:0:-1:-1:0:/5:5:386:96:640:146:0:0:0:-1:-1:0:/6:6:482:97:640:242:0:0:0:-1:-1:0: work=1,0,7,6,5,1,1,5 stats=1,1,6,0,2,3,11,7,16,864,2,24,6,6,8,0,0,6,0,0,1,5,0,0,0,0,0,0,0,1,0,6,6,0,10000,27,9,5,8,2,3,31,10005
+W4Head n=10000 step=2 action=-13 offset=240 content=640,965000 rows=2:2:96:97:640:-144:0:0:0:-1:-1:0:/3:3:193:96:640:-47:1:0:0:-1:-1:1:/4:4:289:97:640:49:0:0:0:-1:-1:0:/5:5:386:96:640:146:0:0:0:-1:-1:0:/6:6:482:97:640:242:0:0:0:-1:-1:0: work=0,0,7,6,5,1,0,5 stats=1,2,7,0,2,3,11,7,16,864,2,24,6,6,8,0,0,6,0,0,1,5,0,0,0,0,0,0,0,1,0,6,6,0,10000,27,9,5,8,2,3,31,10005
+W4Head n=10000 step=3 action=-101 offset=240 content=640,965000 rows=2:2:96:97:640:-144:0:0:0:-1:-1:0:/3:3:193:96:640:-47:1:0:0:-1:-1:1:/4:4:289:97:640:49:0:0:0:-1:-1:0:/5:5:386:96:640:146:0:0:0:-1:-1:0:/6:6:482:97:640:242:0:0:0:-1:-1:0: work=1,0,7,6,5,1,0,5 stats=1,2,7,0,3,9,13,7,23,1304,2,24,6,6,8,0,0,6,1,0,1,5,0,1,1,0,0,0,0,1,0,6,6,0,20001,40,14,5,8,2,3,48,20014
+W4Head n=10000 step=4 action=-14 offset=122 content=640,965100 rows=10001:7:0:100:640:-122:0:0:0:-1:-1:0:/1:8:100:96:640:-22:0:0:0:-1:-1:0:/2:2:196:97:640:74:0:0:0:-1:-1:0:/3:3:293:96:640:171:2:1:1:-1:-1:1:26032/4:4:389:97:640:267:0:0:0:-1:-1:0: work=1,0,13,8,5,3,2,5 stats=1,4,10,0,4,12,17,13,32,1848,3,23,6,6,7,0,0,8,1,0,1,5,0,0,1,0,0,0,0,3,0,6,6,0,20001,54,19,5,8,1,1,65,20014
+W4Head n=10000 step=5 action=-1 offset=122 content=640,965100 rows=10001:7:0:100:640:-122:0:0:0:-1:-1:0:/1:8:100:96:640:-22:0:0:0:-1:-1:0:/2:2:196:97:640:74:0:0:0:-1:-1:0:/3:3:293:96:640:171:2:1:1:-1:-1:1:26032/4:4:389:97:640:267:0:0:0:-1:-1:0: work=0,0,13,8,5,3,0,5 stats=1,4,10,0,4,12,17,13,32,1848,3,23,6,6,7,0,0,8,1,0,1,5,0,0,1,0,0,0,0,3,0,6,6,0,20001,54,19,5,8,1,1,65,20014
+W4Batch n=10000 step=2 action=-108 offset=219 content=640,965000 rows=1:1:97:96:640:-122:0/2:2:193:97:640:-26:30002/3:3:290:96:640:71:0/10001:6:386:96:640:167:0/10002:7:482:97:640:263:0 work=1,0,11,8,5,2,2,5 stats=1,1,8,0,3,7,14,11,24,1312,3,24,6,6,8,0,0,7,1,1,1,5,0,0,1,2,0,0,0,2,0,6,6,0,20000,41,14,5,8,2,2,47,20010
+W4Batch n=10000 step=3 action=-109 offset=219 content=640,965000 rows=1:1:97:96:640:-122:0/2:2:193:97:640:-26:30002/3:3:290:96:640:71:0/10001:6:386:96:640:167:0/10002:7:482:97:640:263:0 work=0,0,11,8,5,2,0,5 stats=1,1,8,0,3,7,14,11,24,1312,3,24,6,6,8,0,0,7,2,1,1,5,0,0,1,3,0,0,1,2,0,6,6,0,20001,41,14,5,8,2,2,47,20010
+W4Batch n=10000 step=4 action=-110 offset=219 content=640,965000 rows=1:1:97:96:640:-122:0/2:2:193:97:640:-26:30002/3:3:290:96:640:71:20057/10001:6:386:96:640:167:0/10002:7:482:97:640:263:0 work=1,0,11,9,5,2,0,5 stats=1,1,9,0,3,7,14,11,25,1392,4,24,6,6,8,0,0,7,3,1,1,5,0,0,1,4,0,0,1,2,0,6,6,0,20002,54,19,5,8,2,2,63,20024
+W4Batch n=10000 step=5 action=-111 offset=122 content=640,385 rows=3:3:0:96:640:-122:20057/2:2:96:97:640:-26:30002/10003:8:193:96:640:71:0/1:1:289:96:640:167:0 work=1,0,16,10,5,3,1,5 stats=1,1,10,0,4,10,16,16,33,1848,5,19,5,5,5,0,0,8,4,1,1,4,0,0,1,4,1,0,1,4,0,5,5,0,20006,57,23,5,8,0,2,63,20027
+W4Batch n=10000 step=6 action=-15 offset=122 content=640,385 rows=3:3:0:96:640:-122:20057/2:2:96:97:640:-26:30002/10003:8:193:96:640:71:0/1:1:289:96:640:167:0 work=1,0,5,4,4,0,0,4 stats=1,1,10,0,5,10,16,21,44,2440,1,19,5,5,5,0,0,8,4,1,1,4,0,0,1,4,1,0,1,4,0,5,5,0,20006,57,23,5,8,0,2,63,20027
+W4Batch n=10000 step=7 action=-16 offset=122 content=640,385 rows=3:3:0:96:640:-122:20057/2:2:96:97:640:-26:30002/10003:8:193:96:640:71:0/1:1:289:96:640:167:0 work=0,0,5,4,4,0,0,4 stats=1,1,10,0,5,10,16,21,44,2440,1,19,5,5,5,0,0,8,4,1,1,4,0,0,1,4,1,0,1,4,0,5,5,0,20006,57,23,5,8,0,2,63,20027
+W4Batch n=10000 step=8 action=-112 offset=0 content=0,0 rows= work=1,0,6,4,4,0,0,4 stats=1,1,10,0,6,10,17,22,47,2568,2,7,1,1,1,0,0,8,5,1,1,0,0,0,1,4,1,1,1,8,1,1,1,0,20006,57,23,5,8,0,0,63,20027
+BasisWindow mode=2 scale=2 W2Pixel n=32 step=7 action=-119 offset=247 content=640,3116 rows=32:6:220:1:1:-27:0/2:2:221:97:640:-26:0/3:3:318:96:640:71:0/4:4:414:97:640:167:0/5:5:511:96:640:264:0 work=1,0,29,6,5,1,0,5 stats=1,1,6,0,6,25,20,29,43,2544,6,24,6,6,8,0,0,6,5,1,1,5,0,0,1,3,0,0,0,1,0,6,6,0,161,37,34,5,8,2,2,32,122 native=10,0,0,0,1,4
+BasisWindow mode=2 scale=2 W2Pixel n=32 step=8 action=-120 offset=247 content=640,3116 rows=32:6:220:1:1:-27:0/2:2:221:97:640:-26:0/3:3:318:96:640:71:0/4:4:414:97:640:167:0/5:5:511:96:640:264:0 work=0,0,29,6,5,1,0,5 stats=1,1,6,0,6,25,20,29,43,2544,6,24,6,6,8,0,0,6,6,1,1,5,0,0,1,4,0,0,0,1,0,6,6,0,162,42,39,5,8,2,2,37,128 native=10,0,0,0,1,4
+BasisWindow mode=0 scale=3 W2Pixel n=32 step=7 action=-119 offset=370 content=960,4674 rows=32:6:330:1:1:-40:0/2:2:331:146:960:-39:0/3:3:477:144:960:107:0/4:4:621:145:960:251:0/5:5:766:144:960:396:0 work=1,0,29,6,5,1,0,5 stats=1,1,6,0,6,25,20,29,43,2544,6,24,6,6,8,0,0,6,5,1,1,5,0,0,1,3,0,0,0,1,0,6,6,0,161,37,34,5,8,2,2,32,122 native=16,0,0,0,1,4
+BasisWindow mode=0 scale=3 W2Pixel n=32 step=8 action=-120 offset=371 content=960,4674 rows=32:6:330:2:2:-41:0/2:2:332:145:960:-39:0/3:3:477:144:960:106:0/4:4:621:146:960:250:0/5:5:767:144:960:396:0 work=1,0,33,6,5,1,0,5 stats=1,1,6,0,7,31,22,33,48,2856,7,24,6,6,8,0,0,6,6,1,1,5,0,0,1,4,0,0,0,1,0,6,6,0,192,42,39,5,8,2,2,37,128 native=20,0,0,0,1,5
+BasisWindow coast 1 141 23 1 7 0 18 820.666667

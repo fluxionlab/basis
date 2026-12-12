@@ -1,0 +1,29 @@
+native exit 0 intact
+native exit 1 failed=1 unknown=0 unexpected W2 record
+native exit 1 failed=1 unknown=0 unexpected W3Commit record
+native exit 1 failed=1 unknown=0 unexpected W4Head record
+native exit 1 failed=0 unknown=1 unknown
+js exit 0 intact
+js exit 1 failed=1 unknown=0 unexpected W2 record
+js exit 1 failed=1 unknown=0 unexpected W3Commit record
+js exit 1 failed=1 unknown=0 unexpected W4Head record
+js exit 1 failed=0 unknown=1 unknown
+wasm-gc exit 0 intact
+wasm-gc exit 1 failed=1 unknown=0 unexpected W2 record
+wasm-gc exit 1 failed=1 unknown=0 unexpected W3Commit record
+wasm-gc exit 1 failed=1 unknown=0 unexpected W4Head record
+wasm-gc exit 1 failed=0 unknown=1 unknown
+C11 exit 0 intact
+C11 exit 1 failed=1 unknown=0 unexpected W2 record
+C11 exit 1 failed=1 unknown=0 unexpected W3Commit record
+C11 exit 1 failed=1 unknown=0 unexpected W4Head record
+C11 exit 1 failed=0 unknown=1 unknown
+UIKit exit 0 intact
+UIKit exit 1 failed=1 unknown=0 unexpected W2 record
+UIKit exit 1 failed=1 unknown=0 unexpected W2 record
+UIKit exit 1 failed=1 unknown=0 unexpected W3Commit record
+UIKit exit 1 failed=1 unknown=0 unexpected W3Commit record
+UIKit exit 1 failed=1 unknown=0 unexpected W4Head record
+UIKit exit 1 failed=1 unknown=0 unexpected W4Head record
+UIKit exit 1 failed=0 unknown=1 unknown
+UIKit exit 1 failed=0 unknown=1 unknown

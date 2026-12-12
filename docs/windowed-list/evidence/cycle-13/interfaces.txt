@@ -1,0 +1,35 @@
+Finished. moon: no work to do
+Finished. moon: ran 1 task, now up to date
+diff --git a/src/app/pkg.generated.mbti b/src/app/pkg.generated.mbti
+index b9a307b..72f9c52 100644
+--- a/src/app/pkg.generated.mbti
++++ b/src/app/pkg.generated.mbti
+@@ -19,6 +19,8 @@ pub fn mount((@core.Runtime) -> Column, Int32, Double, Double, Double) -> App?
+
+ pub fn pairs(@core.Runtime) -> Column
+
++pub fn windowed(@core.Runtime) -> Column
++
+ // Errors
+
+ // Types and methods
+ M README.mbt.md
+ M platforms/android/app/build.gradle
+ M platforms/ios/Editor.m
+ M platforms/ios/EditorTests.m
+ M scripts/build-android.sh
+ M scripts/build-button-root.sh
+ M scripts/test-host-failures.sh
+ M scripts/test-ios.sh
+ M scripts/test-native-hosts.sh
+ M src/app/pkg.generated.mbti
+?? docs/windowed-list/evidence/cycle-13/
+?? platforms/shared/windowed_roundtrip.c
+?? src/app/windowed.mbt
+?? src/app/windowed_test.mbt
+Sun Dec 13 01:54:12 CST 2026
+d3ac844a6b260d394f9ef63574ace3c7ba87e368
+## codex/basis-integration...origin/codex/basis-integration
+Finished. moon: ran 24 tasks, now up to date
+Finished. moon: ran 5 tasks, now up to date
+interface diff exit=0

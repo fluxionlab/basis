@@ -1,0 +1,273 @@
+/Users/draco/Work/fluxionlab/basis/main/_build/wl13.IQ0h8F
+Sun Dec 13 01:54:12 CST 2026
+Sun Dec 13 02:01:37 CST 2026
+BASIS_IOS=required bash scripts/ci.sh exit=0
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+Editor atom writes=1 unclassified=0 EditorRow::resolve
+Editor density projection checked against the published frame
+Window edge readers checked, both viewport comparisons use the shared boundary
+Window size callback, supplied dimensions and both effective axes checked
+Confirmed control routing checked across window projection, acknowledgment and disposal
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+[fluxionlab/basis] test app/windowed_test.mbt:2 ("standalone windowed root keeps edits across a trip to the end") ok
+Total tests: 69, passed: 69, failed: 0.
+MoonBit discovery passed=69 failed=0 unknown=0
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+K1 E1 passed=18 failed=0 unknown=0
+PixelEdge passed=15 failed=0 unknown=0
+Publication passed=70 failed=0 unknown=0
+K2 EditorEvent passed=3 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE EDITOR_SCROLL
+K2 EditorCommand passed=4 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE EDITOR_WINDOW
+KE-C3-01 passed=139 exits=21 failed=0 unknown=0 sources=5 timings=4 pop=1
+KE-C2-01 passed=50 exits=5 submit=1 failed=0 unknown=0 SetAt ReplaceAll Splice branch Clear+Splice
+K1/K2 E2 passed=19 duplicate=1 failed=0 unknown=0
+K2 E4 passed=14 failed=0 unknown=0 plus E1 path 2
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+K1/K2 E3 passed=45 exits=6 invalid=12 failed=0 unknown=0 composition=commit,cancel,retain
+KE-C7-01 handover passed=7 failed=0 unknown=0
+==> [5/7] Running isomorphic test suite on js backend...
+[fluxionlab/basis] test app/windowed_test.mbt:2 ("standalone windowed root keeps edits across a trip to the end") ok
+Total tests: 69, passed: 69, failed: 0.
+MoonBit discovery passed=69 failed=0 unknown=0
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+K1 E1 passed=18 failed=0 unknown=0
+PixelEdge passed=15 failed=0 unknown=0
+Publication passed=70 failed=0 unknown=0
+K2 EditorEvent passed=3 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE EDITOR_SCROLL
+K2 EditorCommand passed=4 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE EDITOR_WINDOW
+KE-C3-01 passed=139 exits=21 failed=0 unknown=0 sources=5 timings=4 pop=1
+KE-C2-01 passed=50 exits=5 submit=1 failed=0 unknown=0 SetAt ReplaceAll Splice branch Clear+Splice
+K1/K2 E2 passed=19 duplicate=1 failed=0 unknown=0
+K2 E4 passed=14 failed=0 unknown=0 plus E1 path 2
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+K1/K2 E3 passed=45 exits=6 invalid=12 failed=0 unknown=0 composition=commit,cancel,retain
+KE-C7-01 handover passed=7 failed=0 unknown=0
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+[fluxionlab/basis] test app/windowed_test.mbt:2 ("standalone windowed root keeps edits across a trip to the end") ok
+Total tests: 69, passed: 69, failed: 0.
+MoonBit discovery passed=69 failed=0 unknown=0
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+K1 E1 passed=18 failed=0 unknown=0
+PixelEdge passed=15 failed=0 unknown=0
+Publication passed=70 failed=0 unknown=0
+K2 EditorEvent passed=3 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE EDITOR_SCROLL
+K2 EditorCommand passed=4 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE EDITOR_WINDOW
+KE-C3-01 passed=139 exits=21 failed=0 unknown=0 sources=5 timings=4 pop=1
+KE-C2-01 passed=50 exits=5 submit=1 failed=0 unknown=0 SetAt ReplaceAll Splice branch Clear+Splice
+K1/K2 E2 passed=19 duplicate=1 failed=0 unknown=0
+K2 E4 passed=14 failed=0 unknown=0 plus E1 path 2
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+K1/K2 E3 passed=45 exits=6 invalid=12 failed=0 unknown=0 composition=commit,cancel,retain
+KE-C7-01 handover passed=7 failed=0 unknown=0
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+JNI: 15 Java methods, 4 callbacks
+JNI: 15 Java methods, 4 callbacks
+JNI: 15 Java methods, 4 callbacks
+ABI basis_copied x1
+ABI basis_dispose x1
+ABI basis_editor_fixture x1
+ABI basis_enqueue x1
+ABI basis_flush x1
+ABI basis_metric x1
+ABI basis_mount x1
+ABI basis_reconnect x1
+ABI basis_resize x1
+ABI basis_retire x1
+ABI basis_shape x1
+ABI basis_stat x1
+ABI basis_submit x1
+ABI moonbit_init x1
+ABI exports=9 callbacks=5 failed=0 unknown=0
+K1 E1 passed=18 failed=0 unknown=0
+PixelEdge passed=15 failed=0 unknown=0
+Publication passed=70 failed=0 unknown=0
+K2 EditorEvent passed=3 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE EDITOR_SCROLL
+K2 EditorCommand passed=4 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE EDITOR_WINDOW
+KE-C3-01 passed=139 exits=21 failed=0 unknown=0 sources=5 timings=4 pop=1
+KE-C2-01 passed=50 exits=5 submit=1 failed=0 unknown=0 SetAt ReplaceAll Splice branch Clear+Splice
+K1/K2 E2 passed=19 duplicate=1 failed=0 unknown=0
+K2 E4 passed=14 failed=0 unknown=0 plus E1 path 2
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+K1/K2 E3 passed=45 exits=6 invalid=12 failed=0 unknown=0 composition=commit,cancel,retain
+Passed XCTest passed 15 of 15
+XCTest discovered [('EditorTests/testEditWhileMoveIsUnconfirmed', 'Passed'), ('EditorTests/testHandover', 'Passed'), ('EditorTests/testHandoverBeforeWindow', 'Passed'), ('EditorTests/testHandoverInteriorSelection', 'Passed'), ('EditorTests/testInputLimit', 'Passed'), ('EditorTests/testPendingAndInFlight', 'Passed'), ('EditorTests/testPixelEdges', 'Passed'), ('EditorTests/testPublication', 'Passed'), ('EditorTests/testRegistration', 'Passed'), ('EditorTests/testRelease', 'Passed'), ('EditorTests/testReplacementBeforeResign', 'Passed'), ('EditorTests/testReplay', 'Passed'), ('EditorTests/testWindow', 'Passed'), ('EditorTests/testWindowBounds', 'Passed'), ('WindowGestureTests/testInertialScroll', 'Passed')]
+KE-C7-01 handover passed=7 failed=0 unknown=0
+K1/K2 editor platform passed=93 failed=0 unknown=0 E1=18 E2=19 E3=45 exits=10 duplicate=1
+PixelEdge passed=15 failed=0 unknown=0
+Publication passed=70 failed=0 unknown=0
+UIKit gesture drag=1 samples=141 batches=23 reused=7 first=18 offset=820.666667
+ABI basis_copied x1
+ABI basis_dispose x1
+ABI basis_enqueue x1
+ABI basis_flush x1
+ABI basis_metric x1
+ABI basis_mount x1
+ABI basis_reconnect x1
+ABI basis_resize x1
+ABI basis_retire x1
+ABI basis_shape x1
+ABI basis_stat x1
+ABI basis_submit x1
+ABI moonbit_init x1
+ABI exports=8 callbacks=5 failed=0 unknown=0
+Standalone windowed rows=10000 first=1,9998,1 peak=4 edits=1 clean=1
+Standalone windowed build for iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+ABI basis_copied x1
+ABI basis_dispose x1
+ABI basis_enqueue x1
+ABI basis_flush x1
+ABI basis_metric x1
+ABI basis_mount x1
+ABI basis_reconnect x1
+ABI basis_resize x1
+ABI basis_retire x1
+ABI basis_shape x1
+ABI basis_stat x1
+ABI basis_submit x1
+ABI moonbit_init x1
+ABI exports=8 callbacks=5 failed=0 unknown=0
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+Platform recovery root=1 passed=39 failed=0 unknown=0
+Platform FR03 root=1 passed=4 failed=0 unknown=0
+ABI basis_copied x1
+ABI basis_dispose x1
+ABI basis_enqueue x1
+ABI basis_flush x1
+ABI basis_metric x1
+ABI basis_mount x1
+ABI basis_reconnect x1
+ABI basis_resize x1
+ABI basis_retire x1
+ABI basis_shape x1
+ABI basis_stat x1
+ABI basis_submit x1
+ABI moonbit_init x1
+ABI exports=8 callbacks=5 failed=0 unknown=0
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+Platform recovery root=2 passed=39 failed=0 unknown=0
+Platform FR03 root=2 passed=4 failed=0 unknown=0
+==> Verifying failure propagation in an isolated fixture...
+==> All basis CI gates passed.
+Expected rejections: 103
+Rejected missing runner (exit 1): error: native packages or host sources require a non-empty scripts/test-native-hosts.sh
+Rejected runner status (exit 42): sentinel
+Rejected missing command coverage (exit 1): unknown or missing K2 coverage: Command ['BASIS_VIEW', 'BASIS_INK', 'BASIS_STRUCTURE'] mask=0
+Rejected missing retry row (exit 1): unknown or missing S1 rows: [('1', '1', '0'), ('1', '1', '1'), ('1', '1', '2'), ('1', '1', '3'), ('1', '1', '4'), ('1'
+Rejected missing interrupted retry (exit 1): missing or duplicate S2 rows: [(2, 2, 2)]
+Rejected new pool premature release (exit 1): unexpected S3 row: S3 root=1 row=4 value=1 tint=1 base=1 measured=1 retired=0 freed=1 stats=1,2,4,2,6,2,22,16
+Rejected unconfirmed slot migration (exit 1): unexpected S4 row: S4 root=1 row=5 tag=11 order=32 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats
+Rejected release during final draw (exit 1): unexpected S5 row: S5 root=2 row=6 tag=0 order=0 shown=0 title=0 draws=2 measured=5 retired=5 freed=3 stats=1,
+Rejected wrong attachment source mask (exit 1): wrong or incomplete FR02 attachment coverage: {(2, 3, 1, 4094, 4088)}
+Rejected missing narrow caption (exit 1): wrong or incomplete FR03 captions: ['FR03 root=1 row=0 unit=8203', 'FR03 root=1 row=1 unit=8205', 'FR03 root=1 ro
+Rejected editor premature reorder (exit 1): Editor passed=0 failed=1 unknown=0 unexpected E1 record 'E1 path=0 step=3 action=3 keys=66,65,67 shown=66,65,67
+Rejected editor lost composition (exit 1): Editor passed=0 failed=1 unknown=0 unexpected E1 record 'E1 path=1 step=2 action=2 keys=65,66,67 shown=65,66,67
+Rejected editor missing stats (exit 1): Editor passed=0 failed=1 unknown=0 unexpected E1 record 'E1 path=0 step=6 action=0 keys=66,65,67 shown=66,65,67 bas
+Rejected editor missing command (exit 1): Editor passed=0 failed=1 unknown=0 unexpected E1 record 'E1Close path=2 events=6 invalid=6 commands=6 rejected=14
+Rejected editor missing teardown (exit 1): Editor passed=0 failed=0 unknown=1 incomplete or extra E1 records 20 of 21
+Rejected editor mixed order (exit 1): Editor passed=0 failed=1 unknown=0 unexpected batch record 'E2 path=0 step=13 action=13 keys=71,66,69,70 shown=66:2:1
+Rejected editor partial duplicate update (exit 1): Editor passed=0 failed=1 unknown=0 unexpected batch record 'E2 path=0 step=14 action=14 keys=66,71,69,70
+Rejected editor missing ReplaceAll (exit 1): Editor passed=0 failed=1 unknown=0 unexpected batch record 'E2 path=0 step=15 action=15 keys=66,71,69,72 shown
+Rejected editor revived old instance (exit 1): Editor passed=0 failed=1 unknown=0 unexpected batch record 'E2 path=0 step=18 action=18 keys=66 shown=66:2::
+Rejected editor pending row cleanup (exit 1): Editor passed=0 failed=1 unknown=0 unexpected batch record 'E4 path=1 step=5 action=19 keys= shown= content=0
+Rejected editor missing pre-flush close (exit 1): Editor passed=0 failed=0 unknown=1 incomplete or extra batch records 38 of 39
+Rejected editor stale branch value (exit 1): Editor passed=0 failed=1 unknown=0 unexpected KE2 record 'KE2 path=8 step=6 action=24 keys=66,65,67,90 shown=6
+Rejected editor missing mixed refresh (exit 1): Editor passed=0 failed=0 unknown=1 incomplete or extra KE2 records 55 of 56
+Rejected editor stale branch after two refusals (exit 1): Editor passed=0 failed=1 unknown=0 unexpected KE3 records paths=['path=24'], first=('KE3 path=24
+Rejected editor lost fresh repair value (exit 1): Editor passed=0 failed=1 unknown=0 unexpected KE3 records paths=['path=13'], first=('KE3 path=13 step=4 a
+Rejected editor missing pop repair (exit 1): Editor passed=0 failed=0 unknown=1 incomplete or extra KE3 records 159 of 160
+Rejected editor selection replaced text (exit 1): Editor passed=0 failed=1 unknown=0 unexpected E3 record 'E3 path=0 step=4 action=70 accepted=1 edit=3,3,3
+Rejected editor dropped deferred program write (exit 1): Editor passed=0 failed=1 unknown=0 unexpected E3 record 'E3 path=1 step=3 action=74 accepted=1 edi
+Rejected editor stale revision after composition (exit 1): Editor passed=0 failed=1 unknown=0 unexpected E3 record 'E3 path=3 step=4 action=63 accepted=1 e
+Rejected editor missing stale host event (exit 1): Editor passed=0 failed=0 unknown=1 incomplete or extra E3 records 51 of 52
+Rejected window edge gap (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W1 record 'W1 n=32 step=2 action=96 offset=96 content=640,3088 rows=1:1:0:
+Rejected window missing prefetch (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W1 record 'W1 n=1000 step=3 action=122 offset=122 content=640,9650
+Rejected window extra editor (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W1 record 'W1 n=10000 step=4 action=965 offset=965 content=640,965000
+Rejected window stale incarnation (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W1 record 'W1 n=10000 step=6 action=122 offset=122 content=640,96
+Rejected window stale callback accepted (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W1 record 'W1 n=1000 step=5 action=-2 offset=965 content=64
+Rejected window unknown frame (exit 1): Editor passed=0 failed=0 unknown=1 unknown window record or missing W1 n=32
+Rejected window lost insertion anchor (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W2 record 'W2 n=32 step=2 action=-101 offset=122 content=640,
+Rejected window unrelated tail measure (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W2 record 'W2 n=10000 step=4 action=-103 offset=246 content=
+Rejected window stale width (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W2 record 'W2 n=1000 step=9 action=-107 offset=96287 content=640,96527
+Rejected window offscreen maximum ignored (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W2Width record 'W2Width n=32 step=4 action=-103 offset=24
+Rejected window lost tied maximum (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W2Width record 'W2Width n=10000 step=7 action=-115 offset=246 con
+Rejected window scanned widths on scroll (exit 1): Editor passed=0 failed=1 unknown=0 width lookup outside logarithmic bound 'W2Width n=1000 step=1 action=
+Rejected window collapsed pixel height (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W2Pixel record 'W2Pixel n=32 step=7 action=-119 offset=247 c
+Rejected window missing subpixel tail (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W2Pixel record 'W2Pixel n=1000 step=10 action=-3 offset=96193
+Rejected window missing retry (exit 1): Editor passed=0 failed=0 unknown=1 missing or extra window records: 368
+Rejected window lost offscreen composition (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Commit record 'W3Commit n=32 step=3 action=965 offset=
+Rejected window dropped focused control (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Cancel record 'W3Cancel n=1000 step=4 action=-123 offset=
+Rejected window lost restored selection (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Commit record 'W3Commit n=10000 step=10 action=0 offset=0
+Rejected window restored deleted input (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Cancel record 'W3Cancel n=10000 step=16 action=0 offset=0
+Rejected C11 stale editor tag on reentry (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Commit record 'W3Commit n=32 step=10 action=0 offset=0 c
+Rejected window retained blurred editor after source refusal (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Refusal record 'W3Refusal n=32 step=
+Rejected window stale position after refused scroll (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Refusal record 'W3Refusal n=10000 step=13 act
+Rejected C11 stale re-entry after source refusal (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Refusal record 'W3Refusal n=1000 step=11 action=
+Rejected window duplicate leaked text (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W4Batch record 'W4Batch n=32 step=3 action=-109 offset=219 co
+Rejected window replace lost identity (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W4Batch record 'W4Batch n=10000 step=5 action=-111 offset=122
+Rejected window missing head frame (exit 1): Editor passed=0 failed=0 unknown=1 missing or extra window records: 368
+Rejected window advanced unconfirmed base (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W4Head record 'W4Head n=32 step=3 action=-101 offset=240
+Rejected window stale anchor over newer scroll (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W4Head record 'W4Head n=1000 step=4 action=-14 offse
+Rejected C11 idle retry submitted twice (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W4Head record 'W4Head n=10000 step=5 action=-1 offset=122 c
+Rejected C11 old generation write (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W4Batch record 'W4Batch n=1000 step=7 action=-16 offset=122 conte
+Rejected window event after clear (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W4Batch record 'W4Batch n=32 step=9 action=-2 offset=0 content=0,
+Rejected window pending teardown leak (exit 1): Editor passed=0 failed=1 unknown=0 missing W4Batch teardown or wire coverage n=10000
+Rejected window bottom equals row top (exit 1): Editor passed=0 failed=1 unknown=0 wrong or missing physical edge rows ['PixelEdge n=32 px=73 y4=361 keys=1
+Rejected standalone windowed root reaches wrong row (exit 2): [fluxionlab/basis] test app/windowed_test.mbt:2 ("standalone windowed root keeps edits across
+Rejected raw window edge bypass (exit 1): Unknown window edge use: /Users/draco/Work/fluxionlab/basis/main/_build/wl13.IQ0h8F/_build/negative.WDh3ir/src/ap
+Rejected raw window width bypass (exit 1): Unknown editor size use: /Users/draco/Work/fluxionlab/basis/main/_build/wl13.IQ0h8F/_build/negative.WDh3ir/src/a
+Rejected raw window height bypass (exit 1): Unknown editor size use: /Users/draco/Work/fluxionlab/basis/main/_build/wl13.IQ0h8F/_build/negative.WDh3ir/src/
+Rejected early release of pending window removals via alias (exit 1): Unknown departing editor use: [('App::dispose', 'window.departing.clear()'), ('Editor
+Rejected missing publication callback (exit 1): Editor passed=0 failed=0 unknown=1 incomplete or extra publication records 69 of 70
+Rejected C11 lost departing snapshot (exit 1): Editor passed=0 failed=1 unknown=0 unexpected publication record 'Publication scale=3 stage=2 source=128 inp
+Rejected density advanced before confirmation (exit 1): Unknown editor density use: [('mount', 'shown_scale: 0,'), ('EditorList::flush', 'let alias = self;
+Rejected density switch missing physical boxes (exit 2): [fluxionlab/basis] test app/editor_window_wbtest.mbt:855 ("editor density change republishes physi
+Rejected density switch stale physical offset (exit 2): [fluxionlab/basis] test app/editor_window_wbtest.mbt:855 ("editor density change republishes physic
+Rejected lost input on acknowledged removal (exit 2): [fluxionlab/basis] test app/editor_retry_wbtest.mbt:145 ("window callbacks across publication and off
+Rejected text input suppresses anchor correction (exit 2): [fluxionlab/basis] test app/editor_retry_wbtest.mbt:145 ("window callbacks across publication an
+Rejected UIKit ignored correction during edit (exit 1): Editor passed=0 failed=1 unknown=0 unexpected publication record 'Publication scale=2 stage=2 sourc
+Rejected UIKit wrong edge (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W1 record 'W1 n=32 step=2 action=96 offset=96 content=640,3088 rows=1:1:0
+Rejected UIKit stale incarnation (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W1 record 'W1 n=10000 step=6 action=122 offset=183 content=960,144
+Rejected UIKit missing frame (exit 1): Editor passed=0 failed=0 unknown=1 missing or extra window records: 368
+Rejected UIKit unknown frame (exit 1): Editor passed=0 failed=0 unknown=1 unknown UIKit frame 'BasisWindow mode=2 scale=2 W9 n=32 step=7 action=0 offset=0
+Rejected UIKit lost move anchor (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W2 record 'W2 n=32 step=5 action=-104 offset=246 content=640,3212 r
+Rejected UIKit changed refused row (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W4Batch record 'W4Batch n=32 step=3 action=-109 offset=329 conte
+Rejected UIKit stale content width (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W2Width record 'W2Width n=10000 step=4 action=-103 offset=246 co
+Rejected UIKit collapsed pixel width (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W2Pixel record 'W2Pixel n=32 step=5 action=-104 offset=343 con
+Rejected UIKit cancellation retained preedit (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Cancel record 'W3Cancel n=32 step=6 action=-7 offset
+Rejected UIKit focus lost on move (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Commit record 'W3Commit n=1000 step=4 action=-123 offset=869 co
+Rejected UIKit focus dropped on rejected source retry (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W3Refusal record 'W3Refusal n=10000 step=18 a
+Rejected UIKit dropped input after rejected insertion (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W4Head record 'W4Head n=1000 step=4 action=-1
+Rejected UIKit lost restored offset (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W4Batch record 'W4Batch n=32 step=6 action=-15 offset=0 content
+Rejected UIKit missing deceleration (exit 1): Editor passed=0 failed=0 unknown=1 missing or invalid UIKit deceleration []
+Rejected editor extra writer via alias (exit 1): Unknown editor writer or atom escape: ('/Users/draco/Work/fluxionlab/basis/main/_build/wl13.IQ0h8F/_build/
+Rejected editor unknown wire command (exit 1): Editor passed=0 failed=0 unknown=1 mismatched editor types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE'
+Rejected unmatched wire command (exit 1): unknown or mismatched protocol: {'Slot': ['BASIS_COLUMN', 'BASIS_LABEL', 'BASIS_BUTTON'], 'Event': ['BASIS_PRESS'
+Rejected unvisited control (exit 1): unknown or missing K2 coverage: Slot ['BASIS_COLUMN', 'BASIS_LABEL', 'BASIS_BUTTON', 'BASIS_NEW_CONTROL'] mask=14
+Rejected broken C11 link (exit 1):   "_missing_link", referenced from:
+Rejected missing archive (exit 1): Missing release artifact: _build/native/release/build/fluxionlab/basis/button_native/button_native.a
+Rejected zero MoonBit tests (exit 1): empty or unrecognized MoonBit suite
+Rejected JNI return mismatch (exit 1): platforms/android/bridge.c:207:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+Rejected zero Android test (exit 1): missing, duplicate or unknown Android tests, expected [('lab.fluxion.basis.BoundsTest', 'sharedEdge'), ('lab.fluxion.b
+Rejected zero Android androidTest (exit 1): missing, duplicate or unknown Android tests, expected [('lab.fluxion.basis.CounterTest', 'nativeButton'), ('lab
+Rejected zero Android editorTest (exit 1): missing, duplicate or unknown Android tests, expected [('lab.fluxion.basis.EditorTest', 'replay'), ('lab.fluxion
+Rejected missing Android SDK (exit 1): Missing Android tool: /Users/draco/Work/fluxionlab/basis/main/_build/wl13.IQ0h8F/_build/negative.WDh3ir/absent/build
+Rejected zero XCTest cases (exit 1): unknown XCTest passed 0 of 0
+Warnings: 0
