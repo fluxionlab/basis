@@ -1,0 +1,38 @@
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Device already booted, nothing to do.
+
+Building arm64-apple-ios16.0 with /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS27.2.sdk
+2026-12-13 05:45:59.325 xcodebuild[94554:74042400] [MT] IDESchemeActionsInvocationRecord: Device <DVTiPhonePlaceholder: 0x795e57a440 (Any iOS Device | undefined_arch)> is missing operatingSystemVersion, operatingSystemVersionWithBuildNumber.
+/Users/draco/Work/fluxionlab/basis/main/_build/hosts/DerivedData/Build/Products/Release-iphoneos/Basis.app/Basis: Mach-O 64-bit executable arm64
+/Users/draco/Work/fluxionlab/basis/main/_build/hosts/DerivedData/Build/Products/Release-iphoneos/Basis.app/Basis:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOS
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+Building arm64-apple-ios16.0-simulator with /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk
+Writing result bundle at path:
+	/Users/draco/Work/fluxionlab/basis/main/_build/hosts/run.wPSz84/tests.xcresult
+
+2026-12-13 05:46:08.904 xcodebuild[94695:74043510] [MT] IDETestOperationsObserverDebug: 1.368 elapsed -- Testing started completed.
+2026-12-13 05:46:08.904 xcodebuild[94695:74043510] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-13 05:46:08.904 xcodebuild[94695:74043510] [MT] IDETestOperationsObserverDebug: 1.368 sec, +1.368 sec -- end
+Testing started
+Passed XCTest passed 1 of 1
+XCTest discovered [('EditorTests/testArticleCoalescedClear', 'Passed')]
+/Users/draco/Work/fluxionlab/basis/main/_build/hosts/DerivedData/Build/Products/Release-iphonesimulator/Basis.app/Basis: Mach-O 64-bit executable arm64
+/Users/draco/Work/fluxionlab/basis/main/_build/hosts/DerivedData/Build/Products/Release-iphonesimulator/Basis.app/Basis:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOSSIMULATOR
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1

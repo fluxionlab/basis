@@ -1,0 +1,15 @@
+Sun Dec 13 05:42:42 CST 2026
+Total tests: 84, passed: 84, failed: 0.
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+Total tests: 84, passed: 84, failed: 0.
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+Total tests: 84, passed: 84, failed: 0.
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A5 c11 passed=17 failed=0 unknown=0 steps=0..15,close
+Passed XCTest passed 23 of 23
+K3 A5 ios passed=17 failed=0 unknown=0 steps=0..15,close
+Passed XCTest passed 9 of 9
+Passed XCTest passed 9 of 9
+==> All basis CI gates passed.
+Sun Dec 13 05:51:09 CST 2026
+ci exit 0

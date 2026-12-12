@@ -1,0 +1,26 @@
+A1 native equals native before native=, 11 steps
+A1 js equals native before native=, 11 steps
+A1 wasm-gc equals native before native=, 11 steps
+A1 c11 equals native before native=, 11 steps
+A1 ios equals native before native=, 11 steps
+A2 native equals native before native=, 18 steps
+A2 js equals native before native=, 18 steps
+A2 wasm-gc equals native before native=, 18 steps
+A2 c11 equals native before native=, 18 steps
+A2 ios equals native before native=, 18 steps
+A3 native equals native before native=, 7 steps
+A3 js equals native before native=, 7 steps
+A3 wasm-gc equals native before native=, 7 steps
+A3 c11 equals native before native=, 7 steps
+A3 ios equals native before native=, 7 steps
+A4 native equals native before native=, 10 steps
+A4 js equals native before native=, 10 steps
+A4 wasm-gc equals native before native=, 10 steps
+A4 c11 equals native before native=, 10 steps
+A4 ios equals native before native=, 10 steps
+A5 native equals native before native=, 16 steps
+A5 js equals native before native=, 16 steps
+A5 wasm-gc equals native before native=, 16 steps
+A5 c11 equals native before native=, 16 steps
+A5 ios equals native before native=, 16 steps
+Added Counter({'Rejected picture missing retry': 1, 'Rejected picture wrong placeholder': 1, 'Rejected picture accepted older request': 1, 'Rejected picture wrong invalid input coverage': 1, 'Rejected picture early publication': 1, 'Rejected picture lost anchor': 1, 'Rejected picture wrong command rejection': 1, 'Rejected picture decode on UI thread': 1, 'Rejected picture stale accessibility': 1, 'Rejected picture extra idle layout': 1}) Missing Counter()

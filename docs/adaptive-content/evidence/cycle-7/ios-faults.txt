@@ -1,0 +1,20 @@
+wrongPixels exit 65
+Test Case '-[EditorTests testArticlePictures]' started.
+/Users/draco/Work/fluxionlab/basis/main/_build/a5-ios.IWW8lY/platforms/ios/EditorTests.m:527: error: -[EditorTests testArticlePictures] : ((rgba[height == 64 ? 0 : 2]) greater than (240)) failed: ("142") is not greater than ("240")
+Test Case '-[EditorTests testArticlePictures]' failed (0.072 seconds).
+duplicate exit 65
+Test Case '-[EditorTests testArticlePictures]' started.
+/Users/draco/Work/fluxionlab/basis/main/_build/a5-ios.IWW8lY/platforms/ios/EditorTests.m:565: error: -[EditorTests testArticlePictures] : ((h.view.accessibilityElements) equal to (order)) failed: ("(
+Test Case '-[EditorTests testArticlePictures]' failed (0.049 seconds).
+wrongThread exit 0
+Test Case '-[EditorTests testArticlePictures]' started.
+2026-12-13 05:53:59.920405+0800 Basis[6791:74129369] Adaptive A5 clean=1 worker=0 ui=4
+Test Case '-[EditorTests testArticlePictures]' passed (0.070 seconds).
+K3 classifier exit 1
+K3 A5 passed=0 failed=1 unknown=0 wrong A5 exit, delivery or wire coverage Adaptive A5 clean=1 worker=0 ui=4
+original exit 0
+Test Case '-[EditorTests testArticlePictures]' started.
+2026-12-13 05:54:03.350258+0800 Basis[6907:74130374] Adaptive A5 clean=1 worker=4 ui=4
+Test Case '-[EditorTests testArticlePictures]' passed (0.067 seconds).
+K3 classifier exit 0
+K3 A5 ios passed=17 failed=0 unknown=0 steps=0..15,close
