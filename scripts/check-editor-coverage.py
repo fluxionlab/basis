@@ -1,4 +1,4 @@
-"""Check the fixed E1 trajectory against a reference independent of either host."""
+"""Check the fixed editor trajectories against a reference independent of either host."""
 from pathlib import Path
 import re
 import sys
@@ -22,10 +22,9 @@ def population():
     if len(blocks) != 1:
         fail('missing or duplicate ListPatch declaration', True)
     members = [re.fullmatch(r'  (\w+)\(.*\)', line) for line in blocks[0].splitlines()]
-    remaining = ['Splice', 'SetAt', 'ReplaceAll', 'Clear']
-    if not all(members) or sorted(m[1] for m in members) != sorted(remaining + ['Reorder']):
+    if not all(members) or len({m[1] for m in members}) != len(members):
         fail(f'unclassified ListPatch {blocks}', True)
-    return native, remaining
+    return native, {m[1] for m in members}
 
 
 def trace(path, step):
@@ -45,7 +44,7 @@ def trace(path, step):
     moved = 32 + 32 + 2*64
     stats = [1, version + submitted, 3 + version, 0, 1 + submitted, 3 * submitted, 4 + submitted,
              4 + 2*accepted, 8 + attempts*3, initial + moved*attempts, base,
-             15, 4, 4, 4, 0, 0, 3, int(submitted), int(submitted), 1, 3, 0, int(step == 3)]
+             16, 4, 4, 4, 0, 0, 3, int(submitted), int(submitted), 1, 3, 0, int(step == 3)]
     work = '1,4,3,0' if step == 0 else '1,2,0,0' if step in (3, 4) else '0,0,0,0'
     return (f'E1 path={path} step={step} action={action} keys={keys} shown={shown} base={base} '
             f'edit={b} work={work},{4 + 2*accepted},3 stats=' + ','.join(map(str, stats)))
@@ -55,8 +54,110 @@ def mask(names):
     return sum(1 << i for i in range(1, len(names)+1))
 
 
+def batch_reference(path, population):
+    # Frozen business outputs. Patches here describe actual RxList operations,
+    # including both writes in the refused batch. Reference layout, resource
+    # counts and command sizes are derived from the old and new keys below.
+    if path == 0:
+        steps = [(0, 'ABC', ''), (1, 'ABC', ''), (2, 'ABC', ''),
+                 (3, 'BAC', 'R'), (0, 'BAC', ''), (5, 'BAC', 'S'),
+                 (6, 'BAC', 'S'), (7, 'BACZ', ''), (8, 'BAC', ''),
+                 (9, 'DBAC', 'I'), (10, 'DBEC', 'S'), (11, 'DBE', 'I'),
+                 (12, 'EBF', 'A'), (13, 'BGEF', 'ISR'), (14, 'BGEF', 'SS'),
+                 (15, 'BGEH', 'A'), (16, '', 'C'), (17, 'B', 'I'), (18, 'B', '')]
+    elif path <= 2:
+        steps = [(0, 'A', ''), (17, 'AB', 'I'), (7, 'ABZ', ''), (8, 'AB', ''),
+                 (19, 'B', 'I'), (19, '', 'I')]
+    else:
+        steps = [(0, 'A' if path == 3 else '', '')]
+    track = 'E4' if path else 'E2'
+    old = displayed = seen = ''
+    tag = {}
+    mounts = solves = hits = misses = reads = boxes = writes = commands = size = 0
+    events = commits = batches = refused = 0
+    for step, (action, keys, patches) in enumerate(steps):
+        seen += patches
+        batches += bool(patches)
+        refused += action == 14
+        events += action in (1, 2, 3)
+        new = [k for k in keys if k not in old]
+        for key in new:
+            mounts += 1
+            tag[key] = mounts
+        n = len(keys)
+        # One cached layout per retained fixed-size child. The column itself
+        # and each inserted child require a visit on topology changes.
+        if not step or keys != old:
+            solves += 1
+            hits += n - len(new)
+            misses += 1 + len(new)
+        old = keys
+        reads += len(new) + (action in (1, 2, 5, 13, 15))
+        order = not step or displayed != keys
+        changed = int(not step or len(displayed) != n)
+        changed += sum(displayed.find(k) != i for i, k in enumerate(keys))
+        values = new + {5: ['A'], 13: ['E'], 15: ['G']}.get(action, [])
+        called = int(order or changed or bool(values))
+        commands += int(order) + changed + len(values)
+        size += 32*called + (8 + 8*n)*order + 64*changed + sum(40 if k == 'B' else 48 for k in values)
+        if action != 3:
+            commits += called
+            displayed = keys
+            writes += len(values)
+            boxes += changed
+        shown = []
+        for key in displayed:
+            text = key
+            state = '0,0,0,-1,-1,0'
+            if key == 'B':
+                text = ''
+                if not path and 1 <= step < 16:
+                    text = 'ni' if step >= 2 else ''
+                    state = '2,2,2,0,2,1' if text else '1,0,0,-1,-1,1'
+            elif not path:
+                if key == 'A' and step >= 5:
+                    text = '甲'
+                if key == 'E' and step >= 13:
+                    text = '乙'
+                if key == 'G' and step >= 15:
+                    text = '正'
+            units = ','.join(str(ord(c)) for c in text)
+            shown.append(f'{ord(key)}:{tag[key]}:{units}:{state}')
+        # The dedicated empty parent owns only row scopes. Each live row
+        # adds owner, managed layout, and binding scopes; one effect and edge.
+        stats = [1, events, reads, 0, solves, hits, misses, boxes, commands, size, commits,
+                 7+3*n, n+1, n+1, n+1, 0, 0, mounts, batches, seen.count('R'), 1, n,
+                 0, int(action == 3), *[seen.count(k) for k in 'ISAC'], refused,
+                 mounts-n, int(not n), n+1, n+1]
+        logical = ','.join(str(ord(k)) for k in keys)
+        yield (f'{track} path={path} step={step} action={action} keys={logical} shown={"/".join(shown)} '
+               f'content={320 if n else 0},{48*n} work={called},0,{boxes},{writes} stats=' +
+               ','.join(map(str, stats)))
+    if path == 0:
+        exercised = dict(zip(('Reorder', 'Splice', 'SetAt', 'ReplaceAll', 'Clear'),
+                             [seen.count(k) for k in 'RISAC']))
+        if set(exercised) != population or not all(exercised.values()):
+            fail(f'unknown or missing ListPatch coverage {exercised} vs {population}', True)
+    yield f'{track}Close path={path} mounts={mounts} batches={batches} clean=1'
+
+
+def check_batches(log, population):
+    expected = [line for path in range(5) for line in batch_reference(path, population)]
+    expected.append('E2Duplicate refused=1')
+    actual = [line for line in log.splitlines() if line.startswith(('E2', 'E4'))]
+    if len(actual) != len(expected):
+        fail(f'incomplete or extra batch records {len(actual)} of {len(expected)}', True)
+    for line, reference in zip(actual, expected):
+        if line != reference:
+            fail(f'unexpected batch record {line!r}, expected {reference!r}')
+    print('K1/K2 E2 passed=19 duplicate=1 failed=0 unknown=0')
+    print('K2 E4 passed=14 failed=0 unknown=0 plus E1 path 2')
+    print('K2 ListPatch passed=5 failed=0 unknown=0', *sorted(population))
+    print('M-02 groups=2 (E2, E4); E3 pending')
+
+
 def check(log):
-    native, remaining = population()
+    native, patches = population()
     events, commands = mask(native['EditorEvent']), mask(native['EditorCommand'])
     lines = [line for line in log.splitlines() if line.startswith('E1')]
     expected = []
@@ -72,7 +173,7 @@ def check(log):
     print('K1 E1 passed=18 failed=0 unknown=0')
     for name, members in native.items():
         print(f'K2 {name} passed={len(members)} failed=0 unknown=0', *members)
-    print('K2 ListPatch passed=1 failed=0 unknown=0 Reorder, pending M-02:', *remaining)
+    check_batches(log, patches)
     print('K2 edit teardown passed=3 failed=0 unknown=0')
     print('M-01 groups=3 (identity, rejection and exit, protocol and work)')
 

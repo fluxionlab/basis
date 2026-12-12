@@ -1,5 +1,6 @@
 #include "basis.h"
 #include "editor_journey.h"
+#include "editor_replay.h"
 #include "wire.h"
 #include <assert.h>
 #include <stdio.h>
@@ -15,8 +16,8 @@ typedef struct {
 typedef struct {
     BasisHost host;
     EditorBox column;
-    Control *order[3];
-    int reject, calls, boxes, writes, measured, live, layouts, updates;
+    Control *order[EDITOR_ROWS];
+    int reject, calls, boxes, writes, measured, live, created, layouts, updates;
     unsigned events, invalid, commands, rejected;
 } Window;
 
@@ -33,21 +34,26 @@ static void no_release(void *context, int32_t id) {
 
 static int apply(void *context, const EditorBatch *batch) {
     Window *w = context;
-    assert(batch->order.count == 3 && batch->reordered);
+    assert(batch->order.count >= 0 && batch->order.count <= EDITOR_ROWS);
     if (w->reject) return 0;
     if (batch->column.changed) {
         w->column = batch->column;
         ++w->layouts;
     }
-    Control *next[3] = {0};
-    for (int i = 0; i < 3; ++i) {
+    Control *next[EDITOR_ROWS] = {0};
+    for (int i = 0; i < batch->order.count; ++i) {
         EditorIdentity id = batch->order.rows[i];
-        for (int j = 0; j < 3; ++j)
-            if (w->order[j] && w->order[j]->id.tag == id.tag) next[i] = w->order[j];
+        for (int j = 0; j < w->host.editors.count; ++j) {
+            if (w->order[j] && w->order[j]->id.tag == id.tag) {
+                next[i] = w->order[j];
+                w->order[j] = NULL;
+            }
+        }
         if (!next[i]) {
             next[i] = calloc(1, sizeof(Control));
             ++w->live;
-            assert(next[i] && w->live <= 3);
+            ++w->created;
+            assert(next[i] && w->live <= 2 * EDITOR_ROWS);
             next[i]->id = id;
         }
         assert(next[i]->id.key == id.key);
@@ -59,6 +65,12 @@ static int apply(void *context, const EditorBatch *batch) {
         if (update->has_value) {
             next[i]->value = update->value;
             ++w->updates;
+        }
+    }
+    for (int i = 0; i < w->host.editors.count; ++i) {
+        if (w->order[i]) {
+            free(w->order[i]);
+            --w->live;
         }
     }
     memcpy(w->order, next, sizeof next);
@@ -78,7 +90,9 @@ static int submit(void *context, const uint8_t *p, int32_t length) {
         if (op == EDITOR_BOX) ++w->boxes;
         if (op == EDITOR_VALUE) ++w->writes;
         memcpy(bad, p, (size_t)length);
-        memset(bad + pos + (op == EDITOR_VALUE ? 20 : 12), 0xff, 4);
+        // An empty order has no key/tag field. Damage its length instead.
+        int offset = op == EDITOR_VALUE ? 20 : (word(p+pos+4) == 8 ? 4 : 12);
+        memset(bad + pos + offset, 0xff, 4);
         assert(!editor_decode(&w->host, bad, length, &batch));
         w->rejected |= 1u << op;
     }
@@ -130,6 +144,23 @@ static void send_action(Window *w, Control *b, int action) {
     w->events |= 1u << kind;
 }
 
+static void check_control(BasisHost *h, Control *c, int offset) {
+    int fresh = !c->identity[EDITOR_KEY];
+    assert(c->id.key == basis_stat(h->instance, offset + EDITOR_KEY));
+    assert(c->id.tag == basis_stat(h->instance, offset + EDITOR_TAG));
+    for (int j = EDITOR_KEY; j <= EDITOR_NODE_GEN; ++j) {
+        int32_t actual = basis_stat(h->instance, offset + j);
+        if (fresh) c->identity[j] = actual;
+        assert(actual >= 0 && actual == c->identity[j]);
+    }
+    EditorValue *v = &c->value;
+    int32_t expected[] = {v->version, v->start, v->end, v->marked_start, v->marked_end, v->focused, v->units};
+    for (int j = EDITOR_VERSION; j <= EDITOR_LENGTH; ++j)
+        assert(basis_stat(h->instance, offset + j) == expected[j-EDITOR_VERSION]);
+    for (int j = 0; j < v->units; ++j)
+        assert(basis_stat(h->instance, offset + EDITOR_TEXT + j) == v->text[j]);
+}
+
 static void replay(int path) {
     Window w = {0};
     BasisHost *h = &w.host;
@@ -157,17 +188,8 @@ static void replay(int path) {
             assert(keys[i] >= 'A' && keys[i] <= 'C');
             Control *c = original[keys[i] - 'A'];
             assert(c->id.key == keys[i] && c->id.tag == basis_stat(h->instance, offset + EDITOR_TAG));
-            for (int j = EDITOR_KEY; j <= EDITOR_NODE_GEN; ++j) {
-                int32_t actual = basis_stat(h->instance, offset + j);
-                if (!step) c->identity[j] = actual;
-                assert(actual >= 0 && actual == c->identity[j]);
-            }
+            check_control(h, c, offset);
             EditorValue *v = &c->value;
-            int32_t expected[] = {v->version, v->start, v->end, v->marked_start, v->marked_end, v->focused, v->units};
-            for (int j = EDITOR_VERSION; j <= EDITOR_LENGTH; ++j)
-                assert(basis_stat(h->instance, offset + j) == expected[j-EDITOR_VERSION]);
-            for (int j = 0; j < v->units; ++j)
-                assert(basis_stat(h->instance, offset + EDITOR_TEXT + j) == v->text[j]);
             if (keys[i] != 'B') assert(!v->focused && v->units == 1 && v->text[0] == keys[i]);
             Control *shown = w.order[i];
             assert(shown->id.key >= 'A' && shown->id.key <= 'C' && shown == original[shown->id.key - 'A']);
@@ -181,7 +203,7 @@ static void replay(int path) {
                edit->marked_end, edit->focused);
         for (int i = 0; i < edit->units; ++i) printf("%s%u", i ? "," : "", (unsigned)edit->text[i]);
         printf(" work=%d,%d,%d,%d,%d,%d stats=", w.calls, w.boxes, w.writes, w.measured, w.layouts, w.updates);
-        for (int i = 0; i < EDITOR_STATS; ++i) printf("%s%d", i ? "," : "", basis_stat(h->instance, i));
+        for (int i = 0; i <= EDITOR_RETRY; ++i) printf("%s%d", i ? "," : "", basis_stat(h->instance, i));
         puts("");
         if (path == 2 && w.reject) break;
     }
@@ -196,7 +218,103 @@ static void replay(int path) {
            path, w.events, w.invalid, w.commands, w.rejected);
 }
 
+static void batch_replay(int path) {
+    Window w = {0};
+    BasisHost *h = &w.host;
+    h->context = &w;
+    h->measure = unexpected;
+    h->release = no_release;
+    h->apply_editors = apply;
+    h->submit = submit;
+    assert(basis_editor_fixture(0, !path ? 0 : path == 4 ? 3 : 1));
+    assert(basis_open(h, 320, 120, 2));
+    const char *track = path ? "E4" : "E2";
+    int count = !path ? (int)(sizeof e2 / sizeof *e2) :
+        path <= 2 ? (int)(sizeof e4 / sizeof *e4) : 1;
+    int initial_b = 0;
+    uintptr_t control_address[128] = {0};
+    for (int step = 0; step < count; ++step) {
+        int action = path ? e4[step] : e2[step];
+        w.reject = action == 3;
+        w.calls = 0;
+        if (action == 18) {
+            EditorValue late = snapshot(4);
+            late.text[0] = 0x65e7;
+            assert(!editor_send(h, h->generation, initial_b, EDITOR_SNAPSHOT, &late, 0));
+        } else if (action && action <= 3) {
+            send_action(&w, w.order[1], action);
+        } else if (action) {
+            assert(basis_editor_fixture(h->instance, action));
+        }
+        assert(basis_tick(h) == (!w.reject && action != 14));
+        assert(w.calls <= 1 && w.live == h->editors.count);
+        assert(w.live == basis_stat(h->instance, EDITOR_COUNT));
+        assert(w.created == basis_stat(h->instance, EDITOR_MOUNTS));
+        assert(w.created - w.live == basis_stat(h->instance, EDITOR_DISPOSALS));
+        if (!path && !step) initial_b = w.order[1]->id.tag;
+        assert(w.column.x == 0 && w.column.y == 0 && w.column.width == 320 &&
+               w.column.height == 120 && w.column.content_height == 48*w.live &&
+               w.column.content_width == (w.live ? 320 : 0));
+        printf("%s path=%d step=%d action=%d keys=", track, path, step, action);
+        for (int i = 0; i < w.live; ++i) {
+            int offset = EDITOR_ROW + i*EDITOR_STRIDE;
+            int key = basis_stat(h->instance, offset + EDITOR_KEY);
+            int j = 0;
+            while (j < w.live && w.order[j]->id.key != key) ++j;
+            assert(j < w.live);
+            assert(key > 0 && key < 128);
+            uintptr_t address = (uintptr_t)w.order[j];
+            assert(!control_address[key] || control_address[key] == address);
+            control_address[key] = address;
+            check_control(h, w.order[j], offset);
+            printf("%s%d", i ? "," : "", key);
+        }
+        if (action == 16) memset(control_address, 0, sizeof control_address);
+        printf(" shown=");
+        for (int i = 0; i < w.live; ++i) {
+            Control *c = w.order[i];
+            assert(c->id.key == h->editors.rows[i].key && c->id.tag == h->editors.rows[i].tag);
+            assert(c->box.x == 0 && c->box.y == 48*i && c->box.width == 320 && c->box.height == 48);
+            EditorValue *v = &c->value;
+            printf("%s%d:%d:", i ? "/" : "", c->id.key, c->id.tag);
+            for (int j = 0; j < v->units; ++j) printf("%s%u", j ? "," : "", (unsigned)v->text[j]);
+            printf(":%d,%d,%d,%d,%d,%d", v->version, v->start, v->end,
+                   v->marked_start, v->marked_end, v->focused);
+        }
+        printf(" content=%.0f,%.0f work=%d,%d,%d,%d stats=", w.column.content_width,
+               w.column.content_height, w.calls, w.measured, w.layouts, w.updates);
+        for (int i = 0; i < EDITOR_STATS; ++i) printf("%s%d", i ? "," : "", basis_stat(h->instance, i));
+        puts("");
+    }
+    if (path == 3) {
+        assert(basis_editor_fixture(h->instance, 17));
+        assert(basis_stat(h->instance, BASIS_PENDING) == 1);
+    }
+    if (path == 4) assert(basis_editor_fixture(h->instance, 20));
+    int mounts = basis_stat(h->instance, EDITOR_MOUNTS);
+    int batches = basis_stat(h->instance, EDITOR_BATCHES);
+    int live = w.live;
+    assert(basis_close(h) && basis_stat(h->instance, BASIS_SCOPES) == -1);
+    for (int i = 0; i < live; ++i) {
+        free(w.order[i]);
+        --w.live;
+    }
+    assert(!w.live && !h->editors.count && !h->generation);
+    printf("%sClose path=%d mounts=%d batches=%d clean=1\n", track, path, mounts, batches);
+}
+
 int main(void) {
     for (int path = 0; path < 3; ++path) replay(path);
+    for (int path = 0; path < 5; ++path) batch_replay(path);
+    Window w = {0};
+    w.host.context = &w;
+    w.host.measure = unexpected;
+    w.host.release = no_release;
+    w.host.apply_editors = apply;
+    assert(basis_editor_fixture(0, 2));
+    assert(!basis_open(&w.host, 320, 120, 2));
+    assert(!basis_tick(&w.host) && !basis_close(&w.host) && !w.live && !w.host.base);
+    assert(basis_stat(w.host.instance, BASIS_SCOPES) == -1);
+    puts("E2Duplicate refused=1");
     return 0;
 }

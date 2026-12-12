@@ -26,9 +26,9 @@ python3 scripts/check-jni.py nm "$hosts/jni.o"
 for name in editor counter pairs; do
     root=1
     if [[ $name == pairs ]]; then root=2; fi
-    bash scripts/build-button-root.sh "$name"
+    bash scripts/build-button-root.sh "$name" replay
     out="$hosts/$name"
-    clang "${common[@]}" -Wno-unused-value -include src/button_native/abi.h \
+    clang "${common[@]}" -Wno-unused-value -include src/button_native/abi.h -include platforms/shared/editor_replay.h \
         -c "$out/button_native.c" -o "$out/generated.o"
     test_unit=roundtrip
     if [[ $name == editor ]]; then
@@ -39,7 +39,11 @@ for name in editor counter pairs; do
         clang "${common[@]}" "${strict[@]}" -DBASIS_ROOT="$root" \
             -c "platforms/shared/$unit.c" -o "$out/${unit/editor_roundtrip/roundtrip}.o"
     done
-    python3 scripts/check-button-abi.py "$out"
+    if [[ $name == editor ]]; then
+        python3 scripts/check-button-abi.py "$out" --editor-replay
+    else
+        python3 scripts/check-button-abi.py "$out"
+    fi
     clang "${common[@]}" "${strict[@]}" "$out"/{basis.o,editor.o,roundtrip.o,button_native.a} -lm -o "$out/roundtrip"
     "$out/roundtrip" | tee "$out/roundtrip.txt"
     if [[ $name == editor ]]; then

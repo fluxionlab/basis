@@ -215,3 +215,13 @@ test "editor consumes an entire Reorder batch before changing topology" {
   assert_true(view.edit == b_snapshot(2))
   assert_true(host.close() && host.is_drained())
 }
+
+///|
+/// E2 uses the composing retry prefix from E1. E4 runs two independent
+/// lifetimes, a pending insert followed by disposal, and a disposing parent.
+let e2 : Array[Int32] = [
+  0, 1, 2, 3, 0, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
+]
+
+///|
+let e4 : Array[Int32] = [0, 17, 7, 8, 19, 19]

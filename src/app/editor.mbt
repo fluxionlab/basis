@@ -29,6 +29,7 @@ pub fn editor(rt : @delta.Runtime) -> Column {
 ///|
 priv struct EditorRow {
   key : Int32
+  mut input : String
   tag : Int32
   owner : @delta.OwnerScope
   node : @layout.LayoutNodeId
@@ -40,6 +41,18 @@ priv struct EditorRow {
 ///|
 priv struct EditorList {
   source : @delta.RxList[EditorItem]
+  parent : @delta.OwnerScope
+  // Delta patches refer to the producer's array, even after rejecting
+  // a duplicate. Only rows reflect the last accepted keyed projection.
+  mut cursor : Array[EditorItem]
+  mut branch : EditorItem?
+  mut branch_dirty : Bool
+  mut splices : Int32
+  mut sets : Int32
+  mut replaces : Int32
+  mut clears : Int32
+  mut refused : Int32
+  disposals : Ref[Int32]
   patches : Array[Array[@delta.ListPatch[EditorItem]]]
   events : Array[EditorEvent]
   mut rows : Array[EditorRow]
@@ -65,7 +78,7 @@ fn EditorList::mount_row(
   item : EditorItem,
 ) -> EditorRow? {
   guard self.mounts < 2147483647 &&
-    app.rt.try_create_child_scope(owner=app.owner) is Some(owner) else {
+    app.rt.try_create_child_scope(owner=self.parent) is Some(owner) else {
     return None
   }
   let tag = self.mounts + 1
@@ -100,8 +113,19 @@ fn EditorList::mount_row(
     )
     value
   })
+  let disposals = self.disposals
+  owner.on_cleanup(() => disposals.val += 1)
   self.mounts = tag
-  Some({ key: item.key, tag, owner, node, value, bound, shown: None, })
+  Some({
+    key: item.key,
+    input: item.text,
+    tag,
+    owner,
+    node,
+    value,
+    bound,
+    shown: None,
+  })
 }
 
 ///|
@@ -112,29 +136,15 @@ fn EditorList::attach(self : EditorList, app : App) -> Bool {
     self.source.peek_length() <= MAX_ROWS else {
     return false
   }
-  let items = self.source.peek_array()
-  let keys : Map[Int32, Bool] = Map([])
-  for item in items {
-    guard item.key > 0 &&
-      !keys.contains(item.key) &&
-      item.text.length() <= MAX_UNITS else {
-      return false
-    }
-    keys[item.key] = true
-  }
+  self.cursor = self.source.peek_array()
+  guard valid_items(self.cursor) else { return false }
   let root = app.tree.create_node(
     owner=app.owner,
     style=editor_style(app.width, app.height),
   )
   guard app.tree.is_alive(root) else { return false }
   app.nodes.push(root)
-  for item in items {
-    guard self.mount_row(app, item) is Some(row) else { return false }
-    self.rows.push(row)
-  }
-  guard app.tree.set_children(root, self.rows.map(r => r.node)) else {
-    return false
-  }
+  guard self.reconcile(app, self.cursor) else { return false }
   // Capture only the inbox. The subscription must not retain its owner.
   let patches = self.patches
   app.owner
@@ -206,32 +216,154 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
   })
   self.events.clear()
   app.scheduler.flush()
+  let mut ok = true
   for batch in self.patches {
     self.batches += 1
-    let keys = self.rows.map(r => r.key)
     for patch in batch {
       match patch {
         Reorder(info) => {
           self.reorders += 1
-          info.apply_to_array(keys)
+          info.apply_to_array(self.cursor)
         }
-        _ => return false
+        Splice(start~, delete_count~, inserted~, ..) => {
+          self.splices += 1
+          let next = self.cursor[:start].to_owned()
+          next.append(inserted)
+          next.append(self.cursor[start + delete_count:].to_owned())
+          self.cursor = next
+        }
+        SetAt(index~, new_value~, ..) => {
+          self.sets += 1
+          self.cursor[index] = new_value
+        }
+        ReplaceAll(new_items~, ..) => {
+          self.replaces += 1
+          self.cursor = new_items.copy()
+        }
+        Clear(..) => {
+          self.clears += 1
+          self.cursor.clear()
+        }
       }
     }
-    let existing : Map[Int32, EditorRow] = Map([])
-    for row in self.rows {
-      existing[row.key] = row
-    }
-    let next = keys.map(key => existing[key])
-    if keys != self.rows.map(r => r.key) {
-      guard app.tree.set_children(app.nodes[0], next.map(r => r.node)) else {
-        return false
-      }
-      self.rows = next
-      app.dirty = true
+    if !self.project(app) {
+      ok = false
     }
   }
+  if self.patches.is_empty() && self.branch_dirty {
+    ok = self.project(app)
+  }
+  // A duplicate alone is a refused input, not a rejected host submission.
+  // If other callbacks made valid changes, still schedule those for retry.
+  if !ok && self.patches.length() > 1 {
+    self.retry = true
+  }
   self.patches.clear()
+  self.branch_dirty = false
+  app.scheduler.flush()
+  ok
+}
+
+///|
+/// Show or remove one conditional editor after the list. Its key must be
+/// distinct from all list keys. Membership is checked at the next flush.
+pub fn App::editor_branch(self : App, item : EditorItem?) -> Bool {
+  guard !self.busy && !self.stopped && self.editors is Some(list) else {
+    return false
+  }
+  list.branch = item
+  list.branch_dirty = true
+  true
+}
+
+///|
+fn valid_items(items : Array[EditorItem]) -> Bool {
+  guard items.length() <= MAX_ROWS else { return false }
+  let keys : Map[Int32, Bool] = Map([])
+  for item in items {
+    guard item.key > 0 &&
+      !keys.contains(item.key) &&
+      item.text.length() <= MAX_UNITS else {
+      return false
+    }
+    keys[item.key] = true
+  }
+  true
+}
+
+///|
+fn EditorList::project(self : EditorList, app : App) -> Bool {
+  let items = self.cursor.copy()
+  if self.branch is Some(item) {
+    items.push(item)
+  }
+  guard valid_items(items) else {
+    self.refused += 1
+    return false
+  }
+  self.reconcile(app, items)
+}
+
+///|
+/// Validate the whole batch before allocating, updating or disposing any
+/// row. Retain children by key even when a splice deletes and reinserts a
+/// key, or the batch passes through a transient duplicate.
+fn EditorList::reconcile(
+  self : EditorList,
+  app : App,
+  items : Array[EditorItem],
+) -> Bool {
+  let existing : Map[Int32, EditorRow] = Map([])
+  for row in self.rows {
+    existing[row.key] = row
+  }
+  let next : Array[EditorRow] = []
+  let fresh : Array[EditorRow] = []
+  let mut installed = false
+  defer (if !installed {
+    for row in fresh {
+      row.owner.dispose()
+    }
+  })
+  for item in items {
+    if existing.get(item.key) is Some(row) {
+      next.push(row)
+      existing.remove(item.key)
+    } else {
+      guard self.mount_row(app, item) is Some(row) else { return false }
+      next.push(row)
+      fresh.push(row)
+    }
+  }
+  if next.map(r => r.tag) != self.rows.map(r => r.tag) {
+    guard app.tree.set_children(app.nodes[0], next.map(r => r.node)) else {
+      return false
+    }
+    self.rows = next
+    app.dirty = true
+  }
+  installed = true
+  for _, row in existing {
+    row.owner.dispose()
+    self.frames.remove(row.tag)
+  }
+  for i, row in next {
+    let text = items[i].text
+    if row.input != text {
+      row.input = text
+      let edit = row.value.peek()
+      // An unchanged source must not replay an obsolete initial value over
+      // a native edit. In particular, never replace active marked text.
+      if edit.text != text && edit.marked_start < 0 {
+        row.value.set({
+          ..edit,
+          text,
+          start: edit.start.min(text.length()),
+          end: edit.end.min(text.length()),
+        })
+      }
+    }
+  }
   true
 }
 
@@ -247,6 +379,7 @@ fn EditorList::flush(
   // batch still needs a retry even when layout has consumed every patch.
   if !app.dirty &&
     !self.retry &&
+    !self.branch_dirty &&
     self.events.is_empty() &&
     self.patches.is_empty() &&
     app.scheduler.pending_count() == 0 {
@@ -266,6 +399,9 @@ fn EditorList::flush(
     counts.hits += result.stats.layout_cache_hits
     counts.misses += result.stats.visited_nodes
     for patch in result.patches {
+      if patch is Remove(node_id~, ..) && !app.tree.is_alive(node_id) {
+        continue
+      }
       guard patch is Upsert(node_id~, user_tag~, frame~) &&
         (
           (user_tag == 0UL && node_id == app.nodes[0]) ||
@@ -309,6 +445,11 @@ fn EditorList::flush(
     self.retry = true
     return false
   }
+  for pair in self.confirmed {
+    if !self.frames.contains(pair.1) {
+      self.shown.remove(pair.1)
+    }
+  }
   self.confirmed = order
   for command in commands {
     match command {
@@ -332,7 +473,7 @@ fn EditorList::flush(
 ///|
 /// Per-row diagnostics are indexed by current business order, not host order.
 /// The same counters are available through the existing C stat entry.
-fn EditorList::stat(self : EditorList, field : Int32) -> Int32 {
+fn EditorList::stat(self : EditorList, app : App, field : Int32) -> Int32 {
   match field {
     17 => self.mounts
     18 => self.batches
@@ -341,6 +482,20 @@ fn EditorList::stat(self : EditorList, field : Int32) -> Int32 {
     21 => self.rows.length()
     22 => self.patches.length()
     23 => if self.retry { 1 } else { 0 }
+    24 => self.splices
+    25 => self.sets
+    26 => self.replaces
+    27 => self.clears
+    28 => self.refused
+    29 => self.disposals.val
+    30 =>
+      if self.parent.is_alive() && app.rt.is_scope_empty(self.parent.id()) {
+        1
+      } else {
+        0
+      }
+    31 => self.frames.length()
+    32 => self.shown.length()
     _ if field >= 1000 => {
       let index = (field - 1000) / 512
       guard index < self.rows.length() else { return -1 }

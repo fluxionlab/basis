@@ -95,20 +95,38 @@ pub fn mount(
     counts.builds += 1
     (component, color, caption)
   })
-  let editors : EditorList? = component.editors.map(source => {
-    source,
-    patches: [],
-    events: [],
-    rows: [],
-    confirmed: [],
-    before: [],
-    frames: {},
-    shown: {},
-    retry: false,
-    mounts: 0,
-    batches: 0,
-    reorders: 0,
-  })
+  let editors : EditorList? = if component.editors is Some(source) {
+    guard rt.try_create_child_scope(owner~) is Some(parent) else {
+      scope.dispose()
+      return None
+    }
+    Some({
+      parent,
+      cursor: [],
+      branch: None,
+      branch_dirty: false,
+      splices: 0,
+      sets: 0,
+      replaces: 0,
+      clears: 0,
+      refused: 0,
+      disposals: Ref(0),
+      source,
+      patches: [],
+      events: [],
+      rows: [],
+      confirmed: [],
+      before: [],
+      frames: {},
+      shown: {},
+      retry: false,
+      mounts: 0,
+      batches: 0,
+      reorders: 0,
+    })
+  } else {
+    None
+  }
   let app : App = {
     editors,
     rt,
@@ -608,7 +626,7 @@ pub fn App::stat(self : App, field : Int32) -> Int32 {
       } else {
         self.queued.length()
       }
-    _ if self.editors is Some(list) => list.stat(field)
+    _ if self.editors is Some(list) => list.stat(self, field)
     _ => -1
   }
 }
@@ -623,6 +641,9 @@ pub fn App::dispose(self : App, measure : &@layout.TextMeasurer) -> Bool {
     list.retry = false
     list.events.clear()
     list.rows.clear()
+    list.cursor.clear()
+    list.branch = None
+    list.branch_dirty = false
     list.shown.clear()
     list.frames.clear()
     list.confirmed.clear()
@@ -631,11 +652,21 @@ pub fn App::dispose(self : App, measure : &@layout.TextMeasurer) -> Bool {
   }
   // Drain the component while its parent is still alive. Root teardown
   // must not mask accumulated cleanup records or dangling subscriptions.
+  let created = self.rt.diagnostics().created_scopes
   self.owner.dispose()
   ignore(self.tree.release_retired_shaped_texts(measure))
   self.scheduler.flush()
   let snapshot = self.rt.diagnostics()
-  let empty = snapshot.active_scopes == 1 &&
+  let editors_clean = match self.editors {
+    None => true
+    Some(list) =>
+      list.disposals.val == list.mounts &&
+      list.patches.is_empty() &&
+      list.source.patch_channel().subscriber_count() == 0 &&
+      snapshot.created_scopes == created
+  }
+  let empty = editors_clean &&
+    snapshot.active_scopes == 1 &&
     self.rt.is_scope_empty(self.scope.id()) &&
     snapshot.total_active_signals() == 0 &&
     snapshot.active_effects == 0 &&

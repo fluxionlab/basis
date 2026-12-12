@@ -26,6 +26,7 @@ pub struct App {
   // private fields
 }
 pub fn App::dispose(Self, &@text.TextMeasurer) -> Bool
+pub fn App::editor_branch(Self, EditorItem?) -> Bool
 pub fn App::enqueue(Self, Bytes, from_submit? : Bool) -> Bool
 pub fn App::flush(Self, &@text.TextMeasurer, (Bytes) -> Bool, copied? : () -> Int32) -> Bool
 pub fn App::reconnect(Self, &@text.TextMeasurer, Int32, Double, Double, Double) -> Bool

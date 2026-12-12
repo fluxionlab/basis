@@ -33,7 +33,10 @@ for name in sorted(exports | callbacks):
 # The C compiler already checked the generated ABI with abi.h. Require a
 # matching, explicit borrow for every reference crossing that boundary.
 seen = set()
-for path in Path('src/button_native').glob('*.mbt'):
+sources = list(Path('src/button_native').glob('*.mbt'))
+if sys.argv[2:] == ['--editor-replay']:
+    sources.append(Path('scripts/editor-replay-entry.mbt'))
+for path in sources:
     for block in path.read_text().split('///|'):
         if '#export_name' not in block and 'extern "C"' not in block:
             continue

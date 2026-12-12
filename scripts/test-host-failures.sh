@@ -71,6 +71,24 @@ expect_failure 'editor missing command' 1 'unexpected E1 record' \
 sed '/^E1Close path=2 /d' observed.txt > incomplete.txt
 expect_failure 'editor missing teardown' 1 'incomplete or extra E1' \
     python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^E2 path=0 step=13 /s/keys=66,71/keys=71,66/' observed.txt > incomplete.txt
+expect_failure 'editor mixed order' 1 'unexpected batch record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^E2 path=0 step=14 /s/71:8:71:/71:8:38169:/' observed.txt > incomplete.txt
+expect_failure 'editor partial duplicate update' 1 'unexpected batch record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^E2 path=0 step=15 /s/,3,6,2,0,1,5,0,5,5$/,3,6,1,0,1,5,0,5,5/' observed.txt > incomplete.txt
+expect_failure 'editor missing ReplaceAll' 1 'unexpected batch record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^E2 path=0 step=18 /s/66:10:/66:2:/' observed.txt > incomplete.txt
+expect_failure 'editor revived old instance' 1 'unexpected batch record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^E4 path=1 step=5 /s/,3,1,1,1$/,2,0,1,1/' observed.txt > incomplete.txt
+expect_failure 'editor pending row cleanup' 1 'unexpected batch record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^E4Close path=3 /d' observed.txt > incomplete.txt
+expect_failure 'editor missing pre-flush close' 1 'incomplete or extra batch records' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
 cp platforms/shared/editor.h original.h
 sed 's/EDITOR_BOX, EDITOR_VALUE }/EDITOR_BOX, EDITOR_VALUE, EDITOR_UNKNOWN }/' original.h > platforms/shared/editor.h
 expect_failure 'editor unknown wire command' 1 'mismatched editor types' \
