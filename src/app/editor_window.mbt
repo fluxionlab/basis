@@ -8,8 +8,10 @@
 /// the text is unchanged. Reordering preserves the last supplied size.
 /// A focused editor stays mounted outside the viewport. Other departing
 /// keys retain their text, UTF-16 selection and revision until deletion.
-/// A returning key receives a new tag. The viewport, prefetch on both
-/// sides and retained editors must fit the 64-control batch limit.
+/// A returning key receives a new tag after its removal was confirmed.
+/// A refused removal leaves the displayed control connected until retry.
+/// The viewport, prefetch on both sides and retained editors must fit
+/// the 64-control batch limit.
 pub fn Column::windowed_editors(
   self : Column,
   items : @delta.RxList[EditorItem],
@@ -36,6 +38,10 @@ priv struct EditorWindow {
   prefetch : Int32
   index : Array[IndexedEditor]
   positions : Map[Int32, Int32]
+  // The host can still edit a confirmed control while its removal is
+  // unacknowledged. Keep only the tag and last displayed value, never
+  // the departed row's owner, node or subscriptions.
+  departing : Map[Int32, (Int32, Editing?)]
   widths : Array[Array[Double]]
   mut width_reads : Int32
   mut width_updates : Int32
@@ -65,6 +71,7 @@ fn EditorWindow::new(
     prefetch: config.1,
     index: [],
     positions: {},
+    departing: {},
     widths: [],
     width_reads: 0,
     width_updates: 0,
@@ -464,6 +471,35 @@ fn EditorWindow::children(
 }
 
 ///|
+/// Only keys surviving the accepted source retain a connection to a
+/// departing control. Index updates carry saved edits by key. Consume
+/// newer native input after sampling the source's revision, so a stale
+/// refresh in this tick cannot claim that input as its basis.
+fn EditorWindow::departing_focus(
+  self : EditorWindow,
+  snapshots : Map[Int32, Editing],
+) -> Array[Int32] {
+  let focused = []
+  for key in self.departing.keys().to_array() {
+    guard self.positions.get(key) is Some(i) else {
+      self.departing.remove(key)
+      continue
+    }
+    let entry = self.index[i]
+    let (tag, _) = self.departing[key]
+    if snapshots.get(tag) is Some(edit) &&
+      (entry.saved is None || edit.version > entry.saved.unwrap().version) {
+      entry.saved = Some(edit)
+      self.departing[key] = (tag, Some(edit))
+    }
+    if entry.saved is Some(edit) && edit.focused {
+      focused.push(key)
+    }
+  }
+  focused
+}
+
+///|
 fn EditorList::slide(
   self : EditorList,
   app : App,
@@ -473,6 +509,7 @@ fn EditorList::slide(
   let retained = self.rows
     .filter(row => row.bound.val.native_edit(snapshots.get(row.tag)).focused)
     .map(row => row.key)
+  retained.append(window.departing_focus(snapshots))
   guard window.select(app.height, app.scale, retained) is Some(items) else {
     return false
   }
@@ -490,6 +527,9 @@ fn EditorList::slide(
         let entry = window.index[i]
         row.refresh(entry.supply)
         let edit = row.resolve(snapshots.get(row.tag), app.base > 0)
+        if self.shown.contains(row.tag) {
+          window.departing[row.key] = (row.tag, row.shown)
+        }
         if edit.version > 0 ||
           edit.text != row.input ||
           edit.start != 0 ||

@@ -650,6 +650,7 @@ pub fn App::dispose(self : App, measure : &@layout.TextMeasurer) -> Bool {
       window.index.clear()
       window.widths.clear()
       window.positions.clear()
+      window.departing.clear()
       window.gaps.clear()
     }
     list.branch = None

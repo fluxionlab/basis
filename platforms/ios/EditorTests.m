@@ -7,6 +7,7 @@
 
 @interface FaultEditors : CounterController
 @property(nonatomic) BOOL reject;
+@property(nonatomic) BOOL rejectedHead;
 @property(nonatomic, copy) void (^duringApply)(void);
 @property(nonatomic) int calls, boxes, values;
 @end
@@ -14,6 +15,17 @@
 @implementation FaultEditors
 - (BOOL)applyEditors:(const EditorBatch *)batch {
     self.calls++;
+    if (self.reject && self.editors.scrollView) {
+        CGFloat scale = self.editors.traitCollection.displayScale;
+        self.rejectedHead = batch->correct_offset && batch->offset == 170 &&
+            !batch->reordered && batch->order.count == self.editors.subviews.count &&
+            batch->column.content_height == self.editors.contentSize.height + 50;
+        for (int i = 0; self.rejectedHead && i < batch->order.count; ++i) {
+            BasisEditorField *field = self.editors.subviews[i];
+            self.rejectedHead = field.tag == batch->order.rows[i].tag &&
+                lround(batch->changes[i].box.y * scale) == lround(field.frame.origin.y * scale) + 50 * scale;
+        }
+    }
     if (self.duringApply) self.duringApply();
     self.boxes += batch->column.changed;
     for (int i = 0; i < batch->order.count; i++) {
@@ -87,11 +99,39 @@
     [weak addObject:column];
     NSDictionary *prior = @{};
     NSUInteger reuse = 0;
-    BOOL editing = actions == w3_commit || actions == w3_cancel || actions == w3_refusal;
+    NSUInteger priorMounts = 0, priorRemovals = 0;
+    BOOL editing = actions == w4_head || actions == w3_commit || actions == w3_cancel || actions == w3_refusal;
     int tag = 0;
     uint32_t generation = 0;
     for (int step = 0; step < count; ++step) {
         int action = actions[step];
+        if (action == -15) {
+            BasisEditorField *old = column.subviews[1];
+            XCTAssertEqual(old.key, 2);
+            tag = (int)old.tag;
+            generation = old.generation;
+            NSArray *fields = column.subviews;
+            h = [self mount:h scale:override];
+            [self checkReleased:column fields:fields];
+            XCTAssertNil(scroll.delegate);
+            XCTAssertNil(scroll.superview);
+            XCTAssertNil(column.scrollView);
+            column = h.editors;
+            scroll = column.scrollView;
+            [weak addObject:h];
+            [weak addObject:column];
+            [weak addObject:scroll];
+            XCTAssertEqual(scroll.delegate, column);
+            XCTAssertNotEqual(h.generation, generation);
+            XCTAssertEqual(h.commits, 1);
+            XCTAssertNotEqual(column.subviews[1], old);
+            XCTAssertEqual(column.subviews[1].tag, tag);
+            prior = @{};
+            reuse = 0;
+            priorMounts = [h stat:EDITOR_MOUNTS] - column.subviews.count;
+            priorRemovals = [h stat:EDITOR_DISPOSALS];
+        }
+        h.reject = actions == w4_head && action == -101;
         WindowInput input = window_input(action);
         if (input.duplicate) XCTAssertTrue(basis_editor_fixture(h.instance, 109));
         if (input.duplicate && input.scroll >= 0 && !input.edit) {
@@ -102,7 +142,7 @@
         if (input.edit) {
             BasisEditorField *target = nil;
             for (BasisEditorField *field in column.subviews)
-                if (field.key == 2) target = field;
+                if (field.key == (action == -13 ? 3 : 2)) target = field;
             XCTAssertNotNil(target);
             if (input.edit == -4) {
                 tag = (int)target.tag;
@@ -119,27 +159,37 @@
         if (input.scroll >= 0 || input.scroll == -3) {
             scroll.contentOffset = CGPointMake(0, input.scroll == -3 ? scroll.contentSize.height - 120 : input.scroll/2.0);
             XCTAssertTrue(h.scheduled);
-        } else if (action == -2) {
+            if (action == -14) {
+                BasisEditorField *field = column.subviews[1];
+                XCTAssertEqual(field.key, 3);
+                XCTAssertEqual(field.tag, tag);
+                XCTAssertTrue(field.isFirstResponder);
+                [field insertText:@"新"];
+            }
+        } else if (action == -2 || action == -16) {
             EditorValue late = e3_samples[4];
             late.text[0] = 0x65e7;
-            if (editing) late.version = 99;
+            if (editing || action == -16) late.version = 99;
             XCTAssertFalse([h sendSnapshot:&late generation:generation tag:tag]);
+            if (action == -16) generation = h.generation;
         } else if (action <= -101) {
             XCTAssertTrue(basis_editor_fixture(h.instance, -action));
         } else {
-            XCTAssertEqual(input.scroll, -1);
+            XCTAssertTrue(input.scroll == -1 || action == -15);
         }
-        if (step) XCTAssertEqual([h flush], action != -109 && !input.duplicate);
-        if (input.duplicate) XCTAssertTrue(h.scheduled);
+        if (step && action != -15) XCTAssertEqual([h flush], action != -109 && !input.duplicate && !h.reject);
+        if (input.duplicate || h.reject) XCTAssertTrue(h.scheduled);
+        if (h.reject) XCTAssertTrue(h.rejectedHead);
+        XCTAssertEqual(h.commits, [h stat:BASIS_COMMITS]);
         [h.view layoutIfNeeded];
         [column layoutIfNeeded];
         if (actions == w2_width && action == -103)
             XCTAssertEqual(scroll.contentSize.width, 299, @"Off-screen shrink n=%d scale=%g", n, scale);
-        XCTAssertTrue(basis_editor_fixture(h.instance, 90));
+        XCTAssertTrue(basis_editor_fixture(h.instance, h.reject ? 91 : 90));
         XCTAssertLessThanOrEqual(h.calls, 1);
         XCTAssertEqual(column.subviews.count, [h stat:EDITOR_COUNT]);
-        XCTAssertEqual(column.mounts, [h stat:EDITOR_MOUNTS]);
-        XCTAssertEqual(column.removals, [h stat:EDITOR_DISPOSALS]);
+        XCTAssertEqual(priorMounts + column.mounts, [h stat:EDITOR_MOUNTS]);
+        XCTAssertEqual(priorRemovals + column.removals, [h stat:EDITOR_DISPOSALS]);
         XCTAssertEqual(column.superview, scroll);
         XCTAssertTrue(CGRectEqualToRect(scroll.frame, h.view.bounds));
         XCTAssertTrue(CGPointEqualToPoint(scroll.bounds.origin, scroll.contentOffset));
@@ -217,6 +267,10 @@
         scroll.contentOffset = CGPointMake(0, 48);
         XCTAssertTrue(h.scheduled);
     }
+    if (actions == w4_batch) {
+        XCTAssertTrue(basis_editor_fixture(h.instance, 127));
+        XCTAssertEqual([h stat:BASIS_PENDING], 1);
+    }
     [self close:h];
     XCTAssertNil(scroll.delegate);
     XCTAssertNil(scroll.superview);
@@ -269,6 +323,46 @@
     XCTAssertTrue(CGRectEqualToRect(box, CGRectMake(0, 96, 320, 48)));
     [self checkDetached:old];
     [self close:h];
+}
+
+- (void)testEditWhileMoveIsUnconfirmed {
+    for (int i = 0; i < ROWS(window_sizes); ++i) {
+        int n = window_sizes[i];
+        XCTAssertTrue(basis_editor_fixture(0, n));
+        FaultEditors *h = [self mount:nil scale:2];
+        EditorColumn *column = h.editors;
+        BasisEditorField *field = column.subviews[1];
+        NSInteger tag = field.tag;
+        XCTAssertTrue(basis_editor_fixture(h.instance, 128));
+        h.reject = YES;
+        XCTAssertFalse([h flush]);
+        XCTAssertEqual(h.commits, 1);
+        XCTAssertEqual([h stat:BASIS_NODES], 6);
+        XCTAssertEqual([h stat:EDITOR_COUNT], 4);
+        XCTAssertEqual(column.subviews.count, 4);
+        for (int j = 0; j < 4; ++j) {
+            BasisEditorField *shown = column.subviews[j];
+            XCTAssertEqual(shown.key, j + 1);
+            XCTAssertEqual([h stat:EDITOR_ROW + j*EDITOR_STRIDE], j ? j + 2 : 1);
+        }
+        h.reject = NO;
+        XCTAssertTrue([field becomeFirstResponder]);
+        [field insertText:@"新"];
+        XCTAssertTrue([h flush]);
+        XCTAssertTrue(basis_editor_fixture(h.instance, 90));
+        XCTAssertEqual(h.commits, 2);
+        XCTAssertEqual([h stat:BASIS_NODES], 7);
+        XCTAssertEqual(column.peak, 5);
+        XCTAssertEqual(column.allocations, 5);
+        XCTAssertEqual(column.subviews.count, 5);
+        XCTAssertEqual(column.subviews[4], field);
+        XCTAssertEqual(field.tag, tag);
+        XCTAssertEqual(field.frame.origin.y, n * 48.25 - 48.5);
+        XCTAssertTrue(field.isFirstResponder);
+        XCTAssertEqualObjects(field.text, @"新");
+        [self checkField:field host:h offset:EDITOR_ROW + 4*EDITOR_STRIDE];
+        [self close:h];
+    }
 }
 
 - (void)testPixelEdges {

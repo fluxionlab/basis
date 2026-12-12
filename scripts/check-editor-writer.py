@@ -22,7 +22,10 @@ def definitions(path, *names):
     source = Path(path).resolve()
     lines = source.read_text().splitlines()
     blocks = {}
-    for query in ide('peek-def', *names, '--loc', str(source)):
+    queries = ide('peek-def', *names, '--loc', str(source))
+    if len(names) == 1:
+        queries = [{'query': names[0], 'result': queries}]
+    for query in queries:
         definition, = query['result']
         if Path(definition['path']) != source:
             fail(definition)
@@ -39,7 +42,7 @@ def location(block, pattern):
     return f'{source}:{matches[0][0]}:{matches[0][1]}'
 
 
-def uses(symbol, other=None):
+def uses(symbol, *others):
     refs = ide('find-references', '--loc', symbol)
     if not refs:
         fail(symbol)
@@ -50,8 +53,9 @@ def uses(symbol, other=None):
         i = line(ref)
         path = Path(ref['path'])
         block = next((name for name, span in blocks.items() if path == source and i in span), None)
-        if other and path == other[0]:
-            block = next((name for name, span in other[2].items() if i in span), None)
+        for other in others:
+            if path == other[0]:
+                block = next((name for name, span in other[2].items() if i in span), None)
         results.append((block, path.read_text().splitlines()[i-1].strip()))
     return results
 
@@ -61,9 +65,10 @@ def uses(symbol, other=None):
 window = definitions('src/app/editor_window.mbt', 'EditorList::slide', 'IndexedEditor',
                      'EditorWindow::index_items', 'EditorWindow::edge', 'EditorWindow::select',
                      'EditorWindow::children', 'EditorWindow', 'EditorWindow::new',
-                     'EditorWindow::span_width', 'EditorWindow::style')
+                     'EditorWindow::span_width', 'EditorWindow::style', 'EditorWindow::departing_focus')
 source, lines, blocks = definitions('src/app/editor.mbt', 'EditorRow', 'EditorList::mount_row',
-                                    'EditorRow::resolve', 'EditorList::consume')
+                                    'EditorRow::resolve', 'EditorList::consume', 'EditorList::flush')
+editor = source, lines, blocks
 mount = 'EditorList::mount_row'
 field = location('EditorRow', r'  (value) : @delta\.Atom\[Editing\]')
 inner = location(mount, r'    let (value) = @delta\.atom\(rt, edit\)')
@@ -142,3 +147,26 @@ for symbol, allowed in sizes:
     if sorted(actual, key=str) != sorted(allowed, key=str):
         sys.exit(f'Unknown editor size use: {symbol} {actual}')
 print('Window size callback, supplied dimensions and both effective axes checked')
+
+# Unacknowledged departures can be reached only by confirmed control
+# callbacks. A second writer, a leaked alias or early release invalidates
+# the relation between this host and the sparse projection.
+departing = location('EditorWindow', r'  (departing) : .*')
+focus = 'EditorWindow::departing_focus'
+routes = [
+    ('EditorWindow::new', 'departing: {},'),
+    ('EditorList::slide', 'window.departing[row.key] = (row.tag, row.shown)'),
+    (focus, 'for key in self.departing.keys().to_array() {'),
+    (focus, 'self.departing.remove(key)'),
+    (focus, 'let (tag, _) = self.departing[key]'),
+    (focus, 'self.departing[key] = (tag, Some(edit))'),
+    (mount, 'let previous = window.departing.get(item.key)'),
+    (mount, 'window.departing.remove(item.key)'),
+    ('EditorList::consume', 'window.departing.get(item.key) is Some((old, _)) &&'),
+    ('EditorList::flush', 'window.departing.clear()'),
+    ('App::dispose', 'window.departing.clear()'),
+]
+actual = uses(departing, editor, definitions('src/app/app.mbt', 'App::dispose'))
+if sorted(actual, key=str) != sorted(routes, key=str):
+    sys.exit(f'Unknown departing editor use: {actual}')
+print('Confirmed control routing checked across window projection, acknowledgment and disposal')

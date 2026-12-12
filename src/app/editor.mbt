@@ -95,7 +95,14 @@ fn EditorList::mount_row(
     app.rt.try_create_child_scope(owner=self.parent) is Some(owner) else {
     return None
   }
-  let tag = self.mounts + 1
+  let returning = if self.window is Some(window) {
+    let previous = window.departing.get(item.key)
+    window.departing.remove(item.key)
+    previous
+  } else {
+    None
+  }
+  let tag = if returning is Some((tag, _)) { tag } else { self.mounts + 1 }
   let node = app.tree.create_node(owner~, style~, user_tag=tag.to_uint64())
   guard app.tree.is_alive(node) else {
     owner.dispose()
@@ -134,9 +141,9 @@ fn EditorList::mount_row(
   })
   let disposals = self.disposals
   owner.on_cleanup(() => disposals.val += 1)
-  self.mounts = tag
+  self.mounts += 1
   if self.window is Some(window) {
-    window.peak_rows = window.peak_rows.max(tag - self.disposals.val)
+    window.peak_rows = window.peak_rows.max(self.mounts - self.disposals.val)
     window.peak_nodes = window.peak_nodes.max(app.tree.node_count())
   }
   Some({
@@ -149,7 +156,11 @@ fn EditorList::mount_row(
     node,
     value,
     bound,
-    shown: None,
+    shown: if app.base > 0 && returning is Some((_, shown)) {
+      shown
+    } else {
+      None
+    },
   })
 }
 
@@ -256,7 +267,14 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
         Move(tag, to) =>
           for i in 0..<self.source.peek_length() {
             if self.source.peek_at(i) is Some(item) &&
-              self.rows.iter().any(r => r.key == item.key && r.tag == tag) &&
+              (
+                self.rows.iter().any(r => r.key == item.key && r.tag == tag) ||
+                (
+                  self.window is Some(window) &&
+                  window.departing.get(item.key) is Some((old, _)) &&
+                  old == tag
+                )
+              ) &&
               to < self.source.peek_length() {
               self.source.reposition(i, to)
               break
@@ -339,6 +357,7 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
   // A successful source projection already consumed the scroll in slide.
   if self.window is Some(window) &&
     (
+      !window.departing_focus(snapshots).is_empty() ||
       window.pending_scroll ||
       window.viewport != app.height ||
       window.scale != app.scale ||
@@ -752,6 +771,9 @@ fn EditorList::flush(
     }
   }
   self.confirmed = order
+  if self.window is Some(window) {
+    window.departing.clear()
+  }
   for command in commands {
     match command {
       Box(tag, box) => {

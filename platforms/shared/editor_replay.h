@@ -16,6 +16,8 @@ static inline WindowInput window_input(int action) {
     case -10: return (WindowInput){1, -6, -1};
     case -11: return (WindowInput){1, 0, 965};
     case -12: return (WindowInput){1, -4, 965};
+    case -13: return (WindowInput){0, -4, -1};
+    case -14: return (WindowInput){0, 0, 122};
     default:
         if (action <= -4 && action >= -8) return (WindowInput){0, action, -1};
         return (WindowInput){0, 0, action};

@@ -362,11 +362,16 @@ let w2 : Array[Int32] = [
 ]
 
 ///|
-/// W4 structural prefixes, without the host failure or handover.
-let w4_head : Array[Int32] = [-1, 240, -101]
+/// Focus key 3 (-13), refuse the head insertion, then deliver an actual
+/// scroll to 61 followed by 新 from the confirmed key 3 in one tick (-14).
+let w4_head : Array[Int32] = [-1, 240, -13, -101, -14, -1]
 
 ///|
-let w4_batch : Array[Int32] = [-1, 122, -108, -109, -110, -111, -112]
+/// Replace the host (-15), replay its predecessor's stale input (-16),
+/// clear, and replay the removed control (-2). Queue key 1 before close.
+let w4_batch : Array[Int32] = [
+  -1, 122, -108, -109, -110, -111, -15, -16, -112, -2,
+]
 
 ///|
 /// WL-C4-01. W2 through the off-screen shrink, then widen, create a

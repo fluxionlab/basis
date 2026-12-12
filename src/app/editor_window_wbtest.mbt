@@ -18,11 +18,14 @@ test "window layout, scrolling, structure, size refresh and incarnation turnover
 
 ///|
 fn replay_window(name : String, journey : Array[Int32]) -> Unit raise {
-  let editing = name == "W3Commit" || name == "W3Cancel" || name == "W3Refusal"
+  let editing = name == "W4Head" ||
+    name == "W3Commit" ||
+    name == "W3Cancel" ||
+    name == "W3Refusal"
   for n in window_sizes {
     let mode = if name == "W2Width" { -n } else { n }
     let app = mount(rt => editor_fixture_root(rt, mode), 17, 320, 120, 2).unwrap()
-    let host = Memory::new(app, (_, _) => abort("unexpected shaping"))
+    let mut host = Memory::new(app, (_, _) => abort("unexpected shaping"))
     let list = app.editors.unwrap()
     let window = list.window.unwrap()
     let mut old = 0
@@ -31,6 +34,15 @@ fn replay_window(name : String, journey : Array[Int32]) -> Unit raise {
     let commands = Ref(0)
     let rejected = Ref(0)
     for step, action in journey {
+      let reject = name == "W4Head" && action == -101
+      if action == -15 {
+        let previous = host
+        let target = previous.editor_at(1).unwrap()
+        assert_eq(target.key, 2)
+        old = target.tag
+        host = previous.reconnect(18, 320, 120, 2).unwrap()
+        assert_true(previous.is_drained() && previous.editors.is_empty())
+      }
       let reads = window.width_reads
       let updates = window.width_updates
       let before = host.editors.copy()
@@ -40,6 +52,8 @@ fn replay_window(name : String, journey : Array[Int32]) -> Unit raise {
         assert_true(editor_fixture_action(app, 109))
       }
       let input = match action {
+        -14 => 122
+        -13 => -4
         -9 => -8
         -10 => -6
         -11 | -12 => 965
@@ -77,6 +91,30 @@ fn replay_window(name : String, journey : Array[Int32]) -> Unit raise {
         invalid = invalid | (1 << op)
         assert_true(host.edit(event))
         events = events | (1 << op)
+        if action == -14 {
+          let row = host.editors[old]
+          assert_true(row.key == 3 && row.edit.focused)
+          let next = {
+            ..b_snapshot(4),
+            version: row.edit.version + 1,
+            text: "新",
+          }
+          assert_true(host.edit(Snapshot(old, next)))
+        }
+      } else if action == -16 {
+        let current = host.editor_at(1).unwrap()
+        assert_true(
+          current.key == 2 && current.tag == old && current.edit.text == "甲",
+        )
+        let late = EditorEvent::Snapshot(old, {
+          ..b_snapshot(4),
+          version: 99,
+          text: "旧",
+        })
+        assert_false(app.enqueue(late.encode(17, app.sequence + 1)))
+        assert_false(
+          app.enqueue(EditorEvent::Scroll(0).encode(17, app.sequence + 1)),
+        )
       } else if action == -2 {
         assert_true(old > 0)
         assert_false(
@@ -93,9 +131,10 @@ fn replay_window(name : String, journey : Array[Int32]) -> Unit raise {
           ),
         )
       } else if input <= -4 && input >= -8 {
-        let row = list.rows.iter().find_first(r => r.key == 2).unwrap()
+        let key = if action == -13 { 3 } else { 2 }
+        let row = list.rows.iter().find_first(r => r.key == key).unwrap()
         let previous = host.editors[row.tag].edit
-        if action == -4 {
+        if input == -4 {
           old = row.tag
         }
         let next = match input {
@@ -117,7 +156,7 @@ fn replay_window(name : String, journey : Array[Int32]) -> Unit raise {
       } else if action <= -101 {
         assert_true(editor_fixture_action(app, -action))
       } else {
-        assert_eq(action, -1)
+        assert_true(action == -1 || action == -15)
       }
       let calls = Ref(0)
       let accepted = app.flush(host, bytes => {
@@ -147,9 +186,17 @@ fn replay_window(name : String, journey : Array[Int32]) -> Unit raise {
           rejected.val = rejected.val | (1 << op)
           pos += word(bytes, pos + 4)
         }
-        host.apply(bytes)
+        if reject &&
+          (word(bytes, pos - 24) != 4 || number(bytes, pos - 8) != 170) {
+          abort("missing rejected anchor correction")
+        }
+        host.apply(bytes, accept=() => !reject)
       })
-      assert_eq(accepted, action != -109 && !refused)
+      assert_eq(accepted, action != -109 && !refused && !reject)
+      assert_eq(host.base, app.base)
+      if action == -15 {
+        assert_eq(host.base, 1)
+      }
       assert_true(calls.val <= 1)
       let levels = window.widths.length()
       assert_true(
@@ -164,6 +211,7 @@ fn replay_window(name : String, journey : Array[Int32]) -> Unit raise {
         assert_eq(host.column.unwrap().content.width(), 299.0)
       }
       if editing &&
+        name != "W4Head" &&
         name != "W3Refusal" &&
         (step == 3 || step == 4 || step == 12) {
         assert_true(host.editors.contains(old))
@@ -173,12 +221,12 @@ fn replay_window(name : String, journey : Array[Int32]) -> Unit raise {
         assert_eq(app.stat(40), 11)
         assert_eq(host.editors.contains(old), step == 5 || step == 18)
       }
-      assert_true(editor_fixture_action(app, 90))
+      assert_true(editor_fixture_action(app, if reject { 91 } else { 90 }))
       if step == 0 {
         old = host.editor_at(0).unwrap().tag
       }
       let offset = host.editor_offset().unwrap()
-      assert_eq(offset, window.offset)
+      assert_eq(offset, window.reported)
       let root = host.column.unwrap()
       assert_true(root.rect == @layout.Rect::new(0, 0, 320, 120))
       let rows = []
@@ -206,7 +254,7 @@ fn replay_window(name : String, journey : Array[Int32]) -> Unit raise {
             ":\{unit}"
           }
         }
-        assert_true(list.frames[row.tag].rect == view.rect())
+        assert_true(list.shown[row.tag].rect == view.rect())
         if before.get(view.tag) is Some(control) {
           assert_true(physical_equal(control, view))
           assert_true(prior.iter().any(r => physical_equal(r, row)))
@@ -232,6 +280,10 @@ fn replay_window(name : String, journey : Array[Int32]) -> Unit raise {
       println(
         "\{name} n=\{n} step=\{step} action=\{action} offset=\{offset*2} content=\{root.content.width()*2},\{root.content.height()*2} rows=\{rows.join("/")} work=\{calls.val},\{host.measured},\{host.editor_layouts},\{host.editor_writes},\{created},\{recycled},\{reuse},\{peak} stats=\{stats}",
       )
+    }
+    if name == "W4Batch" {
+      assert_true(editor_fixture_action(app, 127))
+      assert_eq(app.stat(15), 1)
     }
     assert_true(host.close() && host.is_drained())
     assert_true(

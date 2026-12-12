@@ -39,7 +39,17 @@ static void no_release(void *context, int32_t id) {
 static int apply(void *context, const EditorBatch *batch) {
     Window *w = context;
     assert(batch->order.count >= 0 && batch->order.count <= EDITOR_ROWS);
-    if (w->reject) return 0;
+    if (w->reject) {
+        if (w->host.windowed && !batch->reordered) {
+            assert(batch->correct_offset && batch->offset == 170 && w->offset == 120);
+            assert(!batch->reordered && batch->column.content_height == w->column.content_height + 50);
+            for (int i = 0; i < w->live; ++i) {
+                assert(batch->order.rows[i].tag == w->order[i]->id.tag);
+                assert(batch->changes[i].box.y == w->order[i]->box.y + 50);
+            }
+        }
+        return 0;
+    }
     if (batch->column.changed) {
         w->column = batch->column;
         ++w->layouts;
@@ -523,27 +533,41 @@ static void invalid_input(void) {
 }
 
 static void window_replay(int n, const char *name, const int *actions, size_t count) {
-    Window w = {0};
-    BasisHost *h = &w.host;
-    prepare_window(&w);
+    Window initial = {0}, next = {0}, *w = &initial;
+    BasisHost *h = &w->host;
+    prepare_window(w);
+    uint32_t previous = 0;
     assert(basis_editor_fixture(0, actions == w2_width ? -n : n));
     assert(basis_open(h, 320, 120, 2));
     assert(!editor_scroll(h, h->generation, 0));
-    int old = 0, editing = actions == w3_commit || actions == w3_cancel || actions == w3_refusal;
+    int old = 0, editing = actions == w4_head || actions == w3_commit || actions == w3_cancel || actions == w3_refusal;
     for (size_t step = 0; step < count; ++step) {
         int action = actions[step];
-        int reused = w.reused;
-        w.calls = 0;
+        if (action == -15) {
+            previous = h->generation;
+            assert(w->order[1]->id.key == 2);
+            old = w->order[1]->id.tag;
+            prepare_window(&next);
+            assert(basis_replace(h, &next.host, 320, 120, 2));
+            assert(!editor_scroll(h, previous, 0));
+            release_controls(w);
+            w = &next;
+            h = &w->host;
+            assert(!h->base && h->generation != previous);
+        }
+        w->reject = actions == w4_head && action == -101;
+        int reused = w->reused;
+        w->calls = 0;
         WindowInput input = window_input(action);
         if (input.duplicate) assert(basis_editor_fixture(h->instance, 109));
         if (input.duplicate && input.scroll >= 0 && !input.edit) {
-            assert(w.order[1]->id.key == 2);
-            old = w.order[1]->id.tag;
+            assert(w->order[1]->id.key == 2);
+            old = w->order[1]->id.tag;
         }
         if (input.edit) {
             Control *row = NULL;
-            for (int i = 0; i < w.live; ++i)
-                if (w.order[i]->id.key == 2) row = w.order[i];
+            for (int i = 0; i < w->live; ++i)
+                if (w->order[i]->id.key == (action == -13 ? 3 : 2)) row = w->order[i];
             assert(row);
             if (input.edit == -4) old = row->id.tag;
             EditorValue v = row->value;
@@ -556,40 +580,54 @@ static void window_replay(int n, const char *name, const int *actions, size_t co
             EditorValue bad = v;
             bad.end = -1;
             assert(!editor_send(h, h->generation, tag, EDITOR_SNAPSHOT, &bad, 0));
-            w.invalid |= 1u << EDITOR_SNAPSHOT;
+            w->invalid |= 1u << EDITOR_SNAPSHOT;
             row->value = v;
             assert(editor_send(h, h->generation, tag, EDITOR_SNAPSHOT, &v, 0));
-            w.events |= 1u << EDITOR_SNAPSHOT;
+            w->events |= 1u << EDITOR_SNAPSHOT;
         }
         if (input.scroll >= 0 || input.scroll == -3) {
             assert(!editor_scroll(h, h->generation - 1, 0));
             assert(!editor_scroll(h, h->generation, -1));
             assert(!editor_scroll(h, h->generation, NAN));
             assert(!editor_scroll(h, h->generation, INFINITY));
-            w.invalid |= 1u << EDITOR_SCROLL;
-            w.offset = input.scroll == -3 ? w.column.content_height - 120 : input.scroll / 2.0;
-            assert(editor_scroll(h, h->generation, w.offset));
-            w.events |= 1u << EDITOR_SCROLL;
-        } else if (action == -2) {
+            w->invalid |= 1u << EDITOR_SCROLL;
+            w->offset = input.scroll == -3 ? w->column.content_height - 120 : input.scroll / 2.0;
+            assert(editor_scroll(h, h->generation, w->offset));
+            w->events |= 1u << EDITOR_SCROLL;
+            if (action == -14) {
+                Control *row = w->order[1];
+                assert(row->id.key == 3 && row->id.tag == old && row->value.focused);
+                row->value = snapshot(4);
+                row->value.version = 2;
+                row->value.text[0] = 0x65b0;
+                assert(editor_send(h, h->generation, old, EDITOR_SNAPSHOT, &row->value, 0));
+            }
+        } else if (action == -16 || action == -2) {
             EditorValue late = snapshot(4);
             late.text[0] = 0x65e7;
-            if (editing) late.version = 99;
-            assert(old && !editor_send(h, h->generation, old, EDITOR_SNAPSHOT, &late, 0));
+            if (editing || action == -16) late.version = 99;
+            if (action == -16) {
+                assert(w->order[1]->id.tag == old && w->order[1]->id.key == 2);
+                assert(!editor_scroll(h, previous, 0));
+            }
+            assert(old && !editor_send(h, action == -16 ? previous : h->generation,
+                                       old, EDITOR_SNAPSHOT, &late, 0));
         } else if (action <= -101) {
             assert(basis_editor_fixture(h->instance, -action));
-        } else assert(input.scroll == -1);
-        assert(basis_tick(h) == (action != -109 && !input.duplicate) && w.calls <= 1 && h->windowed);
+        } else assert(input.scroll == -1 || action == -15);
+        assert(basis_tick(h) == (action != -109 && !input.duplicate && !w->reject) && w->calls <= 1 && h->windowed);
+        assert((int)h->base == basis_stat(h->instance, BASIS_COMMITS));
         if (actions == w2_width && action == -103) {
-            assert(w.column.content_width == 299);
+            assert(w->column.content_width == 299);
         }
-        assert(basis_editor_fixture(h->instance, 90));
-        assert(w.live == h->editors.count && w.live == basis_stat(h->instance, EDITOR_COUNT));
-        assert(w.column.x == 0 && w.column.y == 0 && w.column.width == 320 && w.column.height == 120);
-        if (!step) old = w.order[0]->id.tag;
+        assert(basis_editor_fixture(h->instance, w->reject ? 91 : 90));
+        assert(w->live == h->editors.count && w->live == basis_stat(h->instance, EDITOR_COUNT));
+        assert(w->column.x == 0 && w->column.y == 0 && w->column.width == 320 && w->column.height == 120);
+        if (!step) old = w->order[0]->id.tag;
         printf("%s n=%d step=%zu action=%d offset=%.17g content=%.17g,%.17g rows=",
-               name, n, step, action, w.offset*2, w.column.content_width*2, w.column.content_height*2);
-        for (int i = 0; i < w.live; ++i) {
-            Control *c = w.order[i];
+               name, n, step, action, w->offset*2, w->column.content_width*2, w->column.content_height*2);
+        for (int i = 0; i < w->live; ++i) {
+            Control *c = w->order[i];
             check_control(h, c, EDITOR_ROW + i*EDITOR_STRIDE);
             assert(c->id.key == h->editors.rows[i].key && c->id.tag == h->editors.rows[i].tag);
             EditorValue v = c->value;
@@ -598,23 +636,59 @@ static void window_replay(int n, const char *name, const int *actions, size_t co
                        !v.end && v.marked_start == -1 && v.marked_end == -1);
             assert(c->box.x == 0);
             printf("%s%d:%d:%.17g:%.17g:%.17g:%.17g", i ? "/" : "", c->id.key, c->id.tag,
-                   c->box.y*2, c->box.height*2, c->box.width*2, (c->box.y-w.offset)*2);
+                   c->box.y*2, c->box.height*2, c->box.width*2, (c->box.y-w->offset)*2);
             if (editing) {
                 printf(":%d:%d:%d:%d:%d:%d:", v.version, v.start, v.end, v.marked_start, v.marked_end, v.focused);
                 for (int j = 0; j < v.units; ++j) printf("%s%d", j ? "," : "", v.text[j]);
             } else if (actions != w1) printf(":%d", v.units ? v.text[0] : 0);
         }
-        printf(" work=%d,%d,%d,%d,%d,%d,%d,%d stats=", w.calls, w.measured, w.layouts,
-               w.updates, w.created, w.reused, w.reused-reused, w.peak);
+        printf(" work=%d,%d,%d,%d,%d,%d,%d,%d stats=", w->calls, w->measured, w->layouts,
+               w->updates, w->created, w->reused, w->reused-reused, w->peak);
         for (int i = 0; i < EDITOR_WINDOW_STATS; ++i)
             printf("%s%d", i ? "," : "", basis_stat(h->instance, i));
         puts("");
     }
+    if (actions == w4_batch) {
+        assert(basis_editor_fixture(h->instance, 127));
+        assert(basis_stat(h->instance, BASIS_PENDING) == 1);
+    }
     assert(basis_close(h) && !h->windowed && !h->editors.count && !h->generation);
     assert(!editor_scroll(h, 0, 0) && basis_stat(h->instance, BASIS_SCOPES) == -1);
-    release_controls(&w);
+    release_controls(w);
     printf("%sClose n=%d events=%u invalid=%u commands=%u rejected=%u clean=1\n",
-           name, n, w.events, w.invalid, w.commands, w.rejected);
+           name, n, initial.events | next.events, initial.invalid | next.invalid,
+           initial.commands | next.commands, initial.rejected | next.rejected);
+}
+
+// While the candidate has 1,3,4,5, key 2 is still a valid event source
+// on the old screen. Its actual control follows it into the retained set.
+static void rejected_move(int n) {
+    Window w = {0};
+    prepare_window(&w);
+    BasisHost *h = &w.host;
+    assert(basis_editor_fixture(0, n) && basis_open(h, 320, 120, 2) && basis_tick(h));
+    Control *view = w.order[1];
+    int tag = view->id.tag;
+    assert(view->id.key == 2 && basis_editor_fixture(h->instance, 128));
+    w.reject = 1;
+    assert(!basis_tick(h) && h->base == 1 && w.live == 4 && w.order[1] == view);
+    assert(basis_stat(h->instance, BASIS_NODES) == 6 && basis_stat(h->instance, EDITOR_COUNT) == 4);
+    for (int i = 0; i < 4; ++i) {
+        assert(w.order[i]->id.key == i + 1);
+        assert(basis_stat(h->instance, EDITOR_ROW + i*EDITOR_STRIDE) == (i ? i + 2 : 1));
+    }
+    w.reject = 0;
+    view->value = snapshot(4);
+    view->value.version = 1;
+    view->value.text[0] = 0x65b0;
+    assert(editor_send(h, h->generation, tag, EDITOR_SNAPSHOT, &view->value, 0));
+    assert(basis_tick(h) && basis_editor_fixture(h->instance, 90));
+    assert(h->base == 2 && w.live == 5 && w.peak == 5 && w.created == 5);
+    assert(w.order[4] == view && view->id.tag == tag && view->box.y == n * 48.25 - 48.5);
+    assert(view->value.focused && view->value.units == 1 && view->value.text[0] == 0x65b0);
+    check_control(h, view, EDITOR_ROW + 4*EDITOR_STRIDE);
+    assert(basis_stat(h->instance, BASIS_NODES) == 7 && basis_close(h));
+    release_controls(&w);
 }
 
 static void window_bounds(void) {
@@ -692,6 +766,7 @@ int main(void) {
         window_replay(n, "W3Refusal", w3_refusal, sizeof w3_refusal / sizeof *w3_refusal);
         window_replay(n, "W4Head", w4_head, sizeof w4_head / sizeof *w4_head);
         window_replay(n, "W4Batch", w4_batch, sizeof w4_batch / sizeof *w4_batch);
+        rejected_move(n);
         mismatches += pixel_edges(window_sizes[i]);
     }
     if (mismatches) fprintf(stderr, "unexpected editor sets at viewport boundary: %d\n", mismatches);

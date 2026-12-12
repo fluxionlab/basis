@@ -324,8 +324,8 @@ def check_window(log, native, ios_scale=None):
         'W3Cancel': [-1, -4, -5, 965, -123, 0, -7, -8, 965, -2, 0, -4, 965, -124, -125, -2, 0],
         'W3Refusal': [-1, -4, -5, 965, -10, -1, -126, -9, -1, -2, -126, 0,
                       -11, -1, -2, -126, 0, -12, -1, -126, 0],
-        'W4Head': [-1, 240, -101],
-        'W4Batch': [-1, 122, -108, -109, -110, -111, -112],
+        'W4Head': [-1, 240, -13, -101, -14, -1],
+        'W4Batch': [-1, 122, -108, -109, -110, -111, -15, -16, -112, -2],
     }
     sizes = (32, 1000, 10000)
     if len(records) != len(sizes)*sum(len(actions)+1 for actions in traces.values()):
@@ -355,7 +355,8 @@ def window_reference(name, actions, n, records, native, ios_scale):
     def breadth(k):
         return half_pixels(2 * widths.get(k, 320))
 
-    editing = name in ('W3Commit', 'W3Cancel', 'W3Refusal')
+    editing = name in ('W3Commit', 'W3Cancel', 'W3Refusal', 'W4Head')
+    target = 3 if name == 'W4Head' else 2
     revision = edits = decisions_before = 0
     focused = False
     text = ''
@@ -363,7 +364,7 @@ def window_reference(name, actions, n, records, native, ios_scale):
     def detail(key):
         if not editing:
             return '' if name == 'W1' else f':{chars.get(key, 0)}'
-        if key != 2:
+        if key != target:
             return ':0:0:0:-1:-1:0:'
         mark = '0:2' if text == 'ni' else '-1:-1'
         units = ','.join(str(ord(c)) for c in text)
@@ -376,6 +377,10 @@ def window_reference(name, actions, n, records, native, ios_scale):
     old_total = old_width = None
     if name == 'W2Width':
         widths = {k: 299 for k in range(1, n+2) if k != n}
+    # An attempted solve can differ from the confirmed display. Keep
+    # separate counters for logical work and this generation's controls.
+    host_boxes = host_writes = host_peak = scroll_base = 0
+    old_allocations = old_reuse = old_layouts = old_measures = 0
     width_reads = width_updates = 0
     layouts = measures = writes = corrections = solves = 0
     offset = inputs = mounts = boxes = commits = commands = size = hits = misses = 0
@@ -387,23 +392,34 @@ def window_reference(name, actions, n, records, native, ios_scale):
         if not line.startswith(f'{name} n={n} step={step} action={action} '):
             fail(f'unknown window record {line!r}', True)
         reported = offset
+        reject = name == 'W4Head' and action == -101
+        reconnect = action == -15
+        if reconnect:
+            old_allocations += allocated
+            old_reuse += recycled
+            old_layouts += layouts
+            old_measures += measures
+            commits = allocated = recycled = host_boxes = host_writes = host_peak = 0
+            layouts = measures = corrections = 0
+            scroll_base = inputs-edits
+            reported = 0
         conflict = action in (-9, -10, -11, -12)
-        pending = action in (-9, -11, -12)
+        pending = reject or action in (-9, -11, -12)
         retry = action == -1 and step > 0 and actions[step-1] in (-9, -11, -12)
         if conflict:
             batches += 1
             sets += 1
             indexed += 1
             refused += 1
-        snapshot = action in (-4, -5, -6, -7, -8, -9, -10, -12)
+        snapshot = action in (-4, -5, -6, -7, -8, -9, -10, -12, -13, -14)
         if snapshot:
             revision += 1
             edits += 1
             inputs += 1
             focused = action not in (-8, -9)
-            text = {-5: 'ni', -6: '你', -7: '', -10: '你'}.get(action, text)
-        if action in (-11, -12):
-            offset = reported = snap(965)
+            text = {-5: 'ni', -6: '你', -7: '', -10: '你', -14: '新'}.get(action, text)
+        if action in (-11, -12, -14):
+            offset = reported = snap(122 if action == -14 else 965)
             inputs += 1
         elif action >= 0 or action == -3:
             offset = reported = snap(action) if action >= 0 else old_total - 120*scale
@@ -523,7 +539,7 @@ def window_reference(name, actions, n, records, native, ios_scale):
         else:
             first = visible[0] if visible else 0
             start, limit = max(first-1, 0), min(visible[-1]+2, len(data)) if visible else 0
-            ranks = sorted(set(range(start, limit)) | ({data.index(2)} if focused else set()))
+            ranks = sorted(set(range(start, limit)) | ({data.index(target)} if focused else set()))
         keys = [data[i] for i in ranks]
         # Width is a cross-axis maximum, not the viewport. The reference
         # scans all rows even though the production solve is sparse.
@@ -539,12 +555,16 @@ def window_reference(name, actions, n, records, native, ios_scale):
             mounts += 1
             tags[k] = mounts
         rebound = min(len(new), len(set(old)-set(keys)))
-        allocated += len(new)-rebound
+        host_peak = max(host_peak, live)
+        allocated += live if reconnect else len(new)-rebound
         recycled += rebound
         style = {k: (half_pixels(heights[k]), breadth(k)) for k in keys}
         rect = {k: (edges[i], edges[i+1]-edges[i], (breadth(k)+1)//2)
                 for i, k in zip(ranks, keys)}
-        if style != old_style or gaps != old_gaps or old != keys:
+        if reconnect:
+            # Same tree, clean layout cache, new frame baseline.
+            solves += 1
+        elif style != old_style or gaps != old_gaps or old != keys:
             solves += 1
             cached = sum(old_style.get(k) == style[k] for k in keys)
             cached += sum(x == y for x, y in zip(gaps, old_gaps))
@@ -553,18 +573,30 @@ def window_reference(name, actions, n, records, native, ios_scale):
         changed = (edges[-1] != old_total or width != old_width) + sum(old_rect.get(k) != rect[k] for k in keys)
         values = [k for k in keys if k in new or chars.get(k) != old_chars.get(k)]
         correction = offset != reported
-        order = old != keys
+        order = reconnect or old != keys
+        if reconnect:
+            changed, values = 1+live, keys
         count = changed + len(values) + order + (correction or step == 0)
         called = int(count != 0)
         if called:
-            commits += 1
             commands += count
-            boxes += changed
-            writes += len(values)
+            if not reject:
+                commits += 1
+                boxes += changed
+                host_boxes += changed
+                host_writes += len(values)
+                if not reconnect:
+                    writes += len(values)
             size += 32 + order*(8+8*live) + changed*64 + (correction or step == 0)*24
-            size += sum(48 if k in chars or (k == 2 and text) else 40 for k in values)
-        old, old_gaps, old_style, old_rect, old_chars = keys, gaps, style, rect, chars.copy()
-        old_total, old_width = edges[-1], width
+            size += sum(48 if k in chars or (k == target and text) else 40 for k in values)
+        old_gaps, old_style = gaps, style
+        if reject:
+            if keys != old or offset != 170*scale or reported != 120*scale:
+                fail('unexpected rejected W4 candidate', True)
+        else:
+            old, old_rect, old_chars = keys, rect, chars.copy()
+            old_total, old_width = edges[-1], width
+        display = reported if reject else offset
         if ios_scale:
             counters = re.fullmatch(r'(.+) native=(\d+),(\d+),(\d+),(\d+),(\d+),(\d+)', line)
             if not counters:
@@ -574,12 +606,12 @@ def window_reference(name, actions, n, records, native, ios_scale):
             # update, including the visible and off-window tail changes.
             # Clearing content clamps UIScrollView to zero as soon as its
             # size changes. The wire command is present but no setter runs.
-            explicit = correction and bool(data)
+            explicit = not reject and correction and bool(data)
             decision_delta = decisions - decisions_before
             if (current < max(layouts, allocated) or measured < measures or snapshots != edits
-                    or (decision_delta < 1 if action in (-5, -6, -7, -10) else decision_delta != 0)
+                    or (decision_delta < 1 if action in (-5, -6, -7, -10, -14) else decision_delta != 0)
                     or ((editing or action <= -101) and measured != measures)
-                    or scrolls != inputs-edits or corrected != corrections + explicit
+                    or scrolls != inputs-edits-scroll_base or corrected != corrections + explicit
                     or (not called and not snapshot and (current != layouts or measured != measures))):
                 fail(f'unexpected UIKit work {line!r}')
             layouts, measures, corrections, decisions_before = current, measured, corrected, decisions
@@ -605,7 +637,7 @@ def window_reference(name, actions, n, records, native, ios_scale):
         for power in range(1, levels+1):
             block = 1 << power
             width_updates += (b + block - 1)//block - a//block
-        if step == 0 or retry or (not snapshot and not conflict and action not in (-1, -2, -109)):
+        if step == 0 or retry or action >= 0 or action in (-3, -14) or (action <= -101 and action != -109):
             projected += live
             if not len(gaps) <= counters[41]-width_reads <= 2*(levels+1)*len(gaps):
                 fail(f'width lookup outside logarithmic bound {line!r}')
@@ -618,11 +650,11 @@ def window_reference(name, actions, n, records, native, ios_scale):
                  mounts, batches, reorders, 1, live, 0, int(pending), splices, sets, replaces, clears,
                  refused, mounts-live, int(not live), 1+live, 1+live, 0, indexed, probes,
                  projected, peak, peak_nodes, len(gaps), data[first] if data else 0, width_reads, width_updates]
-        rows = '/'.join(f'{k}:{tags[k]}:{y}:{h}:{w}:{y-offset}{detail(k)}'
-                        for k, (y, h, w) in rect.items())
-        work = [called, 0, boxes, writes, allocated, recycled, rebound, peak]
-        expected = (f'{name} n={n} step={step} action={action} offset={offset} '
-                    f'content={width},{edges[-1]} rows={rows} work=' +
+        rows = '/'.join(f'{k}:{tags[k]}:{y}:{h}:{w}:{y-display}{detail(k)}'
+                        for k, (y, h, w) in old_rect.items())
+        work = [called, 0, host_boxes, host_writes, allocated, recycled, rebound, host_peak]
+        expected = (f'{name} n={n} step={step} action={action} offset={display} '
+                    f'content={old_width},{old_total} rows={rows} work=' +
                     ','.join(map(str, work)) + ' stats=' + ','.join(map(str, stats)))
         if line != expected:
             fail(f'unexpected {name} record {line!r}, expected {expected!r}')
@@ -635,9 +667,9 @@ def window_reference(name, actions, n, records, native, ios_scale):
     if records[-1] != close:
         fail(f'missing {name} teardown or wire coverage n={n}')
     if ios_scale:
-        print(f'UIKit {name} n={n} scale={scale} layouts={layouts} measures={measures} scrolls={inputs-edits} snapshots={edits}')
+        print(f'UIKit {name} n={n} scale={scale} layouts={layouts+old_layouts} measures={measures+old_measures} scrolls={inputs-edits} snapshots={edits}')
     print(f'K1/K2 {name} n={n} passed={len(actions)} failed=0 unknown=0 peak={peak} nodes={peak_nodes} '
-          f'allocations={allocated} recycled={recycled} probes={probes} projected={projected} indexed={indexed} '
+          f'allocations={allocated+old_allocations} recycled={recycled+old_reuse} probes={probes} projected={projected} indexed={indexed} '
           f'widthReads={width_reads} widthUpdates={width_updates}')
 
 

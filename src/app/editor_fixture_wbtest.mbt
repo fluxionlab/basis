@@ -90,7 +90,13 @@ fn editor_fixture_action(app : App, action : Int32) -> Bool {
   let e : EditorItem = { key: 69, text: "E", }
   let z : EditorItem = { key: 90, text: "Z", }
   match action {
-    90 => return check_window_layout(app, list)
+    90 | 91 => return check_window_layout(app, list, action == 91)
+    128 => items.reposition(1, items.peek_length() - 1)
+    127 => {
+      guard items.peek_length() == 0 else { return false }
+      items.push({ key: 1, text: "", })
+      return app.scheduler.pending_count() == 1 && list.rows.is_empty()
+    }
     101..<=126 => {
       let fixture = window_fixture(list)
       let n = fixture.count
@@ -304,16 +310,35 @@ fn editor_fixture_action(app : App, action : Int32) -> Bool {
 ///|
 /// Inspect the authoritative committed layout and both sides of the frame
 /// mapping inside either replay. A separate full tree is a small-list oracle.
-fn check_window_layout(app : App, list : EditorList) -> Bool {
+fn check_window_layout(app : App, list : EditorList, reject : Bool) -> Bool {
   let window = list.window.unwrap()
   let tree = app.tree
   let root = app.nodes[0]
   let children = tree.children(root)
   guard children.length() == window.gaps.length() + list.rows.length() &&
     tree.node_count() == 1 + children.length() &&
-    list.frames == list.shown &&
+    window.departing.is_empty() &&
     list.confirmed == list.order() &&
     list.source.peek_length() == window.index.length() else {
+    return false
+  }
+  // W4Head keeps exactly the same keys in the candidate and the display.
+  // The candidate tree moved by 50 while the acknowledged boxes did not.
+  if reject {
+    guard list.retry &&
+      window.reported == 120 &&
+      window.offset == 170 &&
+      list.frames.length() == list.shown.length() &&
+      list.frames[0].content.height() == list.shown[0].content.height() + 50 else {
+      return false
+    }
+    for row in list.rows {
+      guard (list.frames[row.tag].rect.y() * app.scale).round() ==
+        (list.shown[row.tag].rect.y() * app.scale).round() + 50 * app.scale else {
+        return false
+      }
+    }
+  } else if list.frames != list.shown {
     return false
   }
   for gap in window.gaps {

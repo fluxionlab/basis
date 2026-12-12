@@ -194,6 +194,24 @@ expect_failure 'window replace lost identity' 1 'unexpected W4Batch record' \
 sed '/^W4Head n=32 step=2 /d' observed.txt > incomplete.txt
 expect_failure 'window missing head frame' 1 'missing or extra window records' \
     python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^W4Head n=32 step=3 /s/,1304,2,/,1304,3,/' observed.txt > incomplete.txt
+expect_failure 'window advanced unconfirmed base' 1 'unexpected W4Head record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^W4Head n=1000 step=4 /s/offset=122 /offset=340 /' observed.txt > incomplete.txt
+expect_failure 'window stale anchor over newer scroll' 1 'unexpected W4Head record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^W4Head n=10000 step=5 /s/work=0,/work=1,/' ../hosts/editor/roundtrip.txt > incomplete.txt
+expect_failure 'C11 idle retry submitted twice' 1 'unexpected W4Head record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^W4Batch n=1000 step=7 /s/:30002/:26087/' ../hosts/editor/roundtrip.txt > incomplete.txt
+expect_failure 'C11 old generation write' 1 'unexpected W4Batch record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^W4Batch n=32 step=9 /s/stats=1,1,/stats=1,2,/' observed.txt > incomplete.txt
+expect_failure 'window event after clear' 1 'unexpected W4Batch record' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
+sed '/^W4BatchClose n=10000 /s/clean=1/clean=0/' observed.txt > incomplete.txt
+expect_failure 'window pending teardown leak' 1 'missing W4Batch teardown' \
+    python3 scripts/check-editor-coverage.py incomplete.txt
 sed '/^PixelEdge .*px=74 /s/keys=1,2,3,4$/keys=1,2,3,4,5/' observed.txt > incomplete.txt
 expect_failure 'window bottom equals row top' 1 'wrong or missing physical edge rows' \
     python3 scripts/check-editor-coverage.py incomplete.txt
@@ -204,6 +222,8 @@ sed 's/self.index\[i\].width/self.index[i].supplied.0/' original-window.mbt > sr
 expect_failure 'raw window width bypass' 1 'Unknown editor size use' python3 scripts/check-editor-writer.py
 sed 's/supplied.1.max(pixel)/supplied.1/' original-window.mbt > src/app/editor_window.mbt
 expect_failure 'raw window height bypass' 1 'Unknown editor size use' python3 scripts/check-editor-writer.py
+sed 's/let focused = \[\]/let bypass = self.departing; bypass.clear(); let focused = []/' original-window.mbt > src/app/editor_window.mbt
+expect_failure 'early release of pending window removals via alias' 1 'Unknown departing editor use' python3 scripts/check-editor-writer.py
 mv original-window.mbt src/app/editor_window.mbt
 if [[ $(uname -s) == Darwin ]]; then
     # Qualify both the controlled density and the simulator's native scale.
@@ -240,6 +260,12 @@ if [[ $(uname -s) == Darwin ]]; then
         python3 scripts/check-editor-coverage.py --ios incomplete.txt
     sed '/^BasisWindow mode=0 .*W3Refusal n=10000 step=18 /s@rows=2:[^/]*/@rows=@' "$ios" > incomplete.txt
     expect_failure 'UIKit focus dropped on rejected source retry' 1 'unexpected W3Refusal record' \
+        python3 scripts/check-editor-coverage.py --ios incomplete.txt
+    sed '/^BasisWindow mode=0 .*W4Head n=1000 step=4 /s/:2:1:1:-1:-1:1:26032/:1:0:0:-1:-1:0:/' "$ios" > incomplete.txt
+    expect_failure 'UIKit dropped input after rejected insertion' 1 'unexpected W4Head record' \
+        python3 scripts/check-editor-coverage.py --ios incomplete.txt
+    sed '/^BasisWindow mode=2 .*W4Batch n=32 step=6 /s/offset=122 /offset=0 /' "$ios" > incomplete.txt
+    expect_failure 'UIKit lost restored offset' 1 'unexpected W4Batch record' \
         python3 scripts/check-editor-coverage.py --ios incomplete.txt
     sed '/^BasisWindow coast /d' "$ios" > incomplete.txt
     expect_failure 'UIKit missing deceleration' 1 'missing or invalid UIKit deceleration' \
