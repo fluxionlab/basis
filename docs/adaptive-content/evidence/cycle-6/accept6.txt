@@ -1,0 +1,375 @@
+Fresh --no-local clone in _build/ac-accept6 at b68f5a4. Compared to ea12ef7 outside docs with git diff --exit-code. Clean git status.
+DELTA_DIR, LAYOUT_DIR, LOCUS_DIR and BASIS_JAVA_DEPS set to absolute paths per cycle-4/run.md.
+bash scripts/ensure-deps.sh, bash scripts/update-mbti.sh, git diff --exit-code and bash scripts/ci.sh exited 0.
+Warning diagnostics 0 []
+A1 identical up to native host fields across Native, JS, wasm-gc, C11 and UIKit, including close 12
+A2 close compared separately. Moon and C11 also carry the protocol masks events=8176 invalid=8176 commands=62 rejected=62. UIKit reports only clean=1.
+A2 identical up to native host fields across Native, JS, wasm-gc, C11 and UIKit, including close 19
+A3 identical up to native host fields across Native, JS, wasm-gc, C11 and UIKit, including close 8
+A4 identical up to native host fields across Native, JS, wasm-gc, C11 and UIKit, including close 11
+A5 and A6 not present in this run. No M-03 groups qualified yet.
+Fault names and exit statuses 130 140 missing {} added {('article draw missing retry', '1'): 1, ('article draw refused candidate displayed', '1'): 1, ('article draw repeated measurement', '1'): 1, ('article draw reused old pool', '1'): 1, ('article draw recomputed on tint', '1'): 1, ('article draw premature old release', '1'): 1, ('article draw leaked old pool', '1'): 1, ('article draw did not render accepted scale', '1'): 1, ('article draw premature release on unmount', '1'): 1, ('article draw editor relayout on tint', '1'): 1}
+G excerpts including adaptive coverage, ABI, ownership, test discovery and platform evidence
+Sun Dec 13 05:22:41 CST 2026
+b68f5a4f9593ad305f1a84d0b1c87ebcfacf0e23
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+v26.13.0
+Xcode 27.2
+Build version 27B52
+== Devices ==
+-- iOS 27.2 --
+    iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097) (Booted)
+-- iOS 27.2 --
+gradle not found
+missing gradle
+adb not found
+missing adb
+sdkmanager not found
+missing sdkmanager
+ndk-build not found
+missing ndk-build
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+Finished. moon: ran 24 tasks, now up to date
+Finished. moon: ran 5 tasks, now up to date
+bash scripts/ci.sh
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+A3 validation events=8192 invalid=8192 runs=1
+A3 baseline step=0 ascent=10 gap=4 cold=4 probes=2
+A3 baseline step=1 ascent=18 gap=-4 cold=4 probes=1
+A3 baseline step=2 ascent=10 gap=4 cold=4 probes=1
+Adaptive A4 step=0 epoch=1 candidate=2 shown=2 y=95 rows=16 base=1 calls=1 work=0,18,1,1,1,1,0,24,20,36,2168,0,65,20,21,23,0,0 pool=2,0,2,0,1,0 paint=1,1 native=0,17,0,0
+Adaptive A4 step=1 epoch=1 candidate=0 shown=2 y=95 rows=16 base=1 calls=0 work=0,18,1,1,1,1,0,24,20,36,2168,0,65,20,21,23,0,0 pool=2,0,2,0,1,0 paint=1,2 native=0,17,0,0
+Adaptive A4 step=2 epoch=1 candidate=2 shown=2 y=95 rows=16 base=2 calls=1 work=1,18,2,1,1,1,0,24,20,37,2264,0,65,20,21,23,0,0 pool=2,0,2,0,1,0 paint=1,3 native=0,17,0,0
+Adaptive A4 step=3 epoch=1 candidate=4 shown=2 y=95 rows=16 base=2 calls=1 work=2,18,2,1,1,2,2,28,20,38,2360,0,65,20,21,23,0,0 pool=4,2,3,1,1,0 paint=1,3 native=0,17,0,0
+Adaptive A4 step=4 epoch=1 candidate=4 shown=4 y=95 rows=16 base=3 calls=1 work=2,18,2,1,1,2,2,28,20,39,2456,0,65,20,21,23,0,0 pool=4,2,3,1,1,0 paint=2,4 native=0,17,0,0
+Adaptive A4 step=5 epoch=2 candidate=2 shown=2 y=95 rows=16 base=1 calls=1 work=2,18,2,1,1,3,20,33,40,75,4624,0,65,20,21,23,0,0 pool=2,0,2,0,0,1 paint=3,5 native=0,17,0,0
+Adaptive A4 step=6 epoch=2 candidate=0 shown=2 y=95 rows=16 base=1 calls=0 work=2,18,2,1,1,3,20,33,40,75,4624,0,65,20,21,23,0,0 pool=2,0,2,0,0,0 paint=3,5 native=0,17,0,0
+Adaptive A4 step=7 epoch=2 candidate=0 shown=2 y=95 rows=16 base=1 calls=0 work=2,18,2,1,1,3,20,33,40,75,4624,0,65,20,21,23,0,0 pool=2,0,2,0,1,0 paint=3,6 native=0,17,0,0
+Adaptive A4 step=8 epoch=2 candidate=0 shown=2 y=95 rows=16 base=1 calls=0 work=2,18,2,1,1,3,20,33,40,75,4624,0,65,20,21,23,0,0 pool=2,0,2,0,1,0 paint=3,6 native=0,17,0,0
+Adaptive A4 step=9 epoch=2 candidate=0 shown=0 y=47 rows=0 base=2 calls=1 work=2,18,2,1,1,4,20,34,41,78,4744,1,7,1,1,1,0,0 pool=2,2,1,1,1,0 paint=3,6 native=0,18,0,0
+Adaptive A4 clean=1
+Total tests: 82, passed: 82, failed: 0.
+K1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR']}
+K1 required moon ['A1 safe area, focus, refused keyboard, rotation and release', 'invalid insets, coalesced focus and geometry-only shifts', 'A2 document geometry, preview, palette and traversal', 'A2 input validation, cancellation and lifecycle boundaries', 'A3 article title, native edit scale and confirmation', 'A3 UTF-16 run and scale boundaries', 'A3 fixed text propagates its baseline through a wrapper', 'A3 large type reserves vertical space through reconnect and restore', 'A3 unconfirmed local removal retires into the old pool on reconnect', 'A4 candidate, adoption and late draws across pools', 'A4 refused scale can be superseded by removal, close or a new pool']
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+==> [5/7] Running isomorphic test suite on js backend...
+A3 validation events=8192 invalid=8192 runs=1
+A3 baseline step=0 ascent=10 gap=4 cold=4 probes=2
+A3 baseline step=1 ascent=18 gap=-4 cold=4 probes=1
+A3 baseline step=2 ascent=10 gap=4 cold=4 probes=1
+Adaptive A4 step=0 epoch=1 candidate=2 shown=2 y=95 rows=16 base=1 calls=1 work=0,18,1,1,1,1,0,24,20,36,2168,0,65,20,21,23,0,0 pool=2,0,2,0,1,0 paint=1,1 native=0,17,0,0
+Adaptive A4 step=1 epoch=1 candidate=0 shown=2 y=95 rows=16 base=1 calls=0 work=0,18,1,1,1,1,0,24,20,36,2168,0,65,20,21,23,0,0 pool=2,0,2,0,1,0 paint=1,2 native=0,17,0,0
+Adaptive A4 step=2 epoch=1 candidate=2 shown=2 y=95 rows=16 base=2 calls=1 work=1,18,2,1,1,1,0,24,20,37,2264,0,65,20,21,23,0,0 pool=2,0,2,0,1,0 paint=1,3 native=0,17,0,0
+Adaptive A4 step=3 epoch=1 candidate=4 shown=2 y=95 rows=16 base=2 calls=1 work=2,18,2,1,1,2,2,28,20,38,2360,0,65,20,21,23,0,0 pool=4,2,3,1,1,0 paint=1,3 native=0,17,0,0
+Adaptive A4 step=4 epoch=1 candidate=4 shown=4 y=95 rows=16 base=3 calls=1 work=2,18,2,1,1,2,2,28,20,39,2456,0,65,20,21,23,0,0 pool=4,2,3,1,1,0 paint=2,4 native=0,17,0,0
+Adaptive A4 step=5 epoch=2 candidate=2 shown=2 y=95 rows=16 base=1 calls=1 work=2,18,2,1,1,3,20,33,40,75,4624,0,65,20,21,23,0,0 pool=2,0,2,0,0,1 paint=3,5 native=0,17,0,0
+Adaptive A4 step=6 epoch=2 candidate=0 shown=2 y=95 rows=16 base=1 calls=0 work=2,18,2,1,1,3,20,33,40,75,4624,0,65,20,21,23,0,0 pool=2,0,2,0,0,0 paint=3,5 native=0,17,0,0
+Adaptive A4 step=7 epoch=2 candidate=0 shown=2 y=95 rows=16 base=1 calls=0 work=2,18,2,1,1,3,20,33,40,75,4624,0,65,20,21,23,0,0 pool=2,0,2,0,1,0 paint=3,6 native=0,17,0,0
+Adaptive A4 step=8 epoch=2 candidate=0 shown=2 y=95 rows=16 base=1 calls=0 work=2,18,2,1,1,3,20,33,40,75,4624,0,65,20,21,23,0,0 pool=2,0,2,0,1,0 paint=3,6 native=0,17,0,0
+Adaptive A4 step=9 epoch=2 candidate=0 shown=0 y=47 rows=0 base=2 calls=1 work=2,18,2,1,1,4,20,34,41,78,4744,1,7,1,1,1,0,0 pool=2,2,1,1,1,0 paint=3,6 native=0,18,0,0
+Adaptive A4 clean=1
+Total tests: 82, passed: 82, failed: 0.
+K1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR']}
+K1 required moon ['A1 safe area, focus, refused keyboard, rotation and release', 'invalid insets, coalesced focus and geometry-only shifts', 'A2 document geometry, preview, palette and traversal', 'A2 input validation, cancellation and lifecycle boundaries', 'A3 article title, native edit scale and confirmation', 'A3 UTF-16 run and scale boundaries', 'A3 fixed text propagates its baseline through a wrapper', 'A3 large type reserves vertical space through reconnect and restore', 'A3 unconfirmed local removal retires into the old pool on reconnect', 'A4 candidate, adoption and late draws across pools', 'A4 refused scale can be superseded by removal, close or a new pool']
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+A3 validation events=8192 invalid=8192 runs=1
+A3 baseline step=0 ascent=10 gap=4 cold=4 probes=2
+A3 baseline step=1 ascent=18 gap=-4 cold=4 probes=1
+A3 baseline step=2 ascent=10 gap=4 cold=4 probes=1
+Adaptive A4 step=0 epoch=1 candidate=2 shown=2 y=95 rows=16 base=1 calls=1 work=0,18,1,1,1,1,0,24,20,36,2168,0,65,20,21,23,0,0 pool=2,0,2,0,1,0 paint=1,1 native=0,17,0,0
+Adaptive A4 step=1 epoch=1 candidate=0 shown=2 y=95 rows=16 base=1 calls=0 work=0,18,1,1,1,1,0,24,20,36,2168,0,65,20,21,23,0,0 pool=2,0,2,0,1,0 paint=1,2 native=0,17,0,0
+Adaptive A4 step=2 epoch=1 candidate=2 shown=2 y=95 rows=16 base=2 calls=1 work=1,18,2,1,1,1,0,24,20,37,2264,0,65,20,21,23,0,0 pool=2,0,2,0,1,0 paint=1,3 native=0,17,0,0
+Adaptive A4 step=3 epoch=1 candidate=4 shown=2 y=95 rows=16 base=2 calls=1 work=2,18,2,1,1,2,2,28,20,38,2360,0,65,20,21,23,0,0 pool=4,2,3,1,1,0 paint=1,3 native=0,17,0,0
+Adaptive A4 step=4 epoch=1 candidate=4 shown=4 y=95 rows=16 base=3 calls=1 work=2,18,2,1,1,2,2,28,20,39,2456,0,65,20,21,23,0,0 pool=4,2,3,1,1,0 paint=2,4 native=0,17,0,0
+Adaptive A4 step=5 epoch=2 candidate=2 shown=2 y=95 rows=16 base=1 calls=1 work=2,18,2,1,1,3,20,33,40,75,4624,0,65,20,21,23,0,0 pool=2,0,2,0,0,1 paint=3,5 native=0,17,0,0
+Adaptive A4 step=6 epoch=2 candidate=0 shown=2 y=95 rows=16 base=1 calls=0 work=2,18,2,1,1,3,20,33,40,75,4624,0,65,20,21,23,0,0 pool=2,0,2,0,0,0 paint=3,5 native=0,17,0,0
+Adaptive A4 step=7 epoch=2 candidate=0 shown=2 y=95 rows=16 base=1 calls=0 work=2,18,2,1,1,3,20,33,40,75,4624,0,65,20,21,23,0,0 pool=2,0,2,0,1,0 paint=3,6 native=0,17,0,0
+Adaptive A4 step=8 epoch=2 candidate=0 shown=2 y=95 rows=16 base=1 calls=0 work=2,18,2,1,1,3,20,33,40,75,4624,0,65,20,21,23,0,0 pool=2,0,2,0,1,0 paint=3,6 native=0,17,0,0
+Adaptive A4 step=9 epoch=2 candidate=0 shown=0 y=47 rows=0 base=2 calls=1 work=2,18,2,1,1,4,20,34,41,78,4744,1,7,1,1,1,0,0 pool=2,2,1,1,1,0 paint=3,6 native=0,18,0,0
+Adaptive A4 clean=1
+Total tests: 82, passed: 82, failed: 0.
+K1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR']}
+K1 required moon ['A1 safe area, focus, refused keyboard, rotation and release', 'invalid insets, coalesced focus and geometry-only shifts', 'A2 document geometry, preview, palette and traversal', 'A2 input validation, cancellation and lifecycle boundaries', 'A3 article title, native edit scale and confirmation', 'A3 UTF-16 run and scale boundaries', 'A3 fixed text propagates its baseline through a wrapper', 'A3 large type reserves vertical space through reconnect and restore', 'A3 unconfirmed local removal retires into the old pool on reconnect', 'A4 candidate, adoption and late draws across pools', 'A4 refused scale can be superseded by removal, close or a new pool']
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+JNI: 18 Java methods, 4 callbacks
+Android ownership classes=[Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=29 captures=11 violations=0
+JNI: 18 Java methods, 4 callbacks
+JNI: 18 Java methods, 4 callbacks
+ABI exports=10 callbacks=6 failed=0 unknown=0
+A3 validation events=8192 invalid=8192 runs=1
+Adaptive A4 step=0 epoch=1 candidate=2 shown=2 y=95 rows=16 base=1 calls=1 work=0,18,1,1,1,1,0,24,20,36,2168,0,65,20,21,23,0,0 pool=2,0,2,0,1,0 paint=1,1 native=0,17,0,0
+Adaptive A4 step=1 epoch=1 candidate=0 shown=2 y=95 rows=16 base=1 calls=0 work=0,18,1,1,1,1,0,24,20,36,2168,0,65,20,21,23,0,0 pool=2,0,2,0,1,0 paint=1,2 native=0,17,0,0
+Adaptive A4 step=2 epoch=1 candidate=2 shown=2 y=95 rows=16 base=2 calls=1 work=1,18,2,1,1,1,0,24,20,37,2264,0,65,20,21,23,0,0 pool=2,0,2,0,1,0 paint=1,3 native=0,17,0,0
+Adaptive A4 step=3 epoch=1 candidate=4 shown=2 y=95 rows=16 base=2 calls=1 work=2,18,2,1,1,2,2,28,20,38,2360,0,65,20,21,23,0,0 pool=4,2,3,1,1,0 paint=1,3 native=0,17,0,0
+Adaptive A4 step=4 epoch=1 candidate=4 shown=4 y=95 rows=16 base=3 calls=1 work=2,18,2,1,1,2,2,28,20,39,2456,0,65,20,21,23,0,0 pool=4,2,3,1,1,0 paint=2,4 native=0,17,0,0
+Adaptive A4 step=5 epoch=2 candidate=2 shown=2 y=95 rows=16 base=1 calls=1 work=2,18,2,1,1,3,20,33,40,75,4624,0,65,20,21,23,0,0 pool=2,0,2,0,0,1 paint=3,5 native=0,17,0,0
+Adaptive A4 step=6 epoch=2 candidate=0 shown=2 y=95 rows=16 base=1 calls=0 work=2,18,2,1,1,3,20,33,40,75,4624,0,65,20,21,23,0,0 pool=2,0,2,0,0,0 paint=3,5 native=0,17,0,0
+Adaptive A4 step=7 epoch=2 candidate=0 shown=2 y=95 rows=16 base=1 calls=0 work=2,18,2,1,1,3,20,33,40,75,4624,0,65,20,21,23,0,0 pool=2,0,2,0,1,0 paint=3,6 native=0,17,0,0
+Adaptive A4 step=8 epoch=2 candidate=0 shown=2 y=95 rows=16 base=1 calls=0 work=2,18,2,1,1,3,20,33,40,75,4624,0,65,20,21,23,0,0 pool=2,0,2,0,1,0 paint=3,6 native=0,17,0,0
+Adaptive A4 step=9 epoch=2 candidate=0 shown=0 y=47 rows=0 base=2 calls=1 work=2,18,2,1,1,4,20,34,41,78,4744,1,7,1,1,1,0,0 pool=2,2,1,1,1,0 paint=3,6 native=0,18,0,0
+Adaptive A4 clean=1
+K1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR']}
+K1 required c11 ['basis_editor_resize']
+K1 A1 c11 passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 c11 passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 c11 passed=8 failed=0 unknown=0 steps=0..6,close extra=1
+K2 A4 c11 passed=11 failed=0 unknown=0 steps=0..9,close
+Passed XCTest passed 22 of 22
+XCTest discovered [('EditorTests/testAdaptiveWindow', 'Passed'), ('EditorTests/testArticleDraws', 'Passed'), ('EditorTests/testArticleTitle', 'Passed'), ('EditorTests/testDocumentAppearanceAndActivation', 'Passed'), ('EditorTests/testDocumentToolbar', 'Passed'), ('EditorTests/testEditWhileMoveIsUnconfirmed', 'Passed'), ('EditorTests/testHandover', 'Passed'), ('EditorTests/testHandoverBeforeWindow', 'Passed'), ('EditorTests/testHandoverInteriorSelection', 'Passed'), ('EditorTests/testInputLimit', 'Passed'), ('EditorTests/testPendingAndInFlight', 'Passed'), ('EditorTests/testPixelEdges', 'Passed'), ('EditorTests/testPublication', 'Passed'), ('EditorTests/testRegistration', 'Passed'), ('EditorTests/testRelease', 'Passed'), ('EditorTests/testReplacementBeforeResign', 'Passed'), ('EditorTests/testReplay', 'Passed'), ('EditorTests/testSystemFontScale', 'Passed'), ('EditorTests/testWindow', 'Passed'), ('EditorTests/testWindowBounds', 'Passed'), ('EditorTests/testWindowSafeArea', 'Passed'), ('WindowGestureTests/testInertialScroll', 'Passed')]
+Adaptive A4 step=0 epoch=1 candidate=2 shown=2 y=95 rows=16 base=1 calls=1 work=0,18,1,1,1,1,0,24,20,36,2168,0,65,20,21,23,0,0 pool=2,0,2,0,1,0 paint=1,1 native=0,19,0,16
+Adaptive A4 step=1 epoch=1 candidate=0 shown=2 y=95 rows=16 base=1 calls=0 work=0,18,1,1,1,1,0,24,20,36,2168,0,65,20,21,23,0,0 pool=2,0,2,0,1,0 paint=1,2 native=0,19,0,16
+Adaptive A4 step=2 epoch=1 candidate=2 shown=2 y=95 rows=16 base=2 calls=1 work=1,18,2,1,1,1,0,24,20,37,2264,0,65,20,21,23,0,0 pool=2,0,2,0,1,0 paint=1,3 native=0,19,0,16
+Adaptive A4 step=3 epoch=1 candidate=4 shown=2 y=95 rows=16 base=2 calls=1 work=2,18,2,1,1,2,2,28,20,38,2360,0,65,20,21,23,0,0 pool=4,2,3,1,1,0 paint=1,3 native=0,19,0,16
+Adaptive A4 step=4 epoch=1 candidate=4 shown=4 y=95 rows=16 base=3 calls=1 work=2,18,2,1,1,2,2,28,20,39,2456,0,65,20,21,23,0,0 pool=4,2,3,1,1,0 paint=2,4 native=0,35,0,32
+Adaptive A4 step=5 epoch=2 candidate=2 shown=2 y=95 rows=16 base=1 calls=1 work=2,18,2,1,1,3,20,33,40,75,4624,0,65,20,21,23,0,0 pool=2,0,2,0,0,1 paint=3,5 native=0,19,0,16
+Adaptive A4 step=6 epoch=2 candidate=0 shown=2 y=95 rows=16 base=1 calls=0 work=2,18,2,1,1,3,20,33,40,75,4624,0,65,20,21,23,0,0 pool=2,0,2,0,0,0 paint=3,5 native=0,19,0,16
+Adaptive A4 step=7 epoch=2 candidate=0 shown=2 y=95 rows=16 base=1 calls=0 work=2,18,2,1,1,3,20,33,40,75,4624,0,65,20,21,23,0,0 pool=2,0,2,0,1,0 paint=3,6 native=0,19,0,16
+Adaptive A4 step=8 epoch=2 candidate=0 shown=2 y=95 rows=16 base=1 calls=0 work=2,18,2,1,1,3,20,33,40,75,4624,0,65,20,21,23,0,0 pool=2,0,2,0,1,0 paint=3,6 native=0,19,0,16
+Adaptive A4 step=9 epoch=2 candidate=0 shown=0 y=47 rows=0 base=2 calls=1 work=2,18,2,1,1,4,20,34,41,78,4744,1,7,1,1,1,0,0 pool=2,2,1,1,1,0 paint=3,6 native=0,19,0,16
+Adaptive A4 clean=1
+A3 fonts base=16.000 actual=HelveticaNeue,PingFangSC-Semibold,AppleColorEmoji
+A3 fonts base=16.000 actual=HelveticaNeue,PingFangSC-Semibold,AppleColorEmoji
+A3 fonts base=20.000 actual=HelveticaNeue,PingFangSC-Semibold,AppleColorEmoji
+A3 fonts base=16.000 actual=HelveticaNeue,PingFangSC-Semibold,AppleColorEmoji
+A3 fonts base=16.000 actual=HelveticaNeue,PingFangSC-Semibold,AppleColorEmoji
+A3 fonts base=16.000 actual=HelveticaNeue,PingFangSC-Semibold,AppleColorEmoji
+A3 fonts base=21.008 actual=HelveticaNeue,PingFangSC-Semibold,AppleColorEmoji
+A3 system category=UICTContentSizeCategoryXXXL size=21.008
+A3 fonts base=16.000 actual=HelveticaNeue,PingFangSC-Semibold,AppleColorEmoji
+A3 system category=UICTContentSizeCategoryL size=16.000
+K1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR']}
+K1 required ios ['EditorTests/testWindowSafeArea', 'EditorTests/testAdaptiveWindow', 'EditorTests/testRegistration', 'EditorTests/testDocumentToolbar', 'EditorTests/testDocumentAppearanceAndActivation', 'EditorTests/testArticleTitle', 'EditorTests/testArticleDraws', 'EditorTests/testSystemFontScale']
+K1 A1 ios passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 ios passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 ios passed=8 failed=0 unknown=0 steps=0..6,close extra=10
+K2 A4 ios passed=11 failed=0 unknown=0 steps=0..9,close
+ABI exports=9 callbacks=6 failed=0 unknown=0
+ABI exports=9 callbacks=6 failed=0 unknown=0
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+ABI exports=9 callbacks=6 failed=0 unknown=0
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+==> Verifying failure propagation in an isolated fixture...
+==> All basis CI gates passed.
+G exit=0
+Sun Dec 13 05:31:14 CST 2026
+Fault list, exit status and A4 reasons
+Rejected missing runner (exit 1)
+Rejected runner status (exit 42)
+Rejected document retained by Title (exit 1)
+Rejected document retained by Preview (exit 1)
+Rejected document listener retained host (exit 1)
+Rejected document touch listener not cleared (exit 1)
+Rejected Android app compilation (exit 1)
+Rejected document retained by style span (exit 1)
+Rejected article stale aligned sibling (exit 1)
+Rejected article missing retry (exit 1)
+Rejected article refused font published (exit 1)
+Rejected article draw missing retry (exit 1): K2 A4 passed=0 failed=0 unknown=1 incomplete A4 or exit 10
+Rejected article draw refused candidate displayed (exit 1): K2 A4 passed=0 failed=1 unknown=0 wrong A4 candidate or adoption Adaptive A4 step=3 epoch=1 candidate=4 shown=4 y=95 rows=16 base=2 calls=1 work=2,18,2,1,1,2,2,28,20,38,2360,0,65,20,21,23,0,0 pool=4,2,3,1,1,0 paint=1,3 native=0,17,0,0
+Rejected article draw repeated measurement (exit 1): K2 A4 passed=0 failed=1 unknown=0 wrong A4 candidate or adoption Adaptive A4 step=1 epoch=1 candidate=0 shown=2 y=95 rows=16 base=1 calls=0 work=0,18,1,1,1,1,0,24,20,36,2168,0,65,20,21,23,0,0 pool=3,0,3,0,1,0 paint=1,2 native=0,17,0,0
+Rejected article draw reused old pool (exit 1): K2 A4 passed=0 failed=1 unknown=0 wrong A4 presentation Adaptive A4 step=5 epoch=1 candidate=2 shown=2 y=95 rows=16 base=1 calls=1 work=2,18,2,1,1,3,20,33,40,75,4624,0,65,20,21,23,0,0 pool=2,0,2,0,0,1 paint=3,5 native=0,17,0,0
+Rejected article draw recomputed on tint (exit 1): K2 A4 passed=0 failed=1 unknown=0 wrong A4 work Adaptive A4 step=2 epoch=1 candidate=2 shown=2 y=95 rows=16 base=2 calls=1 work=1,18,2,1,1,2,0,24,20,37,2264,0,65,20,21,23,0,0 pool=2,0,2,0,1,0 paint=1,3 native=0,17,0,0
+Rejected article old presentation released (exit 1)
+Rejected article invalid scale not exercised (exit 1)
+Rejected article draw premature old release (exit 1): K2 A4 passed=0 failed=1 unknown=0 wrong A4 ownership Adaptive A4 step=5 epoch=2 candidate=2 shown=2 y=95 rows=16 base=1 calls=1 work=2,18,2,1,1,3,20,33,40,75,4624,0,65,20,21,23,0,0 pool=2,0,2,0,0,0 paint=3,5 native=0,17,0,0
+Rejected article draw leaked old pool (exit 1): K2 A4 passed=0 failed=1 unknown=0 wrong A4 ownership Adaptive A4 step=6 epoch=2 candidate=0 shown=2 y=95 rows=16 base=1 calls=0 work=2,18,2,1,1,3,20,33,40,75,4624,0,65,20,21,23,0,0 pool=2,0,2,0,0,1 paint=3,5 native=0,17,0,0
+Rejected document refused tint published (exit 1)
+Rejected document background triggered action (exit 1)
+Rejected document exposed prefetched editor (exit 1)
+Rejected document pure theme relayout (exit 1)
+Rejected document missing invalid event coverage (exit 1)
+Rejected document missing press (exit 1)
+Rejected adaptive refused offset published (exit 1)
+Rejected adaptive keyboard deducted twice (exit 1)
+Rejected adaptive missing idle (exit 1)
+Rejected adaptive missing close (exit 1)
+Rejected missing command coverage (exit 1)
+Rejected missing retry row (exit 1)
+Rejected missing interrupted retry (exit 1)
+Rejected new pool premature release (exit 1)
+Rejected unconfirmed slot migration (exit 1)
+Rejected release during final draw (exit 1)
+Rejected wrong attachment source mask (exit 1)
+Rejected missing narrow caption (exit 1)
+Rejected editor premature reorder (exit 1)
+Rejected editor lost composition (exit 1)
+Rejected editor missing stats (exit 1)
+Rejected editor missing command (exit 1)
+Rejected editor missing teardown (exit 1)
+Rejected editor mixed order (exit 1)
+Rejected editor partial duplicate update (exit 1)
+Rejected editor missing ReplaceAll (exit 1)
+Rejected editor revived old instance (exit 1)
+Rejected editor pending row cleanup (exit 1)
+Rejected editor missing pre-flush close (exit 1)
+Rejected editor stale branch value (exit 1)
+Rejected editor missing mixed refresh (exit 1)
+Rejected editor stale branch after two refusals (exit 1)
+Rejected editor lost fresh repair value (exit 1)
+Rejected editor missing pop repair (exit 1)
+Rejected editor selection replaced text (exit 1)
+Rejected editor dropped deferred program write (exit 1)
+Rejected editor stale revision after composition (exit 1)
+Rejected editor missing stale host event (exit 1)
+Rejected window edge gap (exit 1)
+Rejected window missing prefetch (exit 1)
+Rejected window extra editor (exit 1)
+Rejected window stale incarnation (exit 1)
+Rejected window stale callback accepted (exit 1)
+Rejected window unknown frame (exit 1)
+Rejected window lost insertion anchor (exit 1)
+Rejected window unrelated tail measure (exit 1)
+Rejected window stale width (exit 1)
+Rejected window offscreen maximum ignored (exit 1)
+Rejected window lost tied maximum (exit 1)
+Rejected window scanned widths on scroll (exit 1)
+Rejected window collapsed pixel height (exit 1)
+Rejected window missing subpixel tail (exit 1)
+Rejected window missing retry (exit 1)
+Rejected window lost offscreen composition (exit 1)
+Rejected window dropped focused control (exit 1)
+Rejected window lost restored selection (exit 1)
+Rejected window restored deleted input (exit 1)
+Rejected C11 stale editor tag on reentry (exit 1)
+Rejected window retained blurred editor after source refusal (exit 1)
+Rejected window stale position after refused scroll (exit 1)
+Rejected C11 stale re-entry after source refusal (exit 1)
+Rejected window duplicate leaked text (exit 1)
+Rejected window replace lost identity (exit 1)
+Rejected window missing head frame (exit 1)
+Rejected window advanced unconfirmed base (exit 1)
+Rejected window stale anchor over newer scroll (exit 1)
+Rejected C11 idle retry submitted twice (exit 1)
+Rejected C11 old generation write (exit 1)
+Rejected window event after clear (exit 1)
+Rejected window pending teardown leak (exit 1)
+Rejected window bottom equals row top (exit 1)
+Rejected standalone windowed root reaches wrong row (exit 2)
+Rejected raw window edge bypass (exit 1)
+Rejected raw window width bypass (exit 1)
+Rejected raw window height bypass (exit 1)
+Rejected early release of pending window removals via alias (exit 1)
+Rejected missing publication callback (exit 1)
+Rejected C11 lost departing snapshot (exit 1)
+Rejected density advanced before confirmation (exit 1)
+Rejected density switch missing physical boxes (exit 2)
+Rejected density switch stale physical offset (exit 2)
+Rejected lost input on acknowledged removal (exit 2)
+Rejected text input suppresses anchor correction (exit 2)
+Rejected UIKit ignored correction during edit (exit 1)
+Rejected UIKit wrong edge (exit 1)
+Rejected UIKit stale incarnation (exit 1)
+Rejected UIKit missing frame (exit 1)
+Rejected UIKit unknown frame (exit 1)
+Rejected UIKit lost move anchor (exit 1)
+Rejected UIKit changed refused row (exit 1)
+Rejected UIKit stale content width (exit 1)
+Rejected UIKit collapsed pixel width (exit 1)
+Rejected UIKit cancellation retained preedit (exit 1)
+Rejected UIKit focus lost on move (exit 1)
+Rejected UIKit focus dropped on rejected source retry (exit 1)
+Rejected UIKit dropped input after rejected insertion (exit 1)
+Rejected UIKit lost restored offset (exit 1)
+Rejected article draw did not render accepted scale (exit 1): K2 A4 passed=0 failed=1 unknown=0 wrong A4 paint Adaptive A4 step=4 epoch=1 candidate=4 shown=4 y=95 rows=16 base=3 calls=1 work=2,18,2,1,1,2,2,28,20,39,2456,0,65,20,21,23,0,0 pool=4,2,3,1,1,0 paint=2,3 native=0,35,0,32
+Rejected article draw premature release on unmount (exit 1): K2 A4 passed=0 failed=1 unknown=0 wrong A4 ownership Adaptive A4 step=9 epoch=2 candidate=0 shown=0 y=47 rows=0 base=2 calls=1 work=2,18,2,1,1,4,20,34,41,78,4744,1,7,1,1,1,0,0 pool=2,2,0,2,0,0 paint=3,6 native=0,19,0,16
+Rejected article draw editor relayout on tint (exit 1): K2 A4 passed=0 failed=1 unknown=0 wrong A4 native work Adaptive A4 step=2 epoch=1 candidate=2 shown=2 y=95 rows=16 base=2 calls=1 work=1,18,2,1,1,1,0,24,20,37,2264,0,65,20,21,23,0,0 pool=2,0,2,0,1,0 paint=1,3 native=0,19,0,1000
+Rejected article lost glyph fallback (exit 1)
+Rejected article stale style size (exit 1)
+Rejected article missing system font callback (exit 1)
+Rejected UIKit missing deceleration (exit 1)
+Rejected editor extra writer via alias (exit 1)
+Rejected editor unknown wire command (exit 1)
+Rejected unmatched wire command (exit 1)
+Rejected unvisited control (exit 1)
+Rejected broken C11 link (exit 1)
+Rejected missing archive (exit 1)
+Rejected zero MoonBit tests (exit 1)
+Rejected JNI return mismatch (exit 1)
+Rejected JNI return mismatch without Java dependencies (exit 1)
+Rejected JNI return mismatch with Java dependencies (exit 1)
+Rejected JNI return mismatch on required Android entry (exit 1)
+Rejected zero Android test (exit 1)
+Rejected zero Android androidTest (exit 1)
+Rejected zero Android editorTest (exit 1)
+Rejected missing Android SDK (exit 1)
+Rejected zero XCTest cases (exit 1)
+python3 docs/adaptive-content/evidence/cycle-6/qualify.py exited 0
+moon 0 step=0 -> step=1 K2 A4 passed=0 failed=1 unknown=0 wrong A4 order
+moon 1 base=1 -> base=2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 presentation
+moon 1 calls=0 -> calls=2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 presentation
+moon 2 paint=1,3 -> paint=2,3 K2 A4 passed=0 failed=1 unknown=0 wrong A4 paint
+moon 3 candidate=4 -> candidate=2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 candidate or adoption
+moon 3 pool=4,2,3,1,1,0 -> pool=4,2,2,2,1,0 K2 A4 passed=0 failed=1 unknown=0 wrong A4 ownership
+moon 4 paint=2,4 -> paint=1,4 K2 A4 passed=0 failed=1 unknown=0 wrong A4 paint
+moon 4 work=2,18,2 -> work=2,36,2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 work
+moon 5 shown=2 -> shown=4 K2 A4 passed=0 failed=1 unknown=0 wrong A4 candidate or adoption
+moon 5 rows=16 -> rows=15 K2 A4 passed=0 failed=1 unknown=0 wrong A4 presentation
+moon 5 pool=2,0,2,0,0,1 -> pool=2,0,2,0,0,2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 ownership
+moon 7 pool=2,0,2,0,1,0 -> pool=2,0,2,0,0,0 K2 A4 passed=0 failed=1 unknown=0 wrong A4 ownership
+moon 8 paint=3,6 -> paint=3,7 K2 A4 passed=0 failed=1 unknown=0 wrong A4 paint
+moon 9 y=47 -> y=95 K2 A4 passed=0 failed=1 unknown=0 wrong A4 presentation
+moon 9 shown=0 -> shown=2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 candidate or adoption
+moon 9 native= -> missing= K2 A4 passed=0 failed=0 unknown=1 unknown A4 frame
+moon 10 clean=1 -> clean=0 K2 A4 passed=0 failed=0 unknown=1 incomplete A4 or exit 11
+moon 3 native=0,17,0,0 -> native=0,17,0,16 K2 A4 passed=0 failed=1 unknown=0 wrong A4 host work
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close median 0.698 s
+c11 0 step=0 -> step=1 K2 A4 passed=0 failed=1 unknown=0 wrong A4 order
+c11 1 base=1 -> base=2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 presentation
+c11 1 calls=0 -> calls=2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 presentation
+c11 2 paint=1,3 -> paint=2,3 K2 A4 passed=0 failed=1 unknown=0 wrong A4 paint
+c11 3 candidate=4 -> candidate=2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 candidate or adoption
+c11 3 pool=4,2,3,1,1,0 -> pool=4,2,2,2,1,0 K2 A4 passed=0 failed=1 unknown=0 wrong A4 ownership
+c11 4 paint=2,4 -> paint=1,4 K2 A4 passed=0 failed=1 unknown=0 wrong A4 paint
+c11 4 work=2,18,2 -> work=2,36,2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 work
+c11 5 shown=2 -> shown=4 K2 A4 passed=0 failed=1 unknown=0 wrong A4 candidate or adoption
+c11 5 rows=16 -> rows=15 K2 A4 passed=0 failed=1 unknown=0 wrong A4 presentation
+c11 5 pool=2,0,2,0,0,1 -> pool=2,0,2,0,0,2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 ownership
+c11 7 pool=2,0,2,0,1,0 -> pool=2,0,2,0,0,0 K2 A4 passed=0 failed=1 unknown=0 wrong A4 ownership
+c11 8 paint=3,6 -> paint=3,7 K2 A4 passed=0 failed=1 unknown=0 wrong A4 paint
+c11 9 y=47 -> y=95 K2 A4 passed=0 failed=1 unknown=0 wrong A4 presentation
+c11 9 shown=0 -> shown=2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 candidate or adoption
+c11 9 native= -> missing= K2 A4 passed=0 failed=0 unknown=1 unknown A4 frame
+c11 10 clean=1 -> clean=0 K2 A4 passed=0 failed=0 unknown=1 incomplete A4 or exit 11
+c11 3 native=0,17,0,0 -> native=0,17,0,16 K2 A4 passed=0 failed=1 unknown=0 wrong A4 host work
+K2 A4 c11 passed=11 failed=0 unknown=0 steps=0..9,close median 0.714 s
+ios 0 step=0 -> step=1 K2 A4 passed=0 failed=1 unknown=0 wrong A4 order
+ios 1 base=1 -> base=2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 presentation
+ios 1 calls=0 -> calls=2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 presentation
+ios 2 paint=1,3 -> paint=2,3 K2 A4 passed=0 failed=1 unknown=0 wrong A4 paint
+ios 3 candidate=4 -> candidate=2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 candidate or adoption
+ios 3 pool=4,2,3,1,1,0 -> pool=4,2,2,2,1,0 K2 A4 passed=0 failed=1 unknown=0 wrong A4 ownership
+ios 4 paint=2,4 -> paint=1,4 K2 A4 passed=0 failed=1 unknown=0 wrong A4 paint
+ios 4 work=2,18,2 -> work=2,36,2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 work
+ios 5 shown=2 -> shown=4 K2 A4 passed=0 failed=1 unknown=0 wrong A4 candidate or adoption
+ios 5 rows=16 -> rows=15 K2 A4 passed=0 failed=1 unknown=0 wrong A4 presentation
+ios 5 pool=2,0,2,0,0,1 -> pool=2,0,2,0,0,2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 ownership
+ios 7 pool=2,0,2,0,1,0 -> pool=2,0,2,0,0,0 K2 A4 passed=0 failed=1 unknown=0 wrong A4 ownership
+ios 8 paint=3,6 -> paint=3,7 K2 A4 passed=0 failed=1 unknown=0 wrong A4 paint
+ios 9 y=47 -> y=95 K2 A4 passed=0 failed=1 unknown=0 wrong A4 presentation
+ios 9 shown=0 -> shown=2 K2 A4 passed=0 failed=1 unknown=0 wrong A4 candidate or adoption
+ios 9 native= -> missing= K2 A4 passed=0 failed=0 unknown=1 unknown A4 frame
+ios 10 clean=1 -> clean=0 K2 A4 passed=0 failed=0 unknown=1 incomplete A4 or exit 11
+ios 4 native=0,35,0,32 -> native=0,35,0,16 K2 A4 passed=0 failed=1 unknown=0 wrong A4 native work
+K2 A4 ios passed=11 failed=0 unknown=0 steps=0..9,close median 0.705 s
