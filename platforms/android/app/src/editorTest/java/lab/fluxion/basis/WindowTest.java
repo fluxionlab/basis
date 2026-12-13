@@ -449,6 +449,61 @@ public final class WindowTest extends EditorDevice {
         return job;
     }
 
+    @Test public void articleFocus() {
+        scenario(app -> {
+            for (int rank : new int[] {0, 1}) {
+                Replay[] session = new Replay[1];
+                app.onActivity(a -> {
+                    root.setLayoutParams(new FrameLayout.LayoutParams(px(390), px(844)));
+                    layout(root);
+                    Replay h = session[0] = raceArticle(null);
+                    assertTrue(h.flush());
+                    startDecode(h, 5, 2);
+                    assertTrue(h.flush());
+                    layout(root);
+                });
+                Replay h = session[0];
+                Replay.Decode image = awaitDecode(h, 88);
+                app.onActivity(a -> {
+                    Field field = h.field(rank);
+                    assertTrue(field.requestFocus());
+                    field.setSelection(field.length());
+                    assertTrue(input(field).commitText("好", 1));
+                    int keyboard = rank == 0 ? 224 : 180;
+                    root.setLayoutParams(new FrameLayout.LayoutParams(px(844), px(390)));
+                    layout(root);
+                    assertTrue(h.editorViewport(h.generation, 844, 390, density, 47, 0, 47, 21, keyboard));
+                    assertTrue(h.flush());
+                    layout(root);
+                    EditorViewport scroll = h.viewport();
+                    assertEquals(px(390 - keyboard), scroll.getBottom());
+                    int before = screenY(field, scroll);
+                    assertTrue(before >= 0 && before + field.getHeight() <= scroll.getHeight());
+                    h.delivery = image;
+                    h.publishImage();
+                    h.reject = true;
+                    assertFalse(h.flush());
+                    assertEquals(before, screenY(field, scroll));
+                    assertEquals(px(40), h.illustration.getHeight());
+                    h.reject = false;
+                    h.calls = 0;
+                    assertTrue(h.flush() && h.flush());
+                    layout(root);
+                    assertEquals(1, h.calls);
+                    assertEquals(px(88), h.illustration.getHeight());
+                    assertSame(field, h.field(rank));
+                    assertTrue(field.isFocused());
+                    assertEquals(rank == 0 ? "行1·5好" : "行2·5好", field.getText().toString());
+                    assertEquals(5, field.getSelectionStart());
+                    assertEquals(5, field.getSelectionEnd());
+                    int y = screenY(field, scroll);
+                    assertTrue(y >= 0 && y + field.getHeight() <= scroll.getHeight());
+                    close(h);
+                });
+            }
+        });
+    }
+
     @Test public void articleRejectedRemoval() {
         scenario(app -> {
             for (boolean stop : new boolean[] {false, true}) {

@@ -397,6 +397,28 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
     }
     app.dirty = true
   }
+  // Before moving the anchor, preserve a visible focus across picture
+  // changes. A clipped field should be revealed on new focus (the IME
+  // may already be open), but not followed after a deliberate drag.
+  if self.window is Some(window) &&
+    self.toolbar is Some(_) &&
+    !window.pending_scroll &&
+    (window.picture.changed || !snapshots.is_empty()) &&
+    self.rows
+    .iter()
+    .any(row => {
+      let current = row.bound.val
+      guard current.native_edit(snapshots.get(row.tag)).focused else {
+        return false
+      }
+      if self.fully_visible(row.tag, window) {
+        window.picture.changed
+      } else {
+        !current.focused
+      }
+    }) {
+    window.viewport = -1
+  }
   let scroll = self.window is Some(window) && window.pending_scroll
   app.scheduler.flush()
   let mut ok = true

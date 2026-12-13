@@ -794,6 +794,44 @@
     XCTAssertEqual(h.decodedHeight, index == 0 ? 0 : index == 1 ? 64 : 88);
 }
 
+- (void)testArticleFocus {
+    for (int rank = 0; rank < 2; ++rank) @autoreleasepool {
+        ManualPictureFrames *h = [self raceArticle:nil];
+        [self startDecode:h request:5 file:2];
+        XCTAssertTrue([h flush]);
+        BasisEditorField *field = h.editors.subviews[rank];
+        XCTAssertTrue([field becomeFirstResponder]);
+        field.selectedTextRange = [field textRangeFromPosition:field.endOfDocument toPosition:field.endOfDocument];
+        [field insertText:@"好"];
+        h.editorSafeArea = UIEdgeInsetsMake(0, 47, 21, 47);
+        h.editorKeyboardOverlap = rank ? 180 : 224;
+        h.view.frame = CGRectMake(0, 0, 844, 390);
+        XCTAssertTrue([h flush]);
+        UIScrollView *scroll = h.editors.scrollView;
+        XCTAssertEqual(CGRectGetMaxY(scroll.frame), 390 - h.editorKeyboardOverlap);
+        XCTAssertTrue(CGRectContainsRect(scroll.bounds, field.frame));
+        CGRect prior = field.frame;
+        h.delivery(h);
+        h.delivery = nil;
+        h.reject = YES;
+        XCTAssertFalse([h flush]);
+        XCTAssertTrue(CGRectEqualToRect(field.frame, prior));
+        XCTAssertEqual(h.illustration.bounds.size.height, 40);
+        h.reject = NO;
+        h.calls = 0;
+        XCTAssertTrue([h flush] && [h flush]);
+        XCTAssertEqual(h.calls, 1);
+        XCTAssertEqual(h.illustration.bounds.size.height, 88);
+        XCTAssertEqual(h.editors.subviews[rank], field);
+        XCTAssertTrue(field.isFirstResponder);
+        XCTAssertEqualObjects(field.text, rank ? @"行2·5好" : @"行1·5好");
+        XCTAssertTrue(field.selectedTextRange.isEmpty);
+        XCTAssertEqual([field offsetFromPosition:field.beginningOfDocument toPosition:field.selectedTextRange.start], 5);
+        XCTAssertTrue(CGRectContainsRect(scroll.frame, [field convertRect:field.bounds toView:h.view]));
+        [self close:h];
+    }
+}
+
 - (void)testArticleRejectedRemoval {
     for (int mode = 0; mode < 3; ++mode) @autoreleasepool {
         ManualPictureFrames *h = [self raceArticle:nil];

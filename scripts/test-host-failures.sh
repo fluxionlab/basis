@@ -85,6 +85,29 @@ expect_failure 'article editor signature' 1 'conflicting types for .*basis_edito
 # Exercise the classifier on actual replay output and each structural source.
 moon test --target native ./src/app > observed.txt
 moon test --target native ./src/app/adaptive_wbtest.mbt -v > adaptive.txt
+sed '/A5 focused field fits/d' adaptive.txt > incomplete.txt
+expect_failure 'article focus case missing' 1 'MoonBit observations' \
+    python3 scripts/check-adaptive.py moon incomplete.txt
+# The field top excludes the picture, and delivery alone can move a field
+# beyond the keyboard. Restore the two faults independently.
+cp src/app/editor_window.mbt focus.original
+sed 's/let image = window.index\[i\].picture_height/let image = 0.0/' focus.original > src/app/editor_window.mbt
+expect_failure 'article focus includes illustration' 2 'A5 focused field fits.*failed:.*FAILED:' \
+    moon test --target native ./src/app/adaptive_wbtest.mbt -f 'A5 focused field fits*'
+cp focus.original src/app/editor_window.mbt
+cp src/app/editor.mbt focus-input.original
+sed 's/^        window.picture.changed$/        false/' focus-input.original > src/app/editor.mbt
+expect_failure 'article focus skipped on delivery' 2 'A5 focused field fits.*failed:.*FAILED:' \
+    moon test --target native ./src/app/adaptive_wbtest.mbt -f 'A5 focused field fits*'
+mv focus-input.original src/app/editor.mbt
+sed 's/!window.pending_scroll && resized/resized/' focus.original > src/app/editor_window.mbt
+expect_failure 'article focus overwrote native drag' 2 'A5 focus reveal respects.*failed:.*FAILED:' \
+    moon test --target native ./src/app/adaptive_wbtest.mbt -f 'A5 focus reveal respects*'
+sed 's/self.frames.get/self.shown.get/g;s/editor_pixels(window.offset, scale)/editor_pixels(window.reported, scale)/' \
+    focus.original > src/app/editor_window.mbt
+expect_failure 'article focus forgot refused correction' 2 'A5 focus correction survives.*failed:.*FAILED:' \
+    moon test --target native ./src/app/adaptive_wbtest.mbt -f 'A5 focus correction survives*'
+mv focus.original src/app/editor_window.mbt
 sed '/Rejected removal gates picture/d' adaptive.txt > incomplete.txt
 expect_failure 'image removal missing moon case' 1 'MoonBit observations' \
     python3 scripts/check-adaptive.py moon incomplete.txt
@@ -430,6 +453,12 @@ sed 's/self.index\[i\].width/self.index[i].supplied.0/' original-window.mbt > sr
 expect_failure 'raw window width bypass' 1 'Unknown editor size use' python3 scripts/check-editor-writer.py
 sed 's/supplied.1.max(pixel)/supplied.1/' original-window.mbt > src/app/editor_window.mbt
 expect_failure 'raw window height bypass' 1 'Unknown editor size use' python3 scripts/check-editor-writer.py
+sed 's/item.height - item.picture_height/item.height - self.picture.extra(key, self.scale)/' \
+    original-window.mbt > src/app/editor_window.mbt
+expect_failure 'article field recomputed picture height' 1 'Unknown editor size use' python3 scripts/check-editor-writer.py
+sed 's/window.width = app.width/window.width = app.width; let current = window; current.offset = 0/' \
+    original-window.mbt > src/app/editor_window.mbt
+expect_failure 'article focus offset via alias' 1 'Unknown editor offset use' python3 scripts/check-editor-writer.py
 sed 's/let focused = \[\]/let bypass = self.departing; bypass.clear(); let focused = []/' original-window.mbt > src/app/editor_window.mbt
 expect_failure 'early release of pending window removals via alias' 1 'Unknown departing editor use' python3 scripts/check-editor-writer.py
 mv original-window.mbt src/app/editor_window.mbt
@@ -533,6 +562,9 @@ if [[ $(uname -s) == Darwin ]]; then
     sed '/^BasisWindow mode=2 .*W4Batch n=32 step=6 /s/offset=122 /offset=0 /' "$ios" > incomplete.txt
     expect_failure 'UIKit lost restored offset' 1 'unexpected W4Batch record' \
         python3 scripts/check-editor-coverage.py --ios incomplete.txt
+    sed 's/testArticleFocus/testMissingFocus/g' "$ios" > incomplete.txt
+    expect_failure 'article focus missing XCTest' 1 'missing XCTest' \
+        python3 scripts/check-adaptive.py ios incomplete.txt
     sed 's/testArticleRaces/testMissingRaces/g' "$ios" > incomplete.txt
     expect_failure 'image race missing XCTest' 1 'missing XCTest' \
         python3 scripts/check-adaptive.py ios incomplete.txt

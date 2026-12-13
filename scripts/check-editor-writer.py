@@ -65,7 +65,8 @@ def uses(symbol, *others):
 window = definitions('src/app/editor_window.mbt', 'EditorList::slide', 'IndexedEditor',
                      'EditorWindow::index_items', 'EditorWindow::edge', 'EditorWindow::select',
                      'EditorWindow::children', 'EditorWindow', 'EditorWindow::new',
-                     'EditorWindow::span_width', 'EditorWindow::style', 'EditorWindow::departing_focus')
+                     'EditorWindow::span_width', 'EditorWindow::style', 'EditorWindow::departing_focus',
+                     'EditorList::fully_visible')
 source, lines, blocks = definitions('src/app/editor.mbt', 'EditorRow', 'EditorList', 'EditorList::mount_row',
                                     'EditorRow::resolve', 'EditorList::consume', 'EditorList::flush',
                                     'EditorList::enqueue')
@@ -120,7 +121,7 @@ expected_edges = [
                 (update, 'self.edge(self.first) != old_top ||'),
                 (update, 'let top = editor_pixels(self.edge(j), scale)'),
                 (update, 'let last = editor_pixels(self.edge(j + 1), scale) - 1'),
-                ('EditorList::slide', 'let top = editor_pixels(window.edge(i), app.scale)'),
+                ('EditorList::slide', 'let top = editor_pixels(window.edge(i) + image, app.scale)'),
                 ('EditorList::slide', 'let bottom = editor_pixels(window.edge(i + 1), app.scale)'),
                 (select, 'let extent = editor_pixels(self.edge(n), scale) / scale'),
                 (select, 'editor_pixels(self.edge(i), scale)'),
@@ -149,19 +150,58 @@ sizes = [
      [(update, use) for use in ('guard supplied.0 > 0 &&', 'supplied.0.is_finite() &&',
                                 'supplied.1 > 0 &&', 'supplied.1.is_finite() else {',
                                 'let width = supplied.0.max(pixel)',
-                                'let height = supplied.1.max(pixel).max(self.font_height) +', 'supplied,')]),
+                                'let height = supplied.1.max(pixel).max(self.font_height) + picture_height', 'supplied,')]),
     (location('IndexedEditor', r'  (width) : Double'),
      [(update, 'width,'), ('EditorWindow::span_width', 'self.index[i].width'),
       (style, '@layout.px(if self.fill_width { self.width } else { item.width }),')]),
     (location('IndexedEditor', r'  (height) : Double'),
      [(update, 'height,'), (update, 'self.index[self.first].height'),
-      (update, 'self.index[self.first].height != old_height'), (style, '@layout.px(item.height - self.picture.extra(key, self.scale)),')]),
+      (update, 'self.index[self.first].height != old_height'), (style, '@layout.px(item.height - item.picture_height),')]),
 ]
+# Only the indexed picture height may split a composite row. Resolve both
+# the original computation and its consumers, including aliases in new files.
+slide = 'EditorList::slide'
+source, lines, blocks = definitions('src/app/picture.mbt', 'Picture::extra')
+extra = location('Picture::extra', r'fn Picture::(extra)\(.*')
+source, lines, blocks = window
+sizes.extend([
+    (extra, [(update, 'let picture_height = self.picture.extra(key, scale)')]),
+    (location(update, r'    let (picture_height) = .*'),
+     [(update, 'let height = supplied.1.max(pixel).max(self.font_height) + picture_height'),
+      (update, 'picture_height,')]),
+    (location('IndexedEditor', r'  (picture_height) : Double'),
+     [(update, 'picture_height,'), (style, '@layout.px(item.height - item.picture_height),'),
+      (gaps, '@layout.px(self.index[i].picture_height),'),
+      (slide, 'let image = window.index[i].picture_height')]),
+    (location(slide, r'        let (image) = .*'),
+     [(slide, 'let top = editor_pixels(window.edge(i) + image, app.scale)')]),
+])
 for symbol, allowed in sizes:
     actual = uses(symbol)
     if sorted(actual, key=str) != sorted(allowed, key=str):
         sys.exit(f'Unknown editor size use: {symbol} {actual}')
-print('Window size callback, supplied dimensions and both effective axes checked')
+print('Window size callback, supplied dimensions, both effective axes and picture split checked')
+
+# The anchor, focus correction and extent clamp precede one publication.
+offset = location('EditorWindow', r'  mut (offset) : Double')
+actual = uses(offset, editor)
+allowed = [
+    ('EditorWindow::new', 'offset: 0,'),
+    ('EditorList::consume', 'window.offset = offset'),
+    (update, 'let within = editor_pixels(self.offset, previous) -'),
+    (update, 'self.offset = match anchor {'),
+    ('EditorList::fully_visible', 'editor_pixels(window.offset, scale)'),
+    (slide, 'let offset = editor_pixels(window.offset, app.scale)'),
+    (slide, 'window.offset = offset.max(bottom - height).min(top) / app.scale'),
+    (select, 'self.offset = self.offset.min((extent - height).max(0.0))'),
+    (select, 'self.offset = self.offset.min((extent - height).max(0.0))'),
+    (select, 'let top = editor_pixels(self.offset, scale)'),
+    ('EditorList::flush', '(app.base == 0 || rescale || window.reported != window.offset) {'),
+    ('EditorList::flush', 'commands.push(Window(app.sequence, window.offset))'),
+]
+if sorted(actual, key=str) != sorted(allowed, key=str):
+    sys.exit(f'Unknown editor offset use: {actual}')
+print('Window offset readers, anchor, focus correction, native drag and clamp checked')
 
 # Unacknowledged departures can be reached only by confirmed control
 # callbacks. A second writer, a leaked alias or early release invalidates

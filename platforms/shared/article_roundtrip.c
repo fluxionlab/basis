@@ -44,6 +44,13 @@ static int apply(void *context, const EditorBatch *batch) {
         assert(batch->picture.width == (loaded ? 288 : 80));
         assert(batch->picture.height == (loaded ? 96 : 40));
         assert(batch->changes[0].box.y == batch->picture.height);
+        if (loaded) {
+            // The first field fits above the IME even though the row does not.
+            assert(batch->column.y == 48 && batch->column.height == 118);
+            assert(editor_offset_applies(host, batch) && batch->offset == 26);
+            EditorBox field = batch->changes[0].box;
+            assert(field.y >= batch->offset && field.y + field.height == batch->offset + batch->column.height);
+        }
     }
     return 1;
 }
@@ -60,6 +67,7 @@ int main(void) {
     EditorValue edit = {1, 1, 1, -1, -1, 1, 1, {0x597d}};
     assert(editor_send(&h, h.generation, first, EDITOR_SNAPSHOT, &edit, 0));
     assert(editor_send(&h, h.generation, 0, EDITOR_ACTIVATE, NULL, 0));
+    assert(basis_editor_viewport(&h, 844, 390, 2, 47, 0, 47, 21, 224));
     assert(editor_picture(&h, h.instance, h.generation, first, EDITOR_DECODED, first, 288, 96));
     assert(!editor_picture(&h, h.instance, h.generation, first, EDITOR_DECODED, first, 0, 0));
     assert(basis_tick(&h) && basis_tick(&h) && h.base == 3);

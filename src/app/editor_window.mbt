@@ -33,6 +33,7 @@ priv struct IndexedEditor {
   supplied : (Double, Double)
   width : Double
   height : Double
+  picture_height : Double
   bottom : Double
 }
 
@@ -207,8 +208,8 @@ fn EditorWindow::index_items(
       return false
     }
     let width = supplied.0.max(pixel)
-    let height = supplied.1.max(pixel).max(self.font_height) +
-      self.picture.extra(key, scale)
+    let picture_height = self.picture.extra(key, scale)
+    let height = supplied.1.max(pixel).max(self.font_height) + picture_height
     guard (bottom + height).is_finite() && bottom + height > bottom else {
       return false
     }
@@ -232,6 +233,7 @@ fn EditorWindow::index_items(
       supplied,
       width,
       height,
+      picture_height,
       bottom,
     })
     i += 1
@@ -450,7 +452,7 @@ fn EditorWindow::style(self : EditorWindow, key : Int32) -> @layout.BoxStyle {
   @layout.block_style()
   .with_size(
     @layout.px(if self.fill_width { self.width } else { item.width }),
-    @layout.px(item.height - self.picture.extra(key, self.scale)),
+    @layout.px(item.height - item.picture_height),
   )
   .with_flex_shrink(0)
 }
@@ -497,7 +499,7 @@ fn EditorWindow::children(
       let style = @layout.block_style()
         .with_size(
           @layout.px(image.width.max(1.0 / self.scale)),
-          @layout.px(self.picture.extra(1, self.scale)),
+          @layout.px(self.index[i].picture_height),
         )
         .with_flex_shrink(0)
       if self.picture.node is Some(node) && app.tree.is_alive(node) {
@@ -552,6 +554,26 @@ fn EditorWindow::departing_focus(
 }
 
 ///|
+/// Read the prior projection before reindexing. A rejected reveal is
+/// still due, so pair its field and column with the candidate offset.
+fn EditorList::fully_visible(
+  self : EditorList,
+  tag : Int32,
+  window : EditorWindow,
+) -> Bool {
+  guard self.frames.get(tag) is Some(field) &&
+    self.frames.get(0) is Some(column) else {
+    return false
+  }
+  let scale = window.scale
+  let y = editor_pixels(field.rect.y(), scale) -
+    editor_pixels(window.offset, scale)
+  y >= 0 &&
+  y + editor_pixels(field.rect.height(), scale) <=
+  editor_pixels(column.rect.height(), scale)
+}
+
+///|
 fn EditorList::slide(
   self : EditorList,
   app : App,
@@ -562,15 +584,16 @@ fn EditorList::slide(
     .filter(row => row.bound.val.native_edit(snapshots.get(row.tag)).focused)
     .map(row => row.key)
   retained.append(window.departing_focus(snapshots))
-  // Native drags may deliberately move the focused control off screen.
-  // Reveal it only when the available window changes. Use the latest
-  // snapshot even when focus and the keyboard arrive in the same tick.
-  if window.viewport != self.available ||
+  // The anchor wins whenever the field still fits. Snap each absolute
+  // field edge, excluding the picture above it, just as layout does.
+  let resized = window.viewport != self.available ||
     window.width != app.width ||
-    window.scale != app.scale {
+    window.scale != app.scale
+  if !window.pending_scroll && resized {
     for key in retained {
       if window.positions.get(key) is Some(i) {
-        let top = editor_pixels(window.edge(i), app.scale)
+        let image = window.index[i].picture_height
+        let top = editor_pixels(window.edge(i) + image, app.scale)
         let bottom = editor_pixels(window.edge(i + 1), app.scale)
         let height = editor_pixels(self.available, app.scale)
         let offset = editor_pixels(window.offset, app.scale)

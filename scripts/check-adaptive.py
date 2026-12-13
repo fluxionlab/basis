@@ -46,6 +46,9 @@ def population(source, log):
                             'A3 unconfirmed local removal retires into the old pool on reconnect',
                             'A4 candidate, adoption and late draws across pools',
                             'A4 refused scale can be superseded by removal, close or a new pool',
+                            'A5 focus correction survives an intervening completion',
+                            'A5 focus reveal respects active and earlier native scrolling',
+                            'A5 focused field fits after picture, keyboard and type changes',
                             'A5 illustration sizing, rejection, anchor and rebind',
                             'A5 picture releases when header alone leaves or the root closes',
                             'A5 refused source cannot swallow an accepted illustration',
@@ -56,7 +59,7 @@ def population(source, log):
                             'invalid insets, coalesced focus and geometry-only shifts']:
             fail(f'MoonBit observations {tests}', True)
     elif source == 'ios':
-        tests = ['EditorTests/test' + case for case in ('WindowSafeArea', 'AdaptiveWindow', 'Registration', 'DocumentToolbar', 'DocumentAppearanceAndActivation', 'ArticleTitle', 'ArticleDraws', 'ArticlePictures', 'ArticleRaces', 'ArticleRejectedRemoval', 'ArticleCoalescedClear', 'ArticleSourceRecovery', 'ArticleStagedRelease', 'SystemFontScale')]
+        tests = ['EditorTests/test' + case for case in ('WindowSafeArea', 'AdaptiveWindow', 'Registration', 'DocumentToolbar', 'DocumentAppearanceAndActivation', 'ArticleTitle', 'ArticleDraws', 'ArticlePictures', 'ArticleFocus', 'ArticleRaces', 'ArticleRejectedRemoval', 'ArticleCoalescedClear', 'ArticleSourceRecovery', 'ArticleStagedRelease', 'SystemFontScale')]
         if any(log.count(f"('{name}', 'Passed')") != 1 for name in tests):
             fail(f'missing XCTest {tests}', True)
         docked = re.findall(r'^Docked keyboard bottom=([\d.]+) shown=([\d.]+) guide=([\d.]+) restored=([\d.]+) focus=(\d+)$', log, re.M)
@@ -75,7 +78,7 @@ def population(source, log):
             fail('missing editor resize export', True)
     elif source == 'android':
         # check-android-results.py also requires both in the device XML.
-        tests = ['WindowTest.adaptiveWindow', 'WindowTest.documentToolbar', 'WindowTest.articleTitle', 'WindowTest.articleDraws', 'WindowTest.articlePictures', 'WindowTest.articleRaces', 'WindowTest.articleRejectedRemoval', 'WindowTest.articleCoalescedClear', 'WindowTest.articleSourceRecovery', 'WindowTest.articleStagedRelease', 'WindowTest.systemFontScale', 'EditorTest.registration']
+        tests = ['WindowTest.adaptiveWindow', 'WindowTest.documentToolbar', 'WindowTest.articleTitle', 'WindowTest.articleDraws', 'WindowTest.articlePictures', 'WindowTest.articleFocus', 'WindowTest.articleRaces', 'WindowTest.articleRejectedRemoval', 'WindowTest.articleCoalescedClear', 'WindowTest.articleSourceRecovery', 'WindowTest.articleStagedRelease', 'WindowTest.systemFontScale', 'EditorTest.registration']
     else:
         fail(f'unclassified host {source}', True)
     print('K1 required', source, tests)

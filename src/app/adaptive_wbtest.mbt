@@ -1526,3 +1526,172 @@ test "Rejected removal distinguishes batch and publication boundaries" {
     assert_true(h.close() && h.is_drained())
   }
 }
+
+///|
+/// Compare published control rectangles, never the row index or the
+/// composite picture bounds. A failed publication keeps the old geometry.
+test "A5 focused field fits after picture, keyboard and type changes" {
+  for rank in [0, 1, 2] {
+    for phase in 0..<4 {
+      for height in [0, 96] {
+        for font in [1000, 2000] {
+          let h = race_memory()
+          let app = h.app
+          assert_true(
+            app.editor_viewport(390, 844, 2, 0, 47, 0, 34, 0) && h.tick(),
+          )
+          let first = h.editor_at(0).unwrap()
+          let field = h.editor_at(rank).unwrap()
+          let input = {
+            ..field.edit,
+            text: "中🙂文",
+            start: 1,
+            end: 3,
+            focused: true,
+            version: 1,
+          }
+          let check = fn() raise {
+            let base = h.base
+            assert_true(h.tick() && h.base <= base + 1)
+            assert_true(
+              physical_equal(h.editors[field.tag], field) && field.edit == input,
+            )
+            let y = field.rect().y() - h.offset.unwrap()
+            assert_true(
+              y >= 0 &&
+              y + field.rect().height() <= h.column.unwrap().rect.height(),
+            )
+          }
+          let turn = fn() raise {
+            assert_true(app.editor_viewport(844, 390, 2, 47, 0, 47, 21, 250))
+          }
+          // The system may report the keyboard before the focus callback.
+          if phase == 3 {
+            turn()
+            assert_true(h.tick())
+          }
+          assert_true(h.edit(Snapshot(field.tag, input)))
+          check()
+          if phase == 2 {
+            turn()
+            check()
+          }
+          let finish = h.request_picture(first.tag, 5).unwrap()
+          check()
+          if phase == 1 {
+            turn()
+            check()
+          }
+          assert_true(h.edit(FontScale(font)))
+          check()
+          assert_true(finish(h, if height == 0 { 0 } else { 288 }, height))
+          if phase == 1 {
+            // A source refresh must share the host-only projection rule.
+            let source = app.editors.unwrap().source
+            source.set(5, source.peek_at(5).unwrap())
+          }
+          if height > 0 {
+            let prior = field.rect()
+            let old = h.offset
+            let base = h.base
+            assert_false(
+              app.flush(h, bytes => h.apply(bytes, accept=() => false)),
+            )
+            assert_true(
+              field.rect() == prior && h.offset == old && h.base == base,
+            )
+          }
+          check()
+          if phase == 0 {
+            turn()
+            check()
+          }
+          assert_true(h.edit(FontScale(if font == 1000 { 2000 } else { 1000 })))
+          check()
+          let base = h.base
+          check()
+          assert_eq(h.base, base)
+          assert_true(h.close() && h.is_drained())
+        }
+      }
+    }
+  }
+}
+
+///|
+test "A5 focus reveal respects active and earlier native scrolling" {
+  for phase in 0..<5 {
+    let h = race_memory()
+    assert_true(
+      h.app.editor_viewport(844, 390, 2, 47, 0, 47, 21, 224) && h.tick(),
+    )
+    let field = h.editor_at(if phase == 4 { 2 } else { 0 }).unwrap()
+    let deliver = h.request_picture(h.editor_at(0).unwrap().tag, 5).unwrap()
+    assert_true(
+      h.edit(Snapshot(field.tag, { ..field.edit, focused: true, version: 1, })) &&
+      h.tick(),
+    )
+    if phase == 0 {
+      assert_true(h.edit(Scroll(500)) && h.tick())
+    }
+    if phase == 4 {
+      assert_true(h.edit(Scroll(98)) && h.tick())
+    }
+    assert_true(deliver(h, 288, 96))
+    match phase {
+      1 => {
+        assert_true(h.app.editor_viewport(844, 390, 2, 47, 0, 47, 21, 225))
+        assert_true(h.edit(Scroll(500)))
+      }
+      2 => {
+        assert_true(
+          h.app.flush(h, bytes => {
+            h.apply(bytes, accept=() => h.edit(Scroll(500)))
+          }),
+        )
+        assert_eq(h.offset.unwrap(), 500.0)
+      }
+      3 => assert_true(h.edit(Scroll(5000)))
+      _ => ()
+    }
+    assert_true(h.tick())
+    let column = h.column.unwrap()
+    let expected = [
+      556.0,
+      500.0,
+      500.0,
+      column.content.height() - column.rect.height(),
+      154.0,
+    ]
+    assert_eq(h.offset.unwrap(), expected[phase])
+    assert_true(
+      physical_equal(field, h.editors[field.tag]) && field.edit.focused,
+    )
+    assert_true(h.close() && h.is_drained())
+  }
+}
+
+///|
+/// A rejected reveal is still pending if a completion arrives before retry.
+test "A5 focus correction survives an intervening completion" {
+  let h = race_memory()
+  assert_true(
+    h.app.editor_viewport(844, 390, 2, 47, 0, 47, 21, 224) && h.tick(),
+  )
+  let field = h.editor_at(1).unwrap()
+  let deliver = h.request_picture(h.editor_at(0).unwrap().tag, 5).unwrap()
+  assert_true(h.tick())
+  let before = field.rect()
+  assert_true(
+    h.edit(Snapshot(field.tag, { ..field.edit, focused: true, version: 1, })),
+  )
+  assert_false(h.app.flush(h, bytes => h.apply(bytes, accept=() => false)))
+  assert_true(field.rect() == before && h.offset == Some(0))
+  assert_true(deliver(h, 288, 96) && h.tick())
+  assert_true(physical_equal(field, h.editors[field.tag]) && field.edit.focused)
+  let y = field.rect().y() - h.offset.unwrap()
+  assert_true(
+    y >= 0 && y + field.rect().height() <= h.column.unwrap().rect.height(),
+  )
+  assert_true(h.close() && h.is_drained())
+}
