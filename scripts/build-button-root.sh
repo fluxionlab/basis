@@ -4,6 +4,10 @@ cd "$(dirname "$0")/.."
 export PATH="$HOME/.moon/bin:$PATH"
 root=${1:?expected counter, pairs, editor, windowed, article or canvas}
 case "$root" in counter|pairs|editor|windowed|article|canvas) ;; *) echo "Unknown root: $root" >&2; exit 1;; esac
+if [[ $# -gt 1 && ( $# != 2 || $root != editor || $2 != replay ) ]]; then
+    echo "Only editor supports the optional replay argument" >&2
+    exit 1
+fi
 out="$PWD/_build/hosts/$root"
 export TMPDIR="$out/tmp"
 mkdir -p "$TMPDIR"
@@ -38,3 +42,4 @@ fi
         cp "$file" "$out/"
     done
 )
+python3 scripts/check-button-abi.py "$out" --archive "${2:-ordinary}"

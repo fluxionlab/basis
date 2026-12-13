@@ -26,8 +26,10 @@ for line in lines:
     path = package.removeprefix('fluxionlab/basis').lstrip('/')
     discovered.append((path + '/' if path else '') + position)
 executed = re.findall(r'^\[fluxionlab/basis\] test (\S+) .* ok$', (out / 'run').read_text(), re.M)
-if not any(item.startswith('README.mbt.md:') for item in executed):
-    sys.exit('README examples did not run')
+readme = re.findall(r'^\[fluxionlab/basis\] test README\.mbt\.md:\d+ \(\"([^\"]+)\"\) ok$',
+                    (out / 'run').read_text(), re.M)
+if not {'readme: workspace baseline', 'readme: press and close three business roots'} <= set(readme):
+    sys.exit(f'Missing README version or business example: {readme}')
 if sorted(discovered) != sorted(executed):
     sys.exit(f'MoonBit discovery mismatch: {discovered} vs {executed}')
 print(f'MoonBit discovery passed={len(executed)} failed=0 unknown=0')
