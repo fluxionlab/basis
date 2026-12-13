@@ -102,7 +102,7 @@ ${范围}，深度求证其中指出的所有问题，如果问题存在就进�
 | Q-05 | P1 | 已修复 | 编排 | adaptive-content | Q-04 | main | 阅读本文 Q-05 正文 |
 | Q-06 | P1 | 已修复 | 编排 | interactive-navigation | Q-04, Q-05 | main | 阅读本文 Q-06 正文 |
 | Q-07 | P1 | 已修复 | 编排 | embedded-canvas | Q-06 | main | 阅读本文 Q-07 正文 |
-| Q-08 | P2 | 未修复 | 编排 | credential-entry | Q-03 | main | 阅读本文 Q-08 正文 |
+| Q-08 | P2 | 修复中 | 编排 | credential-entry | Q-03 | main | 阅读本文 Q-08 正文 |
 | Q-09 | P2 | 未修复 | 编排 | app-facade | Q-07, Q-08 | main | 阅读本文 Q-09 正文 |
 | Q-10 | P2 | 未修复 | 编排 | device-acceptance | Q-09 | main | 阅读本文 Q-10 正文 |
 
