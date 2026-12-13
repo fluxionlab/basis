@@ -100,7 +100,7 @@ minimum = {"3":8, "article":3}.get(sys.argv[2], 9)
 if len(expected) < minimum or sorted(cases) != sorted((cls + "/" + name, "Passed") for cls, name in expected):
     sys.exit(f"Missing or unknown XCTest cases. Compiled methods {expected}")' "$bundle" "$root"
         xcrun xcresulttool get log --type action --path "$result" | python3 -c '
-import json,sys
+import json,re,sys
 # Suite summaries repeat their descendants. Only consume leaf case logs.
 def traces(value):
     if isinstance(value, dict):
@@ -108,10 +108,8 @@ def traces(value):
             for line in value.get("emittedOutput","").splitlines():
                 if "Article back " in line:
                     print(line[line.index("Article back "):])
-                elif "N2 " in line:
-                    print(line[line.index("N2 "):])
-                elif "N1 " in line:
-                    print(line[line.index("N1 "):])
+                elif (match := re.search(r"\bN[0-9]+ ", line)):
+                    print(line[match.start():])
                 elif "Basis trace " in line:
                     print(line[line.index("Basis trace "):])
                 elif "Handover path=" in line:

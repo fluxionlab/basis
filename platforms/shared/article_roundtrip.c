@@ -60,7 +60,9 @@ static int apply(void *context, const EditorBatch *batch) {
 typedef struct {
     BasisHost host;
     int calls, layouts, writes, feedback, during_open;
-    int mask;
+    int mask, refuse, moving;
+    EditorBox boxes[EDITOR_ROWS];
+    EditorValue edit;
     double width, offset, translation, drawer_y;
 } ArticleReplay;
 
@@ -72,6 +74,17 @@ static void haptic(void *context) {
 
 static int apply_article(void *context, const EditorBatch *batch) {
     ArticleReplay *r = context;
+    if (r->refuse) {
+        BasisHost *h = &r->host;
+        assert(batch->navigation.changed && !batch->navigation.drawer && batch->navigation.page == 1);
+        assert(!basis_tick(h));
+        assert(!editor_back_at(h, h->instance, h->generation, h->navigation.drawer,
+                               EDITOR_BACKCOMMIT, r->refuse, 0, h->sequence));
+        assert(editor_back(h, h->instance, h->generation, h->navigation.drawer,
+                           EDITOR_BACKCOMMIT, r->refuse, 0));
+        r->refuse = 0;
+        return 0;
+    }
     if (batch->column.changed) {
         ++r->layouts;
         r->width = batch->column.width;
@@ -88,10 +101,22 @@ static int apply_article(void *context, const EditorBatch *batch) {
     }
     if (batch->correct_offset) r->offset = batch->offset;
     for (int i = 0; i < batch->order.count; ++i) {
+        int key = batch->order.rows[i].key;
+        assert(key > 0 && key < EDITOR_ROWS);
+        if (batch->changes[i].box.changed) r->boxes[key] = batch->changes[i].box;
+        if (key == 3 && batch->changes[i].has_value) r->edit = batch->changes[i].value;
         r->layouts += batch->changes[i].box.changed;
         r->writes += batch->changes[i].has_value;
     }
-    if (r->host.base) {
+    if (r->moving) {
+        EditorOrder order = r->host.editors;
+        EditorIdentity third = order.rows[2];
+        order.rows[2] = order.rows[3];
+        order.rows[3] = third;
+        assert(batch->reordered && batch->order.count == order.count);
+        assert(!memcmp(batch->order.rows, order.rows, (size_t)order.count * sizeof *order.rows));
+        r->moving = 0;
+    } else if (r->host.base) {
         int count = r->host.editors.count;
         assert(batch->order.count == count + !!batch->reordered);
         assert(!memcmp(r->host.editors.rows, batch->order.rows, (size_t)count * sizeof *batch->order.rows));
@@ -128,8 +153,10 @@ static int submit_article(void *context, const uint8_t *bytes, int32_t length) {
 }
 
 static void navigate(int capability, const int journey[][3], size_t length) {
-    int modal = journey == n2;
-    const char *group = modal ? "N2" : "N1";
+    int modal = journey != n1, editing = journey == n3;
+    const char *group = editing ? "N3" : modal ? "N2" : "N1";
+    const uint16_t replacement[] = {0x4e2d, 0xd83d, 0xde42, 0x6587};
+    int edited_index = 2;
     measured = retired = 0;
     ArticleReplay r = {.host = {.context = &r, .measure = no_plain, .rich = measure,
         .release = release, .apply_editors = apply_article, .submit = submit_article,
@@ -147,12 +174,38 @@ static void navigate(int capability, const int journey[][3], size_t length) {
             continue;
         } else if (op == 0) {
             assert(basis_editor_viewport(h, 390, 844, 2, 0, 47, 0, 34, 0));
+        } else if (op == EDITOR_SNAPSHOT) {
+            EditorIdentity field = h->editors.rows[edited_index];
+            assert(field.key == id && r.edit.units == 4);
+            ++r.edit.version;
+            r.edit.focused = 1;
+            if (journey[i][2]) {
+                memcpy(r.edit.text, replacement, sizeof replacement);
+                r.edit.start = 1;
+                r.edit.end = 3;
+            }
+            assert(editor_send(h, h->generation, field.tag, EDITOR_SNAPSHOT, &r.edit, 0));
+        } else if (op == EDITOR_MOVE) {
+            EditorIdentity field = h->editors.rows[edited_index];
+            assert(field.key == id);
+            edited_index = journey[i][2];
+            assert(editor_send(h, h->generation, field.tag, EDITOR_MOVE, NULL, edited_index));
+            r.moving = 1;
         } else if (op == EDITOR_SCROLL) {
             r.offset = journey[i][2];
             assert(editor_scroll(h, h->generation, r.offset));
-        } else if (op == -3) {
+        } else if (op == -3 || op == -10 || op == -12) {
+            EditorEvent second = op == -10 ? EDITOR_BACKPROGRESS : op == -12 ? EDITOR_BACKCANCEL : EDITOR_BACKCOMMIT;
             assert(editor_back(h, h->instance, h->generation, page, EDITOR_BACKSTART, id, 0));
+            assert(editor_back(h, h->instance, h->generation, page, second, id, journey[i][2]/100.0));
+        } else if (op == -8) {
+            r.refuse = id;
             assert(editor_back(h, h->instance, h->generation, page, EDITOR_BACKCOMMIT, id, 0));
+        } else if (op == -4 || op == -5 || op == -6 || op == -7 || op == -9 || op == -11) {
+            int target = op == -5 || op == -11 ? 1 : op == -9 ? 2 : page;
+            EditorEvent phase = op == -4 || op == -7 || op == -11 ? EDITOR_BACKPROGRESS : EDITOR_BACKCOMMIT;
+            assert(!editor_back_at(h, h->instance, h->generation + (op == -6), target, phase, id,
+                                   journey[i][2]/100.0, op == -4 ? h->sequence : 0));
         } else if (op >= EDITOR_BACKSTART && op <= EDITOR_OPENDRAWER) {
             EditorEvent event = (EditorEvent)op;
             assert(!editor_send(h, h->generation, page, event, NULL, id));
@@ -161,17 +214,19 @@ static void navigate(int capability, const int journey[][3], size_t length) {
             assert(!editor_back(h, h->instance, h->generation+1, page, event, id, 0));
             assert(!editor_back(h, h->instance, h->generation, page, event, id ? 0 : 1, 0));
             assert(!editor_back(h, h->instance, h->generation, page, event, id, NAN));
-            assert(editor_back(h, h->instance, h->generation, page, event, id, journey[i][2]/100.0));
+            assert(editor_back_at(h, h->instance, h->generation, page, event, id,
+                                  journey[i][2]/100.0, h->sequence + 1));
         } else if (op != -1) {
             assert(editor_send(h, h->generation, 0, (EditorEvent)op, NULL, 0));
         }
-        assert(basis_tick(h));
+        assert(basis_tick(h) == (op != -8));
+        assert(!r.moving && !r.refuse);
         assert(h->sequence == (uint32_t)basis_stat(h->instance, BASIS_INPUTS));
         assert(h->base == (uint32_t)basis_stat(h->instance, BASIS_COMMITS));
         EditorNavigation *nav = &h->navigation;
         if (nav->page) {
             const uint16_t text[] = {0x884c, '1', 0xb7, '5'};
-            assert(nav->units == 4 && !memcmp(nav->text, text, sizeof text));
+            assert(nav->units == 4 && !memcmp(nav->text, editing ? replacement : text, sizeof text));
             assert(!editor_send(h, h->generation, 0, EDITOR_ACTIVATE, NULL, 0));
         }
         if (nav->drawer) {
@@ -182,7 +237,26 @@ static void navigate(int capability, const int journey[][3], size_t length) {
                group, capability, i, op, r.calls, r.mask, h->toolbar,
                nav->page, nav->transaction, nav->progress * 100, r.translation, nav->units);
         if (modal) printf(" drawer=%d,%.0f", nav->drawer, r.drawer_y);
-        printf(" feedback=%d offset=%.0f row=", r.feedback, r.offset);
+        printf(" feedback=%d offset=%.0f", r.feedback, r.offset);
+        if (editing) {
+            int row = EDITOR_ROW + edited_index * EDITOR_STRIDE;
+            assert(h->editors.rows[edited_index].key == 3 && h->editors.rows[1].key == 2);
+            assert(basis_stat(h->instance, row+EDITOR_TAG) == h->editors.rows[edited_index].tag);
+            const EditorValue *v = &r.edit;
+            int fields[] = {v->version, v->start, v->end, v->marked_start, v->marked_end, v->focused, v->units};
+            for (int j = EDITOR_VERSION; j < EDITOR_TEXT; ++j)
+                assert(basis_stat(h->instance, row+j) == fields[j-EDITOR_VERSION]);
+            for (int j = 0; j < v->units; ++j)
+                assert(basis_stat(h->instance, row+EDITOR_TEXT+j) == v->text[j]);
+            int key = h->editors.rows[0].key;
+            for (int j = 0; j < h->editors.count; ++j) {
+                key = h->editors.rows[j].key;
+                if (r.boxes[key].y+r.boxes[key].height > r.offset) break;
+            }
+            printf(" anchor=%d,%.0f edit=%.0f", key, r.offset-r.boxes[key].y, r.boxes[3].y);
+            for (int j = 0; j < EDITOR_TEXT+4; ++j) printf(",%d", basis_stat(h->instance, row+j));
+        }
+        printf(" row=");
         for (int j = 0; j < EDITOR_TEXT; ++j)
             printf("%s%d", j ? "," : "", basis_stat(h->instance, EDITOR_ROW+j));
         printf(" work=");
@@ -337,6 +411,7 @@ int main(void) {
     assert(basis_close(&h) && measured && retired == measured);
     for (int cap = 0; cap < 2; ++cap) navigate(cap, n1, sizeof n1 / sizeof *n1);
     for (int cap = 0; cap < 2; ++cap) navigate(cap, n2, sizeof n2 / sizeof *n2);
+    for (int cap = 0; cap < 2; ++cap) navigate(cap, n3, sizeof n3 / sizeof *n3);
     handover();
     drawer_callback();
     puts("Standalone article rows=32 image=288x96 edits=1 actions=1 clean=1");

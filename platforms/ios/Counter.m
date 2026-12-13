@@ -840,8 +840,14 @@ static int apply(void *context, const BasisBatch *batch) {
 
 - (BOOL)sendBack:(EditorEvent)kind detail:(ArticleDetail *)detail
       transaction:(int32_t)transaction progress:(CGFloat)progress {
-    if (!_opened || (_drawer ?: _detail) != detail ||
-        !editor_back(&_host, _host.instance, _host.generation, detail.page, kind, transaction, progress))
+    return (_drawer ?: _detail) == detail &&
+        [self sendBack:kind generation:_host.generation page:detail.page transaction:transaction
+              progress:progress sequence:0];
+}
+
+- (BOOL)sendBack:(EditorEvent)kind generation:(uint32_t)generation page:(int32_t)page
+      transaction:(int32_t)transaction progress:(CGFloat)progress sequence:(uint32_t)sequence {
+    if (!_opened || !editor_back_at(&_host, _host.instance, generation, page, kind, transaction, progress, sequence))
         return NO;
     [self schedule];
     return YES;

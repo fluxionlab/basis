@@ -3,12 +3,15 @@ package lab.fluxion.basis;
 import static org.junit.Assert.*;
 import static lab.fluxion.basis.NavigationJourney.N1;
 import static lab.fluxion.basis.NavigationJourney.N2;
+import static lab.fluxion.basis.NavigationJourney.N3;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
 import android.content.res.Configuration;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.MotionEvent;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.window.BackEvent;
@@ -23,7 +26,7 @@ import org.junit.runner.RunWith;
 public final class NavigationTest {
     static final class Replay extends Host {
         final boolean capable;
-        int calls, mask, pulses, announcements;
+        int calls, mask, pulses, announcements, refuse;
         Button focusTarget;
 
         @Override void announceNavigation(Button target) {
@@ -51,6 +54,14 @@ public final class NavigationTest {
                 int permille, int commands, int page, int drawerId, int transaction, double progress, String excerpt) {
             calls++;
             mask |= commands;
+            if (refuse != 0) {
+                assertEquals(1, page);
+                assertEquals(0, drawerId);
+                assertFalse(flush());
+                assertTrue(back(generation, drawer.page, ArticleDetail.COMMIT, refuse, 0));
+                refuse = 0;
+                return false;
+            }
             return super.applyEditors(reordered, changes, values, paragraph, permille,
                     commands, page, drawerId, transaction, progress, excerpt);
         }
@@ -81,8 +92,11 @@ public final class NavigationTest {
     }
 
     private static void run(Host app, int cap, int[][] journey) {
-        boolean modal = journey == N2;
-        String group = modal ? "N2" : "N1";
+        boolean modal = journey != N1, editing = journey == N3;
+        String group = editing ? "N3" : modal ? "N2" : "N1";
+        String excerpt = editing ? "中🙂文" : "行1·5";
+        int editedIndex = 2;
+        EditorColumn.Field third = null;
         FrameLayout root = new FrameLayout(app.screen.getContext());
         app.screen.addView(root, 780, 1688);
         layout(root);
@@ -95,7 +109,8 @@ public final class NavigationTest {
         for (int i = 0; i < journey.length; i++) {
             int op = journey[i][0];
             int id = journey[i][1];
-            boolean vertical = modal && (id == 1 || id == 2);
+            int value = journey[i][2];
+            boolean vertical = journey == N2 && (id == 1 || id == 2);
             h.calls = h.mask = 0;
             if (op == -2) {
                 h.stop();
@@ -120,6 +135,40 @@ public final class NavigationTest {
                     h.generation = h.open(390, 844, h.scale);
                     assertTrue(h.editorViewport(h.generation, 390, 844, h.scale, 0, 47, 0, 34, 0));
                     break;
+                case 1:
+                    assertEquals(id, third.key);
+                    if (value == 0) {
+                        assertTrue(third.requestFocus());
+                        third.setSelection(0);
+                    } else {
+                        third.setSelection(0, third.length());
+                        InputConnection input = third.onCreateInputConnection(new EditorInfo());
+                        assertNotNull(input);
+                        assertTrue(input.commitText(excerpt, 1));
+                        third.setSelection(1, 3);
+                    }
+                    break;
+                case 2:
+                    assertEquals(id, third.key);
+                    assertTrue(h.moveEditor(third, value));
+                    System.arraycopy(rows, editedIndex + 1, rows, editedIndex, value - editedIndex);
+                    rows[editedIndex = value] = third;
+                    break;
+                case -12: case -10:
+                    assertTrue(h.top().begin());
+                    assertTrue(op == -10 ? h.top().move(value / 100.0) : h.top().end(false));
+                    break;
+                case -8:
+                    h.refuse = id;
+                    assertTrue(h.top().end(true));
+                    break;
+                case -4: case -5: case -6: case -7: case -9: case -11: {
+                    int target = op == -5 || op == -11 ? 1 : op == -9 ? 2 : h.top().page;
+                    int phase = op == -4 || op == -7 || op == -11 ? ArticleDetail.PROGRESS : ArticleDetail.COMMIT;
+                    assertFalse(h.back(h.generation + (op == -6 ? 1 : 0), target, phase, id,
+                            value / 100.0, op == -4 ? h.stat(h.generation, 1) : 0));
+                    break;
+                }
                 case 4: case 5: case 6:
                     touch(root, op == 4 ? MotionEvent.ACTION_DOWN :
                             op == 5 ? MotionEvent.ACTION_CANCEL : MotionEvent.ACTION_UP,
@@ -141,7 +190,16 @@ public final class NavigationTest {
                 case ArticleDetail.PROGRESS:
                 case ArticleDetail.CANCEL:
                 case ArticleDetail.COMMIT:
-                    if (vertical) {
+                    if (editing && op != ArticleDetail.START && id != h.top().transaction) {
+                        assertTrue(h.back(h.generation, h.top().page, op, id, value / 100.0,
+                                h.stat(h.generation, 1) + 1));
+                    } else if (editing) {
+                        assertTrue(switch (op) {
+                            case ArticleDetail.START -> h.top().begin();
+                            case ArticleDetail.PROGRESS -> h.top().move(value / 100.0);
+                            default -> h.top().end(op == ArticleDetail.COMMIT);
+                        });
+                    } else if (vertical) {
                         int action = op == ArticleDetail.START ? MotionEvent.ACTION_DOWN :
                                 op == ArticleDetail.PROGRESS ? MotionEvent.ACTION_MOVE :
                                 op == ArticleDetail.CANCEL ? MotionEvent.ACTION_CANCEL : MotionEvent.ACTION_UP;
@@ -166,11 +224,13 @@ public final class NavigationTest {
                 case -1: break;
                 default: fail("Unknown input " + op);
             }
-            assertTrue(h.flush());
+            assertEquals(op != -8, h.flush());
+            assertEquals(0, h.refuse);
             layout(root);
             if (list == null) {
                 list = h.editors;
                 for (int j = 0; j < mounted; j++) rows[j] = list.getChildAt(j);
+                third = (EditorColumn.Field) rows[editedIndex];
             }
             if (op == 3) {
                 assertEquals(1, ((EditorViewport) h.column).scrolls);
@@ -215,7 +275,7 @@ public final class NavigationTest {
                 assertTrue(d.back.hasOnClickListeners());
                 assertTrue(d.back.isShown());
                 assertEquals("返回列表", d.back.getText().toString());
-                assertEquals("行1·5", d.excerpt.getText().toString());
+                assertEquals(excerpt, d.excerpt.getText().toString());
                 assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS,
                         h.column.getImportantForAccessibility());
                 assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS,
@@ -238,7 +298,7 @@ public final class NavigationTest {
                     assertTrue(drawer.back.hasOnClickListeners() && drawer.back.isShown() && drawer.back.isEnabled());
                     assertEquals(640, drawer.sheet.getHeight());
                     assertEquals("关闭抽屉", drawer.back.getText().toString());
-                    assertEquals("文章信息\n行1·5", drawer.excerpt.getText().toString());
+                    assertEquals("文章信息\n" + excerpt, drawer.excerpt.getText().toString());
                     assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS,
                             d.getImportantForAccessibility());
                     assertFalse(d.openDrawer.isEnabled() || d.back.isEnabled() || d.begin());
@@ -269,7 +329,7 @@ public final class NavigationTest {
                     touch(root, MotionEvent.ACTION_DOWN, 80, 228);
                     touch(root, MotionEvent.ACTION_CANCEL, 80, 228);
                 }
-                assertFalse(h.pending);
+                assertEquals(op == -8, h.pending);
             } else {
                 assertEquals(4, root.getChildCount());
                 assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO, h.column.getImportantForAccessibility());
@@ -290,13 +350,34 @@ public final class NavigationTest {
                     Math.round(h.top().progress * 100) + "," + Math.round(d.sheet.getX() / h.scale) + "," + d.excerpt.length();
             if (modal) page += drawer == null ? " drawer=0,0" :
                     " drawer=" + drawer.page + "," + Math.round((drawer.sheet.getY() - 1048) / h.scale);
+            String edit = "";
+            if (editing) {
+                assertSame(third, rows[editedIndex]);
+                assertEquals(3, third.key);
+                assertEquals(h.generation, third.generation);
+                int stat = 1000 + editedIndex * 512;
+                assertEquals(third.tag, h.stat(h.generation, stat + 1));
+                assertEquals(third.version(), h.stat(h.generation, stat + 6));
+                assertEquals(third.getSelectionStart(), h.stat(h.generation, stat + 7));
+                assertEquals(third.getSelectionEnd(), h.stat(h.generation, stat + 8));
+                assertEquals(third.isFocused() ? 1 : 0, h.stat(h.generation, stat + 11));
+                assertEquals(4, third.length());
+                for (int j = 0; j < third.length(); ++j)
+                    assertEquals(third.getText().charAt(j), h.stat(h.generation, stat + 13 + j));
+                int offset = h.column.getScrollY(), index = 0;
+                while (rows[index].getBottom() <= offset) ++index;
+                EditorColumn.Field anchor = (EditorColumn.Field) rows[index];
+                edit = " anchor=" + anchor.key + "," + Math.round((offset - anchor.getTop()) / h.scale)
+                        + " edit=" + Math.round(third.getTop() / h.scale) + "," + h.stats(stat, 17);
+            }
             Log.i("Basis", group + " frame cap=" + cap + " step=" + i + " op=" + op + " calls=" + h.calls
                     + " mask=" + h.mask + " flags=" + h.toolbar.flags() + " page=" + page
                     + " feedback=" + h.pulses + " offset=" + Math.round(h.column.getScrollY() / h.scale)
-                    + " row=" + h.stats(1000, 13) + " work=" + h.stats(0, modal ? 59 : 57)
+                    + edit + " row=" + h.stats(1000, 13) + " work=" + h.stats(0, modal ? 59 : 57)
                     + " native=" + h.measured + "," + list.frameWrites + "," + list.updates + ","
                     + h.backDecisions + "," + (list.measures + h.toolbar.measures())
-                    + "," + (list.layouts + h.toolbar.layouts()));
+                    + "," + (list.layouts + h.toolbar.layouts())
+                    + (editing ? "," + list.decisions + "," + list.snapshots : ""));
         }
     }
 
@@ -310,7 +391,7 @@ public final class NavigationTest {
             } while (!ready[0] && SystemClock.uptimeMillis() < until);
             assertTrue(ready[0]);
             app.onActivity(a -> {
-                for (int[][] trace : new int[][][]{N1, N2}) {
+                for (int[][] trace : new int[][][]{N1, N2, N3}) {
                     run(a.host, 0, trace);
                     run(a.host, 1, trace);
                 }

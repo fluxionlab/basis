@@ -14,7 +14,10 @@ abstract class Native {
     final native boolean picture(int generation, int tag, int request, boolean completed, int width, int height);
     final native boolean fontScale(int generation, int permille);
     final native boolean documentEvent(int generation, int event);
-    final native boolean back(int generation, int page, int event, int transaction, double progress);
+    final boolean back(int generation, int page, int event, int transaction, double progress) {
+        return back(generation, page, event, transaction, progress, 0);
+    }
+    final native boolean back(int generation, int page, int event, int transaction, double progress, int sequence);
     final native boolean scroll(int generation, double offset);
     final native boolean offsetCurrent(int generation);
     final native boolean nextWindow(int generation, int count);

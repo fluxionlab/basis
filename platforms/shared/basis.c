@@ -365,8 +365,14 @@ int editor_picture(BasisHost *host, int32_t instance, uint32_t generation,
 
 int editor_back(BasisHost *host, int32_t instance, uint32_t source, int32_t page,
                 EditorEvent kind, int32_t transaction, double progress) {
+    return editor_back_at(host, instance, source, page, kind, transaction, progress, 0);
+}
+
+int editor_back_at(BasisHost *host, int32_t instance, uint32_t source, int32_t page,
+                   EditorEvent kind, int32_t transaction, double progress, uint32_t sequence) {
     if (!host || !*lookup(host) || !host->apply_editors || !host->base ||
         host->instance != instance || source != host->generation || page <= 0 ||
+        (sequence && sequence != host->sequence + 1) ||
         page != (host->navigation.drawer ? host->navigation.drawer : host->navigation.page) ||
         host->sequence == INT32_MAX || (running && !submitting) ||
         (kind == EDITOR_OPENDRAWER ? (host->navigation.drawer || host->navigation.transaction || transaction != 0) :

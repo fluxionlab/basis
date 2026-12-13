@@ -138,8 +138,29 @@ mv native.original "$native"
 # Exercise the classifier on actual replay output and each structural source.
 moon test --target native ./src/app > observed.txt
 moon test --target native ./src/app/navigation_wbtest.mbt -v > navigation.txt
-check_drawer_failures() {
+check_navigation_failures() {
     local source=$1 trace=$2
+    sed '/^N3 frame .*step=4 /s/anchor=2,0/anchor=3,0/' "$trace" > incomplete.txt
+    expect_failure "N3 $source wrong anchor" 1 'wrong edit presentation' \
+        python3 scripts/check-navigation.py "$source" incomplete.txt
+    sed '/^N3 frame .*step=16 /s/,2,1,3,-1,-1,1,4,/,2,1,1,-1,-1,1,4,/' "$trace" > incomplete.txt
+    expect_failure "N3 $source selection lost on cancel" 1 'wrong edit snapshot' \
+        python3 scripts/check-navigation.py "$source" incomplete.txt
+    sed '/^N3 frame .*step=19 /s/page=1,2,/page=1,0,/' "$trace" > incomplete.txt
+    expect_failure "N3 $source stale cancel" 1 'wrong edit presentation' \
+        python3 scripts/check-navigation.py "$source" incomplete.txt
+    sed '/^N3 frame .*step=22 /s/,3280,10,70,/,3280,11,70,/' "$trace" > incomplete.txt
+    expect_failure "N3 $source advanced rejected base" 1 'wrong edit lifecycle' \
+        python3 scripts/check-navigation.py "$source" incomplete.txt
+    sed '/^N3 frame .*step=22 /s/,24,0,1,19,/,24,0,0,19,/' "$trace" > incomplete.txt
+    expect_failure "N3 $source missing callback" 1 'wrong edit lifecycle' \
+        python3 scripts/check-navigation.py "$source" incomplete.txt
+    sed '/^N3 frame cap=1 step=23 /s/feedback=1/feedback=2/' "$trace" > incomplete.txt
+    expect_failure "N3 $source repeated feedback" 1 'wrong edit presentation' \
+        python3 scripts/check-navigation.py "$source" incomplete.txt
+    sed '/^N3 exit cap=0/d' "$trace" > incomplete.txt
+    expect_failure "N3 $source missing cleanup" 1 'missing or extra edit record' \
+        python3 scripts/check-navigation.py "$source" incomplete.txt
     sed '/^N2 frame .*step=5 /s/drawer=2,160/drawer=2,0/' "$trace" > incomplete.txt
     expect_failure "N2 $source stationary drawer" 1 'wrong presentation' \
         python3 scripts/check-navigation.py "$source" incomplete.txt
@@ -156,7 +177,7 @@ check_drawer_failures() {
 for source in moon c11; do
     trace=navigation.txt
     if [[ $source == c11 ]]; then trace=../hosts/article/roundtrip.txt; fi
-    check_drawer_failures "$source" "$trace"
+    check_navigation_failures "$source" "$trace"
     sed '/^N1 handover case=10 /s/tx=1/tx=0/' "$trace" > incomplete.txt
     expect_failure "N1 $source stale transaction" 1 'wrong handover' \
         python3 scripts/check-navigation.py "$source" incomplete.txt
@@ -180,7 +201,7 @@ for source in ios android; do
     if [[ $source == ios && $(uname -s) != Darwin ]]; then continue; fi
     if [[ $source == android && ${BASIS_ANDROID:-} != required ]]; then continue; fi
     trace=../hosts/article/$source.txt
-    check_drawer_failures "$source" "$trace"
+    check_navigation_failures "$source" "$trace"
     sed '/^Article back route=1 /d' "$trace" > incomplete.txt
     expect_failure "N2 $source missing competing gesture" 1 'incorrect ordinary back routes' \
         python3 scripts/check-navigation.py "$source" incomplete.txt

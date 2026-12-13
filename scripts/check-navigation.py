@@ -1,4 +1,4 @@
-"""N1/N2. Check each ordinary article host against the frozen input and frame rules."""
+"""N1/N2/N3. Check each ordinary article host against the frozen input and frame rules."""
 import ast
 from pathlib import Path
 import re
@@ -25,7 +25,8 @@ def discover(source, log):
         if sorted(cases) != ['N1 host replacement retains only the accepted page and pending edits',
                              'N1 invalid callbacks and malformed navigation do not publish',
                              'N1 preview owns a page until the host confirms',
-                             'N1 shared article replay', 'N2 shared drawer replay']:
+                             'N1 shared article replay', 'N2 shared drawer replay',
+                             'N3 shared edit and rejection replay']:
             fail(f'missing or unknown MoonBit navigation test {cases}', True)
     elif source == 'ios':
         results = [case for line in log.splitlines() if line.startswith('XCTest discovered ')
@@ -76,7 +77,19 @@ def discover(source, log):
     tables = re.findall(r'^let n2 : [^=]+ = (\[[^\]]*\])', source_table, re.M)
     if len(tables) != 1 or ast.literal_eval(tables[0]) != modal:
         fail('changed or missing drawer input', True)
-    return expected, modal, 1 << nav
+    snapshot, move, scroll, activate = [events.index('EDITOR_' + op) + 1
+                                        for op in ('SNAPSHOT', 'MOVE', 'SCROLL', 'ACTIVATE')]
+    editing = [(0, 0, 0), (snapshot, 3, 0), (snapshot, 3, 1), (move, 3, 3), (scroll, 0, 48),
+               (activate, 0, 0), (drawer, 0, 0), (progress, 1, 25), (commit, 1, 0),
+               (start, 1, 0), (progress, 1, 50), (-4, 1, 25), (-5, 1, 0), (-6, 1, 0),
+               (-7, 1, 101), (-7, 1, -1), (cancel, 1, 0), (commit, 1, 0),
+               (start, 2, 0), (cancel, 1, 0), (commit, 1, 0), (progress, 2, 75),
+               (-8, 2, 0), (-1, 0, 0), (-9, 2, 0), (-12, 3, 0),
+               (-10, 4, 50), (commit, 4, 0), (-11, 4, 75), (-2, 0, 0)]
+    tables = re.findall(r'^let n3 : [^=]+ = (\[[^\]]*\])', source_table, re.M)
+    if len(tables) != 1 or ast.literal_eval(tables[0]) != editing:
+        fail('changed or missing edit input', True)
+    return expected, modal, editing, 1 << nav
 
 
 def handover(records):
@@ -100,7 +113,7 @@ def handover(records):
 
 
 def check(source, log):
-    data, modal, navigation = discover(source, log)
+    data, modal, editing, navigation = discover(source, log)
     rows = [line for line in log.splitlines() if re.match(r'^N\d', line)]
     platform = source in ('ios', 'android')
     extra = 0
@@ -109,6 +122,10 @@ def check(source, log):
         rows = [line for line in rows if not line.startswith('N1 handover ')]
     drawers = [line for line in rows if line.startswith('N2 ')]
     rows = [line for line in rows if not line.startswith('N2 ')]
+    edits = [line for line in rows if line.startswith('N3 ')]
+    rows = [line for line in rows if not line.startswith('N3 ')]
+    if len(edits) != 2*len(editing):
+        fail(f'missing or extra edit record {len(edits)}', True)
     if len(rows) != 2*len(data) or len(drawers) != 2*len(modal):
         fail(f'missing or extra navigation record {len(rows)}', True)
     for cap in (0, 1):
@@ -185,7 +202,8 @@ def check(source, log):
     if not platform:
         print(f'K2 N1 handover {source} passed={extra} failed=0 unknown=0 cases=0..{extra-1}')
     check_drawers(source, drawers, modal, navigation)
-    return len(rows)+extra, len(drawers)
+    check_edits(source, edits, editing, navigation)
+    return len(rows)+extra, len(drawers), len(edits)
 
 
 def check_drawers(source, rows, modal, navigation):
@@ -266,9 +284,106 @@ def check_drawers(source, rows, modal, navigation):
                 traversal = host[4:]
 
 
+def check_edits(source, rows, trace, navigation):
+    """K2. A native snapshot is already visible, a move changes two boxes,
+    and scrolling one row adds just one new prefetched field. From there
+    every attempt, including the refused one, is a single navigation record.
+    """
+    platform = source in ('ios', 'android')
+    for cap in (0, 1):
+        sequence = base = decisions = count = size = 0
+        traversal = None
+        for i, (op, _, _) in enumerate(trace):
+            line = rows[cap*len(trace) + i]
+            if op == -2:
+                if line != f'N3 exit cap={cap} clean=1 retired=2 feedback={2*cap}':
+                    fail(f'wrong edit exit {line}')
+                continue
+            match = re.fullmatch(r'(.*) edit=([-0-9,]+) row=([-0-9,]+) work=([-0-9,]+) native=([-0-9,]+)', line)
+            if not match:
+                fail(f'unrecognized edit frame {line}', True)
+            edit, row, work, host = [list(map(int, field.split(','))) for field in match.groups()[1:]]
+            if len(edit) != 18 or len(row) != 13 or len(work) != 59 or len(host) != (8 if platform else 4):
+                fail(f'unknown edit schema {line}', True)
+
+            moved, scrolled, rejected = int(i >= 3), int(i >= 4), int(i == 22)
+            detail, drawer = int(5 <= i < 27), 2*int(6 <= i < 23)
+            tx = 1 if 9 <= i < 16 else 2 if 18 <= i < 23 else 4 if i == 26 else 0
+            pct = 50 if 10 <= i < 16 or i == 26 else 75 if i in (21, 22) else 0
+            mounts = (i >= 5) + (i >= 6)
+            closed = (i >= 23) + (i >= 27)
+            mask = {0: 62, 3: 6, 4: 14}.get(i, navigation if i in (5,6,9,10,16,18,21,22,23,26,27) else 0)
+            calls = int(mask != 0)
+            sequence += 2 if op in (-8, -10, -12) else int(op > 0)
+            base += calls - rejected
+            decisions += int(platform and i in (9, 18, 25, 26))
+            expected = (f'N3 frame cap={cap} step={i} op={op} calls={calls} mask={mask} flags=1 '
+                        f'page={detail},{tx},{pct},{195 if i == 26 else 0},{4*detail} '
+                        f'drawer={drawer},{320*pct//100 if drawer else 0} feedback={closed*cap} '
+                        f'offset={48*scrolled} anchor={1+scrolled},0')
+            if match[1] != expected:
+                fail(f'wrong edit presentation {match[1]}, expected {expected}')
+
+            if i == 0:
+                count = 4 + 2*16
+                size = 32 + (8 + 8*16) + 64 + 17*64 + 9*48 + 7*56 + 24
+                first, identity, parent = row, edit[1:7], work[55:57]
+                if (row[:2] != [1, 1] or row[6:] != [0, 0, 0, -1, -1, 0, 4] or
+                        identity[:2] != [3, 3] or min(row[2:6] + identity[2:] + parent) < 0 or
+                        identity[4:] == first[4:6] or parent == first[2:4] or
+                        identity[2:4] in (first[2:4], parent)):
+                    fail(f'wrong edit identities {line}')
+            elif i == 3:
+                count += 3
+                size += 32 + (8 + 8*16) + 2*64
+            elif i == 4:
+                count += 3
+                size += 32 + (8 + 8*17) + 64 + 56
+            elif calls:
+                count += 1
+                size += 64 + 8*(i == 5)
+            if i == 5:
+                page_owner = work[51:53]
+                if min(page_owner) < 0 or page_owner in (parent, first[2:4], identity[2:4]):
+                    fail(f'wrong edit detail scope {line}')
+            if i == 6:
+                drawer_owner = work[57:]
+                if min(drawer_owner) < 0 or drawer_owner in (parent, first[2:4], identity[2:4], page_owner):
+                    fail(f'wrong edit drawer scope {line}')
+            text = '行3·5' if i < 2 else '中🙂文'
+            utf16 = text.encode('utf-16-le')
+            units = [int.from_bytes(utf16[k:k+2], 'little') for k in range(0, len(utf16), 2)]
+            snapshot = [96 + 48*moved, *identity, min(i, 2), int(i >= 2), 3*int(i >= 2),
+                        -1, -1, int(i > 0), len(units), *units]
+            if edit != snapshot or row != first:
+                fail(f'wrong edit snapshot {line}, expected {snapshot} and {first}')
+            # Work for one adjacent move, then one scroll. The callback in
+            # submit is pending for exactly one tick, alongside the retry.
+            ref = [1, sequence, 18+min(i, 2)+scrolled, 1, 1+moved+scrolled,
+                   18*moved+17*scrolled, 24+2*moved+4*scrolled, 20+2*moved+scrolled,
+                   count, size, base, 65+3*scrolled+mounts-closed, 20+scrolled, 21+scrolled,
+                   23+scrolled, 0, rejected, 18+scrolled, moved, moved, 1, 16+scrolled,
+                   0, rejected, 0, 0, 0, 0, 0, 2, 0, 17+scrolled, 17+scrolled, 0,
+                   32+2*moved, 12+6*(moved+scrolled), 34+16*moved+17*scrolled, 18, 25, 1,
+                   1+scrolled, 0, 31+5*moved, int(i>=5), 1, 1, 0, 0, mounts, closed, closed,
+                   *(page_owner if detail else [-1, -1]), drawer or detail, tx, *parent,
+                   *(drawer_owner if drawer else [-1, -1])]
+            if work != ref or host[:4] != [2, 17+2*moved+scrolled, 16+scrolled, decisions]:
+                fail(f'wrong edit lifecycle or work {line}, expected {ref}')
+            if platform:
+                if host[4] < 0 or host[5] <= 0 or (source == 'android' and host[4] <= 0):
+                    fail(f'missing edit native work {line}')
+                if host[6:] != [int(i >= 2), min(2, i)]:
+                    fail(f'wrong native input arbitration or snapshots {line}')
+                if traversal and (any(a < b for a, b in zip(host[4:6], traversal)) or
+                                  (i > 6 and i not in (23, 27) and host[4:6] != traversal)):
+                    fail(f'unexpected edit traversal {traversal} -> {host[4:6]} at {line}')
+                traversal = host[4:6]
+
+
 started = time.perf_counter()
 source, path = sys.argv[1:]
-n1, n2 = check(source, Path(path).read_text())
-unit = (time.perf_counter()-started)*1000/(n1+n2)
-for group, total in [('N1', n1), ('N2', n2)]:
+n1, n2, n3 = check(source, Path(path).read_text())
+unit = (time.perf_counter()-started)*1000/(n1+n2+n3)
+for group, total in [('N1', n1), ('N2', n2), ('N3', n3)]:
     print(f'K1/K2 {group} {source} passed={total} failed=0 unknown=0 ms/record={unit:.3f}')

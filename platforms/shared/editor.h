@@ -103,6 +103,11 @@ int editor_valid(const EditorValue *);
 // OPENDRAWER names the idle detail and uses zero transaction and progress.
 int editor_back(struct BasisHost *, int32_t instance, uint32_t generation, int32_t page,
                 EditorEvent kind, int32_t transaction, double progress);
+// For a captured event, require the original sequence to be next even
+// during submission, before reserving queue space. Zero selects an
+// immediate callback like editor_back.
+int editor_back_at(struct BasisHost *, int32_t instance, uint32_t generation, int32_t page,
+                   EditorEvent kind, int32_t transaction, double progress, uint32_t sequence);
 int editor_scroll(struct BasisHost *, uint32_t generation, double offset);
 // Capture the host identity and first article row at request time.
 // Start uses EDITOR_REQUEST and 0,0. EDITOR_DECODED reports the pixel

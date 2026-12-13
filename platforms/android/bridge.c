@@ -340,10 +340,10 @@ JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_documentEvent(
 }
 
 JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_back(
-    JNIEnv *env, jobject peer, jint gen, jint page, jint event, jint transaction, jdouble progress) {
+    JNIEnv *env, jobject peer, jint gen, jint page, jint event, jint transaction, jdouble progress, jint sequence) {
     Session *s = find(env, peer, gen);
-    return s && editor_back(&s->host, s->host.instance, (uint32_t)gen, page,
-                            (EditorEvent)event, transaction, progress);
+    return s && editor_back_at(&s->host, s->host.instance, (uint32_t)gen, page,
+                               (EditorEvent)event, transaction, progress, (uint32_t)sequence);
 }
 
 JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_scroll(

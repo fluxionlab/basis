@@ -18,7 +18,7 @@ def require(prefix, case):
 
 
 def navigation(source, count):
-    for group, records in [('N1', count), ('N2', 36)]:
+    for group, records in [('N1', count), ('N2', 36), ('N3', 60)]:
         prefix = f'K1/K2 {group} {source} passed={records} failed=0 unknown=0 ms/record='
         if sum(line.startswith(prefix) for line in lines) != 1:
             sys.exit(f'Missing or duplicate ordinary navigation gate: {source} {group}')

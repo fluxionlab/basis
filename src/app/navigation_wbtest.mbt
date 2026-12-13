@@ -56,6 +56,51 @@ let n2 : Array[(Int32, Int32, Int32)] = [
 ]
 
 ///|
+/// N3. Snapshot (key, edit) focuses first, then replaces the text.
+/// Move takes (key, destination). Negative steps inject captured callbacks:
+/// -4 repeats the sequence at new progress, -5 targets the hidden detail,
+/// -6 uses a different generation, -7 is out of bounds. -8 refuses the
+/// drawer commit and duplicates it from inside submit. -9 and -11 replay
+/// an old target after publication. -10 and -12 batch two callbacks.
+let n3 : Array[(Int32, Int32, Int32)] = [
+  (0, 0, 0),
+  (1, 3, 0),
+  (1, 3, 1),
+  (2, 3, 3),
+  (3, 0, 48),
+  (12, 0, 0),
+  (20, 0, 0),
+  (17, 1, 25),
+  (19, 1, 0),
+  (16, 1, 0),
+  (17, 1, 50),
+  (-4, 1, 25),
+  (-5, 1, 0),
+  (-6, 1, 0),
+  (-7, 1, 101),
+  (-7, 1, -1),
+  (18, 1, 0),
+  (19, 1, 0),
+  (16, 2, 0),
+  (18, 1, 0),
+  (19, 1, 0),
+  (17, 2, 75),
+  (-8, 2, 0),
+  (-1, 0, 0),
+  (-9, 2, 0),
+  (-12, 3, 0),
+  (-10, 4, 50),
+  (19, 4, 0),
+  (-11, 4, 75),
+  (-2, 0, 0),
+]
+
+///|
+test "N3 shared edit and rejection replay" {
+  replay_article("N3", n3)
+}
+
+///|
 test "N1 shared article replay" {
   replay_article("N1", n1)
 }
@@ -75,6 +120,10 @@ fn replay_article(
     let host = Memory::new(app, (_, _) => (64, 24, 16), haptics=capability == 1)
     let mut first : MemoryEditor? = None
     let mut page_view : MemoryDetail? = None
+    let mut third : MemoryEditor? = None
+    let mut anchor : MemoryEditor? = None
+    let editing = group == "N3"
+    let mut moved = false
     for step, (op, id, percent) in journey {
       let page = host.detail.map(d => d.frame.top()).unwrap_or(0)
       match op {
@@ -88,6 +137,40 @@ fn replay_article(
           )
           continue
         }
+        -12 =>
+          assert_true(
+            host.edit(BackStart(page, id)) && host.edit(BackCancel(page, id)),
+          )
+        -11 =>
+          assert_false(
+            host.edit(BackProgress(1, id, percent.to_double() / 100)),
+          )
+        -10 =>
+          assert_true(
+            host.edit(BackStart(page, id)) &&
+            host.edit(BackProgress(page, id, percent.to_double() / 100)),
+          )
+        -9 => assert_false(host.edit(BackCommit(2, id)))
+        -8 => assert_true(host.edit(BackCommit(page, id)))
+        -7 =>
+          assert_false(
+            host.edit(BackProgress(page, id, percent.to_double() / 100)),
+          )
+        -6 => {
+          let event : EditorEvent = BackCommit(page, id)
+          assert_false(
+            app.enqueue(event.encode(host.generation + 1, app.sequence + 1)),
+          )
+        }
+        -5 => assert_false(host.edit(BackCommit(1, id)))
+        -4 => {
+          let event : EditorEvent = BackProgress(
+            page,
+            id,
+            percent.to_double() / 100,
+          )
+          assert_false(app.enqueue(event.encode(host.generation, app.sequence)))
+        }
         -3 =>
           assert_true(
             host.edit(BackStart(page, id)) && host.edit(BackCommit(page, id)),
@@ -96,6 +179,31 @@ fn replay_article(
         0 => assert_true(app.editor_viewport(390, 844, 2, 0, 47, 0, 34, 0))
         _ => {
           let event : EditorEvent = match op {
+            1 => {
+              let control = third.unwrap()
+              assert_eq(control.key, id)
+              let value = control.edit
+              Snapshot(
+                control.tag,
+                if percent == 0 {
+                  { ..value, version: value.version + 1, focused: true, }
+                } else {
+                  {
+                    ..value,
+                    version: value.version + 1,
+                    text: "中🙂文",
+                    start: 1,
+                    end: 3,
+                  }
+                },
+              )
+            }
+            2 => {
+              let control = third.unwrap()
+              assert_eq(control.key, id)
+              moved = true
+              Move(control.tag, percent)
+            }
             3 => Scroll(percent.to_double())
             12 => Activate
             20 => OpenDrawer(page)
@@ -115,17 +223,25 @@ fn replay_article(
       }
       let calls = Ref(0)
       let mask = Ref(0)
-      assert_true(
-        app.flush(host, bytes => {
-          calls.val += 1
-          let mut pos = 32
-          for _ in 0..<word(bytes, 24) {
-            mask.val = mask.val | (1 << word(bytes, pos))
-            pos += word(bytes, pos + 4)
+      let accepted = app.flush(host, bytes => {
+        calls.val += 1
+        let mut pos = 32
+        for _ in 0..<word(bytes, 24) {
+          mask.val = mask.val | (1 << word(bytes, pos))
+          pos += word(bytes, pos + 4)
+        }
+        host.apply(bytes, accept=() => {
+          if op == -8 {
+            guard host.edit(BackCommit(page, id)) && !host.tick() else {
+              abort("submit callback")
+            }
+            false
+          } else {
+            true
           }
-          host.apply(bytes)
-        }),
-      )
+        })
+      })
+      assert_eq(accepted, op != -8)
       assert_true(host.base == app.base && calls.val <= 1)
       let field = host.editor_at(0).unwrap()
       if first is Some(control) {
@@ -145,7 +261,7 @@ fn replay_article(
         } else {
           page_view = Some(detail)
         }
-        assert_eq(text, "行1·5")
+        assert_eq(text, if editing { "中🙂文" } else { "行1·5" })
         assert_false(host.edit(Activate))
         if detail.frame.drawer > 0 {
           assert_false(host.edit(OpenDrawer(target)))
@@ -154,18 +270,54 @@ fn replay_article(
         }
       }
       let x = host.preview_translation()
-      let modal = if group == "N2" {
+      let modal = if group != "N1" {
         let (drawer, y) = host.drawer().unwrap_or((0, 0.0))
         " drawer=\{drawer},\{y.to_int()}"
       } else {
         ""
       }
-      let stats = Array::makei(if group == "N2" { 59 } else { 57 }, i => {
+      let extra = if editing {
+        let index = if moved { 3 } else { 2 }
+        let current = host.editor_at(index).unwrap()
+        let second = host.editor_at(1).unwrap()
+        if third is Some(view) && anchor is Some(held) {
+          assert_true(
+            physical_equal(current, view) && physical_equal(second, held),
+          )
+        } else {
+          third = Some(current)
+          anchor = Some(second)
+        }
+        assert_eq(current.key, 3)
+        assert_eq(second.key, 2)
+        assert_eq(host.editor_at(if moved { 2 } else { 3 }).unwrap().key, 4)
+        let state = app.editor_snapshot(3).unwrap()
+        assert_true(
+          state.0 == host.generation &&
+          state.1 == current.tag &&
+          state.2 == current.edit,
+        )
+        let edit = Array::makei(17, i => {
+          app.stat(1000 + index * 512 + i).to_string()
+        }).join(",")
+        let offset = host.offset.unwrap()
+        let visible = if field.rect().y() + field.rect().height() > offset {
+          field
+        } else {
+          second
+        }
+        assert_true(visible.rect().y() + visible.rect().height() > offset)
+        let delta = offset - visible.rect().y()
+        " anchor=\{visible.key},\{delta.to_int()} edit=\{current.rect().y().to_int()},\{edit}"
+      } else {
+        ""
+      }
+      let stats = Array::makei(if group != "N1" { 59 } else { 57 }, i => {
         app.stat(i).to_string()
       }).join(",")
       let row = Array::makei(13, i => app.stat(1000 + i).to_string()).join(",")
       println(
-        "\{group} frame cap=\{capability} step=\{step} op=\{op} calls=\{calls.val} mask=\{mask.val} flags=\{host.toolbar.unwrap().flags} page=\{target},\{tx},\{(progress*100).to_int()},\{x.to_int()},\{text.length()}\{modal} feedback=\{host.feedback} offset=\{host.offset.unwrap().to_int()} row=\{row} work=\{stats} native=\{host.measured},\{host.editor_layouts},\{host.editor_writes},0",
+        "\{group} frame cap=\{capability} step=\{step} op=\{op} calls=\{calls.val} mask=\{mask.val} flags=\{host.toolbar.unwrap().flags} page=\{target},\{tx},\{(progress*100).to_int()},\{x.to_int()},\{text.length()}\{modal} feedback=\{host.feedback} offset=\{host.offset.unwrap().to_int()}\{extra} row=\{row} work=\{stats} native=\{host.measured},\{host.editor_layouts},\{host.editor_writes},0",
       )
     }
   }

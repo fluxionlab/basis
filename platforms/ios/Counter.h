@@ -65,6 +65,8 @@ __attribute__((visibility("default")))
 - (BOOL)stageParagraph:(Paragraph *)paragraph;
 @property(nonatomic, readonly) EditorColumn *editors;
 @property(nonatomic, readonly) ArticleDetail *detail, *drawer;
+- (BOOL)sendBack:(EditorEvent)kind generation:(uint32_t)generation page:(int32_t)page
+      transaction:(int32_t)transaction progress:(CGFloat)progress sequence:(uint32_t)sequence;
 - (void)announceNavigation:(UIButton *)target;
 @property(nonatomic, readonly) NSUInteger backDecisions, feedbackRequests;
 - (BOOL)hasHaptics;
