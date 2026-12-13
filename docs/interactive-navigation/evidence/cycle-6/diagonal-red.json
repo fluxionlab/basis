@@ -1,0 +1,72 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "72082763-F9D0-4597-9569-6E702C6D3097",
+      "deviceName" : "iPhone 18 Pro",
+      "modelName" : "iPhone 18 Pro",
+      "osBuildNumber" : "24B8117",
+      "osVersion" : "27.2",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "duration" : "Ran for 11 seconds",
+  "durationInSeconds" : 11.560305953025818,
+  "hasMediaAttachments" : false,
+  "hasPerformanceMetrics" : false,
+  "startTime" : 1797136090.101,
+  "testDescription" : "Test case with 1 run",
+  "testIdentifier" : "WindowGestureTests/testArticleEdge",
+  "testIdentifierURL" : "test://com.apple.xcode/Basis/BasisUITests/WindowGestureTests/testArticleEdge",
+  "testName" : "testArticleEdge",
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ],
+  "testResult" : "Failed",
+  "testRuns" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "name" : "-[WindowGestureTests testArticleEdge]",
+                  "nodeType" : "Source Code Reference",
+                  "sourceLocation" : {
+                    "filePath" : "/Users/draco/Work/fluxionlab/basis/main/platforms/ios/WindowGestureTests.m",
+                    "lineNumber" : 31
+                  }
+                }
+              ],
+              "name" : "((back.isHittable) is true) failed",
+              "nodeType" : "Test Case Run",
+              "result" : "Failed",
+              "sourceLocation" : {
+                "filePath" : "/Users/draco/Work/fluxionlab/basis/main/platforms/ios/WindowGestureTests.m",
+                "lineNumber" : 31
+              }
+            }
+          ],
+          "duration" : "11s",
+          "durationInSeconds" : 11.560305953025818,
+          "name" : "Test Scheme Action",
+          "nodeIdentifier" : "1",
+          "nodeIdentifierURL" : "test://com.apple.xcode/Basis/BasisUITests/WindowGestureTests/testArticleEdge",
+          "nodeType" : "Test Plan Configuration",
+          "result" : "Failed"
+        }
+      ],
+      "details" : "iOS Simulator 27.2",
+      "duration" : "11s",
+      "durationInSeconds" : 11.560305953025818,
+      "name" : "iPhone 18 Pro",
+      "nodeIdentifier" : "72082763-F9D0-4597-9569-6E702C6D3097",
+      "nodeType" : "Device",
+      "result" : "Failed"
+    }
+  ]
+}

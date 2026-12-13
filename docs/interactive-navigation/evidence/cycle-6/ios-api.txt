@@ -1,0 +1,17 @@
+N1 and N2 compiled imports
+iphoneos
+_OBJC_CLASS_$_CHHapticEngine
+_OBJC_CLASS_$_UIImpactFeedbackGenerator
+_UIAccessibilityPostNotification
+_UIAccessibilityScreenChangedNotification
+0000000100092a04  supportsHaptics
+000000010009414d  capabilitiesForHardware
+0000000100094607  impactOccurred
+iphonesimulator
+_OBJC_CLASS_$_CHHapticEngine
+_OBJC_CLASS_$_UIImpactFeedbackGenerator
+_UIAccessibilityPostNotification
+_UIAccessibilityScreenChangedNotification
+0000000100090b04  supportsHaptics
+000000010009224d  capabilitiesForHardware
+0000000100092707  impactOccurred

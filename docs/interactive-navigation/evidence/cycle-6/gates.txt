@@ -1,0 +1,121 @@
+macOS arm64 c6 local tier. Product b1c288f. Final negative gate c9b723a.
+bash scripts/update-mbti.sh && git diff --exit-code -- "*.mbti" exit=0
+bash scripts/ci.sh exit=0 (selected lines) 12:42:18-12:55:22
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+Total tests: 97, passed: 97, failed: 0.
+MoonBit discovery passed=97 failed=0 unknown=0
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=7.927
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=7.927
+==> [5/7] Running isomorphic test suite on js backend...
+Total tests: 97, passed: 97, failed: 0.
+MoonBit discovery passed=97 failed=0 unknown=0
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=7.864
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=7.864
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+Total tests: 97, passed: 97, failed: 0.
+MoonBit discovery passed=97 failed=0 unknown=0
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=7.953
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=7.953
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+JNI: 20 Java methods, 5 callbacks
+javac 17.0.21.1
+navigation ArticleDetail$PredictiveBack.onBackStarted end
+navigation ArticleDetail$PredictiveBack.onBackStarted begin
+navigation ArticleDetail$PredictiveBack.onBackProgressed getProgress
+navigation ArticleDetail$PredictiveBack.onBackProgressed move
+navigation ArticleDetail$PredictiveBack.onBackCancelled interrupt
+navigation ArticleDetail$PredictiveBack.onBackInvoked end
+navigation ArticleDetail$PredictiveBack.onBackInvoked onBackInvoked
+navigation ArticleDetail$SystemBack.onBackInvoked systemClose
+navigation CounterActivity$Host.hasHaptics isHapticFeedbackEnabled
+navigation CounterActivity$Host.hasHaptics hasVibrator
+navigation CounterActivity$Host.playFeedback performHapticFeedback
+navigation CounterActivity$Host.announceNavigation performAccessibilityAction
+navigation CounterActivity.onBackPressed systemClose
+navigation CounterActivity.onPause interrupt
+Android ownership classes=[ArticleDetail, ArticleDetail$PredictiveBack, ArticleDetail$SystemBack, Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=45 captures=13 violations=0
+navigation ArticleDetail$PredictiveBack.onBackStarted end
+navigation ArticleDetail$PredictiveBack.onBackStarted begin
+navigation ArticleDetail$PredictiveBack.onBackProgressed getProgress
+navigation ArticleDetail$PredictiveBack.onBackProgressed move
+navigation ArticleDetail$PredictiveBack.onBackCancelled interrupt
+navigation ArticleDetail$PredictiveBack.onBackInvoked end
+navigation ArticleDetail$PredictiveBack.onBackInvoked onBackInvoked
+navigation ArticleDetail$SystemBack.onBackInvoked systemClose
+navigation CounterActivity$Host.hasHaptics isHapticFeedbackEnabled
+navigation CounterActivity$Host.hasHaptics hasVibrator
+navigation CounterActivity$Host.playFeedback performHapticFeedback
+navigation CounterActivity$Host.announceNavigation performAccessibilityAction
+navigation CounterActivity.onBackPressed systemClose
+navigation CounterActivity.onPause interrupt
+Android ownership classes=[ArticleDetail, ArticleDetail$PredictiveBack, ArticleDetail$SystemBack, Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=45 captures=13 violations=0
+JNI: 20 Java methods, 5 callbacks
+JNI: 20 Java methods, 5 callbacks
+ABI exports=10 callbacks=6 failed=0 unknown=0
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Passed XCTest passed 29 of 29
+XCTest discovered [('EditorTests/testAdaptiveWindow', 'Passed'), ('EditorTests/testArticleCoalescedClear', 'Passed'), ('EditorTests/testArticleDraws', 'Passed'), ('EditorTests/testArticleFocus', 'Passed'), ('EditorTests/testArticlePictures', 'Passed'), ('EditorTests/testArticleRaces', 'Passed'), ('EditorTests/testArticleRejectedRemoval', 'Passed'), ('EditorTests/testArticleSourceRecovery', 'Passed'), ('EditorTests/testArticleStagedRelease', 'Passed'), ('EditorTests/testArticleTitle', 'Passed'), ('EditorTests/testDocumentAppearanceAndActivation', 'Passed'), ('EditorTests/testDocumentToolbar', 'Passed'), ('EditorTests/testEditWhileMoveIsUnconfirmed', 'Passed'), ('EditorTests/testHandover', 'Passed'), ('EditorTests/testHandoverBeforeWindow', 'Passed'), ('EditorTests/testHandoverInteriorSelection', 'Passed'), ('EditorTests/testInputLimit', 'Passed'), ('EditorTests/testPendingAndInFlight', 'Passed'), ('EditorTests/testPixelEdges', 'Passed'), ('EditorTests/testPublication', 'Passed'), ('EditorTests/testRegistration', 'Passed'), ('EditorTests/testRelease', 'Passed'), ('EditorTests/testReplacementBeforeResign', 'Passed'), ('EditorTests/testReplay', 'Passed'), ('EditorTests/testSystemFontScale', 'Passed'), ('EditorTests/testWindow', 'Passed'), ('EditorTests/testWindowBounds', 'Passed'), ('EditorTests/testWindowSafeArea', 'Passed'), ('WindowGestureTests/testInertialScroll', 'Passed')]
+ABI exports=9 callbacks=6 failed=0 unknown=0
+Drawer submit callback inputs=5 mounts=2 closes=1 clean=1
+N1 c11 types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover c11 passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 c11 passed=43 failed=0 unknown=0 ms/record=8.605
+K1/K2 N2 c11 passed=36 failed=0 unknown=0 ms/record=8.605
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Passed XCTest passed 3 of 3
+XCTest discovered [('ArticleTests/testArticle', 'Passed'), ('NavigationTests/testNavigation', 'Passed'), ('WindowGestureTests/testArticleEdge', 'Passed')]
+Article back route=0 starts=6 removed=1
+Article back route=1 starts=7 removed=2
+Article back route=2 starts=7 removed=2
+N1 ios types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K1/K2 N1 ios passed=28 failed=0 unknown=0 ms/record=10.003
+K1/K2 N2 ios passed=36 failed=0 unknown=0 ms/record=10.003
+ABI exports=9 callbacks=6 failed=0 unknown=0
+ABI exports=9 callbacks=6 failed=0 unknown=0
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+ABI exports=9 callbacks=6 failed=0 unknown=0
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+Ordinary article passed=1 failed=0 unknown=0
+Rejected article legacy back bypassed arbitration (exit 1): Android ownership violation: missing listeners [CounterActivity.onBackPressed systemClose]
+Rejected article stole edit focus (exit 1): Android ownership violation: expected ACTION_ACCESSIBILITY_FOCUS
+Rejected article used wrong feedback (exit 1): Android ownership violation: expected CONFIRM feedback
+Rejected article system back not installed (exit 1): Android ownership violation: missing listeners [ArticleDetail.<init> register]
+Rejected article covered system back missing register (exit 1): Android ownership violation: missing listeners [ArticleDetail.cover register]
+Rejected article cancelled system back missing register (exit 1): Android ownership violation: missing listeners [ArticleDetail.interrupt register]
+Rejected article covered system back missing unregister (exit 1): Android ownership violation: missing listeners [ArticleDetail.cover unregister]
+Rejected article cancelled system back missing unregister (exit 1): Android ownership violation: missing listeners [ArticleDetail.interrupt unregister]
+Rejected article reused cancelled receiver (exit 1): Android ownership violation: missing listeners [ArticleDetail$PredictiveBack.onBackCancelled interrupt]
+Rejected article ignored system progress (exit 1): Android ownership violation: missing listeners [ArticleDetail$PredictiveBack.onBackProgressed getProgress]
+Rejected article opener retained (exit 1): Android ownership violation: missing listeners [ArticleDetail.setOnClickListener null openDrawer]
+Rejected article retained system back (exit 1): Android ownership violation: missing listeners [ArticleDetail$SystemBack.unregister unregisterOnBackInvokedCallback]
+Rejected article click listener not cleared (exit 1): Android ownership violation: missing listeners [ArticleDetail.setOnClickListener null back]
+Rejected article system back registered wrong receiver (exit 1): Android ownership violation: ArticleDetail$SystemBack.register registerOnBackInvokedCallback registered foreign callback
+Rejected article predictive back disabled (exit 1): Predictive back disabled on ordinary activity
+Rejected N2 ios stationary drawer (exit 1): navigation passed=0 failed=1 unknown=0 wrong presentation N2 frame cap=0 step=5 op=17 calls=1 mask=128 flags=1 page=1,1,50,0,4 drawer=2,0 feedback=0 offset=48, expected N2 frame cap=0 step=5 op=17 calls=1 mask=128 flags=1 page=1,1,50,0,4 drawer=2,160 feedback=0 offset=48
+Rejected N2 ios double disposal (exit 1): navigation passed=0 failed=1 unknown=0 wrong lifecycle or work N2 frame cap=0 step=9 op=19 calls=1 mask=128 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,9,19,1,2,17,28,21,47,2984,10,69,21,22,24,0,0,19,0,0,1,17,0,0,0,0,0,0,0,2,0,18,18,0,32,18,51,18,25,1,2,0,31,1,1,1,0,0,2,2,2,63,2,1,0,4,1,-1,-1 native=2,18,17,2,0,20 expected row=[1, 1, 15, 1, 6, 1, 0, 0, 0, -1, -1, 0, 4] work=[1, 9, 19, 1, 2, 17, 28, 21, 47, 2984, 10, 69, 21, 22, 24, 0, 0, 19, 0, 0, 1, 17, 0, 0, 0, 0, 0, 0, 0, 2, 0, 18, 18, 0, 32, 18, 51, 18, 25, 1, 2, 0, 31, 1, 1, 1, 0, 0, 2, 1, 1, 63, 2, 1, 0, 4, 1, -1, -1]
+Rejected N2 ios missing accessible feedback (exit 1): navigation passed=0 failed=1 unknown=0 wrong presentation N2 frame cap=1 step=14 op=-3 calls=1 mask=128 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=1 offset=48, expected N2 frame cap=1 step=14 op=-3 calls=1 mask=128 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=2 offset=48
+Rejected N2 ios missing system cancellation (exit 1): navigation passed=0 failed=0 unknown=1 missing or extra navigation record 28
+Rejected N2 ios missing competing gesture (exit 1): navigation passed=0 failed=0 unknown=1 missing or incorrect ordinary back routes ['Article back route=0 starts=6 removed=1', 'Article back route=2 starts=7 removed=2']
+Rejected N1 ios stationary detail (exit 1): navigation passed=0 failed=1 unknown=0 wrong presentation N1 frame cap=0 step=6 op=17 calls=1 mask=128 flags=1 page=1,1,50,0,4 feedback=0 offset=0, expected N1 frame cap=0 step=6 op=17 calls=1 mask=128 flags=1 page=1,1,50,195,4 feedback=0 offset=0
+Rejected N1 ios extra submit (exit 1): navigation passed=0 failed=1 unknown=0 wrong presentation N1 frame cap=0 step=7 op=18 calls=2 mask=128 flags=1 page=1,0,0,0,4 feedback=0 offset=0, expected N1 frame cap=0 step=7 op=18 calls=1 mask=128 flags=1 page=1,0,0,0,4 feedback=0 offset=0
+Rejected N1 ios extra layout (exit 1): navigation passed=0 failed=1 unknown=0 unexpected native traversal [0, 19] -> [0, 99999] at N1 frame cap=0 step=10 op=17 calls=1 mask=128 flags=1 page=1,2,50,195,4 feedback=0 offset=0 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,9,18,1,1,0,24,20,46,2912,10,66,20,21,23,0,0,18,0,0,1,16,0,0,0,0,0,0,0,2,0,17,17,0,32,12,34,18,25,1,1,0,31,1,1,5,0,0,1,0,0,66,2,1,2,4,1 native=2,17,16,2,0,99999
+Rejected N1 ios lost feedback (exit 1): navigation passed=0 failed=1 unknown=0 wrong presentation N1 frame cap=1 step=11 op=19 calls=1 mask=128 flags=1 page=0,0,0,0,0 feedback=0 offset=0, expected N1 frame cap=1 step=11 op=19 calls=1 mask=128 flags=1 page=0,0,0,0,0 feedback=1 offset=0
+Rejected N1 ios missing teardown (exit 1): navigation passed=0 failed=0 unknown=1 missing or extra navigation record 27
+Rejected zero XCTest cases (exit 1): unknown XCTest passed 0 of 0
+==> All basis CI gates passed.
+Negative cases rejected=234

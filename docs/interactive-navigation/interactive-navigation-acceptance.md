@@ -23,12 +23,12 @@ M-02 S2，预计工作者约 35 分钟，独立验收约 18 分钟。
 
 当前无应红的产品检查。按[本轮说明](evidence/cycle-5/run.md)保留接口、统一门禁、K1/K2、Java/JNI、旧例及错误路径检查。`bash scripts/ci.sh` 须零警告通过，变异均须在目标断言失败。Android SDK、NDK、模拟器和设备，Linux、远程作业、物理触觉和双端真机读屏等按[分级移交表](evidence/cycle-4/run.md#分级与后续)追验。
 
-## 工作者提案 · c5 M-02 S1 续修
+## 工作者提案 · c6 M-02 S2
 
-检查点 `2d17353`、`89dd8b0`、`455bcaa`、`a863041`、`4394555`、`24f10fe`。活动墙钟约 28 分钟，用量无，新增付费 0。建议本步抽屉与逐层返回结果组记 1/2。M-02 保持开放，R-03 留待系统手势等验证。无主 agent 问答，无决定、计划、换量或复评提案。
+检查点 `ac07469`、`44d8a8d`、`b1c288f`、`c9b723a`。活动墙钟约 33 分钟，用量无，新增付费 0。建议本里程碑记 2/2，M-02 标待审，R-03 保持开放交独立复验。无主 agent 问答、决定修订、换量或复评提案。
 
-1. 预期 1 按本机口径命中。独立[原反例](evidence/cycle-5/red.txt)中 4 组出现关闭失效，[同输入修后](evidence/cycle-5/green.txt)六组均可关闭。覆盖时撤销局部手势，Android 同时放弃旧指针和系统接收者。UIKit 常规 7 组增加丢失终结，核对同一详情重开、两次抽屉和一次详情关闭的实际卸载与反馈。Android 6 组触摸、3 组预测回调用例已编译，设备未运行。两端同类和排除依据见[复跑说明](evidence/cycle-5/run.md)。
-2. 预期 2 按本机口径命中。停靠 340 时按钮范围从 566–614 移至 226–274，高于键盘顶边 534。以 0、224、340 为起点和动态变化，九组位置检验命中、短拖复位、长拖关闭及原字段文本、选区和焦点。自查改用非空选区 [1, 4) 后，两次触发[UIKit 辅助视图被当成字段写字体](evidence/cycle-5/selection-red.txt)，统一按绑定身份和提交顺序处理，重排不移动辅助视图。[最终原探针](evidence/cycle-5/selection-green.txt)和模拟器上的同标签子视图回归通过。
-3. 预期 3 按本机口径命中。分别[恢复两条错误路径](evidence/cycle-5/selection-regressions.txt)，常规测试在重开抽屉和底边位置两处失败。Android 注销和恢复注册遗漏均被拒绝。[五路导航](evidence/cycle-5/audit.txt) 380/0/0，[N2 逐帧比较](evidence/cycle-5/frames.txt)与上圈一致，[三后端回调](evidence/cycle-5/callbacks.txt)共 24 组。一次[同台模拟器并发中止](evidence/cycle-5/concurrency.txt)后错开设备工作，[最终统一门禁](evidence/cycle-5/gates.txt)三后端各 97 项，iOS 50 项，226 个故障注入按预期失败，零警告，接口无差异。另有 [Java 测试发现](evidence/cycle-5/java-discovery.txt)、[桌面 JNI](evidence/cycle-5/jni-smoke.txt)及[焦点](evidence/cycle-5/focus-mutation.txt)、[JNI](evidence/cycle-5/jni-mutation.txt)变异。
+1. 预期 1 按分级命中。[普通应用的斜拖](evidence/cycle-6/diagonal-red.json)曾使详情误关，另一识别器也能[写进度及终结](evidence/cycle-6/routes-red.json)。按起始方向和实际识别器归属修正后，[两项通过](evidence/cycle-6/routes-green.json)。普通场景三条入口各检查中断、取消、失败、半程减一点、半程和半程加一点。恢复误判方向、串用识别器、半程即提交均被[独立变异拒绝](evidence/cycle-6/regressions.txt)。Android 旧处理器有错轴、取消后迟到调用和普通返回丢失，Java 隔离诊断从[8/10 错误](evidence/cycle-6/android-red.txt)至[10/10 符合](evidence/cycle-6/android-green.txt)。单独编译了实际 Activity 的预测取消与确认、真实按键、兼容入口测试。未经 Android 设备实测。
+2. 预期 2 按分级命中。普通列表近边缘直接滑动，详情和抽屉的触摸与辅助遍历隔离、关闭项、回到原锚点、输入焦点和非空选区均有检查。按钮和触觉 API 由[产物](evidence/cycle-6/ios-api.txt)和[注册检查](evidence/cycle-6/gates.txt)核对。移除实际触觉调用和[改变焦点目标](evidence/cycle-6/focus-mutation.txt)分别失败。旧覆盖、键盘和两处变异按[原例复跑](evidence/cycle-6/retained.txt)。实际列表上按住输入框 0.1 秒再拖的两个附加探针未滚走插图，[无导航基线](evidence/cycle-6/baseline-scroll.txt)与[当前](evidence/cycle-6/current-scroll.txt)一致，记录为既有输入控件行为。0.01 秒直接滑动两处都能滚动。
+3. 预期 3 按分级命中。[统一门禁](evidence/cycle-6/gates.txt)零警告，三后端各 97 项、iOS 50 项，234 个故障注入均被拒绝。K1/K2 [五路共 380/0/0](evidence/cycle-6/audit.txt)，N1/N2 主要轨迹分别[逐字一致](evidence/cycle-6/frames.txt)。提交中回调另 24 组。[复跑说明](evidence/cycle-6/run.md)含同类、实际注册、负例与 Q-10 设备移交。Linux 和远程作业、Android SDK/NDK、模拟器或设备、真机读屏与物理触觉均未计入本机通过。
 
-建议独立复验后按 M-02 S2 核对系统分派、预测和常规返回、方向与阈值竞争、中断、读屏和触觉开关。Android SDK、NDK、设备，Linux、远程作业、真机系统交互与物理触觉按[环境边界](evidence/cycle-5/run.md)移交，未计通过。
+若独立复验接受，建议进入 M-03 S1，按冻结 N3 在编辑、重排与滚动后核验乱序和拒收重试的事务身份、有效卸载和反馈，避免回放以最后画面掩盖中间状态。
