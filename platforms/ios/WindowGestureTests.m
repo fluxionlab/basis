@@ -11,13 +11,37 @@
     [app launch];
     XCUIElement *preview = app.buttons[@"预览"], *back = app.buttons[@"返回列表"];
     XCTAssertTrue([preview waitForExistenceWithTimeout:10]);
+    XCUIElement *picture = app.images[@"插图"];
+    XCTAssertTrue([picture waitForExistenceWithTimeout:5]);
+    // A vertical swipe over the editors belongs to the native list.
+    XCUICoordinate *bottom = [app coordinateWithNormalizedOffset:CGVectorMake(0.5, 0.78)];
+    [bottom pressForDuration:0.01 thenDragToCoordinate:
+        [app coordinateWithNormalizedOffset:CGVectorMake(0.5, 0.32)]];
+    [self expectationForPredicate:[NSPredicate predicateWithFormat:@"exists == NO"] evaluatedWithObject:picture handler:nil];
+    [self waitForExpectationsWithTimeout:5 handler:nil];
+    XCTAssertFalse(back.exists);
+    XCTAssertTrue(preview.isHittable);
+    NSString *anchor = app.textFields.firstMatch.value;
+    XCTAssertNotNil(anchor);
     [preview tap];
     XCTAssertTrue([back waitForExistenceWithTimeout:5]);
     XCTAssertFalse(preview.exists);
+    // Cross half the width, but predominantly vertically.
+    XCUICoordinate *diagonal = [app coordinateWithNormalizedOffset:CGVectorMake(0.005, 0.24)];
+    [diagonal pressForDuration:0.1 thenDragToCoordinate:
+        [app coordinateWithNormalizedOffset:CGVectorMake(0.62, 0.78)]];
+    XCTAssertTrue(back.isHittable);
     XCUIElement *info = app.buttons[@"文章信息"], *close = app.buttons[@"关闭抽屉"];
     [info tap];
     XCTAssertTrue([close waitForExistenceWithTimeout:5]);
     XCTAssertFalse(back.exists || info.exists || preview.exists);
+    [[app coordinateWithNormalizedOffset:CGVectorMake(0.86, 0.1)] tap];
+    XCTAssertTrue(close.isHittable);
+    XCUICoordinate *lateral = [[close coordinateWithNormalizedOffset:CGVectorMake(0, 0.5)]
+        coordinateWithOffset:CGVectorMake(4, 0)];
+    [lateral pressForDuration:0.1 thenDragToCoordinate:
+        [lateral coordinateWithOffset:CGVectorMake(260, 200)]];
+    XCTAssertTrue(close.isHittable);
     XCUICoordinate *sheet = [[close coordinateWithNormalizedOffset:CGVectorMake(0.5, 0.5)]
         coordinateWithOffset:CGVectorMake(120, 0)];
     [sheet pressForDuration:0.1 thenDragToCoordinate:[sheet coordinateWithOffset:CGVectorMake(0, 80)]];
@@ -34,6 +58,7 @@
     [start pressForDuration:0.1 thenDragToCoordinate:[app coordinateWithNormalizedOffset:CGVectorMake(0.85, 0.45)]];
     XCTAssertTrue([preview waitForExistenceWithTimeout:5]);
     XCTAssertFalse(back.exists);
+    XCTAssertEqualObjects(app.textFields.firstMatch.value, anchor);
     [app terminate];
 }
 #else

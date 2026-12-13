@@ -6,6 +6,88 @@
 @interface ArticleTests : XCTestCase
 @end
 @implementation ArticleTests
+- (void)backGestures:(CounterController *)h field:(BasisEditorField *)field {
+    // Detail edge, drawer edge and drawer pan each use their own extent.
+    for (int route = 0; route < 3; ++route) {
+        BOOL pan = route == 2;
+        int closed = [h stat:EDITOR_CLOSES], removed = [h stat:EDITOR_PAGE_DISPOSALS];
+        NSUInteger pulses = h.feedbackRequests;
+        XCTAssertTrue([h.preview accessibilityActivate] && [h flush]);
+        if (route) XCTAssertTrue([h.detail.openDrawer accessibilityActivate] && [h flush]);
+        [h.view layoutIfNeeded];
+        ArticleDetail *top = h.drawer ?: h.detail;
+        XCTAssertEqual(top.edge.delegate, top);
+        XCTAssertTrue(top.accessibilityViewIsModal);
+        XCTAssertEqual(h.view.accessibilityElements.firstObject, top.back);
+        XCTAssertFalse([h.preview accessibilityActivate]);
+        if (route) {
+            XCTAssertFalse([h.detail.openDrawer accessibilityActivate]);
+            XCTAssertFalse([h.detail.back accessibilityActivate]);
+        }
+        CGFloat extent = pan ? CGRectGetHeight(top.sheet.bounds) : CGRectGetWidth(top.bounds);
+        CGRect initial = top.sheet.frame;
+        BOOL (^send)(UIGestureRecognizerState, CGFloat) = ^BOOL(UIGestureRecognizerState phase, CGFloat distance) {
+            return pan ? [top routeDrag:phase translation:CGPointMake(0, distance)]
+                       : [top routeEdge:phase translation:CGPointMake(distance, 0)];
+        };
+        for (int i = 0; i < 6; ++i) {
+            CGFloat half = extent / 2;
+            XCTAssertTrue(send(UIGestureRecognizerStateBegan, 0) && [h flush]);
+            int tx = top.transaction;
+            XCTAssertGreaterThan(tx, 0);
+            if (route) {
+                // The recognizer that lost arbitration can't drive or finish this drag.
+                XCTAssertFalse(pan ? [top routeEdge:UIGestureRecognizerStateChanged translation:CGPointMake(20, 0)]
+                                   : [top routeDrag:UIGestureRecognizerStateChanged translation:CGPointMake(0, 20)]);
+                XCTAssertFalse(pan ? [top routeEdge:UIGestureRecognizerStateCancelled translation:CGPointZero]
+                                   : [top routeDrag:UIGestureRecognizerStateCancelled translation:CGPointZero]);
+            }
+            XCTAssertTrue(send(UIGestureRecognizerStateChanged, half) && [h flush]);
+            XCTAssertEqual(top.transaction, tx);
+            XCTAssertEqual(top.progress, 0.5);
+            XCTAssertEqualWithAccuracy(route ? CGRectGetMinY(top.sheet.frame) - initial.origin.y
+                                              : CGRectGetMinX(top.sheet.frame), route ? initial.size.height / 2 : half, 0.5);
+            XCTAssertEqual([h.view hitTest:CGPointMake(8, 100) withEvent:nil], top);
+            XCTAssertTrue(field.isFirstResponder);
+            XCTAssertEqual(h.feedbackRequests, pulses);
+            if (i == 0) {
+                NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+                [center postNotificationName:UISceneWillDeactivateNotification object:h.view.window.windowScene];
+                XCTAssertTrue([h flush]);
+                [center postNotificationName:UISceneDidActivateNotification object:h.view.window.windowScene];
+            } else {
+                UIGestureRecognizerState terminal = i == 1 ? UIGestureRecognizerStateCancelled :
+                    i == 2 ? UIGestureRecognizerStateFailed : UIGestureRecognizerStateEnded;
+                XCTAssertTrue(send(terminal, half + (i < 3 ? 1 : i - 4)));
+            }
+            XCTAssertFalse(send(UIGestureRecognizerStateEnded, extent));
+            XCTAssertTrue([h flush]);
+            int exits = i == 5;
+            XCTAssertEqual([h stat:EDITOR_CLOSES], closed + exits);
+            XCTAssertEqual([h stat:EDITOR_PAGE_DISPOSALS], removed + exits);
+            XCTAssertEqual(h.feedbackRequests, pulses + (h.hasHaptics ? exits : 0));
+            if (!exits) {
+                XCTAssertEqual(h.drawer ?: h.detail, top);
+                XCTAssertEqual(top.transaction, 0);
+                XCTAssertTrue(CGRectEqualToRect(top.sheet.frame, initial));
+            }
+        }
+        XCTAssertNil(top.edge.delegate);
+        XCTAssertNil(top.drag.delegate);
+        XCTAssertNil(top.superview);
+        if (route) {
+            XCTAssertNil(h.drawer);
+            XCTAssertTrue([h.detail.back accessibilityActivate] && [h flush]);
+        }
+        XCTAssertNil(h.detail);
+        XCTAssertEqual([h stat:EDITOR_PAGE_DISPOSALS], removed + (route ? 2 : 1));
+        XCTAssertEqual(h.feedbackRequests, pulses + (h.hasHaptics ? (route ? 2 : 1) : 0));
+        XCTAssertTrue(field.isFirstResponder);
+        XCTAssertEqual(field.snapshot.start, 1);
+        XCTAssertEqual(field.snapshot.end, 4);
+    }
+}
+
 - (void)coveredEdge:(CounterController *)h {
     UIGestureRecognizerState ends[] = { UIGestureRecognizerStateCancelled, UIGestureRecognizerStateFailed,
         UIGestureRecognizerStateEnded, UIGestureRecognizerStateEnded };
@@ -184,6 +266,7 @@
     XCTAssertTrue([host flush]);
     [self coveredEdge:host];
     [self keyboardDrawer:host field:first];
+    [self backGestures:host field:first];
     // Drop the ordinary root with a queued half-drag, without another tick.
     NSUInteger pulses = host.feedbackRequests;
     XCTAssertTrue([host.preview accessibilityActivate]);
@@ -378,6 +461,7 @@ static NSString *counters(CounterController *host, int start, int count) {
                 XCTAssertEqualObjects(d.sheet.subviews, (@[d.back, d.openDrawer, d.excerpt]));
                 XCTAssertEqualObjects(d.excerpt.text, @"行1·5");
                 XCTAssertEqualObjects(d.gestureRecognizers, (@[d.edge]));
+                XCTAssertEqual(d.edge.delegate, d);
                 XCTAssertEqual(d.sheet.gestureRecognizers.count + d.excerpt.gestureRecognizers.count, 0u);
                 XCTAssertTrue([d.edge isKindOfClass:UIScreenEdgePanGestureRecognizer.class]);
                 XCTAssertEqual(d.edge.edges, UIRectEdgeLeft);
@@ -409,6 +493,7 @@ static NSString *counters(CounterController *host, int start, int count) {
                     XCTAssertEqualObjects(drawer.gestureRecognizers, (@[drawer.edge]));
                     XCTAssertEqualObjects(drawer.sheet.gestureRecognizers, (@[drawer.drag]));
                     XCTAssertEqual(drawer.drag.delegate, drawer);
+                    XCTAssertEqual(drawer.edge.delegate, drawer);
                     XCTAssertTrue(drawer.drag.enabled && drawer.edge.enabled);
                     XCTAssertEqualObjects(drawer.back.allTargets, [NSSet setWithObject:drawer]);
                     XCTAssertEqual(drawer.back.allControlEvents, UIControlEventTouchUpInside);

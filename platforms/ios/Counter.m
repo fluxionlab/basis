@@ -148,6 +148,7 @@
 
 @implementation ArticleDetail {
     int32_t _active;
+    __weak UIPanGestureRecognizer *_source;
 }
 
 - (instancetype)initWithOwner:(CounterController *)owner navigation:(const EditorNavigation *)navigation drawer:(BOOL)drawer {
@@ -187,6 +188,7 @@
         [_sheet addSubview:_excerpt];
         _edge = [[UIScreenEdgePanGestureRecognizer alloc] initWithTarget:self action:@selector(pan:)];
         _edge.edges = UIRectEdgeLeft;
+        _edge.delegate = self;
         [self addGestureRecognizer:_edge];
     }
     return self;
@@ -231,7 +233,10 @@
 - (void)setCovered:(BOOL)covered {
     // Opening the drawer can win the same frame as a local edge start.
     // Invalidate it before disabling the recognizer can deliver cancellation.
-    if (covered) _active = 0;
+    if (covered) {
+        _active = 0;
+        _source = nil;
+    }
     _edge.enabled = !covered;
     self.accessibilityElementsHidden = covered;
     self.userInteractionEnabled = _back.enabled = _openDrawer.enabled = !covered;
@@ -251,6 +256,7 @@
     if (!_active || ![_owner sendBack:commit ? EDITOR_BACKCOMMIT : EDITOR_BACKCANCEL
                                  detail:self transaction:_active progress:0]) return NO;
     _active = 0;
+    _source = nil;
     return YES;
 }
 
@@ -264,9 +270,10 @@
 }
 
 - (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)gesture {
-    if (gesture != _drag) return YES;
-    CGPoint v = [_drag velocityInView:self];
-    return v.y > fabs(v.x);
+    if (gesture != _edge && gesture != _drag) return YES;
+    // Lock the direction before either recognizer can start a transaction.
+    CGPoint v = [(UIPanGestureRecognizer *)gesture velocityInView:self];
+    return gesture == _edge ? v.x > fabs(v.y) : v.y > fabs(v.x);
 }
 
 - (void)pan:(UIPanGestureRecognizer *)gesture {
@@ -276,17 +283,22 @@
 
 - (BOOL)routeDrag:(UIGestureRecognizerState)state translation:(CGPoint)translation {
     if (_drag.view != _sheet || !_sheet.bounds.size.height) return NO;
-    return [self route:state fraction:translation.y / _sheet.bounds.size.height];
+    return [self route:state from:_drag fraction:translation.y / _sheet.bounds.size.height];
 }
 
 - (BOOL)routeEdge:(UIGestureRecognizerState)state translation:(CGPoint)translation {
     if (_edge.view != self || !self.bounds.size.width) return NO;
-    return [self route:state fraction:translation.x / self.bounds.size.width];
+    return [self route:state from:_edge fraction:translation.x / self.bounds.size.width];
 }
 
-- (BOOL)route:(UIGestureRecognizerState)state fraction:(CGFloat)x {
+- (BOOL)route:(UIGestureRecognizerState)state from:(UIPanGestureRecognizer *)source fraction:(CGFloat)x {
+    if (state == UIGestureRecognizerStateBegan) {
+        if (![self beginBack]) return NO;
+        _source = source;
+        return YES;
+    }
+    if (source != _source) return NO;
     switch (state) {
-        case UIGestureRecognizerStateBegan: return [self beginBack];
         case UIGestureRecognizerStateChanged: return [self progressBack:MIN(1, MAX(0, x))];
         case UIGestureRecognizerStateEnded: return [self endBack:x > 0.5];
         case UIGestureRecognizerStateCancelled:
@@ -298,12 +310,14 @@
 - (void)detach {
     _owner = nil;
     _active = 0;
+    _source = nil;
     [_openDrawer removeTarget:self action:NULL forControlEvents:UIControlEventAllEvents];
     if (_drag) {
         _drag.delegate = nil;
         [_drag removeTarget:self action:@selector(pan:)];
         [_sheet removeGestureRecognizer:_drag];
     }
+    _edge.delegate = nil;
     [_edge removeTarget:self action:@selector(pan:)];
     [self removeGestureRecognizer:_edge];
     [_back removeTarget:self action:NULL forControlEvents:UIControlEventAllEvents];
