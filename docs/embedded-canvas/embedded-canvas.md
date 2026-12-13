@@ -1,5 +1,5 @@
 ```text
-status: 立项中
+status: 实现中
 design-round: 1/3
 cycle: 0/9
 current-milestone: M-01
@@ -7,7 +7,7 @@ milestones: 0/3
 risks: 1/6
 progress: M01通过步数(up): 0
 reentries: 0
-next-step: 待评审
+next-step: M-01 S1 在实际应用 Memory 和真实 C11 入口回放 E1，核对增量与拒帧恢复、即时仲裁和退出，完成 K1、K2 本步计数及负例。
 ```
 
 # 滚动页内的交互图表与白板
