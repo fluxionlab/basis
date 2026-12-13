@@ -5,6 +5,7 @@ import android.os.Build;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.TextView;
@@ -27,7 +28,9 @@ final class ArticleDetail extends FrameLayout {
     int transaction;
     double progress;
     private int active, pointer = -1;
-    private float origin;
+    private float origin, perpendicular;
+    private boolean directed;
+    private final int slop;
     private final int edge;
     SystemBack system;
 
@@ -38,6 +41,7 @@ final class ArticleDetail extends FrameLayout {
         page = id;
         this.modal = modal;
         edge = (int) Math.round(16 * host.scale);
+        slop = ViewConfiguration.get(getContext()).getScaledTouchSlop();
         sheet = new FrameLayout(getContext());
         sheet.setBackgroundColor(Color.WHITE);
         if (modal) setBackgroundColor(0x52000000);
@@ -173,6 +177,20 @@ final class ArticleDetail extends FrameLayout {
 
     boolean closePage() { return begin() && end(true); }
 
+    void systemClose() {
+        if (pointer >= 0) end(false);
+        closePage();
+    }
+
+    void interrupt() {
+        if (!end(false) || system == null) return;
+        // An invoke with no start is a valid button back. Retire the old
+        // receiver so its late invoke can't look like a new button press.
+        system.unregister();
+        system = newSystemBack();
+        system.register();
+    }
+
     // Native predictive back wins by cancelling touch delivery. A drag
     // starting inside our left edge is also available on three-button devices.
     @Override public boolean dispatchTouchEvent(MotionEvent event) {
@@ -187,6 +205,8 @@ final class ArticleDetail extends FrameLayout {
             if (candidate && begin()) {
                 pointer = event.getPointerId(0);
                 origin = modal ? event.getY() : event.getX();
+                perpendicular = modal ? event.getX() : event.getY();
+                directed = false;
             }
         }
         if (pointer < 0) {
@@ -196,13 +216,22 @@ final class ArticleDetail extends FrameLayout {
         int index = event.findPointerIndex(pointer);
         if (action == MotionEvent.ACTION_CANCEL || index < 0) {
             end(false);
-        } else {
-            double fraction = modal ? (event.getY(index) - origin) / Math.max(1, sheet.getHeight())
-                    : (event.getX(index) - origin) / Math.max(1, getWidth());
+        } else if (action == MotionEvent.ACTION_MOVE || action == MotionEvent.ACTION_UP ||
+                (action == MotionEvent.ACTION_POINTER_UP && event.getActionIndex() == index)) {
+            float distance = (modal ? event.getY(index) : event.getX(index)) - origin;
+            if (!directed) {
+                float cross = Math.abs((modal ? event.getX(index) : event.getY(index)) - perpendicular);
+                if (Math.max(Math.abs(distance), cross) <= slop && action == MotionEvent.ACTION_MOVE)
+                    return true;
+                if (distance <= cross) {
+                    end(false);
+                    return true;
+                }
+                directed = true;
+            }
+            double fraction = distance / Math.max(1, modal ? sheet.getHeight() : getWidth());
             if (action == MotionEvent.ACTION_MOVE) move(Math.min(1, Math.max(0, fraction)));
-            if (action == MotionEvent.ACTION_UP ||
-                    (action == MotionEvent.ACTION_POINTER_UP && event.getActionIndex() == index))
-                end(fraction > 0.5);
+            else end(fraction > 0.5);
         }
         return true;
     }
@@ -226,7 +255,7 @@ final class ArticleDetail extends FrameLayout {
         }
         @Override public void onBackInvoked() {
             ArticleDetail d = target.get();
-            if (d != null) d.closePage();
+            if (d != null) d.systemClose();
         }
     }
 
@@ -246,7 +275,7 @@ final class ArticleDetail extends FrameLayout {
         }
         @Override public void onBackCancelled() {
             ArticleDetail d = target.get();
-            if (d != null && started) d.end(false);
+            if (d != null && started) d.interrupt();
             started = false;
         }
         @Override public void onBackInvoked() {

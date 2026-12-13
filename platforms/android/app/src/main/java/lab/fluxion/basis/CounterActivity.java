@@ -96,12 +96,12 @@ public final class CounterActivity extends Activity {
 
     @SuppressWarnings("deprecation")
     @Override public void onBackPressed() {
-        if (host != null && host.top() != null) host.top().closePage();
+        if (host != null && host.top() != null) host.top().systemClose();
         else super.onBackPressed();
     }
 
     @Override protected void onPause() {
-        if (host != null && host.top() != null) host.top().end(false);
+        if (host != null && host.top() != null) host.top().interrupt();
         if (host != null) host.documentInput(DocumentToolbar.BACKGROUND);
         super.onPause();
     }

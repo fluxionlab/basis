@@ -33,6 +33,7 @@ if os.environ.get('BASIS_ANDROID') == 'required':
     for phase in ('compiled', 'discovered'):
         require('articleTest ' + phase + ': ', ('lab.fluxion.basis.ArticleTest', 'article'))
         require('articleTest ' + phase + ': ', ('lab.fluxion.basis.NavigationTest', 'navigation'))
+        require('articleTest ' + phase + ': ', ('lab.fluxion.basis.SystemBackTest', 'ordinaryBack'))
     navigation('android', 28)
 navigation('c11', 43)
 print('Ordinary article passed=1 failed=0 unknown=0')

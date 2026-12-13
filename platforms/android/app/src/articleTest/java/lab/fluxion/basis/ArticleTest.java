@@ -4,6 +4,7 @@ import static org.junit.Assert.*;
 import android.graphics.Insets;
 import android.graphics.drawable.BitmapDrawable;
 import android.os.SystemClock;
+import android.util.Log;
 import android.view.WindowInsets;
 import android.view.MotionEvent;
 import android.view.inputmethod.EditorInfo;
@@ -16,6 +17,94 @@ import org.junit.runner.RunWith;
 
 @RunWith(AndroidJUnit4.class)
 public final class ArticleTest {
+    private static void gestures(CounterActivity.Host h, EditorColumn.Field field) {
+        dock(h, 0);
+        for (boolean modal : new boolean[]{false, true}) {
+            // End a drag, confirm a predictive gesture, then send an unanimated
+            // back during a touch. Each has its own freshly installed target.
+            for (int route = 0; route < 3; route++) {
+                int pulses = h.feedbackRequests, removed = h.stat(h.generation, 49);
+                int starts = h.backDecisions;
+                assertTrue(h.toolbar.preview.performClick() && h.flush());
+                if (modal) assertTrue(h.detail.openDrawer.performClick() && h.flush());
+                NavigationTest.layout(h.screen);
+                ArticleDetail top = h.top();
+                float extent = modal ? top.sheet.getHeight() : top.getWidth();
+                float x = modal ? top.back.getRight() + 8 : 2;
+                float y = modal ? top.sheet.getY() + 40 : top.back.getBottom() + 8;
+                float half = extent * 0.5f;
+                int offset = h.column.getScrollY();
+                for (int i = 0; i < 5; ++i) {
+                    float distance = half + (i < 2 ? 1 : i - 3);
+                    float cross = i == 0 ? distance + 12 : 0;
+                    float endX = x + (modal ? cross : distance), endY = y + (modal ? distance : cross);
+                    NavigationTest.touch(h.screen, MotionEvent.ACTION_DOWN, x, y);
+                    assertTrue(h.flush());
+                    assertTrue(top.transaction > 0);
+                    NavigationTest.touch(h.screen, MotionEvent.ACTION_MOVE,
+                            i == 0 ? endX : x + (modal ? 0 : half),
+                            i == 0 ? endY : y + (modal ? half : 0));
+                    assertTrue(h.flush());
+                    assertEquals(i == 0 ? 0 : 0.5, top.progress, 0.0001);
+                    if (i == 4 && route != 0) {
+                        ArticleDetail.PredictiveBack old = (ArticleDetail.PredictiveBack) top.system;
+                        if (route == 1) {
+                            old.onBackStarted(new BackEvent(0, y, 0, BackEvent.EDGE_LEFT));
+                            old.onBackProgressed(new BackEvent(half, y, 0.75f, BackEvent.EDGE_LEFT));
+                            NavigationTest.touch(h.screen, MotionEvent.ACTION_CANCEL, endX, endY);
+                            assertTrue(h.flush());
+                            assertEquals(0.75, top.progress, 0);
+                            old.onBackCancelled();
+                            assertTrue(h.flush());
+                            assertSame(top, h.top());
+                            assertEquals(0, top.transaction);
+                            assertEquals(0, top.progress, 0);
+                            assertEquals(pulses, h.feedbackRequests);
+                            assertEquals(removed, h.stat(h.generation, 49));
+                            ArticleDetail.PredictiveBack next = (ArticleDetail.PredictiveBack) top.system;
+                            next.onBackStarted(new BackEvent(top.getWidth(), y, 0, BackEvent.EDGE_RIGHT));
+                            next.onBackProgressed(new BackEvent(half, y, 0.25f, BackEvent.EDGE_RIGHT));
+                            old.onBackInvoked();
+                            old.onBackCancelled();
+                            assertTrue(h.flush());
+                            assertSame(top, h.top());
+                            assertEquals(0.25, top.progress, 0);
+                            next.onBackInvoked(); // explicit confirmation below half
+                        } else {
+                            old.onBackInvoked();
+                            NavigationTest.touch(h.screen, MotionEvent.ACTION_CANCEL, endX, endY);
+                        }
+                    } else {
+                        NavigationTest.touch(h.screen, i == 1 ? MotionEvent.ACTION_CANCEL : MotionEvent.ACTION_UP,
+                                endX, endY);
+                    }
+                    assertTrue(h.flush());
+                    int closed = i == 4 ? 1 : 0;
+                    assertEquals(removed + closed, h.stat(h.generation, 49));
+                    assertEquals(removed + closed, h.stat(h.generation, 50));
+                    assertEquals(pulses + (h.hasHaptics() ? closed : 0), h.feedbackRequests);
+                    assertEquals(offset, h.column.getScrollY());
+                    if (closed == 0) {
+                        assertSame(top, h.top());
+                        assertEquals(0, top.transaction);
+                        assertEquals(0, top.progress, 0);
+                    }
+                }
+                assertNull(top.getParent());
+                assertNull(h.drawer);
+                if (modal) assertTrue(h.detail.back.performClick() && h.flush());
+                assertNull(h.detail);
+                assertTrue(field.isFocused());
+                assertEquals(1, field.getSelectionStart());
+                assertEquals(4, field.getSelectionEnd());
+                assertEquals("行1·5好", field.getText().toString());
+                Log.i("Basis", "Article back route=" + (route + (modal ? 3 : 0))
+                        + " starts=" + (h.backDecisions - starts)
+                        + " removed=" + (h.stat(h.generation, 49) - removed));
+            }
+        }
+    }
+
     private static void coveredEdge(CounterActivity.Host h) {
         // Baseline, early cancel, covered cancel / short / long / missing
         // touch terminal, then predictive cancel / invoke / missing terminal.
@@ -232,6 +321,7 @@ public final class ArticleTest {
                 assertTrue(h.flush());
                 coveredEdge(h);
                 keyboardDrawer(h, first);
+                gestures(h, first);
                 // The ordinary Activity can be destroyed with a pending drag.
                 assertTrue(h.toolbar.preview.performClick());
                 assertTrue(h.flush());

@@ -62,6 +62,18 @@ class AndroidOwners {
         "ArticleDetail.setOnClickListener lambda openDrawer", "ArticleDetail.setOnClickListener null openDrawer",
         "ArticleDetail.<init> register", "ArticleDetail.detach unregister",
         "ArticleDetail.cover unregister", "ArticleDetail.cover register",
+        "ArticleDetail.interrupt unregister", "ArticleDetail.interrupt register",
+        "CounterActivity.onBackPressed systemClose", "CounterActivity.onPause interrupt",
+        "ArticleDetail$SystemBack.onBackInvoked systemClose",
+        "ArticleDetail$PredictiveBack.onBackStarted end", "ArticleDetail$PredictiveBack.onBackStarted begin",
+        "ArticleDetail$PredictiveBack.onBackProgressed getProgress",
+        "ArticleDetail$PredictiveBack.onBackProgressed move",
+        "ArticleDetail$PredictiveBack.onBackCancelled interrupt",
+        "ArticleDetail$PredictiveBack.onBackInvoked end",
+        "ArticleDetail$PredictiveBack.onBackInvoked onBackInvoked",
+        HOST + ".announceNavigation performAccessibilityAction",
+        HOST + ".hasHaptics isHapticFeedbackEnabled", HOST + ".hasHaptics hasVibrator",
+        HOST + ".playFeedback performHapticFeedback",
         "ArticleDetail$SystemBack.register registerOnBackInvokedCallback",
         "ArticleDetail$SystemBack.unregister unregisterOnBackInvokedCallback",
         HOST + ".measure RelativeSizeSpan", HOST + ".measure StyleSpan",
@@ -96,6 +108,27 @@ class AndroidOwners {
             }
         }
         if (!(insn instanceof MethodInsnNode call)) return;
+        // Resolve actual call sites in both the ordinary and replay builds.
+        // A cancelled predictive receiver cannot be reused for button back.
+        if (call.name.equals("performAccessibilityAction") || call.name.equals("performHapticFeedback")
+                || call.name.equals("isHapticFeedbackEnabled") || call.name.equals("hasVibrator")
+                || call.owner.equals("android/window/BackEvent")
+                || call.owner.equals(APP + "ArticleDetail$SystemBack") && call.name.equals("onBackInvoked")
+                || call.owner.equals(APP + "ArticleDetail") && (call.name.equals("systemClose")
+                    || call.name.equals("interrupt") || owner.equals("ArticleDetail$PredictiveBack"))) {
+            String site = owner + "." + method + " " + call.name;
+            System.out.println("navigation " + site);
+            check(expected.remove(site), site);
+            if (call.name.equals("performAccessibilityAction")) {
+                check(before(call).getOpcode() == Opcodes.ACONST_NULL
+                        && before(before(call)) instanceof IntInsnNode action && action.operand == 64,
+                        "expected ACTION_ACCESSIBILITY_FOCUS");
+            }
+            if (call.name.equals("performHapticFeedback")) {
+                check(before(call) instanceof IntInsnNode action && action.operand == 16,
+                        "expected CONFIRM feedback");
+            }
+        }
         // The two immutable platform metric spans own only primitive values.
         // Require their direct constructors immediately before the three
         // range/flag operands. A watcher or an escaped span is still unknown.

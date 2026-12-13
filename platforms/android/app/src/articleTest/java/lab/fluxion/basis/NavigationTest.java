@@ -153,7 +153,13 @@ public final class NavigationTest {
                             system.onBackStarted(new BackEvent(0, 200, 0, BackEvent.EDGE_LEFT));
                         else if (op == ArticleDetail.PROGRESS)
                             system.onBackProgressed(new BackEvent(390, 200, journey[i][2] / 100f, BackEvent.EDGE_LEFT));
-                        else if (op == ArticleDetail.CANCEL) system.onBackCancelled();
+                        else if (op == ArticleDetail.CANCEL) {
+                            system.onBackCancelled();
+                            assertNull(system.target.get());
+                            assertNotSame(system, h.top().system);
+                            system.onBackInvoked();
+                            if (h.drawer == null) gesture = (ArticleDetail.PredictiveBack) h.detail.system;
+                        }
                         else system.onBackInvoked();
                     }
                     break;

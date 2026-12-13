@@ -44,8 +44,9 @@ if kind == 'editorTest':
         if tuple(('lab.fluxion.basis.' + name).rsplit('.', 1)) not in expected:
             sys.exit(f'missing adaptive test {name}')
 if kind == 'articleTest' and sorted(expected) != [
-        ('lab.fluxion.basis.ArticleTest', 'article'), ('lab.fluxion.basis.NavigationTest', 'navigation')]:
+        ('lab.fluxion.basis.ArticleTest', 'article'), ('lab.fluxion.basis.NavigationTest', 'navigation'),
+        ('lab.fluxion.basis.SystemBackTest', 'ordinaryBack')]:
     sys.exit('missing or unknown ordinary article test')
-minimum = {"test": 4, "androidTest": 6, "editorTest": 13, "articleTest": 2}
+minimum = {"test": 4, "androidTest": 6, "editorTest": 13, "articleTest": 3}
 if len(expected) < minimum[kind] or sorted(expected) != sorted(found):
     sys.exit(f'missing, duplicate or unknown Android tests, expected {expected}')
