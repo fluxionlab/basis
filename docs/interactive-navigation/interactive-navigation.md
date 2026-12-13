@@ -1,5 +1,5 @@
 ```text
-status: 立项中
+status: 实现中
 design-round: 0/3
 cycle: 0/11
 current-milestone: M-01
@@ -7,7 +7,7 @@ milestones: 0/3
 risks: 1/5
 progress: 首切结果组(up): 0
 reentries: 0
-next-step: 待评审
+next-step: M-01 S1：同源 N1 经可替换图文入口贯通三后端内存和真实 C11 归档的详情打开、返回取消、确认与退出，核对类型、符号、逐帧行为和资源计数。
 ```
 
 # 图文列表中的交互导航
