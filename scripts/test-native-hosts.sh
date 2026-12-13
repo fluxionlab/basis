@@ -101,6 +101,7 @@ for name in editor article windowed counter pairs canvas; do
         if [[ $(uname -s) == Darwin ]]; then
             bash scripts/test-ios.sh "$out/button_native.c" 3 | tee "$out/ios.txt"
             python3 scripts/passkey-journey.py check "$out/ios.txt"
+            python3 scripts/check-code-entry.py ios "$out/ios.txt"
             python3 scripts/check-editor-handover.py "$out/ios.txt"
             python3 scripts/check-editor-platform.py "$out/roundtrip.txt" "$out/ios.txt"
             python3 scripts/check-editor-coverage.py --ios "$out/ios.txt"
@@ -109,6 +110,7 @@ for name in editor article windowed counter pairs canvas; do
         if [[ ${BASIS_ANDROID:-} == required ]]; then
             bash scripts/build-android.sh editor test
             python3 scripts/passkey-journey.py check "$out/android.txt"
+            python3 scripts/check-code-entry.py android "$out/android.txt"
             python3 scripts/check-editor-handover.py "$out/android.txt"
             python3 scripts/check-editor-platform.py --android "$out/roundtrip.txt" "$out/android.txt"
             python3 scripts/check-editor-coverage.py --android "$out/android.txt"

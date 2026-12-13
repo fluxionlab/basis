@@ -40,7 +40,7 @@ for path in Path(folder).rglob('TEST-*.xml'):
         found.append((case.get('classname'), case.get('name')))
 print(f'{kind} discovered: {found}')
 if kind == 'editorTest':
-    for name in ['PasskeyTest.login', 'WindowTest.adaptiveWindow', 'WindowTest.documentToolbar', 'WindowTest.articleTitle', 'WindowTest.articleDraws', 'WindowTest.articlePictures', 'WindowTest.articleFocus', 'WindowTest.articleRaces', 'WindowTest.articleRejectedRemoval', 'WindowTest.articleCoalescedClear', 'WindowTest.articleSourceRecovery', 'WindowTest.articleStagedRelease', 'WindowTest.systemFontScale', 'EditorTest.registration']:
+    for name in ['PasskeyTest.login', 'EditorTest.oneTimeCode', 'WindowTest.windows', 'WindowTest.adaptiveWindow', 'WindowTest.documentToolbar', 'WindowTest.articleTitle', 'WindowTest.articleDraws', 'WindowTest.articlePictures', 'WindowTest.articleFocus', 'WindowTest.articleRaces', 'WindowTest.articleRejectedRemoval', 'WindowTest.articleCoalescedClear', 'WindowTest.articleSourceRecovery', 'WindowTest.articleStagedRelease', 'WindowTest.systemFontScale', 'EditorTest.registration']:
         if tuple(('lab.fluxion.basis.' + name).rsplit('.', 1)) not in expected:
             sys.exit(f'missing editor test {name}')
 if kind == 'articleTest' and sorted(expected) != [

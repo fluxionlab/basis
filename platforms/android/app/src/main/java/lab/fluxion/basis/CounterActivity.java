@@ -48,6 +48,14 @@ import java.util.IdentityHashMap;
 public final class CounterActivity extends Activity {
     Host host;
 
+    /** Select one logical editor after mount. Zero disables the hint. */
+    public boolean setOneTimeCodeKey(int key) {
+        if (Looper.myLooper() != Looper.getMainLooper() || host == null || host.editors == null || key < 0)
+            return false;
+        host.setOneTimeCodeKey(key);
+        return true;
+    }
+
     /** Use the associated domain and the package linked to the signing certificate. */
     public void signInWithPasskey(String domain, String application, Passkey.Service service,
                                   Consumer<Passkey.Result> completion) {
@@ -185,6 +193,17 @@ public final class CounterActivity extends Activity {
         Chart chart, board;
         android.widget.LinearLayout boardTools;
         EditorColumn editors;
+        int oneTimeCodeKey;
+
+        void setOneTimeCodeKey(int key) {
+            if (key == oneTimeCodeKey) return;
+            for (int i = 0; i < editors.fields.size(); i++) {
+                EditorColumn.Field field = editors.fields.valueAt(i);
+                if (field.key == key || field.key == oneTimeCodeKey) field.updateOneTimeCodeKey(key);
+            }
+            oneTimeCodeKey = key;
+        }
+
         Passkey login;
 
         void signInWithPasskey(String domain, String application, Passkey.Service service,
@@ -258,6 +277,7 @@ public final class CounterActivity extends Activity {
             generation = replace(old, old.generation, screen.getWidth() / scale,
                     screen.getHeight() / scale, scale);
             if (generation == 0) throw new IllegalStateException("Replacement failed");
+            oneTimeCodeKey = old.oneTimeCodeKey;
             old.detach();
         }
 

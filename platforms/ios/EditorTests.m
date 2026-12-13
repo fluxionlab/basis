@@ -2057,6 +2057,8 @@ static NSString *counters(CounterController *host, int start, int count) {
     NSDictionary *prior = @{};
     NSUInteger reuse = 0;
     NSUInteger priorMounts = 0, priorRemovals = 0;
+    BOOL codes = actions == w1 && n == 32 && override == 2;
+    if (codes) h.oneTimeCodeKey = 1;
     BOOL editing = actions == w4_head || actions == w3_commit || actions == w3_cancel || actions == w3_refusal;
     int tag = 0;
     uint32_t generation = 0;
@@ -2202,6 +2204,17 @@ static NSString *counters(CounterController *host, int start, int count) {
         }
         for (BasisEditorField *field in prior.allValues)
             if (![column.subviews containsObject:field]) [self checkDetached:field];
+        if (codes) {
+            int selected = [self codeTag:h key:1];
+            if (step == 4 || step == 6) {
+                XCTAssertEqual(rebound, 5);
+                XCTAssertEqualObjects([NSSet setWithArray:prior.allValues], [NSSet setWithArray:next.allValues]);
+            }
+            if (step < 4) XCTAssertEqual(selected, tag);
+            else if (step < 6) XCTAssertEqual(selected, 0);
+            else XCTAssertTrue(selected > 0 && selected != tag);
+            NSLog(@"Code W step=%d action=%d tag=%d", step, action, selected);
+        }
         prior = next;
         XCTAssertEqual(column.reuses - reuse, rebound);
         reuse = column.reuses;
@@ -2509,6 +2522,7 @@ static NSString *counters(CounterController *host, int start, int count) {
 }
 
 - (void)checkDetached:(BasisEditorField *)field {
+    XCTAssertNil(field.textContentType);
     XCTAssertNil(field.column);
     XCTAssertNil(field.superview);
     XCTAssertNil(field.delegate);
@@ -2981,6 +2995,112 @@ static NSString *counters(CounterController *host, int start, int count) {
     [self expectationForPredicate:released evaluatedWithObject:self.window handler:nil];
     [self waitForExpectationsWithTimeout:5 handler:nil];
     XCTAssertEqualObjects(weak.allObjects, @[]);
+}
+
+- (int)codeTag:(FaultEditors *)h key:(int)key {
+    XCTAssertFalse(h.passkeyActive);
+    int tag = 0;
+    for (BasisEditorField *field in h.editors.orderedFields) {
+        if (field.key == key) {
+            XCTAssertEqualObjects(field.textContentType, UITextContentTypeOneTimeCode);
+            tag = (int)field.tag;
+        } else {
+            XCTAssertNil(field.textContentType);
+        }
+    }
+    return tag;
+}
+
+- (void)testOneTimeCode {
+    FaultEditors *h = [self mount:nil scale:2];
+    EditorColumn *c = h.editors;
+    NSArray<BasisEditorField *> *initial = c.orderedFields;
+    BasisEditorField *b = initial[1];
+    int tag = (int)b.tag;
+    uint32_t generation = h.generation;
+    XCTAssertEqual([self codeTag:h key:0], 0);
+    h.oneTimeCodeKey = 'B';
+    EditorValue late = {0};
+    NSString *code = @"888888";
+    for (int step = 0; step < ROWS(otp_fill); step++) {
+        int action = otp_fill[step];
+        switch (action) {
+        case 0: break;
+        case 1: XCTAssertTrue([b becomeFirstResponder]); break;
+        case 81:
+            [b replaceRange:b.selectedTextRange withText:code];
+            b.selectedTextRange = [b textRangeFromPosition:b.endOfDocument toPosition:b.endOfDocument];
+            XCTAssertTrue(h.scheduled);
+            break;
+        case 82: [b sendActionsForControlEvents:UIControlEventEditingChanged]; break;
+        case 3: XCTAssertTrue([h move:b to:0]); break;
+        case 83: XCTAssertFalse(basis_editor_fixture(h.instance, action)); break;
+        case 19: XCTAssertTrue(basis_editor_fixture(h.instance, action)); break;
+        case 18: XCTAssertFalse([h sendSnapshot:&late generation:generation tag:tag]); break;
+        default: XCTFail(@"Unknown fill action");
+        }
+        if (step) XCTAssertTrue([h flush]);
+        [h.view layoutIfNeeded];
+        XCTAssertLessThanOrEqual(h.calls, 1);
+        XCTAssertEqual(h.commits, [h stat:BASIS_COMMITS]);
+        XCTAssertEqual(c.texts + c.selections + c.selectionWrites, 0);
+        XCTAssertEqual(c.snapshots, MIN(step, 2));
+        XCTAssertEqual(c.removals, step >= 7);
+        NSString *order = step < 5 ? @"ABC" : step < 7 ? @"BAC" : @"AC";
+        XCTAssertEqual(c.orderedFields.count, order.length);
+        XCTAssertTrue(CGSizeEqualToSize(c.contentSize, CGSizeMake(320, 48 * order.length)));
+        for (int i = 0; i < order.length; i++) {
+            BasisEditorField *field = c.orderedFields[i];
+            XCTAssertEqual(field, initial[[order characterAtIndex:i] - 'A']);
+            XCTAssertEqual(field, c.subviews[i]);
+            XCTAssertTrue(CGRectEqualToRect(field.frame, CGRectMake(0, 48*i, 320, 48)));
+            [self checkField:field host:h offset:EDITOR_ROW + i * EDITOR_STRIDE];
+            if (field != b) {
+                XCTAssertFalse(field.isFirstResponder);
+                XCTAssertEqual(field.snapshot.version, 0);
+                XCTAssertEqualObjects(field.text, field.key == 'A' ? @"A" : @"C");
+            }
+        }
+        int selected = [self codeTag:h key:'B'];
+        if (step < 7) {
+            XCTAssertEqual(selected, tag);
+            XCTAssertEqual(b.snapshot.version, MIN(step, 2));
+            XCTAssertTrue([b.text isEqualToString:step >= 2 ? code : @""]);
+            XCTAssertEqual(b.snapshot.start, step >= 2 ? 6 : 0);
+            XCTAssertEqual(b.snapshot.end, b.snapshot.start);
+            XCTAssertEqual(b.snapshot.marked_start, -1);
+            XCTAssertEqual(b.snapshot.marked_end, -1);
+            XCTAssertEqual(b.isFirstResponder, step > 0);
+            if (step == 2) { late = b.snapshot; late.version++; }
+        } else {
+            [self checkDetached:b];
+            XCTAssertEqual(selected, 0);
+        }
+        NSMutableArray *stats = [NSMutableArray array];
+        for (int i = 0; i < EDITOR_STATS; ++i) [stats addObject:@([h stat:i])];
+        NSLog(@"Code F step=%d action=%d tag=%d work=%d,%ld,%lu,%lu stats=%@ native=%lu,%lu,%lu,%lu",
+              step, action, selected, h.calls, (long)h.measured, (unsigned long)c.frameWrites,
+              (unsigned long)c.updates, [stats componentsJoinedByString:@","], (unsigned long)c.layouts,
+              (unsigned long)c.nativeMeasures, (unsigned long)c.snapshots, (unsigned long)c.decisions);
+        h.calls = 0;
+    }
+    [self close:h];
+    NSLog(@"Code F clean=1");
+
+    // Switching keys is independent of the current visual order. A handover
+    // keeps the choice, and clears it on the old physical controls.
+    FaultEditors *old = [self mount:nil];
+    old.oneTimeCodeKey = 'A';
+    XCTAssertEqual([self codeTag:old key:'A'], 1);
+    old.oneTimeCodeKey = 'C';
+    XCTAssertEqual([self codeTag:old key:'C'], 3);
+    NSArray *released = old.editors.orderedFields;
+    FaultEditors *next = [self mount:old];
+    for (BasisEditorField *field in released) [self checkDetached:field];
+    XCTAssertEqual([self codeTag:next key:'C'], 3);
+    next.oneTimeCodeKey = 0;
+    XCTAssertEqual([self codeTag:next key:0], 0);
+    [self close:next];
 }
 
 - (void)testReplay {

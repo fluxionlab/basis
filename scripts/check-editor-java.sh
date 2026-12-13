@@ -19,3 +19,5 @@ java --add-exports java.base/jdk.internal.org.objectweb.asm=ALL-UNNAMED \
      --add-exports java.base/jdk.internal.org.objectweb.asm.tree=ALL-UNNAMED \
      scripts/AndroidTests.java "$out/classes" | tee "$out/tests"
 grep -Fxq 'lab.fluxion.basis.PasskeyTest login' "$out/tests"
+grep -Fxq 'lab.fluxion.basis.EditorTest oneTimeCode' "$out/tests"
+grep -Fxq 'lab.fluxion.basis.WindowTest windows' "$out/tests"

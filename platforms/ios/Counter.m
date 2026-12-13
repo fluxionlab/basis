@@ -355,6 +355,13 @@
     return [[ASAuthorizationController alloc] initWithAuthorizationRequests:@[request]];
 }
 
+- (void)setOneTimeCodeKey:(int32_t)key {
+    NSAssert(NSThread.isMainThread, @"Configure editor hints on the UI thread");
+    if (key < 0 || _oneTimeCodeKey == key) return;
+    _oneTimeCodeKey = key;
+    [_editors updateOneTimeCodeKey:key];
+}
+
 - (BOOL)passkeyActive { return _login != nil; }
 
 - (void)signInWithDomain:(NSString *)domain application:(NSString *)bundleID
@@ -979,6 +986,7 @@ static int applyEditors(void *context, const EditorBatch *batch) {
     }
     if (!_editors) {
         _editors = [EditorColumn new];
+        [_editors updateOneTimeCodeKey:_oneTimeCodeKey];
         __weak CounterController *owner = self;
         _editors.schedule = ^{ [owner schedule]; };
         _column = [_editors containerForWindow:batch->correct_offset];
@@ -1205,6 +1213,7 @@ static int applyCanvas(void *context, const CanvasBatch *batch) {
     _viewport = old->_viewport;
     _scale = old->_scale;
     if (!basis_replace(&old->_host, &_host, _viewport.width, _viewport.height, _scale)) return NO;
+    _oneTimeCodeKey = old.oneTimeCodeKey;
     _opened = YES;
     if ([old detach]) return YES;
     [self close];

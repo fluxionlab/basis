@@ -102,7 +102,7 @@ class AndroidOwners {
         "ArticleDetail$SystemBack.unregister unregisterOnBackInvokedCallback",
         HOST + ".measure RelativeSizeSpan", HOST + ".measure StyleSpan",
         HOST + ".schedule postFrameCallback", HOST + ".flush removeFrameCallback",
-        HOST + ".detach removeFrameCallback", "EditorColumn$Field.bind setSpan",
+        HOST + ".detach removeFrameCallback", "EditorColumn$Field.watchMarks setSpan",
         "EditorColumn$Field.detach removeSpan", "EditorColumn$Field.<clinit> newProxyInstance",
         "CounterActivity.addOnLayoutChangeListener lambda", "CounterActivity.post lambda",
         HOST + ".setOnApplyWindowInsetsListener lambda", HOST + ".setOnApplyWindowInsetsListener null",

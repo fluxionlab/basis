@@ -33,8 +33,15 @@ mv runner scripts/test-native-hosts.sh
 
 # Check the real SDK replay and the public outcome population separately.
 if [[ $(uname -s) == Darwin || ${BASIS_ANDROID:-} == required ]]; then
-    trace=../hosts/editor/ios.txt
-    if [[ ${BASIS_ANDROID:-} == required ]]; then trace=../hosts/editor/android.txt; fi
+    mode=ios
+    if [[ ${BASIS_ANDROID:-} == required ]]; then mode=android; fi
+    trace=../hosts/editor/$mode.txt
+    sed 's/Code F step=2 action=81 tag=2/Code F step=2 action=81 tag=0/' "$trace" > missing-hint.txt
+    expect_failure 'missing code hint' 1 'Code mismatch at F step 2' \
+        python3 scripts/check-code-entry.py "$mode" missing-hint.txt
+    sed 's/Code W step=4 action=965 tag=0/Code W step=4 action=965 tag=6/' "$trace" > stale-hint.txt
+    expect_failure 'recycled code hint' 1 'Code mismatch at W reuse' \
+        python3 scripts/check-code-entry.py "$mode" stale-hint.txt
     sed 's/step=7 op=oldAccept counts=222101C/step=7 op=oldAccept counts=222100CS/' "$trace" > old.txt
     expect_failure 'stale Passkey success' 1 'Passkey mismatch at .*step=7 op=oldAccept' \
         python3 scripts/passkey-journey.py check old.txt

@@ -9,6 +9,7 @@ import android.text.Spannable;
 import android.text.Spanned;
 import android.util.SparseArray;
 import android.view.Gravity;
+import android.view.autofill.AutofillValue;
 import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
@@ -142,15 +143,35 @@ final class EditorColumn extends FrameLayout {
             setFilters(new InputFilter[]{new InputFilter.LengthFilter(LIMIT)});
         }
 
-        void bind(int key, int tag) {
+        void updateOneTimeCodeKey(int selected) {
+            // AndroidX HintConstants.AUTOFILL_HINT_SMS_OTP for a single whole-code field.
+            if (key == selected) setAutofillHints("smsOTPCode");
+            else setAutofillHints();
+        }
+
+        void bind(int key, int tag, int selected) {
             this.key = key;
             this.tag = tag;
             if (last != null) {
+                // The detached view now represents another logical editor.
+                setAutofillId(null);
                 last = null;
                 setText("", BufferType.EDITABLE);
                 scrollTo(0, 0);
             }
-            getText().setSpan(marks, 0, getText().length(), Spanned.SPAN_INCLUSIVE_INCLUSIVE);
+            if (key == selected) updateOneTimeCodeKey(selected);
+            watchMarks();
+        }
+
+        private void watchMarks() {
+            Editable text = getText();
+            if (text.getSpanStart(marks) < 0) text.setSpan(marks, 0, text.length(), Spanned.SPAN_INCLUSIVE_INCLUSIVE);
+        }
+
+        @Override public void autofill(AutofillValue value) {
+            super.autofill(value);
+            // TextView can replace its entire Editable, dropping NoCopySpan watchers.
+            if (column() != null) watchMarks();
         }
 
         int version() { return last.version; }
@@ -303,6 +324,7 @@ final class EditorColumn extends FrameLayout {
             cancelPendingInputEvents();
             column.dirty.remove(this);
             getText().removeSpan(marks);
+            if (key == column.owner.get().oneTimeCodeKey) updateOneTimeCodeKey(0);
             if (isFocused()) column.requestFocus();
             column.removeView(this);
             column.removals++;
@@ -339,7 +361,7 @@ final class EditorColumn extends FrameLayout {
                     field = new Field(owner.get());
                     allocations++;
                 }
-                field.bind(key, tag);
+                field.bind(key, tag, owner.get().oneTimeCodeKey);
                 fields.put(tag, field);
                 addView(field, frames[i + 1]);
                 mounts++;

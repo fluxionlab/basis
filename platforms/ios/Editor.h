@@ -24,6 +24,7 @@ __attribute__((visibility("default")))
 @property(nonatomic, copy) void (^schedule)(void);
 @property(nonatomic, copy) void (^visibilityChanged)(void);
 - (UIView *)containerForWindow:(BOOL)windowed;
+- (void)updateOneTimeCodeKey:(int32_t)key;
 - (BOOL)apply:(const EditorBatch *)batch host:(BasisHost *)host;
 - (BOOL)synchronize;
 - (void)detach;

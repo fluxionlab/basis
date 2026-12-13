@@ -66,6 +66,8 @@ __attribute__((visibility("default")))
 // Returning NO while staging a label update rolls it back before publication.
 - (BOOL)stageParagraph:(Paragraph *)paragraph;
 @property(nonatomic, readonly) EditorColumn *editors;
+// On the UI thread, select a positive business key, or zero to clear.
+@property(nonatomic) int32_t oneTimeCodeKey;
 // Pass the associated domain and the provisioned app's bundle identifier.
 // Detaching a host cancels its request without invoking the completion.
 - (void)signInWithDomain:(NSString *)domain application:(NSString *)bundleID

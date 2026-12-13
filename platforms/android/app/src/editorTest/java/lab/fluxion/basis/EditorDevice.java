@@ -124,7 +124,22 @@ abstract class EditorDevice {
         return fields;
     }
 
+    static int codeTag(Host h, int key) {
+        assertNull(h.login);
+        int tag = 0;
+        for (Field f : fields(h.editors)) {
+            if (f.key == key) {
+                assertArrayEquals(new String[]{"smsOTPCode"}, f.getAutofillHints());
+                tag = f.tag;
+            } else {
+                assertNull(f.getAutofillHints());
+            }
+        }
+        return tag;
+    }
+
     static void detached(Field f) {
+        assertNull(f.getAutofillHints());
         assertNull(f.getParent());
         assertFalse(f.isAttachedToWindow());
         assertFalse(f.isFocused());

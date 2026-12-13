@@ -422,3 +422,99 @@ let publication : Array[(Int32, Int32)] = [
   (128, 5),
   (101, 6),
 ]
+
+///|
+/// One-time code F. 81 replaces the field, 82 repeats the notification,
+/// 83 attempts a write based on the revision before the replacement.
+let otp_fill : Array[Int32] = [0, 1, 81, 82, 0, 3, 83, 19, 18]
+
+///|
+test "one-time code F retains only the focused edit and its native version" {
+  let app = mount(editor, 17, 320, 120, 2).unwrap()
+  let host = Memory::new(app, (_, _) => abort("unexpected shaping"))
+  let rows = app.editors.unwrap().rows.copy()
+  let tag = rows[1].tag
+  let fill : Editing = {
+    ..b_snapshot(1),
+    text: "888888",
+    version: 2,
+    start: 6,
+    end: 6,
+  }
+  let controls : Map[Int32, MemoryEditor] = Map([])
+  for step, action in otp_fill {
+    match action {
+      0 | 82 => () // The native host coalesces identical snapshots.
+      1 => assert_true(host.edit(Snapshot(tag, b_snapshot(1))))
+      81 => assert_true(host.edit(Snapshot(tag, fill)))
+      3 => assert_true(host.edit(Move(tag, 0)))
+      83 => assert_false(editor_fixture_action(app, action))
+      19 => assert_true(editor_fixture_action(app, action))
+      18 => assert_false(host.edit(Snapshot(tag, { ..fill, version: 3, })))
+      _ => abort("unknown code action")
+    }
+    let calls = Ref(0)
+    assert_true(
+      app.flush(host, bytes => {
+        calls.val += 1
+        host.apply(bytes)
+      }),
+    )
+    assert_eq(
+      calls.val,
+      if step == 0 || action == 3 || action == 19 {
+        1
+      } else {
+        0
+      },
+    )
+    let order = if step < 5 {
+      [65, 66, 67]
+    } else if step < 7 {
+      [66, 65, 67]
+    } else {
+      [65, 67]
+    }
+    assert_eq(host.order.length(), order.length())
+    let mut selected = 0
+    for i, key in order {
+      let view = host.editor_at(i).unwrap()
+      if step == 0 {
+        controls[key] = view
+      }
+      assert_true(physical_equal(controls[key], view))
+      assert_eq(view.key, key)
+      assert_eq(view.tag, rows[key - 65].tag)
+      assert_true(
+        view.rect() == @layout.Rect::new(0, i.to_double() * 48, 320, 48),
+      )
+      let expected = if key == 66 && step > 0 {
+        if step == 1 {
+          b_snapshot(1)
+        } else {
+          fill
+        }
+      } else {
+        rows[key - 65].bound.val
+      }
+      assert_true(
+        view.edit == expected &&
+        app.editors.unwrap().rows[i].value.peek() == expected,
+      )
+      if key == 66 {
+        selected = view.tag
+      } else {
+        assert_eq(view.edit.text, if key == 65 { "A" } else { "C" })
+        assert_false(view.edit.focused)
+      }
+    }
+    assert_eq(rows[1].owner.is_alive(), step < 7)
+    assert_eq(app.tree.is_alive(rows[1].node), step < 7)
+    let stats = Array::makei(34, i => app.stat(i).to_string()).join(",")
+    println(
+      "Code F step=\{step} action=\{action} tag=\{selected} work=\{calls.val},\{host.measured},\{host.editor_layouts},\{host.editor_writes} stats=\{stats}",
+    )
+  }
+  assert_true(host.close() && host.is_drained())
+  println("Code F clean=1")
+}

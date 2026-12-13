@@ -4,6 +4,7 @@ import static org.junit.Assert.*;
 import static lab.fluxion.basis.EditorJourney.*;
 
 import android.util.Log;
+import android.view.autofill.AutofillValue;
 import android.view.inputmethod.InputConnection;
 import android.widget.EditText;
 import android.widget.ScrollView;
@@ -112,6 +113,98 @@ public final class EditorTest extends EditorDevice {
         if (track == 4 && path == 4) assertTrue(h.business(20));
         close(h);
         Log.i("Basis", "BasisEditor E" + track + "Close path=" + path + " clean=1");
+    }
+
+    @Test public void oneTimeCode() {
+        device(a -> {
+            // Check the public Activity entry and switching off without a remount.
+            assertEquals(0, codeTag(application, 0));
+            assertTrue(a.setOneTimeCodeKey('B'));
+            assertEquals(2, codeTag(application, 'B'));
+            assertTrue(a.setOneTimeCodeKey(0));
+            assertEquals(0, codeTag(application, 0));
+            Replay h = mount(null);
+            EditorColumn c = h.editors;
+            Field[] initial = fields(c);
+            Field b = initial[1];
+            int tag = b.tag, generation = h.generation;
+            String code = "888888";
+            assertEquals(0, codeTag(h, 0));
+            h.setOneTimeCodeKey('B');
+            for (int step = 0; step < OTP_FILL.length; ++step) {
+                int action = OTP_FILL[step];
+                switch (action) {
+                case 0: break;
+                case 1: assertTrue(b.requestFocus()); break;
+                case 81: case 82:
+                    b.autofill(AutofillValue.forText(code));
+                    b.setSelection(code.length());
+                    if (action == 81) assertTrue(h.pending);
+                    break;
+                case 3: assertTrue(h.moveEditor(b, 0)); break;
+                case 83: assertFalse(h.business(action)); break;
+                case 19: assertTrue(h.business(action)); break;
+                case 18: assertFalse(h.snapshot(generation, tag, 3, code, 6, 6, -1, -1, true)); break;
+                default: fail("Unknown fill action");
+                }
+                if (step > 0) assertTrue(h.flush());
+                layout(root);
+                assertTrue(h.calls <= 1);
+                assertEquals(h.read(10), h.commits);
+                assertEquals(0, c.texts + c.selections + c.setters);
+                assertEquals(Math.min(step, 2), c.snapshots);
+                assertEquals(step >= 7 ? 1 : 0, c.removals);
+                String order = step < 5 ? "ABC" : step < 7 ? "BAC" : "AC";
+                assertEquals(order.length(), c.getChildCount());
+                assertEquals(320, c.contentWidth, 0);
+                assertEquals(48 * order.length(), c.contentHeight, 0);
+                for (int i = 0; i < order.length(); ++i) {
+                    Field f = h.field(i);
+                    assertSame(initial[order.charAt(i) - 'A'], f);
+                    assertSame(f, c.fields.get(f.tag));
+                    checkField(h, f, i);
+                    assertEquals(0, f.getLeft());
+                    assertEquals(i * 96, f.getTop());
+                    assertEquals(640, f.getRight());
+                    assertEquals((i + 1) * 96, f.getBottom());
+                    if (f != b) {
+                        assertFalse(f.isFocused());
+                        assertEquals(0, f.version());
+                        assertEquals(Character.toString((char) f.key), f.getText().toString());
+                    }
+                }
+                int selected = codeTag(h, 'B');
+                if (step < 7) {
+                    assertEquals(tag, selected);
+                    int caret = step >= 2 ? 6 : 0;
+                    assertArrayEquals(new int[]{Math.min(step, 2), caret, caret, -1, -1, step > 0 ? 1 : 0}, edit(b));
+                    assertTrue((step >= 2 ? code : "").contentEquals(b.getText()));
+                } else {
+                    detached(b);
+                    assertEquals(0, selected);
+                }
+                int[] stats = new int[34];
+                for (int i = 0; i < stats.length; ++i) stats[i] = h.read(i);
+                int[] work = {h.calls, h.measured, c.frameWrites, c.updates};
+                int[] actual = {c.layouts, c.measures, c.snapshots, c.decisions};
+                Log.i("Basis", "Code F step=" + step + " action=" + action + " tag=" + selected
+                        + " work=" + numbers(work) + " stats=" + numbers(stats) + " native=" + numbers(actual));
+                h.calls = 0;
+            }
+            close(h);
+            Log.i("Basis", "Code F clean=1");
+
+            Replay old = mount(null);
+            old.setOneTimeCodeKey('A');
+            assertEquals(1, codeTag(old, 'A'));
+            old.setOneTimeCodeKey('C');
+            assertEquals(3, codeTag(old, 'C'));
+            Replay next = mount(old);
+            assertEquals(3, codeTag(next, 'C'));
+            next.setOneTimeCodeKey(0);
+            assertEquals(0, codeTag(next, 0));
+            close(next);
+        });
     }
 
     @Test public void replay() {

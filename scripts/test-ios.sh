@@ -99,6 +99,8 @@ symbols = "\n".join(subprocess.check_output(["nm", "-j", path], text=True) for p
 expected = re.findall(r"^-\[(\w+) (test\w+)\]$", symbols, re.M)
 if sys.argv[2] == "3" and ("PasskeyTests", "testLogin") not in expected:
     sys.exit("Missing Passkey test")
+if sys.argv[2] == "3" and not {("EditorTests", "testOneTimeCode"), ("EditorTests", "testWindow")} <= set(expected):
+    sys.exit("Missing one-time code test")
 if sys.argv[2] == "article" and sorted(expected) != [
     ("ArticleTests", "testArticle"), ("NavigationTests", "testNavigation"),
     ("WindowGestureTests", "testArticleEdge")]:
@@ -116,7 +118,9 @@ def traces(value):
     if isinstance(value, dict):
         if "testName" in value:
             for line in value.get("emittedOutput","").splitlines():
-                if "Passkey path=" in line:
+                if "Code F " in line or "Code W " in line:
+                    print(line[line.index("Code "):])
+                elif "Passkey path=" in line:
                     print(line[line.index("Passkey path="):])
                 elif "ChartE4 " in line:
                     print(line[line.index("ChartE4 "):])
@@ -176,11 +180,11 @@ print("Canvas callbacks",entry)'
     fi
     if [[ "$root" == 3 || "$root" == windowed ]]; then
         nm -u "$product" > "$dir/passkey-imports"
-        for symbol in '_OBJC_CLASS_$_ASAuthorizationController' '_OBJC_CLASS_$_ASAuthorizationPlatformPublicKeyCredentialProvider'; do
+        for symbol in _UITextContentTypeOneTimeCode '_OBJC_CLASS_$_ASAuthorizationController' '_OBJC_CLASS_$_ASAuthorizationPlatformPublicKeyCredentialProvider'; do
             grep -Fxq "$symbol" "$dir/passkey-imports"
         done
         xcrun otool -v -s __TEXT __objc_methname "$product" > "$dir/passkey-selectors"
-        for method in performRequests cancel createCredentialAssertionRequestWithChallenge: \
+        for method in setOneTimeCodeKey: setTextContentType: performRequests cancel createCredentialAssertionRequestWithChallenge: \
                       signInWithDomain:application:service:completion: cancelPasskey; do
             grep -Eq "[[:space:]]$method$" "$dir/passkey-selectors"
         done

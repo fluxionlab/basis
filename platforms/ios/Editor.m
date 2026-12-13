@@ -7,6 +7,7 @@
 @end
 
 @interface BasisEditorField ()
+- (void)updateOneTimeCodeKey:(int32_t)key;
 - (void)bind:(EditorIdentity)identity column:(EditorColumn *)column;
 - (void)install:(const EditorValue *)value fresh:(BOOL)fresh;
 - (BOOL)synchronize;
@@ -16,6 +17,11 @@
 @implementation BasisEditorField {
     EditorValue _last;
     BOOL _installing;
+}
+
+- (void)updateOneTimeCodeKey:(int32_t)key {
+    if (_key == key) self.textContentType = UITextContentTypeOneTimeCode;
+    else if ([self.textContentType isEqualToString:UITextContentTypeOneTimeCode]) self.textContentType = nil;
 }
 
 - (void)bind:(EditorIdentity)identity column:(EditorColumn *)column {
@@ -191,6 +197,7 @@ static BOOL matches(const EditorValue *v, const EditorValue *other) {
 - (void)detach {
     [_column.dirty removeObject:self];
     _column = nil;
+    [self updateOneTimeCodeKey:0];
     self.delegate = nil;
     [self removeTarget:self action:NULL forControlEvents:UIControlEventAllEvents];
     [self resignFirstResponder];
@@ -205,6 +212,7 @@ static CGRect frame(EditorBox box) {
 @implementation EditorColumn {
     NSMutableDictionary<NSNumber *, BasisEditorField *> *_fields;
     BOOL _installingGeometry;
+    int32_t _oneTimeCodeKey;
 }
 
 - (UIView *)containerForWindow:(BOOL)windowed {
@@ -272,6 +280,11 @@ static CGRect frame(EditorBox box) {
 
 - (BasisEditorField *)fieldForTag:(int32_t)tag { return _fields[@(tag)]; }
 
+- (void)updateOneTimeCodeKey:(int32_t)key {
+    _oneTimeCodeKey = key;
+    for (BasisEditorField *field in _orderedFields) [field updateOneTimeCodeKey:key];
+}
+
 - (BOOL)apply:(const EditorBatch *)batch host:(BasisHost *)host {
     _host = host;
     if (!_fields) {
@@ -304,6 +317,7 @@ static CGRect frame(EditorBox box) {
                 _allocations++;
             }
             [field bind:identity column:self];
+            [field updateOneTimeCodeKey:_oneTimeCodeKey];
             _fields[tag] = field;
             [self addSubview:field];
             _mounts++;

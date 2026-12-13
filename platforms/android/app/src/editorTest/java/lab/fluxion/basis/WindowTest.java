@@ -27,6 +27,8 @@ import android.widget.FrameLayout;
 import android.widget.ScrollView;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import java.util.HashMap;
+import java.util.HashSet;
+import android.view.autofill.AutofillId;
 import java.util.StringJoiner;
 import lab.fluxion.basis.EditorColumn.Field;
 import org.junit.Test;
@@ -1272,6 +1274,10 @@ public final class WindowTest extends EditorDevice {
         int baseMounts = 0, baseRemovals = 0, reuses = 0;
         InputConnection old = input(h.field(0));
         String prefix = "BasisWindow scale=" + scale + " " + name;
+        boolean codes = actions == W1 && n == 32 && scale == 2;
+        if (codes) h.setOneTimeCodeKey(1);
+        HashSet<AutofillId> oldIds = new HashSet<>();
+        HashSet<Field> retained = new HashSet<>();
         for (int step = 0; step < actions.length; ++step) {
             int action = actions[step];
             if (action == -15) {
@@ -1393,6 +1399,29 @@ public final class WindowTest extends EditorDevice {
             }
             assertEquals(conflict && y >= 0 ? 0 : h.read(40), first);
             for (Before previous : prior.values()) if (previous.field.getParent() != c) detached(previous.field);
+            if (codes) {
+                int selected = codeTag(h, 1);
+                if (step == 3 || step == 4 || step == 6) {
+                    HashSet<AutofillId> ids = new HashSet<>();
+                    HashSet<Field> live = new HashSet<>();
+                    for (Field f : fields(c)) {
+                        assertTrue(live.add(f));
+                        assertTrue(ids.add(f.getAutofillId()));
+                        assertFalse(oldIds.contains(f.getAutofillId()));
+                    }
+                    assertEquals(5, live.size());
+                    if (step == 3) retained.addAll(live);
+                    else {
+                        assertEquals(retained, live);
+                        assertEquals(5, rebound);
+                    }
+                    oldIds.addAll(ids);
+                }
+                if (step < 4) assertEquals(tag, selected);
+                else if (step < 6) assertEquals(0, selected);
+                else assertTrue(selected > 0 && selected != tag);
+                Log.i("Basis", "Code W step=" + step + " action=" + action + " tag=" + selected);
+            }
             prior = next;
             assertEquals(c.reuses - reuses, rebound);
             reuses = c.reuses;
