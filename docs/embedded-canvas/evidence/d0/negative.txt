@@ -1,0 +1,35 @@
+b883f56 的 _build/ec-d0/copy 干净克隆内分别扰动 src/upstream_contract_test.mbt，使用原依赖。每次还原后单独改变一个条件，最后还原。moon test --target native ./src/upstream_contract_test.mbt -v
+K1 删除时不摘除节点，替换 assert_true(scene.remove_node(target)) 为 ignore(target)
+./_build/native/debug/test/fluxionlab/basis/basis.blackbox_test.exe upstream_contract_test.mbt:0-6
+[fluxionlab/basis] test upstream_contract_test.mbt:75 ("wire handoff keeps a shared paragraph alive through the last scene update") failed: src/upstream_contract_test.mbt:125:3-125:34@fluxionlab/basis FAILED: `false` is not true
+[fluxionlab/basis] test upstream_contract_test.mbt:139 ("changing only the scene generation rebinds a cached layout frame") failed: src/upstream_contract_test.mbt:169:3-169:39@fluxionlab/basis FAILED: `true` is not false
+[fluxionlab/basis] test upstream_contract_test.mbt:181 ("layout, scene and input reject an owner being disposed by a common parent") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:212 ("hiding and showing an owned row keeps its identity and rearms its text") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:260 ("queued list insertions attach layout, scene and input to the row owner") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:306 ("A to B to A cancels the first pending scene retirement before drain") ok
+Total tests: 6, passed: 4, failed: 2.
+code=2
+
+K2 延迟注册监听省略 scope=row
+./_build/native/debug/test/fluxionlab/basis/basis.blackbox_test.exe upstream_contract_test.mbt:0-6
+[fluxionlab/basis] test upstream_contract_test.mbt:75 ("wire handoff keeps a shared paragraph alive through the last scene update") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:139 ("changing only the scene generation rebinds a cached layout frame") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:181 ("layout, scene and input reject an owner being disposed by a common parent") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:212 ("hiding and showing an owned row keeps its identity and rearms its text") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:260 ("queued list insertions attach layout, scene and input to the row owner") failed: src/upstream_contract_test.mbt:292:3-292:54@fluxionlab/basis FAILED: `2 != 1`
+diff:
+-2 +1
+[fluxionlab/basis] test upstream_contract_test.mbt:306 ("A to B to A cancels the first pending scene retirement before drain") ok
+Total tests: 6, passed: 5, failed: 1.
+code=2
+
+还原
+./_build/native/debug/test/fluxionlab/basis/basis.blackbox_test.exe upstream_contract_test.mbt:0-6
+[fluxionlab/basis] test upstream_contract_test.mbt:75 ("wire handoff keeps a shared paragraph alive through the last scene update") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:139 ("changing only the scene generation rebinds a cached layout frame") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:181 ("layout, scene and input reject an owner being disposed by a common parent") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:212 ("hiding and showing an owned row keeps its identity and rearms its text") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:260 ("queued list insertions attach layout, scene and input to the row owner") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:306 ("A to B to A cancels the first pending scene retirement before drain") ok
+Total tests: 6, passed: 6, failed: 0.
+code=0
