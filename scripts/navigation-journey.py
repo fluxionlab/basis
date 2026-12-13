@@ -5,8 +5,8 @@ import re
 import sys
 
 text = Path('src/app/navigation_wbtest.mbt').read_text()
-tables = re.findall(r'^let (n\d+(?:_handover)?) : [^=]+ = (\[[^\]]*\])', text, re.M)
-if [name for name, _ in tables] != ['n1', 'n2', 'n3', 'n1_handover']:
+tables = re.findall(r'^let (n\d+(?:_[a-z]+)?) : [^=]+ = (\[[^\]]*\])', text, re.M)
+if [name for name, _ in tables] != ['n1', 'n2', 'n3', 'n4', 'n4_half', 'n4_refused', 'n4_replace', 'n4_repeat', 'n1_handover']:
     sys.exit('missing or unknown navigation input')
 java = ['package lab.fluxion.basis;', 'final class NavigationJourney {']
 for name, literal in tables:

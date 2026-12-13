@@ -344,21 +344,9 @@ fn Memory::apply_editors(
     if frame.page == 0 {
       self.detail = None
     } else if text is Some(excerpt) {
-      self.detail = Some({ text: excerpt, frame, translation: 0, drawer_y: 0, })
+      self.detail = Some({ text: excerpt, frame, })
     } else {
       self.detail.unwrap().frame = frame
-    }
-  }
-  if self.detail is Some(detail) {
-    detail.drawer_y = if detail.frame.drawer > 0 {
-      detail.frame.progress * self.app.height.min(320.0)
-    } else {
-      0
-    }
-    detail.translation = if detail.frame.drawer == 0 {
-      detail.frame.progress * self.column.unwrap().rect.width()
-    } else {
-      0
     }
   }
   self.order = order
@@ -414,8 +402,6 @@ pub fn Memory::request_picture(
 priv struct MemoryDetail {
   text : String
   mut frame : NavigationFrame
-  mut translation : Double
-  mut drawer_y : Double
 }
 
 ///|
@@ -492,9 +478,12 @@ pub fn Memory::preview(self : Memory) -> (Int32, Int32, Double, String)? {
 }
 
 ///|
-/// Logical horizontal displacement relative to the list viewport.
+/// Logical horizontal displacement relative to the outer window.
 pub fn Memory::preview_translation(self : Memory) -> Double {
-  self.detail.map(d => d.translation).unwrap_or(0)
+  guard self.detail is Some(detail) && detail.frame.drawer == 0 else {
+    return 0
+  }
+  detail.frame.progress * self.app.editors.unwrap().navigation.viewport.0
 }
 
 ///|
@@ -503,5 +492,6 @@ pub fn Memory::drawer(self : Memory) -> (Int32, Double)? {
   guard self.detail is Some(detail) && detail.frame.drawer > 0 else {
     return None
   }
-  Some((detail.frame.drawer, detail.drawer_y))
+  let height = self.app.editors.unwrap().navigation.viewport.1.min(320.0)
+  Some((detail.frame.drawer, detail.frame.progress * height))
 }

@@ -304,7 +304,9 @@
 @property(nonatomic, weak) UIButton *focusTarget;
 @end
 @implementation ArticleReplay
-- (UIEdgeInsets)editorSafeArea { return UIEdgeInsetsMake(47, 0, 34, 0); }
+- (UIEdgeInsets)editorSafeArea {
+    return self.view.bounds.size.width == 844 ? UIEdgeInsetsMake(0, 47, 21, 47) : UIEdgeInsetsMake(47, 0, 34, 0);
+}
 - (CGFloat)editorKeyboardOverlap { return 0; }
 - (int32_t)editorFontScale { return 1000; }
 - (BOOL)loadsSamplePicture { return NO; }
@@ -355,11 +357,16 @@ static NSString *counters(CounterController *host, int start, int count) {
     [self replay:n1 length:sizeof n1 / sizeof *n1 window:window];
     [self replay:n2 length:sizeof n2 / sizeof *n2 window:window];
     [self replay:n3 length:sizeof n3 / sizeof *n3 window:window];
+    [self replay:n4 length:sizeof n4 / sizeof *n4 window:window];
+    [self replay:n4_half length:sizeof n4_half / sizeof *n4_half window:window];
+    [self replay:n4_refused length:sizeof n4_refused / sizeof *n4_refused window:window];
+    [self replay:n4_replace length:sizeof n4_replace / sizeof *n4_replace window:window];
+    [self replay:n4_repeat length:sizeof n4_repeat / sizeof *n4_repeat window:window];
 }
 
 - (void)replay:(const int (*)[3])journey length:(size_t)length window:(UIWindow *)window {
-    BOOL modal = journey != n1, editing = journey == n3;
-    NSString *group = editing ? @"N3" : modal ? @"N2" : @"N1";
+    BOOL modal = journey != n1, editing = modal && journey != n2;
+    NSString *group = journey == n3 ? @"N3" : editing ? @"N4" : modal ? @"N2" : @"N1";
     NSString *excerpt = editing ? @"中🙂文" : @"行1·5";
     for (int cap = 0; cap <= 1; ++cap) {
         ArticleReplay *h = [ArticleReplay new];
@@ -370,7 +377,10 @@ static NSString *counters(CounterController *host, int start, int count) {
         BasisEditorField *third = nil;
         int editedIndex = 2;
         ArticleDetail *page = nil;
-        ArticleDetail *drawer = nil;
+        ArticleDetail *drawer = nil, *stale = nil;
+        uint32_t oldGeneration = 0;
+        NSUInteger removals = 0;
+        int restoredLayers = 0;
         for (size_t i = 0; i < length; ++i) {
             int op = journey[i][0], tx = journey[i][1], value = journey[i][2];
             BOOL vertical = journey == n2 && (tx == 1 || tx == 2);
@@ -379,6 +389,10 @@ static NSString *counters(CounterController *host, int start, int count) {
             if (op == -2) {
                 XCTAssertTrue([h close]);
                 XCTAssertFalse(h.scheduled);
+                XCTAssertNil(top.owner);
+                XCTAssertNil(top.edge.view);
+                XCTAssertNil(top.drag.view);
+                XCTAssertFalse([top endBack:YES]);
                 XCTAssertNil(h.detail);
                 XCTAssertNil(h.drawer);
                 XCTAssertNil(h.preview);
@@ -395,16 +409,64 @@ static NSString *counters(CounterController *host, int start, int count) {
                 continue;
             }
             switch (op) {
+                case -13: case -14:
+                    h.view.frame = op == -13 ? CGRectMake(0, 0, 844, 390) : CGRectMake(0, 0, 390, 844);
+                    [h.view layoutIfNeeded];
+                    break;
+                case -16:
+                    XCTAssertFalse([stale endBack:YES]);
+                    XCTAssertFalse([h sendBack:EDITOR_BACKCOMMIT generation:oldGeneration page:top.page
+                                   transaction:tx progress:0 sequence:0]);
+                    break;
+                case EDITOR_BACKGROUND: case EDITOR_FOREGROUND:
+                    [NSNotificationCenter.defaultCenter postNotificationName:
+                        op == EDITOR_BACKGROUND ? UISceneWillDeactivateNotification : UISceneDidActivateNotification
+                        object:window.windowScene];
+                    break;
+                case -15: {
+                    ArticleReplay *old = h;
+                    oldGeneration = h.generation;
+                    restoredLayers = h.drawer ? 2 : 1;
+                    stale = top;
+                    h = [ArticleReplay new];
+                    h.overrideUserInterfaceStyle = UIUserInterfaceStyleLight;
+                    h.capable = cap;
+                    XCTAssertTrue([h inheritSession:old]);
+                    XCTAssertEqual(old.instance, h.instance);
+                    XCTAssertGreaterThan(h.generation, oldGeneration);
+                    XCTAssertFalse(old.scheduled || old.generation || old.pulses);
+                    XCTAssertNil(old.detail);
+                    XCTAssertNil(old.drawer);
+                    XCTAssertNil(old.editors);
+                    XCTAssertNil(stale.owner);
+                    XCTAssertNil(stale.edge.view);
+                    XCTAssertNil(stale.drag.view);
+                    XCTAssertNil(list.schedule);
+                    XCTAssertNil(list.visibilityChanged);
+                    XCTAssertEqual(list.mounts, list.removals);
+                    XCTAssertEqual(old.paragraphCount, 0u);
+                    XCTAssertEqual(old.freed, old.measured);
+                    XCTAssertEqual(old.retired, old.measured);
+                    XCTAssertEqual(old.view.subviews.count, 0u);
+                    [old.view removeFromSuperview];
+                    NSLog(@"N4 detach cap=%d step=%zu clean=1 retired=%ld feedback=%d", cap, i, (long)old.retired, old.pulses);
+                    drawer = page = nil;
+                    removals = 0;
+                }
+                    __attribute__((fallthrough));
                 case 0:
                     h.view.frame = CGRectMake(0, 0, 390, 844);
                     [h beginAppearanceTransition:YES animated:NO];
                     [window addSubview:h.view];
                     [h endAppearanceTransition];
+                    XCTAssertNotNil(h.editors);
+                    XCTAssertNotEqual(h.editors, list);
                     list = h.editors;
                     rows = list.orderedFields;
+                    XCTAssertNotEqual(third, rows[editedIndex]);
                     third = rows[editedIndex];
-                    base = h.view.subviews;
-                    XCTAssertEqual(rows.count, 16u);
+                    base = [h.view.subviews subarrayWithRange:NSMakeRange(0, 4)];
+                    XCTAssertEqual(rows.count, op == -15 ? 17u : 16u);
                     XCTAssertEqualObjects(base, (@[h.column, h.headline, h.preview, h.indicator]));
                     XCTAssertEqual(h.preview.allControlEvents, UIControlEventTouchDown | UIControlEventTouchUpInside |
                         UIControlEventTouchCancel | UIControlEventTouchUpOutside);
@@ -493,7 +555,7 @@ static NSString *counters(CounterController *host, int start, int count) {
                 case -1: break;
                 default: XCTFail(@"Unexpected input %d", op);
             }
-            if (op) XCTAssertEqual([h flush], op != -8);
+            if (op && op != -15) XCTAssertEqual([h flush], op != -8);
             if (op == -8) XCTAssertTrue(h.deferred && !h.refuse && h.scheduled);
             [h.view layoutIfNeeded];
             XCTAssertEqual(h.editors, list);
@@ -502,6 +564,13 @@ static NSString *counters(CounterController *host, int start, int count) {
                 rows = list.orderedFields;
                 XCTAssertEqual(rows.count, 17u);
                 XCTAssertEqual(list.scrolls, 1u);
+            }
+            if (op == -13 || op == -14) {
+                if (op == -13) removals += 8;
+                XCTAssertEqualObjects([list.orderedFields subarrayWithRange:NSMakeRange(0, 9)],
+                                      [rows subarrayWithRange:NSMakeRange(0, 9)]);
+                rows = list.orderedFields;
+                XCTAssertEqual(rows.count, op == -13 ? 9u : 17u);
             }
             XCTAssertEqualObjects(list.orderedFields, rows);
             if (editing) {
@@ -513,13 +582,13 @@ static NSString *counters(CounterController *host, int start, int count) {
             } else {
                 XCTAssertEqualObjects(list.subviews, rows);
             }
-            XCTAssertEqual(list.mounts, rows.count);
-            XCTAssertEqual(list.removals, 0u);
+            XCTAssertEqual(list.mounts, rows.count + removals);
+            XCTAssertEqual(list.removals, removals);
             XCTAssertEqualObjects([rows.firstObject text], @"行1·5");
             XCTAssertEqual(h.feedbackRequests, h.pulses);
             XCTAssertEqual(h.commits, [h stat:BASIS_COMMITS]);
-            XCTAssertEqual(h.column.frame.origin.y, 95);
-            XCTAssertEqual(h.preview.frame.origin.y, 47);
+            XCTAssertEqual(h.column.frame.origin.y, h.editorSafeArea.top + 48);
+            XCTAssertEqual(h.preview.frame.origin.y, h.editorSafeArea.top);
             CGPoint preview = CGPointMake(CGRectGetMidX(h.preview.frame), CGRectGetMidY(h.preview.frame));
             UIView *hit = [h.view hitTest:preview withEvent:nil];
             ArticleDetail *d = h.detail;
@@ -586,10 +655,10 @@ static NSString *counters(CounterController *host, int start, int count) {
                         XCTAssertFalse(drawer.back.allControlEvents || [drawer beginBack]);
                         drawer = nil;
                     }
-                    XCTAssertEqual(h.focusTarget, [h stat:EDITOR_CLOSES] ? d.openDrawer : d.back);
+                    XCTAssertEqual(h.focusTarget, [h stat:EDITOR_CLOSES] >= d.page ? d.openDrawer : d.back);
                     XCTAssertTrue(d.userInteractionEnabled && !d.accessibilityElementsHidden);
                     XCTAssertEqualObjects(h.view.accessibilityElements, (@[d.back, d.openDrawer, d.excerpt]));
-                    XCTAssertEqual([h.view hitTest:CGPointMake(48 + d.sheet.frame.origin.x, 60) withEvent:nil], d.back);
+                    XCTAssertEqual([h.view hitTest:CGPointMake(CGRectGetMidX(d.back.frame) + d.sheet.frame.origin.x, CGRectGetMidY(d.back.frame)) withEvent:nil], d.back);
                     if (op == EDITOR_BACKPROGRESS)
                         XCTAssertEqual(d.sheet.frame.origin.x, CGRectGetWidth(h.view.bounds) * journey[i][2] / 100.0);
                 }
@@ -606,9 +675,10 @@ static NSString *counters(CounterController *host, int start, int count) {
                     XCTAssertNil(page.edge.view);
                     XCTAssertEqual(page.back.allControlEvents, 0u);
                     XCTAssertFalse([page beginBack]);
+                    page = nil;
                 }
             }
-            XCTAssertEqual(h.announcements, [h stat:EDITOR_PAGE_MOUNTS] + [h stat:EDITOR_CLOSES]);
+            XCTAssertEqual(h.announcements, [h stat:EDITOR_PAGE_MOUNTS] + [h stat:EDITOR_CLOSES] - (restoredLayers == 2));
             ArticleDetail *current = h.drawer ?: d;
             NSString *extra = modal ? [NSString stringWithFormat:@" drawer=%d,%.0f",
                 drawer.page, drawer ? drawer.sheet.frame.origin.y - 524 : 0] : @"";

@@ -1,4 +1,4 @@
-"""N1/N2/N3. Check each ordinary article host against the frozen input and frame rules."""
+"""N1/N2/N3/N4. Check each ordinary article host against the frozen input and frame rules."""
 import ast
 from pathlib import Path
 import re
@@ -26,7 +26,9 @@ def discover(source, log):
                              'N1 invalid callbacks and malformed navigation do not publish',
                              'N1 preview owns a page until the host confirms',
                              'N1 shared article replay', 'N2 shared drawer replay',
-                             'N3 shared edit and rejection replay']:
+                             'N3 shared edit and rejection replay',
+                             'N4 outer navigation extents survive unchanged list geometry',
+                             'N4 shared interruption replacement and teardown replay']:
             fail(f'missing or unknown MoonBit navigation test {cases}', True)
     elif source == 'ios':
         results = [case for line in log.splitlines() if line.startswith('XCTest discovered ')
@@ -89,7 +91,30 @@ def discover(source, log):
     tables = re.findall(r'^let n3 : [^=]+ = (\[[^\]]*\])', source_table, re.M)
     if len(tables) != 1 or ast.literal_eval(tables[0]) != editing:
         fail('changed or missing edit input', True)
-    return expected, modal, editing, 1 << nav
+    # Every N4 case starts cold and must reach the very same edit and
+    # detail publication as N3. Reuse transaction 1 on the replacement to
+    # make a stale terminal distinguishable only by its original generation.
+    drag = [(start, 1, 0), (progress, 1, 50)]
+    half = [(drawer, 0, 0)] + drag
+    rejected = half + [(-8, 1, 0)]
+    replacement = [(start, 1, 0), (-16, 1, 0), (commit, 1, 0)]
+    recovery = {
+        'n4': drag + [(-13, 0, 0), (-14, 0, 0), (cancel, 1, 0),
+                      (start, 2, 0), (progress, 2, 50), (-15, 0, 0), (-16, 2, 0)] + replacement,
+        'n4_half': half,
+        'n4_refused': rejected,
+        'n4_replace': rejected + [(-15, 0, 0), (-16, 1, 0)] + replacement + [(-3, 2, 0)],
+        'n4_repeat': drag + [(7, 1, 0), (8, 0, 0), (commit, 1, 0), (drawer, 0, 0), (-3, 2, 0),
+                             (-3, 3, 0), (activate, 0, 0), (drawer, 0, 0), (-3, 4, 0), (-3, 5, 0)]
+    }
+    traces = []
+    for name, suffix in recovery.items():
+        trace = editing[:6] + suffix + [(-2, 0, 0)]
+        tables = re.findall(r'^let ' + name + r' : [^=]+ = (\[[^\]]*\])', source_table, re.M)
+        if len(tables) != 1 or ast.literal_eval(tables[0]) != trace:
+            fail(f'changed or missing recovery input {name}', True)
+        traces.append(trace)
+    return expected, modal, editing, traces, 1 << nav
 
 
 def handover(records):
@@ -113,7 +138,7 @@ def handover(records):
 
 
 def check(source, log):
-    data, modal, editing, navigation = discover(source, log)
+    data, modal, editing, recovery, navigation = discover(source, log)
     rows = [line for line in log.splitlines() if re.match(r'^N\d', line)]
     platform = source in ('ios', 'android')
     extra = 0
@@ -124,6 +149,8 @@ def check(source, log):
     rows = [line for line in rows if not line.startswith('N2 ')]
     edits = [line for line in rows if line.startswith('N3 ')]
     rows = [line for line in rows if not line.startswith('N3 ')]
+    recovered = [line for line in rows if line.startswith('N4 ')]
+    rows = [line for line in rows if not line.startswith('N4 ')]
     if len(edits) != 2*len(editing):
         fail(f'missing or extra edit record {len(edits)}', True)
     if len(rows) != 2*len(data) or len(drawers) != 2*len(modal):
@@ -203,7 +230,8 @@ def check(source, log):
         print(f'K2 N1 handover {source} passed={extra} failed=0 unknown=0 cases=0..{extra-1}')
     check_drawers(source, drawers, modal, navigation)
     check_edits(source, edits, editing, navigation)
-    return len(rows)+extra, len(drawers), len(edits)
+    check_recovery(source, recovered, recovery, edits, len(editing), navigation)
+    return len(rows)+extra, len(drawers), len(edits), len(recovered)
 
 
 def check_drawers(source, rows, modal, navigation):
@@ -381,9 +409,156 @@ def check_edits(source, rows, trace, navigation):
                 traversal = host[4:6]
 
 
+def check_recovery(source, records, traces, edits, edit_length, navigation):
+    platform = source in ('ios', 'android')
+    # Detach is recorded separately, before a new host acquires any holds.
+    if len(records) != 2*sum(len(trace) + sum(op == -15 for op, _, _ in trace) for trace in traces):
+        fail(f'missing or extra recovery record {len(records)}', True)
+    stream = iter(records)
+    for trace in traces:
+        for cap in (0, 1):
+            used = set()
+            traversal = None
+            restored = False
+            page = 1
+            drawer = tx = pct = 0
+            for step, (op, number, value) in enumerate(trace):
+                if op == -15:
+                    line = next(stream)
+                    if line != f'N4 detach cap={cap} step={step} clean=1 retired={measures} feedback=0':
+                        fail(f'wrong detached generation {line}')
+                line = next(stream)
+                if op == -2:
+                    if line != f'N4 exit cap={cap} clean=1 retired={measures} feedback={cap*work[50]}':
+                        fail(f'wrong recovery exit {line}')
+                    continue
+                match = re.fullmatch(r'(.*) edit=([-0-9,]+) row=([-0-9,]+) work=([-0-9,]+) native=([-0-9,]+)', line)
+                if not match:
+                    fail(f'unrecognized recovery frame {line}', True)
+                snapshot, row, observed, host = [list(map(int, part.split(','))) for part in match.groups()[1:]]
+                if len(host) != (8 if platform else 4) or len(observed) != 59:
+                    fail(f'unknown recovery schema {line}', True)
+                if step < 6:
+                    # N3 was checked against the literal UTF-16 input, expected
+                    # geometry, scope relationships and counters above.
+                    reference = edits[cap * edit_length + step].replace('N3 ', 'N4 ', 1)
+                    if line.split(' native=')[0] != reference.split(' native=')[0]:
+                        fail(f'wrong recovery edit prefix {line}')
+                    work, field, first = observed, snapshot, row
+                    measures, layouts, writes, decisions = 2, 17 + 2*(step >= 3) + (step >= 4), 16 + (step >= 4), 0
+                    if step == 5:
+                        used.update(map(tuple, (first[2:4], field[3:5], work[51:53], work[55:57])))
+                else:
+                    if snapshot != field or row != first:
+                        fail(f'wrong recovered editing identity {line}')
+                    work[1] += 2 if op in (-3, -8, 7) else int(op > 0)
+                    decisions += int(platform and op in (16, -3))
+                    work[16] = work[23] = int(op == -8)
+                    mask = navigation
+                    if op in (-13, -14):
+                        # 321 / 48 rounds up to seven visible, plus two
+                        # prefetched. The eight departures return on portrait.
+                        wide = op == -13
+                        mask = 38 if wide else 46
+                        n = 9 if wide else 17
+                        difference = n - work[21]
+                        work[2] += max(0, difference)
+                        work[4] += 1
+                        work[5] += 1 if wide else 2
+                        work[6] += 16 if wide else 23
+                        work[7] += 4+n
+                        work[8] += 3+n+max(0, difference)
+                        work[9] += 32 + (8 + 8*n) + 64*(n+2) + 56*max(0, difference)
+                        work[11] += difference*3
+                        for index in (12, 13, 14, 21, 31, 32):
+                            work[index] += difference
+                        work[17] += max(0, difference)
+                        work[29] += max(0, -difference)
+                        work[35] += 6
+                        work[36] += n
+                        measures += int(wide)
+                        layouts += n+1
+                        writes += max(0, difference)
+                    elif op == -15:
+                        # A fresh pool and controls, the same logical owners.
+                        mask = navigation | 62
+                        work[4] += 1
+                        work[5] += 19
+                        work[6] += 5
+                        work[7] += 21
+                        work[8] += 5 + 2*17
+                        work[9] += 32 + (8+8*17) + 64 + 18*64 + 9*48 + 8*56 + 24 + 40
+                        work[10] = 0
+                        tx = pct = decisions = 0
+                        measures, layouts, writes = 2, 18, 17
+                        traversal, restored = None, True
+                    elif op in (-16, 8) or (op == 19 and tx != number):
+                        mask = 0
+                    else:
+                        work[8] += 1
+                        work[9] += 64 + 8*(op == 12)
+                        if op == 16:
+                            tx = number
+                        elif op == 17:
+                            pct = value
+                        elif op in (7, 18):
+                            tx = pct = 0
+                        elif op in (12, 20):
+                            offset = 51 if op == 12 else 57
+                            scope = tuple(observed[offset:offset+2])
+                            if min(scope) < 0 or scope in used:
+                                fail(f'reused navigation owner {line}')
+                            used.add(scope)
+                            work[offset:offset+2] = scope
+                            work[11] += 1
+                            work[48] += 1
+                            if op == 12:
+                                work[43] += 1
+                                page = work[48]
+                            else:
+                                drawer = work[48]
+                        elif op in (-3, 19):
+                            work[11] -= 1
+                            work[49] += 1
+                            work[50] += 1
+                            tx = pct = 0
+                            if drawer:
+                                drawer = 0
+                                work[57:59] = [-1, -1]
+                            else:
+                                page = 0
+                                work[51:53] = [-1, -1]
+                        elif op != -8:
+                            fail(f'unclassified recovery action {op}', True)
+                    calls = int(bool(mask))
+                    work[10] += calls - (op == -8)
+                    work[53:55] = [drawer or page, tx]
+                    width = 844 if op == -13 else 390
+                    x = 0 if drawer else width*pct//100
+                    y = 320*pct//100 if drawer else 0
+                    prefix = (f'N4 frame cap={cap} step={step} op={op} calls={calls} mask={mask} flags=1 '
+                              f'page={page},{tx},{pct},{x},{4*bool(page)} drawer={drawer},{y} '
+                              f'feedback={cap*work[50]} offset=48 anchor=2,0')
+                    if match[1] != prefix:
+                        fail(f'wrong recovery presentation {match[1]}, expected {prefix}')
+                    if observed != work:
+                        fail(f'wrong recovery lifecycle {line}, expected {work}')
+                if host[:4] != [measures, layouts, writes, decisions]:
+                    fail(f'wrong recovery host work {line}')
+                if platform:
+                    expected_inputs = [0, 0] if restored else [int(step >= 2), min(2, step)]
+                    if host[6:] != expected_inputs or host[4] < int(source == 'android') or host[5] <= 0:
+                        fail(f'wrong recovery controls {line}')
+                    if traversal and (any(a < b for a, b in zip(host[4:6], traversal)) or
+                                      (step > 5 and op not in (-13, -14, -3, 12, 20, 19)
+                                       and host[4:6] != traversal)):
+                        fail(f'unexpected recovery traversal {line}')
+                    traversal = host[4:6]
+
+
 started = time.perf_counter()
 source, path = sys.argv[1:]
-n1, n2, n3 = check(source, Path(path).read_text())
-unit = (time.perf_counter()-started)*1000/(n1+n2+n3)
-for group, total in [('N1', n1), ('N2', n2), ('N3', n3)]:
+n1, n2, n3, n4 = check(source, Path(path).read_text())
+unit = (time.perf_counter()-started)*1000/(n1+n2+n3+n4)
+for group, total in [('N1', n1), ('N2', n2), ('N3', n3), ('N4', n4)]:
     print(f'K1/K2 {group} {source} passed={total} failed=0 unknown=0 ms/record={unit:.3f}')

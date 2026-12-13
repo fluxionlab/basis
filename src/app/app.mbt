@@ -108,7 +108,7 @@ pub fn mount(
     }
     Some({
       parent,
-      navigation: Navigation::new(),
+      navigation: Navigation::new(width, height),
       toolbar: None,
       shown_toolbar: None,
       before_toolbar: false,
@@ -276,7 +276,7 @@ pub fn App::resize(
   guard !self.stopped && !self.busy && valid_size(width, height, scale) else {
     return false
   }
-  self.resize_at(width, height, scale, @layout.Point::zero())
+  self.resize_at(width, height, scale, @layout.Point::zero(), (width, height))
 }
 
 ///|
@@ -317,6 +317,7 @@ pub fn App::editor_viewport(
     h / scale,
     scale,
     @layout.Point::new(x / scale, y / scale),
+    (width, height - top - (if keyboard > bottom { keyboard } else { 0.0 })),
   )
 }
 
@@ -327,6 +328,7 @@ fn App::resize_at(
   height : Double,
   scale : Double,
   origin : @layout.Point,
+  viewport : (Double, Double),
 ) -> Bool {
   let resized = self.width != width ||
     self.height != height ||
@@ -341,6 +343,7 @@ fn App::resize_at(
       !self.tree.invalidate_text_measurement(toolbar.title) {
       return false
     }
+    list.navigation.viewport = viewport
     if list.origin != origin {
       list.origin = origin
       self.dirty = true
@@ -405,6 +408,7 @@ pub fn App::reconnect(
       window.picture.reset()
     }
     list.navigation.disconnect()
+    list.navigation.viewport = (width, height)
     list.shown_toolbar = None
     list.before_toolbar = false
     list.origin = @layout.Point::zero()

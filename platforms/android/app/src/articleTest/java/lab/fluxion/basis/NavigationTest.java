@@ -4,6 +4,11 @@ import static org.junit.Assert.*;
 import static lab.fluxion.basis.NavigationJourney.N1;
 import static lab.fluxion.basis.NavigationJourney.N2;
 import static lab.fluxion.basis.NavigationJourney.N3;
+import static lab.fluxion.basis.NavigationJourney.N4;
+import static lab.fluxion.basis.NavigationJourney.N4_HALF;
+import static lab.fluxion.basis.NavigationJourney.N4_REFUSED;
+import static lab.fluxion.basis.NavigationJourney.N4_REPLACE;
+import static lab.fluxion.basis.NavigationJourney.N4_REPEAT;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
 import android.content.res.Configuration;
@@ -92,8 +97,8 @@ public final class NavigationTest {
     }
 
     private static void run(Host app, int cap, int[][] journey) {
-        boolean modal = journey != N1, editing = journey == N3;
-        String group = editing ? "N3" : modal ? "N2" : "N1";
+        boolean modal = journey != N1, editing = modal && journey != N2;
+        String group = journey == N3 ? "N3" : editing ? "N4" : modal ? "N2" : "N1";
         String excerpt = editing ? "中🙂文" : "行1·5";
         int editedIndex = 2;
         EditorColumn.Field third = null;
@@ -103,7 +108,8 @@ public final class NavigationTest {
         Replay h = new Replay(root, cap);
         EditorColumn list = null;
         View[] rows = new View[17];
-        int mounted = 16;
+        int mounted = 16, removals = 0, restoredLayers = 0, oldGeneration = 0;
+        ArticleDetail.SystemBack stale = null;
         ArticleDetail live = null, drawer = null;
         ArticleDetail.PredictiveBack gesture = null;
         for (int i = 0; i < journey.length; i++) {
@@ -113,7 +119,9 @@ public final class NavigationTest {
             boolean vertical = journey == N2 && (id == 1 || id == 2);
             h.calls = h.mask = 0;
             if (op == -2) {
+                ArticleDetail.SystemBack last = h.top() == null ? null : h.top().system;
                 h.stop();
+                if (last != null) assertNull(last.target.get());
                 assertFalse(h.pending);
                 assertNull(h.detail);
                 assertNull(h.drawer);
@@ -131,6 +139,61 @@ public final class NavigationTest {
                 continue;
             }
             switch (op) {
+                case -13: case -14: {
+                    boolean wide = op == -13;
+                    int w = wide ? 844 : 390, height = wide ? 390 : 844;
+                    root.measure(View.MeasureSpec.makeMeasureSpec(2 * w, View.MeasureSpec.EXACTLY),
+                            View.MeasureSpec.makeMeasureSpec(2 * height, View.MeasureSpec.EXACTLY));
+                    root.layout(0, 0, 2 * w, 2 * height);
+                    assertTrue(h.editorViewport(h.generation, w, height, h.scale,
+                            wide ? 47 : 0, wide ? 0 : 47, wide ? 47 : 0, wide ? 21 : 34, 0));
+                    break;
+                }
+                case -15: {
+                    Replay old = h;
+                    stale = old.top().system;
+                    oldGeneration = h.generation;
+                    restoredLayers = h.drawer == null ? 1 : 2;
+                    h = new Replay(root, cap);
+                    h.inherit(old);
+                    assertTrue(h.generation > oldGeneration);
+                    assertEquals(0, old.generation);
+                    assertEquals(0, old.pulses);
+                    assertFalse(old.pending);
+                    assertNull(old.editors);
+                    assertNull(old.drawer);
+                    assertNull(old.detail);
+                    assertNull(stale.target.get());
+                    assertNull(list.owner.get());
+                    assertEquals(list.mounts, list.removals);
+                    assertEquals(0, root.getChildCount());
+                    assertEquals(0, old.resources.size());
+                    assertTrue(old.drawings.isEmpty());
+                    assertEquals(old.retired, old.measured);
+                    assertEquals(2, app.sessions());
+                    Log.i("Basis", "N4 detach cap=" + cap + " step=" + i + " clean=1 retired="
+                            + old.retired + " feedback=" + old.pulses);
+                    assertTrue(h.editorViewport(h.generation, 390, 844, h.scale, 0, 47, 0, 34, 0));
+                    list = null;
+                    live = drawer = null;
+                    mounted = 17;
+                    removals = 0;
+                    break;
+                }
+                case -16:
+                    stale.onBackInvoked();
+                    assertFalse(h.back(oldGeneration, h.top().page, ArticleDetail.COMMIT, id, 0));
+                    break;
+                case DocumentToolbar.BACKGROUND:
+                    h.top().interrupt();
+                    assertNull(gesture.target.get());
+                    gesture.onBackInvoked();
+                    gesture = (ArticleDetail.PredictiveBack) h.top().system;
+                    assertTrue(h.documentInput(op));
+                    break;
+                case DocumentToolbar.FOREGROUND:
+                    assertTrue(h.documentInput(op));
+                    break;
                 case 0:
                     h.generation = h.open(390, 844, h.scale);
                     assertTrue(h.editorViewport(h.generation, 390, 844, h.scale, 0, 47, 0, 34, 0));
@@ -230,6 +293,7 @@ public final class NavigationTest {
             if (list == null) {
                 list = h.editors;
                 for (int j = 0; j < mounted; j++) rows[j] = list.getChildAt(j);
+                assertNotSame(third, rows[editedIndex]);
                 third = (EditorColumn.Field) rows[editedIndex];
             }
             if (op == 3) {
@@ -237,10 +301,20 @@ public final class NavigationTest {
                 rows[mounted] = list.getChildAt(mounted);
                 mounted++;
             }
+            if (op == -13) {
+                mounted = 9;
+                removals += 8;
+            }
+            if (op == -14) {
+                while (mounted < 17) {
+                    rows[mounted] = list.getChildAt(mounted);
+                    mounted++;
+                }
+            }
             assertSame(list, h.editors);
             assertEquals(mounted, list.getChildCount());
-            assertEquals(mounted, list.mounts);
-            assertEquals(0, list.removals);
+            assertEquals(mounted + removals, list.mounts);
+            assertEquals(removals, list.removals);
             for (int j = 0; j < mounted; j++) assertSame(rows[j], list.getChildAt(j));
             assertEquals("行1·5", ((EditorColumn.Field) rows[0]).getText().toString());
             assertEquals(h.feedbackRequests, h.pulses);
@@ -249,8 +323,8 @@ public final class NavigationTest {
             assertSame(h.toolbar.title, root.getChildAt(1));
             assertSame(h.toolbar.preview, root.getChildAt(2));
             assertSame(h.toolbar.indicator, root.getChildAt(3));
-            assertEquals(190, h.column.getTop());
-            assertEquals(94, h.toolbar.preview.getTop());
+            assertEquals(op == -13 ? 96 : 190, h.column.getTop());
+            assertEquals(op == -13 ? 0 : 94, h.toolbar.preview.getTop());
             assertTrue(h.toolbar.preview.hasOnClickListeners());
             ArticleDetail d = h.detail;
             if (d != null) {
@@ -284,7 +358,8 @@ public final class NavigationTest {
                         h.toolbar.title.getImportantForAccessibility());
                 if (h.drawer != null) {
                     assertNull(d.system);
-                    assertNull(gesture.target.get());
+                    if (gesture != null) assertNull(gesture.target.get());
+                    else assertEquals(2, restoredLayers);
                     if (drawer == null) drawer = h.drawer;
                     assertSame(drawer, h.drawer);
                     assertSame(drawer, root.getChildAt(5));
@@ -303,7 +378,7 @@ public final class NavigationTest {
                             d.getImportantForAccessibility());
                     assertFalse(d.openDrawer.isEnabled() || d.back.isEnabled() || d.begin());
                     assertSame(drawer.back, h.focusTarget);
-                    gesture.onBackInvoked();
+                    if (gesture != null) gesture.onBackInvoked();
                 } else {
                     if (drawer != null) {
                         assertNull(drawer.owner.get());
@@ -311,13 +386,13 @@ public final class NavigationTest {
                         assertNull(drawer.getParent());
                         assertFalse(drawer.back.hasOnClickListeners() || drawer.begin());
                         assertNotSame(gesture, d.system);
-                        gesture.onBackInvoked();
+                        if (gesture != null) gesture.onBackInvoked();
                         gesture = (ArticleDetail.PredictiveBack) d.system;
                         drawer = null;
                     }
                     assertSame(gesture, d.system);
                     assertSame(d, gesture.target.get());
-                    assertSame(h.stat(h.generation, 50) == 0 ? d.back : d.openDrawer, h.focusTarget);
+                    assertSame(h.stat(h.generation, 50) < d.page ? d.back : d.openDrawer, h.focusTarget);
                     assertTrue(d.back.isEnabled() && d.openDrawer.isEnabled());
                     assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO, d.getImportantForAccessibility());
                 }
@@ -343,9 +418,10 @@ public final class NavigationTest {
                     assertFalse(live.back.performClick());
                     gesture.onBackInvoked();
                     assertFalse(h.pending);
+                    live = null;
                 }
             }
-            assertEquals(h.stat(h.generation, 48) + h.stat(h.generation, 50), h.announcements);
+            assertEquals(h.stat(h.generation, 48) + h.stat(h.generation, 50) - (restoredLayers == 2 ? 1 : 0), h.announcements);
             String page = d == null ? "0,0,0,0,0" : d.page + "," + h.top().transaction + "," +
                     Math.round(h.top().progress * 100) + "," + Math.round(d.sheet.getX() / h.scale) + "," + d.excerpt.length();
             if (modal) page += drawer == null ? " drawer=0,0" :
@@ -391,7 +467,7 @@ public final class NavigationTest {
             } while (!ready[0] && SystemClock.uptimeMillis() < until);
             assertTrue(ready[0]);
             app.onActivity(a -> {
-                for (int[][] trace : new int[][][]{N1, N2, N3}) {
+                for (int[][] trace : new int[][][]{N1, N2, N3, N4, N4_HALF, N4_REFUSED, N4_REPLACE, N4_REPEAT}) {
                     run(a.host, 0, trace);
                     run(a.host, 1, trace);
                 }

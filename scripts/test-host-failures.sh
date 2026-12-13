@@ -140,6 +140,33 @@ moon test --target native ./src/app > observed.txt
 moon test --target native ./src/app/navigation_wbtest.mbt -v > navigation.txt
 check_navigation_failures() {
     local source=$1 trace=$2
+    sed '/^N4 frame .*op=-13 /s/50,422,4/50,375,4/' "$trace" > incomplete.txt
+    expect_failure "N4 $source clipped detail" 1 'wrong recovery presentation' \
+        python3 scripts/check-navigation.py "$source" incomplete.txt
+    sed '/^N4 detach .*step=13 /s/retired=3/retired=2/' "$trace" > incomplete.txt
+    expect_failure "N4 $source detached pool" 1 'wrong detached generation' \
+        python3 scripts/check-navigation.py "$source" incomplete.txt
+    sed '/^N4 frame .*op=-15 /s/,2,1,3,-1,-1,1,4,/,2,0,0,-1,-1,1,4,/' "$trace" > incomplete.txt
+    expect_failure "N4 $source wrong recovered selection" 1 'wrong recovered editing identity' \
+        python3 scripts/check-navigation.py "$source" incomplete.txt
+    sed '/^N4 frame .*step=10 op=-15 /s/drawer=2,0/drawer=0,0/' "$trace" > incomplete.txt
+    expect_failure "N4 $source lost accepted drawer" 1 'wrong recovery presentation' \
+        python3 scripts/check-navigation.py "$source" incomplete.txt
+    sed '/^N4 frame .*op=-16 /s/calls=0/calls=1/' "$trace" > incomplete.txt
+    expect_failure "N4 $source stale commit" 1 'wrong recovery presentation' \
+        python3 scripts/check-navigation.py "$source" incomplete.txt
+    sed '/^N4 frame .*op=8 /s/page=1,0,0,0,4/page=1,1,50,195,4/' "$trace" > incomplete.txt
+    expect_failure "N4 $source resumed gesture" 1 'wrong recovery presentation' \
+        python3 scripts/check-navigation.py "$source" incomplete.txt
+    sed '/^N4 frame .*op=-8 /s/,47,3088,7,70,/,47,3088,7,69,/' "$trace" > incomplete.txt
+    expect_failure "N4 $source rejected disposal" 1 'wrong recovery lifecycle' \
+        python3 scripts/check-navigation.py "$source" incomplete.txt
+    sed '/^N4 exit cap=1 .*feedback=4/s/clean=1/clean=0/' "$trace" > incomplete.txt
+    expect_failure "N4 $source leaked mount" 1 'wrong recovery exit' \
+        python3 scripts/check-navigation.py "$source" incomplete.txt
+    sed '/^N4 exit cap=0/d' "$trace" > incomplete.txt
+    expect_failure "N4 $source missing exit" 1 'missing or extra recovery record' \
+        python3 scripts/check-navigation.py "$source" incomplete.txt
     sed '/^N3 frame .*step=4 /s/anchor=2,0/anchor=3,0/' "$trace" > incomplete.txt
     expect_failure "N3 $source wrong anchor" 1 'wrong edit presentation' \
         python3 scripts/check-navigation.py "$source" incomplete.txt

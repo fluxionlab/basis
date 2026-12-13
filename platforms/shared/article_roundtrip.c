@@ -7,6 +7,7 @@
 #include <stdlib.h>
 
 static int measured, retired;
+static int previous_instance;
 static int32_t first;
 
 static BasisShape no_plain(void *context, const uint16_t *text, int32_t units, double size) {
@@ -87,10 +88,10 @@ static int apply_article(void *context, const EditorBatch *batch) {
     }
     if (batch->column.changed) {
         ++r->layouts;
-        r->width = batch->column.width;
+        assert(batch->column.width == (r->width == 844 ? 750 : 390));
     }
-    if (batch->navigation.changed) {
-        const EditorNavigation *nav = &batch->navigation;
+    if (batch->navigation.changed || batch->column.changed) {
+        const EditorNavigation *nav = batch->navigation.changed ? &batch->navigation : &r->host.navigation;
         if (r->during_open && nav->drawer && !r->host.navigation.drawer) {
             BasisHost *h = &r->host;
             assert(editor_back(h, h->instance, h->generation, nav->page, EDITOR_OPENDRAWER, 0, 0));
@@ -118,6 +119,11 @@ static int apply_article(void *context, const EditorBatch *batch) {
         r->moving = 0;
     } else if (r->host.base) {
         int count = r->host.editors.count;
+        if (count == 9 || r->width == 844) {
+            assert(batch->reordered && batch->order.count == (r->width == 844 ? 9 : 17));
+            assert(!memcmp(r->host.editors.rows, batch->order.rows, 9 * sizeof *batch->order.rows));
+            return 1;
+        }
         assert(batch->order.count == count + !!batch->reordered);
         assert(!memcmp(r->host.editors.rows, batch->order.rows, (size_t)count * sizeof *batch->order.rows));
         if (batch->reordered) assert(r->offset == 48 && batch->order.rows[count].key == 17);
@@ -153,53 +159,80 @@ static int submit_article(void *context, const uint8_t *bytes, int32_t length) {
 }
 
 static void navigate(int capability, const int journey[][3], size_t length) {
-    int modal = journey != n1, editing = journey == n3;
-    const char *group = editing ? "N3" : modal ? "N2" : "N1";
+    int modal = journey != n1, editing = modal && journey != n2;
+    const char *group = journey == n3 ? "N3" : editing ? "N4" : modal ? "N2" : "N1";
     const uint16_t replacement[] = {0x4e2d, 0xd83d, 0xde42, 0x6587};
     int edited_index = 2;
     measured = retired = 0;
-    ArticleReplay r = {.host = {.context = &r, .measure = no_plain, .rich = measure,
+    ArticleReplay first_host = {.width = 390, .host = {.context = &first_host, .measure = no_plain, .rich = measure,
         .release = release, .apply_editors = apply_article, .submit = submit_article,
         .feedback = capability ? haptic : NULL}};
-    BasisHost *h = &r.host;
+    ArticleReplay replacement_host = first_host;
+    replacement_host.host.context = &replacement_host;
+    ArticleReplay *r = &first_host;
+    BasisHost *h = &r->host;
     assert(basis_open(h, 390, 844, 2));
     for (size_t i = 0; i < length; ++i) {
         int op = journey[i][0], id = journey[i][1];
         int32_t page = h->navigation.drawer ? h->navigation.drawer : h->navigation.page;
-        r.mask = r.calls = 0;
+        r->mask = r->calls = 0;
         if (op == -2) {
+            previous_instance = h->instance;
             assert(basis_close(h) && !h->navigation.page && !h->editors.count && !h->generation);
             assert(basis_stat(h->instance, BASIS_SCOPES) == -1 && retired == measured);
-            printf("%s exit cap=%d clean=1 retired=%d feedback=%d\n", group, capability, retired, r.feedback);
+            printf("%s exit cap=%d clean=1 retired=%d feedback=%d\n", group, capability, retired, r->feedback);
             continue;
-        } else if (op == 0) {
+        } else if (op == -13) {
+            r->width = 844;
+            assert(basis_editor_viewport(h, 844, 390, 2, 47, 0, 47, 21, 0));
+        } else if (op == -15) {
+            r = &replacement_host;
+            assert(basis_replace(h, &r->host, 390, 844, 2));
+            assert(!h->navigation.page && !basis_tick(h) && !first_host.feedback);
+            assert(r->host.instance == h->instance && r->host.generation > h->generation);
+            assert(measured == retired);
+            printf("N4 detach cap=%d step=%zu clean=1 retired=%d feedback=%d\n", capability, i, retired, first_host.feedback);
+            measured = retired = 0;
+            h = &r->host;
+            assert(basis_editor_viewport(h, 390, 844, 2, 0, 47, 0, 34, 0));
+        } else if (op == -16) {
+            BasisHost *old = &first_host.host;
+            assert(!editor_back(old, old->instance, old->generation, page, EDITOR_BACKCOMMIT, id, 0));
+            assert(!editor_back(h, h->instance, old->generation, page, EDITOR_BACKCOMMIT, id, 0));
+            assert(previous_instance && previous_instance != h->instance);
+            assert(!editor_back(h, previous_instance, h->generation, page, EDITOR_BACKCOMMIT, id, 0));
+        } else if (op == EDITOR_BACKGROUND) {
+            assert(editor_back(h, h->instance, h->generation, page, EDITOR_BACKCANCEL, id, 0));
+            assert(editor_send(h, h->generation, 0, EDITOR_BACKGROUND, NULL, 0));
+        } else if (op == 0 || op == -14) {
+            r->width = 390;
             assert(basis_editor_viewport(h, 390, 844, 2, 0, 47, 0, 34, 0));
         } else if (op == EDITOR_SNAPSHOT) {
             EditorIdentity field = h->editors.rows[edited_index];
-            assert(field.key == id && r.edit.units == 4);
-            ++r.edit.version;
-            r.edit.focused = 1;
+            assert(field.key == id && r->edit.units == 4);
+            ++r->edit.version;
+            r->edit.focused = 1;
             if (journey[i][2]) {
-                memcpy(r.edit.text, replacement, sizeof replacement);
-                r.edit.start = 1;
-                r.edit.end = 3;
+                memcpy(r->edit.text, replacement, sizeof replacement);
+                r->edit.start = 1;
+                r->edit.end = 3;
             }
-            assert(editor_send(h, h->generation, field.tag, EDITOR_SNAPSHOT, &r.edit, 0));
+            assert(editor_send(h, h->generation, field.tag, EDITOR_SNAPSHOT, &r->edit, 0));
         } else if (op == EDITOR_MOVE) {
             EditorIdentity field = h->editors.rows[edited_index];
             assert(field.key == id);
             edited_index = journey[i][2];
             assert(editor_send(h, h->generation, field.tag, EDITOR_MOVE, NULL, edited_index));
-            r.moving = 1;
+            r->moving = 1;
         } else if (op == EDITOR_SCROLL) {
-            r.offset = journey[i][2];
-            assert(editor_scroll(h, h->generation, r.offset));
+            r->offset = journey[i][2];
+            assert(editor_scroll(h, h->generation, r->offset));
         } else if (op == -3 || op == -10 || op == -12) {
             EditorEvent second = op == -10 ? EDITOR_BACKPROGRESS : op == -12 ? EDITOR_BACKCANCEL : EDITOR_BACKCOMMIT;
             assert(editor_back(h, h->instance, h->generation, page, EDITOR_BACKSTART, id, 0));
             assert(editor_back(h, h->instance, h->generation, page, second, id, journey[i][2]/100.0));
         } else if (op == -8) {
-            r.refuse = id;
+            r->refuse = id;
             assert(editor_back(h, h->instance, h->generation, page, EDITOR_BACKCOMMIT, id, 0));
         } else if (op == -4 || op == -5 || op == -6 || op == -7 || op == -9 || op == -11) {
             int target = op == -5 || op == -11 ? 1 : op == -9 ? 2 : page;
@@ -220,7 +253,7 @@ static void navigate(int capability, const int journey[][3], size_t length) {
             assert(editor_send(h, h->generation, 0, (EditorEvent)op, NULL, 0));
         }
         assert(basis_tick(h) == (op != -8));
-        assert(!r.moving && !r.refuse);
+        assert(!r->moving && !r->refuse);
         assert(h->sequence == (uint32_t)basis_stat(h->instance, BASIS_INPUTS));
         assert(h->base == (uint32_t)basis_stat(h->instance, BASIS_COMMITS));
         EditorNavigation *nav = &h->navigation;
@@ -234,15 +267,15 @@ static void navigate(int capability, const int journey[][3], size_t length) {
             assert(!editor_back(h, h->instance, h->generation, nav->drawer, EDITOR_OPENDRAWER, 0, 0));
         }
         printf("%s frame cap=%d step=%zu op=%d calls=%d mask=%d flags=%d page=%d,%d,%.0f,%.0f,%d",
-               group, capability, i, op, r.calls, r.mask, h->toolbar,
-               nav->page, nav->transaction, nav->progress * 100, r.translation, nav->units);
-        if (modal) printf(" drawer=%d,%.0f", nav->drawer, r.drawer_y);
-        printf(" feedback=%d offset=%.0f", r.feedback, r.offset);
+               group, capability, i, op, r->calls, r->mask, h->toolbar,
+               nav->page, nav->transaction, nav->progress * 100, r->translation, nav->units);
+        if (modal) printf(" drawer=%d,%.0f", nav->drawer, r->drawer_y);
+        printf(" feedback=%d offset=%.0f", r->feedback, r->offset);
         if (editing) {
             int row = EDITOR_ROW + edited_index * EDITOR_STRIDE;
             assert(h->editors.rows[edited_index].key == 3 && h->editors.rows[1].key == 2);
             assert(basis_stat(h->instance, row+EDITOR_TAG) == h->editors.rows[edited_index].tag);
-            const EditorValue *v = &r.edit;
+            const EditorValue *v = &r->edit;
             int fields[] = {v->version, v->start, v->end, v->marked_start, v->marked_end, v->focused, v->units};
             for (int j = EDITOR_VERSION; j < EDITOR_TEXT; ++j)
                 assert(basis_stat(h->instance, row+j) == fields[j-EDITOR_VERSION]);
@@ -251,9 +284,9 @@ static void navigate(int capability, const int journey[][3], size_t length) {
             int key = h->editors.rows[0].key;
             for (int j = 0; j < h->editors.count; ++j) {
                 key = h->editors.rows[j].key;
-                if (r.boxes[key].y+r.boxes[key].height > r.offset) break;
+                if (r->boxes[key].y+r->boxes[key].height > r->offset) break;
             }
-            printf(" anchor=%d,%.0f edit=%.0f", key, r.offset-r.boxes[key].y, r.boxes[3].y);
+            printf(" anchor=%d,%.0f edit=%.0f", key, r->offset-r->boxes[key].y, r->boxes[3].y);
             for (int j = 0; j < EDITOR_TEXT+4; ++j) printf(",%d", basis_stat(h->instance, row+j));
         }
         printf(" row=");
@@ -262,7 +295,7 @@ static void navigate(int capability, const int journey[][3], size_t length) {
         printf(" work=");
         for (int j = 0; j <= (modal ? EDITOR_DRAWER_SCOPE_GEN : EDITOR_LIST_SCOPE_GEN); ++j)
             printf("%s%d", j ? "," : "", basis_stat(h->instance, j));
-        printf(" native=%d,%d,%d,0\n", measured, r.layouts, r.writes);
+        printf(" native=%d,%d,%d,0\n", measured, r->layouts, r->writes);
     }
 }
 
@@ -372,7 +405,7 @@ static void handover(void) {
 // without reopening or preventing subsequent events from reaching the app.
 static void drawer_callback(void) {
     measured = retired = 0;
-    ArticleReplay r = {.host = {.context = &r, .measure = no_plain, .rich = measure,
+    ArticleReplay r = {.width = 390, .host = {.context = &r, .measure = no_plain, .rich = measure,
         .release = release, .apply_editors = apply_article, .feedback = haptic}, .during_open = 1};
     BasisHost *h = &r.host;
     assert(basis_open(h, 390, 844, 2));
@@ -412,6 +445,11 @@ int main(void) {
     for (int cap = 0; cap < 2; ++cap) navigate(cap, n1, sizeof n1 / sizeof *n1);
     for (int cap = 0; cap < 2; ++cap) navigate(cap, n2, sizeof n2 / sizeof *n2);
     for (int cap = 0; cap < 2; ++cap) navigate(cap, n3, sizeof n3 / sizeof *n3);
+    for (int cap = 0; cap < 2; ++cap) navigate(cap, n4, sizeof n4 / sizeof *n4);
+    for (int cap = 0; cap < 2; ++cap) navigate(cap, n4_half, sizeof n4_half / sizeof *n4_half);
+    for (int cap = 0; cap < 2; ++cap) navigate(cap, n4_refused, sizeof n4_refused / sizeof *n4_refused);
+    for (int cap = 0; cap < 2; ++cap) navigate(cap, n4_replace, sizeof n4_replace / sizeof *n4_replace);
+    for (int cap = 0; cap < 2; ++cap) navigate(cap, n4_repeat, sizeof n4_repeat / sizeof *n4_repeat);
     handover();
     drawer_callback();
     puts("Standalone article rows=32 image=288x96 edits=1 actions=1 clean=1");

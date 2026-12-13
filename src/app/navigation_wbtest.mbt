@@ -96,6 +96,138 @@ let n3 : Array[(Int32, Int32, Int32)] = [
 ]
 
 ///|
+/// N4. Each cold launch shares the N3 prefix through opening detail.
+/// -13 / -14 change the viewport, -15 replaces the host and -16 replays
+/// a terminal callback captured by the old host. Background first cancels
+/// the active gesture synchronously, as do the native lifecycle handlers.
+let n4 : Array[(Int32, Int32, Int32)] = [
+  (0, 0, 0),
+  (1, 3, 0),
+  (1, 3, 1),
+  (2, 3, 3),
+  (3, 0, 48),
+  (12, 0, 0),
+  (16, 1, 0),
+  (17, 1, 50),
+  (-13, 0, 0),
+  (-14, 0, 0),
+  (18, 1, 0),
+  (16, 2, 0),
+  (17, 2, 50),
+  (-15, 0, 0),
+  (-16, 2, 0),
+  (16, 1, 0),
+  (-16, 1, 0),
+  (19, 1, 0),
+  (-2, 0, 0),
+]
+
+///|
+let n4_half : Array[(Int32, Int32, Int32)] = [
+  (0, 0, 0),
+  (1, 3, 0),
+  (1, 3, 1),
+  (2, 3, 3),
+  (3, 0, 48),
+  (12, 0, 0),
+  (20, 0, 0),
+  (16, 1, 0),
+  (17, 1, 50),
+  (-2, 0, 0),
+]
+
+///|
+let n4_refused : Array[(Int32, Int32, Int32)] = [
+  (0, 0, 0),
+  (1, 3, 0),
+  (1, 3, 1),
+  (2, 3, 3),
+  (3, 0, 48),
+  (12, 0, 0),
+  (20, 0, 0),
+  (16, 1, 0),
+  (17, 1, 50),
+  (-8, 1, 0),
+  (-2, 0, 0),
+]
+
+///|
+let n4_replace : Array[(Int32, Int32, Int32)] = [
+  (0, 0, 0),
+  (1, 3, 0),
+  (1, 3, 1),
+  (2, 3, 3),
+  (3, 0, 48),
+  (12, 0, 0),
+  (20, 0, 0),
+  (16, 1, 0),
+  (17, 1, 50),
+  (-8, 1, 0),
+  (-15, 0, 0),
+  (-16, 1, 0),
+  (16, 1, 0),
+  (-16, 1, 0),
+  (19, 1, 0),
+  (-3, 2, 0),
+  (-2, 0, 0),
+]
+
+///|
+let n4_repeat : Array[(Int32, Int32, Int32)] = [
+  (0, 0, 0),
+  (1, 3, 0),
+  (1, 3, 1),
+  (2, 3, 3),
+  (3, 0, 48),
+  (12, 0, 0),
+  (16, 1, 0),
+  (17, 1, 50),
+  (7, 1, 0),
+  (8, 0, 0),
+  (19, 1, 0),
+  (20, 0, 0),
+  (-3, 2, 0),
+  (-3, 3, 0),
+  (12, 0, 0),
+  (20, 0, 0),
+  (-3, 4, 0),
+  (-3, 5, 0),
+  (-2, 0, 0),
+]
+
+///|
+test "N4 shared interruption replacement and teardown replay" {
+  for trace in [n4, n4_half, n4_refused, n4_replace, n4_repeat] {
+    replay_article("N4", trace)
+  }
+}
+
+///|
+/// The outer window can change without changing the layout constraint.
+/// Compare gestures with the full-screen surface and the actual sheet,
+/// including the case where only the keyboard, not safe padding, occludes it.
+test "N4 outer navigation extents survive unchanged list geometry" {
+  let app = mount(article, 17, 390, 300, 2).unwrap()
+  let h = Memory::new(app, (_, _) => (64, 24, 16))
+  assert_true(app.editor_viewport(390, 300, 2, 0, 10, 0, 20, 0) && h.tick())
+  assert_true(h.edit(Activate) && h.tick())
+  assert_true(h.edit(BackStart(1, 1)) && h.edit(BackProgress(1, 1, 0.5)) && h.tick())
+  let base = h.base
+  assert_true(app.editor_viewport(430, 300, 2, 0, 10, 40, 20, 0) && h.tick())
+  assert_eq(h.base, base)
+  assert_eq(h.preview_translation(), 215.0)
+  assert_true(h.edit(BackCancel(1, 1)) && h.tick())
+  assert_true(h.edit(OpenDrawer(1)) && h.tick())
+  assert_true(h.edit(BackStart(2, 2)) && h.edit(BackProgress(2, 2, 0.5)) && h.tick())
+  let drawer_base = h.base
+  assert_eq(h.drawer(), Some((2, 145.0)))
+  assert_true(app.editor_viewport(430, 320, 2, 0, 10, 40, 20, 40) && h.tick())
+  assert_eq(h.base, drawer_base)
+  assert_eq(h.drawer(), Some((2, 135.0)))
+  assert_true(h.close() && h.is_drained())
+}
+
+///|
 test "N3 shared edit and rejection replay" {
   replay_article("N3", n3)
 }
@@ -117,18 +249,27 @@ fn replay_article(
 ) -> Unit raise {
   for capability in [0, 1] {
     let app = mount(article, 17, 390, 844, 2).unwrap()
-    let host = Memory::new(app, (_, _) => (64, 24, 16), haptics=capability == 1)
+    let mut host = Memory::new(
+      app,
+      (_, _) => (64, 24, 16),
+      haptics=capability == 1,
+    )
     let mut first : MemoryEditor? = None
     let mut page_view : MemoryDetail? = None
     let mut third : MemoryEditor? = None
     let mut anchor : MemoryEditor? = None
-    let editing = group == "N3"
+    let editing = group == "N3" || group == "N4"
+    let mut old : Memory? = None
     let mut moved = false
     for step, (op, id, percent) in journey {
       let page = host.detail.map(d => d.frame.top()).unwrap_or(0)
       match op {
         -2 => {
+          let mounts = app.stat(48)
+          let closes = app.stat(50)
           assert_true(host.close() && host.is_drained())
+          assert_eq(app.stat(49), mounts)
+          assert_eq(app.stat(50), closes)
           assert_true(
             app.rt.diagnostics().is_clean() && app.tree.diagnostics().is_clean(),
           )
@@ -137,6 +278,29 @@ fn replay_article(
           )
           continue
         }
+        -13 => assert_true(app.editor_viewport(844, 390, 2, 47, 0, 47, 21, 0))
+        -14 => assert_true(app.editor_viewport(390, 844, 2, 0, 47, 0, 34, 0))
+        -15 => {
+          old = Some(host)
+          host = host.reconnect(18, 390, 844, 2).unwrap()
+          assert_true(app.editor_viewport(390, 844, 2, 0, 47, 0, 34, 0))
+          assert_true(old.unwrap().is_drained() && old.unwrap().feedback == 0)
+          println("N4 detach cap=\{capability} step=\{step} clean=1 retired=\{old.unwrap().retired} feedback=\{old.unwrap().feedback}")
+          first = None
+          third = None
+          anchor = None
+          page_view = None
+        }
+        -16 => {
+          let event : EditorEvent = BackCommit(page, id)
+          assert_false(old.unwrap().edit(event))
+          assert_false(
+            app.enqueue(event.encode(old.unwrap().generation, app.sequence + 1)),
+          )
+        }
+        7 =>
+          assert_true(host.edit(BackCancel(page, id)) && host.edit(Background))
+        8 => assert_true(host.edit(Foreground))
         -12 =>
           assert_true(
             host.edit(BackStart(page, id)) && host.edit(BackCancel(page, id)),
@@ -269,7 +433,13 @@ fn replay_article(
           assert_false(host.edit(BackStart(target, 99)))
         }
       }
+      if host.detail is None {
+        page_view = None
+      }
       let x = host.preview_translation()
+      if op == -13 {
+        assert_eq(x, 422.0)
+      }
       let modal = if group != "N1" {
         let (drawer, y) = host.drawer().unwrap_or((0, 0.0))
         " drawer=\{drawer},\{y.to_int()}"

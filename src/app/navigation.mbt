@@ -27,6 +27,9 @@ priv struct Detail {
 
 ///|
 priv struct Navigation {
+  // The detail spans the outer window, including both horizontal insets.
+  // A docked keyboard limits sheet height, the safe bottom pads its content.
+  mut viewport : (Double, Double)
   mut detail : Detail?
   mut drawer : @delta.OwnerScope?
   mut wanted : NavigationFrame?
@@ -41,8 +44,9 @@ priv struct Navigation {
 }
 
 ///|
-fn Navigation::new() -> Navigation {
+fn Navigation::new(width : Double, height : Double) -> Navigation {
   {
+    viewport: (width, height),
     detail: None,
     drawer: None,
     wanted: None,
