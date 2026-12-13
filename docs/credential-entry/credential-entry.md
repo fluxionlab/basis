@@ -1,5 +1,5 @@
 ```text
-status: 立项中
+status: 实现中
 design-round: 1/3
 cycle: 0/4
 current-milestone: M-01
@@ -7,7 +7,7 @@ milestones: 0/2
 risks: 1/5
 progress: 接入端数(up): 0
 reentries: 0
-next-step: 待评审
+next-step: M-01 P1 在两端 editor 宿主交付可独立调用的 Passkey 登录，完成 K2、G、生命周期验证及接入配置样例
 ```
 
 # 验证码填充与 Passkey 接入
