@@ -11,7 +11,7 @@ add_library(basis SHARED
     "${entry}/stub.c" ../shared/basis.c ../shared/editor.c ../shared/canvas.c bridge.c)
 target_include_directories(basis PRIVATE "${MOON_HOME}/include" "${entry}" ../shared "${SAMPLE_DIR}/jni")
 target_compile_definitions(basis PRIVATE
-    BASIS_EDITOR=${BASIS_EDITOR} BASIS_EDITOR_REPLAY=${BASIS_EDITOR_REPLAY})
+    BASIS_CANVAS=${BASIS_CANVAS} BASIS_EDITOR=${BASIS_EDITOR} BASIS_EDITOR_REPLAY=${BASIS_EDITOR_REPLAY})
 target_compile_options(basis PRIVATE -fwrapv -fno-strict-aliasing -ffp-contract=off)
 set_source_files_properties("${SAMPLE_DIR}/button_native.c" PROPERTIES COMPILE_OPTIONS "-Wno-unused-value")
 set_source_files_properties("${entry}/stub.c" ../shared/basis.c ../shared/editor.c ../shared/canvas.c bridge.c

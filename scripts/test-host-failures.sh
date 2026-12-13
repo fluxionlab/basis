@@ -171,6 +171,28 @@ sed 's/CANVAS_CANCEL }/CANVAS_CANCEL, CANVAS_EXTRA }/' canvas.original > platfor
 expect_failure 'canvas unknown input' 1 'unexpected native inputs' \
     python3 scripts/check-canvas.py moon canvas.txt
 mv canvas.original platforms/shared/canvas.h
+for target in ios android; do
+    trace=../hosts/canvas/ios.txt
+    test_name=testChartGestures
+    if [[ $target == android ]]; then
+        if [[ ${BASIS_ANDROID:-} != required ]]; then continue; fi
+        trace=../hosts/canvas/android-run.txt
+        test_name=gestures
+    elif [[ $(uname -s) != Darwin ]]; then
+        continue
+    fi
+    judge=(python3 scripts/check-canvas.py "$target" incomplete.txt ../hosts/canvas/roundtrip.txt)
+    sed "s/$test_name/otherTest/g" "$trace" > incomplete.txt
+    expect_failure "canvas $target missing gesture test" 1 "unknown $target chart tests" "${judge[@]}"
+    sed '/^ChartE1 input 8 7 4 /s/ 0$/ 1/' "$trace" > incomplete.txt
+    expect_failure "canvas $target blocked parent" 1 'wrong platform callback' "${judge[@]}"
+    sed '/^ChartE1 frame 3 /s/52,52,24,40/0,0,256,160/' "$trace" > incomplete.txt
+    expect_failure "canvas $target full drag" 1 'wrong platform damage' "${judge[@]}"
+    sed '/^ChartE1 frame 9 /s/frame 9 0/frame 9 1/' "$trace" > incomplete.txt
+    expect_failure "canvas $target extra submit" 1 'wrong platform frame' "${judge[@]}"
+    sed '/^ChartE1 exit /d' "$trace" > incomplete.txt
+    expect_failure "canvas $target missing exit" 1 'missing or extra platform records' "${judge[@]}"
+done
 moon test --target native ./src/app/navigation_wbtest.mbt -v > navigation.txt
 check_navigation_failures() {
     local source=$1 trace=$2
@@ -876,7 +898,7 @@ mv original.java platforms/android/app/src/main/java/lab/fluxion/basis/Native.ja
 
 mkdir reports
 echo '<testsuite tests="0"/>' > reports/TEST-empty.xml
-for suite in test androidTest editorTest articleTest; do
+for suite in test androidTest editorTest articleTest canvasTest; do
     expect_failure "zero Android $suite" 1 'missing, duplicate or unknown' \
         python3 scripts/check-android-results.py "$suite" reports
 done

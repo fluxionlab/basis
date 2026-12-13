@@ -12,6 +12,12 @@ for name, literal in tables:
     rows = ast.literal_eval(literal)
     if not rows or any(len(r) != 5 or not all(type(v) is int for v in r) for r in rows):
         sys.exit('malformed canvas input')
+    if len(sys.argv) > 1:
+        path, = sys.argv[1:]
+        Path(path).write_text('package lab.fluxion.basis;\nfinal class CanvasJourney {\n'
+                              '    static final int[][] E1 = {\n' +
+                              ''.join('        {' + ', '.join(map(str, r)) + '},\n' for r in rows) +
+                              '    };\n}\n')
     print(f'static const int {name}[][5] = {{')
     for row in rows:
         print('    {' + ', '.join(map(str, row)) + '},')

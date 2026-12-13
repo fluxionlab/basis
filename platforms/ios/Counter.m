@@ -968,11 +968,40 @@ static int applyEditors(void *context, const EditorBatch *batch) {
     return NO;
 }
 
+static int applyCanvas(void *context, const CanvasBatch *batch) {
+    return [(__bridge CounterController *)context applyCanvas:batch];
+}
+
+- (BOOL)applyCanvas:(const CanvasBatch *)batch {
+    Chart *chart = _chart ?: [[Chart alloc] initWithController:self];
+    if (![chart present:batch]) return NO;
+    if (!_chart) {
+        _chartPage = [[UIScrollView alloc] initWithFrame:self.view.bounds];
+        _chartPage.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
+        _chartPage.delaysContentTouches = NO;
+        _chartPage.accessibilityIdentifier = @"chartPage";
+        _chart = chart;
+        [_chartPage addSubview:chart];
+        [self.view addSubview:_chartPage];
+    }
+    CGSize page = CGSizeMake(batch->content_width, batch->content_height);
+    if (!CGRectEqualToRect(_chartPage.frame, self.view.bounds)) _chartPage.frame = self.view.bounds;
+    if (!CGSizeEqualToSize(page, _chartPage.contentSize)) _chartPage.contentSize = page;
+    return YES;
+}
+
+- (int)chartInput:(CanvasInput)kind generation:(uint32_t)generation pointer:(int)pointer x:(double)x y:(double)y {
+    int flags = canvas_input(&_host, generation, CANVAS_CHART, pointer, kind, x, y);
+    if (flags >= 0 && (flags & CANVAS_CONSUMED)) [self schedule];
+    return flags;
+}
+
 - (void)prepare {
     _pool = [NSMutableDictionary dictionary];
     _resources = [NSMutableDictionary dictionary];
     _host = (BasisHost){.context = (__bridge void *)self, .measure = measure, .rich = measureRuns, .release = retire,
-                        .apply = BASIS_ROOT == 3 ? NULL : apply,
+                        .apply = BASIS_ROOT < 3 ? apply : NULL,
+                        .apply_canvas = BASIS_ROOT == 5 ? applyCanvas : NULL,
                         .apply_editors = BASIS_ROOT == 3 ? applyEditors : NULL, .feedback = feedback};
 }
 
@@ -990,6 +1019,10 @@ static int applyEditors(void *context, const EditorBatch *batch) {
         [NSNotificationCenter.defaultCenter removeObserver:self name:UIKeyboardDidChangeFrameNotification object:nil];
         _observingKeyboard = NO;
     }
+    [_chart detach];
+    _chart = nil;
+    [_chartPage removeFromSuperview];
+    _chartPage = nil;
     [_editors detach];
     _editors = nil;
     [_column removeFromSuperview];
@@ -1110,8 +1143,11 @@ static int applyEditors(void *context, const EditorBatch *batch) {
     [_pending invalidate];
     _pending = nil;
     _flushing = YES;
+    uint32_t baseline = _host.base;
     BOOL accepted = (!_editors || [_editors synchronize]) && basis_tick(&_host);
     _flushing = NO;
+    if (_chart && _host.base != baseline)
+        _chart.accessibilityValue = [@([self stat:CANVAS_VALUE]) stringValue];
     [self updateAppearance];
     [self collect];
 #if BASIS_ARTICLE

@@ -4,7 +4,33 @@
 @end
 
 @implementation WindowGestureTests
-#if BASIS_ARTICLE
+#if BASIS_ROOT == 5
+- (void)testChartGestures {
+    self.continueAfterFailure = NO;
+    XCUIApplication *app = [XCUIApplication new];
+    [app launch];
+    XCUIElement *chart = app.otherElements[@"chart"];
+    XCTAssertTrue([chart waitForExistenceWithTimeout:10]);
+    XCTAssertEqualObjects(chart.value, @"80");
+    CGFloat top = chart.frame.origin.y;
+    XCUICoordinate *p = [chart coordinateWithNormalizedOffset:CGVectorMake(.25, .5)];
+    [p pressForDuration:.05 thenDragToCoordinate:[p coordinateWithOffset:CGVectorMake(0, 52)]];
+    XCTAssertGreaterThan([chart.value intValue], 96);
+    XCTAssertEqualWithAccuracy(chart.frame.origin.y, top, .5);
+    // Drag upward from the new marker, where the page itself could scroll.
+    CGFloat marker = [chart.value doubleValue];
+    p = [chart coordinateWithNormalizedOffset:CGVectorMake(.25, marker / 160.)];
+    [p pressForDuration:.05 thenDragToCoordinate:[p coordinateWithOffset:CGVectorMake(0, -60)]];
+    XCTAssertLessThan([chart.value doubleValue], marker - 32);
+    XCTAssertEqualWithAccuracy(chart.frame.origin.y, top, .5);
+    XCUIElement *page = app.scrollViews[@"chartPage"];
+    [page swipeUp];
+    XCTAssertLessThan(chart.frame.origin.y, top - 16);
+    [page swipeDown];
+    XCTAssertEqualWithAccuracy(chart.frame.origin.y, top, .5);
+    [app terminate];
+}
+#elif BASIS_ARTICLE
 - (void)testArticleEdge {
     self.continueAfterFailure = NO;
     XCUIApplication *app = [XCUIApplication new];

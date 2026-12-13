@@ -22,12 +22,14 @@ abstract class Native {
     final native boolean offsetCurrent(int generation);
     final native boolean nextWindow(int generation, int count);
     final native boolean fixture(int generation, int action);
+    final native int chartInput(int generation, int tag, int pointer, int kind, double x, double y);
     final native int sessions();
     final native boolean send(int generation, int kind, String text);
     final native boolean tick(int generation);
     final native int stat(int generation, int field);
     final native boolean close(int generation);
 
+    abstract boolean applyCanvas(int tag, int damageCount, double[] frame);
     abstract void feedback();
     abstract boolean applyEditors(boolean reordered, double[] changes, String[] values, int paragraph, int permille, int mask, int page, int drawerId, int transaction, double progress, String excerpt);
     abstract double[] measure(String text, double size, double[] runs);

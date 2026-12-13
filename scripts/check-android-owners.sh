@@ -24,7 +24,7 @@ if activity.get(flag, app.get(flag)) != 'true':
     raise SystemExit('Predictive back disabled on ordinary activity')
 PYTHON
 find platforms/android/app/src/main/java -name '*.java' > "$out/sources"
-for root in 3 4; do
+for root in 3 4 5; do
     echo "package lab.fluxion.basis; final class BuildConfig { static final int ROOT=$root; }" > "$out/BuildConfig.java"
     javac -Werror -Xlint:deprecation -cp "$api" -d "$out/classes-$root" "$out/BuildConfig.java" @"$out/sources"
     java --add-exports java.base/jdk.internal.org.objectweb.asm=ALL-UNNAMED \

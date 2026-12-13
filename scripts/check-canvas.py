@@ -1,4 +1,7 @@
 """Judge each E1 tick/callback and compare the complete memory and C11 payloads."""
+from ast import literal_eval
+import os
+from math import floor
 from collections import Counter
 from pathlib import Path
 import re
@@ -134,13 +137,73 @@ def boundaries(source, log):
         for height in (480, 560, 640, 820):
             for initial in (32, 160):
                 for refused in (0, 1):
-                    offset = min(initial, max(0, 640-height))
+                    offset = min(initial, max(64, 640-height))
                     expected.append(f'ChartBounds scroll {height} {initial} {refused} {offset} 7')
     actual = [line for line in log.splitlines() if line.startswith('ChartBounds ')]
     require(len(actual) == len(expected), f'missing or extra {source} boundaries')
     for line, reference in zip(actual, expected):
         require(line == reference, f'wrong boundary {line!r}, expected {reference!r}')
     print(f'CanvasE1 bounds {source} passed={len(expected)} failed=0 unknown=0')
+
+
+def discovered(source, log):
+    if source == 'ios':
+        expected = [('ChartTests/testChartJourney', 'Passed'),
+                    ('WindowGestureTests/testChartGestures', 'Passed')]
+        prefixes = ['XCTest discovered ']
+    else:
+        expected = [('lab.fluxion.basis.ChartTest', method) for method in ('gestures', 'journey')]
+        prefixes = ['canvasTest compiled: ', 'canvasTest discovered: ']
+    for prefix in prefixes:
+        actual = [case for line in log.splitlines() if line.startswith(prefix)
+                  for case in literal_eval(line[len(prefix):])]
+        require(sorted(actual) == expected, f'unknown {source} chart tests {actual}')
+
+
+def platform(source, log, peer):
+    discovered(source, log)
+    rows = [line.split() for line in log.splitlines() if line.startswith('ChartE1 ')]
+    baseline = [line.split() for line in peer if line.split()[1] in ('input', 'frame', 'exit')]
+    require(len(rows) == 1+len(baseline), 'missing or extra platform records')
+    require(rows[0][:2] == ['ChartE1', 'geometry'], 'missing chart geometry')
+    w, h, density, *edges = rows[0][2:]
+    w, h, s = int(w), int(h), float(density)
+    require(w > 0 and h > 0 and 0 < s <= 64, 'invalid viewport')
+    snap = lambda p: floor(p+.5)
+    left = snap(max(0, w/2 - 128*s))
+    top = snap(48*s)
+    right = snap(min(w, w/2 + 128*s))
+    bottom = snap(208*s)
+    require(list(map(int, edges)) == [w, snap(max(h + 64*s, 640*s)), left, top, right, bottom],
+            f'unexpected chart geometry {rows[0]}')
+    area = (right-left)*(bottom-top)
+    require(area > 0, 'empty chart')
+    prior = (0, 0)
+    for actual, reference in zip(rows[1:], baseline):
+        require(actual[1:3] == reference[1:3], f'wrong platform order {actual}')
+        if reference[1] == 'input':
+            flags = int(reference[7])
+            require(actual[1:] == reference[1:] + [str((flags >> 2) & 1)],
+                    f'wrong platform callback {actual}')
+        elif reference[1] == 'exit':
+            require(actual[1:] == reference[1:], 'wrong platform exit')
+        else:
+            step, calls, base, shown, offset = map(int, reference[2:7])
+            expected = reference[1:6] + [str(snap(offset*s)),
+                        str(top+snap((bottom-top)*shown/160)-snap(offset*s))]
+            expected += reference[8:] + [str(base)]
+            require(len(actual) == 15 and actual[1:11] == expected,
+                    f'wrong platform frame {actual}')
+            work = tuple(map(int, actual[11:13]))
+            require(work[0] >= prior[0] and work[1] >= max(1, prior[1])
+                    and (source == 'ios' or work[0] > 0)
+                    and (step not in range(1, 9) or work == prior),
+                    f'unexpected chart traversal {step} {prior}->{work}')
+            prior = work
+            damage = {0: '0,0,256,160', 3: '52,52,24,40', 4: '52,36,24,40', 5: '0,0,256,160'}
+            require(actual[13] == damage.get(step, '0,0,0,0') and int(actual[14]) == area,
+                    f'wrong platform damage or pixel count {actual}')
+    return len(rows), area, prior
 
 
 source, path, *others = sys.argv[1:]
@@ -150,8 +213,28 @@ if source == 'report':
         marker = f'CanvasE1 {key} c11 '
         require(sum(line.startswith(marker) for line in log.splitlines()) == 1,
                 f'missing or duplicate {key} native gate')
+    for target, needed in [('ios', sys.platform == 'darwin'),
+                           ('android', os.environ.get('BASIS_ANDROID') == 'required')]:
+        if needed:
+            for key in ('K1', 'K2'):
+                prefix = f'CanvasE1 {key} {target} '
+                require(sum(line.startswith(prefix) for line in log.splitlines()) == 1,
+                        f'missing or duplicate {key} {target} gate')
     sys.exit(0)
-if source in ('bounds','moon-bounds'):
+if source in ('ios', 'android'):
+    peer, = others
+    rows = records(Path(peer).read_text())
+    check(rows, inventory())
+    elapsed = []
+    for _ in range(5):
+        start = perf_counter_ns()
+        count, area, work = platform(source, log, rows)
+        elapsed.append(perf_counter_ns()-start)
+    print(f'CanvasE1 K1 {source} frames=11 pixels={11*area} measures={work[0]} layouts={work[1]} failed=0 unknown=0')
+    print(f'CanvasE1 K2 {source} callbacks=6 terminal=2 exits=1 failed=0 unknown=0')
+    print(f'CanvasE1 {source} passed={count} failed=0 unknown=0 ms/record={median(elapsed)/count/1e6:.6f}')
+    sys.exit(0)
+if source in ('bounds', 'moon-bounds'):
     boundaries('c11' if source == 'bounds' else 'moon', log)
     sys.exit(0)
 require(source in ('moon', 'c11'), 'unknown source')

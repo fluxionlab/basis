@@ -2,9 +2,9 @@
 # Build an installable sample and optionally run the device gates.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-sample=${1:?expected counter, pairs, editor, windowed or article}
+sample=${1:?expected counter, pairs, editor, windowed, article or canvas}
 mode=${2:-build}
-case "$sample" in counter|pairs|editor|windowed|article) ;; *) exit 1 ;; esac
+case "$sample" in counter|pairs|editor|windowed|article|canvas) ;; *) exit 1 ;; esac
 case "$mode" in build|test) ;; *) exit 1 ;; esac
 if [[ $sample == windowed && $mode == test ]]; then
     echo "Use editor test for the shared window replay suite" >&2
@@ -30,7 +30,9 @@ javac -h "$dir/jni" -d "$dir/jni" platforms/android/app/src/main/java/lab/fluxio
 python3 scripts/journey.py "$hosts/androidTest/Journey.java" > "$hosts/journey.h"
 python3 scripts/editor-journey.py "$hosts/androidTest/EditorJourney.java" > "$hosts/editor_journey.h"
 python3 scripts/navigation-journey.py "$hosts/androidTest/NavigationJourney.java" > "$hosts/navigation_journey.h"
+python3 scripts/canvas-journey.py "$hosts/androidTest/CanvasJourney.java" > "$hosts/canvas_journey.h"
 suite=androidTest
+if [[ $sample == canvas ]]; then suite=canvasTest; fi
 if [[ $sample == editor ]]; then suite=editorTest; fi
 if [[ $sample == article ]]; then suite=articleTest; fi
 gradle_args=(-p platforms/android --project-cache-dir "$hosts/project-cache" --no-daemon --console=plain "-Psample=$sample")
@@ -69,6 +71,9 @@ for abi in x86_64 arm64-v8a; do
     if [[ $abi == arm64-v8a ]]; then arch="ARM aarch64"; fi
     file "$so" | grep -F "$arch"
     python3 scripts/check-jni.py "${nm_tools[0]}" -D "$so"
+    if [[ $sample == canvas ]]; then
+        "${nm_tools[0]}" -D -g "$so" | awk '$2=="T" && $3=="basis_canvas_input" { n++ } END { exit n!=1 }'
+    fi
     expected=0
     if [[ $sample == editor && $mode == test ]]; then expected=1; fi
     "${nm_tools[0]}" -D -g "$so" | awk -v count="$expected" \

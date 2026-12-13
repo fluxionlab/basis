@@ -143,7 +143,7 @@ test "canvas scroll follows only the confirmed range" {
           assert_eq(host.canvas_input(7, 3, 96, 128 - initial.to_double()), 1)
         }
         assert_true(host.tick())
-        let bound = (640 - h).max(0)
+        let bound = (640 - h).max(64)
         let expected = initial.min(bound)
         let actual = host.offset.unwrap().to_int()
         assert_eq(actual, expected, msg="confirmed offset")

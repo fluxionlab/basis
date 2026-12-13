@@ -10,7 +10,11 @@ mkdir -p "$TMPDIR"
 python3 scripts/journey.py > "$out/journey.h"
 project=(-project platforms/ios/Basis.xcodeproj -scheme Basis -configuration Release -derivedDataPath "$out/DerivedData")
 tests=(-only-testing:BasisTests)
-if [[ "$root" == windowed ]]; then
+if [[ "$root" == canvas ]]; then
+    python3 scripts/canvas-journey.py > "$out/canvas_journey.h"
+    tests+=(-only-testing:BasisUITests)
+    project+=("GCC_PREPROCESSOR_DEFINITIONS=BASIS_ROOT=5")
+elif [[ "$root" == windowed ]]; then
     # Build the standalone application without the replay-only export.
     project+=("GCC_PREPROCESSOR_DEFINITIONS=BASIS_ROOT=3")
 elif [[ "$root" == article ]]; then
@@ -88,7 +92,7 @@ def tests(node):
 cases=[case for node in json.load(sys.stdin)["testNodes"] for case in tests(node)]
 print("XCTest discovered",cases)
 bundles = [sys.argv[1]]
-if sys.argv[2] in ("3", "article"):
+if sys.argv[2] in ("3", "article", "canvas"):
     bundles.append(sys.argv[1].split("/Basis.app/")[0] + "/BasisUITests-Runner.app/PlugIns/BasisUITests.xctest/BasisUITests")
 symbols = "\n".join(subprocess.check_output(["nm", "-j", path], text=True) for path in bundles)
 expected = re.findall(r"^-\[(\w+) (test\w+)\]$", symbols, re.M)
@@ -96,7 +100,10 @@ if sys.argv[2] == "article" and sorted(expected) != [
     ("ArticleTests", "testArticle"), ("NavigationTests", "testNavigation"),
     ("WindowGestureTests", "testArticleEdge")]:
     sys.exit("Missing ordinary article test")
-minimum = {"3":8, "article":3}.get(sys.argv[2], 9)
+if sys.argv[2] == "canvas" and sorted(expected) != [
+    ("ChartTests", "testChartJourney"), ("WindowGestureTests", "testChartGestures")]:
+    sys.exit("Missing ordinary chart test")
+minimum = {"3":8, "article":3, "canvas":2}.get(sys.argv[2], 9)
 if len(expected) < minimum or sorted(cases) != sorted((cls + "/" + name, "Passed") for cls, name in expected):
     sys.exit(f"Missing or unknown XCTest cases. Compiled methods {expected}")' "$bundle" "$root"
         xcrun xcresulttool get log --type action --path "$result" | python3 -c '
@@ -106,7 +113,9 @@ def traces(value):
     if isinstance(value, dict):
         if "testName" in value:
             for line in value.get("emittedOutput","").splitlines():
-                if "Article back " in line:
+                if "ChartE1 " in line:
+                    print(line[line.index("ChartE1 "):])
+                elif "Article back " in line:
                     print(line[line.index("Article back "):])
                 elif (match := re.search(r"\bN[0-9]+ ", line)):
                     print(line[match.start():])
@@ -141,6 +150,9 @@ traces(json.load(sys.stdin))'
     product="$out/DerivedData/Build/Products/Release-$sdk/Basis.app/Basis"
     test -s "$product"
     nm -g "$product" | awk '$2=="T" && $3=="_moonbit_init" { n++ } END { exit n!=1 }'
+    if [[ "$root" == canvas ]]; then
+        nm -g "$product" | awk '$2=="T" && $3=="_basis_canvas_input" { n++ } END { exit n!=1 }'
+    fi
     if [[ "$root" == article ]]; then
         test -s "$(dirname "$product")/Article.png"
         # Replay counts calls into the hardware adapter. Verify the ordinary

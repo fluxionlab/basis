@@ -78,7 +78,7 @@ public final class CounterActivity extends Activity {
         if (isDestroyed() || isFinishing()) return;
         if (host == null) {
             host = new Host(screen);
-            if (BuildConfig.ROOT >= 3) host.observeInsets();
+            if (BuildConfig.ROOT == 3 || BuildConfig.ROOT == 4) host.observeInsets();
             host.start();
         } else if (host.screen == null && host.generation != 0) {
             host.connect(screen);
@@ -158,6 +158,8 @@ public final class CounterActivity extends Activity {
         private boolean flushing;
         final SparseArray<StaticLayout> pool = new SparseArray<>();
         FrameLayout column;
+        Chart.Page chartPage;
+        Chart chart;
         EditorColumn editors;
         DocumentToolbar toolbar;
         ArticleDetail detail, drawer;
@@ -208,7 +210,7 @@ public final class CounterActivity extends Activity {
         void connect(FrameLayout screen) {
             this.screen = screen;
             scale = screen.getResources().getDisplayMetrics().density;
-            if (BuildConfig.ROOT >= 3) observeInsets();
+            if (BuildConfig.ROOT == 3 || BuildConfig.ROOT == 4) observeInsets();
             resize();
             flush();
         }
@@ -482,6 +484,22 @@ public final class CounterActivity extends Activity {
             }
             if (tag == 0) removeButton();
             if ((flags & 1) == 0) removeLabel();
+            commits++;
+            return true;
+        }
+
+        @Override boolean applyCanvas(int tag, int damageCount, double[] frame) {
+            Chart next = chart == null ? new Chart(this, tag) : chart;
+            if (!next.present(tag, damageCount, frame)) return false;
+            if (chart == null) {
+                chartPage = new Chart.Page(screen.getContext());
+                chart = next;
+                ((FrameLayout)chartPage.getChildAt(0)).addView(chart);
+                screen.addView(chartPage);
+            }
+            View content = chartPage.getChildAt(0);
+            int height = Bounds.extent(frame[1], scale);
+            if (content.getMinimumHeight() != height) content.setMinimumHeight(height);
             commits++;
             return true;
         }
@@ -786,6 +804,12 @@ public final class CounterActivity extends Activity {
             removeDetail();
             if (toolbar != null) toolbar.detach(this);
             toolbar = null;
+            if (chart != null) {
+                chart.detach();
+                screen.removeView(chartPage);
+                chart = null;
+                chartPage = null;
+            }
             if (editors != null) editors.detach();
             editors = null;
             if (column != null) screen.removeView(column);

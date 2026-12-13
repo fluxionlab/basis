@@ -1,4 +1,7 @@
 #include "basis.h"
+#ifndef BASIS_CANVAS
+#define BASIS_CANVAS 0
+#endif
 #ifndef BASIS_EDITOR
 #define BASIS_EDITOR 0
 #endif
@@ -14,7 +17,7 @@ _Static_assert(sizeof(jint) == 4 && sizeof(jchar) == 2 && sizeof(jdouble) == 8, 
 typedef struct {
     JNIEnv *env;
     jobject peer;
-    jmethodID measure, retire, apply, editors, feedback;
+    jmethodID measure, retire, apply, editors, feedback, canvas;
     const EditorBatch *submitting;
 } Scope;
 
@@ -88,6 +91,36 @@ static void feedback(void *context) {
     Scope *s = context;
     JNIEnv *env = s->env;
     if (!(*env)->ExceptionCheck(env)) (*env)->CallVoidMethod(env, s->peer, s->feedback);
+}
+
+// Seven page and frame scalars, then damage rectangles (xywh), followed
+// by fills in paint order (xywh and unsigned RGBA). All values are copied.
+static int apply_canvas(void *context, const CanvasBatch *b) {
+    Scope *s = context;
+    JNIEnv *env = s->env;
+    if ((*env)->ExceptionCheck(env)) return 0;
+    jdouble data[7 + CANVAS_MAX_DAMAGE*4 + CANVAS_MAX_OPS*5] = {
+        b->content_width, b->content_height, b->scale, b->frame.x, b->frame.y,
+        b->frame.x + b->frame.width, b->frame.y + b->frame.height
+    };
+    int n = 7;
+    for (int i = 0; i < b->damage_count + b->fill_count; ++i) {
+        int j = i - b->damage_count;
+        CanvasRect r = j < 0 ? b->damage[i] : b->fills[j].rect;
+        data[n++] = r.x;
+        data[n++] = r.y;
+        data[n++] = r.width;
+        data[n++] = r.height;
+        if (j >= 0) data[n++] = b->fills[j].rgba;
+    }
+    jdoubleArray frame = (*env)->NewDoubleArray(env, n);
+    if (!frame) return 0;
+    (*env)->SetDoubleArrayRegion(env, frame, 0, n, data);
+    jboolean ok = 0;
+    if (!(*env)->ExceptionCheck(env))
+        ok = (*env)->CallBooleanMethod(env, s->peer, s->canvas, b->tag, b->damage_count, frame);
+    (*env)->DeleteLocalRef(env, frame);
+    return !(*env)->ExceptionCheck(env) && ok;
 }
 
 static int apply(void *context, const BasisBatch *batch) {
@@ -236,14 +269,16 @@ static jint attach(JNIEnv *env, jobject peer, jdouble width, jdouble height, jdo
     if (scope.retire) scope.apply = (*env)->GetMethodID(env, cls, "apply", "(III[DII)Z");
     if (scope.apply) scope.editors = (*env)->GetMethodID(env, cls, "applyEditors", "(Z[D[Ljava/lang/String;IIIIIIDLjava/lang/String;)Z");
     if (scope.editors) scope.feedback = (*env)->GetMethodID(env, cls, "feedback", "()V");
+    if (scope.feedback) scope.canvas = (*env)->GetMethodID(env, cls, "applyCanvas", "(II[D)Z");
     (*env)->DeleteLocalRef(env, cls);
-    if (!scope.feedback) return 0;
+    if (!scope.canvas) return 0;
     Session *s = calloc(1, sizeof *s);
     if (!s) return 0;
     s->scope = scope;
     s->owner = (*env)->NewWeakGlobalRef(env, peer);
     s->host = (BasisHost){.context=&s->scope, .measure=measure, .rich=measure_runs, .release=retire,
-                          .apply=BASIS_EDITOR ? NULL : apply,
+                          .apply=(BASIS_EDITOR || BASIS_CANVAS) ? NULL : apply,
+                          .apply_canvas=BASIS_CANVAS ? apply_canvas : NULL,
                           .apply_editors=BASIS_EDITOR ? apply_editors : NULL, .feedback=feedback};
     int ok = 0;
     if (s->owner && old) {
@@ -291,6 +326,12 @@ JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_editorViewport(
     jdouble left, jdouble top, jdouble right, jdouble bottom, jdouble keyboard) {
     Session *s = find(env, peer, gen);
     return s && basis_editor_viewport(&s->host, width, height, scale, left, top, right, bottom, keyboard);
+}
+
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_Native_chartInput(
+    JNIEnv *env, jobject peer, jint gen, jint tag, jint pointer, jint kind, jdouble x, jdouble y) {
+    Session *s = find(env, peer, gen);
+    return s ? canvas_input(&s->host, gen, tag, pointer, (CanvasInput)kind, x, y) : -1;
 }
 
 JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_buttonEvent(
@@ -405,7 +446,8 @@ JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_send(
 JNIEXPORT jint JNICALL Java_lab_fluxion_basis_Native_stat(
     JNIEnv *env, jobject peer, jint gen, jint field) {
     Session *s = find(env, peer, gen);
-    return s && field >= 0 && (field < BASIS_STAT_COUNT || BASIS_EDITOR) ? basis_stat(s->host.instance, field) : -1;
+    return s && field >= 0 && (field < BASIS_STAT_COUNT || BASIS_EDITOR ||
+            (BASIS_CANVAS && field < CANVAS_STAT_COUNT)) ? basis_stat(s->host.instance, field) : -1;
 }
 
 static jboolean invoke(JNIEnv *env, jobject peer, jint gen, int closing) {

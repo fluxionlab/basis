@@ -34,7 +34,9 @@ class AndroidOwners {
             case "CounterActivity", HOST -> { return; } // roots owning the controls
         }
         check(switch (edge) {
-            case "ArticleDetail.sheet android.widget.FrameLayout",
+            case "Chart.image android.graphics.Bitmap",
+                 "Chart.contacts android.util.SparseBooleanArray",
+                 "ArticleDetail.sheet android.widget.FrameLayout",
                  "ArticleDetail.back android.widget.Button",
                  "ArticleDetail.openDrawer android.widget.Button",
                  "ArticleDetail.excerpt android.widget.TextView",
@@ -235,7 +237,7 @@ class AndroidOwners {
         check(windowListeners.size() == 2 && windowListeners.equals(resizeCallers),
                 "window listeners " + windowListeners + " resize callers " + resizeCallers);
         check(expected.isEmpty(), "missing listeners " + expected);
-        check(seen.containsAll(List.of(BAR, BAR + "$Title", BAR + "$Preview", INPUT)), "missing control");
+        check(seen.containsAll(List.of(BAR, BAR + "$Title", BAR + "$Preview", INPUT, "Chart", "Chart$Page")), "missing control");
         System.out.println("Android ownership classes=" + seen + " reference fields=" + fields
                 + " captures=" + captures + " violations=" + bad);
         if (bad != 0) System.exit(1);

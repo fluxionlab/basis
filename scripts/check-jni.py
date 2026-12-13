@@ -34,8 +34,8 @@ if not callbacks or sorted(callbacks) != sorted(calls):
 common = {'open', 'replace', 'viewport', 'buttonEvent', 'sessions', 'send', 'tick', 'stat', 'close'}
 editor = {'editorViewport', 'snapshot', 'move', 'picture', 'fontScale', 'documentEvent',
           'scroll', 'offsetCurrent', 'nextWindow', 'fixture'}
-if exports != {prefix + name for name in common | editor | {'back'}} or \
-        {name for name, _ in callbacks} != {'applyEditors', 'feedback', 'measure', 'retire', 'apply'}:
+if exports != {prefix + name for name in common | editor | {'back', 'chartInput'}} or \
+        {name for name, _ in callbacks} != {'applyEditors', 'applyCanvas', 'feedback', 'measure', 'retire', 'apply'}:
     sys.exit('unknown or missing JNI coverage')
 if len(sys.argv) == 1:
     print('\n'.join(prototypes))

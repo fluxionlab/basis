@@ -1,6 +1,7 @@
 #import <UIKit/UIKit.h>
 #include "basis.h"
 #import "Editor.h"
+#import "Chart.h"
 #import <CoreText/CoreText.h>
 
 @interface Paragraph : NSObject
@@ -92,6 +93,10 @@ __attribute__((visibility("default")))
 - (BOOL)sendSnapshot:(const EditorValue *)value generation:(uint32_t)generation tag:(int32_t)tag;
 - (UIEdgeInsets)editorSafeArea;
 - (CGFloat)editorKeyboardOverlap;
+@property(nonatomic, readonly) UIScrollView *chartPage;
+@property(nonatomic, readonly) Chart *chart;
+- (BOOL)applyCanvas:(const CanvasBatch *)batch;
+- (int)chartInput:(CanvasInput)kind generation:(uint32_t)generation pointer:(int)pointer x:(double)x y:(double)y;
 - (BOOL)applyEditors:(const EditorBatch *)batch;
 - (BOOL)applyBatch:(const BasisBatch *)batch;
 - (void)tint;

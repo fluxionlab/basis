@@ -58,7 +58,11 @@ for name in editor article windowed counter pairs canvas; do
         done
     fi
     if [[ $name == canvas ]]; then
+        root=5
         test_unit=canvas_roundtrip
+        clang "${common[@]}" "${strict[@]}" -DBASIS_CANVAS=1 -Iplatforms/android/check \
+            -c platforms/android/bridge.c -o "$out/jni.o"
+        python3 scripts/check-jni.py nm "$out/jni.o"
         python3 scripts/canvas-journey.py > "$hosts/canvas_journey.h"
     fi
     for unit in basis editor canvas "$test_unit"; do
@@ -79,6 +83,14 @@ for name in editor article windowed counter pairs canvas; do
         python3 scripts/check-canvas.py c11 "$out/roundtrip.txt" "$out/memory.txt"
         "$out/roundtrip" --bounds | tee "$out/bounds.txt"
         python3 scripts/check-canvas.py bounds "$out/bounds.txt"
+        if [[ $(uname -s) == Darwin ]]; then
+            bash scripts/test-ios.sh "$out/button_native.c" canvas | tee "$out/ios.txt"
+            python3 scripts/check-canvas.py ios "$out/ios.txt" "$out/roundtrip.txt"
+        fi
+        if [[ ${BASIS_ANDROID:-} == required ]]; then
+            bash scripts/build-android.sh canvas test | tee "$out/android-run.txt"
+            python3 scripts/check-canvas.py android "$out/android-run.txt" "$out/roundtrip.txt"
+        fi
         continue
     fi
     if [[ $name == editor ]]; then

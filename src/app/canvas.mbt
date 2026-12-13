@@ -76,7 +76,7 @@ fn canvas_styles(
   let chart_width = chart_viewport.width().max(pixel).min(width)
   let chart_height = chart_viewport.height().max(pixel)
   let margin = 48.0
-  let page_height = height.max(640).max(chart_height + 2 * margin)
+  let page_height = (height + 64).max(640).max(chart_height + 2 * margin)
   let content = @layout.flex_column()
     .with_size(@layout.px(width), @layout.px(page_height))
     .with_align_items(Center)

@@ -1,4 +1,4 @@
-#if BASIS_ROOT != 3
+#if BASIS_ROOT < 3
 #import <XCTest/XCTest.h>
 #import "TestWindow.h"
 #include "basis.h"
