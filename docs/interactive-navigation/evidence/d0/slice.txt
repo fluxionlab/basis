@@ -1,0 +1,85 @@
+native native
+K1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE', 'EDITOR_REQUEST', 'EDITOR_DECODED'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR', 'EDITOR_ILLUSTRATION']}
+K1 required moon ['A1 safe area, focus, refused keyboard, rotation and release', 'invalid insets, coalesced focus and geometry-only shifts', 'A2 document geometry, preview, palette and traversal', 'A2 input validation, cancellation and lifecycle boundaries', 'A3 article title, native edit scale and confirmation', 'A3 UTF-16 run and scale boundaries', 'A3 fixed text propagates its baseline through a wrapper', 'A3 large type reserves vertical space through reconnect and restore', 'A3 unconfirmed local removal retires into the old pool on reconnect', 'A4 candidate, adoption and late draws across pools', 'A4 refused scale can be superseded by removal, close or a new pool', 'A5 illustration sizing, rejection, anchor and rebind', 'A5 picture releases when header alone leaves or the root closes', 'A5 refused source cannot swallow an accepted illustration', 'A5 refused source retains header effects even if decoding fails', 'A6 out of order, reuse, cancellation and late delivery', 'Rejected removal gates picture input by the surviving binding', 'Rejected removal distinguishes batch and publication boundaries', 'A5 focused field fits after picture, keyboard and type changes', 'A5 focus reveal respects active and earlier native scrolling', 'A5 focus correction survives an intervening completion']
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+ 
+ms [702.19, 678.04, 693.83, 679.37, 693.96] median 693.83 amortized ms per observation 4.886
+perturbation Adaptive A2 step=6 rect=0,95,390,715 split=326 flags=1 actions=1 offset=0 visible=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 base=7 calls=1 work=4,26,1,1,5,3,3,61,52,78,5000,0,65,20,21,23,0,0 native=0,43,0 actions=1 -> actions=2
+exit 1 K1 A2 passed=0 failed=1 unknown=0 unexpected A2 frame Adaptive A2 step=6 rect=0,95,390,715 split=326 flags=1 actions=2 offset=0 visible=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 base=7 calls=1 work=4,26,1,1,5,3,3,61,52,78,5000,0,65,20,21,23,0,0 native=0,43,0 expected Adaptive A2 step=6 rect=0,95,390,715 s
+perturbation Adaptive A5 step=6 image=7,0,0,40,1,0 anchor=98,2,-10 rows=18 base=5 calls=1 work=6,21,1,1,1,5,68,41,75,97,6328,0,72,22,23,26,0,0 native=0,69,0 anchor=98,2,-10 -> anchor=98,2,-11
+exit 1 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame Adaptive A5 step=6 image=7,0,0,40,1,0 anchor=98,2,-11 rows=18 base=5 calls=1 work=6,21,1,1,1,5,68,41,75,97,6328,0,72,22,23,26,0,0 native=0,69,0 expected Adaptive A5 step=6 image=7,0,0,40,1,0 anchor=98,2,-10 rows=18 base=5 calls=1 work=6,21,1,1,1,5,68,
+perturbation Adaptive A6 step=7 case=1 clean=1 clean=1 -> clean=0
+exit 1 K3 A6 passed=0 failed=1 unknown=0 wrong A6 exit Adaptive A6 step=7 case=1 clean=0
+js js
+K1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE', 'EDITOR_REQUEST', 'EDITOR_DECODED'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR', 'EDITOR_ILLUSTRATION']}
+K1 required moon ['A1 safe area, focus, refused keyboard, rotation and release', 'invalid insets, coalesced focus and geometry-only shifts', 'A2 document geometry, preview, palette and traversal', 'A2 input validation, cancellation and lifecycle boundaries', 'A3 article title, native edit scale and confirmation', 'A3 UTF-16 run and scale boundaries', 'A3 fixed text propagates its baseline through a wrapper', 'A3 large type reserves vertical space through reconnect and restore', 'A3 unconfirmed local removal retires into the old pool on reconnect', 'A4 candidate, adoption and late draws across pools', 'A4 refused scale can be superseded by removal, close or a new pool', 'A5 illustration sizing, rejection, anchor and rebind', 'A5 picture releases when header alone leaves or the root closes', 'A5 refused source cannot swallow an accepted illustration', 'A5 refused source retains header effects even if decoding fails', 'A6 out of order, reuse, cancellation and late delivery', 'Rejected removal gates picture input by the surviving binding', 'Rejected removal distinguishes batch and publication boundaries', 'A5 focused field fits after picture, keyboard and type changes', 'A5 focus reveal respects active and earlier native scrolling', 'A5 focus correction survives an intervening completion']
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+ 
+ms [677.11, 682.04, 689.35, 707.08, 683.86] median 683.86 amortized ms per observation 4.816
+perturbation Adaptive A2 step=6 rect=0,95,390,715 split=326 flags=1 actions=1 offset=0 visible=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 base=7 calls=1 work=4,26,1,1,5,3,3,61,52,78,5000,0,65,20,21,23,0,0 native=0,43,0 actions=1 -> actions=2
+exit 1 K1 A2 passed=0 failed=1 unknown=0 unexpected A2 frame Adaptive A2 step=6 rect=0,95,390,715 split=326 flags=1 actions=2 offset=0 visible=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 base=7 calls=1 work=4,26,1,1,5,3,3,61,52,78,5000,0,65,20,21,23,0,0 native=0,43,0 expected Adaptive A2 step=6 rect=0,95,390,715 s
+perturbation Adaptive A5 step=6 image=7,0,0,40,1,0 anchor=98,2,-10 rows=18 base=5 calls=1 work=6,21,1,1,1,5,68,41,75,97,6328,0,72,22,23,26,0,0 native=0,69,0 anchor=98,2,-10 -> anchor=98,2,-11
+exit 1 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame Adaptive A5 step=6 image=7,0,0,40,1,0 anchor=98,2,-11 rows=18 base=5 calls=1 work=6,21,1,1,1,5,68,41,75,97,6328,0,72,22,23,26,0,0 native=0,69,0 expected Adaptive A5 step=6 image=7,0,0,40,1,0 anchor=98,2,-10 rows=18 base=5 calls=1 work=6,21,1,1,1,5,68,
+perturbation Adaptive A6 step=7 case=1 clean=1 clean=1 -> clean=0
+exit 1 K3 A6 passed=0 failed=1 unknown=0 wrong A6 exit Adaptive A6 step=7 case=1 clean=0
+wasm-gc wasm-gc
+K1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE', 'EDITOR_REQUEST', 'EDITOR_DECODED'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR', 'EDITOR_ILLUSTRATION']}
+K1 required moon ['A1 safe area, focus, refused keyboard, rotation and release', 'invalid insets, coalesced focus and geometry-only shifts', 'A2 document geometry, preview, palette and traversal', 'A2 input validation, cancellation and lifecycle boundaries', 'A3 article title, native edit scale and confirmation', 'A3 UTF-16 run and scale boundaries', 'A3 fixed text propagates its baseline through a wrapper', 'A3 large type reserves vertical space through reconnect and restore', 'A3 unconfirmed local removal retires into the old pool on reconnect', 'A4 candidate, adoption and late draws across pools', 'A4 refused scale can be superseded by removal, close or a new pool', 'A5 illustration sizing, rejection, anchor and rebind', 'A5 picture releases when header alone leaves or the root closes', 'A5 refused source cannot swallow an accepted illustration', 'A5 refused source retains header effects even if decoding fails', 'A6 out of order, reuse, cancellation and late delivery', 'Rejected removal gates picture input by the surviving binding', 'Rejected removal distinguishes batch and publication boundaries', 'A5 focused field fits after picture, keyboard and type changes', 'A5 focus reveal respects active and earlier native scrolling', 'A5 focus correction survives an intervening completion']
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+ 
+ms [692.87, 688.35, 689.97, 696.12, 685.89] median 689.97 amortized ms per observation 4.859
+perturbation Adaptive A2 step=6 rect=0,95,390,715 split=326 flags=1 actions=1 offset=0 visible=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 base=7 calls=1 work=4,26,1,1,5,3,3,61,52,78,5000,0,65,20,21,23,0,0 native=0,43,0 actions=1 -> actions=2
+exit 1 K1 A2 passed=0 failed=1 unknown=0 unexpected A2 frame Adaptive A2 step=6 rect=0,95,390,715 split=326 flags=1 actions=2 offset=0 visible=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 base=7 calls=1 work=4,26,1,1,5,3,3,61,52,78,5000,0,65,20,21,23,0,0 native=0,43,0 expected Adaptive A2 step=6 rect=0,95,390,715 s
+perturbation Adaptive A5 step=6 image=7,0,0,40,1,0 anchor=98,2,-10 rows=18 base=5 calls=1 work=6,21,1,1,1,5,68,41,75,97,6328,0,72,22,23,26,0,0 native=0,69,0 anchor=98,2,-10 -> anchor=98,2,-11
+exit 1 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame Adaptive A5 step=6 image=7,0,0,40,1,0 anchor=98,2,-11 rows=18 base=5 calls=1 work=6,21,1,1,1,5,68,41,75,97,6328,0,72,22,23,26,0,0 native=0,69,0 expected Adaptive A5 step=6 image=7,0,0,40,1,0 anchor=98,2,-10 rows=18 base=5 calls=1 work=6,21,1,1,1,5,68,
+perturbation Adaptive A6 step=7 case=1 clean=1 clean=1 -> clean=0
+exit 1 K3 A6 passed=0 failed=1 unknown=0 wrong A6 exit Adaptive A6 step=7 case=1 clean=0
+c11 roundtrip.txt
+K1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE', 'EDITOR_REQUEST', 'EDITOR_DECODED'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR', 'EDITOR_ILLUSTRATION']}
+K1 required c11 ['basis_editor_resize']
+K1 A1 c11 passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 c11 passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 c11 passed=8 failed=0 unknown=0 steps=0..6,close extra=1
+K2 A4 c11 passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 c11 passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 c11 passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+ 
+ms [674.88, 692.98, 693.79, 693.18, 701.31] median 693.18 amortized ms per observation 4.882
+perturbation Adaptive A2 step=6 rect=0,95,390,715 split=326 flags=1 actions=1 offset=0 visible=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 base=7 calls=1 work=4,26,1,1,5,3,3,61,52,78,5000,0,65,20,21,23,0,0 native=0,43,0 actions=1 -> actions=2
+exit 1 K1 A2 passed=0 failed=1 unknown=0 unexpected A2 frame Adaptive A2 step=6 rect=0,95,390,715 split=326 flags=1 actions=2 offset=0 visible=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 base=7 calls=1 work=4,26,1,1,5,3,3,61,52,78,5000,0,65,20,21,23,0,0 native=0,43,0 expected Adaptive A2 step=6 rect=0,95,390,715 s
+perturbation Adaptive A5 step=6 image=7,0,0,40,1,0 anchor=98,2,-10 rows=18 base=5 calls=1 work=6,21,1,1,1,5,68,41,75,97,6328,0,72,22,23,26,0,0 native=0,69,0 anchor=98,2,-10 -> anchor=98,2,-11
+exit 1 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame Adaptive A5 step=6 image=7,0,0,40,1,0 anchor=98,2,-11 rows=18 base=5 calls=1 work=6,21,1,1,1,5,68,41,75,97,6328,0,72,22,23,26,0,0 native=0,69,0 expected Adaptive A5 step=6 image=7,0,0,40,1,0 anchor=98,2,-10 rows=18 base=5 calls=1 work=6,21,1,1,1,5,68,
+perturbation Adaptive A6 step=7 case=1 clean=1 clean=1 -> clean=0
+exit 1 K3 A6 passed=0 failed=1 unknown=0 wrong A6 exit Adaptive A6 step=7 case=1 clean=0
+ios ios.txt
+K1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE', 'EDITOR_REQUEST', 'EDITOR_DECODED'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR', 'EDITOR_ILLUSTRATION']}
+K1 required ios ['EditorTests/testWindowSafeArea', 'EditorTests/testAdaptiveWindow', 'EditorTests/testRegistration', 'EditorTests/testDocumentToolbar', 'EditorTests/testDocumentAppearanceAndActivation', 'EditorTests/testArticleTitle', 'EditorTests/testArticleDraws', 'EditorTests/testArticlePictures', 'EditorTests/testArticleFocus', 'EditorTests/testArticleRaces', 'EditorTests/testArticleRejectedRemoval', 'EditorTests/testArticleCoalescedClear', 'EditorTests/testArticleSourceRecovery', 'EditorTests/testArticleStagedRelease', 'EditorTests/testSystemFontScale']
+K1 A1 ios passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 ios passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 ios passed=8 failed=0 unknown=0 steps=0..6,close extra=10
+K2 A4 ios passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 ios passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 ios passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+ 
+ms [685.41, 687.48, 694.19, 694.67, 692.09] median 692.09 amortized ms per observation 4.874
+perturbation Adaptive A2 step=6 rect=0,95,390,715 split=326 flags=1 actions=1 offset=0 visible=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 base=7 calls=1 work=4,26,1,1,5,3,3,61,52,78,5000,0,65,20,21,23,0,0 native=0,47,0 actions=1 -> actions=2
+exit 1 K1 A2 passed=0 failed=1 unknown=0 unexpected A2 frame Adaptive A2 step=6 rect=0,95,390,715 split=326 flags=1 actions=2 offset=0 visible=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 base=7 calls=1 work=4,26,1,1,5,3,3,61,52,78,5000,0,65,20,21,23,0,0 native=0,47,0 expected Adaptive A2 step=6 rect=0,95,390,715 s
+perturbation Adaptive A5 step=6 image=7,0,0,40,1,0 anchor=98,2,-10 rows=18 base=5 calls=1 work=6,21,1,1,1,5,68,41,75,97,6328,0,72,22,23,26,0,0 native=0,19,0 anchor=98,2,-10 -> anchor=98,2,-11
+exit 1 K3 A5 passed=0 failed=1 unknown=0 wrong A5 frame Adaptive A5 step=6 image=7,0,0,40,1,0 anchor=98,2,-11 rows=18 base=5 calls=1 work=6,21,1,1,1,5,68,41,75,97,6328,0,72,22,23,26,0,0 native=0,19,0 expected Adaptive A5 step=6 image=7,0,0,40,1,0 anchor=98,2,-10 rows=18 base=5 calls=1 work=6,21,1,1,1,5,68,
+perturbation Adaptive A6 step=7 case=1 clean=1 clean=1 -> clean=0
+exit 1 K3 A6 passed=0 failed=1 unknown=0 wrong A6 exit Adaptive A6 step=7 case=1 clean=0
