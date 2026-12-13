@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import sys
 from markdown_tree import parse
+from rebuild import expected_callback
 
 
 def require(ok, message):
@@ -49,7 +50,12 @@ for name, text in zip(sections[1::2], sections[2::2]):
     require(matches(text, rf'{name} ordinary archive: moonbit_init=1 fixture=0 symbols=\d+') and
             matches(text, rf'Installing ordinary {name} on iOS Simulator \S+') and
             len(matches(text, r'lab\.fluxion\.basis: \d+')) == 1, f'ordinary install {name}')
-    print('installed', name, 'ordinary, archive + device link + simulator launch')
+    _, symbol = expected_callback(name)
+    require(matches(text, rf'Scheme Basis {name} (\w+) {symbol} image={name == "article"}')
+            == ['iphoneos', 'iphonesimulator'] and
+            len(matches(text, rf'Scheme launch {name} lab\.fluxion\.basis: \d+')) == 1,
+            f'scheme rebuild {name}')
+    print('installed', name, 'ordinary + scheme, callback', symbol)
 
 layout = re.findall(r'^(\w+) (ordinary|replay) archive: moonbit_init=1 fixture=(\d+) symbols=\d+', full, re.M)
 require(layout == [(r, 'replay' if r == 'editor' else 'ordinary', str(int(r == 'editor'))) for r in roots],

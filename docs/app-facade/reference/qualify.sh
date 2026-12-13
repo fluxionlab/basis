@@ -67,6 +67,21 @@ reject 'XCTest 8/8 vs' python3 -B "$ref/reports.py" "$installation" "$ci"
 git restore docs/keyed-editor/run.md
 sed '/^Installing ordinary pairs /d' "$installation" > _build/missing.log
 reject 'ordinary install pairs' python3 -B "$ref/reports.py" "$PWD/_build/missing.log" "$ci"
+sed '/^Scheme Basis windowed iphoneos /s/_applyEditors /_apply /' "$installation" > _build/wrong.log
+reject 'scheme rebuild windowed' python3 -B "$ref/reports.py" "$PWD/_build/wrong.log" "$ci"
+navigation=docs/interactive-navigation/run.md
+sed '/^bash scripts\/prepare-journeys.sh/d' "$navigation" > _build/wrong
+cp _build/wrong "$navigation"
+reject 'missing test inputs' python3 -B "$ref/guides.py"
+git restore "$navigation"
+sed 's/NavigationTest#overlayGeometry/NavigationTest#navigation/' "$navigation" > _build/wrong
+cp _build/wrong "$navigation"
+reject 'test reference' python3 -B "$ref/guides.py"
+git restore "$navigation"
+sed 's/NavigationTest#overlayGeometry/EditorTest#oneTimeCode/' "$navigation" > _build/wrong
+cp _build/wrong "$navigation"
+reject 'unknown Android filter' python3 -B "$ref/guides.py"
+git restore "$navigation"
 python3 -B "$ref/guides.py" | tail -1
 python3 -B "$ref/reports.py" "$installation" "$ci" | tail -1
 git diff --exit-code
