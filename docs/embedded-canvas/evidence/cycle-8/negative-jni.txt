@@ -1,0 +1,8 @@
+wrong-id exit=1
+Exception in thread "main" java.lang.AssertionError
+	at lab.fluxion.basis.Lease.applyCanvas(Lease.java:31)
+dropped-retirement exit=1
+Exception in thread "main" java.lang.AssertionError
+	at lab.fluxion.basis.Lease.applyCanvas(Lease.java:31)
+JVM E4a M甲 H1 C1 M乙 H2 R2 H-2 C1 C0 R1 X H-1
+JVM old M甲 H1 C1 M乙 R1 H2 H-1 C2 H-2 R2 new M乙 H1 C1 H-1 R1 sessions=0

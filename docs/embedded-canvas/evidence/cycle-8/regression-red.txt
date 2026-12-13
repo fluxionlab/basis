@@ -1,0 +1,17 @@
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe 'canvas_boundary_wbtest.mbt:8-9,10-13'
+ChartBounds caption 0 0 2
+ChartBounds caption 0 1 2
+ChartBounds caption 0 2 2
+ChartBounds caption 0 3 2
+ChartBounds caption 0 4 2
+ChartBounds caption 0 5 2
+ChartBounds caption 0 6 1
+ChartBounds caption 1 0 3
+ChartBounds caption 1 1 3
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:413 ("caption callbacks are scoped to the owner including rejection and an unlabelled replacement") ok
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:487 ("caption pool replacements use the new width and density") ok
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:533 ("caption grid after detaching, refusing or rebinding a label") failed: src/app/canvas_boundary_wbtest.mbt:578:7-578:58@fluxionlab/basis FAILED: grid mode=1 row=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:634 ("caption measurement owners return nonempty IDs without narrowing") failed: src/app/canvas_boundary_wbtest.mbt:658:11-658:42@fluxionlab/basis FAILED: `[] != [2147483648]`
+diff:
+-[] +[2147483648]
+Total tests: 4, passed: 2, failed: 2.

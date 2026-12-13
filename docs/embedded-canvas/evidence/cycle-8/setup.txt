@@ -1,0 +1,16 @@
+Sun Dec 13 22:39:41 CST 2026
+f263c10285aca4529e46c6fe765b96c92b773ba1
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+Native host gate self-tests passed.
+Sun Dec 13 22:43:15 CST 2026
+Finished. moon: ran 1 task, now up to date
+Finished. moon: ran 5 tasks, now up to date
+Finished. moon: ran 5 tasks, now up to date
+Finished. moon: ran 57 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/hosts/canvas/tmp/build.QAinki/_build/native/release/build/fluxionlab/basis/button_native/button_native.a

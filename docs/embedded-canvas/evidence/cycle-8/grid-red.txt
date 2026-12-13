@@ -1,0 +1,68 @@
+native exit=2
+blocked mode=1 w=47.49 s=1 new=1 resize=true tick=false retry=false base=2
+blocked mode=1 w=32 s=1 new=1 resize=true tick=false retry=false base=2
+blocked mode=1 w=0.25 s=2 new=2 resize=true tick=false retry=false base=2
+blocked mode=3 w=47.49 s=1 new=1 resize=true tick=false retry=false base=2
+blocked mode=3 w=32 s=1 new=1 resize=true tick=false retry=false base=2
+blocked mode=3 w=0.25 s=2 new=2 resize=true tick=false retry=false base=2
+blocked mode=4 w=47.49 s=1 new=1 resize=true tick=false retry=false base=3
+blocked mode=4 w=32 s=1 new=1 resize=true tick=false retry=false base=3
+blocked mode=4 w=0.25 s=2 new=2 resize=true tick=false retry=false base=3
+Memory checked=35 failures=9 drained=35
+[fluxionlab/basis] test app/grid_wbtest.mbt:2 ("accepted resize commits even without the label") failed: src/app/grid_wbtest.mbt:40:3-40:22@fluxionlab/basis FAILED: `9 != 0`
+Total tests: 1, passed: 0, failed: 1.
+js exit=2
+blocked mode=1 w=47.49 s=1 new=1 resize=true tick=false retry=false base=2
+blocked mode=1 w=32 s=1 new=1 resize=true tick=false retry=false base=2
+blocked mode=1 w=0.25 s=2 new=2 resize=true tick=false retry=false base=2
+blocked mode=3 w=47.49 s=1 new=1 resize=true tick=false retry=false base=2
+blocked mode=3 w=32 s=1 new=1 resize=true tick=false retry=false base=2
+blocked mode=3 w=0.25 s=2 new=2 resize=true tick=false retry=false base=2
+blocked mode=4 w=47.49 s=1 new=1 resize=true tick=false retry=false base=3
+blocked mode=4 w=32 s=1 new=1 resize=true tick=false retry=false base=3
+blocked mode=4 w=0.25 s=2 new=2 resize=true tick=false retry=false base=3
+Memory checked=35 failures=9 drained=35
+[fluxionlab/basis] test app/grid_wbtest.mbt:2 ("accepted resize commits even without the label") failed: src/app/grid_wbtest.mbt:40:3-40:22@fluxionlab/basis FAILED: `9 != 0`
+Total tests: 1, passed: 0, failed: 1.
+wasm-gc exit=2
+blocked mode=1 w=47.49 s=1 new=1 resize=true tick=false retry=false base=2
+blocked mode=1 w=32 s=1 new=1 resize=true tick=false retry=false base=2
+blocked mode=1 w=0.25 s=2 new=2 resize=true tick=false retry=false base=2
+blocked mode=3 w=47.49 s=1 new=1 resize=true tick=false retry=false base=2
+blocked mode=3 w=32 s=1 new=1 resize=true tick=false retry=false base=2
+blocked mode=3 w=0.25 s=2 new=2 resize=true tick=false retry=false base=2
+blocked mode=4 w=47.49 s=1 new=1 resize=true tick=false retry=false base=3
+blocked mode=4 w=32 s=1 new=1 resize=true tick=false retry=false base=3
+blocked mode=4 w=0.25 s=2 new=2 resize=true tick=false retry=false base=3
+Memory checked=35 failures=9 drained=35
+[fluxionlab/basis] test app/grid_wbtest.mbt:2 ("accepted resize commits even without the label") failed: src/app/grid_wbtest.mbt:40:3-40:22@fluxionlab/basis FAILED: `9 != 0`
+Total tests: 1, passed: 0, failed: 1.
+decode refused: label=0 x=16 width=32 pageWidth=47
+decode refused: label=0 x=16 width=32 pageWidth=47
+blocked mode=1 w=47.49 s=1 new=1 resize=1 tick=0 retry=0 base=2
+decode refused: label=0 x=16 width=32 pageWidth=32
+decode refused: label=0 x=16 width=32 pageWidth=32
+blocked mode=1 w=32 s=1 new=1 resize=1 tick=0 retry=0 base=2
+decode refused: label=0 x=16 width=32 pageWidth=0.5
+decode refused: label=0 x=16 width=32 pageWidth=0.5
+blocked mode=1 w=0.25 s=2 new=2 resize=1 tick=0 retry=0 base=2
+decode refused: label=0 x=16 width=32 pageWidth=47
+decode refused: label=0 x=16 width=32 pageWidth=47
+blocked mode=3 w=47.49 s=1 new=1 resize=1 tick=0 retry=0 base=2
+decode refused: label=0 x=16 width=32 pageWidth=32
+decode refused: label=0 x=16 width=32 pageWidth=32
+blocked mode=3 w=32 s=1 new=1 resize=1 tick=0 retry=0 base=2
+decode refused: label=0 x=16 width=32 pageWidth=0.5
+decode refused: label=0 x=16 width=32 pageWidth=0.5
+blocked mode=3 w=0.25 s=2 new=2 resize=1 tick=0 retry=0 base=2
+decode refused: label=0 x=16 width=32 pageWidth=47
+decode refused: label=0 x=16 width=32 pageWidth=47
+blocked mode=4 w=47.49 s=1 new=1 resize=1 tick=0 retry=0 base=3
+decode refused: label=0 x=16 width=32 pageWidth=32
+decode refused: label=0 x=16 width=32 pageWidth=32
+blocked mode=4 w=32 s=1 new=1 resize=1 tick=0 retry=0 base=3
+decode refused: label=0 x=16 width=32 pageWidth=0.5
+decode refused: label=0 x=16 width=32 pageWidth=0.5
+blocked mode=4 w=0.25 s=2 new=2 resize=1 tick=0 retry=0 base=3
+C11 checked=35 failures=9 drained=35
+exit=1
