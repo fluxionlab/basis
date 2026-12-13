@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 0/3
-cycle: 1/11
+cycle: 2/11
 current-milestone: M-01
 milestones: 0/3
 risks: 1/5
-progress: 首切结果组(up): 0, 0
+progress: 首切结果组(up): 0, 0, 1
 reentries: 0
-next-step: M-01 S1：修复 IN-C1-01 和 IN-C1-02。旧代未消费的返回不影响新代，连续换代仍保留已确认详情和作用域。三后端内存及普通 C11 复验 11 个反例与对照，保留 N1 和原门禁。
+next-step: M-01 S2：UIKit、Android Views 普通 article 入口和平台回放接入同源 N1。核对可操作返回、实际层级与命中、注册回调、取消与确认、反馈、增量和清理，保留 S1 与既有门禁，按分级约定验证 K1、K2。
 ```
 
 # 图文列表中的交互导航
