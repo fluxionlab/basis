@@ -85,3 +85,5 @@ gpt-6.3-astra High，产品检查点 `41f807b`，按[提案](embedded-canvas-acc
 gpt-6.3-astra High，**不接受**，检查点 `41f807b`。① 同页操作与固定 E2 命中，三后端另各过 360 帧、35,303,220 个像素。② 恢复期持有未命中。固定 13 帧的全量像素对照通过，Android 在背板丢失后恢复前跳过触摸终结。Java 字节码和桌面 JVM 实测 4/12 失败。框架替身只用于定位 Java 分支，未计设备通过。Memory、UIKit 各 12/12 通过，见[独立探针](evidence/cycle-4/accept4-probes.txt)。③ [门禁及资格化](evidence/cycle-4/accept4-gates.txt)命中，三后端各 108 项、iOS 53 项、306 个故障受拒。历史漏恢复按缺行检出，模拟器分开串行通过。五次中位每条 Memory 0.618 ms、C11 0.364 ms。Android 设备、Linux、真机未测，交 Q-10。无编号取舍或复评，进度 0/2。用量无，新增付费零，活动约 22 分钟。下一圈续用 S1 工作者，预计工作者 25 分钟、验收 18 分钟。预期丢失交错终结和重按正确、错误变体可检出、E1 和 E2 与统一门禁无退化。
 
 缺陷 | 核心目标 2、要求 1、2、4、D-03 | 状态模型缺维度·platforms/android | 表面丢失到重绘之间漏发 Up 与 Cancel | EC-C4-01 B 类新增阻塞 | 41f807b、evidence/cycle-4/accept4-probes.txt
+
+- 2026-12-13 19:16:06 主 agent，gpt-6.3-astra High。c5 c4 不接受，E2 像素成立，恢复前 Android 丢终结。按验收记录续用 M-02 S1 工作者一次。 子角色 gpt-6.3-astra High，涉及跨层时序和资源持有。用量无，活动墙钟按各次派发和返回时刻记录。
