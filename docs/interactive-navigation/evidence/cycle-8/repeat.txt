@@ -1,0 +1,54 @@
+page=1 refusals=0 nativeEdit=0 pulses=1 retired=2 clean=1
+page=1 refusals=0 nativeEdit=1 pulses=1 retired=2 clean=1
+page=1 refusals=1 nativeEdit=0 pulses=1 retired=2 clean=1
+page=1 refusals=1 nativeEdit=1 pulses=1 retired=2 clean=1
+page=1 refusals=2 nativeEdit=0 pulses=1 retired=2 clean=1
+page=1 refusals=2 nativeEdit=1 pulses=1 retired=2 clean=1
+page=2 refusals=0 nativeEdit=0 pulses=2 retired=2 clean=1
+page=2 refusals=0 nativeEdit=1 pulses=2 retired=2 clean=1
+page=2 refusals=1 nativeEdit=0 pulses=2 retired=2 clean=1
+page=2 refusals=1 nativeEdit=1 pulses=2 retired=2 clean=1
+page=2 refusals=2 nativeEdit=0 pulses=2 retired=2 clean=1
+page=2 refusals=2 nativeEdit=1 pulses=2 retired=2 clean=1
+skipped exit=134
+Assertion failed: (!send_at(h,page,EDITOR_BACKCANCEL,tx,0,seq+2)), function terminals, file probe.c, line 10.
+copied exit=134
+Assertion failed: (basis_tick(h)==ok), function frame, file probe.c, line 60.
+feedback exit=134
+Assertion failed: (h->base==base+1 && pulses==1 && basis_stat(instance,EDITOR_CLOSES)==1), function single, file probe.c, line 101.
+restored control cases=12
+native frames=58 exits=2 passed
+native order rejected wrong edit presentation
+native duplicate rejected missing or extra edit record
+native input rejected wrong edit lifecycle
+native feedback rejected wrong edit presentation
+native exit rejected wrong edit exit
+native restored pass
+js frames=58 exits=2 passed
+js order rejected wrong edit presentation
+js duplicate rejected missing or extra edit record
+js input rejected wrong edit lifecycle
+js feedback rejected wrong edit presentation
+js exit rejected wrong edit exit
+js restored pass
+wasm-gc frames=58 exits=2 passed
+wasm-gc order rejected wrong edit presentation
+wasm-gc duplicate rejected missing or extra edit record
+wasm-gc input rejected wrong edit lifecycle
+wasm-gc feedback rejected wrong edit presentation
+wasm-gc exit rejected wrong edit exit
+wasm-gc restored pass
+c11 frames=58 exits=2 passed
+c11 order rejected wrong edit presentation
+c11 duplicate rejected missing or extra edit record
+c11 input rejected wrong edit lifecycle
+c11 feedback rejected wrong edit presentation
+c11 exit rejected wrong edit exit
+c11 restored pass
+ios frames=58 exits=2 passed
+ios order rejected wrong edit presentation
+ios duplicate rejected missing or extra edit record
+ios input rejected wrong edit lifecycle
+ios feedback rejected wrong edit presentation
+ios exit rejected wrong edit exit
+ios restored pass

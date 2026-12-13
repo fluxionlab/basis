@@ -1,0 +1,24 @@
+before native
+[fluxionlab/basis] test app/navigation_wbtest.mbt:199 ("N4 shared interruption replacement and teardown replay") failed: src/app/navigation_wbtest.mbt:441:9-441:28@fluxionlab/basis FAILED: `375 != 422`
+[fluxionlab/basis] test app/navigation_wbtest.mbt:209 ("N4 outer navigation extents survive unchanged list geometry") failed: src/app/navigation_wbtest.mbt:218:3-218:44@fluxionlab/basis FAILED: `195 != 215`
+Total tests: 8, passed: 6, failed: 2.
+before js
+[fluxionlab/basis] test app/navigation_wbtest.mbt:199 ("N4 shared interruption replacement and teardown replay") failed: src/app/navigation_wbtest.mbt:441:9-441:28@fluxionlab/basis FAILED: `375 != 422`
+[fluxionlab/basis] test app/navigation_wbtest.mbt:209 ("N4 outer navigation extents survive unchanged list geometry") failed: src/app/navigation_wbtest.mbt:218:3-218:44@fluxionlab/basis FAILED: `195 != 215`
+Total tests: 8, passed: 6, failed: 2.
+before wasm-gc
+[fluxionlab/basis] test app/navigation_wbtest.mbt:199 ("N4 shared interruption replacement and teardown replay") failed: src/app/navigation_wbtest.mbt:441:9-441:28@fluxionlab/basis FAILED: `375 != 422`
+[fluxionlab/basis] test app/navigation_wbtest.mbt:209 ("N4 outer navigation extents survive unchanged list geometry") failed: src/app/navigation_wbtest.mbt:218:3-218:44@fluxionlab/basis FAILED: `195 != 215`
+Total tests: 8, passed: 6, failed: 2.
+after native
+N4 frame cap=1 step=8 op=-13 calls=1 mask=38 flags=1 page=1,1,50,422,4 drawer=0,0
+[fluxionlab/basis] test app/navigation_wbtest.mbt:209 ("N4 outer navigation extents survive unchanged list geometry") ok
+Total tests: 8, passed: 8, failed: 0.
+after js
+N4 frame cap=1 step=8 op=-13 calls=1 mask=38 flags=1 page=1,1,50,422,4 drawer=0,0
+[fluxionlab/basis] test app/navigation_wbtest.mbt:209 ("N4 outer navigation extents survive unchanged list geometry") ok
+Total tests: 8, passed: 8, failed: 0.
+after wasm-gc
+N4 frame cap=1 step=8 op=-13 calls=1 mask=38 flags=1 page=1,1,50,422,4 drawer=0,0
+[fluxionlab/basis] test app/navigation_wbtest.mbt:209 ("N4 outer navigation extents survive unchanged list geometry") ok
+Total tests: 8, passed: 8, failed: 0.
