@@ -1,0 +1,16 @@
+prior-grid exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:538 ("caption grid after detaching, refusing or rebinding a label") failed: src/app/canvas_boundary_wbtest.mbt:595:7-595:58@fluxionlab/basis FAILED: grid mode=1 row=2
+prior-preview exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:661 ("caption measurement owners return nonempty IDs without narrowing") failed: src/app/canvas_boundary_wbtest.mbt:691:11-691:42@fluxionlab/basis FAILED: `[] != [2147483648]`
+skip-temporary exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:661 ("caption measurement owners return nonempty IDs without narrowing") failed: src/app/canvas_boundary_wbtest.mbt:691:11-691:42@fluxionlab/basis FAILED: `[] != [1]`
+skip-tree-drain exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:661 ("caption measurement owners return nonempty IDs without narrowing") failed: src/app/canvas_boundary_wbtest.mbt:700:9-700:56@fluxionlab/basis FAILED: `false` is not true
+wrong-tree-owner exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:661 ("caption measurement owners return nonempty IDs without narrowing") failed: src/app/canvas_boundary_wbtest.mbt:704:9-704:40@fluxionlab/basis FAILED: `[] != [1]`
+restored native
+Total tests: 4, passed: 4, failed: 0.
+restored js
+Total tests: 4, passed: 4, failed: 0.
+restored wasm-gc
+Total tests: 4, passed: 4, failed: 0.

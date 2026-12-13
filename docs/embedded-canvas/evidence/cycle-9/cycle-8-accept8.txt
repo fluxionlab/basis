@@ -1,0 +1,23 @@
+[fluxionlab/basis] test app/accept8_wbtest.mbt:2 ("withdrawn label on coalesced and superseded grids") failed: src/app/accept8_wbtest.mbt:53:9-53:95@fluxionlab/basis FAILED: superseded grid
+[fluxionlab/basis] test app/accept8_wbtest.mbt:91 ("repeated invalid previews then rejected submission") failed: src/app/accept8_wbtest.mbt:121:7-121:57@fluxionlab/basis FAILED: repeated preview
+native
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe accept8_wbtest.mbt:0-2
+superseded grids pass=48 pixels=1176354
+repeated previews cuts=6 held=0
+[fluxionlab/basis] test app/accept8_wbtest.mbt:2 ("withdrawn label on coalesced and superseded grids") ok
+[fluxionlab/basis] test app/accept8_wbtest.mbt:91 ("repeated invalid previews then rejected submission") ok
+Total tests: 2, passed: 2, failed: 0.
+js
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js accept8_wbtest.mbt:0-2
+superseded grids pass=48 pixels=1176354
+repeated previews cuts=6 held=0
+[fluxionlab/basis] test app/accept8_wbtest.mbt:2 ("withdrawn label on coalesced and superseded grids") ok
+[fluxionlab/basis] test app/accept8_wbtest.mbt:91 ("repeated invalid previews then rejected submission") ok
+Total tests: 2, passed: 2, failed: 0.
+wasm-gc
+moonrun '--test-args=accept8_wbtest.mbt:0-2' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+superseded grids pass=48 pixels=1176354
+repeated previews cuts=6 held=0
+[fluxionlab/basis] test app/accept8_wbtest.mbt:2 ("withdrawn label on coalesced and superseded grids") ok
+[fluxionlab/basis] test app/accept8_wbtest.mbt:91 ("repeated invalid previews then rejected submission") ok
+Total tests: 2, passed: 2, failed: 0.

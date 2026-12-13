@@ -47,3 +47,13 @@ M-03 S1 第一次续修，产品检查点 `18d81f3`，活动约 22 分钟。交�
 3. 两组回归已进[统一门禁](evidence/cycle-8/gates.txt)，三后端各 119 项、iOS 55 项、323 个故障注入，退出 0，零警告。E1–3、E4 a 的 [Memory、C11 和 UIKit 逐行对照](evidence/cycle-8/compare.txt)不变。[普通入口](evidence/cycle-8/ordinary.txt)、[K1/K2 登记](evidence/cycle-8/coverage.txt)、[既有负例](evidence/cycle-8/prior.txt)与[UIKit 还原](evidence/cycle-8/negative-ios.txt)单独核对。Android 本机按编译和 JNI 分级，设备、实际读屏、双端真机与 Linux [移交 Q-10](evidence/cycle-7/README.md#q-10-待验)。
 
 无提问、决定修订、取舍、复评或换量提案。若通过，建议 M-03 S2 按 [E4 b、c](reference/replay.md#e4) 核对拒收、静止恢复、尺寸和尺度变化、背板丢失、旧代失效、新代局部拖动及三次无帧退出。交验 R-06 和 E1–4 全量复验。参照 S1 初次约 53 分钟、续修约 22 分钟和统一门禁约 16 分钟，预计工作者 65 分钟、验收 30 分钟。
+
+### c9 M-03 S2 工作者提案
+
+检查点 `c137f39`，活动约 24 分钟，M-03 待审。申请验收 E4 b、c、R-06 与 E1–4 全套。进度量仍按已验收步数，c8 已接受 1/2，若本次独立复验接受则建议记 2/2。没有修改冻结项、换量或复评提案，未向主 agent 提问。
+
+1. E4 b 在 Memory、C11 和 UIKit 连续 11 帧回放。[逐帧持有、基准和损伤](evidence/cycle-9/README.md#e4-b-连续帧与持有)显示拒收后保留 A1，静止恢复展示 B2，随后完成旧绘制才收回 A1。宽 352、密度翻倍、白板丢失和换池按受影响的画布全绘，旧代按下返回 −1，新代仅改图表 52,52,24,40，末帧无批次。含 E4 a、c，内存与归档各检查 3,194,880 像素，模拟器 28,753,920 像素。
+2. [E4 c](evidence/cycle-9/README.md#e4-c-与退出顺序) 连续三轮关根不再给帧。每轮先结束指针与捕获，恢复父级，只剩在途段落。最后绘制结束后资源归零。独立追加六个退出时点，双绘制、跨图同号触点与换代交叉，三后端各 24 组。跳过恢复、局部改全绘、误收旧代、漏取消与关根早退分别触发[目标断言及还原](evidence/cycle-9/cycle-9-negative.txt)。开发中两次夹具提前失败均保留，未计入资格证明。
+3. [全门禁](evidence/cycle-9/gates.txt)退出 0，三后端各 119 项、模拟器 55 项、331 个故障检出，零警告。[分项命令](evidence/cycle-9/checks.txt)覆盖原五张卡片、普通入口、K1/K2 和两端编译产物。内存和 C11 各 214 行相同，UIKit 165 行，旧行[逐项不变](evidence/cycle-9/compare.txt)。[桌面 JNI](evidence/cycle-9/cycle-9-jni.txt)核对换池、损伤与关根后零会话。Android 设备、真机读屏与 Linux 依[Q-10 清单](evidence/cycle-9/README.md#q-10-待验)另验。
+
+建议下一步由验收者按[复验顺序](evidence/cycle-9/README.md#复验顺序)在含历史的干净克隆独立核对 E1–4、全部里程碑、资源和门禁，预计约 30 分钟。若满足全部合同与分级条件，按任务文件判定终态。

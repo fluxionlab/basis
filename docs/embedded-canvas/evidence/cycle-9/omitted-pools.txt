@@ -1,0 +1,5 @@
+skip-caption-retry exit=2
+[fluxionlab/basis] test app/canvas_wbtest.mbt:683 ("CanvasE4 rejection, replacement and closure without another frame") failed: src/app/canvas_wbtest.mbt:904:5-904:29@fluxionlab/basis FAILED: `false != true`
+CanvasE4 state 0 1 1 1 2 1 2 1 0 1,2,0,0,2,2,6,4,5,1656,1,24,0,0,4,0,0,0,0,0,13,9,0,80,0,0,0,0,1,0,0,80,0,-1,-1,-1,-1,0
+full-new-drag exit=0
+CanvasE1 missing or extra E4 records 56/57
