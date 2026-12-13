@@ -82,7 +82,7 @@ if [[ ${BASIS_ANDROID:-} == required || -s $java_deps/api35.jar ]]; then
         expect_failure "article cancelled system back missing $op" 1 "missing listeners .*ArticleDetail.interrupt $op" \
             env BASIS_JAVA_DEPS="$java_deps" bash scripts/check-android-owners.sh
     done
-    sed 's/d.interrupt()/d.end(false)/' detail.original > "$detail"
+    sed 's/d\.interrupt()/d.end(false)/' detail.original > "$detail"
     expect_failure 'article reused cancelled receiver' 1 'missing listeners .*onBackCancelled interrupt' \
         env BASIS_JAVA_DEPS="$java_deps" bash scripts/check-android-owners.sh
     sed 's/d.move(event.getProgress())/d.move(0)/' detail.original > "$detail"
