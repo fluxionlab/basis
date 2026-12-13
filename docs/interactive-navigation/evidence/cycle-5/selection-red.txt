@@ -1,0 +1,6 @@
+IN-C4-01 exit=65
+Failing tests:
+/Users/draco/Work/fluxionlab/basis/main/_build/accept-n2.N29FF3/platforms/ios/Counter.m:790: error: -[ArticleTests testArticle] : -[_UIContainerWindowPortalView font]: unrecognized selector sent to instance 0x11f490c00 (NSInvalidArgumentException)
+IN-C4-02 exit=65
+Failing tests:
+/Users/draco/Work/fluxionlab/basis/main/_build/accept-n2.N29FF3/platforms/ios/Counter.m:790: error: -[ArticleTests testArticle] : -[_UIContainerWindowPortalView font]: unrecognized selector sent to instance 0x1210a4c00 (NSInvalidArgumentException)

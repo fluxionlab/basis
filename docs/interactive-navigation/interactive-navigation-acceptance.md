@@ -26,12 +26,12 @@
 
 当前[两个独立探针](evidence/cycle-4/accept4-probes.md)应红，修后应绿。照[本轮说明](evidence/cycle-4/run.md)执行接口生成与核对、`bash scripts/ci.sh`、K1/K2、回调和 Java/JNI 补查，适用门禁零警告。Android SDK、NDK、模拟器与设备、Linux、远程作业、物理触觉及双端真机按原表移交，未计通过。
 
-## 工作者提案 · c4 M-02 S1
+## 工作者提案 · c5 M-02 S1 续修
 
-检查点 `c39c932`、`66c2d62`，活动墙钟约 25 分钟，用量无，新增付费 0。建议本里程碑抽屉与系统返回结果组记 1/2，保留 M-02 开放和 R-03 待验。未向主 agent 提问，无决定、计划、换量或复评提案。
+检查点 `2d17353`、`89dd8b0`、`455bcaa`、`a863041`、`4394555`、`24f10fe`。活动墙钟约 28 分钟，用量无，新增付费 0。建议本步抽屉与逐层返回结果组记 1/2。M-02 保持开放，R-03 留待系统手势等验证。无主 agent 问答，无决定、计划、换量或复评提案。
 
-1. 预期 1 按分级口径命中。[N2](evidence/cycle-4/run.md)从普通 article 列表滚动 48，辅助预览打开详情，抽屉下移 160 后取消复位，再下移 240 确认退到原详情。重开后系统返回半程取消，辅助关闭后分别向原抽屉入口、预览请求焦点。UIKit 模拟器普通入口短拖、长拖、点击及固定回放均已执行。Android 普通应用与设备回放已编译，未计设备通过。
-2. 预期 2 本机五路 N1、交接和 N2 共 380/0/0，见[五轮计时](evidence/cycle-4/audit.txt)、[内存和 C11](evidence/cycle-4/memory-frames.txt)、[平台](evidence/cycle-4/ios-frames.txt)。17 条输入，16 批确认，空闲无提交，纯进度时底页不重建或重排。详情和两个抽屉各卸载一次，正常关闭反馈 0 或 3。滚动后 68 个作用域，覆盖两层时 70，返回后 68，关根时清理并退役两个段落。自查复制回调从旧按钮预留序号后，[首版](evidence/cycle-4/callback-red.txt)按候选作用域拒收，改为使用提交前发布的栈校验入队，消费时重验当前状态。[C11 回归与三后端各 8 种同类交错](evidence/cycle-4/callback-green.txt)覆盖候选接受与拒绝、详情被覆盖或关闭、同步与复制回调。
-3. 预期 3 按本机口径命中。首次全量 [iOS 登记失败](evidence/cycle-4/registration-red.txt)后保留全量类型比对，从实挂详情和抽屉取三个按钮，新增双层无下一帧关根。Android 设备回放在完整触摸流之间检查背景命中，见[编译指令](evidence/cycle-4/touch-review.txt)。[统一门禁](evidence/cycle-4/gates.txt)三后端各 97 项、iOS 50 项，224 个故障注入按预期失败。另验[辅助焦点变异](evidence/cycle-4/focus-mutation.txt)、[JNI 变异](evidence/cycle-4/jni-mutation.txt)、[桌面 JNI](evidence/cycle-4/jni-smoke.txt)和[Java 编译发现](evidence/cycle-4/java-discovery.txt)。接口仅新增 OpenDrawer 与 Memory::drawer。
+1. 预期 1 按本机口径命中。独立[原反例](evidence/cycle-5/red.txt)中 4 组出现关闭失效，[同输入修后](evidence/cycle-5/green.txt)六组均可关闭。覆盖时撤销局部手势，Android 同时放弃旧指针和系统接收者。UIKit 常规 7 组增加丢失终结，核对同一详情重开、两次抽屉和一次详情关闭的实际卸载与反馈。Android 6 组触摸、3 组预测回调用例已编译，设备未运行。两端同类和排除依据见[复跑说明](evidence/cycle-5/run.md)。
+2. 预期 2 按本机口径命中。停靠 340 时按钮范围从 566–614 移至 226–274，高于键盘顶边 534。以 0、224、340 为起点和动态变化，九组位置检验命中、短拖复位、长拖关闭及原字段文本、选区和焦点。自查改用非空选区 [1, 4) 后，两次触发[UIKit 辅助视图被当成字段写字体](evidence/cycle-5/selection-red.txt)，统一按绑定身份和提交顺序处理，重排不移动辅助视图。[最终原探针](evidence/cycle-5/selection-green.txt)和模拟器上的同标签子视图回归通过。
+3. 预期 3 按本机口径命中。分别[恢复两条错误路径](evidence/cycle-5/selection-regressions.txt)，常规测试在重开抽屉和底边位置两处失败。Android 注销和恢复注册遗漏均被拒绝。[五路导航](evidence/cycle-5/audit.txt) 380/0/0，[N2 逐帧比较](evidence/cycle-5/frames.txt)与上圈一致，[三后端回调](evidence/cycle-5/callbacks.txt)共 24 组。一次[同台模拟器并发中止](evidence/cycle-5/concurrency.txt)后错开设备工作，[最终统一门禁](evidence/cycle-5/gates.txt)三后端各 97 项，iOS 50 项，226 个故障注入按预期失败，零警告，接口无差异。另有 [Java 测试发现](evidence/cycle-5/java-discovery.txt)、[桌面 JNI](evidence/cycle-5/jni-smoke.txt)及[焦点](evidence/cycle-5/focus-mutation.txt)、[JNI](evidence/cycle-5/jni-mutation.txt)变异。
 
-建议独立复验后按设计进入 M-02 S2，继续核对真实系统分派、常规和预测返回分支、方向和阈值竞争、中断、读屏和能力开关。Android SDK、NDK、设备、Linux、远程作业、物理触觉与双端真机仍按[移交表](evidence/cycle-4/run.md)追验。
+建议独立复验后按 M-02 S2 核对系统分派、预测和常规返回、方向与阈值竞争、中断、读屏和触觉开关。Android SDK、NDK、设备，Linux、远程作业、真机系统交互与物理触觉按[环境边界](evidence/cycle-5/run.md)移交，未计通过。

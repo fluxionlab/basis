@@ -1,0 +1,12 @@
+IN-C4-01 exit=0
+Passed XCTest passed 1 of 1
+2026-12-13 11:57:19.783345+0800 Basis[3710:76951636] N2 extra variant=0 began=0 covered=1 terminal=0 action=1 closed=1 detail=0
+2026-12-13 11:57:19.784623+0800 Basis[3710:76951636] N2 extra variant=1 began=1 covered=1 terminal=0 action=1 closed=1 detail=0
+2026-12-13 11:57:19.785959+0800 Basis[3710:76951636] N2 extra variant=2 began=1 covered=1 terminal=0 action=1 closed=1 detail=0
+2026-12-13 11:57:19.786992+0800 Basis[3710:76951636] N2 extra variant=3 began=1 covered=1 terminal=0 action=1 closed=1 detail=0
+2026-12-13 11:57:19.788022+0800 Basis[3710:76951636] N2 extra variant=4 began=1 covered=1 terminal=0 action=1 closed=1 detail=0
+2026-12-13 11:57:19.788995+0800 Basis[3710:76951636] N2 extra variant=5 began=1 covered=1 terminal=0 action=1 closed=1 detail=0
+IN-C4-02 exit=0
+Passed XCTest passed 1 of 1
+2026-12-13 11:57:49.339913+0800 Basis[5076:76959718] N2 docked view=874.0 guide=650.0 listBottom=650.0 close=342.0..390.0 focus=1
+2026-12-13 11:57:51.406812+0800 Basis[5076:76959718] N2 docked view=874.0 guide=534.0 listBottom=534.0 close=226.0..274.0 focus=1

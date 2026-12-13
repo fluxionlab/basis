@@ -1,0 +1,53 @@
+Sun Dec 13 11:53:06 CST 2026
+98353 98011 /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project platforms/ios/Basis.xcodeproj -scheme Basis -configuration Release -derivedDataPath /Users/draco/Work/fluxionlab/basis/main/_build/negative.8Y01yV/_build/hosts/DerivedData BASIS_REPLAY_FLAGS=-Wl,-u,_basis_editor_fixture GCC_PREPROCESSOR_DEFINITIONS=BASIS_ROOT=3 BASIS_EDITOR_REPLAY=1 -quiet -destination platform=iOS Simulator,id=72082763-F9D0-4597-9569-6E702C6D3097 ONLY_ACTIVE_ARCH=YES -parallel-testing-enabled NO -only-testing:BasisTests -only-testing:BasisUITests -resultBundlePath /Users/draco/Work/fluxionlab/basis/main/_build/negative.8Y01yV/_build/hosts/run.nR000M/tests.xcresult test
+98988 98754 /Applications/Xcode.app/Contents/Developer/usr/bin/xcodebuild -project platforms/ios/Basis.xcodeproj -scheme Basis -configuration Release -derivedDataPath /Users/draco/Work/fluxionlab/basis/main/_build/accept-n2.RGIeXo/_build/hosts/DerivedData GCC_PREPROCESSOR_DEFINITIONS=BASIS_ROOT=3 BASIS_ARTICLE=1 -quiet -destination platform=iOS Simulator,id=72082763-F9D0-4597-9569-6E702C6D3097 ONLY_ACTIVE_ARCH=YES -parallel-testing-enabled NO -only-testing:BasisTests/ArticleTests/testArticle -resultBundlePath /Users/draco/Work/fluxionlab/basis/main/_build/accept-n2.RGIeXo/_build/hosts/run.gM2eUF/tests.xcresult test
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Writing result bundle at path:
+	/Users/draco/Work/fluxionlab/basis/main/_build/accept-n2.uKd710/_build/hosts/run.LBXihY/tests.xcresult
+Testing failed:
+	Basis encountered an error (Test crashed with signal kill before establishing connection.)
+** TEST FAILED **
+IN-C4-01 exit=65
+Writing result bundle at path:
+	/Users/draco/Work/fluxionlab/basis/main/_build/accept-n2.uKd710/_build/hosts/run.LBXihY/tests.xcresult
+
+2026-12-13 11:52:43.519 xcodebuild[98527:76918415] [MT] IDETestOperationsObserverDebug: 7.086 elapsed -- Testing started completed.
+2026-12-13 11:52:43.519 xcodebuild[98527:76918415] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-13 11:52:43.519 xcodebuild[98527:76918415] [MT] IDETestOperationsObserverDebug: 7.086 sec, +7.086 sec -- end
+Testing failed:
+	Basis encountered an error (Test crashed with signal kill before establishing connection.)
+
+** TEST FAILED **
+
+Testing started
+IN-C4-02 exit=0
+Passed XCTest passed 1 of 1
+2026-12-13 11:53:14.052224+0800 Basis[99122:76921910] N2 docked view=874.0 guide=650.0 listBottom=650.0 close=342.0..390.0 focus=1
+2026-12-13 11:53:16.131902+0800 Basis[99122:76921910] N2 docked view=874.0 guide=534.0 listBottom=534.0 close=226.0..274.0 focus=1
+Unexpected result for broken C11 link (65)
+ platform IOS
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+Building arm64-apple-ios16.0-simulator with /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk
+Writing result bundle at path:
+	/Users/draco/Work/fluxionlab/basis/main/_build/negative.8Y01yV/_build/hosts/run.nR000M/tests.xcresult
+
+2026-12-13 11:52:55.113 xcodebuild[98353:76917719] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-13 11:52:55.113 xcodebuild[98353:76917719] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-12-13 11:53:35.110 xcodebuild[98353:76917719] [MT] IDETestOperationsObserverDebug: 61.923 elapsed -- Testing started completed.
+2026-12-13 11:53:35.110 xcodebuild[98353:76917719] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-13 11:53:35.110 xcodebuild[98353:76917719] [MT] IDETestOperationsObserverDebug: 61.923 sec, +61.923 sec -- end
+Failing tests:
+	-[EditorTests testHandover]
+	-[WindowGestureTests testInertialScroll]
+
+** TEST FAILED **
+
+Testing started
+After serializing use of the iOS simulator, editor replay in broken C11 fixture
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Passed XCTest passed 29 of 29
+XCTest discovered [('EditorTests/testAdaptiveWindow', 'Passed'), ('EditorTests/testArticleCoalescedClear', 'Passed'), ('EditorTests/testArticleDraws', 'Passed'), ('EditorTests/testArticleFocus', 'Passed'), ('EditorTests/testArticlePictures', 'Passed'), ('EditorTests/testArticleRaces', 'Passed'), ('EditorTests/testArticleRejectedRemoval', 'Passed'), ('EditorTests/testArticleSourceRecovery', 'Passed'), ('EditorTests/testArticleStagedRelease', 'Passed'), ('EditorTests/testArticleTitle', 'Passed'), ('EditorTests/testDocumentAppearanceAndActivation', 'Passed'), ('EditorTests/testDocumentToolbar', 'Passed'), ('EditorTests/testEditWhileMoveIsUnconfirmed', 'Passed'), ('EditorTests/testHandover', 'Passed'), ('EditorTests/testHandoverBeforeWindow', 'Passed'), ('EditorTests/testHandoverInteriorSelection', 'Passed'), ('EditorTests/testInputLimit', 'Passed'), ('EditorTests/testPendingAndInFlight', 'Passed'), ('EditorTests/testPixelEdges', 'Passed'), ('EditorTests/testPublication', 'Passed'), ('EditorTests/testRegistration', 'Passed'), ('EditorTests/testRelease', 'Passed'), ('EditorTests/testReplacementBeforeResign', 'Passed'), ('EditorTests/testReplay', 'Passed'), ('EditorTests/testSystemFontScale', 'Passed'), ('EditorTests/testWindow', 'Passed'), ('EditorTests/testWindowBounds', 'Passed'), ('EditorTests/testWindowSafeArea', 'Passed'), ('WindowGestureTests/testInertialScroll', 'Passed')]

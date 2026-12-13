@@ -1,0 +1,17 @@
+IN-C4-01 exit=65
+Failing tests:
+2026-12-13 11:41:10.228226+0800 Basis[84333:76815657] N2 extra variant=0 began=0 covered=1 terminal=0 action=1 closed=1 detail=0
+2026-12-13 11:41:10.229391+0800 Basis[84333:76815657] N2 extra variant=1 began=1 covered=1 terminal=0 action=1 closed=1 detail=0
+2026-12-13 11:41:10.230281+0800 Basis[84333:76815657] N2 extra variant=2 began=1 covered=1 terminal=0 action=1 closed=0 detail=1
+/Users/draco/Work/fluxionlab/basis/main/_build/accept-n2.zW9sxm/platforms/ios/EditorTests.m:96: error: -[ArticleTests testArticle] : ((host.detail) == nil) failed: "<ArticleDetail: 0x11d02fc00; frame = (0 0; 402 874); autoresize = W+H; gestureRecognizers = <NSArray: 0x106ddd800>; layer = <CALayer: 0x106ffafd0>>" - variant=2 the detail must be closable after dismissing the drawer
+2026-12-13 11:41:10.252813+0800 Basis[84333:76815657] N2 extra variant=3 began=1 covered=1 terminal=0 action=1 closed=0 detail=1
+/Users/draco/Work/fluxionlab/basis/main/_build/accept-n2.zW9sxm/platforms/ios/EditorTests.m:96: error: -[ArticleTests testArticle] : ((host.detail) == nil) failed: "<ArticleDetail: 0x11d070500; frame = (0 0; 402 874); autoresize = W+H; gestureRecognizers = <NSArray: 0x106ddd960>; layer = <CALayer: 0x11d2b0000>>" - variant=3 the detail must be closable after dismissing the drawer
+2026-12-13 11:41:10.254372+0800 Basis[84333:76815657] N2 extra variant=4 began=1 covered=1 terminal=0 action=1 closed=0 detail=1
+/Users/draco/Work/fluxionlab/basis/main/_build/accept-n2.zW9sxm/platforms/ios/EditorTests.m:96: error: -[ArticleTests testArticle] : ((host.detail) == nil) failed: "<ArticleDetail: 0x11d070f00; frame = (0 0; 402 874); autoresize = W+H; gestureRecognizers = <NSArray: 0x106dddaa0>; layer = <CALayer: 0x11d2b0ba0>>" - variant=4 the detail must be closable after dismissing the drawer
+2026-12-13 11:41:10.256067+0800 Basis[84333:76815657] N2 extra variant=5 began=1 covered=1 terminal=0 action=1 closed=0 detail=1
+/Users/draco/Work/fluxionlab/basis/main/_build/accept-n2.zW9sxm/platforms/ios/EditorTests.m:96: error: -[ArticleTests testArticle] : ((host.detail) == nil) failed: "<ArticleDetail: 0x11d071900; frame = (0 0; 402 874); autoresize = W+H; gestureRecognizers = <NSArray: 0x106dddbe0>; layer = <CALayer: 0x11d2b1710>>" - variant=5 the detail must be closable after dismissing the drawer
+IN-C4-02 exit=65
+Failing tests:
+2026-12-13 11:41:35.414515+0800 Basis[84756:76818028] N2 docked view=874.0 guide=650.0 listBottom=650.0 close=566.0..614.0 focus=1
+2026-12-13 11:41:37.481732+0800 Basis[84756:76818028] N2 docked view=874.0 guide=534.0 listBottom=534.0 close=566.0..614.0 focus=1
+/Users/draco/Work/fluxionlab/basis/main/_build/accept-n2.xkGPJ0/platforms/ios/EditorTests.m:92: error: -[ArticleTests testArticle] : ((CGRectGetMaxY(closeRect)) less than or equal to (keyboardY+0.5)) failed: ("614") is greater than ("534.5") - drawer close must be accessible above the keyboard
