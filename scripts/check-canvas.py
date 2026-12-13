@@ -1,4 +1,4 @@
-"""Judge each E1/E2 tick/callback and compare the complete memory and C11 payloads."""
+"""Judge each E1/E2/E3 tick/callback and compare the complete memory and C11 payloads."""
 from ast import literal_eval
 import os
 from math import floor
@@ -42,7 +42,7 @@ def inventory():
     require(events == ['Down', 'Move', 'Up', 'Wheel', 'Cancel', 'Enter', 'Leave'],
             f'unknown pointer vocabulary {events}')
     external = [e for e in events if e not in ('Wheel', 'Enter', 'Leave')]
-    external.extend(['Grey', 'Red', 'Blue', 'Undo', 'Lost'])
+    external.extend(['Grey', 'Red', 'Blue', 'Undo', 'Lost', 'Adjust', 'Erase', 'Remove_Chart'])
     require(c_variants('Canvas') == {'Input': ['CANVAS_'+e.upper() for e in external]},
             'unexpected native inputs')
     print('CanvasE1 K2 native', *external, 'synthetic Enter Leave excluded Wheel (touch input)')
@@ -84,11 +84,15 @@ def batch(base, *surfaces):
     return pack('<8i', 0x46534142, 3, 32+len(data), 1, base+1, base, len(surfaces), 32) + data
 
 
-def chart(scale, y, damage):
+def chart(scale, y, damage, q=80):
     ops = fill(256, 160, [234, 241, 250, 255])
     ops += translated(62, 8, fill(4, 144, [147, 171, 201, 255]))
     ops += translated(52, y-12, fill(24, 24, [23, 104, 234, 255]))
-    return envelope(65538, 48, scale, damage, 7, ops)
+    both = damage == FULL or 180 in damage
+    if both:
+        ops += translated(190, 8, fill(4, 144, [147, 171, 201, 255]))
+        ops += translated(180, q-12, fill(24, 24, [23, 104, 234, 255]))
+    return envelope(65538, 48, scale, damage, 13 if both else 7, ops)
 
 
 def packet(step, base, y):
@@ -136,11 +140,145 @@ def board_expected():
             base += 1
             commands += len(surfaces)
             size += len(data)
-        stats = [1, inputs, 0, 0, scale, 0, 3, 3, commands, size, base, 16, 0, 0, 3, 0, 0,
-                 touches, 0, 0, 7, 6, 0, 80, 0, 0, 0, 0, 0, 0, 0]
+        stats = [1, inputs, 0, 0, scale, 0, 3, 3, commands, size, base, 23, 0, 0, 3, 0, 0,
+                 touches, 0, 0, 13, 8, 0, 80, 0, 0, 0, 0, 0, 0, 0]
         rows.append(f'CanvasE2 frame {step} {int(bool(damage))} {base} 0 '
                     + ','.join(map(str, stats)) + f' {256*160*scale*scale}')
     return rows + ['CanvasE2 exit 13 clean=1']
+
+
+def e3_expected():
+    # Independent frozen action order. Every tuple defines one tick.
+    down = ((1, 7), (1, 11))
+    move = ((2, 7), (2, 11))
+    up, cancel = ((3, 7),), ((4, 11),)
+    cases = [
+        [(), down, move, up, cancel],
+        [(), down, move, cancel, up],
+        [(), down[:1], move[:1], up, down[1:], cancel],
+        [(), down, ((4, 7), (4, 11)), down, ((12, 0),), up + cancel],
+        [(), down[:1]+move[:1]+up, ((106, 0),), ((101, 7), (102, 7), (103, 7)), ((108, 0),)],
+        [(), ((10, 1),), ((106, 0),), ((110, 1),), ((111, 1),)]]
+    for run, steps in enumerate(cases, 1):
+        contacts, captured = set(), set()
+        counts = Counter()
+        base = size = commands = inputs = calls = stops = 0
+        for step, events in enumerate(steps):
+            for code, pointer in events:
+                flags = 1
+                if run == 4 and step == 5:
+                    flags = -1
+                else:
+                    inputs += 1
+                    kind = code % 100
+                    if kind <= 4:
+                        calls += 1
+                        blank = run == 3 and pointer == 11
+                        if blank:
+                            stops += kind == 1
+                        elif code < 100:
+                            counts[kind] += 1
+                        if kind == 1:
+                            contacts.add(pointer)
+                            if not blank:
+                                captured.add(pointer)
+                        if kind in (3, 4):
+                            contacts.remove(pointer)
+                            captured.discard(pointer)
+                        flags = int(not blank) + 2*int(pointer in captured) + 4*int(bool(captured))
+                yield (f'CanvasE3 input {run} {step} {code} {pointer} {flags} {len(contacts)} {len(captured)} '
+                       f'{calls} {stops} {counts[3]} {counts[4]} {counts[3]+counts[4]}')
+            removed = run == 4 and step >= 4
+            offset = 32 if run == 3 and step == 5 else 0
+            p = q = 80
+            if run <= 2 and step >= 2:
+                p, q = 64, 96
+            if run == 3 and step >= 2:
+                p = 12
+            if run >= 5 and step >= 1:
+                p = 64
+            red = {2: 40, 3: 48}.get(step, -1) if run >= 5 else -1
+            data = b''
+            if step == 0:
+                data = packet(0, base, 80)
+                commands += 1
+            elif run <= 2 and step == 2:
+                data = batch(base, chart(1, 64, (52, 52, 24, 40, 180, 68, 24, 40), 96))
+            elif run == 3 and step == 2:
+                data = batch(base, chart(1, 12, (52, 0, 24, 24, 52, 68, 24, 24)))
+            elif run == 4 and step == 4:
+                data = pack('<8i', 0x46534142, 3, 32, 1, 2, 1, 65536, 32)
+                calls += 2
+                counts[4] += 2
+                contacts.clear()
+                captured.clear()
+            elif run >= 5 and step == 1:
+                data = packet(3, base, 64)
+            elif run >= 5:
+                damage = {2: RED, 3: (40, 48, 56, 48), 4: (48, 48, 48, 48)}[step]
+                ink = translated(red, 48, fill(48, 48, [255, 0, 0, 128])) if red >= 0 else b''
+                data = batch(base, envelope(65539, 304, 1, damage, 3 if ink else 0, ink))
+            if data:
+                base += 1
+                size += len(data)
+                commands += 1
+                yield f'CanvasE3 packet {run} {step} ' + ','.join(map(str, unpack(f'<{len(data)//4}i', data)))
+            stats = [1, inputs, 0, 0, 1, 0, 3, 3, commands, size, base, 7 if removed else 23,
+                     0, 0, 2 if removed else 3, 0, 0, calls, len(contacts), len(captured),
+                     0 if removed else 13, 3 if removed else 8, 0, p, *[counts[k] for k in range(1, 5)],
+                     0, counts[1], counts[3]+counts[4], q, stops, red, 48 if red >= 0 else -1,
+                     -1, -1, int(removed)]
+            yield f'CanvasE3 frame {run} {step} {int(bool(data))} {base} {offset} ' + ','.join(map(str, stats))
+        yield f'CanvasE3 exit {run} {len(steps)} clean=1'
+
+
+def e3(source, log):
+    mobile = source in ('ios', 'android')
+    prefix = 'ChartE3 ' if mobile else 'CanvasE3 '
+    rows = [row.split() for row in log.splitlines() if row.startswith(prefix)]
+    expected = [row.split() for row in e3_expected() if not mobile or ' packet ' not in row]
+    require(len(rows) == len(expected), f'missing or extra E3 records {len(rows)}/{len(expected)}')
+    pixels = 0
+    if mobile:
+        geometry, = [row.split() for row in log.splitlines() if row.startswith('ChartE1 geometry ')]
+        w, density = int(geometry[2]), float(geometry[4])
+        snap = lambda p: floor(p+.5)
+        width = snap(min(w, w/2 + 128*density)) - snap(max(0, w/2 - 128*density))
+        h = lambda y: snap((y+160)*density)-snap(y*density)
+    for actual, ref in zip(rows, expected):
+        base = actual[1:len(ref)]
+        require(base == ref[1:], f'unexpected E3 {" ".join(ref[1:4])} {actual}')
+        extra = actual[len(ref):]
+        if mobile and ref[1] == 'input':
+            require(extra == [str(int(ref[8]) > 0 and 1 or 0)], f'wrong E3 interception {actual}')
+        elif ref[1] == 'frame':
+            values = list(map(int,ref[7].split(',')))
+            if mobile:
+                area = width*(h(304)+(0 if values[37] else h(48)))
+                require(len(extra) == 5 and int(extra[0]) == area and int(extra[1]) >= 0 and
+                        int(extra[2]) > 0 and int(extra[3]) == int(values[19] > 0),
+                        f'wrong E3 resources {actual}')
+                tree = 'B' if values[37] else 'PQB'
+                if values[33] >= 0:
+                    tree += 'R'
+                require(extra[4] == tree, f'wrong E3 focus order {actual}')
+            else:
+                require(not extra, 'extra E3 frame fields')
+                area = 40960*(2-values[37])
+            pixels += area
+        else:
+            require(not extra, 'extra E3 fields')
+    return len(rows), pixels
+
+
+def check_interaction(source, log):
+    elapsed = []
+    for _ in range(5):
+        start = perf_counter_ns()
+        records, pixels = e3(source, log)
+        elapsed.append(perf_counter_ns()-start)
+    print(f'CanvasE3 K2 {source} frames=32 callbacks=38 exits=6 pixels={pixels} '
+          f'passed={records} failed=0 unknown=0 ms/record={median(elapsed)/records/1e6:.6f}')
 
 
 def board_records(log):
@@ -222,8 +360,8 @@ def check(rows, mask):
                 base += 1
                 shown = logical
         offset = 32 if step == 9 else 0
-        stats = [1, inputs, 0, 0, 1, 0, 3, 3, commands, size, base, 16, 0, 0, 3, 0, 0,
-                 inputs, active, active, 7, 6, 0, logical, *[counts[i] for i in range(1, 5)],
+        stats = [1, inputs, 0, 0, 1, 0, 3, 3, commands, size, base, 23, 0, 0, 3, 0, 0,
+                 inputs, active, active, 13, 8, 0, logical, *[counts[i] for i in range(1, 5)],
                  0, counts[1], counts[3]+counts[4]]
         expected.append(f'CanvasE1 frame {step} {calls} {base} {shown} {offset} {48+shown-offset} 0 '
                         + ','.join(map(str, stats)))
@@ -267,10 +405,11 @@ def boundaries(source, log):
 def discovered(source, log):
     if source == 'ios':
         expected = [('ChartTests/testBoardJourney', 'Passed'), ('ChartTests/testChartJourney', 'Passed'),
+                    ('ChartTests/testInteraction', 'Passed'),
                     ('WindowGestureTests/testChartGestures', 'Passed')]
         prefixes = ['XCTest discovered ']
     else:
-        expected = [('lab.fluxion.basis.ChartTest', method) for method in ('board', 'gestures', 'journey', 'surfaceLoss')]
+        expected = [('lab.fluxion.basis.ChartTest', method) for method in ('board', 'gestures', 'interaction', 'journey', 'surfaceLoss')]
         prefixes = ['canvasTest compiled: ', 'canvasTest discovered: ']
         loss = [row for row in log.splitlines() if row.startswith('ChartLoss')]
         require(loss == [f'ChartLoss {phase} {end} {x} 2 7' for phase in range(3)
@@ -347,6 +486,9 @@ if source == 'report':
             prefix = f'CanvasE2 K1 {target} '
             require(sum(line.startswith(prefix) for line in log.splitlines()) == 1,
                     f'missing or duplicate board {target} gate')
+            prefix = f'CanvasE3 K2 {target} '
+            require(sum(line.startswith(prefix) for line in log.splitlines()) == 1,
+                    f'missing or duplicate interaction {target} gate')
     sys.exit(0)
 if source in ('ios', 'android'):
     peer, = others
@@ -368,6 +510,7 @@ if source in ('ios', 'android'):
         elapsed.append(perf_counter_ns()-start)
     print(f'CanvasE2 K1 {source} frames=13 pixels={pixels} measures={work[0]} layouts={work[1]} '
           f'passed={count} failed=0 unknown=0 ms/record={median(elapsed)/count/1e6:.6f}')
+    check_interaction(source, log)
     sys.exit(0)
 if source in ('bounds', 'moon-bounds'):
     boundaries('c11' if source == 'bounds' else 'moon', log)
@@ -392,10 +535,14 @@ for _ in range(5):
     start = perf_counter_ns()
     count = check_board(log)
     board_cost.append(perf_counter_ns()-start)
+check_interaction(source, log)
+if source == 'c11':
+    e3('moon', memory)
 tests = re.findall(r'^\[fluxionlab/basis\] test app/canvas_wbtest.mbt:\d+ \("([^"]+)"\) ok$', memory, re.M)
 require(sorted(tests) == ['CanvasE1 chart confirmation, synchronous routing and scroll',
                          'CanvasE1 malformed frames and stale input never reach the host',
-                         'CanvasE2 independent chart and board pixels'],
+                         'CanvasE2 independent chart and board pixels',
+                         'CanvasE3 multi-touch, removal and accessible adjustments'],
         f'incomplete test discovery {tests}')
 print(f'CanvasE1 K1 {source} frames=11 packets=4 full=2 partial=2 failed=0 unknown=0')
 print(f'CanvasE1 K2 {source} callbacks=6 terminal=2 exits=1 failed=0 unknown=0')

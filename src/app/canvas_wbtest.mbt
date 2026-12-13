@@ -35,10 +35,17 @@ let canvas_e1 : Array[(Int32, Int32, Int32, Int32, Int32)] = [
 ///|
 /// Independent full raster for this fixed scene. Never consult the list or
 /// scene graph to obtain the expected ink, position or damage.
-fn chart_reference(x : Int32, y : Int32, shown : Int32) -> UInt32 {
+fn chart_reference(
+  x : Int32,
+  y : Int32,
+  shown : Int32,
+  q~ : Int32 = 80,
+) -> UInt32 {
   if x >= 52 && x < 76 && y >= shown - 12 && y < shown + 12 {
     0x1768EAFFU
-  } else if x >= 62 && x < 66 && y >= 8 && y < 152 {
+  } else if x >= 180 && x < 204 && y >= q - 12 && y < q + 12 {
+    0x1768EAFFU
+  } else if ((x >= 62 && x < 66) || (x >= 190 && x < 194)) && y >= 8 && y < 152 {
     0x93ABC9FFU
   } else {
     0xEAF1FAFFU
@@ -149,14 +156,14 @@ let canvas_faults : Array[(Int32, Int32)] = [
   (196, 1),
   (231, 64),
   (247, 64),
-  (512, 1),
-  (520, 2),
-  (522, 0),
-  (524, 55),
-  (535, 0),
-  (583, 0),
-  (592, 0),
-  (596, 1),
+  (800, 1),
+  (808, 2),
+  (810, 0),
+  (812, 55),
+  (823, 0),
+  (871, 0),
+  (880, 0),
+  (884, 1),
 ]
 
 ///|
@@ -171,7 +178,7 @@ test "CanvasE1 malformed frames and stale input never reach the host" {
     }),
   )
   let bytes = candidate.val
-  assert_eq(bytes.length(), 640)
+  assert_eq(bytes.length(), 928)
   let mut faults = 0
   for pair in canvas_faults {
     let (offset, bad) = pair
@@ -208,7 +215,7 @@ test "CanvasE1 malformed frames and stale input never reach the host" {
         (
           BOARD_TAG,
           app.component.chart.unwrap().board.frame,
-          bytes[584:].to_owned(),
+          bytes[872:].to_owned(),
         ),
       ]),
     ),
@@ -388,4 +395,173 @@ test "CanvasE2 independent chart and board pixels" {
     assert_eq(app.stat(field), 0)
   }
   println("CanvasE2 exit \{step} clean=1")
+}
+
+///|
+/// E3. Negative kind opens a fresh page for a..f. -32 scrolls. Add 100
+/// to a board action. Ticks close groups as in E1. e is touch, f is AX.
+let canvas_e3 : Array[(Int32, Int32, Int32, Int32, Int32)] = [
+  (-1, 0, 0, 0, 1),
+  (1, 7, 64, 80, 0),
+  (1, 11, 192, 80, 1),
+  (2, 7, 64, 64, 0),
+  (2, 11, 192, 96, 1),
+  (3, 7, 64, 64, 1),
+  (4, 11, 192, 96, 1),
+  (-2, 0, 0, 0, 1),
+  (1, 7, 64, 80, 0),
+  (1, 11, 192, 80, 1),
+  (2, 7, 64, 64, 0),
+  (2, 11, 192, 96, 1),
+  (4, 11, 192, 96, 1),
+  (3, 7, 64, 64, 1),
+  (-3, 0, 0, 0, 1),
+  (1, 7, 64, 80, 1),
+  (2, 7, 64, -8, 1),
+  (3, 7, 64, -8, 1),
+  (1, 11, 128, 144, 1),
+  (4, 11, 128, 144, 0),
+  (-32, 0, 0, 32, 1),
+  (-4, 0, 0, 0, 1),
+  (1, 7, 64, 80, 0),
+  (1, 11, 192, 80, 1),
+  (4, 7, 64, 80, 0),
+  (4, 11, 192, 80, 1),
+  (1, 7, 64, 80, 0),
+  (1, 11, 192, 80, 1),
+  (12, 0, 0, 0, 1),
+  (3, 7, 64, 80, 0),
+  (4, 11, 192, 80, 1),
+  (-5, 0, 0, 0, 1),
+  (1, 7, 64, 80, 0),
+  (2, 7, 64, 64, 0),
+  (3, 7, 64, 64, 1),
+  (106, 0, 0, 0, 1),
+  (101, 7, 56, 64, 0),
+  (102, 7, 64, 64, 0),
+  (103, 7, 64, 64, 1),
+  (108, 0, 0, 0, 1),
+  (-6, 0, 0, 0, 1),
+  (10, 1, 0, -16, 1),
+  (106, 0, 0, 0, 1),
+  (110, 1, 8, 0, 1),
+  (111, 1, 0, 0, 1),
+]
+
+///|
+test "CanvasE3 multi-touch, removal and accessible adjustments" {
+  for run in 1..<=6 {
+    let app = mount(canvas, 1, 320, 480, 1).unwrap()
+    let host = Memory::new(app, (_, _) => (0, 0, 0))
+    let chart = app.component.chart.unwrap()
+    let mut step = 0
+    let mut active = false
+    for (code, id, x, y, tick) in canvas_e3 {
+      if code < 0 && code != -32 {
+        active = code == -run
+      }
+      if !active {
+        continue
+      }
+      if code == -32 {
+        assert_true(host.canvas_scroll(y.to_double()))
+      }
+      if code > 0 {
+        let tag = if code >= 100 { BOARD_TAG } else { CHART_TAG }
+        let kind = code % 100
+        let flags = if kind < 5 {
+          host.local_input(
+            tag,
+            id,
+            kind,
+            32 + x.to_double(),
+            (if tag == CHART_TAG { 48.0 } else { 304.0 }) + y.to_double(),
+          )
+        } else {
+          app.canvas_input(1, tag, id, kind, x.to_double(), y.to_double())
+        }
+        let router = if tag == CHART_TAG {
+          chart.router
+        } else {
+          chart.board.router
+        }
+        if kind < 5 {
+          assert_eq(
+            router.captured_node(id) is Some(_),
+            flags >= 0 && (flags & 2) != 0,
+          )
+          assert_eq(router.last_world_pos(id) is Some(_), kind < 3)
+          if id == 7 && kind < 3 && tag == CHART_TAG {
+            assert_true(router.captured_node(id) == Some(chart.marker))
+          }
+          if id == 11 && kind < 3 && run != 3 {
+            assert_true(router.captured_node(id) == Some(chart.second))
+          }
+        }
+        println(
+          "CanvasE3 input \{run} \{step} \{code} \{id} \{flags} \{app.stat(18)} \{app.stat(19)} \{app.stat(17)} \{app.stat(32)} \{app.stat(26)} \{app.stat(27)} \{app.stat(30)}",
+        )
+      }
+      if tick == 0 {
+        continue
+      }
+      let calls = Ref(0)
+      assert_true(
+        app.flush(
+          host,
+          bytes => {
+            calls.val += 1
+            let words = Array::makei(bytes.length() / 4, i => {
+              word(bytes, 4 * i).to_string()
+            }).join(",")
+            println("CanvasE3 packet \{run} \{step} \{words}")
+            host.apply(bytes)
+          },
+          structured=true,
+        ),
+      )
+      assert_true(calls.val <= 1)
+      let removed = run == 4 && step >= 4
+      let p = app.stat(23)
+      let q = app.stat(31)
+      let red = app.stat(33)
+      assert_eq(host.chart is None, removed)
+      assert_eq(host.order, if removed { [3] } else { [2, 3] })
+      if removed {
+        assert_true(chart.router.diagnostics().is_strictly_clean())
+        assert_true(chart.scene.diagnostics().is_strictly_clean())
+        assert_eq(app.stat(14), 2)
+        assert_eq(app.stat(20), 0)
+        assert_false(host.views.contains(2))
+      }
+      for i in 0..<40960 {
+        let a = i % 256
+        let b = i / 256
+        if host.chart is Some(pixels) {
+          assert_eq(pixels[i], chart_reference(a, b, p, q~))
+        }
+        let ink = if red >= 0 && a >= red && a < red + 48 && b >= 48 && b < 96 {
+          0x80000080U
+        } else {
+          0U
+        }
+        assert_eq(host.board.unwrap()[i], ink)
+      }
+      let stats = Array::makei(38, i => app.stat(i).to_string()).join(",")
+      println(
+        "CanvasE3 frame \{run} \{step} \{calls.val} \{host.base} \{host.offset.unwrap().to_int()} \{stats}",
+      )
+      step += 1
+    }
+    if run == 4 {
+      assert_eq(app.canvas_input(1, BOARD_TAG, 0, 6, 0, 0), 1)
+      assert_true(host.tick())
+      assert_eq(host.local_input(BOARD_TAG, 7, 1, 88, 368), 7)
+    }
+    assert_true(host.close() && host.is_drained())
+    for field in [11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 22, 28] {
+      assert_eq(app.stat(field), 0)
+    }
+    println("CanvasE3 exit \{run} \{step} clean=1")
+  }
 }

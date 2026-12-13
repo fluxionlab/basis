@@ -84,17 +84,23 @@ static int surface(const uint8_t *p, uint32_t remaining, CanvasSurface *out) {
 // published on a stale or malformed second record.
 int canvas_decode(const BasisHost *host, const uint8_t *p, int32_t length, CanvasBatch *out) {
     if (!host || !p || !out || !host->generation || host->generation > INT32_MAX ||
-        host->base >= INT32_MAX || length < 120 || word(p) != 0x46534142 || word(p+4) != 3 ||
+        host->base >= INT32_MAX || length < 32 || word(p) != 0x46534142 || word(p+4) != 3 ||
         word(p+8) != (uint32_t)length || word(p+12) != host->generation ||
         word(p+16) != host->base+1 || word(p+20) != host->base || word(p+28) != 32) return 0;
     uint32_t count = word(p+24), remaining = (uint32_t)length-32;
-    if ((count != 1 && count != 2) || (!host->base && count != 2)) return 0;
+    out->board_only = (count & 0x10000u) != 0;
+    count &= ~0x10000u;
+    int attached = host->base && host->canvases.frame[0].width > 0;
+    if (out->board_only) {
+        if (count > 1 || (!count && !attached)) return 0;
+    } else if ((!attached && host->base) || count > 2 || !count || (!host->base && count != 2)) return 0;
     p += 32;
     out->count = (int)count;
     for (uint32_t i = 0; i < count; ++i) {
         if (remaining < 88) return 0;
         uint32_t tag = word(p), n = word(p+4);
         CanvasSurface *b = &out->items[i];
+        if (out->board_only && tag != CANVAS_BOARD) return 0;
         if ((tag != CANVAS_CHART && tag != CANVAS_BOARD) || (count == 2 && tag != CANVAS_CHART+i)
             || n < 24 || n > remaining-64 || !surface(p, n, b)) return 0;
         if (i && (b->content_width != out->items[0].content_width ||
@@ -104,8 +110,8 @@ int canvas_decode(const BasisHost *host, const uint8_t *p, int32_t length, Canva
         CanvasRect old = g->frame[tag-CANVAS_CHART];
         int resize = !host->base || b->scale != g->scale || old.x != b->frame.x ||
             old.y != b->frame.y || old.width != b->frame.width || old.height != b->frame.height;
-        if (count == 1 && (resize || b->content_width != g->width || b->content_height != g->height)) return 0;
-        if (resize && (b->damage_count != 1 || b->damage[0].width != 256 ||
+        if (count == 1 && !out->board_only && (resize || b->content_width != g->width || b->content_height != g->height)) return 0;
+        if ((resize || b->content_width != g->width || b->content_height != g->height) && (b->damage_count != 1 || b->damage[0].width != 256 ||
                        b->damage[0].height != 160)) return 0;
         p += 64+n;
         remaining -= 64+n;

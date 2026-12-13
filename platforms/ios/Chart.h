@@ -12,5 +12,7 @@ __attribute__((visibility("default")))
 - (void)publish:(const CanvasSurface *)batch;
 - (void)discardBacking;
 - (int)route:(CanvasInput)kind pointer:(int)pointer local:(CGPoint)point;
+- (void)refreshElements;
+- (void)focusOperations;
 - (void)detach;
 @end

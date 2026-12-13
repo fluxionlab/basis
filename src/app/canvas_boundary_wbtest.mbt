@@ -217,3 +217,194 @@ test "canvas maximum physical size and isolated scanlines" {
   assert_eq(host.board.unwrap()[start], 0U)
   assert_true(host.close() && host.is_drained())
 }
+
+///|
+/// Captured terminal listeners deliberately leave a different capture
+/// behind. Locus normally ends the original capture during dispatch.
+test "E3 release residual capture before leaving and removing each pointer" {
+  for tag in [CHART_TAG, BOARD_TAG] {
+    for terminal in [3, 4] {
+      let app = mount(canvas, 1, 320, 480, 1).unwrap()
+      let host = Memory::new(app, (_, _) => (0, 0, 0))
+      assert_true(host.tick())
+      assert_eq(app.canvas_input(1, BOARD_TAG, 0, 6, 0, 0), 1)
+      assert_true(host.tick())
+      let chart = app.component.chart.unwrap()
+      let (router, from, to) = if tag == CHART_TAG {
+        (chart.router, chart.marker, chart.second)
+      } else {
+        (chart.board.router, chart.board.nodes[1], chart.board.nodes[2])
+      }
+      let received : Array[Int32] = []
+      let handle = router.on(
+        from,
+        if terminal == 3 {
+          Up
+        } else {
+          Cancel
+        },
+        ctx => {
+          let event = ctx.event()
+          if event.is_captured() &&
+            router.set_pointer_capture(event.pointer_id(), to) {
+            received.push(event.pointer_id())
+          }
+        },
+        scope=app.owner,
+      )
+      let leave = router.on(
+        from,
+        Leave,
+        ctx => received.push(-ctx.event().pointer_id()),
+        scope=app.owner,
+      )
+      for id in [7, 11] {
+        assert_eq(app.canvas_input(1, tag, id, 1, 64, 80), 7)
+      }
+      for id in [11, 7] {
+        assert_eq(
+          app.canvas_input(1, tag, id, terminal, 64, 80),
+          if id == 11 {
+            5
+          } else {
+            1
+          },
+          msg="residual capture",
+        )
+        assert_true(
+          router.captured_node(id) is None && router.last_world_pos(id) is None,
+        )
+        assert_eq(
+          router.diagnostics().active_pointers,
+          if id == 11 {
+            1
+          } else {
+            0
+          },
+        )
+        assert_eq(app.canvas_input(1, tag, id, terminal, 64, 80), -1)
+      }
+      assert_eq(received, [11, -11, 7, -7])
+      assert_true(router.off(handle) && router.off(leave))
+      assert_true(host.close() && host.is_drained())
+    }
+  }
+}
+
+///|
+test "E3 remove only on confirmation, retain a board capture across removal" {
+  let app = mount(canvas, 1, 320, 480, 1).unwrap()
+  let host = Memory::new(app, (_, _) => (0, 0, 0))
+  assert_true(host.tick())
+  let chart = app.component.chart.unwrap()
+  assert_eq(app.canvas_input(1, BOARD_TAG, 0, 6, 0, 0), 1)
+  assert_true(host.tick())
+  assert_eq(app.canvas_input(1, BOARD_TAG, 7, 1, 56, 64), 7)
+  let ends : Array[Int32] = []
+  for node in [chart.marker, chart.second] {
+    for kind in [@locus.PointerEventKind::Cancel, Leave] {
+      assert_true(
+        chart.router
+        .on(
+          node,
+          kind,
+          ctx => {
+            let id = ctx.event().pointer_id()
+            ends.push(if kind == Cancel { id } else { -id })
+          },
+          scope=app.owner,
+        )
+        .is_valid(),
+      )
+    }
+  }
+  assert_eq(app.canvas_input(1, CHART_TAG, 7, 1, 64, 80), 7)
+  assert_eq(app.canvas_input(1, CHART_TAG, 11, 1, 192, 80), 7)
+  assert_eq(app.canvas_input(1, CHART_TAG, 0, 12, 0, 0), 1)
+  assert_eq(app.canvas_input(1, CHART_TAG, 0, 12, 0, 0), -1)
+  assert_false(app.flush(host, data => host.apply(data, accept=() => false)))
+  assert_eq(app.stat(19), 3)
+  assert_eq(host.order, [2, 3])
+  assert_true(ends.is_empty())
+  assert_true(host.tick())
+  assert_eq(host.order, [3])
+  assert_eq(app.stat(19), 1)
+  assert_eq(ends, [7, -7, 11, -11])
+  assert_true(
+    chart.router.diagnostics().is_strictly_clean() &&
+    chart.scene.diagnostics().is_strictly_clean(),
+  )
+  assert_eq(app.canvas_input(1, CHART_TAG, 7, 1, 64, 80), -1)
+  assert_eq(app.canvas_input(1, CHART_TAG, 1, 10, 0, 16), -1)
+  assert_eq(app.canvas_input(1, BOARD_TAG, 7, 2, 64, 64), 7)
+  assert_eq(app.canvas_input(1, BOARD_TAG, 7, 3, 64, 64), 1)
+  assert_true(host.tick())
+  assert_eq(app.stat(33), 48)
+  assert_true(host.resize(352, 480, 2) && host.tick())
+  assert_eq(host.views[3].rect, @layout.Rect::new(48, 304, 256, 160))
+  let next = host.reconnect(2, 320, 480, 1).unwrap()
+  assert_true(next.tick())
+  assert_eq(next.order, [3])
+  assert_true(next.canvas_scroll(32))
+  assert_eq(next.local_input(BOARD_TAG, 7, 1, 96, 336), 7)
+  assert_true(next.close() && next.is_drained() && host.is_drained())
+}
+
+///|
+test "E3 accessibility targets only confirmed tools and horizontal or vertical steps" {
+  let app = mount(canvas, 1, 320, 480, 1).unwrap()
+  let host = Memory::new(app, (_, _) => (0, 0, 0))
+  assert_true(host.tick())
+  let adjust = fn(i : Int32, x : Double, y : Double) {
+    app.canvas_input(1, BOARD_TAG, i, 10, x, y)
+  }
+  for i in [1, 2] {
+    assert_eq(app.canvas_input(1, CHART_TAG, i, 10, 0, 16), 1)
+    assert_eq(app.canvas_input(1, BOARD_TAG, 0, i + 5, 0, 0), 1)
+    assert_eq(adjust(i, 8, 0), -1)
+  }
+  assert_false(app.flush(host, _ => false))
+  assert_eq(adjust(1, 8, 0), -1)
+  assert_eq(app.stat(33), -1)
+  assert_true(host.tick())
+  assert_eq(app.stat(23), 96)
+  assert_eq(app.stat(31), 96)
+  for i in [1, 2] {
+    let field = i * 2 + 31
+    let x = app.stat(field)
+    let y = app.stat(field + 1)
+    for (dx, dy) in [(8, 0), (0, -8), (-8, 0), (0, 8)] {
+      let a = app.stat(field)
+      let b = app.stat(field + 1)
+      assert_eq(adjust(i, dx.to_double(), dy.to_double()), 1)
+      assert_true(host.tick())
+      assert_eq(app.stat(field), a + dx)
+      assert_eq(app.stat(field + 1), b + dy)
+    }
+    assert_eq(app.stat(field), x)
+    assert_eq(app.stat(field + 1), y)
+    assert_eq(adjust(i, 8, 8), -1)
+    assert_eq(adjust(i, 0, 0), -1)
+    assert_eq(app.canvas_input(1, BOARD_TAG, i, 11, 0, 0), 1)
+    assert_eq(adjust(i, 8, 0), -1)
+    assert_true(host.tick())
+    assert_eq(app.stat(field), -1)
+  }
+  for id in [0, 3, 2147483647] {
+    assert_eq(adjust(id, 8, 0), -1)
+    assert_eq(app.canvas_input(1, CHART_TAG, id, 10, 0, 16), -1)
+    assert_eq(app.canvas_input(1, BOARD_TAG, id, 11, 0, 0), -1)
+  }
+  for
+    (tag, kind, x, y) in [
+      (CHART_TAG, 10, 16.0, 0.0),
+      (CHART_TAG, 11, 0, 0),
+      (BOARD_TAG, 12, 0, 0),
+      (CHART_TAG, 12, 1, 1),
+      (BOARD_TAG, 10, 16, 0),
+      (CHART_TAG, 13, 0, 0),
+    ] {
+    assert_eq(app.canvas_input(1, tag, 1, kind, x, y), -1)
+  }
+  assert_true(host.close() && host.is_drained())
+}

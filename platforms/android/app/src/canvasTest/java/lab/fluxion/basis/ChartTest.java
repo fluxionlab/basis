@@ -9,6 +9,9 @@ import android.util.Log;
 import android.view.InputDevice;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction;
+import java.util.ArrayList;
 import android.widget.FrameLayout;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -24,7 +27,27 @@ public final class ChartTest {
         boolean refuse;
         String damage = NONE, boardDamage = "-";
         Chart overlap;
-        int response;
+        int response, run, step, routes;
+
+        @Override int canvasAction(int tag,int key,int kind,int x,int y) {
+            response = super.canvasAction(tag,key,kind,x,y);
+            return response;
+        }
+
+        @Override void didRoute(Chart target, int pointer, int kind) {
+            if (run == 0) return;
+            routes++;
+            trace(kind+(target == board ? 100 : 0),pointer,target.lastFlags);
+        }
+
+        void trace(int code, int pointer, int flags) {
+            assertEquals((chart == null ? 0 : chart.contacts())+board.contacts(),stat(generation,18));
+            assertEquals(stat(generation,19)>0,chartPage.protectedStream);
+            Log.i("Basis","ChartE3 input "+run+" "+step+" "+code+" "+pointer+" "+flags+" "
+                    +stat(generation,18)+" "+stat(generation,19)+" "+stat(generation,17)+" "
+                    +stat(generation,32)+" "+stat(generation,26)+" "+stat(generation,27)+" "
+                    +stat(generation,30)+" "+(chartPage.protectedStream?1:0));
+        }
 
         @Override int boardAction(int kind) {
             response = super.boardAction(kind);
@@ -39,7 +62,7 @@ public final class ChartTest {
             assertEquals(65538, tag);
             assertEquals(65539, boardTag);
             if (frame != null) {
-                assertEquals(1, count);
+                if (run==0) assertEquals(1, count);
                 damage = Math.round(frame[7])+","+Math.round(frame[8])+","+Math.round(frame[9])+","+Math.round(frame[10]);
             }
             if (sheet != null) {
@@ -94,7 +117,9 @@ public final class ChartTest {
         finally { event.recycle(); }
     }
 
-    private static void pixels(Chart chart, int y) {
+    private static void pixels(Chart chart, int y) { pixels(chart,y,80); }
+
+    private static void pixels(Chart chart, int y, int q) {
         int w = chart.getWidth(), h = chart.getHeight();
         Bitmap expected = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(expected);
@@ -103,7 +128,11 @@ public final class ChartTest {
         p.setColor(0xff93abc9);
         c.drawRect(Math.round(62*w/256f), Math.round(8*h/160f),
                 Math.round(66*w/256f), Math.round(152*h/160f), p);
+        c.drawRect(Math.round(190*w/256f),Math.round(8*h/160f),
+                Math.round(194*w/256f), Math.round(152*h/160f),p);
         p.setColor(0xff1768ea);
+        c.drawRect(Math.round(180*w/256f),Math.round((q-12)*h/160f),
+                Math.round(204*w/256f), Math.round((q+12)*h/160f),p);
         c.drawRect(Math.round(52*w/256f), Math.round((y-12)*h/160f),
                 Math.round(76*w/256f), Math.round((y+12)*h/160f), p);
         assertTrue(expected.sameAs(chart.image));
@@ -236,7 +265,7 @@ public final class ChartTest {
             c.drawRect(Math.round(8*w/256f), Math.round(16*h/160f),
                     Math.round(248*w/256f), Math.round(144*h/160f), p);
         }
-        if ((step >= 2 && step <= 8) || step == 12) {
+        if ((step >= 2 && step <= 8) || step == 12 || step == 13) {
             int x = step < 4 || step == 12 ? 40 : 48;
             p.setColor(0x80ff0000);
             c.drawRect(Math.round(x*w/256f), Math.round(48*h/160f),
@@ -261,6 +290,255 @@ public final class ChartTest {
                     && android.graphics.Color.red(sample) > android.graphics.Color.green(sample));
         expected.recycle();
         shown.recycle();
+    }
+
+    private static void twoPointers(Replay h, int action, int flags, int y, int q) {
+        MotionEvent.PointerProperties[] props = new MotionEvent.PointerProperties[2];
+        MotionEvent.PointerCoords[] coords = new MotionEvent.PointerCoords[2];
+        for (int i=0; i<2; ++i) {
+            props[i] = new MotionEvent.PointerProperties();
+            props[i].id = i == 0 ? 7 : 11;
+            props[i].toolType = MotionEvent.TOOL_TYPE_FINGER;
+            coords[i] = new MotionEvent.PointerCoords();
+            coords[i].x = h.chart.getLeft() + h.chart.getWidth()*(i == 0 ? .25f : .75f);
+            coords[i].y = h.chart.getTop() + h.chart.getHeight()*(i == 0 ? y : q)/160f;
+        }
+        long now = SystemClock.uptimeMillis();
+        MotionEvent event = MotionEvent.obtain(now,now,action,2,props,coords,
+                0,0,1,1,0,0,InputDevice.SOURCE_TOUCHSCREEN,flags);
+        try { assertTrue(h.screen.dispatchTouchEvent(event)); }
+        finally { event.recycle(); }
+    }
+
+    private static String elements(Chart surface) {
+        if (surface == null) return "";
+        ArrayList<View> children = new ArrayList<>();
+        surface.addChildrenForAccessibility(children);
+        assertEquals(surface.getChildCount(),children.size());
+        StringBuilder order = new StringBuilder();
+        int previous = View.NO_ID;
+        for (int i=0; i<children.size(); ++i) {
+            View item = surface.getChildAt(i);
+            assertTrue(children.contains(item));
+            assertEquals(previous,item.getAccessibilityTraversalAfter());
+            previous = item.getId();
+            AccessibilityNodeInfo node = item.createAccessibilityNodeInfo();
+            assertTrue(item.isImportantForAccessibility() && item.isShown());
+            assertTrue(item.getWidth() > 0 && item.getHeight() > 0);
+            switch (node.getContentDescription().toString()) {
+                case "标记 P", "标记 Q" -> {
+                    order.append(node.getContentDescription().charAt(3));
+                    assertTrue(node.getActionList().contains(AccessibilityAction.ACTION_SCROLL_FORWARD));
+                    assertTrue(node.getActionList().contains(AccessibilityAction.ACTION_SCROLL_BACKWARD));
+                    assertTrue(node.isScrollable());
+                }
+                case "白板操作区" -> {
+                    order.append("B");
+                    assertTrue(node.getActionList().contains(AccessibilityAction.ACTION_CLICK));
+                    assertTrue(node.isClickable());
+                }
+                case "红色方块" -> {
+                    order.append("R");
+                    ArrayList<String> actions = new ArrayList<>();
+                    for (AccessibilityAction action : node.getActionList()) {
+                        if (action.getLabel() != null) actions.add(action.getLabel().toString());
+                    }
+                    assertEquals(java.util.List.of("向右移动","向左移动","向上移动","向下移动","删除"),actions);
+                }
+                default -> fail("unknown semantic child "+node);
+            }
+        }
+        return order.toString();
+    }
+
+    @Test public void interaction() {
+        try (ActivityScenario<CounterActivity> app = ActivityScenario.launch(CounterActivity.class)) {
+            ready(app);
+            app.onActivity(a -> {
+                for (int run=1; run<=6; ++run) {
+                    FrameLayout screen = new FrameLayout(a);
+                    FrameLayout base = a.host.screen;
+                    base.addView(screen);
+                    screen.layout(0,0,base.getWidth(),base.getHeight());
+                    Replay h = new Replay(screen);
+                    int before = h.sessions();
+                    h.run = run;
+                    h.start();
+                    h.layout();
+                    Chart chart = h.chart, board = h.board;
+                    Chart.Page page = h.chartPage;
+                    View p = chart.getChildAt(0), operations = board.getChildAt(0), red = null;
+                    boolean active = false;
+                    for (int i=0; i<CanvasJourney.E3.length; i++) {
+                        int[] row = CanvasJourney.E3[i];
+                        int code = row[0], pointer = row[1], x = row[2], y = row[3];
+                        if (code < 0 && code != -32) active = code == -run;
+                        if (!active) continue;
+                        if (code == -32) page.scrollTo(0,(int)Math.round(y*h.scale));
+                        if (code > 0) {
+                            int kind = code%100;
+                            Chart target = code >= 100 ? board : chart;
+                            if (kind <= 4) {
+                                int routed = h.routes;
+                                if (h.chart == null) {
+                                    MotionEvent late = MotionEvent.obtain(1,2,kind == 3 ?
+                                            MotionEvent.ACTION_UP : MotionEvent.ACTION_CANCEL, x, y, 0);
+                                    try { assertFalse(chart.onTouchEvent(late)); }
+                                    finally { late.recycle(); }
+                                    h.trace(code,pointer,-1);
+                                } else if (pointer == 11 && kind == 1 && run != 3) {
+                                    twoPointers(h,MotionEvent.ACTION_POINTER_DOWN |
+                                            (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT),0,80,y);
+                                } else if (run <= 2 && kind == 2) {
+                                    row = CanvasJourney.E3[++i];
+                                    twoPointers(h,MotionEvent.ACTION_MOVE,0,y,row[3]);
+                                    assertEquals(routed+2,h.routes);
+                                } else if (run <= 2 && h.step == 3) {
+                                    int index = pointer == 7 ? 0 : 1;
+                                    twoPointers(h,MotionEvent.ACTION_POINTER_UP |
+                                            (index << MotionEvent.ACTION_POINTER_INDEX_SHIFT),
+                                            kind == 4 ? MotionEvent.FLAG_CANCELED : 0,64,96);
+                                } else if (run == 3 && kind == 4) {
+                                    touch(h,MotionEvent.ACTION_MOVE,11,128,96);
+                                    touch(h,MotionEvent.ACTION_MOVE,11,128,48);
+                                    assertTrue(page.getScrollY() > 0);
+                                    touch(h,MotionEvent.ACTION_CANCEL,11,128,48);
+                                    assertEquals(routed+1,h.routes);
+                                } else if (run == 4 && kind == 4) {
+                                    row = CanvasJourney.E3[++i];
+                                    twoPointers(h,MotionEvent.ACTION_CANCEL,0,80,80);
+                                    assertEquals(routed+2,h.routes);
+                                } else {
+                                    int[] actions = {0, MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE,
+                                            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL};
+                                    touch(h,target,actions[kind],pointer,x,y);
+                                    assertEquals(routed+1,h.routes);
+                                }
+                            } else {
+                                h.response = -1;
+                                if (kind == Chart.REMOVE) {
+                                    h.canvasAction(Chart.CHART,0,kind,0,0);
+                                } else if (run == 5) {
+                                    assertTrue(h.boardTools.getChildAt(kind-5).performClick());
+                                } else if (target == chart) {
+                                    assertTrue(p.performAccessibilityAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD,null));
+                                } else if (kind == 6) {
+                                    assertTrue(operations.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK,null));
+                                } else {
+                                    assertTrue(red.performAccessibilityAction(kind == Chart.ERASE ?
+                                            Chart.Element.DELETE : Chart.Element.RIGHT,null));
+                                }
+                                h.trace(code,pointer,h.response);
+                            }
+                        }
+                        if (row[4] == 0) continue;
+                        if (h.step > 0) assertTrue(h.flush());
+                        h.layout();
+                        assertSame(board,h.board);
+                        assertSame(page,h.chartPage);
+                        assertTrue(h.calls<=1 && h.measured==0 && h.resources.size()==0);
+                        assertEquals(h.stat(h.generation,19)>0,page.protectedStream);
+                        boolean removed = run==4 && h.step>=4;
+                        int area = board.getWidth()*board.getHeight();
+                        if (removed) {
+                            assertNull(h.chart);
+                            assertNull(chart.getParent());
+                            assertNull(chart.image);
+                            assertEquals(0,chart.contacts());
+                            assertNull(p.getParent());
+                        } else {
+                            assertSame(chart,h.chart);
+                            assertSame(p,chart.getChildAt(0));
+                            int py = h.stat(h.generation,23), qy = h.stat(h.generation,31);
+                            pixels(chart,py,qy);
+                            assertEquals(Integer.toString(py),p.getStateDescription());
+                            assertEquals(Integer.toString(qy),chart.getChildAt(1).getStateDescription());
+                            area += chart.getWidth()*chart.getHeight();
+                        }
+                        boolean hasRed = run>=5 && (h.step==2 || h.step==3);
+                        boardPixels(board,hasRed ? h.step+10 : 0);
+                        assertSame(operations,board.getChildAt(0));
+                        if (hasRed) {
+                            if (red == null) red = board.getChildAt(1);
+                            assertSame(red,board.getChildAt(1));
+                            assertEquals(Math.round((h.step==2?40:48)*board.getWidth()/256f),red.getLeft());
+                        } else if (red != null) {
+                            assertNull(red.getParent());
+                            assertFalse(red.performAccessibilityAction(Chart.Element.RIGHT,null));
+                        }
+                        StringJoiner stats = new StringJoiner(",");
+                        for (int f=0; f<38; ++f) stats.add(Integer.toString(h.stat(h.generation,f)));
+                        int offset = (int)Math.round(page.getScrollY()/h.scale);
+                        Log.i("Basis","ChartE3 frame "+run+" "+h.step+" "+h.calls+" "+h.commits+" "
+                                +offset+" "+stats+" "+area+" "+(chart.measures+board.measures)+" "
+                                +(chart.layouts+board.layouts)+" "+(page.protectedStream?1:0)+" "
+                                +elements(h.chart)+elements(board));
+                        h.step++;
+                        h.calls = 0;
+                    }
+                    if (run>=4) {
+                        assertTrue(operations.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK,null));
+                        assertTrue(h.flush());
+                        h.layout();
+                        boardPixels(board,12);
+                        assertNotSame(red,board.getChildAt(1));
+                        if (red!=null) assertFalse(red.performAccessibilityAction(Chart.Element.DELETE,null));
+                    }
+                    if (run==6) {
+                        View q = chart.getChildAt(1);
+                        assertTrue(p.performAccessibilityAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD,null));
+                        assertTrue(q.performAccessibilityAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD,null));
+                        assertTrue(h.boardTools.getChildAt(2).performClick());
+                        h.refuse = true;
+                        assertFalse(h.flush());
+                        assertEquals("80",q.getStateDescription());
+                        assertEquals(2,board.getChildCount());
+                        h.refuse = false;
+                        assertTrue(h.flush());
+                        h.layout();
+                        pixels(chart,80,96);
+                        assertEquals("96",q.getStateDescription());
+                        assertTrue(q.performAccessibilityAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD,null));
+                        View blue = board.getChildAt(2);
+                        assertEquals("蓝色方块",blue.getContentDescription());
+                        for (View item : new View[]{blue,board.getChildAt(1)}) {
+                            for (int action : new int[]{Chart.Element.RIGHT,Chart.Element.LEFT,
+                                    Chart.Element.UP,Chart.Element.DOWN,Chart.Element.DELETE}) {
+                                assertTrue(item.performAccessibilityAction(action,null));
+                                assertTrue(h.flush());
+                                h.layout();
+                            }
+                            assertNull(item.getParent());
+                            assertFalse(item.performAccessibilityAction(Chart.Element.RIGHT,null));
+                        }
+                        pixels(chart,80);
+                        boardPixels(board,0);
+                        // The parent can synthesize a cancellation containing
+                        // only one contact. Both live IDs still end together.
+                        h.run = 0;
+                        touch(h,MotionEvent.ACTION_DOWN,7,64,80);
+                        twoPointers(h,MotionEvent.ACTION_POINTER_DOWN |
+                                (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT),0,80,80);
+                        assertEquals(2,chart.contacts());
+                        touch(h,MotionEvent.ACTION_CANCEL,7,64,80);
+                        assertEquals(0,chart.contacts());
+                        assertEquals(0,h.stat(h.generation,18));
+                        assertEquals(0,h.stat(h.generation,19));
+                        assertFalse(page.protectedStream);
+                    }
+                    h.stop();
+                    assertEquals(before,h.sessions());
+                    assertFalse(h.pending || page.protectedStream);
+                    assertNull(page.getParent());
+                    assertNull(chart.image);
+                    assertNull(board.image);
+                    assertNull(operations.getParent());
+                    assertFalse(operations.performAccessibilityAction(AccessibilityNodeInfo.ACTION_CLICK,null));
+                    base.removeView(screen);
+                    Log.i("Basis","ChartE3 exit "+run+" "+h.step+" clean=1");
+                }
+            });
+        }
     }
 
     @Test public void surfaceLoss() {

@@ -1,7 +1,10 @@
 ///|
 /// Host scrolling changes only the conversion from window to local coordinates.
 pub fn Memory::canvas_scroll(self : Memory, y : Double) -> Bool {
-  guard !self.closed && self.chart is Some(_) && y >= 0 && y <= self.chart_range else {
+  guard !self.closed &&
+    self.views.contains(1) &&
+    y >= 0 &&
+    y <= self.chart_range else {
     return false
   }
   self.offset = Some(y)
@@ -29,7 +32,7 @@ fn Memory::local_input(
   y : Double,
 ) -> Int32 {
   guard !self.closed &&
-    self.chart is Some(_) &&
+    self.views.contains(1) &&
     self.views.get(tag & 65535) is Some(chart) &&
     self.offset is Some(offset) else {
     return -1
@@ -248,8 +251,17 @@ fn Memory::apply_chart(
   bytes : Bytes,
   accept : () -> Bool,
 ) -> Bool {
-  let count = word(bytes, 24)
-  guard (count == 1 || count == 2) && (self.base > 0 || count == 2) else {
+  let mode = word(bytes, 24)
+  let absent = (mode & 65536) != 0
+  let count = if absent { mode - 65536 } else { mode }
+  let first = self.base == 0
+  let removing = absent && !first && self.chart is Some(_)
+  guard (if absent {
+    count == 1 || (count == 0 && removing)
+  } else {
+    (first && count == 2) ||
+    (!first && self.chart is Some(_) && (count == 1 || count == 2))
+  }) else {
     return false
   }
   let updates : Array[SurfaceUpdate] = []
@@ -271,10 +283,12 @@ fn Memory::apply_chart(
       w <= 16384 &&
       h >= 1 &&
       h <= 10240 &&
+      (!absent || u.slot == 3) &&
       (count == 1 || u.slot == i + 2) &&
       (i == 0 || (u.page == updates[0].page && scale == updates[0].scale)) &&
       (
         count == 2 ||
+        (absent && u.damage == [chart_viewport]) ||
         (
           self.chart_scale == scale &&
           self.views[1].rect == u.page &&
@@ -285,6 +299,7 @@ fn Memory::apply_chart(
     }
     let old = if u.slot == 2 { self.chart } else { self.board }
     if old is None ||
+      self.views[1].rect != u.page ||
       self.chart_scale != scale ||
       self.views[u.slot].rect != u.rect {
       guard u.damage == [chart_viewport] else { return false }
@@ -293,11 +308,20 @@ fn Memory::apply_chart(
     offset = end
   }
   guard offset == bytes.length() && accept() else { return false }
+  if removing {
+    self.chart = None
+    self.order = [3]
+    self.views.remove(2)
+  }
+  if count == 0 {
+    self.base += 1
+    return true
+  }
   let page = updates[0].page
   self.chart_range = (page.height() - self.app.height).max(0)
   self.offset = Some(self.offset.unwrap_or(0).min(self.chart_range))
   if self.base == 0 {
-    self.order = [2, 3]
+    self.order = if absent { [3] } else { [2, 3] }
     self.views[1] = { parent: 0, rect: page, text: None, tinted: false, }
   }
   self.views[1].rect = page

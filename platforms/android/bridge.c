@@ -125,7 +125,7 @@ static int apply_canvas(void *context, const CanvasBatch *b) {
     // Fixed slots allow a board-only or a chart-only update without an
     // empty display list ever reaching the sibling's presentation code.
     jdoubleArray frames[2] = {NULL, NULL};
-    jint counts[2] = {0, 0};
+    jint counts[2] = {b->board_only ? -1 : 0, 0};
     jboolean ok = 0;
     for (int i = 0; i < b->count; ++i) {
         int slot = b->items[i].tag-CANVAS_CHART;

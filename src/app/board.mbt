@@ -61,20 +61,57 @@ fn Board::action(self : Board, kind : Int32) -> Bool {
         self.boxes[tool] = board_initial[tool]
       }
     }
-    8 =>
-      if self.order.last() is Some(tool) {
-        // A pending erase must not retarget a captured move.
-        for id, _ in self.pointers {
-          if self.router.captured_node(id) == Some(self.nodes[tool]) {
-            return false
-          }
-        }
-        ignore(self.order.pop())
-      }
+    8 => if self.order.last() is Some(tool) { return self.erase(tool) }
     9 => self.lost = true
     _ => return false
   }
   true
+}
+
+///|
+fn Board::erase(self : Board, tool : Int32) -> Bool {
+  // A pending erase must not retarget a captured move.
+  for id, _ in self.pointers {
+    if self.router.captured_node(id) == Some(self.nodes[tool]) {
+      return false
+    }
+  }
+  guard self.order.search(tool) is Some(i) else { return false }
+  ignore(self.order.remove(i))
+  true
+}
+
+///|
+fn Board::adjust(
+  self : Board,
+  i : Int32,
+  kind : Int32,
+  x : Double,
+  y : Double,
+) -> Bool {
+  guard (i == 1 || i == 2) &&
+    self.order.contains(i) &&
+    self.scene.visible(self.nodes[i]) == Some(true) else {
+    return false
+  }
+  if kind == 11 {
+    return x == 0 && y == 0 && self.erase(i)
+  }
+  guard (x.abs() == 8 && y == 0) || (x == 0 && y.abs() == 8) else {
+    return false
+  }
+  self.place(i, self.boxes[i].x() + x, self.boxes[i].y() + y)
+  true
+}
+
+///|
+fn Board::place(self : Board, i : Int32, x : Double, y : Double) -> Unit {
+  self.boxes[i] = @locus.Rect::new(
+    x.round().max(0).min(208),
+    y.round().max(0).min(112),
+    48,
+    48,
+  )
 }
 
 ///|
@@ -141,20 +178,10 @@ fn Board::route(
         self.nodes.search(node) is Some(i) &&
         self.order.contains(i) {
         let offset = self.offsets[id]
-        self.boxes[i] = @locus.Rect::new(
-          (pos.x() - offset.x()).round().max(0).min(208),
-          (pos.y() - offset.y()).round().max(0).min(112),
-          48,
-          48,
-        )
+        self.place(i, pos.x() - offset.x(), pos.y() - offset.y())
       }
     Up | Cancel => {
-      ignore(router.release_pointer_capture(id))
-      ignore(router.pointer_leave_viewport(scene, id))
-      guard router.last_world_pos(id) is None && router.remove_pointer(id) else {
-        return -1
-      }
-      self.pointers.remove(id)
+      guard finish_contact(router, scene, id, self.pointers) else { return -1 }
       self.offsets.remove(id)
     }
     _ => ()

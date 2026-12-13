@@ -98,6 +98,7 @@ __attribute__((visibility("default")))
 @property(nonatomic, readonly) UIStackView *boardTools;
 - (int)boardInput:(CanvasInput)kind generation:(uint32_t)generation pointer:(int)pointer x:(double)x y:(double)y;
 - (BOOL)loseBoard;
+- (void)announceCanvasElement:(UIAccessibilityElement *)element;
 - (CGFloat)displayScale;
 - (void)updateViewport;
 - (BOOL)applyCanvas:(const CanvasBatch *)batch;

@@ -120,6 +120,7 @@ int basis_commit(void *context, const uint8_t *bytes, int32_t length) {
         if (!canvas_decode(running, bytes, length, &batch)) return 0;
         submitted = 1;
         if (!running->apply_canvas(context, &batch)) return 0;
+        if (batch.board_only) running->canvases.frame[0] = (CanvasRect){0};
         for (int i = 0; i < batch.count; ++i) {
             const CanvasSurface *surface = &batch.items[i];
             CanvasGeometry *g = &running->canvases;

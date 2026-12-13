@@ -973,7 +973,7 @@ static int applyCanvas(void *context, const CanvasBatch *batch) {
 }
 
 - (BOOL)applyCanvas:(const CanvasBatch *)batch {
-    Chart *chart = _chart ?: [[Chart alloc] initWithController:self tag:CANVAS_CHART];
+    Chart *chart = batch->board_only ? nil : (_chart ?: [[Chart alloc] initWithController:self tag:CANVAS_CHART]);
     Chart *board = _board ?: [[Chart alloc] initWithController:self tag:CANVAS_BOARD];
     // Layer contents remain the last confirmed images until all allocations
     // succeed. An abandoned working bitmap is rebuilt on the full retry.
@@ -990,7 +990,12 @@ static int applyCanvas(void *context, const CanvasBatch *batch) {
         const CanvasSurface *b = &batch->items[i];
         [(b->tag == CANVAS_CHART ? chart : board) publish:b];
     }
-    if (!_chart) {
+    if (batch->board_only && _chart) {
+        [_chart detach];
+        _chart = nil;
+        _chartPage.accessibilityElements = @[_board, _boardTools];
+    }
+    if (!_chartPage) {
         _chartPage = [[UIScrollView alloc] initWithFrame:self.view.bounds];
         _chartPage.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
         _chartPage.delaysContentTouches = NO;
@@ -1007,11 +1012,13 @@ static int applyCanvas(void *context, const CanvasBatch *batch) {
             [tool addTarget:self action:@selector(boardAction:) forControlEvents:UIControlEventTouchUpInside];
             [_boardTools addArrangedSubview:tool];
         }
-        [_chartPage addSubview:chart];
+        if (chart) [_chartPage addSubview:chart];
         [_chartPage addSubview:_boardTools];
         [_chartPage addSubview:board];
+        _chartPage.accessibilityElements = chart ? @[chart, board, _boardTools] : @[board, _boardTools];
         [self.view addSubview:_chartPage];
     }
+    if (!batch->count) return YES;
     CGRect r = board.frame;
     _boardTools.frame = CGRectMake(r.origin.x, r.origin.y - 68, r.size.width, 48);
     CGSize page = CGSizeMake(batch->items[0].content_width, batch->items[0].content_height);
@@ -1029,6 +1036,10 @@ static int applyCanvas(void *context, const CanvasBatch *batch) {
     int flags = canvas_input(&_host, generation, CANVAS_BOARD, pointer, kind, x, y);
     if (flags >= 0 && (flags & CANVAS_CONSUMED)) [self schedule];
     return flags;
+}
+
+- (void)announceCanvasElement:(UIAccessibilityElement *)element {
+    UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, element);
 }
 
 - (BOOL)loseBoard {
@@ -1079,6 +1090,8 @@ static int applyCanvas(void *context, const CanvasBatch *batch) {
     _board = nil;
     [_chart detach];
     _chart = nil;
+    _chartPage.scrollEnabled = YES;
+    _chartPage.accessibilityElements = nil;
     [_chartPage removeFromSuperview];
     _chartPage = nil;
     [_editors detach];
@@ -1204,10 +1217,17 @@ static int applyCanvas(void *context, const CanvasBatch *batch) {
     _pending = nil;
     _flushing = YES;
     uint32_t baseline = _host.base;
+    BOOL hadChart = _chart != nil;
     BOOL accepted = (!_editors || [_editors synchronize]) && basis_tick(&_host);
     _flushing = NO;
-    if (_chart && _host.base != baseline)
-        _chart.accessibilityValue = [@([self stat:CANVAS_VALUE]) stringValue];
+    if (_chartPage && _host.base != baseline) {
+        [_chart refreshElements];
+        [_board refreshElements];
+        if (hadChart && !_chart) {
+            _chartPage.scrollEnabled = [self stat:CANVAS_CAPTURES] == 0;
+            [_board focusOperations];
+        }
+    }
     [self updateAppearance];
     [self collect];
 #if BASIS_ARTICLE

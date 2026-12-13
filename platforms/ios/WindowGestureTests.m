@@ -9,25 +9,43 @@
     self.continueAfterFailure = NO;
     XCUIApplication *app = [XCUIApplication new];
     [app launch];
-    XCUIElement *chart = app.otherElements[@"chart"];
+    XCUIElement *chart = [app descendantsMatchingType:XCUIElementTypeAny][@"P"];
     XCTAssertTrue([chart waitForExistenceWithTimeout:10]);
     XCTAssertEqualObjects(chart.value, @"80");
-    CGFloat top = chart.frame.origin.y;
-    XCUICoordinate *p = [chart coordinateWithNormalizedOffset:CGVectorMake(.25, .5)];
+    XCUIElement *q = [app descendantsMatchingType:XCUIElementTypeAny][@"Q"];
+    XCTAssertTrue(q.exists);
+    XCTAssertEqualObjects(chart.label, @"标记 P");
+    XCTAssertEqualObjects(q.label, @"标记 Q");
+    CGFloat top = q.frame.origin.y;
+    XCUICoordinate *p = [chart coordinateWithNormalizedOffset:CGVectorMake(.5, .5)];
     [p pressForDuration:.05 thenDragToCoordinate:[p coordinateWithOffset:CGVectorMake(0, 52)]];
     XCTAssertGreaterThan([chart.value intValue], 96);
-    XCTAssertEqualWithAccuracy(chart.frame.origin.y, top, .5);
+    XCTAssertEqualWithAccuracy(q.frame.origin.y, top, .5);
     // Drag upward from the new marker, where the page itself could scroll.
     CGFloat marker = [chart.value doubleValue];
-    p = [chart coordinateWithNormalizedOffset:CGVectorMake(.25, marker / 160.)];
+    p = [chart coordinateWithNormalizedOffset:CGVectorMake(.5, .5)];
     [p pressForDuration:.05 thenDragToCoordinate:[p coordinateWithOffset:CGVectorMake(0, -60)]];
     XCTAssertLessThan([chart.value doubleValue], marker - 32);
-    XCTAssertEqualWithAccuracy(chart.frame.origin.y, top, .5);
+    XCTAssertEqualWithAccuracy(q.frame.origin.y, top, .5);
     XCUIElement *page = app.scrollViews[@"chartPage"];
-    [page swipeUp];
-    XCTAssertLessThan(chart.frame.origin.y, top - 16);
+    // Start the scroll on the blank region of the chart itself.
+    XCUICoordinate *blank = [[q coordinateWithNormalizedOffset:CGVectorMake(.5,.5)]
+                            coordinateWithOffset:CGVectorMake(-64,64)];
+    [blank pressForDuration:.05 thenDragToCoordinate:[blank coordinateWithOffset:CGVectorMake(0,-120)]];
+
+    XCTAssertLessThan(q.frame.origin.y, top - 16);
     [page swipeDown];
-    XCTAssertEqualWithAccuracy(chart.frame.origin.y, top, .5);
+    XCTAssertEqualWithAccuracy(q.frame.origin.y, top, .5);
+    [app.buttons[@"红块"] tap];
+    XCUIElementQuery *all = [app descendantsMatchingType:XCUIElementTypeAny];
+    XCTAssertTrue([all[@"R"] waitForExistenceWithTimeout:3]);
+    NSMutableArray *order = [NSMutableArray array];
+    for (XCUIElement *item in all.allElementsBoundByAccessibilityElement)
+        if ([@[@"P",@"Q",@"B",@"R"] containsObject:item.identifier]) [order addObject:item.identifier];
+    XCTAssertEqualObjects(order,(@[@"P",@"Q",@"B",@"R"]));
+    [app.buttons[@"撤销"] tap];
+    XCTAssertTrue([all[@"R"] waitForNonExistenceWithTimeout:3]);
+    XCTAssertTrue(all[@"B"].exists);
     [app terminate];
 }
 #elif BASIS_ARTICLE

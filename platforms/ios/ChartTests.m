@@ -21,9 +21,14 @@
 @property(nonatomic) BOOL doubled;
 @property(nonatomic, copy) NSString *boardDamage;
 @property(nonatomic, strong) Chart *overlap;
+@property(nonatomic, weak) UIAccessibilityElement *focus;
 @end
 
 @implementation ChartReplay
+- (void)announceCanvasElement:(UIAccessibilityElement *)element {
+    self.focus = element;
+    [super announceCanvasElement:element];
+}
 - (int)chartInput:(CanvasInput)kind generation:(uint32_t)generation pointer:(int)pointer x:(double)x y:(double)y {
     self.kind = kind;
     self.identity = pointer;
@@ -72,6 +77,10 @@
 // Reconstruct the whole scene from the frozen business state, independently
 // of display-list selection, damage, channel conversion and backing storage.
 - (void)checkImage:(Chart *)chart value:(int)y scale:(int)s {
+    [self checkImage:chart value:y other:80 scale:s];
+}
+
+- (void)checkImage:(Chart *)chart value:(int)y other:(int)q scale:(int)s {
     CGImageRef image = (__bridge CGImageRef)chart.layer.contents;
     XCTAssertNotEqual(image, NULL);
     XCTAssertEqual(CGImageGetWidth(image), 256*s);
@@ -87,13 +96,210 @@
     CGContextFillRect(cold, CGRectMake(0, 0, 256, 160));
     CGContextSetRGBFillColor(cold, 147/255., 171/255., 201/255., 1);
     CGContextFillRect(cold, CGRectMake(62, 8, 4, 144));
+    CGContextFillRect(cold, CGRectMake(190, 8, 4, 144));
     CGContextSetRGBFillColor(cold, 23/255., 104/255., 234/255., 1);
     CGContextFillRect(cold, CGRectMake(52, 160-y-12, 24, 24));
+    CGContextFillRect(cold, CGRectMake(180, 160-q-12, 24, 24));
     CGContextRelease(cold);
     NSData *actual = CFBridgingRelease(CGDataProviderCopyData(CGImageGetDataProvider(image)));
     XCTAssertTrue([reference isEqualToData:actual], @"full pixel comparison at %d", y);
     const uint8_t *point = (const uint8_t *)actual.bytes + 4*(y*s*256*s + 64*s);
     XCTAssertEqual(memcmp(point, (uint8_t[]){23,104,234,255}, 4), 0);
+}
+
+- (void)testInteraction {
+    self.continueAfterFailure = NO;
+    UIWindow *window = awaitWindow(self);
+    for (int run = 1; run <= 6; ++run) @autoreleasepool {
+        ChartReplay *h = [ChartReplay new];
+        h.view.frame = window.bounds;
+        [h beginAppearanceTransition:YES animated:NO];
+        [window addSubview:h.view];
+        [h endAppearanceTransition];
+        [h.view layoutIfNeeded];
+        Chart *chart = h.chart, *board = h.board;
+        UIScrollView *page = h.chartPage;
+        int s = (int)h.displayScale, step = 0;
+        LocationToken *first = [LocationToken new], *second = [LocationToken new];
+        first.root = second.root = h.view;
+        UIAccessibilityElement *red = nil, *operations = board.accessibilityElements.firstObject;
+        UIAccessibilityElement *p = chart.accessibilityElements.firstObject;
+        int firstID = 0, secondID = 0;
+        BOOL active = NO;
+        for (int i = 0; i < sizeof(canvas_e3)/sizeof(*canvas_e3); ++i) {
+            const int *row = canvas_e3[i];
+            int code = row[0], pid = row[1], x = row[2], y = row[3];
+            if (code < 0 && code != -32) active = code == -run;
+            if (!active) continue;
+            if (code == -32) [page setContentOffset:CGPointMake(0, y) animated:NO];
+            if (code > 0) {
+                Chart *target = code >= 100 ? board : chart;
+                CanvasInput kind = (CanvasInput)(code%100);
+                h.response = -1;
+                if (kind <= CANVAS_CANCEL) {
+                    LocationToken *token = pid == 7 ? first : second;
+                    NSSet *contact = [NSSet setWithObject:token];
+                    if (target.superview) {
+                        token.point = [target convertPoint:CGPointMake(x,y) toView:h.view];
+                        if (kind == CANVAS_DOWN) XCTAssertEqual([h.view hitTest:token.point withEvent:nil],target);
+                    }
+                    if (kind == CANVAS_DOWN) [target touchesBegan:contact withEvent:nil];
+                    if (kind == CANVAS_MOVE) [target touchesMoved:contact withEvent:nil];
+                    if (kind == CANVAS_UP) [target touchesEnded:contact withEvent:nil];
+                    if (kind == CANVAS_CANCEL) [target touchesCancelled:contact withEvent:nil];
+                    if (target.superview) {
+                        int *identity = pid == 7 ? &firstID : &secondID;
+                        if (kind == CANVAS_DOWN) *identity = h.identity;
+                        XCTAssertEqual(*identity, h.identity);
+                        XCTAssertEqual(h.kind, kind);
+                    }
+                } else if (kind == CANVAS_REMOVE_CHART) {
+                    [h chartInput:kind generation:h.generation pointer:0 x:0 y:0];
+                } else if (run == 5) {
+                    UIButton *tool = (UIButton *)h.boardTools.arrangedSubviews[kind-CANVAS_GREY];
+                    [tool sendActionsForControlEvents:UIControlEventTouchUpInside];
+                } else if (target == chart) {
+                    [p accessibilityDecrement];
+                } else if (kind == CANVAS_RED) {
+                    XCTAssertTrue([operations accessibilityActivate]);
+                } else {
+                    UIAccessibilityCustomAction *action = red.accessibilityCustomActions[kind == CANVAS_ERASE ? 4 : 0];
+                    XCTAssertTrue(action.actionHandler(action));
+                }
+                XCTAssertEqual(chart.contacts + board.contacts, (NSUInteger)[h stat:CANVAS_POINTERS]);
+                XCTAssertEqual(page.scrollEnabled, [h stat:CANVAS_CAPTURES] == 0);
+                NSLog(@"ChartE3 input %d %d %d %d %d %d %d %d %d %d %d %d %d",
+                      run,step,code,pid,h.response,[h stat:CANVAS_POINTERS],[h stat:CANVAS_CAPTURES],
+                      [h stat:CANVAS_CALLS],[h stat:CANVAS_STOPS],[h stat:CANVAS_UPS],
+                      [h stat:CANVAS_CANCELS],[h stat:CANVAS_LEAVES],!page.panGestureRecognizer.enabled);
+            }
+            if (!row[4]) continue;
+            if (step) XCTAssertTrue([h flush]);
+            [h.view layoutIfNeeded];
+            XCTAssertTrue(h.calls <= 1 && !h.measured && !h.paragraphCount);
+            XCTAssertEqual(board, h.board);
+            XCTAssertEqual(page, h.chartPage);
+            XCTAssertEqual(page.scrollEnabled, [h stat:CANVAS_CAPTURES] == 0);
+            BOOL removed = run == 4 && step >= 4;
+            XCTAssertEqualObjects(page.accessibilityElements, removed ? (@[board,h.boardTools]) :
+                                  (@[chart,board,h.boardTools]));
+            if (removed) {
+                XCTAssertEqual(h.focus,operations);
+                XCTAssertNil(h.chart);
+                XCTAssertNil(chart.superview);
+                XCTAssertFalse(chart.contacts || chart.hasBacking || chart.accessibilityElements.count);
+                XCTAssertFalse(p.isAccessibilityElement);
+            } else {
+                XCTAssertEqual(h.chart,chart);
+                XCTAssertEqual(p,chart.accessibilityElements.firstObject);
+                XCTAssertEqualObjects([chart.accessibilityElements valueForKey:@"accessibilityLabel"],
+                                      (@[@"标记 P",@"标记 Q"]));
+                XCTAssertFalse(chart.isAccessibilityElement);
+                [self checkImage:chart value:[h stat:CANVAS_VALUE] other:[h stat:CANVAS_Q] scale:s];
+                for (int k=0; k<2; k++) {
+                    UIAccessibilityElement *item = chart.accessibilityElements[k];
+                    XCTAssertTrue(item.isAccessibilityElement);
+                    XCTAssertTrue(item.accessibilityTraits & UIAccessibilityTraitAdjustable);
+                    int value = [h stat:k ? CANVAS_Q : CANVAS_VALUE];
+                    XCTAssertEqualObjects(item.accessibilityValue,[@(value) stringValue]);
+                    XCTAssertTrue(CGRectEqualToRect(item.accessibilityFrameInContainerSpace,
+                                                   CGRectMake(k ? 180 : 52,value-12,24,24)));
+                }
+            }
+            BOOL hasRed = run >= 5 && (step == 2 || step == 3);
+            [self checkBoard:board step:hasRed ? step+10 : 0 scale:s];
+            XCTAssertFalse(board.isAccessibilityElement);
+            XCTAssertEqual(board.accessibilityElements.count,hasRed ? 2u : 1u);
+            XCTAssertEqual(board.accessibilityElements.firstObject,operations);
+            XCTAssertTrue(operations.isAccessibilityElement && (operations.accessibilityTraits & UIAccessibilityTraitButton));
+            XCTAssertEqualObjects(operations.accessibilityLabel,@"白板操作区");
+            if (hasRed) {
+                if (!red) red = board.accessibilityElements.lastObject;
+                XCTAssertEqual(red,board.accessibilityElements.lastObject);
+                XCTAssertTrue(red.isAccessibilityElement);
+                XCTAssertEqualObjects(red.accessibilityLabel,@"红色方块");
+                XCTAssertEqualObjects([red.accessibilityCustomActions valueForKey:@"name"],
+                    (@[@"向右移动",@"向左移动",@"向上移动",@"向下移动",@"删除"]));
+                XCTAssertTrue(CGRectEqualToRect(red.accessibilityFrameInContainerSpace,
+                                               CGRectMake(step == 2 ? 40 : 48,48,48,48)));
+            } else if (red) {
+                XCTAssertEqual(h.focus,operations);
+                XCTAssertFalse(red.isAccessibilityElement);
+                UIAccessibilityCustomAction *action = red.accessibilityCustomActions.firstObject;
+                XCTAssertFalse(action.actionHandler(action));
+                XCTAssertFalse(h.scheduled);
+            }
+            NSMutableArray *stats = [NSMutableArray array], *order = [NSMutableArray array];
+            for (int f = 0; f < CANVAS_STAT_COUNT; ++f) [stats addObject:@([h stat:f])];
+            for (UIView *view in page.accessibilityElements)
+                if ([view isKindOfClass:Chart.class])
+                    [order addObjectsFromArray:[view.accessibilityElements valueForKey:@"accessibilityIdentifier"]];
+            NSLog(@"ChartE3 frame %d %d %d %lu %.0f %@ %d %lu %lu %d %@",run,step,h.calls,
+                  (unsigned long)h.commits,page.contentOffset.y,[stats componentsJoinedByString:@","],
+                  256*160*s*s*(removed ? 1 : 2),(unsigned long)(chart.measures+board.measures),
+                  (unsigned long)(chart.layouts+board.layouts),!page.panGestureRecognizer.enabled,
+                  [order componentsJoinedByString:@""]);
+            step++;
+            h.calls = 0;
+        }
+        if (run >= 4) {
+            XCTAssertTrue([operations accessibilityActivate]);
+            XCTAssertTrue([h flush]);
+            [self checkBoard:board step:12 scale:s];
+            XCTAssertNotEqual(red,board.accessibilityElements.lastObject);
+            if (red) {
+                UIAccessibilityCustomAction *stale = red.accessibilityCustomActions.firstObject;
+                XCTAssertFalse(stale.actionHandler(stale));
+            }
+        }
+        if (run == 6) {
+            UIAccessibilityElement *q = chart.accessibilityElements.lastObject;
+            [p accessibilityIncrement];
+            [q accessibilityIncrement];
+            UIButton *blue = (UIButton *)h.boardTools.arrangedSubviews[2];
+            [blue sendActionsForControlEvents:UIControlEventTouchUpInside];
+            h.refuse = YES;
+            XCTAssertFalse([h flush]);
+            XCTAssertEqualObjects(q.accessibilityValue,@"80");
+            XCTAssertEqual(board.accessibilityElements.count,2u);
+            h.refuse = NO;
+            XCTAssertTrue([h flush]);
+            [self checkImage:chart value:80 other:96 scale:s];
+            XCTAssertEqualObjects(q.accessibilityValue,@"96");
+            [q accessibilityDecrement];
+            UIAccessibilityElement *blueItem = board.accessibilityElements.lastObject;
+            XCTAssertEqualObjects(blueItem.accessibilityLabel,@"蓝色方块");
+            for (UIAccessibilityElement *item in @[blueItem,board.accessibilityElements[1]]) {
+                XCTAssertEqual(item.accessibilityCustomActions.count,5u);
+                for (UIAccessibilityCustomAction *action in item.accessibilityCustomActions) {
+                    CGRect start = item.accessibilityFrameInContainerSpace;
+                    h.focus = nil;
+                    XCTAssertTrue(action.actionHandler(action));
+                    XCTAssertTrue([h flush]);
+                    if ([action.name isEqual:@"删除"]) {
+                        XCTAssertFalse(item.isAccessibilityElement);
+                        XCTAssertEqual(h.focus,operations);
+                    } else {
+                        int dx = [action.name isEqual:@"向右移动"] ? 8 : [action.name isEqual:@"向左移动"] ? -8 : 0;
+                        int dy = [action.name isEqual:@"向下移动"] ? 8 : [action.name isEqual:@"向上移动"] ? -8 : 0;
+                        XCTAssertEqual(abs(dx)+abs(dy),8);
+                        XCTAssertTrue(CGRectEqualToRect(item.accessibilityFrameInContainerSpace,
+                                                       CGRectOffset(start,dx,dy)));
+                    }
+                }
+            }
+            [self checkImage:chart value:80 scale:s];
+            [self checkBoard:board step:0 scale:s];
+        }
+        [h.overlap detach];
+        XCTAssertTrue([h close], @"clean E3 exit");
+        XCTAssertFalse(h.scheduled || chart.hasBacking || board.hasBacking || h.generation || h.paragraphCount);
+        XCTAssertFalse(chart.contacts || board.contacts || chart.accessibilityElements.count || board.accessibilityElements.count);
+        XCTAssertFalse([operations accessibilityActivate]);
+        XCTAssertNil(page.superview);
+        [h.view removeFromSuperview];
+        NSLog(@"ChartE3 exit %d %d clean=1",run,step);
+    }
 }
 
 - (void)testChartJourney {
@@ -172,7 +378,7 @@
         CGContextRelease(sample);
         XCTAssertEqual(memcmp(center, (uint8_t[]){23,104,234,255}, 4), 0);
         NSMutableArray *stats = [NSMutableArray array];
-        for (int f = 0; f < CANVAS_STAT_COUNT; f++) [stats addObject:@([h stat:f])];
+        for (int f = 0; f < CANVAS_Q; f++) [stats addObject:@([h stat:f])];
         CanvasRect d = h.damage;
         NSLog(@"ChartE1 frame %d %d %lu %d %.0f %.0f %ld %@ %lu %lu %lu %.0f,%.0f,%.0f,%.0f %zu",
               step, h.calls, (unsigned long)h.commits, shown, page.contentOffset.y*s, screen.y*s,
@@ -211,7 +417,7 @@
         CGContextSetRGBFillColor(cold, 128/255., 128/255., 128/255., 1);
         CGContextFillRect(cold, CGRectMake(8, 16, 240, 128));
     }
-    if ((step >= 2 && step < 9) || step == 12) {
+    if ((step >= 2 && step < 9) || step == 12 || step == 13) {
         CGContextSetRGBFillColor(cold, 1, 0, 0, 128/255.);
         CGContextFillRect(cold, CGRectMake(step < 4 || step == 12 ? 40 : 48, 64, 48, 48));
     }
@@ -301,7 +507,7 @@
         [self checkBoard:board step:step scale:s];
         [self checkBoard:h.overlap step:step scale:s];
         NSMutableArray *stats = [NSMutableArray array];
-        for (int f = 0; f < CANVAS_STAT_COUNT; f++) [stats addObject:@([h stat:f])];
+        for (int f = 0; f < CANVAS_Q; f++) [stats addObject:@([h stat:f])];
         NSLog(@"ChartE2 frame %d %d %lu %ld %@ %d %lu %lu %lu %lu %@",
               step,h.calls,(unsigned long)h.commits,(long)h.measured,[stats componentsJoinedByString:@","],
               256*160*s*s,(unsigned long)chart.presentations,(unsigned long)board.presentations,

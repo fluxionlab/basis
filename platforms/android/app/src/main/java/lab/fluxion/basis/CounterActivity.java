@@ -335,11 +335,21 @@ public final class CounterActivity extends Activity {
             pending = false;
             flushing = true;
             boolean accepted;
+            int before = commits;
+            boolean hadChart = chart != null;
             try {
                 accepted = (editors == null || editors.synchronize()) && tick(generation);
             } finally {
                 flushing = false;
                 collect();
+            }
+            if (accepted && chartPage != null && commits != before) {
+                if (chart != null) chart.refreshElements();
+                board.refreshElements();
+                if (hadChart && chart == null) {
+                    board.getParent().requestDisallowInterceptTouchEvent(stat(generation,19) > 0);
+                    board.focusOperations();
+                }
             }
             if (accepted && toolbar != null) {
                 appearance(configuration());
@@ -489,6 +499,14 @@ public final class CounterActivity extends Activity {
             return true;
         }
 
+        void didRoute(Chart target, int pointer, int kind) {}
+
+        int canvasAction(int tag, int key, int kind, int x, int y) {
+            int result = chartInput(generation,tag,key,kind,x,y);
+            if (result >= 0) schedule();
+            return result;
+        }
+
         int boardAction(int kind) {
             if (board == null) return -1;
             int result = chartInput(generation, Chart.BOARD, 0, kind, 0, 0);
@@ -501,23 +519,29 @@ public final class CounterActivity extends Activity {
 
         @Override boolean applyCanvas(int tag, int count, double[] frame,
                                       int boardTag, int boardCount, double[] sheet) {
+            boolean boardOnly = count == -1;
             if (tag != Chart.CHART || boardTag != Chart.BOARD ||
-                    (frame == null) != (count == 0) || (sheet == null) != (boardCount == 0)
-                    || (frame == null && sheet == null) || (chart == null && (frame == null || sheet == null)))
-                return false;
-            Chart next = chart == null ? new Chart(this, tag) : chart;
+                    (frame == null) != (count <= 0) || count < -1 || (sheet == null) != (boardCount == 0)
+                    || (frame == null && sheet == null && (!boardOnly || chart == null))
+                    || (chartPage == null && (sheet == null || (frame == null && !boardOnly)))
+                    || (chartPage != null && chart == null && !boardOnly)) return false;
+            Chart next = boardOnly ? null : chart == null ? new Chart(this, tag) : chart;
             Chart paper = board == null ? new Chart(this, boardTag) : board;
             if ((frame != null && !next.accepts(tag, count, frame))
                     || (sheet != null && !paper.accepts(boardTag, boardCount, sheet))) return false;
             if (frame != null) next.present(count, frame);
             if (sheet != null) paper.present(boardCount, sheet);
-            if (chart == null) {
+            if (chart != null && boardOnly) {
+                chart.detach();
+                chart = null;
+            }
+            if (chartPage == null) {
                 chartPage = new Chart.Page(screen.getContext());
                 chart = next;
                 board = paper;
                 boardTools = Chart.tools(this);
                 FrameLayout content = (FrameLayout)chartPage.getChildAt(0);
-                content.addView(chart);
+                if (chart != null) content.addView(chart);
                 content.addView(boardTools);
                 content.addView(board);
                 screen.addView(chartPage);
@@ -532,8 +556,10 @@ public final class CounterActivity extends Activity {
                 boardTools.setLayoutParams(tools);
             }
             View content = chartPage.getChildAt(0);
-            int height = Bounds.extent((frame == null ? sheet : frame)[1], scale);
-            if (content.getMinimumHeight() != height) content.setMinimumHeight(height);
+            if (frame != null || sheet != null) {
+                int height = Bounds.extent((frame == null ? sheet : frame)[1], scale);
+                if (content.getMinimumHeight() != height) content.setMinimumHeight(height);
+            }
             commits++;
             return true;
         }
@@ -838,12 +864,13 @@ public final class CounterActivity extends Activity {
             removeDetail();
             if (toolbar != null) toolbar.detach(this);
             toolbar = null;
-            if (chart != null) {
+            if (chartPage != null) {
+                chartPage.requestDisallowInterceptTouchEvent(false);
                 Chart.detachTools(boardTools);
                 boardTools = null;
                 board.detach();
                 board = null;
-                chart.detach();
+                if (chart != null) chart.detach();
                 screen.removeView(chartPage);
                 chart = null;
                 chartPage = null;

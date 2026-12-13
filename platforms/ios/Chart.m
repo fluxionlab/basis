@@ -1,5 +1,57 @@
 #import "Counter.h"
 
+@interface ChartElement : UIAccessibilityElement
+@property(nonatomic, weak) CounterController *controller;
+@property(nonatomic) int tag, item;
+@property(nonatomic) uint32_t generation;
+@end
+
+@implementation ChartElement
+
+- (BOOL)apply:(CanvasInput)kind x:(int)x y:(int)y {
+    Chart *owner = self.accessibilityContainer;
+    CounterController *host = self.controller;
+    if (!host || ![owner.accessibilityElements containsObject:self]) return NO;
+    int flags = self.tag == CANVAS_CHART ?
+        [host chartInput:kind generation:self.generation pointer:self.item x:x y:y] :
+        [host boardInput:kind generation:self.generation pointer:self.item x:x y:y];
+    return flags == CANVAS_CONSUMED;
+}
+
+- (void)accessibilityIncrement {
+    if (self.tag == CANVAS_CHART) [self apply:CANVAS_ADJUST x:0 y:16];
+}
+- (void)accessibilityDecrement {
+    if (self.tag == CANVAS_CHART) [self apply:CANVAS_ADJUST x:0 y:-16];
+}
+- (BOOL)accessibilityActivate {
+    return self.tag == CANVAS_BOARD && !self.item && [self apply:CANVAS_RED x:0 y:0];
+}
+@end
+
+// Keep element identity while moving it. An old accessibility reference
+// cannot act on a later insertion of the same tool.
+static NSArray *shapeActions(ChartElement *element) {
+    __weak ChartElement *item = element;
+    return @[
+        [[UIAccessibilityCustomAction alloc] initWithName:@"向右移动" actionHandler:^BOOL(UIAccessibilityCustomAction *a) {
+            return [item apply:CANVAS_ADJUST x:8 y:0];
+        }],
+        [[UIAccessibilityCustomAction alloc] initWithName:@"向左移动" actionHandler:^BOOL(UIAccessibilityCustomAction *a) {
+            return [item apply:CANVAS_ADJUST x:-8 y:0];
+        }],
+        [[UIAccessibilityCustomAction alloc] initWithName:@"向上移动" actionHandler:^BOOL(UIAccessibilityCustomAction *a) {
+            return [item apply:CANVAS_ADJUST x:0 y:-8];
+        }],
+        [[UIAccessibilityCustomAction alloc] initWithName:@"向下移动" actionHandler:^BOOL(UIAccessibilityCustomAction *a) {
+            return [item apply:CANVAS_ADJUST x:0 y:8];
+        }],
+        [[UIAccessibilityCustomAction alloc] initWithName:@"删除" actionHandler:^BOOL(UIAccessibilityCustomAction *a) {
+            return [item apply:CANVAS_ERASE x:0 y:0];
+        }]
+    ];
+}
+
 @implementation Chart {
     __weak CounterController *_controller;
     uint32_t _generation;
@@ -17,7 +69,7 @@
         _generation = controller.generation;
         _contactsByTouch = NSMapTable.weakToStrongObjectsMapTable;
         self.multipleTouchEnabled = YES;
-        self.isAccessibilityElement = YES;
+        self.isAccessibilityElement = NO;
         self.accessibilityIdentifier = tag == CANVAS_CHART ? @"chart" : @"board";
         self.accessibilityLabel = tag == CANVAS_CHART ? @"图表" : @"白板";
         if (tag == CANVAS_BOARD) {
@@ -26,6 +78,75 @@
         }
     }
     return self;
+}
+
+- (void)refreshElements {
+    CounterController *host = _controller;
+    if (!host || host.generation != _generation) return;
+    NSMutableArray *elements = [NSMutableArray array];
+    for (int key = _tag == CANVAS_CHART ? 1 : 0; key <= 2; key++) {
+        CGRect frame;
+        NSString *label, *value = nil, *identifier;
+        if (_tag == CANVAS_CHART) {
+            int y = [host stat:key == 1 ? CANVAS_VALUE : CANVAS_Q];
+            frame = CGRectMake(key == 1 ? 52 : 180, y - 12, 24, 24);
+            identifier = key == 1 ? @"P" : @"Q";
+            label = [@"标记 " stringByAppendingString:identifier];
+            value = [@(y) stringValue];
+        } else if (!key) {
+            frame = CGRectMake(0, 0, 256, 40);
+            identifier = @"B";
+            label = @"白板操作区";
+        } else {
+            int field = key == 1 ? CANVAS_RED_X : CANVAS_BLUE_X;
+            int x = [host stat:field];
+            if (x < 0) continue;
+            int y = [host stat:field+1];
+            frame = CGRectMake(x, y, 48, 48);
+            identifier = key == 1 ? @"R" : @"Blue";
+            label = key == 1 ? @"红色方块" : @"蓝色方块";
+            value = [NSString stringWithFormat:@"%d, %d", x, y];
+        }
+        ChartElement *element = nil;
+        for (ChartElement *old in self.accessibilityElements)
+            if (old.item == key) element = old;
+        if (!element) {
+            element = [[ChartElement alloc] initWithAccessibilityContainer:self];
+            element.controller = host;
+            element.generation = _generation;
+            element.tag = _tag;
+            element.item = key;
+            element.accessibilityIdentifier = identifier;
+            element.accessibilityLabel = label;
+            if (_tag == CANVAS_CHART) {
+                element.accessibilityTraits = UIAccessibilityTraitAdjustable;
+            } else if (!key) {
+                element.accessibilityTraits = UIAccessibilityTraitButton;
+                element.accessibilityHint = @"轻点两下添加红块";
+            } else {
+                element.accessibilityCustomActions = shapeActions(element);
+            }
+        }
+        element.accessibilityValue = value;
+        element.accessibilityFrameInContainerSpace = CGRectApplyAffineTransform(frame,
+            CGAffineTransformMakeScale(self.bounds.size.width/256, self.bounds.size.height/160));
+        [elements addObject:element];
+    }
+    if ([elements isEqualToArray:self.accessibilityElements]) return;
+    BOOL removed = NO;
+    for (ChartElement *old in self.accessibilityElements) {
+        if (![elements containsObject:old]) {
+            removed = YES;
+            old.controller = nil;
+            old.isAccessibilityElement = NO;
+        }
+    }
+    self.accessibilityElements = elements;
+    if (removed) [self focusOperations];
+}
+
+- (void)focusOperations {
+    [_controller announceCanvasElement:self.accessibilityElements.firstObject];
 }
 
 - (void)dealloc {
@@ -143,8 +264,13 @@ static CGRect physical(CanvasRect r, double sx, double sy) {
 
 - (void)detach {
     _controller = nil;
+    for (ChartElement *element in self.accessibilityElements) {
+        element.controller = nil;
+        element.isAccessibilityElement = NO;
+    }
+    self.accessibilityElements = @[];
     [_contactsByTouch removeAllObjects];
-    ((UIScrollView *)self.superview).scrollEnabled = YES;
+
     [self removeFromSuperview];
     self.layer.contents = nil;
     [self discardBacking];

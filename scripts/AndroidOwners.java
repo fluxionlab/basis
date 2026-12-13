@@ -13,6 +13,9 @@ class AndroidOwners {
     static final Set<String> seen = new TreeSet<>();
     static final Set<String> windowListeners = new TreeSet<>(), resizeCallers = new TreeSet<>();
     static int bad, captures, fields;
+    static final Set<Integer> pointerActions = new TreeSet<>();
+    static final Set<String> chartEntries = new TreeSet<>();
+    static int semanticActions;
 
     static void check(boolean pass, String detail) {
         if (!pass) {
@@ -78,6 +81,8 @@ class AndroidOwners {
         "ArticleDetail$PredictiveBack.onBackInvoked end",
         "ArticleDetail$PredictiveBack.onBackInvoked onBackInvoked",
         HOST + ".announceNavigation performAccessibilityAction",
+        "Chart.focusOperations performAccessibilityAction",
+        "Chart$Element.performAccessibilityAction performAccessibilityAction",
         HOST + ".hasHaptics isHapticFeedbackEnabled", HOST + ".hasHaptics hasVibrator",
         HOST + ".playFeedback performHapticFeedback",
         "ArticleDetail$SystemBack.register registerOnBackInvokedCallback",
@@ -148,7 +153,10 @@ class AndroidOwners {
             String site = owner + "." + method + " " + call.name;
             System.out.println("navigation " + site);
             check(expected.remove(site), site);
-            if (call.name.equals("performAccessibilityAction")) {
+            if (call.name.equals("performAccessibilityAction") && owner.equals("Chart$Element")) {
+                check(call.getOpcode() == Opcodes.INVOKESPECIAL && call.owner.equals("android/view/View"),
+                        "unknown canvas action fallback");
+            } else if (call.name.equals("performAccessibilityAction")) {
                 check(before(call).getOpcode() == Opcodes.ACONST_NULL
                         && before(before(call)) instanceof IntInsnNode action && action.operand == 64,
                         "expected ACTION_ACCESSIBILITY_FOCUS");
@@ -229,8 +237,21 @@ class AndroidOwners {
                 String owner = c.name.startsWith(APP) ? c.name.substring(APP.length()) : c.name;
                 seen.add(owner);
                 for (FieldNode f : c.fields) field(owner, f);
-                for (MethodNode m : c.methods)
-                    for (AbstractInsnNode insn : m.instructions) instruction(owner, m.name, insn);
+                for (MethodNode m : c.methods) {
+                    boolean chart = owner.equals("Chart") || owner.startsWith("Chart$");
+                    if (chart && (m.name.contains("TouchEvent") || m.name.contains("Accessibility")))
+                        check(chartEntries.add(owner+"."+m.name), "ambiguous chart callback "+m.name);
+                    for (AbstractInsnNode insn : m.instructions) {
+                        instruction(owner, m.name, insn);
+                        if (owner.equals("Chart") && m.name.equals("onTouchEvent")
+                                && insn instanceof TableSwitchInsnNode table) {
+                            for (int i=0; i<table.labels.size(); ++i)
+                                if (table.labels.get(i)!=table.dflt) pointerActions.add(i+table.min);
+                        }
+                        if (chart && insn instanceof MethodInsnNode call && call.name.equals("addAction"))
+                            semanticActions++;
+                    }
+                }
             }
         }
         check(seen.containsAll(List.of("ArticleDetail", "ArticleDetail$SystemBack", "ArticleDetail$PredictiveBack")),
@@ -238,6 +259,12 @@ class AndroidOwners {
         check(windowListeners.size() == 2 && windowListeners.equals(resizeCallers),
                 "window listeners " + windowListeners + " resize callers " + resizeCallers);
         check(expected.isEmpty(), "missing listeners " + expected);
+        System.out.println("canvas callbacks "+chartEntries+" inputs="+pointerActions+" actions="+semanticActions);
+        check(chartEntries.equals(Set.of("Chart.onTouchEvent","Chart$Element.onTouchEvent",
+                "Chart$Element.onInitializeAccessibilityNodeInfo","Chart$Element.performAccessibilityAction",
+                "Chart$Page.requestDisallowInterceptTouchEvent")), "unknown chart callback");
+        check(pointerActions.equals(Set.of(0,1,2,3,5,6)) && semanticActions == 8,
+                "unknown chart input or semantic registration");
         check(seen.containsAll(List.of(BAR, BAR + "$Title", BAR + "$Preview", INPUT, "Chart", "Chart$Page")), "missing control");
         System.out.println("Android ownership classes=" + seen + " reference fields=" + fields
                 + " captures=" + captures + " violations=" + bad);

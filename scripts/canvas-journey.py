@@ -6,7 +6,7 @@ import sys
 
 text = Path('src/app/canvas_wbtest.mbt').read_text()
 tables = re.findall(r'^let (canvas_e\w+) : [^=]+ = (\[[^\]]*\])', text, re.M)
-if [name for name, _ in tables] != ['canvas_e1', 'canvas_e2']:
+if [name for name, _ in tables] != ['canvas_e1', 'canvas_e2', 'canvas_e3']:
     sys.exit('missing or unknown canvas journey')
 java = []
 for name, literal in tables:
@@ -29,7 +29,7 @@ if len(sys.argv) > 1:
 faults, = re.findall(r'^let canvas_faults : [^=]+ = (\[[^\]]*\])', text, re.M)
 print('static const int canvas_faults[][2] = {')
 for offset, value in ast.literal_eval(faults):
-    if not (0 <= offset < 640 and 0 <= value <= 255):
+    if not (0 <= offset < 928 and 0 <= value <= 255):
         sys.exit('malformed canvas fault')
     print(f'    {{{offset}, {value}}},')
 print('};')

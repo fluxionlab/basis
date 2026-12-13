@@ -11,6 +11,11 @@ priv struct Chart {
   scene : @locus.SceneGraph
   router : @locus.PointerRouter
   marker : @locus.SceneNodeId
+  second : @locus.SceneNodeId
+  mut other : Double
+  mut stops : Int32
+  mut removing : Bool
+  mut removed : Bool
   encoder : @locus.WireEncoder
   pointers : Map[Int32, @locus.Vec2]
   deliveries : Array[Int32]
@@ -24,6 +29,11 @@ priv struct Chart {
 ///|
 fn marker_box(y : Double) -> @locus.Rect {
   @locus.Rect::new(52, y - 12, 24, 24)
+}
+
+///|
+fn second_box(y : Double) -> @locus.Rect {
+  @locus.Rect::new(180, y - 12, 24, 24)
 }
 
 ///|
@@ -47,6 +57,14 @@ pub fn canvas(rt : @delta.Runtime) -> Column {
       visual=chart_box(0x1768EAFFU),
       rect=marker_box(80),
     ),
+    second: scene.create_node(
+      visual=chart_box(0x1768EAFFU),
+      rect=second_box(80),
+    ),
+    other: 80,
+    stops: 0,
+    removing: false,
+    removed: false,
     encoder: @locus.wire_encoder(),
     pointers: {},
     deliveries: Array::make(6, 0),
@@ -120,10 +138,16 @@ fn Chart::attach(self : Chart, app : App) -> Bool {
     visual=chart_box(0x93ABC9FFU, pass=true),
     rect=@locus.Rect::new(62, 8, 4, 144),
   )
+  let second_track = scene.create_node(
+    visual=chart_box(0x93ABC9FFU, pass=true),
+    rect=@locus.Rect::new(190, 8, 4, 144),
+  )
   guard app.tree.set_children(content, [chart, board]) &&
     scene.append_child(scene.root(), backdrop) &&
     scene.append_child(scene.root(), track) &&
-    scene.append_child(scene.root(), self.marker) else {
+    scene.append_child(scene.root(), self.marker) &&
+    scene.append_child(scene.root(), second_track) &&
+    scene.append_child(scene.root(), self.second) else {
     return false
   }
   // Never capture the chart or router in their own listeners.
@@ -136,14 +160,16 @@ fn Chart::attach(self : Chart, app : App) -> Bool {
     Enter,
     Leave,
   ]
-  for i, kind in kinds {
-    let handle = self.router.on(
-      self.marker,
-      kind,
-      _ => deliveries[i] += 1,
-      scope=owner,
-    )
-    guard handle.is_valid() else { return false }
+  for target in [self.marker, self.second] {
+    for i, kind in kinds {
+      let handle = self.router.on(
+        target,
+        kind,
+        _ => deliveries[i] += 1,
+        scope=owner,
+      )
+      guard handle.is_valid() else { return false }
+    }
   }
   self.router
   .on(backdrop, Down, ctx => ctx.stop_propagation(), scope=owner)
@@ -162,6 +188,17 @@ fn Chart::resize(
     return false
   }
   self.retry = true
+  if self.removed {
+    // Keep the remaining board and native toolbar in unscrolled page space.
+    let margin = @layout.DimensionEdges::new(
+      @layout.px(144 + chart_viewport.height().max(1.0 / scale)),
+      @layout.px(0),
+      @layout.px(48),
+      @layout.px(0),
+    )
+    return app.tree.set_style(app.nodes[0], outer) &&
+      app.tree.set_style(app.nodes[2], inner.with_margin(margin))
+  }
   app.tree.set_style(app.nodes[0], outer) &&
   app.tree.set_style(app.nodes[1], inner) &&
   app.tree.set_style(app.nodes[2], inner)
@@ -170,7 +207,9 @@ fn Chart::resize(
 ///|
 /// Synchronous response bits: consumed, captured, prevent parent interception.
 /// -1 means rejected. Use local logical units in reference space for touch
-/// kinds 1–4. Board actions 5–9 take zero pointer and coordinates.
+/// kinds 1–4. Board actions 5–9 and local chart removal (12) take zero
+/// pointer and coordinates. For adjustment (10) and deletion (11), pointer
+/// is the element (1 P/red, 2 Q/blue). Only axis-aligned steps are valid.
 pub fn App::canvas_input(
   self : App,
   generation : Int32,
@@ -193,13 +232,29 @@ pub fn App::canvas_input(
     return -1
   }
   let board = chart.board
+  guard tag != CHART_TAG || !chart.removed else { return -1 }
   if kind >= 5 {
-    guard tag == BOARD_TAG &&
-      pointer == 0 &&
-      x == 0 &&
-      y == 0 &&
-      board.action(kind) else {
-      return -1
+    match kind {
+      5..<=9 if tag == BOARD_TAG && pointer == 0 && x == 0 && y == 0 =>
+        if !board.action(kind) {
+          return -1
+        }
+      10 if tag == CHART_TAG && x == 0 && y.abs() == 16 =>
+        match pointer {
+          1 => chart.value = (chart.value + y).max(12).min(148)
+          2 => chart.other = (chart.other + y).max(12).min(148)
+          _ => return -1
+        }
+      10 | 11 if tag == BOARD_TAG =>
+        if !board.adjust(pointer, kind, x, y) {
+          return -1
+        }
+      12 if tag == CHART_TAG &&
+        pointer == 0 &&
+        x == 0 &&
+        y == 0 &&
+        !chart.removing => chart.removing = true
+      _ => return -1
     }
     self.sequence += 1
     return 1
@@ -236,26 +291,29 @@ fn Chart::route(
 ) -> Int32 {
   let router = self.router
   let scene = self.scene
-  let held = router.captured_node(id) == Some(self.marker)
+  let held = router.captured_node(id)
   let result = router.dispatch(
     scene,
     @locus.PointerInput::new(kind, pos, pointer_id=id),
   )
   self.calls += 1
   self.pointers[id] = pos
-  let mut consumed = held
+  let mut consumed = held is Some(_)
   match kind {
-    Down if result.target() == Some(self.marker) =>
-      consumed = router.set_pointer_capture(id, self.marker)
-    Move if held && result.target() == Some(self.marker) =>
-      self.value = pos.y().max(12).min(148)
-    Up | Cancel => {
-      ignore(router.release_pointer_capture(id))
-      ignore(router.pointer_leave_viewport(scene, id))
-      guard router.last_world_pos(id) is None && router.remove_pointer(id) else {
-        return -1
+    Down if result.target() is Some(node) &&
+      (node == self.marker || node == self.second) =>
+      consumed = router.set_pointer_capture(id, node)
+    Down if result.propagation_stopped() => self.stops += 1
+    Move if held is Some(node) && result.target() == held => {
+      let y = pos.y().max(12).min(148)
+      if node == self.marker {
+        self.value = y
+      } else {
+        self.other = y
       }
-      self.pointers.remove(id)
+    }
+    Up | Cancel => {
+      guard finish_contact(router, scene, id, self.pointers) else { return -1 }
     }
     _ => ()
   }
@@ -264,8 +322,30 @@ fn Chart::route(
 }
 
 ///|
+/// A terminal listener can transfer the capture during Up or Cancel.
+/// Release any such capture before leaving, then forget the pointer.
+fn finish_contact(
+  router : @locus.PointerRouter,
+  scene : @locus.SceneGraph,
+  id : Int32,
+  pointers : Map[Int32, @locus.Vec2],
+) -> Bool {
+  ignore(router.release_pointer_capture(id))
+  ignore(router.pointer_leave_viewport(scene, id))
+  guard router.last_world_pos(id) is None && router.remove_pointer(id) else {
+    return false
+  }
+  pointers.remove(id)
+  true
+}
+
+///|
 fn Chart::cancel_all(self : Chart) -> Bool {
-  guard self.board.cancel_all() else { return false }
+  self.board.cancel_all() && self.cancel_markers()
+}
+
+///|
+fn Chart::cancel_markers(self : Chart) -> Bool {
   for id in self.pointers.keys().to_array() {
     guard self.route(id, Cancel, self.pointers[id]) >= 0 else { return false }
   }
@@ -275,13 +355,20 @@ fn Chart::cancel_all(self : Chart) -> Bool {
 
 ///|
 fn Chart::dispose(self : Chart) -> Bool {
-  let empty = self.cancel_all()
   let clean = self.board.dispose()
+  self.dispose_markers() && clean
+}
+
+///|
+fn Chart::dispose_markers(self : Chart) -> Bool {
+  if self.removed {
+    return true
+  }
+  let empty = self.cancel_markers()
   self.router.dispose()
   self.scene.dispose()
   let retired = self.scene.drain_retired_shaped_texts()
   empty &&
-  clean &&
   retired.is_empty() &&
   self.router.diagnostics().is_strictly_clean() &&
   self.scene.diagnostics().is_strictly_clean()
@@ -313,6 +400,23 @@ fn Chart::stat(self : Chart, field : Int32) -> Int32 {
       self.board.scene.diagnostics().active_shaped_texts
     29 => self.deliveries[4]
     30 => self.deliveries[5]
+    31 => self.other.to_int()
+    32 => self.stops
+    33..<=36 => {
+      let index = 1 + (field - 33) / 2
+      let node = self.board.nodes[index]
+      if self.board.scene.visible(node) == Some(true) &&
+        self.board.scene.rect(node) is Some(r) {
+        if field % 2 == 1 {
+          r.x().to_int()
+        } else {
+          r.y().to_int()
+        }
+      } else {
+        -1
+      }
+    }
+    37 => if self.removed { 1 } else { 0 }
     _ => -1
   }
 }
@@ -339,6 +443,12 @@ fn Chart::flush(
     counts.hits += result.stats.layout_cache_hits
     counts.misses += result.stats.visited_nodes
     for patch in result.patches {
+      if self.removed &&
+        patch is Remove(node_id~, user_tag~) &&
+        node_id == app.nodes[1] &&
+        user_tag == CHART_TAG.to_uint64() {
+        continue
+      }
       guard patch is Upsert(node_id~, user_tag~, frame~) else { return false }
       if user_tag == 1UL && node_id == app.nodes[0] {
         self.content = frame.rect()
@@ -355,9 +465,20 @@ fn Chart::flush(
   // install pending business values while input is excluded by App::flush.
   // A rejected render consumes damage, so restore the hit source immediately
   // and retain the business value for a full repaint on the next tick.
-  guard self.scene.rect(self.marker) is Some(shown) &&
-    self.scene.set_rect(self.marker, marker_box(self.value)) else {
-    return false
+  let absent = self.removing || self.removed
+  let restore_markers = if absent {
+    () => ()
+  } else {
+    guard self.scene.rect(self.marker) is Some(shown) &&
+      self.scene.rect(self.second) is Some(previous) &&
+      self.scene.set_rect(self.marker, marker_box(self.value)) &&
+      self.scene.set_rect(self.second, second_box(self.other)) else {
+      return false
+    }
+    () => {
+      ignore(self.scene.set_rect(self.marker, shown))
+      ignore(self.scene.set_rect(self.second, previous))
+    }
   }
   let board = self.board
   let rollback = board.stage()
@@ -365,7 +486,7 @@ fn Chart::flush(
   let full = app.base == 0 || app.dirty || self.retry
   let mut pending = true
   defer (if pending && app.base == previous_base {
-    ignore(self.scene.set_rect(self.marker, shown))
+    restore_markers()
     rollback()
     self.retry = true
   })
@@ -375,6 +496,9 @@ fn Chart::flush(
       (CHART_TAG, self.scene, self.encoder, self.frame),
       (BOARD_TAG, board.scene, board.encoder, board.frame),
     ] {
+    if absent && tag == CHART_TAG {
+      continue
+    }
     let repaint = full || (tag == BOARD_TAG && board.lost)
     if repaint {
       scene.mark_full_viewport_dirty()
@@ -402,16 +526,27 @@ fn Chart::flush(
     }
     updates.push((tag, rect, wire))
   }
-  pending = !updates.is_empty()
+  pending = self.removing || !updates.is_empty()
   guard pending else { return true }
   app.dirty = false
   let bytes = self.packet(app, updates)
-  counts.commands += updates.length()
+  counts.commands += updates.length() + (if self.removing { 1 } else { 0 })
   counts.bytes += bytes.length()
   guard app.submit_frame(bytes, submit, copied) else { return false }
+  if self.removing {
+    guard self.dispose_markers() && app.tree.remove_node(app.nodes[1]) else {
+      return false
+    }
+    self.removed = true
+    self.removing = false
+    app.boxes[2] = None
+  }
   self.retry = false
   board.lost = false
   for i, box in [self.content, self.frame, board.frame] {
+    if i == 1 && self.removed {
+      continue
+    }
     if app.boxes[i + 1] != Some(box) {
       app.boxes[i + 1] = Some(box)
       counts.boxes += 1
@@ -441,7 +576,11 @@ fn Chart::packet(
     ..write_int_le(app.generation)
     ..write_int_le(app.base + 1)
     ..write_int_le(app.base)
-    ..write_int_le(updates.length())
+    // Bit 16 describes a board-only page. Zero payloads are valid
+    // only when the chart itself is being removed.
+    ..write_int_le(
+      updates.length() | (if self.removing || self.removed { 65536 } else { 0 }),
+    )
     ..write_int_le(32)
   for (tag, rect, wire) in updates {
     let _ = out

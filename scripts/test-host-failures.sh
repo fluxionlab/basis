@@ -163,17 +163,23 @@ for trace in canvas.txt ../hosts/canvas/roundtrip.txt; do
     sed '/^CanvasE2 packet 5 /s/1396982604,1,2,9/1396982604,1,1,9/' "$trace" > incomplete.txt
     expect_failure 'canvas missing disjoint damage' 1 'unexpected CanvasE2 packet 5' \
         python3 scripts/check-canvas.py moon incomplete.txt
-    sed '/^CanvasE1 packet 5 /s/1396982604,1,1,7/1396982604,1,0,7/' "$trace" > incomplete.txt
+    sed '/^CanvasE1 packet 5 /s/1396982604,1,1,13/1396982604,1,0,13/' "$trace" > incomplete.txt
     expect_failure 'canvas missing recovery damage' 1 'unexpected CanvasE1 packet 5' \
         python3 scripts/check-canvas.py moon incomplete.txt
     sed 's/^CanvasE1 input 6 7 3 64 48 1 0 0/CanvasE1 input 6 7 3 64 48 1 1 0/' "$trace" > incomplete.txt
     expect_failure 'canvas retained pointer' 1 'unexpected CanvasE1 input 6' \
         python3 scripts/check-canvas.py moon incomplete.txt
+    sed '/^CanvasE3 input 2 3 4 11 /s/ 5 1 1 / 1 1 1 /' "$trace" > incomplete.txt
+    expect_failure 'canvas released remaining pointer' 1 'unexpected E3 input 2 3' \
+        python3 scripts/check-canvas.py moon incomplete.txt
+    sed '/^CanvasE3 frame 4 4 /d' "$trace" > incomplete.txt
+    expect_failure 'canvas missing removal' 1 'missing or extra E3 records' \
+        python3 scripts/check-canvas.py moon incomplete.txt
 done
 expect_failure 'canvas missing native gate' 1 'missing or duplicate K1 native gate' \
     python3 scripts/check-canvas.py report canvas.txt
 cp platforms/shared/canvas.h canvas.original
-sed 's/CANVAS_LOST }/CANVAS_LOST, CANVAS_EXTRA }/' canvas.original > platforms/shared/canvas.h
+sed 's/CANVAS_REMOVE_CHART }/CANVAS_REMOVE_CHART, CANVAS_EXTRA }/' canvas.original > platforms/shared/canvas.h
 expect_failure 'canvas unknown input' 1 'unexpected native inputs' \
     python3 scripts/check-canvas.py moon canvas.txt
 mv canvas.original platforms/shared/canvas.h
@@ -204,6 +210,14 @@ for target in ios android; do
     expect_failure "canvas $target missing clear" 1 'wrong board damage' "${judge[@]}"
     sed '/^ChartE2 frame 7 /d' "$trace" > incomplete.txt
     expect_failure "canvas $target missing surface recovery" 1 'missing or extra board platform records' "${judge[@]}"
+    sed '/^ChartE3 input 1 3 3 7 /s/ 1$/ 0/' "$trace" > incomplete.txt
+    expect_failure "canvas $target blocked peer" 1 'wrong E3 interception' "${judge[@]}"
+    sed '/^ChartE3 frame 6 2 /s/PQBR$/PQB/' "$trace" > incomplete.txt
+    expect_failure "canvas $target missing semantic child" 1 'wrong E3 focus order' "${judge[@]}"
+    sed '/^ChartE3 frame 6 3 /s/PQBR$/QPBR/' "$trace" > incomplete.txt
+    expect_failure "canvas $target wrong traversal" 1 'wrong E3 focus order' "${judge[@]}"
+    sed '/^ChartE3 input 6 4 111 /d' "$trace" > incomplete.txt
+    expect_failure "canvas $target missing semantic delete" 1 'missing or extra E3 records' "${judge[@]}"
     sed '/^ChartE1 exit /d' "$trace" > incomplete.txt
     expect_failure "canvas $target missing exit" 1 'missing or extra platform records' "${judge[@]}"
 done
