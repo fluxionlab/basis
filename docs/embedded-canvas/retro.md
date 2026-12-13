@@ -121,3 +121,5 @@ gpt-6.3-astra High，**接受**，独立克隆 `85e4b62`。① [逐指与父级]
 缺陷 | 核心目标 2、要求 4、D-03 | 状态模型缺维度·platforms/android | 单指取消标志及整组取消不完整坐标 | EC-C6-01 B 类新增并关闭，与背板失效条件独立 | 85e4b62、evidence/cycle-6/accept6-probes.txt
 
 范围外 | 要求 5、概念 8 | 文章导航 testArticleEdge | 左缘横滑后未退出顶层，同机基线同一检查失败，具体断言不同，根因未知 | [EC-C6-ARTICLE](embedded-canvas-review.md)，文章导航维护者于 Q-10 前跟进本地条目 | [独立核对](evidence/cycle-6/accept6-probes.txt)、[基线](evidence/cycle-6/article-baseline.txt)
+
+- 2026-12-13 21:27:35 主 agent，gpt-6.3-astra High。c7 c6 接受，M-02 完成，EC-C6-ARTICLE 范围外登记已核对。按验收记录派发 M-03 S1 工作者。 子角色 gpt-6.3-astra High，涉及跨层时序和资源持有。用量无，活动墙钟按各次派发和返回时刻记录。
