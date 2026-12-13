@@ -68,6 +68,8 @@
 
 - (void)keyboardDrawer:(CounterController *)h field:(BasisEditorField *)field {
     EditorValue before = field.snapshot;
+    XCTAssertEqual(before.start, 1);
+    XCTAssertEqual(before.end, 4);
     CGFloat heights[] = {0, 224, 340};
     for (int i = 0; i < 3; ++i) {
         [self dock:heights[i] host:h field:field];
@@ -175,6 +177,10 @@
     XCTAssertEqual(host.editors.subviews.firstObject, first);
     XCTAssertEqual(host.uiDeliveries, 1);
     XCTAssertEqual([host stat:BASIS_BUILDS], 1);
+    // A nonempty selection distinguishes preservation from a reset to the end.
+    first.selectedTextRange = [first textRangeFromPosition:[first positionFromPosition:first.beginningOfDocument offset:1]
+                                               toPosition:[first positionFromPosition:first.beginningOfDocument offset:4]];
+    XCTAssertTrue([host flush]);
     [self coveredEdge:host];
     [self keyboardDrawer:host field:first];
     // Drop the ordinary root with a queued half-drag, without another tick.

@@ -79,6 +79,8 @@ public final class ArticleTest {
 
     private static void keyboardDrawer(CounterActivity.Host h, EditorColumn.Field field) {
         int start = field.getSelectionStart(), end = field.getSelectionEnd();
+        assertEquals(1, start);
+        assertEquals(4, end);
         int[] heights = {0, (int) Math.round(224 * h.scale), (int) Math.round(340 * h.scale)};
         for (int i = 0; i < heights.length; ++i) {
             dock(h, heights[i]);
@@ -226,6 +228,8 @@ public final class ArticleTest {
                 assertTrue(retained.back.performClick() && h.flush());
                 assertSame(first, h.editors.getChildAt(0));
                 assertEquals(3, h.stat(h.generation, 50));
+                first.setSelection(1, 4);
+                assertTrue(h.flush());
                 coveredEdge(h);
                 keyboardDrawer(h, first);
                 // The ordinary Activity can be destroyed with a pending drag.
