@@ -1,0 +1,92 @@
+bash accept9-structural.sh
+wrong receiver exit 1
+Android ownership violation: CounterActivity$Host.resize place detail
+Android ownership violation: missing listeners [CounterActivity$Host.resize place drawer]
+post-batch placement exit 1
+Android ownership violation: CounterActivity$Host.applyEditors place drawer
+Android ownership violation: missing listeners [CounterActivity$Host.resize place drawer]
+second inset writer exit 1
+Android ownership violation: CounterActivity$Host.applyEditors write overlayInsets
+missing size change exit 1
+Android ownership violation: window listeners [CounterActivity$Host.lambda$observeInsets$0, CounterActivity.lambda$onCreate$1] resize callers [CounterActivity$Host.lambda$observeInsets$0]
+restored exit 0
+overlay CounterActivity$Host.resize place detail
+overlay CounterActivity$Host.resize place drawer
+overlay CounterActivity$Host.applyNavigation place detail
+overlay CounterActivity$Host.applyNavigation place drawer
+overlay CounterActivity$Host.resize place detail
+overlay CounterActivity$Host.resize place drawer
+overlay CounterActivity$Host.applyNavigation place detail
+overlay CounterActivity$Host.applyNavigation place drawer
+
+bash accept9-window.sh
+before
+modal=false w=430 h=300 dock=0 calls=0 tx=1 pad=16 under=16 height=300 bottom=0 slide=215.0
+modal=true w=430 h=300 dock=0 calls=0 tx=1 pad=16 under=16 height=290 bottom=0 slide=145.0
+modal=true w=430 h=320 dock=40 calls=0 tx=1 pad=56 under=56 height=290 bottom=0 slide=145.0
+modal=true w=430 h=560 dock=280 calls=0 tx=1 pad=56 under=56 height=290 bottom=0 slide=145.0
+modal=false w=430 h=300 dock=0 calls=0 tx=1 pad=16 under=16 height=300 bottom=0 slide=215.0
+modal=true w=430 h=300 dock=0 calls=0 tx=1 pad=16 under=16 height=290 bottom=0 slide=145.0
+modal=true w=430 h=320 dock=40 calls=0 tx=1 pad=56 under=56 height=290 bottom=0 slide=145.0
+modal=true w=430 h=560 dock=280 calls=0 tx=1 pad=56 under=56 height=290 bottom=0 slide=145.0
+cases=16 geometryFailures=16
+Exception in thread "main" java.lang.AssertionError: stale overlay geometry
+	at lab.fluxion.basis.Host.main(Host.java:274)
+current
+modal=false w=430 h=300 dock=0 calls=0 tx=1 pad=56 under=56 height=300 bottom=0 slide=215.0
+modal=true w=430 h=300 dock=0 calls=0 tx=1 pad=56 under=56 height=290 bottom=0 slide=145.0
+modal=true w=430 h=320 dock=40 calls=0 tx=1 pad=56 under=56 height=270 bottom=40 slide=135.0
+modal=true w=430 h=560 dock=280 calls=0 tx=1 pad=56 under=56 height=270 bottom=280 slide=135.0
+modal=false w=430 h=300 dock=0 calls=0 tx=1 pad=56 under=56 height=300 bottom=0 slide=215.0
+modal=true w=430 h=300 dock=0 calls=0 tx=1 pad=56 under=56 height=290 bottom=0 slide=145.0
+modal=true w=430 h=320 dock=40 calls=0 tx=1 pad=56 under=56 height=270 bottom=40 slide=135.0
+modal=true w=430 h=560 dock=280 calls=0 tx=1 pad=56 under=56 height=270 bottom=280 slide=135.0
+cases=16 geometryFailures=0
+
+bash overlay.sh
+before
+modal=false w=430 h=300 dock=0 calls=0 tx=1 pad=16 under=16 height=300 bottom=0 slide=215.0
+modal=true w=430 h=300 dock=0 calls=0 tx=1 pad=16 under=16 height=290 bottom=0 slide=145.0
+modal=true w=430 h=320 dock=40 calls=0 tx=1 pad=56 under=56 height=290 bottom=0 slide=145.0
+modal=true w=430 h=560 dock=280 calls=0 tx=1 pad=56 under=56 height=290 bottom=0 slide=145.0
+cases=32 geometryFailures=32
+Exception in thread "main" java.lang.AssertionError: stale overlay geometry
+	at lab.fluxion.basis.Host.main(Host.java:266)
+lost-detail
+modal=false w=430 h=300 dock=0 calls=0 tx=1 pad=16 under=16 height=300 bottom=0 slide=215.0
+modal=true w=430 h=300 dock=0 calls=0 tx=1 pad=56 under=16 height=290 bottom=0 slide=145.0
+modal=true w=430 h=320 dock=40 calls=0 tx=1 pad=56 under=56 height=270 bottom=40 slide=135.0
+modal=true w=430 h=560 dock=280 calls=0 tx=1 pad=56 under=56 height=270 bottom=280 slide=135.0
+cases=32 geometryFailures=32
+Exception in thread "main" java.lang.AssertionError: stale overlay geometry
+	at lab.fluxion.basis.Host.main(Host.java:269)
+lost-drawer
+modal=false w=430 h=300 dock=0 calls=0 tx=1 pad=56 under=56 height=300 bottom=0 slide=215.0
+modal=true w=430 h=300 dock=0 calls=0 tx=1 pad=16 under=56 height=290 bottom=0 slide=145.0
+modal=true w=430 h=320 dock=40 calls=0 tx=1 pad=56 under=56 height=290 bottom=0 slide=145.0
+modal=true w=430 h=560 dock=280 calls=0 tx=1 pad=56 under=56 height=290 bottom=0 slide=145.0
+cases=32 geometryFailures=24
+Exception in thread "main" java.lang.AssertionError: stale overlay geometry
+	at lab.fluxion.basis.Host.main(Host.java:269)
+wrong-height
+modal=false w=430 h=300 dock=0 calls=0 tx=1 pad=56 under=56 height=300 bottom=0 slide=215.0
+modal=true w=430 h=300 dock=0 calls=0 tx=1 pad=56 under=56 height=291 bottom=0 slide=145.5
+modal=true w=430 h=320 dock=40 calls=0 tx=1 pad=56 under=56 height=271 bottom=40 slide=135.5
+modal=true w=430 h=560 dock=280 calls=0 tx=1 pad=56 under=56 height=271 bottom=280 slide=135.5
+cases=32 geometryFailures=24
+Exception in thread "main" java.lang.AssertionError: stale overlay geometry
+	at lab.fluxion.basis.Host.main(Host.java:269)
+stale-margin
+modal=false w=430 h=300 dock=0 calls=0 tx=1 pad=56 under=56 height=300 bottom=0 slide=215.0
+modal=true w=430 h=300 dock=0 calls=0 tx=1 pad=56 under=56 height=290 bottom=0 slide=145.0
+modal=true w=430 h=320 dock=40 calls=0 tx=1 pad=56 under=56 height=270 bottom=0 slide=135.0
+modal=true w=430 h=560 dock=280 calls=0 tx=1 pad=56 under=56 height=270 bottom=0 slide=135.0
+cases=32 geometryFailures=24
+Exception in thread "main" java.lang.AssertionError: stale overlay geometry
+	at lab.fluxion.basis.Host.main(Host.java:269)
+current
+modal=false w=430 h=300 dock=0 calls=0 tx=1 pad=56 under=56 height=300 bottom=0 slide=215.0
+modal=true w=430 h=300 dock=0 calls=0 tx=1 pad=56 under=56 height=290 bottom=0 slide=145.0
+modal=true w=430 h=320 dock=40 calls=0 tx=1 pad=56 under=56 height=270 bottom=40 slide=135.0
+modal=true w=430 h=560 dock=280 calls=0 tx=1 pad=56 under=56 height=270 bottom=280 slide=135.0
+cases=32 geometryFailures=0

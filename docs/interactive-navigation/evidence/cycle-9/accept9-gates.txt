@@ -1,0 +1,388 @@
+macOS arm64 27.2, Xcode 27.2 27B52, Apple Clang 21.0.0
+Node v26.13.0, Python 3.15.2, moon 0.1.20261207 (454d7df), moonc v1.0.0-rc2+ca74ebe6d
+Clean clone eabef8f0de5ad4e991ee2e79423ab648e7ed2e49, product 71a40b1
+delta 77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+layout c36d709db611daa51ce74a2422cce39eb9185dd3
+locus bb7d9189293deb9def8e8677265867bb1a46705d
+bash scripts/ensure-deps.sh exit=0
+bash scripts/update-mbti.sh exit=0
+git diff --exit-code -- '*.mbti' exit=0
+2026-12-13 15:11:14–15:25:23 CST bash scripts/ci.sh exit=0 warnings=0
+Selected log, all 285 negatives listed by case and exit code at the end
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+Total tests: 100, passed: 100, failed: 0.
+MoonBit discovery passed=100 failed=0 unknown=0
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.117
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.117
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.117
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.117
+==> [5/7] Running isomorphic test suite on js backend...
+Total tests: 100, passed: 100, failed: 0.
+MoonBit discovery passed=100 failed=0 unknown=0
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.133
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.133
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.133
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.133
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+Total tests: 100, passed: 100, failed: 0.
+MoonBit discovery passed=100 failed=0 unknown=0
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.146
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.146
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.146
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.146
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+JNI: 20 Java methods, 5 callbacks
+overlay CounterActivity$Host.resize place detail
+overlay CounterActivity$Host.resize place drawer
+overlay CounterActivity$Host.applyNavigation place detail
+overlay CounterActivity$Host.applyNavigation place drawer
+Android ownership classes=[ArticleDetail, ArticleDetail$PredictiveBack, ArticleDetail$SystemBack, Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=46 captures=13 violations=0
+overlay CounterActivity$Host.resize place detail
+overlay CounterActivity$Host.resize place drawer
+overlay CounterActivity$Host.applyNavigation place detail
+overlay CounterActivity$Host.applyNavigation place drawer
+Android ownership classes=[ArticleDetail, ArticleDetail$PredictiveBack, ArticleDetail$SystemBack, Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=46 captures=13 violations=0
+JNI: 20 Java methods, 5 callbacks
+JNI: 20 Java methods, 5 callbacks
+ABI exports=10 callbacks=6 failed=0 unknown=0
+K1 A2 c11 passed=19 failed=0 unknown=0 steps=0..17,close
+K3 A5 c11 passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 c11 passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+XCTest discovered [('EditorTests/testAdaptiveWindow', 'Passed'), ('EditorTests/testArticleCoalescedClear', 'Passed'), ('EditorTests/testArticleDraws', 'Passed'), ('EditorTests/testArticleFocus', 'Passed'), ('EditorTests/testArticlePictures', 'Passed'), ('EditorTests/testArticleRaces', 'Passed'), ('EditorTests/testArticleRejectedRemoval', 'Passed'), ('EditorTests/testArticleSourceRecovery', 'Passed'), ('EditorTests/testArticleStagedRelease', 'Passed'), ('EditorTests/testArticleTitle', 'Passed'), ('EditorTests/testDocumentAppearanceAndActivation', 'Passed'), ('EditorTests/testDocumentToolbar', 'Passed'), ('EditorTests/testEditWhileMoveIsUnconfirmed', 'Passed'), ('EditorTests/testHandover', 'Passed'), ('EditorTests/testHandoverBeforeWindow', 'Passed'), ('EditorTests/testHandoverInteriorSelection', 'Passed'), ('EditorTests/testInputLimit', 'Passed'), ('EditorTests/testPendingAndInFlight', 'Passed'), ('EditorTests/testPixelEdges', 'Passed'), ('EditorTests/testPublication', 'Passed'), ('EditorTests/testRegistration', 'Passed'), ('EditorTests/testRelease', 'Passed'), ('EditorTests/testReplacementBeforeResign', 'Passed'), ('EditorTests/testReplay', 'Passed'), ('EditorTests/testSystemFontScale', 'Passed'), ('EditorTests/testWindow', 'Passed'), ('EditorTests/testWindowBounds', 'Passed'), ('EditorTests/testWindowSafeArea', 'Passed'), ('WindowGestureTests/testInertialScroll', 'Passed')]
+K1 A2 ios passed=19 failed=0 unknown=0 steps=0..17,close
+K3 A5 ios passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 ios passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+ABI exports=9 callbacks=6 failed=0 unknown=0
+Drawer submit callback inputs=5 mounts=2 closes=1 clean=1
+Standalone article rows=32 image=288x96 edits=1 actions=1 clean=1
+N1 c11 types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover c11 passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 c11 passed=43 failed=0 unknown=0 ms/record=2.152
+K1/K2 N2 c11 passed=36 failed=0 unknown=0 ms/record=2.152
+K1/K2 N3 c11 passed=60 failed=0 unknown=0 ms/record=2.152
+K1/K2 N4 c11 passed=156 failed=0 unknown=0 ms/record=2.152
+XCTest discovered [('ArticleTests/testArticle', 'Passed'), ('NavigationTests/testNavigation', 'Passed'), ('WindowGestureTests/testArticleEdge', 'Passed')]
+Article back route=0 starts=6 removed=1
+Article back route=1 starts=7 removed=2
+Article back route=2 starts=7 removed=2
+N1 ios types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K1/K2 N1 ios passed=28 failed=0 unknown=0 ms/record=2.240
+K1/K2 N2 ios passed=36 failed=0 unknown=0 ms/record=2.240
+K1/K2 N3 ios passed=60 failed=0 unknown=0 ms/record=2.240
+K1/K2 N4 ios passed=156 failed=0 unknown=0 ms/record=2.240
+ABI exports=9 callbacks=6 failed=0 unknown=0
+ABI exports=9 callbacks=6 failed=0 unknown=0
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+ABI exports=9 callbacks=6 failed=0 unknown=0
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+==> Verifying failure propagation in an isolated fixture...
+Rejected article stale overlay detail (exit 1): Android ownership violation: missing listeners [CounterActivity$Host.resize place detail]
+Rejected article stale overlay drawer (exit 1): Android ownership violation: missing listeners [CounterActivity$Host.resize place drawer]
+Rejected article ignored window insets (exit 1): Android ownership violation: window listeners [CounterActivity$Host.lambda$observeInsets$0, CounterActivity.lambda$onCreate$1] resize callers [CounterActivity.lambda$onCreate$1]
+==> All basis CI gates passed.
+XCTest passed= 50 totals= {'N1': 200, 'N2': 180, 'N3': 300, 'N4': 780} K1/K2 passed= 1460 failed=0 unknown=0
+exit=1 missing runner
+exit=42 runner status
+exit=1 document retained by Title
+exit=1 document retained by Preview
+exit=1 document listener retained host
+exit=1 document touch listener not cleared
+exit=1 Android app compilation
+exit=1 article stale overlay detail
+exit=1 article stale overlay drawer
+exit=1 article ignored window insets
+exit=1 document retained by style span
+exit=1 article legacy back bypassed arbitration
+exit=1 article stole edit focus
+exit=1 article used wrong feedback
+exit=1 article system back not installed
+exit=1 article covered system back missing register
+exit=1 article cancelled system back missing register
+exit=1 article covered system back missing unregister
+exit=1 article cancelled system back missing unregister
+exit=1 article reused cancelled receiver
+exit=1 article ignored system progress
+exit=1 article opener retained
+exit=1 article retained system back
+exit=1 article click listener not cleared
+exit=1 article system back registered wrong receiver
+exit=1 article predictive back disabled
+exit=1 article missing standalone run
+exit=1 article action missing
+exit=1 article ordinary XCTest missing
+exit=1 article replay archive
+exit=1 article editor signature
+exit=1 article JNI method uncovered
+exit=1 N4 moon clipped detail
+exit=1 N4 moon detached pool
+exit=1 N4 moon wrong recovered selection
+exit=1 N4 moon lost accepted drawer
+exit=1 N4 moon stale commit
+exit=1 N4 moon resumed gesture
+exit=1 N4 moon rejected disposal
+exit=1 N4 moon leaked mount
+exit=1 N4 moon missing exit
+exit=1 N3 moon wrong anchor
+exit=1 N3 moon selection lost on cancel
+exit=1 N3 moon stale cancel
+exit=1 N3 moon advanced rejected base
+exit=1 N3 moon missing callback
+exit=1 N3 moon repeated feedback
+exit=1 N3 moon missing cleanup
+exit=1 N2 moon stationary drawer
+exit=1 N2 moon double disposal
+exit=1 N2 moon missing accessible feedback
+exit=1 N2 moon missing system cancellation
+exit=1 N1 moon stale transaction
+exit=1 N1 moon lost confirmed page
+exit=1 N1 moon missing handover
+exit=1 N1 moon stationary detail
+exit=1 N1 moon cancelled scope lost
+exit=1 N1 moon missing teardown
+exit=1 N4 c11 clipped detail
+exit=1 N4 c11 detached pool
+exit=1 N4 c11 wrong recovered selection
+exit=1 N4 c11 lost accepted drawer
+exit=1 N4 c11 stale commit
+exit=1 N4 c11 resumed gesture
+exit=1 N4 c11 rejected disposal
+exit=1 N4 c11 leaked mount
+exit=1 N4 c11 missing exit
+exit=1 N3 c11 wrong anchor
+exit=1 N3 c11 selection lost on cancel
+exit=1 N3 c11 stale cancel
+exit=1 N3 c11 advanced rejected base
+exit=1 N3 c11 missing callback
+exit=1 N3 c11 repeated feedback
+exit=1 N3 c11 missing cleanup
+exit=1 N2 c11 stationary drawer
+exit=1 N2 c11 double disposal
+exit=1 N2 c11 missing accessible feedback
+exit=1 N2 c11 missing system cancellation
+exit=1 N1 c11 stale transaction
+exit=1 N1 c11 lost confirmed page
+exit=1 N1 c11 missing handover
+exit=1 N1 c11 stationary detail
+exit=1 N1 c11 cancelled scope lost
+exit=1 N1 c11 missing teardown
+exit=1 N4 ios clipped detail
+exit=1 N4 ios detached pool
+exit=1 N4 ios wrong recovered selection
+exit=1 N4 ios lost accepted drawer
+exit=1 N4 ios stale commit
+exit=1 N4 ios resumed gesture
+exit=1 N4 ios rejected disposal
+exit=1 N4 ios leaked mount
+exit=1 N4 ios missing exit
+exit=1 N3 ios wrong anchor
+exit=1 N3 ios selection lost on cancel
+exit=1 N3 ios stale cancel
+exit=1 N3 ios advanced rejected base
+exit=1 N3 ios missing callback
+exit=1 N3 ios repeated feedback
+exit=1 N3 ios missing cleanup
+exit=1 N2 ios stationary drawer
+exit=1 N2 ios double disposal
+exit=1 N2 ios missing accessible feedback
+exit=1 N2 ios missing system cancellation
+exit=1 N2 ios missing competing gesture
+exit=1 N1 ios stationary detail
+exit=1 N1 ios extra submit
+exit=1 N1 ios extra layout
+exit=1 N1 ios lost feedback
+exit=1 N1 ios missing teardown
+exit=1 N1 iOS missing gesture test
+exit=1 article focus case missing
+exit=2 article focus includes illustration
+exit=2 article focus skipped on delivery
+exit=2 article focus overwrote native drag
+exit=2 article focus forgot refused correction
+exit=1 image removal missing moon case
+exit=2 image removal confirmed tag alone
+exit=2 image removal skipped intermediate batch
+exit=1 image race missing moon test
+exit=1 image race late success changed B
+exit=1 image race late error accepted
+exit=1 image race lost remount request
+exit=1 image race missing unmounted completion
+exit=1 picture missing moon source recovery
+exit=1 picture missing retry
+exit=1 picture wrong placeholder
+exit=1 picture accepted older request
+exit=1 picture wrong invalid input coverage
+exit=1 article stale aligned sibling
+exit=1 article missing retry
+exit=1 article refused font published
+exit=1 article draw missing retry
+exit=1 article draw refused candidate displayed
+exit=1 article draw repeated measurement
+exit=1 article draw reused old pool
+exit=1 article draw recomputed on tint
+exit=1 image race reused binding changed
+exit=1 image race foreign instance
+exit=1 image race old generation
+exit=1 image race refusal advanced
+exit=1 image race superseded retry
+exit=1 image race unreleased root
+exit=1 image removal missing c11 path
+exit=1 picture missing c11 source recovery
+exit=1 picture early publication
+exit=1 picture lost anchor
+exit=1 picture wrong command rejection
+exit=1 article old presentation released
+exit=1 article invalid scale not exercised
+exit=1 article draw premature old release
+exit=1 article draw leaked old pool
+exit=1 document refused tint published
+exit=1 document background triggered action
+exit=1 document exposed prefetched editor
+exit=1 document pure theme relayout
+exit=1 document missing invalid event coverage
+exit=1 document missing press
+exit=1 adaptive refused offset published
+exit=1 adaptive keyboard deducted twice
+exit=1 adaptive missing idle
+exit=1 adaptive missing close
+exit=1 missing command coverage
+exit=1 missing retry row
+exit=1 missing interrupted retry
+exit=1 new pool premature release
+exit=1 unconfirmed slot migration
+exit=1 release during final draw
+exit=1 wrong attachment source mask
+exit=1 missing narrow caption
+exit=1 editor premature reorder
+exit=1 editor lost composition
+exit=1 editor missing stats
+exit=1 editor missing command
+exit=1 editor missing teardown
+exit=1 editor mixed order
+exit=1 editor partial duplicate update
+exit=1 editor missing ReplaceAll
+exit=1 editor revived old instance
+exit=1 editor pending row cleanup
+exit=1 editor missing pre-flush close
+exit=1 editor stale branch value
+exit=1 editor missing mixed refresh
+exit=1 editor stale branch after two refusals
+exit=1 editor lost fresh repair value
+exit=1 editor missing pop repair
+exit=1 editor selection replaced text
+exit=1 editor dropped deferred program write
+exit=1 editor stale revision after composition
+exit=1 editor missing stale host event
+exit=1 window edge gap
+exit=1 window missing prefetch
+exit=1 window extra editor
+exit=1 window stale incarnation
+exit=1 window stale callback accepted
+exit=1 window unknown frame
+exit=1 window lost insertion anchor
+exit=1 window unrelated tail measure
+exit=1 window stale width
+exit=1 window offscreen maximum ignored
+exit=1 window lost tied maximum
+exit=1 window scanned widths on scroll
+exit=1 window collapsed pixel height
+exit=1 window missing subpixel tail
+exit=1 window missing retry
+exit=1 window lost offscreen composition
+exit=1 window dropped focused control
+exit=1 window lost restored selection
+exit=1 window restored deleted input
+exit=1 C11 stale editor tag on reentry
+exit=1 window retained blurred editor after source refusal
+exit=1 window stale position after refused scroll
+exit=1 C11 stale re-entry after source refusal
+exit=1 window duplicate leaked text
+exit=1 window replace lost identity
+exit=1 window missing head frame
+exit=1 window advanced unconfirmed base
+exit=1 window stale anchor over newer scroll
+exit=1 C11 idle retry submitted twice
+exit=1 C11 old generation write
+exit=1 window event after clear
+exit=1 window pending teardown leak
+exit=1 window bottom equals row top
+exit=2 standalone windowed root reaches wrong row
+exit=1 raw window edge bypass
+exit=1 raw window width bypass
+exit=1 raw window height bypass
+exit=1 article field recomputed picture height
+exit=1 article focus offset via alias
+exit=1 early release of pending window removals via alias
+exit=1 missing publication callback
+exit=1 C11 lost departing snapshot
+exit=1 density advanced before confirmation
+exit=2 density switch missing physical boxes
+exit=2 density switch stale physical offset
+exit=2 lost input on acknowledged removal
+exit=2 text input suppresses anchor correction
+exit=1 UIKit ignored correction during edit
+exit=1 UIKit wrong edge
+exit=1 UIKit stale incarnation
+exit=1 UIKit missing frame
+exit=1 UIKit unknown frame
+exit=1 UIKit lost move anchor
+exit=1 UIKit changed refused row
+exit=1 UIKit stale content width
+exit=1 UIKit collapsed pixel width
+exit=1 UIKit cancellation retained preedit
+exit=1 UIKit focus lost on move
+exit=1 UIKit focus dropped on rejected source retry
+exit=1 UIKit dropped input after rejected insertion
+exit=1 UIKit lost restored offset
+exit=1 article focus missing XCTest
+exit=1 image race missing XCTest
+exit=1 image race duplicate retry
+exit=1 image race held after unmount
+exit=1 image race extra idle layout
+exit=1 image removal missing XCTest
+exit=1 picture missing ios source recovery
+exit=1 picture decode on UI thread
+exit=1 picture stale accessibility
+exit=1 picture extra idle layout
+exit=1 article draw did not render accepted scale
+exit=1 article draw premature release on unmount
+exit=1 article draw editor relayout on tint
+exit=1 article lost glyph fallback
+exit=1 article stale style size
+exit=1 article missing system font callback
+exit=1 UIKit missing deceleration
+exit=1 editor extra writer via alias
+exit=1 editor unknown wire command
+exit=1 unmatched wire command
+exit=1 unvisited control
+exit=1 broken C11 link
+exit=1 missing archive
+exit=1 zero MoonBit tests
+exit=1 JNI return mismatch
+exit=1 JNI return mismatch without Java dependencies
+exit=1 JNI return mismatch with Java dependencies
+exit=1 JNI return mismatch on required Android entry
+exit=1 zero Android test
+exit=1 zero Android androidTest
+exit=1 zero Android editorTest
+exit=1 zero Android articleTest
+exit=1 missing Android SDK
+exit=1 zero XCTest cases
+Rejected 285
