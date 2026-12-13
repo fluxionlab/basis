@@ -1,0 +1,161 @@
+M-01 S2 clean clone in _build/accept-n3, product 9dbb286. HEAD includes only additional handoff documents.
+DELTA_DIR, LAYOUT_DIR, LOCUS_DIR = original absolute .deps/{delta,layout,locus} paths. BASIS_JAVA_DEPS = original _build/android-source-check.
+bash scripts/ensure-deps.sh, bash scripts/update-mbti.sh, git diff --exit-code -- *.mbti, bash scripts/ci.sh exited 0. Git clean before and after.
+node v26.13.0
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+javac 17.0.21.1
+Sun Dec 13 10:46:42 CST 2026
+f35ae856f5bde7e5ff4cfc04f36cdb808b14c776
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+gradle missing
+sdkmanager missing
+adb missing
+SDK unset NDK unset
+Xcode 27.2
+Build version 27B52
+Finished. moon: ran 24 tasks, now up to date
+delta clean 77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+layout clean c36d709db611daa51ce74a2422cce39eb9185dd3
+locus clean bb7d9189293deb9def8e8677265867bb1a46705d
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+N1 exit cap=0 clean=1 retired=2 feedback=0
+N1 exit cap=1 clean=1 retired=2 feedback=1
+Total tests: 96, passed: 96, failed: 0.
+MoonBit discovery passed=96 failed=0 unknown=0
+N1 moon types events=19 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=14.856
+==> [5/7] Running isomorphic test suite on js backend...
+N1 exit cap=0 clean=1 retired=2 feedback=0
+N1 exit cap=1 clean=1 retired=2 feedback=1
+Total tests: 96, passed: 96, failed: 0.
+MoonBit discovery passed=96 failed=0 unknown=0
+N1 moon types events=19 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=14.565
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+N1 exit cap=0 clean=1 retired=2 feedback=0
+N1 exit cap=1 clean=1 retired=2 feedback=1
+Total tests: 96, passed: 96, failed: 0.
+MoonBit discovery passed=96 failed=0 unknown=0
+N1 moon types events=19 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=14.638
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+JNI: 20 Java methods, 5 callbacks
+Android ownership classes=[ArticleDetail, ArticleDetail$PredictiveBack, ArticleDetail$SystemBack, Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=43 captures=12 violations=0
+Android ownership classes=[ArticleDetail, ArticleDetail$PredictiveBack, ArticleDetail$SystemBack, Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=43 captures=12 violations=0
+JNI: 20 Java methods, 5 callbacks
+JNI: 20 Java methods, 5 callbacks
+Passed XCTest passed 29 of 29
+N1 exit cap=0 clean=1 retired=2 feedback=0
+N1 exit cap=1 clean=1 retired=2 feedback=1
+Standalone article rows=32 image=288x96 edits=1 actions=1 clean=1
+N1 c11 types events=19 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover c11 passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 c11 passed=43 failed=0 unknown=0 ms/record=14.743
+Passed XCTest passed 3 of 3
+XCTest discovered [('ArticleTests/testArticle', 'Passed'), ('NavigationTests/testNavigation', 'Passed'), ('WindowGestureTests/testArticleEdge', 'Passed')]
+N1 exit cap=0 clean=1 retired=2 feedback=0
+N1 exit cap=1 clean=1 retired=2 feedback=1
+N1 ios types events=19 commands=7 back=[16, 17, 18, 19] navigation=7
+K1/K2 N1 ios passed=28 failed=0 unknown=0 ms/record=22.423
+Passed XCTest passed 9 of 9
+Passed XCTest passed 9 of 9
+Ordinary article passed=1 failed=0 unknown=0
+==> Verifying failure propagation in an isolated fixture...
+Rejected article retained system back (exit 1): Android ownership violation: missing listeners [ArticleDetail$SystemBack.unregister unregisterOnBackInvokedCallback]
+Rejected article click listener not cleared (exit 1): Android ownership violation: missing listeners [ArticleDetail.setOnClickListener null]
+Rejected article system back registered wrong receiver (exit 1): Android ownership violation: ArticleDetail$SystemBack.register registerOnBackInvokedCallback registered foreign callback
+Rejected article predictive back disabled (exit 1): Predictive back disabled on ordinary activity
+Rejected article JNI method uncovered (exit 1): unknown or missing JNI coverage
+Rejected N1 ios stationary detail (exit 1): N1 passed=0 failed=1 unknown=0 wrong presentation N1 frame cap=0 step=6 op=17 calls=1 mask=128 flags=1 page=1,1,50,0,4 feedback=0 offset=0, expected N1 frame cap=0 step=6 op=17 calls=1 mask=128 flags=1 page=1,1,50,195,4 feedback=0 offset=0
+Rejected N1 ios extra submit (exit 1): N1 passed=0 failed=1 unknown=0 wrong presentation N1 frame cap=0 step=7 op=18 calls=2 mask=128 flags=1 page=1,0,0,0,4 feedback=0 offset=0, expected N1 frame cap=0 step=7 op=18 calls=1 mask=128 flags=1 page=1,0,0,0,4 feedback=0 offset=0
+Rejected N1 ios extra layout (exit 1): N1 passed=0 failed=1 unknown=0 unexpected native traversal [0, 19] -> [0, 99999] at N1 frame cap=0 step=10 op=17 calls=1 mask=128 flags=1 page=1,2,50,195,4 feedback=0 offset=0 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,9,18,1,1,0,24,20,46,2912,10,66,20,21,23,0,0,18,0,0,1,16,0,0,0,0,0,0,0,2,0,17,17,0,32,12,34,18,25,1,1,0,31,1,1,5,0,0,1,0,0,66,2,1,2,4,1 native=2,17,16,2,0,99999
+Rejected N1 ios lost feedback (exit 1): N1 passed=0 failed=1 unknown=0 wrong presentation N1 frame cap=1 step=11 op=19 calls=1 mask=128 flags=1 page=0,0,0,0,0 feedback=0 offset=0, expected N1 frame cap=1 step=11 op=19 calls=1 mask=128 flags=1 page=0,0,0,0,0 feedback=1 offset=0
+Rejected N1 ios missing teardown (exit 1): N1 passed=0 failed=0 unknown=1 missing or extra navigation record 27
+Rejected N1 iOS missing gesture test (exit 1): N1 passed=0 failed=0 unknown=1 missing or unknown iOS article test [('ArticleTests/testArticle', 'Passed'), ('NavigationTests/testNavigation', 'Passed'), ('WindowGestureTests/otherTest', 'Passed')]
+Rejected zero XCTest cases (exit 1): unknown XCTest passed 0 of 0
+==> All basis CI gates passed.
+Negative checks rejected: 210
+Sun Dec 13 10:58:26 CST 2026
+Supplemental checks, same clone. The following commands all exited 0.
+bash docs/interactive-navigation/evidence/cycle-3/java-check.sh
+bash docs/interactive-navigation/evidence/cycle-3/jni-smoke.sh
+python3 scripts/check-button-abi.py _build/hosts/article
+lab.fluxion.basis.ArticleTest article
+lab.fluxion.basis.NavigationTest navigation
+lab.fluxion.basis.EditorTest replay
+lab.fluxion.basis.EditorTest registration
+lab.fluxion.basis.EditorTest handover
+lab.fluxion.basis.EditorTest inputLimitAndSelection
+lab.fluxion.basis.EditorTest pendingAndInFlight
+lab.fluxion.basis.EditorTest composingConnectionSurvivesReorder
+lab.fluxion.basis.WindowTest adaptiveWindow
+lab.fluxion.basis.WindowTest articleTitle
+lab.fluxion.basis.WindowTest articleStagedRelease
+lab.fluxion.basis.WindowTest articleCoalescedClear
+lab.fluxion.basis.WindowTest articleSourceRecovery
+lab.fluxion.basis.WindowTest articleFocus
+lab.fluxion.basis.WindowTest articleRejectedRemoval
+lab.fluxion.basis.WindowTest articleRaces
+lab.fluxion.basis.WindowTest articlePictures
+lab.fluxion.basis.WindowTest articleDraws
+lab.fluxion.basis.WindowTest systemFontScale
+lab.fluxion.basis.WindowTest documentToolbar
+lab.fluxion.basis.WindowTest windows
+lab.fluxion.basis.WindowTest publication
+lab.fluxion.basis.WindowTest pixelEdges
+lab.fluxion.basis.WindowTest newerScrollBeforeTraversal
+lab.fluxion.basis.WindowTest minimumSizeAcrossDensityChanges
+lab.fluxion.basis.WindowTest physicalDensity
+lab.fluxion.basis.WindowTest coast
+Java passed
+JNI: 20 Java methods, 5 callbacks
+JNI article step=0 mask=62 page=0 tx=0 progress=0.0 feedback=0
+JNI article step=1 mask=32 page=0 tx=0 progress=0.0 feedback=0
+JNI article step=2 mask=32 page=0 tx=0 progress=0.0 feedback=0
+JNI article step=3 mask=32 page=0 tx=0 progress=0.0 feedback=0
+JNI article step=4 mask=160 page=1 tx=0 progress=0.0 feedback=0
+JNI article step=5 mask=128 page=1 tx=1 progress=0.0 feedback=0
+JNI article step=6 mask=128 page=1 tx=1 progress=0.5 feedback=0
+JNI article step=7 mask=128 page=1 tx=0 progress=0.0 feedback=0
+JNI article step=8 mask=0 page=1 tx=0 progress=0.0 feedback=0
+JNI article step=9 mask=128 page=1 tx=2 progress=0.0 feedback=0
+JNI article step=10 mask=128 page=1 tx=2 progress=0.5 feedback=0
+JNI article step=11 mask=128 page=0 tx=0 progress=0.0 feedback=1
+JNI article step=12 mask=0 page=0 tx=0 progress=0.0 feedback=1
+JNI article released sessions=0 retired=2 feedback=1
+JNI desktop probe passed
+ABI basis_copied x1
+ABI basis_dispose x1
+ABI basis_editor_resize x1
+ABI basis_enqueue x1
+ABI basis_flush x1
+ABI basis_metric x1
+ABI basis_mount x1
+ABI basis_reconnect x1
+ABI basis_resize x1
+ABI basis_retire x1
+ABI basis_rich_shape x1
+ABI basis_shape x1
+ABI basis_stat x1
+ABI basis_submit x1
+ABI moonbit_init x1
+basis_shape borrows text: String
+basis_rich_shape borrows text: String
+basis_rich_shape borrows runs: Bytes
+basis_submit borrows frame: Bytes
+basis_enqueue borrows event: Bytes
+ABI exports=9 callbacks=6 failed=0 unknown=0
+Android API 35 compile and desktop JNI only. No device / Gradle / NDK / Linux / remote macOS / physical haptics. Follow-up commands and expectations in run.md.
