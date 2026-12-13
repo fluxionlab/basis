@@ -2,35 +2,32 @@
 
 ## 未闭合缺陷
 
-c2 **不接受**。M-02 O1 恢复开放。按双端真实编译及本机分级验证重算，验证码接入端数为 1。保留通过项，R-04、R-05 待 O1 补验。没有变更编号要求或设计。
-
-**CE-C2-01，阻塞，上游契约不符·platforms/android，逃逸 A。** K1 W 的五个输入框在换绑后仍带旧自动填充 ID。对照 [WindowTest.trace](../../platforms/android/app/src/editorTest/java/lab/fluxion/basis/WindowTest.java#L1404) 的原断言，step 3 记录五个系统 ID 后，在 step 4、6 分别应有 0 个旧 ID。按 API 35 的源码切片实测分别为 5、5，三次合计只有 5 个不同 ID，预期 15 个。故同一系统 ID 可再指向另一逻辑输入框，与[接入说明](run.md)及强制 Android 测试矛盾。影响目标 1、编号 1、3、4 及 R-04，不能按缺设备放行。未在 Android 设备运行，也未声称实际收到了错误填充。
+无。c3 **已完成**。从干净克隆 d0300e6 独立复验产品提交 be79d5e，按本机分级重算验证码接入端数为 2。M-02 O1 完成，R-04、R-05 退休，M-01 的 K2 复验通过。两项预期均命中，无方法偏离、编号取舍或复评请求。
 
 ## 根因与范围
 
-- [EditorColumn.Field.bind](../../platforms/android/app/src/main/java/lab/fluxion/basis/EditorColumn.java#L152) 在脱离窗口后调用 `setAutofillId(null)`。[Android 15 View](https://github.com/aosp-mirror/platform_frameworks_base/blob/android-15.0.0_r1/core/java/android/view/View.java#L10201-L10224) 对从未显式赋值的 ID 直接返回。[首次读取](https://github.com/aosp-mirror/platform_frameworks_base/blob/android-15.0.0_r1/core/java/android/view/View.java#L10098-L10105) 只缓存系统生成的 ID。该输入框没有显式赋值，清空提示和更换业务 tag 均未使旧 ID 退役。
-- 复现位于主仓 `_build/credential-entry/a2/_build/id-check`。用仓内 JDK 17 运行 `java Rebind.java`，退出 1，见 `_build/credential-entry/rebind-a2.log`。由 `probe.py` 直接提取本次 bind 和上述 View 的 getAutofillId、getAutofillViewId、setAutofillId 三个原方法。仅隔离无关的 UI、日志和分配环境。模拟脱窗状态，按照 W 在同一五个对象上绑定 1..5、10..14、1..5，每轮取得 ID 与先前集合比较。独立 ID 对照 `java Distinct.java` 退出 0，基线 4a727ff 的 `java Old.java` 同样复现 5、5。基线尚无验证码入口，本次新增的重置分支及设备断言明确要求隔离。
-- 同类核对了生产输入控件、注册、绑定和脱离路径。Android 仅 EditorColumn.Field 一种，对换绑统一走 [apply](../../platforms/android/app/src/main/java/lab/fluxion/basis/EditorColumn.java#L340)。目标转普通、普通转目标及普通互换均受影响。同一 tag 重排、永久移除、交接新对象没有把旧对象换给别的 tag。UIKit 不使用该 ID。既往卡片未见同因复发，单点平台语义误判，无多处写者或跨层改造依据。
-- 已有 `WindowTest.windows` 会拒绝复用旧 ID。本机 CI 实编且发现该方法，缺设备未执行。[示例核对](evidence/cycle-2/verify-examples.sh) 只确认存在调用，无法确认调用生效。逃逸 A 归于本地看不到该失败。补救须直接观察同一类系统身份在换绑前后的变化，并保留设备断言。
+### 预期 1 命中，CE-C2-01 已关闭
 
-c2 从 db37905 干净克隆复核 0851b15，未发现方法偏离。
+- **上游契约不符·platforms/android，逃逸 A。** 原缺陷阻塞核心目标 1 和编号 1、3、4。K1 W 中五个控件换绑两次，每次仍有五个旧身份有效。c2 在 4a727ff 同样复现身份保留，彼时没有验证码入口。新增的字段隔离语义与设备断言使之成为本项必修问题。[Android 15 View](https://github.com/aosp-mirror/platform_frameworks_base/blob/android-15.0.0_r1/core/java/android/view/View.java#L10201-L10224) 忽略对隐式 ID 的直接清空。旧门禁实编了 [WindowTest.windows](../../platforms/android/app/src/editorTest/java/lab/fluxion/basis/WindowTest.java#L1404)，本机无设备不能执行，原调用例也只确认存在重置调用。
+- [生产字段](../../platforms/android/app/src/main/java/lab/fluxion/basis/EditorColumn.java#L152) 在脱窗换绑时显式赋回当前 ID 再清空。复核主源集及 EditorColumn.apply 的创建和复用途径，唯一可编辑字段统一经过 detach、bind、addView，覆盖目标转普通、普通转目标和普通互换。已有 tag 重排不换绑，交接新建对象，永久删除不复用。iOS 无该类系统 ID。历史检索未见复发，单点 API 语义错误，无独立写者冲突。
+- 在隔离副本对 8b32539、be79d5e 分别运行 c2 原探针和[新门禁](../../scripts/check-editor-autofill.py)。两个判定均先退出 1、再退出 0。新门禁直接使用固定 API 35 的分配、重置与查找方法和本仓 bind。选择 key 1 或不选择时，同样五个对象在 step 3、4、6 各有五个身份，累计不同 ID 从 5、5、5 改为 5、10、15，后两次旧 ID 查找命中从 5、5 降到 0、0。另注入仅普通字段漏重置的变体，选择 key 1 全过，关闭提示后旧 ID 两次命中 5、4，判定器退出 1。设备测试仍要求三组 ID 不相交，并在 [EditorTest.oneTimeCode](../../platforms/android/app/src/editorTest/java/lab/fluxion/basis/EditorTest.java#L130) 核对原绑定重排时 ID 保持。JVM 试验隔离挂接和系统服务，实际系统分配及填充送达保留设备追验。
 
-1. 预期 1 命中。K1 F 的九步内存与 UIKit 逐条相同，34 项统计匹配。B 保持焦点，版本从 1 到 2，选区 [6,6]，无回声或登录，重复、重排、旧写和移除结果符合预期。提交仅首挂、重排和删除各一批，移除后作用域减三，效果、边和节点各减一，退出排空。Android 原生入口及 F 自动化实编。
-2. 预期 2 未命中。W 内存与 UIKit 八步、43 项统计相符，五个对象复用两次，提示 tag 为 1、1、1、1、0、0、11、11。Android 有 CE-C2-01。
-3. 预期 3 未命中。两个独立调用例在 iOS 设备与模拟器、Android JDK 17/API 35 均编译，配置示例可解析。K2 重算 25 条 86 步，仅两条确认后成功，9 种终止交错无迟到生效，V 旧确认未生效。独立注入错误提示、重复输入、复用旧 tag、未知记录、过早成功、旧确认生效及交接后误投，七次均在目标断言退出 1。编号 2 成立，编号 1、3、4 尚有上述矛盾。追验边界见 [Q-10](run.md#q-10-追验)。拒绝本圈完结提案，缺陷可局部复验，暂无复评条件。
+### 预期 2 命中，最终核验
+
+- 编号 1，K1 F 的 9 步和 W 的 8 步在三后端内存与 UIKit 逐项匹配，含 34、43 项统计和工作量。内存 W 关闭行另有 8 个事件和 30 条命令的拒绝计数，单独核对后再比共同的清洁标记。仅 B 带提示，聚焦后版本 1，填充后 2，选区 [6,6]，无组合。重放同值、重排、旧写、移除与迟到事件无回声或登录。首挂、重排和移除各一批，总计 3 次布局、缓存命中 5、未命中 6、9 个框、15 条命令、896 字节。移除时作用域减 3，效果、边、节点各减 1，队列归零。W 两次各复用 5 个对象，提示 tag 依次为 1、1、1、1、0、0、11、11，旧快照无效，两个场景均无下一帧关根。
+- 编号 2，K2 实际 iOS 结果 25 条 86 步。仅两条服务确认后成功，配置缺失不可用，取消、失败和错误分类相符。V 的旧成功到达后仍在等新回复，最终仅取消与错误。三个在途阶段各自取消、卸载或交接共 9 种交错，全部迟到回调无效。各路径结束在途数为 0，编辑页基线不变。核对两端 SDK 请求与回调、服务接口、宿主失效顺序、测试源集隔离与四态声明。另用本轮结果独立注入错误提示、重复提交、恢复旧 tag、未知记录、断言即成功、过期确认被接受和交接后误投，7 项均在对应断言退出 1。
+- 编号 3，按[接入说明](run.md)运行[样例检查](evidence/cycle-2/verify-examples.sh)，两个入口在设备及模拟器 arm64、iOS 16 目标和 JDK 17.0.21.1、API 35、Credentials 1.5.0 均独立编译。三个 JSON 与 XML 可解析，域、应用及服务配置一致且默认关闭。仅合成数据，未使用真实身份、秘密或短信，无外部配置变更。
+- 编号 4，G 结果如下。未跑的 Android APK、Gradle 单测与设备、Linux、远程 CI、真机内存、真实建议、系统选择器和端到端验证按 [Q-10 清单](run.md#q-10-追验) 的命令、授权和预期接续。本机缺完整 Android SDK、NDK、Gradle、adb、设备及已授权关联域、签名测试身份与服务。本次工程验收不外推到以上环境。
 
 ## 下一步要达成的结果
 
-M-02 O1 原步返修，预计工作者 25 分钟、独立验收 20 分钟。c3 预期如下。
-
-1. CE-C2-01 关闭。Android 在 K1 W 两次复用中，step 3、4、6 的五个对象保持一致，各次自动填充 ID 集合分别含五个成员，三组两两不交。旧身份不能命中新绑定。所有复用途径满足该约束，普通字段和同一绑定重排不受影响。以 API 35 实际语义取得同一断言的先红后绿结果，保留设备测试，明确本机验证与设备实测的边界。
-2. K1 F/W、K2、G、双端调用例、配置与追验清单按本机分级全部通过。保留增量、释放与反例检查，编号 1–4 无未决冲突。
+接受本轮完结提案。无下一圈。由主 agent 总结并按任务约定接力。
 
 ## 门禁
 
-当前应红项为上述 W 旧 ID 断言。完成应绿，保留 `BASIS_ANDROID=required bash scripts/ci.sh` 中的设备验证。修改后执行 `bash scripts/update-mbti.sh` 并核对差异，在干净克隆复验调用例与 `bash scripts/ci.sh`。本次校验日志见主仓 `_build/credential-entry/` 内的 `ci-a2.log`、`compare-a2.log`、`examples-a2.log` 和 `negative-a2.log`。
+主仓 `_build/credential-entry/a3` 为干净克隆。日志在主仓 `_build/credential-entry/` 的 `ci-a3.log`、`rebind-a3.log`、`compare-a3.log`、`examples-a3.log`。后续保留本机检查及 `BASIS_ANDROID=required bash scripts/ci.sh` 的设备断言。
 
-独立 CI 从 02:00:32 到 02:17:34 退出 0，零编译警告。三后端各 120 项，六套 C11，JNI 21 方法和 7 回调，Android 三组所有权无违规，editorTest 实编发现 27 项，XCTest 五组分别 31、3、9、9、5 项通过，336 项故障注入均被拒。Android 设备及其他环境缺项按[接入说明](run.md#q-10-追验)单列。
+本机 macOS arm64，moon 0.1.20261207、moonc 1.0.0-rc2+ca74ebe6d、Node 26.13.0、Xcode 27.2，delta 77b41bb、layout c36d709、locus bb7d918。依赖、分派自测、`bash scripts/update-mbti.sh` 与接口差异检查均退出 0。02:39:33–02:56:38 独立运行一次 `bash scripts/ci.sh`，耗时 17 分 05 秒，退出 0，编译警告 0。三后端各 120 项。实际协议覆盖 20 种编辑事件、7 种命令。六套 C11 各 7 回调，编辑器回放 11 导出，其余各 10 导出。JNI 21 方法、7 回调。Android 三组各核对 69 个引用字段、17 处捕获，违规 0。editorTest 实编并发现 27 项，未运行设备。XCTest 五组 31、3、9、9、5 项均通过。336 项故障注入均被拒绝。克隆和三个上游工作树干净。
 
 ## 工作者提案
 
