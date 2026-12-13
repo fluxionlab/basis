@@ -1,0 +1,39 @@
+93286e0995f8fd7360728760f9b2d0bed9953c66
+## codex/basis-integration
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+v26.13.0
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Target: arm64-apple-darwin27.2.0
+Thread model: posix
+InstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
+Xcode 27.2
+Build version 27B52
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+Native host gate self-tests passed.
+
+2026-12-14, Asia/Shanghai. ensure-deps / version / rev-parse / status / test-native-host-gate exit 0, dependency status empty.
+xcrun devicectl list devices --json-output <temporary> exit 0. hardwareProperties.reality = simulated x2 (iPhone, sameMachine), physical x0. xcrun simctl list devices available -j: 12 iOS 27.2.
+command -v adb gradle sdkmanager: absent. ~/Library/Android/sdk and Android Studio.app absent.
+_build/android-source-check/jdk/Contents/Home/bin/javac -version: 17.0.21.1. Local API35 classpath available, not device runtime.
+docker version server 29.8.2, cached Node image arm64 linux node 26.13.0. No inference about Ubuntu, Node 22 or Linux MoonBit.
+git branch -r --contains HEAD: empty. No matching CI run established.
+bash scripts/build-android.sh counter exit 1
+scripts/build-android.sh: line 14: ANDROID_HOME: Android SDK required
+Read-only fetch into isolated bare stores in _build/device-acceptance-d0, git fetch --depth=1 https://github.com/fluxionlab/<dep>.git <CI ref>. Fetched and local trees:
+delta
+fdbb1a366ce3d6f0c14a609d1eaed7fb3daeab03
+9eacd48aa7e25069464c663fae9ccab18d4e636d
+9eacd48aa7e25069464c663fae9ccab18d4e636d
+layout
+aa7a0a9256890d2c204b3a7a5b3a4c9bd69b9bea
+b65a4da99c9354ab9258dcc4c7803987b611aeac
+b65a4da99c9354ab9258dcc4c7803987b611aeac
+locus
+116f929ff7db6be05f254072a23500578aa8f9cd
+87d98d96376bc893fdedf6ca51e1f2ffb6294426
+87d98d96376bc893fdedf6ca51e1f2ffb6294426
+docker run --rm --read-only --network none --pull=never add5c17c1475: Debian 12 aarch64, Node 26.13.0, no clang git python3 nm cc. HEAD Linux MoonBit binary 1.0.0-rc2%2Bca74ebe6d aarch64 and x86_64 HTTP 200 (availability probe only).
