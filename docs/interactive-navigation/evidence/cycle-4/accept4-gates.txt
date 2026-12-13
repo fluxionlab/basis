@@ -1,0 +1,148 @@
+M-02 S1 c4 local clean clone _build/accept-n4, product 66c2d62. Handoff and dispatch docs only after product.
+DELTA_DIR, LAYOUT_DIR, LOCUS_DIR from initial .deps directory. BASIS_JAVA_DEPS from initial _build/android-source-check.
+bash scripts/ensure-deps.sh, bash scripts/update-mbti.sh, git diff --exit-code -- *.mbti
+Sun Dec 13 11:25:05 CST 2026
+b867e716d8bb2d235c2fd262384b33107b8bcf81
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+v26.13.0
+Xcode 27.2
+Build version 27B52
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Target: arm64-apple-darwin27.2.0
+Thread model: posix
+InstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
+gradle missing
+sdkmanager missing
+adb missing
+SDK unset NDK unset
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+Finished. moon: ran 24 tasks, now up to date
+Finished. moon: ran 5 tasks, now up to date
+bash scripts/ci.sh
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+Total tests: 97, passed: 97, failed: 0.
+MoonBit discovery passed=97 failed=0 unknown=0
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=8.063
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=8.063
+==> [5/7] Running isomorphic test suite on js backend...
+Total tests: 97, passed: 97, failed: 0.
+MoonBit discovery passed=97 failed=0 unknown=0
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=7.957
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=7.957
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+Total tests: 97, passed: 97, failed: 0.
+MoonBit discovery passed=97 failed=0 unknown=0
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=7.926
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=7.926
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+JNI: 20 Java methods, 5 callbacks
+Android ownership classes=[ArticleDetail, ArticleDetail$PredictiveBack, ArticleDetail$SystemBack, Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=45 captures=13 violations=0
+Android ownership classes=[ArticleDetail, ArticleDetail$PredictiveBack, ArticleDetail$SystemBack, Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=45 captures=13 violations=0
+JNI: 20 Java methods, 5 callbacks
+JNI: 20 Java methods, 5 callbacks
+Passed XCTest passed 29 of 29
+Drawer submit callback inputs=5 mounts=2 closes=1 clean=1
+N1 c11 types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover c11 passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 c11 passed=43 failed=0 unknown=0 ms/record=8.019
+K1/K2 N2 c11 passed=36 failed=0 unknown=0 ms/record=8.019
+Passed XCTest passed 3 of 3
+XCTest discovered [('ArticleTests/testArticle', 'Passed'), ('NavigationTests/testNavigation', 'Passed'), ('WindowGestureTests/testArticleEdge', 'Passed')]
+N1 ios types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K1/K2 N1 ios passed=28 failed=0 unknown=0 ms/record=10.275
+K1/K2 N2 ios passed=36 failed=0 unknown=0 ms/record=10.275
+Passed XCTest passed 9 of 9
+Passed XCTest passed 9 of 9
+Ordinary article passed=1 failed=0 unknown=0
+==> Verifying failure propagation in an isolated fixture...
+Rejected article system back not installed (exit 1): Android ownership violation: missing listeners [ArticleDetail.<init> register]
+Rejected article opener retained (exit 1): Android ownership violation: missing listeners [ArticleDetail.setOnClickListener null openDrawer]
+Rejected article click listener not cleared (exit 1): Android ownership violation: missing listeners [ArticleDetail.setOnClickListener null back]
+Rejected article system back registered wrong receiver (exit 1): Android ownership violation: ArticleDetail$SystemBack.register registerOnBackInvokedCallback registered foreign callback
+==> All basis CI gates passed.
+Rejected injected faults 224  warnings 0
+clean clone status unchanged
+bash docs/interactive-navigation/evidence/cycle-3/java-check.sh
+articleTest 2, editorTest 25
+bash docs/interactive-navigation/evidence/cycle-4/callbacks.sh
+target=native
+Total tests: 1, passed: 1, failed: 0.
+target=js
+Total tests: 1, passed: 1, failed: 0.
+target=wasm-gc
+Total tests: 1, passed: 1, failed: 0.
+Modal cases 24
+bash docs/interactive-navigation/evidence/cycle-4/jni-smoke.sh
+JNI: 20 Java methods, 5 callbacks
+JNI article released sessions=0 retired=2 feedback=1
+JNI article released sessions=0 retired=2 feedback=3
+bash docs/interactive-navigation/evidence/cycle-4/probes.sh jni and focus
+jni mutation rejected, original command exit=1
+NavigationTests/testNavigation ((h.focusTarget) equal to ([h stat:EDITOR_CLOSES] ? d.openDrawer : d.back)) failed: ("{length = 8, bytes = 0x00dc4a2101000000}") is not equal to ("{length = 8, bytes = 0x80df4a2101000000}")
+focus mutation rejected, original command exit=65
+python3 docs/interactive-navigation/evidence/cycle-4/audit.py _build/n2-ci.log
+native
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=8.404
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=8.404
+ms/record [8.204, 8.134, 8.249, 8.246, 8.404] median 8.246
+js
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=8.322
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=8.322
+ms/record [8.248, 57.102, 8.226, 8.23, 8.322] median 8.248
+wasm-gc
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=8.225
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=8.225
+ms/record [8.204, 8.354, 8.201, 8.285, 8.225] median 8.225
+c11
+N1 c11 types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover c11 passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 c11 passed=43 failed=0 unknown=0 ms/record=8.132
+K1/K2 N2 c11 passed=36 failed=0 unknown=0 ms/record=8.132
+ms/record [8.202, 8.319, 8.238, 8.263, 8.132] median 8.238
+ios
+N1 ios types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K1/K2 N1 ios passed=28 failed=0 unknown=0 ms/record=10.188
+K1/K2 N2 ios passed=36 failed=0 unknown=0 ms/record=10.188
+ms/record [9.995, 10.182, 10.106, 10.129, 10.188] median 10.129
+Independent negative checks. Using the same logs under cap=1, change a single field per run. Each result gives source, step, exit code, first observed mismatch.
+native 6 1 navigation passed=0 failed=1 unknown=0 wrong presentation N2 frame cap=1 step=6 op=18 calls=1 mask=128 flags=1 page=1,0,0,0,4 drawer=2,160 feedback=0 offset=48,
+native 9 1 navigation passed=0 failed=1 unknown=0 wrong presentation N2 frame cap=1 step=9 op=19 calls=1 mask=128 flags=1 page=0,0,0,0,0 drawer=0,0 feedback=1 offset=48,
+native 10 1 navigation passed=0 failed=1 unknown=0 wrong presentation N2 frame cap=1 step=10 op=20 calls=1 mask=128 flags=1 page=1,0,0,0,4 drawer=2,0 feedback=1 offset=48,
+native 13 1 navigation passed=0 failed=1 unknown=0 wrong presentation N2 frame cap=1 step=13 op=18 calls=1 mask=128 flags=1 page=1,0,0,0,4 drawer=3,0 feedback=2 offset=48,
+js 6 1 navigation passed=0 failed=1 unknown=0 wrong presentation N2 frame cap=1 step=6 op=18 calls=1 mask=128 flags=1 page=1,0,0,0,4 drawer=2,160 feedback=0 offset=48,
+js 9 1 navigation passed=0 failed=1 unknown=0 wrong presentation N2 frame cap=1 step=9 op=19 calls=1 mask=128 flags=1 page=0,0,0,0,0 drawer=0,0 feedback=1 offset=48,
+js 10 1 navigation passed=0 failed=1 unknown=0 wrong presentation N2 frame cap=1 step=10 op=20 calls=1 mask=128 flags=1 page=1,0,0,0,4 drawer=2,0 feedback=1 offset=48,
+js 13 1 navigation passed=0 failed=1 unknown=0 wrong presentation N2 frame cap=1 step=13 op=18 calls=1 mask=128 flags=1 page=1,0,0,0,4 drawer=3,0 feedback=2 offset=48,
+wasm-gc 6 1 navigation passed=0 failed=1 unknown=0 wrong presentation N2 frame cap=1 step=6 op=18 calls=1 mask=128 flags=1 page=1,0,0,0,4 drawer=2,160 feedback=0 offset=48,
+wasm-gc 9 1 navigation passed=0 failed=1 unknown=0 wrong presentation N2 frame cap=1 step=9 op=19 calls=1 mask=128 flags=1 page=0,0,0,0,0 drawer=0,0 feedback=1 offset=48,
+wasm-gc 10 1 navigation passed=0 failed=1 unknown=0 wrong presentation N2 frame cap=1 step=10 op=20 calls=1 mask=128 flags=1 page=1,0,0,0,4 drawer=2,0 feedback=1 offset=48,
+wasm-gc 13 1 navigation passed=0 failed=1 unknown=0 wrong presentation N2 frame cap=1 step=13 op=18 calls=1 mask=128 flags=1 page=1,0,0,0,4 drawer=3,0 feedback=2 offset=48,
+c11 6 1 navigation passed=0 failed=1 unknown=0 wrong presentation N2 frame cap=1 step=6 op=18 calls=1 mask=128 flags=1 page=1,0,0,0,4 drawer=2,160 feedback=0 offset=48,
+c11 9 1 navigation passed=0 failed=1 unknown=0 wrong presentation N2 frame cap=1 step=9 op=19 calls=1 mask=128 flags=1 page=0,0,0,0,0 drawer=0,0 feedback=1 offset=48,
+c11 10 1 navigation passed=0 failed=1 unknown=0 wrong presentation N2 frame cap=1 step=10 op=20 calls=1 mask=128 flags=1 page=1,0,0,0,4 drawer=2,0 feedback=1 offset=48,
+c11 13 1 navigation passed=0 failed=1 unknown=0 wrong presentation N2 frame cap=1 step=13 op=18 calls=1 mask=128 flags=1 page=1,0,0,0,4 drawer=3,0 feedback=2 offset=48,
+ios 6 1 navigation passed=0 failed=1 unknown=0 wrong presentation N2 frame cap=1 step=6 op=18 calls=1 mask=128 flags=1 page=1,0,0,0,4 drawer=2,160 feedback=0 offset=48,
+ios 9 1 navigation passed=0 failed=1 unknown=0 wrong presentation N2 frame cap=1 step=9 op=19 calls=1 mask=128 flags=1 page=0,0,0,0,0 drawer=0,0 feedback=1 offset=48,
+ios 10 1 navigation passed=0 failed=1 unknown=0 wrong presentation N2 frame cap=1 step=10 op=20 calls=1 mask=128 flags=1 page=1,0,0,0,4 drawer=2,0 feedback=1 offset=48,
+ios 13 1 navigation passed=0 failed=1 unknown=0 wrong presentation N2 frame cap=1 step=13 op=18 calls=1 mask=128 flags=1 page=1,0,0,0,4 drawer=3,0 feedback=2 offset=48,
