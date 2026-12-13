@@ -1,0 +1,123 @@
+Additional boundary cases, detached checkout at 41f807b066f208fdeb221a8f99d24c8ddd665648
+In a temporary copy of this tree, cp "$e/accept4-edge.mbt.txt" src/app/edge_wbtest.mbt
+moon test --target {native,js,wasm-gc} ./src/app/edge_wbtest.mbt -v
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe edge_wbtest.mbt:0-2
+edge frames=360 pixels=35303220
+terminal cases=12 clean=12
+[fluxionlab/basis] test app/edge_wbtest.mbt:2 ("board cold pixels at all edges") ok
+[fluxionlab/basis] test app/edge_wbtest.mbt:150 ("retire captured and blank board contacts before and after loss") ok
+Total tests: 2, passed: 2, failed: 0.
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js edge_wbtest.mbt:0-2
+edge frames=360 pixels=35303220
+terminal cases=12 clean=12
+[fluxionlab/basis] test app/edge_wbtest.mbt:2 ("board cold pixels at all edges") ok
+[fluxionlab/basis] test app/edge_wbtest.mbt:150 ("retire captured and blank board contacts before and after loss") ok
+Total tests: 2, passed: 2, failed: 0.
+moonrun '--test-args=edge_wbtest.mbt:0-2' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+edge frames=360 pixels=35303220
+terminal cases=12 clean=12
+[fluxionlab/basis] test app/edge_wbtest.mbt:2 ("board cold pixels at all edges") ok
+[fluxionlab/basis] test app/edge_wbtest.mbt:150 ("retire captured and blank board contacts before and after loss") ok
+Total tests: 2, passed: 2, failed: 0.
+exit=0
+In the temporary copy only, change Board::stage to graph.set_z_index(node, if layer >= 0 { i } else { layer }), run native canvas_wbtest and edge_wbtest, restore and rerun edge_wbtest.
+Set z-index to tool number on every add
+Total tests: 3, passed: 3, failed: 0.
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe edge_wbtest.mbt:0-2
+terminal cases=12 clean=12
+[fluxionlab/basis] test app/edge_wbtest.mbt:2 ("board cold pixels at all edges") failed: src/app/edge_wbtest.mbt:82:15-86:16@fluxionlab/basis FAILED: scale 1 order 5 7 6 count 3 red 40 48 blue 64 64 at 64 64
+[fluxionlab/basis] test app/edge_wbtest.mbt:150 ("retire captured and blank board contacts before and after loss") ok
+Total tests: 2, passed: 1, failed: 1.
+edge mutant exit=2
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe edge_wbtest.mbt:0-2
+edge frames=360 pixels=35303220
+terminal cases=12 clean=12
+[fluxionlab/basis] test app/edge_wbtest.mbt:2 ("board cold pixels at all edges") ok
+[fluxionlab/basis] test app/edge_wbtest.mbt:150 ("retire captured and blank board contacts before and after loss") ok
+Total tests: 2, passed: 2, failed: 0.
+EC-C4-01. bash scripts/ensure-deps.sh && bash "$e/../cycle-3/compile-android.sh" && bash scripts/build-button-root.sh canvas && bash "$e/desktop-jni.sh"
+javac 17.0.21.1
+lab.fluxion.basis.ChartTest gestures
+lab.fluxion.basis.ChartTest journey
+lab.fluxion.basis.ChartTest board
+JNI: 21 Java methods, 6 callbacks
+macOS JVM transport calls=6 batches=4 ticks=11 sessions=0
+macOS JVM board calls=14 batches=12 ticks=13 sessions=0
+exit=0
+API 35 compiled classes. Before the callback reads any MotionEvent field, the image==null branch exits.
+  int boardAction(int);
+    Code:
+       0: aload_0
+       1: getfield      #602                // Field board:Llab/fluxion/basis/Chart;
+       4: ifnonnull     9
+       7: iconst_m1
+       8: ireturn
+       9: aload_0
+      10: aload_0
+      11: getfield      #81                 // Field generation:I
+      14: ldc_w         #608                // int 65539
+      17: iconst_0
+      18: iload_1
+      19: dconst_0
+      20: dconst_0
+      21: invokevirtual #609                // Method chartInput:(IIIIDD)I
+      24: istore_2
+      25: iload_2
+      26: iflt          47
+      29: iload_1
+      30: bipush        9
+      32: if_icmpne     43
+      35: aload_0
+      36: getfield      #602                // Field board:Llab/fluxion/basis/Chart;
+      39: aconst_null
+      40: putfield      #613                // Field lab/fluxion/basis/Chart.image:Landroid/graphics/Bitmap;
+      43: aload_0
+      44: invokevirtual #196                // Method schedule:()V
+      47: iload_2
+      48: ireturn
+
+  boolean applyCanvas(int, int, double[], int, int, double[]);
+  public boolean onTouchEvent(android.view.MotionEvent);
+    Code:
+       0: aload_0
+       1: getfield      #98                 // Field owner:Ljava/lang/ref/WeakReference;
+       4: invokevirtual #121                // Method java/lang/ref/WeakReference.get:()Ljava/lang/Object;
+       7: checkcast     #4                  // class lab/fluxion/basis/CounterActivity$Host
+      10: astore_2
+      11: aload_2
+      12: ifnull        33
+      15: aload_2
+      16: getfield      #94                 // Field lab/fluxion/basis/CounterActivity$Host.generation:I
+      19: aload_0
+      20: getfield      #97                 // Field generation:I
+      23: if_icmpne     33
+      26: aload_0
+      27: getfield      #135                // Field image:Landroid/graphics/Bitmap;
+      30: ifnonnull     35
+      33: iconst_0
+      34: ireturn
+      35: aload_1
+      36: invokevirtual #314                // Method android/view/MotionEvent.getActionMasked:()I
+      39: tableswitch   { // 0 to 6
+bash "$e/accept4-loss.sh" using same JVM, unmodified class files, JNI and archive. No Android device or real framework dispatch.
+phase=0 end=1 x=56 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=0 end=1 x=140 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=0 end=3 x=56 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=0 end=3 x=140 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=1 end=1 x=56 result=false contacts=1 pointers=1 captures=1 disallow=true nextDown=-1
+phase=1 end=1 x=140 result=false contacts=1 pointers=1 captures=0 disallow=false nextDown=-1
+phase=1 end=3 x=56 result=false contacts=1 pointers=1 captures=1 disallow=true nextDown=-1
+phase=1 end=3 x=140 result=false contacts=1 pointers=1 captures=0 disallow=false nextDown=-1
+phase=2 end=1 x=56 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=2 end=1 x=140 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=2 end=3 x=56 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=2 end=3 x=140 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+Exception in thread "main" java.lang.AssertionError: terminal dropped in 4/12 cases
+	at lab.fluxion.basis.Lost.main(Lost.java:41)
+exit=1
+
+bash "$e/accept4-ios.sh" (after all other simulator runs)
+XCTest discovered [('ChartTests/testBoardJourney', 'Passed'), ('ChartTests/testChartJourney', 'Passed'), ('WindowGestureTests/testChartGestures', 'Passed')]
+ChartE2 accept4 phase=3 terminal=2 pairs=12 clean=12 pixels=35389440
+ChartE1 geometry 1206 2622 3 1206 2814 219 144 987 624
+exit=0

@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 1/3
-cycle: 3/9
+cycle: 4/9
 current-milestone: M-02
 milestones: 1/3
 risks: 2/6
-progress: M02通过步数(up): 0, 0, 1, 2 || 0
+progress: M02通过步数(up): 0, 0, 1, 2 || 0, 0
 reentries: 0
-next-step: M-02 S1 同页操作图表和白板，按 E2 连续验证双画布独立、重叠损伤并集裁剪、半透明、删除清空、缩放和背板丢失，核对同后端逐帧全量像素、资源及失败传播，回归 E1，交验 R-03。
+next-step: M-02 S1 修复 EC-C4-01。白板背板丢失至恢复期间也要按时终结触点、释放捕获、恢复父级拦截并允许同号重按。交验跨表面状态的同类普查、红绿证据、自动回归及 E1、E2 和统一门禁。
 ```
 
 # 滚动页内的交互图表与白板
