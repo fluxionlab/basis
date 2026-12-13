@@ -79,13 +79,30 @@ final class ArticleDetail extends FrameLayout {
         setAccessibilityPaneTitle(modal ? "文章信息" : "文章详情");
         host.screen.addView(this, LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
         if (Build.VERSION.SDK_INT >= 33) {
-            system = Build.VERSION.SDK_INT >= 34 ? new PredictiveBack(this) : new SystemBack(this);
+            system = newSystemBack();
             system.register();
         }
         if (!modal) background(host, true);
     }
 
+    private SystemBack newSystemBack() {
+        return Build.VERSION.SDK_INT >= 34 ? new PredictiveBack(this) : new SystemBack(this);
+    }
+
     void cover(boolean covered) {
+        // The drawer can have been queued before our touch or predictive start.
+        // Late callbacks must remain inert even when this same view is restored.
+        if (covered) {
+            active = 0;
+            pointer = -1;
+            if (Build.VERSION.SDK_INT >= 33) {
+                system.unregister();
+                system = null;
+            }
+        } else if (Build.VERSION.SDK_INT >= 33) {
+            system = newSystemBack();
+            system.register();
+        }
         setImportantForAccessibility(covered ? IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
                 : IMPORTANT_FOR_ACCESSIBILITY_AUTO);
         back.setEnabled(!covered);
@@ -105,9 +122,11 @@ final class ArticleDetail extends FrameLayout {
         FrameLayout.LayoutParams preview = (FrameLayout.LayoutParams) host.toolbar.preview.getLayoutParams();
         if (modal) {
             LayoutParams size = (LayoutParams) sheet.getLayoutParams();
+            size.bottomMargin = host.dockedKeyboard;
             size.height = Math.min((int) Math.round(320 * host.scale),
-                    Math.max(1, host.screen.getHeight() - title.topMargin));
+                    Math.max(1, host.screen.getHeight() - size.bottomMargin - title.topMargin));
             sheet.setLayoutParams(size);
+            present(transaction, progress);
         }
         sheet.setPadding(title.leftMargin + edge, modal ? edge : title.topMargin,
                 Math.max(0, host.screen.getWidth() - preview.leftMargin - preview.width) + edge, 0);
@@ -157,9 +176,11 @@ final class ArticleDetail extends FrameLayout {
     // Native predictive back wins by cancelling touch delivery. A drag
     // starting inside our left edge is also available on three-button devices.
     @Override public boolean dispatchTouchEvent(MotionEvent event) {
+        Host host = owner.get();
+        if (host == null || host.top() != this) return true;
         int action = event.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
-            boolean candidate = modal ? event.getY() >= sheet.getY() &&
+            boolean candidate = modal ? event.getY() >= sheet.getY() && event.getY() < sheet.getY() + sheet.getHeight() &&
                     !(event.getX() >= back.getLeft() && event.getX() < back.getRight() &&
                         event.getY() - sheet.getY() >= back.getTop() &&
                         event.getY() - sheet.getY() < back.getBottom()) : event.getX() < edge;

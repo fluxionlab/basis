@@ -62,9 +62,14 @@ if [[ ${BASIS_ANDROID:-} == required || -s $java_deps/api35.jar ]]; then
     mv activity.original "$activity"
     detail=platforms/android/app/src/main/java/lab/fluxion/basis/ArticleDetail.java
     cp "$detail" detail.original
-    sed '/system.register();/d' detail.original > "$detail"
+    sed '/void cover(/,$! { /system.register();/d; }' detail.original > "$detail"
     expect_failure 'article system back not installed' 1 'missing listeners .*ArticleDetail.<init> register' \
         env BASIS_JAVA_DEPS="$java_deps" bash scripts/check-android-owners.sh
+    for op in register unregister; do
+        sed "/void cover(/,/private static void background/ { /system.$op();/d; }" detail.original > "$detail"
+        expect_failure "article covered system back missing $op" 1 "missing listeners .*ArticleDetail.cover $op" \
+            env BASIS_JAVA_DEPS="$java_deps" bash scripts/check-android-owners.sh
+    done
     sed '/openDrawer.setOnClickListener(null)/d' detail.original > "$detail"
     expect_failure 'article opener retained' 1 'missing listeners .*ArticleDetail.setOnClickListener null openDrawer' \
         env BASIS_JAVA_DEPS="$java_deps" bash scripts/check-android-owners.sh

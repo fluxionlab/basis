@@ -196,12 +196,18 @@
     [super layoutSubviews];
     CGRect b = self.bounds;
     UIEdgeInsets safe = [_owner editorSafeArea];
+    CGFloat bottom = CGRectGetMaxY(b);
     if (_drag) {
-        b.size.height = MIN(320, b.size.height - safe.top);
+        CGFloat keyboard = [_owner editorKeyboardOverlap];
+        if (keyboard > safe.bottom) {
+            bottom -= keyboard;
+            safe.bottom = 0;
+        }
+        b.size.height = MIN(320, MAX(0, bottom - safe.top));
         safe.top = 12;
     }
     _sheet.bounds = b;
-    _sheet.center = CGPointMake(CGRectGetMidX(b), CGRectGetMaxY(self.bounds) - b.size.height * 0.5);
+    _sheet.center = CGPointMake(CGRectGetMidX(b), bottom - b.size.height * 0.5);
     [self translate];
     CGFloat left = safe.left + 16, width = MAX(0, b.size.width - left - safe.right - 16);
     CGFloat buttonWidth = MIN(width / 2, 96);
@@ -220,6 +226,15 @@
 - (void)translate {
     _sheet.transform = _drag ? CGAffineTransformMakeTranslation(0, _progress * _sheet.bounds.size.height)
         : CGAffineTransformMakeTranslation(_progress * self.bounds.size.width, 0);
+}
+
+- (void)setCovered:(BOOL)covered {
+    // Opening the drawer can win the same frame as a local edge start.
+    // Invalidate it before disabling the recognizer can deliver cancellation.
+    if (covered) _active = 0;
+    _edge.enabled = !covered;
+    self.accessibilityElementsHidden = covered;
+    self.userInteractionEnabled = _back.enabled = _openDrawer.enabled = !covered;
 }
 
 - (BOOL)beginBack {
@@ -872,14 +887,12 @@ static void feedback(void *context) {
     if (navigation->drawer && !_drawer) {
         _drawer = [[ArticleDetail alloc] initWithOwner:self navigation:navigation drawer:YES];
         [self.view addSubview:_drawer];
-        _detail.accessibilityElementsHidden = YES;
-        _detail.userInteractionEnabled = _detail.back.enabled = _detail.openDrawer.enabled = NO;
+        [_detail setCovered:YES];
         focus = _drawer.back;
     } else if (!navigation->drawer && _drawer) {
         [_drawer detach];
         _drawer = nil;
-        _detail.accessibilityElementsHidden = NO;
-        _detail.userInteractionEnabled = _detail.back.enabled = _detail.openDrawer.enabled = YES;
+        [_detail setCovered:NO];
         focus = _detail.openDrawer;
     }
     [(_drawer ?: _detail) present:navigation];
@@ -1018,6 +1031,7 @@ static int applyEditors(void *context, const EditorBatch *batch) {
         _keyboard = keyboard;
         _viewport = size;
         _scale = scale;
+        [_drawer setNeedsLayout];
         [self schedule];
     }
 }

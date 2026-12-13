@@ -193,8 +193,6 @@ public final class NavigationTest {
                     gesture = (ArticleDetail.PredictiveBack) d.system;
                 }
                 assertSame(live, d);
-                assertSame(gesture, d.system);
-                assertSame(d, gesture.target.get());
                 assertEquals(h.drawer == null ? 5 : 6, root.getChildCount());
                 assertSame(d, root.getChildAt(4));
                 assertSame(root.findOnBackInvokedDispatcher(), d.findOnBackInvokedDispatcher());
@@ -219,6 +217,8 @@ public final class NavigationTest {
                 assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS,
                         h.toolbar.title.getImportantForAccessibility());
                 if (h.drawer != null) {
+                    assertNull(d.system);
+                    assertNull(gesture.target.get());
                     if (drawer == null) drawer = h.drawer;
                     assertSame(drawer, h.drawer);
                     assertSame(drawer, root.getChildAt(5));
@@ -244,8 +244,13 @@ public final class NavigationTest {
                         assertNull(drawer.system);
                         assertNull(drawer.getParent());
                         assertFalse(drawer.back.hasOnClickListeners() || drawer.begin());
+                        assertNotSame(gesture, d.system);
+                        gesture.onBackInvoked();
+                        gesture = (ArticleDetail.PredictiveBack) d.system;
                         drawer = null;
                     }
+                    assertSame(gesture, d.system);
+                    assertSame(d, gesture.target.get());
                     assertSame(h.stat(h.generation, 50) == 0 ? d.back : d.openDrawer, h.focusTarget);
                     assertTrue(d.back.isEnabled() && d.openDrawer.isEnabled());
                     assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO, d.getImportantForAccessibility());

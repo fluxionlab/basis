@@ -262,7 +262,7 @@ static NSString *counters(CounterController *host, int start, int count) {
                 XCTAssertEqual(d.sheet.gestureRecognizers.count + d.excerpt.gestureRecognizers.count, 0u);
                 XCTAssertTrue([d.edge isKindOfClass:UIScreenEdgePanGestureRecognizer.class]);
                 XCTAssertEqual(d.edge.edges, UIRectEdgeLeft);
-                XCTAssertTrue(d.edge.enabled);
+                XCTAssertEqual(d.edge.enabled, h.drawer == nil);
                 XCTAssertEqualObjects(d.back.allTargets, [NSSet setWithObject:d]);
                 XCTAssertEqual(d.back.allControlEvents, UIControlEventTouchUpInside);
                 XCTAssertEqualObjects([d.back actionsForTarget:d forControlEvent:UIControlEventTouchUpInside],

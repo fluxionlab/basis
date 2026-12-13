@@ -148,6 +148,7 @@ public final class CounterActivity extends Activity {
         FrameLayout screen;
         double scale;
         private WindowInsets insets;
+        int dockedKeyboard;
         // The tree, presentation and late readers have independent holds.
         final SparseArray<StaticLayout> resources = new SparseArray<>();
         final IdentityHashMap<StaticLayout, Integer> drawings = new IdentityHashMap<>();
@@ -233,7 +234,10 @@ public final class CounterActivity extends Activity {
             Insets safe = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
             int ime = insets.getInsets(WindowInsets.Type.ime()).bottom;
             if (editorViewport(generation, width, height, scale, safe.left / scale, safe.top / scale,
-                    safe.right / scale, safe.bottom / scale, ime / scale)) schedule();
+                    safe.right / scale, safe.bottom / scale, ime / scale)) {
+                dockedKeyboard = ime > safe.bottom ? ime : 0;
+                schedule();
+            }
         }
 
         private void attach(int tag, int flags) {
@@ -749,7 +753,7 @@ public final class CounterActivity extends Activity {
                 }
             }
             if (flags > 0 && detail != null) detail.place(this);
-            if (flags > 0 && drawer != null) drawer.place(this);
+            if (drawer != null && (flags > 0 || frames[0] != null)) drawer.place(this);
             applyNavigation(page, drawerId, transaction, progress, excerpt);
             // Before the first picture frame the slot can be removed
             // without an image record. Its confirmed owner is authoritative.

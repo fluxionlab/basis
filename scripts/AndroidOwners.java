@@ -61,6 +61,7 @@ class AndroidOwners {
         "ArticleDetail.setOnClickListener lambda back", "ArticleDetail.setOnClickListener null back",
         "ArticleDetail.setOnClickListener lambda openDrawer", "ArticleDetail.setOnClickListener null openDrawer",
         "ArticleDetail.<init> register", "ArticleDetail.detach unregister",
+        "ArticleDetail.cover unregister", "ArticleDetail.cover register",
         "ArticleDetail$SystemBack.register registerOnBackInvokedCallback",
         "ArticleDetail$SystemBack.unregister unregisterOnBackInvokedCallback",
         HOST + ".measure RelativeSizeSpan", HOST + ".measure StyleSpan",
