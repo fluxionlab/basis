@@ -21,3 +21,4 @@ java --add-exports java.base/jdk.internal.org.objectweb.asm=ALL-UNNAMED \
 grep -Fxq 'lab.fluxion.basis.PasskeyTest login' "$out/tests"
 grep -Fxq 'lab.fluxion.basis.EditorTest oneTimeCode' "$out/tests"
 grep -Fxq 'lab.fluxion.basis.WindowTest windows' "$out/tests"
+python3 scripts/check-editor-autofill.py

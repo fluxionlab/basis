@@ -153,7 +153,10 @@ final class EditorColumn extends FrameLayout {
             this.key = key;
             this.tag = tag;
             if (last != null) {
-                // The detached view now represents another logical editor.
+                // API 35 ignores a null reset for an implicitly allocated ID.
+                // Make the current ID explicit while detached, then retire it
+                // so the next content gets a fresh ID from the view context.
+                setAutofillId(getAutofillId());
                 setAutofillId(null);
                 last = null;
                 setText("", BufferType.EDITABLE);

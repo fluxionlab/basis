@@ -24,7 +24,7 @@ final class CodeField {
 }
 ```
 
-Android 返回值表示已接受配置。未挂载、非 UI 线程或负 key 返回 false。iOS 使用 [UITextContentTypeOneTimeCode](https://developer.apple.com/documentation/uikit/uitextcontenttype/onetimecode)，Android 使用单框的 [smsOTPCode](https://developer.android.com/reference/androidx/autofill/HintConstants#AUTOFILL_HINT_SMS_OTP) 提示，复用前在脱离窗口时重置[自动填充 ID](https://developer.android.com/reference/android/view/View#setAutofillId(android.view.autofill.AutofillId))。是否出现建议取决于系统、输入法和自动填充服务。这里无需短信读取权限。填入后只产生普通编辑快照，不发起 Passkey 请求，也不会表示认证成功。应用仍须独立完成业务验证。
+Android 返回值表示已接受配置。未挂载、非 UI 线程或负 key 返回 false。iOS 使用 [UITextContentTypeOneTimeCode](https://developer.apple.com/documentation/uikit/uitextcontenttype/onetimecode)，Android 使用单框的 [smsOTPCode](https://developer.android.com/reference/androidx/autofill/HintConstants#AUTOFILL_HINT_SMS_OTP) 提示，复用控件前在脱离窗口时显式赋回当前[自动填充 ID](https://developer.android.com/reference/android/view/View#setAutofillId(android.view.autofill.AutofillId)) 并清空，让下一次访问分配新 ID。[Android 15 的 View 实现](https://github.com/aosp-mirror/platform_frameworks_base/blob/android-15.0.0_r1/core/java/android/view/View.java#L10201-L10224) 会忽略对隐式 ID 的直接清空。是否出现建议取决于系统、输入法和自动填充服务。这里无需短信读取权限。填入后只产生普通编辑快照，不发起 Passkey 请求，也不会表示认证成功。应用仍须独立完成业务验证。
 
 ## 先跑离线样例
 
@@ -55,7 +55,7 @@ python3 scripts/passkey-journey.py check _build/hosts/editor/android.txt
 
 两端应分别发现 `PasskeyTests/testLogin`、`PasskeyTest.login`，比较结果为 `Passkey paths=25 passed=86 failed=0 unknown=0`。[共享输入和期望](../../scripts/passkey-journey.py)中每条路径从新宿主开始。每步 `counts` 的前六位按顺序为挑战请求数、系统请求数、服务验证数、服务取消数、系统取消数、当前在途数。后缀 `-` 表示没有业务结果，S、C、U、E 依次表示成功、取消、不可用、错误。路径 14 的第 7 步须保持 `222101C`，第 8 步变为 `222100CE`。这表明第一次请求的迟到确认没有替第二次请求登录。
 
-仅做本地 Android 编译时，设置 `BASIS_JAVA_DEPS` 为已有的仓内类库目录绝对路径，默认取 `_build/android-source-check`。目录内需要 `jdk/Contents/Home` 的 JDK 17、`api35.jar` 和[测试编译脚本](../../scripts/check-editor-java.sh)所列的 JUnit 4.13.2、Hamcrest、AndroidX Test core 1.6.1、ext.junit 1.2.1、runner 1.6.2 类库。AAR 取其中的 classes.jar。脚本从 Google Maven 取真实 Credentials AAR 和注解 JAR，核对 SHA-256 并在当前检出的 `_build/credential-libs` 缓存。
+仅做本地 Android 编译时，设置 `BASIS_JAVA_DEPS` 为已有的仓内类库目录绝对路径，默认取 `_build/android-source-check`。目录内需要 `jdk/Contents/Home` 的 JDK 17、`api35.jar` 和[测试编译脚本](../../scripts/check-editor-java.sh)所列的 JUnit 4.13.2、Hamcrest、AndroidX Test core 1.6.1、ext.junit 1.2.1、runner 1.6.2 类库。AAR 取其中的 classes.jar。脚本从 Google Maven 取真实 Credentials AAR 和注解 JAR，核对 SHA-256 并在当前检出的 `_build/credential-libs` 缓存。首次本机编译还会从 GitHub 的 AOSP 镜像取 Android 15 r1 的 View.java，核对 SHA-256 并缓存于同一目录。JDK 直接运行其中的身份分配、重置和查找方法与本仓 Field.bind。W 的三轮应各有五个活跃 ID，累计不同 ID 依次 5、10、15，旧 ID 与查找命中均为 0，选择 key 1 和未选择两种情况都要满足。这项检查隔离了视图挂接和系统服务，设备端仍需运行 `WindowTest.windows` 和 `EditorTest.oneTimeCode` 验证真实复用与同一绑定重排。
 
 ```bash
 bash scripts/check-android-owners.sh

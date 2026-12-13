@@ -4,6 +4,7 @@ import static org.junit.Assert.*;
 import static lab.fluxion.basis.EditorJourney.*;
 
 import android.util.Log;
+import android.view.autofill.AutofillId;
 import android.view.autofill.AutofillValue;
 import android.view.inputmethod.InputConnection;
 import android.widget.EditText;
@@ -126,6 +127,8 @@ public final class EditorTest extends EditorDevice {
             Replay h = mount(null);
             EditorColumn c = h.editors;
             Field[] initial = fields(c);
+            AutofillId[] ids = new AutofillId[initial.length];
+            for (int i = 0; i < initial.length; i++) ids[i] = initial[i].getAutofillId();
             Field b = initial[1];
             int tag = b.tag, generation = h.generation;
             String code = "888888";
@@ -161,6 +164,7 @@ public final class EditorTest extends EditorDevice {
                 for (int i = 0; i < order.length(); ++i) {
                     Field f = h.field(i);
                     assertSame(initial[order.charAt(i) - 'A'], f);
+                    assertEquals(ids[order.charAt(i) - 'A'], f.getAutofillId());
                     assertSame(f, c.fields.get(f.tag));
                     checkField(h, f, i);
                     assertEquals(0, f.getLeft());
