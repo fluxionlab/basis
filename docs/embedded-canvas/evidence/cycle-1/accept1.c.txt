@@ -1,0 +1,77 @@
+// Link the ordinary canvas archive. Reuse the unmodified E1 pixel verifier.
+#define main original_e1_main
+#include "canvas_roundtrip.c"
+#undef main
+
+static int accept_size(void *context, const CanvasBatch *b) {
+    (void)context;
+    return b->frame.width > 0 && b->frame.height > 0;
+}
+
+static int input(BasisHost *h, CanvasInput kind, int y) {
+    return canvas_input(h, h->generation, CANVAS_CHART, 7, kind, 64, y);
+}
+
+int main(void) {
+    int bad_hit = 0, stuck = 0;
+    const char *states[] = {"accepted", "pending", "rejected", "restored"};
+    for (int state = 0; state < 4; ++state) {
+        for (int end = CANVAS_UP; end <= CANVAS_CANCEL; ++end) {
+            for (int y = 64; y >= 48; y -= 16) {
+                Screen s = {.host = {.context = &s, .measure = measure, .release = release,
+                                     .apply_canvas = apply}};
+                BasisHost *h = &s.host;
+                assert(basis_open(h, 320, 480, 1) && basis_tick(h));
+                assert(input(h, CANVAS_DOWN, 80) == 7);
+                assert(input(h, CANVAS_MOVE, 64) == 7 && basis_tick(h));
+                assert(input(h, CANVAS_MOVE, 48) == 7);
+                if (!state) assert(basis_tick(h));
+                if (state >= 2) {
+                    s.reject = 1;
+                    assert(!basis_tick(h));
+                    s.reject = 0;
+                    if (state == 3) assert(basis_tick(h));
+                }
+                assert(input(h, (CanvasInput)end, 48) == 1);
+                int shown = verify(&s);
+                int expected = shown == y ? 7 : 0;
+                int flags = input(h, CANVAS_DOWN, y);
+                printf("hit %s terminal=%d base=%u y=%d shown=%d expected=%d flags=%d\n",
+                       states[state], end, h->base, y, shown, expected, flags);
+                if (flags != expected && (expected || flags != 1)) ++bad_hit;
+                assert(basis_close(h));
+                free(s.pixels);
+            }
+        }
+    }
+    double dims[][3] = {{.125,480,2},{.25,480,2},{.5,480,2},{320,480,.002},{320,480,1}};
+    const char *modes[] = {"open", "viewport", "replace"};
+    for (int mode = 0; mode < 3; ++mode) {
+        for (int i = 0; i < 5; ++i) {
+            double w = dims[i][0], ht = dims[i][1], scale = dims[i][2];
+            Screen s = {.host = {.context = &s, .measure = measure, .release = release,
+                                 .apply_canvas = accept_size}};
+            BasisHost next = s.host, *h = &s.host;
+            int ok = 0;
+            if (!mode) ok = basis_open(h, w, ht, scale);
+            else {
+                assert(basis_open(h, 320, 480, 1) && basis_tick(h));
+                if (mode == 1) ok = basis_viewport(h, w, ht, scale);
+                else {
+                    ok = basis_replace(h, &next, w, ht, scale);
+                    if (ok) h = &next;
+                }
+            }
+            if (ok) {
+                int first = basis_tick(h);
+                int second = basis_tick(h);
+                printf("size %s w=%g h=%g s=%g tick=%d,%d base=%u\n",
+                       modes[mode], w, ht, scale, first, second, h->base);
+                if (!first || !second) ++stuck;
+            }
+            if (mode || ok) assert(basis_close(h));
+        }
+    }
+    printf("bad_hit=%d stuck=%d\n", bad_hit, stuck);
+    return bad_hit || stuck;
+}

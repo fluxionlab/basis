@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 1/3
-cycle: 0/9
+cycle: 1/9
 current-milestone: M-01
 milestones: 0/3
 risks: 1/6
-progress: M01通过步数(up): 0
+progress: M01通过步数(up): 0, 0
 reentries: 0
-next-step: M-01 S1 在实际应用 Memory 和真实 C11 入口回放 E1，核对增量与拒帧恢复、即时仲裁和退出，完成 K1、K2 本步计数及负例。
+next-step: M-01 S1 续修 EC-C1-01 至 03，核对展示命中、有效几何与滚动范围，补齐同类回归和负对照，复跑 E1、K1/K2 和统一门禁。
 ```
 
 # 滚动页内的交互图表与白板

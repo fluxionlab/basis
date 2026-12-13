@@ -31,3 +31,13 @@ gpt-6.3-astra High，立项通过。上一轮固定旅程可复演、K1 和 K2 �
 gpt-6.3-astra High，交验检查点 `b0900a3`，M-01 开放。上轮三项预期在工作区实跑均命中，见 [逐帧与仲裁](evidence/cycle-1/records.txt)、[实现扰动与还原](evidence/cycle-1/mutants.txt)、[统一门禁](evidence/cycle-1/gates.txt)。无偏离，用量无，新增付费零，活动约 26 分钟。下一步独立复验 S1，预计 18 分钟。若接受，建议 S2 在普通双端样例按同一 E1 核对原生同步输入和滚动、局部与全绘逐像素一致、退出与门禁失败传播，预计工作者 55 分钟，验收 20 分钟。
 
 - 2026-12-13 16:34:22 主 agent，gpt-6.3-astra High。c1 工作者已交检查点 b0900a3 和提案。按验收记录预期派发独立验收。 子角色 gpt-6.3-astra High，涉及跨层时序和资源持有。用量无，活动墙钟按各次派发和返回时刻记录。
+
+## c1 验收者 M-01 S1
+
+gpt-6.3-astra High，**不接受**。① 固定 E1 命中，Memory 三后端与 C11 各 23 行一致。② 固定回调和退出命中，确认前再触摸与调整窗口后命中扩验未通过。③ 原人口、计数、负例和门禁命中，三后端各 102/102，291 项故障均拒，五次中位每行 Memory 0.966 ms、C11 0.282 ms。工作者汇总文件含额外诊断，提取全部 23 行原始记录比对一致。见[独立门禁](evidence/cycle-1/accept1-gates.txt)和[反例](evidence/cycle-1/accept1-probes.txt)。无偏离或取舍，用量无，新增付费零，活动约 17 分钟。继续 S1，预期已展示位置仲裁、可提交尺寸与滚动校正、回归与门禁三项通过，预计工作者 30 分钟、验收 17 分钟。
+
+缺陷 | 要求 1、4，D-02、03 | 状态模型缺维度·src/app | 新手势命中未确认位置 | EC-C1-01 B 类新增阻塞 | evidence/cycle-1/accept1-probes.txt hit
+
+缺陷 | 要求 1、2，K1 | 跨边界丢字段·跨模块 | 接受尺寸对齐后为零，持续拒帧 | EC-C1-02 B 类历史同类复发阻塞 | evidence/cycle-1/accept1-probes.txt size
+
+缺陷 | 要求 1、4，K1、K2 | 状态模型缺维度·src/app | 视口增大后滚动偏移越界 | EC-C1-03 B 类历史同类复发阻塞 | evidence/cycle-1/accept1-probes.txt scroll
