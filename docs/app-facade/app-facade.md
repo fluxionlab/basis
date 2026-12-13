@@ -1,5 +1,5 @@
 ```text
-status: 立项中
+status: 实现中
 design-round: 0/3
 cycle: 0/2
 current-milestone: M-01
@@ -7,7 +7,7 @@ milestones: 0/1
 risks: 1/4
 progress: README业务后端数(up): 0
 reentries: 0
-next-step: 待评审
+next-step: M-01 P1 先贯通按钮公开调用与独立替换，再按 K1、K2、G 核对全体交付包、普通安装、样例回放和使用指引。
 ```
 
 # 可替换的应用入口和首次运行
