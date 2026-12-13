@@ -57,7 +57,8 @@ abstract class EditorDevice {
 
         EditorViewport viewport() { return (EditorViewport) column; }
 
-        @Override boolean applyEditors(boolean reordered, double[] changes, String[] texts, int paragraph, int permille) {
+        @Override boolean applyEditors(boolean reordered, double[] changes, String[] texts, int paragraph,
+                int permille, int mask, int page, int transaction, double progress, String excerpt) {
             calls++;
             candidate = paragraph;
             proposed = changes[8] == 1 ? changes[9] : -1;
@@ -65,7 +66,7 @@ abstract class EditorDevice {
             for (int i = 0; i < changes.length; i += EditorColumn.STRIDE)
                 if (changes[i + 4] != changes[i + 2]) boxes++;
             for (String s : texts) if (s != null) values++;
-            return !reject && super.applyEditors(reordered, changes, texts, paragraph, permille);
+            return !reject && super.applyEditors(reordered, changes, texts, paragraph, permille, mask, page, transaction, progress, excerpt);
         }
 
         int read(int index) { return stat(generation, index); }

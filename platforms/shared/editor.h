@@ -59,6 +59,7 @@ typedef struct {
     uint16_t text[EDITOR_UNITS];
 } EditorNavigation;
 typedef struct {
+    uint32_t command_mask; // Actual command kinds present in this batch.
     EditorNavigation navigation;
     EditorPicture picture;
     EditorToolbar toolbar;

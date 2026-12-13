@@ -14,7 +14,7 @@ def fail(reason, unknown=False):
 
 
 def discover(source, log):
-    if source not in ('moon', 'c11'):
+    if source not in ('moon', 'c11', 'ios', 'android'):
         fail(f'unknown source {source}', True)
     native = {'Editor' + k: v for k, v in c_variants('Editor').items()}
     resolved = moon_variants('src/app/editor_protocol.mbt', ['EditorEvent', 'EditorCommand'], 'EDITOR')
@@ -27,7 +27,14 @@ def discover(source, log):
                              'N1 preview owns a page until the host confirms',
                              'N1 shared article replay']:
             fail(f'missing or unknown MoonBit navigation test {cases}', True)
-    elif log.splitlines().count('Standalone article rows=32 image=288x96 edits=1 actions=1 clean=1') != 1:
+    elif source == 'ios':
+        results = [case for line in log.splitlines() if line.startswith('XCTest discovered ')
+                   for case in ast.literal_eval(line.removeprefix('XCTest discovered '))]
+        expected_tests = ['ArticleTests/testArticle', 'NavigationTests/testNavigation',
+                          'WindowGestureTests/testArticleEdge']
+        if sorted(results) != [(case, 'Passed') for case in expected_tests]:
+            fail(f'missing or unknown iOS article test {results}', True)
+    elif source == 'c11' and log.splitlines().count('Standalone article rows=32 image=288x96 edits=1 actions=1 clean=1') != 1:
         fail('missing ordinary article', True)
 
     # Earlier dialects are exercised by the E, W and A gates. Require concrete
@@ -74,13 +81,16 @@ def handover(records):
 def check(source, log):
     data, navigation = discover(source, log)
     rows = [line for line in log.splitlines() if re.match(r'^N\d', line)]
-    extra = handover([line for line in rows if line.startswith('N1 handover ')])
-    rows = [line for line in rows if not line.startswith('N1 handover ')]
+    platform = source in ('ios', 'android')
+    extra = 0
+    if not platform:
+        extra = handover([line for line in rows if line.startswith('N1 handover ')])
+        rows = [line for line in rows if not line.startswith('N1 handover ')]
     if len(rows) != 2*len(data):
         fail(f'missing or extra navigation record {len(rows)}', True)
     for cap in (0, 1):
         sequence = base = count = size = 0
-        first = owner = baseline = None
+        first = owner = baseline = traversal = None
         for i, (op, _, _) in enumerate(data):
             line = rows[cap*len(data) + i]
             if op == -2:
@@ -94,7 +104,7 @@ def check(source, log):
                 fail(f'unrecognized frame {line}', True)
             prefix, row, work, host = match.groups()
             row, work, host = [list(map(int, field.split(','))) for field in (row, work, host)]
-            if len(row) != 13 or len(work) != 57 or len(host) != 4:
+            if len(row) != 13 or len(work) != 57 or len(host) != (6 if platform else 4):
                 fail(f'unknown counter schema {line}', True)
             live = int(4 <= i <= 10)
             closed = int(i >= 11)
@@ -137,9 +147,20 @@ def check(source, log):
             ref[8:12] = [count, size, base, baseline[11] + live]
             ref[43:55] = [start, 1, 1 + min(i, 4), 0, 0, start, closed, closed,
                         *(owner if live else [-1, -1]), live, tx]
-            if work != ref or row != first or host != [2, 17, 16, 0]:
+            decisions = int(i >= 5) + int(i >= 9) if platform else 0
+            if work != ref or row != first or host[:4] != [2, 17, 16, decisions]:
                 fail(f'wrong lifecycle or work {line} expected row={first} work={ref}')
-    print(f'K2 N1 handover {source} passed={extra} failed=0 unknown=0 cases=0..{extra-1}')
+            if platform:
+                # Compare actual native measurement and layout counters. View
+                # installation/removal can trigger an ancestor traversal.
+                if host[4] < 0 or host[5] <= 0 or (source == 'android' and host[4] <= 0):
+                    fail(f'missing native work {line}')
+                if traversal and (any(a < b for a, b in zip(host[4:], traversal))
+                                  or (i not in (4, 11) and host[4:] != traversal)):
+                    fail(f'unexpected native traversal {traversal} -> {host[4:]} at {line}')
+                traversal = host[4:]
+    if not platform:
+        print(f'K2 N1 handover {source} passed={extra} failed=0 unknown=0 cases=0..{extra-1}')
     return len(rows)+extra
 
 

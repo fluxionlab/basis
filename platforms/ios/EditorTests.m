@@ -39,6 +39,16 @@
     XCTAssertTrue([host flush]);
     XCTAssertTrue(host.indicator.hidden);
     XCTAssertEqual([host stat:EDITOR_ACTIONS], 1);
+    XCTAssertEqual([host stat:EDITOR_PAGE], 1);
+    XCTAssertEqualObjects([host.view.accessibilityElements.firstObject accessibilityLabel], @"返回列表");
+    XCTAssertEqualObjects(host.detail.excerpt.text, first.text);
+    [host.view layoutIfNeeded];
+    XCTAssertEqual([host.view hitTest:CGPointMake(32, 320) withEvent:nil], host.detail.sheet);
+    [host.detail.back sendActionsForControlEvents:UIControlEventTouchUpInside];
+    XCTAssertTrue([host flush]);
+    XCTAssertNil(host.detail);
+    XCTAssertEqual([host stat:EDITOR_CLOSES], 1);
+    XCTAssertEqual(host.feedbackRequests, host.hasHaptics ? 1u : 0u);
     XCTAssertTrue([first becomeFirstResponder]);
     first.selectedTextRange = [first textRangeFromPosition:first.endOfDocument toPosition:first.endOfDocument];
     [first insertText:@"好"];
@@ -55,13 +65,210 @@
     XCTAssertEqual(host.editors.subviews.firstObject, first);
     XCTAssertEqual(host.uiDeliveries, 1);
     XCTAssertEqual([host stat:BASIS_BUILDS], 1);
+    // Drop the ordinary root with a queued half-drag, without another tick.
+    NSUInteger pulses = host.feedbackRequests;
+    XCTAssertTrue([host.preview accessibilityActivate]);
+    XCTAssertTrue([host flush]);
+    ArticleDetail *last = host.detail;
+    XCTAssertEqualObjects(last.excerpt.text, first.text);
+    XCTAssertTrue([last beginBack]);
+    XCTAssertTrue([last progressBack:0.5]);
+    XCTAssertTrue(host.scheduled);
     XCTAssertTrue([host close]);
+    XCTAssertNil(last.owner);
+    XCTAssertNil(last.edge.view);
+    XCTAssertNil(last.superview);
+    XCTAssertFalse(last.back.allControlEvents);
+    XCTAssertFalse([last endBack:YES]);
+    XCTAssertEqual(host.feedbackRequests, pulses);
     XCTAssertNil(host.illustration);
     XCTAssertNil(host.shownImage);
     XCTAssertEqual(host.paragraphCount, 0);
     XCTAssertFalse(host.scheduled);
 }
 @end
+#include "navigation_journey.h"
+
+// Hold the optional image source, appearance and safe area fixed for the
+// shared 390 x 844 trace. The ordinary root test uses the actual scene.
+@interface ArticleReplay : CounterController
+@property(nonatomic) BOOL capable;
+@property(nonatomic) int calls, mask, pulses;
+@end
+@implementation ArticleReplay
+- (UIEdgeInsets)editorSafeArea { return UIEdgeInsetsMake(47, 0, 34, 0); }
+- (CGFloat)editorKeyboardOverlap { return 0; }
+- (int32_t)editorFontScale { return 1000; }
+- (BOOL)loadsSamplePicture { return NO; }
+- (BOOL)hasHaptics { return _capable; }
+- (void)playFeedback { _pulses++; }
+- (BOOL)applyEditors:(const EditorBatch *)batch {
+    _calls++;
+    _mask |= batch->command_mask;
+    return [super applyEditors:batch];
+}
+@end
+
+static NSString *counters(CounterController *host, int start, int count) {
+    NSMutableArray *values = [NSMutableArray array];
+    for (int i = 0; i < count; ++i) [values addObject:@([host stat:start + i])];
+    return [values componentsJoinedByString:@","];
+}
+
+@interface NavigationTests : XCTestCase
+@end
+@implementation NavigationTests
+- (void)testNavigation {
+    self.continueAfterFailure = NO;
+    __block UIWindow *window;
+    NSPredicate *ready = [NSPredicate predicateWithBlock:^BOOL(id obj, NSDictionary *bindings) {
+        for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+            if ([scene isKindOfClass:UIWindowScene.class] && ((UIWindowScene *)scene).keyWindow) {
+                window = ((UIWindowScene *)scene).keyWindow;
+                return YES;
+            }
+        }
+        return NO;
+    }];
+    [self expectationForPredicate:ready evaluatedWithObject:self handler:nil];
+    [self waitForExpectationsWithTimeout:10 handler:nil];
+    for (int cap = 0; cap <= 1; ++cap) {
+        ArticleReplay *h = [ArticleReplay new];
+        h.overrideUserInterfaceStyle = UIUserInterfaceStyleLight;
+        h.capable = cap;
+        EditorColumn *list = nil;
+        NSArray *rows = nil, *base = nil;
+        ArticleDetail *page = nil;
+        for (size_t i = 0; i < sizeof n1 / sizeof *n1; ++i) {
+            int op = n1[i][0];
+            h.mask = h.calls = 0;
+            if (op == -2) {
+                XCTAssertTrue([h close]);
+                XCTAssertFalse(h.scheduled);
+                XCTAssertNil(h.detail);
+                XCTAssertNil(h.preview);
+                XCTAssertNil(h.editors);
+                XCTAssertNil(list.schedule);
+                XCTAssertNil(list.visibilityChanged);
+                XCTAssertEqual(list.mounts, list.removals);
+                XCTAssertEqual(h.paragraphCount, 0u);
+                XCTAssertEqual(h.freed, h.measured);
+                XCTAssertEqual(h.retired, h.measured);
+                XCTAssertEqual(h.view.subviews.count, 0u);
+                [h.view removeFromSuperview];
+                NSLog(@"N1 exit cap=%d clean=1 retired=%ld feedback=%d", cap, (long)h.retired, h.pulses);
+                continue;
+            }
+            switch (op) {
+                case 0:
+                    h.view.frame = CGRectMake(0, 0, 390, 844);
+                    [h beginAppearanceTransition:YES animated:NO];
+                    [window addSubview:h.view];
+                    [h endAppearanceTransition];
+                    list = h.editors;
+                    rows = list.subviews;
+                    base = h.view.subviews;
+                    XCTAssertEqual(rows.count, 16u);
+                    XCTAssertEqualObjects(base, (@[h.column, h.headline, h.preview, h.indicator]));
+                    XCTAssertEqual(h.preview.allControlEvents, UIControlEventTouchDown | UIControlEventTouchUpInside |
+                        UIControlEventTouchCancel | UIControlEventTouchUpOutside);
+                    XCTAssertEqualObjects(h.preview.allTargets, [NSSet setWithObject:h]);
+                    XCTAssertEqualObjects([h.preview actionsForTarget:h forControlEvent:UIControlEventTouchDown],
+                                          (@[@"pressPreview:"]));
+                    XCTAssertEqualObjects([h.preview actionsForTarget:h forControlEvent:UIControlEventTouchUpInside],
+                                          (@[@"releasePreview:"]));
+                    XCTAssertEqualObjects([h.preview actionsForTarget:h forControlEvent:UIControlEventTouchCancel],
+                                          (@[@"cancelPreview:"]));
+                    XCTAssertEqualObjects([h.preview actionsForTarget:h forControlEvent:UIControlEventTouchUpOutside],
+                                          (@[@"cancelPreview:"]));
+                    break;
+                case EDITOR_DOWN: [h.preview sendActionsForControlEvents:UIControlEventTouchDown]; break;
+                case EDITOR_CANCEL: [h.preview sendActionsForControlEvents:UIControlEventTouchCancel]; break;
+                case EDITOR_RELEASE: [h.preview sendActionsForControlEvents:UIControlEventTouchUpInside]; break;
+                case EDITOR_BACKSTART:
+                    XCTAssertTrue([page routeEdge:UIGestureRecognizerStateBegan translation:CGPointZero]);
+                    break;
+                case EDITOR_BACKPROGRESS: {
+                    CGFloat x = CGRectGetWidth(h.view.bounds) * n1[i][2] / 100.0;
+                    XCTAssertTrue([page routeEdge:UIGestureRecognizerStateChanged translation:CGPointMake(x, 0)]);
+                    break;
+                }
+                case EDITOR_BACKCANCEL:
+                    XCTAssertTrue([page routeEdge:UIGestureRecognizerStateCancelled translation:CGPointZero]);
+                    break;
+                case EDITOR_BACKCOMMIT:
+                    // The trace commits explicitly at half progress. Real
+                    // releases above and below half run in testArticleEdge.
+                    XCTAssertTrue([page endBack:YES]);
+                    break;
+                case -1: break;
+                default: XCTFail(@"Unexpected input %d", op);
+            }
+            if (op) XCTAssertTrue([h flush]);
+            [h.view layoutIfNeeded];
+            XCTAssertEqual(h.editors, list);
+            XCTAssertEqualObjects(list.subviews, rows);
+            XCTAssertEqual(list.mounts, 16u);
+            XCTAssertEqual(list.removals, 0u);
+            XCTAssertEqualObjects([rows.firstObject text], @"行1·5");
+            XCTAssertEqual(h.feedbackRequests, h.pulses);
+            XCTAssertEqual(h.commits, [h stat:BASIS_COMMITS]);
+            XCTAssertEqual(h.column.frame.origin.y, 95);
+            XCTAssertEqual(h.preview.frame.origin.y, 47);
+            CGPoint preview = CGPointMake(CGRectGetMidX(h.preview.frame), CGRectGetMidY(h.preview.frame));
+            UIView *hit = [h.view hitTest:preview withEvent:nil];
+            ArticleDetail *d = h.detail;
+            if (d) {
+                if (!page) page = d;
+                XCTAssertEqual(page, d);
+                XCTAssertEqualObjects(h.view.subviews, [base arrayByAddingObject:d]);
+                XCTAssertEqualObjects(d.subviews, (@[d.sheet]));
+                XCTAssertEqualObjects(d.sheet.subviews, (@[d.back, d.excerpt]));
+                XCTAssertEqualObjects(d.excerpt.text, @"行1·5");
+                XCTAssertEqualObjects(d.gestureRecognizers, (@[d.edge]));
+                XCTAssertEqual(d.sheet.gestureRecognizers.count + d.excerpt.gestureRecognizers.count, 0u);
+                XCTAssertTrue([d.edge isKindOfClass:UIScreenEdgePanGestureRecognizer.class]);
+                XCTAssertEqual(d.edge.edges, UIRectEdgeLeft);
+                XCTAssertTrue(d.edge.enabled);
+                XCTAssertEqualObjects(d.back.allTargets, [NSSet setWithObject:d]);
+                XCTAssertEqual(d.back.allControlEvents, UIControlEventTouchUpInside);
+                XCTAssertEqualObjects([d.back actionsForTarget:d forControlEvent:UIControlEventTouchUpInside],
+                                      (@[@"dismiss:"]));
+                XCTAssertEqualObjects(h.view.accessibilityElements, (@[d.back, d.excerpt]));
+                XCTAssertTrue(d.accessibilityViewIsModal && h.column.accessibilityElementsHidden);
+                XCTAssertTrue([hit isDescendantOfView:d]);
+                XCTAssertTrue([[h.view hitTest:CGPointMake(8, 115) withEvent:nil] isDescendantOfView:d]);
+                XCTAssertEqual([h.view hitTest:CGPointMake(48 + d.sheet.frame.origin.x, 60) withEvent:nil], d.back);
+                XCTAssertFalse([h.preview accessibilityActivate]);
+                XCTAssertEqual(d.transaction, [h stat:EDITOR_TRANSACTION]);
+                if (op == EDITOR_BACKPROGRESS)
+                    XCTAssertEqual(d.sheet.frame.origin.x, CGRectGetWidth(h.view.bounds) * n1[i][2] / 100.0);
+            } else {
+                XCTAssertEqualObjects(h.view.subviews, base);
+                XCTAssertEqual(hit, h.preview);
+                XCTAssertFalse(h.column.accessibilityElementsHidden);
+                XCTAssertEqual(h.view.accessibilityElements[1], h.preview);
+                if (page) {
+                    XCTAssertNil(page.owner);
+                    XCTAssertNil(page.superview);
+                    XCTAssertNil(page.edge.view);
+                    XCTAssertEqual(page.back.allControlEvents, 0u);
+                    XCTAssertFalse([page beginBack]);
+                }
+            }
+            NSLog(@"N1 frame cap=%d step=%zu op=%d calls=%d mask=%d flags=%d page=%d,%d,%.0f,%.0f,%lu feedback=%d offset=%.0f row=%@ work=%@ native=%ld,%lu,%lu,%lu,%lu,%lu",
+                  cap, i, op, h.calls, h.mask, h.indicator.hidden ? 1 : 3,
+                  d.page, d.transaction, d.progress*100, d.sheet.frame.origin.x,
+                  (unsigned long)d.excerpt.text.length, h.pulses, list.scrollView.contentOffset.y,
+                  counters(h, EDITOR_ROW, EDITOR_TEXT), counters(h, 0, EDITOR_LIST_SCOPE_GEN+1),
+                  (long)h.measured, (unsigned long)list.frameWrites, (unsigned long)list.updates,
+                  (unsigned long)h.backDecisions, (unsigned long)(list.nativeMeasures + h.toolbarMeasures),
+                  (unsigned long)(list.layouts + h.toolbarLayouts));
+        }
+    }
+}
+@end
+
 #elif BASIS_ROOT == 3
 #import <XCTest/XCTest.h>
 #import "TestWindow.h"

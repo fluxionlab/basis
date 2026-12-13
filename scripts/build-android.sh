@@ -29,6 +29,7 @@ fi
 javac -h "$dir/jni" -d "$dir/jni" platforms/android/app/src/main/java/lab/fluxion/basis/Native.java
 python3 scripts/journey.py "$hosts/androidTest/Journey.java" > "$hosts/journey.h"
 python3 scripts/editor-journey.py "$hosts/androidTest/EditorJourney.java" > "$hosts/editor_journey.h"
+python3 scripts/navigation-journey.py "$hosts/androidTest/NavigationJourney.java" > "$hosts/navigation_journey.h"
 suite=androidTest
 if [[ $sample == editor ]]; then suite=editorTest; fi
 if [[ $sample == article ]]; then suite=articleTest; fi

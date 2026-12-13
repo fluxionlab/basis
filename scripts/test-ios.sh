@@ -14,6 +14,8 @@ if [[ "$root" == windowed ]]; then
     # Build the standalone application without the replay-only export.
     project+=("GCC_PREPROCESSOR_DEFINITIONS=BASIS_ROOT=3")
 elif [[ "$root" == article ]]; then
+    python3 scripts/navigation-journey.py > "$out/navigation_journey.h"
+    tests+=(-only-testing:BasisUITests)
     project+=("GCC_PREPROCESSOR_DEFINITIONS=BASIS_ROOT=3 BASIS_ARTICLE=1")
 elif [[ "$root" == 3 ]]; then
     python3 scripts/editor-journey.py > "$out/editor_journey.h"
@@ -86,13 +88,15 @@ def tests(node):
 cases=[case for node in json.load(sys.stdin)["testNodes"] for case in tests(node)]
 print("XCTest discovered",cases)
 bundles = [sys.argv[1]]
-if sys.argv[2] == "3":
+if sys.argv[2] in ("3", "article"):
     bundles.append(sys.argv[1].split("/Basis.app/")[0] + "/BasisUITests-Runner.app/PlugIns/BasisUITests.xctest/BasisUITests")
 symbols = "\n".join(subprocess.check_output(["nm", "-j", path], text=True) for path in bundles)
 expected = re.findall(r"^-\[(\w+) (test\w+)\]$", symbols, re.M)
-if sys.argv[2] == "article" and ("ArticleTests", "testArticle") not in expected:
+if sys.argv[2] == "article" and sorted(expected) != [
+    ("ArticleTests", "testArticle"), ("NavigationTests", "testNavigation"),
+    ("WindowGestureTests", "testArticleEdge")]:
     sys.exit("Missing ordinary article test")
-minimum = {"3":8, "article":1}.get(sys.argv[2], 9)
+minimum = {"3":8, "article":3}.get(sys.argv[2], 9)
 if len(expected) < minimum or sorted(cases) != sorted((cls + "/" + name, "Passed") for cls, name in expected):
     sys.exit(f"Missing or unknown XCTest cases. Compiled methods {expected}")' "$bundle" "$root"
         xcrun xcresulttool get log --type action --path "$result" | python3 -c '
@@ -102,7 +106,9 @@ def traces(value):
     if isinstance(value, dict):
         if "testName" in value:
             for line in value.get("emittedOutput","").splitlines():
-                if "Basis trace " in line:
+                if "N1 " in line:
+                    print(line[line.index("N1 "):])
+                elif "Basis trace " in line:
                     print(line[line.index("Basis trace "):])
                 elif "Handover path=" in line:
                     print(line[line.index("Handover path="):])

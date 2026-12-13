@@ -60,6 +60,24 @@ if [[ ${BASIS_ANDROID:-} == required || -s $java_deps/api35.jar ]]; then
     expect_failure 'document retained by style span' 1 'Android ownership violation: .*Host.measure setSpan' \
         env BASIS_JAVA_DEPS="$java_deps" bash scripts/check-android-owners.sh
     mv activity.original "$activity"
+    detail=platforms/android/app/src/main/java/lab/fluxion/basis/ArticleDetail.java
+    cp "$detail" detail.original
+    sed '/source.unregisterOnBackInvokedCallback(this)/d' detail.original > "$detail"
+    expect_failure 'article retained system back' 1 'missing listeners .*unregisterOnBackInvokedCallback' \
+        env BASIS_JAVA_DEPS="$java_deps" bash scripts/check-android-owners.sh
+    sed '/back.setOnClickListener(null)/d' detail.original > "$detail"
+    expect_failure 'article click listener not cleared' 1 'missing listeners .*ArticleDetail.setOnClickListener null' \
+        env BASIS_JAVA_DEPS="$java_deps" bash scripts/check-android-owners.sh
+    sed 's/PRIORITY_DEFAULT, this/PRIORITY_DEFAULT, null/' detail.original > "$detail"
+    expect_failure 'article system back registered wrong receiver' 1 'registered foreign callback' \
+        env BASIS_JAVA_DEPS="$java_deps" bash scripts/check-android-owners.sh
+    mv detail.original "$detail"
+    manifest=platforms/android/app/src/main/AndroidManifest.xml
+    cp "$manifest" manifest.original
+    sed 's/enableOnBackInvokedCallback="true"/enableOnBackInvokedCallback="false"/' manifest.original > "$manifest"
+    expect_failure 'article predictive back disabled' 1 'Predictive back disabled' \
+        env BASIS_JAVA_DEPS="$java_deps" bash scripts/check-android-owners.sh
+    mv manifest.original "$manifest"
 fi
 
 # The ordinary article must be qualified independently of the replay root.
@@ -81,6 +99,12 @@ sed 's/int32_t basis_editor_resize/double basis_editor_resize/' src/button_nativ
 expect_failure 'article editor signature' 1 'conflicting types for .*basis_editor_resize' \
     clang -std=c11 -I"$HOME/.moon/include" -Isrc/button_native -Wno-unused-value \
     -include incompatible.h -fsyntax-only ../hosts/article/button_native.c
+
+native=platforms/android/app/src/main/java/lab/fluxion/basis/Native.java
+cp "$native" native.original
+sed 's/native boolean back(/native boolean extraBack(/' native.original > "$native"
+expect_failure 'article JNI method uncovered' 1 'unknown or missing JNI coverage' python3 scripts/check-jni.py
+mv native.original "$native"
 
 # Exercise the classifier on actual replay output and each structural source.
 moon test --target native ./src/app > observed.txt
@@ -106,6 +130,31 @@ for source in moon c11; do
     sed '/^N1 exit cap=1/d' "$trace" > incomplete.txt
     expect_failure "N1 $source missing teardown" 1 'missing or extra navigation record' \
         python3 scripts/check-navigation.py "$source" incomplete.txt
+done
+for source in ios android; do
+    if [[ $source == ios && $(uname -s) != Darwin ]]; then continue; fi
+    if [[ $source == android && ${BASIS_ANDROID:-} != required ]]; then continue; fi
+    trace=../hosts/article/$source.txt
+    sed '/^N1 frame .*step=6 /s/,50,195,4/,50,0,4/' "$trace" > incomplete.txt
+    expect_failure "N1 $source stationary detail" 1 'wrong presentation' \
+        python3 scripts/check-navigation.py "$source" incomplete.txt
+    sed '/^N1 frame .*step=7 /s/calls=1/calls=2/' "$trace" > incomplete.txt
+    expect_failure "N1 $source extra submit" 1 'wrong presentation' \
+        python3 scripts/check-navigation.py "$source" incomplete.txt
+    sed '/^N1 frame .*step=10 /s/,[0-9]*$/,99999/' "$trace" > incomplete.txt
+    expect_failure "N1 $source extra layout" 1 'unexpected native traversal' \
+        python3 scripts/check-navigation.py "$source" incomplete.txt
+    sed '/^N1 frame cap=1 step=11 /s/feedback=1/feedback=0/' "$trace" > incomplete.txt
+    expect_failure "N1 $source lost feedback" 1 'wrong presentation' \
+        python3 scripts/check-navigation.py "$source" incomplete.txt
+    sed '/^N1 exit cap=1/d' "$trace" > incomplete.txt
+    expect_failure "N1 $source missing teardown" 1 'missing or extra navigation record' \
+        python3 scripts/check-navigation.py "$source" incomplete.txt
+    if [[ $source == ios ]]; then
+        sed 's/testArticleEdge/otherTest/' "$trace" > incomplete.txt
+        expect_failure 'N1 iOS missing gesture test' 1 'unknown iOS article test' \
+            python3 scripts/check-navigation.py ios incomplete.txt
+    fi
 done
 moon test --target native ./src/app/adaptive_wbtest.mbt -v > adaptive.txt
 sed '/A5 focused field fits/d' adaptive.txt > incomplete.txt

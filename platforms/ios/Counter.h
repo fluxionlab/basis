@@ -20,6 +20,24 @@
 @property(nonatomic) BOOL tinted;
 @end
 
+@class CounterController;
+
+// The stationary overlay shields even the part of the list exposed by a pan.
+__attribute__((visibility("default")))
+@interface ArticleDetail : UIView
+@property(nonatomic, weak, readonly) CounterController *owner;
+@property(nonatomic, readonly) UIView *sheet;
+@property(nonatomic, readonly) UIButton *back;
+@property(nonatomic, readonly) UILabel *excerpt;
+@property(nonatomic, readonly) UIScreenEdgePanGestureRecognizer *edge;
+@property(nonatomic, readonly) int32_t page, transaction;
+@property(nonatomic, readonly) CGFloat progress;
+- (BOOL)routeEdge:(UIGestureRecognizerState)state translation:(CGPoint)translation;
+- (BOOL)beginBack;
+- (BOOL)progressBack:(CGFloat)fraction;
+- (BOOL)endBack:(BOOL)commit;
+@end
+
 __attribute__((visibility("default")))
 @interface CounterController : UIViewController
 @property(nonatomic, readonly) UIView *column;
@@ -44,12 +62,17 @@ __attribute__((visibility("default")))
 // Returning NO while staging a label update rolls it back before publication.
 - (BOOL)stageParagraph:(Paragraph *)paragraph;
 @property(nonatomic, readonly) EditorColumn *editors;
+@property(nonatomic, readonly) ArticleDetail *detail;
+@property(nonatomic, readonly) NSUInteger backDecisions, feedbackRequests;
+- (BOOL)hasHaptics;
+- (void)playFeedback;
 @property(nonatomic, readonly) UILabel *headline;
 @property(nonatomic, readonly) UIButton *preview;
 @property(nonatomic, readonly) UIView *indicator;
 @property(nonatomic, readonly) NSUInteger toolbarLayouts, toolbarMeasures;
 @property(nonatomic, readonly) NSUInteger titleAdoptions, titleDraws, paragraphCount;
 - (int32_t)editorFontScale;
+- (BOOL)loadsSamplePicture;
 // Supply local encoded data on the UI thread. A higher request supersedes
 // the previous decode for article row 1. A failed decode keeps a placeholder.
 - (BOOL)loadPicture:(NSData *)data request:(int32_t)request;

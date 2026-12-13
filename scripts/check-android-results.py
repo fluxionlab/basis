@@ -43,8 +43,9 @@ if kind == 'editorTest':
     for name in ['WindowTest.adaptiveWindow', 'WindowTest.documentToolbar', 'WindowTest.articleTitle', 'WindowTest.articleDraws', 'WindowTest.articlePictures', 'WindowTest.articleFocus', 'WindowTest.articleRaces', 'WindowTest.articleRejectedRemoval', 'WindowTest.articleCoalescedClear', 'WindowTest.articleSourceRecovery', 'WindowTest.articleStagedRelease', 'WindowTest.systemFontScale', 'EditorTest.registration']:
         if tuple(('lab.fluxion.basis.' + name).rsplit('.', 1)) not in expected:
             sys.exit(f'missing adaptive test {name}')
-if kind == 'articleTest' and ('lab.fluxion.basis.ArticleTest', 'article') not in expected:
-    sys.exit('missing ordinary article test')
-minimum = {"test": 4, "androidTest": 6, "editorTest": 13, "articleTest": 1}
+if kind == 'articleTest' and sorted(expected) != [
+        ('lab.fluxion.basis.ArticleTest', 'article'), ('lab.fluxion.basis.NavigationTest', 'navigation')]:
+    sys.exit('missing or unknown ordinary article test')
+minimum = {"test": 4, "androidTest": 6, "editorTest": 13, "articleTest": 2}
 if len(expected) < minimum[kind] or sorted(expected) != sorted(found):
     sys.exit(f'missing, duplicate or unknown Android tests, expected {expected}')

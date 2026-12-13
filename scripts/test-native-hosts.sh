@@ -93,9 +93,11 @@ for name in editor article windowed counter pairs; do
         python3 scripts/check-navigation.py c11 "$out/roundtrip.txt"
         if [[ $(uname -s) == Darwin ]]; then
             bash scripts/test-ios.sh "$out/button_native.c" article | tee "$out/ios.txt"
+            python3 scripts/check-navigation.py ios "$out/ios.txt"
         fi
         if [[ ${BASIS_ANDROID:-} == required ]]; then
             bash scripts/build-android.sh article test
+            python3 scripts/check-navigation.py android "$out/android.txt"
         fi
         continue
     fi

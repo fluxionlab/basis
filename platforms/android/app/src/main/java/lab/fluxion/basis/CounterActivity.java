@@ -94,7 +94,14 @@ public final class CounterActivity extends Activity {
         return next;
     }
 
+    @SuppressWarnings("deprecation")
+    @Override public void onBackPressed() {
+        if (host != null && host.detail != null) host.detail.closePage();
+        else super.onBackPressed();
+    }
+
     @Override protected void onPause() {
+        if (host != null && host.detail != null) host.detail.end(false);
         if (host != null) host.documentInput(DocumentToolbar.BACKGROUND);
         super.onPause();
     }
@@ -150,6 +157,8 @@ public final class CounterActivity extends Activity {
         FrameLayout column;
         EditorColumn editors;
         DocumentToolbar toolbar;
+        ArticleDetail detail;
+        int lastBack, backDecisions, feedbackRequests;
         ImageView illustration;
         Bitmap stagedImage, shownImage;
         int stagedToken, stagedTag, imageToken, backgroundDecodes, uiDeliveries;
@@ -303,6 +312,8 @@ public final class CounterActivity extends Activity {
             if (pending) flush();
         }
 
+        boolean loadsSamplePicture() { return BuildConfig.ROOT == 4; }
+
         boolean flush() {
             if (flushing || generation == 0) return false;
             Choreographer.getInstance().removeFrameCallback(this);
@@ -317,7 +328,7 @@ public final class CounterActivity extends Activity {
             }
             if (accepted && toolbar != null) {
                 appearance(configuration());
-                if (BuildConfig.ROOT == 4 && title != null && shownImage == null && stagedImage == null
+                if (loadsSamplePicture() && title != null && shownImage == null && stagedImage == null
                         && editors.getChildAt(0) instanceof EditorColumn.Field first
                         && first.key == 1 && first.tag != requestedTag) {
                     // A new binding may retry a cancelled offscreen decode.
@@ -600,7 +611,48 @@ public final class CounterActivity extends Activity {
             illustration.setImageBitmap(pixels);
         }
 
-        @Override boolean applyEditors(boolean reordered, double[] changes, String[] values, int paragraph, int permille) {
+        boolean hasHaptics() {
+            android.os.Vibrator motor = screen.getContext().getSystemService(android.os.Vibrator.class);
+            return screen.isHapticFeedbackEnabled() && motor != null && motor.hasVibrator();
+        }
+
+        void playFeedback() {
+            screen.performHapticFeedback(android.view.HapticFeedbackConstants.CONFIRM);
+        }
+
+        @Override void feedback() {
+            if (hasHaptics()) {
+                feedbackRequests++;
+                playFeedback();
+            }
+        }
+
+        private void removeDetail() {
+            if (detail == null) return;
+            detail.detach(this);
+            detail = null;
+        }
+
+        private void applyNavigation(int page, int transaction, double progress, String excerpt) {
+            if (page == 0) {
+                removeDetail();
+            } else if (page > 0) {
+                if (detail == null) {
+                    detail = new ArticleDetail(this, page, excerpt);
+                    detail.place(this);
+                }
+                detail.present(transaction, progress);
+            }
+        }
+
+        @Override boolean applyEditors(boolean reordered, double[] changes, String[] values, int paragraph,
+                int permille, int mask, int page, int transaction, double progress, String excerpt) {
+            if (!screen.isAttachedToWindow()) return false;
+            if (mask == (1 << 7)) { // EDITOR_NAVIGATION alone
+                applyNavigation(page, transaction, progress, excerpt);
+                commits++;
+                return true;
+            }
             StaticLayout next = pool.get(paragraph);
             if (paragraph != 0 && (next == null ||
                     next.getPaint().getTextSize() != (float) (16.0 * permille / 1000 * scale))) return false;
@@ -622,7 +674,7 @@ public final class CounterActivity extends Activity {
                 changes = Arrays.copyOf(changes, length);
             }
             FrameLayout.LayoutParams[] frames = EditorColumn.frames(changes, values.length, scale);
-            if (frames == null || !screen.isAttachedToWindow()) return false;
+            if (frames == null) return false;
             int flags = (int) changes[0];
             int[] edges = null;
             if (flags > 0) {
@@ -669,6 +721,8 @@ public final class CounterActivity extends Activity {
                     toolbar.apply(this, flags > 0 ? flags : toolbar.flags(), edges, reordered, adopted);
                 }
             }
+            if (flags > 0 && detail != null) detail.place(this);
+            applyNavigation(page, transaction, progress, excerpt);
             // Before the first picture frame the slot can be removed
             // without an image record. Its confirmed owner is authoritative.
             if (stagedImage != null && (toolbar == null || editors.fields.get(stagedTag) == null))
@@ -692,6 +746,7 @@ public final class CounterActivity extends Activity {
             removeLabel();
             title = null;
             installPicture(0, null, null);
+            removeDetail();
             if (toolbar != null) toolbar.detach(this);
             toolbar = null;
             if (editors != null) editors.detach();

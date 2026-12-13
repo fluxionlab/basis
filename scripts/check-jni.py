@@ -29,8 +29,14 @@ for line in src.splitlines():
 calls = re.findall(r'GetMethodID\(env, cls, "(\w+)", "([^"]+)"\)', bridge)
 if not callbacks or sorted(callbacks) != sorted(calls):
     sys.exit(f'JNI callback mismatch: expected {callbacks}, found {calls}')
-if not exports:
-    sys.exit('missing native Java declarations')
+# Each group has a real host replay. Fail closed on an extra declaration
+# even if a matching C implementation and object export were both added.
+common = {'open', 'replace', 'viewport', 'buttonEvent', 'sessions', 'send', 'tick', 'stat', 'close'}
+editor = {'editorViewport', 'snapshot', 'move', 'picture', 'fontScale', 'documentEvent',
+          'scroll', 'offsetCurrent', 'nextWindow', 'fixture'}
+if exports != {prefix + name for name in common | editor | {'back'}} or \
+        {name for name, _ in callbacks} != {'applyEditors', 'feedback', 'measure', 'retire', 'apply'}:
+    sys.exit('unknown or missing JNI coverage')
 if len(sys.argv) == 1:
     print('\n'.join(prototypes))
 else:

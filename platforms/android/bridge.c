@@ -14,7 +14,7 @@ _Static_assert(sizeof(jint) == 4 && sizeof(jchar) == 2 && sizeof(jdouble) == 8, 
 typedef struct {
     JNIEnv *env;
     jobject peer;
-    jmethodID measure, retire, apply, editors;
+    jmethodID measure, retire, apply, editors, feedback;
     const EditorBatch *submitting;
 } Scope;
 
@@ -84,6 +84,12 @@ static void retire(void *context, int32_t id) {
     if (!(*env)->ExceptionCheck(env)) (*env)->CallVoidMethod(env, s->peer, s->retire, id);
 }
 
+static void feedback(void *context) {
+    Scope *s = context;
+    JNIEnv *env = s->env;
+    if (!(*env)->ExceptionCheck(env)) (*env)->CallVoidMethod(env, s->peer, s->feedback);
+}
+
 static int apply(void *context, const BasisBatch *batch) {
     Scope *s = context;
     JNIEnv *env = s->env;
@@ -124,11 +130,14 @@ static int apply_editors(void *context, const EditorBatch *batch) {
     if ((*env)->ExceptionCheck(env)) return 0;
     jclass string = (*env)->FindClass(env, "java/lang/String");
     if (!string) return 0;
-    int n = batch->order.count;
+    // A pure navigation transform needs no per-editor records.
+    int n = batch->command_mask == (1u << EDITOR_NAVIGATION) ? 0 : batch->order.count;
     jobjectArray values = (*env)->NewObjectArray(env, n, string, NULL);
     (*env)->DeleteLocalRef(env, string);
     if (!values) return 0;
     jboolean ok = 0;
+    const EditorNavigation *nav = &batch->navigation;
+    jstring excerpt = NULL;
     // An optional trailing record belongs to the image, not a text field.
     int count = (n + 1 + batch->picture.changed) * STRIDE;
     jdoubleArray changes = (*env)->NewDoubleArray(env, count);
@@ -186,14 +195,22 @@ static int apply_editors(void *context, const EditorBatch *batch) {
         (*env)->DeleteLocalRef(env, text);
         if ((*env)->ExceptionCheck(env)) goto done;
     }
+    // Progress updates reuse the presented excerpt without crossing JNI again.
+    if (nav->changed && nav->page && !nav->transaction && !nav->progress) {
+        excerpt = (*env)->NewString(env, nav->text, nav->units);
+        if (!excerpt) goto done;
+    }
     (*env)->SetDoubleArrayRegion(env, changes, 0, count, data);
     if (!(*env)->ExceptionCheck(env)) {
         s->submitting = batch;
         ok = (*env)->CallBooleanMethod(env, s->peer, s->editors, (jboolean)batch->reordered,
-                                       changes, values, batch->toolbar.paragraph, batch->toolbar.permille);
+                                       changes, values, batch->toolbar.paragraph, batch->toolbar.permille,
+                                       (jint)batch->command_mask, nav->changed ? nav->page : -1,
+                                       nav->transaction, nav->progress, excerpt);
         s->submitting = NULL;
     }
 done:
+    if (excerpt) (*env)->DeleteLocalRef(env, excerpt);
     if (changes) (*env)->DeleteLocalRef(env, changes);
     (*env)->DeleteLocalRef(env, values);
     return !(*env)->ExceptionCheck(env) && ok;
@@ -217,16 +234,17 @@ static jint attach(JNIEnv *env, jobject peer, jdouble width, jdouble height, jdo
     scope.measure = (*env)->GetMethodID(env, cls, "measure", "(Ljava/lang/String;D[D)[D");
     if (scope.measure) scope.retire = (*env)->GetMethodID(env, cls, "retire", "(I)V");
     if (scope.retire) scope.apply = (*env)->GetMethodID(env, cls, "apply", "(III[DII)Z");
-    if (scope.apply) scope.editors = (*env)->GetMethodID(env, cls, "applyEditors", "(Z[D[Ljava/lang/String;II)Z");
+    if (scope.apply) scope.editors = (*env)->GetMethodID(env, cls, "applyEditors", "(Z[D[Ljava/lang/String;IIIIIDLjava/lang/String;)Z");
+    if (scope.editors) scope.feedback = (*env)->GetMethodID(env, cls, "feedback", "()V");
     (*env)->DeleteLocalRef(env, cls);
-    if (!scope.editors) return 0;
+    if (!scope.feedback) return 0;
     Session *s = calloc(1, sizeof *s);
     if (!s) return 0;
     s->scope = scope;
     s->owner = (*env)->NewWeakGlobalRef(env, peer);
     s->host = (BasisHost){.context=&s->scope, .measure=measure, .rich=measure_runs, .release=retire,
                           .apply=BASIS_EDITOR ? NULL : apply,
-                          .apply_editors=BASIS_EDITOR ? apply_editors : NULL};
+                          .apply_editors=BASIS_EDITOR ? apply_editors : NULL, .feedback=feedback};
     int ok = 0;
     if (s->owner && old) {
         // Reconnect retires the old layout synchronously into the old pool.
@@ -319,6 +337,13 @@ JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_documentEvent(
     JNIEnv *env, jobject peer, jint gen, jint event) {
     Session *s = find(env, peer, gen);
     return s && editor_send(&s->host, (uint32_t)gen, 0, (EditorEvent)event, NULL, 0);
+}
+
+JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_back(
+    JNIEnv *env, jobject peer, jint gen, jint page, jint event, jint transaction, jdouble progress) {
+    Session *s = find(env, peer, gen);
+    return s && editor_back(&s->host, s->host.instance, (uint32_t)gen, page,
+                            (EditorEvent)event, transaction, progress);
 }
 
 JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_scroll(

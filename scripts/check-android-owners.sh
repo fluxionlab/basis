@@ -14,6 +14,15 @@ mkdir -p _build
 out=$(mktemp -d "$PWD/_build/android-owners.XXXXXX")
 trap 'rm -rf -- "$out"' EXIT
 export TMPDIR="$out"
+python3 - <<'PYTHON'
+from xml.etree import ElementTree
+manifest = ElementTree.parse('platforms/android/app/src/main/AndroidManifest.xml')
+flag = '{http://schemas.android.com/apk/res/android}enableOnBackInvokedCallback'
+app = manifest.find('application')
+activity, = app.findall("activity[@{http://schemas.android.com/apk/res/android}name='.CounterActivity']")
+if activity.get(flag, app.get(flag)) != 'true':
+    raise SystemExit('Predictive back disabled on ordinary activity')
+PYTHON
 find platforms/android/app/src/main/java -name '*.java' > "$out/sources"
 for root in 3 4; do
     echo "package lab.fluxion.basis; final class BuildConfig { static final int ROOT=$root; }" > "$out/BuildConfig.java"

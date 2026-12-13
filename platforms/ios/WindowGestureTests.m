@@ -4,6 +4,25 @@
 @end
 
 @implementation WindowGestureTests
+#if BASIS_ARTICLE
+- (void)testArticleEdge {
+    self.continueAfterFailure = NO;
+    XCUIApplication *app = [XCUIApplication new];
+    [app launch];
+    XCUIElement *preview = app.buttons[@"预览"], *back = app.buttons[@"返回列表"];
+    XCTAssertTrue([preview waitForExistenceWithTimeout:10]);
+    [preview tap];
+    XCTAssertTrue([back waitForExistenceWithTimeout:5]);
+    XCTAssertFalse(preview.exists);
+    XCUICoordinate *start = [app coordinateWithNormalizedOffset:CGVectorMake(0.005, 0.45)];
+    [start pressForDuration:0.1 thenDragToCoordinate:[app coordinateWithNormalizedOffset:CGVectorMake(0.33, 0.45)]];
+    XCTAssertTrue(back.isHittable);
+    [start pressForDuration:0.1 thenDragToCoordinate:[app coordinateWithNormalizedOffset:CGVectorMake(0.85, 0.45)]];
+    XCTAssertTrue([preview waitForExistenceWithTimeout:5]);
+    XCTAssertFalse(back.exists);
+    [app terminate];
+}
+#else
 - (void)testInertialScroll {
     self.continueAfterFailure = NO;
     XCUIApplication *app = [XCUIApplication new];
@@ -31,4 +50,5 @@
     NSLog(@"BasisWindow %@", report);
     [app terminate];
 }
+#endif
 @end

@@ -185,6 +185,7 @@ int editor_decode(const BasisHost *host, const uint8_t *p, int32_t length, Edito
             break;
         default: return 0;
         }
+        out->command_mask |= 1u << word(p);
         p += size;
         remaining -= size;
     }

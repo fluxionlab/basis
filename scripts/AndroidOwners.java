@@ -33,7 +33,11 @@ class AndroidOwners {
             case "CounterActivity", HOST -> { return; } // roots owning the controls
         }
         check(switch (edge) {
-            case "DocumentToolbar.title DocumentToolbar$Title",
+            case "ArticleDetail.sheet android.widget.FrameLayout",
+                 "ArticleDetail.back android.widget.Button",
+                 "ArticleDetail.excerpt android.widget.TextView",
+                 "ArticleDetail.system ArticleDetail$SystemBack",
+                 "DocumentToolbar.title DocumentToolbar$Title",
                  "DocumentToolbar.preview DocumentToolbar$Preview",
                  "DocumentToolbar.indicator android.view.View",
                  "DocumentToolbar.input DocumentToolbar$Input",
@@ -53,6 +57,9 @@ class AndroidOwners {
     }
 
     static final Set<String> expected = new HashSet<>(List.of(
+        "ArticleDetail.setOnClickListener lambda", "ArticleDetail.setOnClickListener null",
+        "ArticleDetail$SystemBack.register registerOnBackInvokedCallback",
+        "ArticleDetail$SystemBack.unregister unregisterOnBackInvokedCallback",
         HOST + ".measure RelativeSizeSpan", HOST + ".measure StyleSpan",
         HOST + ".schedule postFrameCallback", HOST + ".flush removeFrameCallback",
         HOST + ".detach removeFrameCallback", "EditorColumn$Field.bind setSpan",
@@ -106,6 +113,10 @@ class AndroidOwners {
         if (call.desc.contains("Callback;") || call.desc.contains("InvocationHandler;")
                 || call.name.equals("setSpan") || call.name.equals("removeSpan")) {
             String site = owner + "." + method + " " + call.name;
+            if (call.owner.equals("android/window/OnBackInvokedDispatcher")) {
+                check(before(call) instanceof VarInsnNode local && local.getOpcode() == Opcodes.ALOAD
+                        && local.var == 0, site + " registered foreign callback");
+            }
             System.out.println("callback " + site);
             check(expected.remove(site), site);
             return;
@@ -118,6 +129,13 @@ class AndroidOwners {
         String site = owner + "." + call.name + " " + kind;
         System.out.println("listener " + site + " in " + method);
         check(expected.remove(site), site);
+        if (owner.equals("ArticleDetail")) {
+            boolean bind = kind.equals("lambda");
+            AbstractInsnNode receiver = bind ? before(before(arg)) : before(arg);
+            check(method.equals(bind ? "<init>" : "detach")
+                && receiver instanceof FieldInsnNode f && f.getOpcode() == Opcodes.GETFIELD
+                && f.owner.equals(APP + owner) && f.name.equals("back"), site);
+        }
         if (owner.equals(BAR)) {
             // Both registration and clearing must target the same preview.
             boolean bind = kind.equals("input");
@@ -138,6 +156,8 @@ class AndroidOwners {
                     for (AbstractInsnNode insn : m.instructions) instruction(owner, m.name, insn);
             }
         }
+        check(seen.containsAll(List.of("ArticleDetail", "ArticleDetail$SystemBack", "ArticleDetail$PredictiveBack")),
+                "missing article back handler");
         check(expected.isEmpty(), "missing listeners " + expected);
         check(seen.containsAll(List.of(BAR, BAR + "$Title", BAR + "$Preview", INPUT)), "missing control");
         System.out.println("Android ownership classes=" + seen + " reference fields=" + fields

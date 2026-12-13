@@ -17,9 +17,21 @@ def require(prefix, case):
         sys.exit(f'Missing or duplicate ordinary article case: {case}')
 
 
+def navigation(source, count):
+    prefix = f'K1/K2 N1 {source} passed={count} failed=0 unknown=0 ms/record='
+    if sum(line.startswith(prefix) for line in lines) != 1:
+        sys.exit(f'Missing or duplicate ordinary navigation gate: {source}')
+
+
 if sys.platform == 'darwin':
     require('XCTest discovered ', ('ArticleTests/testArticle', 'Passed'))
+    require('XCTest discovered ', ('NavigationTests/testNavigation', 'Passed'))
+    require('XCTest discovered ', ('WindowGestureTests/testArticleEdge', 'Passed'))
+    navigation('ios', 28)
 if os.environ.get('BASIS_ANDROID') == 'required':
     for phase in ('compiled', 'discovered'):
         require('articleTest ' + phase + ': ', ('lab.fluxion.basis.ArticleTest', 'article'))
+        require('articleTest ' + phase + ': ', ('lab.fluxion.basis.NavigationTest', 'navigation'))
+    navigation('android', 28)
+navigation('c11', 43)
 print('Ordinary article passed=1 failed=0 unknown=0')

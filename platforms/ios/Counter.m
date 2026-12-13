@@ -1,4 +1,5 @@
 #import "Counter.h"
+@import CoreHaptics;
 #import <ImageIO/ImageIO.h>
 #include "basis.h"
 
@@ -129,7 +130,112 @@
 }
 @end
 
+@interface CounterController (Navigation)
+- (int32_t)beginBackFor:(ArticleDetail *)detail;
+- (BOOL)sendBack:(EditorEvent)kind detail:(ArticleDetail *)detail
+      transaction:(int32_t)transaction progress:(CGFloat)progress;
+@end
+
+@implementation ArticleDetail {
+    int32_t _active;
+}
+
+- (instancetype)initWithOwner:(CounterController *)owner navigation:(const EditorNavigation *)navigation {
+    if ((self = [super initWithFrame:owner.view.bounds])) {
+        _owner = owner;
+        _page = navigation->page;
+        self.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+        self.accessibilityViewIsModal = YES;
+        _sheet = [UIView new];
+        _sheet.backgroundColor = UIColor.systemBackgroundColor;
+        [self addSubview:_sheet];
+        _back = [UIButton buttonWithType:UIButtonTypeSystem];
+        [_back setTitle:@"返回列表" forState:UIControlStateNormal];
+        _back.accessibilityLabel = _back.currentTitle;
+        [_back addTarget:self action:@selector(dismiss:) forControlEvents:UIControlEventTouchUpInside];
+        [_sheet addSubview:_back];
+        _excerpt = [UILabel new];
+        _excerpt.font = [UIFont preferredFontForTextStyle:UIFontTextStyleTitle2];
+        _excerpt.adjustsFontForContentSizeCategory = YES;
+        _excerpt.numberOfLines = 0;
+        _excerpt.text = [[NSString alloc] initWithCharacters:navigation->text length:navigation->units];
+        [_sheet addSubview:_excerpt];
+        _edge = [[UIScreenEdgePanGestureRecognizer alloc] initWithTarget:self action:@selector(pan:)];
+        _edge.edges = UIRectEdgeLeft;
+        [self addGestureRecognizer:_edge];
+    }
+    return self;
+}
+
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    CGRect b = self.bounds;
+    _sheet.bounds = b;
+    _sheet.center = CGPointMake(CGRectGetMidX(b), CGRectGetMidY(b));
+    _sheet.transform = CGAffineTransformMakeTranslation(_progress * b.size.width, 0);
+    UIEdgeInsets safe = [_owner editorSafeArea];
+    CGFloat left = safe.left + 16, width = MAX(0, b.size.width - left - safe.right - 16);
+    _back.frame = CGRectMake(left, safe.top, MIN(width, 96), 48);
+    _excerpt.frame = CGRectMake(left, safe.top + 64, width,
+        MAX(0, b.size.height - safe.top - safe.bottom - 80));
+}
+
+- (void)present:(const EditorNavigation *)nav {
+    _transaction = nav->transaction;
+    _progress = nav->progress;
+    _sheet.transform = CGAffineTransformMakeTranslation(_progress * self.bounds.size.width, 0);
+}
+
+- (BOOL)beginBack {
+    if (_active) return NO;
+    _active = [_owner beginBackFor:self];
+    return _active != 0;
+}
+
+- (BOOL)progressBack:(CGFloat)fraction {
+    return _active && [_owner sendBack:EDITOR_BACKPROGRESS detail:self transaction:_active progress:fraction];
+}
+
+- (BOOL)endBack:(BOOL)commit {
+    if (!_active || ![_owner sendBack:commit ? EDITOR_BACKCOMMIT : EDITOR_BACKCANCEL
+                                 detail:self transaction:_active progress:0]) return NO;
+    _active = 0;
+    return YES;
+}
+
+- (void)dismiss:(UIButton *)sender {
+    if (sender == _back && [self beginBack]) [self endBack:YES];
+}
+
+- (void)pan:(UIScreenEdgePanGestureRecognizer *)gesture {
+    if (gesture == _edge) [self routeEdge:gesture.state translation:[gesture translationInView:self]];
+}
+
+- (BOOL)routeEdge:(UIGestureRecognizerState)state translation:(CGPoint)translation {
+    if (_edge.view != self || !self.bounds.size.width) return NO;
+    CGFloat x = translation.x / self.bounds.size.width;
+    switch (state) {
+        case UIGestureRecognizerStateBegan: return [self beginBack];
+        case UIGestureRecognizerStateChanged: return [self progressBack:MIN(1, MAX(0, x))];
+        case UIGestureRecognizerStateEnded: return [self endBack:x > 0.5];
+        case UIGestureRecognizerStateCancelled:
+        case UIGestureRecognizerStateFailed: return [self endBack:NO];
+        default: return NO;
+    }
+}
+
+- (void)detach {
+    _owner = nil;
+    _active = 0;
+    [_edge removeTarget:self action:@selector(pan:)];
+    [self removeGestureRecognizer:_edge];
+    [_back removeTarget:self action:NULL forControlEvents:UIControlEventAllEvents];
+    [self removeFromSuperview];
+}
+@end
+
 @implementation CounterController {
+    int32_t _lastBack;
     int32_t _stagedToken, _stagedTag;
 #if BASIS_ARTICLE
     int32_t _requestedTag;
@@ -365,6 +471,7 @@ static int apply(void *context, const BasisBatch *batch) {
 }
 
 - (void)sceneInactive:(NSNotification *)note {
+    [_detail endBack:NO];
     [self sendDocument:EDITOR_BACKGROUND];
 }
 
@@ -511,6 +618,10 @@ static int apply(void *context, const BasisBatch *batch) {
 }
 
 - (void)updateReadingOrder {
+    if (_detail) {
+        self.view.accessibilityElements = @[_detail.back, _detail.excerpt];
+        return;
+    }
     if (!_preview) return;
     NSMutableArray *elements = [NSMutableArray arrayWithObjects:_headline, _preview, nil];
     CGRect visible = _editors.scrollView.bounds;
@@ -632,12 +743,73 @@ static int apply(void *context, const BasisBatch *batch) {
     return ((DocumentTitle *)_headline).measures + ((PreviewButton *)_preview).measures;
 }
 
+- (BOOL)sendBack:(EditorEvent)kind detail:(ArticleDetail *)detail
+      transaction:(int32_t)transaction progress:(CGFloat)progress {
+    if (!_opened || _detail != detail ||
+        !editor_back(&_host, _host.instance, _host.generation, detail.page, kind, transaction, progress))
+        return NO;
+    [self schedule];
+    return YES;
+}
+
+- (int32_t)beginBackFor:(ArticleDetail *)detail {
+    _backDecisions++;
+    if (_lastBack == INT32_MAX ||
+        ![self sendBack:EDITOR_BACKSTART detail:detail transaction:_lastBack + 1 progress:0]) return 0;
+    return ++_lastBack;
+}
+
+- (BOOL)hasHaptics { return CHHapticEngine.capabilitiesForHardware.supportsHaptics; }
+
+- (void)playFeedback {
+    [[[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight] impactOccurred];
+}
+
+static void feedback(void *context) {
+    CounterController *owner = (__bridge CounterController *)context;
+    if ([owner hasHaptics]) {
+        owner->_feedbackRequests++;
+        [owner playFeedback];
+    }
+}
+
+- (void)removeDetail {
+    if (!_detail) return;
+    [_detail detach];
+    _detail = nil;
+    _column.accessibilityElementsHidden = _preview.accessibilityElementsHidden =
+        _headline.accessibilityElementsHidden = NO;
+    [self updateReadingOrder];
+}
+
+- (void)applyNavigation:(const EditorNavigation *)navigation {
+    if (!navigation->changed) return;
+    if (!navigation->page) {
+        [self removeDetail];
+        UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, _preview);
+        return;
+    }
+    if (!_detail) {
+        _detail = [[ArticleDetail alloc] initWithOwner:self navigation:navigation];
+        [self.view addSubview:_detail];
+        _column.accessibilityElementsHidden = _preview.accessibilityElementsHidden =
+            _headline.accessibilityElementsHidden = YES;
+        [self updateReadingOrder];
+        UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, _detail.back);
+    }
+    [_detail present:navigation];
+}
+
 static int applyEditors(void *context, const EditorBatch *batch) {
     CounterController *owner = (__bridge CounterController *)context;
     return [owner applyEditors:batch];
 }
 
 - (BOOL)applyEditors:(const EditorBatch *)batch {
+    if (batch->command_mask == (1u << EDITOR_NAVIGATION)) {
+        [self applyNavigation:&batch->navigation];
+        return YES;
+    }
     EditorPicture image = batch->picture;
     UIImage *pixels = nil;
     if (image.token) {
@@ -659,6 +831,7 @@ static int applyEditors(void *context, const EditorBatch *batch) {
     if ([_editors apply:batch host:&_host]) {
         if (image.changed) [self installPicture:image pixels:pixels];
         [self applyToolbar:batch];
+        [self applyNavigation:&batch->navigation];
         // A decode can be followed by removal before any illustration
         // was published. Only a committed loss of its owner cancels it.
         if (_stagedImage && (!_preview || ![_editors viewWithTag:_stagedTag]))
@@ -678,13 +851,14 @@ static int applyEditors(void *context, const EditorBatch *batch) {
     _resources = [NSMutableDictionary dictionary];
     _host = (BasisHost){.context = (__bridge void *)self, .measure = measure, .rich = measureRuns, .release = retire,
                         .apply = BASIS_ROOT == 3 ? NULL : apply,
-                        .apply_editors = BASIS_ROOT == 3 ? applyEditors : NULL};
+                        .apply_editors = BASIS_ROOT == 3 ? applyEditors : NULL, .feedback = feedback};
 }
 
 - (BOOL)detach {
     [_pending invalidate];
     _pending = nil;
     _opened = NO;
+    [self removeDetail];
     [self installPicture:(EditorPicture){0} pixels:nil];
     [self removeToolbar];
     [_button removeTarget:_target action:NULL forControlEvents:UIControlEventAllEvents];
@@ -805,6 +979,8 @@ static int applyEditors(void *context, const EditorBatch *batch) {
 
 - (void)tint { [self send:BASIS_TINT caption:nil]; }
 
+- (BOOL)loadsSamplePicture { return YES; }
+
 - (BOOL)flush {
     if (!_opened || _flushing) return NO;
     if (_host.apply_editors) { [self updateViewport]; [self updateAppearance]; }
@@ -818,7 +994,7 @@ static int applyEditors(void *context, const EditorBatch *batch) {
 #if BASIS_ARTICLE
     // Only a confirmed first row can own the sample image. A cancelled
     // offscreen decode can restart on a new binding or a new scene.
-    if (accepted && _host.rich_title && !_shownImage && !_stagedImage &&
+    if (accepted && _host.rich_title && self.loadsSamplePicture && !_shownImage && !_stagedImage &&
         _host.editors.count && _host.editors.rows[0].key == 1) {
         int32_t tag = _host.editors.rows[0].tag;
         if (tag != _requestedTag) {

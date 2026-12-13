@@ -14,6 +14,7 @@ abstract class Native {
     final native boolean picture(int generation, int tag, int request, boolean completed, int width, int height);
     final native boolean fontScale(int generation, int permille);
     final native boolean documentEvent(int generation, int event);
+    final native boolean back(int generation, int page, int event, int transaction, double progress);
     final native boolean scroll(int generation, double offset);
     final native boolean offsetCurrent(int generation);
     final native boolean nextWindow(int generation, int count);
@@ -24,7 +25,8 @@ abstract class Native {
     final native int stat(int generation, int field);
     final native boolean close(int generation);
 
-    abstract boolean applyEditors(boolean reordered, double[] changes, String[] values, int paragraph, int permille);
+    abstract void feedback();
+    abstract boolean applyEditors(boolean reordered, double[] changes, String[] values, int paragraph, int permille, int mask, int page, int transaction, double progress, String excerpt);
     abstract double[] measure(String text, double size, double[] runs);
     abstract void retire(int id);
     abstract boolean apply(int changed, int paragraph, int ink, double[] boxes, int tag, int flags);
