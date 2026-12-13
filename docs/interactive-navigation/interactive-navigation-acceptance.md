@@ -27,12 +27,12 @@ M-02 S1，工作者含修订约 35 分钟，独立验收约 10 分钟。
 
 当前 M-01 绿色。尚无 N2，缺抽屉、错误层级、错误焦点或重复卸载均不得算通过。按 [S1](evidence/cycle-1/run.md)、[S2](evidence/cycle-3/run.md)和新增 N2 说明复跑，执行 `bash scripts/update-mbti.sh`、接口核对、`bash scripts/ci.sh`，适用门禁零警告。Android 缺 SDK 时保留 Clang 的 C/JNI 语法及 ABI 检查、可用的 JDK 17/API 35 编译与专用强制 CI。设备、Linux 和远程作业按分级约定移交。
 
-## 工作者提案 · c3 M-01 S2
+## 工作者提案 · c4 M-02 S1
 
-检查点 `9dbb286`，活动墙钟约 36 分钟。M-01 标待审，建议首切结果组 2/2，由验收者独立核定。本步未向主 agent 提问，无决定、计划、换量或复评提案。用量无报告，新增付费 0。
+检查点 `c39c932`、`66c2d62`，活动墙钟约 25 分钟，用量无，新增付费 0。建议本里程碑抽屉与系统返回结果组记 1/2，保留 M-02 开放和 R-03 待验。未向主 agent 提问，无决定、计划、换量或复评提案。
 
-1. 预期 1 按可用平台命中。普通 article 与固定回放共用详情、遮挡、返回、单批确认和反馈路径。UIKit 普通入口、真实 XCUITest 短拖与长拖、固定半程、取消和明确确认执行通过。接线前逻辑已打开但无障碍仍是列表，见[原失败](evidence/cycle-3/red-ios.txt)与[本轮真实入口](evidence/cycle-3/gates.txt)。Android 普通 Activity 与同源设备回放通过[编译及发现](evidence/cycle-3/java-discovery.txt)，实际 Android Views 尚待设备追验。
-2. 预期 2 本机五路 200/0/0。三后端和普通 C11 每路 N1 28 条与换代 15 条，iOS 增加 28 条。见[五轮计时](evidence/cycle-3/audit.txt)、[平台记录](evidence/cycle-3/ios-frames.txt)。半程水平位移 195，取消归零，单批上限和空闲无提交成立。进度不重写底页或重测重排，退出反馈请求分别为 0 和 1，段落退役各 2，作用域和原生解绑逐项核对。另验未消费手势直接关根。[桌面 JNI](evidence/cycle-3/jni-smoke.txt) 用真实归档核对 JNI 消息、非法输入与解绑，不代替设备或物理触觉。
-3. 预期 3 适用门禁命中。三后端各 96 项，模拟器共 50 项，JNI 20 个方法和 5 个回调，210 项故障注入均命中。接口无差异，统一门禁零警告。独立副本[禁用边缘手势](evidence/cycle-3/edge-mutation.txt)和[断开反馈](evidence/cycle-3/jni-mutation.txt)均失败。自查发现仅禁用原生 Changed 分支曾逃过固定回放和终点检查，已将回放推进到同一坐标和状态分支，再次禁用时实际 0、预期 195，恢复后通过。见[进度反例](evidence/cycle-3/edge-progress.txt)及[同类覆盖和追验](evidence/cycle-3/run.md)。首轮门禁结果不用于证明该分支，提交后已完整重跑。
+1. 预期 1 按分级口径命中。[N2](evidence/cycle-4/run.md)从普通 article 列表滚动 48，辅助预览打开详情，抽屉下移 160 后取消复位，再下移 240 确认退到原详情。重开后系统返回半程取消，辅助关闭后分别向原抽屉入口、预览请求焦点。UIKit 模拟器普通入口短拖、长拖、点击及固定回放均已执行。Android 普通应用与设备回放已编译，未计设备通过。
+2. 预期 2 本机五路 N1、交接和 N2 共 380/0/0，见[五轮计时](evidence/cycle-4/audit.txt)、[内存和 C11](evidence/cycle-4/memory-frames.txt)、[平台](evidence/cycle-4/ios-frames.txt)。17 条输入，16 批确认，空闲无提交，纯进度时底页不重建或重排。详情和两个抽屉各卸载一次，正常关闭反馈 0 或 3。滚动后 68 个作用域，覆盖两层时 70，返回后 68，关根时清理并退役两个段落。自查复制回调从旧按钮预留序号后，[首版](evidence/cycle-4/callback-red.txt)按候选作用域拒收，改为使用提交前发布的栈校验入队，消费时重验当前状态。[C11 回归与三后端各 8 种同类交错](evidence/cycle-4/callback-green.txt)覆盖候选接受与拒绝、详情被覆盖或关闭、同步与复制回调。
+3. 预期 3 按本机口径命中。首次全量 [iOS 登记失败](evidence/cycle-4/registration-red.txt)后保留全量类型比对，从实挂详情和抽屉取三个按钮，新增双层无下一帧关根。Android 设备回放在完整触摸流之间检查背景命中，见[编译指令](evidence/cycle-4/touch-review.txt)。[统一门禁](evidence/cycle-4/gates.txt)三后端各 97 项、iOS 50 项，224 个故障注入按预期失败。另验[辅助焦点变异](evidence/cycle-4/focus-mutation.txt)、[JNI 变异](evidence/cycle-4/jni-mutation.txt)、[桌面 JNI](evidence/cycle-4/jni-smoke.txt)和[Java 编译发现](evidence/cycle-4/java-discovery.txt)。接口仅新增 OpenDrawer 与 Memory::drawer。
 
-建议按 [S1](evidence/cycle-1/run.md) 和 [S2](evidence/cycle-3/run.md) 复验 M-01 和 R-02。若接受，下一步按计划进入 M-02 S1，同一详情打开抽屉并核对 N2 的模态、拖动和逐层关闭。Android 完整工具链与设备、Linux、远程作业、双端真机未在本机实测。
+建议独立复验后按设计进入 M-02 S2，继续核对真实系统分派、常规和预测返回分支、方向和阈值竞争、中断、读屏和能力开关。Android SDK、NDK、设备、Linux、远程作业、物理触觉与双端真机仍按[移交表](evidence/cycle-4/run.md)追验。
