@@ -11,6 +11,7 @@
     for (int route = 0; route < 3; ++route) {
         BOOL pan = route == 2;
         int closed = [h stat:EDITOR_CLOSES], removed = [h stat:EDITOR_PAGE_DISPOSALS];
+        NSUInteger starts = h.backDecisions;
         NSUInteger pulses = h.feedbackRequests;
         XCTAssertTrue([h.preview accessibilityActivate] && [h flush]);
         if (route) XCTAssertTrue([h.detail.openDrawer accessibilityActivate] && [h flush]);
@@ -85,6 +86,8 @@
         XCTAssertTrue(field.isFirstResponder);
         XCTAssertEqual(field.snapshot.start, 1);
         XCTAssertEqual(field.snapshot.end, 4);
+        NSLog(@"Article back route=%d starts=%lu removed=%d", route,
+              (unsigned long)(h.backDecisions - starts), [h stat:EDITOR_PAGE_DISPOSALS] - removed);
     }
 }
 

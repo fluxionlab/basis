@@ -59,6 +59,15 @@ if [[ ${BASIS_ANDROID:-} == required || -s $java_deps/api35.jar ]]; then
     sed 's/new StyleSpan(runs\[i+3\] == 0 ? Typeface.NORMAL : Typeface.BOLD)/this/' activity.original > "$activity"
     expect_failure 'document retained by style span' 1 'Android ownership violation: .*Host.measure setSpan' \
         env BASIS_JAVA_DEPS="$java_deps" bash scripts/check-android-owners.sh
+    sed 's/host.top().systemClose()/host.top().closePage()/' activity.original > "$activity"
+    expect_failure 'article legacy back bypassed arbitration' 1 'missing listeners .*onBackPressed systemClose' \
+        env BASIS_JAVA_DEPS="$java_deps" bash scripts/check-android-owners.sh
+    sed 's/ACTION_ACCESSIBILITY_FOCUS/ACTION_FOCUS/' activity.original > "$activity"
+    expect_failure 'article stole edit focus' 1 'expected ACTION_ACCESSIBILITY_FOCUS' \
+        env BASIS_JAVA_DEPS="$java_deps" bash scripts/check-android-owners.sh
+    sed 's/HapticFeedbackConstants.CONFIRM/HapticFeedbackConstants.LONG_PRESS/' activity.original > "$activity"
+    expect_failure 'article used wrong feedback' 1 'expected CONFIRM feedback' \
+        env BASIS_JAVA_DEPS="$java_deps" bash scripts/check-android-owners.sh
     mv activity.original "$activity"
     detail=platforms/android/app/src/main/java/lab/fluxion/basis/ArticleDetail.java
     cp "$detail" detail.original
@@ -69,7 +78,16 @@ if [[ ${BASIS_ANDROID:-} == required || -s $java_deps/api35.jar ]]; then
         sed "/void cover(/,/private static void background/ { /system.$op();/d; }" detail.original > "$detail"
         expect_failure "article covered system back missing $op" 1 "missing listeners .*ArticleDetail.cover $op" \
             env BASIS_JAVA_DEPS="$java_deps" bash scripts/check-android-owners.sh
+        sed "/void interrupt(/,/boolean dispatchTouchEvent(/ { /system.$op();/d; }" detail.original > "$detail"
+        expect_failure "article cancelled system back missing $op" 1 "missing listeners .*ArticleDetail.interrupt $op" \
+            env BASIS_JAVA_DEPS="$java_deps" bash scripts/check-android-owners.sh
     done
+    sed 's/d.interrupt()/d.end(false)/' detail.original > "$detail"
+    expect_failure 'article reused cancelled receiver' 1 'missing listeners .*onBackCancelled interrupt' \
+        env BASIS_JAVA_DEPS="$java_deps" bash scripts/check-android-owners.sh
+    sed 's/d.move(event.getProgress())/d.move(0)/' detail.original > "$detail"
+    expect_failure 'article ignored system progress' 1 'missing listeners .*onBackProgressed getProgress' \
+        env BASIS_JAVA_DEPS="$java_deps" bash scripts/check-android-owners.sh
     sed '/openDrawer.setOnClickListener(null)/d' detail.original > "$detail"
     expect_failure 'article opener retained' 1 'missing listeners .*ArticleDetail.setOnClickListener null openDrawer' \
         env BASIS_JAVA_DEPS="$java_deps" bash scripts/check-android-owners.sh
@@ -163,6 +181,9 @@ for source in ios android; do
     if [[ $source == android && ${BASIS_ANDROID:-} != required ]]; then continue; fi
     trace=../hosts/article/$source.txt
     check_drawer_failures "$source" "$trace"
+    sed '/^Article back route=1 /d' "$trace" > incomplete.txt
+    expect_failure "N2 $source missing competing gesture" 1 'incorrect ordinary back routes' \
+        python3 scripts/check-navigation.py "$source" incomplete.txt
     sed '/^N1 frame .*step=6 /s/,50,195,4/,50,0,4/' "$trace" > incomplete.txt
     expect_failure "N1 $source stationary detail" 1 'wrong presentation' \
         python3 scripts/check-navigation.py "$source" incomplete.txt

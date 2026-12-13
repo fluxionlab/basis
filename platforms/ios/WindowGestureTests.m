@@ -14,9 +14,9 @@
     XCUIElement *picture = app.images[@"插图"];
     XCTAssertTrue([picture waitForExistenceWithTimeout:5]);
     // A vertical swipe over the editors belongs to the native list.
-    XCUICoordinate *bottom = [app coordinateWithNormalizedOffset:CGVectorMake(0.5, 0.78)];
+    XCUICoordinate *bottom = [app coordinateWithNormalizedOffset:CGVectorMake(0.03, 0.78)];
     [bottom pressForDuration:0.01 thenDragToCoordinate:
-        [app coordinateWithNormalizedOffset:CGVectorMake(0.5, 0.32)]];
+        [app coordinateWithNormalizedOffset:CGVectorMake(0.03, 0.32)]];
     [self expectationForPredicate:[NSPredicate predicateWithFormat:@"exists == NO"] evaluatedWithObject:picture handler:nil];
     [self waitForExpectationsWithTimeout:5 handler:nil];
     XCTAssertFalse(back.exists);
@@ -38,9 +38,9 @@
     [[app coordinateWithNormalizedOffset:CGVectorMake(0.86, 0.1)] tap];
     XCTAssertTrue(close.isHittable);
     XCUICoordinate *lateral = [[close coordinateWithNormalizedOffset:CGVectorMake(0, 0.5)]
-        coordinateWithOffset:CGVectorMake(4, 0)];
+        coordinateWithOffset:CGVectorMake(280, 0)];
     [lateral pressForDuration:0.1 thenDragToCoordinate:
-        [lateral coordinateWithOffset:CGVectorMake(260, 200)]];
+        [lateral coordinateWithOffset:CGVectorMake(-260, 200)]];
     XCTAssertTrue(close.isHittable);
     XCUICoordinate *sheet = [[close coordinateWithNormalizedOffset:CGVectorMake(0.5, 0.5)]
         coordinateWithOffset:CGVectorMake(120, 0)];
@@ -53,6 +53,11 @@
     [close tap];
     XCTAssertTrue([back waitForExistenceWithTimeout:5]);
     XCUICoordinate *start = [app coordinateWithNormalizedOffset:CGVectorMake(0.005, 0.45)];
+    [info tap];
+    XCTAssertTrue([close waitForExistenceWithTimeout:5]);
+    [start pressForDuration:0.1 thenDragToCoordinate:[app coordinateWithNormalizedOffset:CGVectorMake(0.85, 0.45)]];
+    XCTAssertTrue([back waitForExistenceWithTimeout:5]);
+    XCTAssertFalse(close.exists || preview.exists);
     [start pressForDuration:0.1 thenDragToCoordinate:[app coordinateWithNormalizedOffset:CGVectorMake(0.33, 0.45)]];
     XCTAssertTrue(back.isHittable);
     [start pressForDuration:0.1 thenDragToCoordinate:[app coordinateWithNormalizedOffset:CGVectorMake(0.85, 0.45)]];

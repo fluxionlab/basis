@@ -106,7 +106,9 @@ def traces(value):
     if isinstance(value, dict):
         if "testName" in value:
             for line in value.get("emittedOutput","").splitlines():
-                if "N2 " in line:
+                if "Article back " in line:
+                    print(line[line.index("Article back "):])
+                elif "N2 " in line:
                     print(line[line.index("N2 "):])
                 elif "N1 " in line:
                     print(line[line.index("N1 "):])
@@ -143,6 +145,17 @@ traces(json.load(sys.stdin))'
     nm -g "$product" | awk '$2=="T" && $3=="_moonbit_init" { n++ } END { exit n!=1 }'
     if [[ "$root" == article ]]; then
         test -s "$(dirname "$product")/Article.png"
+        # Replay counts calls into the hardware adapter. Verify the ordinary
+        # executable still links the corresponding platform API as well.
+        nm -u "$product" > "$dir/article-imports"
+        for symbol in '_OBJC_CLASS_$_CHHapticEngine' '_OBJC_CLASS_$_UIImpactFeedbackGenerator' \
+                      _UIAccessibilityPostNotification _UIAccessibilityScreenChangedNotification; do
+            grep -Fxq "$symbol" "$dir/article-imports" || { echo "Missing article API $symbol" >&2; exit 1; }
+        done
+        xcrun otool -v -s __TEXT __objc_methname "$product" > "$dir/article-selectors"
+        for method in capabilitiesForHardware supportsHaptics impactOccurred; do
+            grep -Eq "[[:space:]]$method$" "$dir/article-selectors" || { echo "Missing article selector $method" >&2; exit 1; }
+        done
     fi
     if [[ "$root" == windowed || "$root" == article ]]; then
         nm -g "$product" | awk '$NF=="_basis_editor_fixture" { exit 1 }'

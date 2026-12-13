@@ -39,6 +39,16 @@ def discover(source, log):
 
     if source == 'c11' and log.splitlines().count('Drawer submit callback inputs=5 mounts=2 closes=1 clean=1') != 1:
         fail('missing drawer callback check', True)
+    if source in ('ios', 'android'):
+        # Ordinary entry, separate from the fixed-size N1/N2 replay host.
+        # iOS has six terminals per recognizer. Android has five touch starts
+        # and respectively 0/2/1 system starts. A drawer then exits to detail.
+        routes = [(6, 1), (7, 2), (7, 2)] if source == 'ios' else [
+            (5, 1), (7, 1), (6, 1), (6, 2), (8, 2), (7, 2)]
+        actual = [line for line in log.splitlines() if line.startswith('Article back ')]
+        if actual != [f'Article back route={i} starts={starts} removed={removed}'
+                      for i, (starts, removed) in enumerate(routes)]:
+            fail(f'missing or incorrect ordinary back routes {actual}', True)
     # Earlier dialects are exercised by the E, W and A gates. Require concrete
     # back-event and navigation-command observations for every later variant.
     events, commands = native['EditorEvent'], native['EditorCommand']
