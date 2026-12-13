@@ -110,7 +110,8 @@
         XCTAssertNil(h.detail);
         XCTAssertEqual([h stat:EDITOR_PAGE_DISPOSALS], removed + 2);
         XCTAssertEqual(h.feedbackRequests, pulses + (h.hasHaptics ? 2 : 0));
-        XCTAssertEqual(h.editors.subviews.firstObject, field);
+        XCTAssertEqual(h.editors.orderedFields.firstObject, field);
+        XCTAssertEqual(field.superview, h.editors);
         XCTAssertTrue(field.isFirstResponder);
         XCTAssertEqualObjects(field.text, @"行1·5好");
         XCTAssertEqual(field.snapshot.start, before.start);
@@ -1203,9 +1204,14 @@ static NSString *counters(CounterController *host, int start, int count) {
 - (void)testArticleFocus {
     for (int rank = 0; rank < 2; ++rank) @autoreleasepool {
         ManualPictureFrames *h = [self raceArticle:nil];
+        BasisEditorField *field = h.editors.subviews[rank];
+        // A system selection helper can be present even while the column is
+        // reordering. A coincident UIView tag does not confer field ownership.
+        UIView *helper = [UIView new];
+        helper.tag = h.editors.orderedFields.firstObject.tag;
+        if (rank) [h.editors insertSubview:helper atIndex:0];
         [self startDecode:h request:5 file:2];
         XCTAssertTrue([h flush]);
-        BasisEditorField *field = h.editors.subviews[rank];
         XCTAssertTrue([field becomeFirstResponder]);
         field.selectedTextRange = [field textRangeFromPosition:field.endOfDocument toPosition:field.endOfDocument];
         [field insertText:@"好"];
@@ -1228,6 +1234,12 @@ static NSString *counters(CounterController *host, int start, int count) {
         XCTAssertTrue([h flush] && [h flush]);
         XCTAssertEqual(h.calls, 1);
         XCTAssertEqual(h.illustration.bounds.size.height, 88);
+        if (rank) {
+            XCTAssertEqual(h.editors.subviews.firstObject, helper);
+            XCTAssertEqual([h.editors fieldForTag:(int32_t)helper.tag], h.editors.orderedFields.firstObject);
+            XCTAssertFalse([h.view.accessibilityElements containsObject:helper]);
+            [helper removeFromSuperview];
+        }
         XCTAssertEqual(h.editors.subviews[rank], field);
         XCTAssertTrue(field.isFirstResponder);
         XCTAssertEqualObjects(field.text, rank ? @"行2·5好" : @"行1·5好");
