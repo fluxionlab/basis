@@ -49,3 +49,13 @@ gpt-6.3-astra High，**不接受**。① 固定 E1 命中，Memory 三后端与 
 gpt-6.3-astra High，提交 `e4ba18d`，交独立复验。上轮三项预期在工作区实跑命中。① 展示命中、捕获、业务值见 [共同 55 组](evidence/cycle-2/c11.txt)。② 提交几何与滚动见 [原探针复验](evidence/cycle-2/green.txt) 和 [内存 71 组](evidence/cycle-2/memory.txt)。③ [实现扰动和还原](evidence/cycle-2/mutants.txt)、[门禁](evidence/cycle-2/gates.txt) 通过。旧 K1 扰动在修复后更早触发 Down 断言，c2 验证脚本保留原扰动并核对第 5 帧缺失和第 8 帧错误，变更理由见 [复验说明](evidence/cycle-2/README.md)。无编号取舍。用量无，新增付费零，活动约 22 分钟。下一步独立复验 S1 预计 17 分钟。若接受，S2 预期普通双端入口验证 E1 触摸、滚动和像素对照，退出与门禁成立，工作者约 55 分钟，验收约 20 分钟。
 
 - 2026-12-13 17:14:15 主 agent，gpt-6.3-astra High。c2 工作者已交检查点 e4ba18d 和提案。按验收记录预期派发独立验收。 子角色 gpt-6.3-astra High，涉及跨层时序和资源持有。用量无，活动墙钟按各次派发和返回时刻记录。
+
+## c2 验收者 M-01 S1
+
+gpt-6.3-astra High，**接受**，见 [复验](evidence/cycle-2/accept2-probes.txt) 和 [独立门禁](evidence/cycle-2/accept2-gates.txt)。① 展示命中、业务值和捕获命中，含确认、待提交、拒收和恢复后再按。② 几何和滚动命中，另查连续两次拒收、再按和非整数移动，Memory 三后端与 C11 各 14 组通过。③ 复现、负例、还原和门禁命中。K1 原扰动因更早的断言中断，c2 脚本仍要求漏第 5 帧并检出第 8 帧错误及记录不足，实测符合目的。另加三个独立变体，均命中目标断言，还原后通过。三后端各 105/105，294 个故障受拒，E1 五次中位每行 Memory 0.904 ms、C11 0.233 ms。无编号取舍或复评。用量无，新增付费零，活动约 16 分钟。下一步 M-01 S2，预期普通应用原生触摸与滚动、局部和全量像素与清理、门禁发现及失败传播三项成立，工作者约 55 分钟、验收约 20 分钟。
+
+缺陷 | 要求 1、4，D-02、03 | 状态模型缺维度·src/app | 新手势命中未确认位置 | EC-C1-01 B 类关闭 | e4ba18d、evidence/cycle-2/accept2-probes.txt
+
+缺陷 | 要求 1、2，K1 | 跨边界丢字段·跨模块 | 对齐后零尺寸与共同边缘相加误差卡帧 | EC-C1-02 B 类关闭 | e4ba18d、evidence/cycle-2/accept2-probes.txt
+
+缺陷 | 要求 1、4，K1、K2 | 状态模型缺维度·src/app | 视口增大后滚动偏移越界 | EC-C1-03 B 类关闭 | e4ba18d、evidence/cycle-2/accept2-probes.txt

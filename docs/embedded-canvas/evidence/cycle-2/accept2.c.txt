@@ -1,0 +1,59 @@
+#define main e1_main
+#include "canvas_roundtrip.c"
+#undef main
+
+static int counts, views, full;
+static int view(void *ctx, const CanvasBatch *b) {
+    Screen *s=ctx;
+    ++views;
+    int whole = (b->damage_count == 1 && b->damage[0].width == 256 && b->damage[0].height == 160);
+    if(full) assert(whole);
+    if(s->reject) return 0;
+    s->view = b->frame;
+    return positive(s,b);
+}
+
+static int event(BasisHost *h, CanvasInput kind, double y) {
+    ++counts;
+    return canvas_input(h,h->generation,CANVAS_CHART,7,kind,64,y);
+}
+
+int main(void) {
+    double sizes[][3]={{320,480,1},{357.1,644.3,2.75},{.25001,480,2},{320,480,.002},{450.4,480,.0072},{65536,65536,64},{65536,65536,1.0/131072}};
+    int rounds=0;
+    for(size_t i=0;i<sizeof sizes/sizeof sizes[0];++i) {
+        for(int end=3;end<=4;++end) {
+            Screen s={.host={.context=&s,.measure=measure,.release=release,.apply_canvas=view}};
+            BasisHost *h=&s.host;
+            double *size=sizes[i];
+            full=1;
+            assert(basis_open(h,320,480,1) && basis_tick(h));
+            assert(event(h,CANVAS_DOWN,80)==7 && event(h,CANVAS_MOVE,64.25)==7);
+            full=0;
+            assert(basis_tick(h));
+            assert(basis_viewport(h,size[0],size[1],size[2]));
+            s.reject=1;
+            if(i) full=1;
+            assert(event(h,CANVAS_MOVE,48.25)==7 && !basis_tick(h));
+            full=1;
+            assert(event(h,CANVAS_MOVE,32.25)==7 && !basis_tick(h));
+            assert(event(h,(CanvasInput)end,32.25)==1);
+            assert(event(h,CANVAS_DOWN,32.25)==0 && event(h,(CanvasInput)end,32.25)==0);
+            assert(event(h,CANVAS_DOWN,64.25)==7);
+            s.reject=0;
+            assert(basis_tick(h) && h->base==3);
+            assert(event(h,(CanvasInput)end,64.25)==1);
+            assert(event(h,CANVAS_DOWN,32.25)==7);
+            full=0;
+            double ys[]={-8,0,12,12.1,37.25,62.5,62.6,77.7,148,149,168};
+            for(size_t j=0;j<sizeof ys/sizeof ys[0];++j) {
+                assert(event(h,CANVAS_MOVE,ys[j])==7 && basis_tick(h));
+            }
+            assert(event(h,(CanvasInput)end,168)==1);
+            assert(basis_close(h));
+            ++rounds;
+        }
+    }
+    printf("C11 combined viewport, 2 refusals, re-touch and fractional movement cases=%d callbacks=%d submissions=%d\n", rounds, counts, views);
+    return 0;
+}

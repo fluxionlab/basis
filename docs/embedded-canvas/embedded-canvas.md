@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 1/3
-cycle: 1/9
+cycle: 2/9
 current-milestone: M-01
 milestones: 0/3
 risks: 1/6
-progress: M01通过步数(up): 0, 0
+progress: M01通过步数(up): 0, 0, 1
 reentries: 0
-next-step: M-01 S1 续修 EC-C1-01 至 03，核对展示命中、有效几何与滚动范围，补齐同类回归和负对照，复跑 E1、K1/K2 和统一门禁。
+next-step: M-01 S2 在双端普通可滚动样例与自动测试接通 E1，核对即时回调、原生滚动、局部与全量像素、退出和门禁失败传播，按环境分级复验 M-01 全部契约与 R-02。
 ```
 
 # 滚动页内的交互图表与白板
