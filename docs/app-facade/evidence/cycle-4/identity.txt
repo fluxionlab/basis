@@ -1,0 +1,50 @@
+red
+0d5a8b18aac0f6ac852e17180d6224064f8d0e3f
+lab.fluxion.basis: 45529
+old=lab.fluxion.basis new=invalid.example.c4-d6527437-e99e-4bb4-9626-e7ff96206c3a
+lab.fluxion.basis: 46066
+requested windowed installed=invalid.example.c4-d6527437-e99e-4bb4-9626-e7ff96206c3a launched=lab.fluxion.basis pid=46066
+.../Application/F2842E4F-F1BB-4E62-ADF0-64592872FFE6/Basis.app/Basis
+lab.fluxion.basis .../Application/F2842E4F-F1BB-4E62-ADF0-64592872FFE6/Basis.app
+_apply
+invalid.example.c4-d6527437-e99e-4bb4-9626-e7ff96206c3a .../Application/1D8482D7-DF2C-4100-AD66-0062C2376F45/Basis.app
+_applyEditors
+green
+4d741c954bc7d9ae35563c512d32c4276802599d
+lab.fluxion.basis: 46754
+old=lab.fluxion.basis new=invalid.example.c4-764f0896-d091-445c-b9d4-3f144881a493
+invalid.example.c4-764f0896-d091-445c-b9d4-3f144881a493: 47369
+requested windowed installed=invalid.example.c4-764f0896-d091-445c-b9d4-3f144881a493 launched=invalid.example.c4-764f0896-d091-445c-b9d4-3f144881a493 pid=47369
+.../Application/84C85FBE-3D12-418E-AF7A-413128F2402E/Basis.app/Basis
+lab.fluxion.basis .../Application/D8A8F733-578C-487A-A9C5-FB8B152DE364/Basis.app
+_apply
+invalid.example.c4-764f0896-d091-445c-b9d4-3f144881a493 .../Application/84C85FBE-3D12-418E-AF7A-413128F2402E/Basis.app
+_applyEditors
+
+identity.sh -negative
+fd3a8dd325358550f4cab43fb6ac9199c00bdb22
+Verified script counter 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 51480
+Stopped script counter 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 51480
+Initial=lab.fluxion.basis alternate=invalid.example.q09-04a87ae1-2fff-46be-9306-6dd6e671dc2e
+Scheme Basis counter iphoneos _apply image=False
+Scheme Basis counter iphonesimulator _apply image=False
+Scheme launch counter invalid.example.q09-04a87ae1-2fff-46be-9306-6dd6e671dc2e: 51714
+Verified scheme counter 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-04a87ae1-2fff-46be-9306-6dd6e671dc2e 51714
+Stopped scheme counter 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-04a87ae1-2fff-46be-9306-6dd6e671dc2e 51714
+Launch mismatch: script windowed installed=invalid.example.q09-04a87ae1-2fff-46be-9306-6dd6e671dc2e launched=lab.fluxion.basis
+Removed invalid.example.q09-04a87ae1-2fff-46be-9306-6dd6e671dc2e retained lab.fluxion.basis
+
+identity.sh
+b6703b0badc2971df498633df5a9b4672d6aaa57
+Verified script counter 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 52665
+Stopped script counter 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 52665
+Initial=lab.fluxion.basis alternate=invalid.example.q09-20816015-e08d-41bc-b7aa-de0c707c59dc
+Scheme Basis counter iphoneos _apply image=False
+Scheme Basis counter iphonesimulator _apply image=False
+Scheme launch counter invalid.example.q09-20816015-e08d-41bc-b7aa-de0c707c59dc: 52881
+Verified scheme counter 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-20816015-e08d-41bc-b7aa-de0c707c59dc 52881
+Stopped scheme counter 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-20816015-e08d-41bc-b7aa-de0c707c59dc 52881
+Verified script windowed 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-20816015-e08d-41bc-b7aa-de0c707c59dc 53321
+Stopped script windowed 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-20816015-e08d-41bc-b7aa-de0c707c59dc 53321
+First ordinary install without existing invalid.example.q09-20816015-e08d-41bc-b7aa-de0c707c59dc
+Removed invalid.example.q09-20816015-e08d-41bc-b7aa-de0c707c59dc retained lab.fluxion.basis

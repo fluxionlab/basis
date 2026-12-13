@@ -1,0 +1,46 @@
+Android source androidTest CounterTest 6 nativeButton rejectAndRetire recreate scheduledRecovery captionRecovery replayRecovery
+Android source articleTest ArticleTest 1 article
+Android source articleTest NavigationTest 2 overlayGeometry navigation
+Android source articleTest SystemBackTest 1 ordinaryBack
+Android source canvasTest ChartTest 6 gestures sharedParagraph journey interaction surfaceLoss board
+Android source editorTest EditorTest 7 oneTimeCode replay registration handover inputLimitAndSelection pendingAndInFlight composingConnectionSurvivesReorder
+Android source editorTest PasskeyTest 1 login
+Android source editorTest WindowTest 19 adaptiveWindow articleTitle articleStagedRelease articleCoalescedClear articleSourceRecovery articleFocus articleRejectedRemoval articleRaces articlePictures articleDraws systemFontScale documentToolbar windows publication pixelEdges newerScrollBeforeTraversal minimumSizeAcrossDensityChanges physicalDensity coast
+Android source test BoundsTest 4 sharedEdge rejectEntireBatch editorBatch windowGeometry
+Android configuration article 4 articleTest androidTest
+Android configuration canvas 5 canvasTest androidTest
+Android configuration counter 1 androidTest androidTest
+Android configuration editor 3 editorTest androidTest
+Android configuration pairs 2 androidTest androidTest
+Android configuration windowed 3 editorTest androidTest
+Ordinary roots editor article windowed counter pairs canvas other business functions adaptive document
+README aliases README.md src/README.mbt.md
+Versions {'Android Gradle Plugin': '8.7.3', 'Gradle': '8.9', 'JDK': '17', 'SDK': '35', 'Build Tools': '35.0.0', 'NDK': '27.2.12479018', 'CMake': '3.22.1', 'moonc': '1.0.0-rc2+ca74ebe6d', 'Node': '22'}
+  command docs/adaptive-content/run.md:11 bash scripts/test-ios.sh --install article
+  command docs/embedded-canvas/run.md:13 bash scripts/test-ios.sh --install canvas
+  command docs/interactive-navigation/run.md:44 bash scripts/test-ios.sh --install article
+  standalone docs/interactive-navigation/run.md 96 article ['bash', 'scripts/prepare-journeys.sh'] ['lab.fluxion.basis.NavigationTest#overlayGeometry']
+  standalone docs/interactive-navigation/run.md 112 article ['bash', 'scripts/prepare-journeys.sh'] ['lab.fluxion.basis.SystemBackTest#ordinaryBack']
+  signing route docs/keyed-editor/run.md ['editor'] via ../native-button-app/run.md#ios platforms/ios/Basis.xcodeproj
+  command docs/keyed-editor/run.md:38 bash scripts/test-ios.sh --install editor
+  command docs/native-button-app/run.md:42 bash scripts/test-ios.sh --install counter
+  command docs/native-button-app/run.md:42 bash scripts/test-ios.sh --install pairs
+  command docs/windowed-list/run.md:23 bash scripts/test-ios.sh --install windowed
+  signing route docs/windowed-list/run.md ['windowed'] via ../native-button-app/run.md#ios-真机签名 platforms/ios/Basis.xcodeproj
+Ordinary install routes 14 [(PosixPath('docs/adaptive-content/run.md'), 'article', 'android'), (PosixPath('docs/adaptive-content/run.md'), 'article', 'ios'), (PosixPath('docs/embedded-canvas/run.md'), 'canvas', 'android'), (PosixPath('docs/embedded-canvas/run.md'), 'canvas', 'ios'), (PosixPath('docs/interactive-navigation/run.md'), 'article', 'android'), (PosixPath('docs/interactive-navigation/run.md'), 'article', 'ios'), (PosixPath('docs/keyed-editor/run.md'), 'editor', 'android'), (PosixPath('docs/keyed-editor/run.md'), 'editor', 'ios'), (PosixPath('docs/native-button-app/run.md'), 'counter', 'android'), (PosixPath('docs/native-button-app/run.md'), 'counter', 'ios'), (PosixPath('docs/native-button-app/run.md'), 'pairs', 'android'), (PosixPath('docs/native-button-app/run.md'), 'pairs', 'ios'), (PosixPath('docs/windowed-list/run.md'), 'windowed', 'android'), (PosixPath('docs/windowed-list/run.md'), 'windowed', 'ios')]
+Compiling article articleTest lab.fluxion.basis.NavigationTest#overlayGeometry CanvasJourney.java EditorJourney.java Journey.java NavigationJourney.java PasskeyJourney.java
+Discovered articleTest 4 lab.fluxion.basis.NavigationTest#overlayGeometry
+Compiling article articleTest lab.fluxion.basis.SystemBackTest CanvasJourney.java EditorJourney.java Journey.java NavigationJourney.java PasskeyJourney.java
+Discovered articleTest 4 lab.fluxion.basis.SystemBackTest#ordinaryBack
+Compiling counter androidTest all CanvasJourney.java EditorJourney.java Journey.java NavigationJourney.java PasskeyJourney.java
+Discovered androidTest 6 lab.fluxion.basis.CounterTest#nativeButton lab.fluxion.basis.CounterTest#rejectAndRetire lab.fluxion.basis.CounterTest#recreate lab.fluxion.basis.CounterTest#scheduledRecovery lab.fluxion.basis.CounterTest#captionRecovery lab.fluxion.basis.CounterTest#replayRecovery
+Compiling article articleTest all CanvasJourney.java EditorJourney.java Journey.java NavigationJourney.java PasskeyJourney.java
+Discovered articleTest 4 lab.fluxion.basis.ArticleTest#article lab.fluxion.basis.NavigationTest#overlayGeometry lab.fluxion.basis.NavigationTest#navigation lab.fluxion.basis.SystemBackTest#ordinaryBack
+Compiling canvas canvasTest all CanvasJourney.java EditorJourney.java Journey.java NavigationJourney.java PasskeyJourney.java
+Discovered canvasTest 6 lab.fluxion.basis.ChartTest#gestures lab.fluxion.basis.ChartTest#sharedParagraph lab.fluxion.basis.ChartTest#journey lab.fluxion.basis.ChartTest#interaction lab.fluxion.basis.ChartTest#surfaceLoss lab.fluxion.basis.ChartTest#board
+Compiling editor editorTest all CanvasJourney.java EditorJourney.java Journey.java NavigationJourney.java PasskeyJourney.java
+Discovered editorTest 27 lab.fluxion.basis.EditorTest#oneTimeCode lab.fluxion.basis.EditorTest#replay lab.fluxion.basis.EditorTest#registration lab.fluxion.basis.EditorTest#handover lab.fluxion.basis.EditorTest#inputLimitAndSelection lab.fluxion.basis.EditorTest#pendingAndInFlight lab.fluxion.basis.EditorTest#composingConnectionSurvivesReorder lab.fluxion.basis.PasskeyTest#login lab.fluxion.basis.WindowTest#adaptiveWindow lab.fluxion.basis.WindowTest#articleTitle lab.fluxion.basis.WindowTest#articleStagedRelease lab.fluxion.basis.WindowTest#articleCoalescedClear lab.fluxion.basis.WindowTest#articleSourceRecovery lab.fluxion.basis.WindowTest#articleFocus lab.fluxion.basis.WindowTest#articleRejectedRemoval lab.fluxion.basis.WindowTest#articleRaces lab.fluxion.basis.WindowTest#articlePictures lab.fluxion.basis.WindowTest#articleDraws lab.fluxion.basis.WindowTest#systemFontScale lab.fluxion.basis.WindowTest#documentToolbar lab.fluxion.basis.WindowTest#windows lab.fluxion.basis.WindowTest#publication lab.fluxion.basis.WindowTest#pixelEdges lab.fluxion.basis.WindowTest#newerScrollBeforeTraversal lab.fluxion.basis.WindowTest#minimumSizeAcrossDensityChanges lab.fluxion.basis.WindowTest#physicalDensity lab.fluxion.basis.WindowTest#coast
+Standalone device paths=2
+Link targets Counter({'local': 131, 'https': 19, 'heading': 16}) code blocks Counter({'bash': 29, 'json': 3, 'objc': 2, 'java': 2, 'mbt check': 1, 'xml': 1})
+All nodes Counter({'text': 1185, 'code': 388, 'table_cell': 224, 'paragraph': 206, 'link': 166, 'heading': 77, 'item': 68, 'table_row': 67, 'code_block': 38, 'strong': 25, 'list': 19, 'table': 18, 'table_header': 18, 'document': 10})
+Guide structure passed=10 failed=0 unknown=0
