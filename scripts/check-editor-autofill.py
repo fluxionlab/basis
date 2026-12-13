@@ -3,19 +3,21 @@
 The Android instrumentation test covers actual attachment and dispatch.
 This smaller check catches stale IDs on development hosts without a device.
 """
+import base64
 import hashlib
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 
-url = ('https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/'
-       'android-15.0.0_r1/core/java/android/view/View.java')
+url = ('https://android.googlesource.com/platform/frameworks/base/+/'
+       'android-15.0.0_r1/core/java/android/view/View.java?format=TEXT')
 digest = '66c6b9875036a782bf07508cbca5cfc69df794f8b38f1d996874f79ebff995e7'
 cache = Path('_build/credential-libs/View-api35.source')
 cache.parent.mkdir(parents=True, exist_ok=True)
 if not cache.exists():
-    data = subprocess.check_output(['curl', '-fsSL', '--retry', '3', url])
+    encoded = subprocess.check_output(['curl', '-fsSL', '--retry', '3', url])
+    data = base64.b64decode(encoded, validate=True)
     if hashlib.sha256(data).hexdigest() != digest:
         sys.exit('Unexpected API 35 View source')
     cache.write_bytes(data)

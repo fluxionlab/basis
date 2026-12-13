@@ -146,7 +146,7 @@ iOS 基线使用 arm64、SDK 27.2 和部署目标 16.0。只编入生成 C 与 `
 
 借用只约束所有权。`Bytes.length()` 要读 MoonBit 对象头。禁止把普通 C 数组、任意裸地址或 JNI DirectBuffer 的数据指针强转为 `Bytes`。基线三字节事件借用返回后长度仍为 3、引用计数仍为 1。帧内字段约定对齐和字节序，解码先检查长度、偏移与溢出，不能假设任意缓冲地址都满足结构体对齐。
 
-Native `String` 按 UTF-16 代码单元和 `Moonbit_array_length` 取长度，覆盖内嵌零和代理对。iOS 用 `CFStringCreateWithCharacters` 等复制所需字符，在绘制和光标查询间统一 CoreText 与左上角坐标的变换。Android 用 JNI `NewString` 传入字符和长度，避免对 UTF-16 缓冲调用 `strlen` 或 `NewStringUTF`。循环中用 `DeleteLocalRef` 或局部引用帧清理临时对象。旧版局部引用上限随版本变化，Android 8.0 起已取消固定上限，详见 [Android JNI 兼容性说明](https://developer.android.com/ndk/guides/jni-tips#unsupported-features-backwards-compatibility)。
+Native `String` 按 UTF-16 代码单元和 `Moonbit_array_length` 取长度，覆盖内嵌零和代理对。iOS 用 `CFStringCreateWithCharacters` 等复制所需字符，在绘制和光标查询间统一 CoreText 与左上角坐标的变换。Android 用 JNI `NewString` 传入字符和长度，避免对 UTF-16 缓冲调用 `strlen` 或 `NewStringUTF`。循环中用 `DeleteLocalRef` 或局部引用帧清理临时对象。旧版局部引用上限随版本变化，Android 8.0 起已取消固定上限，详见 [Android JNI 兼容性说明](https://developer.android.com/ndk/guides/jni-tips#unsupported-featuresbackwards-compatibility)。
 
 ## 6. 事件、帧提交与恢复
 

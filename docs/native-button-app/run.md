@@ -57,7 +57,15 @@ bash scripts/build-android.sh counter
 "$ANDROID_HOME/platform-tools/adb" shell am start -n lab.fluxion.basis/.CounterActivity
 ```
 
-把构建参数和 APK 路径中的 `counter` 一起换成 `pairs` 可安装另一根。APK 针对 API 35、最低 API 30，含 arm64-v8a 和 x86_64 两份 `libbasis.so`。CMake 使用同一生成 C 和四个运行时单元按 ABI 重编，JNI 声明由 `javac -h` 生成。连接一台兼容设备或启动一台模拟器（CI 使用 API 35、Google APIs、x86_64）后运行必测命令。
+要安装第二个业务根，使用同一 Activity 和另一份 APK。
+
+```bash
+bash scripts/build-android.sh pairs
+"$ANDROID_HOME/platform-tools/adb" install -r _build/hosts/pairs/android/outputs/apk/debug/app-debug.apk
+"$ANDROID_HOME/platform-tools/adb" shell am start -n lab.fluxion.basis/.CounterActivity
+```
+
+APK 针对 API 35、最低 API 30，含 arm64-v8a 和 x86_64 两份 `libbasis.so`。CMake 使用同一生成 C 和四个运行时单元按 ABI 重编，JNI 声明由 `javac -h` 生成。连接一台兼容设备或启动一台模拟器（CI 使用 API 35、Google APIs、x86_64）后运行必测命令。
 
 ```bash
 BASIS_ANDROID=required bash scripts/ci.sh
