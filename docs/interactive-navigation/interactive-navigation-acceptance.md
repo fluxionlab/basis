@@ -33,3 +33,11 @@ M-01 S1 续做。预计工作者约 15 分钟，下一圈独立验收约 10 分�
 - 预期 3 的 [门禁](evidence/cycle-1/gates.txt)、[接口](evidence/cycle-1/interfaces.diff)、[符号](evidence/cycle-1/symbols.txt)和[判别力](evidence/cycle-1/audit.txt)可复核。每路 28/0/0，共 112 条，每路额外六次扰动均被拒绝。五轮中位摊销 23.299–23.517 ms/条，含固定的类型发现开销，每路约 0.65 秒。每条高于立项 142 条样本的摊销估计，整组仍在预计投入内。详见[运行说明](evidence/cycle-1/run.md)。
 - [基线用例](evidence/cycle-1/baseline.txt)打开预览后作用域仍为 65。新增行为使 A5 中发布预览后直接再次按下工具栏的旧路径被正确拒绝。[先红后绿](evidence/cycle-1/a5-regression.txt)中补入实际确认返回，原有拒收和恢复断言保留。核对 Release、Activate 和两端预览操作。A2、document 和自定义 toolbar 没有图文详情。同类普通 article 测试在两端接入后也应先退回再操作列表。
 - 建议首切结果组计 1/2，待验收者独立判定。下一步 M-01 S2 核对 UIKit 和 Android Views 普通入口及平台同源回放、实际返回手势、命中、反馈、资源和回归。当前平台宿主尚未显示详情。当前机器没有 Android SDK、NDK、Gradle、adb 和可运行设备，Linux 与双端真机未实测。未提问，无复评或换量提案。活动墙钟 约 19.5 分钟，用量无报告，新增付费 0。
+
+## 工作者提案 · c2 M-01 S1 续修
+
+- 检查点 `be20ec3`，用时约 14.5 分钟。按 [c1 原探针](evidence/cycle-1/accept1-recovery.md)复现实测，修前四路各 6/11 失败，修后各 11/11 通过，见[红](evidence/cycle-2/repeat-red.txt)、[绿](evidence/cycle-2/repeat-green.txt)。M-01 保持开放，S1 建议计首切 1/2，交由独立验收。
+- 预期 1。IN-C1-01 在返回事件消费时检查当前宿主已发布的页面，换代前尚未生效的开始、进度、取消、确认不会占用新代的事务 1。例 14 将合法编辑夹在返回中，经历中间首帧拒收，核对文本「好」、选区、焦点与版本。
+- 预期 2。IN-C1-02 分开跨代有效的逻辑确认和当前宿主是否已显示。连续换代依据同一份逻辑确认恢复原页，核对作用域和零进度。例 11–13 覆盖拒收打开、已确认关闭和未消费打开。所有情形核对销毁、反馈及关根。详见[范围、排除依据和复验](evidence/cycle-2/run.md)。
+- 预期 3。[统一门禁](evidence/cycle-2/gates.txt)零警告，199 项故障注入均命中。接口无变化。三后端内存和普通 C11 每路原 N1 28 项及[换代 15 项](evidence/cycle-2/handover.txt)，四路合计 172/0/0。五轮中位约 15.1–15.3 ms/条，另有[四路每路七次观测扰动](evidence/cycle-2/audit.txt)和[三项行为变异](evidence/cycle-2/behavior.txt)。隔离副本补齐漏拷的 C 头文件后重跑，旧夹具错误不计入结论。
+- 建议下一步 S2，核验两平台普通入口与同源 N1、可操作手势、实际命中、反馈与回收。当前仅有旧平台回归，Android SDK 构建和设备、Linux、双端真机均未在本机运行。未向主 agent 提问，无冻结项变更或复评换量提案，用量无报告，新增付费 0。
