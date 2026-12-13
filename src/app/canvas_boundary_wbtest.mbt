@@ -480,3 +480,41 @@ test "shared captions preserve accepted geometry and graph-only density changes"
     assert_true(host.close() && old() && host.is_drained())
   }
 }
+
+///|
+/// A fresh attachment must use its own pixel grid, even when recovering
+/// the graph after the native label has already gone.
+test "caption pool replacements use the new width and density" {
+  for (w, h, s) in chart_sizes {
+    let expected = mount(canvas, 1, w, h, s)
+    let valid = expected is Some(_)
+    if expected is Some(fresh) {
+      let host = Memory::new(fresh, (_, _) => (16, 20, 16))
+      assert_true(host.close())
+    }
+    for hidden in [false, true] {
+      let app = mount(canvas, 1, 320, 480, 1).unwrap()
+      let old = Memory::new(app, (_, _) => (16, 20, 16))
+      assert_eq(app.canvas_input(1, CHART_TAG, 0, 13, 0, 0), 1)
+      assert_true(old.tick())
+      let done = old.begin_draw(4).unwrap()
+      if hidden {
+        assert_eq(app.canvas_input(1, CAPTION_TAG, 0, 15, 0, 0), 1)
+        assert_true(old.tick())
+      }
+      let next = old.reconnect(2, w, h, s)
+      assert_eq(next is Some(_), valid)
+      if next is Some(owner) {
+        assert_true(owner.tick(), msg="caption replacement \{w}x\{h} at \{s}")
+        assert_true(owner.tick() && owner.pool[1].graph)
+        assert_eq(owner.views.contains(4), !hidden)
+        assert_eq(owner.pool[1].tree, !hidden)
+        assert_false(physical_equal(old.pool[1], owner.pool[1]))
+        assert_true(owner.close() && owner.is_drained())
+      } else {
+        assert_true(old.tick() && old.close())
+      }
+      assert_true(old.freed == 0 && done() && old.is_drained())
+    }
+  }
+}

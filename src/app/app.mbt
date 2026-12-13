@@ -409,7 +409,12 @@ pub fn App::reconnect(
     guard (chart.caption is None || canvas_lease is Some(_)) &&
       chart.resize(self, width, height, scale) &&
       chart.cancel_all() &&
-      chart.replace_pool(self, old, canvas_lease.unwrap_or(_ => ())) else {
+      chart.replace_pool(
+        self,
+        old,
+        caption_style(width, scale),
+        canvas_lease.unwrap_or(_ => ()),
+      ) else {
       return false
     }
     self.width = width

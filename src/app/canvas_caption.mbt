@@ -40,13 +40,19 @@ fn caption_style(width : Double, scale : Double) -> @layout.BoxStyle {
 }
 
 ///|
-fn CanvasCaption::attach(self : CanvasCaption, app : App) -> Bool {
+// Replacement runs before App publishes its new viewport. Pass the style
+// for the target grid explicitly on every attachment.
+fn CanvasCaption::attach(
+  self : CanvasCaption,
+  app : App,
+  style : @layout.BoxStyle,
+) -> Bool {
   let node = app.tree.create_text_node(
     self.text,
     owner=app.owner,
     user_tag=self.tag.to_uint64(),
     text_style=@layout.TextStyle::new(font_size=16),
-    style=caption_style(app.width, app.scale),
+    style~,
   )
   self.node = Some(node)
   app.dirty = true
@@ -85,7 +91,7 @@ fn Chart::caption_input(
     }
     self.caption = Some(caption)
     return self.scene.append_child(self.scene.root(), run) &&
-      caption.attach(app)
+      caption.attach(app, caption_style(app.width, app.scale))
   }
   guard self.caption is Some(c) &&
     c.shown_tag == tag &&
@@ -211,6 +217,7 @@ fn Chart::replace_pool(
   self : Chart,
   app : App,
   old : &@layout.TextMeasurer,
+  style : @layout.BoxStyle,
   lease : (Int32) -> Unit,
 ) -> Bool {
   guard self.caption is Some(c) else { return true }
@@ -220,5 +227,5 @@ fn Chart::replace_pool(
   self.drain(lease)
   c.shown_tag = 0
   c.key = 0
-  c.unbind(app, old) && c.attach(app)
+  c.unbind(app, old) && c.attach(app, style)
 }

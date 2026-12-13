@@ -195,7 +195,7 @@ fn Chart::resize(
     if c.node is Some(node) {
       guard app.tree.invalidate_text_measurement(node) else { return false }
     } else {
-      guard c.attach(app) else { return false }
+      guard c.attach(app, caption_style(width, scale)) else { return false }
     }
   }
   if self.caption is Some(c) &&
