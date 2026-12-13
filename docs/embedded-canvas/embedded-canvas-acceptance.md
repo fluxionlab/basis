@@ -32,12 +32,14 @@ M-02 S2 交验 [E3 a–e](reference/replay.md#e3) 和 R-04。按计划预计工�
 
 ## 工作者提案
 
-M-02 S1 第一次续修。检查点 `94aed36` 修正 Android，`1cd5724` 补齐 iOS 失效输入保护，活动约 27 分钟。[本轮复验材料](evidence/cycle-5/README.md)交验 EC-C4-01 及 R-03。沿用 c4 独立验收的 0/2，S2 的完整多指和语义动作尚未做，里程碑保持开放。
+M-02 S2，产品和统一门禁检查点 `85e4b62`，活动约 59 分钟。[复验步骤及原始输出](evidence/cycle-6/README.md)供独立核对。上一圈独立计量为 1/2，本步交验 E3 和 R-04。若获接受，按通过步数建议计为 2/2。
 
-1. Android 以宿主绑定和触点状态决定是否接收事件。丢弃位图不会结束触摸，已开始的触点仍可移动或终结。[同一探针修正前](evidence/cycle-5/red.txt)为 4/12 失败，[修正后](evidence/cycle-5/green.txt)为 12/12 干净。回调返回时宿主触点、路由指针、捕获均为零，父级抑制解除，同号重按返回 7。[另 60 组](evidence/cycle-5/contact.txt)包含拒收恢复、重复或迟到与旧代、POINTER_UP、跨画布同号捕获。只要另一块仍捕获就维持抑制。
-2. [实编动作与符号](evidence/cycle-5/population.txt)覆盖 Android 六个有效动作和 UIKit 四个触摸入口。独立丢失仅对白板，图表作为同页对照。Android 新增真实页面分派的 surfaceLoss 测试和逐例日志核对。[负例](evidence/cycle-5/qualify.txt)表明只漏 Up、只漏 Cancel 各错 2/12，切回旧版错 4/12，还原通过。解析器拒绝缺失、重复、未知及错误记录。本机 Android 证据为实际编译、桌面 JVM 中的 Java 方法、JNI 和真实归档，系统分派、位图、原生滚动及 4 项设备测试留给 [Q-10](evidence/cycle-5/README.md#q-10-待验)。Linux 和双端真机未实测。
-3. [三后端扩展](evidence/cycle-5/edge.txt)各有 360 帧、35,303,220 像素及 12 例终结。[iOS 扩展回归](evidence/cycle-5/prior-ios.txt)和[原有边界与实现扰动](evidence/cycle-5/prior.txt)均按目标断言核对。完整[统一门禁](evidence/cycle-5/gates.txt)在最终检查点新克隆运行，三后端各 108 项、五组 iOS 53 项、306 个故障受拒。iOS E1 和 E2 各有 4,055,040 及 25,067,520 像素与参考一致。
+1. P、Q 独立拖动至 64 和 96，两种终结顺序均在回调内返回 7、7、7、7、5、1。越界仍捕获，终结后放行。空白阻止场景冒泡但消费和抑制均为 0。固定段 c 将原生偏移设为 32，[普通 UIKit 应用](../../platforms/ios/WindowGestureTests.m)另从图表空白处拖动验证系统实际接管和滚动往返。[Memory](evidence/cycle-6/memory.txt)、[C11](evidence/cycle-6/roundtrip.txt)和 [UIKit](evidence/cycle-6/ios.txt)各记录 32 帧、38 个外部输入、6 次关根。E3 冷绘像素分别为 2,539,520、2,539,520 和 22,855,680。
+2. 全部取消和图表卸载各触发两次 Cancel、两次 Leave。拒收时仍能保持 3 个捕获，确认后仅余白板捕获，迟到的图表输入无效。见[同号捕获、拒收、重试和换绑](evidence/cycle-6/ownership.txt)与[漏释放、漏离开、早放父级和漏监听的实现负例](evidence/cycle-6/qualify.txt)。仅保留白板时剩 2 个布局节点、3 个场景节点、7 个作用域，图表位图和辅助节点解除。继续操作白板，在有捕获且没有下一帧时关根，核对严格诊断、调度和宿主清洁。
+3. 触摸与辅助分支五个状态相同。P 从 80 到 64，红块从 (40,48) 到 (48,48) 再删除透明。UIKit 实测元素顺序、位置、值、动作、移除、焦点通知和重新添加，漏动作、顺序错误或漏焦点均[退出 65](evidence/cycle-6/negative-ios.txt)。Android [实编五项](evidence/cycle-6/android.txt)，[登记](evidence/cycle-6/registrations.txt)和[桌面 Java、JNI 动作](evidence/cycle-6/negative-android.txt)分别做负例与还原。桌面替身不计 Android 运行，系统分派、位图、滚动、辅助树、VoiceOver 和 TalkBack 实际播报及焦点、两端真机及 Linux 依[清单移交 Q-10](evidence/cycle-6/README.md#q-10-待验)。E1、E2 原回归及[三后端附加验证](evidence/cycle-6/edge.txt)已复跑。
 
-同类普查另发现 UIKit 重复按下可孤立原路由触点。原宿主将重复开始交给路由，路由拒绝后宿主误删了已登记的映射。原有 E2 不重复按下，仍通过。[新增断言](../../platforms/ios/ChartTests.m)在旧实现看到触点数由 1 降到 0，[退出 65](evidence/cycle-5/ios-red.txt)。在同一分派入口忽略重复开始后，图表与白板保持原捕获，取消恰好一次，迟到抬起无效，[同例通过](evidence/cycle-5/ios-green.txt)。实际向响应方法注入指定次序，未假定系统主动产生重复事件。
+同类排查发现 Android 按动作类型和可见坐标列表推导终结，带取消标志的单指抬起会误发 Up，整组取消只带一个活跃坐标时漏发另一指。旧 `9a9b3d5` 的分派在同一双标记归档上通过原 12+60 组，未组合一个视图的两指。[同例新旧对照](evidence/cycle-6/compare-touch.txt)显示旧版误发 11:3:5 或留下 1 个捕获，现为 11:4:5 或 0 个捕获，父级状态正确。开发中[先红](evidence/cycle-6/multi-red.txt)后[转绿](evidence/cycle-6/multi-green.txt)。两画布共用相同分派，单指取消、匹配后的整组取消、过期代、无匹配 ID、丢失、跨画布同号与卸载分别核对。UIKit 按系统给出的触点集合结束。任务起点没有该画布入口。
 
-无对话决定、编号取舍、方案修订、复评或换量提案。若本步获接受，建议按计划推进 E3，核对逐指终结、父级接管、卸载、触摸与辅助动作等价，回归 E1、E2。预计 S2 工作者 65 分钟、验收 22 分钟。
+[首次统一门禁中断](evidence/cycle-6/initial-gate.txt)发生在注入 C11 链接错误的嵌套 CI，文章页 testArticleEdge 提前退出 65。任务起点 `b883f56` 在相同模拟器、构建和检查下[首次即复现](evidence/cycle-6/article-baseline.txt)，最后返回后 5 秒内找不到预览按钮。[干净克隆](evidence/cycle-6/retry-summary.txt)有一次相同的左侧横滑停在抽屉层。基线在详情层复现，另两次基线运行通过，不能断言是同一行或确认根因。建议按概念 8 登记范围外候选 EC-C6-ARTICLE，交文章导航维护者在 Q-10 前跟进。已请主 agent 澄清登记职责，答复由验收者独立核对登记，主 agent 归档。重启同一模拟器后，[干净克隆统一门禁](evidence/cycle-6/gates.txt)完整退出 0。三后端各 112 项，五组 iOS 共 54 项，314 个故障被拒，零警告。两次中断均未计作通过。
+
+无其它提问、决定修订、编号取舍、复评或换量提案。若本步获接受，建议进入 M-03 S1，依据 E4 逐物理身份核对共享段落、换绑、晚退、重获及延迟使用，保留 E1–3 与门禁。预计工作者 65 分钟，验收 22 分钟。

@@ -1,0 +1,21 @@
+XCTest discovered [('ChartTests/testBoardJourney', 'Passed'), ('ChartTests/testChartJourney', 'Passed'), ('ChartTests/testInteraction', 'Passed'), ('WindowGestureTests/testChartGestures', 'Passed')]
+ChartE1 geometry 1206 2622 3 1206 2814 219 144 987 624
+ChartE1 accept3 scroll=32 boundaries=2 moves=5 refusals=2 regrab=1 pendingClose=1 comparisons=13 pixels=4792320
+double offset exit=65
+      "failureText" : "((h.response) equal to (7)) failed: (\"0\") is not equal to (\"7\")",
+missing-marker exit=65
+      "failureText" : "(([reference isEqualToData:actual]) is true) failed - full pixel comparison at 64",
+      "failureText" : "(([reference isEqualToData:actual]) is true) failed - full pixel comparison at 64",
+      "text" : "2 runs of 2 tests failed with (([reference isEqualToData:actual]) is true) failed - full pixel comparison at 64"
+wrong-termination exit=65
+      "failureText" : "((h.kind) equal to (kind)) failed: (\"3\") is not equal to (\"4\")",
+      "failureText" : "((h.kind) equal to (kind)) failed: (\"3\") is not equal to (\"4\")",
+      "text" : "2 runs of 2 tests failed with ((h.kind) equal to (kind)) failed: (\"3\") is not equal to (\"4\")"
+missing clip exit=65
+      "failureText" : "((CGRectEqualToRect(clip, expected)) is true) failed - effective clip at 3",
+XCTest discovered [('ChartTests/testBoardJourney', 'Passed'), ('ChartTests/testChartJourney', 'Passed'), ('ChartTests/testInteraction', 'Passed'), ('WindowGestureTests/testChartGestures', 'Passed')]
+ChartE1 geometry 1206 2622 3 1206 2814 219 144 987 624
+ChartE1 clip 0 0 0 768 480
+ChartE1 clip 3 156 156 72 120
+ChartE1 clip 5 0 0 768 480
+exit=0

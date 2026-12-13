@@ -1,0 +1,7 @@
+mode=0 contacts=0 pointers=0 captures=0 disallow=false trace= 7:1:7 11:1:7 7:2:7 11:2:7 7:3:5 11:4:1
+mode=1 contacts=0 pointers=0 captures=0 disallow=false trace= 7:1:7 11:1:7 7:2:7 11:2:7 11:4:5 7:3:1
+mode=2 contacts=0 pointers=0 captures=0 disallow=false trace= 7:1:7 11:1:7 7:2:7 11:2:7 7:4:5 11:4:1
+mode=3 contacts=1 pointers=1 captures=1 disallow=true trace= 7:1:7 11:1:7 7:2:7 11:2:7 7:4:5
+Exception in thread "main" java.lang.AssertionError: terminal state
+	at lab.fluxion.basis.Lost.run(Lost.java:44)
+	at lab.fluxion.basis.Lost.main(Lost.java:48)

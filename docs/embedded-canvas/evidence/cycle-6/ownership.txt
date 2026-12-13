@@ -1,0 +1,10 @@
+batch=1 words=232 count-and-flags=2 reject=0
+batch=2 words=74 count-and-flags=1 reject=0
+batch=3 words=8 count-and-flags=65536 reject=1
+refusal kept chart and board, captures=3 cancels=0
+batch=4 words=74 count-and-flags=65537 reject=0
+batch=5 words=74 count-and-flags=65537 reject=0
+retry left board capture=1, chart cancels=2 leaves=2, stale chart callbacks rejected, board moved
+batch=6 words=74 count-and-flags=65537 reject=0
+new host board=40960 identical pixels, stale generation rejected, close during capture clean
+exit=0
