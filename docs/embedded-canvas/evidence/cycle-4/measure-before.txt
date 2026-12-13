@@ -1,0 +1,23 @@
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe board_cost_wbtest.mbt:0-1
+[fluxionlab/basis] test app/board_cost_wbtest.mbt:2 ("physical chart and transparent board") ok
+Total tests: 1, passed: 1, failed: 0.
+{"type":"result","file":"board_cost_wbtest.mbt","index":0,"message":"","outcome":"return"}
+        0.18 real         0.17 user         0.00 sys
+            50724864  maximum resident set size
+            47907248  peak memory footprint
+{"type":"result","file":"board_cost_wbtest.mbt","index":0,"message":"","outcome":"return"}
+        0.18 real         0.17 user         0.00 sys
+            50724864  maximum resident set size
+            47907248  peak memory footprint
+{"type":"result","file":"board_cost_wbtest.mbt","index":0,"message":"","outcome":"return"}
+        0.18 real         0.17 user         0.00 sys
+            50724864  maximum resident set size
+            47907248  peak memory footprint
+{"type":"result","file":"board_cost_wbtest.mbt","index":0,"message":"","outcome":"return"}
+        0.18 real         0.17 user         0.00 sys
+            50724864  maximum resident set size
+            47907248  peak memory footprint
+{"type":"result","file":"board_cost_wbtest.mbt","index":0,"message":"","outcome":"return"}
+        0.18 real         0.17 user         0.00 sys
+            50724864  maximum resident set size
+            47907248  peak memory footprint

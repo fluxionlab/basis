@@ -32,10 +32,12 @@ M-02 S1，预计工作者 65 分钟，验收 22 分钟。M-01 已证明最小原
 
 ## 工作者提案
 
-M-01 S2，产品检查点 `bd543f8`，投入约 28 分钟，含统一门禁 15 分 50 秒。M-01 标记待审。当前进度仍为 1/2，来自 c2 的独立验收。依据 [c3 复验说明](evidence/cycle-3/README.md) 提交 S2，建议验收者核对以下三项与 R-02，再决定是否增加进度及退休风险。
+M-02 S1，产品检查点 `41f807b`，投入约 36 分钟。按 c3 的验收结果，M-02 的通过步数仍为 0/2。本轮提交 S1 及 R-03 的[复验材料](evidence/cycle-4/README.md)，由验收者判定。S2 的多指、接管和语义动作尚待实现，里程碑保持开放。
 
-1. 在[普通 iOS 和 Android 应用](run.md)共用业务根、输入和确认链。iOS 系统手势实测双向拖动与原生滚动往返。E1 的六次输入在 UIResponder 回调返回时同步采集，标记流为 7、7、7、1、7、1。滚到 32 时显示位置只减一次。原先高视口没有滚动空间，[红例](evidence/cycle-3/scroll-red.txt)及[还原](evidence/cycle-3/scroll-green.txt)在同一确认边界核对。首挂、调整、换代同用一处内容布局，最小滚动余量 64，保留原 320×480 参考几何。
-2. [iOS 11 帧](evidence/cycle-3/ios.txt)共核对 4,055,040 像素。首移的[真实裁剪](evidence/cycle-3/clip-ios.txt)是 72×120，首挂和恢复为 768×480。第 4 帧拒绝时保留展示 64 与基准 2，第 5 帧恢复到 48 与基准 3。仅 0、3、4、5 各有一个提交，其余无批次。原生测量 0、布局 3 次，后两次来自滚动。每帧核对 31 个统计字段及持有状态，关根无需 tick。漏画、漏裁剪及错发 Cancel 均触发目标断言。
-3. [注册、产物与成本](evidence/cycle-3/coverage.txt)、[统一门禁](evidence/cycle-3/gates.txt)和 [JNI 负例](evidence/cycle-3/negative-jni.txt)已落盘。三后端各 105/105，五组 iOS 共 52 个测试，300 个故障受拒。Android 本机做了 Java、测试及 JNI 编译和所有权检查，另以桌面 JVM 补验 JNI 字段与退出。未跑 Android SDK、NDK、Gradle 与设备、Linux 及双端真机，命令和预期已列入 Q-10 待验。无提问、决定修订、复评或换量提案。
+1. 图表和白板共用[普通应用](run.md)的滚动页，独立持有场景、路由和背板。每次确认同批提交一张或两张画布，任一拒收保持原展示。两段 E2 在一次挂载连续回放。P 固定在 80，R 从 40 拖到 48，B 从 64 拖到 176。翻倍尺度后丢弃单张背板，只对白板全绘恢复。三次撤销后静止，再加 R 回到 40。另有[双捕获和拒收边界](../../src/app/canvas_boundary_wbtest.mbt)检查同号指针分流、旧展示命中、整批恢复和带捕获退出。
+2. [Memory](evidence/cycle-4/memory.txt) 与 [C11](evidence/cycle-4/roundtrip.txt) 各核对 E2 的 40 条记录及 2,785,280 像素。[iOS](evidence/cycle-4/ios.txt) 在 3 倍与 6 倍尺度逐帧对照 25,067,520 像素。13 帧共 12 批，图表只参与首挂和缩放。第 4 帧合并损伤及相交子矩形等价，第 5 帧有两块分离损伤。第 10 帧无指令仍清空呈现，下一帧零提交。关根后清洁。漏清、重复混合、交集漏写等[实现负例](evidence/cycle-4/negative.txt)与 [iOS 实测](evidence/cycle-4/negative-ios.txt)命中目标断言后还原通过。
+3. [统一门禁](evidence/cycle-4/gates.txt)及[产物普查](evidence/cycle-4/coverage.txt)核对 8 个业务根、17 种图形操作、指针事件、五个白板操作、双端注册、归档与 JNI 符号、声明与发现、缺项拒绝和失败传播。三后端各 108/108，iOS 五组共 53 项，306 个故障受拒。E1 及旧边界用例见[回归](evidence/cycle-4/prior.txt)和[滚动、重按、终结、裁剪](evidence/cycle-4/prior-ios.txt)。[Android 编译发现](evidence/cycle-4/android.txt)三项，另实跑 macOS JVM 的[桥接与退出](evidence/cycle-4/desktop-jni.txt)及[负例](evidence/cycle-4/negative-jni.txt)。缺 Android SDK、NDK、Gradle 及设备。Android 设备、Linux 和双端真机均未实测，按[分级约定](evidence/cycle-4/README.md#q-10-待验)交 Q-10。
 
-若独立复验接受，建议按计划在 M-02 S1 用 E2 继续验证双画布独立性、半透明重叠、清除最后图元与尺度或背板恢复。E1 的有效裁剪探针只覆盖一个脏矩形，多区并集仍需 E2 实测。
+自查复跑 c2 尺度 64 时，整张物理位图在 JS 触发[数组越界](evidence/cycle-4/size-red.txt)。查两块画布及其重建、调整、恢复的内存分配，统一用不可变像素行共享和按需复制，保持物理分辨率。同一[极限与行隔离测试](evidence/cycle-4/size-green.txt)在三后端转绿。原生位图不走 JS 数组分配，C11 固定旅程只按实际使用的尺度分配。历史 K1 故障仍要求独立检查拒绝丢失的恢复记录。首次平台负例与嵌套 CI 共用模拟器导致两组中断，[运行日志](evidence/cycle-4/simulator-retry.txt)实证窗口测试载入了画布页面，中断不计通过，分开复跑。
+
+无向主 agent 提问、决定修订、编号取舍、复评或换量提案。若 S1 获接受，建议按计划进入 M-02 S2，按固定 E3 的不同终结次序、父级接管、局部卸载、迟到输入和触摸与辅助操作等价性验证 R-04，回归 E1、E2。预计工作者 65 分钟、验收 22 分钟。

@@ -1,0 +1,115 @@
+Clean clone, bash scripts/update-mbti.sh && git diff --exit-code -- "*.mbti" && bash scripts/ci.sh. Selected gate results in run order:
+Revision 41f807b066f208fdeb221a8f99d24c8ddd665648
+Sun Dec 13 18:33:31 CST 2026
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+Total tests: 108, passed: 108, failed: 0.
+MoonBit discovery passed=108 failed=0 unknown=0
+CanvasE1 K1 supported PushTransform PopTransform DrawRectFill unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawTextRun DrawImage
+CanvasE1 K2 native Down Move Up Cancel Grey Red Blue Undo Lost synthetic Enter Leave excluded Wheel (touch input)
+CanvasE1 K1 moon frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 moon callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 moon passed=23 failed=0 unknown=0 ms/record=0.002784
+CanvasE2 K1 moon frames=13 pixels=2785280 packets=12 passed=40 failed=0 unknown=0 ms/record=0.008886
+CanvasE1 bounds moon passed=71 failed=0 unknown=0
+==> [5/7] Running isomorphic test suite on js backend...
+Total tests: 108, passed: 108, failed: 0.
+MoonBit discovery passed=108 failed=0 unknown=0
+CanvasE1 K1 supported PushTransform PopTransform DrawRectFill unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawTextRun DrawImage
+CanvasE1 K2 native Down Move Up Cancel Grey Red Blue Undo Lost synthetic Enter Leave excluded Wheel (touch input)
+CanvasE1 K1 moon frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 moon callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 moon passed=23 failed=0 unknown=0 ms/record=0.002768
+CanvasE2 K1 moon frames=13 pixels=2785280 packets=12 passed=40 failed=0 unknown=0 ms/record=0.009226
+CanvasE1 bounds moon passed=71 failed=0 unknown=0
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+Total tests: 108, passed: 108, failed: 0.
+MoonBit discovery passed=108 failed=0 unknown=0
+CanvasE1 K1 supported PushTransform PopTransform DrawRectFill unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawTextRun DrawImage
+CanvasE1 K2 native Down Move Up Cancel Grey Red Blue Undo Lost synthetic Enter Leave excluded Wheel (touch input)
+CanvasE1 K1 moon frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 moon callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 moon passed=23 failed=0 unknown=0 ms/record=0.003031
+CanvasE2 K1 moon frames=13 pixels=2785280 packets=12 passed=40 failed=0 unknown=0 ms/record=0.009378
+CanvasE1 bounds moon passed=71 failed=0 unknown=0
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+JNI: 21 Java methods, 6 callbacks
+Android ownership classes=[ArticleDetail, ArticleDetail$PredictiveBack, ArticleDetail$SystemBack, Bounds, BuildConfig, Chart, Chart$Page, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=53 captures=15 violations=0
+Android ownership classes=[ArticleDetail, ArticleDetail$PredictiveBack, ArticleDetail$SystemBack, Bounds, BuildConfig, Chart, Chart$Page, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=53 captures=15 violations=0
+Android ownership classes=[ArticleDetail, ArticleDetail$PredictiveBack, ArticleDetail$SystemBack, Bounds, BuildConfig, Chart, Chart$Page, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=53 captures=15 violations=0
+JNI: 21 Java methods, 6 callbacks
+JNI: 21 Java methods, 6 callbacks
+ABI exports=11 callbacks=6 failed=0 unknown=0
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Passed XCTest passed 29 of 29
+XCTest discovered [('EditorTests/testAdaptiveWindow', 'Passed'), ('EditorTests/testArticleCoalescedClear', 'Passed'), ('EditorTests/testArticleDraws', 'Passed'), ('EditorTests/testArticleFocus', 'Passed'), ('EditorTests/testArticlePictures', 'Passed'), ('EditorTests/testArticleRaces', 'Passed'), ('EditorTests/testArticleRejectedRemoval', 'Passed'), ('EditorTests/testArticleSourceRecovery', 'Passed'), ('EditorTests/testArticleStagedRelease', 'Passed'), ('EditorTests/testArticleTitle', 'Passed'), ('EditorTests/testDocumentAppearanceAndActivation', 'Passed'), ('EditorTests/testDocumentToolbar', 'Passed'), ('EditorTests/testEditWhileMoveIsUnconfirmed', 'Passed'), ('EditorTests/testHandover', 'Passed'), ('EditorTests/testHandoverBeforeWindow', 'Passed'), ('EditorTests/testHandoverInteriorSelection', 'Passed'), ('EditorTests/testInputLimit', 'Passed'), ('EditorTests/testPendingAndInFlight', 'Passed'), ('EditorTests/testPixelEdges', 'Passed'), ('EditorTests/testPublication', 'Passed'), ('EditorTests/testRegistration', 'Passed'), ('EditorTests/testRelease', 'Passed'), ('EditorTests/testReplacementBeforeResign', 'Passed'), ('EditorTests/testReplay', 'Passed'), ('EditorTests/testSystemFontScale', 'Passed'), ('EditorTests/testWindow', 'Passed'), ('EditorTests/testWindowBounds', 'Passed'), ('EditorTests/testWindowSafeArea', 'Passed'), ('WindowGestureTests/testInertialScroll', 'Passed')]
+ABI exports=10 callbacks=6 failed=0 unknown=0
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Passed XCTest passed 3 of 3
+XCTest discovered [('ArticleTests/testArticle', 'Passed'), ('NavigationTests/testNavigation', 'Passed'), ('WindowGestureTests/testArticleEdge', 'Passed')]
+ABI exports=10 callbacks=6 failed=0 unknown=0
+ABI exports=10 callbacks=6 failed=0 unknown=0
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+ABI exports=10 callbacks=6 failed=0 unknown=0
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+JNI: 21 Java methods, 6 callbacks
+ABI exports=10 callbacks=6 failed=0 unknown=0
+CanvasE1 K1 supported PushTransform PopTransform DrawRectFill unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawTextRun DrawImage
+CanvasE1 K2 native Down Move Up Cancel Grey Red Blue Undo Lost synthetic Enter Leave excluded Wheel (touch input)
+CanvasE1 K1 c11 frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 c11 callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 c11 passed=23 failed=0 unknown=0 ms/record=0.002893
+CanvasE2 K1 c11 frames=13 pixels=2785280 packets=12 passed=40 failed=0 unknown=0 ms/record=0.003572
+CanvasE1 bounds c11 passed=55 failed=0 unknown=0
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Passed XCTest passed 3 of 3
+XCTest discovered [('ChartTests/testBoardJourney', 'Passed'), ('ChartTests/testChartJourney', 'Passed'), ('WindowGestureTests/testChartGestures', 'Passed')]
+CanvasE1 K1 supported PushTransform PopTransform DrawRectFill unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawTextRun DrawImage
+CanvasE1 K2 native Down Move Up Cancel Grey Red Blue Undo Lost synthetic Enter Leave excluded Wheel (touch input)
+CanvasE1 K1 ios frames=11 pixels=4055040 measures=0 layouts=3 failed=0 unknown=0
+CanvasE1 K2 ios callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 ios passed=19 failed=0 unknown=0 ms/record=0.004572
+CanvasE2 K1 ios frames=13 pixels=25067520 measures=0 layouts=2 passed=28 failed=0 unknown=0 ms/record=0.009863
+==> Verifying failure propagation in an isolated fixture...
+Rejected canvas hit against rejected scene (exit 1): CanvasE1 wrong boundary 'ChartBounds hit 2 3 64 2 0 3', expected 'ChartBounds hit 2 3 64 2 7 3'
+Rejected canvas stuck on replacement (exit 1): CanvasE1 wrong boundary 'ChartBounds size 2 3 1 0', expected 'ChartBounds size 2 3 1 1'
+Rejected canvas invalid offset on recovery (exit 1): CanvasE1 wrong boundary 'ChartBounds scroll 560 160 1 160 7', expected 'ChartBounds scroll 560 160 1 80 7'
+Rejected canvas missing transparent presentation (exit 1): CanvasE1 missing or extra board records
+Rejected canvas missing disjoint damage (exit 1): CanvasE1 unexpected CanvasE2 packet 5: CanvasE2 packet 5 1179861314,3,616,1,6,5,1,32,65539,520,0,1081344000,0,1082392576,0,1077936128,0,1081278464,0,1081081856,0,1080295424,0,1072693248,1396982604,1,1,9,520,0,0,1078984704,0,1078984704,0,1078460416,0,1078460416,0,1080426496,0 …
+Rejected canvas missing recovery damage (exit 1): CanvasE1 unexpected CanvasE1 packet 5: CanvasE1 packet 5 1179861314,3,640,1,3,2,2,32,65538,424,0,1081344000,0,1082392576,0,1077936128,0,1078460416,0,1081081856,0,1080295424,0,1072693248,1396982604,1,0,7,424,0,0,0,0,0,0,1081081856,0,1080295424,9,80,0,0,0,0,0,1081081856,0,1080 …
+Rejected canvas retained pointer (exit 1): CanvasE1 unexpected CanvasE1 input 6: CanvasE1 input 6 7 3 64 48 1 1 0 1
+Rejected canvas missing transparent presentation (exit 1): CanvasE1 missing or extra board records
+Rejected canvas missing disjoint damage (exit 1): CanvasE1 unexpected CanvasE2 packet 5: CanvasE2 packet 5 1179861314,3,616,1,6,5,1,32,65539,520,0,1081344000,0,1082392576,0,1077936128,0,1081278464,0,1081081856,0,1080295424,0,1072693248,1396982604,1,1,9,520,0,0,1078984704,0,1078984704,0,1078460416,0,1078460416,0,1080426496,0 …
+Rejected canvas missing recovery damage (exit 1): CanvasE1 unexpected CanvasE1 packet 5: CanvasE1 packet 5 1179861314,3,640,1,3,2,2,32,65538,424,0,1081344000,0,1082392576,0,1077936128,0,1078460416,0,1081081856,0,1080295424,0,1072693248,1396982604,1,0,7,424,0,0,0,0,0,0,1081081856,0,1080295424,9,80,0,0,0,0,0,1081081856,0,1080 …
+Rejected canvas retained pointer (exit 1): CanvasE1 unexpected CanvasE1 input 6: CanvasE1 input 6 7 3 64 48 1 1 0 1
+Rejected canvas missing native gate (exit 1): CanvasE1 missing or duplicate K1 native gate
+Rejected canvas unknown input (exit 1): CanvasE1 unexpected native inputs
+Rejected canvas ios missing gesture test (exit 1): CanvasE1 unknown ios chart tests [('ChartTests/testBoardJourney', 'Passed'), ('ChartTests/testChartJourney', 'Passed'), ('WindowGestureTests/otherTest', 'Passed')]
+Rejected canvas ios blocked parent (exit 1): CanvasE1 wrong platform callback ['ChartE1', 'input', '8', '7', '4', '64', '48', '1', '0', '0', '1', '1']
+Rejected canvas ios full drag (exit 1): CanvasE1 wrong platform damage or pixel count ['ChartE1', 'frame', '3', '1', '2', '64', '0', '336', '0', '1,2,0,0,1,0,3,3,3,1160,2,16,0,0,3,0,0,2,1,1,7,6,0,64,1,1,0,0,0,1,0', '2', '0', '1', '0,0,256,160', '368640']
+Rejected canvas ios extra submit (exit 1): CanvasE1 wrong platform frame ['ChartE1', 'frame', '9', '1', '3', '48', '96', '192', '0', '1,6,0,0,1,0,3,3,6,2320,3,16,0,0,3,0,0,6,0,0,7,6,0,48,2,2,1,1,0,2,2', '3', '0', '2', '0,0,0,0', '368640']
+Rejected canvas ios missing clear (exit 1): CanvasE1 wrong board damage ['ChartE2', 'frame', '10', '1', '11', '0', '1,13,0,0,2,0,3,3,13,5560,11,16,0,0,3,0,0,6,0,0,7,6,0,80,0,0,0,0,0,0,0', '1474560', '2', '11', '0', '2', '-']
+Rejected canvas ios missing surface recovery (exit 1): CanvasE1 missing or extra board platform records
+Rejected canvas ios missing exit (exit 1): CanvasE1 missing or extra platform records
+Rejected broken C11 link (exit 1):   "_missing_link", referenced from:
+Rejected zero Android canvasTest (exit 1): missing, duplicate or unknown Android tests, expected [('lab.fluxion.basis.ChartTest', 'gestures'), ('lab.fluxion.basis.ChartTest', 'journey'), ('lab.fluxion.basis.ChartTest', 'board')]
+Rejected zero XCTest cases (exit 1): unknown XCTest passed 0 of 0
+==> All basis CI gates passed.
+bash scripts/ci.sh  848.90s user 252.34s system 110% cpu 16:34.47 total
+exit 0
+Sun Dec 13 18:50:06 CST 2026
+
+
+All isolated fault injections rejected=306
+Warnings in CI output=0
+clone 41f807b066f208fdeb221a8f99d24c8ddd665648 status --short clean
+.deps/delta 77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06 status --short clean
+.deps/layout c36d709db611daa51ce74a2422cce39eb9185dd3 status --short clean
+.deps/locus bb7d9189293deb9def8e8677265867bb1a46705d status --short clean

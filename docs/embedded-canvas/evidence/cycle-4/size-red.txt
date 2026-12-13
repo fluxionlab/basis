@@ -1,0 +1,4 @@
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:201 ("canvas maximum physical size and isolated scanlines") failed: RangeError: Invalid array length
+    at Array::make (/Users/draco/.moon/lib/core/builtin/array.mbt:949:43)
+    at Memory::apply_chart (/Users/draco/Work/fluxionlab/basis/main/src/app/canvas_memory.mbt:281:12)
+Total tests: 5, passed: 4, failed: 1.

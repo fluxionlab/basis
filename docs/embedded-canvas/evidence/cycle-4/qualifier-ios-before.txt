@@ -1,0 +1,3 @@
+no-clear exit=65
+      "failureText" : "(([expected isEqualToData:actual]) is true) failed - board full pixel comparison at 10",
+ignored-intersection exit=65

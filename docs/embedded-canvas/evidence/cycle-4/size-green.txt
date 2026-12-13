@@ -1,0 +1,12 @@
+native
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:201 ("canvas maximum physical size and isolated scanlines") ok
+Total tests: 5, passed: 5, failed: 0.
+CanvasE2 K1 moon frames=13 pixels=2785280 packets=12 passed=40 failed=0 unknown=0 ms/record=0.003265
+js
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:201 ("canvas maximum physical size and isolated scanlines") ok
+Total tests: 5, passed: 5, failed: 0.
+CanvasE2 K1 moon frames=13 pixels=2785280 packets=12 passed=40 failed=0 unknown=0 ms/record=0.003245
+wasm-gc
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:201 ("canvas maximum physical size and isolated scanlines") ok
+Total tests: 5, passed: 5, failed: 0.
+CanvasE2 K1 moon frames=13 pixels=2785280 packets=12 passed=40 failed=0 unknown=0 ms/record=0.003395
