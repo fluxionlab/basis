@@ -171,3 +171,11 @@
 - 2026-12-13 08:13:47 CST 派发 M-03 S7 第一次续用，gpt-6.3-astra High，跨层、时序或所有权。用量无，活动 <1 分钟，待结论。
 
 - 2026-12-13 08:33 CST c12 工作者 M-03 S7 第一次续用，gpt-6.3-astra High，87778f5。M-03 待审，提请终验 AC-C11-01、完整交付与 R-06。① 本机命中，[四组同输入复验](evidence/cycle-12/run.md)三端每端 504 组裁切由 168 降至 0，C11、桌面 JNI 和系统停靠键盘均通过。② 命中，[焦点与主动滚动回归](evidence/cycle-12/focus.txt)识别整行误判、漏校正、覆盖滚动、丢失被拒偏移及结构性旁路。[补验交错](evidence/cycle-12/mixed.txt)每端 405 组零裁切。③ 本机命中，[完整 G](evidence/cycle-12/gates.txt)退出 0，零警告，三端各 92 项、XCTest 29、1、9、9 项、故障拒绝 187 项，[五路 K1–3](evidence/cycle-12/audit.txt)各 142 条。Android 设备、双端真机及远程作业按[手册](run.md)交 Q-10。无方法偏离或要求取舍，用量无，新增付费 0，活动约 20 分钟。下一步建议独立终验，预计 11 分钟，预期原反例、滚动锚点与原有回归通过，G 和三个契约通过，平台缺口分列。
+
+- 2026-12-13 08:33:49 CST 主 agent gpt-6.3-astra High，S7 续修 工作者检查点 87778f5 与提案已核，交独立验收。用量无，活动 <1 分钟。
+
+- 2026-12-13 08:33:49 CST 派发 c12 验收者，gpt-6.3-astra High，跨层、时序或所有权。用量无，活动 <1 分钟，待结论。
+
+- 2026-12-13 08:45 CST c12 验收者，gpt-6.3-astra High。**已完成**，同意 S7 终验提案，M-03 为 3/3，R-06 退休。① 命中，三端各 [504 组原反例与 405 组补验](evidence/cycle-12/accept12-matrices.txt)零裁切，[C11 与桌面 JNI](evidence/cycle-12/accept12-c-java.txt)、[普通 UIKit](evidence/cycle-12/accept12-ios.txt)均通过，系统键盘导线和首行底边同为 166。② 命中，复核[单一高度及偏移的编译器引用](evidence/cycle-12/accept12-extra.txt)，独立[每端 324 组边界](evidence/cycle-12/accept12-edges.txt)通过，额外写者被结构检查和几何断言拒绝。主动滚动、拒收、锚点、历史缺陷无退化。[635 次逐帧双提交变异](evidence/cycle-12/accept12-commits.txt)全拒。探针首次编译的浮点字面量类型、首版日志提取的 native 标题匹配均已修正，仅计修正后命中目标的结果。③ 本机命中，9c558d0 干净克隆[完整 G](evidence/cycle-12/accept12.txt)零警告退出 0，三端各 92 项，XCTest 29、1、9、9 项，187 项故障拒绝，五路 A1–6 各 12、19、8、11、17、75 条，15 事件和 6 命令正反齐全。无方法偏离或要求取舍。工作者约 20 分钟，验收约 12 分钟，用量无，新增付费 0。无下一圈，主 agent 按终态总结与接力。远程固定版本、Android 设备和双端真机按[手册](run.md#平台移交)交 Q-10。
+
+  缺陷 | Q-05 目标 1、要求 1 和 4、K1 | 状态模型缺维度·src/app | 含图行超高或图片回填后未按实际编辑框维持焦点可见 | AC-C11-01 逃逸 B，已关闭 | 87778f5、evidence/cycle-12/accept12-ios.txt、accept12-edges.txt
