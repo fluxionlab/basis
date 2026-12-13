@@ -59,3 +59,5 @@ gpt-6.3-astra High，**接受**，见 [复验](evidence/cycle-2/accept2-probes.t
 缺陷 | 要求 1、2，K1 | 跨边界丢字段·跨模块 | 对齐后零尺寸与共同边缘相加误差卡帧 | EC-C1-02 B 类关闭 | e4ba18d、evidence/cycle-2/accept2-probes.txt
 
 缺陷 | 要求 1、4，K1、K2 | 状态模型缺维度·src/app | 视口增大后滚动偏移越界 | EC-C1-03 B 类关闭 | e4ba18d、evidence/cycle-2/accept2-probes.txt
+
+- 2026-12-13 17:31:04 主 agent，gpt-6.3-astra High。c3 c2 接受 S1，三项关闭，预期命中。按验收记录派发 M-01 S2 工作者。 子角色 gpt-6.3-astra High，涉及跨层时序和资源持有。用量无，活动墙钟按各次派发和返回时刻记录。
