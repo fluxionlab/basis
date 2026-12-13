@@ -36,10 +36,10 @@ c2 独立复评结论为继续。M-01 P1 保持开放。按 [K2](app-facade.md#k
 
 ## 工作者提案
 
-M-01 P1，约 31 分钟。210dc90 先贯通公开业务和普通按钮安装，2c9be07 分开六根普通安装与回放并同步指南，c4aa547 修正干净检出下载路径、Android 指引和链接，9c1c107 收录[复验命令与证据](evidence/cycle-1/README.md)。现有公开接口已能从独立业务包调用，无需调整导出 ABI。复用了宿主轨迹和故障门禁，实际投入低于原估。
+M-01 P1 c3 返修，实耗约 27 分钟，交待审。61e7567 修复输入和选根，a85422a、4620281 补独立路径检查，52002c7 收录[复跑命令与证据](evidence/cycle-3/README.md)。建议本圈未闭合交付路径缺陷组数由 2 记为 0，以下按两组反例和全部同类复核。
 
-1. K1 的进度量由[旧版仅发现版本](evidence/cycle-1/before.txt)的 0/3 到[三个后端直接执行](evidence/cycle-1/direct.txt)的 3/3。每个后端均出现版本和业务两个测试。固定宿主换根、同一业务换宿主见[按钮切片](evidence/cycle-1/button.txt)、[交叉核对](evidence/cycle-1/reports.txt)和[自定义业务调用](evidence/cycle-1/callers.txt)。独立业务的显示值为 20、20、25、35，构建一次，提交和回收各三次，退出已排空。
-2. K2 的量外清单含三包九格、三份生成接口、六根普通安装、回放变体、十份指引与别名。逐项结果见[索引](evidence/cycle-1/README.md#本轮实测索引)。针对旧版漏测、普通 editor 走回放、实际用例数漂移，同查全部后端、两端选根与安装脚本及所有现行交付指南。[负控](evidence/cycle-1/qualify.txt)重放旧版并注入错根、缺收据、旧计数等 17 个反例，逐项被拒，恢复后六根和十份指南均无失败或未知。历史交接、流程记录、上游内部及未注册的业务组合按设计排除。可选认证片段只做编译、配置结构和离线分支核验。
-3. G 的[首次下载故障](evidence/cycle-1/network.txt)由同镜像复现，改取 AOSP 同一版本并保持摘要校验，另起无缓存克隆验证。[门禁](evidence/cycle-1/gates.txt)在 macOS 上以 iOS 必跑模式通过，三目标各 121 项，模拟器 57 项，零警告。接口重生成无差异。[故障传播](evidence/cycle-1/faults.txt)与反例已自查。本机未覆盖远端固定上游、Linux、Android 完整构建与设备、双端真机和真实服务，逐项命令及预期见 [Q-10 追验](evidence/cycle-1/README.md#q-10-追验)。
+1. AF-C1-01 在 [8d41878 及旧版独立命令](evidence/cycle-3/negative.txt)缺 NavigationJourney，按类和按方法运行前都编译失败。当前两段指引分别先构建普通 article、显式准备设备测试输入，再选择测试。统一门禁和独立路径复用同一生成脚本，普通安装不需要夹具。[两次独立编译及四个源集](evidence/cycle-3/paths.txt)按工程声明派生，每次使用空目录，两个过滤目标实际发现。其它根无文档声明的独立过滤命令，仍逐源集编译核查。没有计作真实设备测试。
+2. AF-C1-02 [旧默认 scheme](evidence/cycle-3/negative.txt)编入按钮回调。现在每个 SDK 的库与选根头共同交付，Xcode 和脚本使用同一配置。[全部六根](evidence/cycle-3/install.txt)各自普通安装成功，重开工程后设备与模拟器程序的回调也符合 C11 调用者，图文另有图片分支。逐张核对首屏，[窗口列表](evidence/cycle-3/windowed.png)可见 Row 1 至 Row 16。普通签名操作不使用 replay 库。两端各七处安装命令归并为六个业务根，历史检查点和现行操作的范围见[同类说明](evidence/cycle-3/README.md#两个反例)。
+3. [接口及目标](evidence/cycle-3/base.txt)与[完整门禁](evidence/cycle-3/gates.txt)在干净检出通过，三后端各 121 项，XCTest 57 项，零警告。[报告](evidence/cycle-3/reports.txt)、[独立业务替换](evidence/cycle-3/custom.txt)、[21 项交付负控](evidence/cycle-3/qualify.txt)和 336 项故障注入符合预期。旧路径的资格化独立复跑，检查器自身初版不识别脚本的未加引号变量，修正后已重新执行。平台与服务缺项见 [Q-10 移交](evidence/cycle-3/README.md#本机门禁与未跑项)。
 
-建议独立验收 c1 用 20–35 分钟复取进度、核对量外人口与适用门禁，按 K1、K2、G 判定 M-01 及 R-02 至 R-04。无剩余已知量外缺口需要重定进度，无决策反证，不提请复评或换量。本步未向主 agent 提问。
+建议 c3 验收用 22–32 分钟，从干净克隆按[本轮步骤](evidence/cycle-3/README.md#复跑)独立验证两组反例和全体同类，复取组数、K1、K2、G 与 R-02 至 R-04 结果。未发现新的决定反证或进度缺口，不提请复评或换量。本步未向主 agent 提问。
