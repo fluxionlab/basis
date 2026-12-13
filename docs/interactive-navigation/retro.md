@@ -113,3 +113,5 @@ gpt-6.3-astra High，**接受**。预期 1 按分级命中，[抽屉左边缘实
 缺陷 | 目标 1、要求 1、D-03 | 状态模型缺维度·platforms/android | 触摸期间普通系统返回丢失 | IN-C6-04 B 类新增并关闭 | 44d8a8d，evidence/cycle-6/accept6-gates.txt
 
 范围外 | D-03 保留原生滚动 | platforms/ios | 编辑框按住 0.1 秒再拖动，附加检查等待插图离开超时 | IN-C6-05 基线复现，两处直接滑动均通过 | 29b21f5，evidence/cycle-6/accept6-probes.md
+
+- 2026-12-13 13:19:13 主 agent，gpt-6.3-astra High，用量无。c6 验收返回，接受，M-02 完成，R-03 退休，IN-C6-05 按同机基线登记范围外。按验收记录派发 M-03 S1，预期与投入见验收记录。 子角色均为 gpt-6.3-astra High（跨层输入时序与持有），活动墙钟按相邻派发与返回时间记录。
