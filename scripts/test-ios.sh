@@ -22,6 +22,7 @@ elif [[ "$root" == article ]]; then
     tests+=(-only-testing:BasisUITests)
     project+=("GCC_PREPROCESSOR_DEFINITIONS=BASIS_ROOT=3 BASIS_ARTICLE=1")
 elif [[ "$root" == 3 ]]; then
+    python3 scripts/passkey-journey.py ios > "$out/passkey_journey.h"
     python3 scripts/editor-journey.py > "$out/editor_journey.h"
     project+=("BASIS_REPLAY_FLAGS=-Wl,-u,_basis_editor_fixture")
     project+=("GCC_PREPROCESSOR_DEFINITIONS=BASIS_ROOT=3 BASIS_EDITOR_REPLAY=1")
@@ -96,6 +97,8 @@ if sys.argv[2] in ("3", "article", "canvas"):
     bundles.append(sys.argv[1].split("/Basis.app/")[0] + "/BasisUITests-Runner.app/PlugIns/BasisUITests.xctest/BasisUITests")
 symbols = "\n".join(subprocess.check_output(["nm", "-j", path], text=True) for path in bundles)
 expected = re.findall(r"^-\[(\w+) (test\w+)\]$", symbols, re.M)
+if sys.argv[2] == "3" and ("PasskeyTests", "testLogin") not in expected:
+    sys.exit("Missing Passkey test")
 if sys.argv[2] == "article" and sorted(expected) != [
     ("ArticleTests", "testArticle"), ("NavigationTests", "testNavigation"),
     ("WindowGestureTests", "testArticleEdge")]:
@@ -113,7 +116,9 @@ def traces(value):
     if isinstance(value, dict):
         if "testName" in value:
             for line in value.get("emittedOutput","").splitlines():
-                if "ChartE4 " in line:
+                if "Passkey path=" in line:
+                    print(line[line.index("Passkey path="):])
+                elif "ChartE4 " in line:
                     print(line[line.index("ChartE4 "):])
                 elif "ChartPool " in line:
                     print(line[line.index("ChartPool "):])
@@ -168,6 +173,17 @@ expected=["-[Chart touches"+kind+":withEvent:]" for kind in ("Began","Moved","En
 expected+=["-[ChartElement accessibility"+kind+"]" for kind in ("Activate","Increment","Decrement")]
 if sorted(entry)!=sorted(expected): sys.exit("Unknown or missing chart entry: "+repr(entry))
 print("Canvas callbacks",entry)'
+    fi
+    if [[ "$root" == 3 || "$root" == windowed ]]; then
+        nm -u "$product" > "$dir/passkey-imports"
+        for symbol in '_OBJC_CLASS_$_ASAuthorizationController' '_OBJC_CLASS_$_ASAuthorizationPlatformPublicKeyCredentialProvider'; do
+            grep -Fxq "$symbol" "$dir/passkey-imports"
+        done
+        xcrun otool -v -s __TEXT __objc_methname "$product" > "$dir/passkey-selectors"
+        for method in performRequests cancel createCredentialAssertionRequestWithChallenge: \
+                      signInWithDomain:application:service:completion: cancelPasskey; do
+            grep -Eq "[[:space:]]$method$" "$dir/passkey-selectors"
+        done
     fi
     if [[ "$root" == article ]]; then
         test -s "$(dirname "$product")/Article.png"

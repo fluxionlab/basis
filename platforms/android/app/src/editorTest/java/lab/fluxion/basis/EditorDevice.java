@@ -23,7 +23,7 @@ abstract class EditorDevice {
     Host application;
     double density = 2;
 
-    static final class Replay extends Host {
+    static class Replay extends Host {
         android.content.res.Configuration configuration;
         @Override android.content.res.Configuration configuration() {
             return configuration == null ? super.configuration() : configuration;
@@ -157,8 +157,10 @@ abstract class EditorDevice {
         assertTrue(old.drawings.isEmpty());
     }
 
+    Replay newHost() { return new Replay(root, density); }
+
     Replay mount(Replay old) {
-        Replay h = new Replay(root, density);
+        Replay h = newHost();
         if (old == null) {
             identities.clear();
             h.start();

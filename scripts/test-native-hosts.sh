@@ -6,6 +6,7 @@ hosts="$PWD/_build/hosts"
 mkdir -p "$hosts/tmp"
 export TMPDIR="$hosts/tmp"
 mkdir -p "$hosts/androidTest"
+python3 scripts/passkey-journey.py "$hosts/androidTest/PasskeyJourney.java" > "$hosts/passkey_journey.h"
 python3 scripts/journey.py "$hosts/androidTest/Journey.java" > "$hosts/journey.h"
 case ${BASIS_ANDROID:-} in
     required) echo "Android device tests required" ;;
@@ -27,6 +28,7 @@ python3 scripts/check-jni.py nm "$hosts/jni.o"
 # A bad JNI signature may also be a type error at a Java call site.
 if [[ ${BASIS_ANDROID:-} == required || -n ${BASIS_JAVA_DEPS:-} || -s _build/android-source-check/api35.jar ]]; then
     bash scripts/check-android-owners.sh
+    if [[ ${BASIS_ANDROID:-} != required ]]; then bash scripts/check-editor-java.sh; fi
 else
     echo "Android ownership check needs JDK 17 and API 35. Required on the Android job."
 fi
@@ -98,6 +100,7 @@ for name in editor article windowed counter pairs canvas; do
         python3 scripts/check-adaptive.py c11 "$out/roundtrip.txt"
         if [[ $(uname -s) == Darwin ]]; then
             bash scripts/test-ios.sh "$out/button_native.c" 3 | tee "$out/ios.txt"
+            python3 scripts/passkey-journey.py check "$out/ios.txt"
             python3 scripts/check-editor-handover.py "$out/ios.txt"
             python3 scripts/check-editor-platform.py "$out/roundtrip.txt" "$out/ios.txt"
             python3 scripts/check-editor-coverage.py --ios "$out/ios.txt"
@@ -105,6 +108,7 @@ for name in editor article windowed counter pairs canvas; do
         fi
         if [[ ${BASIS_ANDROID:-} == required ]]; then
             bash scripts/build-android.sh editor test
+            python3 scripts/passkey-journey.py check "$out/android.txt"
             python3 scripts/check-editor-handover.py "$out/android.txt"
             python3 scripts/check-editor-platform.py --android "$out/roundtrip.txt" "$out/android.txt"
             python3 scripts/check-editor-coverage.py --android "$out/android.txt"

@@ -1,4 +1,5 @@
 #import "Counter.h"
+#import "PasskeyLogin.h"
 @import CoreHaptics;
 #import <ImageIO/ImageIO.h>
 #include "basis.h"
@@ -327,6 +328,7 @@
 @end
 
 @implementation CounterController {
+    PasskeyLogin *_login;
     int32_t _lastBack;
     int32_t _stagedToken, _stagedTag;
 #if BASIS_ARTICLE
@@ -347,6 +349,37 @@
     BOOL _observingKeyboard;
     BOOL _flushing;
     NSMutableDictionary<NSNumber *, Paragraph *> *_resources;
+}
+
+- (ASAuthorizationController *)passkeyController:(ASAuthorizationRequest *)request {
+    return [[ASAuthorizationController alloc] initWithAuthorizationRequests:@[request]];
+}
+
+- (BOOL)passkeyActive { return _login != nil; }
+
+- (void)signInWithDomain:(NSString *)domain application:(NSString *)bundleID
+                 service:(id<BasisPasskeyService>)service completion:(BasisPasskeyCompletion)completion {
+    NSAssert(NSThread.isMainThread, @"Passkey login requires the main thread");
+    if (_login || !_opened || !_editors || !self.viewIfLoaded.window ||
+        ![domain stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].length ||
+        ![bundleID isEqualToString:NSBundle.mainBundle.bundleIdentifier] || !service ||
+        ![service availableForDomain:domain application:bundleID]) {
+        completion(BasisPasskeyUnavailable);
+        return;
+    }
+    __weak CounterController *owner = self;
+    _login = [PasskeyLogin new];
+    [_login start:self domain:domain service:service completion:^(BasisPasskeyResult result) {
+        CounterController *host = owner;
+        if (!host) return;
+        host->_login = nil;
+        if (host->_opened) completion(result);
+    }];
+}
+
+- (void)cancelPasskey {
+    NSAssert(NSThread.isMainThread, @"Passkey login requires the main thread");
+    [_login cancel];
 }
 
 - (uint32_t)generation { return _opened ? _host.generation : 0; }
@@ -1125,6 +1158,7 @@ static int applyCanvas(void *context, const CanvasBatch *batch) {
     [_pending invalidate];
     _pending = nil;
     _opened = NO;
+    [self cancelPasskey];
     [self removeDetail];
     [self installPicture:(EditorPicture){0} pixels:nil];
     [self removeToolbar];

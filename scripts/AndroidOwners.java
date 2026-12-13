@@ -37,7 +37,19 @@ class AndroidOwners {
             case "CounterActivity", HOST -> { return; } // roots owning the controls
         }
         check(switch (edge) {
-            case "Chart.image android.graphics.Bitmap",
+            // A mounted host owns at most one request. The two service
+            // callbacks and the SDK receiver only hold weak references.
+            case "Passkey.request java.util.UUID",
+                 "Passkey.domain java.lang.String",
+                 "Passkey.service Passkey$Service",
+                 "Passkey.completion java.util.function.Consumer",
+                 "Passkey.picker android.os.CancellationSignal",
+                 "Passkey$Result.SUCCESS Passkey$Result",
+                 "Passkey$Result.CANCELLED Passkey$Result",
+                 "Passkey$Result.UNAVAILABLE Passkey$Result",
+                 "Passkey$Result.ERROR Passkey$Result",
+                 "Passkey$Result.$VALUES Passkey$Result[]",
+                 "Chart.image android.graphics.Bitmap",
                  "Chart.contacts android.util.SparseBooleanArray",
                  "ArticleDetail.sheet android.widget.FrameLayout",
                  "ArticleDetail.back android.widget.Button",
@@ -64,6 +76,7 @@ class AndroidOwners {
     }
 
     static final Set<String> expected = new HashSet<>(List.of(
+        HOST + ".showPasskey getCredentialAsync", "Passkey.challenge showPasskey",
         HOST + ".resize place detail", HOST + ".resize place drawer",
         HOST + ".applyNavigation place detail", HOST + ".applyNavigation place drawer",
         HOST + ".resize write overlayInsets", HOST + ".<init> write overlayInsets",

@@ -1,6 +1,7 @@
 #import <UIKit/UIKit.h>
 #include "basis.h"
 #import "Editor.h"
+#import "Passkey.h"
 #import "Chart.h"
 #import <CoreText/CoreText.h>
 
@@ -65,6 +66,12 @@ __attribute__((visibility("default")))
 // Returning NO while staging a label update rolls it back before publication.
 - (BOOL)stageParagraph:(Paragraph *)paragraph;
 @property(nonatomic, readonly) EditorColumn *editors;
+// Pass the associated domain and the provisioned app's bundle identifier.
+// Detaching a host cancels its request without invoking the completion.
+- (void)signInWithDomain:(NSString *)domain application:(NSString *)bundleID
+                 service:(id<BasisPasskeyService>)service completion:(BasisPasskeyCompletion)completion;
+- (void)cancelPasskey;
+@property(nonatomic, readonly) BOOL passkeyActive;
 @property(nonatomic, readonly) ArticleDetail *detail, *drawer;
 - (BOOL)sendBack:(EditorEvent)kind generation:(uint32_t)generation page:(int32_t)page
       transaction:(int32_t)transaction progress:(CGFloat)progress sequence:(uint32_t)sequence;

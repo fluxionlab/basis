@@ -31,6 +31,22 @@ echo 'echo sentinel >&2; exit 42' > scripts/test-native-hosts.sh
 expect_failure 'runner status' 42 '^sentinel$' bash scripts/ci.sh
 mv runner scripts/test-native-hosts.sh
 
+# Check the real SDK replay and the public outcome population separately.
+if [[ $(uname -s) == Darwin || ${BASIS_ANDROID:-} == required ]]; then
+    trace=../hosts/editor/ios.txt
+    if [[ ${BASIS_ANDROID:-} == required ]]; then trace=../hosts/editor/android.txt; fi
+    sed 's/step=7 op=oldAccept counts=222101C/step=7 op=oldAccept counts=222100CS/' "$trace" > old.txt
+    expect_failure 'stale Passkey success' 1 'Passkey mismatch at .*step=7 op=oldAccept' \
+        python3 scripts/passkey-journey.py check old.txt
+    sed '/path=0 step=0 op=noDomain/d' "$trace" > absent.txt
+    expect_failure 'missing Passkey failure' 1 'Passkey mismatch at .*op=noDomain' \
+        python3 scripts/passkey-journey.py check absent.txt
+fi
+cp platforms/ios/Passkey.h passkey.original
+sed 's/BasisPasskeySuccess,/BasisPasskeyExtra, BasisPasskeySuccess,/' passkey.original > platforms/ios/Passkey.h
+expect_failure 'unknown Passkey outcome' 1 'Unknown Passkey results' python3 scripts/passkey-journey.py ios
+mv passkey.original platforms/ios/Passkey.h
+
 # Restore each real implicit owner separately and exercise listener capture
 # and removal. Each mutant must compile and fail in the ownership check.
 if [[ ${BASIS_ANDROID:-} == required || -s $java_deps/api35.jar ]]; then

@@ -1,6 +1,13 @@
 package lab.fluxion.basis;
 
 import android.app.Activity;
+import android.os.CancellationSignal;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.GetCredentialException;
+import java.util.function.Consumer;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Canvas;
@@ -40,6 +47,19 @@ import java.util.IdentityHashMap;
 
 public final class CounterActivity extends Activity {
     Host host;
+
+    /** Use the associated domain and the package linked to the signing certificate. */
+    public void signInWithPasskey(String domain, String application, Passkey.Service service,
+                                  Consumer<Passkey.Result> completion) {
+        Passkey.mainThread();
+        if (host == null) completion.accept(Passkey.Result.UNAVAILABLE);
+        else host.signInWithPasskey(domain, application, service, completion);
+    }
+
+    public void cancelPasskey() {
+        Passkey.mainThread();
+        if (host != null && host.login != null) host.login.cancel();
+    }
 
     // API 30–34 need the same edge-to-edge coordinates enforced on API 35.
     @SuppressWarnings("deprecation")
@@ -165,6 +185,29 @@ public final class CounterActivity extends Activity {
         Chart chart, board;
         android.widget.LinearLayout boardTools;
         EditorColumn editors;
+        Passkey login;
+
+        void signInWithPasskey(String domain, String application, Passkey.Service service,
+                               Consumer<Passkey.Result> completion) {
+            Passkey.mainThread();
+            if (login != null || generation == 0 || editors == null || !screen.isAttachedToWindow()
+                    || domain == null || domain.trim().isEmpty() || service == null
+                    || !screen.getContext().getPackageName().equals(application)
+                    || !service.available(domain, application)) {
+                completion.accept(Passkey.Result.UNAVAILABLE);
+                return;
+            }
+            login = new Passkey(this, domain, service, completion);
+            login.start();
+        }
+
+        void showPasskey(GetCredentialRequest request, CancellationSignal signal,
+                         CredentialManagerCallback<GetCredentialResponse, GetCredentialException> receiver) {
+            Context context = screen.getContext();
+            CredentialManager.create(context).getCredentialAsync(context, request, signal,
+                    context.getMainExecutor(), receiver);
+        }
+
         DocumentToolbar toolbar;
         ArticleDetail detail, drawer;
         ArticleDetail top() { return drawer != null ? drawer : detail; }
@@ -920,6 +963,7 @@ public final class CounterActivity extends Activity {
             if (screen != null) screen.setOnApplyWindowInsetsListener(null);
             insets = null;
             generation = 0;
+            if (login != null) login.cancel();
             removeButton();
             removeLabel();
             title = null;
