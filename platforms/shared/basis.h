@@ -2,6 +2,7 @@
 #define BASIS_H
 #include "abi.h"
 #include "editor.h"
+#include "canvas.h"
 
 // Slot 1 owns slots 2 and 3. Only read slots whose bit is set in changed.
 typedef enum BasisSlot { BASIS_COLUMN = 1, BASIS_LABEL = 2, BASIS_BUTTON = 3 } BasisSlot;
@@ -38,6 +39,7 @@ typedef struct BasisHost {
     int (*apply)(void *, const BasisBatch *);
     // Set exactly one apply callback for the selected application root.
     int (*apply_editors)(void *, const EditorBatch *);
+    int (*apply_canvas)(void *, const CanvasBatch *);
     // Optional. Called once after a successful interactive dismissal.
     void (*feedback)(void *);
     EditorNavigation navigation;

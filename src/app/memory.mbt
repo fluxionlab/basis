@@ -3,6 +3,7 @@
 /// returns (width, height, baseline) in logical units.
 pub struct Memory {
   priv app : App
+  priv mut chart : Array[UInt32]?
   priv receiver : Ref[Unit]
   priv editors : Map[Int32, MemoryEditor]
   priv mut offset : Double?
@@ -62,6 +63,7 @@ pub fn Memory::new(
 ) -> Memory {
   {
     app,
+    chart: None,
     receiver: Ref(()),
     editors: {},
     offset: None,
@@ -121,7 +123,7 @@ pub fn Memory::send(self : Memory, event : Event) -> Bool {
 pub fn Memory::tick(self : Memory) -> Bool {
   !self.closed &&
   self.generation == self.app.generation &&
-  self.app.flush(self, bytes => self.apply(bytes))
+  self.app.flush(self, bytes => self.apply(bytes), structured=true)
 }
 
 ///|
@@ -156,6 +158,7 @@ pub fn Memory::reconnect(
 ///|
 fn Memory::detach(self : Memory) -> Unit {
   self.closed = true
+  self.chart = None
   self.views.clear()
   self.editors.clear()
   self.detail = None
@@ -280,6 +283,8 @@ pub fn Memory::begin_draw(self : Memory, slot : Int32) -> (() -> Bool)? {
 ///|
 pub fn Memory::is_drained(self : Memory) -> Bool {
   self.closed &&
+  self.views.is_empty() &&
+  self.chart is None &&
   self.editors.is_empty() &&
   self.detail is None &&
   self.toolbar is None &&
@@ -319,6 +324,9 @@ fn Memory::apply(
     word(bytes, 20) == self.base &&
     word(bytes, 28) == 32 else {
     return false
+  }
+  if self.app.component.chart is Some(_) {
+    return word(bytes, 4) == 3 && self.apply_chart(bytes, accept)
   }
   if self.app.editors is Some(_) {
     return word(bytes, 4) == 2 && self.apply_editors(bytes, accept)

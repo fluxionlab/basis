@@ -13,6 +13,8 @@ pub fn adaptive(@core.Runtime) -> Column
 
 pub fn article(@core.Runtime) -> Column
 
+pub fn canvas(@core.Runtime) -> Column
+
 pub fn column() -> Column
 
 pub fn counter(@core.Runtime) -> Column
@@ -33,13 +35,14 @@ pub fn windowed(@core.Runtime) -> Column
 pub struct App {
   // private fields
 }
+pub fn App::canvas_input(Self, Int32, Int32, Int32, Int32, Double, Double) -> Int32
 pub fn App::dismiss_toolbar(Self) -> Bool
 pub fn App::dispose(Self, &@text.TextMeasurer) -> Bool
 pub fn App::editor_branch(Self, EditorItem?) -> Bool
 pub fn App::editor_snapshot(Self, Int32) -> (Int32, Int32, Editing)?
 pub fn App::editor_viewport(Self, Double, Double, Double, Double, Double, Double, Double, Double) -> Bool
 pub fn App::enqueue(Self, Bytes, from_submit? : Bool) -> Bool
-pub fn App::flush(Self, &@text.TextMeasurer, (Bytes) -> Bool, copied? : () -> Int32) -> Bool
+pub fn App::flush(Self, &@text.TextMeasurer, (Bytes) -> Bool, copied? : () -> Int32, structured? : Bool) -> Bool
 pub fn App::reconnect(Self, &@text.TextMeasurer, Int32, Double, Double, Double) -> Bool
 pub fn App::resize(Self, Double, Double, Double) -> Bool
 pub fn App::stat(Self, Int32) -> Int32
@@ -116,6 +119,8 @@ pub struct Memory {
   // private fields
 }
 pub fn Memory::begin_draw(Self, Int32) -> (() -> Bool)?
+pub fn Memory::canvas_input(Self, Int32, Int32, Double, Double) -> Int32
+pub fn Memory::canvas_scroll(Self, Double) -> Bool
 pub fn Memory::close(Self) -> Bool
 pub fn Memory::drawer(Self) -> (Int32, Double)?
 pub fn Memory::edit(Self, EditorEvent) -> Bool

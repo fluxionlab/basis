@@ -90,7 +90,7 @@ pub fn mount(
     let color = @delta.atom(rt, false)
     let caption : @delta.Atom[String?] = @delta.atom(rt, None)
     let component = build(rt)
-    if component.editors is None {
+    if component.editors is None && component.chart is None {
       ignore(
         @delta.autorun_with_options(rt, scheduler~, _ => {
           counts.color_reads += 1
@@ -176,7 +176,13 @@ pub fn mount(
     copied: 0,
     counts,
   }
-  if editors is Some(list) {
+  if component.chart is Some(chart) {
+    guard editors is None && chart.attach(app) else {
+      ignore(chart.dispose())
+      scope.dispose()
+      return None
+    }
+  } else if editors is Some(list) {
     guard list.attach(app) else {
       scope.dispose()
       return None
@@ -333,7 +339,9 @@ fn App::resize_at(
   let resized = self.width != width ||
     self.height != height ||
     self.scale != scale
-  if self.editors is Some(list) {
+  if self.component.chart is Some(chart) {
+    guard !resized || chart.resize(self, width, height) else { return false }
+  } else if self.editors is Some(list) {
     guard !resized || list.size_page(self, width, height, scale) else {
       return false
     }
@@ -355,7 +363,10 @@ fn App::resize_at(
   if !resized {
     return true
   }
-  if self.editors is None && self.scale != scale && self.current.label {
+  if self.component.chart is None &&
+    self.editors is None &&
+    self.scale != scale &&
+    self.current.label {
     guard self.tree.set_style(self.nodes[1], label_style(scale)) &&
       self.tree.invalidate_text_measurement(self.nodes[1]) else {
       return false
@@ -389,6 +400,19 @@ pub fn App::reconnect(
   self.busy = true
   defer {
     self.busy = false
+  }
+  if self.component.chart is Some(chart) {
+    guard chart.resize(self, width, height) && chart.cancel_all() else {
+      return false
+    }
+    self.width = width
+    self.height = height
+    self.scale = scale
+    self.dirty = true
+    self.base = 0
+    self.generation = generation
+    self.boxes.fill(None)
+    return true
   }
   if self.editors is Some(list) {
     guard list.size_page(self, width, height, scale) else { return false }
@@ -487,7 +511,8 @@ pub fn App::enqueue(
   event : Bytes,
   from_submit~ : Bool = false,
 ) -> Bool {
-  guard !self.stopped &&
+  guard self.component.chart is None &&
+    !self.stopped &&
     (!self.busy || self.submitting) &&
     from_submit == (self.copied > 0) &&
     self.sequence < 2147483647 else {
@@ -525,6 +550,7 @@ pub fn App::flush(
   measure : &@layout.TextMeasurer,
   submit : (Bytes) -> Bool,
   copied~ : () -> Int32 = () => 0,
+  structured~ : Bool = false,
 ) -> Bool {
   guard !self.stopped && !self.busy && self.base < 2147483647 else {
     return false
@@ -532,6 +558,9 @@ pub fn App::flush(
   self.busy = true
   defer {
     self.busy = false
+  }
+  if self.component.chart is Some(chart) {
+    return chart.flush(self, measure, submit, copied, structured)
   }
   if self.editors is Some(list) {
     return list.flush(self, measure, submit, copied)
@@ -725,6 +754,7 @@ pub fn App::stat(self : App, field : Int32) -> Int32 {
       } else {
         self.queued.length()
       }
+    _ if self.component.chart is Some(chart) => chart.stat(field)
     _ if self.editors is Some(list) => list.stat(self, field)
     _ => -1
   }
@@ -734,6 +764,10 @@ pub fn App::stat(self : App, field : Int32) -> Int32 {
 pub fn App::dispose(self : App, measure : &@layout.TextMeasurer) -> Bool {
   guard !self.busy else { return false }
   self.stopped = true
+  let canvas_clean = match self.component.chart {
+    Some(chart) => chart.dispose()
+    None => true
+  }
   self.pending.clear()
   self.queued.clear()
   if self.editors is Some(list) {
@@ -779,7 +813,8 @@ pub fn App::dispose(self : App, measure : &@layout.TextMeasurer) -> Bool {
       list.source.patch_channel().subscriber_count() == 0 &&
       snapshot.created_scopes == created
   }
-  let empty = editors_clean &&
+  let empty = canvas_clean &&
+    editors_clean &&
     snapshot.active_scopes == 1 &&
     self.rt.is_scope_empty(self.scope.id()) &&
     snapshot.total_active_signals() == 0 &&

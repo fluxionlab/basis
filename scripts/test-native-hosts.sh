@@ -30,7 +30,7 @@ if [[ ${BASIS_ANDROID:-} == required || -n ${BASIS_JAVA_DEPS:-} || -s _build/and
 else
     echo "Android ownership check needs JDK 17 and API 35. Required on the Android job."
 fi
-for name in editor article windowed counter pairs; do
+for name in editor article windowed counter pairs canvas; do
     root=1
     if [[ $name == pairs ]]; then root=2; fi
     if [[ $name == windowed || $name == editor || $name == article ]]; then root=3; fi
@@ -57,7 +57,11 @@ for name in editor article windowed counter pairs; do
             python3 scripts/check-jni.py nm "$out/jni-$replay.o"
         done
     fi
-    for unit in basis editor "$test_unit"; do
+    if [[ $name == canvas ]]; then
+        test_unit=canvas_roundtrip
+        python3 scripts/canvas-journey.py > "$hosts/canvas_journey.h"
+    fi
+    for unit in basis editor canvas "$test_unit"; do
         object=$unit
         if [[ $unit == "$test_unit" ]]; then object=roundtrip; fi
         clang "${common[@]}" "${strict[@]}" -DBASIS_ROOT="$root" \
@@ -68,8 +72,13 @@ for name in editor article windowed counter pairs; do
     else
         python3 scripts/check-button-abi.py "$out"
     fi
-    clang "${common[@]}" "${strict[@]}" "$out"/{basis.o,editor.o,roundtrip.o,button_native.a} -lm -o "$out/roundtrip"
+    clang "${common[@]}" "${strict[@]}" "$out"/{basis.o,editor.o,canvas.o,roundtrip.o,button_native.a} -lm -o "$out/roundtrip"
     "$out/roundtrip" | tee "$out/roundtrip.txt"
+    if [[ $name == canvas ]]; then
+        moon test --target native ./src/app/canvas_wbtest.mbt -v > "$out/memory.txt"
+        python3 scripts/check-canvas.py c11 "$out/roundtrip.txt" "$out/memory.txt"
+        continue
+    fi
     if [[ $name == editor ]]; then
         python3 scripts/check-editor-coverage.py "$out/roundtrip.txt"
         python3 scripts/check-adaptive.py c11 "$out/roundtrip.txt"

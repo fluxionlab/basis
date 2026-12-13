@@ -1,6 +1,7 @@
 import {
   "fluxionlab/delta",
   "fluxionlab/layout",
+  "fluxionlab/locus",
   "moonbitlang/core/buffer",
   "moonbitlang/core/encoding/utf16",
 }

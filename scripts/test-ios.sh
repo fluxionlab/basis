@@ -59,10 +59,10 @@ for sdk in iphoneos iphonesimulator; do
         fi
         clang "${unit_flags[@]}" -c "$runtime/$unit.c" -o "$dir/$unit.o"
     done
-    for source in src/button_native/stub.c platforms/shared/basis.c platforms/shared/editor.c; do
+    for source in src/button_native/stub.c platforms/shared/basis.c platforms/shared/editor.c platforms/shared/canvas.c; do
         clang "${ios[@]}" -std=c11 -Wall -Wextra -Werror -c "$source" -o "$dir/$(basename "$source" .c).o"
     done
-    xcrun libtool -static -o "$dir/libbasis.a" "$dir"/{app,runtime,backtrace,utf,env,stub,basis,editor}.o
+    xcrun libtool -static -o "$dir/libbasis.a" "$dir"/{app,runtime,backtrace,utf,env,stub,basis,editor,canvas}.o
     if [[ "$sdk" == iphoneos ]]; then
         xcodebuild "${project[@]}" -quiet -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
     elif [[ "$root" == windowed ]]; then

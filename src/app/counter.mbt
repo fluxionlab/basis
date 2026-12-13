@@ -1,6 +1,7 @@
 ///|
 /// A column of editors or a read-only label and system action.
 pub struct Column {
+  priv mut chart : Chart?
   priv mut preview_detail : Bool
   priv mut toolbar : Bool
   priv mut rich : RichTitle?
@@ -13,6 +14,7 @@ pub struct Column {
 ///|
 pub fn column() -> Column {
   {
+    chart: None,
     preview_detail: false,
     toolbar: false,
     rich: None,

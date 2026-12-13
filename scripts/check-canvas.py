@@ -1,0 +1,143 @@
+"""Judge each E1 tick/callback and compare the complete memory and C11 payloads."""
+from collections import Counter
+from pathlib import Path
+import re
+from statistics import median
+from struct import pack, unpack
+import sys
+from time import perf_counter_ns
+
+sys.dont_write_bytecode = True
+from protocol_types import c_variants
+
+
+def require(value, why):
+    if not value:
+        sys.exit(f'CanvasE1 {why}')
+
+
+def variants(package, name):
+    api = Path('.deps/locus/src', package, 'pkg.generated.mbti').read_text()
+    body, = re.findall(r'^pub(?:\(all\))? enum '+name+r' \{\n([^}]+)\}', api, re.M)
+    return [re.fullmatch(r'  (\w+)(?:\(.*\))?', row)[1] for row in body.splitlines()]
+
+
+def inventory():
+    operations = variants('display_list', 'RenderOp')
+    require(operations == [
+        'PushTransform', 'PopTransform', 'PushClipRect', 'PushClipRoundedRect', 'PushClipPath',
+        'PopClip', 'PushOpacityLayer', 'PopOpacityLayer', 'DrawRectFill', 'DrawRectStroke',
+        'DrawRoundedRectFill', 'DrawRoundedRectStroke', 'DrawBoxShadow', 'DrawPathFill',
+        'DrawPathStroke', 'DrawTextRun', 'DrawImage'], f'unknown render vocabulary {operations}')
+    tags = Path('.deps/locus/src/display_list/wire_types.mbt').read_text()
+    codes = re.findall(r'^const OP_((?:PUSH|POP|DRAW)_\w+) : Int32 = (\d+)$', tags, re.M)
+    require([(k.replace('_', ''), int(v)) for k, v in codes] ==
+            [(name.upper(), i) for i, name in enumerate(operations, 1)], 'locus wire codes changed')
+    print('CanvasE1 K1 supported', *(operations[i-1] for i in (1, 2, 9)),
+          'unsupported', *(name for i, name in enumerate(operations, 1) if i not in (1, 2, 9)))
+    events = variants('input', 'PointerEventKind')
+    require(events == ['Down', 'Move', 'Up', 'Wheel', 'Cancel', 'Enter', 'Leave'],
+            f'unknown pointer vocabulary {events}')
+    external = [e for e in events if e not in ('Wheel', 'Enter', 'Leave')]
+    require(c_variants('Canvas') == {'Input': ['CANVAS_'+e.upper() for e in external]},
+            'unexpected native inputs')
+    print('CanvasE1 K2 native', *external, 'synthetic Enter Leave excluded Wheel (touch input)')
+    api = Path('src/app/pkg.generated.mbti').read_text()
+    roots = re.findall(r'^pub fn (\w+)\(@core.Runtime\) -> Column$', api, re.M)
+    require(roots == ['adaptive', 'article', 'canvas', 'counter', 'document', 'editor',
+                      'pairs', 'windowed'], f'unknown root {roots}')
+    declared, = re.findall(r'in ([a-z|]+)\)', Path('scripts/build-button-root.sh').read_text())
+    require(sorted(declared.split('|')) == sorted(set(roots)-{'adaptive', 'document'}),
+            'unknown selectable root')
+    print('CanvasE1 root canvas, non-canvas roots', *(x for x in roots if x != 'canvas'))
+    return sum(1 << i for i in range(19) if i not in (1, 2, 9))
+
+
+def packet(step, base, y):
+    # Independent v3 envelope and locus v1 representation in paint order.
+    def fill(w, h, rgb):
+        return pack('<ii4dii4d', 9, 80, 0, 0, w, h, 1, 0, *(k/255 for k in rgb), 1)
+
+    def translated(x, y, paint):
+        return pack('<ii6d', 1, 56, 1, 0, 0, 1, x, y) + paint + pack('<ii', 2, 8)
+
+    damage = (0, 0, 256, 160) if step in (0, 5) else (52, y-12, 24, 40)
+    ops = fill(256, 160, [234, 241, 250])
+    ops += translated(62, 8, fill(4, 144, [147, 171, 201]))
+    ops += translated(52, y-12, fill(24, 24, [23, 104, 234]))
+    wire = pack('<6i4d', 0x5344434c, 1, 1, 7, 56+len(ops), 0, *damage) + ops
+    return pack('<10i7d', 0x46534142, 3, 96+len(wire), 1, base+1, base, 1, 32, 65538,
+                len(wire), 320, 640, 32, 48, 256, 160, 1) + wire
+
+
+def records(log):
+    return [line for line in log.splitlines() if line.startswith('CanvasE1 ')]
+
+
+def check(rows, mask):
+    # Independent E1 expectations. A static tick never changes the baseline.
+    expected = []
+    events = {2: [(1, 80)], 3: [(2, 64)], 4: [(2, 48)], 6: [(3, 48)], 8: [(1, 48), (4, 48)]}
+    counts = Counter()
+    logical = 80
+    inputs = base = shown = commands = size = active = 0
+    for step in range(11):
+        for kind, y in events.get(step, []):
+            inputs += 1
+            counts[kind] += 1
+            active = int(kind <= 2)
+            flags = 7 if active else 1
+            if kind == 2:
+                logical = y
+            expected.append(f'CanvasE1 input {step} 7 {kind} 64 {y} {flags} {active} {active} {counts[kind]}')
+        calls = int(step in (0, 3, 4, 5))
+        if calls:
+            data = packet(step, base, logical)
+            words = unpack(f'<{len(data)//4}i', data)
+            expected.append(f'CanvasE1 packet {step} ' + ','.join(map(str, words)))
+            size += len(data)
+            commands += 1
+            if step != 4:
+                base += 1
+                shown = logical
+        offset = 32 if step == 9 else 0
+        stats = [1, inputs, 0, 0, 1, 0, 2, 2, commands, size, base, 12, 0, 0, 2, 0, 0,
+                 inputs, active, active, 7, 3, 0, logical, *[counts[i] for i in range(1, 5)],
+                 0, counts[1], counts[3]+counts[4]]
+        expected.append(f'CanvasE1 frame {step} {calls} {base} {shown} {offset} {48+shown-offset} 0 '
+                        + ','.join(map(str, stats)))
+    expected += ['CanvasE1 exit 11 clean=1', f'CanvasE1 invalid 27 {mask} 8 clip=1 replay=1 duplicate=1']
+    require(len(rows) == len(expected), f'missing or extra records {len(rows)}/{len(expected)}')
+    for line, reference in zip(rows, expected):
+        require(line == reference, f'unexpected {" ".join(reference.split()[:3])}: {line}')
+
+
+source, path, *others = sys.argv[1:]
+log = Path(path).read_text()
+if source == 'report':
+    for key in ('K1', 'K2'):
+        marker = f'CanvasE1 {key} c11 '
+        require(sum(line.startswith(marker) for line in log.splitlines()) == 1,
+                f'missing or duplicate {key} native gate')
+    sys.exit(0)
+require(source in ('moon', 'c11'), 'unknown source')
+mask = inventory()
+rows = records(log)
+elapsed = []
+for _ in range(5):
+    start = perf_counter_ns()
+    check(rows, mask)
+    elapsed.append(perf_counter_ns()-start)
+if source == 'c11':
+    peer, = others
+    memory = Path(peer).read_text()
+    require(rows == records(memory), 'memory and native records diverged')
+else:
+    memory = log
+tests = re.findall(r'^\[fluxionlab/basis\] test app/canvas_wbtest.mbt:\d+ \("([^"]+)"\) ok$', memory, re.M)
+require(sorted(tests) == ['CanvasE1 chart confirmation, synchronous routing and scroll',
+                         'CanvasE1 malformed frames and stale input never reach the host'],
+        f'incomplete test discovery {tests}')
+print(f'CanvasE1 K1 {source} frames=11 packets=4 full=2 partial=2 failed=0 unknown=0')
+print(f'CanvasE1 K2 {source} callbacks=6 terminal=2 exits=1 failed=0 unknown=0')
+print(f'CanvasE1 {source} passed={len(rows)} failed=0 unknown=0 ms/record={median(elapsed)/len(rows)/1e6:.6f}')

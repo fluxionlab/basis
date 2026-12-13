@@ -115,6 +115,15 @@ int basis_decode(const BasisHost *host, const uint8_t *p, int32_t length, BasisB
 
 int basis_commit(void *context, const uint8_t *bytes, int32_t length) {
     if (!submitting || submitted || context != running->context) return 0;
+    if (running->apply_canvas) {
+        CanvasBatch batch;
+        if (!canvas_decode(running, bytes, length, &batch)) return 0;
+        submitted = 1;
+        if (!running->apply_canvas(context, &batch)) return 0;
+        running->base++;
+        published = 1;
+        return 1;
+    }
     if (running->apply_editors) {
         EditorBatch candidate;
         if (!editor_decode(running, bytes, length, &candidate)) return 0;
@@ -159,7 +168,7 @@ int basis_commit(void *context, const uint8_t *bytes, int32_t length) {
 
 static int available(BasisHost *host) {
     return !running && host && host->measure && host->release &&
-           (!!host->apply != !!host->apply_editors) &&
+           (!!host->apply + !!host->apply_editors + !!host->apply_canvas == 1) &&
            !*lookup(host) && generation < INT32_MAX;
 }
 
@@ -188,7 +197,8 @@ int basis_open(BasisHost *host, double width, double height, double scale) {
 }
 
 int basis_replace(BasisHost *old, BasisHost *next, double width, double height, double scale) {
-    if (!available(next) || !*lookup(old) || !!old->apply != !!next->apply) return 0;
+    if (!available(next) || !*lookup(old) || !!old->apply != !!next->apply ||
+        !!old->apply_canvas != !!next->apply_canvas) return 0;
     begin(old);
     int ok = basis_reconnect(old->instance, (int32_t)++generation, width, height, scale);
     end();
@@ -213,6 +223,15 @@ int basis_editor_viewport(BasisHost *host, double width, double height, double s
                           double left, double top, double right, double bottom, double keyboard) {
     return !running && host && *lookup(host) && host->apply_editors &&
         basis_editor_resize(host->instance, width, height, scale, left, top, right, bottom, keyboard);
+}
+
+int canvas_input(BasisHost *host, uint32_t source, int32_t tag, int32_t pointer,
+                 CanvasInput kind, double x, double y) {
+    if (running || !host || !*lookup(host) || !host->apply_canvas || !host->base ||
+        source != host->generation || host->sequence == INT32_MAX) return -1;
+    int result = basis_canvas_input(host->instance, (int32_t)source, tag, pointer, kind, x, y);
+    if (result >= 0) host->sequence++;
+    return result;
 }
 
 int basis_press(BasisHost *host) {
@@ -251,7 +270,7 @@ static int deliver(BasisHost *host, const uint8_t *event, int32_t length) {
 }
 
 static uint32_t callback_slot(BasisHost *host, BasisEvent kind) {
-    if (!*lookup(host) || host->apply_editors) return 0;
+    if (!*lookup(host) || !host->apply) return 0;
     const BasisBatch *first_frame = host == running ? attaching : NULL;
     if (!host->base && !first_frame) return 0;
     switch (kind) {

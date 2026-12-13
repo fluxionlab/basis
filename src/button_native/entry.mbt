@@ -150,3 +150,18 @@ pub fn editor_resize(
   guard instances.get(instance) is Some(app) else { return 0 }
   if app.editor_viewport(width, height, scale, left, top, right, bottom, keyboard) { 1 } else { 0 }
 }
+
+///|
+#export_name("basis_canvas_input")
+pub fn canvas_input(
+  instance : Int32,
+  generation : Int32,
+  tag : Int32,
+  pointer : Int32,
+  kind : Int32,
+  x : Double,
+  y : Double,
+) -> Int32 {
+  guard instances.get(instance) is Some(app) else { return -1 }
+  app.canvas_input(generation, tag, pointer, kind, x, y)
+}

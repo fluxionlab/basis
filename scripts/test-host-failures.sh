@@ -145,6 +145,22 @@ mv native.original "$native"
 
 # Exercise the classifier on actual replay output and each structural source.
 moon test --target native ./src/app > observed.txt
+moon test --target native ./src/app/canvas_wbtest.mbt -v > canvas.txt
+for trace in canvas.txt ../hosts/canvas/roundtrip.txt; do
+    sed '/^CanvasE1 packet 5 /s/1396982604,1,1,7/1396982604,1,0,7/' "$trace" > incomplete.txt
+    expect_failure 'canvas missing recovery damage' 1 'unexpected CanvasE1 packet 5' \
+        python3 scripts/check-canvas.py moon incomplete.txt
+    sed 's/^CanvasE1 input 6 7 3 64 48 1 0 0/CanvasE1 input 6 7 3 64 48 1 1 0/' "$trace" > incomplete.txt
+    expect_failure 'canvas retained pointer' 1 'unexpected CanvasE1 input 6' \
+        python3 scripts/check-canvas.py moon incomplete.txt
+done
+expect_failure 'canvas missing native gate' 1 'missing or duplicate K1 native gate' \
+    python3 scripts/check-canvas.py report canvas.txt
+cp platforms/shared/canvas.h canvas.original
+sed 's/CANVAS_CANCEL }/CANVAS_CANCEL, CANVAS_EXTRA }/' canvas.original > platforms/shared/canvas.h
+expect_failure 'canvas unknown input' 1 'unexpected native inputs' \
+    python3 scripts/check-canvas.py moon canvas.txt
+mv canvas.original platforms/shared/canvas.h
 moon test --target native ./src/app/navigation_wbtest.mbt -v > navigation.txt
 check_navigation_failures() {
     local source=$1 trace=$2

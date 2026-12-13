@@ -80,6 +80,7 @@ host_results=$(mktemp "$TMPDIR/host-results.XXXXXX")
 trap 'rm -f "$host_results"' EXIT
 bash scripts/check-native-hosts.sh "$NATIVE_PKG_COUNT" | tee "$host_results"
 python3 scripts/check-article.py "$host_results"
+python3 scripts/check-canvas.py report "$host_results"
 echo "==> Verifying failure propagation in an isolated fixture..."
 bash scripts/test-host-failures.sh
 

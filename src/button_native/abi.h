@@ -38,6 +38,8 @@ int32_t basis_flush(int32_t instance);
 int32_t basis_dispose(int32_t instance);
 int32_t basis_stat(int32_t instance, int32_t field);
 
+int32_t basis_canvas_input(int32_t instance, int32_t generation, int32_t tag,
+                           int32_t pointer, int32_t kind, double x, double y);
 int32_t basis_resize(int32_t instance, double width, double height, double scale);
 int32_t basis_editor_resize(int32_t instance, double width, double height, double scale,
                             double left, double top, double right, double bottom, double keyboard);
