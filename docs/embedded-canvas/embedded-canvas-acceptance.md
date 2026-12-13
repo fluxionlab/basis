@@ -31,12 +31,12 @@ M-02 S1 同一步修订，暂不进入 S2。预计工作者 25 分钟，验收 1
 
 ## 工作者提案
 
-M-02 S1，产品检查点 `41f807b`，投入约 36 分钟。按 c3 的验收结果，M-02 的通过步数仍为 0/2。本轮提交 S1 及 R-03 的[复验材料](evidence/cycle-4/README.md)，由验收者判定。S2 的多指、接管和语义动作尚待实现，里程碑保持开放。
+M-02 S1 第一次续修。检查点 `94aed36` 修正 Android，`1cd5724` 补齐 iOS 失效输入保护，活动约 27 分钟。[本轮复验材料](evidence/cycle-5/README.md)交验 EC-C4-01 及 R-03。沿用 c4 独立验收的 0/2，S2 的完整多指和语义动作尚未做，里程碑保持开放。
 
-1. 图表和白板共用[普通应用](run.md)的滚动页，独立持有场景、路由和背板。每次确认同批提交一张或两张画布，任一拒收保持原展示。两段 E2 在一次挂载连续回放。P 固定在 80，R 从 40 拖到 48，B 从 64 拖到 176。翻倍尺度后丢弃单张背板，只对白板全绘恢复。三次撤销后静止，再加 R 回到 40。另有[双捕获和拒收边界](../../src/app/canvas_boundary_wbtest.mbt)检查同号指针分流、旧展示命中、整批恢复和带捕获退出。
-2. [Memory](evidence/cycle-4/memory.txt) 与 [C11](evidence/cycle-4/roundtrip.txt) 各核对 E2 的 40 条记录及 2,785,280 像素。[iOS](evidence/cycle-4/ios.txt) 在 3 倍与 6 倍尺度逐帧对照 25,067,520 像素。13 帧共 12 批，图表只参与首挂和缩放。第 4 帧合并损伤及相交子矩形等价，第 5 帧有两块分离损伤。第 10 帧无指令仍清空呈现，下一帧零提交。关根后清洁。漏清、重复混合、交集漏写等[实现负例](evidence/cycle-4/negative.txt)与 [iOS 实测](evidence/cycle-4/negative-ios.txt)命中目标断言后还原通过。
-3. [统一门禁](evidence/cycle-4/gates.txt)及[产物普查](evidence/cycle-4/coverage.txt)核对 8 个业务根、17 种图形操作、指针事件、五个白板操作、双端注册、归档与 JNI 符号、声明与发现、缺项拒绝和失败传播。三后端各 108/108，iOS 五组共 53 项，306 个故障受拒。E1 及旧边界用例见[回归](evidence/cycle-4/prior.txt)和[滚动、重按、终结、裁剪](evidence/cycle-4/prior-ios.txt)。[Android 编译发现](evidence/cycle-4/android.txt)三项，另实跑 macOS JVM 的[桥接与退出](evidence/cycle-4/desktop-jni.txt)及[负例](evidence/cycle-4/negative-jni.txt)。缺 Android SDK、NDK、Gradle 及设备。Android 设备、Linux 和双端真机均未实测，按[分级约定](evidence/cycle-4/README.md#q-10-待验)交 Q-10。
+1. Android 以宿主绑定和触点状态决定是否接收事件。丢弃位图不会结束触摸，已开始的触点仍可移动或终结。[同一探针修正前](evidence/cycle-5/red.txt)为 4/12 失败，[修正后](evidence/cycle-5/green.txt)为 12/12 干净。回调返回时宿主触点、路由指针、捕获均为零，父级抑制解除，同号重按返回 7。[另 60 组](evidence/cycle-5/contact.txt)包含拒收恢复、重复或迟到与旧代、POINTER_UP、跨画布同号捕获。只要另一块仍捕获就维持抑制。
+2. [实编动作与符号](evidence/cycle-5/population.txt)覆盖 Android 六个有效动作和 UIKit 四个触摸入口。独立丢失仅对白板，图表作为同页对照。Android 新增真实页面分派的 surfaceLoss 测试和逐例日志核对。[负例](evidence/cycle-5/qualify.txt)表明只漏 Up、只漏 Cancel 各错 2/12，切回旧版错 4/12，还原通过。解析器拒绝缺失、重复、未知及错误记录。本机 Android 证据为实际编译、桌面 JVM 中的 Java 方法、JNI 和真实归档，系统分派、位图、原生滚动及 4 项设备测试留给 [Q-10](evidence/cycle-5/README.md#q-10-待验)。Linux 和双端真机未实测。
+3. [三后端扩展](evidence/cycle-5/edge.txt)各有 360 帧、35,303,220 像素及 12 例终结。[iOS 扩展回归](evidence/cycle-5/prior-ios.txt)和[原有边界与实现扰动](evidence/cycle-5/prior.txt)均按目标断言核对。完整[统一门禁](evidence/cycle-5/gates.txt)在最终检查点新克隆运行，三后端各 108 项、五组 iOS 53 项、306 个故障受拒。iOS E1 和 E2 各有 4,055,040 及 25,067,520 像素与参考一致。
 
-自查复跑 c2 尺度 64 时，整张物理位图在 JS 触发[数组越界](evidence/cycle-4/size-red.txt)。查两块画布及其重建、调整、恢复的内存分配，统一用不可变像素行共享和按需复制，保持物理分辨率。同一[极限与行隔离测试](evidence/cycle-4/size-green.txt)在三后端转绿。原生位图不走 JS 数组分配，C11 固定旅程只按实际使用的尺度分配。历史 K1 故障仍要求独立检查拒绝丢失的恢复记录。首次平台负例与嵌套 CI 共用模拟器导致两组中断，[运行日志](evidence/cycle-4/simulator-retry.txt)实证窗口测试载入了画布页面，中断不计通过，分开复跑。
+同类普查另发现 UIKit 重复按下可孤立原路由触点。原宿主将重复开始交给路由，路由拒绝后宿主误删了已登记的映射。原有 E2 不重复按下，仍通过。[新增断言](../../platforms/ios/ChartTests.m)在旧实现看到触点数由 1 降到 0，[退出 65](evidence/cycle-5/ios-red.txt)。在同一分派入口忽略重复开始后，图表与白板保持原捕获，取消恰好一次，迟到抬起无效，[同例通过](evidence/cycle-5/ios-green.txt)。实际向响应方法注入指定次序，未假定系统主动产生重复事件。
 
-无向主 agent 提问、决定修订、编号取舍、复评或换量提案。若 S1 获接受，建议按计划进入 M-02 S2，按固定 E3 的不同终结次序、父级接管、局部卸载、迟到输入和触摸与辅助操作等价性验证 R-04，回归 E1、E2。预计工作者 65 分钟、验收 22 分钟。
+无对话决定、编号取舍、方案修订、复评或换量提案。若本步获接受，建议按计划推进 E3，核对逐指终结、父级接管、卸载、触摸与辅助动作等价，回归 E1、E2。预计 S2 工作者 65 分钟、验收 22 分钟。

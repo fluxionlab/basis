@@ -1,0 +1,15 @@
+phase=0 end=1 x=56 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=0 end=1 x=140 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=0 end=3 x=56 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=0 end=3 x=140 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=1 end=1 x=56 result=false contacts=1 pointers=1 captures=1 disallow=true nextDown=-1
+phase=1 end=1 x=140 result=false contacts=1 pointers=1 captures=0 disallow=false nextDown=-1
+phase=1 end=3 x=56 result=false contacts=1 pointers=1 captures=1 disallow=true nextDown=-1
+phase=1 end=3 x=140 result=false contacts=1 pointers=1 captures=0 disallow=false nextDown=-1
+phase=2 end=1 x=56 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=2 end=1 x=140 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=2 end=3 x=56 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=2 end=3 x=140 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+Exception in thread "main" java.lang.AssertionError: terminal dropped in 4/12 cases
+	at lab.fluxion.basis.Lost.main(Lost.java:41)
+exit=1

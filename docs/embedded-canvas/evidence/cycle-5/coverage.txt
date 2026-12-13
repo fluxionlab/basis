@@ -1,0 +1,146 @@
+ABI basis_canvas_input x1
+ABI basis_copied x1
+ABI basis_dispose x1
+ABI basis_editor_resize x1
+ABI basis_enqueue x1
+ABI basis_flush x1
+ABI basis_metric x1
+ABI basis_mount x1
+ABI basis_reconnect x1
+ABI basis_resize x1
+ABI basis_retire x1
+ABI basis_rich_shape x1
+ABI basis_shape x1
+ABI basis_stat x1
+ABI basis_submit x1
+ABI moonbit_init x1
+basis_shape borrows text: String
+basis_rich_shape borrows text: String
+basis_rich_shape borrows runs: Bytes
+basis_submit borrows frame: Bytes
+basis_enqueue borrows event: Bytes
+ABI exports=10 callbacks=6 failed=0 unknown=0
+CanvasE1 K1 supported PushTransform PopTransform DrawRectFill unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawTextRun DrawImage
+CanvasE1 K2 native Down Move Up Cancel Grey Red Blue Undo Lost synthetic Enter Leave excluded Wheel (touch input)
+CanvasE1 root canvas, non-canvas roots adaptive article counter document editor pairs windowed
+CanvasE1 K1 c11 frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 c11 callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 c11 passed=23 failed=0 unknown=0 ms/record=0.002743
+CanvasE2 K1 c11 frames=13 pixels=2785280 packets=12 passed=40 failed=0 unknown=0 ms/record=0.003571
+CanvasE1 bounds c11 passed=55 failed=0 unknown=0
+CanvasE1 K1 supported PushTransform PopTransform DrawRectFill unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawTextRun DrawImage
+CanvasE1 K2 native Down Move Up Cancel Grey Red Blue Undo Lost synthetic Enter Leave excluded Wheel (touch input)
+CanvasE1 root canvas, non-canvas roots adaptive article counter document editor pairs windowed
+CanvasE1 K1 ios frames=11 pixels=4055040 measures=0 layouts=3 failed=0 unknown=0
+CanvasE1 K2 ios callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 ios passed=19 failed=0 unknown=0 ms/record=0.003667
+CanvasE2 K1 ios frames=13 pixels=25067520 measures=0 layouts=2 passed=28 failed=0 unknown=0 ms/record=0.007772
+Memory ms [39.520958, 40.562209, 40.516834, 40.970833, 42.831] median ms/record 0.643845
+C11 ms [25.724542, 23.645208, 23.261958, 23.491959, 24.589834] median ms/record 0.375321
+iphoneos
+-[Chart .cxx_destruct]
+-[Chart contacts]
+-[Chart dealloc]
+-[Chart detach]
+-[Chart discardBacking]
+-[Chart dispatch:kind:]
+-[Chart hasBacking]
+-[Chart initWithController:tag:]
+-[Chart intrinsicContentSize]
+-[Chart layoutSubviews]
+-[Chart layouts]
+-[Chart measures]
+-[Chart presentations]
+-[Chart publish:]
+-[Chart route:pointer:local:]
+-[Chart sizeThatFits:]
+-[Chart stage:]
+-[Chart touchesBegan:withEvent:]
+-[Chart touchesCancelled:withEvent:]
+-[Chart touchesEnded:withEvent:]
+-[Chart touchesMoved:withEvent:]
+-[CounterController applyCanvas:]
+-[CounterController boardAction:]
+-[CounterController boardInput:generation:pointer:x:y:]
+-[CounterController boardTools]
+-[CounterController board]
+-[CounterController chartInput:generation:pointer:x:y:]
+-[CounterController chartPage]
+-[CounterController chart]
+-[CounterController displayScale]
+-[CounterController loseBoard]
+_basis_canvas_input
+_canvas_input
+_moonbit_init
+iphonesimulator
+-[Chart .cxx_destruct]
+-[Chart contacts]
+-[Chart dealloc]
+-[Chart detach]
+-[Chart discardBacking]
+-[Chart dispatch:kind:]
+-[Chart hasBacking]
+-[Chart initWithController:tag:]
+-[Chart intrinsicContentSize]
+-[Chart layoutSubviews]
+-[Chart layouts]
+-[Chart measures]
+-[Chart presentations]
+-[Chart publish:]
+-[Chart route:pointer:local:]
+-[Chart sizeThatFits:]
+-[Chart stage:]
+-[Chart touchesBegan:withEvent:]
+-[Chart touchesCancelled:withEvent:]
+-[Chart touchesEnded:withEvent:]
+-[Chart touchesMoved:withEvent:]
+-[CounterController applyCanvas:]
+-[CounterController boardAction:]
+-[CounterController boardInput:generation:pointer:x:y:]
+-[CounterController boardTools]
+-[CounterController board]
+-[CounterController chartInput:generation:pointer:x:y:]
+-[CounterController chartPage]
+-[CounterController chart]
+-[CounterController displayScale]
+-[CounterController loseBoard]
+_basis_canvas_input
+_canvas_input
+_moonbit_init
+Compiled from "Chart.java"
+final class lab.fluxion.basis.Chart extends android.view.View {
+  static final int CHART;
+  static final int BOARD;
+  static final int GREY;
+  static final int LOST;
+  android.graphics.Bitmap image;
+  int presentations;
+  int layouts;
+  int measures;
+  int lastFlags;
+  static android.widget.LinearLayout tools(lab.fluxion.basis.CounterActivity$Host);
+  static void detachTools(android.widget.LinearLayout);
+  lab.fluxion.basis.Chart(lab.fluxion.basis.CounterActivity$Host, int);
+  boolean accepts(int, int, double[]);
+  void present(int, double[]);
+  protected void onDraw(android.graphics.Canvas);
+  protected void onMeasure(int, int);
+  protected void onLayout(boolean, int, int, int, int);
+  public boolean onTouchEvent(android.view.MotionEvent);
+  int contacts();
+  void detach();
+}
+Compiled from "Chart.java"
+final class lab.fluxion.basis.Chart$Page extends android.widget.ScrollView {
+  boolean protectedStream;
+  lab.fluxion.basis.Chart$Page(android.content.Context);
+  public void requestDisallowInterceptTouchEvent(boolean);
+}
+  lab.fluxion.basis.Chart$Page chartPage;
+  lab.fluxion.basis.Chart chart;
+  lab.fluxion.basis.Chart board;
+  android.widget.LinearLayout boardTools;
+  int boardAction(int);
+  boolean applyCanvas(int, int, double[], int, int, double[]);
+JNI: 21 Java methods, 6 callbacks
+exit=0

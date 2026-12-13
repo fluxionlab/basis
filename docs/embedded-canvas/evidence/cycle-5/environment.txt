@@ -1,0 +1,15 @@
+Sun Dec 13 19:19:19 CST 2026
+94aed36646042a704162fa08773dca6ce448d1ca
+DEPS
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+Xcode 27.2
+Build version 27B52
+javac 17.0.21.1
+gradle not found
+ANDROID_HOME=absent
+-rw-r--r--@ 1 draco  staff  27092450 Dec 12 20:47 /Users/draco/Work/fluxionlab/basis/main/_build/android-source-check/api35.jar

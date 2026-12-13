@@ -33,3 +33,5 @@ adb="$ANDROID_HOME/platform-tools/adb"
 ## 回放
 
 在 macOS 运行 `bash scripts/ci.sh`。Android 专用作业连接 API 35 模拟器后运行 `BASIS_ANDROID=required bash scripts/ci.sh`。两者都从[同一输入表](../../src/app/canvas_wbtest.mbt)生成平台回放，按 [E1](reference/replay.md#e1) 检查 11 帧、6 次同步回调、局部重绘、拒收后恢复、原生滚动和无后续帧的销毁。[E2](reference/replay.md#e2) 连续回放 13 帧，覆盖增删图元、两次拖动、尺度翻倍、单块背板丢失和恢复。缩放和丢失由回放触发。确认后按同尺度全量重绘对照两块画布的像素。完整帧记录见 `_build/hosts/canvas/` 的 `memory.txt`、`roundtrip.txt`、`ios.txt` 或 `android-run.txt`。缺少 Android SDK、NDK、Gradle 和设备时，本地 Java 和 JNI 编译仅验证接口，Android 设备行为须由上述专用作业另验。
+
+Android 的 `ChartTest.surfaceLoss` 还会在红块和空白处按下，分别在正常、背板丢失待恢复、背板恢复后抬起或取消。每次回调返回时检查触点、捕获、父级拦截和同号重按，日志中应有 12 条 `ChartLoss`。iOS 的白板测试还会在丢失后向图表和白板重复发送按下，检查原触点仍能结束、迟到的抬起无效。
