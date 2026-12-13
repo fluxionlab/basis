@@ -29,3 +29,5 @@ gpt-6.3-astra High，不接受。上轮预期 1 命中，四路 N1 共 112 条�
 缺陷 | 目标 2、要求 2、D-02 | 异步竞态·src/app | 旧代返回已排队尚未消费时换代 | IN-C1-01 B 类新增阻塞 | 7ef9f76，evidence/cycle-1/accept1-recovery.md 例 1–3、10
 
 缺陷 | 目标 2、要求 2、D-02 | 状态模型缺维度·src/app | 中间宿主未确认首帧再次换代 | IN-C1-02 B 类新增阻塞 | 7ef9f76，evidence/cycle-1/accept1-recovery.md 例 7、9
+
+- 2026-12-13 09:42:23 主 agent，gpt-6.3-astra High，用量无。c1 验收返回，不接受，IN-C1-01、02 换代反例阻塞。按验收记录派发 M-01 S1 第一次续修，预期与投入见验收记录。 子角色均为 gpt-6.3-astra High（跨层输入时序与持有），活动墙钟按相邻派发与返回时间记录。
