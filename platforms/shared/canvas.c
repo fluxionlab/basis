@@ -15,19 +15,14 @@ static int inside(CanvasRect r, double w, double h) {
 // Basis frame v3 carries an aligned locus wire v1 frame. The chart emits
 // solid rectangles and one level of translation. Reject unsupported paint,
 // transforms and records before the host gets access to the candidate.
-int canvas_decode(const BasisHost *host, const uint8_t *p, int32_t length, CanvasBatch *out) {
-    if (!host || !p || !out || !host->generation || host->generation > INT32_MAX ||
-        host->base >= INT32_MAX || length < 120 || word(p) != 0x46534142 || word(p+4) != 3 ||
-        word(p+8) != (uint32_t)length || word(p+12) != host->generation ||
-        word(p+16) != host->base+1 || word(p+20) != host->base ||
-        word(p+24) != 1 || word(p+28) != 32 || word(p+32) != CANVAS_CHART ||
-        word(p+36) != (uint32_t)length-96) return 0;
-    CanvasBatch b = {.tag = (int32_t)word(p+32), .content_width = number(p+40),
-        .content_height = number(p+48), .frame = rect(p+56), .scale = number(p+88)};
+static int surface(const uint8_t *p, uint32_t remaining, CanvasSurface *out) {
+    CanvasSurface b = {.tag = (int32_t)word(p), .content_width = number(p+8),
+        .content_height = number(p+16), .frame = rect(p+24), .scale = number(p+56)};
     if (!isfinite(b.content_width) || !isfinite(b.content_height) ||
-        !inside(b.frame, b.content_width, b.content_height) || !(b.scale > 0 && b.scale <= 64)) return 0;
-    p += 96;
-    uint32_t remaining = (uint32_t)length-96;
+        !inside(b.frame, b.content_width, b.content_height) || !(b.scale > 0 && b.scale <= 64) ||
+        !(round(b.frame.width*b.scale) >= 1 && round(b.frame.width*b.scale) <= 16384) ||
+        !(round(b.frame.height*b.scale) >= 1 && round(b.frame.height*b.scale) <= 10240)) return 0;
+    p += 64;
     if (word(p) != 0x5344434c || word(p+4) != 1 || !word(p+8) ||
         word(p+8) > CANVAS_MAX_DAMAGE || word(p+12) > CANVAS_MAX_OPS ||
         word(p+16) != remaining || word(p+20) != 0) return 0;
@@ -40,8 +35,6 @@ int canvas_decode(const BasisHost *host, const uint8_t *p, int32_t length, Canva
         p += 32;
         remaining -= 32;
     }
-    if (!host->base && (b.damage_count != 1 || b.damage[0].width != 256 ||
-                        b.damage[0].height != 160)) return 0;
     double tx = 0, ty = 0;
     int translated = 0;
     for (int i = 0; i < b.op_count; ++i) {
@@ -62,8 +55,8 @@ int canvas_decode(const BasisHost *host, const uint8_t *p, int32_t length, Canva
             tx = ty = 0;
             translated = 0;
             break;
-        case 9: { // DrawRectFill, solid opaque RGBA
-            if (size != 80 || word(p+40) != 1 || word(p+44) || number(p+72) != 1) return 0;
+        case 9: { // DrawRectFill, straight RGBA
+            if (size != 80 || word(p+40) != 1 || word(p+44)) return 0;
             CanvasRect r = rect(p+8);
             r.x += tx;
             r.y += ty;
@@ -85,4 +78,37 @@ int canvas_decode(const BasisHost *host, const uint8_t *p, int32_t length, Canva
     if (remaining || translated) return 0;
     *out = b;
     return 1;
+}
+
+// Decode the whole batch before calling the host. Neither sibling may be
+// published on a stale or malformed second record.
+int canvas_decode(const BasisHost *host, const uint8_t *p, int32_t length, CanvasBatch *out) {
+    if (!host || !p || !out || !host->generation || host->generation > INT32_MAX ||
+        host->base >= INT32_MAX || length < 120 || word(p) != 0x46534142 || word(p+4) != 3 ||
+        word(p+8) != (uint32_t)length || word(p+12) != host->generation ||
+        word(p+16) != host->base+1 || word(p+20) != host->base || word(p+28) != 32) return 0;
+    uint32_t count = word(p+24), remaining = (uint32_t)length-32;
+    if ((count != 1 && count != 2) || (!host->base && count != 2)) return 0;
+    p += 32;
+    out->count = (int)count;
+    for (uint32_t i = 0; i < count; ++i) {
+        if (remaining < 88) return 0;
+        uint32_t tag = word(p), n = word(p+4);
+        CanvasSurface *b = &out->items[i];
+        if ((tag != CANVAS_CHART && tag != CANVAS_BOARD) || (count == 2 && tag != CANVAS_CHART+i)
+            || n < 24 || n > remaining-64 || !surface(p, n, b)) return 0;
+        if (i && (b->content_width != out->items[0].content_width ||
+                  b->content_height != out->items[0].content_height ||
+                  b->scale != out->items[0].scale)) return 0;
+        const CanvasGeometry *g = &host->canvases;
+        CanvasRect old = g->frame[tag-CANVAS_CHART];
+        int resize = !host->base || b->scale != g->scale || old.x != b->frame.x ||
+            old.y != b->frame.y || old.width != b->frame.width || old.height != b->frame.height;
+        if (count == 1 && (resize || b->content_width != g->width || b->content_height != g->height)) return 0;
+        if (resize && (b->damage_count != 1 || b->damage[0].width != 256 ||
+                       b->damage[0].height != 160)) return 0;
+        p += 64+n;
+        remaining -= 64+n;
+    }
+    return remaining == 0;
 }

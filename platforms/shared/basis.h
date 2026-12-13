@@ -45,6 +45,7 @@ typedef struct BasisHost {
     EditorNavigation navigation;
     EditorOrder editors;
     EditorPicture picture;
+    CanvasGeometry canvases;
     int windowed, toolbar, rich_title;
     // Optional transport, defaults to basis_commit.
     int (*submit)(void *, const uint8_t *, int32_t);

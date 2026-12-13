@@ -89,6 +89,7 @@ class AndroidOwners {
         "CounterActivity.addOnLayoutChangeListener lambda", "CounterActivity.post lambda",
         HOST + ".setOnApplyWindowInsetsListener lambda", HOST + ".setOnApplyWindowInsetsListener null",
         HOST + ".setOnClickListener lambda", HOST + ".setOnClickListener null",
+        "Chart.setOnClickListener lambda", "Chart.setOnClickListener null",
         HOST + ".setOnTouchListener lambda", HOST + ".setOnTouchListener null",
         BAR + ".setOnClickListener input", BAR + ".setOnClickListener null",
         BAR + ".setOnTouchListener input", BAR + ".setOnTouchListener null"));

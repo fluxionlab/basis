@@ -3,7 +3,9 @@
 /// returns (width, height, baseline) in logical units.
 pub struct Memory {
   priv app : App
-  priv mut chart : Array[UInt32]?
+  priv mut chart : MemorySurface?
+  priv mut board : MemorySurface?
+  priv mut chart_scale : Double
   priv mut chart_range : Double
   priv receiver : Ref[Unit]
   priv editors : Map[Int32, MemoryEditor]
@@ -66,6 +68,8 @@ pub fn Memory::new(
     app,
     chart: None,
     chart_range: 0,
+    chart_scale: 0,
+    board: None,
     receiver: Ref(()),
     editors: {},
     offset: None,
@@ -161,6 +165,7 @@ pub fn Memory::reconnect(
 fn Memory::detach(self : Memory) -> Unit {
   self.closed = true
   self.chart = None
+  self.board = None
   self.chart_range = 0
   self.views.clear()
   self.editors.clear()
@@ -288,6 +293,7 @@ pub fn Memory::is_drained(self : Memory) -> Bool {
   self.closed &&
   self.views.is_empty() &&
   self.chart is None &&
+  self.board is None &&
   self.editors.is_empty() &&
   self.detail is None &&
   self.toolbar is None &&

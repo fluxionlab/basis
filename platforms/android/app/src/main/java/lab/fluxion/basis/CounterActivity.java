@@ -159,7 +159,8 @@ public final class CounterActivity extends Activity {
         final SparseArray<StaticLayout> pool = new SparseArray<>();
         FrameLayout column;
         Chart.Page chartPage;
-        Chart chart;
+        Chart chart, board;
+        android.widget.LinearLayout boardTools;
         EditorColumn editors;
         DocumentToolbar toolbar;
         ArticleDetail detail, drawer;
@@ -488,17 +489,50 @@ public final class CounterActivity extends Activity {
             return true;
         }
 
-        @Override boolean applyCanvas(int tag, int damageCount, double[] frame) {
+        int boardAction(int kind) {
+            if (board == null) return -1;
+            int result = chartInput(generation, Chart.BOARD, 0, kind, 0, 0);
+            if (result >= 0) {
+                if (kind == Chart.LOST) board.image = null;
+                schedule();
+            }
+            return result;
+        }
+
+        @Override boolean applyCanvas(int tag, int count, double[] frame,
+                                      int boardTag, int boardCount, double[] sheet) {
+            if (tag != Chart.CHART || boardTag != Chart.BOARD ||
+                    (frame == null) != (count == 0) || (sheet == null) != (boardCount == 0)
+                    || (frame == null && sheet == null) || (chart == null && (frame == null || sheet == null)))
+                return false;
             Chart next = chart == null ? new Chart(this, tag) : chart;
-            if (!next.present(tag, damageCount, frame)) return false;
+            Chart paper = board == null ? new Chart(this, boardTag) : board;
+            if ((frame != null && !next.accepts(tag, count, frame))
+                    || (sheet != null && !paper.accepts(boardTag, boardCount, sheet))) return false;
+            if (frame != null) next.present(count, frame);
+            if (sheet != null) paper.present(boardCount, sheet);
             if (chart == null) {
                 chartPage = new Chart.Page(screen.getContext());
                 chart = next;
-                ((FrameLayout)chartPage.getChildAt(0)).addView(chart);
+                board = paper;
+                boardTools = Chart.tools(this);
+                FrameLayout content = (FrameLayout)chartPage.getChildAt(0);
+                content.addView(chart);
+                content.addView(boardTools);
+                content.addView(board);
                 screen.addView(chartPage);
             }
+            FrameLayout.LayoutParams r = (FrameLayout.LayoutParams)board.getLayoutParams();
+            FrameLayout.LayoutParams old = (FrameLayout.LayoutParams)boardTools.getLayoutParams();
+            int t = r.topMargin - Bounds.extent(68, scale), h = Bounds.extent(48, scale);
+            if (old.width != r.width || old.height != h || old.leftMargin != r.leftMargin || old.topMargin != t) {
+                FrameLayout.LayoutParams tools = new FrameLayout.LayoutParams(r.width, h);
+                tools.leftMargin = r.leftMargin;
+                tools.topMargin = t;
+                boardTools.setLayoutParams(tools);
+            }
             View content = chartPage.getChildAt(0);
-            int height = Bounds.extent(frame[1], scale);
+            int height = Bounds.extent((frame == null ? sheet : frame)[1], scale);
             if (content.getMinimumHeight() != height) content.setMinimumHeight(height);
             commits++;
             return true;
@@ -805,6 +839,10 @@ public final class CounterActivity extends Activity {
             if (toolbar != null) toolbar.detach(this);
             toolbar = null;
             if (chart != null) {
+                Chart.detachTools(boardTools);
+                boardTools = null;
+                board.detach();
+                board = null;
                 chart.detach();
                 screen.removeView(chartPage);
                 chart = null;

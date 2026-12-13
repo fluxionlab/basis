@@ -95,7 +95,7 @@ static void feedback(void *context) {
 
 // Seven page and frame scalars, then damage rectangles (xywh), followed
 // by fills in paint order (xywh and unsigned RGBA). All values are copied.
-static int apply_canvas(void *context, const CanvasBatch *b) {
+static jdoubleArray canvas_frame(void *context, const CanvasSurface *b) {
     Scope *s = context;
     JNIEnv *env = s->env;
     if ((*env)->ExceptionCheck(env)) return 0;
@@ -116,10 +116,28 @@ static int apply_canvas(void *context, const CanvasBatch *b) {
     jdoubleArray frame = (*env)->NewDoubleArray(env, n);
     if (!frame) return 0;
     (*env)->SetDoubleArrayRegion(env, frame, 0, n, data);
+    return frame;
+}
+
+static int apply_canvas(void *context, const CanvasBatch *b) {
+    Scope *s = context;
+    JNIEnv *env = s->env;
+    // Fixed slots allow a board-only or a chart-only update without an
+    // empty display list ever reaching the sibling's presentation code.
+    jdoubleArray frames[2] = {NULL, NULL};
+    jint counts[2] = {0, 0};
     jboolean ok = 0;
-    if (!(*env)->ExceptionCheck(env))
-        ok = (*env)->CallBooleanMethod(env, s->peer, s->canvas, b->tag, b->damage_count, frame);
-    (*env)->DeleteLocalRef(env, frame);
+    for (int i = 0; i < b->count; ++i) {
+        int slot = b->items[i].tag-CANVAS_CHART;
+        counts[slot] = b->items[i].damage_count;
+        frames[slot] = canvas_frame(context, &b->items[i]);
+        if (!frames[slot] || (*env)->ExceptionCheck(env)) goto cleanup;
+    }
+    ok = (*env)->CallBooleanMethod(env, s->peer, s->canvas,
+            CANVAS_CHART, counts[0], frames[0], CANVAS_BOARD, counts[1], frames[1]);
+cleanup:
+    for (int i = 0; i < 2; ++i)
+        if (frames[i]) (*env)->DeleteLocalRef(env, frames[i]);
     return !(*env)->ExceptionCheck(env) && ok;
 }
 
@@ -269,7 +287,7 @@ static jint attach(JNIEnv *env, jobject peer, jdouble width, jdouble height, jdo
     if (scope.retire) scope.apply = (*env)->GetMethodID(env, cls, "apply", "(III[DII)Z");
     if (scope.apply) scope.editors = (*env)->GetMethodID(env, cls, "applyEditors", "(Z[D[Ljava/lang/String;IIIIIIDLjava/lang/String;)Z");
     if (scope.editors) scope.feedback = (*env)->GetMethodID(env, cls, "feedback", "()V");
-    if (scope.feedback) scope.canvas = (*env)->GetMethodID(env, cls, "applyCanvas", "(II[D)Z");
+    if (scope.feedback) scope.canvas = (*env)->GetMethodID(env, cls, "applyCanvas", "(II[DII[D)Z");
     (*env)->DeleteLocalRef(env, cls);
     if (!scope.canvas) return 0;
     Session *s = calloc(1, sizeof *s);

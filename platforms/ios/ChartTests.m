@@ -18,6 +18,9 @@
 @property(nonatomic) int calls, response, identity;
 @property(nonatomic) CanvasInput kind;
 @property(nonatomic) CanvasRect damage;
+@property(nonatomic) BOOL doubled;
+@property(nonatomic, copy) NSString *boardDamage;
+@property(nonatomic, strong) Chart *overlap;
 @end
 
 @implementation ChartReplay
@@ -27,9 +30,37 @@
     self.response = [super chartInput:kind generation:generation pointer:pointer x:x y:y];
     return self.response;
 }
+- (CGFloat)displayScale { return super.displayScale * (self.doubled ? 2 : 1); }
+- (int)boardInput:(CanvasInput)kind generation:(uint32_t)generation pointer:(int)pointer x:(double)x y:(double)y {
+    self.kind = kind;
+    self.identity = pointer;
+    self.response = [super boardInput:kind generation:generation pointer:pointer x:x y:y];
+    return self.response;
+}
 - (BOOL)applyCanvas:(const CanvasBatch *)batch {
     self.calls++;
-    self.damage = batch->damage_count == 1 ? batch->damage[0] : (CanvasRect){0};
+    for (int i = 0; i < batch->count; ++i) {
+        const CanvasSurface *item = &batch->items[i];
+        if (item->tag == CANVAS_CHART) {
+            self.damage = item->damage_count == 1 ? item->damage[0] : (CanvasRect){0};
+        } else {
+            NSMutableString *d = [NSMutableString stringWithFormat:@"%d",item->fill_count];
+            for (int j = 0; j < item->damage_count; ++j) {
+                CanvasRect r = item->damage[j];
+                [d appendFormat:@",%.0f,%.0f,%.0f,%.0f", r.x, r.y, r.width, r.height];
+            }
+            self.boardDamage = d;
+            if (!self.overlap) self.overlap = [[Chart alloc] initWithController:self tag:CANVAS_BOARD];
+            CanvasSurface split = *item;
+            if (item->damage_count == 1 && item->damage[0].width == 56) {
+                split.damage_count = 2;
+                split.damage[0] = (CanvasRect){40,48,48,48};
+                split.damage[1] = (CanvasRect){48,48,48,48};
+            }
+            if (![self.overlap stage:&split]) return NO;
+            [self.overlap publish:&split];
+        }
+    }
     return !self.refuse && [super applyCanvas:batch];
 }
 @end
@@ -152,6 +183,7 @@
         h.damage = (CanvasRect){0};
         step++;
     }
+    [h.overlap detach];
     XCTAssertTrue([h close]);
     XCTAssertFalse(h.scheduled || chart.hasBacking || chart.contacts || h.generation || h.paragraphCount);
     XCTAssertNil(h.chartPage);
@@ -162,6 +194,137 @@
     XCTAssertEqual([chart route:CANVAS_DOWN pointer:7 local:CGPointMake(64,48)], -1);
     [h.view removeFromSuperview];
     NSLog(@"ChartE1 exit %d clean=1", step);
+}
+
+- (void)checkBoard:(Chart *)board step:(int)step scale:(int)s {
+    CGImageRef image = (__bridge CGImageRef)board.layer.contents;
+    XCTAssertNotEqual(image, NULL);
+    XCTAssertEqual(CGImageGetWidth(image), 256*s);
+    XCTAssertEqual(CGImageGetHeight(image), 160*s);
+    CGColorSpaceRef space = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    NSMutableData *expected = [NSMutableData dataWithLength:256*160*s*s*4];
+    CGContextRef cold = CGBitmapContextCreate(expected.mutableBytes, 256*s, 160*s, 8, 256*s*4,
+                                             space, kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big);
+    CGColorSpaceRelease(space);
+    CGContextScaleCTM(cold, s, s);
+    if (step >= 1 && step < 10) {
+        CGContextSetRGBFillColor(cold, 128/255., 128/255., 128/255., 1);
+        CGContextFillRect(cold, CGRectMake(8, 16, 240, 128));
+    }
+    if ((step >= 2 && step < 9) || step == 12) {
+        CGContextSetRGBFillColor(cold, 1, 0, 0, 128/255.);
+        CGContextFillRect(cold, CGRectMake(step < 4 || step == 12 ? 40 : 48, 64, 48, 48));
+    }
+    if (step >= 3 && step < 8) {
+        CGContextSetRGBFillColor(cold, 0, 0, 1, 128/255.);
+        CGContextFillRect(cold, CGRectMake(step < 5 ? 64 : 176, 48, 48, 48));
+    }
+    CGContextRelease(cold);
+    NSData *actual = CFBridgingRelease(CGDataProviderCopyData(CGImageGetDataProvider(image)));
+    XCTAssertTrue([expected isEqualToData:actual], @"board full pixel comparison at %d", step);
+    const uint8_t *sample = (const uint8_t *)actual.bytes + 4*(80*s*256*s + 72*s);
+    if (step == 3 || step == 4) {
+        XCTAssertTrue(sample[2] > sample[0] && sample[0] > sample[1] && sample[3] == 255);
+    } else if (step == 10 || step == 11) {
+        XCTAssertEqual(sample[3], 0);
+    } else if (step == 12) {
+        XCTAssertEqual(sample[0], 128);
+        XCTAssertEqual(sample[3], 128);
+    }
+}
+
+- (void)testBoardJourney {
+    self.continueAfterFailure = NO;
+    UIWindow *window = awaitWindow(self);
+    ChartReplay *h = [ChartReplay new];
+    h.view.frame = window.bounds;
+    [h beginAppearanceTransition:YES animated:NO];
+    [window addSubview:h.view];
+    [h endAppearanceTransition];
+    [h.view layoutIfNeeded];
+    Chart *chart = h.chart, *board = h.board;
+    UIScrollView *page = h.chartPage;
+    UIStackView *tools = h.boardTools;
+    XCTAssertNotEqual(chart, board);
+    XCTAssertEqual(board.superview, page);
+    XCTAssertEqual(tools.superview, page);
+    XCTAssertEqual(tools.arrangedSubviews.count, 4u);
+    XCTAssertEqual(board.frame.origin.y, 304);
+    XCTAssertEqual(chart.frame.origin.x, board.frame.origin.x);
+    XCTAssertEqual(board.window, window);
+    LocationToken *token = [LocationToken new];
+    token.root = h.view;
+    int step = 0, identity = 0, s = (int)h.displayScale;
+    for (int i = 0; i < sizeof(canvas_e2)/sizeof(canvas_e2[0]); i++) {
+        const int *row = canvas_e2[i];
+        int kind = row[0], pointer = row[1], x = row[2], y = row[3];
+        if (kind == -2) {
+            h.doubled = YES;
+            [h updateViewport];
+            s *= 2;
+        } else if (kind > 0) {
+            h.response = -1;
+            if (kind == CANVAS_LOST) {
+                XCTAssertTrue([h loseBoard]);
+                XCTAssertFalse(board.hasBacking);
+                XCTAssertTrue(chart.hasBacking);
+            } else if (kind >= CANVAS_GREY) {
+                UIButton *tool = (UIButton *)tools.arrangedSubviews[kind-CANVAS_GREY];
+                XCTAssertEqual([h.view hitTest:[tools convertPoint:tool.center toView:h.view] withEvent:nil], tool);
+                [tool sendActionsForControlEvents:UIControlEventTouchUpInside];
+            } else {
+                token.point = [board convertPoint:CGPointMake(x,y) toView:h.view];
+                XCTAssertEqual([h.view hitTest:token.point withEvent:nil], board);
+                NSSet *press = [NSSet setWithObject:token];
+                if (kind == CANVAS_DOWN) { [board touchesBegan:press withEvent:nil]; identity = h.identity; }
+                else if (kind == CANVAS_MOVE) [board touchesMoved:press withEvent:nil];
+                else if (kind == CANVAS_UP) [board touchesEnded:press withEvent:nil];
+                else XCTFail(@"unknown board input");
+                XCTAssertEqual(identity, h.identity);
+            }
+            XCTAssertEqual(h.kind, kind);
+            XCTAssertEqual(h.response, kind <= 2 ? 7 : 1);
+            XCTAssertEqual(page.scrollEnabled, kind > 2);
+            NSLog(@"ChartE2 input %d %d %d %d %d %d %d %d",step,pointer,kind,x,y,h.response,
+                  [h stat:CANVAS_POINTERS],[h stat:CANVAS_CAPTURES]);
+        }
+        if (!row[4]) continue;
+        if (step) XCTAssertTrue([h flush]);
+        [h.view layoutIfNeeded];
+        XCTAssertEqual(chart, h.chart);
+        XCTAssertEqual(board, h.board);
+        XCTAssertTrue(board.hasBacking && chart.hasBacking);
+        XCTAssertEqual(board.contacts, 0u);
+        XCTAssertEqual(chart.contacts, 0u);
+        XCTAssertEqual(h.paragraphCount, 0u);
+        [self checkImage:chart value:80 scale:s];
+        [self checkBoard:board step:step scale:s];
+        [self checkBoard:h.overlap step:step scale:s];
+        NSMutableArray *stats = [NSMutableArray array];
+        for (int f = 0; f < CANVAS_STAT_COUNT; f++) [stats addObject:@([h stat:f])];
+        NSLog(@"ChartE2 frame %d %d %lu %ld %@ %d %lu %lu %lu %lu %@",
+              step,h.calls,(unsigned long)h.commits,(long)h.measured,[stats componentsJoinedByString:@","],
+              256*160*s*s,(unsigned long)chart.presentations,(unsigned long)board.presentations,
+              (unsigned long)(chart.measures+board.measures),(unsigned long)(chart.layouts+board.layouts),
+              h.boardDamage ?: @"-");
+        h.calls = 0;
+        h.boardDamage = nil;
+        step++;
+    }
+    [h.overlap detach];
+    XCTAssertTrue([h close]);
+    XCTAssertFalse(h.scheduled || board.hasBacking || chart.hasBacking || h.generation || h.paragraphCount);
+    XCTAssertNil(h.board);
+    XCTAssertNil(h.boardTools);
+    XCTAssertNil(h.chart);
+    XCTAssertNil(h.chartPage);
+    XCTAssertNil(chart.layer.contents);
+    XCTAssertNil(board.layer.contents);
+    XCTAssertNil(board.superview);
+    XCTAssertNil(tools.superview);
+    XCTAssertEqual([board route:CANVAS_DOWN pointer:7 local:CGPointMake(56,64)], -1);
+    [h.view removeFromSuperview];
+    NSLog(@"ChartE2 exit %d clean=1",step);
 }
 @end
 #endif

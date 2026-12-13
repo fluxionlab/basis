@@ -7,6 +7,7 @@ let chart_viewport : @locus.Rect = @locus.Rect::new(0, 0, 256, 160)
 
 ///|
 priv struct Chart {
+  board : Board
   scene : @locus.SceneGraph
   router : @locus.PointerRouter
   marker : @locus.SceneNodeId
@@ -34,11 +35,12 @@ fn chart_box(color : UInt32, pass~ : Bool = false) -> @locus.NodeVisual {
 }
 
 ///|
-/// A scrollable native column with a chart in a 256 × 160 local coordinate space.
+/// A scrollable native column with independent 256 × 160 chart and board surfaces.
 pub fn canvas(rt : @delta.Runtime) -> Column {
   let page = column()
   let scene = @locus.scene_graph(rt)
   page.chart = Some({
+    board: Board::new(rt),
     scene,
     router: @locus.pointer_router(rt),
     marker: scene.create_node(
@@ -76,7 +78,7 @@ fn canvas_styles(
   let chart_width = chart_viewport.width().max(pixel).min(width)
   let chart_height = chart_viewport.height().max(pixel)
   let margin = 48.0
-  let page_height = (height + 64).max(640).max(chart_height + 2 * margin)
+  let page_height = (height + 64).max(640).max(2 * chart_height + 4 * margin)
   let content = @layout.flex_column()
     .with_size(@layout.px(width), @layout.px(page_height))
     .with_align_items(Center)
@@ -98,7 +100,17 @@ fn Chart::attach(self : Chart, app : App) -> Bool {
     user_tag=CHART_TAG.to_uint64(),
     owner~,
   )
-  app.nodes = [content, chart]
+  let board = app.tree.create_node(
+    style=inner,
+    user_tag=BOARD_TAG.to_uint64(),
+    owner~,
+  )
+  app.nodes = [content, chart, board]
+  for node in self.board.nodes {
+    guard self.board.scene.append_child(self.board.scene.root(), node) else {
+      return false
+    }
+  }
   let scene = self.scene
   let backdrop = scene.create_node(
     visual=chart_box(0xEAF1FAFFU),
@@ -108,7 +120,7 @@ fn Chart::attach(self : Chart, app : App) -> Bool {
     visual=chart_box(0x93ABC9FFU, pass=true),
     rect=@locus.Rect::new(62, 8, 4, 144),
   )
-  guard app.tree.set_children(content, [chart]) &&
+  guard app.tree.set_children(content, [chart, board]) &&
     scene.append_child(scene.root(), backdrop) &&
     scene.append_child(scene.root(), track) &&
     scene.append_child(scene.root(), self.marker) else {
@@ -151,12 +163,14 @@ fn Chart::resize(
   }
   self.retry = true
   app.tree.set_style(app.nodes[0], outer) &&
-  app.tree.set_style(app.nodes[1], inner)
+  app.tree.set_style(app.nodes[1], inner) &&
+  app.tree.set_style(app.nodes[2], inner)
 }
 
 ///|
 /// Synchronous response bits: consumed, captured, prevent parent interception.
-/// -1 means rejected. Coordinates are chart-local logical units in reference space.
+/// -1 means rejected. Use local logical units in reference space for touch
+/// kinds 1–4. Board actions 5–9 take zero pointer and coordinates.
 pub fn App::canvas_input(
   self : App,
   generation : Int32,
@@ -171,12 +185,24 @@ pub fn App::canvas_input(
     self.generation == generation &&
     self.sequence < 2147483647 &&
     self.base > 0 &&
-    tag == CHART_TAG &&
+    (tag == CHART_TAG || tag == BOARD_TAG) &&
     pointer >= 0 &&
     x.is_finite() &&
     y.is_finite() &&
     self.component.chart is Some(chart) else {
     return -1
+  }
+  let board = chart.board
+  if kind >= 5 {
+    guard tag == BOARD_TAG &&
+      pointer == 0 &&
+      x == 0 &&
+      y == 0 &&
+      board.action(kind) else {
+      return -1
+    }
+    self.sequence += 1
+    return 1
   }
   let event : @locus.PointerEventKind = match kind {
     1 => Down
@@ -185,9 +211,20 @@ pub fn App::canvas_input(
     4 => Cancel
     _ => return -1
   }
-  guard (event == Down) != chart.pointers.contains(pointer) else { return -1 }
+  let pointers = if tag == CHART_TAG { chart.pointers } else { board.pointers }
+  guard (event == Down) != pointers.contains(pointer) else { return -1 }
   self.sequence += 1
-  chart.route(pointer, event, @locus.Vec2::new(x, y))
+  let pos = @locus.Vec2::new(x, y)
+  let result = if tag == CHART_TAG {
+    chart.route(pointer, event, pos)
+  } else {
+    board.route(pointer, event, pos)
+  }
+  if chart.stat(19) > 0 {
+    result | 4
+  } else {
+    result
+  }
 }
 
 ///|
@@ -223,12 +260,12 @@ fn Chart::route(
     _ => ()
   }
   (if consumed { 1 } else { 0 }) |
-  (if router.captured_node(id) is Some(_) { 2 } else { 0 }) |
-  (if router.diagnostics().active_captures > 0 { 4 } else { 0 })
+  (if router.captured_node(id) is Some(_) { 2 } else { 0 })
 }
 
 ///|
 fn Chart::cancel_all(self : Chart) -> Bool {
+  guard self.board.cancel_all() else { return false }
   for id in self.pointers.keys().to_array() {
     guard self.route(id, Cancel, self.pointers[id]) >= 0 else { return false }
   }
@@ -239,10 +276,12 @@ fn Chart::cancel_all(self : Chart) -> Bool {
 ///|
 fn Chart::dispose(self : Chart) -> Bool {
   let empty = self.cancel_all()
+  let clean = self.board.dispose()
   self.router.dispose()
   self.scene.dispose()
   let retired = self.scene.drain_retired_shaped_texts()
   empty &&
+  clean &&
   retired.is_empty() &&
   self.router.diagnostics().is_strictly_clean() &&
   self.scene.diagnostics().is_strictly_clean()
@@ -251,15 +290,27 @@ fn Chart::dispose(self : Chart) -> Bool {
 ///|
 fn Chart::stat(self : Chart, field : Int32) -> Int32 {
   match field {
-    17 => self.calls
-    18 => self.router.diagnostics().active_pointers
-    19 => self.router.diagnostics().active_captures
-    20 => self.router.diagnostics().active_listeners
-    21 => self.scene.diagnostics().active_nodes
-    22 => self.scene.diagnostics().pending_retired_shaped_texts
+    17 => self.calls + self.board.calls
+    18 =>
+      self.router.diagnostics().active_pointers +
+      self.board.router.diagnostics().active_pointers
+    19 =>
+      self.router.diagnostics().active_captures +
+      self.board.router.diagnostics().active_captures
+    20 =>
+      self.router.diagnostics().active_listeners +
+      self.board.router.diagnostics().active_listeners
+    21 =>
+      self.scene.diagnostics().active_nodes +
+      self.board.scene.diagnostics().active_nodes
+    22 =>
+      self.scene.diagnostics().pending_retired_shaped_texts +
+      self.board.scene.diagnostics().pending_retired_shaped_texts
     23 => self.value.to_int()
     24..<=27 => self.deliveries[field - 24]
-    28 => self.scene.diagnostics().active_shaped_texts
+    28 =>
+      self.scene.diagnostics().active_shaped_texts +
+      self.board.scene.diagnostics().active_shaped_texts
     29 => self.deliveries[4]
     30 => self.deliveries[5]
     _ => -1
@@ -293,6 +344,8 @@ fn Chart::flush(
         self.content = frame.rect()
       } else if user_tag == CHART_TAG.to_uint64() && node_id == app.nodes[1] {
         self.frame = frame.rect()
+      } else if user_tag == BOARD_TAG.to_uint64() && node_id == app.nodes[2] {
+        self.board.frame = frame.rect()
       } else {
         return false
       }
@@ -306,42 +359,59 @@ fn Chart::flush(
     self.scene.set_rect(self.marker, marker_box(self.value)) else {
     return false
   }
+  let board = self.board
+  let rollback = board.stage()
   let previous_base = app.base
-  defer (if app.base == previous_base && shown != marker_box(self.value) {
+  let full = app.base == 0 || app.dirty || self.retry
+  let mut pending = true
+  defer (if pending && app.base == previous_base {
     ignore(self.scene.set_rect(self.marker, shown))
+    rollback()
     self.retry = true
   })
-  let full = app.base == 0 || app.dirty || self.retry
-  if full {
-    self.scene.mark_full_viewport_dirty()
-  }
-  let wire = if structured {
-    let frame = @locus.render_frame(self.scene, viewport=chart_viewport)
-    if frame.is_noop() {
-      return !full
+  let updates : Array[(Int32, @layout.Rect, Bytes)] = []
+  for
+    (tag, scene, encoder, rect) in [
+      (CHART_TAG, self.scene, self.encoder, self.frame),
+      (BOARD_TAG, board.scene, board.encoder, board.frame),
+    ] {
+    let repaint = full || (tag == BOARD_TAG && board.lost)
+    if repaint {
+      scene.mark_full_viewport_dirty()
     }
-    let data = self.encoder.encode(frame)
-    guard @locus.decode_frame(data) == Ok(frame) else { return false }
-    data
-  } else {
-    let data = @locus.render_frame_wire(
-      self.scene,
-      viewport=chart_viewport,
-      encoder=self.encoder,
-    )
-    // The encoder writes damage_count and command_count at offsets 8 and 12.
-    if word(data, 8) == 0 && word(data, 12) == 0 {
-      return !full
+    let wire = if structured {
+      let frame = @locus.render_frame(scene, viewport=chart_viewport)
+      if frame.is_noop() {
+        guard !repaint else { return false }
+        continue
+      }
+      let data = encoder.encode(frame)
+      guard @locus.decode_frame(data) == Ok(frame) else { return false }
+      data
+    } else {
+      let data = @locus.render_frame_wire(
+        scene,
+        viewport=chart_viewport,
+        encoder~,
+      )
+      if word(data, 8) == 0 && word(data, 12) == 0 {
+        guard !repaint else { return false }
+        continue
+      }
+      data
     }
-    data
+    updates.push((tag, rect, wire))
   }
+  pending = !updates.is_empty()
+  guard pending else { return true }
   app.dirty = false
-  let bytes = self.packet(app, wire)
-  counts.commands += 1
+  let bytes = self.packet(app, updates)
+  counts.commands += updates.length()
   counts.bytes += bytes.length()
-  self.retry = !app.submit_frame(bytes, submit, copied)
-  guard !self.retry else { return false }
-  for i, box in [self.content, self.frame] {
+  guard app.submit_frame(bytes, submit, copied) else { return false }
+  self.retry = false
+  board.lost = false
+  for i, box in [self.content, self.frame, board.frame] {
     if app.boxes[i + 1] != Some(box) {
       app.boxes[i + 1] = Some(box)
       counts.boxes += 1
@@ -352,28 +422,39 @@ fn Chart::flush(
 }
 
 ///|
-/// Frame v3. The 32-byte Basis header is followed by one 64-byte canvas
-/// envelope and the unmodified, naturally aligned locus display list.
-fn Chart::packet(self : Chart, app : App, wire : Bytes) -> Bytes {
+/// Frame v3. One batch header, followed by changed canvases in layout order.
+/// Each 64-byte envelope prefixes one complete, aligned locus display list.
+fn Chart::packet(
+  self : Chart,
+  app : App,
+  updates : Array[(Int32, @layout.Rect, Bytes)],
+) -> Bytes {
   let out = @buffer.Buffer()
+  let mut size = 32
+  for (_, _, wire) in updates {
+    size += 64 + wire.length()
+  }
   let _ = out
     ..write_int_le(0x46534142)
     ..write_int_le(3)
-    ..write_int_le(96 + wire.length())
+    ..write_int_le(size)
     ..write_int_le(app.generation)
     ..write_int_le(app.base + 1)
     ..write_int_le(app.base)
-    ..write_int_le(1)
+    ..write_int_le(updates.length())
     ..write_int_le(32)
-    ..write_int_le(CHART_TAG)
-    ..write_int_le(wire.length())
-    ..write_double_le(self.content.width())
-    ..write_double_le(self.content.height())
-    ..write_double_le(self.frame.x())
-    ..write_double_le(self.frame.y())
-    ..write_double_le(self.frame.width())
-    ..write_double_le(self.frame.height())
-    ..write_double_le(app.scale)
-    ..write_bytesview(wire)
+  for (tag, rect, wire) in updates {
+    let _ = out
+      ..write_int_le(tag)
+      ..write_int_le(wire.length())
+      ..write_double_le(self.content.width())
+      ..write_double_le(self.content.height())
+      ..write_double_le(rect.x())
+      ..write_double_le(rect.y())
+      ..write_double_le(rect.width())
+      ..write_double_le(rect.height())
+      ..write_double_le(app.scale)
+      ..write_bytesview(wire)
+  }
   out.to_bytes()
 }

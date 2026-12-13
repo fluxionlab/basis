@@ -10,8 +10,9 @@ typedef struct {
     BasisHost host;
     int step, reject, calls, offset, measured;
     CanvasRect view;
-    uint32_t *pixels;
-    uint8_t initial[520];
+    uint32_t *pixels, *board;
+    int e2, scale, presentations, charts;
+    uint8_t initial[640];
 } Screen;
 
 static BasisShape measure(void *ctx, const uint16_t *text, int32_t length, double size) {
@@ -29,24 +30,60 @@ static int contains(CanvasRect r, double x, double y) {
     return x >= r.x && y >= r.y && x < r.x+r.width && y < r.y+r.height;
 }
 
-static int apply(void *ctx, const CanvasBatch *b) {
-    Screen *s = ctx;
-    if (s->reject) return 0;
-    assert(b->content_height == 640 && b->content_width == 320);
-    assert(b->tag == CANVAS_CHART && b->scale == 1);
-    s->view = b->frame;
-    if (!s->pixels) s->pixels = calloc(256*160, sizeof *s->pixels);
-    assert(s->pixels);
-    for (int y = 0; y < 160; ++y) for (int x = 0; x < 256; ++x) {
+static uint32_t over(uint32_t src, uint32_t dst) {
+    uint32_t a = src & 255, out = a + ((dst & 255) * (255-a) + 127)/255;
+    for (int k = 8; k <= 24; k += 8)
+        out |= ((((src >> k) & 255)*a + ((dst >> k) & 255)*(255-a) + 127)/255) << k;
+    return out;
+}
+
+static void paint(const CanvasSurface *b, uint32_t *pixels, int scale) {
+    for (int y = 0; y < 160*scale; ++y) for (int x = 0; x < 256*scale; ++x) {
         int dirty = 0;
         for (int d = 0; d < b->damage_count; ++d)
-            dirty |= contains(b->damage[d], x+.5, y+.5);
+            dirty |= contains(b->damage[d], (x+.5)/scale, (y+.5)/scale);
         if (!dirty) continue;
-        uint32_t *pixel = s->pixels + 256*y+x;
+        uint32_t *pixel = pixels + 256*scale*y+x;
         *pixel = 0;
         for (int f = 0; f < b->fill_count; ++f)
-            if (contains(b->fills[f].rect, x+.5, y+.5)) *pixel = b->fills[f].rgba;
+            if (contains(b->fills[f].rect, (x+.5)/scale, (y+.5)/scale))
+                *pixel = over(b->fills[f].rgba,*pixel);
     }
+}
+
+static int apply(void *ctx, const CanvasBatch *batch) {
+    Screen *s = ctx;
+    if (s->reject) return 0;
+    int scale = s->e2 && s->step >= 6 ? 2 : 1;
+    size_t n = 256*160*scale*scale;
+    for (int i = 0; i < batch->count; ++i) {
+        const CanvasSurface *b = &batch->items[i];
+        int board = b->tag == CANVAS_BOARD;
+        assert(b->content_height == 640 && b->content_width == 320 && b->scale == scale);
+        assert(b->frame.y == (board ? 304 : 48) && b->frame.x == 32);
+        uint32_t **image = board ? &s->board : &s->pixels;
+        if (!*image || s->scale != scale) {
+            free(*image);
+            *image = calloc(n, sizeof **image);
+            assert(*image && b->damage_count == 1 && b->damage[0].width == 256);
+        }
+        if (board) ++s->presentations;
+        else { ++s->charts; s->view = b->frame; }
+        if (board && s->e2 && s->step == 4) {
+            CanvasSurface split = *b;
+            split.damage_count = 2;
+            split.damage[0] = (CanvasRect){40,48,48,48};
+            split.damage[1] = (CanvasRect){48,48,48,48};
+            uint32_t *copy = malloc(n * sizeof *copy);
+            assert(copy);
+            memcpy(copy, *image, n * sizeof *copy);
+            paint(&split, copy, scale);
+            paint(b, *image, scale);
+            assert(!memcmp(copy, *image, n * sizeof *copy));
+            free(copy);
+        } else paint(b, *image, scale);
+    }
+    s->scale = scale;
     return 1;
 }
 
@@ -57,8 +94,11 @@ static int submit(void *ctx, const uint8_t *bytes, int32_t length) {
         assert(length == sizeof s->initial);
         memcpy(s->initial, bytes, sizeof s->initial);
     }
-    printf("CanvasE1 packet %d ", s->step);
-    for (int i = 0; i < length; i += 4) printf("%s%d", i ? "," : "", (int32_t)word(bytes+i));
+    printf("CanvasE%d packet %d ", s->e2 ? 2 : 1, s->step);
+    // Each process may already have opened another host. Normalize only
+    // its independently verified generation before comparing transcripts.
+    assert(word(bytes+12) == s->host.generation);
+    for (int i = 0; i < length; i += 4) printf("%s%d", i ? "," : "", i == 12 ? 1 : (int32_t)word(bytes+i));
     puts("");
     return basis_commit(ctx, bytes, length);
 }
@@ -80,7 +120,7 @@ static int verify(const Screen *s) {
 static void invalid(Screen *s) {
     CanvasBatch out;
     BasisHost baseline = {.generation = 1};
-    uint8_t packet[520];
+    uint8_t packet[640];
     int faults = 0, rejected = 0;
     assert(canvas_decode(&baseline, s->initial, sizeof packet, &out));
     for (size_t i = 0; i < sizeof canvas_faults / sizeof *canvas_faults; ++i) {
@@ -98,8 +138,9 @@ static void invalid(Screen *s) {
     }
     // A complete, balanced PushClipRect / PopClip list, with no trailing data.
     memcpy(packet, s->initial, 152);
-    packet[8] = 200;
-    packet[9] = 0;
+    memcpy(packet+200, s->initial+520, 120);
+    packet[8] = 64;
+    packet[9] = 1;
     packet[36] = packet[112] = 104;
     packet[37] = packet[113] = 0;
     packet[108] = 2;
@@ -109,7 +150,7 @@ static void invalid(Screen *s) {
     memcpy(packet+160, packet+120, 32);
     packet[192] = 6;
     packet[196] = 8;
-    assert(!canvas_decode(&baseline, packet, 200, &out));
+    assert(!canvas_decode(&baseline, packet, 320, &out));
     baseline.base = 1;
     assert(!canvas_decode(&baseline, s->initial, sizeof packet, &out));
 
@@ -125,7 +166,12 @@ static void invalid(Screen *s) {
         canvas_input(h, g, CANVAS_CHART, 7, CANVAS_DOWN, NAN, 80),
         canvas_input(h, g, CANVAS_CHART, 7, CANVAS_MOVE, 64, 80),
         canvas_input(h, g, CANVAS_CHART, 7, CANVAS_UP, 64, 80),
-        canvas_input(h, g, CANVAS_CHART, 7, CANVAS_CANCEL, 64, 80)
+        canvas_input(h, g, CANVAS_CHART, 7, CANVAS_CANCEL, 64, 80),
+        canvas_input(h, g, CANVAS_BOARD, 0, (CanvasInput)10, 0, 0),
+        canvas_input(h, g, CANVAS_BOARD, 1, CANVAS_RED, 0, 0),
+        canvas_input(h, g, CANVAS_BOARD, 0, CANVAS_LOST, 0, 1),
+        canvas_input(h, g, CANVAS_BOARD, 7, CANVAS_UP, 0, 1),
+        canvas_input(h, g, CANVAS_CHART, 0, CANVAS_GREY, 0, 0)
     };
     size_t count = sizeof bad / sizeof *bad;
     for (size_t i = 0; i < count; ++i) assert(bad[i] == -1);
@@ -133,8 +179,8 @@ static void invalid(Screen *s) {
     assert(canvas_input(h, g, CANVAS_CHART, 7, CANVAS_DOWN, 64, 80) == 7);
     assert(canvas_input(h, g, CANVAS_CHART, 7, CANVAS_DOWN, 64, 80) == -1);
     assert(basis_close(h));
-    free(s->pixels);
-    s->pixels = NULL;
+    free(s->pixels); free(s->board);
+    s->pixels = s->board = NULL;
     printf("CanvasE1 invalid %d %d %zu clip=1 replay=1 duplicate=1\n", faults, rejected, count);
 }
 
@@ -142,9 +188,13 @@ static int touch(BasisHost *h, CanvasInput kind, int y) {
     return canvas_input(h, h->generation, CANVAS_CHART, 7, kind, 64, y);
 }
 
-static int positive(void *ctx, const CanvasBatch *b) {
+static int positive(void *ctx, const CanvasBatch *batch) {
     (void)ctx;
-    return b->frame.width * b->scale >= .999999 && b->frame.height * b->scale >= .999999;
+    for (int i = 0; i < batch->count; ++i) {
+        const CanvasSurface *b = &batch->items[i];
+        if (b->frame.width * b->scale < .999999 || b->frame.height * b->scale < .999999) return 0;
+    }
+    return 1;
 }
 
 static void boundaries(void) {
@@ -175,7 +225,7 @@ static void boundaries(void) {
                 assert(touch(h, (CanvasInput)end, y) == ink);
                 printf("ChartBounds hit %d %d %d %u %d %u\n", state, end, y, base, flags, h->base);
                 assert(basis_close(h));
-                free(s.pixels);
+                free(s.pixels); free(s.board);
             }
         }
     }
@@ -206,6 +256,58 @@ static void boundaries(void) {
             if (accepted || mode) assert(basis_close(h));
         }
     }
+}
+
+static void verify_pair(const Screen *s) {
+    int k = s->step, scale = s->scale;
+    int red = k >= 4 && k < 9 ? 48 : 40, blue = k >= 5 ? 176 : 64;
+    for (int i = 0; i < 256*160*scale*scale; ++i) {
+        int x = i/scale%256, y = i/(256*scale*scale);
+        uint32_t chart = 0xeaf1faff, board = 0;
+        if (x >= 62 && x < 66 && y >= 8 && y < 152) chart = 0x93abc9ff;
+        if (x >= 52 && x < 76 && y >= 68 && y < 92) chart = 0x1768eaff;
+        if (k >= 1 && k <= 9 && x >= 8 && x < 248 && y >= 16 && y < 144) board = 0x808080ff;
+        if (x >= red && x < red+48 && y >= 48 && y < 96) {
+            if (k >= 2 && k <= 8) board = 0xc04040ff;
+            if (k == 12) board = 0x80000080;
+        }
+        if (k >= 3 && k <= 7 && x >= blue && x < blue+48 && y >= 64 && y < 112)
+            board = board == 0xc04040ff ? 0x6020a0ff : 0x4040c0ff;
+        assert(s->board[i] == board && s->pixels[i] == chart);
+    }
+}
+
+static void board_journey(void) {
+    Screen s = {.host = {.context = &s, .measure = measure, .release = release,
+                         .submit = submit, .apply_canvas = apply}, .e2 = 1};
+    BasisHost *h = &s.host;
+    assert(basis_open(h, 320, 480, 1));
+    int32_t instance = h->instance;
+    for (size_t i = 0; i < sizeof canvas_e2 / sizeof *canvas_e2; ++i) {
+        const int *row = canvas_e2[i];
+        int kind = row[0], id = row[1], x = row[2], y = row[3];
+        if (kind == -2) assert(basis_viewport(h, 320, 480, 2));
+        else if (kind > 0) {
+            if (kind == CANVAS_LOST) { free(s.board); s.board = NULL; }
+            int flags = canvas_input(h,h->generation,CANVAS_BOARD,id,(CanvasInput)kind,x,y);
+            printf("CanvasE2 input %d %d %d %d %d %d %d %d\n",s.step,id,kind,x,y,flags,
+                   basis_stat(instance,CANVAS_POINTERS),basis_stat(instance,CANVAS_CAPTURES));
+            assert(flags == (kind <= CANVAS_MOVE ? 7 : 1));
+        }
+        if (!row[4]) continue;
+        s.calls = 0;
+        assert(basis_tick(h) && s.scale == (s.step < 6 ? 1 : 2));
+        assert(s.presentations == (int)h->base && s.charts == (s.step < 6 ? 1 : 2));
+        verify_pair(&s);
+        printf("CanvasE2 frame %d %d %u %d ",s.step++,s.calls,h->base,s.measured);
+        for (int j = 0; j < CANVAS_STAT_COUNT; ++j)
+            printf("%s%d",j ? "," : "",basis_stat(instance,j));
+        printf(" %d\n",256*160*s.scale*s.scale);
+    }
+    assert(basis_close(h));
+    free(s.pixels); free(s.board);
+    assert(!h->generation && basis_stat(instance,CANVAS_NODES) == -1);
+    printf("CanvasE2 exit %d clean=1\n",s.step);
 }
 
 int main(int argc, char **argv) {
@@ -241,11 +343,12 @@ int main(int argc, char **argv) {
         puts("");
     }
     assert(basis_close(h));
-    free(s.pixels);
-    s.pixels = NULL;
+    free(s.pixels); free(s.board);
+    s.pixels = s.board = NULL;
     assert(!h->generation && basis_stat(instance, CANVAS_NODES) == -1);
     assert(canvas_input(h, 1, CANVAS_CHART, 7, CANVAS_DOWN, 64, 48) == -1);
     printf("CanvasE1 exit %d clean=1\n", s.step);
     invalid(&s);
+    board_journey();
     return 0;
 }

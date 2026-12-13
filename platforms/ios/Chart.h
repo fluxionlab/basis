@@ -7,8 +7,10 @@ __attribute__((visibility("default")))
 @interface Chart : UIView
 @property(nonatomic, readonly) NSUInteger layouts, measures, presentations, contacts;
 @property(nonatomic, readonly) BOOL hasBacking;
-- (instancetype)initWithController:(CounterController *)controller;
-- (BOOL)present:(const CanvasBatch *)batch;
+- (instancetype)initWithController:(CounterController *)controller tag:(int)tag;
+- (BOOL)stage:(const CanvasSurface *)batch;
+- (void)publish:(const CanvasSurface *)batch;
+- (void)discardBacking;
 - (int)route:(CanvasInput)kind pointer:(int)pointer local:(CGPoint)point;
 - (void)detach;
 @end

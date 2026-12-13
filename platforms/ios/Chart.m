@@ -4,24 +4,40 @@
     __weak CounterController *_controller;
     uint32_t _generation;
     CGContextRef _pixels;
+    CGImageRef _staged;
+    int _tag;
     NSMapTable<UITouch *, NSNumber *> *_contactsByTouch;
     int _nextPointer;
 }
 
-- (instancetype)initWithController:(CounterController *)controller {
+- (instancetype)initWithController:(CounterController *)controller tag:(int)tag {
     if ((self = [super initWithFrame:CGRectZero])) {
         _controller = controller;
+        _tag = tag;
         _generation = controller.generation;
         _contactsByTouch = NSMapTable.weakToStrongObjectsMapTable;
         self.multipleTouchEnabled = YES;
         self.isAccessibilityElement = YES;
-        self.accessibilityIdentifier = @"chart";
-        self.accessibilityLabel = @"图表";
+        self.accessibilityIdentifier = tag == CANVAS_CHART ? @"chart" : @"board";
+        self.accessibilityLabel = tag == CANVAS_CHART ? @"图表" : @"白板";
+        if (tag == CANVAS_BOARD) {
+            self.layer.borderWidth = 1;
+            self.layer.borderColor = UIColor.separatorColor.CGColor;
+        }
     }
     return self;
 }
 
-- (void)dealloc { if (_pixels) CGContextRelease(_pixels); }
+- (void)dealloc {
+    if (_pixels) CGContextRelease(_pixels);
+    if (_staged) CGImageRelease(_staged);
+}
+- (void)discardBacking {
+    if (_pixels) CGContextRelease(_pixels);
+    if (_staged) CGImageRelease(_staged);
+    _pixels = NULL;
+    _staged = NULL;
+}
 - (BOOL)hasBacking { return _pixels != NULL; }
 - (NSUInteger)contacts { return _contactsByTouch.count; }
 - (void)layoutSubviews { [super layoutSubviews]; _layouts++; }
@@ -35,7 +51,8 @@ static CGRect physical(CanvasRect r, double sx, double sy) {
     return CGRectMake(x, y, round((r.x + r.width) * sx) - x, round((r.y + r.height) * sy) - y);
 }
 
-- (BOOL)present:(const CanvasBatch *)b {
+- (BOOL)stage:(const CanvasSurface *)b {
+    if (b->tag != _tag || _staged) return NO;
     CanvasRect r = b->frame;
     CGRect box = physical(r, b->scale, b->scale);
     if (box.size.width < 1 || box.size.height < 1 || box.size.width > 16384 || box.size.height > 10240)
@@ -69,21 +86,29 @@ static CGRect physical(CanvasRect r, double sx, double sy) {
         CGContextFillRect(_pixels, physical(fill.rect, sx, sy));
     }
     CGContextRestoreGState(_pixels);
-    CGImageRef image = CGBitmapContextCreateImage(_pixels);
-    if (!image) return NO;
+    _staged = CGBitmapContextCreateImage(_pixels);
+    return _staged != NULL;
+}
+
+- (void)publish:(const CanvasSurface *)b {
+    CanvasRect r = b->frame;
     CGRect frame = CGRectMake(r.x, r.y, r.width, r.height);
     if (!CGRectEqualToRect(frame, self.frame)) self.frame = frame;
     self.layer.contentsScale = b->scale;
-    self.layer.contents = (__bridge id)image;
-    CGImageRelease(image);
+    self.layer.contents = (__bridge id)_staged;
+    CGImageRelease(_staged);
+    _staged = NULL;
     _presentations++;
-    return YES;
 }
 
 - (int)route:(CanvasInput)kind pointer:(int)pointer local:(CGPoint)point {
     CounterController *owner = _controller;
-    if (!owner || !_pixels) return -1;
-    int flags = [owner chartInput:kind generation:_generation pointer:pointer
+    if (!owner || !self.layer.contents) return -1;
+    int flags = _tag == CANVAS_BOARD ?
+        [owner boardInput:kind generation:_generation pointer:pointer
+                        x:point.x * 256 / self.bounds.size.width
+                        y:point.y * 160 / self.bounds.size.height] :
+        [owner chartInput:kind generation:_generation pointer:pointer
                                x:point.x * 256 / self.bounds.size.width
                                y:point.y * 160 / self.bounds.size.height];
     if (flags >= 0) {
@@ -120,7 +145,6 @@ static CGRect physical(CanvasRect r, double sx, double sy) {
     ((UIScrollView *)self.superview).scrollEnabled = YES;
     [self removeFromSuperview];
     self.layer.contents = nil;
-    if (_pixels) CGContextRelease(_pixels);
-    _pixels = NULL;
+    [self discardBacking];
 }
 @end

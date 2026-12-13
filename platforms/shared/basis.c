@@ -120,6 +120,14 @@ int basis_commit(void *context, const uint8_t *bytes, int32_t length) {
         if (!canvas_decode(running, bytes, length, &batch)) return 0;
         submitted = 1;
         if (!running->apply_canvas(context, &batch)) return 0;
+        for (int i = 0; i < batch.count; ++i) {
+            const CanvasSurface *surface = &batch.items[i];
+            CanvasGeometry *g = &running->canvases;
+            g->width = surface->content_width;
+            g->height = surface->content_height;
+            g->scale = surface->scale;
+            g->frame[surface->tag - CANVAS_CHART] = surface->frame;
+        }
         running->base++;
         published = 1;
         return 1;
@@ -174,6 +182,7 @@ static int available(BasisHost *host) {
 
 static void reset_topology(BasisHost *host) {
     host->editors = (EditorOrder){0};
+    host->canvases = (CanvasGeometry){0};
     host->picture = (EditorPicture){0};
     host->navigation = (EditorNavigation){0};
     host->windowed = host->toolbar = host->rich_title = 0;
@@ -448,6 +457,7 @@ int basis_close(BasisHost *host) {
     *lookup(host) = host->next;
     host->next = NULL;
     host->editors = (EditorOrder){0};
+    host->canvases = (CanvasGeometry){0};
     host->picture = (EditorPicture){0};
     host->navigation = (EditorNavigation){0};
     host->windowed = host->toolbar = host->rich_title = 0;

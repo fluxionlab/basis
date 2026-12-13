@@ -973,21 +973,73 @@ static int applyCanvas(void *context, const CanvasBatch *batch) {
 }
 
 - (BOOL)applyCanvas:(const CanvasBatch *)batch {
-    Chart *chart = _chart ?: [[Chart alloc] initWithController:self];
-    if (![chart present:batch]) return NO;
+    Chart *chart = _chart ?: [[Chart alloc] initWithController:self tag:CANVAS_CHART];
+    Chart *board = _board ?: [[Chart alloc] initWithController:self tag:CANVAS_BOARD];
+    // Layer contents remain the last confirmed images until all allocations
+    // succeed. An abandoned working bitmap is rebuilt on the full retry.
+    for (int i = 0; i < batch->count; ++i) {
+        const CanvasSurface *b = &batch->items[i];
+        Chart *surface = b->tag == CANVAS_CHART ? chart : board;
+        if (![surface stage:b]) {
+            [chart discardBacking];
+            [board discardBacking];
+            return NO;
+        }
+    }
+    for (int i = 0; i < batch->count; ++i) {
+        const CanvasSurface *b = &batch->items[i];
+        [(b->tag == CANVAS_CHART ? chart : board) publish:b];
+    }
     if (!_chart) {
         _chartPage = [[UIScrollView alloc] initWithFrame:self.view.bounds];
         _chartPage.contentInsetAdjustmentBehavior = UIScrollViewContentInsetAdjustmentNever;
         _chartPage.delaysContentTouches = NO;
         _chartPage.accessibilityIdentifier = @"chartPage";
         _chart = chart;
+        _board = board;
+        _boardTools = [UIStackView new];
+        _boardTools.distribution = UIStackViewDistributionFillEqually;
+        int kind = CANVAS_GREY;
+        for (NSString *title in @[@"底图", @"红块", @"蓝块", @"撤销"]) {
+            UIButton *tool = [UIButton buttonWithType:UIButtonTypeSystem];
+            tool.tag = kind++;
+            [tool setTitle:title forState:UIControlStateNormal];
+            [tool addTarget:self action:@selector(boardAction:) forControlEvents:UIControlEventTouchUpInside];
+            [_boardTools addArrangedSubview:tool];
+        }
         [_chartPage addSubview:chart];
+        [_chartPage addSubview:_boardTools];
+        [_chartPage addSubview:board];
         [self.view addSubview:_chartPage];
     }
-    CGSize page = CGSizeMake(batch->content_width, batch->content_height);
+    CGRect r = board.frame;
+    _boardTools.frame = CGRectMake(r.origin.x, r.origin.y - 68, r.size.width, 48);
+    CGSize page = CGSizeMake(batch->items[0].content_width, batch->items[0].content_height);
     if (!CGRectEqualToRect(_chartPage.frame, self.view.bounds)) _chartPage.frame = self.view.bounds;
     if (!CGSizeEqualToSize(page, _chartPage.contentSize)) _chartPage.contentSize = page;
     return YES;
+}
+
+- (void)boardAction:(UIButton *)tool {
+    if ([_boardTools.arrangedSubviews containsObject:tool])
+        [self boardInput:(CanvasInput)tool.tag generation:self.generation pointer:0 x:0 y:0];
+}
+
+- (int)boardInput:(CanvasInput)kind generation:(uint32_t)generation pointer:(int)pointer x:(double)x y:(double)y {
+    int flags = canvas_input(&_host, generation, CANVAS_BOARD, pointer, kind, x, y);
+    if (flags >= 0 && (flags & CANVAS_CONSUMED)) [self schedule];
+    return flags;
+}
+
+- (BOOL)loseBoard {
+    if ([self boardInput:CANVAS_LOST generation:self.generation pointer:0 x:0 y:0] < 0) return NO;
+    [_board discardBacking];
+    return YES;
+}
+
+- (void)didReceiveMemoryWarning {
+    [super didReceiveMemoryWarning];
+    if (_board) [self loseBoard];
 }
 
 - (int)chartInput:(CanvasInput)kind generation:(uint32_t)generation pointer:(int)pointer x:(double)x y:(double)y {
@@ -1019,6 +1071,12 @@ static int applyCanvas(void *context, const CanvasBatch *batch) {
         [NSNotificationCenter.defaultCenter removeObserver:self name:UIKeyboardDidChangeFrameNotification object:nil];
         _observingKeyboard = NO;
     }
+    for (UIButton *tool in _boardTools.arrangedSubviews)
+        [tool removeTarget:self action:NULL forControlEvents:UIControlEventAllEvents];
+    [_boardTools removeFromSuperview];
+    _boardTools = nil;
+    [_board detach];
+    _board = nil;
     [_chart detach];
     _chart = nil;
     [_chartPage removeFromSuperview];
@@ -1068,10 +1126,12 @@ static int applyCanvas(void *context, const CanvasBatch *batch) {
     [self schedule];
 }
 
+- (CGFloat)displayScale { return self.view.traitCollection.displayScale; }
+
 - (void)updateViewport {
     if (!_opened) return;
     CGSize size = self.view.bounds.size;
-    CGFloat scale = self.view.traitCollection.displayScale;
+    CGFloat scale = self.displayScale;
     UIEdgeInsets safe = _host.apply_editors ? [self editorSafeArea] : UIEdgeInsetsZero;
     CGFloat keyboard = _host.apply_editors ? [self editorKeyboardOverlap] : 0;
     if (_host.base && CGSizeEqualToSize(size, _viewport) && _scale == scale &&
@@ -1100,7 +1160,7 @@ static int applyCanvas(void *context, const CanvasBatch *batch) {
     if (!_pool) {
         [self prepare];
         _viewport = self.view.bounds.size;
-        _scale = self.view.traitCollection.displayScale;
+        _scale = self.displayScale;
         _opened = basis_open(&_host, _viewport.width, _viewport.height, _scale);
     }
     if (_opened && !_host.base) {

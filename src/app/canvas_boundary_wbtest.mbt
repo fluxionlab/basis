@@ -158,3 +158,62 @@ test "canvas scroll follows only the confirmed range" {
     }
   }
 }
+
+///|
+/// From the same displayed state move both siblings, reject the pair,
+/// hit the displayed red square again, and recover both in one batch.
+test "board and chart share confirmation but retain separate capture and damage" {
+  let app = mount(canvas, 1, 320, 480, 1).unwrap()
+  let host = Memory::new(app, (_, _) => (0, 0, 0))
+  assert_true(host.tick())
+  assert_eq(app.canvas_input(1, BOARD_TAG, 0, 6, 0, 0), 1)
+  assert_true(host.tick())
+  let input = fn(tag : Int32, kind : Int32, x : Int32, y : Int32) {
+    app.canvas_input(1, tag, 7, kind, x.to_double(), y.to_double())
+  }
+  assert_eq(input(CHART_TAG, 1, 64, 80), 7)
+  assert_eq(input(BOARD_TAG, 1, 56, 64), 7)
+  assert_eq(app.canvas_input(1, BOARD_TAG, 0, 8, 0, 0), -1)
+  assert_eq(input(CHART_TAG, 2, 64, 48), 7)
+  assert_eq(input(BOARD_TAG, 2, 176, 64), 7)
+  assert_eq(input(CHART_TAG, 3, 64, 48), 5)
+  assert_eq(input(BOARD_TAG, 3, 176, 64), 1)
+  assert_false(app.flush(host, b => host.apply(b, accept=() => false)))
+  assert_eq(host.base, 2)
+  assert_eq(host.board.unwrap()[64 * 256 + 56], 0x80000080U)
+  assert_eq(host.chart.unwrap()[80 * 256 + 64], 0x1768EAFFU)
+  assert_eq(input(BOARD_TAG, 1, 176, 64), 0)
+  assert_eq(input(BOARD_TAG, 4, 176, 64), 0)
+  assert_eq(input(BOARD_TAG, 1, 56, 64), 7)
+  assert_eq(input(BOARD_TAG, 4, 56, 64), 1)
+  assert_true(host.tick())
+  assert_eq(host.base, 3)
+  assert_eq(host.board.unwrap()[64 * 256 + 56], 0U)
+  assert_eq(host.board.unwrap()[64 * 256 + 176], 0x80000080U)
+  assert_eq(host.chart.unwrap()[48 * 256 + 64], 0x1768EAFFU)
+  assert_eq(input(BOARD_TAG, 1, 176, 64), 7)
+  assert_true(host.close() && host.is_drained())
+}
+
+///|
+/// A maximum-scale surface exceeds a single JS array's capacity. Painting
+/// the middle of either surface must preserve the adjacent scanlines.
+test "canvas maximum physical size and isolated scanlines" {
+  let app = mount(canvas, 1, 65536, 65536, 64).unwrap()
+  let host = Memory::new(app, (_, _) => (0, 0, 0))
+  assert_true(host.tick())
+  assert_eq(host.chart.unwrap().length(), 167772160)
+  assert_eq(host.board.unwrap().length(), 167772160)
+  assert_eq(app.canvas_input(1, BOARD_TAG, 0, 6, 0, 0), 1)
+  assert_true(host.tick())
+  let red = host.board.unwrap()
+  let stride = 256 * 64
+  let start = 48 * 64 * stride + 40 * 64
+  assert_eq(red[start - stride], 0U)
+  assert_eq(red[start], 0x80000080U)
+  assert_eq(red[start + 48 * 64 * stride], 0U)
+  assert_eq(app.canvas_input(1, BOARD_TAG, 0, 8, 0, 0), 1)
+  assert_true(host.tick())
+  assert_eq(host.board.unwrap()[start], 0U)
+  assert_true(host.close() && host.is_drained())
+}

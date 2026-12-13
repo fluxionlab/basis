@@ -22,16 +22,47 @@ public final class ChartTest {
     private static final class Replay extends CounterActivity.Host {
         int calls;
         boolean refuse;
-        String damage = NONE;
+        String damage = NONE, boardDamage = "-";
+        Chart overlap;
+        int response;
+
+        @Override int boardAction(int kind) {
+            response = super.boardAction(kind);
+            return response;
+        }
 
         Replay(FrameLayout screen) { super(screen); }
 
-        @Override boolean applyCanvas(int tag, int count, double[] frame) {
+        @Override boolean applyCanvas(int tag, int count, double[] frame,
+                                      int boardTag, int boardCount, double[] sheet) {
             calls++;
             assertEquals(65538, tag);
-            assertEquals(1, count);
-            damage = Math.round(frame[7])+","+Math.round(frame[8])+","+Math.round(frame[9])+","+Math.round(frame[10]);
-            return !refuse && super.applyCanvas(tag, count, frame);
+            assertEquals(65539, boardTag);
+            if (frame != null) {
+                assertEquals(1, count);
+                damage = Math.round(frame[7])+","+Math.round(frame[8])+","+Math.round(frame[9])+","+Math.round(frame[10]);
+            }
+            if (sheet != null) {
+                int start = 7+boardCount*4;
+                StringJoiner fields = new StringJoiner(",");
+                fields.add(Integer.toString((sheet.length-start)/5));
+                for (int i = 7; i < start; ++i) fields.add(Long.toString(Math.round(sheet[i])));
+                boardDamage = fields.toString();
+                if (overlap == null) overlap = new Chart(this, boardTag);
+                double[] variant = sheet;
+                int n = boardCount;
+                if (boardCount == 1 && sheet[9] == 56) {
+                    variant = new double[sheet.length+4];
+                    System.arraycopy(sheet,0,variant,0,11);
+                    variant[9] = 48;
+                    System.arraycopy(new double[]{48,48,48,48},0,variant,11,4);
+                    System.arraycopy(sheet,11,variant,15,sheet.length-11);
+                    n = 2;
+                }
+                assertTrue(overlap.accepts(boardTag,n,variant));
+                overlap.present(n,variant);
+            }
+            return !refuse && super.applyCanvas(tag,count,frame,boardTag,boardCount,sheet);
         }
 
         void layout() {
@@ -45,7 +76,10 @@ public final class ChartTest {
     // Dispatch from the page, so Android's actual parent interception and
     // child-coordinate conversion run before the callback is inspected.
     private static void touch(CounterActivity.Host h, int action, int pointer, int x, int y) {
-        Chart chart = h.chart;
+        touch(h, h.chart, action, pointer, x, y);
+    }
+
+    private static void touch(CounterActivity.Host h, Chart chart, int action, int pointer, int x, int y) {
         MotionEvent.PointerProperties prop = new MotionEvent.PointerProperties();
         prop.id = pointer;
         prop.toolType = MotionEvent.TOOL_TYPE_FINGER;
@@ -188,6 +222,127 @@ public final class ChartTest {
                 assertNull(h.chartPage);
                 base.removeView(screen);
                 Log.i("Basis", "ChartE1 exit "+step+" clean=1");
+            });
+        }
+    }
+
+    private static void boardPixels(Chart board, int step) {
+        int w = board.image.getWidth(), h = board.image.getHeight();
+        Bitmap expected = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(expected);
+        Paint p = new Paint(0);
+        if (step >= 1 && step <= 9) {
+            p.setColor(0xff808080);
+            c.drawRect(Math.round(8*w/256f), Math.round(16*h/160f),
+                    Math.round(248*w/256f), Math.round(144*h/160f), p);
+        }
+        if ((step >= 2 && step <= 8) || step == 12) {
+            int x = step < 4 || step == 12 ? 40 : 48;
+            p.setColor(0x80ff0000);
+            c.drawRect(Math.round(x*w/256f), Math.round(48*h/160f),
+                    Math.round((x+48)*w/256f), Math.round(96*h/160f), p);
+        }
+        if (step >= 3 && step < 8) {
+            int x = step < 5 ? 64 : 176;
+            p.setColor(0x800000ff);
+            c.drawRect(Math.round(x*w/256f), Math.round(64*h/160f),
+                    Math.round((x+48)*w/256f), Math.round(112*h/160f), p);
+        }
+        assertTrue("full board at "+step, expected.sameAs(board.image));
+        Bitmap shown = Bitmap.createBitmap(w,h,Bitmap.Config.ARGB_8888);
+        if (board.getParent() == null) board.onDraw(new Canvas(shown));
+        else board.draw(new Canvas(shown));
+        assertTrue(expected.sameAs(shown));
+        int sample = shown.getPixel(w*72/256,h/2);
+        if (step == 10 || step == 11) assertEquals(0,sample);
+        if (step == 12) assertEquals(0x80ff0000,sample);
+        if (step == 3 || step == 4)
+            assertTrue(android.graphics.Color.blue(sample) > android.graphics.Color.red(sample)
+                    && android.graphics.Color.red(sample) > android.graphics.Color.green(sample));
+        expected.recycle();
+        shown.recycle();
+    }
+
+    @Test public void board() {
+        try (ActivityScenario<CounterActivity> app = ActivityScenario.launch(CounterActivity.class)) {
+            ready(app);
+            app.onActivity(a -> {
+                FrameLayout screen = new FrameLayout(a);
+                FrameLayout base = a.host.screen;
+                base.addView(screen);
+                screen.layout(0, 0, base.getWidth(), base.getHeight());
+                Replay h = new Replay(screen);
+                int before = h.sessions();
+                h.start();
+                h.layout();
+                Chart chart = h.chart, paper = h.board;
+                Chart.Page page = h.chartPage;
+                assertSame(chart.getParent(),paper.getParent());
+                assertSame(chart.getParent(),h.boardTools.getParent());
+                assertEquals(4,h.boardTools.getChildCount());
+                assertTrue(paper.isShown());
+                assertNotSame(chart,paper);
+                int step = 0;
+                int[] actions = {0, MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP};
+                double width = screen.getWidth()/h.scale, height = screen.getHeight()/h.scale;
+                for (int[] row : CanvasJourney.E2) {
+                    int kind = row[0], pointer = row[1], x = row[2], y = row[3];
+                    if (kind == -2) {
+                        h.scale *= 2;
+                        assertTrue(h.viewport(h.generation,width,height,h.scale));
+                    } else if (kind > 0) {
+                        h.response = -1;
+                        if (kind == 9) {
+                            h.boardAction(kind);
+                            assertNull(paper.image);
+                            assertNotNull(chart.image);
+                        } else if (kind >= 5) {
+                            assertTrue(h.boardTools.getChildAt(kind-5).performClick());
+                        } else {
+                            touch(h,paper,actions[kind],pointer,x,y);
+                            h.response = paper.lastFlags;
+                        }
+                        assertEquals(kind <= 2 ? 7 : 1,h.response);
+                        assertEquals(kind <= 2,page.protectedStream);
+                        Log.i("Basis","ChartE2 input "+step+" "+pointer+" "+kind+" "+x+" "+y+" "+h.response
+                                +" "+h.stat(h.generation,18)+" "+h.stat(h.generation,19));
+                    }
+                    if (row[4] == 0) continue;
+                    if (step > 0) assertTrue(h.flush());
+                    h.layout();
+                    assertSame(chart,h.chart);
+                    assertSame(paper,h.board);
+                    assertEquals(0,paper.contacts());
+                    assertEquals(0,chart.contacts());
+                    assertEquals(0,h.resources.size());
+                    assertEquals(Math.round(304*h.scale),paper.getTop());
+                    assertEquals(chart.getLeft(),paper.getLeft());
+                    pixels(chart,80);
+                    boardPixels(paper,step);
+                    boardPixels(h.overlap,step);
+                    StringJoiner stats = new StringJoiner(",");
+                    for (int f = 0; f < 31; ++f) stats.add(Integer.toString(h.stat(h.generation, f)));
+                    Log.i("Basis","ChartE2 frame "+step+" "+h.calls+" "+h.commits+" "+h.measured+" "+stats+" "
+                            +paper.getWidth()*paper.getHeight()+" "+chart.presentations+" "+paper.presentations+" "
+                            +(chart.measures+paper.measures)+" "+(chart.layouts+paper.layouts)+" "+h.boardDamage);
+                    h.calls = 0;
+                    h.boardDamage = "-";
+                    step++;
+                }
+                int old = h.generation;
+                h.stop();
+                assertEquals(before,h.sessions());
+                assertEquals(-1,h.chartInput(old,65539,7,1,56,64));
+                assertFalse(h.pending);
+                assertTrue(h.resources.size()==0 && paper.image==null && chart.image==null);
+                assertNull(paper.getParent());
+                assertNull(page.getParent());
+                assertNull(h.board);
+                assertNull(h.boardTools);
+                assertNull(h.chart);
+                assertNull(h.chartPage);
+                base.removeView(screen);
+                Log.i("Basis","ChartE2 exit "+step+" clean=1");
             });
         }
     }

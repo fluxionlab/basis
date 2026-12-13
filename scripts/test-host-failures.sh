@@ -157,6 +157,12 @@ sed 's/^ChartBounds scroll 560 160 1 80/ChartBounds scroll 560 160 1 160/' canva
 expect_failure 'canvas invalid offset on recovery' 1 'wrong boundary.*scroll 560 160 1' \
     python3 scripts/check-canvas.py moon-bounds incomplete.txt
 for trace in canvas.txt ../hosts/canvas/roundtrip.txt; do
+    sed '/^CanvasE2 packet 10 /d' "$trace" > incomplete.txt
+    expect_failure 'canvas missing transparent presentation' 1 'missing or extra board records' \
+        python3 scripts/check-canvas.py moon incomplete.txt
+    sed '/^CanvasE2 packet 5 /s/1396982604,1,2,9/1396982604,1,1,9/' "$trace" > incomplete.txt
+    expect_failure 'canvas missing disjoint damage' 1 'unexpected CanvasE2 packet 5' \
+        python3 scripts/check-canvas.py moon incomplete.txt
     sed '/^CanvasE1 packet 5 /s/1396982604,1,1,7/1396982604,1,0,7/' "$trace" > incomplete.txt
     expect_failure 'canvas missing recovery damage' 1 'unexpected CanvasE1 packet 5' \
         python3 scripts/check-canvas.py moon incomplete.txt
@@ -167,7 +173,7 @@ done
 expect_failure 'canvas missing native gate' 1 'missing or duplicate K1 native gate' \
     python3 scripts/check-canvas.py report canvas.txt
 cp platforms/shared/canvas.h canvas.original
-sed 's/CANVAS_CANCEL }/CANVAS_CANCEL, CANVAS_EXTRA }/' canvas.original > platforms/shared/canvas.h
+sed 's/CANVAS_LOST }/CANVAS_LOST, CANVAS_EXTRA }/' canvas.original > platforms/shared/canvas.h
 expect_failure 'canvas unknown input' 1 'unexpected native inputs' \
     python3 scripts/check-canvas.py moon canvas.txt
 mv canvas.original platforms/shared/canvas.h
@@ -190,6 +196,10 @@ for target in ios android; do
     expect_failure "canvas $target full drag" 1 'wrong platform damage' "${judge[@]}"
     sed '/^ChartE1 frame 9 /s/frame 9 0/frame 9 1/' "$trace" > incomplete.txt
     expect_failure "canvas $target extra submit" 1 'wrong platform frame' "${judge[@]}"
+    sed '/^ChartE2 frame 10 /s/0,8,16,240,128/-/' "$trace" > incomplete.txt
+    expect_failure "canvas $target missing clear" 1 'wrong board damage' "${judge[@]}"
+    sed '/^ChartE2 frame 7 /d' "$trace" > incomplete.txt
+    expect_failure "canvas $target missing surface recovery" 1 'missing or extra board platform records' "${judge[@]}"
     sed '/^ChartE1 exit /d' "$trace" > incomplete.txt
     expect_failure "canvas $target missing exit" 1 'missing or extra platform records' "${judge[@]}"
 done
