@@ -1,0 +1,672 @@
+d4e8a2b detached evidence from a fresh local clone (product 29d6fb6).
+Start 2026-12-13 14:24:48 CST. ensure-deps, update-mbti, git diff --exit-code -- *.mbti exited 0.
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+v26.13.0
+Xcode 27.2
+Build version 27B52
+javac 17.0.21.1
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+No Android SDK, NDK, gradle, adb or sdkmanager. Desktop only.
+bash scripts/ci.sh (selected lines before interruption)
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+N4 detach cap=0 step=13 clean=1 retired=3 feedback=0
+N4 exit cap=0 clean=1 retired=2 feedback=0
+N4 frame cap=1 step=8 op=-13 calls=1 mask=38 flags=1 page=1,1,50,422,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,7,21,1,4,36,46,36,57,3776,7,45,13,14,16,0,0,19,1,1,1,9,0,0,0,0,0,0,0,10,0,10,10,0,34,30,76,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,1,4,1,-1,-1 native=3,30,17,0
+N4 frame cap=1 step=9 op=-14 calls=1 mask=46 flags=1 page=1,1,50,195,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,7,29,1,5,38,69,57,85,5616,8,69,21,22,24,0,0,27,1,1,1,17,0,0,0,0,0,0,0,10,0,18,18,0,34,36,93,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,1,4,1,-1,-1 native=3,48,25,0
+N4 detach cap=1 step=13 clean=1 retired=3 feedback=0
+N4 frame cap=1 step=13 op=-15 calls=1 mask=190 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,29,1,6,57,74,78,127,8144,1,69,21,22,24,0,0,27,1,1,1,17,0,0,0,0,0,0,0,10,0,18,18,0,34,36,93,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,0,4,1,-1,-1 native=2,18,17,0
+N4 frame cap=1 step=14 op=-16 calls=0 mask=0 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,29,1,6,57,74,78,127,8144,1,69,21,22,24,0,0,27,1,1,1,17,0,0,0,0,0,0,0,10,0,18,18,0,34,36,93,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,0,4,1,-1,-1 native=2,18,17,0
+N4 frame cap=1 step=16 op=-16 calls=0 mask=0 flags=1 page=1,1,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,11,29,1,6,57,74,78,128,8208,2,69,21,22,24,0,0,27,1,1,1,17,0,0,0,0,0,0,0,10,0,18,18,0,34,36,93,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,1,4,1,-1,-1 native=2,18,17,0
+N4 exit cap=1 clean=1 retired=2 feedback=1
+N4 exit cap=0 clean=1 retired=2 feedback=0
+N4 exit cap=1 clean=1 retired=2 feedback=0
+N4 exit cap=0 clean=1 retired=2 feedback=0
+N4 frame cap=1 step=9 op=-8 calls=1 mask=128 flags=1 page=1,1,50,0,4 drawer=2,160 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,21,1,3,35,30,23,47,3088,7,70,21,22,24,0,1,19,1,1,1,17,0,1,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,2,0,0,63,2,2,1,4,1,65,2 native=2,20,17,0
+N4 exit cap=1 clean=1 retired=2 feedback=0
+N4 detach cap=0 step=10 clean=1 retired=2 feedback=0
+N4 exit cap=0 clean=1 retired=2 feedback=0
+N4 frame cap=1 step=9 op=-8 calls=1 mask=128 flags=1 page=1,1,50,0,4 drawer=2,160 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,21,1,3,35,30,23,47,3088,7,70,21,22,24,0,1,19,1,1,1,17,0,1,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,2,0,0,63,2,2,1,4,1,65,2 native=2,20,17,0
+N4 detach cap=1 step=10 clean=1 retired=2 feedback=0
+N4 frame cap=1 step=10 op=-15 calls=1 mask=190 flags=1 page=1,0,0,0,4 drawer=2,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,21,1,4,54,35,44,86,5424,1,70,21,22,24,0,0,19,1,1,1,17,0,0,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,2,0,0,63,2,2,0,4,1,65,2 native=2,18,17,0
+N4 frame cap=1 step=11 op=-16 calls=0 mask=0 flags=1 page=1,0,0,0,4 drawer=2,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,21,1,4,54,35,44,86,5424,1,70,21,22,24,0,0,19,1,1,1,17,0,0,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,2,0,0,63,2,2,0,4,1,65,2 native=2,18,17,0
+N4 frame cap=1 step=13 op=-16 calls=0 mask=0 flags=1 page=1,1,0,0,4 drawer=2,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,11,21,1,4,54,35,44,87,5488,2,70,21,22,24,0,0,19,1,1,1,17,0,0,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,2,0,0,63,2,2,1,4,1,65,2 native=2,18,17,0
+N4 exit cap=1 clean=1 retired=2 feedback=2
+N4 exit cap=0 clean=1 retired=2 feedback=0
+N4 frame cap=1 step=8 op=7 calls=1 mask=128 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,9,21,1,3,35,30,23,46,3024,7,69,21,22,24,0,0,19,1,1,1,17,0,0,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,0,4,1,-1,-1 native=2,20,17,0
+N4 frame cap=1 step=9 op=8 calls=0 mask=0 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,21,1,3,35,30,23,46,3024,7,69,21,22,24,0,0,19,1,1,1,17,0,0,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,0,4,1,-1,-1 native=2,20,17,0
+N4 exit cap=1 clean=1 retired=2 feedback=4
+Total tests: 100, passed: 100, failed: 0.
+MoonBit discovery passed=100 failed=0 unknown=0
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.128
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.128
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.128
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.128
+==> [5/7] Running isomorphic test suite on js backend...
+N4 detach cap=0 step=13 clean=1 retired=3 feedback=0
+N4 exit cap=0 clean=1 retired=2 feedback=0
+N4 frame cap=1 step=8 op=-13 calls=1 mask=38 flags=1 page=1,1,50,422,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,7,21,1,4,36,46,36,57,3776,7,45,13,14,16,0,0,19,1,1,1,9,0,0,0,0,0,0,0,10,0,10,10,0,34,30,76,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,1,4,1,-1,-1 native=3,30,17,0
+N4 frame cap=1 step=9 op=-14 calls=1 mask=46 flags=1 page=1,1,50,195,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,7,29,1,5,38,69,57,85,5616,8,69,21,22,24,0,0,27,1,1,1,17,0,0,0,0,0,0,0,10,0,18,18,0,34,36,93,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,1,4,1,-1,-1 native=3,48,25,0
+N4 detach cap=1 step=13 clean=1 retired=3 feedback=0
+N4 frame cap=1 step=13 op=-15 calls=1 mask=190 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,29,1,6,57,74,78,127,8144,1,69,21,22,24,0,0,27,1,1,1,17,0,0,0,0,0,0,0,10,0,18,18,0,34,36,93,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,0,4,1,-1,-1 native=2,18,17,0
+N4 frame cap=1 step=14 op=-16 calls=0 mask=0 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,29,1,6,57,74,78,127,8144,1,69,21,22,24,0,0,27,1,1,1,17,0,0,0,0,0,0,0,10,0,18,18,0,34,36,93,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,0,4,1,-1,-1 native=2,18,17,0
+N4 frame cap=1 step=16 op=-16 calls=0 mask=0 flags=1 page=1,1,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,11,29,1,6,57,74,78,128,8208,2,69,21,22,24,0,0,27,1,1,1,17,0,0,0,0,0,0,0,10,0,18,18,0,34,36,93,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,1,4,1,-1,-1 native=2,18,17,0
+N4 exit cap=1 clean=1 retired=2 feedback=1
+N4 exit cap=0 clean=1 retired=2 feedback=0
+N4 exit cap=1 clean=1 retired=2 feedback=0
+N4 exit cap=0 clean=1 retired=2 feedback=0
+N4 frame cap=1 step=9 op=-8 calls=1 mask=128 flags=1 page=1,1,50,0,4 drawer=2,160 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,21,1,3,35,30,23,47,3088,7,70,21,22,24,0,1,19,1,1,1,17,0,1,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,2,0,0,63,2,2,1,4,1,65,2 native=2,20,17,0
+N4 exit cap=1 clean=1 retired=2 feedback=0
+N4 detach cap=0 step=10 clean=1 retired=2 feedback=0
+N4 exit cap=0 clean=1 retired=2 feedback=0
+N4 frame cap=1 step=9 op=-8 calls=1 mask=128 flags=1 page=1,1,50,0,4 drawer=2,160 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,21,1,3,35,30,23,47,3088,7,70,21,22,24,0,1,19,1,1,1,17,0,1,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,2,0,0,63,2,2,1,4,1,65,2 native=2,20,17,0
+N4 detach cap=1 step=10 clean=1 retired=2 feedback=0
+N4 frame cap=1 step=10 op=-15 calls=1 mask=190 flags=1 page=1,0,0,0,4 drawer=2,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,21,1,4,54,35,44,86,5424,1,70,21,22,24,0,0,19,1,1,1,17,0,0,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,2,0,0,63,2,2,0,4,1,65,2 native=2,18,17,0
+N4 frame cap=1 step=11 op=-16 calls=0 mask=0 flags=1 page=1,0,0,0,4 drawer=2,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,21,1,4,54,35,44,86,5424,1,70,21,22,24,0,0,19,1,1,1,17,0,0,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,2,0,0,63,2,2,0,4,1,65,2 native=2,18,17,0
+N4 frame cap=1 step=13 op=-16 calls=0 mask=0 flags=1 page=1,1,0,0,4 drawer=2,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,11,21,1,4,54,35,44,87,5488,2,70,21,22,24,0,0,19,1,1,1,17,0,0,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,2,0,0,63,2,2,1,4,1,65,2 native=2,18,17,0
+N4 exit cap=1 clean=1 retired=2 feedback=2
+N4 exit cap=0 clean=1 retired=2 feedback=0
+N4 frame cap=1 step=8 op=7 calls=1 mask=128 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,9,21,1,3,35,30,23,46,3024,7,69,21,22,24,0,0,19,1,1,1,17,0,0,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,0,4,1,-1,-1 native=2,20,17,0
+N4 frame cap=1 step=9 op=8 calls=0 mask=0 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,21,1,3,35,30,23,46,3024,7,69,21,22,24,0,0,19,1,1,1,17,0,0,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,0,4,1,-1,-1 native=2,20,17,0
+N4 exit cap=1 clean=1 retired=2 feedback=4
+Total tests: 100, passed: 100, failed: 0.
+MoonBit discovery passed=100 failed=0 unknown=0
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.123
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.123
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.123
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.123
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+N4 detach cap=0 step=13 clean=1 retired=3 feedback=0
+N4 exit cap=0 clean=1 retired=2 feedback=0
+N4 frame cap=1 step=8 op=-13 calls=1 mask=38 flags=1 page=1,1,50,422,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,7,21,1,4,36,46,36,57,3776,7,45,13,14,16,0,0,19,1,1,1,9,0,0,0,0,0,0,0,10,0,10,10,0,34,30,76,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,1,4,1,-1,-1 native=3,30,17,0
+N4 frame cap=1 step=9 op=-14 calls=1 mask=46 flags=1 page=1,1,50,195,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,7,29,1,5,38,69,57,85,5616,8,69,21,22,24,0,0,27,1,1,1,17,0,0,0,0,0,0,0,10,0,18,18,0,34,36,93,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,1,4,1,-1,-1 native=3,48,25,0
+N4 detach cap=1 step=13 clean=1 retired=3 feedback=0
+N4 frame cap=1 step=13 op=-15 calls=1 mask=190 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,29,1,6,57,74,78,127,8144,1,69,21,22,24,0,0,27,1,1,1,17,0,0,0,0,0,0,0,10,0,18,18,0,34,36,93,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,0,4,1,-1,-1 native=2,18,17,0
+N4 frame cap=1 step=14 op=-16 calls=0 mask=0 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,29,1,6,57,74,78,127,8144,1,69,21,22,24,0,0,27,1,1,1,17,0,0,0,0,0,0,0,10,0,18,18,0,34,36,93,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,0,4,1,-1,-1 native=2,18,17,0
+N4 frame cap=1 step=16 op=-16 calls=0 mask=0 flags=1 page=1,1,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,11,29,1,6,57,74,78,128,8208,2,69,21,22,24,0,0,27,1,1,1,17,0,0,0,0,0,0,0,10,0,18,18,0,34,36,93,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,1,4,1,-1,-1 native=2,18,17,0
+N4 exit cap=1 clean=1 retired=2 feedback=1
+N4 exit cap=0 clean=1 retired=2 feedback=0
+N4 exit cap=1 clean=1 retired=2 feedback=0
+N4 exit cap=0 clean=1 retired=2 feedback=0
+N4 frame cap=1 step=9 op=-8 calls=1 mask=128 flags=1 page=1,1,50,0,4 drawer=2,160 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,21,1,3,35,30,23,47,3088,7,70,21,22,24,0,1,19,1,1,1,17,0,1,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,2,0,0,63,2,2,1,4,1,65,2 native=2,20,17,0
+N4 exit cap=1 clean=1 retired=2 feedback=0
+N4 detach cap=0 step=10 clean=1 retired=2 feedback=0
+N4 exit cap=0 clean=1 retired=2 feedback=0
+N4 frame cap=1 step=9 op=-8 calls=1 mask=128 flags=1 page=1,1,50,0,4 drawer=2,160 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,21,1,3,35,30,23,47,3088,7,70,21,22,24,0,1,19,1,1,1,17,0,1,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,2,0,0,63,2,2,1,4,1,65,2 native=2,20,17,0
+N4 detach cap=1 step=10 clean=1 retired=2 feedback=0
+N4 frame cap=1 step=10 op=-15 calls=1 mask=190 flags=1 page=1,0,0,0,4 drawer=2,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,21,1,4,54,35,44,86,5424,1,70,21,22,24,0,0,19,1,1,1,17,0,0,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,2,0,0,63,2,2,0,4,1,65,2 native=2,18,17,0
+N4 frame cap=1 step=11 op=-16 calls=0 mask=0 flags=1 page=1,0,0,0,4 drawer=2,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,21,1,4,54,35,44,86,5424,1,70,21,22,24,0,0,19,1,1,1,17,0,0,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,2,0,0,63,2,2,0,4,1,65,2 native=2,18,17,0
+N4 frame cap=1 step=13 op=-16 calls=0 mask=0 flags=1 page=1,1,0,0,4 drawer=2,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,11,21,1,4,54,35,44,87,5488,2,70,21,22,24,0,0,19,1,1,1,17,0,0,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,2,0,0,63,2,2,1,4,1,65,2 native=2,18,17,0
+N4 exit cap=1 clean=1 retired=2 feedback=2
+N4 exit cap=0 clean=1 retired=2 feedback=0
+N4 frame cap=1 step=8 op=7 calls=1 mask=128 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,9,21,1,3,35,30,23,46,3024,7,69,21,22,24,0,0,19,1,1,1,17,0,0,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,0,4,1,-1,-1 native=2,20,17,0
+N4 frame cap=1 step=9 op=8 calls=0 mask=0 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,21,1,3,35,30,23,46,3024,7,69,21,22,24,0,0,19,1,1,1,17,0,0,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,0,4,1,-1,-1 native=2,20,17,0
+N4 exit cap=1 clean=1 retired=2 feedback=4
+Total tests: 100, passed: 100, failed: 0.
+MoonBit discovery passed=100 failed=0 unknown=0
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.132
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.132
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.132
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.132
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Android ownership classes=[ArticleDetail, ArticleDetail$PredictiveBack, ArticleDetail$SystemBack, Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=45 captures=13 violations=0
+Android ownership classes=[ArticleDetail, ArticleDetail$PredictiveBack, ArticleDetail$SystemBack, Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=45 captures=13 violations=0
+Passed XCTest passed 29 of 29
+XCTest discovered [('EditorTests/testAdaptiveWindow', 'Passed'), ('EditorTests/testArticleCoalescedClear', 'Passed'), ('EditorTests/testArticleDraws', 'Passed'), ('EditorTests/testArticleFocus', 'Passed'), ('EditorTests/testArticlePictures', 'Passed'), ('EditorTests/testArticleRaces', 'Passed'), ('EditorTests/testArticleRejectedRemoval', 'Passed'), ('EditorTests/testArticleSourceRecovery', 'Passed'), ('EditorTests/testArticleStagedRelease', 'Passed'), ('EditorTests/testArticleTitle', 'Passed'), ('EditorTests/testDocumentAppearanceAndActivation', 'Passed'), ('EditorTests/testDocumentToolbar', 'Passed'), ('EditorTests/testEditWhileMoveIsUnconfirmed', 'Passed'), ('EditorTests/testHandover', 'Passed'), ('EditorTests/testHandoverBeforeWindow', 'Passed'), ('EditorTests/testHandoverInteriorSelection', 'Passed'), ('EditorTests/testInputLimit', 'Passed'), ('EditorTests/testPendingAndInFlight', 'Passed'), ('EditorTests/testPixelEdges', 'Passed'), ('EditorTests/testPublication', 'Passed'), ('EditorTests/testRegistration', 'Passed'), ('EditorTests/testRelease', 'Passed'), ('EditorTests/testReplacementBeforeResign', 'Passed'), ('EditorTests/testReplay', 'Passed'), ('EditorTests/testSystemFontScale', 'Passed'), ('EditorTests/testWindow', 'Passed'), ('EditorTests/testWindowBounds', 'Passed'), ('EditorTests/testWindowSafeArea', 'Passed'), ('WindowGestureTests/testInertialScroll', 'Passed')]
+N4 detach cap=0 step=13 clean=1 retired=3 feedback=0
+N4 exit cap=0 clean=1 retired=2 feedback=0
+N4 frame cap=1 step=8 op=-13 calls=1 mask=38 flags=1 page=1,1,50,422,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,7,21,1,4,36,46,36,57,3776,7,45,13,14,16,0,0,19,1,1,1,9,0,0,0,0,0,0,0,10,0,10,10,0,34,30,76,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,1,4,1,-1,-1 native=3,30,17,0
+N4 frame cap=1 step=9 op=-14 calls=1 mask=46 flags=1 page=1,1,50,195,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,7,29,1,5,38,69,57,85,5616,8,69,21,22,24,0,0,27,1,1,1,17,0,0,0,0,0,0,0,10,0,18,18,0,34,36,93,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,1,4,1,-1,-1 native=3,48,25,0
+N4 detach cap=1 step=13 clean=1 retired=3 feedback=0
+N4 frame cap=1 step=13 op=-15 calls=1 mask=190 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,29,1,6,57,74,78,127,8144,1,69,21,22,24,0,0,27,1,1,1,17,0,0,0,0,0,0,0,10,0,18,18,0,34,36,93,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,0,4,1,-1,-1 native=2,18,17,0
+N4 frame cap=1 step=14 op=-16 calls=0 mask=0 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,29,1,6,57,74,78,127,8144,1,69,21,22,24,0,0,27,1,1,1,17,0,0,0,0,0,0,0,10,0,18,18,0,34,36,93,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,0,4,1,-1,-1 native=2,18,17,0
+N4 frame cap=1 step=16 op=-16 calls=0 mask=0 flags=1 page=1,1,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,11,29,1,6,57,74,78,128,8208,2,69,21,22,24,0,0,27,1,1,1,17,0,0,0,0,0,0,0,10,0,18,18,0,34,36,93,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,1,4,1,-1,-1 native=2,18,17,0
+N4 exit cap=1 clean=1 retired=2 feedback=1
+N4 exit cap=0 clean=1 retired=2 feedback=0
+N4 exit cap=1 clean=1 retired=2 feedback=0
+N4 exit cap=0 clean=1 retired=2 feedback=0
+N4 frame cap=1 step=9 op=-8 calls=1 mask=128 flags=1 page=1,1,50,0,4 drawer=2,160 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,21,1,3,35,30,23,47,3088,7,70,21,22,24,0,1,19,1,1,1,17,0,1,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,2,0,0,63,2,2,1,4,1,65,2 native=2,20,17,0
+N4 exit cap=1 clean=1 retired=2 feedback=0
+N4 detach cap=0 step=10 clean=1 retired=2 feedback=0
+N4 exit cap=0 clean=1 retired=2 feedback=0
+N4 frame cap=1 step=9 op=-8 calls=1 mask=128 flags=1 page=1,1,50,0,4 drawer=2,160 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,21,1,3,35,30,23,47,3088,7,70,21,22,24,0,1,19,1,1,1,17,0,1,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,2,0,0,63,2,2,1,4,1,65,2 native=2,20,17,0
+N4 detach cap=1 step=10 clean=1 retired=2 feedback=0
+N4 frame cap=1 step=10 op=-15 calls=1 mask=190 flags=1 page=1,0,0,0,4 drawer=2,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,21,1,4,54,35,44,86,5424,1,70,21,22,24,0,0,19,1,1,1,17,0,0,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,2,0,0,63,2,2,0,4,1,65,2 native=2,18,17,0
+N4 frame cap=1 step=11 op=-16 calls=0 mask=0 flags=1 page=1,0,0,0,4 drawer=2,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,21,1,4,54,35,44,86,5424,1,70,21,22,24,0,0,19,1,1,1,17,0,0,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,2,0,0,63,2,2,0,4,1,65,2 native=2,18,17,0
+N4 frame cap=1 step=13 op=-16 calls=0 mask=0 flags=1 page=1,1,0,0,4 drawer=2,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,11,21,1,4,54,35,44,87,5488,2,70,21,22,24,0,0,19,1,1,1,17,0,0,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,2,0,0,63,2,2,1,4,1,65,2 native=2,18,17,0
+N4 exit cap=1 clean=1 retired=2 feedback=2
+N4 exit cap=0 clean=1 retired=2 feedback=0
+N4 frame cap=1 step=8 op=7 calls=1 mask=128 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,9,21,1,3,35,30,23,46,3024,7,69,21,22,24,0,0,19,1,1,1,17,0,0,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,0,4,1,-1,-1 native=2,20,17,0
+N4 frame cap=1 step=9 op=8 calls=0 mask=0 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,21,1,3,35,30,23,46,3024,7,69,21,22,24,0,0,19,1,1,1,17,0,0,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,0,4,1,-1,-1 native=2,20,17,0
+N4 exit cap=1 clean=1 retired=2 feedback=4
+K2 N1 handover c11 passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 c11 passed=43 failed=0 unknown=0 ms/record=2.169
+K1/K2 N2 c11 passed=36 failed=0 unknown=0 ms/record=2.169
+K1/K2 N3 c11 passed=60 failed=0 unknown=0 ms/record=2.169
+K1/K2 N4 c11 passed=156 failed=0 unknown=0 ms/record=2.169
+Passed XCTest passed 3 of 3
+XCTest discovered [('ArticleTests/testArticle', 'Passed'), ('NavigationTests/testNavigation', 'Passed'), ('WindowGestureTests/testArticleEdge', 'Passed')]
+N4 detach cap=0 step=13 clean=1 retired=3 feedback=0
+N4 exit cap=0 clean=1 retired=2 feedback=0
+N4 frame cap=1 step=8 op=-13 calls=1 mask=38 flags=1 page=1,1,50,422,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,7,21,1,4,36,46,36,57,3776,7,45,13,14,16,0,0,19,1,1,1,9,0,0,0,0,0,0,0,10,0,10,10,0,34,30,76,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,1,4,1,-1,-1 native=3,30,17,1,0,33,1,2
+N4 frame cap=1 step=9 op=-14 calls=1 mask=46 flags=1 page=1,1,50,195,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,7,29,1,5,38,69,57,85,5616,8,69,21,22,24,0,0,27,1,1,1,17,0,0,0,0,0,0,0,10,0,18,18,0,34,36,93,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,1,4,1,-1,-1 native=3,48,25,1,0,52,1,2
+N4 detach cap=1 step=13 clean=1 retired=3 feedback=0
+N4 frame cap=1 step=13 op=-15 calls=1 mask=190 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,29,1,6,57,74,78,127,8144,1,69,21,22,24,0,0,27,1,1,1,17,0,0,0,0,0,0,0,10,0,18,18,0,34,36,93,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,0,4,1,-1,-1 native=2,18,17,0,0,20,0,0
+N4 frame cap=1 step=14 op=-16 calls=0 mask=0 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,29,1,6,57,74,78,127,8144,1,69,21,22,24,0,0,27,1,1,1,17,0,0,0,0,0,0,0,10,0,18,18,0,34,36,93,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,0,4,1,-1,-1 native=2,18,17,0,0,20,0,0
+N4 frame cap=1 step=16 op=-16 calls=0 mask=0 flags=1 page=1,1,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,11,29,1,6,57,74,78,128,8208,2,69,21,22,24,0,0,27,1,1,1,17,0,0,0,0,0,0,0,10,0,18,18,0,34,36,93,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,1,4,1,-1,-1 native=2,18,17,1,0,20,0,0
+N4 exit cap=1 clean=1 retired=2 feedback=1
+N4 exit cap=0 clean=1 retired=2 feedback=0
+N4 exit cap=1 clean=1 retired=2 feedback=0
+N4 exit cap=0 clean=1 retired=2 feedback=0
+N4 frame cap=1 step=9 op=-8 calls=1 mask=128 flags=1 page=1,1,50,0,4 drawer=2,160 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,21,1,3,35,30,23,47,3088,7,70,21,22,24,0,1,19,1,1,1,17,0,1,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,2,0,0,63,2,2,1,4,1,65,2 native=2,20,17,1,0,22,1,2
+N4 exit cap=1 clean=1 retired=2 feedback=0
+N4 detach cap=0 step=10 clean=1 retired=2 feedback=0
+N4 exit cap=0 clean=1 retired=2 feedback=0
+N4 frame cap=1 step=9 op=-8 calls=1 mask=128 flags=1 page=1,1,50,0,4 drawer=2,160 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,21,1,3,35,30,23,47,3088,7,70,21,22,24,0,1,19,1,1,1,17,0,1,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,2,0,0,63,2,2,1,4,1,65,2 native=2,20,17,1,0,22,1,2
+N4 detach cap=1 step=10 clean=1 retired=2 feedback=0
+N4 frame cap=1 step=10 op=-15 calls=1 mask=190 flags=1 page=1,0,0,0,4 drawer=2,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,21,1,4,54,35,44,86,5424,1,70,21,22,24,0,0,19,1,1,1,17,0,0,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,2,0,0,63,2,2,0,4,1,65,2 native=2,18,17,0,0,20,0,0
+N4 frame cap=1 step=11 op=-16 calls=0 mask=0 flags=1 page=1,0,0,0,4 drawer=2,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,21,1,4,54,35,44,86,5424,1,70,21,22,24,0,0,19,1,1,1,17,0,0,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,2,0,0,63,2,2,0,4,1,65,2 native=2,18,17,0,0,20,0,0
+N4 frame cap=1 step=13 op=-16 calls=0 mask=0 flags=1 page=1,1,0,0,4 drawer=2,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,11,21,1,4,54,35,44,87,5488,2,70,21,22,24,0,0,19,1,1,1,17,0,0,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,2,0,0,63,2,2,1,4,1,65,2 native=2,18,17,1,0,20,0,0
+N4 exit cap=1 clean=1 retired=2 feedback=2
+N4 exit cap=0 clean=1 retired=2 feedback=0
+N4 frame cap=1 step=8 op=7 calls=1 mask=128 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,9,21,1,3,35,30,23,46,3024,7,69,21,22,24,0,0,19,1,1,1,17,0,0,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,0,4,1,-1,-1 native=2,20,17,1,0,22,1,2
+N4 frame cap=1 step=9 op=8 calls=0 mask=0 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,21,1,3,35,30,23,46,3024,7,69,21,22,24,0,0,19,1,1,1,17,0,0,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,0,4,1,-1,-1 native=2,20,17,1,0,22,1,2
+N4 exit cap=1 clean=1 retired=2 feedback=4
+K1/K2 N1 ios passed=28 failed=0 unknown=0 ms/record=2.247
+K1/K2 N2 ios passed=36 failed=0 unknown=0 ms/record=2.247
+K1/K2 N3 ios passed=60 failed=0 unknown=0 ms/record=2.247
+K1/K2 N4 ios passed=156 failed=0 unknown=0 ms/record=2.247
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+Ordinary article passed=1 failed=0 unknown=0
+==> Verifying failure propagation in an isolated fixture...
+Unexpected result for broken C11 link (65)
+Initial CI exit=1. No warnings before interruption. Rejected before interruption: 269.
+2026-12-13 14:34:01.822 xcodebuild[61287:78127774] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-12-13 14:34:43.809 xcodebuild[61287:78127774] [MT] IDETestOperationsObserverDebug: 63.107 elapsed -- Testing started completed.
+2026-12-13 14:34:43.809 xcodebuild[61287:78127774] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-13 14:34:43.809 xcodebuild[61287:78127774] [MT] IDETestOperationsObserverDebug: 63.107 sec, +63.107 sec -- end
+Failing tests:
+	-[WindowGestureTests testInertialScroll]
+
+** TEST FAILED **
+
+Testing started
+Competing simulator installation, archive diagnostic (results invalidated)
+2026-12-13 14:34:06.909 Df runningboardd[3763:4a823ef] [com.apple.runningboard:process] [app<lab.fluxion.basis((null))>:61704] Terminating with context: <RBSTerminateContext| explanation:installcoordinationd app:[lab.fluxion.basis/Invalid/[system-defined]] uuid:C7A90721-74F4-453B-AEBE-0368
+2026-12-13 14:34:06.917 Df runningboardd[3763:4a823f4] [com.apple.runningboard:ttl] [app<lab.fluxion.basis((null))>:61704] termination reported by launchd (15, 0, 9)
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+2026-12-13 14:34:10.961 xcodebuild[61726:78130499] [MT] IDETestOperationsObserverDebug: 4.084 elapsed -- Testing started completed.
+Fresh hardware-independent regressions and diagnostics
++zsh:15> bash docs/interactive-navigation/evidence/cycle-8/geometry.sh
+before native
+[fluxionlab/basis] test app/navigation_wbtest.mbt:199 ("N4 shared interruption replacement and teardown replay") failed: src/app/navigation_wbtest.mbt:441:9-441:28@fluxionlab/basis FAILED: `375 != 422`
+[fluxionlab/basis] test app/navigation_wbtest.mbt:209 ("N4 outer navigation extents survive unchanged list geometry") failed: src/app/navigation_wbtest.mbt:218:3-218:44@fluxionlab/basis FAILED: `195 != 215`
+Total tests: 8, passed: 6, failed: 2.
+before js
+[fluxionlab/basis] test app/navigation_wbtest.mbt:199 ("N4 shared interruption replacement and teardown replay") failed: src/app/navigation_wbtest.mbt:441:9-441:28@fluxionlab/basis FAILED: `375 != 422`
+[fluxionlab/basis] test app/navigation_wbtest.mbt:209 ("N4 outer navigation extents survive unchanged list geometry") failed: src/app/navigation_wbtest.mbt:218:3-218:44@fluxionlab/basis FAILED: `195 != 215`
+Total tests: 8, passed: 6, failed: 2.
+before wasm-gc
+[fluxionlab/basis] test app/navigation_wbtest.mbt:199 ("N4 shared interruption replacement and teardown replay") failed: src/app/navigation_wbtest.mbt:441:9-441:28@fluxionlab/basis FAILED: `375 != 422`
+[fluxionlab/basis] test app/navigation_wbtest.mbt:209 ("N4 outer navigation extents survive unchanged list geometry") failed: src/app/navigation_wbtest.mbt:218:3-218:44@fluxionlab/basis FAILED: `195 != 215`
+Total tests: 8, passed: 6, failed: 2.
+after native
+N4 frame cap=1 step=8 op=-13 calls=1 mask=38 flags=1 page=1,1,50,422,4 drawer=0,0
+[fluxionlab/basis] test app/navigation_wbtest.mbt:209 ("N4 outer navigation extents survive unchanged list geometry") ok
+Total tests: 8, passed: 8, failed: 0.
+after js
+N4 frame cap=1 step=8 op=-13 calls=1 mask=38 flags=1 page=1,1,50,422,4 drawer=0,0
+[fluxionlab/basis] test app/navigation_wbtest.mbt:209 ("N4 outer navigation extents survive unchanged list geometry") ok
+Total tests: 8, passed: 8, failed: 0.
+after wasm-gc
+N4 frame cap=1 step=8 op=-13 calls=1 mask=38 flags=1 page=1,1,50,422,4 drawer=0,0
+[fluxionlab/basis] test app/navigation_wbtest.mbt:209 ("N4 outer navigation extents survive unchanged list geometry") ok
+Total tests: 8, passed: 8, failed: 0.
++zsh:16> bash docs/interactive-navigation/evidence/cycle-8/jni-n4.sh
+JNI: 20 Java methods, 5 callbacks
+N4 JNI steps=19 closes=1 disposedAtRoot=0 sessions=0 held=0
+N4 JNI steps=10 closes=0 disposedAtRoot=2 sessions=0 held=0
+N4 JNI steps=11 closes=0 disposedAtRoot=2 sessions=0 held=0
+N4 JNI steps=17 closes=2 disposedAtRoot=0 sessions=0 held=0
+N4 JNI steps=19 closes=4 disposedAtRoot=0 sessions=0 held=0
++zsh:17> bash docs/interactive-navigation/evidence/cycle-7/transactions.sh
+target=native
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe interleaving_wbtest.mbt:0-1
+terminal repeats passed=32
+[fluxionlab/basis] test app/interleaving_wbtest.mbt:2 ("submit-time repeats, accepted and refused, cannot terminate another page or change editing") ok
+Total tests: 1, passed: 1, failed: 0.
+target=js
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js interleaving_wbtest.mbt:0-1
+terminal repeats passed=32
+[fluxionlab/basis] test app/interleaving_wbtest.mbt:2 ("submit-time repeats, accepted and refused, cannot terminate another page or change editing") ok
+Total tests: 1, passed: 1, failed: 0.
+target=wasm-gc
+moonrun '--test-args=interleaving_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+terminal repeats passed=32
+[fluxionlab/basis] test app/interleaving_wbtest.mbt:2 ("submit-time repeats, accepted and refused, cannot terminate another page or change editing") ok
+Total tests: 1, passed: 1, failed: 0.
++zsh:18> bash docs/interactive-navigation/evidence/cycle-7/jni-n3.sh
+JNI: 20 Java methods, 5 callbacks
+step=0 op=0 calls=1 base=1 input=0 top=0 tx=0 pct=0 feedback=0
+step=1 op=1 calls=0 base=1 input=1 top=0 tx=0 pct=0 feedback=0
+step=2 op=1 calls=0 base=1 input=2 top=0 tx=0 pct=0 feedback=0
+step=3 op=2 calls=1 base=2 input=3 top=0 tx=0 pct=0 feedback=0
+step=4 op=3 calls=1 base=3 input=4 top=0 tx=0 pct=0 feedback=0
+step=5 op=12 calls=1 base=4 input=5 top=1 tx=0 pct=0 feedback=0
+step=6 op=20 calls=1 base=5 input=6 top=2 tx=0 pct=0 feedback=0
+step=7 op=17 calls=0 base=5 input=7 top=2 tx=0 pct=0 feedback=0
+step=8 op=19 calls=0 base=5 input=8 top=2 tx=0 pct=0 feedback=0
+step=9 op=16 calls=1 base=6 input=9 top=2 tx=1 pct=0 feedback=0
+step=10 op=17 calls=1 base=7 input=10 top=2 tx=1 pct=50 feedback=0
+step=11 op=-4 calls=0 base=7 input=10 top=2 tx=1 pct=50 feedback=0
+step=12 op=-5 calls=0 base=7 input=10 top=2 tx=1 pct=50 feedback=0
+step=13 op=-6 calls=0 base=7 input=10 top=2 tx=1 pct=50 feedback=0
+step=14 op=-7 calls=0 base=7 input=10 top=2 tx=1 pct=50 feedback=0
+step=15 op=-7 calls=0 base=7 input=10 top=2 tx=1 pct=50 feedback=0
+step=16 op=18 calls=1 base=8 input=11 top=2 tx=0 pct=0 feedback=0
+step=17 op=19 calls=0 base=8 input=12 top=2 tx=0 pct=0 feedback=0
+step=18 op=16 calls=1 base=9 input=13 top=2 tx=2 pct=0 feedback=0
+step=19 op=18 calls=0 base=9 input=14 top=2 tx=2 pct=0 feedback=0
+step=20 op=19 calls=0 base=9 input=15 top=2 tx=2 pct=0 feedback=0
+step=21 op=17 calls=1 base=10 input=16 top=2 tx=2 pct=75 feedback=0
+step=22 op=-8 calls=1 base=10 input=18 top=2 tx=2 pct=75 feedback=0
+step=23 op=-1 calls=1 base=11 input=18 top=1 tx=0 pct=0 feedback=1
+step=24 op=-9 calls=0 base=11 input=18 top=1 tx=0 pct=0 feedback=1
+step=25 op=-12 calls=0 base=11 input=20 top=1 tx=0 pct=0 feedback=1
+step=26 op=-10 calls=1 base=12 input=22 top=1 tx=4 pct=50 feedback=1
+step=27 op=19 calls=1 base=13 input=23 top=0 tx=0 pct=0 feedback=2
+step=28 op=-11 calls=0 base=13 input=23 top=0 tx=0 pct=0 feedback=2
+exit sessions=0 retired=2 feedback=2
++zsh:19> bash docs/interactive-navigation/evidence/cycle-7/stale.sh
+Assertion failed: (!editor_back_at(h, h->instance, h->generation + (op == -6), target, phase, id, journey[i][2]/100.0, op == -4 ? h->sequence : 0)), function navigate, file article_roundtrip.c, line 241.
+N3 exit cap=1 clean=1 retired=2 feedback=2
+Exception in thread "main" java.lang.AssertionError
+exit sessions=0 retired=2 feedback=2
++zsh:20> bash docs/interactive-navigation/evidence/cycle-4/callbacks.sh
+target=native
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe modal_probe_wbtest.mbt:0-1
+push=false accepted=false copied=false drained=1
+push=false accepted=false copied=true drained=1
+push=false accepted=true copied=false drained=1
+push=false accepted=true copied=true drained=1
+push=true accepted=false copied=false drained=1
+push=true accepted=false copied=true drained=1
+push=true accepted=true copied=false drained=1
+push=true accepted=true copied=true drained=1
+[fluxionlab/basis] test app/modal_probe_wbtest.mbt:2 ("the published detail alone can reserve a callback, not a hidden opener") ok
+Total tests: 1, passed: 1, failed: 0.
+target=js
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js modal_probe_wbtest.mbt:0-1
+push=false accepted=false copied=false drained=1
+push=false accepted=false copied=true drained=1
+push=false accepted=true copied=false drained=1
+push=false accepted=true copied=true drained=1
+push=true accepted=false copied=false drained=1
+push=true accepted=false copied=true drained=1
+push=true accepted=true copied=false drained=1
+push=true accepted=true copied=true drained=1
+[fluxionlab/basis] test app/modal_probe_wbtest.mbt:2 ("the published detail alone can reserve a callback, not a hidden opener") ok
+Total tests: 1, passed: 1, failed: 0.
+target=wasm-gc
+moonrun '--test-args=modal_probe_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+push=false accepted=false copied=false drained=1
+push=false accepted=false copied=true drained=1
+push=false accepted=true copied=false drained=1
+push=false accepted=true copied=true drained=1
+push=true accepted=false copied=false drained=1
+push=true accepted=false copied=true drained=1
+push=true accepted=true copied=false drained=1
+push=true accepted=true copied=true drained=1
+[fluxionlab/basis] test app/modal_probe_wbtest.mbt:2 ("the published detail alone can reserve a callback, not a hidden opener") ok
+Total tests: 1, passed: 1, failed: 0.
++zsh:21> bash docs/interactive-navigation/evidence/cycle-4/jni-smoke.sh
+JNI: 20 Java methods, 5 callbacks
+JNI article step=0 mask=62 page=0 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=1 mask=32 page=0 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=2 mask=32 page=0 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=3 mask=32 page=0 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=4 mask=160 page=1 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=5 mask=128 page=1 drawer=0 tx=1 progress=0.0 feedback=0
+JNI article step=6 mask=128 page=1 drawer=0 tx=1 progress=0.5 feedback=0
+JNI article step=7 mask=128 page=1 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=8 mask=0 page=1 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=9 mask=128 page=1 drawer=0 tx=2 progress=0.0 feedback=0
+JNI article step=10 mask=128 page=1 drawer=0 tx=2 progress=0.5 feedback=0
+JNI article step=11 mask=128 page=0 drawer=0 tx=0 progress=0.0 feedback=1
+JNI article step=12 mask=0 page=0 drawer=0 tx=0 progress=0.0 feedback=1
+JNI article released sessions=0 retired=2 feedback=1
+JNI article step=0 mask=62 page=0 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=1 mask=14 page=0 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=2 mask=128 page=1 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=3 mask=128 page=1 drawer=2 tx=0 progress=0.0 feedback=0
+JNI article step=4 mask=128 page=1 drawer=2 tx=1 progress=0.0 feedback=0
+JNI article step=5 mask=128 page=1 drawer=2 tx=1 progress=0.5 feedback=0
+JNI article step=6 mask=128 page=1 drawer=2 tx=0 progress=0.0 feedback=0
+JNI article step=7 mask=128 page=1 drawer=2 tx=2 progress=0.0 feedback=0
+JNI article step=8 mask=128 page=1 drawer=2 tx=2 progress=0.75 feedback=0
+JNI article step=9 mask=128 page=1 drawer=0 tx=0 progress=0.0 feedback=1
+JNI article step=10 mask=128 page=1 drawer=3 tx=0 progress=0.0 feedback=1
+JNI article step=11 mask=128 page=1 drawer=3 tx=3 progress=0.0 feedback=1
+JNI article step=12 mask=128 page=1 drawer=3 tx=3 progress=0.5 feedback=1
+JNI article step=13 mask=128 page=1 drawer=3 tx=0 progress=0.0 feedback=1
+JNI article step=14 mask=128 page=1 drawer=0 tx=0 progress=0.0 feedback=2
+JNI article step=15 mask=128 page=0 drawer=0 tx=0 progress=0.0 feedback=3
+JNI article step=16 mask=0 page=0 drawer=0 tx=0 progress=0.0 feedback=3
+JNI article released sessions=0 retired=2 feedback=3
++zsh:22> bash docs/interactive-navigation/evidence/cycle-4/probes.sh jni
+JNI article step=0 mask=62 page=0 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=1 mask=14 page=0 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=2 mask=128 page=1 drawer=0 tx=0 progress=0.0 feedback=0
+Exception in thread "main" java.lang.AssertionError
+	at lab.fluxion.basis.Probe.run(Probe.java:60)
+	at lab.fluxion.basis.Probe.main(Probe.java:75)
+jni mutation rejected, original command exit=1
++zsh:23> bash docs/interactive-navigation/evidence/cycle-6/java-check.sh
+lab.fluxion.basis.ArticleTest article
+lab.fluxion.basis.NavigationTest navigation
+lab.fluxion.basis.SystemBackTest ordinaryBack
+lab.fluxion.basis.EditorTest replay
+lab.fluxion.basis.EditorTest registration
+lab.fluxion.basis.EditorTest handover
+lab.fluxion.basis.EditorTest inputLimitAndSelection
+lab.fluxion.basis.EditorTest pendingAndInFlight
+lab.fluxion.basis.EditorTest composingConnectionSurvivesReorder
+lab.fluxion.basis.WindowTest adaptiveWindow
+lab.fluxion.basis.WindowTest articleTitle
+lab.fluxion.basis.WindowTest articleStagedRelease
+lab.fluxion.basis.WindowTest articleCoalescedClear
+lab.fluxion.basis.WindowTest articleSourceRecovery
+lab.fluxion.basis.WindowTest articleFocus
+lab.fluxion.basis.WindowTest articleRejectedRemoval
+lab.fluxion.basis.WindowTest articleRaces
+lab.fluxion.basis.WindowTest articlePictures
+lab.fluxion.basis.WindowTest articleDraws
+lab.fluxion.basis.WindowTest systemFontScale
+lab.fluxion.basis.WindowTest documentToolbar
+lab.fluxion.basis.WindowTest windows
+lab.fluxion.basis.WindowTest publication
+lab.fluxion.basis.WindowTest pixelEdges
+lab.fluxion.basis.WindowTest newerScrollBeforeTraversal
+lab.fluxion.basis.WindowTest minimumSizeAcrossDensityChanges
+lab.fluxion.basis.WindowTest physicalDensity
+lab.fluxion.basis.WindowTest coast
++zsh:24> bash docs/interactive-navigation/evidence/cycle-6/dispatch.sh
+drawer=false axial 16/1 17/1 19/1 commits=1 expected=1
+drawer=false diagonal 16/1 18/1 commits=0 expected=0
+drawer=false cancel-invoke 16/1 17/1 18/1 commits=0 expected=0
+drawer=false cancel-then-new 16/1 17/1 18/1 16/2 18/2 commits=0 expected=0
+drawer=false touch-then-system 16/1 17/1 18/1 16/2 19/2 commits=1 expected=1
+drawer=true axial 16/1 17/1 19/1 commits=1 expected=1
+drawer=true diagonal 16/1 18/1 commits=0 expected=0
+drawer=true cancel-invoke 16/1 17/1 18/1 commits=0 expected=0
+drawer=true cancel-then-new 16/1 17/1 18/1 16/2 18/2 commits=0 expected=0
+drawer=true touch-then-system 16/1 17/1 18/1 16/2 19/2 commits=1 expected=1
++zsh:25> date
+Sun Dec 13 14:26:41 CST 2026
++zsh:15> python3 docs/interactive-navigation/evidence/cycle-8/audit.py _build/navigation-ci.log
+native common observations=280 match native
+native
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.219
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.219
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.219
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.219
+ms/record [2.229, 2.232, 2.216, 2.225, 2.219] median 2.225
+js common observations=280 match native
+js
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.241
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.241
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.241
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.241
+ms/record [2.222, 2.188, 2.231, 2.249, 2.241] median 2.231
+wasm-gc common observations=280 match native
+wasm-gc
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.260
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.260
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.260
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.260
+ms/record [2.219, 2.229, 2.241, 2.224, 2.26] median 2.229
+c11 common observations=280 match native
+c11
+N1 c11 types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover c11 passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 c11 passed=43 failed=0 unknown=0 ms/record=2.248
+K1/K2 N2 c11 passed=36 failed=0 unknown=0 ms/record=2.248
+K1/K2 N3 c11 passed=60 failed=0 unknown=0 ms/record=2.248
+K1/K2 N4 c11 passed=156 failed=0 unknown=0 ms/record=2.248
+ms/record [2.217, 15.608, 2.219, 2.225, 2.248] median 2.225
+ios common observations=280 match native
+ios
+N1 ios types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K1/K2 N1 ios passed=28 failed=0 unknown=0 ms/record=2.322
+K1/K2 N2 ios passed=36 failed=0 unknown=0 ms/record=2.322
+K1/K2 N3 ios passed=60 failed=0 unknown=0 ms/record=2.322
+K1/K2 N4 ios passed=156 failed=0 unknown=0 ms/record=2.322
+ms/record [2.323, 2.335, 2.363, 2.357, 2.322] median 2.335
++zsh:16> python3 docs/interactive-navigation/evidence/cycle-8/mutations.py
+native step=13 op=-15 edit[3] rejected by wrong recovered editing identity
+native step=13 op=-15 edit[12] rejected by wrong recovered editing identity
+native step=10 op=-15 work[58] rejected by wrong recovery lifecycle
+native step=10 op=-15 work[51] rejected by wrong recovery lifecycle
+native step=10 op=-15 work[10] rejected by wrong recovery lifecycle
+native step=10 op=-15 feedback[0] rejected by wrong recovery presentation
+native step=16 op=-16 work[1] rejected by wrong recovery lifecycle
+native step=17 op=-3 work[49] rejected by wrong recovery lifecycle
+native step=9 op=-14 native[1] rejected by wrong recovery host work
+native step=8 op=-13 work[29] rejected by wrong recovery lifecycle
+native restored control passed
+js step=13 op=-15 edit[3] rejected by wrong recovered editing identity
+js step=13 op=-15 edit[12] rejected by wrong recovered editing identity
+js step=10 op=-15 work[58] rejected by wrong recovery lifecycle
+js step=10 op=-15 work[51] rejected by wrong recovery lifecycle
+js step=10 op=-15 work[10] rejected by wrong recovery lifecycle
+js step=10 op=-15 feedback[0] rejected by wrong recovery presentation
+js step=16 op=-16 work[1] rejected by wrong recovery lifecycle
+js step=17 op=-3 work[49] rejected by wrong recovery lifecycle
+js step=9 op=-14 native[1] rejected by wrong recovery host work
+js step=8 op=-13 work[29] rejected by wrong recovery lifecycle
+js restored control passed
+wasm-gc step=13 op=-15 edit[3] rejected by wrong recovered editing identity
+wasm-gc step=13 op=-15 edit[12] rejected by wrong recovered editing identity
+wasm-gc step=10 op=-15 work[58] rejected by wrong recovery lifecycle
+wasm-gc step=10 op=-15 work[51] rejected by wrong recovery lifecycle
+wasm-gc step=10 op=-15 work[10] rejected by wrong recovery lifecycle
+wasm-gc step=10 op=-15 feedback[0] rejected by wrong recovery presentation
+wasm-gc step=16 op=-16 work[1] rejected by wrong recovery lifecycle
+wasm-gc step=17 op=-3 work[49] rejected by wrong recovery lifecycle
+wasm-gc step=9 op=-14 native[1] rejected by wrong recovery host work
+wasm-gc step=8 op=-13 work[29] rejected by wrong recovery lifecycle
+wasm-gc restored control passed
+c11 step=13 op=-15 edit[3] rejected by wrong recovered editing identity
+c11 step=13 op=-15 edit[12] rejected by wrong recovered editing identity
+c11 step=10 op=-15 work[58] rejected by wrong recovery lifecycle
+c11 step=10 op=-15 work[51] rejected by wrong recovery lifecycle
+c11 step=10 op=-15 work[10] rejected by wrong recovery lifecycle
+c11 step=10 op=-15 feedback[0] rejected by wrong recovery presentation
+c11 step=16 op=-16 work[1] rejected by wrong recovery lifecycle
+c11 step=17 op=-3 work[49] rejected by wrong recovery lifecycle
+c11 step=9 op=-14 native[1] rejected by wrong recovery host work
+c11 step=8 op=-13 work[29] rejected by wrong recovery lifecycle
+c11 restored control passed
+ios step=13 op=-15 edit[3] rejected by wrong recovered editing identity
+ios step=13 op=-15 edit[12] rejected by wrong recovered editing identity
+ios step=10 op=-15 work[58] rejected by wrong recovery lifecycle
+ios step=10 op=-15 work[51] rejected by wrong recovery lifecycle
+ios step=10 op=-15 work[10] rejected by wrong recovery lifecycle
+ios step=10 op=-15 feedback[0] rejected by wrong recovery presentation
+ios step=16 op=-16 work[1] rejected by wrong recovery lifecycle
+ios step=17 op=-3 work[49] rejected by wrong recovery lifecycle
+ios step=9 op=-14 native[1] rejected by wrong recovery host work
+ios step=8 op=-13 work[29] rejected by wrong recovery lifecycle
+ios restored control passed
++zsh:17> python3 docs/interactive-navigation/evidence/cycle-7/mutations.py
+moon step=2 edit[15] rejected by wrong edit snapshot
+moon step=3 edit[0] rejected by wrong edit snapshot
+moon step=4 edit[3] rejected by wrong edit snapshot
+moon step=5 edit[5] rejected by wrong edit snapshot
+moon step=10 edit[12] rejected by wrong edit snapshot
+moon step=11 work[1] rejected by wrong edit lifecycle
+moon step=12 work[54] rejected by wrong edit lifecycle
+moon step=16 edit[7] rejected by wrong edit snapshot
+moon step=18 work[51] rejected by wrong edit lifecycle
+moon step=20 work[57] rejected by wrong edit lifecycle
+moon step=21 calls[0] rejected by wrong edit presentation
+moon step=22 work[49] rejected by wrong edit lifecycle
+moon step=23 work[23] rejected by wrong edit lifecycle
+moon step=24 work[50] rejected by wrong edit lifecycle
+moon step=25 work[10] rejected by wrong edit lifecycle
+moon step=26 work[4] rejected by wrong edit lifecycle
+moon step=27 work[11] rejected by wrong edit lifecycle
+moon step=28 work[55] rejected by wrong edit lifecycle
+moon restored control passed
+ios step=2 native[6] rejected by wrong native input arbitration
+ios step=3 native[7] rejected by wrong native input arbitration
+ios step=10 native[5] rejected by unexpected edit traversal
+ios step=21 native[4] rejected by unexpected edit traversal
+ios step=22 drawer[1] rejected by wrong edit presentation
+ios step=23 native[2] rejected by wrong edit lifecycle
+ios restored control passed
++zsh:18> python3 docs/interactive-navigation/evidence/cycle-8/repeat.py
+page=1 refusals=0 nativeEdit=0 pulses=1 retired=2 clean=1
+page=1 refusals=0 nativeEdit=1 pulses=1 retired=2 clean=1
+page=1 refusals=1 nativeEdit=0 pulses=1 retired=2 clean=1
+page=1 refusals=1 nativeEdit=1 pulses=1 retired=2 clean=1
+page=1 refusals=2 nativeEdit=0 pulses=1 retired=2 clean=1
+page=1 refusals=2 nativeEdit=1 pulses=1 retired=2 clean=1
+page=2 refusals=0 nativeEdit=0 pulses=2 retired=2 clean=1
+page=2 refusals=0 nativeEdit=1 pulses=2 retired=2 clean=1
+page=2 refusals=1 nativeEdit=0 pulses=2 retired=2 clean=1
+page=2 refusals=1 nativeEdit=1 pulses=2 retired=2 clean=1
+page=2 refusals=2 nativeEdit=0 pulses=2 retired=2 clean=1
+page=2 refusals=2 nativeEdit=1 pulses=2 retired=2 clean=1
+skipped exit=134
+Assertion failed: (!send_at(h,page,EDITOR_BACKCANCEL,tx,0,seq+2)), function terminals, file probe.c, line 10.
+copied exit=134
+Assertion failed: (basis_tick(h)==ok), function frame, file probe.c, line 60.
+feedback exit=134
+Assertion failed: (h->base==base+1 && pulses==1 && basis_stat(instance,EDITOR_CLOSES)==1), function single, file probe.c, line 101.
+restored control cases=12
+native frames=58 exits=2 passed
+native order rejected wrong edit presentation
+native duplicate rejected missing or extra edit record
+native input rejected wrong edit lifecycle
+native feedback rejected wrong edit presentation
+native exit rejected wrong edit exit
+native restored pass
+js frames=58 exits=2 passed
+js order rejected wrong edit presentation
+js duplicate rejected missing or extra edit record
+js input rejected wrong edit lifecycle
+js feedback rejected wrong edit presentation
+js exit rejected wrong edit exit
+js restored pass
+wasm-gc frames=58 exits=2 passed
+wasm-gc order rejected wrong edit presentation
+wasm-gc duplicate rejected missing or extra edit record
+wasm-gc input rejected wrong edit lifecycle
+wasm-gc feedback rejected wrong edit presentation
+wasm-gc exit rejected wrong edit exit
+wasm-gc restored pass
+c11 frames=58 exits=2 passed
+c11 order rejected wrong edit presentation
+c11 duplicate rejected missing or extra edit record
+c11 input rejected wrong edit lifecycle
+c11 feedback rejected wrong edit presentation
+c11 exit rejected wrong edit exit
+c11 restored pass
+ios frames=58 exits=2 passed
+ios order rejected wrong edit presentation
+ios duplicate rejected missing or extra edit record
+ios input rejected wrong edit lifecycle
+ios feedback rejected wrong edit presentation
+ios exit rejected wrong edit exit
+ios restored pass
++zsh:19> date
+Sun Dec 13 14:29:05 CST 2026
++zsh:14> date
+Sun Dec 13 14:28:54 CST 2026
++zsh:14> bash docs/interactive-navigation/evidence/cycle-4/probes.sh focus
+Failing tests:
+	-[NavigationTests testNavigation]
+
+** TEST FAILED **
+
+Testing started
+NavigationTests/testNavigation ((h.focusTarget) equal to ([h stat:EDITOR_CLOSES] >= d.page ? d.openDrawer : d.back)) failed: ("{length = 8, bytes = 0x00aa5b2401000000}") is not equal to ("{length = 8, bytes = 0x00b15b2401000000}")
+focus mutation rejected, original command exit=65
++zsh:15> date
+Sun Dec 13 14:30:00 CST 2026
++zsh:15> bash docs/interactive-navigation/evidence/cycle-6/retained.sh
+IN-C4-01 exit=0
+Passed XCTest passed 1 of 1
+2026-12-13 14:30:27.951934+0800 Basis[55235:78078568] N2 extra variant=0 began=0 covered=1 terminal=0 action=1 closed=1 detail=0
+2026-12-13 14:30:27.953342+0800 Basis[55235:78078568] N2 extra variant=1 began=1 covered=1 terminal=0 action=1 closed=1 detail=0
+2026-12-13 14:30:27.954668+0800 Basis[55235:78078568] N2 extra variant=2 began=1 covered=1 terminal=0 action=1 closed=1 detail=0
+2026-12-13 14:30:27.956284+0800 Basis[55235:78078568] N2 extra variant=3 began=1 covered=1 terminal=0 action=1 closed=1 detail=0
+2026-12-13 14:30:27.957439+0800 Basis[55235:78078568] N2 extra variant=4 began=1 covered=1 terminal=0 action=1 closed=1 detail=0
+2026-12-13 14:30:27.958579+0800 Basis[55235:78078568] N2 extra variant=5 began=1 covered=1 terminal=0 action=1 closed=1 detail=0
+IN-C4-02 exit=0
+Passed XCTest passed 1 of 1
+2026-12-13 14:30:59.975092+0800 Basis[56236:78085776] N2 docked view=874.0 guide=650.0 listBottom=650.0 close=342.0..390.0 focus=1
+2026-12-13 14:31:02.029526+0800 Basis[56236:78085776] N2 docked view=874.0 guide=534.0 listBottom=534.0 close=226.0..274.0 focus=1
+edge runner exit=65
+ArticleTests/testArticle ((h.drawer) != nil) failed - covered edge variant 2
+dock runner exit=65
+ArticleTests/testArticle ((CGRectGetMaxY(sheet)) equal to (bottom) +/- (1)) failed: ("874") is not equal to ("650") +/- ("1")
++zsh:16> date
+Sun Dec 13 14:31:55 CST 2026
++zsh:16> bash docs/interactive-navigation/evidence/cycle-6/regressions.sh
+haptic exit=1
+Missing article API _OBJC_CLASS_$_UIImpactFeedbackGenerator
+source exit=65
+ArticleTests/testArticle ((pan ? [top routeEdge:UIGestureRecognizerStateChanged translation:CGPointMake(20, 0)] : [top routeDrag:UIGestureRecognizerStateChanged translation:CGPointMake(0, 20)]) is false) failed
+threshold exit=65
+ArticleTests/testArticle (([h stat:EDITOR_CLOSES]) equal to (closed + exits)) failed: ("29") is not equal to ("28")
+direction exit=65
+WindowGestureTests/testArticleEdge ((back.isHittable) is true) failed
++zsh:17> date
+Sun Dec 13 14:33:45 CST 2026
+Serial resumption of interrupted negative group, 2026-12-13 14:35:08 to 14:41:32 CST
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Passed XCTest passed 29 of 29
+XCTest discovered [('EditorTests/testAdaptiveWindow', 'Passed'), ('EditorTests/testArticleCoalescedClear', 'Passed'), ('EditorTests/testArticleDraws', 'Passed'), ('EditorTests/testArticleFocus', 'Passed'), ('EditorTests/testArticlePictures', 'Passed'), ('EditorTests/testArticleRaces', 'Passed'), ('EditorTests/testArticleRejectedRemoval', 'Passed'), ('EditorTests/testArticleSourceRecovery', 'Passed'), ('EditorTests/testArticleStagedRelease', 'Passed'), ('EditorTests/testArticleTitle', 'Passed'), ('EditorTests/testDocumentAppearanceAndActivation', 'Passed'), ('EditorTests/testDocumentToolbar', 'Passed'), ('EditorTests/testEditWhileMoveIsUnconfirmed', 'Passed'), ('EditorTests/testHandover', 'Passed'), ('EditorTests/testHandoverBeforeWindow', 'Passed'), ('EditorTests/testHandoverInteriorSelection', 'Passed'), ('EditorTests/testInputLimit', 'Passed'), ('EditorTests/testPendingAndInFlight', 'Passed'), ('EditorTests/testPixelEdges', 'Passed'), ('EditorTests/testPublication', 'Passed'), ('EditorTests/testRegistration', 'Passed'), ('EditorTests/testRelease', 'Passed'), ('EditorTests/testReplacementBeforeResign', 'Passed'), ('EditorTests/testReplay', 'Passed'), ('EditorTests/testSystemFontScale', 'Passed'), ('EditorTests/testWindow', 'Passed'), ('EditorTests/testWindowBounds', 'Passed'), ('EditorTests/testWindowSafeArea', 'Passed'), ('WindowGestureTests/testInertialScroll', 'Passed')]
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Passed XCTest passed 3 of 3
+XCTest discovered [('ArticleTests/testArticle', 'Passed'), ('NavigationTests/testNavigation', 'Passed'), ('WindowGestureTests/testArticleEdge', 'Passed')]
+Rejected broken C11 link (exit 1):   "_missing_link", referenced from:
+Rejected missing archive (exit 1): Missing release artifact: _build/native/release/build/fluxionlab/basis/button_native/button_native.a
+Rejected zero MoonBit tests (exit 1): empty or unrecognized MoonBit suite
+Rejected JNI return mismatch (exit 1): platforms/android/bridge.c:270:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+Rejected JNI return mismatch without Java dependencies (exit 1): platforms/android/bridge.c:270:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+Rejected JNI return mismatch with Java dependencies (exit 1): platforms/android/bridge.c:270:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+Rejected JNI return mismatch on required Android entry (exit 1): platforms/android/bridge.c:270:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+Rejected zero Android test (exit 1): missing, duplicate or unknown Android tests, expected [('lab.fluxion.basis.BoundsTest', 'sharedEdge'), ('lab.fluxion.basis.BoundsTest', 'rejectEntireBatch'), ('lab.fluxion.basis.BoundsTest', 'editorBatch'), ('lab.fluxion.basis.BoundsTest', 'windowGeometry')]
+Rejected zero Android androidTest (exit 1): missing, duplicate or unknown Android tests, expected [('lab.fluxion.basis.CounterTest', 'nativeButton'), ('lab.fluxion.basis.CounterTest', 'rejectAndRetire'), ('lab.fluxion.basis.CounterTest', 'recreate'), ('lab.fluxion.basis.CounterTest', 'scheduledRecovery'), ('lab.fluxion.basis.CounterTest', 'captionRecovery'), ('lab.fluxion.basis.CounterTest', 'replayRecovery')]
+Rejected zero Android editorTest (exit 1): missing, duplicate or unknown Android tests, expected [('lab.fluxion.basis.EditorTest', 'replay'), ('lab.fluxion.basis.EditorTest', 'registration'), ('lab.fluxion.basis.EditorTest', 'handover'), ('lab.fluxion.basis.EditorTest', 'inputLimitAndSelection'), ('lab.fluxion.basis.EditorTest', 'pendingAndInFlight'), ('lab.fluxion.basis.EditorTest', 'composingConnectionSurvivesReorder'), ('lab.fluxion.basis.WindowTest', 'adaptiveWindow'), ('lab.fluxion.basis.WindowTest', 'articleTitle'), ('lab.fluxion.basis.WindowTest', 'articleStagedRelease'), ('lab.fluxion.basis.WindowTest', 'articleCoalescedClear'), ('lab.fluxion.basis.WindowTest', 'articleSourceRecovery'), ('lab.fluxion.basis.WindowTest', 'articleFocus'), ('lab.fluxion.basis.WindowTest', 'articleRejectedRemoval'), ('lab.fluxion.basis.WindowTest', 'articleRaces'), ('lab.fluxion.basis.WindowTest', 'articlePictures'), ('lab.fluxion.basis.WindowTest', 'articleDraws'), ('lab.fluxion.basis.WindowTest', 'systemFontScale'), ('lab.fluxion.basis.WindowTest', 'documentToolbar'), ('lab.fluxion.basis.WindowTest', 'windows'), ('lab.fluxion.basis.WindowTest', 'publication'), ('lab.fluxion.basis.WindowTest', 'pixelEdges'), ('lab.fluxion.basis.WindowTest', 'newerScrollBeforeTraversal'), ('lab.fluxion.basis.WindowTest', 'minimumSizeAcrossDensityChanges'), ('lab.fluxion.basis.WindowTest', 'physicalDensity'), ('lab.fluxion.basis.WindowTest', 'coast')]
+Rejected zero Android articleTest (exit 1): missing, duplicate or unknown Android tests, expected [('lab.fluxion.basis.SystemBackTest', 'ordinaryBack'), ('lab.fluxion.basis.ArticleTest', 'article'), ('lab.fluxion.basis.NavigationTest', 'navigation')]
+Rejected missing Android SDK (exit 1): Missing Android tool: /Users/draco/Work/fluxionlab/basis/main/_build/q06-accept8/_build/negative.yMvkJG/absent/build-tools/35.0.0/aapt2
+Rejected zero XCTest cases (exit 1): unknown XCTest passed 0 of 0
+Serial remaining negatives exit=0. Rejected=13. Sum=269+13=282.
+Serial UIKit comparison ending 14:41:49 CST, exit=0
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+2026-12-13 14:41:49.299 xcodebuild[68857:78180223] [MT] IDETestOperationsObserverDebug: 2.351 elapsed -- Testing started completed.
+Passed XCTest passed 1 of 1
+delta, layout, locus clean. Clone git status --short empty.
