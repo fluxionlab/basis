@@ -37,7 +37,7 @@ bash scripts/build-button-root.sh pairs
 
 ## iOS
 
-在已授权的测试模拟器上运行。一条命令会准备依赖、构建所选普通根、校验归档、编译设备和模拟器版本，在可用的 iPhone 模拟器安装并启动。启动成功应看到 `lab.fluxion.basis` 和进程号。先试第一条，再用第二条替换业务。两次安装使用相同应用标识。
+在已授权的测试模拟器上运行。一条命令会准备依赖、构建所选普通根、校验归档、编译设备和模拟器版本，在可用的 iPhone 模拟器安装并启动。启动成功后会打印本次构建的 Bundle ID 和进程号。默认标识是 `lab.fluxion.basis`。先试第一条，再用第二条替换业务。保持同一标识时，第二次安装会更新第一次的应用。
 
 ```bash
 bash scripts/test-ios.sh --install counter
@@ -50,7 +50,7 @@ bash scripts/test-ios.sh --install pairs
 
 在授权真机运行任一样例前，先执行该样例指南里的 `--install` 命令。每个 SDK 的 `libbasis.a` 和 `BasisRoot.h` 在同一目录，Xcode 使用这对产物选择业务代码和对应的视图回调。切换样例或跑过回放后，要重新执行目标样例的安装命令，等它成功后再继续。
 
-打开 `platforms/ios/Basis.xcodeproj`，为 Basis 应用目标选择自己的签名团队和可用 Bundle ID，选择已配对设备，运行 Basis scheme。核对首屏与刚安装的模拟器应用一致。签名和真机运行需要用户自己的设备与授权。
+打开 `platforms/ios/Basis.xcodeproj`，为 Basis 应用目标选择自己的签名团队和可用 Bundle ID，选择已配对设备，运行 Basis scheme。核对首屏与刚安装的模拟器应用一致。若更改了 Bundle ID，后续模拟器安装也会按新标识启动。旧标识的应用可以同时保留，切换样例时以本次脚本输出的标识和首屏为准。签名和真机运行需要用户自己的设备与授权。
 
 ## Android
 

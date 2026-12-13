@@ -37,7 +37,7 @@ bash scripts/ci.sh > _build/navigation-ci.log 2>&1
 
 ### 单独构建普通应用
 
-工程沿用[可替换的最终入口](../../src/button_native/entry.mbt)。[构建脚本](../../scripts/build-button-root.sh)在仓内隔离副本选择 `@app.article`，每个应用只链接一个运行时。普通应用没有回放专用导出。测试和安装共用应用标识 `lab.fluxion.basis`。只在已有授权的测试设备上安装。
+工程沿用[可替换的最终入口](../../src/button_native/entry.mbt)。[构建脚本](../../scripts/build-button-root.sh)在仓内隔离副本选择 `@app.article`，每个应用只链接一个运行时。普通应用没有回放专用导出。样例的默认应用标识是 `lab.fluxion.basis`。iOS 按当前应用目标的 Bundle ID 启动。只在已有授权的测试设备上安装。
 
 iOS 依次执行以下命令。脚本自动选择可用的 iPhone 模拟器。构建其他根会覆盖同一位置的应用。
 

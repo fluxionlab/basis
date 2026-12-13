@@ -235,6 +235,8 @@ print("Canvas callbacks",entry)'
     xcrun vtool -show-build "$product"
 done
 if $install; then
-    xcrun simctl install "$device" "$(dirname "$product")"
-    xcrun simctl launch --terminate-running-process "$device" lab.fluxion.basis
+    app=$(dirname "$product")
+    bundle_id=$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")
+    xcrun simctl install "$device" "$app"
+    xcrun simctl launch --terminate-running-process "$device" "$bundle_id"
 fi
