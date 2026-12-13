@@ -6,6 +6,116 @@
 @interface ArticleTests : XCTestCase
 @end
 @implementation ArticleTests
+- (void)coveredEdge:(CounterController *)h {
+    UIGestureRecognizerState ends[] = { UIGestureRecognizerStateCancelled, UIGestureRecognizerStateFailed,
+        UIGestureRecognizerStateEnded, UIGestureRecognizerStateEnded };
+    // No start, early cancellation, four covered terminals, and a missing terminal.
+    for (int i = 0; i < 7; ++i) {
+        int closed = [h stat:EDITOR_CLOSES], removed = [h stat:EDITOR_PAGE_DISPOSALS];
+        NSUInteger pulses = h.feedbackRequests;
+        XCTAssertTrue([h.preview accessibilityActivate] && [h flush]);
+        [h.view layoutIfNeeded];
+        ArticleDetail *detail = h.detail;
+        XCTAssertTrue([detail.openDrawer accessibilityActivate]);
+        if (i) XCTAssertTrue([detail routeEdge:UIGestureRecognizerStateBegan translation:CGPointZero]);
+        if (i == 1) XCTAssertTrue([detail routeEdge:UIGestureRecognizerStateCancelled translation:CGPointZero]);
+        XCTAssertTrue([h flush]);
+        [h.view layoutIfNeeded];
+        ArticleDetail *drawer = h.drawer;
+        XCTAssertNotNil(drawer);
+        if (i >= 2 && i <= 5) {
+            CGPoint delta = CGPointMake(detail.bounds.size.width * (i == 5 ? 0.75 : 0.25), 0);
+            XCTAssertFalse([detail routeEdge:UIGestureRecognizerStateChanged translation:delta]);
+            XCTAssertFalse([detail routeEdge:ends[i-2] translation:delta]);
+            XCTAssertTrue([h flush]);
+        }
+        XCTAssertEqual(h.drawer, drawer);
+        XCTAssertEqual(h.feedbackRequests, pulses);
+        XCTAssertEqual([h stat:EDITOR_CLOSES], closed);
+        for (int pass = 1; pass <= 2; ++pass) {
+            XCTAssertTrue([h.drawer.back accessibilityActivate] && [h flush]);
+            XCTAssertNil(h.drawer);
+            XCTAssertEqual(h.detail, detail);
+            XCTAssertEqual([h stat:EDITOR_PAGE_DISPOSALS], removed + pass);
+            if (pass == 1) {
+                XCTAssertTrue([detail.openDrawer accessibilityActivate] && [h flush]);
+                XCTAssertNotNil(h.drawer, @"covered edge variant %d", i);
+                XCTAssertNotEqual(h.drawer, drawer);
+            }
+        }
+        XCTAssertTrue([detail.back accessibilityActivate] && [h flush]);
+        XCTAssertNil(h.detail);
+        XCTAssertEqual([h stat:EDITOR_CLOSES], closed + 3);
+        XCTAssertEqual([h stat:EDITOR_PAGE_DISPOSALS], removed + 3);
+        XCTAssertEqual(h.feedbackRequests, pulses + (h.hasHaptics ? 3 : 0));
+    }
+}
+
+- (void)dock:(CGFloat)height host:(CounterController *)h field:(BasisEditorField *)field {
+    field.inputView = height == 0 ? [UIView new] : [[UIInputView alloc]
+        initWithFrame:CGRectMake(0, 0, h.view.bounds.size.width, height) inputViewStyle:UIInputViewStyleKeyboard];
+    [field reloadInputViews];
+    NSPredicate *ready = [NSPredicate predicateWithBlock:^BOOL(id object, NSDictionary *bindings) {
+        CGFloat bottom = h.view.bounds.size.height - MAX(height, h.view.safeAreaInsets.bottom);
+        return !h.scheduled && fabs([h editorKeyboardOverlap] - height) <= (height ? 1 : h.view.safeAreaInsets.bottom)
+            && fabs(CGRectGetMaxY(h.column.frame) - bottom) < 1;
+    }];
+    [self expectationForPredicate:ready evaluatedWithObject:h handler:nil];
+    [self waitForExpectationsWithTimeout:5 handler:nil];
+    [h.view layoutIfNeeded];
+    XCTAssertTrue(field.isFirstResponder);
+}
+
+- (void)keyboardDrawer:(CounterController *)h field:(BasisEditorField *)field {
+    EditorValue before = field.snapshot;
+    CGFloat heights[] = {0, 224, 340};
+    for (int i = 0; i < 3; ++i) {
+        [self dock:heights[i] host:h field:field];
+        NSUInteger pulses = h.feedbackRequests;
+        int removed = [h stat:EDITOR_PAGE_DISPOSALS];
+        XCTAssertTrue([h.preview accessibilityActivate] && [h flush]);
+        XCTAssertTrue([h.detail.openDrawer accessibilityActivate] && [h flush]);
+        [h.view layoutIfNeeded];
+        ArticleDetail *drawer = h.drawer;
+        XCTAssertNotNil(drawer);
+        for (int j = 0; j < 3; ++j) {
+            CGFloat height = heights[(i+j)%3];
+            if (j) [self dock:height host:h field:field];
+            XCTAssertEqual(h.drawer, drawer);
+            CGFloat bottom = h.view.bounds.size.height - height;
+            CGRect close = [drawer.back convertRect:drawer.back.bounds toView:h.view];
+            CGRect sheet = drawer.sheet.frame;
+            XCTAssertEqualWithAccuracy(CGRectGetMaxY(sheet), bottom, 1);
+            XCTAssertLessThanOrEqual(CGRectGetMaxY(close), CGRectGetMaxY(h.column.frame) + 0.5);
+            XCTAssertEqual([h.view hitTest:CGPointMake(CGRectGetMidX(close), CGRectGetMidY(close))
+                      withEvent:nil], drawer.back);
+            CGPoint start = CGPointMake(CGRectGetMidX(sheet), CGRectGetMinY(sheet) + 40);
+            XCTAssertEqual([h.view hitTest:start withEvent:nil], drawer.sheet);
+            XCTAssertEqual(drawer.drag.view, drawer.sheet);
+            XCTAssertTrue([drawer routeDrag:UIGestureRecognizerStateBegan translation:CGPointZero] && [h flush]);
+            CGPoint delta = CGPointMake(0, sheet.size.height * (j == 2 ? 0.75 : 0.25));
+            XCTAssertTrue([drawer routeDrag:UIGestureRecognizerStateChanged translation:delta] && [h flush]);
+            XCTAssertEqualWithAccuracy(drawer.sheet.frame.origin.y - sheet.origin.y, delta.y, 0.5);
+            XCTAssertTrue([drawer routeDrag:UIGestureRecognizerStateEnded translation:delta] && [h flush]);
+            if (j != 2) {
+                XCTAssertEqual(h.drawer, drawer);
+                XCTAssertEqualWithAccuracy(drawer.sheet.frame.origin.y, sheet.origin.y, 0.5);
+                XCTAssertEqual(h.feedbackRequests, pulses);
+            }
+        }
+        XCTAssertNil(h.drawer);
+        XCTAssertTrue([h.detail.back accessibilityActivate] && [h flush]);
+        XCTAssertNil(h.detail);
+        XCTAssertEqual([h stat:EDITOR_PAGE_DISPOSALS], removed + 2);
+        XCTAssertEqual(h.feedbackRequests, pulses + (h.hasHaptics ? 2 : 0));
+        XCTAssertEqual(h.editors.subviews.firstObject, field);
+        XCTAssertTrue(field.isFirstResponder);
+        XCTAssertEqualObjects(field.text, @"行1·5好");
+        XCTAssertEqual(field.snapshot.start, before.start);
+        XCTAssertEqual(field.snapshot.end, before.end);
+    }
+}
+
 - (void)testArticle {
     self.continueAfterFailure = NO;
     UIWindow *window = awaitWindow(self);
@@ -65,6 +175,8 @@
     XCTAssertEqual(host.editors.subviews.firstObject, first);
     XCTAssertEqual(host.uiDeliveries, 1);
     XCTAssertEqual([host stat:BASIS_BUILDS], 1);
+    [self coveredEdge:host];
+    [self keyboardDrawer:host field:first];
     // Drop the ordinary root with a queued half-drag, without another tick.
     NSUInteger pulses = host.feedbackRequests;
     XCTAssertTrue([host.preview accessibilityActivate]);

@@ -8,6 +8,7 @@ import android.view.WindowInsets;
 import android.view.MotionEvent;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
+import android.window.BackEvent;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import org.junit.Test;
@@ -15,6 +16,119 @@ import org.junit.runner.RunWith;
 
 @RunWith(AndroidJUnit4.class)
 public final class ArticleTest {
+    private static void coveredEdge(CounterActivity.Host h) {
+        // Baseline, early cancel, covered cancel / short / long / missing
+        // touch terminal, then predictive cancel / invoke / missing terminal.
+        for (int i = 0; i < 9; ++i) {
+            int pulses = h.feedbackRequests;
+            int removed = h.stat(h.generation, 49), closed = h.stat(h.generation, 50);
+            assertTrue(h.toolbar.preview.performClick() && h.flush());
+            NavigationTest.layout(h.screen);
+            ArticleDetail detail = h.detail;
+            ArticleDetail.PredictiveBack old = (ArticleDetail.PredictiveBack) detail.system;
+            assertTrue(detail.openDrawer.performClick());
+            int decisions = h.backDecisions;
+            if (i >= 6) old.onBackStarted(new BackEvent(0, 300, 0, BackEvent.EDGE_LEFT));
+            else if (i != 0) NavigationTest.touch(h.screen, MotionEvent.ACTION_DOWN, 2, 300);
+            if (i == 1) NavigationTest.touch(h.screen, MotionEvent.ACTION_CANCEL, 2, 300);
+            assertEquals(decisions + (i == 0 ? 0 : 1), h.backDecisions);
+            assertTrue(h.flush());
+            NavigationTest.layout(h.screen);
+            ArticleDetail drawer = h.drawer;
+            assertNotNull(drawer);
+            assertNull(old.target.get());
+            if (i >= 2 && i <= 4)
+                NavigationTest.touch(h.screen, i == 2 ? MotionEvent.ACTION_CANCEL : MotionEvent.ACTION_UP,
+                        h.screen.getWidth() * (i == 4 ? 0.75f : 0.25f), 300);
+            if (i == 6) old.onBackCancelled();
+            if (i == 7) old.onBackInvoked();
+            assertTrue(h.flush());
+            assertSame(drawer, h.drawer);
+            assertEquals(pulses, h.feedbackRequests);
+            assertEquals(closed, h.stat(h.generation, 50));
+            for (int pass = 1; pass <= 2; ++pass) {
+                assertTrue(h.drawer.back.performClick() && h.flush());
+                assertNull(h.drawer);
+                assertSame(detail, h.detail);
+                assertEquals(removed + pass, h.stat(h.generation, 49));
+                if (pass == 1) {
+                    old.onBackInvoked();
+                    if (i == 5) NavigationTest.touch(h.screen, MotionEvent.ACTION_UP, h.screen.getWidth()-1, 300);
+                    assertTrue(h.flush());
+                    assertSame(detail, h.detail);
+                    assertTrue(detail.openDrawer.performClick() && h.flush());
+                    assertNotNull(h.drawer);
+                    assertNotSame(drawer, h.drawer);
+                }
+            }
+            assertTrue(detail.back.performClick() && h.flush());
+            assertNull(h.detail);
+            assertEquals(removed + 3, h.stat(h.generation, 49));
+            assertEquals(closed + 3, h.stat(h.generation, 50));
+            assertEquals(pulses + (h.hasHaptics() ? 3 : 0), h.feedbackRequests);
+        }
+    }
+
+    private static void dock(CounterActivity.Host h, int height) {
+        h.screen.dispatchApplyWindowInsets(new WindowInsets.Builder(h.screen.getRootWindowInsets())
+                .setInsets(WindowInsets.Type.ime(), Insets.of(0, 0, 0, height))
+                .setVisible(WindowInsets.Type.ime(), height > 0).build());
+        assertTrue(h.flush());
+        NavigationTest.layout(h.screen);
+    }
+
+    private static void keyboardDrawer(CounterActivity.Host h, EditorColumn.Field field) {
+        int start = field.getSelectionStart(), end = field.getSelectionEnd();
+        int[] heights = {0, (int) Math.round(224 * h.scale), (int) Math.round(340 * h.scale)};
+        for (int i = 0; i < heights.length; ++i) {
+            dock(h, heights[i]);
+            int pulses = h.feedbackRequests, removed = h.stat(h.generation, 49);
+            assertTrue(h.toolbar.preview.performClick() && h.flush());
+            assertTrue(h.detail.openDrawer.performClick() && h.flush());
+            NavigationTest.layout(h.screen);
+            ArticleDetail drawer = h.drawer;
+            for (int j = 0; j < heights.length; ++j) {
+                int height = heights[(i+j)%3];
+                if (j != 0) dock(h, height);
+                assertSame(drawer, h.drawer);
+                float y = drawer.sheet.getY();
+                assertEquals(h.screen.getHeight() - height, drawer.sheet.getBottom());
+                assertTrue(y + drawer.back.getBottom() <= h.column.getBottom());
+                float x = drawer.back.getX() + drawer.back.getWidth() * 0.5f;
+                float closeY = y + drawer.back.getY() + drawer.back.getHeight() * 0.5f;
+                NavigationTest.touch(h.screen, MotionEvent.ACTION_DOWN, x, closeY);
+                assertTrue(drawer.back.isPressed());
+                NavigationTest.touch(h.screen, MotionEvent.ACTION_CANCEL, x, closeY);
+                assertTrue(field.isFocused());
+                float mid = drawer.getWidth() * 0.5f;
+                float from = y + (float) (40 * h.scale);
+                float distance = drawer.sheet.getHeight() * (j == 2 ? 0.75f : 0.25f);
+                NavigationTest.touch(h.screen, MotionEvent.ACTION_DOWN, mid, from);
+                assertTrue(h.flush());
+                NavigationTest.touch(h.screen, MotionEvent.ACTION_MOVE, mid, from + distance);
+                assertTrue(h.flush());
+                assertEquals(y + distance, drawer.sheet.getY(), 0.5);
+                NavigationTest.touch(h.screen, MotionEvent.ACTION_UP, mid, from + distance);
+                assertTrue(h.flush());
+                if (j != 2) {
+                    assertSame(drawer, h.drawer);
+                    assertEquals(y, drawer.sheet.getY(), 0.5);
+                    assertEquals(pulses, h.feedbackRequests);
+                }
+            }
+            assertNull(h.drawer);
+            assertTrue(h.detail.back.performClick() && h.flush());
+            assertNull(h.detail);
+            assertEquals(removed + 2, h.stat(h.generation, 49));
+            assertEquals(pulses + (h.hasHaptics() ? 2 : 0), h.feedbackRequests);
+            assertSame(field, h.editors.getChildAt(0));
+            assertTrue(field.isFocused());
+            assertEquals("行1·5好", field.getText().toString());
+            assertEquals(start, field.getSelectionStart());
+            assertEquals(end, field.getSelectionEnd());
+        }
+    }
+
     @Test public void article() {
         // Run against the launcher Activity and the ordinary .so.
         CounterActivity.Host[] ready = new CounterActivity.Host[1];
@@ -105,6 +219,8 @@ public final class ArticleTest {
                 assertTrue(retained.back.performClick() && h.flush());
                 assertSame(first, h.editors.getChildAt(0));
                 assertEquals(3, h.stat(h.generation, 50));
+                coveredEdge(h);
+                keyboardDrawer(h, first);
                 // The ordinary Activity can be destroyed with a pending drag.
                 assertTrue(h.toolbar.preview.performClick());
                 assertTrue(h.flush());
