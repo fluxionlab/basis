@@ -318,7 +318,7 @@ if '--compile' in sys.argv:
                 error, subprocess.CalledProcessError) else str(error)
             print('Standalone failed', location, case, reason)
     require(not failures, f'standalone compilation failed {failures}')
-    generation = one(r'^if \[\[ "\$mode" == test \]\]; then\n    (bash scripts/\S+)\nfi$', script('build-android'))
+    generation = one(r'^if \[\[ \$mode == test \]\]; then\n    (bash scripts/\S+)\nfi$', script('build-android'))
     require(generation in runner.splitlines() and shlex.split(generation) == ['bash', 'scripts/prepare-journeys.sh'],
             f'unmatched native and Android preparation {generation}')
     for suite in sorted(set(source_sets.suite.values())):
