@@ -69,7 +69,9 @@ pub fn article(rt : @delta.Runtime) -> Column {
     { start: 1, end: 3, size: 18, bold: true, },
     { start: 3, end: 5, size: 16, bold: false, },
   ]).unwrap()
-  adaptive(rt)..document_toolbar(title~, () => ())
+  let page = adaptive(rt)..document_toolbar(title~, () => ())
+  page.preview_detail = true
+  page
 }
 
 ///|

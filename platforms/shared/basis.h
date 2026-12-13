@@ -38,6 +38,9 @@ typedef struct BasisHost {
     int (*apply)(void *, const BasisBatch *);
     // Set exactly one apply callback for the selected application root.
     int (*apply_editors)(void *, const EditorBatch *);
+    // Optional. Called once after a successful interactive dismissal.
+    void (*feedback)(void *);
+    EditorNavigation navigation;
     EditorOrder editors;
     EditorPicture picture;
     int windowed, toolbar, rich_title;

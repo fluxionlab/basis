@@ -1,0 +1,125 @@
+"""N1. Check each ordinary article host against the frozen input and frame rules."""
+import ast
+from pathlib import Path
+import re
+import sys
+import time
+
+sys.dont_write_bytecode = True
+from protocol_types import EDITOR_VOCABULARY, c_variants, moon_variants
+
+
+def fail(reason, unknown=False):
+    sys.exit(f'N1 passed=0 failed={int(not unknown)} unknown={int(unknown)} {reason}')
+
+
+def discover(source, log):
+    if source not in ('moon', 'c11'):
+        fail(f'unknown source {source}', True)
+    native = {'Editor' + k: v for k, v in c_variants('Editor').items()}
+    resolved = moon_variants('src/app/editor_protocol.mbt', ['EditorEvent', 'EditorCommand'], 'EDITOR')
+    if native != resolved or native != EDITOR_VOCABULARY:
+        fail(f'unclassified protocol {native} {resolved}', True)
+    if source == 'moon':
+        cases = re.findall(r'^\[fluxionlab/basis\] test app/navigation_wbtest.mbt:\d+ \("(.+)"\) ok$', log, re.M)
+        if sorted(cases) != ['N1 invalid callbacks and malformed navigation do not publish',
+                             'N1 preview owns a page until the host confirms',
+                             'N1 shared article replay']:
+            fail(f'missing or unknown MoonBit navigation test {cases}', True)
+    elif log.splitlines().count('Standalone article rows=32 image=288x96 edits=1 actions=1 clean=1') != 1:
+        fail('missing ordinary article', True)
+
+    # Earlier dialects are exercised by the E, W and A gates. Require concrete
+    # back-event and navigation-command observations for every later variant.
+    events, commands = native['EditorEvent'], native['EditorCommand']
+    back = [events.index('EDITOR_BACK' + phase) + 1
+            for phase in ('START', 'PROGRESS', 'CANCEL', 'COMMIT')]
+    nav = commands.index('EDITOR_NAVIGATION') + 1
+    if back != list(range(events.index('EDITOR_DECODED') + 2, len(events) + 1)) or \
+            nav != len(commands) or nav != commands.index('EDITOR_ILLUSTRATION') + 2:
+        fail('unclassified navigation extension', True)
+    start, progress, cancel, commit = back
+    expected = [(0, 0, 0), (4, 0, 0), (5, 0, 0), (4, 0, 0), (6, 0, 0),
+                (start, 1, 0), (progress, 1, 50), (cancel, 1, 0), (-1, 0, 0),
+                (start, 2, 0), (progress, 2, 50), (commit, 2, 0), (-1, 0, 0), (-2, 0, 0)]
+    source_table = Path('src/app/navigation_wbtest.mbt').read_text()
+    tables = re.findall(r'^let n1 : [^=]+ = (\[[^\]]*\])', source_table, re.M)
+    if len(tables) != 1 or ast.literal_eval(tables[0]) != expected:
+        fail('changed or missing input', True)
+    print(f'N1 {source} types events={len(events)} commands={len(commands)} back={back} navigation={nav}')
+    return expected, 1 << nav
+
+
+def check(source, log):
+    data, navigation = discover(source, log)
+    rows = [line for line in log.splitlines() if re.match(r'^N\d', line)]
+    if len(rows) != 2*len(data):
+        fail(f'missing or extra navigation record {len(rows)}', True)
+    for cap in (0, 1):
+        sequence = base = count = size = 0
+        first = owner = baseline = None
+        for i, (op, _, _) in enumerate(data):
+            line = rows[cap*len(data) + i]
+            if op == -2:
+                if line != f'N1 exit cap={cap} clean=1 retired=2 feedback={cap}':
+                    fail(f'wrong exit {line}')
+                continue
+            # Prefix fields are positional to reject duplicate, missing or
+            # unrecognized diagnostics, including extra rows inside a group.
+            match = re.fullmatch(r'(.*) row=([-0-9,]+) work=([-0-9,]+) native=([-0-9,]+)', line)
+            if not match:
+                fail(f'unrecognized frame {line}', True)
+            prefix, row, work, host = match.groups()
+            row, work, host = [list(map(int, field.split(','))) for field in (row, work, host)]
+            if len(row) != 13 or len(work) != 57 or len(host) != 4:
+                fail(f'unknown counter schema {line}', True)
+            live = int(4 <= i <= 10)
+            closed = int(i >= 11)
+            start = int(i >= 4)
+            tx = 1 if i in (5, 6) else 2 if i in (9, 10) else 0
+            half = int(i in (6, 10))
+            calls = int(op != -1)
+            flags = 3 if i in (1, 3) else 1
+            sequence += op > 0
+            base += calls
+            mask = 62 if i == 0 else (32 if i <= 4 else 0) | (navigation if calls and i >= 4 else 0)
+            expected = (f'N1 frame cap={cap} step={i} op={op} calls={calls} mask={mask} flags={flags} '
+                        f'page={live},{tx},{50*half},{195*half},{4*live} feedback={closed*cap} offset=0')
+            if prefix != expected:
+                fail(f'wrong presentation {prefix}, expected {expected}')
+
+            # 715 points below the bar cover 15 rows, plus one prefetched.
+            # Order, toolbar, column, boxes, values, initial offset. Subsequent
+            # batches carry a toolbar and/or one transform, never editor work.
+            if i == 0:
+                count = 4 + 2*16
+                size = 32 + (8 + 8*16) + 64 + 17*64 + 9*48 + 7*56 + 24
+                first, baseline = row, work.copy()
+                if row[:2] != [1, 1] or min(row[2:6]) < 0 or row[6:] != [0, 0, 0, -1, -1, 0, 4]:
+                    fail(f'wrong initial edit {row}')
+                if (min(work[55:]) < 0 or work[55:] == row[2:4] or work[:8] != [1, 0, 18, 1, 1, 0, 24, 20] or
+                        work[11:23] != [65, 20, 21, 23, 0, 0, 18, 0, 0, 1, 16, 0] or
+                        work[23:35] != [0, 0, 0, 0, 0, 0, 2, 0, 17, 17, 0, 32] or
+                        work[35:43] != [12, 34, 18, 25, 1, 1, 0, 31]):
+                    fail(f'wrong initial resources {work}')
+            elif calls:
+                count += (i <= 4) + (i >= 4)
+                size += 32 + 64*(i <= 4) + 32*(i >= 4) + 8*(i == 4)
+            if i == 4:
+                owner = work[51:53]
+                if min(owner) < 0 or owner in (row[2:4],work[55:]):
+                    fail(f'missing page scope {owner}')
+            ref = baseline.copy()
+            ref[1] = sequence
+            ref[8:12] = [count, size, base, baseline[11] + live]
+            ref[43:55] = [start, 1, 1 + min(i, 4), 0, 0, start, closed, closed,
+                        *(owner if live else [-1, -1]), live, tx]
+            if work != ref or row != first or host != [2, 17, 16, 0]:
+                fail(f'wrong lifecycle or work {line} expected row={first} work={ref}')
+    return len(rows)
+
+
+started = time.perf_counter()
+source, path = sys.argv[1:]
+total = check(source, Path(path).read_text())
+print(f'K1/K2 N1 {source} passed={total} failed=0 unknown=0 ms/record={(time.perf_counter()-started)*1000/total:.3f}')

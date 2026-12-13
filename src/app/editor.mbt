@@ -51,6 +51,7 @@ priv struct EditorSupply {
 
 ///|
 priv struct EditorList {
+  navigation : Navigation
   mut toolbar : Toolbar?
   mut shown_toolbar : ToolbarFrame?
   mut before_toolbar : Bool
@@ -239,7 +240,19 @@ fn EditorList::enqueue(
     return false
   }
   let source = if deferred { self.before } else { self.confirmed }
+  let visible = if deferred {
+    self.navigation.before
+  } else {
+    self.navigation.target()
+  }
   let tag = match event {
+    BackStart(page, _)
+    | BackProgress(page, _, _)
+    | BackCancel(page, _)
+    | BackCommit(page, _) => {
+      guard page == visible else { return false }
+      0
+    }
     Request(tag, _) | Decoded(tag, _, _, _) => {
       guard !deferred &&
         !app.busy &&
@@ -277,6 +290,15 @@ fn EditorList::enqueue(
     | Light
     | Activate
     | FontScale(_) => {
+      if visible != 0 &&
+        (
+          event is Down ||
+          event is Release ||
+          event is Cancel ||
+          event is Activate
+        ) {
+        return false
+      }
       // Route callbacks by the visible header. The logical title may
       // already be gone when a submit-time callback is drained.
       guard !(event is FontScale(_)) || app.component.rich is Some(_) else {
@@ -316,9 +338,17 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
   let document_input = Ref(false)
   let snapshots : Map[Int32, Editing] = Map([])
   let font = Ref(0)
+  let preview = Ref(false)
   app.rt.batch(() => {
     for event in self.events {
       match event {
+        BackStart(_, _)
+        | BackProgress(_, _, _)
+        | BackCancel(_, _)
+        | BackCommit(_, _) => {
+          self.navigation.input(event)
+          document_input.val = true
+        }
         Down
         | Cancel
         | Release
@@ -329,7 +359,23 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
         | Light
         | Activate =>
           if self.toolbar is Some(toolbar) {
-            toolbar.input(app, event)
+            if event is Background {
+              self.navigation.input(event)
+            }
+            if (
+                event is Down ||
+                event is Release ||
+                event is Activate ||
+                event is Cancel
+              ) &&
+              (self.navigation.detail is Some(_) || preview.val) {
+              continue
+            }
+            if toolbar.input(app, event) &&
+              app.component.preview_detail &&
+              app.base > 0 {
+              preview.val = true
+            }
             document_input.val = true
           }
         Request(_, _) | Decoded(_, _, _, _) => document_input.val = true
@@ -536,6 +582,9 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
     }
   })
   app.scheduler.flush()
+  if preview.val && !self.navigation.preview(app, self.rows) {
+    return false
+  }
   ok
 }
 
@@ -938,6 +987,19 @@ fn EditorList::flush(
       commands.push(Illustration(picture))
     }
   }
+  let nav = self.navigation
+  if nav.wanted is Some(frame) && nav.wanted != nav.shown {
+    commands.push(
+      Navigation(
+        frame,
+        if nav.shown is None {
+          Some(nav.detail.unwrap().text)
+        } else {
+          None
+        },
+      ),
+    )
+  }
   for tag, box in self.frames {
     if rescale || self.shown.get(tag) != Some(box) {
       commands.push(Box(tag, box))
@@ -959,6 +1021,7 @@ fn EditorList::flush(
   let bytes = editor_frame(app.generation, app.base, commands)
   counts.commands += commands.length()
   counts.bytes += bytes.length()
+  nav.before = nav.target()
   self.before = self.confirmed
   self.before_toolbar = self.shown_toolbar is Some(_)
   guard app.submit_frame(bytes, submit, copied) else {
@@ -998,6 +1061,7 @@ fn EditorList::flush(
             row.shown = Some(edit)
           }
         }
+      Navigation(frame, _) => nav.confirm(frame)
       Illustration(next) => {
         let picture = self.window.unwrap().picture
         if next is Some(frame) &&
@@ -1043,6 +1107,9 @@ fn EditorList::flush(
 /// The same counters are available through the existing C stat entry.
 fn EditorList::stat(self : EditorList, app : App, field : Int32) -> Int32 {
   match field {
+    _ if field >= 48 && field <= 54 => self.navigation.stat(field)
+    55 => self.parent.id().index()
+    56 => self.parent.id().gen()
     43 => app.counts.actions
     44 => app.counts.background_reads
     45 => app.counts.press_reads

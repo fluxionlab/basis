@@ -66,13 +66,43 @@ static int decode_value(EditorChange *change, const uint8_t *p, uint32_t size) {
     return editor_valid(v);
 }
 
+static int decode_navigation(const EditorNavigation *old, EditorNavigation *next,
+                             const uint8_t *p, uint32_t size) {
+    if (size < 32 || word(p+28)) return 0;
+    *next = *old;
+    next->changed = 1;
+    next->page = (int32_t)word(p+8);
+    next->transaction = (int32_t)word(p+12);
+    next->progress = number(p+16);
+    if (next->transaction < 0 || !(next->progress >= 0 && next->progress <= 1) ||
+        (!next->transaction && next->progress)) return 0;
+    if (old->page) {
+        if (size != 32 || word(p+24) != UINT32_MAX) return 0;
+        if (next->page) return next->page == old->page;
+        next->units = 0;
+        return next->transaction > 0 && !next->progress;
+    }
+    uint32_t units = word(p+24);
+    if (next->page <= 0 || next->transaction || units > EDITOR_UNITS ||
+        size != ((39 + 2 * units) & ~7u)) return 0;
+    EditorValue excerpt = {.units = (int32_t)units, .marked_start = -1, .marked_end = -1};
+    for (uint32_t i = 0; i < units; ++i)
+        excerpt.text[i] = (uint16_t)(p[32 + 2*i] | p[33 + 2*i] << 8);
+    for (uint32_t i = 32 + 2*units; i < size; ++i)
+        if (p[i]) return 0;
+    if (!editor_valid(&excerpt)) return 0;
+    next->units = excerpt.units;
+    memcpy(next->text, excerpt.text, 2*units);
+    return 1;
+}
+
 int editor_decode(const BasisHost *host, const uint8_t *p, int32_t length, EditorBatch *out) {
     if (!host || !p || !out || !host->generation || host->generation > INT32_MAX ||
         host->base >= INT32_MAX || length < 32 || word(p) != 0x46534142 || word(p+4) != 2 ||
         word(p+8) != (uint32_t)length || word(p+12) != host->generation ||
         word(p+16) != host->base + 1 || word(p+20) != host->base || word(p+28) != 32) return 0;
     uint32_t count = word(p+24);
-    if (!count || count > 2 * EDITOR_ROWS + 5) return 0;
+    if (!count || count > 2 * EDITOR_ROWS + 6) return 0;
     memset(out, 0, sizeof *out);
     out->order = host->editors;
     int wrote = 0;
@@ -136,6 +166,11 @@ int editor_decode(const BasisHost *host, const uint8_t *p, int32_t length, Edito
                   isfinite(image->width) && isfinite(image->y + image->height))) return 0;
             break;
         }
+        case EDITOR_NAVIGATION:
+            if (i != (uint32_t)(out->reordered + out->toolbar.changed + out->picture.changed) ||
+                !(out->toolbar.changed ? out->toolbar.paragraph : host->rich_title) ||
+                !decode_navigation(&host->navigation, &out->navigation, p, size)) return 0;
+            break;
         case EDITOR_WINDOW:
             if (size != 24 || i + 1 != count || (host->base && !host->windowed) ||
                 word(p+8) != host->sequence || word(p+12)) return 0;

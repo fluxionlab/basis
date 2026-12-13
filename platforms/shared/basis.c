@@ -120,6 +120,9 @@ int basis_commit(void *context, const uint8_t *bytes, int32_t length) {
         if (!editor_decode(running, bytes, length, &candidate)) return 0;
         submitted = 1;
         if (!running->apply_editors(context, &candidate)) return 0;
+        if (candidate.navigation.changed) {
+            running->navigation = candidate.navigation.page ? candidate.navigation : (EditorNavigation){0};
+        }
         running->editors = candidate.order;
         if (candidate.picture.changed) running->picture = candidate.picture;
         if (candidate.toolbar.changed) {
@@ -129,6 +132,8 @@ int basis_commit(void *context, const uint8_t *bytes, int32_t length) {
         if (candidate.correct_offset) running->windowed = 1;
         running->base++;
         published = 1;
+        if (candidate.navigation.changed && !candidate.navigation.page && running->feedback)
+            running->feedback(context);
         return 1;
     }
     BasisBatch batch;
@@ -159,6 +164,7 @@ static int available(BasisHost *host) {
 static void reset_topology(BasisHost *host) {
     host->editors = (EditorOrder){0};
     host->picture = (EditorPicture){0};
+    host->navigation = (EditorNavigation){0};
     host->windowed = host->toolbar = host->rich_title = 0;
     host->last_scroll = 0;
     host->button_tag = BASIS_BUTTON;
@@ -193,6 +199,7 @@ int basis_replace(BasisHost *old, BasisHost *next, double width, double height, 
     next->next = old->next;
     *lookup(old) = next;
     old->next = NULL;
+    old->navigation = (EditorNavigation){0};
     return 1;
 }
 
@@ -300,6 +307,8 @@ int editor_send(BasisHost *host, uint32_t source, int32_t tag, EditorEvent kind,
         if (!found || !editor_valid(value) || !value->version || destination) return 0;
         break;
     case EDITOR_DOWN: case EDITOR_CANCEL: case EDITOR_RELEASE: case EDITOR_ACTIVATE:
+        if (host->navigation.page || !host->toolbar || tag || value || destination) return 0;
+        break;
     case EDITOR_BACKGROUND: case EDITOR_FOREGROUND: case EDITOR_ACCENT: case EDITOR_DARK: case EDITOR_LIGHT:
         if (!host->toolbar || tag || value || destination) return 0;
         break;
@@ -307,6 +316,8 @@ int editor_send(BasisHost *host, uint32_t source, int32_t tag, EditorEvent kind,
         if (!host->rich_title || tag || value || destination < 500 || destination > 4000) return 0;
         break;
     case EDITOR_REQUEST: case EDITOR_DECODED: return 0; // use editor_picture
+    case EDITOR_BACKSTART: case EDITOR_BACKPROGRESS:
+    case EDITOR_BACKCANCEL: case EDITOR_BACKCOMMIT: return 0; // use editor_back
     case EDITOR_SCROLL: return 0; // use editor_scroll for binary64 offsets
     case EDITOR_MOVE:
         if (!found || value || destination < 0 || destination >= host->editors.count) return 0;
@@ -347,6 +358,24 @@ int editor_picture(BasisHost *host, int32_t instance, uint32_t generation,
         return deliver(host, event, (int32_t)length);
     }
     return 0;
+}
+
+int editor_back(BasisHost *host, int32_t instance, uint32_t source, int32_t page,
+                EditorEvent kind, int32_t transaction, double progress) {
+    if (!host || !*lookup(host) || !host->apply_editors || !host->base ||
+        host->instance != instance || source != host->generation || page <= 0 ||
+        page != host->navigation.page || transaction <= 0 || host->sequence == INT32_MAX ||
+        (running && !submitting) || kind < EDITOR_BACKSTART || kind > EDITOR_BACKCOMMIT ||
+        !(progress >= 0 && progress <= 1) || (kind != EDITOR_BACKPROGRESS && progress)) return 0;
+    uint64_t bits;
+    memcpy(&bits, &progress, sizeof bits);
+    uint32_t length = kind == EDITOR_BACKPROGRESS ? 40 : 32;
+    uint32_t fields[] = {0x45534142, 2, length, source, host->sequence + 1, (uint32_t)page,
+        kind, (uint32_t)transaction, (uint32_t)bits, (uint32_t)(bits >> 32)};
+    uint8_t event[40];
+    for (unsigned i = 0; i < length; ++i)
+        event[i] = (uint8_t)(fields[i/4] >> (8*(i%4)));
+    return deliver(host, event, (int32_t)length);
 }
 
 int editor_scroll(BasisHost *host, uint32_t source, double offset) {
@@ -390,6 +419,7 @@ int basis_close(BasisHost *host) {
     host->next = NULL;
     host->editors = (EditorOrder){0};
     host->picture = (EditorPicture){0};
+    host->navigation = (EditorNavigation){0};
     host->windowed = host->toolbar = host->rich_title = 0;
     host->last_scroll = 0;
     host->generation = 0;

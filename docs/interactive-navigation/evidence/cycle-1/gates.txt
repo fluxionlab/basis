@@ -1,0 +1,73 @@
+bash scripts/update-mbti.sh && bash scripts/ci.sh (local macOS, exit 0)
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+[fluxionlab/basis] test app/navigation_wbtest.mbt:2 ("N1 preview owns a page until the host confirms") ok
+[fluxionlab/basis] test app/navigation_wbtest.mbt:35 ("N1 shared article replay") ok
+[fluxionlab/basis] test app/navigation_wbtest.mbt:118 ("N1 invalid callbacks and malformed navigation do not publish") ok
+Total tests: 95, passed: 95, failed: 0.
+MoonBit discovery passed=95 failed=0 unknown=0
+K2 EditorEvent passed=19 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE EDITOR_SCROLL EDITOR_DOWN EDITOR_CANCEL EDITOR_RELEASE EDITOR_BACKGROUND EDITOR_FOREGROUND EDITOR_ACCENT EDITOR_DARK EDITOR_LIGHT EDITOR_ACTIVATE EDITOR_FONTSCALE EDITOR_REQUEST EDITOR_DECODED EDITOR_BACKSTART EDITOR_BACKPROGRESS EDITOR_BACKCANCEL EDITOR_BACKCOMMIT
+K2 EditorCommand passed=7 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE EDITOR_WINDOW EDITOR_TOOLBAR EDITOR_ILLUSTRATION EDITOR_NAVIGATION
+N1 moon types events=19 commands=7 back=[16, 17, 18, 19] navigation=7
+K1/K2 N1 moon passed=28 failed=0 unknown=0 ms/record=22.726
+==> [5/7] Running isomorphic test suite on js backend...
+[fluxionlab/basis] test app/navigation_wbtest.mbt:2 ("N1 preview owns a page until the host confirms") ok
+[fluxionlab/basis] test app/navigation_wbtest.mbt:35 ("N1 shared article replay") ok
+[fluxionlab/basis] test app/navigation_wbtest.mbt:118 ("N1 invalid callbacks and malformed navigation do not publish") ok
+Total tests: 95, passed: 95, failed: 0.
+MoonBit discovery passed=95 failed=0 unknown=0
+K2 EditorEvent passed=19 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE EDITOR_SCROLL EDITOR_DOWN EDITOR_CANCEL EDITOR_RELEASE EDITOR_BACKGROUND EDITOR_FOREGROUND EDITOR_ACCENT EDITOR_DARK EDITOR_LIGHT EDITOR_ACTIVATE EDITOR_FONTSCALE EDITOR_REQUEST EDITOR_DECODED EDITOR_BACKSTART EDITOR_BACKPROGRESS EDITOR_BACKCANCEL EDITOR_BACKCOMMIT
+K2 EditorCommand passed=7 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE EDITOR_WINDOW EDITOR_TOOLBAR EDITOR_ILLUSTRATION EDITOR_NAVIGATION
+N1 moon types events=19 commands=7 back=[16, 17, 18, 19] navigation=7
+K1/K2 N1 moon passed=28 failed=0 unknown=0 ms/record=22.337
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+[fluxionlab/basis] test app/navigation_wbtest.mbt:2 ("N1 preview owns a page until the host confirms") ok
+[fluxionlab/basis] test app/navigation_wbtest.mbt:35 ("N1 shared article replay") ok
+[fluxionlab/basis] test app/navigation_wbtest.mbt:118 ("N1 invalid callbacks and malformed navigation do not publish") ok
+Total tests: 95, passed: 95, failed: 0.
+MoonBit discovery passed=95 failed=0 unknown=0
+K2 EditorEvent passed=19 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE EDITOR_SCROLL EDITOR_DOWN EDITOR_CANCEL EDITOR_RELEASE EDITOR_BACKGROUND EDITOR_FOREGROUND EDITOR_ACCENT EDITOR_DARK EDITOR_LIGHT EDITOR_ACTIVATE EDITOR_FONTSCALE EDITOR_REQUEST EDITOR_DECODED EDITOR_BACKSTART EDITOR_BACKPROGRESS EDITOR_BACKCANCEL EDITOR_BACKCOMMIT
+K2 EditorCommand passed=7 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE EDITOR_WINDOW EDITOR_TOOLBAR EDITOR_ILLUSTRATION EDITOR_NAVIGATION
+N1 moon types events=19 commands=7 back=[16, 17, 18, 19] navigation=7
+K1/K2 N1 moon passed=28 failed=0 unknown=0 ms/record=22.494
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+JNI: 19 Java methods, 4 callbacks
+Android ownership classes=[Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=35 captures=11 violations=0
+Android ownership classes=[Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=35 captures=11 violations=0
+JNI: 19 Java methods, 4 callbacks
+JNI: 19 Java methods, 4 callbacks
+ABI exports=10 callbacks=6 failed=0 unknown=0
+K2 EditorEvent passed=19 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE EDITOR_SCROLL EDITOR_DOWN EDITOR_CANCEL EDITOR_RELEASE EDITOR_BACKGROUND EDITOR_FOREGROUND EDITOR_ACCENT EDITOR_DARK EDITOR_LIGHT EDITOR_ACTIVATE EDITOR_FONTSCALE EDITOR_REQUEST EDITOR_DECODED EDITOR_BACKSTART EDITOR_BACKPROGRESS EDITOR_BACKCANCEL EDITOR_BACKCOMMIT
+K2 EditorCommand passed=7 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE EDITOR_WINDOW EDITOR_TOOLBAR EDITOR_ILLUSTRATION EDITOR_NAVIGATION
+Passed XCTest passed 29 of 29
+ABI exports=9 callbacks=6 failed=0 unknown=0
+Standalone article rows=32 image=288x96 edits=1 actions=1 clean=1
+N1 c11 types events=19 commands=7 back=[16, 17, 18, 19] navigation=7
+K1/K2 N1 c11 passed=28 failed=0 unknown=0 ms/record=22.959
+Passed XCTest passed 1 of 1
+ABI exports=9 callbacks=6 failed=0 unknown=0
+ABI exports=9 callbacks=6 failed=0 unknown=0
+Passed XCTest passed 9 of 9
+ABI exports=9 callbacks=6 failed=0 unknown=0
+Passed XCTest passed 9 of 9
+Ordinary article passed=1 failed=0 unknown=0
+==> Verifying failure propagation in an isolated fixture...
+Rejected N1 moon stationary detail (exit 1): N1 passed=0 failed=1 unknown=0 wrong presentation N1 frame cap=0 step=6 op=17 calls=1 mask=128 flags=1 page=1,1,50,0,4 feedback=0 offset=0, expected N1 frame cap=0 step=6 op=17 calls=1 mask=128 flags=1 page=1,1,50,195,4 feedback=0 offset=0
+Rejected N1 moon cancelled scope lost (exit 1): N1 passed=0 failed=1 unknown=0 wrong lifecycle or work N1 frame cap=0 step=7 op=18 calls=1 mask=128 flags=1 page=1,0,0,0,4 feedback=0 offset=0 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,7,18,1,1,0,24,20,44,2784,8,65,20,21,23,0,0,18,0,0,1,16,0,0,0,0,0,0,0,2,0,17,17,0,32,12,34,18,25,1,1,0,31,1,1,5,0,0,1,0,0,66,2,1,0,4,1 native=2,17,16,0 expected row=[1, 1, 15, 1, 6, 1, 0, 0, 0, -1, -1, 0, 4] work=[1, 7, 18, 1, 1, 0, 24, 20, 44, 2784, 8, 66, 20, 21, 23, 0, 0, 18, 0, 0, 1, 16, 0, 0, 0, 0, 0, 0, 0, 2, 0, 17, 17, 0, 32, 12, 34, 18, 25, 1, 1, 0, 31, 1, 1, 5, 0, 0, 1, 0, 0, 66, 2, 1, 0, 4, 1]
+Rejected N1 moon missing teardown (exit 1): N1 passed=0 failed=0 unknown=1 missing or extra navigation record 27
+Rejected N1 c11 stationary detail (exit 1): N1 passed=0 failed=1 unknown=0 wrong presentation N1 frame cap=0 step=6 op=17 calls=1 mask=128 flags=1 page=1,1,50,0,4 feedback=0 offset=0, expected N1 frame cap=0 step=6 op=17 calls=1 mask=128 flags=1 page=1,1,50,195,4 feedback=0 offset=0
+Rejected N1 c11 cancelled scope lost (exit 1): N1 passed=0 failed=1 unknown=0 wrong lifecycle or work N1 frame cap=0 step=7 op=18 calls=1 mask=128 flags=1 page=1,0,0,0,4 feedback=0 offset=0 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,7,18,1,1,0,24,20,44,2784,8,65,20,21,23,0,0,18,0,0,1,16,0,0,0,0,0,0,0,2,0,17,17,0,32,12,34,18,25,1,1,0,31,1,1,5,0,0,1,0,0,66,2,1,0,4,1 native=2,17,16,0 expected row=[1, 1, 15, 1, 6, 1, 0, 0, 0, -1, -1, 0, 4] work=[1, 7, 18, 1, 1, 0, 24, 20, 44, 2784, 8, 66, 20, 21, 23, 0, 0, 18, 0, 0, 1, 16, 0, 0, 0, 0, 0, 0, 0, 2, 0, 17, 17, 0, 32, 12, 34, 18, 25, 1, 1, 0, 31, 1, 1, 5, 0, 0, 1, 0, 0, 66, 2, 1, 0, 4, 1]
+Rejected N1 c11 missing teardown (exit 1): N1 passed=0 failed=0 unknown=1 missing or extra navigation record 27
+Rejected editor unknown wire command (exit 1): Editor passed=0 failed=0 unknown=1 mismatched editor types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE', 'EDITOR_REQUEST', 'EDITOR_DECODED', 'EDITOR_BACKSTART', 'EDITOR_BACKPROGRESS', 'EDITOR_BACKCANCEL', 'EDITOR_BACKCOMMIT'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR', 'EDITOR_ILLUSTRATION', 'EDITOR_NAVIGATION', 'EDITOR_UNKNOWN']} vs {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE', 'EDITOR_REQUEST', 'EDITOR_DECODED', 'EDITOR_BACKSTART', 'EDITOR_BACKPROGRESS', 'EDITOR_BACKCANCEL', 'EDITOR_BACKCOMMIT'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR', 'EDITOR_ILLUSTRATION', 'EDITOR_NAVIGATION']}
+Rejected missing archive (exit 1): Missing release artifact: _build/native/release/build/fluxionlab/basis/button_native/button_native.a
+Rejected zero XCTest cases (exit 1): unknown XCTest passed 0 of 0
+==> All basis CI gates passed.
+Rejected negative controls 193
+Compiler warnings 0
+Upstream delta changes 0
+Upstream layout changes 0
+Upstream locus changes 0

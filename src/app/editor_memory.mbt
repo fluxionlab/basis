@@ -49,11 +49,12 @@ fn Memory::apply_editors(
 ) -> Bool {
   let count = word(bytes, 24)
   let mut correction : Double? = None
+  let mut navigation : (NavigationFrame, String?)? = None
   let mut picture = self.picture
   let mut picture_changed = false
   let mut toolbar = self.toolbar
   let mut candidate = 0
-  guard count > 0 && count <= 2 * MAX_ROWS + 5 else { return false }
+  guard count > 0 && count <= 2 * MAX_ROWS + 6 else { return false }
   let mut order = self.order
   let keys : Map[Int32, Int32] = Map([])
   let boxes : Map[Int32, EditorBox] = Map([])
@@ -136,7 +137,8 @@ fn Memory::apply_editors(
         toolbar = Some(frame)
       }
     } else if op == 6 {
-      guard !picture_changed &&
+      guard navigation is None &&
+        !picture_changed &&
         boxes.is_empty() &&
         values.is_empty() &&
         size >= 16 else {
@@ -168,6 +170,16 @@ fn Memory::apply_editors(
         }
         picture = Some({ tag, token, y, width, height, })
       }
+    } else if op == 7 {
+      guard navigation is None &&
+        boxes.is_empty() &&
+        values.is_empty() &&
+        toolbar is Some(bar) &&
+        bar.paragraph > 0 &&
+        self.decode_navigation(bytes, pos, size) is Some(next) else {
+        return false
+      }
+      navigation = Some(next)
     } else if op == 4 {
       guard size == 24 &&
         i == count - 1 &&
@@ -321,6 +333,22 @@ fn Memory::apply_editors(
       self.editor_writes += 1
     }
   }
+  if navigation is Some((frame, text)) {
+    if frame.page == 0 {
+      self.detail = None
+      if self.haptics {
+        self.feedback += 1
+      }
+    } else if text is Some(excerpt) {
+      self.detail = Some({ text: excerpt, frame, translation: 0, })
+    } else {
+      self.detail.unwrap().frame = frame
+    }
+  }
+  if self.detail is Some(detail) {
+    detail.translation = detail.frame.progress *
+      self.column.unwrap().rect.width()
+  }
   self.order = order
   self.base += 1
   true
@@ -368,4 +396,77 @@ pub fn Memory::request_picture(
     physical_equal(receiver, current.receiver) &&
     current.edit(Decoded(tag, request, width, height))
   })
+}
+
+///|
+priv struct MemoryDetail {
+  text : String
+  mut frame : NavigationFrame
+  mut translation : Double
+}
+
+///|
+fn Memory::decode_navigation(
+  self : Memory,
+  bytes : Bytes,
+  pos : Int32,
+  size : Int32,
+) -> (NavigationFrame, String?)? {
+  guard size >= 32 && word(bytes, pos + 28) == 0 else { return None }
+  let page = word(bytes, pos + 8)
+  let transaction = word(bytes, pos + 12)
+  let progress = number(bytes, pos + 16)
+  let units = word(bytes, pos + 24)
+  guard transaction >= 0 &&
+    progress >= 0 &&
+    progress <= 1 &&
+    (transaction > 0 || progress == 0) else {
+    return None
+  }
+  let frame : NavigationFrame = { page, transaction, progress, }
+  if self.detail is Some(detail) {
+    guard units == -1 &&
+      size == 32 &&
+      (
+        page == detail.frame.page ||
+        (page == 0 && transaction > 0 && progress == 0)
+      ) else {
+      return None
+    }
+    return Some((frame, None))
+  }
+  guard page > 0 &&
+    transaction == 0 &&
+    units >= 0 &&
+    units <= MAX_UNITS &&
+    size == ((39 + units * 2) & -8) else {
+    return None
+  }
+  for i in (pos + 32 + units * 2)..<(pos + size) {
+    if bytes[i] != 0 {
+      return None
+    }
+  }
+  let text = @utf16.decode(
+    bytes[pos + 32:pos + 32 + units * 2],
+    endianness=Little,
+  ) catch {
+    _ => return None
+  }
+  Some((frame, Some(text)))
+}
+
+///|
+/// Confirmed detail incarnation, back transaction (zero when idle),
+/// fractional translation and the immutable document excerpt.
+pub fn Memory::preview(self : Memory) -> (Int32, Int32, Double, String)? {
+  self.detail.map(d => {
+    (d.frame.page, d.frame.transaction, d.frame.progress, d.text)
+  })
+}
+
+///|
+/// Logical horizontal displacement relative to the list viewport.
+pub fn Memory::preview_translation(self : Memory) -> Double {
+  self.detail.map(d => d.translation).unwrap_or(0)
 }

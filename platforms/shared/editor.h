@@ -9,9 +9,10 @@ enum { EDITOR_ROWS = 64, EDITOR_UNITS = 256 };
 typedef enum EditorEvent { EDITOR_SNAPSHOT = 1, EDITOR_MOVE, EDITOR_SCROLL,
     EDITOR_DOWN, EDITOR_CANCEL, EDITOR_RELEASE, EDITOR_BACKGROUND, EDITOR_FOREGROUND,
     EDITOR_ACCENT, EDITOR_DARK, EDITOR_LIGHT, EDITOR_ACTIVATE, EDITOR_FONTSCALE,
-    EDITOR_REQUEST, EDITOR_DECODED } EditorEvent;
+    EDITOR_REQUEST, EDITOR_DECODED,
+    EDITOR_BACKSTART, EDITOR_BACKPROGRESS, EDITOR_BACKCANCEL, EDITOR_BACKCOMMIT } EditorEvent;
 typedef enum EditorCommand { EDITOR_ORDER = 1, EDITOR_BOX, EDITOR_VALUE, EDITOR_WINDOW, EDITOR_TOOLBAR,
-    EDITOR_ILLUSTRATION } EditorCommand;
+    EDITOR_ILLUSTRATION, EDITOR_NAVIGATION } EditorCommand;
 typedef struct {
     int32_t version, start, end, marked_start, marked_end, focused, units;
     uint16_t text[EDITOR_UNITS];
@@ -47,7 +48,18 @@ typedef struct {
     int32_t tag, token;
     double y, width, height;
 } EditorPicture;
+// Only a changed navigation field should mutate the view. When page is
+// zero, the pending dismissal takes effect on publication. Content is owned
+// by the host, including any embedded NULs in the UTF-16 excerpt.
 typedef struct {
+    int changed;
+    int32_t page, transaction;
+    double progress;
+    int32_t units;
+    uint16_t text[EDITOR_UNITS];
+} EditorNavigation;
+typedef struct {
+    EditorNavigation navigation;
     EditorPicture picture;
     EditorToolbar toolbar;
     EditorOrder order;
@@ -83,6 +95,10 @@ static inline int editor_value_applies(const EditorChange *change, const EditorV
 struct BasisHost;
 int editor_decode(const struct BasisHost *, const uint8_t *, int32_t, EditorBatch *);
 int editor_valid(const EditorValue *);
+// Capture all three identities at gesture start. Transactions are positive
+// and increasing within a generation. Only progress accepts a nonzero value.
+int editor_back(struct BasisHost *, int32_t instance, uint32_t generation, int32_t page,
+                EditorEvent kind, int32_t transaction, double progress);
 int editor_scroll(struct BasisHost *, uint32_t generation, double offset);
 // Capture the host identity and first article row at request time.
 // Start uses EDITOR_REQUEST and 0,0. EDITOR_DECODED reports the pixel
@@ -110,6 +126,9 @@ enum {
     EDITOR_WIDTH_READS, EDITOR_WIDTH_UPDATES, EDITOR_WINDOW_STATS,
     EDITOR_ACTIONS = EDITOR_WINDOW_STATS, EDITOR_BACKGROUND_READS, EDITOR_PRESS_READS,
     EDITOR_PENDING_IMAGE, EDITOR_WANTED_IMAGE,
+    EDITOR_PAGE_MOUNTS, EDITOR_PAGE_DISPOSALS, EDITOR_CLOSES,
+    EDITOR_PAGE_SCOPE_INDEX, EDITOR_PAGE_SCOPE_GEN, EDITOR_PAGE, EDITOR_TRANSACTION,
+    EDITOR_LIST_SCOPE_INDEX, EDITOR_LIST_SCOPE_GEN,
     EDITOR_ROW = 1000, EDITOR_STRIDE = 512
 };
 enum {

@@ -7,6 +7,7 @@ pub fn Column::document_toolbar(
   preview : () -> Unit,
 ) -> Unit {
   self.toolbar = true
+  self.preview_detail = false
   self.rich = title
   self.press = preview
 }
@@ -161,6 +162,7 @@ pub fn App::dismiss_toolbar(self : App) -> Bool {
   guard !self.busy &&
     !self.stopped &&
     self.editors is Some(list) &&
+    list.navigation.detail is None &&
     list.toolbar is Some(toolbar) &&
     self.tree.set_children(toolbar.page, []) else {
     return false
@@ -223,7 +225,7 @@ fn Toolbar::frame(
 }
 
 ///|
-fn Toolbar::input(self : Toolbar, app : App, event : EditorEvent) -> Unit {
+fn Toolbar::input(self : Toolbar, app : App, event : EditorEvent) -> Bool {
   match event {
     Down => if self.active { self.pressed.set(true) }
     Cancel => self.pressed.set(false)
@@ -232,6 +234,7 @@ fn Toolbar::input(self : Toolbar, app : App, event : EditorEvent) -> Unit {
         self.pressed.set(false)
         app.counts.actions += 1
         (app.component.press)()
+        return true
       }
     Background => {
       self.active = false
@@ -241,11 +244,16 @@ fn Toolbar::input(self : Toolbar, app : App, event : EditorEvent) -> Unit {
     Accent => self.accent.update(value => !value)
     Dark => self.dark.set(true)
     Light => self.dark.set(false)
-    Snapshot(_, _)
+    BackStart(_, _)
+    | BackProgress(_, _, _)
+    | BackCancel(_, _)
+    | BackCommit(_, _)
+    | Snapshot(_, _)
     | Scroll(_)
     | Move(_, _)
     | FontScale(_)
     | Request(_, _)
     | Decoded(_, _, _, _) => ()
   }
+  false
 }

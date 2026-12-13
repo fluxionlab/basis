@@ -1,5 +1,7 @@
 // Exercise the ordinary article archive with no replay-only exports.
 #include "basis.h"
+#include "wire.h"
+#include "navigation_journey.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -55,6 +57,118 @@ static int apply(void *context, const EditorBatch *batch) {
     return 1;
 }
 
+typedef struct {
+    BasisHost host;
+    int calls, layouts, writes, feedback;
+    int mask;
+    double width, offset, translation;
+} ArticleReplay;
+
+static void haptic(void *context) {
+    ArticleReplay *r = context;
+    assert(!r->host.navigation.page);
+    ++r->feedback;
+}
+
+static int apply_article(void *context, const EditorBatch *batch) {
+    ArticleReplay *r = context;
+    if (batch->column.changed) {
+        ++r->layouts;
+        r->width = batch->column.width;
+    }
+    if (batch->navigation.changed)
+        r->translation = batch->navigation.progress * r->width;
+    if (batch->correct_offset) r->offset = batch->offset;
+    for (int i = 0; i < batch->order.count; ++i) {
+        r->layouts += batch->changes[i].box.changed;
+        r->writes += batch->changes[i].has_value;
+    }
+    if (r->host.base) {
+        assert(!batch->reordered);
+        assert(!memcmp(&r->host.editors, &batch->order, sizeof batch->order));
+    } else {
+        assert(batch->order.rows[0].key == 1 && batch->changes[0].box.y == 0);
+        assert(batch->column.y == 95 && batch->toolbar.y == 47 && batch->column.width == 390);
+    }
+    return 1;
+}
+
+static int submit_article(void *context, const uint8_t *bytes, int32_t length) {
+    ArticleReplay *r = context;
+    assert(++r->calls == 1);
+    EditorBatch decoded;
+    assert(editor_decode(&r->host, bytes, length, &decoded));
+    for (int32_t pos = 32; pos < length; pos += (int32_t)word(bytes+pos+4)) {
+        uint32_t code = word(bytes+pos);
+        r->mask |= 1 << code;
+        if (code == EDITOR_NAVIGATION) {
+            uint8_t *bad = malloc((size_t)length);
+            assert(bad);
+            memcpy(bad, bytes, (size_t)length);
+            bad[pos+28] = 1;
+            assert(!editor_decode(&r->host, bad, length, &decoded));
+            bad[pos+28] = 0;
+            bad[pos+23] = 0x7f;
+            bad[pos+22] = 0xf8;
+            assert(!editor_decode(&r->host, bad, length, &decoded));
+            free(bad);
+        }
+    }
+    return basis_commit(context, bytes, length);
+}
+
+static void navigate(int capability) {
+    measured = retired = 0;
+    ArticleReplay r = {.host = {.context = &r, .measure = no_plain, .rich = measure,
+        .release = release, .apply_editors = apply_article, .submit = submit_article,
+        .feedback = capability ? haptic : NULL}};
+    BasisHost *h = &r.host;
+    assert(basis_open(h, 390, 844, 2));
+    for (size_t i = 0; i < sizeof n1 / sizeof *n1; ++i) {
+        int op = n1[i][0], id = n1[i][1];
+        int32_t page = h->navigation.page;
+        r.mask = r.calls = 0;
+        if (op == -2) {
+            assert(basis_close(h) && !h->navigation.page && !h->editors.count && !h->generation);
+            assert(basis_stat(h->instance, BASIS_SCOPES) == -1 && retired == measured);
+            printf("N1 exit cap=%d clean=1 retired=%d feedback=%d\n", capability, retired, r.feedback);
+            continue;
+        } else if (op == 0) {
+            assert(basis_editor_viewport(h, 390, 844, 2, 0, 47, 0, 34, 0));
+        } else if (op >= EDITOR_BACKSTART && op <= EDITOR_BACKCOMMIT) {
+            EditorEvent event = (EditorEvent)op;
+            assert(!editor_send(h, h->generation, page, event, NULL, id));
+            assert(!editor_back(h, h->instance, h->generation, page+1, event, id, 0));
+            assert(!editor_back(h, h->instance+1, h->generation, page, event, id, 0));
+            assert(!editor_back(h, h->instance, h->generation+1, page, event, id, 0));
+            assert(!editor_back(h, h->instance, h->generation, page, event, 0, 0));
+            assert(!editor_back(h, h->instance, h->generation, page, event, id, NAN));
+            assert(editor_back(h, h->instance, h->generation, page, event, id, n1[i][2]/100.0));
+        } else if (op != -1) {
+            assert(editor_send(h, h->generation, 0, (EditorEvent)op, NULL, 0));
+        }
+        assert(basis_tick(h));
+        assert(h->sequence == (uint32_t)basis_stat(h->instance, BASIS_INPUTS));
+        assert(h->base == (uint32_t)basis_stat(h->instance, BASIS_COMMITS));
+        EditorNavigation *nav = &h->navigation;
+        if (nav->page) {
+            const uint16_t text[] = {0x884c, '1', 0xb7, '5'};
+            assert(nav->units == 4 && !memcmp(nav->text, text, sizeof text));
+            assert(!editor_send(h, h->generation, 0, EDITOR_ACTIVATE, NULL, 0));
+        }
+        printf("N1 frame cap=%d step=%zu op=%d calls=%d mask=%d flags=%d page=%d,%d,%.0f,%.0f,%d "
+               "feedback=%d offset=%.0f row=", capability, i, op, r.calls, r.mask, h->toolbar,
+               nav->page, nav->transaction, nav->progress * 100, r.translation,
+               nav->units, r.feedback, r.offset);
+        for (int j = 0; j < EDITOR_TEXT; ++j)
+            printf("%s%d", j ? "," : "", basis_stat(h->instance, EDITOR_ROW+j));
+        printf(" work=");
+        for (int j = 0; j <= EDITOR_LIST_SCOPE_GEN; ++j)
+            printf("%s%d", j ? "," : "", basis_stat(h->instance, j));
+        printf(" native=%d,%d,%d,0\n", measured, r.layouts, r.writes);
+    }
+}
+
 int main(void) {
     BasisHost h = {.context = &h, .measure = no_plain, .rich = measure,
                    .release = release, .apply_editors = apply};
@@ -75,5 +189,7 @@ int main(void) {
     assert(basis_stat(h.instance, EDITOR_ACTIONS) == 1);
     assert(basis_stat(h.instance, BASIS_BUILDS) == 1);
     assert(basis_close(&h) && measured && retired == measured);
+    navigate(0);
+    navigate(1);
     puts("Standalone article rows=32 image=288x96 edits=1 actions=1 clean=1");
 }

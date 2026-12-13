@@ -1,0 +1,16 @@
+diff --git a/src/app/pkg.generated.mbti b/src/app/pkg.generated.mbti
+index 45ded53..9b35abb 100644
+--- a/src/app/pkg.generated.mbti
++++ b/src/app/pkg.generated.mbti
+@@ -84,0 +85,4 @@ pub(all) enum EditorEvent {
++  BackStart(Int32, Int32)
++  BackProgress(Int32, Int32, Double)
++  BackCancel(Int32, Int32)
++  BackCommit(Int32, Int32)
+@@ -109,0 +114 @@ pub struct Memory {
++  mut feedback : Int32
+@@ -121 +126,3 @@ pub fn Memory::is_drained(Self) -> Bool
+-pub fn Memory::new(App, (String, Double) -> (Double, Double, Double)) -> Self
++pub fn Memory::new(App, (String, Double) -> (Double, Double, Double), haptics? : Bool) -> Self
++pub fn Memory::preview(Self) -> (Int32, Int32, Double, String)?
++pub fn Memory::preview_translation(Self) -> Double

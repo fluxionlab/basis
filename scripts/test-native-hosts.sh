@@ -44,7 +44,10 @@ for name in editor article windowed counter pairs; do
         -c "$out/button_native.c" -o "$out/generated.o"
     test_unit=roundtrip
     if [[ $name == windowed ]]; then test_unit=windowed_roundtrip; fi
-    if [[ $name == article ]]; then test_unit=article_roundtrip; fi
+    if [[ $name == article ]]; then
+        test_unit=article_roundtrip
+        python3 scripts/navigation-journey.py "$hosts/androidTest/NavigationJourney.java" > "$hosts/navigation_journey.h"
+    fi
     if [[ $name == editor ]]; then
         test_unit=editor_roundtrip
         python3 scripts/editor-journey.py "$hosts/androidTest/EditorJourney.java" > "$hosts/editor_journey.h"
@@ -87,6 +90,7 @@ for name in editor article windowed counter pairs; do
         continue
     fi
     if [[ $name == article ]]; then
+        python3 scripts/check-navigation.py c11 "$out/roundtrip.txt"
         if [[ $(uname -s) == Darwin ]]; then
             bash scripts/test-ios.sh "$out/button_native.c" article | tee "$out/ios.txt"
         fi

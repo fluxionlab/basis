@@ -10,6 +10,9 @@ pub struct Memory {
   priv mut editor_created : Int32
   priv mut editor_reused : Int32
   priv mut editor_peak : Int32
+  priv mut detail : MemoryDetail?
+  priv haptics : Bool
+  mut feedback : Int32
   priv mut toolbar : ToolbarFrame?
   priv mut picture : PictureFrame?
   priv mut column : EditorBox?
@@ -55,6 +58,7 @@ pub struct MemoryView {
 pub fn Memory::new(
   app : App,
   metric : (String, Double) -> (Double, Double, Double),
+  haptics~ : Bool = false,
 ) -> Memory {
   {
     app,
@@ -65,6 +69,9 @@ pub fn Memory::new(
     editor_created: 0,
     editor_reused: 0,
     editor_peak: 0,
+    detail: None,
+    haptics,
+    feedback: 0,
     toolbar: None,
     picture: None,
     column: None,
@@ -143,7 +150,7 @@ pub fn Memory::reconnect(
     return None
   }
   self.detach()
-  Some(Memory::new(self.app, self.metric))
+  Some(Memory::new(self.app, self.metric, haptics=self.haptics))
 }
 
 ///|
@@ -151,6 +158,7 @@ fn Memory::detach(self : Memory) -> Unit {
   self.closed = true
   self.views.clear()
   self.editors.clear()
+  self.detail = None
   self.toolbar = None
   self.picture = None
   self.column = None
@@ -273,6 +281,7 @@ pub fn Memory::begin_draw(self : Memory, slot : Int32) -> (() -> Bool)? {
 pub fn Memory::is_drained(self : Memory) -> Bool {
   self.closed &&
   self.editors.is_empty() &&
+  self.detail is None &&
   self.toolbar is None &&
   self.picture is None &&
   self.column is None &&

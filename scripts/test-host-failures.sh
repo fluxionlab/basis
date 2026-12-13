@@ -84,6 +84,20 @@ expect_failure 'article editor signature' 1 'conflicting types for .*basis_edito
 
 # Exercise the classifier on actual replay output and each structural source.
 moon test --target native ./src/app > observed.txt
+moon test --target native ./src/app/navigation_wbtest.mbt -v > navigation.txt
+for source in moon c11; do
+    trace=navigation.txt
+    if [[ $source == c11 ]]; then trace=../hosts/article/roundtrip.txt; fi
+    sed 's/,50,195,4/,50,0,4/g' "$trace" > incomplete.txt
+    expect_failure "N1 $source stationary detail" 1 'wrong presentation' \
+        python3 scripts/check-navigation.py "$source" incomplete.txt
+    sed '/^N1 frame .*step=7 /s/,66,20,21,23,/,65,20,21,23,/' "$trace" > incomplete.txt
+    expect_failure "N1 $source cancelled scope lost" 1 'wrong lifecycle' \
+        python3 scripts/check-navigation.py "$source" incomplete.txt
+    sed '/^N1 exit cap=1/d' "$trace" > incomplete.txt
+    expect_failure "N1 $source missing teardown" 1 'missing or extra navigation record' \
+        python3 scripts/check-navigation.py "$source" incomplete.txt
+done
 moon test --target native ./src/app/adaptive_wbtest.mbt -v > adaptive.txt
 sed '/A5 focused field fits/d' adaptive.txt > incomplete.txt
 expect_failure 'article focus case missing' 1 'MoonBit observations' \
@@ -621,7 +635,7 @@ expect_failure 'editor extra writer via alias' 1 'Unknown editor writer or atom 
     python3 scripts/check-editor-writer.py
 mv original.mbt src/app/editor.mbt
 cp platforms/shared/editor.h original.h
-sed 's/EDITOR_ILLUSTRATION }/EDITOR_ILLUSTRATION, EDITOR_UNKNOWN }/' original.h > platforms/shared/editor.h
+sed 's/EDITOR_NAVIGATION }/EDITOR_NAVIGATION, EDITOR_UNKNOWN }/' original.h > platforms/shared/editor.h
 expect_failure 'editor unknown wire command' 1 'mismatched editor types' \
     python3 scripts/check-editor-coverage.py observed.txt
 mv original.h platforms/shared/editor.h

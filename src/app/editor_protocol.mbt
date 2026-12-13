@@ -57,6 +57,11 @@ pub(all) enum EditorEvent {
   // at 1:1 logical scale. A pair of zeroes reports decode failure.
   Request(Int32, Int32)
   Decoded(Int32, Int32, Int32, Int32)
+  // Target incarnation and gesture transaction, both strictly positive.
+  BackStart(Int32, Int32)
+  BackProgress(Int32, Int32, Double)
+  BackCancel(Int32, Int32)
+  BackCommit(Int32, Int32)
 }
 
 ///|
@@ -84,6 +89,10 @@ pub fn EditorEvent::encode(
     Request(tag, id) => (14, tag, id, 32)
     Decoded(tag, id, _, _) => (15, tag, id, 40)
     FontScale(permille) => (13, 0, permille, 32)
+    BackStart(page, id) => (16, page, id, 32)
+    BackProgress(page, id, _) => (17, page, id, 40)
+    BackCancel(page, id) => (18, page, id, 32)
+    BackCommit(page, id) => (19, page, id, 32)
   }
   let _ = out
     ..write_int_le(0x45534142)
@@ -99,6 +108,9 @@ pub fn EditorEvent::encode(
   }
   if self is Decoded(_, _, width, height) {
     let _ = out..write_int_le(width)..write_int_le(height)
+  }
+  if self is BackProgress(_, _, value) {
+    out.write_double_le(value)
   }
   if self is Scroll(offset) {
     out.write_double_le(offset)
@@ -175,6 +187,17 @@ fn editor_event(
       guard offset >= 0 && offset.is_finite() else { return None }
       Some(Scroll(offset))
     }
+    16 if bytes.length() == 32 && tag > 0 && arg > 0 =>
+      Some(BackStart(tag, arg))
+    17 if bytes.length() == 40 && tag > 0 && arg > 0 => {
+      let value = number(bytes, 32)
+      guard value >= 0 && value <= 1 else { return None }
+      Some(BackProgress(tag, arg, value))
+    }
+    18 if bytes.length() == 32 && tag > 0 && arg > 0 =>
+      Some(BackCancel(tag, arg))
+    19 if bytes.length() == 32 && tag > 0 && arg > 0 =>
+      Some(BackCommit(tag, arg))
     14 if bytes.length() == 32 && tag > 0 && arg > 0 => Some(Request(tag, arg))
     15 if bytes.length() == 40 && tag > 0 && arg > 0 => {
       let width = word(bytes, 32)
@@ -219,6 +242,7 @@ priv enum EditorCommand {
   Window(Int32, Double)
   Toolbar(ToolbarFrame?)
   Illustration(PictureFrame?)
+  Navigation(NavigationFrame, String?)
 }
 
 ///|
@@ -236,6 +260,25 @@ fn editor_frame(
         let _ = body..write_int_le(1)..write_int_le(8 + 8 * order.length())
         for pair in order {
           let _ = body..write_int_le(pair.0)..write_int_le(pair.1)
+        }
+      }
+      Navigation(frame, text) => {
+        let units = text.map(t => t.length()).unwrap_or(-1)
+        let length = 32 + 2 * units.max(0)
+        let padded = (length + 7) & -8
+        let _ = body
+          ..write_int_le(7)
+          ..write_int_le(padded)
+          ..write_int_le(frame.page)
+          ..write_int_le(frame.transaction)
+          ..write_double_le(frame.progress)
+          ..write_int_le(units)
+          ..write_int_le(0)
+        if text is Some(value) {
+          body.write_string_utf16le(value)
+        }
+        for _ in length..<padded {
+          body.write_byte(0)
         }
       }
       Illustration(frame) => {

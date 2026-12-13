@@ -108,6 +108,7 @@ pub fn mount(
     }
     Some({
       parent,
+      navigation: Navigation::new(),
       toolbar: None,
       shown_toolbar: None,
       before_toolbar: false,
@@ -403,6 +404,7 @@ pub fn App::reconnect(
     if list.window is Some(window) {
       window.picture.reset()
     }
+    list.navigation.disconnect()
     list.shown_toolbar = None
     list.before_toolbar = false
     list.origin = @layout.Point::zero()
@@ -732,6 +734,9 @@ pub fn App::dispose(self : App, measure : &@layout.TextMeasurer) -> Bool {
   self.queued.clear()
   if self.editors is Some(list) {
     list.retry = false
+    list.navigation.detail = None
+    list.navigation.wanted = None
+    list.navigation.shown = None
     list.events.clear()
     list.rows.clear()
     list.cursor.clear()
@@ -763,6 +768,7 @@ pub fn App::dispose(self : App, measure : &@layout.TextMeasurer) -> Bool {
   let editors_clean = match self.editors {
     None => true
     Some(list) =>
+      list.navigation.disposals.val == list.navigation.mounts &&
       list.disposals.val == list.mounts &&
       list.patches.is_empty() &&
       list.source.patch_channel().subscriber_count() == 0 &&

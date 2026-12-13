@@ -82,6 +82,10 @@ pub(all) enum EditorEvent {
   FontScale(Int32)
   Request(Int32, Int32)
   Decoded(Int32, Int32, Int32, Int32)
+  BackStart(Int32, Int32)
+  BackProgress(Int32, Int32, Double)
+  BackCancel(Int32, Int32)
+  BackCommit(Int32, Int32)
 }
 pub fn EditorEvent::encode(Self, Int32, Int32) -> Bytes
 
@@ -107,6 +111,7 @@ pub(all) enum Event {
 pub fn Event::encode(Self, Int32, Int32, button_tag? : Int32) -> Bytes
 
 pub struct Memory {
+  mut feedback : Int32
   // private fields
 }
 pub fn Memory::begin_draw(Self, Int32) -> (() -> Bool)?
@@ -118,7 +123,9 @@ pub fn Memory::editor_changes(Self) -> (Int32, Int32)
 pub fn Memory::editor_offset(Self) -> Double?
 pub fn Memory::editor_work(Self) -> (Int32, Int32)
 pub fn Memory::is_drained(Self) -> Bool
-pub fn Memory::new(App, (String, Double) -> (Double, Double, Double)) -> Self
+pub fn Memory::new(App, (String, Double) -> (Double, Double, Double), haptics? : Bool) -> Self
+pub fn Memory::preview(Self) -> (Int32, Int32, Double, String)?
+pub fn Memory::preview_translation(Self) -> Double
 pub fn Memory::reconnect(Self, Int32, Double, Double, Double) -> Self?
 pub fn Memory::request_picture(Self, Int32, Int32) -> ((Self, Int32, Int32) -> Bool)?
 pub fn Memory::resize(Self, Double, Double, Double) -> Bool

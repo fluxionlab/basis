@@ -1,0 +1,78 @@
+Sun Dec 13 09:11:51 CST 2026
+f95ffbb966053f18b16ce0f890bce3d8b08c73cd
+?? docs/interactive-navigation/evidence/cycle-1/
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+v26.13.0
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Target: arm64-apple-darwin27.2.0
+Thread model: posix
+InstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
+Xcode 27.2
+Build version 27B52
+javac 17.0.21.1
+adb absent
+gradle absent
+sdkmanager absent
+SDK=absent NDK=absent
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+.deps/locus/src/scene/pkg.generated.mbti:pub fn RetainedDiagnostics::is_strictly_clean(Self) -> Bool
+.deps/locus/src/input/pkg.generated.mbti:pub fn RouterDiagnostics::is_strictly_clean(Self) -> Bool
+.deps/layout/src/pkg.generated.mbti:pub fn LayoutEngine::compute(Self, @geom.LayoutNodeId, Double, Double, &@text.TextMeasurer, scale_factor? : Double) -> @tree.ComputeResult
+.deps/delta/src/core/pkg.generated.mbti:pub fn OwnerScope::dispose(Self) -> Unit
+.deps/delta/src/core/pkg.generated.mbti:pub fn Runtime::try_create_child_scope(Self, owner? : OwnerScope) -> OwnerScope?
+# FluxionLab L2 全局架构与跨仓接缝契约
+
+> 本文档在 `fluxionlab/layout`、`fluxionlab/locus`、`fluxionlab/headless` 三个 L2 仓库中同步维护，仅规定跨仓库协作不可违背的**职责边界、统一度量衡与接缝语义不变量**，不限定各仓内部的数据结构与具体算法方案。
+
+## 1. 全栈分层拓扑与单向依赖边界
+
+FluxionLab 采用 **「纵向 L0~L2 五端 100% 纯 MoonBit 同构统一 + 横向 L3 按物理宿主本质拆分为三组」** 的总体架构：
+
+- **L0 (`fluxionlab/delta`)**：无环响应式信号、`OwnerScope` 生命周期与 `O(|Δ|)` 集合 Patch 代数内核。
+- **L1 (`fluxionlab/axiom`)**：声明式实体关系引擎、业务规则与端云同构增量同步。
+- **L2（跨端无头与几何/图形共核，100% 纯 MoonBit，`native` / `js` / `wasm-gc` 三后端同构）**：
+  - **`fluxionlab/layout`**：增量盒模型 / Flexbox / Grid 约束布局与文本测量缓存内核（服务所有非 DOM 宿主及画布内部排版）。
+  - **`fluxionlab/locus`**：保留模式 2D 矢量场景图、空间脏区域追踪与几何指针命中/事件路由内核（全屏驱动 Desktop UI，并作为嵌入式高性能画布服务 Web 与 Mobile）。
+  - **`fluxionlab/headless`**：与物理输入模态及渲染宿主完全正交的无头集合/区间投影、游标选区与逆 Patch 事务状态机。
+- **L3（三大横向宿主组）**：
+  - **Web 组 (`fluxionlab/facet`)**：`--target js` / `wasm-gc`，直驱语义化 DOM 与浏览器原生 CSS 引擎，按需挂载 `locus` 画布。
+  - **Desktop 桌面组 (`macOS + Windows`)**：`--target native`，采用「原生系统外骨骼（窗口/菜单/IME/原生字体塑形/无障碍）+ `layout` & `locus` GPU 保留场景图统一渲染」架构，负责窗口级焦点环与快捷键路由。
+  - **Mobile 移动组 (`fluxionlab/basis`：`iOS + Android`)**：`--target native`，通过帧级批量指令直驱 `UIKit` / `Android Views` 原生视图树（结合 `layout` 增量坐标），局部自定义图形区域按需挂载 `locus` 画布。
+
+**单向依赖铁律**：`layout`、`locus`、`headless` 三个 L2 仓库**均只依赖 `fluxionlab/delta`**，彼此之间不建立硬编译依赖，且核心代码严禁引入 `extern "js"` 或平台专有 `extern "C"` 系统调用。
+
+## 2. 跨仓统一度量衡与坐标系不变量
+
+1. **集合索引、长度与计数**：统一采用 **`Int32`**（即 MoonBit `Int`），与 `@delta` 公开集合及诊断接口保持零转换对齐。
+2. **逻辑几何坐标、尺寸与滚动偏移**：统一采用 **`Double`**（逻辑像素 Logical Pixels / `px` / `pt` / `dp`），从根源上消除千万像素虚拟滚动与无限画布大坐标变换下的 `f32` 精度劣化；任何实现 `Eq` 的样式或几何类型禁存 `NaN`（缺省值用 `Option` 或枚举表达），防止破坏 `@delta` 相等性短路。
+3. **2D 空间坐标系**：统一以**左上角为原点 `(0.0, 0.0)`，`+X` 向右，`+Y` 向下**，旋转角采用弧度（顺时针为正）；非正宽高的空矩形在包围盒并集中必须作为单位元处理（不得将包围盒拉向原点），且不包含任何点。
+4. **文本与光标偏移编码**：所有跨层文本索引、光标位置与选区区间统一采用 **UTF-16 代码单元偏移（`Int32`）**，对齐 MoonBit `String`、JS、Apple `NSRange`、DirectWrite 与 Android `CharSequence`。
+
+## 3. 跨层拼接的五大语义不变量
+
+1. **响应式输入解耦与防无谓行重建**：
+   - L2 接收单值响应式输入的接口须兼容 `@delta` 的派生 `Computed` 与内联读取表达式（如接收可追踪读取闭包或等效抽象），不得仅接受可变 `Atom`；
+platforms/android/app/src/main/java/lab/fluxion/basis/CounterActivity.java:98:        if (host != null) host.documentInput(DocumentToolbar.BACKGROUND);
+platforms/android/app/src/main/java/lab/fluxion/basis/CounterActivity.java:104:        if (host != null) host.documentInput(DocumentToolbar.FOREGROUND);
+platforms/android/app/src/main/java/lab/fluxion/basis/CounterActivity.java:473:        boolean documentInput(int event) {
+platforms/android/app/src/main/java/lab/fluxion/basis/CounterActivity.java:488:            if (reportedNight != dark && documentInput(dark ? DocumentToolbar.DARK : DocumentToolbar.LIGHT))
+platforms/android/app/src/main/java/lab/fluxion/basis/CounterActivity.java:603:        @Override boolean applyEditors(boolean reordered, double[] changes, String[] values, int paragraph, int permille) {
+platforms/ios/Counter.m:128:    return _owner.preview == self && [_owner sendDocument:EDITOR_ACTIVATE];
+platforms/ios/Counter.m:351:- (BOOL)sendDocument:(EditorEvent)event {
+platforms/ios/Counter.m:358:    if (sender == _preview) [self sendDocument:EDITOR_DOWN];
+platforms/ios/Counter.m:361:    if (sender == _preview) [self sendDocument:EDITOR_RELEASE];
+platforms/ios/Counter.m:364:    if (sender == _preview) [self sendDocument:EDITOR_CANCEL];
+platforms/ios/Counter.m:368:    [self sendDocument:EDITOR_BACKGROUND];
+platforms/ios/Counter.m:372:    [self sendDocument:EDITOR_FOREGROUND];
+platforms/ios/Counter.m:395:    if (dark != _reportedDark && [self sendDocument:dark ? EDITOR_DARK : EDITOR_LIGHT]) _reportedDark = dark;
+platforms/ios/Counter.m:635:static int applyEditors(void *context, const EditorBatch *batch) {
+platforms/ios/Counter.m:637:    return [owner applyEditors:batch];
+platforms/ios/Counter.m:640:- (BOOL)applyEditors:(const EditorBatch *)batch {
+platforms/ios/Counter.m:681:                        .apply_editors = BASIS_ROOT == 3 ? applyEditors : NULL};
+56:  guard self.editors is Some(list) && list.toolbar is Some(_) else {
+66:pub fn article(rt : @delta.Runtime) -> Column {
+72:  adaptive(rt)..document_toolbar(title~, () => ())

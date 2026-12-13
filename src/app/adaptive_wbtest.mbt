@@ -1148,6 +1148,13 @@ test "A5 refused source retains header effects even if decoding fails" {
     source.set(3, item)
     assert_true(h.tick() && h.tick())
     assert_eq(h.base, before + 1)
+    if pair.0 is Release {
+      // The successful retry also published the preview. Return to the
+      // toolbar before exercising the next press and background transition.
+      let page = h.preview().unwrap().0
+      assert_true(h.edit(BackStart(page, 1)) && h.edit(BackCommit(page, 1)))
+      assert_true(h.tick() && h.preview() is None)
+    }
   }
   assert_eq(app.stat(43), 1)
   assert_true(h.close() && h.is_drained())
