@@ -2320,7 +2320,7 @@ static NSString *counters(CounterController *host, int start, int count) {
 }
 
 - (void)testRegistration {
-    // Compare image registrations with controls from both real editor roots.
+    // Compare image registrations with controls from each real editor root.
     unsigned int count = 0;
     const char **names = objc_copyClassNamesForImage(class_getImageName(CounterController.class), &count);
     NSMutableSet *types = [NSMutableSet set];
@@ -2348,8 +2348,25 @@ static NSString *counters(CounterController *host, int start, int count) {
     [article endAppearanceTransition];
     [seen addObject:NSStringFromClass(article.headline.class)];
     [seen addObject:NSStringFromClass(article.preview.class)];
-    XCTAssertEqualObjects(seen, types);
     [self close:article];
+
+    XCTAssertTrue(basis_editor_fixture(0, 7));
+    FaultEditors *interactive = [self mount:nil];
+    XCTAssertTrue([interactive.preview accessibilityActivate] && [interactive flush]);
+    ArticleDetail *detail = interactive.detail;
+    XCTAssertTrue([detail.openDrawer accessibilityActivate] && [interactive flush]);
+    ArticleDetail *drawer = interactive.drawer;
+    XCTAssertNotNil(drawer);
+    for (UIButton *control in @[detail.back, detail.openDrawer, drawer.back]) {
+        XCTAssertEqual(control.allControlEvents, UIControlEventTouchUpInside);
+        [seen addObject:NSStringFromClass(control.class)];
+    }
+    XCTAssertEqualObjects(seen, types);
+    [self close:interactive];
+    XCTAssertNil(drawer.owner);
+    XCTAssertNil(drawer.drag.view);
+    XCTAssertNil(drawer.superview);
+    XCTAssertFalse(drawer.back.allControlEvents || detail.back.allControlEvents || detail.openDrawer.allControlEvents);
 }
 
 - (void)testPendingAndInFlight {

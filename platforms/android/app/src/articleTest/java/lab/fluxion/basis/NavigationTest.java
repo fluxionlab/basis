@@ -252,8 +252,12 @@ public final class NavigationTest {
                 }
                 assertEquals(h.top().transaction, h.stat(h.generation, 54));
                 assertFalse(h.documentInput(DocumentToolbar.ACTIVATE));
-                touch(root, MotionEvent.ACTION_DOWN, 80, 228);
-                touch(root, MotionEvent.ACTION_CANCEL, 80, 228);
+                // A fresh DOWN would cancel the drag already held by the root.
+                // Probe background hits only between complete touch streams.
+                if (!vertical || h.top().transaction == 0) {
+                    touch(root, MotionEvent.ACTION_DOWN, 80, 228);
+                    touch(root, MotionEvent.ACTION_CANCEL, 80, 228);
+                }
                 assertFalse(h.pending);
             } else {
                 assertEquals(4, root.getChildCount());
