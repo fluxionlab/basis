@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 0/3
-cycle: 0/11
+cycle: 1/11
 current-milestone: M-01
 milestones: 0/3
 risks: 1/5
-progress: 首切结果组(up): 0
+progress: 首切结果组(up): 0, 0
 reentries: 0
-next-step: M-01 S1：同源 N1 经可替换图文入口贯通三后端内存和真实 C11 归档的详情打开、返回取消、确认与退出，核对类型、符号、逐帧行为和资源计数。
+next-step: M-01 S1：修复 IN-C1-01 和 IN-C1-02。旧代未消费的返回不影响新代，连续换代仍保留已确认详情和作用域。三后端内存及普通 C11 复验 11 个反例与对照，保留 N1 和原门禁。
 ```
 
 # 图文列表中的交互导航
