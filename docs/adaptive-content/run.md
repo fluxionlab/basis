@@ -1,6 +1,6 @@
 # 运行图文编辑页
 
-选择 [`@app.article`](../../src/app/rich_title.mbt) 可看到标题「A中文🙂」、预览按钮、本地山湖插图和 32 行系统输入框。参见[普通启动截图](evidence/cycle-11/article.png)。按住预览时出现指示层，移出松手或切到后台应取消。有效释放或辅助功能激活记一次预览动作，示例不跳转页面。编辑「行1·5」后切换主题、调大字号或转屏，检查文字、选区、焦点和插图。首行位于系统栏下方，键盘打开时焦点行应可见。读屏依次访问标题、按钮、可见插图和可见行，指示层不单独获得焦点。
+选择 [`@app.article`](../../src/app/rich_title.mbt) 可看到标题「A中文🙂」、预览按钮、本地山湖插图和 32 行系统输入框。参见[普通启动截图](evidence/cycle-11/article.png)。按住预览时出现指示层，移出松手或切到后台应取消。有效释放或辅助功能激活记一次预览动作，示例不跳转页面。编辑「行1·5」后切换主题、调大字号或转屏，检查文字、选区、焦点和插图。首行位于系统栏下方。键盘打开后，只要可用区域足够，焦点输入框就应完整可见。试着在图片加载前聚焦第二行并转到横屏，检查图片出现后输入框底边仍在键盘上方。主动拖走焦点后，图片完成应保留首个可见行和行内偏移。读屏依次访问标题、按钮、可见插图和可见行，指示层不单独获得焦点。
 
 ## 构建普通应用
 
@@ -75,7 +75,7 @@ python3 scripts/check-adaptive.py ios _build/hosts/editor/ios.txt
 python3 scripts/check-adaptive.py android _build/hosts/editor/android.txt
 ```
 
-[冻结输入](evidence/d1/inputs.md)使用种子 5。[输入表](../../src/app/adaptive_wbtest.mbt)经[生成脚本](../../scripts/editor-journey.py)供 C11、UIKit 和 Android 使用。[判定器](../../scripts/check-adaptive.py)逐帧检查几何、业务状态、资源和工作量。以下数目含退出记录，详见[本机逐帧输出](evidence/cycle-11/frames.txt)。
+[冻结输入](evidence/d1/inputs.md)使用种子 5。[输入表](../../src/app/adaptive_wbtest.mbt)经[生成脚本](../../scripts/editor-journey.py)供 C11、UIKit 和 Android 使用。[判定器](../../scripts/check-adaptive.py)逐帧检查几何、业务状态、资源和工作量。以下数目含退出记录，详见[本机逐帧输出](evidence/cycle-12/frames.txt)。
 
 |契约|每路观测|复核要点|
 |---|---:|---|
@@ -88,10 +88,16 @@ python3 scripts/check-adaptive.py android _build/hosts/editor/android.txt
 
 `calls` 是本帧下行次数，至多一次，`base` 只在确认后推进。`work` 依组记录输入、订阅、求解、缓存命中与访问、变化框、指令、字节、源补丁及活跃资源。`native` 记录实际测量、排版与同步仲裁，内存与 C11 的第二列为应用框数。核对只读段落的 `pool`、`paint` 和独立编辑排版时见 [A4 计量](evidence/cycle-6/run.md)，图像持有与输入补丁见 [A5](evidence/cycle-7/run.md) 和 [A6](evidence/cycle-9/run.md)。关根检查运行时和布局清理、宿主引用、队列及延后使用者。图文页没有创建画布、场景图或指针路由。
 
+### 图像与焦点交错
+
+除上述固定样本，门禁还检查真实编辑框的上下边缘、焦点、文字、选区、拒收后重试和更新期间的主动滚动。横屏 844×390、左右 47、底部 21、键盘 180、标题栏 48 时，第二行输入框在 288×96 插图加载后应位于 y=162 至 210，滚动偏移为 30。键盘 224 时，首行输入框应位于 y=118 至 166，偏移为 26。两种完成顺序均应满足。
+
+按上文运行完整门禁后，可在同一检出重跑[额外矩阵](evidence/cycle-12/mixed.sh)。在有 JDK 和 API 编译依赖的 macOS 电脑上，可按[本轮步骤](evidence/cycle-12/run.md)复验普通 C11、桌面 JNI、UIKit 受控视口和系统停靠键盘。普通入口与额外测试使用同一份图文根。
+
 ## 平台移交
 
-[本次版本](evidence/cycle-11/environment.txt)与[检查记录](evidence/cycle-11/run.md)仅覆盖本机实测。Q-10 仍须补以下项目。
+[本次版本](evidence/cycle-12/environment.txt)与[检查记录](evidence/cycle-12/run.md)仅覆盖本机实测。Q-10 仍须补以下项目。
 
-- **远程固定版本**按 [CI](../../.github/workflows/ci.yml) 的完整提交和 Node 22 在 Linux 跑 `bash scripts/ci.sh`，在 macOS 跑 `BASIS_IOS=required bash scripts/ci.sh`。三后端各 89 项，C11 五根，普通归档 9 个导出、6 个回调，回放多一个夹具导出。macOS 核对两类目标链接、模拟器 28、1、9、9 项 XCTest 和 A1–A6。
-- **Android 专用作业**在上述工具链和 API 35 x86_64 模拟器运行 `BASIS_ANDROID=required bash scripts/ci.sh`。检查两种 ABI 的库、APK、运行时和所有 JNI 声明。实际装载设备对应的库。每个测试构建的 JUnit 4 项，editor 设备 24 项、article 1 项、counter 与 pairs 各 6 项。检查编译方法、XML 与实际控件注册，执行全部 A1–A6 和普通应用图像、焦点及编辑回归。缺 SDK、库、设备、测试或报告均须失败。桌面 JNI 与合成 XML 只证明相应的桥接和判定逻辑。
+- **远程固定版本**按 [CI](../../.github/workflows/ci.yml) 的完整提交和 Node 22 在 Linux 跑 `bash scripts/ci.sh`，在 macOS 跑 `BASIS_IOS=required bash scripts/ci.sh`。三后端各 92 项，C11 五根，普通归档 9 个导出、6 个回调，回放多一个夹具导出。macOS 核对两类目标链接、模拟器 29、1、9、9 项 XCTest 和 A1–A6。
+- **Android 专用作业**在上述工具链和 API 35 x86_64 模拟器运行 `BASIS_ANDROID=required bash scripts/ci.sh`。检查两种 ABI 的库、APK、运行时和所有 JNI 声明。实际装载设备对应的库。每个测试构建的 JUnit 4 项，editor 设备 25 项、article 1 项、counter 与 pairs 各 6 项。检查编译方法、XML 与实际控件注册，执行全部 A1–A6 和普通应用图像、焦点及编辑回归。另核对 WindowTest.articleFocus 以实际 EditText 的可见边界检查首行和第二行，拒收图片后保持原框，重试后仍保留同一焦点、文字与选区。缺 SDK、库、设备、测试或报告均须失败。桌面 JNI 与合成 XML 只证明相应的桥接和判定逻辑。
 - **双端真机**在授权目标按上文启动普通根，iOS 设备须用已有签名配置从同一入口构建。核对物理转屏、系统键盘、输入法组合、系统字号与深浅色、前后台、VoiceOver 与 TalkBack 顺序及离屏不暴露。重复启动、编辑、滚动、退出后检查持有和堆增长，按[指南第 7.2 节](../mobile-architecture-overview.md)记录设备、负载、构建、帧时延和内存。模拟器读序断言、无签名设备链接及本机 CI 不抵扣这些实测。

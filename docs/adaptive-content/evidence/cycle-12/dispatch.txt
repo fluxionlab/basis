@@ -1,0 +1,13 @@
+remove Standalone article rows=32 image=288x96 edits=1 actions=1 clean=1 exit 1
+repeat Standalone article rows=32 image=288x96 edits=1 actions=1 clean=1 exit 1
+wrong Standalone article rows=32 image=288x96 edits=1 actions=1 clean=1 exit 1
+remove XCTest discovered [('ArticleTests/testArticle', 'Passed')] exit 1
+repeat XCTest discovered [('ArticleTests/testArticle', 'Passed')] exit 1
+wrong XCTest discovered [('ArticleTests/testArticle', 'Passed')] exit 1
+remove articleTest compiled: [('lab.fluxion.basis.ArticleTest', 'article')] exit 1
+repeat articleTest compiled: [('lab.fluxion.basis.ArticleTest', 'article')] exit 1
+wrong articleTest compiled: [('lab.fluxion.basis.ArticleTest', 'article')] exit 1
+remove articleTest discovered: [('lab.fluxion.basis.ArticleTest', 'article')] exit 1
+repeat articleTest discovered: [('lab.fluxion.basis.ArticleTest', 'article')] exit 1
+wrong articleTest discovered: [('lab.fluxion.basis.ArticleTest', 'article')] exit 1
+Restored C11, XCTest, simulated Android report. Dispatch check exit 0.

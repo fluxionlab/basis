@@ -1,0 +1,4 @@
+late=false key=2 focus=1 viewport=48.0..210.0 offset=30.0 field=162.0..210.0
+late=true key=2 focus=1 viewport=48.0..210.0 offset=0.0 field=192.0..240.0
+Exception in thread "main" java.lang.AssertionError: focused field obscured after image
+	at lab.fluxion.basis.Focus.main(Focus.java:39)

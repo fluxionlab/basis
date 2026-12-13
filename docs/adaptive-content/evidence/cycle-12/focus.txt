@@ -1,0 +1,39 @@
+Rejected original article clipping (exit 2): [fluxionlab/basis] test app/adaptive_wbtest.mbt:1533 ("A5 focused field fits after picture, keyboard and type changes") failed: src/app/adaptive_wbtest.mbt:1560:13-1563:14@fluxionlab/basis FAILED: `false` is not true
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe adaptive_wbtest.mbt:0-21
+Rejected article focus case missing (exit 1): K1 A1 passed=0 failed=0 unknown=1 MoonBit observations ['A1 safe area, focus, refused keyboard, rotation and release', 'invalid insets, coalesced focus and geometry-only shifts', 'A2 document geometry, preview, palette and traversal', 'A2 input validation, cancellation and lifecycle boundaries', 'A3 article title, native edit scale and confirmation', 'A3 UTF-16 run and scale boundaries', 'A3 fixed text propagates its baseline through a wrapper', 'A3 large type reserves vertical space through reconnect and restore', 'A3 unconfirmed local removal retires into the old pool on reconnect', 'A4 candidate, adoption and late draws across pools', 'A4 refused scale can be superseded by removal, close or a new pool', 'A5 illustration sizing, rejection, anchor and rebind', 'A5 picture releases when header alone leaves or the root closes', 'A5 refused source cannot swallow an accepted illustration', 'A5 refused source retains header effects even if decoding fails', 'A6 out of order, reuse, cancellation and late delivery', 'Rejected removal gates picture input by the surviving binding', 'Rejected removal distinguishes batch and publication boundaries', 'A5 focus reveal respects active and earlier native scrolling', 'A5 focus correction survives an intervening completion']
+Rejected article focus includes illustration (exit 2): [fluxionlab/basis] test app/adaptive_wbtest.mbt:1533 ("A5 focused field fits after picture, keyboard and type changes") failed: src/app/adaptive_wbtest.mbt:1560:13-1563:14@fluxionlab/basis FAILED: `false` is not true
+Rejected article focus skipped on delivery (exit 2): [fluxionlab/basis] test app/adaptive_wbtest.mbt:1533 ("A5 focused field fits after picture, keyboard and type changes") failed: src/app/adaptive_wbtest.mbt:1560:13-1563:14@fluxionlab/basis FAILED: `false` is not true
+Rejected article focus overwrote native drag (exit 2): [fluxionlab/basis] test app/adaptive_wbtest.mbt:1622 ("A5 focus reveal respects active and earlier native scrolling") failed: src/app/adaptive_wbtest.mbt:1666:5-1666:50@fluxionlab/basis FAILED: `96 != 500`
+Rejected article focus forgot refused correction (exit 2): [fluxionlab/basis] test app/adaptive_wbtest.mbt:1676 ("A5 focus correction survives an intervening completion") failed: src/app/adaptive_wbtest.mbt:1693:3-1695:4@fluxionlab/basis FAILED: `false` is not true
+Rejected article field recomputed picture height (exit 1): Unknown editor size use: /Users/draco/Work/fluxionlab/basis/main/_build/field-test.6Ju1PS/src/app/editor_window.mbt:35:3 [('EditorWindow::index_items', 'height,'), ('EditorWindow::index_items', 'self.index[self.first].height'), ('EditorWindow::index_items', 'self.index[self.first].height != old_height'), ('EditorWindow::style', '@layout.px(item.height - self.picture.extra(key, self.scale)),')]
+Rejected article focus offset via alias (exit 1): Unknown editor offset use: [('EditorList::consume', 'window.offset = offset'), ('EditorList::flush', '(app.base == 0 || rescale || window.reported != window.offset) {'), ('EditorList::flush', 'commands.push(Window(app.sequence, window.offset))'), ('EditorWindow::new', 'offset: 0,'), ('EditorWindow::index_items', 'let within = editor_pixels(self.offset, previous) -'), ('EditorWindow::index_items', 'self.offset = match anchor {'), ('EditorWindow::select', 'self.offset = self.offset.min((extent - height).max(0.0))'), ('EditorWindow::select', 'self.offset = self.offset.min((extent - height).max(0.0))'), ('EditorWindow::select', 'let top = editor_pixels(self.offset, scale)'), ('EditorList::fully_visible', 'editor_pixels(window.offset, scale)'), ('EditorList::slide', 'let offset = editor_pixels(window.offset, app.scale)'), ('EditorList::slide', 'window.offset = offset.max(bottom - height).min(top) / app.scale'), ('EditorList::slide', 'window.width = app.width; let current = window; current.offset = 0')]
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe adaptive_wbtest.mbt:0-21
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:1533 ("A5 focused field fits after picture, keyboard and type changes") ok
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:1622 ("A5 focus reveal respects active and earlier native scrolling") ok
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:1676 ("A5 focus correction survives an intervening completion") ok
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js adaptive_wbtest.mbt:0-21
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:1533 ("A5 focused field fits after picture, keyboard and type changes") ok
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:1622 ("A5 focus reveal respects active and earlier native scrolling") ok
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:1676 ("A5 focus correction survives an intervening completion") ok
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+moonrun '--test-args=adaptive_wbtest.mbt:0-21' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:1533 ("A5 focused field fits after picture, keyboard and type changes") ok
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:1622 ("A5 focus reveal respects active and earlier native scrolling") ok
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:1676 ("A5 focus correction survives an intervening completion") ok
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74

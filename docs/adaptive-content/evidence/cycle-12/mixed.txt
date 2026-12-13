@@ -1,0 +1,15 @@
+native
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe mixed_wbtest.mbt:0-1
+mixed cases=405 clipped=0 refusals=351
+[fluxionlab/basis] test app/mixed_wbtest.mbt:2 ("portrait and landscape alternating image source and field") ok
+Total tests: 1, passed: 1, failed: 0.
+js
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js mixed_wbtest.mbt:0-1
+mixed cases=405 clipped=0 refusals=351
+[fluxionlab/basis] test app/mixed_wbtest.mbt:2 ("portrait and landscape alternating image source and field") ok
+Total tests: 1, passed: 1, failed: 0.
+wasm-gc
+moonrun '--test-args=mixed_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+mixed cases=405 clipped=0 refusals=351
+[fluxionlab/basis] test app/mixed_wbtest.mbt:2 ("portrait and landscape alternating image source and field") ok
+Total tests: 1, passed: 1, failed: 0.

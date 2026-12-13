@@ -1,0 +1,11 @@
+key=2 kb=180 permille=1000 late=0 focus=1 view=48.0..210.0 offset=30.0 field=162.0..210.0 visible=1
+key=1 kb=180 permille=1000 late=0 focus=1 view=48.0..210.0 offset=0.0 field=144.0..192.0 visible=1
+key=1 kb=180 permille=2000 late=0 focus=1 view=64.0..210.0 offset=14.0 field=146.0..210.0 visible=1
+key=1 kb=224 permille=1000 late=0 focus=1 view=48.0..166.0 offset=26.0 field=118.0..166.0 visible=1
+key=1 kb=250 permille=1000 late=0 focus=1 view=48.0..140.0 offset=52.0 field=92.0..140.0 visible=1
+key=2 kb=180 permille=1000 late=1 focus=1 view=48.0..210.0 offset=30.0 field=162.0..210.0 visible=1
+key=1 kb=180 permille=1000 late=1 focus=1 view=48.0..210.0 offset=0.0 field=144.0..192.0 visible=1
+key=1 kb=180 permille=2000 late=1 focus=1 view=64.0..210.0 offset=14.0 field=146.0..210.0 visible=1
+key=1 kb=224 permille=1000 late=1 focus=1 view=48.0..166.0 offset=26.0 field=118.0..166.0 visible=1
+key=1 kb=250 permille=1000 late=1 focus=1 view=48.0..140.0 offset=52.0 field=92.0..140.0 visible=1
+focused bounds failures=0/10

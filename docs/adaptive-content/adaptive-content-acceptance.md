@@ -43,10 +43,10 @@ bash "$D/accept11-ios.sh"
 
 ## 工作者提案
 
-M-03 S7 交验，产品检查点 `912f40b`。M-03 标待审，提请独立终验完整交付与 R-06，建议进度 3/3。gpt-6.3-astra High，活动约 18 分钟，用量无，新增付费 0。未向主 agent 提问，无决定变更、方法偏离、要求取舍、复评或换量提案。
+M-03 S7 第一次续修，产品检查点 `87778f5`，M-03 标待审。建议进度 3/3，依据为已验 A5、A6 与此次普通入口、门禁及分级移交记录。提请独立判定 AC-C11-01、完整交付和 R-06。gpt-6.3-astra High，活动约 20 分钟，用量无，新增付费 0。未向主 agent 提问，无方法偏离、决定变更、要求取舍、复评或换量提案。
 
-1. 预期 1 本机命中。[起点](evidence/cycle-11/environment.txt)普通 article 选根失败。现从同一入口直接挂载 `@app.article`，普通归档无夹具。首次 [XCTest](evidence/cycle-11/first-ios.txt) 通过后，又[独立安装并启动](evidence/cycle-11/launch.txt)，见[截图](evidence/cycle-11/article.png)。UIKit 实测内置 288×96 PNG、后台解码与 UI 交付各一次，原生按压和激活、中文编辑、主题切换、焦点、同一控件、读序与关根。Android 增加普通 APK 的独立设备用例，专用作业要求实际执行。
-2. 预期 2 命中。[审计](evidence/cycle-11/audit.txt)按编译类型及真实回放核对 15 个编辑事件和 6 个命令正反路径。原有 173 项故障及新增 6 项均被拒。五路各 142 条[观测](evidence/cycle-11/frames.txt)，各帧提交至多一次。另测 [C ABI](evidence/cycle-11/abi.txt) 14 项、[JNI](evidence/cycle-11/order.txt) 96 项、[分派](evidence/cycle-11/dispatch.txt) 12 项、[四套编译方法和合成 XML](evidence/cycle-11/reports.txt) 24 项及 [A6](evidence/cycle-11/qualify.txt) 13,475 项反例。恢复正确输入后通过。AC-C7-01、AC-C9-01 的独立复跑、计数及排除依据见[本圈记录](evidence/cycle-11/run.md)。
-3. 预期 3 本机命中。[完整 G](evidence/cycle-11/gates.txt)于 07:51:45–08:01:31 CST 退出 0，零警告，接口无变化。三后端各 89 项，XCTest 28、1、9、9 项，五路 A1–A6 依次为 12、19、8、11、17、75 项，零失败、零未知。[桌面 Java](evidence/cycle-11/java.txt)另有 4 项 JUnit 与 32 轮普通 JNI。按[手册](run.md)分路[复跑](evidence/cycle-11/replays.txt)一致。Android 设备、双端真机及远程固定版本作业未计通过，已按 Q-10 分项交接。
+1. 预期 1 本机命中。[四组原反例同输入对照](evidence/cycle-12/run.md)中三端各 504 组裁切 168→0，普通 C11 越界 7/10→0/10，桌面 JNI 和 UIKit 两种顺序下第二行均位于 162 至 210。系统停靠键盘下首行从 y=144 至 192 移到 118 至 166，底边与键盘导线重合。额外[各 405 组交错](evidence/cycle-12/mixed.txt)零裁切，包括每端 351 次拒绝。
+2. 预期 2 命中。[引用普查](evidence/cycle-12/refs.txt)确认源和宿主投影共用焦点校正。索引只算一次插图高度，布局和焦点取同一边界。判断原框是否完整可见时配对候选布局与偏移，避免[图片插入拒帧与重试之间](evidence/cycle-12/intervening.txt)丢失校正。非窗口页无此索引，未改请求准入与平台确认。[三端常设回归及变异](evidence/cycle-12/focus.txt)和[UIKit](evidence/cycle-12/ios.txt)覆盖真实框、身份、文字、选区、先后拖动、锚点、夹紧、拒帧、空闲及退出。恢复错误时均在指定断言或引用检查失败。历史拒源、拒删与滚出复验见[同类范围](evidence/cycle-12/run.md)。
+3. 预期 3 本机命中。[完整 G](evidence/cycle-12/gates.txt)退出 0、零警告，接口无差异。三后端各 92 项，XCTest 29、1、9、9 项，原 179 项和新增 8 项故障均被拒。[五路审计](evidence/cycle-12/audit.txt)每路 142 条、每帧至多一次提交，15 个事件和 6 个命令均有正反例，K1–3 零失败、零未知。Android editorTest 编译清单增至 25 项。设备行为、双端真机和远程固定版本作业未计通过，按[更新手册](run.md)交 Q-10。
 
-建议下一步在干净克隆执行终验，预计 11 分钟。预期普通入口和五根独立报告齐全，G 与全部 K1–3 通过，平台分级清楚。若验收命中，由验收者裁定 M-03 及 R-06。
+建议下一步对本检查点做独立终验，预计 11 分钟。预期原反例、主动滚动与各阶段回归通过，G 与三个契约全部通过，平台缺口分列。由验收者裁定进度与终验结论。
