@@ -1,0 +1,216 @@
+Mon Dec 14 04:06:12 CST 2026
+be75d50a080ed0599f6cddb51d0ddbbdf7ffb4dc
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+Python 3.15.2
+v26.13.0
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Target: arm64-apple-darwin27.2.0
+Thread model: posix
+InstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
+Xcode 27.2
+Build version 27B52
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+Finished. moon: ran 31 tasks, now up to date
+Finished. moon: ran 5 tasks, now up to date
+interface fluxionlab/basis 1 public declarations
+interface fluxionlab/basis/app 64 public declarations
+interface fluxionlab/basis/button_native 9 public declarations
+compiled fluxionlab/basis/app native local imports []
+compiled fluxionlab/basis/button_native native local imports ['fluxionlab/basis/app']
+compiled fluxionlab/basis native local imports []
+rejected fluxionlab/basis/button_native js exit 255
+compiled fluxionlab/basis js local imports []
+compiled fluxionlab/basis/app js local imports []
+rejected fluxionlab/basis/button_native wasm-gc exit 255
+compiled fluxionlab/basis wasm-gc local imports []
+compiled fluxionlab/basis/app wasm-gc local imports []
+Package targets passed=9 failed=0 unknown=0
+Guide structure passed=10 failed=0 unknown=0
+独立验收。干净克隆中的实际脚本，BASE 为上级原仓的绝对路径。
+set -eo pipefail
+export PATH="$HOME/.moon/bin:$PATH"
+export TMPDIR="$PWD/_build/tmp"
+export DELTA_DIR="$BASE/.deps/delta" LAYOUT_DIR="$BASE/.deps/layout" LOCUS_DIR="$BASE/.deps/locus" BASIS_JAVA_DEPS="$BASE/_build/android-source-check"
+date
+git status --short; git rev-parse HEAD
+moon version --all; python3 --version; node --version; clang --version; xcodebuild -version
+for tool in gradle sdkmanager adb; do command -v "$tool" || true; done
+bash scripts/ensure-deps.sh
+for dep in delta layout locus; do git -C ".deps/$dep" rev-parse HEAD; git -C ".deps/$dep" status --short; done
+bash scripts/update-mbti.sh
+git diff --exit-code
+ref=docs/app-facade/reference
+python3 -B "$ref/packages.py"
+python3 -B "$ref/guides.py" --inventory > _build/guide-inventory.txt
+tail -1 _build/guide-inventory.txt
+(
+ for target in native js wasm-gc; do
+  echo "moon test --target $target ./src -v"
+  moon test --target "$target" ./src -v || exit 1
+ done
+ for root in counter pairs editor windowed article canvas; do
+  echo "bash scripts/test-ios.sh --install $root"
+  bash scripts/test-ios.sh --install "$root" > _build/"$root".log 2>&1 || { cat _build/"$root".log; exit 1; }
+  cat _build/"$root".log
+  device=$(awk '/^Installing ordinary/ {print $NF}' _build/"$root".log)
+  sleep 5
+  xcrun simctl io "$device" screenshot "_build/$root.png"
+  xcrun simctl terminate "$device" lab.fluxion.basis
+ done
+ echo exit=0
+) 2>&1 | tee _build/install.log
+bash "$ref/ordinary-editor.sh"
+date
+BASIS_IOS=required bash scripts/ci.sh 2>&1 | tee _build/ci.log
+date
+python3 -B "$ref/reports.py" _build/install.log _build/ci.log
+bash "$ref/callers.sh"
+bash "$ref/custom.sh"
+bash "$ref/qualify.sh" "$PWD/_build/install.log" "$PWD/_build/ci.log" "$PWD/_build/hosts/editor"
+git diff --exit-code
+git status --short
+date
+各阶段实测，连续执行退出 0。
+Link targets Counter({'local': 131, 'https': 19, 'heading': 13}) code blocks Counter({'bash': 28, 'json': 3, 'objc': 2, 'java': 2, 'mbt check': 1, 'xml': 1})
+All nodes Counter({'text': 1169, 'code': 383, 'table_cell': 224, 'paragraph': 202, 'link': 163, 'heading': 75, 'item': 68, 'table_row': 67, 'code_block': 37, 'strong': 25, 'list': 19, 'table': 18, 'table_header': 18, 'document': 10})
+Guide structure passed=10 failed=0 unknown=0
+17 个外链目标与 external.tsv 的用途一致，19 个引用。完整命令和引用清单可用 guides.py --inventory 再现。
+moon test --target native ./src -v
+[fluxionlab/basis] test README.mbt.md:21 ("readme: workspace baseline") ok
+[fluxionlab/basis] test README.mbt.md:34 ("readme: press and close three business roots") ok
+Total tests: 9, passed: 9, failed: 0.
+moon test --target js ./src -v
+[fluxionlab/basis] test README.mbt.md:21 ("readme: workspace baseline") ok
+[fluxionlab/basis] test README.mbt.md:34 ("readme: press and close three business roots") ok
+Total tests: 9, passed: 9, failed: 0.
+moon test --target wasm-gc ./src -v
+[fluxionlab/basis] test README.mbt.md:21 ("readme: workspace baseline") ok
+[fluxionlab/basis] test README.mbt.md:34 ("readme: press and close three business roots") ok
+Total tests: 9, passed: 9, failed: 0.
+bash scripts/test-ios.sh --install counter
+counter ordinary archive: moonbit_init=1 fixture=0 symbols=18
+Installing ordinary counter on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+lab.fluxion.basis: 69298
+bash scripts/test-ios.sh --install pairs
+pairs ordinary archive: moonbit_init=1 fixture=0 symbols=18
+Installing ordinary pairs on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+lab.fluxion.basis: 69810
+bash scripts/test-ios.sh --install editor
+editor ordinary archive: moonbit_init=1 fixture=0 symbols=18
+Installing ordinary editor on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+lab.fluxion.basis: 70303
+bash scripts/test-ios.sh --install windowed
+windowed ordinary archive: moonbit_init=1 fixture=0 symbols=18
+Installing ordinary windowed on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+lab.fluxion.basis: 70721
+bash scripts/test-ios.sh --install article
+article ordinary archive: moonbit_init=1 fixture=0 symbols=18
+Installing ordinary article on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+lab.fluxion.basis: 71449
+bash scripts/test-ios.sh --install canvas
+canvas ordinary archive: moonbit_init=1 fixture=0 symbols=18
+Installing ordinary canvas on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+lab.fluxion.basis: 72324
+exit=0
+Mon Dec 14 04:06:12 CST 2026
+Guide structure passed=10 failed=0 unknown=0
+counter ordinary archive: moonbit_init=1 fixture=0 symbols=18
+pairs ordinary archive: moonbit_init=1 fixture=0 symbols=18
+editor ordinary archive: moonbit_init=1 fixture=0 symbols=18
+windowed ordinary archive: moonbit_init=1 fixture=0 symbols=18
+article ordinary archive: moonbit_init=1 fixture=0 symbols=18
+canvas ordinary archive: moonbit_init=1 fixture=0 symbols=18
+editor ordinary archive: moonbit_init=1 fixture=0 symbols=18
+ABI exports=10 callbacks=7 failed=0 unknown=0
+Ordinary editor rows=3 edited=66 version=1 clean=1
+Mon Dec 14 04:08:59 CST 2026
+MoonBit discovery passed=121 failed=0 unknown=0
+MoonBit discovery passed=121 failed=0 unknown=0
+MoonBit discovery passed=121 failed=0 unknown=0
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+editor replay archive: moonbit_init=1 fixture=1 symbols=19
+ABI exports=11 callbacks=7 failed=0 unknown=0
+Passed XCTest passed 31 of 31
+Passkey paths=25 passed=86 failed=0 unknown=0
+One-time code ios F=9 exits=1 W=8 failed=0 unknown=0
+K1 A1 ios passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 ios passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 ios passed=8 failed=0 unknown=0 steps=0..6,close extra=10
+K2 A4 ios passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 ios passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 ios passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+article ordinary archive: moonbit_init=1 fixture=0 symbols=18
+ABI exports=10 callbacks=7 failed=0 unknown=0
+Passed XCTest passed 3 of 3
+K1/K2 N1 ios passed=28 failed=0 unknown=0 ms/record=2.264
+K1/K2 N2 ios passed=36 failed=0 unknown=0 ms/record=2.264
+K1/K2 N3 ios passed=60 failed=0 unknown=0 ms/record=2.264
+K1/K2 N4 ios passed=156 failed=0 unknown=0 ms/record=2.264
+windowed ordinary archive: moonbit_init=1 fixture=0 symbols=18
+ABI exports=10 callbacks=7 failed=0 unknown=0
+Standalone windowed rows=10000 first=1,9998,1 peak=4 edits=1 clean=1
+counter ordinary archive: moonbit_init=1 fixture=0 symbols=18
+ABI exports=10 callbacks=7 failed=0 unknown=0
+C11 root=1 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1
+Passed XCTest passed 9 of 9
+Platform recovery root=1 passed=39 failed=0 unknown=0
+Platform FR03 root=1 passed=4 failed=0 unknown=0
+pairs ordinary archive: moonbit_init=1 fixture=0 symbols=18
+ABI exports=10 callbacks=7 failed=0 unknown=0
+C11 root=2 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1
+Passed XCTest passed 9 of 9
+Platform recovery root=2 passed=39 failed=0 unknown=0
+Platform FR03 root=2 passed=4 failed=0 unknown=0
+canvas ordinary archive: moonbit_init=1 fixture=0 symbols=18
+ABI exports=10 callbacks=7 failed=0 unknown=0
+Passed XCTest passed 5 of 5
+CanvasE1 K1 ios frames=11 pixels=4055040 measures=0 layouts=3 failed=0 unknown=0
+CanvasE1 K2 ios callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE2 K1 ios frames=13 pixels=25067520 measures=0 layouts=2 passed=28 failed=0 unknown=0 ms/record=0.009878
+CanvasE3 K2 ios frames=32 callbacks=38 exits=6 pixels=22855680 passed=76 failed=0 unknown=0 ms/record=0.005477
+CanvasE4 K1 ios frames=22 pools=2 recovery=1 closeWithCapture=3 callbacks=13 pixels=28753920 passed=42 failed=0 unknown=0 ms/record=0.004731
+==> All basis CI gates passed.
+Mon Dec 14 04:25:50 CST 2026
+Coverage roots=6 XCTest=57 failed=0 unknown=0
+Objective-C samples compiled against Counter.h and simulator SDK
+Java samples compiled with Android host and API 35
+counter ordinary archive: moonbit_init=1 fixture=0 symbols=18
+by_fives: 20,20,25,35 builds=1 commits=3 measured=3 retired=3 clean=1
+Rejected exit=1 Unknown root: invalid
+Rejected exit=1 Unknown root: invalid
+Rejected exit=1 Unknown root: invalid
+Rejected exit=1 Only editor supports the optional replay argument
+Rejected exit=1 Expected --install SAMPLE
+Rejected exit=1 Missing generated C: _build/missing.c
+Rejected exit=1 ordinary archive mismatch: missing=Counter(), extra=Counter({'basis_editor_fixture': 1})
+editor replay archive: moonbit_init=1 fixture=1 symbols=19
+Rejected exit=1 unexpected replay fixture in ordinary archive
+Rejected exit=1 Missing README version or business example: ['readme: workspace baseline']
+Rejected exit=2 [fluxionlab/basis] test README.mbt.md:34 ("readme: press and close three business roots") failed: src/README.mbt.md:48:5-48:39@fluxionlab/basis FAILED: `Some("12") != Some("11")`
+Rejected exit=1 Guide mismatch: dead link README.mbt.md src/app/absent.mbti
+Rejected exit=1 Guide mismatch: bash scripts/test-ios.sh --install replay
+Rejected exit=1 Guide mismatch: bash scripts/test-ios.sh --install editor replay
+Rejected exit=1 Guide mismatch: misrouted iOS guide docs/adaptive-content/run.md bash scripts/test-ios.sh --install canvas
+Rejected exit=1 Guide mismatch: docs/native-button-app/run.md Gradle 8.8 vs 8.9
+Rejected exit=1 Report mismatch: docs/keyed-editor/run.md XCTest 8/8 vs {'editor': 31, 'article': 3, 'counter': 9, 'pairs': 9, 'canvas': 5}
+Rejected exit=1 Report mismatch: ordinary install pairs
+Guide structure passed=10 failed=0 unknown=0
+Coverage roots=6 XCTest=57 failed=0 unknown=0
+Mon Dec 14 04:26:04 CST 2026
+CI negative cases=336
+CI warnings=0
+另在同提交隔离目录逐条运行两份使用文档中的单文件 Moon 回放和对应判定器，退出 0。
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.223
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.223
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.223
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.223
