@@ -169,6 +169,107 @@ static void navigate(int capability) {
     }
 }
 
+// Reuse the ordinary article ABI for both initial and replacement hosts.
+// Keep the accepted control snapshot separate from refused candidates.
+typedef struct {
+    BasisHost host;
+    int reject, refused, feedback;
+    EditorValue first;
+} Recovery;
+
+static int receive(void *context, const EditorBatch *batch) {
+    Recovery *r = context;
+    if (r->reject) {
+        ++r->refused;
+        return 0;
+    }
+    if (!r->host.base) {
+        assert(batch->order.rows[0].key == 1 && batch->changes[0].has_value);
+        r->first = batch->changes[0].value;
+    }
+    return 1;
+}
+
+static void pulse(void *context) {
+    ++((Recovery *)context)->feedback;
+}
+
+static void publication(Recovery *r, int result) {
+    if (result == 1) {
+        assert(basis_tick(&r->host));
+    } else if (result == -1) {
+        r->reject = 1;
+        assert(!basis_tick(&r->host) && r->refused == 1);
+    } else {
+        assert(result == 0 || result == 2);
+    }
+}
+
+static int gesture(BasisHost *h, EditorEvent kind) {
+    return editor_back(h, h->instance, h->generation, 1, kind, 1,
+                       kind == EDITOR_BACKPROGRESS ? .5 : 0);
+}
+
+static void handover(void) {
+    for (size_t i = 0; i < sizeof n1_handover / sizeof *n1_handover; ++i) {
+        measured = retired = 0;
+        const int op = n1_handover[i][0], old = n1_handover[i][1], middle = n1_handover[i][2];
+        Recovery a = {.host = {.measure = no_plain, .rich = measure, .release = release,
+                               .apply_editors = receive, .feedback = pulse}}, b = a, c = a;
+        a.host.context = &a;
+        b.host.context = &b;
+        c.host.context = &c;
+        BasisHost *h = &a.host;
+        assert(basis_open(h, 390, 844, 2) && basis_tick(h));
+        assert(editor_send(h, h->generation, 0, EDITOR_ACTIVATE, NULL, 0));
+        if (op != EDITOR_ACTIVATE) assert(basis_tick(h) && h->navigation.page == 1);
+        int instance = h->instance;
+        int owner = basis_stat(instance, EDITOR_PAGE_SCOPE_INDEX);
+        int gen = basis_stat(instance, EDITOR_PAGE_SCOPE_GEN);
+        if (op >= EDITOR_BACKSTART) {
+            assert(gesture(h, EDITOR_BACKSTART));
+            if (op == 20) {
+                EditorValue edit = {1, 1, 1, -1, -1, 1, 1, {0x597d}};
+                assert(editor_send(h, h->generation, h->editors.rows[0].tag, EDITOR_SNAPSHOT, &edit, 0));
+                assert(gesture(h, EDITOR_BACKPROGRESS));
+            } else if (op != EDITOR_BACKSTART) {
+                assert(gesture(h, (EditorEvent)op));
+            }
+        }
+        publication(&a, old);
+        assert(basis_replace(h, &b.host, 390, 844, 2) && !gesture(&b.host, EDITOR_BACKSTART));
+        if (middle) {
+            publication(&b, middle);
+            assert(basis_replace(&b.host, &c.host, 390, 844, 2) && !gesture(&c.host, EDITOR_BACKSTART));
+        }
+        Recovery *live = middle ? &c : &b;
+        h = &live->host;
+        assert(basis_tick(h) && basis_tick(h) && h->base == 1 && h->instance == instance);
+        const int page = h->navigation.page;
+        if (page) {
+            const uint16_t text[] = {0x884c, '1', 0xb7, '5'};
+            assert(h->navigation.units == 4 && !memcmp(h->navigation.text, text, sizeof text));
+            assert(!h->navigation.transaction && !h->navigation.progress);
+            assert(owner >= 0 && owner == basis_stat(instance, EDITOR_PAGE_SCOPE_INDEX));
+            assert(gen == basis_stat(instance, EDITOR_PAGE_SCOPE_GEN));
+            assert(gesture(h, EDITOR_BACKSTART) && basis_tick(h));
+        } else {
+            assert(!gesture(h, EDITOR_BACKSTART));
+        }
+        if (op == 20)
+            assert(live->first.units == 1 && live->first.text[0] == 0x597d &&
+                   live->first.focused && live->first.start == 1 && live->first.end == 1);
+        int tx = h->navigation.transaction;
+        int mounts = basis_stat(instance, EDITOR_PAGE_MOUNTS);
+        int disposals = basis_stat(instance, EDITOR_PAGE_DISPOSALS);
+        int closes = basis_stat(instance, EDITOR_CLOSES);
+        assert(basis_close(h) && measured == retired && !h->navigation.page);
+        printf("N1 handover case=%zu input=%d,%d,%d page=%d tx=%d edit=%d mounts=%d closes=%d "
+               "disposals=%d feedback=%d clean=1\n", i, op, old, middle, page, tx,
+               live->first.version, mounts, closes, disposals, a.feedback + b.feedback + c.feedback);
+    }
+}
+
 int main(void) {
     BasisHost h = {.context = &h, .measure = no_plain, .rich = measure,
                    .release = release, .apply_editors = apply};
@@ -191,5 +292,6 @@ int main(void) {
     assert(basis_close(&h) && measured && retired == measured);
     navigate(0);
     navigate(1);
+    handover();
     puts("Standalone article rows=32 image=288x96 edits=1 actions=1 clean=1");
 }

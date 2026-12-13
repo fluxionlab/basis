@@ -1,0 +1,67 @@
+Finished. moon: ran 50 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/hosts/article/tmp/build.sPLIUO/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+scenario=0 first=1 retry=1 page=1 owner_same=1 closes=0 disposals=0 new_start=1 clean=1
+scenario=1 first=0 retry=0 page=0 owner_same=1 closes=0 disposals=0 new_start=0 clean=1
+scenario=2 first=0 retry=0 page=0 owner_same=1 closes=0 disposals=0 new_start=0 clean=1
+scenario=3 first=0 retry=0 page=0 owner_same=1 closes=0 disposals=0 new_start=0 clean=1
+scenario=4 first=1 retry=1 page=1 owner_same=1 closes=0 disposals=0 new_start=1 clean=1
+scenario=5 first=1 retry=1 page=1 owner_same=1 closes=0 disposals=0 new_start=1 clean=1
+scenario=6 first=1 retry=1 page=1 owner_same=1 closes=0 disposals=0 new_start=1 clean=1
+scenario=7 first=1 retry=1 page=0 owner_same=0 closes=0 disposals=1 new_start=0 clean=1
+scenario=8 first=1 retry=1 page=1 owner_same=1 closes=0 disposals=0 new_start=1 clean=1
+scenario=9 first=1 retry=1 page=0 owner_same=0 closes=0 disposals=1 new_start=0 clean=1
+scenario=10 first=1 retry=1 page=1 owner_same=1 closes=0 disposals=0 new_start=0 clean=1
+failures=6
+C11 exit=1
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe accept_wbtest.mbt:0-1
+probe scenario=0 first=true retry=true restored=true alive=true closes=0 disposals=0 new_start=true clean=true
+probe scenario=1 first=false retry=false restored=false alive=true closes=0 disposals=0 new_start=false clean=true
+probe scenario=2 first=false retry=false restored=false alive=true closes=0 disposals=0 new_start=false clean=true
+probe scenario=3 first=false retry=false restored=false alive=true closes=0 disposals=0 new_start=false clean=true
+probe scenario=4 first=true retry=true restored=true alive=true closes=0 disposals=0 new_start=true clean=true
+probe scenario=5 first=true retry=true restored=true alive=true closes=0 disposals=0 new_start=true clean=true
+probe scenario=6 first=true retry=true restored=true alive=true closes=0 disposals=0 new_start=true clean=true
+probe scenario=7 first=true retry=true restored=false alive=false closes=0 disposals=1 new_start=false clean=true
+probe scenario=8 first=true retry=true restored=true alive=true closes=0 disposals=0 new_start=true clean=true
+probe scenario=9 first=true retry=true restored=false alive=false closes=0 disposals=1 new_start=false clean=true
+probe scenario=10 first=true retry=true restored=true alive=true closes=0 disposals=0 new_start=false clean=true
+[fluxionlab/basis] test app/accept_wbtest.mbt:2 ("reconnect retained detail") failed: src/app/accept_wbtest.mbt:53:3-53:25@fluxionlab/basis FAILED: `6 != 0`
+diff:
+-6 +0
+Total tests: 1, passed: 0, failed: 1.
+native exit=2
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js accept_wbtest.mbt:0-1
+probe scenario=0 first=true retry=true restored=true alive=true closes=0 disposals=0 new_start=true clean=true
+probe scenario=1 first=false retry=false restored=false alive=true closes=0 disposals=0 new_start=false clean=true
+probe scenario=2 first=false retry=false restored=false alive=true closes=0 disposals=0 new_start=false clean=true
+probe scenario=3 first=false retry=false restored=false alive=true closes=0 disposals=0 new_start=false clean=true
+probe scenario=4 first=true retry=true restored=true alive=true closes=0 disposals=0 new_start=true clean=true
+probe scenario=5 first=true retry=true restored=true alive=true closes=0 disposals=0 new_start=true clean=true
+probe scenario=6 first=true retry=true restored=true alive=true closes=0 disposals=0 new_start=true clean=true
+probe scenario=7 first=true retry=true restored=false alive=false closes=0 disposals=1 new_start=false clean=true
+probe scenario=8 first=true retry=true restored=true alive=true closes=0 disposals=0 new_start=true clean=true
+probe scenario=9 first=true retry=true restored=false alive=false closes=0 disposals=1 new_start=false clean=true
+probe scenario=10 first=true retry=true restored=true alive=true closes=0 disposals=0 new_start=false clean=true
+[fluxionlab/basis] test app/accept_wbtest.mbt:2 ("reconnect retained detail") failed: src/app/accept_wbtest.mbt:53:3-53:25@fluxionlab/basis FAILED: `6 != 0`
+diff:
+-6 +0
+Total tests: 1, passed: 0, failed: 1.
+js exit=2
+moonrun '--test-args=accept_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+probe scenario=0 first=true retry=true restored=true alive=true closes=0 disposals=0 new_start=true clean=true
+probe scenario=1 first=false retry=false restored=false alive=true closes=0 disposals=0 new_start=false clean=true
+probe scenario=2 first=false retry=false restored=false alive=true closes=0 disposals=0 new_start=false clean=true
+probe scenario=3 first=false retry=false restored=false alive=true closes=0 disposals=0 new_start=false clean=true
+probe scenario=4 first=true retry=true restored=true alive=true closes=0 disposals=0 new_start=true clean=true
+probe scenario=5 first=true retry=true restored=true alive=true closes=0 disposals=0 new_start=true clean=true
+probe scenario=6 first=true retry=true restored=true alive=true closes=0 disposals=0 new_start=true clean=true
+probe scenario=7 first=true retry=true restored=false alive=false closes=0 disposals=1 new_start=false clean=true
+probe scenario=8 first=true retry=true restored=true alive=true closes=0 disposals=0 new_start=true clean=true
+probe scenario=9 first=true retry=true restored=false alive=false closes=0 disposals=1 new_start=false clean=true
+probe scenario=10 first=true retry=true restored=true alive=true closes=0 disposals=0 new_start=false clean=true
+[fluxionlab/basis] test app/accept_wbtest.mbt:2 ("reconnect retained detail") failed: src/app/accept_wbtest.mbt:53:3-53:25@fluxionlab/basis FAILED: `6 != 0`
+diff:
+-6 +0
+Total tests: 1, passed: 0, failed: 1.
+wasm-gc exit=2

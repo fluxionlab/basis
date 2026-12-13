@@ -158,3 +158,133 @@ test "N1 invalid callbacks and malformed navigation do not publish" {
     host.tick() && host.feedback == 1 && host.close() && host.is_drained(),
   )
 }
+
+///|
+/// (last input, old publication, intermediate publication). Back gestures
+/// always start with transaction 1. -1 refuses a batch, 1 accepts it, 0
+/// leaves the input pending or omits the intermediate host altogether.
+/// 2 replaces the intermediate host without a tick. 20 mixes in an edit.
+let n1_handover : Array[(Int32, Int32, Int32)] = [
+  (0, 0, 0),
+  (16, 0, 0),
+  (17, 0, 0),
+  (19, 0, 0),
+  (16, 1, 0),
+  (17, 1, 0),
+  (19, -1, 0),
+  (0, 0, 2),
+  (0, 0, 1),
+  (0, 0, -1),
+  (18, 0, 0),
+  (12, -1, 2),
+  (19, 1, -1),
+  (12, 0, 0),
+  (20, 0, -1),
+]
+
+///|
+fn handover_tick(host : Memory, publication : Int32) -> Unit raise {
+  match publication {
+    0 | 2 => ()
+    1 => assert_true(host.tick())
+    -1 => {
+      let calls = Ref(0)
+      assert_false(
+        host.app.flush(host, bytes => {
+          host.apply(bytes, accept=() => {
+            calls.val += 1
+            false
+          })
+        }),
+      )
+      assert_eq(calls.val, 1)
+    }
+    _ => fail("unknown publication")
+  }
+}
+
+///|
+test "N1 host replacement retains only the accepted page and pending edits" {
+  for i, (op, old, middle) in n1_handover {
+    let app = mount(article, 17, 390, 844, 2).unwrap()
+    let a = Memory::new(app, (_, _) => (64, 24, 16), haptics=true)
+    assert_true(a.tick() && a.edit(Activate))
+    if op != 12 {
+      assert_true(a.tick())
+    }
+    let owner = app.editors.unwrap().navigation.detail.map(d => d.owner)
+    if op >= 16 {
+      assert_true(a.edit(BackStart(1, 1)))
+      if op == 20 {
+        assert_true(
+          a.edit(
+            Snapshot(a.editor_at(0).unwrap().tag, {
+              version: 1,
+              text: "好",
+              start: 1,
+              end: 1,
+              marked_start: -1,
+              marked_end: -1,
+              focused: true,
+            }),
+          ),
+        )
+      }
+      match op {
+        16 => ()
+        17 | 20 => assert_true(a.edit(BackProgress(1, 1, 0.5)))
+        18 => assert_true(a.edit(BackCancel(1, 1)))
+        19 => assert_true(a.edit(BackCommit(1, 1)))
+        _ => fail("unknown operation")
+      }
+    }
+    handover_tick(a, old)
+    let b = a.reconnect(18, 390, 844, 2).unwrap()
+    assert_true(a.is_drained() && !b.edit(BackStart(1, 1)))
+    let h = if middle == 0 {
+      b
+    } else {
+      handover_tick(b, middle)
+      let c = b.reconnect(19, 390, 844, 2).unwrap()
+      assert_true(b.is_drained() && !c.edit(BackStart(1, 1)))
+      c
+    }
+    assert_true(h.tick() && h.tick() && h.base == 1 && app.base == h.base)
+    let page = h.preview().map(p => p.0).unwrap_or(0)
+    let edit = h.editor_at(0).unwrap().edit
+    if op == 20 {
+      assert_true(
+        edit.text == "好" &&
+        edit.version == 1 &&
+        edit.start == 1 &&
+        edit.end == 1 &&
+        edit.focused,
+      )
+    } else {
+      assert_eq(edit.text, "行1·5")
+    }
+    if page != 0 {
+      assert_true(
+        h.preview() == Some((1, 0, 0.0, "行1·5")) && owner.unwrap().is_alive(),
+      )
+      assert_true(
+        owner.unwrap().id() ==
+        app.editors.unwrap().navigation.detail.unwrap().owner.id(),
+      )
+      assert_true(h.edit(BackStart(page, 1)) && h.tick())
+    } else {
+      assert_false(h.edit(BackStart(1, 1)))
+    }
+    let tx = app.stat(54)
+    let mounts = app.stat(48)
+    let disposals = app.stat(49)
+    let closes = app.stat(50)
+    assert_true(h.close() && h.is_drained() && app.stat(49) == mounts)
+    let feedback = a.feedback +
+      b.feedback +
+      (if middle == 0 { 0 } else { h.feedback })
+    println(
+      "N1 handover case=\{i} input=\{op},\{old},\{middle} page=\{page} tx=\{tx} edit=\{edit.version} mounts=\{mounts} closes=\{closes} disposals=\{disposals} feedback=\{feedback} clean=1",
+    )
+  }
+}

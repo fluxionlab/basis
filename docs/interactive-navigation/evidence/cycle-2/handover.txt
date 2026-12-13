@@ -1,0 +1,16 @@
+Identical records from native, js, wasm-gc and ordinary article C11 archive
+N1 handover case=0 input=0,0,0 page=1 tx=1 edit=0 mounts=1 closes=0 disposals=0 feedback=0 clean=1
+N1 handover case=1 input=16,0,0 page=1 tx=1 edit=0 mounts=1 closes=0 disposals=0 feedback=0 clean=1
+N1 handover case=2 input=17,0,0 page=1 tx=1 edit=0 mounts=1 closes=0 disposals=0 feedback=0 clean=1
+N1 handover case=3 input=19,0,0 page=1 tx=1 edit=0 mounts=1 closes=0 disposals=0 feedback=0 clean=1
+N1 handover case=4 input=16,1,0 page=1 tx=1 edit=0 mounts=1 closes=0 disposals=0 feedback=0 clean=1
+N1 handover case=5 input=17,1,0 page=1 tx=1 edit=0 mounts=1 closes=0 disposals=0 feedback=0 clean=1
+N1 handover case=6 input=19,-1,0 page=1 tx=1 edit=0 mounts=1 closes=0 disposals=0 feedback=0 clean=1
+N1 handover case=7 input=0,0,2 page=1 tx=1 edit=0 mounts=1 closes=0 disposals=0 feedback=0 clean=1
+N1 handover case=8 input=0,0,1 page=1 tx=1 edit=0 mounts=1 closes=0 disposals=0 feedback=0 clean=1
+N1 handover case=9 input=0,0,-1 page=1 tx=1 edit=0 mounts=1 closes=0 disposals=0 feedback=0 clean=1
+N1 handover case=10 input=18,0,0 page=1 tx=1 edit=0 mounts=1 closes=0 disposals=0 feedback=0 clean=1
+N1 handover case=11 input=12,-1,2 page=0 tx=0 edit=0 mounts=1 closes=0 disposals=1 feedback=0 clean=1
+N1 handover case=12 input=19,1,-1 page=0 tx=0 edit=0 mounts=1 closes=1 disposals=1 feedback=1 clean=1
+N1 handover case=13 input=12,0,0 page=0 tx=0 edit=0 mounts=0 closes=0 disposals=0 feedback=0 clean=1
+N1 handover case=14 input=20,0,-1 page=1 tx=1 edit=1 mounts=1 closes=0 disposals=0 feedback=0 clean=1

@@ -736,7 +736,7 @@ pub fn App::dispose(self : App, measure : &@layout.TextMeasurer) -> Bool {
     list.retry = false
     list.navigation.detail = None
     list.navigation.wanted = None
-    list.navigation.shown = None
+    list.navigation.confirmed = None
     list.events.clear()
     list.rows.clear()
     list.cursor.clear()

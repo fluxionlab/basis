@@ -243,7 +243,7 @@ fn EditorList::enqueue(
   let visible = if deferred {
     self.navigation.before
   } else {
-    self.navigation.target()
+    self.navigation.target(app)
   }
   let tag = match event {
     BackStart(page, _)
@@ -345,10 +345,13 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
         BackStart(_, _)
         | BackProgress(_, _, _)
         | BackCancel(_, _)
-        | BackCommit(_, _) => {
-          self.navigation.input(event)
-          document_input.val = true
-        }
+        | BackCommit(_, _) =>
+          // Before the first publication any queued gestures belong to the
+          // disconnected generation. Keep accepted edits in this same batch.
+          if self.navigation.shown(app) is Some(_) {
+            self.navigation.input(event)
+            document_input.val = true
+          }
         Down
         | Cancel
         | Release
@@ -988,11 +991,12 @@ fn EditorList::flush(
     }
   }
   let nav = self.navigation
-  if nav.wanted is Some(frame) && nav.wanted != nav.shown {
+  let presented = nav.shown(app)
+  if nav.wanted is Some(frame) && nav.wanted != presented {
     commands.push(
       Navigation(
         frame,
-        if nav.shown is None {
+        if presented is None {
           Some(nav.detail.unwrap().text)
         } else {
           None
@@ -1021,7 +1025,7 @@ fn EditorList::flush(
   let bytes = editor_frame(app.generation, app.base, commands)
   counts.commands += commands.length()
   counts.bytes += bytes.length()
-  nav.before = nav.target()
+  nav.before = nav.target(app)
   self.before = self.confirmed
   self.before_toolbar = self.shown_toolbar is Some(_)
   guard app.submit_frame(bytes, submit, copied) else {
@@ -1107,7 +1111,7 @@ fn EditorList::flush(
 /// The same counters are available through the existing C stat entry.
 fn EditorList::stat(self : EditorList, app : App, field : Int32) -> Int32 {
   match field {
-    _ if field >= 48 && field <= 54 => self.navigation.stat(field)
+    _ if field >= 48 && field <= 54 => self.navigation.stat(app, field)
     55 => self.parent.id().index()
     56 => self.parent.id().gen()
     43 => app.counts.actions

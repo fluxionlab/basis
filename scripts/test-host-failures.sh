@@ -88,6 +88,15 @@ moon test --target native ./src/app/navigation_wbtest.mbt -v > navigation.txt
 for source in moon c11; do
     trace=navigation.txt
     if [[ $source == c11 ]]; then trace=../hosts/article/roundtrip.txt; fi
+    sed '/^N1 handover case=10 /s/tx=1/tx=0/' "$trace" > incomplete.txt
+    expect_failure "N1 $source stale transaction" 1 'wrong handover' \
+        python3 scripts/check-navigation.py "$source" incomplete.txt
+    sed '/^N1 handover case=9 /s/disposals=0/disposals=1/' "$trace" > incomplete.txt
+    expect_failure "N1 $source lost confirmed page" 1 'wrong handover' \
+        python3 scripts/check-navigation.py "$source" incomplete.txt
+    sed '/^N1 handover case=14 /d' "$trace" > incomplete.txt
+    expect_failure "N1 $source missing handover" 1 'missing or extra handover' \
+        python3 scripts/check-navigation.py "$source" incomplete.txt
     sed 's/,50,195,4/,50,0,4/g' "$trace" > incomplete.txt
     expect_failure "N1 $source stationary detail" 1 'wrong presentation' \
         python3 scripts/check-navigation.py "$source" incomplete.txt

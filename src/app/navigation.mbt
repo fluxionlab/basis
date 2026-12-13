@@ -19,7 +19,9 @@ priv struct Detail {
 priv struct Navigation {
   mut detail : Detail?
   mut wanted : NavigationFrame?
-  mut shown : NavigationFrame?
+  // The last accepted stack survives any number of unconfirmed hosts.
+  // A new host may route callbacks only after publishing its own first batch.
+  mut confirmed : NavigationFrame?
   mut before : Int32
   mut last : Int32
   mut mounts : Int32
@@ -32,7 +34,7 @@ fn Navigation::new() -> Navigation {
   {
     detail: None,
     wanted: None,
-    shown: None,
+    confirmed: None,
     before: 0,
     last: 0,
     mounts: 0,
@@ -42,8 +44,17 @@ fn Navigation::new() -> Navigation {
 }
 
 ///|
-fn Navigation::target(self : Navigation) -> Int32 {
-  self.shown.map(f => f.page).unwrap_or(0)
+fn Navigation::shown(self : Navigation, app : App) -> NavigationFrame? {
+  if app.base > 0 {
+    self.confirmed
+  } else {
+    None
+  }
+}
+
+///|
+fn Navigation::target(self : Navigation, app : App) -> Int32 {
+  self.shown(app).map(f => f.page).unwrap_or(0)
 }
 
 ///|
@@ -104,35 +115,34 @@ fn Navigation::confirm(self : Navigation, frame : NavigationFrame) -> Unit {
     self.closes += 1
     self.wanted = None
   }
-  self.shown = self.wanted
+  self.confirmed = self.wanted
 }
 
 ///|
 fn Navigation::disconnect(self : Navigation) -> Unit {
-  if self.shown is None && self.detail is Some(detail) {
+  if self.confirmed is None && self.detail is Some(detail) {
     detail.owner.dispose()
     self.detail = None
   }
-  self.wanted = self.shown.map(frame => NavigationFrame::{
+  self.wanted = self.confirmed.map(frame => NavigationFrame::{
     ..frame,
     transaction: 0,
     progress: 0,
   })
-  self.shown = None
   self.before = 0
   self.last = 0
 }
 
 ///|
-fn Navigation::stat(self : Navigation, field : Int32) -> Int32 {
+fn Navigation::stat(self : Navigation, app : App, field : Int32) -> Int32 {
   match field {
     48 => self.mounts
     49 => self.disposals.val
     50 => self.closes
     51 => self.detail.map(d => d.owner.id().index()).unwrap_or(-1)
     52 => self.detail.map(d => d.owner.id().gen()).unwrap_or(-1)
-    53 => self.target()
-    54 => self.shown.map(f => f.transaction).unwrap_or(0)
+    53 => self.target(app)
+    54 => self.shown(app).map(f => f.transaction).unwrap_or(0)
     _ => -1
   }
 }

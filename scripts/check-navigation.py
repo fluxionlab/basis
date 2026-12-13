@@ -22,7 +22,8 @@ def discover(source, log):
         fail(f'unclassified protocol {native} {resolved}', True)
     if source == 'moon':
         cases = re.findall(r'^\[fluxionlab/basis\] test app/navigation_wbtest.mbt:\d+ \("(.+)"\) ok$', log, re.M)
-        if sorted(cases) != ['N1 invalid callbacks and malformed navigation do not publish',
+        if sorted(cases) != ['N1 host replacement retains only the accepted page and pending edits',
+                             'N1 invalid callbacks and malformed navigation do not publish',
                              'N1 preview owns a page until the host confirms',
                              'N1 shared article replay']:
             fail(f'missing or unknown MoonBit navigation test {cases}', True)
@@ -50,9 +51,31 @@ def discover(source, log):
     return expected, 1 << nav
 
 
+def handover(records):
+    # Retain c1 examples 0..10, then cover rejected open, accepted close,
+    # pending open and a pending edit interleaved with a stale gesture.
+    inputs = [(0, 0, 0), (16, 0, 0), (17, 0, 0), (19, 0, 0), (16, 1, 0), (17, 1, 0),
+              (19, -1, 0), (0, 0, 2), (0, 0, 1), (0, 0, -1), (18, 0, 0),
+              (12, -1, 2), (19, 1, -1), (12, 0, 0), (20, 0, -1)]
+    if len(records) != len(inputs):
+        fail(f'missing or extra handover record {len(records)}', True)
+    for case, ((op, old, middle), line) in enumerate(zip(inputs, records)):
+        mounted = int(op != 12 or old != 0)
+        closed = int(op == 19 and old == 1)
+        retained = int(op != 12 and not closed)
+        expected = (f'N1 handover case={case} input={op},{old},{middle} page={retained} tx={retained} '
+                    f'edit={int(op == 20)} mounts={mounted} closes={closed} disposals={mounted-retained} '
+                    f'feedback={closed} clean=1')
+        if line != expected:
+            fail(f'wrong handover {line}, expected {expected}')
+    return len(inputs)
+
+
 def check(source, log):
     data, navigation = discover(source, log)
     rows = [line for line in log.splitlines() if re.match(r'^N\d', line)]
+    extra = handover([line for line in rows if line.startswith('N1 handover ')])
+    rows = [line for line in rows if not line.startswith('N1 handover ')]
     if len(rows) != 2*len(data):
         fail(f'missing or extra navigation record {len(rows)}', True)
     for cap in (0, 1):
@@ -116,7 +139,8 @@ def check(source, log):
                         *(owner if live else [-1, -1]), live, tx]
             if work != ref or row != first or host != [2, 17, 16, 0]:
                 fail(f'wrong lifecycle or work {line} expected row={first} work={ref}')
-    return len(rows)
+    print(f'K2 N1 handover {source} passed={extra} failed=0 unknown=0 cases=0..{extra-1}')
+    return len(rows)+extra
 
 
 started = time.perf_counter()
