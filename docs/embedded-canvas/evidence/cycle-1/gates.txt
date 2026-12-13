@@ -1,0 +1,64 @@
+2026-12-13 16:18:29–16:33:38 CST · b0900a3 · codex/basis-integration
+bash scripts/update-mbti.sh exit=0. Reviewed src/app/pkg.generated.mbti and src/button_native/pkg.generated.mbti.
+bash scripts/ci.sh exit=0 (selected lines, including intentional negative controls)
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+Total tests: 102, passed: 102, failed: 0.
+MoonBit discovery passed=102 failed=0 unknown=0
+CanvasE1 K1 moon frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 moon callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 moon passed=23 failed=0 unknown=0 ms/record=0.002538
+==> [5/7] Running isomorphic test suite on js backend...
+Total tests: 102, passed: 102, failed: 0.
+MoonBit discovery passed=102 failed=0 unknown=0
+CanvasE1 K1 moon frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 moon callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 moon passed=23 failed=0 unknown=0 ms/record=0.002489
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+Total tests: 102, passed: 102, failed: 0.
+MoonBit discovery passed=102 failed=0 unknown=0
+CanvasE1 K1 moon frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 moon callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 moon passed=23 failed=0 unknown=0 ms/record=0.002428
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Native host gate self-tests passed.
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+JNI: 20 Java methods, 5 callbacks
+JNI: 20 Java methods, 5 callbacks
+JNI: 20 Java methods, 5 callbacks
+ABI exports=11 callbacks=6 failed=0 unknown=0
+XCTest discovered [('EditorTests/testAdaptiveWindow', 'Passed'), ('EditorTests/testArticleCoalescedClear', 'Passed'), ('EditorTests/testArticleDraws', 'Passed'), ('EditorTests/testArticleFocus', 'Passed'), ('EditorTests/testArticlePictures', 'Passed'), ('EditorTests/testArticleRaces', 'Passed'), ('EditorTests/testArticleRejectedRemoval', 'Passed'), ('EditorTests/testArticleSourceRecovery', 'Passed'), ('EditorTests/testArticleStagedRelease', 'Passed'), ('EditorTests/testArticleTitle', 'Passed'), ('EditorTests/testDocumentAppearanceAndActivation', 'Passed'), ('EditorTests/testDocumentToolbar', 'Passed'), ('EditorTests/testEditWhileMoveIsUnconfirmed', 'Passed'), ('EditorTests/testHandover', 'Passed'), ('EditorTests/testHandoverBeforeWindow', 'Passed'), ('EditorTests/testHandoverInteriorSelection', 'Passed'), ('EditorTests/testInputLimit', 'Passed'), ('EditorTests/testPendingAndInFlight', 'Passed'), ('EditorTests/testPixelEdges', 'Passed'), ('EditorTests/testPublication', 'Passed'), ('EditorTests/testRegistration', 'Passed'), ('EditorTests/testRelease', 'Passed'), ('EditorTests/testReplacementBeforeResign', 'Passed'), ('EditorTests/testReplay', 'Passed'), ('EditorTests/testSystemFontScale', 'Passed'), ('EditorTests/testWindow', 'Passed'), ('EditorTests/testWindowBounds', 'Passed'), ('EditorTests/testWindowSafeArea', 'Passed'), ('WindowGestureTests/testInertialScroll', 'Passed')]
+ABI exports=10 callbacks=6 failed=0 unknown=0
+Standalone article rows=32 image=288x96 edits=1 actions=1 clean=1
+XCTest discovered [('ArticleTests/testArticle', 'Passed'), ('NavigationTests/testNavigation', 'Passed'), ('WindowGestureTests/testArticleEdge', 'Passed')]
+ABI exports=10 callbacks=6 failed=0 unknown=0
+Standalone windowed rows=10000 first=1,9998,1 peak=4 edits=1 clean=1
+Standalone windowed build for iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+ABI exports=10 callbacks=6 failed=0 unknown=0
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+ABI exports=10 callbacks=6 failed=0 unknown=0
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+ABI exports=10 callbacks=6 failed=0 unknown=0
+CanvasE1 K1 c11 frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 c11 callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 c11 passed=23 failed=0 unknown=0 ms/record=0.002576
+==> Verifying failure propagation in an isolated fixture...
+Rejected canvas missing recovery damage (exit 1): CanvasE1 unexpected CanvasE1 packet 5: CanvasE1 packet 5 1179861314,3,520,1,3,2,1,32,65538,424,0,1081344000,0,1082392576,0,1077936128,0,1078460416,0,1081081856,0,1080295424,0,1072693248,1396982604,1,0,7,424,0,0,0,0,0,0,1081081856,0,1080295424,9,80,0,0,0,0,0,1081081856,0,1080295424,1,0,1566399837,1072520541,1044266558,1072578110,1600085855,1072652127,0,1072693248,1,56,0,1072693248,0,0,0,0,0,1072693248,0,1078919168,0,1075838976,9,80,0,0,0,0,0,1074790400,0,1080164352,1,0,1920103026,1071805042,1970632053,1072002421,960051513,1072249145,0,1072693248,2,8,1,56,0,1072693248,0,0,0,0,0,1072693248,0,1078591488,0,1078067200,9,80,0,0,0,0,0,1077411840,0,1077411840,1,0,387389207,1068963607,437918234,1071258138,1566399837,1072520541,0,1072693248,2,8
+Rejected canvas retained pointer (exit 1): CanvasE1 unexpected CanvasE1 input 6: CanvasE1 input 6 7 3 64 48 1 1 0 1
+Rejected canvas missing recovery damage (exit 1): CanvasE1 unexpected CanvasE1 packet 5: CanvasE1 packet 5 1179861314,3,520,1,3,2,1,32,65538,424,0,1081344000,0,1082392576,0,1077936128,0,1078460416,0,1081081856,0,1080295424,0,1072693248,1396982604,1,0,7,424,0,0,0,0,0,0,1081081856,0,1080295424,9,80,0,0,0,0,0,1081081856,0,1080295424,1,0,1566399837,1072520541,1044266558,1072578110,1600085855,1072652127,0,1072693248,1,56,0,1072693248,0,0,0,0,0,1072693248,0,1078919168,0,1075838976,9,80,0,0,0,0,0,1074790400,0,1080164352,1,0,1920103026,1071805042,1970632053,1072002421,960051513,1072249145,0,1072693248,2,8,1,56,0,1072693248,0,0,0,0,0,1072693248,0,1078591488,0,1078067200,9,80,0,0,0,0,0,1077411840,0,1077411840,1,0,387389207,1068963607,437918234,1071258138,1566399837,1072520541,0,1072693248,2,8
+Rejected canvas retained pointer (exit 1): CanvasE1 unexpected CanvasE1 input 6: CanvasE1 input 6 7 3 64 48 1 1 0 1
+Rejected canvas missing native gate (exit 1): CanvasE1 missing or duplicate K1 native gate
+Rejected canvas unknown input (exit 1): CanvasE1 unexpected native inputs
+Rejected zero XCTest cases (exit 1): unknown XCTest passed 0 of 0
+==> All basis CI gates passed.
+All negative controls rejected: 291
+bash docs/embedded-canvas/evidence/cycle-1/qualify.sh exit=0
+python3 scripts/check-button-abi.py _build/hosts/canvas exit=0
+python3 scripts/check-canvas.py c11 _build/hosts/canvas/roundtrip.txt _build/hosts/canvas/memory.txt exit=0
+python3 docs/embedded-canvas/evidence/cycle-1/measure.py exit=0
+delta status --porcelain
+layout status --porcelain
+locus status --porcelain

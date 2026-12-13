@@ -25,3 +25,7 @@ gpt-6.3-astra High，需修订，见 [账本 EC-D0-01](embedded-canvas-review.md
 gpt-6.3-astra High，立项通过。上一轮固定旅程可复演、K1 和 K2 复跑两项预期均命中，见 [评审结论](embedded-canvas-review.md) 和 [固定旅程](reference/replay.md)。首圈预期为 Memory 和 C11 同源 E1 帧状态一致、仲裁与退出正确、契约正负例和门禁成立，见 [验收记录](embedded-canvas-acceptance.md)。下一步 M-01 S1，工作者约 40 分钟，验收约 18 分钟。无偏离，用量无，活动约 2 分钟。
 
 - 2026-12-13 16:08:26 主 agent，gpt-6.3-astra High。c1 d1 通过，样本和复跑预期命中，按验收记录派发 M-01 S1 工作者。 子角色 gpt-6.3-astra High，涉及跨层时序和资源持有。用量无，活动墙钟按各次派发和返回时刻记录。
+
+## c1 工作者 M-01 S1
+
+gpt-6.3-astra High，交验检查点 `b0900a3`，M-01 开放。上轮三项预期在工作区实跑均命中，见 [逐帧与仲裁](evidence/cycle-1/records.txt)、[实现扰动与还原](evidence/cycle-1/mutants.txt)、[统一门禁](evidence/cycle-1/gates.txt)。无偏离，用量无，新增付费零，活动约 26 分钟。下一步独立复验 S1，预计 18 分钟。若接受，建议 S2 在普通双端样例按同一 E1 核对原生同步输入和滚动、局部与全绘逐像素一致、退出与门禁失败传播，预计工作者 55 分钟，验收 20 分钟。
