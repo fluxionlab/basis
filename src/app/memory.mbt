@@ -4,6 +4,9 @@
 pub struct Memory {
   priv app : App
   priv mut chart : MemorySurface?
+  priv mut caption_tag : Int32
+  priv mut chart_reads : Int32
+  priv mut chart_drops : Int32
   priv mut board : MemorySurface?
   priv mut chart_scale : Double
   priv mut chart_range : Double
@@ -47,6 +50,7 @@ priv struct MemoryParagraph {
   size : Double
   text : String
   mut tree : Bool
+  mut graph : Bool
   mut draws : Int32
 }
 
@@ -67,6 +71,9 @@ pub fn Memory::new(
   {
     app,
     chart: None,
+    caption_tag: 0,
+    chart_reads: 0,
+    chart_drops: 0,
     chart_range: 0,
     chart_scale: 0,
     board: None,
@@ -129,7 +136,9 @@ pub fn Memory::send(self : Memory, event : Event) -> Bool {
 pub fn Memory::tick(self : Memory) -> Bool {
   !self.closed &&
   self.generation == self.app.generation &&
-  self.app.flush(self, bytes => self.apply(bytes), structured=true)
+  self.app.flush(self, bytes => self.apply(bytes), structured=true, canvas_lease=v => {
+    self.chart_hold(v)
+  })
 }
 
 ///|
@@ -154,7 +163,9 @@ pub fn Memory::reconnect(
 ) -> Memory? {
   guard !self.closed &&
     self.generation == self.app.generation &&
-    self.app.reconnect(self, generation, width, height, scale) else {
+    self.app.reconnect(self, generation, width, height, scale, canvas_lease=v => {
+      self.chart_hold(v)
+    }) else {
     return None
   }
   self.detach()
@@ -188,13 +199,13 @@ pub fn Memory::close(self : Memory) -> Bool {
   guard !self.closed && !self.app.busy && self.generation == self.app.generation else {
     return false
   }
-  let clean = self.app.dispose(self)
+  let clean = self.app.dispose(self, canvas_lease=v => self.chart_hold(v))
   self.detach()
   clean &&
   self.candidate == 0 &&
   self.measured == self.retired &&
   self.allocated - self.freed == self.pool.length() &&
-  self.pool.values().all(p => !p.tree && p.draws > 0) &&
+  self.pool.values().all(p => !p.tree && !p.graph && p.draws > 0) &&
   !self.bad_release
 }
 
@@ -224,7 +235,13 @@ impl @layout.TextMeasurer for Memory with fn measure(self, text, style, _, _) {
   }
   if token == self.measured {
     self.allocated += 1
-    self.pool[token] = { text, size: style.font_size(), tree: true, draws: 0, }
+    self.pool[token] = {
+      text,
+      size: style.font_size(),
+      tree: true,
+      graph: false,
+      draws: 0,
+    }
   }
   @layout.TextMeasureResult::new(
     size~,
@@ -259,6 +276,7 @@ fn Memory::collect(self : Memory, key : Int32) -> Unit {
     key != self.candidate &&
     self.pool.get(key) is Some(resource) &&
     !resource.tree &&
+    !resource.graph &&
     resource.draws == 0 {
     self.pool.remove(key)
     self.freed += 1
@@ -269,7 +287,13 @@ fn Memory::collect(self : Memory, key : Int32) -> Unit {
 /// The completion belongs to this attachment, even if the application has
 /// since moved to a new pool or closed. Each acquisition can finish once.
 pub fn Memory::begin_draw(self : Memory, slot : Int32) -> (() -> Bool)? {
-  let key = if slot == 2 {
+  let key = if self.app.component.chart is Some(_) {
+    if slot == 4 {
+      self.shown
+    } else {
+      0
+    }
+  } else if slot == 2 {
     self.shown
   } else if slot == 3 && !self.topology.hidden {
     self.title
@@ -305,7 +329,8 @@ pub fn Memory::is_drained(self : Memory) -> Bool {
   self.candidate == 0 &&
   self.shown == 0 &&
   self.title == 0 &&
-  self.retired == self.measured
+  self.retired == self.measured &&
+  self.chart_reads == self.chart_drops
 }
 
 ///|

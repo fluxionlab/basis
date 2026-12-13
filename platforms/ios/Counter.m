@@ -9,6 +9,7 @@
 
 @interface Paragraph ()
 @property(nonatomic) NSInteger token, drawings;
+@property(nonatomic) BOOL chartHeld;
 @property(nonatomic) NSUInteger draws;
 - (instancetype)initWithText:(NSString *)text size:(CGFloat)size runs:(const BasisRun *)runs count:(int32_t)count;
 @end
@@ -357,7 +358,7 @@
     if (_flushing) return;
     for (NSNumber *token in _resources.allKeys) {
         Paragraph *p = _resources[token];
-        if (!_pool[token] && p != _label.paragraph && p != _sharedTitle && !p.drawings) {
+        if (!_pool[token] && p != _label.paragraph && p != _sharedTitle && !p.chartHeld && p != _canvasCandidate && !p.drawings) {
             [_resources removeObjectForKey:token];
             _freed++;
         }
@@ -968,8 +969,27 @@ static int applyEditors(void *context, const EditorBatch *batch) {
     return NO;
 }
 
+static void chartHold(void *context, int32_t change) {
+    CounterController *host = (__bridge CounterController *)context;
+    Paragraph *line = host->_resources[@(abs(change))];
+    if (!line || line.chartHeld == (change > 0) || (change > 0 && host->_pool[@(change)] != line)) {
+        host->_badRelease = YES;
+        return;
+    }
+    line.chartHeld = change > 0;
+    if (line.chartHeld) host->_graphReads++;
+    else host->_graphDrops++;
+}
+
 static int applyCanvas(void *context, const CanvasBatch *batch) {
-    return [(__bridge CounterController *)context applyCanvas:batch];
+    CounterController *owner = (__bridge CounterController *)context;
+    CanvasCaption c = batch->caption;
+    Paragraph *line = owner->_resources[@(c.paragraph)];
+    if (c.tag && (!line.chartHeld || (c.label && owner->_pool[@(c.label)] != line))) return 0;
+    owner->_canvasCandidate = line;
+    BOOL ok = [owner applyCanvas:batch];
+    owner->_canvasCandidate = nil;
+    return ok;
 }
 
 - (BOOL)applyCanvas:(const CanvasBatch *)batch {
@@ -1018,6 +1038,31 @@ static int applyCanvas(void *context, const CanvasBatch *batch) {
         _chartPage.accessibilityElements = chart ? @[chart, board, _boardTools] : @[board, _boardTools];
         [self.view addSubview:_chartPage];
     }
+    CanvasCaption caption = batch->caption;
+    if (caption.label) {
+        if (!_label) {
+            _label = [CounterLabel new];
+            _label.backgroundColor = UIColor.clearColor;
+            _label.isAccessibilityElement = YES;
+            _label.accessibilityIdentifier = @"chartCaption";
+            [_chartPage addSubview:_label];
+            _chartPage.accessibilityElements = @[chart, board, _boardTools, _label];
+        }
+        CanvasRect box = caption.frame;
+        CGRect frame = CGRectMake(box.x, box.y, box.width, box.height);
+        if (!CGRectEqualToRect(_label.frame, frame)) _label.frame = frame;
+        _label.tag = caption.tag;
+        if (_label.paragraph != _canvasCandidate) {
+            _label.paragraph = _canvasCandidate;
+            _label.accessibilityLabel = _canvasCandidate.text;
+            [_label setNeedsDisplay];
+        }
+    } else if (_label) {
+        _label.paragraph = nil;
+        [_label removeFromSuperview];
+        _label = nil;
+        _chartPage.accessibilityElements = chart ? @[chart, board, _boardTools] : @[board, _boardTools];
+    }
     if (!batch->count) return YES;
     CGRect r = board.frame;
     _boardTools.frame = CGRectMake(r.origin.x, r.origin.y - 68, r.size.width, 48);
@@ -1059,12 +1104,20 @@ static int applyCanvas(void *context, const CanvasBatch *batch) {
     return flags;
 }
 
+- (BOOL)wantsChartCaption { return YES; }
+
+- (int)captionInput:(CanvasInput)kind generation:(uint32_t)generation tag:(int)tag {
+    int flags = canvas_input(&_host, generation, tag, 0, kind, 0, 0);
+    if (flags >= 0) [self schedule];
+    return flags;
+}
+
 - (void)prepare {
     _pool = [NSMutableDictionary dictionary];
     _resources = [NSMutableDictionary dictionary];
     _host = (BasisHost){.context = (__bridge void *)self, .measure = measure, .rich = measureRuns, .release = retire,
                         .apply = BASIS_ROOT < 3 ? apply : NULL,
-                        .apply_canvas = BASIS_ROOT == 5 ? applyCanvas : NULL,
+                        .apply_canvas = BASIS_ROOT == 5 ? applyCanvas : NULL, .canvas_hold = chartHold,
                         .apply_editors = BASIS_ROOT == 3 ? applyEditors : NULL, .feedback = feedback};
 }
 
@@ -1105,7 +1158,8 @@ static int applyCanvas(void *context, const CanvasBatch *batch) {
     _label = nil;
     _button = nil;
     [self collect];
-    return !_badRelease && !_pool.count && _measured == _retired;
+    return !_badRelease && !_pool.count && _measured == _retired &&
+        !_canvasCandidate && _graphReads == _graphDrops;
 }
 
 // A disconnected scene parks only the logical session. The new tree has
@@ -1175,6 +1229,9 @@ static int applyCanvas(void *context, const CanvasBatch *batch) {
         _viewport = self.view.bounds.size;
         _scale = self.displayScale;
         _opened = basis_open(&_host, _viewport.width, _viewport.height, _scale);
+        if (_opened && _host.apply_canvas && self.wantsChartCaption &&
+            [self chartInput:CANVAS_CAPTION generation:self.generation pointer:0 x:0 y:0] < 0)
+            [self close];
     }
     if (_opened && !_host.base) {
         if (_host.apply_editors && !_observingKeyboard) {

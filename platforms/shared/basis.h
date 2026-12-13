@@ -40,6 +40,9 @@ typedef struct BasisHost {
     // Set exactly one apply callback for the selected application root.
     int (*apply_editors)(void *, const EditorBatch *);
     int (*apply_canvas)(void *, const CanvasBatch *);
+    // Required to enable captions. Positive = graph acquires this ID.
+    // Negative = the same graph drained its last reference to -ID.
+    void (*canvas_hold)(void *, int32_t);
     // Optional. Called once after a successful interactive dismissal.
     void (*feedback)(void *);
     EditorNavigation navigation;

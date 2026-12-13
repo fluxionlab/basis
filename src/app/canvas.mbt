@@ -7,6 +7,7 @@ let chart_viewport : @locus.Rect = @locus.Rect::new(0, 0, 256, 160)
 
 ///|
 priv struct Chart {
+  mut caption : CanvasCaption?
   board : Board
   scene : @locus.SceneGraph
   router : @locus.PointerRouter
@@ -50,6 +51,7 @@ pub fn canvas(rt : @delta.Runtime) -> Column {
   let page = column()
   let scene = @locus.scene_graph(rt)
   page.chart = Some({
+    caption: None,
     board: Board::new(rt),
     scene,
     router: @locus.pointer_router(rt),
@@ -187,6 +189,20 @@ fn Chart::resize(
   guard canvas_styles(width, height, scale) is Some((outer, inner)) else {
     return false
   }
+  if scale != app.scale && self.caption is Some(c) {
+    // StaticLayout measures in physical pixels. A graph-only caption
+    // temporarily rejoins layout to obtain a line at the new density.
+    if c.node is Some(node) {
+      guard app.tree.invalidate_text_measurement(node) else { return false }
+    } else {
+      guard c.attach(app) else { return false }
+    }
+  }
+  if self.caption is Some(c) &&
+    c.node is Some(node) &&
+    !app.tree.set_style(node, caption_style(width, scale)) {
+    return false
+  }
   self.retry = true
   if self.removed {
     // Keep the remaining board and native toolbar in unscrolled page space.
@@ -210,6 +226,9 @@ fn Chart::resize(
 /// kinds 1–4. Board actions 5–9 and local chart removal (12) take zero
 /// pointer and coordinates. For adjustment (10) and deletion (11), pointer
 /// is the element (1 P/red, 2 Q/blue). Only axis-aligned steps are valid.
+/// Caption (13) on the chart tag may precede the first tick. Rebinding
+/// (14), label removal (15) and text changes (16) use the last confirmed
+/// caption tag. All four use zero pointer and coordinates.
 pub fn App::canvas_input(
   self : App,
   generation : Int32,
@@ -223,14 +242,24 @@ pub fn App::canvas_input(
     !self.busy &&
     self.generation == generation &&
     self.sequence < 2147483647 &&
-    self.base > 0 &&
-    (tag == CHART_TAG || tag == BOARD_TAG) &&
+    (self.base > 0 || kind == 13) &&
     pointer >= 0 &&
     x.is_finite() &&
     y.is_finite() &&
     self.component.chart is Some(chart) else {
     return -1
   }
+  if kind >= 13 {
+    guard pointer == 0 &&
+      x == 0 &&
+      y == 0 &&
+      chart.caption_input(self, tag, kind) else {
+      return -1
+    }
+    self.sequence += 1
+    return 1
+  }
+  guard tag == CHART_TAG || tag == BOARD_TAG else { return -1 }
   let board = chart.board
   guard tag != CHART_TAG || !chart.removed else { return -1 }
   if kind >= 5 {
@@ -354,22 +383,21 @@ fn Chart::cancel_markers(self : Chart) -> Bool {
 }
 
 ///|
-fn Chart::dispose(self : Chart) -> Bool {
+fn Chart::dispose(self : Chart, lease : (Int32) -> Unit) -> Bool {
   let clean = self.board.dispose()
-  self.dispose_markers() && clean
+  self.dispose_markers(lease) && clean
 }
 
 ///|
-fn Chart::dispose_markers(self : Chart) -> Bool {
+fn Chart::dispose_markers(self : Chart, lease : (Int32) -> Unit) -> Bool {
   if self.removed {
     return true
   }
   let empty = self.cancel_markers()
   self.router.dispose()
   self.scene.dispose()
-  let retired = self.scene.drain_retired_shaped_texts()
+  self.drain(lease)
   empty &&
-  retired.is_empty() &&
   self.router.diagnostics().is_strictly_clean() &&
   self.scene.diagnostics().is_strictly_clean()
 }
@@ -429,6 +457,7 @@ fn Chart::flush(
   submit : (Bytes) -> Bool,
   copied : () -> Int32,
   structured : Bool,
+  lease : (Int32) -> Unit,
 ) -> Bool {
   let counts = app.counts
   if app.dirty {
@@ -443,6 +472,18 @@ fn Chart::flush(
     counts.hits += result.stats.layout_cache_hits
     counts.misses += result.stats.visited_nodes
     for patch in result.patches {
+      if (patch.user_tag() & 65535UL) == 4UL {
+        guard patch is Remove(..) ||
+          (
+            self.caption is Some(c) &&
+            patch is Upsert(node_id~, user_tag~, ..) &&
+            c.node == Some(node_id) &&
+            user_tag == c.tag.to_uint64()
+          ) else {
+          return false
+        }
+        continue
+      }
       if self.removed &&
         patch is Remove(node_id~, user_tag~) &&
         node_id == app.nodes[1] &&
@@ -460,6 +501,12 @@ fn Chart::flush(
         return false
       }
     }
+  }
+  if self.caption is Some(c) &&
+    !self.removing &&
+    !c.prepare(self, app, measure, lease) {
+    self.retry = true
+    return false
   }
   // Between submissions the scene is the confirmed hit-test source. Only
   // install pending business values while input is excluded by App::flush.
@@ -483,7 +530,7 @@ fn Chart::flush(
   let board = self.board
   let rollback = board.stage()
   let previous_base = app.base
-  let full = app.base == 0 || app.dirty || self.retry
+  let full = app.base == 0 || self.retry
   let mut pending = true
   defer (if pending && app.base == previous_base {
     restore_markers()
@@ -526,15 +573,33 @@ fn Chart::flush(
     }
     updates.push((tag, rect, wire))
   }
-  pending = self.removing || !updates.is_empty()
+  let caption_changed = self.caption is Some(c) && (c.changed || self.removing)
+  pending = self.removing || !updates.is_empty() || caption_changed
   guard pending else { return true }
   app.dirty = false
   let bytes = self.packet(app, updates)
+  if caption_changed {
+    counts.commands += 1
+  }
   counts.commands += updates.length() + (if self.removing { 1 } else { 0 })
   counts.bytes += bytes.length()
   guard app.submit_frame(bytes, submit, copied) else { return false }
+  if self.caption is Some(c) {
+    c.shown_tag = c.tag
+    c.changed = false
+    if c.hide || self.removing || !c.visible {
+      guard c.unbind(app, measure) else { return false }
+      c.hide = false
+      c.visible = false
+      app.boxes[4] = None
+    } else if app.boxes[4] != Some(c.rect) {
+      app.boxes[4] = Some(c.rect)
+      counts.boxes += 1
+    }
+  }
   if self.removing {
-    guard self.dispose_markers() && app.tree.remove_node(app.nodes[1]) else {
+    self.caption = None
+    guard self.dispose_markers(lease) && app.tree.remove_node(app.nodes[1]) else {
       return false
     }
     self.removed = true
@@ -565,7 +630,8 @@ fn Chart::packet(
   updates : Array[(Int32, @layout.Rect, Bytes)],
 ) -> Bytes {
   let out = @buffer.Buffer()
-  let mut size = 32
+  let caption = if self.removing { None } else { self.caption }
+  let mut size = if caption is Some(_) { 80 } else { 32 }
   for (_, _, wire) in updates {
     size += 64 + wire.length()
   }
@@ -579,9 +645,22 @@ fn Chart::packet(
     // Bit 16 describes a board-only page. Zero payloads are valid
     // only when the chart itself is being removed.
     ..write_int_le(
-      updates.length() | (if self.removing || self.removed { 65536 } else { 0 }),
+      updates.length() |
+      (if caption is Some(_) { 131072 } else { 0 }) |
+      (if self.removing || self.removed { 65536 } else { 0 }),
     )
     ..write_int_le(32)
+  if caption is Some(c) {
+    let _ = out
+      ..write_int_le(c.tag)
+      ..write_int_le(c.key)
+      ..write_int_le(if c.visible && !c.hide { c.key } else { 0 })
+      ..write_int_le(app.generation)
+      ..write_double_le(c.rect.x())
+      ..write_double_le(c.rect.y())
+      ..write_double_le(c.rect.width())
+      ..write_double_le(c.rect.height())
+  }
   for (tag, rect, wire) in updates {
     let _ = out
       ..write_int_le(tag)

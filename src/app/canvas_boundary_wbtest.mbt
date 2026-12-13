@@ -408,3 +408,75 @@ test "E3 accessibility targets only confirmed tools and horizontal or vertical s
   }
   assert_true(host.close() && host.is_drained())
 }
+
+///|
+test "caption callbacks are scoped to the owner including rejection and an unlabelled replacement" {
+  for stage in 0..<4 {
+    let app = mount(canvas, 1, 320, 480, 1).unwrap()
+    let h = Memory::new(app, (_, _) => (16, 20, 16))
+    assert_eq(app.canvas_input(1, CHART_TAG, 0, 13, 0, 0), 1)
+    assert_false(app.flush(h, bytes => h.apply(bytes)))
+    assert_true(h.tick())
+    assert_false(app.dispose(h))
+    assert_false(app.reconnect(h, 2, 320, 480, 1))
+    let a = h.pool[1]
+    let finish = h.begin_draw(4).unwrap()
+    assert_eq(app.canvas_input(1, CAPTION_TAG, 0, 15, 0, 0), 1)
+    assert_false(
+      app.flush(h, bytes => h.apply(bytes, accept=() => false), canvas_lease=v => {
+        h.chart_hold(v)
+      }),
+    )
+    assert_true(
+      a.tree && a.graph && h.shown == 1 && h.candidate == 0 && h.freed == 0,
+    )
+    if stage > 0 {
+      assert_true(h.tick())
+      assert_true(!a.tree && a.graph && h.shown == 0 && h.freed == 0)
+      assert_eq(app.canvas_input(1, CAPTION_TAG, 0, 16, 0, 0), -1)
+    }
+    if stage == 2 {
+      assert_eq(app.canvas_input(1, CHART_TAG, 0, 12, 0, 0), 1)
+      assert_false(
+        app.flush(h, bytes => h.apply(bytes, accept=() => false), canvas_lease=v => {
+          h.chart_hold(v)
+        }),
+      )
+      assert_true(a.graph && h.chart is Some(_))
+    }
+    if stage == 3 {
+      let fresh = h.reconnect(2, 320, 480, 1).unwrap()
+      assert_true(fresh.tick())
+      assert_true(!fresh.views.contains(4) && fresh.shown == 0)
+      assert_true(!fresh.pool[1].tree && fresh.pool[1].graph)
+      assert_false(physical_equal(fresh.pool[1], a))
+      check_shared_ink(fresh)
+      assert_true(fresh.close() && fresh.is_drained())
+    } else {
+      assert_true(h.close())
+    }
+    assert_true(!a.tree && !a.graph && h.freed == 0 && a.draws == 1)
+    assert_true(finish() && h.freed == 1 && h.is_drained())
+  }
+}
+
+///|
+test "shared captions preserve accepted geometry and graph-only density changes" {
+  for (w, h, s) in chart_sizes {
+    guard mount(canvas, 1, w, h, s) is Some(app) else { continue }
+    let host = Memory::new(app, (_, _) => (16, 20, 16))
+    assert_eq(app.canvas_input(1, CHART_TAG, 0, 13, 0, 0), 1)
+    assert_true(host.tick(), msg="caption initial \{w}x\{h} at \{s}")
+    assert_true(host.resize(320, 480, 1) && host.tick())
+    assert_true(host.shown > 0 && host.pool[host.shown].graph)
+    let old = host.begin_draw(4).unwrap()
+    assert_eq(app.canvas_input(1, CAPTION_TAG, 0, 15, 0, 0), 1)
+    assert_true(host.tick())
+    let measured = host.measured
+    assert_true(host.resize(320, 480, 2) && host.tick())
+    assert_true(
+      host.measured > measured && host.shown == 0 && !host.views.contains(4),
+    )
+    assert_true(host.close() && old() && host.is_drained())
+  }
+}

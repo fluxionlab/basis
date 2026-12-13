@@ -565,3 +565,168 @@ test "CanvasE3 multi-touch, removal and accessible adjustments" {
     println("CanvasE3 exit \{run} \{step} clean=1")
   }
 }
+
+///|
+/// kind, target tag, begin or finish draw, expect result, tick.
+let canvas_e4a : Array[(Int32, Int32, Int32, Int32, Int32)] = [
+  (13, 65538, 0, 1, 1),
+  (14, 65540, 0, 1, 1),
+  (16, 65540, 0, -1, 0),
+  (15, 131076, 1, 1, 1),
+  (12, 65538, 0, 1, 1),
+  (0, 0, -1, 0, 1),
+]
+
+///|
+test "CanvasE4 shared paragraph and delayed retirement" {
+  let app = mount(canvas, 1, 320, 480, 1).unwrap()
+  let h = Memory::new(app, (_, _) => (16, 20, 16))
+  let mut done : (() -> Bool)? = None
+  let mut step = 0
+  let mut adopted : MemoryParagraph? = None
+  for (kind, tag, draw, flags, tick) in canvas_e4a {
+    if draw == 1 {
+      done = h.begin_draw(4)
+    }
+    if draw == -1 {
+      assert_true(done.unwrap()())
+      assert_false(done.unwrap()())
+    }
+    if kind != 0 {
+      assert_eq(app.canvas_input(1, tag, 0, kind, 0, 0), flags)
+    }
+    if tick == 0 {
+      continue
+    }
+    let ok = app.flush(
+      h,
+      bytes => {
+        let words = Array::makei(bytes.length() / 4, i => {
+          word(bytes, i * 4).to_string()
+        }).join(",")
+        println("CanvasE4 packet \{step} \{words}")
+        if step == 0 {
+          for offset in caption_faults {
+            let bad = bytes.to_array()
+            bad[offset] = (bad[offset].to_int() ^ 1).to_byte()
+            guard !h.apply(Bytes::from_array(bad)) else {
+              println("accepted caption byte \{offset}")
+              return false
+            }
+          }
+        }
+        h.apply(bytes, accept=() => {
+          h.candidate == (if step < 3 { 1 } else { 0 })
+        })
+      },
+      structured=true,
+      canvas_lease=v => h.chart_hold(v),
+    )
+    let stats = Array::makei(38, i => app.stat(i).to_string()).join(",")
+    println(
+      "CanvasE4 frame \{step} \{h.shown} \{h.chart_reads} \{h.chart_drops} \{h.measured} \{h.retired} \{h.freed} \{stats}",
+    )
+    assert_true(ok && !h.bad_release && h.candidate == 0)
+    if step == 0 {
+      adopted = h.pool.get(1)
+    }
+    assert_false(h.pool.contains(2))
+    if step < 4 {
+      let a = h.pool[1]
+      assert_true(physical_equal(adopted.unwrap(), a))
+      assert_eq(a.tree, step < 2)
+      assert_eq(a.graph, step < 3)
+      assert_eq(a.draws, if step >= 2 { 1 } else { 0 })
+    } else {
+      assert_true(h.pool.is_empty())
+    }
+    if step < 2 {
+      assert_eq(h.order, [4, 2, 3])
+      assert_eq(h.views[4].text, Some("甲"))
+      assert_eq(h.views[4].rect, @layout.Rect::new(16, 488, 32, 32))
+      assert_eq(h.caption_tag, if step == 0 { 65540 } else { 131076 })
+    } else {
+      assert_false(h.views.contains(4))
+    }
+    assert_eq(h.chart is Some(_), step < 3)
+    check_shared_ink(h)
+    step += 1
+  }
+  assert_true(h.close() && h.is_drained())
+  println("CanvasE4 exit \{step} clean=1")
+}
+
+///|
+/// Header, binding, pool, label and final translated text run.
+let caption_faults : Array[Int32] = [
+  26, 32, 36, 41, 44, 912, 916, 920, 924, 952, 960, 968, 976, 984, 992, 1000, 1004,
+  1016, 1040,
+]
+
+///|
+fn check_shared_ink(h : Memory) -> Unit raise {
+  let paper = h.board.unwrap()
+  for i in 0..<40960 {
+    assert_eq(paper[i], 0U)
+    if h.chart is Some(chart) {
+      let x = i % 256
+      let y = i / 256
+      let stem = x >= 118 && x < 120
+      let box = y < 28 && (x < 114 || x >= 124 || (y - 16) % 5 < 2)
+      let glyph = x >= 112 && x < 126 && y >= 16 && y < 32 && (stem || box)
+      assert_eq(chart[i], if glyph { 255U } else { chart_reference(x, y, 80) })
+    }
+  }
+}
+
+///|
+test "CanvasE4 rejection, replacement and closure without another frame" {
+  for recover in [0, 1] {
+    let app = mount(canvas, 1, 320, 480, 1).unwrap()
+    let h = Memory::new(app, (_, _) => (16, 20, 16))
+    assert_eq(app.canvas_input(1, CHART_TAG, 0, 13, 0, 0), 1)
+    assert_true(h.tick())
+    let a = h.pool[1]
+    let finish = h.begin_draw(4).unwrap()
+    assert_eq(app.canvas_input(1, CAPTION_TAG, 0, 16, 0, 0), 1)
+    let seen = Ref(false)
+    assert_false(
+      app.flush(
+        h,
+        bytes => {
+          h.apply(bytes, accept=() => {
+            seen.val = h.candidate == 2 &&
+              h.pool[2].text == "乙" &&
+              h.shown == 1
+            false
+          })
+        },
+        structured=true,
+        canvas_lease=v => h.chart_hold(v),
+      ),
+    )
+    assert_true(seen.val && h.base == 1 && h.candidate == 0)
+    assert_true(!a.tree && !a.graph && a.draws == 1 && h.shown == 1)
+    assert_true(h.pool[2].tree && h.pool[2].graph && h.freed == 0)
+    check_shared_ink(h)
+    if recover == 1 {
+      assert_true(h.tick() && h.shown == 2 && h.freed == 0)
+      assert_eq(h.views[4].text, Some("乙"))
+      let next = h.reconnect(2, 320, 480, 1).unwrap()
+      assert_true(next.tick() && next.shown == 1 && next.pool[1].text == "乙")
+      assert_false(physical_equal(next.pool[1], a))
+      assert_eq(app.canvas_input(1, CAPTION_TAG, 0, 16, 0, 0), -1)
+      assert_true(next.close() && next.is_drained() && next.freed == 1)
+    } else {
+      assert_true(h.close())
+    }
+    assert_true(
+      !h.is_drained() &&
+      h.freed == 1 &&
+      h.pool.length() == 1 &&
+      physical_equal(h.pool[1], a),
+    )
+    assert_true(finish() && !finish() && h.is_drained() && h.freed == 2)
+    println("CanvasPool \{recover} rejected=1 old=2 new=\{recover} clean=1")
+  }
+}

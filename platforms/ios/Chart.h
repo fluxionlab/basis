@@ -5,7 +5,7 @@
 // Frame in unscrolled content coordinates. Only the scroll view translates it.
 __attribute__((visibility("default")))
 @interface Chart : UIView
-@property(nonatomic, readonly) NSUInteger layouts, measures, presentations, contacts;
+@property(nonatomic, readonly) NSUInteger layouts, measures, presentations, contacts, textDraws;
 @property(nonatomic, readonly) BOOL hasBacking;
 - (instancetype)initWithController:(CounterController *)controller tag:(int)tag;
 - (BOOL)stage:(const CanvasSurface *)batch;

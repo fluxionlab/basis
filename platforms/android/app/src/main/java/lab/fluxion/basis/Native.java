@@ -29,7 +29,8 @@ abstract class Native {
     final native int stat(int generation, int field);
     final native boolean close(int generation);
 
-    abstract boolean applyCanvas(int tag, int damageCount, double[] frame, int boardTag, int boardCount, double[] board);
+    abstract boolean applyCanvas(int tag, int damageCount, double[] frame, int boardTag, int boardCount, double[] board, double[] caption);
+    abstract void canvasHold(int change);
     abstract void feedback();
     abstract boolean applyEditors(boolean reordered, double[] changes, String[] values, int paragraph, int permille, int mask, int page, int drawerId, int transaction, double progress, String excerpt);
     abstract double[] measure(String text, double size, double[] runs);

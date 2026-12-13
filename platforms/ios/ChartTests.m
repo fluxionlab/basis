@@ -14,7 +14,8 @@
 @end
 
 @interface ChartReplay : CounterController
-@property(nonatomic) BOOL refuse;
+@property(nonatomic) BOOL refuse, shareCaption;
+@property(nonatomic, weak) Paragraph *seenCandidate;
 @property(nonatomic) int calls, response, identity;
 @property(nonatomic) CanvasInput kind;
 @property(nonatomic) CanvasRect damage;
@@ -25,6 +26,7 @@
 @end
 
 @implementation ChartReplay
+- (BOOL)wantsChartCaption { return self.shareCaption; }
 - (void)announceCanvasElement:(UIAccessibilityElement *)element {
     self.focus = element;
     [super announceCanvasElement:element];
@@ -44,6 +46,7 @@
 }
 - (BOOL)applyCanvas:(const CanvasBatch *)batch {
     self.calls++;
+    self.seenCandidate = self.canvasCandidate;
     for (int i = 0; i < batch->count; ++i) {
         const CanvasSurface *item = &batch->items[i];
         if (item->tag == CANVAS_CHART) {
@@ -81,6 +84,10 @@
 }
 
 - (void)checkImage:(Chart *)chart value:(int)y other:(int)q scale:(int)s {
+    [self checkImage:chart value:y other:q scale:s paragraph:nil];
+}
+
+- (void)checkImage:(Chart *)chart value:(int)y other:(int)q scale:(int)s paragraph:(Paragraph *)line {
     CGImageRef image = (__bridge CGImageRef)chart.layer.contents;
     XCTAssertNotEqual(image, NULL);
     XCTAssertEqual(CGImageGetWidth(image), 256*s);
@@ -100,11 +107,156 @@
     CGContextSetRGBFillColor(cold, 23/255., 104/255., 234/255., 1);
     CGContextFillRect(cold, CGRectMake(52, 160-y-12, 24, 24));
     CGContextFillRect(cold, CGRectMake(180, 160-q-12, 24, 24));
+    if (line) {
+        CGContextSetRGBFillColor(cold, 0, 0, 0, 1);
+        CGContextSetTextPosition(cold, 112, 160-16-line.baseline);
+        CTLineDraw(line.line, cold);
+    }
     CGContextRelease(cold);
     NSData *actual = CFBridgingRelease(CGDataProviderCopyData(CGImageGetDataProvider(image)));
+    if (line) {
+        int dark = 0;
+        const uint8_t *rgba = actual.bytes;
+        for (int row=16*s; row<48*s; ++row)
+            for (int x=112*s; x<144*s; ++x) dark += rgba[4*(row*256*s+x)]<64;
+        XCTAssertGreaterThan(dark,0);
+    }
     XCTAssertTrue([reference isEqualToData:actual], @"full pixel comparison at %d", y);
     const uint8_t *point = (const uint8_t *)actual.bytes + 4*(y*s*256*s + 64*s);
     XCTAssertEqual(memcmp(point, (uint8_t[]){23,104,234,255}, 4), 0);
+}
+
+- (void)show:(ChartReplay *)h window:(UIWindow *)window {
+    h.shareCaption = YES;
+    h.view.frame = window.bounds;
+    [h beginAppearanceTransition:YES animated:NO];
+    [window addSubview:h.view];
+    [h endAppearanceTransition];
+    [h.view layoutIfNeeded];
+    XCTAssertEqual(h.commits,1u);
+}
+
+- (void)testSharedParagraph {
+    self.continueAfterFailure = NO;
+    UIWindow *window = awaitWindow(self);
+    ChartReplay *h = [ChartReplay new];
+    __weak Paragraph *a;
+    __weak CounterLabel *label;
+    int step = 0;
+    for (size_t i=0; i<sizeof canvas_e4a/sizeof *canvas_e4a; ++i) @autoreleasepool {
+        const int *row = canvas_e4a[i];
+        if (row[2]==1) XCTAssertTrue([h beginDraw:a]);
+        if (row[2]==-1) {
+            XCTAssertNotNil(a);
+            XCTAssertTrue([h endDraw:a]);
+            XCTAssertFalse([h endDraw:a]);
+        }
+        if (row[0]==CANVAS_CAPTION) {
+            [self show:h window:window];
+            a = h.label.paragraph;
+            label = h.label;
+            XCTAssertEqual(h.kind,CANVAS_CAPTION);
+            XCTAssertEqual(h.response,row[3]);
+        } else if (row[0]) {
+            int flags = [h captionInput:(CanvasInput)row[0] generation:h.generation tag:row[1]];
+            XCTAssertEqual(flags,row[3]);
+        }
+        if (!row[4]) continue;
+        if (step) XCTAssertTrue([h flush]);
+        [h.chartPage layoutIfNeeded];
+        int s = (int)h.displayScale;
+        XCTAssertNil(h.canvasCandidate);
+        XCTAssertEqual(h.calls,step<4);
+        XCTAssertEqual(h.paragraphCount,step<4 ? 1u : 0u);
+        if (step<2) {
+            XCTAssertEqual(h.seenCandidate,a);
+            XCTAssertEqual(h.paragraphs[@1],a);
+            XCTAssertEqual(h.label,label);
+            XCTAssertEqual(h.label.paragraph,a);
+            XCTAssertEqualObjects(a.text,@"甲");
+            XCTAssertEqual(h.label.tag,step ? 131076 : 65540);
+            XCTAssertTrue(CGRectEqualToRect(h.label.frame,CGRectMake(16,488,32,32)));
+            XCTAssertEqual(h.label.superview,h.chartPage);
+            NSInteger before = label.draws;
+            UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:label.bounds.size];
+            [renderer imageWithActions:^(UIGraphicsImageRendererContext *context) {
+                [label drawRect:label.bounds];
+            }];
+            XCTAssertEqual(label.draws,before+1);
+        } else {
+            XCTAssertNil(h.label);
+            XCTAssertNil(label.paragraph);
+            XCTAssertNil(label.superview);
+            XCTAssertEqual(h.paragraphs.count,0u);
+        }
+        if (step<3) {
+            XCTAssertEqual(h.chart.textDraws,step ? 2u : 1u);
+            XCTAssertTrue(CGRectEqualToRect(h.chart.frame,CGRectMake((window.bounds.size.width-256)/2,48,256,160)));
+            [self checkImage:h.chart value:80 other:80 scale:s paragraph:a];
+        } else XCTAssertNil(h.chart);
+        [self checkBoard:h.board step:0 scale:s];
+        XCTAssertEqual(a.drawings,step==2 || step==3);
+        NSMutableArray *stats = [NSMutableArray array];
+        for (int field=0; field<CANVAS_STAT_COUNT; ++field) [stats addObject:@([h stat:field])];
+        NSLog(@"ChartE4 frame %d %ld %lu %lu %ld %ld %lu %@ %d %lu %lu",step,
+            (long)h.label.paragraph.token,(unsigned long)h.graphReads,(unsigned long)h.graphDrops,
+            (long)h.measured,(long)h.retired,(unsigned long)h.freed,[stats componentsJoinedByString:@","],
+            (h.chart ? 2 : 1)*256*160*s*s,(unsigned long)(h.chart.measures+h.board.measures),
+            (unsigned long)(h.chart.layouts+h.board.layouts+h.label.layouts));
+        h.calls = 0;
+        step++;
+    }
+    XCTAssertNil(a);
+    XCTAssertTrue([h close]);
+    XCTAssertFalse(h.scheduled || h.generation || h.paragraphCount || h.chartPage || h.label);
+    [h.view removeFromSuperview];
+    NSLog(@"ChartE4 exit %d clean=1",step);
+
+    for (int recover=0; recover<=1; ++recover) @autoreleasepool {
+        ChartReplay *old = [ChartReplay new];
+        [self show:old window:window];
+        uint32_t gen = old.generation;
+        Paragraph *prior = old.label.paragraph;
+        XCTAssertTrue([old beginDraw:prior]);
+        XCTAssertEqual([old captionInput:CANVAS_SWITCH generation:gen tag:65540],1);
+        old.refuse = YES;
+        XCTAssertFalse([old flush]);
+        XCTAssertEqual(old.commits,1u);
+        XCTAssertEqual(old.label.paragraph,prior);
+        XCTAssertNil(old.canvasCandidate);
+        XCTAssertEqual(old.paragraphCount,2u);
+        XCTAssertEqual(old.seenCandidate,old.paragraphs[@2]);
+        XCTAssertEqualObjects(old.seenCandidate.text,@"乙");
+        XCTAssertNil(old.paragraphs[@1]);
+        [self checkImage:old.chart value:80 other:80 scale:(int)old.displayScale paragraph:prior];
+        if (recover) {
+            old.refuse = NO;
+            XCTAssertTrue([old flush]);
+            XCTAssertEqual(old.label.paragraph,old.paragraphs[@2]);
+            XCTAssertEqual(old.paragraphCount,2u);
+            [self checkImage:old.chart value:80 other:80 scale:(int)old.displayScale paragraph:old.label.paragraph];
+            ChartReplay *next = [ChartReplay new];
+            XCTAssertTrue([next inheritSession:old]);
+            [self show:next window:window];
+            XCTAssertEqual(next.label.paragraph.token,1);
+            XCTAssertNotEqual(next.label.paragraph,prior);
+            XCTAssertEqualObjects(next.label.paragraph.text,@"乙");
+            XCTAssertEqual([next captionInput:CANVAS_SWITCH generation:gen tag:65540],-1);
+            [self checkImage:next.chart value:80 other:80 scale:(int)next.displayScale paragraph:next.label.paragraph];
+            XCTAssertTrue([next close]);
+            XCTAssertEqual(next.freed,1u);
+            [next.view removeFromSuperview];
+        } else XCTAssertTrue([old close]);
+        [old.view removeFromSuperview];
+        XCTAssertFalse(old.scheduled || old.chartPage || old.label || old.generation);
+        XCTAssertEqual(old.paragraphCount,1u);
+        XCTAssertEqual(old.freed,1u);
+        XCTAssertTrue([old endDraw:prior]);
+        XCTAssertFalse([old endDraw:prior]);
+        XCTAssertEqual(old.paragraphCount,0u);
+        XCTAssertEqual(old.freed,2u);
+        NSLog(@"ChartPool %d rejected=1 old=2 new=%d clean=1",recover,recover);
+    }
 }
 
 - (void)testInteraction {

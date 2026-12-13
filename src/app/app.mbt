@@ -167,7 +167,7 @@ pub fn mount(
     shown_ink: false,
     nodes: [],
     pending: {},
-    boxes: Array::make(4, None),
+    boxes: Array::make(5, None),
     paragraph: 0,
     current: initial,
     confirmed: initial,
@@ -178,7 +178,7 @@ pub fn mount(
   }
   if component.chart is Some(chart) {
     guard editors is None && chart.attach(app) else {
-      ignore(chart.dispose())
+      ignore(chart.dispose(_ => ()))
       scope.dispose()
       return None
     }
@@ -385,6 +385,7 @@ fn App::resize_at(
 /// Retire the old layout and all of its measurement caches against the OLD
 /// pool. A numeric ID in the replacement pool may denote a different object.
 /// Business scope, atoms, ordered input and cumulative counters survive.
+/// A caption's canvas_lease must refer to the departing pool.
 pub fn App::reconnect(
   self : App,
   old : &@layout.TextMeasurer,
@@ -392,6 +393,7 @@ pub fn App::reconnect(
   width : Double,
   height : Double,
   scale : Double,
+  canvas_lease? : (Int32) -> Unit,
 ) -> Bool {
   guard !self.stopped &&
     !self.busy &&
@@ -404,7 +406,10 @@ pub fn App::reconnect(
     self.busy = false
   }
   if self.component.chart is Some(chart) {
-    guard chart.resize(self, width, height, scale) && chart.cancel_all() else {
+    guard (chart.caption is None || canvas_lease is Some(_)) &&
+      chart.resize(self, width, height, scale) &&
+      chart.cancel_all() &&
+      chart.replace_pool(self, old, canvas_lease.unwrap_or(_ => ())) else {
       return false
     }
     self.width = width
@@ -547,12 +552,16 @@ pub fn App::enqueue(
 /// A host that copies callbacks instead of enqueuing during submit reports
 /// the count copied during apply and drains those in order before
 /// any other call. Only those copies may use enqueue(from_submit=true).
+/// For chart captions, supply canvas_lease on flush, reconnect and dispose.
+/// The signed ID names a paragraph in the current attachment: positive
+/// acquires a graph hold, negative ends it. Layout retires independently.
 pub fn App::flush(
   self : App,
   measure : &@layout.TextMeasurer,
   submit : (Bytes) -> Bool,
   copied~ : () -> Int32 = () => 0,
   structured~ : Bool = false,
+  canvas_lease? : (Int32) -> Unit,
 ) -> Bool {
   guard !self.stopped && !self.busy && self.base < 2147483647 else {
     return false
@@ -562,7 +571,15 @@ pub fn App::flush(
     self.busy = false
   }
   if self.component.chart is Some(chart) {
-    return chart.flush(self, measure, submit, copied, structured)
+    guard chart.caption is None || canvas_lease is Some(_) else { return false }
+    return chart.flush(
+      self,
+      measure,
+      submit,
+      copied,
+      structured,
+      canvas_lease.unwrap_or(_ => ()),
+    )
   }
   if self.editors is Some(list) {
     return list.flush(self, measure, submit, copied)
@@ -763,11 +780,21 @@ pub fn App::stat(self : App, field : Int32) -> Int32 {
 }
 
 ///|
-pub fn App::dispose(self : App, measure : &@layout.TextMeasurer) -> Bool {
+/// A mounted caption requires the current pool's canvas_lease until disposal.
+pub fn App::dispose(
+  self : App,
+  measure : &@layout.TextMeasurer,
+  canvas_lease? : (Int32) -> Unit,
+) -> Bool {
   guard !self.busy else { return false }
+  if self.component.chart is Some(chart) &&
+    chart.caption is Some(_) &&
+    canvas_lease is None {
+    return false
+  }
   self.stopped = true
   let canvas_clean = match self.component.chart {
-    Some(chart) => chart.dispose()
+    Some(chart) => chart.dispose(canvas_lease.unwrap_or(_ => ()))
     None => true
   }
   self.pending.clear()

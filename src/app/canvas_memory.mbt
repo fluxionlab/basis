@@ -56,7 +56,8 @@ priv struct ChartFill {
 
 ///|
 /// Normalize the supported subset before touching the persistent bitmap.
-fn chart_fills(frame : @locus.DisplayFrame) -> Array[ChartFill]? {
+fn chart_fills(frame : @locus.DisplayFrame) -> (Array[ChartFill], Int32)? {
+  let mut key = 0
   let fills : Array[ChartFill] = []
   let mut translation : @locus.Transform2D? = None
   for op in frame.ops() {
@@ -64,7 +65,7 @@ fn chart_fills(frame : @locus.DisplayFrame) -> Array[ChartFill]? {
       PushTransform(t) if translation is None && t.is_translation_only() =>
         translation = Some(t)
       PopTransform if translation is Some(_) => translation = None
-      DrawRectFill(rect, Solid(color)) if !rect.is_empty() => {
+      DrawRectFill(rect, Solid(color)) if !rect.is_empty() && key == 0 => {
         let world = match translation {
           Some(t) => t.transform_rect_aabb(rect)
           None => rect
@@ -72,11 +73,17 @@ fn chart_fills(frame : @locus.DisplayFrame) -> Array[ChartFill]? {
         guard chart_viewport.contains_rect(world) else { return None }
         fills.push({ rect: world, color: color.to_u32_rgba(), })
       }
+      DrawTextRun(shaped_text~, bounds~, baseline=None, style~) if key == 0 &&
+        shaped_text.to_raw() > 0 &&
+        style == @locus.TextRunVisual::new(@locus.Color::black()) &&
+        translation is Some(t) &&
+        t.transform_rect_aabb(bounds) == caption_box =>
+        key = shaped_text.to_raw()
       _ => return None
     }
   }
   if translation is None {
-    Some(fills)
+    Some((fills, key))
   } else {
     None
   }
@@ -89,6 +96,7 @@ priv struct SurfaceUpdate {
   rect : @layout.Rect
   scale : Double
   damage : Array[@locus.Rect]
+  key : Int32
   fills : Array[ChartFill]
 }
 
@@ -121,7 +129,8 @@ fn decode_surface(bytes : Bytes) -> SurfaceUpdate? {
     bytes.length() <= 88 + 64 * 32 + 192 * 80 &&
     @locus.decode_frame(bytes[64:].to_owned()) is Ok(frame) &&
     !frame.is_pixel_snapped() &&
-    chart_fills(frame) is Some(fills) else {
+    @locus.encode_frame(frame) == bytes[64:].to_owned() &&
+    chart_fills(frame) is Some((fills, key)) else {
     return None
   }
   for damage in frame.damage_rects() {
@@ -131,6 +140,7 @@ fn decode_surface(bytes : Bytes) -> SurfaceUpdate? {
   }
   Some({
     slot: word(bytes, 0) & 65535,
+    key,
     page,
     rect,
     scale: number(bytes, 56),
@@ -253,19 +263,68 @@ fn Memory::apply_chart(
 ) -> Bool {
   let mode = word(bytes, 24)
   let absent = (mode & 65536) != 0
-  let count = if absent { mode - 65536 } else { mode }
+  let caption = (mode & 131072) != 0
+  let count = mode -
+    (if absent { 65536 } else { 0 }) -
+    (if caption { 131072 } else { 0 })
+  let mut label = 0
+  let mut key = 0
+  let mut tag = 0
+  let mut frame = @layout.Rect::zero()
+  if caption {
+    guard bytes.length() >= 80 && !absent else { return false }
+    key = word(bytes, 36)
+    tag = word(bytes, 32)
+    label = word(bytes, 40)
+    guard (tag == CAPTION_TAG || tag == CAPTION_TAG + 65536) &&
+      tag >= self.caption_tag &&
+      key > 0 &&
+      self.pool.get(key) is Some(p) &&
+      p.graph &&
+      (label == 0 || (label == key && p.tree)) &&
+      word(bytes, 44) == self.generation &&
+      @layout.Rect::try_new(
+        number(bytes, 48),
+        number(bytes, 56),
+        number(bytes, 64),
+        number(bytes, 72),
+      )
+      is Some(rect) &&
+      rect.x() >= 0 &&
+      rect.y() >= 0 &&
+      !rect.is_empty() else {
+      return false
+    }
+    frame = rect
+  } else if !absent && self.caption_tag != 0 {
+    return false
+  }
   let first = self.base == 0
   let removing = absent && !first && self.chart is Some(_)
   guard (if absent {
     count == 1 || (count == 0 && removing)
   } else {
     (first && count == 2) ||
-    (!first && self.chart is Some(_) && (count == 1 || count == 2))
+    (
+      !first &&
+      self.chart is Some(_) &&
+      (
+        count == 1 ||
+        count == 2 ||
+        (
+          count == 0 &&
+          caption &&
+          label == 0 &&
+          self.shown == key &&
+          tag == self.caption_tag
+        )
+      )
+    )
   }) else {
     return false
   }
   let updates : Array[SurfaceUpdate] = []
-  let mut offset = 32
+  let mut offset = if caption { 80 } else { 32 }
   for i in 0..<count {
     guard bytes.length() - offset >= 88 else { return false }
     let length = word(bytes, offset + 4)
@@ -304,14 +363,54 @@ fn Memory::apply_chart(
       self.views[u.slot].rect != u.rect {
       guard u.damage == [chart_viewport] else { return false }
     }
+    if u.key > 0 {
+      guard u.slot == 2 && u.key == key else { return false }
+      self.pool[key].add_ink(u.fills)
+    } else if u.slot == 2 && caption && u.damage == [chart_viewport] {
+      return false
+    }
     updates.push(u)
     offset = end
   }
-  guard offset == bytes.length() && accept() else { return false }
+  guard offset == bytes.length() else { return false }
+  if caption {
+    let size = if count == 0 { self.views[1].rect } else { updates[0].page }
+    guard frame.width() <= size.width() - frame.x() &&
+      frame.height() <= size.height() - frame.y() else {
+      return false
+    }
+  }
+  self.candidate = key
+  defer {
+    self.candidate = 0
+  }
+  guard accept() else { return false }
+  let previous = self.shown
+  self.caption_tag = tag
+  self.shown = label
+  if label != 0 {
+    if self.views.get(4) is Some(view) {
+      view.rect = frame
+      view.text = Some(self.pool[label].text)
+    } else {
+      self.views[4] = {
+        parent: 1,
+        rect: frame,
+        text: Some(self.pool[label].text),
+        tinted: false,
+      }
+    }
+  } else {
+    self.views.remove(4)
+  }
+  self.collect(previous)
   if removing {
     self.chart = None
     self.order = [3]
     self.views.remove(2)
+  }
+  if label == 0 && self.order.contains(4) {
+    ignore(self.order.remove(0))
   }
   if count == 0 {
     self.base += 1
@@ -323,6 +422,9 @@ fn Memory::apply_chart(
   if self.base == 0 {
     self.order = if absent { [3] } else { [2, 3] }
     self.views[1] = { parent: 0, rect: page, text: None, tinted: false, }
+  }
+  if label != 0 && !self.order.contains(4) {
+    self.order.insert(0, 4)
   }
   self.views[1].rect = page
   for u in updates {
@@ -353,4 +455,54 @@ fn Memory::apply_chart(
   }
   self.base += 1
   true
+}
+
+///|
+fn Memory::chart_hold(self : Memory, change : Int32) -> Unit {
+  let key = change.abs()
+  guard self.pool.get(key) is Some(p) && p.graph != (change > 0) else {
+    self.bad_release = true
+    return
+  }
+  p.graph = change > 0
+  if p.graph {
+    self.chart_reads += 1
+  } else {
+    self.chart_drops += 1
+    self.collect(key)
+  }
+}
+
+///|
+/// The deterministic single-line memory font has two glyphs. The native
+/// hosts use the adopted CoreText and StaticLayout objects instead.
+fn MemoryParagraph::add_ink(
+  self : MemoryParagraph,
+  fills : Array[ChartFill],
+) -> Unit {
+  let strokes : Array[(Double, Double, Double, Double)] = if self.text == "甲" {
+    [
+      (0, 0, 14, 2),
+      (0, 5, 14, 2),
+      (0, 10, 14, 2),
+      (0, 0, 2, 12),
+      (12, 0, 2, 12),
+      (6, 0, 2, 16),
+    ]
+  } else {
+    [
+      (0, 0, 14, 2),
+      (8, 2, 3, 3),
+      (5, 5, 3, 3),
+      (2, 8, 3, 3),
+      (1, 11, 2, 3),
+      (1, 14, 13, 2),
+    ]
+  }
+  for (x, y, w, h) in strokes {
+    fills.push({
+      rect: @locus.Rect::new(112 + x, 16 + y, w, h),
+      color: 0x000000FFU,
+    })
+  }
 }

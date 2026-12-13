@@ -174,6 +174,8 @@ static CGRect physical(CanvasRect r, double sx, double sy) {
 
 - (BOOL)stage:(const CanvasSurface *)b {
     if (b->tag != _tag || _staged) return NO;
+    Paragraph *line = b->paragraph ? _controller.canvasCandidate : nil;
+    if (b->paragraph && (!line || line.token != b->paragraph)) return NO;
     CanvasRect r = b->frame;
     CGRect box = physical(r, b->scale, b->scale);
     if (box.size.width < 1 || box.size.height < 1 || box.size.width > 16384 || box.size.height > 10240)
@@ -205,6 +207,15 @@ static CGRect physical(CanvasRect r, double sx, double sy) {
         CGContextSetRGBFillColor(_pixels, (v >> 24)/255., ((v >> 16)&255)/255.,
                                  ((v >> 8)&255)/255., (v&255)/255.);
         CGContextFillRect(_pixels, physical(fill.rect, sx, sy));
+    }
+    if (line) {
+        CGContextSetRGBFillColor(_pixels, 0, 0, 0, 1);
+        CGContextSetTextMatrix(_pixels, CGAffineTransformIdentity);
+        CGContextTranslateCTM(_pixels, b->ink.x * sx, (b->ink.y + line.baseline) * sy);
+        CGContextScaleCTM(_pixels, sx, -sy);
+        CGContextSetTextPosition(_pixels, 0, 0);
+        CTLineDraw(line.line, _pixels);
+        _textDraws++;
     }
     CGContextRestoreGState(_pixels);
     _staged = CGBitmapContextCreateImage(_pixels);

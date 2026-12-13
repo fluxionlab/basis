@@ -298,7 +298,13 @@ test "K2 paragraph range before narrowing, last valid ID commits and retires" {
     let m : ProbeId = { id, releases: [], }
     let legal = id == 1UL || id == 2147483647UL
     if legal {
-      h.pool[id.to_int()] = { text: "0", size: 36, tree: true, draws: 0, }
+      h.pool[id.to_int()] = {
+        text: "0",
+        size: 36,
+        tree: true,
+        graph: false,
+        draws: 0,
+      }
     }
     let calls = Ref(0)
     assert_eq(

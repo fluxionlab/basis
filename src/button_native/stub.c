@@ -51,6 +51,10 @@ void basis_retire(int32_t id) {
     host.release(host.context, id);
 }
 
+void basis_canvas_hold(int32_t change) {
+    host.canvas_hold(host.context, change);
+}
+
 int32_t basis_copied(void) {
     return host.copied ? host.copied() : 0;
 }

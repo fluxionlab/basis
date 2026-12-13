@@ -42,7 +42,7 @@ static int32_t copied_count(void) {
 
 static void begin(BasisHost *host) {
     running = host;
-    basis_install((BasisCallbacks){host->context, host->measure, host->release, dispatch, copied_count, host->rich});
+    basis_install((BasisCallbacks){host->context, host->measure, host->release, dispatch, copied_count, host->rich, host->canvas_hold});
 }
 
 static void end(void) {
@@ -120,6 +120,7 @@ int basis_commit(void *context, const uint8_t *bytes, int32_t length) {
         if (!canvas_decode(running, bytes, length, &batch)) return 0;
         submitted = 1;
         if (!running->apply_canvas(context, &batch)) return 0;
+        running->canvases.caption = batch.caption;
         if (batch.board_only) running->canvases.frame[0] = (CanvasRect){0};
         for (int i = 0; i < batch.count; ++i) {
             const CanvasSurface *surface = &batch.items[i];
@@ -208,7 +209,7 @@ int basis_open(BasisHost *host, double width, double height, double scale) {
 
 int basis_replace(BasisHost *old, BasisHost *next, double width, double height, double scale) {
     if (!available(next) || !*lookup(old) || !!old->apply != !!next->apply ||
-        !!old->apply_canvas != !!next->apply_canvas) return 0;
+        !!old->apply_canvas != !!next->apply_canvas || (old->canvas_hold && !next->canvas_hold)) return 0;
     begin(old);
     int ok = basis_reconnect(old->instance, (int32_t)++generation, width, height, scale);
     end();
@@ -237,7 +238,8 @@ int basis_editor_viewport(BasisHost *host, double width, double height, double s
 
 int canvas_input(BasisHost *host, uint32_t source, int32_t tag, int32_t pointer,
                  CanvasInput kind, double x, double y) {
-    if (running || !host || !*lookup(host) || !host->apply_canvas || !host->base ||
+    if (running || !host || !*lookup(host) || !host->apply_canvas ||
+        (!host->base && kind != CANVAS_CAPTION) || (kind == CANVAS_CAPTION && !host->canvas_hold) ||
         source != host->generation || host->sequence == INT32_MAX) return -1;
     int result = basis_canvas_input(host->instance, (int32_t)source, tag, pointer, kind, x, y);
     if (result >= 0) host->sequence++;

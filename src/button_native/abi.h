@@ -22,6 +22,7 @@ typedef struct {
     int (*submit)(void *, const uint8_t *, int32_t);
     int32_t (*copied)(void);
     BasisRichMeasure rich;
+    void (*canvas_hold)(void *, int32_t);
 } BasisCallbacks;
 
 void basis_install(BasisCallbacks callbacks);
@@ -29,6 +30,7 @@ int32_t basis_shape(moonbit_string_t text, double size);
 int32_t basis_rich_shape(moonbit_string_t text, double size, moonbit_bytes_t runs);
 double basis_metric(int32_t field);
 void basis_retire(int32_t id);
+void basis_canvas_hold(int32_t change);
 int32_t basis_copied(void);
 int32_t basis_submit(moonbit_bytes_t frame, int32_t length);
 

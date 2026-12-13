@@ -2,6 +2,7 @@ package lab.fluxion.basis;
 
 import static org.junit.Assert.*;
 import android.graphics.Bitmap;
+import android.text.StaticLayout;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.os.SystemClock;
@@ -24,7 +25,9 @@ public final class ChartTest {
     private static final String NONE = "0,0,0,0";
     private static final class Replay extends CounterActivity.Host {
         int calls;
-        boolean refuse;
+        boolean refuse, share;
+        StaticLayout seen;
+        @Override boolean wantsChartCaption() { return share; }
         String damage = NONE, boardDamage = "-";
         Chart overlap;
         int response, run, step, routes;
@@ -59,6 +62,7 @@ public final class ChartTest {
         @Override boolean applyCanvas(int tag, int count, double[] frame,
                                       int boardTag, int boardCount, double[] sheet) {
             calls++;
+            seen = canvasCandidate;
             assertEquals(65538, tag);
             assertEquals(65539, boardTag);
             if (frame != null) {
@@ -119,7 +123,9 @@ public final class ChartTest {
 
     private static void pixels(Chart chart, int y) { pixels(chart,y,80); }
 
-    private static void pixels(Chart chart, int y, int q) {
+    private static void pixels(Chart chart, int y, int q) { pixels(chart,y,q,null,1); }
+
+    private static void pixels(Chart chart, int y, int q, StaticLayout line, double scale) {
         int w = chart.getWidth(), h = chart.getHeight();
         Bitmap expected = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(expected);
@@ -135,6 +141,16 @@ public final class ChartTest {
                 Math.round(204*w/256f), Math.round((q+12)*h/160f),p);
         c.drawRect(Math.round(52*w/256f), Math.round((y-12)*h/160f),
                 Math.round(76*w/256f), Math.round((y+12)*h/160f), p);
+        if (line != null) {
+            c.translate((float)(112*w/256.), (float)(16*h/160.));
+            c.scale((float)(w/256./scale),(float)(h/160./scale));
+            line.draw(c);
+            int dark = 0;
+            for (int row=h/10; row<3*h/10; ++row)
+                for (int x=112*w/256; x<144*w/256; ++x)
+                    if ((chart.image.getPixel(x,row)&255)<64) dark++;
+            assertTrue(dark>0);
+        }
         assertTrue(expected.sameAs(chart.image));
         Bitmap drawn = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         chart.draw(new Canvas(drawn));
@@ -170,7 +186,8 @@ public final class ChartTest {
                 touch(h, MotionEvent.ACTION_UP, 7, 64, 48);
                 assertFalse(page.protectedStream);
                 assertTrue(h.flush());
-                pixels(h.chart, 48);
+                assertSame(h.chartLines.get(1),h.label.paragraph);
+                pixels(h.chart,48,80,h.label.paragraph,h.scale);
                 touch(h, MotionEvent.ACTION_DOWN, 7, 128, 144);
                 assertFalse(page.protectedStream);
                 touch(h, MotionEvent.ACTION_MOVE, 7, 128, 96);
@@ -179,6 +196,138 @@ public final class ChartTest {
                 touch(h, MotionEvent.ACTION_CANCEL, 7, 128, 48);
                 assertEquals(0, h.chart.contacts());
                 assertEquals(0, h.stat(h.generation, 18));
+            });
+        }
+    }
+
+    @Test public void sharedParagraph() {
+        try (ActivityScenario<CounterActivity> app = ActivityScenario.launch(CounterActivity.class)) {
+            ready(app);
+            app.onActivity(a -> {
+                FrameLayout base = a.host.screen;
+                FrameLayout screen = new FrameLayout(a);
+                base.addView(screen);
+                screen.layout(0,0,base.getWidth(),base.getHeight());
+                Replay h = new Replay(screen);
+                h.share = true;
+                int sessions = h.sessions();
+                StaticLayout line = null;
+                CounterActivity.Label label = null;
+                for (int[] row : CanvasJourney.E4A) {
+                    if (row[2] == 1) h.beginDraw(line);
+                    if (row[2] == -1) h.endDraw(line);
+                    if (row[0] == Chart.CAPTION) {
+                        h.start();
+                        line = h.label.paragraph;
+                        label = h.label;
+                        assertEquals("甲",line.getText().toString());
+                    } else if (row[0] != 0) {
+                        assertEquals(row[3],h.canvasAction(row[1],0,row[0],0,0));
+                    }
+                    if (row[4]==0) continue;
+                    int k = h.step;
+                    if (k>0) assertTrue(h.flush());
+                    h.layout();
+                    assertNull(h.canvasCandidate);
+                    assertNull(h.canvasRecord);
+                    assertEquals(k<4?1:0,h.calls);
+                    assertEquals(k<4?1:0,h.resources.size());
+                    assertSame(k<4?line:null,h.resources.get(1));
+                    assertSame(k<3?line:null,h.chartLines.get(1));
+                    assertSame(k<2?line:null,h.pool.get(1));
+                    assertEquals(k>=2 && k<=3,h.drawings.containsKey(line));
+                    if (k<2) {
+                        assertSame(line,h.seen);
+                        assertSame(label,h.label);
+                        assertSame(line,label.paragraph);
+                        assertEquals(k==0?65540:131076,h.captionTag);
+                        assertEquals(Math.round(16*h.scale),label.getLeft());
+                        assertEquals(Math.round(488*h.scale),label.getTop());
+                        assertEquals(Math.round(48*h.scale),label.getRight());
+                        assertEquals(Math.round(520*h.scale),label.getBottom());
+                        int draws = label.draws;
+                        Bitmap labelImage = Bitmap.createBitmap(label.getWidth(),label.getHeight(),Bitmap.Config.ARGB_8888);
+                        label.draw(new Canvas(labelImage));
+                        assertEquals(draws+1,label.draws);
+                        Bitmap ref = Bitmap.createBitmap(label.getWidth(),label.getHeight(),Bitmap.Config.ARGB_8888);
+                        line.draw(new Canvas(ref));
+                        assertTrue(ref.sameAs(labelImage));
+                    } else {
+                        assertNull(h.label);
+                        assertNull(label.getParent());
+                        assertNull(label.paragraph);
+                    }
+                    int area = h.board.getWidth()*h.board.getHeight();
+                    if (k<3) {
+                        assertEquals(k==0?1:2,h.chart.textDraws);
+                        pixels(h.chart,80,80,line,h.scale);
+                        area += h.chart.getWidth()*h.chart.getHeight();
+                    } else assertNull(h.chart);
+                    boardPixels(h.board,0);
+                    StringJoiner stats = new StringJoiner(",");
+                    for (int f=0; f<38; ++f) stats.add(Integer.toString(h.stat(h.generation,f)));
+                    int measures = h.board.measures+(h.chart==null?0:h.chart.measures)+(h.label==null?0:h.label.measures);
+                    int layouts = h.board.layouts+(h.chart==null?0:h.chart.layouts)+(h.label==null?0:h.label.layouts);
+                    Log.i("Basis","ChartE4 frame "+k+" "+(h.label==null?0:h.pool.keyAt(0))+" "
+                            +h.graphReads+" "+h.graphDrops+" "+h.measured+" "+h.retired+" "+h.freed+" "
+                            +stats+" "+area+" "+measures+" "+layouts);
+                    h.step++;
+                    h.calls = 0;
+                }
+                h.stop();
+                assertEquals(sessions,h.sessions());
+                assertEquals(0,h.resources.size());
+                assertNull(h.chartPage);
+                assertFalse(h.pending);
+                Log.i("Basis","ChartE4 exit "+h.step+" clean=1");
+
+                for (int recover=0; recover<2; ++recover) {
+                    Replay old = new Replay(screen);
+                    old.share = true;
+                    old.start();
+                    old.layout();
+                    StaticLayout prior = old.label.paragraph;
+                    int gen = old.generation;
+                    old.beginDraw(prior);
+                    assertEquals(1,old.canvasAction(65540,0,Chart.SWITCH,0,0));
+                    old.refuse = true;
+                    assertFalse(old.flush());
+                    assertSame(prior,old.label.paragraph);
+                    assertEquals(1,old.commits);
+                    assertEquals(2,old.resources.size());
+                    assertNull(old.canvasCandidate);
+                    assertNull(old.pool.get(1));
+                    assertSame(old.seen,old.pool.get(2));
+                    assertSame(old.seen,old.chartLines.get(2));
+                    assertEquals("乙",old.seen.getText().toString());
+                    pixels(old.chart,80,80,prior,old.scale);
+                    if (recover>0) {
+                        old.refuse = false;
+                        assertTrue(old.flush());
+                        assertSame(old.pool.get(2),old.label.paragraph);
+                        pixels(old.chart,80,80,old.label.paragraph,old.scale);
+                        Replay next = new Replay(screen);
+                        next.inherit(old);
+                        assertTrue(next.flush());
+                        next.layout();
+                        assertSame(next.pool.get(1),next.label.paragraph);
+                        assertNotSame(prior,next.label.paragraph);
+                        assertEquals("乙",next.label.paragraph.getText().toString());
+                        assertEquals(-1,next.chartInput(gen,65540,0,Chart.SWITCH,0,0));
+                        pixels(next.chart,80,80,next.label.paragraph,next.scale);
+                        next.stop();
+                        assertEquals(1,next.freed);
+                    } else old.stop();
+                    assertEquals(sessions,old.sessions());
+                    assertSame(prior,old.resources.get(1));
+                    assertEquals(1,old.freed);
+                    assertEquals(1,old.resources.size());
+                    old.endDraw(prior);
+                    assertEquals(0,old.resources.size());
+                    assertEquals(2,old.freed);
+                    Log.i("Basis","ChartPool "+recover+" rejected=1 old=2 new="+recover+" clean=1");
+                }
+                base.removeView(screen);
             });
         }
     }

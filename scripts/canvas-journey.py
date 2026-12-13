@@ -6,7 +6,7 @@ import sys
 
 text = Path('src/app/canvas_wbtest.mbt').read_text()
 tables = re.findall(r'^let (canvas_e\w+) : [^=]+ = (\[[^\]]*\])', text, re.M)
-if [name for name, _ in tables] != ['canvas_e1', 'canvas_e2', 'canvas_e3']:
+if [name for name, _ in tables] != ['canvas_e1', 'canvas_e2', 'canvas_e3', 'canvas_e4a']:
     sys.exit('missing or unknown canvas journey')
 java = []
 for name, literal in tables:
@@ -40,3 +40,9 @@ print('static const double chart_sizes[][3] = {')
 for width, height, scale in ast.literal_eval(sizes):
     print(f'    {{{width}, {height}, {scale}}},')
 print('};')
+
+offsets, = re.findall(r'^let caption_faults : [^=]+ = (\[[^\]]*\])', text, re.M)
+indices = ast.literal_eval(offsets)
+if not indices or not all(type(index) is int and 0 <= index < 1176 for index in indices):
+    sys.exit('malformed caption fault')
+print('static const int caption_faults[] = {' + ','.join(map(str, indices)) + '};')

@@ -1,4 +1,4 @@
-"""Judge each E1/E2/E3 tick/callback and compare the complete memory and C11 payloads."""
+"""Judge each E1/E2/E3/E4 tick/callback and compare the complete memory and C11 payloads."""
 from ast import literal_eval
 import os
 from math import floor
@@ -36,16 +36,25 @@ def inventory():
     codes = re.findall(r'^const OP_((?:PUSH|POP|DRAW)_\w+) : Int32 = (\d+)$', tags, re.M)
     require([(k.replace('_', ''), int(v)) for k, v in codes] ==
             [(name.upper(), i) for i, name in enumerate(operations, 1)], 'locus wire codes changed')
-    print('CanvasE1 K1 supported', *(operations[i-1] for i in (1, 2, 9)),
-          'unsupported', *(name for i, name in enumerate(operations, 1) if i not in (1, 2, 9)))
+    print('CanvasE1 K1 supported', *(operations[i-1] for i in (1, 2, 9, 16)),
+          'unsupported', *(name for i, name in enumerate(operations, 1) if i not in (1, 2, 9, 16)))
     events = variants('input', 'PointerEventKind')
     require(events == ['Down', 'Move', 'Up', 'Wheel', 'Cancel', 'Enter', 'Leave'],
             f'unknown pointer vocabulary {events}')
     external = [e for e in events if e not in ('Wheel', 'Enter', 'Leave')]
-    external.extend(['Grey', 'Red', 'Blue', 'Undo', 'Lost', 'Adjust', 'Erase', 'Remove_Chart'])
+    external.extend(['Grey', 'Red', 'Blue', 'Undo', 'Lost', 'Adjust', 'Erase', 'Remove_Chart',
+                     'Caption', 'Rebind', 'Drop_Label', 'Switch'])
     require(c_variants('Canvas') == {'Input': ['CANVAS_'+e.upper() for e in external]},
             'unexpected native inputs')
     print('CanvasE1 K2 native', *external, 'synthetic Enter Leave excluded Wheel (touch input)')
+    traces = Path('src/app/canvas_wbtest.mbt').read_text()
+    inputs, = re.findall(r'^let canvas_e4a : [^=]+ = (\[[^\]]*\])', traces, re.M)
+    faults, = re.findall(r'^let caption_faults : [^=]+ = (\[[^\]]*\])', traces, re.M)
+    require(literal_eval(inputs) == [(13,65538,0,1,1),(14,65540,0,1,1),(16,65540,0,-1,0),
+                                     (15,131076,1,1,1),(12,65538,0,1,1),(0,0,-1,0,1)],
+            'missing or changed caption callback')
+    require(literal_eval(faults) == [26,32,36,41,44,912,916,920,924,952,960,968,976,
+                                     984,992,1000,1004,1016,1040], 'missing or changed caption fault')
     api = Path('src/app/pkg.generated.mbti').read_text()
     roots = re.findall(r'^pub fn (\w+)\(@core.Runtime\) -> Column$', api, re.M)
     require(roots == ['adaptive', 'article', 'canvas', 'counter', 'document', 'editor',
@@ -54,6 +63,8 @@ def inventory():
     require(sorted(declared.split('|')) == sorted(set(roots)-{'adaptive', 'document'}),
             'unknown selectable root')
     print('CanvasE1 root canvas, non-canvas roots', *(x for x in roots if x != 'canvas'))
+    # The old fault table patches an 80-byte fill. Even a supported text
+    # opcode is invalid with that record length.
     return sum(1 << i for i in range(19) if i not in (1, 2, 9))
 
 
@@ -281,6 +292,79 @@ def check_interaction(source, log):
           f'passed={records} failed=0 unknown=0 ms/record={median(elapsed)/records/1e6:.6f}')
 
 
+def shared_expected(mobile):
+    # One 32-square text run after all fills. First mount is a full chart
+    # and empty sheet. A->B->A repaints only the caption. Label removal
+    # changes no surface. Last drawing completion changes no view.
+    glyph = translated(112, 16, pack('<4i9d2i5d', 16,136,1,0, 0,0,0,32,32,0,0,0,1,
+                                      0,0, 0,0,0,0,1))
+    packets = []
+    for step in range(4):
+        data = b''
+        count = 65536 if step == 3 else 131072
+        if step < 3:
+            data = pack('<4i4d', 65540 if not step else 131076,1,int(step<2),1,16,488,32,32)
+        if step < 2:
+            ops = chart(1,80,FULL)[120:] if step == 0 else fill(256,160,[234,241,250,255])
+            data += envelope(65538,48,1,FULL if not step else (112,16,32,32),4 if step else 16,ops+glyph)
+            count += 1
+        if not step:
+            data += envelope(65539,304,1,FULL,0,b'')
+            count += 1
+        packets.append(pack('<8i', 0x46534142,3,32+len(data),1,step+1,step,count,32)+data)
+    for k in range(5):
+        if k < 4 and not mobile:
+            packet = packets[k]
+            yield f'CanvasE4 packet {k} ' + ','.join(map(str,unpack(f'<{len(packet)//4}i',packet)))
+        shown, active = int(k<2), int(k<3)
+        reads = min(2,k+1)
+        stats = [1,min(k+1,4),0,0,reads,0,4,4,[3,5,6,8,8][k],sum(map(len,packets[:k+1])),
+                 min(k+1,4),7+16*active+shown,0,0,2+active+shown,0,0,0,0,0,13*active,3+6*active,0,
+                 80,0,0,0,0,active,0,0,80,0,-1,-1,-1,-1,1-active]
+        yield (f'CanvasE4 frame {k} {shown} {reads} {reads-active} {reads} {reads-shown} '
+               f'{reads-int(k<4)} '+','.join(map(str,stats)))
+    yield 'CanvasE4 exit 5 clean=1'
+    for recovery in (0,1):
+        yield f'CanvasPool {recovery} rejected=1 old=2 new={recovery} clean=1'
+
+
+def shared_records(source, log):
+    mobile = source in ('ios','android')
+    name = 'Chart' if mobile else 'Canvas'
+    lines = [line.replace(name,'Canvas',1) for line in log.splitlines()
+             if line.startswith((name+'E4 ',name+'Pool '))]
+    expected = list(shared_expected(mobile))
+    require(len(lines) == len(expected),f'missing or extra E4 records {len(lines)}/{len(expected)}')
+    pixels = 0
+    for line, target in zip(lines,expected):
+        if ' frame ' in target:
+            step = int(target.split()[2])
+            area = (1+int(step<3))*40960
+            if mobile:
+                line, count, measures, layouts = line.rsplit(' ',3)
+                geometry, = [row.split() for row in log.splitlines() if row.startswith('ChartE1 geometry ')]
+                width, density = int(geometry[2]), float(geometry[4])
+                snap = lambda p: floor(p+.5)
+                w = snap(min(width,width/2+128*density))-snap(max(0,width/2-128*density))
+                h = lambda y: snap((y+160)*density)-snap(y*density)
+                area = w * (h(304) + int(step<3)*h(48))
+                require(int(count)==area and int(measures)>=0 and int(layouts)>0,
+                        f'wrong E4 raster or traversal {step}')
+            pixels += area
+        require(line==target, f'unexpected {" ".join(target.split()[:3])} {line}')
+    return len(lines), pixels
+
+
+def check_shared(source, log):
+    elapsed = []
+    for _ in range(5):
+        start = perf_counter_ns()
+        records, pixels = shared_records(source, log)
+        elapsed.append(perf_counter_ns()-start)
+    print(f'CanvasE4 K1 {source} frames=5 pools=2 pixels={pixels} '
+          f'passed={records} failed=0 unknown=0 ms/record={median(elapsed)/records/1e6:.6f}')
+
+
 def board_records(log):
     return [line for line in log.splitlines() if line.startswith('CanvasE2 ')]
 
@@ -405,11 +489,11 @@ def boundaries(source, log):
 def discovered(source, log):
     if source == 'ios':
         expected = [('ChartTests/testBoardJourney', 'Passed'), ('ChartTests/testChartJourney', 'Passed'),
-                    ('ChartTests/testInteraction', 'Passed'),
+                    ('ChartTests/testInteraction', 'Passed'), ('ChartTests/testSharedParagraph','Passed'),
                     ('WindowGestureTests/testChartGestures', 'Passed')]
         prefixes = ['XCTest discovered ']
     else:
-        expected = [('lab.fluxion.basis.ChartTest', method) for method in ('board', 'gestures', 'interaction', 'journey', 'surfaceLoss')]
+        expected = [('lab.fluxion.basis.ChartTest', method) for method in ('board', 'gestures', 'interaction', 'journey', 'sharedParagraph', 'surfaceLoss')]
         prefixes = ['canvasTest compiled: ', 'canvasTest discovered: ']
         loss = [row for row in log.splitlines() if row.startswith('ChartLoss')]
         require(loss == [f'ChartLoss {phase} {end} {x} 2 7' for phase in range(3)
@@ -489,6 +573,8 @@ if source == 'report':
             prefix = f'CanvasE3 K2 {target} '
             require(sum(line.startswith(prefix) for line in log.splitlines()) == 1,
                     f'missing or duplicate interaction {target} gate')
+            require(sum(line.startswith(f"CanvasE4 K1 {target} ") for line in log.splitlines()) == 1,
+                    f'missing or duplicate caption {target} gate')
     sys.exit(0)
 if source in ('ios', 'android'):
     peer, = others
@@ -511,6 +597,7 @@ if source in ('ios', 'android'):
     print(f'CanvasE2 K1 {source} frames=13 pixels={pixels} measures={work[0]} layouts={work[1]} '
           f'passed={count} failed=0 unknown=0 ms/record={median(elapsed)/count/1e6:.6f}')
     check_interaction(source, log)
+    check_shared(source,log)
     sys.exit(0)
 if source in ('bounds', 'moon-bounds'):
     boundaries('c11' if source == 'bounds' else 'moon', log)
@@ -538,11 +625,15 @@ for _ in range(5):
 check_interaction(source, log)
 if source == 'c11':
     e3('moon', memory)
+    shared_records('moon',memory)
+check_shared(source,log)
 tests = re.findall(r'^\[fluxionlab/basis\] test app/canvas_wbtest.mbt:\d+ \("([^"]+)"\) ok$', memory, re.M)
 require(sorted(tests) == ['CanvasE1 chart confirmation, synchronous routing and scroll',
                          'CanvasE1 malformed frames and stale input never reach the host',
                          'CanvasE2 independent chart and board pixels',
-                         'CanvasE3 multi-touch, removal and accessible adjustments'],
+                         'CanvasE3 multi-touch, removal and accessible adjustments',
+                         'CanvasE4 rejection, replacement and closure without another frame',
+                         'CanvasE4 shared paragraph and delayed retirement'],
         f'incomplete test discovery {tests}')
 print(f'CanvasE1 K1 {source} frames=11 packets=4 full=2 partial=2 failed=0 unknown=0')
 print(f'CanvasE1 K2 {source} callbacks=6 terminal=2 exits=1 failed=0 unknown=0')

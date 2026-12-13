@@ -50,8 +50,8 @@ if kind == 'articleTest' and sorted(expected) != [
 if kind == 'canvasTest' and sorted(expected) != [
         ('lab.fluxion.basis.ChartTest', 'board'), ('lab.fluxion.basis.ChartTest', 'gestures'),
         ('lab.fluxion.basis.ChartTest', 'interaction'), ('lab.fluxion.basis.ChartTest', 'journey'),
-        ('lab.fluxion.basis.ChartTest', 'surfaceLoss')]:
+        ('lab.fluxion.basis.ChartTest', 'sharedParagraph'), ('lab.fluxion.basis.ChartTest', 'surfaceLoss')]:
     sys.exit('missing or unknown ordinary chart test')
-minimum = {"canvasTest": 5, "test": 4, "androidTest": 6, "editorTest": 13, "articleTest": 4}
+minimum = {"canvasTest": 6, "test": 4, "androidTest": 6, "editorTest": 13, "articleTest": 4}
 if len(expected) < minimum[kind] or sorted(expected) != sorted(found):
     sys.exit(f'missing, duplicate or unknown Android tests, expected {expected}')

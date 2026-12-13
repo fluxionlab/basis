@@ -13,6 +13,9 @@ extern "C" fn metric(field : Int32) -> Double = "basis_metric"
 extern "C" fn retire(id : Int32) -> Unit = "basis_retire"
 
 ///|
+extern "C" fn canvas_hold(change : Int32) -> Unit = "basis_canvas_hold"
+
+///|
 #borrow(frame)
 extern "C" fn submit(frame : Bytes, length : Int32) -> Int32 = "basis_submit"
 
@@ -99,9 +102,12 @@ pub fn enqueue(instance : Int32, event : Bytes, length : Int32, deferred : Int32
 pub fn flush(instance : Int32) -> Int32 {
   guard instances.get(instance) is Some(app) else { return 0 }
   let measure = NativeMeasure::{ runs: app.title_runs(), failed: false, }
-  if app.flush(measure, bytes => {
-      !measure.failed && submit(bytes, bytes.length()) == 1
-    }, copied~) {
+  if app.flush(
+      measure,
+      bytes => !measure.failed && submit(bytes, bytes.length()) == 1,
+      copied~,
+      canvas_lease=canvas_hold,
+    ) {
     1
   } else {
     0
@@ -113,7 +119,10 @@ pub fn flush(instance : Int32) -> Int32 {
 pub fn dispose(instance : Int32) -> Int32 {
   guard instances.get(instance) is Some(app) else { return 0 }
   instances.remove(instance)
-  if app.dispose(NativeMeasure::{ runs: app.title_runs(), failed: false, }) {
+  if app.dispose(
+      NativeMeasure::{ runs: app.title_runs(), failed: false, },
+      canvas_lease=canvas_hold,
+    ) {
     1
   } else {
     0
@@ -136,9 +145,26 @@ pub fn resize(instance : Int32, width : Double, height : Double, scale : Double)
 
 ///|
 #export_name("basis_reconnect")
-pub fn reconnect(instance : Int32, generation : Int32, width : Double, height : Double, scale : Double) -> Int32 {
+pub fn reconnect(
+  instance : Int32,
+  generation : Int32,
+  width : Double,
+  height : Double,
+  scale : Double,
+) -> Int32 {
   guard instances.get(instance) is Some(app) else { return 0 }
-  if app.reconnect(NativeMeasure::{ runs: app.title_runs(), failed: false }, generation, width, height, scale) { 1 } else { 0 }
+  if app.reconnect(
+      NativeMeasure::{ runs: app.title_runs(), failed: false, },
+      generation,
+      width,
+      height,
+      scale,
+      canvas_lease=canvas_hold,
+    ) {
+    1
+  } else {
+    0
+  }
 }
 
 ///|

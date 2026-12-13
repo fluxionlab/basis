@@ -12,6 +12,7 @@
     XCUIElement *chart = [app descendantsMatchingType:XCUIElementTypeAny][@"P"];
     XCTAssertTrue([chart waitForExistenceWithTimeout:10]);
     XCTAssertEqualObjects(chart.value, @"80");
+    XCTAssertEqualObjects([app descendantsMatchingType:XCUIElementTypeAny][@"chartCaption"].label, @"甲");
     XCUIElement *q = [app descendantsMatchingType:XCUIElementTypeAny][@"Q"];
     XCTAssertTrue(q.exists);
     XCTAssertEqualObjects(chart.label, @"标记 P");

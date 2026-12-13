@@ -101,9 +101,9 @@ if sys.argv[2] == "article" and sorted(expected) != [
     ("WindowGestureTests", "testArticleEdge")]:
     sys.exit("Missing ordinary article test")
 if sys.argv[2] == "canvas" and sorted(expected) != [
-    ("ChartTests", "testBoardJourney"), ("ChartTests", "testChartJourney"), ("ChartTests", "testInteraction"), ("WindowGestureTests", "testChartGestures")]:
+    ("ChartTests", "testBoardJourney"), ("ChartTests", "testChartJourney"), ("ChartTests", "testInteraction"), ("ChartTests", "testSharedParagraph"), ("WindowGestureTests", "testChartGestures")]:
     sys.exit("Missing ordinary chart test")
-minimum = {"3":8, "article":3, "canvas":4}.get(sys.argv[2], 9)
+minimum = {"3":8, "article":3, "canvas":5}.get(sys.argv[2], 9)
 if len(expected) < minimum or sorted(cases) != sorted((cls + "/" + name, "Passed") for cls, name in expected):
     sys.exit(f"Missing or unknown XCTest cases. Compiled methods {expected}")' "$bundle" "$root"
         xcrun xcresulttool get log --type action --path "$result" | python3 -c '
@@ -113,7 +113,11 @@ def traces(value):
     if isinstance(value, dict):
         if "testName" in value:
             for line in value.get("emittedOutput","").splitlines():
-                if "ChartE3 " in line:
+                if "ChartE4 " in line:
+                    print(line[line.index("ChartE4 "):])
+                elif "ChartPool " in line:
+                    print(line[line.index("ChartPool "):])
+                elif "ChartE3 " in line:
                     print(line[line.index("ChartE3 "):])
                 elif "ChartE2 " in line:
                     print(line[line.index("ChartE2 "):])

@@ -17,7 +17,7 @@ _Static_assert(sizeof(jint) == 4 && sizeof(jchar) == 2 && sizeof(jdouble) == 8, 
 typedef struct {
     JNIEnv *env;
     jobject peer;
-    jmethodID measure, retire, apply, editors, feedback, canvas;
+    jmethodID measure, retire, apply, editors, feedback, canvas, hold;
     const EditorBatch *submitting;
 } Scope;
 
@@ -87,6 +87,12 @@ static void retire(void *context, int32_t id) {
     if (!(*env)->ExceptionCheck(env)) (*env)->CallVoidMethod(env, s->peer, s->retire, id);
 }
 
+static void canvas_hold(void *context, int32_t change) {
+    Scope *s = context;
+    JNIEnv *env = s->env;
+    if (!(*env)->ExceptionCheck(env)) (*env)->CallVoidMethod(env, s->peer, s->hold, change);
+}
+
 static void feedback(void *context) {
     Scope *s = context;
     JNIEnv *env = s->env;
@@ -124,7 +130,7 @@ static int apply_canvas(void *context, const CanvasBatch *b) {
     JNIEnv *env = s->env;
     // Fixed slots allow a board-only or a chart-only update without an
     // empty display list ever reaching the sibling's presentation code.
-    jdoubleArray frames[2] = {NULL, NULL};
+    jdoubleArray frames[2] = {NULL, NULL}, caption = NULL;
     jint counts[2] = {b->board_only ? -1 : 0, 0};
     jboolean ok = 0;
     for (int i = 0; i < b->count; ++i) {
@@ -133,9 +139,21 @@ static int apply_canvas(void *context, const CanvasBatch *b) {
         frames[slot] = canvas_frame(context, &b->items[i]);
         if (!frames[slot] || (*env)->ExceptionCheck(env)) goto cleanup;
     }
+    if (b->caption.tag) {
+        CanvasRect box = b->caption.frame;
+        const CanvasSurface *chart = b->count && b->items[0].tag == CANVAS_CHART ? &b->items[0] : NULL;
+        jdouble fields[] = {b->caption.tag, b->caption.paragraph, b->caption.label,
+            box.x, box.y, box.x+box.width, box.y+box.height,
+            chart ? chart->paragraph : 0, chart ? chart->ink.x : 0, chart ? chart->ink.y : 0};
+        caption = (*env)->NewDoubleArray(env, 10);
+        if (!caption) goto cleanup;
+        (*env)->SetDoubleArrayRegion(env, caption, 0, 10, fields);
+        if ((*env)->ExceptionCheck(env)) goto cleanup;
+    }
     ok = (*env)->CallBooleanMethod(env, s->peer, s->canvas,
-            CANVAS_CHART, counts[0], frames[0], CANVAS_BOARD, counts[1], frames[1]);
+            CANVAS_CHART, counts[0], frames[0], CANVAS_BOARD, counts[1], frames[1], caption);
 cleanup:
+    if (caption) (*env)->DeleteLocalRef(env, caption);
     for (int i = 0; i < 2; ++i)
         if (frames[i]) (*env)->DeleteLocalRef(env, frames[i]);
     return !(*env)->ExceptionCheck(env) && ok;
@@ -287,7 +305,8 @@ static jint attach(JNIEnv *env, jobject peer, jdouble width, jdouble height, jdo
     if (scope.retire) scope.apply = (*env)->GetMethodID(env, cls, "apply", "(III[DII)Z");
     if (scope.apply) scope.editors = (*env)->GetMethodID(env, cls, "applyEditors", "(Z[D[Ljava/lang/String;IIIIIIDLjava/lang/String;)Z");
     if (scope.editors) scope.feedback = (*env)->GetMethodID(env, cls, "feedback", "()V");
-    if (scope.feedback) scope.canvas = (*env)->GetMethodID(env, cls, "applyCanvas", "(II[DII[D)Z");
+    if (scope.feedback) scope.hold = (*env)->GetMethodID(env, cls, "canvasHold", "(I)V");
+    if (scope.hold) scope.canvas = (*env)->GetMethodID(env, cls, "applyCanvas", "(II[DII[D[D)Z");
     (*env)->DeleteLocalRef(env, cls);
     if (!scope.canvas) return 0;
     Session *s = calloc(1, sizeof *s);
@@ -296,7 +315,7 @@ static jint attach(JNIEnv *env, jobject peer, jdouble width, jdouble height, jdo
     s->owner = (*env)->NewWeakGlobalRef(env, peer);
     s->host = (BasisHost){.context=&s->scope, .measure=measure, .rich=measure_runs, .release=retire,
                           .apply=(BASIS_EDITOR || BASIS_CANVAS) ? NULL : apply,
-                          .apply_canvas=BASIS_CANVAS ? apply_canvas : NULL,
+                          .apply_canvas=BASIS_CANVAS ? apply_canvas : NULL, .canvas_hold=canvas_hold,
                           .apply_editors=BASIS_EDITOR ? apply_editors : NULL, .feedback=feedback};
     int ok = 0;
     if (s->owner && old) {

@@ -94,6 +94,10 @@ __attribute__((visibility("default")))
 - (UIEdgeInsets)editorSafeArea;
 - (CGFloat)editorKeyboardOverlap;
 @property(nonatomic, readonly) UIScrollView *chartPage;
+@property(nonatomic, readonly) BOOL wantsChartCaption;
+@property(nonatomic, readonly) Paragraph *canvasCandidate;
+@property(nonatomic, readonly) NSUInteger graphReads, graphDrops;
+- (int)captionInput:(CanvasInput)kind generation:(uint32_t)generation tag:(int)tag;
 @property(nonatomic, readonly) Chart *chart, *board;
 @property(nonatomic, readonly) UIStackView *boardTools;
 - (int)boardInput:(CanvasInput)kind generation:(uint32_t)generation pointer:(int)pointer x:(double)x y:(double)y;

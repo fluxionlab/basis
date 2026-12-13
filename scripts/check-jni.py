@@ -35,7 +35,7 @@ common = {'open', 'replace', 'viewport', 'buttonEvent', 'sessions', 'send', 'tic
 editor = {'editorViewport', 'snapshot', 'move', 'picture', 'fontScale', 'documentEvent',
           'scroll', 'offsetCurrent', 'nextWindow', 'fixture'}
 if exports != {prefix + name for name in common | editor | {'back', 'chartInput'}} or \
-        {name for name, _ in callbacks} != {'applyEditors', 'applyCanvas', 'feedback', 'measure', 'retire', 'apply'}:
+        {name for name, _ in callbacks} != {'applyEditors', 'applyCanvas', 'canvasHold', 'feedback', 'measure', 'retire', 'apply'}:
     sys.exit('unknown or missing JNI coverage')
 if len(sys.argv) == 1:
     print('\n'.join(prototypes))

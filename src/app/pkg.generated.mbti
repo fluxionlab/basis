@@ -37,13 +37,13 @@ pub struct App {
 }
 pub fn App::canvas_input(Self, Int32, Int32, Int32, Int32, Double, Double) -> Int32
 pub fn App::dismiss_toolbar(Self) -> Bool
-pub fn App::dispose(Self, &@text.TextMeasurer) -> Bool
+pub fn App::dispose(Self, &@text.TextMeasurer, canvas_lease? : (Int32) -> Unit) -> Bool
 pub fn App::editor_branch(Self, EditorItem?) -> Bool
 pub fn App::editor_snapshot(Self, Int32) -> (Int32, Int32, Editing)?
 pub fn App::editor_viewport(Self, Double, Double, Double, Double, Double, Double, Double, Double) -> Bool
 pub fn App::enqueue(Self, Bytes, from_submit? : Bool) -> Bool
-pub fn App::flush(Self, &@text.TextMeasurer, (Bytes) -> Bool, copied? : () -> Int32, structured? : Bool) -> Bool
-pub fn App::reconnect(Self, &@text.TextMeasurer, Int32, Double, Double, Double) -> Bool
+pub fn App::flush(Self, &@text.TextMeasurer, (Bytes) -> Bool, copied? : () -> Int32, structured? : Bool, canvas_lease? : (Int32) -> Unit) -> Bool
+pub fn App::reconnect(Self, &@text.TextMeasurer, Int32, Double, Double, Double, canvas_lease? : (Int32) -> Unit) -> Bool
 pub fn App::resize(Self, Double, Double, Double) -> Bool
 pub fn App::stat(Self, Int32) -> Int32
 pub fn App::title_runs(Self) -> Bytes

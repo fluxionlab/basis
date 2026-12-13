@@ -154,7 +154,10 @@ public final class CounterActivity extends Activity {
         // The tree, presentation and late readers have independent holds.
         final SparseArray<StaticLayout> resources = new SparseArray<>();
         final IdentityHashMap<StaticLayout, Integer> drawings = new IdentityHashMap<>();
-        int freed;
+        final SparseArray<StaticLayout> chartLines = new SparseArray<>();
+        StaticLayout canvasCandidate;
+        double[] canvasRecord;
+        int freed, graphReads, graphDrops, captionTag;
         private boolean flushing;
         final SparseArray<StaticLayout> pool = new SparseArray<>();
         FrameLayout column;
@@ -185,9 +188,16 @@ public final class CounterActivity extends Activity {
             scale = screen.getResources().getDisplayMetrics().density;
         }
 
+        boolean wantsChartCaption() { return true; }
+
         void start() {
             generation = open(screen.getWidth() / scale, screen.getHeight() / scale, scale);
             if (generation == 0) throw new IllegalStateException("Mount failed");
+            if (BuildConfig.ROOT == 5 && wantsChartCaption() &&
+                    chartInput(generation, Chart.CHART, 0, Chart.CAPTION, 0, 0) != 1) {
+                stop();
+                throw new IllegalStateException("Chart caption not available");
+            }
             if (insets != null) resize();
             flush();
         }
@@ -306,7 +316,7 @@ public final class CounterActivity extends Activity {
             if (label == null) return;
             label.paragraph = null;
             label.setContentDescription(null);
-            column.removeView(label);
+            ((FrameLayout)label.getParent()).removeView(label);
             label = null;
         }
 
@@ -382,7 +392,8 @@ public final class CounterActivity extends Activity {
             if (flushing) return;
             for (int i = resources.size() - 1; i >= 0; i--) {
                 StaticLayout layout = resources.valueAt(i);
-                if (pool.get(resources.keyAt(i)) == null && layout != title
+                if (pool.get(resources.keyAt(i)) == null && chartLines.get(resources.keyAt(i)) == null
+                        && layout != canvasCandidate && layout != title
                         && (label == null || layout != label.paragraph) && !drawings.containsKey(layout)) {
                     resources.removeAt(i);
                     freed++;
@@ -517,12 +528,64 @@ public final class CounterActivity extends Activity {
             return result;
         }
 
-        @Override boolean applyCanvas(int tag, int count, double[] frame,
+        @Override void canvasHold(int change) {
+            int id = Math.abs(change);
+            StaticLayout line = resources.get(id);
+            if (line == null || (change>0 ? pool.get(id)!=line || chartLines.get(id)!=null
+                                          : chartLines.get(id)!=line))
+                throw new IllegalStateException("Invalid chart hold");
+            if (change>0) {
+                chartLines.put(id,line);
+                graphReads++;
+            } else {
+                chartLines.remove(id);
+                graphDrops++;
+            }
+        }
+
+        @Override final boolean applyCanvas(int tag, int count, double[] frame,
+                    int boardTag, int boardCount, double[] sheet, double[] caption) {
+            if (caption != null) {
+                if (caption.length != 10) return false;
+                StaticLayout line = chartLines.get((int)caption[1]);
+                if (line == null || (caption[2]!=0 && pool.get((int)caption[2]) != line)
+                        || (caption[7]!=0 && (frame == null || caption[7]!=caption[1]))) return false;
+                canvasCandidate = line;
+                canvasRecord = caption;
+            }
+            try {
+                if (!applyCanvas(tag,count,frame,boardTag,boardCount,sheet)) return false;
+                if (caption == null || caption[2] == 0) {
+                    removeLabel();
+                    captionTag = 0;
+                } else {
+                    if (label == null) {
+                        label = new Label(screen.getContext());
+                        ((FrameLayout)chartPage.getChildAt(0)).addView(label);
+                    }
+                    captionTag = (int)caption[0];
+                    int[] edges = new int[4];
+                    for (int i=0; i<4; ++i) edges[i] = Bounds.extent(caption[3+i],scale);
+                    place(label,edges,0);
+                    if (label.paragraph != canvasCandidate) {
+                        label.paragraph = canvasCandidate;
+                        label.setContentDescription(canvasCandidate.getText());
+                        label.invalidate();
+                    }
+                }
+                return true;
+            } finally {
+                canvasCandidate = null;
+                canvasRecord = null;
+            }
+        }
+
+        boolean applyCanvas(int tag, int count, double[] frame,
                                       int boardTag, int boardCount, double[] sheet) {
             boolean boardOnly = count == -1;
             if (tag != Chart.CHART || boardTag != Chart.BOARD ||
                     (frame == null) != (count <= 0) || count < -1 || (sheet == null) != (boardCount == 0)
-                    || (frame == null && sheet == null && (!boardOnly || chart == null))
+                    || (frame == null && sheet == null && ((!boardOnly && canvasRecord == null) || chart == null))
                     || (chartPage == null && (sheet == null || (frame == null && !boardOnly)))
                     || (chartPage != null && chart == null && !boardOnly)) return false;
             Chart next = boardOnly ? null : chart == null ? new Chart(this, tag) : chart;
@@ -880,7 +943,8 @@ public final class CounterActivity extends Activity {
             if (column != null) screen.removeView(column);
             column = null;
             collect();
-            if (measured != retired || pool.size() != 0 || resources.size() != drawings.size())
+            if (measured != retired || pool.size() != 0 || graphReads != graphDrops || chartLines.size() != 0
+                    || canvasCandidate != null || canvasRecord != null || resources.size() != drawings.size())
                 throw new IllegalStateException("Unbalanced teardown");
         }
     }

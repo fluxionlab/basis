@@ -373,6 +373,8 @@ static void interaction(int run) {
     printf("CanvasE3 exit %d %d clean=1\n",run,s.step);
 }
 
+#include "canvas_caption_test.h"
+
 int main(int argc, char **argv) {
     if (argc == 2 && !strcmp(argv[1], "--bounds")) {
         boundaries();
@@ -414,5 +416,7 @@ int main(int argc, char **argv) {
     invalid(&s);
     board_journey();
     for (int run = 1; run <= 6; ++run) interaction(run);
+    shared_journey();
+    shared_boundaries();
     return 0;
 }

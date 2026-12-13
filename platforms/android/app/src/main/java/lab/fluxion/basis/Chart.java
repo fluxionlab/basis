@@ -23,6 +23,8 @@ import java.lang.ref.WeakReference;
 final class Chart extends FrameLayout {
     static final int CHART = 65538, BOARD = 65539, GREY = 5, LOST = 9, ADJUST = 10, ERASE = 11, REMOVE = 12;
 
+    static final int CAPTION = 13, REBIND = 14, DROP_LABEL = 15, SWITCH = 16;
+
     // These transparent native children carry only semantics. Their hit
     // regions and identities survive incremental bitmap updates. Touch stays
     // with Chart, including a drag that crosses an element boundary.
@@ -200,7 +202,7 @@ final class Chart extends FrameLayout {
     private final int generation, tag;
     private final SparseBooleanArray contacts = new SparseBooleanArray();
     Bitmap image;
-    int presentations, layouts, measures, lastFlags;
+    int presentations, layouts, measures, lastFlags, textDraws;
 
     Chart(CounterActivity.Host host, int tag) {
         super(host.screen.getContext());
@@ -251,6 +253,15 @@ final class Chart extends FrameLayout {
         for (int i = start; i < data.length; i += 5) {
             ink.setColor(Integer.rotateRight((int)(long)data[i+4], 8));
             c.drawRect(box(data, i, sx, sy), ink);
+        }
+        CounterActivity.Host host = owner.get();
+        if (tag == CHART && host.canvasRecord != null && host.canvasRecord[7] != 0) {
+            int save = c.save();
+            c.translate((float)(host.canvasRecord[8]*sx), (float)(host.canvasRecord[9]*sy));
+            c.scale((float)(sx/host.scale), (float)(sy/host.scale));
+            host.canvasCandidate.draw(c);
+            c.restoreToCount(save);
+            textDraws++;
         }
         FrameLayout.LayoutParams old = (FrameLayout.LayoutParams)getLayoutParams();
         if (old == null || w != old.width || h != old.height || left != old.leftMargin || top != old.topMargin) {

@@ -172,6 +172,15 @@ for trace in canvas.txt ../hosts/canvas/roundtrip.txt; do
     sed '/^CanvasE3 input 2 3 4 11 /s/ 5 1 1 / 1 1 1 /' "$trace" > incomplete.txt
     expect_failure 'canvas released remaining pointer' 1 'unexpected E3 input 2 3' \
         python3 scripts/check-canvas.py moon incomplete.txt
+    sed '/^CanvasE4 packet 1 /s/16,136,1,/16,136,2,/' "$trace" > incomplete.txt
+    expect_failure 'canvas wrong text identity' 1 'unexpected CanvasE4 packet 1' \
+        python3 scripts/check-canvas.py moon incomplete.txt
+    sed '/^CanvasE4 frame 3 /s/ 2 2 1 / 2 2 2 /' "$trace" > incomplete.txt
+    expect_failure 'canvas early release' 1 'unexpected CanvasE4 frame 3' \
+        python3 scripts/check-canvas.py moon incomplete.txt
+    sed '/^CanvasPool 1 /d' "$trace" > incomplete.txt
+    expect_failure 'canvas missing replacement' 1 'missing or extra E4 records' \
+        python3 scripts/check-canvas.py moon incomplete.txt
     sed '/^CanvasE3 frame 4 4 /d' "$trace" > incomplete.txt
     expect_failure 'canvas missing removal' 1 'missing or extra E3 records' \
         python3 scripts/check-canvas.py moon incomplete.txt
@@ -179,7 +188,7 @@ done
 expect_failure 'canvas missing native gate' 1 'missing or duplicate K1 native gate' \
     python3 scripts/check-canvas.py report canvas.txt
 cp platforms/shared/canvas.h canvas.original
-sed 's/CANVAS_REMOVE_CHART }/CANVAS_REMOVE_CHART, CANVAS_EXTRA }/' canvas.original > platforms/shared/canvas.h
+sed 's/CANVAS_SWITCH }/CANVAS_SWITCH, CANVAS_EXTRA }/' canvas.original > platforms/shared/canvas.h
 expect_failure 'canvas unknown input' 1 'unexpected native inputs' \
     python3 scripts/check-canvas.py moon canvas.txt
 mv canvas.original platforms/shared/canvas.h
@@ -218,6 +227,10 @@ for target in ios android; do
     expect_failure "canvas $target wrong traversal" 1 'wrong E3 focus order' "${judge[@]}"
     sed '/^ChartE3 input 6 4 111 /d' "$trace" > incomplete.txt
     expect_failure "canvas $target missing semantic delete" 1 'missing or extra E3 records' "${judge[@]}"
+    sed '/^ChartE4 frame 4 /s/ 2 2 2 2 2 / 2 2 2 2 1 /' "$trace" > incomplete.txt
+    expect_failure "canvas $target missing final release" 1 'unexpected CanvasE4 frame 4' "${judge[@]}"
+    sed '/^ChartPool 0 /d' "$trace" > incomplete.txt
+    expect_failure "canvas $target missing close after refusal" 1 'missing or extra E4 records' "${judge[@]}"
     sed '/^ChartE1 exit /d' "$trace" > incomplete.txt
     expect_failure "canvas $target missing exit" 1 'missing or extra platform records' "${judge[@]}"
 done
