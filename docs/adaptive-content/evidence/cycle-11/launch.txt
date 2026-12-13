@@ -1,0 +1,7 @@
+000000010000c65c T _basis_mount
+000000010000c770 T _moonbit_init
+-rw-r--r--@ 1 draco  staff  1785 Dec 13 07:47 /Users/draco/Work/fluxionlab/basis/main/_build/hosts/DerivedData/Build/Products/Release-iphonesimulator/Basis.app/Article.png
+lab.fluxion.basis: 34747
+Detected file type from extension: PNG
+Note: No display specified. Defaulting to display: C83383EC-9193-40C0-AAB5-419D30B6C443 (screenID: 1, name: LCD)
+Wrote screenshot to: /Users/draco/Work/fluxionlab/basis/main/docs/adaptive-content/evidence/cycle-11/article.png

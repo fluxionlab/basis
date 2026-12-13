@@ -1,0 +1,165 @@
+javac 17.0.21.1
+lab.fluxion.basis.ArticleTest article
+lab.fluxion.basis.BoundsTest sharedEdge
+lab.fluxion.basis.BoundsTest rejectEntireBatch
+lab.fluxion.basis.BoundsTest editorBatch
+lab.fluxion.basis.BoundsTest windowGeometry
+lab.fluxion.basis.EditorTest replay
+lab.fluxion.basis.EditorTest registration
+lab.fluxion.basis.EditorTest handover
+lab.fluxion.basis.EditorTest inputLimitAndSelection
+lab.fluxion.basis.EditorTest pendingAndInFlight
+lab.fluxion.basis.EditorTest composingConnectionSurvivesReorder
+lab.fluxion.basis.WindowTest adaptiveWindow
+lab.fluxion.basis.WindowTest articleTitle
+lab.fluxion.basis.WindowTest articleStagedRelease
+lab.fluxion.basis.WindowTest articleCoalescedClear
+lab.fluxion.basis.WindowTest articleSourceRecovery
+lab.fluxion.basis.WindowTest articleRejectedRemoval
+lab.fluxion.basis.WindowTest articleRaces
+lab.fluxion.basis.WindowTest articlePictures
+lab.fluxion.basis.WindowTest articleDraws
+lab.fluxion.basis.WindowTest systemFontScale
+lab.fluxion.basis.WindowTest documentToolbar
+lab.fluxion.basis.WindowTest windows
+lab.fluxion.basis.WindowTest publication
+lab.fluxion.basis.WindowTest pixelEdges
+lab.fluxion.basis.WindowTest newerScrollBeforeTraversal
+lab.fluxion.basis.WindowTest minimumSizeAcrossDensityChanges
+lab.fluxion.basis.WindowTest physicalDensity
+lab.fluxion.basis.WindowTest coast
+lab.fluxion.basis.CounterTest nativeButton
+lab.fluxion.basis.CounterTest rejectAndRetire
+lab.fluxion.basis.CounterTest recreate
+lab.fluxion.basis.CounterTest scheduledRecovery
+lab.fluxion.basis.CounterTest captionRecovery
+lab.fluxion.basis.CounterTest replayRecovery
+JUnit version 4.13.2
+....
+Time: 0.003
+
+OK (4 tests)
+
+javac 17.0.21.1
+field CounterActivity$Host$Decode.owner java.lang.ref.WeakReference
+field CounterActivity$Host$Decode.bytes byte[]
+field CounterActivity$Host$Decode.pixels android.graphics.Bitmap
+field CounterActivity$Host.screen android.widget.FrameLayout
+field CounterActivity$Host.insets android.view.WindowInsets
+field CounterActivity$Host.resources android.util.SparseArray
+field CounterActivity$Host.drawings java.util.IdentityHashMap
+field CounterActivity$Host.pool android.util.SparseArray
+field CounterActivity$Host.column android.widget.FrameLayout
+field CounterActivity$Host.editors EditorColumn
+field CounterActivity$Host.toolbar DocumentToolbar
+field CounterActivity$Host.illustration android.widget.ImageView
+field CounterActivity$Host.stagedImage android.graphics.Bitmap
+field CounterActivity$Host.shownImage android.graphics.Bitmap
+field CounterActivity$Host.button android.widget.Button
+field CounterActivity$Host.label CounterActivity$Label
+field CounterActivity$Host.title android.text.StaticLayout
+lambda CounterActivity$Host.observeInsets (Ljava/lang/ref/WeakReference;)Landroid/view/View$OnApplyWindowInsetsListener;
+listener CounterActivity$Host.setOnApplyWindowInsetsListener lambda in observeInsets
+lambda CounterActivity$Host.attach (Ljava/lang/ref/WeakReference;II)Landroid/view/View$OnClickListener;
+listener CounterActivity$Host.setOnClickListener lambda in attach
+lambda CounterActivity$Host.attach (Ljava/lang/ref/WeakReference;II)Landroid/view/View$OnTouchListener;
+listener CounterActivity$Host.setOnTouchListener lambda in attach
+listener CounterActivity$Host.setOnClickListener null in removeButton
+listener CounterActivity$Host.setOnTouchListener null in removeButton
+callback CounterActivity$Host.schedule postFrameCallback
+callback CounterActivity$Host.flush removeFrameCallback
+callback CounterActivity$Host.detach removeFrameCallback
+listener CounterActivity$Host.setOnApplyWindowInsetsListener null in detach
+field CounterActivity$Label.paragraph android.text.StaticLayout
+field CounterActivity.host CounterActivity$Host
+lambda CounterActivity.onCreate (Ljava/lang/ref/WeakReference;Ljava/lang/ref/WeakReference;)Landroid/view/View$OnLayoutChangeListener;
+listener CounterActivity.addOnLayoutChangeListener lambda in onCreate
+lambda CounterActivity.lambda$onCreate$1 (Ljava/lang/ref/WeakReference;Ljava/lang/ref/WeakReference;)Ljava/lang/Runnable;
+listener CounterActivity.post lambda in lambda$onCreate$1
+field DocumentToolbar$Input.owner java.lang.ref.WeakReference
+field DocumentToolbar$Title.paragraph android.text.StaticLayout
+field DocumentToolbar.title DocumentToolbar$Title
+field DocumentToolbar.preview DocumentToolbar$Preview
+field DocumentToolbar.indicator android.view.View
+field DocumentToolbar.input DocumentToolbar$Input
+listener DocumentToolbar.setOnClickListener input in <init>
+listener DocumentToolbar.setOnTouchListener input in <init>
+listener DocumentToolbar.setOnClickListener null in detach
+listener DocumentToolbar.setOnTouchListener null in detach
+field EditorColumn$Field$Connection.field java.lang.ref.WeakReference
+field EditorColumn$Field.connections java.util.Set
+field EditorColumn$Field.INACTIVE android.view.inputmethod.InputConnection
+field EditorColumn$Field.marks EditorColumn$Marks
+field EditorColumn$Field.last EditorColumn$Value
+callback EditorColumn$Field.bind setSpan
+callback EditorColumn$Field.detach removeSpan
+lambda EditorColumn$Field.<clinit> ()Ljava/lang/reflect/InvocationHandler;
+callback EditorColumn$Field.<clinit> newProxyInstance
+field EditorColumn$Marks.target java.lang.ref.WeakReference
+field EditorColumn$Value.text java.lang.String
+field EditorColumn.owner java.lang.ref.WeakReference
+field EditorColumn.fields android.util.SparseArray
+field EditorColumn.dirty java.util.LinkedHashSet
+Android ownership classes=[Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=35 captures=11 violations=0
+field CounterActivity$Host$Decode.owner java.lang.ref.WeakReference
+field CounterActivity$Host$Decode.bytes byte[]
+field CounterActivity$Host$Decode.pixels android.graphics.Bitmap
+field CounterActivity$Host.screen android.widget.FrameLayout
+field CounterActivity$Host.insets android.view.WindowInsets
+field CounterActivity$Host.resources android.util.SparseArray
+field CounterActivity$Host.drawings java.util.IdentityHashMap
+field CounterActivity$Host.pool android.util.SparseArray
+field CounterActivity$Host.column android.widget.FrameLayout
+field CounterActivity$Host.editors EditorColumn
+field CounterActivity$Host.toolbar DocumentToolbar
+field CounterActivity$Host.illustration android.widget.ImageView
+field CounterActivity$Host.stagedImage android.graphics.Bitmap
+field CounterActivity$Host.shownImage android.graphics.Bitmap
+field CounterActivity$Host.button android.widget.Button
+field CounterActivity$Host.label CounterActivity$Label
+field CounterActivity$Host.title android.text.StaticLayout
+lambda CounterActivity$Host.observeInsets (Ljava/lang/ref/WeakReference;)Landroid/view/View$OnApplyWindowInsetsListener;
+listener CounterActivity$Host.setOnApplyWindowInsetsListener lambda in observeInsets
+lambda CounterActivity$Host.attach (Ljava/lang/ref/WeakReference;II)Landroid/view/View$OnClickListener;
+listener CounterActivity$Host.setOnClickListener lambda in attach
+lambda CounterActivity$Host.attach (Ljava/lang/ref/WeakReference;II)Landroid/view/View$OnTouchListener;
+listener CounterActivity$Host.setOnTouchListener lambda in attach
+listener CounterActivity$Host.setOnClickListener null in removeButton
+listener CounterActivity$Host.setOnTouchListener null in removeButton
+callback CounterActivity$Host.schedule postFrameCallback
+callback CounterActivity$Host.flush removeFrameCallback
+callback CounterActivity$Host.detach removeFrameCallback
+listener CounterActivity$Host.setOnApplyWindowInsetsListener null in detach
+field CounterActivity$Label.paragraph android.text.StaticLayout
+field CounterActivity.host CounterActivity$Host
+lambda CounterActivity.onCreate (Ljava/lang/ref/WeakReference;Ljava/lang/ref/WeakReference;)Landroid/view/View$OnLayoutChangeListener;
+listener CounterActivity.addOnLayoutChangeListener lambda in onCreate
+lambda CounterActivity.lambda$onCreate$1 (Ljava/lang/ref/WeakReference;Ljava/lang/ref/WeakReference;)Ljava/lang/Runnable;
+listener CounterActivity.post lambda in lambda$onCreate$1
+field DocumentToolbar$Input.owner java.lang.ref.WeakReference
+field DocumentToolbar$Title.paragraph android.text.StaticLayout
+field DocumentToolbar.title DocumentToolbar$Title
+field DocumentToolbar.preview DocumentToolbar$Preview
+field DocumentToolbar.indicator android.view.View
+field DocumentToolbar.input DocumentToolbar$Input
+listener DocumentToolbar.setOnClickListener input in <init>
+listener DocumentToolbar.setOnTouchListener input in <init>
+listener DocumentToolbar.setOnClickListener null in detach
+listener DocumentToolbar.setOnTouchListener null in detach
+field EditorColumn$Field$Connection.field java.lang.ref.WeakReference
+field EditorColumn$Field.connections java.util.Set
+field EditorColumn$Field.INACTIVE android.view.inputmethod.InputConnection
+field EditorColumn$Field.marks EditorColumn$Marks
+field EditorColumn$Field.last EditorColumn$Value
+callback EditorColumn$Field.bind setSpan
+callback EditorColumn$Field.detach removeSpan
+lambda EditorColumn$Field.<clinit> ()Ljava/lang/reflect/InvocationHandler;
+callback EditorColumn$Field.<clinit> newProxyInstance
+field EditorColumn$Marks.target java.lang.ref.WeakReference
+field EditorColumn$Value.text java.lang.String
+field EditorColumn.owner java.lang.ref.WeakReference
+field EditorColumn.fields android.util.SparseArray
+field EditorColumn.dirty java.util.LinkedHashSet
+Android ownership classes=[Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=35 captures=11 violations=0
+JNI: 19 Java methods, 4 callbacks
+JNI ordinary root rounds=32 fixture=0 snapshots=32 actions=32 deliveries=32 sessions=0

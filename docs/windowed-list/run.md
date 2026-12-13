@@ -1,6 +1,6 @@
 # 运行窗口化编辑列表
 
-[万人列表示例](../../src/app/windowed.mbt)显示 Row 1 到 Row 10000。上下滚动并松手应继续滑行。编辑第 2 行，保持焦点滚到它离屏，再返回检查文字和光标。换到另一行，远离并再次返回，原来的编辑值仍应跟随业务 key。现阶段宿主沿用整屏视口，首行和系统状态栏可能重叠。安全区和键盘避让由队列 Q-05 跟进。
+[万人列表示例](../../src/app/windowed.mbt)显示 Row 1 到 Row 10000。上下滚动并松手应继续滑行。编辑第 2 行，保持焦点滚到它离屏，再返回检查文字和光标。换到另一行，远离并再次返回，原来的编辑值仍应跟随业务 key。编辑宿主已接入[安全区与键盘避让](../adaptive-content/run.md)。首行应在系统栏下方，弹出键盘后焦点行应可见。
 
 ## 选择业务根
 
@@ -65,7 +65,7 @@ git diff --exit-code
 
 | 作业 | 命令 | 检查内容 |
 | --- | --- | --- |
-| Linux 或本机基础门禁 | `bash scripts/ci.sh` | 三后端按发现清单执行，检查接口、C11 四个根、真实归档、JNI 声明与符号、失败传播、上游干净。macOS 还自动运行 iOS |
+| Linux 或本机基础门禁 | `bash scripts/ci.sh` | 三后端按发现清单执行，检查接口、C11 五个根、真实归档、JNI 声明与符号、失败传播、上游干净。macOS 还自动运行 iOS |
 | macOS | `BASIS_IOS=required bash scripts/ci.sh` | 设备链接、模拟器 XCTest 及普通样例构建。检查实际 UITextField、UIScrollView、焦点、组合、bounds.origin、复用、惯性与回收 |
 | Android | `BASIS_ANDROID=required bash scripts/ci.sh` | API 35 x86_64 模拟器，两个 ABI 的动态库，普通样例 APK，JUnit 与设备测试，实际 EditText、ScrollView、输入连接、精确测量、布局请求与遍历。测试作业中的 editor 覆盖小表和窗口 |
 
