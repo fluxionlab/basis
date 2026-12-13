@@ -1,0 +1,15 @@
+JNI: 20 Java methods, 5 callbacks
+JNI article step=0 mask=62 page=0 tx=0 progress=0.0 feedback=0
+JNI article step=1 mask=32 page=0 tx=0 progress=0.0 feedback=0
+JNI article step=2 mask=32 page=0 tx=0 progress=0.0 feedback=0
+JNI article step=3 mask=32 page=0 tx=0 progress=0.0 feedback=0
+JNI article step=4 mask=160 page=1 tx=0 progress=0.0 feedback=0
+JNI article step=5 mask=128 page=1 tx=1 progress=0.0 feedback=0
+JNI article step=6 mask=128 page=1 tx=1 progress=0.5 feedback=0
+JNI article step=7 mask=128 page=1 tx=0 progress=0.0 feedback=0
+JNI article step=8 mask=0 page=1 tx=0 progress=0.0 feedback=0
+JNI article step=9 mask=128 page=1 tx=2 progress=0.0 feedback=0
+JNI article step=10 mask=128 page=1 tx=2 progress=0.5 feedback=0
+JNI article step=11 mask=128 page=0 tx=0 progress=0.0 feedback=1
+JNI article step=12 mask=0 page=0 tx=0 progress=0.0 feedback=1
+JNI article released sessions=0 retired=2 feedback=1

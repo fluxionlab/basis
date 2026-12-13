@@ -1,0 +1,8 @@
+Disable feedback callback in isolated production JNI bridge (exit 1)
+JNI article step=9 mask=128 page=1 tx=2 progress=0.0 feedback=0
+JNI article step=10 mask=128 page=1 tx=2 progress=0.5 feedback=0
+Exception in thread "main" java.lang.AssertionError
+	at lab.fluxion.basis.Probe.run(Probe.java:53)
+	at lab.fluxion.basis.Probe.main(Probe.java:59)
+            assert pulses == (i >= 11 ? 1 : 0);
+Restored callback, ordinary desktop JVM probe matched jni-smoke.txt (exit 0)
