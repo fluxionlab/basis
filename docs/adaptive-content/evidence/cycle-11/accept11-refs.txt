@@ -1,0 +1,30 @@
+mut offset : Double src/app/editor_window.mbt:69:7
+  src/app/editor.mbt 340 window.offset = offset
+  src/app/editor.mbt 930 (app.base == 0 || rescale || window.reported != window.offset) {
+  src/app/editor.mbt 931 commands.push(Window(app.sequence, window.offset))
+  src/app/editor_window.mbt 104 offset: 0,
+  src/app/editor_window.mbt 253 let within = editor_pixels(self.offset, previous) -
+  src/app/editor_window.mbt 279 self.offset = match anchor {
+  src/app/editor_window.mbt 403 self.offset = self.offset.min((extent - height).max(0.0))
+  src/app/editor_window.mbt 403 self.offset = self.offset.min((extent - height).max(0.0))
+  src/app/editor_window.mbt 404 let top = editor_pixels(self.offset, scale)
+  src/app/editor_window.mbt 576 let offset = editor_pixels(window.offset, app.scale)
+  src/app/editor_window.mbt 578 window.offset = offset.max(bottom - height).min(top) / app.scale
+mut viewport : Double src/app/editor_window.mbt:65:7
+  src/app/editor.mbt 393 window.viewport = -1
+  src/app/editor.mbt 472 window.viewport != self.available ||
+  src/app/editor_window.mbt 100 viewport: 0,
+  src/app/editor_window.mbt 428 self.viewport = viewport
+  src/app/editor_window.mbt 568 if window.viewport != self.available ||
+fn EditorList::slide( src/app/editor_window.mbt:555:16
+  src/app/editor.mbt 492 self.slide(app, window, snapshots)
+  src/app/editor.mbt 578 guard self.slide(app, window, snapshots) else { return false }
+fn EditorWindow::select( src/app/editor_window.mbt:394:18
+  src/app/editor_window.mbt 584 guard window.select(self.available, app.scale, retained) is Some(items) else {
+fn EditorWindow::index_items( src/app/editor_window.mbt:148:18
+  src/app/editor.mbt 490 window.index_items(None, app.scale, scroll)
+  src/app/editor.mbt 569 guard window.index_items(Some(items), app.scale, scroll) else {
+fn Picture::extra( src/app/picture.mbt:84:13
+  src/app/editor_window.mbt 211 self.picture.extra(key, scale)
+  src/app/editor_window.mbt 453 @layout.px(item.height - self.picture.extra(key, self.scale)),
+  src/app/editor_window.mbt 500 @layout.px(self.picture.extra(1, self.scale)),

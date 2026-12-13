@@ -157,3 +157,11 @@
 - 2026-12-13 07:43:55 CST 派发 M-03 S7 工作者，gpt-6.3-astra High，跨层、时序或所有权。用量无，活动 <1 分钟，待结论。
 
 - 2026-12-13 08:02 CST c11 工作者 M-03 S7，gpt-6.3-astra High，912f40b。M-03 待审，提请终验 R-06 与完整交付。① 本机命中，[普通应用](evidence/cycle-11/article.png)直接打开图文，原生输入、按压、环境与后台解码通过。② 命中，[五路对账](evidence/cycle-11/audit.txt)覆盖 15 个事件和 6 个命令，179 项故障均被拒，补验签名、分派、测试发现与历史交错见[运行记录](evidence/cycle-11/run.md)。③ 本机命中，[完整 G](evidence/cycle-11/gates.txt)退出 0，零警告，三端各 89 项、XCTest 28、1、9、9 项，五路 K1–3 各 142 条。Android 设备、双端真机和远程作业按[手册](run.md)交 Q-10。无方法偏离或要求取舍，用量无，新增付费 0，活动约 18 分钟。下一步建议独立终验，预计 11 分钟，预期普通入口和五根独立报告齐全、G 与 K1–3 通过、平台分级清楚。
+
+- 2026-12-13 08:02:20 CST 主 agent gpt-6.3-astra High，S7 工作者检查点 912f40b 与提案已核，交独立验收。用量无，活动 <1 分钟。
+
+- 2026-12-13 08:02:20 CST 派发 c11 验收者，gpt-6.3-astra High，跨层、时序或所有权。用量无，活动 <1 分钟，待结论。
+
+- 2026-12-13 08:13 CST c11 验收者，gpt-6.3-astra High。**不接受** M-03 S7，进度 2/3，R-06 开放。① 未命中，普通根能启动编辑，插图后到时 [UIKit 第二行被裁 30 点，系统停靠输入视图下首行被裁 26 点](evidence/cycle-11/accept11-ios.txt)，[三后端各 504 组](evidence/cycle-11/accept11-matrix.txt)裁切 168 组，含完全不可见 40 组。[普通 C11](evidence/cycle-11/accept11-focus.txt)及[桌面 JNI](evidence/cycle-11/accept11-jni.txt)复现。② 既定覆盖命中，15 事件和 6 命令正反对账，历史缺陷及附加变异见[补验](evidence/cycle-11/accept11-extra.txt)。③ 79e7a07 干净克隆[完整 G](evidence/cycle-11/accept11.txt)零警告退出 0，三端各 89 项，XCTest 28、1、9、9 项，五路 A1–6 各 142 条，179 项故障均拒绝。新增交错阻塞完整终验。远程固定提交、Android 设备、双端真机留 Q-10。无方法偏离或要求取舍。工作者约 18 分钟，验收约 11 分钟，用量无，新增付费 0。下一步 S7 续修，预期四组反例通过、主动滚动和锚点等无退化、完整门禁与移交齐全，预计工作 25 分钟，独立验收 10 分钟。
+
+  缺陷 | Q-05 目标 1、要求 1 和 4、K1 | 状态模型缺维度·src/app | 复合行以整行约束焦点，图像回填后未维持焦点框可见 | AC-C11-01 逃逸 B，新增阻塞 | 79e7a07、evidence/cycle-11/accept11-ios.txt、accept11-matrix.txt、accept11-refs.txt

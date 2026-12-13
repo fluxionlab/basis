@@ -1,0 +1,111 @@
+Version and setup as in accept11-env.txt. See cycle-11/run.md for commands.
+bash docs/adaptive-content/evidence/cycle-7/accept7-probe.sh
+[fluxionlab/basis] test app/accept7_wbtest.mbt:2 ("C7 geometry confirmation and edit") ok
+[fluxionlab/basis] test app/accept7_wbtest.mbt:77 ("C7 invalid source and accepted image") ok
+probe exit 0
+[fluxionlab/basis] test app/accept7_wbtest.mbt:2 ("C7 geometry confirmation and edit") ok
+[fluxionlab/basis] test app/accept7_wbtest.mbt:77 ("C7 invalid source and accepted image") ok
+probe exit 0
+[fluxionlab/basis] test app/accept7_wbtest.mbt:2 ("C7 geometry confirmation and edit") ok
+[fluxionlab/basis] test app/accept7_wbtest.mbt:77 ("C7 invalid source and accepted image") ok
+probe exit 0
+bash docs/adaptive-content/evidence/cycle-9/accept9-probe.sh
+total=176 valid-rollbacks=16 wrong-image=0 stuck-pending=0 old-placeholder-only=0
+total=176 valid-rollbacks=16 wrong-image=0 stuck-pending=0 old-placeholder-only=0
+total=176 valid-rollbacks=16 wrong-image=0 stuck-pending=0 old-placeholder-only=0
+bash docs/adaptive-content/evidence/cycle-10/accept10-mix.sh
+refused eviction then removal, remount or close: 72 passed
+refused eviction then removal, remount or close: 72 passed
+refused eviction then removal, remount or close: 72 passed
+ignore replacement tag: exit 2
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:1386 ("Rejected removal gates picture input by the surviving binding") failed: src/app/adaptive_wbtest.mbt:1458:11-1458:57@fluxionlab/basis FAILED: `false` is not true
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:1386 ("Rejected removal gates picture input by the surviving binding") ok
+bash docs/adaptive-content/evidence/cycle-11/java.sh
+javac 17.0.21.1
+OK (4 tests)
+javac 17.0.21.1
+Android ownership classes=[Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=35 captures=11 violations=0
+Android ownership classes=[Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=35 captures=11 violations=0
+JNI: 19 Java methods, 4 callbacks
+JNI ordinary root rounds=32 fixture=0 snapshots=32 actions=32 deliveries=32 sessions=0
+reports.py, abi.py and check-order.py from cycle-11/run.md
+Synthetic XML articleTest 1 correct exit 0
+Synthetic XML articleTest 1 missing exit 1
+Synthetic XML articleTest 1 duplicate exit 1
+Synthetic XML articleTest 1 unknown exit 1
+Synthetic XML articleTest 1 skipped exit 1
+Synthetic XML articleTest 1 failure exit 1
+Synthetic XML articleTest 1 wrongBytecode exit 1
+Synthetic XML test 4 correct exit 0
+Synthetic XML test 4 missing exit 1
+Synthetic XML test 4 duplicate exit 1
+Synthetic XML test 4 unknown exit 1
+Synthetic XML test 4 skipped exit 1
+Synthetic XML test 4 failure exit 1
+Synthetic XML test 4 wrongBytecode exit 1
+Synthetic XML editorTest 24 correct exit 0
+Synthetic XML editorTest 24 missing exit 1
+Synthetic XML editorTest 24 duplicate exit 1
+Synthetic XML editorTest 24 unknown exit 1
+Synthetic XML editorTest 24 skipped exit 1
+Synthetic XML editorTest 24 failure exit 1
+Synthetic XML editorTest 24 wrongBytecode exit 1
+Synthetic XML androidTest 6 correct exit 0
+Synthetic XML androidTest 6 missing exit 1
+Synthetic XML androidTest 6 duplicate exit 1
+Synthetic XML androidTest 6 unknown exit 1
+Synthetic XML androidTest 6 skipped exit 1
+Synthetic XML androidTest 6 failure exit 1
+Synthetic XML androidTest 6 wrongBytecode exit 1
+basis_copied exit 1
+basis_dispose exit 1
+basis_editor_resize exit 1
+basis_enqueue exit 1
+basis_flush exit 1
+basis_metric exit 1
+basis_mount exit 1
+basis_reconnect exit 1
+basis_resize exit 1
+basis_retire exit 1
+basis_rich_shape exit 1
+basis_shape exit 1
+basis_stat exit 1
+basis_submit exit 1
+restored exit 0
+javac -h ['open', 'replace', 'viewport', 'editorViewport', 'buttonEvent', 'snapshot', 'move', 'picture', 'fontScale', 'documentEvent', 'scroll', 'offsetCurrent', 'nextWindow', 'fixture', 'sessions', 'send', 'tick', 'stat', 'close']
+javap ['applyEditors', 'measure', 'retire', 'apply']
+absent platforms/android/bridge.c:252:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+absent 19/19 C prototype, 4/4 callback, 1/1 symbol conflicts, all exit 1
+explicit platforms/android/bridge.c:252:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+explicit 19/19 C prototype, 4/4 callback, 1/1 symbol conflicts, all exit 1
+explicit restored JNI Android ownership violation: DocumentToolbar$Preview.this$0 DocumentToolbar
+required-no-sdk platforms/android/bridge.c:252:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+required-no-sdk 19/19 C prototype, 4/4 callback, 1/1 symbol conflicts, all exit 1
+required-no-sdk restored JNI scripts/check-android-owners.sh: line 6: ANDROID_HOME: Android SDK required
+auto platforms/android/bridge.c:252:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+auto 19/19 C prototype, 4/4 callback, 1/1 symbol conflicts, all exit 1
+auto restored JNI Android ownership violation: DocumentToolbar$Preview.this$0 DocumentToolbar
+dispatch.py and cycle-9/qualify.py on clean clone CI output
+remove Standalone article rows=32 image=288x96 edits=1 actions=1 clean=1 exit 1
+repeat Standalone article rows=32 image=288x96 edits=1 actions=1 clean=1 exit 1
+wrong Standalone article rows=32 image=288x96 edits=1 actions=1 clean=1 exit 1
+remove XCTest discovered [('ArticleTests/testArticle', 'Passed')] exit 1
+repeat XCTest discovered [('ArticleTests/testArticle', 'Passed')] exit 1
+wrong XCTest discovered [('ArticleTests/testArticle', 'Passed')] exit 1
+remove articleTest compiled: [('lab.fluxion.basis.ArticleTest', 'article')] exit 1
+repeat articleTest compiled: [('lab.fluxion.basis.ArticleTest', 'article')] exit 1
+wrong articleTest compiled: [('lab.fluxion.basis.ArticleTest', 'article')] exit 1
+remove articleTest discovered: [('lab.fluxion.basis.ArticleTest', 'article')] exit 1
+repeat articleTest discovered: [('lab.fluxion.basis.ArticleTest', 'article')] exit 1
+wrong articleTest discovered: [('lab.fluxion.basis.ArticleTest', 'article')] exit 1
+Restored C11, XCTest, simulated Android report. Dispatch check exit 0.
+native single faults rejected 2695 {'incomplete A6': 150, 'wrong A6 frame': 2405, 'unknown A6 record': 65, 'wrong A6 host work': 65, 'wrong A6 exit': 10}
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+js single faults rejected 2695 {'incomplete A6': 150, 'wrong A6 frame': 2405, 'unknown A6 record': 65, 'wrong A6 host work': 65, 'wrong A6 exit': 10}
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+wasm-gc single faults rejected 2695 {'incomplete A6': 150, 'wrong A6 frame': 2405, 'unknown A6 record': 65, 'wrong A6 host work': 65, 'wrong A6 exit': 10}
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+c11 single faults rejected 2695 {'incomplete A6': 150, 'wrong A6 frame': 2405, 'unknown A6 record': 65, 'wrong A6 host work': 65, 'wrong A6 exit': 10}
+K3 A6 c11 passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+ios single faults rejected 2695 {'incomplete A6': 150, 'wrong A6 frame': 2405, 'unknown A6 record': 65, 'wrong A6 native work': 65, 'wrong A6 exit': 10}
+K3 A6 ios passed=75 failed=0 unknown=0 cases=1..10 steps=0..74

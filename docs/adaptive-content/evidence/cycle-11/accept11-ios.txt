@@ -1,0 +1,16 @@
+xcodebuild exit 65
+Test Case '-[ArticleTests testArticle]' started.
+Test Case '-[ArticleTests testArticle]' passed (1.436 seconds).
+Test Case '-[FocusTests testDelivery]' started.
+2026-12-13 08:06:25.479086+0800 Basis[58065:75167516] AC11 late=0 focus=1 edit=行2·5好 picture=96.0 view=48.0..210.0 offset=30.0 field=162.0..210.0
+2026-12-13 08:06:25.568796+0800 Basis[58065:75167516] AC11 late=1 focus=1 edit=行2·5好 picture=96.0 view=48.0..210.0 offset=0.0 field=192.0..240.0
+/Users/draco/Work/fluxionlab/basis/main/_build/accept11/_build/a5-ios.wBeLTO/platforms/ios/EditorTests.m:75: error: -[FocusTests testDelivery] : ((clipped) equal to (0)) failed: ("1") is not equal to ("0") - focused editor must remain fully visible
+Test Case '-[FocusTests testDelivery]' failed (0.227 seconds).
+Test Case '-[FocusTests testDocked]' started.
+2026-12-13 08:06:28.232755+0800 Basis[58065:75167516] AC11 system focus=1 guide=166.0 view=48.0..166.0 offset=26.0 field=118.0..166.0 exposed=1
+Test Case '-[FocusTests testDocked]' passed (2.613 seconds).
+Test Case '-[FocusTests testSystemDelivery]' started.
+2026-12-13 08:06:30.872828+0800 Basis[58065:75167516] AC11 before delivery guide=166.0 offset=0.0 image=40.0 field=40.0..88.0
+2026-12-13 08:06:31.874286+0800 Basis[58065:75167516] AC11 after delivery focus=1 guide=166.0 view=48.0..166.0 offset=0.0 field=144.0..192.0 exposed=1
+/Users/draco/Work/fluxionlab/basis/main/_build/accept11/_build/a5-ios.wBeLTO/platforms/ios/EditorTests.m:160: error: -[FocusTests testSystemDelivery] : ((visible) is true) failed - focused editor must remain fully visible with a docked keyboard
+Test Case '-[FocusTests testSystemDelivery]' failed (3.644 seconds).
