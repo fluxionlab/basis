@@ -134,6 +134,9 @@ final class Chart extends View {
 
     private boolean route(CounterActivity.Host host, MotionEvent event, int i, int kind) {
         int pointer = event.getPointerId(i);
+        // Down opens a new stream. Every other action needs a live contact.
+        boolean active = contacts.get(pointer);
+        if (kind == 1 ? active : !active) return false;
         lastFlags = host.chartInput(generation, tag, pointer, kind,
                 event.getX(i)*256.0/getWidth(), event.getY(i)*160.0/getHeight());
         if (lastFlags < 0) return false;
@@ -146,7 +149,9 @@ final class Chart extends View {
 
     @Override public boolean onTouchEvent(MotionEvent event) {
         CounterActivity.Host host = owner.get();
-        if (host == null || host.generation != generation || image == null) return false;
+        // An attached view keeps its confirmed geometry and contacts while
+        // a discarded bitmap awaits a full paint. Detach clears the owner.
+        if (host == null || host.generation != generation) return false;
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
             case MotionEvent.ACTION_POINTER_DOWN:
@@ -157,9 +162,10 @@ final class Chart extends View {
             case MotionEvent.ACTION_MOVE:
             case MotionEvent.ACTION_CANCEL:
                 boolean cancel = event.getActionMasked() == MotionEvent.ACTION_CANCEL;
+                boolean handled = false;
                 for (int i = 0; i < event.getPointerCount(); ++i)
-                    if (contacts.get(event.getPointerId(i))) route(host, event, i, cancel ? 4 : 2);
-                return true;
+                    handled |= route(host, event, i, cancel ? 4 : 2);
+                return handled;
             default:
                 return false;
         }

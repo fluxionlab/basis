@@ -188,6 +188,10 @@ for target in ios android; do
         continue
     fi
     judge=(python3 scripts/check-canvas.py "$target" incomplete.txt ../hosts/canvas/roundtrip.txt)
+    if [[ $target == android ]]; then
+        sed '/^ChartLoss 1 3 56 /d' "$trace" > incomplete.txt
+        expect_failure 'canvas android missing loss terminal' 1 'wrong loss callbacks' "${judge[@]}"
+    fi
     sed "s/$test_name/otherTest/g" "$trace" > incomplete.txt
     expect_failure "canvas $target missing gesture test" 1 "unknown $target chart tests" "${judge[@]}"
     sed '/^ChartE1 input 8 7 4 /s/ 0$/ 1/' "$trace" > incomplete.txt

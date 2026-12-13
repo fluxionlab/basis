@@ -270,8 +270,11 @@ def discovered(source, log):
                     ('WindowGestureTests/testChartGestures', 'Passed')]
         prefixes = ['XCTest discovered ']
     else:
-        expected = [('lab.fluxion.basis.ChartTest', method) for method in ('board', 'gestures', 'journey')]
+        expected = [('lab.fluxion.basis.ChartTest', method) for method in ('board', 'gestures', 'journey', 'surfaceLoss')]
         prefixes = ['canvasTest compiled: ', 'canvasTest discovered: ']
+        loss = [row for row in log.splitlines() if row.startswith('ChartLoss')]
+        require(loss == [f'ChartLoss {phase} {end} {x} 2 7' for phase in range(3)
+                         for end in (1, 3) for x in (56, 140)], f'wrong loss callbacks {loss}')
     for prefix in prefixes:
         actual = [case for line in log.splitlines() if line.startswith(prefix)
                   for case in literal_eval(line[len(prefix):])]

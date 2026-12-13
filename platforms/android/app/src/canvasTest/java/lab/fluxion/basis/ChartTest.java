@@ -263,6 +263,66 @@ public final class ChartTest {
         shown.recycle();
     }
 
+    @Test public void surfaceLoss() {
+        try (ActivityScenario<CounterActivity> app = ActivityScenario.launch(CounterActivity.class)) {
+            ready(app);
+            app.onActivity(a -> {
+                FrameLayout screen = new FrameLayout(a);
+                FrameLayout base = a.host.screen;
+                base.addView(screen);
+                screen.layout(0, 0, base.getWidth(), base.getHeight());
+                Replay h = new Replay(screen);
+                int before = h.sessions();
+                h.start();
+                assertEquals(1, h.boardAction(6));
+                assertTrue(h.flush());
+                h.layout();
+                Chart board = h.board;
+                Chart.Page page = h.chartPage;
+                page.scrollTo(0, board.getTop());
+                for (int phase = 0; phase < 3; ++phase) {
+                    for (int end : new int[]{MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL}) {
+                        for (int x : new int[]{56, 140}) {
+                            int calls = h.stat(h.generation, 17);
+                            touch(h, board, MotionEvent.ACTION_DOWN, 7, x, 64);
+                            assertEquals(x == 56 ? 7 : 0, board.lastFlags);
+                            assertEquals(1, board.contacts());
+                            assertEquals(1, h.stat(h.generation, 18));
+                            assertEquals(x == 56 ? 1 : 0, h.stat(h.generation, 19));
+                            assertEquals(x == 56, page.protectedStream);
+                            if (phase != 0) {
+                                assertEquals(1, h.boardAction(Chart.LOST));
+                                assertNull(board.image);
+                                if (phase == 2) assertTrue(h.flush());
+                            }
+                            assertEquals(phase == 1, board.image == null);
+                            touch(h, board, end, 7, x, 64);
+                            // Observe the terminal callback before another tick or Down.
+                            int delta = h.stat(h.generation, 17) - calls;
+                            assertEquals(2, delta);
+                            assertEquals(x == 56 ? 1 : 0, board.lastFlags);
+                            assertEquals(0, board.contacts());
+                            assertEquals(0, h.stat(h.generation, 18));
+                            assertEquals(0, h.stat(h.generation, 19));
+                            assertFalse(page.protectedStream);
+                            assertTrue(h.flush());
+                            assertNotNull(board.image);
+                            touch(h, board, MotionEvent.ACTION_DOWN, 7, 56, 64);
+                            assertEquals(7, board.lastFlags);
+                            Log.i("Basis", "ChartLoss "+phase+" "+end+" "+x+" "+delta+" "+board.lastFlags);
+                            touch(h, board, MotionEvent.ACTION_UP, 7, 56, 64);
+                            assertEquals(0, board.contacts());
+                            assertFalse(page.protectedStream);
+                        }
+                    }
+                }
+                h.stop();
+                assertEquals(before, h.sessions());
+                base.removeView(screen);
+            });
+        }
+    }
+
     @Test public void board() {
         try (ActivityScenario<CounterActivity> app = ActivityScenario.launch(CounterActivity.class)) {
             ready(app);
