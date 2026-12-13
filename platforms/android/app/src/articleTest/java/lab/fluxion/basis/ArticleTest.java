@@ -96,9 +96,16 @@ public final class ArticleTest {
                 assertTrue(y + drawer.back.getBottom() <= h.column.getBottom());
                 float x = drawer.back.getX() + drawer.back.getWidth() * 0.5f;
                 float closeY = y + drawer.back.getY() + drawer.back.getHeight() * 0.5f;
+                // Pressed state can be delayed. Observe delivery without consuming it.
+                boolean[] hit = {false};
+                drawer.back.setOnTouchListener((view, event) -> {
+                    if (event.getActionMasked() == MotionEvent.ACTION_DOWN) hit[0] = true;
+                    return false;
+                });
                 NavigationTest.touch(h.screen, MotionEvent.ACTION_DOWN, x, closeY);
-                assertTrue(drawer.back.isPressed());
                 NavigationTest.touch(h.screen, MotionEvent.ACTION_CANCEL, x, closeY);
+                drawer.back.setOnTouchListener(null);
+                assertTrue(hit[0]);
                 assertTrue(field.isFocused());
                 float mid = drawer.getWidth() * 0.5f;
                 float from = y + (float) (40 * h.scale);
