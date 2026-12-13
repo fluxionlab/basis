@@ -1,0 +1,428 @@
+c4 验收在本仓 _build 的独立 git clone --local 中按 README.md 复跑段串行执行。指向原仓三上游绝对路径和 _build/android-source-check 的 JDK/API 35 类库，其余生成物、下载和临时目录从空开始。CI 执行一次。以下为独立日志摘录。
+Python 3.15.2
+javac 17.0.21.1
+Mon Dec 14 05:51:33 CST 2026
+8bfa0d09d51b78a9f8cfb9d33b019da686bef126
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+v26.13.0
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Target: arm64-apple-darwin27.2.0
+Xcode 27.2
+Build version 27B52
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+gradle unavailable
+adb unavailable
+ndk-build unavailable
+sdkmanager unavailable
+Mon Dec 14 05:54:36 CST 2026
+ABI exports=10 callbacks=7 failed=0 unknown=0
+Ordinary editor rows=3 edited=66 version=1 clean=1
+fd3a8dd325358550f4cab43fb6ac9199c00bdb22
+Verified script counter 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 80437
+Stopped script counter 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 80437
+Initial=lab.fluxion.basis alternate=invalid.example.q09-2f282aa9-8249-487b-bafc-57b5539c0f26
+Verified scheme counter 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-2f282aa9-8249-487b-bafc-57b5539c0f26 80681
+Stopped scheme counter 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-2f282aa9-8249-487b-bafc-57b5539c0f26 80681
+Launch mismatch: script windowed installed=invalid.example.q09-2f282aa9-8249-487b-bafc-57b5539c0f26 launched=lab.fluxion.basis
+Removed invalid.example.q09-2f282aa9-8249-487b-bafc-57b5539c0f26 retained lab.fluxion.basis
+Mon Dec 14 05:55:32 CST 2026
+8bfa0d09d51b78a9f8cfb9d33b019da686bef126
+Verified script counter 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 81629
+Stopped script counter 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 81629
+Initial=lab.fluxion.basis alternate=invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d
+Verified scheme counter 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d 81851
+Stopped scheme counter 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d 81851
+Verified script windowed 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d 82247
+Stopped script windowed 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d 82247
+First ordinary install without existing invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d
+Removed invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d retained lab.fluxion.basis
+Mon Dec 14 05:59:23 CST 2026
+be75d50a080ed0599f6cddb51d0ddbbdf7ffb4dc
+Standalone failed docs/interactive-navigation/evidence/cycle-6/run.md:63 lab.fluxion.basis.SystemBackTest javac exit=1
+Standalone failed docs/interactive-navigation/run.md:96 lab.fluxion.basis.NavigationTest#overlayGeometry javac exit=1
+Standalone failed docs/interactive-navigation/run.md:96 lab.fluxion.basis.NavigationTest#overlayGeometry javac exit=1
+Standalone failed docs/interactive-navigation/evidence/cycle-6/run.md:63 lab.fluxion.basis.SystemBackTest javac exit=1
+Verified script windowed 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 85851
+Stopped script windowed 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 85851
+Scheme mismatch: windowed expected windowed_roundtrip.c _applyEditors, got ['_apply']
+interface fluxionlab/basis 1 public declarations
+interface fluxionlab/basis/app 64 public declarations
+interface fluxionlab/basis/button_native 9 public declarations
+compiled fluxionlab/basis/app native local imports []
+compiled fluxionlab/basis/button_native native local imports ['fluxionlab/basis/app']
+compiled fluxionlab/basis native local imports []
+rejected fluxionlab/basis/button_native js exit 255
+compiled fluxionlab/basis js local imports []
+compiled fluxionlab/basis/app js local imports []
+rejected fluxionlab/basis/button_native wasm-gc exit 255
+compiled fluxionlab/basis wasm-gc local imports []
+compiled fluxionlab/basis/app wasm-gc local imports []
+Package targets passed=9 failed=0 unknown=0
+Mon Dec 14 06:00:06 CST 2026
+Mon Dec 14 06:16:40 CST 2026
+README ['native', 'js', 'wasm-gc'] ['readme: workspace baseline', 'readme: press and close three business roots'] suite totals ['121', '121', '121']
+installed editor lab.fluxion.basis script 77261 scheme 77486 callback _applyEditors
+installed article lab.fluxion.basis script 77880 scheme 78005 callback _applyEditors
+installed windowed lab.fluxion.basis script 78406 scheme 78511 callback _applyEditors
+installed counter lab.fluxion.basis script 78858 scheme 78965 callback _apply
+installed pairs lab.fluxion.basis script 79327 scheme 79429 callback _apply
+installed canvas lab.fluxion.basis script 79780 scheme 79871 callback _applyCanvas
+moon {'A1': 12, 'A2': 19, 'A3': 8, 'A4': 11, 'A5': 17, 'A6': 75} x 3
+moon {'N1': 43, 'N2': 36, 'N3': 60, 'N4': 156} x 3
+Coverage roots=6 XCTest=57 failed=0 unknown=0
+README ['native', 'js', 'wasm-gc'] ['readme: workspace baseline', 'readme: press and close three business roots'] suite totals ['121', '121', '121']
+installed editor invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d script 82871 scheme 82977 callback _applyEditors
+installed article invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d script 83356 scheme 83456 callback _applyEditors
+installed windowed invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d script 83840 scheme 83931 callback _applyEditors
+installed counter invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d script 84172 scheme 84274 callback _apply
+installed pairs invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d script 84635 scheme 84740 callback _apply
+installed canvas invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d script 85092 scheme 85184 callback _applyCanvas
+moon {'A1': 12, 'A2': 19, 'A3': 8, 'A4': 11, 'A5': 17, 'A6': 75} x 3
+moon {'N1': 43, 'N2': 36, 'N3': 60, 'N4': 156} x 3
+Coverage roots=6 XCTest=57 failed=0 unknown=0
+Objective-C samples compiled against Counter.h and simulator SDK
+Java samples compiled with Android host and API 35
+by_fives: 20,20,25,35 builds=1 commits=3 measured=3 retired=3 clean=1
+Rejected exit=1 Unknown root: invalid
+Rejected exit=1 Unknown root: invalid
+Rejected exit=1 Unknown root: invalid
+Rejected exit=1 Only editor supports the optional replay argument
+Rejected exit=1 Expected --install SAMPLE
+Rejected exit=1 Missing generated C: _build/missing.c
+Rejected exit=1 ordinary archive mismatch: missing=Counter(), extra=Counter({'basis_editor_fixture': 1})
+Rejected exit=1 unexpected replay fixture in ordinary archive
+Rejected exit=1 Missing README version or business example: ['readme: workspace baseline']
+Rejected exit=2 [fluxionlab/basis] test README.mbt.md:34 ("readme: press and close three business roots") failed: src/README.mbt.md:48:5-48:39@fluxionlab/basis FAILED: `Some("12") != Some("11")`
+Rejected exit=1 Guide mismatch: dead link README.mbt.md src/app/absent.mbti
+Rejected exit=1 Guide mismatch: bash scripts/test-ios.sh --install replay
+Rejected exit=1 Guide mismatch: bash scripts/test-ios.sh --install editor replay
+Rejected exit=1 Guide mismatch: misrouted iOS guide docs/adaptive-content/run.md bash scripts/test-ios.sh --install canvas
+Rejected exit=1 Guide mismatch: docs/native-button-app/run.md Gradle 8.8 vs 8.9
+Rejected exit=1 Report mismatch: docs/keyed-editor/run.md XCTest 8/8 vs {'editor': 31, 'article': 3, 'counter': 9, 'pairs': 9, 'canvas': 5}
+Rejected exit=1 Report mismatch: ordinary install pairs
+Rejected exit=1 Report mismatch: scheme rebuild windowed
+Rejected exit=1 Report mismatch: launch identity editor
+Rejected exit=1 Report mismatch: launch identity editor
+Rejected exit=1 Report mismatch: launch identity editor
+Rejected exit=1 Report mismatch: launch identity editor
+Rejected exit=1 Guide mismatch: missing test inputs before docs/interactive-navigation/run.md:96 lab.fluxion.basis.NavigationTest#overlayGeometry
+Rejected exit=1 Guide mismatch: test reference docs/interactive-navigation/run.md:96 ['NavigationTest#overlayGeometry'] vs lab.fluxion.basis.NavigationTest#navigation
+Rejected exit=1 ValueError: unknown Android filter lab.fluxion.basis.EditorTest#oneTimeCode in articleTest
+Coverage roots=6 XCTest=57 failed=0 unknown=0
+mixed cases=405 clipped=0 refusals=351
+mixed cases=405 clipped=0 refusals=351
+mixed cases=405 clipped=0 refusals=351
+Exit=0 Mon Dec 14 06:16:59 CST 2026
+命令与证据映射
+Android configuration article 4 articleTest androidTest
+Android configuration canvas 5 canvasTest androidTest
+Android configuration counter 1 androidTest androidTest
+Android configuration editor 3 editorTest androidTest
+Android configuration pairs 2 androidTest androidTest
+Android configuration windowed 3 editorTest androidTest
+Versions {'Android Gradle Plugin': '8.7.3', 'Gradle': '8.9', 'JDK': '17', 'SDK': '35', 'Build Tools': '35.0.0', 'NDK': '27.2.12479018', 'CMake': '3.22.1', 'moonc': '1.0.0-rc2+ca74ebe6d', 'Node': '22'}
+  signing route docs/keyed-editor/run.md ['editor'] via ../native-button-app/run.md#ios platforms/ios/Basis.xcodeproj
+  signing route docs/windowed-list/run.md ['windowed'] via ../native-button-app/run.md#ios-真机签名 platforms/ios/Basis.xcodeproj
+Ordinary install routes 14 [(PosixPath('docs/adaptive-content/run.md'), 'article', 'android'), (PosixPath('docs/adaptive-content/run.md'), 'article', 'ios'), (PosixPath('docs/embedded-canvas/run.md'), 'canvas', 'android'), (PosixPath('docs/embedded-canvas/run.md'), 'canvas', 'ios'), (PosixPath('docs/interactive-navigation/run.md'), 'article', 'android'), (PosixPath('docs/interactive-navigation/run.md'), 'article', 'ios'), (PosixPath('docs/keyed-editor/run.md'), 'editor', 'android'), (PosixPath('docs/keyed-editor/run.md'), 'editor', 'ios'), (PosixPath('docs/native-button-app/run.md'), 'counter', 'android'), (PosixPath('docs/native-button-app/run.md'), 'counter', 'ios'), (PosixPath('docs/native-button-app/run.md'), 'pairs', 'android'), (PosixPath('docs/native-button-app/run.md'), 'pairs', 'ios'), (PosixPath('docs/windowed-list/run.md'), 'windowed', 'android'), (PosixPath('docs/windowed-list/run.md'), 'windowed', 'ios')]
+Discovered articleTest 4 lab.fluxion.basis.NavigationTest#overlayGeometry
+Discovered articleTest 4 lab.fluxion.basis.SystemBackTest#ordinaryBack
+Discovered androidTest 6 lab.fluxion.basis.CounterTest#nativeButton lab.fluxion.basis.CounterTest#rejectAndRetire lab.fluxion.basis.CounterTest#recreate lab.fluxion.basis.CounterTest#scheduledRecovery lab.fluxion.basis.CounterTest#captionRecovery lab.fluxion.basis.CounterTest#replayRecovery
+Discovered articleTest 4 lab.fluxion.basis.ArticleTest#article lab.fluxion.basis.NavigationTest#overlayGeometry lab.fluxion.basis.NavigationTest#navigation lab.fluxion.basis.SystemBackTest#ordinaryBack
+Discovered canvasTest 6 lab.fluxion.basis.ChartTest#gestures lab.fluxion.basis.ChartTest#sharedParagraph lab.fluxion.basis.ChartTest#journey lab.fluxion.basis.ChartTest#interaction lab.fluxion.basis.ChartTest#surfaceLoss lab.fluxion.basis.ChartTest#board
+Discovered editorTest 27 lab.fluxion.basis.EditorTest#oneTimeCode lab.fluxion.basis.EditorTest#replay lab.fluxion.basis.EditorTest#registration lab.fluxion.basis.EditorTest#handover lab.fluxion.basis.EditorTest#inputLimitAndSelection lab.fluxion.basis.EditorTest#pendingAndInFlight lab.fluxion.basis.EditorTest#composingConnectionSurvivesReorder lab.fluxion.basis.PasskeyTest#login lab.fluxion.basis.WindowTest#adaptiveWindow lab.fluxion.basis.WindowTest#articleTitle lab.fluxion.basis.WindowTest#articleStagedRelease lab.fluxion.basis.WindowTest#articleCoalescedClear lab.fluxion.basis.WindowTest#articleSourceRecovery lab.fluxion.basis.WindowTest#articleFocus lab.fluxion.basis.WindowTest#articleRejectedRemoval lab.fluxion.basis.WindowTest#articleRaces lab.fluxion.basis.WindowTest#articlePictures lab.fluxion.basis.WindowTest#articleDraws lab.fluxion.basis.WindowTest#systemFontScale lab.fluxion.basis.WindowTest#documentToolbar lab.fluxion.basis.WindowTest#windows lab.fluxion.basis.WindowTest#publication lab.fluxion.basis.WindowTest#pixelEdges lab.fluxion.basis.WindowTest#newerScrollBeforeTraversal lab.fluxion.basis.WindowTest#minimumSizeAcrossDensityChanges lab.fluxion.basis.WindowTest#physicalDensity lab.fluxion.basis.WindowTest#coast
+Standalone device paths=2
+Link targets Counter({'local': 131, 'https': 19, 'heading': 16}) code blocks Counter({'bash': 29, 'json': 3, 'objc': 2, 'java': 2, 'mbt check': 1, 'xml': 1})
+All nodes Counter({'text': 1185, 'code': 388, 'table_cell': 224, 'paragraph': 206, 'link': 166, 'heading': 77, 'item': 68, 'table_row': 67, 'code_block': 38, 'strong': 25, 'list': 19, 'table': 18, 'table_header': 18, 'document': 10})
+Guide structure passed=10 failed=0 unknown=0
+_build/install.log
+moon test --target native ./src -v
+[fluxionlab/basis] test README.mbt.md:21 ("readme: workspace baseline") ok
+[fluxionlab/basis] test README.mbt.md:34 ("readme: press and close three business roots") ok
+Total tests: 9, passed: 9, failed: 0.
+moon test --target js ./src -v
+[fluxionlab/basis] test README.mbt.md:21 ("readme: workspace baseline") ok
+[fluxionlab/basis] test README.mbt.md:34 ("readme: press and close three business roots") ok
+Total tests: 9, passed: 9, failed: 0.
+moon test --target wasm-gc ./src -v
+[fluxionlab/basis] test README.mbt.md:21 ("readme: workspace baseline") ok
+[fluxionlab/basis] test README.mbt.md:34 ("readme: press and close three business roots") ok
+Total tests: 9, passed: 9, failed: 0.
+bash scripts/test-ios.sh --install editor
+editor ordinary archive: moonbit_init=1 fixture=0 symbols=18
+Verified script editor 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 77261
+Stopped script editor 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 77261
+Scheme Basis editor iphoneos _applyEditors image=False
+Scheme Basis editor iphonesimulator _applyEditors image=False
+Scheme launch editor lab.fluxion.basis: 77486
+Verified scheme editor 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 77486
+Stopped scheme editor 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 77486
+bash scripts/test-ios.sh --install article
+article ordinary archive: moonbit_init=1 fixture=0 symbols=18
+Verified script article 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 77880
+Stopped script article 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 77880
+Scheme Basis article iphoneos _applyEditors image=True
+Scheme Basis article iphonesimulator _applyEditors image=True
+Scheme launch article lab.fluxion.basis: 78005
+Verified scheme article 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 78005
+Stopped scheme article 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 78005
+bash scripts/test-ios.sh --install windowed
+windowed ordinary archive: moonbit_init=1 fixture=0 symbols=18
+Verified script windowed 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 78406
+Stopped script windowed 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 78406
+Scheme Basis windowed iphoneos _applyEditors image=False
+Scheme Basis windowed iphonesimulator _applyEditors image=False
+Scheme launch windowed lab.fluxion.basis: 78511
+Verified scheme windowed 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 78511
+Stopped scheme windowed 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 78511
+bash scripts/test-ios.sh --install counter
+counter ordinary archive: moonbit_init=1 fixture=0 symbols=18
+Verified script counter 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 78858
+Stopped script counter 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 78858
+Scheme Basis counter iphoneos _apply image=False
+Scheme Basis counter iphonesimulator _apply image=False
+Scheme launch counter lab.fluxion.basis: 78965
+Verified scheme counter 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 78965
+Stopped scheme counter 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 78965
+bash scripts/test-ios.sh --install pairs
+pairs ordinary archive: moonbit_init=1 fixture=0 symbols=18
+Verified script pairs 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 79327
+Stopped script pairs 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 79327
+Scheme Basis pairs iphoneos _apply image=False
+Scheme Basis pairs iphonesimulator _apply image=False
+Scheme launch pairs lab.fluxion.basis: 79429
+Verified scheme pairs 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 79429
+Stopped scheme pairs 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 79429
+bash scripts/test-ios.sh --install canvas
+canvas ordinary archive: moonbit_init=1 fixture=0 symbols=18
+Verified script canvas 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 79780
+Stopped script canvas 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 79780
+Scheme Basis canvas iphoneos _applyCanvas image=False
+Scheme Basis canvas iphonesimulator _applyCanvas image=False
+Scheme launch canvas lab.fluxion.basis: 79871
+Verified scheme canvas 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 79871
+Stopped scheme canvas 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 79871
+exit=0
+_build/identity/install.log
+moon test --target native ./src -v
+[fluxionlab/basis] test README.mbt.md:21 ("readme: workspace baseline") ok
+[fluxionlab/basis] test README.mbt.md:34 ("readme: press and close three business roots") ok
+Total tests: 9, passed: 9, failed: 0.
+moon test --target js ./src -v
+[fluxionlab/basis] test README.mbt.md:21 ("readme: workspace baseline") ok
+[fluxionlab/basis] test README.mbt.md:34 ("readme: press and close three business roots") ok
+Total tests: 9, passed: 9, failed: 0.
+moon test --target wasm-gc ./src -v
+[fluxionlab/basis] test README.mbt.md:21 ("readme: workspace baseline") ok
+[fluxionlab/basis] test README.mbt.md:34 ("readme: press and close three business roots") ok
+Total tests: 9, passed: 9, failed: 0.
+bash scripts/test-ios.sh --install editor
+editor ordinary archive: moonbit_init=1 fixture=0 symbols=18
+Verified script editor 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d 82871
+Stopped script editor 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d 82871
+Scheme Basis editor iphoneos _applyEditors image=False
+Scheme Basis editor iphonesimulator _applyEditors image=False
+Scheme launch editor invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d: 82977
+Verified scheme editor 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d 82977
+Stopped scheme editor 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d 82977
+bash scripts/test-ios.sh --install article
+article ordinary archive: moonbit_init=1 fixture=0 symbols=18
+Verified script article 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d 83356
+Stopped script article 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d 83356
+Scheme Basis article iphoneos _applyEditors image=True
+Scheme Basis article iphonesimulator _applyEditors image=True
+Scheme launch article invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d: 83456
+Verified scheme article 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d 83456
+Stopped scheme article 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d 83456
+bash scripts/test-ios.sh --install windowed
+windowed ordinary archive: moonbit_init=1 fixture=0 symbols=18
+Verified script windowed 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d 83840
+Stopped script windowed 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d 83840
+Scheme Basis windowed iphoneos _applyEditors image=False
+Scheme Basis windowed iphonesimulator _applyEditors image=False
+Scheme launch windowed invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d: 83931
+Verified scheme windowed 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d 83931
+Stopped scheme windowed 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d 83931
+bash scripts/test-ios.sh --install counter
+counter ordinary archive: moonbit_init=1 fixture=0 symbols=18
+Verified script counter 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d 84172
+Stopped script counter 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d 84172
+Scheme Basis counter iphoneos _apply image=False
+Scheme Basis counter iphonesimulator _apply image=False
+Scheme launch counter invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d: 84274
+Verified scheme counter 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d 84274
+Stopped scheme counter 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d 84274
+bash scripts/test-ios.sh --install pairs
+pairs ordinary archive: moonbit_init=1 fixture=0 symbols=18
+Verified script pairs 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d 84635
+Stopped script pairs 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d 84635
+Scheme Basis pairs iphoneos _apply image=False
+Scheme Basis pairs iphonesimulator _apply image=False
+Scheme launch pairs invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d: 84740
+Verified scheme pairs 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d 84740
+Stopped scheme pairs 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d 84740
+bash scripts/test-ios.sh --install canvas
+canvas ordinary archive: moonbit_init=1 fixture=0 symbols=18
+Verified script canvas 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d 85092
+Stopped script canvas 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d 85092
+Scheme Basis canvas iphoneos _applyCanvas image=False
+Scheme Basis canvas iphonesimulator _applyCanvas image=False
+Scheme launch canvas invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d: 85184
+Verified scheme canvas 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d 85184
+Stopped scheme canvas 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.q09-38d8a5c3-7a57-432e-b81a-569ac08a6e1d 85184
+exit=0
+首屏按脚本与 scheme 分别核对，以上两组各 12 张。editor 为 A、空行、C，article 为 A中文🙂、预览、插图和编辑行，windowed 为 Row 1 至 Row 16，counter 与 pairs 分别为 0 与 10，canvas 为两个蓝色标记、甲、四个按钮与空白板。另核对切换前后 0、0、Row 1 起。
+独立变体，两个按钮根均使用 _apply。将两个标识分别设成 invalid.example.c4-<随机 UUID>.<根名>.$(PRODUCT_NAME:rfc1034identifier)，依次执行 --install counter、--install pairs。用各自 Info.plist、simctl get_app_container、cmp 与 ps 对照实际程序。保留首个进程，将第二次启动回执的 PID 单独替换为前一个活跃 PID，交给 launch.py，再用原回执验收，终止 pairs 后仍须能找到原 counter 进程。
+Installing ordinary counter on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+_apply
+invalid.example.c4-0bac6038-53b5-4244-bd91-32cfe59379db.counter.Basis: 5110 installed and running
+Installing ordinary pairs on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+_apply
+invalid.example.c4-0bac6038-53b5-4244-bd91-32cfe59379db.pairs.Basis: 5470 installed and running
+Launch mismatch: script pairs pid=5110 not running installed executable
+Verified script pairs 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.c4-0bac6038-53b5-4244-bd91-32cfe59379db.pairs.Basis 5470
+Stopped script pairs 72082763-F9D0-4597-9569-6E702C6D3097 invalid.example.c4-0bac6038-53b5-4244-bd91-32cfe59379db.pairs.Basis 5470
+Retained original PID 5110
+Removed invalid.example.c4-0bac6038-53b5-4244-bd91-32cfe59379db.counter.Basis
+Removed invalid.example.c4-0bac6038-53b5-4244-bd91-32cfe59379db.pairs.Basis
+统一门禁 BASIS_IOS=required bash scripts/ci.sh 06:00:06 至 06:16:40 退出 0
+MoonBit discovery passed=121 failed=0 unknown=0
+MoonBit discovery passed=121 failed=0 unknown=0
+MoonBit discovery passed=121 failed=0 unknown=0
+JNI: 21 Java methods, 7 callbacks
+editor replay archive: moonbit_init=1 fixture=1 symbols=19
+JNI: 21 Java methods, 7 callbacks
+JNI: 21 Java methods, 7 callbacks
+ABI exports=11 callbacks=7 failed=0 unknown=0
+K1 A1 c11 passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 c11 passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 c11 passed=8 failed=0 unknown=0 steps=0..6,close extra=1
+K2 A4 c11 passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 c11 passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 c11 passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+Passed XCTest passed 31 of 31
+Passkey paths=25 passed=86 failed=0 unknown=0
+One-time code ios F=9 exits=1 W=8 failed=0 unknown=0
+K1 A1 ios passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 ios passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 ios passed=8 failed=0 unknown=0 steps=0..6,close extra=10
+K2 A4 ios passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 ios passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 ios passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+article ordinary archive: moonbit_init=1 fixture=0 symbols=18
+ABI exports=10 callbacks=7 failed=0 unknown=0
+K1/K2 N1 c11 passed=43 failed=0 unknown=0 ms/record=2.171
+K1/K2 N2 c11 passed=36 failed=0 unknown=0 ms/record=2.171
+K1/K2 N3 c11 passed=60 failed=0 unknown=0 ms/record=2.171
+K1/K2 N4 c11 passed=156 failed=0 unknown=0 ms/record=2.171
+Passed XCTest passed 3 of 3
+K1/K2 N1 ios passed=28 failed=0 unknown=0 ms/record=2.272
+K1/K2 N2 ios passed=36 failed=0 unknown=0 ms/record=2.272
+K1/K2 N3 ios passed=60 failed=0 unknown=0 ms/record=2.272
+K1/K2 N4 ios passed=156 failed=0 unknown=0 ms/record=2.272
+windowed ordinary archive: moonbit_init=1 fixture=0 symbols=18
+ABI exports=10 callbacks=7 failed=0 unknown=0
+Standalone windowed rows=10000 first=1,9998,1 peak=4 edits=1 clean=1
+counter ordinary archive: moonbit_init=1 fixture=0 symbols=18
+ABI exports=10 callbacks=7 failed=0 unknown=0
+C11 root=1 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1
+Passed XCTest passed 9 of 9
+Basis trace root=1 step=0 text=0 measures=1 layouts=1 draws=1 stats=1,0,1,1,1,0,4,3,3,176,1,7,2,3,3,0,0
+Basis trace root=1 step=1 text=0 measures=1 layouts=1 draws=1 stats=1,0,1,1,1,0,4,3,3,176,1,7,2,3,3,0,0
+Basis trace root=1 step=2 text=1 measures=2 layouts=2 draws=2 stats=1,1,2,1,2,1,7,4,4,256,2,7,2,3,3,0,0
+Basis trace root=1 step=3 text=1 measures=2 layouts=2 draws=2 stats=1,1,2,1,2,1,7,4,4,256,2,7,2,3,3,0,0
+Basis trace root=1 step=4 text=1 measures=2 layouts=2 draws=3 stats=1,2,2,2,2,1,7,4,5,336,3,7,2,3,3,0,0
+Basis trace root=1 step=5 text=3 measures=3 layouts=3 draws=4 stats=1,4,3,2,3,2,10,5,6,416,4,7,2,3,3,0,0
+Platform recovery root=1 passed=39 failed=0 unknown=0
+Platform FR03 root=1 passed=4 failed=0 unknown=0
+pairs ordinary archive: moonbit_init=1 fixture=0 symbols=18
+ABI exports=10 callbacks=7 failed=0 unknown=0
+C11 root=2 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1
+Passed XCTest passed 9 of 9
+Basis trace root=2 step=0 text=10 measures=1 layouts=1 draws=1 stats=1,0,1,1,1,0,4,3,3,176,1,7,2,3,3,0,0
+Basis trace root=2 step=1 text=10 measures=1 layouts=1 draws=1 stats=1,0,1,1,1,0,4,3,3,176,1,7,2,3,3,0,0
+Basis trace root=2 step=2 text=12 measures=2 layouts=2 draws=2 stats=1,1,2,1,2,1,7,4,4,256,2,7,2,3,3,0,0
+Basis trace root=2 step=3 text=12 measures=2 layouts=2 draws=2 stats=1,1,2,1,2,1,7,4,4,256,2,7,2,3,3,0,0
+Basis trace root=2 step=4 text=12 measures=2 layouts=2 draws=3 stats=1,2,2,2,2,1,7,4,5,336,3,7,2,3,3,0,0
+Basis trace root=2 step=5 text=16 measures=3 layouts=3 draws=4 stats=1,4,3,2,3,2,10,5,6,416,4,7,2,3,3,0,0
+Platform recovery root=2 passed=39 failed=0 unknown=0
+Platform FR03 root=2 passed=4 failed=0 unknown=0
+canvas ordinary archive: moonbit_init=1 fixture=0 symbols=18
+JNI: 21 Java methods, 7 callbacks
+ABI exports=10 callbacks=7 failed=0 unknown=0
+CanvasE3 K2 c11 frames=32 callbacks=38 exits=6 pixels=2539520 passed=94 failed=0 unknown=0 ms/record=0.003974
+CanvasE4 K1 c11 frames=22 pools=2 recovery=1 closeWithCapture=3 callbacks=13 pixels=3194880 passed=57 failed=0 unknown=0 ms/record=0.004882
+CanvasE1 K1 c11 frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 c11 callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE2 K1 c11 frames=13 pixels=2785280 packets=12 passed=40 failed=0 unknown=0 ms/record=0.003856
+Passed XCTest passed 5 of 5
+CanvasE1 K1 ios frames=11 pixels=4055040 measures=0 layouts=3 failed=0 unknown=0
+CanvasE1 K2 ios callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE2 K1 ios frames=13 pixels=25067520 measures=0 layouts=2 passed=28 failed=0 unknown=0 ms/record=0.010118
+CanvasE3 K2 ios frames=32 callbacks=38 exits=6 pixels=22855680 passed=76 failed=0 unknown=0 ms/record=0.005495
+CanvasE4 K1 ios frames=22 pools=2 recovery=1 closeWithCapture=3 callbacks=13 pixels=28753920 passed=42 failed=0 unknown=0 ms/record=0.004928
+Ordinary article passed=1 failed=0 unknown=0
+==> All basis CI gates passed.
+CI warnings=0 fault injections=336 Q09 negative=25
+另按图文及导航指南三目标独立运行 adaptive_wbtest.mbt、navigation_wbtest.mbt 与 check-adaptive.py、check-navigation.py，退出 0。
+Standalone native
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.160
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.160
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.160
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.160
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+Standalone js
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.150
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.150
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.150
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.150
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+Standalone wasm-gc
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.171
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.171
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.171
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.171
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+17 个外部目标及用途。curl -fsSL 的两次传输不完整（18），同 URL 使用 curl --compressed -fsSL 复查二者均 HTTP 200、退出 0。HTML 片段按 id/name 检查，源码片段核对已验证摘要的第 10201 行。
+0 page Manage touch events in a ViewGroup | Views | Android Developers => 父容器拦截和触摸取消 https://developer.android.com/develop/ui/views/touch-and-input/gestures/viewgroup
+0 page About Credential Manager | Identity | Android Developers => 凭据管理接口 https://developer.android.com/identity/credential-manager
+0 page Prerequisites | Identity | Android Developers => 应用与站点关联前提 https://developer.android.com/identity/credential-manager/prerequisites
+18 page Sign in with a passkey | Identity | Android Developers => Passkey 登录请求格式 https://developer.android.com/identity/passkeys/sign-in-with-passkeys
+0 found JNI tips | Android NDK | Android Developers => JNI 局部引用与版本兼容 https://developer.android.com/ndk/guides/jni-tips#unsupported-featuresbackwards-compatibility
+0 page SpanWatcher | API reference | Android Developers => 组合标记变化 https://developer.android.com/reference/android/text/SpanWatcher
+0 found View | API reference | Android Developers => 原生视图自动填充 ID https://developer.android.com/reference/android/view/View#setAutofillId(android.view.autofill.AutofillId)
+18 page InputConnectionWrapper | API reference | Android Developers => 输入连接包装 https://developer.android.com/reference/android/view/inputmethod/InputConnectionWrapper
+0 found HintConstants | API reference | Android Developers => 单个验证码字段提示 https://developer.android.com/reference/androidx/autofill/HintConstants#AUTOFILL_HINT_SMS_OTP
+0 page Overview of memory management | App quality | Android Developers => ART 内存管理 https://developer.android.com/topic/performance/memory-overview
+0 page Supporting passkeys | Apple Developer Documentation => 平台登录配置 https://developer.apple.com/documentation/authenticationservices/supporting-passkeys
+0 page oneTimeCode | Apple Developer Documentation => 验证码内容类型 https://developer.apple.com/documentation/uikit/uitextcontenttype/onetimecode
+0 page Supporting associated domains | Apple Developer Documentation => 关联域与签名配置 https://developer.apple.com/documentation/xcode/supporting-associated-domains
+0 page Server-side passkey authentication | Web guides | Google for Developers => 应用服务验证职责 https://developers.google.com/identity/passkeys/developer-guides/server-authentication
+0 found Foreign Function Interface (FFI) — MoonBit nightly documentation => 最终入口导出的作用域 https://docs.moonbitlang.com/en/latest/language/ffi.html#backend-specific-exports
+0 found Foreign Function Interface (FFI) — MoonBit nightly documentation => MoonBit 对象引用计数 https://docs.moonbitlang.com/en/latest/language/ffi.html#lifetime-management-of-moonbit-object
+0 public void setAutofillId(@Nullable AutofillId id) { platform_frameworks_base/core/java/android/view/View.java at android-15.0.0_r1 · aosp-mirror/platform_frameworks_base · GitHub => Android 15 r1 自动填充 ID 实现 https://github.com/aosp-mirror/platform_frameworks_base/blob/android-15.0.0_r1/core/java/android/view/View.java#L10201-L10224
+https://developer.android.com/reference/android/view/inputmethod/InputConnectionWrapper
+HTTP 200 length=178279
+curl exit=0
+https://developer.android.com/identity/passkeys/sign-in-with-passkeys
+HTTP 200 length=36577
+curl exit=0
+干净检出及三上游 git status --short 均为空。Linux、远端固定环境、完整 Android、授权设备、关联服务与设备性能待 Q-10。
