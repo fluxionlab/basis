@@ -1,0 +1,20 @@
+macOS arm64, clean checkout with pinned dependency SHAs, Node 22, JavaScript only
+22d66f52425157a8347ae1e9d77fc163b930cc5a
+v22.24.0
+Finished. moon: ran 30 tasks, now up to date
+node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.blackbox_test.js windowed_test.mbt:0-1
+[fluxionlab/basis] test README.mbt.md:21 ("readme: workspace baseline") ok
+[fluxionlab/basis] test README.mbt.md:34 ("readme: press and close three business roots") ok
+Total tests: 121, passed: 121, failed: 0.
+MoonBit discovery passed=121 failed=0 unknown=0
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+S1 passed=20 failed=0 unknown=0
+S2 passed=12 failed=0 unknown=0
+S3 passed=14 failed=0 unknown=0
+S4 passed=18 failed=0 unknown=0
+S5 passed=14 failed=0 unknown=0
+FR02 passed=352 failed=0 unknown=0
+FR03 passed=8 failed=0 unknown=0
+exit=0
