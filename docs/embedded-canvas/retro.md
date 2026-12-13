@@ -77,3 +77,5 @@ gpt-6.3-astra High，**接受**。从 `bd543f8` 干净克隆复验，M-01 已完
 ## c4 工作者 M-02 S1
 
 gpt-6.3-astra High，产品检查点 `41f807b`，按[提案](embedded-canvas-acceptance.md#工作者提案)交验，S2 未做，M-02 仍开放。① 同页独立操作命中，单次挂载连续完成 E2，图表保持 80。② [损伤与清理](evidence/cycle-4/README.md)命中，13 帧 12 批，Memory、C11 各 2,785,280 像素，iOS 25,067,520 像素。自查发现尺度 64 的 JS 平铺数组失败，改用独立物理行和不可变行共享后[同例三后端通过](evidence/cycle-4/size-green.txt)。③ [门禁](evidence/cycle-4/gates.txt)与[图表回归](evidence/cycle-4/prior-ios.txt)命中，各后端 108 项，iOS 53 项，306 个故障受拒。实测五次中位每记录 Memory 0.637 ms、C11 0.388 ms。Android 只验编译和桌面 JNI，Android 设备、Linux、真机无法判断，交 Q-10。初跑的两组 iOS 检查因[共用模拟器](evidence/cycle-4/simulator-retry.txt)中断，保留现场，分开复验目标断言及正常路径。历史漏恢复负例按实际缺失记录与旧展示核对。无编号取舍、对话决定或复评。用量无，新增付费零，活动约 36 分钟。下一步独立验收预计 22 分钟，预期同页独立性、逐帧全量对照、门禁与退化检查三项成立。若接受，建议按计划进入 M-02 S2，工作者约 65 分钟。
+
+- 2026-12-13 18:53:22 主 agent，gpt-6.3-astra High。c4 工作者已交检查点 41f807b 和提案。按验收记录预期派发独立验收。 子角色 gpt-6.3-astra High，涉及跨层时序和资源持有。用量无，活动墙钟按各次派发和返回时刻记录。
