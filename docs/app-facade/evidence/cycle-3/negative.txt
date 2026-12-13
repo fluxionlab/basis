@@ -1,0 +1,25 @@
+8d41878 independent reproduction with the commands in ../cycle-1/accept-paths.txt, extracting the generation branch of HEAD.
+Guide structure passed=10 failed=0 unknown=0
+revision=HEAD mode=build sample=article
+platforms/android/app/src/articleTest/java/lab/fluxion/basis/NavigationTest.java:4: error: cannot find symbol
+  symbol:   class NavigationJourney
+platforms/android/app/src/articleTest/java/lab/fluxion/basis/NavigationTest.java:5: error: cannot find symbol
+28 errors
+javac=1
+_build/hosts/DerivedData
+_applyEditors
+_build/noflags
+_apply
+be75d50 replay with reference/qualify-paths.sh. Repeated diagnostics omitted.
+be75d50a080ed0599f6cddb51d0ddbbdf7ffb4dc
+  linked commands docs/interactive-navigation/run.md via docs/interactive-navigation/evidence/cycle-6/run.md 63
+Compiling article articleTest lab.fluxion.basis.SystemBackTest
+  symbol:   class NavigationJourney
+28 errors
+Standalone failed docs/interactive-navigation/evidence/cycle-6/run.md:63 lab.fluxion.basis.SystemBackTest javac exit=1
+Compiling article articleTest lab.fluxion.basis.NavigationTest#overlayGeometry
+  symbol:   class NavigationJourney
+28 errors
+Standalone failed docs/interactive-navigation/run.md:96 lab.fluxion.basis.NavigationTest#overlayGeometry javac exit=1
+Guide mismatch: standalone compilation failed ['docs/interactive-navigation/evidence/cycle-6/run.md:63', 'docs/interactive-navigation/run.md:96']
+Scheme mismatch: windowed expected windowed_roundtrip.c _applyEditors, got ['_apply']

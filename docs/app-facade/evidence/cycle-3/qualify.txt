@@ -1,0 +1,24 @@
+Rejected exit=1 Unknown root: invalid
+Rejected exit=1 Unknown root: invalid
+Rejected exit=1 Unknown root: invalid
+Rejected exit=1 Only editor supports the optional replay argument
+Rejected exit=1 Expected --install SAMPLE
+Rejected exit=1 Missing generated C: _build/missing.c
+Rejected exit=1 ordinary archive mismatch: missing=Counter(), extra=Counter({'basis_editor_fixture': 1})
+editor replay archive: moonbit_init=1 fixture=1 symbols=19
+Rejected exit=1 unexpected replay fixture in ordinary archive
+Rejected exit=1 Missing README version or business example: ['readme: workspace baseline']
+Rejected exit=2 [fluxionlab/basis] test README.mbt.md:34 ("readme: press and close three business roots") failed: src/README.mbt.md:48:5-48:39@fluxionlab/basis FAILED: `Some("12") != Some("11")`
+Rejected exit=1 Guide mismatch: dead link README.mbt.md src/app/absent.mbti
+Rejected exit=1 Guide mismatch: bash scripts/test-ios.sh --install replay
+Rejected exit=1 Guide mismatch: bash scripts/test-ios.sh --install editor replay
+Rejected exit=1 Guide mismatch: misrouted iOS guide docs/adaptive-content/run.md bash scripts/test-ios.sh --install canvas
+Rejected exit=1 Guide mismatch: docs/native-button-app/run.md Gradle 8.8 vs 8.9
+Rejected exit=1 Report mismatch: docs/keyed-editor/run.md XCTest 8/8 vs {'editor': 31, 'article': 3, 'counter': 9, 'pairs': 9, 'canvas': 5}
+Rejected exit=1 Report mismatch: ordinary install pairs
+Rejected exit=1 Report mismatch: scheme rebuild windowed
+Rejected exit=1 Guide mismatch: missing test inputs before docs/interactive-navigation/run.md:96 lab.fluxion.basis.NavigationTest#overlayGeometry
+Rejected exit=1 Guide mismatch: test reference docs/interactive-navigation/run.md:96 ['NavigationTest#overlayGeometry'] vs lab.fluxion.basis.NavigationTest#navigation
+Rejected exit=1 ValueError: unknown Android filter lab.fluxion.basis.EditorTest#oneTimeCode in articleTest
+Guide structure passed=10 failed=0 unknown=0
+Coverage roots=6 XCTest=57 failed=0 unknown=0
