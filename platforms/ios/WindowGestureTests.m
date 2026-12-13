@@ -141,3 +141,37 @@
 }
 #endif
 @end
+
+#if BASIS_BENCHMARK
+@interface BenchmarkTests : XCTestCase
+@end
+@implementation BenchmarkTests
+- (void)testButton {
+    self.continueAfterFailure = NO;
+    for (int index = -1; index <= 11; index++) {
+        for (int second = 0; second < 2; second++) {
+            XCUIApplication *app = [XCUIApplication new];
+            NSString *variant = (index + second) % 2 ? @"basis" : @"native";
+            app.launchEnvironment = @{@"BENCH_VARIANT":variant,
+                @"BENCH_START":@(NSProcessInfo.processInfo.systemUptime).stringValue};
+            [app launch];
+            for (int round = 1; round <= (index == 11 ? 10 : 1); round++) {
+                XCUIElement *button = app.buttons[@"benchReady"];
+                XCTAssertTrue([button waitForExistenceWithTimeout:10]);
+                XCTAssertTrue(button.isHittable);
+                XCTAssertEqualObjects(button.label, @"Increment");
+                [button tap];
+                XCUIElement *report = app.buttons[@"benchReport"];
+                XCTAssertTrue([report waitForExistenceWithTimeout:10]);
+                NSString *value = report.value;
+                XCTAssertNotNil(value);
+                printf("BENCH %d %s\n", index, value.UTF8String);
+                fflush(stdout);
+                if (index == 11 && round < 10) [report tap];
+            }
+            [app terminate];
+        }
+    }
+}
+@end
+#endif

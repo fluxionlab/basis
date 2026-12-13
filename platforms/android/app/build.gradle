@@ -40,6 +40,12 @@ android {
         }
     }
     buildFeatures { buildConfig true }
+    if (providers.gradleProperty('benchmark').isPresent()) {
+        if (sample != 'counter') throw new GradleException("Expected counter benchmark")
+        buildTypes.debug.applicationIdSuffix = '.benchmark'
+        sourceSets.debug.java.srcDir 'src/benchmark/java'
+        sourceSets.debug.manifest.srcFile 'src/benchmark/AndroidManifest.xml'
+    }
     if (sample == 'article') sourceSets.main.assets.srcDirs = [file('../../shared/assets')]
     def suite = sample == 'canvas' ? 'canvasTest' : sample == 'article' ? 'articleTest' : editor ? 'editorTest' : 'androidTest'
     sourceSets.androidTest.java.srcDirs = [file("src/$suite/java"), new File(hosts, 'androidTest')]

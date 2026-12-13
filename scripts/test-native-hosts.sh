@@ -143,6 +143,6 @@ for name in editor article windowed counter pairs canvas; do
     fi
     if [[ ${BASIS_ANDROID:-} == required ]]; then
         bash scripts/build-android.sh "$name" test
-        python3 scripts/check-platform-replay.py "$out/roundtrip.txt" "$out/android.txt" "$root"
+        python3 scripts/check-platform-replay.py --android "$out/roundtrip.txt" "$out/android.txt" "$root"
     fi
 done

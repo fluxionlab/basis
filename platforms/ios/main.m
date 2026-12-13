@@ -1,4 +1,7 @@
 #import "Counter.h"
+#if BASIS_BENCHMARK
+#import "ButtonBenchmark.h"
+#endif
 
 #if BASIS_EDITOR_REPLAY
 #include "editor_replay.h"
@@ -29,6 +32,11 @@ static NSMutableDictionary<NSString *, CounterController *> *parked;
 - (void)scene:(UIScene *)scene willConnectToSession:(UISceneSession *)session
       options:(UISceneConnectionOptions *)options {
     self.window = [[UIWindow alloc] initWithWindowScene:(UIWindowScene *)scene];
+#if BASIS_BENCHMARK
+    self.window.rootViewController = [ButtonBenchmark new];
+    [self.window makeKeyAndVisible];
+    return;
+#endif
     self.window.rootViewController = parked[session.persistentIdentifier] ?: [CounterController new];
 #if BASIS_EDITOR_REPLAY
     if ([NSProcessInfo.processInfo.arguments containsObject:@"-BasisWindowGesture"])
@@ -38,6 +46,10 @@ static NSMutableDictionary<NSString *, CounterController *> *parked;
     [self.window makeKeyAndVisible];
 }
 - (void)sceneDidDisconnect:(UIScene *)scene {
+#if BASIS_BENCHMARK
+    self.window = nil;
+    return;
+#endif
     CounterController *old = (CounterController *)self.window.rootViewController;
     CounterController *next = [CounterController new];
     if (old.generation && [next inheritSession:old]) {
@@ -69,6 +81,9 @@ static NSMutableDictionary<NSString *, CounterController *> *parked;
 @end
 
 int main(int argc, char **argv) {
+#if BASIS_BENCHMARK
+    benchmarkMain = uptime();
+#endif
     @autoreleasepool {
         return UIApplicationMain(argc, argv, nil, NSStringFromClass(AppDelegate.class));
     }

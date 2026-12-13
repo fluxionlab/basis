@@ -99,7 +99,9 @@ public final class CounterTest {
                 views[1] = a.host.label;
                 views[2] = a.host.button;
             });
-            for (int[] step : Journey.ROWS) {
+            for (int row = 0; row < Journey.ROWS.length; ++row) {
+                final int index = row;
+                int[] step = Journey.ROWS[row];
                 int[] before = new int[6];
                 StaticLayout[] previous = new StaticLayout[1];
                 app.onActivity(a -> {
@@ -158,9 +160,11 @@ public final class CounterTest {
                     assertEquals(h.measured - 1, h.retired);
                     assertEquals(step[6] - 1, h.inks);
                     String value = Integer.toString(step[BuildConfig.ROOT]);
-                    Log.i("Basis", "root=" + BuildConfig.ROOT + " text=" + value + " stats="
-                            + Arrays.toString(stats) + " measures=" + h.measured + " nativeMeasures="
-                            + h.label.measures + " layouts=" + h.label.layouts + " draws=" + h.label.draws);
+                    String vector = Arrays.toString(stats).replace(" ", "");
+                    Log.i("Basis", "Basis trace root=" + BuildConfig.ROOT + " step=" + index
+                            + " text=" + value + " measures=" + h.measured + " layouts=" + h.label.layouts
+                            + " draws=" + h.label.draws + " stats=" + vector.substring(1, vector.length() - 1)
+                            + " nativeMeasures=" + h.label.measures);
                     checkViews(h, value, step[6] == 2);
                 });
             }
