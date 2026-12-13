@@ -1,0 +1,46 @@
+1.234s exit=0 moon test --target native ./src -v
+[fluxionlab/basis] test README.mbt.md:11 ("readme: workspace baseline") ok
+Total tests: 8, passed: 8, failed: 0.
+./_build/native/debug/test/fluxionlab/basis/basis.blackbox_test.exe upstream_contract_test.mbt:0-6/basis_test.mbt:0-1/README.mbt.md:0-1
+0.471s exit=0 moon test --target js ./src -v
+[fluxionlab/basis] test README.mbt.md:11 ("readme: workspace baseline") ok
+Total tests: 8, passed: 8, failed: 0.
+~/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/basis.blackbox_test.js upstream_contract_test.mbt:0-6/basis_test.mbt:0-1/README.mbt.md:0-1
+0.470s exit=0 moon test --target wasm-gc ./src -v
+[fluxionlab/basis] test README.mbt.md:11 ("readme: workspace baseline") ok
+Total tests: 8, passed: 8, failed: 0.
+moonrun '--test-args=upstream_contract_test.mbt:0-6/basis_test.mbt:0-1/README.mbt.md:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/basis.blackbox_test.wasm --
+src/app/moon.pkg package "fluxionlab/basis/app"
+0.325s exit=0 moon check --deny-warn --target native ./src/app
+
+0.324s exit=0 moon check --deny-warn --target js ./src/app
+
+0.330s exit=0 moon check --deny-warn --target wasm-gc ./src/app
+
+src/button_native/moon.pkg package "fluxionlab/basis/button_native"
+0.050s exit=0 moon check --deny-warn --target native ./src/button_native
+
+0.016s exit=255 moon check --deny-warn --target js ./src/button_native
+Error: failed to run check for target Js
+Error: failed to run check for target Js
+
+Caused by:
+    0: Failed to calculate build plan
+    1: Package 'fluxionlab/basis/button_native' does not support target backend 'js'. Supported backends: [native]
+
+0.016s exit=255 moon check --deny-warn --target wasm-gc ./src/button_native
+Error: failed to run check for target WasmGC
+Error: failed to run check for target WasmGC
+
+Caused by:
+    0: Failed to calculate build plan
+    1: Package 'fluxionlab/basis/button_native' does not support target backend 'wasm-gc'. Supported backends: [native]
+
+src/moon.pkg package "fluxionlab/basis"
+0.047s exit=0 moon check --deny-warn --target native ./src
+
+0.046s exit=0 moon check --deny-warn --target js ./src
+
+0.045s exit=0 moon check --deny-warn --target wasm-gc ./src
+
+0.012s exit=0 git diff --exit-code -- src

@@ -1,0 +1,44 @@
+README.mbt.md links 9 blocks ['mbt check']
+docs/agent-project-profile.md links 10 blocks []
+external https://developer.android.com/topic/performance/memory-overview
+docs/mobile-architecture-overview.md links 11 blocks ['bash']
+external https://developer.android.com/topic/performance/memory-overview
+external https://developer.android.com/develop/ui/views/touch-and-input/gestures/viewgroup
+external https://docs.moonbitlang.com/en/latest/language/ffi.html#backend-specific-exports
+external https://docs.moonbitlang.com/en/latest/language/ffi.html#lifetime-management-of-moonbit-object
+external https://developer.android.com/ndk/guides/jni-tips#unsupported-features-backwards-compatibility
+external https://developer.apple.com/documentation/authenticationservices/supporting-passkeys
+external https://developer.android.com/identity/credential-manager
+docs/adaptive-content/run.md links 30 blocks ['bash', 'bash', 'bash', 'bash']
+non-file #从干净检出复验
+anchor #从干净检出复验
+anchor ../interactive-navigation/run.md#q-10-移交表
+docs/credential-entry/run.md links 20 blocks ['objc', 'java', 'bash', 'bash', 'bash', 'json', 'json', 'xml', 'json', 'objc', 'java']
+external https://developer.apple.com/documentation/uikit/uitextcontenttype/onetimecode
+external https://developer.android.com/reference/androidx/autofill/HintConstants#AUTOFILL_HINT_SMS_OTP
+external https://developer.android.com/reference/android/view/View#setAutofillId(android.view.autofill.AutofillId)
+external https://github.com/aosp-mirror/platform_frameworks_base/blob/android-15.0.0_r1/core/java/android/view/View.java#L10201-L10224
+external https://developer.apple.com/documentation/authenticationservices/supporting-passkeys
+external https://developer.apple.com/documentation/xcode/supporting-associated-domains
+external https://developer.android.com/identity/credential-manager/prerequisites
+external https://developer.android.com/identity/passkeys/sign-in-with-passkeys
+external https://developers.google.com/identity/passkeys/developer-guides/server-authentication
+docs/embedded-canvas/run.md links 11 blocks ['bash', 'bash']
+anchor reference/replay.md#e1
+anchor reference/replay.md#e2
+anchor reference/replay.md#e3
+anchor reference/replay.md#e4
+anchor reference/replay.md#e4
+docs/interactive-navigation/run.md links 14 blocks ['bash', 'bash', 'bash', 'bash', 'bash']
+anchor evidence/cycle-6/run.md#门禁与分级移交
+anchor ../../prompt/basis-mobile.md#q-10-正文
+docs/keyed-editor/run.md links 10 blocks ['bash', 'bash', 'bash']
+external https://developer.android.com/reference/android/view/inputmethod/InputConnectionWrapper
+external https://developer.android.com/reference/android/text/SpanWatcher
+anchor ../native-button-app/run.md#ios
+anchor ../mobile-architecture-overview.md#72-逐阶段提供运行证据
+docs/native-button-app/run.md links 6 blocks ['bash', 'bash', 'bash', 'bash']
+docs/windowed-list/run.md links 12 blocks ['bash', 'bash', 'bash']
+anchor ../native-button-app/run.md#ios
+anchor ../mobile-architecture-overview.md#72-逐阶段提供运行证据
+elapsed [0.6409578491002321, 0.8633329998701811, 0.8068329188972712, 1.723750028759241, 0.8283329661935568, 0.6550000980496407, 0.8698748424649239, 0.4778748843818903, 0.4193340428173542, 0.6843749433755875] median 0.7456039311364293

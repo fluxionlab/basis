@@ -1,0 +1,56 @@
+Mon Dec 14 03:15:44 CST 2026
+4d8d9a990fc271ba9c9f3daa6d4ea56b2578d418
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+v26.13.0
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Target: arm64-apple-darwin27.2.0
+Thread model: posix
+InstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
+Xcode 27.2
+Build version 27B52
+Native host gate self-tests passed.
+MoonBit discovery passed=120 failed=0 unknown=0
+MoonBit discovery passed=120 failed=0 unknown=0
+MoonBit discovery passed=120 failed=0 unknown=0
+Native host gate self-tests passed.
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+javac 17.0.21.1
+ABI exports=11 callbacks=7 failed=0 unknown=0
+Passed XCTest passed 31 of 31
+ABI exports=10 callbacks=7 failed=0 unknown=0
+Standalone article rows=32 image=288x96 edits=1 actions=1 clean=1
+Passed XCTest passed 3 of 3
+K1/K2 N1 ios passed=28 failed=0 unknown=0 ms/record=2.324
+K1/K2 N2 ios passed=36 failed=0 unknown=0 ms/record=2.324
+K1/K2 N3 ios passed=60 failed=0 unknown=0 ms/record=2.324
+K1/K2 N4 ios passed=156 failed=0 unknown=0 ms/record=2.324
+ABI exports=10 callbacks=7 failed=0 unknown=0
+Standalone windowed rows=10000 first=1,9998,1 peak=4 edits=1 clean=1
+ABI exports=10 callbacks=7 failed=0 unknown=0
+C11 root=1 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1
+Passed XCTest passed 9 of 9
+Platform recovery root=1 passed=39 failed=0 unknown=0
+ABI exports=10 callbacks=7 failed=0 unknown=0
+C11 root=2 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1
+Passed XCTest passed 9 of 9
+Platform recovery root=2 passed=39 failed=0 unknown=0
+ABI exports=10 callbacks=7 failed=0 unknown=0
+Passed XCTest passed 5 of 5
+CanvasE1 K1 ios frames=11 pixels=4055040 measures=0 layouts=3 failed=0 unknown=0
+CanvasE1 K2 ios callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 ios passed=19 failed=0 unknown=0 ms/record=0.004474
+CanvasE2 K1 ios frames=13 pixels=25067520 measures=0 layouts=2 passed=28 failed=0 unknown=0 ms/record=0.011033
+CanvasE3 K2 ios frames=32 callbacks=38 exits=6 pixels=22855680 passed=76 failed=0 unknown=0 ms/record=0.005442
+CanvasE4 K1 ios frames=22 pools=2 recovery=1 closeWithCapture=3 callbacks=13 pixels=28753920 passed=42 failed=0 unknown=0 ms/record=0.004749
+Ordinary article passed=1 failed=0 unknown=0
+==> All basis CI gates passed.
+Rejected fixtures: 336
+Warning diagnostics: 0
+bash scripts/ensure-deps.sh, moon version --all, git -C .deps/<dep> rev-parse HEAD / status --porcelain, bash scripts/test-native-host-gate.sh, bash scripts/ci.sh
+exit 0 at 03:32:13 CST (989 s), upstream status empty
+Not run: Linux, Android SDK / NDK / device, physical iOS, remote jobs and authorized credential service.

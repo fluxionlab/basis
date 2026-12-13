@@ -1,0 +1,20 @@
+README.mbt.md parse ms 0.168 links 9 https 0 blocks 1 code 6
+   src/upstream_contract_test.mbt 0
+   docs/native-button-app/run.md 0
+   docs/keyed-editor/run.md 0
+   docs/credential-entry/run.md 0
+   docs/windowed-list/run.md 0
+   docs/adaptive-content/run.md 0
+   docs/embedded-canvas/run.md 0
+   docs/agent-project-profile.md 0
+   docs/mobile-architecture-overview.md 0
+docs/agent-project-profile.md parse ms 0.515 links 9 https 1 blocks 0 code 63
+docs/mobile-architecture-overview.md parse ms 0.738 links 4 https 7 blocks 1 code 161
+docs/adaptive-content/run.md parse ms 0.340 links 30 https 0 blocks 4 code 25
+docs/credential-entry/run.md parse ms 0.360 links 11 https 9 blocks 11 code 43
+docs/embedded-canvas/run.md parse ms 0.169 links 11 https 0 blocks 2 code 24
+docs/interactive-navigation/run.md parse ms 0.222 links 14 https 0 blocks 5 code 24
+docs/keyed-editor/run.md parse ms 0.144 links 8 https 2 blocks 3 code 16
+docs/native-button-app/run.md parse ms 0.182 links 6 https 0 blocks 4 code 33
+docs/windowed-list/run.md parse ms 0.196 links 12 https 0 blocks 3 code 24
+median 0.20916701760143042
