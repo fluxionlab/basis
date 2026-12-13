@@ -43,3 +43,7 @@ gpt-6.3-astra High，**不接受**。① 固定 E1 命中，Memory 三后端与 
 缺陷 | 要求 1、4，K1、K2 | 状态模型缺维度·src/app | 视口增大后滚动偏移越界 | EC-C1-03 B 类历史同类复发阻塞 | evidence/cycle-1/accept1-probes.txt scroll
 
 - 2026-12-13 16:51:37 主 agent，gpt-6.3-astra High。c2 c1 不接受，固定回放与门禁通过，另查 EC-C1-01 至 03 阻塞。续用 M-01 S1 工作者一次，预期与投入按验收记录。 子角色 gpt-6.3-astra High，涉及跨层时序和资源持有。用量无，活动墙钟按各次派发和返回时刻记录。
+
+## c2 工作者 M-01 S1 第一次续修
+
+gpt-6.3-astra High，提交 `e4ba18d`，交独立复验。上轮三项预期在工作区实跑命中。① 展示命中、捕获、业务值见 [共同 55 组](evidence/cycle-2/c11.txt)。② 提交几何与滚动见 [原探针复验](evidence/cycle-2/green.txt) 和 [内存 71 组](evidence/cycle-2/memory.txt)。③ [实现扰动和还原](evidence/cycle-2/mutants.txt)、[门禁](evidence/cycle-2/gates.txt) 通过。旧 K1 扰动在修复后更早触发 Down 断言，c2 验证脚本保留原扰动并核对第 5 帧缺失和第 8 帧错误，变更理由见 [复验说明](evidence/cycle-2/README.md)。无编号取舍。用量无，新增付费零，活动约 22 分钟。下一步独立复验 S1 预计 17 分钟。若接受，S2 预期普通双端入口验证 E1 触摸、滚动和像素对照，退出与门禁成立，工作者约 55 分钟，验收约 20 分钟。

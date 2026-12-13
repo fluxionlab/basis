@@ -1,0 +1,35 @@
+K1 exit=2
+[fluxionlab/basis] test app/canvas_wbtest.mbt:33 ("CanvasE1 chart confirmation, synchronous routing and scroll") failed: src/app/canvas_wbtest.mbt:50:7-50:54@fluxionlab/basis FAILED: `0 != 7`
+CanvasE1 frame 5 0 2 64 0 112 0 1,3,0,0,1,0,2,2,3,1560,2,12,0,0,2,0,0,3,1,1,7,3,0,48,1,2,0,0,0,1,0
+CanvasE1 input 8 7 1 64 48 0 1 0 1
+CanvasE1 missing or extra records 17/23
+K2 exit=2
+[fluxionlab/basis] test app/canvas_wbtest.mbt:33 ("CanvasE1 chart confirmation, synchronous routing and scroll") failed: src/app/canvas_wbtest.mbt:96:3-96:49@fluxionlab/basis FAILED: `false` is not true
+[fluxionlab/basis] test app/canvas_wbtest.mbt:139 ("CanvasE1 malformed frames and stale input never reach the host") failed: src/app/canvas_wbtest.mbt:200:3-200:49@fluxionlab/basis FAILED: `false` is not true
+CanvasE1 input 6 7 3 64 48 1 1 0 1
+EC-C1-01-refused exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:4 ("canvas publication controls the next hit") failed: src/app/canvas_boundary_wbtest.mbt:35:9-35:71@fluxionlab/basis FAILED: displayed hit
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:4 ("canvas publication controls the next hit") failed: src/app/canvas_boundary_wbtest.mbt:35:9-35:71@fluxionlab/basis FAILED: displayed hit
+EC-C1-01-pending exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:4 ("canvas publication controls the next hit") failed: src/app/canvas_boundary_wbtest.mbt:35:9-35:71@fluxionlab/basis FAILED: displayed hit
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:4 ("canvas publication controls the next hit") failed: src/app/canvas_boundary_wbtest.mbt:35:9-35:71@fluxionlab/basis FAILED: displayed hit
+EC-C1-02-height exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:71 ("canvas accepted geometry remains committable") failed: src/app/canvas_boundary_wbtest.mbt:97:13-97:74@fluxionlab/basis FAILED: positive frame
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:71 ("canvas accepted geometry remains committable") failed: src/app/canvas_boundary_wbtest.mbt:97:13-97:74@fluxionlab/basis FAILED: positive frame
+EC-C1-02-rounding exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:71 ("canvas accepted geometry remains committable") failed: src/app/canvas_boundary_wbtest.mbt:97:13-97:74@fluxionlab/basis FAILED: positive frame
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:71 ("canvas accepted geometry remains committable") failed: src/app/canvas_boundary_wbtest.mbt:97:13-97:74@fluxionlab/basis FAILED: positive frame
+EC-C1-03 exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:123 ("canvas scroll follows only the confirmed range") failed: src/app/canvas_boundary_wbtest.mbt:149:9-149:60@fluxionlab/basis FAILED: confirmed offset
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:123 ("canvas scroll follows only the confirmed range") failed: src/app/canvas_boundary_wbtest.mbt:149:9-149:60@fluxionlab/basis FAILED: confirmed offset
+CanvasE1 frame 5 1 3 48 0 96 0 1,3,0,0,1,0,2,2,4,2080,3,12,0,0,2,0,0,3,1,1,7,3,0,48,1,2,0,0,0,1,0
+CanvasE1 input 6 7 3 64 48 1 0 0 1
+Total tests: 2, passed: 2, failed: 0.
+Total tests: 3, passed: 3, failed: 0.
+CanvasE1 K1 supported PushTransform PopTransform DrawRectFill unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawTextRun DrawImage
+CanvasE1 K2 native Down Move Up Cancel synthetic Enter Leave excluded Wheel (touch input)
+CanvasE1 root canvas, non-canvas roots adaptive article counter document editor pairs windowed
+CanvasE1 K1 moon frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 moon callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 moon passed=23 failed=0 unknown=0 ms/record=0.002509
+CanvasE1 bounds moon passed=71 failed=0 unknown=0

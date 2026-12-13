@@ -1,0 +1,32 @@
+hit accepted terminal=3 base=3 y=64 shown=48 expected=0 flags=0
+hit accepted terminal=3 base=3 y=48 shown=48 expected=7 flags=7
+hit accepted terminal=4 base=3 y=64 shown=48 expected=0 flags=0
+hit accepted terminal=4 base=3 y=48 shown=48 expected=7 flags=7
+hit pending terminal=3 base=2 y=64 shown=64 expected=7 flags=7
+hit pending terminal=3 base=2 y=48 shown=64 expected=0 flags=0
+hit pending terminal=4 base=2 y=64 shown=64 expected=7 flags=7
+hit pending terminal=4 base=2 y=48 shown=64 expected=0 flags=0
+hit rejected terminal=3 base=2 y=64 shown=64 expected=7 flags=7
+hit rejected terminal=3 base=2 y=48 shown=64 expected=0 flags=0
+hit rejected terminal=4 base=2 y=64 shown=64 expected=7 flags=7
+hit rejected terminal=4 base=2 y=48 shown=64 expected=0 flags=0
+hit restored terminal=3 base=3 y=64 shown=48 expected=0 flags=0
+hit restored terminal=3 base=3 y=48 shown=48 expected=7 flags=7
+hit restored terminal=4 base=3 y=64 shown=48 expected=0 flags=0
+hit restored terminal=4 base=3 y=48 shown=48 expected=7 flags=7
+size open w=450.4 h=480 s=0.0072 tick=0,0 base=0
+size open w=0.25 h=480 s=2 tick=1,1 base=1
+size open w=0.5 h=480 s=2 tick=1,1 base=1
+size open w=320 h=480 s=0.002 tick=1,1 base=1
+size open w=320 h=480 s=1 tick=1,1 base=1
+size viewport w=450.4 h=480 s=0.0072 tick=0,0 base=1
+size viewport w=0.25 h=480 s=2 tick=1,1 base=2
+size viewport w=0.5 h=480 s=2 tick=1,1 base=2
+size viewport w=320 h=480 s=0.002 tick=1,1 base=2
+size viewport w=320 h=480 s=1 tick=1,1 base=1
+size replace w=450.4 h=480 s=0.0072 tick=0,0 base=0
+size replace w=0.25 h=480 s=2 tick=1,1 base=1
+size replace w=0.5 h=480 s=2 tick=1,1 base=1
+size replace w=320 h=480 s=0.002 tick=1,1 base=1
+size replace w=320 h=480 s=1 tick=1,1 base=1
+bad_hit=0 stuck=3
