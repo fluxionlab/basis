@@ -153,6 +153,9 @@ expect_failure 'canvas hit against rejected scene' 1 'wrong boundary.*hit 2 3 64
 sed 's/^ChartBounds size 2 3 1 1/ChartBounds size 2 3 1 0/' ../hosts/canvas/bounds.txt > incomplete.txt
 expect_failure 'canvas stuck on replacement' 1 'wrong boundary.*size 2 3' \
     python3 scripts/check-canvas.py bounds incomplete.txt
+sed 's/^ChartBounds caption 1 2 3/ChartBounds caption 1 2 2/' ../hosts/canvas/bounds.txt > incomplete.txt
+expect_failure 'canvas stale graph-only frame' 1 'wrong boundary.*caption 1 2' \
+    python3 scripts/check-canvas.py bounds incomplete.txt
 sed 's/^ChartBounds scroll 560 160 1 80/ChartBounds scroll 560 160 1 160/' canvas.txt > incomplete.txt
 expect_failure 'canvas invalid offset on recovery' 1 'wrong boundary.*scroll 560 160 1' \
     python3 scripts/check-canvas.py moon-bounds incomplete.txt

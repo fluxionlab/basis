@@ -46,3 +46,12 @@ indices = ast.literal_eval(offsets)
 if not indices or not all(type(index) is int and 0 <= index < 1176 for index in indices):
     sys.exit('malformed caption fault')
 print('static const int caption_faults[] = {' + ','.join(map(str, indices)) + '};')
+
+grids, = re.findall(r'^let caption_grids : [^=]+ = (\[[^\]]*\])', bounds, re.M)
+rows = ast.literal_eval(grids)
+if rows != [(48,1,1), (47.5,1,1), (47.49,1,1), (32,1,1), (.25,2,2), (.25,1,2), (.125,2,2)]:
+    sys.exit('missing or changed caption viewport boundary')
+print('static const double caption_grids[][3] = {')
+for width, before, after in rows:
+    print(f'    {{{width}, {before}, {after}}},')
+print('};')

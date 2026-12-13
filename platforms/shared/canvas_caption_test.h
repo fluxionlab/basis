@@ -61,21 +61,10 @@ static void graph_line(void *context, int32_t change) {
     }
 }
 
-static int apply_line(void *context, const CanvasBatch *batch) {
-    Paper *p = context;
+// Rasterize in canonical 256 x 160 scene coordinates. Each replay
+// separately checks its page geometry and the full damage requirement.
+static int publish_line(Paper *p, const CanvasBatch *batch) {
     CanvasCaption c = batch->caption;
-    assert(!p->candidate && ++p->calls == 1);
-    if (c.tag) {
-        if (c.paragraph > p->measured || !p->pool[c.paragraph] ||
-            !p->pool[c.paragraph]->graph || (c.label && !p->pool[c.label]->tree)) return 0;
-        p->candidate = p->pool[c.paragraph];
-        assert(c.frame.x == 16 && c.frame.y == 488 && c.frame.width == 32 && c.frame.height == 32);
-    }
-    if (p->refused) {
-        assert(p->candidate && p->candidate->unit == 0x4e59 && p->shown && p->shown->unit == 0x7532);
-        p->candidate = NULL;
-        return 0;
-    }
     TestLine *old = p->shown;
     if (batch->board_only) {
         free(p->pixels);
@@ -84,8 +73,6 @@ static int apply_line(void *context, const CanvasBatch *batch) {
     for (int i = 0; i < batch->count; ++i) {
         const CanvasSurface *b = &batch->items[i];
         int board = b->tag == CANVAS_BOARD;
-        assert(b->frame.x == 32 && b->frame.y == (board ? 304 : 48));
-        assert(b->frame.width == 256 && b->frame.height == 160);
         uint32_t **image = board ? &p->board : &p->pixels;
         if (!*image) *image = calloc(256*160,sizeof **image);
         assert(*image);
@@ -104,6 +91,29 @@ static int apply_line(void *context, const CanvasBatch *batch) {
     p->candidate = NULL;
     collect_line(p,old);
     return 1;
+}
+
+static int apply_line(void *context, const CanvasBatch *batch) {
+    Paper *p = context;
+    CanvasCaption c = batch->caption;
+    assert(!p->candidate && ++p->calls == 1);
+    if (c.tag) {
+        if (c.paragraph > p->measured || !p->pool[c.paragraph] ||
+            !p->pool[c.paragraph]->graph || (c.label && !p->pool[c.label]->tree)) return 0;
+        p->candidate = p->pool[c.paragraph];
+        assert(c.frame.x == 16 && c.frame.y == 488 && c.frame.width == 32 && c.frame.height == 32);
+    }
+    if (p->refused) {
+        assert(p->candidate && p->candidate->unit == 0x4e59 && p->shown && p->shown->unit == 0x7532);
+        p->candidate = NULL;
+        return 0;
+    }
+    for (int i = 0; i < batch->count; ++i) {
+        const CanvasSurface *b = &batch->items[i];
+        assert(b->frame.x == 32 && b->frame.y == (b->tag == CANVAS_BOARD ? 304 : 48));
+        assert(b->frame.width == 256 && b->frame.height == 160);
+    }
+    return publish_line(p,batch);
 }
 
 static int submit_line(void *context, const uint8_t *bytes, int32_t length) {
@@ -237,5 +247,88 @@ static void shared_boundaries(void) {
         collect_line(&p,a);
         assert(p.freed == 2);
         printf("CanvasPool %d rejected=1 old=2 new=%d clean=1\n",recover,q.freed);
+    }
+}
+
+typedef struct {
+    Paper paper;
+    double width, scale;
+    int resizing;
+} CaptionGrid;
+
+static int apply_caption_grid(void *context, const CanvasBatch *batch) {
+    CaptionGrid *grid = context;
+    Paper *p = &grid->paper;
+    CanvasCaption c = batch->caption;
+    assert(!p->candidate && c.paragraph > 0 && c.paragraph <= p->measured);
+    p->candidate = p->pool[c.paragraph];
+    assert(p->candidate && p->candidate->graph && p->candidate->unit == 0x7532);
+    if (c.label) assert(c.label == c.paragraph && p->candidate->tree);
+    double s = grid->scale, w = round(grid->width*s)/s;
+    double x = fmin(16,fmax(0,w-32));
+    assert(c.frame.x == x && c.frame.width == fmin(w,32));
+    assert(c.frame.y == 488 && c.frame.height == 32);
+    if (grid->resizing) {
+        assert(batch->count == 2);
+        for (int i = 0; i < 2; ++i) {
+            const CanvasSurface *b = &batch->items[i];
+            assert(b->content_width == w && b->scale == s);
+            assert(b->frame.x == 0 && b->frame.width == w && b->frame.height == 160);
+            assert(b->frame.y == (i ? 304 : 48));
+            assert(b->damage_count == 1 && b->damage[0].width == 256 && b->damage[0].height == 160);
+            assert(b->paragraph == (i ? 0 : c.paragraph));
+        }
+    }
+    if (p->refused) {
+        p->candidate = NULL;
+        return 0;
+    }
+    return publish_line(p,batch);
+}
+
+static void caption_resize_boundaries(void) {
+    for (int mode=0; mode<5; ++mode) for (size_t j=0; j<sizeof caption_grids/sizeof *caption_grids; ++j) {
+        const double *row = caption_grids[j];
+        CaptionGrid grid = {.width=320, .scale=row[1]};
+        Paper *p = &grid.paper;
+        paper_init(p);
+        BasisHost *h = &p->host;
+        h->context = &grid;
+        h->apply_canvas = apply_caption_grid;
+        assert(basis_open(h,320,480,grid.scale));
+        assert(canvas_input(h,h->generation,CANVAS_CHART,0,CANVAS_CAPTION,0,0)==1 && basis_tick(h));
+        TestLine *a = p->shown;
+        a->reading++;
+        if (mode == 4) {
+            assert(canvas_input(h,h->generation,65540,0,CANVAS_REBIND,0,0)==1 && basis_tick(h));
+        }
+        if (mode != 0) {
+            int tag = mode == 4 ? 131076 : 65540;
+            assert(canvas_input(h,h->generation,tag,0,CANVAS_DROP_LABEL,0,0)==1);
+            if (mode == 3) {
+                p->refused = 1;
+                assert(!basis_tick(h) && p->shown == a);
+                p->refused = 0;
+            }
+            if (mode != 2) assert(basis_tick(h));
+        }
+        uint32_t base = h->base;
+        grid.resizing = basis_viewport(h,row[0],480,row[2]);
+        assert(grid.resizing == (row[0]*row[2] >= .5) && h->base == base);
+        if (grid.resizing) {
+            grid.width = row[0];
+            grid.scale = row[2];
+        }
+        assert(basis_tick(h) && basis_tick(h));
+        assert(h->base == base + (grid.resizing || mode == 2));
+        assert((p->shown != NULL) == (mode == 0));
+        verify_line(p,0);
+        printf("ChartBounds caption %d %zu %u\n", mode,j,h->base);
+        assert(basis_close(h));
+        paper_detach(p);
+        assert(p->pool[1] == a && a->reading == 1 && p->freed == p->measured-1);
+        a->reading--;
+        collect_line(p,a);
+        assert(p->freed == p->measured);
     }
 }

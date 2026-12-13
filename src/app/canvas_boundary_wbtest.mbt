@@ -518,3 +518,201 @@ test "caption pool replacements use the new width and density" {
     }
   }
 }
+
+///|
+/// First scale, then the scale after the viewport change. Rows 1 and 2
+/// straddle the point where the original right edge at 48 leaves the page.
+let caption_grids : Array[(Double, Double, Double)] = [
+  (48, 1, 1),
+  (47.5, 1, 1),
+  (47.49, 1, 1),
+  (32, 1, 1),
+  (0.25, 2, 2),
+  (0.25, 1, 2),
+  (0.125, 2, 2),
+]
+
+///|
+/// The visible caption on a fresh host is the geometry and raster oracle.
+/// Detaching only the label must preserve the same graph at the new width.
+test "caption grid after detaching, refusing or rebinding a label" {
+  for mode in 0..<5 {
+    for row, input in caption_grids {
+      let (width, scale, next) = input
+      let app = mount(canvas, 1, 320, 480, scale).unwrap()
+      let h = Memory::new(app, (_, _) => (16, 20, 16))
+      assert_eq(app.canvas_input(1, CHART_TAG, 0, 13, 0, 0), 1)
+      assert_true(h.tick())
+      let draw = h.begin_draw(4).unwrap()
+      let a = h.pool[1]
+      if mode == 4 {
+        assert_eq(app.canvas_input(1, CAPTION_TAG, 0, 14, 0, 0), 1)
+        assert_true(h.tick())
+      }
+      if mode != 0 {
+        let tag = if mode == 4 { 131076 } else { CAPTION_TAG }
+        assert_eq(app.canvas_input(1, tag, 0, 15, 0, 0), 1)
+        if mode == 3 {
+          assert_false(
+            app.flush(h, b => h.apply(b, accept=() => false), canvas_lease=v => {
+              h.chart_hold(v)
+            }),
+          )
+          assert_true(a.tree && a.graph && h.shown == 1)
+        }
+        if mode != 2 {
+          assert_true(h.tick())
+        }
+      }
+      let base = h.base
+      let measured = h.measured
+      let valid = width * next >= 0.5
+      assert_eq(h.resize(width, 480, next), valid)
+      assert_eq(h.base, base)
+      let w = if valid { width } else { 320.0 }
+      let s = if valid { next } else { scale }
+      let cold = Memory::new(mount(canvas, 2, w, 480, s).unwrap(), (_, _) => {
+        (16, 20, 16)
+      })
+      assert_eq(cold.app.canvas_input(2, CHART_TAG, 0, 13, 0, 0), 1)
+      assert_true(cold.tick())
+      let box = cold.views[4].rect
+      let ok = app.flush(
+        h,
+        b => {
+          if word(b, 40) != (if mode == 0 { word(b, 36) } else { 0 }) ||
+            number(b, 48) != box.x() ||
+            number(b, 56) != box.y() ||
+            number(b, 64) != box.width() ||
+            number(b, 72) != box.height() {
+            return false
+          }
+          h.apply(b)
+        },
+        structured=true,
+        canvas_lease=v => h.chart_hold(v),
+      )
+      assert_true(ok, msg="grid mode=\{mode} row=\{row}")
+      assert_true(h.tick())
+      assert_eq(h.base, base + (if valid || mode == 2 { 1 } else { 0 }))
+      assert_eq(h.views.contains(4), mode == 0)
+      assert_true(h.pool.values().any(p => p.graph && p.text == "甲"))
+      if scale == s && (mode == 1 || mode >= 3) {
+        assert_eq(h.measured, measured)
+        assert_true(a.graph)
+      }
+      for (image, cold_image) in [(h.chart, cold.chart), (h.board, cold.board)] {
+        let got = image.unwrap()
+        let want = cold_image.unwrap()
+        assert_eq(got.width, want.width)
+        assert_eq(got.rows.length(), want.rows.length())
+        for y, line in got.rows {
+          assert_eq(line, want.rows[y])
+        }
+      }
+      assert_true(cold.close() && cold.is_drained())
+      assert_true(physical_equal(a, h.pool[1]) && a.draws == 1)
+      assert_true(h.close() && !h.is_drained() && draw() && h.is_drained())
+      println("ChartBounds caption \{mode} \{row} \{h.base}")
+    }
+  }
+}
+
+///|
+priv struct CaptionMeasure {
+  preview : Bool
+  id : UInt64
+  mut calls : Int32
+  released : Array[UInt64]
+}
+
+///|
+impl @layout.TextMeasurer for CaptionMeasure with fn measure(
+  self,
+  text,
+  _,
+  _,
+  _,
+) {
+  let id = if self.preview && text == "甲" {
+    7UL
+  } else {
+    self.calls += 1
+    if self.calls == 1 {
+      self.id
+    } else {
+      9UL
+    }
+  }
+  @layout.TextMeasureResult::new(
+    size=@layout.Size::new(16, 20),
+    first_baseline=16,
+    line_count=1,
+    shaped_text_id=@layout.ShapedTextId::from_u64(id),
+  )
+}
+
+///|
+impl @layout.TextMeasurer for CaptionMeasure with fn release(self, id) {
+  self.released.push(id.to_u64())
+}
+
+///|
+test "caption measurement owners return nonempty IDs without narrowing" {
+  for preview in [true, false] {
+    for retry in [false, true] {
+      for
+        id in [
+          0UL, 1UL, 2147483647UL, 2147483648UL, 4294967297UL, 18446744073709551615UL,
+        ] {
+        let m : CaptionMeasure = { preview, id, calls: 0, released: [], }
+        let app = mount(canvas, 1, 320, 480, 1).unwrap()
+        let held : Array[Int32] = []
+        let lease = fn(v : Int32) { held.push(v) }
+        let commits = Ref(0)
+        let submit = fn(_ : Bytes) {
+          commits.val += 1
+          true
+        }
+        assert_eq(app.canvas_input(1, CHART_TAG, 0, 13, 0, 0), 1)
+        if preview {
+          assert_true(app.flush(m, submit, canvas_lease=lease))
+          assert_eq(app.canvas_input(1, CAPTION_TAG, 0, 14, 0, 0), 1)
+        }
+        let valid = id == 1UL || id == 2147483647UL
+        let before = commits.val
+        assert_eq(app.flush(m, submit, canvas_lease=lease), valid)
+        assert_eq(commits.val, before + (if valid { 1 } else { 0 }))
+        if !valid {
+          assert_eq(held, if preview { [7] } else { [] })
+        }
+        let expected : Array[UInt64] = if id == 0UL { [] } else { [id] }
+        if preview {
+          assert_eq(m.released, expected)
+        }
+        if retry {
+          assert_true(app.flush(m, submit, canvas_lease=lease))
+          assert_eq(commits.val, before + 1)
+          if !valid {
+            expected.push(9UL)
+          }
+        }
+        assert_true(app.dispose(m, canvas_lease=lease))
+        if preview {
+          expected.push(7UL)
+        }
+        assert_eq(m.released, expected)
+        let graph : Array[Int32] = if preview { [7] } else { [] }
+        if valid || retry {
+          let key = if valid { id.to_int() } else { 9 }
+          graph.push(key)
+          graph.push(-key)
+        }
+        if preview {
+          graph.push(-7)
+        }
+        assert_eq(held, graph)
+      }
+    }
+  }
+}

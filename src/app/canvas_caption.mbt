@@ -21,20 +21,26 @@ priv struct CanvasCaption {
 ///|
 // Keep each edge inside the unscrolled page. The viewport may be just
 // one device pixel at the smallest accepted positive scales.
-fn caption_style(width : Double, scale : Double) -> @layout.BoxStyle {
+fn caption_rect(width : Double, scale : Double) -> @layout.Rect {
   let pixel = 1.0 / scale
   let side = pixel.max(32)
   let left = (width - side).max(0).min(16)
   let top = (640.0 - side).max(0).min(488)
+  @layout.Rect::new(left, top, side.min(width), side)
+}
+
+///|
+fn caption_style(width : Double, scale : Double) -> @layout.BoxStyle {
+  let r = caption_rect(width, scale)
   @layout.block_style()
   .with_position(Absolute)
-  .with_size(@layout.px(side.min(width)), @layout.px(side))
+  .with_size(@layout.px(r.width()), @layout.px(r.height()))
   .with_inset(
     @layout.DimensionEdges::new(
-      @layout.px(top),
+      @layout.px(r.y()),
       @layout.Dimension::auto(),
       @layout.Dimension::auto(),
-      @layout.px(left),
+      @layout.px(r.x()),
     ),
   )
 }
@@ -146,7 +152,17 @@ fn CanvasCaption::prepare(
   measure : &@layout.TextMeasurer,
   lease : (Int32) -> Unit,
 ) -> Bool {
-  guard self.node is Some(node) else { return self.key > 0 && !self.visible }
+  guard self.node is Some(node) else {
+    guard self.key > 0 && !self.visible else { return false }
+    // The graph-only packet still carries a box. There is no layout node
+    // left to update it, so snap the same absolute box on the current page.
+    self.rect = @layout.round_rect_to_pixel_grid(
+      @layout.Point::zero(),
+      caption_rect(app.width, app.scale),
+      app.scale,
+    )
+    return true
+  }
   guard app.tree.committed_frame(node) is Some(frame) &&
     app.tree.user_tag(node) == Some(self.tag.to_uint64()) else {
     return false
@@ -178,17 +194,17 @@ fn CanvasCaption::prepare(
         @layout.AvailableSpace::max_content(),
       )
       .shaped_text_id()
-    guard preview.to_u64() > 0UL && preview.to_u64() <= 2147483647UL else {
-      return false
-    }
+    guard !preview.is_none() else { return false }
+    // The tree never sees this measurement. Give it back at full width
+    // even if the graph cannot accept the handle or rejects the swap.
+    defer measure.release(preview)
+    guard preview.to_u64() <= 2147483647UL else { return false }
     let second = preview.to_u64().to_int()
     guard second != id &&
       scene.set_shaped_text(self.run, @locus.ShapedTextId::from_raw(second)) else {
-      measure.release(preview)
       return false
     }
     lease(second)
-    measure.release(preview)
     guard scene.set_shaped_text(self.run, @locus.ShapedTextId::from_raw(id)) else {
       return false
     }

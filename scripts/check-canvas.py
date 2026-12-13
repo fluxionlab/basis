@@ -479,6 +479,12 @@ def boundaries(source, log):
                 for refused in (0, 1):
                     offset = min(initial, max(64, 640-height))
                     expected.append(f'ChartBounds scroll {height} {initial} {refused} {offset} 7')
+    for mode in range(5):
+        for row in range(7):
+            # Pending label removal still commits on the old grid when
+            # the resize itself is rejected. Others keep their old base.
+            base = [1,2,1,2,3][mode] + int(row != 6 or mode == 2)
+            expected.append(f'ChartBounds caption {mode} {row} {base}')
     actual = [line for line in log.splitlines() if line.startswith('ChartBounds ')]
     require(len(actual) == len(expected), f'missing or extra {source} boundaries')
     for line, reference in zip(actual, expected):

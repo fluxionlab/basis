@@ -378,6 +378,7 @@ static void interaction(int run) {
 int main(int argc, char **argv) {
     if (argc == 2 && !strcmp(argv[1], "--bounds")) {
         boundaries();
+        caption_resize_boundaries();
         return 0;
     }
     assert(argc == 1);
