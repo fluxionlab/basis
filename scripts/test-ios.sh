@@ -106,7 +106,9 @@ def traces(value):
     if isinstance(value, dict):
         if "testName" in value:
             for line in value.get("emittedOutput","").splitlines():
-                if "N1 " in line:
+                if "N2 " in line:
+                    print(line[line.index("N2 "):])
+                elif "N1 " in line:
                     print(line[line.index("N1 "):])
                 elif "Basis trace " in line:
                     print(line[line.index("Basis trace "):])

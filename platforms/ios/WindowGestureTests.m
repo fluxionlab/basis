@@ -14,6 +14,20 @@
     [preview tap];
     XCTAssertTrue([back waitForExistenceWithTimeout:5]);
     XCTAssertFalse(preview.exists);
+    XCUIElement *info = app.buttons[@"文章信息"], *close = app.buttons[@"关闭抽屉"];
+    [info tap];
+    XCTAssertTrue([close waitForExistenceWithTimeout:5]);
+    XCTAssertFalse(back.exists || info.exists || preview.exists);
+    XCUICoordinate *sheet = [[close coordinateWithNormalizedOffset:CGVectorMake(0.5, 0.5)]
+        coordinateWithOffset:CGVectorMake(120, 0)];
+    [sheet pressForDuration:0.1 thenDragToCoordinate:[sheet coordinateWithOffset:CGVectorMake(0, 80)]];
+    XCTAssertTrue(close.isHittable);
+    [sheet pressForDuration:0.1 thenDragToCoordinate:[sheet coordinateWithOffset:CGVectorMake(0, 230)]];
+    XCTAssertTrue([info waitForExistenceWithTimeout:5]);
+    XCTAssertFalse(close.exists);
+    [info tap];
+    [close tap];
+    XCTAssertTrue([back waitForExistenceWithTimeout:5]);
     XCUICoordinate *start = [app coordinateWithNormalizedOffset:CGVectorMake(0.005, 0.45)];
     [start pressForDuration:0.1 thenDragToCoordinate:[app coordinateWithNormalizedOffset:CGVectorMake(0.33, 0.45)]];
     XCTAssertTrue(back.isHittable);

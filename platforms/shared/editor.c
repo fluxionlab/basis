@@ -68,17 +68,22 @@ static int decode_value(EditorChange *change, const uint8_t *p, uint32_t size) {
 
 static int decode_navigation(const EditorNavigation *old, EditorNavigation *next,
                              const uint8_t *p, uint32_t size) {
-    if (size < 32 || word(p+28)) return 0;
+    if (size < 32) return 0;
     *next = *old;
     next->changed = 1;
     next->page = (int32_t)word(p+8);
+    next->drawer = (int32_t)word(p+28);
+    if (next->drawer && (next->page <= 0 || next->drawer <= next->page)) return 0;
     next->transaction = (int32_t)word(p+12);
     next->progress = number(p+16);
     if (next->transaction < 0 || !(next->progress >= 0 && next->progress <= 1) ||
         (!next->transaction && next->progress)) return 0;
     if (old->page) {
         if (size != 32 || word(p+24) != UINT32_MAX) return 0;
-        if (next->page) return next->page == old->page;
+        if (next->page)
+            return next->page == old->page && (old->drawer == next->drawer ||
+                (!next->transaction && (!old->drawer || !next->drawer)));
+        if (old->drawer) return 0;
         next->units = 0;
         return next->transaction > 0 && !next->progress;
     }

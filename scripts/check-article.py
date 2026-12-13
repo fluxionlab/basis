@@ -18,9 +18,10 @@ def require(prefix, case):
 
 
 def navigation(source, count):
-    prefix = f'K1/K2 N1 {source} passed={count} failed=0 unknown=0 ms/record='
-    if sum(line.startswith(prefix) for line in lines) != 1:
-        sys.exit(f'Missing or duplicate ordinary navigation gate: {source}')
+    for group, records in [('N1', count), ('N2', 36)]:
+        prefix = f'K1/K2 {group} {source} passed={records} failed=0 unknown=0 ms/record='
+        if sum(line.startswith(prefix) for line in lines) != 1:
+            sys.exit(f'Missing or duplicate ordinary navigation gate: {source} {group}')
 
 
 if sys.platform == 'darwin':

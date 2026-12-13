@@ -734,6 +734,7 @@ pub fn App::dispose(self : App, measure : &@layout.TextMeasurer) -> Bool {
   self.queued.clear()
   if self.editors is Some(list) {
     list.retry = false
+    list.navigation.drawer = None
     list.navigation.detail = None
     list.navigation.wanted = None
     list.navigation.confirmed = None

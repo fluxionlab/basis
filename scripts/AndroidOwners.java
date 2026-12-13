@@ -35,6 +35,7 @@ class AndroidOwners {
         check(switch (edge) {
             case "ArticleDetail.sheet android.widget.FrameLayout",
                  "ArticleDetail.back android.widget.Button",
+                 "ArticleDetail.openDrawer android.widget.Button",
                  "ArticleDetail.excerpt android.widget.TextView",
                  "ArticleDetail.system ArticleDetail$SystemBack",
                  "DocumentToolbar.title DocumentToolbar$Title",
@@ -57,7 +58,9 @@ class AndroidOwners {
     }
 
     static final Set<String> expected = new HashSet<>(List.of(
-        "ArticleDetail.setOnClickListener lambda", "ArticleDetail.setOnClickListener null",
+        "ArticleDetail.setOnClickListener lambda back", "ArticleDetail.setOnClickListener null back",
+        "ArticleDetail.setOnClickListener lambda openDrawer", "ArticleDetail.setOnClickListener null openDrawer",
+        "ArticleDetail.<init> register", "ArticleDetail.detach unregister",
         "ArticleDetail$SystemBack.register registerOnBackInvokedCallback",
         "ArticleDetail$SystemBack.unregister unregisterOnBackInvokedCallback",
         HOST + ".measure RelativeSizeSpan", HOST + ".measure StyleSpan",
@@ -121,21 +124,29 @@ class AndroidOwners {
             check(expected.remove(site), site);
             return;
         }
+        if (call.owner.equals(APP + "ArticleDetail$SystemBack") &&
+                (call.name.equals("register") || call.name.equals("unregister"))) {
+            String site = owner + "." + method + " " + call.name;
+            check(before(call) instanceof FieldInsnNode f && f.getOpcode() == Opcodes.GETFIELD
+                    && f.owner.equals(APP + owner) && f.name.equals("system"), site);
+            check(expected.remove(site), site);
+        }
         if (!call.desc.contains("Listener;") && !call.desc.contains("Ljava/lang/Runnable;")) return;
         AbstractInsnNode arg = before(call);
         String kind = arg instanceof InvokeDynamicInsnNode ? "lambda"
                 : arg.getOpcode() == Opcodes.ACONST_NULL ? "null"
                 : read(arg, "input", INPUT) ? "input" : "unknown";
         String site = owner + "." + call.name + " " + kind;
-        System.out.println("listener " + site + " in " + method);
-        check(expected.remove(site), site);
         if (owner.equals("ArticleDetail")) {
             boolean bind = kind.equals("lambda");
             AbstractInsnNode receiver = bind ? before(before(arg)) : before(arg);
             check(method.equals(bind ? "<init>" : "detach")
                 && receiver instanceof FieldInsnNode f && f.getOpcode() == Opcodes.GETFIELD
-                && f.owner.equals(APP + owner) && f.name.equals("back"), site);
+                && f.owner.equals(APP + owner), site);
+            if (receiver instanceof FieldInsnNode field) site += " " + field.name;
         }
+        System.out.println("listener " + site + " in " + method);
+        check(expected.remove(site), site);
         if (owner.equals(BAR)) {
             // Both registration and clearing must target the same preview.
             boolean bind = kind.equals("input");

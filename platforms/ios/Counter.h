@@ -24,10 +24,12 @@
 
 // The stationary overlay shields even the part of the list exposed by a pan.
 __attribute__((visibility("default")))
-@interface ArticleDetail : UIView
+@interface ArticleDetail : UIView <UIGestureRecognizerDelegate>
 @property(nonatomic, weak, readonly) CounterController *owner;
 @property(nonatomic, readonly) UIView *sheet;
-@property(nonatomic, readonly) UIButton *back;
+@property(nonatomic, readonly) UIButton *back, *openDrawer;
+@property(nonatomic, readonly) UIPanGestureRecognizer *drag;
+- (BOOL)routeDrag:(UIGestureRecognizerState)state translation:(CGPoint)translation;
 @property(nonatomic, readonly) UILabel *excerpt;
 @property(nonatomic, readonly) UIScreenEdgePanGestureRecognizer *edge;
 @property(nonatomic, readonly) int32_t page, transaction;
@@ -62,7 +64,8 @@ __attribute__((visibility("default")))
 // Returning NO while staging a label update rolls it back before publication.
 - (BOOL)stageParagraph:(Paragraph *)paragraph;
 @property(nonatomic, readonly) EditorColumn *editors;
-@property(nonatomic, readonly) ArticleDetail *detail;
+@property(nonatomic, readonly) ArticleDetail *detail, *drawer;
+- (void)announceNavigation:(UIButton *)target;
 @property(nonatomic, readonly) NSUInteger backDecisions, feedbackRequests;
 - (BOOL)hasHaptics;
 - (void)playFeedback;

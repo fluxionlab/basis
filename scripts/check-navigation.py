@@ -1,4 +1,4 @@
-"""N1. Check each ordinary article host against the frozen input and frame rules."""
+"""N1/N2. Check each ordinary article host against the frozen input and frame rules."""
 import ast
 from pathlib import Path
 import re
@@ -10,7 +10,7 @@ from protocol_types import EDITOR_VOCABULARY, c_variants, moon_variants
 
 
 def fail(reason, unknown=False):
-    sys.exit(f'N1 passed=0 failed={int(not unknown)} unknown={int(unknown)} {reason}')
+    sys.exit(f'navigation passed=0 failed={int(not unknown)} unknown={int(unknown)} {reason}')
 
 
 def discover(source, log):
@@ -25,7 +25,7 @@ def discover(source, log):
         if sorted(cases) != ['N1 host replacement retains only the accepted page and pending edits',
                              'N1 invalid callbacks and malformed navigation do not publish',
                              'N1 preview owns a page until the host confirms',
-                             'N1 shared article replay']:
+                             'N1 shared article replay', 'N2 shared drawer replay']:
             fail(f'missing or unknown MoonBit navigation test {cases}', True)
     elif source == 'ios':
         results = [case for line in log.splitlines() if line.startswith('XCTest discovered ')
@@ -37,13 +37,16 @@ def discover(source, log):
     elif source == 'c11' and log.splitlines().count('Standalone article rows=32 image=288x96 edits=1 actions=1 clean=1') != 1:
         fail('missing ordinary article', True)
 
+    if source == 'c11' and log.splitlines().count('Drawer submit callback inputs=5 mounts=2 closes=1 clean=1') != 1:
+        fail('missing drawer callback check', True)
     # Earlier dialects are exercised by the E, W and A gates. Require concrete
     # back-event and navigation-command observations for every later variant.
     events, commands = native['EditorEvent'], native['EditorCommand']
     back = [events.index('EDITOR_BACK' + phase) + 1
             for phase in ('START', 'PROGRESS', 'CANCEL', 'COMMIT')]
     nav = commands.index('EDITOR_NAVIGATION') + 1
-    if back != list(range(events.index('EDITOR_DECODED') + 2, len(events) + 1)) or \
+    drawer = events.index('EDITOR_OPENDRAWER') + 1
+    if back + [drawer] != list(range(events.index('EDITOR_DECODED') + 2, len(events) + 1)) or \
             nav != len(commands) or nav != commands.index('EDITOR_ILLUSTRATION') + 2:
         fail('unclassified navigation extension', True)
     start, progress, cancel, commit = back
@@ -55,7 +58,15 @@ def discover(source, log):
     if len(tables) != 1 or ast.literal_eval(tables[0]) != expected:
         fail('changed or missing input', True)
     print(f'N1 {source} types events={len(events)} commands={len(commands)} back={back} navigation={nav}')
-    return expected, 1 << nav
+    modal = [(0, 0, 0), (3, 0, 48), (12, 0, 0), (drawer, 0, 0),
+             (start, 1, 0), (progress, 1, 50), (cancel, 1, 0),
+             (start, 2, 0), (progress, 2, 75), (commit, 2, 0), (drawer, 0, 0),
+             (start, 3, 0), (progress, 3, 50), (cancel, 3, 0),
+             (-3, 4, 0), (-3, 5, 0), (-1, 0, 0), (-2, 0, 0)]
+    tables = re.findall(r'^let n2 : [^=]+ = (\[[^\]]*\])', source_table, re.M)
+    if len(tables) != 1 or ast.literal_eval(tables[0]) != modal:
+        fail('changed or missing drawer input', True)
+    return expected, modal, 1 << nav
 
 
 def handover(records):
@@ -79,14 +90,16 @@ def handover(records):
 
 
 def check(source, log):
-    data, navigation = discover(source, log)
+    data, modal, navigation = discover(source, log)
     rows = [line for line in log.splitlines() if re.match(r'^N\d', line)]
     platform = source in ('ios', 'android')
     extra = 0
     if not platform:
         extra = handover([line for line in rows if line.startswith('N1 handover ')])
         rows = [line for line in rows if not line.startswith('N1 handover ')]
-    if len(rows) != 2*len(data):
+    drawers = [line for line in rows if line.startswith('N2 ')]
+    rows = [line for line in rows if not line.startswith('N2 ')]
+    if len(rows) != 2*len(data) or len(drawers) != 2*len(modal):
         fail(f'missing or extra navigation record {len(rows)}', True)
     for cap in (0, 1):
         sequence = base = count = size = 0
@@ -161,10 +174,91 @@ def check(source, log):
                 traversal = host[4:]
     if not platform:
         print(f'K2 N1 handover {source} passed={extra} failed=0 unknown=0 cases=0..{extra-1}')
-    return len(rows)+extra
+    check_drawers(source, drawers, modal, navigation)
+    return len(rows)+extra, len(drawers)
+
+
+def check_drawers(source, rows, modal, navigation):
+    platform = source in ('ios', 'android')
+    for cap in (0, 1):
+        count = 4 + 2*16
+        size = 32 + (8 + 8*16) + 64 + 17*64 + 9*48 + 7*56 + 24
+        sequence = base = decisions = 0
+        traversal = previous_drawer = None
+        for i, (op, _, _) in enumerate(modal):
+            line = rows[cap*len(modal) + i]
+            if op == -2:
+                if line != f'N2 exit cap={cap} clean=1 retired=2 feedback={3*cap}':
+                    fail(f'wrong exit {line}')
+                continue
+            match = re.fullmatch(r'(.*) row=([-0-9,]+) work=([-0-9,]+) native=([-0-9,]+)', line)
+            if not match:
+                fail(f'unrecognized frame {line}', True)
+            prefix, row, work, host = match.groups()
+            row, work, host = [list(map(int, field.split(','))) for field in (row, work, host)]
+            if len(row) != 13 or len(work) != 59 or len(host) != (6 if platform else 4):
+                fail(f'unknown counter schema {line}', True)
+            detail = int(2 <= i <= 14)
+            drawer = 2 if 3 <= i <= 8 else 3 if 10 <= i <= 13 else 0
+            tx = 1 if i in (4, 5) else 2 if i in (7, 8) else 3 if i in (11, 12) else 0
+            pct = {5: 50, 8: 75, 12: 50}.get(i, 0)
+            closed = (i >= 9) + (i >= 14) + (i >= 15)
+            mounts = (i >= 2) + (i >= 3) + (i >= 10)
+            calls = int(op != -1)
+            sequence += 2 if op == -3 else int(op > 0)
+            base += calls
+            if platform and op in (16, -3):
+                decisions += 1
+            mask = 62 if i == 0 else 14 if i == 1 else calls*navigation
+            expected = (f'N2 frame cap={cap} step={i} op={op} calls={calls} mask={mask} flags=1 '
+                        f'page={detail},{tx},{pct},0,{4*detail} drawer={drawer},{320*pct//100} '
+                        f'feedback={closed*cap} offset={48 if i else 0}')
+            if prefix != expected:
+                fail(f'wrong presentation {prefix}, expected {expected}')
+            if i == 0:
+                first, parent = row, work[55:57]
+                if (row[:2] != [1, 1] or min(row[2:6] + parent) < 0 or parent == row[2:4] or
+                        row[6:] != [0, 0, 0, -1, -1, 0, 4]):
+                    fail(f'wrong drawer baseline {line}')
+            elif i == 1:
+                # One new prefetch row. All old fields remain in place.
+                count += 3
+                size += 32 + (8 + 8*17) + 64 + 56
+            elif calls:
+                count += 1
+                size += 64 + 8*(i == 2)
+            if i == 2:
+                page_owner = work[51:53]
+                if min(page_owner) < 0 or page_owner in (parent, first[2:4]):
+                    fail(f'wrong detail scope {line}')
+            if i in (3, 10):
+                drawer_owner = work[57:]
+                if min(drawer_owner) < 0 or drawer_owner in (page_owner, parent, first[2:4], previous_drawer):
+                    fail(f'wrong drawer scope {line}')
+                previous_drawer = drawer_owner
+            scrolled = int(i > 0)
+            active = mounts - closed
+            ref = [1, sequence, 18+scrolled, 1, 1+scrolled, 17*scrolled, 24+4*scrolled, 20+scrolled,
+                   count, size, base, 65+3*scrolled+active, 20+scrolled, 21+scrolled, 23+scrolled,
+                   0, 0, 18+scrolled, 0, 0, 1, 16+scrolled, 0, 0, 0, 0, 0, 0, 0,
+                   2, 0, 17+scrolled, 17+scrolled, 0, 32, 12+6*scrolled, 34+17*scrolled,
+                   18, 25, 1, 1+scrolled, 0, 31, int(i>=2), 1, 1, 0, 0, mounts, closed, closed,
+                   *(page_owner if detail else [-1, -1]), drawer or detail, tx, *parent,
+                   *(drawer_owner if drawer else [-1, -1])]
+            if row != first or work != ref or host[:4] != [2, 17+scrolled, 16+scrolled, decisions]:
+                fail(f'wrong lifecycle or work {line} expected row={first} work={ref}')
+            if platform:
+                if host[4] < 0 or host[5] <= 0 or (source == 'android' and host[4] <= 0):
+                    fail(f'missing native work {line}')
+                if traversal and (any(a < b for a, b in zip(host[4:], traversal))
+                                  or (i not in (1, 2, 3, 9, 10, 14, 15) and host[4:] != traversal)):
+                    fail(f'unexpected native traversal {traversal} -> {host[4:]} at {line}')
+                traversal = host[4:]
 
 
 started = time.perf_counter()
 source, path = sys.argv[1:]
-total = check(source, Path(path).read_text())
-print(f'K1/K2 N1 {source} passed={total} failed=0 unknown=0 ms/record={(time.perf_counter()-started)*1000/total:.3f}')
+n1, n2 = check(source, Path(path).read_text())
+unit = (time.perf_counter()-started)*1000/(n1+n2)
+for group, total in [('N1', n1), ('N2', n2)]:
+    print(f'K1/K2 {group} {source} passed={total} failed=0 unknown=0 ms/record={unit:.3f}')

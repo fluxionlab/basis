@@ -96,12 +96,12 @@ public final class CounterActivity extends Activity {
 
     @SuppressWarnings("deprecation")
     @Override public void onBackPressed() {
-        if (host != null && host.detail != null) host.detail.closePage();
+        if (host != null && host.top() != null) host.top().closePage();
         else super.onBackPressed();
     }
 
     @Override protected void onPause() {
-        if (host != null && host.detail != null) host.detail.end(false);
+        if (host != null && host.top() != null) host.top().end(false);
         if (host != null) host.documentInput(DocumentToolbar.BACKGROUND);
         super.onPause();
     }
@@ -157,7 +157,8 @@ public final class CounterActivity extends Activity {
         FrameLayout column;
         EditorColumn editors;
         DocumentToolbar toolbar;
-        ArticleDetail detail;
+        ArticleDetail detail, drawer;
+        ArticleDetail top() { return drawer != null ? drawer : detail; }
         int lastBack, backDecisions, feedbackRequests;
         ImageView illustration;
         Bitmap stagedImage, shownImage;
@@ -629,27 +630,53 @@ public final class CounterActivity extends Activity {
 
         private void removeDetail() {
             if (detail == null) return;
+            if (drawer != null) {
+                drawer.detach(this);
+                drawer = null;
+            }
             detail.detach(this);
             detail = null;
         }
 
-        private void applyNavigation(int page, int transaction, double progress, String excerpt) {
+        private void applyNavigation(int page, int drawerId, int transaction, double progress, String excerpt) {
+            if (page < 0) return;
             if (page == 0) {
                 removeDetail();
-            } else if (page > 0) {
-                if (detail == null) {
-                    detail = new ArticleDetail(this, page, excerpt);
-                    detail.place(this);
-                }
-                detail.present(transaction, progress);
+                announceNavigation(toolbar.preview);
+                return;
             }
+            Button focus = null;
+            if (detail == null) {
+                detail = new ArticleDetail(this, page, excerpt, false);
+                detail.place(this);
+                focus = detail.back;
+            }
+            if (drawerId != 0 && drawer == null) {
+                detail.cover(true);
+                drawer = new ArticleDetail(this, drawerId, detail.excerpt.getText().toString(), true);
+                drawer.place(this);
+                focus = drawer.back;
+            } else if (drawerId == 0 && drawer != null) {
+                drawer.detach(this);
+                drawer = null;
+                detail.cover(false);
+                focus = detail.openDrawer;
+            }
+            top().present(transaction, progress);
+            if (focus != null) announceNavigation(focus);
+        }
+
+        void announceNavigation(Button target) {
+            // Accessibility focus is separate from the live EditText and IME.
+            target.performAccessibilityAction(
+                    android.view.accessibility.AccessibilityNodeInfo.ACTION_ACCESSIBILITY_FOCUS, null);
         }
 
         @Override boolean applyEditors(boolean reordered, double[] changes, String[] values, int paragraph,
-                int permille, int mask, int page, int transaction, double progress, String excerpt) {
+                int permille, int mask, int page, int drawerId, int transaction, double progress, String excerpt) {
             if (!screen.isAttachedToWindow()) return false;
             if (mask == (1 << 7)) { // EDITOR_NAVIGATION alone
-                applyNavigation(page, transaction, progress, excerpt);
+                applyNavigation(page, drawerId, transaction, progress, excerpt);
                 commits++;
                 return true;
             }
@@ -722,7 +749,8 @@ public final class CounterActivity extends Activity {
                 }
             }
             if (flags > 0 && detail != null) detail.place(this);
-            applyNavigation(page, transaction, progress, excerpt);
+            if (flags > 0 && drawer != null) drawer.place(this);
+            applyNavigation(page, drawerId, transaction, progress, excerpt);
             // Before the first picture frame the slot can be removed
             // without an image record. Its confirmed owner is authoritative.
             if (stagedImage != null && (toolbar == null || editors.fields.get(stagedTag) == null))

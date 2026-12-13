@@ -10,7 +10,7 @@ typedef enum EditorEvent { EDITOR_SNAPSHOT = 1, EDITOR_MOVE, EDITOR_SCROLL,
     EDITOR_DOWN, EDITOR_CANCEL, EDITOR_RELEASE, EDITOR_BACKGROUND, EDITOR_FOREGROUND,
     EDITOR_ACCENT, EDITOR_DARK, EDITOR_LIGHT, EDITOR_ACTIVATE, EDITOR_FONTSCALE,
     EDITOR_REQUEST, EDITOR_DECODED,
-    EDITOR_BACKSTART, EDITOR_BACKPROGRESS, EDITOR_BACKCANCEL, EDITOR_BACKCOMMIT } EditorEvent;
+    EDITOR_BACKSTART, EDITOR_BACKPROGRESS, EDITOR_BACKCANCEL, EDITOR_BACKCOMMIT, EDITOR_OPENDRAWER } EditorEvent;
 typedef enum EditorCommand { EDITOR_ORDER = 1, EDITOR_BOX, EDITOR_VALUE, EDITOR_WINDOW, EDITOR_TOOLBAR,
     EDITOR_ILLUSTRATION, EDITOR_NAVIGATION } EditorCommand;
 typedef struct {
@@ -53,7 +53,9 @@ typedef struct {
 // by the host, including any embedded NULs in the UTF-16 excerpt.
 typedef struct {
     int changed;
-    int32_t page, transaction;
+    // Page is the retained detail. A nonzero drawer is its modal child
+    // and owns the transaction and progress until closed.
+    int32_t page, drawer, transaction;
     double progress;
     int32_t units;
     uint16_t text[EDITOR_UNITS];
@@ -98,6 +100,7 @@ int editor_decode(const struct BasisHost *, const uint8_t *, int32_t, EditorBatc
 int editor_valid(const EditorValue *);
 // Capture all three identities at gesture start. Transactions are positive
 // and increasing within a generation. Only progress accepts a nonzero value.
+// OPENDRAWER names the idle detail and uses zero transaction and progress.
 int editor_back(struct BasisHost *, int32_t instance, uint32_t generation, int32_t page,
                 EditorEvent kind, int32_t transaction, double progress);
 int editor_scroll(struct BasisHost *, uint32_t generation, double offset);
@@ -130,6 +133,7 @@ enum {
     EDITOR_PAGE_MOUNTS, EDITOR_PAGE_DISPOSALS, EDITOR_CLOSES,
     EDITOR_PAGE_SCOPE_INDEX, EDITOR_PAGE_SCOPE_GEN, EDITOR_PAGE, EDITOR_TRANSACTION,
     EDITOR_LIST_SCOPE_INDEX, EDITOR_LIST_SCOPE_GEN,
+    EDITOR_DRAWER_SCOPE_INDEX, EDITOR_DRAWER_SCOPE_GEN,
     EDITOR_ROW = 1000, EDITOR_STRIDE = 512
 };
 enum {

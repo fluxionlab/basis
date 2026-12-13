@@ -32,14 +32,51 @@ let n1 : Array[(Int32, Int32, Int32)] = [
 ]
 
 ///|
+// -3 is a single accessibility activation (start + commit in one batch).
+// Scroll uses the third column as a logical offset, not a percentage.
+let n2 : Array[(Int32, Int32, Int32)] = [
+  (0, 0, 0),
+  (3, 0, 48),
+  (12, 0, 0),
+  (20, 0, 0),
+  (16, 1, 0),
+  (17, 1, 50),
+  (18, 1, 0),
+  (16, 2, 0),
+  (17, 2, 75),
+  (19, 2, 0),
+  (20, 0, 0),
+  (16, 3, 0),
+  (17, 3, 50),
+  (18, 3, 0),
+  (-3, 4, 0),
+  (-3, 5, 0),
+  (-1, 0, 0),
+  (-2, 0, 0),
+]
+
+///|
 test "N1 shared article replay" {
+  replay_article("N1", n1)
+}
+
+///|
+test "N2 shared drawer replay" {
+  replay_article("N2", n2)
+}
+
+///|
+fn replay_article(
+  group : String,
+  journey : Array[(Int32, Int32, Int32)],
+) -> Unit raise {
   for capability in [0, 1] {
     let app = mount(article, 17, 390, 844, 2).unwrap()
     let host = Memory::new(app, (_, _) => (64, 24, 16), haptics=capability == 1)
     let mut first : MemoryEditor? = None
     let mut page_view : MemoryDetail? = None
-    for step, (op, id, percent) in n1 {
-      let page = host.preview().map(p => p.0).unwrap_or(0)
+    for step, (op, id, percent) in journey {
+      let page = host.detail.map(d => d.frame.top()).unwrap_or(0)
       match op {
         -2 => {
           assert_true(host.close() && host.is_drained())
@@ -47,14 +84,21 @@ test "N1 shared article replay" {
             app.rt.diagnostics().is_clean() && app.tree.diagnostics().is_clean(),
           )
           println(
-            "N1 exit cap=\{capability} clean=1 retired=\{host.retired} feedback=\{host.feedback}",
+            "\{group} exit cap=\{capability} clean=1 retired=\{host.retired} feedback=\{host.feedback}",
           )
           continue
         }
+        -3 =>
+          assert_true(
+            host.edit(BackStart(page, id)) && host.edit(BackCommit(page, id)),
+          )
         -1 => ()
         0 => assert_true(app.editor_viewport(390, 844, 2, 0, 47, 0, 34, 0))
         _ => {
           let event : EditorEvent = match op {
+            3 => Scroll(percent.to_double())
+            12 => Activate
+            20 => OpenDrawer(page)
             4 => Down
             5 => Cancel
             6 => Release
@@ -62,7 +106,7 @@ test "N1 shared article replay" {
             17 => BackProgress(page, id, percent.to_double() / 100)
             18 => BackCancel(page, id)
             19 => BackCommit(page, id)
-            _ => abort("unknown N1 input")
+            _ => abort("unknown navigation input")
           }
           let bytes = event.encode(host.generation, app.sequence + 1)
           assert_eq(word(bytes, 24), op)
@@ -103,12 +147,25 @@ test "N1 shared article replay" {
         }
         assert_eq(text, "行1·5")
         assert_false(host.edit(Activate))
+        if detail.frame.drawer > 0 {
+          assert_false(host.edit(OpenDrawer(target)))
+          assert_false(host.edit(OpenDrawer(detail.frame.drawer)))
+          assert_false(host.edit(BackStart(target, 99)))
+        }
       }
       let x = host.preview_translation()
-      let stats = Array::makei(57, i => app.stat(i).to_string()).join(",")
+      let modal = if group == "N2" {
+        let (drawer, y) = host.drawer().unwrap_or((0, 0.0))
+        " drawer=\{drawer},\{y.to_int()}"
+      } else {
+        ""
+      }
+      let stats = Array::makei(if group == "N2" { 59 } else { 57 }, i => {
+        app.stat(i).to_string()
+      }).join(",")
       let row = Array::makei(13, i => app.stat(1000 + i).to_string()).join(",")
       println(
-        "N1 frame cap=\{capability} step=\{step} op=\{op} calls=\{calls.val} mask=\{mask.val} flags=\{host.toolbar.unwrap().flags} page=\{target},\{tx},\{(progress*100).to_int()},\{x.to_int()},\{text.length()} feedback=\{host.feedback} offset=\{host.offset.unwrap().to_int()} row=\{row} work=\{stats} native=\{host.measured},\{host.editor_layouts},\{host.editor_writes},0",
+        "\{group} frame cap=\{capability} step=\{step} op=\{op} calls=\{calls.val} mask=\{mask.val} flags=\{host.toolbar.unwrap().flags} page=\{target},\{tx},\{(progress*100).to_int()},\{x.to_int()},\{text.length()}\{modal} feedback=\{host.feedback} offset=\{host.offset.unwrap().to_int()} row=\{row} work=\{stats} native=\{host.measured},\{host.editor_layouts},\{host.editor_writes},0",
       )
     }
   }
@@ -121,6 +178,8 @@ test "N1 invalid callbacks and malformed navigation do not publish" {
   assert_true(host.tick() && host.edit(Activate) && host.tick())
   for
     op in [
+      OpenDrawer(0),
+      OpenDrawer(2),
       BackStart(1, 0),
       BackProgress(1, 0, 0.5),
       BackCancel(1, 0),
@@ -136,9 +195,17 @@ test "N1 invalid callbacks and malformed navigation do not publish" {
     assert_false(host.edit(op))
   }
   assert_eq(app.sequence, 1)
-  let frame : NavigationFrame = { page: 1, transaction: 1, progress: 0.5, }
+  let frame : NavigationFrame = {
+    page: 1,
+    drawer: 0,
+    transaction: 1,
+    progress: 0.5,
+  }
   for
     cmd in [
+      Navigation({ ..frame, drawer: 1, }, None),
+      Navigation({ ..frame, drawer: -1, }, None),
+      Navigation({ ..frame, drawer: 2, }, None),
       Navigation({ ..frame, page: 2, }, None),
       Navigation({ ..frame, transaction: 0, }, None),
       Navigation({ ..frame, progress: 1.1, }, None),

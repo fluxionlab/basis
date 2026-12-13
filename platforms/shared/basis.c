@@ -120,6 +120,8 @@ int basis_commit(void *context, const uint8_t *bytes, int32_t length) {
         if (!editor_decode(running, bytes, length, &candidate)) return 0;
         submitted = 1;
         if (!running->apply_editors(context, &candidate)) return 0;
+        int closed = candidate.navigation.changed && (!candidate.navigation.page ||
+            (running->navigation.drawer && !candidate.navigation.drawer));
         if (candidate.navigation.changed) {
             running->navigation = candidate.navigation.page ? candidate.navigation : (EditorNavigation){0};
         }
@@ -132,7 +134,7 @@ int basis_commit(void *context, const uint8_t *bytes, int32_t length) {
         if (candidate.correct_offset) running->windowed = 1;
         running->base++;
         published = 1;
-        if (candidate.navigation.changed && !candidate.navigation.page && running->feedback)
+        if (closed && running->feedback)
             running->feedback(context);
         return 1;
     }
@@ -316,6 +318,7 @@ int editor_send(BasisHost *host, uint32_t source, int32_t tag, EditorEvent kind,
         if (!host->rich_title || tag || value || destination < 500 || destination > 4000) return 0;
         break;
     case EDITOR_REQUEST: case EDITOR_DECODED: return 0; // use editor_picture
+    case EDITOR_OPENDRAWER:
     case EDITOR_BACKSTART: case EDITOR_BACKPROGRESS:
     case EDITOR_BACKCANCEL: case EDITOR_BACKCOMMIT: return 0; // use editor_back
     case EDITOR_SCROLL: return 0; // use editor_scroll for binary64 offsets
@@ -364,8 +367,10 @@ int editor_back(BasisHost *host, int32_t instance, uint32_t source, int32_t page
                 EditorEvent kind, int32_t transaction, double progress) {
     if (!host || !*lookup(host) || !host->apply_editors || !host->base ||
         host->instance != instance || source != host->generation || page <= 0 ||
-        page != host->navigation.page || transaction <= 0 || host->sequence == INT32_MAX ||
-        (running && !submitting) || kind < EDITOR_BACKSTART || kind > EDITOR_BACKCOMMIT ||
+        page != (host->navigation.drawer ? host->navigation.drawer : host->navigation.page) ||
+        host->sequence == INT32_MAX || (running && !submitting) ||
+        (kind == EDITOR_OPENDRAWER ? (host->navigation.drawer || host->navigation.transaction || transaction != 0) :
+            (kind < EDITOR_BACKSTART || kind > EDITOR_BACKCOMMIT || transaction <= 0)) ||
         !(progress >= 0 && progress <= 1) || (kind != EDITOR_BACKPROGRESS && progress)) return 0;
     uint64_t bits;
     memcpy(&bits, &progress, sizeof bits);

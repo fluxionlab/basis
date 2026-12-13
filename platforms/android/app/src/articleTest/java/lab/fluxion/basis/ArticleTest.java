@@ -93,6 +93,18 @@ public final class ArticleTest {
                 assertEquals(5, h.stat(h.generation, 1012)); // EDITOR_ROW + EDITOR_LENGTH
                 assertEquals(1, h.stat(h.generation, 0));
                 assertEquals(1, h.uiDeliveries);
+                assertTrue(h.toolbar.preview.performClick() && h.flush());
+                NavigationTest.layout(h.screen);
+                ArticleDetail retained = h.detail;
+                assertTrue(retained.openDrawer.performClick() && h.flush());
+                NavigationTest.layout(h.screen);
+                assertTrue(h.drawer.back.isShown());
+                assertTrue(h.drawer.back.performClick() && h.flush());
+                assertNull(h.drawer);
+                assertSame(retained, h.detail);
+                assertTrue(retained.back.performClick() && h.flush());
+                assertSame(first, h.editors.getChildAt(0));
+                assertEquals(3, h.stat(h.generation, 50));
                 // The ordinary Activity can be destroyed with a pending drag.
                 assertTrue(h.toolbar.preview.performClick());
                 assertTrue(h.flush());

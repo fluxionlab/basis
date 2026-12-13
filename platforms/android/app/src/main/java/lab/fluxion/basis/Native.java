@@ -26,7 +26,7 @@ abstract class Native {
     final native boolean close(int generation);
 
     abstract void feedback();
-    abstract boolean applyEditors(boolean reordered, double[] changes, String[] values, int paragraph, int permille, int mask, int page, int transaction, double progress, String excerpt);
+    abstract boolean applyEditors(boolean reordered, double[] changes, String[] values, int paragraph, int permille, int mask, int page, int drawerId, int transaction, double progress, String excerpt);
     abstract double[] measure(String text, double size, double[] runs);
     abstract void retire(int id);
     abstract boolean apply(int changed, int paragraph, int ink, double[] boxes, int tag, int flags);

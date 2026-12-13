@@ -62,6 +62,12 @@ if [[ ${BASIS_ANDROID:-} == required || -s $java_deps/api35.jar ]]; then
     mv activity.original "$activity"
     detail=platforms/android/app/src/main/java/lab/fluxion/basis/ArticleDetail.java
     cp "$detail" detail.original
+    sed '/system.register();/d' detail.original > "$detail"
+    expect_failure 'article system back not installed' 1 'missing listeners .*ArticleDetail.<init> register' \
+        env BASIS_JAVA_DEPS="$java_deps" bash scripts/check-android-owners.sh
+    sed '/openDrawer.setOnClickListener(null)/d' detail.original > "$detail"
+    expect_failure 'article opener retained' 1 'missing listeners .*ArticleDetail.setOnClickListener null openDrawer' \
+        env BASIS_JAVA_DEPS="$java_deps" bash scripts/check-android-owners.sh
     sed '/source.unregisterOnBackInvokedCallback(this)/d' detail.original > "$detail"
     expect_failure 'article retained system back' 1 'missing listeners .*unregisterOnBackInvokedCallback' \
         env BASIS_JAVA_DEPS="$java_deps" bash scripts/check-android-owners.sh
@@ -109,9 +115,25 @@ mv native.original "$native"
 # Exercise the classifier on actual replay output and each structural source.
 moon test --target native ./src/app > observed.txt
 moon test --target native ./src/app/navigation_wbtest.mbt -v > navigation.txt
+check_drawer_failures() {
+    local source=$1 trace=$2
+    sed '/^N2 frame .*step=5 /s/drawer=2,160/drawer=2,0/' "$trace" > incomplete.txt
+    expect_failure "N2 $source stationary drawer" 1 'wrong presentation' \
+        python3 scripts/check-navigation.py "$source" incomplete.txt
+    sed '/^N2 frame .*step=9 /s/,2,1,1,\([0-9]*,[0-9]*,1,0,\)/,2,2,2,\1/' "$trace" > incomplete.txt
+    expect_failure "N2 $source double disposal" 1 'wrong lifecycle' \
+        python3 scripts/check-navigation.py "$source" incomplete.txt
+    sed '/^N2 frame cap=1 step=14 /s/feedback=2/feedback=1/' "$trace" > incomplete.txt
+    expect_failure "N2 $source missing accessible feedback" 1 'wrong presentation' \
+        python3 scripts/check-navigation.py "$source" incomplete.txt
+    sed '/^N2 frame .*step=13 /d' "$trace" > incomplete.txt
+    expect_failure "N2 $source missing system cancellation" 1 'missing or extra navigation record' \
+        python3 scripts/check-navigation.py "$source" incomplete.txt
+}
 for source in moon c11; do
     trace=navigation.txt
     if [[ $source == c11 ]]; then trace=../hosts/article/roundtrip.txt; fi
+    check_drawer_failures "$source" "$trace"
     sed '/^N1 handover case=10 /s/tx=1/tx=0/' "$trace" > incomplete.txt
     expect_failure "N1 $source stale transaction" 1 'wrong handover' \
         python3 scripts/check-navigation.py "$source" incomplete.txt
@@ -135,6 +157,7 @@ for source in ios android; do
     if [[ $source == ios && $(uname -s) != Darwin ]]; then continue; fi
     if [[ $source == android && ${BASIS_ANDROID:-} != required ]]; then continue; fi
     trace=../hosts/article/$source.txt
+    check_drawer_failures "$source" "$trace"
     sed '/^N1 frame .*step=6 /s/,50,195,4/,50,0,4/' "$trace" > incomplete.txt
     expect_failure "N1 $source stationary detail" 1 'wrong presentation' \
         python3 scripts/check-navigation.py "$source" incomplete.txt

@@ -240,12 +240,22 @@ fn EditorList::enqueue(
     return false
   }
   let source = if deferred { self.before } else { self.confirmed }
-  let visible = if deferred {
+  // C has already reserved a sequence for a submit-time callback. Validate
+  // against the same published stack, even when its opener has since left.
+  let stack = if deferred {
     self.navigation.before
   } else {
-    self.navigation.target(app)
+    self.navigation.shown(app)
   }
+  let visible = stack.map(f => f.top()).unwrap_or(0)
   let tag = match event {
+    OpenDrawer(page) => {
+      guard stack is Some(frame) && page == frame.page &&
+        frame.drawer == 0 && frame.transaction == 0 else {
+        return false
+      }
+      0
+    }
     BackStart(page, _)
     | BackProgress(page, _, _)
     | BackCancel(page, _)
@@ -342,6 +352,10 @@ fn EditorList::consume(self : EditorList, app : App) -> Bool {
   app.rt.batch(() => {
     for event in self.events {
       match event {
+        OpenDrawer(page) => {
+          self.navigation.open_drawer(app, page)
+          document_input.val = true
+        }
         BackStart(_, _)
         | BackProgress(_, _, _)
         | BackCancel(_, _)
@@ -1025,7 +1039,7 @@ fn EditorList::flush(
   let bytes = editor_frame(app.generation, app.base, commands)
   counts.commands += commands.length()
   counts.bytes += bytes.length()
-  nav.before = nav.target(app)
+  nav.before = presented
   self.before = self.confirmed
   self.before_toolbar = self.shown_toolbar is Some(_)
   guard app.submit_frame(bytes, submit, copied) else {
@@ -1111,6 +1125,7 @@ fn EditorList::flush(
 /// The same counters are available through the existing C stat entry.
 fn EditorList::stat(self : EditorList, app : App, field : Int32) -> Int32 {
   match field {
+    57 | 58 => self.navigation.stat(app, field)
     _ if field >= 48 && field <= 54 => self.navigation.stat(app, field)
     55 => self.parent.id().index()
     56 => self.parent.id().gen()

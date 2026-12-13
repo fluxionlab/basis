@@ -334,20 +334,32 @@ fn Memory::apply_editors(
     }
   }
   if navigation is Some((frame, text)) {
+    if self.haptics &&
+      (
+        frame.page == 0 ||
+        (self.detail is Some(old) && old.frame.drawer > 0 && frame.drawer == 0)
+      ) {
+      self.feedback += 1
+    }
     if frame.page == 0 {
       self.detail = None
-      if self.haptics {
-        self.feedback += 1
-      }
     } else if text is Some(excerpt) {
-      self.detail = Some({ text: excerpt, frame, translation: 0, })
+      self.detail = Some({ text: excerpt, frame, translation: 0, drawer_y: 0, })
     } else {
       self.detail.unwrap().frame = frame
     }
   }
   if self.detail is Some(detail) {
-    detail.translation = detail.frame.progress *
-      self.column.unwrap().rect.width()
+    detail.drawer_y = if detail.frame.drawer > 0 {
+      detail.frame.progress * self.app.height.min(320.0)
+    } else {
+      0
+    }
+    detail.translation = if detail.frame.drawer == 0 {
+      detail.frame.progress * self.column.unwrap().rect.width()
+    } else {
+      0
+    }
   }
   self.order = order
   self.base += 1
@@ -403,6 +415,7 @@ priv struct MemoryDetail {
   text : String
   mut frame : NavigationFrame
   mut translation : Double
+  mut drawer_y : Double
 }
 
 ///|
@@ -412,7 +425,8 @@ fn Memory::decode_navigation(
   pos : Int32,
   size : Int32,
 ) -> (NavigationFrame, String?)? {
-  guard size >= 32 && word(bytes, pos + 28) == 0 else { return None }
+  guard size >= 32 else { return None }
+  let drawer = word(bytes, pos + 28)
   let page = word(bytes, pos + 8)
   let transaction = word(bytes, pos + 12)
   let progress = number(bytes, pos + 16)
@@ -423,13 +437,25 @@ fn Memory::decode_navigation(
     (transaction > 0 || progress == 0) else {
     return None
   }
-  let frame : NavigationFrame = { page, transaction, progress, }
+  guard drawer == 0 || (page > 0 && drawer > page) else { return None }
+  let frame : NavigationFrame = { page, drawer, transaction, progress, }
   if self.detail is Some(detail) {
     guard units == -1 &&
       size == 32 &&
       (
-        page == detail.frame.page ||
-        (page == 0 && transaction > 0 && progress == 0)
+        (
+          page == detail.frame.page &&
+          (
+            drawer == detail.frame.drawer ||
+            (transaction == 0 && (drawer == 0 || detail.frame.drawer == 0))
+          )
+        ) ||
+        (
+          page == 0 &&
+          detail.frame.drawer == 0 &&
+          transaction > 0 &&
+          progress == 0
+        )
       ) else {
       return None
     }
@@ -469,4 +495,13 @@ pub fn Memory::preview(self : Memory) -> (Int32, Int32, Double, String)? {
 /// Logical horizontal displacement relative to the list viewport.
 pub fn Memory::preview_translation(self : Memory) -> Double {
   self.detail.map(d => d.translation).unwrap_or(0)
+}
+
+///|
+/// Confirmed drawer incarnation and vertical displacement in logical units.
+pub fn Memory::drawer(self : Memory) -> (Int32, Double)? {
+  guard self.detail is Some(detail) && detail.frame.drawer > 0 else {
+    return None
+  }
+  Some((detail.frame.drawer, detail.drawer_y))
 }

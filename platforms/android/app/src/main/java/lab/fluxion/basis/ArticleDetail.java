@@ -17,11 +17,12 @@ import lab.fluxion.basis.CounterActivity.Host;
 
 /** A stationary input shield and a separately translated document. */
 final class ArticleDetail extends FrameLayout {
-    static final int START = 16, PROGRESS = 17, CANCEL = 18, COMMIT = 19;
+    static final int START = 16, PROGRESS = 17, CANCEL = 18, COMMIT = 19, OPEN_DRAWER = 20;
     final WeakReference<Host> owner;
     final int generation, page;
     final FrameLayout sheet;
-    final Button back;
+    final Button back, openDrawer;
+    final boolean modal;
     final TextView excerpt;
     int transaction;
     double progress;
@@ -30,17 +31,20 @@ final class ArticleDetail extends FrameLayout {
     private final int edge;
     SystemBack system;
 
-    ArticleDetail(Host host, int id, String text) {
+    ArticleDetail(Host host, int id, String text, boolean modal) {
         super(host.screen.getContext());
         owner = new WeakReference<>(host);
         generation = host.generation;
         page = id;
+        this.modal = modal;
         edge = (int) Math.round(16 * host.scale);
         sheet = new FrameLayout(getContext());
         sheet.setBackgroundColor(Color.WHITE);
-        addView(sheet, LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
+        if (modal) setBackgroundColor(0x52000000);
+        addView(sheet, new LayoutParams(LayoutParams.MATCH_PARENT,
+                modal ? (int) Math.round(320 * host.scale) : LayoutParams.MATCH_PARENT, Gravity.BOTTOM));
         back = new Button(getContext());
-        back.setText("返回列表");
+        back.setText(modal ? "关闭抽屉" : "返回列表");
         back.setId(View.generateViewId());
         WeakReference<ArticleDetail> target = new WeakReference<>(this);
         back.setOnClickListener(v -> {
@@ -49,21 +53,43 @@ final class ArticleDetail extends FrameLayout {
         });
         sheet.addView(back, new LayoutParams((int) Math.round(96 * host.scale),
                 (int) Math.round(48 * host.scale), Gravity.TOP | Gravity.LEFT));
+        if (modal) {
+            openDrawer = null;
+        } else {
+            openDrawer = new Button(getContext());
+            openDrawer.setId(View.generateViewId());
+            openDrawer.setText("文章信息");
+            openDrawer.setAccessibilityTraversalAfter(back.getId());
+            openDrawer.setOnClickListener(v -> {
+                ArticleDetail detail = target.get();
+                if (detail != null && detail.openDrawer == v && detail.active == 0)
+                    detail.send(OPEN_DRAWER, 0, 0);
+            });
+            sheet.addView(openDrawer, new LayoutParams((int) Math.round(96 * host.scale),
+                    (int) Math.round(48 * host.scale), Gravity.TOP | Gravity.RIGHT));
+        }
         excerpt = new TextView(getContext());
-        excerpt.setText(text);
+        excerpt.setText(modal ? "文章信息\n" + text : text);
         excerpt.setTextSize(24);
         excerpt.setTextColor(Color.BLACK);
-        excerpt.setAccessibilityTraversalAfter(back.getId());
+        excerpt.setAccessibilityTraversalAfter(modal ? back.getId() : openDrawer.getId());
         LayoutParams body = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
         body.topMargin = (int) Math.round(64 * host.scale);
         sheet.addView(excerpt, body);
-        setAccessibilityPaneTitle("文章详情");
+        setAccessibilityPaneTitle(modal ? "文章信息" : "文章详情");
         host.screen.addView(this, LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
         if (Build.VERSION.SDK_INT >= 33) {
             system = Build.VERSION.SDK_INT >= 34 ? new PredictiveBack(this) : new SystemBack(this);
             system.register();
         }
-        background(host, true);
+        if (!modal) background(host, true);
+    }
+
+    void cover(boolean covered) {
+        setImportantForAccessibility(covered ? IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                : IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+        back.setEnabled(!covered);
+        openDrawer.setEnabled(!covered);
     }
 
     private static void background(Host host, boolean hidden) {
@@ -77,31 +103,38 @@ final class ArticleDetail extends FrameLayout {
     void place(Host host) {
         FrameLayout.LayoutParams title = (FrameLayout.LayoutParams) host.toolbar.title.getLayoutParams();
         FrameLayout.LayoutParams preview = (FrameLayout.LayoutParams) host.toolbar.preview.getLayoutParams();
-        sheet.setPadding(title.leftMargin + edge, title.topMargin,
+        if (modal) {
+            LayoutParams size = (LayoutParams) sheet.getLayoutParams();
+            size.height = Math.min((int) Math.round(320 * host.scale),
+                    Math.max(1, host.screen.getHeight() - title.topMargin));
+            sheet.setLayoutParams(size);
+        }
+        sheet.setPadding(title.leftMargin + edge, modal ? edge : title.topMargin,
                 Math.max(0, host.screen.getWidth() - preview.leftMargin - preview.width) + edge, 0);
     }
 
     void present(int tx, double value) {
         transaction = tx;
         progress = value;
-        sheet.setTranslationX((float) (value * getWidth()));
+        if (modal) sheet.setTranslationY((float) (value * sheet.getLayoutParams().height));
+        else sheet.setTranslationX((float) (value * getWidth()));
     }
 
     @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
         super.onSizeChanged(w, h, oldW, oldH);
-        sheet.setTranslationX((float) (progress * w));
+        present(transaction, progress);
     }
 
     private boolean send(int event, int id, double value) {
         Host host = owner.get();
-        if (host == null || host.detail != this || !host.back(generation, page, event, id, value)) return false;
+        if (host == null || host.top() != this || !host.back(generation, page, event, id, value)) return false;
         host.schedule();
         return true;
     }
 
     boolean begin() {
         Host host = owner.get();
-        if (active != 0 || host == null || host.lastBack == Integer.MAX_VALUE) return false;
+        if (active != 0 || host == null || host.top() != this || host.lastBack == Integer.MAX_VALUE) return false;
         host.backDecisions++;
         if (!send(START, host.lastBack + 1, 0)) return false;
         active = ++host.lastBack;
@@ -125,9 +158,15 @@ final class ArticleDetail extends FrameLayout {
     // starting inside our left edge is also available on three-button devices.
     @Override public boolean dispatchTouchEvent(MotionEvent event) {
         int action = event.getActionMasked();
-        if (action == MotionEvent.ACTION_DOWN && event.getX() < edge && begin()) {
-            pointer = event.getPointerId(0);
-            origin = event.getX();
+        if (action == MotionEvent.ACTION_DOWN) {
+            boolean candidate = modal ? event.getY() >= sheet.getY() &&
+                    !(event.getX() >= back.getLeft() && event.getX() < back.getRight() &&
+                        event.getY() - sheet.getY() >= back.getTop() &&
+                        event.getY() - sheet.getY() < back.getBottom()) : event.getX() < edge;
+            if (candidate && begin()) {
+                pointer = event.getPointerId(0);
+                origin = modal ? event.getY() : event.getX();
+            }
         }
         if (pointer < 0) {
             super.dispatchTouchEvent(event);
@@ -137,11 +176,12 @@ final class ArticleDetail extends FrameLayout {
         if (action == MotionEvent.ACTION_CANCEL || index < 0) {
             end(false);
         } else {
-            double x = (event.getX(index) - origin) / Math.max(1, getWidth());
-            if (action == MotionEvent.ACTION_MOVE) move(Math.min(1, Math.max(0, x)));
+            double fraction = modal ? (event.getY(index) - origin) / Math.max(1, sheet.getHeight())
+                    : (event.getX(index) - origin) / Math.max(1, getWidth());
+            if (action == MotionEvent.ACTION_MOVE) move(Math.min(1, Math.max(0, fraction)));
             if (action == MotionEvent.ACTION_UP ||
                     (action == MotionEvent.ACTION_POINTER_UP && event.getActionIndex() == index))
-                end(x > 0.5);
+                end(fraction > 0.5);
         }
         return true;
     }
@@ -203,9 +243,13 @@ final class ArticleDetail extends FrameLayout {
         active = 0;
         pointer = -1;
         owner.clear();
+        if (openDrawer != null) {
+            openDrawer.setOnClickListener(null);
+            openDrawer.setClickable(false);
+        }
         back.setOnClickListener(null);
         back.setClickable(false);
         host.screen.removeView(this);
-        background(host, false);
+        if (!modal) background(host, false);
     }
 }

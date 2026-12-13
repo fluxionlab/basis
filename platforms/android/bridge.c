@@ -206,7 +206,7 @@ static int apply_editors(void *context, const EditorBatch *batch) {
         ok = (*env)->CallBooleanMethod(env, s->peer, s->editors, (jboolean)batch->reordered,
                                        changes, values, batch->toolbar.paragraph, batch->toolbar.permille,
                                        (jint)batch->command_mask, nav->changed ? nav->page : -1,
-                                       nav->transaction, nav->progress, excerpt);
+                                       nav->drawer, nav->transaction, nav->progress, excerpt);
         s->submitting = NULL;
     }
 done:
@@ -234,7 +234,7 @@ static jint attach(JNIEnv *env, jobject peer, jdouble width, jdouble height, jdo
     scope.measure = (*env)->GetMethodID(env, cls, "measure", "(Ljava/lang/String;D[D)[D");
     if (scope.measure) scope.retire = (*env)->GetMethodID(env, cls, "retire", "(I)V");
     if (scope.retire) scope.apply = (*env)->GetMethodID(env, cls, "apply", "(III[DII)Z");
-    if (scope.apply) scope.editors = (*env)->GetMethodID(env, cls, "applyEditors", "(Z[D[Ljava/lang/String;IIIIIDLjava/lang/String;)Z");
+    if (scope.apply) scope.editors = (*env)->GetMethodID(env, cls, "applyEditors", "(Z[D[Ljava/lang/String;IIIIIIDLjava/lang/String;)Z");
     if (scope.editors) scope.feedback = (*env)->GetMethodID(env, cls, "feedback", "()V");
     (*env)->DeleteLocalRef(env, cls);
     if (!scope.feedback) return 0;

@@ -136,29 +136,54 @@
       transaction:(int32_t)transaction progress:(CGFloat)progress;
 @end
 
+@interface NavigationButton : UIButton
+@end
+@implementation NavigationButton
+- (BOOL)accessibilityActivate {
+    if (!self.enabled || !self.window || !self.allControlEvents) return NO;
+    [self sendActionsForControlEvents:UIControlEventTouchUpInside];
+    return YES;
+}
+@end
+
 @implementation ArticleDetail {
     int32_t _active;
 }
 
-- (instancetype)initWithOwner:(CounterController *)owner navigation:(const EditorNavigation *)navigation {
+- (instancetype)initWithOwner:(CounterController *)owner navigation:(const EditorNavigation *)navigation drawer:(BOOL)drawer {
     if ((self = [super initWithFrame:owner.view.bounds])) {
         _owner = owner;
-        _page = navigation->page;
+        _page = drawer ? navigation->drawer : navigation->page;
         self.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
         self.accessibilityViewIsModal = YES;
         _sheet = [UIView new];
         _sheet.backgroundColor = UIColor.systemBackgroundColor;
         [self addSubview:_sheet];
-        _back = [UIButton buttonWithType:UIButtonTypeSystem];
-        [_back setTitle:@"返回列表" forState:UIControlStateNormal];
+        _back = [NavigationButton buttonWithType:UIButtonTypeSystem];
+        [_back setTitle:drawer ? @"关闭抽屉" : @"返回列表" forState:UIControlStateNormal];
         _back.accessibilityLabel = _back.currentTitle;
         [_back addTarget:self action:@selector(dismiss:) forControlEvents:UIControlEventTouchUpInside];
         [_sheet addSubview:_back];
+        if (drawer) {
+            self.backgroundColor = [UIColor.blackColor colorWithAlphaComponent:0.32];
+            _sheet.layer.cornerRadius = 20;
+            _sheet.layer.maskedCorners = kCALayerMinXMinYCorner | kCALayerMaxXMinYCorner;
+            _drag = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(pan:)];
+            _drag.delegate = self;
+            [_sheet addGestureRecognizer:_drag];
+        } else {
+            _openDrawer = [NavigationButton buttonWithType:UIButtonTypeSystem];
+            [_openDrawer setTitle:@"文章信息" forState:UIControlStateNormal];
+            _openDrawer.accessibilityLabel = _openDrawer.currentTitle;
+            [_openDrawer addTarget:self action:@selector(open:) forControlEvents:UIControlEventTouchUpInside];
+            [_sheet addSubview:_openDrawer];
+        }
         _excerpt = [UILabel new];
         _excerpt.font = [UIFont preferredFontForTextStyle:UIFontTextStyleTitle2];
         _excerpt.adjustsFontForContentSizeCategory = YES;
         _excerpt.numberOfLines = 0;
-        _excerpt.text = [[NSString alloc] initWithCharacters:navigation->text length:navigation->units];
+        NSString *text = [[NSString alloc] initWithCharacters:navigation->text length:navigation->units];
+        _excerpt.text = drawer ? [@"文章信息\n" stringByAppendingString:text] : text;
         [_sheet addSubview:_excerpt];
         _edge = [[UIScreenEdgePanGestureRecognizer alloc] initWithTarget:self action:@selector(pan:)];
         _edge.edges = UIRectEdgeLeft;
@@ -170,12 +195,18 @@
 - (void)layoutSubviews {
     [super layoutSubviews];
     CGRect b = self.bounds;
-    _sheet.bounds = b;
-    _sheet.center = CGPointMake(CGRectGetMidX(b), CGRectGetMidY(b));
-    _sheet.transform = CGAffineTransformMakeTranslation(_progress * b.size.width, 0);
     UIEdgeInsets safe = [_owner editorSafeArea];
+    if (_drag) {
+        b.size.height = MIN(320, b.size.height - safe.top);
+        safe.top = 12;
+    }
+    _sheet.bounds = b;
+    _sheet.center = CGPointMake(CGRectGetMidX(b), CGRectGetMaxY(self.bounds) - b.size.height * 0.5);
+    [self translate];
     CGFloat left = safe.left + 16, width = MAX(0, b.size.width - left - safe.right - 16);
-    _back.frame = CGRectMake(left, safe.top, MIN(width, 96), 48);
+    CGFloat buttonWidth = MIN(width / 2, 96);
+    _back.frame = CGRectMake(left, safe.top, buttonWidth, 48);
+    _openDrawer.frame = CGRectMake(left + width - buttonWidth, safe.top, buttonWidth, 48);
     _excerpt.frame = CGRectMake(left, safe.top + 64, width,
         MAX(0, b.size.height - safe.top - safe.bottom - 80));
 }
@@ -183,11 +214,16 @@
 - (void)present:(const EditorNavigation *)nav {
     _transaction = nav->transaction;
     _progress = nav->progress;
-    _sheet.transform = CGAffineTransformMakeTranslation(_progress * self.bounds.size.width, 0);
+    [self translate];
+}
+
+- (void)translate {
+    _sheet.transform = _drag ? CGAffineTransformMakeTranslation(0, _progress * _sheet.bounds.size.height)
+        : CGAffineTransformMakeTranslation(_progress * self.bounds.size.width, 0);
 }
 
 - (BOOL)beginBack {
-    if (_active) return NO;
+    if (_active || !self.userInteractionEnabled) return NO;
     _active = [_owner beginBackFor:self];
     return _active != 0;
 }
@@ -207,13 +243,33 @@
     if (sender == _back && [self beginBack]) [self endBack:YES];
 }
 
-- (void)pan:(UIScreenEdgePanGestureRecognizer *)gesture {
+- (void)open:(UIButton *)sender {
+    if (sender == _openDrawer && !_active && self.userInteractionEnabled)
+        [_owner sendBack:EDITOR_OPENDRAWER detail:self transaction:0 progress:0];
+}
+
+- (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)gesture {
+    if (gesture != _drag) return YES;
+    CGPoint v = [_drag velocityInView:self];
+    return v.y > fabs(v.x);
+}
+
+- (void)pan:(UIPanGestureRecognizer *)gesture {
     if (gesture == _edge) [self routeEdge:gesture.state translation:[gesture translationInView:self]];
+    if (gesture == _drag) [self routeDrag:gesture.state translation:[gesture translationInView:self]];
+}
+
+- (BOOL)routeDrag:(UIGestureRecognizerState)state translation:(CGPoint)translation {
+    if (_drag.view != _sheet || !_sheet.bounds.size.height) return NO;
+    return [self route:state fraction:translation.y / _sheet.bounds.size.height];
 }
 
 - (BOOL)routeEdge:(UIGestureRecognizerState)state translation:(CGPoint)translation {
     if (_edge.view != self || !self.bounds.size.width) return NO;
-    CGFloat x = translation.x / self.bounds.size.width;
+    return [self route:state fraction:translation.x / self.bounds.size.width];
+}
+
+- (BOOL)route:(UIGestureRecognizerState)state fraction:(CGFloat)x {
     switch (state) {
         case UIGestureRecognizerStateBegan: return [self beginBack];
         case UIGestureRecognizerStateChanged: return [self progressBack:MIN(1, MAX(0, x))];
@@ -227,6 +283,12 @@
 - (void)detach {
     _owner = nil;
     _active = 0;
+    [_openDrawer removeTarget:self action:NULL forControlEvents:UIControlEventAllEvents];
+    if (_drag) {
+        _drag.delegate = nil;
+        [_drag removeTarget:self action:@selector(pan:)];
+        [_sheet removeGestureRecognizer:_drag];
+    }
     [_edge removeTarget:self action:@selector(pan:)];
     [self removeGestureRecognizer:_edge];
     [_back removeTarget:self action:NULL forControlEvents:UIControlEventAllEvents];
@@ -471,7 +533,7 @@ static int apply(void *context, const BasisBatch *batch) {
 }
 
 - (void)sceneInactive:(NSNotification *)note {
-    [_detail endBack:NO];
+    [(_drawer ?: _detail) endBack:NO];
     [self sendDocument:EDITOR_BACKGROUND];
 }
 
@@ -618,8 +680,12 @@ static int apply(void *context, const BasisBatch *batch) {
 }
 
 - (void)updateReadingOrder {
+    if (_drawer) {
+        self.view.accessibilityElements = @[_drawer.back, _drawer.excerpt];
+        return;
+    }
     if (_detail) {
-        self.view.accessibilityElements = @[_detail.back, _detail.excerpt];
+        self.view.accessibilityElements = @[_detail.back, _detail.openDrawer, _detail.excerpt];
         return;
     }
     if (!_preview) return;
@@ -745,7 +811,7 @@ static int apply(void *context, const BasisBatch *batch) {
 
 - (BOOL)sendBack:(EditorEvent)kind detail:(ArticleDetail *)detail
       transaction:(int32_t)transaction progress:(CGFloat)progress {
-    if (!_opened || _detail != detail ||
+    if (!_opened || (_drawer ?: _detail) != detail ||
         !editor_back(&_host, _host.instance, _host.generation, detail.page, kind, transaction, progress))
         return NO;
     [self schedule];
@@ -775,6 +841,8 @@ static void feedback(void *context) {
 
 - (void)removeDetail {
     if (!_detail) return;
+    [_drawer detach];
+    _drawer = nil;
     [_detail detach];
     _detail = nil;
     _column.accessibilityElementsHidden = _preview.accessibilityElementsHidden =
@@ -782,22 +850,43 @@ static void feedback(void *context) {
     [self updateReadingOrder];
 }
 
+- (void)announceNavigation:(UIButton *)target {
+    UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, target);
+}
+
 - (void)applyNavigation:(const EditorNavigation *)navigation {
     if (!navigation->changed) return;
     if (!navigation->page) {
         [self removeDetail];
-        UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, _preview);
+        [self announceNavigation:_preview];
         return;
     }
+    UIButton *focus = nil;
     if (!_detail) {
-        _detail = [[ArticleDetail alloc] initWithOwner:self navigation:navigation];
+        _detail = [[ArticleDetail alloc] initWithOwner:self navigation:navigation drawer:NO];
         [self.view addSubview:_detail];
         _column.accessibilityElementsHidden = _preview.accessibilityElementsHidden =
             _headline.accessibilityElementsHidden = YES;
-        [self updateReadingOrder];
-        UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, _detail.back);
+        focus = _detail.back;
     }
-    [_detail present:navigation];
+    if (navigation->drawer && !_drawer) {
+        _drawer = [[ArticleDetail alloc] initWithOwner:self navigation:navigation drawer:YES];
+        [self.view addSubview:_drawer];
+        _detail.accessibilityElementsHidden = YES;
+        _detail.userInteractionEnabled = _detail.back.enabled = _detail.openDrawer.enabled = NO;
+        focus = _drawer.back;
+    } else if (!navigation->drawer && _drawer) {
+        [_drawer detach];
+        _drawer = nil;
+        _detail.accessibilityElementsHidden = NO;
+        _detail.userInteractionEnabled = _detail.back.enabled = _detail.openDrawer.enabled = YES;
+        focus = _detail.openDrawer;
+    }
+    [(_drawer ?: _detail) present:navigation];
+    if (focus) {
+        [self updateReadingOrder];
+        [self announceNavigation:focus];
+    }
 }
 
 static int applyEditors(void *context, const EditorBatch *batch) {

@@ -62,6 +62,7 @@ pub(all) enum EditorEvent {
   BackProgress(Int32, Int32, Double)
   BackCancel(Int32, Int32)
   BackCommit(Int32, Int32)
+  OpenDrawer(Int32)
 }
 
 ///|
@@ -93,6 +94,7 @@ pub fn EditorEvent::encode(
     BackProgress(page, id, _) => (17, page, id, 40)
     BackCancel(page, id) => (18, page, id, 32)
     BackCommit(page, id) => (19, page, id, 32)
+    OpenDrawer(page) => (20, page, 0, 32)
   }
   let _ = out
     ..write_int_le(0x45534142)
@@ -187,6 +189,7 @@ fn editor_event(
       guard offset >= 0 && offset.is_finite() else { return None }
       Some(Scroll(offset))
     }
+    20 if bytes.length() == 32 && tag > 0 && arg == 0 => Some(OpenDrawer(tag))
     16 if bytes.length() == 32 && tag > 0 && arg > 0 =>
       Some(BackStart(tag, arg))
     17 if bytes.length() == 40 && tag > 0 && arg > 0 => {
@@ -273,7 +276,7 @@ fn editor_frame(
           ..write_int_le(frame.transaction)
           ..write_double_le(frame.progress)
           ..write_int_le(units)
-          ..write_int_le(0)
+          ..write_int_le(frame.drawer)
         if text is Some(value) {
           body.write_string_utf16le(value)
         }

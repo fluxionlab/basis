@@ -93,7 +93,8 @@
 // shared 390 x 844 trace. The ordinary root test uses the actual scene.
 @interface ArticleReplay : CounterController
 @property(nonatomic) BOOL capable;
-@property(nonatomic) int calls, mask, pulses;
+@property(nonatomic) int calls, mask, pulses, announcements;
+@property(nonatomic, weak) UIButton *focusTarget;
 @end
 @implementation ArticleReplay
 - (UIEdgeInsets)editorSafeArea { return UIEdgeInsetsMake(47, 0, 34, 0); }
@@ -102,6 +103,11 @@
 - (BOOL)loadsSamplePicture { return NO; }
 - (BOOL)hasHaptics { return _capable; }
 - (void)playFeedback { _pulses++; }
+- (void)announceNavigation:(UIButton *)target {
+    _announcements++;
+    _focusTarget = target;
+    [super announceNavigation:target];
+}
 - (BOOL)applyEditors:(const EditorBatch *)batch {
     _calls++;
     _mask |= batch->command_mask;
@@ -132,6 +138,13 @@ static NSString *counters(CounterController *host, int start, int count) {
     }];
     [self expectationForPredicate:ready evaluatedWithObject:self handler:nil];
     [self waitForExpectationsWithTimeout:10 handler:nil];
+    [self replay:n1 length:sizeof n1 / sizeof *n1 window:window];
+    [self replay:n2 length:sizeof n2 / sizeof *n2 window:window];
+}
+
+- (void)replay:(const int (*)[3])journey length:(size_t)length window:(UIWindow *)window {
+    BOOL modal = journey == n2;
+    NSString *group = modal ? @"N2" : @"N1";
     for (int cap = 0; cap <= 1; ++cap) {
         ArticleReplay *h = [ArticleReplay new];
         h.overrideUserInterfaceStyle = UIUserInterfaceStyleLight;
@@ -139,13 +152,17 @@ static NSString *counters(CounterController *host, int start, int count) {
         EditorColumn *list = nil;
         NSArray *rows = nil, *base = nil;
         ArticleDetail *page = nil;
-        for (size_t i = 0; i < sizeof n1 / sizeof *n1; ++i) {
-            int op = n1[i][0];
+        ArticleDetail *drawer = nil;
+        for (size_t i = 0; i < length; ++i) {
+            int op = journey[i][0];
+            BOOL vertical = modal && (journey[i][1] == 1 || journey[i][1] == 2);
+            ArticleDetail *top = h.drawer ?: h.detail;
             h.mask = h.calls = 0;
             if (op == -2) {
                 XCTAssertTrue([h close]);
                 XCTAssertFalse(h.scheduled);
                 XCTAssertNil(h.detail);
+                XCTAssertNil(h.drawer);
                 XCTAssertNil(h.preview);
                 XCTAssertNil(h.editors);
                 XCTAssertNil(list.schedule);
@@ -156,7 +173,7 @@ static NSString *counters(CounterController *host, int start, int count) {
                 XCTAssertEqual(h.retired, h.measured);
                 XCTAssertEqual(h.view.subviews.count, 0u);
                 [h.view removeFromSuperview];
-                NSLog(@"N1 exit cap=%d clean=1 retired=%ld feedback=%d", cap, (long)h.retired, h.pulses);
+                NSLog(@"%@ exit cap=%d clean=1 retired=%ld feedback=%d", group, cap, (long)h.retired, h.pulses);
                 continue;
             }
             switch (op) {
@@ -185,30 +202,44 @@ static NSString *counters(CounterController *host, int start, int count) {
                 case EDITOR_DOWN: [h.preview sendActionsForControlEvents:UIControlEventTouchDown]; break;
                 case EDITOR_CANCEL: [h.preview sendActionsForControlEvents:UIControlEventTouchCancel]; break;
                 case EDITOR_RELEASE: [h.preview sendActionsForControlEvents:UIControlEventTouchUpInside]; break;
-                case EDITOR_BACKSTART:
-                    XCTAssertTrue([page routeEdge:UIGestureRecognizerStateBegan translation:CGPointZero]);
+                case EDITOR_SCROLL:
+                    list.scrollView.contentOffset = CGPointMake(0, journey[i][2]);
                     break;
-                case EDITOR_BACKPROGRESS: {
-                    CGFloat x = CGRectGetWidth(h.view.bounds) * n1[i][2] / 100.0;
-                    XCTAssertTrue([page routeEdge:UIGestureRecognizerStateChanged translation:CGPointMake(x, 0)]);
+                case EDITOR_ACTIVATE: XCTAssertTrue([h.preview accessibilityActivate]); break;
+                case EDITOR_OPENDRAWER: XCTAssertTrue([page.openDrawer accessibilityActivate]); break;
+                case -3: XCTAssertTrue([top.back accessibilityActivate]); break;
+                case EDITOR_BACKSTART:
+                case EDITOR_BACKPROGRESS:
+                case EDITOR_BACKCANCEL:
+                case EDITOR_BACKCOMMIT: {
+                    UIGestureRecognizerState state = op == EDITOR_BACKSTART ? UIGestureRecognizerStateBegan :
+                        op == EDITOR_BACKPROGRESS ? UIGestureRecognizerStateChanged :
+                        op == EDITOR_BACKCANCEL ? UIGestureRecognizerStateCancelled : UIGestureRecognizerStateEnded;
+                    if (vertical) {
+                        CGFloat y = 320 * journey[op == EDITOR_BACKCOMMIT ? i-1 : i][2] / 100.0;
+                        XCTAssertTrue([top routeDrag:state translation:CGPointMake(0, y)]);
+                    } else if (op == EDITOR_BACKCOMMIT) {
+                        XCTAssertTrue([top endBack:YES]);
+                    } else {
+                        CGFloat x = CGRectGetWidth(h.view.bounds) * journey[i][2] / 100.0;
+                        XCTAssertTrue([top routeEdge:state translation:CGPointMake(x, 0)]);
+                    }
                     break;
                 }
-                case EDITOR_BACKCANCEL:
-                    XCTAssertTrue([page routeEdge:UIGestureRecognizerStateCancelled translation:CGPointZero]);
-                    break;
-                case EDITOR_BACKCOMMIT:
-                    // The trace commits explicitly at half progress. Real
-                    // releases above and below half run in testArticleEdge.
-                    XCTAssertTrue([page endBack:YES]);
-                    break;
                 case -1: break;
                 default: XCTFail(@"Unexpected input %d", op);
             }
             if (op) XCTAssertTrue([h flush]);
             [h.view layoutIfNeeded];
             XCTAssertEqual(h.editors, list);
+            if (op == EDITOR_SCROLL) {
+                XCTAssertEqualObjects([list.subviews subarrayWithRange:NSMakeRange(0, 16)], rows);
+                rows = list.subviews;
+                XCTAssertEqual(rows.count, 17u);
+                XCTAssertEqual(list.scrolls, 1u);
+            }
             XCTAssertEqualObjects(list.subviews, rows);
-            XCTAssertEqual(list.mounts, 16u);
+            XCTAssertEqual(list.mounts, rows.count);
             XCTAssertEqual(list.removals, 0u);
             XCTAssertEqualObjects([rows.firstObject text], @"行1·5");
             XCTAssertEqual(h.feedbackRequests, h.pulses);
@@ -221,9 +252,11 @@ static NSString *counters(CounterController *host, int start, int count) {
             if (d) {
                 if (!page) page = d;
                 XCTAssertEqual(page, d);
-                XCTAssertEqualObjects(h.view.subviews, [base arrayByAddingObject:d]);
+                NSArray *stack = [base arrayByAddingObject:d];
+                if (h.drawer) stack = [stack arrayByAddingObject:h.drawer];
+                XCTAssertEqualObjects(h.view.subviews, stack);
                 XCTAssertEqualObjects(d.subviews, (@[d.sheet]));
-                XCTAssertEqualObjects(d.sheet.subviews, (@[d.back, d.excerpt]));
+                XCTAssertEqualObjects(d.sheet.subviews, (@[d.back, d.openDrawer, d.excerpt]));
                 XCTAssertEqualObjects(d.excerpt.text, @"行1·5");
                 XCTAssertEqualObjects(d.gestureRecognizers, (@[d.edge]));
                 XCTAssertEqual(d.sheet.gestureRecognizers.count + d.excerpt.gestureRecognizers.count, 0u);
@@ -234,21 +267,64 @@ static NSString *counters(CounterController *host, int start, int count) {
                 XCTAssertEqual(d.back.allControlEvents, UIControlEventTouchUpInside);
                 XCTAssertEqualObjects([d.back actionsForTarget:d forControlEvent:UIControlEventTouchUpInside],
                                       (@[@"dismiss:"]));
-                XCTAssertEqualObjects(h.view.accessibilityElements, (@[d.back, d.excerpt]));
+                XCTAssertEqualObjects(d.openDrawer.allTargets, [NSSet setWithObject:d]);
+                XCTAssertEqual(d.openDrawer.allControlEvents, UIControlEventTouchUpInside);
+                XCTAssertEqualObjects([d.openDrawer actionsForTarget:d forControlEvent:UIControlEventTouchUpInside],
+                                      (@[@"open:"]));
                 XCTAssertTrue(d.accessibilityViewIsModal && h.column.accessibilityElementsHidden);
-                XCTAssertTrue([hit isDescendantOfView:d]);
-                XCTAssertTrue([[h.view hitTest:CGPointMake(8, 115) withEvent:nil] isDescendantOfView:d]);
-                XCTAssertEqual([h.view hitTest:CGPointMake(48 + d.sheet.frame.origin.x, 60) withEvent:nil], d.back);
+                XCTAssertTrue(h.preview.accessibilityElementsHidden && h.headline.accessibilityElementsHidden);
                 XCTAssertFalse([h.preview accessibilityActivate]);
-                XCTAssertEqual(d.transaction, [h stat:EDITOR_TRANSACTION]);
-                if (op == EDITOR_BACKPROGRESS)
-                    XCTAssertEqual(d.sheet.frame.origin.x, CGRectGetWidth(h.view.bounds) * n1[i][2] / 100.0);
+                ArticleDetail *visible = h.drawer ?: d;
+                XCTAssertTrue([hit isDescendantOfView:visible]);
+                XCTAssertTrue([[h.view hitTest:CGPointMake(8, 115) withEvent:nil] isDescendantOfView:visible]);
+                XCTAssertEqual(visible.transaction, [h stat:EDITOR_TRANSACTION]);
+                if (h.drawer) {
+                    if (!drawer) drawer = h.drawer;
+                    XCTAssertEqual(h.drawer, drawer);
+                    XCTAssertTrue(drawer.accessibilityViewIsModal && d.accessibilityElementsHidden);
+                    XCTAssertFalse(d.userInteractionEnabled || [d.back accessibilityActivate] ||
+                                   [d.openDrawer accessibilityActivate] || [d beginBack]);
+                    XCTAssertEqualObjects(h.view.accessibilityElements, (@[drawer.back, drawer.excerpt]));
+                    XCTAssertEqualObjects(drawer.subviews, (@[drawer.sheet]));
+                    XCTAssertEqualObjects(drawer.sheet.subviews, (@[drawer.back, drawer.excerpt]));
+                    XCTAssertEqualObjects(drawer.gestureRecognizers, (@[drawer.edge]));
+                    XCTAssertEqualObjects(drawer.sheet.gestureRecognizers, (@[drawer.drag]));
+                    XCTAssertEqual(drawer.drag.delegate, drawer);
+                    XCTAssertTrue(drawer.drag.enabled && drawer.edge.enabled);
+                    XCTAssertEqualObjects(drawer.back.allTargets, [NSSet setWithObject:drawer]);
+                    XCTAssertEqual(drawer.back.allControlEvents, UIControlEventTouchUpInside);
+                    XCTAssertEqualObjects([drawer.back actionsForTarget:drawer forControlEvent:UIControlEventTouchUpInside],
+                                          (@[@"dismiss:"]));
+                    XCTAssertEqualObjects(drawer.back.accessibilityLabel, @"关闭抽屉");
+                    XCTAssertEqualObjects(drawer.excerpt.text, @"文章信息\n行1·5");
+                    XCTAssertEqual(drawer.sheet.frame.size.height, 320);
+                    XCTAssertEqual([h.view hitTest:CGPointMake(48, drawer.sheet.frame.origin.y + 36)
+                                         withEvent:nil], drawer.back);
+                    XCTAssertEqual(h.focusTarget, drawer.back);
+                } else {
+                    if (drawer) {
+                        XCTAssertNil(drawer.owner);
+                        XCTAssertNil(drawer.superview);
+                        XCTAssertNil(drawer.drag.view);
+                        XCTAssertNil(drawer.edge.view);
+                        XCTAssertFalse(drawer.back.allControlEvents || [drawer beginBack]);
+                        drawer = nil;
+                    }
+                    XCTAssertEqual(h.focusTarget, [h stat:EDITOR_CLOSES] ? d.openDrawer : d.back);
+                    XCTAssertTrue(d.userInteractionEnabled && !d.accessibilityElementsHidden);
+                    XCTAssertEqualObjects(h.view.accessibilityElements, (@[d.back, d.openDrawer, d.excerpt]));
+                    XCTAssertEqual([h.view hitTest:CGPointMake(48 + d.sheet.frame.origin.x, 60) withEvent:nil], d.back);
+                    if (op == EDITOR_BACKPROGRESS)
+                        XCTAssertEqual(d.sheet.frame.origin.x, CGRectGetWidth(h.view.bounds) * journey[i][2] / 100.0);
+                }
             } else {
                 XCTAssertEqualObjects(h.view.subviews, base);
                 XCTAssertEqual(hit, h.preview);
                 XCTAssertFalse(h.column.accessibilityElementsHidden);
                 XCTAssertEqual(h.view.accessibilityElements[1], h.preview);
                 if (page) {
+                    XCTAssertEqual(h.focusTarget, h.preview);
+                    XCTAssertFalse(page.openDrawer.allControlEvents);
                     XCTAssertNil(page.owner);
                     XCTAssertNil(page.superview);
                     XCTAssertNil(page.edge.view);
@@ -256,11 +332,16 @@ static NSString *counters(CounterController *host, int start, int count) {
                     XCTAssertFalse([page beginBack]);
                 }
             }
-            NSLog(@"N1 frame cap=%d step=%zu op=%d calls=%d mask=%d flags=%d page=%d,%d,%.0f,%.0f,%lu feedback=%d offset=%.0f row=%@ work=%@ native=%ld,%lu,%lu,%lu,%lu,%lu",
-                  cap, i, op, h.calls, h.mask, h.indicator.hidden ? 1 : 3,
-                  d.page, d.transaction, d.progress*100, d.sheet.frame.origin.x,
-                  (unsigned long)d.excerpt.text.length, h.pulses, list.scrollView.contentOffset.y,
-                  counters(h, EDITOR_ROW, EDITOR_TEXT), counters(h, 0, EDITOR_LIST_SCOPE_GEN+1),
+            XCTAssertEqual(h.announcements, [h stat:EDITOR_PAGE_MOUNTS] + [h stat:EDITOR_CLOSES]);
+            ArticleDetail *current = h.drawer ?: d;
+            NSString *extra = modal ? [NSString stringWithFormat:@" drawer=%d,%.0f",
+                drawer.page, drawer ? drawer.sheet.frame.origin.y - 524 : 0] : @"";
+            NSLog(@"%@ frame cap=%d step=%zu op=%d calls=%d mask=%d flags=%d page=%d,%d,%.0f,%.0f,%lu%@ feedback=%d offset=%.0f row=%@ work=%@ native=%ld,%lu,%lu,%lu,%lu,%lu",
+                  group, cap, i, op, h.calls, h.mask, h.indicator.hidden ? 1 : 3,
+                  d.page, current.transaction, current.progress*100, d.sheet.frame.origin.x,
+                  (unsigned long)d.excerpt.text.length, extra, h.pulses, list.scrollView.contentOffset.y,
+                  counters(h, EDITOR_ROW, EDITOR_TEXT),
+                  counters(h, 0, (modal ? EDITOR_DRAWER_SCOPE_GEN : EDITOR_LIST_SCOPE_GEN) + 1),
                   (long)h.measured, (unsigned long)list.frameWrites, (unsigned long)list.updates,
                   (unsigned long)h.backDecisions, (unsigned long)(list.nativeMeasures + h.toolbarMeasures),
                   (unsigned long)(list.layouts + h.toolbarLayouts));
