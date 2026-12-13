@@ -1,5 +1,5 @@
 ```text
-status: 立项中
+status: 实现中
 design-round: 1/3
 cycle: 0/8
 current-milestone: M-01
@@ -7,7 +7,7 @@ milestones: 0/4
 risks: 1/5
 progress: 按钮本机配对数(up): 0
 reentries: 0
-next-step: 待评审
+next-step: M-01 1.1 归集并复验前项缺口，交付双端按钮原生对照、采集与操作指南，按 K1、K2 实测本机配对并核实覆盖与配对检查。
 ```
 
 # 双平台设备验收与原生对照
