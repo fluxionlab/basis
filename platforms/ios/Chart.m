@@ -122,7 +122,9 @@ static CGRect physical(CanvasRect r, double sx, double sy) {
 - (void)dispatch:(NSSet<UITouch *> *)touches kind:(CanvasInput)kind {
     for (UITouch *touch in touches) {
         NSNumber *pointer = [_contactsByTouch objectForKey:touch];
-        if (kind == CANVAS_DOWN && !pointer) {
+        if (kind == CANVAS_DOWN) {
+            // Reject duplicate begins without discarding the live binding.
+            if (pointer) continue;
             if (_nextPointer == INT32_MAX) _nextPointer = 0;
             pointer = @(++_nextPointer);
             [_contactsByTouch setObject:pointer forKey:touch];

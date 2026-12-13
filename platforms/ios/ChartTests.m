@@ -311,6 +311,32 @@
         h.boardDamage = nil;
         step++;
     }
+    // A duplicate begin must not orphan an accepted pointer, even while
+    // its bitmap is absent. Duplicate ends must not reach the router.
+    for (Chart *surface in @[chart, board]) {
+        BOOL paper = surface == board;
+        token.point = [surface convertPoint:paper ? CGPointMake(56,64) : CGPointMake(64,80) toView:h.view];
+        NSSet *contact = [NSSet setWithObject:token];
+        int calls = [h stat:CANVAS_CALLS];
+        [surface touchesBegan:contact withEvent:nil];
+        XCTAssertEqual(h.response, 7);
+        XCTAssertTrue([h loseBoard]);
+        XCTAssertFalse(board.hasBacking);
+        [surface touchesBegan:contact withEvent:nil];
+        XCTAssertEqual(surface.contacts, 1u, @"duplicate Down retains the original contact");
+        XCTAssertEqual([h stat:CANVAS_CALLS], calls+1);
+        XCTAssertEqual([h stat:CANVAS_CAPTURES], 1);
+        XCTAssertFalse(page.scrollEnabled);
+        [surface touchesCancelled:contact withEvent:nil];
+        [surface touchesEnded:contact withEvent:nil];
+        XCTAssertEqual(surface.contacts, 0u);
+        XCTAssertEqual([h stat:CANVAS_CALLS], calls+2);
+        XCTAssertEqual([h stat:CANVAS_POINTERS], 0);
+        XCTAssertEqual([h stat:CANVAS_CAPTURES], 0);
+        XCTAssertTrue(page.scrollEnabled);
+        XCTAssertTrue([h flush]);
+        [self checkBoard:board step:12 scale:s];
+    }
     [h.overlap detach];
     XCTAssertTrue([h close]);
     XCTAssertFalse(h.scheduled || board.hasBacking || chart.hasBacking || h.generation || h.paragraphCount);
