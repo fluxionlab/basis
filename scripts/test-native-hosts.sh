@@ -5,9 +5,7 @@ export PATH="$HOME/.moon/bin:$PATH"
 hosts="$PWD/_build/hosts"
 mkdir -p "$hosts/tmp"
 export TMPDIR="$hosts/tmp"
-mkdir -p "$hosts/androidTest"
-python3 scripts/passkey-journey.py "$hosts/androidTest/PasskeyJourney.java" > "$hosts/passkey_journey.h"
-python3 scripts/journey.py "$hosts/androidTest/Journey.java" > "$hosts/journey.h"
+bash scripts/prepare-journeys.sh
 case ${BASIS_ANDROID:-} in
     required) echo "Android device tests required" ;;
     "") echo "Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device." ;;
@@ -48,11 +46,9 @@ for name in editor article windowed counter pairs canvas; do
     if [[ $name == windowed ]]; then test_unit=windowed_roundtrip; fi
     if [[ $name == article ]]; then
         test_unit=article_roundtrip
-        python3 scripts/navigation-journey.py "$hosts/androidTest/NavigationJourney.java" > "$hosts/navigation_journey.h"
     fi
     if [[ $name == editor ]]; then
         test_unit=editor_roundtrip
-        python3 scripts/editor-journey.py "$hosts/androidTest/EditorJourney.java" > "$hosts/editor_journey.h"
         for replay in 0 1; do
             clang "${common[@]}" "${strict[@]}" -DBASIS_EDITOR=1 -DBASIS_EDITOR_REPLAY="$replay" \
                 -Iplatforms/android/check -c platforms/android/bridge.c -o "$out/jni-$replay.o"
@@ -65,7 +61,6 @@ for name in editor article windowed counter pairs canvas; do
         clang "${common[@]}" "${strict[@]}" -DBASIS_CANVAS=1 -Iplatforms/android/check \
             -c platforms/android/bridge.c -o "$out/jni.o"
         python3 scripts/check-jni.py nm "$out/jni.o"
-        python3 scripts/canvas-journey.py > "$hosts/canvas_journey.h"
     fi
     for unit in basis editor canvas "$test_unit"; do
         object=$unit

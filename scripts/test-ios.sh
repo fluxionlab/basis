@@ -31,22 +31,22 @@ tests=(-only-testing:BasisTests)
 if [[ "$root" == canvas ]]; then
     if ! $install; then python3 scripts/canvas-journey.py > "$out/canvas_journey.h"; fi
     tests+=(-only-testing:BasisUITests)
-    project+=("GCC_PREPROCESSOR_DEFINITIONS=BASIS_ROOT=5")
+    defines=('BASIS_ROOT 5')
 elif [[ "$root" == windowed || "$root" == editor ]]; then
     # Build the standalone application without the replay-only export.
-    project+=("GCC_PREPROCESSOR_DEFINITIONS=BASIS_ROOT=3")
+    defines=('BASIS_ROOT 3')
 elif [[ "$root" == article ]]; then
     if ! $install; then python3 scripts/navigation-journey.py > "$out/navigation_journey.h"; fi
     tests+=(-only-testing:BasisUITests)
-    project+=("GCC_PREPROCESSOR_DEFINITIONS=BASIS_ROOT=3 BASIS_ARTICLE=1")
+    defines=('BASIS_ROOT 3' 'BASIS_ARTICLE 1')
 elif [[ "$root" == 3 ]]; then
     python3 scripts/passkey-journey.py ios > "$out/passkey_journey.h"
     python3 scripts/editor-journey.py > "$out/editor_journey.h"
     project+=("BASIS_REPLAY_FLAGS=-Wl,-u,_basis_editor_fixture")
-    project+=("GCC_PREPROCESSOR_DEFINITIONS=BASIS_ROOT=3 BASIS_EDITOR_REPLAY=1")
+    defines=('BASIS_ROOT 3' 'BASIS_EDITOR_REPLAY 1')
     tests+=(-only-testing:BasisUITests)
 else
-    project+=("GCC_PREPROCESSOR_DEFINITIONS=BASIS_ROOT=$root")
+    defines=("BASIS_ROOT $root")
 fi
 device=$(xcrun simctl list -j devices available | python3 -c '
 import json,re,sys
@@ -87,7 +87,12 @@ for sdk in iphoneos iphonesimulator; do
     for source in src/button_native/stub.c platforms/shared/basis.c platforms/shared/editor.c platforms/shared/canvas.c; do
         clang "${ios[@]}" -std=c11 -Wall -Wextra -Werror -c "$source" -o "$dir/$(basename "$source" .c).o"
     done
+    # Both Xcode and the runner consume the prefix header next to the SDK library.
+    # A failed update must not leave an old selector next to a new library.
+    rm -f "$dir/BasisRoot.h"
     xcrun libtool -static -o "$dir/libbasis.a" "$dir"/{app,runtime,backtrace,utf,env,stub,basis,editor,canvas}.o
+    printf '#define %s\n' "${defines[@]}" > "$dir/BasisRoot.h.tmp"
+    mv "$dir/BasisRoot.h.tmp" "$dir/BasisRoot.h"
     if [[ "$sdk" == iphoneos ]]; then
         xcodebuild "${project[@]}" -quiet -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
     elif $install || [[ "$root" == windowed ]]; then

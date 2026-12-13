@@ -44,7 +44,13 @@ bash scripts/test-ios.sh --install counter
 bash scripts/test-ios.sh --install pairs
 ```
 
-设备与模拟器分别编译所选根生成的 C、`runtime.c`、`env.c`、`utf.c`、`backtrace.c`、C11 桥和函数表桩。设备目标为 arm64、最低 iOS 16.0。两端产物在下一次构建时替换。单独安装不运行 XCTest，完整回放由统一门禁执行。脚本产出的设备版未签名。需要安装到授权真机时，在上述步骤后打开 `platforms/ios/Basis.xcodeproj`，选择 Basis 应用目标及自己的签名团队和可用 Bundle ID，选择已配对设备，运行 Basis scheme。签名和真机运行需要用户自己的设备与授权。
+设备与模拟器分别编译所选根生成的 C、`runtime.c`、`env.c`、`utf.c`、`backtrace.c`、C11 桥和函数表桩。设备目标为 arm64、最低 iOS 16.0。单独安装不运行 XCTest，完整回放由统一门禁执行。脚本产出的设备版未签名。
+
+### iOS 真机签名
+
+在授权真机运行任一样例前，先执行该样例指南里的 `--install` 命令。每个 SDK 的 `libbasis.a` 和 `BasisRoot.h` 在同一目录，Xcode 使用这对产物选择业务代码和对应的视图回调。切换样例或跑过回放后，要重新执行目标样例的安装命令，等它成功后再继续。
+
+打开 `platforms/ios/Basis.xcodeproj`，为 Basis 应用目标选择自己的签名团队和可用 Bundle ID，选择已配对设备，运行 Basis scheme。核对首屏与刚安装的模拟器应用一致。签名和真机运行需要用户自己的设备与授权。
 
 ## Android
 

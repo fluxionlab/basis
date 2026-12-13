@@ -16,7 +16,7 @@ ndk="$sdk/ndk/27.2.12479018"
 hosts="$PWD/_build/hosts"
 dir="$hosts/$sample"
 export TMPDIR="$hosts/tmp" GRADLE_USER_HOME="$hosts/gradle"
-mkdir -p "$TMPDIR" "$hosts/androidTest" "$dir/jni"
+mkdir -p "$TMPDIR" "$dir/jni"
 for tool in "$sdk/build-tools/35.0.0/aapt2" "$sdk/cmake/3.22.1/bin/cmake" \
             "$sdk/platforms/android-35/android.jar" "$ndk/source.properties"; do
     [[ -s "$tool" ]] || { echo "Missing Android tool: $tool" >&2; exit 1; }
@@ -29,11 +29,7 @@ if [[ $mode == build ]]; then
 fi
 javac -h "$dir/jni" -d "$dir/jni" platforms/android/app/src/main/java/lab/fluxion/basis/Native.java
 if [[ $mode == test ]]; then
-    python3 scripts/passkey-journey.py "$hosts/androidTest/PasskeyJourney.java" > "$hosts/passkey_journey.h"
-    python3 scripts/journey.py "$hosts/androidTest/Journey.java" > "$hosts/journey.h"
-    python3 scripts/editor-journey.py "$hosts/androidTest/EditorJourney.java" > "$hosts/editor_journey.h"
-    python3 scripts/navigation-journey.py "$hosts/androidTest/NavigationJourney.java" > "$hosts/navigation_journey.h"
-    python3 scripts/canvas-journey.py "$hosts/androidTest/CanvasJourney.java" > "$hosts/canvas_journey.h"
+    bash scripts/prepare-journeys.sh
 fi
 suite=androidTest
 if [[ $sample == canvas ]]; then suite=canvasTest; fi

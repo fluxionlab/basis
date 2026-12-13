@@ -5,7 +5,7 @@
 #include "basis.h"
 
 #ifndef BASIS_ROOT
-#define BASIS_ROOT 1
+#error Build the selected Basis sample with scripts/test-ios.sh first
 #endif
 
 @interface Paragraph ()
