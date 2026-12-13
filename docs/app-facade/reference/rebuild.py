@@ -4,15 +4,12 @@ from xml.etree import ElementTree as ET
 import re
 import subprocess
 import sys
+from launch import info, output, verify
 
 
 def require(ok, reason):
     if not ok:
         sys.exit(f'Scheme mismatch: {reason}')
-
-
-def output(*cmd):
-    return subprocess.check_output(cmd, text=True).strip()
 
 
 def expected_callback(root):
@@ -65,11 +62,11 @@ def rebuild(root, device):
         actual = callback(root, app / executable)
         require(installed == actual, f'{root} {installed} vs {actual}')
         print('Scheme', scheme.stem, root, sdk, actual, flush=True)
-    app_id = output('plutil', '-extract', 'CFBundleIdentifier', 'raw', app / 'Info.plist')
+    app_id = info(app)['CFBundleIdentifier']
     subprocess.run(['xcrun', 'simctl', 'install', device, app], check=True)
     pid = output('xcrun', 'simctl', 'launch', '--terminate-running-process', device, app_id)
-    require(re.fullmatch(re.escape(app_id) + r': \d+', pid), pid)
-    print('Scheme launch', root, pid)
+    print('Scheme launch', root, pid, flush=True)
+    verify(root, device, app, pid, 'scheme')
 
 
 if __name__ == '__main__':

@@ -69,6 +69,13 @@ sed '/^Installing ordinary pairs /d' "$installation" > _build/missing.log
 reject 'ordinary install pairs' python3 -B "$ref/reports.py" "$PWD/_build/missing.log" "$ci"
 sed '/^Scheme Basis windowed iphoneos /s/_applyEditors /_apply /' "$installation" > _build/wrong.log
 reject 'scheme rebuild windowed' python3 -B "$ref/reports.py" "$PWD/_build/wrong.log" "$ci"
+# A correct scheme launch must never mask a stale script launch or cleanup.
+for fault in 's/^[[:alnum:].-]*: [0-9]*$/wrong.application: 1/' \
+             '/^Verified script /s/ [0-9]*$/ 0/' \
+             '/^Stopped script /d' '/^Stopped scheme /d'; do
+    sed "$fault" "$installation" > _build/wrong.log
+    reject 'launch identity' python3 -B "$ref/reports.py" "$PWD/_build/wrong.log" "$ci"
+done
 navigation=docs/interactive-navigation/run.md
 sed '/^bash scripts\/prepare-journeys.sh/d' "$navigation" > _build/wrong
 cp _build/wrong "$navigation"

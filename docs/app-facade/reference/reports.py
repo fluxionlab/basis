@@ -47,15 +47,25 @@ print('README', targets, examples, 'suite totals', totals)
 sections = re.split(r'^bash scripts/test-ios.sh --install (\w+)\n', install, flags=re.M)
 require(sorted(sections[1::2]) == sorted(roots), f'install roots {sections[1::2]}')
 for name, text in zip(sections[1::2], sections[2::2]):
+    devices = matches(text, rf'Installing ordinary {name} on iOS Simulator (\S+)')
+    launches = matches(text, r'([\w.-]+): ([1-9]\d*)')
     require(matches(text, rf'{name} ordinary archive: moonbit_init=1 fixture=0 symbols=\d+') and
-            matches(text, rf'Installing ordinary {name} on iOS Simulator \S+') and
-            len(matches(text, r'lab\.fluxion\.basis: \d+')) == 1, f'ordinary install {name}')
+            len(devices) == len(launches) == 1, f'ordinary install {name}')
+    device, = devices
+    (app_id, pid), = launches
     _, symbol = expected_callback(name)
+    reopened = matches(text, rf'Scheme launch {name} ([\w.-]+): ([1-9]\d*)')
     require(matches(text, rf'Scheme Basis {name} (\w+) {symbol} image={name == "article"}')
-            == ['iphoneos', 'iphonesimulator'] and
-            len(matches(text, rf'Scheme launch {name} lab\.fluxion\.basis: \d+')) == 1,
+            == ['iphoneos', 'iphonesimulator'] and len(reopened) == 1,
             f'scheme rebuild {name}')
-    print('installed', name, 'ordinary + scheme, callback', symbol)
+    (reopened_id, reopened_pid), = reopened
+    receipts = matches(text, r'((?:Verified|Stopped) .+)')
+    expected = [f'{phase} {source} {name} {device} {app_id} {process}'
+                for source, process in [('script', pid), ('scheme', reopened_pid)]
+                for phase in ('Verified', 'Stopped')]
+    require(app_id == reopened_id and pid != reopened_pid and receipts == expected and
+            text.index(expected[1]) < text.index('Scheme Basis '), f'launch identity {name}')
+    print('installed', name, app_id, 'script', pid, 'scheme', reopened_pid, 'callback', symbol)
 
 layout = re.findall(r'^(\w+) (ordinary|replay) archive: moonbit_init=1 fixture=(\d+) symbols=\d+', full, re.M)
 require(layout == [(r, 'replay' if r == 'editor' else 'ordinary', str(int(r == 'editor'))) for r in roots],

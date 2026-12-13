@@ -26,10 +26,10 @@ done
 
 bash scripts/test-ios.sh --install windowed > _build/ordinary.log
 device=$(awk '/^Installing ordinary /{print $NF}' _build/ordinary.log)
+python3 -B "$ref/launch.py" windowed "$device" _build/ordinary.log
 if python3 -B "$ref/rebuild.py" windowed "$device" > _build/ios.log 2>&1; then
     echo "Accepted missing scheme configuration" >&2
     exit 1
 fi
 grep -F "Scheme mismatch: windowed expected windowed_roundtrip.c _applyEditors, got ['_apply']" _build/ios.log
-xcrun simctl terminate "$device" lab.fluxion.basis
 git diff --exit-code

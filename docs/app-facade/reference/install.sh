@@ -13,9 +13,7 @@ for root in $roots; do
     bash scripts/test-ios.sh --install "$root" | tee "_build/install-$root.txt"
     device=$(awk '/^Installing ordinary /{print $NF}' "_build/install-$root.txt")
     [[ -n $device ]]
+    python3 -B "$ref/launch.py" "$root" "$device" "_build/install-$root.txt"
     python3 -B "$ref/rebuild.py" "$root" "$device"
-    sleep 4
-    xcrun simctl io "$device" screenshot "_build/$root.png"
-    xcrun simctl terminate "$device" lab.fluxion.basis
 done
 echo exit=0
