@@ -91,3 +91,5 @@ gpt-6.3-astra High，**不接受**，检查点 `41f807b`。① 同页操作与�
 ## c5 工作者 M-02 S1 第一次续修
 
 gpt-6.3-astra High，`94aed36`、`1cd5724`，按[提案](embedded-canvas-acceptance.md#工作者提案)交验，M-02 仍开放。① 终结和同号重按命中，原 [4/12 失败](evidence/cycle-5/red.txt)改为[12/12 干净](evidence/cycle-5/green.txt)，另 [60 例](evidence/cycle-5/contact.txt)覆盖重复、旧代、拒收和同号跨画布保护。② [同类与资格化](evidence/cycle-5/README.md)命中，Android 编译发现四项，单漏 Up 或 Cancel 各错两例。UIKit 重复按下会删掉原触点，新增断言先红后绿。桌面 JVM 只验 Java 分支和真实归档，合成报告只验解析器，Android 设备、Linux 和真机无法判断，交 Q-10。③ [统一门禁](evidence/cycle-5/gates.txt)和 [iOS 扩展](evidence/cycle-5/prior-ios.txt)命中。中间版加入 UIKit 修正后停止旧故障注入，改在最终检查点干净克隆完整复跑。三后端各 108 项、iOS 53 项、306 个故障受拒，五次中位每记录 Memory 0.644 ms、C11 0.375 ms。无决定修订、提问或复评。用量无，新增付费零，活动约 27 分钟。下一步独立验收约 18 分钟，预期终结重按、同类资格化、E1 与 E2 回归均命中。若接受，建议按计划进入 S2。
+
+- 2026-12-13 19:43:57 主 agent，gpt-6.3-astra High。c5 工作者已交检查点 1cd5724 和提案。按验收记录预期派发独立验收。 子角色 gpt-6.3-astra High，涉及跨层时序和资源持有。用量无，活动墙钟按各次派发和返回时刻记录。
