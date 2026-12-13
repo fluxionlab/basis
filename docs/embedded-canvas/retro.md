@@ -109,3 +109,7 @@ gpt-6.3-astra High，**接受**，独立克隆 `1cd5724`。① 终结重按命�
 gpt-6.3-astra High，检查点 `85e4b62`，M-02 待审。① [多指与父级](evidence/cycle-6/README.md)命中，两种终结顺序保护至最后一指，空白放行，普通应用实际滚动。Android [同例对照](evidence/cycle-6/compare-touch.txt)补出取消标志误发 Up 及整组取消漏一指，已修复。② [卸载与退出](evidence/cycle-6/ownership.txt)命中，拒收仍有 3 个捕获，重试保留白板 1 个，移除、重接与关闭均核对。③ 本机分级命中，触摸和辅助得到相同值与像素，UIKit 验证真实树与通知。[实现负例](evidence/cycle-6/negative-ios.txt)和[最终统一门禁](evidence/cycle-6/gates.txt)命中，三后端各 112 项、iOS 54 项、314 个故障受拒。Android 只计编译及桌面分支，系统分派、双端读屏与真机、Linux 无法判断，交 Q-10。
 
 范围外候选 EC-C6-ARTICLE，旧文章页的左缘返回间歇未退出顶层。[初跑](evidence/cycle-6/initial-gate.txt)与[重跑](evidence/cycle-6/retry-summary.txt)中断，任务[基线同机同检查首次失败](evidence/cycle-6/article-baseline.txt)，抽屉和详情层断言有别。建议文章导航维护者 Q-10 前跟进。向主 agent 询问登记职责，答复由验收者按概念 8 核对登记，主 agent 确保归档，无决定变更。重启同一模拟器后完成一次完整核验，未计前两次中断，未改断言。用量无，新增付费零，活动约 59 分钟。下一步独立验收约 22 分钟，预期多指仲裁、局部卸载、辅助等价和回归三项均命中。若接受，建议按计划进入 M-03 S1。
+
+- c6 主 agent 答工作者，gpt-6.3-astra High，用量无，约 1 分钟。询问既有文章页 testArticleEdge 失败由谁登记。答复由工作者留复现和范围建议，验收者按概念 8 独立核对登记，主 agent 确保归档。仅职责澄清，无新决定。
+
+- 2026-12-13 21:02:41 主 agent，gpt-6.3-astra High。c6 工作者已交检查点 85e4b62 和提案。按验收记录预期派发独立验收。 子角色 gpt-6.3-astra High，涉及跨层时序和资源持有。用量无，活动墙钟按各次派发和返回时刻记录。
