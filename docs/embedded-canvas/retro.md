@@ -41,3 +41,5 @@ gpt-6.3-astra High，**不接受**。① 固定 E1 命中，Memory 三后端与 
 缺陷 | 要求 1、2，K1 | 跨边界丢字段·跨模块 | 接受尺寸对齐后为零，持续拒帧 | EC-C1-02 B 类历史同类复发阻塞 | evidence/cycle-1/accept1-probes.txt size
 
 缺陷 | 要求 1、4，K1、K2 | 状态模型缺维度·src/app | 视口增大后滚动偏移越界 | EC-C1-03 B 类历史同类复发阻塞 | evidence/cycle-1/accept1-probes.txt scroll
+
+- 2026-12-13 16:51:37 主 agent，gpt-6.3-astra High。c2 c1 不接受，固定回放与门禁通过，另查 EC-C1-01 至 03 阻塞。续用 M-01 S1 工作者一次，预期与投入按验收记录。 子角色 gpt-6.3-astra High，涉及跨层时序和资源持有。用量无，活动墙钟按各次派发和返回时刻记录。
