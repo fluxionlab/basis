@@ -1,0 +1,192 @@
+Mon Dec 14 03:44:41 CST 2026
+c4aa547160faf7f9577e6c393fd6d9ebcd846409
+BASIS_IOS=required bash scripts/ci.sh
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+[fluxionlab/basis] test README.mbt.md:21 ("readme: workspace baseline") ok
+[fluxionlab/basis] test README.mbt.md:34 ("readme: press and close three business roots") ok
+Total tests: 121, passed: 121, failed: 0.
+MoonBit discovery passed=121 failed=0 unknown=0
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+PixelEdge passed=15 failed=0 unknown=0
+Publication passed=70 failed=0 unknown=0
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+One-time code moon F=9 exits=1 W=0 failed=0 unknown=0
+KE-C7-01 handover passed=7 failed=0 unknown=0
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.181
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.181
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.181
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.181
+CanvasE3 K2 moon frames=32 callbacks=38 exits=6 pixels=2539520 passed=94 failed=0 unknown=0 ms/record=0.006314
+CanvasE4 K1 moon frames=22 pools=2 recovery=1 closeWithCapture=3 callbacks=13 pixels=3194880 passed=57 failed=0 unknown=0 ms/record=0.009907
+CanvasE1 K1 moon frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 moon callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 moon passed=23 failed=0 unknown=0 ms/record=0.003033
+CanvasE2 K1 moon frames=13 pixels=2785280 packets=12 passed=40 failed=0 unknown=0 ms/record=0.009236
+==> [5/7] Running isomorphic test suite on js backend...
+[fluxionlab/basis] test README.mbt.md:21 ("readme: workspace baseline") ok
+[fluxionlab/basis] test README.mbt.md:34 ("readme: press and close three business roots") ok
+Total tests: 121, passed: 121, failed: 0.
+MoonBit discovery passed=121 failed=0 unknown=0
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+PixelEdge passed=15 failed=0 unknown=0
+Publication passed=70 failed=0 unknown=0
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+One-time code moon F=9 exits=1 W=0 failed=0 unknown=0
+KE-C7-01 handover passed=7 failed=0 unknown=0
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.154
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.154
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.154
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.154
+CanvasE3 K2 moon frames=32 callbacks=38 exits=6 pixels=2539520 passed=94 failed=0 unknown=0 ms/record=0.006327
+CanvasE4 K1 moon frames=22 pools=2 recovery=1 closeWithCapture=3 callbacks=13 pixels=3194880 passed=57 failed=0 unknown=0 ms/record=0.009832
+CanvasE1 K1 moon frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 moon callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 moon passed=23 failed=0 unknown=0 ms/record=0.003060
+CanvasE2 K1 moon frames=13 pixels=2785280 packets=12 passed=40 failed=0 unknown=0 ms/record=0.009227
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+[fluxionlab/basis] test README.mbt.md:21 ("readme: workspace baseline") ok
+[fluxionlab/basis] test README.mbt.md:34 ("readme: press and close three business roots") ok
+Total tests: 121, passed: 121, failed: 0.
+MoonBit discovery passed=121 failed=0 unknown=0
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+PixelEdge passed=15 failed=0 unknown=0
+Publication passed=70 failed=0 unknown=0
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+One-time code moon F=9 exits=1 W=0 failed=0 unknown=0
+KE-C7-01 handover passed=7 failed=0 unknown=0
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.167
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.167
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.167
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.167
+CanvasE3 K2 moon frames=32 callbacks=38 exits=6 pixels=2539520 passed=94 failed=0 unknown=0 ms/record=0.006267
+CanvasE4 K1 moon frames=22 pools=2 recovery=1 closeWithCapture=3 callbacks=13 pixels=3194880 passed=57 failed=0 unknown=0 ms/record=0.009560
+CanvasE1 K1 moon frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 moon callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 moon passed=23 failed=0 unknown=0 ms/record=0.003446
+CanvasE2 K1 moon frames=13 pixels=2785280 packets=12 passed=40 failed=0 unknown=0 ms/record=0.009320
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Native host gate self-tests passed.
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+JNI: 21 Java methods, 7 callbacks
+javac 17.0.21.1
+API35 W selected=1 step=3 live=5 stale=0 oldHits=0 distinct=5
+API35 W selected=1 step=4 live=5 stale=0 oldHits=0 distinct=10
+API35 W selected=1 step=6 live=5 stale=0 oldHits=0 distinct=15
+API35 W selected=0 step=3 live=5 stale=0 oldHits=0 distinct=5
+API35 W selected=0 step=4 live=5 stale=0 oldHits=0 distinct=10
+API35 W selected=0 step=6 live=5 stale=0 oldHits=0 distinct=15
+editor replay archive: moonbit_init=1 fixture=1 symbols=19
+JNI: 21 Java methods, 7 callbacks
+JNI: 21 Java methods, 7 callbacks
+ABI exports=11 callbacks=7 failed=0 unknown=0
+PixelEdge passed=15 failed=0 unknown=0
+Publication passed=70 failed=0 unknown=0
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+K1 A1 c11 passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 c11 passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 c11 passed=8 failed=0 unknown=0 steps=0..6,close extra=1
+K2 A4 c11 passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 c11 passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 c11 passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+Passed XCTest passed 31 of 31
+Passkey paths=25 passed=86 failed=0 unknown=0
+One-time code ios F=9 exits=1 W=8 failed=0 unknown=0
+KE-C7-01 handover passed=7 failed=0 unknown=0
+K1/K2 editor platform passed=93 failed=0 unknown=0 E1=18 E2=19 E3=45 exits=10 duplicate=1
+PixelEdge passed=15 failed=0 unknown=0
+Publication passed=70 failed=0 unknown=0
+K1 A1 ios passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 ios passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 ios passed=8 failed=0 unknown=0 steps=0..6,close extra=10
+K2 A4 ios passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 ios passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 ios passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+article ordinary archive: moonbit_init=1 fixture=0 symbols=18
+ABI exports=10 callbacks=7 failed=0 unknown=0
+Standalone article rows=32 image=288x96 edits=1 actions=1 clean=1
+K2 N1 handover c11 passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 c11 passed=43 failed=0 unknown=0 ms/record=2.180
+K1/K2 N2 c11 passed=36 failed=0 unknown=0 ms/record=2.180
+K1/K2 N3 c11 passed=60 failed=0 unknown=0 ms/record=2.180
+K1/K2 N4 c11 passed=156 failed=0 unknown=0 ms/record=2.180
+Passed XCTest passed 3 of 3
+K1/K2 N1 ios passed=28 failed=0 unknown=0 ms/record=2.300
+K1/K2 N2 ios passed=36 failed=0 unknown=0 ms/record=2.300
+K1/K2 N3 ios passed=60 failed=0 unknown=0 ms/record=2.300
+K1/K2 N4 ios passed=156 failed=0 unknown=0 ms/record=2.300
+windowed ordinary archive: moonbit_init=1 fixture=0 symbols=18
+ABI exports=10 callbacks=7 failed=0 unknown=0
+Standalone windowed rows=10000 first=1,9998,1 peak=4 edits=1 clean=1
+Standalone windowed build for iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+counter ordinary archive: moonbit_init=1 fixture=0 symbols=18
+ABI exports=10 callbacks=7 failed=0 unknown=0
+C11 root=1 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+Passed XCTest passed 9 of 9
+Platform recovery root=1 passed=39 failed=0 unknown=0
+Platform FR03 root=1 passed=4 failed=0 unknown=0
+pairs ordinary archive: moonbit_init=1 fixture=0 symbols=18
+ABI exports=10 callbacks=7 failed=0 unknown=0
+C11 root=2 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+Passed XCTest passed 9 of 9
+Platform recovery root=2 passed=39 failed=0 unknown=0
+Platform FR03 root=2 passed=4 failed=0 unknown=0
+canvas ordinary archive: moonbit_init=1 fixture=0 symbols=18
+JNI: 21 Java methods, 7 callbacks
+ABI exports=10 callbacks=7 failed=0 unknown=0
+CanvasE3 K2 c11 frames=32 callbacks=38 exits=6 pixels=2539520 passed=94 failed=0 unknown=0 ms/record=0.004054
+CanvasE4 K1 c11 frames=22 pools=2 recovery=1 closeWithCapture=3 callbacks=13 pixels=3194880 passed=57 failed=0 unknown=0 ms/record=0.005041
+CanvasE1 K1 c11 frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 c11 callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 c11 passed=23 failed=0 unknown=0 ms/record=0.003165
+CanvasE2 K1 c11 frames=13 pixels=2785280 packets=12 passed=40 failed=0 unknown=0 ms/record=0.003872
+Passed XCTest passed 5 of 5
+CanvasE1 K1 ios frames=11 pixels=4055040 measures=0 layouts=3 failed=0 unknown=0
+CanvasE1 K2 ios callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 ios passed=19 failed=0 unknown=0 ms/record=0.004616
+CanvasE2 K1 ios frames=13 pixels=25067520 measures=0 layouts=2 passed=28 failed=0 unknown=0 ms/record=0.009917
+CanvasE3 K2 ios frames=32 callbacks=38 exits=6 pixels=22855680 passed=76 failed=0 unknown=0 ms/record=0.005508
+CanvasE4 K1 ios frames=22 pools=2 recovery=1 closeWithCapture=3 callbacks=13 pixels=28753920 passed=42 failed=0 unknown=0 ms/record=0.004744
+Ordinary article passed=1 failed=0 unknown=0
+==> Verifying failure propagation in an isolated fixture...
+==> All basis CI gates passed.
+Mon Dec 14 04:01:47 CST 2026
+exit=0
+Rejected fixtures 336
+Warnings 0

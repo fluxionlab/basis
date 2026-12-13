@@ -1,0 +1,6 @@
+https://developer.android.com/ndk/guides/jni-tips#unsupported-featuresbackwards-compatibility 0 True True
+https://developer.android.com/reference/android/view/View#setAutofillId(android.view.autofill.AutofillId) 0 True True
+https://developer.android.com/reference/androidx/autofill/HintConstants#AUTOFILL_HINT_SMS_OTP 0 True True
+https://docs.moonbitlang.com/en/latest/language/ffi.html#backend-specific-exports 0 True True
+https://docs.moonbitlang.com/en/latest/language/ffi.html#lifetime-management-of-moonbit-object 0 True True
+L10201-L10224 True ['public void setAutofillId(@Nullable AutofillId id) {']

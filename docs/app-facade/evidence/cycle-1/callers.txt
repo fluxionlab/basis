@@ -1,0 +1,8 @@
+Objective-C samples compiled against Counter.h and simulator SDK
+Java samples compiled with Android host and API 35
+counter ordinary archive: moonbit_init=1 fixture=0 symbols=18
+by_fives: 20,20,25,35 builds=1 commits=3 measured=3 retired=3 clean=1
+article ordinary archive: moonbit_init=1 fixture=0 symbols=18
+Installing ordinary article on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+lab.fluxion.basis: 66287
+exit=0

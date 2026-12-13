@@ -1,0 +1,17 @@
+https://developer.android.com/develop/ui/views/touch-and-input/gestures/viewgroup	Manage touch events in a ViewGroup	父容器拦截和触摸取消
+https://developer.android.com/identity/credential-manager	About Credential Manager	凭据管理接口
+https://developer.android.com/identity/credential-manager/prerequisites	Prerequisites	应用与站点关联前提
+https://developer.android.com/identity/passkeys/sign-in-with-passkeys	Sign in with a passkey	Passkey 登录请求格式
+https://developer.android.com/ndk/guides/jni-tips#unsupported-featuresbackwards-compatibility	JNI tips	JNI 局部引用与版本兼容
+https://developer.android.com/reference/android/text/SpanWatcher	SpanWatcher	组合标记变化
+https://developer.android.com/reference/android/view/View#setAutofillId(android.view.autofill.AutofillId)	View	原生视图自动填充 ID
+https://developer.android.com/reference/android/view/inputmethod/InputConnectionWrapper	InputConnectionWrapper	输入连接包装
+https://developer.android.com/reference/androidx/autofill/HintConstants#AUTOFILL_HINT_SMS_OTP	HintConstants	单个验证码字段提示
+https://developer.android.com/topic/performance/memory-overview	Overview of memory management	ART 内存管理
+https://developer.apple.com/documentation/authenticationservices/supporting-passkeys	Supporting passkeys | Apple Developer Documentation	平台登录配置
+https://developer.apple.com/documentation/uikit/uitextcontenttype/onetimecode	oneTimeCode | Apple Developer Documentation	验证码内容类型
+https://developer.apple.com/documentation/xcode/supporting-associated-domains	Supporting associated domains | Apple Developer Documentation	关联域与签名配置
+https://developers.google.com/identity/passkeys/developer-guides/server-authentication	Server-side passkey authentication	应用服务验证职责
+https://docs.moonbitlang.com/en/latest/language/ffi.html#backend-specific-exports	Foreign Function Interface (FFI) — MoonBit nightly documentation	最终入口导出的作用域
+https://docs.moonbitlang.com/en/latest/language/ffi.html#lifetime-management-of-moonbit-object	Foreign Function Interface (FFI) — MoonBit nightly documentation	MoonBit 对象引用计数
+https://github.com/aosp-mirror/platform_frameworks_base/blob/android-15.0.0_r1/core/java/android/view/View.java#L10201-L10224	platform_frameworks_base/core/java/android/view/View.java at android-15.0.0_r1 · aosp-mirror/platform_frameworks_base · GitHub	Android 15 r1 自动填充 ID 实现

@@ -1,0 +1,12 @@
+2c9be07, clean checkout, BASIS_IOS=required bash scripts/ci.sh exit=1
+MoonBit discovery passed=121 failed=0 unknown=0
+MoonBit discovery passed=121 failed=0 unknown=0
+MoonBit discovery passed=121 failed=0 unknown=0
+curl: (18) Transferred a partial file
+subprocess.CalledProcessError: Command ['curl', '-fsSL', '--retry', '3', 'https://raw.githubusercontent.com/aosp-mirror/platform_frameworks_base/android-15.0.0_r1/core/java/android/view/View.java'] returned non-zero exit status 18.
+raw.java 293862 bytes fc2a7ae3214e5278fed12f33a4b2ed3a052b96343da98a0902bb7e905325c0c6
+ci/_build/credential-libs/View-api35.source 1398620 bytes 66c6b9875036a782bf07508cbca5cfc69df794f8b38f1d996874f79ebff995e7
+Expected 1398620 bytes, pinned digest as in scripts/check-editor-autofill.py.
+Second fetch from original GitHub raw URL exit=18. Official AOSP TEXT + Base64 decode exit=0.
+JNI link: original fragment unsupported-features-backwards-compatibility not found in HTTP 200 HTML.
+Observed compat section: ['id="unsupported-featuresbackwards-compatibility"']

@@ -1,0 +1,76 @@
+Mon Dec 14 03:40:39 CST 2026
+2c9be0766b940ddae874905348ae130df83baf55
+moon test --target native ./src -v
+[fluxionlab/basis] test README.mbt.md:21 ("readme: workspace baseline") ok
+[fluxionlab/basis] test README.mbt.md:34 ("readme: press and close three business roots") ok
+Total tests: 9, passed: 9, failed: 0.
+moon test --target js ./src -v
+[fluxionlab/basis] test README.mbt.md:21 ("readme: workspace baseline") ok
+[fluxionlab/basis] test README.mbt.md:34 ("readme: press and close three business roots") ok
+Total tests: 9, passed: 9, failed: 0.
+moon test --target wasm-gc ./src -v
+[fluxionlab/basis] test README.mbt.md:21 ("readme: workspace baseline") ok
+[fluxionlab/basis] test README.mbt.md:34 ("readme: press and close three business roots") ok
+Total tests: 9, passed: 9, failed: 0.
+bash scripts/test-ios.sh --install counter
+counter ordinary archive: moonbit_init=1 fixture=0 symbols=18
+Installing ordinary counter on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+ platform IOS
+    minos 16.0
+      sdk 27.2
+ platform IOSSIMULATOR
+    minos 16.0
+      sdk 27.2
+lab.fluxion.basis: 43448
+bash scripts/test-ios.sh --install pairs
+pairs ordinary archive: moonbit_init=1 fixture=0 symbols=18
+Installing ordinary pairs on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+ platform IOS
+    minos 16.0
+      sdk 27.2
+ platform IOSSIMULATOR
+    minos 16.0
+      sdk 27.2
+lab.fluxion.basis: 43907
+bash scripts/test-ios.sh --install editor
+editor ordinary archive: moonbit_init=1 fixture=0 symbols=18
+Installing ordinary editor on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+ platform IOS
+    minos 16.0
+      sdk 27.2
+ platform IOSSIMULATOR
+    minos 16.0
+      sdk 27.2
+lab.fluxion.basis: 44466
+bash scripts/test-ios.sh --install windowed
+windowed ordinary archive: moonbit_init=1 fixture=0 symbols=18
+Installing ordinary windowed on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+ platform IOS
+    minos 16.0
+      sdk 27.2
+ platform IOSSIMULATOR
+    minos 16.0
+      sdk 27.2
+lab.fluxion.basis: 44846
+bash scripts/test-ios.sh --install article
+article ordinary archive: moonbit_init=1 fixture=0 symbols=18
+Installing ordinary article on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+ platform IOS
+    minos 16.0
+      sdk 27.2
+ platform IOSSIMULATOR
+    minos 16.0
+      sdk 27.2
+lab.fluxion.basis: 45342
+bash scripts/test-ios.sh --install canvas
+canvas ordinary archive: moonbit_init=1 fixture=0 symbols=18
+Installing ordinary canvas on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+ platform IOS
+    minos 16.0
+      sdk 27.2
+ platform IOSSIMULATOR
+    minos 16.0
+      sdk 27.2
+lab.fluxion.basis: 45825
+exit=0
+Mon Dec 14 03:42:58 CST 2026
