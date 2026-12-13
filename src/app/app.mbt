@@ -340,7 +340,9 @@ fn App::resize_at(
     self.height != height ||
     self.scale != scale
   if self.component.chart is Some(chart) {
-    guard !resized || chart.resize(self, width, height) else { return false }
+    guard !resized || chart.resize(self, width, height, scale) else {
+      return false
+    }
   } else if self.editors is Some(list) {
     guard !resized || list.size_page(self, width, height, scale) else {
       return false
@@ -402,7 +404,7 @@ pub fn App::reconnect(
     self.busy = false
   }
   if self.component.chart is Some(chart) {
-    guard chart.resize(self, width, height) && chart.cancel_all() else {
+    guard chart.resize(self, width, height, scale) && chart.cancel_all() else {
       return false
     }
     self.width = width

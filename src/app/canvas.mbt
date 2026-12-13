@@ -58,29 +58,43 @@ pub fn canvas(rt : @delta.Runtime) -> Column {
 }
 
 ///|
-fn canvas_style(width : Double, height : Double) -> @layout.BoxStyle {
-  @layout.flex_column()
-  .with_size(@layout.px(width), @layout.px(height.max(640)))
-  .with_align_items(Center)
-}
-
-///|
-fn chart_style(width : Double) -> @layout.BoxStyle {
-  @layout.BoxStyle::default()
-  .with_size(@layout.px(width.min(256)), @layout.px(160))
-  .with_margin(@layout.DimensionEdges::xy(@layout.px(0), @layout.px(48)))
+/// Reject a viewport that has no physical area before touching live state.
+/// A valid viewport can still have a subpixel chart. Honor at least one
+/// device pixel inside layout so its two cumulative edges stay distinct.
+fn canvas_styles(
+  width : Double,
+  height : Double,
+  scale : Double,
+) -> (@layout.BoxStyle, @layout.BoxStyle)? {
+  let viewport = @layout.round_rect_to_pixel_grid(
+    @layout.Point::zero(),
+    @layout.Rect::new(0, 0, width, height),
+    scale,
+  )
+  guard !viewport.is_empty() else { return None }
+  let pixel = 1.0 / scale
+  let chart_width = chart_viewport.width().max(pixel).min(width)
+  let chart_height = chart_viewport.height().max(pixel)
+  let margin = 48.0
+  let page_height = height.max(640).max(chart_height + 2 * margin)
+  let content = @layout.flex_column()
+    .with_size(@layout.px(width), @layout.px(page_height))
+    .with_align_items(Center)
+  let chart = @layout.BoxStyle::default()
+    .with_size(@layout.px(chart_width), @layout.px(chart_height))
+    .with_margin(@layout.DimensionEdges::xy(@layout.px(0), @layout.px(margin)))
+  Some((content, chart))
 }
 
 ///|
 fn Chart::attach(self : Chart, app : App) -> Bool {
+  guard canvas_styles(app.width, app.height, app.scale) is Some((outer, inner)) else {
+    return false
+  }
   let owner = app.owner
-  let content = app.tree.create_node(
-    style=canvas_style(app.width, app.height),
-    user_tag=1UL,
-    owner~,
-  )
+  let content = app.tree.create_node(style=outer, user_tag=1UL, owner~)
   let chart = app.tree.create_node(
-    style=chart_style(app.width),
+    style=inner,
     user_tag=CHART_TAG.to_uint64(),
     owner~,
   )
@@ -130,10 +144,14 @@ fn Chart::resize(
   app : App,
   width : Double,
   height : Double,
+  scale : Double,
 ) -> Bool {
+  guard canvas_styles(width, height, scale) is Some((outer, inner)) else {
+    return false
+  }
   self.retry = true
-  app.tree.set_style(app.nodes[0], canvas_style(width, height)) &&
-  app.tree.set_style(app.nodes[1], chart_style(width))
+  app.tree.set_style(app.nodes[0], outer) &&
+  app.tree.set_style(app.nodes[1], inner)
 }
 
 ///|
@@ -192,11 +210,8 @@ fn Chart::route(
   match kind {
     Down if result.target() == Some(self.marker) =>
       consumed = router.set_pointer_capture(id, self.marker)
-    Move if held && result.target() == Some(self.marker) => {
-      let value = pos.y().max(12).min(148)
-      guard scene.set_rect(self.marker, marker_box(value)) else { return -1 }
-      self.value = value
-    }
+    Move if held && result.target() == Some(self.marker) =>
+      self.value = pos.y().max(12).min(148)
     Up | Cancel => {
       ignore(router.release_pointer_capture(id))
       ignore(router.pointer_leave_viewport(scene, id))
@@ -283,6 +298,19 @@ fn Chart::flush(
       }
     }
   }
+  // Between submissions the scene is the confirmed hit-test source. Only
+  // install pending business values while input is excluded by App::flush.
+  // A rejected render consumes damage, so restore the hit source immediately
+  // and retain the business value for a full repaint on the next tick.
+  guard self.scene.rect(self.marker) is Some(shown) &&
+    self.scene.set_rect(self.marker, marker_box(self.value)) else {
+    return false
+  }
+  let previous_base = app.base
+  defer (if app.base == previous_base && shown != marker_box(self.value) {
+    ignore(self.scene.set_rect(self.marker, shown))
+    self.retry = true
+  })
   let full = app.base == 0 || app.dirty || self.retry
   if full {
     self.scene.mark_full_viewport_dirty()

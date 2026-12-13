@@ -138,7 +138,82 @@ static void invalid(Screen *s) {
     printf("CanvasE1 invalid %d %d %zu clip=1 replay=1 duplicate=1\n", faults, rejected, count);
 }
 
-int main(void) {
+static int touch(BasisHost *h, CanvasInput kind, int y) {
+    return canvas_input(h, h->generation, CANVAS_CHART, 7, kind, 64, y);
+}
+
+static int positive(void *ctx, const CanvasBatch *b) {
+    (void)ctx;
+    return b->frame.width * b->scale >= .999999 && b->frame.height * b->scale >= .999999;
+}
+
+static void boundaries(void) {
+    for (int state = 0; state < 4; ++state) {
+        for (int end = CANVAS_UP; end <= CANVAS_CANCEL; ++end) {
+            for (int y = 64; y >= 48; y -= 16) {
+                Screen s = {.host = {.context = &s, .measure = measure, .release = release,
+                                     .apply_canvas = apply}};
+                BasisHost *h = &s.host;
+                assert(basis_open(h, 320, 480, 1) && basis_tick(h));
+                assert(touch(h, CANVAS_DOWN, 80) == 7);
+                assert(touch(h, CANVAS_MOVE, 64) == 7 && basis_tick(h));
+                assert(touch(h, CANVAS_MOVE, 48) == 7);
+                if (state == 0) assert(basis_tick(h));
+                if (state >= 2) {
+                    s.reject = 1;
+                    assert(!basis_tick(h));
+                    s.reject = 0;
+                    if (state == 3) assert(basis_tick(h));
+                }
+                assert(touch(h, (CanvasInput)end, 48) == 1);
+                int ink = verify(&s) == y;
+                int flags = touch(h, CANVAS_DOWN, y);
+                assert(flags == (ink ? 7 : 0) && basis_stat(h->instance, CANVAS_VALUE) == 48);
+                uint32_t base = h->base;
+                assert(basis_tick(h) && verify(&s) == 48);
+                assert(basis_stat(h->instance, CANVAS_CAPTURES) == ink);
+                assert(touch(h, (CanvasInput)end, y) == ink);
+                printf("ChartBounds hit %d %d %d %u %d %u\n", state, end, y, base, flags, h->base);
+                assert(basis_close(h));
+                free(s.pixels);
+            }
+        }
+    }
+    for (int mode = 0; mode < 3; ++mode) {
+        for (size_t i = 0; i < sizeof chart_sizes / sizeof *chart_sizes; ++i) {
+            const double *size = chart_sizes[i];
+            Screen s = {.host = {.context = &s, .measure = measure, .release = release,
+                                 .apply_canvas = positive}};
+            BasisHost next = s.host, *h = &s.host;
+            int accepted;
+            if (!mode) accepted = basis_open(h, size[0], size[1], size[2]);
+            else {
+                assert(basis_open(h, 320, 480, 1) && basis_tick(h));
+                assert(touch(h, CANVAS_DOWN, 80) == 7);
+                if (mode == 1) accepted = basis_viewport(h, size[0], size[1], size[2]);
+                else {
+                    accepted = basis_replace(h, &next, size[0], size[1], size[2]);
+                    if (accepted) h = &next;
+                }
+            }
+            if (accepted) assert(basis_tick(h) && basis_tick(h));
+            else if (mode) {
+                assert(basis_tick(h) && touch(h, CANVAS_MOVE, 64) == 7);
+                assert(touch(h, CANVAS_UP, 64) == 1 && basis_tick(h));
+                assert(basis_stat(h->instance, CANVAS_VALUE) == 64);
+            }
+            printf("ChartBounds size %d %zu %d %u\n", mode, i, accepted, h->base);
+            if (accepted || mode) assert(basis_close(h));
+        }
+    }
+}
+
+int main(int argc, char **argv) {
+    if (argc == 2 && !strcmp(argv[1], "--bounds")) {
+        boundaries();
+        return 0;
+    }
+    assert(argc == 1);
     Screen s = {.host = {.context = &s, .measure = measure, .release = release,
                          .submit = submit, .apply_canvas = apply}};
     BasisHost *h = &s.host;

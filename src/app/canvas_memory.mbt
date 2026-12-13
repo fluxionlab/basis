@@ -1,11 +1,7 @@
 ///|
 /// Host scrolling changes only the conversion from window to local coordinates.
 pub fn Memory::canvas_scroll(self : Memory, y : Double) -> Bool {
-  guard !self.closed &&
-    self.chart is Some(_) &&
-    self.views.get(1) is Some(page) &&
-    y >= 0 &&
-    y <= page.rect.height() - self.app.height else {
+  guard !self.closed && self.chart is Some(_) && y >= 0 && y <= self.chart_range else {
     return false
   }
   self.offset = Some(y)
@@ -96,8 +92,10 @@ fn Memory::apply_chart(
     rect.height() > 0 &&
     rect.x() >= 0 &&
     rect.y() >= 0 &&
-    rect.x() + rect.width() <= page.width() &&
-    rect.y() + rect.height() <= page.height() &&
+    // Compare against the remaining extent. Re-adding the snapped origin
+    // to an edge difference can overshoot the shared edge by one ULP.
+    rect.width() <= page.width() - rect.x() &&
+    rect.height() <= page.height() - rect.y() &&
     word(bytes, 104) > 0 &&
     word(bytes, 104) <= 64 &&
     word(bytes, 108) >= 0 &&
@@ -128,13 +126,15 @@ fn Memory::apply_chart(
     None => {
       let p = Array::make(256 * 160, 0U)
       self.chart = Some(p)
-      self.offset = Some(0)
       self.order = [2]
       self.views[1] = { parent: 0, rect: page, text: None, tinted: false, }
       self.views[2] = { parent: 1, rect, text: None, tinted: false, }
       p
     }
   }
+  // A pending or refused resize cannot change the range of the visible page.
+  self.chart_range = (page.height() - self.app.height).max(0)
+  self.offset = Some(self.offset.unwrap_or(0).min(self.chart_range))
   self.views[1].rect = page
   self.views[2].rect = rect
   for index, _ in damaged {

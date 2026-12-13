@@ -7,8 +7,9 @@ static CanvasRect rect(const uint8_t *p) {
 }
 
 static int inside(CanvasRect r, double w, double h) {
+    // Match layout's snapped edge difference, including a shared right edge.
     return r.x >= 0 && r.y >= 0 && r.width > 0 && r.height > 0 &&
-           r.x + r.width <= w && r.y + r.height <= h;
+           r.width <= w - r.x && r.height <= h - r.y;
 }
 
 // Basis frame v3 carries an aligned locus wire v1 frame. The chart emits

@@ -112,13 +112,47 @@ def check(rows, mask):
         require(line == reference, f'unexpected {" ".join(reference.split()[:3])}: {line}')
 
 
+def boundaries(source, log):
+    expected = []
+    for state in range(4):
+        base = 2 if state in (1, 2) else 3
+        shown = 64 if base == 2 else 48
+        for end in (3, 4):
+            for y in (64, 48):
+                flags = 7 if y == shown else 0
+                expected.append(f'ChartBounds hit {state} {end} {y} {base} {flags} 3')
+    for mode in range(3):
+        for row in range(13):
+            accepted = int(row not in (0, 5, 11))
+            # An invalid size must preserve the original host and active drag.
+            if not accepted:
+                base = 2 if mode else 0
+            else:
+                base = 2 if mode == 1 and row != 4 else 1
+            expected.append(f'ChartBounds size {mode} {row} {accepted} {base}')
+    if source == 'moon':
+        for height in (480, 560, 640, 820):
+            for initial in (32, 160):
+                for refused in (0, 1):
+                    offset = min(initial, max(0, 640-height))
+                    expected.append(f'ChartBounds scroll {height} {initial} {refused} {offset} 7')
+    actual = [line for line in log.splitlines() if line.startswith('ChartBounds ')]
+    require(len(actual) == len(expected), f'missing or extra {source} boundaries')
+    for line, reference in zip(actual, expected):
+        require(line == reference, f'wrong boundary {line!r}, expected {reference!r}')
+    print(f'CanvasE1 bounds {source} passed={len(expected)} failed=0 unknown=0')
+
+
 source, path, *others = sys.argv[1:]
 log = Path(path).read_text()
 if source == 'report':
-    for key in ('K1', 'K2'):
+    for key in ('K1', 'K2', 'bounds'):
         marker = f'CanvasE1 {key} c11 '
         require(sum(line.startswith(marker) for line in log.splitlines()) == 1,
                 f'missing or duplicate {key} native gate')
+    sys.exit(0)
+if source in ('bounds','moon-bounds'):
+    boundaries('c11' if source == 'bounds' else 'moon', log)
     sys.exit(0)
 require(source in ('moon', 'c11'), 'unknown source')
 mask = inventory()

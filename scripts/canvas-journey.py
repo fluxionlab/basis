@@ -24,3 +24,10 @@ for offset, value in ast.literal_eval(faults):
         sys.exit('malformed canvas fault')
     print(f'    {{{offset}, {value}}},')
 print('};')
+
+bounds = Path('src/app/canvas_boundary_wbtest.mbt').read_text()
+sizes, = re.findall(r'^let chart_sizes : [^=]+ = (\[[^\]]*\])', bounds, re.M)
+print('static const double chart_sizes[][3] = {')
+for width, height, scale in ast.literal_eval(sizes):
+    print(f'    {{{width}, {height}, {scale}}},')
+print('};')

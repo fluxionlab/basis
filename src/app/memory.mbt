@@ -4,6 +4,7 @@
 pub struct Memory {
   priv app : App
   priv mut chart : Array[UInt32]?
+  priv mut chart_range : Double
   priv receiver : Ref[Unit]
   priv editors : Map[Int32, MemoryEditor]
   priv mut offset : Double?
@@ -64,6 +65,7 @@ pub fn Memory::new(
   {
     app,
     chart: None,
+    chart_range: 0,
     receiver: Ref(()),
     editors: {},
     offset: None,
@@ -159,6 +161,7 @@ pub fn Memory::reconnect(
 fn Memory::detach(self : Memory) -> Unit {
   self.closed = true
   self.chart = None
+  self.chart_range = 0
   self.views.clear()
   self.editors.clear()
   self.detail = None

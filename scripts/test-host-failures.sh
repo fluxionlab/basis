@@ -146,6 +146,16 @@ mv native.original "$native"
 # Exercise the classifier on actual replay output and each structural source.
 moon test --target native ./src/app > observed.txt
 moon test --target native ./src/app/canvas_wbtest.mbt -v > canvas.txt
+moon test --target native ./src/app/canvas_boundary_wbtest.mbt -v >> canvas.txt
+sed 's/^ChartBounds hit 2 3 64 2 7/ChartBounds hit 2 3 64 2 0/' ../hosts/canvas/bounds.txt > incomplete.txt
+expect_failure 'canvas hit against rejected scene' 1 'wrong boundary.*hit 2 3 64' \
+    python3 scripts/check-canvas.py bounds incomplete.txt
+sed 's/^ChartBounds size 2 3 1 1/ChartBounds size 2 3 1 0/' ../hosts/canvas/bounds.txt > incomplete.txt
+expect_failure 'canvas stuck on replacement' 1 'wrong boundary.*size 2 3' \
+    python3 scripts/check-canvas.py bounds incomplete.txt
+sed 's/^ChartBounds scroll 560 160 1 80/ChartBounds scroll 560 160 1 160/' canvas.txt > incomplete.txt
+expect_failure 'canvas invalid offset on recovery' 1 'wrong boundary.*scroll 560 160 1' \
+    python3 scripts/check-canvas.py moon-bounds incomplete.txt
 for trace in canvas.txt ../hosts/canvas/roundtrip.txt; do
     sed '/^CanvasE1 packet 5 /s/1396982604,1,1,7/1396982604,1,0,7/' "$trace" > incomplete.txt
     expect_failure 'canvas missing recovery damage' 1 'unexpected CanvasE1 packet 5' \

@@ -77,6 +77,8 @@ for name in editor article windowed counter pairs canvas; do
     if [[ $name == canvas ]]; then
         moon test --target native ./src/app/canvas_wbtest.mbt -v > "$out/memory.txt"
         python3 scripts/check-canvas.py c11 "$out/roundtrip.txt" "$out/memory.txt"
+        "$out/roundtrip" --bounds | tee "$out/bounds.txt"
+        python3 scripts/check-canvas.py bounds "$out/bounds.txt"
         continue
     fi
     if [[ $name == editor ]]; then
