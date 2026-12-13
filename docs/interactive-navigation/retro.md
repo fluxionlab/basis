@@ -45,3 +45,5 @@ gpt-6.3-astra High，接受。预期 1 命中，旧代排队返回未占用新�
 缺陷 | 目标 2、要求 2、D-02 | 异步竞态·src/app | 旧代返回已排队尚未消费时换代 | IN-C1-01 B 类关闭 | be20ec3，evidence/cycle-2/accept2-handover.md
 
 缺陷 | 目标 2、要求 2、D-02 | 状态模型缺维度·src/app | 中间宿主未确认首帧再次换代 | IN-C1-02 B 类关闭 | be20ec3，evidence/cycle-2/accept2-handover.md
+
+- 2026-12-13 10:09:29 主 agent，gpt-6.3-astra High，用量无。c2 验收返回，接受，IN-C1-01、02 关闭，S1 预期命中。按验收记录派发 M-01 S2，预期与投入见验收记录。 子角色均为 gpt-6.3-astra High（跨层输入时序与持有），活动墙钟按相邻派发与返回时间记录。
