@@ -1,0 +1,4 @@
+accepted caption byte 1016
+[fluxionlab/basis] test app/canvas_wbtest.mbt:581 ("CanvasE4 shared paragraph and delayed retirement") failed: src/app/canvas_wbtest.mbt:609:5-609:56@fluxionlab/basis FAILED: `false` is not true
+[fluxionlab/basis] test app/canvas_wbtest.mbt:656 ("CanvasE4 rejection, replacement and closure without another frame") ok
+Total tests: 6, passed: 5, failed: 1.

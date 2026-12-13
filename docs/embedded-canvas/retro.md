@@ -123,3 +123,9 @@ gpt-6.3-astra High，**接受**，独立克隆 `85e4b62`。① [逐指与父级]
 范围外 | 要求 5、概念 8 | 文章导航 testArticleEdge | 左缘横滑后未退出顶层，同机基线同一检查失败，具体断言不同，根因未知 | [EC-C6-ARTICLE](embedded-canvas-review.md)，文章导航维护者于 Q-10 前跟进本地条目 | [独立核对](evidence/cycle-6/accept6-probes.txt)、[基线](evidence/cycle-6/article-baseline.txt)
 
 - 2026-12-13 21:27:35 主 agent，gpt-6.3-astra High。c7 c6 接受，M-02 完成，EC-C6-ARTICLE 范围外登记已核对。按验收记录派发 M-03 S1 工作者。 子角色 gpt-6.3-astra High，涉及跨层时序和资源持有。用量无，活动墙钟按各次派发和返回时刻记录。
+
+- 2026-12-13 22:20，c7 工作者，gpt-6.3-astra High。M-03 S1 提交 `3da9b0b` 和 `d8fcdfa`，交验 E4 a、R-05，待独立判断。
+  1. 命中。换绑后旧代无效，图 A→B→A 排空只退 B，UIKit 共享原生段落实物和全图对照，见[逐帧持有账](evidence/cycle-7/README.md#每帧的实物和信号)。
+  2. 命中。卸载标签、图和结束在途按序解除持有，拒收后直接关闭及换池分支无交叉。双绘制 12 组和换池尺寸表已核对。自查发现旧网格重挂越界，[先红后绿](evidence/cycle-7/README.md#开发反例与范围)。
+  3. 命中本机口径。[统一门禁](evidence/cycle-7/gates.txt)三后端各 117 项、iOS 55 项、322 个故障被拒。UIKit 附加判定临时目录缺少上游接口，重定到原仓后[整组通过](evidence/cycle-7/negative-ios.txt)。[设备和 Linux 交 Q-10](evidence/cycle-7/README.md#q-10-待验)。
+  无取舍、决定或方法偏离。用量无，活动墙钟约 53 分钟。若本步获接受，下一步建议 M-03 S2，E4 b、c 在恢复与反复无帧退出时一致，交验 R-06 及 E1–4 全量核验，预计工作者 65 分钟、验收者 30 分钟。

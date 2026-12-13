@@ -1,0 +1,219 @@
+>>> loss
+phase=0 end=1 x=56 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=0 end=1 x=140 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=0 end=3 x=56 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=0 end=3 x=140 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=1 end=1 x=56 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=1 end=1 x=140 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=1 end=3 x=56 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=1 end=3 x=140 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=2 end=1 x=56 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=2 end=1 x=140 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=2 end=3 x=56 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=2 end=3 x=140 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+exit=0
+>>> contact
+phase=0 end=1 x=56 peer=false clean=1
+phase=0 end=1 x=56 peer=true clean=1
+phase=0 end=1 x=140 peer=false clean=1
+phase=0 end=1 x=140 peer=true clean=1
+phase=0 end=3 x=56 peer=false clean=1
+phase=0 end=3 x=56 peer=true clean=1
+phase=0 end=3 x=140 peer=false clean=1
+phase=0 end=3 x=140 peer=true clean=1
+phase=0 end=6 x=56 peer=false clean=1
+phase=0 end=6 x=56 peer=true clean=1
+phase=0 end=6 x=140 peer=false clean=1
+phase=0 end=6 x=140 peer=true clean=1
+phase=1 end=1 x=56 peer=false clean=1
+phase=1 end=1 x=56 peer=true clean=1
+phase=1 end=1 x=140 peer=false clean=1
+phase=1 end=1 x=140 peer=true clean=1
+phase=1 end=3 x=56 peer=false clean=1
+phase=1 end=3 x=56 peer=true clean=1
+phase=1 end=3 x=140 peer=false clean=1
+phase=1 end=3 x=140 peer=true clean=1
+phase=1 end=6 x=56 peer=false clean=1
+phase=1 end=6 x=56 peer=true clean=1
+phase=1 end=6 x=140 peer=false clean=1
+phase=1 end=6 x=140 peer=true clean=1
+phase=2 end=1 x=56 peer=false clean=1
+phase=2 end=1 x=56 peer=true clean=1
+phase=2 end=1 x=140 peer=false clean=1
+phase=2 end=1 x=140 peer=true clean=1
+phase=2 end=3 x=56 peer=false clean=1
+phase=2 end=3 x=56 peer=true clean=1
+phase=2 end=3 x=140 peer=false clean=1
+phase=2 end=3 x=140 peer=true clean=1
+phase=2 end=6 x=56 peer=false clean=1
+phase=2 end=6 x=56 peer=true clean=1
+phase=2 end=6 x=140 peer=false clean=1
+phase=2 end=6 x=140 peer=true clean=1
+phase=3 end=1 x=56 peer=false clean=1
+phase=3 end=1 x=56 peer=true clean=1
+phase=3 end=1 x=140 peer=false clean=1
+phase=3 end=1 x=140 peer=true clean=1
+phase=3 end=3 x=56 peer=false clean=1
+phase=3 end=3 x=56 peer=true clean=1
+phase=3 end=3 x=140 peer=false clean=1
+phase=3 end=3 x=140 peer=true clean=1
+phase=3 end=6 x=56 peer=false clean=1
+phase=3 end=6 x=56 peer=true clean=1
+phase=3 end=6 x=140 peer=false clean=1
+phase=3 end=6 x=140 peer=true clean=1
+phase=4 end=1 x=56 peer=false clean=1
+phase=4 end=1 x=56 peer=true clean=1
+phase=4 end=1 x=140 peer=false clean=1
+phase=4 end=1 x=140 peer=true clean=1
+phase=4 end=3 x=56 peer=false clean=1
+phase=4 end=3 x=56 peer=true clean=1
+phase=4 end=3 x=140 peer=false clean=1
+phase=4 end=3 x=140 peer=true clean=1
+phase=4 end=6 x=56 peer=false clean=1
+phase=4 end=6 x=56 peer=true clean=1
+phase=4 end=6 x=140 peer=false clean=1
+phase=4 end=6 x=140 peer=true clean=1
+exit=0
+>>> accept5-id
+control exit=1
+Exception in thread "main" java.lang.AssertionError: parent still blocked after last terminal
+id=0 end=1 x=56 out=-8 rehit=16 clean=1
+id=0 end=1 x=56 out=264 rehit=224 clean=1
+id=0 end=1 x=140 out=-8 rehit=56 clean=1
+id=0 end=1 x=140 out=264 rehit=56 clean=1
+id=0 end=3 x=56 out=-8 rehit=16 clean=1
+id=0 end=3 x=56 out=264 rehit=224 clean=1
+id=0 end=3 x=140 out=-8 rehit=56 clean=1
+id=0 end=3 x=140 out=264 rehit=56 clean=1
+id=31 end=1 x=56 out=-8 rehit=16 clean=1
+id=31 end=1 x=56 out=264 rehit=224 clean=1
+id=31 end=1 x=140 out=-8 rehit=56 clean=1
+id=31 end=1 x=140 out=264 rehit=56 clean=1
+id=31 end=3 x=56 out=-8 rehit=16 clean=1
+id=31 end=3 x=56 out=264 rehit=224 clean=1
+id=31 end=3 x=140 out=-8 rehit=56 clean=1
+id=31 end=3 x=140 out=264 rehit=56 clean=1
+exit=0
+>>> qualify
+old exit=1
+Exception in thread "main" java.lang.AssertionError: terminal dropped in 4/12 cases
+skip-3 exit=1
+Exception in thread "main" java.lang.AssertionError: terminal dropped in 2/12 cases
+skip-4 exit=1
+Exception in thread "main" java.lang.AssertionError: terminal dropped in 2/12 cases
+restored 12/12
+Synthetic XML and logcat parser fixtures only
+canvasTest compiled: [('lab.fluxion.basis.ChartTest', 'gestures'), ('lab.fluxion.basis.ChartTest', 'sharedParagraph'), ('lab.fluxion.basis.ChartTest', 'journey'), ('lab.fluxion.basis.ChartTest', 'interaction'), ('lab.fluxion.basis.ChartTest', 'surfaceLoss'), ('lab.fluxion.basis.ChartTest', 'board')]
+rejected XML ['gestures', 'journey', 'surfaceLoss', 'board', 'interaction']
+rejected XML ['gestures', 'journey', 'board', 'interaction', 'sharedParagraph']
+rejected XML ['gestures', 'journey', 'surfaceLoss', 'board', 'interaction', 'sharedParagraph', 'extra']
+rejected XML ['gestures', 'journey', 'surfaceLoss', 'board', 'interaction', 'sharedParagraph', 'surfaceLoss']
+complete synthetic fixture accepted
+rejected log missing shared case unknown android chart tests
+rejected log missing pool missing or extra E4 records
+rejected log stale label unexpected CanvasE4 frame 2
+rejected log missing end wrong loss callbacks
+rejected log late repeat wrong loss callbacks
+rejected log unknown wrong loss callbacks
+rejected log wrong count wrong loss callbacks
+rejected log missing method unknown android chart tests
+exit=0
+>>> qualify-jni
+color exit=1
+Exception in thread "main" java.lang.AssertionError: [320.0, 640.0, 2.625, 32.0, 48.0, 288.0, 208.0, 0.0, 0.0, 256.0, 160.0, 0.0, 0.0, 256.0, 160.0, -3.53240321E8, 62.0, 8.0, 4.0, 144.0, -1.817458177E9, 52.0, 68.0, 24.0, 24.0, 3.92751871E8, 190.0, 8.0, 4.0, 144.0, -1.817458177E9, 180.0, 68.0, 24.0, 24.0, 3.92751871E8]
+	at lab.fluxion.basis.Wire.applyCanvas(Wire.java:66)
+parent exit=1
+Exception in thread "main" java.lang.AssertionError
+	at lab.fluxion.basis.Wire.run(Wire.java:79)
+board exit=1
+Exception in thread "main" java.lang.AssertionError: null
+	at lab.fluxion.basis.Wire.applyCanvas(Wire.java:43)
+desktop JNI 0 [320.0, 640.0, 2.625, 32.0, 48.0, 288.0, 208.0, 0.0, 0.0, 256.0, 160.0, 0.0, 0.0, 256.0, 160.0, 3.941726975E9, 62.0, 8.0, 4.0, 144.0, 2.477509119E9, 52.0, 68.0, 24.0, 24.0, 3.92751871E8, 190.0, 8.0, 4.0, 144.0, 2.477509119E9, 180.0, 68.0, 24.0, 24.0, 3.92751871E8]
+desktop JNI 3 [320.0, 640.0, 2.625, 32.0, 48.0, 288.0, 208.0, 52.0, 52.0, 24.0, 40.0, 0.0, 0.0, 256.0, 160.0, 3.941726975E9, 62.0, 8.0, 4.0, 144.0, 2.477509119E9, 52.0, 52.0, 24.0, 24.0, 3.92751871E8]
+desktop JNI 4 [320.0, 640.0, 2.625, 32.0, 48.0, 288.0, 208.0, 52.0, 36.0, 24.0, 40.0, 0.0, 0.0, 256.0, 160.0, 3.941726975E9, 62.0, 8.0, 4.0, 144.0, 2.477509119E9, 52.0, 36.0, 24.0, 24.0, 3.92751871E8]
+desktop JNI 5 [320.0, 640.0, 2.625, 32.0, 48.0, 288.0, 208.0, 0.0, 0.0, 256.0, 160.0, 0.0, 0.0, 256.0, 160.0, 3.941726975E9, 62.0, 8.0, 4.0, 144.0, 2.477509119E9, 52.0, 36.0, 24.0, 24.0, 3.92751871E8, 190.0, 8.0, 4.0, 144.0, 2.477509119E9, 180.0, 68.0, 24.0, 24.0, 3.92751871E8]
+macOS JVM transport calls=6 batches=4 ticks=11 sessions=0
+desktop JNI board 0 [320.0, 640.0, 2.625, 32.0, 304.0, 288.0, 464.0, 0.0, 0.0, 256.0, 160.0]
+desktop JNI board 1 [320.0, 640.0, 2.625, 32.0, 304.0, 288.0, 464.0, 8.0, 16.0, 240.0, 128.0, 8.0, 16.0, 240.0, 128.0, 2.155905279E9]
+desktop JNI board 2 [320.0, 640.0, 2.625, 32.0, 304.0, 288.0, 464.0, 40.0, 48.0, 48.0, 48.0, 8.0, 16.0, 240.0, 128.0, 2.155905279E9, 40.0, 48.0, 48.0, 48.0, 4.278190208E9]
+desktop JNI board 3 [320.0, 640.0, 2.625, 32.0, 304.0, 288.0, 464.0, 64.0, 64.0, 48.0, 48.0, 8.0, 16.0, 240.0, 128.0, 2.155905279E9, 40.0, 48.0, 48.0, 48.0, 4.278190208E9, 64.0, 64.0, 48.0, 48.0, 65408.0]
+desktop JNI board 4 [320.0, 640.0, 2.625, 32.0, 304.0, 288.0, 464.0, 40.0, 48.0, 56.0, 48.0, 8.0, 16.0, 240.0, 128.0, 2.155905279E9, 48.0, 48.0, 48.0, 48.0, 4.278190208E9, 64.0, 64.0, 48.0, 48.0, 65408.0]
+desktop JNI board 5 [320.0, 640.0, 2.625, 32.0, 304.0, 288.0, 464.0, 64.0, 64.0, 48.0, 48.0, 176.0, 64.0, 48.0, 48.0, 8.0, 16.0, 240.0, 128.0, 2.155905279E9, 48.0, 48.0, 48.0, 48.0, 4.278190208E9, 176.0, 64.0, 48.0, 48.0, 65408.0]
+desktop JNI board 6 [320.0, 640.0, 5.25, 32.0, 304.0, 288.0, 464.0, 0.0, 0.0, 256.0, 160.0, 8.0, 16.0, 240.0, 128.0, 2.155905279E9, 48.0, 48.0, 48.0, 48.0, 4.278190208E9, 176.0, 64.0, 48.0, 48.0, 65408.0]
+desktop JNI board 7 [320.0, 640.0, 5.25, 32.0, 304.0, 288.0, 464.0, 0.0, 0.0, 256.0, 160.0, 8.0, 16.0, 240.0, 128.0, 2.155905279E9, 48.0, 48.0, 48.0, 48.0, 4.278190208E9, 176.0, 64.0, 48.0, 48.0, 65408.0]
+desktop JNI board 8 [320.0, 640.0, 5.25, 32.0, 304.0, 288.0, 464.0, 176.0, 64.0, 48.0, 48.0, 8.0, 16.0, 240.0, 128.0, 2.155905279E9]
+desktop JNI board 9 [320.0, 640.0, 5.25, 32.0, 304.0, 288.0, 464.0, 48.0, 48.0, 48.0, 48.0, 8.0, 16.0, 240.0, 128.0, 2.155905279E9]
+desktop JNI board 10 [320.0, 640.0, 5.25, 32.0, 304.0, 288.0, 464.0, 8.0, 16.0, 240.0, 128.0]
+desktop JNI board 12 [320.0, 640.0, 5.25, 32.0, 304.0, 288.0, 464.0, 40.0, 48.0, 48.0, 48.0, 40.0, 48.0, 48.0, 48.0, 4.278190208E9]
+macOS JVM board calls=14 batches=12 ticks=13 sessions=0
+exit=0
+9a9b3d5 Chart + E3 archive, old single-contact regressions
+12/12 + 60/60 passed
+9a9b3d5 Chart mode=1 exit=1
+Exception in thread "main" java.lang.AssertionError: cancel flag  7:1:7 11:1:7 7:2:7 11:2:7 11:3:5 7:3:1
+current Chart mode=1
+mode=1 contacts=0 pointers=0 captures=0 disallow=false trace= 7:1:7 11:1:7 7:2:7 11:2:7 11:4:5 7:3:1
+9a9b3d5 Chart mode=3 exit=1
+mode=3 contacts=1 pointers=1 captures=1 disallow=true trace= 7:1:7 11:1:7 7:2:7 11:2:7 7:4:5
+Exception in thread "main" java.lang.AssertionError: terminal state
+current Chart mode=3
+mode=3 contacts=0 pointers=0 captures=0 disallow=false trace= 7:1:7 11:1:7 7:2:7 11:2:7 7:4:5 11:4:1
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe board_cost_wbtest.mbt:0-1
+[fluxionlab/basis] test app/board_cost_wbtest.mbt:2 ("physical chart and transparent board") ok
+Total tests: 1, passed: 1, failed: 0.
+{"type":"result","file":"board_cost_wbtest.mbt","index":0,"message":"","outcome":"return"}
+        0.00 real         0.00 user         0.00 sys
+             5111808  maximum resident set size
+             2195864  peak memory footprint
+{"type":"result","file":"board_cost_wbtest.mbt","index":0,"message":"","outcome":"return"}
+        0.00 real         0.00 user         0.00 sys
+             5111808  maximum resident set size
+             2195864  peak memory footprint
+{"type":"result","file":"board_cost_wbtest.mbt","index":0,"message":"","outcome":"return"}
+        0.00 real         0.00 user         0.00 sys
+             5095424  maximum resident set size
+             2179480  peak memory footprint
+{"type":"result","file":"board_cost_wbtest.mbt","index":0,"message":"","outcome":"return"}
+        0.00 real         0.00 user         0.00 sys
+             5111808  maximum resident set size
+             2212272  peak memory footprint
+{"type":"result","file":"board_cost_wbtest.mbt","index":0,"message":"","outcome":"return"}
+        0.00 real         0.00 user         0.00 sys
+             5111808  maximum resident set size
+             2195864  peak memory footprint
+Memory no-clear exit=2
+[fluxionlab/basis] test app/canvas_wbtest.mbt:307 ("CanvasE2 independent chart and board pixels") failed: src/app/canvas_wbtest.mbt:383:9-383:71@fluxionlab/basis FAILED: board 10 at 8 16
+[fluxionlab/basis] test app/canvas_wbtest.mbt:452 ("CanvasE3 multi-touch, removal and accessible adjustments") failed: src/app/canvas_wbtest.mbt:548:9-548:47@fluxionlab/basis FAILED: `2147483776 != 0`
+[fluxionlab/basis] test app/canvas_wbtest.mbt:307 ("CanvasE2 independent chart and board pixels") failed: src/app/canvas_wbtest.mbt:383:9-383:71@fluxionlab/basis FAILED: board 10 at 8 16
+Memory double-blend exit=2
+[fluxionlab/basis] test app/canvas_wbtest.mbt:307 ("CanvasE2 independent chart and board pixels") failed: src/app/canvas_wbtest.mbt:383:9-383:71@fluxionlab/basis FAILED: board 2 at 40 48
+[fluxionlab/basis] test app/canvas_wbtest.mbt:452 ("CanvasE3 multi-touch, removal and accessible adjustments") failed: src/app/canvas_wbtest.mbt:548:9-548:47@fluxionlab/basis FAILED: `3221225664 != 2147483776`
+[fluxionlab/basis] test app/canvas_wbtest.mbt:307 ("CanvasE2 independent chart and board pixels") failed: src/app/canvas_wbtest.mbt:383:9-383:71@fluxionlab/basis FAILED: board 2 at 40 48
+Memory overlap-gap exit=2
+[fluxionlab/basis] test app/canvas_wbtest.mbt:307 ("CanvasE2 independent chart and board pixels") failed: src/app/canvas_wbtest.mbt:338:5-368:6@fluxionlab/basis FAILED: submit 4
+[fluxionlab/basis] test app/canvas_wbtest.mbt:307 ("CanvasE2 independent chart and board pixels") failed: src/app/canvas_wbtest.mbt:338:5-368:6@fluxionlab/basis FAILED: submit 4
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe canvas_wbtest.mbt:0-6
+CanvasE1 K1 supported PushTransform PopTransform DrawRectFill DrawTextRun unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawImage
+CanvasE1 K2 native Down Move Up Cancel Grey Red Blue Undo Lost Adjust Erase Remove_Chart Caption Rebind Drop_Label Switch synthetic Enter Leave excluded Wheel (touch input)
+CanvasE1 root canvas, non-canvas roots adaptive article counter document editor pairs windowed
+CanvasE3 K2 moon frames=32 callbacks=38 exits=6 pixels=2539520 passed=94 failed=0 unknown=0 ms/record=0.004070
+CanvasE4 K1 moon frames=5 pools=2 pixels=327680 passed=12 failed=0 unknown=0 ms/record=0.005431
+CanvasE1 K1 moon frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 moon callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 moon passed=23 failed=0 unknown=0 ms/record=0.003393
+CanvasE2 K1 moon frames=13 pixels=2785280 packets=12 passed=40 failed=0 unknown=0 ms/record=0.003856
+docs/embedded-canvas/evidence/cycle-4/qualify.sh: line 35: 90993 Abort trap: 6           ./run > run.txt 2>&1
+C11 no-clear exit=134
+Assertion failed: (s->board[i] == board && s->pixels[i] == chart), function verify_pair, file canvas_roundtrip.c, line 283.
+docs/embedded-canvas/evidence/cycle-4/qualify.sh: line 35: 91006 Abort trap: 6           ./run > run.txt 2>&1
+C11 double-blend exit=134
+Assertion failed: (!memcmp(copy, *image, n * sizeof *copy)), function apply, file canvas_roundtrip.c, line 86.
+CanvasE1 K1 supported PushTransform PopTransform DrawRectFill DrawTextRun unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawImage
+CanvasE1 K2 native Down Move Up Cancel Grey Red Blue Undo Lost Adjust Erase Remove_Chart Caption Rebind Drop_Label Switch synthetic Enter Leave excluded Wheel (touch input)
+CanvasE1 root canvas, non-canvas roots adaptive article counter document editor pairs windowed
+CanvasE3 K2 c11 frames=32 callbacks=38 exits=6 pixels=2539520 passed=94 failed=0 unknown=0 ms/record=0.004046
+CanvasE4 K1 c11 frames=5 pools=2 pixels=327680 passed=12 failed=0 unknown=0 ms/record=0.005233
+CanvasE1 K1 c11 frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 c11 callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 c11 passed=23 failed=0 unknown=0 ms/record=0.003313
+CanvasE2 K1 c11 frames=13 pixels=2785280 packets=12 passed=40 failed=0 unknown=0 ms/record=0.003781

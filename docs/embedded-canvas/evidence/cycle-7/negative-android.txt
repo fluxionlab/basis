@@ -1,0 +1,18 @@
+terminal state exit=1
+Exception in thread "main" java.lang.AssertionError: terminal state
+actions exit=1
+Exception in thread "main" java.lang.AssertionError: actions {16842753=向右移动, 16842754=向左移动, 16842755=向上移动, 16842756=向下移动}
+first increment exit=1
+Exception in thread "main" java.lang.AssertionError: first increment
+restored
+mode=0 contacts=0 pointers=0 captures=0 disallow=false trace= 7:1:7 11:1:7 7:2:7 11:2:7 7:3:5 11:4:1
+mode=1 contacts=0 pointers=0 captures=0 disallow=false trace= 7:1:7 11:1:7 7:2:7 11:2:7 11:4:5 7:3:1
+mode=2 contacts=0 pointers=0 captures=0 disallow=false trace= 7:1:7 11:1:7 7:2:7 11:2:7 7:4:5 11:4:1
+mode=3 contacts=0 pointers=0 captures=0 disallow=false trace= 7:1:7 11:1:7 7:2:7 11:2:7 7:4:5 11:4:1
+标记 P {4096=forward, 8192=backward}
+标记 Q {4096=forward, 8192=backward}
+白板操作区 {16=添加红块}
+红色方块 {16842753=向右移动, 16842754=向左移动, 16842755=向上移动, 16842756=向下移动, 16842757=删除}
+蓝色方块 {16842753=向右移动, 16842754=向左移动, 16842755=向上移动, 16842756=向下移动, 16842757=删除}
+红色方块 {16842753=向右移动, 16842754=向左移动, 16842755=向上移动, 16842756=向下移动, 16842757=删除}
+desktop semantic handlers: E3e + Q/B + direction/erase + stale targets clean

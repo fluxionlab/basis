@@ -1,0 +1,18 @@
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe canvas_boundary_wbtest.mbt:10-11
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:487 ("caption pool replacements use the new width and density") ok
+Total tests: 1, passed: 1, failed: 0.
+Finished. moon: ran 57 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/hosts/canvas/tmp/build.l6uUqN/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+native
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe canvas_boundary_wbtest.mbt:10-11
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:487 ("caption pool replacements use the new width and density") ok
+Total tests: 1, passed: 1, failed: 0.
+js
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js canvas_boundary_wbtest.mbt:10-11
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:487 ("caption pool replacements use the new width and density") ok
+Total tests: 1, passed: 1, failed: 0.
+wasm-gc
+moonrun '--test-args=canvas_boundary_wbtest.mbt:10-11' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:487 ("caption pool replacements use the new width and density") ok
+Total tests: 1, passed: 1, failed: 0.

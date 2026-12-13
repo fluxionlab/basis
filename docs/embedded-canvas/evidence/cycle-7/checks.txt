@@ -1,0 +1,24 @@
+Sun Dec 13 21:56:10 CST 2026
+d8fcdfabe4d01b0eb6988c2c854ef00261766229
+cycle-3/compile-android.sh exit=0
+cycle-7/jni.sh exit=0
+cycle-7/negative-jni.sh exit=0
+cycle-6/accept6-android.sh exit=0
+cycle-6/accept6-chain.sh exit=0
+cycle-7/geometry.sh exit=0
+cycle-7/chain.sh exit=0
+cycle-7/negative-native.sh exit=0
+cycle-7/negative.sh exit=0
+cycle-6/ownership.sh exit=0
+cycle-6/registrations.sh exit=0
+cycle-6/qualify.sh exit=0
+cycle-6/negative-android.sh exit=0
+cycle-5/edge.sh exit=0
+cycle-7/negative.sh (all three guards and previous-grid case) exit=0
+cycle-7/prior.sh exit=0
+cycle-7/ordinary.sh exit=0
+Sun Dec 13 22:06:48 CST 2026
+cycle-7/coverage.sh exit=0
+cycle-7/negative-ios.sh initial fixture exit=1 (missing .deps in the scratch directory after restored XCTest)
+cycle-7/negative-ios.sh corrected fixture exit=0
+Sun Dec 13 22:20:56 CST 2026

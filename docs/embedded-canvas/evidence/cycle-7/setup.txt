@@ -1,0 +1,49 @@
+Sun Dec 13 21:45:09 CST 2026
+5cb646c6258282038f7c3c67204cb835acd5b2a6
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+Xcode 27.2
+Build version 27B52
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Target: arm64-apple-darwin27.2.0
+Thread model: posix
+InstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+/usr/bin/java
+adb absent
+gradle absent
+sdkmanager absent
+Native host gate self-tests passed.
+Finished. moon: ran 4 tasks, now up to date
+Finished. moon: ran 5 tasks, now up to date
+diff --git a/src/app/pkg.generated.mbti b/src/app/pkg.generated.mbti
+index 29b242a..e07f8f9 100644
+--- a/src/app/pkg.generated.mbti
++++ b/src/app/pkg.generated.mbti
+@@ -37,13 +37,13 @@ pub struct App {
+ }
+ pub fn App::canvas_input(Self, Int32, Int32, Int32, Int32, Double, Double) -> Int32
+ pub fn App::dismiss_toolbar(Self) -> Bool
+-pub fn App::dispose(Self, &@text.TextMeasurer) -> Bool
++pub fn App::dispose(Self, &@text.TextMeasurer, canvas_lease? : (Int32) -> Unit) -> Bool
+ pub fn App::editor_branch(Self, EditorItem?) -> Bool
+ pub fn App::editor_snapshot(Self, Int32) -> (Int32, Int32, Editing)?
+ pub fn App::editor_viewport(Self, Double, Double, Double, Double, Double, Double, Double, Double) -> Bool
+ pub fn App::enqueue(Self, Bytes, from_submit? : Bool) -> Bool
+-pub fn App::flush(Self, &@text.TextMeasurer, (Bytes) -> Bool, copied? : () -> Int32, structured? : Bool) -> Bool
+-pub fn App::reconnect(Self, &@text.TextMeasurer, Int32, Double, Double, Double) -> Bool
++pub fn App::flush(Self, &@text.TextMeasurer, (Bytes) -> Bool, copied? : () -> Int32, structured? : Bool, canvas_lease? : (Int32) -> Unit) -> Bool
++pub fn App::reconnect(Self, &@text.TextMeasurer, Int32, Double, Double, Double, canvas_lease? : (Int32) -> Unit) -> Bool
+ pub fn App::resize(Self, Double, Double, Double) -> Bool
+ pub fn App::stat(Self, Int32) -> Int32
+ pub fn App::title_runs(Self) -> Bytes
+Sun Dec 13 21:55:25 CST 2026
+3da9b0b181cfee82c5dacfcf9e319de189485ae6
+Finished. moon: ran 3 tasks, now up to date
+Finished. moon: ran 5 tasks, now up to date
+Native host gate self-tests passed.
+Finished. moon: ran 5 tasks, now up to date
+gate exit=0

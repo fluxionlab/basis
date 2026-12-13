@@ -1,0 +1,24 @@
+no-release
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:224 ("E3 release residual capture before leaving and removing each pointer") failed: src/app/canvas_boundary_wbtest.mbt:265:9-273:10@fluxionlab/basis FAILED: residual capture
+no-leave
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:224 ("E3 release residual capture before leaving and removing each pointer") failed: src/app/canvas_boundary_wbtest.mbt:265:9-273:10@fluxionlab/basis FAILED: residual capture
+premature-parent
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:224 ("E3 release residual capture before leaving and removing each pointer") failed: src/app/canvas_boundary_wbtest.mbt:265:9-273:10@fluxionlab/basis FAILED: residual capture
+CanvasE1 unexpected E3 input 3 4 ['CanvasE3', 'input', '3', '4', '1', '11', '0', '1', '0', '4', '0', '1', '0', '1']
+CanvasE1 unexpected CanvasE1 frame 0: CanvasE1 frame 0 1 1 80 0 128 0 1,0,0,0,1,0,3,3,2,928,1,17,0,0,3,0,0,0,0,0,7,8,0,80,0,0,0,0,0,0,0
+[fluxionlab/basis] test app/canvas_wbtest.mbt:452 ("CanvasE3 multi-touch, removal and accessible adjustments") ok
+Total tests: 6, passed: 6, failed: 0.
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:224 ("E3 release residual capture before leaving and removing each pointer") ok
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:295 ("E3 remove only on confirmation, retain a board capture across removal") ok
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:354 ("E3 accessibility targets only confirmed tools and horizontal or vertical steps") ok
+Total tests: 11, passed: 11, failed: 0.
+CanvasE1 K1 supported PushTransform PopTransform DrawRectFill DrawTextRun unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawImage
+CanvasE1 K2 native Down Move Up Cancel Grey Red Blue Undo Lost Adjust Erase Remove_Chart Caption Rebind Drop_Label Switch synthetic Enter Leave excluded Wheel (touch input)
+CanvasE1 root canvas, non-canvas roots adaptive article counter document editor pairs windowed
+CanvasE3 K2 moon frames=32 callbacks=38 exits=6 pixels=2539520 passed=94 failed=0 unknown=0 ms/record=0.003973
+CanvasE4 K1 moon frames=5 pools=2 pixels=327680 passed=12 failed=0 unknown=0 ms/record=0.005823
+CanvasE1 K1 moon frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 moon callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 moon passed=23 failed=0 unknown=0 ms/record=0.003158
+CanvasE2 K1 moon frames=13 pixels=2785280 packets=12 passed=40 failed=0 unknown=0 ms/record=0.003834
+restored
