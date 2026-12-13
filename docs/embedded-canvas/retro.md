@@ -113,3 +113,11 @@ gpt-6.3-astra High，检查点 `85e4b62`，M-02 待审。① [多指与父级](e
 - c6 主 agent 答工作者，gpt-6.3-astra High，用量无，约 1 分钟。询问既有文章页 testArticleEdge 失败由谁登记。答复由工作者留复现和范围建议，验收者按概念 8 独立核对登记，主 agent 确保归档。仅职责澄清，无新决定。
 
 - 2026-12-13 21:02:41 主 agent，gpt-6.3-astra High。c6 工作者已交检查点 85e4b62 和提案。按验收记录预期派发独立验收。 子角色 gpt-6.3-astra High，涉及跨层时序和资源持有。用量无，活动墙钟按各次派发和返回时刻记录。
+
+## c6 验收者 M-02 S2
+
+gpt-6.3-astra High，**接受**，独立克隆 `85e4b62`。① [逐指与父级](evidence/cycle-6/accept6-probes.txt)命中。两种顺序返回 7、7、7、7、5、1，空白放行，UIKit 普通入口实际滚动。Android 旧版同例检出误报 Up 与漏取消，当前四组及独立三指四组均通过。② 退出命中。拒收保留 3 个捕获，移除后只余白板 1 个。三后端另过 32 组交错及原 360 帧。③ 辅助等价与[统一门禁](evidence/cycle-6/accept6-gates.txt)命中。E3 两路五个提交包相同，UIKit 顺序、焦点通知与删动作均做负例还原。三后端各 112 项，iOS 54 项，314 个故障受拒。Android 只计编译、桌面分派与传输，设备和真实读屏、Linux、真机无法判断，按清单交 Q-10。无方法放宽或复评。非模拟器探针在主检查产物齐备后与独立故障夹具并行，模拟器验证全程串行。五次中位每行 Memory 0.468 ms、C11 0.301 ms。用量无，新增付费零，活动约 25 分钟。M-02 达 2/2，R-04 退休。下一步 M-03 S1，预期 E4 a 的真实段落共享与重获、各物理身份最后释放、错误检出和回归均成立。预计工作者 75 分钟、验收 25 分钟。
+
+缺陷 | 核心目标 2、要求 4、D-03 | 状态模型缺维度·platforms/android | 单指取消标志及整组取消不完整坐标 | EC-C6-01 B 类新增并关闭，与背板失效条件独立 | 85e4b62、evidence/cycle-6/accept6-probes.txt
+
+范围外 | 要求 5、概念 8 | 文章导航 testArticleEdge | 左缘横滑后未退出顶层，同机基线同一检查失败，具体断言不同，根因未知 | [EC-C6-ARTICLE](embedded-canvas-review.md)，文章导航维护者于 Q-10 前跟进本地条目 | [独立核对](evidence/cycle-6/accept6-probes.txt)、[基线](evidence/cycle-6/article-baseline.txt)
