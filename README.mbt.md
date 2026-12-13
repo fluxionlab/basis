@@ -4,7 +4,7 @@ Basis compiles MoonBit business logic to native code. The same application drive
 
 ## Run the example
 
-Use a Git checkout with symlinks, the [CI toolchain and dependency revisions](.github/workflows/ci.yml), MoonBit in `$HOME/.moon`, Node 22, Python 3.10+ and Clang. Put matching checkouts of delta, layout and locus next to basis, or export `DELTA_DIR`, `LAYOUT_DIR` and `LOCUS_DIR` with their absolute paths. The workspace uses those sources directly. Run the following from the repository root.
+Use a Git checkout with symlinks, the [CI toolchain and dependency revisions](.github/workflows/ci.yml), MoonBit in `$HOME/.moon`, Node 22 or later, Python 3.10+ and Clang. Put matching checkouts of delta, layout and locus next to basis, or export `DELTA_DIR`, `LAYOUT_DIR` and `LOCUS_DIR` with their absolute paths. The workspace uses those sources directly. Run the following from the repository root.
 
 ```bash
 export PATH="$HOME/.moon/bin:$PATH"
@@ -65,6 +65,6 @@ Keep the root and switch hosts via the [native entry](src/button_native/entry.mb
 | editor | [Edit a keyed list with native text fields](docs/keyed-editor/run.md) |
 | windowed | [Scroll 10,000 rows while retaining focus](docs/windowed-list/run.md) |
 | article | [Edit an illustrated page](docs/adaptive-content/run.md) and [cancel or finish a back gesture](docs/interactive-navigation/run.md) |
-| canvas | [Drag a chart marker and undo a whiteboard stroke](docs/embedded-canvas/run.md) |
+| canvas | [Drag a chart marker and undo a whiteboard layer](docs/embedded-canvas/run.md) |
 
 [One-time codes and Passkey sign-in](docs/credential-entry/run.md) are optional. The guide covers configuration, application-provided verification, cancellation and unavailable services. Device measurements and live identity services require separate verification. See the [project profile](docs/agent-project-profile.md), [architecture and validation plan](docs/mobile-architecture-overview.md) and [integration tests](src/upstream_contract_test.mbt).

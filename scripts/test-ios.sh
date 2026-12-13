@@ -8,8 +8,7 @@ if [[ $generated == --install ]]; then
     case "$sample" in
         counter) root=1 ;;
         pairs) root=2 ;;
-        editor|windowed) root=windowed ;;
-        article|canvas) root=$sample ;;
+        editor|windowed|article|canvas) root=$sample ;;
         *) echo "Unknown root: $sample" >&2; exit 1 ;;
     esac
     [[ $# == 2 ]] || { echo "Expected --install SAMPLE" >&2; exit 1; }
@@ -33,7 +32,7 @@ if [[ "$root" == canvas ]]; then
     if ! $install; then python3 scripts/canvas-journey.py > "$out/canvas_journey.h"; fi
     tests+=(-only-testing:BasisUITests)
     project+=("GCC_PREPROCESSOR_DEFINITIONS=BASIS_ROOT=5")
-elif [[ "$root" == windowed ]]; then
+elif [[ "$root" == windowed || "$root" == editor ]]; then
     # Build the standalone application without the replay-only export.
     project+=("GCC_PREPROCESSOR_DEFINITIONS=BASIS_ROOT=3")
 elif [[ "$root" == article ]]; then
@@ -199,7 +198,7 @@ expected+=["-[ChartElement accessibility"+kind+"]" for kind in ("Activate","Incr
 if sorted(entry)!=sorted(expected): sys.exit("Unknown or missing chart entry: "+repr(entry))
 print("Canvas callbacks",entry)'
     fi
-    if [[ "$root" == 3 || "$root" == windowed ]]; then
+    if [[ "$root" == 3 || "$root" == editor || "$root" == windowed ]]; then
         nm -u "$product" > "$dir/passkey-imports"
         for symbol in _UITextContentTypeOneTimeCode '_OBJC_CLASS_$_ASAuthorizationController' '_OBJC_CLASS_$_ASAuthorizationPlatformPublicKeyCredentialProvider'; do
             grep -Fxq "$symbol" "$dir/passkey-imports"

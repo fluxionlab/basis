@@ -39,15 +39,10 @@ bash scripts/ci.sh > _build/navigation-ci.log 2>&1
 
 工程沿用[可替换的最终入口](../../src/button_native/entry.mbt)。[构建脚本](../../scripts/build-button-root.sh)在仓内隔离副本选择 `@app.article`，每个应用只链接一个运行时。普通应用没有回放专用导出。测试和安装共用应用标识 `lab.fluxion.basis`。只在已有授权的测试设备上安装。
 
-iOS 依次执行以下命令。将变量 `device` 设为脚本输出的模拟器 UDID。构建其他根会覆盖同一位置的应用。
+iOS 依次执行以下命令。脚本自动选择可用的 iPhone 模拟器。构建其他根会覆盖同一位置的应用。
 
 ```bash
-bash scripts/build-button-root.sh article
-bash scripts/test-ios.sh "$PWD/_build/hosts/article/button_native.c" article
-device="<模拟器 UDID>"
-app="$PWD/_build/hosts/DerivedData/Build/Products/Release-iphonesimulator/Basis.app"
-xcrun simctl install "$device" "$app"
-xcrun simctl launch --terminate-running-process "$device" lab.fluxion.basis
+bash scripts/test-ios.sh --install article
 ```
 
 Android 需要设置 `ANDROID_HOME` 并连接单台目标设备。Java 类和原生库要用同一版源码构建。导航回调通过 JNI 传入原输入序号。
@@ -89,8 +84,8 @@ python3 scripts/check-navigation.py android _build/hosts/article/android.txt
 
 |待测环境|命令或操作|预期|
 |---|---|---|
-|Linux、远端 macOS|按[工作流](../../.github/workflows/ci.yml)分别运行 `bash scripts/ci.sh`、`BASIS_IOS=required bash scripts/ci.sh`|每后端 100 项。C11 及内存每路 295 条导航记录。macOS 另有 50 项 XCTest，含 article 3 项和 280 条导航记录。缺项、未知、故障注入未命中均失败|
-|Android 完整作业|JDK 17、Gradle 8.9、SDK 35、Build Tools 35.0.0、NDK 27.2.12479018、CMake 3.22.1。连接 API 35 模拟器或设备后运行 `BASIS_ANDROID=required bash scripts/ci.sh`|构建并检查 arm64-v8a、x86_64 库，实际加载目标 ABI。执行宿主单测、editorTest 25 项、articleTest 4 项。普通入口六组手势，固定回放 280 条，另测下述八组窗口变化。EditText 经 InputConnection 编辑，换代恢复焦点和选区，关闭后注销系统接收者并清空持有|
+|Linux、远端 macOS|按[工作流](../../.github/workflows/ci.yml)分别运行 `bash scripts/ci.sh`、`BASIS_IOS=required bash scripts/ci.sh`|每后端依据 Moon 实际发现清单执行。C11 及内存每路 295 条导航记录。macOS 另核对各套 XCTest，含 article 的普通应用、导航及边缘手势和 280 条导航记录。缺项、未知、故障注入未命中均失败|
+|Android 完整作业|JDK 17、Gradle 8.9、SDK 35、Build Tools 35.0.0、NDK 27.2.12479018、CMake 3.22.1。连接 API 35 模拟器或设备后运行 `BASIS_ANDROID=required bash scripts/ci.sh`|构建并检查 arm64-v8a、x86_64 库，实际加载目标 ABI。执行宿主单测、editorTest 和 articleTest 全部编译用例。普通入口六组手势，固定回放 280 条，另测下述八组窗口变化。EditText 经 InputConnection 编辑，换代恢复焦点和选区，关闭后注销系统接收者并清空持有|
 |Android 系统分支|在 API 30–32、33、34+ 分别按[兼容分支命令](evidence/cycle-6/run.md#门禁与分级移交)运行 SystemBackTest。API 34+ 另在真实预测手势启用时从左右系统边缘试取消和确认|校验 Activity 返回、dispatcher 和预测回调。常规返回每次仅退一层。预测取消不退栈，失效接收者不能误关新页|
 |已授权 iOS、Android 真机|按上文安装并试用，打开 VoiceOver 或 TalkBack，切换触觉，执行中文候选、旋转、后台及宿主重建。按 [Q-10](../../prompt/basis-mobile.md#q-10-正文)记录系统、设备、刷新率、构建、重复次数、原始计数和耗时|验证真实系统手势与输入时序、读序和焦点、震感、有效关闭次数。重复挂卸并无后续帧关根，核对在途任务、原生堆和平台引用趋势，跟踪长帧、内存与释放峰值|
 

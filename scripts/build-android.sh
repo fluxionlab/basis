@@ -4,8 +4,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 sample=${1:?expected counter, pairs, editor, windowed, article or canvas}
 mode=${2:-build}
-case "$sample" in counter|pairs|editor|windowed|article|canvas) ;; *) exit 1 ;; esac
-case "$mode" in build|test) ;; *) exit 1 ;; esac
+case "$sample" in counter|pairs|editor|windowed|article|canvas) ;; *) echo "Unknown root: $sample" >&2; exit 1 ;; esac
+case "$mode" in build|test) ;; *) echo "Unknown Android mode: $mode" >&2; exit 1 ;; esac
+[[ $# -le 2 ]] || { echo "Expected SAMPLE [build|test]" >&2; exit 1; }
 if [[ $sample == windowed && $mode == test ]]; then
     echo "Use editor test for the shared window replay suite" >&2
     exit 1
@@ -27,11 +28,13 @@ if [[ $mode == build ]]; then
     bash scripts/build-button-root.sh "$sample"
 fi
 javac -h "$dir/jni" -d "$dir/jni" platforms/android/app/src/main/java/lab/fluxion/basis/Native.java
-python3 scripts/passkey-journey.py "$hosts/androidTest/PasskeyJourney.java" > "$hosts/passkey_journey.h"
-python3 scripts/journey.py "$hosts/androidTest/Journey.java" > "$hosts/journey.h"
-python3 scripts/editor-journey.py "$hosts/androidTest/EditorJourney.java" > "$hosts/editor_journey.h"
-python3 scripts/navigation-journey.py "$hosts/androidTest/NavigationJourney.java" > "$hosts/navigation_journey.h"
-python3 scripts/canvas-journey.py "$hosts/androidTest/CanvasJourney.java" > "$hosts/canvas_journey.h"
+if [[ $mode == test ]]; then
+    python3 scripts/passkey-journey.py "$hosts/androidTest/PasskeyJourney.java" > "$hosts/passkey_journey.h"
+    python3 scripts/journey.py "$hosts/androidTest/Journey.java" > "$hosts/journey.h"
+    python3 scripts/editor-journey.py "$hosts/androidTest/EditorJourney.java" > "$hosts/editor_journey.h"
+    python3 scripts/navigation-journey.py "$hosts/androidTest/NavigationJourney.java" > "$hosts/navigation_journey.h"
+    python3 scripts/canvas-journey.py "$hosts/androidTest/CanvasJourney.java" > "$hosts/canvas_journey.h"
+fi
 suite=androidTest
 if [[ $sample == canvas ]]; then suite=canvasTest; fi
 if [[ $sample == editor ]]; then suite=editorTest; fi

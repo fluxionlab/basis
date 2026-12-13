@@ -8,17 +8,10 @@
 
 ## iOS
 
-需要 Xcode 和可用的 iOS 17 或更新版本的 iPhone 模拟器。以下命令在仓库根运行，构建设备和模拟器版本，并在模拟器运行五项画布测试。把 `device` 设为脚本输出的模拟器 UDID。其它样例使用同一应用标识和产物目录，切换样例后需要重新构建。
+需要 Xcode 和可用的 iOS 17 或更新版本的 iPhone 模拟器。以下命令在仓库根运行，构建设备和模拟器版本，并在模拟器安装启动。下文的统一门禁另跑画布测试。其它样例使用同一应用标识和产物目录，切换样例后需要重新构建。
 
 ```bash
-export PATH="$HOME/.moon/bin:$PATH"
-bash scripts/ensure-deps.sh
-bash scripts/build-button-root.sh canvas
-bash scripts/test-ios.sh "$PWD/_build/hosts/canvas/button_native.c" canvas
-device="<模拟器 UDID>"
-app="$PWD/_build/hosts/DerivedData/Build/Products/Release-iphonesimulator/Basis.app"
-xcrun simctl install "$device" "$app"
-xcrun simctl launch --terminate-running-process "$device" lab.fluxion.basis
+bash scripts/test-ios.sh --install canvas
 ```
 
 ## Android

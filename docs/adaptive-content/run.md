@@ -6,16 +6,10 @@
 
 从仓库根执行。准备 [CI 所用的工具链和上游检出](../../.github/workflows/ci.yml)，或按[本机检查步骤](#从干净检出复验)复用已有依赖。安装命令仅用于授权的测试目标，几个样例共用应用标识 `lab.fluxion.basis`。一次只运行一个模拟器作业。
 
-**iOS** 需要 Xcode 和可用的 iOS 17 或更新版本的 iPhone 模拟器。脚本构建设备和模拟器的 Release 版本，在模拟器上运行普通启动 XCTest。复制其输出的模拟器 UDID。其它根会重写同一产物，安装前须选回 article。
+**iOS** 需要 Xcode 和可用的 iOS 17 或更新版本的 iPhone 模拟器。脚本构建设备和模拟器的 Release 版本，在模拟器上安装并启动普通应用。其它根会重写同一产物，安装前须选回 article。
 
 ```bash
-bash scripts/ensure-deps.sh
-bash scripts/build-button-root.sh article
-bash scripts/test-ios.sh "$PWD/_build/hosts/article/button_native.c" article
-device="<脚本打印的模拟器 UDID>"
-app="$PWD/_build/hosts/DerivedData/Build/Products/Release-iphonesimulator/Basis.app"
-xcrun simctl install "$device" "$app"
-xcrun simctl launch --terminate-running-process "$device" lab.fluxion.basis
+bash scripts/test-ios.sh --install article
 ```
 
 **Android** 设置 `ANDROID_HOME`，准备 JDK 17、Gradle 8.9、API 35、Build Tools 35.0.0、NDK 27.2.12479018 和 CMake 3.22.1。连接 arm64-v8a 或 x86_64 的测试设备或模拟器。
@@ -59,7 +53,7 @@ git diff --exit-code -- '*.mbti'
 bash scripts/ci.sh
 ```
 
-统一门禁先检查接口、编译和测试发现，再由 [原生 runner](../../scripts/test-native-hosts.sh) 构建五种根。普通 article 与 editor replay 运行同一业务函数。回放通过专用入口选择 A1、A2 的前置根和 A3–A6 的图文根。以下命令可复查各轨迹，先在相应平台跑完门禁以生成对应的记录和编译对象。失败、未知、缺项、重复或跳过均须阻断。
+统一门禁先检查接口、编译和测试发现，再由 [原生 runner](../../scripts/test-native-hosts.sh) 构建所有样例根。普通 article 与 editor replay 运行同一业务函数。回放通过专用入口选择 A1、A2 的前置根和 A3–A6 的图文根。以下命令可复查各轨迹，先在相应平台跑完门禁以生成对应的记录和编译对象。失败、未知、缺项、重复或跳过均须阻断。
 
 ```bash
 for target in native js wasm-gc; do
@@ -96,8 +90,8 @@ python3 scripts/check-adaptive.py android _build/hosts/editor/android.txt
 
 ## 平台移交
 
-[本次版本](evidence/cycle-12/environment.txt)与[检查记录](evidence/cycle-12/run.md)仅覆盖本机实测。以下测试数量对应 Q-05 检查点，加入交互导航后的数量与命令见 [Q-06 移交表](../interactive-navigation/run.md#q-10-移交表)。Q-10 仍须补以下项目。
+[本次版本](evidence/cycle-12/environment.txt)与[检查记录](evidence/cycle-12/run.md)仅覆盖本机实测。历史记录仅对应 Q-05 检查点。当前按实际发现清单执行，导航的命令见 [Q-06 移交表](../interactive-navigation/run.md#q-10-移交表)。Q-10 仍须补以下项目。
 
-- **远程固定版本**按 [CI](../../.github/workflows/ci.yml) 的完整提交和 Node 22 在 Linux 跑 `bash scripts/ci.sh`，在 macOS 跑 `BASIS_IOS=required bash scripts/ci.sh`。三后端各 92 项，C11 五根，普通归档 9 个导出、6 个回调，回放多一个夹具导出。macOS 核对两类目标链接、模拟器 29、1、9、9 项 XCTest 和 A1–A6。
-- **Android 专用作业**在上述工具链和 API 35 x86_64 模拟器运行 `BASIS_ANDROID=required bash scripts/ci.sh`。检查两种 ABI 的库、APK、运行时和所有 JNI 声明。实际装载设备对应的库。每个测试构建的 JUnit 4 项，editor 设备 25 项、article 1 项、counter 与 pairs 各 6 项。检查编译方法、XML 与实际控件注册，执行全部 A1–A6 和普通应用图像、焦点及编辑回归。另核对 WindowTest.articleFocus 以实际 EditText 的可见边界检查首行和第二行，拒收图片后保持原框，重试后仍保留同一焦点、文字与选区。缺 SDK、库、设备、测试或报告均须失败。桌面 JNI 与合成 XML 只证明相应的桥接和判定逻辑。
+- **远程固定版本**按 [CI](../../.github/workflows/ci.yml) 的完整提交和 Node 22 在 Linux 跑 `bash scripts/ci.sh`，在 macOS 跑 `BASIS_IOS=required bash scripts/ci.sh`。核对三后端用例、C11 各根和普通归档，回放多一个夹具导出。macOS 核对两类目标链接、模拟器 XCTest 和 A1–A6。
+- **Android 专用作业**在上述工具链和 API 35 x86_64 模拟器运行 `BASIS_ANDROID=required bash scripts/ci.sh`。检查两种 ABI 的库、APK、运行时和所有 JNI 声明。实际装载设备对应的库。每个测试构建均执行 JUnit 及所选根的设备用例。检查编译方法、XML 与实际控件注册，执行全部 A1–A6 和普通应用图像、焦点及编辑回归。另核对 WindowTest.articleFocus 以实际 EditText 的可见边界检查首行和第二行，拒收图片后保持原框，重试后仍保留同一焦点、文字与选区。缺 SDK、库、设备、测试或报告均须失败。桌面 JNI 与合成 XML 只证明相应的桥接和判定逻辑。
 - **双端真机**在授权目标按上文启动普通根，iOS 设备须用已有签名配置从同一入口构建。核对物理转屏、系统键盘、输入法组合、系统字号与深浅色、前后台、VoiceOver 与 TalkBack 顺序及离屏不暴露。重复启动、编辑、滚动、退出后检查持有和堆增长，按[指南第 7.2 节](../mobile-architecture-overview.md)记录设备、负载、构建、帧时延和内存。模拟器读序断言、无签名设备链接及本机 CI 不抵扣这些实测。

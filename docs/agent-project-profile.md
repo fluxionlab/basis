@@ -4,7 +4,9 @@
 
 `fluxionlab/basis` 是 FluxionLab 的 L3 Mobile 项目，目标是把 MoonBit 应用逻辑 AOT 编译为原生代码，以增量指令驱动 iOS UIKit 和 Android Views，在需要自定义图形的区域嵌入 2D 画布。
 
-**当前为工程骨架。** [根包公开接口](../src/pkg.generated.mbti)只有 `version()`。[包清单](../src/moon.pkg)仅在测试中导入 `@delta`、`@layout`、`@locus`。[烟测](../src/basis_test.mbt)覆盖节点创建与释放。[跨仓回归](../src/upstream_contract_test.mbt)用布局补丁驱动场景图，检查共享文本退役、代数换绑、隐藏恢复、延迟列表插入和销毁期注册。尚无组件协调器、移动端帧协议、原生导出包、双端宿主或可安装应用，未做真机性能验证。
+[根包](../src/pkg.generated.mbti)保留 `version()`。[应用包](../src/app/pkg.generated.mbti)提供响应式业务根、挂载、事件、增量帧与内存宿主。[首次运行示例](../README.mbt.md)在三个后端验证调用方自定义根与两种计数规则。[最终入口](../src/button_native/entry.mbt)把所选业务根编入同一套 C 接口。UIKit 与 Android Views 共用[桥接层](../platforms/shared/basis.c)，可运行按钮、原生编辑、窗口列表、图文与交互导航、局部画布。验证码及 Passkey 需要[单独配置](credential-entry/run.md)。支持范围限于已实现的样例和公开接口。设备实测和线上服务接入另行验收。
+
+[跨仓回归](../src/upstream_contract_test.mbt)用布局补丁驱动场景图，检查共享文本退役、代数换绑、隐藏恢复、延迟列表插入和销毁期注册。
 
 本文约束项目目标、包边界和验收条件。[架构指南](mobile-architecture-overview.md)记录上游行为、接入决策和分阶段验证步骤。[统一门禁](../scripts/ci.sh)检查当前已落地的部分。
 
@@ -74,4 +76,4 @@
 3. 导出包由 `moon build --target native` 生成归档。桥接落地时，runner 必须以 C11 和 `-Wall -Wextra -Werror` 编译、链接并运行真实的事件、提交、同步测量和释放往返测试，覆盖 macOS 和 Linux。
 4. 宿主落地时，iOS 在本机 macOS 和 `macos-latest` 用 `xcodebuild` 运行无头模拟器 XCTest。Android 在配有 SDK、NDK 和 JDK 的 CI 作业用 CMake、Gradle 构建 `.so` 并跑宿主单测，另在模拟器或设备加载库并操作 Views。缺 Android SDK 的开发机至少跑 C/JNI 层可移植 Clang 语法及 ABI 编译检查，列明未运行项。指定平台 CI 缺工具、缺预期产物或未执行测试均须失败。
 
-当前尚无原生 runner。分派自测只验证何时必须运行它，内存回放和脚本自测均不能代替真实宿主验收。
+[原生 runner](../scripts/test-native-hosts.sh)已接入统一门禁。[样例指南](native-button-app/run.md)列出归档、安装和回放的区别及环境要求。分派自测只验证何时必须运行 runner，内存回放和脚本自测均不能代替真实宿主验收。
