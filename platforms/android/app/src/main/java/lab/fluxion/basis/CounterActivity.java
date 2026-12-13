@@ -148,7 +148,9 @@ public final class CounterActivity extends Activity {
         FrameLayout screen;
         double scale;
         private WindowInsets insets;
-        int dockedKeyboard;
+        // The overlay spans the outer window. The bottom inset lifts the
+        // drawer only for a docked keyboard, not for the navigation bar.
+        Insets overlayInsets = Insets.NONE;
         // The tree, presentation and late readers have independent holds.
         final SparseArray<StaticLayout> resources = new SparseArray<>();
         final IdentityHashMap<StaticLayout, Integer> drawings = new IdentityHashMap<>();
@@ -227,17 +229,22 @@ public final class CounterActivity extends Activity {
 
         void resize() {
             double width = screen.getWidth() / scale, height = screen.getHeight() / scale;
+            Insets next = Insets.NONE;
             if (insets == null) {
-                if (viewport(generation, width, height, scale)) schedule();
-                return;
+                if (!viewport(generation, width, height, scale)) return;
+            } else {
+                Insets safe = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                int ime = insets.getInsets(WindowInsets.Type.ime()).bottom;
+                if (!editorViewport(generation, width, height, scale, safe.left / scale, safe.top / scale,
+                        safe.right / scale, safe.bottom / scale, ime / scale)) return;
+                next = Insets.of(safe.left, safe.top, safe.right, ime > safe.bottom ? ime : 0);
             }
-            Insets safe = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-            int ime = insets.getInsets(WindowInsets.Type.ime()).bottom;
-            if (editorViewport(generation, width, height, scale, safe.left / scale, safe.top / scale,
-                    safe.right / scale, safe.bottom / scale, ime / scale)) {
-                dockedKeyboard = ime > safe.bottom ? ime : 0;
-                schedule();
-            }
+            // A change to the window and insets can preserve every list
+            // constraint. Update both retained layers even without a batch.
+            overlayInsets = next;
+            if (detail != null) detail.place(this);
+            if (drawer != null) drawer.place(this);
+            schedule();
         }
 
         private void attach(int tag, int flags) {
@@ -752,8 +759,6 @@ public final class CounterActivity extends Activity {
                     toolbar.apply(this, flags > 0 ? flags : toolbar.flags(), edges, reordered, adopted);
                 }
             }
-            if (flags > 0 && detail != null) detail.place(this);
-            if (drawer != null && (flags > 0 || frames[0] != null)) drawer.place(this);
             applyNavigation(page, drawerId, transaction, progress, excerpt);
             // Before the first picture frame the slot can be removed
             // without an image record. Its confirmed owner is authoritative.

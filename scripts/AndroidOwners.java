@@ -11,6 +11,7 @@ class AndroidOwners {
     static final String BAR = "DocumentToolbar", INPUT = BAR + "$Input";
     static final String HOST = "CounterActivity$Host";
     static final Set<String> seen = new TreeSet<>();
+    static final Set<String> windowListeners = new TreeSet<>(), resizeCallers = new TreeSet<>();
     static int bad, captures, fields;
 
     static void check(boolean pass, String detail) {
@@ -58,6 +59,9 @@ class AndroidOwners {
     }
 
     static final Set<String> expected = new HashSet<>(List.of(
+        HOST + ".resize place detail", HOST + ".resize place drawer",
+        HOST + ".applyNavigation place detail", HOST + ".applyNavigation place drawer",
+        HOST + ".resize write overlayInsets", HOST + ".<init> write overlayInsets",
         "ArticleDetail.setOnClickListener lambda back", "ArticleDetail.setOnClickListener null back",
         "ArticleDetail.setOnClickListener lambda openDrawer", "ArticleDetail.setOnClickListener null openDrawer",
         "ArticleDetail.<init> register", "ArticleDetail.detach unregister",
@@ -98,6 +102,14 @@ class AndroidOwners {
     }
 
     static void instruction(String owner, String method, AbstractInsnNode insn) {
+        if (insn instanceof FieldInsnNode f && f.owner.equals(APP + HOST)) {
+            if (f.getOpcode() == Opcodes.PUTFIELD && f.name.equals("overlayInsets")) {
+                String site = owner + "." + method + " write " + f.name;
+                check(expected.remove(site), site);
+            }
+            if (owner.equals("ArticleDetail") && method.equals("place"))
+                check(Set.of("overlayInsets", "screen", "scale").contains(f.name), "overlay reads " + f.name);
+        }
         if (insn instanceof InvokeDynamicInsnNode lambda
                 && lambda.bsm.getOwner().equals("java/lang/invoke/LambdaMetafactory")) {
             System.out.println("lambda " + owner + "." + method + " " + lambda.desc);
@@ -108,6 +120,20 @@ class AndroidOwners {
             }
         }
         if (!(insn instanceof MethodInsnNode call)) return;
+        if (call.owner.equals(APP + HOST) && call.name.equals("resize")
+                && !(owner.equals(HOST) && (method.equals("start") || method.equals("connect"))))
+            resizeCallers.add(owner + "." + method);
+        if (call.owner.equals(APP + "ArticleDetail") && call.name.equals("place")) {
+            // Both layers are placed on creation and accepted viewport changes.
+            // An editor batch cannot be the trigger for repositioning them.
+            AbstractInsnNode host = before(call);
+            String target = before(host) instanceof FieldInsnNode f && f.getOpcode() == Opcodes.GETFIELD
+                    && f.owner.equals(APP + HOST) ? f.name : "unknown";
+            String site = owner + "." + method + " place " + target;
+            System.out.println("overlay " + site);
+            check(host instanceof VarInsnNode v && v.getOpcode() == Opcodes.ALOAD && v.var == 0
+                    && expected.remove(site), site);
+        }
         // Resolve actual call sites in both the ordinary and replay builds.
         // A cancelled predictive receiver cannot be reused for button back.
         if (call.name.equals("performAccessibilityAction") || call.name.equals("performHapticFeedback")
@@ -167,6 +193,9 @@ class AndroidOwners {
         }
         if (!call.desc.contains("Listener;") && !call.desc.contains("Ljava/lang/Runnable;")) return;
         AbstractInsnNode arg = before(call);
+        if ((call.name.equals("addOnLayoutChangeListener") || call.name.equals("setOnApplyWindowInsetsListener"))
+                && arg instanceof InvokeDynamicInsnNode lambda && lambda.bsmArgs[1] instanceof Handle target)
+            windowListeners.add(target.getOwner().substring(APP.length()) + "." + target.getName());
         String kind = arg instanceof InvokeDynamicInsnNode ? "lambda"
                 : arg.getOpcode() == Opcodes.ACONST_NULL ? "null"
                 : read(arg, "input", INPUT) ? "input" : "unknown";
@@ -203,6 +232,8 @@ class AndroidOwners {
         }
         check(seen.containsAll(List.of("ArticleDetail", "ArticleDetail$SystemBack", "ArticleDetail$PredictiveBack")),
                 "missing article back handler");
+        check(windowListeners.size() == 2 && windowListeners.equals(resizeCallers),
+                "window listeners " + windowListeners + " resize callers " + resizeCallers);
         check(expected.isEmpty(), "missing listeners " + expected);
         check(seen.containsAll(List.of(BAR, BAR + "$Title", BAR + "$Preview", INPUT)), "missing control");
         System.out.println("Android ownership classes=" + seen + " reference fields=" + fields

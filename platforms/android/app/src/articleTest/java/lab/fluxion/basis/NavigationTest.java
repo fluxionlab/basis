@@ -12,7 +12,9 @@ import static lab.fluxion.basis.NavigationJourney.N4_REPEAT;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
 import android.content.res.Configuration;
+import android.graphics.Insets;
 import android.os.SystemClock;
+import android.view.WindowInsets;
 import android.util.Log;
 import android.view.MotionEvent;
 import android.view.inputmethod.EditorInfo;
@@ -89,6 +91,22 @@ public final class NavigationTest {
         screen.layout(0, 0, w, h);
     }
 
+    // Feed the same Insets listener as the Activity. The attached replay
+    // window uses a density of two irrespective of the device density.
+    static void viewport(Replay h, int left, int top, int right, int bottom, int ime) {
+        h.screen.dispatchApplyWindowInsets(new WindowInsets.Builder()
+                .setInsets(WindowInsets.Type.systemBars(), Insets.of(2*left, 2*top, 2*right, 2*bottom))
+                .setInsets(WindowInsets.Type.ime(), Insets.of(0, 0, 0, 2*ime))
+                .setVisible(WindowInsets.Type.ime(), ime > 0).build());
+        assertTrue(h.pending);
+    }
+
+    static void size(FrameLayout root, int width, int height) {
+        root.measure(View.MeasureSpec.makeMeasureSpec(2 * width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(2 * height, View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, 2 * width, 2 * height);
+    }
+
     static void touch(View target, int action, float x, float y) {
         long now = SystemClock.uptimeMillis();
         MotionEvent e = MotionEvent.obtain(now, now, action, x, y, 0);
@@ -142,11 +160,8 @@ public final class NavigationTest {
                 case -13: case -14: {
                     boolean wide = op == -13;
                     int w = wide ? 844 : 390, height = wide ? 390 : 844;
-                    root.measure(View.MeasureSpec.makeMeasureSpec(2 * w, View.MeasureSpec.EXACTLY),
-                            View.MeasureSpec.makeMeasureSpec(2 * height, View.MeasureSpec.EXACTLY));
-                    root.layout(0, 0, 2 * w, 2 * height);
-                    assertTrue(h.editorViewport(h.generation, w, height, h.scale,
-                            wide ? 47 : 0, wide ? 0 : 47, wide ? 47 : 0, wide ? 21 : 34, 0));
+                    size(root, w, height);
+                    viewport(h, wide ? 47 : 0, wide ? 0 : 47, wide ? 47 : 0, wide ? 21 : 34, 0);
                     break;
                 }
                 case -15: {
@@ -173,7 +188,8 @@ public final class NavigationTest {
                     assertEquals(2, app.sessions());
                     Log.i("Basis", "N4 detach cap=" + cap + " step=" + i + " clean=1 retired="
                             + old.retired + " feedback=" + old.pulses);
-                    assertTrue(h.editorViewport(h.generation, 390, 844, h.scale, 0, 47, 0, 34, 0));
+                    h.observeInsets();
+                    viewport(h, 0, 47, 0, 34, 0);
                     list = null;
                     live = drawer = null;
                     mounted = 17;
@@ -196,7 +212,8 @@ public final class NavigationTest {
                     break;
                 case 0:
                     h.generation = h.open(390, 844, h.scale);
-                    assertTrue(h.editorViewport(h.generation, 390, 844, h.scale, 0, 47, 0, 34, 0));
+                    h.observeInsets();
+                    viewport(h, 0, 47, 0, 34, 0);
                     break;
                 case 1:
                     assertEquals(id, third.key);
@@ -328,6 +345,8 @@ public final class NavigationTest {
             assertTrue(h.toolbar.preview.hasOnClickListeners());
             ArticleDetail d = h.detail;
             if (d != null) {
+                assertEquals(op == -13 ? 126 : 32, d.sheet.getPaddingRight());
+                assertEquals(op == -13 ? 0 : 94, d.sheet.getPaddingTop());
                 if (live == null) {
                     live = d;
                     gesture = (ArticleDetail.PredictiveBack) d.system;
@@ -457,7 +476,130 @@ public final class NavigationTest {
         }
     }
 
-    @Test public void navigation() {
+    private static void overlay(Host app, boolean modal, int dock, boolean reverse) {
+        boolean horizontal = dock == 0;
+        FrameLayout root = new FrameLayout(app.screen.getContext());
+        app.screen.addView(root, 780, 600);
+        int width = horizontal && !reverse ? 390 : 430;
+        int height = !horizontal && reverse ? 280 + dock : 300;
+        size(root, width, height);
+        Replay h = new Replay(root, 1);
+        h.generation = h.open(width, height, h.scale);
+        h.observeInsets();
+        viewport(h, 0, 10, width - 390, 20, reverse ? dock : 0);
+        assertTrue(h.flush());
+        layout(root);
+        EditorColumn list = h.editors;
+        EditorColumn.Field first = (EditorColumn.Field) list.getChildAt(0);
+        assertTrue(first.requestFocus());
+        first.setSelection(1, 3);
+        assertTrue(h.flush());
+        assertTrue(h.toolbar.preview.performClick() && h.flush());
+        ArticleDetail detail = h.detail;
+        if (modal) assertTrue(detail.openDrawer.performClick() && h.flush());
+        layout(root);
+        ArticleDetail top = h.top();
+        assertTrue(top.begin() && top.move(0.5) && h.flush());
+        int tx = top.transaction, commits = h.commits;
+        int mounts = list.mounts, frames = list.frameWrites, values = list.updates;
+        // Initial, changed, restored, and changed again in a navigation-only batch.
+        for (int i = 0; i < 4; i++) {
+            boolean changed = (i % 2 == 1) != reverse;
+            int w = horizontal && !changed ? 390 : 430;
+            int ime = changed ? dock : 0;
+            int ht = ime == 0 ? 300 : 280 + ime;
+            if (i == 3) assertTrue(top.move(0.25));
+            size(root, w, ht);
+            viewport(h, 0, 10, w - 390, 20, ime);
+            h.calls = h.mask = 0;
+            assertTrue(h.flush());
+            layout(root);
+            assertEquals(i == 3 ? 1 : 0, h.calls);
+            assertEquals(i == 3 ? 128 : 0, h.mask);
+            assertEquals(commits + h.calls, h.commits);
+            assertEquals(mounts, list.mounts);
+            assertEquals(frames, list.frameWrites);
+            assertEquals(values, list.updates);
+            assertSame(list, h.editors);
+            assertSame(first, list.getChildAt(0));
+            assertSame(top, h.top());
+            assertSame(detail, h.detail);
+            assertEquals(tx, top.transaction);
+            assertEquals(2 * (w - 390 + 16), top.sheet.getPaddingRight());
+            assertEquals(748, detail.openDrawer.getRight());
+            double progress = i == 3 ? 0.25 : 0.5;
+            if (modal) {
+                int extent = ime == 0 ? 580 : 540;
+                assertEquals(extent, top.sheet.getHeight());
+                assertEquals(2 * (ht - ime), top.sheet.getBottom());
+                assertEquals(extent * progress, top.sheet.getTranslationY(), 0.5);
+            } else {
+                assertEquals(2 * w * progress, top.sheet.getTranslationX(), 0.5);
+            }
+            assertEquals(0, h.pulses);
+            assertEquals(0, h.stat(h.generation, 49));
+        }
+        assertTrue(top.end(false) && h.flush());
+        layout(root);
+        assertEquals(0, top.sheet.getTranslationX(), 0);
+        assertEquals(0, top.sheet.getTranslationY(), 0);
+        // Verify that the resized surface receives a real drag, then that a
+        // touch on the visible close control reaches the button, not the drag.
+        float x = modal ? root.getWidth() / 2f : 2;
+        float y = top.sheet.getY() + 80;
+        float dx = modal ? 0 : root.getWidth() / 2f;
+        float dy = modal ? top.sheet.getHeight() / 2f : 0;
+        touch(root, MotionEvent.ACTION_DOWN, x, y);
+        touch(root, MotionEvent.ACTION_MOVE, x + dx, y + dy);
+        assertTrue(h.flush());
+        assertEquals(0.5, top.progress, 0.0001);
+        touch(root, MotionEvent.ACTION_CANCEL, x + dx, y + dy);
+        assertTrue(h.flush());
+        assertEquals(0, top.transaction);
+        assertEquals(0, h.pulses);
+        x = top.back.getX() + top.back.getWidth() / 2f;
+        y = top.sheet.getY() + top.back.getY() + top.back.getHeight() / 2f;
+        assertTrue(top.sheet.getY() + top.back.getBottom() <= (reverse || horizontal ? 600 : 560));
+        boolean[] hit = {false};
+        top.back.setOnTouchListener((v, event) -> {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN) hit[0] = true;
+            return false;
+        });
+        touch(root, MotionEvent.ACTION_DOWN, x, y);
+        touch(root, MotionEvent.ACTION_CANCEL, x, y);
+        top.back.setOnTouchListener(null);
+        assertTrue(hit[0]);
+        assertTrue(top.back.performClick() && h.flush());
+        if (modal) {
+            assertSame(detail, h.top());
+            assertTrue(detail.openDrawer.isEnabled());
+            assertEquals(748, detail.openDrawer.getRight());
+            assertTrue(detail.back.performClick() && h.flush());
+        }
+        assertNull(h.top());
+        assertEquals(modal ? 2 : 1, h.pulses);
+        assertEquals(h.pulses, h.stat(h.generation, 49));
+        assertSame(first, list.getChildAt(0));
+        assertTrue(first.isFocused());
+        assertEquals("行1·5", first.getText().toString());
+        assertEquals(1, first.getSelectionStart());
+        assertEquals(3, first.getSelectionEnd());
+        h.stop();
+        assertEquals(1, app.sessions());
+        assertEquals(0, root.getChildCount());
+        app.screen.removeView(root);
+    }
+
+    @Test public void overlayGeometry() {
+        withArticle(host -> {
+            for (boolean reverse : new boolean[]{false, true}) {
+                overlay(host, false, 0, reverse);
+                for (int dock : new int[]{0, 40, 280}) overlay(host, true, dock, reverse);
+            }
+        });
+    }
+
+    private static void withArticle(java.util.function.Consumer<Host> test) {
         try (ActivityScenario<CounterActivity> app = ActivityScenario.launch(CounterActivity.class)) {
             boolean[] ready = {false};
             long until = SystemClock.uptimeMillis() + 10000;
@@ -466,12 +608,16 @@ public final class NavigationTest {
                 if (!ready[0]) SystemClock.sleep(25);
             } while (!ready[0] && SystemClock.uptimeMillis() < until);
             assertTrue(ready[0]);
-            app.onActivity(a -> {
-                for (int[][] trace : new int[][][]{N1, N2, N3, N4, N4_HALF, N4_REFUSED, N4_REPLACE, N4_REPEAT}) {
-                    run(a.host, 0, trace);
-                    run(a.host, 1, trace);
-                }
-            });
+            app.onActivity(a -> test.accept(a.host));
         }
+    }
+
+    @Test public void navigation() {
+        withArticle(host -> {
+            for (int[][] trace : new int[][][]{N1, N2, N3, N4, N4_HALF, N4_REFUSED, N4_REPLACE, N4_REPEAT}) {
+                run(host, 0, trace);
+                run(host, 1, trace);
+            }
+        });
     }
 }

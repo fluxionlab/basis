@@ -1,6 +1,7 @@
 package lab.fluxion.basis;
 
 import android.graphics.Color;
+import android.graphics.Insets;
 import android.os.Build;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -122,18 +123,19 @@ final class ArticleDetail extends FrameLayout {
     }
 
     void place(Host host) {
-        FrameLayout.LayoutParams title = (FrameLayout.LayoutParams) host.toolbar.title.getLayoutParams();
-        FrameLayout.LayoutParams preview = (FrameLayout.LayoutParams) host.toolbar.preview.getLayoutParams();
+        Insets insets = host.overlayInsets;
         if (modal) {
             LayoutParams size = (LayoutParams) sheet.getLayoutParams();
-            size.bottomMargin = host.dockedKeyboard;
-            size.height = Math.min((int) Math.round(320 * host.scale),
-                    Math.max(1, host.screen.getHeight() - size.bottomMargin - title.topMargin));
-            sheet.setLayoutParams(size);
-            present(transaction, progress);
+            int height = Math.min((int) Math.round(320 * host.scale),
+                    Math.max(1, host.screen.getHeight() - insets.bottom - insets.top));
+            if (height != size.height || size.bottomMargin != insets.bottom) {
+                size.height = height;
+                size.bottomMargin = insets.bottom;
+                sheet.setLayoutParams(size);
+                present(transaction, progress);
+            }
         }
-        sheet.setPadding(title.leftMargin + edge, modal ? edge : title.topMargin,
-                Math.max(0, host.screen.getWidth() - preview.leftMargin - preview.width) + edge, 0);
+        sheet.setPadding(insets.left + edge, modal ? edge : insets.top, insets.right + edge, 0);
     }
 
     void present(int tx, double value) {

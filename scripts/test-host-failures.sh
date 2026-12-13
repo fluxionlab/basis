@@ -56,6 +56,14 @@ if [[ ${BASIS_ANDROID:-} == required || -s $java_deps/api35.jar ]]; then
     mv toolbar.original "$toolbar"
     activity=platforms/android/app/src/main/java/lab/fluxion/basis/CounterActivity.java
     cp "$activity" activity.original
+    for layer in detail drawer; do
+        sed "/void resize()/,/private void attach(/ { /$layer.place(this);/d; }" activity.original > "$activity"
+        expect_failure "article stale overlay $layer" 1 "missing listeners .*resize place $layer" \
+            env BASIS_JAVA_DEPS="$java_deps" bash scripts/check-android-owners.sh
+    done
+    sed '/void observeInsets()/,/void resize()/ { /current.resize();/d; }' activity.original > "$activity"
+    expect_failure 'article ignored window insets' 1 'window listeners .* resize callers' \
+        env BASIS_JAVA_DEPS="$java_deps" bash scripts/check-android-owners.sh
     sed 's/new StyleSpan(runs\[i+3\] == 0 ? Typeface.NORMAL : Typeface.BOLD)/this/' activity.original > "$activity"
     expect_failure 'document retained by style span' 1 'Android ownership violation: .*Host.measure setSpan' \
         env BASIS_JAVA_DEPS="$java_deps" bash scripts/check-android-owners.sh
