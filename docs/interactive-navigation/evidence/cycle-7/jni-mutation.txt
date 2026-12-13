@@ -1,0 +1,7 @@
+JNI article step=0 mask=62 page=0 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=1 mask=14 page=0 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=2 mask=128 page=1 drawer=0 tx=0 progress=0.0 feedback=0
+Exception in thread "main" java.lang.AssertionError
+	at lab.fluxion.basis.Probe.run(Probe.java:60)
+	at lab.fluxion.basis.Probe.main(Probe.java:75)
+jni mutation rejected, original command exit=1

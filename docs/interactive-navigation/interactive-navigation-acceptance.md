@@ -45,12 +45,12 @@ M-03 S1，预计工作者约 35 分钟，独立验收约 18 分钟。
 
 无应红的产品检查。按[复跑说明](evidence/cycle-6/run.md)保持接口、统一门禁、K1/K2、普通根、Java/JNI、提交中回调和旧反例。新增 N3 及相应负例，`bash scripts/ci.sh` 须零警告通过。Android SDK、NDK、设备、Linux、远程作业及双端真机依[移交表](evidence/cycle-6/run.md#门禁与分级移交)追验。
 
-## 工作者提案 · c6 M-02 S2
+## 工作者提案 · c7 M-03 S1
 
-检查点 `ac07469`、`44d8a8d`、`b1c288f`、`c9b723a`。活动墙钟约 33 分钟，用量无，新增付费 0。建议本里程碑记 2/2，M-02 标待审，R-03 保持开放交独立复验。无主 agent 问答、决定修订、换量或复评提案。
+检查点 `c47fdae`。活动墙钟约 24 分钟，用量无，新增付费 0。按本机口径建议进度为 1/2，M-03 仍开放，R-04 和 R-05 交验收者核对。无主 agent 问答、决定变更、换量或复评提案。
 
-1. 预期 1 按分级命中。[普通应用的斜拖](evidence/cycle-6/diagonal-red.json)曾使详情误关，另一识别器也能[写进度及终结](evidence/cycle-6/routes-red.json)。按起始方向和实际识别器归属修正后，[两项通过](evidence/cycle-6/routes-green.json)。普通场景三条入口各检查中断、取消、失败、半程减一点、半程和半程加一点。恢复误判方向、串用识别器、半程即提交均被[独立变异拒绝](evidence/cycle-6/regressions.txt)。Android 旧处理器有错轴、取消后迟到调用和普通返回丢失，Java 隔离诊断从[8/10 错误](evidence/cycle-6/android-red.txt)至[10/10 符合](evidence/cycle-6/android-green.txt)。单独编译了实际 Activity 的预测取消与确认、真实按键、兼容入口测试。未经 Android 设备实测。
-2. 预期 2 按分级命中。普通列表近边缘直接滑动，详情和抽屉的触摸与辅助遍历隔离、关闭项、回到原锚点、输入焦点和非空选区均有检查。按钮和触觉 API 由[产物](evidence/cycle-6/ios-api.txt)和[注册检查](evidence/cycle-6/gates.txt)核对。移除实际触觉调用和[改变焦点目标](evidence/cycle-6/focus-mutation.txt)分别失败。旧覆盖、键盘和两处变异按[原例复跑](evidence/cycle-6/retained.txt)。实际列表上按住输入框 0.1 秒再拖的两个附加探针未滚走插图，[无导航基线](evidence/cycle-6/baseline-scroll.txt)与[当前](evidence/cycle-6/current-scroll.txt)一致，记录为既有输入控件行为。0.01 秒直接滑动两处都能滚动。
-3. 预期 3 按分级命中。[统一门禁](evidence/cycle-6/gates.txt)零警告，三后端各 97 项、iOS 50 项，234 个故障注入均被拒绝。K1/K2 [五路共 380/0/0](evidence/cycle-6/audit.txt)，N1/N2 主要轨迹分别[逐字一致](evidence/cycle-6/frames.txt)。提交中回调另 24 组。[复跑说明](evidence/cycle-6/run.md)含同类、实际注册、负例与 Q-10 设备移交。Linux 和远程作业、Android SDK/NDK、模拟器或设备、真机读屏与物理触觉均未计入本机通过。
+1. 预期 1 按分级命中。[同源 N3 观测](evidence/cycle-7/frames.txt)中，聚焦与编辑各采样一次，key 3 换到零基位置 3 后仍是原控件，y 从 96 变为 144。滚动 48 后首可见 key 2，行内偏移 0。预览、打开抽屉、取消和逐层关闭都保留「中🙂文」、UTF-16 [1,3)、焦点与身份。
+2. 预期 2 按分级命中。四个事务含未开始的进度与提交、旧序号、错误目标、错代、两侧越界、旧取消与旧提交、迟到进度、同批开始与取消、同批开始与进度。关闭抽屉的提交中排入重复确认并拒收，基准 10、70 个作用域、零卸载和反馈保持，重试后基准 11、69 个作用域，恰卸载一层。最终基准 13、68 个作用域，回到开页前，反馈按能力为 0 或 2，关根排空。[独立交错](evidence/cycle-7/transactions.txt)每后端 32 项，包括连续两次拒收和复制回调。[真实传输变异](evidence/cycle-7/stale.txt)与[原生 JNI 诊断](evidence/cycle-7/jni-n3.txt)另查序号。
+3. 预期 3 按分级命中。[统一门禁](evidence/cycle-7/gates.txt)退出 0、零警告，三后端各 98 项，iOS 50 项，255 个故障注入被拒。K1/K2 [五路 680/0/0](evidence/cycle-7/audit.txt)，另有 24 项[独立扰动](evidence/cycle-7/mutations.txt)。原反例、实际入口与分级缺项见[复跑说明](evidence/cycle-7/run.md)。Android 宿主和测试通过桌面编译，JNI 新增原序号参数，须与 Java 同版构建。Android SDK、NDK、设备、Linux、远端 CI、真机读屏与物理触觉均未计本机通过。
 
-若独立复验接受，建议进入 M-03 S1，按冻结 N3 在编辑、重排与滚动后核验乱序和拒收重试的事务身份、有效卸载和反馈，避免回放以最后画面掩盖中间状态。
+若独立验收接受，建议进入 M-03 S2。按冻结 N4 核对转屏、打断、丢失与换代、拒收后退出、无下一帧清理和重复挂卸，在运行说明与移交表中列明各平台的实测边界。
