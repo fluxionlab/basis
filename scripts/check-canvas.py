@@ -49,6 +49,13 @@ def inventory():
     print('CanvasE1 K2 native', *external, 'synthetic Enter Leave excluded Wheel (touch input)')
     traces = Path('src/app/canvas_wbtest.mbt').read_text()
     inputs, = re.findall(r'^let canvas_e4a : [^=]+ = (\[[^\]]*\])', traces, re.M)
+    for name, rows in [('b',[(13,0,0,0,1),(-1,0,0,0,0),(16,0,0,0,2),(0,0,0,0,1),
+                             (-2,0,0,0,1),(-3,0,352,0,1),(-4,0,2,0,1),(9,0,0,0,1),
+                             (-5,0,0,0,1),(-6,7,64,80,1),(1,7,64,80,0),(2,7,64,64,0),
+                             (3,7,64,64,1),(0,0,0,0,1)]),
+                       ('c',[(13,0,0,0,1),(-1,0,0,0,0),(1,7,64,80,1)])]:
+        actual = re.findall(r'^let canvas_e4'+name+r' : [^=]+ = (\[[^\]]*\])',traces,re.M)
+        require(len(actual)==1 and literal_eval(actual[0]) == rows, f'missing or changed E4{name} input')
     faults, = re.findall(r'^let caption_faults : [^=]+ = (\[[^\]]*\])', traces, re.M)
     require(literal_eval(inputs) == [(13,65538,0,1,1),(14,65540,0,1,1),(16,65540,0,-1,0),
                                      (15,131076,1,1,1),(12,65538,0,1,1),(0,0,-1,0,1)],
@@ -328,6 +335,72 @@ def shared_expected(mobile):
         yield f'CanvasPool {recovery} rejected=1 old=2 new={recovery} clean=1'
 
 
+    yield from recovery_expected(mobile)
+
+
+def recovery_packet(k, token, base):
+    if k in (3, 8, 10):
+        return b''
+    scale, generation = 1 + (k >= 5), 1 + (k >= 7)
+    data = pack('<4i4d', 65540,token,token,generation,16,488,32,32)
+    surfaces = []
+    if k == 9:
+        surfaces.append(chart(scale,64,(52,52,24,40)))
+    elif k != 6:
+        glyph = translated(112,16,pack('<4i9d2i5d',16,136,token,0, 0,0,0,32,32,0,0,0,1,
+                                       0,0, 0,0,0,0,1))
+        if k == 1:  # Rejected candidate changed only the glyph.
+            ops = fill(256,160,[234,241,250,255])
+            surfaces.append(envelope(65538,48,scale,(112,16,32,32),4,ops+glyph))
+        else:
+            surfaces.append(envelope(65538,48,scale,FULL,16,chart(scale,80,FULL)[120:]+glyph))
+    if k not in (1, 9):
+        surfaces.append(envelope(65539,304,scale,FULL,0,b''))
+    for surface in surfaces:
+        if k >= 4:
+            surface = surface[:8]+pack('<3d',352,640,48)+surface[32:]
+        data += surface
+    return pack('<8i',0x46534142,3,32+len(data),generation,base+1,base,131072+len(surfaces),32)+data
+
+
+def recovery_expected(mobile):
+    # Per-attachment tokens restart, unlike the app's cumulative metrics.
+    for run in range(4):
+        commands = size = sequence = base = 0
+        inputs = {0:[13],1:[1]} if run else {0:[13],1:[16],6:[9],8:[-6],9:[1,2,3]}
+        length = 2 if run else 11
+        for step in range(length):
+            for kind in inputs.get(step, []):
+                held = int(kind in (1,2))
+                flags = -1 if kind==-6 else 1+6*held
+                sequence += kind != -6
+                yield f'CanvasE4 input {run} {step} {kind} {7 if kind<=3 else 0} {flags} {held} {held}'
+            k = 0 if run else step
+            if k == 7:
+                base = 0
+            token = 1 if not k or k>=7 else 2 if k<5 else 3
+            packet = b'' if run and step else recovery_packet(k,token,base)
+            if packet:
+                if not mobile:
+                    yield f'CanvasE4 batch {run} {step} '+','.join(map(str,unpack(f'<{len(packet)//4}i',packet)))
+                size += len(packet)
+                commands += 1 if k in (6,9) else 2 if k in (1,4) else 3
+                base += k != 1
+            drag, active = int(k>=9), int(run and step)
+            solves = 1+(k>=1)+(k>=4)+(k>=5)+(k>=7)
+            hit = [0,2,2,4,6][solves-1]
+            misses = [4,6,10,12,14][solves-1]
+            boxes = 4+3*(k>=4)+4*(k>=7)
+            stats = [1,sequence,0,0,solves,hit,misses,boxes,commands,size,base,24,0,0,4,0,0,
+                     active+3*drag,active,active,13,9,0,80-16*drag,active+drag,drag,drag,0,1,
+                     active+drag,drag,80,0,-1,-1,-1,-1,0]
+            shown = 1 if k==1 else token
+            freed = token-1-int(k in (1,2))
+            yield (f'CanvasE4 state {run} {step} {int(bool(packet))} {shown} {token} {token-1} '
+                   f'{token} {token-1} {freed} '+','.join(map(str,stats)))
+        yield f'CanvasE4 closed {run} {length} freed=1 clean=1'
+
+
 def shared_records(source, log):
     mobile = source in ('ios','android')
     name = 'Chart' if mobile else 'Canvas'
@@ -351,6 +424,20 @@ def shared_records(source, log):
                 require(int(count)==area and int(measures)>=0 and int(layouts)>0,
                         f'wrong E4 raster or traversal {step}')
             pixels += area
+        if ' state ' in target:
+            run, step = map(int,target.split()[2:4])
+            density = 1
+            if mobile:
+                line, count, measures, layouts = line.rsplit(' ',3)
+                density = float(geometry[4])
+            density *= 1+(step>=5)
+            left = 32 if step<4 else 48
+            span = lambda start, length: floor((start+length)*density+.5)-floor(start*density+.5)
+            area = span(left,256)*(span(48,160)+span(304,160))
+            if mobile:
+                require(int(count)==area and int(measures)>=0 and int(layouts)>0,
+                        f'wrong recovery pixels or traversal {run}/{step}')
+            pixels += area
         require(line==target, f'unexpected {" ".join(target.split()[:3])} {line}')
     return len(lines), pixels
 
@@ -361,7 +448,7 @@ def check_shared(source, log):
         start = perf_counter_ns()
         records, pixels = shared_records(source, log)
         elapsed.append(perf_counter_ns()-start)
-    print(f'CanvasE4 K1 {source} frames=5 pools=2 pixels={pixels} '
+    print(f'CanvasE4 K1 {source} frames=22 pools=2 recovery=1 closeWithCapture=3 callbacks=13 pixels={pixels} '
           f'passed={records} failed=0 unknown=0 ms/record={median(elapsed)/records/1e6:.6f}')
 
 

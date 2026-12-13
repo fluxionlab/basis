@@ -729,4 +729,213 @@ test "CanvasE4 rejection, replacement and closure without another frame" {
     assert_true(finish() && !finish() && h.is_drained() && h.freed == 2)
     println("CanvasPool \{recover} rejected=1 old=2 new=\{recover} clean=1")
   }
+  for run in 0..<4 {
+    shared_recovery(run)
+  }
+}
+
+///|
+/// E4 b/c uses the E1 tuple. Negative kinds are host controls:
+/// start/end a drawing, change width/density, replace the host, stale Down.
+/// Every run closes after its last tick. Run 0 is b, 1..3 repeat c.
+let canvas_e4b : Array[(Int32, Int32, Int32, Int32, Int32)] = [
+  (13, 0, 0, 0, 1),
+  (-1, 0, 0, 0, 0),
+  (16, 0, 0, 0, 2),
+  (0, 0, 0, 0, 1),
+  (-2, 0, 0, 0, 1),
+  (-3, 0, 352, 0, 1),
+  (-4, 0, 2, 0, 1),
+  (9, 0, 0, 0, 1),
+  (-5, 0, 0, 0, 1),
+  (-6, 7, 64, 80, 1),
+  (1, 7, 64, 80, 0),
+  (2, 7, 64, 64, 0),
+  (3, 7, 64, 64, 1),
+  (0, 0, 0, 0, 1),
+]
+
+///|
+let canvas_e4c : Array[(Int32, Int32, Int32, Int32, Int32)] = [
+  (13, 0, 0, 0, 1),
+  (-1, 0, 0, 0, 0),
+  (1, 7, 64, 80, 1),
+]
+
+///|
+fn check_recovered_ink(host : Memory, step : Int32) -> Unit raise {
+  let s = if step < 5 { 1 } else { 2 }
+  let board = host.board.unwrap()
+  let chart = host.chart.unwrap()
+  assert_eq(chart.length(), 40960 * s * s)
+  assert_eq(board.length(), chart.length())
+  assert_eq(host.order, [4, 2, 3])
+  assert_eq(host.views[4].text, Some(if step < 2 { "甲" } else { "乙" }))
+  assert_eq(host.views[4].rect, @layout.Rect::new(16, 488, 32, 32))
+  for slot in [2, 3] {
+    assert_eq(
+      host.views[slot].rect,
+      @layout.Rect::new(
+        if step < 4 {
+          32
+        } else {
+          48
+        },
+        if slot == 2 {
+          48
+        } else {
+          304
+        },
+        256,
+        160,
+      ),
+    )
+  }
+  // Independent row masks for the two reference glyphs.
+  let masks = if step < 2 {
+    [
+      16383, 16383, 12483, 12483, 12483, 16383, 16383, 12483, 12483, 12483, 16383,
+      16383, 192, 192, 192, 192,
+    ]
+  } else {
+    [
+      16383, 16383, 1792, 1792, 1792, 224, 224, 224, 28, 28, 28, 6, 6, 6, 16382,
+      16382,
+    ]
+  }
+  for i in 0..<chart.length() {
+    let x = i / s % 256
+    let y = i / (256 * s * s)
+    let glyph = x >= 112 &&
+      x < 128 &&
+      y >= 16 &&
+      y < 32 &&
+      (masks[y - 16] & (1 << (x - 112))) != 0
+    let expected = if glyph {
+      255U
+    } else {
+      chart_reference(x, y, if step < 9 { 80 } else { 64 })
+    }
+    assert_eq(chart[i], expected)
+    assert_eq(board[i], 0U)
+  }
+}
+
+///|
+fn shared_recovery(run : Int32) -> Unit raise {
+  let app = mount(canvas, 1, 320, 480, 1).unwrap()
+  let mut h = Memory::new(app, (_, _) => (16, 20, 16))
+  let mut done : (() -> Bool)? = None
+  let mut k = 0
+  let rows = if run == 0 { canvas_e4b } else { canvas_e4c }
+  for (kind, id, x, y, tick) in rows {
+    match kind {
+      -1 => done = h.begin_draw(4)
+      -2 => {
+        assert_true(done.unwrap()() && !done.unwrap()())
+        assert_false(h.pool.contains(1))
+      }
+      -3 => assert_true(h.resize(x.to_double(), 480, 1))
+      -4 => assert_true(h.resize(352, 480, x.to_double()))
+      -5 => {
+        let old = h
+        h = old.reconnect(2, 352, 480, 2).unwrap()
+        assert_true(old.is_drained() && old.freed == 3 && h.pool.is_empty())
+      }
+      0 => ()
+      _ => {
+        if kind == 9 {
+          h.board = None
+        }
+        let tag = match kind {
+          16 => CAPTION_TAG
+          9 => BOARD_TAG
+          _ => CHART_TAG
+        }
+        let flags = if kind == -6 {
+          app.canvas_input(1, tag, id, 1, x.to_double(), y.to_double())
+        } else {
+          app.canvas_input(
+            h.generation,
+            tag,
+            id,
+            kind,
+            x.to_double(),
+            y.to_double(),
+          )
+        }
+        assert_eq(
+          flags,
+          match kind {
+            -6 => -1
+            1 | 2 => 7
+            _ => 1
+          },
+        )
+        let held = if kind == 1 || kind == 2 { 1 } else { 0 }
+        assert_eq(app.stat(18), held)
+        assert_eq(app.stat(19), held)
+        println(
+          "CanvasE4 input \{run} \{k} \{kind} \{id} \{flags} \{app.stat(18)} \{app.stat(19)}",
+        )
+      }
+    }
+    if tick == 0 {
+      continue
+    }
+    let calls = Ref(0)
+    let staged = Ref(0)
+    let ok = app.flush(
+      h,
+      bytes => {
+        calls.val += 1
+        let words = Array::makei(bytes.length() / 4, i => {
+          word(bytes, i * 4).to_string()
+        }).join(",")
+        println("CanvasE4 batch \{run} \{k} \{words}")
+        h.apply(bytes, accept=() => {
+          staged.val = h.candidate
+          tick != 2
+        })
+      },
+      structured=true,
+      canvas_lease=v => h.chart_hold(v),
+    )
+    assert_eq(ok, tick != 2)
+    assert_true(calls.val <= 1 && !h.bad_release && h.candidate == 0)
+    assert_eq(staged.val, if calls.val == 0 { 0 } else { h.measured })
+    assert_eq(h.base, app.stat(10))
+    let line = h.pool[h.measured]
+    assert_true(line.tree && line.graph)
+    assert_eq(line.text, if run == 0 && k > 0 { "乙" } else { "甲" })
+    if k == 1 || k == 2 {
+      assert_eq(h.pool[1].draws, 1)
+      assert_eq(h.pool[1].tree, run > 0)
+      assert_eq(h.pool[1].graph, run > 0)
+    }
+    check_recovered_ink(h, k)
+    let stats = Array::makei(38, i => app.stat(i).to_string()).join(",")
+    println(
+      "CanvasE4 state \{run} \{k} \{calls.val} \{h.shown} \{h.chart_reads} \{h.chart_drops} \{h.measured} \{h.retired} \{h.freed} \{stats}",
+    )
+    k += 1
+  }
+  assert_true(h.close())
+  assert_eq(app.canvas_input(h.generation, CHART_TAG, 7, 3, 64, 80), -1)
+  for field in [11, 12, 13, 14, 15, 16, 18, 19, 20, 21, 22, 28] {
+    assert_eq(app.stat(field), 0)
+  }
+  if run > 0 {
+    assert_eq(app.stat(27), 1)
+    assert_eq(app.stat(30), 1)
+    assert_true(
+      h.pool[1].draws == 1 &&
+      !h.pool[1].tree &&
+      !h.pool[1].graph &&
+      h.freed == 0,
+    )
+    assert_true(done.unwrap()() && !done.unwrap()())
+  }
+  assert_true(h.is_drained() && h.freed == 1)
+  println("CanvasE4 closed \{run} \{k} freed=\{h.freed} clean=1")
 }

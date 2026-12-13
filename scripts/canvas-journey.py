@@ -6,7 +6,7 @@ import sys
 
 text = Path('src/app/canvas_wbtest.mbt').read_text()
 tables = re.findall(r'^let (canvas_e\w+) : [^=]+ = (\[[^\]]*\])', text, re.M)
-if [name for name, _ in tables] != ['canvas_e1', 'canvas_e2', 'canvas_e3', 'canvas_e4a']:
+if [name for name, _ in tables] != ['canvas_e1', 'canvas_e2', 'canvas_e3', 'canvas_e4a', 'canvas_e4b', 'canvas_e4c']:
     sys.exit('missing or unknown canvas journey')
 java = []
 for name, literal in tables:

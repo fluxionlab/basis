@@ -327,9 +327,139 @@ public final class ChartTest {
                     assertEquals(2,old.freed);
                     Log.i("Basis","ChartPool "+recover+" rejected=1 old=2 new="+recover+" clean=1");
                 }
+                recovery(screen,0,CanvasJourney.E4B);
+                for (int run=1; run<=3; ++run) recovery(screen,run,CanvasJourney.E4C);
                 base.removeView(screen);
             });
         }
+    }
+
+    private static void recovery(FrameLayout screen, int run, int[][] rows) {
+        Replay h = new Replay(screen);
+        int sessions = h.sessions(), gen = 0, step = 0;
+        h.share = true;
+        StaticLayout first = null;
+        int[] actions = {0, MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE, MotionEvent.ACTION_UP};
+        screen.layout(0,0,(int)Math.round(320*h.scale),(int)Math.round(480*h.scale));
+        for (int[] row : rows) {
+            int kind=row[0], id=row[1], x=row[2], y=row[3], tick=row[4], flags=-1;
+            if (kind == Chart.CAPTION) {
+                h.start();
+                first = h.label.paragraph;
+                gen = h.generation;
+                // start throws if the synchronous opt-in response is not 1.
+                flags = h.stat(gen,1);
+            } else if (kind == -1) {
+                h.beginDraw(first);
+            } else if (kind == -2) {
+                h.endDraw(first);
+                assertEquals(1,h.freed);
+                assertNull(h.resources.get(1));
+                first = null;
+            } else if (kind == -3 || kind == -4) {
+                if (kind == -4) h.scale *= x;
+                int width = kind == -3 ? x : 352;
+                screen.layout(0,0,(int)Math.round(width*h.scale),(int)Math.round(480*h.scale));
+                assertTrue(h.viewport(h.generation,width,480,h.scale));
+            } else if (kind == -5) {
+                Replay old = h;
+                h = new Replay(screen);
+                h.scale = old.scale;
+                h.inherit(old);
+                assertNotEquals(gen,h.generation);
+                assertEquals(3,old.freed);
+                assertEquals(0,old.resources.size());
+                assertFalse(old.pending);
+                assertNull(old.chartPage);
+            } else if (kind == -6) {
+                flags = h.chartInput(gen,Chart.CHART,id,1,x,y);
+            } else if (kind == Chart.SWITCH) {
+                flags = h.canvasAction(65540,0,kind,0,0);
+            } else if (kind == Chart.LOST) {
+                flags = h.boardAction(kind);
+                assertNull(h.board.image);
+                assertNotNull(h.chart.image);
+            } else if (kind != 0) {
+                touch(h,actions[kind],id,x,y);
+                flags = h.chart.lastFlags;
+            }
+            if (kind > 0 || kind == -6) {
+                assertEquals(kind == -6 ? -1 : kind <= 2 ? 7 : 1,flags);
+                assertEquals(flags==7?1:0,h.chart.contacts());
+                assertEquals(flags==7,h.chartPage.protectedStream);
+                Log.i("Basis","ChartE4 input "+run+" "+step+" "+kind+" "+id+" "+flags+" "
+                        +h.stat(h.generation,18)+" "+h.stat(h.generation,19));
+            }
+            if (tick==0) continue;
+            h.refuse = tick==2;
+            if (step>0) assertEquals(!h.refuse,h.flush());
+            h.layout();
+            assertEquals(h.commits,h.stat(h.generation,10));
+            assertEquals(h.refuse,h.pending);
+            assertNull(h.canvasCandidate);
+            assertNull(h.canvasRecord);
+            assertEquals((step==1 && run==0) || step==2 ? 2 : 1,h.resources.size());
+            assertEquals(1,h.pool.size());
+            assertEquals(1,h.chartLines.size());
+            assertSame(h.pool.valueAt(0),h.chartLines.valueAt(0));
+            StaticLayout line = h.label.paragraph;
+            assertEquals(step<2 ? "甲" : "乙",line.getText().toString());
+            if (h.refuse) {
+                assertSame(first,line);
+                assertSame(h.seen,h.pool.get(2));
+                assertEquals("乙",h.seen.getText().toString());
+            } else assertSame(line,h.pool.valueAt(0));
+            if (step==1 || step==2) assertEquals(Integer.valueOf(1),h.drawings.get(first));
+            assertEquals(Math.round((step<4?32:48)*h.scale),h.chart.getLeft());
+            assertEquals(h.chart.getLeft(),h.board.getLeft());
+            assertEquals(Math.round(48*h.scale),h.chart.getTop());
+            assertEquals(Math.round(304*h.scale),h.board.getTop());
+            assertEquals(Math.round(16*h.scale),h.label.getLeft());
+            assertEquals(Math.round(488*h.scale),h.label.getTop());
+            boolean full = step==0 || step==2 || step==4 || step==5 || step==7;
+            assertEquals(full ? "0,0,256,160" : h.refuse ? "112,16,32,32"
+                    : step==9 ? "52,52,24,40" : NONE,h.damage);
+            assertEquals(full || step==6 ? "0,0,0,256,160" : "-",h.boardDamage);
+            pixels(h.chart,step<9?80:64,80,line,h.scale);
+            boardPixels(h.board,0);
+            StringJoiner stats = new StringJoiner(",");
+            for (int f=0; f<38; ++f) stats.add(Integer.toString(h.stat(h.generation,f)));
+            int area = h.board.getWidth()*h.board.getHeight()+h.chart.getWidth()*h.chart.getHeight();
+            int measures = h.board.measures+h.chart.measures+h.label.measures;
+            int layouts = h.board.layouts+h.chart.layouts+h.label.layouts;
+            int shown = h.resources.keyAt(h.resources.indexOfValue(line));
+            Log.i("Basis","ChartE4 state "+run+" "+step+" "+h.calls+" "+shown+" "
+                    +h.graphReads+" "+h.graphDrops+" "+h.measured+" "+h.retired+" "+h.freed+" "
+                    +stats+" "+area+" "+measures+" "+layouts);
+            h.calls = 0;
+            h.damage = NONE;
+            h.boardDamage = "-";
+            step++;
+        }
+        Chart chart = h.chart, board = h.board;
+        Chart.Page page = h.chartPage;
+        assertEquals(run!=0,page.protectedStream);
+        int current = h.generation;
+        h.stop();
+        assertEquals(sessions,h.sessions());
+        assertEquals(-1,h.chartInput(current,Chart.CHART,7,3,64,80));
+        assertFalse(h.pending || page.protectedStream);
+        assertNull(page.getParent());
+        assertNull(h.chartPage);
+        assertNull(h.label);
+        assertNull(chart.image);
+        assertNull(board.image);
+        assertEquals(0,chart.contacts());
+        if (run!=0) {
+            assertEquals(0,h.freed);
+            assertSame(first,h.resources.get(1));
+            assertEquals(Integer.valueOf(1),h.drawings.get(first));
+            h.endDraw(first);
+        }
+        assertTrue(h.drawings.isEmpty());
+        assertEquals(0,h.resources.size());
+        assertEquals(1,h.freed);
+        Log.i("Basis","ChartE4 closed "+run+" "+step+" freed="+h.freed+" clean=1");
     }
 
     @Test public void journey() {

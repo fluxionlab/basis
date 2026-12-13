@@ -419,5 +419,7 @@ int main(int argc, char **argv) {
     for (int run = 1; run <= 6; ++run) interaction(run);
     shared_journey();
     shared_boundaries();
+    recovery(0,canvas_e4b,sizeof canvas_e4b/sizeof *canvas_e4b);
+    for (int run=1;run<=3;++run) recovery(run,canvas_e4c,sizeof canvas_e4c/sizeof *canvas_e4c);
     return 0;
 }

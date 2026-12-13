@@ -181,6 +181,15 @@ for trace in canvas.txt ../hosts/canvas/roundtrip.txt; do
     sed '/^CanvasE4 frame 3 /s/ 2 2 1 / 2 2 2 /' "$trace" > incomplete.txt
     expect_failure 'canvas early release' 1 'unexpected CanvasE4 frame 3' \
         python3 scripts/check-canvas.py moon incomplete.txt
+    sed '/^CanvasE4 batch 0 2 /s/1396982604,1,1,16/1396982604,1,0,16/' "$trace" > incomplete.txt
+    expect_failure 'canvas shared recovery lost damage' 1 'unexpected CanvasE4 batch 0' \
+        python3 scripts/check-canvas.py moon incomplete.txt
+    sed 's/^CanvasE4 input 0 8 -6 7 -1 /CanvasE4 input 0 8 -6 7 7 /' "$trace" > incomplete.txt
+    expect_failure 'canvas stale down after replacement' 1 'unexpected CanvasE4 input 0' \
+        python3 scripts/check-canvas.py moon incomplete.txt
+    sed '/^CanvasE4 closed 3 /d' "$trace" > incomplete.txt
+    expect_failure 'canvas missing repeated close' 1 'missing or extra E4 records' \
+        python3 scripts/check-canvas.py moon incomplete.txt
     sed '/^CanvasPool 1 /d' "$trace" > incomplete.txt
     expect_failure 'canvas missing replacement' 1 'missing or extra E4 records' \
         python3 scripts/check-canvas.py moon incomplete.txt
@@ -232,6 +241,10 @@ for target in ios android; do
     expect_failure "canvas $target missing semantic delete" 1 'missing or extra E3 records' "${judge[@]}"
     sed '/^ChartE4 frame 4 /s/ 2 2 2 2 2 / 2 2 2 2 1 /' "$trace" > incomplete.txt
     expect_failure "canvas $target missing final release" 1 'unexpected CanvasE4 frame 4' "${judge[@]}"
+    sed '/^ChartE4 state 0 2 /s/1 2 2 1 2 1 0 /1 2 2 1 2 1 1 /' "$trace" > incomplete.txt
+    expect_failure "canvas $target early recovery release" 1 'unexpected CanvasE4 state 0' "${judge[@]}"
+    sed '/^ChartE4 input 2 1 /s/7 1 1$/7 1 0/' "$trace" > incomplete.txt
+    expect_failure "canvas $target missing capture before close" 1 'unexpected CanvasE4 input 2' "${judge[@]}"
     sed '/^ChartPool 0 /d' "$trace" > incomplete.txt
     expect_failure "canvas $target missing close after refusal" 1 'missing or extra E4 records' "${judge[@]}"
     sed '/^ChartE1 exit /d' "$trace" > incomplete.txt

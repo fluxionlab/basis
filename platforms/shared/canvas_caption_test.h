@@ -7,7 +7,8 @@ typedef struct {
 } TestLine;
 typedef struct {
     BasisHost host;
-    int step, calls, refused, printed, measured, retired, acquired, dropped, freed;
+    int step, run, scale, calls, refused, measured, retired, acquired, dropped, freed;
+    enum { SILENT, SHARED, RECOVERY } trace;
     TestLine *pool[8], *shown, *candidate;
     uint32_t *pixels, *board;
 } Paper;
@@ -70,23 +71,34 @@ static int publish_line(Paper *p, const CanvasBatch *batch) {
         free(p->pixels);
         p->pixels = NULL;
     }
+    if (p->trace == RECOVERY) {
+        int scale = p->step < 5 ? 1 : 2;
+        if (p->scale != scale) assert(batch->count == 2);
+        for (int i=0; i<batch->count; ++i) assert(batch->items[i].scale == scale);
+    }
     for (int i = 0; i < batch->count; ++i) {
         const CanvasSurface *b = &batch->items[i];
         int board = b->tag == CANVAS_BOARD;
         uint32_t **image = board ? &p->board : &p->pixels;
-        if (!*image) *image = calloc(256*160,sizeof **image);
+        int scale = p->trace == RECOVERY ? (int)b->scale : 1;
+        if (p->trace == RECOVERY && p->scale != scale) { free(*image); *image = NULL; }
+        if (!*image) *image = calloc(256*160*scale*scale,sizeof **image);
         assert(*image);
-        paint(b,*image,1);
+        paint(b,*image,scale);
         if (b->paragraph) {
             assert(p->candidate && p->candidate->id == b->paragraph);
             for (int y = 0; y < 16; ++y) for (int x = 0; x < 16; ++x) {
                 if (!(p->candidate->rows[y] & (1<<x))) continue;
                 int px = x+(int)b->ink.x, py = y+(int)b->ink.y;
                 for (int j = 0; j < b->damage_count; ++j)
-                    if (contains(b->damage[j],px+.5,py+.5)) (*image)[256*py+px] = 255;
+                    if (contains(b->damage[j],px+.5,py+.5)) {
+                        for (int v=0;v<scale;++v) for (int u=0;u<scale;++u)
+                            (*image)[256*scale*(py*scale+v)+px*scale+u] = 255;
+                    }
             }
         }
     }
+    if (p->trace == RECOVERY && batch->count) p->scale = (int)batch->items[0].scale;
     p->shown = c.label ? p->candidate : NULL;
     p->candidate = NULL;
     collect_line(p,old);
@@ -110,7 +122,8 @@ static int apply_line(void *context, const CanvasBatch *batch) {
     }
     for (int i = 0; i < batch->count; ++i) {
         const CanvasSurface *b = &batch->items[i];
-        assert(b->frame.x == 32 && b->frame.y == (b->tag == CANVAS_BOARD ? 304 : 48));
+        assert(b->frame.x == (p->trace == RECOVERY && p->step>=4 ? 48 : 32));
+        assert(b->frame.y == (b->tag == CANVAS_BOARD ? 304 : 48));
         assert(b->frame.width == 256 && b->frame.height == 160);
     }
     return publish_line(p,batch);
@@ -118,12 +131,14 @@ static int apply_line(void *context, const CanvasBatch *batch) {
 
 static int submit_line(void *context, const uint8_t *bytes, int32_t length) {
     Paper *p = context;
-    if (p->printed) {
-        printf("CanvasE4 packet %d ",p->step);
+    if (p->trace) {
+        if (p->trace == RECOVERY) printf("CanvasE4 batch %d %d ",p->run,p->step);
+        else printf("CanvasE4 packet %d ",p->step);
         for (int i=0; i<length; i+=4) {
             int pool = i == 12 || (i == 44 && (word(bytes+24)&0x20000u));
             if (pool) assert(word(bytes+i) == p->host.generation);
-            printf("%s%d",i ? "," : "",pool ? 1 : (int32_t)word(bytes+i));
+            int generation = 1+(p->trace == RECOVERY && p->step>=7);
+            printf("%s%d",i ? "," : "",pool ? generation : (int32_t)word(bytes+i));
         }
         puts("");
     }
@@ -173,7 +188,7 @@ static void verify_line(Paper *p, int step) {
 }
 
 static void shared_journey(void) {
-    Paper p = {.printed=1};
+    Paper p = {.trace=SHARED};
     paper_init(&p);
     BasisHost *h = &p.host;
     assert(basis_open(h,320,480,1));
@@ -331,4 +346,97 @@ static void caption_resize_boundaries(void) {
         collect_line(p,a);
         assert(p->freed == p->measured);
     }
+}
+
+// E4 b/c. The host uses a physical grid here (the viewport boundary
+// probes above intentionally rasterize in canonical coordinates).
+static void verify_recovery(Paper *p) {
+    int k = p->step, s = p->scale, width = 256*s;
+    assert(s == (k<5 ? 1 : 2) && p->shown && p->pixels && p->board);
+    assert(p->shown->unit == (k<2 ? 0x7532 : 0x4e59));
+    for (int i=0; i<width*160*s; ++i) {
+        int x = i%width/s, y = i/width/s, v = k<9 ? 80 : 64;
+        uint32_t color = 0xeaf1faff;
+        if ((x>=62 && x<66) || (x>=190 && x<194))
+            if (y>=8 && y<152) color = 0x93abc9ff;
+        if ((x>=52 && x<76 && y>=v-12 && y<v+12) ||
+            (x>=180 && x<204 && y>=68 && y<92)) color = 0x1768eaff;
+        if (x>=112 && x<126 && y>=16 && y<32) {
+            int a = (x>=118 && x<120) || (y<28 && (x<114 || x>=124 || (y-16)%5<2));
+            int b = y<18 || (y>=30 ? x>112 :
+                    y<21 ? x>=120 && x<123 : y<24 ? x>=117 && x<120 :
+                    y<27 ? x>=114 && x<117 : x>=113 && x<115);
+            if (k<2 ? a : b) color = 255;
+        }
+        assert(!p->board[i] && p->pixels[i] == color);
+    }
+}
+
+static void recovery(int run, const int rows[][5], size_t count) {
+    Paper initial = {.trace=RECOVERY,.run=run}, next = {.trace=RECOVERY};
+    Paper *p = &initial;
+    paper_init(p);
+    assert(basis_open(&p->host,320,480,1));
+    uint32_t gen = p->host.generation;
+    for (size_t i=0; i<count; ++i) {
+        int kind=rows[i][0], id=rows[i][1], x=rows[i][2], y=rows[i][3], tick=rows[i][4];
+        BasisHost *h = &p->host;
+        if (kind == -1) {
+            assert(p->shown && !p->shown->reading);
+            p->shown->reading++;
+        } else if (kind == -2) {
+            TestLine *a = p->pool[1];
+            assert(a && a != p->shown && a->reading && a->unit == 0x7532);
+            a->reading--;
+            collect_line(p,a);
+            assert(!p->pool[1]);
+        } else if (kind == -3) assert(basis_viewport(h,x,480,1));
+        else if (kind == -4) assert(basis_viewport(h,352,480,x));
+        else if (kind == -5) {
+            paper_init(&next);
+            next.step = p->step;
+            assert(basis_replace(h,&next.host,352,480,2));
+            paper_detach(p);
+            assert(p->freed == 3 && next.host.generation != gen);
+            assert(canvas_input(h,gen,CANVAS_CHART,7,CANVAS_DOWN,64,80)==-1);
+            p = &next;
+            h = &p->host;
+        } else if (kind) {
+            if (kind == CANVAS_LOST) { free(p->board); p->board = NULL; }
+            int tag = kind == CANVAS_LOST ? CANVAS_BOARD : kind == CANVAS_SWITCH ? 65540 : CANVAS_CHART;
+            int flags = canvas_input(h,kind==-6 ? gen : h->generation,tag,id,
+                                     kind==-6 ? CANVAS_DOWN : (CanvasInput)kind,x,y);
+            int pointers = basis_stat(h->instance,CANVAS_POINTERS);
+            int captures = basis_stat(h->instance,CANVAS_CAPTURES);
+            assert(flags == (kind==-6 ? -1 : kind==1 || kind==2 ? 7 : 1));
+            assert(pointers == (flags==7) && captures == pointers);
+            printf("CanvasE4 input %d %d %d %d %d %d %d\n",run,p->step,kind,id,flags,pointers,captures);
+        }
+        if (!tick) continue;
+        p->calls = 0;
+        p->refused = tick == 2;
+        assert(basis_tick(h) == !p->refused && !p->candidate);
+        assert(h->base == (uint32_t)basis_stat(h->instance,10));
+        assert(p->pool[p->measured]->tree && p->pool[p->measured]->graph);
+        if (p->step==1 || p->step==2)
+            assert(p->pool[1]->reading && p->pool[1]->tree == !!run && p->pool[1]->graph == !!run);
+        verify_recovery(p);
+        printf("CanvasE4 state %d %d %d %d %d %d %d %d %d ",run,p->step++,p->calls,p->shown->id,
+               p->acquired,p->dropped,p->measured,p->retired,p->freed);
+        for (int j=0;j<CANVAS_STAT_COUNT;++j) printf("%s%d",j?",":"",basis_stat(h->instance,j));
+        puts("");
+    }
+    BasisHost *h = &p->host;
+    uint32_t current = h->generation;
+    assert(basis_close(h) && !h->generation && basis_stat(h->instance,CANVAS_NODES)==-1);
+    assert(canvas_input(h,current,CANVAS_CHART,7,CANVAS_UP,64,80)==-1);
+    paper_detach(p);
+    if (run) {
+        TestLine *a = p->pool[1];
+        assert(a && a->reading == 1 && !p->freed && a->unit == 0x7532);
+        a->reading--;
+        collect_line(p,a);
+    }
+    assert(p->freed == 1 && !p->pool[1]);
+    printf("CanvasE4 closed %d %d freed=%d clean=1\n",run,p->step,p->freed);
 }
