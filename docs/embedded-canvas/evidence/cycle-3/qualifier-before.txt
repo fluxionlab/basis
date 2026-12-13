@@ -1,0 +1,25 @@
+missing-marker exit=65
+/Users/draco/Work/fluxionlab/basis/main/_build/tmp/chart-ios.W0X8aN/_build/hosts/DerivedData/Build/Products/Release-iphoneos/Basis.app/Basis: Mach-O 64-bit executable arm64
+/Users/draco/Work/fluxionlab/basis/main/_build/tmp/chart-ios.W0X8aN/_build/hosts/DerivedData/Build/Products/Release-iphoneos/Basis.app/Basis:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOS
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+Building arm64-apple-ios16.0-simulator with /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk
+Writing result bundle at path:
+	/Users/draco/Work/fluxionlab/basis/main/_build/tmp/chart-ios.W0X8aN/_build/hosts/run.LZgvsx/tests.xcresult
+
+2026-12-13 17:39:24.055 xcodebuild[29207:79356302] [MT] IDETestOperationsObserverDebug: 7.868 elapsed -- Testing started completed.
+2026-12-13 17:39:24.055 xcodebuild[29207:79356302] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-13 17:39:24.055 xcodebuild[29207:79356302] [MT] IDETestOperationsObserverDebug: 7.868 sec, +7.868 sec -- end
+Failing tests:
+	-[ChartTests testChartJourney]
+
+** TEST FAILED **
+
+Testing started

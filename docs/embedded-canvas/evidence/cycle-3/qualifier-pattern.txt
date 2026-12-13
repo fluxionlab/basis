@@ -1,0 +1,27 @@
+missing-marker exit=65
+      "failureText" : "(([reference isEqualToData:actual]) is true) failed - full pixel comparison at 64",
+wrong-termination exit=65
+  "runtimeWarnings" : [
+
+  ],
+  "skippedTests" : 0,
+  "startTime" : 1797154826.792,
+  "statistics" : [
+
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "((h.kind) equal to (kind)) failed: (\"3\") is not equal to (\"4\")",
+      "targetName" : "BasisTests",
+      "testIdentifier" : 1,
+      "testIdentifierString" : "ChartTests/testChartJourney",
+      "testIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/ChartTests/testChartJourney",
+      "testName" : "testChartJourney"
+    }
+  ],
+  "title" : "Test - Basis",
+  "topInsights" : [
+
+  ],
+  "totalTestCount" : 1
+}

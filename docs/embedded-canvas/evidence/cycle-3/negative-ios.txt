@@ -1,0 +1,4 @@
+missing-marker exit=65
+      "failureText" : "(([reference isEqualToData:actual]) is true) failed - full pixel comparison at 64",
+wrong-termination exit=65
+      "failureText" : "((h.kind) equal to (kind)) failed: (\"3\") is not equal to (\"4\")",

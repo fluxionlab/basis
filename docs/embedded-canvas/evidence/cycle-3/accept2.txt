@@ -1,0 +1,27 @@
+Memory native
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe accept2_wbtest.mbt:0-1
+Memory combined viewport, 2 refusals, re-touch and fractional movement cases=14 movement ticks=154
+[fluxionlab/basis] test app/accept2_wbtest.mbt:2 ("c2 geometric and input interleaving") ok
+Total tests: 1, passed: 1, failed: 0.
+Memory js
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js accept2_wbtest.mbt:0-1
+Memory combined viewport, 2 refusals, re-touch and fractional movement cases=14 movement ticks=154
+[fluxionlab/basis] test app/accept2_wbtest.mbt:2 ("c2 geometric and input interleaving") ok
+Total tests: 1, passed: 1, failed: 0.
+Memory wasm-gc
+moonrun '--test-args=accept2_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+Memory combined viewport, 2 refusals, re-touch and fractional movement cases=14 movement ticks=154
+[fluxionlab/basis] test app/accept2_wbtest.mbt:2 ("c2 geometric and input interleaving") ok
+Total tests: 1, passed: 1, failed: 0.
+Finished. moon: ran 57 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/tmp/c2-extra.8bWock/_build/hosts/canvas/tmp/build.vB3eTq/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+C11 combined viewport, 2 refusals, re-touch and fractional movement cases=14 callbacks=308 submissions=168
+eager-move exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:4 ("canvas publication controls the next hit") failed: src/app/canvas_boundary_wbtest.mbt:35:9-35:71@fluxionlab/basis FAILED: displayed hit
+subpixel-width exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:71 ("canvas accepted geometry remains committable") failed: src/app/canvas_boundary_wbtest.mbt:97:13-97:74@fluxionlab/basis FAILED: positive frame
+zero-unconditionally exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:123 ("canvas scroll follows only the confirmed range") failed: src/app/canvas_boundary_wbtest.mbt:149:9-149:60@fluxionlab/basis FAILED: confirmed offset
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe canvas_boundary_wbtest.mbt:0-3
+CanvasE1 bounds moon passed=71 failed=0 unknown=0

@@ -1,0 +1,43 @@
+Sun Dec 13 17:32:09 CST 2026
+0965af2a3c83884807a8e073bfd857b2b673b9a7
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+Xcode 27.2
+Build version 27B52
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Target: arm64-apple-darwin27.2.0
+Thread model: posix
+InstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
+Darwin draco.local 27.2.0 Darwin Kernel Version 27.2.0: Wed Oct 14 23:47:58 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T6050 arm64
+gradle-unavailable
+ANDROID_HOME=missing
+BuildConfig.java
+android.b64
+android.headers
+android.jar
+annotation.jar
+api35.jar
+classes
+core-1.6.1.aar
+core-1.6.1.jar
+hamcrest.jar
+jar.headers
+jdk
+jdk.tgz
+junit-1.2.1.aar
+junit-1.2.1.jar
+junit.jar
+lab_fluxion_basis_Native.h
+libbasis.dylib
+monitor-1.7.2.aar
+monitor-1.7.2.jar
+portions.py
+range
+ranged.headers
+runner-1.6.2.aar
+runner-1.6.2.jar
+temp

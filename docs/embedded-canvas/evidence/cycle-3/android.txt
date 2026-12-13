@@ -1,0 +1,4 @@
+javac 17.0.21.1
+lab.fluxion.basis.ChartTest gestures
+lab.fluxion.basis.ChartTest journey
+JNI: 21 Java methods, 6 callbacks

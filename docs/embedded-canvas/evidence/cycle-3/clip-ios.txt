@@ -1,0 +1,7 @@
+missing clip exit=65
+      "failureText" : "((CGRectEqualToRect(clip, expected)) is true) failed - effective clip at 3",
+XCTest discovered [('ChartTests/testChartJourney', 'Passed'), ('WindowGestureTests/testChartGestures', 'Passed')]
+ChartE1 geometry 1206 2622 3 1206 2814 219 144 987 624
+ChartE1 clip 0 0 0 768 480
+ChartE1 clip 3 156 156 72 120
+ChartE1 clip 5 0 0 768 480
