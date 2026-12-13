@@ -1,0 +1,20 @@
+D-02. Audited task evidence and current local checkpoint after redaction. scripts/test-ios.sh simctl selection and launch fields excluded from delivery. Keep platform class, version and discovered methods only.
+9d66d0e0c2746893e66bd2e24f6b159699aa3396
+UUID pattern (8-4-4-4-12 hex) in initial checkpoint task files:
+       0
+Remaining simulator identifiers in current evidence or snapshot:
+       0
+MoonBit discovery passed=121 failed=0 unknown=0
+MoonBit discovery passed=121 failed=0 unknown=0
+MoonBit discovery passed=121 failed=0 unknown=0
+Passed XCTest passed 31 of 31
+K1/K2 editor platform passed=93 failed=0 unknown=0 E1=18 E2=19 E3=45 exits=10 duplicate=1
+Passed XCTest passed 3 of 3
+Passed XCTest passed 9 of 9
+Platform recovery root=1 passed=39 failed=0 unknown=0
+Platform FR03 root=1 passed=4 failed=0 unknown=0
+Passed XCTest passed 9 of 9
+Platform recovery root=2 passed=39 failed=0 unknown=0
+Platform FR03 root=2 passed=4 failed=0 unknown=0
+Passed XCTest passed 5 of 5
+==> All basis CI gates passed.
