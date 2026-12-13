@@ -601,7 +601,7 @@ static int apply(void *context, const BasisBatch *batch) {
     if (_opened) {
         self.view.backgroundColor = UIColor.whiteColor;
         _editors.backgroundColor = nil;
-        for (BasisEditorField *field in _editors.subviews) {
+        for (BasisEditorField *field in _editors.orderedFields) {
             field.accessibilityElementsHidden = NO;
             field.isAccessibilityElement = YES;
             field.textColor = UIColor.labelColor;
@@ -635,7 +635,7 @@ static int apply(void *context, const BasisBatch *batch) {
     if (!NSThread.isMainThread || !_opened || _flushing || !data) return NO;
     int32_t instance = _host.instance, tag = 0;
     uint32_t generation = _host.generation;
-    for (BasisEditorField *field in _editors.subviews)
+    for (BasisEditorField *field in _editors.orderedFields)
         if (field.key == 1) tag = (int32_t)field.tag;
     if (!tag || !editor_picture(&_host, instance, generation, tag, EDITOR_REQUEST, request, 0, 0)) return NO;
     [self discardCandidate];
@@ -706,7 +706,7 @@ static int apply(void *context, const BasisBatch *batch) {
     if (!_preview) return;
     NSMutableArray *elements = [NSMutableArray arrayWithObjects:_headline, _preview, nil];
     CGRect visible = _editors.scrollView.bounds;
-    for (BasisEditorField *field in _editors.subviews) {
+    for (BasisEditorField *field in _editors.orderedFields) {
         if (field.key == 1 && _illustration) {
             BOOL shown = CGRectIntersectsRect(_illustration.frame, visible);
             _illustration.isAccessibilityElement = shown;
@@ -786,7 +786,7 @@ static int apply(void *context, const BasisBatch *batch) {
         _titleAdoptions++;
     }
     if (_sharedTitle && (changedTitle || batch->reordered)) {
-        for (BasisEditorField *field in _editors.subviews) {
+        for (BasisEditorField *field in _editors.orderedFields) {
             if (field.font.pointSize != _sharedTitle.size)
                 field.font = [UIFont systemFontOfSize:_sharedTitle.size];
         }
@@ -803,7 +803,7 @@ static int apply(void *context, const BasisBatch *batch) {
         self.view.backgroundColor = _editors.backgroundColor = dark ? UIColor.blackColor : UIColor.whiteColor;
     }
     if (!old || ((flags ^ old) & TOOLBAR_DARK) || batch->reordered) {
-        for (BasisEditorField *field in _editors.subviews) {
+        for (BasisEditorField *field in _editors.orderedFields) {
             UIColor *ink = dark ? UIColor.whiteColor : UIColor.blackColor;
             if (![ink isEqual:field.textColor]) field.textColor = ink;
             UIColor *fill = dark ? UIColor.darkGrayColor : UIColor.whiteColor;
@@ -936,7 +936,7 @@ static int applyEditors(void *context, const EditorBatch *batch) {
         [self applyNavigation:&batch->navigation];
         // A decode can be followed by removal before any illustration
         // was published. Only a committed loss of its owner cancels it.
-        if (_stagedImage && (!_preview || ![_editors viewWithTag:_stagedTag]))
+        if (_stagedImage && (!_preview || ![_editors fieldForTag:_stagedTag]))
             [self discardCandidate];
         return YES;
     }

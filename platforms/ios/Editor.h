@@ -14,6 +14,8 @@ __attribute__((visibility("default")))
 __attribute__((visibility("default")))
 @interface EditorColumn : UIView <UIScrollViewDelegate>
 @property(nonatomic, weak, readonly) UIScrollView *scrollView;
+@property(nonatomic, readonly) NSArray<BasisEditorField *> *orderedFields;
+- (BasisEditorField *)fieldForTag:(int32_t)tag;
 @property(nonatomic, readonly) CGSize contentSize;
 @property(nonatomic, readonly) NSUInteger allocations, reuses, peak, scrolls, corrections;
 @property(nonatomic, readonly) NSUInteger drags, coastSamples, coastBatches, coastEnds;

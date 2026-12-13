@@ -270,6 +270,8 @@ static CGRect frame(EditorBox box) {
     return field;
 }
 
+- (BasisEditorField *)fieldForTag:(int32_t)tag { return _fields[@(tag)]; }
+
 - (BOOL)apply:(const EditorBatch *)batch host:(BasisHost *)host {
     _host = host;
     if (!_fields) {
@@ -283,6 +285,8 @@ static CGRect frame(EditorBox box) {
     // original tag is still bound, before any removal or immediate reuse.
     if (_scrollView && removed.count && ![self synchronize]) return NO;
     BOOL fresh[EDITOR_ROWS] = {0};
+    NSMutableArray<BasisEditorField *> *order = batch->reordered
+        ? [NSMutableArray arrayWithCapacity:batch->order.count] : nil;
     for (int i = 0; i < batch->order.count; ++i) {
         EditorIdentity identity = batch->order.rows[i];
         NSNumber *tag = @(identity.tag);
@@ -303,12 +307,22 @@ static CGRect frame(EditorBox box) {
             _fields[tag] = field;
             [self addSubview:field];
             _mounts++;
-            _peak = MAX(_peak, self.subviews.count);
+            _peak = MAX(_peak, _fields.count);
         }
-        // Exchange siblings without ever taking the first responder out
-        // of its window, including when another sibling is being removed.
-        if (batch->reordered && self.subviews[i] != field)
-            [self exchangeSubviewAtIndex:i withSubviewAtIndex:[self.subviews indexOfObjectIdenticalTo:field]];
+        [order addObject:field];
+    }
+    if (order) {
+        NSUInteger slot = 0;
+        for (BasisEditorField *field in order) {
+            // UIKit may insert selection views among editors. Exchange only
+            // bound siblings, without detaching the current first responder.
+            NSArray<UIView *> *siblings = self.subviews;
+            while (_fields[@(siblings[slot].tag)] != siblings[slot]) ++slot;
+            if (siblings[slot] != field)
+                [self exchangeSubviewAtIndex:slot withSubviewAtIndex:[siblings indexOfObjectIdenticalTo:field]];
+            ++slot;
+        }
+        _orderedFields = order;
     }
     UIScrollView *scroll = _scrollView;
     if (scroll.decelerating) _coastBatches++;
@@ -370,6 +384,7 @@ static CGRect frame(EditorBox box) {
         _removals++;
     }
     [_fields removeAllObjects];
+    _orderedFields = nil;
     [self removeFromSuperview];
 }
 @end
