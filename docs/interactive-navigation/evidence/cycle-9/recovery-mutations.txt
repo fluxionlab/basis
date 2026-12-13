@@ -1,0 +1,55 @@
+native step=13 op=-15 edit[3] rejected by wrong recovered editing identity
+native step=13 op=-15 edit[12] rejected by wrong recovered editing identity
+native step=10 op=-15 work[58] rejected by wrong recovery lifecycle
+native step=10 op=-15 work[51] rejected by wrong recovery lifecycle
+native step=10 op=-15 work[10] rejected by wrong recovery lifecycle
+native step=10 op=-15 feedback[0] rejected by wrong recovery presentation
+native step=16 op=-16 work[1] rejected by wrong recovery lifecycle
+native step=17 op=-3 work[49] rejected by wrong recovery lifecycle
+native step=9 op=-14 native[1] rejected by wrong recovery host work
+native step=8 op=-13 work[29] rejected by wrong recovery lifecycle
+native restored control passed
+js step=13 op=-15 edit[3] rejected by wrong recovered editing identity
+js step=13 op=-15 edit[12] rejected by wrong recovered editing identity
+js step=10 op=-15 work[58] rejected by wrong recovery lifecycle
+js step=10 op=-15 work[51] rejected by wrong recovery lifecycle
+js step=10 op=-15 work[10] rejected by wrong recovery lifecycle
+js step=10 op=-15 feedback[0] rejected by wrong recovery presentation
+js step=16 op=-16 work[1] rejected by wrong recovery lifecycle
+js step=17 op=-3 work[49] rejected by wrong recovery lifecycle
+js step=9 op=-14 native[1] rejected by wrong recovery host work
+js step=8 op=-13 work[29] rejected by wrong recovery lifecycle
+js restored control passed
+wasm-gc step=13 op=-15 edit[3] rejected by wrong recovered editing identity
+wasm-gc step=13 op=-15 edit[12] rejected by wrong recovered editing identity
+wasm-gc step=10 op=-15 work[58] rejected by wrong recovery lifecycle
+wasm-gc step=10 op=-15 work[51] rejected by wrong recovery lifecycle
+wasm-gc step=10 op=-15 work[10] rejected by wrong recovery lifecycle
+wasm-gc step=10 op=-15 feedback[0] rejected by wrong recovery presentation
+wasm-gc step=16 op=-16 work[1] rejected by wrong recovery lifecycle
+wasm-gc step=17 op=-3 work[49] rejected by wrong recovery lifecycle
+wasm-gc step=9 op=-14 native[1] rejected by wrong recovery host work
+wasm-gc step=8 op=-13 work[29] rejected by wrong recovery lifecycle
+wasm-gc restored control passed
+c11 step=13 op=-15 edit[3] rejected by wrong recovered editing identity
+c11 step=13 op=-15 edit[12] rejected by wrong recovered editing identity
+c11 step=10 op=-15 work[58] rejected by wrong recovery lifecycle
+c11 step=10 op=-15 work[51] rejected by wrong recovery lifecycle
+c11 step=10 op=-15 work[10] rejected by wrong recovery lifecycle
+c11 step=10 op=-15 feedback[0] rejected by wrong recovery presentation
+c11 step=16 op=-16 work[1] rejected by wrong recovery lifecycle
+c11 step=17 op=-3 work[49] rejected by wrong recovery lifecycle
+c11 step=9 op=-14 native[1] rejected by wrong recovery host work
+c11 step=8 op=-13 work[29] rejected by wrong recovery lifecycle
+c11 restored control passed
+ios step=13 op=-15 edit[3] rejected by wrong recovered editing identity
+ios step=13 op=-15 edit[12] rejected by wrong recovered editing identity
+ios step=10 op=-15 work[58] rejected by wrong recovery lifecycle
+ios step=10 op=-15 work[51] rejected by wrong recovery lifecycle
+ios step=10 op=-15 work[10] rejected by wrong recovery lifecycle
+ios step=10 op=-15 feedback[0] rejected by wrong recovery presentation
+ios step=16 op=-16 work[1] rejected by wrong recovery lifecycle
+ios step=17 op=-3 work[49] rejected by wrong recovery lifecycle
+ios step=9 op=-14 native[1] rejected by wrong recovery host work
+ios step=8 op=-13 work[29] rejected by wrong recovery lifecycle
+ios restored control passed

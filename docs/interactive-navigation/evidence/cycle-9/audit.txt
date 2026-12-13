@@ -1,0 +1,44 @@
+native common observations=280 match native
+native
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.210
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.210
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.210
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.210
+ms/record [2.174, 2.187, 2.207, 2.288, 2.21] median 2.207
+js common observations=280 match native
+js
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.125
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.125
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.125
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.125
+ms/record [2.129, 2.162, 2.123, 2.142, 2.125] median 2.129
+wasm-gc common observations=280 match native
+wasm-gc
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.176
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.176
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.176
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.176
+ms/record [2.126, 2.129, 2.128, 2.136, 2.176] median 2.129
+c11 common observations=280 match native
+c11
+N1 c11 types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover c11 passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 c11 passed=43 failed=0 unknown=0 ms/record=2.144
+K1/K2 N2 c11 passed=36 failed=0 unknown=0 ms/record=2.144
+K1/K2 N3 c11 passed=60 failed=0 unknown=0 ms/record=2.144
+K1/K2 N4 c11 passed=156 failed=0 unknown=0 ms/record=2.144
+ms/record [2.148, 2.163, 2.165, 2.125, 2.144] median 2.148
+ios common observations=280 match native
+ios
+N1 ios types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K1/K2 N1 ios passed=28 failed=0 unknown=0 ms/record=2.240
+K1/K2 N2 ios passed=36 failed=0 unknown=0 ms/record=2.240
+K1/K2 N3 ios passed=60 failed=0 unknown=0 ms/record=2.240
+K1/K2 N4 ios passed=156 failed=0 unknown=0 ms/record=2.240
+ms/record [2.234, 2.244, 2.249, 2.247, 2.24] median 2.244

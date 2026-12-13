@@ -33,7 +33,7 @@ git diff --exit-code -- '*.mbti'
 bash scripts/ci.sh > _build/navigation-ci.log 2>&1
 ```
 
-检查最后一条命令的退出码与日志。有实际 Android 工具链和设备时，按下表在专用环境中运行。桌面编译的 JDK 17 和 API 35 依赖布局见[编译脚本](evidence/cycle-6/java-check.sh)。所有模拟器作业串行执行。[本机证据和附加反例](evidence/cycle-8/run.md)列出逐路计时、观测和复跑命令。
+检查最后一条命令的退出码与日志。有实际 Android 工具链和设备时，按下表在专用环境中运行。桌面编译的 JDK 17 和 API 35 依赖布局见[编译脚本](evidence/cycle-6/java-check.sh)。所有模拟器作业串行执行。[本机复验](evidence/cycle-9/run.md)列出逐路计时、观测、附加反例和串行复跑命令。
 
 ### 单独构建普通应用
 
@@ -90,6 +90,21 @@ python3 scripts/check-navigation.py android _build/hosts/article/android.txt
 |待测环境|命令或操作|预期|
 |---|---|---|
 |Linux、远端 macOS|按[工作流](../../.github/workflows/ci.yml)分别运行 `bash scripts/ci.sh`、`BASIS_IOS=required bash scripts/ci.sh`|每后端 100 项。C11 及内存每路 295 条导航记录。macOS 另有 50 项 XCTest，含 article 3 项和 280 条导航记录。缺项、未知、故障注入未命中均失败|
-|Android 完整作业|JDK 17、Gradle 8.9、SDK 35、Build Tools 35.0.0、NDK 27.2.12479018、CMake 3.22.1。连接 API 35 模拟器或设备后运行 `BASIS_ANDROID=required bash scripts/ci.sh`|构建并检查 arm64-v8a、x86_64 库，实际加载目标 ABI。执行宿主单测、editorTest 25 项、articleTest 3 项。普通入口六组手势，固定回放 280 条。EditText 经 InputConnection 编辑，换代恢复焦点和选区，关闭后注销系统接收者并清空持有|
+|Android 完整作业|JDK 17、Gradle 8.9、SDK 35、Build Tools 35.0.0、NDK 27.2.12479018、CMake 3.22.1。连接 API 35 模拟器或设备后运行 `BASIS_ANDROID=required bash scripts/ci.sh`|构建并检查 arm64-v8a、x86_64 库，实际加载目标 ABI。执行宿主单测、editorTest 25 项、articleTest 4 项。普通入口六组手势，固定回放 280 条，另测下述八组窗口变化。EditText 经 InputConnection 编辑，换代恢复焦点和选区，关闭后注销系统接收者并清空持有|
 |Android 系统分支|在 API 30–32、33、34+ 分别按[兼容分支命令](evidence/cycle-6/run.md#门禁与分级移交)运行 SystemBackTest。API 34+ 另在真实预测手势启用时从左右系统边缘试取消和确认|校验 Activity 返回、dispatcher 和预测回调。常规返回每次仅退一层。预测取消不退栈，失效接收者不能误关新页|
 |已授权 iOS、Android 真机|按上文安装并试用，打开 VoiceOver 或 TalkBack，切换触觉，执行中文候选、旋转、后台及宿主重建。按 [Q-10](../../prompt/basis-mobile.md#q-10-正文)记录系统、设备、刷新率、构建、重复次数、原始计数和耗时|验证真实系统手势与输入时序、读序和焦点、震感、有效关闭次数。重复挂卸并无后续帧关根，核对在途任务、原生堆和平台引用趋势，跟踪长帧、内存与释放峰值|
+
+### 单独核对 Android 覆盖层
+
+已安装上述 Android 工具链且只连接一台 API 35 设备时，可单独运行 [NavigationTest.overlayGeometry](../../platforms/android/app/src/articleTest/java/lab/fluxion/basis/NavigationTest.java)。先构建普通 article，再在相同工作目录执行下列命令。完整发布验收仍运行上表中的全部测试。
+
+```bash
+bash scripts/build-android.sh article
+export GRADLE_USER_HOME="$PWD/_build/hosts/gradle" TMPDIR="$PWD/_build/hosts/tmp"
+gradle -p platforms/android --project-cache-dir "$PWD/_build/hosts/project-cache" \
+  --no-daemon --no-build-cache --rerun-tasks -Psample=article \
+  '-Pandroid.testInstrumentationRunnerArguments.class=lab.fluxion.basis.NavigationTest#overlayGeometry' \
+  :app:connectedDebugAndroidTest
+```
+
+在装入普通 Activity 的真实视图中，测试向窗口分派固定的安全区和键盘数据。用密度 2 验证四种变化及其反向过程。详情或抽屉半程时窗口宽从 390 变到 430、右安全区从 0 变到 40，右内距应从 16 变为 56，详情的「文章信息」右边保持在 374。抽屉半程时窗口高从 300 增至 320 或 560，停靠高度同步增至 40 或 280，半程位移由 145 变为 135。取消后抽屉底边在 280，按钮应能收到触摸，抽屉能重新下拉。各组均检查不重排列表、编辑焦点和选区不丢失，关闭抽屉后详情仍是原实例，每次确认卸载及反馈各一次。另在真机使用系统键盘和实际转屏重试，核对系统通知先后顺序及可触区域。

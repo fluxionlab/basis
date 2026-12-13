@@ -1,0 +1,8 @@
+haptic exit=1
+Missing article API _OBJC_CLASS_$_UIImpactFeedbackGenerator
+source exit=65
+ArticleTests/testArticle ((pan ? [top routeEdge:UIGestureRecognizerStateChanged translation:CGPointMake(20, 0)] : [top routeDrag:UIGestureRecognizerStateChanged translation:CGPointMake(0, 20)]) is false) failed
+threshold exit=65
+ArticleTests/testArticle (([h stat:EDITOR_CLOSES]) equal to (closed + exits)) failed: ("29") is not equal to ("28")
+direction exit=65
+WindowGestureTests/testArticleEdge ((back.isHittable) is true) failed

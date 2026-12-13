@@ -1,0 +1,15 @@
+target=native
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe accept8_wbtest.mbt:0-1
+double handover checked=48
+[fluxionlab/basis] test app/accept8_wbtest.mbt:2 ("two uncertain handovers after a horizontal or vertical drag") ok
+Total tests: 1, passed: 1, failed: 0.
+target=js
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js accept8_wbtest.mbt:0-1
+double handover checked=48
+[fluxionlab/basis] test app/accept8_wbtest.mbt:2 ("two uncertain handovers after a horizontal or vertical drag") ok
+Total tests: 1, passed: 1, failed: 0.
+target=wasm-gc
+moonrun '--test-args=accept8_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+double handover checked=48
+[fluxionlab/basis] test app/accept8_wbtest.mbt:2 ("two uncertain handovers after a horizontal or vertical drag") ok
+Total tests: 1, passed: 1, failed: 0.

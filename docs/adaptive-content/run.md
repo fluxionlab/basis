@@ -96,7 +96,7 @@ python3 scripts/check-adaptive.py android _build/hosts/editor/android.txt
 
 ## 平台移交
 
-[本次版本](evidence/cycle-12/environment.txt)与[检查记录](evidence/cycle-12/run.md)仅覆盖本机实测。Q-10 仍须补以下项目。
+[本次版本](evidence/cycle-12/environment.txt)与[检查记录](evidence/cycle-12/run.md)仅覆盖本机实测。以下测试数量对应 Q-05 检查点，加入交互导航后的数量与命令见 [Q-06 移交表](../interactive-navigation/run.md#q-10-移交表)。Q-10 仍须补以下项目。
 
 - **远程固定版本**按 [CI](../../.github/workflows/ci.yml) 的完整提交和 Node 22 在 Linux 跑 `bash scripts/ci.sh`，在 macOS 跑 `BASIS_IOS=required bash scripts/ci.sh`。三后端各 92 项，C11 五根，普通归档 9 个导出、6 个回调，回放多一个夹具导出。macOS 核对两类目标链接、模拟器 29、1、9、9 项 XCTest 和 A1–A6。
 - **Android 专用作业**在上述工具链和 API 35 x86_64 模拟器运行 `BASIS_ANDROID=required bash scripts/ci.sh`。检查两种 ABI 的库、APK、运行时和所有 JNI 声明。实际装载设备对应的库。每个测试构建的 JUnit 4 项，editor 设备 25 项、article 1 项、counter 与 pairs 各 6 项。检查编译方法、XML 与实际控件注册，执行全部 A1–A6 和普通应用图像、焦点及编辑回归。另核对 WindowTest.articleFocus 以实际 EditText 的可见边界检查首行和第二行，拒收图片后保持原框，重试后仍保留同一焦点、文字与选区。缺 SDK、库、设备、测试或报告均须失败。桌面 JNI 与合成 XML 只证明相应的桥接和判定逻辑。

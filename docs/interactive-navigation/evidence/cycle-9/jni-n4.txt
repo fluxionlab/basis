@@ -1,0 +1,6 @@
+JNI: 20 Java methods, 5 callbacks
+N4 JNI steps=19 closes=1 disposedAtRoot=0 sessions=0 held=0
+N4 JNI steps=10 closes=0 disposedAtRoot=2 sessions=0 held=0
+N4 JNI steps=11 closes=0 disposedAtRoot=2 sessions=0 held=0
+N4 JNI steps=17 closes=2 disposedAtRoot=0 sessions=0 held=0
+N4 JNI steps=19 closes=4 disposedAtRoot=0 sessions=0 held=0

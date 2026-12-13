@@ -1,0 +1,6 @@
+window=320 keyboard=40 calls=0 tx=1 progress=0.50 sheetHeight=290 bottomMargin=0 translation=145.0 expected=(270,40,135)
+window=560 keyboard=280 calls=0 tx=1 progress=0.50 sheetHeight=290 bottomMargin=0 translation=145.0 expected=(270,280,135)
+modal=false windowWidth=430 safeRight=40 calls=0 tx=1 rightPadding=16 expected=56 translationX=215.0
+modal=true windowWidth=430 safeRight=40 calls=0 tx=1 rightPadding=16 expected=56 translationX=0.0
+Exception in thread "main" java.lang.AssertionError: stale safe area or docked keyboard
+	at lab.fluxion.basis.Host.main(Host.java:146)
