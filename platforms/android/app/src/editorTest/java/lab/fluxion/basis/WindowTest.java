@@ -1614,35 +1614,38 @@ public final class WindowTest extends EditorDevice {
     @Test public void minimumSizeAcrossDensityChanges() {
         device(a -> {
             Replay h = openList(32, 2);
-            h.viewport().scrollTo(0, px(61));
-            assertTrue(h.flush());
-            for (int action : new int[]{101, 102, 118, 104, 119}) {
-                assertTrue(h.business(action) && h.flush());
-                layout(root);
-                assertTrue(h.business(90));
-            }
-            Field tiny = find(h, 32);
-            for (int scale : new int[]{2, 3, 2}) {
-                if (scale != density) {
-                    density = h.scale = scale;
-                    root.setLayoutParams(new FrameLayout.LayoutParams(px(320), px(120)));
+            try {
+                h.viewport().scrollTo(0, px(61));
+                assertTrue(h.flush());
+                for (int action : new int[]{101, 102, 118, 104, 119}) {
+                    assertTrue(h.business(action) && h.flush());
                     layout(root);
-                    h.resize();
-                    assertTrue(h.flush());
-                    layout(root);
+                    assertTrue(h.business(90));
                 }
-                assertEquals(px(320), h.viewport().getWidth());
-                assertEquals(px(320), find(h, 1).getWidth());
-                assertEquals(px(120), h.viewport().getHeight());
-                assertSame(tiny, find(h, 32));
-                assertEquals(1, tiny.getWidth());
-                assertEquals(1, tiny.getHeight());
-                assertEquals(px(110), tiny.getTop());
-                assertEquals(tiny.getBottom(), find(h, 2).getTop());
-                assertEquals(-px(13), screenY(find(h, 2), root));
-                assertTrue(h.business(90));
+                Field tiny = find(h, 32);
+                for (int scale : new int[]{2, 3, 2}) {
+                    if (scale != density) {
+                        density = h.scale = scale;
+                        root.setLayoutParams(new FrameLayout.LayoutParams(px(320), px(120)));
+                        layout(root);
+                        h.resize();
+                        assertTrue(h.flush());
+                        layout(root);
+                    }
+                    assertEquals(px(320), h.viewport().getWidth());
+                    assertEquals(px(320), find(h, 2).getWidth());
+                    assertEquals(px(120), h.viewport().getHeight());
+                    assertSame(tiny, find(h, 32));
+                    assertEquals(1, tiny.getWidth());
+                    assertEquals(1, tiny.getHeight());
+                    assertEquals(px(110), tiny.getTop());
+                    assertEquals(tiny.getBottom(), find(h, 2).getTop());
+                    assertEquals(-px(13), screenY(find(h, 2), root));
+                    assertTrue(h.business(90));
+                }
+            } finally {
+                close(h);
             }
-            close(h);
         });
     }
 

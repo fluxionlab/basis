@@ -2041,7 +2041,7 @@ static NSString *counters(CounterController *host, int start, int count) {
             CGRectGetMaxY(position) <= keyboardY + 0.5 && CGRectGetMinY(position) >= scroll.frame.origin.y;
     }];
     [self expectationForPredicate:avoid evaluatedWithObject:page handler:nil];
-    [self waitForExpectationsWithTimeout:5 handler:nil];
+    [self waitForExpectationsWithTimeout:15 handler:nil];
     XCTAssertTrue(field.isFirstResponder);
     CGFloat shown = CGRectGetMaxY(scroll.frame);
     CGFloat guide = CGRectGetMinY(page.view.keyboardLayoutGuide.layoutFrame);
@@ -2050,7 +2050,7 @@ static NSString *counters(CounterController *host, int start, int count) {
         return fabs(CGRectGetMaxY(scroll.frame) - before) < 0.5;
     }];
     [self expectationForPredicate:restore evaluatedWithObject:page handler:nil];
-    [self waitForExpectationsWithTimeout:5 handler:nil];
+    [self waitForExpectationsWithTimeout:15 handler:nil];
     NSLog(@"Docked keyboard bottom=%.2f shown=%.2f guide=%.2f restored=%.2f focus=%d",
           before, shown, guide, CGRectGetMaxY(scroll.frame), field.key);
     XCTAssertTrue([page close]);

@@ -135,7 +135,9 @@
     XCUIElement *scroll = app.scrollViews[@"window"];
     XCTAssertTrue([scroll waitForExistenceWithTimeout:10]);
     XCTAssertTrue([app.textFields.firstMatch waitForExistenceWithTimeout:10]);
-    [scroll swipeUpWithVelocity:XCUIGestureVelocityFast];
+    XCUICoordinate *from = [scroll coordinateWithNormalizedOffset:CGVectorMake(0.5, 0.8)];
+    XCUICoordinate *to = [scroll coordinateWithNormalizedOffset:CGVectorMake(0.5, 0.2)];
+    [from pressForDuration:0.02 thenDragToCoordinate:to withVelocity:3000 thenHoldForDuration:0.0];
     NSPredicate *settled = [NSPredicate predicateWithFormat:@"label BEGINSWITH 'coast '"];
     [self expectationForPredicate:settled evaluatedWithObject:scroll handler:nil];
     [self waitForExpectationsWithTimeout:20 handler:nil];
