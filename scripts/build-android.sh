@@ -59,16 +59,19 @@ output="$dir/android"
 gradle_status=0
 gradle "${gradle_args[@]}" --no-build-cache --rerun-tasks "${tasks[@]}" || gradle_status=$?
 if [[ $gradle_status -ne 0 ]]; then
-    python3 -c '
+    python3 - "$output" <<'PY' || true
 import glob, sys, xml.etree.ElementTree as ET
-for pattern in (sys.argv[1] + "/outputs/androidTest-results/connected/**/*.xml",
-                sys.argv[1] + "/test-results/testDebugUnitTest/**/*.xml"):
+base = sys.argv[1]
+for pattern in (base + "/outputs/androidTest-results/connected/**/*.xml",
+                base + "/test-results/testDebugUnitTest/**/*.xml"):
     for path in sorted(glob.glob(pattern, recursive=True)):
         root = ET.parse(path).getroot()
         for tc in root.iter("testcase"):
+            cls = tc.attrib.get("classname", "")
+            name = tc.attrib.get("name", "")
             for fail in tc.findall("failure"):
-                sys.stderr.write(f"=== FAILURE {tc.attrib.get(\"classname\")}.{tc.attrib.get(\"name\")} ===\n{fail.text or \"\"}\n")
-' "$output" || true
+                sys.stderr.write(f"=== FAILURE {cls}.{name} ===\n{fail.text or ''}\n")
+PY
     exit "$gradle_status"
 fi
 apk="$output/outputs/apk/debug/app-debug.apk"
