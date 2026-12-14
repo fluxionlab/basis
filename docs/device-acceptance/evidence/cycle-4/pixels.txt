@@ -1,0 +1,8 @@
+      "failureText" : "(([expected isEqualToData:actual]) is true) failed - board full pixel comparison at 0",
+CANVAS_BOARD one-pixel mutation exit=65
+      "failureText" : "(([reference isEqualToData:actual]) is true) failed - full pixel comparison at 80",
+CANVAS_CHART one-pixel mutation exit=65
+Passed XCTest passed 5 of 5
+CanvasE1 K1 ios frames=11 pixels=4055040 measures=0 layouts=3 failed=0 unknown=0
+CanvasE2 K1 ios frames=13 pixels=25067520 measures=0 layouts=2 passed=28 failed=0 unknown=0 ms/record=0.009838
+CanvasE4 K1 ios frames=22 pools=2 recovery=1 closeWithCapture=3 callbacks=13 pixels=28753920 passed=42 failed=0 unknown=0 ms/record=0.004801

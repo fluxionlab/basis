@@ -1,0 +1,53 @@
+# DA-C3-03 根因实证、同类普查与先红后绿回归
+
+代码修复提交：cc7be6faa26fc7f36d6ab09c46eec021a6bcc03f（基线 9dd2978）
+
+## 1. 根因实证（真实 UIKit 与模拟器系统日志）
+
+复核 c3 崩溃时间段（11:44:42–11:44:44）的模拟器统一日志（Basis、SpringBoard、backboardd）：
+- backboardd 确认首拖来自左边缘（fromEdge: 1）并完整投递至 Basis 窗口，SpringBoard 未拦截（systemGestureStateChange: 1 于 11:44:42.172）。
+- 11:44:42.039 Touch DOWN 后 50 ms 保持，11:44:42.155（+116 ms）首个 touchesMoved 跨越边缘迟滞，之后至 11:44:42.705 全程无 UIKitCore send gesture actions。
+- 使用真实 UIScreenEdgePanGestureRecognizer 诊断探针（_build/da-c4-diag）观测 1200 / 2500 / 5000 pt/s 经 50 ms 按住的左边缘横拖：
+  - edgeBegan loc=(2.00,393.33) state=0
+  - shouldBegin EDGE v=(0.0,0.0) t=(0.0,0.0) loc=(2.00,393.33) td=(16.67,0.00) old_ok=0 td_ok=1 phase=1
+  - edgeState 0 -> 5 (Failed)
+  - edgeMoved m=1 loc=(18.67,393.33) state=5 v0=(0.0,0.0) v1=(200.0,0.0)
+  - 2500 / 5000 pt/s 同理：td=(38.67,0.00) 与 td=(85.67,0.00)，v=(0.0,0.0)，old_ok=0，td_ok=1。
+- 根因机制：UIScreenEdgePanGestureRecognizer 在 touchesMoved:withEvent: 中先触发内部边缘判定并回调 delegate gestureRecognizerShouldBegin:，之后 UIPanGestureRecognizer 才更新自身的 velocityInView: 与 centroid。当首帧 touchesMoved 单步跨越边缘迟滞（快拖或 1–2 帧调度抖动）时，velocityInView: 与 translationInView: 均为 (0,0)，旧代码 `v.x > fabs(v.y)` 返回 NO，将合法左边缘返回永久置为 Failed；而对应 UITouch 已更新至实时位置，与 shouldReceiveTouch: 捕获的起点之差 td 为准确位移。
+- 次生放大：iOS ArticleBenchmark.h 与 WindowGestureTests.m 间缺少阶段握手，未确认首拖取消完成（stage 2 -> 3）即盲发第二拖，关闭 detail 触发 ArticleBenchmark.h:249 SIGABRT。
+
+## 2. 同类普查（iOS 与 Android 全仓）
+
+1. 手势方向锁定：
+   - platforms/ios/Counter.m ArticleDetail（详情与抽屉的 _edge、_drag）：全仓唯一实现 gestureRecognizerShouldBegin: 与调用 velocityInView: 的位置。改为通过 gestureRecognizer:shouldReceiveTouch: 以独立单行 __weak UITouch 捕获初始触点与起点，在 gestureRecognizerShouldBegin: 优先使用实时触点位移（d.x > fabs(d.y) / d.y > fabs(d.x)），不可用时依次回退 translationInView: 与 velocityInView:；并在 setCovered:YES 与 detach 清空弱引用。
+   - platforms/android/.../ArticleDetail.java:198–239：已使用 touch-down 原点位移（distance > cross），不依赖瞬时速度。
+   - platforms/ios/Chart.m 与 platforms/android/.../Chart.java：直接同步路由触控至 PointerRouter，无方向速度锁定。
+   - 全仓 platforms/ios/ 共 29 处 __weak 声明逐行复核，零同行多指针写法。
+
+2. 多阶段基准同步与诊断：
+   - iOS article（ArticleBenchmark.h + WindowGestureTests.m）：补齐 benchReady -> benchOpen -> benchCancel -> benchCommit -> benchReport 完整阶段握手，并在 stage=2 首检 detail/sheet 完整性且在异常终止前输出诊断状态。
+   - iOS canvas（CanvasBenchmark.h + WindowGestureTests.m）：同步补齐 benchReady -> benchReturn -> benchReport 阶段握手，防止回程按下抢跑 leg 0 重置 _trace.began，并在异常终止前输出诊断状态。
+   - iOS counter（ButtonBenchmark.h）：单阶段已有 benchReady -> benchReport。
+   - Android article / canvas / counter（ArticleBenchmark.java、CanvasBenchmark.java、ButtonBenchmark.java + benchmark-android.py）：已有 READY/OPEN/CANCEL/COMMIT/RETURN 逐阶段 prompt 握手；补充 ArticleBenchmark.java stage==3 提前失页诊断（防 NPE）与 CanvasBenchmark.java 异常手势诊断字段，并通过 JDK 17 + API 35 `javac -Werror -Xlint:deprecation` 全量编译。
+
+## 3. 先红后绿回归证明
+
+### 3.1 修复前（基线 9dd2978，仅注入目标回归断言，_build/da-c4-red）
+RED_EXIT=65
+Test Case testArticle Failed: (([host.detail gestureRecognizerShouldBegin:host.detail.edge]) is true) failed - DA-C3-03: horizontal edge drag with zero velocity was rejected
+Test Case testArticleEdge Failed: (([preview waitForExistenceWithTimeout:5]) is true) failed - DA-C3-03: fast left-edge commit drag was dropped
+
+### 3.2 阶段握手负控（未修复 Counter.m + 新 benchCancel/benchCommit 握手，_build/da-c4-sync-neg）
+UNFIXED_EXIT=65
+Test Case testButton Failed: (([commit waitForExistenceWithTimeout:5]) is true) failed - First left-edge cancel drag did not complete (benchCommit missing)
+（未盲发第二拖，未发生 SIGABRT 崩溃。）
+
+FIXED_EXIT=0（同一 1500 pt/s 首拖用例切入修复后 Counter.m）
+Test Case testButton Passed
+
+### 3.3 修复后（交付提交 cc7be6f）
+- `bash scripts/test-ios.sh _build/hosts/article/button_native.c article` + `python3 scripts/check-navigation.py ios`:
+  Passed XCTest passed 3 of 3: ArticleTests/testArticle (含零速度 directionLock 详情与抽屉正反用例)、NavigationTests/testNavigation、WindowGestureTests/testArticleEdge (含快慢对角/侧向拒绝与抽屉/详情快速左边缘和下滑提交)。
+  K1/K2 N1=28, N2=36, N3=60, N4=156 全部 passed、failed=0、unknown=0。
+- `javac -Werror -Xlint:deprecation` 编译全部 Android main + benchmark Java 源码（API 35）：ALL_ANDROID_BENCHMARKS_JAVAC_OK。
+- 独占模拟器串行采集三场景（cc7be6f）：counter 44/44、article 44/44、canvas 44/44 一次全通，0 崩溃、0 删样、refs=0。

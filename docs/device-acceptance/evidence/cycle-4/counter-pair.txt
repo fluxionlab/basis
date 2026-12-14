@@ -1,0 +1,31 @@
+cc7be6faa26fc7f36d6ab09c46eec021a6bcc03f A1 ios simulator 27.2 Release [402, 874, 3] 60
+basis warmup=2 formal=10 remount=10
+cold_us p50/p95/p99 1376477 1399995 1399995
+input_us p50/p95/p99 16442 16491 16491
+mount_us p50/p95/p99 47392 64881 64881
+paint_us p50/p95/p99 15856 16097 16097
+queue_us p50/p95/p99 197 423 423
+ready_us p50/p95/p99 1629697 1653003 1653003
+release_us p50/p95/p99 192 219 219
+update_us p50/p95/p99 194 236 236
+late/total 0/20 0.00%
+peak_rss 337199104 max_release_rss 336773120 max_release_us 219
+measures/layouts/draws 20 20 20
+commands/bytes/commits 40 2560 20
+heap 8508688 8538704 8511456 8510448 8508016 8519552 8516912 8515968 8513456 8523872
+refs 0 0 0 0 0 0 0 0 0 0
+native warmup=2 formal=10 remount=10
+cold_us p50/p95/p99 1375266 1387593 1387593
+input_us p50/p95/p99 16209 16685 16685
+mount_us p50/p95/p99 52920 65432 65432
+paint_us p50/p95/p99 16129 16605 16605
+queue_us p50/p95/p99 0 0 0
+ready_us p50/p95/p99 1623400 1652692 1652692
+release_us p50/p95/p99 152 229 229
+update_us p50/p95/p99 78 80 80
+late/total 0/20 0.00%
+peak_rss 336314368 max_release_rss 335855616 max_release_us 229
+measures/layouts/draws 20 20 20
+heap 8489744 8539072 8463344 8461808 8466240 8464112 8468080 8466512 8470416 8468832
+refs 0 0 0 0 0 0 0 0 0 0
+counter pairs=1 samples=44 failed=0 unknown=0
