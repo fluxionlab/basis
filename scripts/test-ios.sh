@@ -113,7 +113,7 @@ import json,sys
 r=json.load(sys.stdin)
 print(r["result"],"XCTest passed",r["passedTests"],"of",r["totalTestCount"])
 if (r["result"]!="Passed" or not r["passedTests"] or r["passedTests"]!=r["totalTestCount"]
-    or r["runtimeWarnings"]): sys.exit(1)'
+    or r.get("runtimeWarnings")): sys.exit(1)'
         bundle="$out/DerivedData/Build/Products/Release-$sdk/Basis.app/PlugIns/BasisTests.xctest/BasisTests"
         xcrun xcresulttool get test-results tests --path "$result" | python3 -c '
 import json,re,subprocess,sys

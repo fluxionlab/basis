@@ -275,7 +275,9 @@ final class EditorColumn extends FrameLayout {
             InputConnection connection = super.onCreateInputConnection(info);
             if (connection == null) return null;
             Connection wrapper = new Connection(connection, this);
-            connections.add(wrapper);
+            synchronized (connections) {
+                connections.add(wrapper);
+            }
             return wrapper;
         }
 
@@ -322,8 +324,12 @@ final class EditorColumn extends FrameLayout {
         void detach() {
             installing = true;
             EditorColumn column = column();
-            for (Connection connection : connections) connection.disconnect();
-            connections.clear();
+            Connection[] active;
+            synchronized (connections) {
+                active = connections.toArray(new Connection[0]);
+                connections.clear();
+            }
+            for (Connection connection : active) if (connection != null) connection.disconnect();
             cancelPendingInputEvents();
             column.dirty.remove(this);
             getText().removeSpan(marks);

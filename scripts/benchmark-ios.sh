@@ -50,4 +50,4 @@ xcrun xcresulttool get test-results summary --path "$result" | python3 -c '
 import json,sys
 r=json.load(sys.stdin)
 if (r["result"]!="Passed" or r["passedTests"]!=1 or r["totalTestCount"]!=1
-    or r["runtimeWarnings"]): sys.exit("Invalid UI test result")'
+    or r.get("runtimeWarnings")): sys.exit("Invalid UI test result")'
