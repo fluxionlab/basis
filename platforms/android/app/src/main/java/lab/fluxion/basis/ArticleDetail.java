@@ -109,7 +109,7 @@ final class ArticleDetail extends FrameLayout {
             system.register();
         }
         setImportantForAccessibility(covered ? IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
-                : IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+                : IMPORTANT_FOR_ACCESSIBILITY_YES);
         back.setEnabled(!covered);
         openDrawer.setEnabled(!covered);
     }

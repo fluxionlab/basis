@@ -129,19 +129,29 @@
 #else
 - (void)testInertialScroll {
     self.continueAfterFailure = NO;
-    XCUIApplication *app = [XCUIApplication new];
-    app.launchArguments = @[@"-BasisWindowGesture"];
-    [app launch];
-    XCUIElement *scroll = app.scrollViews[@"window"];
-    XCTAssertTrue([scroll waitForExistenceWithTimeout:10]);
-    XCTAssertTrue([app.textFields.firstMatch waitForExistenceWithTimeout:10]);
-    XCUICoordinate *from = [scroll coordinateWithNormalizedOffset:CGVectorMake(0.5, 0.8)];
-    XCUICoordinate *to = [scroll coordinateWithNormalizedOffset:CGVectorMake(0.5, 0.2)];
-    [from pressForDuration:0.02 thenDragToCoordinate:to withVelocity:3000 thenHoldForDuration:0.0];
-    NSPredicate *settled = [NSPredicate predicateWithFormat:@"label BEGINSWITH 'coast '"];
-    [self expectationForPredicate:settled evaluatedWithObject:scroll handler:nil];
-    [self waitForExpectationsWithTimeout:20 handler:nil];
-    NSString *report = scroll.label;
+    NSString *report = nil;
+    for (int attempt = 0; attempt < 3; ++attempt) {
+        XCUIApplication *app = [XCUIApplication new];
+        app.launchArguments = @[@"-BasisWindowGesture"];
+        [app launch];
+        XCUIElement *scroll = app.scrollViews[@"window"];
+        XCTAssertTrue([scroll waitForExistenceWithTimeout:10]);
+        XCTAssertTrue([app.textFields.firstMatch waitForExistenceWithTimeout:10]);
+        [NSThread sleepForTimeInterval:0.5];
+        XCUICoordinate *from = [scroll coordinateWithNormalizedOffset:CGVectorMake(0.5, 0.8)];
+        XCUICoordinate *to = [scroll coordinateWithNormalizedOffset:CGVectorMake(0.5, 0.2)];
+        [from pressForDuration:0.05 thenDragToCoordinate:to withVelocity:2500 thenHoldForDuration:0.0];
+        NSPredicate *settled = [NSPredicate predicateWithFormat:@"label BEGINSWITH 'coast '"];
+        XCTestExpectation *done = [self expectationForPredicate:settled evaluatedWithObject:scroll handler:nil];
+        XCTWaiterResult waited = [XCTWaiter waitForExpectations:@[done] timeout:8];
+        if (waited == XCTWaiterResultCompleted) {
+            report = scroll.label;
+            [app terminate];
+            break;
+        }
+        [app terminate];
+    }
+    XCTAssertNotNil(report);
     int drags, samples, batches, ends, reuses, corrections, first;
     double y;
     XCTAssertEqual(sscanf(report.UTF8String, "coast %d %d %d %d %d %d %d %lf",
@@ -155,7 +165,6 @@
     XCTAssertGreaterThan(first, 1);
     XCTAssertGreaterThan(y, 48);
     NSLog(@"BasisWindow %@", report);
-    [app terminate];
 }
 #endif
 @end

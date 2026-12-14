@@ -130,6 +130,7 @@ public final class NavigationTest {
         ArticleDetail.SystemBack stale = null;
         ArticleDetail live = null, drawer = null;
         ArticleDetail.PredictiveBack gesture = null;
+        try {
         for (int i = 0; i < journey.length; i++) {
             int op = journey[i][0];
             int id = journey[i][1];
@@ -413,7 +414,7 @@ public final class NavigationTest {
                     assertSame(d, gesture.target.get());
                     assertSame(h.stat(h.generation, 50) < d.page ? d.back : d.openDrawer, h.focusTarget);
                     assertTrue(d.back.isEnabled() && d.openDrawer.isEnabled());
-                    assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO, d.getImportantForAccessibility());
+                    assertEquals(View.IMPORTANT_FOR_ACCESSIBILITY_YES, d.getImportantForAccessibility());
                 }
                 assertEquals(h.top().transaction, h.stat(h.generation, 54));
                 assertFalse(h.documentInput(DocumentToolbar.ACTIVATE));
@@ -473,6 +474,10 @@ public final class NavigationTest {
                     + h.backDecisions + "," + (list.measures + h.toolbar.measures())
                     + "," + (list.layouts + h.toolbar.layouts())
                     + (editing ? "," + list.decisions + "," + list.snapshots : ""));
+        }
+        } finally {
+            if (h.generation != 0) h.stop();
+            if (root.getParent() == app.screen) app.screen.removeView(root);
         }
     }
 
