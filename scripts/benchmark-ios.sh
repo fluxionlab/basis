@@ -10,7 +10,7 @@ bash scripts/ensure-deps.sh
 sample=${1:-counter}
 case "$sample" in
     counter) root=1 ;;
-    article) root=article ;;
+    article|canvas) root=$sample ;;
     *) exit 1 ;;
 esac
 bash scripts/build-button-root.sh "$sample"

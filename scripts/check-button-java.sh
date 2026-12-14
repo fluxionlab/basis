@@ -11,6 +11,7 @@ classpath="$deps/api35.jar:$libs:$deps/core-1.6.1.jar:$deps/hamcrest.jar:$deps/j
 case ${1:-counter} in
     counter) root=1; suite=androidTest; python3 scripts/journey.py "$out/Journey.java" > "$out/journey.h" ;;
     article) root=4; suite=articleTest; python3 scripts/navigation-journey.py "$out/NavigationJourney.java" > "$out/navigation_journey.h" ;;
+    canvas) root=5; suite=canvasTest; python3 scripts/canvas-journey.py "$out/CanvasJourney.java" > "$out/canvas_journey.h" ;;
     *) exit 1 ;;
 esac
 echo "package lab.fluxion.basis; final class BuildConfig { static final int ROOT=$root; }" > "$out/BuildConfig.java"

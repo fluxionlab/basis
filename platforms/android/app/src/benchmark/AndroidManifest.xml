@@ -2,5 +2,6 @@
     <application>
         <activity android:name="lab.fluxion.basis.ButtonBenchmark" android:exported="true"/>
         <activity android:name="lab.fluxion.basis.ArticleBenchmark" android:exported="true"/>
+        <activity android:name="lab.fluxion.basis.CanvasBenchmark" android:exported="true"/>
     </application>
 </manifest>

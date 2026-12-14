@@ -41,7 +41,7 @@ android {
     }
     buildFeatures { buildConfig true }
     if (providers.gradleProperty('benchmark').isPresent()) {
-        if (!(sample in ['counter', 'article'])) throw new GradleException("Unknown benchmark")
+        if (!(sample in ['counter', 'article', 'canvas'])) throw new GradleException("Unknown benchmark")
         buildTypes.debug.applicationIdSuffix = '.benchmark'
         sourceSets.debug.java.srcDir 'src/benchmark/java'
         sourceSets.debug.manifest.srcFile 'src/benchmark/AndroidManifest.xml'

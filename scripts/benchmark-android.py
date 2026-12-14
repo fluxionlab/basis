@@ -18,7 +18,7 @@ hosts = Path("_build/hosts").resolve()
 os.environ.update(GRADLE_USER_HOME=str(hosts / "gradle"), TMPDIR=str(hosts / "tmp"))
 package = "lab.fluxion.basis.benchmark"
 scene = sys.argv[2]
-driver = {"counter": "ButtonBenchmark", "article": "ArticleBenchmark"}[scene]
+driver = {"counter": "ButtonBenchmark", "article": "ArticleBenchmark", "canvas": "CanvasBenchmark"}[scene]
 activity = package + "/lab.fluxion.basis." + driver
 if execute(adb, "get-state") != "device":
     sys.exit("Select one authorized target")
@@ -46,6 +46,8 @@ def run(index, variant):
             prompts = ["READY"]
             if scene == "article":
                 prompts += ["OPEN", "CANCEL", "COMMIT"]
+            if scene == "canvas":
+                prompts += ["RETURN"]
             prefix = ""
             deadline = time.monotonic() + 20
             while time.monotonic() < deadline:
@@ -57,10 +59,14 @@ def run(index, variant):
                 event = events[cursor]
                 cursor += 1
                 if prompts:
-                    name, seq, x, y = event.split()
-                    if name != prompts.pop(0) or int(seq) != number:
+                    name, seq, x, y, *end_y = event.split()
+                    if name != prompts.pop(0) or int(seq) != number or len(end_y) != int(scene == "canvas"):
                         sys.exit("Unexpected device action")
-                    if name in ("READY", "OPEN"):
+                    if scene == "canvas":
+                        target, = end_y
+                        execute(adb, "shell", "input", "swipe", str(int(x)), str(int(y)),
+                                str(int(x)), str(int(target)), "600")
+                    elif name in ("READY", "OPEN"):
                         execute(adb, "shell", "input", "tap", str(int(x)), str(int(y)))
                         if scene == "article" and name == "READY":
                             execute(adb, "shell", "input", "keyevent", "KEYCODE_MOVE_END", "KEYCODE_7")

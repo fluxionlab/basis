@@ -85,12 +85,60 @@ def article(row, platform, variant):
     require(previous == stats[8:11], "flush totals disagree")
 
 
+def canvas(row, platform, variant):
+    def position(key, expected):
+        value = row[key]
+        if platform == "ios":
+            return value == str(expected)
+        return isinstance(value, str) and re.fullmatch("[1-9][0-9]{1,2}", value) and abs(int(value)-expected) <= 2
+
+    require(row["start"] == row["q"] == "80" and position("turn",128) and position("end",80),
+            "wrong marker trajectory")
+    require(type(row["scroll"]) is int and row["scroll"] == 0 and type(row["ups"]) is int and row["ups"] == 2
+            and positive(row["outbound_moves"]) and positive(row["return_moves"]), "wrong gesture")
+    require(positive(row["draws"]) and row["draws"] >= 3 and len(row["frames"]) >= 2,
+            "missing chart presentations")
+    width, _, density = row["size"]
+    scale = 1 if platform == "ios" else density
+    left = width/2 - 128*scale
+    expected = (left, 48*scale, 256*scale, 160*scale)
+    require(left >= 0 and type(row["chart"]) is list and len(row["chart"]) == 4
+            and all(type(x) in (int,float) and abs(x-y) <= 1 / (density if platform == "ios" else 1)
+                    for x,y in zip(row["chart"], expected)), "wrong chart geometry")
+    if variant == "native":
+        return
+    moves = row["outbound_moves"] + row["return_moves"]
+    batches = row["batches"]
+    require(type(batches) is list and batches and batches[0] == [3,1176,1], "wrong initial surfaces")
+    previous = [0,0,0]
+    for i, values in enumerate(batches):
+        require(type(values) is list and len(values) == 3 and all(positive(n) for n in values),
+                "bad canvas flush sample")
+        if i:
+            # P moved. One chart plus the 48-byte caption binding. The old
+            # and new marker bounds form either one or two damage rectangles.
+            delta = tuple(a-b for a,b in zip(values, previous))
+            require(delta in ((0,0,0), (1,568,1), (1,600,1)), "invalid canvas flush delta")
+        previous = values
+    require(positive(row["paragraphs"]) and row["paragraphs"] == 1 and previous[2] == row["draws"]
+            and previous[2] <= moves+1, "wrong chart workload")
+    stats = row["stats"]
+    # basis.h and canvas.h. There is one initial caption input. P is the
+    # only captured marker and the board remains empty for this whole run.
+    require(type(stats) is list and all(type(n) is int and -1 <= n < 2**31 for n in stats)
+            and stats == [1, moves+5, 0,0,1,0,4,4, *previous, 24,0,0,4,0,0, moves+4,
+                          0,0,13,9,0,int(row["end"]),2,moves,2,0,1,2,2,80,0,-1,-1,-1,-1,0],
+            "unexpected canvas counters")
+
+
 def inspect(row, index, variant, round_no, args, revision):
     time_keys = {"mount_us", "queue_us", "update_us", "paint_us", "release_us", "input_us"}
     if round_no == 1:
         time_keys.update({"ready_us", "cold_us"})
     if args.scene == "article":
         time_keys.update({"edit_us", "cancel_us", "commit_us"})
+    if args.scene == "canvas":
+        time_keys.update({"outbound_us", "return_us"})
     required = time_keys | {"revision", "scene", "platform", "variant", "unit", "index", "round",
                            "start", "end", "hz", "mode", "kind", "system", "size", "peak_rss",
                            "heap", "refs", "release_rss", "frames", "draws", "measures", "layouts"}
@@ -99,6 +147,10 @@ def inspect(row, index, variant, round_no, args, revision):
     if args.scene == "article":
         required.update({"rows", "edited", "excerpt", "restored", "caret", "opens", "attempts", "closes",
                          "cancel_peak", "commit_peak", "capable", "feedback", "font", "dark"})
+        if variant == "basis":
+            required.update({"paragraphs", "batches"})
+    if args.scene == "canvas":
+        required.update({"chart", "turn", "q", "ups", "scroll", "outbound_moves", "return_moves"})
         if variant == "basis":
             required.update({"paragraphs", "batches"})
     if args.platform == "android":
@@ -116,8 +168,10 @@ def inspect(row, index, variant, round_no, args, revision):
         type(v) in (int, float) and math.isfinite(v) and v > 0 for v in [row["hz"], *row["size"]]), "display")
     if args.scene == "counter":
         require((row["start"], row["end"]) == ("0", "1"), "wrong visible transition")
-    else:
+    elif args.scene == "article":
         article(row, args.platform, variant)
+    else:
+        canvas(row, args.platform, variant)
     require(all(type(row[key]) is int and row[key] >= 0 for key in time_keys), "invalid duration")
     require(all(row[k] > 0 for k in time_keys - {"queue_us"}), "empty duration")
     if round_no == 1:
@@ -126,7 +180,7 @@ def inspect(row, index, variant, round_no, args, revision):
             "input phases disagree")
     require(all(positive(row[k]) for k in required & {"layouts", "heap", "peak_rss",
                                                      "draws", "java_heap"}), "invalid resource count")
-    require(positive(row["measures"]) or (args.scene == "article" and args.platform == "ios"
+    require(positive(row["measures"]) or (args.scene in ("article", "canvas") and args.platform == "ios"
             and type(row["measures"]) is int and row["measures"] == 0), "invalid measure count")
     require(type(row["refs"]) is int and row["refs"] == 0, "draw or release")
     if args.scene == "counter":
@@ -149,6 +203,9 @@ def inspect(row, index, variant, round_no, args, revision):
     conditions = (row["system"], row["mode"], row["size"], row["hz"])
     if args.scene == "article":
         conditions += (row["font"], row["dark"], row["capable"])
+    if args.scene == "canvas":
+        require(row["input_us"] <= row["outbound_us"], "drag timing")
+        conditions += (row["chart"],)
     return conditions
 
 
@@ -205,7 +262,7 @@ if __name__ == "__main__":
     parser.add_argument("kind", choices=("simulator","device"))
     parser.add_argument("unit", help="anonymous alias, e.g. A1")
     parser.add_argument("file", type=Path)
-    parser.add_argument("--scene", choices=("counter", "article"), default="counter")
+    parser.add_argument("--scene", choices=("counter", "article", "canvas"), default="counter")
     parser.add_argument("--revision")
     args = parser.parse_args()
     try:

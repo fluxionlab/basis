@@ -1,7 +1,9 @@
 #import "Counter.h"
 #if BASIS_BENCHMARK
 #import "ButtonBenchmark.h"
-#if BASIS_ARTICLE
+#if BASIS_ROOT == 5
+#import "CanvasBenchmark.h"
+#elif BASIS_ARTICLE
 #import "ArticleBenchmark.h"
 #endif
 #endif
@@ -36,7 +38,9 @@ static NSMutableDictionary<NSString *, CounterController *> *parked;
       options:(UISceneConnectionOptions *)options {
     self.window = [[UIWindow alloc] initWithWindowScene:(UIWindowScene *)scene];
 #if BASIS_BENCHMARK
-#if BASIS_ARTICLE
+#if BASIS_ROOT == 5
+    self.window.rootViewController = [CanvasBenchmark new];
+#elif BASIS_ARTICLE
     self.window.rootViewController = [ArticleBenchmark new];
 #else
     self.window.rootViewController = [ButtonBenchmark new];

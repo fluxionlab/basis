@@ -156,7 +156,23 @@
                 @"BENCH_START":@(NSProcessInfo.processInfo.systemUptime).stringValue};
             [app launch];
             for (int round = 1; round <= (index == 11 ? 10 : 1); round++) {
-#if BASIS_ARTICLE
+#if BASIS_ROOT == 5
+                XCUIElementQuery *all = [app descendantsMatchingType:XCUIElementTypeAny];
+                XCUIElement *p = all[@"P"];
+                XCTAssertTrue([p waitForExistenceWithTimeout:10]);
+                XCTAssertEqualObjects(p.value, @"80");
+                XCTAssertEqualObjects(all[@"Q"].value, @"80");
+                for (NSNumber *dy in @[@48, @(-48)]) {
+                    XCUICoordinate *point = [p coordinateWithNormalizedOffset:CGVectorMake(.5, .5)];
+                    [point pressForDuration:.08 thenDragToCoordinate:
+                        [point coordinateWithOffset:CGVectorMake(0, dy.doubleValue)]
+                        withVelocity:160 thenHoldForDuration:.12];
+                    if (dy.intValue > 0) {
+                        XCTAssertEqualWithAccuracy([p.value intValue], 128, 2);
+                        XCTAssertEqualObjects(all[@"Q"].value, @"80");
+                    }
+                }
+#elif BASIS_ARTICLE
                 XCUIElement *field = app.textFields[@"benchReady"];
                 XCTAssertTrue([field waitForExistenceWithTimeout:10]);
                 XCTAssertEqualObjects(field.value, @"行3·5");
