@@ -99,8 +99,15 @@ for sdk in iphoneos iphonesimulator; do
         xcodebuild "${project[@]}" -quiet -destination "platform=iOS Simulator,id=$device" ONLY_ACTIVE_ARCH=YES build
     else
         result=$(mktemp -d "$out/run.XXXXXX")/tests.xcresult
+        status=0
         xcodebuild "${project[@]}" -quiet -destination "platform=iOS Simulator,id=$device" \
-            ONLY_ACTIVE_ARCH=YES -parallel-testing-enabled NO "${tests[@]}" -resultBundlePath "$result" test
+            ONLY_ACTIVE_ARCH=YES -parallel-testing-enabled NO "${tests[@]}" -resultBundlePath "$result" test || status=$?
+        if [[ $status -ne 0 ]]; then
+            if [[ -d "$result" ]]; then
+                xcrun xcresulttool get test-results summary --path "$result" >&2 || true
+            fi
+            exit "$status"
+        fi
         xcrun xcresulttool get test-results summary --path "$result" | python3 -c '
 import json,sys
 r=json.load(sys.stdin)
