@@ -1,0 +1,11 @@
+slice.txt index variant round rows stat[34] caret refs cancel_peak commit_peak dark
+-1 basis 1 64 64 5 0 0.4651741293532338 0.8167495854063018 not-sampled
+-1 native 1 32 - 5 0 0.4651741293532338 0.8167495854063018 not-sampled
+slice2.txt index variant round rows stat[34] caret refs cancel_peak commit_peak dark
+-1 basis 1 32 64 5 0 0.4651741293532338 0.8167495854063018 0
+-1 native 1 32 - 5 0 0.4651741293532338 0.8167495854063018 0
+slice3.txt index variant round rows stat[34] caret refs cancel_peak commit_peak dark
+11 basis 1 32 64 5 0 0.4651741293532338 0.8167495854063018 False
+11 basis 2 32 64 5 0 0.4651741293532338 0.8316749585406301 False
+11 native 1 32 - 5 0 0.4651741293532338 0.8167495854063018 False
+11 native 2 32 - 5 0 0.4651741293532338 0.8167495854063018 False

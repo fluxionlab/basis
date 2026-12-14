@@ -1,0 +1,270 @@
+Mon Dec 14 08:17:52 CST 2026
+952d1a5b1a9ff2f6b3dbd904f8b639d4a24785e9
+v22.24.0
+fdbb1a366ce3d6f0c14a609d1eaed7fb3daeab03
+9eacd48aa7e25069464c663fae9ccab18d4e636d
+aa7a0a9256890d2c204b3a7a5b3a4c9bd69b9bea
+b65a4da99c9354ab9258dcc4c7803987b611aeac
+116f929ff7db6be05f254072a23500578aa8f9cd
+87d98d96376bc893fdedf6ca51e1f2ffb6294426
+Native host gate self-tests passed.
+Mon Dec 14 08:17:52 CST 2026
+Mon Dec 14 08:35:30 CST 2026
+BASIS_IOS=required bash scripts/ci.sh
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+MoonBit discovery passed=121 failed=0 unknown=0
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+S1 passed=20 failed=0 unknown=0
+S2 passed=12 failed=0 unknown=0
+S3 passed=14 failed=0 unknown=0
+S4 passed=18 failed=0 unknown=0
+S5 passed=14 failed=0 unknown=0
+K2 EditorEvent passed=20 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE EDITOR_SCROLL EDITOR_DOWN EDITOR_CANCEL EDITOR_RELEASE EDITOR_BACKGROUND EDITOR_FOREGROUND EDITOR_ACCENT EDITOR_DARK EDITOR_LIGHT EDITOR_ACTIVATE EDITOR_FONTSCALE EDITOR_REQUEST EDITOR_DECODED EDITOR_BACKSTART EDITOR_BACKPROGRESS EDITOR_BACKCANCEL EDITOR_BACKCOMMIT EDITOR_OPENDRAWER
+K2 EditorCommand passed=7 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE EDITOR_WINDOW EDITOR_TOOLBAR EDITOR_ILLUSTRATION EDITOR_NAVIGATION
+One-time code moon F=9 exits=1 W=0 failed=0 unknown=0
+KE-C7-01 handover passed=7 failed=0 unknown=0
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.253
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.253
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.253
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.253
+==> [5/7] Running isomorphic test suite on js backend...
+MoonBit discovery passed=121 failed=0 unknown=0
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+S1 passed=20 failed=0 unknown=0
+S2 passed=12 failed=0 unknown=0
+S3 passed=14 failed=0 unknown=0
+S4 passed=18 failed=0 unknown=0
+S5 passed=14 failed=0 unknown=0
+K2 EditorEvent passed=20 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE EDITOR_SCROLL EDITOR_DOWN EDITOR_CANCEL EDITOR_RELEASE EDITOR_BACKGROUND EDITOR_FOREGROUND EDITOR_ACCENT EDITOR_DARK EDITOR_LIGHT EDITOR_ACTIVATE EDITOR_FONTSCALE EDITOR_REQUEST EDITOR_DECODED EDITOR_BACKSTART EDITOR_BACKPROGRESS EDITOR_BACKCANCEL EDITOR_BACKCOMMIT EDITOR_OPENDRAWER
+K2 EditorCommand passed=7 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE EDITOR_WINDOW EDITOR_TOOLBAR EDITOR_ILLUSTRATION EDITOR_NAVIGATION
+One-time code moon F=9 exits=1 W=0 failed=0 unknown=0
+KE-C7-01 handover passed=7 failed=0 unknown=0
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.261
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.261
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.261
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.261
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+MoonBit discovery passed=121 failed=0 unknown=0
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+S1 passed=20 failed=0 unknown=0
+S2 passed=12 failed=0 unknown=0
+S3 passed=14 failed=0 unknown=0
+S4 passed=18 failed=0 unknown=0
+S5 passed=14 failed=0 unknown=0
+K2 EditorEvent passed=20 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE EDITOR_SCROLL EDITOR_DOWN EDITOR_CANCEL EDITOR_RELEASE EDITOR_BACKGROUND EDITOR_FOREGROUND EDITOR_ACCENT EDITOR_DARK EDITOR_LIGHT EDITOR_ACTIVATE EDITOR_FONTSCALE EDITOR_REQUEST EDITOR_DECODED EDITOR_BACKSTART EDITOR_BACKPROGRESS EDITOR_BACKCANCEL EDITOR_BACKCOMMIT EDITOR_OPENDRAWER
+K2 EditorCommand passed=7 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE EDITOR_WINDOW EDITOR_TOOLBAR EDITOR_ILLUSTRATION EDITOR_NAVIGATION
+One-time code moon F=9 exits=1 W=0 failed=0 unknown=0
+KE-C7-01 handover passed=7 failed=0 unknown=0
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.256
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.256
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.256
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.256
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Native host gate self-tests passed.
+JNI: 21 Java methods, 7 callbacks
+Android ownership classes=[ArticleDetail, ArticleDetail$PredictiveBack, ArticleDetail$SystemBack, Bounds, BuildConfig, Chart, Chart$Element, Chart$Page, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native, Passkey, Passkey$Receiver, Passkey$Result, Passkey$Service] reference fields=69 captures=17 violations=0
+Android ownership classes=[ArticleDetail, ArticleDetail$PredictiveBack, ArticleDetail$SystemBack, Bounds, BuildConfig, Chart, Chart$Element, Chart$Page, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native, Passkey, Passkey$Receiver, Passkey$Result, Passkey$Service] reference fields=69 captures=17 violations=0
+Android ownership classes=[ArticleDetail, ArticleDetail$PredictiveBack, ArticleDetail$SystemBack, Bounds, BuildConfig, Chart, Chart$Element, Chart$Page, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native, Passkey, Passkey$Receiver, Passkey$Result, Passkey$Service] reference fields=69 captures=17 violations=0
+JNI: 21 Java methods, 7 callbacks
+JNI: 21 Java methods, 7 callbacks
+ABI basis_canvas_hold x1
+ABI basis_canvas_input x1
+ABI basis_copied x1
+ABI basis_dispose x1
+ABI basis_editor_fixture x1
+ABI basis_editor_resize x1
+ABI basis_enqueue x1
+ABI basis_flush x1
+ABI basis_metric x1
+ABI basis_mount x1
+ABI basis_reconnect x1
+ABI basis_resize x1
+ABI basis_retire x1
+ABI basis_rich_shape x1
+ABI basis_shape x1
+ABI basis_stat x1
+ABI basis_submit x1
+ABI moonbit_init x1
+ABI exports=11 callbacks=7 failed=0 unknown=0
+K2 EditorEvent passed=20 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE EDITOR_SCROLL EDITOR_DOWN EDITOR_CANCEL EDITOR_RELEASE EDITOR_BACKGROUND EDITOR_FOREGROUND EDITOR_ACCENT EDITOR_DARK EDITOR_LIGHT EDITOR_ACTIVATE EDITOR_FONTSCALE EDITOR_REQUEST EDITOR_DECODED EDITOR_BACKSTART EDITOR_BACKPROGRESS EDITOR_BACKCANCEL EDITOR_BACKCOMMIT EDITOR_OPENDRAWER
+K2 EditorCommand passed=7 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE EDITOR_WINDOW EDITOR_TOOLBAR EDITOR_ILLUSTRATION EDITOR_NAVIGATION
+K1 A1 c11 passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 c11 passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 c11 passed=8 failed=0 unknown=0 steps=0..6,close extra=1
+K2 A4 c11 passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 c11 passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 c11 passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+Passed XCTest passed 31 of 31
+XCTest discovered [('EditorTests/testAdaptiveWindow', 'Passed'), ('EditorTests/testArticleCoalescedClear', 'Passed'), ('EditorTests/testArticleDraws', 'Passed'), ('EditorTests/testArticleFocus', 'Passed'), ('EditorTests/testArticlePictures', 'Passed'), ('EditorTests/testArticleRaces', 'Passed'), ('EditorTests/testArticleRejectedRemoval', 'Passed'), ('EditorTests/testArticleSourceRecovery', 'Passed'), ('EditorTests/testArticleStagedRelease', 'Passed'), ('EditorTests/testArticleTitle', 'Passed'), ('EditorTests/testDocumentAppearanceAndActivation', 'Passed'), ('EditorTests/testDocumentToolbar', 'Passed'), ('EditorTests/testEditWhileMoveIsUnconfirmed', 'Passed'), ('EditorTests/testHandover', 'Passed'), ('EditorTests/testHandoverBeforeWindow', 'Passed'), ('EditorTests/testHandoverInteriorSelection', 'Passed'), ('EditorTests/testInputLimit', 'Passed'), ('EditorTests/testOneTimeCode', 'Passed'), ('EditorTests/testPendingAndInFlight', 'Passed'), ('EditorTests/testPixelEdges', 'Passed'), ('EditorTests/testPublication', 'Passed'), ('EditorTests/testRegistration', 'Passed'), ('EditorTests/testRelease', 'Passed'), ('EditorTests/testReplacementBeforeResign', 'Passed'), ('EditorTests/testReplay', 'Passed'), ('EditorTests/testSystemFontScale', 'Passed'), ('EditorTests/testWindow', 'Passed'), ('EditorTests/testWindowBounds', 'Passed'), ('EditorTests/testWindowSafeArea', 'Passed'), ('PasskeyTests/testLogin', 'Passed'), ('WindowGestureTests/testInertialScroll', 'Passed')]
+Passkey paths=25 passed=86 failed=0 unknown=0
+One-time code ios F=9 exits=1 W=8 failed=0 unknown=0
+KE-C7-01 handover passed=7 failed=0 unknown=0
+K1/K2 editor platform passed=93 failed=0 unknown=0 E1=18 E2=19 E3=45 exits=10 duplicate=1
+UIKit gesture drag=1 samples=141 batches=18 reused=12 first=18 offset=820.666667
+K1 A1 ios passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 ios passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 ios passed=8 failed=0 unknown=0 steps=0..6,close extra=10
+K2 A4 ios passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 ios passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 ios passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+ABI basis_canvas_hold x1
+ABI basis_canvas_input x1
+ABI basis_copied x1
+ABI basis_dispose x1
+ABI basis_editor_resize x1
+ABI basis_enqueue x1
+ABI basis_flush x1
+ABI basis_metric x1
+ABI basis_mount x1
+ABI basis_reconnect x1
+ABI basis_resize x1
+ABI basis_retire x1
+ABI basis_rich_shape x1
+ABI basis_shape x1
+ABI basis_stat x1
+ABI basis_submit x1
+ABI moonbit_init x1
+ABI exports=10 callbacks=7 failed=0 unknown=0
+Standalone article rows=32 image=288x96 edits=1 actions=1 clean=1
+K1/K2 N1 c11 passed=43 failed=0 unknown=0 ms/record=2.302
+K1/K2 N2 c11 passed=36 failed=0 unknown=0 ms/record=2.302
+K1/K2 N3 c11 passed=60 failed=0 unknown=0 ms/record=2.302
+K1/K2 N4 c11 passed=156 failed=0 unknown=0 ms/record=2.302
+Passed XCTest passed 3 of 3
+XCTest discovered [('ArticleTests/testArticle', 'Passed'), ('NavigationTests/testNavigation', 'Passed'), ('WindowGestureTests/testArticleEdge', 'Passed')]
+Article back route=0 starts=6 removed=1
+Article back route=1 starts=7 removed=2
+Article back route=2 starts=7 removed=2
+K1/K2 N1 ios passed=28 failed=0 unknown=0 ms/record=2.445
+K1/K2 N2 ios passed=36 failed=0 unknown=0 ms/record=2.445
+K1/K2 N3 ios passed=60 failed=0 unknown=0 ms/record=2.445
+K1/K2 N4 ios passed=156 failed=0 unknown=0 ms/record=2.445
+ABI basis_canvas_hold x1
+ABI basis_canvas_input x1
+ABI basis_copied x1
+ABI basis_dispose x1
+ABI basis_editor_resize x1
+ABI basis_enqueue x1
+ABI basis_flush x1
+ABI basis_metric x1
+ABI basis_mount x1
+ABI basis_reconnect x1
+ABI basis_resize x1
+ABI basis_retire x1
+ABI basis_rich_shape x1
+ABI basis_shape x1
+ABI basis_stat x1
+ABI basis_submit x1
+ABI moonbit_init x1
+ABI exports=10 callbacks=7 failed=0 unknown=0
+Standalone windowed rows=10000 first=1,9998,1 peak=4 edits=1 clean=1
+Standalone windowed build for iOS Simulator REDACTED
+ABI basis_canvas_hold x1
+ABI basis_canvas_input x1
+ABI basis_copied x1
+ABI basis_dispose x1
+ABI basis_editor_resize x1
+ABI basis_enqueue x1
+ABI basis_flush x1
+ABI basis_metric x1
+ABI basis_mount x1
+ABI basis_reconnect x1
+ABI basis_resize x1
+ABI basis_retire x1
+ABI basis_rich_shape x1
+ABI basis_shape x1
+ABI basis_stat x1
+ABI basis_submit x1
+ABI moonbit_init x1
+ABI exports=10 callbacks=7 failed=0 unknown=0
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+S1 passed=10 failed=0 unknown=0
+S2 passed=6 failed=0 unknown=0
+S3 passed=7 failed=0 unknown=0
+S4 passed=9 failed=0 unknown=0
+S5 passed=7 failed=0 unknown=0
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+ABI basis_canvas_hold x1
+ABI basis_canvas_input x1
+ABI basis_copied x1
+ABI basis_dispose x1
+ABI basis_editor_resize x1
+ABI basis_enqueue x1
+ABI basis_flush x1
+ABI basis_metric x1
+ABI basis_mount x1
+ABI basis_reconnect x1
+ABI basis_resize x1
+ABI basis_retire x1
+ABI basis_rich_shape x1
+ABI basis_shape x1
+ABI basis_stat x1
+ABI basis_submit x1
+ABI moonbit_init x1
+ABI exports=10 callbacks=7 failed=0 unknown=0
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+S1 passed=10 failed=0 unknown=0
+S2 passed=6 failed=0 unknown=0
+S3 passed=7 failed=0 unknown=0
+S4 passed=9 failed=0 unknown=0
+S5 passed=7 failed=0 unknown=0
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+JNI: 21 Java methods, 7 callbacks
+ABI basis_canvas_hold x1
+ABI basis_canvas_input x1
+ABI basis_copied x1
+ABI basis_dispose x1
+ABI basis_editor_resize x1
+ABI basis_enqueue x1
+ABI basis_flush x1
+ABI basis_metric x1
+ABI basis_mount x1
+ABI basis_reconnect x1
+ABI basis_resize x1
+ABI basis_retire x1
+ABI basis_rich_shape x1
+ABI basis_shape x1
+ABI basis_stat x1
+ABI basis_submit x1
+ABI moonbit_init x1
+ABI exports=10 callbacks=7 failed=0 unknown=0
+Passed XCTest passed 5 of 5
+XCTest discovered [('ChartTests/testBoardJourney', 'Passed'), ('ChartTests/testChartJourney', 'Passed'), ('ChartTests/testInteraction', 'Passed'), ('ChartTests/testSharedParagraph', 'Passed'), ('WindowGestureTests/testChartGestures', 'Passed')]
+==> Verifying failure propagation in an isolated fixture...
+==> All basis CI gates passed.
+Rejected 336 warnings 0
+exit=0
