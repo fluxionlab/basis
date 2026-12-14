@@ -63,8 +63,11 @@ def article(row, platform, variant):
     if variant == "native":
         return
     stats = row["stats"]
+    # basis_stat returns signed 32-bit values. Only the two detached page
+    # scope fields (51, 52) have negative values in this final snapshot.
     require(positive(row["paragraphs"]) and type(stats) is list and len(stats) == 55
-            and all(type(n) is int for n in stats) and stats[0] == 1 and stats[15:17] == [0,0]
+            and all(type(n) is int for n in stats) and all(0 <= n < 2**31 for n in stats[:51])
+            and stats[0] == 1 and stats[15:17] == [0,0]
             and stats[22:24] == [0,0] and stats[28] == 0 and stats[33] == 0 and stats[34] >= row["rows"]
             and stats[17] - stats[29] == stats[21] and stats[43] == 1 and stats[46] == 0
             and stats[48:] == [1,1,1,-1,-1,0,0], "unexpected article counters")
@@ -73,8 +76,11 @@ def article(row, platform, variant):
     for values in row["batches"]:
         require(type(values) is list and len(values) == 3 and all(positive(n) for n in values), "bad flush sample")
         commands, size, commits = [a-b for a,b in zip(values, previous)]
+        # editor_decode bounds each frame to 2 * EDITOR_ROWS + 6 commands.
+        # The largest command is a value with EDITOR_UNITS UTF-16 units.
         require((commits == 0 and size == commands == 0) or
-                (commits == 1 and commands > 0 and size >= 32 and size % 8 == 0), "invalid flush delta")
+                (commits == 1 and 1 <= commands <= 2*64 + 6 and size % 8 == 0
+                 and 32 + 8*commands <= size <= 32 + (40 + 2*256)*commands), "invalid flush delta")
         previous = values
     require(previous == stats[8:11], "flush totals disagree")
 
