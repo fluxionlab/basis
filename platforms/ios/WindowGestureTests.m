@@ -156,11 +156,32 @@
                 @"BENCH_START":@(NSProcessInfo.processInfo.systemUptime).stringValue};
             [app launch];
             for (int round = 1; round <= (index == 11 ? 10 : 1); round++) {
+#if BASIS_ARTICLE
+                XCUIElement *field = app.textFields[@"benchReady"];
+                XCTAssertTrue([field waitForExistenceWithTimeout:10]);
+                XCTAssertEqualObjects(field.value, @"行3·5");
+                [field tap];
+                [field typeText:@"7"];
+                XCUIElement *open = app.buttons[@"benchOpen"];
+                XCTAssertTrue([open waitForExistenceWithTimeout:5]);
+                [open tap];
+                XCUIElement *back = app.buttons[@"返回列表"];
+                XCTAssertTrue([back waitForExistenceWithTimeout:5]);
+                XCTAssertTrue(app.staticTexts[@"行3·57"].exists);
+                XCUICoordinate *edge = [app coordinateWithNormalizedOffset:CGVectorMake(.005, .3)];
+                for (NSNumber *x in @[@.50, @.85]) {
+                    XCTAssertTrue(back.isHittable);
+                    [edge pressForDuration:.05 thenDragToCoordinate:
+                        [app coordinateWithNormalizedOffset:CGVectorMake(x.doubleValue, .3)]
+                        withVelocity:450 thenHoldForDuration:.12];
+                }
+#else
                 XCUIElement *button = app.buttons[@"benchReady"];
                 XCTAssertTrue([button waitForExistenceWithTimeout:10]);
                 XCTAssertTrue(button.isHittable);
                 XCTAssertEqualObjects(button.label, @"Increment");
                 [button tap];
+#endif
                 XCUIElement *report = app.buttons[@"benchReport"];
                 XCTAssertTrue([report waitForExistenceWithTimeout:10]);
                 NSString *value = report.value;

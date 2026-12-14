@@ -79,23 +79,23 @@ static NSNumber *resident(void) {
 }
 @end
 
-@interface ButtonBenchmark : UIViewController
-@end
-
-@implementation ButtonBenchmark {
-    TimedCounter *_basis;
-    UIKitCounter *_native;
-    __weak UIViewController *_old;
-    __weak UIView *_oldLabel;
-    __weak UIView *_oldButton;
+// Every scene uses the same launch clock, active display intervals and
+// post-detach heap observation. The child owns all scene-specific state.
+@interface BenchmarkPage : UIViewController {
+@protected
     CADisplayLink *_link;
     UIButton *_report;
     NSMutableDictionary *_record;
     NSMutableArray *_intervals;
     double _launch, _mount, _ready, _previous, _budget;
-    NSUInteger _initialDraws, _round;
+    NSUInteger _round;
 }
-
+- (UIViewController *)makePage:(BOOL)basis;
+- (NSUInteger)retainedViews;
+@end
+@implementation BenchmarkPage
+- (UIViewController *)makePage:(BOOL)basis { abort(); }
+- (NSUInteger)retainedViews { abort(); }
 - (void)viewDidAppear:(BOOL)animated {
     [super viewDidAppear:animated];
     if (!_round) [self mount];
@@ -111,9 +111,7 @@ static NSNumber *resident(void) {
     _launch = [process.environment[@"BENCH_START"] doubleValue];
     _mount = uptime();
     BOOL basis = [process.environment[@"BENCH_VARIANT"] isEqual:@"basis"];
-    if (basis) _basis = [TimedCounter new];
-    else _native = [UIKitCounter new];
-    UIViewController *page = _basis ?: (UIViewController *)_native;
+    UIViewController *page = [self makePage:basis];
     [self addChildViewController:page];
     page.view.frame = self.view.bounds;
     [self.view addSubview:page.view];
@@ -122,13 +120,74 @@ static NSNumber *resident(void) {
     [_link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
 }
 
-- (void)sample:(CADisplayLink *)link {
-    double now = uptime();
-    double input = _basis ? _basis.input : _native.input;
+- (void)observe:(CADisplayLink *)link active:(BOOL)input {
     if (_previous && (!_ready || input))
         [_intervals addObject:@[micros(link.timestamp - _previous), micros(_budget)]];
     _previous = link.timestamp;
     _budget = link.targetTimestamp - link.timestamp;
+}
+
+- (void)beginRecord:(NSString *)text basis:(BOOL)basis {
+    UIScreen *screen = self.view.window.windowScene.screen;
+    _record = [@{
+        @"variant": basis ? @"basis" : @"native", @"platform": @"ios",
+        @"system": UIDevice.currentDevice.systemVersion, @"hz": @(screen.maximumFramesPerSecond),
+        @"kind": TARGET_OS_SIMULATOR ? @"simulator" : @"device", @"mode": @"Release",
+        @"size": @[@(self.view.bounds.size.width), @(self.view.bounds.size.height), @(screen.scale)],
+        @"start": text, @"mount_us": micros(_ready - _mount), @"round": @(_round),
+        @"frames": _intervals
+    } mutableCopy];
+    if (_round == 1) {
+        _record[@"cold_us"] = micros(benchmarkMain - _launch);
+        _record[@"ready_us"] = micros(_ready - _launch);
+    }
+}
+
+- (void)finishSample {
+    malloc_statistics_t heap;
+    malloc_zone_statistics(NULL, &heap);
+    struct rusage usage;
+    if (getrusage(RUSAGE_SELF, &usage)) abort();
+    _record[@"peak_rss"] = @(usage.ru_maxrss);
+    _record[@"heap"] = @(heap.size_in_use);
+    _record[@"refs"] = @(self.retainedViews);
+    NSData *json = [NSJSONSerialization dataWithJSONObject:_record options:0 error:nil];
+    _record = nil;
+    _intervals = nil;
+    _report = [UIButton buttonWithType:UIButtonTypeSystem];
+    _report.frame = CGRectInset(self.view.bounds, 40, 100);
+    _report.accessibilityIdentifier = @"benchReport";
+    _report.accessibilityValue = [[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding];
+    [_report setTitle:@"Repeat" forState:UIControlStateNormal];
+    [_report addTarget:self action:@selector(mount) forControlEvents:UIControlEventTouchUpInside];
+    [self.view addSubview:_report];
+}
+@end
+
+@interface ButtonBenchmark : BenchmarkPage
+@end
+@implementation ButtonBenchmark {
+    TimedCounter *_basis;
+    UIKitCounter *_native;
+    __weak UIViewController *_old;
+    __weak UIView *_oldLabel;
+    __weak UIView *_oldButton;
+    NSUInteger _initialDraws;
+}
+
+- (NSUInteger)retainedViews {
+    return (_old != nil) + (_oldButton != nil) + (_oldLabel != nil);
+}
+
+- (UIViewController *)makePage:(BOOL)basis {
+    if (basis) return (_basis = [TimedCounter new]);
+    return (_native = [UIKitCounter new]);
+}
+
+- (void)sample:(CADisplayLink *)link {
+    double now = uptime();
+    double input = _basis ? _basis.input : _native.input;
+    [self observe:link active:input != 0];
     UIButton *button = _basis ? _basis.button : _native.button;
     NSString *text = _basis ? _basis.label.paragraph.text : _native.label.text;
     NSUInteger draws = _basis ? _basis.label.draws : _native.label.draws;
@@ -137,19 +196,7 @@ static NSNumber *resident(void) {
         _ready = now;
         _initialDraws = draws;
         button.accessibilityIdentifier = @"benchReady";
-        UIScreen *screen = self.view.window.windowScene.screen;
-        _record = [@{
-            @"variant": _basis ? @"basis" : @"native", @"platform": @"ios",
-            @"system": UIDevice.currentDevice.systemVersion, @"hz": @(screen.maximumFramesPerSecond),
-            @"kind": TARGET_OS_SIMULATOR ? @"simulator" : @"device", @"mode": @"Release",
-            @"size": @[@(self.view.bounds.size.width), @(self.view.bounds.size.height), @(screen.scale)],
-            @"start": text, @"mount_us": micros(_ready - _mount), @"round": @(_round),
-            @"frames": _intervals
-        } mutableCopy];
-        if (_round == 1) {
-            _record[@"cold_us"] = micros(benchmarkMain - _launch);
-            _record[@"ready_us"] = micros(_ready - _launch);
-        }
+        [self beginRecord:text basis:_basis != nil];
         return;
     }
     if (!input || draws <= _initialDraws || [text isEqual:@"0"]) return;
@@ -190,23 +237,4 @@ static NSNumber *resident(void) {
     });
 }
 
-- (void)finishSample {
-    malloc_statistics_t heap;
-    malloc_zone_statistics(NULL, &heap);
-    struct rusage usage;
-    if (getrusage(RUSAGE_SELF, &usage)) abort();
-    _record[@"peak_rss"] = @(usage.ru_maxrss);
-    _record[@"heap"] = @(heap.size_in_use);
-    _record[@"refs"] = @((_old != nil) + (_oldButton != nil) + (_oldLabel != nil));
-    NSData *json = [NSJSONSerialization dataWithJSONObject:_record options:0 error:nil];
-    _record = nil;
-    _intervals = nil;
-    _report = [UIButton buttonWithType:UIButtonTypeSystem];
-    _report.frame = CGRectInset(self.view.bounds, 40, 100);
-    _report.accessibilityIdentifier = @"benchReport";
-    _report.accessibilityValue = [[NSString alloc] initWithData:json encoding:NSUTF8StringEncoding];
-    [_report setTitle:@"Repeat" forState:UIControlStateNormal];
-    [_report addTarget:self action:@selector(mount) forControlEvents:UIControlEventTouchUpInside];
-    [self.view addSubview:_report];
-}
 @end

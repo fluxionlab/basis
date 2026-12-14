@@ -1,4 +1,4 @@
-"""Build both variants into the same separate debug APK, drive real Views via adb."""
+"""Drive both variants through real Views in a dedicated debug APK."""
 import json
 import os
 from pathlib import Path
@@ -17,7 +17,9 @@ adb = sdk / "platform-tools/adb"
 hosts = Path("_build/hosts").resolve()
 os.environ.update(GRADLE_USER_HOME=str(hosts / "gradle"), TMPDIR=str(hosts / "tmp"))
 package = "lab.fluxion.basis.benchmark"
-activity = package + "/lab.fluxion.basis.ButtonBenchmark"
+scene = sys.argv[2]
+driver = {"counter": "ButtonBenchmark", "article": "ArticleBenchmark"}[scene]
+activity = package + "/lab.fluxion.basis." + driver
 if execute(adb, "get-state") != "device":
     sys.exit("Select one authorized target")
 emulated = any(execute(adb, "shell", "getprop", key) == "1"
@@ -25,11 +27,11 @@ emulated = any(execute(adb, "shell", "getprop", key) == "1"
 kind = "simulator" if emulated else "device"
 if kind != sys.argv[1]:
     sys.exit("Target does not match requested device class")
-execute("bash", "scripts/build-android.sh", "counter")
+execute("bash", "scripts/build-android.sh", scene)
 execute("gradle", "-p", "platforms/android", "--project-cache-dir", hosts / "project-cache",
-        "--no-daemon", "--console=plain", "-Psample=counter", "-Pbenchmark=true",
+        "--no-daemon", "--console=plain", f"-Psample={scene}", "-Pbenchmark=true",
         "--no-build-cache", "--rerun-tasks", ":app:clean", ":app:assembleDebug")
-execute(adb, "install", "-r", hosts / "counter/android/outputs/apk/debug/app-debug.apk")
+execute(adb, "install", "-r", hosts / scene / "android/outputs/apk/debug/app-debug.apk")
 
 
 def run(index, variant):
@@ -41,7 +43,10 @@ def run(index, variant):
     try:
         cursor = 0
         for number in range(1, cycles+1):
-            tapped = False
+            prompts = ["READY"]
+            if scene == "article":
+                prompts += ["OPEN", "CANCEL", "COMMIT"]
+            prefix = ""
             deadline = time.monotonic() + 20
             while time.monotonic() < deadline:
                 lines = execute(adb, "logcat", "-d", "-v", "raw", "-s", tag+":I").splitlines()
@@ -51,17 +56,32 @@ def run(index, variant):
                     continue
                 event = events[cursor]
                 cursor += 1
-                if not tapped:
+                if prompts:
                     name, seq, x, y = event.split()
-                    if name != "READY" or int(seq) != number:
+                    if name != prompts.pop(0) or int(seq) != number:
                         sys.exit("Unexpected device action")
-                    execute(adb, "shell", "input", "tap", str(int(x)), str(int(y)))
-                    tapped = True
+                    if name in ("READY", "OPEN"):
+                        execute(adb, "shell", "input", "tap", str(int(x)), str(int(y)))
+                        if scene == "article" and name == "READY":
+                            execute(adb, "shell", "input", "keyevent", "KEYCODE_MOVE_END", "KEYCODE_7")
+                    else:
+                        # Reported point is the screen center. Start just inside the local left edge.
+                        start = max(1, int(int(x) * .01))
+                        end = int(x) if name == "CANCEL" else int(int(x) * 1.7)
+                        height = str(int(int(y) * .6))
+                        execute(adb, "shell", "input", "swipe", str(start), height,
+                                str(end), height, "650" if name == "CANCEL" else "900")
+                elif event.startswith("PART "):
+                    _, offset, fragment = event.split(" ", 2)
+                    if int(offset) != len(prefix) or len(fragment) != 1000:
+                        sys.exit("Missing device sample fragment")
+                    prefix += fragment
                 elif event.startswith("SAMPLE "):
-                    data = json.loads(event[7:])
+                    payload = prefix + event[7:]
+                    data = json.loads(payload)
                     if data["variant"] != variant or data["round"] != number:
                         sys.exit("Unexpected device sample")
-                    print("BENCH", index, event[7:], flush=True)
+                    print("BENCH", index, payload, flush=True)
                     break
                 else:
                     sys.exit("Unexpected device output")

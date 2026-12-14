@@ -1,6 +1,9 @@
 #import "Counter.h"
 #if BASIS_BENCHMARK
 #import "ButtonBenchmark.h"
+#if BASIS_ARTICLE
+#import "ArticleBenchmark.h"
+#endif
 #endif
 
 #if BASIS_EDITOR_REPLAY
@@ -33,7 +36,11 @@ static NSMutableDictionary<NSString *, CounterController *> *parked;
       options:(UISceneConnectionOptions *)options {
     self.window = [[UIWindow alloc] initWithWindowScene:(UIWindowScene *)scene];
 #if BASIS_BENCHMARK
+#if BASIS_ARTICLE
+    self.window.rootViewController = [ArticleBenchmark new];
+#else
     self.window.rootViewController = [ButtonBenchmark new];
+#endif
     [self.window makeKeyAndVisible];
     return;
 #endif

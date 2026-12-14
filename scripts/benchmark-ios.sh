@@ -7,8 +7,14 @@ out="$PWD/_build/hosts"
 mkdir -p "$out/tmp"
 export TMPDIR="$out/tmp"
 bash scripts/ensure-deps.sh
-bash scripts/build-button-root.sh counter
-bash scripts/test-ios.sh "$out/counter/button_native.c" 1
+sample=${1:-counter}
+case "$sample" in
+    counter) root=1 ;;
+    article) root=article ;;
+    *) exit 1 ;;
+esac
+bash scripts/build-button-root.sh "$sample"
+bash scripts/test-ios.sh "$out/$sample/button_native.c" "$root"
 args=(-project platforms/ios/Basis.xcodeproj -scheme Basis -configuration Release
     -derivedDataPath "$out/BenchDerived" GCC_PREPROCESSOR_DEFINITIONS=BASIS_BENCHMARK=1
     -only-testing:BasisUITests/BenchmarkTests/testButton -parallel-testing-enabled NO -quiet)
@@ -24,12 +30,8 @@ if len(phones)!=1: sys.exit("Boot exactly one iPhone")
 print(phones[0]["udid"])')"
     xcodebuild "${args[@]}" -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
 fi
-xcodebuild "${args[@]}" -destination "$dest" ONLY_ACTIVE_ARCH=YES -resultBundlePath "$result" test
-xcrun xcresulttool get test-results summary --path "$result" | python3 -c '
-import json,sys
-r=json.load(sys.stdin)
-if (r["result"]!="Passed" or r["passedTests"]!=1 or r["totalTestCount"]!=1
-    or r["runtimeWarnings"]): sys.exit("Invalid UI test result")'
+status=0
+xcodebuild "${args[@]}" -destination "$dest" ONLY_ACTIVE_ARCH=YES -resultBundlePath "$result" test || status=$?
 xcrun xcresulttool get log --type action --path "$result" | python3 -c '
 import json,sys
 def visit(node):
@@ -42,3 +44,10 @@ def visit(node):
     elif isinstance(node,list):
         for child in node: visit(child)
 visit(json.load(sys.stdin))'
+# Keep all preceding samples if an action or the suite failed.
+if (( status )); then exit "$status"; fi
+xcrun xcresulttool get test-results summary --path "$result" | python3 -c '
+import json,sys
+r=json.load(sys.stdin)
+if (r["result"]!="Passed" or r["passedTests"]!=1 or r["totalTestCount"]!=1
+    or r["runtimeWarnings"]): sys.exit("Invalid UI test result")'
