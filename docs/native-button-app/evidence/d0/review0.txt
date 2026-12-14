@@ -1,0 +1,80 @@
+Finished. moon: ran 48 tasks, now up to date
+Artifacts:
+  review/probes/app_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/review0.AAzYS5/bridge/_build/native/release/build/review/probes/app_native/app_native.a
+                 U _check_candidate
+                 U _check_measure
+                 U _check_retire
+0000000000003074 T _moonbit_init
+0000000000000000 T _review_bridge
+1000 cycles OK. 1000 rejected lengths, 1000 accepted input events, 2000 measure callbacks, 1000 pre-apply rejections, 1000 accepted retries, 2000 retirements.
+--- iOS cross-link, no simulator launch ---
+arm64-apple-ios16.0-simulator with /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk
+  "_moonbit_runtime_init", referenced from:
+/Users/draco/.moon/lib/runtime/env.c:72:10: fatal error: 'sys/random.h' file not found
+   72 | #include <sys/random.h>
+/Users/draco/Work/fluxionlab/basis/main/_build/review0.AAzYS5/bridge/_build/iphonesimulator/host: Mach-O 64-bit executable arm64
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform 7
+    minos 16.0
+      sdk 27.2
+   ntools 1
+arm64-apple-ios16.0 with /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS27.2.sdk
+  "_moonbit_runtime_init", referenced from:
+/Users/draco/.moon/lib/runtime/env.c:72:10: fatal error: 'sys/random.h' file not found
+   72 | #include <sys/random.h>
+/Users/draco/Work/fluxionlab/basis/main/_build/review0.AAzYS5/bridge/_build/iphoneos/host: Mach-O 64-bit executable arm64
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform 2
+    minos 16.0
+      sdk 27.2
+   ntools 1
+1000 cycles OK. 1000 rejected lengths, 1000 accepted input events, 2000 measure callbacks, 1000 pre-apply rejections, 1000 accepted retries, 2000 retirements.
+1000 cycles OK. 1000 rejected lengths, 1000 accepted input events, 2000 measure callbacks, 1000 pre-apply rejections, 1000 accepted retries, 2000 retirements.
+1000 cycles OK. 1000 rejected lengths, 1000 accepted input events, 2000 measure callbacks, 1000 pre-apply rejections, 1000 accepted retries, 2000 retirements.
+1000 cycles OK. 1000 rejected lengths, 1000 accepted input events, 2000 measure callbacks, 1000 pre-apply rejections, 1000 accepted retries, 2000 retirements.
+1000 cycles OK. 1000 rejected lengths, 1000 accepted input events, 2000 measure callbacks, 1000 pre-apply rejections, 1000 accepted retries, 2000 retirements.
+[8.015291, 7.558666, 7.7875, 7.662791, 7.643958] 7.662791
+Finished. moon: ran 48 tasks, now up to date
+Artifacts:
+  review/probes/app_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/review0.AAzYS5/unchanged/_build/native/release/build/review/probes/app_native/app_native.a
+                 U _check_candidate
+                 U _check_measure
+                 U _check_retire
+0000000000003074 T _moonbit_init
+0000000000000000 T _review_bridge
+Assertion failed: (le(data+12, 4) == count && length == (int32_t)(16 + 152 * count)), function check_candidate, file witness.c, line 40.
+unchanged/run.sh: line 9: 44410 Abort trap: 6           _build/check
+exit=134
+Finished. moon: ran 48 tasks, now up to date
+Artifacts:
+  review/probes/app_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/review0.AAzYS5/retained/_build/native/release/build/review/probes/app_native/app_native.a
+                 U _check_candidate
+                 U _check_measure
+                 U _check_retire
+000000000000306c T _moonbit_init
+0000000000000000 T _review_bridge
+Assertion failed: (calls == measures && measures >= 2), function main, file witness.c, line 77.
+retained/run.sh: line 9: 44510 Abort trap: 6           _build/check
+exit=134
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+Finished. moon: no work to do
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 1 task, now up to date
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+Finished. moon: ran 1 task, now up to date
+Finished. moon: no work to do
+Finished. moon: no work to do
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+Total tests: 6, passed: 6, failed: 0.
+==> [5/7] Running isomorphic test suite on js backend...
+Total tests: 6, passed: 6, failed: 0.
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+Total tests: 6, passed: 6, failed: 0.
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Native host gate self-tests passed.
+No native packages or host sources found.
+==> All basis CI gates passed.
+exit=0

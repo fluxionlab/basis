@@ -1,0 +1,16 @@
+Sun Dec 13 20:45:25 CST 2026
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Booting device...
+[2026-12-13 12:45:27 +0000] Status=0, isTerminal=NO, Elapsed=00:00.
+	Booting
+
+[2026-12-13 12:45:28 +0000] Status=2, isTerminal=NO, Elapsed=00:00.
+	Waiting on Data Migration
+		Reason:(null)
+		Migration Elapsed:00:00 seconds
+
+[2026-12-13 12:45:28 +0000] Status=4294967295, isTerminal=YES, Elapsed=00:01.
+	Finished
+
+simulator rebooted
+Sun Dec 13 20:45:28 CST 2026

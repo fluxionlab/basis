@@ -1,0 +1,15 @@
+Final S1 witness with 8348d2f pre-fix button_native.a, in _build/tmp/readme-check.
+bash scripts/build-button-root.sh counter
+Finished. moon: ran 50 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/tmp/readme-check/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+clang -std=c11 -Wall -Wextra -Werror -Wswitch-enum -DBASIS_ROOT=1 -I$HOME/.moon/include -Isrc/button_native -Iplatforms/shared -I_build/hosts platforms/shared/{basis,roundtrip}.c _build/tmp/readme-check/_build/hosts/counter/button_native.a -lm -o _build/tmp/pre
+Assertion failed: (basis_press(&w.host)), function recover, file roundtrip.c, line 207.
+exit=134
+bash scripts/build-button-root.sh pairs
+Finished. moon: ran 50 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/tmp/readme-check/_build/hosts/pairs/tmp/build.6k3knX/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+clang -std=c11 -Wall -Wextra -Werror -Wswitch-enum -DBASIS_ROOT=2 -I$HOME/.moon/include -Isrc/button_native -Iplatforms/shared -I_build/hosts platforms/shared/{basis,roundtrip}.c _build/tmp/readme-check/_build/hosts/pairs/button_native.a -lm -o _build/tmp/pre
+Assertion failed: (basis_press(&w.host)), function recover, file roundtrip.c, line 207.
+exit=134

@@ -1,0 +1,29 @@
+///|
+test "replacement attachment routing probe" {
+  let mismatches = Ref(0)
+  for second in [false, true] {
+    let events : Array[Event] = [Cancel, Rebind, Hide, RemoveButton, RemoveLabel]
+    for i, action in events {
+      let old = fixture(second~)
+      assert_true(old.tick() && old.send(action) && old.tick())
+      let h = old.reconnect(18, 320, 480, 2).unwrap()
+      let sent = Ref(false)
+      assert_true(h.app.flush(h, bytes => h.apply(bytes, after_view=() => {
+        if !sent.val {
+          sent.val = true
+          let current = if i < 2 { h.app.enqueue(Event::Press.encode(18, 2, button_tag=if i == 0 {3} else {7})) } else {false}
+          let stale = if i == 4 { h.send(Tint) } else if i > 0 {
+            h.app.enqueue(Event::Press.encode(18, h.app.stat(1)+1, button_tag=3))
+          } else {false}
+          println("memory second=\{second} case=\{i} current=\{current} stale=\{stale}")
+          if (i < 2 && !current) || stale { mismatches.val += 1 }
+        }
+        true
+      })))
+      assert_true(sent.val && h.tick())
+      if i < 4 { println("label=\{h.views[2].text.unwrap()}") }
+      assert_true(old.is_drained() && h.close() && h.is_drained())
+    }
+  }
+  assert_eq(mismatches.val, 0)
+}

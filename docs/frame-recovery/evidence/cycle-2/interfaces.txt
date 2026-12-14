@@ -1,0 +1,56 @@
+bash scripts/update-mbti.sh
+Finished. moon: ran 4 tasks, now up to date
+Finished. moon: no work to do
+exit=0
+diff --git a/src/app/pkg.generated.mbti b/src/app/pkg.generated.mbti
+index 713a184..b5b9d35 100644
+--- a/src/app/pkg.generated.mbti
++++ b/src/app/pkg.generated.mbti
+@@ -23,8 +23,10 @@ pub struct App {
+   // private fields
+ }
+ pub fn App::dispose(Self, &@text.TextMeasurer) -> Bool
+-pub fn App::enqueue(Self, Bytes) -> Bool
++pub fn App::enqueue(Self, Bytes, from_submit? : Bool) -> Bool
+ pub fn App::flush(Self, &@text.TextMeasurer, (Bytes) -> Bool) -> Bool
++pub fn App::reconnect(Self, &@text.TextMeasurer, Int32, Double, Double, Double) -> Bool
++pub fn App::resize(Self, Double, Double, Double) -> Bool
+ pub fn App::stat(Self, Int32) -> Int32
+
+ pub struct Column {
+@@ -46,6 +48,8 @@ pub struct Memory {
+ }
+ pub fn Memory::close(Self) -> Bool
+ pub fn Memory::new(App, (String, Double) -> (Double, Double, Double)) -> Self
++pub fn Memory::reconnect(Self, Int32, Double, Double, Double) -> Self?
++pub fn Memory::resize(Self, Double, Double, Double) -> Bool
+ pub fn Memory::send(Self, Event) -> Bool
+ pub fn Memory::tick(Self) -> Bool
+ pub fn Memory::view(Self, Int32) -> MemoryView?
+diff --git a/src/button_native/pkg.generated.mbti b/src/button_native/pkg.generated.mbti
+index bdbea39..041516e 100644
+--- a/src/button_native/pkg.generated.mbti
++++ b/src/button_native/pkg.generated.mbti
+@@ -2,15 +2,19 @@
+ package "fluxionlab/basis/button_native"
+
+ // Values
+-pub fn dispose() -> Int32
++pub fn dispose(Int32) -> Int32
+
+-pub fn enqueue(Bytes, Int32) -> Int32
++pub fn enqueue(Int32, Bytes, Int32, Int32) -> Int32
+
+-pub fn flush() -> Int32
++pub fn flush(Int32) -> Int32
+
+ pub fn mount(Int32, Double, Double, Double) -> Int32
+
+-pub fn stat(Int32) -> Int32
++pub fn reconnect(Int32, Int32, Double, Double, Double) -> Int32
++
++pub fn resize(Int32, Double, Double, Double) -> Int32
++
++pub fn stat(Int32, Int32) -> Int32
+
+ // Errors

@@ -1,0 +1,4 @@
+JNI picture: [1.0, 0.0, 0.0, 48.0, 80.0, 88.0]
+Exception in thread "main" java.lang.AssertionError
+	at lab.fluxion.basis.RecoveryProbe.replay(RecoveryProbe.java:56)
+	at lab.fluxion.basis.RecoveryProbe.main(RecoveryProbe.java:80)

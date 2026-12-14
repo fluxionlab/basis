@@ -1,0 +1,13 @@
+no graph callback: before / after first commit rejected
+late=0 cut=0 acquired=1 dropped=1 measured=1 retired=1 freed=1
+late=0 cut=1 acquired=1 dropped=1 measured=1 retired=1 freed=1
+late=0 cut=2 acquired=2 dropped=2 measured=2 retired=2 freed=2
+late=0 cut=3 acquired=2 dropped=2 measured=2 retired=2 freed=2
+late=0 cut=4 acquired=2 dropped=2 measured=2 retired=2 freed=2
+late=0 cut=5 acquired=2 dropped=2 measured=2 retired=2 freed=2
+late=1 cut=0 acquired=1 dropped=1 measured=1 retired=1 freed=1
+late=1 cut=1 acquired=1 dropped=1 measured=1 retired=1 freed=1
+late=1 cut=2 acquired=2 dropped=2 measured=2 retired=2 freed=2
+late=1 cut=3 acquired=2 dropped=2 measured=2 retired=2 freed=2
+late=1 cut=4 acquired=2 dropped=2 measured=2 retired=2 freed=2
+late=1 cut=5 acquired=2 dropped=2 measured=2 retired=2 freed=2

@@ -1,0 +1,51 @@
+target=native
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe mix_wbtest.mbt:0-1
+mode=0 early=true tag=1->1 request=true before=true after=false pending=0 wanted=6 shown=6 height=88
+mode=0 early=false tag=1->1 request=true before=false after=true pending=0 wanted=6 shown=6 height=88
+mode=1 early=true tag=1->20 request=false before=false after=false pending=0 wanted=0 shown=0 height=0
+mode=1 early=false tag=1->20 request=false before=false after=false pending=0 wanted=0 shown=0 height=0
+mode=2 early=true tag=1->21 request=false before=false after=false pending=0 wanted=0 shown=0 height=0
+mode=2 early=false tag=1->21 request=false before=false after=false pending=0 wanted=0 shown=0 height=0
+mode=3 early=true tag=1->19 request=false before=false after=false pending=0 wanted=0 shown=0 height=0
+mode=3 early=false tag=1->19 request=false before=false after=false pending=0 wanted=0 shown=0 height=0
+mode=4 early=true tag=1->20 request=false before=false after=false pending=0 wanted=0 shown=0 height=0
+mode=4 early=false tag=1->20 request=false before=false after=false pending=0 wanted=0 shown=0 height=0
+mode=5 early=true tag=1->19 request=false before=false after=false pending=0 wanted=0 shown=0 height=0
+mode=5 early=false tag=1->19 request=false before=false after=false pending=0 wanted=0 shown=0 height=0
+total=176 valid-rollbacks=16 wrong-image=0 stuck-pending=0 old-placeholder-only=0
+[fluxionlab/basis] test app/mix_wbtest.mbt:2 ("A6 rejected removal and a request from the old control") ok
+Total tests: 1, passed: 1, failed: 0.
+target=js
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js mix_wbtest.mbt:0-1
+mode=0 early=true tag=1->1 request=true before=true after=false pending=0 wanted=6 shown=6 height=88
+mode=0 early=false tag=1->1 request=true before=false after=true pending=0 wanted=6 shown=6 height=88
+mode=1 early=true tag=1->20 request=false before=false after=false pending=0 wanted=0 shown=0 height=0
+mode=1 early=false tag=1->20 request=false before=false after=false pending=0 wanted=0 shown=0 height=0
+mode=2 early=true tag=1->21 request=false before=false after=false pending=0 wanted=0 shown=0 height=0
+mode=2 early=false tag=1->21 request=false before=false after=false pending=0 wanted=0 shown=0 height=0
+mode=3 early=true tag=1->19 request=false before=false after=false pending=0 wanted=0 shown=0 height=0
+mode=3 early=false tag=1->19 request=false before=false after=false pending=0 wanted=0 shown=0 height=0
+mode=4 early=true tag=1->20 request=false before=false after=false pending=0 wanted=0 shown=0 height=0
+mode=4 early=false tag=1->20 request=false before=false after=false pending=0 wanted=0 shown=0 height=0
+mode=5 early=true tag=1->19 request=false before=false after=false pending=0 wanted=0 shown=0 height=0
+mode=5 early=false tag=1->19 request=false before=false after=false pending=0 wanted=0 shown=0 height=0
+total=176 valid-rollbacks=16 wrong-image=0 stuck-pending=0 old-placeholder-only=0
+[fluxionlab/basis] test app/mix_wbtest.mbt:2 ("A6 rejected removal and a request from the old control") ok
+Total tests: 1, passed: 1, failed: 0.
+target=wasm-gc
+moonrun '--test-args=mix_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+mode=0 early=true tag=1->1 request=true before=true after=false pending=0 wanted=6 shown=6 height=88
+mode=0 early=false tag=1->1 request=true before=false after=true pending=0 wanted=6 shown=6 height=88
+mode=1 early=true tag=1->20 request=false before=false after=false pending=0 wanted=0 shown=0 height=0
+mode=1 early=false tag=1->20 request=false before=false after=false pending=0 wanted=0 shown=0 height=0
+mode=2 early=true tag=1->21 request=false before=false after=false pending=0 wanted=0 shown=0 height=0
+mode=2 early=false tag=1->21 request=false before=false after=false pending=0 wanted=0 shown=0 height=0
+mode=3 early=true tag=1->19 request=false before=false after=false pending=0 wanted=0 shown=0 height=0
+mode=3 early=false tag=1->19 request=false before=false after=false pending=0 wanted=0 shown=0 height=0
+mode=4 early=true tag=1->20 request=false before=false after=false pending=0 wanted=0 shown=0 height=0
+mode=4 early=false tag=1->20 request=false before=false after=false pending=0 wanted=0 shown=0 height=0
+mode=5 early=true tag=1->19 request=false before=false after=false pending=0 wanted=0 shown=0 height=0
+mode=5 early=false tag=1->19 request=false before=false after=false pending=0 wanted=0 shown=0 height=0
+total=176 valid-rollbacks=16 wrong-image=0 stuck-pending=0 old-placeholder-only=0
+[fluxionlab/basis] test app/mix_wbtest.mbt:2 ("A6 rejected removal and a request from the old control") ok
+Total tests: 1, passed: 1, failed: 0.

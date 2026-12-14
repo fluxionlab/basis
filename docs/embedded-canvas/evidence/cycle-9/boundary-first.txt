@@ -1,0 +1,2 @@
+skip-caption-retry exit=2
+[fluxionlab/basis] test app/canvas_wbtest.mbt:683 ("CanvasE4 rejection, replacement and closure without another frame") failed: src/app/canvas_wbtest.mbt:713:7-713:60@fluxionlab/basis FAILED: `false` is not true

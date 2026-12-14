@@ -1,0 +1,104 @@
+bash docs/device-acceptance/reference/linux.sh
+delta fdbb1a366ce3d6f0c14a609d1eaed7fb3daeab03
+layout aa7a0a9256890d2c204b3a7a5b3a4c9bd69b9bea
+locus 116f929ff7db6be05f254072a23500578aa8f9cd
+22d66f52425157a8347ae1e9d77fc163b930cc5a
+v22.24.0
+Debian clang version 14.0.6
+Target: aarch64-unknown-linux-gnu
+Thread model: posix
+InstalledDir: /local/home/usr/lib/llvm-14/bin
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+[fluxionlab/basis] test README.mbt.md:21 ("readme: workspace baseline") ok
+[fluxionlab/basis] test README.mbt.md:34 ("readme: press and close three business roots") ok
+MoonBit discovery passed=121 failed=0 unknown=0
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+S1 passed=20 failed=0 unknown=0
+S2 passed=12 failed=0 unknown=0
+S3 passed=14 failed=0 unknown=0
+S4 passed=18 failed=0 unknown=0
+S5 passed=14 failed=0 unknown=0
+FR02 passed=352 failed=0 unknown=0
+FR03 passed=8 failed=0 unknown=0
+CanvasE4 K1 moon frames=22 pools=2 recovery=1 closeWithCapture=3 callbacks=13 pixels=3194880 passed=57 failed=0 unknown=0 ms/record=0.009281
+==> [5/7] Running isomorphic test suite on js backend...
+[fluxionlab/basis] test README.mbt.md:21 ("readme: workspace baseline") ok
+[fluxionlab/basis] test README.mbt.md:34 ("readme: press and close three business roots") ok
+MoonBit discovery passed=121 failed=0 unknown=0
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+S1 passed=20 failed=0 unknown=0
+S2 passed=12 failed=0 unknown=0
+S3 passed=14 failed=0 unknown=0
+S4 passed=18 failed=0 unknown=0
+S5 passed=14 failed=0 unknown=0
+FR02 passed=352 failed=0 unknown=0
+FR03 passed=8 failed=0 unknown=0
+CanvasE4 K1 moon frames=22 pools=2 recovery=1 closeWithCapture=3 callbacks=13 pixels=3194880 passed=57 failed=0 unknown=0 ms/record=0.008977
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+[fluxionlab/basis] test README.mbt.md:21 ("readme: workspace baseline") ok
+[fluxionlab/basis] test README.mbt.md:34 ("readme: press and close three business roots") ok
+MoonBit discovery passed=121 failed=0 unknown=0
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+S1 passed=20 failed=0 unknown=0
+S2 passed=12 failed=0 unknown=0
+S3 passed=14 failed=0 unknown=0
+S4 passed=18 failed=0 unknown=0
+S5 passed=14 failed=0 unknown=0
+FR02 passed=352 failed=0 unknown=0
+FR03 passed=8 failed=0 unknown=0
+CanvasE4 K1 moon frames=22 pools=2 recovery=1 closeWithCapture=3 callbacks=13 pixels=3194880 passed=57 failed=0 unknown=0 ms/record=0.009308
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Native host gate self-tests passed.
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+JNI: 21 Java methods, 7 callbacks
+JNI: 21 Java methods, 7 callbacks
+JNI: 21 Java methods, 7 callbacks
+ABI exports=11 callbacks=7 failed=0 unknown=0
+ABI exports=10 callbacks=7 failed=0 unknown=0
+ABI exports=10 callbacks=7 failed=0 unknown=0
+Standalone windowed rows=10000 first=1,9998,1 peak=4 edits=1 clean=1
+ABI exports=10 callbacks=7 failed=0 unknown=0
+C11 root=1 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+S1 passed=10 failed=0 unknown=0
+S2 passed=6 failed=0 unknown=0
+S3 passed=7 failed=0 unknown=0
+S4 passed=9 failed=0 unknown=0
+S5 passed=7 failed=0 unknown=0
+FR02 passed=176 failed=0 unknown=0
+FR03 passed=4 failed=0 unknown=0
+ABI exports=10 callbacks=7 failed=0 unknown=0
+C11 root=2 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+S1 passed=10 failed=0 unknown=0
+S2 passed=6 failed=0 unknown=0
+S3 passed=7 failed=0 unknown=0
+S4 passed=9 failed=0 unknown=0
+S5 passed=7 failed=0 unknown=0
+FR02 passed=176 failed=0 unknown=0
+FR03 passed=4 failed=0 unknown=0
+JNI: 21 Java methods, 7 callbacks
+ABI exports=10 callbacks=7 failed=0 unknown=0
+CanvasE4 K1 c11 frames=22 pools=2 recovery=1 closeWithCapture=3 callbacks=13 pixels=3194880 passed=57 failed=0 unknown=0 ms/record=0.004406
+Ordinary article passed=1 failed=0 unknown=0
+==> Verifying failure propagation in an isolated fixture...
+==> All basis CI gates passed.
+XCTest 0 rejections 232 warnings 0
+07:15:20 to 07:22:27 CST, exit=0

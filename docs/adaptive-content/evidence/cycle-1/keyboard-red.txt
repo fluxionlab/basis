@@ -1,0 +1,2 @@
+KBD 650.00 before 840.00 scroll {{0, 74}, {402, 766}} bounds {{0, 0}, {402, 766}} field {{0, 749.66666666666663}, {320, 48}} safe {74, 0, 34, 0} guide {{0, 650}, {402, 224}} base 2
+error: -[EditorTests testWindowSafeArea] : Asynchronous wait failed: Exceeded timeout of 5 seconds, with unfulfilled expectations: "Expect predicate `BLOCKPREDICATE(0x10a460f40)` for object <CounterController: 0x1073fd800>".

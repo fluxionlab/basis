@@ -1,0 +1,8 @@
+Snapshot after refusal, before correction, native exit=2
+kind=0 tag=2 expected=你 business=ni control=ni version=3 writes=1
+kind=1 tag=2 expected=你 business=ni control=ni version=3 writes=1
+kind=2 tag=2 expected=你 business=ni control=ni version=3 writes=1
+kind=3 tag=4 expected=你 business=ni control=ni version=3 writes=1
+kind=4 tag=2 expected=你 business=ni control=ni version=3 writes=1
+[fluxionlab/basis] test app/accept_repair_wbtest.mbt:2 ("untouched B after rejected duplicate then C-only repair") failed: src/app/accept_repair_wbtest.mbt:42:3-42:22@fluxionlab/basis FAILED: `5 != 0`
+Total tests: 1, passed: 0, failed: 1.

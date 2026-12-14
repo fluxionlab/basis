@@ -1,0 +1,35 @@
+macOS native C11 matches 214 bounds 106
+macOS js C11 matches 214 bounds 106
+macOS wasm-gc C11 matches 214 bounds 106
+Linux native C11 matches 214 bounds 106
+Linux js C11 matches 214 bounds 106
+Linux wasm-gc C11 matches 214 bounds 106
+CanvasE1 K1 supported PushTransform PopTransform DrawRectFill DrawTextRun unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawImage
+CanvasE1 K2 native Down Move Up Cancel Grey Red Blue Undo Lost Adjust Erase Remove_Chart Caption Rebind Drop_Label Switch synthetic Enter Leave excluded Wheel (touch input)
+CanvasE1 root canvas, non-canvas roots adaptive article counter document editor pairs windowed
+CanvasE3 K2 moon frames=32 callbacks=38 exits=6 pixels=2539520 passed=94 failed=0 unknown=0 ms/record=0.004246
+CanvasE4 K1 moon frames=22 pools=2 recovery=1 closeWithCapture=3 callbacks=13 pixels=3194880 passed=57 failed=0 unknown=0 ms/record=0.005095
+CanvasE1 K1 moon frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 moon callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 moon passed=23 failed=0 unknown=0 ms/record=0.003127
+CanvasE2 K1 moon frames=13 pixels=2785280 packets=12 passed=40 failed=0 unknown=0 ms/record=0.004095
+CanvasE1 bounds moon passed=106 failed=0 unknown=0
+CanvasE1 K1 supported PushTransform PopTransform DrawRectFill DrawTextRun unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawImage
+CanvasE1 K2 native Down Move Up Cancel Grey Red Blue Undo Lost Adjust Erase Remove_Chart Caption Rebind Drop_Label Switch synthetic Enter Leave excluded Wheel (touch input)
+CanvasE1 root canvas, non-canvas roots adaptive article counter document editor pairs windowed
+CanvasE3 K2 c11 frames=32 callbacks=38 exits=6 pixels=2539520 passed=94 failed=0 unknown=0 ms/record=0.004336
+CanvasE4 K1 c11 frames=22 pools=2 recovery=1 closeWithCapture=3 callbacks=13 pixels=3194880 passed=57 failed=0 unknown=0 ms/record=0.005221
+CanvasE1 K1 c11 frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 c11 callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 c11 passed=23 failed=0 unknown=0 ms/record=0.003580
+CanvasE2 K1 c11 frames=13 pixels=2785280 packets=12 passed=40 failed=0 unknown=0 ms/record=0.004574
+CanvasE1 bounds c11 passed=90 failed=0 unknown=0
+CanvasE1 K1 supported PushTransform PopTransform DrawRectFill DrawTextRun unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawImage
+CanvasE1 K2 native Down Move Up Cancel Grey Red Blue Undo Lost Adjust Erase Remove_Chart Caption Rebind Drop_Label Switch synthetic Enter Leave excluded Wheel (touch input)
+CanvasE1 root canvas, non-canvas roots adaptive article counter document editor pairs windowed
+CanvasE1 K1 ios frames=11 pixels=4055040 measures=0 layouts=3 failed=0 unknown=0
+CanvasE1 K2 ios callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 ios passed=19 failed=0 unknown=0 ms/record=0.004526
+CanvasE2 K1 ios frames=13 pixels=25067520 measures=0 layouts=2 passed=28 failed=0 unknown=0 ms/record=0.010100
+CanvasE3 K2 ios frames=32 callbacks=38 exits=6 pixels=22855680 passed=76 failed=0 unknown=0 ms/record=0.005536
+CanvasE4 K1 ios frames=22 pools=2 recovery=1 closeWithCapture=3 callbacks=13 pixels=28753920 passed=42 failed=0 unknown=0 ms/record=0.004498

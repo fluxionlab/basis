@@ -1,0 +1,137 @@
+M-01 S1, c1 independent verification · clean clone under _build/q05-ac1
+38d220bfde991f107548970561a74fad108d5852
+All dependencies via absolute DELTA_DIR, LAYOUT_DIR, LOCUS_DIR pointing to the main working tree .deps
+bash scripts/ensure-deps.sh, bash scripts/update-mbti.sh, git diff --exit-code (all 0)
+delta 77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+layout c36d709db611daa51ce74a2422cce39eb9185dd3
+locus bb7d9189293deb9def8e8677265867bb1a46705d
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+v26.13.0
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Xcode 27.2
+Build version 27B52
+Android SDK, adb, Gradle and target absent. Linux, remote dependencies and devices deferred to Q-10.
+
+bash scripts/ci.sh, selected output from _build/ci.txt
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+Total tests: 71, passed: 71, failed: 0.
+MoonBit discovery passed=71 failed=0 unknown=0
+A1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW']}
+A1 required moon ['A1 safe area, focus, refused keyboard, rotation and release', 'invalid insets, coalesced focus and geometry-only shifts']
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+==> [5/7] Running isomorphic test suite on js backend...
+Total tests: 71, passed: 71, failed: 0.
+MoonBit discovery passed=71 failed=0 unknown=0
+A1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW']}
+A1 required moon ['A1 safe area, focus, refused keyboard, rotation and release', 'invalid insets, coalesced focus and geometry-only shifts']
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+Total tests: 71, passed: 71, failed: 0.
+MoonBit discovery passed=71 failed=0 unknown=0
+A1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW']}
+A1 required moon ['A1 safe area, focus, refused keyboard, rotation and release', 'invalid insets, coalesced focus and geometry-only shifts']
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+JNI: 16 Java methods, 4 callbacks
+JNI: 16 Java methods, 4 callbacks
+JNI: 16 Java methods, 4 callbacks
+ABI basis_editor_resize x1
+ABI exports=10 callbacks=5 failed=0 unknown=0
+A1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW']}
+A1 required c11 ['basis_editor_resize']
+K1 A1 c11 passed=12 failed=0 unknown=0 steps=0..10,close
+Passed XCTest passed 17 of 17
+XCTest discovered [('EditorTests/testAdaptiveWindow', 'Passed'), ('EditorTests/testEditWhileMoveIsUnconfirmed', 'Passed'), ('EditorTests/testHandover', 'Passed'), ('EditorTests/testHandoverBeforeWindow', 'Passed'), ('EditorTests/testHandoverInteriorSelection', 'Passed'), ('EditorTests/testInputLimit', 'Passed'), ('EditorTests/testPendingAndInFlight', 'Passed'), ('EditorTests/testPixelEdges', 'Passed'), ('EditorTests/testPublication', 'Passed'), ('EditorTests/testRegistration', 'Passed'), ('EditorTests/testRelease', 'Passed'), ('EditorTests/testReplacementBeforeResign', 'Passed'), ('EditorTests/testReplay', 'Passed'), ('EditorTests/testWindow', 'Passed'), ('EditorTests/testWindowBounds', 'Passed'), ('EditorTests/testWindowSafeArea', 'Passed'), ('WindowGestureTests/testInertialScroll', 'Passed')]
+Docked keyboard bottom=840.00 shown=650.00 guide=650.00 restored=840.00 focus=15
+A1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW']}
+A1 required ios ['EditorTests/testWindowSafeArea', 'EditorTests/testAdaptiveWindow', 'EditorTests/testRegistration']
+K1 A1 ios passed=12 failed=0 unknown=0 steps=0..10,close
+ABI basis_editor_resize x1
+ABI exports=9 callbacks=5 failed=0 unknown=0
+ABI basis_editor_resize x1
+ABI exports=9 callbacks=5 failed=0 unknown=0
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+ABI basis_editor_resize x1
+ABI exports=9 callbacks=5 failed=0 unknown=0
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+Rejected adaptive refused offset published (exit 1): K1 A1 passed=0 failed=1 unknown=0 unexpected A1 frame Adaptive A1 step=3 rect=0,47,390,763 offset=175 rows=1,17 focus=14 base=2 calls=1 work=1,20,3,0,56,21,46,2960,0,48,14,14,16,0,0 native=0,21,0, expected Adaptive A1 step=3 rect=0,47,390,763 offset=0 rows=1,17 focus=14 base=2 calls=1 work=1,20,3,0,56,21,46,2960,0,48,14,14,16,0,0
+Rejected adaptive keyboard deducted twice (exit 1): K1 A1 passed=0 failed=1 unknown=0 unexpected A1 frame Adaptive A1 step=5 rect=47,0,750,189 offset=462 rows=9,7 focus=14 base=4 calls=1 work=1,20,4,0,66,30,59,3824,0,30,8,8,10,0,0 native=0,30,0, expected Adaptive A1 step=5 rect=47,0,750,210 offset=462 rows=9,7 focus=14 base=4 calls=1 work=1,20,4,0,66,30,59,3824,0,30,8,8,10,0,0
+Rejected adaptive missing idle (exit 1): K1 A1 passed=0 failed=0 unknown=1 missing or extra adaptive records or exit (11)
+Rejected adaptive missing close (exit 1): K1 A1 passed=0 failed=0 unknown=1 missing or extra adaptive records or exit (11)
+
+UIKit window frames from _build/hosts/editor/ios.txt
+Adaptive A1 step=0 rect=0,0,390,844 offset=0 rows=1,19 focus=0 base=1 calls=1 work=0,19,1,0,21,20,41,2488,0,65,20,20,21,0,0 native=0,19,0
+Adaptive A1 step=1 rect=0,47,390,763 offset=0 rows=1,17 focus=0 base=2 calls=1 work=0,19,2,0,40,21,43,2728,0,59,18,18,19,0,0 native=0,21,0
+Adaptive A1 step=2 rect=0,47,390,763 offset=0 rows=1,17 focus=14 base=2 calls=0 work=1,20,2,0,40,21,43,2728,0,59,18,18,19,0,0 native=0,22,1
+Adaptive A1 step=3 rect=0,47,390,763 offset=0 rows=1,17 focus=14 base=2 calls=1 work=1,20,3,0,56,21,46,2960,0,48,14,14,16,0,0 native=0,22,1
+Adaptive A1 step=4 rect=0,47,390,497 offset=175 rows=3,13 focus=14 base=3 calls=1 work=1,20,3,0,56,22,49,3192,0,48,14,14,16,0,0 native=0,22,1
+Adaptive A1 step=5 rect=47,0,750,210 offset=462 rows=9,7 focus=14 base=4 calls=1 work=1,20,4,0,66,30,59,3824,0,30,8,8,10,0,0 native=0,29,1
+Adaptive A1 step=6 rect=47,0,750,369 offset=462 rows=9,11 focus=14 base=5 calls=1 work=1,24,5,0,80,35,69,4496,0,42,12,12,14,0,0 native=0,33,1
+Adaptive A1 step=7 rect=0,47,390,763 offset=462 rows=9,19 focus=14 base=6 calls=1 work=1,32,6,0,102,55,98,6416,0,66,20,20,22,0,0 native=0,52,1
+Adaptive A1 step=8 rect=0,47,390,763 offset=462 rows=9,19 focus=14 base=6 calls=0 work=1,32,6,0,102,55,98,6416,0,66,20,20,22,0,0 native=0,52,1
+Adaptive A1 step=9 rect=0,47,390,763 offset=462 rows=9,19 focus=14 base=6 calls=0 work=1,32,6,0,102,55,98,6416,0,66,20,20,22,0,0 native=0,52,1
+Adaptive A1 step=10 rect=0,47,390,763 offset=0 rows=0,0 focus=0 base=7 calls=1 work=1,32,7,0,103,56,101,6544,1,7,1,1,1,0,0 native=0,52,1
+Adaptive A1 clean=1
+
+Independent wrong rows, early acknowledgment, offset, overlap and idle changes follow bash qualify.sh (8 rejected, restored checks passed, exit 0)
+K1 A1 passed=0 failed=1 unknown=0 keyboard and viewport disagree [('840.00', '650.00', '1', '840.00', '15')]
+K1 A1 passed=0 failed=0 unknown=1 missing XCTest ['EditorTests/testWindowSafeArea', 'EditorTests/testAdaptiveWindow', 'EditorTests/testRegistration']
+K1 A1 passed=0 failed=1 unknown=0 unexpected A1 frame Adaptive A1 step=5 rect=47,0,750,210 offset=462 rows=9,7 focus=0 base=4 calls=1 work=1,20,4,0,66,30,59,3824,0,30,8,8,10,0,0 native=0,29,1, expected Adaptive A1 step=5 rect=47,0,750,210 offset=462 rows=9,7 focus=14 base=4 calls=1 work=1,20,4,0,66,30,59,3824,0,30,8,8,10,0,0
+K1 A1 passed=0 failed=1 unknown=0 wrong native work Adaptive A1 step=8 rect=0,47,390,763 offset=462 rows=9,19 focus=14 base=6 calls=0 work=1,32,6,0,102,55,98,6416,0,66,20,20,22,0,0 native=0,0,0
+K1 A1 passed=0 failed=1 unknown=0 unexpected A1 frame Adaptive A1 step=4 rect=0,47,390,497 offset=175 rows=3,13 focus=14 base=4 calls=1 work=1,20,3,0,56,22,49,3192,0,48,14,14,16,0,0 native=0,22,0, expected Adaptive A1 step=4 rect=0,47,390,497 offset=175 rows=3,13 focus=14 base=3 calls=1 work=1,20,3,0,56,22,49,3192,0,48,14,14,16,0,0
+K1 A1 passed=0 failed=1 unknown=0 unexpected A1 frame Adaptive A9 step=5 rect=47,0,750,210 offset=462 rows=9,7 focus=14 base=4 calls=1 work=1,20,4,0,66,30,59,3824,0,30,8,8,10,0,0 native=0,30,0, expected Adaptive A1 step=5 rect=47,0,750,210 offset=462 rows=9,7 focus=14 base=4 calls=1 work=1,20,4,0,66,30,59,3824,0,30,8,8,10,0,0
+K1 A1 passed=0 failed=1 unknown=0 unexpected A1 frame Adaptive A1 step=2 rect=0,47,390,763 offset=0 rows=1,17 focus=14 base=2 calls=1 work=1,20,2,0,40,21,43,2728,0,59,18,18,19,0,0 native=0,21,0, expected Adaptive A1 step=2 rect=0,47,390,763 offset=0 rows=1,17 focus=14 base=2 calls=0 work=1,20,2,0,40,21,43,2728,0,59,18,18,19,0,0
+K1 A1 passed=0 failed=1 unknown=0 unexpected A1 frame Adaptive A1 step=10 rect=0,47,390,763 offset=0 rows=0,0 focus=0 base=7 calls=1 work=1,33,7,0,103,56,101,6544,1,7,1,1,1,0,0 native=0,56,0, expected Adaptive A1 step=10 rect=0,47,390,763 offset=0 rows=0,0 focus=0 base=7 calls=1 work=1,32,7,0,103,56,101,6544,1,7,1,1,1,0,0
+A1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW']}
+A1 required ios ['EditorTests/testWindowSafeArea', 'EditorTests/testAdaptiveWindow', 'EditorTests/testRegistration']
+K1 A1 ios passed=12 failed=0 unknown=0 steps=0..10,close
+A1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW']}
+A1 required c11 ['basis_editor_resize']
+K1 A1 c11 passed=12 failed=0 unknown=0 steps=0..10,close
+ios 0 rows=1,19 -> rows=2,19 exit 1
+ios 3 base=2 -> base=3 exit 1
+ios 4 offset=175 -> offset=174 exit 1
+ios 5 rect=47,0,750,210 -> rect=47,0,750,211 exit 1
+ios 8 calls=0 -> calls=1 exit 1
+c11 0 rows=1,19 -> rows=2,19 exit 1
+c11 3 base=2 -> base=3 exit 1
+c11 4 offset=175 -> offset=174 exit 1
+c11 5 rect=47,0,750,210 -> rect=47,0,750,211 exit 1
+c11 8 calls=0 -> calls=1 exit 1
+
+BASIS_JAVA_DEPS=<main>/_build/android-source-check bash <main>/docs/adaptive-content/evidence/cycle-1/jni.sh (exit 0)
+javac 17.0.21.1
+JUnit version 4.13.2
+....
+Time: 0.002
+
+OK (4 tests)
+
+JNI: 16 Java methods, 4 callbacks
+Desktop JNI A1 x32, 352 ticks, no sessions after close
+
+Separate clone _build/q05-ac1-extra at same commit with accept1.mbt copied to src/app/ac1_probe_wbtest.mbt. All commands exited 0.
+moon test --target native ./src/app/ac1_probe_wbtest.mbt -v
+[fluxionlab/basis] test app/ac1_probe_wbtest.mbt:2 ("ac1 adversarial insets") ok
+Total tests: 1, passed: 1, failed: 0.
+moon test --target js ./src/app/ac1_probe_wbtest.mbt -v
+[fluxionlab/basis] test app/ac1_probe_wbtest.mbt:2 ("ac1 adversarial insets") ok
+Total tests: 1, passed: 1, failed: 0.
+moon test --target wasm-gc ./src/app/ac1_probe_wbtest.mbt -v
+[fluxionlab/basis] test app/ac1_probe_wbtest.mbt:2 ("ac1 adversarial insets") ok
+Total tests: 1, passed: 1, failed: 0.
+Negative input control in this clone, replacing the refused inset 30 with 34 (hidden beneath keyboard). python3 scripts/check-adaptive.py moon _build/c1.txt, baseline/changed/restored exit 0/1/0
+K1 A1 passed=0 failed=0 unknown=1 missing or changed A1 input
+
+End of bash scripts/ci.sh, exit 0. No compiler warnings. Clean git status in clone and all three upstreams.
+Rejected intentional faults: 107
+Rejected zero XCTest cases (exit 1): unknown XCTest passed 0 of 0
+==> All basis CI gates passed.

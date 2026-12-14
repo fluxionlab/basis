@@ -1,0 +1,845 @@
+Independent probes on clean clone 18d81f3. See c8 README for clone preparation and c7 for replay order.
+Use bash with each named script under the original repository docs/embedded-canvas/evidence. No physical devices, Android emulator, real screen readers or Linux.
+All simulator tests ran serially. Independent scratch copies ran concurrently with gates.
+
+Excluded startup attempts: ownership and two Android probes were first invoked before C11 and desktop-JNI artifacts.
+A second trigger saw a ChartBounds caption line from MoonBit before the C11 archive was built.
+The failures below were re-run after the C11-specific bounds verdict and JNI build. Coverage and prior followed the actual iOS result.
+
+=== cycle-6/ownership.sh (premature) ===
+clang: error: no such file or directory: '_build/hosts/canvas/button_native.a'
+exit=1
+error: /Users/draco/Work/fluxionlab/basis/main/docs/embedded-canvas/evidence/cycle-6/ownership.sh
+=== cycle-6/accept6-android.sh (premature) ===
+mutant exit=1
+exit=1
+error: /Users/draco/Work/fluxionlab/basis/main/docs/embedded-canvas/evidence/cycle-6/accept6-android.sh
+=== cycle-6/negative-android.sh (premature) ===
+terminal state exit=1
+exit=1
+error: /Users/draco/Work/fluxionlab/basis/main/docs/embedded-canvas/evidence/cycle-6/negative-android.sh
+=== cycle-7/accept7-grid.sh (premature) ===
+native exit=0
+Memory checked=35 failures=0 drained=35
+Total tests: 1, passed: 1, failed: 0.
+js exit=0
+Memory checked=35 failures=0 drained=35
+Total tests: 1, passed: 1, failed: 0.
+wasm-gc exit=0
+Memory checked=35 failures=0 drained=35
+Total tests: 1, passed: 1, failed: 0.
+clang: error: no such file or directory: '/Users/draco/Work/fluxionlab/basis/main/_build/ec-accept8/tree/_build/hosts/canvas/basis.o'
+clang: error: no such file or directory: '/Users/draco/Work/fluxionlab/basis/main/_build/ec-accept8/tree/_build/hosts/canvas/editor.o'
+clang: error: no such file or directory: '/Users/draco/Work/fluxionlab/basis/main/_build/ec-accept8/tree/_build/hosts/canvas/canvas.o'
+clang: error: no such file or directory: '/Users/draco/Work/fluxionlab/basis/main/_build/ec-accept8/tree/_build/hosts/canvas/button_native.a'
+exit=1
+error: /Users/draco/Work/fluxionlab/basis/main/docs/embedded-canvas/evidence/cycle-7/accept7-grid.sh
+=== cycle-8/archive.sh (premature) ===
+Finished. moon: ran 57 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/ec-accept8/tree/_build/tmp/check-archive.LeK0AR/_build/hosts/canvas/tmp/build.SUi5aj/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+old code -6 last row ChartBounds caption 1 1 3
+Assertion failed: (basis_tick(h) && basis_tick(h)), function caption_resize_boundaries, file canvas_caption_test.h, line 322.
+Finished. moon: ran 57 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/ec-accept8/tree/_build/tmp/check-archive.LeK0AR/_build/hosts/canvas/tmp/build.H4xNtb/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+restored code 0 last row ChartBounds caption 4 6 3
+CanvasE1 bounds c11 passed=90 failed=0 unknown=0
+cmp: /Users/draco/Work/fluxionlab/basis/main/_build/ec-accept8/tree/_build/hosts/canvas/bounds.txt: No such file or directory
+exit=2
+error: /Users/draco/Work/fluxionlab/basis/main/docs/embedded-canvas/evidence/cycle-8/archive.sh
+=== cycle-7/geometry.sh (premature) ===
+clang: error: no such file or directory: '/Users/draco/Work/fluxionlab/basis/main/_build/ec-accept8/tree/_build/hosts/canvas/basis.o'
+clang: error: no such file or directory: '/Users/draco/Work/fluxionlab/basis/main/_build/ec-accept8/tree/_build/hosts/canvas/editor.o'
+clang: error: no such file or directory: '/Users/draco/Work/fluxionlab/basis/main/_build/ec-accept8/tree/_build/hosts/canvas/canvas.o'
+clang: error: no such file or directory: '/Users/draco/Work/fluxionlab/basis/main/_build/ec-accept8/tree/_build/hosts/canvas/button_native.a'
+exit=1
+error: /Users/draco/Work/fluxionlab/basis/main/docs/embedded-canvas/evidence/cycle-7/geometry.sh
+=== cycle-7/chain.sh (premature) ===
+clang: error: no such file or directory: '/Users/draco/Work/fluxionlab/basis/main/_build/ec-accept8/tree/_build/hosts/canvas/basis.o'
+clang: error: no such file or directory: '/Users/draco/Work/fluxionlab/basis/main/_build/ec-accept8/tree/_build/hosts/canvas/editor.o'
+clang: error: no such file or directory: '/Users/draco/Work/fluxionlab/basis/main/_build/ec-accept8/tree/_build/hosts/canvas/canvas.o'
+clang: error: no such file or directory: '/Users/draco/Work/fluxionlab/basis/main/_build/ec-accept8/tree/_build/hosts/canvas/button_native.a'
+exit=1
+error: /Users/draco/Work/fluxionlab/basis/main/docs/embedded-canvas/evidence/cycle-7/chain.sh
+=== cycle-7/negative-native.sh (premature) ===
+clang: error: no such file or directory: '/Users/draco/Work/fluxionlab/basis/main/_build/ec-accept8/tree/_build/hosts/canvas/button_native.a'
+exit=1
+error: /Users/draco/Work/fluxionlab/basis/main/docs/embedded-canvas/evidence/cycle-7/negative-native.sh
+=== cycle-6/ownership.sh (premature) ===
+clang: error: no such file or directory: '_build/hosts/canvas/button_native.a'
+exit=1
+error: /Users/draco/Work/fluxionlab/basis/main/docs/embedded-canvas/evidence/cycle-6/ownership.sh
+=== cycle-7/jni.sh (premature) ===
+>>> desktop-jni
+clang: error: no such file or directory: '_build/hosts/canvas/button_native.a'
+exit=1
+error: /Users/draco/Work/fluxionlab/basis/main/docs/embedded-canvas/evidence/cycle-7/jni.sh
+=== cycle-7/negative-jni.sh (premature) ===
+clang: error: no such file or directory: '_build/hosts/canvas/button_native.a'
+exit=1
+error: /Users/draco/Work/fluxionlab/basis/main/docs/embedded-canvas/evidence/cycle-7/negative-jni.sh
+=== cycle-6/accept6-android.sh (premature) ===
+mutant exit=1
+exit=1
+error: /Users/draco/Work/fluxionlab/basis/main/docs/embedded-canvas/evidence/cycle-6/accept6-android.sh
+=== cycle-6/negative-android.sh (premature) ===
+terminal state exit=1
+exit=1
+error: /Users/draco/Work/fluxionlab/basis/main/docs/embedded-canvas/evidence/cycle-6/negative-android.sh
+
+To isolate the two Android errors, ran the same compiled classes with only main/ and tests/ present,
+without libbasis.dylib, in an isolated local copy. Printed the first 8 lines of each inner log.
+The initial diagnostic copy lacked _build/tmp for accept6-android. Repeated after creating the temporary directory.
+mktemp: mkdtemp failed on /Users/draco/Work/fluxionlab/basis/main/_build/ec-accept8/nojni/_build/tmp/tri.KaUKAf: No such file or directory
+accept6-android no lib exit=1
+Exception in thread "main" java.lang.UnsatisfiedLinkError: no basis in java.library.path: /Users/draco/Work/fluxionlab/basis/main/_build/ec-accept8/nojni/_build/mutant.ey0VBu/_build/chart-java
+	at java.base/java.lang.ClassLoader.loadLibrary(ClassLoader.java:2434)
+	at java.base/java.lang.Runtime.loadLibrary0(Runtime.java:818)
+	at java.base/java.lang.System.loadLibrary(System.java:2006)
+	at lab.fluxion.basis.Native.<clinit>(Native.java:5)
+terminal state exit=1
+negative-android no lib exit=1
+Exception in thread "main" java.lang.UnsatisfiedLinkError: no basis in java.library.path: /Users/draco/Work/fluxionlab/basis/main/_build/ec-accept8/nojni/_build/tmp/tri.HJvLox/_build/chart-java
+	at java.base/java.lang.ClassLoader.loadLibrary(ClassLoader.java:2434)
+	at java.base/java.lang.Runtime.loadLibrary0(Runtime.java:818)
+	at java.base/java.lang.System.loadLibrary(System.java:2006)
+	at lab.fluxion.basis.Native.<clinit>(Native.java:5)
+mutant exit=1
+accept6-android no lib exit=1
+Exception in thread "main" java.lang.UnsatisfiedLinkError: no basis in java.library.path: /Users/draco/Work/fluxionlab/basis/main/_build/ec-accept8/nojni/_build/mutant.ngVqIK/_build/chart-java
+	at java.base/java.lang.ClassLoader.loadLibrary(ClassLoader.java:2434)
+	at java.base/java.lang.Runtime.loadLibrary0(Runtime.java:818)
+	at java.base/java.lang.System.loadLibrary(System.java:2006)
+	at lab.fluxion.basis.Native.<clinit>(Native.java:5)
+terminal state exit=1
+negative-android no lib exit=1
+
+Complete runs. A nested failure is required by fault probes. Last exit code in each group is for the named script.
+Verbose symbol and bytecode listing omitted from coverage except counts, costs, callback signatures and chart registration.
+
+=== cycle-8/accept8.sh ===
+[fluxionlab/basis] test app/accept8_wbtest.mbt:2 ("withdrawn label on coalesced and superseded grids") failed: src/app/accept8_wbtest.mbt:53:9-53:95@fluxionlab/basis FAILED: superseded grid
+[fluxionlab/basis] test app/accept8_wbtest.mbt:91 ("repeated invalid previews then rejected submission") failed: src/app/accept8_wbtest.mbt:121:7-121:57@fluxionlab/basis FAILED: repeated preview
+native
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe accept8_wbtest.mbt:0-2
+superseded grids pass=48 pixels=1176354
+repeated previews cuts=6 held=0
+[fluxionlab/basis] test app/accept8_wbtest.mbt:2 ("withdrawn label on coalesced and superseded grids") ok
+[fluxionlab/basis] test app/accept8_wbtest.mbt:91 ("repeated invalid previews then rejected submission") ok
+Total tests: 2, passed: 2, failed: 0.
+js
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js accept8_wbtest.mbt:0-2
+superseded grids pass=48 pixels=1176354
+repeated previews cuts=6 held=0
+[fluxionlab/basis] test app/accept8_wbtest.mbt:2 ("withdrawn label on coalesced and superseded grids") ok
+[fluxionlab/basis] test app/accept8_wbtest.mbt:91 ("repeated invalid previews then rejected submission") ok
+Total tests: 2, passed: 2, failed: 0.
+wasm-gc
+moonrun '--test-args=accept8_wbtest.mbt:0-2' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+superseded grids pass=48 pixels=1176354
+repeated previews cuts=6 held=0
+[fluxionlab/basis] test app/accept8_wbtest.mbt:2 ("withdrawn label on coalesced and superseded grids") ok
+[fluxionlab/basis] test app/accept8_wbtest.mbt:91 ("repeated invalid previews then rejected submission") ok
+Total tests: 2, passed: 2, failed: 0.
+exit=0
+=== cycle-3/compile-android.sh ===
+javac 17.0.21.1
+lab.fluxion.basis.ChartTest gestures
+lab.fluxion.basis.ChartTest sharedParagraph
+lab.fluxion.basis.ChartTest journey
+lab.fluxion.basis.ChartTest interaction
+lab.fluxion.basis.ChartTest surfaceLoss
+lab.fluxion.basis.ChartTest board
+JNI: 21 Java methods, 7 callbacks
+exit=0
+=== cycle-7/coverage.sh ===
+ABI basis_canvas_hold x1
+ABI basis_canvas_input x1
+ABI basis_copied x1
+ABI basis_dispose x1
+ABI basis_editor_resize x1
+ABI basis_enqueue x1
+ABI basis_flush x1
+ABI basis_metric x1
+ABI basis_mount x1
+ABI basis_reconnect x1
+ABI basis_resize x1
+ABI basis_retire x1
+ABI basis_rich_shape x1
+ABI basis_shape x1
+ABI basis_stat x1
+ABI basis_submit x1
+ABI moonbit_init x1
+ABI exports=10 callbacks=7 failed=0 unknown=0
+CanvasE1 K1 supported PushTransform PopTransform DrawRectFill DrawTextRun unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawImage
+CanvasE1 K2 native Down Move Up Cancel Grey Red Blue Undo Lost Adjust Erase Remove_Chart Caption Rebind Drop_Label Switch synthetic Enter Leave excluded Wheel (touch input)
+CanvasE1 root canvas, non-canvas roots adaptive article counter document editor pairs windowed
+CanvasE3 K2 c11 frames=32 callbacks=38 exits=6 pixels=2539520 passed=94 failed=0 unknown=0 ms/record=0.004216
+CanvasE4 K1 c11 frames=5 pools=2 pixels=327680 passed=12 failed=0 unknown=0 ms/record=0.005274
+CanvasE1 K1 c11 frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 c11 callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 c11 passed=23 failed=0 unknown=0 ms/record=0.003243
+CanvasE2 K1 c11 frames=13 pixels=2785280 packets=12 passed=40 failed=0 unknown=0 ms/record=0.003774
+CanvasE1 bounds c11 passed=90 failed=0 unknown=0
+CanvasE1 K1 supported PushTransform PopTransform DrawRectFill DrawTextRun unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawImage
+CanvasE1 K2 native Down Move Up Cancel Grey Red Blue Undo Lost Adjust Erase Remove_Chart Caption Rebind Drop_Label Switch synthetic Enter Leave excluded Wheel (touch input)
+CanvasE1 root canvas, non-canvas roots adaptive article counter document editor pairs windowed
+CanvasE1 K1 ios frames=11 pixels=4055040 measures=0 layouts=3 failed=0 unknown=0
+CanvasE1 K2 ios callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 ios passed=19 failed=0 unknown=0 ms/record=0.004719
+CanvasE2 K1 ios frames=13 pixels=25067520 measures=0 layouts=2 passed=28 failed=0 unknown=0 ms/record=0.009988
+CanvasE3 K2 ios frames=32 callbacks=38 exits=6 pixels=22855680 passed=76 failed=0 unknown=0 ms/record=0.005728
+CanvasE4 K1 ios frames=5 pools=2 pixels=2949120 passed=8 failed=0 unknown=0 ms/record=0.011042
+Memory ms [84.92125, 83.204291, 81.196834, 83.419667, 82.140375] median ms/record 0.492333
+C11 ms [47.00475, 47.335916, 46.534542, 46.700166, 46.830541] median ms/record 0.277104
+iphoneos
+iphonesimulator
+  void refreshElements();
+  void focusOperations();
+  boolean accepts(int, int, double[]);
+  void present(int, double[]);
+  void detach();
+  boolean protectedStream;
+  boolean wantsChartCaption();
+  void didRoute(lab.fluxion.basis.Chart, int, int);
+  final boolean applyCanvas(int, int, double[], int, int, double[], double[]);
+  boolean applyCanvas(int, int, double[], int, int, double[]);
+JNI: 21 Java methods, 7 callbacks
+exit=0
+SDK 35 / non-default action branches: [('DOWN', 0, '76'), ('UP', 1, '88'), ('MOVE', 2, '114'), ('CANCEL', 3, '114'), ('POINTER_DOWN', 5, '76'), ('POINTER_UP', 6, '88')]
+  void canvasHold(int);
+iphoneos ['-[Chart touchesBegan:withEvent:]', '-[Chart touchesCancelled:withEvent:]', '-[Chart touchesEnded:withEvent:]', '-[Chart touchesMoved:withEvent:]'] + discardBacking / detach / loseBoard
+iphonesimulator ['-[Chart touchesBegan:withEvent:]', '-[Chart touchesCancelled:withEvent:]', '-[Chart touchesEnded:withEvent:]', '-[Chart touchesMoved:withEvent:]'] + discardBacking / detach / loseBoard
+iphoneos _basis_canvas_hold 1
+iphoneos _chartHold 1
+iphoneos _basis_canvas_input 1
+iphoneos _canvas_decode 1
+iphoneos -[CounterController stageParagraph:] 1
+iphoneos -[CounterController beginDraw:] 1
+iphoneos -[CounterController endDraw:] 1
+iphoneos -[CounterController wantsChartCaption] 1
+iphonesimulator _basis_canvas_hold 1
+iphonesimulator _chartHold 1
+iphonesimulator _basis_canvas_input 1
+iphonesimulator _canvas_decode 1
+iphonesimulator -[CounterController stageParagraph:] 1
+iphonesimulator -[CounterController beginDraw:] 1
+iphonesimulator -[CounterController endDraw:] 1
+iphonesimulator -[CounterController wantsChartCaption] 1
+exit=0
+=== cycle-7/jni.sh ===
+>>> desktop-jni
+desktop JNI 0 [320.0, 640.0, 2.625, 32.0, 48.0, 288.0, 208.0, 0.0, 0.0, 256.0, 160.0, 0.0, 0.0, 256.0, 160.0, 3.941726975E9, 62.0, 8.0, 4.0, 144.0, 2.477509119E9, 52.0, 68.0, 24.0, 24.0, 3.92751871E8, 190.0, 8.0, 4.0, 144.0, 2.477509119E9, 180.0, 68.0, 24.0, 24.0, 3.92751871E8]
+desktop JNI 3 [320.0, 640.0, 2.625, 32.0, 48.0, 288.0, 208.0, 52.0, 52.0, 24.0, 40.0, 0.0, 0.0, 256.0, 160.0, 3.941726975E9, 62.0, 8.0, 4.0, 144.0, 2.477509119E9, 52.0, 52.0, 24.0, 24.0, 3.92751871E8]
+desktop JNI 4 [320.0, 640.0, 2.625, 32.0, 48.0, 288.0, 208.0, 52.0, 36.0, 24.0, 40.0, 0.0, 0.0, 256.0, 160.0, 3.941726975E9, 62.0, 8.0, 4.0, 144.0, 2.477509119E9, 52.0, 36.0, 24.0, 24.0, 3.92751871E8]
+desktop JNI 5 [320.0, 640.0, 2.625, 32.0, 48.0, 288.0, 208.0, 0.0, 0.0, 256.0, 160.0, 0.0, 0.0, 256.0, 160.0, 3.941726975E9, 62.0, 8.0, 4.0, 144.0, 2.477509119E9, 52.0, 36.0, 24.0, 24.0, 3.92751871E8, 190.0, 8.0, 4.0, 144.0, 2.477509119E9, 180.0, 68.0, 24.0, 24.0, 3.92751871E8]
+macOS JVM transport calls=6 batches=4 ticks=11 sessions=0
+desktop JNI board 0 [320.0, 640.0, 2.625, 32.0, 304.0, 288.0, 464.0, 0.0, 0.0, 256.0, 160.0]
+desktop JNI board 1 [320.0, 640.0, 2.625, 32.0, 304.0, 288.0, 464.0, 8.0, 16.0, 240.0, 128.0, 8.0, 16.0, 240.0, 128.0, 2.155905279E9]
+desktop JNI board 2 [320.0, 640.0, 2.625, 32.0, 304.0, 288.0, 464.0, 40.0, 48.0, 48.0, 48.0, 8.0, 16.0, 240.0, 128.0, 2.155905279E9, 40.0, 48.0, 48.0, 48.0, 4.278190208E9]
+desktop JNI board 3 [320.0, 640.0, 2.625, 32.0, 304.0, 288.0, 464.0, 64.0, 64.0, 48.0, 48.0, 8.0, 16.0, 240.0, 128.0, 2.155905279E9, 40.0, 48.0, 48.0, 48.0, 4.278190208E9, 64.0, 64.0, 48.0, 48.0, 65408.0]
+desktop JNI board 4 [320.0, 640.0, 2.625, 32.0, 304.0, 288.0, 464.0, 40.0, 48.0, 56.0, 48.0, 8.0, 16.0, 240.0, 128.0, 2.155905279E9, 48.0, 48.0, 48.0, 48.0, 4.278190208E9, 64.0, 64.0, 48.0, 48.0, 65408.0]
+desktop JNI board 5 [320.0, 640.0, 2.625, 32.0, 304.0, 288.0, 464.0, 64.0, 64.0, 48.0, 48.0, 176.0, 64.0, 48.0, 48.0, 8.0, 16.0, 240.0, 128.0, 2.155905279E9, 48.0, 48.0, 48.0, 48.0, 4.278190208E9, 176.0, 64.0, 48.0, 48.0, 65408.0]
+desktop JNI board 6 [320.0, 640.0, 5.25, 32.0, 304.0, 288.0, 464.0, 0.0, 0.0, 256.0, 160.0, 8.0, 16.0, 240.0, 128.0, 2.155905279E9, 48.0, 48.0, 48.0, 48.0, 4.278190208E9, 176.0, 64.0, 48.0, 48.0, 65408.0]
+desktop JNI board 7 [320.0, 640.0, 5.25, 32.0, 304.0, 288.0, 464.0, 0.0, 0.0, 256.0, 160.0, 8.0, 16.0, 240.0, 128.0, 2.155905279E9, 48.0, 48.0, 48.0, 48.0, 4.278190208E9, 176.0, 64.0, 48.0, 48.0, 65408.0]
+desktop JNI board 8 [320.0, 640.0, 5.25, 32.0, 304.0, 288.0, 464.0, 176.0, 64.0, 48.0, 48.0, 8.0, 16.0, 240.0, 128.0, 2.155905279E9]
+desktop JNI board 9 [320.0, 640.0, 5.25, 32.0, 304.0, 288.0, 464.0, 48.0, 48.0, 48.0, 48.0, 8.0, 16.0, 240.0, 128.0, 2.155905279E9]
+desktop JNI board 10 [320.0, 640.0, 5.25, 32.0, 304.0, 288.0, 464.0, 8.0, 16.0, 240.0, 128.0]
+desktop JNI board 12 [320.0, 640.0, 5.25, 32.0, 304.0, 288.0, 464.0, 40.0, 48.0, 48.0, 48.0, 40.0, 48.0, 48.0, 48.0, 4.278190208E9]
+macOS JVM board calls=14 batches=12 ticks=13 sessions=0
+exit=0
+JVM E4a M甲 H1 C1 M乙 H2 R2 H-2 C1 C0 R1 X H-1
+JVM old M甲 H1 C1 M乙 R1 H2 H-1 C2 H-2 R2 new M乙 H1 C1 H-1 R1 sessions=0
+exit=0
+=== cycle-7/negative-jni.sh ===
+wrong-id exit=1
+Exception in thread "main" java.lang.AssertionError
+	at lab.fluxion.basis.Lease.applyCanvas(Lease.java:31)
+dropped-retirement exit=1
+Exception in thread "main" java.lang.AssertionError
+	at lab.fluxion.basis.Lease.applyCanvas(Lease.java:31)
+JVM E4a M甲 H1 C1 M乙 H2 R2 H-2 C1 C0 R1 X H-1
+JVM old M甲 H1 C1 M乙 R1 H2 H-1 C2 H-2 R2 new M乙 H1 C1 H-1 R1 sessions=0
+exit=0
+=== cycle-6/accept6-android.sh ===
+mutant exit=1
+Exception in thread "main" java.lang.AssertionError: missing peer  0:1:7 31:1:7 17:1:4 0:2:7 31:2:7 17:2:4 0:4:5 17:2:4 31:2:7 17:4:4
+mode=0 contacts=0 pointers=0 captures=0 disallow=false trace= 0:1:7 31:1:7 17:1:4 0:2:7 31:2:7 17:2:4 0:4:5 17:2:4 31:2:7 17:4:4 31:4:1
+mode=1 contacts=0 pointers=0 captures=0 disallow=false trace= 0:1:7 31:1:7 17:1:4 0:2:7 31:2:7 17:2:4 31:4:5 17:2:4 0:2:7 17:4:4 0:4:1
+mode=2 contacts=0 pointers=0 captures=0 disallow=false trace= 0:1:7 31:1:7 17:1:4 0:2:7 31:2:7 17:2:4 0:3:5 17:2:4 31:2:7 17:4:4 31:4:1
+mode=3 contacts=0 pointers=0 captures=0 disallow=false trace= 0:1:7 31:1:7 17:1:4 0:2:7 31:2:7 17:2:4 31:3:5 17:2:4 0:2:7 17:4:4 0:4:1
+exit=0
+=== cycle-6/accept6-chain.sh ===
+fault exit=2
+[fluxionlab/basis] test app/chain_wbtest.mbt:2 ("survivor can move while blank exits and a same-ID board capture survives") failed: src/app/chain_wbtest.mbt:25:13-25:73@fluxionlab/basis FAILED: survivor
+native
+survivors=32 clean=32
+Total tests: 1, passed: 1, failed: 0.
+js
+survivors=32 clean=32
+Total tests: 1, passed: 1, failed: 0.
+wasm-gc
+survivors=32 clean=32
+Total tests: 1, passed: 1, failed: 0.
+exit=0
+=== cycle-7/geometry.sh ===
+ChartBounds size 0 0 0
+ChartBounds size 0 1 1
+ChartBounds size 0 2 1
+ChartBounds size 0 3 1
+ChartBounds size 0 4 1
+ChartBounds size 0 5 0
+ChartBounds size 0 6 1
+ChartBounds size 0 7 1
+ChartBounds size 0 8 1
+ChartBounds size 0 9 1
+ChartBounds size 0 10 1
+ChartBounds size 0 11 0
+ChartBounds size 0 12 1
+ChartBounds size 1 0 0
+ChartBounds size 1 1 1
+ChartBounds size 1 2 1
+ChartBounds size 1 3 1
+ChartBounds size 1 4 1
+ChartBounds size 1 5 0
+ChartBounds size 1 6 1
+ChartBounds size 1 7 1
+ChartBounds size 1 8 1
+ChartBounds size 1 9 1
+ChartBounds size 1 10 1
+ChartBounds size 1 11 0
+ChartBounds size 1 12 1
+ChartBounds size 2 0 0
+ChartBounds size 2 1 1
+ChartBounds size 2 2 1
+ChartBounds size 2 3 1
+ChartBounds size 2 4 1
+ChartBounds size 2 5 0
+ChartBounds size 2 6 1
+ChartBounds size 2 7 1
+ChartBounds size 2 8 1
+ChartBounds size 2 9 1
+ChartBounds size 2 10 1
+ChartBounds size 2 11 0
+ChartBounds size 2 12 1
+exit=0
+=== cycle-7/chain.sh ===
+no graph callback: before / after first commit rejected
+late=0 cut=0 acquired=1 dropped=1 measured=1 retired=1 freed=1
+late=0 cut=1 acquired=1 dropped=1 measured=1 retired=1 freed=1
+late=0 cut=2 acquired=2 dropped=2 measured=2 retired=2 freed=2
+late=0 cut=3 acquired=2 dropped=2 measured=2 retired=2 freed=2
+late=0 cut=4 acquired=2 dropped=2 measured=2 retired=2 freed=2
+late=0 cut=5 acquired=2 dropped=2 measured=2 retired=2 freed=2
+late=1 cut=0 acquired=1 dropped=1 measured=1 retired=1 freed=1
+late=1 cut=1 acquired=1 dropped=1 measured=1 retired=1 freed=1
+late=1 cut=2 acquired=2 dropped=2 measured=2 retired=2 freed=2
+late=1 cut=3 acquired=2 dropped=2 measured=2 retired=2 freed=2
+late=1 cut=4 acquired=2 dropped=2 measured=2 retired=2 freed=2
+late=1 cut=5 acquired=2 dropped=2 measured=2 retired=2 freed=2
+exit=0
+=== cycle-7/ordinary.sh ===
+native
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe canvas_wbtest.mbt:6-7
+ordinary A inputs=10 pixels=819200 measures=1 freed=1
+[fluxionlab/basis] test app/canvas_wbtest.mbt:735 ("ordinary chart and paper keep shared A") ok
+Total tests: 1, passed: 1, failed: 0.
+js
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js canvas_wbtest.mbt:6-7
+ordinary A inputs=10 pixels=819200 measures=1 freed=1
+[fluxionlab/basis] test app/canvas_wbtest.mbt:735 ("ordinary chart and paper keep shared A") ok
+Total tests: 1, passed: 1, failed: 0.
+wasm-gc
+moonrun '--test-args=canvas_wbtest.mbt:6-7' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+ordinary A inputs=10 pixels=819200 measures=1 freed=1
+[fluxionlab/basis] test app/canvas_wbtest.mbt:735 ("ordinary chart and paper keep shared A") ok
+Total tests: 1, passed: 1, failed: 0.
+exit=0
+=== cycle-7/negative-native.sh ===
+early returncode -6 Assertion failed: (p.calls == (k<4) && !p.candidate && !p.pool[2] && p.pool[1] == a), function shared_journey, file canvas_caption_test.h, line 198.
+missing-retirement returncode -6 Assertion failed: (p.calls == (k<4) && !p.candidate && !p.pool[2] && p.pool[1] == a), function shared_journey, file canvas_caption_test.h, line 199.
+missing-ink returncode -6 Assertion failed: (p->pixels[i] == ink), function verify_line, file canvas_caption_test.h, line 171.
+malformed-decoration returncode -6 Assertion failed: (!canvas_decode(&p->host,fault,length,&out)), function submit_line, file canvas_caption_test.h, line 137.
+missing-object returncode -6 Assertion failed: (p->candidate && p->candidate->id == b->paragraph), function publish_line, file canvas_caption_test.h, line 81.
+CanvasE4 K1 c11 frames=5 pools=2 pixels=327680 passed=12 failed=0 unknown=0 ms/record=0.005812
+exit=0
+=== cycle-7/negative.sh ===
+early exit=255
+    at @moonbitlang/core/builtin.Map::at[Int, @fluxionlab/basis/app.MemoryParagraph] (/Users/draco/.moon/lib/core/builtin/linked_hash_map.mbt:317)
+    at @fluxionlab/basis/app.__test_63616e7661735f7762746573742e6d6274_4 (/Users/draco/Work/fluxionlab/basis/main/_build/ec-accept8/tree/_build/tmp/claim.Qg8r31/src/app/canvas_wbtest.mbt:635)
+      - /Users/draco/Work/fluxionlab/basis/main/_build/ec-accept8/tree/_build/tmp/claim.Qg8r31/src/app/canvas_wbtest.mbt:581 "CanvasE4 shared paragraph and delayed retirement"
+dropped-retirement exit=2
+[fluxionlab/basis] test app/canvas_wbtest.mbt:581 ("CanvasE4 shared paragraph and delayed retirement") failed: src/app/canvas_wbtest.mbt:633:5-633:37@fluxionlab/basis FAILED: `true` is not false
+wrong-id exit=2
+[fluxionlab/basis] test app/canvas_wbtest.mbt:581 ("CanvasE4 shared paragraph and delayed retirement") failed: src/app/canvas_wbtest.mbt:629:5-629:58@fluxionlab/basis FAILED: `false` is not true
+omitted-ink exit=2
+[fluxionlab/basis] test app/canvas_wbtest.mbt:581 ("CanvasE4 shared paragraph and delayed retirement") failed: src/app/canvas_wbtest.mbt:677:7-677:80@fluxionlab/basis FAILED: `3941726975 != 255`
+stale-binding exit=2
+[fluxionlab/basis] test app/canvas_wbtest.mbt:581 ("CanvasE4 shared paragraph and delayed retirement") failed: src/app/canvas_wbtest.mbt:596:7-596:64@fluxionlab/basis FAILED: `1 != -1`
+inactive-fields exit=2
+[fluxionlab/basis] test app/canvas_wbtest.mbt:581 ("CanvasE4 shared paragraph and delayed retirement") failed: src/app/canvas_wbtest.mbt:629:5-629:58@fluxionlab/basis FAILED: `false` is not true
+missing-hook-flush exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:413 ("caption callbacks are scoped to the owner including rejection and an unlabelled replacement") failed: src/app/canvas_boundary_wbtest.mbt:419:5-419:26@fluxionlab/basis FAILED: `false` is not true
+missing-hook-reconnect exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:413 ("caption callbacks are scoped to the owner including rejection and an unlabelled replacement") failed: src/app/canvas_boundary_wbtest.mbt:421:5-421:51@fluxionlab/basis FAILED: `true` is not false
+missing-hook-dispose exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:413 ("caption callbacks are scoped to the owner including rejection and an unlabelled replacement") failed: src/app/canvas_boundary_wbtest.mbt:420:5-420:33@fluxionlab/basis FAILED: `true` is not false
+subpixel exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:464 ("shared captions preserve accepted geometry and graph-only density changes") failed: src/app/canvas_boundary_wbtest.mbt:469:5-469:70@fluxionlab/basis FAILED: caption initial 320x480 at 0.002
+old-grid exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:487 ("caption pool replacements use the new width and density") failed: src/app/canvas_boundary_wbtest.mbt:508:9-508:79@fluxionlab/basis FAILED: caption replacement 0.25x480 at 2
+restored native
+[fluxionlab/basis] test app/canvas_wbtest.mbt:581 ("CanvasE4 shared paragraph and delayed retirement") ok
+[fluxionlab/basis] test app/canvas_wbtest.mbt:683 ("CanvasE4 rejection, replacement and closure without another frame") ok
+Total tests: 6, passed: 6, failed: 0.
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:413 ("caption callbacks are scoped to the owner including rejection and an unlabelled replacement") ok
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:464 ("shared captions preserve accepted geometry and graph-only density changes") ok
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:487 ("caption pool replacements use the new width and density") ok
+Total tests: 13, passed: 13, failed: 0.
+CanvasE4 K1 moon frames=5 pools=2 pixels=327680 passed=12 failed=0 unknown=0 ms/record=0.006038
+restored js
+[fluxionlab/basis] test app/canvas_wbtest.mbt:581 ("CanvasE4 shared paragraph and delayed retirement") ok
+[fluxionlab/basis] test app/canvas_wbtest.mbt:683 ("CanvasE4 rejection, replacement and closure without another frame") ok
+Total tests: 6, passed: 6, failed: 0.
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:413 ("caption callbacks are scoped to the owner including rejection and an unlabelled replacement") ok
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:464 ("shared captions preserve accepted geometry and graph-only density changes") ok
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:487 ("caption pool replacements use the new width and density") ok
+Total tests: 13, passed: 13, failed: 0.
+CanvasE4 K1 moon frames=5 pools=2 pixels=327680 passed=12 failed=0 unknown=0 ms/record=0.007903
+restored wasm-gc
+[fluxionlab/basis] test app/canvas_wbtest.mbt:581 ("CanvasE4 shared paragraph and delayed retirement") ok
+[fluxionlab/basis] test app/canvas_wbtest.mbt:683 ("CanvasE4 rejection, replacement and closure without another frame") ok
+Total tests: 6, passed: 6, failed: 0.
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:413 ("caption callbacks are scoped to the owner including rejection and an unlabelled replacement") ok
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:464 ("shared captions preserve accepted geometry and graph-only density changes") ok
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:487 ("caption pool replacements use the new width and density") ok
+Total tests: 13, passed: 13, failed: 0.
+CanvasE4 K1 moon frames=5 pools=2 pixels=327680 passed=12 failed=0 unknown=0 ms/record=0.006913
+exit=0
+=== cycle-6/ownership.sh ===
+batch=1 words=232 count-and-flags=2 reject=0
+batch=2 words=74 count-and-flags=1 reject=0
+batch=3 words=8 count-and-flags=65536 reject=1
+refusal kept chart and board, captures=3 cancels=0
+batch=4 words=74 count-and-flags=65537 reject=0
+batch=5 words=74 count-and-flags=65537 reject=0
+retry left board capture=1, chart cancels=2 leaves=2, stale chart callbacks rejected, board moved
+batch=6 words=74 count-and-flags=65537 reject=0
+new host board=40960 identical pixels, stale generation rejected, close during capture clean
+exit=0
+=== cycle-6/registrations.sh ===
+missing-action exit=1
+canvas callbacks [Chart$Element.onInitializeAccessibilityNodeInfo, Chart$Element.onTouchEvent, Chart$Element.performAccessibilityAction, Chart$Page.requestDisallowInterceptTouchEvent, Chart.onTouchEvent] inputs=[0, 1, 2, 3, 5, 6] actions=7
+Android ownership violation: unknown chart input or semantic registration
+missing-pointer-up exit=1
+canvas callbacks [Chart$Element.onInitializeAccessibilityNodeInfo, Chart$Element.onTouchEvent, Chart$Element.performAccessibilityAction, Chart$Page.requestDisallowInterceptTouchEvent, Chart.onTouchEvent] inputs=[0, 1, 2, 3, 5] actions=8
+Android ownership violation: unknown chart input or semantic registration
+extra-hover exit=1
+canvas callbacks [Chart$Element.onInitializeAccessibilityNodeInfo, Chart$Element.onTouchEvent, Chart$Element.performAccessibilityAction, Chart$Page.requestDisallowInterceptTouchEvent, Chart.onTouchEvent] inputs=[0, 1, 2, 3, 5, 6, 7] actions=8
+Android ownership violation: unknown chart input or semantic registration
+unreviewed-callback exit=1
+canvas callbacks [Chart$Element.onInitializeAccessibilityNodeInfo, Chart$Element.performAccessibilityAction, Chart$Page.requestDisallowInterceptTouchEvent, Chart.onTouchEvent] inputs=[0, 1, 2, 3, 5, 6] actions=8
+Android ownership violation: unknown chart callback
+canvas callbacks [Chart$Element.onInitializeAccessibilityNodeInfo, Chart$Element.onTouchEvent, Chart$Element.performAccessibilityAction, Chart$Page.requestDisallowInterceptTouchEvent, Chart.onTouchEvent] inputs=[0, 1, 2, 3, 5, 6] actions=8
+violations=0
+exit=0
+=== cycle-6/qualify.sh ===
+no-release
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:224 ("E3 release residual capture before leaving and removing each pointer") failed: src/app/canvas_boundary_wbtest.mbt:265:9-273:10@fluxionlab/basis FAILED: residual capture
+no-leave
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:224 ("E3 release residual capture before leaving and removing each pointer") failed: src/app/canvas_boundary_wbtest.mbt:265:9-273:10@fluxionlab/basis FAILED: residual capture
+premature-parent
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:224 ("E3 release residual capture before leaving and removing each pointer") failed: src/app/canvas_boundary_wbtest.mbt:265:9-273:10@fluxionlab/basis FAILED: residual capture
+CanvasE1 unexpected E3 input 3 4 ['CanvasE3', 'input', '3', '4', '1', '11', '0', '1', '0', '4', '0', '1', '0', '1']
+CanvasE1 unexpected CanvasE1 frame 0: CanvasE1 frame 0 1 1 80 0 128 0 1,0,0,0,1,0,3,3,2,928,1,17,0,0,3,0,0,0,0,0,7,8,0,80,0,0,0,0,0,0,0
+[fluxionlab/basis] test app/canvas_wbtest.mbt:452 ("CanvasE3 multi-touch, removal and accessible adjustments") ok
+Total tests: 6, passed: 6, failed: 0.
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:224 ("E3 release residual capture before leaving and removing each pointer") ok
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:295 ("E3 remove only on confirmation, retain a board capture across removal") ok
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:354 ("E3 accessibility targets only confirmed tools and horizontal or vertical steps") ok
+Total tests: 13, passed: 13, failed: 0.
+CanvasE1 K1 supported PushTransform PopTransform DrawRectFill DrawTextRun unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawImage
+CanvasE1 K2 native Down Move Up Cancel Grey Red Blue Undo Lost Adjust Erase Remove_Chart Caption Rebind Drop_Label Switch synthetic Enter Leave excluded Wheel (touch input)
+CanvasE1 root canvas, non-canvas roots adaptive article counter document editor pairs windowed
+CanvasE3 K2 moon frames=32 callbacks=38 exits=6 pixels=2539520 passed=94 failed=0 unknown=0 ms/record=0.004270
+CanvasE4 K1 moon frames=5 pools=2 pixels=327680 passed=12 failed=0 unknown=0 ms/record=0.006208
+CanvasE1 K1 moon frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 moon callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 moon passed=23 failed=0 unknown=0 ms/record=0.003210
+CanvasE2 K1 moon frames=13 pixels=2785280 packets=12 passed=40 failed=0 unknown=0 ms/record=0.004059
+restored
+exit=0
+=== cycle-6/negative-android.sh ===
+terminal state exit=1
+Exception in thread "main" java.lang.AssertionError: terminal state
+actions exit=1
+Exception in thread "main" java.lang.AssertionError: actions {16842753=向右移动, 16842754=向左移动, 16842755=向上移动, 16842756=向下移动}
+first increment exit=1
+Exception in thread "main" java.lang.AssertionError: first increment
+restored
+mode=0 contacts=0 pointers=0 captures=0 disallow=false trace= 7:1:7 11:1:7 7:2:7 11:2:7 7:3:5 11:4:1
+mode=1 contacts=0 pointers=0 captures=0 disallow=false trace= 7:1:7 11:1:7 7:2:7 11:2:7 11:4:5 7:3:1
+mode=2 contacts=0 pointers=0 captures=0 disallow=false trace= 7:1:7 11:1:7 7:2:7 11:2:7 7:4:5 11:4:1
+mode=3 contacts=0 pointers=0 captures=0 disallow=false trace= 7:1:7 11:1:7 7:2:7 11:2:7 7:4:5 11:4:1
+标记 P {4096=forward, 8192=backward}
+标记 Q {4096=forward, 8192=backward}
+白板操作区 {16=添加红块}
+红色方块 {16842753=向右移动, 16842754=向左移动, 16842755=向上移动, 16842756=向下移动, 16842757=删除}
+蓝色方块 {16842753=向右移动, 16842754=向左移动, 16842755=向上移动, 16842756=向下移动, 16842757=删除}
+红色方块 {16842753=向右移动, 16842754=向左移动, 16842755=向上移动, 16842756=向下移动, 16842757=删除}
+desktop semantic handlers: E3e + Q/B + direction/erase + stale targets clean
+exit=0
+=== cycle-5/edge.sh ===
+native
+edge frames=360 pixels=35303220
+terminal cases=12 clean=12
+Total tests: 2, passed: 2, failed: 0.
+js
+edge frames=360 pixels=35303220
+terminal cases=12 clean=12
+Total tests: 2, passed: 2, failed: 0.
+wasm-gc
+edge frames=360 pixels=35303220
+terminal cases=12 clean=12
+Total tests: 2, passed: 2, failed: 0.
+exit=0
+=== cycle-7/prior.sh ===
+>>> loss
+phase=0 end=1 x=56 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=0 end=1 x=140 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=0 end=3 x=56 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=0 end=3 x=140 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=1 end=1 x=56 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=1 end=1 x=140 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=1 end=3 x=56 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=1 end=3 x=140 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=2 end=1 x=56 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=2 end=1 x=140 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=2 end=3 x=56 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+phase=2 end=3 x=140 result=true contacts=0 pointers=0 captures=0 disallow=false nextDown=7
+exit=0
+>>> contact
+phase=0 end=1 x=56 peer=false clean=1
+phase=0 end=1 x=56 peer=true clean=1
+phase=0 end=1 x=140 peer=false clean=1
+phase=0 end=1 x=140 peer=true clean=1
+phase=0 end=3 x=56 peer=false clean=1
+phase=0 end=3 x=56 peer=true clean=1
+phase=0 end=3 x=140 peer=false clean=1
+phase=0 end=3 x=140 peer=true clean=1
+phase=0 end=6 x=56 peer=false clean=1
+phase=0 end=6 x=56 peer=true clean=1
+phase=0 end=6 x=140 peer=false clean=1
+phase=0 end=6 x=140 peer=true clean=1
+phase=1 end=1 x=56 peer=false clean=1
+phase=1 end=1 x=56 peer=true clean=1
+phase=1 end=1 x=140 peer=false clean=1
+phase=1 end=1 x=140 peer=true clean=1
+phase=1 end=3 x=56 peer=false clean=1
+phase=1 end=3 x=56 peer=true clean=1
+phase=1 end=3 x=140 peer=false clean=1
+phase=1 end=3 x=140 peer=true clean=1
+phase=1 end=6 x=56 peer=false clean=1
+phase=1 end=6 x=56 peer=true clean=1
+phase=1 end=6 x=140 peer=false clean=1
+phase=1 end=6 x=140 peer=true clean=1
+phase=2 end=1 x=56 peer=false clean=1
+phase=2 end=1 x=56 peer=true clean=1
+phase=2 end=1 x=140 peer=false clean=1
+phase=2 end=1 x=140 peer=true clean=1
+phase=2 end=3 x=56 peer=false clean=1
+phase=2 end=3 x=56 peer=true clean=1
+phase=2 end=3 x=140 peer=false clean=1
+phase=2 end=3 x=140 peer=true clean=1
+phase=2 end=6 x=56 peer=false clean=1
+phase=2 end=6 x=56 peer=true clean=1
+phase=2 end=6 x=140 peer=false clean=1
+phase=2 end=6 x=140 peer=true clean=1
+phase=3 end=1 x=56 peer=false clean=1
+phase=3 end=1 x=56 peer=true clean=1
+phase=3 end=1 x=140 peer=false clean=1
+phase=3 end=1 x=140 peer=true clean=1
+phase=3 end=3 x=56 peer=false clean=1
+phase=3 end=3 x=56 peer=true clean=1
+phase=3 end=3 x=140 peer=false clean=1
+phase=3 end=3 x=140 peer=true clean=1
+phase=3 end=6 x=56 peer=false clean=1
+phase=3 end=6 x=56 peer=true clean=1
+phase=3 end=6 x=140 peer=false clean=1
+phase=3 end=6 x=140 peer=true clean=1
+phase=4 end=1 x=56 peer=false clean=1
+phase=4 end=1 x=56 peer=true clean=1
+phase=4 end=1 x=140 peer=false clean=1
+phase=4 end=1 x=140 peer=true clean=1
+phase=4 end=3 x=56 peer=false clean=1
+phase=4 end=3 x=56 peer=true clean=1
+phase=4 end=3 x=140 peer=false clean=1
+phase=4 end=3 x=140 peer=true clean=1
+phase=4 end=6 x=56 peer=false clean=1
+phase=4 end=6 x=56 peer=true clean=1
+phase=4 end=6 x=140 peer=false clean=1
+phase=4 end=6 x=140 peer=true clean=1
+exit=0
+>>> accept5-id
+control exit=1
+Exception in thread "main" java.lang.AssertionError: parent still blocked after last terminal
+id=0 end=1 x=56 out=-8 rehit=16 clean=1
+id=0 end=1 x=56 out=264 rehit=224 clean=1
+id=0 end=1 x=140 out=-8 rehit=56 clean=1
+id=0 end=1 x=140 out=264 rehit=56 clean=1
+id=0 end=3 x=56 out=-8 rehit=16 clean=1
+id=0 end=3 x=56 out=264 rehit=224 clean=1
+id=0 end=3 x=140 out=-8 rehit=56 clean=1
+id=0 end=3 x=140 out=264 rehit=56 clean=1
+id=31 end=1 x=56 out=-8 rehit=16 clean=1
+id=31 end=1 x=56 out=264 rehit=224 clean=1
+id=31 end=1 x=140 out=-8 rehit=56 clean=1
+id=31 end=1 x=140 out=264 rehit=56 clean=1
+id=31 end=3 x=56 out=-8 rehit=16 clean=1
+id=31 end=3 x=56 out=264 rehit=224 clean=1
+id=31 end=3 x=140 out=-8 rehit=56 clean=1
+id=31 end=3 x=140 out=264 rehit=56 clean=1
+exit=0
+>>> qualify
+old exit=1
+Exception in thread "main" java.lang.AssertionError: terminal dropped in 4/12 cases
+skip-3 exit=1
+Exception in thread "main" java.lang.AssertionError: terminal dropped in 2/12 cases
+skip-4 exit=1
+Exception in thread "main" java.lang.AssertionError: terminal dropped in 2/12 cases
+restored 12/12
+Synthetic XML and logcat parser fixtures only
+canvasTest compiled: [('lab.fluxion.basis.ChartTest', 'gestures'), ('lab.fluxion.basis.ChartTest', 'sharedParagraph'), ('lab.fluxion.basis.ChartTest', 'journey'), ('lab.fluxion.basis.ChartTest', 'interaction'), ('lab.fluxion.basis.ChartTest', 'surfaceLoss'), ('lab.fluxion.basis.ChartTest', 'board')]
+rejected XML ['gestures', 'journey', 'surfaceLoss', 'board', 'interaction']
+rejected XML ['gestures', 'journey', 'board', 'interaction', 'sharedParagraph']
+rejected XML ['gestures', 'journey', 'surfaceLoss', 'board', 'interaction', 'sharedParagraph', 'extra']
+rejected XML ['gestures', 'journey', 'surfaceLoss', 'board', 'interaction', 'sharedParagraph', 'surfaceLoss']
+complete synthetic fixture accepted
+rejected log missing shared case unknown android chart tests
+rejected log missing pool missing or extra E4 records
+rejected log stale label unexpected CanvasE4 frame 2
+rejected log missing end wrong loss callbacks
+rejected log late repeat wrong loss callbacks
+rejected log unknown wrong loss callbacks
+rejected log wrong count wrong loss callbacks
+rejected log missing method unknown android chart tests
+exit=0
+>>> qualify-jni
+color exit=1
+Exception in thread "main" java.lang.AssertionError: [320.0, 640.0, 2.625, 32.0, 48.0, 288.0, 208.0, 0.0, 0.0, 256.0, 160.0, 0.0, 0.0, 256.0, 160.0, -3.53240321E8, 62.0, 8.0, 4.0, 144.0, -1.817458177E9, 52.0, 68.0, 24.0, 24.0, 3.92751871E8, 190.0, 8.0, 4.0, 144.0, -1.817458177E9, 180.0, 68.0, 24.0, 24.0, 3.92751871E8]
+	at lab.fluxion.basis.Wire.applyCanvas(Wire.java:66)
+parent exit=1
+Exception in thread "main" java.lang.AssertionError
+	at lab.fluxion.basis.Wire.run(Wire.java:79)
+board exit=1
+Exception in thread "main" java.lang.AssertionError: null
+	at lab.fluxion.basis.Wire.applyCanvas(Wire.java:43)
+desktop JNI 0 [320.0, 640.0, 2.625, 32.0, 48.0, 288.0, 208.0, 0.0, 0.0, 256.0, 160.0, 0.0, 0.0, 256.0, 160.0, 3.941726975E9, 62.0, 8.0, 4.0, 144.0, 2.477509119E9, 52.0, 68.0, 24.0, 24.0, 3.92751871E8, 190.0, 8.0, 4.0, 144.0, 2.477509119E9, 180.0, 68.0, 24.0, 24.0, 3.92751871E8]
+desktop JNI 3 [320.0, 640.0, 2.625, 32.0, 48.0, 288.0, 208.0, 52.0, 52.0, 24.0, 40.0, 0.0, 0.0, 256.0, 160.0, 3.941726975E9, 62.0, 8.0, 4.0, 144.0, 2.477509119E9, 52.0, 52.0, 24.0, 24.0, 3.92751871E8]
+desktop JNI 4 [320.0, 640.0, 2.625, 32.0, 48.0, 288.0, 208.0, 52.0, 36.0, 24.0, 40.0, 0.0, 0.0, 256.0, 160.0, 3.941726975E9, 62.0, 8.0, 4.0, 144.0, 2.477509119E9, 52.0, 36.0, 24.0, 24.0, 3.92751871E8]
+desktop JNI 5 [320.0, 640.0, 2.625, 32.0, 48.0, 288.0, 208.0, 0.0, 0.0, 256.0, 160.0, 0.0, 0.0, 256.0, 160.0, 3.941726975E9, 62.0, 8.0, 4.0, 144.0, 2.477509119E9, 52.0, 36.0, 24.0, 24.0, 3.92751871E8, 190.0, 8.0, 4.0, 144.0, 2.477509119E9, 180.0, 68.0, 24.0, 24.0, 3.92751871E8]
+macOS JVM transport calls=6 batches=4 ticks=11 sessions=0
+desktop JNI board 0 [320.0, 640.0, 2.625, 32.0, 304.0, 288.0, 464.0, 0.0, 0.0, 256.0, 160.0]
+desktop JNI board 1 [320.0, 640.0, 2.625, 32.0, 304.0, 288.0, 464.0, 8.0, 16.0, 240.0, 128.0, 8.0, 16.0, 240.0, 128.0, 2.155905279E9]
+desktop JNI board 2 [320.0, 640.0, 2.625, 32.0, 304.0, 288.0, 464.0, 40.0, 48.0, 48.0, 48.0, 8.0, 16.0, 240.0, 128.0, 2.155905279E9, 40.0, 48.0, 48.0, 48.0, 4.278190208E9]
+desktop JNI board 3 [320.0, 640.0, 2.625, 32.0, 304.0, 288.0, 464.0, 64.0, 64.0, 48.0, 48.0, 8.0, 16.0, 240.0, 128.0, 2.155905279E9, 40.0, 48.0, 48.0, 48.0, 4.278190208E9, 64.0, 64.0, 48.0, 48.0, 65408.0]
+desktop JNI board 4 [320.0, 640.0, 2.625, 32.0, 304.0, 288.0, 464.0, 40.0, 48.0, 56.0, 48.0, 8.0, 16.0, 240.0, 128.0, 2.155905279E9, 48.0, 48.0, 48.0, 48.0, 4.278190208E9, 64.0, 64.0, 48.0, 48.0, 65408.0]
+desktop JNI board 5 [320.0, 640.0, 2.625, 32.0, 304.0, 288.0, 464.0, 64.0, 64.0, 48.0, 48.0, 176.0, 64.0, 48.0, 48.0, 8.0, 16.0, 240.0, 128.0, 2.155905279E9, 48.0, 48.0, 48.0, 48.0, 4.278190208E9, 176.0, 64.0, 48.0, 48.0, 65408.0]
+desktop JNI board 6 [320.0, 640.0, 5.25, 32.0, 304.0, 288.0, 464.0, 0.0, 0.0, 256.0, 160.0, 8.0, 16.0, 240.0, 128.0, 2.155905279E9, 48.0, 48.0, 48.0, 48.0, 4.278190208E9, 176.0, 64.0, 48.0, 48.0, 65408.0]
+desktop JNI board 7 [320.0, 640.0, 5.25, 32.0, 304.0, 288.0, 464.0, 0.0, 0.0, 256.0, 160.0, 8.0, 16.0, 240.0, 128.0, 2.155905279E9, 48.0, 48.0, 48.0, 48.0, 4.278190208E9, 176.0, 64.0, 48.0, 48.0, 65408.0]
+desktop JNI board 8 [320.0, 640.0, 5.25, 32.0, 304.0, 288.0, 464.0, 176.0, 64.0, 48.0, 48.0, 8.0, 16.0, 240.0, 128.0, 2.155905279E9]
+desktop JNI board 9 [320.0, 640.0, 5.25, 32.0, 304.0, 288.0, 464.0, 48.0, 48.0, 48.0, 48.0, 8.0, 16.0, 240.0, 128.0, 2.155905279E9]
+desktop JNI board 10 [320.0, 640.0, 5.25, 32.0, 304.0, 288.0, 464.0, 8.0, 16.0, 240.0, 128.0]
+desktop JNI board 12 [320.0, 640.0, 5.25, 32.0, 304.0, 288.0, 464.0, 40.0, 48.0, 48.0, 48.0, 40.0, 48.0, 48.0, 48.0, 4.278190208E9]
+macOS JVM board calls=14 batches=12 ticks=13 sessions=0
+exit=0
+9a9b3d5 Chart + E3 archive, old single-contact regressions
+12/12 + 60/60 passed
+9a9b3d5 Chart mode=1 exit=1
+Exception in thread "main" java.lang.AssertionError: cancel flag  7:1:7 11:1:7 7:2:7 11:2:7 11:3:5 7:3:1
+current Chart mode=1
+mode=1 contacts=0 pointers=0 captures=0 disallow=false trace= 7:1:7 11:1:7 7:2:7 11:2:7 11:4:5 7:3:1
+9a9b3d5 Chart mode=3 exit=1
+mode=3 contacts=1 pointers=1 captures=1 disallow=true trace= 7:1:7 11:1:7 7:2:7 11:2:7 7:4:5
+Exception in thread "main" java.lang.AssertionError: terminal state
+current Chart mode=3
+mode=3 contacts=0 pointers=0 captures=0 disallow=false trace= 7:1:7 11:1:7 7:2:7 11:2:7 7:4:5 11:4:1
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe board_cost_wbtest.mbt:0-1
+[fluxionlab/basis] test app/board_cost_wbtest.mbt:2 ("physical chart and transparent board") ok
+Total tests: 1, passed: 1, failed: 0.
+{"type":"result","file":"board_cost_wbtest.mbt","index":0,"message":"","outcome":"return"}
+        0.00 real         0.00 user         0.00 sys
+             5095424  maximum resident set size
+             2195864  peak memory footprint
+{"type":"result","file":"board_cost_wbtest.mbt","index":0,"message":"","outcome":"return"}
+        0.00 real         0.00 user         0.00 sys
+             5095424  maximum resident set size
+             2195864  peak memory footprint
+{"type":"result","file":"board_cost_wbtest.mbt","index":0,"message":"","outcome":"return"}
+        0.00 real         0.00 user         0.00 sys
+             5095424  maximum resident set size
+             2195864  peak memory footprint
+{"type":"result","file":"board_cost_wbtest.mbt","index":0,"message":"","outcome":"return"}
+        0.00 real         0.00 user         0.00 sys
+             5095424  maximum resident set size
+             2195864  peak memory footprint
+{"type":"result","file":"board_cost_wbtest.mbt","index":0,"message":"","outcome":"return"}
+        0.00 real         0.00 user         0.00 sys
+             5095424  maximum resident set size
+             2195864  peak memory footprint
+Memory no-clear exit=2
+[fluxionlab/basis] test app/canvas_wbtest.mbt:307 ("CanvasE2 independent chart and board pixels") failed: src/app/canvas_wbtest.mbt:383:9-383:71@fluxionlab/basis FAILED: board 10 at 8 16
+[fluxionlab/basis] test app/canvas_wbtest.mbt:452 ("CanvasE3 multi-touch, removal and accessible adjustments") failed: src/app/canvas_wbtest.mbt:548:9-548:47@fluxionlab/basis FAILED: `2147483776 != 0`
+[fluxionlab/basis] test app/canvas_wbtest.mbt:307 ("CanvasE2 independent chart and board pixels") failed: src/app/canvas_wbtest.mbt:383:9-383:71@fluxionlab/basis FAILED: board 10 at 8 16
+Memory double-blend exit=2
+[fluxionlab/basis] test app/canvas_wbtest.mbt:307 ("CanvasE2 independent chart and board pixels") failed: src/app/canvas_wbtest.mbt:383:9-383:71@fluxionlab/basis FAILED: board 2 at 40 48
+[fluxionlab/basis] test app/canvas_wbtest.mbt:452 ("CanvasE3 multi-touch, removal and accessible adjustments") failed: src/app/canvas_wbtest.mbt:548:9-548:47@fluxionlab/basis FAILED: `3221225664 != 2147483776`
+[fluxionlab/basis] test app/canvas_wbtest.mbt:307 ("CanvasE2 independent chart and board pixels") failed: src/app/canvas_wbtest.mbt:383:9-383:71@fluxionlab/basis FAILED: board 2 at 40 48
+Memory overlap-gap exit=2
+[fluxionlab/basis] test app/canvas_wbtest.mbt:307 ("CanvasE2 independent chart and board pixels") failed: src/app/canvas_wbtest.mbt:338:5-368:6@fluxionlab/basis FAILED: submit 4
+[fluxionlab/basis] test app/canvas_wbtest.mbt:307 ("CanvasE2 independent chart and board pixels") failed: src/app/canvas_wbtest.mbt:338:5-368:6@fluxionlab/basis FAILED: submit 4
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe canvas_wbtest.mbt:0-6
+CanvasE1 K1 supported PushTransform PopTransform DrawRectFill DrawTextRun unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawImage
+CanvasE1 K2 native Down Move Up Cancel Grey Red Blue Undo Lost Adjust Erase Remove_Chart Caption Rebind Drop_Label Switch synthetic Enter Leave excluded Wheel (touch input)
+CanvasE1 root canvas, non-canvas roots adaptive article counter document editor pairs windowed
+CanvasE3 K2 moon frames=32 callbacks=38 exits=6 pixels=2539520 passed=94 failed=0 unknown=0 ms/record=0.004170
+CanvasE4 K1 moon frames=5 pools=2 pixels=327680 passed=12 failed=0 unknown=0 ms/record=0.005701
+CanvasE1 K1 moon frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 moon callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 moon passed=23 failed=0 unknown=0 ms/record=0.003493
+CanvasE2 K1 moon frames=13 pixels=2785280 packets=12 passed=40 failed=0 unknown=0 ms/record=0.004071
+docs/embedded-canvas/evidence/cycle-4/qualify.sh: line 35: 72098 Abort trap: 6           ./run > run.txt 2>&1
+C11 no-clear exit=134
+Assertion failed: (s->board[i] == board && s->pixels[i] == chart), function verify_pair, file canvas_roundtrip.c, line 283.
+docs/embedded-canvas/evidence/cycle-4/qualify.sh: line 35: 72119 Abort trap: 6           ./run > run.txt 2>&1
+C11 double-blend exit=134
+Assertion failed: (!memcmp(copy, *image, n * sizeof *copy)), function apply, file canvas_roundtrip.c, line 86.
+CanvasE1 K1 supported PushTransform PopTransform DrawRectFill DrawTextRun unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawImage
+CanvasE1 K2 native Down Move Up Cancel Grey Red Blue Undo Lost Adjust Erase Remove_Chart Caption Rebind Drop_Label Switch synthetic Enter Leave excluded Wheel (touch input)
+CanvasE1 root canvas, non-canvas roots adaptive article counter document editor pairs windowed
+CanvasE3 K2 c11 frames=32 callbacks=38 exits=6 pixels=2539520 passed=94 failed=0 unknown=0 ms/record=0.004441
+CanvasE4 K1 c11 frames=5 pools=2 pixels=327680 passed=12 failed=0 unknown=0 ms/record=0.005556
+CanvasE1 K1 c11 frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 c11 callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 c11 passed=23 failed=0 unknown=0 ms/record=0.003681
+CanvasE2 K1 c11 frames=13 pixels=2785280 packets=12 passed=40 failed=0 unknown=0 ms/record=0.004012
+exit=0
+=== cycle-7/negative-ios.sh ===
+missing-ink exit=65
+      "failureText" : "((dark) greater than (0)) failed: (\"0\") is not greater than (\"0\") - empty glyph",
+early exit=65
+      "failureText" : "((h.paragraphCount) equal to (step<4 ? 1u : 0u)) failed: (\"0\") is not equal to (\"1\") - premature release at 3",
+XCTest discovered [('ChartTests/testBoardJourney', 'Passed'), ('ChartTests/testChartJourney', 'Passed'), ('ChartTests/testInteraction', 'Passed'), ('ChartTests/testSharedParagraph', 'Passed'), ('WindowGestureTests/testChartGestures', 'Passed')]
+ChartE4 exit 5 clean=1
+ChartPool 0 rejected=1 old=2 new=0 clean=1
+ChartPool 1 rejected=1 old=2 new=1 clean=1
+CanvasE4 K1 ios frames=5 pools=2 pixels=2949120 passed=8 failed=0 unknown=0 ms/record=0.010901
+exit=0
+=== cycle-7/accept7-grid.sh ===
+native exit=0
+Memory checked=35 failures=0 drained=35
+Total tests: 1, passed: 1, failed: 0.
+js exit=0
+Memory checked=35 failures=0 drained=35
+Total tests: 1, passed: 1, failed: 0.
+wasm-gc exit=0
+Memory checked=35 failures=0 drained=35
+Total tests: 1, passed: 1, failed: 0.
+C11 checked=35 failures=0 drained=35
+exit=0
+=== cycle-7/accept7-preview.sh ===
+native exit=0
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe preview_wbtest.mbt:0-1
+id=0 accepted=false retry=false releases=7 expected=7 holds=7,-7
+id=1 accepted=true retry=false releases=1,7 expected=1,7 holds=7,1,-1,-7
+id=2147483647 accepted=true retry=false releases=2147483647,7 expected=2147483647,7 holds=7,2147483647,-2147483647,-7
+id=2147483648 accepted=false retry=false releases=2147483648,7 expected=2147483648,7 holds=7,-7
+id=4294967297 accepted=false retry=false releases=4294967297,7 expected=4294967297,7 holds=7,-7
+id=0 accepted=false retry=true releases=9,7 expected=9,7 holds=7,9,-9,-7
+id=1 accepted=true retry=true releases=1,7 expected=1,7 holds=7,1,-1,-7
+id=2147483647 accepted=true retry=true releases=2147483647,7 expected=2147483647,7 holds=7,2147483647,-2147483647,-7
+id=2147483648 accepted=false retry=true releases=2147483648,9,7 expected=2147483648,9,7 holds=7,9,-9,-7
+id=4294967297 accepted=false retry=true releases=4294967297,9,7 expected=4294967297,9,7 holds=7,9,-9,-7
+preview checked=10 failures=0
+[fluxionlab/basis] test app/preview_wbtest.mbt:25 ("return nonempty unshareable temporary layout IDs before disposal or retry") ok
+Total tests: 1, passed: 1, failed: 0.
+js exit=0
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js preview_wbtest.mbt:0-1
+id=0 accepted=false retry=false releases=7 expected=7 holds=7,-7
+id=1 accepted=true retry=false releases=1,7 expected=1,7 holds=7,1,-1,-7
+id=2147483647 accepted=true retry=false releases=2147483647,7 expected=2147483647,7 holds=7,2147483647,-2147483647,-7
+id=2147483648 accepted=false retry=false releases=2147483648,7 expected=2147483648,7 holds=7,-7
+id=4294967297 accepted=false retry=false releases=4294967297,7 expected=4294967297,7 holds=7,-7
+id=0 accepted=false retry=true releases=9,7 expected=9,7 holds=7,9,-9,-7
+id=1 accepted=true retry=true releases=1,7 expected=1,7 holds=7,1,-1,-7
+id=2147483647 accepted=true retry=true releases=2147483647,7 expected=2147483647,7 holds=7,2147483647,-2147483647,-7
+id=2147483648 accepted=false retry=true releases=2147483648,9,7 expected=2147483648,9,7 holds=7,9,-9,-7
+id=4294967297 accepted=false retry=true releases=4294967297,9,7 expected=4294967297,9,7 holds=7,9,-9,-7
+preview checked=10 failures=0
+[fluxionlab/basis] test app/preview_wbtest.mbt:25 ("return nonempty unshareable temporary layout IDs before disposal or retry") ok
+Total tests: 1, passed: 1, failed: 0.
+wasm-gc exit=0
+moonrun '--test-args=preview_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+id=0 accepted=false retry=false releases=7 expected=7 holds=7,-7
+id=1 accepted=true retry=false releases=1,7 expected=1,7 holds=7,1,-1,-7
+id=2147483647 accepted=true retry=false releases=2147483647,7 expected=2147483647,7 holds=7,2147483647,-2147483647,-7
+id=2147483648 accepted=false retry=false releases=2147483648,7 expected=2147483648,7 holds=7,-7
+id=4294967297 accepted=false retry=false releases=4294967297,7 expected=4294967297,7 holds=7,-7
+id=0 accepted=false retry=true releases=9,7 expected=9,7 holds=7,9,-9,-7
+id=1 accepted=true retry=true releases=1,7 expected=1,7 holds=7,1,-1,-7
+id=2147483647 accepted=true retry=true releases=2147483647,7 expected=2147483647,7 holds=7,2147483647,-2147483647,-7
+id=2147483648 accepted=false retry=true releases=2147483648,9,7 expected=2147483648,9,7 holds=7,9,-9,-7
+id=4294967297 accepted=false retry=true releases=4294967297,9,7 expected=4294967297,9,7 holds=7,9,-9,-7
+preview checked=10 failures=0
+[fluxionlab/basis] test app/preview_wbtest.mbt:25 ("return nonempty unshareable temporary layout IDs before disposal or retry") ok
+Total tests: 1, passed: 1, failed: 0.
+exit=0
+=== cycle-8/negative.sh ===
+prior-grid exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:538 ("caption grid after detaching, refusing or rebinding a label") failed: src/app/canvas_boundary_wbtest.mbt:595:7-595:58@fluxionlab/basis FAILED: grid mode=1 row=2
+prior-preview exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:661 ("caption measurement owners return nonempty IDs without narrowing") failed: src/app/canvas_boundary_wbtest.mbt:691:11-691:42@fluxionlab/basis FAILED: `[] != [2147483648]`
+skip-temporary exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:661 ("caption measurement owners return nonempty IDs without narrowing") failed: src/app/canvas_boundary_wbtest.mbt:691:11-691:42@fluxionlab/basis FAILED: `[] != [1]`
+skip-tree-drain exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:661 ("caption measurement owners return nonempty IDs without narrowing") failed: src/app/canvas_boundary_wbtest.mbt:700:9-700:56@fluxionlab/basis FAILED: `false` is not true
+wrong-tree-owner exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:661 ("caption measurement owners return nonempty IDs without narrowing") failed: src/app/canvas_boundary_wbtest.mbt:704:9-704:40@fluxionlab/basis FAILED: `[] != [1]`
+restored native
+Total tests: 4, passed: 4, failed: 0.
+restored js
+Total tests: 4, passed: 4, failed: 0.
+restored wasm-gc
+Total tests: 4, passed: 4, failed: 0.
+exit=0
+=== cycle-8/archive.sh ===
+Finished. moon: ran 57 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/ec-accept8/tree/_build/tmp/check-archive.GZjVmT/_build/hosts/canvas/tmp/build.yFCqIe/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+old code -6 last row ChartBounds caption 1 1 3
+Assertion failed: (basis_tick(h) && basis_tick(h)), function caption_resize_boundaries, file canvas_caption_test.h, line 322.
+Finished. moon: ran 57 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/ec-accept8/tree/_build/tmp/check-archive.GZjVmT/_build/hosts/canvas/tmp/build.x8rFa0/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+restored code 0 last row ChartBounds caption 4 6 3
+CanvasE1 bounds c11 passed=90 failed=0 unknown=0
+exit=0
+=== cycle-8/paths.sh ===
+native
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe graph_grid_wbtest.mbt:0-1
+page checks=98 chart pixels=9602802
+[fluxionlab/basis] test app/graph_grid_wbtest.mbt:2 ("continued graph-only frames use the latest page") ok
+Total tests: 1, passed: 1, failed: 0.
+js
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js graph_grid_wbtest.mbt:0-1
+page checks=98 chart pixels=9602802
+[fluxionlab/basis] test app/graph_grid_wbtest.mbt:2 ("continued graph-only frames use the latest page") ok
+Total tests: 1, passed: 1, failed: 0.
+wasm-gc
+moonrun '--test-args=graph_grid_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+page checks=98 chart pixels=9602802
+[fluxionlab/basis] test app/graph_grid_wbtest.mbt:2 ("continued graph-only frames use the latest page") ok
+Total tests: 1, passed: 1, failed: 0.
+exit=0
+Completed 23 prior and current script invocations plus the additional independent probe.

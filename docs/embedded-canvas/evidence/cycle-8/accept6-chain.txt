@@ -1,0 +1,11 @@
+fault exit=2
+[fluxionlab/basis] test app/chain_wbtest.mbt:2 ("survivor can move while blank exits and a same-ID board capture survives") failed: src/app/chain_wbtest.mbt:25:13-25:73@fluxionlab/basis FAILED: survivor
+native
+survivors=32 clean=32
+Total tests: 1, passed: 1, failed: 0.
+js
+survivors=32 clean=32
+Total tests: 1, passed: 1, failed: 0.
+wasm-gc
+survivors=32 clean=32
+Total tests: 1, passed: 1, failed: 0.

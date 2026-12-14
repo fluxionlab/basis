@@ -1,0 +1,59 @@
+Platform recovery root=1 passed=39 failed=0 unknown=0
+wrong or incomplete platform FR03 captions
+exit=1
+Platform recovery root=1 passed=39 failed=0 unknown=0
+Platform FR03 root=1 passed=4 failed=0 unknown=0
+app .with_min_width(pixel) ->  exit 2
+[fluxionlab/basis] test app/caption_wbtest.mbt:2 ("FR03 recover a caption with no advance, subpixel advance or normal advance") failed: src/app/caption_wbtest.mbt:25:9-25:58@fluxionlab/basis FAILED: `false` is not true
+[fluxionlab/basis] test app/caption_wbtest.mbt:69 ("minimum text bounds preserve a thin valid line and reject invalid metrics") failed: src/app/caption_wbtest.mbt:73:3-73:24@fluxionlab/basis FAILED: `false` is not true
+Total tests: 2, passed: 0, failed: 2.
+
+app .with_min_height(pixel) ->  exit 2
+FR03 root=1 row=0 unit=8203
+FR03 root=1 row=1 unit=8205
+FR03 root=1 row=2 unit=10
+FR03 root=1 row=3 unit=65
+FR03 root=2 row=0 unit=8203
+FR03 root=2 row=1 unit=8205
+FR03 root=2 row=2 unit=10
+FR03 root=2 row=3 unit=65
+[fluxionlab/basis] test app/caption_wbtest.mbt:69 ("minimum text bounds preserve a thin valid line and reject invalid metrics") failed: src/app/caption_wbtest.mbt:73:3-73:24@fluxionlab/basis FAILED: `false` is not true
+Total tests: 2, passed: 1, failed: 1.
+
+app self.tree.set_style(self.nodes[1], label_style(scale)) -> true exit 2
+[fluxionlab/basis] test app/caption_wbtest.mbt:2 ("FR03 recover a caption with no advance, subpixel advance or normal advance") failed: src/app/caption_wbtest.mbt:38:9-38:55@fluxionlab/basis FAILED: `false` is not true
+[fluxionlab/basis] test app/caption_wbtest.mbt:69 ("minimum text bounds preserve a thin valid line and reject invalid metrics") failed: src/app/caption_wbtest.mbt:77:3-77:51@fluxionlab/basis FAILED: `false` is not true
+Total tests: 2, passed: 0, failed: 2.
+
+app style=label_style(scale) -> style=label_style(2.0) exit 2
+[fluxionlab/basis] test app/caption_wbtest.mbt:2 ("FR03 recover a caption with no advance, subpixel advance or normal advance") failed: src/app/replay_wbtest.mbt:242:5-242:44@fluxionlab/basis FAILED: `false` is not true
+Total tests: 2, passed: 1, failed: 1.
+ Warning: [0002]
+     ╭─[ /Users/draco/Work/fluxionlab/basis/main/_build/work6/probes/src/app/app.mbt:169:3 ]
+     │
+ 169 │   scale : Double,
+     │   ──┬──
+     │     ╰──── Warning (unused_value): Unused variable 'scale'
+─────╯
+
+memory @layout.Size::try_new(width, height) -> Some(@layout.Size::new(width, height)) exit 2
+FR03 root=1 row=0 unit=8203
+FR03 root=1 row=1 unit=8205
+FR03 root=1 row=2 unit=10
+FR03 root=1 row=3 unit=65
+FR03 root=2 row=0 unit=8203
+FR03 root=2 row=1 unit=8205
+FR03 root=2 row=2 unit=10
+FR03 root=2 row=3 unit=65
+[fluxionlab/basis] test app/caption_wbtest.mbt:69 ("minimum text bounds preserve a thin valid line and reject invalid metrics") failed: src/app/caption_wbtest.mbt:94:5-94:30@fluxionlab/basis FAILED: `true` is not false
+Total tests: 2, passed: 1, failed: 1.
+
+FR03 root=1 row=0 unit=8203
+FR03 root=1 row=1 unit=8205
+FR03 root=1 row=2 unit=10
+FR03 root=1 row=3 unit=65
+FR03 root=2 row=0 unit=8203
+FR03 root=2 row=1 unit=8205
+FR03 root=2 row=2 unit=10
+FR03 root=2 row=3 unit=65
+Total tests: 2, passed: 2, failed: 0.

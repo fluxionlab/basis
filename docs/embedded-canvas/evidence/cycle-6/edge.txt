@@ -1,0 +1,13 @@
+native
+edge frames=360 pixels=35303220
+terminal cases=12 clean=12
+Total tests: 2, passed: 2, failed: 0.
+js
+edge frames=360 pixels=35303220
+terminal cases=12 clean=12
+Total tests: 2, passed: 2, failed: 0.
+wasm-gc
+edge frames=360 pixels=35303220
+terminal cases=12 clean=12
+Total tests: 2, passed: 2, failed: 0.
+exit=0

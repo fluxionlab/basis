@@ -1,0 +1,13 @@
+Finished. moon: ran 3 tasks, now up to date
+Editor atom writes=1 unclassified=0 EditorRow::resolve
+Editor density projection checked against the published frame
+Window edge readers checked, both viewport comparisons use the shared boundary
+Window size callback, supplied dimensions and both effective axes checked
+Unknown departing editor use: [('App::dispose', 'window.departing.clear()'), ('EditorList::mount_row', 'let previous = window.departing.get(item.key)'), ('EditorList::mount_row', 'window.departing.remove(item.key)'), (None, 'window.departing.get(1) is Some(old) &&'), ('EditorList::consume', 'window.departing.get(item.key) is Some(old) &&'), ('EditorList::flush', 'window.departing.clear()'), ('EditorList::flush', 'for key, old in window.departing {'), ('EditorList::flush', 'window.departing[key] = { ..old, detached: true, }'), ('EditorWindow::new', 'departing: {},'), ('EditorWindow::departing_focus', 'for key in self.departing.keys().to_array() {'), ('EditorWindow::departing_focus', 'self.departing.remove(key)'), ('EditorWindow::departing_focus', 'let old = self.departing[key]'), ('EditorWindow::departing_focus', 'self.departing[key] = { ..old, shown: Some(edit), }'), ('EditorWindow::departing_focus', 'self.departing.remove(key)'), ('EditorList::slide', 'window.departing[row.key] = {')]
+Sun Dec 13 07:23:25 CST 2026
+ci exit 1
+Editor atom writes=1 unclassified=0 EditorRow::resolve
+Editor density projection checked against the published frame
+Window edge readers checked, both viewport comparisons use the shared boundary
+Window size callback, supplied dimensions and both effective axes checked
+Confirmed control routing checked across window projection, acknowledgment and disposal

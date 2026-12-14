@@ -1,0 +1,169 @@
+target=native exit=0
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe accept1_wbtest.mbt:0-3
+hit accepted terminal=3 base=3 y=64 marker=false expected=0 flags=0
+hit accepted terminal=3 base=3 y=48 marker=true expected=7 flags=7
+hit accepted terminal=4 base=3 y=64 marker=false expected=0 flags=0
+hit accepted terminal=4 base=3 y=48 marker=true expected=7 flags=7
+hit pending terminal=3 base=2 y=64 marker=true expected=7 flags=7
+hit pending terminal=3 base=2 y=48 marker=false expected=0 flags=0
+hit pending terminal=4 base=2 y=64 marker=true expected=7 flags=7
+hit pending terminal=4 base=2 y=48 marker=false expected=0 flags=0
+hit rejected terminal=3 base=2 y=64 marker=true expected=7 flags=7
+hit rejected terminal=3 base=2 y=48 marker=false expected=0 flags=0
+hit rejected terminal=4 base=2 y=64 marker=true expected=7 flags=7
+hit rejected terminal=4 base=2 y=48 marker=false expected=0 flags=0
+hit restored terminal=3 base=3 y=64 marker=false expected=0 flags=0
+hit restored terminal=3 base=3 y=48 marker=true expected=7 flags=7
+hit restored terminal=4 base=3 y=64 marker=false expected=0 flags=0
+hit restored terminal=4 base=3 y=48 marker=true expected=7 flags=7
+size mount w=0.25 h=480 s=2 box=0.5x160 tick=true,true base=1
+size mount w=0.5 h=480 s=2 box=0.5x160 tick=true,true base=1
+size mount w=320 h=480 s=0.002 box=500x500 tick=true,true base=1
+size mount w=320 h=480 s=1 box=256x160 tick=true,true base=1
+size resize w=0.25 h=480 s=2 box=0.5x160 tick=true,true base=2
+size resize w=0.5 h=480 s=2 box=0.5x160 tick=true,true base=2
+size resize w=320 h=480 s=0.002 box=500x500 tick=true,true base=2
+size resize w=320 h=480 s=1 box=256x160 tick=true,true base=1
+size reconnect w=0.25 h=480 s=2 box=0.5x160 tick=true,true base=1
+size reconnect w=0.5 h=480 s=2 box=0.5x160 tick=true,true base=1
+size reconnect w=320 h=480 s=0.002 box=500x500 tick=true,true base=1
+size reconnect w=320 h=480 s=1 box=256x160 tick=true,true base=1
+size count=15 accepted=12 stuck=0
+scroll height=480 offset=160 max=160 flags=7
+scroll height=560 offset=80 max=80 flags=7
+scroll height=640 offset=64 max=64 flags=7
+scroll height=820 offset=64 max=64 flags=7
+[fluxionlab/basis] test app/accept1_wbtest.mbt:2 ("Independent displayed vs candidate hit") ok
+[fluxionlab/basis] test app/accept1_wbtest.mbt:49 ("Positive backing edges") ok
+[fluxionlab/basis] test app/accept1_wbtest.mbt:108 ("Scroll bounds") ok
+Total tests: 3, passed: 3, failed: 0.
+target=js exit=0
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js accept1_wbtest.mbt:0-3
+hit accepted terminal=3 base=3 y=64 marker=false expected=0 flags=0
+hit accepted terminal=3 base=3 y=48 marker=true expected=7 flags=7
+hit accepted terminal=4 base=3 y=64 marker=false expected=0 flags=0
+hit accepted terminal=4 base=3 y=48 marker=true expected=7 flags=7
+hit pending terminal=3 base=2 y=64 marker=true expected=7 flags=7
+hit pending terminal=3 base=2 y=48 marker=false expected=0 flags=0
+hit pending terminal=4 base=2 y=64 marker=true expected=7 flags=7
+hit pending terminal=4 base=2 y=48 marker=false expected=0 flags=0
+hit rejected terminal=3 base=2 y=64 marker=true expected=7 flags=7
+hit rejected terminal=3 base=2 y=48 marker=false expected=0 flags=0
+hit rejected terminal=4 base=2 y=64 marker=true expected=7 flags=7
+hit rejected terminal=4 base=2 y=48 marker=false expected=0 flags=0
+hit restored terminal=3 base=3 y=64 marker=false expected=0 flags=0
+hit restored terminal=3 base=3 y=48 marker=true expected=7 flags=7
+hit restored terminal=4 base=3 y=64 marker=false expected=0 flags=0
+hit restored terminal=4 base=3 y=48 marker=true expected=7 flags=7
+size mount w=0.25 h=480 s=2 box=0.5x160 tick=true,true base=1
+size mount w=0.5 h=480 s=2 box=0.5x160 tick=true,true base=1
+size mount w=320 h=480 s=0.002 box=500x500 tick=true,true base=1
+size mount w=320 h=480 s=1 box=256x160 tick=true,true base=1
+size resize w=0.25 h=480 s=2 box=0.5x160 tick=true,true base=2
+size resize w=0.5 h=480 s=2 box=0.5x160 tick=true,true base=2
+size resize w=320 h=480 s=0.002 box=500x500 tick=true,true base=2
+size resize w=320 h=480 s=1 box=256x160 tick=true,true base=1
+size reconnect w=0.25 h=480 s=2 box=0.5x160 tick=true,true base=1
+size reconnect w=0.5 h=480 s=2 box=0.5x160 tick=true,true base=1
+size reconnect w=320 h=480 s=0.002 box=500x500 tick=true,true base=1
+size reconnect w=320 h=480 s=1 box=256x160 tick=true,true base=1
+size count=15 accepted=12 stuck=0
+scroll height=480 offset=160 max=160 flags=7
+scroll height=560 offset=80 max=80 flags=7
+scroll height=640 offset=64 max=64 flags=7
+scroll height=820 offset=64 max=64 flags=7
+[fluxionlab/basis] test app/accept1_wbtest.mbt:2 ("Independent displayed vs candidate hit") ok
+[fluxionlab/basis] test app/accept1_wbtest.mbt:49 ("Positive backing edges") ok
+[fluxionlab/basis] test app/accept1_wbtest.mbt:108 ("Scroll bounds") ok
+Total tests: 3, passed: 3, failed: 0.
+target=wasm-gc exit=0
+moonrun '--test-args=accept1_wbtest.mbt:0-3' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+hit accepted terminal=3 base=3 y=64 marker=false expected=0 flags=0
+hit accepted terminal=3 base=3 y=48 marker=true expected=7 flags=7
+hit accepted terminal=4 base=3 y=64 marker=false expected=0 flags=0
+hit accepted terminal=4 base=3 y=48 marker=true expected=7 flags=7
+hit pending terminal=3 base=2 y=64 marker=true expected=7 flags=7
+hit pending terminal=3 base=2 y=48 marker=false expected=0 flags=0
+hit pending terminal=4 base=2 y=64 marker=true expected=7 flags=7
+hit pending terminal=4 base=2 y=48 marker=false expected=0 flags=0
+hit rejected terminal=3 base=2 y=64 marker=true expected=7 flags=7
+hit rejected terminal=3 base=2 y=48 marker=false expected=0 flags=0
+hit rejected terminal=4 base=2 y=64 marker=true expected=7 flags=7
+hit rejected terminal=4 base=2 y=48 marker=false expected=0 flags=0
+hit restored terminal=3 base=3 y=64 marker=false expected=0 flags=0
+hit restored terminal=3 base=3 y=48 marker=true expected=7 flags=7
+hit restored terminal=4 base=3 y=64 marker=false expected=0 flags=0
+hit restored terminal=4 base=3 y=48 marker=true expected=7 flags=7
+size mount w=0.25 h=480 s=2 box=0.5x160 tick=true,true base=1
+size mount w=0.5 h=480 s=2 box=0.5x160 tick=true,true base=1
+size mount w=320 h=480 s=0.002 box=500x500 tick=true,true base=1
+size mount w=320 h=480 s=1 box=256x160 tick=true,true base=1
+size resize w=0.25 h=480 s=2 box=0.5x160 tick=true,true base=2
+size resize w=0.5 h=480 s=2 box=0.5x160 tick=true,true base=2
+size resize w=320 h=480 s=0.002 box=500x500 tick=true,true base=2
+size resize w=320 h=480 s=1 box=256x160 tick=true,true base=1
+size reconnect w=0.25 h=480 s=2 box=0.5x160 tick=true,true base=1
+size reconnect w=0.5 h=480 s=2 box=0.5x160 tick=true,true base=1
+size reconnect w=320 h=480 s=0.002 box=500x500 tick=true,true base=1
+size reconnect w=320 h=480 s=1 box=256x160 tick=true,true base=1
+size count=15 accepted=12 stuck=0
+scroll height=480 offset=160 max=160 flags=7
+scroll height=560 offset=80 max=80 flags=7
+scroll height=640 offset=64 max=64 flags=7
+scroll height=820 offset=64 max=64 flags=7
+[fluxionlab/basis] test app/accept1_wbtest.mbt:2 ("Independent displayed vs candidate hit") ok
+[fluxionlab/basis] test app/accept1_wbtest.mbt:49 ("Positive backing edges") ok
+[fluxionlab/basis] test app/accept1_wbtest.mbt:108 ("Scroll bounds") ok
+Total tests: 3, passed: 3, failed: 0.
+Finished. moon: ran 57 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/tmp/accept1.CaiJKG/_build/hosts/canvas/tmp/build.KyBGIm/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+hit accepted terminal=3 base=3 y=64 shown=48 expected=0 flags=0
+hit accepted terminal=3 base=3 y=48 shown=48 expected=7 flags=7
+hit accepted terminal=4 base=3 y=64 shown=48 expected=0 flags=0
+hit accepted terminal=4 base=3 y=48 shown=48 expected=7 flags=7
+hit pending terminal=3 base=2 y=64 shown=64 expected=7 flags=7
+hit pending terminal=3 base=2 y=48 shown=64 expected=0 flags=0
+hit pending terminal=4 base=2 y=64 shown=64 expected=7 flags=7
+hit pending terminal=4 base=2 y=48 shown=64 expected=0 flags=0
+hit rejected terminal=3 base=2 y=64 shown=64 expected=7 flags=7
+hit rejected terminal=3 base=2 y=48 shown=64 expected=0 flags=0
+hit rejected terminal=4 base=2 y=64 shown=64 expected=7 flags=7
+hit rejected terminal=4 base=2 y=48 shown=64 expected=0 flags=0
+hit restored terminal=3 base=3 y=64 shown=48 expected=0 flags=0
+hit restored terminal=3 base=3 y=48 shown=48 expected=7 flags=7
+hit restored terminal=4 base=3 y=64 shown=48 expected=0 flags=0
+hit restored terminal=4 base=3 y=48 shown=48 expected=7 flags=7
+size open w=0.25 h=480 s=2 tick=1,1 base=1
+size open w=0.5 h=480 s=2 tick=1,1 base=1
+size open w=320 h=480 s=0.002 tick=1,1 base=1
+size open w=320 h=480 s=1 tick=1,1 base=1
+size viewport w=0.25 h=480 s=2 tick=1,1 base=2
+size viewport w=0.5 h=480 s=2 tick=1,1 base=2
+size viewport w=320 h=480 s=0.002 tick=1,1 base=2
+size viewport w=320 h=480 s=1 tick=1,1 base=1
+size replace w=0.25 h=480 s=2 tick=1,1 base=1
+size replace w=0.5 h=480 s=2 tick=1,1 base=1
+size replace w=320 h=480 s=0.002 tick=1,1 base=1
+size replace w=320 h=480 s=1 tick=1,1 base=1
+bad_hit=0 stuck=0
+C11 exit=0
+Memory native
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe accept2_wbtest.mbt:0-1
+Memory combined viewport, 2 refusals, re-touch and fractional movement cases=14 movement ticks=154
+[fluxionlab/basis] test app/accept2_wbtest.mbt:2 ("c2 geometric and input interleaving") ok
+Total tests: 1, passed: 1, failed: 0.
+Memory js
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js accept2_wbtest.mbt:0-1
+[fluxionlab/basis] test app/accept2_wbtest.mbt:2 ("c2 geometric and input interleaving") failed: RangeError: Invalid array length
+    at Array::make (/Users/draco/.moon/lib/core/builtin/array.mbt:949:43)
+    at Memory::apply_chart (/Users/draco/Work/fluxionlab/basis/main/_build/tmp/c2-extra.OMHNp3/src/app/canvas_memory.mbt:281:12)
+    at _M0MP310fluxionlab5basis3app6Memory13apply_2einner (/Users/draco/Work/fluxionlab/basis/main/_build/tmp/c2-extra.OMHNp3/src/app/memory.mbt:338:35)
+    at Memory::apply (/Users/draco/Work/fluxionlab/basis/main/_build/tmp/c2-extra.OMHNp3/src/app/memory.mbt:531:7)
+    at submit (/Users/draco/Work/fluxionlab/basis/main/_build/tmp/c2-extra.OMHNp3/src/app/memory.mbt:132:33)
+    at App::submit_frame (/Users/draco/Work/fluxionlab/basis/main/_build/tmp/c2-extra.OMHNp3/src/app/app.mbt:724:18)
+    at Chart::flush (/Users/draco/Work/fluxionlab/basis/main/_build/tmp/c2-extra.OMHNp3/src/app/canvas.mbt:411:9)
+    at _M0MP310fluxionlab5basis3app3App13flush_2einner (/Users/draco/Work/fluxionlab/basis/main/_build/tmp/c2-extra.OMHNp3/src/app/app.mbt:565:12)
+    at App::flush (/Users/draco/Work/fluxionlab/basis/main/_build/tmp/c2-extra.OMHNp3/src/app/app.mbt:713:7)
+    at _M0MP310fluxionlab5basis3app6Memory4tick (/Users/draco/Work/fluxionlab/basis/main/_build/tmp/c2-extra.OMHNp3/src/app/memory.mbt:132:3)
+Total tests: 1, passed: 0, failed: 1.

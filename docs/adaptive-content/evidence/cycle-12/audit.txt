@@ -1,0 +1,13 @@
+A1: matched 5 paths, 12 observations per path, <=1 submit per frame
+A2: matched 5 paths, 19 observations per path, <=1 submit per frame
+A3: matched 5 paths, 8 observations per path, <=1 submit per frame
+A4: matched 5 paths, 11 observations per path, <=1 submit per frame
+A5: matched 5 paths, 17 observations per path, <=1 submit per frame
+A6: matched 5 paths, 75 observations per path, <=1 submit per frame
+native {'events': 65534, 'invalid': 65534, 'commands': 126, 'rejected': 126}
+js {'events': 65534, 'invalid': 65534, 'commands': 126, 'rejected': 126}
+wasm-gc {'events': 65534, 'invalid': 65534, 'commands': 126, 'rejected': 126}
+c11 {'events': 65534, 'invalid': 65534, 'commands': 126, 'rejected': 126}
+{'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE', 'EDITOR_REQUEST', 'EDITOR_DECODED'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR', 'EDITOR_ILLUSTRATION']}
+Retained all 179 negatives. New: Counter({'Rejected article focus case missing': 1, 'Rejected article focus includes illustration': 1, 'Rejected article focus skipped on delivery': 1, 'Rejected article focus overwrote native drag': 1, 'Rejected article focus forgot refused correction': 1, 'Rejected article field recomputed picture height': 1, 'Rejected article focus offset via alias': 1, 'Rejected article focus missing XCTest': 1})
+Three additional geometry cases per backend, including refused reveal and later scrolling, plus UIKit

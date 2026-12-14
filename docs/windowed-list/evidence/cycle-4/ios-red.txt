@@ -1,0 +1,52 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "72082763-F9D0-4597-9569-6E702C6D3097",
+        "deviceName" : "iPhone 18 Pro",
+        "modelName" : "iPhone 18 Pro",
+        "osBuildNumber" : "24B8117",
+        "osVersion" : "27.2",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 1,
+      "passedTests" : 12,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "Basis · Built with macOS 27.2.1",
+  "expectedFailures" : 0,
+  "failedTests" : 1,
+  "finishTime" : 1797085283.874,
+  "passedTests" : 12,
+  "result" : "Failed",
+  "runtimeWarnings" : [
+
+  ],
+  "skippedTests" : 0,
+  "startTime" : 1797085258.389,
+  "statistics" : [
+
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "((value*scale) equal to (pixels) +/- (1e-6)) failed: (\"4672.5\") is not equal to (\"4673\") +/- (\"1e-06\")",
+      "targetName" : "BasisTests",
+      "testIdentifier" : 11,
+      "testIdentifierString" : "EditorTests/testWindow",
+      "testIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/EditorTests/testWindow",
+      "testName" : "testWindow"
+    }
+  ],
+  "title" : "Test - Basis",
+  "topInsights" : [
+
+  ],
+  "totalTestCount" : 13
+}

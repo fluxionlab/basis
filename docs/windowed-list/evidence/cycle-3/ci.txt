@@ -1,0 +1,116 @@
+Sat Dec 12 22:03:46 CST 2026
+bash scripts/ci.sh (selected output)
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+Editor atom writes=1 unclassified=0 EditorRow::resolve
+Window edge readers checked, both viewport comparisons use the shared boundary
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+PixelMatrix n=32 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=32 scale=3 positions=8545 wrongFirst=0 wrongSet=0
+PixelMatrix n=1000 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=1000 scale=3 positions=8545 wrongFirst=0 wrongSet=0
+PixelMatrix n=10000 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=10000 scale=3 positions=8545 wrongFirst=0 wrongSet=0
+MoonBit discovery passed=48 failed=0 unknown=0
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28
+PixelEdge passed=15 failed=0 unknown=0
+K2 EditorEvent passed=3 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE EDITOR_SCROLL
+K2 EditorCommand passed=4 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE EDITOR_WINDOW
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+KE-C7-01 handover passed=7 failed=0 unknown=0
+==> [5/7] Running isomorphic test suite on js backend...
+PixelMatrix n=32 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=32 scale=3 positions=8545 wrongFirst=0 wrongSet=0
+PixelMatrix n=1000 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=1000 scale=3 positions=8545 wrongFirst=0 wrongSet=0
+PixelMatrix n=10000 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=10000 scale=3 positions=8545 wrongFirst=0 wrongSet=0
+MoonBit discovery passed=48 failed=0 unknown=0
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28
+PixelEdge passed=15 failed=0 unknown=0
+K2 EditorEvent passed=3 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE EDITOR_SCROLL
+K2 EditorCommand passed=4 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE EDITOR_WINDOW
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+KE-C7-01 handover passed=7 failed=0 unknown=0
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+PixelMatrix n=32 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=32 scale=3 positions=8545 wrongFirst=0 wrongSet=0
+PixelMatrix n=1000 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=1000 scale=3 positions=8545 wrongFirst=0 wrongSet=0
+PixelMatrix n=10000 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=10000 scale=3 positions=8545 wrongFirst=0 wrongSet=0
+MoonBit discovery passed=48 failed=0 unknown=0
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28
+PixelEdge passed=15 failed=0 unknown=0
+K2 EditorEvent passed=3 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE EDITOR_SCROLL
+K2 EditorCommand passed=4 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE EDITOR_WINDOW
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+KE-C7-01 handover passed=7 failed=0 unknown=0
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Native host gate self-tests passed.
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+JNI: 12 Java methods, 4 callbacks
+JNI: 12 Java methods, 4 callbacks
+JNI: 12 Java methods, 4 callbacks
+ABI exports=9 callbacks=5 failed=0 unknown=0
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28
+PixelEdge passed=15 failed=0 unknown=0
+K2 EditorEvent passed=3 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE EDITOR_SCROLL
+K2 EditorCommand passed=4 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE EDITOR_WINDOW
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Passed XCTest passed 13 of 13
+XCTest discovered [('EditorTests/testHandover', 'Passed'), ('EditorTests/testHandoverBeforeWindow', 'Passed'), ('EditorTests/testHandoverInteriorSelection', 'Passed'), ('EditorTests/testInputLimit', 'Passed'), ('EditorTests/testPendingAndInFlight', 'Passed'), ('EditorTests/testPixelEdges', 'Passed'), ('EditorTests/testRegistration', 'Passed'), ('EditorTests/testRelease', 'Passed'), ('EditorTests/testReplacementBeforeResign', 'Passed'), ('EditorTests/testReplay', 'Passed'), ('EditorTests/testWindow', 'Passed'), ('EditorTests/testWindowBounds', 'Passed'), ('WindowGestureTests/testInertialScroll', 'Passed')]
+KE-C7-01 handover passed=7 failed=0 unknown=0
+K1/K2 editor platform passed=93 failed=0 unknown=0 E1=18 E2=19 E3=45 exits=10 duplicate=1
+UIKit W1 n=32 scale=2 layouts=15 measures=0 scrolls=5
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28
+UIKit W1 n=1000 scale=2 layouts=15 measures=0 scrolls=5
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28
+UIKit W1 n=10000 scale=2 layouts=15 measures=0 scrolls=5
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28
+UIKit W1 n=32 scale=3 layouts=15 measures=0 scrolls=5
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28
+UIKit W1 n=1000 scale=3 layouts=15 measures=0 scrolls=5
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28
+UIKit W1 n=10000 scale=3 layouts=15 measures=0 scrolls=5
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28
+PixelEdge passed=15 failed=0 unknown=0
+UIKit gesture drag=1 samples=141 batches=19 reused=11 first=18 offset=827.0
+ABI exports=8 callbacks=5 failed=0 unknown=0
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+ABI exports=8 callbacks=5 failed=0 unknown=0
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+==> Verifying failure propagation in an isolated fixture...
+Rejected window edge gap (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W1 record 'W1 n=32 step=2 action=96 offset=96 content=640,3088 rows=1:1:0:96:640:-96/2:2:97:97:640:0/3:3:193:96:640:97/4:4:289:97:640:193/5:5:386:96:640:290 work=1,0,6,5,5,0,0,5 stats=1,1,5,0,2,4,9,6,14,760,2,23,6,6,7,0,0,5,0,0,1,5,0,0,0,0,0,0,0,0,0,6,6,0,32,12,9,5,7,1,2', expected 'W1 n=32 step=2 action=96 offset=96 content=640,3088 rows=1:1:0:96:640:-96/2:2:96:97:640:0/3:3:193:96:640:97/4:4:289:97:640:193/5:5:386:96:640:290 work=1,0,6,5,5,0,0,5 stats=1,1,5,0,2,4,9,6,14,760,2,23,6,6,7,0,0,5,0,0,1,5,0,0,0,0,0,0,0,0,0,6,6,0,32,12,9,5,7,1,2'
+Rejected window missing prefetch (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W1 record 'W1 n=1000 step=3 action=122 offset=122 content=640,96500 rows=2:2:96:97:640:-26/3:3:193:96:640:71/4:4:289:97:640:167/5:5:386:96:640:264 work=0,0,6,5,5,0,0,5 stats=1,2,5,0,2,4,9,6,14,760,2,23,6,6,7,0,0,5,0,0,1,5,0,0,0,0,0,0,0,0,0,6,6,0,1000,30,14,5,7,1,2', expected 'W1 n=1000 step=3 action=122 offset=122 content=640,96500 rows=1:1:0:96:640:-122/2:2:96:97:640:-26/3:3:193:96:640:71/4:4:289:97:640:167/5:5:386:96:640:264 work=0,0,6,5,5,0,0,5 stats=1,2,5,0,2,4,9,6,14,760,2,23,6,6,7,0,0,5,0,0,1,5,0,0,0,0,0,0,0,0,0,6,6,0,1000,30,14,5,7,1,2'
+Rejected window extra editor (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W1 record 'W1 n=10000 step=4 action=965 offset=965 content=640,965000 rows=1:1:0:96:640:-965/10:6:868:97:640:-97/11:7:965:96:640:0/12:8:1061:97:640:96/13:9:1158:96:640:193/14:10:1254:97:640:289 work=1,0,11,10,5,5,5,5 stats=1,3,10,0,3,4,17,11,25,1360,3,24,6,6,8,0,0,10,0,0,1,5,0,0,0,0,0,0,0,5,0,6,6,0,10000,56,19,5,8,2,11', expected 'W1 n=10000 step=4 action=965 offset=965 content=640,965000 rows=10:6:868:97:640:-97/11:7:965:96:640:0/12:8:1061:97:640:96/13:9:1158:96:640:193/14:10:1254:97:640:289 work=1,0,11,10,5,5,5,5 stats=1,3,10,0,3,4,17,11,25,1360,3,24,6,6,8,0,0,10,0,0,1,5,0,0,0,0,0,0,0,5,0,6,6,0,10000,56,19,5,8,2,11'
+Rejected window stale incarnation (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W1 record 'W1 n=10000 step=6 action=122 offset=122 content=640,965000 rows=1:1:0:96:640:-122/2:12:96:97:640:-26/3:13:193:96:640:71/4:14:289:97:640:167/5:15:386:96:640:264 work=1,0,16,15,5,10,5,5 stats=1,4,15,0,4,4,24,16,36,1960,4,23,6,6,7,0,0,15,0,0,1,5,0,0,0,0,0,0,0,10,0,6,6,0,10000,70,24,5,8,1,2', expected 'W1 n=10000 step=6 action=122 offset=122 content=640,965000 rows=1:11:0:96:640:-122/2:12:96:97:640:-26/3:13:193:96:640:71/4:14:289:97:640:167/5:15:386:96:640:264 work=1,0,16,15,5,10,5,5 stats=1,4,15,0,4,4,24,16,36,1960,4,23,6,6,7,0,0,15,0,0,1,5,0,0,0,0,0,0,0,10,0,6,6,0,10000,70,24,5,8,1,2'
+Rejected window stale callback accepted (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W1 record 'W1 n=1000 step=5 action=-2 offset=965 content=640,96500 rows=10:6:868:97:640:-97/11:7:965:96:640:0/12:8:1061:97:640:96/13:9:1158:96:640:193/14:10:1254:97:640:289 work=0,0,11,10,5,5,0,5 stats=1,4,10,0,3,4,17,11,25,1360,3,24,6,6,8,0,0,10,0,0,1,5,0,0,0,0,0,0,0,5,0,6,6,0,1000,40,19,5,8,2,11', expected 'W1 n=1000 step=5 action=-2 offset=965 content=640,96500 rows=10:6:868:97:640:-97/11:7:965:96:640:0/12:8:1061:97:640:96/13:9:1158:96:640:193/14:10:1254:97:640:289 work=0,0,11,10,5,5,0,5 stats=1,3,10,0,3,4,17,11,25,1360,3,24,6,6,8,0,0,10,0,0,1,5,0,0,0,0,0,0,0,5,0,6,6,0,1000,40,19,5,8,2,11'
+Rejected window unknown frame (exit 1): Editor passed=0 failed=0 unknown=1 unknown window record 'W9 n=32 step=7 action=0 offset=0 content=640,3088 rows=1:11:0:96:640:0/2:12:96:97:640:96/3:13:193:96:640:193/4:14:289:97:640:289 work=1,0,16,15,5,10,0,5 stats=1,5,15,0,5,8,26,16,37,2032,5,20,5,5,6,0,0,15,0,0,1,4,0,0,0,0,0,0,0,11,0,5,5,0,32,35,28,5,8,1,1'
+Rejected window bottom equals row top (exit 1): Editor passed=0 failed=1 unknown=0 wrong or missing physical edge rows ['PixelEdge n=32 px=73 y4=361 keys=1,2,3,4', 'PixelEdge n=32 px=74 y4=360 keys=1,2,3,4,5', 'PixelEdge n=32 px=75 y4=359 keys=1,2,3,4,5', 'PixelEdge n=32 px=74 y4=360 keys=1,2,3,4,5', 'PixelEdge n=32 px=73 y4=361 keys=1,2,3,4', 'PixelEdge n=1000 px=73 y4=361 keys=1,2,3,4', 'PixelEdge n=1000 px=74 y4=360 keys=1,2,3,4,5', 'PixelEdge n=1000 px=75 y4=359 keys=1,2,3,4,5', 'PixelEdge n=1000 px=74 y4=360 keys=1,2,3,4,5', 'PixelEdge n=1000 px=73 y4=361 keys=1,2,3,4', 'PixelEdge n=10000 px=73 y4=361 keys=1,2,3,4', 'PixelEdge n=10000 px=74 y4=360 keys=1,2,3,4,5', 'PixelEdge n=10000 px=75 y4=359 keys=1,2,3,4,5', 'PixelEdge n=10000 px=74 y4=360 keys=1,2,3,4,5', 'PixelEdge n=10000 px=73 y4=361 keys=1,2,3,4']
+Rejected raw window edge bypass (exit 1): Unknown window edge use: /Users/draco/Work/fluxionlab/basis/main/_build/negative.2XD8aE/src/app/editor_window.mbt:95:18 [('EditorWindow::select', 'self.offset = self.offset.min((self.edge(n) - viewport).max(0.0))'), ('EditorWindow::select', 'editor_pixels(self.edge(i), scale)'), ('EditorWindow::select', 'while end < n && self.edge(end) < self.offset + viewport {'), ('EditorWindow::children', 'if self.start > 0 && !gap(self.edge(self.start)) {'), ('EditorWindow::children', '!gap(self.edge(self.index.length()) - self.edge(self.limit)) {'), ('EditorWindow::children', '!gap(self.edge(self.index.length()) - self.edge(self.limit)) {')]
+Rejected UIKit wrong edge (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W1 record 'W1 n=32 step=2 action=96 offset=96 content=640,3088 rows=1:1:0:96:640:-96/2:2:97:97:640:0/3:3:193:96:640:97/4:4:289:97:640:193/5:5:386:96:640:290 work=1,0,6,5,5,0,0,5 stats=1,1,5,0,2,4,9,6,14,760,2,23,6,6,7,0,0,5,0,0,1,5,0,0,0,0,0,0,0,0,0,6,6,0,32,12,9,5,7,1,2', expected 'W1 n=32 step=2 action=96 offset=96 content=640,3088 rows=1:1:0:96:640:-96/2:2:96:97:640:0/3:3:193:96:640:97/4:4:289:97:640:193/5:5:386:96:640:290 work=1,0,6,5,5,0,0,5 stats=1,1,5,0,2,4,9,6,14,760,2,23,6,6,7,0,0,5,0,0,1,5,0,0,0,0,0,0,0,0,0,6,6,0,32,12,9,5,7,1,2'
+Rejected UIKit stale incarnation (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W1 record 'W1 n=10000 step=6 action=122 offset=183 content=960,1447500 rows=1:1:0:144:960:-183/2:12:144:146:960:-39/3:13:290:144:960:107/4:14:434:145:960:251/5:15:579:144:960:396 work=1,0,16,15,5,10,5,5 stats=1,4,15,0,4,4,24,16,36,1960,4,23,6,6,7,0,0,15,0,0,1,5,0,0,0,0,0,0,0,10,0,6,6,0,10000,70,24,5,8,1,2', expected 'W1 n=10000 step=6 action=122 offset=183 content=960,1447500 rows=1:11:0:144:960:-183/2:12:144:146:960:-39/3:13:290:144:960:107/4:14:434:145:960:251/5:15:579:144:960:396 work=1,0,16,15,5,10,5,5 stats=1,4,15,0,4,4,24,16,36,1960,4,23,6,6,7,0,0,15,0,0,1,5,0,0,0,0,0,0,0,10,0,6,6,0,10000,70,24,5,8,1,2'
+Rejected UIKit missing frame (exit 1): Editor passed=0 failed=0 unknown=1 missing or extra window records: 26
+Rejected UIKit unknown frame (exit 1): Editor passed=0 failed=0 unknown=1 unknown UIKit frame 'BasisWindow mode=2 scale=2 W9 n=32 step=7 action=0 offset=0 content=640,3088 rows=1:11:0:96:640:0/2:12:96:97:640:96/3:13:193:96:640:193/4:14:289:97:640:289 work=1,0,16,15,5,10,0,5 stats=1,5,15,0,5,8,26,16,37,2032,5,20,5,5,6,0,0,15,0,0,1,4,0,0,0,0,0,0,0,11,0,5,5,0,32,35,28,5,8,1,1 native=15,0,0,0,5,0'
+Rejected UIKit missing deceleration (exit 1): Editor passed=0 failed=0 unknown=1 missing or invalid UIKit deceleration []
+Rejected editor unknown wire command (exit 1): Editor passed=0 failed=0 unknown=1 mismatched editor types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_UNKNOWN']} vs {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW']}
+Rejected zero XCTest cases (exit 1): unknown XCTest passed 0 of 0
+==> All basis CI gates passed.
+Sat Dec 12 22:08:17 CST 2026
+exit=0

@@ -1,0 +1,28 @@
+151a336 old checker: counter missing
+Platform recovery root=1 passed=39 failed=0 unknown=0
+Platform FR03 root=1 passed=4 failed=0 unknown=0
+exit=0 (false positive)
+22d66f5: counter missing
+wrong journey length: 6, C11 6, platform 5
+exit=1
+151a336 old checker: counter wrong
+Platform recovery root=1 passed=39 failed=0 unknown=0
+Platform FR03 root=1 passed=4 failed=0 unknown=0
+exit=0 (false positive)
+22d66f5: counter wrong
+platform journey counters: Basis trace root=1 step=0 text=0 measures=1 layouts=1 draws=1 stats=1,0,1,1,1,0,4,3,3,177,1,7,2,3,3,0,0
+exit=1
+151a336 old checker: pairs missing
+Platform recovery root=2 passed=39 failed=0 unknown=0
+Platform FR03 root=2 passed=4 failed=0 unknown=0
+exit=0 (false positive)
+22d66f5: pairs missing
+wrong journey length: 6, C11 6, platform 5
+exit=1
+151a336 old checker: pairs wrong
+Platform recovery root=2 passed=39 failed=0 unknown=0
+Platform FR03 root=2 passed=4 failed=0 unknown=0
+exit=0 (false positive)
+22d66f5: pairs wrong
+platform journey counters: Basis trace root=2 step=0 text=10 measures=1 layouts=1 draws=1 stats=1,0,1,1,1,0,4,3,3,177,1,7,2,3,3,0,0
+exit=1

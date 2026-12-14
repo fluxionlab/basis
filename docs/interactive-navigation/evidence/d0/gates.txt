@@ -1,0 +1,62 @@
+bash scripts/ensure-deps.sh, moon version --all, dependency checks, bash scripts/test-native-host-gate.sh and bash scripts/ci.sh all exit 0. CI wall 601.13 s. Selected output from _build/q06-design/ci.log
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+MoonBit discovery passed=92 failed=0 unknown=0
+K2 EditorEvent passed=15 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE EDITOR_SCROLL EDITOR_DOWN EDITOR_CANCEL EDITOR_RELEASE EDITOR_BACKGROUND EDITOR_FOREGROUND EDITOR_ACCENT EDITOR_DARK EDITOR_LIGHT EDITOR_ACTIVATE EDITOR_FONTSCALE EDITOR_REQUEST EDITOR_DECODED
+K2 EditorCommand passed=6 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE EDITOR_WINDOW EDITOR_TOOLBAR EDITOR_ILLUSTRATION
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+==> [5/7] Running isomorphic test suite on js backend...
+MoonBit discovery passed=92 failed=0 unknown=0
+K2 EditorEvent passed=15 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE EDITOR_SCROLL EDITOR_DOWN EDITOR_CANCEL EDITOR_RELEASE EDITOR_BACKGROUND EDITOR_FOREGROUND EDITOR_ACCENT EDITOR_DARK EDITOR_LIGHT EDITOR_ACTIVATE EDITOR_FONTSCALE EDITOR_REQUEST EDITOR_DECODED
+K2 EditorCommand passed=6 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE EDITOR_WINDOW EDITOR_TOOLBAR EDITOR_ILLUSTRATION
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+MoonBit discovery passed=92 failed=0 unknown=0
+K2 EditorEvent passed=15 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE EDITOR_SCROLL EDITOR_DOWN EDITOR_CANCEL EDITOR_RELEASE EDITOR_BACKGROUND EDITOR_FOREGROUND EDITOR_ACCENT EDITOR_DARK EDITOR_LIGHT EDITOR_ACTIVATE EDITOR_FONTSCALE EDITOR_REQUEST EDITOR_DECODED
+K2 EditorCommand passed=6 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE EDITOR_WINDOW EDITOR_TOOLBAR EDITOR_ILLUSTRATION
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+Android ownership classes=[Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=35 captures=11 violations=0
+Android ownership classes=[Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=35 captures=11 violations=0
+K2 EditorEvent passed=15 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE EDITOR_SCROLL EDITOR_DOWN EDITOR_CANCEL EDITOR_RELEASE EDITOR_BACKGROUND EDITOR_FOREGROUND EDITOR_ACCENT EDITOR_DARK EDITOR_LIGHT EDITOR_ACTIVATE EDITOR_FONTSCALE EDITOR_REQUEST EDITOR_DECODED
+K2 EditorCommand passed=6 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE EDITOR_WINDOW EDITOR_TOOLBAR EDITOR_ILLUSTRATION
+K1 A1 c11 passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 c11 passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 c11 passed=8 failed=0 unknown=0 steps=0..6,close extra=1
+K2 A4 c11 passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 c11 passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 c11 passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+Passed XCTest passed 29 of 29
+K1 A1 ios passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 ios passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 ios passed=8 failed=0 unknown=0 steps=0..6,close extra=10
+K2 A4 ios passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 ios passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 ios passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+Standalone article rows=32 image=288x96 edits=1 actions=1 clean=1
+Passed XCTest passed 1 of 1
+Passed XCTest passed 9 of 9
+Passed XCTest passed 9 of 9
+Ordinary article passed=1 failed=0 unknown=0
+==> Verifying failure propagation in an isolated fixture...
+==> All basis CI gates passed.
+Expected failures detected: 187

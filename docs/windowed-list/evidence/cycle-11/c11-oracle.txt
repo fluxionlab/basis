@@ -1,0 +1,2 @@
+Assertion failed: (batch->changes[i].box.y == w->order[i]->box.y + 50), function apply, file editor_roundtrip.c, line 49.
+_build/worker10-c11.sh: line 8: 98319 Abort trap: 6           "$out/roundtrip" > "$out/roundtrip.txt"

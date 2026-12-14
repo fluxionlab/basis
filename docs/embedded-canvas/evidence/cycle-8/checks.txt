@@ -1,0 +1,28 @@
+Sun Dec 13 22:43:57 CST 2026
+18d81f3e9a1aecd1e3f872e852291a4a25fbf0c1
+cycle-7/accept7-grid.sh exit=0
+cycle-7/accept7-preview.sh exit=0
+cycle-3/compile-android.sh exit=0
+cycle-7/jni.sh exit=0
+cycle-7/negative-jni.sh exit=0
+cycle-6/accept6-android.sh exit=0
+cycle-6/accept6-chain.sh exit=0
+cycle-7/geometry.sh exit=0
+cycle-7/chain.sh exit=0
+cycle-7/ordinary.sh exit=0
+cycle-7/negative-native.sh exit=0
+cycle-7/negative.sh exit=0
+cycle-6/ownership.sh exit=0
+cycle-6/registrations.sh exit=0
+cycle-6/qualify.sh exit=0
+cycle-6/negative-android.sh exit=0
+cycle-5/edge.sh exit=0
+cycle-8/negative.sh exit=0
+cycle-8/paths.sh exit=0
+cycle-8/archive.sh early compare with previous 55-row artifact exit=1 (before the new native job)
+cycle-8/archive.sh exit=0
+cycle-7/coverage.sh exit=0
+cycle-7/negative.sh (dedicated output file) exit=0
+cycle-7/prior.sh exit=0
+cycle-7/negative-ios.sh exit=0
+Sun Dec 13 23:01:28 CST 2026

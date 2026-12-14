@@ -1,0 +1,10 @@
+Combined chart and board pixel fault: XCTest exit 65. Qualification wrapper exit 1.
+The chart assertion fired first, including inside the board case. Test faults separately.
+      "failureText" : "(([reference isEqualToData:actual]) is true) failed - full pixel comparison at 80",
+      "testIdentifierString" : "ChartTests/testBoardJourney",
+      "failureText" : "(([reference isEqualToData:actual]) is true) failed - full pixel comparison at 80",
+      "testIdentifierString" : "ChartTests/testChartJourney",
+      "failureText" : "(([reference isEqualToData:actual]) is true) failed - full pixel comparison at 80",
+      "testIdentifierString" : "ChartTests/testInteraction",
+      "failureText" : "(([reference isEqualToData:actual]) is true) failed - full pixel comparison at 80",
+      "testIdentifierString" : "ChartTests/testSharedParagraph",

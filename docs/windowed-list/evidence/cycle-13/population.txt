@@ -1,0 +1,16 @@
+sizes [32, 1000, 10000] edge inputs [73, 74, 75, 74, 73]
+w1 8 [-1, -1, 96, 122, 965, -2, 122, 0]
+w2 12 [-1, 122, -101, -102, -103, -104, -105, -106, -3, -107, 122, 0]
+w4head 6 [-1, 240, -13, -101, -14, -1]
+w4batch 10 [-1, 122, -108, -109, -110, -111, -15, -16, -112, -2]
+w2width 10 [-1, 122, -101, -102, -103, -113, -114, -115, -116, -117]
+w2pixel 13 [-1, 122, -101, -102, -118, -104, -1, -119, -120, -121, -3, -1, -122]
+w3commit 17 [-1, -4, -5, 965, -123, 0, -6, -8, 965, -2, 0, -4, 965, -124, -125, -2, 0]
+w3cancel 17 [-1, -4, -5, 965, -123, 0, -7, -8, 965, -2, 0, -4, 965, -124, -125, -2, 0]
+w3refusal 21 [-1, -4, -5, 965, -10, -1, -126, -9, -1, -2, -126, 0, -11, -1, -2, -126, 0, -12, -1, -126, 0]
+native frames=342 closes=27 attempts=222 row_frames=1599 gap_frames=525 node_frames=2466 peak_rows=6 peak_nodes=10
+js frames=342 closes=27 attempts=222 row_frames=1599 gap_frames=525 node_frames=2466 peak_rows=6 peak_nodes=10
+wasm-gc frames=342 closes=27 attempts=222 row_frames=1599 gap_frames=525 node_frames=2466 peak_rows=6 peak_nodes=10
+C11 frames=342 closes=27 attempts=222 row_frames=1599 gap_frames=525 node_frames=2466 peak_rows=6 peak_nodes=10
+UIKit mode=2 scale=2 frames=342 closes=27 attempts=222 row_frames=1599 gap_frames=525 node_frames=2466 peak_rows=6 peak_nodes=10
+UIKit mode=0 scale=3 frames=342 closes=27 attempts=225 row_frames=1599 gap_frames=525 node_frames=2466 peak_rows=6 peak_nodes=10

@@ -1,0 +1,43 @@
+AF-C3-01 在独立克隆内复现，仅使用 Xcode 未签名设备构建与 iOS 模拟器。未使用签名身份、真机或外部配置。
+对应 docs/native-button-app/run.md 的「iOS 真机签名」与 docs/windowed-list/run.md 的签名步骤。
+1. 从 fd3a8dd 的干净克隆按本目录 README.md 准备依赖和环境。运行 bash scripts/test-ios.sh --install counter，保留此版安装。
+2. 仅将应用目标 PRODUCT_BUNDLE_IDENTIFIER 更改为模拟器内尚未占用的标识，对应指引中选择可用 Bundle ID。测试目标不动。
+   用 python3 -B docs/app-facade/reference/guides.py 核对，再运行 python3 -B docs/app-facade/reference/rebuild.py counter "$device"。device 取脚本 Installing ordinary 最后一列。
+3. 保持项目设置，运行 bash scripts/test-ios.sh --install windowed。上述步骤均退出 0。
+   用 plutil -extract CFBundleIdentifier raw _build/hosts/DerivedData/Build/Products/Release-iphonesimulator/Basis.app/Info.plist 核对已安装标识。用启动日志的标识核对启动对象。
+   分别对两个标识执行 nm -j "$(xcrun simctl get_app_container "$device" "$id" app)/Basis" | grep -E '^_apply(Editors|Canvas)?$'。
+   取脚本启动后 3 秒的截图 accept-id-launch.png，再以 python3 -B docs/app-facade/reference/rebuild.py windowed "$device" 重建，取 3 秒后的 accept-id-actual.png。
+4. 仅将正常安装日志的 windowed 段替换为本次两次启动的实际输出。用 reports.py 及完整 CI 日志判定，得到 scheme rebuild windowed 错误。两个 scheme 构建均正确，首个启动用错标识。
+5. 同机在克隆内切换至 4d8d9a9，移开上述构建目录，保留已安装的默认计数器。重新应用第 2 步的标识。按基线 docs/windowed-list/run.md 的 iOS 指令生成、安装和启动 windowed。复查两个实际安装和符号。两个版本均只移除本次创建的临时标识应用。
+fd3a8dd325358550f4cab43fb6ac9199c00bdb22
+bash scripts/test-ios.sh --install counter
+counter ordinary archive: moonbit_init=1 fixture=0 symbols=18
+Installing ordinary counter on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+lab.fluxion.basis: 43020
+requested=counter installed=lab.fluxion.basis launched=lab.fluxion.basis
+lab.fluxion.basis: _apply
+-    PRODUCT_BUNDLE_IDENTIFIER = lab.fluxion.basis;
++    PRODUCT_BUNDLE_IDENTIFIER = invalid.example.q09accept1797196700;
+Guide structure passed=10 failed=0 unknown=0
+Scheme Basis counter iphoneos _apply image=False
+Scheme Basis counter iphonesimulator _apply image=False
+Scheme launch counter invalid.example.q09accept1797196700: 43276
+bash scripts/test-ios.sh --install windowed
+windowed ordinary archive: moonbit_init=1 fixture=0 symbols=18
+Installing ordinary windowed on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+lab.fluxion.basis: 43656
+requested=windowed installed=invalid.example.q09accept1797196700 launched=lab.fluxion.basis
+invalid.example.q09accept1797196700: _applyEditors
+lab.fluxion.basis: _apply
+Scheme Basis windowed iphoneos _applyEditors image=False
+Scheme Basis windowed iphonesimulator _applyEditors image=False
+Scheme launch windowed invalid.example.q09accept1797196700: 43777
+Report mismatch: scheme rebuild windowed
+report exit=1
+Underlying guidance at baseline
+4d8d9a990fc271ba9c9f3daa6d4ea56b2578d418
+Baseline app=invalid.example.q09accept1797196700
+lab.fluxion.basis: 44286
+invalid.example.q09accept1797196700: _applyEditors
+lab.fluxion.basis: _apply
+Variant finished

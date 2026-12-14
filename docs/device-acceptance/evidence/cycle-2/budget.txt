@@ -1,0 +1,7 @@
+cycle-1/ios.jsonl row 2 frames=[[16667,1]] on 60 Hz
+late/total 0/20 0.00%
+late/total 0/20 0.00%
+b42ca6b validator exit=0
+Invalid cohort: row 2: budget below minimum display interval
+952d1a5 validator exit=1
+restored cycle-1 same report exit=0

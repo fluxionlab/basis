@@ -1,0 +1,24 @@
+pilot basis 1 refs or mask 2 80 128 80 draw or release
+pilot basis 2 refs or mask 2 80 128 80 draw or release
+pilot native 1 refs or mask 2 80 128 80 draw or release
+pilot native 2 refs or mask 2 80 128 80 draw or release
+serialmask basis 1 refs or mask 12 80 128 80 draw or release
+serialmask basis 2 refs or mask 12 80 128 80 draw or release
+serialmask native 1 refs or mask 12 80 128 80 draw or release
+serialmask native 2 refs or mask 12 80 128 80 draw or release
+serialcorrected basis 1 refs or mask 0 80 128 80 ('27.2', 'Release', [402, 874, 3], 60, [73, 48, 256, 160])
+serialcorrected basis 2 refs or mask 0 80 128 80 ('27.2', 'Release', [402, 874, 3], 60, [73, 48, 256, 160])
+serialcorrected native 1 refs or mask 0 80 128 80 ('27.2', 'Release', [402, 874, 3], 60, [73, 48, 256, 160])
+serialcorrected native 2 refs or mask 0 80 128 80 ('27.2', 'Release', [402, 874, 3], 60, [73, 48, 256, 160])
+    __weak UIView *_chart, *_board, *_label;
+  |-ObjCIvarDecl <<built-in>:378:16, <stdin>:1:50> col:50 _chart 'UIView *__weak' protected
+  |-ObjCIvarDecl <<built-in>:378:16, <stdin>:1:59> col:59 _board 'UIView *__strong' protected
+  `-ObjCIvarDecl <<built-in>:378:16, <stdin>:1:68> col:68 _label 'UIView *__strong' protected
+    __weak UIView *_chart; __weak UIView *_board; __weak UIView *_label;
+  |-ObjCIvarDecl <<built-in>:378:16, <stdin>:1:50> col:50 _chart 'UIView *__weak' protected
+  |-ObjCIvarDecl <<built-in>:378:16, <stdin>:1:73> col:73 _board 'UIView *__weak' protected
+  `-ObjCIvarDecl <<built-in>:378:16, <stdin>:1:96> col:96 _label 'UIView *__weak' protected
+
+Qualification dry run only, before current CI extraction
+* An initial count helper called splitlines() on the already selected list. Fixed to count selected boundary rows. No qualification result from this error.
+* Copying a Basis row into a native slot failed on unexpected fields before the intended run-order check. Repeated with the duplicate placed into another Basis slot, triggering wrong run order. Both mutations exited 1.

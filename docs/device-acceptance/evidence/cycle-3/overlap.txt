@@ -1,0 +1,17 @@
+Initial diagnostic overlap, 2026-12-14 CST, scratch copy only.
+2026-12-14 09:33:15.259 xcodebuild[68986:85868886] [MT] IDETestOperationsObserverDebug: 34.801 elapsed -- Testing started completed.
+	-[BenchmarkTests testButton]
+** TEST FAILED **
+2026-12-14 09:33:13.085 xcodebuild[69112:85870516] [MT] IDETestOperationsObserverDebug: 7.737 elapsed -- Testing started completed.
+	BasisUITests-Runner encountered an error (Test crashed with signal kill before establishing connection.)
+** TEST FAILED **
+2026-12-14 09:33:05.390 Df runningboardd[20058:51e45ff] [com.apple.runningboard:process] [app<lab.fluxion.basis.ui.xctrunner((null))>:69010] Terminating with context: <RBSTerminateContext| explanation:installcoordinationd app:[lab.fluxion.basis.ui.xctrunner/Invalid/[system-defined]] uuid:REDACT
+2026-12-14 09:33:05.400 Df runningboardd[20058:51e48e0] [com.apple.runningboard:ttl] [app<lab.fluxion.basis.ui.xctrunner((null))>:69010] termination reported by launchd (15, 0, 9)
+2026-12-14 09:33:05.478 Df installd[20502:51e449e] (MobileSystemServices) 0x16fb8f000 -[MIInstaller _installInstallable:containingSymlink:error:]: Installing <MIInstallableBundle ID=lab.fluxion.basis.ui.xctrunner; Persona=com.apple.containermanager.primary-persona, Version=1, ShortVersion=1.0>
+2026-12-14 09:33:05.532 Df CoreSimulatorBridge[20085:51e43c2] [com.apple.FrontBoard:Common] FBSSystemAppProxy: Sending request to terminate application lab.fluxion.basis.ui.xctrunner
+2026-12-14 09:33:05.669 Df CoreSimulatorBridge[20085:51e43c2] [com.apple.FrontBoard:Common] FBSSystemAppProxy: Sending request to terminate application lab.fluxion.basis.ui.xctrunner
+2026-12-14 09:33:05.670 Df runningboardd[20058:51e45ff] [com.apple.runningboard:process] [app<lab.fluxion.basis.ui.xctrunner((null))>:69157] Terminating with context: <RBSTerminateContext| domain:10 code:0xFBFBFBFB explanation:Termination requested by simulator host
+2026-12-14 09:33:05.670 Df runningboardd[20058:51e45ff] [com.apple.runningboard:ttl] [app<lab.fluxion.basis.ui.xctrunner((null))>:69157] termination reported by launchd (10, 4227595259, 9)
+2026-12-14 09:33:07.920 Df runningboardd[20058:51e4980] [com.apple.runningboard:ttl] [app<lab.fluxion.basis.ui.xctrunner((null))>:69161] termination reported by launchd (0, 0, 0)
+2026-12-14 09:33:54.667 xcodebuild[69347:85872229] [MT] IDETestOperationsObserverDebug: 26.649 elapsed -- Testing started completed.
+2026-12-14 09:34:22.700 xcodebuild[69499:85873741] [MT] IDETestOperationsObserverDebug: 26.644 elapsed -- Testing started completed.

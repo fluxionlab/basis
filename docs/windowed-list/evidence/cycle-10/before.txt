@@ -1,0 +1,36 @@
+native
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe editor_retry_wbtest.mbt:0-3
+[fluxionlab/basis] test app/editor_retry_wbtest.mbt:2 ("refused scroll leaves the displayed editor live for a newer input") failed: src/app/editor_retry_wbtest.mbt:19:5-19:38@fluxionlab/basis FAILED: `"" != "新"`
+diff:
+-"" +"新"
+[fluxionlab/basis] test app/editor_retry_wbtest.mbt:28 ("refused move keeps the displayed control connected until confirmation") failed: src/app/editor_retry_wbtest.mbt:46:5-46:73@fluxionlab/basis FAILED: `[1, 3, 4, 5] != [1, 3, 4, 5, 2]`
+diff:
+[1, 3, 4, 5, +2]
+[fluxionlab/basis] test app/editor_retry_wbtest.mbt:60 ("confirmed-only snapshots through repeated rejection and handover") failed: src/app/editor_retry_wbtest.mbt:114:9-114:56@fluxionlab/basis FAILED: `false != true`
+diff:
+-false +true
+Total tests: 3, passed: 0, failed: 3.
+js
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js editor_retry_wbtest.mbt:0-3
+[fluxionlab/basis] test app/editor_retry_wbtest.mbt:2 ("refused scroll leaves the displayed editor live for a newer input") failed: src/app/editor_retry_wbtest.mbt:19:5-19:38@fluxionlab/basis FAILED: `"" != "新"`
+diff:
+-"" +"新"
+[fluxionlab/basis] test app/editor_retry_wbtest.mbt:28 ("refused move keeps the displayed control connected until confirmation") failed: src/app/editor_retry_wbtest.mbt:46:5-46:73@fluxionlab/basis FAILED: `[1, 3, 4, 5] != [1, 3, 4, 5, 2]`
+diff:
+[1, 3, 4, 5, +2]
+[fluxionlab/basis] test app/editor_retry_wbtest.mbt:60 ("confirmed-only snapshots through repeated rejection and handover") failed: src/app/editor_retry_wbtest.mbt:114:9-114:56@fluxionlab/basis FAILED: `false != true`
+diff:
+-false +true
+Total tests: 3, passed: 0, failed: 3.
+wasm-gc
+moonrun '--test-args=editor_retry_wbtest.mbt:0-3' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+[fluxionlab/basis] test app/editor_retry_wbtest.mbt:2 ("refused scroll leaves the displayed editor live for a newer input") failed: src/app/editor_retry_wbtest.mbt:19:5-19:38@fluxionlab/basis FAILED: `"" != "新"`
+diff:
+-"" +"新"
+[fluxionlab/basis] test app/editor_retry_wbtest.mbt:28 ("refused move keeps the displayed control connected until confirmation") failed: src/app/editor_retry_wbtest.mbt:46:5-46:73@fluxionlab/basis FAILED: `[1, 3, 4, 5] != [1, 3, 4, 5, 2]`
+diff:
+[1, 3, 4, 5, +2]
+[fluxionlab/basis] test app/editor_retry_wbtest.mbt:60 ("confirmed-only snapshots through repeated rejection and handover") failed: src/app/editor_retry_wbtest.mbt:114:9-114:56@fluxionlab/basis FAILED: `false != true`
+diff:
+-false +true
+Total tests: 3, passed: 0, failed: 3.

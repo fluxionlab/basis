@@ -1,0 +1,25 @@
+native single faults rejected 2695 {'incomplete A6': 150, 'wrong A6 frame': 2405, 'unknown A6 record': 65, 'wrong A6 host work': 65, 'wrong A6 exit': 10}
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+js single faults rejected 2695 {'incomplete A6': 150, 'wrong A6 frame': 2405, 'unknown A6 record': 65, 'wrong A6 host work': 65, 'wrong A6 exit': 10}
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+wasm-gc single faults rejected 2695 {'incomplete A6': 150, 'wrong A6 frame': 2405, 'unknown A6 record': 65, 'wrong A6 host work': 65, 'wrong A6 exit': 10}
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+c11 single faults rejected 2695 {'incomplete A6': 150, 'wrong A6 frame': 2405, 'unknown A6 record': 65, 'wrong A6 host work': 65, 'wrong A6 exit': 10}
+K3 A6 c11 passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+ios single faults rejected 2695 {'incomplete A6': 150, 'wrong A6 frame': 2405, 'unknown A6 record': 65, 'wrong A6 native work': 65, 'wrong A6 exit': 10}
+K3 A6 ios passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+step 26 remount observation mutation native 0,6,6,88,1 rejected
+step 26 remount observation mutation native 6,0,0,40,1 rejected
+step 26 remount observation mutation native 0,0,0,40,1 rejected
+step 26 remount observation mutation js 0,6,6,88,1 rejected
+step 26 remount observation mutation js 6,0,0,40,1 rejected
+step 26 remount observation mutation js 0,0,0,40,1 rejected
+step 26 remount observation mutation wasm-gc 0,6,6,88,1 rejected
+step 26 remount observation mutation wasm-gc 6,0,0,40,1 rejected
+step 26 remount observation mutation wasm-gc 0,0,0,40,1 rejected
+step 26 remount observation mutation c11 0,6,6,88,1 rejected
+step 26 remount observation mutation c11 6,0,0,40,1 rejected
+step 26 remount observation mutation c11 0,0,0,40,1 rejected
+step 26 remount observation mutation ios 0,6,6,88,1 rejected
+step 26 remount observation mutation ios 6,0,0,40,1 rejected
+step 26 remount observation mutation ios 0,0,0,40,1 rejected

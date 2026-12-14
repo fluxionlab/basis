@@ -1,0 +1,39 @@
+native
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe focus_wbtest.mbt:0-1
+AC11 key=1 late=false clipped=40/84 afterReject=19 failedImage=2 noKeyboard=0
+AC11 key=1 late=true clipped=40/84 afterReject=19 failedImage=2 noKeyboard=0
+AC11 key=2 late=false clipped=0/84 afterReject=0 failedImage=0 noKeyboard=0
+AC11 key=2 late=true clipped=58/84 afterReject=29 failedImage=0 noKeyboard=0
+AC11 key=3 late=false clipped=0/84 afterReject=0 failedImage=0 noKeyboard=0
+AC11 key=3 late=true clipped=30/84 afterReject=15 failedImage=0 noKeyboard=0
+AC11 cases=504 entirelyHidden=40 clipped=168
+[fluxionlab/basis] test app/focus_wbtest.mbt:2 ("AC11 focused field fits the unobscured column") failed: src/app/focus_wbtest.mbt:63:3-63:21@fluxionlab/basis FAILED: `168 != 0`
+diff:
+-168 +0
+Total tests: 1, passed: 0, failed: 1.
+js
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js focus_wbtest.mbt:0-1
+AC11 key=1 late=false clipped=40/84 afterReject=19 failedImage=2 noKeyboard=0
+AC11 key=1 late=true clipped=40/84 afterReject=19 failedImage=2 noKeyboard=0
+AC11 key=2 late=false clipped=0/84 afterReject=0 failedImage=0 noKeyboard=0
+AC11 key=2 late=true clipped=58/84 afterReject=29 failedImage=0 noKeyboard=0
+AC11 key=3 late=false clipped=0/84 afterReject=0 failedImage=0 noKeyboard=0
+AC11 key=3 late=true clipped=30/84 afterReject=15 failedImage=0 noKeyboard=0
+AC11 cases=504 entirelyHidden=40 clipped=168
+[fluxionlab/basis] test app/focus_wbtest.mbt:2 ("AC11 focused field fits the unobscured column") failed: src/app/focus_wbtest.mbt:63:3-63:21@fluxionlab/basis FAILED: `168 != 0`
+diff:
+-168 +0
+Total tests: 1, passed: 0, failed: 1.
+wasm-gc
+moonrun '--test-args=focus_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+AC11 key=1 late=false clipped=40/84 afterReject=19 failedImage=2 noKeyboard=0
+AC11 key=1 late=true clipped=40/84 afterReject=19 failedImage=2 noKeyboard=0
+AC11 key=2 late=false clipped=0/84 afterReject=0 failedImage=0 noKeyboard=0
+AC11 key=2 late=true clipped=58/84 afterReject=29 failedImage=0 noKeyboard=0
+AC11 key=3 late=false clipped=0/84 afterReject=0 failedImage=0 noKeyboard=0
+AC11 key=3 late=true clipped=30/84 afterReject=15 failedImage=0 noKeyboard=0
+AC11 cases=504 entirelyHidden=40 clipped=168
+[fluxionlab/basis] test app/focus_wbtest.mbt:2 ("AC11 focused field fits the unobscured column") failed: src/app/focus_wbtest.mbt:63:3-63:21@fluxionlab/basis FAILED: `168 != 0`
+diff:
+-168 +0
+Total tests: 1, passed: 0, failed: 1.

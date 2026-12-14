@@ -1,0 +1,6 @@
+early returncode -6 Assertion failed: (p.calls == (k<4) && !p.candidate && !p.pool[2] && p.pool[1] == a), function shared_journey, file canvas_caption_test.h, line 188.
+missing-retirement returncode -6 Assertion failed: (p.calls == (k<4) && !p.candidate && !p.pool[2] && p.pool[1] == a), function shared_journey, file canvas_caption_test.h, line 189.
+missing-ink returncode -6 Assertion failed: (p->pixels[i] == ink), function verify_line, file canvas_caption_test.h, line 161.
+malformed-decoration returncode -6 Assertion failed: (!canvas_decode(&p->host,fault,length,&out)), function submit_line, file canvas_caption_test.h, line 127.
+missing-object returncode -6 Assertion failed: (p->candidate && p->candidate->id == b->paragraph), function apply_line, file canvas_caption_test.h, line 94.
+CanvasE4 K1 c11 frames=5 pools=2 pixels=327680 passed=12 failed=0 unknown=0 ms/record=0.005396

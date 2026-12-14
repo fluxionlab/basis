@@ -1,0 +1,13 @@
+Compiled public cases [('lab.fluxion.basis.WindowTest', 'adaptiveWindow'), ('lab.fluxion.basis.WindowTest', 'articleTitle'), ('lab.fluxion.basis.WindowTest', 'articleCoalescedClear'), ('lab.fluxion.basis.WindowTest', 'articlePictures'), ('lab.fluxion.basis.WindowTest', 'articleDraws'), ('lab.fluxion.basis.WindowTest', 'systemFontScale'), ('lab.fluxion.basis.WindowTest', 'documentToolbar'), ('lab.fluxion.basis.WindowTest', 'windows'), ('lab.fluxion.basis.WindowTest', 'publication'), ('lab.fluxion.basis.WindowTest', 'pixelEdges'), ('lab.fluxion.basis.WindowTest', 'newerScrollBeforeTraversal'), ('lab.fluxion.basis.WindowTest', 'minimumSizeAcrossDensityChanges'), ('lab.fluxion.basis.WindowTest', 'physicalDensity'), ('lab.fluxion.basis.WindowTest', 'coast'), ('lab.fluxion.basis.EditorTest', 'replay'), ('lab.fluxion.basis.EditorTest', 'registration'), ('lab.fluxion.basis.EditorTest', 'handover'), ('lab.fluxion.basis.EditorTest', 'inputLimitAndSelection'), ('lab.fluxion.basis.EditorTest', 'pendingAndInFlight'), ('lab.fluxion.basis.EditorTest', 'composingConnectionSurvivesReorder')]
+Synthetic XML articlePictures missing exit 1
+Synthetic XML articlePictures duplicate exit 1
+Synthetic XML articlePictures unknown exit 1
+Synthetic XML articlePictures skipped exit 1
+Synthetic XML articlePictures failure exit 1
+Synthetic XML articlePictures correct exit 0
+Synthetic XML articleCoalescedClear missing exit 1
+Synthetic XML articleCoalescedClear duplicate exit 1
+Synthetic XML articleCoalescedClear unknown exit 1
+Synthetic XML articleCoalescedClear skipped exit 1
+Synthetic XML articleCoalescedClear failure exit 1
+Synthetic XML articleCoalescedClear correct exit 0

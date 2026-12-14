@@ -1,0 +1,379 @@
+Android source androidTest CounterTest 6 nativeButton rejectAndRetire recreate scheduledRecovery captionRecovery replayRecovery
+Android source articleTest ArticleTest 1 article
+Android source articleTest NavigationTest 2 overlayGeometry navigation
+Android source articleTest SystemBackTest 1 ordinaryBack
+Android source canvasTest ChartTest 6 gestures sharedParagraph journey interaction surfaceLoss board
+Android source editorTest EditorTest 7 oneTimeCode replay registration handover inputLimitAndSelection pendingAndInFlight composingConnectionSurvivesReorder
+Android source editorTest PasskeyTest 1 login
+Android source editorTest WindowTest 19 adaptiveWindow articleTitle articleStagedRelease articleCoalescedClear articleSourceRecovery articleFocus articleRejectedRemoval articleRaces articlePictures articleDraws systemFontScale documentToolbar windows publication pixelEdges newerScrollBeforeTraversal minimumSizeAcrossDensityChanges physicalDensity coast
+Android source test BoundsTest 4 sharedEdge rejectEntireBatch editorBatch windowGeometry
+Ordinary roots editor article windowed counter pairs canvas other business functions adaptive document
+README aliases README.md src/README.mbt.md
+Versions {'Android Gradle Plugin': '8.7.3', 'Gradle': '8.9', 'JDK': '17', 'SDK': '35', 'Build Tools': '35.0.0', 'NDK': '27.2.12479018', 'CMake': '3.22.1', 'moonc': '1.0.0-rc2+ca74ebe6d', 'Node': '22'}
+README.mbt.md code=7 code_block=2 document=1 heading=3 link=15 paragraph=6 table=1 table_cell=12 table_header=1 table_row=5 text=47
+  link 7 .github/workflows/ci.yml
+  command README.mbt.md:9 export PATH="$HOME/.moon/bin:$PATH"
+  command README.mbt.md:9 bash scripts/ensure-deps.sh
+  command README.mbt.md:9 for target in native js wasm-gc; do
+  command README.mbt.md:9 moon test --target "$target" ./src -v || exit 1
+  command README.mbt.md:9 done
+  block 9 bash
+  link 17 src/pkg.generated.mbti
+  link 17 src/app/pkg.generated.mbti
+  block 19 mbt check
+  link 60 src/button_native/entry.mbt
+  link 60 docs/native-button-app/run.md
+  command README.mbt.md:60 bash scripts/ci.sh
+  link 64 docs/native-button-app/run.md
+  link 65 docs/keyed-editor/run.md
+  link 66 docs/windowed-list/run.md
+  link 67 docs/adaptive-content/run.md
+  link 67 docs/interactive-navigation/run.md
+  link 68 docs/embedded-canvas/run.md
+  link 70 docs/credential-entry/run.md
+  link 70 docs/agent-project-profile.md
+  link 70 docs/mobile-architecture-overview.md
+  link 70 src/upstream_contract_test.mbt
+docs/adaptive-content/run.md code=21 code_block=4 document=1 heading=6 item=7 link=30 list=2 paragraph=19 strong=5 table=1 table_cell=21 table_header=1 table_row=6 text=122
+  link 3 ../../src/app/rich_title.mbt
+  link 3 evidence/cycle-11/article.png
+  link 3 ../interactive-navigation/run.md
+  link 7 ../../.github/workflows/ci.yml
+  link 7 #从干净检出复验
+  command docs/adaptive-content/run.md:11 bash scripts/test-ios.sh --install article
+  block 11 bash
+  command docs/adaptive-content/run.md:17 bash scripts/build-android.sh article
+  command docs/adaptive-content/run.md:17 adb="$ANDROID_HOME/platform-tools/adb"
+  command docs/adaptive-content/run.md:17 "$adb" install -r _build/hosts/article/android/outputs/apk/debug/app-debug.apk
+  command docs/adaptive-content/run.md:17 "$adb" shell am start -n lab.fluxion.basis/.CounterActivity
+  block 17 bash
+  link 26 ../../scripts/build-button-root.sh
+  link 26 ../../src/button_native/entry.mbt
+  link 28 ../../src/app/windowed.mbt
+  link 28 ../windowed-list/run.md
+  link 29 ../../src/app/toolbar.mbt
+  link 30 ../../platforms/shared/assets/Article.png
+  link 31 ../../platforms/ios/Counter.m
+  link 31 ../../platforms/android/app/src/main/java/lab/fluxion/basis/CounterActivity.java
+  link 35 evidence/cycle-11/java.sh
+  command docs/adaptive-content/run.md:37 export PATH="$HOME/.moon/bin:$PATH"
+  command docs/adaptive-content/run.md:37 bash scripts/ensure-deps.sh
+  command docs/adaptive-content/run.md:37 export DELTA_DIR="$PWD/.deps/delta" LAYOUT_DIR="$PWD/.deps/layout" LOCUS_DIR="$PWD/.deps/locus"
+  command docs/adaptive-content/run.md:37 if test -s _build/android-source-check/api35.jar; then
+  command docs/adaptive-content/run.md:37 export BASIS_JAVA_DEPS="$PWD/_build/android-source-check"
+  command docs/adaptive-content/run.md:37 fi
+  command docs/adaptive-content/run.md:37 mkdir -p _build
+  command docs/adaptive-content/run.md:37 checkout=$(mktemp -d "$PWD/_build/article-clean.XXXXXX")
+  command docs/adaptive-content/run.md:37 git clone --local "$PWD" "$checkout"
+  command docs/adaptive-content/run.md:37 cd "$checkout"
+  command docs/adaptive-content/run.md:37 mkdir -p _build/tmp
+  command docs/adaptive-content/run.md:37 export TMPDIR="$PWD/_build/tmp"
+  command docs/adaptive-content/run.md:37 bash scripts/ensure-deps.sh
+  command docs/adaptive-content/run.md:37 bash scripts/update-mbti.sh
+  command docs/adaptive-content/run.md:37 git diff --exit-code -- '*.mbti'
+  command docs/adaptive-content/run.md:37 bash scripts/ci.sh
+  block 37 bash
+  link 56 ../../scripts/test-native-hosts.sh
+  command docs/adaptive-content/run.md:58 for target in native js wasm-gc; do
+  command docs/adaptive-content/run.md:58 moon test --target "$target" ./src/app/adaptive_wbtest.mbt -v > "_build/article-$target.txt"
+  command docs/adaptive-content/run.md:58 python3 scripts/check-adaptive.py moon "_build/article-$target.txt"
+  command docs/adaptive-content/run.md:58 done
+  command docs/adaptive-content/run.md:58 _build/hosts/article/roundtrip
+  command docs/adaptive-content/run.md:58 _build/hosts/editor/roundtrip > _build/hosts/editor/roundtrip.txt
+  command docs/adaptive-content/run.md:58 python3 scripts/check-adaptive.py c11 _build/hosts/editor/roundtrip.txt
+  command docs/adaptive-content/run.md:58 python3 scripts/check-adaptive.py ios _build/hosts/editor/ios.txt
+  command docs/adaptive-content/run.md:58 python3 scripts/check-adaptive.py android _build/hosts/editor/android.txt
+  block 58 bash
+  link 72 evidence/d1/inputs.md
+  link 72 ../../src/app/adaptive_wbtest.mbt
+  link 72 ../../scripts/editor-journey.py
+  link 72 ../../scripts/check-adaptive.py
+  link 72 evidence/cycle-12/frames.txt
+  link 83 evidence/cycle-6/run.md
+  link 83 evidence/cycle-7/run.md
+  link 83 evidence/cycle-9/run.md
+  link 89 evidence/cycle-12/mixed.sh
+  link 89 evidence/cycle-12/run.md
+  link 93 evidence/cycle-12/environment.txt
+  link 93 evidence/cycle-12/run.md
+  link 93 ../interactive-navigation/run.md#q-10-移交表
+  link 95 ../../.github/workflows/ci.yml
+  command docs/adaptive-content/run.md:95 bash scripts/ci.sh
+  command docs/adaptive-content/run.md:95 BASIS_IOS=required bash scripts/ci.sh
+  command docs/adaptive-content/run.md:96 BASIS_ANDROID=required bash scripts/ci.sh
+  link 97 ../mobile-architecture-overview.md
+docs/agent-project-profile.md code=60 document=1 heading=11 item=20 link=15 list=5 paragraph=30 table=2 table_cell=18 table_header=2 table_row=7 text=137
+  link 7 ../src/pkg.generated.mbti
+  link 7 ../src/app/pkg.generated.mbti
+  link 7 ../README.mbt.md
+  link 7 ../src/button_native/entry.mbt
+  link 7 ../platforms/shared/basis.c
+  link 7 credential-entry/run.md
+  link 9 ../src/upstream_contract_test.mbt
+  link 11 mobile-architecture-overview.md
+  link 11 ../scripts/ci.sh
+  link 40 https://developer.android.com/topic/performance/memory-overview
+  command docs/agent-project-profile.md:63 bash scripts/update-mbti.sh
+  command docs/agent-project-profile.md:63 moon info
+  link 68 ../AGENTS.md
+  link 68 mobile-architecture-overview.md
+  command docs/agent-project-profile.md:68 bash scripts/ensure-deps.sh
+  command docs/agent-project-profile.md:72 bash scripts/ci.sh
+  link 75 ../scripts/check-native-hosts.sh
+  command docs/agent-project-profile.md:75 bash scripts/test-native-host-gate.sh
+  command docs/agent-project-profile.md:76 moon build --target native
+  link 79 ../scripts/test-native-hosts.sh
+  link 79 native-button-app/run.md
+docs/credential-entry/run.md code=32 code_block=11 document=1 heading=7 item=11 link=20 list=3 paragraph=24 strong=3 table=1 table_cell=15 table_header=1 table_row=4 text=120
+  link 3 ../keyed-editor/run.md
+  block 9 objc
+  block 17 java
+  link 27 https://developer.apple.com/documentation/uikit/uitextcontenttype/onetimecode
+  link 27 https://developer.android.com/reference/androidx/autofill/HintConstants#AUTOFILL_HINT_SMS_OTP
+  link 27 https://developer.android.com/reference/android/view/View#setAutofillId(android.view.autofill.AutofillId)
+  link 27 https://github.com/aosp-mirror/platform_frameworks_base/blob/android-15.0.0_r1/core/java/android/view/View.java#L10201-L10224
+  link 31 ../../platforms/ios/PasskeyTests.m
+  link 31 ../../platforms/android/app/src/editorTest/java/lab/fluxion/basis/PasskeyTest.java
+  command docs/credential-entry/run.md:35 set -eo pipefail
+  command docs/credential-entry/run.md:35 export PATH="$HOME/.moon/bin:$PATH"
+  command docs/credential-entry/run.md:35 bash scripts/ensure-deps.sh
+  command docs/credential-entry/run.md:35 bash scripts/build-button-root.sh editor replay
+  command docs/credential-entry/run.md:35 bash scripts/test-ios.sh "$PWD/_build/hosts/editor/button_native.c" 3 | tee _build/hosts/editor/ios.txt
+  command docs/credential-entry/run.md:35 python3 scripts/check-code-entry.py ios _build/hosts/editor/ios.txt
+  command docs/credential-entry/run.md:35 python3 scripts/check-editor-coverage.py --ios _build/hosts/editor/ios.txt
+  command docs/credential-entry/run.md:35 python3 scripts/passkey-journey.py check _build/hosts/editor/ios.txt
+  block 35 bash
+  link 46 ../../.github/workflows/ci.yml
+  command docs/credential-entry/run.md:48 BASIS_ANDROID=required bash scripts/ci.sh
+  command docs/credential-entry/run.md:48 python3 scripts/check-code-entry.py android _build/hosts/editor/android.txt
+  command docs/credential-entry/run.md:48 python3 scripts/passkey-journey.py check _build/hosts/editor/android.txt
+  block 48 bash
+  link 54 ../../src/app/editor_wbtest.mbt
+  link 54 ../../scripts/check-code-entry.py
+  link 56 ../../scripts/passkey-journey.py
+  link 58 ../../scripts/check-editor-java.sh
+  command docs/credential-entry/run.md:60 bash scripts/check-android-owners.sh
+  command docs/credential-entry/run.md:60 bash scripts/check-editor-java.sh
+  block 60 bash
+  link 69 https://developer.apple.com/documentation/authenticationservices/supporting-passkeys
+  link 69 https://developer.apple.com/documentation/xcode/supporting-associated-domains
+  block 71 json
+  link 75 https://developer.android.com/identity/credential-manager/prerequisites
+  block 77 json
+  block 83 xml
+  link 90 ../../platforms/ios/Passkey.h
+  link 90 ../../platforms/android/app/src/main/java/lab/fluxion/basis/Passkey.java
+  block 92 json
+  link 108 https://developer.android.com/identity/passkeys/sign-in-with-passkeys
+  link 109 https://developers.google.com/identity/passkeys/developer-guides/server-authentication
+  block 116 objc
+  block 126 java
+  command docs/credential-entry/run.md:151 BASIS_IOS=required bash scripts/ci.sh
+  command docs/credential-entry/run.md:151 bash scripts/ci.sh
+  link 153 ../mobile-architecture-overview.md
+docs/embedded-canvas/run.md code=21 code_block=2 document=1 heading=5 link=11 paragraph=11 text=54
+  link 3 ../../src/app/canvas.mbt
+  link 3 ../../src/button_native/entry.mbt
+  command docs/embedded-canvas/run.md:13 bash scripts/test-ios.sh --install canvas
+  block 13 bash
+  link 19 ../../.github/workflows/ci.yml
+  command docs/embedded-canvas/run.md:21 bash scripts/build-android.sh canvas
+  command docs/embedded-canvas/run.md:21 adb="$ANDROID_HOME/platform-tools/adb"
+  command docs/embedded-canvas/run.md:21 "$adb" install -r _build/hosts/canvas/android/outputs/apk/debug/app-debug.apk
+  command docs/embedded-canvas/run.md:21 "$adb" shell am start -n lab.fluxion.basis/.CounterActivity
+  block 21 bash
+  command docs/embedded-canvas/run.md:34 bash scripts/ci.sh
+  command docs/embedded-canvas/run.md:34 BASIS_ANDROID=required bash scripts/ci.sh
+  link 34 ../../src/app/canvas_wbtest.mbt
+  link 34 reference/replay.md#e1
+  link 34 reference/replay.md#e2
+  link 38 reference/replay.md#e3
+  link 40 reference/replay.md#e4
+  link 40 evidence/cycle-7/README.md
+  link 42 reference/replay.md#e4
+  link 42 evidence/cycle-9/README.md
+docs/interactive-navigation/run.md code=18 code_block=5 document=1 heading=7 item=5 link=14 list=1 paragraph=16 table=2 table_cell=30 table_header=2 table_row=8 text=95
+  link 3 ../../src/app/rich_title.mbt
+  link 15 ../../.github/workflows/ci.yml
+  command docs/interactive-navigation/run.md:17 export PATH="$HOME/.moon/bin:$PATH"
+  command docs/interactive-navigation/run.md:17 bash scripts/ensure-deps.sh
+  command docs/interactive-navigation/run.md:17 export DELTA_DIR="$PWD/.deps/delta" LAYOUT_DIR="$PWD/.deps/layout" LOCUS_DIR="$PWD/.deps/locus"
+  command docs/interactive-navigation/run.md:17 if test -s _build/android-source-check/api35.jar; then
+  command docs/interactive-navigation/run.md:17 export BASIS_JAVA_DEPS="$PWD/_build/android-source-check"
+  command docs/interactive-navigation/run.md:17 fi
+  command docs/interactive-navigation/run.md:17 mkdir -p _build
+  command docs/interactive-navigation/run.md:17 checkout=$(mktemp -d "$PWD/_build/navigation-clean.XXXXXX")
+  command docs/interactive-navigation/run.md:17 git clone --local "$PWD" "$checkout"
+  command docs/interactive-navigation/run.md:17 cd "$checkout"
+  command docs/interactive-navigation/run.md:17 mkdir -p _build/tmp
+  command docs/interactive-navigation/run.md:17 export TMPDIR="$PWD/_build/tmp"
+  command docs/interactive-navigation/run.md:17 bash scripts/ensure-deps.sh
+  command docs/interactive-navigation/run.md:17 bash scripts/update-mbti.sh
+  command docs/interactive-navigation/run.md:17 git diff --exit-code -- '*.mbti'
+  command docs/interactive-navigation/run.md:17 bash scripts/ci.sh > _build/navigation-ci.log 2>&1
+  block 17 bash
+  link 36 evidence/cycle-6/java-check.sh
+  link 36 evidence/cycle-9/run.md
+  link 40 ../../src/button_native/entry.mbt
+  link 40 ../../scripts/build-button-root.sh
+  command docs/interactive-navigation/run.md:44 bash scripts/test-ios.sh --install article
+  block 44 bash
+  command docs/interactive-navigation/run.md:50 bash scripts/build-android.sh article
+  command docs/interactive-navigation/run.md:50 adb="$ANDROID_HOME/platform-tools/adb"
+  command docs/interactive-navigation/run.md:50 "$adb" install -r _build/hosts/article/android/outputs/apk/debug/app-debug.apk
+  command docs/interactive-navigation/run.md:50 "$adb" shell am start -n lab.fluxion.basis/.CounterActivity
+  block 50 bash
+  link 59 evidence/d0/inputs.md
+  link 59 ../../src/app/navigation_wbtest.mbt
+  command docs/interactive-navigation/run.md:61 for target in native js wasm-gc; do
+  command docs/interactive-navigation/run.md:61 moon test --target "$target" ./src/app/navigation_wbtest.mbt -v > "_build/nav-$target.txt"
+  command docs/interactive-navigation/run.md:61 python3 scripts/check-navigation.py moon "_build/nav-$target.txt"
+  command docs/interactive-navigation/run.md:61 done
+  command docs/interactive-navigation/run.md:61 python3 scripts/check-navigation.py c11 _build/hosts/article/roundtrip.txt
+  command docs/interactive-navigation/run.md:61 python3 scripts/check-navigation.py ios _build/hosts/article/ios.txt
+  command docs/interactive-navigation/run.md:61 python3 scripts/check-navigation.py android _build/hosts/article/android.txt
+  block 61 bash
+  link 79 ../../platforms/shared/basis.h
+  link 79 ../../platforms/shared/editor.h
+  link 87 ../../.github/workflows/ci.yml
+  command docs/interactive-navigation/run.md:87 bash scripts/ci.sh
+  command docs/interactive-navigation/run.md:87 BASIS_IOS=required bash scripts/ci.sh
+  command docs/interactive-navigation/run.md:88 BASIS_ANDROID=required bash scripts/ci.sh
+  link 89 evidence/cycle-6/run.md#门禁与分级移交
+  link 90 ../../prompt/basis-mobile.md#q-10-正文
+  link 94 ../../platforms/android/app/src/articleTest/java/lab/fluxion/basis/NavigationTest.java
+  command docs/interactive-navigation/run.md:96 bash scripts/build-android.sh article
+  command docs/interactive-navigation/run.md:96 export GRADLE_USER_HOME="$PWD/_build/hosts/gradle" TMPDIR="$PWD/_build/hosts/tmp"
+  command docs/interactive-navigation/run.md:96 gradle -p platforms/android --project-cache-dir "$PWD/_build/hosts/project-cache"   --no-daemon --no-build-cache --rerun-tasks -Psample=article   '-Pandroid.testInstrumentationRunnerArguments.class=lab.fluxion.basis.NavigationTest#overlayGeometry'   :app:connectedDebugAndroidTest
+  block 96 bash
+docs/keyed-editor/run.md code=13 code_block=3 document=1 heading=4 item=3 link=13 list=1 paragraph=9 table=1 table_cell=10 table_header=1 table_row=4 text=61
+  link 3 ../native-button-app/run.md
+  link 3 ../../src/button_native/entry.mbt
+  link 3 ../../src/app/editor.mbt
+  command docs/keyed-editor/run.md:9 bash scripts/ci.sh
+  command docs/keyed-editor/run.md:9 BASIS_IOS=required bash scripts/ci.sh
+  command docs/keyed-editor/run.md:9 BASIS_ANDROID=required bash scripts/ci.sh
+  block 9 bash
+  link 15 ../../src/app/editor_wbtest.mbt
+  link 15 keyed-editor.md
+  link 15 ../../scripts/check-editor-coverage.py
+  link 21 ../../scripts/check-jni.py
+  link 21 ../../scripts/check-android-results.py
+  link 21 ../../scripts/check-editor-platform.py
+  link 24 https://developer.android.com/reference/android/view/inputmethod/InputConnectionWrapper
+  link 24 https://developer.android.com/reference/android/text/SpanWatcher
+  command docs/keyed-editor/run.md:30 bash scripts/build-android.sh editor
+  command docs/keyed-editor/run.md:30 adb install -r _build/hosts/editor/android/outputs/apk/debug/app-debug.apk
+  command docs/keyed-editor/run.md:30 adb shell am start -n lab.fluxion.basis/.CounterActivity
+  block 30 bash
+  link 36 ../native-button-app/run.md#ios
+  command docs/keyed-editor/run.md:38 bash scripts/test-ios.sh --install editor
+  block 38 bash
+  link 46 ../mobile-architecture-overview.md#72-逐阶段提供运行证据
+docs/mobile-architecture-overview.md code=161 code_block=1 document=1 heading=19 item=13 link=24 list=4 paragraph=53 strong=16 table=8 table_cell=94 table_header=8 table_row=28 text=379
+  link 3 ../README.mbt.md
+  link 3 ../src/pkg.generated.mbti
+  link 3 ../src/app/pkg.generated.mbti
+  link 3 ../src/button_native/entry.mbt
+  link 3 ../platforms/shared/basis.c
+  link 3 ../platforms/ios/Counter.m
+  link 3 ../platforms/android/app/src/main/java/lab/fluxion/basis/CounterActivity.java
+  link 5 agent-project-profile.md
+  link 5 native-button-app/run.md
+  link 5 keyed-editor/run.md
+  link 5 windowed-list/run.md
+  link 5 adaptive-content/run.md
+  link 5 interactive-navigation/run.md
+  link 5 embedded-canvas/run.md
+  link 5 credential-entry/run.md
+  link 21 https://developer.android.com/topic/performance/memory-overview
+  link 120 https://developer.android.com/develop/ui/views/touch-and-input/gestures/viewgroup
+  link 129 https://docs.moonbitlang.com/en/latest/language/ffi.html#backend-specific-exports
+  command docs/mobile-architecture-overview.md:130 moon build --target native --release
+  link 139 https://docs.moonbitlang.com/en/latest/language/ffi.html#lifetime-management-of-moonbit-object
+  link 149 https://developer.android.com/ndk/guides/jni-tips#unsupported-featuresbackwards-compatibility
+  link 162 https://developer.apple.com/documentation/authenticationservices/supporting-passkeys
+  link 162 https://developer.android.com/identity/credential-manager
+  command docs/mobile-architecture-overview.md:172 bash scripts/update-mbti.sh
+  command docs/mobile-architecture-overview.md:174 export PATH="$HOME/.moon/bin:$PATH"
+  command docs/mobile-architecture-overview.md:174 bash scripts/ensure-deps.sh
+  command docs/mobile-architecture-overview.md:174 moon version --all
+  command docs/mobile-architecture-overview.md:174 for dep in delta layout locus; do
+  command docs/mobile-architecture-overview.md:174 git -C ".deps/$dep" rev-parse HEAD
+  command docs/mobile-architecture-overview.md:174 git -C ".deps/$dep" status --short
+  command docs/mobile-architecture-overview.md:174 done
+  command docs/mobile-architecture-overview.md:174 bash scripts/test-native-host-gate.sh
+  command docs/mobile-architecture-overview.md:174 bash scripts/ci.sh
+  block 174 bash
+  link 186 ../moon.work
+  link 186 ../.github/workflows/ci.yml
+docs/native-button-app/run.md code=29 code_block=6 document=1 heading=6 item=3 link=9 list=1 paragraph=17 strong=1 table=1 table_cell=12 table_header=1 table_row=2 text=82
+  link 3 ../../.github/workflows/ci.yml
+  command docs/native-button-app/run.md:5 bash scripts/ci.sh
+  block 5 bash
+  link 13 ../../src/app/counter.mbt
+  link 13 ../../src/button_native/entry.mbt
+  link 13 ../../scripts/build-button-root.sh
+  link 20 ../../src/app/journey_wbtest.mbt
+  link 22 ../../README.mbt.md
+  command docs/native-button-app/run.md:26 bash scripts/ensure-deps.sh
+  command docs/native-button-app/run.md:26 bash scripts/build-button-root.sh counter
+  command docs/native-button-app/run.md:26 bash scripts/build-button-root.sh pairs
+  block 26 bash
+  link 32 ../../scripts/check-button-abi.py
+  command docs/native-button-app/run.md:42 bash scripts/test-ios.sh --install counter
+  command docs/native-button-app/run.md:42 bash scripts/test-ios.sh --install pairs
+  block 42 bash
+  command docs/native-button-app/run.md:53 sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'ndk;27.2.12479018' 'cmake;3.22.1'
+  command docs/native-button-app/run.md:53 bash scripts/build-android.sh counter
+  command docs/native-button-app/run.md:53 "$ANDROID_HOME/platform-tools/adb" install -r _build/hosts/counter/android/outputs/apk/debug/app-debug.apk
+  command docs/native-button-app/run.md:53 "$ANDROID_HOME/platform-tools/adb" shell am start -n lab.fluxion.basis/.CounterActivity
+  block 53 bash
+  command docs/native-button-app/run.md:62 bash scripts/build-android.sh pairs
+  command docs/native-button-app/run.md:62 "$ANDROID_HOME/platform-tools/adb" install -r _build/hosts/pairs/android/outputs/apk/debug/app-debug.apk
+  command docs/native-button-app/run.md:62 "$ANDROID_HOME/platform-tools/adb" shell am start -n lab.fluxion.basis/.CounterActivity
+  block 62 bash
+  command docs/native-button-app/run.md:70 BASIS_ANDROID=required bash scripts/ci.sh
+  block 70 bash
+  link 74 ../keyed-editor/run.md
+  command docs/native-button-app/run.md:78 bash scripts/ci.sh
+  link 80 ../mobile-architecture-overview.md
+docs/windowed-list/run.md code=21 code_block=3 document=1 heading=7 item=6 link=12 list=2 paragraph=17 table=1 table_cell=12 table_header=1 table_row=3 text=72
+  link 3 ../../src/app/windowed.mbt
+  link 3 ../adaptive-content/run.md
+  link 7 ../../scripts/build-button-root.sh
+  link 7 ../../src/button_native/entry.mbt
+  link 9 ../../src/app/editor_window.mbt
+  link 17 ../../.github/workflows/ci.yml
+  link 17 ../native-button-app/run.md
+  command docs/windowed-list/run.md:23 bash scripts/test-ios.sh --install windowed
+  block 23 bash
+  command docs/windowed-list/run.md:31 bash scripts/build-android.sh windowed
+  command docs/windowed-list/run.md:31 adb="$ANDROID_HOME/platform-tools/adb"
+  command docs/windowed-list/run.md:31 "$adb" install -r _build/hosts/windowed/android/outputs/apk/debug/app-debug.apk
+  command docs/windowed-list/run.md:31 "$adb" shell am start -n lab.fluxion.basis/.CounterActivity
+  block 31 bash
+  command docs/windowed-list/run.md:42 export PATH="$HOME/.moon/bin:$PATH"
+  command docs/windowed-list/run.md:42 bash scripts/ensure-deps.sh
+  command docs/windowed-list/run.md:42 export DELTA_DIR="$PWD/.deps/delta" LAYOUT_DIR="$PWD/.deps/layout" LOCUS_DIR="$PWD/.deps/locus"
+  command docs/windowed-list/run.md:42 mkdir -p _build
+  command docs/windowed-list/run.md:42 checkout=$(mktemp -d "$PWD/_build/windowed-clean.XXXXXX")
+  command docs/windowed-list/run.md:42 git clone --local "$PWD" "$checkout"
+  command docs/windowed-list/run.md:42 cd "$checkout"
+  command docs/windowed-list/run.md:42 mkdir -p _build/tmp
+  command docs/windowed-list/run.md:42 export TMPDIR="$PWD/_build/tmp"
+  command docs/windowed-list/run.md:42 bash scripts/ensure-deps.sh
+  command docs/windowed-list/run.md:42 bash scripts/update-mbti.sh
+  command docs/windowed-list/run.md:42 git diff --exit-code
+  block 42 bash
+  link 57 evidence/cycle-13/README.md
+  command docs/windowed-list/run.md:61 bash scripts/ci.sh
+  command docs/windowed-list/run.md:62 BASIS_IOS=required bash scripts/ci.sh
+  command docs/windowed-list/run.md:63 BASIS_ANDROID=required bash scripts/ci.sh
+  link 65 ../../src/app/editor_wbtest.mbt
+  link 65 ../../scripts/check-editor-coverage.py
+  link 74 ../native-button-app/run.md#ios
+  link 75 ../mobile-architecture-overview.md#72-逐阶段提供运行证据
+Link targets Counter({'local': 131, 'https': 19, 'heading': 13}) code blocks Counter({'bash': 28, 'json': 3, 'objc': 2, 'java': 2, 'mbt check': 1, 'xml': 1})
+All nodes Counter({'text': 1169, 'code': 383, 'table_cell': 224, 'paragraph': 202, 'link': 163, 'heading': 75, 'item': 68, 'table_row': 67, 'code_block': 37, 'strong': 25, 'list': 19, 'table': 18, 'table_header': 18, 'document': 10})
+Guide structure passed=10 failed=0 unknown=0

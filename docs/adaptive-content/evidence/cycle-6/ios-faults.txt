@@ -1,0 +1,12 @@
+early exit 65
+Test Case '-[EditorTests testArticleDraws]' started.
+/Users/draco/Work/fluxionlab/basis/main/_build/a4-ios.nw3aKg/platforms/ios/EditorTests.m:431: error: -[EditorTests testArticleDraws] : ((old.paragraphCount) equal to (1)) failed: ("0") is not equal to ("1")
+Test Case '-[EditorTests testArticleDraws]' failed (0.061 seconds).
+nodraw exit 65
+Test Case '-[EditorTests testArticleDraws]' started.
+/Users/draco/Work/fluxionlab/basis/main/_build/a4-ios.nw3aKg/platforms/ios/EditorTests.m:525: error: -[EditorTests testArticleDraws] : (([pixels isEqual:lastPixels]) equal to (op != 2 && op != 4)) failed: ("YES") is not equal to ("0")
+Test Case '-[EditorTests testArticleDraws]' failed (0.047 seconds).
+original exit 0
+Test Case '-[EditorTests testArticleDraws]' started.
+2026-12-13 05:16:14.528586+0800 Basis[65946:73831374] Adaptive A4 clean=1
+Test Case '-[EditorTests testArticleDraws]' passed (0.063 seconds).

@@ -1,0 +1,27 @@
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+delta
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+layout
+c36d709db611daa51ce74a2422cce39eb9185dd3
+locus
+bb7d9189293deb9def8e8677265867bb1a46705d
+Finished. moon: no work to do
+Finished. moon: ran 5 tasks, now up to date
+Interface diff exit=0
+Darwin arm64
+Xcode 27.2
+Build version 27B52
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+v26.13.0
+No sdkmanager in PATH
+No adb in PATH
+No gradle in PATH
+/usr/bin/javac
+No ndk-build in PATH
+The operation couldn’t be completed. Unable to locate a Java Runtime.
+Please visit http://www.java.com for information on installing Java.
+
+/Users/draco/Library/Android/sdk absent
+/Users/draco/Library/Android/sdk/ndk absent

@@ -1,0 +1,6 @@
+Finished. moon: ran 50 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/hosts/editor/tmp/build.Hfktdo/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+xcodebuild exit 0
+Test Case '-[EditorTests testArticleFocus]' started.
+Test Case '-[EditorTests testArticleFocus]' passed (0.501 seconds).

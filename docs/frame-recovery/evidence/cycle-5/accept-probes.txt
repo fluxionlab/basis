@@ -1,0 +1,22 @@
+f9b297e007f6fa782d259fad5c83889c1ad20729
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+adb missing
+gradle missing
+sdkmanager missing
+The operation couldn’t be completed. Unable to locate a Java Runtime.
+Please visit http://www.java.com for information on installing Java.
+
+ANDROID_HOME=absent ANDROID_NDK_HOME=absent
+root=1 S2 row=0 stats[16]+=1 status=1: platform disagreement: Basis trace root=1 path=2 row=0 measures=2 retired=1 freed=0 layouts=1 draws=1 stats=1,4,2,2,2,1,7,3,5,304,1,7,2,3,3,0,3 vs (2, 1, 0, [1, 4, 2, 2, 2, 1, 7, 3, 5, 304, 1, 7, 2, 3, 3, 0, 2])
+root=1 S3 row=4 stats[10]+=1 status=1: platform disagreement: Basis trace root=1 path=3 row=4 measures=1 retired=0 freed=0 layouts=1 draws=1 stats=1,2,4,2,6,2,22,16,19,1104,2,7,2,3,3,0,0 vs (1, 0, 0, [1, 2, 4, 2, 6, 2, 22, 16, 19, 1104, 1, 7, 2, 3, 3, 0, 0])
+root=1 S4 row=5 stats[1]+=1 status=1: platform disagreement: Basis trace root=1 path=4 row=5 measures=2 retired=1 freed=1 layouts=2 draws=5 stats=1,7,2,1,7,8,11,8,13,848,6,7,2,3,3,0,0 vs (2, 1, 1, [1, 6, 2, 1, 7, 8, 11, 8, 13, 848, 6, 7, 2, 3, 3, 0, 0])
+root=1 S5 row=6 stats[15]+=1 status=1: platform disagreement: Basis trace root=1 path=5 row=6 measures=5 retired=5 freed=2 layouts=0 draws=0 stats=1,7,5,1,8,6,18,6,10,704,6,4,1,1,1,1,0 vs (5, 5, 2, [1, 7, 5, 1, 8, 6, 18, 6, 10, 704, 6, 4, 1, 1, 1, 0, 0])
+Platform recovery root=1 passed=39 failed=0 unknown=0
+
+root=2 S2 row=0 stats[16]+=1 status=1: platform disagreement: Basis trace root=2 path=2 row=0 measures=2 retired=1 freed=0 layouts=1 draws=1 stats=1,4,2,2,2,1,7,3,5,304,1,7,2,3,3,0,3 vs (2, 1, 0, [1, 4, 2, 2, 2, 1, 7, 3, 5, 304, 1, 7, 2, 3, 3, 0, 2])
+root=2 S3 row=4 stats[10]+=1 status=1: platform disagreement: Basis trace root=2 path=3 row=4 measures=1 retired=0 freed=0 layouts=1 draws=1 stats=1,2,4,2,6,2,22,16,19,1104,2,7,2,3,3,0,0 vs (1, 0, 0, [1, 2, 4, 2, 6, 2, 22, 15, 19, 1104, 1, 7, 2, 3, 3, 0, 0])
+root=2 S4 row=5 stats[1]+=1 status=1: platform disagreement: Basis trace root=2 path=4 row=5 measures=2 retired=1 freed=1 layouts=2 draws=5 stats=1,7,2,1,7,8,11,8,13,848,6,7,2,3,3,0,0 vs (2, 1, 1, [1, 6, 2, 1, 7, 8, 11, 7, 13, 848, 6, 7, 2, 3, 3, 0, 0])
+root=2 S5 row=6 stats[15]+=1 status=1: platform disagreement: Basis trace root=2 path=5 row=6 measures=5 retired=5 freed=2 layouts=0 draws=0 stats=1,7,5,1,8,6,18,6,10,704,6,4,1,1,1,1,0 vs (5, 5, 2, [1, 7, 5, 1, 8, 6, 18, 4, 10, 704, 6, 4, 1, 1, 1, 0, 0])
+Platform recovery root=2 passed=39 failed=0 unknown=0

@@ -1,0 +1,296 @@
+独立验收 c4，产品检查点 e49ad67，干净克隆及探针根 _build/verify-wl-c4。
+干净克隆 basis，额外试验在同级 phasecheck、probe 对产品源码的副本进行。
+e49ad67d34a62d33a7e6acde4122c2455278d04f
+/Users/draco/Work/fluxionlab/delta /Users/draco/Work/fluxionlab/layout/main /Users/draco/Work/fluxionlab/locus/main
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+v26.13.0
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Target: arm64-apple-darwin27.2.0
+Thread model: posix
+InstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
+Xcode 27.2
+Build version 27B52
+SDK  NDK  JDK
+The operation couldn’t be completed. Unable to locate a Java Runtime.
+Please visit http://www.java.com for information on installing Java.
+
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+Finished. moon: ran 24 tasks, now up to date
+Finished. moon: ran 5 tasks, now up to date
+
+原 G 摘录，完整日志 _build/verify-wl-c4/ci.log
+   6 K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28 indexed=1000
+   6 K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28 indexed=10000
+   6 K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28 indexed=32
+   6 K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001
+   6 K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001
+   6 K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161
+   6 K1/K2 W4Batch n=1000 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=43 projected=23 indexed=2006
+   6 K1/K2 W4Batch n=10000 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=57 projected=23 indexed=20006
+   6 K1/K2 W4Batch n=32 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=25 projected=23 indexed=70
+   6 K1/K2 W4Head n=1000 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=30 projected=14 indexed=2001
+   6 K1/K2 W4Head n=10000 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=40 projected=14 indexed=20001
+   6 K1/K2 W4Head n=32 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=16 projected=14 indexed=65
+   1 Passed XCTest passed 13 of 13
+   2 Passed XCTest passed 9 of 9
+   3 Total tests: 51, passed: 51, failed: 0.
+
+同一工作者的锚点矩阵，在未更改 fixture 时复跑，按后端每档 2304 次
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe anchor_probe_wbtest.mbt:0-1
+movement and deletion trials=2304
+[fluxionlab/basis] test app/anchor_probe_wbtest.mbt:2 ("bounded single movement and deletion matrix") ok
+Total tests: 1, passed: 1, failed: 0.
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js anchor_probe_wbtest.mbt:0-1
+movement and deletion trials=2304
+[fluxionlab/basis] test app/anchor_probe_wbtest.mbt:2 ("bounded single movement and deletion matrix") ok
+Total tests: 1, passed: 1, failed: 0.
+moonrun '--test-args=anchor_probe_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+movement and deletion trials=2304
+[fluxionlab/basis] test app/anchor_probe_wbtest.mbt:2 ("bounded single movement and deletion matrix") ok
+Total tests: 1, passed: 1, failed: 0.
+
+独立检验底部对齐。临时将 EditorList.flush 的根高度退回 content.height() 后还原。
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe editor_window_wbtest.mbt:6-7
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:355 ("window bottom stays aligned across density changes without resizing the column") failed: src/app/editor_window_wbtest.mbt:363:5-363:61@fluxionlab/basis FAILED: `1544.5 != 1544.6666666666667`
+diff:
+-1544.5 +1544.6666666666667
+Total tests: 1, passed: 0, failed: 1.
+old content exited 2
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe editor_window_wbtest.mbt:6-7
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:355 ("window bottom stays aligned across density changes without resizing the column") ok
+Total tests: 1, passed: 1, failed: 0.
+original exited 0
+
+WL-C4-01
+下列白盒探针直接使用 e49ad67 未修改的 fixture 和完整冷求解 90。在独立副本保存为 src/app/span_probe_wbtest.mbt。
+for target in native js wasm-gc; do moon test src/app/span_probe_wbtest.mbt --target "$target" -v; done
+比较给定宽度的最大值与真实根，且独立要求二者相等时且仅在此时全量求解 90 通过。32 个候选位置 × 4 个偏移 × 3 个更新阶段 × 2 个宽度组 × 2 个密度。
+///|
+test "unique widest row shrinks and regrows at every position" {
+  let mut errors = 0
+  for scale in [2.0,3.0] {
+    for (narrow,wide) in [(299.0,320.0),(320.0,350.0)] {
+      let mut checks = 0
+      let state = [0,0,0]
+      for key in 1..<=32 {
+        let app = mount(rt => editor_fixture_root(rt, 32), 17, 320,120,scale).unwrap()
+        let host = Memory::new(app, (_,_) => abort("unexpected shaping"))
+        let list = app.editors.unwrap()
+        let fixture = window_fixture(list)
+        for k in 1..<=32 { fixture.sizes[k] = (if k == key {wide} else {narrow}, if k%2 == 1 {48} else {48.5}) }
+        list.source.replace_data(list.source.peek_array())
+        assert_true(host.tick())
+        for y in [0.0,61.0,482.5,1424.0] {
+          assert_true(host.edit(Scroll(y)) && host.tick())
+          for i,expected in [wide,narrow,wide] {
+            if i != 0 {
+              fixture.sizes[key] = (expected, if key%2 == 1 {48} else {48.5})
+              list.source.set(key-1,list.source.peek_at(key-1).unwrap())
+              assert_true(host.tick())
+            }
+            let ok = editor_fixture_action(app,90)
+            assert_eq(ok, host.column.unwrap().content.width() == expected)
+            if !ok { state[i] += 1 }
+            checks += 1
+          }
+        }
+        assert_true(host.close() && host.is_drained())
+      }
+      println("scale=\{scale} narrow=\{narrow} wide=\{wide} checks=\{checks} cold failures before=\{state[0]} shrunk=\{state[1]} regrown=\{state[2]}")
+      errors += state[0] + state[1] + state[2]
+    }
+  }
+  assert_eq(errors,0)
+}
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe span_probe_wbtest.mbt:0-1
+scale=2 narrow=299 wide=320 checks=384 cold failures before=0 shrunk=128 regrown=0
+scale=2 narrow=320 wide=350 checks=384 cold failures before=110 shrunk=0 regrown=110
+scale=3 narrow=299 wide=320 checks=384 cold failures before=0 shrunk=128 regrown=0
+scale=3 narrow=320 wide=350 checks=384 cold failures before=110 shrunk=0 regrown=110
+[fluxionlab/basis] test app/span_probe_wbtest.mbt:2 ("unique widest row shrinks and regrows at every position") failed: src/app/span_probe_wbtest.mbt:36:3-36:22@fluxionlab/basis FAILED: `696 != 0`
+diff:
+-696 +0
+Total tests: 1, passed: 0, failed: 1.
+native exit 2
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js span_probe_wbtest.mbt:0-1
+scale=2 narrow=299 wide=320 checks=384 cold failures before=0 shrunk=128 regrown=0
+scale=2 narrow=320 wide=350 checks=384 cold failures before=110 shrunk=0 regrown=110
+scale=3 narrow=299 wide=320 checks=384 cold failures before=0 shrunk=128 regrown=0
+scale=3 narrow=320 wide=350 checks=384 cold failures before=110 shrunk=0 regrown=110
+[fluxionlab/basis] test app/span_probe_wbtest.mbt:2 ("unique widest row shrinks and regrows at every position") failed: src/app/span_probe_wbtest.mbt:36:3-36:22@fluxionlab/basis FAILED: `696 != 0`
+diff:
+-696 +0
+Total tests: 1, passed: 0, failed: 1.
+js exit 2
+moonrun '--test-args=span_probe_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+scale=2 narrow=299 wide=320 checks=384 cold failures before=0 shrunk=128 regrown=0
+scale=2 narrow=320 wide=350 checks=384 cold failures before=110 shrunk=0 regrown=110
+scale=3 narrow=299 wide=320 checks=384 cold failures before=0 shrunk=128 regrown=0
+scale=3 narrow=320 wide=350 checks=384 cold failures before=110 shrunk=0 regrown=110
+[fluxionlab/basis] test app/span_probe_wbtest.mbt:2 ("unique widest row shrinks and regrows at every position") failed: src/app/span_probe_wbtest.mbt:36:3-36:22@fluxionlab/basis FAILED: `696 != 0`
+diff:
+-696 +0
+Total tests: 1, passed: 0, failed: 1.
+wasm-gc exit 2
+
+跨层短轨迹。把 W2 唯一最宽行设为末行，缩窄动作使用原 #103。补丁只改测试输入和观测，应用产品不变。
+--- basis/src/app/editor_fixture_wbtest.mbt	2026-12-12 22:31:26
++++ probe/src/app/editor_fixture_wbtest.mbt	2026-12-12 22:32:58
+@@ -20,7 +20,7 @@
+
+ ///|
+ fn WindowFixture::size(self : WindowFixture, key : Int32) -> (Double, Double) {
+-  self.sizes.get(key).unwrap_or((320.0, if key % 2 == 1 { 48.0 } else { 48.5 }))
++  self.sizes.get(key).unwrap_or((if key == self.count {320.0} else {299.0}, if key % 2 == 1 { 48.0 } else { 48.5 }))
+ }
+
+ ///|
+@@ -71,13 +71,13 @@
+       let blank = fn(key) { EditorItem::{ key, text: "", } }
+       match action {
+         101 => {
+-          fixture.sizes[n + 1] = (320, 50)
++          fixture.sizes[n + 1] = (299, 50)
+           items.unshift(blank(n + 1))
+         }
+         102 | 103 | 107 => {
+           let (index, key, size) : (Int32, Int32, (Double, Double)) = match
+             action {
+-            102 => (0, n + 1, (320, 62))
++            102 => (0, n + 1, (299, 62))
+             103 => (n, n, (299, 48.5))
+             _ => (n - 1, n - 1, (298, 48))
+           }
+--- basis/platforms/shared/editor_roundtrip.c	2026-12-12 22:31:26
++++ probe/platforms/shared/editor_roundtrip.c	2026-12-12 22:33:19
+@@ -544,6 +544,7 @@
+             assert(basis_editor_fixture(h->instance, -action));
+         } else assert(action == -1);
+         assert(basis_tick(h) == (action != -109) && w.calls <= 1 && h->windowed);
++        if (!strcmp(name, "W2") && step == 4) fprintf(stderr, "W2 n=%d step=%zu expected width=299 actual=%.17g\n", n, step, w.column.content_width);
+         assert(basis_editor_fixture(h->instance, 90));
+         assert(w.live == h->editors.count && w.live == basis_stat(h->instance, EDITOR_COUNT));
+         assert(w.column.x == 0 && w.column.y == 0 && w.column.width == 320 && w.column.height == 120);
+--- basis/platforms/ios/EditorTests.m	2026-12-12 22:31:26
++++ probe/platforms/ios/EditorTests.m	2026-12-12 22:32:58
+@@ -106,6 +106,7 @@
+         if (step) XCTAssertEqual([h flush], action != -109);
+         [h.view layoutIfNeeded];
+         [column layoutIfNeeded];
++        if (actions == w2 && step == 4) XCTAssertEqual(scroll.contentSize.width, 299, @"W2 n=%d scale=%g", n, scale);
+         XCTAssertTrue(basis_editor_fixture(h.instance, 90));
+         XCTAssertLessThanOrEqual(h.calls, 1);
+         XCTAssertEqual(column.subviews.count, [h stat:EDITOR_COUNT]);
+
+内存分档观察。这里是采集器，fixture90 仅小表做冷求解，大表按独立期望 299 对实际值。
+///|
+test "Narrow final widest row in W2" {
+  for scale in [2.0,3.0] {
+    for n in [32,1000,10000] {
+      let app = mount(rt => editor_fixture_root(rt,n),17,320,120,scale).unwrap()
+      let host = Memory::new(app, (_,_) => abort("unexpected measure"))
+      assert_true(host.tick() && host.edit(Scroll(61)) && host.tick())
+      for a in [101,102] {
+        assert_true(editor_fixture_action(app,a) && host.tick() && editor_fixture_action(app,90))
+      }
+      assert_eq(host.column.unwrap().content.width(),320.0)
+      assert_true(editor_fixture_action(app,103) && host.tick())
+      let cold = editor_fixture_action(app,90)
+      println("W2 n=\{n} scale=\{scale} tail narrowed to 299 actual=\{host.column.unwrap().content.width()} fixture90=\{cold}")
+      assert_true(host.close() && host.is_drained())
+    }
+  }
+}
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe narrow_probe_wbtest.mbt:0-1
+W2 n=32 scale=2 tail narrowed to 299 actual=320 fixture90=false
+W2 n=1000 scale=2 tail narrowed to 299 actual=320 fixture90=true
+W2 n=10000 scale=2 tail narrowed to 299 actual=320 fixture90=true
+W2 n=32 scale=3 tail narrowed to 299 actual=320 fixture90=false
+W2 n=1000 scale=3 tail narrowed to 299 actual=320 fixture90=true
+W2 n=10000 scale=3 tail narrowed to 299 actual=320 fixture90=true
+[fluxionlab/basis] test app/narrow_probe_wbtest.mbt:2 ("Narrow final widest row in W2") ok
+Total tests: 1, passed: 1, failed: 0.
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js narrow_probe_wbtest.mbt:0-1
+W2 n=32 scale=2 tail narrowed to 299 actual=320 fixture90=false
+W2 n=1000 scale=2 tail narrowed to 299 actual=320 fixture90=true
+W2 n=10000 scale=2 tail narrowed to 299 actual=320 fixture90=true
+W2 n=32 scale=3 tail narrowed to 299 actual=320 fixture90=false
+W2 n=1000 scale=3 tail narrowed to 299 actual=320 fixture90=true
+W2 n=10000 scale=3 tail narrowed to 299 actual=320 fixture90=true
+[fluxionlab/basis] test app/narrow_probe_wbtest.mbt:2 ("Narrow final widest row in W2") ok
+Total tests: 1, passed: 1, failed: 0.
+moonrun '--test-args=narrow_probe_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+W2 n=32 scale=2 tail narrowed to 299 actual=320 fixture90=false
+W2 n=1000 scale=2 tail narrowed to 299 actual=320 fixture90=true
+W2 n=10000 scale=2 tail narrowed to 299 actual=320 fixture90=true
+W2 n=32 scale=3 tail narrowed to 299 actual=320 fixture90=false
+W2 n=1000 scale=3 tail narrowed to 299 actual=320 fixture90=true
+W2 n=10000 scale=3 tail narrowed to 299 actual=320 fixture90=true
+[fluxionlab/basis] test app/narrow_probe_wbtest.mbt:2 ("Narrow final widest row in W2") ok
+Total tests: 1, passed: 1, failed: 0.
+
+C11，bash scripts/build-button-root.sh editor replay，用 test-native-hosts.sh 的 Clang 开关链接执行 editor_roundtrip，退出 134。
+W2 n=32 step=4 expected width=299 actual=320
+Assertion failed: (basis_editor_fixture(h->instance, 90)), function window_replay, file editor_roundtrip.c, line 548.
+
+UIKit，bash scripts/test-ios.sh "$PWD/_build/hosts/editor/button_native.c" 3，仅选 -only-testing:BasisTests/EditorTests/testWindow，xcodebuild 退出 65。实际 XCTest 断言如下。
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "72082763-F9D0-4597-9569-6E702C6D3097",
+        "deviceName" : "iPhone 18 Pro",
+        "modelName" : "iPhone 18 Pro",
+        "osBuildNumber" : "24B8117",
+        "osVersion" : "27.2",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 1,
+      "passedTests" : 0,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "Basis · Built with macOS 27.2.1",
+  "expectedFailures" : 0,
+  "failedTests" : 1,
+  "finishTime" : 1797086038.674,
+  "passedTests" : 0,
+  "result" : "Failed",
+  "runtimeWarnings" : [
+
+  ],
+  "skippedTests" : 0,
+  "startTime" : 1797086028.53,
+  "statistics" : [
+
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "((scroll.contentSize.width) equal to (299)) failed: (\"320\") is not equal to (\"299\") - W2 n=32 scale=2",
+      "targetName" : "BasisTests",
+      "testIdentifier" : 1,
+      "testIdentifierString" : "EditorTests/testWindow",
+      "testIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/EditorTests/testWindow",
+      "testName" : "testWindow"
+    }
+  ],
+  "title" : "Test - Basis",
+  "topInsights" : [
+
+  ],
+  "totalTestCount" : 1
+}
+
+原始干净克隆 CI 退出 0。
+Rejected zero XCTest cases (exit 1): unknown XCTest passed 0 of 0
+==> All basis CI gates passed.

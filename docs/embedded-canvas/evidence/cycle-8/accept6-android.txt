@@ -1,0 +1,6 @@
+mutant exit=1
+Exception in thread "main" java.lang.AssertionError: missing peer  0:1:7 31:1:7 17:1:4 0:2:7 31:2:7 17:2:4 0:4:5 17:2:4 31:2:7 17:4:4
+mode=0 contacts=0 pointers=0 captures=0 disallow=false trace= 0:1:7 31:1:7 17:1:4 0:2:7 31:2:7 17:2:4 0:4:5 17:2:4 31:2:7 17:4:4 31:4:1
+mode=1 contacts=0 pointers=0 captures=0 disallow=false trace= 0:1:7 31:1:7 17:1:4 0:2:7 31:2:7 17:2:4 31:4:5 17:2:4 0:2:7 17:4:4 0:4:1
+mode=2 contacts=0 pointers=0 captures=0 disallow=false trace= 0:1:7 31:1:7 17:1:4 0:2:7 31:2:7 17:2:4 0:3:5 17:2:4 31:2:7 17:4:4 31:4:1
+mode=3 contacts=0 pointers=0 captures=0 disallow=false trace= 0:1:7 31:1:7 17:1:4 0:2:7 31:2:7 17:2:4 31:3:5 17:2:4 0:2:7 17:4:4 0:4:1

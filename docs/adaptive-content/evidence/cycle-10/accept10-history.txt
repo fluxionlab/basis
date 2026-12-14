@@ -1,0 +1,29 @@
+native
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe accept8_wbtest.mbt:0-1
+A5: 324 input combinations, prefix 0..2, before/after source rejection, 3 densities, 2 font sizes, 3 image heights, 0..2 refusals
+[fluxionlab/basis] test app/accept8_wbtest.mbt:2 ("A5 rejected producer and candidate recovery with new host metrics and insertion") ok
+Total tests: 1, passed: 1, failed: 0.
+js
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js accept8_wbtest.mbt:0-1
+A5: 324 input combinations, prefix 0..2, before/after source rejection, 3 densities, 2 font sizes, 3 image heights, 0..2 refusals
+[fluxionlab/basis] test app/accept8_wbtest.mbt:2 ("A5 rejected producer and candidate recovery with new host metrics and insertion") ok
+Total tests: 1, passed: 1, failed: 0.
+wasm-gc
+moonrun '--test-args=accept8_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+A5: 324 input combinations, prefix 0..2, before/after source rejection, 3 densities, 2 font sizes, 3 image heights, 0..2 refusals
+[fluxionlab/basis] test app/accept8_wbtest.mbt:2 ("A5 rejected producer and candidate recovery with new host metrics and insertion") ok
+Total tests: 1, passed: 1, failed: 0.
+5dce0a8 same probe
+target=native
+total=176 valid-rollbacks=16 wrong-image=40 stuck-pending=80 old-placeholder-only=40
+[fluxionlab/basis] test app/mix_wbtest.mbt:2 ("A6 rejected removal and a request from the old control") failed: src/app/mix_wbtest.mbt:97:3-97:49@fluxionlab/basis FAILED: `160 != 0`
+Total tests: 1, passed: 0, failed: 1.
+target=js
+total=176 valid-rollbacks=16 wrong-image=40 stuck-pending=80 old-placeholder-only=40
+[fluxionlab/basis] test app/mix_wbtest.mbt:2 ("A6 rejected removal and a request from the old control") failed: src/app/mix_wbtest.mbt:97:3-97:49@fluxionlab/basis FAILED: `160 != 0`
+Total tests: 1, passed: 0, failed: 1.
+target=wasm-gc
+total=176 valid-rollbacks=16 wrong-image=40 stuck-pending=80 old-placeholder-only=40
+[fluxionlab/basis] test app/mix_wbtest.mbt:2 ("A6 rejected removal and a request from the old control") failed: src/app/mix_wbtest.mbt:97:3-97:49@fluxionlab/basis FAILED: `160 != 0`
+Total tests: 1, passed: 0, failed: 1.
+prior exit 2

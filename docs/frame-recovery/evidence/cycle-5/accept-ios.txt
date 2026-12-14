@@ -1,0 +1,25 @@
+XCTest selected from an isolated copy of f9b297e, using the final (pairs) iOS simulator archive.
+Insert accept-extra.inc immediately before the last @end of platforms/ios/CounterTests.m.
+xcodebuild GCC_PREPROCESSOR_DEFINITIONS=BASIS_ROOT=2 -project platforms/ios/Basis.xcodeproj -scheme Basis -configuration Release -derivedDataPath "$PWD/_build/hosts/DerivedData" -destination "platform=iOS Simulator,id=$device" ONLY_ACTIVE_ARCH=YES -parallel-testing-enabled NO -only-testing:BasisTests/CounterTests/testRecoveryInput -only-testing:BasisTests/CounterTests/testRepeatedReattachment test
+Test Case '-[CounterTests testRecoveryInput]' started.
+2026-12-12 18:11:03.712919+0800 Basis[74812:69440121] EXTRA U+0041 retried=1 repeated=1 inputs=3 commits=2 scheduled=0 shown=A width=23.2
+2026-12-12 18:11:03.713604+0800 Basis[74812:69440121] EXTRA U+200b retried=0 repeated=0 inputs=3 commits=1 scheduled=1 shown=10 width=0.0
+/Users/draco/Work/fluxionlab/basis/main/_build/accept5-ui/platforms/ios/CounterTests.m:620: error: -[CounterTests testRecoveryInput] : ((retried && repeated) is true) failed - retry rejected U+200b
+/Users/draco/Work/fluxionlab/basis/main/_build/accept5-ui/platforms/ios/CounterTests.m:621: error: -[CounterTests testRecoveryInput] : ((h.label.paragraph.text) equal to (value)) failed: ("10") is not equal to ("​")
+/Users/draco/Work/fluxionlab/basis/main/_build/accept5-ui/platforms/ios/CounterTests.m:622: error: -[CounterTests testRecoveryInput] : ((h.commits) equal to (2u)) failed: ("1") is not equal to ("2")
+/Users/draco/Work/fluxionlab/basis/main/_build/accept5-ui/platforms/ios/CounterTests.m:623: error: -[CounterTests testRecoveryInput] : ((h.scheduled) is false) failed
+2026-12-12 18:11:03.872380+0800 Basis[74812:69440121] EXTRA U+200d retried=0 repeated=0 inputs=3 commits=1 scheduled=1 shown=10 width=0.0
+/Users/draco/Work/fluxionlab/basis/main/_build/accept5-ui/platforms/ios/CounterTests.m:620: error: -[CounterTests testRecoveryInput] : ((retried && repeated) is true) failed - retry rejected U+200d
+/Users/draco/Work/fluxionlab/basis/main/_build/accept5-ui/platforms/ios/CounterTests.m:621: error: -[CounterTests testRecoveryInput] : ((h.label.paragraph.text) equal to (value)) failed: ("10") is not equal to ("‍")
+/Users/draco/Work/fluxionlab/basis/main/_build/accept5-ui/platforms/ios/CounterTests.m:622: error: -[CounterTests testRecoveryInput] : ((h.commits) equal to (2u)) failed: ("1") is not equal to ("2")
+/Users/draco/Work/fluxionlab/basis/main/_build/accept5-ui/platforms/ios/CounterTests.m:623: error: -[CounterTests testRecoveryInput] : ((h.scheduled) is false) failed
+2026-12-12 18:11:03.874376+0800 Basis[74812:69440121] EXTRA U+000a retried=0 repeated=0 inputs=3 commits=1 scheduled=1 shown=10 width=0.0
+/Users/draco/Work/fluxionlab/basis/main/_build/accept5-ui/platforms/ios/CounterTests.m:620: error: -[CounterTests testRecoveryInput] : ((retried && repeated) is true) failed - retry rejected U+000a
+/Users/draco/Work/fluxionlab/basis/main/_build/accept5-ui/platforms/ios/CounterTests.m:621: error: -[CounterTests testRecoveryInput] : ((h.label.paragraph.text) equal to (value)) failed: ("10") is not equal to ("
+/Users/draco/Work/fluxionlab/basis/main/_build/accept5-ui/platforms/ios/CounterTests.m:622: error: -[CounterTests testRecoveryInput] : ((h.commits) equal to (2u)) failed: ("1") is not equal to ("2")
+/Users/draco/Work/fluxionlab/basis/main/_build/accept5-ui/platforms/ios/CounterTests.m:623: error: -[CounterTests testRecoveryInput] : ((h.scheduled) is false) failed
+Test Case '-[CounterTests testRecoveryInput]' failed (0.166 seconds).
+Test Case '-[CounterTests testRepeatedReattachment]' started.
+Test Case '-[CounterTests testRepeatedReattachment]' passed (0.002 seconds).
+** TEST FAILED **
+exit=65

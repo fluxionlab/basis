@@ -1,0 +1,10 @@
+curl: (18) Transferred a partial file
+subprocess.CalledProcessError: Command ['curl', '-fsSL', '--retry', '3', 'https://android.googlesource.com/platform/frameworks/base/+/android-15.0.0_r1/core/java/android/view/View.java?format=TEXT'] returned non-zero exit status 18.
+macOS first CI exit=1
+66c6b9875036a782bf07508cbca5cfc69df794f8b38f1d996874f79ebff995e7  _build/credential-libs/View-api35.source
+00162f3d0244a42a8b9527f3cc6fb3bf36d655960c65b979bef250e5116f1453  _build/credential-libs/credentials-1.5.0.aar
+97dc45afefe3a1e421da42b8b6e9f90491477c45fc6178203e3a5e8a05ee8553  _build/credential-libs/annotation-1.3.0.jar
+scripts/button-benchmark.py
+diff collectors, product, platforms exit=0
+89a07aa7affd4664520647dfba5f874201695db6
+remote refs at verifier HEAD: 0

@@ -1,0 +1,3 @@
+Synthetic Android method articleUnknown exit 1
+missing adaptive test WindowTest.articleFocus
+Synthetic Android method articleFocus exit 0

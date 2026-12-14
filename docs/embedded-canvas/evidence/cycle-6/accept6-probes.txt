@@ -1,0 +1,409 @@
+Independent c6. Commands in README.md. macOS desktop Java checks are not Android device runs.
+Environment as in accept6-gates.txt. Neither ANDROID_HOME nor Gradle available.
+Original article test bundle inspected with xcresulttool get test-results summary.
+Chart separate gate, article baseline
+b883f5672e3240a4a67157333669d955273efd67
+platforms/ios/WindowGestureTests.m matches the baseline
+platforms/ios/Counter.m matches the baseline
+scripts/test-ios.sh matches the baseline
+testArticleEdge identical between baseline and checkpoint
+Observed result /Users/draco/Work/fluxionlab/basis/main/_build/article-base.nifYw2/_build/hosts/run.joIS3Z/tests.xcresult
+        "deviceId" : "72082763-F9D0-4597-9569-6E702C6D3097",
+        "osVersion" : "27.2",
+      "failedTests" : 1,
+      "passedTests" : 2,
+  "failedTests" : 1,
+  "passedTests" : 2,
+      "failureText" : "(([preview waitForExistenceWithTimeout:5]) is true) failed",
+      "testIdentifierString" : "WindowGestureTests/testArticleEdge",
+  "totalTestCount" : 3
+branch retry
+        "deviceId" : "72082763-F9D0-4597-9569-6E702C6D3097",
+        "osVersion" : "27.2",
+      "failedTests" : 1,
+      "passedTests" : 2,
+  "failedTests" : 1,
+  "passedTests" : 2,
+      "failureText" : "(([back waitForExistenceWithTimeout:5]) is true) failed",
+      "testIdentifierString" : "WindowGestureTests/testArticleEdge",
+  "totalTestCount" : 3
+acceptance checkout
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Passed XCTest passed 29 of 29
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Passed XCTest passed 3 of 3
+Independent collation of _build/hosts/canvas/{memory,roundtrip,ios}.txt
+Memory == C11 (all fields and packets) == UIKit (common fields) Counter({'input': 38, 'frame': 32, 'packet': 18, 'exit': 6})
+E3 1 frames 5 batches 2 returned 7,7,7,7,5,1 offset 0 semantics ['PQB', 'PQB', 'PQB', 'PQB', 'PQB'] pixels 3686400
+E3 2 frames 5 batches 2 returned 7,7,7,7,5,1 offset 0 semantics ['PQB', 'PQB', 'PQB', 'PQB', 'PQB'] pixels 3686400
+E3 3 frames 6 batches 2 returned 7,7,1,0,0 offset 32 semantics ['PQB', 'PQB', 'PQB', 'PQB', 'PQB', 'PQB'] pixels 4423680
+E3 4 frames 6 batches 2 returned 7,7,5,1,7,7,1,-1,-1 offset 0 semantics ['PQB', 'PQB', 'PQB', 'PQB', 'B', 'B'] pixels 3686400
+E3 5 frames 5 batches 5 returned 7,7,1,1,7,7,1,1 offset 0 semantics ['PQB', 'PQB', 'PQBR', 'PQBR', 'PQB'] pixels 3686400
+E3 6 frames 5 batches 5 returned 1,1,1,1 offset 0 semantics ['PQB', 'PQB', 'PQBR', 'PQBR', 'PQB'] pixels 3686400
+Touch and accessibility E3e: byte-identical 5/5 packets
+Sun Dec 13 21:08:17 CST 2026 docs/embedded-canvas/evidence/cycle-3/compile-android.sh
+exit=0
+Sun Dec 13 21:08:19 CST 2026 docs/embedded-canvas/evidence/cycle-6/legacy.sh coverage
+exit=0
+Sun Dec 13 21:08:21 CST 2026 docs/embedded-canvas/evidence/cycle-6/ownership.sh
+exit=0
+Sun Dec 13 21:08:21 CST 2026 docs/embedded-canvas/evidence/cycle-6/qualify.sh
+exit=0
+Sun Dec 13 21:08:34 CST 2026 docs/embedded-canvas/evidence/cycle-6/registrations.sh
+exit=0
+Sun Dec 13 21:08:38 CST 2026 docs/embedded-canvas/evidence/cycle-5/population.sh
+exit=0
+Sun Dec 13 21:08:39 CST 2026 docs/embedded-canvas/evidence/cycle-6/legacy.sh desktop-jni loss contact accept5-id qualify qualify-jni
+exit=0
+Sun Dec 13 21:08:53 CST 2026 docs/embedded-canvas/evidence/cycle-6/compare-touch.sh
+exit=0
+Sun Dec 13 21:08:56 CST 2026 docs/embedded-canvas/evidence/cycle-6/negative-android.sh
+exit=0
+Sun Dec 13 21:09:00 CST 2026 docs/embedded-canvas/evidence/cycle-5/edge.sh
+exit=0
+Sun Dec 13 21:09:06 CST 2026 docs/embedded-canvas/evidence/cycle-4/measure.sh
+exit=0
+Sun Dec 13 21:09:08 CST 2026 docs/embedded-canvas/evidence/cycle-4/qualify.sh
+exit=0
+Sun Dec 13 21:09:18 CST 2026 docs/embedded-canvas/evidence/cycle-6/legacy.sh prior
+exit=0
+Sun Dec 13 21:19:35 CST 2026 docs/embedded-canvas/evidence/cycle-6/negative-ios.sh
+exit=0
+Sun Dec 13 21:21:13 CST 2026 docs/embedded-canvas/evidence/cycle-5/accept5-uikit.sh
+exit=0
+Sun Dec 13 21:21:45 CST 2026 docs/embedded-canvas/evidence/cycle-4/accept4-ios.sh
+exit=0
+Sun Dec 13 21:22:18 CST 2026 docs/embedded-canvas/evidence/cycle-4/qualify-ios.sh board
+exit=0
+Sun Dec 13 21:23:34 CST 2026 docs/embedded-canvas/evidence/cycle-4/qualify-ios.sh prior
+exit=0
+>>> accept6-chain.sh
+fault exit=2
+[fluxionlab/basis] test app/chain_wbtest.mbt:2 ("survivor can move while blank exits and a same-ID board capture survives") failed: src/app/chain_wbtest.mbt:25:13-25:73@fluxionlab/basis FAILED: survivor
+native
+survivors=32 clean=32
+Total tests: 1, passed: 1, failed: 0.
+js
+survivors=32 clean=32
+Total tests: 1, passed: 1, failed: 0.
+wasm-gc
+survivors=32 clean=32
+Total tests: 1, passed: 1, failed: 0.
+exit=0
+>>> accept6-android.sh
+mutant exit=1
+Exception in thread "main" java.lang.AssertionError: missing peer  0:1:7 31:1:7 17:1:4 0:2:7 31:2:7 17:2:4 0:4:5 17:2:4 31:2:7 17:4:4
+mode=0 contacts=0 pointers=0 captures=0 disallow=false trace= 0:1:7 31:1:7 17:1:4 0:2:7 31:2:7 17:2:4 0:4:5 17:2:4 31:2:7 17:4:4 31:4:1
+mode=1 contacts=0 pointers=0 captures=0 disallow=false trace= 0:1:7 31:1:7 17:1:4 0:2:7 31:2:7 17:2:4 31:4:5 17:2:4 0:2:7 17:4:4 0:4:1
+mode=2 contacts=0 pointers=0 captures=0 disallow=false trace= 0:1:7 31:1:7 17:1:4 0:2:7 31:2:7 17:2:4 0:3:5 17:2:4 31:2:7 17:4:4 31:4:1
+mode=3 contacts=0 pointers=0 captures=0 disallow=false trace= 0:1:7 31:1:7 17:1:4 0:2:7 31:2:7 17:2:4 31:3:5 17:2:4 0:2:7 17:4:4 0:4:1
+exit=0
+>>> android (selected results)
+javac 17.0.21.1
+lab.fluxion.basis.ChartTest gestures
+lab.fluxion.basis.ChartTest journey
+lab.fluxion.basis.ChartTest interaction
+lab.fluxion.basis.ChartTest surfaceLoss
+lab.fluxion.basis.ChartTest board
+JNI: 21 Java methods, 6 callbacks
+>>> coverage (selected results)
+ABI basis_canvas_input x1
+CanvasE3 K2 c11 frames=32 callbacks=38 exits=6 pixels=2539520 passed=94 failed=0 unknown=0 ms/record=0.004385
+CanvasE1 c11 passed=23 failed=0 unknown=0 ms/record=0.003516
+CanvasE2 K1 c11 frames=13 pixels=2785280 packets=12 passed=40 failed=0 unknown=0 ms/record=0.003804
+CanvasE1 ios passed=19 failed=0 unknown=0 ms/record=0.004274
+CanvasE2 K1 ios frames=13 pixels=25067520 measures=0 layouts=2 passed=28 failed=0 unknown=0 ms/record=0.009149
+CanvasE3 K2 ios frames=32 callbacks=38 exits=6 pixels=22855680 passed=76 failed=0 unknown=0 ms/record=0.005377
+Memory ms [73.461375, 74.245, 74.541209, 73.523125, 73.375833] median ms/record 0.4683
+C11 ms [41.943625, 47.198292, 47.495708, 47.432667, 39.1215] median ms/record 0.300626
+-[Chart touchesBegan:withEvent:]
+-[Chart touchesCancelled:withEvent:]
+-[Chart touchesEnded:withEvent:]
+-[Chart touchesMoved:withEvent:]
+_basis_canvas_input
+_canvas_input
+-[Chart touchesBegan:withEvent:]
+-[Chart touchesCancelled:withEvent:]
+-[Chart touchesEnded:withEvent:]
+-[Chart touchesMoved:withEvent:]
+_basis_canvas_input
+_canvas_input
+>>> ownership (selected results)
+batch=1 words=232 count-and-flags=2 reject=0
+batch=2 words=74 count-and-flags=1 reject=0
+batch=3 words=8 count-and-flags=65536 reject=1
+refusal kept chart and board, captures=3 cancels=0
+batch=4 words=74 count-and-flags=65537 reject=0
+batch=5 words=74 count-and-flags=65537 reject=0
+retry left board capture=1, chart cancels=2 leaves=2, stale chart callbacks rejected, board moved
+batch=6 words=74 count-and-flags=65537 reject=0
+new host board=40960 identical pixels, stale generation rejected, close during capture clean
+>>> qualify (selected results)
+no-release
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:224 ("E3 release residual capture before leaving and removing each pointer") failed: src/app/canvas_boundary_wbtest.mbt:265:9-273:10@fluxionlab/basis FAILED: residual capture
+no-leave
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:224 ("E3 release residual capture before leaving and removing each pointer") failed: src/app/canvas_boundary_wbtest.mbt:265:9-273:10@fluxionlab/basis FAILED: residual capture
+premature-parent
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:224 ("E3 release residual capture before leaving and removing each pointer") failed: src/app/canvas_boundary_wbtest.mbt:265:9-273:10@fluxionlab/basis FAILED: residual capture
+CanvasE1 unexpected E3 input 3 4 ['CanvasE3', 'input', '3', '4', '1', '11', '0', '1', '0', '4', '0', '1', '0', '1']
+CanvasE1 unexpected CanvasE1 frame 0: CanvasE1 frame 0 1 1 80 0 128 0 1,0,0,0,1,0,3,3,2,928,1,17,0,0,3,0,0,0,0,0,7,8,0,80,0,0,0,0,0,0,0
+[fluxionlab/basis] test app/canvas_wbtest.mbt:452 ("CanvasE3 multi-touch, removal and accessible adjustments") ok
+Total tests: 4, passed: 4, failed: 0.
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:224 ("E3 release residual capture before leaving and removing each pointer") ok
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:295 ("E3 remove only on confirmation, retain a board capture across removal") ok
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:354 ("E3 accessibility targets only confirmed tools and horizontal or vertical steps") ok
+Total tests: 8, passed: 8, failed: 0.
+CanvasE1 K1 supported PushTransform PopTransform DrawRectFill unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawTextRun DrawImage
+CanvasE1 K2 native Down Move Up Cancel Grey Red Blue Undo Lost Adjust Erase Remove_Chart synthetic Enter Leave excluded Wheel (touch input)
+CanvasE1 root canvas, non-canvas roots adaptive article counter document editor pairs windowed
+CanvasE3 K2 moon frames=32 callbacks=38 exits=6 pixels=2539520 passed=94 failed=0 unknown=0 ms/record=0.004232
+CanvasE1 K1 moon frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 moon callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 moon passed=23 failed=0 unknown=0 ms/record=0.003360
+CanvasE2 K1 moon frames=13 pixels=2785280 packets=12 passed=40 failed=0 unknown=0 ms/record=0.004193
+restored
+>>> registrations (selected results)
+missing-action exit=1
+canvas callbacks [Chart$Element.onInitializeAccessibilityNodeInfo, Chart$Element.onTouchEvent, Chart$Element.performAccessibilityAction, Chart$Page.requestDisallowInterceptTouchEvent, Chart.onTouchEvent] inputs=[0, 1, 2, 3, 5, 6] actions=7
+Android ownership violation: unknown chart input or semantic registration
+missing-pointer-up exit=1
+canvas callbacks [Chart$Element.onInitializeAccessibilityNodeInfo, Chart$Element.onTouchEvent, Chart$Element.performAccessibilityAction, Chart$Page.requestDisallowInterceptTouchEvent, Chart.onTouchEvent] inputs=[0, 1, 2, 3, 5] actions=8
+Android ownership violation: unknown chart input or semantic registration
+extra-hover exit=1
+canvas callbacks [Chart$Element.onInitializeAccessibilityNodeInfo, Chart$Element.onTouchEvent, Chart$Element.performAccessibilityAction, Chart$Page.requestDisallowInterceptTouchEvent, Chart.onTouchEvent] inputs=[0, 1, 2, 3, 5, 6, 7] actions=8
+Android ownership violation: unknown chart input or semantic registration
+unreviewed-callback exit=1
+canvas callbacks [Chart$Element.onInitializeAccessibilityNodeInfo, Chart$Element.performAccessibilityAction, Chart$Page.requestDisallowInterceptTouchEvent, Chart.onTouchEvent] inputs=[0, 1, 2, 3, 5, 6] actions=8
+Android ownership violation: unknown chart callback
+canvas callbacks [Chart$Element.onInitializeAccessibilityNodeInfo, Chart$Element.onTouchEvent, Chart$Element.performAccessibilityAction, Chart$Page.requestDisallowInterceptTouchEvent, Chart.onTouchEvent] inputs=[0, 1, 2, 3, 5, 6] actions=8
+violations=0
+>>> population (selected results)
+SDK 35 / non-default action branches: [('DOWN', 0, '76'), ('UP', 1, '88'), ('MOVE', 2, '114'), ('CANCEL', 3, '114'), ('POINTER_DOWN', 5, '76'), ('POINTER_UP', 6, '88')]
+iphoneos ['-[Chart touchesBegan:withEvent:]', '-[Chart touchesCancelled:withEvent:]', '-[Chart touchesEnded:withEvent:]', '-[Chart touchesMoved:withEvent:]'] + discardBacking / detach / loseBoard
+iphonesimulator ['-[Chart touchesBegan:withEvent:]', '-[Chart touchesCancelled:withEvent:]', '-[Chart touchesEnded:withEvent:]', '-[Chart touchesMoved:withEvent:]'] + discardBacking / detach / loseBoard
+>>> desktop (selected results)
+>>> desktop-jni
+macOS JVM transport calls=6 batches=4 ticks=11 sessions=0
+macOS JVM board calls=14 batches=12 ticks=13 sessions=0
+exit=0
+>>> loss
+exit=0
+>>> contact
+exit=0
+>>> accept5-id
+control exit=1
+Exception in thread "main" java.lang.AssertionError: parent still blocked after last terminal
+exit=0
+>>> qualify
+old exit=1
+Exception in thread "main" java.lang.AssertionError: terminal dropped in 4/12 cases
+skip-3 exit=1
+Exception in thread "main" java.lang.AssertionError: terminal dropped in 2/12 cases
+skip-4 exit=1
+Exception in thread "main" java.lang.AssertionError: terminal dropped in 2/12 cases
+restored 12/12
+Synthetic XML and logcat parser fixtures only
+canvasTest compiled: [('lab.fluxion.basis.ChartTest', 'gestures'), ('lab.fluxion.basis.ChartTest', 'journey'), ('lab.fluxion.basis.ChartTest', 'interaction'), ('lab.fluxion.basis.ChartTest', 'surfaceLoss'), ('lab.fluxion.basis.ChartTest', 'board')]
+rejected XML ['gestures', 'journey', 'board', 'interaction']
+rejected XML ['gestures', 'journey', 'surfaceLoss', 'board', 'interaction', 'extra']
+rejected XML ['gestures', 'journey', 'surfaceLoss', 'board', 'interaction', 'surfaceLoss']
+complete synthetic fixture accepted
+rejected log missing end wrong loss callbacks
+rejected log late repeat wrong loss callbacks
+rejected log unknown wrong loss callbacks
+rejected log wrong count wrong loss callbacks
+rejected log missing method unknown android chart tests
+exit=0
+>>> qualify-jni
+color exit=1
+Exception in thread "main" java.lang.AssertionError: [320.0, 640.0, 2.625, 32.0, 48.0, 288.0, 208.0, 0.0, 0.0, 256.0, 160.0, 0.0, 0.0, 256.0, 160.0, -3.53240321E8, 62.0, 8.0, 4.0, 144.0, -1.817458177E9, 52.0, 68.0, 24.0, 24.0, 3.92751871E8, 190.0, 8.0, 4.0, 144.0, -1.817458177E9, 180.0, 68.0, 24.0, 24.0, 3.92751871E8]
+	at lab.fluxion.basis.Wire.applyCanvas(Wire.java:65)
+parent exit=1
+Exception in thread "main" java.lang.AssertionError
+	at lab.fluxion.basis.Wire.run(Wire.java:78)
+board exit=1
+Exception in thread "main" java.lang.AssertionError: null
+	at lab.fluxion.basis.Wire.applyCanvas(Wire.java:42)
+macOS JVM transport calls=6 batches=4 ticks=11 sessions=0
+macOS JVM board calls=14 batches=12 ticks=13 sessions=0
+exit=0
+contacts: rehit=12 clean=76
+>>> compare (selected results)
+9a9b3d5 Chart + E3 archive, old single-contact regressions
+12/12 + 60/60 passed
+9a9b3d5 Chart mode=1 exit=1
+Exception in thread "main" java.lang.AssertionError: cancel flag  7:1:7 11:1:7 7:2:7 11:2:7 11:3:5 7:3:1
+current Chart mode=1
+mode=1 contacts=0 pointers=0 captures=0 disallow=false trace= 7:1:7 11:1:7 7:2:7 11:2:7 11:4:5 7:3:1
+9a9b3d5 Chart mode=3 exit=1
+mode=3 contacts=1 pointers=1 captures=1 disallow=true trace= 7:1:7 11:1:7 7:2:7 11:2:7 7:4:5
+Exception in thread "main" java.lang.AssertionError: terminal state
+current Chart mode=3
+mode=3 contacts=0 pointers=0 captures=0 disallow=false trace= 7:1:7 11:1:7 7:2:7 11:2:7 7:4:5 11:4:1
+>>> negative (selected results)
+terminal state exit=1
+Exception in thread "main" java.lang.AssertionError: terminal state
+actions exit=1
+Exception in thread "main" java.lang.AssertionError: actions {16842753=向右移动, 16842754=向左移动, 16842755=向上移动, 16842756=向下移动}
+first increment exit=1
+Exception in thread "main" java.lang.AssertionError: first increment
+restored
+mode=0 contacts=0 pointers=0 captures=0 disallow=false trace= 7:1:7 11:1:7 7:2:7 11:2:7 7:3:5 11:4:1
+mode=1 contacts=0 pointers=0 captures=0 disallow=false trace= 7:1:7 11:1:7 7:2:7 11:2:7 11:4:5 7:3:1
+mode=2 contacts=0 pointers=0 captures=0 disallow=false trace= 7:1:7 11:1:7 7:2:7 11:2:7 7:4:5 11:4:1
+mode=3 contacts=0 pointers=0 captures=0 disallow=false trace= 7:1:7 11:1:7 7:2:7 11:2:7 7:4:5 11:4:1
+标记 P {4096=forward, 8192=backward}
+标记 Q {4096=forward, 8192=backward}
+白板操作区 {16=添加红块}
+红色方块 {16842753=向右移动, 16842754=向左移动, 16842755=向上移动, 16842756=向下移动, 16842757=删除}
+蓝色方块 {16842753=向右移动, 16842754=向左移动, 16842755=向上移动, 16842756=向下移动, 16842757=删除}
+红色方块 {16842753=向右移动, 16842754=向左移动, 16842755=向上移动, 16842756=向下移动, 16842757=删除}
+desktop semantic handlers: E3e + Q/B + direction/erase + stale targets clean
+>>> edge (selected results)
+native
+edge frames=360 pixels=35303220
+terminal cases=12 clean=12
+Total tests: 2, passed: 2, failed: 0.
+js
+edge frames=360 pixels=35303220
+terminal cases=12 clean=12
+Total tests: 2, passed: 2, failed: 0.
+wasm-gc
+edge frames=360 pixels=35303220
+terminal cases=12 clean=12
+Total tests: 2, passed: 2, failed: 0.
+>>> measure (selected results)
+             5095424  maximum resident set size
+             5095424  maximum resident set size
+             5095424  maximum resident set size
+             5095424  maximum resident set size
+             5095424  maximum resident set size
+>>> baseline (selected results)
+Memory no-clear exit=2
+[fluxionlab/basis] test app/canvas_wbtest.mbt:307 ("CanvasE2 independent chart and board pixels") failed: src/app/canvas_wbtest.mbt:383:9-383:71@fluxionlab/basis FAILED: board 10 at 8 16
+[fluxionlab/basis] test app/canvas_wbtest.mbt:452 ("CanvasE3 multi-touch, removal and accessible adjustments") failed: src/app/canvas_wbtest.mbt:548:9-548:47@fluxionlab/basis FAILED: `2147483776 != 0`
+[fluxionlab/basis] test app/canvas_wbtest.mbt:307 ("CanvasE2 independent chart and board pixels") failed: src/app/canvas_wbtest.mbt:383:9-383:71@fluxionlab/basis FAILED: board 10 at 8 16
+Memory double-blend exit=2
+[fluxionlab/basis] test app/canvas_wbtest.mbt:307 ("CanvasE2 independent chart and board pixels") failed: src/app/canvas_wbtest.mbt:383:9-383:71@fluxionlab/basis FAILED: board 2 at 40 48
+[fluxionlab/basis] test app/canvas_wbtest.mbt:452 ("CanvasE3 multi-touch, removal and accessible adjustments") failed: src/app/canvas_wbtest.mbt:548:9-548:47@fluxionlab/basis FAILED: `3221225664 != 2147483776`
+[fluxionlab/basis] test app/canvas_wbtest.mbt:307 ("CanvasE2 independent chart and board pixels") failed: src/app/canvas_wbtest.mbt:383:9-383:71@fluxionlab/basis FAILED: board 2 at 40 48
+Memory overlap-gap exit=2
+[fluxionlab/basis] test app/canvas_wbtest.mbt:307 ("CanvasE2 independent chart and board pixels") failed: src/app/canvas_wbtest.mbt:338:5-368:6@fluxionlab/basis FAILED: submit 4
+[fluxionlab/basis] test app/canvas_wbtest.mbt:307 ("CanvasE2 independent chart and board pixels") failed: src/app/canvas_wbtest.mbt:338:5-368:6@fluxionlab/basis FAILED: submit 4
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe canvas_wbtest.mbt:0-4
+CanvasE1 K1 supported PushTransform PopTransform DrawRectFill unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawTextRun DrawImage
+CanvasE1 K2 native Down Move Up Cancel Grey Red Blue Undo Lost Adjust Erase Remove_Chart synthetic Enter Leave excluded Wheel (touch input)
+CanvasE1 root canvas, non-canvas roots adaptive article counter document editor pairs windowed
+CanvasE3 K2 moon frames=32 callbacks=38 exits=6 pixels=2539520 passed=94 failed=0 unknown=0 ms/record=0.004090
+CanvasE1 K1 moon frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 moon callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 moon passed=23 failed=0 unknown=0 ms/record=0.003196
+CanvasE2 K1 moon frames=13 pixels=2785280 packets=12 passed=40 failed=0 unknown=0 ms/record=0.003874
+/Users/draco/Work/fluxionlab/basis/main/docs/embedded-canvas/evidence/cycle-4/qualify.sh: line 35: 46872 Abort trap: 6           ./run > run.txt 2>&1
+C11 no-clear exit=134
+Assertion failed: (s->board[i] == board && s->pixels[i] == chart), function verify_pair, file canvas_roundtrip.c, line 283.
+/Users/draco/Work/fluxionlab/basis/main/docs/embedded-canvas/evidence/cycle-4/qualify.sh: line 35: 46889 Abort trap: 6           ./run > run.txt 2>&1
+C11 double-blend exit=134
+Assertion failed: (!memcmp(copy, *image, n * sizeof *copy)), function apply, file canvas_roundtrip.c, line 86.
+CanvasE1 K1 supported PushTransform PopTransform DrawRectFill unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawTextRun DrawImage
+CanvasE1 K2 native Down Move Up Cancel Grey Red Blue Undo Lost Adjust Erase Remove_Chart synthetic Enter Leave excluded Wheel (touch input)
+CanvasE1 root canvas, non-canvas roots adaptive article counter document editor pairs windowed
+CanvasE3 K2 c11 frames=32 callbacks=38 exits=6 pixels=2539520 passed=94 failed=0 unknown=0 ms/record=0.003978
+CanvasE1 K1 c11 frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 c11 callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 c11 passed=23 failed=0 unknown=0 ms/record=0.003399
+CanvasE2 K1 c11 frames=13 pixels=2785280 packets=12 passed=40 failed=0 unknown=0 ms/record=0.003804
+>>> prior (selected results)
+target=native exit=0
+Total tests: 3, passed: 3, failed: 0.
+target=js exit=0
+Total tests: 3, passed: 3, failed: 0.
+target=wasm-gc exit=0
+Total tests: 3, passed: 3, failed: 0.
+C11 exit=0
+Total tests: 1, passed: 1, failed: 0.
+Total tests: 1, passed: 1, failed: 0.
+Total tests: 1, passed: 1, failed: 0.
+eager-move exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:4 ("canvas publication controls the next hit") failed: src/app/canvas_boundary_wbtest.mbt:35:9-35:71@fluxionlab/basis FAILED: displayed hit
+subpixel-width exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:71 ("canvas accepted geometry remains committable") failed: src/app/canvas_boundary_wbtest.mbt:97:13-97:74@fluxionlab/basis FAILED: positive frame
+zero-unconditionally exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:123 ("canvas scroll follows only the confirmed range") failed: src/app/canvas_boundary_wbtest.mbt:149:9-149:60@fluxionlab/basis FAILED: confirmed offset
+K2 exit=2
+[fluxionlab/basis] test app/canvas_wbtest.mbt:56 ("CanvasE1 chart confirmation, synchronous routing and scroll") failed: src/app/canvas_wbtest.mbt:120:3-120:49@fluxionlab/basis FAILED: `false` is not true
+[fluxionlab/basis] test app/canvas_wbtest.mbt:170 ("CanvasE1 malformed frames and stale input never reach the host") failed: src/app/canvas_wbtest.mbt:249:3-249:49@fluxionlab/basis FAILED: `false` is not true
+[fluxionlab/basis] test app/canvas_wbtest.mbt:307 ("CanvasE2 independent chart and board pixels") failed: src/app/canvas_wbtest.mbt:393:3-393:49@fluxionlab/basis FAILED: `false` is not true
+[fluxionlab/basis] test app/canvas_wbtest.mbt:452 ("CanvasE3 multi-touch, removal and accessible adjustments") failed: src/app/canvas_wbtest.mbt:561:5-561:51@fluxionlab/basis FAILED: `false` is not true
+EC-C1-01-refused exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:4 ("canvas publication controls the next hit") failed: src/app/canvas_boundary_wbtest.mbt:35:9-35:71@fluxionlab/basis FAILED: displayed hit
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:4 ("canvas publication controls the next hit") failed: src/app/canvas_boundary_wbtest.mbt:35:9-35:71@fluxionlab/basis FAILED: displayed hit
+EC-C1-01-pending exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:4 ("canvas publication controls the next hit") failed: src/app/canvas_boundary_wbtest.mbt:35:9-35:71@fluxionlab/basis FAILED: displayed hit
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:4 ("canvas publication controls the next hit") failed: src/app/canvas_boundary_wbtest.mbt:35:9-35:71@fluxionlab/basis FAILED: displayed hit
+EC-C1-02-height exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:71 ("canvas accepted geometry remains committable") failed: src/app/canvas_boundary_wbtest.mbt:97:13-97:74@fluxionlab/basis FAILED: positive frame
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:71 ("canvas accepted geometry remains committable") failed: src/app/canvas_boundary_wbtest.mbt:97:13-97:74@fluxionlab/basis FAILED: positive frame
+EC-C1-02-rounding exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:71 ("canvas accepted geometry remains committable") failed: src/app/canvas_boundary_wbtest.mbt:97:13-97:74@fluxionlab/basis FAILED: positive frame
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:71 ("canvas accepted geometry remains committable") failed: src/app/canvas_boundary_wbtest.mbt:97:13-97:74@fluxionlab/basis FAILED: positive frame
+EC-C1-03 exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:123 ("canvas scroll follows only the confirmed range") failed: src/app/canvas_boundary_wbtest.mbt:149:9-149:60@fluxionlab/basis FAILED: confirmed offset
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:123 ("canvas scroll follows only the confirmed range") failed: src/app/canvas_boundary_wbtest.mbt:149:9-149:60@fluxionlab/basis FAILED: confirmed offset
+Total tests: 4, passed: 4, failed: 0.
+Total tests: 8, passed: 8, failed: 0.
+exit=0
+>>> ios (selected results)
+wrong-order exit=65
+      "failureText" : "(([chart.accessibilityElements valueForKey:@\"accessibilityLabel\"]) equal to ((@[@\"标记 P\",@\"标记 Q\"]))) failed: (\"(\n    \"\\U6807\\U8bb0 Q\",\n    \"\\U6807\\U8bb0 P\"\n)\") is not equal to (\"(\n    \"\\U6807\\U8bb0 P\",\n    \"\\U6807\\U8bb0 Q\"\n)\")",
+no-focus exit=65
+      "failureText" : "((h.focus) equal to (operations)) failed: (\"{length = 8, bytes = 0x0000000000000000}\") is not equal to (\"{length = 8, bytes = 0xf06dcf0701000000}\")",
+missing-delete exit=65
+      "failureText" : "(([red.accessibilityCustomActions valueForKey:@\"name\"]) equal to ((@[@\"向右移动\",@\"向左移动\",@\"向上移动\",@\"向下移动\",@\"删除\"]))) failed: (\"(\n    \"\\U5411\\U53f3\\U79fb\\U52a8\",\n    \"\\U5411\\U5de6\\U79fb\\U52a8\",\n    \"\\U5411\\U4e0a\\U79fb\\U52a8\",\n    \"\\U5411\\U4e0b\\U79fb\\U52a8\"\n)\") is not equal to (\"(\n    \"\\U5411\\U53f3\\U79fb\\U52a8\",\n    \"\\U5411\\U5de6\\U79fb\\U52a8\",\n    \"\\U5411\\U4e0a\\U79fb\\U52a8\",\n    \"\\U5411\\U4e0b\\U79fb\\U52a8\",\n
+XCTest discovered [('ChartTests/testBoardJourney', 'Passed'), ('ChartTests/testChartJourney', 'Passed'), ('ChartTests/testInteraction', 'Passed'), ('WindowGestureTests/testChartGestures', 'Passed')]
+ChartE3 exit 1 5 clean=1
+ChartE3 exit 2 5 clean=1
+ChartE3 exit 3 6 clean=1
+ChartE3 exit 4 6 clean=1
+ChartE3 exit 5 5 clean=1
+ChartE3 exit 6 5 clean=1
+>>> accept5 (selected results)
+XCTest discovered [('ChartTests/testBoardJourney', 'Passed'), ('ChartTests/testChartJourney', 'Passed'), ('ChartTests/testInteraction', 'Passed'), ('WindowGestureTests/testChartGestures', 'Passed')]
+ChartE2 accept5 phase=3 terminal=2 pairs=12 clean=12 pixels=35389440
+ChartE1 geometry 1206 2622 3 1206 2814 219 144 987 624
+>>> accept4 (selected results)
+XCTest discovered [('ChartTests/testBoardJourney', 'Passed'), ('ChartTests/testChartJourney', 'Passed'), ('ChartTests/testInteraction', 'Passed'), ('WindowGestureTests/testChartGestures', 'Passed')]
+ChartE2 accept4 phase=3 terminal=2 pairs=12 clean=12 pixels=35389440
+ChartE1 geometry 1206 2622 3 1206 2814 219 144 987 624
+>>> board (selected results)
+no-clear exit=65
+      "failureText" : "(([expected isEqualToData:actual]) is true) failed - board full pixel comparison at 10",
+ignored-intersection exit=65
+      "failureText" : "(([expected isEqualToData:actual]) is true) failed - board full pixel comparison at 4",
+XCTest discovered [('ChartTests/testBoardJourney', 'Passed'), ('ChartTests/testChartJourney', 'Passed'), ('ChartTests/testInteraction', 'Passed'), ('WindowGestureTests/testChartGestures', 'Passed')]
+ChartE2 frame 4 1 5 0 1,6,0,0,1,0,3,3,6,2832,5,23,0,0,3,0,0,3,0,0,13,8,0,80,0,0,0,0,0,0,0 368640 1 5 0 2 3,40,48,56,48
+ChartE2 frame 5 1 6 0 1,9,0,0,1,0,3,3,7,3448,6,23,0,0,3,0,0,6,0,0,13,8,0,80,0,0,0,0,0,0,0 368640 1 6 0 2 3,64,64,48,48,176,64,48,48
+ChartE2 frame 10 1 11 0 1,13,0,0,2,0,3,3,13,6136,11,23,0,0,3,0,0,6,0,0,13,8,0,80,0,0,0,0,0,0,0 1474560 2 11 0 2 0,8,16,240,128
+ChartE2 frame 11 0 11 0 1,13,0,0,2,0,3,3,13,6136,11,23,0,0,3,0,0,6,0,0,13,8,0,80,0,0,0,0,0,0,0 1474560 2 11 0 2 -
+ChartE2 exit 13 clean=1
+>>> older (selected results)
+XCTest discovered [('ChartTests/testBoardJourney', 'Passed'), ('ChartTests/testChartJourney', 'Passed'), ('ChartTests/testInteraction', 'Passed'), ('WindowGestureTests/testChartGestures', 'Passed')]
+ChartE1 geometry 1206 2622 3 1206 2814 219 144 987 624
+ChartE1 accept3 scroll=32 boundaries=2 moves=5 refusals=2 regrab=1 pendingClose=1 comparisons=13 pixels=4792320
+double offset exit=65
+      "failureText" : "((h.response) equal to (7)) failed: (\"0\") is not equal to (\"7\")",
+missing-marker exit=65
+      "failureText" : "(([reference isEqualToData:actual]) is true) failed - full pixel comparison at 64",
+      "failureText" : "(([reference isEqualToData:actual]) is true) failed - full pixel comparison at 64",
+      "text" : "2 runs of 2 tests failed with (([reference isEqualToData:actual]) is true) failed - full pixel comparison at 64"
+wrong-termination exit=65
+      "failureText" : "((h.kind) equal to (kind)) failed: (\"3\") is not equal to (\"4\")",
+      "failureText" : "((h.kind) equal to (kind)) failed: (\"3\") is not equal to (\"4\")",
+      "text" : "2 runs of 2 tests failed with ((h.kind) equal to (kind)) failed: (\"3\") is not equal to (\"4\")"
+missing clip exit=65
+      "failureText" : "((CGRectEqualToRect(clip, expected)) is true) failed - effective clip at 3",
+XCTest discovered [('ChartTests/testBoardJourney', 'Passed'), ('ChartTests/testChartJourney', 'Passed'), ('ChartTests/testInteraction', 'Passed'), ('WindowGestureTests/testChartGestures', 'Passed')]
+ChartE1 geometry 1206 2622 3 1206 2814 219 144 987 624
+ChartE1 clip 0 0 0 768 480
+ChartE1 clip 3 156 156 72 120
+ChartE1 clip 5 0 0 768 480

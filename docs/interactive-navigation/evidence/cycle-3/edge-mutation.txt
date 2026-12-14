@@ -1,0 +1,15 @@
+Isolated iOS article, replace [self addGestureRecognizer:_edge] with same registration followed by _edge.enabled = NO.
+bash scripts/test-ios.sh _build/hosts/button_native.c article (exit 65)
+      "failedTests" : 2,
+      "passedTests" : 1,
+  "failedTests" : 2,
+  "passedTests" : 1,
+      "failureText" : "((d.edge.enabled) is true) failed",
+      "testIdentifierString" : "NavigationTests/testNavigation",
+      "failureText" : "(([preview waitForExistenceWithTimeout:5]) is true) failed",
+      "testIdentifierString" : "WindowGestureTests/testArticleEdge",
+Unmodified registration, bash scripts/test-ios.sh _build/hosts/article/button_native.c article (exit 0)
+Passed XCTest passed 3 of 3
+XCTest discovered [('ArticleTests/testArticle', 'Passed'), ('NavigationTests/testNavigation', 'Passed'), ('WindowGestureTests/testArticleEdge', 'Passed')]
+N1 exit cap=0 clean=1 retired=2 feedback=0
+N1 exit cap=1 clean=1 retired=2 feedback=1

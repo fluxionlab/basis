@@ -1,0 +1,10 @@
+lab.fluxion.basis.CounterActivity$Host lab.fluxion.basis.CounterActivity.host
+lab.fluxion.basis.EditorColumn lab.fluxion.basis.CounterActivity$Host.editors
+lab.fluxion.basis.DocumentToolbar lab.fluxion.basis.CounterActivity$Host.toolbar
+lab.fluxion.basis.CounterActivity$Label lab.fluxion.basis.CounterActivity$Host.label
+final lab.fluxion.basis.DocumentToolbar$Title lab.fluxion.basis.DocumentToolbar.title
+final lab.fluxion.basis.DocumentToolbar$Preview lab.fluxion.basis.DocumentToolbar.preview
+final lab.fluxion.basis.DocumentToolbar$Input lab.fluxion.basis.DocumentToolbar.input
+private final lab.fluxion.basis.EditorColumn$Marks lab.fluxion.basis.EditorColumn$Field.marks
+private lab.fluxion.basis.EditorColumn$Value lab.fluxion.basis.EditorColumn$Field.last
+main classes=16 reciprocal strongly typed field pairs=0

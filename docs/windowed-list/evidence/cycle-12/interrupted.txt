@@ -1,0 +1,5 @@
+Unexpected result for density advanced before confirmation (0)
+Editor atom writes=1 unclassified=0 EditorRow::resolve
+Window edge readers checked, both viewport comparisons use the shared boundary
+Window size callback, supplied dimensions and both effective axes checked
+Confirmed control routing checked across window projection, acknowledgment and disposal

@@ -1,0 +1,10 @@
+no-clear exit=65
+      "failureText" : "(([expected isEqualToData:actual]) is true) failed - board full pixel comparison at 10",
+ignored-intersection exit=65
+      "failureText" : "(([expected isEqualToData:actual]) is true) failed - board full pixel comparison at 4",
+XCTest discovered [('ChartTests/testBoardJourney', 'Passed'), ('ChartTests/testChartJourney', 'Passed'), ('WindowGestureTests/testChartGestures', 'Passed')]
+ChartE2 frame 4 1 5 0 1,6,0,0,1,0,3,3,6,2544,5,16,0,0,3,0,0,3,0,0,7,6,0,80,0,0,0,0,0,0,0 368640 1 5 0 2 3,40,48,56,48
+ChartE2 frame 5 1 6 0 1,9,0,0,1,0,3,3,7,3160,6,16,0,0,3,0,0,6,0,0,7,6,0,80,0,0,0,0,0,0,0 368640 1 6 0 2 3,64,64,48,48,176,64,48,48
+ChartE2 frame 10 1 11 0 1,13,0,0,2,0,3,3,13,5560,11,16,0,0,3,0,0,6,0,0,7,6,0,80,0,0,0,0,0,0,0 1474560 2 11 0 2 0,8,16,240,128
+ChartE2 frame 11 0 11 0 1,13,0,0,2,0,3,3,13,5560,11,16,0,0,3,0,0,6,0,0,7,6,0,80,0,0,0,0,0,0,0 1474560 2 11 0 2 -
+ChartE2 exit 13 clean=1

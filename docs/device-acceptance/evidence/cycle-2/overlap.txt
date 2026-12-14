@@ -1,0 +1,17 @@
+89a07aa macOS first full run, 08:23:44-08:36:05, outer exit=1
+Passed XCTest passed 31 of 31
+Passed XCTest passed 3 of 3
+Passed XCTest passed 9 of 9
+Passed XCTest passed 9 of 9
+Passed XCTest passed 5 of 5
+Unexpected result for broken C11 link (65)
+	-[WindowGestureTests testInertialScroll]
+** TEST FAILED **
+prior expected rejections 322
+952d1a5 complete macOS CI overlapping until 08:35:30
+Rejected broken C11 link (exit 1):   "_missing_link", referenced from:
+no platform or injection diff
+89a07aa macOS serialized full run, 08:36:22-08:52:57, outer exit=0
+UIKit gesture drag=1 samples=141 batches=23 reused=7 first=18 offset=820.666667
+Rejected broken C11 link (exit 1):   "_missing_link", referenced from:
+==> All basis CI gates passed.

@@ -1,0 +1,8 @@
+n=32 s=2 positions=5697 wrongCount=0 wrongFirst=0 wrongEnd=0
+n=32 s=3 positions=8545 wrongCount=0 wrongFirst=0 wrongEnd=0
+n=1000 s=2 positions=5697 wrongCount=0 wrongFirst=0 wrongEnd=0
+n=1000 s=3 positions=8545 wrongCount=0 wrongFirst=0 wrongEnd=0
+n=10000 s=2 positions=5697 wrongCount=0 wrongFirst=0 wrongEnd=0
+n=10000 s=3 positions=8545 wrongCount=0 wrongFirst=0 wrongEnd=0
+Total tests: 1, passed: 1, failed: 0.
+exit=0

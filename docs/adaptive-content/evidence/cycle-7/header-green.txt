@@ -1,0 +1,3 @@
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe adaptive_wbtest.mbt:12-13
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:992 ("A5 picture releases when header alone leaves or the root closes") ok
+Total tests: 1, passed: 1, failed: 0.

@@ -1,0 +1,120 @@
+ChartBounds hit 0 3 64 3 0 3
+ChartBounds hit 0 3 48 3 7 3
+ChartBounds hit 0 4 64 3 0 3
+ChartBounds hit 0 4 48 3 7 3
+ChartBounds hit 1 3 64 2 7 3
+ChartBounds hit 1 3 48 2 0 3
+ChartBounds hit 1 4 64 2 7 3
+ChartBounds hit 1 4 48 2 0 3
+ChartBounds hit 2 3 64 2 7 3
+ChartBounds hit 2 3 48 2 0 3
+ChartBounds hit 2 4 64 2 7 3
+ChartBounds hit 2 4 48 2 0 3
+ChartBounds hit 3 3 64 3 0 3
+ChartBounds hit 3 3 48 3 7 3
+ChartBounds hit 3 4 64 3 0 3
+ChartBounds hit 3 4 48 3 7 3
+ChartBounds size 0 0 0 0
+ChartBounds size 0 1 1 1
+ChartBounds size 0 2 1 1
+ChartBounds size 0 3 1 1
+ChartBounds size 0 4 1 1
+ChartBounds size 0 5 0 0
+ChartBounds size 0 6 1 1
+ChartBounds size 0 7 1 1
+ChartBounds size 0 8 1 1
+ChartBounds size 0 9 1 1
+ChartBounds size 0 10 1 1
+ChartBounds size 0 11 0 0
+ChartBounds size 0 12 1 1
+ChartBounds size 1 0 0 2
+ChartBounds size 1 1 1 2
+ChartBounds size 1 2 1 2
+ChartBounds size 1 3 1 2
+ChartBounds size 1 4 1 1
+ChartBounds size 1 5 0 2
+ChartBounds size 1 6 1 2
+ChartBounds size 1 7 1 2
+ChartBounds size 1 8 1 2
+ChartBounds size 1 9 1 2
+ChartBounds size 1 10 1 2
+ChartBounds size 1 11 0 2
+ChartBounds size 1 12 1 2
+ChartBounds size 2 0 0 2
+ChartBounds size 2 1 1 1
+ChartBounds size 2 2 1 1
+ChartBounds size 2 3 1 1
+ChartBounds size 2 4 1 1
+ChartBounds size 2 5 0 2
+ChartBounds size 2 6 1 1
+ChartBounds size 2 7 1 1
+ChartBounds size 2 8 1 1
+ChartBounds size 2 9 1 1
+ChartBounds size 2 10 1 1
+ChartBounds size 2 11 0 2
+ChartBounds size 2 12 1 1
+ChartBounds scroll 480 32 0 32 7
+ChartBounds scroll 480 32 1 32 7
+ChartBounds scroll 480 160 0 160 7
+ChartBounds scroll 480 160 1 160 7
+ChartBounds scroll 560 32 0 32 7
+ChartBounds scroll 560 32 1 32 7
+ChartBounds scroll 560 160 0 80 7
+ChartBounds scroll 560 160 1 80 7
+ChartBounds scroll 640 32 0 32 7
+ChartBounds scroll 640 32 1 32 7
+ChartBounds scroll 640 160 0 64 7
+ChartBounds scroll 640 160 1 64 7
+ChartBounds scroll 820 32 0 32 7
+ChartBounds scroll 820 32 1 32 7
+ChartBounds scroll 820 160 0 64 7
+ChartBounds scroll 820 160 1 64 7
+ChartBounds caption 0 0 2
+ChartBounds caption 0 1 2
+ChartBounds caption 0 2 2
+ChartBounds caption 0 3 2
+ChartBounds caption 0 4 2
+ChartBounds caption 0 5 2
+ChartBounds caption 0 6 1
+ChartBounds caption 1 0 3
+ChartBounds caption 1 1 3
+ChartBounds caption 1 2 3
+ChartBounds caption 1 3 3
+ChartBounds caption 1 4 3
+ChartBounds caption 1 5 3
+ChartBounds caption 1 6 2
+ChartBounds caption 2 0 2
+ChartBounds caption 2 1 2
+ChartBounds caption 2 2 2
+ChartBounds caption 2 3 2
+ChartBounds caption 2 4 2
+ChartBounds caption 2 5 2
+ChartBounds caption 2 6 2
+ChartBounds caption 3 0 3
+ChartBounds caption 3 1 3
+ChartBounds caption 3 2 3
+ChartBounds caption 3 3 3
+ChartBounds caption 3 4 3
+ChartBounds caption 3 5 3
+ChartBounds caption 3 6 2
+ChartBounds caption 4 0 4
+ChartBounds caption 4 1 4
+ChartBounds caption 4 2 4
+ChartBounds caption 4 3 4
+ChartBounds caption 4 4 4
+ChartBounds caption 4 5 4
+ChartBounds caption 4 6 3
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:4 ("canvas publication controls the next hit") ok
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:71 ("canvas accepted geometry remains committable") ok
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:123 ("canvas scroll follows only the confirmed range") ok
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:165 ("board and chart share confirmation but retain separate capture and damage") ok
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:201 ("canvas maximum physical size and isolated scanlines") ok
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:224 ("E3 release residual capture before leaving and removing each pointer") ok
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:295 ("E3 remove only on confirmation, retain a board capture across removal") ok
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:354 ("E3 accessibility targets only confirmed tools and horizontal or vertical steps") ok
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:413 ("caption callbacks are scoped to the owner including rejection and an unlabelled replacement") ok
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:464 ("shared captions preserve accepted geometry and graph-only density changes") ok
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:487 ("caption pool replacements use the new width and density") ok
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:538 ("caption grid after detaching, refusing or rebinding a label") ok
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:661 ("caption measurement owners return nonempty IDs without narrowing") ok
+Total tests: 13, passed: 13, failed: 0.

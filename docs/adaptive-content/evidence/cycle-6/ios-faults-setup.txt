@@ -1,0 +1,4 @@
+/Users/draco/.moon/lib/runtime/env.c:72:10: fatal error: 'sys/random.h' file not found
+   72 | #include <sys/random.h>
+      |          ^~~~~~~~~~~~~~
+1 error generated.

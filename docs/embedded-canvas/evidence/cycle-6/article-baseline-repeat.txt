@@ -1,0 +1,16 @@
+/Users/draco/Work/fluxionlab/basis/main/_build/article-base.ntsDOg
+b883f5672e3240a4a67157333669d955273efd67
+Finished. moon: ran 50 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/article-base.ntsDOg/_build/hosts/article/tmp/build.aFWgFc/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+Sun Dec 13 20:43:26 CST 2026
+attempt=1 exit=0
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Passed XCTest passed 3 of 3
+XCTest discovered [('ArticleTests/testArticle', 'Passed'), ('NavigationTests/testNavigation', 'Passed'), ('WindowGestureTests/testArticleEdge', 'Passed')]
+Sun Dec 13 20:44:25 CST 2026
+attempt=2 exit=0
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Passed XCTest passed 3 of 3
+XCTest discovered [('ArticleTests/testArticle', 'Passed'), ('NavigationTests/testNavigation', 'Passed'), ('WindowGestureTests/testArticleEdge', 'Passed')]
+observer exit=0

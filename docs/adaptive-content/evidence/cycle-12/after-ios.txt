@@ -1,0 +1,14 @@
+xcodebuild exit 0
+Test Case '-[ArticleTests testArticle]' started.
+Test Case '-[ArticleTests testArticle]' passed (1.382 seconds).
+Test Case '-[FocusTests testDelivery]' started.
+2026-12-13 08:22:20.530714+0800 Basis[73380:75277534] AC11 late=0 focus=1 edit=行2·5好 picture=96.0 view=48.0..210.0 offset=30.0 field=162.0..210.0
+2026-12-13 08:22:20.622447+0800 Basis[73380:75277534] AC11 late=1 focus=1 edit=行2·5好 picture=96.0 view=48.0..210.0 offset=30.0 field=162.0..210.0
+Test Case '-[FocusTests testDelivery]' passed (0.206 seconds).
+Test Case '-[FocusTests testDocked]' started.
+2026-12-13 08:22:23.237384+0800 Basis[73380:75277534] AC11 system focus=1 guide=166.0 view=48.0..166.0 offset=26.0 field=118.0..166.0 exposed=1
+Test Case '-[FocusTests testDocked]' passed (2.590 seconds).
+Test Case '-[FocusTests testSystemDelivery]' started.
+2026-12-13 08:22:25.871380+0800 Basis[73380:75277534] AC11 before delivery guide=166.0 offset=0.0 image=40.0 field=40.0..88.0
+2026-12-13 08:22:26.872111+0800 Basis[73380:75277534] AC11 after delivery focus=1 guide=166.0 view=48.0..166.0 offset=26.0 field=118.0..166.0 exposed=1
+Test Case '-[FocusTests testSystemDelivery]' passed (3.634 seconds).

@@ -1,0 +1,28 @@
+E1 Native = JS = Wasm-GC = C11, records per backend = 21
+E2 Native = JS = Wasm-GC = C11, records per backend = 21
+E4 Native = JS = Wasm-GC = C11, records per backend = 18
+KE2 Native = JS = Wasm-GC = C11, records per backend = 56
+KE3 Native = JS = Wasm-GC = C11, records per backend = 160
+Total per backend = 276
+path=10 repair value mutation rejected
+path=11 repair value mutation rejected
+path=12 repair value mutation rejected
+path=13 repair value mutation rejected
+path=14 repair value mutation rejected
+path=15 repair value mutation rejected
+path=16 repair value mutation rejected
+path=17 repair value mutation rejected
+path=18 repair value mutation rejected
+path=19 repair value mutation rejected
+path=20 repair value mutation rejected
+path=21 repair value mutation rejected
+path=22 repair value mutation rejected
+path=23 repair value mutation rejected
+path=24 repair value mutation rejected
+path=25 repair value mutation rejected
+path=26 repair value mutation rejected
+path=27 repair value mutation rejected
+path=28 repair value mutation rejected
+path=29 repair value mutation rejected
+path=30 repair value mutation rejected
+Unmodified archive accepted before and after all mutations.

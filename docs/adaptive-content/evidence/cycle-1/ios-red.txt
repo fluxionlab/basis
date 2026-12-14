@@ -1,0 +1,64 @@
+Writing result bundle at path:
+	/Users/draco/Work/fluxionlab/basis/main/_build/hosts/run.Z5uuOD/tests.xcresult
+
+2026-12-13 02:40:58.740 xcodebuild[13042:72770691] [MT] IDETestOperationsObserverDebug: 7.228 elapsed -- Testing started completed.
+2026-12-13 02:40:58.740 xcodebuild[13042:72770691] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-13 02:40:58.740 xcodebuild[13042:72770691] [MT] IDETestOperationsObserverDebug: 7.228 sec, +7.228 sec -- end
+Failing tests:
+	-[EditorTests testWindowSafeArea]
+
+** TEST FAILED **
+
+Testing started
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "72082763-F9D0-4597-9569-6E702C6D3097",
+        "deviceName" : "iPhone 18 Pro",
+        "modelName" : "iPhone 18 Pro",
+        "osBuildNumber" : "24B8117",
+        "osVersion" : "27.2",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 1,
+      "passedTests" : 0,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "Basis · Built with macOS 27.2.1",
+  "expectedFailures" : 0,
+  "failedTests" : 1,
+  "finishTime" : 1797100858.741,
+  "passedTests" : 0,
+  "result" : "Failed",
+  "runtimeWarnings" : [
+
+  ],
+  "skippedTests" : 0,
+  "startTime" : 1797100850.137,
+  "statistics" : [
+
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "((scroll.frame.origin.y) equal to (top) +/- (0.01)) failed: (\"0\") is not equal to (\"62\") +/- (\"0.01\")",
+      "targetName" : "BasisTests",
+      "testIdentifier" : 1,
+      "testIdentifierString" : "EditorTests/testWindowSafeArea",
+      "testIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/EditorTests/testWindowSafeArea",
+      "testName" : "testWindowSafeArea"
+    }
+  ],
+  "title" : "Test - Basis",
+  "topInsights" : [
+
+  ],
+  "totalTestCount" : 1
+}

@@ -1,0 +1,11 @@
+Finished. moon: ran 48 tasks, now up to date
+Artifacts:
+  review/probes/app_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/native-button-design/retained/_build/native/release/build/review/probes/app_native/app_native.a
+                 U _check_candidate
+                 U _check_measure
+                 U _check_retire
+000000000000306c T _moonbit_init
+0000000000000000 T _review_bridge
+Assertion failed: (calls == measures && measures >= 2), function main, file witness.c, line 77.
+../retained/run.sh: line 9: 43302 Abort trap: 6           _build/check
+exit=134

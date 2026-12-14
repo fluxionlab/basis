@@ -1,0 +1,24 @@
+javac 17.0.21.1
+Finished. moon: ran 50 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/hosts/editor/tmp/build.GTdbJt/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+Compiled production Java and generated JNI declarations
+Compiled both instrumentation suites and unit tests against API 35 stubs
+JUnit version 4.13.2
+....
+Time: 0.002
+
+OK (4 tests)
+
+JNI: 15 Java methods, 4 callbacks
+Desktop JNI x32 OK, active composition, stale, UTF-16, rejected reorder, reconnect, write, teardown
+JNI W1 n=32 scale=2 clean=1
+JNI W1 n=32 scale=3 clean=1
+JNI W1 n=1000 scale=2 clean=1
+JNI W1 n=1000 scale=3 clean=1
+JNI W1 n=10000 scale=2 clean=1
+JNI W1 n=10000 scale=3 clean=1
+JNI W4 publication edit + scroll=false clean=1
+JNI W4 publication edit + scroll=true clean=1
+Density 3 column=320.0 first=320.0 correction=1.0 y=61.0
+Density 2 column=320.0 first=320.0 correction=1.0 y=61.0

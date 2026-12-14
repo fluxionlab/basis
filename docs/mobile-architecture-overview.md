@@ -1,8 +1,10 @@
 # FluxionLab 全栈与 basis 移动端接入指南
 
-**先打通一个可替换业务根组件的应用，再做可编辑列表和局部画布。** [项目画像](agent-project-profile.md)规定包边界与门禁。当前 [basis 根包](../src/pkg.generated.mbti)只导出 `version()`。下文的组件模型、协调器、帧协议和宿主是设计目标，公开 DSL 和二进制格式尚未冻结。
+从 [README](../README.mbt.md) 的可替换业务根开始。[basis 根包](../src/pkg.generated.mbti)只导出 `version()`，业务调用 [app](../src/app/pkg.generated.mbti)。内存宿主和[原生入口](../src/button_native/entry.mbt)都把静态函数传给 `mount`。应用在所属线程处理输入和布局，提交给[共享 C11 层](../platforms/shared/basis.c)，由 [UIKit](../platforms/ios/Counter.m) 或 [Android Views](../platforms/android/app/src/main/java/lab/fluxion/basis/CounterActivity.java) 应用变化。公开 DSL 和二进制格式仍可演进。
 
-本文的**基线实测**来自 basis `97e6fc3`、delta `539019b`、layout `be47f69`、locus `9c7dd47` 和 moonc `1.0.0-rc2`。同构实验在 native、js、wasm-gc 上复现。另有独立的 macOS C11 链接运行和 iOS 交叉链接实验。未运行 UIKit、模拟器 XCTest、Android NDK 宿主或双端真机基准。下文将旧版反例与接入时要求的语义分开，升级依赖后应按实际工作区复核。
+[项目画像](agent-project-profile.md)规定包边界与门禁。已实现的路径包括[按钮和恢复](native-button-app/run.md)、[编辑器](keyed-editor/run.md)、[窗口列表](windowed-list/run.md)、[图文页](adaptive-content/run.md)、[交互导航](interactive-navigation/run.md)、[局部画布](embedded-canvas/run.md)及[可选身份验证](credential-entry/run.md)。以下约束也适用于扩展这些样例。第 7.2 节列出各阶段仍需收集的设备证据。
+
+下文的**历史基线实测**来自 basis `97e6fc3`、delta `539019b`、layout `be47f69`、locus `9c7dd47` 和 moonc `1.0.0-rc2`。同构实验在 native、js、wasm-gc 上复现。另有独立的 macOS C11 链接运行和 iOS 交叉链接实验。该历史实验没有运行 UIKit、模拟器 XCTest、Android NDK 宿主或双端真机基准。下文将旧版反例与接入时要求的语义分开，升级依赖后应按实际工作区复核。
 
 ## 1. 分层和应用模型
 
@@ -144,7 +146,7 @@ iOS 基线使用 arm64、SDK 27.2 和部署目标 16.0。只编入生成 C 与 `
 
 借用只约束所有权。`Bytes.length()` 要读 MoonBit 对象头。禁止把普通 C 数组、任意裸地址或 JNI DirectBuffer 的数据指针强转为 `Bytes`。基线三字节事件借用返回后长度仍为 3、引用计数仍为 1。帧内字段约定对齐和字节序，解码先检查长度、偏移与溢出，不能假设任意缓冲地址都满足结构体对齐。
 
-Native `String` 按 UTF-16 代码单元和 `Moonbit_array_length` 取长度，覆盖内嵌零和代理对。iOS 用 `CFStringCreateWithCharacters` 等复制所需字符，在绘制和光标查询间统一 CoreText 与左上角坐标的变换。Android 用 JNI `NewString` 传入字符和长度，避免对 UTF-16 缓冲调用 `strlen` 或 `NewStringUTF`。循环中用 `DeleteLocalRef` 或局部引用帧清理临时对象。旧版局部引用上限随版本变化，Android 8.0 起已取消固定上限，详见 [Android JNI 兼容性说明](https://developer.android.com/ndk/guides/jni-tips#unsupported-features-backwards-compatibility)。
+Native `String` 按 UTF-16 代码单元和 `Moonbit_array_length` 取长度，覆盖内嵌零和代理对。iOS 用 `CFStringCreateWithCharacters` 等复制所需字符，在绘制和光标查询间统一 CoreText 与左上角坐标的变换。Android 用 JNI `NewString` 传入字符和长度，避免对 UTF-16 缓冲调用 `strlen` 或 `NewStringUTF`。循环中用 `DeleteLocalRef` 或局部引用帧清理临时对象。旧版局部引用上限随版本变化，Android 8.0 起已取消固定上限，详见 [Android JNI 兼容性说明](https://developer.android.com/ndk/guides/jni-tips#unsupported-featuresbackwards-compatibility)。
 
 ## 6. 事件、帧提交与恢复
 
@@ -181,9 +183,9 @@ bash scripts/test-native-host-gate.sh
 bash scripts/ci.sh
 ```
 
-[moon.work](../moon.work) 直接选择工作区源码，`moon.mod` 的三个 `0.1.0` 不能锁定这些提交。[CI 工作流](../.github/workflows/ci.yml)在推送到 `main` 和拉取请求时，按完整提交 SHA 检出三个上游，并安装指定版本的 MoonBit。要单独检查最新上游，在 Actions → CI → Run workflow 中勾选 `upstream_main`。两种模式在 Linux 和 macOS 上运行相同的门禁。
+[moon.work](../moon.work) 直接选择工作区源码，`moon.mod` 的三个 `0.1.0` 不能锁定这些提交。[CI 工作流](../.github/workflows/ci.yml)在推送到 `main` 和拉取请求时，按完整提交 SHA 检出三个上游，并安装指定版本的 MoonBit。要单独检查最新上游，在 Actions → CI → Run workflow 中勾选 `upstream_main`。两种模式都在 Linux 和 macOS 上运行统一门禁。macOS 另需 iOS 模拟器，Android 专用作业还要求 SDK、NDK 和模拟器。
 
-更新依赖时，先确认 delta 的修复已进入远端 `main`，再核对 layout 和 locus。用干净检出验证三个远端提交并运行上述门禁，通过后再更新 CI 中的 SHA。接入原生宿主时还需固定 SDK 和 NDK 配置。
+更新依赖时，先确认 delta 的修复已进入远端 `main`，再核对 layout 和 locus。用干净检出验证三个远端提交并运行上述门禁，通过后再更新 CI 中的 SHA。当前 Android 的 SDK 和 NDK 版本同时受 CI、Gradle 与构建脚本约束，升级时一起核对。
 
 ### 7.2 逐阶段提供运行证据
 

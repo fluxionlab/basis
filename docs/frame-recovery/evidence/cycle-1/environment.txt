@@ -1,0 +1,38 @@
++zsh:33> moon version --all
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
++zsh:33> dep=delta
++zsh:33> git -C .deps/delta rev-parse HEAD
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
++zsh:33> git -C .deps/delta status --short
++zsh:33> dep=layout
++zsh:33> git -C .deps/layout rev-parse HEAD
+c36d709db611daa51ce74a2422cce39eb9185dd3
++zsh:33> git -C .deps/layout status --short
++zsh:33> dep=locus
++zsh:33> git -C .deps/locus rev-parse HEAD
+bb7d9189293deb9def8e8677265867bb1a46705d
++zsh:33> git -C .deps/locus status --short
++zsh:34> bash scripts/update-mbti.sh
+Finished. moon: ran 1 task, now up to date
+Finished. moon: ran 4 tasks, now up to date
++zsh:34> echo 'exit=0'
+exit=0
++zsh:34> git diff --exit-code -- 'src/*.mbti' 'src/**/*.mbti'
++zsh:34> echo 'exit=0'
+exit=0
++zsh:34> git ls-files --others --exclude-standard -- 'src/*.mbti' 'src/**/*.mbti'
+After root README discovery repair
+bash scripts/update-mbti.sh
+Finished. moon: no work to do
+Finished. moon: ran 5 tasks, now up to date
+exit=0
+generated interface diff exit=0
+Darwin arm64
+Xcode 27.2
+Build version 27B52
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+gradle unavailable
+adb unavailable
+sdkmanager unavailable

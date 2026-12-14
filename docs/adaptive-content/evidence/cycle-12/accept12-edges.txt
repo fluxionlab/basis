@@ -1,0 +1,28 @@
+native
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe edges_wbtest.mbt:0-1
+C12: cases=324 cropped=0
+[fluxionlab/basis] test app/edges_wbtest.mbt:2 ("C12 physical containment during size changes and refused delivery") ok
+Total tests: 1, passed: 1, failed: 0.
+js
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js edges_wbtest.mbt:0-1
+C12: cases=324 cropped=0
+[fluxionlab/basis] test app/edges_wbtest.mbt:2 ("C12 physical containment during size changes and refused delivery") ok
+Total tests: 1, passed: 1, failed: 0.
+wasm-gc
+moonrun '--test-args=edges_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+C12: cases=324 cropped=0
+[fluxionlab/basis] test app/edges_wbtest.mbt:2 ("C12 physical containment during size changes and refused delivery") ok
+Total tests: 1, passed: 1, failed: 0.
+Independent writer, structural checker exit 1
+Unknown editor offset use: [('EditorList::consume', 'window.offset = offset'), ('EditorList::flush', '(app.base == 0 || rescale || window.reported != window.offset) {'), ('EditorList::flush', 'commands.push(Window(app.sequence, window.offset))'), ('EditorWindow::new', 'offset: 0,'), ('EditorWindow::index_items', 'let within = editor_pixels(self.offset, previous) -'), ('EditorWindow::index_items', 'self.offset = match anchor {'), ('EditorWindow::select', 'self.offset = self.offset.min((extent - height).max(0.0))'), ('EditorWindow::select', 'self.offset = self.offset.min((extent - height).max(0.0))'), ('EditorWindow::select', 'let top = editor_pixels(self.offset, scale)'), ('EditorList::fully_visible', 'editor_pixels(window.offset, scale)'), ('EditorList::slide', 'let offset = editor_pixels(window.offset, app.scale)'), ('EditorList::slide', 'window.offset = offset.max(bottom - height).min(top) / app.scale'), (None, 'self.offset = 0')]
+Independent writer, geometry exit 2
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:1533 ("A5 focused field fits after picture, keyboard and type changes") failed: src/app/adaptive_wbtest.mbt:1560:13-1563:14@fluxionlab/basis FAILED: `false` is not true
+Editor atom writes=1 unclassified=0 EditorRow::resolve
+Editor density projection checked against the published frame
+Window edge readers checked, both viewport comparisons use the shared boundary
+Window size callback, supplied dimensions, both effective axes and picture split checked
+Window offset readers, anchor, focus correction, native drag and clamp checked
+Confirmed control routing checked across window projection, acknowledgment and disposal
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe adaptive_wbtest.mbt:18-19
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:1533 ("A5 focused field fits after picture, keyboard and type changes") ok
+Total tests: 1, passed: 1, failed: 0.

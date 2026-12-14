@@ -1,0 +1,16 @@
+Only modifying _build/tmp/s1-qualification copies of platforms/shared for each trial.
+clang -std=c11 -Wall -Wextra -Werror -Wswitch-enum -DBASIS_ROOT=1 -I/Users/draco/.moon/include -Isrc/button_native -Iplatforms/shared -I_build/hosts _build/tmp/s1-qualification/basis.c _build/tmp/s1-qualification/roundtrip.c _build/hosts/counter/button_native.a -lm -o _build/tmp/s1-qualification/probe
+basis.c 'word(p+20) != host->base' -> '0'
+exit -6 Assertion failed: (!basis_tick(&w.host)), function bad_frame, file roundtrip.c, line 317.
+basis.c '!active->apply(context, &batch)) return 0;' -> '!active->apply(context, &batch)) { active->base++; return 0; }'
+exit -6 Assertion failed: ((int)w.host.base == base && basis_stat(BASIS_COMMITS) == base && w.applied == base), function recover, file roundtrip.c, line 225.
+roundtrip.c 'id != w->shown && ' -> ''
+exit -6 Assertion failed: (w->pool[id].length), function collect, file roundtrip.c, line 51.
+roundtrip.c 'w->retired++;' -> 'w->retired++; if (w->reject) w->pool[id].length = 0;'
+exit -6 Assertion failed: (previous == 1 && !w->pool[previous].live && w->pool[previous].length), function apply, file roundtrip.c, line 80.
+roundtrip.c 'w->reject = 0;\n        w->candidate = 0;' -> 'w->reject = 0;'
+exit -6 Assertion failed: (w.candidate == 0), function recover, file roundtrip.c, line 217.
+roundtrip.c 'w->reject = 0;' -> 'w->tinted = 1; w->reject = 0;'
+exit -6 Assertion failed: (w->host.sequence == expected->sequence && w->tinted == expected->tinted), function compare, file roundtrip.c, line 185.
+roundtrip.c 'w->reject = 0;' -> 'w->reject = 0;'
+exit 0 C11 root=1 rejected_events=14 rejected_frames=35 lifecycle=1000 clean=1

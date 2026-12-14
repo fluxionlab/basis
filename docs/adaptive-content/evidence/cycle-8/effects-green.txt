@@ -1,0 +1,4 @@
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe adaptive_wbtest.mbt:13-15
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:1019 ("A5 refused source cannot swallow an accepted illustration") ok
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:1117 ("A5 refused source retains header effects even if decoding fails") ok
+Total tests: 2, passed: 2, failed: 0.

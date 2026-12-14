@@ -1,0 +1,53 @@
+bash scripts/ci.sh exit 0, 16m19.81s, 2026-12-14, macOS arm64
+negative fixture rejections 336, warnings 0
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+MoonBit discovery passed=121 failed=0 unknown=0
+==> [5/7] Running isomorphic test suite on js backend...
+MoonBit discovery passed=121 failed=0 unknown=0
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+MoonBit discovery passed=121 failed=0 unknown=0
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+JNI: 21 Java methods, 7 callbacks
+editor replay archive: moonbit_init=1 fixture=1 symbols=19
+JNI: 21 Java methods, 7 callbacks
+JNI: 21 Java methods, 7 callbacks
+Passed XCTest passed 31 of 31
+XCTest discovered [('EditorTests/testAdaptiveWindow', 'Passed'), ('EditorTests/testArticleCoalescedClear', 'Passed'), ('EditorTests/testArticleDraws', 'Passed'), ('EditorTests/testArticleFocus', 'Passed'), ('EditorTests/testArticlePictures', 'Passed'), ('EditorTests/testArticleRaces', 'Passed'), ('EditorTests/testArticleRejectedRemoval', 'Passed'), ('EditorTests/testArticleSourceRecovery', 'Passed'), ('EditorTests/testArticleStagedRelease', 'Passed'), ('EditorTests/testArticleTitle', 'Passed'), ('EditorTests/testDocumentAppearanceAndActivation', 'Passed'), ('EditorTests/testDocumentToolbar', 'Passed'), ('EditorTests/testEditWhileMoveIsUnconfirmed', 'Passed'), ('EditorTests/testHandover', 'Passed'), ('EditorTests/testHandoverBeforeWindow', 'Passed'), ('EditorTests/testHandoverInteriorSelection', 'Passed'), ('EditorTests/testInputLimit', 'Passed'), ('EditorTests/testOneTimeCode', 'Passed'), ('EditorTests/testPendingAndInFlight', 'Passed'), ('EditorTests/testPixelEdges', 'Passed'), ('EditorTests/testPublication', 'Passed'), ('EditorTests/testRegistration', 'Passed'), ('EditorTests/testRelease', 'Passed'), ('EditorTests/testReplacementBeforeResign', 'Passed'), ('EditorTests/testReplay', 'Passed'), ('EditorTests/testSystemFontScale', 'Passed'), ('EditorTests/testWindow', 'Passed'), ('EditorTests/testWindowBounds', 'Passed'), ('EditorTests/testWindowSafeArea', 'Passed'), ('PasskeyTests/testLogin', 'Passed'), ('WindowGestureTests/testInertialScroll', 'Passed')]
+K1/K2 editor platform passed=93 failed=0 unknown=0 E1=18 E2=19 E3=45 exits=10 duplicate=1
+article ordinary archive: moonbit_init=1 fixture=0 symbols=18
+Standalone article rows=32 image=288x96 edits=1 actions=1 clean=1
+Passed XCTest passed 3 of 3
+XCTest discovered [('ArticleTests/testArticle', 'Passed'), ('NavigationTests/testNavigation', 'Passed'), ('WindowGestureTests/testArticleEdge', 'Passed')]
+windowed ordinary archive: moonbit_init=1 fixture=0 symbols=18
+Standalone windowed rows=10000 first=1,9998,1 peak=4 edits=1 clean=1
+Standalone windowed build for iOS Simulator [simulator]
+counter ordinary archive: moonbit_init=1 fixture=0 symbols=18
+C11 root=1 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+Platform recovery root=1 passed=39 failed=0 unknown=0
+Platform FR03 root=1 passed=4 failed=0 unknown=0
+pairs ordinary archive: moonbit_init=1 fixture=0 symbols=18
+C11 root=2 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+Platform recovery root=2 passed=39 failed=0 unknown=0
+Platform FR03 root=2 passed=4 failed=0 unknown=0
+canvas ordinary archive: moonbit_init=1 fixture=0 symbols=18
+JNI: 21 Java methods, 7 callbacks
+Passed XCTest passed 5 of 5
+XCTest discovered [('ChartTests/testBoardJourney', 'Passed'), ('ChartTests/testChartJourney', 'Passed'), ('ChartTests/testInteraction', 'Passed'), ('ChartTests/testSharedParagraph', 'Passed'), ('WindowGestureTests/testChartGestures', 'Passed')]
+CanvasE1 K1 ios frames=11 pixels=4055040 measures=0 layouts=3 failed=0 unknown=0
+CanvasE1 K2 ios callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE2 K1 ios frames=13 pixels=25067520 measures=0 layouts=2 passed=28 failed=0 unknown=0 ms/record=0.010558
+CanvasE3 K2 ios frames=32 callbacks=38 exits=6 pixels=22855680 passed=76 failed=0 unknown=0 ms/record=0.005527
+CanvasE4 K1 ios frames=22 pools=2 recovery=1 closeWithCapture=3 callbacks=13 pixels=28753920 passed=42 failed=0 unknown=0 ms/record=0.004674
+Ordinary article passed=1 failed=0 unknown=0
+==> Verifying failure propagation in an isolated fixture...
+Rejected zero XCTest cases (exit 1): unknown XCTest passed 0 of 0
+==> All basis CI gates passed.

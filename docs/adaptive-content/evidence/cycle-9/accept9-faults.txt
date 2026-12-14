@@ -1,0 +1,19 @@
+stale exit 65
+Test Case '-[EditorTests testArticleRaces]' started.
+/Users/draco/Work/fluxionlab/basis/main/_build/accept-c9-764c56b/_build/a5-ios.8YEdSi/platforms/ios/EditorTests.m:850: error: -[EditorTests testArticleRaces] : ((h.reject) equal to (h.stagedImage != nil)) failed: ("NO") is not equal to ("1")
+Test Case '-[EditorTests testArticleRaces]' failed (0.062 seconds).
+2026-12-13 07:10:53.080107+0800 Basis[95521:74754296] Adaptive A6 step=3 case=1 image=0,6,6,88,1 delivery=1,1 rows=1,15,0 base=3 calls=1 work=3,18,1,1,1,3,34,31,55,72,4552,0,0,0,0,0,0,63,19,20,23,0,0 native=0,16,0
+early exit 65
+Test Case '-[EditorTests testArticleRaces]' started.
+/Users/draco/Work/fluxionlab/basis/main/_build/accept-c9-764c56b/_build/a5-ios.8YEdSi/platforms/ios/EditorTests.m:850: error: -[EditorTests testArticleRaces] : ((h.reject) equal to (h.stagedImage != nil)) failed: ("YES") is not equal to ("0")
+Test Case '-[EditorTests testArticleRaces]' failed (0.210 seconds).
+2026-12-13 07:11:02.923698+0800 Basis[95762:74756581] Adaptive A6 step=52 case=7 image=5,0,0,40,1 delivery=0,1 rows=1,16,0 base=2 calls=0 work=3,18,1,1,1,2,18,27,38,54,3328,0,0,0,0,0,0,66,20,21,24,0,0 native=0,16,0
+kept exit 65
+Test Case '-[EditorTests testArticleRaces]' started.
+/Users/draco/Work/fluxionlab/basis/main/_build/accept-c9-764c56b/_build/a5-ios.8YEdSi/platforms/ios/EditorTests.m:761: error: -[EditorTests testArticleRaces] : ((h.stagedImage) == nil) failed: "<UIImage:0x105cdf020 anonymous {80, 64} renderingMode=automatic(original)>"
+Test Case '-[EditorTests testArticleRaces]' failed (0.222 seconds).
+2026-12-13 07:11:12.692014+0800 Basis[96056:74759442] Adaptive A6 step=60 case=8 image=0,5,0,40,1 delivery=1,0 rows=1,16,0 base=2 calls=1 work=2,18,1,1,1,3,34,31,38,72,4552,0,0,0,0,0,0,63,19,20,23,0,0 native=0,16,0
+original exit 0
+Test Case '-[EditorTests testArticleRaces]' started.
+Test Case '-[EditorTests testArticleRaces]' passed (0.234 seconds).
+2026-12-13 07:11:22.902946+0800 Basis[96401:74763697] Adaptive A6 step=74 case=10 clean=1

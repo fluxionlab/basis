@@ -1,0 +1,13 @@
+be75d50a080ed0599f6cddb51d0ddbbdf7ffb4dc
+Compiling article articleTest lab.fluxion.basis.SystemBackTest
+  symbol:   class NavigationJourney
+28 errors
+Standalone failed docs/interactive-navigation/evidence/cycle-6/run.md:63 lab.fluxion.basis.SystemBackTest javac exit=1
+Compiling article articleTest lab.fluxion.basis.NavigationTest#overlayGeometry
+  symbol:   class NavigationJourney
+28 errors
+Standalone failed docs/interactive-navigation/run.md:96 lab.fluxion.basis.NavigationTest#overlayGeometry javac exit=1
+Guide mismatch: standalone compilation failed ['docs/interactive-navigation/evidence/cycle-6/run.md:63', 'docs/interactive-navigation/run.md:96']
+Verified script windowed 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 57066
+Stopped script windowed 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis 57066
+Scheme mismatch: windowed expected windowed_roundtrip.c _applyEditors, got ['_apply']

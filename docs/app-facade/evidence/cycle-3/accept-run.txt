@@ -1,0 +1,209 @@
+独立复验。按本目录 README.md 复跑段从本仓新克隆，串行执行，使用独立 _build/tmp。Android 仅本机 API 35 和 JDK 17 编译与发现。签名、授权服务、设备、远端 CI 与 Linux 未跑。
+Python 3.15.2
+javac 17.0.21.1
+Mon Dec 14 04:57:57 CST 2026
+fd3a8dd325358550f4cab43fb6ac9199c00bdb22
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+v26.13.0
+Xcode 27.2
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+interface fluxionlab/basis 1 public declarations
+interface fluxionlab/basis/app 64 public declarations
+interface fluxionlab/basis/button_native 9 public declarations
+compiled fluxionlab/basis/app native local imports []
+compiled fluxionlab/basis/button_native native local imports ['fluxionlab/basis/app']
+compiled fluxionlab/basis native local imports []
+rejected fluxionlab/basis/button_native js exit 255
+compiled fluxionlab/basis js local imports []
+compiled fluxionlab/basis/app js local imports []
+rejected fluxionlab/basis/button_native wasm-gc exit 255
+compiled fluxionlab/basis wasm-gc local imports []
+compiled fluxionlab/basis/app wasm-gc local imports []
+Package targets passed=9 failed=0 unknown=0
+Mon Dec 14 04:57:59 CST 2026
+be75d50a080ed0599f6cddb51d0ddbbdf7ffb4dc
+Standalone failed docs/interactive-navigation/evidence/cycle-6/run.md:63 lab.fluxion.basis.SystemBackTest javac exit=1
+Standalone failed docs/interactive-navigation/run.md:96 lab.fluxion.basis.NavigationTest#overlayGeometry javac exit=1
+Standalone failed docs/interactive-navigation/run.md:96 lab.fluxion.basis.NavigationTest#overlayGeometry javac exit=1
+Standalone failed docs/interactive-navigation/evidence/cycle-6/run.md:63 lab.fluxion.basis.SystemBackTest javac exit=1
+Scheme mismatch: windowed expected windowed_roundtrip.c _applyEditors, got ['_apply']
+Mon Dec 14 04:58:28 CST 2026
+Mon Dec 14 04:58:37 CST 2026
+Mon Dec 14 05:01:23 CST 2026
+Mon Dec 14 05:01:26 CST 2026
+Mon Dec 14 05:18:01 CST 2026
+moon {'A1': 12, 'A2': 19, 'A3': 8, 'A4': 11, 'A5': 17, 'A6': 75} x 3
+moon {'N1': 43, 'N2': 36, 'N3': 60, 'N4': 156} x 3
+moonrun '--test-args=mixed_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+Mon Dec 14 05:18:19 CST 2026
+Ordinary install routes 14 [(PosixPath('docs/adaptive-content/run.md'), 'article', 'android'), (PosixPath('docs/adaptive-content/run.md'), 'article', 'ios'), (PosixPath('docs/embedded-canvas/run.md'), 'canvas', 'android'), (PosixPath('docs/embedded-canvas/run.md'), 'canvas', 'ios'), (PosixPath('docs/interactive-navigation/run.md'), 'article', 'android'), (PosixPath('docs/interactive-navigation/run.md'), 'article', 'ios'), (PosixPath('docs/keyed-editor/run.md'), 'editor', 'android'), (PosixPath('docs/keyed-editor/run.md'), 'editor', 'ios'), (PosixPath('docs/native-button-app/run.md'), 'counter', 'android'), (PosixPath('docs/native-button-app/run.md'), 'counter', 'ios'), (PosixPath('docs/native-button-app/run.md'), 'pairs', 'android'), (PosixPath('docs/native-button-app/run.md'), 'pairs', 'ios'), (PosixPath('docs/windowed-list/run.md'), 'windowed', 'android'), (PosixPath('docs/windowed-list/run.md'), 'windowed', 'ios')]
+Compiling article articleTest lab.fluxion.basis.NavigationTest#overlayGeometry CanvasJourney.java EditorJourney.java Journey.java NavigationJourney.java PasskeyJourney.java
+Discovered articleTest 4 lab.fluxion.basis.NavigationTest#overlayGeometry
+Compiling article articleTest lab.fluxion.basis.SystemBackTest CanvasJourney.java EditorJourney.java Journey.java NavigationJourney.java PasskeyJourney.java
+Discovered articleTest 4 lab.fluxion.basis.SystemBackTest#ordinaryBack
+Compiling counter androidTest all CanvasJourney.java EditorJourney.java Journey.java NavigationJourney.java PasskeyJourney.java
+Discovered androidTest 6 lab.fluxion.basis.CounterTest#nativeButton lab.fluxion.basis.CounterTest#rejectAndRetire lab.fluxion.basis.CounterTest#recreate lab.fluxion.basis.CounterTest#scheduledRecovery lab.fluxion.basis.CounterTest#captionRecovery lab.fluxion.basis.CounterTest#replayRecovery
+Compiling article articleTest all CanvasJourney.java EditorJourney.java Journey.java NavigationJourney.java PasskeyJourney.java
+Discovered articleTest 4 lab.fluxion.basis.ArticleTest#article lab.fluxion.basis.NavigationTest#overlayGeometry lab.fluxion.basis.NavigationTest#navigation lab.fluxion.basis.SystemBackTest#ordinaryBack
+Compiling canvas canvasTest all CanvasJourney.java EditorJourney.java Journey.java NavigationJourney.java PasskeyJourney.java
+Discovered canvasTest 6 lab.fluxion.basis.ChartTest#gestures lab.fluxion.basis.ChartTest#sharedParagraph lab.fluxion.basis.ChartTest#journey lab.fluxion.basis.ChartTest#interaction lab.fluxion.basis.ChartTest#surfaceLoss lab.fluxion.basis.ChartTest#board
+Compiling editor editorTest all CanvasJourney.java EditorJourney.java Journey.java NavigationJourney.java PasskeyJourney.java
+Discovered editorTest 27 lab.fluxion.basis.EditorTest#oneTimeCode lab.fluxion.basis.EditorTest#replay lab.fluxion.basis.EditorTest#registration lab.fluxion.basis.EditorTest#handover lab.fluxion.basis.EditorTest#inputLimitAndSelection lab.fluxion.basis.EditorTest#pendingAndInFlight lab.fluxion.basis.EditorTest#composingConnectionSurvivesReorder lab.fluxion.basis.PasskeyTest#login lab.fluxion.basis.WindowTest#adaptiveWindow lab.fluxion.basis.WindowTest#articleTitle lab.fluxion.basis.WindowTest#articleStagedRelease lab.fluxion.basis.WindowTest#articleCoalescedClear lab.fluxion.basis.WindowTest#articleSourceRecovery lab.fluxion.basis.WindowTest#articleFocus lab.fluxion.basis.WindowTest#articleRejectedRemoval lab.fluxion.basis.WindowTest#articleRaces lab.fluxion.basis.WindowTest#articlePictures lab.fluxion.basis.WindowTest#articleDraws lab.fluxion.basis.WindowTest#systemFontScale lab.fluxion.basis.WindowTest#documentToolbar lab.fluxion.basis.WindowTest#windows lab.fluxion.basis.WindowTest#publication lab.fluxion.basis.WindowTest#pixelEdges lab.fluxion.basis.WindowTest#newerScrollBeforeTraversal lab.fluxion.basis.WindowTest#minimumSizeAcrossDensityChanges lab.fluxion.basis.WindowTest#physicalDensity lab.fluxion.basis.WindowTest#coast
+Standalone device paths=2
+Link targets Counter({'local': 131, 'https': 19, 'heading': 16}) code blocks Counter({'bash': 29, 'json': 3, 'objc': 2, 'java': 2, 'mbt check': 1, 'xml': 1})
+All nodes Counter({'text': 1185, 'code': 388, 'table_cell': 224, 'paragraph': 206, 'link': 166, 'heading': 77, 'item': 68, 'table_row': 67, 'code_block': 38, 'strong': 25, 'list': 19, 'table': 18, 'table_header': 18, 'document': 10})
+Guide structure passed=10 failed=0 unknown=0
+https://developer.android.com/ndk/guides/jni-tips#unsupported-featuresbackwards-compatibility 0 JNI tips  |  Android NDK  |  Android Developers True
+https://developer.android.com/reference/android/view/View#setAutofillId(android.view.autofill.AutofillId) 0 View  |  API reference  |  Android Developers True
+https://developer.android.com/reference/androidx/autofill/HintConstants#AUTOFILL_HINT_SMS_OTP 0 HintConstants  |  API reference  |  Android Developers True
+https://docs.moonbitlang.com/en/latest/language/ffi.html#backend-specific-exports 0 Foreign Function Interface (FFI) — MoonBit nightly documentation True
+https://docs.moonbitlang.com/en/latest/language/ffi.html#lifetime-management-of-moonbit-object 0 Foreign Function Interface (FFI) — MoonBit nightly documentation True
+外链按 ../cycle-1/external.tsv 逐一比对标题和用途。上述五处 HTML 锚点另用 curl 检查 id/name。GitHub 行片段用 CI 校验的 View-api35.source 复查首行。
+    public void setAutofillId(@Nullable AutofillId id) {
+moon test --target native ./src -v
+[fluxionlab/basis] test README.mbt.md:21 ("readme: workspace baseline") ok
+[fluxionlab/basis] test README.mbt.md:34 ("readme: press and close three business roots") ok
+Total tests: 9, passed: 9, failed: 0.
+moon test --target js ./src -v
+[fluxionlab/basis] test README.mbt.md:21 ("readme: workspace baseline") ok
+[fluxionlab/basis] test README.mbt.md:34 ("readme: press and close three business roots") ok
+Total tests: 9, passed: 9, failed: 0.
+moon test --target wasm-gc ./src -v
+[fluxionlab/basis] test README.mbt.md:21 ("readme: workspace baseline") ok
+[fluxionlab/basis] test README.mbt.md:34 ("readme: press and close three business roots") ok
+Total tests: 9, passed: 9, failed: 0.
+bash scripts/test-ios.sh --install editor
+editor ordinary archive: moonbit_init=1 fixture=0 symbols=18
+lab.fluxion.basis: 22275
+Scheme Basis editor iphoneos _applyEditors image=False
+Scheme Basis editor iphonesimulator _applyEditors image=False
+Scheme launch editor lab.fluxion.basis: 22458
+bash scripts/test-ios.sh --install article
+article ordinary archive: moonbit_init=1 fixture=0 symbols=18
+lab.fluxion.basis: 22834
+Scheme Basis article iphoneos _applyEditors image=True
+Scheme Basis article iphonesimulator _applyEditors image=True
+Scheme launch article lab.fluxion.basis: 22917
+bash scripts/test-ios.sh --install windowed
+windowed ordinary archive: moonbit_init=1 fixture=0 symbols=18
+lab.fluxion.basis: 23320
+Scheme Basis windowed iphoneos _applyEditors image=False
+Scheme Basis windowed iphonesimulator _applyEditors image=False
+Scheme launch windowed lab.fluxion.basis: 23373
+bash scripts/test-ios.sh --install counter
+counter ordinary archive: moonbit_init=1 fixture=0 symbols=18
+lab.fluxion.basis: 23716
+Scheme Basis counter iphoneos _apply image=False
+Scheme Basis counter iphonesimulator _apply image=False
+Scheme launch counter lab.fluxion.basis: 23771
+bash scripts/test-ios.sh --install pairs
+pairs ordinary archive: moonbit_init=1 fixture=0 symbols=18
+lab.fluxion.basis: 24147
+Scheme Basis pairs iphoneos _apply image=False
+Scheme Basis pairs iphonesimulator _apply image=False
+Scheme launch pairs lab.fluxion.basis: 24198
+bash scripts/test-ios.sh --install canvas
+canvas ordinary archive: moonbit_init=1 fixture=0 symbols=18
+lab.fluxion.basis: 24552
+Scheme Basis canvas iphoneos _applyCanvas image=False
+Scheme Basis canvas iphonesimulator _applyCanvas image=False
+Scheme launch canvas lab.fluxion.basis: 24610
+exit=0
+Ordinary editor rows=3 edited=66 version=1 clean=1
+Objective-C samples compiled against Counter.h and simulator SDK
+Java samples compiled with Android host and API 35
+by_fives: 20,20,25,35 builds=1 commits=3 measured=3 retired=3 clean=1
+BASIS_IOS=required bash scripts/ci.sh 05:01:26–05:18:01 exit=0
+MoonBit discovery passed=121 failed=0 unknown=0
+MoonBit discovery passed=121 failed=0 unknown=0
+MoonBit discovery passed=121 failed=0 unknown=0
+editor replay archive: moonbit_init=1 fixture=1 symbols=19
+ABI exports=11 callbacks=7 failed=0 unknown=0
+Passed XCTest passed 31 of 31
+Passkey paths=25 passed=86 failed=0 unknown=0
+One-time code ios F=9 exits=1 W=8 failed=0 unknown=0
+K1 A1 ios passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 ios passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 ios passed=8 failed=0 unknown=0 steps=0..6,close extra=10
+K2 A4 ios passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 ios passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 ios passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+article ordinary archive: moonbit_init=1 fixture=0 symbols=18
+ABI exports=10 callbacks=7 failed=0 unknown=0
+Passed XCTest passed 3 of 3
+K1/K2 N1 ios passed=28 failed=0 unknown=0 ms/record=2.288
+K1/K2 N2 ios passed=36 failed=0 unknown=0 ms/record=2.288
+K1/K2 N3 ios passed=60 failed=0 unknown=0 ms/record=2.288
+K1/K2 N4 ios passed=156 failed=0 unknown=0 ms/record=2.288
+windowed ordinary archive: moonbit_init=1 fixture=0 symbols=18
+ABI exports=10 callbacks=7 failed=0 unknown=0
+Standalone windowed rows=10000 first=1,9998,1 peak=4 edits=1 clean=1
+counter ordinary archive: moonbit_init=1 fixture=0 symbols=18
+ABI exports=10 callbacks=7 failed=0 unknown=0
+C11 root=1 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1
+Passed XCTest passed 9 of 9
+Platform recovery root=1 passed=39 failed=0 unknown=0
+Platform FR03 root=1 passed=4 failed=0 unknown=0
+pairs ordinary archive: moonbit_init=1 fixture=0 symbols=18
+ABI exports=10 callbacks=7 failed=0 unknown=0
+C11 root=2 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1
+Passed XCTest passed 9 of 9
+Platform recovery root=2 passed=39 failed=0 unknown=0
+Platform FR03 root=2 passed=4 failed=0 unknown=0
+canvas ordinary archive: moonbit_init=1 fixture=0 symbols=18
+ABI exports=10 callbacks=7 failed=0 unknown=0
+Passed XCTest passed 5 of 5
+CanvasE1 K1 ios frames=11 pixels=4055040 measures=0 layouts=3 failed=0 unknown=0
+CanvasE1 K2 ios callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE2 K1 ios frames=13 pixels=25067520 measures=0 layouts=2 passed=28 failed=0 unknown=0 ms/record=0.009814
+CanvasE3 K2 ios frames=32 callbacks=38 exits=6 pixels=22855680 passed=76 failed=0 unknown=0 ms/record=0.005443
+CanvasE4 K1 ios frames=22 pools=2 recovery=1 closeWithCapture=3 callbacks=13 pixels=28753920 passed=42 failed=0 unknown=0 ms/record=0.004840
+==> All basis CI gates passed.
+warnings=0 injected-rejections=336 delivery-rejections=21
+README ['native', 'js', 'wasm-gc'] ['readme: workspace baseline', 'readme: press and close three business roots'] suite totals ['121', '121', '121']
+moon {'A1': 12, 'A2': 19, 'A3': 8, 'A4': 11, 'A5': 17, 'A6': 75} x 3
+c11 {'A1': 12, 'A2': 19, 'A3': 8, 'A4': 11, 'A5': 17, 'A6': 75} x 1
+ios {'A1': 12, 'A2': 19, 'A3': 8, 'A4': 11, 'A5': 17, 'A6': 75} x 1
+moon {'N1': 43, 'N2': 36, 'N3': 60, 'N4': 156} x 3
+c11 {'N1': 43, 'N2': 36, 'N3': 60, 'N4': 156} x 1
+ios {'N1': 28, 'N2': 36, 'N3': 60, 'N4': 156} x 1
+counter ['0', '0', '1', '1', '1', '3'] recovery 39/39
+pairs ['10', '10', '12', '12', '12', '16'] recovery 39/39
+Coverage roots=6 XCTest=57 failed=0 unknown=0
+Rejected exit=1 Unknown root: invalid
+Rejected exit=1 Unknown root: invalid
+Rejected exit=1 Unknown root: invalid
+Rejected exit=1 Only editor supports the optional replay argument
+Rejected exit=1 Expected --install SAMPLE
+Rejected exit=1 Missing generated C: _build/missing.c
+Rejected exit=1 ordinary archive mismatch: missing=Counter(), extra=Counter({'basis_editor_fixture': 1})
+Rejected exit=1 unexpected replay fixture in ordinary archive
+Rejected exit=1 Missing README version or business example: ['readme: workspace baseline']
+Rejected exit=2 [fluxionlab/basis] test README.mbt.md:34 ("readme: press and close three business roots") failed: src/README.mbt.md:48:5-48:39@fluxionlab/basis FAILED: `Some("12") != Some("11")`
+Rejected exit=1 Guide mismatch: dead link README.mbt.md src/app/absent.mbti
+Rejected exit=1 Guide mismatch: bash scripts/test-ios.sh --install replay
+Rejected exit=1 Guide mismatch: bash scripts/test-ios.sh --install editor replay
+Rejected exit=1 Guide mismatch: misrouted iOS guide docs/adaptive-content/run.md bash scripts/test-ios.sh --install canvas
+Rejected exit=1 Guide mismatch: docs/native-button-app/run.md Gradle 8.8 vs 8.9
+Rejected exit=1 Report mismatch: docs/keyed-editor/run.md XCTest 8/8 vs {'editor': 31, 'article': 3, 'counter': 9, 'pairs': 9, 'canvas': 5}
+Rejected exit=1 Report mismatch: ordinary install pairs
+Rejected exit=1 Report mismatch: scheme rebuild windowed
+Rejected exit=1 Guide mismatch: missing test inputs before docs/interactive-navigation/run.md:96 lab.fluxion.basis.NavigationTest#overlayGeometry
+Rejected exit=1 Guide mismatch: test reference docs/interactive-navigation/run.md:96 ['NavigationTest#overlayGeometry'] vs lab.fluxion.basis.NavigationTest#navigation
+Rejected exit=1 ValueError: unknown Android filter lab.fluxion.basis.EditorTest#oneTimeCode in articleTest
+Coverage roots=6 XCTest=57 failed=0 unknown=0
+mixed cases=405 clipped=0 refusals=351
+mixed cases=405 clipped=0 refusals=351
+mixed cases=405 clipped=0 refusals=351
+exit=0
+git diff --exit-code、git status --porcelain 与三依赖的 git status --porcelain 均无输出。
+另在干净副本删除 docs/interactive-navigation/run.md 的第二条 prepare-journeys.sh，保留第一条。在带 --compile 的指南检查中独立复现第二条路径缺输入，退出 1。
+Discovered articleTest 4 lab.fluxion.basis.NavigationTest#overlayGeometry
+28 errors
+Standalone failed docs/interactive-navigation/run.md:112 lab.fluxion.basis.SystemBackTest javac exit=1
+Guide mismatch: standalone compilation failed ['docs/interactive-navigation/run.md:112']

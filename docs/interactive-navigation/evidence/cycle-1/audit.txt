@@ -1,0 +1,28 @@
+native K1/K2 N1 passed=28 failed=0 unknown=0 ms/record [23.336, 23.52, 23.418, 22.934, 23.376] median 23.376
+native wrong shift => N1 passed=0 failed=1 unknown=0 wrong presentation N1 frame cap=0 step=6 op=17 calls=1 mask=128 flags=1 page=1,1,50,194,4 feedback=0 offset=0, expected N1 frame cap=0
+native early disposal => N1 passed=0 failed=1 unknown=0 wrong lifecycle or work N1 frame cap=0 step=4 op=6 calls=1 mask=160 flags=1 page=1,0,0,0,4 feedback=0 offset=0 row=1,1,15,1,6,1,0,0,0,
+native repeated exit => N1 passed=0 failed=0 unknown=1 missing or extra navigation record 29
+native missing exit => N1 passed=0 failed=0 unknown=1 missing or extra navigation record 27
+native unexpected feedback => N1 passed=0 failed=1 unknown=0 wrong presentation N1 frame cap=1 step=11 op=19 calls=1 mask=128 flags=1 page=0,0,0,0,0 feedback=0 offset=0, expected N1 frame cap=1 s
+native wrong list identity => N1 passed=0 failed=1 unknown=0 wrong lifecycle or work N1 frame cap=0 step=1 op=4 calls=1 mask=32 flags=3 page=0,0,0,0,0 feedback=0 offset=0 row=1,1,15,1,6,1,0,0,0,-
+js K1/K2 N1 passed=28 failed=0 unknown=0 ms/record [24.057, 23.215, 23.297, 23.517, 23.521] median 23.517
+js wrong shift => N1 passed=0 failed=1 unknown=0 wrong presentation N1 frame cap=0 step=6 op=17 calls=1 mask=128 flags=1 page=1,1,50,194,4 feedback=0 offset=0, expected N1 frame cap=0
+js early disposal => N1 passed=0 failed=1 unknown=0 wrong lifecycle or work N1 frame cap=0 step=4 op=6 calls=1 mask=160 flags=1 page=1,0,0,0,4 feedback=0 offset=0 row=1,1,15,1,6,1,0,0,0,
+js repeated exit => N1 passed=0 failed=0 unknown=1 missing or extra navigation record 29
+js missing exit => N1 passed=0 failed=0 unknown=1 missing or extra navigation record 27
+js unexpected feedback => N1 passed=0 failed=1 unknown=0 wrong presentation N1 frame cap=1 step=11 op=19 calls=1 mask=128 flags=1 page=0,0,0,0,0 feedback=0 offset=0, expected N1 frame cap=1 s
+js wrong list identity => N1 passed=0 failed=1 unknown=0 wrong lifecycle or work N1 frame cap=0 step=1 op=4 calls=1 mask=32 flags=3 page=0,0,0,0,0 feedback=0 offset=0 row=1,1,15,1,6,1,0,0,0,-
+wasm-gc K1/K2 N1 passed=28 failed=0 unknown=0 ms/record [23.512, 23.632, 23.305, 23.18, 23.463] median 23.463
+wasm-gc wrong shift => N1 passed=0 failed=1 unknown=0 wrong presentation N1 frame cap=0 step=6 op=17 calls=1 mask=128 flags=1 page=1,1,50,194,4 feedback=0 offset=0, expected N1 frame cap=0
+wasm-gc early disposal => N1 passed=0 failed=1 unknown=0 wrong lifecycle or work N1 frame cap=0 step=4 op=6 calls=1 mask=160 flags=1 page=1,0,0,0,4 feedback=0 offset=0 row=1,1,15,1,6,1,0,0,0,
+wasm-gc repeated exit => N1 passed=0 failed=0 unknown=1 missing or extra navigation record 29
+wasm-gc missing exit => N1 passed=0 failed=0 unknown=1 missing or extra navigation record 27
+wasm-gc unexpected feedback => N1 passed=0 failed=1 unknown=0 wrong presentation N1 frame cap=1 step=11 op=19 calls=1 mask=128 flags=1 page=0,0,0,0,0 feedback=0 offset=0, expected N1 frame cap=1 s
+wasm-gc wrong list identity => N1 passed=0 failed=1 unknown=0 wrong lifecycle or work N1 frame cap=0 step=1 op=4 calls=1 mask=32 flags=3 page=0,0,0,0,0 feedback=0 offset=0 row=1,1,15,1,6,1,0,0,0,-
+article K1/K2 N1 passed=28 failed=0 unknown=0 ms/record [23.287, 23.534, 23.38, 23.264, 23.299] median 23.299
+article wrong shift => N1 passed=0 failed=1 unknown=0 wrong presentation N1 frame cap=0 step=6 op=17 calls=1 mask=128 flags=1 page=1,1,50,194,4 feedback=0 offset=0, expected N1 frame cap=0
+article early disposal => N1 passed=0 failed=1 unknown=0 wrong lifecycle or work N1 frame cap=0 step=4 op=6 calls=1 mask=160 flags=1 page=1,0,0,0,4 feedback=0 offset=0 row=1,1,15,1,6,1,0,0,0,
+article repeated exit => N1 passed=0 failed=0 unknown=1 missing or extra navigation record 29
+article missing exit => N1 passed=0 failed=0 unknown=1 missing or extra navigation record 27
+article unexpected feedback => N1 passed=0 failed=1 unknown=0 wrong presentation N1 frame cap=1 step=11 op=19 calls=1 mask=128 flags=1 page=0,0,0,0,0 feedback=0 offset=0, expected N1 frame cap=1 s
+article wrong list identity => N1 passed=0 failed=1 unknown=0 wrong lifecycle or work N1 frame cap=0 step=1 op=4 calls=1 mask=32 flags=3 page=0,0,0,0,0 feedback=0 offset=0 row=1,1,15,1,6,1,0,0,0,-

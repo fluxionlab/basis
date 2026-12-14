@@ -1,0 +1,31 @@
+3da9b0b initial code, before the independent combined width + density replacement case
+bash scripts/ci.sh
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+Total tests: 116, passed: 116, failed: 0.
+MoonBit discovery passed=116 failed=0 unknown=0
+CanvasE4 K1 moon frames=5 pools=2 pixels=327680 passed=12 failed=0 unknown=0 ms/record=0.027410
+==> [5/7] Running isomorphic test suite on js backend...
+Total tests: 116, passed: 116, failed: 0.
+MoonBit discovery passed=116 failed=0 unknown=0
+CanvasE4 K1 moon frames=5 pools=2 pixels=327680 passed=12 failed=0 unknown=0 ms/record=0.027309
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+Total tests: 116, passed: 116, failed: 0.
+MoonBit discovery passed=116 failed=0 unknown=0
+CanvasE4 K1 moon frames=5 pools=2 pixels=327680 passed=12 failed=0 unknown=0 ms/record=0.029809
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+XCTest discovered [('EditorTests/testAdaptiveWindow', 'Passed'), ('EditorTests/testArticleCoalescedClear', 'Passed'), ('EditorTests/testArticleDraws', 'Passed'), ('EditorTests/testArticleFocus', 'Passed'), ('EditorTests/testArticlePictures', 'Passed'), ('EditorTests/testArticleRaces', 'Passed'), ('EditorTests/testArticleRejectedRemoval', 'Passed'), ('EditorTests/testArticleSourceRecovery', 'Passed'), ('EditorTests/testArticleStagedRelease', 'Passed'), ('EditorTests/testArticleTitle', 'Passed'), ('EditorTests/testDocumentAppearanceAndActivation', 'Passed'), ('EditorTests/testDocumentToolbar', 'Passed'), ('EditorTests/testEditWhileMoveIsUnconfirmed', 'Passed'), ('EditorTests/testHandover', 'Passed'), ('EditorTests/testHandoverBeforeWindow', 'Passed'), ('EditorTests/testHandoverInteriorSelection', 'Passed'), ('EditorTests/testInputLimit', 'Passed'), ('EditorTests/testPendingAndInFlight', 'Passed'), ('EditorTests/testPixelEdges', 'Passed'), ('EditorTests/testPublication', 'Passed'), ('EditorTests/testRegistration', 'Passed'), ('EditorTests/testRelease', 'Passed'), ('EditorTests/testReplacementBeforeResign', 'Passed'), ('EditorTests/testReplay', 'Passed'), ('EditorTests/testSystemFontScale', 'Passed'), ('EditorTests/testWindow', 'Passed'), ('EditorTests/testWindowBounds', 'Passed'), ('EditorTests/testWindowSafeArea', 'Passed'), ('WindowGestureTests/testInertialScroll', 'Passed')]
+XCTest discovered [('ArticleTests/testArticle', 'Passed'), ('NavigationTests/testNavigation', 'Passed'), ('WindowGestureTests/testArticleEdge', 'Passed')]
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+CanvasE4 K1 c11 frames=5 pools=2 pixels=327680 passed=12 failed=0 unknown=0 ms/record=0.005257
+XCTest discovered [('ChartTests/testBoardJourney', 'Passed'), ('ChartTests/testChartJourney', 'Passed'), ('ChartTests/testInteraction', 'Passed'), ('ChartTests/testSharedParagraph', 'Passed'), ('WindowGestureTests/testChartGestures', 'Passed')]
+CanvasE4 K1 ios frames=5 pools=2 pixels=2949120 passed=8 failed=0 unknown=0 ms/record=0.010865
+==> Verifying failure propagation in an isolated fixture...
+==> All basis CI gates passed.
+rejected=322
+warnings=0
+exit=0

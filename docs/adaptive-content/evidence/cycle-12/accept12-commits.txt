@@ -1,0 +1,10 @@
+native: A1-A6 rejected [11, 18, 7, 10, 16, 65] frames with two submissions, 127 total
+Restored: all six groups pass
+js: A1-A6 rejected [11, 18, 7, 10, 16, 65] frames with two submissions, 127 total
+Restored: all six groups pass
+wasm-gc: A1-A6 rejected [11, 18, 7, 10, 16, 65] frames with two submissions, 127 total
+Restored: all six groups pass
+roundtrip: A1-A6 rejected [11, 18, 7, 10, 16, 65] frames with two submissions, 127 total
+Restored: all six groups pass
+ios: A1-A6 rejected [11, 18, 7, 10, 16, 65] frames with two submissions, 127 total
+Restored: all six groups pass

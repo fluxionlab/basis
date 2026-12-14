@@ -1,0 +1,17 @@
+///|
+test "A6 recaptured key after refused eviction" {
+  let h = race_memory()
+  let app = h.app
+  assert_true(app.editor_viewport(390, 844, 2, 0, 47, 0, 34, 0) && h.tick())
+  let tag = h.editor_at(0).unwrap().tag
+  let finish = h.request_picture(tag, 5).unwrap()
+  assert_true(h.tick() && h.edit(Scroll(861)))
+  assert_false(app.flush(h, bytes => h.apply(bytes, accept=() => false)))
+  assert_true(h.edit(Scroll(0)) && h.tick())
+  let latest = h.editor_at(0).unwrap().tag
+  let delivered = finish(h, 80, 64)
+  println("tag=\{tag} current=\{latest} pending=\{app.stat(46)} delivered=\{delivered}")
+  assert_eq(delivered, tag == latest)
+  assert_eq(app.stat(46), 0)
+  assert_true(h.close() && h.is_drained())
+}

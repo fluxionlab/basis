@@ -1,0 +1,63 @@
+macOS malloc zone sample. Only system malloc zones, not all allocator-private heaps.
+--- platforms/shared/roundtrip.c	2026-12-12 16:09:15
++++ _build/s2/malloc.c	2026-12-12 16:10:25
+@@ -1,3 +1,4 @@
++#include <malloc/malloc.h>
+ #include "basis.h"
+ #include "journey.h"
+ #include <assert.h>
+@@ -235,7 +236,16 @@
+     for (size_t i = 0; i < ROWS(view_faults); i++) bad_frame(view_faults[i], BASIS_PRESS, 0);
+     for (size_t i = 0; i < ROWS(ink_faults); i++) bad_frame(ink_faults[i], BASIS_TINT, 0);
+     for (size_t i = 0; i < ROWS(mixed_faults); i++) bad_frame(mixed_faults[i], BASIS_PRESS, 1);
+-    for (int i = 0; i < 1000; ++i) lifetime();
+-    printf("C11 root=%d rejected_events=%zu rejected_frames=%zu lifecycle=1000 clean=1\n",
++    puts("macOS malloc zones after repeated caption, cancellation and pending press teardown");
++    for (int i = 1; i <= 10000; ++i) {
++        lifetime();
++        if (i % 2500 == 0) {
++            malloc_statistics_t stats = {0};
++            malloc_zone_statistics(NULL, &stats);
++            printf("root=%d cycles=%d blocks=%u bytes=%zu\n", BASIS_ROOT, i,
++                   stats.blocks_in_use, stats.size_in_use);
++        }
++    }
++    printf("C11 root=%d rejected_events=%zu rejected_frames=%zu lifecycle=10000 clean=1\n",
+            BASIS_ROOT, ROWS(event_faults)+1, ROWS(view_faults)+ROWS(ink_faults)+ROWS(mixed_faults));
+ }
++zsh:6> name=counter
++zsh:7> root=1
++zsh:8> [ counter '=' pairs ']'
++zsh:9> clang '-std=c11' -Wall -Wextra -Werror -Wswitch-enum '-DBASIS_ROOT=1' -I/Users/draco/.moon/include -Isrc/button_native -Iplatforms/shared -I_build/hosts platforms/shared/basis.c _build/s2/malloc.c _build/hosts/counter/button_native.a -lm -o _build/s2/heap-counter
++zsh:10> _build/s2/heap-counter
+root=1 step=0 value=0 measured=1 retired=0 stats: 1 0 1 1 1 0 4 3 3 176 1 7 2 3 3 0 0
+root=1 step=1 value=0 measured=1 retired=0 stats: 1 0 1 1 1 0 4 3 3 176 1 7 2 3 3 0 0
+root=1 step=2 value=1 measured=2 retired=1 stats: 1 1 2 1 2 1 7 4 4 256 2 7 2 3 3 0 0
+root=1 step=3 value=1 measured=2 retired=1 stats: 1 1 2 1 2 1 7 4 4 256 2 7 2 3 3 0 0
+root=1 step=4 value=1 measured=2 retired=1 stats: 1 2 2 2 2 1 7 4 5 336 3 7 2 3 3 0 0
+root=1 step=5 value=3 measured=3 retired=2 stats: 1 4 3 2 3 2 10 5 6 416 4 7 2 3 3 0 0
+macOS malloc zones after repeated caption, cancellation and pending press teardown
+root=1 cycles=2500 blocks=182 bytes=13824
+root=1 cycles=5000 blocks=182 bytes=13824
+root=1 cycles=7500 blocks=182 bytes=13824
+root=1 cycles=10000 blocks=182 bytes=13824
+C11 root=1 rejected_events=14 rejected_frames=35 lifecycle=10000 clean=1
++zsh:6> name=pairs
++zsh:7> root=1
++zsh:8> [ pairs '=' pairs ']'
++zsh:8> root=2
++zsh:9> clang '-std=c11' -Wall -Wextra -Werror -Wswitch-enum '-DBASIS_ROOT=2' -I/Users/draco/.moon/include -Isrc/button_native -Iplatforms/shared -I_build/hosts platforms/shared/basis.c _build/s2/malloc.c _build/hosts/pairs/button_native.a -lm -o _build/s2/heap-pairs
++zsh:10> _build/s2/heap-pairs
+root=2 step=0 value=10 measured=1 retired=0 stats: 1 0 1 1 1 0 4 3 3 176 1 7 2 3 3 0 0
+root=2 step=1 value=10 measured=1 retired=0 stats: 1 0 1 1 1 0 4 3 3 176 1 7 2 3 3 0 0
+root=2 step=2 value=12 measured=2 retired=1 stats: 1 1 2 1 2 1 7 3 4 256 2 7 2 3 3 0 0
+root=2 step=3 value=12 measured=2 retired=1 stats: 1 1 2 1 2 1 7 3 4 256 2 7 2 3 3 0 0
+root=2 step=4 value=12 measured=2 retired=1 stats: 1 2 2 2 2 1 7 3 5 336 3 7 2 3 3 0 0
+root=2 step=5 value=16 measured=3 retired=2 stats: 1 4 3 2 3 2 10 3 6 416 4 7 2 3 3 0 0
+macOS malloc zones after repeated caption, cancellation and pending press teardown
+root=2 cycles=2500 blocks=182 bytes=13824
+root=2 cycles=5000 blocks=182 bytes=13824
+root=2 cycles=7500 blocks=182 bytes=13824
+root=2 cycles=10000 blocks=182 bytes=13824
+C11 root=2 rejected_events=14 rejected_frames=35 lifecycle=10000 clean=1
++zsh:12> set +x

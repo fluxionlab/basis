@@ -1,0 +1,13 @@
+Sun Dec 13 20:40:05 CST 2026
+85e4b62604d2f09043977d7803025387f6aeeaf3
+Total tests: 112, passed: 112, failed: 0.
+Total tests: 112, passed: 112, failed: 0.
+Total tests: 112, passed: 112, failed: 0.
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Passed XCTest passed 29 of 29
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Failing tests:
+	-[WindowGestureTests testArticleEdge]
+** TEST FAILED **
+gates exit=65
+Sun Dec 13 20:42:45 CST 2026

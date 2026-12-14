@@ -1,0 +1,22 @@
+JUnit version 4.13.2
+....
+Time: 0.003
+
+OK (4 tests)
+
+JNI: 21 Java methods, 7 callbacks
+desktop JNI root=1 row=0 text=0 [1, 0, 1, 1, 1, 0, 4, 3, 3, 176, 1, 7, 2, 3, 3, 0, 0]
+desktop JNI root=1 row=1 text=0 [1, 0, 1, 1, 1, 0, 4, 3, 3, 176, 1, 7, 2, 3, 3, 0, 0]
+desktop JNI root=1 row=2 text=1 [1, 1, 2, 1, 2, 1, 7, 3, 4, 256, 2, 7, 2, 3, 3, 0, 0]
+desktop JNI root=1 row=3 text=1 [1, 1, 2, 1, 2, 1, 7, 3, 4, 256, 2, 7, 2, 3, 3, 0, 0]
+desktop JNI root=1 row=4 text=1 [1, 2, 2, 2, 2, 1, 7, 3, 5, 336, 3, 7, 2, 3, 3, 0, 0]
+desktop JNI root=1 row=5 text=3 [1, 4, 3, 2, 3, 2, 10, 3, 6, 416, 4, 7, 2, 3, 3, 0, 0]
+desktop JNI closed root=1 sessions=0 pool=0
+JNI: 21 Java methods, 7 callbacks
+desktop JNI root=2 row=0 text=10 [1, 0, 1, 1, 1, 0, 4, 3, 3, 176, 1, 7, 2, 3, 3, 0, 0]
+desktop JNI root=2 row=1 text=10 [1, 0, 1, 1, 1, 0, 4, 3, 3, 176, 1, 7, 2, 3, 3, 0, 0]
+desktop JNI root=2 row=2 text=12 [1, 1, 2, 1, 2, 1, 7, 3, 4, 256, 2, 7, 2, 3, 3, 0, 0]
+desktop JNI root=2 row=3 text=12 [1, 1, 2, 1, 2, 1, 7, 3, 4, 256, 2, 7, 2, 3, 3, 0, 0]
+desktop JNI root=2 row=4 text=12 [1, 2, 2, 2, 2, 1, 7, 3, 5, 336, 3, 7, 2, 3, 3, 0, 0]
+desktop JNI root=2 row=5 text=16 [1, 4, 3, 2, 3, 2, 10, 3, 6, 416, 4, 7, 2, 3, 3, 0, 0]
+desktop JNI closed root=2 sessions=0 pool=0

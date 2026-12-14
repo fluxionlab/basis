@@ -1,0 +1,29 @@
+native exit=2
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe structure_wbtest.mbt:0-7/replay_wbtest.mbt:0-8/recovery_wbtest.mbt:0-3/editor_wbtest.mbt:0-2/editor_batch_wbtest.mbt:0-3/caption_wbtest.mbt:0-2/attachment_wbtest.mbt:0-2/accept_variants_wbtest.mbt:0-3
+refresh=0 latest=你 actual=ni business=ni version=3 controls_written=1
+refresh=1 latest=你 actual=ni business=ni version=3 controls_written=1
+refresh=2 latest=你 actual=ni business=ni version=3 controls_written=1
+[fluxionlab/basis] test app/accept_variants_wbtest.mbt:2 ("same text refresh queued before a newer native commit") failed: src/app/accept_variants_wbtest.mbt:37:3-37:26@fluxionlab/basis FAILED: `3 != 0`
+[fluxionlab/basis] test app/accept_variants_wbtest.mbt:41 ("mixed clear and restore preserves identity then duplicate recovery") ok
+[fluxionlab/basis] test app/accept_variants_wbtest.mbt:69 ("same text refresh on retained conditional editor") failed: src/app/accept_variants_wbtest.mbt:82:3-82:23@fluxionlab/basis FAILED: `"ni" != "你"`
+Total tests: 30, passed: 28, failed: 2.
+js exit=2
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js structure_wbtest.mbt:0-7/replay_wbtest.mbt:0-8/recovery_wbtest.mbt:0-3/editor_wbtest.mbt:0-2/editor_batch_wbtest.mbt:0-3/caption_wbtest.mbt:0-2/attachment_wbtest.mbt:0-2/accept_variants_wbtest.mbt:0-3
+refresh=0 latest=你 actual=ni business=ni version=3 controls_written=1
+refresh=1 latest=你 actual=ni business=ni version=3 controls_written=1
+refresh=2 latest=你 actual=ni business=ni version=3 controls_written=1
+[fluxionlab/basis] test app/accept_variants_wbtest.mbt:2 ("same text refresh queued before a newer native commit") failed: src/app/accept_variants_wbtest.mbt:37:3-37:26@fluxionlab/basis FAILED: `3 != 0`
+[fluxionlab/basis] test app/accept_variants_wbtest.mbt:41 ("mixed clear and restore preserves identity then duplicate recovery") ok
+[fluxionlab/basis] test app/accept_variants_wbtest.mbt:69 ("same text refresh on retained conditional editor") failed: src/app/accept_variants_wbtest.mbt:82:3-82:23@fluxionlab/basis FAILED: `"ni" != "你"`
+Total tests: 30, passed: 28, failed: 2.
+wasm-gc exit=2
+moonrun '--test-args=structure_wbtest.mbt:0-7/replay_wbtest.mbt:0-8/recovery_wbtest.mbt:0-3/editor_wbtest.mbt:0-2/editor_batch_wbtest.mbt:0-3/caption_wbtest.mbt:0-2/attachment_wbtest.mbt:0-2/accept_variants_wbtest.mbt:0-3' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+refresh=0 latest=你 actual=ni business=ni version=3 controls_written=1
+refresh=1 latest=你 actual=ni business=ni version=3 controls_written=1
+refresh=2 latest=你 actual=ni business=ni version=3 controls_written=1
+[fluxionlab/basis] test app/accept_variants_wbtest.mbt:2 ("same text refresh queued before a newer native commit") failed: src/app/accept_variants_wbtest.mbt:37:3-37:26@fluxionlab/basis FAILED: `3 != 0`
+[fluxionlab/basis] test app/accept_variants_wbtest.mbt:41 ("mixed clear and restore preserves identity then duplicate recovery") ok
+[fluxionlab/basis] test app/accept_variants_wbtest.mbt:69 ("same text refresh on retained conditional editor") failed: src/app/accept_variants_wbtest.mbt:82:3-82:23@fluxionlab/basis FAILED: `"ni" != "你"`
+Total tests: 30, passed: 28, failed: 2.
+E2 action 6 -> E1 action 4 -> tick: latest=4f60 actual=006e version=3 units=2 writes=1
+C11 exit=1

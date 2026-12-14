@@ -1,0 +1,5 @@
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe adaptive_wbtest.mbt:9-10
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:676 ("A4 candidate, adoption and late draws across pools") failed: src/app/adaptive_wbtest.mbt:738:9-738:40@fluxionlab/basis FAILED: `0 != 2`
+diff:
+-0 +2
+Total tests: 1, passed: 0, failed: 1.

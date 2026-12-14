@@ -1,0 +1,12 @@
+Test Case '-[CounterTests testRecoveryInput]' started.
+2026-12-12 18:26:41.251269+0800 Basis[87716:69532123] EXTRA U+0041 retried=1 repeated=1 inputs=3 commits=2 scheduled=0 shown=A width=23.2
+2026-12-12 18:26:41.252521+0800 Basis[87716:69532123] EXTRA U+200b retried=1 repeated=1 inputs=3 commits=2 scheduled=0 shown=​ width=0.0
+2026-12-12 18:26:41.253254+0800 Basis[87716:69532123] EXTRA U+200d retried=1 repeated=1 inputs=3 commits=2 scheduled=0 shown=‍ width=0.0
+2026-12-12 18:26:41.253827+0800 Basis[87716:69532123] EXTRA U+000a retried=1 repeated=1 inputs=3 commits=2 scheduled=0 shown=
+Test Case '-[CounterTests testRecoveryInput]' passed (0.029 seconds).
+Test Case '-[CounterTests testRepeatedReattachment]' started.
+Test Case '-[CounterTests testRepeatedReattachment]' passed (0.002 seconds).
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.031 (0.032) seconds
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.031 (0.032) seconds
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.031 (0.033) seconds
+** TEST SUCCEEDED **

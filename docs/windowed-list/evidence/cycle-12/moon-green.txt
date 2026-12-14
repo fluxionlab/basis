@@ -1,0 +1,6 @@
+target=native
+Total tests: 1, passed: 1, failed: 0.
+target=js
+Total tests: 1, passed: 1, failed: 0.
+target=wasm-gc
+Total tests: 1, passed: 1, failed: 0.

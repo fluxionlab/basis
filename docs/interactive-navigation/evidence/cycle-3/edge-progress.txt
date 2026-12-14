@@ -1,0 +1,19 @@
+Original S2 in isolated copy, drop the entire UIGestureRecognizerStateChanged body (case returns without issuing progress).
+bash scripts/test-ios.sh _build/hosts/button_native.c article (exit 0)
+Passed XCTest passed 3 of 3
+XCTest discovered [('ArticleTests/testArticle', 'Passed'), ('NavigationTests/testNavigation', 'Passed'), ('WindowGestureTests/testArticleEdge', 'Passed')]
+python3 scripts/check-navigation.py ios no-progress.txt (exit 0)
+N1 ios types events=19 commands=7 back=[16, 17, 18, 19] navigation=7
+K1/K2 N1 ios passed=28 failed=0 unknown=0 ms/record=22.245
+Rejected setup: setTranslation on an idle recognizer, no live touch
+N1 ios types events=19 commands=7 back=[16, 17, 18, 19] navigation=7
+N1 passed=0 failed=1 unknown=0 wrong presentation N1 frame cap=0 step=6 op=17 calls=0 mask=0 flags=1 page=1,1,0,0,4 feedback=0 offset=0, expected N1 frame cap=0 step=6 op=17 calls=1 mask=128 flags=1 page=1,1,50,195,4 feedback=0 offset=0
+exit 1
+Revised S2, same omission (case UIGestureRecognizerStateChanged: return YES;) in an isolated copy of 9dbb286
+bash scripts/test-ios.sh _build/hosts/button_native.c article (exit 65)
+      "failureText" : "((d.sheet.frame.origin.x) equal to (CGRectGetWidth(h.view.bounds) * n1[i][2] / 100.0)) failed: (\"0\") is not equal to (\"195\")",
+      "testIdentifierString" : "NavigationTests/testNavigation",
+9dbb286 unmodified article in the uniform gate (exit 0)
+XCTest discovered [('ArticleTests/testArticle', 'Passed'), ('NavigationTests/testNavigation', 'Passed'), ('WindowGestureTests/testArticleEdge', 'Passed')]
+N1 frame cap=0 step=6 op=17 calls=1 mask=128 flags=1 page=1,1,50,195,4 feedback=0 offset=0 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,6,18,1,1,0,24,20,43,2720,7,66,20,21,23,0,0,18,0,0,1,16,0,0,0,0,0,0,0,2,0,17,17,0,32,12,34,18,25,1,1,0,31,1,1,5,0,0,1,0,0,66,2,1,1,4,1 native=2,17,16,1,0,19
+K1/K2 N1 ios passed=28 failed=0 unknown=0 ms/record=22.186

@@ -1,0 +1,38 @@
+First CI rc=1, isolated failure-injection run
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Passed XCTest passed 13 of 13
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Passed XCTest passed 9 of 9
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Passed XCTest passed 9 of 9
+Unexpected result for broken C11 link (65)
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+
+2026-12-12 23:12:08.709 xcodebuild[1575:71376026] [MT] IDETestOperationsObserverDebug: 17.067 elapsed -- Testing started completed.
+2026-12-12 23:12:08.709 xcodebuild[1575:71376026] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-12 23:12:08.709 xcodebuild[1575:71376026] [MT] IDETestOperationsObserverDebug: 17.067 sec, +17.067 sec -- end
+Testing failed:
+	BasisUITests-Runner (1793) encountered an error (Test crashed with signal kill before establishing connection.)
+
+Failing tests:
+	-[EditorTests testRelease]
+
+** TEST FAILED **
+
+Testing started
+Concurrent W2 replacement rc=65
+2026-12-12 23:11:59.625 xcodebuild[1301:71374650] [MT] IDELaunchParametersSnapshot: debugger version lookup failed for path '<nil>': noURL
+2026-12-12 23:11:59.625 xcodebuild[1301:71374650] [MT] IDELaunchParametersSnapshot: no debugger version
+2026-12-12 23:12:11.121 xcodebuild[1301:71374650] [MT] IDETestOperationsObserverDebug: 26.465 elapsed -- Testing started completed.
+2026-12-12 23:12:11.121 xcodebuild[1301:71374650] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-12 23:12:11.121 xcodebuild[1301:71374650] [MT] IDETestOperationsObserverDebug: 26.465 sec, +26.465 sec -- end
+Failing tests:
+	-[WindowGestureTests testInertialScroll]
+
+** TEST FAILED **
+
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+        "deviceId" : "72082763-F9D0-4597-9569-6E702C6D3097",
+        "osVersion" : "27.2",
+      "failureText" : "Test crashed with signal kill.",
+      "testIdentifierString" : "WindowGestureTests/testInertialScroll",

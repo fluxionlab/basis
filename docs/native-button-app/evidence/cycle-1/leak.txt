@@ -1,0 +1,24 @@
+Skip scope.dispose in isolated copy, run bash scripts/test-native-hosts.sh
+--- ../../src/app/app.mbt	2026-12-12 15:50:37
++++ src/app/app.mbt	2026-12-12 15:53:09
+@@ -182,7 +182,7 @@
+ pub fn App::dispose(self : App, measure : &@layout.TextMeasurer) -> Bool {
+   self.stopped = true
+   self.queued = 0
+-  self.scope.dispose()
++  ignore(self.scope.is_alive())
+   ignore(self.tree.release_retired_shaped_texts(measure))
+   self.scheduler.flush()
+   self.rt.diagnostics().is_clean() &&
+Finished. moon: ran 50 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/s1-leak.P32FFd/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+0000000000001554 T _moonbit_init
+00000000000014d4 T _basis_mount
+000000000000134c T _basis_enqueue
+0000000000000498 T _basis_flush
+0000000000000000 T _basis_dispose
+Assertion failed: (basis_close(&host) && w.retired == w.measured && w.applied == 2), function main, file roundtrip.c, line 59.
+scripts/test-native-hosts.sh: line 24: 48622 Abort trap: 6           "$out/roundtrip"
+     48623 Done                    | tee "$out/roundtrip.txt"
+exit=134

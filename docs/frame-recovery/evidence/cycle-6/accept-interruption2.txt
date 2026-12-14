@@ -1,0 +1,26 @@
+2026-12-12 18:27:57.427 Df SpringBoard[90022:42539a6] [com.apple.FrontBoard:Process] Bootstrapping app<lab.fluxion.basis> with intent foreground-interactive
+2026-12-12 18:27:57.831 Df SpringBoard[90022:425321d] [com.apple.SpringBoard:Common] Application process state changed for lab.fluxion.basis: <SBApplicationProcessState: 0x10b42cf20; pid: 90218; taskState: Running; visibility: Foreground>
+2026-12-12 18:27:58.964 Df SpringBoard[90022:425321d] (CoreFoundation) *** Terminating app due to uncaught exception 'NSInternalInconsistencyException', reason: 'BUG IN CLIENT OF RUNNINGBOARD: Dealloc called before invalidate for assertion <RBSAssertion:0x10aeb4b80| state:RBSAssertionStateValid descriptor:<<RBSAssertionDescriptor| "SNAPSHOTTING com.apple.MercuryPoster" ID:90025-90022-392 target:extension<com.apple.MercuryPoster[config:6E69CA09-34E3-3493-B8FC-B5021E1ACB71]((null):90022)>[uuid:D87400C4-CE83-F577-3E94-926D137DB903]>>'
+2026-12-12 18:27:58.971 Df launchd_sim[90019:4253372] [user/502/com.apple.SpringBoard [90022]:] exited due to SIGABRT | sent by SpringBoard[90022], ran for 7935ms
+2026-12-12 18:28:02.008 Df SpringBoard[90242:4253bf0] [com.apple.FrontBoard:Process] Bootstrapping app<lab.fluxion.basis> with intent background
+2026-12-12 18:28:02.206 Df SpringBoard[90242:4253bf0] [com.apple.SpringBoard:Common] SpringBoard starting up after exiting with <RBSProcessExitStatus| domain:signal(2) code:SIGABRT(6)>.
+2026-12-12 18:28:02.953 Df SpringBoard[90242:4253bf0] [com.apple.SpringBoard:Common] Application process state changed for lab.fluxion.basis: <SBApplicationProcessState: 0x10f293920; pid: 90218; taskState: Running; visibility: Background>
+2026-12-12 18:28:03.474 Df SpringBoard[90242:4253bf0] [com.apple.SpringBoard:Common] Application process state changed for lab.fluxion.basis: <SBApplicationProcessState: 0x117037d20; pid: 90218; taskState: Running; visibility: Background>
+2026-12-12 18:28:03.492 Df SpringBoard[90242:4253bf0] [com.apple.SpringBoard:Common] Application process state changed for lab.fluxion.basis: <SBApplicationProcessState: 0x117037d60; pid: 90218; taskState: Running; visibility: Background>
+2026-12-12 18:28:04.335 Df SpringBoard[90242:4253bf0] [com.apple.SpringBoard:Common] Application process state changed for lab.fluxion.basis: <SBApplicationProcessState: 0x117145080; pid: 90218; taskState: Running; visibility: Unknown>
+2026-12-12 18:28:09.997 Df SpringBoard[90242:4253bf0] [com.apple.SpringBoard:Common] Application process state changed for lab.fluxion.basis: (null)
+Second interrupted G, pairs root, G exit 65. Same xcresult diagnostics and log extraction as accept-interruption.txt.
+        "deviceName" : "iPhone 18 Pro",
+        "osVersion" : "27.2",
+      "failedTests" : 8,
+      "passedTests" : 1,
+  "failedTests" : 8,
+  "passedTests" : 1,
+      "failureText" : "((label.window) != nil) failed",
+      "failureText" : "((label.window) != nil) failed",
+      "failureText" : "(([owner isKindOfClass:NSClassFromString(@\"CounterController\")]) is true) failed",
+      "failureText" : "((label.window) != nil) failed",
+      "failureText" : "((label.window) != nil) failed",
+      "failureText" : "((label.window) != nil) failed",
+      "failureText" : "((label.window) != nil) failed",
+      "failureText" : "((label.window) != nil) failed",

@@ -1,0 +1,63 @@
+moon test ./src/app --target native -v exit=2
+refresh=0 latest=你 actual=ni business=ni version=3 controls_written=1
+refresh=1 latest=你 actual=ni business=ni version=3 controls_written=1
+refresh=2 latest=你 actual=ni business=ni version=3 controls_written=1
+[fluxionlab/basis] test app/editor_batch_wbtest.mbt:2 ("batch membership follows final keys, including corrections after rejection") ok
+[fluxionlab/basis] test app/editor_batch_wbtest.mbt:29 ("E2 and E4 keyed projection, branch, retirement and late input") ok
+[fluxionlab/basis] test app/editor_batch_wbtest.mbt:161 ("editor drops stale callbacks across rejected deletion and key reuse") ok
+[fluxionlab/basis] test app/accept_variants_wbtest.mbt:2 ("same text refresh queued before a newer native commit") failed: src/app/accept_variants_wbtest.mbt:37:3-37:26@fluxionlab/basis FAILED: `3 != 0`
+[fluxionlab/basis] test app/accept_variants_wbtest.mbt:41 ("mixed clear and restore preserves identity then duplicate recovery") ok
+[fluxionlab/basis] test app/accept_variants_wbtest.mbt:69 ("same text refresh on retained conditional editor") failed: src/app/accept_variants_wbtest.mbt:82:3-82:23@fluxionlab/basis FAILED: `"ni" != "你"`
+Total tests: 30, passed: 28, failed: 2.
+K1 E1 passed=18 failed=0 unknown=0
+K2 EditorEvent passed=2 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE
+K2 EditorCommand passed=3 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE
+K1/K2 E2 passed=19 duplicate=1 failed=0 unknown=0
+K2 E4 passed=14 failed=0 unknown=0 plus E1 path 2
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+M-02 groups=2 (E2, E4); E3 pending
+K2 edit teardown passed=3 failed=0 unknown=0
+M-01 groups=3 (identity, rejection and exit, protocol and work)
+checker exit=0
+moon test ./src/app --target js -v exit=2
+refresh=0 latest=你 actual=ni business=ni version=3 controls_written=1
+refresh=1 latest=你 actual=ni business=ni version=3 controls_written=1
+refresh=2 latest=你 actual=ni business=ni version=3 controls_written=1
+[fluxionlab/basis] test app/editor_batch_wbtest.mbt:2 ("batch membership follows final keys, including corrections after rejection") ok
+[fluxionlab/basis] test app/editor_batch_wbtest.mbt:29 ("E2 and E4 keyed projection, branch, retirement and late input") ok
+[fluxionlab/basis] test app/editor_batch_wbtest.mbt:161 ("editor drops stale callbacks across rejected deletion and key reuse") ok
+[fluxionlab/basis] test app/accept_variants_wbtest.mbt:2 ("same text refresh queued before a newer native commit") failed: src/app/accept_variants_wbtest.mbt:37:3-37:26@fluxionlab/basis FAILED: `3 != 0`
+[fluxionlab/basis] test app/accept_variants_wbtest.mbt:41 ("mixed clear and restore preserves identity then duplicate recovery") ok
+[fluxionlab/basis] test app/accept_variants_wbtest.mbt:69 ("same text refresh on retained conditional editor") failed: src/app/accept_variants_wbtest.mbt:82:3-82:23@fluxionlab/basis FAILED: `"ni" != "你"`
+Total tests: 30, passed: 28, failed: 2.
+K1 E1 passed=18 failed=0 unknown=0
+K2 EditorEvent passed=2 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE
+K2 EditorCommand passed=3 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE
+K1/K2 E2 passed=19 duplicate=1 failed=0 unknown=0
+K2 E4 passed=14 failed=0 unknown=0 plus E1 path 2
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+M-02 groups=2 (E2, E4); E3 pending
+K2 edit teardown passed=3 failed=0 unknown=0
+M-01 groups=3 (identity, rejection and exit, protocol and work)
+checker exit=0
+moon test ./src/app --target wasm-gc -v exit=2
+refresh=0 latest=你 actual=ni business=ni version=3 controls_written=1
+refresh=1 latest=你 actual=ni business=ni version=3 controls_written=1
+refresh=2 latest=你 actual=ni business=ni version=3 controls_written=1
+[fluxionlab/basis] test app/editor_batch_wbtest.mbt:2 ("batch membership follows final keys, including corrections after rejection") ok
+[fluxionlab/basis] test app/editor_batch_wbtest.mbt:29 ("E2 and E4 keyed projection, branch, retirement and late input") ok
+[fluxionlab/basis] test app/editor_batch_wbtest.mbt:161 ("editor drops stale callbacks across rejected deletion and key reuse") ok
+[fluxionlab/basis] test app/accept_variants_wbtest.mbt:2 ("same text refresh queued before a newer native commit") failed: src/app/accept_variants_wbtest.mbt:37:3-37:26@fluxionlab/basis FAILED: `3 != 0`
+[fluxionlab/basis] test app/accept_variants_wbtest.mbt:41 ("mixed clear and restore preserves identity then duplicate recovery") ok
+[fluxionlab/basis] test app/accept_variants_wbtest.mbt:69 ("same text refresh on retained conditional editor") failed: src/app/accept_variants_wbtest.mbt:82:3-82:23@fluxionlab/basis FAILED: `"ni" != "你"`
+Total tests: 30, passed: 28, failed: 2.
+K1 E1 passed=18 failed=0 unknown=0
+K2 EditorEvent passed=2 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE
+K2 EditorCommand passed=3 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE
+K1/K2 E2 passed=19 duplicate=1 failed=0 unknown=0
+K2 E4 passed=14 failed=0 unknown=0 plus E1 path 2
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+M-02 groups=2 (E2, E4); E3 pending
+K2 edit teardown passed=3 failed=0 unknown=0
+M-01 groups=3 (identity, rejection and exit, protocol and work)
+checker exit=0

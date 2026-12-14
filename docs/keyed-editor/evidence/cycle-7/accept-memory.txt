@@ -1,0 +1,24 @@
+native
+path=0 marked=(0,2) version=2 text=ni
+path=1 marked=(0,2) version=2 text=ni
+path=2 marked=(0,2) version=2 text=ni
+path=3 marked=(-1,-1) version=3 text=ni
+path=4 marked=(-1,-1) version=3 text=
+path=5 marked=(-1,-1) version=3 text=你
+Total tests: 1, passed: 1, failed: 0.
+js
+path=0 marked=(0,2) version=2 text=ni
+path=1 marked=(0,2) version=2 text=ni
+path=2 marked=(0,2) version=2 text=ni
+path=3 marked=(-1,-1) version=3 text=ni
+path=4 marked=(-1,-1) version=3 text=
+path=5 marked=(-1,-1) version=3 text=你
+Total tests: 1, passed: 1, failed: 0.
+wasm-gc
+path=0 marked=(0,2) version=2 text=ni
+path=1 marked=(0,2) version=2 text=ni
+path=2 marked=(0,2) version=2 text=ni
+path=3 marked=(-1,-1) version=3 text=ni
+path=4 marked=(-1,-1) version=3 text=
+path=5 marked=(-1,-1) version=3 text=你
+Total tests: 1, passed: 1, failed: 0.

@@ -1,0 +1,96 @@
+Change in isolated copy let pixel = @layout.px(1.0 / scale) => let pixel = @layout.px(if scale == 2.625 { 1.0 } else { 1.0 / scale })
+moon test --target native ./src/app/accept_extra_wbtest.mbt 2
+FR03 pairs=false width=0 first=true again=true base=2 tint=true matches=true
+FR03 pairs=false width=0.125 first=true again=true base=2 tint=true matches=true
+FR03 pairs=false width=1 first=true again=true base=2 tint=true matches=true
+FR03 pairs=true width=0 first=true again=true base=2 tint=true matches=true
+FR03 pairs=true width=0.125 first=true again=true base=2 tint=true matches=true
+FR03 pairs=true width=1 first=true again=true base=2 tint=true matches=true
+FR03 extra pairs=false scale=0.75 clean=1
+FR03 extra pairs=false scale=1.25 clean=1
+[fluxionlab/basis] test app/accept_extra_wbtest.mbt:30 ("FR03 narrow run and rebind survive failed replacement first frame") failed: src/app/accept_extra_wbtest.mbt:55:7-55:65@fluxionlab/basis FAILED: `false` is not true
+Total tests: 2, passed: 1, failed: 1.
+
+moon test --target native ./src/app/accept_extra_wbtest.mbt 0
+FR03 pairs=false width=0 first=true again=true base=2 tint=true matches=true
+FR03 pairs=false width=0.125 first=true again=true base=2 tint=true matches=true
+FR03 pairs=false width=1 first=true again=true base=2 tint=true matches=true
+FR03 pairs=true width=0 first=true again=true base=2 tint=true matches=true
+FR03 pairs=true width=0.125 first=true again=true base=2 tint=true matches=true
+FR03 pairs=true width=1 first=true again=true base=2 tint=true matches=true
+FR03 extra pairs=false scale=0.75 clean=1
+FR03 extra pairs=false scale=1.25 clean=1
+FR03 extra pairs=false scale=2.625 clean=1
+FR03 extra pairs=false scale=3 clean=1
+FR03 extra pairs=false scale=3.5 clean=1
+FR03 extra pairs=true scale=0.75 clean=1
+FR03 extra pairs=true scale=1.25 clean=1
+FR03 extra pairs=true scale=2.625 clean=1
+FR03 extra pairs=true scale=3 clean=1
+FR03 extra pairs=true scale=3.5 clean=1
+Total tests: 2, passed: 2, failed: 0.
+
+Change in isolated copy self.owner,
+      width,
+      height,
+      scale, => self.owner,
+      width,
+      height,
+      self.scale,
+moon test --target native ./src/app/caption_wbtest.mbt 2
+[fluxionlab/basis] test app/caption_wbtest.mbt:2 ("FR03 recover a caption with no advance, subpixel advance or normal advance") failed: src/app/replay_wbtest.mbt:242:5-242:44@fluxionlab/basis FAILED: `false` is not true
+Total tests: 2, passed: 1, failed: 1.
+
+moon test --target native ./src/app/caption_wbtest.mbt 0
+FR03 root=1 row=0 unit=8203
+FR03 root=1 row=1 unit=8205
+FR03 root=1 row=2 unit=10
+FR03 root=1 row=3 unit=65
+FR03 root=2 row=0 unit=8203
+FR03 root=2 row=1 unit=8205
+FR03 root=2 row=2 unit=10
+FR03 root=2 row=3 unit=65
+Total tests: 2, passed: 2, failed: 0.
+
+Duplicated U+200B on U+200D row root=1
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+S1 passed=10 failed=0 unknown=0
+S2 passed=6 failed=0 unknown=0
+S3 passed=7 failed=0 unknown=0
+S4 passed=9 failed=0 unknown=0
+S5 passed=7 failed=0 unknown=0
+FR02 passed=176 failed=0 unknown=0
+wrong or incomplete FR03 captions: ['FR03 root=1 row=0 unit=8203', 'FR03 root=1 row=1 unit=8203', 'FR03 root=1 row=2 unit=10', 'FR03 root=1 row=3 unit=65']
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+S1 passed=10 failed=0 unknown=0
+S2 passed=6 failed=0 unknown=0
+S3 passed=7 failed=0 unknown=0
+S4 passed=9 failed=0 unknown=0
+S5 passed=7 failed=0 unknown=0
+FR02 passed=176 failed=0 unknown=0
+FR03 passed=4 failed=0 unknown=0
+Duplicated U+200B on U+200D row root=2
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+S1 passed=10 failed=0 unknown=0
+S2 passed=6 failed=0 unknown=0
+S3 passed=7 failed=0 unknown=0
+S4 passed=9 failed=0 unknown=0
+S5 passed=7 failed=0 unknown=0
+FR02 passed=176 failed=0 unknown=0
+wrong or incomplete FR03 captions: ['FR03 root=2 row=0 unit=8203', 'FR03 root=2 row=1 unit=8203', 'FR03 root=2 row=2 unit=10', 'FR03 root=2 row=3 unit=65']
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+S1 passed=10 failed=0 unknown=0
+S2 passed=6 failed=0 unknown=0
+S3 passed=7 failed=0 unknown=0
+S4 passed=9 failed=0 unknown=0
+S5 passed=7 failed=0 unknown=0
+FR02 passed=176 failed=0 unknown=0
+FR03 passed=4 failed=0 unknown=0

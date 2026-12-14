@@ -1,0 +1,67 @@
+mut offset : Double src/app/editor_window.mbt:70:7
+  src/app/editor.mbt 340 window.offset = offset
+  src/app/editor.mbt 952 (app.base == 0 || rescale || window.reported != window.offset) {
+  src/app/editor.mbt 953 commands.push(Window(app.sequence, window.offset))
+  src/app/editor_window.mbt 105 offset: 0,
+  src/app/editor_window.mbt 255 let within = editor_pixels(self.offset, previous) -
+  src/app/editor_window.mbt 281 self.offset = match anchor {
+  src/app/editor_window.mbt 405 self.offset = self.offset.min((extent - height).max(0.0))
+  src/app/editor_window.mbt 405 self.offset = self.offset.min((extent - height).max(0.0))
+  src/app/editor_window.mbt 406 let top = editor_pixels(self.offset, scale)
+  src/app/editor_window.mbt 570 editor_pixels(window.offset, scale)
+  src/app/editor_window.mbt 599 let offset = editor_pixels(window.offset, app.scale)
+  src/app/editor_window.mbt 601 window.offset = offset.max(bottom - height).min(top) / app.scale
+mut pending_scroll : Bool src/app/editor_window.mbt:69:7
+  src/app/editor.mbt 341 window.pending_scroll = true
+  src/app/editor.mbt 405 !window.pending_scroll &&
+  src/app/editor.mbt 422 let scroll = self.window is Some(window) && window.pending_scroll
+  src/app/editor.mbt 492 window.pending_scroll ||
+  src/app/editor_window.mbt 104 pending_scroll: false,
+  src/app/editor_window.mbt 592 if !window.pending_scroll && resized {
+  src/app/editor_window.mbt 644 window.pending_scroll = false
+mut viewport : Double src/app/editor_window.mbt:66:7
+  src/app/editor.mbt 393 window.viewport = -1
+  src/app/editor.mbt 420 window.viewport = -1
+  src/app/editor.mbt 494 window.viewport != self.available ||
+  src/app/editor_window.mbt 101 viewport: 0,
+  src/app/editor_window.mbt 430 self.viewport = viewport
+  src/app/editor_window.mbt 589 let resized = window.viewport != self.available ||
+picture_height : Double src/app/editor_window.mbt:36:3
+  src/app/editor_window.mbt 236 picture_height,
+  src/app/editor_window.mbt 455 @layout.px(item.height - item.picture_height),
+  src/app/editor_window.mbt 502 @layout.px(self.index[i].picture_height),
+  src/app/editor_window.mbt 595 let image = window.index[i].picture_height
+fn EditorList::fully_visible( src/app/editor_window.mbt:559:16
+  src/app/editor.mbt 414 if self.fully_visible(row.tag, window) {
+fn EditorList::slide( src/app/editor_window.mbt:577:16
+  src/app/editor.mbt 514 self.slide(app, window, snapshots)
+  src/app/editor.mbt 600 guard self.slide(app, window, snapshots) else { return false }
+fn EditorWindow::select( src/app/editor_window.mbt:396:18
+  src/app/editor_window.mbt 607 guard window.select(self.available, app.scale, retained) is Some(items) else {
+fn EditorWindow::index_items( src/app/editor_window.mbt:149:18
+  src/app/editor.mbt 512 window.index_items(None, app.scale, scroll)
+  src/app/editor.mbt 591 guard window.index_items(Some(items), app.scale, scroll) else {
+mut changed : Bool src/app/picture.mbt:20:7
+  src/app/editor.mbt 406 (window.picture.changed || !snapshots.is_empty()) &&
+  src/app/editor.mbt 415 window.picture.changed
+  src/app/editor.mbt 493 window.picture.changed ||
+  src/app/editor.mbt 510 !window.picture.changed
+  src/app/editor.mbt 528 window.picture.changed = false
+  src/app/editor.mbt 588 if window.picture.changed && window.positions.get(1) is Some(i) {
+  src/app/editor.mbt 601 window.picture.changed = false
+  src/app/editor_window.mbt 164 self.picture.changed &&
+  src/app/picture.mbt 31 changed: false,
+  src/app/picture.mbt 66 self.changed = self.changed ||
+  src/app/picture.mbt 66 self.changed = self.changed ||
+  src/app/picture.mbt 79 self.changed = true
+  src/app/picture.mbt 118 self.changed = self.wanted is Some(_)
+fn Picture::extra( src/app/picture.mbt:84:13
+  src/app/editor_window.mbt 211 let picture_height = self.picture.extra(key, scale)
+fn EditorList::consume( src/app/editor.mbt:313:16
+  src/app/editor.mbt 836 guard self.consume(app) else { return false }
+fn EditorList::project( src/app/editor.mbt:570:16
+  src/app/editor.mbt 216 guard self.project(app) else { return false }
+  src/app/editor.mbt 478 if !self.project(app, scroll~, snapshots~) {
+  src/app/editor.mbt 483 ok = self.project(app, scroll~, snapshots~)
+fn App::editor_viewport( src/app/app.mbt:285:13
+  src/button_native/entry.mbt 151 if app.editor_viewport(width, height, scale, left, top, right, bottom, keyboard) { 1 } else { 0 }

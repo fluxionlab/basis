@@ -1,0 +1,167 @@
+Isolated XCTest probes in _build/q05-ac2-extra and _build/q05-ac2-base. Same simulator iPhone 18 Pro on iOS 27.2.
+Insert the following methods in EditorTests.m and select each with -only-testing:BasisTests/EditorTests/<method> in the simulator branch of scripts/test-ios.sh, using that checkout’s editor replay build.
+e519774 (product b264666). Logged counts before input / before flush / after flush. Exit 0, 1/1 per method.
+- (void)testAcceptanceFocusAppearance {
+    XCTAssertTrue(basis_editor_fixture(0, 6));
+    FaultEditors *h = [FaultEditors new];
+    h.view.frame = CGRectMake(0,0,390,844);
+    h.editorSafeArea = UIEdgeInsetsMake(47, 0, 34, 0);
+    h.view.traitOverrides.userInterfaceStyle = UIUserInterfaceStyleLight;
+    [h beginAppearanceTransition:YES animated:NO];
+    [self.window addSubview:h.view];
+    [h endAppearanceTransition];
+    [h.view layoutIfNeeded];
+    BasisEditorField *f = h.editors.subviews[13];
+    XCTAssertTrue([f becomeFirstResponder]);
+    UITextPosition *end = f.endOfDocument;
+    f.selectedTextRange = [f textRangeFromPosition:end toPosition:end];
+    [f insertText:@"好"];
+    h.editorKeyboardOverlap = 300;
+    XCTAssertTrue([h flush]);
+    [h.view layoutIfNeeded];
+    XCTAssertTrue(f.isFirstResponder);
+    XCTAssertTrue([h.view.accessibilityElements containsObject:f]);
+    XCTAssertEqualObjects(f.accessibilityLabel, @"行14·5好");
+    XCTAssertTrue(CGRectContainsRect(h.editors.scrollView.bounds, f.frame));
+    for (int i = 0; i < 6; i++) {
+        int solves = [h stat:4];
+        int start = (int)(h.toolbarLayouts + h.editors.layouts);
+        int startM = (int)(h.toolbarMeasures + h.editors.nativeMeasures);
+        if (i < 2) {
+            XCTAssertTrue([h sendDocument:i ? EDITOR_LIGHT : EDITOR_DARK]);
+        } else if (i < 4) {
+            h.view.traitOverrides.userInterfaceStyle = i == 2 ? UIUserInterfaceStyleDark : UIUserInterfaceStyleLight;
+            [h.view layoutIfNeeded];
+        } else {
+            XCTAssertTrue([h sendDocument:EDITOR_ACCENT]);
+        }
+        int before = (int)(h.toolbarLayouts + h.editors.layouts);
+        int beforeM = (int)(h.toolbarMeasures + h.editors.nativeMeasures);
+        XCTAssertTrue([h flush]);
+        [h.view layoutIfNeeded];
+        int stop = (int)(h.toolbarLayouts + h.editors.layouts);
+        int stopM = (int)(h.toolbarMeasures + h.editors.nativeMeasures);
+        NSLog(@"Accept2 color=%d solves=%d layouts=%d/%d/%d measures=%d/%d/%d",i,[h stat:4]-solves,start,before,stop,startM,beforeM,stopM);
+        XCTAssertTrue(f.isFirstResponder);
+        XCTAssertEqualObjects(f.accessibilityLabel, @"行14·5好");
+        XCTAssertEqual([h stat:4], solves);
+        XCTAssertEqual(stop, before);
+        XCTAssertEqual(stopM, beforeM);
+        XCTAssertEqual([f offsetFromPosition:f.beginningOfDocument toPosition:f.selectedTextRange.end], 6);
+    }
+    [h.preview sendActionsForControlEvents:UIControlEventTouchDown];
+    [h.preview sendActionsForControlEvents:UIControlEventTouchUpOutside];
+    XCTAssertTrue([h flush]);
+    XCTAssertTrue(h.indicator.hidden);
+    XCTAssertEqual([h stat:EDITOR_ACTIONS], 0);
+    [self close:h];
+}
+
+
+- (void)testAcceptanceControl {
+    for (int variant=0; variant<3; variant++) {
+        XCTAssertTrue(basis_editor_fixture(0, 6));
+        FaultEditors *h = [FaultEditors new];
+        h.view.frame = CGRectMake(0,0,390,844);
+        h.editorSafeArea = UIEdgeInsetsMake(47, 0, 34, 0);
+        h.view.traitOverrides.userInterfaceStyle = UIUserInterfaceStyleLight;
+        [h beginAppearanceTransition:YES animated:NO];
+        [self.window addSubview:h.view];
+        [h endAppearanceTransition];
+        [h.view layoutIfNeeded];
+        if (variant) {
+            BasisEditorField *f = h.editors.subviews[13];
+            XCTAssertTrue([f becomeFirstResponder]);
+            UITextPosition *end = f.endOfDocument;
+            f.selectedTextRange = [f textRangeFromPosition:end toPosition:end];
+            [f insertText:@"好"];
+            h.editorKeyboardOverlap = 300;
+            XCTAssertTrue([h flush]);
+            [h.view layoutIfNeeded];
+        }
+        for (int i=0; i<6;i++) {
+            int start=(int)h.editors.layouts;
+            int title=[[h.headline valueForKey:@"layouts"] intValue];
+            int preview=[[h.preview valueForKey:@"layouts"] intValue];
+            if(variant!=2) h.view.traitOverrides.userInterfaceStyle = (i%2)==0 ? UIUserInterfaceStyleDark : UIUserInterfaceStyleLight;
+            [h.view layoutIfNeeded];
+            int before=(int)h.editors.layouts;
+            int bTitle=[[h.headline valueForKey:@"layouts"] intValue];
+            int bPreview=[[h.preview valueForKey:@"layouts"] intValue];
+            XCTAssertTrue([h flush]);
+            [h.view layoutIfNeeded];
+            NSLog(@"Accept2 variant=%d pass=%d editors=%d/%d/%lu title=%d/%d/%@ preview=%d/%d/%@", variant,i,start,before,(unsigned long)h.editors.layouts,title,bTitle,[h.headline valueForKey:@"layouts"],preview,bPreview,[h.preview valueForKey:@"layouts"]);
+        }
+        [self close:h];
+    }
+}
+
+Accept2 color=0 solves=0 layouts=20/20/20 measures=0/0/0
+Accept2 color=1 solves=0 layouts=20/20/20 measures=0/0/0
+Accept2 color=2 solves=0 layouts=20/21/21 measures=0/0/0
+Accept2 color=3 solves=0 layouts=21/21/21 measures=0/0/0
+Accept2 color=4 solves=0 layouts=21/21/21 measures=0/0/0
+Accept2 color=5 solves=0 layouts=21/21/21 measures=0/0/0
+Accept2 variant=0 pass=0 editors=16/16/16 title=1/1/1 preview=2/2/2
+Accept2 variant=0 pass=1 editors=16/16/16 title=1/1/1 preview=2/2/2
+Accept2 variant=0 pass=2 editors=16/16/16 title=1/1/1 preview=2/2/2
+Accept2 variant=0 pass=3 editors=16/16/16 title=1/1/1 preview=2/2/2
+Accept2 variant=0 pass=4 editors=16/16/16 title=1/1/1 preview=2/2/2
+Accept2 variant=0 pass=5 editors=16/16/16 title=1/1/1 preview=2/2/2
+Accept2 variant=1 pass=0 editors=17/18/18 title=1/1/1 preview=2/2/2
+Accept2 variant=1 pass=1 editors=18/18/18 title=1/1/1 preview=2/2/2
+Accept2 variant=1 pass=2 editors=18/18/18 title=1/1/1 preview=2/2/2
+Accept2 variant=1 pass=3 editors=18/18/18 title=1/1/1 preview=2/2/2
+Accept2 variant=1 pass=4 editors=18/18/18 title=1/1/1 preview=2/2/2
+Accept2 variant=1 pass=5 editors=18/18/18 title=1/1/1 preview=2/2/2
+Accept2 variant=2 pass=0 editors=17/17/17 title=1/1/1 preview=2/2/2
+Accept2 variant=2 pass=1 editors=17/17/17 title=1/1/1 preview=2/2/2
+Accept2 variant=2 pass=2 editors=17/17/17 title=1/1/1 preview=2/2/2
+Accept2 variant=2 pass=3 editors=17/17/17 title=1/1/1 preview=2/2/2
+Accept2 variant=2 pass=4 editors=17/17/17 title=1/1/1 preview=2/2/2
+Accept2 variant=2 pass=5 editors=17/17/17 title=1/1/1 preview=2/2/2
+
+e7e3d0a with no toolbar or application theme binding. Same three variants on the already-existing windowed root. Exit 0, 1/1.
+- (void)testAcceptanceNative {
+    for (int variant=0; variant<3; variant++) {
+        XCTAssertTrue(basis_editor_fixture(0, 32));
+        FaultEditors *h = [FaultEditors new];
+        h.view.frame = CGRectMake(0,0,390,844);
+        h.view.traitOverrides.userInterfaceStyle = UIUserInterfaceStyleLight;
+        [h beginAppearanceTransition:YES animated:NO];
+        [self.window addSubview:h.view];
+        [h endAppearanceTransition];
+        [h.view layoutIfNeeded];
+        if (variant) {
+            BasisEditorField *f = h.editors.subviews[13];
+            XCTAssertTrue([f becomeFirstResponder]);
+            UITextPosition *end = f.endOfDocument;
+            f.selectedTextRange = [f textRangeFromPosition:end toPosition:end];
+            [f insertText:@"好"];
+            XCTAssertTrue([h flush]);
+            [h.view layoutIfNeeded];
+        }
+        for (int i=0; i<4;i++) {
+            int start=(int)h.editors.layouts;
+            if(variant!=2) h.view.traitOverrides.userInterfaceStyle = (i%2)==0 ? UIUserInterfaceStyleDark : UIUserInterfaceStyleLight;
+            [h.view layoutIfNeeded];
+            int before=(int)h.editors.layouts;
+            XCTAssertTrue([h flush]);
+            [h.view layoutIfNeeded];
+            NSLog(@"Accept2 native=%d pass=%d editors=%d/%d/%lu", variant,i,start,before,(unsigned long)h.editors.layouts);
+        }
+        [self close:h];
+    }
+}
+Accept2 native=0 pass=0 editors=19/19/19
+Accept2 native=0 pass=1 editors=19/19/19
+Accept2 native=0 pass=2 editors=19/19/19
+Accept2 native=0 pass=3 editors=19/19/19
+Accept2 native=1 pass=0 editors=20/21/21
+Accept2 native=1 pass=1 editors=21/21/21
+Accept2 native=1 pass=2 editors=21/21/21
+Accept2 native=1 pass=3 editors=21/21/21
+Accept2 native=2 pass=0 editors=20/20/20
+Accept2 native=2 pass=1 editors=20/20/20
+Accept2 native=2 pass=2 editors=20/20/20
+Accept2 native=2 pass=3 editors=20/20/20

@@ -1,0 +1,11 @@
+Finished. moon: ran 50 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/keyed-accept6/_build/e3-qualification.p1RkFh/_build/hosts/editor/tmp/build.exLKzv/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+memory.txt
+E3 path=1 step=3 action=74 accepted=1 edit=2,2,2,0,2,1,110,105 work=0,0,4,3,0,0 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0
+checker exit=1
+Editor passed=0 failed=1 unknown=0 unexpected E3 record 'E3 path=1 step=3 action=74 accepted=1 edit=2,2,2,0,2,1,110,105 work=0,0,4,3,0,0 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0', expected 'E3 path=1 step=3 action=74 accepted=1 edit=2,2,2,0,2,1,110,105 work=0,0,4,3,0,0 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,1'
+archive.txt
+E3 path=1 step=3 action=74 accepted=1 edit=2,2,2,0,2,1,110,105 work=0,0,4,3,0,0 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0
+checker exit=1
+Editor passed=0 failed=1 unknown=0 unexpected E3 record 'E3 path=1 step=3 action=74 accepted=1 edit=2,2,2,0,2,1,110,105 work=0,0,4,3,0,0 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0', expected 'E3 path=1 step=3 action=74 accepted=1 edit=2,2,2,0,2,1,110,105 work=0,0,4,3,0,0 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,1'

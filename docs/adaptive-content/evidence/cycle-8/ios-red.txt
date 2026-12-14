@@ -1,0 +1,11 @@
+xcodebuild exit 65
+Test Case '-[EditorTests testAcceptedImageWithInvalidSource]' started.
+2026-12-13 06:10:45.667896+0800 Basis[29134:74288921] C7 idle=1 calls=0 target=5 shown=0 staged=0 height=40
+2026-12-13 06:10:45.668088+0800 Basis[29134:74288921] C7 repair=0 again=0 calls=2 target=5 shown=0 staged=0 height=40
+/Users/draco/Work/fluxionlab/basis/main/_build/a5-ios.VGLii7/platforms/ios/EditorTests.m:460: error: -[EditorTests testAcceptedImageWithInvalidSource] : ((repair && again && displayed) is true) failed - accepted image lost after source repair
+Test Case '-[EditorTests testAcceptedImageWithInvalidSource]' failed (0.068 seconds).
+Test Case '-[EditorTests testArticleCoalescedClear]' started.
+Test Case '-[EditorTests testArticleCoalescedClear]' passed (0.019 seconds).
+Test Case '-[EditorTests testArticlePictures]' started.
+2026-12-13 06:10:45.751110+0800 Basis[29134:74288921] Adaptive A5 clean=1 worker=4 ui=4
+Test Case '-[EditorTests testArticlePictures]' passed (0.036 seconds).

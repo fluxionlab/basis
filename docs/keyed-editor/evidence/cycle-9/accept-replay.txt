@@ -1,0 +1,8 @@
+Desktop JNI from checked C11 E1–E4 actions. Rows=96 exits=14 stats=3051 duplicate=1 sessions=0. No Android Views.
+
+Reproduction after G and portable.sh in the clean checkout, with log set to the absolute path of this evidence directory.
+dir="$PWD/_build/android-source-check"; jdk="$dir/jdk/Contents/Home"; export TMPDIR="$dir"
+"$jdk/bin/javac" -J-XX:-UsePerfData "-J-Duser.home=$dir" -cp "$dir/classes" -d "$dir/classes" -Werror "$log/AcceptReplay.java"
+"$jdk/bin/java" -XX:-UsePerfData "-Duser.home=$dir" -ea -Xcheck:jni -cp "$dir/classes" -Djava.library.path="$dir" lab.fluxion.basis.AcceptReplay _build/hosts/editor/roundtrip.txt
+
+Only jar files and the JDK are reused. All classes, headers and the dynamic library were rebuilt in the checkout. The probe uses the generated Java sample table for native edits and the freshly validated C11 trace for the action sequence, event acceptance, per-step submission count and expected stats. It does not run an Android framework or certify the platform counters.

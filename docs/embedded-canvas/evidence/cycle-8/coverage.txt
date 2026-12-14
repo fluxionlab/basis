@@ -1,0 +1,502 @@
+ABI basis_canvas_hold x1
+ABI basis_canvas_input x1
+ABI basis_copied x1
+ABI basis_dispose x1
+ABI basis_editor_resize x1
+ABI basis_enqueue x1
+ABI basis_flush x1
+ABI basis_metric x1
+ABI basis_mount x1
+ABI basis_reconnect x1
+ABI basis_resize x1
+ABI basis_retire x1
+ABI basis_rich_shape x1
+ABI basis_shape x1
+ABI basis_stat x1
+ABI basis_submit x1
+ABI moonbit_init x1
+basis_shape borrows text: String
+basis_rich_shape borrows text: String
+basis_rich_shape borrows runs: Bytes
+basis_submit borrows frame: Bytes
+basis_enqueue borrows event: Bytes
+ABI exports=10 callbacks=7 failed=0 unknown=0
+CanvasE1 K1 supported PushTransform PopTransform DrawRectFill DrawTextRun unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawImage
+CanvasE1 K2 native Down Move Up Cancel Grey Red Blue Undo Lost Adjust Erase Remove_Chart Caption Rebind Drop_Label Switch synthetic Enter Leave excluded Wheel (touch input)
+CanvasE1 root canvas, non-canvas roots adaptive article counter document editor pairs windowed
+CanvasE3 K2 c11 frames=32 callbacks=38 exits=6 pixels=2539520 passed=94 failed=0 unknown=0 ms/record=0.004006
+CanvasE4 K1 c11 frames=5 pools=2 pixels=327680 passed=12 failed=0 unknown=0 ms/record=0.005330
+CanvasE1 K1 c11 frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 c11 callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 c11 passed=23 failed=0 unknown=0 ms/record=0.003386
+CanvasE2 K1 c11 frames=13 pixels=2785280 packets=12 passed=40 failed=0 unknown=0 ms/record=0.004519
+CanvasE1 bounds c11 passed=90 failed=0 unknown=0
+CanvasE1 K1 supported PushTransform PopTransform DrawRectFill DrawTextRun unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawImage
+CanvasE1 K2 native Down Move Up Cancel Grey Red Blue Undo Lost Adjust Erase Remove_Chart Caption Rebind Drop_Label Switch synthetic Enter Leave excluded Wheel (touch input)
+CanvasE1 root canvas, non-canvas roots adaptive article counter document editor pairs windowed
+CanvasE1 K1 ios frames=11 pixels=4055040 measures=0 layouts=3 failed=0 unknown=0
+CanvasE1 K2 ios callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 ios passed=19 failed=0 unknown=0 ms/record=0.004704
+CanvasE2 K1 ios frames=13 pixels=25067520 measures=0 layouts=2 passed=28 failed=0 unknown=0 ms/record=0.011769
+CanvasE3 K2 ios frames=32 callbacks=38 exits=6 pixels=22855680 passed=76 failed=0 unknown=0 ms/record=0.005811
+CanvasE4 K1 ios frames=5 pools=2 pixels=2949120 passed=8 failed=0 unknown=0 ms/record=0.014203
+Memory ms [82.389958, 83.187625, 80.161625, 83.013042, 79.894792] median ms/record 0.487515
+C11 ms [45.831083, 45.579458, 45.258833, 46.3305, 47.892292] median ms/record 0.27119
+iphoneos
+-[Chart .cxx_destruct]
+-[Chart contacts]
+-[Chart dealloc]
+-[Chart detach]
+-[Chart discardBacking]
+-[Chart dispatch:kind:]
+-[Chart focusOperations]
+-[Chart hasBacking]
+-[Chart initWithController:tag:]
+-[Chart intrinsicContentSize]
+-[Chart layoutSubviews]
+-[Chart layouts]
+-[Chart measures]
+-[Chart presentations]
+-[Chart publish:]
+-[Chart refreshElements]
+-[Chart route:pointer:local:]
+-[Chart sizeThatFits:]
+-[Chart stage:]
+-[Chart textDraws]
+-[Chart touchesBegan:withEvent:]
+-[Chart touchesCancelled:withEvent:]
+-[Chart touchesEnded:withEvent:]
+-[Chart touchesMoved:withEvent:]
+-[CounterController applyCanvas:]
+-[CounterController boardAction:]
+-[CounterController boardInput:generation:pointer:x:y:]
+-[CounterController boardTools]
+-[CounterController board]
+-[CounterController chartInput:generation:pointer:x:y:]
+-[CounterController chartPage]
+-[CounterController chart]
+-[CounterController displayScale]
+-[CounterController loseBoard]
+_basis_canvas_input
+_canvas_input
+_moonbit_init
+iphonesimulator
+-[Chart .cxx_destruct]
+-[Chart contacts]
+-[Chart dealloc]
+-[Chart detach]
+-[Chart discardBacking]
+-[Chart dispatch:kind:]
+-[Chart focusOperations]
+-[Chart hasBacking]
+-[Chart initWithController:tag:]
+-[Chart intrinsicContentSize]
+-[Chart layoutSubviews]
+-[Chart layouts]
+-[Chart measures]
+-[Chart presentations]
+-[Chart publish:]
+-[Chart refreshElements]
+-[Chart route:pointer:local:]
+-[Chart sizeThatFits:]
+-[Chart stage:]
+-[Chart textDraws]
+-[Chart touchesBegan:withEvent:]
+-[Chart touchesCancelled:withEvent:]
+-[Chart touchesEnded:withEvent:]
+-[Chart touchesMoved:withEvent:]
+-[CounterController applyCanvas:]
+-[CounterController boardAction:]
+-[CounterController boardInput:generation:pointer:x:y:]
+-[CounterController boardTools]
+-[CounterController board]
+-[CounterController chartInput:generation:pointer:x:y:]
+-[CounterController chartPage]
+-[CounterController chart]
+-[CounterController displayScale]
+-[CounterController loseBoard]
+_basis_canvas_input
+_canvas_input
+_moonbit_init
+Compiled from "Chart.java"
+final class lab.fluxion.basis.Chart extends android.widget.FrameLayout {
+  static final int CHART;
+  static final int BOARD;
+  static final int GREY;
+  static final int LOST;
+  static final int ADJUST;
+  static final int ERASE;
+  static final int REMOVE;
+  static final int CAPTION;
+  static final int REBIND;
+  static final int DROP_LABEL;
+  static final int SWITCH;
+  android.graphics.Bitmap image;
+  int presentations;
+  int layouts;
+  int measures;
+  int lastFlags;
+  int textDraws;
+  void refreshElements();
+  void focusOperations();
+  static android.widget.LinearLayout tools(lab.fluxion.basis.CounterActivity$Host);
+  static void detachTools(android.widget.LinearLayout);
+  lab.fluxion.basis.Chart(lab.fluxion.basis.CounterActivity$Host, int);
+  boolean accepts(int, int, double[]);
+  void present(int, double[]);
+  protected void onDraw(android.graphics.Canvas);
+  protected void onMeasure(int, int);
+  protected void onLayout(boolean, int, int, int, int);
+  public boolean onTouchEvent(android.view.MotionEvent);
+  int contacts();
+  void detach();
+}
+Compiled from "Chart.java"
+final class lab.fluxion.basis.Chart$Page extends android.widget.ScrollView {
+  boolean protectedStream;
+  lab.fluxion.basis.Chart$Page(android.content.Context);
+  public void requestDisallowInterceptTouchEvent(boolean);
+}
+  lab.fluxion.basis.Chart$Page chartPage;
+  lab.fluxion.basis.Chart chart;
+  lab.fluxion.basis.Chart board;
+  android.widget.LinearLayout boardTools;
+  boolean wantsChartCaption();
+  void didRoute(lab.fluxion.basis.Chart, int, int);
+  int boardAction(int);
+  final boolean applyCanvas(int, int, double[], int, int, double[], double[]);
+  boolean applyCanvas(int, int, double[], int, int, double[]);
+JNI: 21 Java methods, 7 callbacks
+exit=0
+SDK 35 / non-default action branches: [('DOWN', 0, '76'), ('UP', 1, '88'), ('MOVE', 2, '114'), ('CANCEL', 3, '114'), ('POINTER_DOWN', 5, '76'), ('POINTER_UP', 6, '88')]
+int);
+    Code:
+       0: aload_0
+       1: getfield      #352                // Field board:Llab/fluxion/basis/Chart;
+       4: ifnonnull     9
+       7: iconst_m1
+       8: ireturn
+       9: aload_0
+      10: aload_0
+      11: getfield      #84                 // Field generation:I
+      14: ldc_w         #653                // int 65539
+      17: iconst_0
+      18: iload_1
+      19: dconst_0
+      20: dconst_0
+      21: invokevirtual #102                // Method chartInput:(IIIIDD)I
+      24: istore_2
+      25: iload_2
+      26: iflt          47
+      29: iload_1
+      30: bipush        9
+      32: if_icmpne     43
+      35: aload_0
+      36: getfield      #352                // Field board:Llab/fluxion/basis/Chart;
+      39: aconst_null
+      40: putfield      #654                // Field lab/fluxion/basis/Chart.image:Landroid/graphics/Bitmap;
+      43: aload_0
+      44: invokevirtual #214                // Method schedule:()V
+      47: iload_2
+      48: ireturn
+
+  void canvasHold(int);
+    Code:
+       0: iload_1
+       1: invokestatic  #657                // Method java/lang/Math.abs:(I)I
+       4: istore_2
+       5: aload_0
+       6: getfield      #30                 // Field resources:Landroid/util/SparseArray;
+       9: iload_2
+      10: invokevirtual #453                // Method android/util/SparseArray.get:(I)Ljava/lang/Object;
+      13: checkcast     #447                // class android/text/StaticLayout
+      16: astore_3
+      17: aload_3
+      18: ifnull        63
+      21: iload_1
+      22: ifle          51
+      25: aload_0
+      26: getfield      #44                 // Field pool:Landroid/util/SparseArray;
+      29: iload_2
+      30: invokevirtual #453                // Method android/util/SparseArray.get:(I)Ljava/lang/Object;
+      33: aload_3
+      34: if_acmpne     63
+      37: aload_0
+      38: getfield      #41                 // Field chartLines:Landroid/util/SparseArray;
+      41: iload_2
+      42: invokevirtual #453                // Method android/util/SparseArray.get:(I)Ljava/lang/Object;
+      45: ifnull        74
+      48: goto          63
+      51: aload_0
+      52: getfield      #41                 // Field chartLines:Landroid/util/SparseArray;
+      55: iload_2
+      56: invokevirtual #453                // Method android/util/SparseArray.get:(I)Ljava/lang/Object;
+      59: aload_3
+      60: if_acmpeq     74
+      63: new           #88                 // class java/lang/IllegalStateException
+      66: dup
+      67: ldc_w         #660                // String Invalid chart hold
+      70: invokespecial #92                 // Method java/lang/IllegalStateException."<init>":(Ljava/lang/String;)V
+      73: athrow
+      74: iload_1
+      75: ifle          100
+      78: aload_0
+      79: getfield      #41                 // Field chartLines:Landroid/util/SparseArray;
+      82: iload_2
+      83: aload_3
+      84: invokevirtual #569                // Method android/util/SparseArray.put:(ILjava/lang/Object;)V
+      87: aload_0
+      88: dup
+      89: getfield      #662                // Field graphReads:I
+      92: iconst_1
+      93: iadd
+      94: putfield      #662                // Field graphReads:I
+      97: goto          118
+     100: aload_0
+     101: getfield      #41                 // Field chartLines:Landroid/util/SparseArray;
+     104: iload_2
+     105: invokevirtual #579                // Method android/util/SparseArray.remove:(I)V
+     108: aload_0
+     109: dup
+     110: getfield      #665                // Field graphDrops:I
+     113: iconst_1
+     114: iadd
+     115: putfield      #665                // Field graphDrops:I
+     118: return
+
+  final
+lab.fluxion.basis.CounterActivity$Host, android.view.MotionEvent, int, int);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: aload_2
+       3: iload_3
+       4: invokevirtual #372                // Method android/view/MotionEvent.getPointerId:(I)I
+       7: iload         4
+       9: aload_2
+      10: iload_3
+      11: invokevirtual #378                // Method android/view/MotionEvent.getX:(I)F
+      14: f2d
+      15: ldc2_w        #69                 // double 256.0d
+      18: dmul
+      19: aload_0
+      20: invokevirtual #382                // Method getWidth:()I
+      23: i2d
+      24: ddiv
+      25: aload_2
+      26: iload_3
+      27: invokevirtual #383                // Method android/view/MotionEvent.getY:(I)F
+      30: f2d
+      31: ldc2_w        #74                 // double 160.0d
+      34: dmul
+      35: aload_0
+      36: invokevirtual #386                // Method getHeight:()I
+      39: i2d
+      40: ddiv
+      41: invokevirtual #387                // Method dispatchPointer:(Llab/fluxion/basis/CounterActivity$Host;IIDD)Z
+      44: ireturn
+
+  private boolean dispatchPointer(lab.fluxion.basis.CounterActivity$Host, int, int, double, double);
+    Code:
+       0: aload_0
+       1: getfield      #217                // Field contacts:Landroid/util/SparseBooleanArray;
+       4: iload_2
+       5: invokevirtual #391                // Method android/util/SparseBooleanArray.get:(I)Z
+       8: istore        8
+      10: iload_3
+      11: iconst_1
+      12: if_icmpne     23
+      15: iload         8
+      17: ifeq          30
+      20: goto          28
+      23: iload         8
+      25: ifne          30
+      28: iconst_0
+      29: ireturn
+      30: aload_0
+      31: aload_1
+      32: aload_0
+      33: getfield      #43                 // Field generation:I
+      36: aload_0
+      37: getfield      #33                 // Field tag:I
+      40: iload_2
+      41: iload_3
+      42: dload         4
+      44: dload         6
+      46: invokevirtual #394                // Method lab/fluxion/basis/CounterActivity$Host.chartInput:(IIIIDD)I
+      49: putfield      #398                // Field lastFlags:I
+      52: aload_0
+      53: getfield      #398                // Field lastFlags:I
+      56: ifge          61
+      59: iconst_0
+      60: ireturn
+      61: iload_3
+      62: iconst_1
+      63: if_icmpne     75
+      66: aload_0
+      67: getfield      #217                // Field contacts:Landroid/util/SparseBooleanArray;
+      70: iload_2
+      71: iconst_1
+      72: invokevirtual #401                // Method android/util/SparseBooleanArray.put:(IZ)V
+      75: iload_3
+      76: iconst_3
+      77: if_icmplt     88
+      80: aload_0
+      81: getfield      #217                // Field contacts:Landroid/util/SparseBooleanArray;
+      84: iload_2
+      85: invokevirtual #405                // Method android/util/SparseBooleanArray.delete:(I)V
+      88: aload_0
+      89: invokevirtual #408                // Method getParent:()Landroid/view/ViewParent;
+      92: aload_0
+      93: getfield      #398                // Field lastFlags:I
+      96: iconst_4
+      97: iand
+      98: ifeq          105
+     101: iconst_1
+     102: goto          106
+     105: iconst_0
+     106: invokeinterface #409,  2          // InterfaceMethod android/view/ViewParent.requestDisallowInterceptTouchEvent:(Z)V
+     111: aload_0
+     112: getfield      #398                // Field lastFlags:I
+     115: iconst_1
+     116: iand
+     117: ifeq          124
+     120: aload_1
+     121: invokevirtual #414                // Method lab/fluxion/basis/CounterActivity$Host.schedule:()V
+     124: aload_1
+     125: aload_0
+     126: iload_2
+     127: iload_3
+     128: invokevirtual #417                // Method lab/fluxion/basis/CounterActivity$Host.didRoute:(Llab/fluxion/basis/Chart;II)V
+     131: iconst_1
+     132: ireturn
+android.view.MotionEvent);
+    Code:
+       0: aload_0
+       1: getfield      #17                 // Field owner:Ljava/lang/ref/WeakReference;
+       4: invokevirtual #21                 // Method java/lang/ref/WeakReference.get:()Ljava/lang/Object;
+       7: checkcast     #27                 // class lab/fluxion/basis/CounterActivity$Host
+      10: astore_2
+      11: aload_2
+      12: ifnull        26
+      15: aload_2
+      16: getfield      #221                // Field lab/fluxion/basis/CounterActivity$Host.generation:I
+      19: aload_0
+      20: getfield      #43                 // Field generation:I
+      23: if_icmpeq     28
+      26: iconst_0
+      27: ireturn
+      28: aload_1
+      29: invokevirtual #421                // Method android/view/MotionEvent.getActionMasked:()I
+      32: tableswitch   { // 0 to 6
+                     0: 76
+                     1: 88
+                     2: 114
+                     3: 114
+                     4: 214
+                     5: 76
+                     6: 88
+               default: 214
+          }
+      76: aload_0
+      77: aload_2
+      78: aload_1
+      79: aload_1
+      80: invokevirtual #424                // Method android/view/MotionEvent.getActionIndex:()I
+      83: iconst_1
+      84: invokevirtual #427                // Method route:(Llab/fluxion/basis/CounterActivity$Host;Landroid/view/MotionEvent;II)Z
+      87: ireturn
+      88: aload_0
+      89: aload_2
+      90: aload_1
+      91: aload_1
+      92: invokevirtual #424                // Method android/view/MotionEvent.getActionIndex:()I
+      95: aload_1
+      96: invokevirtual #431                // Method android/view/MotionEvent.getFlags:()I
+      99: bipush        32
+     101: iand
+     102: ifeq          109
+     105: iconst_4
+     106: goto          110
+     109: iconst_3
+     110: invokevirtual #427                // Method route:(Llab/fluxion/basis/CounterActivity$Host;Landroid/view/MotionEvent;II)Z
+     113: ireturn
+     114: aload_1
+     115: invokevirtual #421                // Method android/view/MotionEvent.getActionMasked:()I
+     118: iconst_3
+     119: if_icmpne     126
+     122: iconst_1
+     123: goto          127
+     126: iconst_0
+     127: istore_3
+     128: iconst_0
+     129: istore        4
+     131: iconst_0
+     132: istore        5
+     134: iload         5
+     136: aload_1
+     137: invokevirtual #434                // Method android/view/MotionEvent.getPointerCount:()I
+     140: if_icmpge     171
+     143: iload         4
+     145: aload_0
+     146: aload_2
+     147: aload_1
+     148: iload         5
+     150: iload_3
+     151: ifeq          158
+     154: iconst_4
+     155: goto          159
+     158: iconst_2
+     159: invokevirtual #427                // Method route:(Llab/fluxion/basis/CounterActivity$Host;Landroid/view/MotionEvent;II)Z
+     162: ior
+     163: istore        4
+     165: iinc          5, 1
+     168: goto          134
+     171: iload_3
+     172: ifeq          211
+     175: iload         4
+     177: ifeq          211
+     180: aload_0
+     181: getfield      #217                // Field contacts:Landroid/util/SparseBooleanArray;
+     184: invokevirtual #437                // Method android/util/SparseBooleanArray.size:()I
+     187: ifle          211
+     190: aload_0
+     191: aload_2
+     192: aload_0
+     193: getfield      #217                // Field contacts:Landroid/util/SparseBooleanArray;
+     196: iconst_0
+     197: invokevirtual #440                // Method android/util/SparseBooleanArray.keyAt:(I)I
+     200: iconst_4
+     201: dconst_0
+     202: dconst_0
+     203: invokevirtual #387                // Method dispatchPointer:(Llab/fluxion/basis/CounterActivity$Host;IIDD)Z
+     206: ifne          180
+     209: iconst_0
+     210: ireturn
+     211: iload         4
+     213: ireturn
+     214: iconst_0
+     215: ireturn
+iphoneos ['-[Chart touchesBegan:withEvent:]', '-[Chart touchesCancelled:withEvent:]', '-[Chart touchesEnded:withEvent:]', '-[Chart touchesMoved:withEvent:]'] + discardBacking / detach / loseBoard
+iphonesimulator ['-[Chart touchesBegan:withEvent:]', '-[Chart touchesCancelled:withEvent:]', '-[Chart touchesEnded:withEvent:]', '-[Chart touchesMoved:withEvent:]'] + discardBacking / detach / loseBoard
+iphoneos _basis_canvas_hold 1
+iphoneos _chartHold 1
+iphoneos _basis_canvas_input 1
+iphoneos _canvas_decode 1
+iphoneos -[CounterController stageParagraph:] 1
+iphoneos -[CounterController beginDraw:] 1
+iphoneos -[CounterController endDraw:] 1
+iphoneos -[CounterController wantsChartCaption] 1
+iphonesimulator _basis_canvas_hold 1
+iphonesimulator _chartHold 1
+iphonesimulator _basis_canvas_input 1
+iphonesimulator _canvas_decode 1
+iphonesimulator -[CounterController stageParagraph:] 1
+iphonesimulator -[CounterController beginDraw:] 1
+iphonesimulator -[CounterController endDraw:] 1
+iphonesimulator -[CounterController wantsChartCaption] 1
+Native   abstract void canvasHold(int);
+Native   abstract boolean applyCanvas(int, int, double[], int, int, double[], double[]);
+CounterActivity$Host   void canvasHold(int);
+CounterActivity$Host   final boolean applyCanvas(int, int, double[], int, int, double[], double[]);
+CounterActivity$Host   boolean applyCanvas(int, int, double[], int, int, double[]);

@@ -1,0 +1,3 @@
+W2Width n=32 off-screen shrink, expected 299 actual 320
+Assertion failed: (w.column.content_width == 299), function window_replay, file editor_roundtrip.c, line 549.
+rc=134

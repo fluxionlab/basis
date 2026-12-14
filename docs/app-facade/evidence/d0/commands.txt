@@ -1,0 +1,39 @@
+0.017s exit 255 moon test --target native ./src/README.mbt.md -v
+Error: failed to run test for target Native
+ Hint: The provided path `<checkout>` is inside the root directory of module `fluxionlab/basis` at `<checkout>`, but the directory itself does not contain `moon.pkg` or `moon.pkg.json`, so it is not a package.
+
+0.017s exit 255 moon test --target js ./src/README.mbt.md -v
+Error: failed to run test for target Js
+ Hint: The provided path `<checkout>` is inside the root directory of module `fluxionlab/basis` at `<checkout>`, but the directory itself does not contain `moon.pkg` or `moon.pkg.json`, so it is not a package.
+
+0.016s exit 255 moon test --target wasm-gc ./src/README.mbt.md -v
+Error: failed to run test for target WasmGC
+ Hint: The provided path `<checkout>` is inside the root directory of module `fluxionlab/basis` at `<checkout>`, but the directory itself does not contain `moon.pkg` or `moon.pkg.json`, so it is not a package.
+
+5.710s exit 0 bash scripts/build-button-root.sh counter
+
+0.016s exit 0 nm -g _build/hosts/counter/button_native.a | awk '$2=="T"&&$3=="_moonbit_init"{n++} $3=="_basis_editor_fixture"{bad++} END{exit(n!=1||bad>0)}'
+
+5.879s exit 0 bash scripts/build-button-root.sh pairs
+
+0.018s exit 0 nm -g _build/hosts/pairs/button_native.a | awk '$2=="T"&&$3=="_moonbit_init"{n++} $3=="_basis_editor_fixture"{bad++} END{exit(n!=1||bad>0)}'
+
+5.744s exit 0 bash scripts/build-button-root.sh article
+
+0.017s exit 0 nm -g _build/hosts/article/button_native.a | awk '$2=="T"&&$3=="_moonbit_init"{n++} $3=="_basis_editor_fixture"{bad++} END{exit(n!=1||bad>0)}'
+
+5.801s exit 0 bash scripts/build-button-root.sh canvas
+
+0.018s exit 0 nm -g _build/hosts/canvas/button_native.a | awk '$2=="T"&&$3=="_moonbit_init"{n++} $3=="_basis_editor_fixture"{bad++} END{exit(n!=1||bad>0)}'
+
+6.070s exit 0 bash scripts/build-button-root.sh editor
+
+0.018s exit 0 nm -g _build/hosts/editor/button_native.a | awk '$2=="T"&&$3=="_moonbit_init"{n++} $3=="_basis_editor_fixture"{bad++} END{exit(n!=1||bad>0)}'
+
+5.753s exit 0 bash scripts/build-button-root.sh windowed
+
+0.016s exit 0 nm -g _build/hosts/windowed/button_native.a | awk '$2=="T"&&$3=="_moonbit_init"{n++} $3=="_basis_editor_fixture"{bad++} END{exit(n!=1||bad>0)}'
+
+0.006s exit 1 bash scripts/build-button-root.sh invalid
+Unknown root: invalid
+Unknown root: invalid

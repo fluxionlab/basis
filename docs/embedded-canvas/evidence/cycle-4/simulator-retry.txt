@@ -1,0 +1,34 @@
+2026-12-13 CST. Overlap between a nested CI host and a separate iOS qualification.
+bash scripts/ci.sh in an earlier working copy, broken C11 link fault:
+Unexpected result for broken C11 link (65)
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+2026-12-13 18:39:26.620 xcodebuild[93971:79808858] [MT] IDETestOperationsObserverDebug: 43.172 elapsed -- Testing started completed.
+Failing tests:
+	-[WindowGestureTests testInertialScroll]
+
+Simulator 72082763-F9D0-4597-9569-6E702C6D3097, log show --style compact --start 2026-12-13T18:38:38 --end 2026-12-13T18:39:38, selected lines for lab.fluxion.basis in run order:
+"DYLD_FRAMEWORK_PATH" = "$REPO/_build/tmp/board-ios.IW9HfX/_build/hosts/DerivedData/Build/Products/Release-iphonesimulator" …
+"DYLD_FRAMEWORK_PATH" = "$REPO/_build/negative.cUg0sX/_build/hosts/DerivedData/Build/Products/Release-iphonesimulator" …
+"DYLD_FRAMEWORK_PATH" = "$REPO/_build/negative.cUg0sX/_build/hosts/DerivedData/Build/Products/Release-iphonesimulator" …
+"DYLD_FRAMEWORK_PATH" = "$REPO/_build/tmp/board-ios.IW9HfX/_build/hosts/DerivedData/Build/Products/Release-iphonesimulator" …
+2026-12-13 18:39:05.410 Df runningboardd[3763:4c1cbee] [com.apple.runningboard:job] Creating and launching job for: app<lab.fluxion.basis((null))>
+"DYLD_FRAMEWORK_PATH" = "$REPO/_build/negative.cUg0sX/_build/hosts/DerivedData/Build/Products/Release-iphonesimulator" …
+2026-12-13 18:39:05.456 Df runningboardd[3763:4c1cb7c] [com.apple.runningboard:process] [app<lab.fluxion.basis((null))>:95048] Terminating with context: <RBSTerminateContext| domain:10 code:0xFBFBFBFB explanation:Termination requested by simulator host
+2026-12-13 18:39:05.967 Df runningboardd[3763:4c1cbef] [com.apple.runningboard:job] Creating and launching job for: app<lab.fluxion.basis((null))>
+
+XCTest process Basis searching for window in the application actually launched:
+2026-12-13 18:39:10.189 Df Basis[95155:4c1e9b2] [com.apple.dt.xctest:Default] Finding all matches with input Application, pid: 95155, label: 'Basis' using transformers
+↪︎ Descendants matching type ScrollView
+    ↪︎ Elements matching predicate '"window" IN identifiers'
+2026-12-13 18:39:10.189 Df Basis[95155:4c1e9b2] [com.apple.dt.xctest:Default] [Match All] applied transformer `Descendants matching type ScrollView` to input {(
+    Application, pid: 95155, label: 'Basis'
+)}, found {(
+    ScrollView, identifier: 'chartPage'
+)}
+2026-12-13 18:39:10.189 Df Basis[95155:4c1e9b2] [com.apple.dt.xctest:Default] [Match All] applied transformer `Elements matching predicate '"window" IN identifiers'` to input {(
+    ScrollView, identifier: 'chartPage'
+)}, found {(
+)}
+
+Both hosts used lab.fluxion.basis. The window test saw chartPage. Discard both interrupted runs.
+Separate runs after releasing the simulator: negative-ios.txt and gates.txt.

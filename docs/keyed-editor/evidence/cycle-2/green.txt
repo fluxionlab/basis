@@ -1,0 +1,3 @@
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe editor_batch_wbtest.mbt:0-1
+[fluxionlab/basis] test app/editor_batch_wbtest.mbt:2 ("batch membership follows final keys, including corrections after rejection") ok
+Total tests: 1, passed: 1, failed: 0.

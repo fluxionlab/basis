@@ -1,0 +1,35 @@
+wrong-owner exit=2
+[fluxionlab/basis] test app/editor_batch_wbtest.mbt:29 ("E2 and E4 keyed projection, branch, retirement and late input") failed: src/app/editor_batch_wbtest.mbt:124:7-124:50@fluxionlab/basis FAILED: `false` is not true
+Total tests: 2, passed: 1, failed: 1.
+missed-disposal exit=2
+[fluxionlab/basis] test app/editor_batch_wbtest.mbt:29 ("E2 and E4 keyed projection, branch, retirement and late input") failed: src/app/editor_batch_wbtest.mbt:60:7-60:54@fluxionlab/basis FAILED: `false != true`
+Total tests: 2, passed: 1, failed: 1.
+same-key-read exit=0
+clang: error: no such file or directory: 'platforms/shared/basis.h'
+clang: error: no input files
+Traceback (most recent call last):
+  File "/Users/draco/Work/fluxionlab/basis/main/scripts/check-editor-coverage.py", line 181, in <module>
+    check(Path(sys.argv[1]).read_text())
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/draco/Work/fluxionlab/basis/main/scripts/check-editor-coverage.py", line 160, in check
+    native, patches = population()
+                      ~~~~~~~~~~^^
+  File "/Users/draco/Work/fluxionlab/basis/main/scripts/check-editor-coverage.py", line 15, in population
+    native = {'Editor' + key: members for key, members in c_variants('Editor').items()}
+                                                          ~~~~~~~~~~^^^^^^^^^^
+  File "/Users/draco/Work/fluxionlab/basis/main/scripts/protocol_types.py", line 31, in c_variants
+    ast = json.loads(subprocess.check_output([
+                     ~~~~~~~~~~~~~~~~~~~~~~~^^
+        'clang', '-std=c11', '-I' + str(Path.home()/'.moon/include'), '-Isrc/button_native',
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        '-Xclang', '-ast-dump=json', '-fsyntax-only', '-x', 'c', 'platforms/shared/basis.h']))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 587, in check_output
+    return run(*popenargs, stdout=PIPE, timeout=timeout, check=True,
+           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+               **kwargs).stdout
+               ^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 692, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command ['clang', '-std=c11', '-I/Users/draco/.moon/include', '-Isrc/button_native', '-Xclang', '-ast-dump=json', '-fsyntax-only', '-x', 'c', 'platforms/shared/basis.h'] returned non-zero exit status 1.

@@ -1,0 +1,9 @@
+Finished. moon: ran 48 tasks, now up to date
+Artifacts:
+  review/probes/app_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/native-button-design/bridge/_build/native/release/build/review/probes/app_native/app_native.a
+                 U _check_candidate
+                 U _check_measure
+                 U _check_retire
+0000000000003074 T _moonbit_init
+0000000000000000 T _review_bridge
+1000 cycles OK. 1000 rejected lengths, 1000 accepted input events, 2000 measure callbacks, 1000 pre-apply rejections, 1000 accepted retries, 2000 retirements.

@@ -1,0 +1,279 @@
+c5 acceptance excerpts. Fresh clone --no-local _build/accept5.lDJovz at 516a7dc, identical to 0ef442d outside docs.
+Absolute DELTA_DIR, LAYOUT_DIR, LOCUS_DIR and BASIS_JAVA_DEPS per cycle-4/run.md. Clean clone and upstream status before exit.
+bash scripts/ensure-deps.sh, bash scripts/update-mbti.sh, git diff --exit-code and bash scripts/ci.sh exited 0.
+No ANDROID_HOME, ANDROID_SDK_ROOT, default Android SDK, sdkmanager, ndk-build, adb or gradle. Device or remote jobs not run.
+Fault names and multiplicity compared with cycle-4/accept4.txt, section All 121 fault names and return codes.
+Negative cases. Previous 121 current 130 missing {} added {'document retained by style span': 1, 'article stale aligned sibling': 1, 'article missing retry': 1, 'article refused font published': 1, 'article old presentation released': 1, 'article invalid scale not exercised': 1, 'article lost glyph fallback': 1, 'article stale style size': 1, 'article missing system font callback': 1}
+A1 five sources, all 12 frames incl. close agree before native / per-source fields.
+A2 five sources, all 19 frames incl. close agree before native / per-source fields.
+A3 five sources, all 8 frames incl. close agree before native / per-source fields.
+G exit 0. 0 warning diagnostics.
+516a7dc0e2dd55f1c084493d7440097f1908e2f0
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+Sun Dec 13 04:56:40 CST 2026
+v26.13.0
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Target: arm64-apple-darwin27.2.0
+Thread model: posix
+InstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
+Xcode 27.2
+Build version 27B52
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+Finished. moon: ran 24 tasks, now up to date
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+Adaptive A3 step=0 scale=1000 y=95 rows=16 base=1 calls=1 work=0,18,1,1,1,1,0,24,20,36,2168,0,65,20,21,23,0,0 pool=2,0,2 native=0,17,0
+Adaptive A3 step=1 scale=1000 y=95 rows=16 base=1 calls=1 work=1,18,1,1,1,2,2,28,20,37,2264,0,65,20,21,23,0,0 pool=4,2,3 native=0,17,0
+Adaptive A3 step=2 scale=1250 y=95 rows=16 base=2 calls=1 work=1,18,1,1,1,2,2,28,20,38,2360,0,65,20,21,23,0,0 pool=4,2,2 native=0,17,0
+Adaptive A3 step=3 scale=1000 y=95 rows=16 base=3 calls=1 work=2,18,1,1,1,3,4,32,20,39,2456,0,65,20,21,23,0,0 pool=6,4,2 native=0,17,0
+Adaptive A3 step=4 scale=1000 y=95 rows=16 base=3 calls=0 work=3,18,1,1,1,3,4,32,20,39,2456,0,65,20,21,23,0,0 pool=6,4,2 native=0,17,0
+Adaptive A3 step=5 scale=1000 y=95 rows=16 base=3 calls=0 work=3,18,1,1,1,3,4,32,20,39,2456,0,65,20,21,23,0,0 pool=6,4,2 native=0,17,0
+Adaptive A3 step=6 scale=0 y=47 rows=0 base=4 calls=1 work=3,18,1,1,1,4,4,33,21,42,2576,1,7,1,1,1,0,0 pool=6,6,0 native=0,18,0
+Adaptive A3 clean=1
+A3 validation events=8192 invalid=8192 runs=1
+A3 baseline step=0 ascent=10 gap=4 cold=4 probes=2
+A3 baseline step=1 ascent=18 gap=-4 cold=4 probes=1
+A3 baseline step=2 ascent=10 gap=4 cold=4 probes=1
+Total tests: 80, passed: 80, failed: 0.
+MoonBit discovery passed=80 failed=0 unknown=0
+K1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR']}
+K1 required moon ['A1 safe area, focus, refused keyboard, rotation and release', 'invalid insets, coalesced focus and geometry-only shifts', 'A2 document geometry, preview, palette and traversal', 'A2 input validation, cancellation and lifecycle boundaries', 'A3 article title, native edit scale and confirmation', 'A3 UTF-16 run and scale boundaries', 'A3 fixed text propagates its baseline through a wrapper', 'A3 large type reserves vertical space through reconnect and restore', 'A3 unconfirmed local removal retires into the old pool on reconnect']
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+==> [5/7] Running isomorphic test suite on js backend...
+Adaptive A3 step=0 scale=1000 y=95 rows=16 base=1 calls=1 work=0,18,1,1,1,1,0,24,20,36,2168,0,65,20,21,23,0,0 pool=2,0,2 native=0,17,0
+Adaptive A3 step=1 scale=1000 y=95 rows=16 base=1 calls=1 work=1,18,1,1,1,2,2,28,20,37,2264,0,65,20,21,23,0,0 pool=4,2,3 native=0,17,0
+Adaptive A3 step=2 scale=1250 y=95 rows=16 base=2 calls=1 work=1,18,1,1,1,2,2,28,20,38,2360,0,65,20,21,23,0,0 pool=4,2,2 native=0,17,0
+Adaptive A3 step=3 scale=1000 y=95 rows=16 base=3 calls=1 work=2,18,1,1,1,3,4,32,20,39,2456,0,65,20,21,23,0,0 pool=6,4,2 native=0,17,0
+Adaptive A3 step=4 scale=1000 y=95 rows=16 base=3 calls=0 work=3,18,1,1,1,3,4,32,20,39,2456,0,65,20,21,23,0,0 pool=6,4,2 native=0,17,0
+Adaptive A3 step=5 scale=1000 y=95 rows=16 base=3 calls=0 work=3,18,1,1,1,3,4,32,20,39,2456,0,65,20,21,23,0,0 pool=6,4,2 native=0,17,0
+Adaptive A3 step=6 scale=0 y=47 rows=0 base=4 calls=1 work=3,18,1,1,1,4,4,33,21,42,2576,1,7,1,1,1,0,0 pool=6,6,0 native=0,18,0
+Adaptive A3 clean=1
+A3 validation events=8192 invalid=8192 runs=1
+A3 baseline step=0 ascent=10 gap=4 cold=4 probes=2
+A3 baseline step=1 ascent=18 gap=-4 cold=4 probes=1
+A3 baseline step=2 ascent=10 gap=4 cold=4 probes=1
+Total tests: 80, passed: 80, failed: 0.
+MoonBit discovery passed=80 failed=0 unknown=0
+K1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR']}
+K1 required moon ['A1 safe area, focus, refused keyboard, rotation and release', 'invalid insets, coalesced focus and geometry-only shifts', 'A2 document geometry, preview, palette and traversal', 'A2 input validation, cancellation and lifecycle boundaries', 'A3 article title, native edit scale and confirmation', 'A3 UTF-16 run and scale boundaries', 'A3 fixed text propagates its baseline through a wrapper', 'A3 large type reserves vertical space through reconnect and restore', 'A3 unconfirmed local removal retires into the old pool on reconnect']
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+Adaptive A3 step=0 scale=1000 y=95 rows=16 base=1 calls=1 work=0,18,1,1,1,1,0,24,20,36,2168,0,65,20,21,23,0,0 pool=2,0,2 native=0,17,0
+Adaptive A3 step=1 scale=1000 y=95 rows=16 base=1 calls=1 work=1,18,1,1,1,2,2,28,20,37,2264,0,65,20,21,23,0,0 pool=4,2,3 native=0,17,0
+Adaptive A3 step=2 scale=1250 y=95 rows=16 base=2 calls=1 work=1,18,1,1,1,2,2,28,20,38,2360,0,65,20,21,23,0,0 pool=4,2,2 native=0,17,0
+Adaptive A3 step=3 scale=1000 y=95 rows=16 base=3 calls=1 work=2,18,1,1,1,3,4,32,20,39,2456,0,65,20,21,23,0,0 pool=6,4,2 native=0,17,0
+Adaptive A3 step=4 scale=1000 y=95 rows=16 base=3 calls=0 work=3,18,1,1,1,3,4,32,20,39,2456,0,65,20,21,23,0,0 pool=6,4,2 native=0,17,0
+Adaptive A3 step=5 scale=1000 y=95 rows=16 base=3 calls=0 work=3,18,1,1,1,3,4,32,20,39,2456,0,65,20,21,23,0,0 pool=6,4,2 native=0,17,0
+Adaptive A3 step=6 scale=0 y=47 rows=0 base=4 calls=1 work=3,18,1,1,1,4,4,33,21,42,2576,1,7,1,1,1,0,0 pool=6,6,0 native=0,18,0
+Adaptive A3 clean=1
+A3 validation events=8192 invalid=8192 runs=1
+A3 baseline step=0 ascent=10 gap=4 cold=4 probes=2
+A3 baseline step=1 ascent=18 gap=-4 cold=4 probes=1
+A3 baseline step=2 ascent=10 gap=4 cold=4 probes=1
+Total tests: 80, passed: 80, failed: 0.
+MoonBit discovery passed=80 failed=0 unknown=0
+K1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR']}
+K1 required moon ['A1 safe area, focus, refused keyboard, rotation and release', 'invalid insets, coalesced focus and geometry-only shifts', 'A2 document geometry, preview, palette and traversal', 'A2 input validation, cancellation and lifecycle boundaries', 'A3 article title, native edit scale and confirmation', 'A3 UTF-16 run and scale boundaries', 'A3 fixed text propagates its baseline through a wrapper', 'A3 large type reserves vertical space through reconnect and restore', 'A3 unconfirmed local removal retires into the old pool on reconnect']
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+JNI: 18 Java methods, 4 callbacks
+Android ownership classes=[Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=29 captures=11 violations=0
+JNI: 18 Java methods, 4 callbacks
+JNI: 18 Java methods, 4 callbacks
+ABI exports=10 callbacks=6 failed=0 unknown=0
+Adaptive A3 step=0 scale=1000 y=95 rows=16 base=1 calls=1 work=0,18,1,1,1,1,0,24,20,36,2168,0,65,20,21,23,0,0 pool=2,0,2 native=0,17,0
+Adaptive A3 step=1 scale=1000 y=95 rows=16 base=1 calls=1 work=1,18,1,1,1,2,2,28,20,37,2264,0,65,20,21,23,0,0 pool=4,2,3 native=0,17,0
+Adaptive A3 step=2 scale=1250 y=95 rows=16 base=2 calls=1 work=1,18,1,1,1,2,2,28,20,38,2360,0,65,20,21,23,0,0 pool=4,2,2 native=0,17,0
+Adaptive A3 step=3 scale=1000 y=95 rows=16 base=3 calls=1 work=2,18,1,1,1,3,4,32,20,39,2456,0,65,20,21,23,0,0 pool=6,4,2 native=0,17,0
+Adaptive A3 step=4 scale=1000 y=95 rows=16 base=3 calls=0 work=3,18,1,1,1,3,4,32,20,39,2456,0,65,20,21,23,0,0 pool=6,4,2 native=0,17,0
+Adaptive A3 step=5 scale=1000 y=95 rows=16 base=3 calls=0 work=3,18,1,1,1,3,4,32,20,39,2456,0,65,20,21,23,0,0 pool=6,4,2 native=0,17,0
+Adaptive A3 step=6 scale=0 y=47 rows=0 base=4 calls=1 work=3,18,1,1,1,4,4,33,21,42,2576,1,7,1,1,1,0,0 pool=6,6,0 native=0,18,0
+A3 validation events=8192 invalid=8192 runs=1
+Adaptive A3 clean=1
+K1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR']}
+K1 required c11 ['basis_editor_resize']
+K1 A1 c11 passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 c11 passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 c11 passed=8 failed=0 unknown=0 steps=0..6,close extra=1
+Passed XCTest passed 21 of 21
+XCTest discovered [('EditorTests/testAdaptiveWindow', 'Passed'), ('EditorTests/testArticleTitle', 'Passed'), ('EditorTests/testDocumentAppearanceAndActivation', 'Passed'), ('EditorTests/testDocumentToolbar', 'Passed'), ('EditorTests/testEditWhileMoveIsUnconfirmed', 'Passed'), ('EditorTests/testHandover', 'Passed'), ('EditorTests/testHandoverBeforeWindow', 'Passed'), ('EditorTests/testHandoverInteriorSelection', 'Passed'), ('EditorTests/testInputLimit', 'Passed'), ('EditorTests/testPendingAndInFlight', 'Passed'), ('EditorTests/testPixelEdges', 'Passed'), ('EditorTests/testPublication', 'Passed'), ('EditorTests/testRegistration', 'Passed'), ('EditorTests/testRelease', 'Passed'), ('EditorTests/testReplacementBeforeResign', 'Passed'), ('EditorTests/testReplay', 'Passed'), ('EditorTests/testSystemFontScale', 'Passed'), ('EditorTests/testWindow', 'Passed'), ('EditorTests/testWindowBounds', 'Passed'), ('EditorTests/testWindowSafeArea', 'Passed'), ('WindowGestureTests/testInertialScroll', 'Passed')]
+A3 fonts base=16.000 actual=HelveticaNeue,PingFangSC-Semibold,AppleColorEmoji
+Adaptive A3 step=0 scale=1000 y=95 rows=16 base=1 calls=1 work=0,18,1,1,1,1,0,24,20,36,2168,0,65,20,21,23,0,0 pool=2,0,2 native=0,19,0
+A3 fonts base=16.000 actual=HelveticaNeue,PingFangSC-Semibold,AppleColorEmoji
+Adaptive A3 step=1 scale=1000 y=95 rows=16 base=1 calls=1 work=1,18,1,1,1,2,2,28,20,37,2264,0,65,20,21,23,0,0 pool=4,2,3 native=0,19,0
+A3 fonts base=20.000 actual=HelveticaNeue,PingFangSC-Semibold,AppleColorEmoji
+Adaptive A3 step=2 scale=1250 y=95 rows=16 base=2 calls=1 work=1,18,1,1,1,2,2,28,20,38,2360,0,65,20,21,23,0,0 pool=4,2,2 native=0,35,0
+A3 fonts base=16.000 actual=HelveticaNeue,PingFangSC-Semibold,AppleColorEmoji
+Adaptive A3 step=3 scale=1000 y=95 rows=16 base=3 calls=1 work=2,18,1,1,1,3,4,32,20,39,2456,0,65,20,21,23,0,0 pool=6,4,2 native=0,51,0
+A3 fonts base=16.000 actual=HelveticaNeue,PingFangSC-Semibold,AppleColorEmoji
+Adaptive A3 step=4 scale=1000 y=95 rows=16 base=3 calls=0 work=3,18,1,1,1,3,4,32,20,39,2456,0,65,20,21,23,0,0 pool=6,4,2 native=0,51,0
+A3 fonts base=16.000 actual=HelveticaNeue,PingFangSC-Semibold,AppleColorEmoji
+Adaptive A3 step=5 scale=1000 y=95 rows=16 base=3 calls=0 work=3,18,1,1,1,3,4,32,20,39,2456,0,65,20,21,23,0,0 pool=6,4,2 native=0,51,0
+Adaptive A3 step=6 scale=0 y=47 rows=0 base=4 calls=1 work=3,18,1,1,1,4,4,33,21,42,2576,1,7,1,1,1,0,0 pool=6,6,0 native=0,51,0
+Adaptive A3 clean=1
+A3 fonts base=21.008 actual=HelveticaNeue,PingFangSC-Semibold,AppleColorEmoji
+A3 system category=UICTContentSizeCategoryXXXL size=21.008
+A3 fonts base=16.000 actual=HelveticaNeue,PingFangSC-Semibold,AppleColorEmoji
+A3 system category=UICTContentSizeCategoryL size=16.000
+Docked keyboard bottom=840.00 shown=650.00 guide=650.00 restored=840.00 focus=15
+K1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR']}
+K1 required ios ['EditorTests/testWindowSafeArea', 'EditorTests/testAdaptiveWindow', 'EditorTests/testRegistration', 'EditorTests/testDocumentToolbar', 'EditorTests/testDocumentAppearanceAndActivation', 'EditorTests/testArticleTitle', 'EditorTests/testSystemFontScale']
+K1 A1 ios passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 ios passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 ios passed=8 failed=0 unknown=0 steps=0..6,close extra=10
+ABI exports=9 callbacks=6 failed=0 unknown=0
+Standalone windowed rows=10000 first=1,9998,1 peak=4 edits=1 clean=1
+Standalone windowed build for iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+ABI exports=9 callbacks=6 failed=0 unknown=0
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+ABI exports=9 callbacks=6 failed=0 unknown=0
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+==> Verifying failure propagation in an isolated fixture...
+Rejected missing runner (exit 1)
+Rejected runner status (exit 42)
+Rejected document retained by Title (exit 1)
+Rejected document retained by Preview (exit 1)
+Rejected document listener retained host (exit 1)
+Rejected document touch listener not cleared (exit 1)
+Rejected Android app compilation (exit 1)
+Rejected document retained by style span (exit 1)
+Rejected article stale aligned sibling (exit 1)
+Rejected article missing retry (exit 1)
+Rejected article refused font published (exit 1)
+Rejected article old presentation released (exit 1)
+Rejected article invalid scale not exercised (exit 1)
+Rejected document refused tint published (exit 1)
+Rejected document background triggered action (exit 1)
+Rejected document exposed prefetched editor (exit 1)
+Rejected document pure theme relayout (exit 1)
+Rejected document missing invalid event coverage (exit 1)
+Rejected document missing press (exit 1)
+Rejected adaptive refused offset published (exit 1)
+Rejected adaptive keyboard deducted twice (exit 1)
+Rejected adaptive missing idle (exit 1)
+Rejected adaptive missing close (exit 1)
+Rejected missing command coverage (exit 1)
+Rejected missing retry row (exit 1)
+Rejected missing interrupted retry (exit 1)
+Rejected new pool premature release (exit 1)
+Rejected unconfirmed slot migration (exit 1)
+Rejected release during final draw (exit 1)
+Rejected wrong attachment source mask (exit 1)
+Rejected missing narrow caption (exit 1)
+Rejected editor premature reorder (exit 1)
+Rejected editor lost composition (exit 1)
+Rejected editor missing stats (exit 1)
+Rejected editor missing command (exit 1)
+Rejected editor missing teardown (exit 1)
+Rejected editor mixed order (exit 1)
+Rejected editor partial duplicate update (exit 1)
+Rejected editor missing ReplaceAll (exit 1)
+Rejected editor revived old instance (exit 1)
+Rejected editor pending row cleanup (exit 1)
+Rejected editor missing pre-flush close (exit 1)
+Rejected editor stale branch value (exit 1)
+Rejected editor missing mixed refresh (exit 1)
+Rejected editor stale branch after two refusals (exit 1)
+Rejected editor lost fresh repair value (exit 1)
+Rejected editor missing pop repair (exit 1)
+Rejected editor selection replaced text (exit 1)
+Rejected editor dropped deferred program write (exit 1)
+Rejected editor stale revision after composition (exit 1)
+Rejected editor missing stale host event (exit 1)
+Rejected window edge gap (exit 1)
+Rejected window missing prefetch (exit 1)
+Rejected window extra editor (exit 1)
+Rejected window stale incarnation (exit 1)
+Rejected window stale callback accepted (exit 1)
+Rejected window unknown frame (exit 1)
+Rejected window lost insertion anchor (exit 1)
+Rejected window unrelated tail measure (exit 1)
+Rejected window stale width (exit 1)
+Rejected window offscreen maximum ignored (exit 1)
+Rejected window lost tied maximum (exit 1)
+Rejected window scanned widths on scroll (exit 1)
+Rejected window collapsed pixel height (exit 1)
+Rejected window missing subpixel tail (exit 1)
+Rejected window missing retry (exit 1)
+Rejected window lost offscreen composition (exit 1)
+Rejected window dropped focused control (exit 1)
+Rejected window lost restored selection (exit 1)
+Rejected window restored deleted input (exit 1)
+Rejected C11 stale editor tag on reentry (exit 1)
+Rejected window retained blurred editor after source refusal (exit 1)
+Rejected window stale position after refused scroll (exit 1)
+Rejected C11 stale re-entry after source refusal (exit 1)
+Rejected window duplicate leaked text (exit 1)
+Rejected window replace lost identity (exit 1)
+Rejected window missing head frame (exit 1)
+Rejected window advanced unconfirmed base (exit 1)
+Rejected window stale anchor over newer scroll (exit 1)
+Rejected C11 idle retry submitted twice (exit 1)
+Rejected C11 old generation write (exit 1)
+Rejected window event after clear (exit 1)
+Rejected window pending teardown leak (exit 1)
+Rejected window bottom equals row top (exit 1)
+Rejected standalone windowed root reaches wrong row (exit 2)
+Rejected raw window edge bypass (exit 1)
+Rejected raw window width bypass (exit 1)
+Rejected raw window height bypass (exit 1)
+Rejected early release of pending window removals via alias (exit 1)
+Rejected missing publication callback (exit 1)
+Rejected C11 lost departing snapshot (exit 1)
+Rejected density advanced before confirmation (exit 1)
+Rejected density switch missing physical boxes (exit 2)
+Rejected density switch stale physical offset (exit 2)
+Rejected lost input on acknowledged removal (exit 2)
+Rejected text input suppresses anchor correction (exit 2)
+Rejected UIKit ignored correction during edit (exit 1)
+Rejected UIKit wrong edge (exit 1)
+Rejected UIKit stale incarnation (exit 1)
+Rejected UIKit missing frame (exit 1)
+Rejected UIKit unknown frame (exit 1)
+Rejected UIKit lost move anchor (exit 1)
+Rejected UIKit changed refused row (exit 1)
+Rejected UIKit stale content width (exit 1)
+Rejected UIKit collapsed pixel width (exit 1)
+Rejected UIKit cancellation retained preedit (exit 1)
+Rejected UIKit focus lost on move (exit 1)
+Rejected UIKit focus dropped on rejected source retry (exit 1)
+Rejected UIKit dropped input after rejected insertion (exit 1)
+Rejected UIKit lost restored offset (exit 1)
+Rejected article lost glyph fallback (exit 1)
+Rejected article stale style size (exit 1)
+Rejected article missing system font callback (exit 1)
+Rejected UIKit missing deceleration (exit 1)
+Rejected editor extra writer via alias (exit 1)
+Rejected editor unknown wire command (exit 1)
+Rejected unmatched wire command (exit 1)
+Rejected unvisited control (exit 1)
+Rejected broken C11 link (exit 1)
+Rejected missing archive (exit 1)
+Rejected zero MoonBit tests (exit 1)
+Rejected JNI return mismatch (exit 1)
+Rejected JNI return mismatch without Java dependencies (exit 1)
+Rejected JNI return mismatch with Java dependencies (exit 1)
+Rejected JNI return mismatch on required Android entry (exit 1)
+Rejected zero Android test (exit 1)
+Rejected zero Android androidTest (exit 1)
+Rejected zero Android editorTest (exit 1)
+Rejected missing Android SDK (exit 1)
+Rejected zero XCTest cases (exit 1)
+==> All basis CI gates passed.
+Sun Dec 13 05:05:03 CST 2026

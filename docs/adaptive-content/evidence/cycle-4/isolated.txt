@@ -1,0 +1,8 @@
+Rejected document retained by Title (exit 1): Android ownership violation: DocumentToolbar$Title.this$0 DocumentToolbar
+Rejected document retained by Preview (exit 1): Android ownership violation: DocumentToolbar$Preview.this$0 DocumentToolbar
+Rejected document listener retained host (exit 1): Android ownership violation: DocumentToolbar.<init> captures Llab/fluxion/basis/CounterActivity$Host;
+Rejected document touch listener not cleared (exit 1): Android ownership violation: missing listeners [DocumentToolbar.setOnTouchListener null]
+Rejected Android app compilation (exit 1):   symbol:   class UnknownToolbarType
+Rejected JNI return mismatch without Java dependencies (exit 1): platforms/android/bridge.c:218:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+Rejected JNI return mismatch with Java dependencies (exit 1): platforms/android/bridge.c:218:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+Rejected JNI return mismatch on required Android entry (exit 1): platforms/android/bridge.c:218:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'

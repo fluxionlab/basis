@@ -1,0 +1,16 @@
+IN-C4-01 exit=0
+Passed XCTest passed 1 of 1
+2026-12-13 13:33:35.011701+0800 Basis[90154:77593478] N2 extra variant=0 began=0 covered=1 terminal=0 action=1 closed=1 detail=0
+2026-12-13 13:33:35.012993+0800 Basis[90154:77593478] N2 extra variant=1 began=1 covered=1 terminal=0 action=1 closed=1 detail=0
+2026-12-13 13:33:35.014371+0800 Basis[90154:77593478] N2 extra variant=2 began=1 covered=1 terminal=0 action=1 closed=1 detail=0
+2026-12-13 13:33:35.015558+0800 Basis[90154:77593478] N2 extra variant=3 began=1 covered=1 terminal=0 action=1 closed=1 detail=0
+2026-12-13 13:33:35.016539+0800 Basis[90154:77593478] N2 extra variant=4 began=1 covered=1 terminal=0 action=1 closed=1 detail=0
+2026-12-13 13:33:35.017457+0800 Basis[90154:77593478] N2 extra variant=5 began=1 covered=1 terminal=0 action=1 closed=1 detail=0
+IN-C4-02 exit=0
+Passed XCTest passed 1 of 1
+2026-12-13 13:34:04.710985+0800 Basis[91158:77601213] N2 docked view=874.0 guide=650.0 listBottom=650.0 close=342.0..390.0 focus=1
+2026-12-13 13:34:06.760968+0800 Basis[91158:77601213] N2 docked view=874.0 guide=534.0 listBottom=534.0 close=226.0..274.0 focus=1
+edge runner exit=65
+ArticleTests/testArticle ((h.drawer) != nil) failed - covered edge variant 2
+dock runner exit=65
+ArticleTests/testArticle ((CGRectGetMaxY(sheet)) equal to (bottom) +/- (1)) failed: ("874") is not equal to ("650") +/- ("1")

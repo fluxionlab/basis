@@ -1,0 +1,75 @@
+Compiled Android replay before separating gesture and hit-test probes
+     537: iadd
+     538: i2f
+     539: aload         6
+     541: getfield      #138                // Field lab/fluxion/basis/NavigationTest$Replay.toolbar:Llab/fluxion/basis/DocumentToolbar;
+     544: getfield      #237                // Field lab/fluxion/basis/DocumentToolbar.preview:Llab/fluxion/basis/DocumentToolbar$Preview;
+     547: invokevirtual #248                // Method lab/fluxion/basis/DocumentToolbar$Preview.getTop:()I
+     550: bipush        8
+     552: iadd
+     553: i2f
+     554: invokestatic  #251                // Method touch:(Landroid/view/View;IFF)V
+     557: goto          853
+     560: aload         6
+     562: getfield      #255                // Field lab/fluxion/basis/NavigationTest$Replay.column:Landroid/widget/FrameLayout;
+--
+     712: ldc_w         #289                // float 390.0f
+     715: ldc_w         #290                // float 1080.0f
+     718: sipush        640
+     721: iload         18
+     723: imul
+     724: i2f
+     725: ldc_w         #291                // float 100.0f
+     728: fdiv
+     729: fadd
+     730: invokestatic  #251                // Method touch:(Landroid/view/View;IFF)V
+     733: goto          853
+     736: aload         6
+     738: invokevirtual #282                // Method lab/fluxion/basis/NavigationTest$Replay.top:()Llab/fluxion/basis/ArticleDetail;
+--
+    2046: invokestatic  #160                // Method org/junit/Assert.assertEquals:(JJ)V
+    2049: aload         6
+    2051: bipush        12
+    2053: invokevirtual #466                // Method lab/fluxion/basis/NavigationTest$Replay.documentInput:(I)Z
+    2056: invokestatic  #120                // Method org/junit/Assert.assertFalse:(Z)V
+    2059: aload         5
+    2061: iconst_0
+    2062: ldc_w         #470                // float 80.0f
+    2065: ldc_w         #471                // float 228.0f
+    2068: invokestatic  #251                // Method touch:(Landroid/view/View;IFF)V
+    2071: aload         5
+    2073: iconst_3
+    2074: ldc_w         #470                // float 80.0f
+    2077: ldc_w         #471                // float 228.0f
+    2080: invokestatic  #251                // Method touch:(Landroid/view/View;IFF)V
+    2083: aload         6
+    2085: getfield      #116                // Field lab/fluxion/basis/NavigationTest$Replay.pending:Z
+    2088: invokestatic  #120                // Method org/junit/Assert.assertFalse:(Z)V
+Compiled replay with guarded background probe
+     738: invokevirtual #282                // Method lab/fluxion/basis/NavigationTest$Replay.top:()Llab/fluxion/basis/ArticleDetail;
+--
+    2045: i2l
+    2046: invokestatic  #160                // Method org/junit/Assert.assertEquals:(JJ)V
+    2049: aload         6
+    2051: bipush        12
+    2053: invokevirtual #466                // Method lab/fluxion/basis/NavigationTest$Replay.documentInput:(I)Z
+    2056: invokestatic  #120                // Method org/junit/Assert.assertFalse:(Z)V
+    2059: iload         16
+    2061: ifeq          2075
+    2064: aload         6
+    2066: invokevirtual #282                // Method lab/fluxion/basis/NavigationTest$Replay.top:()Llab/fluxion/basis/ArticleDetail;
+    2069: getfield      #463                // Field lab/fluxion/basis/ArticleDetail.transaction:I
+    2072: ifne          2099
+    2075: aload         5
+    2077: iconst_0
+    2078: ldc_w         #470                // float 80.0f
+    2081: ldc_w         #471                // float 228.0f
+    2084: invokestatic  #251                // Method touch:(Landroid/view/View;IFF)V
+    2087: aload         5
+    2089: iconst_3
+    2090: ldc_w         #470                // float 80.0f
+    2093: ldc_w         #471                // float 228.0f
+    2096: invokestatic  #251                // Method touch:(Landroid/view/View;IFF)V
+    2099: aload         6
+    2101: getfield      #116                // Field lab/fluxion/basis/NavigationTest$Replay.pending:Z
+    2104: invokestatic  #120                // Method org/junit/Assert.assertFalse:(Z)V

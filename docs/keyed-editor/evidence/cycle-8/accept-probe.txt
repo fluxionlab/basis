@@ -1,0 +1,138 @@
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Device already booted, nothing to do.
+
+Building arm64-apple-ios16.0 with /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS27.2.sdk
+2026-12-12 20:34:31.580 xcodebuild[41370:70397239] [MT] IDESchemeActionsInvocationRecord: Device <DVTiPhonePlaceholder: 0x79cc062440 (Any iOS Device | undefined_arch)> is missing operatingSystemVersion, operatingSystemVersionWithBuildNumber.
+/Users/draco/Work/fluxionlab/basis/main/_build/keyed-probe8/_build/hosts/DerivedData/Build/Products/Release-iphoneos/Basis.app/Basis: Mach-O 64-bit executable arm64
+/Users/draco/Work/fluxionlab/basis/main/_build/keyed-probe8/_build/hosts/DerivedData/Build/Products/Release-iphoneos/Basis.app/Basis:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOS
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+Building arm64-apple-ios16.0-simulator with /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk
+Writing result bundle at path:
+	/Users/draco/Work/fluxionlab/basis/main/_build/keyed-probe8/_build/hosts/run.xpLgl7/tests.xcresult
+
+2026-12-12 20:34:47.724 xcodebuild[41700:70399132] [MT] IDETestOperationsObserverDebug: 7.822 elapsed -- Testing started completed.
+2026-12-12 20:34:47.724 xcodebuild[41700:70399132] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-12 20:34:47.724 xcodebuild[41700:70399132] [MT] IDETestOperationsObserverDebug: 7.822 sec, +7.822 sec -- end
+Testing started
+Passed XCTest passed 13 of 13
+XCTest discovered [('EditorTests/testFocusMoves', 'Passed'), ('EditorTests/testHandover', 'Passed'), ('EditorTests/testHandoverBeforeWindow', 'Passed'), ('EditorTests/testHandoverInteriorSelection', 'Passed'), ('EditorTests/testHandoverVariants', 'Passed'), ('EditorTests/testInputLimit', 'Passed'), ('EditorTests/testMarkedHandover', 'Passed'), ('EditorTests/testMarkedRejectedHandover', 'Passed'), ('EditorTests/testPendingAndInFlight', 'Passed'), ('EditorTests/testRegistration', 'Passed'), ('EditorTests/testRelease', 'Passed'), ('EditorTests/testReplay', 'Passed'), ('EditorTests/testTwoTransfersAtCapacity', 'Passed')]
+Handover path=0 before=74 after=4 version=2 mark=0,2 ended=你 write=好 clean=1
+Handover path=1 before=3 after=62 version=2 mark=0,2 ended= write=好 clean=1
+Handover path=2 before=2 after=63 version=2 mark=0,2 ended=ni write=好 clean=1
+Handover path=3 before=63 after=0 version=3 mark=-1,-1 ended=ni write=好 clean=1
+Handover path=4 before=62 after=0 version=3 mark=-1,-1 ended= write=好 clean=1
+Handover path=5 before=4 after=0 version=3 mark=-1,-1 ended=你 write=好 clean=1
+Handover path=6 before=0 after=4 version=2 mark=0,2 ended=你 write=好 clean=1
+BasisEditor E1 path=0 step=0 action=0 keys=65,66,67 shown=65,66,67 base=1 edit=0,0,0,-1,-1,0, work=1,4,3,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0 layouts=3 snapshots=0 setters=0 measures=0 decisions=0
+BasisEditor E1 path=0 step=1 action=1 keys=65,66,67 shown=65,66,67 base=1 edit=1,0,0,-1,-1,1, work=0,0,0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0 layouts=4 snapshots=1 setters=0 measures=0 decisions=0
+BasisEditor E1 path=0 step=2 action=2 keys=65,66,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=0,0,0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0 layouts=5 snapshots=2 setters=0 measures=0 decisions=1
+BasisEditor E1 path=0 step=3 action=3 keys=66,65,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=1,2,0,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1 layouts=5 snapshots=2 setters=0 measures=0 decisions=1
+BasisEditor E1 path=0 step=4 action=0 keys=66,65,67 shown=66,65,67 base=2 edit=2,2,2,0,2,1,110,105 work=1,2,0,0,6,3 stats=1,3,5,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0 layouts=7 snapshots=2 setters=0 measures=0 decisions=1
+BasisEditor E1 path=0 step=5 action=4 keys=66,65,67 shown=66,65,67 base=2 edit=3,1,1,-1,-1,1,20320 work=0,0,0,0,6,3 stats=1,4,6,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0 layouts=8 snapshots=3 setters=0 measures=0 decisions=2
+BasisEditor E1 path=0 step=6 action=0 keys=66,65,67 shown=66,65,67 base=2 edit=3,1,1,-1,-1,1,20320 work=0,0,0,0,6,3 stats=1,4,6,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0 layouts=8 snapshots=3 setters=0 measures=0 decisions=2
+BasisEditor E1Close path=0 clean=1
+BasisEditor E1 path=1 step=0 action=0 keys=65,66,67 shown=65,66,67 base=1 edit=0,0,0,-1,-1,0, work=1,4,3,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0 layouts=3 snapshots=0 setters=0 measures=0 decisions=0
+BasisEditor E1 path=1 step=1 action=1 keys=65,66,67 shown=65,66,67 base=1 edit=1,0,0,-1,-1,1, work=0,0,0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0 layouts=4 snapshots=1 setters=0 measures=0 decisions=0
+BasisEditor E1 path=1 step=2 action=2 keys=65,66,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=0,0,0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0 layouts=5 snapshots=2 setters=0 measures=0 decisions=1
+BasisEditor E1 path=1 step=3 action=3 keys=66,65,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=1,2,0,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1 layouts=5 snapshots=2 setters=0 measures=0 decisions=1
+BasisEditor E1 path=1 step=4 action=4 keys=66,65,67 shown=66,65,67 base=2 edit=3,1,1,-1,-1,1,20320 work=1,2,0,0,6,3 stats=1,4,6,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0 layouts=7 snapshots=3 setters=0 measures=0 decisions=2
+BasisEditor E1 path=1 step=5 action=0 keys=66,65,67 shown=66,65,67 base=2 edit=3,1,1,-1,-1,1,20320 work=0,0,0,0,6,3 stats=1,4,6,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0 layouts=7 snapshots=3 setters=0 measures=0 decisions=2
+BasisEditor E1 path=1 step=6 action=0 keys=66,65,67 shown=66,65,67 base=2 edit=3,1,1,-1,-1,1,20320 work=0,0,0,0,6,3 stats=1,4,6,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0 layouts=7 snapshots=3 setters=0 measures=0 decisions=2
+BasisEditor E1Close path=1 clean=1
+BasisEditor E1 path=2 step=0 action=0 keys=65,66,67 shown=65,66,67 base=1 edit=0,0,0,-1,-1,0, work=1,4,3,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0 layouts=3 snapshots=0 setters=0 measures=0 decisions=0
+BasisEditor E1 path=2 step=1 action=1 keys=65,66,67 shown=65,66,67 base=1 edit=1,0,0,-1,-1,1, work=0,0,0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0 layouts=4 snapshots=1 setters=0 measures=0 decisions=0
+BasisEditor E1 path=2 step=2 action=2 keys=65,66,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=0,0,0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0 layouts=5 snapshots=2 setters=0 measures=0 decisions=1
+BasisEditor E1 path=2 step=3 action=3 keys=66,65,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=1,2,0,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1 layouts=5 snapshots=2 setters=0 measures=0 decisions=1
+BasisEditor E1Close path=2 clean=1
+BasisEditor E2 path=0 step=0 action=0 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4 layouts=3 snapshots=0 setters=0 measures=0 decisions=0
+BasisEditor E2 path=0 step=1 action=1 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::1,0,0,-1,-1,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4 layouts=4 snapshots=1 setters=0 measures=0 decisions=0
+BasisEditor E2 path=0 step=2 action=2 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4 layouts=5 snapshots=2 setters=0 measures=0 decisions=1
+BasisEditor E2 path=0 step=3 action=3 keys=66,65,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1,0,0,0,0,0,0,0,4,4 layouts=5 snapshots=2 setters=0 measures=0 decisions=1
+BasisEditor E2 path=0 step=4 action=0 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:65:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,3 stats=1,3,5,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0,0,0,0,0,0,0,0,4,4 layouts=7 snapshots=2 setters=0 measures=0 decisions=1
+BasisEditor E2 path=0 step=5 action=5 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,4 stats=1,3,6,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,2,1,1,3,0,0,0,1,0,0,0,0,0,4,4 layouts=8 snapshots=2 setters=0 measures=0 decisions=1
+BasisEditor E2 path=0 step=6 action=6 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,4 stats=1,3,6,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,3,1,1,3,0,0,0,2,0,0,0,0,0,4,4 layouts=8 snapshots=2 setters=0 measures=0 decisions=1
+BasisEditor E2 path=0 step=7 action=7 keys=66,65,67,90 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:90:0,0,0,-1,-1,0 content=320,192 work=1,0,8,5 stats=1,3,7,0,3,6,7,8,19,1168,4,19,5,5,5,0,0,4,3,1,1,4,0,0,0,2,0,0,0,0,0,5,5 layouts=9 snapshots=2 setters=0 measures=0 decisions=1
+BasisEditor E2 path=0 step=8 action=8 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,9,5 stats=1,3,7,0,4,9,8,9,21,1296,5,16,4,4,4,0,0,4,3,1,1,3,0,0,0,2,0,0,0,1,0,4,4 layouts=9 snapshots=2 setters=0 measures=0 decisions=1
+BasisEditor E2 path=0 step=9 action=9 keys=68,66,65,67 shown=68:5:68:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,192 work=1,0,14,6 stats=1,3,8,0,5,12,10,14,28,1736,6,19,5,5,5,0,0,5,4,1,1,4,0,0,1,2,0,0,0,1,0,5,5 layouts=12 snapshots=2 setters=0 measures=0 decisions=1
+BasisEditor E2 path=0 step=10 action=10 keys=68,66,69,67 shown=68:5:68:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/69:6:69:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,192 work=1,0,15,7 stats=1,3,9,0,6,15,12,15,31,1920,7,19,5,5,5,0,0,6,5,1,1,4,0,0,1,3,0,0,0,2,0,5,5 layouts=13 snapshots=2 setters=0 measures=0 decisions=1
+BasisEditor E2 path=0 step=11 action=11 keys=68,66,69 shown=68:5:68:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/69:6:69:0,0,0,-1,-1,0 content=320,144 work=1,0,16,7 stats=1,3,9,0,7,18,13,16,33,2048,8,16,4,4,4,0,0,6,6,1,1,3,0,0,2,3,0,0,0,3,0,4,4 layouts=13 snapshots=2 setters=0 measures=0 decisions=1
+BasisEditor E2 path=0 step=12 action=12 keys=69,66,70 shown=69:6:69:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/70:7:70:0,0,0,-1,-1,0 content=320,144 work=1,0,18,8 stats=1,3,10,0,8,20,15,18,37,2288,9,16,4,4,4,0,0,7,7,1,1,3,0,0,2,3,1,0,0,4,0,4,4 layouts=15 snapshots=2 setters=0 measures=0 decisions=1
+BasisEditor E2 path=0 step=13 action=13 keys=66,71,69,70 shown=66:2:110,105:2,2,2,0,2,1/71:8:71:0,0,0,-1,-1,0/69:6:20057:0,0,0,-1,-1,0/70:7:70:0,0,0,-1,-1,0 content=320,192 work=1,0,23,10 stats=1,3,12,0,9,23,17,23,45,2776,10,19,5,5,5,0,0,8,8,2,1,4,0,0,3,4,1,0,0,4,0,5,5 layouts=18 snapshots=2 setters=0 measures=0 decisions=1
+BasisEditor E2 path=0 step=14 action=14 keys=66,71,69,70 shown=66:2:110,105:2,2,2,0,2,1/71:8:71:0,0,0,-1,-1,0/69:6:20057:0,0,0,-1,-1,0/70:7:70:0,0,0,-1,-1,0 content=320,192 work=0,0,23,10 stats=1,3,12,0,9,23,17,23,45,2776,10,19,5,5,5,0,0,8,9,2,1,4,0,0,3,6,1,0,1,4,0,5,5 layouts=18 snapshots=2 setters=0 measures=0 decisions=1
+BasisEditor E2 path=0 step=15 action=15 keys=66,71,69,72 shown=66:2:110,105:2,2,2,0,2,1/71:8:27491:0,0,0,-1,-1,0/69:6:20057:0,0,0,-1,-1,0/72:9:72:0,0,0,-1,-1,0 content=320,192 work=1,0,24,12 stats=1,3,14,0,10,26,19,24,49,3008,11,19,5,5,5,0,0,9,10,2,1,4,0,0,3,6,2,0,1,5,0,5,5 layouts=20 snapshots=2 setters=0 measures=0 decisions=1
+BasisEditor E2 path=0 step=16 action=16 keys= shown= content=0,0 work=1,0,25,12 stats=1,3,14,0,11,26,20,25,51,3112,12,7,1,1,1,0,0,9,11,2,1,0,0,0,3,6,2,1,1,9,1,1,1 layouts=20 snapshots=2 setters=0 measures=0 decisions=1
+BasisEditor E2 path=0 step=17 action=17 keys=66 shown=66:10::0,0,0,-1,-1,0 content=320,48 work=1,0,27,13 stats=1,3,15,0,12,26,22,27,55,3328,13,10,2,2,2,0,0,10,12,2,1,1,0,0,4,6,2,1,1,9,0,2,2 layouts=21 snapshots=2 setters=0 measures=0 decisions=1
+BasisEditor E2 path=0 step=18 action=18 keys=66 shown=66:10::0,0,0,-1,-1,0 content=320,48 work=0,0,27,13 stats=1,3,15,0,12,26,22,27,55,3328,13,10,2,2,2,0,0,10,12,2,1,1,0,0,4,6,2,1,1,9,0,2,2 layouts=21 snapshots=2 setters=0 measures=0 decisions=1
+BasisEditor E2Close path=0 clean=1
+BasisEditor E2Duplicate refused=1
+BasisEditor E3 path=0 step=0 action=0 accepted=1 edit=0,0,0,-1,-1,0, work=1,0,4,3,0,0 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=3 snapshots=0 setters=0 measures=0 decisions=0
+BasisEditor E3 path=0 step=1 action=1 accepted=1 edit=1,0,0,-1,-1,1, work=0,0,4,3,0,0 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=4 snapshots=1 setters=0 measures=0 decisions=0
+BasisEditor E3 path=0 step=2 action=60 accepted=1 edit=2,4,4,-1,-1,1,20013,55357,56832,25991 work=0,0,4,3,0,0 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=5 snapshots=2 setters=0 measures=0 decisions=1
+BasisEditor E3 path=0 step=3 action=61 accepted=1 edit=3,1,3,-1,-1,1,20013,55357,56832,25991 work=0,0,4,3,0,0 stats=1,3,6,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=5 snapshots=3 setters=0 measures=0 decisions=1
+BasisEditor E3 path=0 step=4 action=70 accepted=1 edit=3,3,3,-1,-1,1,20013,55357,56832,25991 work=1,0,4,4,0,1 stats=1,3,7,0,1,0,4,4,9,536,2,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=5 snapshots=3 setters=1 measures=0 decisions=1
+BasisEditor E3 path=0 step=5 action=70 accepted=1 edit=3,3,3,-1,-1,1,20013,55357,56832,25991 work=0,0,4,4,0,1 stats=1,3,7,0,1,0,4,4,9,536,2,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=5 snapshots=3 setters=1 measures=0 decisions=1
+BasisEditor E3 path=0 step=6 action=71 accepted=1 edit=3,3,3,-1,-1,1,26032,55357,56832 work=1,0,4,5,1,1 stats=1,3,8,0,1,0,4,4,10,616,3,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=6 snapshots=3 setters=1 measures=0 decisions=1
+BasisEditor E3 path=0 step=7 action=72 accepted=0 edit=3,3,3,-1,-1,1,26032,55357,56832 work=0,0,4,5,1,1 stats=1,3,8,0,1,0,4,4,10,616,3,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=6 snapshots=3 setters=1 measures=0 decisions=1
+BasisEditor E3 path=0 step=8 action=73 accepted=0 edit=3,3,3,-1,-1,1,26032,55357,56832 work=0,0,4,5,1,1 stats=1,3,8,0,1,0,4,4,10,616,3,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=6 snapshots=3 setters=1 measures=0 decisions=1
+BasisEditor E3 path=0 step=9 action=0 accepted=1 edit=3,3,3,-1,-1,1,26032,55357,56832 work=0,0,4,5,1,1 stats=1,3,8,0,1,0,4,4,10,616,3,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=6 snapshots=3 setters=1 measures=0 decisions=1
+BasisEditor E3Close path=0 clean=1
+BasisEditor E3 path=1 step=0 action=0 accepted=1 edit=0,0,0,-1,-1,0, work=1,0,4,3,0,0 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=3 snapshots=0 setters=0 measures=0 decisions=0
+BasisEditor E3 path=1 step=1 action=1 accepted=1 edit=1,0,0,-1,-1,1, work=0,0,4,3,0,0 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=4 snapshots=1 setters=0 measures=0 decisions=0
+BasisEditor E3 path=1 step=2 action=2 accepted=1 edit=2,2,2,0,2,1,110,105 work=0,0,4,3,0,0 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=5 snapshots=2 setters=0 measures=0 decisions=1
+BasisEditor E3 path=1 step=3 action=74 accepted=1 edit=2,2,2,0,2,1,110,105 work=0,0,4,3,0,0 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,1 layouts=5 snapshots=2 setters=0 measures=0 decisions=1
+BasisEditor E3 path=1 step=4 action=4 accepted=1 edit=3,1,1,-1,-1,1,20320 work=0,0,4,3,0,0 stats=1,3,6,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=6 snapshots=3 setters=0 measures=0 decisions=2
+BasisEditor E3 path=1 step=5 action=75 accepted=0 edit=3,1,1,-1,-1,1,20320 work=0,0,4,3,0,0 stats=1,3,6,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=6 snapshots=3 setters=0 measures=0 decisions=2
+BasisEditor E3 path=1 step=6 action=76 accepted=1 edit=3,1,1,-1,-1,1,22909 work=1,0,4,4,1,0 stats=1,3,7,0,1,0,4,4,9,536,2,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=7 snapshots=3 setters=0 measures=0 decisions=2
+BasisEditor E3 path=1 step=7 action=0 accepted=1 edit=3,1,1,-1,-1,1,22909 work=0,0,4,4,1,0 stats=1,3,7,0,1,0,4,4,9,536,2,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=7 snapshots=3 setters=0 measures=0 decisions=2
+BasisEditor E3Close path=1 clean=1
+BasisEditor E3 path=2 step=0 action=0 accepted=1 edit=0,0,0,-1,-1,0, work=1,0,4,3,0,0 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=3 snapshots=0 setters=0 measures=0 decisions=0
+BasisEditor E3 path=2 step=1 action=1 accepted=1 edit=1,0,0,-1,-1,1, work=0,0,4,3,0,0 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=4 snapshots=1 setters=0 measures=0 decisions=0
+BasisEditor E3 path=2 step=2 action=2 accepted=1 edit=2,2,2,0,2,1,110,105 work=0,0,4,3,0,0 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=5 snapshots=2 setters=0 measures=0 decisions=1
+BasisEditor E3 path=2 step=3 action=74 accepted=1 edit=2,2,2,0,2,1,110,105 work=0,0,4,3,0,0 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,1 layouts=5 snapshots=2 setters=0 measures=0 decisions=1
+BasisEditor E3 path=2 step=4 action=62 accepted=1 edit=3,0,0,-1,-1,1, work=0,0,4,3,0,0 stats=1,3,6,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=6 snapshots=3 setters=0 measures=0 decisions=2
+BasisEditor E3 path=2 step=5 action=77 accepted=1 edit=3,1,1,-1,-1,1,27491 work=1,0,4,4,1,1 stats=1,3,7,0,1,0,4,4,9,536,2,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=7 snapshots=3 setters=0 measures=0 decisions=2
+BasisEditor E3 path=2 step=6 action=0 accepted=1 edit=3,1,1,-1,-1,1,27491 work=0,0,4,4,1,1 stats=1,3,7,0,1,0,4,4,9,536,2,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=7 snapshots=3 setters=0 measures=0 decisions=2
+BasisEditor E3Close path=2 clean=1
+BasisEditor E3 path=3 step=0 action=0 accepted=1 edit=0,0,0,-1,-1,0, work=1,0,4,3,0,0 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=3 snapshots=0 setters=0 measures=0 decisions=0
+BasisEditor E3 path=3 step=1 action=1 accepted=1 edit=1,0,0,-1,-1,1, work=0,0,4,3,0,0 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=4 snapshots=1 setters=0 measures=0 decisions=0
+BasisEditor E3 path=3 step=2 action=2 accepted=1 edit=2,2,2,0,2,1,110,105 work=0,0,4,3,0,0 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=5 snapshots=2 setters=0 measures=0 decisions=1
+BasisEditor E3 path=3 step=3 action=74 accepted=1 edit=2,2,2,0,2,1,110,105 work=0,0,4,3,0,0 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,1 layouts=5 snapshots=2 setters=0 measures=0 decisions=1
+BasisEditor E3 path=3 step=4 action=63 accepted=1 edit=3,2,2,-1,-1,1,110,105 work=0,0,4,3,0,0 stats=1,3,6,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=6 snapshots=3 setters=0 measures=0 decisions=1
+BasisEditor E3 path=3 step=5 action=78 accepted=1 edit=3,1,1,-1,-1,1,20934 work=1,0,4,4,1,1 stats=1,3,7,0,1,0,4,4,9,536,2,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=7 snapshots=3 setters=0 measures=0 decisions=1
+BasisEditor E3 path=3 step=6 action=0 accepted=1 edit=3,1,1,-1,-1,1,20934 work=0,0,4,4,1,1 stats=1,3,7,0,1,0,4,4,9,536,2,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=7 snapshots=3 setters=0 measures=0 decisions=1
+BasisEditor E3Close path=3 clean=1
+BasisEditor E3 path=4 step=0 action=0 accepted=1 edit=0,0,0,-1,-1,0, work=1,0,4,3,0,0 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=3 snapshots=0 setters=0 measures=0 decisions=0
+BasisEditor E3 path=4 step=1 action=1 accepted=1 edit=1,0,0,-1,-1,1, work=0,0,4,3,0,0 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=4 snapshots=1 setters=0 measures=0 decisions=0
+BasisEditor E3 path=4 step=2 action=60 accepted=1 edit=2,4,4,-1,-1,1,20013,55357,56832,25991 work=0,0,4,3,0,0 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=5 snapshots=2 setters=0 measures=0 decisions=1
+BasisEditor E3 path=4 step=3 action=61 accepted=1 edit=3,1,3,-1,-1,1,20013,55357,56832,25991 work=0,0,4,3,0,0 stats=1,3,6,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=5 snapshots=3 setters=0 measures=0 decisions=1
+BasisEditor E3 path=4 step=4 action=64 accepted=1 edit=3,1,3,-1,-1,1,20013,55357,56832,25991 work=0,0,4,3,0,0 stats=1,4,6,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=5 snapshots=3 setters=0 measures=0 decisions=1
+BasisEditor E3 path=4 step=5 action=65 accepted=1 edit=3,1,3,-1,-1,1,20013,55357,56832,25991 work=0,0,4,3,0,0 stats=1,5,6,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=5 snapshots=3 setters=0 measures=0 decisions=1
+BasisEditor E3 path=4 step=6 action=80 accepted=1 edit=3,1,3,-1,-1,1,20013,55357,56832,25991 work=1,0,4,3,0,0 stats=1,5,6,0,2,0,4,8,16,920,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=3 snapshots=0 setters=0 measures=0 decisions=0
+BasisEditor E3 path=4 step=7 action=66 accepted=0 edit=3,1,3,-1,-1,1,20013,55357,56832,25991 work=0,0,4,3,0,0 stats=1,5,6,0,2,0,4,8,16,920,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=3 snapshots=0 setters=0 measures=0 decisions=0
+BasisEditor E3 path=4 step=8 action=0 accepted=1 edit=3,1,3,-1,-1,1,20013,55357,56832,25991 work=0,0,4,3,0,0 stats=1,5,6,0,2,0,4,8,16,920,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=3 snapshots=0 setters=0 measures=0 decisions=0
+BasisEditor E3Close path=4 clean=1
+BasisEditor E3 path=5 step=0 action=0 accepted=1 edit=0,0,0,-1,-1,0, work=1,0,4,3,0,0 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=3 snapshots=0 setters=0 measures=0 decisions=0
+BasisEditor E3 path=5 step=1 action=1 accepted=1 edit=1,0,0,-1,-1,1, work=0,0,4,3,0,0 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=4 snapshots=1 setters=0 measures=0 decisions=0
+BasisEditor E3 path=5 step=2 action=2 accepted=1 edit=2,2,2,0,2,1,110,105 work=0,0,4,3,0,0 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0 layouts=5 snapshots=2 setters=0 measures=0 decisions=1
+BasisEditor E3 path=5 step=3 action=74 accepted=1 edit=2,2,2,0,2,1,110,105 work=0,0,4,3,0,0 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,1 layouts=5 snapshots=2 setters=0 measures=0 decisions=1
+BasisEditor E3Close path=5 clean=1
+/Users/draco/Work/fluxionlab/basis/main/_build/keyed-probe8/_build/hosts/DerivedData/Build/Products/Release-iphonesimulator/Basis.app/Basis: Mach-O 64-bit executable arm64
+/Users/draco/Work/fluxionlab/basis/main/_build/keyed-probe8/_build/hosts/DerivedData/Build/Products/Release-iphonesimulator/Basis.app/Basis:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOSSIMULATOR
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1

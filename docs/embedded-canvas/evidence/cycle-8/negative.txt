@@ -1,0 +1,51 @@
+early exit=255
+    at @moonbitlang/core/builtin.Map::at[Int, @fluxionlab/basis/app.MemoryParagraph] (/Users/draco/.moon/lib/core/builtin/linked_hash_map.mbt:317)
+    at @fluxionlab/basis/app.__test_63616e7661735f7762746573742e6d6274_4 (/Users/draco/Work/fluxionlab/basis/main/_build/tmp/claim.VkmWSR/src/app/canvas_wbtest.mbt:635)
+      - /Users/draco/Work/fluxionlab/basis/main/_build/tmp/claim.VkmWSR/src/app/canvas_wbtest.mbt:581 "CanvasE4 shared paragraph and delayed retirement"
+dropped-retirement exit=2
+[fluxionlab/basis] test app/canvas_wbtest.mbt:581 ("CanvasE4 shared paragraph and delayed retirement") failed: src/app/canvas_wbtest.mbt:633:5-633:37@fluxionlab/basis FAILED: `true` is not false
+wrong-id exit=2
+[fluxionlab/basis] test app/canvas_wbtest.mbt:581 ("CanvasE4 shared paragraph and delayed retirement") failed: src/app/canvas_wbtest.mbt:629:5-629:58@fluxionlab/basis FAILED: `false` is not true
+omitted-ink exit=2
+[fluxionlab/basis] test app/canvas_wbtest.mbt:581 ("CanvasE4 shared paragraph and delayed retirement") failed: src/app/canvas_wbtest.mbt:677:7-677:80@fluxionlab/basis FAILED: `3941726975 != 255`
+stale-binding exit=2
+[fluxionlab/basis] test app/canvas_wbtest.mbt:581 ("CanvasE4 shared paragraph and delayed retirement") failed: src/app/canvas_wbtest.mbt:596:7-596:64@fluxionlab/basis FAILED: `1 != -1`
+inactive-fields exit=2
+[fluxionlab/basis] test app/canvas_wbtest.mbt:581 ("CanvasE4 shared paragraph and delayed retirement") failed: src/app/canvas_wbtest.mbt:629:5-629:58@fluxionlab/basis FAILED: `false` is not true
+missing-hook-flush exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:413 ("caption callbacks are scoped to the owner including rejection and an unlabelled replacement") failed: src/app/canvas_boundary_wbtest.mbt:419:5-419:26@fluxionlab/basis FAILED: `false` is not true
+missing-hook-reconnect exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:413 ("caption callbacks are scoped to the owner including rejection and an unlabelled replacement") failed: src/app/canvas_boundary_wbtest.mbt:421:5-421:51@fluxionlab/basis FAILED: `true` is not false
+missing-hook-dispose exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:413 ("caption callbacks are scoped to the owner including rejection and an unlabelled replacement") failed: src/app/canvas_boundary_wbtest.mbt:420:5-420:33@fluxionlab/basis FAILED: `true` is not false
+subpixel exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:464 ("shared captions preserve accepted geometry and graph-only density changes") failed: src/app/canvas_boundary_wbtest.mbt:469:5-469:70@fluxionlab/basis FAILED: caption initial 320x480 at 0.002
+old-grid exit=2
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:487 ("caption pool replacements use the new width and density") failed: src/app/canvas_boundary_wbtest.mbt:508:9-508:79@fluxionlab/basis FAILED: caption replacement 0.25x480 at 2
+restored native
+[fluxionlab/basis] test app/canvas_wbtest.mbt:581 ("CanvasE4 shared paragraph and delayed retirement") ok
+[fluxionlab/basis] test app/canvas_wbtest.mbt:683 ("CanvasE4 rejection, replacement and closure without another frame") ok
+Total tests: 6, passed: 6, failed: 0.
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:413 ("caption callbacks are scoped to the owner including rejection and an unlabelled replacement") ok
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:464 ("shared captions preserve accepted geometry and graph-only density changes") ok
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:487 ("caption pool replacements use the new width and density") ok
+Total tests: 13, passed: 13, failed: 0.
+CanvasE4 K1 moon frames=5 pools=2 pixels=327680 passed=12 failed=0 unknown=0 ms/record=0.006073
+restored js
+[fluxionlab/basis] test app/canvas_wbtest.mbt:581 ("CanvasE4 shared paragraph and delayed retirement") ok
+[fluxionlab/basis] test app/canvas_wbtest.mbt:683 ("CanvasE4 rejection, replacement and closure without another frame") ok
+Total tests: 6, passed: 6, failed: 0.
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:413 ("caption callbacks are scoped to the owner including rejection and an unlabelled replacement") ok
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:464 ("shared captions preserve accepted geometry and graph-only density changes") ok
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:487 ("caption pool replacements use the new width and density") ok
+Total tests: 13, passed: 13, failed: 0.
+CanvasE4 K1 moon frames=5 pools=2 pixels=327680 passed=12 failed=0 unknown=0 ms/record=0.006552
+restored wasm-gc
+[fluxionlab/basis] test app/canvas_wbtest.mbt:581 ("CanvasE4 shared paragraph and delayed retirement") ok
+[fluxionlab/basis] test app/canvas_wbtest.mbt:683 ("CanvasE4 rejection, replacement and closure without another frame") ok
+Total tests: 6, passed: 6, failed: 0.
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:413 ("caption callbacks are scoped to the owner including rejection and an unlabelled replacement") ok
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:464 ("shared captions preserve accepted geometry and graph-only density changes") ok
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:487 ("caption pool replacements use the new width and density") ok
+Total tests: 13, passed: 13, failed: 0.
+CanvasE4 K1 moon frames=5 pools=2 pixels=327680 passed=12 failed=0 unknown=0 ms/record=0.006608

@@ -1,0 +1,333 @@
+# M-04 4.1 (c5) macOS 统一门禁实测摘录
+command=BASIS_IOS=required bash scripts/ci.sh
+HEAD=977e50ceaf243024b887671f64ecafadd9ac66ef
+DELIVERY_CODE_SHA=cc7be6faa26fc7f36d6ab09c46eec021a6bcc03f
+node=v22.24.0
+start_utc=2026-12-14T05:57:14Z end_utc=2026-12-14T06:13:50Z duration_sec=996 exit=0
+
+## 关键门禁摘要行
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+MoonBit discovery passed=121 failed=0 unknown=0
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28 indexed=32 widthReads=22 widthUpdates=31
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28 indexed=1000 widthReads=76 widthUpdates=1001
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28 indexed=10000 widthReads=94 widthUpdates=10005
+K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161 widthReads=53 widthUpdates=157
+K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001 widthReads=145 widthUpdates=4048
+K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001 widthReads=177 widthUpdates=40082
+K1/K2 W2Width n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=53 projected=49 indexed=132 widthReads=47 widthUpdates=128
+K1/K2 W2Width n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=100 projected=49 indexed=4004 widthReads=136 widthUpdates=3063
+K1/K2 W2Width n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=134 projected=49 indexed=40004 widthReads=167 widthUpdates=30099
+K1/K2 W2Pixel n=32 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=57 projected=54 indexed=164 widthReads=48 widthUpdates=140
+K1/K2 W2Pixel n=1000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=110 projected=54 indexed=5004 widthReads=135 widthUpdates=3068
+K1/K2 W2Pixel n=10000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=145 projected=54 indexed=50004 widthReads=162 widthUpdates=30106
+K1/K2 W3Commit n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+K1/K2 W3Commit n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+K1/K2 W3Commit n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+K1/K2 W3Cancel n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+K1/K2 W3Cancel n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+K1/K2 W3Cancel n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+K1/K2 W3Refusal n=32 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=64 projected=60 indexed=40 widthReads=52 widthUpdates=51
+K1/K2 W3Refusal n=1000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=120 projected=60 indexed=1008 widthReads=160 widthUpdates=1041
+K1/K2 W3Refusal n=10000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=168 projected=60 indexed=10008 widthReads=196 widthUpdates=10061
+K1/K2 W4Head n=32 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=22 projected=19 indexed=65 widthReads=17 widthUpdates=68
+K1/K2 W4Head n=1000 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=40 projected=19 indexed=2001 widthReads=53 widthUpdates=2005
+K1/K2 W4Head n=10000 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=54 projected=19 indexed=20001 widthReads=65 widthUpdates=20014
+K1/K2 W4Batch n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=25 projected=23 indexed=70 widthReads=15 widthUpdates=70
+K1/K2 W4Batch n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=43 projected=23 indexed=2006 widthReads=51 widthUpdates=2015
+K1/K2 W4Batch n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=57 projected=23 indexed=20006 widthReads=63 widthUpdates=20027
+K1/K2 E2 passed=19 duplicate=1 failed=0 unknown=0
+K1/K2 E3 passed=45 exits=6 invalid=12 failed=0 unknown=0 composition=commit,cancel,retain
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.140
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.140
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.140
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.140
+==> [5/7] Running isomorphic test suite on js backend...
+MoonBit discovery passed=121 failed=0 unknown=0
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28 indexed=32 widthReads=22 widthUpdates=31
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28 indexed=1000 widthReads=76 widthUpdates=1001
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28 indexed=10000 widthReads=94 widthUpdates=10005
+K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161 widthReads=53 widthUpdates=157
+K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001 widthReads=145 widthUpdates=4048
+K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001 widthReads=177 widthUpdates=40082
+K1/K2 W2Width n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=53 projected=49 indexed=132 widthReads=47 widthUpdates=128
+K1/K2 W2Width n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=100 projected=49 indexed=4004 widthReads=136 widthUpdates=3063
+K1/K2 W2Width n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=134 projected=49 indexed=40004 widthReads=167 widthUpdates=30099
+K1/K2 W2Pixel n=32 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=57 projected=54 indexed=164 widthReads=48 widthUpdates=140
+K1/K2 W2Pixel n=1000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=110 projected=54 indexed=5004 widthReads=135 widthUpdates=3068
+K1/K2 W2Pixel n=10000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=145 projected=54 indexed=50004 widthReads=162 widthUpdates=30106
+K1/K2 W3Commit n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+K1/K2 W3Commit n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+K1/K2 W3Commit n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+K1/K2 W3Cancel n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+K1/K2 W3Cancel n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+K1/K2 W3Cancel n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+K1/K2 W3Refusal n=32 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=64 projected=60 indexed=40 widthReads=52 widthUpdates=51
+K1/K2 W3Refusal n=1000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=120 projected=60 indexed=1008 widthReads=160 widthUpdates=1041
+K1/K2 W3Refusal n=10000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=168 projected=60 indexed=10008 widthReads=196 widthUpdates=10061
+K1/K2 W4Head n=32 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=22 projected=19 indexed=65 widthReads=17 widthUpdates=68
+K1/K2 W4Head n=1000 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=40 projected=19 indexed=2001 widthReads=53 widthUpdates=2005
+K1/K2 W4Head n=10000 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=54 projected=19 indexed=20001 widthReads=65 widthUpdates=20014
+K1/K2 W4Batch n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=25 projected=23 indexed=70 widthReads=15 widthUpdates=70
+K1/K2 W4Batch n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=43 projected=23 indexed=2006 widthReads=51 widthUpdates=2015
+K1/K2 W4Batch n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=57 projected=23 indexed=20006 widthReads=63 widthUpdates=20027
+K1/K2 E2 passed=19 duplicate=1 failed=0 unknown=0
+K1/K2 E3 passed=45 exits=6 invalid=12 failed=0 unknown=0 composition=commit,cancel,retain
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.180
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.180
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.180
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.180
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+MoonBit discovery passed=121 failed=0 unknown=0
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28 indexed=32 widthReads=22 widthUpdates=31
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28 indexed=1000 widthReads=76 widthUpdates=1001
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28 indexed=10000 widthReads=94 widthUpdates=10005
+K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161 widthReads=53 widthUpdates=157
+K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001 widthReads=145 widthUpdates=4048
+K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001 widthReads=177 widthUpdates=40082
+K1/K2 W2Width n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=53 projected=49 indexed=132 widthReads=47 widthUpdates=128
+K1/K2 W2Width n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=100 projected=49 indexed=4004 widthReads=136 widthUpdates=3063
+K1/K2 W2Width n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=134 projected=49 indexed=40004 widthReads=167 widthUpdates=30099
+K1/K2 W2Pixel n=32 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=57 projected=54 indexed=164 widthReads=48 widthUpdates=140
+K1/K2 W2Pixel n=1000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=110 projected=54 indexed=5004 widthReads=135 widthUpdates=3068
+K1/K2 W2Pixel n=10000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=145 projected=54 indexed=50004 widthReads=162 widthUpdates=30106
+K1/K2 W3Commit n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+K1/K2 W3Commit n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+K1/K2 W3Commit n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+K1/K2 W3Cancel n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+K1/K2 W3Cancel n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+K1/K2 W3Cancel n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+K1/K2 W3Refusal n=32 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=64 projected=60 indexed=40 widthReads=52 widthUpdates=51
+K1/K2 W3Refusal n=1000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=120 projected=60 indexed=1008 widthReads=160 widthUpdates=1041
+K1/K2 W3Refusal n=10000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=168 projected=60 indexed=10008 widthReads=196 widthUpdates=10061
+K1/K2 W4Head n=32 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=22 projected=19 indexed=65 widthReads=17 widthUpdates=68
+K1/K2 W4Head n=1000 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=40 projected=19 indexed=2001 widthReads=53 widthUpdates=2005
+K1/K2 W4Head n=10000 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=54 projected=19 indexed=20001 widthReads=65 widthUpdates=20014
+K1/K2 W4Batch n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=25 projected=23 indexed=70 widthReads=15 widthUpdates=70
+K1/K2 W4Batch n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=43 projected=23 indexed=2006 widthReads=51 widthUpdates=2015
+K1/K2 W4Batch n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=57 projected=23 indexed=20006 widthReads=63 widthUpdates=20027
+K1/K2 E2 passed=19 duplicate=1 failed=0 unknown=0
+K1/K2 E3 passed=45 exits=6 invalid=12 failed=0 unknown=0 composition=commit,cancel,retain
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.150
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.150
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.150
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.150
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Native host gate self-tests passed.
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28 indexed=32 widthReads=22 widthUpdates=31
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28 indexed=1000 widthReads=76 widthUpdates=1001
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28 indexed=10000 widthReads=94 widthUpdates=10005
+K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161 widthReads=53 widthUpdates=157
+K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001 widthReads=145 widthUpdates=4048
+K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001 widthReads=177 widthUpdates=40082
+K1/K2 W2Width n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=53 projected=49 indexed=132 widthReads=47 widthUpdates=128
+K1/K2 W2Width n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=100 projected=49 indexed=4004 widthReads=136 widthUpdates=3063
+K1/K2 W2Width n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=134 projected=49 indexed=40004 widthReads=167 widthUpdates=30099
+K1/K2 W2Pixel n=32 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=57 projected=54 indexed=164 widthReads=48 widthUpdates=140
+K1/K2 W2Pixel n=1000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=110 projected=54 indexed=5004 widthReads=135 widthUpdates=3068
+K1/K2 W2Pixel n=10000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=145 projected=54 indexed=50004 widthReads=162 widthUpdates=30106
+K1/K2 W3Commit n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+K1/K2 W3Commit n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+K1/K2 W3Commit n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+K1/K2 W3Cancel n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+K1/K2 W3Cancel n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+K1/K2 W3Cancel n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+K1/K2 W3Refusal n=32 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=64 projected=60 indexed=40 widthReads=52 widthUpdates=51
+K1/K2 W3Refusal n=1000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=120 projected=60 indexed=1008 widthReads=160 widthUpdates=1041
+K1/K2 W3Refusal n=10000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=168 projected=60 indexed=10008 widthReads=196 widthUpdates=10061
+K1/K2 W4Head n=32 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=22 projected=19 indexed=65 widthReads=17 widthUpdates=68
+K1/K2 W4Head n=1000 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=40 projected=19 indexed=2001 widthReads=53 widthUpdates=2005
+K1/K2 W4Head n=10000 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=54 projected=19 indexed=20001 widthReads=65 widthUpdates=20014
+K1/K2 W4Batch n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=25 projected=23 indexed=70 widthReads=15 widthUpdates=70
+K1/K2 W4Batch n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=43 projected=23 indexed=2006 widthReads=51 widthUpdates=2015
+K1/K2 W4Batch n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=57 projected=23 indexed=20006 widthReads=63 widthUpdates=20027
+K1/K2 E2 passed=19 duplicate=1 failed=0 unknown=0
+K1/K2 E3 passed=45 exits=6 invalid=12 failed=0 unknown=0 composition=commit,cancel,retain
+Passed XCTest passed 31 of 31
+Passkey path=0 step=0 op=noDomain counts=000000U
+Passkey path=1 step=0 op=noIdentity counts=000000U
+Passkey path=2 step=0 op=noService counts=000000U
+Passkey path=3 step=0 op=wrongIdentity counts=000000U
+Passkey path=4 step=0 op=begin counts=100001-
+Passkey path=4 step=1 op=challenge counts=110001-
+Passkey path=4 step=2 op=challenge counts=110001-
+Passkey path=4 step=3 op=assertion counts=111001-
+Passkey path=4 step=4 op=assertion counts=111001-
+Passkey path=4 step=5 op=accept counts=111000S
+Passkey path=4 step=6 op=accept counts=111000S
+Passkey path=5 step=0 op=sync counts=110001-
+Passkey path=5 step=1 op=assertion counts=111000S
+Passkey path=5 step=2 op=accept counts=111000S
+Passkey path=6 step=0 op=begin counts=100001-
+Passkey path=6 step=1 op=failure counts=100000E
+Passkey path=7 step=0 op=begin counts=100001-
+Passkey path=7 step=1 op=wrongDomain counts=100000E
+Passkey path=8 step=0 op=begin counts=100001-
+Passkey path=8 step=1 op=challenge counts=110001-
+Passkey path=8 step=2 op=dismiss counts=110000C
+Passkey path=9 step=0 op=begin counts=100001-
+Passkey path=9 step=1 op=challenge counts=110001-
+Passkey path=9 step=2 op=unavailable counts=110000U
+Passkey path=10 step=0 op=begin counts=100001-
+Passkey path=10 step=1 op=challenge counts=110001-
+Passkey path=10 step=2 op=error counts=110000E
+Passkey path=11 step=0 op=begin counts=100001-
+Passkey path=11 step=1 op=challenge counts=110001-
+Passkey path=11 step=2 op=malformed counts=110000E
+Passkey path=12 step=0 op=begin counts=100001-
+Passkey path=12 step=1 op=challenge counts=110001-
+Passkey path=12 step=2 op=assertion counts=111001-
+Passkey path=12 step=3 op=reject counts=111000E
+Passkey path=13 step=0 op=begin counts=100001-
+Passkey path=13 step=1 op=challenge counts=110001-
+Passkey path=13 step=2 op=assertion counts=111001-
+Passkey path=13 step=3 op=offline counts=111000E
+Passkey path=14 step=0 op=begin counts=100001-
+Passkey path=14 step=1 op=challenge counts=110001-
+Passkey path=14 step=2 op=assertion counts=111001-
+Passkey path=14 step=3 op=cancel counts=111100C
+Passkey path=14 step=4 op=begin counts=211101C
+Passkey path=14 step=5 op=challenge counts=221101C
+Passkey path=14 step=6 op=assertion counts=222101C
+Passkey path=14 step=7 op=oldAccept counts=222101C
+Passkey path=14 step=8 op=reject counts=222100CE
+Passkey path=14 step=9 op=oldAccept counts=222100CE
+Passkey path=14 step=10 op=reject counts=222100CE
+Passkey path=15 step=0 op=noTestAccount counts=000000U
+Passkey path=16 step=0 op=begin counts=100001-
+Passkey path=16 step=1 op=cancel counts=100100C
+Passkey path=16 step=2 op=challenge counts=100100C
+Passkey path=17 step=0 op=begin counts=100001-
+Passkey path=17 step=1 op=close counts=100100-
+Passkey path=17 step=2 op=challenge counts=100100-
+Passkey path=18 step=0 op=begin counts=100001-
+Passkey path=18 step=1 op=inherit counts=100100-
+Passkey path=18 step=2 op=challenge counts=100100-
+Passkey path=19 step=0 op=begin counts=100001-
+Passkey path=19 step=1 op=challenge counts=110001-
+Passkey path=19 step=2 op=cancel counts=110110C
+Passkey path=19 step=3 op=assertion counts=110110C
+Passkey path=20 step=0 op=begin counts=100001-
+Passkey path=20 step=1 op=challenge counts=110001-
+Passkey path=20 step=2 op=close counts=110110-
+Passkey path=20 step=3 op=assertion counts=110110-
+Passkey path=21 step=0 op=begin counts=100001-
+Passkey path=21 step=1 op=challenge counts=110001-
+Passkey path=21 step=2 op=inherit counts=110110-
+Passkey path=21 step=3 op=assertion counts=110110-
+Passkey path=22 step=0 op=begin counts=100001-
+Passkey path=22 step=1 op=challenge counts=110001-
+Passkey path=22 step=2 op=assertion counts=111001-
+Passkey path=22 step=3 op=cancel counts=111100C
+Passkey path=22 step=4 op=accept counts=111100C
+Passkey path=23 step=0 op=begin counts=100001-
+Passkey path=23 step=1 op=challenge counts=110001-
+Passkey path=23 step=2 op=assertion counts=111001-
+Passkey path=23 step=3 op=close counts=111100-
+Passkey path=23 step=4 op=accept counts=111100-
+Passkey path=24 step=0 op=begin counts=100001-
+Passkey path=24 step=1 op=challenge counts=110001-
+Passkey path=24 step=2 op=assertion counts=111001-
+Passkey path=24 step=3 op=inherit counts=111100-
+Passkey path=24 step=4 op=accept counts=111100-
+Passkey paths=25 passed=86 failed=0 unknown=0
+K1/K2 editor platform passed=93 failed=0 unknown=0 E1=18 E2=19 E3=45 exits=10 duplicate=1
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28 indexed=32 widthReads=22 widthUpdates=31
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28 indexed=1000 widthReads=76 widthUpdates=1001
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28 indexed=10000 widthReads=94 widthUpdates=10005
+K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161 widthReads=53 widthUpdates=157
+K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001 widthReads=145 widthUpdates=4048
+K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001 widthReads=177 widthUpdates=40082
+K1/K2 W2Width n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=53 projected=49 indexed=132 widthReads=47 widthUpdates=128
+K1/K2 W2Width n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=100 projected=49 indexed=4004 widthReads=136 widthUpdates=3063
+K1/K2 W2Width n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=134 projected=49 indexed=40004 widthReads=167 widthUpdates=30099
+K1/K2 W2Pixel n=32 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=57 projected=54 indexed=164 widthReads=48 widthUpdates=140
+K1/K2 W2Pixel n=1000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=110 projected=54 indexed=5004 widthReads=135 widthUpdates=3068
+K1/K2 W2Pixel n=10000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=145 projected=54 indexed=50004 widthReads=162 widthUpdates=30106
+K1/K2 W3Commit n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+K1/K2 W3Commit n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+K1/K2 W3Commit n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+K1/K2 W3Cancel n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+K1/K2 W3Cancel n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+K1/K2 W3Cancel n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+K1/K2 W3Refusal n=32 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=64 projected=60 indexed=40 widthReads=52 widthUpdates=51
+K1/K2 W3Refusal n=1000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=120 projected=60 indexed=1008 widthReads=160 widthUpdates=1041
+K1/K2 W3Refusal n=10000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=168 projected=60 indexed=10008 widthReads=196 widthUpdates=10061
+K1/K2 W4Head n=32 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=22 projected=19 indexed=65 widthReads=17 widthUpdates=68
+K1/K2 W4Head n=1000 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=40 projected=19 indexed=2001 widthReads=53 widthUpdates=2005
+K1/K2 W4Head n=10000 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=54 projected=19 indexed=20001 widthReads=65 widthUpdates=20014
+K1/K2 W4Batch n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=25 projected=23 indexed=70 widthReads=15 widthUpdates=70
+K1/K2 W4Batch n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=43 projected=23 indexed=2006 widthReads=51 widthUpdates=2015
+K1/K2 W4Batch n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=57 projected=23 indexed=20006 widthReads=63 widthUpdates=20027
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28 indexed=32 widthReads=22 widthUpdates=31
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28 indexed=1000 widthReads=76 widthUpdates=1001
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28 indexed=10000 widthReads=94 widthUpdates=10005
+K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161 widthReads=53 widthUpdates=157
+K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001 widthReads=145 widthUpdates=4048
+K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001 widthReads=177 widthUpdates=40082
+K1/K2 W2Width n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=53 projected=49 indexed=132 widthReads=47 widthUpdates=128
+K1/K2 W2Width n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=100 projected=49 indexed=4004 widthReads=136 widthUpdates=3063
+K1/K2 W2Width n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=134 projected=49 indexed=40004 widthReads=167 widthUpdates=30099
+K1/K2 W2Pixel n=32 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=57 projected=54 indexed=194 widthReads=48 widthUpdates=140
+K1/K2 W2Pixel n=1000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=110 projected=54 indexed=6002 widthReads=135 widthUpdates=3068
+K1/K2 W2Pixel n=10000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=145 projected=54 indexed=60002 widthReads=162 widthUpdates=30106
+K1/K2 W3Commit n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+K1/K2 W3Commit n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+K1/K2 W3Commit n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+K1/K2 W3Cancel n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+K1/K2 W3Cancel n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+K1/K2 W3Cancel n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+K1/K2 W3Refusal n=32 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=64 projected=60 indexed=40 widthReads=52 widthUpdates=51
+K1/K2 W3Refusal n=1000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=120 projected=60 indexed=1008 widthReads=160 widthUpdates=1041
+K1/K2 W3Refusal n=10000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=168 projected=60 indexed=10008 widthReads=196 widthUpdates=10061
+K1/K2 W4Head n=32 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=22 projected=19 indexed=65 widthReads=17 widthUpdates=68
+K1/K2 W4Head n=1000 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=40 projected=19 indexed=2001 widthReads=53 widthUpdates=2005
+K1/K2 W4Head n=10000 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=54 projected=19 indexed=20001 widthReads=65 widthUpdates=20014
+K1/K2 W4Batch n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=25 projected=23 indexed=70 widthReads=15 widthUpdates=70
+K1/K2 W4Batch n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=43 projected=23 indexed=2006 widthReads=51 widthUpdates=2015
+K1/K2 W4Batch n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=57 projected=23 indexed=20006 widthReads=63 widthUpdates=20027
+K1/K2 N1 c11 passed=43 failed=0 unknown=0 ms/record=2.210
+K1/K2 N2 c11 passed=36 failed=0 unknown=0 ms/record=2.210
+K1/K2 N3 c11 passed=60 failed=0 unknown=0 ms/record=2.210
+K1/K2 N4 c11 passed=156 failed=0 unknown=0 ms/record=2.210
+Passed XCTest passed 3 of 3
+Article back route=0 starts=6 removed=1
+Article back route=1 starts=7 removed=2
+Article back route=2 starts=7 removed=2
+K1/K2 N1 ios passed=28 failed=0 unknown=0 ms/record=2.296
+K1/K2 N2 ios passed=36 failed=0 unknown=0 ms/record=2.296
+K1/K2 N3 ios passed=60 failed=0 unknown=0 ms/record=2.296
+K1/K2 N4 ios passed=156 failed=0 unknown=0 ms/record=2.296
+Passed XCTest passed 9 of 9
+Platform journey root=1 passed=6 failed=0 unknown=0
+Platform recovery root=1 passed=39 failed=0 unknown=0
+Platform FR03 root=1 passed=4 failed=0 unknown=0
+Passed XCTest passed 9 of 9
+Platform journey root=2 passed=6 failed=0 unknown=0
+Platform recovery root=2 passed=39 failed=0 unknown=0
+Platform FR03 root=2 passed=4 failed=0 unknown=0
+Canvas callbacks ['-[Chart touchesBegan:withEvent:]', '-[Chart touchesCancelled:withEvent:]', '-[Chart touchesEnded:withEvent:]', '-[Chart touchesMoved:withEvent:]', '-[ChartElement accessibilityActivate]', '-[ChartElement accessibilityDecrement]', '-[ChartElement accessibilityIncrement]']
+Passed XCTest passed 5 of 5
+Canvas callbacks ['-[Chart touchesBegan:withEvent:]', '-[Chart touchesCancelled:withEvent:]', '-[Chart touchesEnded:withEvent:]', '-[Chart touchesMoved:withEvent:]', '-[ChartElement accessibilityActivate]', '-[ChartElement accessibilityDecrement]', '-[ChartElement accessibilityIncrement]']
+==> Verifying failure propagation in an isolated fixture...
+==> All basis CI gates passed.
+
+## 末尾 15 行
+Rejected broken C11 link (exit 1):   "_missing_link", referenced from:
+Rejected missing archive (exit 1): Missing release artifact: _build/native/release/build/fluxionlab/basis/button_native/button_native.a
+Rejected zero MoonBit tests (exit 1): empty or unrecognized MoonBit suite
+Rejected JNI return mismatch (exit 1): platforms/android/bridge.c:342:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+Rejected JNI return mismatch without Java dependencies (exit 1): platforms/android/bridge.c:342:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+Rejected JNI return mismatch with Java dependencies (exit 1): platforms/android/bridge.c:342:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+Rejected JNI return mismatch on required Android entry (exit 1): platforms/android/bridge.c:342:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+Rejected zero Android test (exit 1): missing, duplicate or unknown Android tests, expected [('lab.fluxion.basis.BoundsTest', 'sharedEdge'), ('lab.fluxion.basis.BoundsTest', 'rejectEntireBatch'), ('lab.fluxion.basis.BoundsTest', 'editorBatch'), ('lab.fluxion.basis.BoundsTest', 'windowGeometry')]
+Rejected zero Android androidTest (exit 1): missing, duplicate or unknown Android tests, expected [('lab.fluxion.basis.CounterTest', 'nativeButton'), ('lab.fluxion.basis.CounterTest', 'rejectAndRetire'), ('lab.fluxion.basis.CounterTest', 'recreate'), ('lab.fluxion.basis.CounterTest', 'scheduledRecovery'), ('lab.fluxion.basis.CounterTest', 'captionRecovery'), ('lab.fluxion.basis.CounterTest', 'replayRecovery')]
+Rejected zero Android editorTest (exit 1): missing, duplicate or unknown Android tests, expected [('lab.fluxion.basis.EditorTest', 'oneTimeCode'), ('lab.fluxion.basis.EditorTest', 'replay'), ('lab.fluxion.basis.EditorTest', 'registration'), ('lab.fluxion.basis.EditorTest', 'handover'), ('lab.fluxion.basis.EditorTest', 'inputLimitAndSelection'), ('lab.fluxion.basis.EditorTest', 'pendingAndInFlight'), ('lab.fluxion.basis.EditorTest', 'composingConnectionSurvivesReorder'), ('lab.fluxion.basis.PasskeyTest', 'login'), ('lab.fluxion.basis.WindowTest', 'adaptiveWindow'), ('lab.fluxion.basis.WindowTest', 'articleTitle'), ('lab.fluxion.basis.WindowTest', 'articleStagedRelease'), ('lab.fluxion.basis.WindowTest', 'articleCoalescedClear'), ('lab.fluxion.basis.WindowTest', 'articleSourceRecovery'), ('lab.fluxion.basis.WindowTest', 'articleFocus'), ('lab.fluxion.basis.WindowTest', 'articleRejectedRemoval'), ('lab.fluxion.basis.WindowTest', 'articleRaces'), ('lab.fluxion.basis.WindowTest', 'articlePictures'), ('lab.fluxion.basis.WindowTest', 'articleDraws'), ('lab.fluxion.basis.WindowTest', 'systemFontScale'), ('lab.fluxion.basis.WindowTest', 'documentToolbar'), ('lab.fluxion.basis.WindowTest', 'windows'), ('lab.fluxion.basis.WindowTest', 'publication'), ('lab.fluxion.basis.WindowTest', 'pixelEdges'), ('lab.fluxion.basis.WindowTest', 'newerScrollBeforeTraversal'), ('lab.fluxion.basis.WindowTest', 'minimumSizeAcrossDensityChanges'), ('lab.fluxion.basis.WindowTest', 'physicalDensity'), ('lab.fluxion.basis.WindowTest', 'coast')]
+Rejected zero Android articleTest (exit 1): missing, duplicate or unknown Android tests, expected [('lab.fluxion.basis.SystemBackTest', 'ordinaryBack'), ('lab.fluxion.basis.ArticleTest', 'article'), ('lab.fluxion.basis.NavigationTest', 'overlayGeometry'), ('lab.fluxion.basis.NavigationTest', 'navigation')]
+Rejected zero Android canvasTest (exit 1): missing, duplicate or unknown Android tests, expected [('lab.fluxion.basis.ChartTest', 'gestures'), ('lab.fluxion.basis.ChartTest', 'sharedParagraph'), ('lab.fluxion.basis.ChartTest', 'journey'), ('lab.fluxion.basis.ChartTest', 'interaction'), ('lab.fluxion.basis.ChartTest', 'surfaceLoss'), ('lab.fluxion.basis.ChartTest', 'board')]
+Rejected missing Android SDK (exit 1): Missing Android tool: /Users/draco/Work/fluxionlab/basis/main/_build/negative.PReY3u/absent/build-tools/35.0.0/aapt2
+Rejected zero XCTest cases (exit 1): unknown XCTest passed 0 of 0
+==> All basis CI gates passed.

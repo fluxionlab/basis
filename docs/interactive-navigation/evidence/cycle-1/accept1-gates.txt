@@ -1,0 +1,114 @@
+c1 independent review, clean local clone under _build, detached 7ef9f76
+Dependencies DELTA_DIR LAYOUT_DIR LOCUS_DIR via main/.deps, BASIS_JAVA_DEPS via main/_build/android-source-check
+bash scripts/ensure-deps.sh && bash scripts/update-mbti.sh && git diff --exit-code -- '*.mbti' && bash scripts/ci.sh => exit 0
+Clone clean after gates
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+Total tests: 95, passed: 95, failed: 0.
+MoonBit discovery passed=95 failed=0 unknown=0
+K1/K2 N1 moon passed=28 failed=0 unknown=0 ms/record=22.314
+==> [5/7] Running isomorphic test suite on js backend...
+Total tests: 95, passed: 95, failed: 0.
+MoonBit discovery passed=95 failed=0 unknown=0
+K1/K2 N1 moon passed=28 failed=0 unknown=0 ms/record=22.399
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+Total tests: 95, passed: 95, failed: 0.
+MoonBit discovery passed=95 failed=0 unknown=0
+K1/K2 N1 moon passed=28 failed=0 unknown=0 ms/record=22.602
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+Android ownership classes=[Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=35 captures=11 violations=0
+Android ownership classes=[Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=35 captures=11 violations=0
+ABI exports=10 callbacks=6 failed=0 unknown=0
+Passed XCTest passed 29 of 29
+ABI exports=9 callbacks=6 failed=0 unknown=0
+K1/K2 N1 c11 passed=28 failed=0 unknown=0 ms/record=23.008
+Passed XCTest passed 1 of 1
+ABI exports=9 callbacks=6 failed=0 unknown=0
+ABI exports=9 callbacks=6 failed=0 unknown=0
+Passed XCTest passed 9 of 9
+ABI exports=9 callbacks=6 failed=0 unknown=0
+Passed XCTest passed 9 of 9
+Ordinary article passed=1 failed=0 unknown=0
+==> Verifying failure propagation in an isolated fixture...
+==> All basis CI gates passed.
+Negative checks 193
+Warnings 0
+delta clean
+layout clean
+locus clean
+N1 standalone commands per run.md, all exit 0. cmp of the 28 records across all four hosts exit 0.
+Two additional negative controls per source, change step 10 translation from 195 to 0 and remove cap=0 exit. All exit 1.
+Sun Dec 13 09:32:49 CST 2026
+7ef9f762f0dcba01ff50ccf848f7c20314b4921f
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+v26.13.0
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Target: arm64-apple-darwin27.2.0
+Thread model: posix
+InstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
+Xcode 27.2
+Build version 27B52
+javac 17.0.21.1
+API 35 desktop compile classpath found
+adb absent
+sdkmanager absent
+gradle absent
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+ABI basis_copied x1
+ABI basis_dispose x1
+ABI basis_editor_resize x1
+ABI basis_enqueue x1
+ABI basis_flush x1
+ABI basis_metric x1
+ABI basis_mount x1
+ABI basis_reconnect x1
+ABI basis_resize x1
+ABI basis_retire x1
+ABI basis_rich_shape x1
+ABI basis_shape x1
+ABI basis_stat x1
+ABI basis_submit x1
+ABI moonbit_init x1
+basis_shape borrows text: String
+basis_rich_shape borrows text: String
+basis_rich_shape borrows runs: Bytes
+basis_submit borrows frame: Bytes
+basis_enqueue borrows event: Bytes
+ABI exports=9 callbacks=6 failed=0 unknown=0
+Target native
+N1 moon types events=19 commands=7 back=[16, 17, 18, 19] navigation=7
+K1/K2 N1 moon passed=28 failed=0 unknown=0 ms/record=23.262
+N1 moon types events=19 commands=7 back=[16, 17, 18, 19] navigation=7
+N1 passed=0 failed=1 unknown=0 wrong presentation N1 frame cap=0 step=10 op=17 calls=1 mask=128 flags=1 page=1,2,50,0,4 feedback=0 offset=0, expected N1 frame cap=0 step=10 op=17 calls=1 mask=128 flags=1 page=1,2,50,195,4 feedback=0 offset=0
+N1 moon types events=19 commands=7 back=[16, 17, 18, 19] navigation=7
+N1 passed=0 failed=0 unknown=1 missing or extra navigation record 27
+Target js
+N1 moon types events=19 commands=7 back=[16, 17, 18, 19] navigation=7
+K1/K2 N1 moon passed=28 failed=0 unknown=0 ms/record=23.268
+N1 moon types events=19 commands=7 back=[16, 17, 18, 19] navigation=7
+N1 passed=0 failed=1 unknown=0 wrong presentation N1 frame cap=0 step=10 op=17 calls=1 mask=128 flags=1 page=1,2,50,0,4 feedback=0 offset=0, expected N1 frame cap=0 step=10 op=17 calls=1 mask=128 flags=1 page=1,2,50,195,4 feedback=0 offset=0
+N1 moon types events=19 commands=7 back=[16, 17, 18, 19] navigation=7
+N1 passed=0 failed=0 unknown=1 missing or extra navigation record 27
+Target wasm-gc
+N1 moon types events=19 commands=7 back=[16, 17, 18, 19] navigation=7
+K1/K2 N1 moon passed=28 failed=0 unknown=0 ms/record=23.114
+N1 moon types events=19 commands=7 back=[16, 17, 18, 19] navigation=7
+N1 passed=0 failed=1 unknown=0 wrong presentation N1 frame cap=0 step=10 op=17 calls=1 mask=128 flags=1 page=1,2,50,0,4 feedback=0 offset=0, expected N1 frame cap=0 step=10 op=17 calls=1 mask=128 flags=1 page=1,2,50,195,4 feedback=0 offset=0
+N1 moon types events=19 commands=7 back=[16, 17, 18, 19] navigation=7
+N1 passed=0 failed=0 unknown=1 missing or extra navigation record 27
+Target c11
+N1 c11 types events=19 commands=7 back=[16, 17, 18, 19] navigation=7
+K1/K2 N1 c11 passed=28 failed=0 unknown=0 ms/record=23.516
+N1 c11 types events=19 commands=7 back=[16, 17, 18, 19] navigation=7
+N1 passed=0 failed=1 unknown=0 wrong presentation N1 frame cap=0 step=10 op=17 calls=1 mask=128 flags=1 page=1,2,50,0,4 feedback=0 offset=0, expected N1 frame cap=0 step=10 op=17 calls=1 mask=128 flags=1 page=1,2,50,195,4 feedback=0 offset=0
+N1 c11 types events=19 commands=7 back=[16, 17, 18, 19] navigation=7
+N1 passed=0 failed=0 unknown=1 missing or extra navigation record 27
+Not run locally: Linux, Android SDK/NDK, Gradle and emulator/device, physical iOS and Android. Platform navigation is still S2. Q-10 handoff per run.md.

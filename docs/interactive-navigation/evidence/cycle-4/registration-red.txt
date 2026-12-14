@@ -1,0 +1,56 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "72082763-F9D0-4597-9569-6E702C6D3097",
+        "deviceName" : "iPhone 18 Pro",
+        "modelName" : "iPhone 18 Pro",
+        "osBuildNumber" : "24B8117",
+        "osVersion" : "27.2",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 1,
+      "passedTests" : 28,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "Basis · Built with macOS 27.2.1",
+  "expectedFailures" : 0,
+  "failedTests" : 1,
+  "finishTime" : 1797131460.535,
+  "passedTests" : 28,
+  "result" : "Failed",
+  "runtimeWarnings" : [
+
+  ],
+  "skippedTests" : 0,
+  "startTime" : 1797131419.763,
+  "statistics" : [
+
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "((seen) equal to (types)) failed: (\"{(\n    PreviewButton,\n    DocumentTitle,\n    BasisEditorField\n)}\") is not equal to (\"{(\n    BasisEditorField,\n    PreviewButton,\n    DocumentTitle,\n    NavigationButton\n)}\")",
+      "targetName" : "BasisTests",
+      "testIdentifier" : 21,
+      "testIdentifierString" : "EditorTests/testRegistration",
+      "testIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/EditorTests/testRegistration",
+      "testName" : "testRegistration"
+    }
+  ],
+  "title" : "Test - Basis",
+  "topInsights" : [
+    {
+      "category" : "Longest Test Runs",
+      "impact" : "54% of duration",
+      "text" : "2 longest test runs with outlier durations exceeding 4.21s (three standard deviations)"
+    }
+  ],
+  "totalTestCount" : 29
+}

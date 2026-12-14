@@ -1,0 +1,80 @@
+c6 独立评审，产品 3ab27f9。在仓根以原依赖、当前 src 的隔离副本实跑，均为变更前反例。复现 c5 的 pixel_probe_wbtest.mbt 取自 evidence/cycle-5/accept.txt（本次直接用 _build/verify-wl-c5/probe，diff -qr src 仅多该文件与 swap_probe_wbtest.mbt）。
+export PATH="$HOME/.moon/bin:$PATH" TMPDIR="$PWD/_build/tmp"
+(cd _build/verify-wl-c5/probe && moon test src/app/pixel_probe_wbtest.mbt --target native -v)
+退出 2，36 个样本，所有离屏更新都被接受。以下为失败与相邻成功各一例。
+scale=3 n=32 size=0.25 axis=1 hidden=true bottom=false retry=false row=32 box=320x0 ok=false
+scale=3 n=32 size=0.5 axis=1 hidden=true bottom=true retry=true row=32 box=320x0.33333333333325754 ok=true
+scale=3 n=10000 size=0.5 axis=1 hidden=true bottom=true retry=true row=10000 box=320x0.3333333333139308 ok=true
+[fluxionlab/basis] test app/pixel_probe_wbtest.mbt:2 ("nominal row size reaches physical extent boundary") failed: src/app/pixel_probe_wbtest.mbt:31:3-31:24@fluxionlab/basis FAILED: `15 != 0`
+diff:
+-15 +0
+Total tests: 1, passed: 0, failed: 1.
+
+另加初挂、2 倍切至 3 倍、重试、恢复常规尺寸、冷对照和无下一帧销毁。取 key 1 和 3 区分初始相位，后者的前两行共高 96.5。仅读源文件，以下操作在新副本执行。
+D="$PWD/_build/verify-wl-c6"; mkdir -p "$D"; cp -R src moon.mod moon.work README.mbt.md "$D/"; ln -s "$PWD/.deps" "$D/.deps"; cd "$D"
+cat >src/app/review_wbtest.mbt <<'END_MBT'
+///|
+test "first commit and scale transition of a subpixel editor" {
+  let mut failures = 0
+  for size in [0.125, 0.25, 0.5] {
+    for axis in [0, 1] {
+      for k in [1,3] {
+        let app = mount(rt => {
+          let column = editor_fixture_root(rt,32)
+          let fixture = window_fixtures.last().unwrap().1
+          fixture.sizes[k] = if axis == 0 { (size, 48) } else { (320, size) }
+          column
+        },17,320,120,2).unwrap()
+        let host = Memory::new(app, (_,_) => abort("measure"))
+        let started = host.tick()
+        let again = host.tick()
+        assert_true(host.resize(320,120,3))
+        let resized = host.tick()
+        let retry = host.tick()
+        let list = app.editors.unwrap()
+        let source = list.source
+        let fixture = window_fixture(list)
+        fixture.sizes.remove(k)
+        source.set(k-1, source.peek_at(k-1).unwrap())
+        let recovered = host.tick()
+        let matched = editor_fixture_action(app,90)
+        let clean = host.close() && host.is_drained()
+        println("axis=\{axis} size=\{size} k=\{k} first=\{started}/\{again} scale3=\{resized}/\{retry} recovered=\{recovered}/\{matched} clean=\{clean}")
+        if !(started && again && resized && retry && recovered && matched && clean) { failures+=1 }
+      }
+    }
+  }
+  assert_eq(failures,0)
+}
+END_MBT
+moon test src/app/review_wbtest.mbt --target native -v
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe review_wbtest.mbt:0-1
+axis=0 size=0.125 k=1 first=false/false scale3=false/false recovered=true/true clean=true
+axis=0 size=0.125 k=3 first=false/false scale3=false/false recovered=true/true clean=true
+axis=1 size=0.125 k=1 first=false/false scale3=false/false recovered=true/true clean=true
+axis=1 size=0.125 k=3 first=false/false scale3=false/false recovered=true/true clean=true
+axis=0 size=0.25 k=1 first=true/true scale3=true/true recovered=true/true clean=true
+axis=0 size=0.25 k=3 first=true/true scale3=true/true recovered=true/true clean=true
+axis=1 size=0.25 k=1 first=true/true scale3=true/true recovered=true/true clean=true
+axis=1 size=0.25 k=3 first=true/true scale3=false/false recovered=true/true clean=true
+axis=0 size=0.5 k=1 first=true/true scale3=true/true recovered=true/true clean=true
+axis=0 size=0.5 k=3 first=true/true scale3=true/true recovered=true/true clean=true
+axis=1 size=0.5 k=1 first=true/true scale3=true/true recovered=true/true clean=true
+axis=1 size=0.5 k=3 first=true/true scale3=true/true recovered=true/true clean=true
+[fluxionlab/basis] test app/review_wbtest.mbt:2 ("first commit and scale transition of a subpixel editor") failed: src/app/review_wbtest.mbt:32:3-32:24@fluxionlab/basis FAILED: `5 != 0`
+diff:
+-5 +0
+Total tests: 1, passed: 0, failed: 1.
+退出 2。12 组 5 组失败。4 组首挂即拒，另 1 组仅变密度后拒。12 组改回原始尺寸后均恢复、冷对照与清理通过。
+
+仓根 bash scripts/ci.sh 退出 0。当前 G 未包含上述变体。完整输出 _build/verify-wl-c6/ci.log，摘录
+Total tests: 53, passed: 53, failed: 0.
+Total tests: 53, passed: 53, failed: 0.
+Total tests: 53, passed: 53, failed: 0.
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+Passed XCTest passed 13 of 13
+Passed XCTest passed 9 of 9
+Platform FR03 root=1 passed=4 failed=0 unknown=0
+Passed XCTest passed 9 of 9
+Platform FR03 root=2 passed=4 failed=0 unknown=0
+==> All basis CI gates passed.

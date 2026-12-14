@@ -1,0 +1,57 @@
+MoonBit discovery passed=120 failed=0 unknown=0
+One-time code moon F=9 exits=1 W=0 failed=0 unknown=0
+KE-C7-01 handover passed=7 failed=0 unknown=0
+MoonBit discovery passed=120 failed=0 unknown=0
+One-time code moon F=9 exits=1 W=0 failed=0 unknown=0
+KE-C7-01 handover passed=7 failed=0 unknown=0
+MoonBit discovery passed=120 failed=0 unknown=0
+One-time code moon F=9 exits=1 W=0 failed=0 unknown=0
+KE-C7-01 handover passed=7 failed=0 unknown=0
+Native host gate self-tests passed.
+JNI: 21 Java methods, 7 callbacks
+Android ownership classes=[ArticleDetail, ArticleDetail$PredictiveBack, ArticleDetail$SystemBack, Bounds, BuildConfig, Chart, Chart$Element, Chart$Page, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native, Passkey, Passkey$Receiver, Passkey$Result, Passkey$Service] reference fields=69 captures=17 violations=0
+Android ownership classes=[ArticleDetail, ArticleDetail$PredictiveBack, ArticleDetail$SystemBack, Bounds, BuildConfig, Chart, Chart$Element, Chart$Page, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native, Passkey, Passkey$Receiver, Passkey$Result, Passkey$Service] reference fields=69 captures=17 violations=0
+Android ownership classes=[ArticleDetail, ArticleDetail$PredictiveBack, ArticleDetail$SystemBack, Bounds, BuildConfig, Chart, Chart$Element, Chart$Page, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native, Passkey, Passkey$Receiver, Passkey$Result, Passkey$Service] reference fields=69 captures=17 violations=0
+lab.fluxion.basis.EditorTest oneTimeCode
+lab.fluxion.basis.PasskeyTest login
+lab.fluxion.basis.WindowTest windows
+API35 W selected=1 step=3 live=5 stale=0 oldHits=0 distinct=5
+API35 W selected=1 step=4 live=5 stale=0 oldHits=0 distinct=10
+API35 W selected=1 step=6 live=5 stale=0 oldHits=0 distinct=15
+API35 W selected=0 step=3 live=5 stale=0 oldHits=0 distinct=5
+API35 W selected=0 step=4 live=5 stale=0 oldHits=0 distinct=10
+API35 W selected=0 step=6 live=5 stale=0 oldHits=0 distinct=15
+JNI: 21 Java methods, 7 callbacks
+JNI: 21 Java methods, 7 callbacks
+ABI exports=11 callbacks=7 failed=0 unknown=0
+Passed XCTest passed 31 of 31
+Passkey paths=25 passed=86 failed=0 unknown=0
+One-time code ios F=9 exits=1 W=8 failed=0 unknown=0
+KE-C7-01 handover passed=7 failed=0 unknown=0
+K1/K2 editor platform passed=93 failed=0 unknown=0 E1=18 E2=19 E3=45 exits=10 duplicate=1
+ABI exports=10 callbacks=7 failed=0 unknown=0
+Passed XCTest passed 3 of 3
+ABI exports=10 callbacks=7 failed=0 unknown=0
+ABI exports=10 callbacks=7 failed=0 unknown=0
+Passed XCTest passed 9 of 9
+ABI exports=10 callbacks=7 failed=0 unknown=0
+Passed XCTest passed 9 of 9
+JNI: 21 Java methods, 7 callbacks
+ABI exports=10 callbacks=7 failed=0 unknown=0
+Passed XCTest passed 5 of 5
+Rejected missing code hint (exit 1): Code mismatch at F step 2, expected Code F step=2 action=81 tag=2 work=0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4,0
+Rejected recycled code hint (exit 1): Code mismatch at W reuse or tag retirement
+Rejected stale Passkey success (exit 1): Passkey mismatch at Passkey path=14 step=7 op=oldAccept counts=222101C, observed ['Passkey path=14 step=7 op=oldAccept counts=222100CS']
+Rejected missing Passkey failure (exit 1): Passkey mismatch at Passkey path=0 step=0 op=noDomain counts=000000U, observed ['Passkey path=1 step=0 op=noIdentity counts=000000U']
+Rejected unknown Passkey outcome (exit 1): Unknown Passkey results ['EXTRA', 'SUCCESS', 'CANCELLED', 'UNAVAILABLE', 'ERROR']
+Rejected zero XCTest cases (exit 1): unknown XCTest passed 0 of 0
+==> All basis CI gates passed.
+Config examples parsed, association and service names consistent, disabled by default
+Compiled CodeField arm64-apple-ios16.0
+Compiled SignIn arm64-apple-ios16.0
+Compiled CodeField arm64-apple-ios16.0-simulator
+Compiled SignIn arm64-apple-ios16.0-simulator
+javac 17.0.21.1
+Compiled CodeField API 35
+Compiled SignIn API 35
+Both app entries and platform hint/reset references present

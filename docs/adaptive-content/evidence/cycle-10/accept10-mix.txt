@@ -1,0 +1,17 @@
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe mix_wbtest.mbt:0-1
+refused eviction then removal, remount or close: 72 passed
+[fluxionlab/basis] test app/mix_wbtest.mbt:2 ("A6 refused eviction before a rejected removal") ok
+Total tests: 1, passed: 1, failed: 0.
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js mix_wbtest.mbt:0-1
+refused eviction then removal, remount or close: 72 passed
+[fluxionlab/basis] test app/mix_wbtest.mbt:2 ("A6 refused eviction before a rejected removal") ok
+Total tests: 1, passed: 1, failed: 0.
+moonrun '--test-args=mix_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+refused eviction then removal, remount or close: 72 passed
+[fluxionlab/basis] test app/mix_wbtest.mbt:2 ("A6 refused eviction before a rejected removal") ok
+Total tests: 1, passed: 1, failed: 0.
+ignore replacement tag: exit 2
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:1386 ("Rejected removal gates picture input by the surviving binding") failed: src/app/adaptive_wbtest.mbt:1458:11-1458:57@fluxionlab/basis FAILED: `false` is not true
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe adaptive_wbtest.mbt:16-17
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:1386 ("Rejected removal gates picture input by the surviving binding") ok
+Total tests: 1, passed: 1, failed: 0.

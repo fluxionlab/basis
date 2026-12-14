@@ -1,0 +1,52 @@
+Darwin compile/link only, JNI type declarations without a VM, no calls into the fixture table.
+clang -bundle _build/hosts/jni.o _build/hosts/counter/basis.o _build/hosts/counter/button_native.a -lm -o _build/hosts/counter/bridge.bundle
+JNI: 5 Java methods, 3 callbacks
+00000000000012c0 T _Java_lab_fluxion_basis_Native_close
+00000000000006f8 T _Java_lab_fluxion_basis_Native_open
+0000000000000f3c T _Java_lab_fluxion_basis_Native_send
+00000000000010d4 T _Java_lab_fluxion_basis_Native_stat
+0000000000001160 T _Java_lab_fluxion_basis_Native_tick
+0000000000002458 T _basis_close
+0000000000001e74 T _basis_commit
+00000000000012f8 T _basis_decode
+0000000000016974 T _basis_dispose
+00000000000183a8 T _basis_enqueue
+0000000000016d34 T _basis_flush
+0000000000073d18 T _basis_install
+0000000000073ebc T _basis_metric
+0000000000018660 T _basis_mount
+0000000000001f40 T _basis_open
+000000000000209c T _basis_press
+0000000000073ee8 T _basis_retire
+00000000000020cc T _basis_send
+0000000000073d3c T _basis_shape
+0000000000016780 T _basis_stat
+0000000000073f00 T _basis_submit
+00000000000023d0 T _basis_tick
+00000000000186e0 T _moonbit_init
+clang -bundle _build/hosts/jni.o _build/hosts/pairs/basis.o _build/hosts/pairs/button_native.a -lm -o _build/hosts/pairs/bridge.bundle
+JNI: 5 Java methods, 3 callbacks
+00000000000012c0 T _Java_lab_fluxion_basis_Native_close
+00000000000006f8 T _Java_lab_fluxion_basis_Native_open
+0000000000000f3c T _Java_lab_fluxion_basis_Native_send
+00000000000010d4 T _Java_lab_fluxion_basis_Native_stat
+0000000000001160 T _Java_lab_fluxion_basis_Native_tick
+0000000000002458 T _basis_close
+0000000000001e74 T _basis_commit
+00000000000012f8 T _basis_decode
+0000000000016974 T _basis_dispose
+00000000000183a8 T _basis_enqueue
+0000000000016d34 T _basis_flush
+0000000000073d1c T _basis_install
+0000000000073ec0 T _basis_metric
+0000000000018660 T _basis_mount
+0000000000001f40 T _basis_open
+000000000000209c T _basis_press
+0000000000073eec T _basis_retire
+00000000000020cc T _basis_send
+0000000000073d40 T _basis_shape
+0000000000016780 T _basis_stat
+0000000000073f04 T _basis_submit
+00000000000023d0 T _basis_tick
+00000000000186e0 T _moonbit_init
+exit=0

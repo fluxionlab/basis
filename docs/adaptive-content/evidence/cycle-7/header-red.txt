@@ -1,0 +1,8 @@
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe adaptive_wbtest.mbt:12-13
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:992 ("A5 picture releases when header alone leaves or the root closes") failed: src/app/adaptive_wbtest.mbt:1005:7-1005:28@fluxionlab/basis FAILED: `false` is not true
+Total tests: 1, passed: 0, failed: 1.
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe adaptive_wbtest.mbt:12-13
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:992 ("A5 picture releases when header alone leaves or the root closes") failed: src/app/adaptive_wbtest.mbt:1012:5-1012:30@fluxionlab/basis FAILED: `5 != 0`
+diff:
+-5 +0
+Total tests: 1, passed: 0, failed: 1.

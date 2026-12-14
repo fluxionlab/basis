@@ -1,0 +1,4 @@
+XCTest discovered [('ChartTests/testBoardJourney', 'Passed'), ('ChartTests/testChartJourney', 'Passed'), ('ChartTests/testInteraction', 'Passed'), ('WindowGestureTests/testChartGestures', 'Passed')]
+ChartE2 accept4 phase=3 terminal=2 pairs=12 clean=12 pixels=35389440
+ChartE1 geometry 1206 2622 3 1206 2814 219 144 987 624
+exit=0

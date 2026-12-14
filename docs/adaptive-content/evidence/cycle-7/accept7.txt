@@ -1,0 +1,151 @@
+Sun Dec 13 06:00:42 CST 2026
+e97bf9dc8623ed2086f201e0682480c248f1ff45
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+/usr/bin/javac
+Xcode 27.2
+Build version 27B52
+Finished. moon: ran 24 tasks, now up to date
+Finished. moon: ran 5 tasks, now up to date
+Sun Dec 13 06:00:43 CST 2026
+
+Clean clone e97bf9d, bash scripts/ensure-deps.sh, bash scripts/update-mbti.sh and git diff --exit-code -- *.mbti, then bash scripts/ci.sh exit 0. No warnings.
+DELTA_DIR, LAYOUT_DIR, LOCUS_DIR = source .deps absolute paths, BASIS_JAVA_DEPS = source _build/android-source-check
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+Total tests: 84, passed: 84, failed: 0.
+MoonBit discovery passed=84 failed=0 unknown=0
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+==> [5/7] Running isomorphic test suite on js backend...
+Total tests: 84, passed: 84, failed: 0.
+MoonBit discovery passed=84 failed=0 unknown=0
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+Total tests: 84, passed: 84, failed: 0.
+MoonBit discovery passed=84 failed=0 unknown=0
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+JNI: 19 Java methods, 4 callbacks
+Android ownership classes=[Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=35 captures=11 violations=0
+JNI: 19 Java methods, 4 callbacks
+JNI: 19 Java methods, 4 callbacks
+K1 A1 c11 passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 c11 passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 c11 passed=8 failed=0 unknown=0 steps=0..6,close extra=1
+K2 A4 c11 passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 c11 passed=17 failed=0 unknown=0 steps=0..15,close
+Passed XCTest passed 24 of 24
+K1 A1 ios passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 ios passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 ios passed=8 failed=0 unknown=0 steps=0..6,close extra=10
+K2 A4 ios passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 ios passed=17 failed=0 unknown=0 steps=0..15,close
+Passed XCTest passed 9 of 9
+Passed XCTest passed 9 of 9
+==> Verifying failure propagation in an isolated fixture...
+==> All basis CI gates passed.
+K1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE', 'EDITOR_REQUEST', 'EDITOR_DECODED'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR', 'EDITOR_ILLUSTRATION']}
+A1 matched state and work for five replays and 11 steps
+A2 matched state and work for five replays and 18 steps
+A3 matched state and work for five replays and 7 steps
+A4 matched state and work for five replays and 10 steps
+A5 matched state and work for five replays and 16 steps
+Adaptive A5 step=0 image=0,0,0,0,0,0 anchor=0,1,0 rows=16 base=1 calls=1 work=0,18,1,1,1,1,0,24,20,36,2168,0,65,20,21,23,0,0 native=0,16,0
+Adaptive A5 step=1 image=5,0,0,40,1,1 anchor=0,1,0 rows=16 base=2 calls=1 work=1,18,1,1,1,2,18,27,38,54,3328,0,66,20,21,24,0,0 native=0,16,0
+Adaptive A5 step=2 image=0,0,0,40,1,1 anchor=0,1,0 rows=16 base=2 calls=0 work=2,18,1,1,1,2,18,27,38,54,3328,0,66,20,21,24,0,0 native=0,16,0
+Adaptive A5 step=3 image=6,0,0,40,1,1 anchor=0,1,0 rows=16 base=2 calls=0 work=3,18,1,1,1,2,18,27,38,54,3328,0,66,20,21,24,0,0 native=0,16,0
+Adaptive A5 step=4 image=0,6,6,64,1,1 anchor=0,1,0 rows=15 base=3 calls=1 work=4,18,1,1,1,3,34,31,55,72,4552,0,63,19,20,23,0,0 native=0,16,0
+Adaptive A5 step=5 image=7,0,0,40,1,1 anchor=0,1,0 rows=16 base=4 calls=1 work=5,19,1,1,1,4,50,36,73,92,5904,0,66,20,21,24,0,0 native=0,17,0
+Adaptive A5 step=6 image=7,0,0,40,1,0 anchor=98,2,-10 rows=18 base=5 calls=1 work=6,21,1,1,1,5,68,41,75,97,6328,0,72,22,23,26,0,0 native=0,19,0
+Adaptive A5 step=7 image=0,7,0,40,1,0 anchor=98,2,-10 rows=18 base=5 calls=1 work=7,21,1,1,1,6,88,44,75,118,7640,0,72,22,23,26,0,0 native=0,19,0
+Adaptive A5 step=8 image=0,7,7,88,1,0 anchor=146,2,-10 rows=18 base=6 calls=1 work=7,21,1,1,1,6,88,44,95,139,8952,0,72,22,23,26,0,0 native=0,19,0
+Adaptive A5 step=9 image=0,7,7,88,1,1 anchor=0,1,0 rows=15 base=7 calls=1 work=8,21,1,1,1,7,105,47,95,140,9112,0,63,19,20,23,0,0 native=0,19,0
+Adaptive A5 step=10 image=8,0,0,40,1,1 anchor=0,1,0 rows=16 base=8 calls=1 work=9,22,1,1,1,8,121,52,113,160,10464,0,66,20,21,24,0,0 native=0,20,0
+Adaptive A5 step=11 image=0,8,8,88,1,1 anchor=0,1,0 rows=15 base=9 calls=1 work=10,22,1,1,1,9,137,56,130,178,11688,0,63,19,20,23,0,0 native=0,20,0
+Adaptive A5 step=12 image=0,8,8,88,0,0 anchor=909,18,-5 rows=16 base=10 calls=1 work=11,38,1,1,1,10,138,75,146,212,13816,0,65,20,21,23,0,0 native=0,36,0
+Adaptive A5 step=13 image=0,8,8,88,1,1 anchor=0,1,0 rows=15 base=11 calls=1 work=12,53,1,1,1,11,139,94,162,244,15744,0,63,19,20,23,0,0 native=0,51,0
+Adaptive A5 step=14 image=0,8,8,88,1,1 anchor=0,1,0 rows=15 base=11 calls=0 work=12,53,1,1,1,11,139,94,162,244,15744,0,63,19,20,23,0,0 native=0,51,0
+Adaptive A5 step=15 image=0,0,0,0,0,0 anchor=0,0,0 rows=0 base=12 calls=1 work=12,53,1,1,1,12,139,95,163,248,15880,1,7,1,1,1,0,0 native=0,51,0
+Negative tests retained
+140
+added
+10
+Rejected picture accepted older request
+Rejected picture decode on UI thread
+Rejected picture early publication
+Rejected picture extra idle layout
+Rejected picture lost anchor
+Rejected picture missing retry
+Rejected picture stale accessibility
+Rejected picture wrong command rejection
+Rejected picture wrong invalid input coverage
+Rejected picture wrong placeholder
+c11
+K1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE', 'EDITOR_REQUEST', 'EDITOR_DECODED'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR', 'EDITOR_ILLUSTRATION']}
+K1 required c11 ['basis_editor_resize']
+K1 A1 c11 passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 c11 passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 c11 passed=8 failed=0 unknown=0 steps=0..6,close extra=1
+K2 A4 c11 passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 c11 passed=17 failed=0 unknown=0 steps=0..15,close
+java
+javac 17.0.21.1
+JUnit version 4.13.2
+....
+Time: 0.002
+
+OK (4 tests)
+
+JNI: 19 Java methods, 4 callbacks
+Desktop JNI A1 x32, 352 ticks, no sessions after close
+Desktop JNI A2 x32, 576 ticks, 480 commits, no sessions after close
+Desktop JNI A3 x32, 224 ticks, 192 measurements and retirements, no sessions after close
+Desktop JNI A4 x32, 320 active ticks, old session rejected, 192 measurements and retirements, no sessions after close
+Desktop JNI A5 x32, 512 ticks, verified image records, rejected publication, anchors, tags and no sessions after close
+reports
+Compiled public cases [('lab.fluxion.basis.WindowTest', 'adaptiveWindow'), ('lab.fluxion.basis.WindowTest', 'articleTitle'), ('lab.fluxion.basis.WindowTest', 'articleCoalescedClear'), ('lab.fluxion.basis.WindowTest', 'articlePictures'), ('lab.fluxion.basis.WindowTest', 'articleDraws'), ('lab.fluxion.basis.WindowTest', 'systemFontScale'), ('lab.fluxion.basis.WindowTest', 'documentToolbar'), ('lab.fluxion.basis.WindowTest', 'windows'), ('lab.fluxion.basis.WindowTest', 'publication'), ('lab.fluxion.basis.WindowTest', 'pixelEdges'), ('lab.fluxion.basis.WindowTest', 'newerScrollBeforeTraversal'), ('lab.fluxion.basis.WindowTest', 'minimumSizeAcrossDensityChanges'), ('lab.fluxion.basis.WindowTest', 'physicalDensity'), ('lab.fluxion.basis.WindowTest', 'coast'), ('lab.fluxion.basis.EditorTest', 'replay'), ('lab.fluxion.basis.EditorTest', 'registration'), ('lab.fluxion.basis.EditorTest', 'handover'), ('lab.fluxion.basis.EditorTest', 'inputLimitAndSelection'), ('lab.fluxion.basis.EditorTest', 'pendingAndInFlight'), ('lab.fluxion.basis.EditorTest', 'composingConnectionSurvivesReorder')]
+Synthetic XML articlePictures missing exit 1
+Synthetic XML articlePictures duplicate exit 1
+Synthetic XML articlePictures unknown exit 1
+Synthetic XML articlePictures skipped exit 1
+Synthetic XML articlePictures failure exit 1
+Synthetic XML articlePictures correct exit 0
+Synthetic XML articleCoalescedClear missing exit 1
+Synthetic XML articleCoalescedClear duplicate exit 1
+Synthetic XML articleCoalescedClear unknown exit 1
+Synthetic XML articleCoalescedClear skipped exit 1
+Synthetic XML articleCoalescedClear failure exit 1
+Synthetic XML articleCoalescedClear correct exit 0
+qualify
+66 corruptions rejected, original traces restored.
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close median 0.68 s
+K3 A5 c11 passed=17 failed=0 unknown=0 steps=0..15,close median 0.698 s
+K3 A5 ios passed=17 failed=0 unknown=0 steps=0..15,close median 0.699 s
+
+2026-12-13 06:09:24 CST. CI returned 0. The first postprocessing run of cross.py read the bare CI output and failed its final wrapper marker assertion. Replayed the same log with the observed return status and timestamps as in run.md. cross.py exited 0 with no missing faults. The independent comparison above checked the bare CI log directly. The source clone and all three upstream worktrees were clean at the end.
+Additional commands returned 0
+bash docs/adaptive-content/evidence/cycle-6/c11.sh
+bash docs/adaptive-content/evidence/cycle-7/jni.sh
+python3 docs/adaptive-content/evidence/cycle-7/reports.py
+python3 docs/adaptive-content/evidence/cycle-7/qualify.py
+Android SDK, NDK, adb, Gradle and device unavailable. Q-10 follow-up per run.md.

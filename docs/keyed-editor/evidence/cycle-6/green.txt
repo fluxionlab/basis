@@ -1,0 +1,22 @@
+Editor atom writes=1 unclassified=0 EditorRow::resolve
+[fluxionlab/basis] test app/editor_input_wbtest.mbt:2 ("source updates stay pending through composition and expire at commit") ok
+[fluxionlab/basis] test app/editor_input_wbtest.mbt:41 ("E3 native revisions, composition end and independent program selections") ok
+[fluxionlab/basis] test app/editor_input_wbtest.mbt:128 ("program writes stay tied to their source across rejection, callback, removal and replacement") ok
+[fluxionlab/basis] test app/editor_input_wbtest.mbt:187 ("E3 rejects invalid UTF-16 snapshots without consuming the next sequence") ok
+Total tests: 42, passed: 42, failed: 0.
+K1/K2 E3 passed=45 exits=6 invalid=12 failed=0 unknown=0 composition=commit,cancel,retain
+[fluxionlab/basis] test app/editor_input_wbtest.mbt:2 ("source updates stay pending through composition and expire at commit") ok
+[fluxionlab/basis] test app/editor_input_wbtest.mbt:41 ("E3 native revisions, composition end and independent program selections") ok
+[fluxionlab/basis] test app/editor_input_wbtest.mbt:128 ("program writes stay tied to their source across rejection, callback, removal and replacement") ok
+[fluxionlab/basis] test app/editor_input_wbtest.mbt:187 ("E3 rejects invalid UTF-16 snapshots without consuming the next sequence") ok
+Total tests: 42, passed: 42, failed: 0.
+K1/K2 E3 passed=45 exits=6 invalid=12 failed=0 unknown=0 composition=commit,cancel,retain
+[fluxionlab/basis] test app/editor_input_wbtest.mbt:2 ("source updates stay pending through composition and expire at commit") ok
+[fluxionlab/basis] test app/editor_input_wbtest.mbt:41 ("E3 native revisions, composition end and independent program selections") ok
+[fluxionlab/basis] test app/editor_input_wbtest.mbt:128 ("program writes stay tied to their source across rejection, callback, removal and replacement") ok
+[fluxionlab/basis] test app/editor_input_wbtest.mbt:187 ("E3 rejects invalid UTF-16 snapshots without consuming the next sequence") ok
+Total tests: 42, passed: 42, failed: 0.
+K1/K2 E3 passed=45 exits=6 invalid=12 failed=0 unknown=0 composition=commit,cancel,retain
+K1/K2 E3 passed=45 exits=6 invalid=12 failed=0 unknown=0 composition=commit,cancel,retain
+Passed XCTest passed 9 of 9
+Passed XCTest passed 9 of 9

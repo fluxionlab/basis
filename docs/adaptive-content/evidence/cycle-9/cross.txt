@@ -1,0 +1,12 @@
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe extra_race_wbtest.mbt:0-1
+same-tag stale callbacks: 120 cases, pending, wanted, accepted, retry and exit checked
+[fluxionlab/basis] test app/extra_race_wbtest.mbt:2 ("A6 equal tag interleavings") ok
+Total tests: 1, passed: 1, failed: 0.
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js extra_race_wbtest.mbt:0-1
+same-tag stale callbacks: 120 cases, pending, wanted, accepted, retry and exit checked
+[fluxionlab/basis] test app/extra_race_wbtest.mbt:2 ("A6 equal tag interleavings") ok
+Total tests: 1, passed: 1, failed: 0.
+moonrun '--test-args=extra_race_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+same-tag stale callbacks: 120 cases, pending, wanted, accepted, retry and exit checked
+[fluxionlab/basis] test app/extra_race_wbtest.mbt:2 ("A6 equal tag interleavings") ok
+Total tests: 1, passed: 1, failed: 0.

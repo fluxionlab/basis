@@ -1,0 +1,3 @@
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe adaptive_wbtest.mbt:8-9
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:646 ("A3 unconfirmed local removal retires into the old pool on reconnect") failed: src/app/adaptive_wbtest.mbt:652:3-652:30@fluxionlab/basis FAILED: `false` is not true
+Total tests: 1, passed: 0, failed: 1.

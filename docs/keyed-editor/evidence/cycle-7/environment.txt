@@ -1,0 +1,50 @@
+Sat Dec 12 20:14:37 CST 2026
+## codex/basis-integration
+ M platforms/ios/Basis.xcodeproj/project.pbxproj
+ M platforms/ios/Counter.h
+ M platforms/ios/Counter.m
+ M platforms/ios/CounterTests.m
+ M scripts/test-ios.sh
+ M scripts/test-native-hosts.sh
+?? docs/keyed-editor/evidence/cycle-7/
+?? platforms/ios/Editor.h
+?? platforms/ios/Editor.m
+?? platforms/ios/EditorTests.m
+?? platforms/ios/TestWindow.h
+?? scripts/check-editor-platform.py
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+v26.13.0
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Target: arm64-apple-darwin27.2.0
+Thread model: posix
+InstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
+Xcode 27.2
+Build version 27B52
+delta
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+layout
+c36d709db611daa51ce74a2422cce39eb9185dd3
+locus
+bb7d9189293deb9def8e8677265867bb1a46705d
+unavailable adb
+unavailable sdkmanager
+unavailable gradle
+unavailable ndk-build
+The operation couldn’t be completed. Unable to locate a Java Runtime.
+Please visit http://www.java.com for information on installing Java.
+
+No JDK
+unset ANDROID_HOME
+unset ANDROID_SDK_ROOT
+unset ANDROID_NDK_HOME
+missing /Users/draco/Library/Android/sdk
+missing /Users/draco/Android/Sdk
+.deps/delta/src/patch/pkg.generated.mbti:15:pub(all) enum ListPatch[T] {
+.deps/layout/src/geom/pkg.generated.mbti:50:pub fn LayoutFrame::content_size(Self) -> Size
+.deps/layout/src/geom/pkg.generated.mbti:56:pub fn LayoutFrame::rect(Self) -> Rect
+.deps/delta/src/core/pkg.generated.mbti:155:pub fn Runtime::try_create_child_scope(Self, owner? : OwnerScope) -> OwnerScope?
+5:## 1. 全栈分层拓扑与单向依赖边界
+22:## 2. 跨仓统一度量衡与坐标系不变量
+29:## 3. 跨层拼接的五大语义不变量

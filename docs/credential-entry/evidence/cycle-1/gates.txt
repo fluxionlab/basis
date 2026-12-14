@@ -1,0 +1,33 @@
+Total tests: 119, passed: 119, failed: 0.
+KE-C7-01 handover passed=7 failed=0 unknown=0
+Total tests: 119, passed: 119, failed: 0.
+KE-C7-01 handover passed=7 failed=0 unknown=0
+Total tests: 119, passed: 119, failed: 0.
+KE-C7-01 handover passed=7 failed=0 unknown=0
+JNI: 21 Java methods, 7 callbacks
+Android ownership reference fields=69 captures=17 violations=0
+Android ownership reference fields=69 captures=17 violations=0
+Android ownership reference fields=69 captures=17 violations=0
+lab.fluxion.basis.PasskeyTest login
+JNI: 21 Java methods, 7 callbacks
+JNI: 21 Java methods, 7 callbacks
+ABI exports=11 callbacks=7 failed=0 unknown=0
+Passed XCTest passed 30 of 30
+Passkey paths=25 passed=86 failed=0 unknown=0
+KE-C7-01 handover passed=7 failed=0 unknown=0
+K1/K2 editor platform passed=93 failed=0 unknown=0 E1=18 E2=19 E3=45 exits=10 duplicate=1
+ABI exports=10 callbacks=7 failed=0 unknown=0
+Passed XCTest passed 3 of 3
+ABI exports=10 callbacks=7 failed=0 unknown=0
+ABI exports=10 callbacks=7 failed=0 unknown=0
+Passed XCTest passed 9 of 9
+ABI exports=10 callbacks=7 failed=0 unknown=0
+Passed XCTest passed 9 of 9
+JNI: 21 Java methods, 7 callbacks
+ABI exports=10 callbacks=7 failed=0 unknown=0
+Passed XCTest passed 5 of 5
+Rejected stale Passkey success (exit 1): Passkey mismatch at Passkey path=14 step=7 op=oldAccept counts=222101C, observed ['Passkey path=14 step=7 op=oldAccept counts=222100CS']
+Rejected missing Passkey failure (exit 1): Passkey mismatch at Passkey path=0 step=0 op=noDomain counts=000000U, observed ['Passkey path=1 step=0 op=noIdentity counts=000000U']
+Rejected unknown Passkey outcome (exit 1): Unknown Passkey results ['EXTRA', 'SUCCESS', 'CANCELLED', 'UNAVAILABLE', 'ERROR']
+Rejected zero XCTest cases (exit 1): unknown XCTest passed 0 of 0
+==> All basis CI gates passed.

@@ -1,0 +1,15 @@
+target=native
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe interleaving_wbtest.mbt:0-1
+terminal repeats passed=32
+[fluxionlab/basis] test app/interleaving_wbtest.mbt:2 ("submit-time repeats, accepted and refused, cannot terminate another page or change editing") ok
+Total tests: 1, passed: 1, failed: 0.
+target=js
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js interleaving_wbtest.mbt:0-1
+terminal repeats passed=32
+[fluxionlab/basis] test app/interleaving_wbtest.mbt:2 ("submit-time repeats, accepted and refused, cannot terminate another page or change editing") ok
+Total tests: 1, passed: 1, failed: 0.
+target=wasm-gc
+moonrun '--test-args=interleaving_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+terminal repeats passed=32
+[fluxionlab/basis] test app/interleaving_wbtest.mbt:2 ("submit-time repeats, accepted and refused, cannot terminate another page or change editing") ok
+Total tests: 1, passed: 1, failed: 0.

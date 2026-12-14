@@ -1,0 +1,4 @@
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:121 ("window bounds and malformed scroll sources") failed: src/app/editor_window_wbtest.mbt:141:3-141:48@fluxionlab/basis FAILED: `Some(1424) != Some(1344)`
+diff:
+Some(-1424 +1344)
+Total tests: 1, passed: 0, failed: 1.

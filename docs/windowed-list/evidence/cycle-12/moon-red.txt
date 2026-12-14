@@ -1,0 +1,4 @@
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:855 ("editor density change republishes physical bounds until acknowledged") failed: src/app/editor_window_wbtest.mbt:877:9-877:38@fluxionlab/basis FAILED: `0 != 4`
+diff:
+-0 +4
+Total tests: 1, passed: 0, failed: 1.

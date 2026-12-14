@@ -1,0 +1,4 @@
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe adaptive_wbtest.mbt:18-20
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:1533 ("A5 focused field fits after picture, keyboard and type changes") failed: src/app/adaptive_wbtest.mbt:1549:13-1549:96@fluxionlab/basis FAILED: `false` is not true
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:1587 ("A5 focus reveal respects active and earlier native scrolling") ok
+Total tests: 2, passed: 1, failed: 1.

@@ -1,0 +1,11 @@
+javac 17.0.21.1
+ROOT=1 main + androidTest compiled
+ROOT=2 main + androidTest compiled
+Android ownership violation: DocumentToolbar$Title.sibling java.lang.Object
+Android ownership violation: DocumentToolbar$Input.alias java.lang.Object
+Android ownership violation: DocumentToolbar.<init> captures Llab/fluxion/basis/DocumentToolbar;
+Android ownership violation: DocumentToolbar.setOnClickListener null
+Android ownership violation: CounterActivity$Host.observeInsets captures Llab/fluxion/basis/CounterActivity$Host;
+Android ownership violation: DocumentToolbar.setOnClickListener input
+Android ownership violation: DocumentToolbar.setOnClickListener input
+Android ownership classes=[Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=29 captures=11 violations=0

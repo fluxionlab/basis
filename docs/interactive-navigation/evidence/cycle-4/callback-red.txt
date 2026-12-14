@@ -1,0 +1,2 @@
+Assertion failed: (basis_tick(h) && !r.during_open && h->sequence == 3), function drawer_callback, file article_roundtrip.c, line 308.
+exit=134

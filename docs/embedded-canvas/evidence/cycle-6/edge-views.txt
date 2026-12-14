@@ -1,0 +1,5 @@
+base
+          Button, 0x114159400, {{16.0, 62.0}, {96.0, 48.0}}, label: '返回列表' <AX element pid: 11695, elementOrHash.elementID: 4820076288.34>
+          Button, 0x114159180, {{290.0, 62.0}, {96.0, 48.0}}, label: '文章信息' <AX element pid: 11695, elementOrHash.elementID: 4820077184.35>
+branch
+          Button, 0x10f159680, {{16.0, 566.0}, {96.0, 48.0}}, label: '关闭抽屉' <AX element pid: 18471, elementOrHash.elementID: 4761259520.46>

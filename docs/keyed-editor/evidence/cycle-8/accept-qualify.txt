@@ -1,0 +1,21 @@
+E1 all 21 memory and archive records match on native, js and wasm-gc
+E2 all 21 memory and archive records match on native, js and wasm-gc
+E3 all 52 memory and archive records match on native, js and wasm-gc
+K1/K2 editor platform passed=93 failed=0 unknown=0 E1=18 E2=19 E3=45 exits=10 duplicate=1
+93 individual row deletions rejected
+92 adjacent swaps rejected
+E1 path=0 step=3 rejected shown=65,66,67 -> shown=66,65,67
+E1 path=0 step=2 rejected decisions=1 -> decisions=0
+E1 path=1 step=4 rejected 20320 -> 110,105
+E1Close path=2 rejected clean=1 -> clean=0
+E2 path=0 step=15 rejected :2,2,2,0,2,1 -> :2,2,2,-1,-1,1
+E2 path=0 step=18 rejected 66:10: -> 66:2:
+E3 path=0 step=4 rejected setters=1 -> setters=0
+E3 path=1 step=4 rejected snapshots=3 -> snapshots=4
+E3 path=2 step=4 rejected 3,0,0 -> 3,1,1
+E3 path=3 step=4 rejected 3,2,2 -> 2,2,2
+E3 path=4 step=7 rejected accepted=0 -> accepted=1
+E3 path=5 step=3 rejected layouts= -> unknown=
+K1/K2 editor platform passed=93 failed=0 unknown=0 E1=18 E2=19 E3=45 exits=10 duplicate=1
+All four sources agree on 7 handovers.
+Rejected 7 deletions, 6 adjacent swaps, 56 changes (including KE-C7-01 on 4 rows) and 1 unknown handover.

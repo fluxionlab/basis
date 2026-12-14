@@ -1,0 +1,6 @@
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe toolbar_wbtest.mbt:0-2
+[fluxionlab/basis] test app/toolbar_wbtest.mbt:2 ("toolbar and keyboard share snapped edges through density and focus changes") ok
+[fluxionlab/basis] test app/toolbar_wbtest.mbt:26 ("completed preview survives host transfer but an unfinished press is cancelled") failed: src/app/toolbar_wbtest.mbt:33:3-33:25@fluxionlab/basis FAILED: `0 != 1`
+diff:
+-0 +1
+Total tests: 2, passed: 1, failed: 1.

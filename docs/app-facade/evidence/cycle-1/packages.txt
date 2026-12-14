@@ -1,0 +1,13 @@
+interface fluxionlab/basis 1 public declarations
+interface fluxionlab/basis/app 64 public declarations
+interface fluxionlab/basis/button_native 9 public declarations
+compiled fluxionlab/basis/app native local imports []
+compiled fluxionlab/basis/button_native native local imports ['fluxionlab/basis/app']
+compiled fluxionlab/basis native local imports []
+rejected fluxionlab/basis/button_native js exit 255
+compiled fluxionlab/basis js local imports []
+compiled fluxionlab/basis/app js local imports []
+rejected fluxionlab/basis/button_native wasm-gc exit 255
+compiled fluxionlab/basis wasm-gc local imports []
+compiled fluxionlab/basis/app wasm-gc local imports []
+Package targets passed=9 failed=0 unknown=0

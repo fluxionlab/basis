@@ -1,0 +1,32 @@
+A1 native 11 records match before native counters
+A1 js 11 records match before native counters
+A1 wasm-gc 11 records match before native counters
+A1 c11 11 records match before native counters
+A1 ios 11 records match before native counters
+A2 native 18 records match before native counters
+A2 js 18 records match before native counters
+A2 wasm-gc 18 records match before native counters
+A2 c11 18 records match before native counters
+A2 ios 18 records match before native counters
+A3 native 7 records match before native counters
+A3 js 7 records match before native counters
+A3 wasm-gc 7 records match before native counters
+A3 c11 7 records match before native counters
+A3 ios 7 records match before native counters
+A4 native 10 records match before native counters
+A4 js 10 records match before native counters
+A4 wasm-gc 10 records match before native counters
+A4 c11 10 records match before native counters
+A4 ios 10 records match before native counters
+A5 native 16 records match before native counters
+A5 js 16 records match before native counters
+A5 wasm-gc 16 records match before native counters
+A5 c11 16 records match before native counters
+A5 ios 16 records match before native counters
+A6 native 75 records match before native counters
+A6 js 75 records match before native counters
+A6 wasm-gc 75 records match before native counters
+A6 c11 75 records match before native counters
+A6 ios 75 records match before native counters
+All 85 A5 rows match cycle 8 including native and exit counters.
+Retained all 153 negatives. New: Counter({'Rejected image race missing moon test': 1, 'Rejected image race late success changed B': 1, 'Rejected image race late error accepted': 1, 'Rejected image race lost remount request': 1, 'Rejected image race missing unmounted completion': 1, 'Rejected image race reused binding changed': 1, 'Rejected image race foreign instance': 1, 'Rejected image race old generation': 1, 'Rejected image race refusal advanced': 1, 'Rejected image race superseded retry': 1, 'Rejected image race unreleased root': 1, 'Rejected image race missing XCTest': 1, 'Rejected image race duplicate retry': 1, 'Rejected image race held after unmount': 1, 'Rejected image race extra idle layout': 1})

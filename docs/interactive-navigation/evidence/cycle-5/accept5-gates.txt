@@ -1,0 +1,264 @@
+c5 clean clone _build/accept-n5. Product 24f10fe, subsequent commits only add records and probes.
+DELTA_DIR, LAYOUT_DIR, LOCUS_DIR from initial .deps, BASIS_JAVA_DEPS from initial _build/android-source-check.
+git status --short, git rev-parse HEAD, git diff --stat 24f10fe..HEAD, versions, tools and upstream checks
+bash scripts/ensure-deps.sh, bash scripts/update-mbti.sh, git diff --exit-code -- "*.mbti" all exit 0
+Sun Dec 13 12:07:20 CST 2026
+d49a927d1a1e3d8cdc32151dc219616501b99897
+ .../evidence/cycle-5/accept-probes.sh              | 27 ++++++
+ .../evidence/cycle-5/audit.txt                     | 29 +++++++
+ .../evidence/cycle-5/callbacks.txt                 | 36 ++++++++
+ .../evidence/cycle-5/concurrency.txt               | 53 ++++++++++++
+ .../evidence/cycle-5/environment.txt               | 24 ++++++
+ .../evidence/cycle-5/focus-mutation.txt            |  8 ++
+ .../evidence/cycle-5/frames.txt                    |  6 ++
+ .../evidence/cycle-5/gates.txt                     | 99 ++++++++++++++++++++++
+ .../evidence/cycle-5/green.txt                     | 12 +++
+ .../evidence/cycle-5/java-discovery.txt            | 27 ++++++
+ .../evidence/cycle-5/jni-mutation.txt              |  7 ++
+ .../evidence/cycle-5/jni-smoke.txt                 | 33 ++++++++
+ .../evidence/cycle-5/red.txt                       | 17 ++++
+ .../evidence/cycle-5/regressions.sh                | 42 +++++++++
+ .../evidence/cycle-5/regressions.txt               |  4 +
+ .../interactive-navigation/evidence/cycle-5/run.md | 53 ++++++++++++
+ .../evidence/cycle-5/selection-green.txt           | 12 +++
+ .../evidence/cycle-5/selection-red.txt             |  6 ++
+ .../evidence/cycle-5/selection-regressions.txt     |  4 +
+ .../interactive-navigation-acceptance.md           | 12 +--
+ docs/interactive-navigation/retro.md               |  6 ++
+ 21 files changed, 511 insertions(+), 6 deletions(-)
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+v26.13.0
+Xcode 27.2
+Build version 27B52
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Target: arm64-apple-darwin27.2.0
+Thread model: posix
+InstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
+missing gradle
+missing sdkmanager
+missing adb
+SDK unset NDK unset
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+Finished. moon: ran 24 tasks, now up to date
+Finished. moon: ran 5 tasks, now up to date
+bash scripts/ci.sh exit=0
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+Total tests: 97, passed: 97, failed: 0.
+MoonBit discovery passed=97 failed=0 unknown=0
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=7.979
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=7.979
+==> [5/7] Running isomorphic test suite on js backend...
+Total tests: 97, passed: 97, failed: 0.
+MoonBit discovery passed=97 failed=0 unknown=0
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=8.026
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=8.026
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+Total tests: 97, passed: 97, failed: 0.
+MoonBit discovery passed=97 failed=0 unknown=0
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=7.861
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=7.861
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+JNI: 20 Java methods, 5 callbacks
+javac 17.0.21.1
+Android ownership classes=[ArticleDetail, ArticleDetail$PredictiveBack, ArticleDetail$SystemBack, Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=45 captures=13 violations=0
+Android ownership classes=[ArticleDetail, ArticleDetail$PredictiveBack, ArticleDetail$SystemBack, Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=45 captures=13 violations=0
+JNI: 20 Java methods, 5 callbacks
+JNI: 20 Java methods, 5 callbacks
+ABI exports=10 callbacks=6 failed=0 unknown=0
+Passed XCTest passed 29 of 29
+ABI exports=9 callbacks=6 failed=0 unknown=0
+Drawer submit callback inputs=5 mounts=2 closes=1 clean=1
+N1 c11 types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover c11 passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 c11 passed=43 failed=0 unknown=0 ms/record=7.983
+K1/K2 N2 c11 passed=36 failed=0 unknown=0 ms/record=7.983
+Passed XCTest passed 3 of 3
+XCTest discovered [('ArticleTests/testArticle', 'Passed'), ('NavigationTests/testNavigation', 'Passed'), ('WindowGestureTests/testArticleEdge', 'Passed')]
+N1 ios types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K1/K2 N1 ios passed=28 failed=0 unknown=0 ms/record=9.869
+K1/K2 N2 ios passed=36 failed=0 unknown=0 ms/record=9.869
+ABI exports=9 callbacks=6 failed=0 unknown=0
+ABI exports=9 callbacks=6 failed=0 unknown=0
+Passed XCTest passed 9 of 9
+ABI exports=9 callbacks=6 failed=0 unknown=0
+Passed XCTest passed 9 of 9
+Ordinary article passed=1 failed=0 unknown=0
+==> Verifying failure propagation in an isolated fixture...
+Rejected article system back not installed (exit 1): Android ownership violation: missing listeners [ArticleDetail.<init> register]
+Rejected article covered system back missing register (exit 1): Android ownership violation: missing listeners [ArticleDetail.cover register]
+Rejected article covered system back missing unregister (exit 1): Android ownership violation: missing listeners [ArticleDetail.cover unregister]
+Rejected article system back registered wrong receiver (exit 1): Android ownership violation: ArticleDetail$SystemBack.register registerOnBackInvokedCallback registered foreign callback
+Rejected article predictive back disabled (exit 1): Predictive back disabled on ordinary activity
+==> All basis CI gates passed.
+Rejected injections: 226 warnings: 0
+python3 cycle-4/audit.py _build/n5-ci.log
+native
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=8.337
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=8.337
+ms/record [7.911, 7.989, 8.067, 8.238, 8.337] median 8.067
+js
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=7.972
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=7.972
+ms/record [7.945, 7.876, 8.051, 7.913, 7.972] median 7.945
+wasm-gc
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=7.944
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=7.944
+ms/record [7.94, 7.878, 8.043, 7.969, 7.944] median 7.944
+c11
+N1 c11 types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover c11 passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 c11 passed=43 failed=0 unknown=0 ms/record=7.920
+K1/K2 N2 c11 passed=36 failed=0 unknown=0 ms/record=7.920
+ms/record [7.883, 7.932, 7.985, 7.905, 7.92] median 7.92
+ios
+N1 ios types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K1/K2 N1 ios passed=28 failed=0 unknown=0 ms/record=9.702
+K1/K2 N2 ios passed=36 failed=0 unknown=0 ms/record=9.702
+ms/record [9.694, 9.76, 9.936, 9.677, 9.702] median 9.702
+bash cycle-4/callbacks.sh
+target=native
+push=false accepted=false copied=false drained=1
+push=false accepted=false copied=true drained=1
+push=false accepted=true copied=false drained=1
+push=false accepted=true copied=true drained=1
+push=true accepted=false copied=false drained=1
+push=true accepted=false copied=true drained=1
+push=true accepted=true copied=false drained=1
+push=true accepted=true copied=true drained=1
+Total tests: 1, passed: 1, failed: 0.
+target=js
+push=false accepted=false copied=false drained=1
+push=false accepted=false copied=true drained=1
+push=false accepted=true copied=false drained=1
+push=false accepted=true copied=true drained=1
+push=true accepted=false copied=false drained=1
+push=true accepted=false copied=true drained=1
+push=true accepted=true copied=false drained=1
+push=true accepted=true copied=true drained=1
+Total tests: 1, passed: 1, failed: 0.
+target=wasm-gc
+push=false accepted=false copied=false drained=1
+push=false accepted=false copied=true drained=1
+push=false accepted=true copied=false drained=1
+push=false accepted=true copied=true drained=1
+push=true accepted=false copied=false drained=1
+push=true accepted=false copied=true drained=1
+push=true accepted=true copied=false drained=1
+push=true accepted=true copied=true drained=1
+Total tests: 1, passed: 1, failed: 0.
+bash cycle-3/java-check.sh
+lab.fluxion.basis.ArticleTest article
+lab.fluxion.basis.NavigationTest navigation
+lab.fluxion.basis.EditorTest replay
+lab.fluxion.basis.EditorTest registration
+lab.fluxion.basis.EditorTest handover
+lab.fluxion.basis.EditorTest inputLimitAndSelection
+lab.fluxion.basis.EditorTest pendingAndInFlight
+lab.fluxion.basis.EditorTest composingConnectionSurvivesReorder
+lab.fluxion.basis.WindowTest adaptiveWindow
+lab.fluxion.basis.WindowTest articleTitle
+lab.fluxion.basis.WindowTest articleStagedRelease
+lab.fluxion.basis.WindowTest articleCoalescedClear
+lab.fluxion.basis.WindowTest articleSourceRecovery
+lab.fluxion.basis.WindowTest articleFocus
+lab.fluxion.basis.WindowTest articleRejectedRemoval
+lab.fluxion.basis.WindowTest articleRaces
+lab.fluxion.basis.WindowTest articlePictures
+lab.fluxion.basis.WindowTest articleDraws
+lab.fluxion.basis.WindowTest systemFontScale
+lab.fluxion.basis.WindowTest documentToolbar
+lab.fluxion.basis.WindowTest windows
+lab.fluxion.basis.WindowTest publication
+lab.fluxion.basis.WindowTest pixelEdges
+lab.fluxion.basis.WindowTest newerScrollBeforeTraversal
+lab.fluxion.basis.WindowTest minimumSizeAcrossDensityChanges
+lab.fluxion.basis.WindowTest physicalDensity
+lab.fluxion.basis.WindowTest coast
+bash cycle-4/jni-smoke.sh
+JNI: 20 Java methods, 5 callbacks
+JNI article released sessions=0 retired=2 feedback=1
+JNI article released sessions=0 retired=2 feedback=3
+bash cycle-4/probes.sh jni
+Exception in thread "main" java.lang.AssertionError
+jni mutation rejected, original command exit=1
+bash cycle-4/probes.sh focus
+NavigationTests/testNavigation ((h.focusTarget) equal to ([h stat:EDITOR_CLOSES] ? d.openDrawer : d.back)) failed: ("{length = 8, bytes = 0x006a1c2401000000}") is not equal to ("{length = 8, bytes = 0x806d1c2401000000}")
+focus mutation rejected, original command exit=65
+bash cycle-5/accept-probes.sh
+IN-C4-01 exit=0
+Passed XCTest passed 1 of 1
+2026-12-13 12:21:42.989315+0800 Basis[32777:77168216] N2 extra variant=0 began=0 covered=1 terminal=0 action=1 closed=1 detail=0
+2026-12-13 12:21:42.992871+0800 Basis[32777:77168216] N2 extra variant=1 began=1 covered=1 terminal=0 action=1 closed=1 detail=0
+2026-12-13 12:21:42.996123+0800 Basis[32777:77168216] N2 extra variant=2 began=1 covered=1 terminal=0 action=1 closed=1 detail=0
+2026-12-13 12:21:42.998684+0800 Basis[32777:77168216] N2 extra variant=3 began=1 covered=1 terminal=0 action=1 closed=1 detail=0
+2026-12-13 12:21:43.001019+0800 Basis[32777:77168216] N2 extra variant=4 began=1 covered=1 terminal=0 action=1 closed=1 detail=0
+2026-12-13 12:21:43.002846+0800 Basis[32777:77168216] N2 extra variant=5 began=1 covered=1 terminal=0 action=1 closed=1 detail=0
+IN-C4-02 exit=0
+Passed XCTest passed 1 of 1
+2026-12-13 12:22:11.139964+0800 Basis[33125:77170395] N2 docked view=874.0 guide=650.0 listBottom=650.0 close=342.0..390.0 focus=1
+2026-12-13 12:22:13.206735+0800 Basis[33125:77170395] N2 docked view=874.0 guide=534.0 listBottom=534.0 close=226.0..274.0 focus=1
+bash cycle-5/regressions.sh
+edge runner exit=65
+ArticleTests/testArticle ((h.drawer) != nil) failed - covered edge variant 2
+dock runner exit=65
+ArticleTests/testArticle ((CGRectGetMaxY(sheet)) equal to (bottom) +/- (1)) failed: ("874") is not equal to ("650") +/- ("1")
+Independent N2 counter perturbations (host, step, field, zero-based index, delta). Each check exits 1
+native 6 work 11 -1 navigation passed=0 failed=1 unknown=0 wrong lifecycle or work N2 frame cap=1 step=6 op=18 calls=1 mask=1
+native 9 work 50 1 navigation passed=0 failed=1 unknown=0 wrong lifecycle or work N2 frame cap=1 step=9 op=19 calls=1 mask=1
+native 13 page 1 1 navigation passed=0 failed=1 unknown=0 wrong presentation N2 frame cap=1 step=13 op=18 calls=1 mask=128 f
+native 15 row 6 1 navigation passed=0 failed=1 unknown=0 wrong lifecycle or work N2 frame cap=1 step=15 op=-3 calls=1 mask=
+js 6 work 11 -1 navigation passed=0 failed=1 unknown=0 wrong lifecycle or work N2 frame cap=1 step=6 op=18 calls=1 mask=1
+js 9 work 50 1 navigation passed=0 failed=1 unknown=0 wrong lifecycle or work N2 frame cap=1 step=9 op=19 calls=1 mask=1
+js 13 page 1 1 navigation passed=0 failed=1 unknown=0 wrong presentation N2 frame cap=1 step=13 op=18 calls=1 mask=128 f
+js 15 row 6 1 navigation passed=0 failed=1 unknown=0 wrong lifecycle or work N2 frame cap=1 step=15 op=-3 calls=1 mask=
+wasm-gc 6 work 11 -1 navigation passed=0 failed=1 unknown=0 wrong lifecycle or work N2 frame cap=1 step=6 op=18 calls=1 mask=1
+wasm-gc 9 work 50 1 navigation passed=0 failed=1 unknown=0 wrong lifecycle or work N2 frame cap=1 step=9 op=19 calls=1 mask=1
+wasm-gc 13 page 1 1 navigation passed=0 failed=1 unknown=0 wrong presentation N2 frame cap=1 step=13 op=18 calls=1 mask=128 f
+wasm-gc 15 row 6 1 navigation passed=0 failed=1 unknown=0 wrong lifecycle or work N2 frame cap=1 step=15 op=-3 calls=1 mask=
+c11 6 work 11 -1 navigation passed=0 failed=1 unknown=0 wrong lifecycle or work N2 frame cap=1 step=6 op=18 calls=1 mask=1
+c11 9 work 50 1 navigation passed=0 failed=1 unknown=0 wrong lifecycle or work N2 frame cap=1 step=9 op=19 calls=1 mask=1
+c11 13 page 1 1 navigation passed=0 failed=1 unknown=0 wrong presentation N2 frame cap=1 step=13 op=18 calls=1 mask=128 f
+c11 15 row 6 1 navigation passed=0 failed=1 unknown=0 wrong lifecycle or work N2 frame cap=1 step=15 op=-3 calls=1 mask=
+ios 6 work 11 -1 navigation passed=0 failed=1 unknown=0 wrong lifecycle or work N2 frame cap=1 step=6 op=18 calls=1 mask=1
+ios 9 work 50 1 navigation passed=0 failed=1 unknown=0 wrong lifecycle or work N2 frame cap=1 step=9 op=19 calls=1 mask=1
+ios 13 page 1 1 navigation passed=0 failed=1 unknown=0 wrong presentation N2 frame cap=1 step=13 op=18 calls=1 mask=128 f
+ios 15 row 6 1 navigation passed=0 failed=1 unknown=0 wrong lifecycle or work N2 frame cap=1 step=15 op=-3 calls=1 mask=
+Combined keyboard and gesture probe
+Passed XCTest passed 1 of 1
+2026-12-13 12:23:30.199229+0800 Basis[34275:77177428] N2 independent variant=0 keyboard=0->340 detail=nil removed=2 tx=42 editor=1..4
+2026-12-13 12:23:32.307268+0800 Basis[34275:77177428] N2 independent variant=1 keyboard=340->224 detail=nil removed=2 tx=46 editor=1..4
+2026-12-13 12:23:34.458035+0800 Basis[34275:77177428] N2 independent variant=2 keyboard=224->0 detail=nil removed=2 tx=50 editor=1..4
+Nonempty selection on baseline and checkpoint
+helper base exit=65
+2026-12-13 12:23:51.122315+0800 Basis[34624:77179658] N2 helper overlap=34.0 selected=1..4
+/Users/draco/Work/fluxionlab/basis/main/_build/accept-n5/_build/helper-base/platforms/ios/Counter.m:598: error: -[ArticleTests testArticle] : -[_UIContainerWindowPortalView font]: unrecognized selector sent to instance 0x11ff58c00 (NSInvalidArgumentException)
+helper current exit=65
+c5 probe extraction kept references to last and pulses without local declarations. No simulator verdict. Retried retaining c5 root shutdown block.
+helper current exit=0
+2026-12-13 12:24:39.814405+0800 Basis[35208:77183169] N2 helper overlap=34.0 selected=1..4
+2026-12-13 12:24:40.838793+0800 Basis[35208:77183169] N2 helper overlap=340.0 selected=1..4
+2026-12-13 12:24:41.941440+0800 Basis[35208:77183169] N2 helper overlap=224.0 selected=1..4
+2026-12-13 12:24:43.006174+0800 Basis[35208:77183169] N2 helper overlap=34.0 selected=1..4
+N2 ios 36/36 exact matches with c4 ios-frames.txt
+N2 roundtrip 36/36 exact matches with c4 memory-frames.txt

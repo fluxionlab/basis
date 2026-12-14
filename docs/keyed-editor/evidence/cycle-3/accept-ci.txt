@@ -1,0 +1,1462 @@
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+Finished. moon: ran 5 tasks, now up to date
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+Finished. moon: no work to do
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+Finished. moon: ran 32 tasks, now up to date
+Finished. moon: ran 30 tasks, now up to date
+Finished. moon: ran 30 tasks, now up to date
+Editor atom writes=1 unclassified=0 EditorRow::resolve
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe structure_wbtest.mbt:0-7/replay_wbtest.mbt:0-8/recovery_wbtest.mbt:0-3/editor_wbtest.mbt:0-2/editor_batch_wbtest.mbt:0-5/caption_wbtest.mbt:0-2/attachment_wbtest.mbt:0-2
+./_build/native/debug/test/fluxionlab/basis/basis.blackbox_test.exe upstream_contract_test.mbt:0-6/basis_test.mbt:0-1/README.mbt.md:0-1
+S4 root=1 row=0 tag=7 order=23 shown=1 title=0 draws=0 measured=1 retired=0 freed=0 stats=1,1,1,1,2,0,4,3,4,256,2,7,2,3,3,0,0
+S4 root=1 row=1 tag=7 order=23 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,2,2,1,3,1,7,4,5,336,3,7,2,3,3,0,0
+S4 root=1 row=2 tag=7 order=2 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,3,2,1,4,3,8,5,7,464,4,7,2,3,3,0,0
+S4 root=1 row=3 tag=7 order=23 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,4,2,1,5,5,10,6,9,592,5,7,2,3,3,0,0
+S4 root=1 row=4 tag=7 order=32 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,5,2,1,6,8,11,8,12,768,6,7,2,3,3,0,0
+S4 root=1 row=5 tag=7 order=32 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,6,2,1,7,8,11,8,13,848,6,7,2,3,3,0,0
+S4 root=1 row=6 tag=0 order=2 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,7,2,1,8,10,12,9,15,976,7,6,2,3,2,0,0
+S4 root=1 row=7 tag=0 order=2 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,8,2,2,8,10,12,9,16,1056,8,6,2,3,2,0,0
+S4 root=1 row=8 tag=0 order=2 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,8,2,2,8,10,12,9,16,1056,8,6,2,3,2,0,0
+S4 root=2 row=0 tag=7 order=23 shown=1 title=0 draws=0 measured=1 retired=0 freed=0 stats=1,1,1,1,2,0,4,3,4,256,2,7,2,3,3,0,0
+S4 root=2 row=1 tag=7 order=23 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,2,2,1,3,1,7,3,5,336,3,7,2,3,3,0,0
+S4 root=2 row=2 tag=7 order=2 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,3,2,1,4,3,8,4,7,464,4,7,2,3,3,0,0
+S4 root=2 row=3 tag=7 order=23 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,4,2,1,5,5,10,5,9,592,5,7,2,3,3,0,0
+S4 root=2 row=4 tag=7 order=32 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,5,2,1,6,8,11,7,12,768,6,7,2,3,3,0,0
+S4 root=2 row=5 tag=7 order=32 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,6,2,1,7,8,11,7,13,848,6,7,2,3,3,0,0
+S4 root=2 row=6 tag=0 order=2 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,7,2,1,8,10,12,8,15,976,7,6,2,3,2,0,0
+S4 root=2 row=7 tag=0 order=2 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,8,2,2,8,10,12,8,16,1056,8,6,2,3,2,0,0
+S4 root=2 row=8 tag=0 order=2 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,8,2,2,8,10,12,8,16,1056,8,6,2,3,2,0,0
+S5 root=1 row=0 tag=3 order=23 shown=1 title=1 draws=2 measured=1 retired=0 freed=0 stats=1,1,1,1,2,0,4,3,4,256,2,7,2,3,3,0,0
+S5 root=1 row=1 tag=3 order=23 shown=1 title=1 draws=2 measured=2 retired=1 freed=0 stats=1,2,2,1,3,1,7,3,5,336,2,7,2,2,3,0,0
+S5 root=1 row=2 tag=3 order=23 shown=1 title=1 draws=2 measured=3 retired=2 freed=1 stats=1,3,3,1,4,2,10,3,5,336,2,7,2,2,3,0,0
+S5 root=1 row=3 tag=3 order=23 shown=4 title=4 draws=2 measured=4 retired=3 freed=1 stats=1,4,4,1,5,3,13,4,6,416,3,7,2,3,3,0,0
+S5 root=1 row=4 tag=3 order=23 shown=1 title=1 draws=2 measured=5 retired=4 freed=2 stats=1,5,5,1,6,4,16,5,7,496,4,7,2,2,3,0,0
+S5 root=1 row=5 tag=0 order=2 shown=1 title=0 draws=2 measured=5 retired=4 freed=2 stats=1,6,5,1,7,6,17,6,9,624,5,6,2,2,2,0,0
+S5 root=1 row=6 tag=0 order=0 shown=0 title=0 draws=2 measured=5 retired=5 freed=2 stats=1,7,5,1,8,6,18,6,10,704,6,4,1,1,1,0,0
+S5 root=2 row=0 tag=3 order=23 shown=1 title=1 draws=2 measured=1 retired=0 freed=0 stats=1,1,1,1,2,0,4,3,4,256,2,7,2,3,3,0,0
+S5 root=2 row=1 tag=3 order=23 shown=1 title=1 draws=2 measured=2 retired=1 freed=0 stats=1,2,2,1,3,1,7,3,5,336,2,7,2,2,3,0,0
+S5 root=2 row=2 tag=3 order=23 shown=1 title=1 draws=2 measured=3 retired=2 freed=1 stats=1,3,3,1,4,2,10,3,5,336,2,7,2,2,3,0,0
+S5 root=2 row=3 tag=3 order=23 shown=4 title=4 draws=2 measured=4 retired=3 freed=1 stats=1,4,4,1,5,3,13,3,6,416,3,7,2,3,3,0,0
+S5 root=2 row=4 tag=3 order=23 shown=1 title=1 draws=2 measured=5 retired=4 freed=2 stats=1,5,5,1,6,4,16,3,7,496,4,7,2,2,3,0,0
+S5 root=2 row=5 tag=0 order=2 shown=1 title=0 draws=2 measured=5 retired=4 freed=2 stats=1,6,5,1,7,6,17,4,9,624,5,6,2,2,2,0,0
+S5 root=2 row=6 tag=0 order=0 shown=0 title=0 draws=2 measured=5 retired=5 freed=2 stats=1,7,5,1,8,6,18,4,10,704,6,4,1,1,1,0,0
+S1 root=1 retry=1 row=0 value=0 base=1 freed=0
+S1 root=1 retry=1 row=1 value=2 base=2 freed=2
+S1 root=1 retry=1 row=2 value=2 base=2 freed=2
+S1 root=1 retry=1 row=3 value=2 base=3 freed=2
+S1 root=1 retry=1 row=4 value=3 base=4 freed=3
+S1 root=1 retry=0 row=0 value=0 base=1 freed=0
+S1 root=1 retry=0 row=1 value=1 base=2 freed=1
+S1 root=1 retry=0 row=2 value=1 base=2 freed=1
+S1 root=1 retry=0 row=3 value=1 base=3 freed=1
+S1 root=1 retry=0 row=4 value=2 base=4 freed=2
+S1 root=2 retry=1 row=0 value=10 base=1 freed=0
+S1 root=2 retry=1 row=1 value=14 base=2 freed=2
+S1 root=2 retry=1 row=2 value=14 base=2 freed=2
+S1 root=2 retry=1 row=3 value=14 base=3 freed=2
+S1 root=2 retry=1 row=4 value=16 base=4 freed=3
+S1 root=2 retry=0 row=0 value=10 base=1 freed=0
+S1 root=2 retry=0 row=1 value=12 base=2 freed=1
+S1 root=2 retry=0 row=2 value=12 base=2 freed=1
+S1 root=2 retry=0 row=3 value=12 base=3 freed=1
+S1 root=2 retry=0 row=4 value=14 base=4 freed=2
+K2 events=4094 commands=14 controls=14 rejected=14
+S2 root=1 row=0 value=0 tint=0 base=1 measured=2 retired=1 freed=0 stats=1,4,2,2,2,1,7,3,5,304,1,7,2,3,3,0,2
+S2 root=1 row=1 value=1 tint=0 base=2 measured=2 retired=1 freed=1 stats=1,1,2,1,2,1,7,4,4,256,2,7,2,3,3,0,0
+S2 root=1 row=2 value=0 tint=0 base=1 measured=3 retired=2 freed=1 stats=1,4,3,2,3,2,10,3,7,432,1,7,2,3,3,0,0
+S2 root=1 row=3 value=2 tint=1 base=2 measured=3 retired=2 freed=2 stats=1,4,3,2,3,2,10,3,9,560,2,7,2,3,3,0,0
+S2 root=1 row=4 value=2 tint=1 base=2 measured=3 retired=2 freed=2 stats=1,4,3,2,3,2,10,3,9,560,2,7,2,3,3,0,0
+S2 root=1 row=5 value=2 tint=0 base=3 measured=3 retired=2 freed=2 stats=1,2,3,1,3,2,10,5,5,336,3,7,2,3,3,0,0
+S2 root=2 row=0 value=10 tint=0 base=1 measured=2 retired=1 freed=0 stats=1,4,2,2,2,1,7,3,5,304,1,7,2,3,3,0,2
+S2 root=2 row=1 value=12 tint=0 base=2 measured=2 retired=1 freed=1 stats=1,1,2,1,2,1,7,3,4,256,2,7,2,3,3,0,0
+S2 root=2 row=2 value=10 tint=0 base=1 measured=3 retired=2 freed=1 stats=1,4,3,2,3,2,10,3,7,432,1,7,2,3,3,0,0
+S2 root=2 row=3 value=14 tint=1 base=2 measured=3 retired=2 freed=2 stats=1,4,3,2,3,2,10,3,9,560,2,7,2,3,3,0,0
+S2 root=2 row=4 value=14 tint=1 base=2 measured=3 retired=2 freed=2 stats=1,4,3,2,3,2,10,3,9,560,2,7,2,3,3,0,0
+S2 root=2 row=5 value=14 tint=0 base=3 measured=3 retired=2 freed=2 stats=1,2,3,1,3,2,10,3,5,336,3,7,2,3,3,0,0
+S3 root=1 row=0 value=1 tint=1 base=2 measured=2 retired=1 freed=1 stats=1,2,2,2,2,1,7,4,5,304,2,7,2,3,3,0,0
+S3 root=1 row=1 value=1 tint=1 base=3 measured=3 retired=1 freed=1 stats=1,2,2,2,3,1,11,7,8,480,3,7,2,3,3,0,0
+S3 root=1 row=2 value=1 tint=1 base=4 measured=3 retired=1 freed=1 stats=1,2,2,2,4,2,14,10,11,656,4,7,2,3,3,0,0
+S3 root=1 row=3 value=1 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,3,2,5,2,18,13,15,880,1,7,2,3,3,0,0
+S3 root=1 row=4 value=1 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,4,2,6,2,22,16,19,1104,1,7,2,3,3,0,0
+S3 root=1 row=5 value=1 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,4,2,6,2,22,16,19,1104,1,7,2,3,3,0,0
+S3 root=1 row=6 value=2 tint=1 base=2 measured=2 retired=1 freed=1 stats=1,3,5,2,7,3,25,17,20,1184,2,7,2,3,3,0,0
+S3 root=2 row=0 value=12 tint=1 base=2 measured=2 retired=1 freed=1 stats=1,2,2,2,2,1,7,3,5,304,2,7,2,3,3,0,0
+S3 root=2 row=1 value=12 tint=1 base=3 measured=3 retired=1 freed=1 stats=1,2,2,2,3,1,11,6,8,480,3,7,2,3,3,0,0
+S3 root=2 row=2 value=12 tint=1 base=4 measured=3 retired=1 freed=1 stats=1,2,2,2,4,2,14,9,11,656,4,7,2,3,3,0,0
+S3 root=2 row=3 value=12 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,3,2,5,2,18,12,15,880,1,7,2,3,3,0,0
+S3 root=2 row=4 value=12 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,4,2,6,2,22,15,19,1104,1,7,2,3,3,0,0
+S3 root=2 row=5 value=12 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,4,2,6,2,22,15,19,1104,1,7,2,3,3,0,0
+S3 root=2 row=6 value=14 tint=1 base=2 measured=2 retired=1 freed=1 stats=1,3,5,2,7,3,25,15,20,1184,2,7,2,3,3,0,0
+E1 path=0 step=0 action=0 keys=65,66,67 shown=65,66,67 base=1 edit=0,0,0,-1,-1,0, work=1,4,3,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=0 step=1 action=1 keys=65,66,67 shown=65,66,67 base=1 edit=1,0,0,-1,-1,1, work=0,0,0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=0 step=2 action=2 keys=65,66,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=0,0,0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=0 step=3 action=3 keys=66,65,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=1,2,0,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1
+E1 path=0 step=4 action=0 keys=66,65,67 shown=66,65,67 base=2 edit=2,2,2,0,2,1,110,105 work=1,2,0,0,6,3 stats=1,3,5,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0
+E1 path=0 step=5 action=4 keys=66,65,67 shown=66,65,67 base=2 edit=3,1,1,-1,-1,1,20320 work=0,0,0,0,6,3 stats=1,4,6,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0
+E1 path=0 step=6 action=0 keys=66,65,67 shown=66,65,67 base=2 edit=3,1,1,-1,-1,1,20320 work=0,0,0,0,6,3 stats=1,4,6,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0
+E1Close path=0 events=6 invalid=6 commands=14 rejected=14 clean=1
+E1 path=1 step=0 action=0 keys=65,66,67 shown=65,66,67 base=1 edit=0,0,0,-1,-1,0, work=1,4,3,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=1 step=1 action=1 keys=65,66,67 shown=65,66,67 base=1 edit=1,0,0,-1,-1,1, work=0,0,0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=1 step=2 action=2 keys=65,66,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=0,0,0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=1 step=3 action=3 keys=66,65,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=1,2,0,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1
+E1 path=1 step=4 action=4 keys=66,65,67 shown=66,65,67 base=2 edit=3,1,1,-1,-1,1,20320 work=1,2,0,0,6,3 stats=1,4,6,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0
+E1 path=1 step=5 action=0 keys=66,65,67 shown=66,65,67 base=2 edit=3,1,1,-1,-1,1,20320 work=0,0,0,0,6,3 stats=1,4,6,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0
+E1 path=1 step=6 action=0 keys=66,65,67 shown=66,65,67 base=2 edit=3,1,1,-1,-1,1,20320 work=0,0,0,0,6,3 stats=1,4,6,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0
+E1Close path=1 events=6 invalid=6 commands=14 rejected=14 clean=1
+E1 path=2 step=0 action=0 keys=65,66,67 shown=65,66,67 base=1 edit=0,0,0,-1,-1,0, work=1,4,3,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=2 step=1 action=1 keys=65,66,67 shown=65,66,67 base=1 edit=1,0,0,-1,-1,1, work=0,0,0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=2 step=2 action=2 keys=65,66,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=0,0,0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=2 step=3 action=3 keys=66,65,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=1,2,0,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1
+E1Close path=2 events=6 invalid=6 commands=14 rejected=14 clean=1
+E2 path=0 step=0 action=0 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+E2 path=0 step=1 action=1 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::1,0,0,-1,-1,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+E2 path=0 step=2 action=2 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+E2 path=0 step=3 action=3 keys=66,65,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1,0,0,0,0,0,0,0,4,4
+E2 path=0 step=4 action=0 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:65:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,3 stats=1,3,5,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0,0,0,0,0,0,0,0,4,4
+E2 path=0 step=5 action=5 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,4 stats=1,3,6,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,2,1,1,3,0,0,0,1,0,0,0,0,0,4,4
+E2 path=0 step=6 action=6 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,4 stats=1,3,6,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,3,1,1,3,0,0,0,2,0,0,0,0,0,4,4
+E2 path=0 step=7 action=7 keys=66,65,67,90 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:90:0,0,0,-1,-1,0 content=320,192 work=1,0,8,5 stats=1,3,7,0,3,6,7,8,19,1168,4,19,5,5,5,0,0,4,3,1,1,4,0,0,0,2,0,0,0,0,0,5,5
+E2 path=0 step=8 action=8 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,9,5 stats=1,3,7,0,4,9,8,9,21,1296,5,16,4,4,4,0,0,4,3,1,1,3,0,0,0,2,0,0,0,1,0,4,4
+E2 path=0 step=9 action=9 keys=68,66,65,67 shown=68:5:68:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,192 work=1,0,14,6 stats=1,3,8,0,5,12,10,14,28,1736,6,19,5,5,5,0,0,5,4,1,1,4,0,0,1,2,0,0,0,1,0,5,5
+E2 path=0 step=10 action=10 keys=68,66,69,67 shown=68:5:68:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/69:6:69:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,192 work=1,0,15,7 stats=1,3,9,0,6,15,12,15,31,1920,7,19,5,5,5,0,0,6,5,1,1,4,0,0,1,3,0,0,0,2,0,5,5
+E2 path=0 step=11 action=11 keys=68,66,69 shown=68:5:68:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/69:6:69:0,0,0,-1,-1,0 content=320,144 work=1,0,16,7 stats=1,3,9,0,7,18,13,16,33,2048,8,16,4,4,4,0,0,6,6,1,1,3,0,0,2,3,0,0,0,3,0,4,4
+E2 path=0 step=12 action=12 keys=69,66,70 shown=69:6:69:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/70:7:70:0,0,0,-1,-1,0 content=320,144 work=1,0,18,8 stats=1,3,10,0,8,20,15,18,37,2288,9,16,4,4,4,0,0,7,7,1,1,3,0,0,2,3,1,0,0,4,0,4,4
+E2 path=0 step=13 action=13 keys=66,71,69,70 shown=66:2:110,105:2,2,2,0,2,1/71:8:71:0,0,0,-1,-1,0/69:6:20057:0,0,0,-1,-1,0/70:7:70:0,0,0,-1,-1,0 content=320,192 work=1,0,23,10 stats=1,3,12,0,9,23,17,23,45,2776,10,19,5,5,5,0,0,8,8,2,1,4,0,0,3,4,1,0,0,4,0,5,5
+E2 path=0 step=14 action=14 keys=66,71,69,70 shown=66:2:110,105:2,2,2,0,2,1/71:8:71:0,0,0,-1,-1,0/69:6:20057:0,0,0,-1,-1,0/70:7:70:0,0,0,-1,-1,0 content=320,192 work=0,0,23,10 stats=1,3,12,0,9,23,17,23,45,2776,10,19,5,5,5,0,0,8,9,2,1,4,0,0,3,6,1,0,1,4,0,5,5
+E2 path=0 step=15 action=15 keys=66,71,69,72 shown=66:2:110,105:2,2,2,0,2,1/71:8:27491:0,0,0,-1,-1,0/69:6:20057:0,0,0,-1,-1,0/72:9:72:0,0,0,-1,-1,0 content=320,192 work=1,0,24,12 stats=1,3,14,0,10,26,19,24,49,3008,11,19,5,5,5,0,0,9,10,2,1,4,0,0,3,6,2,0,1,5,0,5,5
+E2 path=0 step=16 action=16 keys= shown= content=0,0 work=1,0,25,12 stats=1,3,14,0,11,26,20,25,51,3112,12,7,1,1,1,0,0,9,11,2,1,0,0,0,3,6,2,1,1,9,1,1,1
+E2 path=0 step=17 action=17 keys=66 shown=66:10::0,0,0,-1,-1,0 content=320,48 work=1,0,27,13 stats=1,3,15,0,12,26,22,27,55,3328,13,10,2,2,2,0,0,10,12,2,1,1,0,0,4,6,2,1,1,9,0,2,2
+E2 path=0 step=18 action=18 keys=66 shown=66:10::0,0,0,-1,-1,0 content=320,48 work=0,0,27,13 stats=1,3,15,0,12,26,22,27,55,3328,13,10,2,2,2,0,0,10,12,2,1,1,0,0,4,6,2,1,1,9,0,2,2
+E2Close path=0 mounts=10 batches=12 clean=1
+E4 path=1 step=0 action=0 keys=65 shown=65:1:65:0,0,0,-1,-1,0 content=320,48 work=1,0,2,1 stats=1,0,1,0,1,0,2,2,4,224,1,10,2,2,2,0,0,1,0,0,1,1,0,0,0,0,0,0,0,0,0,2,2
+E4 path=1 step=1 action=17 keys=65,66 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0 content=320,96 work=1,0,4,2 stats=1,0,2,0,2,1,4,4,8,448,2,13,3,3,3,0,0,2,1,0,1,2,0,0,1,0,0,0,0,0,0,3,3
+E4 path=1 step=2 action=7 keys=65,66,90 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/90:3:90:0,0,0,-1,-1,0 content=320,144 work=1,0,6,3 stats=1,0,3,0,3,3,6,6,12,688,3,16,4,4,4,0,0,3,1,0,1,3,0,0,1,0,0,0,0,0,0,4,4
+E4 path=1 step=3 action=8 keys=65,66 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0 content=320,96 work=1,0,7,3 stats=1,0,3,0,4,5,7,7,14,808,4,13,3,3,3,0,0,3,1,0,1,2,0,0,1,0,0,0,0,1,0,3,3
+E4 path=1 step=4 action=19 keys=66 shown=66:2::0,0,0,-1,-1,0 content=320,48 work=1,0,9,3 stats=1,0,3,0,5,6,8,9,17,984,5,10,2,2,2,0,0,3,2,0,1,1,0,0,2,0,0,0,0,2,0,2,2
+E4 path=1 step=5 action=19 keys= shown= content=0,0 work=1,0,10,3 stats=1,0,3,0,6,6,9,10,19,1088,6,7,1,1,1,0,0,3,3,0,1,0,0,0,3,0,0,0,0,3,1,1,1
+E4Close path=1 mounts=3 batches=3 clean=1
+E4 path=2 step=0 action=0 keys=65 shown=65:1:65:0,0,0,-1,-1,0 content=320,48 work=1,0,2,1 stats=1,0,1,0,1,0,2,2,4,224,1,10,2,2,2,0,0,1,0,0,1,1,0,0,0,0,0,0,0,0,0,2,2
+E4 path=2 step=1 action=17 keys=65,66 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0 content=320,96 work=1,0,4,2 stats=1,0,2,0,2,1,4,4,8,448,2,13,3,3,3,0,0,2,1,0,1,2,0,0,1,0,0,0,0,0,0,3,3
+E4 path=2 step=2 action=7 keys=65,66,90 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/90:3:90:0,0,0,-1,-1,0 content=320,144 work=1,0,6,3 stats=1,0,3,0,3,3,6,6,12,688,3,16,4,4,4,0,0,3,1,0,1,3,0,0,1,0,0,0,0,0,0,4,4
+E4 path=2 step=3 action=8 keys=65,66 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0 content=320,96 work=1,0,7,3 stats=1,0,3,0,4,5,7,7,14,808,4,13,3,3,3,0,0,3,1,0,1,2,0,0,1,0,0,0,0,1,0,3,3
+E4 path=2 step=4 action=19 keys=66 shown=66:2::0,0,0,-1,-1,0 content=320,48 work=1,0,9,3 stats=1,0,3,0,5,6,8,9,17,984,5,10,2,2,2,0,0,3,2,0,1,1,0,0,2,0,0,0,0,2,0,2,2
+E4 path=2 step=5 action=19 keys= shown= content=0,0 work=1,0,10,3 stats=1,0,3,0,6,6,9,10,19,1088,6,7,1,1,1,0,0,3,3,0,1,0,0,0,3,0,0,0,0,3,1,1,1
+E4Close path=2 mounts=3 batches=3 clean=1
+E4 path=3 step=0 action=0 keys=65 shown=65:1:65:0,0,0,-1,-1,0 content=320,48 work=1,0,2,1 stats=1,0,1,0,1,0,2,2,4,224,1,10,2,2,2,0,0,1,0,0,1,1,0,0,0,0,0,0,0,0,0,2,2
+E4Close path=3 mounts=1 batches=0 clean=1
+E4 path=4 step=0 action=0 keys= shown= content=0,0 work=1,0,1,0 stats=1,0,0,0,1,0,1,1,2,104,1,7,1,1,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,1,1
+E4Close path=4 mounts=0 batches=0 clean=1
+KE2 path=5 step=0 action=0 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=5 step=1 action=1 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::1,0,0,-1,-1,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=5 step=2 action=2 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=5 step=3 action=3 keys=66,65,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1,0,0,0,0,0,0,0,4,4
+KE2 path=5 step=4 action=0 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:65:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,3 stats=1,3,5,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=5 step=5 action=5 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,4 stats=1,3,6,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,2,1,1,3,0,0,0,1,0,0,0,0,0,4,4
+KE2 path=5 step=6 action=21 keys=66,65,67 shown=66:2:20320:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,4 stats=1,4,7,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,3,1,1,3,0,0,0,2,0,0,0,0,0,4,4
+KE2 path=5 step=7 action=0 keys=66,65,67 shown=66:2:20320:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,4 stats=1,4,7,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,3,1,1,3,0,0,0,2,0,0,0,0,0,4,4
+KE2 path=5 step=8 action=31 keys=66,65,67 shown=66:2:26032:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,5 stats=1,5,8,0,2,3,5,6,16,1000,4,16,4,4,4,0,0,3,4,1,1,3,0,0,0,3,0,0,0,0,0,4,4
+KE2 path=5 step=9 action=0 keys=66,65,67 shown=66:2:26032:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,5 stats=1,5,8,0,2,3,5,6,16,1000,4,16,4,4,4,0,0,3,4,1,1,3,0,0,0,3,0,0,0,0,0,4,4
+KE2Close path=5 mounts=3 batches=4 clean=1
+KE2 path=6 step=0 action=0 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=6 step=1 action=1 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::1,0,0,-1,-1,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=6 step=2 action=2 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=6 step=3 action=3 keys=66,65,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1,0,0,0,0,0,0,0,4,4
+KE2 path=6 step=4 action=0 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:65:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,3 stats=1,3,5,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=6 step=5 action=5 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,4 stats=1,3,6,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,2,1,1,3,0,0,0,1,0,0,0,0,0,4,4
+KE2 path=6 step=6 action=22 keys=66,65,67 shown=66:2:20320:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,4 stats=1,4,7,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,3,1,1,3,0,0,0,1,1,0,0,0,0,4,4
+KE2 path=6 step=7 action=0 keys=66,65,67 shown=66:2:20320:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,4 stats=1,4,7,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,3,1,1,3,0,0,0,1,1,0,0,0,0,4,4
+KE2 path=6 step=8 action=32 keys=66,65,67 shown=66:2:26032:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,5 stats=1,5,8,0,2,3,5,6,16,1000,4,16,4,4,4,0,0,3,4,1,1,3,0,0,0,1,2,0,0,0,0,4,4
+KE2 path=6 step=9 action=0 keys=66,65,67 shown=66:2:26032:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,5 stats=1,5,8,0,2,3,5,6,16,1000,4,16,4,4,4,0,0,3,4,1,1,3,0,0,0,1,2,0,0,0,0,4,4
+KE2Close path=6 mounts=3 batches=4 clean=1
+KE2 path=7 step=0 action=0 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=7 step=1 action=1 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::1,0,0,-1,-1,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=7 step=2 action=2 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=7 step=3 action=3 keys=66,65,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1,0,0,0,0,0,0,0,4,4
+KE2 path=7 step=4 action=0 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:65:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,3 stats=1,3,5,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=7 step=5 action=5 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,4 stats=1,3,6,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,2,1,1,3,0,0,0,1,0,0,0,0,0,4,4
+KE2 path=7 step=6 action=23 keys=66,65,67 shown=66:2:20320:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,4 stats=1,4,7,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,3,1,1,3,0,0,1,1,0,0,0,0,0,4,4
+KE2 path=7 step=7 action=0 keys=66,65,67 shown=66:2:20320:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,4 stats=1,4,7,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,3,1,1,3,0,0,1,1,0,0,0,0,0,4,4
+KE2 path=7 step=8 action=33 keys=66,65,67 shown=66:2:26032:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,5 stats=1,5,8,0,2,3,5,6,16,1000,4,16,4,4,4,0,0,3,4,1,1,3,0,0,2,1,0,0,0,0,0,4,4
+KE2 path=7 step=9 action=0 keys=66,65,67 shown=66:2:26032:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,5 stats=1,5,8,0,2,3,5,6,16,1000,4,16,4,4,4,0,0,3,4,1,1,3,0,0,2,1,0,0,0,0,0,4,4
+KE2Close path=7 mounts=3 batches=4 clean=1
+KE2 path=8 step=0 action=0 keys=65,66,67,90 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4::0,0,0,-1,-1,0 content=320,192 work=1,0,5,4 stats=1,0,4,0,1,0,5,5,10,568,1,19,5,5,5,0,0,4,0,0,1,4,0,0,0,0,0,0,0,0,0,5,5
+KE2 path=8 step=1 action=1 keys=65,66,67,90 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4::1,0,0,-1,-1,1 content=320,192 work=0,0,5,4 stats=1,1,5,0,1,0,5,5,10,568,1,19,5,5,5,0,0,4,0,0,1,4,0,0,0,0,0,0,0,0,0,5,5
+KE2 path=8 step=2 action=2 keys=65,66,67,90 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:110,105:2,2,2,0,2,1 content=320,192 work=0,0,5,4 stats=1,2,6,0,1,0,5,5,10,568,1,19,5,5,5,0,0,4,0,0,1,4,0,0,0,0,0,0,0,0,0,5,5
+KE2 path=8 step=3 action=3 keys=66,65,67,90 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:110,105:2,2,2,0,2,1 content=320,192 work=1,0,5,4 stats=1,3,6,0,2,4,6,5,13,768,1,19,5,5,5,0,0,4,1,1,1,4,0,1,0,0,0,0,0,0,0,5,5
+KE2 path=8 step=4 action=0 keys=66,65,67,90 shown=66:2::0,0,0,-1,-1,0/65:1:65:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:110,105:2,2,2,0,2,1 content=320,192 work=1,0,7,4 stats=1,3,6,0,2,4,6,7,16,968,2,19,5,5,5,0,0,4,1,1,1,4,0,0,0,0,0,0,0,0,0,5,5
+KE2 path=8 step=5 action=5 keys=66,65,67,90 shown=66:2::0,0,0,-1,-1,0/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:110,105:2,2,2,0,2,1 content=320,192 work=1,0,7,5 stats=1,3,7,0,2,4,6,7,17,1048,3,19,5,5,5,0,0,4,2,1,1,4,0,0,0,1,0,0,0,0,0,5,5
+KE2 path=8 step=6 action=24 keys=66,65,67,90 shown=66:2::0,0,0,-1,-1,0/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:20320:3,1,1,-1,-1,1 content=320,192 work=0,0,7,5 stats=1,4,8,0,2,4,6,7,17,1048,3,19,5,5,5,0,0,4,2,1,1,4,0,0,0,1,0,0,0,0,0,5,5
+KE2 path=8 step=7 action=0 keys=66,65,67,90 shown=66:2::0,0,0,-1,-1,0/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:20320:3,1,1,-1,-1,1 content=320,192 work=0,0,7,5 stats=1,4,8,0,2,4,6,7,17,1048,3,19,5,5,5,0,0,4,2,1,1,4,0,0,0,1,0,0,0,0,0,5,5
+KE2 path=8 step=8 action=34 keys=66,65,67,90 shown=66:2::0,0,0,-1,-1,0/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:26032:3,1,1,-1,-1,1 content=320,192 work=1,0,7,6 stats=1,5,9,0,2,4,6,7,18,1128,4,19,5,5,5,0,0,4,2,1,1,4,0,0,0,1,0,0,0,0,0,5,5
+KE2 path=8 step=9 action=0 keys=66,65,67,90 shown=66:2::0,0,0,-1,-1,0/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:26032:3,1,1,-1,-1,1 content=320,192 work=0,0,7,6 stats=1,5,9,0,2,4,6,7,18,1128,4,19,5,5,5,0,0,4,2,1,1,4,0,0,0,1,0,0,0,0,0,5,5
+KE2Close path=8 mounts=4 batches=2 clean=1
+KE2 path=9 step=0 action=0 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=9 step=1 action=1 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::1,0,0,-1,-1,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=9 step=2 action=2 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=9 step=3 action=3 keys=66,65,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1,0,0,0,0,0,0,0,4,4
+KE2 path=9 step=4 action=0 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:65:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,3 stats=1,3,5,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=9 step=5 action=5 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,4 stats=1,3,6,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,2,1,1,3,0,0,0,1,0,0,0,0,0,4,4
+KE2 path=9 step=6 action=25 keys=66,65,67 shown=66:2:20320:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:19993:0,0,0,-1,-1,0 content=320,144 work=1,0,6,5 stats=1,4,8,0,2,3,5,6,16,1000,4,16,4,4,4,0,0,3,3,1,1,3,0,0,1,1,0,1,0,0,0,4,4
+KE2 path=9 step=7 action=0 keys=66,65,67 shown=66:2:20320:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:19993:0,0,0,-1,-1,0 content=320,144 work=0,0,6,5 stats=1,4,8,0,2,3,5,6,16,1000,4,16,4,4,4,0,0,3,3,1,1,3,0,0,1,1,0,1,0,0,0,4,4
+KE2 path=9 step=8 action=35 keys=66,65,67 shown=66:2:26032:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:19993:0,0,0,-1,-1,0 content=320,144 work=1,0,6,6 stats=1,5,9,0,2,3,5,6,17,1080,5,16,4,4,4,0,0,3,4,1,1,3,0,0,2,1,0,2,0,0,0,4,4
+KE2 path=9 step=9 action=0 keys=66,65,67 shown=66:2:26032:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:19993:0,0,0,-1,-1,0 content=320,144 work=0,0,6,6 stats=1,5,9,0,2,3,5,6,17,1080,5,16,4,4,4,0,0,3,4,1,1,3,0,0,2,1,0,2,0,0,0,4,4
+KE2Close path=9 mounts=3 batches=4 clean=1
+E2Duplicate refused=1
+KE2Submit late=1 writes=0 clean=1
+FR03 root=1 row=0 unit=8203
+FR03 root=1 row=1 unit=8205
+FR03 root=1 row=2 unit=10
+FR03 root=1 row=3 unit=65
+FR03 root=2 row=0 unit=8203
+FR03 root=2 row=1 unit=8205
+FR03 root=2 row=2 unit=10
+FR03 root=2 row=3 unit=65
+FR02 root=1 row=0 abort=0 tried=4094 accepted=4094
+FR02 root=1 row=0 abort=1 tried=4094 accepted=4094
+FR02 root=1 row=1 abort=0 tried=4094 accepted=4094
+FR02 root=1 row=1 abort=1 tried=4094 accepted=4094
+FR02 root=1 row=2 abort=0 tried=4094 accepted=4094
+FR02 root=1 row=2 abort=1 tried=4094 accepted=4094
+FR02 root=1 row=3 abort=0 tried=4094 accepted=4088
+FR02 root=1 row=3 abort=1 tried=4094 accepted=4088
+FR02 root=1 row=4 abort=0 tried=4094 accepted=4088
+FR02 root=1 row=4 abort=1 tried=4094 accepted=4088
+FR02 root=1 row=5 abort=0 tried=4094 accepted=4070
+FR02 root=1 row=5 abort=1 tried=4094 accepted=4070
+FR02 root=1 row=6 abort=0 tried=4094 accepted=4088
+FR02 root=1 row=6 abort=1 tried=4094 accepted=4088
+FR02 root=1 row=7 abort=0 tried=4094 accepted=4064
+FR02 root=1 row=7 abort=1 tried=4094 accepted=4064
+FR02 root=2 row=0 abort=0 tried=4094 accepted=4094
+FR02 root=2 row=0 abort=1 tried=4094 accepted=4094
+FR02 root=2 row=1 abort=0 tried=4094 accepted=4094
+FR02 root=2 row=1 abort=1 tried=4094 accepted=4094
+FR02 root=2 row=2 abort=0 tried=4094 accepted=4094
+FR02 root=2 row=2 abort=1 tried=4094 accepted=4094
+FR02 root=2 row=3 abort=0 tried=4094 accepted=4088
+FR02 root=2 row=3 abort=1 tried=4094 accepted=4088
+FR02 root=2 row=4 abort=0 tried=4094 accepted=4088
+FR02 root=2 row=4 abort=1 tried=4094 accepted=4088
+FR02 root=2 row=5 abort=0 tried=4094 accepted=4070
+FR02 root=2 row=5 abort=1 tried=4094 accepted=4070
+FR02 root=2 row=6 abort=0 tried=4094 accepted=4088
+FR02 root=2 row=6 abort=1 tried=4094 accepted=4088
+FR02 root=2 row=7 abort=0 tried=4094 accepted=4064
+FR02 root=2 row=7 abort=1 tried=4094 accepted=4064
+[fluxionlab/basis] test app/structure_wbtest.mbt:2 ("layout hide sends Remove and keeps the business root alive") ok
+[fluxionlab/basis] test app/structure_wbtest.mbt:34 ("S4 migrate without geometry, hide, reorder, reject, remove confirmed mapping") ok
+[fluxionlab/basis] test app/structure_wbtest.mbt:152 ("S5 tree, candidate, two display users and draws retire independently") ok
+[fluxionlab/basis] test app/structure_wbtest.mbt:243 ("S5 same-frame return, old pool draw after replacement and root teardown") ok
+[fluxionlab/basis] test app/structure_wbtest.mbt:295 ("K2 paragraph range before narrowing, last valid ID commits and retires") ok
+[fluxionlab/basis] test app/structure_wbtest.mbt:324 ("K2 invalid structure or final record leaves all fields and routing intact") ok
+[fluxionlab/basis] test app/structure_wbtest.mbt:367 ("a late slot cannot claim it was copied during an earlier submission") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:20 ("same journey with both mounted roots and independent digit metrics") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:108 ("reject malformed or stale events without sequence gaps or partial writes") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:130 ("reject damaged candidates before applying any record and recover from old base") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:181 ("UTF-16, cancel, mixed batch, queued teardown and repeated local drain") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:215 ("single-line overflow changes content size without rewriting the column frame") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:252 ("S1 reject, retry with or without input, compare fresh replay and local updates") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:347 ("unconfirmed initial frame, superseded tint, and shutdown after rejection") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:368 ("K2 observe event codes, view slots, accepted and rejected command codes") ok
+[fluxionlab/basis] test app/recovery_wbtest.mbt:11 ("S2 interrupted apply rolls back, queues callbacks once, isolates two live hosts") ok
+[fluxionlab/basis] test app/recovery_wbtest.mbt:113 ("S3 viewport, loss and repeated pool identity reuse preserve business scope") ok
+[fluxionlab/basis] test app/recovery_wbtest.mbt:196 ("callbacks during an interrupted first frame survive rejection") ok
+[fluxionlab/basis] test app/editor_wbtest.mbt:48 ("E1 composing B survives rejection and retry with either event order") ok
+[fluxionlab/basis] test app/editor_wbtest.mbt:195 ("editor consumes an entire Reorder batch before changing topology") ok
+[fluxionlab/basis] test app/editor_batch_wbtest.mbt:2 ("batch membership follows final keys, including corrections after rejection") ok
+[fluxionlab/basis] test app/editor_batch_wbtest.mbt:29 ("E2 and E4 keyed projection, branch, retirement and late input") ok
+[fluxionlab/basis] test app/editor_batch_wbtest.mbt:178 ("editor drops stale callbacks across rejected deletion and key reuse") ok
+[fluxionlab/basis] test app/editor_batch_wbtest.mbt:226 ("editor resolves each surviving tag once across interleaved native snapshots") ok
+[fluxionlab/basis] test app/editor_batch_wbtest.mbt:279 ("source value in flight cannot overwrite a newer submit callback") ok
+[fluxionlab/basis] test app/caption_wbtest.mbt:2 ("FR03 recover a caption with no advance, subpixel advance or normal advance") ok
+[fluxionlab/basis] test app/caption_wbtest.mbt:69 ("minimum text bounds preserve a thin valid line and reject invalid metrics") ok
+[fluxionlab/basis] test app/attachment_wbtest.mbt:40 ("FR-02 first attachment and rollback select only the active callback source") ok
+[fluxionlab/basis] test app/attachment_wbtest.mbt:160 ("FR-02 ordinary updates keep the previous source through apply and switch on success only") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:75 ("wire handoff keeps a shared paragraph alive through the last scene update") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:139 ("changing only the scene generation rebinds a cached layout frame") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:181 ("layout, scene and input reject an owner being disposed by a common parent") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:212 ("hiding and showing an owned row keeps its identity and rearms its text") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:260 ("queued list insertions attach layout, scene and input to the row owner") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:306 ("A to B to A cancels the first pending scene retirement before drain") ok
+[fluxionlab/basis] test basis_test.mbt:2 ("workspace smoke check linking @delta, @layout, and @locus") ok
+[fluxionlab/basis] test README.mbt.md:11 ("readme: workspace baseline") ok
+Total tests: 37, passed: 37, failed: 0.
+MoonBit discovery passed=37 failed=0 unknown=0
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+S1 passed=20 failed=0 unknown=0
+S2 passed=12 failed=0 unknown=0
+S3 passed=14 failed=0 unknown=0
+S4 passed=18 failed=0 unknown=0
+S5 passed=14 failed=0 unknown=0
+FR02 passed=352 failed=0 unknown=0
+FR03 passed=8 failed=0 unknown=0
+K1 E1 passed=18 failed=0 unknown=0
+K2 EditorEvent passed=2 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE
+K2 EditorCommand passed=3 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE
+KE-C2-01 passed=50 exits=5 submit=1 failed=0 unknown=0 SetAt ReplaceAll Splice branch Clear+Splice
+K1/K2 E2 passed=19 duplicate=1 failed=0 unknown=0
+K2 E4 passed=14 failed=0 unknown=0 plus E1 path 2
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+M-02 groups=2 (E2, E4); E3 pending
+K2 edit teardown passed=3 failed=0 unknown=0
+M-01 groups=3 (identity, rejection and exit, protocol and work)
+Finished. moon: ran 49 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/ke-accept3/_build/native/debug/build/fluxionlab/basis/button_native/button_native.a
+==> [5/7] Running isomorphic test suite on js backend...
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js structure_wbtest.mbt:0-7/replay_wbtest.mbt:0-8/recovery_wbtest.mbt:0-3/editor_wbtest.mbt:0-2/editor_batch_wbtest.mbt:0-5/caption_wbtest.mbt:0-2/attachment_wbtest.mbt:0-2
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/basis.blackbox_test.js upstream_contract_test.mbt:0-6/basis_test.mbt:0-1/README.mbt.md:0-1
+S4 root=1 row=0 tag=7 order=23 shown=1 title=0 draws=0 measured=1 retired=0 freed=0 stats=1,1,1,1,2,0,4,3,4,256,2,7,2,3,3,0,0
+S4 root=1 row=1 tag=7 order=23 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,2,2,1,3,1,7,4,5,336,3,7,2,3,3,0,0
+S4 root=1 row=2 tag=7 order=2 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,3,2,1,4,3,8,5,7,464,4,7,2,3,3,0,0
+S4 root=1 row=3 tag=7 order=23 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,4,2,1,5,5,10,6,9,592,5,7,2,3,3,0,0
+S4 root=1 row=4 tag=7 order=32 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,5,2,1,6,8,11,8,12,768,6,7,2,3,3,0,0
+S4 root=1 row=5 tag=7 order=32 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,6,2,1,7,8,11,8,13,848,6,7,2,3,3,0,0
+S4 root=1 row=6 tag=0 order=2 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,7,2,1,8,10,12,9,15,976,7,6,2,3,2,0,0
+S4 root=1 row=7 tag=0 order=2 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,8,2,2,8,10,12,9,16,1056,8,6,2,3,2,0,0
+S4 root=1 row=8 tag=0 order=2 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,8,2,2,8,10,12,9,16,1056,8,6,2,3,2,0,0
+S4 root=2 row=0 tag=7 order=23 shown=1 title=0 draws=0 measured=1 retired=0 freed=0 stats=1,1,1,1,2,0,4,3,4,256,2,7,2,3,3,0,0
+S4 root=2 row=1 tag=7 order=23 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,2,2,1,3,1,7,3,5,336,3,7,2,3,3,0,0
+S4 root=2 row=2 tag=7 order=2 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,3,2,1,4,3,8,4,7,464,4,7,2,3,3,0,0
+S4 root=2 row=3 tag=7 order=23 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,4,2,1,5,5,10,5,9,592,5,7,2,3,3,0,0
+S4 root=2 row=4 tag=7 order=32 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,5,2,1,6,8,11,7,12,768,6,7,2,3,3,0,0
+S4 root=2 row=5 tag=7 order=32 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,6,2,1,7,8,11,7,13,848,6,7,2,3,3,0,0
+S4 root=2 row=6 tag=0 order=2 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,7,2,1,8,10,12,8,15,976,7,6,2,3,2,0,0
+S4 root=2 row=7 tag=0 order=2 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,8,2,2,8,10,12,8,16,1056,8,6,2,3,2,0,0
+S4 root=2 row=8 tag=0 order=2 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,8,2,2,8,10,12,8,16,1056,8,6,2,3,2,0,0
+S5 root=1 row=0 tag=3 order=23 shown=1 title=1 draws=2 measured=1 retired=0 freed=0 stats=1,1,1,1,2,0,4,3,4,256,2,7,2,3,3,0,0
+S5 root=1 row=1 tag=3 order=23 shown=1 title=1 draws=2 measured=2 retired=1 freed=0 stats=1,2,2,1,3,1,7,3,5,336,2,7,2,2,3,0,0
+S5 root=1 row=2 tag=3 order=23 shown=1 title=1 draws=2 measured=3 retired=2 freed=1 stats=1,3,3,1,4,2,10,3,5,336,2,7,2,2,3,0,0
+S5 root=1 row=3 tag=3 order=23 shown=4 title=4 draws=2 measured=4 retired=3 freed=1 stats=1,4,4,1,5,3,13,4,6,416,3,7,2,3,3,0,0
+S5 root=1 row=4 tag=3 order=23 shown=1 title=1 draws=2 measured=5 retired=4 freed=2 stats=1,5,5,1,6,4,16,5,7,496,4,7,2,2,3,0,0
+S5 root=1 row=5 tag=0 order=2 shown=1 title=0 draws=2 measured=5 retired=4 freed=2 stats=1,6,5,1,7,6,17,6,9,624,5,6,2,2,2,0,0
+S5 root=1 row=6 tag=0 order=0 shown=0 title=0 draws=2 measured=5 retired=5 freed=2 stats=1,7,5,1,8,6,18,6,10,704,6,4,1,1,1,0,0
+S5 root=2 row=0 tag=3 order=23 shown=1 title=1 draws=2 measured=1 retired=0 freed=0 stats=1,1,1,1,2,0,4,3,4,256,2,7,2,3,3,0,0
+S5 root=2 row=1 tag=3 order=23 shown=1 title=1 draws=2 measured=2 retired=1 freed=0 stats=1,2,2,1,3,1,7,3,5,336,2,7,2,2,3,0,0
+S5 root=2 row=2 tag=3 order=23 shown=1 title=1 draws=2 measured=3 retired=2 freed=1 stats=1,3,3,1,4,2,10,3,5,336,2,7,2,2,3,0,0
+S5 root=2 row=3 tag=3 order=23 shown=4 title=4 draws=2 measured=4 retired=3 freed=1 stats=1,4,4,1,5,3,13,3,6,416,3,7,2,3,3,0,0
+S5 root=2 row=4 tag=3 order=23 shown=1 title=1 draws=2 measured=5 retired=4 freed=2 stats=1,5,5,1,6,4,16,3,7,496,4,7,2,2,3,0,0
+S5 root=2 row=5 tag=0 order=2 shown=1 title=0 draws=2 measured=5 retired=4 freed=2 stats=1,6,5,1,7,6,17,4,9,624,5,6,2,2,2,0,0
+S5 root=2 row=6 tag=0 order=0 shown=0 title=0 draws=2 measured=5 retired=5 freed=2 stats=1,7,5,1,8,6,18,4,10,704,6,4,1,1,1,0,0
+S1 root=1 retry=1 row=0 value=0 base=1 freed=0
+S1 root=1 retry=1 row=1 value=2 base=2 freed=2
+S1 root=1 retry=1 row=2 value=2 base=2 freed=2
+S1 root=1 retry=1 row=3 value=2 base=3 freed=2
+S1 root=1 retry=1 row=4 value=3 base=4 freed=3
+S1 root=1 retry=0 row=0 value=0 base=1 freed=0
+S1 root=1 retry=0 row=1 value=1 base=2 freed=1
+S1 root=1 retry=0 row=2 value=1 base=2 freed=1
+S1 root=1 retry=0 row=3 value=1 base=3 freed=1
+S1 root=1 retry=0 row=4 value=2 base=4 freed=2
+S1 root=2 retry=1 row=0 value=10 base=1 freed=0
+S1 root=2 retry=1 row=1 value=14 base=2 freed=2
+S1 root=2 retry=1 row=2 value=14 base=2 freed=2
+S1 root=2 retry=1 row=3 value=14 base=3 freed=2
+S1 root=2 retry=1 row=4 value=16 base=4 freed=3
+S1 root=2 retry=0 row=0 value=10 base=1 freed=0
+S1 root=2 retry=0 row=1 value=12 base=2 freed=1
+S1 root=2 retry=0 row=2 value=12 base=2 freed=1
+S1 root=2 retry=0 row=3 value=12 base=3 freed=1
+S1 root=2 retry=0 row=4 value=14 base=4 freed=2
+K2 events=4094 commands=14 controls=14 rejected=14
+S2 root=1 row=0 value=0 tint=0 base=1 measured=2 retired=1 freed=0 stats=1,4,2,2,2,1,7,3,5,304,1,7,2,3,3,0,2
+S2 root=1 row=1 value=1 tint=0 base=2 measured=2 retired=1 freed=1 stats=1,1,2,1,2,1,7,4,4,256,2,7,2,3,3,0,0
+S2 root=1 row=2 value=0 tint=0 base=1 measured=3 retired=2 freed=1 stats=1,4,3,2,3,2,10,3,7,432,1,7,2,3,3,0,0
+S2 root=1 row=3 value=2 tint=1 base=2 measured=3 retired=2 freed=2 stats=1,4,3,2,3,2,10,3,9,560,2,7,2,3,3,0,0
+S2 root=1 row=4 value=2 tint=1 base=2 measured=3 retired=2 freed=2 stats=1,4,3,2,3,2,10,3,9,560,2,7,2,3,3,0,0
+S2 root=1 row=5 value=2 tint=0 base=3 measured=3 retired=2 freed=2 stats=1,2,3,1,3,2,10,5,5,336,3,7,2,3,3,0,0
+S2 root=2 row=0 value=10 tint=0 base=1 measured=2 retired=1 freed=0 stats=1,4,2,2,2,1,7,3,5,304,1,7,2,3,3,0,2
+S2 root=2 row=1 value=12 tint=0 base=2 measured=2 retired=1 freed=1 stats=1,1,2,1,2,1,7,3,4,256,2,7,2,3,3,0,0
+S2 root=2 row=2 value=10 tint=0 base=1 measured=3 retired=2 freed=1 stats=1,4,3,2,3,2,10,3,7,432,1,7,2,3,3,0,0
+S2 root=2 row=3 value=14 tint=1 base=2 measured=3 retired=2 freed=2 stats=1,4,3,2,3,2,10,3,9,560,2,7,2,3,3,0,0
+S2 root=2 row=4 value=14 tint=1 base=2 measured=3 retired=2 freed=2 stats=1,4,3,2,3,2,10,3,9,560,2,7,2,3,3,0,0
+S2 root=2 row=5 value=14 tint=0 base=3 measured=3 retired=2 freed=2 stats=1,2,3,1,3,2,10,3,5,336,3,7,2,3,3,0,0
+S3 root=1 row=0 value=1 tint=1 base=2 measured=2 retired=1 freed=1 stats=1,2,2,2,2,1,7,4,5,304,2,7,2,3,3,0,0
+S3 root=1 row=1 value=1 tint=1 base=3 measured=3 retired=1 freed=1 stats=1,2,2,2,3,1,11,7,8,480,3,7,2,3,3,0,0
+S3 root=1 row=2 value=1 tint=1 base=4 measured=3 retired=1 freed=1 stats=1,2,2,2,4,2,14,10,11,656,4,7,2,3,3,0,0
+S3 root=1 row=3 value=1 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,3,2,5,2,18,13,15,880,1,7,2,3,3,0,0
+S3 root=1 row=4 value=1 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,4,2,6,2,22,16,19,1104,1,7,2,3,3,0,0
+S3 root=1 row=5 value=1 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,4,2,6,2,22,16,19,1104,1,7,2,3,3,0,0
+S3 root=1 row=6 value=2 tint=1 base=2 measured=2 retired=1 freed=1 stats=1,3,5,2,7,3,25,17,20,1184,2,7,2,3,3,0,0
+S3 root=2 row=0 value=12 tint=1 base=2 measured=2 retired=1 freed=1 stats=1,2,2,2,2,1,7,3,5,304,2,7,2,3,3,0,0
+S3 root=2 row=1 value=12 tint=1 base=3 measured=3 retired=1 freed=1 stats=1,2,2,2,3,1,11,6,8,480,3,7,2,3,3,0,0
+S3 root=2 row=2 value=12 tint=1 base=4 measured=3 retired=1 freed=1 stats=1,2,2,2,4,2,14,9,11,656,4,7,2,3,3,0,0
+S3 root=2 row=3 value=12 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,3,2,5,2,18,12,15,880,1,7,2,3,3,0,0
+S3 root=2 row=4 value=12 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,4,2,6,2,22,15,19,1104,1,7,2,3,3,0,0
+S3 root=2 row=5 value=12 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,4,2,6,2,22,15,19,1104,1,7,2,3,3,0,0
+S3 root=2 row=6 value=14 tint=1 base=2 measured=2 retired=1 freed=1 stats=1,3,5,2,7,3,25,15,20,1184,2,7,2,3,3,0,0
+E1 path=0 step=0 action=0 keys=65,66,67 shown=65,66,67 base=1 edit=0,0,0,-1,-1,0, work=1,4,3,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=0 step=1 action=1 keys=65,66,67 shown=65,66,67 base=1 edit=1,0,0,-1,-1,1, work=0,0,0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=0 step=2 action=2 keys=65,66,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=0,0,0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=0 step=3 action=3 keys=66,65,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=1,2,0,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1
+E1 path=0 step=4 action=0 keys=66,65,67 shown=66,65,67 base=2 edit=2,2,2,0,2,1,110,105 work=1,2,0,0,6,3 stats=1,3,5,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0
+E1 path=0 step=5 action=4 keys=66,65,67 shown=66,65,67 base=2 edit=3,1,1,-1,-1,1,20320 work=0,0,0,0,6,3 stats=1,4,6,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0
+E1 path=0 step=6 action=0 keys=66,65,67 shown=66,65,67 base=2 edit=3,1,1,-1,-1,1,20320 work=0,0,0,0,6,3 stats=1,4,6,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0
+E1Close path=0 events=6 invalid=6 commands=14 rejected=14 clean=1
+E1 path=1 step=0 action=0 keys=65,66,67 shown=65,66,67 base=1 edit=0,0,0,-1,-1,0, work=1,4,3,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=1 step=1 action=1 keys=65,66,67 shown=65,66,67 base=1 edit=1,0,0,-1,-1,1, work=0,0,0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=1 step=2 action=2 keys=65,66,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=0,0,0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=1 step=3 action=3 keys=66,65,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=1,2,0,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1
+E1 path=1 step=4 action=4 keys=66,65,67 shown=66,65,67 base=2 edit=3,1,1,-1,-1,1,20320 work=1,2,0,0,6,3 stats=1,4,6,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0
+E1 path=1 step=5 action=0 keys=66,65,67 shown=66,65,67 base=2 edit=3,1,1,-1,-1,1,20320 work=0,0,0,0,6,3 stats=1,4,6,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0
+E1 path=1 step=6 action=0 keys=66,65,67 shown=66,65,67 base=2 edit=3,1,1,-1,-1,1,20320 work=0,0,0,0,6,3 stats=1,4,6,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0
+E1Close path=1 events=6 invalid=6 commands=14 rejected=14 clean=1
+E1 path=2 step=0 action=0 keys=65,66,67 shown=65,66,67 base=1 edit=0,0,0,-1,-1,0, work=1,4,3,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=2 step=1 action=1 keys=65,66,67 shown=65,66,67 base=1 edit=1,0,0,-1,-1,1, work=0,0,0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=2 step=2 action=2 keys=65,66,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=0,0,0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=2 step=3 action=3 keys=66,65,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=1,2,0,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1
+E1Close path=2 events=6 invalid=6 commands=14 rejected=14 clean=1
+E2 path=0 step=0 action=0 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+E2 path=0 step=1 action=1 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::1,0,0,-1,-1,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+E2 path=0 step=2 action=2 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+E2 path=0 step=3 action=3 keys=66,65,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1,0,0,0,0,0,0,0,4,4
+E2 path=0 step=4 action=0 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:65:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,3 stats=1,3,5,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0,0,0,0,0,0,0,0,4,4
+E2 path=0 step=5 action=5 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,4 stats=1,3,6,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,2,1,1,3,0,0,0,1,0,0,0,0,0,4,4
+E2 path=0 step=6 action=6 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,4 stats=1,3,6,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,3,1,1,3,0,0,0,2,0,0,0,0,0,4,4
+E2 path=0 step=7 action=7 keys=66,65,67,90 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:90:0,0,0,-1,-1,0 content=320,192 work=1,0,8,5 stats=1,3,7,0,3,6,7,8,19,1168,4,19,5,5,5,0,0,4,3,1,1,4,0,0,0,2,0,0,0,0,0,5,5
+E2 path=0 step=8 action=8 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,9,5 stats=1,3,7,0,4,9,8,9,21,1296,5,16,4,4,4,0,0,4,3,1,1,3,0,0,0,2,0,0,0,1,0,4,4
+E2 path=0 step=9 action=9 keys=68,66,65,67 shown=68:5:68:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,192 work=1,0,14,6 stats=1,3,8,0,5,12,10,14,28,1736,6,19,5,5,5,0,0,5,4,1,1,4,0,0,1,2,0,0,0,1,0,5,5
+E2 path=0 step=10 action=10 keys=68,66,69,67 shown=68:5:68:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/69:6:69:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,192 work=1,0,15,7 stats=1,3,9,0,6,15,12,15,31,1920,7,19,5,5,5,0,0,6,5,1,1,4,0,0,1,3,0,0,0,2,0,5,5
+E2 path=0 step=11 action=11 keys=68,66,69 shown=68:5:68:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/69:6:69:0,0,0,-1,-1,0 content=320,144 work=1,0,16,7 stats=1,3,9,0,7,18,13,16,33,2048,8,16,4,4,4,0,0,6,6,1,1,3,0,0,2,3,0,0,0,3,0,4,4
+E2 path=0 step=12 action=12 keys=69,66,70 shown=69:6:69:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/70:7:70:0,0,0,-1,-1,0 content=320,144 work=1,0,18,8 stats=1,3,10,0,8,20,15,18,37,2288,9,16,4,4,4,0,0,7,7,1,1,3,0,0,2,3,1,0,0,4,0,4,4
+E2 path=0 step=13 action=13 keys=66,71,69,70 shown=66:2:110,105:2,2,2,0,2,1/71:8:71:0,0,0,-1,-1,0/69:6:20057:0,0,0,-1,-1,0/70:7:70:0,0,0,-1,-1,0 content=320,192 work=1,0,23,10 stats=1,3,12,0,9,23,17,23,45,2776,10,19,5,5,5,0,0,8,8,2,1,4,0,0,3,4,1,0,0,4,0,5,5
+E2 path=0 step=14 action=14 keys=66,71,69,70 shown=66:2:110,105:2,2,2,0,2,1/71:8:71:0,0,0,-1,-1,0/69:6:20057:0,0,0,-1,-1,0/70:7:70:0,0,0,-1,-1,0 content=320,192 work=0,0,23,10 stats=1,3,12,0,9,23,17,23,45,2776,10,19,5,5,5,0,0,8,9,2,1,4,0,0,3,6,1,0,1,4,0,5,5
+E2 path=0 step=15 action=15 keys=66,71,69,72 shown=66:2:110,105:2,2,2,0,2,1/71:8:27491:0,0,0,-1,-1,0/69:6:20057:0,0,0,-1,-1,0/72:9:72:0,0,0,-1,-1,0 content=320,192 work=1,0,24,12 stats=1,3,14,0,10,26,19,24,49,3008,11,19,5,5,5,0,0,9,10,2,1,4,0,0,3,6,2,0,1,5,0,5,5
+E2 path=0 step=16 action=16 keys= shown= content=0,0 work=1,0,25,12 stats=1,3,14,0,11,26,20,25,51,3112,12,7,1,1,1,0,0,9,11,2,1,0,0,0,3,6,2,1,1,9,1,1,1
+E2 path=0 step=17 action=17 keys=66 shown=66:10::0,0,0,-1,-1,0 content=320,48 work=1,0,27,13 stats=1,3,15,0,12,26,22,27,55,3328,13,10,2,2,2,0,0,10,12,2,1,1,0,0,4,6,2,1,1,9,0,2,2
+E2 path=0 step=18 action=18 keys=66 shown=66:10::0,0,0,-1,-1,0 content=320,48 work=0,0,27,13 stats=1,3,15,0,12,26,22,27,55,3328,13,10,2,2,2,0,0,10,12,2,1,1,0,0,4,6,2,1,1,9,0,2,2
+E2Close path=0 mounts=10 batches=12 clean=1
+E4 path=1 step=0 action=0 keys=65 shown=65:1:65:0,0,0,-1,-1,0 content=320,48 work=1,0,2,1 stats=1,0,1,0,1,0,2,2,4,224,1,10,2,2,2,0,0,1,0,0,1,1,0,0,0,0,0,0,0,0,0,2,2
+E4 path=1 step=1 action=17 keys=65,66 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0 content=320,96 work=1,0,4,2 stats=1,0,2,0,2,1,4,4,8,448,2,13,3,3,3,0,0,2,1,0,1,2,0,0,1,0,0,0,0,0,0,3,3
+E4 path=1 step=2 action=7 keys=65,66,90 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/90:3:90:0,0,0,-1,-1,0 content=320,144 work=1,0,6,3 stats=1,0,3,0,3,3,6,6,12,688,3,16,4,4,4,0,0,3,1,0,1,3,0,0,1,0,0,0,0,0,0,4,4
+E4 path=1 step=3 action=8 keys=65,66 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0 content=320,96 work=1,0,7,3 stats=1,0,3,0,4,5,7,7,14,808,4,13,3,3,3,0,0,3,1,0,1,2,0,0,1,0,0,0,0,1,0,3,3
+E4 path=1 step=4 action=19 keys=66 shown=66:2::0,0,0,-1,-1,0 content=320,48 work=1,0,9,3 stats=1,0,3,0,5,6,8,9,17,984,5,10,2,2,2,0,0,3,2,0,1,1,0,0,2,0,0,0,0,2,0,2,2
+E4 path=1 step=5 action=19 keys= shown= content=0,0 work=1,0,10,3 stats=1,0,3,0,6,6,9,10,19,1088,6,7,1,1,1,0,0,3,3,0,1,0,0,0,3,0,0,0,0,3,1,1,1
+E4Close path=1 mounts=3 batches=3 clean=1
+E4 path=2 step=0 action=0 keys=65 shown=65:1:65:0,0,0,-1,-1,0 content=320,48 work=1,0,2,1 stats=1,0,1,0,1,0,2,2,4,224,1,10,2,2,2,0,0,1,0,0,1,1,0,0,0,0,0,0,0,0,0,2,2
+E4 path=2 step=1 action=17 keys=65,66 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0 content=320,96 work=1,0,4,2 stats=1,0,2,0,2,1,4,4,8,448,2,13,3,3,3,0,0,2,1,0,1,2,0,0,1,0,0,0,0,0,0,3,3
+E4 path=2 step=2 action=7 keys=65,66,90 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/90:3:90:0,0,0,-1,-1,0 content=320,144 work=1,0,6,3 stats=1,0,3,0,3,3,6,6,12,688,3,16,4,4,4,0,0,3,1,0,1,3,0,0,1,0,0,0,0,0,0,4,4
+E4 path=2 step=3 action=8 keys=65,66 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0 content=320,96 work=1,0,7,3 stats=1,0,3,0,4,5,7,7,14,808,4,13,3,3,3,0,0,3,1,0,1,2,0,0,1,0,0,0,0,1,0,3,3
+E4 path=2 step=4 action=19 keys=66 shown=66:2::0,0,0,-1,-1,0 content=320,48 work=1,0,9,3 stats=1,0,3,0,5,6,8,9,17,984,5,10,2,2,2,0,0,3,2,0,1,1,0,0,2,0,0,0,0,2,0,2,2
+E4 path=2 step=5 action=19 keys= shown= content=0,0 work=1,0,10,3 stats=1,0,3,0,6,6,9,10,19,1088,6,7,1,1,1,0,0,3,3,0,1,0,0,0,3,0,0,0,0,3,1,1,1
+E4Close path=2 mounts=3 batches=3 clean=1
+E4 path=3 step=0 action=0 keys=65 shown=65:1:65:0,0,0,-1,-1,0 content=320,48 work=1,0,2,1 stats=1,0,1,0,1,0,2,2,4,224,1,10,2,2,2,0,0,1,0,0,1,1,0,0,0,0,0,0,0,0,0,2,2
+E4Close path=3 mounts=1 batches=0 clean=1
+E4 path=4 step=0 action=0 keys= shown= content=0,0 work=1,0,1,0 stats=1,0,0,0,1,0,1,1,2,104,1,7,1,1,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,1,1
+E4Close path=4 mounts=0 batches=0 clean=1
+KE2 path=5 step=0 action=0 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=5 step=1 action=1 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::1,0,0,-1,-1,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=5 step=2 action=2 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=5 step=3 action=3 keys=66,65,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1,0,0,0,0,0,0,0,4,4
+KE2 path=5 step=4 action=0 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:65:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,3 stats=1,3,5,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=5 step=5 action=5 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,4 stats=1,3,6,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,2,1,1,3,0,0,0,1,0,0,0,0,0,4,4
+KE2 path=5 step=6 action=21 keys=66,65,67 shown=66:2:20320:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,4 stats=1,4,7,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,3,1,1,3,0,0,0,2,0,0,0,0,0,4,4
+KE2 path=5 step=7 action=0 keys=66,65,67 shown=66:2:20320:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,4 stats=1,4,7,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,3,1,1,3,0,0,0,2,0,0,0,0,0,4,4
+KE2 path=5 step=8 action=31 keys=66,65,67 shown=66:2:26032:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,5 stats=1,5,8,0,2,3,5,6,16,1000,4,16,4,4,4,0,0,3,4,1,1,3,0,0,0,3,0,0,0,0,0,4,4
+KE2 path=5 step=9 action=0 keys=66,65,67 shown=66:2:26032:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,5 stats=1,5,8,0,2,3,5,6,16,1000,4,16,4,4,4,0,0,3,4,1,1,3,0,0,0,3,0,0,0,0,0,4,4
+KE2Close path=5 mounts=3 batches=4 clean=1
+KE2 path=6 step=0 action=0 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=6 step=1 action=1 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::1,0,0,-1,-1,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=6 step=2 action=2 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=6 step=3 action=3 keys=66,65,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1,0,0,0,0,0,0,0,4,4
+KE2 path=6 step=4 action=0 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:65:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,3 stats=1,3,5,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=6 step=5 action=5 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,4 stats=1,3,6,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,2,1,1,3,0,0,0,1,0,0,0,0,0,4,4
+KE2 path=6 step=6 action=22 keys=66,65,67 shown=66:2:20320:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,4 stats=1,4,7,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,3,1,1,3,0,0,0,1,1,0,0,0,0,4,4
+KE2 path=6 step=7 action=0 keys=66,65,67 shown=66:2:20320:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,4 stats=1,4,7,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,3,1,1,3,0,0,0,1,1,0,0,0,0,4,4
+KE2 path=6 step=8 action=32 keys=66,65,67 shown=66:2:26032:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,5 stats=1,5,8,0,2,3,5,6,16,1000,4,16,4,4,4,0,0,3,4,1,1,3,0,0,0,1,2,0,0,0,0,4,4
+KE2 path=6 step=9 action=0 keys=66,65,67 shown=66:2:26032:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,5 stats=1,5,8,0,2,3,5,6,16,1000,4,16,4,4,4,0,0,3,4,1,1,3,0,0,0,1,2,0,0,0,0,4,4
+KE2Close path=6 mounts=3 batches=4 clean=1
+KE2 path=7 step=0 action=0 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=7 step=1 action=1 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::1,0,0,-1,-1,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=7 step=2 action=2 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=7 step=3 action=3 keys=66,65,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1,0,0,0,0,0,0,0,4,4
+KE2 path=7 step=4 action=0 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:65:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,3 stats=1,3,5,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=7 step=5 action=5 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,4 stats=1,3,6,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,2,1,1,3,0,0,0,1,0,0,0,0,0,4,4
+KE2 path=7 step=6 action=23 keys=66,65,67 shown=66:2:20320:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,4 stats=1,4,7,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,3,1,1,3,0,0,1,1,0,0,0,0,0,4,4
+KE2 path=7 step=7 action=0 keys=66,65,67 shown=66:2:20320:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,4 stats=1,4,7,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,3,1,1,3,0,0,1,1,0,0,0,0,0,4,4
+KE2 path=7 step=8 action=33 keys=66,65,67 shown=66:2:26032:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,5 stats=1,5,8,0,2,3,5,6,16,1000,4,16,4,4,4,0,0,3,4,1,1,3,0,0,2,1,0,0,0,0,0,4,4
+KE2 path=7 step=9 action=0 keys=66,65,67 shown=66:2:26032:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,5 stats=1,5,8,0,2,3,5,6,16,1000,4,16,4,4,4,0,0,3,4,1,1,3,0,0,2,1,0,0,0,0,0,4,4
+KE2Close path=7 mounts=3 batches=4 clean=1
+KE2 path=8 step=0 action=0 keys=65,66,67,90 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4::0,0,0,-1,-1,0 content=320,192 work=1,0,5,4 stats=1,0,4,0,1,0,5,5,10,568,1,19,5,5,5,0,0,4,0,0,1,4,0,0,0,0,0,0,0,0,0,5,5
+KE2 path=8 step=1 action=1 keys=65,66,67,90 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4::1,0,0,-1,-1,1 content=320,192 work=0,0,5,4 stats=1,1,5,0,1,0,5,5,10,568,1,19,5,5,5,0,0,4,0,0,1,4,0,0,0,0,0,0,0,0,0,5,5
+KE2 path=8 step=2 action=2 keys=65,66,67,90 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:110,105:2,2,2,0,2,1 content=320,192 work=0,0,5,4 stats=1,2,6,0,1,0,5,5,10,568,1,19,5,5,5,0,0,4,0,0,1,4,0,0,0,0,0,0,0,0,0,5,5
+KE2 path=8 step=3 action=3 keys=66,65,67,90 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:110,105:2,2,2,0,2,1 content=320,192 work=1,0,5,4 stats=1,3,6,0,2,4,6,5,13,768,1,19,5,5,5,0,0,4,1,1,1,4,0,1,0,0,0,0,0,0,0,5,5
+KE2 path=8 step=4 action=0 keys=66,65,67,90 shown=66:2::0,0,0,-1,-1,0/65:1:65:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:110,105:2,2,2,0,2,1 content=320,192 work=1,0,7,4 stats=1,3,6,0,2,4,6,7,16,968,2,19,5,5,5,0,0,4,1,1,1,4,0,0,0,0,0,0,0,0,0,5,5
+KE2 path=8 step=5 action=5 keys=66,65,67,90 shown=66:2::0,0,0,-1,-1,0/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:110,105:2,2,2,0,2,1 content=320,192 work=1,0,7,5 stats=1,3,7,0,2,4,6,7,17,1048,3,19,5,5,5,0,0,4,2,1,1,4,0,0,0,1,0,0,0,0,0,5,5
+KE2 path=8 step=6 action=24 keys=66,65,67,90 shown=66:2::0,0,0,-1,-1,0/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:20320:3,1,1,-1,-1,1 content=320,192 work=0,0,7,5 stats=1,4,8,0,2,4,6,7,17,1048,3,19,5,5,5,0,0,4,2,1,1,4,0,0,0,1,0,0,0,0,0,5,5
+KE2 path=8 step=7 action=0 keys=66,65,67,90 shown=66:2::0,0,0,-1,-1,0/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:20320:3,1,1,-1,-1,1 content=320,192 work=0,0,7,5 stats=1,4,8,0,2,4,6,7,17,1048,3,19,5,5,5,0,0,4,2,1,1,4,0,0,0,1,0,0,0,0,0,5,5
+KE2 path=8 step=8 action=34 keys=66,65,67,90 shown=66:2::0,0,0,-1,-1,0/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:26032:3,1,1,-1,-1,1 content=320,192 work=1,0,7,6 stats=1,5,9,0,2,4,6,7,18,1128,4,19,5,5,5,0,0,4,2,1,1,4,0,0,0,1,0,0,0,0,0,5,5
+KE2 path=8 step=9 action=0 keys=66,65,67,90 shown=66:2::0,0,0,-1,-1,0/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:26032:3,1,1,-1,-1,1 content=320,192 work=0,0,7,6 stats=1,5,9,0,2,4,6,7,18,1128,4,19,5,5,5,0,0,4,2,1,1,4,0,0,0,1,0,0,0,0,0,5,5
+KE2Close path=8 mounts=4 batches=2 clean=1
+KE2 path=9 step=0 action=0 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=9 step=1 action=1 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::1,0,0,-1,-1,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=9 step=2 action=2 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=9 step=3 action=3 keys=66,65,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1,0,0,0,0,0,0,0,4,4
+KE2 path=9 step=4 action=0 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:65:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,3 stats=1,3,5,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=9 step=5 action=5 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,4 stats=1,3,6,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,2,1,1,3,0,0,0,1,0,0,0,0,0,4,4
+KE2 path=9 step=6 action=25 keys=66,65,67 shown=66:2:20320:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:19993:0,0,0,-1,-1,0 content=320,144 work=1,0,6,5 stats=1,4,8,0,2,3,5,6,16,1000,4,16,4,4,4,0,0,3,3,1,1,3,0,0,1,1,0,1,0,0,0,4,4
+KE2 path=9 step=7 action=0 keys=66,65,67 shown=66:2:20320:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:19993:0,0,0,-1,-1,0 content=320,144 work=0,0,6,5 stats=1,4,8,0,2,3,5,6,16,1000,4,16,4,4,4,0,0,3,3,1,1,3,0,0,1,1,0,1,0,0,0,4,4
+KE2 path=9 step=8 action=35 keys=66,65,67 shown=66:2:26032:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:19993:0,0,0,-1,-1,0 content=320,144 work=1,0,6,6 stats=1,5,9,0,2,3,5,6,17,1080,5,16,4,4,4,0,0,3,4,1,1,3,0,0,2,1,0,2,0,0,0,4,4
+KE2 path=9 step=9 action=0 keys=66,65,67 shown=66:2:26032:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:19993:0,0,0,-1,-1,0 content=320,144 work=0,0,6,6 stats=1,5,9,0,2,3,5,6,17,1080,5,16,4,4,4,0,0,3,4,1,1,3,0,0,2,1,0,2,0,0,0,4,4
+KE2Close path=9 mounts=3 batches=4 clean=1
+E2Duplicate refused=1
+KE2Submit late=1 writes=0 clean=1
+FR03 root=1 row=0 unit=8203
+FR03 root=1 row=1 unit=8205
+FR03 root=1 row=2 unit=10
+FR03 root=1 row=3 unit=65
+FR03 root=2 row=0 unit=8203
+FR03 root=2 row=1 unit=8205
+FR03 root=2 row=2 unit=10
+FR03 root=2 row=3 unit=65
+FR02 root=1 row=0 abort=0 tried=4094 accepted=4094
+FR02 root=1 row=0 abort=1 tried=4094 accepted=4094
+FR02 root=1 row=1 abort=0 tried=4094 accepted=4094
+FR02 root=1 row=1 abort=1 tried=4094 accepted=4094
+FR02 root=1 row=2 abort=0 tried=4094 accepted=4094
+FR02 root=1 row=2 abort=1 tried=4094 accepted=4094
+FR02 root=1 row=3 abort=0 tried=4094 accepted=4088
+FR02 root=1 row=3 abort=1 tried=4094 accepted=4088
+FR02 root=1 row=4 abort=0 tried=4094 accepted=4088
+FR02 root=1 row=4 abort=1 tried=4094 accepted=4088
+FR02 root=1 row=5 abort=0 tried=4094 accepted=4070
+FR02 root=1 row=5 abort=1 tried=4094 accepted=4070
+FR02 root=1 row=6 abort=0 tried=4094 accepted=4088
+FR02 root=1 row=6 abort=1 tried=4094 accepted=4088
+FR02 root=1 row=7 abort=0 tried=4094 accepted=4064
+FR02 root=1 row=7 abort=1 tried=4094 accepted=4064
+FR02 root=2 row=0 abort=0 tried=4094 accepted=4094
+FR02 root=2 row=0 abort=1 tried=4094 accepted=4094
+FR02 root=2 row=1 abort=0 tried=4094 accepted=4094
+FR02 root=2 row=1 abort=1 tried=4094 accepted=4094
+FR02 root=2 row=2 abort=0 tried=4094 accepted=4094
+FR02 root=2 row=2 abort=1 tried=4094 accepted=4094
+FR02 root=2 row=3 abort=0 tried=4094 accepted=4088
+FR02 root=2 row=3 abort=1 tried=4094 accepted=4088
+FR02 root=2 row=4 abort=0 tried=4094 accepted=4088
+FR02 root=2 row=4 abort=1 tried=4094 accepted=4088
+FR02 root=2 row=5 abort=0 tried=4094 accepted=4070
+FR02 root=2 row=5 abort=1 tried=4094 accepted=4070
+FR02 root=2 row=6 abort=0 tried=4094 accepted=4088
+FR02 root=2 row=6 abort=1 tried=4094 accepted=4088
+FR02 root=2 row=7 abort=0 tried=4094 accepted=4064
+FR02 root=2 row=7 abort=1 tried=4094 accepted=4064
+[fluxionlab/basis] test app/structure_wbtest.mbt:2 ("layout hide sends Remove and keeps the business root alive") ok
+[fluxionlab/basis] test app/structure_wbtest.mbt:34 ("S4 migrate without geometry, hide, reorder, reject, remove confirmed mapping") ok
+[fluxionlab/basis] test app/structure_wbtest.mbt:152 ("S5 tree, candidate, two display users and draws retire independently") ok
+[fluxionlab/basis] test app/structure_wbtest.mbt:243 ("S5 same-frame return, old pool draw after replacement and root teardown") ok
+[fluxionlab/basis] test app/structure_wbtest.mbt:295 ("K2 paragraph range before narrowing, last valid ID commits and retires") ok
+[fluxionlab/basis] test app/structure_wbtest.mbt:324 ("K2 invalid structure or final record leaves all fields and routing intact") ok
+[fluxionlab/basis] test app/structure_wbtest.mbt:367 ("a late slot cannot claim it was copied during an earlier submission") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:20 ("same journey with both mounted roots and independent digit metrics") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:108 ("reject malformed or stale events without sequence gaps or partial writes") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:130 ("reject damaged candidates before applying any record and recover from old base") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:181 ("UTF-16, cancel, mixed batch, queued teardown and repeated local drain") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:215 ("single-line overflow changes content size without rewriting the column frame") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:252 ("S1 reject, retry with or without input, compare fresh replay and local updates") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:347 ("unconfirmed initial frame, superseded tint, and shutdown after rejection") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:368 ("K2 observe event codes, view slots, accepted and rejected command codes") ok
+[fluxionlab/basis] test app/recovery_wbtest.mbt:11 ("S2 interrupted apply rolls back, queues callbacks once, isolates two live hosts") ok
+[fluxionlab/basis] test app/recovery_wbtest.mbt:113 ("S3 viewport, loss and repeated pool identity reuse preserve business scope") ok
+[fluxionlab/basis] test app/recovery_wbtest.mbt:196 ("callbacks during an interrupted first frame survive rejection") ok
+[fluxionlab/basis] test app/editor_wbtest.mbt:48 ("E1 composing B survives rejection and retry with either event order") ok
+[fluxionlab/basis] test app/editor_wbtest.mbt:195 ("editor consumes an entire Reorder batch before changing topology") ok
+[fluxionlab/basis] test app/editor_batch_wbtest.mbt:2 ("batch membership follows final keys, including corrections after rejection") ok
+[fluxionlab/basis] test app/editor_batch_wbtest.mbt:29 ("E2 and E4 keyed projection, branch, retirement and late input") ok
+[fluxionlab/basis] test app/editor_batch_wbtest.mbt:178 ("editor drops stale callbacks across rejected deletion and key reuse") ok
+[fluxionlab/basis] test app/editor_batch_wbtest.mbt:226 ("editor resolves each surviving tag once across interleaved native snapshots") ok
+[fluxionlab/basis] test app/editor_batch_wbtest.mbt:279 ("source value in flight cannot overwrite a newer submit callback") ok
+[fluxionlab/basis] test app/caption_wbtest.mbt:2 ("FR03 recover a caption with no advance, subpixel advance or normal advance") ok
+[fluxionlab/basis] test app/caption_wbtest.mbt:69 ("minimum text bounds preserve a thin valid line and reject invalid metrics") ok
+[fluxionlab/basis] test app/attachment_wbtest.mbt:40 ("FR-02 first attachment and rollback select only the active callback source") ok
+[fluxionlab/basis] test app/attachment_wbtest.mbt:160 ("FR-02 ordinary updates keep the previous source through apply and switch on success only") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:75 ("wire handoff keeps a shared paragraph alive through the last scene update") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:139 ("changing only the scene generation rebinds a cached layout frame") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:181 ("layout, scene and input reject an owner being disposed by a common parent") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:212 ("hiding and showing an owned row keeps its identity and rearms its text") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:260 ("queued list insertions attach layout, scene and input to the row owner") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:306 ("A to B to A cancels the first pending scene retirement before drain") ok
+[fluxionlab/basis] test basis_test.mbt:2 ("workspace smoke check linking @delta, @layout, and @locus") ok
+[fluxionlab/basis] test README.mbt.md:11 ("readme: workspace baseline") ok
+Total tests: 37, passed: 37, failed: 0.
+MoonBit discovery passed=37 failed=0 unknown=0
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+S1 passed=20 failed=0 unknown=0
+S2 passed=12 failed=0 unknown=0
+S3 passed=14 failed=0 unknown=0
+S4 passed=18 failed=0 unknown=0
+S5 passed=14 failed=0 unknown=0
+FR02 passed=352 failed=0 unknown=0
+FR03 passed=8 failed=0 unknown=0
+K1 E1 passed=18 failed=0 unknown=0
+K2 EditorEvent passed=2 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE
+K2 EditorCommand passed=3 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE
+KE-C2-01 passed=50 exits=5 submit=1 failed=0 unknown=0 SetAt ReplaceAll Splice branch Clear+Splice
+K1/K2 E2 passed=19 duplicate=1 failed=0 unknown=0
+K2 E4 passed=14 failed=0 unknown=0 plus E1 path 2
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+M-02 groups=2 (E2, E4); E3 pending
+K2 edit teardown passed=3 failed=0 unknown=0
+M-01 groups=3 (identity, rejection and exit, protocol and work)
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+moonrun '--test-args=structure_wbtest.mbt:0-7/replay_wbtest.mbt:0-8/recovery_wbtest.mbt:0-3/editor_wbtest.mbt:0-2/editor_batch_wbtest.mbt:0-5/caption_wbtest.mbt:0-2/attachment_wbtest.mbt:0-2' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+moonrun '--test-args=upstream_contract_test.mbt:0-6/basis_test.mbt:0-1/README.mbt.md:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/basis.blackbox_test.wasm --
+S4 root=1 row=0 tag=7 order=23 shown=1 title=0 draws=0 measured=1 retired=0 freed=0 stats=1,1,1,1,2,0,4,3,4,256,2,7,2,3,3,0,0
+S4 root=1 row=1 tag=7 order=23 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,2,2,1,3,1,7,4,5,336,3,7,2,3,3,0,0
+S4 root=1 row=2 tag=7 order=2 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,3,2,1,4,3,8,5,7,464,4,7,2,3,3,0,0
+S4 root=1 row=3 tag=7 order=23 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,4,2,1,5,5,10,6,9,592,5,7,2,3,3,0,0
+S4 root=1 row=4 tag=7 order=32 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,5,2,1,6,8,11,8,12,768,6,7,2,3,3,0,0
+S4 root=1 row=5 tag=7 order=32 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,6,2,1,7,8,11,8,13,848,6,7,2,3,3,0,0
+S4 root=1 row=6 tag=0 order=2 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,7,2,1,8,10,12,9,15,976,7,6,2,3,2,0,0
+S4 root=1 row=7 tag=0 order=2 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,8,2,2,8,10,12,9,16,1056,8,6,2,3,2,0,0
+S4 root=1 row=8 tag=0 order=2 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,8,2,2,8,10,12,9,16,1056,8,6,2,3,2,0,0
+S4 root=2 row=0 tag=7 order=23 shown=1 title=0 draws=0 measured=1 retired=0 freed=0 stats=1,1,1,1,2,0,4,3,4,256,2,7,2,3,3,0,0
+S4 root=2 row=1 tag=7 order=23 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,2,2,1,3,1,7,3,5,336,3,7,2,3,3,0,0
+S4 root=2 row=2 tag=7 order=2 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,3,2,1,4,3,8,4,7,464,4,7,2,3,3,0,0
+S4 root=2 row=3 tag=7 order=23 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,4,2,1,5,5,10,5,9,592,5,7,2,3,3,0,0
+S4 root=2 row=4 tag=7 order=32 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,5,2,1,6,8,11,7,12,768,6,7,2,3,3,0,0
+S4 root=2 row=5 tag=7 order=32 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,6,2,1,7,8,11,7,13,848,6,7,2,3,3,0,0
+S4 root=2 row=6 tag=0 order=2 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,7,2,1,8,10,12,8,15,976,7,6,2,3,2,0,0
+S4 root=2 row=7 tag=0 order=2 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,8,2,2,8,10,12,8,16,1056,8,6,2,3,2,0,0
+S4 root=2 row=8 tag=0 order=2 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,8,2,2,8,10,12,8,16,1056,8,6,2,3,2,0,0
+S5 root=1 row=0 tag=3 order=23 shown=1 title=1 draws=2 measured=1 retired=0 freed=0 stats=1,1,1,1,2,0,4,3,4,256,2,7,2,3,3,0,0
+S5 root=1 row=1 tag=3 order=23 shown=1 title=1 draws=2 measured=2 retired=1 freed=0 stats=1,2,2,1,3,1,7,3,5,336,2,7,2,2,3,0,0
+S5 root=1 row=2 tag=3 order=23 shown=1 title=1 draws=2 measured=3 retired=2 freed=1 stats=1,3,3,1,4,2,10,3,5,336,2,7,2,2,3,0,0
+S5 root=1 row=3 tag=3 order=23 shown=4 title=4 draws=2 measured=4 retired=3 freed=1 stats=1,4,4,1,5,3,13,4,6,416,3,7,2,3,3,0,0
+S5 root=1 row=4 tag=3 order=23 shown=1 title=1 draws=2 measured=5 retired=4 freed=2 stats=1,5,5,1,6,4,16,5,7,496,4,7,2,2,3,0,0
+S5 root=1 row=5 tag=0 order=2 shown=1 title=0 draws=2 measured=5 retired=4 freed=2 stats=1,6,5,1,7,6,17,6,9,624,5,6,2,2,2,0,0
+S5 root=1 row=6 tag=0 order=0 shown=0 title=0 draws=2 measured=5 retired=5 freed=2 stats=1,7,5,1,8,6,18,6,10,704,6,4,1,1,1,0,0
+S5 root=2 row=0 tag=3 order=23 shown=1 title=1 draws=2 measured=1 retired=0 freed=0 stats=1,1,1,1,2,0,4,3,4,256,2,7,2,3,3,0,0
+S5 root=2 row=1 tag=3 order=23 shown=1 title=1 draws=2 measured=2 retired=1 freed=0 stats=1,2,2,1,3,1,7,3,5,336,2,7,2,2,3,0,0
+S5 root=2 row=2 tag=3 order=23 shown=1 title=1 draws=2 measured=3 retired=2 freed=1 stats=1,3,3,1,4,2,10,3,5,336,2,7,2,2,3,0,0
+S5 root=2 row=3 tag=3 order=23 shown=4 title=4 draws=2 measured=4 retired=3 freed=1 stats=1,4,4,1,5,3,13,3,6,416,3,7,2,3,3,0,0
+S5 root=2 row=4 tag=3 order=23 shown=1 title=1 draws=2 measured=5 retired=4 freed=2 stats=1,5,5,1,6,4,16,3,7,496,4,7,2,2,3,0,0
+S5 root=2 row=5 tag=0 order=2 shown=1 title=0 draws=2 measured=5 retired=4 freed=2 stats=1,6,5,1,7,6,17,4,9,624,5,6,2,2,2,0,0
+S5 root=2 row=6 tag=0 order=0 shown=0 title=0 draws=2 measured=5 retired=5 freed=2 stats=1,7,5,1,8,6,18,4,10,704,6,4,1,1,1,0,0
+S1 root=1 retry=1 row=0 value=0 base=1 freed=0
+S1 root=1 retry=1 row=1 value=2 base=2 freed=2
+S1 root=1 retry=1 row=2 value=2 base=2 freed=2
+S1 root=1 retry=1 row=3 value=2 base=3 freed=2
+S1 root=1 retry=1 row=4 value=3 base=4 freed=3
+S1 root=1 retry=0 row=0 value=0 base=1 freed=0
+S1 root=1 retry=0 row=1 value=1 base=2 freed=1
+S1 root=1 retry=0 row=2 value=1 base=2 freed=1
+S1 root=1 retry=0 row=3 value=1 base=3 freed=1
+S1 root=1 retry=0 row=4 value=2 base=4 freed=2
+S1 root=2 retry=1 row=0 value=10 base=1 freed=0
+S1 root=2 retry=1 row=1 value=14 base=2 freed=2
+S1 root=2 retry=1 row=2 value=14 base=2 freed=2
+S1 root=2 retry=1 row=3 value=14 base=3 freed=2
+S1 root=2 retry=1 row=4 value=16 base=4 freed=3
+S1 root=2 retry=0 row=0 value=10 base=1 freed=0
+S1 root=2 retry=0 row=1 value=12 base=2 freed=1
+S1 root=2 retry=0 row=2 value=12 base=2 freed=1
+S1 root=2 retry=0 row=3 value=12 base=3 freed=1
+S1 root=2 retry=0 row=4 value=14 base=4 freed=2
+K2 events=4094 commands=14 controls=14 rejected=14
+S2 root=1 row=0 value=0 tint=0 base=1 measured=2 retired=1 freed=0 stats=1,4,2,2,2,1,7,3,5,304,1,7,2,3,3,0,2
+S2 root=1 row=1 value=1 tint=0 base=2 measured=2 retired=1 freed=1 stats=1,1,2,1,2,1,7,4,4,256,2,7,2,3,3,0,0
+S2 root=1 row=2 value=0 tint=0 base=1 measured=3 retired=2 freed=1 stats=1,4,3,2,3,2,10,3,7,432,1,7,2,3,3,0,0
+S2 root=1 row=3 value=2 tint=1 base=2 measured=3 retired=2 freed=2 stats=1,4,3,2,3,2,10,3,9,560,2,7,2,3,3,0,0
+S2 root=1 row=4 value=2 tint=1 base=2 measured=3 retired=2 freed=2 stats=1,4,3,2,3,2,10,3,9,560,2,7,2,3,3,0,0
+S2 root=1 row=5 value=2 tint=0 base=3 measured=3 retired=2 freed=2 stats=1,2,3,1,3,2,10,5,5,336,3,7,2,3,3,0,0
+S2 root=2 row=0 value=10 tint=0 base=1 measured=2 retired=1 freed=0 stats=1,4,2,2,2,1,7,3,5,304,1,7,2,3,3,0,2
+S2 root=2 row=1 value=12 tint=0 base=2 measured=2 retired=1 freed=1 stats=1,1,2,1,2,1,7,3,4,256,2,7,2,3,3,0,0
+S2 root=2 row=2 value=10 tint=0 base=1 measured=3 retired=2 freed=1 stats=1,4,3,2,3,2,10,3,7,432,1,7,2,3,3,0,0
+S2 root=2 row=3 value=14 tint=1 base=2 measured=3 retired=2 freed=2 stats=1,4,3,2,3,2,10,3,9,560,2,7,2,3,3,0,0
+S2 root=2 row=4 value=14 tint=1 base=2 measured=3 retired=2 freed=2 stats=1,4,3,2,3,2,10,3,9,560,2,7,2,3,3,0,0
+S2 root=2 row=5 value=14 tint=0 base=3 measured=3 retired=2 freed=2 stats=1,2,3,1,3,2,10,3,5,336,3,7,2,3,3,0,0
+S3 root=1 row=0 value=1 tint=1 base=2 measured=2 retired=1 freed=1 stats=1,2,2,2,2,1,7,4,5,304,2,7,2,3,3,0,0
+S3 root=1 row=1 value=1 tint=1 base=3 measured=3 retired=1 freed=1 stats=1,2,2,2,3,1,11,7,8,480,3,7,2,3,3,0,0
+S3 root=1 row=2 value=1 tint=1 base=4 measured=3 retired=1 freed=1 stats=1,2,2,2,4,2,14,10,11,656,4,7,2,3,3,0,0
+S3 root=1 row=3 value=1 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,3,2,5,2,18,13,15,880,1,7,2,3,3,0,0
+S3 root=1 row=4 value=1 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,4,2,6,2,22,16,19,1104,1,7,2,3,3,0,0
+S3 root=1 row=5 value=1 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,4,2,6,2,22,16,19,1104,1,7,2,3,3,0,0
+S3 root=1 row=6 value=2 tint=1 base=2 measured=2 retired=1 freed=1 stats=1,3,5,2,7,3,25,17,20,1184,2,7,2,3,3,0,0
+S3 root=2 row=0 value=12 tint=1 base=2 measured=2 retired=1 freed=1 stats=1,2,2,2,2,1,7,3,5,304,2,7,2,3,3,0,0
+S3 root=2 row=1 value=12 tint=1 base=3 measured=3 retired=1 freed=1 stats=1,2,2,2,3,1,11,6,8,480,3,7,2,3,3,0,0
+S3 root=2 row=2 value=12 tint=1 base=4 measured=3 retired=1 freed=1 stats=1,2,2,2,4,2,14,9,11,656,4,7,2,3,3,0,0
+S3 root=2 row=3 value=12 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,3,2,5,2,18,12,15,880,1,7,2,3,3,0,0
+S3 root=2 row=4 value=12 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,4,2,6,2,22,15,19,1104,1,7,2,3,3,0,0
+S3 root=2 row=5 value=12 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,4,2,6,2,22,15,19,1104,1,7,2,3,3,0,0
+S3 root=2 row=6 value=14 tint=1 base=2 measured=2 retired=1 freed=1 stats=1,3,5,2,7,3,25,15,20,1184,2,7,2,3,3,0,0
+E1 path=0 step=0 action=0 keys=65,66,67 shown=65,66,67 base=1 edit=0,0,0,-1,-1,0, work=1,4,3,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=0 step=1 action=1 keys=65,66,67 shown=65,66,67 base=1 edit=1,0,0,-1,-1,1, work=0,0,0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=0 step=2 action=2 keys=65,66,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=0,0,0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=0 step=3 action=3 keys=66,65,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=1,2,0,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1
+E1 path=0 step=4 action=0 keys=66,65,67 shown=66,65,67 base=2 edit=2,2,2,0,2,1,110,105 work=1,2,0,0,6,3 stats=1,3,5,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0
+E1 path=0 step=5 action=4 keys=66,65,67 shown=66,65,67 base=2 edit=3,1,1,-1,-1,1,20320 work=0,0,0,0,6,3 stats=1,4,6,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0
+E1 path=0 step=6 action=0 keys=66,65,67 shown=66,65,67 base=2 edit=3,1,1,-1,-1,1,20320 work=0,0,0,0,6,3 stats=1,4,6,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0
+E1Close path=0 events=6 invalid=6 commands=14 rejected=14 clean=1
+E1 path=1 step=0 action=0 keys=65,66,67 shown=65,66,67 base=1 edit=0,0,0,-1,-1,0, work=1,4,3,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=1 step=1 action=1 keys=65,66,67 shown=65,66,67 base=1 edit=1,0,0,-1,-1,1, work=0,0,0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=1 step=2 action=2 keys=65,66,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=0,0,0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=1 step=3 action=3 keys=66,65,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=1,2,0,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1
+E1 path=1 step=4 action=4 keys=66,65,67 shown=66,65,67 base=2 edit=3,1,1,-1,-1,1,20320 work=1,2,0,0,6,3 stats=1,4,6,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0
+E1 path=1 step=5 action=0 keys=66,65,67 shown=66,65,67 base=2 edit=3,1,1,-1,-1,1,20320 work=0,0,0,0,6,3 stats=1,4,6,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0
+E1 path=1 step=6 action=0 keys=66,65,67 shown=66,65,67 base=2 edit=3,1,1,-1,-1,1,20320 work=0,0,0,0,6,3 stats=1,4,6,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0
+E1Close path=1 events=6 invalid=6 commands=14 rejected=14 clean=1
+E1 path=2 step=0 action=0 keys=65,66,67 shown=65,66,67 base=1 edit=0,0,0,-1,-1,0, work=1,4,3,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=2 step=1 action=1 keys=65,66,67 shown=65,66,67 base=1 edit=1,0,0,-1,-1,1, work=0,0,0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=2 step=2 action=2 keys=65,66,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=0,0,0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=2 step=3 action=3 keys=66,65,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=1,2,0,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1
+E1Close path=2 events=6 invalid=6 commands=14 rejected=14 clean=1
+E2 path=0 step=0 action=0 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+E2 path=0 step=1 action=1 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::1,0,0,-1,-1,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+E2 path=0 step=2 action=2 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+E2 path=0 step=3 action=3 keys=66,65,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1,0,0,0,0,0,0,0,4,4
+E2 path=0 step=4 action=0 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:65:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,3 stats=1,3,5,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0,0,0,0,0,0,0,0,4,4
+E2 path=0 step=5 action=5 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,4 stats=1,3,6,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,2,1,1,3,0,0,0,1,0,0,0,0,0,4,4
+E2 path=0 step=6 action=6 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,4 stats=1,3,6,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,3,1,1,3,0,0,0,2,0,0,0,0,0,4,4
+E2 path=0 step=7 action=7 keys=66,65,67,90 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:90:0,0,0,-1,-1,0 content=320,192 work=1,0,8,5 stats=1,3,7,0,3,6,7,8,19,1168,4,19,5,5,5,0,0,4,3,1,1,4,0,0,0,2,0,0,0,0,0,5,5
+E2 path=0 step=8 action=8 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,9,5 stats=1,3,7,0,4,9,8,9,21,1296,5,16,4,4,4,0,0,4,3,1,1,3,0,0,0,2,0,0,0,1,0,4,4
+E2 path=0 step=9 action=9 keys=68,66,65,67 shown=68:5:68:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,192 work=1,0,14,6 stats=1,3,8,0,5,12,10,14,28,1736,6,19,5,5,5,0,0,5,4,1,1,4,0,0,1,2,0,0,0,1,0,5,5
+E2 path=0 step=10 action=10 keys=68,66,69,67 shown=68:5:68:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/69:6:69:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,192 work=1,0,15,7 stats=1,3,9,0,6,15,12,15,31,1920,7,19,5,5,5,0,0,6,5,1,1,4,0,0,1,3,0,0,0,2,0,5,5
+E2 path=0 step=11 action=11 keys=68,66,69 shown=68:5:68:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/69:6:69:0,0,0,-1,-1,0 content=320,144 work=1,0,16,7 stats=1,3,9,0,7,18,13,16,33,2048,8,16,4,4,4,0,0,6,6,1,1,3,0,0,2,3,0,0,0,3,0,4,4
+E2 path=0 step=12 action=12 keys=69,66,70 shown=69:6:69:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/70:7:70:0,0,0,-1,-1,0 content=320,144 work=1,0,18,8 stats=1,3,10,0,8,20,15,18,37,2288,9,16,4,4,4,0,0,7,7,1,1,3,0,0,2,3,1,0,0,4,0,4,4
+E2 path=0 step=13 action=13 keys=66,71,69,70 shown=66:2:110,105:2,2,2,0,2,1/71:8:71:0,0,0,-1,-1,0/69:6:20057:0,0,0,-1,-1,0/70:7:70:0,0,0,-1,-1,0 content=320,192 work=1,0,23,10 stats=1,3,12,0,9,23,17,23,45,2776,10,19,5,5,5,0,0,8,8,2,1,4,0,0,3,4,1,0,0,4,0,5,5
+E2 path=0 step=14 action=14 keys=66,71,69,70 shown=66:2:110,105:2,2,2,0,2,1/71:8:71:0,0,0,-1,-1,0/69:6:20057:0,0,0,-1,-1,0/70:7:70:0,0,0,-1,-1,0 content=320,192 work=0,0,23,10 stats=1,3,12,0,9,23,17,23,45,2776,10,19,5,5,5,0,0,8,9,2,1,4,0,0,3,6,1,0,1,4,0,5,5
+E2 path=0 step=15 action=15 keys=66,71,69,72 shown=66:2:110,105:2,2,2,0,2,1/71:8:27491:0,0,0,-1,-1,0/69:6:20057:0,0,0,-1,-1,0/72:9:72:0,0,0,-1,-1,0 content=320,192 work=1,0,24,12 stats=1,3,14,0,10,26,19,24,49,3008,11,19,5,5,5,0,0,9,10,2,1,4,0,0,3,6,2,0,1,5,0,5,5
+E2 path=0 step=16 action=16 keys= shown= content=0,0 work=1,0,25,12 stats=1,3,14,0,11,26,20,25,51,3112,12,7,1,1,1,0,0,9,11,2,1,0,0,0,3,6,2,1,1,9,1,1,1
+E2 path=0 step=17 action=17 keys=66 shown=66:10::0,0,0,-1,-1,0 content=320,48 work=1,0,27,13 stats=1,3,15,0,12,26,22,27,55,3328,13,10,2,2,2,0,0,10,12,2,1,1,0,0,4,6,2,1,1,9,0,2,2
+E2 path=0 step=18 action=18 keys=66 shown=66:10::0,0,0,-1,-1,0 content=320,48 work=0,0,27,13 stats=1,3,15,0,12,26,22,27,55,3328,13,10,2,2,2,0,0,10,12,2,1,1,0,0,4,6,2,1,1,9,0,2,2
+E2Close path=0 mounts=10 batches=12 clean=1
+E4 path=1 step=0 action=0 keys=65 shown=65:1:65:0,0,0,-1,-1,0 content=320,48 work=1,0,2,1 stats=1,0,1,0,1,0,2,2,4,224,1,10,2,2,2,0,0,1,0,0,1,1,0,0,0,0,0,0,0,0,0,2,2
+E4 path=1 step=1 action=17 keys=65,66 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0 content=320,96 work=1,0,4,2 stats=1,0,2,0,2,1,4,4,8,448,2,13,3,3,3,0,0,2,1,0,1,2,0,0,1,0,0,0,0,0,0,3,3
+E4 path=1 step=2 action=7 keys=65,66,90 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/90:3:90:0,0,0,-1,-1,0 content=320,144 work=1,0,6,3 stats=1,0,3,0,3,3,6,6,12,688,3,16,4,4,4,0,0,3,1,0,1,3,0,0,1,0,0,0,0,0,0,4,4
+E4 path=1 step=3 action=8 keys=65,66 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0 content=320,96 work=1,0,7,3 stats=1,0,3,0,4,5,7,7,14,808,4,13,3,3,3,0,0,3,1,0,1,2,0,0,1,0,0,0,0,1,0,3,3
+E4 path=1 step=4 action=19 keys=66 shown=66:2::0,0,0,-1,-1,0 content=320,48 work=1,0,9,3 stats=1,0,3,0,5,6,8,9,17,984,5,10,2,2,2,0,0,3,2,0,1,1,0,0,2,0,0,0,0,2,0,2,2
+E4 path=1 step=5 action=19 keys= shown= content=0,0 work=1,0,10,3 stats=1,0,3,0,6,6,9,10,19,1088,6,7,1,1,1,0,0,3,3,0,1,0,0,0,3,0,0,0,0,3,1,1,1
+E4Close path=1 mounts=3 batches=3 clean=1
+E4 path=2 step=0 action=0 keys=65 shown=65:1:65:0,0,0,-1,-1,0 content=320,48 work=1,0,2,1 stats=1,0,1,0,1,0,2,2,4,224,1,10,2,2,2,0,0,1,0,0,1,1,0,0,0,0,0,0,0,0,0,2,2
+E4 path=2 step=1 action=17 keys=65,66 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0 content=320,96 work=1,0,4,2 stats=1,0,2,0,2,1,4,4,8,448,2,13,3,3,3,0,0,2,1,0,1,2,0,0,1,0,0,0,0,0,0,3,3
+E4 path=2 step=2 action=7 keys=65,66,90 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/90:3:90:0,0,0,-1,-1,0 content=320,144 work=1,0,6,3 stats=1,0,3,0,3,3,6,6,12,688,3,16,4,4,4,0,0,3,1,0,1,3,0,0,1,0,0,0,0,0,0,4,4
+E4 path=2 step=3 action=8 keys=65,66 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0 content=320,96 work=1,0,7,3 stats=1,0,3,0,4,5,7,7,14,808,4,13,3,3,3,0,0,3,1,0,1,2,0,0,1,0,0,0,0,1,0,3,3
+E4 path=2 step=4 action=19 keys=66 shown=66:2::0,0,0,-1,-1,0 content=320,48 work=1,0,9,3 stats=1,0,3,0,5,6,8,9,17,984,5,10,2,2,2,0,0,3,2,0,1,1,0,0,2,0,0,0,0,2,0,2,2
+E4 path=2 step=5 action=19 keys= shown= content=0,0 work=1,0,10,3 stats=1,0,3,0,6,6,9,10,19,1088,6,7,1,1,1,0,0,3,3,0,1,0,0,0,3,0,0,0,0,3,1,1,1
+E4Close path=2 mounts=3 batches=3 clean=1
+E4 path=3 step=0 action=0 keys=65 shown=65:1:65:0,0,0,-1,-1,0 content=320,48 work=1,0,2,1 stats=1,0,1,0,1,0,2,2,4,224,1,10,2,2,2,0,0,1,0,0,1,1,0,0,0,0,0,0,0,0,0,2,2
+E4Close path=3 mounts=1 batches=0 clean=1
+E4 path=4 step=0 action=0 keys= shown= content=0,0 work=1,0,1,0 stats=1,0,0,0,1,0,1,1,2,104,1,7,1,1,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,1,1
+E4Close path=4 mounts=0 batches=0 clean=1
+KE2 path=5 step=0 action=0 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=5 step=1 action=1 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::1,0,0,-1,-1,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=5 step=2 action=2 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=5 step=3 action=3 keys=66,65,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1,0,0,0,0,0,0,0,4,4
+KE2 path=5 step=4 action=0 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:65:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,3 stats=1,3,5,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=5 step=5 action=5 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,4 stats=1,3,6,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,2,1,1,3,0,0,0,1,0,0,0,0,0,4,4
+KE2 path=5 step=6 action=21 keys=66,65,67 shown=66:2:20320:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,4 stats=1,4,7,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,3,1,1,3,0,0,0,2,0,0,0,0,0,4,4
+KE2 path=5 step=7 action=0 keys=66,65,67 shown=66:2:20320:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,4 stats=1,4,7,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,3,1,1,3,0,0,0,2,0,0,0,0,0,4,4
+KE2 path=5 step=8 action=31 keys=66,65,67 shown=66:2:26032:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,5 stats=1,5,8,0,2,3,5,6,16,1000,4,16,4,4,4,0,0,3,4,1,1,3,0,0,0,3,0,0,0,0,0,4,4
+KE2 path=5 step=9 action=0 keys=66,65,67 shown=66:2:26032:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,5 stats=1,5,8,0,2,3,5,6,16,1000,4,16,4,4,4,0,0,3,4,1,1,3,0,0,0,3,0,0,0,0,0,4,4
+KE2Close path=5 mounts=3 batches=4 clean=1
+KE2 path=6 step=0 action=0 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=6 step=1 action=1 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::1,0,0,-1,-1,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=6 step=2 action=2 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=6 step=3 action=3 keys=66,65,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1,0,0,0,0,0,0,0,4,4
+KE2 path=6 step=4 action=0 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:65:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,3 stats=1,3,5,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=6 step=5 action=5 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,4 stats=1,3,6,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,2,1,1,3,0,0,0,1,0,0,0,0,0,4,4
+KE2 path=6 step=6 action=22 keys=66,65,67 shown=66:2:20320:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,4 stats=1,4,7,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,3,1,1,3,0,0,0,1,1,0,0,0,0,4,4
+KE2 path=6 step=7 action=0 keys=66,65,67 shown=66:2:20320:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,4 stats=1,4,7,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,3,1,1,3,0,0,0,1,1,0,0,0,0,4,4
+KE2 path=6 step=8 action=32 keys=66,65,67 shown=66:2:26032:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,5 stats=1,5,8,0,2,3,5,6,16,1000,4,16,4,4,4,0,0,3,4,1,1,3,0,0,0,1,2,0,0,0,0,4,4
+KE2 path=6 step=9 action=0 keys=66,65,67 shown=66:2:26032:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,5 stats=1,5,8,0,2,3,5,6,16,1000,4,16,4,4,4,0,0,3,4,1,1,3,0,0,0,1,2,0,0,0,0,4,4
+KE2Close path=6 mounts=3 batches=4 clean=1
+KE2 path=7 step=0 action=0 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=7 step=1 action=1 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::1,0,0,-1,-1,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=7 step=2 action=2 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=7 step=3 action=3 keys=66,65,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1,0,0,0,0,0,0,0,4,4
+KE2 path=7 step=4 action=0 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:65:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,3 stats=1,3,5,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=7 step=5 action=5 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,4 stats=1,3,6,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,2,1,1,3,0,0,0,1,0,0,0,0,0,4,4
+KE2 path=7 step=6 action=23 keys=66,65,67 shown=66:2:20320:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,4 stats=1,4,7,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,3,1,1,3,0,0,1,1,0,0,0,0,0,4,4
+KE2 path=7 step=7 action=0 keys=66,65,67 shown=66:2:20320:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,4 stats=1,4,7,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,3,1,1,3,0,0,1,1,0,0,0,0,0,4,4
+KE2 path=7 step=8 action=33 keys=66,65,67 shown=66:2:26032:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,5 stats=1,5,8,0,2,3,5,6,16,1000,4,16,4,4,4,0,0,3,4,1,1,3,0,0,2,1,0,0,0,0,0,4,4
+KE2 path=7 step=9 action=0 keys=66,65,67 shown=66:2:26032:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,5 stats=1,5,8,0,2,3,5,6,16,1000,4,16,4,4,4,0,0,3,4,1,1,3,0,0,2,1,0,0,0,0,0,4,4
+KE2Close path=7 mounts=3 batches=4 clean=1
+KE2 path=8 step=0 action=0 keys=65,66,67,90 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4::0,0,0,-1,-1,0 content=320,192 work=1,0,5,4 stats=1,0,4,0,1,0,5,5,10,568,1,19,5,5,5,0,0,4,0,0,1,4,0,0,0,0,0,0,0,0,0,5,5
+KE2 path=8 step=1 action=1 keys=65,66,67,90 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4::1,0,0,-1,-1,1 content=320,192 work=0,0,5,4 stats=1,1,5,0,1,0,5,5,10,568,1,19,5,5,5,0,0,4,0,0,1,4,0,0,0,0,0,0,0,0,0,5,5
+KE2 path=8 step=2 action=2 keys=65,66,67,90 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:110,105:2,2,2,0,2,1 content=320,192 work=0,0,5,4 stats=1,2,6,0,1,0,5,5,10,568,1,19,5,5,5,0,0,4,0,0,1,4,0,0,0,0,0,0,0,0,0,5,5
+KE2 path=8 step=3 action=3 keys=66,65,67,90 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:110,105:2,2,2,0,2,1 content=320,192 work=1,0,5,4 stats=1,3,6,0,2,4,6,5,13,768,1,19,5,5,5,0,0,4,1,1,1,4,0,1,0,0,0,0,0,0,0,5,5
+KE2 path=8 step=4 action=0 keys=66,65,67,90 shown=66:2::0,0,0,-1,-1,0/65:1:65:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:110,105:2,2,2,0,2,1 content=320,192 work=1,0,7,4 stats=1,3,6,0,2,4,6,7,16,968,2,19,5,5,5,0,0,4,1,1,1,4,0,0,0,0,0,0,0,0,0,5,5
+KE2 path=8 step=5 action=5 keys=66,65,67,90 shown=66:2::0,0,0,-1,-1,0/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:110,105:2,2,2,0,2,1 content=320,192 work=1,0,7,5 stats=1,3,7,0,2,4,6,7,17,1048,3,19,5,5,5,0,0,4,2,1,1,4,0,0,0,1,0,0,0,0,0,5,5
+KE2 path=8 step=6 action=24 keys=66,65,67,90 shown=66:2::0,0,0,-1,-1,0/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:20320:3,1,1,-1,-1,1 content=320,192 work=0,0,7,5 stats=1,4,8,0,2,4,6,7,17,1048,3,19,5,5,5,0,0,4,2,1,1,4,0,0,0,1,0,0,0,0,0,5,5
+KE2 path=8 step=7 action=0 keys=66,65,67,90 shown=66:2::0,0,0,-1,-1,0/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:20320:3,1,1,-1,-1,1 content=320,192 work=0,0,7,5 stats=1,4,8,0,2,4,6,7,17,1048,3,19,5,5,5,0,0,4,2,1,1,4,0,0,0,1,0,0,0,0,0,5,5
+KE2 path=8 step=8 action=34 keys=66,65,67,90 shown=66:2::0,0,0,-1,-1,0/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:26032:3,1,1,-1,-1,1 content=320,192 work=1,0,7,6 stats=1,5,9,0,2,4,6,7,18,1128,4,19,5,5,5,0,0,4,2,1,1,4,0,0,0,1,0,0,0,0,0,5,5
+KE2 path=8 step=9 action=0 keys=66,65,67,90 shown=66:2::0,0,0,-1,-1,0/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:26032:3,1,1,-1,-1,1 content=320,192 work=0,0,7,6 stats=1,5,9,0,2,4,6,7,18,1128,4,19,5,5,5,0,0,4,2,1,1,4,0,0,0,1,0,0,0,0,0,5,5
+KE2Close path=8 mounts=4 batches=2 clean=1
+KE2 path=9 step=0 action=0 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=9 step=1 action=1 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::1,0,0,-1,-1,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=9 step=2 action=2 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=9 step=3 action=3 keys=66,65,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1,0,0,0,0,0,0,0,4,4
+KE2 path=9 step=4 action=0 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:65:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,3 stats=1,3,5,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=9 step=5 action=5 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,4 stats=1,3,6,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,2,1,1,3,0,0,0,1,0,0,0,0,0,4,4
+KE2 path=9 step=6 action=25 keys=66,65,67 shown=66:2:20320:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:19993:0,0,0,-1,-1,0 content=320,144 work=1,0,6,5 stats=1,4,8,0,2,3,5,6,16,1000,4,16,4,4,4,0,0,3,3,1,1,3,0,0,1,1,0,1,0,0,0,4,4
+KE2 path=9 step=7 action=0 keys=66,65,67 shown=66:2:20320:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:19993:0,0,0,-1,-1,0 content=320,144 work=0,0,6,5 stats=1,4,8,0,2,3,5,6,16,1000,4,16,4,4,4,0,0,3,3,1,1,3,0,0,1,1,0,1,0,0,0,4,4
+KE2 path=9 step=8 action=35 keys=66,65,67 shown=66:2:26032:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:19993:0,0,0,-1,-1,0 content=320,144 work=1,0,6,6 stats=1,5,9,0,2,3,5,6,17,1080,5,16,4,4,4,0,0,3,4,1,1,3,0,0,2,1,0,2,0,0,0,4,4
+KE2 path=9 step=9 action=0 keys=66,65,67 shown=66:2:26032:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:19993:0,0,0,-1,-1,0 content=320,144 work=0,0,6,6 stats=1,5,9,0,2,3,5,6,17,1080,5,16,4,4,4,0,0,3,4,1,1,3,0,0,2,1,0,2,0,0,0,4,4
+KE2Close path=9 mounts=3 batches=4 clean=1
+E2Duplicate refused=1
+KE2Submit late=1 writes=0 clean=1
+FR03 root=1 row=0 unit=8203
+FR03 root=1 row=1 unit=8205
+FR03 root=1 row=2 unit=10
+FR03 root=1 row=3 unit=65
+FR03 root=2 row=0 unit=8203
+FR03 root=2 row=1 unit=8205
+FR03 root=2 row=2 unit=10
+FR03 root=2 row=3 unit=65
+FR02 root=1 row=0 abort=0 tried=4094 accepted=4094
+FR02 root=1 row=0 abort=1 tried=4094 accepted=4094
+FR02 root=1 row=1 abort=0 tried=4094 accepted=4094
+FR02 root=1 row=1 abort=1 tried=4094 accepted=4094
+FR02 root=1 row=2 abort=0 tried=4094 accepted=4094
+FR02 root=1 row=2 abort=1 tried=4094 accepted=4094
+FR02 root=1 row=3 abort=0 tried=4094 accepted=4088
+FR02 root=1 row=3 abort=1 tried=4094 accepted=4088
+FR02 root=1 row=4 abort=0 tried=4094 accepted=4088
+FR02 root=1 row=4 abort=1 tried=4094 accepted=4088
+FR02 root=1 row=5 abort=0 tried=4094 accepted=4070
+FR02 root=1 row=5 abort=1 tried=4094 accepted=4070
+FR02 root=1 row=6 abort=0 tried=4094 accepted=4088
+FR02 root=1 row=6 abort=1 tried=4094 accepted=4088
+FR02 root=1 row=7 abort=0 tried=4094 accepted=4064
+FR02 root=1 row=7 abort=1 tried=4094 accepted=4064
+FR02 root=2 row=0 abort=0 tried=4094 accepted=4094
+FR02 root=2 row=0 abort=1 tried=4094 accepted=4094
+FR02 root=2 row=1 abort=0 tried=4094 accepted=4094
+FR02 root=2 row=1 abort=1 tried=4094 accepted=4094
+FR02 root=2 row=2 abort=0 tried=4094 accepted=4094
+FR02 root=2 row=2 abort=1 tried=4094 accepted=4094
+FR02 root=2 row=3 abort=0 tried=4094 accepted=4088
+FR02 root=2 row=3 abort=1 tried=4094 accepted=4088
+FR02 root=2 row=4 abort=0 tried=4094 accepted=4088
+FR02 root=2 row=4 abort=1 tried=4094 accepted=4088
+FR02 root=2 row=5 abort=0 tried=4094 accepted=4070
+FR02 root=2 row=5 abort=1 tried=4094 accepted=4070
+FR02 root=2 row=6 abort=0 tried=4094 accepted=4088
+FR02 root=2 row=6 abort=1 tried=4094 accepted=4088
+FR02 root=2 row=7 abort=0 tried=4094 accepted=4064
+FR02 root=2 row=7 abort=1 tried=4094 accepted=4064
+[fluxionlab/basis] test app/structure_wbtest.mbt:2 ("layout hide sends Remove and keeps the business root alive") ok
+[fluxionlab/basis] test app/structure_wbtest.mbt:34 ("S4 migrate without geometry, hide, reorder, reject, remove confirmed mapping") ok
+[fluxionlab/basis] test app/structure_wbtest.mbt:152 ("S5 tree, candidate, two display users and draws retire independently") ok
+[fluxionlab/basis] test app/structure_wbtest.mbt:243 ("S5 same-frame return, old pool draw after replacement and root teardown") ok
+[fluxionlab/basis] test app/structure_wbtest.mbt:295 ("K2 paragraph range before narrowing, last valid ID commits and retires") ok
+[fluxionlab/basis] test app/structure_wbtest.mbt:324 ("K2 invalid structure or final record leaves all fields and routing intact") ok
+[fluxionlab/basis] test app/structure_wbtest.mbt:367 ("a late slot cannot claim it was copied during an earlier submission") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:20 ("same journey with both mounted roots and independent digit metrics") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:108 ("reject malformed or stale events without sequence gaps or partial writes") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:130 ("reject damaged candidates before applying any record and recover from old base") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:181 ("UTF-16, cancel, mixed batch, queued teardown and repeated local drain") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:215 ("single-line overflow changes content size without rewriting the column frame") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:252 ("S1 reject, retry with or without input, compare fresh replay and local updates") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:347 ("unconfirmed initial frame, superseded tint, and shutdown after rejection") ok
+[fluxionlab/basis] test app/replay_wbtest.mbt:368 ("K2 observe event codes, view slots, accepted and rejected command codes") ok
+[fluxionlab/basis] test app/recovery_wbtest.mbt:11 ("S2 interrupted apply rolls back, queues callbacks once, isolates two live hosts") ok
+[fluxionlab/basis] test app/recovery_wbtest.mbt:113 ("S3 viewport, loss and repeated pool identity reuse preserve business scope") ok
+[fluxionlab/basis] test app/recovery_wbtest.mbt:196 ("callbacks during an interrupted first frame survive rejection") ok
+[fluxionlab/basis] test app/editor_wbtest.mbt:48 ("E1 composing B survives rejection and retry with either event order") ok
+[fluxionlab/basis] test app/editor_wbtest.mbt:195 ("editor consumes an entire Reorder batch before changing topology") ok
+[fluxionlab/basis] test app/editor_batch_wbtest.mbt:2 ("batch membership follows final keys, including corrections after rejection") ok
+[fluxionlab/basis] test app/editor_batch_wbtest.mbt:29 ("E2 and E4 keyed projection, branch, retirement and late input") ok
+[fluxionlab/basis] test app/editor_batch_wbtest.mbt:178 ("editor drops stale callbacks across rejected deletion and key reuse") ok
+[fluxionlab/basis] test app/editor_batch_wbtest.mbt:226 ("editor resolves each surviving tag once across interleaved native snapshots") ok
+[fluxionlab/basis] test app/editor_batch_wbtest.mbt:279 ("source value in flight cannot overwrite a newer submit callback") ok
+[fluxionlab/basis] test app/caption_wbtest.mbt:2 ("FR03 recover a caption with no advance, subpixel advance or normal advance") ok
+[fluxionlab/basis] test app/caption_wbtest.mbt:69 ("minimum text bounds preserve a thin valid line and reject invalid metrics") ok
+[fluxionlab/basis] test app/attachment_wbtest.mbt:40 ("FR-02 first attachment and rollback select only the active callback source") ok
+[fluxionlab/basis] test app/attachment_wbtest.mbt:160 ("FR-02 ordinary updates keep the previous source through apply and switch on success only") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:75 ("wire handoff keeps a shared paragraph alive through the last scene update") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:139 ("changing only the scene generation rebinds a cached layout frame") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:181 ("layout, scene and input reject an owner being disposed by a common parent") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:212 ("hiding and showing an owned row keeps its identity and rearms its text") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:260 ("queued list insertions attach layout, scene and input to the row owner") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:306 ("A to B to A cancels the first pending scene retirement before drain") ok
+[fluxionlab/basis] test basis_test.mbt:2 ("workspace smoke check linking @delta, @layout, and @locus") ok
+[fluxionlab/basis] test README.mbt.md:11 ("readme: workspace baseline") ok
+Total tests: 37, passed: 37, failed: 0.
+MoonBit discovery passed=37 failed=0 unknown=0
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+S1 passed=20 failed=0 unknown=0
+S2 passed=12 failed=0 unknown=0
+S3 passed=14 failed=0 unknown=0
+S4 passed=18 failed=0 unknown=0
+S5 passed=14 failed=0 unknown=0
+FR02 passed=352 failed=0 unknown=0
+FR03 passed=8 failed=0 unknown=0
+K1 E1 passed=18 failed=0 unknown=0
+K2 EditorEvent passed=2 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE
+K2 EditorCommand passed=3 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE
+KE-C2-01 passed=50 exits=5 submit=1 failed=0 unknown=0 SetAt ReplaceAll Splice branch Clear+Splice
+K1/K2 E2 passed=19 duplicate=1 failed=0 unknown=0
+K2 E4 passed=14 failed=0 unknown=0 plus E1 path 2
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+M-02 groups=2 (E2, E4); E3 pending
+K2 edit teardown passed=3 failed=0 unknown=0
+M-01 groups=3 (identity, rejection and exit, protocol and work)
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Native host gate self-tests passed.
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+JNI: 9 Java methods, 3 callbacks
+Finished. moon: ran 50 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/ke-accept3/_build/hosts/editor/tmp/build.y2p3zz/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+ABI basis_copied x1
+ABI basis_dispose x1
+ABI basis_editor_fixture x1
+ABI basis_enqueue x1
+ABI basis_flush x1
+ABI basis_metric x1
+ABI basis_mount x1
+ABI basis_reconnect x1
+ABI basis_resize x1
+ABI basis_retire x1
+ABI basis_shape x1
+ABI basis_stat x1
+ABI basis_submit x1
+ABI moonbit_init x1
+basis_shape borrows text: String
+basis_submit borrows frame: Bytes
+basis_enqueue borrows event: Bytes
+ABI exports=9 callbacks=5 failed=0 unknown=0
+E1 path=0 step=0 action=0 keys=65,66,67 shown=65,66,67 base=1 edit=0,0,0,-1,-1,0, work=1,4,3,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=0 step=1 action=1 keys=65,66,67 shown=65,66,67 base=1 edit=1,0,0,-1,-1,1, work=0,0,0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=0 step=2 action=2 keys=65,66,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=0,0,0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=0 step=3 action=3 keys=66,65,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=1,2,0,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1
+E1 path=0 step=4 action=0 keys=66,65,67 shown=66,65,67 base=2 edit=2,2,2,0,2,1,110,105 work=1,2,0,0,6,3 stats=1,3,5,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0
+E1 path=0 step=5 action=4 keys=66,65,67 shown=66,65,67 base=2 edit=3,1,1,-1,-1,1,20320 work=0,0,0,0,6,3 stats=1,4,6,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0
+E1 path=0 step=6 action=0 keys=66,65,67 shown=66,65,67 base=2 edit=3,1,1,-1,-1,1,20320 work=0,0,0,0,6,3 stats=1,4,6,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0
+E1Close path=0 events=6 invalid=6 commands=14 rejected=14 clean=1
+E1 path=1 step=0 action=0 keys=65,66,67 shown=65,66,67 base=1 edit=0,0,0,-1,-1,0, work=1,4,3,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=1 step=1 action=1 keys=65,66,67 shown=65,66,67 base=1 edit=1,0,0,-1,-1,1, work=0,0,0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=1 step=2 action=2 keys=65,66,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=0,0,0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=1 step=3 action=3 keys=66,65,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=1,2,0,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1
+E1 path=1 step=4 action=4 keys=66,65,67 shown=66,65,67 base=2 edit=3,1,1,-1,-1,1,20320 work=1,2,0,0,6,3 stats=1,4,6,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0
+E1 path=1 step=5 action=0 keys=66,65,67 shown=66,65,67 base=2 edit=3,1,1,-1,-1,1,20320 work=0,0,0,0,6,3 stats=1,4,6,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0
+E1 path=1 step=6 action=0 keys=66,65,67 shown=66,65,67 base=2 edit=3,1,1,-1,-1,1,20320 work=0,0,0,0,6,3 stats=1,4,6,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0
+E1Close path=1 events=6 invalid=6 commands=14 rejected=14 clean=1
+E1 path=2 step=0 action=0 keys=65,66,67 shown=65,66,67 base=1 edit=0,0,0,-1,-1,0, work=1,4,3,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=2 step=1 action=1 keys=65,66,67 shown=65,66,67 base=1 edit=1,0,0,-1,-1,1, work=0,0,0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=2 step=2 action=2 keys=65,66,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=0,0,0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=2 step=3 action=3 keys=66,65,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=1,2,0,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1
+E1Close path=2 events=6 invalid=6 commands=14 rejected=14 clean=1
+E2 path=0 step=0 action=0 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+E2 path=0 step=1 action=1 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::1,0,0,-1,-1,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+E2 path=0 step=2 action=2 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+E2 path=0 step=3 action=3 keys=66,65,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1,0,0,0,0,0,0,0,4,4
+E2 path=0 step=4 action=0 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:65:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,3 stats=1,3,5,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0,0,0,0,0,0,0,0,4,4
+E2 path=0 step=5 action=5 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,4 stats=1,3,6,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,2,1,1,3,0,0,0,1,0,0,0,0,0,4,4
+E2 path=0 step=6 action=6 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,4 stats=1,3,6,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,3,1,1,3,0,0,0,2,0,0,0,0,0,4,4
+E2 path=0 step=7 action=7 keys=66,65,67,90 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:90:0,0,0,-1,-1,0 content=320,192 work=1,0,8,5 stats=1,3,7,0,3,6,7,8,19,1168,4,19,5,5,5,0,0,4,3,1,1,4,0,0,0,2,0,0,0,0,0,5,5
+E2 path=0 step=8 action=8 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,9,5 stats=1,3,7,0,4,9,8,9,21,1296,5,16,4,4,4,0,0,4,3,1,1,3,0,0,0,2,0,0,0,1,0,4,4
+E2 path=0 step=9 action=9 keys=68,66,65,67 shown=68:5:68:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,192 work=1,0,14,6 stats=1,3,8,0,5,12,10,14,28,1736,6,19,5,5,5,0,0,5,4,1,1,4,0,0,1,2,0,0,0,1,0,5,5
+E2 path=0 step=10 action=10 keys=68,66,69,67 shown=68:5:68:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/69:6:69:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,192 work=1,0,15,7 stats=1,3,9,0,6,15,12,15,31,1920,7,19,5,5,5,0,0,6,5,1,1,4,0,0,1,3,0,0,0,2,0,5,5
+E2 path=0 step=11 action=11 keys=68,66,69 shown=68:5:68:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/69:6:69:0,0,0,-1,-1,0 content=320,144 work=1,0,16,7 stats=1,3,9,0,7,18,13,16,33,2048,8,16,4,4,4,0,0,6,6,1,1,3,0,0,2,3,0,0,0,3,0,4,4
+E2 path=0 step=12 action=12 keys=69,66,70 shown=69:6:69:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/70:7:70:0,0,0,-1,-1,0 content=320,144 work=1,0,18,8 stats=1,3,10,0,8,20,15,18,37,2288,9,16,4,4,4,0,0,7,7,1,1,3,0,0,2,3,1,0,0,4,0,4,4
+E2 path=0 step=13 action=13 keys=66,71,69,70 shown=66:2:110,105:2,2,2,0,2,1/71:8:71:0,0,0,-1,-1,0/69:6:20057:0,0,0,-1,-1,0/70:7:70:0,0,0,-1,-1,0 content=320,192 work=1,0,23,10 stats=1,3,12,0,9,23,17,23,45,2776,10,19,5,5,5,0,0,8,8,2,1,4,0,0,3,4,1,0,0,4,0,5,5
+E2 path=0 step=14 action=14 keys=66,71,69,70 shown=66:2:110,105:2,2,2,0,2,1/71:8:71:0,0,0,-1,-1,0/69:6:20057:0,0,0,-1,-1,0/70:7:70:0,0,0,-1,-1,0 content=320,192 work=0,0,23,10 stats=1,3,12,0,9,23,17,23,45,2776,10,19,5,5,5,0,0,8,9,2,1,4,0,0,3,6,1,0,1,4,0,5,5
+E2 path=0 step=15 action=15 keys=66,71,69,72 shown=66:2:110,105:2,2,2,0,2,1/71:8:27491:0,0,0,-1,-1,0/69:6:20057:0,0,0,-1,-1,0/72:9:72:0,0,0,-1,-1,0 content=320,192 work=1,0,24,12 stats=1,3,14,0,10,26,19,24,49,3008,11,19,5,5,5,0,0,9,10,2,1,4,0,0,3,6,2,0,1,5,0,5,5
+E2 path=0 step=16 action=16 keys= shown= content=0,0 work=1,0,25,12 stats=1,3,14,0,11,26,20,25,51,3112,12,7,1,1,1,0,0,9,11,2,1,0,0,0,3,6,2,1,1,9,1,1,1
+E2 path=0 step=17 action=17 keys=66 shown=66:10::0,0,0,-1,-1,0 content=320,48 work=1,0,27,13 stats=1,3,15,0,12,26,22,27,55,3328,13,10,2,2,2,0,0,10,12,2,1,1,0,0,4,6,2,1,1,9,0,2,2
+E2 path=0 step=18 action=18 keys=66 shown=66:10::0,0,0,-1,-1,0 content=320,48 work=0,0,27,13 stats=1,3,15,0,12,26,22,27,55,3328,13,10,2,2,2,0,0,10,12,2,1,1,0,0,4,6,2,1,1,9,0,2,2
+E2Close path=0 mounts=10 batches=12 clean=1
+E4 path=1 step=0 action=0 keys=65 shown=65:1:65:0,0,0,-1,-1,0 content=320,48 work=1,0,2,1 stats=1,0,1,0,1,0,2,2,4,224,1,10,2,2,2,0,0,1,0,0,1,1,0,0,0,0,0,0,0,0,0,2,2
+E4 path=1 step=1 action=17 keys=65,66 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0 content=320,96 work=1,0,4,2 stats=1,0,2,0,2,1,4,4,8,448,2,13,3,3,3,0,0,2,1,0,1,2,0,0,1,0,0,0,0,0,0,3,3
+E4 path=1 step=2 action=7 keys=65,66,90 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/90:3:90:0,0,0,-1,-1,0 content=320,144 work=1,0,6,3 stats=1,0,3,0,3,3,6,6,12,688,3,16,4,4,4,0,0,3,1,0,1,3,0,0,1,0,0,0,0,0,0,4,4
+E4 path=1 step=3 action=8 keys=65,66 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0 content=320,96 work=1,0,7,3 stats=1,0,3,0,4,5,7,7,14,808,4,13,3,3,3,0,0,3,1,0,1,2,0,0,1,0,0,0,0,1,0,3,3
+E4 path=1 step=4 action=19 keys=66 shown=66:2::0,0,0,-1,-1,0 content=320,48 work=1,0,9,3 stats=1,0,3,0,5,6,8,9,17,984,5,10,2,2,2,0,0,3,2,0,1,1,0,0,2,0,0,0,0,2,0,2,2
+E4 path=1 step=5 action=19 keys= shown= content=0,0 work=1,0,10,3 stats=1,0,3,0,6,6,9,10,19,1088,6,7,1,1,1,0,0,3,3,0,1,0,0,0,3,0,0,0,0,3,1,1,1
+E4Close path=1 mounts=3 batches=3 clean=1
+E4 path=2 step=0 action=0 keys=65 shown=65:1:65:0,0,0,-1,-1,0 content=320,48 work=1,0,2,1 stats=1,0,1,0,1,0,2,2,4,224,1,10,2,2,2,0,0,1,0,0,1,1,0,0,0,0,0,0,0,0,0,2,2
+E4 path=2 step=1 action=17 keys=65,66 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0 content=320,96 work=1,0,4,2 stats=1,0,2,0,2,1,4,4,8,448,2,13,3,3,3,0,0,2,1,0,1,2,0,0,1,0,0,0,0,0,0,3,3
+E4 path=2 step=2 action=7 keys=65,66,90 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/90:3:90:0,0,0,-1,-1,0 content=320,144 work=1,0,6,3 stats=1,0,3,0,3,3,6,6,12,688,3,16,4,4,4,0,0,3,1,0,1,3,0,0,1,0,0,0,0,0,0,4,4
+E4 path=2 step=3 action=8 keys=65,66 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0 content=320,96 work=1,0,7,3 stats=1,0,3,0,4,5,7,7,14,808,4,13,3,3,3,0,0,3,1,0,1,2,0,0,1,0,0,0,0,1,0,3,3
+E4 path=2 step=4 action=19 keys=66 shown=66:2::0,0,0,-1,-1,0 content=320,48 work=1,0,9,3 stats=1,0,3,0,5,6,8,9,17,984,5,10,2,2,2,0,0,3,2,0,1,1,0,0,2,0,0,0,0,2,0,2,2
+E4 path=2 step=5 action=19 keys= shown= content=0,0 work=1,0,10,3 stats=1,0,3,0,6,6,9,10,19,1088,6,7,1,1,1,0,0,3,3,0,1,0,0,0,3,0,0,0,0,3,1,1,1
+E4Close path=2 mounts=3 batches=3 clean=1
+E4 path=3 step=0 action=0 keys=65 shown=65:1:65:0,0,0,-1,-1,0 content=320,48 work=1,0,2,1 stats=1,0,1,0,1,0,2,2,4,224,1,10,2,2,2,0,0,1,0,0,1,1,0,0,0,0,0,0,0,0,0,2,2
+E4Close path=3 mounts=1 batches=0 clean=1
+E4 path=4 step=0 action=0 keys= shown= content=0,0 work=1,0,1,0 stats=1,0,0,0,1,0,1,1,2,104,1,7,1,1,1,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,1,1
+E4Close path=4 mounts=0 batches=0 clean=1
+KE2 path=5 step=0 action=0 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=5 step=1 action=1 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::1,0,0,-1,-1,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=5 step=2 action=2 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=5 step=3 action=3 keys=66,65,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1,0,0,0,0,0,0,0,4,4
+KE2 path=5 step=4 action=0 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:65:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,3 stats=1,3,5,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=5 step=5 action=5 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,4 stats=1,3,6,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,2,1,1,3,0,0,0,1,0,0,0,0,0,4,4
+KE2 path=5 step=6 action=21 keys=66,65,67 shown=66:2:20320:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,4 stats=1,4,7,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,3,1,1,3,0,0,0,2,0,0,0,0,0,4,4
+KE2 path=5 step=7 action=0 keys=66,65,67 shown=66:2:20320:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,4 stats=1,4,7,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,3,1,1,3,0,0,0,2,0,0,0,0,0,4,4
+KE2 path=5 step=8 action=31 keys=66,65,67 shown=66:2:26032:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,5 stats=1,5,8,0,2,3,5,6,16,1000,4,16,4,4,4,0,0,3,4,1,1,3,0,0,0,3,0,0,0,0,0,4,4
+KE2 path=5 step=9 action=0 keys=66,65,67 shown=66:2:26032:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,5 stats=1,5,8,0,2,3,5,6,16,1000,4,16,4,4,4,0,0,3,4,1,1,3,0,0,0,3,0,0,0,0,0,4,4
+KE2Close path=5 mounts=3 batches=4 clean=1
+KE2 path=6 step=0 action=0 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=6 step=1 action=1 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::1,0,0,-1,-1,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=6 step=2 action=2 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=6 step=3 action=3 keys=66,65,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1,0,0,0,0,0,0,0,4,4
+KE2 path=6 step=4 action=0 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:65:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,3 stats=1,3,5,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=6 step=5 action=5 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,4 stats=1,3,6,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,2,1,1,3,0,0,0,1,0,0,0,0,0,4,4
+KE2 path=6 step=6 action=22 keys=66,65,67 shown=66:2:20320:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,4 stats=1,4,7,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,3,1,1,3,0,0,0,1,1,0,0,0,0,4,4
+KE2 path=6 step=7 action=0 keys=66,65,67 shown=66:2:20320:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,4 stats=1,4,7,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,3,1,1,3,0,0,0,1,1,0,0,0,0,4,4
+KE2 path=6 step=8 action=32 keys=66,65,67 shown=66:2:26032:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,5 stats=1,5,8,0,2,3,5,6,16,1000,4,16,4,4,4,0,0,3,4,1,1,3,0,0,0,1,2,0,0,0,0,4,4
+KE2 path=6 step=9 action=0 keys=66,65,67 shown=66:2:26032:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,5 stats=1,5,8,0,2,3,5,6,16,1000,4,16,4,4,4,0,0,3,4,1,1,3,0,0,0,1,2,0,0,0,0,4,4
+KE2Close path=6 mounts=3 batches=4 clean=1
+KE2 path=7 step=0 action=0 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=7 step=1 action=1 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::1,0,0,-1,-1,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=7 step=2 action=2 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=7 step=3 action=3 keys=66,65,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1,0,0,0,0,0,0,0,4,4
+KE2 path=7 step=4 action=0 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:65:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,3 stats=1,3,5,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=7 step=5 action=5 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,4 stats=1,3,6,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,2,1,1,3,0,0,0,1,0,0,0,0,0,4,4
+KE2 path=7 step=6 action=23 keys=66,65,67 shown=66:2:20320:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,4 stats=1,4,7,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,3,1,1,3,0,0,1,1,0,0,0,0,0,4,4
+KE2 path=7 step=7 action=0 keys=66,65,67 shown=66:2:20320:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,4 stats=1,4,7,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,3,1,1,3,0,0,1,1,0,0,0,0,0,4,4
+KE2 path=7 step=8 action=33 keys=66,65,67 shown=66:2:26032:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,5 stats=1,5,8,0,2,3,5,6,16,1000,4,16,4,4,4,0,0,3,4,1,1,3,0,0,2,1,0,0,0,0,0,4,4
+KE2 path=7 step=9 action=0 keys=66,65,67 shown=66:2:26032:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,6,5 stats=1,5,8,0,2,3,5,6,16,1000,4,16,4,4,4,0,0,3,4,1,1,3,0,0,2,1,0,0,0,0,0,4,4
+KE2Close path=7 mounts=3 batches=4 clean=1
+KE2 path=8 step=0 action=0 keys=65,66,67,90 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4::0,0,0,-1,-1,0 content=320,192 work=1,0,5,4 stats=1,0,4,0,1,0,5,5,10,568,1,19,5,5,5,0,0,4,0,0,1,4,0,0,0,0,0,0,0,0,0,5,5
+KE2 path=8 step=1 action=1 keys=65,66,67,90 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4::1,0,0,-1,-1,1 content=320,192 work=0,0,5,4 stats=1,1,5,0,1,0,5,5,10,568,1,19,5,5,5,0,0,4,0,0,1,4,0,0,0,0,0,0,0,0,0,5,5
+KE2 path=8 step=2 action=2 keys=65,66,67,90 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:110,105:2,2,2,0,2,1 content=320,192 work=0,0,5,4 stats=1,2,6,0,1,0,5,5,10,568,1,19,5,5,5,0,0,4,0,0,1,4,0,0,0,0,0,0,0,0,0,5,5
+KE2 path=8 step=3 action=3 keys=66,65,67,90 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:110,105:2,2,2,0,2,1 content=320,192 work=1,0,5,4 stats=1,3,6,0,2,4,6,5,13,768,1,19,5,5,5,0,0,4,1,1,1,4,0,1,0,0,0,0,0,0,0,5,5
+KE2 path=8 step=4 action=0 keys=66,65,67,90 shown=66:2::0,0,0,-1,-1,0/65:1:65:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:110,105:2,2,2,0,2,1 content=320,192 work=1,0,7,4 stats=1,3,6,0,2,4,6,7,16,968,2,19,5,5,5,0,0,4,1,1,1,4,0,0,0,0,0,0,0,0,0,5,5
+KE2 path=8 step=5 action=5 keys=66,65,67,90 shown=66:2::0,0,0,-1,-1,0/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:110,105:2,2,2,0,2,1 content=320,192 work=1,0,7,5 stats=1,3,7,0,2,4,6,7,17,1048,3,19,5,5,5,0,0,4,2,1,1,4,0,0,0,1,0,0,0,0,0,5,5
+KE2 path=8 step=6 action=24 keys=66,65,67,90 shown=66:2::0,0,0,-1,-1,0/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:20320:3,1,1,-1,-1,1 content=320,192 work=0,0,7,5 stats=1,4,8,0,2,4,6,7,17,1048,3,19,5,5,5,0,0,4,2,1,1,4,0,0,0,1,0,0,0,0,0,5,5
+KE2 path=8 step=7 action=0 keys=66,65,67,90 shown=66:2::0,0,0,-1,-1,0/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:20320:3,1,1,-1,-1,1 content=320,192 work=0,0,7,5 stats=1,4,8,0,2,4,6,7,17,1048,3,19,5,5,5,0,0,4,2,1,1,4,0,0,0,1,0,0,0,0,0,5,5
+KE2 path=8 step=8 action=34 keys=66,65,67,90 shown=66:2::0,0,0,-1,-1,0/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:26032:3,1,1,-1,-1,1 content=320,192 work=1,0,7,6 stats=1,5,9,0,2,4,6,7,18,1128,4,19,5,5,5,0,0,4,2,1,1,4,0,0,0,1,0,0,0,0,0,5,5
+KE2 path=8 step=9 action=0 keys=66,65,67,90 shown=66:2::0,0,0,-1,-1,0/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:26032:3,1,1,-1,-1,1 content=320,192 work=0,0,7,6 stats=1,5,9,0,2,4,6,7,18,1128,4,19,5,5,5,0,0,4,2,1,1,4,0,0,0,1,0,0,0,0,0,5,5
+KE2Close path=8 mounts=4 batches=2 clean=1
+KE2 path=9 step=0 action=0 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=9 step=1 action=1 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2::1,0,0,-1,-1,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=9 step=2 action=2 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=9 step=3 action=3 keys=66,65,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:2,2,2,0,2,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1,0,0,0,0,0,0,0,4,4
+KE2 path=9 step=4 action=0 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:65:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,3 stats=1,3,5,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0,0,0,0,0,0,0,0,4,4
+KE2 path=9 step=5 action=5 keys=66,65,67 shown=66:2:110,105:2,2,2,0,2,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,4 stats=1,3,6,0,2,3,5,6,15,920,3,16,4,4,4,0,0,3,2,1,1,3,0,0,0,1,0,0,0,0,0,4,4
+KE2 path=9 step=6 action=25 keys=66,65,67 shown=66:2:20320:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:19993:0,0,0,-1,-1,0 content=320,144 work=1,0,6,5 stats=1,4,8,0,2,3,5,6,16,1000,4,16,4,4,4,0,0,3,3,1,1,3,0,0,1,1,0,1,0,0,0,4,4
+KE2 path=9 step=7 action=0 keys=66,65,67 shown=66:2:20320:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:19993:0,0,0,-1,-1,0 content=320,144 work=0,0,6,5 stats=1,4,8,0,2,3,5,6,16,1000,4,16,4,4,4,0,0,3,3,1,1,3,0,0,1,1,0,1,0,0,0,4,4
+KE2 path=9 step=8 action=35 keys=66,65,67 shown=66:2:26032:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:19993:0,0,0,-1,-1,0 content=320,144 work=1,0,6,6 stats=1,5,9,0,2,3,5,6,17,1080,5,16,4,4,4,0,0,3,4,1,1,3,0,0,2,1,0,2,0,0,0,4,4
+KE2 path=9 step=9 action=0 keys=66,65,67 shown=66:2:26032:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:19993:0,0,0,-1,-1,0 content=320,144 work=0,0,6,6 stats=1,5,9,0,2,3,5,6,17,1080,5,16,4,4,4,0,0,3,4,1,1,3,0,0,2,1,0,2,0,0,0,4,4
+KE2Close path=9 mounts=3 batches=4 clean=1
+E2Duplicate refused=1
+KE2Submit late=1 writes=0 clean=1
+K1 E1 passed=18 failed=0 unknown=0
+K2 EditorEvent passed=2 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE
+K2 EditorCommand passed=3 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE
+KE-C2-01 passed=50 exits=5 submit=1 failed=0 unknown=0 SetAt ReplaceAll Splice branch Clear+Splice
+K1/K2 E2 passed=19 duplicate=1 failed=0 unknown=0
+K2 E4 passed=14 failed=0 unknown=0 plus E1 path 2
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+M-02 groups=2 (E2, E4); E3 pending
+K2 edit teardown passed=3 failed=0 unknown=0
+M-01 groups=3 (identity, rejection and exit, protocol and work)
+Finished. moon: ran 50 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/ke-accept3/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+ABI basis_copied x1
+ABI basis_dispose x1
+ABI basis_enqueue x1
+ABI basis_flush x1
+ABI basis_metric x1
+ABI basis_mount x1
+ABI basis_reconnect x1
+ABI basis_resize x1
+ABI basis_retire x1
+ABI basis_shape x1
+ABI basis_stat x1
+ABI basis_submit x1
+ABI moonbit_init x1
+basis_shape borrows text: String
+basis_submit borrows frame: Bytes
+basis_enqueue borrows event: Bytes
+ABI exports=8 callbacks=5 failed=0 unknown=0
+FR03 root=1 row=0 unit=8203
+FR03 root=1 row=1 unit=8205
+FR03 root=1 row=2 unit=10
+FR03 root=1 row=3 unit=65
+FR02 root=1 row=0 abort=0 tried=4094 accepted=4094
+FR02 root=1 row=0 abort=1 tried=4094 accepted=4094
+FR02 root=1 row=1 abort=0 tried=4094 accepted=4094
+FR02 root=1 row=1 abort=1 tried=4094 accepted=4094
+FR02 root=1 row=2 abort=0 tried=4094 accepted=4094
+FR02 root=1 row=2 abort=1 tried=4094 accepted=4094
+FR02 root=1 row=3 abort=0 tried=4094 accepted=4088
+FR02 root=1 row=3 abort=1 tried=4094 accepted=4088
+FR02 root=1 row=4 abort=0 tried=4094 accepted=4088
+FR02 root=1 row=4 abort=1 tried=4094 accepted=4088
+FR02 root=1 row=5 abort=0 tried=4094 accepted=4070
+FR02 root=1 row=5 abort=1 tried=4094 accepted=4070
+FR02 root=1 row=6 abort=0 tried=4094 accepted=4088
+FR02 root=1 row=6 abort=1 tried=4094 accepted=4088
+FR02 root=1 row=7 abort=0 tried=4094 accepted=4064
+FR02 root=1 row=7 abort=1 tried=4094 accepted=4064
+S4 root=1 row=0 tag=7 order=23 shown=1 title=0 draws=0 measured=1 retired=0 freed=0 stats=1,1,1,1,2,0,4,3,4,256,2,7,2,3,3,0,0
+S4 root=1 row=1 tag=7 order=23 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,2,2,1,3,1,7,4,5,336,3,7,2,3,3,0,0
+S4 root=1 row=2 tag=7 order=2 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,3,2,1,4,3,8,5,7,464,4,7,2,3,3,0,0
+S4 root=1 row=3 tag=7 order=23 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,4,2,1,5,5,10,6,9,592,5,7,2,3,3,0,0
+S4 root=1 row=4 tag=7 order=32 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,5,2,1,6,8,11,8,12,768,6,7,2,3,3,0,0
+S4 root=1 row=5 tag=7 order=32 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,6,2,1,7,8,11,8,13,848,6,7,2,3,3,0,0
+S4 root=1 row=6 tag=0 order=2 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,7,2,1,8,10,12,9,15,976,7,6,2,3,2,0,0
+S4 root=1 row=7 tag=0 order=2 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,8,2,2,8,10,12,9,16,1056,8,6,2,3,2,0,0
+S4 root=1 row=8 tag=0 order=2 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,8,2,2,8,10,12,9,16,1056,8,6,2,3,2,0,0
+S5 root=1 row=0 tag=3 order=23 shown=1 title=1 draws=2 measured=1 retired=0 freed=0 stats=1,1,1,1,2,0,4,3,4,256,2,7,2,3,3,0,0
+S5 root=1 row=1 tag=3 order=23 shown=1 title=1 draws=2 measured=2 retired=1 freed=0 stats=1,2,2,1,3,1,7,3,5,336,2,7,2,2,3,0,0
+S5 root=1 row=2 tag=3 order=23 shown=1 title=1 draws=2 measured=3 retired=2 freed=1 stats=1,3,3,1,4,2,10,3,5,336,2,7,2,2,3,0,0
+S5 root=1 row=3 tag=3 order=23 shown=4 title=4 draws=2 measured=4 retired=3 freed=1 stats=1,4,4,1,5,3,13,4,6,416,3,7,2,3,3,0,0
+S5 root=1 row=4 tag=3 order=23 shown=1 title=1 draws=2 measured=5 retired=4 freed=2 stats=1,5,5,1,6,4,16,5,7,496,4,7,2,2,3,0,0
+S5 root=1 row=5 tag=0 order=2 shown=1 title=0 draws=2 measured=5 retired=4 freed=2 stats=1,6,5,1,7,6,17,6,9,624,5,6,2,2,2,0,0
+S5 root=1 row=6 tag=0 order=0 shown=0 title=0 draws=2 measured=5 retired=5 freed=2 stats=1,7,5,1,8,6,18,6,10,704,6,4,1,1,1,0,0
+S2 root=1 row=0 value=0 tint=0 base=1 measured=2 retired=1 freed=0 stats=1,4,2,2,2,1,7,3,5,304,1,7,2,3,3,0,2
+S2 root=1 row=1 value=1 tint=0 base=2 measured=2 retired=1 freed=1 stats=1,1,2,1,2,1,7,4,4,256,2,7,2,3,3,0,0
+S2 root=1 row=2 value=0 tint=0 base=1 measured=3 retired=2 freed=1 stats=1,4,3,2,3,2,10,3,7,432,1,7,2,3,3,0,0
+S2 root=1 row=3 value=2 tint=1 base=2 measured=3 retired=2 freed=2 stats=1,4,3,2,3,2,10,3,9,560,2,7,2,3,3,0,0
+S2 root=1 row=4 value=2 tint=1 base=2 measured=3 retired=2 freed=2 stats=1,4,3,2,3,2,10,3,9,560,2,7,2,3,3,0,0
+S2 root=1 row=5 value=2 tint=0 base=3 measured=3 retired=2 freed=2 stats=1,2,3,1,3,2,10,5,5,336,3,7,2,3,3,0,0
+S3 root=1 row=0 value=1 tint=1 base=2 measured=2 retired=1 freed=1 stats=1,2,2,2,2,1,7,4,5,304,2,7,2,3,3,0,0
+S3 root=1 row=1 value=1 tint=1 base=3 measured=3 retired=1 freed=1 stats=1,2,2,2,3,1,11,7,8,480,3,7,2,3,3,0,0
+S3 root=1 row=2 value=1 tint=1 base=4 measured=3 retired=1 freed=1 stats=1,2,2,2,4,2,14,10,11,656,4,7,2,3,3,0,0
+S3 root=1 row=3 value=1 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,3,2,5,2,18,13,15,880,1,7,2,3,3,0,0
+S3 root=1 row=4 value=1 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,4,2,6,2,22,16,19,1104,1,7,2,3,3,0,0
+S3 root=1 row=5 value=1 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,4,2,6,2,22,16,19,1104,1,7,2,3,3,0,0
+S3 root=1 row=6 value=2 tint=1 base=2 measured=2 retired=1 freed=1 stats=1,3,5,2,7,3,25,17,20,1184,2,7,2,3,3,0,0
+root=1 step=0 value=0 measured=1 retired=0 stats: 1 0 1 1 1 0 4 3 3 176 1 7 2 3 3 0 0
+root=1 step=1 value=0 measured=1 retired=0 stats: 1 0 1 1 1 0 4 3 3 176 1 7 2 3 3 0 0
+root=1 step=2 value=1 measured=2 retired=1 stats: 1 1 2 1 2 1 7 4 4 256 2 7 2 3 3 0 0
+root=1 step=3 value=1 measured=2 retired=1 stats: 1 1 2 1 2 1 7 4 4 256 2 7 2 3 3 0 0
+root=1 step=4 value=1 measured=2 retired=1 stats: 1 2 2 2 2 1 7 4 5 336 3 7 2 3 3 0 0
+root=1 step=5 value=3 measured=3 retired=2 stats: 1 4 3 2 3 2 10 5 6 416 4 7 2 3 3 0 0
+S1 root=1 retry=1 row=0 value=0 tint=0 base=1 candidate=0 freed=0 stats: 1 2 2 2 2 1 7 3 5 304 1 7 2 3 3 0 0
+S1 root=1 retry=1 row=1 value=2 tint=1 base=2 candidate=0 freed=2 stats: 1 3 3 2 3 2 10 3 7 432 2 7 2 3 3 0 0
+S1 root=1 retry=1 row=2 value=2 tint=1 base=2 candidate=0 freed=2 stats: 1 3 3 2 3 2 10 3 7 432 2 7 2 3 3 0 0
+S1 root=1 retry=1 row=3 value=2 tint=0 base=3 candidate=0 freed=2 stats: 1 4 3 3 3 2 10 3 8 512 3 7 2 3 3 0 0
+S1 root=1 retry=1 row=4 value=3 tint=0 base=4 candidate=0 freed=3 stats: 1 5 4 3 4 3 13 3 9 592 4 7 2 3 3 0 0
+S1 root=1 retry=0 row=0 value=0 tint=0 base=1 candidate=0 freed=0 stats: 1 2 2 2 2 1 7 3 5 304 1 7 2 3 3 0 0
+S1 root=1 retry=0 row=1 value=1 tint=1 base=2 candidate=0 freed=1 stats: 1 2 2 2 2 1 7 4 7 432 2 7 2 3 3 0 0
+S1 root=1 retry=0 row=2 value=1 tint=1 base=2 candidate=0 freed=1 stats: 1 2 2 2 2 1 7 4 7 432 2 7 2 3 3 0 0
+S1 root=1 retry=0 row=3 value=1 tint=0 base=3 candidate=0 freed=1 stats: 1 3 2 3 2 1 7 4 8 512 3 7 2 3 3 0 0
+S1 root=1 retry=0 row=4 value=2 tint=0 base=4 candidate=0 freed=2 stats: 1 4 3 3 3 2 10 5 9 592 4 7 2 3 3 0 0
+K2 events=4094 commands=14 controls=14 rejected=14
+C11 root=1 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+S1 passed=10 failed=0 unknown=0
+S2 passed=6 failed=0 unknown=0
+S3 passed=7 failed=0 unknown=0
+S4 passed=9 failed=0 unknown=0
+S5 passed=7 failed=0 unknown=0
+FR02 passed=176 failed=0 unknown=0
+FR03 passed=4 failed=0 unknown=0
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Building arm64-apple-ios16.0 with /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS27.2.sdk
+2026-12-12 19:28:45.857 xcodebuild[58672:69925042] [MT] IDESchemeActionsInvocationRecord: Device <DVTiPhonePlaceholder: 0x753fc42440 (Any iOS Device | undefined_arch)> is missing operatingSystemVersion, operatingSystemVersionWithBuildNumber.
+/Users/draco/Work/fluxionlab/basis/main/_build/ke-accept3/_build/hosts/DerivedData/Build/Products/Release-iphoneos/Basis.app/Basis: Mach-O 64-bit executable arm64
+/Users/draco/Work/fluxionlab/basis/main/_build/ke-accept3/_build/hosts/DerivedData/Build/Products/Release-iphoneos/Basis.app/Basis:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOS
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+Building arm64-apple-ios16.0-simulator with /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk
+Writing result bundle at path:
+	/Users/draco/Work/fluxionlab/basis/main/_build/ke-accept3/_build/hosts/run.WsDtQh/tests.xcresult
+
+2026-12-12 19:29:00.120 xcodebuild[58762:69925478] [MT] IDETestOperationsObserverDebug: 6.572 elapsed -- Testing started completed.
+2026-12-12 19:29:00.120 xcodebuild[58762:69925478] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-12 19:29:00.120 xcodebuild[58762:69925478] [MT] IDETestOperationsObserverDebug: 6.572 sec, +6.572 sec -- end
+Testing started
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+FR03 root=1 row=0 unit=8203
+FR03 root=1 row=1 unit=8205
+FR03 root=1 row=2 unit=10
+FR03 root=1 row=3 unit=65
+Basis trace root=1 path=2 row=0 measures=2 retired=1 freed=0 layouts=1 draws=1 stats=1,4,2,2,2,1,7,3,5,304,1,7,2,3,3,0,2
+Basis trace root=1 path=2 row=1 measures=2 retired=1 freed=1 layouts=1 draws=1 stats=1,1,2,1,2,1,7,4,4,256,2,7,2,3,3,0,0
+Basis trace root=1 path=2 row=2 measures=3 retired=2 freed=1 layouts=1 draws=1 stats=1,4,3,2,3,2,10,3,7,432,1,7,2,3,3,0,0
+Basis trace root=1 path=2 row=3 measures=3 retired=2 freed=2 layouts=2 draws=2 stats=1,4,3,2,3,2,10,4,9,560,2,7,2,3,3,0,0
+Basis trace root=1 path=2 row=4 measures=3 retired=2 freed=2 layouts=2 draws=2 stats=1,4,3,2,3,2,10,4,9,560,2,7,2,3,3,0,0
+Basis trace root=1 path=2 row=5 measures=3 retired=2 freed=2 layouts=2 draws=2 stats=1,2,3,1,3,2,10,5,5,336,3,7,2,3,3,0,0
+Basis trace root=1 step=0 text=0 measures=1 layouts=1 draws=1 stats=1,0,1,1,1,0,4,3,3,176,1,7,2,3,3,0,0
+Basis trace root=1 step=1 text=0 measures=1 layouts=1 draws=1 stats=1,0,1,1,1,0,4,3,3,176,1,7,2,3,3,0,0
+Basis trace root=1 step=2 text=1 measures=2 layouts=2 draws=2 stats=1,1,2,1,2,1,7,4,4,256,2,7,2,3,3,0,0
+Basis trace root=1 step=3 text=1 measures=2 layouts=2 draws=2 stats=1,1,2,1,2,1,7,4,4,256,2,7,2,3,3,0,0
+Basis trace root=1 step=4 text=1 measures=2 layouts=2 draws=3 stats=1,2,2,2,2,1,7,4,5,336,3,7,2,3,3,0,0
+Basis trace root=1 step=5 text=3 measures=3 layouts=3 draws=4 stats=1,4,3,2,3,2,10,5,6,416,4,7,2,3,3,0,0
+Basis trace root=1 path=5 row=0 measures=1 retired=0 freed=0 layouts=1 draws=1 stats=1,1,1,1,2,0,4,3,4,256,2,7,2,3,3,0,0
+Basis trace root=1 path=5 row=1 measures=2 retired=1 freed=0 layouts=1 draws=1 stats=1,2,2,1,3,1,7,3,5,336,2,7,2,2,3,0,0
+Basis trace root=1 path=5 row=2 measures=3 retired=2 freed=1 layouts=1 draws=1 stats=1,3,3,1,4,2,10,3,5,336,2,7,2,2,3,0,0
+Basis trace root=1 path=5 row=3 measures=4 retired=3 freed=1 layouts=2 draws=2 stats=1,4,4,1,5,3,13,4,6,416,3,7,2,3,3,0,0
+Basis trace root=1 path=5 row=4 measures=5 retired=4 freed=2 layouts=3 draws=3 stats=1,5,5,1,6,4,16,5,7,496,4,7,2,2,3,0,0
+Basis trace root=1 path=5 row=5 measures=5 retired=4 freed=2 layouts=3 draws=4 stats=1,6,5,1,7,6,17,6,9,624,5,6,2,2,2,0,0
+Basis trace root=1 path=5 row=6 measures=5 retired=5 freed=2 layouts=0 draws=0 stats=1,7,5,1,8,6,18,6,10,704,6,4,1,1,1,0,0
+Basis trace root=1 path=10 row=0 measures=2 retired=1 freed=0 layouts=1 draws=1 stats=1,2,2,2,2,1,7,3,5,304,1,7,2,3,3,0,0
+Basis trace root=1 path=10 row=1 measures=2 retired=1 freed=1 layouts=2 draws=2 stats=1,2,2,2,2,1,7,4,7,432,2,7,2,3,3,0,0
+Basis trace root=1 path=10 row=2 measures=2 retired=1 freed=1 layouts=2 draws=2 stats=1,2,2,2,2,1,7,4,7,432,2,7,2,3,3,0,0
+Basis trace root=1 path=10 row=3 measures=2 retired=1 freed=1 layouts=2 draws=3 stats=1,3,2,3,2,1,7,4,8,512,3,7,2,3,3,0,0
+Basis trace root=1 path=10 row=4 measures=3 retired=2 freed=2 layouts=3 draws=4 stats=1,4,3,3,3,2,10,5,9,592,4,7,2,3,3,0,0
+Basis trace root=1 path=11 row=0 measures=2 retired=1 freed=0 layouts=1 draws=1 stats=1,2,2,2,2,1,7,3,5,304,1,7,2,3,3,0,0
+Basis trace root=1 path=11 row=1 measures=3 retired=2 freed=2 layouts=2 draws=2 stats=1,3,3,2,3,2,10,4,7,432,2,7,2,3,3,0,0
+Basis trace root=1 path=11 row=2 measures=3 retired=2 freed=2 layouts=2 draws=2 stats=1,3,3,2,3,2,10,4,7,432,2,7,2,3,3,0,0
+Basis trace root=1 path=11 row=3 measures=3 retired=2 freed=2 layouts=2 draws=3 stats=1,4,3,3,3,2,10,4,8,512,3,7,2,3,3,0,0
+Basis trace root=1 path=11 row=4 measures=4 retired=3 freed=3 layouts=3 draws=4 stats=1,5,4,3,4,3,13,5,9,592,4,7,2,3,3,0,0
+Basis trace root=1 path=3 row=0 measures=2 retired=1 freed=1 layouts=1 draws=1 stats=1,2,2,2,2,1,7,4,5,304,2,7,2,3,3,0,0
+Basis trace root=1 path=3 row=1 measures=3 retired=1 freed=1 layouts=1 draws=2 stats=1,2,2,2,3,1,11,7,8,480,3,7,2,3,3,0,0
+Basis trace root=1 path=3 row=2 measures=3 retired=1 freed=1 layouts=1 draws=3 stats=1,2,2,2,4,2,14,10,11,656,4,7,2,3,3,0,0
+Basis trace root=1 path=3 row=3 measures=1 retired=0 freed=0 layouts=1 draws=1 stats=1,2,3,2,5,2,18,13,15,880,1,7,2,3,3,0,0
+Basis trace root=1 path=3 row=4 measures=1 retired=0 freed=0 layouts=1 draws=1 stats=1,2,4,2,6,2,22,16,19,1104,1,7,2,3,3,0,0
+Basis trace root=1 path=3 row=5 measures=1 retired=0 freed=0 layouts=1 draws=1 stats=1,2,4,2,6,2,22,16,19,1104,1,7,2,3,3,0,0
+Basis trace root=1 path=3 row=6 measures=2 retired=1 freed=1 layouts=2 draws=2 stats=1,3,5,2,7,3,25,17,20,1184,2,7,2,3,3,0,0
+Basis trace root=1 path=4 row=0 measures=1 retired=0 freed=0 layouts=1 draws=1 stats=1,1,1,1,2,0,4,3,4,256,2,7,2,3,3,0,0
+Basis trace root=1 path=4 row=1 measures=2 retired=1 freed=1 layouts=2 draws=2 stats=1,2,2,1,3,1,7,4,5,336,3,7,2,3,3,0,0
+Basis trace root=1 path=4 row=2 measures=2 retired=1 freed=1 layouts=2 draws=3 stats=1,3,2,1,4,3,8,5,7,464,4,7,2,3,3,0,0
+Basis trace root=1 path=4 row=3 measures=2 retired=1 freed=1 layouts=2 draws=4 stats=1,4,2,1,5,5,10,6,9,592,5,7,2,3,3,0,0
+Basis trace root=1 path=4 row=4 measures=2 retired=1 freed=1 layouts=2 draws=5 stats=1,5,2,1,6,8,11,8,12,768,6,7,2,3,3,0,0
+Basis trace root=1 path=4 row=5 measures=2 retired=1 freed=1 layouts=2 draws=5 stats=1,6,2,1,7,8,11,8,13,848,6,7,2,3,3,0,0
+Basis trace root=1 path=4 row=6 measures=2 retired=1 freed=1 layouts=2 draws=6 stats=1,7,2,1,8,10,12,9,15,976,7,6,2,3,2,0,0
+Basis trace root=1 path=4 row=7 measures=2 retired=1 freed=1 layouts=2 draws=7 stats=1,8,2,2,8,10,12,9,16,1056,8,6,2,3,2,0,0
+Basis trace root=1 path=4 row=8 measures=2 retired=1 freed=1 layouts=2 draws=7 stats=1,8,2,2,8,10,12,9,16,1056,8,6,2,3,2,0,0
+/Users/draco/Work/fluxionlab/basis/main/_build/ke-accept3/_build/hosts/DerivedData/Build/Products/Release-iphonesimulator/Basis.app/Basis: Mach-O 64-bit executable arm64
+/Users/draco/Work/fluxionlab/basis/main/_build/ke-accept3/_build/hosts/DerivedData/Build/Products/Release-iphonesimulator/Basis.app/Basis:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOSSIMULATOR
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+Platform recovery root=1 passed=39 failed=0 unknown=0
+Platform FR03 root=1 passed=4 failed=0 unknown=0
+Finished. moon: ran 50 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/ke-accept3/_build/hosts/pairs/tmp/build.3r8zZ1/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+ABI basis_copied x1
+ABI basis_dispose x1
+ABI basis_enqueue x1
+ABI basis_flush x1
+ABI basis_metric x1
+ABI basis_mount x1
+ABI basis_reconnect x1
+ABI basis_resize x1
+ABI basis_retire x1
+ABI basis_shape x1
+ABI basis_stat x1
+ABI basis_submit x1
+ABI moonbit_init x1
+basis_shape borrows text: String
+basis_submit borrows frame: Bytes
+basis_enqueue borrows event: Bytes
+ABI exports=8 callbacks=5 failed=0 unknown=0
+FR03 root=2 row=0 unit=8203
+FR03 root=2 row=1 unit=8205
+FR03 root=2 row=2 unit=10
+FR03 root=2 row=3 unit=65
+FR02 root=2 row=0 abort=0 tried=4094 accepted=4094
+FR02 root=2 row=0 abort=1 tried=4094 accepted=4094
+FR02 root=2 row=1 abort=0 tried=4094 accepted=4094
+FR02 root=2 row=1 abort=1 tried=4094 accepted=4094
+FR02 root=2 row=2 abort=0 tried=4094 accepted=4094
+FR02 root=2 row=2 abort=1 tried=4094 accepted=4094
+FR02 root=2 row=3 abort=0 tried=4094 accepted=4088
+FR02 root=2 row=3 abort=1 tried=4094 accepted=4088
+FR02 root=2 row=4 abort=0 tried=4094 accepted=4088
+FR02 root=2 row=4 abort=1 tried=4094 accepted=4088
+FR02 root=2 row=5 abort=0 tried=4094 accepted=4070
+FR02 root=2 row=5 abort=1 tried=4094 accepted=4070
+FR02 root=2 row=6 abort=0 tried=4094 accepted=4088
+FR02 root=2 row=6 abort=1 tried=4094 accepted=4088
+FR02 root=2 row=7 abort=0 tried=4094 accepted=4064
+FR02 root=2 row=7 abort=1 tried=4094 accepted=4064
+S4 root=2 row=0 tag=7 order=23 shown=1 title=0 draws=0 measured=1 retired=0 freed=0 stats=1,1,1,1,2,0,4,3,4,256,2,7,2,3,3,0,0
+S4 root=2 row=1 tag=7 order=23 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,2,2,1,3,1,7,3,5,336,3,7,2,3,3,0,0
+S4 root=2 row=2 tag=7 order=2 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,3,2,1,4,3,8,4,7,464,4,7,2,3,3,0,0
+S4 root=2 row=3 tag=7 order=23 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,4,2,1,5,5,10,5,9,592,5,7,2,3,3,0,0
+S4 root=2 row=4 tag=7 order=32 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,5,2,1,6,8,11,7,12,768,6,7,2,3,3,0,0
+S4 root=2 row=5 tag=7 order=32 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,6,2,1,7,8,11,7,13,848,6,7,2,3,3,0,0
+S4 root=2 row=6 tag=0 order=2 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,7,2,1,8,10,12,8,15,976,7,6,2,3,2,0,0
+S4 root=2 row=7 tag=0 order=2 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,8,2,2,8,10,12,8,16,1056,8,6,2,3,2,0,0
+S4 root=2 row=8 tag=0 order=2 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,8,2,2,8,10,12,8,16,1056,8,6,2,3,2,0,0
+S5 root=2 row=0 tag=3 order=23 shown=1 title=1 draws=2 measured=1 retired=0 freed=0 stats=1,1,1,1,2,0,4,3,4,256,2,7,2,3,3,0,0
+S5 root=2 row=1 tag=3 order=23 shown=1 title=1 draws=2 measured=2 retired=1 freed=0 stats=1,2,2,1,3,1,7,3,5,336,2,7,2,2,3,0,0
+S5 root=2 row=2 tag=3 order=23 shown=1 title=1 draws=2 measured=3 retired=2 freed=1 stats=1,3,3,1,4,2,10,3,5,336,2,7,2,2,3,0,0
+S5 root=2 row=3 tag=3 order=23 shown=4 title=4 draws=2 measured=4 retired=3 freed=1 stats=1,4,4,1,5,3,13,3,6,416,3,7,2,3,3,0,0
+S5 root=2 row=4 tag=3 order=23 shown=1 title=1 draws=2 measured=5 retired=4 freed=2 stats=1,5,5,1,6,4,16,3,7,496,4,7,2,2,3,0,0
+S5 root=2 row=5 tag=0 order=2 shown=1 title=0 draws=2 measured=5 retired=4 freed=2 stats=1,6,5,1,7,6,17,4,9,624,5,6,2,2,2,0,0
+S5 root=2 row=6 tag=0 order=0 shown=0 title=0 draws=2 measured=5 retired=5 freed=2 stats=1,7,5,1,8,6,18,4,10,704,6,4,1,1,1,0,0
+S2 root=2 row=0 value=10 tint=0 base=1 measured=2 retired=1 freed=0 stats=1,4,2,2,2,1,7,3,5,304,1,7,2,3,3,0,2
+S2 root=2 row=1 value=12 tint=0 base=2 measured=2 retired=1 freed=1 stats=1,1,2,1,2,1,7,3,4,256,2,7,2,3,3,0,0
+S2 root=2 row=2 value=10 tint=0 base=1 measured=3 retired=2 freed=1 stats=1,4,3,2,3,2,10,3,7,432,1,7,2,3,3,0,0
+S2 root=2 row=3 value=14 tint=1 base=2 measured=3 retired=2 freed=2 stats=1,4,3,2,3,2,10,3,9,560,2,7,2,3,3,0,0
+S2 root=2 row=4 value=14 tint=1 base=2 measured=3 retired=2 freed=2 stats=1,4,3,2,3,2,10,3,9,560,2,7,2,3,3,0,0
+S2 root=2 row=5 value=14 tint=0 base=3 measured=3 retired=2 freed=2 stats=1,2,3,1,3,2,10,3,5,336,3,7,2,3,3,0,0
+S3 root=2 row=0 value=12 tint=1 base=2 measured=2 retired=1 freed=1 stats=1,2,2,2,2,1,7,3,5,304,2,7,2,3,3,0,0
+S3 root=2 row=1 value=12 tint=1 base=3 measured=3 retired=1 freed=1 stats=1,2,2,2,3,1,11,6,8,480,3,7,2,3,3,0,0
+S3 root=2 row=2 value=12 tint=1 base=4 measured=3 retired=1 freed=1 stats=1,2,2,2,4,2,14,9,11,656,4,7,2,3,3,0,0
+S3 root=2 row=3 value=12 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,3,2,5,2,18,12,15,880,1,7,2,3,3,0,0
+S3 root=2 row=4 value=12 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,4,2,6,2,22,15,19,1104,1,7,2,3,3,0,0
+S3 root=2 row=5 value=12 tint=1 base=1 measured=1 retired=0 freed=0 stats=1,2,4,2,6,2,22,15,19,1104,1,7,2,3,3,0,0
+S3 root=2 row=6 value=14 tint=1 base=2 measured=2 retired=1 freed=1 stats=1,3,5,2,7,3,25,15,20,1184,2,7,2,3,3,0,0
+root=2 step=0 value=10 measured=1 retired=0 stats: 1 0 1 1 1 0 4 3 3 176 1 7 2 3 3 0 0
+root=2 step=1 value=10 measured=1 retired=0 stats: 1 0 1 1 1 0 4 3 3 176 1 7 2 3 3 0 0
+root=2 step=2 value=12 measured=2 retired=1 stats: 1 1 2 1 2 1 7 3 4 256 2 7 2 3 3 0 0
+root=2 step=3 value=12 measured=2 retired=1 stats: 1 1 2 1 2 1 7 3 4 256 2 7 2 3 3 0 0
+root=2 step=4 value=12 measured=2 retired=1 stats: 1 2 2 2 2 1 7 3 5 336 3 7 2 3 3 0 0
+root=2 step=5 value=16 measured=3 retired=2 stats: 1 4 3 2 3 2 10 3 6 416 4 7 2 3 3 0 0
+S1 root=2 retry=1 row=0 value=10 tint=0 base=1 candidate=0 freed=0 stats: 1 2 2 2 2 1 7 3 5 304 1 7 2 3 3 0 0
+S1 root=2 retry=1 row=1 value=14 tint=1 base=2 candidate=0 freed=2 stats: 1 3 3 2 3 2 10 3 7 432 2 7 2 3 3 0 0
+S1 root=2 retry=1 row=2 value=14 tint=1 base=2 candidate=0 freed=2 stats: 1 3 3 2 3 2 10 3 7 432 2 7 2 3 3 0 0
+S1 root=2 retry=1 row=3 value=14 tint=0 base=3 candidate=0 freed=2 stats: 1 4 3 3 3 2 10 3 8 512 3 7 2 3 3 0 0
+S1 root=2 retry=1 row=4 value=16 tint=0 base=4 candidate=0 freed=3 stats: 1 5 4 3 4 3 13 3 9 592 4 7 2 3 3 0 0
+S1 root=2 retry=0 row=0 value=10 tint=0 base=1 candidate=0 freed=0 stats: 1 2 2 2 2 1 7 3 5 304 1 7 2 3 3 0 0
+S1 root=2 retry=0 row=1 value=12 tint=1 base=2 candidate=0 freed=1 stats: 1 2 2 2 2 1 7 3 7 432 2 7 2 3 3 0 0
+S1 root=2 retry=0 row=2 value=12 tint=1 base=2 candidate=0 freed=1 stats: 1 2 2 2 2 1 7 3 7 432 2 7 2 3 3 0 0
+S1 root=2 retry=0 row=3 value=12 tint=0 base=3 candidate=0 freed=1 stats: 1 3 2 3 2 1 7 3 8 512 3 7 2 3 3 0 0
+S1 root=2 retry=0 row=4 value=14 tint=0 base=4 candidate=0 freed=2 stats: 1 4 3 3 3 2 10 3 9 592 4 7 2 3 3 0 0
+K2 events=4094 commands=14 controls=14 rejected=14
+C11 root=2 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+S1 passed=10 failed=0 unknown=0
+S2 passed=6 failed=0 unknown=0
+S3 passed=7 failed=0 unknown=0
+S4 passed=9 failed=0 unknown=0
+S5 passed=7 failed=0 unknown=0
+FR02 passed=176 failed=0 unknown=0
+FR03 passed=4 failed=0 unknown=0
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Building arm64-apple-ios16.0 with /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS27.2.sdk
+2026-12-12 19:29:09.702 xcodebuild[59318:69928283] [MT] IDESchemeActionsInvocationRecord: Device <DVTiPhonePlaceholder: 0x7931c82440 (Any iOS Device | undefined_arch)> is missing operatingSystemVersion, operatingSystemVersionWithBuildNumber.
+/Users/draco/Work/fluxionlab/basis/main/_build/ke-accept3/_build/hosts/DerivedData/Build/Products/Release-iphoneos/Basis.app/Basis: Mach-O 64-bit executable arm64
+/Users/draco/Work/fluxionlab/basis/main/_build/ke-accept3/_build/hosts/DerivedData/Build/Products/Release-iphoneos/Basis.app/Basis:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOS
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+Building arm64-apple-ios16.0-simulator with /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk
+Writing result bundle at path:
+	/Users/draco/Work/fluxionlab/basis/main/_build/ke-accept3/_build/hosts/run.q5uFcK/tests.xcresult
+
+2026-12-12 19:29:24.248 xcodebuild[59633:69929903] [MT] IDETestOperationsObserverDebug: 6.523 elapsed -- Testing started completed.
+2026-12-12 19:29:24.248 xcodebuild[59633:69929903] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-12 19:29:24.248 xcodebuild[59633:69929903] [MT] IDETestOperationsObserverDebug: 6.523 sec, +6.523 sec -- end
+Testing started
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+FR03 root=2 row=0 unit=8203
+FR03 root=2 row=1 unit=8205
+FR03 root=2 row=2 unit=10
+FR03 root=2 row=3 unit=65
+Basis trace root=2 path=2 row=0 measures=2 retired=1 freed=0 layouts=1 draws=1 stats=1,4,2,2,2,1,7,3,5,304,1,7,2,3,3,0,2
+Basis trace root=2 path=2 row=1 measures=2 retired=1 freed=1 layouts=1 draws=1 stats=1,1,2,1,2,1,7,4,4,256,2,7,2,3,3,0,0
+Basis trace root=2 path=2 row=2 measures=3 retired=2 freed=1 layouts=1 draws=1 stats=1,4,3,2,3,2,10,3,7,432,1,7,2,3,3,0,0
+Basis trace root=2 path=2 row=3 measures=3 retired=2 freed=2 layouts=1 draws=2 stats=1,4,3,2,3,2,10,3,9,560,2,7,2,3,3,0,0
+Basis trace root=2 path=2 row=4 measures=3 retired=2 freed=2 layouts=1 draws=2 stats=1,4,3,2,3,2,10,3,9,560,2,7,2,3,3,0,0
+Basis trace root=2 path=2 row=5 measures=3 retired=2 freed=2 layouts=2 draws=2 stats=1,2,3,1,3,2,10,5,5,336,3,7,2,3,3,0,0
+Basis trace root=2 step=0 text=10 measures=1 layouts=1 draws=1 stats=1,0,1,1,1,0,4,3,3,176,1,7,2,3,3,0,0
+Basis trace root=2 step=1 text=10 measures=1 layouts=1 draws=1 stats=1,0,1,1,1,0,4,3,3,176,1,7,2,3,3,0,0
+Basis trace root=2 step=2 text=12 measures=2 layouts=2 draws=2 stats=1,1,2,1,2,1,7,4,4,256,2,7,2,3,3,0,0
+Basis trace root=2 step=3 text=12 measures=2 layouts=2 draws=2 stats=1,1,2,1,2,1,7,4,4,256,2,7,2,3,3,0,0
+Basis trace root=2 step=4 text=12 measures=2 layouts=2 draws=3 stats=1,2,2,2,2,1,7,4,5,336,3,7,2,3,3,0,0
+Basis trace root=2 step=5 text=16 measures=3 layouts=3 draws=4 stats=1,4,3,2,3,2,10,5,6,416,4,7,2,3,3,0,0
+Basis trace root=2 path=5 row=0 measures=1 retired=0 freed=0 layouts=1 draws=1 stats=1,1,1,1,2,0,4,3,4,256,2,7,2,3,3,0,0
+Basis trace root=2 path=5 row=1 measures=2 retired=1 freed=0 layouts=1 draws=1 stats=1,2,2,1,3,1,7,3,5,336,2,7,2,2,3,0,0
+Basis trace root=2 path=5 row=2 measures=3 retired=2 freed=1 layouts=1 draws=1 stats=1,3,3,1,4,2,10,3,5,336,2,7,2,2,3,0,0
+Basis trace root=2 path=5 row=3 measures=4 retired=3 freed=1 layouts=2 draws=2 stats=1,4,4,1,5,3,13,4,6,416,3,7,2,3,3,0,0
+Basis trace root=2 path=5 row=4 measures=5 retired=4 freed=2 layouts=3 draws=3 stats=1,5,5,1,6,4,16,5,7,496,4,7,2,2,3,0,0
+Basis trace root=2 path=5 row=5 measures=5 retired=4 freed=2 layouts=3 draws=4 stats=1,6,5,1,7,6,17,6,9,624,5,6,2,2,2,0,0
+Basis trace root=2 path=5 row=6 measures=5 retired=5 freed=2 layouts=0 draws=0 stats=1,7,5,1,8,6,18,6,10,704,6,4,1,1,1,0,0
+Basis trace root=2 path=10 row=0 measures=2 retired=1 freed=0 layouts=1 draws=1 stats=1,2,2,2,2,1,7,3,5,304,1,7,2,3,3,0,0
+Basis trace root=2 path=10 row=1 measures=2 retired=1 freed=1 layouts=2 draws=2 stats=1,2,2,2,2,1,7,4,7,432,2,7,2,3,3,0,0
+Basis trace root=2 path=10 row=2 measures=2 retired=1 freed=1 layouts=2 draws=2 stats=1,2,2,2,2,1,7,4,7,432,2,7,2,3,3,0,0
+Basis trace root=2 path=10 row=3 measures=2 retired=1 freed=1 layouts=2 draws=3 stats=1,3,2,3,2,1,7,4,8,512,3,7,2,3,3,0,0
+Basis trace root=2 path=10 row=4 measures=3 retired=2 freed=2 layouts=3 draws=4 stats=1,4,3,3,3,2,10,5,9,592,4,7,2,3,3,0,0
+Basis trace root=2 path=11 row=0 measures=2 retired=1 freed=0 layouts=1 draws=1 stats=1,2,2,2,2,1,7,3,5,304,1,7,2,3,3,0,0
+Basis trace root=2 path=11 row=1 measures=3 retired=2 freed=2 layouts=1 draws=2 stats=1,3,3,2,3,2,10,3,7,432,2,7,2,3,3,0,0
+Basis trace root=2 path=11 row=2 measures=3 retired=2 freed=2 layouts=1 draws=2 stats=1,3,3,2,3,2,10,3,7,432,2,7,2,3,3,0,0
+Basis trace root=2 path=11 row=3 measures=3 retired=2 freed=2 layouts=1 draws=3 stats=1,4,3,3,3,2,10,3,8,512,3,7,2,3,3,0,0
+Basis trace root=2 path=11 row=4 measures=4 retired=3 freed=3 layouts=1 draws=4 stats=1,5,4,3,4,3,13,3,9,592,4,7,2,3,3,0,0
+Basis trace root=2 path=3 row=0 measures=2 retired=1 freed=1 layouts=1 draws=1 stats=1,2,2,2,2,1,7,4,5,304,2,7,2,3,3,0,0
+Basis trace root=2 path=3 row=1 measures=3 retired=1 freed=1 layouts=1 draws=2 stats=1,2,2,2,3,1,11,7,8,480,3,7,2,3,3,0,0
+Basis trace root=2 path=3 row=2 measures=3 retired=1 freed=1 layouts=1 draws=3 stats=1,2,2,2,4,2,14,10,11,656,4,7,2,3,3,0,0
+Basis trace root=2 path=3 row=3 measures=1 retired=0 freed=0 layouts=1 draws=1 stats=1,2,3,2,5,2,18,13,15,880,1,7,2,3,3,0,0
+Basis trace root=2 path=3 row=4 measures=1 retired=0 freed=0 layouts=1 draws=1 stats=1,2,4,2,6,2,22,16,19,1104,1,7,2,3,3,0,0
+Basis trace root=2 path=3 row=5 measures=1 retired=0 freed=0 layouts=1 draws=1 stats=1,2,4,2,6,2,22,16,19,1104,1,7,2,3,3,0,0
+Basis trace root=2 path=3 row=6 measures=2 retired=1 freed=1 layouts=2 draws=2 stats=1,3,5,2,7,3,25,17,20,1184,2,7,2,3,3,0,0
+Basis trace root=2 path=4 row=0 measures=1 retired=0 freed=0 layouts=1 draws=1 stats=1,1,1,1,2,0,4,3,4,256,2,7,2,3,3,0,0
+Basis trace root=2 path=4 row=1 measures=2 retired=1 freed=1 layouts=2 draws=2 stats=1,2,2,1,3,1,7,4,5,336,3,7,2,3,3,0,0
+Basis trace root=2 path=4 row=2 measures=2 retired=1 freed=1 layouts=2 draws=3 stats=1,3,2,1,4,3,8,5,7,464,4,7,2,3,3,0,0
+Basis trace root=2 path=4 row=3 measures=2 retired=1 freed=1 layouts=2 draws=4 stats=1,4,2,1,5,5,10,6,9,592,5,7,2,3,3,0,0
+Basis trace root=2 path=4 row=4 measures=2 retired=1 freed=1 layouts=2 draws=5 stats=1,5,2,1,6,8,11,8,12,768,6,7,2,3,3,0,0
+Basis trace root=2 path=4 row=5 measures=2 retired=1 freed=1 layouts=2 draws=5 stats=1,6,2,1,7,8,11,8,13,848,6,7,2,3,3,0,0
+Basis trace root=2 path=4 row=6 measures=2 retired=1 freed=1 layouts=2 draws=6 stats=1,7,2,1,8,10,12,9,15,976,7,6,2,3,2,0,0
+Basis trace root=2 path=4 row=7 measures=2 retired=1 freed=1 layouts=2 draws=7 stats=1,8,2,2,8,10,12,9,16,1056,8,6,2,3,2,0,0
+Basis trace root=2 path=4 row=8 measures=2 retired=1 freed=1 layouts=2 draws=7 stats=1,8,2,2,8,10,12,9,16,1056,8,6,2,3,2,0,0
+/Users/draco/Work/fluxionlab/basis/main/_build/ke-accept3/_build/hosts/DerivedData/Build/Products/Release-iphonesimulator/Basis.app/Basis: Mach-O 64-bit executable arm64
+/Users/draco/Work/fluxionlab/basis/main/_build/ke-accept3/_build/hosts/DerivedData/Build/Products/Release-iphonesimulator/Basis.app/Basis:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOSSIMULATOR
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+Platform recovery root=2 passed=39 failed=0 unknown=0
+Platform FR03 root=2 passed=4 failed=0 unknown=0
+==> Verifying failure propagation in an isolated fixture...
+Rejected missing runner (exit 1): error: native packages or host sources require a non-empty scripts/test-native-hosts.sh
+Rejected runner status (exit 42): sentinel
+Rejected missing command coverage (exit 1): unknown or missing K2 coverage: Command ['BASIS_VIEW', 'BASIS_INK', 'BASIS_STRUCTURE'] mask=0
+Rejected missing retry row (exit 1): unknown or missing S1 rows: [('1', '1', '0'), ('1', '1', '1'), ('1', '1', '2'), ('1', '1', '3'), ('1', '1', '4'), ('1', '0', '0'), ('1', '0', '1'), ('1', '0', '2'), ('1', '0', '3'), ('1', '0', '4'), ('2', '1', '0'), ('2', '1', '1'), ('2', '1', '2'), ('2', '1', '3'), ('2', '1', '4'), ('2', '0', '0'), ('2', '0', '1'), ('2', '0', '2'), ('2', '0', '3')]
+Rejected missing interrupted retry (exit 1): missing or duplicate S2 rows: [(2, 2, 2)]
+Rejected new pool premature release (exit 1): unexpected S3 row: S3 root=1 row=4 value=1 tint=1 base=1 measured=1 retired=0 freed=1 stats=1,2,4,2,6,2,22,16,19,1104,1,7,2,3,3,0,0 expected [1, 1, 1, 1, 0, 0, 1, 2, 4, 2, 6, 2, 22, 16, 19, 1104, 1, 7, 2, 3, 3, 0, 0]
+Rejected unconfirmed slot migration (exit 1): unexpected S4 row: S4 root=1 row=5 tag=11 order=32 shown=2 title=0 draws=0 measured=2 retired=1 freed=1 stats=1,6,2,1,7,8,11,8,13,848,6,7,2,3,3,0,0 expected [7, 32, 2, 0, 0, 2, 1, 1, 1, 6, 2, 1, 7, 8, 11, 8, 13, 848, 6, 7, 2, 3, 3, 0, 0]
+Rejected release during final draw (exit 1): unexpected S5 row: S5 root=2 row=6 tag=0 order=0 shown=0 title=0 draws=2 measured=5 retired=5 freed=3 stats=1,7,5,1,8,6,18,4,10,704,6,4,1,1,1,0,0 expected [0, 0, 0, 0, 2, 5, 5, 2, 1, 7, 5, 1, 8, 6, 18, 4, 10, 704, 6, 4, 1, 1, 1, 0, 0]
+Rejected wrong attachment source mask (exit 1): wrong or incomplete FR02 attachment coverage: {(2, 3, 1, 4094, 4088)}
+Rejected missing narrow caption (exit 1): wrong or incomplete FR03 captions: ['FR03 root=1 row=0 unit=8203', 'FR03 root=1 row=1 unit=8205', 'FR03 root=1 row=2 unit=10', 'FR03 root=1 row=3 unit=65', 'FR03 root=2 row=0 unit=8203', 'FR03 root=2 row=2 unit=10', 'FR03 root=2 row=3 unit=65']
+Rejected editor premature reorder (exit 1): Editor passed=0 failed=1 unknown=0 unexpected E1 record 'E1 path=0 step=3 action=3 keys=66,65,67 shown=66,65,67 base=1 edit=2,2,2,0,2,1,110,105 work=1,2,0,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1', expected 'E1 path=0 step=3 action=3 keys=66,65,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=1,2,0,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1'
+Rejected editor lost composition (exit 1): Editor passed=0 failed=1 unknown=0 unexpected E1 record 'E1 path=1 step=2 action=2 keys=65,66,67 shown=65,66,67 base=1 edit=2,2,2,-1,-1,1,110,105 work=0,0,0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0', expected 'E1 path=1 step=2 action=2 keys=65,66,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=0,0,0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0'
+Rejected editor missing stats (exit 1): Editor passed=0 failed=1 unknown=0 unexpected E1 record 'E1 path=0 step=6 action=0 keys=66,65,67 shown=66,65,67 base=2 edit=3,1,1,-1,-1,1,20320 work=0,0,0,0,6,3', expected 'E1 path=0 step=6 action=0 keys=66,65,67 shown=66,65,67 base=2 edit=3,1,1,-1,-1,1,20320 work=0,0,0,0,6,3 stats=1,4,6,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0'
+Rejected editor missing command (exit 1): Editor passed=0 failed=1 unknown=0 unexpected E1 record 'E1Close path=2 events=6 invalid=6 commands=6 rejected=14 clean=1', expected 'E1Close path=2 events=6 invalid=6 commands=14 rejected=14 clean=1'
+Rejected editor missing teardown (exit 1): Editor passed=0 failed=0 unknown=1 incomplete or extra E1 records 20 of 21
+Rejected editor mixed order (exit 1): Editor passed=0 failed=1 unknown=0 unexpected batch record 'E2 path=0 step=13 action=13 keys=71,66,69,70 shown=66:2:110,105:2,2,2,0,2,1/71:8:71:0,0,0,-1,-1,0/69:6:20057:0,0,0,-1,-1,0/70:7:70:0,0,0,-1,-1,0 content=320,192 work=1,0,23,10 stats=1,3,12,0,9,23,17,23,45,2776,10,19,5,5,5,0,0,8,8,2,1,4,0,0,3,4,1,0,0,4,0,5,5', expected 'E2 path=0 step=13 action=13 keys=66,71,69,70 shown=66:2:110,105:2,2,2,0,2,1/71:8:71:0,0,0,-1,-1,0/69:6:20057:0,0,0,-1,-1,0/70:7:70:0,0,0,-1,-1,0 content=320,192 work=1,0,23,10 stats=1,3,12,0,9,23,17,23,45,2776,10,19,5,5,5,0,0,8,8,2,1,4,0,0,3,4,1,0,0,4,0,5,5'
+Rejected editor partial duplicate update (exit 1): Editor passed=0 failed=1 unknown=0 unexpected batch record 'E2 path=0 step=14 action=14 keys=66,71,69,70 shown=66:2:110,105:2,2,2,0,2,1/71:8:38169:0,0,0,-1,-1,0/69:6:20057:0,0,0,-1,-1,0/70:7:70:0,0,0,-1,-1,0 content=320,192 work=0,0,23,10 stats=1,3,12,0,9,23,17,23,45,2776,10,19,5,5,5,0,0,8,9,2,1,4,0,0,3,6,1,0,1,4,0,5,5', expected 'E2 path=0 step=14 action=14 keys=66,71,69,70 shown=66:2:110,105:2,2,2,0,2,1/71:8:71:0,0,0,-1,-1,0/69:6:20057:0,0,0,-1,-1,0/70:7:70:0,0,0,-1,-1,0 content=320,192 work=0,0,23,10 stats=1,3,12,0,9,23,17,23,45,2776,10,19,5,5,5,0,0,8,9,2,1,4,0,0,3,6,1,0,1,4,0,5,5'
+Rejected editor missing ReplaceAll (exit 1): Editor passed=0 failed=1 unknown=0 unexpected batch record 'E2 path=0 step=15 action=15 keys=66,71,69,72 shown=66:2:110,105:2,2,2,0,2,1/71:8:27491:0,0,0,-1,-1,0/69:6:20057:0,0,0,-1,-1,0/72:9:72:0,0,0,-1,-1,0 content=320,192 work=1,0,24,12 stats=1,3,14,0,10,26,19,24,49,3008,11,19,5,5,5,0,0,9,10,2,1,4,0,0,3,6,1,0,1,5,0,5,5', expected 'E2 path=0 step=15 action=15 keys=66,71,69,72 shown=66:2:110,105:2,2,2,0,2,1/71:8:27491:0,0,0,-1,-1,0/69:6:20057:0,0,0,-1,-1,0/72:9:72:0,0,0,-1,-1,0 content=320,192 work=1,0,24,12 stats=1,3,14,0,10,26,19,24,49,3008,11,19,5,5,5,0,0,9,10,2,1,4,0,0,3,6,2,0,1,5,0,5,5'
+Rejected editor revived old instance (exit 1): Editor passed=0 failed=1 unknown=0 unexpected batch record 'E2 path=0 step=18 action=18 keys=66 shown=66:2::0,0,0,-1,-1,0 content=320,48 work=0,0,27,13 stats=1,3,15,0,12,26,22,27,55,3328,13,10,2,2,2,0,0,10,12,2,1,1,0,0,4,6,2,1,1,9,0,2,2', expected 'E2 path=0 step=18 action=18 keys=66 shown=66:10::0,0,0,-1,-1,0 content=320,48 work=0,0,27,13 stats=1,3,15,0,12,26,22,27,55,3328,13,10,2,2,2,0,0,10,12,2,1,1,0,0,4,6,2,1,1,9,0,2,2'
+Rejected editor pending row cleanup (exit 1): Editor passed=0 failed=1 unknown=0 unexpected batch record 'E4 path=1 step=5 action=19 keys= shown= content=0,0 work=1,0,10,3 stats=1,0,3,0,6,6,9,10,19,1088,6,7,1,1,1,0,0,3,3,0,1,0,0,0,3,0,0,0,0,2,0,1,1', expected 'E4 path=1 step=5 action=19 keys= shown= content=0,0 work=1,0,10,3 stats=1,0,3,0,6,6,9,10,19,1088,6,7,1,1,1,0,0,3,3,0,1,0,0,0,3,0,0,0,0,3,1,1,1'
+Rejected editor missing pre-flush close (exit 1): Editor passed=0 failed=0 unknown=1 incomplete or extra batch records 38 of 39
+Rejected editor stale branch value (exit 1): Editor passed=0 failed=1 unknown=0 unexpected KE2 record 'KE2 path=8 step=6 action=24 keys=66,65,67,90 shown=66:2::0,0,0,-1,-1,0/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:110,105:3,1,1,-1,-1,1 content=320,192 work=0,0,7,5 stats=1,4,8,0,2,4,6,7,17,1048,3,19,5,5,5,0,0,4,2,1,1,4,0,0,0,1,0,0,0,0,0,5,5', expected 'KE2 path=8 step=6 action=24 keys=66,65,67,90 shown=66:2::0,0,0,-1,-1,0/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0/90:4:20320:3,1,1,-1,-1,1 content=320,192 work=0,0,7,5 stats=1,4,8,0,2,4,6,7,17,1048,3,19,5,5,5,0,0,4,2,1,1,4,0,0,0,1,0,0,0,0,0,5,5'
+Rejected editor missing mixed refresh (exit 1): Editor passed=0 failed=0 unknown=1 incomplete or extra KE2 records 55 of 56
+Rejected editor extra writer via alias (exit 1): Unknown editor writer or atom escape: ('/Users/draco/Work/fluxionlab/basis/main/_build/ke-accept3/_build/negative.hZdua2/src/app/editor.mbt:37:3', [('EditorList::mount_row', 'value,'), ('EditorRow::resolve', 'let current = self.value.peek()'), ('EditorRow::resolve', 'let second = self.value; second.set(next); self.value.set(next)'), ('EditorRow::resolve', 'let second = self.value; second.set(next); self.value.set(next)')])
+Rejected editor unknown wire command (exit 1): Editor passed=0 failed=0 unknown=1 mismatched editor types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_UNKNOWN']} vs {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE']}
+Rejected unmatched wire command (exit 1): unknown or mismatched protocol: {'Slot': ['BASIS_COLUMN', 'BASIS_LABEL', 'BASIS_BUTTON'], 'Event': ['BASIS_PRESS', 'BASIS_CANCEL', 'BASIS_TINT', 'BASIS_CAPTION', 'BASIS_REBIND', 'BASIS_HIDE', 'BASIS_SHOW', 'BASIS_REORDER', 'BASIS_REMOVEBUTTON', 'BASIS_SHARE', 'BASIS_REMOVELABEL'], 'Command': ['BASIS_VIEW', 'BASIS_INK', 'BASIS_STRUCTURE', 'BASIS_UNKNOWN']} vs {'Event': ['BASIS_PRESS', 'BASIS_CANCEL', 'BASIS_TINT', 'BASIS_CAPTION', 'BASIS_REBIND', 'BASIS_HIDE', 'BASIS_SHOW', 'BASIS_REORDER', 'BASIS_REMOVEBUTTON', 'BASIS_SHARE', 'BASIS_REMOVELABEL'], 'Command': ['BASIS_VIEW', 'BASIS_INK', 'BASIS_STRUCTURE']}
+Rejected unvisited control (exit 1): unknown or missing K2 coverage: Slot ['BASIS_COLUMN', 'BASIS_LABEL', 'BASIS_BUTTON', 'BASIS_NEW_CONTROL'] mask=14
+Rejected broken C11 link (exit 1):   "_missing_link", referenced from:
+Rejected missing archive (exit 1): Missing release artifact: _build/native/release/build/fluxionlab/basis/button_native/button_native.a
+Rejected zero MoonBit tests (exit 1): empty or unrecognized MoonBit suite
+Rejected JNI return mismatch (exit 1): platforms/android/bridge.c:134:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+Rejected zero Android test (exit 1): missing, duplicate or unknown Android tests, expected [('lab.fluxion.basis.BoundsTest', 'sharedEdge'), ('lab.fluxion.basis.BoundsTest', 'rejectEntireBatch')]
+Rejected zero Android androidTest (exit 1): missing, duplicate or unknown Android tests, expected [('lab.fluxion.basis.CounterTest', 'nativeButton'), ('lab.fluxion.basis.CounterTest', 'rejectAndRetire'), ('lab.fluxion.basis.CounterTest', 'recreate'), ('lab.fluxion.basis.CounterTest', 'scheduledRecovery'), ('lab.fluxion.basis.CounterTest', 'captionRecovery'), ('lab.fluxion.basis.CounterTest', 'replayRecovery')]
+Rejected missing Android SDK (exit 1): Missing Android tool: /Users/draco/Work/fluxionlab/basis/main/_build/ke-accept3/_build/negative.hZdua2/absent/build-tools/35.0.0/aapt2
+Rejected zero XCTest cases (exit 1): unknown XCTest passed 0 of 0
+==> All basis CI gates passed.
+real 158.79
+user 167.25
+sys 65.24
+exit=0

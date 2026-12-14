@@ -1,0 +1,7 @@
+memory.txt unchanged=169 added=0 same_as_gate=169
+roundtrip.txt unchanged=169 added=0 same_as_gate=169
+ios.txt unchanged=131 added=0 same_as_gate=131
+bounds.txt unchanged=55 added=35 same_as_gate=90
+native matched C11 caption rows=35
+js matched C11 caption rows=35
+wasm-gc matched C11 caption rows=35

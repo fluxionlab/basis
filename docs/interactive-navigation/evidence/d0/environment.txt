@@ -1,0 +1,52 @@
+Sun Dec 13 08:59:41 CST 2026
+29b21f5103024a4cf30d72230fd65ca92a30f208
+Darwin arm64
+v26.13.0
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+Xcode 27.2
+Build version 27B52
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Target: arm64-apple-darwin27.2.0
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+javac 17.0.21.1
+Compiled from "OnBackAnimationCallback.java"
+public interface android.window.OnBackAnimationCallback extends android.window.OnBackInvokedCallback {
+  public default void onBackStarted(android.window.BackEvent);
+  public default void onBackProgressed(android.window.BackEvent);
+  public default void onBackCancelled();
+}
+Compiled from "OnBackInvokedDispatcher.java"
+public interface android.window.OnBackInvokedDispatcher {
+  public static final int PRIORITY_DEFAULT;
+  public static final int PRIORITY_OVERLAY;
+  public abstract void registerOnBackInvokedCallback(int, android.window.OnBackInvokedCallback);
+  public abstract void unregisterOnBackInvokedCallback(android.window.OnBackInvokedCallback);
+}
+Compiled from "BackEvent.java"
+public final class android.window.BackEvent {
+  public static final int EDGE_LEFT;
+  public static final int EDGE_RIGHT;
+  public android.window.BackEvent(float, float, float, int);
+  public float getProgress();
+  public float getTouchX();
+  public float getTouchY();
+  public int getSwipeEdge();
+  public java.lang.String toString();
+}
+#import <UIKit/UIScreenEdgePanGestureRecognizer.h>
+- Name: UIAccessibilityScreenChangedNotification
+  - Name: UIAccessibilityScreenChangedNotification
+    SwiftName: UIAccessibilityScreenChangedNotification
+UIKIT_EXTERN const UIAccessibilityNotifications UIAccessibilityScreenChangedNotification API_AVAILABLE(watchos(2.0)) NS_SWIFT_NONISOLATED;
+@property (nonatomic) BOOL accessibilityViewIsModal API_AVAILABLE(ios(5.0)) API_UNAVAILABLE(watchos) NS_SWIFT_UI_ACTOR;
+@property (nullable, nonatomic, copy) AXBoolReturnBlock accessibilityViewIsModalBlock API_AVAILABLE(ios(17.0), tvos(17.0)) API_UNAVAILABLE(watchos) NS_SWIFT_UI_ACTOR;
+#if (defined(USE_UIKIT_PUBLIC_HEADERS) && USE_UIKIT_PUBLIC_HEADERS) || !__has_include(<UIKitCore/UIScreenEdgePanGestureRecognizer.h>)
+.deps/locus/src/scene/pkg.generated.mbti:pub fn RetainedDiagnostics::is_strictly_clean(Self) -> Bool
+.deps/layout/src/pkg.generated.mbti:pub fn LayoutEngine::compute(Self, @geom.LayoutNodeId, Double, Double, &@text.TextMeasurer, scale_factor? : Double) -> @tree.ComputeResult
+.deps/locus/src/input/pkg.generated.mbti:pub fn RouterDiagnostics::is_strictly_clean(Self) -> Bool
+.deps/delta/src/core/pkg.generated.mbti:pub fn OwnerScope::dispose(Self) -> Unit
+.deps/delta/src/core/pkg.generated.mbti:pub fn Runtime::try_create_child_scope(Self, owner? : OwnerScope) -> OwnerScope?

@@ -1,0 +1,6 @@
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe adaptive_wbtest.mbt:16-17
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:1386 ("Rejected removal gates picture input by the surviving binding") failed: src/app/adaptive_wbtest.mbt:1429:11-1429:35@fluxionlab/basis FAILED: `false` is not true
+Total tests: 1, passed: 0, failed: 1.
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe adaptive_wbtest.mbt:17-18
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:1483 ("Rejected removal distinguishes batch and publication boundaries") failed: src/app/adaptive_wbtest.mbt:1498:7-1498:37@fluxionlab/basis FAILED: `false` is not true
+Total tests: 1, passed: 0, failed: 1.

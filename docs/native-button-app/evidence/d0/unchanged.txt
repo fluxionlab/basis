@@ -1,0 +1,11 @@
+Finished. moon: ran 48 tasks, now up to date
+Artifacts:
+  review/probes/app_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/native-button-design/unchanged/_build/native/release/build/review/probes/app_native/app_native.a
+                 U _check_candidate
+                 U _check_measure
+                 U _check_retire
+0000000000003074 T _moonbit_init
+0000000000000000 T _review_bridge
+Assertion failed: (le(data+12, 4) == count && length == (int32_t)(16 + 152 * count)), function check_candidate, file witness.c, line 40.
+../unchanged/run.sh: line 9: 43190 Abort trap: 6           _build/check
+exit=134

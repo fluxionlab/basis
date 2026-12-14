@@ -1,0 +1,15 @@
+Before strengthening the C11 apply callback assertion, elapsed 126.55 s
+Total tests: 28, passed: 28, failed: 0.
+FR02 passed=352 failed=0 unknown=0
+Total tests: 28, passed: 28, failed: 0.
+FR02 passed=352 failed=0 unknown=0
+Total tests: 28, passed: 28, failed: 0.
+FR02 passed=352 failed=0 unknown=0
+C11 root=1 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1
+FR02 passed=176 failed=0 unknown=0
+Passed XCTest passed 1 of 1
+C11 root=2 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1
+FR02 passed=176 failed=0 unknown=0
+Passed XCTest passed 1 of 1
+==> All basis CI gates passed.
+exit=0

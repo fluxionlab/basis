@@ -1,0 +1,302 @@
+c5 独立验收，干净克隆 _build/verify-wl-c5/basis，原仓依赖绝对路径通过 DELTA_DIR、LAYOUT_DIR、LOCUS_DIR 指定，均无污染。
+git checkout --detach 3ab27f9
+bash scripts/ensure-deps.sh
+bash scripts/update-mbti.sh
+git diff --exit-code
+bash docs/windowed-list/evidence/cycle-4/run-anchor-probe.sh
+bash scripts/ci.sh
+以上全部退出 0，克隆仍干净。CI 完整日志同级 ci.log，以下为摘录。
+3ab27f9675debc5e65088dd21b7cb2f49aa41871
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+v26.13.0
+Xcode 27.2
+Build version 27B52
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+   3 movement and deletion trials=2304
+   1 ==> All basis CI gates passed.
+   1 Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+   6 K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28 indexed=1000 widthReads=76 widthUpdates=1001
+   6 K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28 indexed=10000 widthReads=94 widthUpdates=10005
+   6 K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28 indexed=32 widthReads=22 widthUpdates=31
+   6 K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001 widthReads=145 widthUpdates=4048
+   6 K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001 widthReads=177 widthUpdates=40082
+   6 K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161 widthReads=53 widthUpdates=157
+   6 K1/K2 W2Width n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=100 projected=49 indexed=4004 widthReads=136 widthUpdates=3063
+   6 K1/K2 W2Width n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=134 projected=49 indexed=40004 widthReads=167 widthUpdates=30099
+   6 K1/K2 W2Width n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=53 projected=49 indexed=132 widthReads=47 widthUpdates=128
+   6 K1/K2 W4Batch n=1000 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=43 projected=23 indexed=2006 widthReads=51 widthUpdates=2015
+   6 K1/K2 W4Batch n=10000 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=57 projected=23 indexed=20006 widthReads=63 widthUpdates=20027
+   6 K1/K2 W4Batch n=32 passed=7 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=25 projected=23 indexed=70 widthReads=15 widthUpdates=70
+   6 K1/K2 W4Head n=1000 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=30 projected=14 indexed=2001 widthReads=39 widthUpdates=2005
+   6 K1/K2 W4Head n=10000 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=40 projected=14 indexed=20001 widthReads=48 widthUpdates=20014
+   6 K1/K2 W4Head n=32 passed=3 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=16 projected=14 indexed=65 widthReads=12 widthUpdates=68
+   1 Passed XCTest passed 13 of 13
+   2 Passed XCTest passed 9 of 9
+   3 Total tests: 53, passed: 53, failed: 0.
+   3 checked width ranges=14773
+   3 scale=2 narrow=299 wide=320 checks=384 cold failures before=0 shrunk=0 regrown=0
+   3 scale=2 narrow=320 wide=350 checks=384 cold failures before=0 shrunk=0 regrown=0
+   3 scale=3 narrow=299 wide=320 checks=384 cold failures before=0 shrunk=0 regrown=0
+   3 scale=3 narrow=320 wide=350 checks=384 cold failures before=0 shrunk=0 regrown=0
+Rejected window offscreen maximum ignored (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W2Width record 'W2Width n=32 step=4 action=-103
+Rejected window lost tied maximum (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W2Width record 'W2Width n=10000 step=7 action=-115 offs
+Rejected window scanned widths on scroll (exit 1): Editor passed=0 failed=1 unknown=0 width lookup outside logarithmic bound 'W2Width n=1000 step
+Rejected UIKit stale content width (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W2Width record 'W2Width n=10000 step=4 action=-103 off
+初次通过的宽度缩窄、恢复、并列、删除及重插，2 倍 C11，实际实体与计数
+W2Width n=10000 step=3 action=-102 offset=246 content=640,965124 rows=1:1:124:96:598:-122:0/2:2:220:97:598:-26:0/3:3:317:96:598:71:0/4:4:413:97:598:167:0/5:5:510:96:598:264:0 work=1,0,18,5,5,0,0,5 stats=1,1,5,0,4,15,14,18,28,1640,4,24,6,6,8,0,0,5,2,0,1,5,0,0,1,1,0,0,0,0,0,6,6,0,30002,54,19,5,8,2,2,65,20028
+W2Width n=10000 step=4 action=-103 offset=246 content=598,965124 rows=1:1:124:96:598:-122:0/2:2:220:97:598:-26:0/3:3:317:96:598:71:0/4:4:413:97:598:167:0/5:5:510:96:598:264:0 work=1,0,19,5,5,0,0,5 stats=1,1,5,0,5,21,16,19,29,1736,5,24,6,6,8,0,0,5,3,0,1,5,0,0,1,2,0,0,0,0,0,6,6,0,30003,67,24,5,8,2,2,82,20042
+W2Width n=10000 step=5 action=-113 offset=246 content=700,965124 rows=1:1:124:96:598:-122:0/2:2:220:97:598:-26:0/3:3:317:96:598:71:0/4:4:413:97:598:167:0/5:5:510:96:598:264:0 work=1,0,20,5,5,0,0,5 stats=1,1,5,0,6,27,18,20,30,1832,6,24,6,6,8,0,0,5,4,0,1,5,0,0,1,3,0,0,0,0,0,6,6,0,30004,80,29,5,8,2,2,99,20056
+W2Width n=10000 step=6 action=-114 offset=246 content=700,965124 rows=1:1:124:96:700:-122:0/2:2:220:97:598:-26:0/3:3:317:96:598:71:0/4:4:413:97:598:167:0/5:5:510:96:598:264:0 work=1,0,21,5,5,0,0,5 stats=1,1,5,0,7,33,20,21,31,1928,7,24,6,6,8,0,0,5,5,0,1,5,0,0,1,4,0,0,0,0,0,6,6,0,30005,93,34,5,8,2,2,116,20070
+W2Width n=10000 step=7 action=-115 offset=246 content=700,965027 rows=1:1:124:96:700:-122:0/2:2:220:97:598:-26:0/3:3:317:96:598:71:0/4:4:413:97:598:167:0/5:5:510:96:598:264:0 work=1,0,22,5,5,0,0,5 stats=1,1,5,0,8,39,22,22,32,2024,8,24,6,6,8,0,0,5,6,0,1,5,0,0,2,4,0,0,0,0,0,6,6,0,30005,106,39,5,8,2,2,132,20080
+W2Width n=10000 step=8 action=-116 offset=150 content=598,964931 rows=10001:6:0:124:598:-150:0/2:2:124:97:598:-26:0/3:3:221:96:598:71:0/4:4:317:97:598:167:0/5:5:414:96:598:264:0 work=1,0,28,6,5,1,1,5 stats=1,1,6,0,9,43,25,28,41,2552,9,23,6,6,7,0,0,6,7,0,1,5,0,0,3,4,0,0,0,1,0,6,6,0,40003,120,44,5,8,1,2,151,30085
+W2Width n=10000 step=9 action=-117 offset=150 content=700,965028 rows=10001:6:0:124:598:-150:0/2:2:124:97:598:-26:0/3:3:221:96:598:71:0/4:4:317:97:598:167:0/5:5:414:96:598:264:0 work=1,0,29,6,5,1,0,5 stats=1,1,6,0,10,48,27,29,42,2648,10,23,6,6,7,0,0,6,8,0,1,5,0,0,4,4,0,0,0,1,0,6,6,0,40004,134,49,5,8,1,2,167,30099
+独立探针在 _build/verify-wl-c5/probe，复制同一干净克隆的 src、moon.mod、moon.work、README.mbt.md 并链接相同的 .deps。每项单独运行。
+src/app/swap_probe_wbtest.mbt
+///|
+test "move and vary fractional width through tied maxima, missing row positions, splice and batch" {
+  let mut checks = 0
+  for scale in [2.0, 3.0] {
+    for n in [32,1000,10000] {
+      let app = mount(rt => editor_fixture_root(rt, -n), 17, 320,120,scale).unwrap()
+      let host = Memory::new(app, (_,_) => abort("unexpected shaping"))
+      let list = app.editors.unwrap()
+      let fixture = window_fixture(list)
+      let source = list.source
+      let set = fn(i, width) {
+        let row = source.peek_at(i).unwrap()
+        fixture.sizes[row.key] = (width, if row.key%2 == 1 {48.0} else {48.5})
+        source.set(i,row)
+      }
+      fn check() -> Unit raise {
+        assert_true(host.tick())
+        assert_true(editor_fixture_action(app,90))
+        let mut widest = 0.0
+        let mut total = 0.0
+        let mut y = 0.0
+        let mut first = 0
+        let offset = (host.editor_offset().unwrap() * scale).round()
+        for item in source.peek_array() {
+          let (width,height) = fixture.size(item.key)
+          widest = widest.max(width)
+          total += height
+          if first == 0 && (total * scale).round() > offset {
+            first = item.key
+            y = ((total - height) * scale).round()
+          }
+        }
+        assert_eq(app.stat(40),first)
+        assert_true(y <= offset)
+        assert_eq(host.column.unwrap().content.width(), (widest*scale).round()/scale)
+        assert_eq(host.column.unwrap().content.height(), (total*scale).round()/scale)
+        checks += 1
+      }
+      check()
+      for offset in [0.0,61.0,482.5,1424.0,61.0] {
+        assert_true(host.edit(Scroll(offset)))
+        check()
+        for i in [0,1,6,n/2,n-2,n-1] {
+          app.rt.batch(() => {
+            set(i,350.5)
+            set(n-1-i,350.5)
+            source.reposition(i,n-1-i)
+          })
+          check()
+          set(n-1-i,299.25)
+          check()
+          let p = if i < n-1-i {n-2-i} else {n-i}
+          set(p,299.25)
+          check()
+          let item = source.splice(p,1)[0]
+          check()
+          ignore(source.splice(i,0,inserted=[item]))
+          check()
+        }
+      }
+      assert_true(host.close() && host.is_drained())
+    }
+  }
+  println("independent frames=\{checks}")
+}
+moon test src/app/swap_probe_wbtest.mbt --target native -v
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe swap_probe_wbtest.mbt:0-1
+independent frames=936
+[fluxionlab/basis] test app/swap_probe_wbtest.mbt:2 ("move and vary fractional width through tied maxima, missing row positions, splice and batch") ok
+Total tests: 1, passed: 1, failed: 0.
+moon test src/app/swap_probe_wbtest.mbt --target js -v
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js swap_probe_wbtest.mbt:0-1
+independent frames=936
+[fluxionlab/basis] test app/swap_probe_wbtest.mbt:2 ("move and vary fractional width through tied maxima, missing row positions, splice and batch") ok
+Total tests: 1, passed: 1, failed: 0.
+moon test src/app/swap_probe_wbtest.mbt --target wasm-gc -v
+moonrun '--test-args=swap_probe_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+independent frames=936
+[fluxionlab/basis] test app/swap_probe_wbtest.mbt:2 ("move and vary fractional width through tied maxima, missing row positions, splice and batch") ok
+Total tests: 1, passed: 1, failed: 0.
+src/app/pixel_probe_wbtest.mbt
+///|
+test "nominal row size reaches physical extent boundary" {
+  let mut failures = 0
+  for scale in [2.0, 3.0] {
+    for n in [32,1000,10000] {
+      for size in [0.125,0.25,0.5] {
+        for axis in [0,1] {
+          let app = mount(rt => editor_fixture_root(rt,n),17,320,120,scale).unwrap()
+          let host = Memory::new(app, (_,_) => abort("unexpected shaping"))
+          let list = app.editors.unwrap()
+          let fixture = window_fixture(list)
+          let source = list.source
+          assert_true(host.tick())
+          fixture.sizes[n] = if axis == 0 { (size,48.5) } else { (320, size) }
+          source.set(n-1,source.peek_at(n-1).unwrap())
+          let hidden = host.tick()
+          let y = host.column.unwrap().content.height() - 120
+          assert_true(host.edit(Scroll(y)))
+          let bottom = host.tick()
+          let retry = host.tick()
+          let row = list.rows.last().unwrap()
+          let box = app.tree.committed_frame(row.node).unwrap().rect()
+          let ok = editor_fixture_action(app,90)
+          if !ok { failures+=1 }
+          println("scale=\{scale} n=\{n} size=\{size} axis=\{axis} hidden=\{hidden} bottom=\{bottom} retry=\{retry} row=\{row.key} box=\{box.width()}x\{box.height()} ok=\{ok}")
+          assert_true(host.close() && host.is_drained())
+        }
+      }
+    }
+  }
+  assert_eq(failures,0)
+}
+moon test src/app/pixel_probe_wbtest.mbt --target native -v
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe pixel_probe_wbtest.mbt:0-1
+scale=2 n=32 size=0.125 axis=0 hidden=true bottom=false retry=false row=32 box=0x48.5 ok=false
+scale=2 n=32 size=0.125 axis=1 hidden=true bottom=false retry=false row=32 box=320x0 ok=false
+scale=2 n=32 size=0.25 axis=0 hidden=true bottom=true retry=true row=32 box=0.5x48.5 ok=true
+scale=2 n=32 size=0.25 axis=1 hidden=true bottom=true retry=true row=32 box=320x0.5 ok=true
+scale=2 n=32 size=0.5 axis=0 hidden=true bottom=true retry=true row=32 box=0.5x48.5 ok=true
+scale=2 n=32 size=0.5 axis=1 hidden=true bottom=true retry=true row=32 box=320x0.5 ok=true
+scale=2 n=1000 size=0.125 axis=0 hidden=true bottom=false retry=false row=1000 box=0x48.5 ok=false
+scale=2 n=1000 size=0.125 axis=1 hidden=true bottom=false retry=false row=1000 box=320x0 ok=false
+scale=2 n=1000 size=0.25 axis=0 hidden=true bottom=true retry=true row=1000 box=0.5x48.5 ok=true
+scale=2 n=1000 size=0.25 axis=1 hidden=true bottom=true retry=true row=1000 box=320x0.5 ok=true
+scale=2 n=1000 size=0.5 axis=0 hidden=true bottom=true retry=true row=1000 box=0.5x48.5 ok=true
+scale=2 n=1000 size=0.5 axis=1 hidden=true bottom=true retry=true row=1000 box=320x0.5 ok=true
+scale=2 n=10000 size=0.125 axis=0 hidden=true bottom=false retry=false row=10000 box=0x48.5 ok=false
+scale=2 n=10000 size=0.125 axis=1 hidden=true bottom=false retry=false row=10000 box=320x0 ok=false
+scale=2 n=10000 size=0.25 axis=0 hidden=true bottom=true retry=true row=10000 box=0.5x48.5 ok=true
+scale=2 n=10000 size=0.25 axis=1 hidden=true bottom=true retry=true row=10000 box=320x0.5 ok=true
+scale=2 n=10000 size=0.5 axis=0 hidden=true bottom=true retry=true row=10000 box=0.5x48.5 ok=true
+scale=2 n=10000 size=0.5 axis=1 hidden=true bottom=true retry=true row=10000 box=320x0.5 ok=true
+scale=3 n=32 size=0.125 axis=0 hidden=true bottom=false retry=false row=32 box=0x48.33333333333326 ok=false
+scale=3 n=32 size=0.125 axis=1 hidden=true bottom=false retry=false row=32 box=320x0 ok=false
+scale=3 n=32 size=0.25 axis=0 hidden=true bottom=true retry=true row=32 box=0.3333333333333333x48.33333333333326 ok=true
+scale=3 n=32 size=0.25 axis=1 hidden=true bottom=false retry=false row=32 box=320x0 ok=false
+scale=3 n=32 size=0.5 axis=0 hidden=true bottom=true retry=true row=32 box=0.6666666666666666x48.33333333333326 ok=true
+scale=3 n=32 size=0.5 axis=1 hidden=true bottom=true retry=true row=32 box=320x0.33333333333325754 ok=true
+scale=3 n=1000 size=0.125 axis=0 hidden=true bottom=false retry=false row=1000 box=0x48.33333333333576 ok=false
+scale=3 n=1000 size=0.125 axis=1 hidden=true bottom=false retry=false row=1000 box=320x0 ok=false
+scale=3 n=1000 size=0.25 axis=0 hidden=true bottom=true retry=true row=1000 box=0.3333333333333333x48.33333333333576 ok=true
+scale=3 n=1000 size=0.25 axis=1 hidden=true bottom=false retry=false row=1000 box=320x0 ok=false
+scale=3 n=1000 size=0.5 axis=0 hidden=true bottom=true retry=true row=1000 box=0.6666666666666666x48.33333333333576 ok=true
+scale=3 n=1000 size=0.5 axis=1 hidden=true bottom=true retry=true row=1000 box=320x0.33333333333575865 ok=true
+scale=3 n=10000 size=0.125 axis=0 hidden=true bottom=false retry=false row=10000 box=0x48.33333333331393 ok=false
+scale=3 n=10000 size=0.125 axis=1 hidden=true bottom=false retry=false row=10000 box=320x0 ok=false
+scale=3 n=10000 size=0.25 axis=0 hidden=true bottom=true retry=true row=10000 box=0.3333333333333333x48.33333333331393 ok=true
+scale=3 n=10000 size=0.25 axis=1 hidden=true bottom=false retry=false row=10000 box=320x0 ok=false
+scale=3 n=10000 size=0.5 axis=0 hidden=true bottom=true retry=true row=10000 box=0.6666666666666666x48.33333333331393 ok=true
+scale=3 n=10000 size=0.5 axis=1 hidden=true bottom=true retry=true row=10000 box=320x0.3333333333139308 ok=true
+[fluxionlab/basis] test app/pixel_probe_wbtest.mbt:2 ("nominal row size reaches physical extent boundary") failed: src/app/pixel_probe_wbtest.mbt:31:3-31:24@fluxionlab/basis FAILED: `15 != 0`
+diff:
+-15 +0
+Total tests: 1, passed: 0, failed: 1.
+moon test src/app/pixel_probe_wbtest.mbt --target js -v
+[fluxionlab/basis] test app/pixel_probe_wbtest.mbt:2 ("nominal row size reaches physical extent boundary") failed: src/app/pixel_probe_wbtest.mbt:31:3-31:24@fluxionlab/basis FAILED: `15 != 0`
+diff:
+-15 +0
+Total tests: 1, passed: 0, failed: 1.
+moon test src/app/pixel_probe_wbtest.mbt --target wasm-gc -v
+[fluxionlab/basis] test app/pixel_probe_wbtest.mbt:2 ("nominal row size reaches physical extent boundary") failed: src/app/pixel_probe_wbtest.mbt:31:3-31:24@fluxionlab/basis FAILED: `15 != 0`
+diff:
+-15 +0
+Total tests: 1, passed: 0, failed: 1.
+swap 各退出 0，pixel 各退出 2。axis=0 变末行宽，axis=1 变末行高。0.125 两种比例双轴均失败，0.25 在 3 倍屏遇半像素起点时高度失败。所有失败恰好对应布局边缘重合。
+C11 与 UIKit 采用另一副本 c11，仅修改 fixture 动作 103 的宽度输入，改用 0.125。C11 在原验收日志加入输入行号。复制同一份 scripts、platforms 及已生成的 _build/hosts/editor_journey.h 到副本，../basis 是干净克隆。
+set -eu
+export PATH="$HOME/.moon/bin:$PATH" TMPDIR="$PWD/_build/tmp"
+ulimit -c 0
+sed 's/103 => (n, n, (299, 48.5))/103 => (n, n, (0.125, 48.5))/' ../basis/src/app/editor_fixture_wbtest.mbt > src/app/editor_fixture_wbtest.mbt
+bash scripts/build-button-root.sh editor replay
+sed '/assert(basis_tick(h) == (action != -109)/i\
+        fprintf(stderr,"%s n=%d step=%zu action=%d\\n",name,n,step,action);
+' platforms/shared/editor_roundtrip.c > _build/hosts/c11-probe.c
+clang -std=c11 -Wall -Wextra -Werror -Wswitch-enum -I"$HOME/.moon/include" -Isrc/button_native -Iplatforms/shared -I_build/hosts -fwrapv -fno-strict-aliasing -ffp-contract=off -DBASIS_ROOT=1 platforms/shared/basis.c platforms/shared/editor.c _build/hosts/c11-probe.c _build/hosts/editor/button_native.a -lm -o _build/hosts/c11-probe
+_build/hosts/c11-probe
+bash test.sh 退出 134
+W1 n=32 step=6 action=122
+W1 n=32 step=7 action=0
+W2 n=32 step=0 action=-1
+W2 n=32 step=1 action=122
+W2 n=32 step=2 action=-101
+W2 n=32 step=3 action=-102
+W2 n=32 step=4 action=-103
+W2 n=32 step=5 action=-104
+Assertion failed: (editor_decode(&w->host, p, length, &batch)), function submit, file c11-probe.c, line 118.
+test.sh: line 10: 84137 Abort trap: 6           _build/hosts/c11-probe
+bash scripts/test-ios.sh "$PWD/_build/hosts/editor/button_native.c" 3 退出 65。以下为 xcresulttool get test-results summary 和 testWindow 拒绝前的最后两帧。
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "72082763-F9D0-4597-9569-6E702C6D3097",
+        "deviceName" : "iPhone 18 Pro",
+        "modelName" : "iPhone 18 Pro",
+        "osBuildNumber" : "24B8117",
+        "osVersion" : "27.2",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 1,
+      "passedTests" : 12,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "Basis · Built with macOS 27.2.1",
+  "expectedFailures" : 0,
+  "failedTests" : 1,
+  "finishTime" : 1797087242.396,
+  "passedTests" : 12,
+  "result" : "Failed",
+  "runtimeWarnings" : [
+
+  ],
+  "skippedTests" : 0,
+  "startTime" : 1797087216.723,
+  "statistics" : [
+
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "(([h flush]) equal to (action != -109)) failed: (\"NO\") is not equal to (\"1\")",
+      "targetName" : "BasisTests",
+      "testIdentifier" : 11,
+      "testIdentifierString" : "EditorTests/testWindow",
+      "testIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/EditorTests/testWindow",
+      "testName" : "testWindow"
+    }
+  ],
+  "title" : "Test - Basis",
+  "topInsights" : [
+
+  ],
+  "totalTestCount" : 13
+}
+BasisWindow mode=2 scale=2 W2 n=32 step=3 action=-102 offset=246 content=640,3212 rows=1:1:124:96:640:-122:0/2:2:220:97:640:-26:0/3:3:317:96:640:71:0/4:4:413:97:640:167:0/5:5:510:96:640:264:0 work=1,0,18,5,5,0,0,5 stats=1,1,5,0,4,15,14,18,28,1640,4,24,6,6,8,0,0,5,2,0,1,5,0,0,1,1,0,0,0,0,0,6,6,0,98,22,19,5,8,2,2,17,74 native=8,0,0,0,1,2
+BasisWindow mode=2 scale=2 W2 n=32 step=4 action=-103 offset=246 content=640,3212 rows=1:1:124:96:640:-122:0/2:2:220:97:640:-26:0/3:3:317:96:640:71:0/4:4:413:97:640:167:0/5:5:510:96:640:264:0 work=0,0,18,5,5,0,0,5 stats=1,1,5,0,4,15,14,18,28,1640,4,24,6,6,8,0,0,5,3,0,1,5,0,0,1,2,0,0,0,0,0,6,6,0,99,27,24,5,8,2,2,22,80 native=8,0,0,0,1,2

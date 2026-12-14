@@ -1,0 +1,161 @@
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "72082763-F9D0-4597-9569-6E702C6D3097",
+      "deviceName" : "iPhone 18 Pro",
+      "modelName" : "iPhone 18 Pro",
+      "osBuildNumber" : "24B8117",
+      "osVersion" : "27.2",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "duration" : "0.45s",
+                  "durationInSeconds" : 0.45404505729675293,
+                  "name" : "testFocusMoves",
+                  "nodeIdentifier" : "EditorTests/testFocusMoves",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/EditorTests/testFocusMoves",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "((live.marked_start==s && live.marked_end==e) is true) failed - path=0 actual=(-1,-1) business=(0,2)",
+                      "nodeType" : "Failure Message",
+                      "sourceLocation" : {
+                        "filePath" : "/Users/draco/Work/fluxionlab/basis/main/_build/editor-c8/platforms/ios/EditorTests.m",
+                        "lineNumber" : 452
+                      }
+                    },
+                    {
+                      "name" : "((live.marked_start==s && live.marked_end==e) is true) failed - path=1 actual=(-1,-1) business=(0,2)",
+                      "nodeType" : "Failure Message",
+                      "sourceLocation" : {
+                        "filePath" : "/Users/draco/Work/fluxionlab/basis/main/_build/editor-c8/platforms/ios/EditorTests.m",
+                        "lineNumber" : 452
+                      }
+                    },
+                    {
+                      "name" : "((live.marked_start==s && live.marked_end==e) is true) failed - path=2 actual=(-1,-1) business=(0,2)",
+                      "nodeType" : "Failure Message",
+                      "sourceLocation" : {
+                        "filePath" : "/Users/draco/Work/fluxionlab/basis/main/_build/editor-c8/platforms/ios/EditorTests.m",
+                        "lineNumber" : 452
+                      }
+                    }
+                  ],
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.0074290037155151,
+                  "name" : "testHandoverVariants",
+                  "nodeIdentifier" : "EditorTests/testHandoverVariants",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/EditorTests/testHandoverVariants",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "duration" : "0.096s",
+                  "durationInSeconds" : 0.09596896171569824,
+                  "name" : "testInputLimit",
+                  "nodeIdentifier" : "EditorTests/testInputLimit",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/EditorTests/testInputLimit",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "children" : [
+                    {
+                      "name" : "((actual) equal to (business)) failed: (\"-1\") is not equal to (\"0\") - after handover system=-1 business=0 write pending=1",
+                      "nodeType" : "Failure Message",
+                      "sourceLocation" : {
+                        "filePath" : "/Users/draco/Work/fluxionlab/basis/main/_build/editor-c8/platforms/ios/EditorTests.m",
+                        "lineNumber" : 378
+                      }
+                    }
+                  ],
+                  "duration" : "0.16s",
+                  "durationInSeconds" : 0.16157495975494385,
+                  "name" : "testMarkedHandover",
+                  "nodeIdentifier" : "EditorTests/testMarkedHandover",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/EditorTests/testMarkedHandover",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                },
+                {
+                  "duration" : "0.16s",
+                  "durationInSeconds" : 0.15978693962097168,
+                  "name" : "testMarkedRejectedHandover",
+                  "nodeIdentifier" : "EditorTests/testMarkedRejectedHandover",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/EditorTests/testMarkedRejectedHandover",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.077s",
+                  "durationInSeconds" : 0.07671904563903809,
+                  "name" : "testPendingAndInFlight",
+                  "nodeIdentifier" : "EditorTests/testPendingAndInFlight",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/EditorTests/testPendingAndInFlight",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.009s",
+                  "durationInSeconds" : 0.008986115455627441,
+                  "name" : "testRegistration",
+                  "nodeIdentifier" : "EditorTests/testRegistration",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/EditorTests/testRegistration",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "1s",
+                  "durationInSeconds" : 1.285539984703064,
+                  "name" : "testRelease",
+                  "nodeIdentifier" : "EditorTests/testRelease",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/EditorTests/testRelease",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                },
+                {
+                  "duration" : "0.99s",
+                  "durationInSeconds" : 0.9933370351791382,
+                  "name" : "testReplay",
+                  "nodeIdentifier" : "EditorTests/testReplay",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/EditorTests/testReplay",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "EditorTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/EditorTests",
+              "nodeType" : "Test Suite",
+              "result" : "Failed"
+            }
+          ],
+          "name" : "BasisTests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests",
+          "nodeType" : "Unit test bundle",
+          "result" : "Failed"
+        }
+      ],
+      "name" : "Basis",
+      "nodeType" : "Test Plan",
+      "result" : "Failed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ]
+}

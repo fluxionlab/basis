@@ -1,0 +1,421 @@
+Sun Dec 13 00:33:44 CST 2026
+## codex/basis-integration...origin/codex/basis-integration
+5e5bc0cc41b0ecc092d5f9e073883fb3be1d0d9c
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+v26.13.0
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Target: arm64-apple-darwin27.2.0
+Thread model: posix
+InstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+Finished. moon: ran 24 tasks, now up to date
+Finished. moon: ran 5 tasks, now up to date
+unavailable adb
+unavailable sdkmanager
+unavailable gradle
+/opt/homebrew/bin/cmake
+The operation couldn’t be completed. Unable to locate a Java Runtime.
+Please visit http://www.java.com for information on installing Java.
+
+No user Android SDK
+ANDROID_HOME=unset ANDROID_SDK_ROOT=unset
+Xcode 27.2
+Build version 27B52
+Clean clone of 5e5bc0c. No src/platforms/scripts differences from c980ba5. ensure-deps, update-mbti, git diff --exit-code, ci.sh each exit 0.
+G log under _build/verify-wl-c10/ci.log
+Confirmed-only retry cases=36
+KE2Submit late=1 writes=0 clean=1
+Total tests: 65, passed: 65, failed: 0.
+MoonBit discovery passed=65 failed=0 unknown=0
+Confirmed-only retry cases=36
+KE2Submit late=1 writes=0 clean=1
+Total tests: 65, passed: 65, failed: 0.
+MoonBit discovery passed=65 failed=0 unknown=0
+Confirmed-only retry cases=36
+KE2Submit late=1 writes=0 clean=1
+Total tests: 65, passed: 65, failed: 0.
+MoonBit discovery passed=65 failed=0 unknown=0
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+JNI: 12 Java methods, 4 callbacks
+JNI: 12 Java methods, 4 callbacks
+JNI: 12 Java methods, 4 callbacks
+ABI exports=9 callbacks=5 failed=0 unknown=0
+KE2Submit late=1 writes=0 clean=1
+Passed XCTest passed 14 of 14
+UIKit W4Head n=32 scale=2 layouts=11 measures=0 scrolls=2 snapshots=2
+UIKit W4Head n=1000 scale=2 layouts=11 measures=0 scrolls=2 snapshots=2
+UIKit W4Head n=10000 scale=2 layouts=11 measures=0 scrolls=2 snapshots=2
+UIKit W4Batch n=32 scale=2 layouts=18 measures=0 scrolls=1 snapshots=0
+UIKit W4Batch n=1000 scale=2 layouts=18 measures=0 scrolls=1 snapshots=0
+UIKit W4Batch n=10000 scale=2 layouts=18 measures=0 scrolls=1 snapshots=0
+UIKit W4Head n=32 scale=3 layouts=11 measures=0 scrolls=2 snapshots=2
+UIKit W4Head n=1000 scale=3 layouts=11 measures=0 scrolls=2 snapshots=2
+UIKit W4Head n=10000 scale=3 layouts=11 measures=0 scrolls=2 snapshots=2
+UIKit W4Batch n=32 scale=3 layouts=19 measures=0 scrolls=1 snapshots=0
+UIKit W4Batch n=1000 scale=3 layouts=19 measures=0 scrolls=1 snapshots=0
+UIKit W4Batch n=10000 scale=3 layouts=19 measures=0 scrolls=1 snapshots=0
+UIKit gesture drag=1 samples=141 batches=23 reused=7 first=18 offset=820.666667
+ABI exports=8 callbacks=5 failed=0 unknown=0
+Passed XCTest passed 9 of 9
+ABI exports=8 callbacks=5 failed=0 unknown=0
+Passed XCTest passed 9 of 9
+Rejected window advanced unconfirmed base (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W4Head record 'W4Head n=32 step=3 action=-101 offset=240 content=640,3088 rows=2:2:96:97:640:-144:0:0:
+Rejected window stale anchor over newer scroll (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W4Head record 'W4Head n=1000 step=4 action=-14 offset=340 content=640,96600 rows=1001:7:0:100:640
+Rejected C11 idle retry submitted twice (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W4Head record 'W4Head n=10000 step=5 action=-1 offset=122 content=640,965100 rows=10001:7:0:100:640:-122
+Rejected C11 old generation write (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W4Batch record 'W4Batch n=1000 step=7 action=-16 offset=122 content=640,385 rows=3:3:0:96:640:-122:20057/2:2:9
+Rejected window event after clear (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W4Batch record 'W4Batch n=32 step=9 action=-2 offset=0 content=0,0 rows= work=0,0,6,4,4,0,0,4 stats=1,2,10,0,6
+Rejected window pending teardown leak (exit 1): Editor passed=0 failed=1 unknown=0 missing W4Batch teardown or wire coverage n=10000
+Rejected early release of pending window removals via alias (exit 1): Unknown departing editor use: [('App::dispose', 'window.departing.clear()'), ('EditorList::mount_row', 'let previous = window.depa
+Rejected UIKit dropped input after rejected insertion (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W4Head record 'W4Head n=1000 step=4 action=-14 offset=183 content=960,144900 rows=1001:7:0
+Rejected UIKit lost restored offset (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W4Batch record 'W4Batch n=32 step=6 action=-15 offset=0 content=640,385 rows=3:3:0:96:640:-122:20057/2:2:96:
+==> All basis CI gates passed.
+W1 [48, 48, 48] 144 peak 5 nodes 8
+W2 [72, 72, 72] 216 peak 5 nodes 8
+W2Width [60, 60, 60] 180 peak 5 nodes 8
+W2Pixel [78, 78, 78] 234 peak 5 nodes 8
+W3Commit [102, 102, 102] 306 peak 6 nodes 10
+W3Cancel [102, 102, 102] 306 peak 6 nodes 10
+W3Refusal [126, 126, 126] 378 peak 6 nodes 10
+W4Head [36, 36, 36] 108 peak 5 nodes 8
+W4Batch [60, 60, 60] 180 peak 5 nodes 8
+Independent checks against XCTest n=10000
+BasisWindow mode=2 scale=2 W4Head n=10000 step=0 action=-1 offset=0 content=640,965000 rows=1:1:0:96:640:0:0:0:0:-1:-1:0:/2:2:96:97:640:96:0:0:0:-1:-1:0:/3:3:193:96:640:193:0:0:0:-1:-1:0:/4:4:289:97:640:289:0:0:0:-1:-1:0: work=1,0,5,4,4,0,0,4 stats=1,0,4,0,1,0,6,5,11,576,1,20,5,5,6,0,0,4,0,0,1,4,0,0,0,0,0,0,0,0,0,5,5,0,10000,14,4,4,6,1,1,15,10005 native=4,0,0,0,0,0
+BasisWindow mode=2 scale=2 W4Head n=10000 step=1 action=240 offset=240 content=640,965000 rows=2:2:96:97:640:-144:0:0:0:-1:-1:0:/3:3:193:96:640:-47:0:0:0:-1:-1:0:/4:4:289:97:640:49:0:0:0:-1:-1:0:/5:5:386:96:640:146:0:0:0:-1:-1:0:/6:6:482:97:640:242:0:0:0:-1:-1:0: work=1,0,7,6,5,1,1,5 stats=1,1,6,0,2,3,11,7,16,864,2,24,6,6,8,0,0,6,0,0,1,5,0,0,0,0,0,0,0,1,0,6,6,0,10000,27,9,5,8,2,3,31,10005 native=6,0,0,0,1,0
+BasisWindow mode=2 scale=2 W4Head n=10000 step=2 action=-13 offset=240 content=640,965000 rows=2:2:96:97:640:-144:0:0:0:-1:-1:0:/3:3:193:96:640:-47:1:0:0:-1:-1:1:/4:4:289:97:640:49:0:0:0:-1:-1:0:/5:5:386:96:640:146:0:0:0:-1:-1:0:/6:6:482:97:640:242:0:0:0:-1:-1:0: work=0,0,7,6,5,1,0,5 stats=1,2,7,0,2,3,11,7,16,864,2,24,6,6,8,0,0,6,0,0,1,5,0,0,0,0,0,0,0,1,0,6,6,0,10000,27,9,5,8,2,3,31,10005 native=7,0,1,0,1,0
+BasisWindow mode=2 scale=2 W4Head n=10000 step=3 action=-101 offset=240 content=640,965000 rows=2:2:96:97:640:-144:0:0:0:-1:-1:0:/3:3:193:96:640:-47:1:0:0:-1:-1:1:/4:4:289:97:640:49:0:0:0:-1:-1:0:/5:5:386:96:640:146:0:0:0:-1:-1:0:/6:6:482:97:640:242:0:0:0:-1:-1:0: work=1,0,7,6,5,1,0,5 stats=1,2,7,0,3,9,13,7,23,1304,2,24,6,6,8,0,0,6,1,0,1,5,0,1,1,0,0,0,0,1,0,6,6,0,20001,40,14,5,8,2,3,48,20014 native=7,0,1,0,1,0
+BasisWindow mode=2 scale=2 W4Head n=10000 step=4 action=-14 offset=122 content=640,965100 rows=10001:7:0:100:640:-122:0:0:0:-1:-1:0:/1:8:100:96:640:-22:0:0:0:-1:-1:0:/2:2:196:97:640:74:0:0:0:-1:-1:0:/3:3:293:96:640:171:2:1:1:-1:-1:1:26032/4:4:389:97:640:267:0:0:0:-1:-1:0: work=1,0,13,8,5,3,2,5 stats=1,4,10,0,4,12,17,13,32,1848,3,23,6,6,7,0,0,8,1,0,1,5,0,0,1,0,0,0,0,3,0,6,6,0,20001,54,19,5,8,1,1,65,20014 native=11,0,2,1,2,0
+BasisWindow mode=2 scale=2 W4Head n=10000 step=5 action=-1 offset=122 content=640,965100 rows=10001:7:0:100:640:-122:0:0:0:-1:-1:0:/1:8:100:96:640:-22:0:0:0:-1:-1:0:/2:2:196:97:640:74:0:0:0:-1:-1:0:/3:3:293:96:640:171:2:1:1:-1:-1:1:26032/4:4:389:97:640:267:0:0:0:-1:-1:0: work=0,0,13,8,5,3,0,5 stats=1,4,10,0,4,12,17,13,32,1848,3,23,6,6,7,0,0,8,1,0,1,5,0,0,1,0,0,0,0,3,0,6,6,0,20001,54,19,5,8,1,1,65,20014 native=11,0,2,1,2,0
+BasisWindow mode=2 scale=2 W4Batch n=10000 step=0 action=-1 offset=0 content=640,965000 rows=1:1:0:96:640:0:0/2:2:96:97:640:96:0/3:3:193:96:640:193:0/4:4:289:97:640:289:0 work=1,0,5,4,4,0,0,4 stats=1,0,4,0,1,0,6,5,11,576,1,20,5,5,6,0,0,4,0,0,1,4,0,0,0,0,0,0,0,0,0,5,5,0,10000,14,4,4,6,1,1,15,10005 native=4,0,0,0,0,0
+BasisWindow mode=2 scale=2 W4Batch n=10000 step=1 action=122 offset=122 content=640,965000 rows=1:1:0:96:640:-122:0/2:2:96:97:640:-26:0/3:3:193:96:640:71:0/4:4:289:97:640:167:0/5:5:386:96:640:264:0 work=1,0,6,5,5,0,0,5 stats=1,1,5,0,2,4,9,6,14,760,2,23,6,6,7,0,0,5,0,0,1,5,0,0,0,0,0,0,0,0,0,6,6,0,10000,28,9,5,7,1,2,31,10005 native=5,0,0,0,1,0
+BasisWindow mode=2 scale=2 W4Batch n=10000 step=2 action=-108 offset=219 content=640,965000 rows=1:1:97:96:640:-122:0/2:2:193:97:640:-26:30002/3:3:290:96:640:71:0/10001:6:386:96:640:167:0/10002:7:482:97:640:263:0 work=1,0,11,8,5,2,2,5 stats=1,1,8,0,3,7,14,11,24,1312,3,24,6,6,8,0,0,7,1,1,1,5,0,0,1,2,0,0,0,2,0,6,6,0,20000,41,14,5,8,2,2,47,20010 native=9,0,0,0,1,1
+BasisWindow mode=2 scale=2 W4Batch n=10000 step=3 action=-109 offset=219 content=640,965000 rows=1:1:97:96:640:-122:0/2:2:193:97:640:-26:30002/3:3:290:96:640:71:0/10001:6:386:96:640:167:0/10002:7:482:97:640:263:0 work=0,0,11,8,5,2,0,5 stats=1,1,8,0,3,7,14,11,24,1312,3,24,6,6,8,0,0,7,2,1,1,5,0,0,1,3,0,0,1,2,0,6,6,0,20001,41,14,5,8,2,2,47,20010 native=9,0,0,0,1,1
+BasisWindow mode=2 scale=2 W4Batch n=10000 step=4 action=-110 offset=219 content=640,965000 rows=1:1:97:96:640:-122:0/2:2:193:97:640:-26:30002/3:3:290:96:640:71:20057/10001:6:386:96:640:167:0/10002:7:482:97:640:263:0 work=1,0,11,9,5,2,0,5 stats=1,1,9,0,3,7,14,11,25,1392,4,24,6,6,8,0,0,7,3,1,1,5,0,0,1,4,0,0,1,2,0,6,6,0,20002,54,19,5,8,2,2,63,20024 native=10,0,0,0,1,1
+BasisWindow mode=2 scale=2 W4Batch n=10000 step=5 action=-111 offset=122 content=640,385 rows=3:3:0:96:640:-122:20057/2:2:96:97:640:-26:30002/10003:8:193:96:640:71:0/1:1:289:96:640:167:0 work=1,0,16,10,5,3,1,5 stats=1,1,10,0,4,10,16,16,33,1848,5,19,5,5,5,0,0,8,4,1,1,4,0,0,1,4,1,0,1,4,0,5,5,0,20006,57,23,5,8,0,2,63,20027 native=14,0,0,0,1,2
+BasisWindow mode=2 scale=2 W4Batch n=10000 step=6 action=-15 offset=122 content=640,385 rows=3:3:0:96:640:-122:20057/2:2:96:97:640:-26:30002/10003:8:193:96:640:71:0/1:1:289:96:640:167:0 work=1,0,5,4,4,0,0,4 stats=1,1,10,0,5,10,16,21,44,2440,1,19,5,5,5,0,0,8,4,1,1,4,0,0,1,4,1,0,1,4,0,5,5,0,20006,57,23,5,8,0,2,63,20027 native=4,0,0,0,0,1
+BasisWindow mode=2 scale=2 W4Batch n=10000 step=7 action=-16 offset=122 content=640,385 rows=3:3:0:96:640:-122:20057/2:2:96:97:640:-26:30002/10003:8:193:96:640:71:0/1:1:289:96:640:167:0 work=0,0,5,4,4,0,0,4 stats=1,1,10,0,5,10,16,21,44,2440,1,19,5,5,5,0,0,8,4,1,1,4,0,0,1,4,1,0,1,4,0,5,5,0,20006,57,23,5,8,0,2,63,20027 native=4,0,0,0,0,1
+BasisWindow mode=2 scale=2 W4Batch n=10000 step=8 action=-112 offset=0 content=0,0 rows= work=1,0,6,4,4,0,0,4 stats=1,1,10,0,6,10,17,22,47,2568,2,7,1,1,1,0,0,8,5,1,1,0,0,0,1,4,1,1,1,8,1,1,1,0,20006,57,23,5,8,0,0,63,20027 native=4,0,0,0,0,1
+BasisWindow mode=2 scale=2 W4Batch n=10000 step=9 action=-2 offset=0 content=0,0 rows= work=0,0,6,4,4,0,0,4 stats=1,1,10,0,6,10,17,22,47,2568,2,7,1,1,1,0,0,8,5,1,1,0,0,0,1,4,1,1,1,8,1,1,1,0,20006,57,23,5,8,0,0,63,20027 native=4,0,0,0,0,1
+BasisWindow mode=0 scale=3 W4Head n=10000 step=0 action=-1 offset=0 content=960,1447500 rows=1:1:0:144:960:0:0:0:0:-1:-1:0:/2:2:144:146:960:144:0:0:0:-1:-1:0:/3:3:290:144:960:290:0:0:0:-1:-1:0:/4:4:434:145:960:434:0:0:0:-1:-1:0: work=1,0,5,4,4,0,0,4 stats=1,0,4,0,1,0,6,5,11,576,1,20,5,5,6,0,0,4,0,0,1,4,0,0,0,0,0,0,0,0,0,5,5,0,10000,14,4,4,6,1,1,15,10005 native=4,0,0,0,0,0
+BasisWindow mode=0 scale=3 W4Head n=10000 step=1 action=240 offset=360 content=960,1447500 rows=2:2:144:146:960:-216:0:0:0:-1:-1:0:/3:3:290:144:960:-70:0:0:0:-1:-1:0:/4:4:434:145:960:74:0:0:0:-1:-1:0:/5:5:579:144:960:219:0:0:0:-1:-1:0:/6:6:723:146:960:363:0:0:0:-1:-1:0: work=1,0,7,6,5,1,1,5 stats=1,1,6,0,2,3,11,7,16,864,2,24,6,6,8,0,0,6,0,0,1,5,0,0,0,0,0,0,0,1,0,6,6,0,10000,27,9,5,8,2,3,31,10005 native=6,0,0,0,1,0
+BasisWindow mode=0 scale=3 W4Head n=10000 step=2 action=-13 offset=360 content=960,1447500 rows=2:2:144:146:960:-216:0:0:0:-1:-1:0:/3:3:290:144:960:-70:1:0:0:-1:-1:1:/4:4:434:145:960:74:0:0:0:-1:-1:0:/5:5:579:144:960:219:0:0:0:-1:-1:0:/6:6:723:146:960:363:0:0:0:-1:-1:0: work=0,0,7,6,5,1,0,5 stats=1,2,7,0,2,3,11,7,16,864,2,24,6,6,8,0,0,6,0,0,1,5,0,0,0,0,0,0,0,1,0,6,6,0,10000,27,9,5,8,2,3,31,10005 native=7,0,1,0,1,0
+BasisWindow mode=0 scale=3 W4Head n=10000 step=3 action=-101 offset=360 content=960,1447500 rows=2:2:144:146:960:-216:0:0:0:-1:-1:0:/3:3:290:144:960:-70:1:0:0:-1:-1:1:/4:4:434:145:960:74:0:0:0:-1:-1:0:/5:5:579:144:960:219:0:0:0:-1:-1:0:/6:6:723:146:960:363:0:0:0:-1:-1:0: work=1,0,7,6,5,1,0,5 stats=1,2,7,0,3,9,13,7,23,1304,2,24,6,6,8,0,0,6,1,0,1,5,0,1,1,0,0,0,0,1,0,6,6,0,20001,40,14,5,8,2,3,48,20014 native=7,0,1,0,1,0
+BasisWindow mode=0 scale=3 W4Head n=10000 step=4 action=-14 offset=183 content=960,1447650 rows=10001:7:0:150:960:-183:0:0:0:-1:-1:0:/1:8:150:144:960:-33:0:0:0:-1:-1:0:/2:2:294:146:960:111:0:0:0:-1:-1:0:/3:3:440:144:960:257:2:1:1:-1:-1:1:26032/4:4:584:145:960:401:0:0:0:-1:-1:0: work=1,0,13,8,5,3,2,5 stats=1,4,10,0,4,12,17,13,32,1848,3,23,6,6,7,0,0,8,1,0,1,5,0,0,1,0,0,0,0,3,0,6,6,0,20001,54,19,5,8,1,1,65,20014 native=11,0,2,1,2,0
+BasisWindow mode=0 scale=3 W4Head n=10000 step=5 action=-1 offset=183 content=960,1447650 rows=10001:7:0:150:960:-183:0:0:0:-1:-1:0:/1:8:150:144:960:-33:0:0:0:-1:-1:0:/2:2:294:146:960:111:0:0:0:-1:-1:0:/3:3:440:144:960:257:2:1:1:-1:-1:1:26032/4:4:584:145:960:401:0:0:0:-1:-1:0: work=0,0,13,8,5,3,0,5 stats=1,4,10,0,4,12,17,13,32,1848,3,23,6,6,7,0,0,8,1,0,1,5,0,0,1,0,0,0,0,3,0,6,6,0,20001,54,19,5,8,1,1,65,20014 native=11,0,2,1,2,0
+BasisWindow mode=0 scale=3 W4Batch n=10000 step=0 action=-1 offset=0 content=960,1447500 rows=1:1:0:144:960:0:0/2:2:144:146:960:144:0/3:3:290:144:960:290:0/4:4:434:145:960:434:0 work=1,0,5,4,4,0,0,4 stats=1,0,4,0,1,0,6,5,11,576,1,20,5,5,6,0,0,4,0,0,1,4,0,0,0,0,0,0,0,0,0,5,5,0,10000,14,4,4,6,1,1,15,10005 native=4,0,0,0,0,0
+BasisWindow mode=0 scale=3 W4Batch n=10000 step=1 action=122 offset=183 content=960,1447500 rows=1:1:0:144:960:-183:0/2:2:144:146:960:-39:0/3:3:290:144:960:107:0/4:4:434:145:960:251:0/5:5:579:144:960:396:0 work=1,0,6,5,5,0,0,5 stats=1,1,5,0,2,4,9,6,14,760,2,23,6,6,7,0,0,5,0,0,1,5,0,0,0,0,0,0,0,0,0,6,6,0,10000,28,9,5,7,1,2,31,10005 native=5,0,0,0,1,0
+BasisWindow mode=0 scale=3 W4Batch n=10000 step=2 action=-108 offset=329 content=960,1447500 rows=1:1:146:144:960:-183:0/2:2:290:145:960:-39:30002/3:3:435:144:960:106:0/10001:6:579:144:960:250:0/10002:7:723:146:960:394:0 work=1,0,11,8,5,2,2,5 stats=1,1,8,0,3,7,14,11,24,1312,3,24,6,6,8,0,0,7,1,1,1,5,0,0,1,2,0,0,0,2,0,6,6,0,20000,41,14,5,8,2,2,47,20010 native=10,0,0,0,1,1
+BasisWindow mode=0 scale=3 W4Batch n=10000 step=3 action=-109 offset=329 content=960,1447500 rows=1:1:146:144:960:-183:0/2:2:290:145:960:-39:30002/3:3:435:144:960:106:0/10001:6:579:144:960:250:0/10002:7:723:146:960:394:0 work=0,0,11,8,5,2,0,5 stats=1,1,8,0,3,7,14,11,24,1312,3,24,6,6,8,0,0,7,2,1,1,5,0,0,1,3,0,0,1,2,0,6,6,0,20001,41,14,5,8,2,2,47,20010 native=10,0,0,0,1,1
+BasisWindow mode=0 scale=3 W4Batch n=10000 step=4 action=-110 offset=329 content=960,1447500 rows=1:1:146:144:960:-183:0/2:2:290:145:960:-39:30002/3:3:435:144:960:106:20057/10001:6:579:144:960:250:0/10002:7:723:146:960:394:0 work=1,0,11,9,5,2,0,5 stats=1,1,9,0,3,7,14,11,25,1392,4,24,6,6,8,0,0,7,3,1,1,5,0,0,1,4,0,0,1,2,0,6,6,0,20002,54,19,5,8,2,2,63,20024 native=11,0,0,0,1,1
+BasisWindow mode=0 scale=3 W4Batch n=10000 step=5 action=-111 offset=183 content=960,578 rows=3:3:0:144:960:-183:20057/2:2:144:146:960:-39:30002/10003:8:290:144:960:107:0/1:1:434:144:960:251:0 work=1,0,16,10,5,3,1,5 stats=1,1,10,0,4,10,16,16,33,1848,5,19,5,5,5,0,0,8,4,1,1,4,0,0,1,4,1,0,1,4,0,5,5,0,20006,57,23,5,8,0,2,63,20027 native=15,0,0,0,1,2
+BasisWindow mode=0 scale=3 W4Batch n=10000 step=6 action=-15 offset=183 content=960,578 rows=3:3:0:144:960:-183:20057/2:2:144:146:960:-39:30002/10003:8:290:144:960:107:0/1:1:434:144:960:251:0 work=1,0,5,4,4,0,0,4 stats=1,1,10,0,5,10,16,21,44,2440,1,19,5,5,5,0,0,8,4,1,1,4,0,0,1,4,1,0,1,4,0,5,5,0,20006,57,23,5,8,0,2,63,20027 native=4,0,0,0,0,1
+BasisWindow mode=0 scale=3 W4Batch n=10000 step=7 action=-16 offset=183 content=960,578 rows=3:3:0:144:960:-183:20057/2:2:144:146:960:-39:30002/10003:8:290:144:960:107:0/1:1:434:144:960:251:0 work=0,0,5,4,4,0,0,4 stats=1,1,10,0,5,10,16,21,44,2440,1,19,5,5,5,0,0,8,4,1,1,4,0,0,1,4,1,0,1,4,0,5,5,0,20006,57,23,5,8,0,2,63,20027 native=4,0,0,0,0,1
+BasisWindow mode=0 scale=3 W4Batch n=10000 step=8 action=-112 offset=0 content=0,0 rows= work=1,0,6,4,4,0,0,4 stats=1,1,10,0,6,10,17,22,47,2568,2,7,1,1,1,0,0,8,5,1,1,0,0,0,1,4,1,1,1,8,1,1,1,0,20006,57,23,5,8,0,0,63,20027 native=4,0,0,0,0,1
+BasisWindow mode=0 scale=3 W4Batch n=10000 step=9 action=-2 offset=0 content=0,0 rows= work=0,0,6,4,4,0,0,4 stats=1,1,10,0,6,10,17,22,47,2568,2,7,1,1,1,0,0,8,5,1,1,0,0,0,1,4,1,1,1,8,1,1,1,0,20006,57,23,5,8,0,0,63,20027 native=4,0,0,0,0,1
+offset=122  -> offset=240  exit 1 Editor passed=0 failed=1 unknown=0 unexpected W4Head record 'W4Head n=32 step=4 action=-14 offset=240 content=640,3188 rows=33:7:0:100:640:-122:0:0:0:-1:-1:0:/1:8:100:96:640:-22:0:0:0:-1:-1:0:/2:2:196:97:640:74:0:0:0:-1:-1:0:/3:3:293:96:640:171:2:1:
+:2:1:1:-1:-1:1:26032/ -> :0:0:0:-1:-1:0:/ exit 1 Editor passed=0 failed=1 unknown=0 unexpected W4Head record 'W4Head n=32 step=4 action=-14 offset=122 content=640,3188 rows=33:7:0:100:640:-122:0:0:0:-1:-1:0:/1:8:100:96:640:-22:0:0:0:-1:-1:0:/2:2:196:97:640:74:0:0:0:-1:-1:0:/3:3:293:96:640:171:0:0:
+run-anchor-probe.sh exit=0
+movement and deletion trials=2304
+Total tests: 1, passed: 1, failed: 0.
+movement and deletion trials=2304
+Total tests: 1, passed: 1, failed: 0.
+movement and deletion trials=2304
+Total tests: 1, passed: 1, failed: 0.
+replay.sh exit=0
+Total tests: 1, passed: 1, failed: 0.
+Total tests: 1, passed: 1, failed: 0.
+Total tests: 1, passed: 1, failed: 0.
+Total tests: 1, passed: 1, failed: 0.
+Total tests: 1, passed: 1, failed: 0.
+Total tests: 1, passed: 1, failed: 0.
+mixed.sh exit=0
+mixed frames=576 cold failures=0
+Total tests: 1, passed: 1, failed: 0.
+mixed frames=576 cold failures=0
+Total tests: 1, passed: 1, failed: 0.
+mixed frames=576 cold failures=0
+Total tests: 1, passed: 1, failed: 0.
+accept-repro.sh exit=0
+Total tests: 2, passed: 2, failed: 0.
+Total tests: 2, passed: 2, failed: 0.
+Total tests: 2, passed: 2, failed: 0.
+C11 n=32 refused=0 cold=1 focused=0 live=5 firstMounted=10 acceptedOld=0
+C11 n=32 refused=1 cold=1 focused=0 live=5 firstMounted=10 acceptedOld=0
+C11 n=1000 refused=0 cold=1 focused=0 live=5 firstMounted=10 acceptedOld=0
+C11 n=1000 refused=1 cold=1 focused=0 live=5 firstMounted=10 acceptedOld=0
+C11 n=10000 refused=0 cold=1 focused=0 live=5 firstMounted=10 acceptedOld=0
+C11 n=10000 refused=1 cold=1 focused=0 live=5 firstMounted=10 acceptedOld=0
+C11 exit=0
+probe.sh exit=0
+Focus matrix frames=1536 peak=6 nodes=10
+Total tests: 2, passed: 2, failed: 0.
+Focus matrix frames=1536 peak=6 nodes=10
+Total tests: 2, passed: 2, failed: 0.
+Focus matrix frames=1536 peak=6 nodes=10
+Total tests: 2, passed: 2, failed: 0.
+matrix.sh exit=0
+rejected input cases=144 blur=72 failed=0
+Total tests: 1, passed: 1, failed: 0.
+rejected input cases=144 blur=72 failed=0
+Total tests: 1, passed: 1, failed: 0.
+rejected input cases=144 blur=72 failed=0
+Total tests: 1, passed: 1, failed: 0.
+retry.sh exit=0
+Confirmed-only retry cases=36
+Total tests: 3, passed: 3, failed: 0.
+Confirmed-only retry cases=36
+Total tests: 3, passed: 3, failed: 0.
+Confirmed-only retry cases=36
+Total tests: 3, passed: 3, failed: 0.
+bash docs/windowed-list/evidence/cycle-10/retry.sh before
+Total tests: 3, passed: 0, failed: 3.
+Total tests: 3, passed: 0, failed: 3.
+Total tests: 3, passed: 0, failed: 3.
+bash docs/windowed-list/evidence/cycle-10/accept-repro.sh exit=1
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe accept10_wbtest.mbt:0-1
+n=32 scale=2 moved=false refused=false early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=32 scale=2 moved=false refused=false early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=32 scale=2 moved=false refused=true early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=32 scale=2 moved=false refused=true early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=32 scale=2 moved=true refused=false early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=32 scale=2 moved=true refused=false early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+n=32 scale=2 moved=true refused=true early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=32 scale=2 moved=true refused=true early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+n=32 scale=3 moved=false refused=false early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=32 scale=3 moved=false refused=false early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=32 scale=3 moved=false refused=true early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=32 scale=3 moved=false refused=true early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=32 scale=3 moved=true refused=false early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=32 scale=3 moved=true refused=false early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+n=32 scale=3 moved=true refused=true early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=32 scale=3 moved=true refused=true early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+n=1000 scale=2 moved=false refused=false early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=1000 scale=2 moved=false refused=false early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=1000 scale=2 moved=false refused=true early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=1000 scale=2 moved=false refused=true early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=1000 scale=2 moved=true refused=false early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=1000 scale=2 moved=true refused=false early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+n=1000 scale=2 moved=true refused=true early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=1000 scale=2 moved=true refused=true early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+n=1000 scale=3 moved=false refused=false early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=1000 scale=3 moved=false refused=false early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=1000 scale=3 moved=false refused=true early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=1000 scale=3 moved=false refused=true early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=1000 scale=3 moved=true refused=false early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=1000 scale=3 moved=true refused=false early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+n=1000 scale=3 moved=true refused=true early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=1000 scale=3 moved=true refused=true early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+n=10000 scale=2 moved=false refused=false early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=10000 scale=2 moved=false refused=false early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=10000 scale=2 moved=false refused=true early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=10000 scale=2 moved=false refused=true early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=10000 scale=2 moved=true refused=false early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=10000 scale=2 moved=true refused=false early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+n=10000 scale=2 moved=true refused=true early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=10000 scale=2 moved=true refused=true early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+n=10000 scale=3 moved=false refused=false early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=10000 scale=3 moved=false refused=false early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=10000 scale=3 moved=false refused=true early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=10000 scale=3 moved=false refused=true early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=10000 scale=3 moved=true refused=false early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=10000 scale=3 moved=true refused=false early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+n=10000 scale=3 moved=true refused=true early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=10000 scale=3 moved=true refused=true early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+[fluxionlab/basis] test app/accept10_wbtest.mbt:2 ("a retry that accepts a native callback during submission") failed: src/app/accept10_wbtest.mbt:46:3-46:23@fluxionlab/basis FAILED: `24 != 0`
+diff:
+-24 +0
+Total tests: 1, passed: 0, failed: 1.
+native exit=2
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js accept10_wbtest.mbt:0-1
+n=32 scale=2 moved=false refused=false early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=32 scale=2 moved=false refused=false early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=32 scale=2 moved=false refused=true early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=32 scale=2 moved=false refused=true early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=32 scale=2 moved=true refused=false early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=32 scale=2 moved=true refused=false early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+n=32 scale=2 moved=true refused=true early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=32 scale=2 moved=true refused=true early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+n=32 scale=3 moved=false refused=false early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=32 scale=3 moved=false refused=false early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=32 scale=3 moved=false refused=true early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=32 scale=3 moved=false refused=true early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=32 scale=3 moved=true refused=false early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=32 scale=3 moved=true refused=false early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+n=32 scale=3 moved=true refused=true early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=32 scale=3 moved=true refused=true early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+n=1000 scale=2 moved=false refused=false early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=1000 scale=2 moved=false refused=false early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=1000 scale=2 moved=false refused=true early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=1000 scale=2 moved=false refused=true early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=1000 scale=2 moved=true refused=false early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=1000 scale=2 moved=true refused=false early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+n=1000 scale=2 moved=true refused=true early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=1000 scale=2 moved=true refused=true early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+n=1000 scale=3 moved=false refused=false early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=1000 scale=3 moved=false refused=false early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=1000 scale=3 moved=false refused=true early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=1000 scale=3 moved=false refused=true early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=1000 scale=3 moved=true refused=false early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=1000 scale=3 moved=true refused=false early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+n=1000 scale=3 moved=true refused=true early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=1000 scale=3 moved=true refused=true early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+n=10000 scale=2 moved=false refused=false early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=10000 scale=2 moved=false refused=false early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=10000 scale=2 moved=false refused=true early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=10000 scale=2 moved=false refused=true early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=10000 scale=2 moved=true refused=false early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=10000 scale=2 moved=true refused=false early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+n=10000 scale=2 moved=true refused=true early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=10000 scale=2 moved=true refused=true early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+n=10000 scale=3 moved=false refused=false early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=10000 scale=3 moved=false refused=false early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=10000 scale=3 moved=false refused=true early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=10000 scale=3 moved=false refused=true early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=10000 scale=3 moved=true refused=false early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=10000 scale=3 moved=true refused=false early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+n=10000 scale=3 moved=true refused=true early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=10000 scale=3 moved=true refused=true early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+[fluxionlab/basis] test app/accept10_wbtest.mbt:2 ("a retry that accepts a native callback during submission") failed: src/app/accept10_wbtest.mbt:46:3-46:23@fluxionlab/basis FAILED: `24 != 0`
+diff:
+-24 +0
+Total tests: 1, passed: 0, failed: 1.
+js exit=2
+moonrun '--test-args=accept10_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+n=32 scale=2 moved=false refused=false early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=32 scale=2 moved=false refused=false early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=32 scale=2 moved=false refused=true early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=32 scale=2 moved=false refused=true early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=32 scale=2 moved=true refused=false early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=32 scale=2 moved=true refused=false early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+n=32 scale=2 moved=true refused=true early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=32 scale=2 moved=true refused=true early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+n=32 scale=3 moved=false refused=false early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=32 scale=3 moved=false refused=false early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=32 scale=3 moved=false refused=true early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=32 scale=3 moved=false refused=true early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=32 scale=3 moved=true refused=false early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=32 scale=3 moved=true refused=false early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+n=32 scale=3 moved=true refused=true early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=32 scale=3 moved=true refused=true early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+n=1000 scale=2 moved=false refused=false early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=1000 scale=2 moved=false refused=false early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=1000 scale=2 moved=false refused=true early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=1000 scale=2 moved=false refused=true early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=1000 scale=2 moved=true refused=false early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=1000 scale=2 moved=true refused=false early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+n=1000 scale=2 moved=true refused=true early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=1000 scale=2 moved=true refused=true early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+n=1000 scale=3 moved=false refused=false early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=1000 scale=3 moved=false refused=false early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=1000 scale=3 moved=false refused=true early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=1000 scale=3 moved=false refused=true early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=1000 scale=3 moved=true refused=false early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=1000 scale=3 moved=true refused=false early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+n=1000 scale=3 moved=true refused=true early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=1000 scale=3 moved=true refused=true early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+n=10000 scale=2 moved=false refused=false early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=10000 scale=2 moved=false refused=false early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=10000 scale=2 moved=false refused=true early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=10000 scale=2 moved=false refused=true early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=10000 scale=2 moved=true refused=false early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=10000 scale=2 moved=true refused=false early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+n=10000 scale=2 moved=true refused=true early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=10000 scale=2 moved=true refused=true early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+n=10000 scale=3 moved=false refused=false early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=10000 scale=3 moved=false refused=false early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=10000 scale=3 moved=false refused=true early=false queued=1 offset=120 reported=170 first=3 restored=新 version=3 shown=true pass=false
+n=10000 scale=3 moved=false refused=true early=true queued=0 offset=170 reported=170 first=3 restored=新 version=3 shown=true pass=true
+n=10000 scale=3 moved=true refused=false early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=10000 scale=3 moved=true refused=false early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+n=10000 scale=3 moved=true refused=true early=false queued=1 offset=0 reported=0 first=1 restored= version=0 shown=false pass=false
+n=10000 scale=3 moved=true refused=true early=true queued=0 offset=0 reported=0 first=1 restored=新 version=3 shown=true pass=true
+[fluxionlab/basis] test app/accept10_wbtest.mbt:2 ("a retry that accepts a native callback during submission") failed: src/app/accept10_wbtest.mbt:46:3-46:23@fluxionlab/basis FAILED: `24 != 0`
+diff:
+-24 +0
+Total tests: 1, passed: 0, failed: 1.
+wasm-gc exit=2
+E1 path=0 step=0 action=0 keys=65,66,67 shown=65,66,67 base=1 edit=0,0,0,-1,-1,0, work=1,4,3,0,4,3 stats=1,0,3,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=0 step=1 action=1 keys=65,66,67 shown=65,66,67 base=1 edit=1,0,0,-1,-1,1, work=0,0,0,0,4,3 stats=1,1,4,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=0 step=2 action=2 keys=65,66,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=0,0,0,0,4,3 stats=1,2,5,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,0,0,1,3,0,0
+E1 path=0 step=3 action=3 keys=66,65,67 shown=65,66,67 base=1 edit=2,2,2,0,2,1,110,105 work=1,2,0,0,4,3 stats=1,3,5,0,2,3,5,4,11,648,1,16,4,4,4,0,0,3,1,1,1,3,0,1
+E1 path=0 step=4 action=0 keys=66,65,67 shown=66,65,67 base=2 edit=2,2,2,0,2,1,110,105 work=1,2,0,0,6,3 stats=1,3,5,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0
+E1 path=0 step=5 action=4 keys=66,65,67 shown=66,65,67 base=2 edit=3,1,1,-1,-1,1,20320 work=0,0,0,0,6,3 stats=1,4,6,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0
+E1 path=0 step=6 action=0 keys=66,65,67 shown=66,65,67 base=2 edit=3,1,1,-1,-1,1,20320 work=0,0,0,0,6,3 stats=1,4,6,0,2,3,5,6,14,840,2,16,4,4,4,0,0,3,1,1,1,3,0,0
+E1Close path=0 events=6 invalid=6 commands=14 rejected=14 clean=1
+C11 n=32 moved=0 event=0 stage=0 queued=0 offset=170.0 first=3 version=3 firstMounted=2 pass=1
+C11 n=32 moved=0 event=0 stage=1 queued=0 offset=170.0 first=3 version=3 firstMounted=2 pass=1
+C11 n=32 moved=0 event=0 stage=2 queued=1 offset=120.0 first=3 version=3 firstMounted=2 pass=0
+C11 n=32 moved=0 event=1 stage=0 queued=0 offset=61.0 first=1 version=1 firstMounted=33 pass=1
+C11 n=32 moved=0 event=1 stage=1 queued=0 offset=61.0 first=1 version=1 firstMounted=33 pass=1
+C11 n=32 moved=0 event=1 stage=2 queued=1 offset=61.0 first=1 version=1 firstMounted=33 pass=1
+C11 n=32 moved=0 event=2 stage=0 queued=0 offset=23.5 first=3 version=1 firstMounted=3 pass=1
+C11 n=32 moved=0 event=2 stage=1 queued=0 offset=23.5 first=3 version=1 firstMounted=3 pass=1
+C11 n=32 moved=0 event=2 stage=2 queued=1 offset=23.5 first=3 version=1 firstMounted=3 pass=1
+C11 n=32 moved=0 event=3 stage=0 queued=0 offset=61.0 first=1 version=3 firstMounted=33 pass=1
+C11 n=32 moved=0 event=3 stage=1 queued=0 offset=61.0 first=1 version=3 firstMounted=33 pass=1
+C11 n=32 moved=0 event=3 stage=2 queued=2 offset=61.0 first=1 version=3 firstMounted=33 pass=1
+C11 n=32 moved=1 event=0 stage=0 queued=0 offset=0.0 first=1 version=3 firstMounted=30 pass=1
+C11 n=32 moved=1 event=0 stage=1 queued=0 offset=0.0 first=1 version=3 firstMounted=30 pass=1
+C11 n=32 moved=1 event=0 stage=2 queued=1 offset=0.0 first=1 version=0 firstMounted=30 pass=0
+C11 n=32 moved=1 event=1 stage=0 queued=0 offset=61.0 first=3 version=0 firstMounted=30 pass=1
+C11 n=32 moved=1 event=1 stage=1 queued=0 offset=61.0 first=3 version=0 firstMounted=30 pass=1
+C11 n=32 moved=1 event=1 stage=2 queued=1 offset=61.0 first=3 version=0 firstMounted=30 pass=1
+C11 n=32 moved=1 event=2 stage=0 queued=0 offset=48.5 first=1 version=0 firstMounted=2 pass=1
+C11 n=32 moved=1 event=2 stage=1 queued=0 offset=48.5 first=1 version=0 firstMounted=2 pass=1
+C11 n=32 moved=1 event=2 stage=2 queued=1 offset=0.0 first=1 version=-1 firstMounted=1 pass=0
+C11 n=32 moved=1 event=3 stage=0 queued=0 offset=61.0 first=3 version=3 firstMounted=30 pass=1
+C11 n=32 moved=1 event=3 stage=1 queued=0 offset=61.0 first=3 version=3 firstMounted=30 pass=1
+C11 n=32 moved=1 event=3 stage=2 queued=2 offset=61.0 first=3 version=0 firstMounted=30 pass=0
+C11 n=1000 moved=0 event=0 stage=0 queued=0 offset=170.0 first=3 version=3 firstMounted=2 pass=1
+C11 n=1000 moved=0 event=0 stage=1 queued=0 offset=170.0 first=3 version=3 firstMounted=2 pass=1
+C11 n=1000 moved=0 event=0 stage=2 queued=1 offset=120.0 first=3 version=3 firstMounted=2 pass=0
+C11 n=1000 moved=0 event=1 stage=0 queued=0 offset=61.0 first=1 version=1 firstMounted=1001 pass=1
+C11 n=1000 moved=0 event=1 stage=1 queued=0 offset=61.0 first=1 version=1 firstMounted=1001 pass=1
+C11 n=1000 moved=0 event=1 stage=2 queued=1 offset=61.0 first=1 version=1 firstMounted=1001 pass=1
+C11 n=1000 moved=0 event=2 stage=0 queued=0 offset=23.5 first=3 version=1 firstMounted=3 pass=1
+C11 n=1000 moved=0 event=2 stage=1 queued=0 offset=23.5 first=3 version=1 firstMounted=3 pass=1
+C11 n=1000 moved=0 event=2 stage=2 queued=1 offset=23.5 first=3 version=1 firstMounted=3 pass=1
+C11 n=1000 moved=0 event=3 stage=0 queued=0 offset=61.0 first=1 version=3 firstMounted=1001 pass=1
+C11 n=1000 moved=0 event=3 stage=1 queued=0 offset=61.0 first=1 version=3 firstMounted=1001 pass=1
+C11 n=1000 moved=0 event=3 stage=2 queued=2 offset=61.0 first=1 version=3 firstMounted=1001 pass=1
+C11 n=1000 moved=1 event=0 stage=0 queued=0 offset=0.0 first=1 version=3 firstMounted=998 pass=1
+C11 n=1000 moved=1 event=0 stage=1 queued=0 offset=0.0 first=1 version=3 firstMounted=998 pass=1
+C11 n=1000 moved=1 event=0 stage=2 queued=1 offset=0.0 first=1 version=0 firstMounted=998 pass=0
+C11 n=1000 moved=1 event=1 stage=0 queued=0 offset=61.0 first=3 version=0 firstMounted=998 pass=1
+C11 n=1000 moved=1 event=1 stage=1 queued=0 offset=61.0 first=3 version=0 firstMounted=998 pass=1
+C11 n=1000 moved=1 event=1 stage=2 queued=1 offset=61.0 first=3 version=0 firstMounted=998 pass=1
+C11 n=1000 moved=1 event=2 stage=0 queued=0 offset=48.5 first=1 version=0 firstMounted=2 pass=1
+C11 n=1000 moved=1 event=2 stage=1 queued=0 offset=48.5 first=1 version=0 firstMounted=2 pass=1
+C11 n=1000 moved=1 event=2 stage=2 queued=1 offset=0.0 first=1 version=-1 firstMounted=1 pass=0
+C11 n=1000 moved=1 event=3 stage=0 queued=0 offset=61.0 first=3 version=3 firstMounted=998 pass=1
+C11 n=1000 moved=1 event=3 stage=1 queued=0 offset=61.0 first=3 version=3 firstMounted=998 pass=1
+C11 n=1000 moved=1 event=3 stage=2 queued=2 offset=61.0 first=3 version=0 firstMounted=998 pass=0
+C11 n=10000 moved=0 event=0 stage=0 queued=0 offset=170.0 first=3 version=3 firstMounted=2 pass=1
+C11 n=10000 moved=0 event=0 stage=1 queued=0 offset=170.0 first=3 version=3 firstMounted=2 pass=1
+C11 n=10000 moved=0 event=0 stage=2 queued=1 offset=120.0 first=3 version=3 firstMounted=2 pass=0
+C11 n=10000 moved=0 event=1 stage=0 queued=0 offset=61.0 first=1 version=1 firstMounted=10001 pass=1
+C11 n=10000 moved=0 event=1 stage=1 queued=0 offset=61.0 first=1 version=1 firstMounted=10001 pass=1
+C11 n=10000 moved=0 event=1 stage=2 queued=1 offset=61.0 first=1 version=1 firstMounted=10001 pass=1
+C11 n=10000 moved=0 event=2 stage=0 queued=0 offset=23.5 first=3 version=1 firstMounted=3 pass=1
+C11 n=10000 moved=0 event=2 stage=1 queued=0 offset=23.5 first=3 version=1 firstMounted=3 pass=1
+C11 n=10000 moved=0 event=2 stage=2 queued=1 offset=23.5 first=3 version=1 firstMounted=3 pass=1
+C11 n=10000 moved=0 event=3 stage=0 queued=0 offset=61.0 first=1 version=3 firstMounted=10001 pass=1
+C11 n=10000 moved=0 event=3 stage=1 queued=0 offset=61.0 first=1 version=3 firstMounted=10001 pass=1
+C11 n=10000 moved=0 event=3 stage=2 queued=2 offset=61.0 first=1 version=3 firstMounted=10001 pass=1
+C11 n=10000 moved=1 event=0 stage=0 queued=0 offset=0.0 first=1 version=3 firstMounted=9998 pass=1
+C11 n=10000 moved=1 event=0 stage=1 queued=0 offset=0.0 first=1 version=3 firstMounted=9998 pass=1
+C11 n=10000 moved=1 event=0 stage=2 queued=1 offset=0.0 first=1 version=0 firstMounted=9998 pass=0
+C11 n=10000 moved=1 event=1 stage=0 queued=0 offset=61.0 first=3 version=0 firstMounted=9998 pass=1
+C11 n=10000 moved=1 event=1 stage=1 queued=0 offset=61.0 first=3 version=0 firstMounted=9998 pass=1
+C11 n=10000 moved=1 event=1 stage=2 queued=1 offset=61.0 first=3 version=0 firstMounted=9998 pass=1
+C11 n=10000 moved=1 event=2 stage=0 queued=0 offset=48.5 first=1 version=0 firstMounted=2 pass=1
+C11 n=10000 moved=1 event=2 stage=1 queued=0 offset=48.5 first=1 version=0 firstMounted=2 pass=1
+C11 n=10000 moved=1 event=2 stage=2 queued=1 offset=0.0 first=1 version=-1 firstMounted=1 pass=0
+C11 n=10000 moved=1 event=3 stage=0 queued=0 offset=61.0 first=3 version=3 firstMounted=9998 pass=1
+C11 n=10000 moved=1 event=3 stage=1 queued=0 offset=61.0 first=3 version=3 firstMounted=9998 pass=1
+C11 n=10000 moved=1 event=3 stage=2 queued=2 offset=61.0 first=3 version=0 firstMounted=9998 pass=0
+C11 cases=72 failed=12
+C11 exit=1

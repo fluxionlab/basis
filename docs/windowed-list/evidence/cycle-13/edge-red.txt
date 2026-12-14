@@ -1,0 +1,74 @@
+Finished. moon: ran 50 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/check-edge.B4KI5i/_build/hosts/editor/tmp/build.WnnggN/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Device already booted, nothing to do.
+
+Building arm64-apple-ios16.0 with /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS27.2.sdk
+2026-12-13 01:53:01.073 xcodebuild[60093:72426976] [MT] IDESchemeActionsInvocationRecord: Device <DVTiPhonePlaceholder: 0x7a55c46440 (Any iOS Device | undefined_arch)> is missing operatingSystemVersion, operatingSystemVersionWithBuildNumber.
+Building arm64-apple-ios16.0-simulator with /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk
+Writing result bundle at path:
+	/Users/draco/Work/fluxionlab/basis/main/_build/check-edge.B4KI5i/_build/hosts/run.OUZLWz/tests.xcresult
+
+2026-12-13 01:53:17.091 xcodebuild[60194:72427452] [MT] IDETestOperationsObserverDebug: 7.428 elapsed -- Testing started completed.
+2026-12-13 01:53:17.091 xcodebuild[60194:72427452] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-13 01:53:17.091 xcodebuild[60194:72427452] [MT] IDETestOperationsObserverDebug: 7.428 sec, +7.428 sec -- end
+Failing tests:
+	-[EditorTests testWindow]
+
+** TEST FAILED **
+
+Testing started
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "72082763-F9D0-4597-9569-6E702C6D3097",
+        "deviceName" : "iPhone 18 Pro",
+        "modelName" : "iPhone 18 Pro",
+        "osBuildNumber" : "24B8117",
+        "osVersion" : "27.2",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 1,
+      "passedTests" : 0,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "Basis · Built with macOS 27.2.1",
+  "expectedFailures" : 0,
+  "failedTests" : 1,
+  "finishTime" : 1797097997.092,
+  "passedTests" : 0,
+  "result" : "Failed",
+  "runtimeWarnings" : [
+
+  ],
+  "skippedTests" : 0,
+  "startTime" : 1797097987.206,
+  "statistics" : [
+
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "((scroll.topEdgeEffect.hidden && scroll.bottomEdgeEffect.hidden) is true) failed - The scroll edge must not blur visible editor text",
+      "targetName" : "BasisTests",
+      "testIdentifier" : 1,
+      "testIdentifierString" : "EditorTests/testWindow",
+      "testIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/EditorTests/testWindow",
+      "testName" : "testWindow"
+    }
+  ],
+  "title" : "Test - Basis",
+  "topInsights" : [
+
+  ],
+  "totalTestCount" : 1
+}

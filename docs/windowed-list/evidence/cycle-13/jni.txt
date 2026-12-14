@@ -1,0 +1,90 @@
+javac 17.0.21.1
+Finished. moon: ran 50 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/wl13.IQ0h8F/_build/hosts/editor/tmp/build.x6Rknz/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+Compiled production Java and generated JNI declarations
+Compiled both instrumentation suites and unit tests against API 35 stubs
+JUnit version 4.13.2
+....
+Time: 0.002
+
+OK (4 tests)
+
+JNI: 15 Java methods, 4 callbacks
+Desktop JNI x32 OK, active composition, stale, UTF-16, rejected reorder, reconnect, write, teardown
+JNI W1 n=32 scale=2 clean=1
+JNI W1 n=32 scale=3 clean=1
+JNI W1 n=1000 scale=2 clean=1
+JNI W1 n=1000 scale=3 clean=1
+JNI W1 n=10000 scale=2 clean=1
+JNI W1 n=10000 scale=3 clean=1
+JNI W4 publication edit + scroll=false clean=1
+JNI W4 publication edit + scroll=true clean=1
+Density 3 column=320.0 first=320.0 correction=1.0 y=61.0
+Density 2 column=320.0 first=320.0 correction=1.0 y=61.0
+test compiled 4 declared 4
+lab.fluxion.basis.BoundsTest.sharedEdge
+lab.fluxion.basis.BoundsTest.rejectEntireBatch
+lab.fluxion.basis.BoundsTest.editorBatch
+lab.fluxion.basis.BoundsTest.windowGeometry
+androidTest compiled 6 declared 6
+lab.fluxion.basis.CounterTest.nativeButton
+lab.fluxion.basis.CounterTest.rejectAndRetire
+lab.fluxion.basis.CounterTest.recreate
+lab.fluxion.basis.CounterTest.scheduledRecovery
+lab.fluxion.basis.CounterTest.captionRecovery
+lab.fluxion.basis.CounterTest.replayRecovery
+editorTest compiled 13 declared 13
+lab.fluxion.basis.EditorTest.replay
+lab.fluxion.basis.EditorTest.registration
+lab.fluxion.basis.EditorTest.handover
+lab.fluxion.basis.EditorTest.inputLimitAndSelection
+lab.fluxion.basis.EditorTest.pendingAndInFlight
+lab.fluxion.basis.EditorTest.composingConnectionSurvivesReorder
+lab.fluxion.basis.WindowTest.windows
+lab.fluxion.basis.WindowTest.publication
+lab.fluxion.basis.WindowTest.pixelEdges
+lab.fluxion.basis.WindowTest.newerScrollBeforeTraversal
+lab.fluxion.basis.WindowTest.minimumSizeAcrossDensityChanges
+lab.fluxion.basis.WindowTest.physicalDensity
+lab.fluxion.basis.WindowTest.coast
+Rejected missing window command
+Exception in thread "main" java.lang.AssertionError
+	at lab.fluxion.basis.WindowJNI.main(WindowJNI.java:29)
+Rejected logical scroll truncated to int
+Exception in thread "main" java.lang.AssertionError
+	at lab.fluxion.basis.WindowJNI.main(WindowJNI.java:40)
+Rejected all input suppresses correction
+JNI W1 n=10000 scale=3 clean=1
+Exception in thread "main" java.lang.AssertionError
+	at lab.fluxion.basis.WindowJNI.main(WindowJNI.java:59)
+Rejected new scroll overridden
+JNI W4 publication edit + scroll=false clean=1
+Exception in thread "main" java.lang.AssertionError
+	at lab.fluxion.basis.WindowJNI.main(WindowJNI.java:59)
+Parser-only test with synthetic Android counters. Not a device replay.
+Positive format accepted. Fault injections from test-host-failures.sh:
+Rejected Android missing layout traversal unexpected Android work
+Rejected Android missing requestLayout unexpected Android work
+Rejected Android unrelated measurement unexpected Android work
+Rejected Android collapsed pixel width unexpected W2Pixel record
+Rejected Android stale incarnation unexpected W3Commit record
+Rejected Android stale anchor after rejection unexpected W4Head record
+Rejected Android suppressed anchor during edit unexpected publication record
+Rejected Android missing exit missing or extra window records
+Rejected Android missing fling missing or invalid Android deceleration
+JNI density/interleaving passed=108 failed=0 sessions=0
+failed n=32 scales=2.0>2.625 refusals=0 newer=false
+Exception in thread "main" java.lang.AssertionError: unprojected key 2
+	at lab.fluxion.basis.Accept12.check(Accept12.java:44)
+	at lab.fluxion.basis.Accept12.main(Accept12.java:67)
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe accept12_baseline_wbtest.mbt:0-1
+[fluxionlab/basis] test app/accept12_baseline_wbtest.mbt:2 ("editor physical boxes on density-only change") failed: src/app/accept12_baseline_wbtest.mbt:10:3-10:21@fluxionlab/basis FAILED: `0 != 4`
+diff:
+-0 +4
+Total tests: 1, passed: 0, failed: 1.
+small list d7507e9 exit=2
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe accept12_baseline_wbtest.mbt:0-1
+[fluxionlab/basis] test app/accept12_baseline_wbtest.mbt:2 ("editor physical boxes on density-only change") ok
+Total tests: 1, passed: 1, failed: 0.
+small list HEAD exit=0

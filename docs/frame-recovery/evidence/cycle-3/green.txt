@@ -1,0 +1,10 @@
+input 5 accepted 1
+input 6 accepted 1
+input 7 accepted 1
+input 8 accepted 1
+input 9 accepted 1
+input 10 accepted 1
+input 11 accepted 1
+Total tests: 1, passed: 1, failed: 0.
+Total tests: 1, passed: 1, failed: 0.
+Total tests: 1, passed: 1, failed: 0.

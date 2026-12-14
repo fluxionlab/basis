@@ -1,0 +1,6 @@
+W2Width n=32 step=2 action=-101 offset=222 content=640,3188 rows=1:1:100:96:598:-122:0/2:2:196:97:598:-26:0/3:3:293:96:598:71:0/4:4:389:97:598:167:0/5:5:486:96:598:264:0 work=1,0,12,5,5,0,0,5 stats=1,1,5,0,3,9,12,12,21,1200,3,24,6,6,8,0,0,5,1,0,1,5,0,0,1,0,0,0,0,0,0,6,6,0,65,17,14,5,8,2,2
+W2Width n=32 step=3 action=-102 offset=246 content=640,3212 rows=1:1:124:96:598:-122:0/2:2:220:97:598:-26:0/3:3:317:96:598:71:0/4:4:413:97:598:167:0/5:5:510:96:598:264:0 work=1,0,18,5,5,0,0,5 stats=1,1,5,0,4,15,14,18,28,1640,4,24,6,6,8,0,0,5,2,0,1,5,0,0,1,1,0,0,0,0,0,6,6,0,98,22,19,5,8,2,2
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:2 ("window layout, scrolling, structure, size refresh and incarnation turnover") failed: src/app/editor_window_wbtest.mbt:82:9-82:63@fluxionlab/basis FAILED: `320 != 299`
+diff:
+-320 +299
+Total tests: 1, passed: 0, failed: 1.

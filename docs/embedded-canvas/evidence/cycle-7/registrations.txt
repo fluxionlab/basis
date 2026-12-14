@@ -1,0 +1,14 @@
+missing-action exit=1
+canvas callbacks [Chart$Element.onInitializeAccessibilityNodeInfo, Chart$Element.onTouchEvent, Chart$Element.performAccessibilityAction, Chart$Page.requestDisallowInterceptTouchEvent, Chart.onTouchEvent] inputs=[0, 1, 2, 3, 5, 6] actions=7
+Android ownership violation: unknown chart input or semantic registration
+missing-pointer-up exit=1
+canvas callbacks [Chart$Element.onInitializeAccessibilityNodeInfo, Chart$Element.onTouchEvent, Chart$Element.performAccessibilityAction, Chart$Page.requestDisallowInterceptTouchEvent, Chart.onTouchEvent] inputs=[0, 1, 2, 3, 5] actions=8
+Android ownership violation: unknown chart input or semantic registration
+extra-hover exit=1
+canvas callbacks [Chart$Element.onInitializeAccessibilityNodeInfo, Chart$Element.onTouchEvent, Chart$Element.performAccessibilityAction, Chart$Page.requestDisallowInterceptTouchEvent, Chart.onTouchEvent] inputs=[0, 1, 2, 3, 5, 6, 7] actions=8
+Android ownership violation: unknown chart input or semantic registration
+unreviewed-callback exit=1
+canvas callbacks [Chart$Element.onInitializeAccessibilityNodeInfo, Chart$Element.performAccessibilityAction, Chart$Page.requestDisallowInterceptTouchEvent, Chart.onTouchEvent] inputs=[0, 1, 2, 3, 5, 6] actions=8
+Android ownership violation: unknown chart callback
+canvas callbacks [Chart$Element.onInitializeAccessibilityNodeInfo, Chart$Element.onTouchEvent, Chart$Element.performAccessibilityAction, Chart$Page.requestDisallowInterceptTouchEvent, Chart.onTouchEvent] inputs=[0, 1, 2, 3, 5, 6] actions=8
+violations=0

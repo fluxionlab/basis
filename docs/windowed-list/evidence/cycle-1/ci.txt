@@ -1,0 +1,64 @@
+bash scripts/ci.sh (exit 0), selected output
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+Editor atom writes=1 unclassified=0 EditorRow::resolve
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+MoonBit discovery passed=45 failed=0 unknown=0
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28
+K2 EditorEvent passed=3 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE EDITOR_SCROLL
+K2 EditorCommand passed=4 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE EDITOR_WINDOW
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+==> [5/7] Running isomorphic test suite on js backend...
+MoonBit discovery passed=45 failed=0 unknown=0
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28
+K2 EditorEvent passed=3 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE EDITOR_SCROLL
+K2 EditorCommand passed=4 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE EDITOR_WINDOW
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+MoonBit discovery passed=45 failed=0 unknown=0
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28
+K2 EditorEvent passed=3 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE EDITOR_SCROLL
+K2 EditorCommand passed=4 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE EDITOR_WINDOW
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Native host gate self-tests passed.
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+JNI: 12 Java methods, 4 callbacks
+JNI: 12 Java methods, 4 callbacks
+JNI: 12 Java methods, 4 callbacks
+ABI exports=9 callbacks=5 failed=0 unknown=0
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28
+K2 EditorEvent passed=3 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE EDITOR_SCROLL
+K2 EditorCommand passed=4 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE EDITOR_WINDOW
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+Passed XCTest passed 8 of 8
+K1/K2 editor platform passed=93 failed=0 unknown=0 E1=18 E2=19 E3=45 exits=10 duplicate=1
+ABI exports=8 callbacks=5 failed=0 unknown=0
+C11 root=1 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1
+Passed XCTest passed 9 of 9
+ABI exports=8 callbacks=5 failed=0 unknown=0
+C11 root=2 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1
+Passed XCTest passed 9 of 9
+==> Verifying failure propagation in an isolated fixture...
+Rejected window edge gap (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W1 record 'W1 n=32 step=2 action=96 offset=96 content=640,3088 rows=1:1:0:96:640:-96/2:2:97:97:640:0/3:3:193:96:640:97/4:4:289:97:640:193/5:5:386:96:640:290 work=1,0,6,5,5,0,0,5 stats=1,1,5,0,2,4,9,6,14,760,2,23,6,6,7,0,0,5,0,0,1,5,0,0,0,0,0,0,0,0,0,6,6,0,32,12,9,5,7,1,2', expected 'W1 n=32 step=2 action=96 offset=96 content=640,3088 rows=1:1:0:96:640:-96/2:2:96:97:640:0/3:3:193:96:640:97/4:4:289:97:640:193/5:5:386:96:640:290 work=1,0,6,5,5,0,0,5 stats=1,1,5,0,2,4,9,6,14,760,2,23,6,6,7,0,0,5,0,0,1,5,0,0,0,0,0,0,0,0,0,6,6,0,32,12,9,5,7,1,2'
+Rejected window missing prefetch (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W1 record 'W1 n=1000 step=3 action=122 offset=122 content=640,96500 rows=2:2:96:97:640:-26/3:3:193:96:640:71/4:4:289:97:640:167/5:5:386:96:640:264 work=0,0,6,5,5,0,0,5 stats=1,2,5,0,2,4,9,6,14,760,2,23,6,6,7,0,0,5,0,0,1,5,0,0,0,0,0,0,0,0,0,6,6,0,1000,30,14,5,7,1,2', expected 'W1 n=1000 step=3 action=122 offset=122 content=640,96500 rows=1:1:0:96:640:-122/2:2:96:97:640:-26/3:3:193:96:640:71/4:4:289:97:640:167/5:5:386:96:640:264 work=0,0,6,5,5,0,0,5 stats=1,2,5,0,2,4,9,6,14,760,2,23,6,6,7,0,0,5,0,0,1,5,0,0,0,0,0,0,0,0,0,6,6,0,1000,30,14,5,7,1,2'
+Rejected window extra editor (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W1 record 'W1 n=10000 step=4 action=965 offset=965 content=640,965000 rows=1:1:0:96:640:-965/10:6:868:97:640:-97/11:7:965:96:640:0/12:8:1061:97:640:96/13:9:1158:96:640:193/14:10:1254:97:640:289 work=1,0,11,10,5,5,5,5 stats=1,3,10,0,3,4,17,11,25,1360,3,24,6,6,8,0,0,10,0,0,1,5,0,0,0,0,0,0,0,5,0,6,6,0,10000,56,19,5,8,2,11', expected 'W1 n=10000 step=4 action=965 offset=965 content=640,965000 rows=10:6:868:97:640:-97/11:7:965:96:640:0/12:8:1061:97:640:96/13:9:1158:96:640:193/14:10:1254:97:640:289 work=1,0,11,10,5,5,5,5 stats=1,3,10,0,3,4,17,11,25,1360,3,24,6,6,8,0,0,10,0,0,1,5,0,0,0,0,0,0,0,5,0,6,6,0,10000,56,19,5,8,2,11'
+Rejected window stale incarnation (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W1 record 'W1 n=10000 step=6 action=122 offset=122 content=640,965000 rows=1:1:0:96:640:-122/2:12:96:97:640:-26/3:13:193:96:640:71/4:14:289:97:640:167/5:15:386:96:640:264 work=1,0,16,15,5,10,5,5 stats=1,4,15,0,4,4,24,16,36,1960,4,23,6,6,7,0,0,15,0,0,1,5,0,0,0,0,0,0,0,10,0,6,6,0,10000,70,24,5,8,1,2', expected 'W1 n=10000 step=6 action=122 offset=122 content=640,965000 rows=1:11:0:96:640:-122/2:12:96:97:640:-26/3:13:193:96:640:71/4:14:289:97:640:167/5:15:386:96:640:264 work=1,0,16,15,5,10,5,5 stats=1,4,15,0,4,4,24,16,36,1960,4,23,6,6,7,0,0,15,0,0,1,5,0,0,0,0,0,0,0,10,0,6,6,0,10000,70,24,5,8,1,2'
+Rejected window stale callback accepted (exit 1): Editor passed=0 failed=1 unknown=0 unexpected W1 record 'W1 n=1000 step=5 action=-2 offset=965 content=640,96500 rows=10:6:868:97:640:-97/11:7:965:96:640:0/12:8:1061:97:640:96/13:9:1158:96:640:193/14:10:1254:97:640:289 work=0,0,11,10,5,5,0,5 stats=1,4,10,0,3,4,17,11,25,1360,3,24,6,6,8,0,0,10,0,0,1,5,0,0,0,0,0,0,0,5,0,6,6,0,1000,40,19,5,8,2,11', expected 'W1 n=1000 step=5 action=-2 offset=965 content=640,96500 rows=10:6:868:97:640:-97/11:7:965:96:640:0/12:8:1061:97:640:96/13:9:1158:96:640:193/14:10:1254:97:640:289 work=0,0,11,10,5,5,0,5 stats=1,3,10,0,3,4,17,11,25,1360,3,24,6,6,8,0,0,10,0,0,1,5,0,0,0,0,0,0,0,5,0,6,6,0,1000,40,19,5,8,2,11'
+Rejected window unknown frame (exit 1): Editor passed=0 failed=0 unknown=1 unknown window record 'W9 n=32 step=7 action=0 offset=0 content=640,3088 rows=1:11:0:96:640:0/2:12:96:97:640:96/3:13:193:96:640:193/4:14:289:97:640:289 work=1,0,16,15,5,10,0,5 stats=1,5,15,0,5,8,26,16,37,2032,5,20,5,5,6,0,0,15,0,0,1,4,0,0,0,0,0,0,0,11,0,5,5,0,32,35,28,5,8,1,1'
+Rejected editor unknown wire command (exit 1): Editor passed=0 failed=0 unknown=1 mismatched editor types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_UNKNOWN']} vs {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW']}
+==> All basis CI gates passed.
+real	3m30.267s
+user	3m13.164s
+sys	1m9.757s
+bash scripts/ci.sh exit=0

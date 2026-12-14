@@ -1,0 +1,12 @@
+drawer=false axial 16/1 18/1 commits=0 expected=1
+drawer=false diagonal 16/1 18/1 commits=0 expected=0
+drawer=false cancel-invoke 16/1 17/1 18/1 commits=0 expected=0
+drawer=false cancel-then-new 16/1 17/1 18/1 16/2 18/2 commits=0 expected=0
+drawer=false touch-then-system 16/1 18/1 16/2 19/2 commits=1 expected=1
+drawer=true axial 16/1 18/1 commits=0 expected=1
+drawer=true diagonal 16/1 18/1 commits=0 expected=0
+drawer=true cancel-invoke 16/1 17/1 18/1 commits=0 expected=0
+drawer=true cancel-then-new 16/1 17/1 18/1 16/2 18/2 commits=0 expected=0
+drawer=true touch-then-system 16/1 18/1 16/2 19/2 commits=1 expected=1
+Exception in thread "main" java.lang.AssertionError: 2 invalid outcomes
+	at Probe.main(Probe.java:234)

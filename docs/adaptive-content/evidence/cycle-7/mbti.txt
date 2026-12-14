@@ -1,0 +1,14 @@
+Finished. moon: ran 3 tasks, now up to date
+Finished. moon: ran 5 tasks, now up to date
+diff --git a/src/app/pkg.generated.mbti b/src/app/pkg.generated.mbti
+index 6993e0d..c58a1c8 100644
+--- a/src/app/pkg.generated.mbti
++++ b/src/app/pkg.generated.mbti
+@@ -80,6 +80,8 @@ pub(all) enum EditorEvent {
+   Light
+   Activate
+   FontScale(Int32)
++  Request(Int32, Int32)
++  Decoded(Int32, Int32, Int32, Int32)
+ }
+ pub fn EditorEvent::encode(Self, Int32, Int32) -> Bytes

@@ -1,0 +1,235 @@
+## codex/basis-integration...origin/codex/basis-integration
+aeb46ebd1372e558956646a2a47629f43782d769
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+Darwin arm64
+Xcode 27.2
+Build version 27B52
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Target: arm64-apple-darwin27.2.0
+Thread model: posix
+InstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
+v26.13.0
+no Android / Java overrides
+adb not found
+gradle not found
+The operation couldn’t be completed. Unable to locate a Java Runtime.
+Please visit http://www.java.com for information on installing Java.
+
+no default Android SDK
+Finished. moon: ran 24 tasks, now up to date
+Finished. moon: ran 4 tasks, now up to date
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+Finished. moon: ran 4 tasks, now up to date
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+Finished. moon: no work to do
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+Finished. moon: ran 31 tasks, now up to date
+Finished. moon: ran 29 tasks, now up to date
+Finished. moon: ran 29 tasks, now up to date
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+Total tests: 6, passed: 6, failed: 0.
+Finished. moon: ran 49 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/accept1/_build/native/debug/build/fluxionlab/basis/button_native/button_native.a
+==> [5/7] Running isomorphic test suite on js backend...
+Total tests: 6, passed: 6, failed: 0.
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+Total tests: 6, passed: 6, failed: 0.
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Native host gate self-tests passed.
+Finished. moon: ran 50 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/accept1/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+000000000000159c T _moonbit_init
+000000000000151c T _basis_mount
+0000000000001394 T _basis_enqueue
+00000000000004e0 T _basis_flush
+0000000000000000 T _basis_dispose
+C11 0 -> 1, events=1 commits=2 measured=2 retired=2 clean=1
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Building arm64-apple-ios16.0 with /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS27.2.sdk
+2026-12-12 15:55:56.675 xcodebuild[51309:68686487] [MT] IDESchemeActionsInvocationRecord: Device <DVTiPhonePlaceholder: 0x7c8a06e580 (Any iOS Device | undefined_arch)> is missing operatingSystemVersion, operatingSystemVersionWithBuildNumber.
+/Users/draco/Work/fluxionlab/basis/main/_build/accept1/_build/hosts/DerivedData/Build/Products/Release-iphoneos/Basis.app/Basis: Mach-O 64-bit executable arm64
+/Users/draco/Work/fluxionlab/basis/main/_build/accept1/_build/hosts/DerivedData/Build/Products/Release-iphoneos/Basis.app/Basis:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOS
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+Building arm64-apple-ios16.0-simulator with /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk
+Writing result bundle at path:
+	/Users/draco/Work/fluxionlab/basis/main/_build/accept1/_build/hosts/run.ys9ws0/tests.xcresult
+
+2026-12-12 15:56:13.955 xcodebuild[51418:68686969] [MT] IDETestOperationsObserverDebug: 10.954 elapsed -- Testing started completed.
+2026-12-12 15:56:13.955 xcodebuild[51418:68686969] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-12 15:56:13.955 xcodebuild[51418:68686969] [MT] IDETestOperationsObserverDebug: 10.954 sec, +10.954 sec -- end
+Testing started
+Passed XCTest passed 1 of 1
+/Users/draco/Work/fluxionlab/basis/main/_build/accept1/_build/hosts/DerivedData/Build/Products/Release-iphonesimulator/Basis.app/Basis: Mach-O 64-bit executable arm64
+/Users/draco/Work/fluxionlab/basis/main/_build/accept1/_build/hosts/DerivedData/Build/Products/Release-iphonesimulator/Basis.app/Basis:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOSSIMULATOR
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+==> All basis CI gates passed.
+bash scripts/ci.sh  24.56s user 9.33s system 104% cpu 32.449 total
+CI rc=0
+Independent check of archive, app and simulator
+int32_t basis_dispose();
+int32_t basis_flush();
+int32_t basis_enqueue(moonbit_bytes_t, int32_t);
+int32_t basis_mount(int32_t, double, double, double);
+int32_t basis_shape(moonbit_string_t, double);
+double basis_metric(int32_t);
+void basis_retire(int32_t);
+int32_t basis_submit(moonbit_bytes_t, int32_t);
+0000000000000000 T _basis_dispose
+0000000000001394 T _basis_enqueue
+00000000000004e0 T _basis_flush
+000000000000151c T _basis_mount
+000000000000159c T _moonbit_init
+0000000000000000 T _basis_install
+00000000000001a4 T _basis_metric
+00000000000001d0 T _basis_retire
+0000000000000024 T _basis_shape
+00000000000001e8 T _basis_submit
+000000010005d53c T _basis_close
+000000010005ce4c T _basis_decode
+0000000100004fb0 T _basis_dispose
+0000000100006178 T _basis_enqueue
+00000001000052c4 T _basis_flush
+000000010005cc18 T _basis_install
+000000010005cdbc T _basis_metric
+0000000100006300 T _basis_mount
+000000010005d268 T _basis_open
+000000010005d3ec T _basis_press
+000000010005cde8 T _basis_retire
+000000010005cc3c T _basis_shape
+000000010005ce00 T _basis_submit
+000000010005d4ec T _basis_tick
+0000000100006380 T _moonbit_init
+000000010005ac54 T _basis_close
+000000010005a564 T _basis_decode
+0000000100001d88 T _basis_dispose
+0000000100003104 T _basis_enqueue
+0000000100002250 T _basis_flush
+000000010005a330 T _basis_install
+000000010005a4d4 T _basis_metric
+000000010000328c T _basis_mount
+000000010005a980 T _basis_open
+000000010005ab04 T _basis_press
+000000010005a500 T _basis_retire
+000000010005a354 T _basis_shape
+000000010005a518 T _basis_submit
+000000010005ac04 T _basis_tick
+000000010000330c T _moonbit_init
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "72082763-F9D0-4597-9569-6E702C6D3097",
+      "deviceName" : "iPhone 18 Pro",
+      "modelName" : "iPhone 18 Pro",
+      "osBuildNumber" : "24B8117",
+      "osVersion" : "27.2",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "duration" : "2s",
+                  "durationInSeconds" : 2.077513098716736,
+                  "name" : "testNativeButton",
+                  "nodeIdentifier" : "CounterTests/testNativeButton",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/CounterTests/testNativeButton",
+                  "nodeType" : "Test Case",
+                  "result" : "Passed"
+                }
+              ],
+              "name" : "CounterTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/CounterTests",
+              "nodeType" : "Test Suite",
+              "result" : "Passed"
+            }
+          ],
+          "name" : "BasisTests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests",
+          "nodeType" : "Unit test bundle",
+          "result" : "Passed"
+        }
+      ],
+      "name" : "Basis",
+      "nodeType" : "Test Plan",
+      "result" : "Passed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ]
+}
+## codex/basis-integration...origin/codex/basis-integration
+Auxiliary release probe from platforms/shared/roundtrip.c
+--- platforms/shared/roundtrip.c	2026-12-12 15:55:44
++++ _build/observe.c	2026-12-12 15:56:33
+@@ -1,3 +1,4 @@
++#include <malloc/malloc.h>
+ #include "basis.h"
+ #include <assert.h>
+ #include <stdio.h>
+@@ -44,7 +45,7 @@
+     return 1;
+ }
+
+-int main(void) {
++static void once(void) {
+     Witness w = {0};
+     BasisHost host = {.context = &w, .measure = measure, .release = retire, .apply = apply};
+     assert(basis_open(&host, 320, 480, 2));
+@@ -58,6 +59,16 @@
+     assert(basis_tick(&host) && host.base == 2 && w.pool[w.shown].glyph == '1');
+     assert(basis_close(&host) && w.retired == w.measured && w.applied == 2);
+     w.shown = 0;
+-    printf("C11 0 -> 1, events=%u commits=%d measured=%d retired=%d clean=1\n",
+-           host.sequence, w.applied, w.measured, w.retired);
++    assert(!basis_tick(&host));
++    assert(!basis_press(&host));
+ }
++int main(void) {
++    for(int i = 1; i <= 10001; i++) {
++        once();
++        if (i%2500==1){
++            malloc_statistics_t stats;
++            malloc_zone_statistics(NULL,&stats);
++            printf("after %d rounds: %u live blocks, %zu live bytes\n",i,stats.blocks_in_use,stats.size_in_use);
++        }
++    }
++}
+after 1 rounds: 181 live blocks, 9728 live bytes
+after 2501 rounds: 182 live blocks, 26112 live bytes
+after 5001 rounds: 182 live blocks, 26112 live bytes
+after 7501 rounds: 182 live blocks, 26112 live bytes
+after 10001 rounds: 182 live blocks, 26112 live bytes

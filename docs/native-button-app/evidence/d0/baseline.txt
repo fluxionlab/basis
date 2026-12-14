@@ -1,0 +1,43 @@
+3fd503985ad8c3d4e226b73356bb45276d8e2ecd
+## codex/basis-integration
+?? docs/native-button-app/
+?? prompt/skill/cycle.mjs
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+v26.13.0
+Xcode 27.2
+Build version 27B52
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Target: arm64-apple-darwin27.2.0
+Thread model: posix
+InstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
+== Devices ==
+-- iOS 27.2 --
+    iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097) (Shutdown) 
+    iPhone 18 Pro Max (A143855E-96B8-4BAC-AF7D-D84200DFCC4C) (Shutdown) 
+    iPhone 17e (2D24EACA-5616-4357-B87B-4338B63CF0E2) (Shutdown) 
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+Native host gate self-tests passed.
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+Finished. moon: no work to do
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+Finished. moon: ran 1 task, now up to date
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+Finished. moon: ran 1 task, now up to date
+Finished. moon: no work to do
+Finished. moon: no work to do
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+Total tests: 6, passed: 6, failed: 0.
+==> [5/7] Running isomorphic test suite on js backend...
+Total tests: 6, passed: 6, failed: 0.
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+Total tests: 6, passed: 6, failed: 0.
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Native host gate self-tests passed.
+No native packages or host sources found.
+==> All basis CI gates passed.
+exit=0

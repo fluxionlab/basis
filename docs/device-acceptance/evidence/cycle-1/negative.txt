@@ -1,0 +1,95 @@
+Platform journey root=1 passed=6 failed=0 unknown=0
+Platform recovery root=1 passed=39 failed=0 unknown=0
+Platform FR03 root=1 passed=4 failed=0 unknown=0
+rejected exit=1 wrong journey length: 6, C11 6, platform 5
+rejected exit=1 platform journey counters: Basis trace root=1 step=2 text=1 measures=2 layouts=2 draws=2 stats=1,1,2,1,2,1,7,4,4,257,2,7,2,3,3,0,0
+rejected exit=1 platform journey disagreement: Basis trace root=1 step=6 text=1 measures=2 layouts=2 draws=2 stats=1,1,2,1,2,1,7,4,4,256,2,7,2,3,3,0,0
+rejected exit=1 wrong journey length: 6, C11 6, platform 7
+rejected exit=1 archive journey disagreement: root=1 step=0 value=0 measured=1 retired=0 stats: 1 0 1 1 1 0 4 3 3 177 1 7 2 3 3 0 0
+Platform journey root=1 passed=6 failed=0 unknown=0
+Platform recovery root=1 passed=39 failed=0 unknown=0
+Platform FR03 root=1 passed=4 failed=0 unknown=0
+Platform journey root=2 passed=6 failed=0 unknown=0
+Platform recovery root=2 passed=39 failed=0 unknown=0
+Platform FR03 root=2 passed=4 failed=0 unknown=0
+rejected exit=1 wrong journey length: 6, C11 6, platform 5
+rejected exit=1 platform journey counters: Basis trace root=2 step=2 text=12 measures=2 layouts=2 draws=2 stats=1,1,2,1,2,1,7,4,4,257,2,7,2,3,3,0,0
+rejected exit=1 platform journey disagreement: Basis trace root=2 step=6 text=12 measures=2 layouts=2 draws=2 stats=1,1,2,1,2,1,7,4,4,256,2,7,2,3,3,0,0
+rejected exit=1 wrong journey length: 6, C11 6, platform 7
+rejected exit=1 archive journey disagreement: root=2 step=0 value=10 measured=1 retired=0 stats: 1 0 1 1 1 0 4 3 3 177 1 7 2 3 3 0 0
+Platform journey root=2 passed=6 failed=0 unknown=0
+Platform recovery root=2 passed=39 failed=0 unknown=0
+Platform FR03 root=2 passed=4 failed=0 unknown=0
+22d66f52425157a8347ae1e9d77fc163b930cc5a A1 ios simulator 27.2 Release [402, 874, 3] 60
+basis warmup=2 formal=10 remount=10
+cold_us p50/p95/p99 1472113 1532772 1532772
+input_us p50/p95/p99 16694 16783 16783
+mount_us p50/p95/p99 57081 87279 87279
+paint_us p50/p95/p99 16202 16319 16319
+queue_us p50/p95/p99 269 433 433
+ready_us p50/p95/p99 1752488 1837465 1837465
+release_us p50/p95/p99 204 262 262
+update_us p50/p95/p99 198 229 229
+late/total 0/20 0.00%
+peak_rss 337330176 max_release_rss 336887808 max_release_us 262
+measures/layouts/draws 20 20 20
+commands/bytes/commits 40 2560 20
+heap 8518608 8542592 8515168 8514224 8521040 8520080 8514096 8514672 8522224 8521264
+refs 0 0 0 0 0 0 0 0 0 0
+native warmup=2 formal=10 remount=10
+cold_us p50/p95/p99 1464071 1524061 1524061
+input_us p50/p95/p99 16708 16816 16816
+mount_us p50/p95/p99 62848 103060 103060
+paint_us p50/p95/p99 16626 16719 16719
+queue_us p50/p95/p99 0 0 0
+ready_us p50/p95/p99 1735459 1865064 1865064
+release_us p50/p95/p99 168 204 204
+update_us p50/p95/p99 81 98 98
+late/total 0/20 0.00%
+peak_rss 336478208 max_release_rss 336003072 max_release_us 204
+measures/layouts/draws 20 20 20
+heap 8474272 8537824 8443648 8438048 8455584 8449968 8444320 8446112 8456144 8450432
+refs 0 0 0 0 0 0 0 0 0 0
+counter pairs=1 samples=44 failed=0 unknown=0
+missing rejected exit=1 Invalid cohort: expected 44 samples, found 43
+unknown rejected exit=1 Invalid cohort: row 5: missing or unknown fields: {'another'}
+wrong revision rejected exit=1 Invalid cohort: row 5: wrong version or target
+wrong screen rejected exit=1 Invalid cohort: row 6: changed conditions
+wrong variant rejected exit=1 Invalid cohort: row 6: wrong run order
+double commit rejected exit=1 Invalid cohort: row 5: unexpected bridge counts
+wrong bytes rejected exit=1 Invalid cohort: row 5: unexpected bridge counts
+wrong action rejected exit=1 Invalid cohort: row 6: wrong visible transition
+retained rejected exit=1 Invalid cohort: row 44: draw or release
+missing display rejected exit=1 Invalid cohort: row 2: missing or invalid frame data
+unknown round rejected exit=1 Invalid cohort: row 44: wrong run order
+22d66f52425157a8347ae1e9d77fc163b930cc5a A1 ios simulator 27.2 Release [402, 874, 3] 60
+basis warmup=2 formal=10 remount=10
+cold_us p50/p95/p99 1472113 1532772 1532772
+input_us p50/p95/p99 16694 16783 16783
+mount_us p50/p95/p99 57081 87279 87279
+paint_us p50/p95/p99 16202 16319 16319
+queue_us p50/p95/p99 269 433 433
+ready_us p50/p95/p99 1752488 1837465 1837465
+release_us p50/p95/p99 204 262 262
+update_us p50/p95/p99 198 229 229
+late/total 0/20 0.00%
+peak_rss 337330176 max_release_rss 336887808 max_release_us 262
+measures/layouts/draws 20 20 20
+commands/bytes/commits 40 2560 20
+heap 8518608 8542592 8515168 8514224 8521040 8520080 8514096 8514672 8522224 8521264
+refs 0 0 0 0 0 0 0 0 0 0
+native warmup=2 formal=10 remount=10
+cold_us p50/p95/p99 1464071 1524061 1524061
+input_us p50/p95/p99 16708 16816 16816
+mount_us p50/p95/p99 62848 103060 103060
+paint_us p50/p95/p99 16626 16719 16719
+queue_us p50/p95/p99 0 0 0
+ready_us p50/p95/p99 1735459 1865064 1865064
+release_us p50/p95/p99 168 204 204
+update_us p50/p95/p99 81 98 98
+late/total 0/20 0.00%
+peak_rss 336478208 max_release_rss 336003072 max_release_us 204
+measures/layouts/draws 20 20 20
+heap 8474272 8537824 8443648 8438048 8455584 8449968 8444320 8446112 8456144 8450432
+refs 0 0 0 0 0 0 0 0 0 0
+counter pairs=1 samples=44 failed=0 unknown=0

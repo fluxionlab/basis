@@ -1,0 +1,36 @@
+$ grep -E "^(int32_t|void|double) basis_.*;$" button_native.c
+int32_t basis_dispose();
+int32_t basis_flush();
+int32_t basis_enqueue(moonbit_bytes_t, int32_t);
+int32_t basis_mount(int32_t, double, double, double);
+int32_t basis_shape(moonbit_string_t, double);
+double basis_metric(int32_t);
+void basis_retire(int32_t);
+int32_t basis_submit(moonbit_bytes_t, int32_t);
+$ nm -g button_native.a
+0000000000000000 T _basis_dispose
+0000000000001394 T _basis_enqueue
+00000000000004e0 T _basis_flush
+                 U _basis_metric
+000000000000151c T _basis_mount
+                 U _basis_retire
+                 U _basis_shape
+                 U _basis_submit
+000000000000159c T _moonbit_init
+0000000000000000 T _basis_install
+00000000000001a4 T _basis_metric
+00000000000001d0 T _basis_retire
+0000000000000024 T _basis_shape
+00000000000001e8 T _basis_submit
+_build/hosts/DerivedData/Build/Products/Release-iphoneos/Basis.app/Basis
+0000000100004fb0 T _basis_dispose
+0000000100006178 T _basis_enqueue
+00000001000052c4 T _basis_flush
+0000000100006300 T _basis_mount
+0000000100006380 T _moonbit_init
+_build/hosts/DerivedData/Build/Products/Release-iphonesimulator/Basis.app/Basis
+0000000100001d88 T _basis_dispose
+0000000100003104 T _basis_enqueue
+0000000100002250 T _basis_flush
+000000010000328c T _basis_mount
+000000010000330c T _moonbit_init

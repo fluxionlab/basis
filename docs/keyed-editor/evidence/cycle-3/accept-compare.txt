@@ -1,0 +1,13 @@
+native E1/E2/E4/KE2 [21, 21, 18, 56] 116 same as archive
+js E1/E2/E4/KE2 [21, 21, 18, 56] 116 same as archive
+wasm-gc E1/E2/E4/KE2 [21, 21, 18, 56] 116 same as archive
+archive E1/E2/E4/KE2 [21, 21, 18, 56] 116 same as archive
+KE2 path=6 step=6 20320 -> 110,105 1 Editor passed=0 failed=1 unknown=0 unexpected KE2 record 'KE2 path=6 step=6 action=22 ke
+KE2 path=7 step=8 26032 -> 20320 1 Editor passed=0 failed=1 unknown=0 unexpected KE2 record 'KE2 path=7 step=8 action=33 ke
+KE2 path=8 step=6 3,1,1,-1,-1,1 -> 3,1,1,-1,-1,0 1 Editor passed=0 failed=1 unknown=0 unexpected KE2 record 'KE2 path=8 step=6 action=24 ke
+KE2 path=9 step=6 19993 -> 67 1 Editor passed=0 failed=1 unknown=0 unexpected KE2 record 'KE2 path=9 step=6 action=25 ke
+KE2Submit writes=0 -> writes=1 1 Editor passed=0 failed=1 unknown=0 unexpected KE2 record 'KE2Submit late=1 writes=1 clea
+Unknown editor writer or atom escape: ('/Users/draco/Work/fluxionlab/basis/main/_build/ke-accept3/_build/repair/src/app/editor.mbt:37:3', [('EditorList::mount_row', 'value,'), ('EditorRow::resolve', 'let current = self.value.peek()'), ('EditorRow::resolve', 'self.value.set(next)'), (None, 'let extra = self.value')])
+additional production writer exit=1
+Editor atom writes=1 unclassified=0 EditorRow::resolve
+restored exit=0

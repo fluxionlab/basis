@@ -1,0 +1,56 @@
+bash scripts/check-button-java.sh counter
+lab.fluxion.basis.CounterTest nativeButton
+lab.fluxion.basis.CounterTest rejectAndRetire
+lab.fluxion.basis.CounterTest recreate
+lab.fluxion.basis.CounterTest scheduledRecovery
+lab.fluxion.basis.CounterTest captionRecovery
+lab.fluxion.basis.CounterTest replayRecovery
+bash scripts/check-button-java.sh article
+lab.fluxion.basis.ArticleTest article
+lab.fluxion.basis.NavigationTest overlayGeometry
+lab.fluxion.basis.NavigationTest navigation
+lab.fluxion.basis.SystemBackTest ordinaryBack
+bash scripts/check-editor-java.sh
+lab.fluxion.basis.EditorTest oneTimeCode
+lab.fluxion.basis.EditorTest replay
+lab.fluxion.basis.EditorTest registration
+lab.fluxion.basis.EditorTest handover
+lab.fluxion.basis.EditorTest inputLimitAndSelection
+lab.fluxion.basis.EditorTest pendingAndInFlight
+lab.fluxion.basis.EditorTest composingConnectionSurvivesReorder
+lab.fluxion.basis.PasskeyTest login
+lab.fluxion.basis.WindowTest adaptiveWindow
+lab.fluxion.basis.WindowTest articleTitle
+lab.fluxion.basis.WindowTest articleStagedRelease
+lab.fluxion.basis.WindowTest articleCoalescedClear
+lab.fluxion.basis.WindowTest articleSourceRecovery
+lab.fluxion.basis.WindowTest articleFocus
+lab.fluxion.basis.WindowTest articleRejectedRemoval
+lab.fluxion.basis.WindowTest articleRaces
+lab.fluxion.basis.WindowTest articlePictures
+lab.fluxion.basis.WindowTest articleDraws
+lab.fluxion.basis.WindowTest systemFontScale
+lab.fluxion.basis.WindowTest documentToolbar
+lab.fluxion.basis.WindowTest windows
+lab.fluxion.basis.WindowTest publication
+lab.fluxion.basis.WindowTest pixelEdges
+lab.fluxion.basis.WindowTest newerScrollBeforeTraversal
+lab.fluxion.basis.WindowTest minimumSizeAcrossDensityChanges
+lab.fluxion.basis.WindowTest physicalDensity
+lab.fluxion.basis.WindowTest coast
+API35 W selected=1 step=3 live=5 stale=0 oldHits=0 distinct=5
+API35 W selected=1 step=4 live=5 stale=0 oldHits=0 distinct=10
+API35 W selected=1 step=6 live=5 stale=0 oldHits=0 distinct=15
+API35 W selected=0 step=3 live=5 stale=0 oldHits=0 distinct=5
+API35 W selected=0 step=4 live=5 stale=0 oldHits=0 distinct=10
+API35 W selected=0 step=6 live=5 stale=0 oldHits=0 distinct=15
+bash docs/credential-entry/evidence/cycle-2/verify-examples.sh
+Config examples parsed, association and service names consistent, disabled by default
+Compiled CodeField arm64-apple-ios16.0
+Compiled SignIn arm64-apple-ios16.0
+Compiled CodeField arm64-apple-ios16.0-simulator
+Compiled SignIn arm64-apple-ios16.0-simulator
+javac 17.0.21.1
+Compiled CodeField API 35
+Compiled SignIn API 35
+Both app entries and platform hint/reset references present

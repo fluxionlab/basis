@@ -1,0 +1,4 @@
+edge runner exit=65
+ArticleTests/testArticle ((h.drawer) != nil) failed - covered edge variant 2
+dock runner exit=65
+ArticleTests/testArticle ((CGRectGetMaxY(sheet)) equal to (bottom) +/- (1)) failed: ("874") is not equal to ("650") +/- ("1")

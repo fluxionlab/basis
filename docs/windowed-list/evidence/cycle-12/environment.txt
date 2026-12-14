@@ -1,0 +1,28 @@
+Sun Dec 13 01:14:16 CST 2026
+Darwin draco.local 27.2.0 Darwin Kernel Version 27.2.0: Wed Oct 14 23:47:58 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T6050 arm64
+ANDROID_HOME=unset ANDROID_SDK_ROOT=unset
+gradle missing
+adb missing
+emulator missing
+sdkmanager missing
+/usr/bin/javac
+ls: /Users/draco/Library/Android/sdk: No such file or directory
+The operation couldn’t be completed. Unable to locate a Java Runtime.
+Please visit http://www.java.com for information on installing Java.
+
+Contents
+_build/android-source-check/jdk/Contents/Home/bin/javac
+basis.o
+button_native.a
+button_native.c
+editor.o
+generated.o
+ios.txt
+jni-0.o
+jni-1.o
+jni.o
+roundtrip
+roundtrip.o
+roundtrip.txt
+s3-edges
+tmp

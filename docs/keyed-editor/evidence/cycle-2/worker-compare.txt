@@ -1,0 +1,10 @@
+native = C11 release E1 records=21
+js = C11 release E1 records=21
+wasm-gc = C11 release E1 records=21
+native = C11 release E2 records=21
+js = C11 release E2 records=21
+wasm-gc = C11 release E2 records=21
+native = C11 release E4 records=18
+js = C11 release E4 records=18
+wasm-gc = C11 release E4 records=18
+C11 release startup, E1 E2 E4 and close (ms) [3.729625, 3.54675, 3.388333, 3.295, 3.323333] median 3.388333

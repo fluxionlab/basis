@@ -1,0 +1,213 @@
+clean clone b8d1421 · BASIS_JAVA_DEPS=/Users/draco/Work/fluxionlab/basis/main/_build/android-source-check bash scripts/ci.sh · exit 0
+2026-12-13 04:10:46 CST — 04:18:58 CST
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+delta 77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+layout c36d709db611daa51ce74a2422cce39eb9185dd3
+locus bb7d9189293deb9def8e8677265867bb1a46705d
+warnings=0
+rejected=121
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+Total tests: 75, passed: 75, failed: 0.
+MoonBit discovery passed=75 failed=0 unknown=0
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+==> [5/7] Running isomorphic test suite on js backend...
+Total tests: 75, passed: 75, failed: 0.
+MoonBit discovery passed=75 failed=0 unknown=0
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+Total tests: 75, passed: 75, failed: 0.
+MoonBit discovery passed=75 failed=0 unknown=0
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+JNI: 17 Java methods, 4 callbacks
+Android ownership classes=[Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=28 captures=11 violations=0
+JNI: 17 Java methods, 4 callbacks
+JNI: 17 Java methods, 4 callbacks
+K1 A1 c11 passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 c11 passed=19 failed=0 unknown=0 steps=0..17,close
+Passed XCTest passed 19 of 19
+XCTest discovered [('EditorTests/testAdaptiveWindow', 'Passed'), ('EditorTests/testDocumentAppearanceAndActivation', 'Passed'), ('EditorTests/testDocumentToolbar', 'Passed'), ('EditorTests/testEditWhileMoveIsUnconfirmed', 'Passed'), ('EditorTests/testHandover', 'Passed'), ('EditorTests/testHandoverBeforeWindow', 'Passed'), ('EditorTests/testHandoverInteriorSelection', 'Passed'), ('EditorTests/testInputLimit', 'Passed'), ('EditorTests/testPendingAndInFlight', 'Passed'), ('EditorTests/testPixelEdges', 'Passed'), ('EditorTests/testPublication', 'Passed'), ('EditorTests/testRegistration', 'Passed'), ('EditorTests/testRelease', 'Passed'), ('EditorTests/testReplacementBeforeResign', 'Passed'), ('EditorTests/testReplay', 'Passed'), ('EditorTests/testWindow', 'Passed'), ('EditorTests/testWindowBounds', 'Passed'), ('EditorTests/testWindowSafeArea', 'Passed'), ('WindowGestureTests/testInertialScroll', 'Passed')]
+K1 A1 ios passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 ios passed=19 failed=0 unknown=0 steps=0..17,close
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+==> Verifying failure propagation in an isolated fixture...
+Rejected document retained by Title (exit 1): Android ownership violation: DocumentToolbar$Title.this$0 DocumentToolbar
+Rejected document retained by Preview (exit 1): Android ownership violation: DocumentToolbar$Preview.this$0 DocumentToolbar
+Rejected document listener retained host (exit 1): Android ownership violation: DocumentToolbar.<init> captures Llab/fluxion/basis/CounterActivity$Host;
+Rejected document touch listener not cleared (exit 1): Android ownership violation: missing listeners [DocumentToolbar.setOnTouchListener null]
+Rejected Android app compilation (exit 1):   symbol:   class UnknownToolbarType
+Rejected missing archive (exit 1): Missing release artifact: _build/native/release/build/fluxionlab/basis/button_native/button_native.a
+Rejected zero MoonBit tests (exit 1): empty or unrecognized MoonBit suite
+Rejected JNI return mismatch (exit 1): platforms/android/bridge.c:218:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+Rejected JNI return mismatch without Java dependencies (exit 1): platforms/android/bridge.c:218:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+Rejected JNI return mismatch with Java dependencies (exit 1): platforms/android/bridge.c:218:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+Rejected JNI return mismatch on required Android entry (exit 1): platforms/android/bridge.c:218:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+Rejected zero XCTest cases (exit 1): unknown XCTest passed 0 of 0
+==> All basis CI gates passed.
+All rejected labels in order
+missing runner (exit 1)
+runner status (exit 42)
+document retained by Title (exit 1)
+document retained by Preview (exit 1)
+document listener retained host (exit 1)
+document touch listener not cleared (exit 1)
+Android app compilation (exit 1)
+document refused tint published (exit 1)
+document background triggered action (exit 1)
+document exposed prefetched editor (exit 1)
+document pure theme relayout (exit 1)
+document missing invalid event coverage (exit 1)
+document missing press (exit 1)
+adaptive refused offset published (exit 1)
+adaptive keyboard deducted twice (exit 1)
+adaptive missing idle (exit 1)
+adaptive missing close (exit 1)
+missing command coverage (exit 1)
+missing retry row (exit 1)
+missing interrupted retry (exit 1)
+new pool premature release (exit 1)
+unconfirmed slot migration (exit 1)
+release during final draw (exit 1)
+wrong attachment source mask (exit 1)
+missing narrow caption (exit 1)
+editor premature reorder (exit 1)
+editor lost composition (exit 1)
+editor missing stats (exit 1)
+editor missing command (exit 1)
+editor missing teardown (exit 1)
+editor mixed order (exit 1)
+editor partial duplicate update (exit 1)
+editor missing ReplaceAll (exit 1)
+editor revived old instance (exit 1)
+editor pending row cleanup (exit 1)
+editor missing pre-flush close (exit 1)
+editor stale branch value (exit 1)
+editor missing mixed refresh (exit 1)
+editor stale branch after two refusals (exit 1)
+editor lost fresh repair value (exit 1)
+editor missing pop repair (exit 1)
+editor selection replaced text (exit 1)
+editor dropped deferred program write (exit 1)
+editor stale revision after composition (exit 1)
+editor missing stale host event (exit 1)
+window edge gap (exit 1)
+window missing prefetch (exit 1)
+window extra editor (exit 1)
+window stale incarnation (exit 1)
+window stale callback accepted (exit 1)
+window unknown frame (exit 1)
+window lost insertion anchor (exit 1)
+window unrelated tail measure (exit 1)
+window stale width (exit 1)
+window offscreen maximum ignored (exit 1)
+window lost tied maximum (exit 1)
+window scanned widths on scroll (exit 1)
+window collapsed pixel height (exit 1)
+window missing subpixel tail (exit 1)
+window missing retry (exit 1)
+window lost offscreen composition (exit 1)
+window dropped focused control (exit 1)
+window lost restored selection (exit 1)
+window restored deleted input (exit 1)
+C11 stale editor tag on reentry (exit 1)
+window retained blurred editor after source refusal (exit 1)
+window stale position after refused scroll (exit 1)
+C11 stale re-entry after source refusal (exit 1)
+window duplicate leaked text (exit 1)
+window replace lost identity (exit 1)
+window missing head frame (exit 1)
+window advanced unconfirmed base (exit 1)
+window stale anchor over newer scroll (exit 1)
+C11 idle retry submitted twice (exit 1)
+C11 old generation write (exit 1)
+window event after clear (exit 1)
+window pending teardown leak (exit 1)
+window bottom equals row top (exit 1)
+standalone windowed root reaches wrong row (exit 2)
+raw window edge bypass (exit 1)
+raw window width bypass (exit 1)
+raw window height bypass (exit 1)
+early release of pending window removals via alias (exit 1)
+missing publication callback (exit 1)
+C11 lost departing snapshot (exit 1)
+density advanced before confirmation (exit 1)
+density switch missing physical boxes (exit 2)
+density switch stale physical offset (exit 2)
+lost input on acknowledged removal (exit 2)
+text input suppresses anchor correction (exit 2)
+UIKit ignored correction during edit (exit 1)
+UIKit wrong edge (exit 1)
+UIKit stale incarnation (exit 1)
+UIKit missing frame (exit 1)
+UIKit unknown frame (exit 1)
+UIKit lost move anchor (exit 1)
+UIKit changed refused row (exit 1)
+UIKit stale content width (exit 1)
+UIKit collapsed pixel width (exit 1)
+UIKit cancellation retained preedit (exit 1)
+UIKit focus lost on move (exit 1)
+UIKit focus dropped on rejected source retry (exit 1)
+UIKit dropped input after rejected insertion (exit 1)
+UIKit lost restored offset (exit 1)
+UIKit missing deceleration (exit 1)
+editor extra writer via alias (exit 1)
+editor unknown wire command (exit 1)
+unmatched wire command (exit 1)
+unvisited control (exit 1)
+broken C11 link (exit 1)
+missing archive (exit 1)
+zero MoonBit tests (exit 1)
+JNI return mismatch (exit 1)
+JNI return mismatch without Java dependencies (exit 1)
+JNI return mismatch with Java dependencies (exit 1)
+JNI return mismatch on required Android entry (exit 1)
+zero Android test (exit 1)
+zero Android androidTest (exit 1)
+zero Android editorTest (exit 1)
+missing Android SDK (exit 1)
+zero XCTest cases (exit 1)
+UIKit
+Adaptive A1 step=0 rect=0,0,390,844 offset=0 rows=1,19 focus=0 base=1 calls=1 work=0,19,1,0,21,20,41,2488,0,65,20,20,21,0,0 native=0,19,0
+Adaptive A1 step=1 rect=0,47,390,763 offset=0 rows=1,17 focus=0 base=2 calls=1 work=0,19,2,0,40,21,43,2728,0,59,18,18,19,0,0 native=0,21,0
+Adaptive A1 step=2 rect=0,47,390,763 offset=0 rows=1,17 focus=14 base=2 calls=0 work=1,20,2,0,40,21,43,2728,0,59,18,18,19,0,0 native=0,22,1
+Adaptive A1 step=3 rect=0,47,390,763 offset=0 rows=1,17 focus=14 base=2 calls=1 work=1,20,3,0,56,21,46,2960,0,48,14,14,16,0,0 native=0,22,1
+Adaptive A1 step=4 rect=0,47,390,497 offset=175 rows=3,13 focus=14 base=3 calls=1 work=1,20,3,0,56,22,49,3192,0,48,14,14,16,0,0 native=0,22,1
+Adaptive A1 step=5 rect=47,0,750,210 offset=462 rows=9,7 focus=14 base=4 calls=1 work=1,20,4,0,66,30,59,3824,0,30,8,8,10,0,0 native=0,29,1
+Adaptive A1 step=6 rect=47,0,750,369 offset=462 rows=9,11 focus=14 base=5 calls=1 work=1,24,5,0,80,35,69,4496,0,42,12,12,14,0,0 native=0,33,1
+Adaptive A1 step=7 rect=0,47,390,763 offset=462 rows=9,19 focus=14 base=6 calls=1 work=1,32,6,0,102,55,98,6416,0,66,20,20,22,0,0 native=0,52,1
+Adaptive A1 step=8 rect=0,47,390,763 offset=462 rows=9,19 focus=14 base=6 calls=0 work=1,32,6,0,102,55,98,6416,0,66,20,20,22,0,0 native=0,52,1
+Adaptive A1 step=9 rect=0,47,390,763 offset=462 rows=9,19 focus=14 base=6 calls=0 work=1,32,6,0,102,55,98,6416,0,66,20,20,22,0,0 native=0,52,1
+Adaptive A1 step=10 rect=0,47,390,763 offset=0 rows=0,0 focus=0 base=7 calls=1 work=1,32,7,0,103,56,101,6544,1,7,1,1,1,0,0 native=0,52,1
+Adaptive A1 clean=1
+Adaptive A2 step=0 rect=0,95,390,715 split=326 flags=1 actions=0 offset=0 visible=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 base=1 calls=1 work=0,18,1,1,1,1,0,24,20,36,2160,0,65,20,21,23,0,0 native=0,19,0
+Adaptive A2 step=1 rect=47,48,750,321 split=733 flags=1 actions=0 offset=0 visible=1,2,3,4,5,6,7 base=2 calls=1 work=0,18,1,1,1,2,1,39,32,47,2896,0,41,12,13,15,0,0 native=0,29,0
+Adaptive A2 step=2 rect=0,95,390,715 split=326 flags=1 actions=0 offset=0 visible=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 base=3 calls=1 work=0,26,1,1,1,3,3,61,52,74,4648,0,65,20,21,23,0,0 native=0,47,0
+Adaptive A2 step=3 rect=0,95,390,715 split=326 flags=3 actions=0 offset=0 visible=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 base=4 calls=1 work=1,26,1,1,2,3,3,61,52,75,4736,0,65,20,21,23,0,0 native=0,47,0
+Adaptive A2 step=4 rect=0,95,390,715 split=326 flags=1 actions=0 offset=0 visible=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 base=5 calls=1 work=2,26,1,1,3,3,3,61,52,76,4824,0,65,20,21,23,0,0 native=0,47,0
+Adaptive A2 step=5 rect=0,95,390,715 split=326 flags=3 actions=0 offset=0 visible=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 base=6 calls=1 work=3,26,1,1,4,3,3,61,52,77,4912,0,65,20,21,23,0,0 native=0,47,0
+Adaptive A2 step=6 rect=0,95,390,715 split=326 flags=1 actions=1 offset=0 visible=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 base=7 calls=1 work=4,26,1,1,5,3,3,61,52,78,5000,0,65,20,21,23,0,0 native=0,47,0
+Adaptive A2 step=7 rect=0,95,390,715 split=326 flags=3 actions=1 offset=0 visible=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 base=8 calls=1 work=5,26,1,1,6,3,3,61,52,79,5088,0,65,20,21,23,0,0 native=0,47,0
+Adaptive A2 step=8 rect=0,95,390,715 split=326 flags=1 actions=1 offset=0 visible=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 base=9 calls=1 work=6,26,1,1,7,3,3,61,52,80,5176,0,65,20,21,23,0,0 native=0,47,0
+Adaptive A2 step=9 rect=0,95,390,715 split=326 flags=1 actions=1 offset=0 visible=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 base=9 calls=0 work=7,26,1,1,7,3,3,61,52,80,5176,0,65,20,21,23,0,0 native=0,47,0
+Adaptive A2 step=10 rect=0,95,390,715 split=326 flags=1 actions=1 offset=0 visible=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 base=9 calls=1 work=8,26,2,1,7,3,3,61,52,81,5264,0,65,20,21,23,0,0 native=0,47,0
+Adaptive A2 step=11 rect=0,95,390,715 split=326 flags=5 actions=1 offset=0 visible=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 base=10 calls=1 work=8,26,2,1,7,3,3,61,52,82,5352,0,65,20,21,23,0,0 native=0,47,0
+Adaptive A2 step=12 rect=0,95,390,715 split=326 flags=13 actions=1 offset=0 visible=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 base=11 calls=1 work=9,26,3,2,7,3,3,61,52,83,5440,0,65,20,21,23,0,0 native=0,47,0
+Adaptive A2 step=13 rect=0,95,390,715 split=326 flags=5 actions=1 offset=0 visible=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 base=12 calls=1 work=10,26,4,3,7,3,3,61,52,84,5528,0,65,20,21,23,0,0 native=0,47,0
+Adaptive A2 step=14 rect=0,95,390,715 split=326 flags=5 actions=1 offset=821 visible=18,19,20,21,22,23,24,25,26,27,28,29,30,31,32 base=13 calls=1 work=11,42,4,3,7,4,5,79,68,117,7616,0,65,20,21,23,0,0 native=0,63,0
+Adaptive A2 step=15 rect=0,95,390,715 split=326 flags=5 actions=1 offset=0 visible=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 base=14 calls=1 work=12,58,4,3,7,5,7,97,84,150,9632,0,65,20,21,23,0,0 native=0,79,0
+Adaptive A2 step=16 rect=0,95,390,715 split=326 flags=5 actions=1 offset=0 visible=1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 base=14 calls=0 work=12,58,4,3,7,5,7,97,84,150,9632,0,65,20,21,23,0,0 native=0,79,0
+Adaptive A2 step=17 rect=0,47,390,763 split=0 flags=0 actions=1 offset=0 visible= base=15 calls=1 work=12,58,4,3,7,6,7,98,85,153,9752,1,7,1,1,1,0,0 native=0,79,0
+Adaptive A2 clean=1

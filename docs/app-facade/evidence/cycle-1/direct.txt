@@ -1,0 +1,74 @@
+moon test --target native ./src -v
+[fluxionlab/basis] test README.mbt.md:21 ("readme: workspace baseline") ok
+[fluxionlab/basis] test README.mbt.md:34 ("readme: press and close three business roots") ok
+Total tests: 9, passed: 9, failed: 0.
+moon test --target js ./src -v
+[fluxionlab/basis] test README.mbt.md:21 ("readme: workspace baseline") ok
+[fluxionlab/basis] test README.mbt.md:34 ("readme: press and close three business roots") ok
+Total tests: 9, passed: 9, failed: 0.
+moon test --target wasm-gc ./src -v
+[fluxionlab/basis] test README.mbt.md:21 ("readme: workspace baseline") ok
+[fluxionlab/basis] test README.mbt.md:34 ("readme: press and close three business roots") ok
+Total tests: 9, passed: 9, failed: 0.
+moon test --target native ./src/app/adaptive_wbtest.mbt -v
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+moon test --target js ./src/app/adaptive_wbtest.mbt -v
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+moon test --target wasm-gc ./src/app/adaptive_wbtest.mbt -v
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+Standalone article rows=32 image=288x96 edits=1 actions=1 clean=1
+K1 A1 c11 passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 c11 passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 c11 passed=8 failed=0 unknown=0 steps=0..6,close extra=1
+K2 A4 c11 passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 c11 passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 c11 passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+K1 A1 ios passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 ios passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 ios passed=8 failed=0 unknown=0 steps=0..6,close extra=10
+K2 A4 ios passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 ios passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 ios passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+moon test --target native ./src/app/navigation_wbtest.mbt -v
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.192
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.192
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.192
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.192
+moon test --target js ./src/app/navigation_wbtest.mbt -v
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.123
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.123
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.123
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.123
+moon test --target wasm-gc ./src/app/navigation_wbtest.mbt -v
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.145
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.145
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.145
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.145
+K2 N1 handover c11 passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 c11 passed=43 failed=0 unknown=0 ms/record=2.145
+K1/K2 N2 c11 passed=36 failed=0 unknown=0 ms/record=2.145
+K1/K2 N3 c11 passed=60 failed=0 unknown=0 ms/record=2.145
+K1/K2 N4 c11 passed=156 failed=0 unknown=0 ms/record=2.145
+K1/K2 N1 ios passed=28 failed=0 unknown=0 ms/record=2.269
+K1/K2 N2 ios passed=36 failed=0 unknown=0 ms/record=2.269
+K1/K2 N3 ios passed=60 failed=0 unknown=0 ms/record=2.269
+K1/K2 N4 ios passed=156 failed=0 unknown=0 ms/record=2.269
+exit=0

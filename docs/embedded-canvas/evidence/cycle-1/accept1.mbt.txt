@@ -1,0 +1,130 @@
+///|
+test "Independent displayed vs candidate hit" {
+  let mut wrong = 0
+  for state in ["accepted", "pending", "rejected", "restored"] {
+    for terminal in [3, 4] {
+      for y in [64, 48] {
+        let app = mount(canvas, 1, 320, 480, 1).unwrap()
+        let host = Memory::new(app, (_, _) => (0, 0, 0))
+        assert_true(host.tick())
+        let event = fn(kind : Int32, local_y : Int32) {
+          host.canvas_input(7, kind, 96, 48.0 + local_y.to_double())
+        }
+        assert_eq(event(1, 80), 7)
+        assert_eq(event(2, 64), 7)
+        assert_true(host.tick())
+        assert_eq(event(2, 48), 7)
+        if state == "accepted" {
+          assert_true(host.tick())
+        } else if state != "pending" {
+          assert_false(
+            app.flush(
+              host,
+              data => host.apply(data, accept=() => false),
+              structured=true,
+            ),
+          )
+          if state == "restored" {
+            assert_true(host.tick())
+          }
+        }
+        assert_eq(event(terminal, 48), 1)
+        let ink = host.chart.unwrap()[y * 256 + 64] == 0x1768EAFFU
+        let flags = event(1, y)
+        let expect = if ink { 7 } else { 0 }
+        println(
+          "hit \{state} terminal=\{terminal} base=\{host.base} y=\{y} marker=\{ink} expected=\{expect} flags=\{flags}",
+        )
+        if flags != expect && (ink || flags != 1) {
+          wrong += 1
+        }
+        assert_true(host.close() && host.is_drained())
+      }
+    }
+  }
+  assert_eq(wrong, 0)
+}
+
+///|
+test "Positive backing edges" {
+  let mut n = 0
+  let mut wrong = 0
+  let mut accepted = 0
+  for mode in ["mount", "resize", "reconnect"] {
+    for
+      (w, h, s) in [
+        (0.125, 480.0, 2.0),
+        (0.25, 480.0, 2.0),
+        (0.5, 480.0, 2.0),
+        (320.0, 480.0, 0.002),
+        (320.0, 480.0, 1.0),
+      ] {
+      let fresh = mode == "mount"
+      let app = if fresh {
+        mount(canvas, 1, w, h, s)
+      } else {
+        mount(canvas, 1, 320, 480, 1)
+      }
+      n += 1
+      if app is Some(app) {
+        let old = Memory::new(app, (_, _) => (0, 0, 0))
+        if !fresh {
+          assert_true(old.tick())
+        }
+        let next = if mode == "resize" {
+          if old.resize(w, h, s) {
+            Some(old)
+          } else {
+            None
+          }
+        } else if mode == "reconnect" {
+          old.reconnect(2, w, h, s)
+        } else {
+          Some(old)
+        }
+        if next is Some(host) {
+          accepted += 1
+          let first = host.tick()
+          let second = host.tick()
+          if !first || !second {
+            wrong += 1
+          }
+          let chart = app.component.chart.unwrap().frame
+          println(
+            "size \{mode} w=\{w} h=\{h} s=\{s} box=\{chart.width()}x\{chart.height()} tick=\{first},\{second} base=\{host.base}",
+          )
+          assert_true(host.close() && host.is_drained())
+        } else {
+          assert_true(old.close() && old.is_drained())
+        }
+      }
+    }
+  }
+  println("size count=\{n} accepted=\{accepted} stuck=\{wrong}")
+  assert_eq(wrong, 0)
+}
+
+///|
+test "Scroll bounds" {
+  let mut wrong = 0
+  for height in [480.0, 560.0, 640.0, 820.0] {
+    let app = mount(canvas, 1, 320, 480, 1).unwrap()
+    let host = Memory::new(app, (_, _) => (0, 0, 0))
+    assert_true(host.tick())
+    assert_true(host.canvas_scroll(160))
+    assert_true(host.resize(320, height, 1))
+    assert_true(host.tick())
+    let bound = host.views[1].rect.height() - height
+    let offset = host.offset.unwrap()
+    let r = host.views[2].rect
+    let flags = host.canvas_input(7, 1, r.x() + 64, r.y() + 80 - bound)
+    println(
+      "scroll height=\{height} offset=\{offset} max=\{bound} flags=\{flags}",
+    )
+    if offset > bound {
+      wrong += 1
+    }
+    assert_true(host.close() && host.is_drained())
+  }
+  assert_eq(wrong, 0)
+}

@@ -1,0 +1,1 @@
+Standalone article rows=32 image=288x96 edits=1 actions=1 clean=1

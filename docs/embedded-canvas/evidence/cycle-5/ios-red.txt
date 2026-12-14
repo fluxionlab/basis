@@ -1,0 +1,3 @@
+XCTest on iOS Simulator A143855E-96B8-4BAC-AF7D-D84200DFCC4C
+exit=65
+      "failureText" : "((surface.contacts) equal to (1u)) failed: (\"0\") is not equal to (\"1\") - duplicate Down retains the original contact",

@@ -1,0 +1,5 @@
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe navigation_wbtest.mbt:0-1
+[fluxionlab/basis] test app/navigation_wbtest.mbt:2 ("N1 preview owns a page until the host confirms") failed: src/app/navigation_wbtest.mbt:8:3-8:38@fluxionlab/basis FAILED: `65 != 66`
+diff:
+-65 +66
+Total tests: 1, passed: 0, failed: 1.

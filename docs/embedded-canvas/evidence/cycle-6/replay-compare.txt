@@ -1,0 +1,4 @@
+Comparing final clone outputs with original run...
+C11 exact match
+Memory exact match
+UIKit exact match

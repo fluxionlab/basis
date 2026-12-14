@@ -1,0 +1,71 @@
+///|
+test "c2 geometric and input interleaving" {
+  let mut rounds = 0
+  let mut ticks = 0
+  for
+    (w,h,s) in [
+      (320.0,480.0,1.0),
+      (357.1,644.3,2.75),
+      (0.25001,480.0,2.0),
+      (320.0,480.0,0.002),
+      (450.4,480.0,0.0072),
+      (65536.0,65536.0,64.0),
+      (65536.0,65536.0,1.0/131072),
+    ] {
+    for end in [3,4] {
+      let app = mount(canvas, 1, 320, 480, 1).unwrap()
+      let host = Memory::new(app, (_, _) => (0,0,0))
+      let event = fn(kind:Int32, y:Double) {
+        let r = host.views[2].rect
+        host.canvas_input(7,kind,r.x()+r.width()/4,r.y()+r.height()*y/160-host.offset.unwrap())
+      }
+      let check = fn(y:Double) raise {
+        for i,pixel in host.chart.unwrap() {
+          let x = i%256
+          let j = (i/256).to_double()+0.5
+          let expect = if x >= 52 && x < 76 && j >= y-12 && j < y+12 {
+            0x1768EAFFU
+          } else if x >= 62 && x < 66 && j >= 8 && j < 152 {
+            0x93ABC9FFU
+          } else {
+            0xEAF1FAFFU
+          }
+          assert_eq(pixel, expect)
+        }
+      }
+      assert_true(host.tick())
+      assert_true(host.canvas_scroll(32))
+      assert_eq(event(1,80),7)
+      assert_eq(event(2,64.25),7)
+      assert_true(host.tick())
+      check(64.25)
+      assert_true(host.resize(w,h,s))
+      for cy in [48.25,32.25] {
+        assert_eq(event(2,cy),7)
+        assert_false(app.flush(host,b => host.apply(b,accept=()=>false),structured=true))
+        check(64.25)
+        assert_eq(host.offset,Some(32))
+      }
+      assert_eq(event(end,32.25),1)
+      assert_eq(event(1,32.25),0)
+      assert_eq(event(end,32.25),0)
+      assert_eq(event(1,64.25),7)
+      assert_true(host.tick() && host.base==3)
+      check(32.25)
+      assert_eq(event(end,64.25),1)
+      assert_eq(event(1,32.25),7)
+      for cy in [-8.0,0.0,12.0,12.1,37.25,62.5,62.6,77.7,148.0,149.0,168.0] {
+        assert_eq(event(2,cy),7)
+        assert_true(host.tick())
+        let r = host.views[2].rect
+        let mapped = ((r.y()+r.height()*cy/160-host.offset.unwrap())+host.offset.unwrap()-r.y())*160/r.height()
+        check(mapped.max(12).min(148))
+        ticks += 1
+      }
+      assert_eq(event(end,168),1)
+      assert_true(host.close() && host.is_drained())
+      rounds += 1
+    }
+  }
+  println("Memory combined viewport, 2 refusals, re-touch and fractional movement cases=\{rounds} movement ticks=\{ticks}")
+}

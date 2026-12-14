@@ -1,0 +1,5 @@
+Rejected zero XCTest cases (exit 1): unknown XCTest passed 0 of 0
+==> All basis CI gates passed.
+bash scripts/ci.sh  198.87s user 69.93s system 123% cpu 3:37.77 total
+zsh:14: read-only variable: status
+The outer zsh command exited 1 after the script printed its final success marker. Re-ran in bash, logging the exit status in ci.txt.

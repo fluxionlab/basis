@@ -1,0 +1,22 @@
+Finished. moon: ran 3 tasks, now up to date
+Finished. moon: ran 5 tasks, now up to date
+diff --git a/src/app/pkg.generated.mbti b/src/app/pkg.generated.mbti
+index 9b35abb..b2081f4 100644
+--- a/src/app/pkg.generated.mbti
++++ b/src/app/pkg.generated.mbti
+@@ -86,6 +86,7 @@ pub(all) enum EditorEvent {
+   BackProgress(Int32, Int32, Double)
+   BackCancel(Int32, Int32)
+   BackCommit(Int32, Int32)
++  OpenDrawer(Int32)
+ }
+ pub fn EditorEvent::encode(Self, Int32, Int32) -> Bytes
+
+@@ -116,6 +117,7 @@ pub struct Memory {
+ }
+ pub fn Memory::begin_draw(Self, Int32) -> (() -> Bool)?
+ pub fn Memory::close(Self) -> Bool
++pub fn Memory::drawer(Self) -> (Int32, Double)?
+ pub fn Memory::edit(Self, EditorEvent) -> Bool
+ pub fn Memory::editor_allocations(Self) -> (Int32, Int32)
+ pub fn Memory::editor_at(Self, Int32) -> MemoryEditor?

@@ -1,0 +1,297 @@
+Independent c6 supplements at b68f5a4. All changes to executable inputs were made only inside the clean clone's _build.
+Archive HEAD into _build/probe6, run bash scripts/ensure-deps.sh with identical dependency overrides.
+Add the test below as src/app/accept6_wbtest.mbt, run moon test --target TARGET ./src/app/accept6_wbtest.mbt -v.
+///|
+test "pool replacement during font churn, retained readers and live edit" {
+  for density in [2.0, 2.625, 3.0] {
+    for next_scale in [500, 1000, 1250, 1501, 2250, 4000] {
+      for retry in [false, true] {
+        let app = mount(article, 17, 390, 844, density).unwrap()
+        let old = Memory::new(app, (_, size) => (size * 4, size * 1.5, size))
+        assert_true(app.editor_viewport(390, 844, density, 0, 47, 0, 34, 0))
+        assert_true(old.tick())
+        let p = old.pool[old.shown]
+        let f1 = old.begin_draw(2).unwrap()
+        let f2 = old.begin_draw(2).unwrap()
+        let first = old.editor_at(0).unwrap()
+        let value = { ..first.edit, focused: true, text: "行1·5好", start: 5, end: 5, version: 1 }
+        assert_true(old.edit(Snapshot(first.tag, value)))
+        assert_true(old.edit(FontScale(1250)))
+        assert_false(app.flush(old, bytes => old.apply(bytes,accept=() => {
+          assert_true(old.candidate != 0 && old.candidate != old.shown) catch { _ => abort("candidate") }
+          f2() && false
+        })))
+        assert_true(p.draws==1 && !f2() && !p.tree && old.candidate==0)
+        let f3 = old.begin_draw(2).unwrap()
+        assert_true(old.edit(FontScale(next_scale)))
+        assert_true(old.edit(Accent))
+        let ok = app.flush(old, bytes => old.apply(bytes, accept=() => retry))
+        assert_true(ok==retry && old.candidate==0 && p.draws==2)
+        assert_eq(old.toolbar.unwrap().permille, if retry { next_scale } else { 1000 })
+        assert_true(old.pool[old.shown].size==16.0*old.toolbar.unwrap().permille.to_double()/1000)
+        let f4 = old.begin_draw(2).unwrap()
+        let h = old.reconnect(18,390,844,density).unwrap()
+        assert_true(old.pool.values().all(x => !x.tree && x.draws>0))
+        assert_eq(old.retired,old.measured)
+        assert_true(old.begin_draw(2) is None && !old.tick())
+        assert_true(app.editor_viewport(390,844,density,0,47,0,34,0) && h.tick())
+        let row = h.editor_at(0).unwrap()
+        assert_true(row.edit == value)
+        let r = h.pool[h.shown]
+        assert_true(!physical_equal(p,r) && r.tree && r.size==16.0*next_scale.to_double()/1000)
+        let f5 = h.begin_draw(2).unwrap()
+        let f6 = h.begin_draw(2).unwrap()
+        assert_true(h.close() && !h.is_drained() && !r.tree && r.draws==2)
+        assert_true(f3() && !f3() && !old.is_drained())
+        assert_true(f6() && !f6() && r.draws==1)
+        assert_true(f4() && !f4() && old.pool.length()==1 && p.draws==1)
+        assert_true(f1() && !f1() && old.is_drained() && !h.is_drained())
+        assert_true(f5() && !f5() && h.is_drained())
+      }
+    }
+  }
+  println("36 mixed cases, each with six draws, old and new epochs closed, no pending readers")
+}
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe accept6_wbtest.mbt:0-1
+36 mixed cases, each with six draws, old and new epochs closed, no pending readers
+[fluxionlab/basis] test app/accept6_wbtest.mbt:2 ("pool replacement during font churn, retained readers and live edit") ok
+Total tests: 1, passed: 1, failed: 0.
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js accept6_wbtest.mbt:0-1
+36 mixed cases, each with six draws, old and new epochs closed, no pending readers
+[fluxionlab/basis] test app/accept6_wbtest.mbt:2 ("pool replacement during font churn, retained readers and live edit") ok
+Total tests: 1, passed: 1, failed: 0.
+moonrun '--test-args=accept6_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+36 mixed cases, each with six draws, old and new epochs closed, no pending readers
+[fluxionlab/basis] test app/accept6_wbtest.mbt:2 ("pool replacement during font churn, retained readers and live edit") ok
+Total tests: 1, passed: 1, failed: 0.
+
+Five independent code mutations, one at a time, restoring the original file after each change.
+First run the two A4 methods via moon test --target native ./src/app/adaptive_wbtest.mbt -f 'A4*' -v.
+The third mutation was expected to fail A4. This narrow expectation was wrong. A4 retains late readers for both prior objects, so the omitted collect would have done nothing. Repeat that variant and the two other ownership faults with the complete adaptive file, which includes A3 transitions without a reader. Then restore and run all 11 methods on all targets.
+src/app/editor_memory.mbt self.candidate = candidate -> self.candidate = self.shown
+exit 2
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:676 ("A4 candidate, adoption and late draws across pools") failed: src/app/adaptive_wbtest.mbt:738:9-738:40@fluxionlab/basis FAILED: `0 != 2`
+diff:
+-0 +2
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:797 ("A4 refused scale can be superseded by removal, close or a new pool") failed: src/app/adaptive_wbtest.mbt:819:5-819:50@fluxionlab/basis FAILED: `false` is not true
+Total tests: 2, passed: 0, failed: 2.
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe adaptive_wbtest.mbt:9-11
+src/app/editor_memory.mbt self.candidate = 0 -> self.candidate = candidate
+exit 2
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:676 ("A4 candidate, adoption and late draws across pools") failed: src/app/adaptive_wbtest.mbt:727:5-727:33@fluxionlab/basis FAILED: `2 != 0`
+diff:
+-2 +0
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:797 ("A4 refused scale can be superseded by removal, close or a new pool") failed: src/app/adaptive_wbtest.mbt:819:5-819:50@fluxionlab/basis FAILED: `false` is not true
+Total tests: 2, passed: 0, failed: 2.
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe adaptive_wbtest.mbt:9-11
+src/app/editor_memory.mbt self.collect(prior) -> ignore(prior)
+exit 0
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:676 ("A4 candidate, adoption and late draws across pools") ok
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:797 ("A4 refused scale can be superseded by removal, close or a new pool") ok
+Total tests: 2, passed: 2, failed: 0.
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe adaptive_wbtest.mbt:9-11
+src/app/editor_memory.mbt self.collect(prior) -> ignore(prior)
+exit 2
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:381 ("A3 article title, native edit scale and confirmation") failed: src/app/adaptive_wbtest.mbt:454:7-456:8@fluxionlab/basis FAILED: `false` is not true
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:476 ("A3 UTF-16 run and scale boundaries") failed: src/app/adaptive_wbtest.mbt:534:3-534:43@fluxionlab/basis FAILED: `false` is not true
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:628 ("A3 large type reserves vertical space through reconnect and restore") failed: src/app/adaptive_wbtest.mbt:638:3-638:46@fluxionlab/basis FAILED: `false` is not true
+Total tests: 11, passed: 8, failed: 3.
+src/app/memory.mbt self.pool[key].draws -= 1 -> self.pool[key].draws = 0
+exit 2
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:676 ("A4 candidate, adoption and late draws across pools") failed: src/app/adaptive_wbtest.mbt:696:9-696:40@fluxionlab/basis FAILED: `0 != 1`
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:797 ("A4 refused scale can be superseded by removal, close or a new pool") failed: src/app/adaptive_wbtest.mbt:820:5-820:55@fluxionlab/basis FAILED: `false` is not true
+Total tests: 11, passed: 9, failed: 2.
+src/app/memory.mbt self.collect(previous)
+} -> ignore(previous)
+}
+exit 2
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:476 ("A3 UTF-16 run and scale boundaries") failed: src/app/adaptive_wbtest.mbt:534:3-534:43@fluxionlab/basis FAILED: `false` is not true
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:628 ("A3 large type reserves vertical space through reconnect and restore") failed: src/app/adaptive_wbtest.mbt:638:3-638:46@fluxionlab/basis FAILED: `false` is not true
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:647 ("A3 unconfirmed local removal retires into the old pool on reconnect") failed: src/app/adaptive_wbtest.mbt:653:3-653:30@fluxionlab/basis FAILED: `false` is not true
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:676 ("A4 candidate, adoption and late draws across pools") failed: src/app/adaptive_wbtest.mbt:696:9-696:40@fluxionlab/basis FAILED: `2 != 1`
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:797 ("A4 refused scale can be superseded by removal, close or a new pool") failed: src/app/adaptive_wbtest.mbt:830:7-830:55@fluxionlab/basis FAILED: `false` is not true
+Total tests: 11, passed: 6, failed: 5.
+restored native 0 Total tests: 11, passed: 11, failed: 0.
+restored js 0 Total tests: 11, passed: 11, failed: 0.
+restored wasm-gc 0 Total tests: 11, passed: 11, failed: 0.
+
+UIKit. Use the setup in ios-faults.sh up to and including cd "$dir", with G's editor replay source.
+Add the method below immediately after @implementation EditorTests in the temporary project's EditorTests.m.
+Use the same xcodebuild command with -only-testing:BasisTests/EditorTests/testAccept6Mixed. Exit 0.
+- (void)testAccept6Mixed {
+    for (int retry=0; retry<2; retry++) {
+        __weak Paragraph *wp;
+        __weak Paragraph *wq;
+        __weak Paragraph *wr;
+        @autoreleasepool {
+            XCTAssertTrue(basis_editor_fixture(0, 7));
+            FaultEditors *h=[FaultEditors new];
+            h.controlledFont=1000;
+            h.view.traitOverrides.displayScale=2;
+            h.view.traitOverrides.userInterfaceStyle=UIUserInterfaceStyleLight;
+            h.editorSafeArea=UIEdgeInsetsMake(47,0,34,0);
+            h.view.frame=CGRectMake(0,0,390,844);
+            [h beginAppearanceTransition:YES animated:NO];
+            [self.window addSubview:h.view];
+            [h endAppearanceTransition];
+            [h.view layoutIfNeeded];
+            Paragraph *p=h.sharedTitle;
+            wp=p;
+            XCTAssertTrue([h beginDraw:p] && [h beginDraw:p]);
+            BasisEditorField *row=h.editors.subviews[0];
+            XCTAssertTrue([row becomeFirstResponder]);
+            UITextPosition *end=row.endOfDocument;
+            row.selectedTextRange=[row textRangeFromPosition:end toPosition:end];
+            [row insertText:@"好"];
+            h.controlledFont=1250;
+            h.reject=YES;
+            __weak FaultEditors *host=h;
+            h.duringApply=^{
+                XCTAssertEqual(host.sharedTitle,p);
+                XCTAssertTrue([host endDraw:p]);
+                XCTAssertTrue([host beginDraw:p]);
+                XCTAssertFalse([host beginDraw:host.paragraphs[@(host.candidate)]]);
+            };
+            XCTAssertFalse([h flush]);
+            h.duringApply=nil;
+            Paragraph *q=h.paragraphs[@(h.candidate)];
+            wq=q;
+            XCTAssertEqual(q.size,20);
+            XCTAssertEqual(p.drawings,2);
+            XCTAssertEqualObjects(row.text,@"行1·5好");
+            h.reject=!retry;
+            XCTAssertEqual([h flush],retry);
+            XCTAssertEqual(h.sharedTitle,retry ? q : p);
+            if (retry) XCTAssertTrue([h beginDraw:q]);
+            FaultEditors *fresh=[FaultEditors new];
+            XCTAssertTrue([fresh inheritSession:h]);
+            [h.view removeFromSuperview];
+            XCTAssertEqual(h.paragraphCount,1+retry);
+            XCTAssertEqual(h.measured,h.retired);
+            fresh.controlledFont=1250;
+            fresh.view.traitOverrides.displayScale=2;
+            fresh.view.traitOverrides.userInterfaceStyle=UIUserInterfaceStyleLight;
+            fresh.editorSafeArea=h.editorSafeArea;
+            fresh.view.frame=CGRectMake(0,0,390,844);
+            [fresh beginAppearanceTransition:YES animated:NO];
+            [self.window addSubview:fresh.view];
+            [fresh endAppearanceTransition];
+            [fresh.view layoutIfNeeded];
+            Paragraph *r=fresh.sharedTitle;
+            wr=r;
+            XCTAssertEqual(r.size,20);
+            XCTAssertNotEqual(q,r);
+            XCTAssertEqual(r.token,p.token);
+            XCTAssertTrue([fresh beginDraw:r] && [fresh beginDraw:r]);
+            XCTAssertFalse([fresh endDraw:p] || [h endDraw:r]);
+            BasisEditorField *restored=fresh.editors.subviews[0];
+            XCTAssertEqualObjects(restored.text,@"行1·5好");
+            XCTAssertTrue(restored.isFirstResponder);
+            XCTAssertEqual(restored.snapshot.start,5);
+            XCTAssertEqual(restored.snapshot.end,5);
+            XCTAssertEqual(restored.font.pointSize,20);
+            [self close:fresh];
+            XCTAssertEqual(fresh.paragraphCount,1);
+            XCTAssertTrue([h endDraw:p] && [fresh endDraw:r]);
+            if (retry) XCTAssertTrue([h endDraw:q]);
+            XCTAssertEqual(h.paragraphCount,1);
+            XCTAssertTrue([h endDraw:p] && ![h endDraw:p]);
+            XCTAssertEqual(h.measured,h.freed);
+            XCTAssertTrue([fresh endDraw:r] && ![fresh endDraw:r]);
+            XCTAssertEqual(fresh.measured,fresh.freed);
+            NSLog(@"Accept6 retry=%d old=%ld/%ld new=%ld/%ld oldPool=%lu freshPool=%lu", retry, (long)h.freed, (long)h.measured, (long)fresh.freed, (long)fresh.measured, (unsigned long)h.paragraphCount, (unsigned long)fresh.paragraphCount);
+        }
+        XCTAssertNil(wp);
+        XCTAssertNil(wq);
+        XCTAssertNil(wr);
+    }
+}
+Test Case '-[EditorTests testAccept6Mixed]' started.
+2026-12-13 05:25:14.487755+0800 Basis[77247:73907499] Accept6 retry=0 old=4/4 new=2/2 oldPool=0 freshPool=0
+2026-12-13 05:25:14.673702+0800 Basis[77247:73907499] Accept6 retry=1 old=4/4 new=2/2 oldPool=0 freshPool=0
+Test Case '-[EditorTests testAccept6Mixed]' passed (0.738 seconds).
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.738 (0.739) seconds
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.738 (0.739) seconds
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.738 (0.740) seconds
+** TEST SUCCEEDED **
+Sun Dec 13 05:23:44 CST 2026
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Target: arm64-apple-darwin27.2.0
+Thread model: posix
+InstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
+ANDROID_HOME absent
+ANDROID_SDK_ROOT absent
+No default Android SDK
+bash docs/adaptive-content/evidence/cycle-6/c11.sh
+K1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR']}
+K1 required c11 ['basis_editor_resize']
+K1 A1 c11 passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 c11 passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 c11 passed=8 failed=0 unknown=0 steps=0..6,close extra=1
+K2 A4 c11 passed=11 failed=0 unknown=0 steps=0..9,close
+bash docs/adaptive-content/evidence/cycle-6/jni.sh
+javac 17.0.21.1
+JUnit version 4.13.2
+....
+Time: 0.002
+
+OK (4 tests)
+
+JNI: 18 Java methods, 4 callbacks
+Desktop JNI A1 x32, 352 ticks, no sessions after close
+Desktop JNI A2 x32, 576 ticks, 480 commits, no sessions after close
+Desktop JNI A3 x32, 224 ticks, 192 measurements and retirements, no sessions after close
+Desktop JNI A4 x32, 320 active ticks, old session rejected, 192 measurements and retirements, no sessions after close
+Sun Dec 13 05:23:48 CST 2026
+import os, re, subprocess, tempfile
+from pathlib import Path
+from xml.etree import ElementTree as ET
+jdk=Path(os.environ["BASIS_JAVA_DEPS"])/'jdk/Contents/Home/bin/javap'
+compiled=Path('_build/a1-jdk')
+classes=[str(p.relative_to(compiled).with_suffix('')).replace('/','.') for p in sorted(compiled.rglob('*.class')) if p.name!='BoundsTest.class']
+cases=[]
+for name in classes:
+    raw=subprocess.check_output([jdk,'-v','-p','-cp',compiled,name],text=True)
+    for block in re.split('(?m)(?=^  [^ ])',raw):
+        if '\n        org.junit.Test\n' not in block: continue
+        method = re.match(r'^  public void (\w+)\(\);',block)
+        assert method,block[:300]
+        cases.append((name,method[1]))
+print('Real javac class discovery',len(cases),cases)
+print('Synthetic XML checks only, no Android device, no Android framework test results')
+new=('lab.fluxion.basis.WindowTest','articleDraws')
+assert new in cases
+with tempfile.TemporaryDirectory(dir='_build') as d:
+    for mode in ['missing','duplicate','unknown','skipped','failed','restored']:
+        suite=ET.Element('testsuite')
+        for name,method in cases + ([new] if mode=='duplicate' else []):
+            target=(name,method)==new
+            if target and mode=='missing': continue
+            item=ET.SubElement(suite,'testcase',classname=name,name='other' if target and mode=='unknown' else method)
+            if target and mode in ('skipped','failed'): ET.SubElement(item,'skipped' if mode=='skipped' else 'failure')
+        ET.ElementTree(suite).write(Path(d)/'TEST-checker.xml')
+        result=subprocess.run(['python3','scripts/check-android-results.py','editorTest',d],capture_output=True,text=True)
+        print(mode,'exit',result.returncode,result.stderr.strip().split(', expected')[0])
+        assert result.returncode==(0 if mode=='restored' else 1)
+Real javac class discovery 18 [('lab.fluxion.basis.EditorTest', 'replay'), ('lab.fluxion.basis.EditorTest', 'registration'), ('lab.fluxion.basis.EditorTest', 'handover'), ('lab.fluxion.basis.EditorTest', 'inputLimitAndSelection'), ('lab.fluxion.basis.EditorTest', 'pendingAndInFlight'), ('lab.fluxion.basis.EditorTest', 'composingConnectionSurvivesReorder'), ('lab.fluxion.basis.WindowTest', 'adaptiveWindow'), ('lab.fluxion.basis.WindowTest', 'articleTitle'), ('lab.fluxion.basis.WindowTest', 'articleDraws'), ('lab.fluxion.basis.WindowTest', 'systemFontScale'), ('lab.fluxion.basis.WindowTest', 'documentToolbar'), ('lab.fluxion.basis.WindowTest', 'windows'), ('lab.fluxion.basis.WindowTest', 'publication'), ('lab.fluxion.basis.WindowTest', 'pixelEdges'), ('lab.fluxion.basis.WindowTest', 'newerScrollBeforeTraversal'), ('lab.fluxion.basis.WindowTest', 'minimumSizeAcrossDensityChanges'), ('lab.fluxion.basis.WindowTest', 'physicalDensity'), ('lab.fluxion.basis.WindowTest', 'coast')]
+Synthetic XML checks only, no Android device, no Android framework test results
+missing exit 1 missing, duplicate or unknown Android tests
+duplicate exit 1 missing, duplicate or unknown Android tests
+unknown exit 1 missing, duplicate or unknown Android tests
+skipped exit 1 incomplete Android case in /Users/draco/Work/fluxionlab/basis/main/_build/ac-accept6/_build/tmp2ax3bt91/TEST-checker.xml: {'classname': 'lab.fluxion.basis.WindowTest', 'name': 'articleDraws'}
+failed exit 1 incomplete Android case in /Users/draco/Work/fluxionlab/basis/main/_build/ac-accept6/_build/tmp2ax3bt91/TEST-checker.xml: {'classname': 'lab.fluxion.basis.WindowTest', 'name': 'articleDraws'}
+restored exit 0
+
+bash docs/adaptive-content/evidence/cycle-6/ios-faults.sh. Both injected failures reached XCTest. Restoration exited 0.
+early exit 65
+Test Case '-[EditorTests testArticleDraws]' started.
+/Users/draco/Work/fluxionlab/basis/main/_build/ac-accept6/_build/a4-ios.9SMBkU/platforms/ios/EditorTests.m:431: error: -[EditorTests testArticleDraws] : ((old.paragraphCount) equal to (1)) failed: ("0") is not equal to ("1")
+Test Case '-[EditorTests testArticleDraws]' failed (0.062 seconds).
+nodraw exit 65
+Test Case '-[EditorTests testArticleDraws]' started.
+/Users/draco/Work/fluxionlab/basis/main/_build/ac-accept6/_build/a4-ios.9SMBkU/platforms/ios/EditorTests.m:525: error: -[EditorTests testArticleDraws] : (([pixels isEqual:lastPixels]) equal to (op != 2 && op != 4)) failed: ("YES") is not equal to ("0")
+Test Case '-[EditorTests testArticleDraws]' failed (0.048 seconds).
+original exit 0
+Test Case '-[EditorTests testArticleDraws]' started.
+2026-12-13 05:27:33.695581+0800 Basis[81456:73947659] Adaptive A4 clean=1
+Test Case '-[EditorTests testArticleDraws]' passed (0.062 seconds).

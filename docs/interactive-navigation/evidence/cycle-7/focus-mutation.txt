@@ -1,0 +1,8 @@
+Failing tests:
+	-[NavigationTests testNavigation]
+
+** TEST FAILED **
+
+Testing started
+NavigationTests/testNavigation ((h.focusTarget) equal to ([h stat:EDITOR_CLOSES] ? d.openDrawer : d.back)) failed: ("{length = 8, bytes = 0x006a172201000000}") is not equal to ("{length = 8, bytes = 0x0071172201000000}")
+focus mutation rejected, original command exit=65

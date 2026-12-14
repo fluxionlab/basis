@@ -1,0 +1,185 @@
+///|
+test "board cold pixels at all edges" {
+  let mut compared = 0
+  let mut frames = 0
+  for scale in [1.0, 1.3, 2.625, 0.0072] {
+    for
+      order in [
+        [5, 6, 7],
+        [5, 7, 6],
+        [6, 5, 7],
+        [7, 5, 6],
+        [6, 7, 5],
+        [7, 6, 5],
+      ] {
+      let app = mount(canvas, 1, 300, 480, scale).unwrap()
+      let host = Memory::new(app, (_, _) => (0, 0, 0))
+      let input = fn(kind : Int32, x : Int32, y : Int32) {
+        app.canvas_input(
+          1,
+          BOARD_TAG,
+          if kind < 5 {
+            7
+          } else {
+            0
+          },
+          kind,
+          x.to_double(),
+          y.to_double(),
+        )
+      }
+      assert_true(host.tick())
+      let mut ax = 40
+      let mut ay = 48
+      let mut bx = 64
+      let mut by = 64
+      let mut shown = 0
+      let verify = fn() raise {
+        assert_true(host.tick())
+        let board = host.board.unwrap()
+        let w = board.width
+        let h = board.rows.length()
+        let mut checked = 0
+        let inside = fn(
+          p : Int32,
+          q : Int32,
+          l : Int32,
+          t : Int32,
+          r : Int32,
+          b : Int32,
+        ) {
+          p >= (l * w + 128) / 256 &&
+          p < (r * w + 128) / 256 &&
+          q >= (t * h + 80) / 160 &&
+          q < (b * h + 80) / 160
+        }
+        for y in 0..<h {
+          for x in 0..<w {
+            let mut ink = 0U
+            for j in 0..<shown {
+              let k = order[j]
+              if k == 5 && inside(x, y, 8, 16, 248, 144) {
+                ink = 0x808080FFU
+              }
+              if k == 6 && inside(x, y, ax, ay, ax + 48, ay + 48) {
+                ink = match ink {
+                  0U => 0x80000080U
+                  0x808080FFU => 0xC04040FFU
+                  0x00008080U => 0x800040C0U
+                  _ => 0xA02060FFU
+                }
+              }
+              if k == 7 && inside(x, y, bx, by, bx + 48, by + 48) {
+                ink = match ink {
+                  0U => 0x00008080U
+                  0x808080FFU => 0x4040C0FFU
+                  0x80000080U => 0x400080C0U
+                  _ => 0x6020A0FFU
+                }
+              }
+            }
+            if board[y * w + x] != ink {
+              assert_eq(
+                board[y * w + x],
+                ink,
+                msg="scale \{scale} order \{order[0]} \{order[1]} \{order[2]} count \{shown} red \{ax} \{ay} blue \{bx} \{by} at \{x} \{y}",
+              )
+            }
+            checked += 1
+          }
+        }
+        frames += 1
+        compared += checked
+      }
+      for k in order {
+        assert_eq(input(k, 0, 0), 1)
+        shown += 1
+        verify()
+        let before = host.base
+        assert_eq(input(k, 0, 0), 1)
+        assert_true(host.tick())
+        assert_eq(host.base, before)
+      }
+      let red = order.search(6).unwrap() > order.search(7).unwrap()
+      let dx = if red { 32 } else { 8 }
+      let dy = if red { 24 } else { 8 }
+      assert_eq(input(1, 72, 72), 7)
+      for
+        (x, y) in [
+          (-1, -1),
+          (0, 112),
+          (208, 112),
+          (208, 0),
+          (209, 113),
+          (16, 16),
+          (40, 63),
+          (64, 64),
+        ] {
+        assert_eq(input(2, x + dx, y + dy), 7)
+        if red {
+          ax = x.max(0).min(208)
+          ay = y.max(0).min(112)
+        } else {
+          bx = x.max(0).min(208)
+          by = y.max(0).min(112)
+        }
+        verify()
+      }
+      assert_eq(input(4, 64 + dx, 64 + dy), 1)
+      while shown > 0 {
+        assert_eq(input(8, 0, 0), 1)
+        shown -= 1
+        verify()
+      }
+      ax = 40
+      ay = 48
+      bx = 64
+      by = 64
+      for k in order {
+        assert_eq(input(k, 0, 0), 1)
+        shown += 1
+      }
+      verify()
+      assert_true(host.close() && host.is_drained())
+    }
+  }
+  println("edge frames=\{frames} pixels=\{compared}")
+}
+
+///|
+test "retire captured and blank board contacts before and after loss" {
+  let mut n = 0
+  for phase in 0..<3 {
+    for end in [3, 4] {
+      for x in [56.0, 140.0] {
+        let app = mount(canvas, 1, 320, 480, 1).unwrap()
+        let host = Memory::new(app, (_, _) => (0, 0, 0))
+        assert_true(host.tick())
+        assert_eq(app.canvas_input(1, BOARD_TAG, 0, 6, 0, 0), 1)
+        assert_true(host.tick())
+        let input = fn(k : Int32) {
+          host.local_input(BOARD_TAG, 7, k, 32 + x, 304 + 64)
+        }
+        assert_eq(input(1), if x == 56 { 7 } else { 0 })
+        assert_eq(app.stat(18), 1)
+        assert_eq(app.stat(19), if x == 56 { 1 } else { 0 })
+        if phase > 0 {
+          assert_eq(app.canvas_input(1, BOARD_TAG, 0, 9, 0, 0), 1)
+          host.board = None
+          if phase == 2 {
+            assert_true(host.tick())
+          }
+        }
+        assert_eq(input(end), if x == 56 { 1 } else { 0 })
+        assert_eq(app.stat(18), 0)
+        assert_eq(app.stat(19), 0)
+        assert_true(host.tick())
+        assert_eq(host.board.unwrap()[64 * 256 + 56], 0x80000080U)
+        assert_eq(host.local_input(BOARD_TAG, 7, 1, 32 + 56, 304 + 64), 7)
+        assert_true(host.close() && host.is_drained())
+        n += 1
+      }
+    }
+  }
+  println("terminal cases=\{n} clean=\{n}")
+}

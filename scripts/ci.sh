@@ -11,6 +11,8 @@ fi
 
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$ROOT_DIR"
+mkdir -p _build/tmp
+export TMPDIR="$PWD/_build/tmp"
 
 ALL_PKGS=()
 ISOMORPHIC_PKGS=()
@@ -45,31 +47,42 @@ if ! git diff --exit-code -- 'src/*.mbti' 'src/**/*.mbti' || [[ -n "$UNTRACKED_M
   exit 1
 fi
 
+# Moon ignores a package-external README argument. The root package includes
+# the actual README through a relative link so every target runs its examples.
+[[ src/README.mbt.md -ef README.mbt.md ]] || { echo "Missing root README test link" >&2; exit 1; }
 echo "==> [3/7] Typechecking across targets (moon check --deny-warn)..."
-moon check --deny-warn --target native "${ALL_PKGS[@]}" README.mbt.md
+moon check --deny-warn --target native "${ALL_PKGS[@]}"
 if [[ ${#ISOMORPHIC_PKGS[@]} -gt 0 ]]; then
-  moon check --deny-warn --target js "${ISOMORPHIC_PKGS[@]}" README.mbt.md
-  moon check --deny-warn --target wasm-gc "${ISOMORPHIC_PKGS[@]}" README.mbt.md
+  moon check --deny-warn --target js "${ISOMORPHIC_PKGS[@]}"
+  moon check --deny-warn --target wasm-gc "${ISOMORPHIC_PKGS[@]}"
 fi
 
+python3 scripts/check-editor-writer.py
+
 echo "==> [4/7] Running test suite on native backend (and building foreign_library archives)..."
-moon test --target native "${ALL_PKGS[@]}" README.mbt.md
+bash scripts/test-moon.sh --target native "${ALL_PKGS[@]}"
 if [[ ${#NATIVE_FFI_PKGS[@]} -gt 0 ]]; then
   moon build --target native "${NATIVE_FFI_PKGS[@]}"
 fi
 
 if [[ ${#ISOMORPHIC_PKGS[@]} -gt 0 ]]; then
   echo "==> [5/7] Running isomorphic test suite on js backend..."
-  moon test --target js "${ISOMORPHIC_PKGS[@]}" README.mbt.md
+  bash scripts/test-moon.sh --target js "${ISOMORPHIC_PKGS[@]}"
 
   echo "==> [6/7] Running isomorphic test suite on wasm-gc backend..."
-  moon test --target wasm-gc "${ISOMORPHIC_PKGS[@]}" README.mbt.md
+  bash scripts/test-moon.sh --target wasm-gc "${ISOMORPHIC_PKGS[@]}"
 fi
 
 echo "==> [7/7] Checking native gate dispatch and running required C-ABI & host tests..."
 bash scripts/test-native-host-gate.sh
 NATIVE_PKG_COUNT=$((${#ALL_PKGS[@]} - ${#ISOMORPHIC_PKGS[@]}))
-bash scripts/check-native-hosts.sh "$NATIVE_PKG_COUNT"
+host_results=$(mktemp "$TMPDIR/host-results.XXXXXX")
+trap 'rm -f "$host_results"' EXIT
+bash scripts/check-native-hosts.sh "$NATIVE_PKG_COUNT" | tee "$host_results"
+python3 scripts/check-article.py "$host_results"
+python3 scripts/check-canvas.py report "$host_results"
+echo "==> Verifying failure propagation in an isolated fixture..."
+bash scripts/test-host-failures.sh
 
 for dep in delta layout locus; do
   if [[ -e ".deps/$dep" ]] && git -C ".deps/$dep" rev-parse --is-inside-work-tree >/dev/null 2>&1; then

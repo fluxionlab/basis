@@ -1,0 +1,83 @@
+Sun Dec 13 17:14:42 CST 2026
+e4ba18d37830ac4a80b0dffc83a16a960a0a1c0a
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+v26.13.0
+Xcode 27.2
+Build version 27B52
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Target: arm64-apple-darwin27.2.0
+Thread model: posix
+InstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+bash scripts/ensure-deps.sh; bash scripts/update-mbti.sh; git diff --exit-code; bash scripts/ci.sh — all exit=0
+Clean checkout under _build/eca2. After test run git status --porcelain empty here and in all three dependencies.
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+Total tests: 105, passed: 105, failed: 0.
+CanvasE1 K1 supported PushTransform PopTransform DrawRectFill unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawTextRun DrawImage
+CanvasE1 K2 native Down Move Up Cancel synthetic Enter Leave excluded Wheel (touch input)
+CanvasE1 K1 moon frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 moon callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 moon passed=23 failed=0 unknown=0 ms/record=0.002480
+CanvasE1 bounds moon passed=71 failed=0 unknown=0
+==> [5/7] Running isomorphic test suite on js backend...
+Total tests: 105, passed: 105, failed: 0.
+CanvasE1 K1 supported PushTransform PopTransform DrawRectFill unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawTextRun DrawImage
+CanvasE1 K2 native Down Move Up Cancel synthetic Enter Leave excluded Wheel (touch input)
+CanvasE1 K1 moon frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 moon callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 moon passed=23 failed=0 unknown=0 ms/record=0.003397
+CanvasE1 bounds moon passed=71 failed=0 unknown=0
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+Total tests: 105, passed: 105, failed: 0.
+CanvasE1 K1 supported PushTransform PopTransform DrawRectFill unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawTextRun DrawImage
+CanvasE1 K2 native Down Move Up Cancel synthetic Enter Leave excluded Wheel (touch input)
+CanvasE1 K1 moon frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 moon callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 moon passed=23 failed=0 unknown=0 ms/record=0.002572
+CanvasE1 bounds moon passed=71 failed=0 unknown=0
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+ABI exports=11 callbacks=6 failed=0 unknown=0
+XCTest discovered [('EditorTests/testAdaptiveWindow', 'Passed'), ('EditorTests/testArticleCoalescedClear', 'Passed'), ('EditorTests/testArticleDraws', 'Passed'), ('EditorTests/testArticleFocus', 'Passed'), ('EditorTests/testArticlePictures', 'Passed'), ('EditorTests/testArticleRaces', 'Passed'), ('E
+ABI exports=10 callbacks=6 failed=0 unknown=0
+XCTest discovered [('ArticleTests/testArticle', 'Passed'), ('NavigationTests/testNavigation', 'Passed'), ('WindowGestureTests/testArticleEdge', 'Passed')]
+ABI exports=10 callbacks=6 failed=0 unknown=0
+ABI exports=10 callbacks=6 failed=0 unknown=0
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testR
+ABI exports=10 callbacks=6 failed=0 unknown=0
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testR
+ABI exports=10 callbacks=6 failed=0 unknown=0
+CanvasE1 K1 supported PushTransform PopTransform DrawRectFill unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawTextRun DrawImage
+CanvasE1 K2 native Down Move Up Cancel synthetic Enter Leave excluded Wheel (touch input)
+CanvasE1 K1 c11 frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 c11 callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 c11 passed=23 failed=0 unknown=0 ms/record=0.002444
+CanvasE1 bounds c11 passed=55 failed=0 unknown=0
+==> Verifying failure propagation in an isolated fixture...
+Rejected canvas hit against rejected scene (exit 1): CanvasE1 wrong boundary 'ChartBounds hit 2 3 64 2 0 3', expected 'ChartBounds hit 2 3 64 2 7 3'
+Rejected canvas stuck on replacement (exit 1): CanvasE1 wrong boundary 'ChartBounds size 2 3 1 0', expected 'ChartBounds size 2 3 1 1'
+Rejected canvas invalid offset on recovery (exit 1): CanvasE1 wrong boundary 'ChartBounds scroll 560 160 1 160 7', expected 'ChartBounds scroll 560 160 1 80 7'
+Rejected canvas missing recovery damage (exit 1): CanvasE1 unexpected CanvasE1 packet 5: CanvasE1 packet 5 1179861314,3,520,1,3,2,1,32,65538,424,0,1081344000,0,1082392576,0,1077936128,0,1078460416,0,1081081856,0,1080295424,0,1072693248,1396982604,1,0,7,424,0,0,0,0,0,0,1081081856,0,1080295424,9,80,0,
+Rejected canvas retained pointer (exit 1): CanvasE1 unexpected CanvasE1 input 6: CanvasE1 input 6 7 3 64 48 1 1 0 1
+Rejected canvas missing recovery damage (exit 1): CanvasE1 unexpected CanvasE1 packet 5: CanvasE1 packet 5 1179861314,3,520,1,3,2,1,32,65538,424,0,1081344000,0,1082392576,0,1077936128,0,1078460416,0,1081081856,0,1080295424,0,1072693248,1396982604,1,0,7,424,0,0,0,0,0,0,1081081856,0,1080295424,9,80,0,
+Rejected canvas retained pointer (exit 1): CanvasE1 unexpected CanvasE1 input 6: CanvasE1 input 6 7 3 64 48 1 1 0 1
+Rejected canvas missing native gate (exit 1): CanvasE1 missing or duplicate K1 native gate
+Rejected canvas unknown input (exit 1): CanvasE1 unexpected native inputs
+Rejected zero XCTest cases (exit 1): unknown XCTest passed 0 of 0
+==> All basis CI gates passed.
+Negative fixture rejected: 294
+Sun Dec 13 17:30:15 CST 2026
+Independent acceptance, scripts/check-canvas.py c11 and bounds. All four copies of the 23 E1 records identical.
+ChartBounds records identical on native/js/wasm-gc (71 each), first 55 identical to C11 (55).
+Extracted records by prefix and input, packet, frame, exit, invalid or hit, size, scroll type from the ci.sh output in execution order.
+python3 docs/embedded-canvas/evidence/cycle-1/measure.py (five samples, compiled entry points, includes launch and stdout)
+Memory ms [25.260417, 22.4515, 20.802583, 20.634834, 20.336] median ms/record 0.90446
+C11 ms [6.196541, 5.465667, 5.366917, 5.211334, 4.73525] median ms/record 0.233344

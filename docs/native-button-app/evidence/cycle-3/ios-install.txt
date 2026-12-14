@@ -1,0 +1,25 @@
+Last build from CI: pairs. Standalone launch on simulator 72082763-F9D0-4597-9569-6E702C6D3097.
+xcrun simctl install 72082763-F9D0-4597-9569-6E702C6D3097 /Users/draco/Work/fluxionlab/basis/main/_build/hosts/DerivedData/Build/Products/Release-iphonesimulator/Basis.app
+An error was encountered processing the command (domain=com.apple.CoreSimulator.SimError, code=405):
+Unable to lookup in current state: Shutdown
+Install exit=149, simulator shut down after XCTest. Boot first and retry unchanged APK-independent iOS build.
+xcrun simctl bootstatus 72082763-F9D0-4597-9569-6E702C6D3097 -b
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Booting device...
+[2026-12-12 08:29:43 +0000] Status=0, isTerminal=NO, Elapsed=00:00.
+	Booting
+
+[2026-12-12 08:29:44 +0000] Status=2, isTerminal=NO, Elapsed=00:00.
+	Waiting on Data Migration
+		Reason:(null)
+		Migration Elapsed:00:00 seconds
+
+[2026-12-12 08:29:45 +0000] Status=4294967295, isTerminal=YES, Elapsed=00:01.
+	Finished
+
+xcrun simctl install 72082763-F9D0-4597-9569-6E702C6D3097 /Users/draco/Work/fluxionlab/basis/main/_build/hosts/DerivedData/Build/Products/Release-iphonesimulator/Basis.app
+xcrun simctl launch 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis
+lab.fluxion.basis: 69870
+xcrun simctl terminate 72082763-F9D0-4597-9569-6E702C6D3097 lab.fluxion.basis
+xcrun simctl shutdown 72082763-F9D0-4597-9569-6E702C6D3097
+exit=0

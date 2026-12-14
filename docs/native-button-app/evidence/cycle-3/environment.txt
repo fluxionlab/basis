@@ -1,0 +1,72 @@
+Sat Dec 12 16:16:26 CST 2026
+af2e973 Accept two native roots after independent protocol, lifecycle and UIKit replay
+ae70835 Record S2 shared journey, protocol rejection and UIKit evidence
+920d915 Replay two MoonBit roots through validated C11, memory and UIKit transactions
+Darwin draco.local 27.2.0 Darwin Kernel Version 27.2.0: Wed Oct 14 23:47:58 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T6050 arm64
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+Xcode 27.2
+Build version 27B52
+v26.13.0
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Target: arm64-apple-darwin27.2.0
+Thread model: posix
+InstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
+gradle not found
+/usr/bin/java
+/usr/bin/javac
+sdkmanager not found
+adb not found
+/opt/homebrew/bin/cmake
+The operation couldn’t be completed. Unable to locate a Java Runtime.
+Please visit http://www.java.com for information on installing Java.
+
+zsh:3: no matches found: /Applications/*Android*
+/opt/homebrew/Cellar/ffmpeg/9.0.2_1/include/libavcodec/jni.h
+/usr/bin/javac
+Additional probes (2026-12-12, no Android SDK installation or device execution).
+Absent /Users/draco/Library/Android/sdk
+Absent /Applications/Android Studio.app
+Absent /Users/draco/.gradle
+total 0
+drwxr-xr-x  2 root  wheel   64 Nov  6 13:22 .
+drwxr-xr-x  4 root  wheel  128 Nov  6 13:22 ..
+No JDK or NDK jni.h found in /Applications, /Library, /opt or /usr.
+CI YAML syntax and Android manifest XML
+{"os"=>["ubuntu-latest", "macos-latest"], "include"=>[{"os"=>"ubuntu-24.04", "android"=>true}]}
+manifest
+JNI declaration check
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_Native_open(JNIEnv *, jobject, jdouble, jdouble, jdouble);
+JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_send(JNIEnv *, jobject, jint, jint, jstring);
+JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_tick(JNIEnv *, jobject, jint);
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_Native_stat(JNIEnv *, jobject, jint, jint);
+JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_Native_close(JNIEnv *, jobject, jint);
+0000000000000bc8 T _Java_lab_fluxion_basis_Native_close
+0000000000000000 T _Java_lab_fluxion_basis_Native_open
+0000000000000844 T _Java_lab_fluxion_basis_Native_send
+00000000000009dc T _Java_lab_fluxion_basis_Native_stat
+0000000000000a68 T _Java_lab_fluxion_basis_Native_tick
+                 U ___stack_chk_fail
+                 U ___stack_chk_guard
+                 U _basis_close
+                 U _basis_open
+                 U _basis_send
+                 U _basis_stat
+                 U _basis_tick
+                 U _memcpy
+                 U _memset
+package lab.fluxion.basis;
+final class Journey {
+    static final int[][] ROWS = {
+        {0, 0, 10, 0, 1, 1, 1},
+        {0, 0, 10, 0, 1, 1, 1},
+        {1, 1, 12, 1, 2, 2, 1},
+        {0, 1, 12, 1, 2, 2, 1},
+        {2, 1, 12, 2, 3, 2, 2},
+        {3, 3, 16, 4, 4, 3, 2},
+    };
+}

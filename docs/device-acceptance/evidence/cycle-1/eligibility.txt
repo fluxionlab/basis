@@ -1,0 +1,26 @@
+22d66f52425157a8347ae1e9d77fc163b930cc5a
+## codex/basis-integration
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+v26.13.0
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Xcode 27.2
+Build version 27B52
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+remote tracking branches containing HEAD:        0
+iOS destinations by platform, simulator, available Counter({('com.apple.platform.iphonesimulator', True, True): 12})
+adb absent
+gradle absent
+sdkmanager absent
+no local SDK
+javac 17.0.21.1
+
+git ls-remote --refs origin | awk -v target="$(git rev-parse HEAD)" '$1==target {n++} END {print n+0}'
+remote refs at HEAD: 0 (both commands exit 0). No matched hosted jobs established.
+bash scripts/build-android.sh counter
+scripts/build-android.sh: line 14: ANDROID_HOME: Android SDK required
+exit=1 (before SDK, Gradle, APK, installation or Views)
+credential-entry/run.md supplies example configuration only. No approved isolated environment provided.

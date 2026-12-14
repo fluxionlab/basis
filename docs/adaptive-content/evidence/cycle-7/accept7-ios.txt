@@ -1,0 +1,24 @@
+e97bf9d, bash docs/adaptive-content/evidence/cycle-7/accept7-ios.sh
+xcodebuild exit 65
+Test Case '-[EditorTests testAcceptedImageWithInvalidSource]' started.
+2026-12-13 06:03:40.556317+0800 Basis[20601:74226140] C7 idle=1 calls=0 target=5 shown=0 staged=0 height=40
+2026-12-13 06:03:40.556504+0800 Basis[20601:74226140] C7 repair=0 again=0 calls=2 target=5 shown=0 staged=0 height=40
+/Users/draco/Work/fluxionlab/basis/main/_build/accept-c7/_build/a5-ios.llKfma/platforms/ios/EditorTests.m:460: error: -[EditorTests testAcceptedImageWithInvalidSource] : ((repair && again && displayed) is true) failed - accepted image lost after source repair
+Test Case '-[EditorTests testAcceptedImageWithInvalidSource]' failed (0.073 seconds).
+Test Case '-[EditorTests testArticleCoalescedClear]' started.
+Test Case '-[EditorTests testArticleCoalescedClear]' passed (0.021 seconds).
+Test Case '-[EditorTests testArticlePictures]' started.
+2026-12-13 06:03:40.646962+0800 Basis[20601:74226140] Adaptive A5 clean=1 worker=4 ui=4
+Test Case '-[EditorTests testArticlePictures]' passed (0.039 seconds).
+C7_OLD=1, test-only checkout of Counter.m from d99ffc5, other sources and assertions identical
+xcodebuild exit 65
+Test Case '-[EditorTests testAcceptedImageWithInvalidSource]' started.
+2026-12-13 06:04:19.314295+0800 Basis[21675:74234897] C7 idle=1 calls=0 target=5 shown=0 staged=1 height=40
+2026-12-13 06:04:19.314646+0800 Basis[21675:74234897] C7 repair=1 again=1 calls=1 target=5 shown=5 staged=0 height=64
+Test Case '-[EditorTests testAcceptedImageWithInvalidSource]' passed (0.033 seconds).
+Test Case '-[EditorTests testArticleCoalescedClear]' started.
+/Users/draco/Work/fluxionlab/basis/main/_build/accept-c7/_build/a5-ios.A7b17P/platforms/ios/EditorTests.m:487: error: -[EditorTests testArticleCoalescedClear] : ((h.stagedImage) == nil) failed: "<UIImage:0x109917ac0 anonymous {80, 64} renderingMode=automatic(original)>"
+Test Case '-[EditorTests testArticleCoalescedClear]' failed (0.034 seconds).
+Test Case '-[EditorTests testArticlePictures]' started.
+2026-12-13 06:04:19.403724+0800 Basis[21675:74234897] Adaptive A5 clean=1 worker=4 ui=4
+Test Case '-[EditorTests testArticlePictures]' passed (0.051 seconds).

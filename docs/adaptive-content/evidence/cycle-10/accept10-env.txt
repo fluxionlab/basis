@@ -1,0 +1,25 @@
+Sun Dec 13 07:34:10 CST 2026
+5860dd9dffb45e4ea70fe86b74cdd13a3e78b3b9
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+Xcode 27.2
+Build version 27B52
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+Finished. moon: ran 24 tasks, now up to date
+Finished. moon: ran 5 tasks, now up to date
+delta no matching comparison
+layout no matching comparison
+locus no matching comparison
+Local clones do not contain the CI-pinned revision objects, so remote SHA equivalence remains unverified in this run.
+delta /Users/draco/Work/fluxionlab/delta
+layout /Users/draco/Work/fluxionlab/layout/main
+locus /Users/draco/Work/fluxionlab/locus/main
+sdkmanager not on PATH
+adb not on PATH
+gradle not on PATH
+ANDROID_HOME absent
+default SDK dir missing
+Java classes and host tests built using BASIS_JAVA_DEPS at the project root under _build/android-source-check.

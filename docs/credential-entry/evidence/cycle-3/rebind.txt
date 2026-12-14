@@ -1,0 +1,30 @@
+8b32539 + check-editor-autofill.py from be79d5e (exit 1)
+API35 W selected=1 step=3 live=5 stale=0 oldHits=0 distinct=5
+API35 W selected=1 step=4 live=5 stale=5 oldHits=5 distinct=5
+API35 W selected=1 step=6 live=5 stale=5 oldHits=5 distinct=5
+API35 W selected=0 step=3 live=5 stale=0 oldHits=0 distinct=5
+API35 W selected=0 step=4 live=5 stale=5 oldHits=5 distinct=5
+API35 W selected=0 step=6 live=5 stale=5 oldHits=5 distinct=5
+Exception in thread "main" java.lang.AssertionError: Reused autofill identity
+	at View.main(View.java:117)
+
+be79d5e (exit 0)
+API35 W selected=1 step=3 live=5 stale=0 oldHits=0 distinct=5
+API35 W selected=1 step=4 live=5 stale=0 oldHits=0 distinct=10
+API35 W selected=1 step=6 live=5 stale=0 oldHits=0 distinct=15
+API35 W selected=0 step=3 live=5 stale=0 oldHits=0 distinct=5
+API35 W selected=0 step=4 live=5 stale=0 oldHits=0 distinct=10
+API35 W selected=0 step=6 live=5 stale=0 oldHits=0 distinct=15
+
+be79d5e, omit explicit assignment only for tag >= 11 (exit 1)
+API35 W selected=1 step=3 live=5 stale=0 oldHits=0 distinct=5
+API35 W selected=1 step=4 live=5 stale=0 oldHits=0 distinct=10
+API35 W selected=1 step=6 live=5 stale=5 oldHits=5 distinct=10
+API35 W selected=0 step=3 live=5 stale=0 oldHits=0 distinct=5
+API35 W selected=0 step=4 live=5 stale=0 oldHits=0 distinct=10
+API35 W selected=0 step=6 live=5 stale=5 oldHits=5 distinct=10
+Exception in thread "main" java.lang.AssertionError: Reused autofill identity
+	at View.main(View.java:120)
+
+be79d5e, modified AOSP cache (exit 1)
+Unexpected cached API 35 View source

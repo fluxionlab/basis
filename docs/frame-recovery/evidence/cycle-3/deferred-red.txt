@@ -1,0 +1,3 @@
+[fluxionlab/basis] test app/structure_wbtest.mbt:346 ("a late slot cannot claim it was copied during an earlier submission") failed: src/app/structure_wbtest.mbt:349:3-349:84@fluxionlab/basis FAILED: `true` is not false
+Total tests: 1, passed: 0, failed: 1.
+exit=2

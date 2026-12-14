@@ -1,0 +1,14 @@
+wrong-order exit=65
+      "failureText" : "(([chart.accessibilityElements valueForKey:@\"accessibilityLabel\"]) equal to ((@[@\"标记 P\",@\"标记 Q\"]))) failed: (\"(\n    \"\\U6807\\U8bb0 Q\",\n    \"\\U6807\\U8bb0 P\"\n)\") is not equal to (\"(\n    \"\\U6807\\U8bb0 P\",\n    \"\\U6807\\U8bb0 Q\"\n)\")",
+no-focus exit=65
+      "failureText" : "((h.focus) equal to (operations)) failed: (\"{length = 8, bytes = 0x0000000000000000}\") is not equal to (\"{length = 8, bytes = 0x90ee930a01000000}\")",
+missing-delete exit=65
+      "failureText" : "(([red.accessibilityCustomActions valueForKey:@\"name\"]) equal to ((@[@\"向右移动\",@\"向左移动\",@\"向上移动\",@\"向下移动\",@\"删除\"]))) failed: (\"(\n    \"\\U5411\\U53f3\\U79fb\\U52a8\",\n    \"\\U5411\\U5de6\\U79fb\\U52a8\",\n    \"\\U5411\\U4e0a\\U79fb\\U52a8\",\n    \"\\U5411\\U4e0b\\U79fb\\U52a8\"\n)\") is not equal to (\"(\n    \"\\U5411\\U53f3\\U79fb\\U52a8\",\n    \"\\U5411\\U5de6\\U79fb\\U52a8\",\n    \"\\U5411\\U4e0a\\U79fb\\U52a8\",\n    \"\\U5411\\U4e0b\\U79fb\\U52a8\",\n    \"\\U5220\\U9664\"\n)\")",
+XCTest discovered [('ChartTests/testBoardJourney', 'Passed'), ('ChartTests/testChartJourney', 'Passed'), ('ChartTests/testInteraction', 'Passed'), ('WindowGestureTests/testChartGestures', 'Passed')]
+ChartE3 exit 1 5 clean=1
+ChartE3 exit 2 5 clean=1
+ChartE3 exit 3 6 clean=1
+ChartE3 exit 4 6 clean=1
+ChartE3 exit 5 5 clean=1
+ChartE3 exit 6 5 clean=1
+exit=0

@@ -1,0 +1,32 @@
+Mon Dec 14 03:35:35 CST 2026
+6e4153d2616f710be2a02242befda747329ca72e
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+Xcode 27.2
+Build version 27B52
+v26.13.0
+Python 3.15.2
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Target: arm64-apple-darwin27.2.0
+Thread model: posix
+InstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+gradle absent
+adb absent
+sdkmanager absent
+ANDROID_HOME=absent
+javac 17.0.21.1
+./_build/native/debug/test/fluxionlab/basis/basis.blackbox_test.exe upstream_contract_test.mbt:0-6/basis_test.mbt:0-1/README.mbt.md:0-1
+[fluxionlab/basis] test README.mbt.md:11 ("readme: workspace baseline") ok
+Total tests: 8, passed: 8, failed: 0.
+20:| iOS | 设备目标链接，模拟器编辑器 XCTest 8/8。核对 `ios.txt` 与 `roundtrip.txt` 的 93 条记录，另有 7 条宿主交接。保留两套按钮回归 |
+36:iOS 重新选取编辑器并执行专用测试。完整门禁最后构建的示例是 pairs，安装编辑器前须重跑下列命令。使用脚本输出的模拟器 UDID，按[模拟器安装步骤](../native-button-app/run.md#ios)启动。
+40:bash scripts/build-button-root.sh editor replay
+Passed XCTest passed 31 of 31
+Passed XCTest passed 3 of 3
+Passed XCTest passed 9 of 9
+Passed XCTest passed 9 of 9
+Passed XCTest passed 5 of 5

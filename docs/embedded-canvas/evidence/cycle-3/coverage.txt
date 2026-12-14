@@ -1,0 +1,115 @@
+ABI basis_canvas_input x1
+ABI basis_copied x1
+ABI basis_dispose x1
+ABI basis_editor_resize x1
+ABI basis_enqueue x1
+ABI basis_flush x1
+ABI basis_metric x1
+ABI basis_mount x1
+ABI basis_reconnect x1
+ABI basis_resize x1
+ABI basis_retire x1
+ABI basis_rich_shape x1
+ABI basis_shape x1
+ABI basis_stat x1
+ABI basis_submit x1
+ABI moonbit_init x1
+basis_shape borrows text: String
+basis_rich_shape borrows text: String
+basis_rich_shape borrows runs: Bytes
+basis_submit borrows frame: Bytes
+basis_enqueue borrows event: Bytes
+ABI exports=10 callbacks=6 failed=0 unknown=0
+CanvasE1 K1 supported PushTransform PopTransform DrawRectFill unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawTextRun DrawImage
+CanvasE1 K2 native Down Move Up Cancel synthetic Enter Leave excluded Wheel (touch input)
+CanvasE1 root canvas, non-canvas roots adaptive article counter document editor pairs windowed
+CanvasE1 K1 c11 frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 c11 callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 c11 passed=23 failed=0 unknown=0 ms/record=0.002955
+CanvasE1 bounds c11 passed=55 failed=0 unknown=0
+CanvasE1 K1 supported PushTransform PopTransform DrawRectFill unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawTextRun DrawImage
+CanvasE1 K2 native Down Move Up Cancel synthetic Enter Leave excluded Wheel (touch input)
+CanvasE1 root canvas, non-canvas roots adaptive article counter document editor pairs windowed
+CanvasE1 K1 ios frames=11 pixels=4055040 measures=0 layouts=3 failed=0 unknown=0
+CanvasE1 K2 ios callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 ios passed=19 failed=0 unknown=0 ms/record=0.003588
+Memory ms [22.898958, 22.671958, 22.415042, 22.884917, 22.613666] median ms/record 0.985737
+C11 ms [6.876958, 6.536125, 6.240458, 6.5105, 6.599375] median ms/record 0.284179
+iphoneos
+-[Chart .cxx_destruct]
+-[Chart contacts]
+-[Chart dealloc]
+-[Chart detach]
+-[Chart dispatch:kind:]
+-[Chart hasBacking]
+-[Chart initWithController:]
+-[Chart intrinsicContentSize]
+-[Chart layoutSubviews]
+-[Chart layouts]
+-[Chart measures]
+-[Chart present:]
+-[Chart presentations]
+-[Chart route:pointer:local:]
+-[Chart sizeThatFits:]
+-[Chart touchesBegan:withEvent:]
+-[Chart touchesCancelled:withEvent:]
+-[Chart touchesEnded:withEvent:]
+-[Chart touchesMoved:withEvent:]
+-[CounterController applyCanvas:]
+-[CounterController chartInput:generation:pointer:x:y:]
+-[CounterController chartPage]
+-[CounterController chart]
+_basis_canvas_input
+_canvas_input
+_moonbit_init
+iphonesimulator
+-[Chart .cxx_destruct]
+-[Chart contacts]
+-[Chart dealloc]
+-[Chart detach]
+-[Chart dispatch:kind:]
+-[Chart hasBacking]
+-[Chart initWithController:]
+-[Chart intrinsicContentSize]
+-[Chart layoutSubviews]
+-[Chart layouts]
+-[Chart measures]
+-[Chart present:]
+-[Chart presentations]
+-[Chart route:pointer:local:]
+-[Chart sizeThatFits:]
+-[Chart touchesBegan:withEvent:]
+-[Chart touchesCancelled:withEvent:]
+-[Chart touchesEnded:withEvent:]
+-[Chart touchesMoved:withEvent:]
+-[CounterController applyCanvas:]
+-[CounterController chartInput:generation:pointer:x:y:]
+-[CounterController chartPage]
+-[CounterController chart]
+_basis_canvas_input
+_canvas_input
+_moonbit_init
+Compiled from "Chart.java"
+final class lab.fluxion.basis.Chart extends android.view.View {
+  android.graphics.Bitmap image;
+  int presentations;
+  int layouts;
+  int measures;
+  int lastFlags;
+  lab.fluxion.basis.Chart(lab.fluxion.basis.CounterActivity$Host, int);
+  boolean present(int, int, double[]);
+  protected void onDraw(android.graphics.Canvas);
+  protected void onMeasure(int, int);
+  protected void onLayout(boolean, int, int, int, int);
+  public boolean onTouchEvent(android.view.MotionEvent);
+  int contacts();
+  void detach();
+}
+Compiled from "Chart.java"
+final class lab.fluxion.basis.Chart$Page extends android.widget.ScrollView {
+  boolean protectedStream;
+  lab.fluxion.basis.Chart$Page(android.content.Context);
+  public void requestDisallowInterceptTouchEvent(boolean);
+}
+JNI: 21 Java methods, 6 callbacks
+exit=0

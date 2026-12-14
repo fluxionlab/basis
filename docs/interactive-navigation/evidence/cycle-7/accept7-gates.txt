@@ -1,0 +1,393 @@
+c7 独立验收，仓内克隆 _build/in-acc7。产品检查点 c47fdae，后续两个提交仅交验文件。
+依赖为主检出 .deps 只读链接，BASIS_JAVA_DEPS 使用主检出 _build/android-source-check 绝对路径。
+按 run.md 运行命令。首次检出和全部门禁结束后工作树及三项上游干净，接口更新无差异或未跟踪接口。
+下方仅保留门禁摘要与本步新增故障注入。负例中的错误、异常与失败是期望断言。
+Sun Dec 13 13:45:03 CST 2026
+aa7dc0532dfc1b3937c8bef9f031cbcb095dc18e
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+v26.13.0
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Target: arm64-apple-darwin27.2.0
+Thread model: posix
+InstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
+Xcode 27.2
+Build version 27B52
+== Devices ==
+-- iOS 27.2 --
+    iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097) (Booted)
+-- iOS 27.2 --
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+adb missing
+sdkmanager missing
+gradle missing
+ANDROID_HOME=unset, ANDROID_NDK_HOME=unset
+Finished. moon: ran 24 tasks, now up to date
+Finished. moon: ran 5 tasks, now up to date
+Sun Dec 13 13:45:04 CST 2026
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+Total tests: 98, passed: 98, failed: 0.
+MoonBit discovery passed=98 failed=0 unknown=0
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=4.539
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=4.539
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=4.539
+==> [5/7] Running isomorphic test suite on js backend...
+Total tests: 98, passed: 98, failed: 0.
+MoonBit discovery passed=98 failed=0 unknown=0
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=4.586
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=4.586
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=4.586
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+Total tests: 98, passed: 98, failed: 0.
+MoonBit discovery passed=98 failed=0 unknown=0
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=4.548
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=4.548
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=4.548
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+JNI: 20 Java methods, 5 callbacks
+Android ownership classes=[ArticleDetail, ArticleDetail$PredictiveBack, ArticleDetail$SystemBack, Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=45 captures=13 violations=0
+Android ownership classes=[ArticleDetail, ArticleDetail$PredictiveBack, ArticleDetail$SystemBack, Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=45 captures=13 violations=0
+JNI: 20 Java methods, 5 callbacks
+JNI: 20 Java methods, 5 callbacks
+ABI exports=10 callbacks=6 failed=0 unknown=0
+Passed XCTest passed 29 of 29
+XCTest discovered [('EditorTests/testAdaptiveWindow', 'Passed'), ('EditorTests/testArticleCoalescedClear', 'Passed'), ('EditorTests/testArticleDraws', 'Passed'), ('EditorTests/testArticleFocus', 'Passed'), ('EditorTests/testArticlePictures', 'Passed'), ('EditorTests/testArticleRaces', 'Passed'), ('EditorTests/testArticleRejectedRemoval', 'Passed'), ('EditorTests/testArticleSourceRecovery', 'Passed'), ('EditorTests/testArticleStagedRelease', 'Passed'), ('EditorTests/testArticleTitle', 'Passed'), ('EditorTests/testDocumentAppearanceAndActivation', 'Passed'), ('EditorTests/testDocumentToolbar', 'Passed'), ('EditorTests/testEditWhileMoveIsUnconfirmed', 'Passed'), ('EditorTests/testHandover', 'Passed'), ('EditorTests/testHandoverBeforeWindow', 'Passed'), ('EditorTests/testHandoverInteriorSelection', 'Passed'), ('EditorTests/testInputLimit', 'Passed'), ('EditorTests/testPendingAndInFlight', 'Passed'), ('EditorTests/testPixelEdges', 'Passed'), ('EditorTests/testPublication', 'Passed'), ('EditorTests/testRegistration', 'Passed'), ('EditorTests/testRelease', 'Passed'), ('EditorTests/testReplacementBeforeResign', 'Passed'), ('EditorTests/testReplay', 'Passed'), ('EditorTests/testSystemFontScale', 'Passed'), ('EditorTests/testWindow', 'Passed'), ('EditorTests/testWindowBounds', 'Passed'), ('EditorTests/testWindowSafeArea', 'Passed'), ('WindowGestureTests/testInertialScroll', 'Passed')]
+ABI exports=9 callbacks=6 failed=0 unknown=0
+Standalone article rows=32 image=288x96 edits=1 actions=1 clean=1
+N1 c11 types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover c11 passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 c11 passed=43 failed=0 unknown=0 ms/record=4.602
+K1/K2 N2 c11 passed=36 failed=0 unknown=0 ms/record=4.602
+K1/K2 N3 c11 passed=60 failed=0 unknown=0 ms/record=4.602
+Passed XCTest passed 3 of 3
+XCTest discovered [('ArticleTests/testArticle', 'Passed'), ('NavigationTests/testNavigation', 'Passed'), ('WindowGestureTests/testArticleEdge', 'Passed')]
+Article back route=0 starts=6 removed=1
+Article back route=1 starts=7 removed=2
+Article back route=2 starts=7 removed=2
+N1 ios types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K1/K2 N1 ios passed=28 failed=0 unknown=0 ms/record=5.125
+K1/K2 N2 ios passed=36 failed=0 unknown=0 ms/record=5.125
+K1/K2 N3 ios passed=60 failed=0 unknown=0 ms/record=5.125
+ABI exports=9 callbacks=6 failed=0 unknown=0
+ABI exports=9 callbacks=6 failed=0 unknown=0
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+ABI exports=9 callbacks=6 failed=0 unknown=0
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+Ordinary article passed=1 failed=0 unknown=0
+==> Verifying failure propagation in an isolated fixture...
+Rejected N3 moon wrong anchor (exit 1)
+Rejected N3 moon selection lost on cancel (exit 1)
+Rejected N3 moon stale cancel (exit 1)
+Rejected N3 moon advanced rejected base (exit 1)
+Rejected N3 moon missing callback (exit 1)
+Rejected N3 moon repeated feedback (exit 1)
+Rejected N3 moon missing cleanup (exit 1)
+Rejected N3 c11 wrong anchor (exit 1)
+Rejected N3 c11 selection lost on cancel (exit 1)
+Rejected N3 c11 stale cancel (exit 1)
+Rejected N3 c11 advanced rejected base (exit 1)
+Rejected N3 c11 missing callback (exit 1)
+Rejected N3 c11 repeated feedback (exit 1)
+Rejected N3 c11 missing cleanup (exit 1)
+Rejected N3 ios wrong anchor (exit 1)
+Rejected N3 ios selection lost on cancel (exit 1)
+Rejected N3 ios stale cancel (exit 1)
+Rejected N3 ios advanced rejected base (exit 1)
+Rejected N3 ios missing callback (exit 1)
+Rejected N3 ios repeated feedback (exit 1)
+Rejected N3 ios missing cleanup (exit 1)
+==> All basis CI gates passed.
+bash scripts/ci.sh exit=0 warnings=0 injected=255 rejected=255
+
+5 × check-navigation, mutations.py exit=0
+Sun Dec 13 13:47:41 CST 2026
+native common observations=124 match native
+native
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=4.763
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=4.763
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=4.763
+ms/record [4.7, 4.684, 4.687, 4.67, 4.763] median 4.687
+js common observations=124 match native
+js
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=4.765
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=4.765
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=4.765
+ms/record [4.749, 4.714, 32.283, 4.726, 4.765] median 4.749
+wasm-gc common observations=124 match native
+wasm-gc
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=4.694
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=4.694
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=4.694
+ms/record [4.722, 4.713, 4.722, 4.8, 4.694] median 4.722
+c11 common observations=124 match native
+c11
+N1 c11 types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover c11 passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 c11 passed=43 failed=0 unknown=0 ms/record=4.734
+K1/K2 N2 c11 passed=36 failed=0 unknown=0 ms/record=4.734
+K1/K2 N3 c11 passed=60 failed=0 unknown=0 ms/record=4.734
+ms/record [4.678, 4.718, 4.73, 4.656, 4.734] median 4.718
+ios common observations=124 match native
+ios
+N1 ios types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K1/K2 N1 ios passed=28 failed=0 unknown=0 ms/record=5.222
+K1/K2 N2 ios passed=36 failed=0 unknown=0 ms/record=5.222
+K1/K2 N3 ios passed=60 failed=0 unknown=0 ms/record=5.222
+ms/record [5.309, 5.259, 5.287, 5.303, 5.222] median 5.287
+moon step=2 edit[15] rejected by wrong edit snapshot
+moon step=3 edit[0] rejected by wrong edit snapshot
+moon step=4 edit[3] rejected by wrong edit snapshot
+moon step=5 edit[5] rejected by wrong edit snapshot
+moon step=10 edit[12] rejected by wrong edit snapshot
+moon step=11 work[1] rejected by wrong edit lifecycle
+moon step=12 work[54] rejected by wrong edit lifecycle
+moon step=16 edit[7] rejected by wrong edit snapshot
+moon step=18 work[51] rejected by wrong edit lifecycle
+moon step=20 work[57] rejected by wrong edit lifecycle
+moon step=21 calls[0] rejected by wrong edit presentation
+moon step=22 work[49] rejected by wrong edit lifecycle
+moon step=23 work[23] rejected by wrong edit lifecycle
+moon step=24 work[50] rejected by wrong edit lifecycle
+moon step=25 work[10] rejected by wrong edit lifecycle
+moon step=26 work[4] rejected by wrong edit lifecycle
+moon step=27 work[11] rejected by wrong edit lifecycle
+moon step=28 work[55] rejected by wrong edit lifecycle
+moon restored control passed
+ios step=2 native[6] rejected by wrong native input arbitration
+ios step=3 native[7] rejected by wrong native input arbitration
+ios step=10 native[5] rejected by unexpected edit traversal
+ios step=21 native[4] rejected by unexpected edit traversal
+ios step=22 drawer[1] rejected by wrong edit presentation
+ios step=23 native[2] rejected by wrong edit lifecycle
+ios restored control passed
+Sun Dec 13 13:48:20 CST 2026
+
+transactions.sh, callbacks.sh, java-check.sh, dispatch.sh exit=0
+Sun Dec 13 13:45:55 CST 2026
+target=native
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe interleaving_wbtest.mbt:0-1
+terminal repeats passed=32
+[fluxionlab/basis] test app/interleaving_wbtest.mbt:2 ("submit-time repeats, accepted and refused, cannot terminate another page or change editing") ok
+Total tests: 1, passed: 1, failed: 0.
+target=js
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js interleaving_wbtest.mbt:0-1
+terminal repeats passed=32
+[fluxionlab/basis] test app/interleaving_wbtest.mbt:2 ("submit-time repeats, accepted and refused, cannot terminate another page or change editing") ok
+Total tests: 1, passed: 1, failed: 0.
+target=wasm-gc
+moonrun '--test-args=interleaving_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+terminal repeats passed=32
+[fluxionlab/basis] test app/interleaving_wbtest.mbt:2 ("submit-time repeats, accepted and refused, cannot terminate another page or change editing") ok
+Total tests: 1, passed: 1, failed: 0.
+target=native
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe modal_probe_wbtest.mbt:0-1
+push=false accepted=false copied=false drained=1
+push=false accepted=false copied=true drained=1
+push=false accepted=true copied=false drained=1
+push=false accepted=true copied=true drained=1
+push=true accepted=false copied=false drained=1
+push=true accepted=false copied=true drained=1
+push=true accepted=true copied=false drained=1
+push=true accepted=true copied=true drained=1
+[fluxionlab/basis] test app/modal_probe_wbtest.mbt:2 ("the published detail alone can reserve a callback, not a hidden opener") ok
+Total tests: 1, passed: 1, failed: 0.
+target=js
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js modal_probe_wbtest.mbt:0-1
+push=false accepted=false copied=false drained=1
+push=false accepted=false copied=true drained=1
+push=false accepted=true copied=false drained=1
+push=false accepted=true copied=true drained=1
+push=true accepted=false copied=false drained=1
+push=true accepted=false copied=true drained=1
+push=true accepted=true copied=false drained=1
+push=true accepted=true copied=true drained=1
+[fluxionlab/basis] test app/modal_probe_wbtest.mbt:2 ("the published detail alone can reserve a callback, not a hidden opener") ok
+Total tests: 1, passed: 1, failed: 0.
+target=wasm-gc
+moonrun '--test-args=modal_probe_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+push=false accepted=false copied=false drained=1
+push=false accepted=false copied=true drained=1
+push=false accepted=true copied=false drained=1
+push=false accepted=true copied=true drained=1
+push=true accepted=false copied=false drained=1
+push=true accepted=false copied=true drained=1
+push=true accepted=true copied=false drained=1
+push=true accepted=true copied=true drained=1
+[fluxionlab/basis] test app/modal_probe_wbtest.mbt:2 ("the published detail alone can reserve a callback, not a hidden opener") ok
+Total tests: 1, passed: 1, failed: 0.
+lab.fluxion.basis.ArticleTest article
+lab.fluxion.basis.NavigationTest navigation
+lab.fluxion.basis.SystemBackTest ordinaryBack
+lab.fluxion.basis.EditorTest replay
+lab.fluxion.basis.EditorTest registration
+lab.fluxion.basis.EditorTest handover
+lab.fluxion.basis.EditorTest inputLimitAndSelection
+lab.fluxion.basis.EditorTest pendingAndInFlight
+lab.fluxion.basis.EditorTest composingConnectionSurvivesReorder
+lab.fluxion.basis.WindowTest adaptiveWindow
+lab.fluxion.basis.WindowTest articleTitle
+lab.fluxion.basis.WindowTest articleStagedRelease
+lab.fluxion.basis.WindowTest articleCoalescedClear
+lab.fluxion.basis.WindowTest articleSourceRecovery
+lab.fluxion.basis.WindowTest articleFocus
+lab.fluxion.basis.WindowTest articleRejectedRemoval
+lab.fluxion.basis.WindowTest articleRaces
+lab.fluxion.basis.WindowTest articlePictures
+lab.fluxion.basis.WindowTest articleDraws
+lab.fluxion.basis.WindowTest systemFontScale
+lab.fluxion.basis.WindowTest documentToolbar
+lab.fluxion.basis.WindowTest windows
+lab.fluxion.basis.WindowTest publication
+lab.fluxion.basis.WindowTest pixelEdges
+lab.fluxion.basis.WindowTest newerScrollBeforeTraversal
+lab.fluxion.basis.WindowTest minimumSizeAcrossDensityChanges
+lab.fluxion.basis.WindowTest physicalDensity
+lab.fluxion.basis.WindowTest coast
+drawer=false axial 16/1 17/1 19/1 commits=1 expected=1
+drawer=false diagonal 16/1 18/1 commits=0 expected=0
+drawer=false cancel-invoke 16/1 17/1 18/1 commits=0 expected=0
+drawer=false cancel-then-new 16/1 17/1 18/1 16/2 18/2 commits=0 expected=0
+drawer=false touch-then-system 16/1 17/1 18/1 16/2 19/2 commits=1 expected=1
+drawer=true axial 16/1 17/1 19/1 commits=1 expected=1
+drawer=true diagonal 16/1 18/1 commits=0 expected=0
+drawer=true cancel-invoke 16/1 17/1 18/1 commits=0 expected=0
+drawer=true cancel-then-new 16/1 17/1 18/1 16/2 18/2 commits=0 expected=0
+drawer=true touch-then-system 16/1 17/1 18/1 16/2 19/2 commits=1 expected=1
+Sun Dec 13 13:46:04 CST 2026
+
+jni-n3.sh, stale.sh, jni-smoke.sh, probes.sh jni exit=0
+Sun Dec 13 13:47:29 CST 2026
+JNI: 20 Java methods, 5 callbacks
+step=0 op=0 calls=1 base=1 input=0 top=0 tx=0 pct=0 feedback=0
+step=1 op=1 calls=0 base=1 input=1 top=0 tx=0 pct=0 feedback=0
+step=2 op=1 calls=0 base=1 input=2 top=0 tx=0 pct=0 feedback=0
+step=3 op=2 calls=1 base=2 input=3 top=0 tx=0 pct=0 feedback=0
+step=4 op=3 calls=1 base=3 input=4 top=0 tx=0 pct=0 feedback=0
+step=5 op=12 calls=1 base=4 input=5 top=1 tx=0 pct=0 feedback=0
+step=6 op=20 calls=1 base=5 input=6 top=2 tx=0 pct=0 feedback=0
+step=7 op=17 calls=0 base=5 input=7 top=2 tx=0 pct=0 feedback=0
+step=8 op=19 calls=0 base=5 input=8 top=2 tx=0 pct=0 feedback=0
+step=9 op=16 calls=1 base=6 input=9 top=2 tx=1 pct=0 feedback=0
+step=10 op=17 calls=1 base=7 input=10 top=2 tx=1 pct=50 feedback=0
+step=11 op=-4 calls=0 base=7 input=10 top=2 tx=1 pct=50 feedback=0
+step=12 op=-5 calls=0 base=7 input=10 top=2 tx=1 pct=50 feedback=0
+step=13 op=-6 calls=0 base=7 input=10 top=2 tx=1 pct=50 feedback=0
+step=14 op=-7 calls=0 base=7 input=10 top=2 tx=1 pct=50 feedback=0
+step=15 op=-7 calls=0 base=7 input=10 top=2 tx=1 pct=50 feedback=0
+step=16 op=18 calls=1 base=8 input=11 top=2 tx=0 pct=0 feedback=0
+step=17 op=19 calls=0 base=8 input=12 top=2 tx=0 pct=0 feedback=0
+step=18 op=16 calls=1 base=9 input=13 top=2 tx=2 pct=0 feedback=0
+step=19 op=18 calls=0 base=9 input=14 top=2 tx=2 pct=0 feedback=0
+step=20 op=19 calls=0 base=9 input=15 top=2 tx=2 pct=0 feedback=0
+step=21 op=17 calls=1 base=10 input=16 top=2 tx=2 pct=75 feedback=0
+step=22 op=-8 calls=1 base=10 input=18 top=2 tx=2 pct=75 feedback=0
+step=23 op=-1 calls=1 base=11 input=18 top=1 tx=0 pct=0 feedback=1
+step=24 op=-9 calls=0 base=11 input=18 top=1 tx=0 pct=0 feedback=1
+step=25 op=-12 calls=0 base=11 input=20 top=1 tx=0 pct=0 feedback=1
+step=26 op=-10 calls=1 base=12 input=22 top=1 tx=4 pct=50 feedback=1
+step=27 op=19 calls=1 base=13 input=23 top=0 tx=0 pct=0 feedback=2
+step=28 op=-11 calls=0 base=13 input=23 top=0 tx=0 pct=0 feedback=2
+exit sessions=0 retired=2 feedback=2
+Assertion failed: (!editor_back_at(h, h->instance, h->generation + (op == -6), target, phase, id, journey[i][2]/100.0, op == -4 ? h->sequence : 0)), function navigate, file article_roundtrip.c, line 208.
+N3 exit cap=1 clean=1 retired=2 feedback=2
+Exception in thread "main" java.lang.AssertionError
+exit sessions=0 retired=2 feedback=2
+JNI: 20 Java methods, 5 callbacks
+JNI article step=0 mask=62 page=0 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=1 mask=32 page=0 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=2 mask=32 page=0 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=3 mask=32 page=0 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=4 mask=160 page=1 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=5 mask=128 page=1 drawer=0 tx=1 progress=0.0 feedback=0
+JNI article step=6 mask=128 page=1 drawer=0 tx=1 progress=0.5 feedback=0
+JNI article step=7 mask=128 page=1 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=8 mask=0 page=1 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=9 mask=128 page=1 drawer=0 tx=2 progress=0.0 feedback=0
+JNI article step=10 mask=128 page=1 drawer=0 tx=2 progress=0.5 feedback=0
+JNI article step=11 mask=128 page=0 drawer=0 tx=0 progress=0.0 feedback=1
+JNI article step=12 mask=0 page=0 drawer=0 tx=0 progress=0.0 feedback=1
+JNI article released sessions=0 retired=2 feedback=1
+JNI article step=0 mask=62 page=0 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=1 mask=14 page=0 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=2 mask=128 page=1 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=3 mask=128 page=1 drawer=2 tx=0 progress=0.0 feedback=0
+JNI article step=4 mask=128 page=1 drawer=2 tx=1 progress=0.0 feedback=0
+JNI article step=5 mask=128 page=1 drawer=2 tx=1 progress=0.5 feedback=0
+JNI article step=6 mask=128 page=1 drawer=2 tx=0 progress=0.0 feedback=0
+JNI article step=7 mask=128 page=1 drawer=2 tx=2 progress=0.0 feedback=0
+JNI article step=8 mask=128 page=1 drawer=2 tx=2 progress=0.75 feedback=0
+JNI article step=9 mask=128 page=1 drawer=0 tx=0 progress=0.0 feedback=1
+JNI article step=10 mask=128 page=1 drawer=3 tx=0 progress=0.0 feedback=1
+JNI article step=11 mask=128 page=1 drawer=3 tx=3 progress=0.0 feedback=1
+JNI article step=12 mask=128 page=1 drawer=3 tx=3 progress=0.5 feedback=1
+JNI article step=13 mask=128 page=1 drawer=3 tx=0 progress=0.0 feedback=1
+JNI article step=14 mask=128 page=1 drawer=0 tx=0 progress=0.0 feedback=2
+JNI article step=15 mask=128 page=0 drawer=0 tx=0 progress=0.0 feedback=3
+JNI article step=16 mask=0 page=0 drawer=0 tx=0 progress=0.0 feedback=3
+JNI article released sessions=0 retired=2 feedback=3
+JNI article step=0 mask=62 page=0 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=1 mask=14 page=0 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=2 mask=128 page=1 drawer=0 tx=0 progress=0.0 feedback=0
+Exception in thread "main" java.lang.AssertionError
+	at lab.fluxion.basis.Probe.run(Probe.java:60)
+	at lab.fluxion.basis.Probe.main(Probe.java:75)
+jni mutation rejected, original command exit=1
+Sun Dec 13 13:47:35 CST 2026
+
+probes.sh focus, retained.sh, regressions.sh exit=0
+Sun Dec 13 13:48:43 CST 2026
+Failing tests:
+	-[NavigationTests testNavigation]
+
+** TEST FAILED **
+
+Testing started
+NavigationTests/testNavigation ((h.focusTarget) equal to ([h stat:EDITOR_CLOSES] ? d.openDrawer : d.back)) failed: ("{length = 8, bytes = 0x002a9c2101000000}") is not equal to ("{length = 8, bytes = 0x00319c2101000000}")
+focus mutation rejected, original command exit=65
+IN-C4-01 exit=0
+Passed XCTest passed 1 of 1
+2026-12-13 13:50:15.952725+0800 Basis[10325:77737222] N2 extra variant=0 began=0 covered=1 terminal=0 action=1 closed=1 detail=0
+2026-12-13 13:50:15.953920+0800 Basis[10325:77737222] N2 extra variant=1 began=1 covered=1 terminal=0 action=1 closed=1 detail=0
+2026-12-13 13:50:15.954920+0800 Basis[10325:77737222] N2 extra variant=2 began=1 covered=1 terminal=0 action=1 closed=1 detail=0
+2026-12-13 13:50:15.955915+0800 Basis[10325:77737222] N2 extra variant=3 began=1 covered=1 terminal=0 action=1 closed=1 detail=0
+2026-12-13 13:50:15.956805+0800 Basis[10325:77737222] N2 extra variant=4 began=1 covered=1 terminal=0 action=1 closed=1 detail=0
+2026-12-13 13:50:15.957972+0800 Basis[10325:77737222] N2 extra variant=5 began=1 covered=1 terminal=0 action=1 closed=1 detail=0
+IN-C4-02 exit=0
+Passed XCTest passed 1 of 1
+2026-12-13 13:50:45.396407+0800 Basis[11254:77743987] N2 docked view=874.0 guide=650.0 listBottom=650.0 close=342.0..390.0 focus=1
+2026-12-13 13:50:47.450369+0800 Basis[11254:77743987] N2 docked view=874.0 guide=534.0 listBottom=534.0 close=226.0..274.0 focus=1
+edge runner exit=65
+ArticleTests/testArticle ((h.drawer) != nil) failed - covered edge variant 2
+dock runner exit=65
+ArticleTests/testArticle ((CGRectGetMaxY(sheet)) equal to (bottom) +/- (1)) failed: ("874") is not equal to ("650") +/- ("1")
+haptic exit=1
+Missing article API _OBJC_CLASS_$_UIImpactFeedbackGenerator
+source exit=65
+ArticleTests/testArticle ((pan ? [top routeEdge:UIGestureRecognizerStateChanged translation:CGPointMake(20, 0)] : [top routeDrag:UIGestureRecognizerStateChanged translation:CGPointMake(0, 20)]) is false) failed
+threshold exit=65
+ArticleTests/testArticle (([h stat:EDITOR_CLOSES]) equal to (closed + exits)) failed: ("29") is not equal to ("28")
+direction exit=65
+WindowGestureTests/testArticleEdge ((back.isHittable) is true) failed
+Sun Dec 13 13:53:29 CST 2026

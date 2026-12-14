@@ -1,0 +1,26 @@
+test compiled 4 declared 4
+lab.fluxion.basis.BoundsTest.sharedEdge
+lab.fluxion.basis.BoundsTest.rejectEntireBatch
+lab.fluxion.basis.BoundsTest.editorBatch
+lab.fluxion.basis.BoundsTest.windowGeometry
+androidTest compiled 6 declared 6
+lab.fluxion.basis.CounterTest.nativeButton
+lab.fluxion.basis.CounterTest.rejectAndRetire
+lab.fluxion.basis.CounterTest.recreate
+lab.fluxion.basis.CounterTest.scheduledRecovery
+lab.fluxion.basis.CounterTest.captionRecovery
+lab.fluxion.basis.CounterTest.replayRecovery
+editorTest compiled 13 declared 13
+lab.fluxion.basis.EditorTest.replay
+lab.fluxion.basis.EditorTest.registration
+lab.fluxion.basis.EditorTest.handover
+lab.fluxion.basis.EditorTest.inputLimitAndSelection
+lab.fluxion.basis.EditorTest.pendingAndInFlight
+lab.fluxion.basis.EditorTest.composingConnectionSurvivesReorder
+lab.fluxion.basis.WindowTest.windows
+lab.fluxion.basis.WindowTest.publication
+lab.fluxion.basis.WindowTest.pixelEdges
+lab.fluxion.basis.WindowTest.newerScrollBeforeTraversal
+lab.fluxion.basis.WindowTest.minimumSizeAcrossDensityChanges
+lab.fluxion.basis.WindowTest.physicalDensity
+lab.fluxion.basis.WindowTest.coast

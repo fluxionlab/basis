@@ -1,0 +1,15 @@
+basis_copied exit 1
+basis_dispose exit 1
+basis_editor_resize exit 1
+basis_enqueue exit 1
+basis_flush exit 1
+basis_metric exit 1
+basis_mount exit 1
+basis_reconnect exit 1
+basis_resize exit 1
+basis_retire exit 1
+basis_rich_shape exit 1
+basis_shape exit 1
+basis_stat exit 1
+basis_submit exit 1
+restored exit 0

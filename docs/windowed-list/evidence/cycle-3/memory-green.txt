@@ -1,0 +1,72 @@
+moon test --target native src/app/editor_window_wbtest.mbt --filter '*pixel edges*'
+PixelEdge n=32 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=32 px=74 y4=360 keys=1,2,3,4
+PixelEdge n=32 px=75 y4=359 keys=1,2,3,4,5
+PixelEdge n=32 px=74 y4=360 keys=1,2,3,4
+PixelEdge n=32 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=1000 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=1000 px=74 y4=360 keys=1,2,3,4
+PixelEdge n=1000 px=75 y4=359 keys=1,2,3,4,5
+PixelEdge n=1000 px=74 y4=360 keys=1,2,3,4
+PixelEdge n=1000 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=10000 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=10000 px=74 y4=360 keys=1,2,3,4
+PixelEdge n=10000 px=75 y4=359 keys=1,2,3,4,5
+PixelEdge n=10000 px=74 y4=360 keys=1,2,3,4
+PixelEdge n=10000 px=73 y4=361 keys=1,2,3,4
+PixelMatrix n=32 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=32 scale=3 positions=8545 wrongFirst=0 wrongSet=0
+PixelMatrix n=1000 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=1000 scale=3 positions=8545 wrongFirst=0 wrongSet=0
+PixelMatrix n=10000 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=10000 scale=3 positions=8545 wrongFirst=0 wrongSet=0
+Total tests: 3, passed: 3, failed: 0.
+exit=0
+moon test --target js src/app/editor_window_wbtest.mbt --filter '*pixel edges*'
+PixelEdge n=32 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=32 px=74 y4=360 keys=1,2,3,4
+PixelEdge n=32 px=75 y4=359 keys=1,2,3,4,5
+PixelEdge n=32 px=74 y4=360 keys=1,2,3,4
+PixelEdge n=32 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=1000 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=1000 px=74 y4=360 keys=1,2,3,4
+PixelEdge n=1000 px=75 y4=359 keys=1,2,3,4,5
+PixelEdge n=1000 px=74 y4=360 keys=1,2,3,4
+PixelEdge n=1000 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=10000 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=10000 px=74 y4=360 keys=1,2,3,4
+PixelEdge n=10000 px=75 y4=359 keys=1,2,3,4,5
+PixelEdge n=10000 px=74 y4=360 keys=1,2,3,4
+PixelEdge n=10000 px=73 y4=361 keys=1,2,3,4
+PixelMatrix n=32 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=32 scale=3 positions=8545 wrongFirst=0 wrongSet=0
+PixelMatrix n=1000 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=1000 scale=3 positions=8545 wrongFirst=0 wrongSet=0
+PixelMatrix n=10000 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=10000 scale=3 positions=8545 wrongFirst=0 wrongSet=0
+Total tests: 3, passed: 3, failed: 0.
+exit=0
+moon test --target wasm-gc src/app/editor_window_wbtest.mbt --filter '*pixel edges*'
+PixelEdge n=32 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=32 px=74 y4=360 keys=1,2,3,4
+PixelEdge n=32 px=75 y4=359 keys=1,2,3,4,5
+PixelEdge n=32 px=74 y4=360 keys=1,2,3,4
+PixelEdge n=32 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=1000 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=1000 px=74 y4=360 keys=1,2,3,4
+PixelEdge n=1000 px=75 y4=359 keys=1,2,3,4,5
+PixelEdge n=1000 px=74 y4=360 keys=1,2,3,4
+PixelEdge n=1000 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=10000 px=73 y4=361 keys=1,2,3,4
+PixelEdge n=10000 px=74 y4=360 keys=1,2,3,4
+PixelEdge n=10000 px=75 y4=359 keys=1,2,3,4,5
+PixelEdge n=10000 px=74 y4=360 keys=1,2,3,4
+PixelEdge n=10000 px=73 y4=361 keys=1,2,3,4
+PixelMatrix n=32 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=32 scale=3 positions=8545 wrongFirst=0 wrongSet=0
+PixelMatrix n=1000 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=1000 scale=3 positions=8545 wrongFirst=0 wrongSet=0
+PixelMatrix n=10000 scale=2 positions=5697 wrongFirst=0 wrongSet=0
+PixelMatrix n=10000 scale=3 positions=8545 wrongFirst=0 wrongSet=0
+Total tests: 3, passed: 3, failed: 0.
+exit=0

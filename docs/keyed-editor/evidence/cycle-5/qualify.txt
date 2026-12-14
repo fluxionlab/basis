@@ -1,0 +1,15 @@
+Finished. moon: ran 50 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/old-editor.UhwqlN/_build/hosts/editor/tmp/build.n8e7n2/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+memory.txt
+KE3 path=10 step=4 action=47 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:3,1,1,-1,-1,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,4 stats=1,3,7,0,1,0,4,4,9,536,2,16,4,4,4,0,0,3,2,0,1,3,0,0,0,3,0,0,1,0,0,4,4
+KE3 path=13 step=4 action=48 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:26032:3,1,1,-1,-1,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,4 stats=1,3,7,0,1,0,4,4,9,536,2,16,4,4,4,0,0,3,2,0,1,3,0,0,0,4,0,0,1,0,0,4,4
+KE3 path=30 step=7 action=11 keys=66,65,67 shown=66:2:110,105:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,5 stats=1,4,8,0,2,3,5,6,16,1000,4,16,4,4,4,0,0,3,4,1,1,3,0,0,2,2,0,0,1,0,0,4,4
+checker exit=1
+Editor passed=0 failed=1 unknown=0 unexpected KE3 records paths=['path=10', 'path=11', 'path=12', 'path=14', 'path=15', 'path=16', 'path=18', 'path=19', 'path=20', 'path=22', 'path=23', 'path=24', 'path=26', 'path=27', 'path=28', 'path=30'], first=('KE3 path=10 step=4 action=47 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:3,1,1,-1,-1,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,4 stats=1,3,7,0,1,0,4,4,9,536,2,16,4,4,4,0,0,3,2,0,1,3,0,0,0,3,0,0,1,0,0,4,4', 'KE3 path=10 step=4 action=47 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:20320:3,1,1,-1,-1,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,3,6,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,2,0,1,3,0,0,0,3,0,0,1,0,0,4,4')
+archive.txt
+KE3 path=10 step=4 action=47 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:3,1,1,-1,-1,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,4 stats=1,3,7,0,1,0,4,4,9,536,2,16,4,4,4,0,0,3,2,0,1,3,0,0,0,3,0,0,1,0,0,4,4
+KE3 path=13 step=4 action=48 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:26032:3,1,1,-1,-1,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,4 stats=1,3,7,0,1,0,4,4,9,536,2,16,4,4,4,0,0,3,2,0,1,3,0,0,0,4,0,0,1,0,0,4,4
+KE3 path=30 step=7 action=11 keys=66,65,67 shown=66:2:110,105:3,1,1,-1,-1,1/65:1:30002:0,0,0,-1,-1,0/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,6,5 stats=1,4,8,0,2,3,5,6,16,1000,4,16,4,4,4,0,0,3,4,1,1,3,0,0,2,2,0,0,1,0,0,4,4
+checker exit=1
+Editor passed=0 failed=1 unknown=0 unexpected KE3 records paths=['path=10', 'path=11', 'path=12', 'path=14', 'path=15', 'path=16', 'path=18', 'path=19', 'path=20', 'path=22', 'path=23', 'path=24', 'path=26', 'path=27', 'path=28', 'path=30'], first=('KE3 path=10 step=4 action=47 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:110,105:3,1,1,-1,-1,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=1,0,4,4 stats=1,3,7,0,1,0,4,4,9,536,2,16,4,4,4,0,0,3,2,0,1,3,0,0,0,3,0,0,1,0,0,4,4', 'KE3 path=10 step=4 action=47 keys=65,66,67 shown=65:1:65:0,0,0,-1,-1,0/66:2:20320:3,1,1,-1,-1,1/67:3:67:0,0,0,-1,-1,0 content=320,144 work=0,0,4,3 stats=1,3,6,0,1,0,4,4,8,456,1,16,4,4,4,0,0,3,2,0,1,3,0,0,0,3,0,0,1,0,0,4,4')

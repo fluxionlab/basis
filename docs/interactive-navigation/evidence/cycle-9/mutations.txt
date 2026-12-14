@@ -1,0 +1,26 @@
+moon step=2 edit[15] rejected by wrong edit snapshot
+moon step=3 edit[0] rejected by wrong edit snapshot
+moon step=4 edit[3] rejected by wrong edit snapshot
+moon step=5 edit[5] rejected by wrong edit snapshot
+moon step=10 edit[12] rejected by wrong edit snapshot
+moon step=11 work[1] rejected by wrong edit lifecycle
+moon step=12 work[54] rejected by wrong edit lifecycle
+moon step=16 edit[7] rejected by wrong edit snapshot
+moon step=18 work[51] rejected by wrong edit lifecycle
+moon step=20 work[57] rejected by wrong edit lifecycle
+moon step=21 calls[0] rejected by wrong edit presentation
+moon step=22 work[49] rejected by wrong edit lifecycle
+moon step=23 work[23] rejected by wrong edit lifecycle
+moon step=24 work[50] rejected by wrong edit lifecycle
+moon step=25 work[10] rejected by wrong edit lifecycle
+moon step=26 work[4] rejected by wrong edit lifecycle
+moon step=27 work[11] rejected by wrong edit lifecycle
+moon step=28 work[55] rejected by wrong edit lifecycle
+moon restored control passed
+ios step=2 native[6] rejected by wrong native input arbitration
+ios step=3 native[7] rejected by wrong native input arbitration
+ios step=10 native[5] rejected by unexpected edit traversal
+ios step=21 native[4] rejected by unexpected edit traversal
+ios step=22 drawer[1] rejected by wrong edit presentation
+ios step=23 native[2] rejected by wrong edit lifecycle
+ios restored control passed

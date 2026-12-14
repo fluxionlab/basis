@@ -1,0 +1,41 @@
+app.mbt 'guard submit(bytes) else { return false }' -> 'guard submit(bytes) else { self.stopped = true; return false }' moon test --target native ./src/app --filter *damaged candidates* exit 2
+[fluxionlab/basis] test app/replay_wbtest.mbt:125 ("reject damaged candidates before applying any record and recover from old base") failed: src/app/replay_wbtest.mbt:147:9-147:33@fluxionlab/basis FAILED: `false` is not true
+Total tests: 1, passed: 0, failed: 1.
+app.mbt 'guard submit(bytes) else { return false }' -> 'guard submit(bytes) else { self.pending.clear(); return false }' moon test --target native ./src/app --filter S1* exit 2
+S1 root=1 retry=1 row=0 value=0 base=1 freed=0
+S1 root=1 retry=1 row=1 value=2 base=2 freed=2
+S1 root=1 retry=1 row=2 value=2 base=2 freed=2
+S1 root=1 retry=1 row=3 value=2 base=3 freed=2
+S1 root=1 retry=1 row=4 value=3 base=4 freed=3
+S1 root=1 retry=0 row=0 value=0 base=1 freed=0
+[fluxionlab/basis] test app/replay_wbtest.mbt:232 ("S1 reject, retry with or without input, compare fresh replay and local updates") failed: src/app/replay_wbtest.mbt:266:9-266:70@fluxionlab/basis FAILED: `0 != 2`
+diff:
+-0 +2
+Total tests: 1, passed: 0, failed: 1.
+memory.mbt 'self.candidate = 0' -> 'self.candidate = paragraph' moon test --target native ./src/app --filter S1* exit 2
+[fluxionlab/basis] test app/replay_wbtest.mbt:232 ("S1 reject, retry with or without input, compare fresh replay and local updates") failed: src/app/replay_wbtest.mbt:267:9-267:37@fluxionlab/basis FAILED: `2 != 0`
+diff:
+-2 +0
+Total tests: 1, passed: 0, failed: 1.
+memory.mbt 'self.candidate = 0' -> 'self.candidate = 0' moon test --target native ./src/app --filter S1* exit 0
+S1 root=1 retry=1 row=0 value=0 base=1 freed=0
+S1 root=1 retry=1 row=1 value=2 base=2 freed=2
+S1 root=1 retry=1 row=2 value=2 base=2 freed=2
+S1 root=1 retry=1 row=3 value=2 base=3 freed=2
+S1 root=1 retry=1 row=4 value=3 base=4 freed=3
+S1 root=1 retry=0 row=0 value=0 base=1 freed=0
+S1 root=1 retry=0 row=1 value=1 base=2 freed=1
+S1 root=1 retry=0 row=2 value=1 base=2 freed=1
+S1 root=1 retry=0 row=3 value=1 base=3 freed=1
+S1 root=1 retry=0 row=4 value=2 base=4 freed=2
+S1 root=2 retry=1 row=0 value=10 base=1 freed=0
+S1 root=2 retry=1 row=1 value=14 base=2 freed=2
+S1 root=2 retry=1 row=2 value=14 base=2 freed=2
+S1 root=2 retry=1 row=3 value=14 base=3 freed=2
+S1 root=2 retry=1 row=4 value=16 base=4 freed=3
+S1 root=2 retry=0 row=0 value=10 base=1 freed=0
+S1 root=2 retry=0 row=1 value=12 base=2 freed=1
+S1 root=2 retry=0 row=2 value=12 base=2 freed=1
+S1 root=2 retry=0 row=3 value=12 base=3 freed=1
+S1 root=2 retry=0 row=4 value=14 base=4 freed=2
+Total tests: 1, passed: 1, failed: 0.

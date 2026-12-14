@@ -1,0 +1,46 @@
+K2  native  b883f56
+moon test --target-dir "$PWD/_build/ec-d0/moon" --target native --outline ./src/upstream_contract_test.mbt .deps/locus/src/input/router_test.mbt .deps/locus/src/input/downstream_test.mbt
+同参数将 --outline 换为 -v，zsh time 连跑五次。
+成员 20，每次通过/失败/未知 20/0/0，发现与运行名称多重集一致。退出 0。五次墙钟秒 [0.041, 0.041, 0.044, 0.044, 0.043]，含进程启动中位 2.150 ms/项
+   1. fluxionlab/basis upstream_contract_test.mbt:75 index=0 name="wire handoff keeps a shared paragraph alive through the last scene update"
+   2. fluxionlab/basis upstream_contract_test.mbt:139 index=1 name="changing only the scene generation rebinds a cached layout frame"
+   3. fluxionlab/basis upstream_contract_test.mbt:181 index=2 name="layout, scene and input reject an owner being disposed by a common parent"
+   4. fluxionlab/basis upstream_contract_test.mbt:212 index=3 name="hiding and showing an owned row keeps its identity and rearms its text"
+   5. fluxionlab/basis upstream_contract_test.mbt:260 index=4 name="queued list insertions attach layout, scene and input to the row owner"
+   6. fluxionlab/basis upstream_contract_test.mbt:306 index=5 name="A to B to A cancels the first pending scene retirement before drain"
+   7. fluxionlab/locus/input router_test.mbt:63 index=0 name="REQ-04: event value model, sanitization, non-finite/negative canonicalization, and Enter/Leave input rejection"
+   8. fluxionlab/locus/input router_test.mbt:180 index=1 name="REQ-04 & REQ-06: multi-pointer isolation, first-touch Down/Wheel/Up hover sync, and LCA Enter/Leave ordering"
+   9. fluxionlab/locus/input router_test.mbt:359 index=2 name="REQ-06: stationary pointer sync_hover reacts to scroll, animation move, visibility, z_index, and node removal"
+  10. fluxionlab/locus/input router_test.mbt:484 index=3 name="REQ-05: live Pointer Capture cross-boundary drag, clipped scroll transform, singular safety, and Up/Cancel auto-release"
+  11. fluxionlab/locus/input router_test.mbt:611 index=4 name="REQ-05 & D-04 Scenario C: dead capture unload self-healing across Move, Up, Cancel, and sync_hover"
+  12. fluxionlab/locus/input router_test.mbt:797 index=5 name="REQ-07: bubbling coordinates, stop_propagation, stop_immediate_propagation, and reentrant listener mutations"
+  13. fluxionlab/locus/input router_test.mbt:950 index=6 name="REQ-07: OwnerScope explicit & ambient cleanup, dead scope rejection, idempotent manual off, and zero-leak diagnostics"
+  14. fluxionlab/locus/input router_test.mbt:1055 index=7 name="REQ-05 & REQ-06: non-captured Cancel, unhovered dead capture cleanup, rotated capture coords, sync_hover_for_pointer, and remove_pointer"
+  15. fluxionlab/locus/input router_test.mbt:1224 index=8 name="DEF-01 regression 1: pointer A hovers and pointer B captures same dead node; A dispatch(Move) then B dispatch(Move)"
+  16. fluxionlab/locus/input router_test.mbt:1306 index=9 name="DEF-01 regression 2: pointers A and B hover same dead node; sequential sync_hover_for_pointer(A) then (B)"
+  17. fluxionlab/locus/input router_test.mbt:1362 index=10 name="DEF-01 regression 3: pointers A and B both capture same dead node; separate dispatches preserve Cancel+Leave for both"
+  18. fluxionlab/locus/input router_test.mbt:1435 index=11 name="DEF-01 regression 4: pointers A and B hover same dead node; A pointer_leave_viewport then sync_hover"
+  19. fluxionlab/locus/input router_test.mbt:1491 index=12 name="DEF-01 regression 5: sync_hover preserves dead node bucket while pointer B holds live capture on another node, then cleans on B Up"
+  20. fluxionlab/locus/input downstream_test.mbt:11 index=0 name="REQ-08 downstream Q-07 consumption: reactive scene + flush_frame + hit_test + PointerRouter end-to-end"
+
+[fluxionlab/basis] test upstream_contract_test.mbt:75 ("wire handoff keeps a shared paragraph alive through the last scene update") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:139 ("changing only the scene generation rebinds a cached layout frame") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:181 ("layout, scene and input reject an owner being disposed by a common parent") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:212 ("hiding and showing an owned row keeps its identity and rearms its text") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:260 ("queued list insertions attach layout, scene and input to the row owner") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:306 ("A to B to A cancels the first pending scene retirement before drain") ok
+[fluxionlab/locus] test input/router_test.mbt:63 ("REQ-04: event value model, sanitization, non-finite/negative canonicalization, and Enter/Leave input rejection") ok
+[fluxionlab/locus] test input/router_test.mbt:180 ("REQ-04 & REQ-06: multi-pointer isolation, first-touch Down/Wheel/Up hover sync, and LCA Enter/Leave ordering") ok
+[fluxionlab/locus] test input/router_test.mbt:359 ("REQ-06: stationary pointer sync_hover reacts to scroll, animation move, visibility, z_index, and node removal") ok
+[fluxionlab/locus] test input/router_test.mbt:484 ("REQ-05: live Pointer Capture cross-boundary drag, clipped scroll transform, singular safety, and Up/Cancel auto-release") ok
+[fluxionlab/locus] test input/router_test.mbt:611 ("REQ-05 & D-04 Scenario C: dead capture unload self-healing across Move, Up, Cancel, and sync_hover") ok
+[fluxionlab/locus] test input/router_test.mbt:797 ("REQ-07: bubbling coordinates, stop_propagation, stop_immediate_propagation, and reentrant listener mutations") ok
+[fluxionlab/locus] test input/router_test.mbt:950 ("REQ-07: OwnerScope explicit & ambient cleanup, dead scope rejection, idempotent manual off, and zero-leak diagnostics") ok
+[fluxionlab/locus] test input/router_test.mbt:1055 ("REQ-05 & REQ-06: non-captured Cancel, unhovered dead capture cleanup, rotated capture coords, sync_hover_for_pointer, and remove_pointer") ok
+[fluxionlab/locus] test input/router_test.mbt:1224 ("DEF-01 regression 1: pointer A hovers and pointer B captures same dead node; A dispatch(Move) then B dispatch(Move)") ok
+[fluxionlab/locus] test input/router_test.mbt:1306 ("DEF-01 regression 2: pointers A and B hover same dead node; sequential sync_hover_for_pointer(A) then (B)") ok
+[fluxionlab/locus] test input/router_test.mbt:1362 ("DEF-01 regression 3: pointers A and B both capture same dead node; separate dispatches preserve Cancel+Leave for both") ok
+[fluxionlab/locus] test input/router_test.mbt:1435 ("DEF-01 regression 4: pointers A and B hover same dead node; A pointer_leave_viewport then sync_hover") ok
+[fluxionlab/locus] test input/router_test.mbt:1491 ("DEF-01 regression 5: sync_hover preserves dead node bucket while pointer B holds live capture on another node, then cleans on B Up") ok
+[fluxionlab/locus] test input/downstream_test.mbt:11 ("REQ-08 downstream Q-07 consumption: reactive scene + flush_frame + hit_test + PointerRouter end-to-end") ok
+Total tests: 20, passed: 20, failed: 0.

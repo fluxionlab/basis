@@ -1,0 +1,35 @@
+Assertion failed: (canvas_decode(&p->host,bytes,length,&out)), function submit_line, file canvas_caption_test.h, line 123.
+docs/embedded-canvas/evidence/cycle-7/geometry.sh: line 61: 80783 Abort trap: 6           "$scratch/check" > "$scratch/actual"
+mode=0 index=0
+mode=0 index=1
+mode=0 index=2
+mode=0 index=3
+mode=0 index=4
+mode=0 index=5
+mode=0 index=6
+mode=0 index=7
+mode=0 index=8
+mode=0 index=9
+mode=0 index=10
+mode=0 index=11
+mode=0 index=12
+mode=1 index=0
+mode=1 index=1
+mode=1 index=2
+mode=1 index=3
+mode=1 index=4
+mode=1 index=5
+mode=1 index=6
+mode=1 index=7
+mode=1 index=8
+mode=1 index=9
+mode=1 index=10
+mode=1 index=11
+mode=1 index=12
+mode=2 index=0
+mode=2 index=1
+Assertion failed: (canvas_decode(&p->host,bytes,length,&out)), function submit_line, file canvas_caption_test.h, line 123.
+_build/tmp/geometry-check.sh: line 62: 81270 Abort trap: 6           "$scratch/check" > "$scratch/actual"
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe canvas_boundary_wbtest.mbt:10-11
+[fluxionlab/basis] test app/canvas_boundary_wbtest.mbt:487 ("caption pool replacements use the new width and density") failed: src/app/canvas_boundary_wbtest.mbt:508:9-508:79@fluxionlab/basis FAILED: caption replacement 0.25x480 at 2
+Total tests: 1, passed: 0, failed: 1.

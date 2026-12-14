@@ -1,0 +1,2 @@
+submit snapshot on rejection: confirmed B, v3, no echo, clean
+submit snapshot on retry: confirmed B, v3, no echo, clean

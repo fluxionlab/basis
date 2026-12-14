@@ -1,0 +1,32 @@
+native K1/K2 N1 passed=43 failed=0 unknown=0 ms/record [15.299, 15.169, 15.061, 15.002, 15.154] median 15.154
+native stale back => N1 passed=0 failed=1 unknown=0 wrong handover N1 handover case=10 input=18,0,0 page=1 tx=0 edit=0 mounts=1 closes=0 disposals=0 feedback=0 clean=1, expected N1 hando
+native missing pending edit => N1 passed=0 failed=1 unknown=0 wrong handover N1 handover case=14 input=20,0,-1 page=1 tx=1 edit=0 mounts=1 closes=0 disposals=0 feedback=0 clean=1, expected N1 hand
+native missing middle page => N1 passed=0 failed=1 unknown=0 wrong handover N1 handover case=9 input=0,0,-1 page=0 tx=1 edit=0 mounts=1 closes=0 disposals=0 feedback=0 clean=1, expected N1 handov
+native repeated handover => N1 passed=0 failed=0 unknown=1 missing or extra handover record 16
+native missing handover => N1 passed=0 failed=0 unknown=1 missing or extra handover record 14
+native unexpected feedback => N1 passed=0 failed=1 unknown=0 wrong presentation N1 frame cap=1 step=11 op=19 calls=1 mask=128 flags=1 page=0,0,0,0,0 feedback=0 offset=0, expected N1 frame cap=1 s
+native wrong list identity => N1 passed=0 failed=1 unknown=0 wrong lifecycle or work N1 frame cap=0 step=1 op=4 calls=1 mask=32 flags=3 page=0,0,0,0,0 feedback=0 offset=0 row=1,1,15,1,6,1,0,0,0,-
+js K1/K2 N1 passed=43 failed=0 unknown=0 ms/record [15.221, 15.287, 15.203, 15.245, 15.282] median 15.245
+js stale back => N1 passed=0 failed=1 unknown=0 wrong handover N1 handover case=10 input=18,0,0 page=1 tx=0 edit=0 mounts=1 closes=0 disposals=0 feedback=0 clean=1, expected N1 hando
+js missing pending edit => N1 passed=0 failed=1 unknown=0 wrong handover N1 handover case=14 input=20,0,-1 page=1 tx=1 edit=0 mounts=1 closes=0 disposals=0 feedback=0 clean=1, expected N1 hand
+js missing middle page => N1 passed=0 failed=1 unknown=0 wrong handover N1 handover case=9 input=0,0,-1 page=0 tx=1 edit=0 mounts=1 closes=0 disposals=0 feedback=0 clean=1, expected N1 handov
+js repeated handover => N1 passed=0 failed=0 unknown=1 missing or extra handover record 16
+js missing handover => N1 passed=0 failed=0 unknown=1 missing or extra handover record 14
+js unexpected feedback => N1 passed=0 failed=1 unknown=0 wrong presentation N1 frame cap=1 step=11 op=19 calls=1 mask=128 flags=1 page=0,0,0,0,0 feedback=0 offset=0, expected N1 frame cap=1 s
+js wrong list identity => N1 passed=0 failed=1 unknown=0 wrong lifecycle or work N1 frame cap=0 step=1 op=4 calls=1 mask=32 flags=3 page=0,0,0,0,0 feedback=0 offset=0 row=1,1,15,1,6,1,0,0,0,-
+wasm-gc K1/K2 N1 passed=43 failed=0 unknown=0 ms/record [15.121, 15.383, 15.155, 15.396, 15.137] median 15.155
+wasm-gc stale back => N1 passed=0 failed=1 unknown=0 wrong handover N1 handover case=10 input=18,0,0 page=1 tx=0 edit=0 mounts=1 closes=0 disposals=0 feedback=0 clean=1, expected N1 hando
+wasm-gc missing pending edit => N1 passed=0 failed=1 unknown=0 wrong handover N1 handover case=14 input=20,0,-1 page=1 tx=1 edit=0 mounts=1 closes=0 disposals=0 feedback=0 clean=1, expected N1 hand
+wasm-gc missing middle page => N1 passed=0 failed=1 unknown=0 wrong handover N1 handover case=9 input=0,0,-1 page=0 tx=1 edit=0 mounts=1 closes=0 disposals=0 feedback=0 clean=1, expected N1 handov
+wasm-gc repeated handover => N1 passed=0 failed=0 unknown=1 missing or extra handover record 16
+wasm-gc missing handover => N1 passed=0 failed=0 unknown=1 missing or extra handover record 14
+wasm-gc unexpected feedback => N1 passed=0 failed=1 unknown=0 wrong presentation N1 frame cap=1 step=11 op=19 calls=1 mask=128 flags=1 page=0,0,0,0,0 feedback=0 offset=0, expected N1 frame cap=1 s
+wasm-gc wrong list identity => N1 passed=0 failed=1 unknown=0 wrong lifecycle or work N1 frame cap=0 step=1 op=4 calls=1 mask=32 flags=3 page=0,0,0,0,0 feedback=0 offset=0 row=1,1,15,1,6,1,0,0,0,-
+article K1/K2 N1 passed=43 failed=0 unknown=0 ms/record [15.214, 15.175, 15.133, 15.592, 15.111] median 15.175
+article stale back => N1 passed=0 failed=1 unknown=0 wrong handover N1 handover case=10 input=18,0,0 page=1 tx=0 edit=0 mounts=1 closes=0 disposals=0 feedback=0 clean=1, expected N1 hando
+article missing pending edit => N1 passed=0 failed=1 unknown=0 wrong handover N1 handover case=14 input=20,0,-1 page=1 tx=1 edit=0 mounts=1 closes=0 disposals=0 feedback=0 clean=1, expected N1 hand
+article missing middle page => N1 passed=0 failed=1 unknown=0 wrong handover N1 handover case=9 input=0,0,-1 page=0 tx=1 edit=0 mounts=1 closes=0 disposals=0 feedback=0 clean=1, expected N1 handov
+article repeated handover => N1 passed=0 failed=0 unknown=1 missing or extra handover record 16
+article missing handover => N1 passed=0 failed=0 unknown=1 missing or extra handover record 14
+article unexpected feedback => N1 passed=0 failed=1 unknown=0 wrong presentation N1 frame cap=1 step=11 op=19 calls=1 mask=128 flags=1 page=0,0,0,0,0 feedback=0 offset=0, expected N1 frame cap=1 s
+article wrong list identity => N1 passed=0 failed=1 unknown=0 wrong lifecycle or work N1 frame cap=0 step=1 op=4 calls=1 mask=32 flags=3 page=0,0,0,0,0 feedback=0 offset=0 row=1,1,15,1,6,1,0,0,0,-

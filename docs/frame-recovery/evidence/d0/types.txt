@@ -1,0 +1,33 @@
+| |-EnumConstantDecl 0x7c2fb826a0 <col:8, col:23> col:8 BASIS_COLUMN 'int'
+| |-EnumConstantDecl 0x7c2fb82738 <col:26, col:40> col:26 referenced BASIS_LABEL 'int'
+| `-EnumConstantDecl 0x7c2fb827d0 <col:43, col:58> col:43 referenced BASIS_BUTTON 'int'
+| |-EnumConstantDecl 0x7c2fb82930 <col:16, col:30> col:16 referenced BASIS_PRESS 'int'
+| |-EnumConstantDecl 0x7c2fb82988 <col:33> col:33 referenced BASIS_CANCEL 'int'
+| |-EnumConstantDecl 0x7c2fb829e0 <col:47> col:47 referenced BASIS_TINT 'int'
+| `-EnumConstantDecl 0x7c2fb82a38 <col:59> col:59 referenced BASIS_CAPTION 'int'
+| |-EnumConstantDecl 0x7c2fb82c60 <col:16, col:29> col:16 referenced BASIS_VIEW 'int'
+| `-EnumConstantDecl 0x7c2fb82cb8 <col:32> col:32 referenced BASIS_INK 'int'
+| |-EnumConstantDecl 0x7c2fb82ea0 <line:10:5> col:5 BASIS_BUILDS 'int'
+| |-EnumConstantDecl 0x7c2fb82ef8 <col:19> col:19 BASIS_INPUTS 'int'
+| |-EnumConstantDecl 0x7c2fb82f50 <col:33> col:33 BASIS_TEXT_READS 'int'
+| |-EnumConstantDecl 0x7c2fb82fa8 <col:51> col:51 BASIS_COLOR_READS 'int'
+| |-EnumConstantDecl 0x7c2fb83000 <col:70> col:70 BASIS_SOLVES 'int'
+| |-EnumConstantDecl 0x7c2fb83058 <line:11:5> col:5 BASIS_HITS 'int'
+| |-EnumConstantDecl 0x7c2fb830b0 <col:17> col:17 BASIS_MISSES 'int'
+| |-EnumConstantDecl 0x7c2fb83108 <col:31> col:31 BASIS_BOXES 'int'
+| |-EnumConstantDecl 0x7c2fb83160 <col:44> col:44 BASIS_COMMANDS 'int'
+| |-EnumConstantDecl 0x7c2fb831b8 <col:60> col:60 BASIS_BYTES 'int'
+| |-EnumConstantDecl 0x7c2fb83210 <col:73> col:73 BASIS_COMMITS 'int'
+| |-EnumConstantDecl 0x7c2fb83268 <line:12:5> col:5 BASIS_SCOPES 'int'
+| |-EnumConstantDecl 0x7c2fb832c0 <col:19> col:19 BASIS_EFFECTS 'int'
+| |-EnumConstantDecl 0x7c2fb83318 <col:34> col:34 BASIS_EDGES 'int'
+| |-EnumConstantDecl 0x7c2fb83370 <col:47> col:47 BASIS_NODES 'int'
+| |-EnumConstantDecl 0x7c2fb833c8 <col:60> col:60 BASIS_PENDING 'int'
+| |-EnumConstantDecl 0x7c2fb83420 <col:75> col:75 BASIS_QUEUED 'int'
+| `-EnumConstantDecl 0x7c2fb83478 <line:13:5> col:5 BASIS_STAT_COUNT 'int'
+   32|  1.00k|        case BASIS_INK:
+   38|  5.18k|        case BASIS_VIEW:
+   61|  3.06k|    active->base++;
+   85|  4.13k|    case BASIS_PRESS: case BASIS_CANCEL: slot = BASIS_BUTTON; break;
+   86|  4.01k|    case BASIS_TINT: case BASIS_CAPTION: slot = BASIS_LABEL; break;
+  103|  7.14k|    moonbit_decref(bytes);

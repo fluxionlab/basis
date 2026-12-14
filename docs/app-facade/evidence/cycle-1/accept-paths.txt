@@ -1,0 +1,101 @@
+be75d50 交付路径反例，验收者 c1。两项均先在该提交的干净克隆执行 guides.py --inventory。
+Android source articleTest NavigationTest 2 overlayGeometry navigation
+Android source articleTest SystemBackTest 1 ordinaryBack
+        运行 SystemBackTest。API 34+ 另在真实预测手势启用时从左右系统边缘试取消和确认
+      NavigationTest.overlayGeometry
+  link 94 ../../platforms/android/app/src/articleTest/java/lab/fluxion/basis/NavigationTest.java
+  command docs/interactive-navigation/run.md:96 gradle -p platforms/android --project-cache-dir "$PWD/_build/hosts/project-cache"   --no-daemon --no-build-cache --rerun-tasks -Psample=article   '-Pandroid.testInstrumentationRunnerArguments.class=lab.fluxion.basis.NavigationTest#overlayGeometry'   :app:connectedDebugAndroidTest
+          签名步骤
+Guide structure passed=10 failed=0 unknown=0
+
+AF-C1-01　Android 导航测试源码编译。JDK 17 与 API 35 等来自原工作区的 BASIS_JAVA_DEPS。
+以下在新克隆根执行。两版的 Android 工程、导航输入与脚本生成器均未改变。取各版脚本真实 build 分支的 Java 生成段，独立空目录，不执行设备或 Gradle 构建。
+set -euo pipefail
+deps=$BASIS_JAVA_DEPS
+export PATH="$deps/jdk/Contents/Home/bin:$PATH"
+export TMPDIR="$PWD/_build/tmp"
+javac -version
+libs=$(bash scripts/credential-classpath.sh)
+cp="$deps/api35.jar:$libs:$deps/core-1.6.1.jar:$deps/hamcrest.jar:$deps/junit-1.2.1.jar:$deps/junit.jar:$deps/runner-1.6.2.jar:$deps/monitor-1.7.2.jar"
+for rev in be75d50 4d8d9a9; do
+  hosts=$(mktemp -d "$PWD/_build/nav-$rev.XXXXXX")
+  mkdir -p "$hosts/androidTest"
+  echo "revision=$rev mode=build sample=article"
+  mode=build sample=article
+  git show "$rev:scripts/build-android.sh" | sed -n '/^javac -h /,/^suite=androidTest/{ /^javac -h /d; /^suite=androidTest/d; p; }' > "$hosts/input.sh"
+  cat "$hosts/input.sh"
+  . "$hosts/input.sh"
+  ls "$hosts/androidTest"
+  echo 'package lab.fluxion.basis; final class BuildConfig { static final int ROOT=4; }' > "$hosts/BuildConfig.java"
+  find platforms/android/app/src/{main,articleTest}/java "$hosts/androidTest" -name '*.java' > "$hosts/sources"
+  rc=0
+  javac -Werror -Xlint:deprecation -cp "$cp" -d "$hosts/classes" "$hosts/BuildConfig.java" @"$hosts/sources" > "$hosts/result" 2>&1 || rc=$?
+  head -10 "$hosts/result"; tail -1 "$hosts/result"
+  echo javac=$rc
+  if [[ $rc == 0 ]]; then
+    java --add-exports java.base/jdk.internal.org.objectweb.asm=ALL-UNNAMED --add-exports java.base/jdk.internal.org.objectweb.asm.tree=ALL-UNNAMED scripts/AndroidTests.java "$hosts/classes"
+  fi
+done
+
+实测输出（摘录）
+javac 17.0.21.1
+revision=be75d50 mode=build sample=article
+if [[ $mode == test ]]; then
+    python3 scripts/passkey-journey.py "$hosts/androidTest/PasskeyJourney.java" > "$hosts/passkey_journey.h"
+    python3 scripts/journey.py "$hosts/androidTest/Journey.java" > "$hosts/journey.h"
+    python3 scripts/editor-journey.py "$hosts/androidTest/EditorJourney.java" > "$hosts/editor_journey.h"
+    python3 scripts/navigation-journey.py "$hosts/androidTest/NavigationJourney.java" > "$hosts/navigation_journey.h"
+    python3 scripts/canvas-journey.py "$hosts/androidTest/CanvasJourney.java" > "$hosts/canvas_journey.h"
+fi
+platforms/android/app/src/articleTest/java/lab/fluxion/basis/NavigationTest.java:4: error: cannot find symbol
+import static lab.fluxion.basis.NavigationJourney.N1;
+                               ^
+  symbol:   class NavigationJourney
+  location: package lab.fluxion.basis
+platforms/android/app/src/articleTest/java/lab/fluxion/basis/NavigationTest.java:4: error: static import only from classes and interfaces
+import static lab.fluxion.basis.NavigationJourney.N1;
+^
+platforms/android/app/src/articleTest/java/lab/fluxion/basis/NavigationTest.java:5: error: cannot find symbol
+import static lab.fluxion.basis.NavigationJourney.N2;
+28 errors
+javac=1
+revision=4d8d9a9 mode=build sample=article
+python3 scripts/passkey-journey.py "$hosts/androidTest/PasskeyJourney.java" > "$hosts/passkey_journey.h"
+python3 scripts/journey.py "$hosts/androidTest/Journey.java" > "$hosts/journey.h"
+python3 scripts/editor-journey.py "$hosts/androidTest/EditorJourney.java" > "$hosts/editor_journey.h"
+python3 scripts/navigation-journey.py "$hosts/androidTest/NavigationJourney.java" > "$hosts/navigation_journey.h"
+python3 scripts/canvas-journey.py "$hosts/androidTest/CanvasJourney.java" > "$hosts/canvas_journey.h"
+CanvasJourney.java
+EditorJourney.java
+Journey.java
+NavigationJourney.java
+PasskeyJourney.java
+javac=0
+lab.fluxion.basis.ArticleTest article
+lab.fluxion.basis.NavigationTest overlayGeometry
+lab.fluxion.basis.NavigationTest navigation
+lab.fluxion.basis.SystemBackTest ordinaryBack
+
+AF-C1-02　同一份 windowed 业务库在 Xcode scheme 和脚本的对照。
+用脚本安装 windowed 后，在构建下一根前将该次 iphoneos 和 iphonesimulator 各自的 libbasis.a 隔离到同提交的独立克隆，目录保持 _build/hosts/<sdk>。
+xcodebuild -project platforms/ios/Basis.xcodeproj -scheme Basis -configuration Release -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO -showBuildSettings
+默认无 GCC_PREPROCESSOR_DEFINITIONS，链接 _build/hosts/iphoneos/libbasis.a。
+对照分别用下列命令构建，第二轮增加 GCC_PREPROCESSOR_DEFINITIONS=BASIS_ROOT=3。
+xcodebuild -project platforms/ios/Basis.xcodeproj -scheme Basis -configuration Release -derivedDataPath "$PWD/_build/$variation" -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO build
+nm -j "_build/$variation/Build/Products/Release-iphoneos/Basis.app/Basis" | grep -E "^_apply(Editors|Canvas)?$"
+default
+_apply
+scripted
+_applyEditors
+默认 scheme 再以 -destination "platform=iOS Simulator,id=$device" ONLY_ACTIVE_ARCH=YES 编译。执行 simctl install、launch --terminate-running-process，启动 PID 72512。4 秒后截取 accept-window-scheme.png，内容为空。脚本原图见 accept-window-script.png（两张缩略图均保留完整画面）。未使用证书或真机。
+基线同一指引和默认 scheme。git diff 4d8d9a9 be75d50 -- platforms src/app scripts/navigation-journey.py scripts/AndroidTests.java 无差异。
+另起 4d8d9a990fc271ba9c9f3daa6d4ea56b2578d418 的本地克隆，执行以下原始基线命令。
+bash scripts/ensure-deps.sh
+bash scripts/build-button-root.sh windowed
+bash scripts/test-ios.sh "$PWD/_build/hosts/windowed/button_native.c" windowed
+nm -j _build/hosts/DerivedData/Build/Products/Release-iphoneos/Basis.app/Basis | grep -E '^_apply(Editors|Canvas)?$'
+_applyEditors
+xcodebuild -project platforms/ios/Basis.xcodeproj -scheme Basis -configuration Release -derivedDataPath "$PWD/_build/noflags" -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO -quiet build
+nm -j _build/noflags/Build/Products/Release-iphoneos/Basis.app/Basis | grep -E '^_apply(Editors|Canvas)?$'
+_apply
+两次构建均退出 0，第二次链接的是相同的 windowed 库，但编入了按钮回调。

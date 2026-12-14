@@ -1,0 +1,32 @@
+XCTest on iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Device already booted, nothing to do.
+
+Building arm64-apple-ios16.0 with /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS27.2.sdk
+2026-12-12 20:20:35.313 xcodebuild[23931:70298722] [MT] IDESchemeActionsInvocationRecord: Device <DVTiPhonePlaceholder: 0x77f408a580 (Any iOS Device | undefined_arch)> is missing operatingSystemVersion, operatingSystemVersionWithBuildNumber.
+/Users/draco/Work/fluxionlab/basis/main/_build/keyed-probe7/_build/hosts/DerivedData/Build/Products/Release-iphoneos/Basis.app/Basis: Mach-O 64-bit executable arm64
+/Users/draco/Work/fluxionlab/basis/main/_build/keyed-probe7/_build/hosts/DerivedData/Build/Products/Release-iphoneos/Basis.app/Basis:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOS
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+Building arm64-apple-ios16.0-simulator with /Applications/Xcode.app/Contents/Developer/Platforms/iPhoneSimulator.platform/Developer/SDKs/iPhoneSimulator27.2.sdk
+Writing result bundle at path:
+	/Users/draco/Work/fluxionlab/basis/main/_build/keyed-probe7/_build/hosts/run.gNMWpF/tests.xcresult
+
+2026-12-12 20:20:52.312 xcodebuild[24101:70300116] [MT] IDETestOperationsObserverDebug: 11.025 elapsed -- Testing started completed.
+2026-12-12 20:20:52.312 xcodebuild[24101:70300116] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-12 20:20:52.312 xcodebuild[24101:70300116] [MT] IDETestOperationsObserverDebug: 11.025 sec, +11.025 sec -- end
+Failing tests:
+	-[EditorTests testHandoverVariants]
+	-[EditorTests testHandoverVariants]
+	-[EditorTests testHandoverVariants]
+
+** TEST FAILED **
+
+Testing started

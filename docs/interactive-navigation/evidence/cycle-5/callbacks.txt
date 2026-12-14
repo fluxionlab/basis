@@ -1,0 +1,36 @@
+target=native
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe modal_probe_wbtest.mbt:0-1
+push=false accepted=false copied=false drained=1
+push=false accepted=false copied=true drained=1
+push=false accepted=true copied=false drained=1
+push=false accepted=true copied=true drained=1
+push=true accepted=false copied=false drained=1
+push=true accepted=false copied=true drained=1
+push=true accepted=true copied=false drained=1
+push=true accepted=true copied=true drained=1
+[fluxionlab/basis] test app/modal_probe_wbtest.mbt:2 ("the published detail alone can reserve a callback, not a hidden opener") ok
+Total tests: 1, passed: 1, failed: 0.
+target=js
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js modal_probe_wbtest.mbt:0-1
+push=false accepted=false copied=false drained=1
+push=false accepted=false copied=true drained=1
+push=false accepted=true copied=false drained=1
+push=false accepted=true copied=true drained=1
+push=true accepted=false copied=false drained=1
+push=true accepted=false copied=true drained=1
+push=true accepted=true copied=false drained=1
+push=true accepted=true copied=true drained=1
+[fluxionlab/basis] test app/modal_probe_wbtest.mbt:2 ("the published detail alone can reserve a callback, not a hidden opener") ok
+Total tests: 1, passed: 1, failed: 0.
+target=wasm-gc
+moonrun '--test-args=modal_probe_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+push=false accepted=false copied=false drained=1
+push=false accepted=false copied=true drained=1
+push=false accepted=true copied=false drained=1
+push=false accepted=true copied=true drained=1
+push=true accepted=false copied=false drained=1
+push=true accepted=false copied=true drained=1
+push=true accepted=true copied=false drained=1
+push=true accepted=true copied=true drained=1
+[fluxionlab/basis] test app/modal_probe_wbtest.mbt:2 ("the published detail alone can reserve a callback, not a hidden opener") ok
+Total tests: 1, passed: 1, failed: 0.

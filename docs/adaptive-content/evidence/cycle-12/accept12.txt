@@ -1,0 +1,291 @@
+Sun Dec 13 08:34:21 CST 2026
+A1: matched 5 paths, 12 observations per path, <=1 submit per frame
+A2: matched 5 paths, 19 observations per path, <=1 submit per frame
+A3: matched 5 paths, 8 observations per path, <=1 submit per frame
+A4: matched 5 paths, 11 observations per path, <=1 submit per frame
+A5: matched 5 paths, 17 observations per path, <=1 submit per frame
+A6: matched 5 paths, 75 observations per path, <=1 submit per frame
+native {'events': 65534, 'invalid': 65534, 'commands': 126, 'rejected': 126}
+js {'events': 65534, 'invalid': 65534, 'commands': 126, 'rejected': 126}
+wasm-gc {'events': 65534, 'invalid': 65534, 'commands': 126, 'rejected': 126}
+c11 {'events': 65534, 'invalid': 65534, 'commands': 126, 'rejected': 126}
+{'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE', 'EDITOR_REQUEST', 'EDITOR_DECODED'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR', 'EDITOR_ILLUSTRATION']}
+Retained all 179 negatives. New: Counter({'Rejected article focus case missing': 1, 'Rejected article focus includes illustration': 1, 'Rejected article focus skipped on delivery': 1, 'Rejected article focus overwrote native drag': 1, 'Rejected article focus forgot refused correction': 1, 'Rejected article field recomputed picture height': 1, 'Rejected article focus offset via alias': 1, 'Rejected article focus missing XCTest': 1})
+Three additional geometry cases per backend, including refused reveal and later scrolling, plus UIKit
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+Window size callback, supplied dimensions, both effective axes and picture split checked
+Window offset readers, anchor, focus correction, native drag and clamp checked
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+A3 baseline step=0 ascent=10 gap=4 cold=4 probes=2
+A3 baseline step=1 ascent=18 gap=-4 cold=4 probes=1
+A3 baseline step=2 ascent=10 gap=4 cold=4 probes=1
+Total tests: 92, passed: 92, failed: 0.
+MoonBit discovery passed=92 failed=0 unknown=0
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+==> [5/7] Running isomorphic test suite on js backend...
+A3 baseline step=0 ascent=10 gap=4 cold=4 probes=2
+A3 baseline step=1 ascent=18 gap=-4 cold=4 probes=1
+A3 baseline step=2 ascent=10 gap=4 cold=4 probes=1
+Total tests: 92, passed: 92, failed: 0.
+MoonBit discovery passed=92 failed=0 unknown=0
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+A3 baseline step=0 ascent=10 gap=4 cold=4 probes=2
+A3 baseline step=1 ascent=18 gap=-4 cold=4 probes=1
+A3 baseline step=2 ascent=10 gap=4 cold=4 probes=1
+Total tests: 92, passed: 92, failed: 0.
+MoonBit discovery passed=92 failed=0 unknown=0
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+JNI: 19 Java methods, 4 callbacks
+JNI: 19 Java methods, 4 callbacks
+JNI: 19 Java methods, 4 callbacks
+ABI exports=10 callbacks=6 failed=0 unknown=0
+K1 A1 c11 passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 c11 passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 c11 passed=8 failed=0 unknown=0 steps=0..6,close extra=1
+K2 A4 c11 passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 c11 passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 c11 passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+Passed XCTest passed 29 of 29
+XCTest discovered [('EditorTests/testAdaptiveWindow', 'Passed'), ('EditorTests/testArticleCoalescedClear', 'Passed'), ('EditorTests/testArticleDraws', 'Passed'), ('EditorTests/testArticleFocus', 'Passed'), ('EditorTests/testArticlePictures', 'Passed'), ('EditorTests/testArticleRaces', 'Passed'), ('EditorTests/testArticleRejectedRemoval', 'Passed'), ('EditorTests/testArticleSourceRecovery', 'Passed'), ('EditorTests/testArticleStagedRelease', 'Passed'), ('EditorTests/testArticleTitle', 'Passed'), ('EditorTests/testDocumentAppearanceAndActivation', 'Passed'), ('EditorTests/testDocumentToolbar', 'Passed'), ('EditorTests/testEditWhileMoveIsUnconfirmed', 'Passed'), ('EditorTests/testHandover', 'Passed'), ('EditorTests/testHandoverBeforeWindow', 'Passed'), ('EditorTests/testHandoverInteriorSelection', 'Passed'), ('EditorTests/testInputLimit', 'Passed'), ('EditorTests/testPendingAndInFlight', 'Passed'), ('EditorTests/testPixelEdges', 'Passed'), ('EditorTests/testPublication', 'Passed'), ('EditorTests/testRegistration', 'Passed'), ('EditorTests/testRelease', 'Passed'), ('EditorTests/testReplacementBeforeResign', 'Passed'), ('EditorTests/testReplay', 'Passed'), ('EditorTests/testSystemFontScale', 'Passed'), ('EditorTests/testWindow', 'Passed'), ('EditorTests/testWindowBounds', 'Passed'), ('EditorTests/testWindowSafeArea', 'Passed'), ('WindowGestureTests/testInertialScroll', 'Passed')]
+A3 fonts base=16.000 actual=HelveticaNeue,PingFangSC-Semibold,AppleColorEmoji
+A3 fonts base=16.000 actual=HelveticaNeue,PingFangSC-Semibold,AppleColorEmoji
+A3 fonts base=20.000 actual=HelveticaNeue,PingFangSC-Semibold,AppleColorEmoji
+A3 fonts base=16.000 actual=HelveticaNeue,PingFangSC-Semibold,AppleColorEmoji
+A3 fonts base=16.000 actual=HelveticaNeue,PingFangSC-Semibold,AppleColorEmoji
+A3 fonts base=16.000 actual=HelveticaNeue,PingFangSC-Semibold,AppleColorEmoji
+A3 fonts base=21.008 actual=HelveticaNeue,PingFangSC-Semibold,AppleColorEmoji
+A3 system category=UICTContentSizeCategoryXXXL size=21.008
+A3 fonts base=16.000 actual=HelveticaNeue,PingFangSC-Semibold,AppleColorEmoji
+A3 system category=UICTContentSizeCategoryL size=16.000
+Docked keyboard bottom=840.00 shown=650.00 guide=650.00 restored=840.00 focus=15
+K1 A1 ios passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 ios passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 ios passed=8 failed=0 unknown=0 steps=0..6,close extra=10
+K2 A4 ios passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 ios passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 ios passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+ABI exports=9 callbacks=6 failed=0 unknown=0
+Standalone article rows=32 image=288x96 edits=1 actions=1 clean=1
+Passed XCTest passed 1 of 1
+XCTest discovered [('ArticleTests/testArticle', 'Passed')]
+ABI exports=9 callbacks=6 failed=0 unknown=0
+ABI exports=9 callbacks=6 failed=0 unknown=0
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+ABI exports=9 callbacks=6 failed=0 unknown=0
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+Ordinary article passed=1 failed=0 unknown=0
+==> Verifying failure propagation in an isolated fixture...
+Rejected missing runner (exit 1)
+Rejected runner status (exit 42)
+Rejected document retained by Title (exit 1)
+Rejected document retained by Preview (exit 1)
+Rejected document listener retained host (exit 1)
+Rejected document touch listener not cleared (exit 1)
+Rejected Android app compilation (exit 1)
+Rejected document retained by style span (exit 1)
+Rejected article missing standalone run (exit 1)
+Rejected article action missing (exit 1)
+Rejected article ordinary XCTest missing (exit 1)
+Rejected article replay archive (exit 1)
+Rejected article editor signature (exit 1)
+Rejected article focus case missing (exit 1)
+Rejected article focus includes illustration (exit 2)
+Rejected article focus skipped on delivery (exit 2)
+Rejected article focus overwrote native drag (exit 2)
+Rejected article focus forgot refused correction (exit 2)
+Rejected image removal missing moon case (exit 1)
+Rejected image removal confirmed tag alone (exit 2)
+Rejected image removal skipped intermediate batch (exit 2)
+Rejected image race missing moon test (exit 1)
+Rejected image race late success changed B (exit 1)
+Rejected image race late error accepted (exit 1)
+Rejected image race lost remount request (exit 1)
+Rejected image race missing unmounted completion (exit 1)
+Rejected picture missing moon source recovery (exit 1)
+Rejected picture missing retry (exit 1)
+Rejected picture wrong placeholder (exit 1)
+Rejected picture accepted older request (exit 1)
+Rejected picture wrong invalid input coverage (exit 1)
+Rejected article stale aligned sibling (exit 1)
+Rejected article missing retry (exit 1)
+Rejected article refused font published (exit 1)
+Rejected article draw missing retry (exit 1)
+Rejected article draw refused candidate displayed (exit 1)
+Rejected article draw repeated measurement (exit 1)
+Rejected article draw reused old pool (exit 1)
+Rejected article draw recomputed on tint (exit 1)
+Rejected image race reused binding changed (exit 1)
+Rejected image race foreign instance (exit 1)
+Rejected image race old generation (exit 1)
+Rejected image race refusal advanced (exit 1)
+Rejected image race superseded retry (exit 1)
+Rejected image race unreleased root (exit 1)
+Rejected image removal missing c11 path (exit 1)
+Rejected picture missing c11 source recovery (exit 1)
+Rejected picture early publication (exit 1)
+Rejected picture lost anchor (exit 1)
+Rejected picture wrong command rejection (exit 1)
+Rejected article old presentation released (exit 1)
+Rejected article invalid scale not exercised (exit 1)
+Rejected article draw premature old release (exit 1)
+Rejected article draw leaked old pool (exit 1)
+Rejected document refused tint published (exit 1)
+Rejected document background triggered action (exit 1)
+Rejected document exposed prefetched editor (exit 1)
+Rejected document pure theme relayout (exit 1)
+Rejected document missing invalid event coverage (exit 1)
+Rejected document missing press (exit 1)
+Rejected adaptive refused offset published (exit 1)
+Rejected adaptive keyboard deducted twice (exit 1)
+Rejected adaptive missing idle (exit 1)
+Rejected adaptive missing close (exit 1)
+Rejected missing command coverage (exit 1)
+Rejected missing retry row (exit 1)
+Rejected missing interrupted retry (exit 1)
+Rejected new pool premature release (exit 1)
+Rejected unconfirmed slot migration (exit 1)
+Rejected release during final draw (exit 1)
+Rejected wrong attachment source mask (exit 1)
+Rejected missing narrow caption (exit 1)
+Rejected editor premature reorder (exit 1)
+Rejected editor lost composition (exit 1)
+Rejected editor missing stats (exit 1)
+Rejected editor missing command (exit 1)
+Rejected editor missing teardown (exit 1)
+Rejected editor mixed order (exit 1)
+Rejected editor partial duplicate update (exit 1)
+Rejected editor missing ReplaceAll (exit 1)
+Rejected editor revived old instance (exit 1)
+Rejected editor pending row cleanup (exit 1)
+Rejected editor missing pre-flush close (exit 1)
+Rejected editor stale branch value (exit 1)
+Rejected editor missing mixed refresh (exit 1)
+Rejected editor stale branch after two refusals (exit 1)
+Rejected editor lost fresh repair value (exit 1)
+Rejected editor missing pop repair (exit 1)
+Rejected editor selection replaced text (exit 1)
+Rejected editor dropped deferred program write (exit 1)
+Rejected editor stale revision after composition (exit 1)
+Rejected editor missing stale host event (exit 1)
+Rejected window edge gap (exit 1)
+Rejected window missing prefetch (exit 1)
+Rejected window extra editor (exit 1)
+Rejected window stale incarnation (exit 1)
+Rejected window stale callback accepted (exit 1)
+Rejected window unknown frame (exit 1)
+Rejected window lost insertion anchor (exit 1)
+Rejected window unrelated tail measure (exit 1)
+Rejected window stale width (exit 1)
+Rejected window offscreen maximum ignored (exit 1)
+Rejected window lost tied maximum (exit 1)
+Rejected window scanned widths on scroll (exit 1)
+Rejected window collapsed pixel height (exit 1)
+Rejected window missing subpixel tail (exit 1)
+Rejected window missing retry (exit 1)
+Rejected window lost offscreen composition (exit 1)
+Rejected window dropped focused control (exit 1)
+Rejected window lost restored selection (exit 1)
+Rejected window restored deleted input (exit 1)
+Rejected C11 stale editor tag on reentry (exit 1)
+Rejected window retained blurred editor after source refusal (exit 1)
+Rejected window stale position after refused scroll (exit 1)
+Rejected C11 stale re-entry after source refusal (exit 1)
+Rejected window duplicate leaked text (exit 1)
+Rejected window replace lost identity (exit 1)
+Rejected window missing head frame (exit 1)
+Rejected window advanced unconfirmed base (exit 1)
+Rejected window stale anchor over newer scroll (exit 1)
+Rejected C11 idle retry submitted twice (exit 1)
+Rejected C11 old generation write (exit 1)
+Rejected window event after clear (exit 1)
+Rejected window pending teardown leak (exit 1)
+Rejected window bottom equals row top (exit 1)
+Rejected standalone windowed root reaches wrong row (exit 2)
+Rejected raw window edge bypass (exit 1)
+Rejected raw window width bypass (exit 1)
+Rejected raw window height bypass (exit 1)
+Rejected article field recomputed picture height (exit 1)
+Rejected article focus offset via alias (exit 1)
+Rejected early release of pending window removals via alias (exit 1)
+Rejected missing publication callback (exit 1)
+Rejected C11 lost departing snapshot (exit 1)
+Rejected density advanced before confirmation (exit 1)
+Rejected density switch missing physical boxes (exit 2)
+Rejected density switch stale physical offset (exit 2)
+Rejected lost input on acknowledged removal (exit 2)
+Rejected text input suppresses anchor correction (exit 2)
+Rejected UIKit ignored correction during edit (exit 1)
+Rejected UIKit wrong edge (exit 1)
+Rejected UIKit stale incarnation (exit 1)
+Rejected UIKit missing frame (exit 1)
+Rejected UIKit unknown frame (exit 1)
+Rejected UIKit lost move anchor (exit 1)
+Rejected UIKit changed refused row (exit 1)
+Rejected UIKit stale content width (exit 1)
+Rejected UIKit collapsed pixel width (exit 1)
+Rejected UIKit cancellation retained preedit (exit 1)
+Rejected UIKit focus lost on move (exit 1)
+Rejected UIKit focus dropped on rejected source retry (exit 1)
+Rejected UIKit dropped input after rejected insertion (exit 1)
+Rejected UIKit lost restored offset (exit 1)
+Rejected article focus missing XCTest (exit 1)
+Rejected image race missing XCTest (exit 1)
+Rejected image race duplicate retry (exit 1)
+Rejected image race held after unmount (exit 1)
+Rejected image race extra idle layout (exit 1)
+Rejected image removal missing XCTest (exit 1)
+Rejected picture missing ios source recovery (exit 1)
+Rejected picture decode on UI thread (exit 1)
+Rejected picture stale accessibility (exit 1)
+Rejected picture extra idle layout (exit 1)
+Rejected article draw did not render accepted scale (exit 1)
+Rejected article draw premature release on unmount (exit 1)
+Rejected article draw editor relayout on tint (exit 1)
+Rejected article lost glyph fallback (exit 1)
+Rejected article stale style size (exit 1)
+Rejected article missing system font callback (exit 1)
+Rejected UIKit missing deceleration (exit 1)
+Rejected editor extra writer via alias (exit 1)
+Rejected editor unknown wire command (exit 1)
+Rejected unmatched wire command (exit 1)
+Rejected unvisited control (exit 1)
+Rejected broken C11 link (exit 1)
+Rejected missing archive (exit 1)
+Rejected zero MoonBit tests (exit 1)
+Rejected JNI return mismatch (exit 1)
+Rejected JNI return mismatch without Java dependencies (exit 1)
+Rejected JNI return mismatch with Java dependencies (exit 1)
+Rejected JNI return mismatch on required Android entry (exit 1)
+Rejected zero Android test (exit 1)
+Rejected zero Android androidTest (exit 1)
+Rejected zero Android editorTest (exit 1)
+Rejected zero Android articleTest (exit 1)
+Rejected missing Android SDK (exit 1)
+Rejected zero XCTest cases (exit 1)
+==> All basis CI gates passed.
+Sun Dec 13 08:44:52 CST 2026
+ci exit 0
+warnings=0

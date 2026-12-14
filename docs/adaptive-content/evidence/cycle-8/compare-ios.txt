@@ -1,0 +1,37 @@
+e220f74 coordinator with repaired host
+Finished. moon: ran 50 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/c8-comparison.AEHxdI/_build/hosts/editor/tmp/build.SrwKZc/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+xcodebuild exit 0
+Test Case '-[EditorTests testAcceptedImageWithInvalidSource]' started.
+2026-12-13 06:21:19.277186+0800 Basis[36741:74340003] C7 idle=1 calls=0 target=5 shown=0 staged=1 height=40
+2026-12-13 06:21:19.277569+0800 Basis[36741:74340003] C7 repair=1 again=1 calls=1 target=5 shown=5 staged=0 height=64
+Test Case '-[EditorTests testAcceptedImageWithInvalidSource]' passed (0.048 seconds).
+Test Case '-[EditorTests testArticleCoalescedClear]' started.
+Test Case '-[EditorTests testArticleCoalescedClear]' passed (0.019 seconds).
+Test Case '-[EditorTests testArticlePictures]' started.
+2026-12-13 06:21:19.344289+0800 Basis[36741:74340003] Adaptive A5 clean=1 worker=4 ui=4
+Test Case '-[EditorTests testArticlePictures]' passed (0.043 seconds).
+current coordinator, d99ffc5 host
+xcodebuild exit 65
+Test Case '-[EditorTests testAcceptedImageWithInvalidSource]' started.
+2026-12-13 06:21:30.314444+0800 Basis[37327:74345685] C7 idle=1 calls=1 target=5 shown=5 staged=0 height=64
+2026-12-13 06:21:30.314575+0800 Basis[37327:74345685] C7 repair=1 again=1 calls=1 target=5 shown=5 staged=0 height=64
+Test Case '-[EditorTests testAcceptedImageWithInvalidSource]' passed (0.048 seconds).
+Test Case '-[EditorTests testArticleCoalescedClear]' started.
+/Users/draco/Work/fluxionlab/basis/main/_build/a5-ios.TnTaIP/platforms/ios/EditorTests.m:484: error: -[EditorTests testArticleCoalescedClear] : ((h.stagedImage) == nil) failed: "<UIImage:0x1075af8e0 anonymous {80, 64} renderingMode=automatic(original)>"
+Test Case '-[EditorTests testArticleCoalescedClear]' failed (0.043 seconds).
+Test Case '-[EditorTests testArticlePictures]' started.
+2026-12-13 06:21:30.402281+0800 Basis[37327:74345685] Adaptive A5 clean=1 worker=4 ui=4
+Test Case '-[EditorTests testArticlePictures]' passed (0.040 seconds).
+restored
+xcodebuild exit 0
+Test Case '-[EditorTests testAcceptedImageWithInvalidSource]' started.
+2026-12-13 06:21:48.528158+0800 Basis[38390:74352995] C7 idle=1 calls=1 target=5 shown=5 staged=0 height=64
+2026-12-13 06:21:48.528294+0800 Basis[38390:74352995] C7 repair=1 again=1 calls=1 target=5 shown=5 staged=0 height=64
+Test Case '-[EditorTests testAcceptedImageWithInvalidSource]' passed (0.046 seconds).
+Test Case '-[EditorTests testArticleCoalescedClear]' started.
+Test Case '-[EditorTests testArticleCoalescedClear]' passed (0.021 seconds).
+Test Case '-[EditorTests testArticlePictures]' started.
+2026-12-13 06:21:48.590142+0800 Basis[38390:74352995] Adaptive A5 clean=1 worker=4 ui=4
+Test Case '-[EditorTests testArticlePictures]' passed (0.037 seconds).

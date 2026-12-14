@@ -1,0 +1,5 @@
+departing  M甲 H1 M乙 R1 H2 H-1 M乙 R2 H3 H-2 H-3 R3
+run=0 frames=11 M乙 H1 H-1 R1 sessions=0
+run=1 frames=2 M甲 H1 H-1 R1 sessions=0
+run=2 frames=2 M甲 H1 H-1 R1 sessions=0
+run=3 frames=2 M甲 H1 H-1 R1 sessions=0

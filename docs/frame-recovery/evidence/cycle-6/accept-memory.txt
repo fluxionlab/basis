@@ -1,0 +1,55 @@
+Cloning into '/Users/draco/Work/fluxionlab/basis/main/_build/accept-fr06-01e800b-extra'...
+moon test --target native ./src/app/accept_extra_wbtest.mbt
+FR03 pairs=false width=0 first=true again=true base=2 tint=true matches=true
+FR03 pairs=false width=0.125 first=true again=true base=2 tint=true matches=true
+FR03 pairs=false width=1 first=true again=true base=2 tint=true matches=true
+FR03 pairs=true width=0 first=true again=true base=2 tint=true matches=true
+FR03 pairs=true width=0.125 first=true again=true base=2 tint=true matches=true
+FR03 pairs=true width=1 first=true again=true base=2 tint=true matches=true
+FR03 extra pairs=false scale=0.75 clean=1
+FR03 extra pairs=false scale=1.25 clean=1
+FR03 extra pairs=false scale=2.625 clean=1
+FR03 extra pairs=false scale=3 clean=1
+FR03 extra pairs=false scale=3.5 clean=1
+FR03 extra pairs=true scale=0.75 clean=1
+FR03 extra pairs=true scale=1.25 clean=1
+FR03 extra pairs=true scale=2.625 clean=1
+FR03 extra pairs=true scale=3 clean=1
+FR03 extra pairs=true scale=3.5 clean=1
+Total tests: 2, passed: 2, failed: 0.
+moon test --target js ./src/app/accept_extra_wbtest.mbt
+FR03 pairs=false width=0 first=true again=true base=2 tint=true matches=true
+FR03 pairs=false width=0.125 first=true again=true base=2 tint=true matches=true
+FR03 pairs=false width=1 first=true again=true base=2 tint=true matches=true
+FR03 pairs=true width=0 first=true again=true base=2 tint=true matches=true
+FR03 pairs=true width=0.125 first=true again=true base=2 tint=true matches=true
+FR03 pairs=true width=1 first=true again=true base=2 tint=true matches=true
+FR03 extra pairs=false scale=0.75 clean=1
+FR03 extra pairs=false scale=1.25 clean=1
+FR03 extra pairs=false scale=2.625 clean=1
+FR03 extra pairs=false scale=3 clean=1
+FR03 extra pairs=false scale=3.5 clean=1
+FR03 extra pairs=true scale=0.75 clean=1
+FR03 extra pairs=true scale=1.25 clean=1
+FR03 extra pairs=true scale=2.625 clean=1
+FR03 extra pairs=true scale=3 clean=1
+FR03 extra pairs=true scale=3.5 clean=1
+Total tests: 2, passed: 2, failed: 0.
+moon test --target wasm-gc ./src/app/accept_extra_wbtest.mbt
+FR03 pairs=false width=0 first=true again=true base=2 tint=true matches=true
+FR03 pairs=false width=0.125 first=true again=true base=2 tint=true matches=true
+FR03 pairs=false width=1 first=true again=true base=2 tint=true matches=true
+FR03 pairs=true width=0 first=true again=true base=2 tint=true matches=true
+FR03 pairs=true width=0.125 first=true again=true base=2 tint=true matches=true
+FR03 pairs=true width=1 first=true again=true base=2 tint=true matches=true
+FR03 extra pairs=false scale=0.75 clean=1
+FR03 extra pairs=false scale=1.25 clean=1
+FR03 extra pairs=false scale=2.625 clean=1
+FR03 extra pairs=false scale=3 clean=1
+FR03 extra pairs=false scale=3.5 clean=1
+FR03 extra pairs=true scale=0.75 clean=1
+FR03 extra pairs=true scale=1.25 clean=1
+FR03 extra pairs=true scale=2.625 clean=1
+FR03 extra pairs=true scale=3 clean=1
+FR03 extra pairs=true scale=3.5 clean=1
+Total tests: 2, passed: 2, failed: 0.

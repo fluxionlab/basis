@@ -1,0 +1,21 @@
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+scale=2 narrow=299 wide=320 checks=384 cold failures before=0 shrunk=0 regrown=0
+scale=2 narrow=320 wide=350 checks=384 cold failures before=0 shrunk=0 regrown=0
+scale=3 narrow=299 wide=320 checks=384 cold failures before=0 shrunk=0 regrown=0
+scale=3 narrow=320 wide=350 checks=384 cold failures before=0 shrunk=0 regrown=0
+checked width ranges=14773
+Total tests: 53, passed: 53, failed: 0.
+==> [5/7] Running isomorphic test suite on js backend...
+scale=2 narrow=299 wide=320 checks=384 cold failures before=0 shrunk=0 regrown=0
+scale=2 narrow=320 wide=350 checks=384 cold failures before=0 shrunk=0 regrown=0
+scale=3 narrow=299 wide=320 checks=384 cold failures before=0 shrunk=0 regrown=0
+scale=3 narrow=320 wide=350 checks=384 cold failures before=0 shrunk=0 regrown=0
+checked width ranges=14773
+Total tests: 53, passed: 53, failed: 0.
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+scale=2 narrow=299 wide=320 checks=384 cold failures before=0 shrunk=0 regrown=0
+scale=2 narrow=320 wide=350 checks=384 cold failures before=0 shrunk=0 regrown=0
+scale=3 narrow=299 wide=320 checks=384 cold failures before=0 shrunk=0 regrown=0
+scale=3 narrow=320 wide=350 checks=384 cold failures before=0 shrunk=0 regrown=0
+checked width ranges=14773
+Total tests: 53, passed: 53, failed: 0.

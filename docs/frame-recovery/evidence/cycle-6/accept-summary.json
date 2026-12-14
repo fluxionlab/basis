@@ -1,0 +1,112 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "72082763-F9D0-4597-9569-6E702C6D3097",
+        "deviceName" : "iPhone 18 Pro",
+        "modelName" : "iPhone 18 Pro",
+        "osBuildNumber" : "24B8117",
+        "osVersion" : "27.2",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 8,
+      "passedTests" : 1,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "Basis · Built with macOS 27.2.1",
+  "expectedFailures" : 0,
+  "failedTests" : 8,
+  "finishTime" : 1797071097.398,
+  "passedTests" : 1,
+  "result" : "Failed",
+  "runtimeWarnings" : [
+
+  ],
+  "skippedTests" : 0,
+  "startTime" : 1797071069.385,
+  "statistics" : [
+
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "((label.window) != nil) failed",
+      "targetName" : "BasisTests",
+      "testIdentifier" : 1,
+      "testIdentifierString" : "CounterTests/testCaptionRecovery",
+      "testIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/CounterTests/testCaptionRecovery",
+      "testName" : "testCaptionRecovery"
+    },
+    {
+      "failureText" : "((label.window) != nil) failed",
+      "targetName" : "BasisTests",
+      "testIdentifier" : 2,
+      "testIdentifierString" : "CounterTests/testInterrupted",
+      "testIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/CounterTests/testInterrupted",
+      "testName" : "testInterrupted"
+    },
+    {
+      "failureText" : "(([owner isKindOfClass:NSClassFromString(@\"CounterController\")]) is true) failed",
+      "targetName" : "BasisTests",
+      "testIdentifier" : 3,
+      "testIdentifierString" : "CounterTests/testNativeButton",
+      "testIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/CounterTests/testNativeButton",
+      "testName" : "testNativeButton"
+    },
+    {
+      "failureText" : "((label.window) != nil) failed",
+      "targetName" : "BasisTests",
+      "testIdentifier" : 4,
+      "testIdentifierString" : "CounterTests/testOwnership",
+      "testIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/CounterTests/testOwnership",
+      "testName" : "testOwnership"
+    },
+    {
+      "failureText" : "((label.window) != nil) failed",
+      "targetName" : "BasisTests",
+      "testIdentifier" : 6,
+      "testIdentifierString" : "CounterTests/testRecovery",
+      "testIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/CounterTests/testRecovery",
+      "testName" : "testRecovery"
+    },
+    {
+      "failureText" : "((label.window) != nil) failed",
+      "targetName" : "BasisTests",
+      "testIdentifier" : 7,
+      "testIdentifierString" : "CounterTests/testRotation",
+      "testIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/CounterTests/testRotation",
+      "testName" : "testRotation"
+    },
+    {
+      "failureText" : "((label.window) != nil) failed",
+      "targetName" : "BasisTests",
+      "testIdentifier" : 8,
+      "testIdentifierString" : "CounterTests/testScheduledRecovery",
+      "testIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/CounterTests/testScheduledRecovery",
+      "testName" : "testScheduledRecovery"
+    },
+    {
+      "failureText" : "((label.window) != nil) failed",
+      "targetName" : "BasisTests",
+      "testIdentifier" : 9,
+      "testIdentifierString" : "CounterTests/testTopology",
+      "testIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/CounterTests/testTopology",
+      "testName" : "testTopology"
+    }
+  ],
+  "title" : "Test - Basis",
+  "topInsights" : [
+    {
+      "category" : "Common Failures",
+      "impact" : "87% of failures",
+      "text" : "72 runs of 7 tests failed with ((label.window) != nil) failed"
+    }
+  ],
+  "totalTestCount" : 9
+}

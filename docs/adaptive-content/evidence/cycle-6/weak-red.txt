@@ -1,0 +1,8 @@
+      "failedTests" : 1,
+  "failedTests" : 1,
+      "failureText" : "((q) == nil) failed: \"<Paragraph: 0x1154624e0>\"",
+      "testIdentifierString" : "EditorTests/testArticleDraws",
+      |-VarDecl 0x74c31d7420 <<built-in>:378:16, <stdin>:1:56> col:52 p 'Paragraph *__weak' cinit destroyed
+      |-VarDecl 0x74c31d74d8 <<built-in>:378:16, <stdin>:1:63> col:59 q 'Paragraph *__strong' cinit destroyed
+      `-VarDecl 0x74c31d75b0 <<built-in>:378:16, <stdin>:1:70> col:66 r 'Paragraph *__strong' cinit destroyed
+platforms/ios/EditorTests.m:409:    __weak Paragraph *p = nil, *q = nil, *r = nil;

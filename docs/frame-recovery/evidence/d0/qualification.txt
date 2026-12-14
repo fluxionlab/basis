@@ -1,0 +1,22 @@
+5 roundtrip runs (ms) [14.392, 13.315, 12.961, 12.824, 13.232] median 13.232
+active->base++; -> active->base+=2; -6 Assertion failed: (basis_tick(&w->host) && w->host.base == 1), function start, file roundtrip.c, line 87.
+word(p+20) != host->base -> 0 -6 Assertion failed: (!basis_tick(&w.host)), function bad_frame, file roundtrip.c, line 186.
+active->apply(context, &batch) -> (batch.tinted=0, active->apply(context, &batch)) -6 Assertion failed: (w.tinted == (step[6] == 2) && w.measured == reads && w.retired == reads-1), function replay, file roundtrip.c, line 118.
+_build/q02-init/basis.c:31:17: error: enumeration value 'BASIS_UNKNOWN' not explicitly handled in switch [-Werror,-Wswitch-enum]
+   31 |         switch ((BasisCommand)word(record)) {
+      |                 ^~~~~~~~~~~~~~~~~~~~~~~~~~
+_build/q02-init/basis.c:31:17: note: add missing switch cases
+   31 |         switch ((BasisCommand)word(record)) {
+      |                 ^
+   32 |         case BASIS_INK:
+   33 |             if (!host->base || slot != BASIS_LABEL || id > 1) return 0;
+   34 |             for (int j = 16; j < 48; ++j) if (record[j]) return 0;
+   35 |             batch.ink_changed = 1;
+   36 |             batch.tinted = (int)id;
+   37 |             continue;
+   38 |         case BASIS_VIEW:
+   39 |             if (slot < 1 || slot > 3 || (batch.changed & (1u << slot)) ||
+   40 |                 id > INT32_MAX || (slot == BASIS_LABEL) != (id != 0)) return 0;
+   41 |             break;
+   42 |         default: return 0;
+1 error generated.

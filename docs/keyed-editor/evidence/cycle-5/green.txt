@@ -1,0 +1,30 @@
+native exit=0
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe structure_wbtest.mbt:0-7/replay_wbtest.mbt:0-8/recovery_wbtest.mbt:0-3/editor_wbtest.mbt:0-2/editor_batch_wbtest.mbt:0-6/caption_wbtest.mbt:0-2/attachment_wbtest.mbt:0-2/accept_repair_wbtest.mbt:0-1
+kind=0 tag=2 expected=你 business=你 control=你 version=3 writes=0
+kind=1 tag=2 expected=你 business=你 control=你 version=3 writes=0
+kind=2 tag=2 expected=你 business=你 control=你 version=3 writes=0
+kind=3 tag=4 expected=你 business=你 control=你 version=3 writes=0
+kind=4 tag=2 expected=你 business=你 control=你 version=3 writes=0
+[fluxionlab/basis] test app/accept_repair_wbtest.mbt:2 ("untouched B after rejected duplicate then C-only repair") ok
+Total tests: 31, passed: 31, failed: 0.
+js exit=0
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js structure_wbtest.mbt:0-7/replay_wbtest.mbt:0-8/recovery_wbtest.mbt:0-3/editor_wbtest.mbt:0-2/editor_batch_wbtest.mbt:0-6/caption_wbtest.mbt:0-2/attachment_wbtest.mbt:0-2/accept_repair_wbtest.mbt:0-1
+kind=0 tag=2 expected=你 business=你 control=你 version=3 writes=0
+kind=1 tag=2 expected=你 business=你 control=你 version=3 writes=0
+kind=2 tag=2 expected=你 business=你 control=你 version=3 writes=0
+kind=3 tag=4 expected=你 business=你 control=你 version=3 writes=0
+kind=4 tag=2 expected=你 business=你 control=你 version=3 writes=0
+[fluxionlab/basis] test app/accept_repair_wbtest.mbt:2 ("untouched B after rejected duplicate then C-only repair") ok
+Total tests: 31, passed: 31, failed: 0.
+wasm-gc exit=0
+moonrun '--test-args=structure_wbtest.mbt:0-7/replay_wbtest.mbt:0-8/recovery_wbtest.mbt:0-3/editor_wbtest.mbt:0-2/editor_batch_wbtest.mbt:0-6/caption_wbtest.mbt:0-2/attachment_wbtest.mbt:0-2/accept_repair_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+kind=0 tag=2 expected=你 business=你 control=你 version=3 writes=0
+kind=1 tag=2 expected=你 business=你 control=你 version=3 writes=0
+kind=2 tag=2 expected=你 business=你 control=你 version=3 writes=0
+kind=3 tag=4 expected=你 business=你 control=你 version=3 writes=0
+kind=4 tag=2 expected=你 business=你 control=你 version=3 writes=0
+[fluxionlab/basis] test app/accept_repair_wbtest.mbt:2 ("untouched B after rejected duplicate then C-only repair") ok
+Total tests: 31, passed: 31, failed: 0.
+reject duplicate: latest=4f60 actual=4f60 version=3 units=1 writes=0
+E2 actions 6+17 -> E1 action 4 -> reject -> 11 (pop duplicate) -> tick: latest=4f60 actual=4f60 version=3 units=1 writes=0
+C11 exit=0

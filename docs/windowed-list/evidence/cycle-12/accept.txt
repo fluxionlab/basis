@@ -1,0 +1,209 @@
+Independent c12 clean clone _build/verify-wl-c12. Product f38faf6. No changes to src, platforms, scripts or workflows after product commit.
+ed1fccebf67252961ce7acf793e0062b29cb3905
+## codex/basis-integration...origin/codex/basis-integration
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+v26.13.0
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Target: arm64-apple-darwin27.2.0
+Thread model: posix
+InstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
+Xcode 27.2
+Build version 27B52
+delta
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+layout
+c36d709db611daa51ce74a2422cce39eb9185dd3
+locus
+bb7d9189293deb9def8e8677265867bb1a46705d
+ANDROID_HOME=unset ANDROID_SDK_ROOT=unset
+missing gradle
+missing sdkmanager
+missing emulator
+missing adb
+ls: /Users/draco/Library/Android/sdk: No such file or directory
+The operation couldn’t be completed. Unable to locate a Java Runtime.
+Please visit http://www.java.com for information on installing Java.
+
+No Android SDK/NDK, Gradle, device, Linux or real hardware verification here.
+bash scripts/ensure-deps.sh && bash scripts/update-mbti.sh && git diff --exit-code && bash scripts/ci.sh
+exit 0. G 2026-12-13 01:38:29 to 01:45:04 CST, ci.log
+Editor density projection checked against the published frame
+Total tests: 68, passed: 68, failed: 0.
+MoonBit discovery passed=68 failed=0 unknown=0
+Total tests: 68, passed: 68, failed: 0.
+MoonBit discovery passed=68 failed=0 unknown=0
+Total tests: 68, passed: 68, failed: 0.
+MoonBit discovery passed=68 failed=0 unknown=0
+JNI: 15 Java methods, 4 callbacks
+JNI: 15 Java methods, 4 callbacks
+JNI: 15 Java methods, 4 callbacks
+Passed XCTest passed 15 of 15
+UIKit gesture drag=1 samples=141 batches=23 reused=7 first=18 offset=820.666667
+Passed XCTest passed 9 of 9
+Passed XCTest passed 9 of 9
+Rejected density advanced before confirmation (exit 1): Unknown editor density use: [('mount', 'shown_scale: 0,'), ('EditorList::flush', 'let alias = self; alias.shown_scale = app.scale; let rescale = self.shown_scale != app.scale'), ('EditorList::flush', 'let alias = self; alias.shown_scale = app.scale; let rescale = self.shown_scale != app.scale'), ('EditorList::flush', 'self.shown_scale = app.scale')]
+Rejected density switch missing physical boxes (exit 2): [fluxionlab/basis] test app/editor_window_wbtest.mbt:855 ("editor density change republishes physical bounds until acknowledged") failed: src/app/editor_window_wbtest.mbt:877:9-877:38@fluxionlab/basis FAILED: `0 != 4`
+Rejected density switch stale physical offset (exit 2): [fluxionlab/basis] test app/editor_window_wbtest.mbt:855 ("editor density change republishes physical bounds until acknowledged") failed: src/app/editor_window_wbtest.mbt:877:9-877:38@fluxionlab/basis FAILED: `6 != 7`
+==> All basis CI gates passed.
+G warnings 0, expected rejections 102
+Architecture-specific input counts (Java test source and classes are checked below, instrumentation not run):
+{'w1': 8, 'w2': 12, 'w4_head': 6, 'w4_batch': 10, 'w2_width': 10, 'w2_pixel': 13, 'w3_commit': 17, 'w3_cancel': 17, 'w3_refusal': 21}
+frames 684 closes 54 publication 70 pixel cases 15
+Run c12 jni.sh with the two app files restored from dc487a1 as in README.md, then with the clean checkout. Run accept12.sh with the corresponding freshly built library. drop-held injects a missing box for the retained offscreen key 2. Follow with c12 qualify.py parser-only checks and c11 accept11.sh.
+RED. dc487a1 implementation with new probes only
+[fluxionlab/basis] test app/editor_window_wbtest.mbt:855 ("editor density change republishes physical bounds until acknowledged") failed: src/app/editor_window_wbtest.mbt:877:9-877:38@fluxionlab/basis FAILED: `0 != 4`
+diff:
+-0 +4
+Total tests: 1, passed: 0, failed: 1.
+old MoonBit exit=2
+javac 17.0.21.1
+Finished. moon: ran 50 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/verify-wl-c12/_build/before/_build/hosts/editor/tmp/build.4VxAdl/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+Compiled production Java and generated JNI declarations
+Compiled both instrumentation suites and unit tests against API 35 stubs
+JUnit version 4.13.2
+....
+Time: 0.002
+
+OK (4 tests)
+
+JNI: 15 Java methods, 4 callbacks
+Desktop JNI x32 OK, active composition, stale, UTF-16, rejected reorder, reconnect, write, teardown
+JNI W1 n=32 scale=2 clean=1
+JNI W1 n=32 scale=3 clean=1
+JNI W1 n=1000 scale=2 clean=1
+JNI W1 n=1000 scale=3 clean=1
+JNI W1 n=10000 scale=2 clean=1
+JNI W1 n=10000 scale=3 clean=1
+JNI W4 publication edit + scroll=false clean=1
+JNI W4 publication edit + scroll=true clean=1
+Density 3 column=0.0 first=0.0 correction=0.0 y=0.0
+Exception in thread "main" java.lang.AssertionError: missing physical projection
+	at lab.fluxion.basis.WindowJNI.main(WindowJNI.java:76)
+old JNI exit=1
+failed n=32 scales=2.0>2.625 refusals=0 newer=false
+Exception in thread "main" java.lang.AssertionError
+	at lab.fluxion.basis.Accept12.check(Accept12.java:39)
+	at lab.fluxion.basis.Accept12.main(Accept12.java:67)
+old accept12 exit=1
+GREEN. ed1fcce
+javac 17.0.21.1
+Finished. moon: ran 50 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/verify-wl-c12/_build/hosts/editor/tmp/build.hVaJ7v/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+Compiled production Java and generated JNI declarations
+Compiled both instrumentation suites and unit tests against API 35 stubs
+JUnit version 4.13.2
+....
+Time: 0.002
+
+OK (4 tests)
+
+JNI: 15 Java methods, 4 callbacks
+Desktop JNI x32 OK, active composition, stale, UTF-16, rejected reorder, reconnect, write, teardown
+JNI W1 n=32 scale=2 clean=1
+JNI W1 n=32 scale=3 clean=1
+JNI W1 n=1000 scale=2 clean=1
+JNI W1 n=1000 scale=3 clean=1
+JNI W1 n=10000 scale=2 clean=1
+JNI W1 n=10000 scale=3 clean=1
+JNI W4 publication edit + scroll=false clean=1
+JNI W4 publication edit + scroll=true clean=1
+Density 3 column=320.0 first=320.0 correction=1.0 y=61.0
+Density 2 column=320.0 first=320.0 correction=1.0 y=61.0
+test compiled 4 declared 4
+lab.fluxion.basis.BoundsTest.sharedEdge
+lab.fluxion.basis.BoundsTest.rejectEntireBatch
+lab.fluxion.basis.BoundsTest.editorBatch
+lab.fluxion.basis.BoundsTest.windowGeometry
+androidTest compiled 6 declared 6
+lab.fluxion.basis.CounterTest.nativeButton
+lab.fluxion.basis.CounterTest.rejectAndRetire
+lab.fluxion.basis.CounterTest.recreate
+lab.fluxion.basis.CounterTest.scheduledRecovery
+lab.fluxion.basis.CounterTest.captionRecovery
+lab.fluxion.basis.CounterTest.replayRecovery
+editorTest compiled 13 declared 13
+lab.fluxion.basis.EditorTest.replay
+lab.fluxion.basis.EditorTest.registration
+lab.fluxion.basis.EditorTest.handover
+lab.fluxion.basis.EditorTest.inputLimitAndSelection
+lab.fluxion.basis.EditorTest.pendingAndInFlight
+lab.fluxion.basis.EditorTest.composingConnectionSurvivesReorder
+lab.fluxion.basis.WindowTest.windows
+lab.fluxion.basis.WindowTest.publication
+lab.fluxion.basis.WindowTest.pixelEdges
+lab.fluxion.basis.WindowTest.newerScrollBeforeTraversal
+lab.fluxion.basis.WindowTest.minimumSizeAcrossDensityChanges
+lab.fluxion.basis.WindowTest.physicalDensity
+lab.fluxion.basis.WindowTest.coast
+Rejected missing window command
+Exception in thread "main" java.lang.AssertionError
+	at lab.fluxion.basis.WindowJNI.main(WindowJNI.java:29)
+Rejected logical scroll truncated to int
+Exception in thread "main" java.lang.AssertionError
+	at lab.fluxion.basis.WindowJNI.main(WindowJNI.java:40)
+Rejected all input suppresses correction
+JNI W1 n=10000 scale=3 clean=1
+Exception in thread "main" java.lang.AssertionError
+	at lab.fluxion.basis.WindowJNI.main(WindowJNI.java:59)
+Rejected new scroll overridden
+JNI W4 publication edit + scroll=false clean=1
+Exception in thread "main" java.lang.AssertionError
+	at lab.fluxion.basis.WindowJNI.main(WindowJNI.java:59)
+failed n=32 scales=2.0>2.625 refusals=0 newer=false
+Exception in thread "main" java.lang.AssertionError: unprojected key 2
+	at lab.fluxion.basis.Accept12.check(Accept12.java:44)
+	at lab.fluxion.basis.Accept12.main(Accept12.java:67)
+drop-held exit=1
+JNI density/interleaving passed=108 failed=0 sessions=0
+Parser-only test with synthetic Android counters. Not a device replay.
+Positive format accepted. Fault injections from test-host-failures.sh:
+Rejected Android missing layout traversal unexpected Android work
+Rejected Android missing requestLayout unexpected Android work
+Rejected Android unrelated measurement unexpected Android work
+Rejected Android collapsed pixel width unexpected W2Pixel record
+Rejected Android stale incarnation unexpected W3Commit record
+Rejected Android stale anchor after rejection unexpected W4Head record
+Rejected Android suppressed anchor during edit unexpected publication record
+Rejected Android missing exit missing or extra window records
+Rejected Android missing fling missing or invalid Android deceleration
+Rechecking C11 and memory publication and anchor probes
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe accept11_wbtest.mbt:0-2
+multi-key cases=144 failed=0
+offset cases=36 failed=0
+[fluxionlab/basis] test app/accept11_wbtest.mbt:2 ("distinct live tags across publication") ok
+[fluxionlab/basis] test app/accept11_wbtest.mbt:65 ("fresh and invalid scroll sequence around anchor correction") ok
+Total tests: 2, passed: 2, failed: 0.
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js accept11_wbtest.mbt:0-2
+multi-key cases=144 failed=0
+offset cases=36 failed=0
+[fluxionlab/basis] test app/accept11_wbtest.mbt:2 ("distinct live tags across publication") ok
+[fluxionlab/basis] test app/accept11_wbtest.mbt:65 ("fresh and invalid scroll sequence around anchor correction") ok
+Total tests: 2, passed: 2, failed: 0.
+moonrun '--test-args=accept11_wbtest.mbt:0-2' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+multi-key cases=144 failed=0
+offset cases=36 failed=0
+[fluxionlab/basis] test app/accept11_wbtest.mbt:2 ("distinct live tags across publication") ok
+[fluxionlab/basis] test app/accept11_wbtest.mbt:65 ("fresh and invalid scroll sequence around anchor correction") ok
+Total tests: 2, passed: 2, failed: 0.
+bash docs/windowed-list/evidence/cycle-12/accept12_baseline.sh
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe accept12_baseline_wbtest.mbt:0-1
+[fluxionlab/basis] test app/accept12_baseline_wbtest.mbt:2 ("editor physical boxes on density-only change") failed: src/app/accept12_baseline_wbtest.mbt:10:3-10:21@fluxionlab/basis FAILED: `0 != 4`
+diff:
+-0 +4
+Total tests: 1, passed: 0, failed: 1.
+small list d7507e9 exit=2
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe accept12_baseline_wbtest.mbt:0-1
+[fluxionlab/basis] test app/accept12_baseline_wbtest.mbt:2 ("editor physical boxes on density-only change") ok
+Total tests: 1, passed: 1, failed: 0.
+small list HEAD exit=0
+bash docs/windowed-list/evidence/cycle-10/accept-repro.sh
+native exit=0
+js exit=0
+wasm-gc exit=0
+C11 cases=72 failed=0
+C11 exit=0

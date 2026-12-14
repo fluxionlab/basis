@@ -1,0 +1,17 @@
+E1 Native = JS = Wasm-GC = C11, records per backend = 21
+E2 Native = JS = Wasm-GC = C11, records per backend = 21
+E4 Native = JS = Wasm-GC = C11, records per backend = 18
+KE2 Native = JS = Wasm-GC = C11, records per backend = 56
+KE3 Native = JS = Wasm-GC = C11, records per backend = 160
+E3 Native = JS = Wasm-GC = C11, records per backend = 52
+Total per backend = 328
+path=0 step=3 rejected 3,1,3 -> 3,1,2
+path=0 step=5 rejected work=0 -> work=1
+path=0 step=8 rejected accepted=0 -> accepted=1
+path=1 step=4 rejected 20320 -> 25311
+path=2 step=4 rejected 3,0,0 -> 3,1,1
+path=3 step=4 rejected 3,2,2 -> 2,2,2
+path=4 step=7 rejected accepted=0 -> accepted=1
+path=5 step=3 rejected ,4,4,1 -> ,4,4,0
+Rejected reordered steps, missing invalid-input report, and unknown E9.
+Unmodified archive accepted before and after all mutations.

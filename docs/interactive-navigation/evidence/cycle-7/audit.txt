@@ -1,0 +1,39 @@
+native common observations=124 match native
+native
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=4.752
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=4.752
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=4.752
+ms/record [4.769, 4.707, 4.713, 4.596, 4.752] median 4.713
+js common observations=124 match native
+js
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=4.679
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=4.679
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=4.679
+ms/record [4.68, 4.713, 4.697, 4.733, 4.679] median 4.697
+wasm-gc common observations=124 match native
+wasm-gc
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=4.869
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=4.869
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=4.869
+ms/record [4.727, 4.696, 4.774, 4.773, 4.869] median 4.773
+c11 common observations=124 match native
+c11
+N1 c11 types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover c11 passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 c11 passed=43 failed=0 unknown=0 ms/record=4.569
+K1/K2 N2 c11 passed=36 failed=0 unknown=0 ms/record=4.569
+K1/K2 N3 c11 passed=60 failed=0 unknown=0 ms/record=4.569
+ms/record [4.832, 4.552, 4.609, 4.518, 4.569] median 4.569
+ios common observations=124 match native
+ios
+N1 ios types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K1/K2 N1 ios passed=28 failed=0 unknown=0 ms/record=5.627
+K1/K2 N2 ios passed=36 failed=0 unknown=0 ms/record=5.627
+K1/K2 N3 ios passed=60 failed=0 unknown=0 ms/record=5.627
+ms/record [5.254, 5.232, 5.034, 5.028, 5.627] median 5.232

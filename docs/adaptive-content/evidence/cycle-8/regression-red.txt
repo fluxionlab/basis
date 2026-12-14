@@ -1,0 +1,3 @@
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe adaptive_wbtest.mbt:13-14
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:1019 ("A5 refused source cannot swallow an accepted illustration") failed: src/app/adaptive_wbtest.mbt:1083:11-1086:12@fluxionlab/basis FAILED: `false` is not true
+Total tests: 1, passed: 0, failed: 1.

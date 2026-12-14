@@ -1,0 +1,4 @@
+Assertion failed: (!editor_back_at(h, h->instance, h->generation + (op == -6), target, phase, id, journey[i][2]/100.0, op == -4 ? h->sequence : 0)), function navigate, file article_roundtrip.c, line 208.
+N3 exit cap=1 clean=1 retired=2 feedback=2
+Exception in thread "main" java.lang.AssertionError
+exit sessions=0 retired=2 feedback=2

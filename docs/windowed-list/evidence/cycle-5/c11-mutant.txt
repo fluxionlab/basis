@@ -1,0 +1,11 @@
+K1 E1 passed=18 failed=0 unknown=0
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28 indexed=32 widthReads=22 widthUpdates=31
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28 indexed=1000 widthReads=76 widthUpdates=1001
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28 indexed=10000 widthReads=94 widthUpdates=10005
+K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161 widthReads=53 widthUpdates=157
+K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001 widthReads=145 widthUpdates=4048
+K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001 widthReads=177 widthUpdates=40082
+K1/K2 W2Width n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=53 projected=49 indexed=132 widthReads=47 widthUpdates=128
+K1/K2 W2Width n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=100 projected=49 indexed=4004 widthReads=136 widthUpdates=3063
+Editor passed=0 failed=1 unknown=0 unexpected W2Width record 'W2Width n=10000 step=4 action=-103 offset=246 content=640,965124 rows=1:1:124:96:598:-122:0/2:2:220:97:598:-26:0/3:3:317:96:598:71:0/4:4:413:97:598:167:0/5:5:510:96:598:264:0 work=1,0,19,5,5,0,0,5 stats=1,1,5,0,5,21,16,19,29,1736,5,24,6,6,8,0,0,5,3,0,1,5,0,0,1,2,0,0,0,0,0,6,6,0,30003,67,24,5,8,2,2,82,20042', expected 'W2Width n=10000 step=4 action=-103 offset=246 content=598,965124 rows=1:1:124:96:598:-122:0/2:2:220:97:598:-26:0/3:3:317:96:598:71:0/4:4:413:97:598:167:0/5:5:510:96:598:264:0 work=1,0,19,5,5,0,0,5 stats=1,1,5,0,5,21,16,19,29,1736,5,24,6,6,8,0,0,5,3,0,1,5,0,0,1,2,0,0,0,0,0,6,6,0,30003,67,24,5,8,2,2,82,20042'
+c11 mutant expected 1 got 1

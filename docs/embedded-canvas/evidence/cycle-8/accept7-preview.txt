@@ -1,0 +1,45 @@
+native exit=0
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe preview_wbtest.mbt:0-1
+id=0 accepted=false retry=false releases=7 expected=7 holds=7,-7
+id=1 accepted=true retry=false releases=1,7 expected=1,7 holds=7,1,-1,-7
+id=2147483647 accepted=true retry=false releases=2147483647,7 expected=2147483647,7 holds=7,2147483647,-2147483647,-7
+id=2147483648 accepted=false retry=false releases=2147483648,7 expected=2147483648,7 holds=7,-7
+id=4294967297 accepted=false retry=false releases=4294967297,7 expected=4294967297,7 holds=7,-7
+id=0 accepted=false retry=true releases=9,7 expected=9,7 holds=7,9,-9,-7
+id=1 accepted=true retry=true releases=1,7 expected=1,7 holds=7,1,-1,-7
+id=2147483647 accepted=true retry=true releases=2147483647,7 expected=2147483647,7 holds=7,2147483647,-2147483647,-7
+id=2147483648 accepted=false retry=true releases=2147483648,9,7 expected=2147483648,9,7 holds=7,9,-9,-7
+id=4294967297 accepted=false retry=true releases=4294967297,9,7 expected=4294967297,9,7 holds=7,9,-9,-7
+preview checked=10 failures=0
+[fluxionlab/basis] test app/preview_wbtest.mbt:25 ("return nonempty unshareable temporary layout IDs before disposal or retry") ok
+Total tests: 1, passed: 1, failed: 0.
+js exit=0
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js preview_wbtest.mbt:0-1
+id=0 accepted=false retry=false releases=7 expected=7 holds=7,-7
+id=1 accepted=true retry=false releases=1,7 expected=1,7 holds=7,1,-1,-7
+id=2147483647 accepted=true retry=false releases=2147483647,7 expected=2147483647,7 holds=7,2147483647,-2147483647,-7
+id=2147483648 accepted=false retry=false releases=2147483648,7 expected=2147483648,7 holds=7,-7
+id=4294967297 accepted=false retry=false releases=4294967297,7 expected=4294967297,7 holds=7,-7
+id=0 accepted=false retry=true releases=9,7 expected=9,7 holds=7,9,-9,-7
+id=1 accepted=true retry=true releases=1,7 expected=1,7 holds=7,1,-1,-7
+id=2147483647 accepted=true retry=true releases=2147483647,7 expected=2147483647,7 holds=7,2147483647,-2147483647,-7
+id=2147483648 accepted=false retry=true releases=2147483648,9,7 expected=2147483648,9,7 holds=7,9,-9,-7
+id=4294967297 accepted=false retry=true releases=4294967297,9,7 expected=4294967297,9,7 holds=7,9,-9,-7
+preview checked=10 failures=0
+[fluxionlab/basis] test app/preview_wbtest.mbt:25 ("return nonempty unshareable temporary layout IDs before disposal or retry") ok
+Total tests: 1, passed: 1, failed: 0.
+wasm-gc exit=0
+moonrun '--test-args=preview_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+id=0 accepted=false retry=false releases=7 expected=7 holds=7,-7
+id=1 accepted=true retry=false releases=1,7 expected=1,7 holds=7,1,-1,-7
+id=2147483647 accepted=true retry=false releases=2147483647,7 expected=2147483647,7 holds=7,2147483647,-2147483647,-7
+id=2147483648 accepted=false retry=false releases=2147483648,7 expected=2147483648,7 holds=7,-7
+id=4294967297 accepted=false retry=false releases=4294967297,7 expected=4294967297,7 holds=7,-7
+id=0 accepted=false retry=true releases=9,7 expected=9,7 holds=7,9,-9,-7
+id=1 accepted=true retry=true releases=1,7 expected=1,7 holds=7,1,-1,-7
+id=2147483647 accepted=true retry=true releases=2147483647,7 expected=2147483647,7 holds=7,2147483647,-2147483647,-7
+id=2147483648 accepted=false retry=true releases=2147483648,9,7 expected=2147483648,9,7 holds=7,9,-9,-7
+id=4294967297 accepted=false retry=true releases=4294967297,9,7 expected=4294967297,9,7 holds=7,9,-9,-7
+preview checked=10 failures=0
+[fluxionlab/basis] test app/preview_wbtest.mbt:25 ("return nonempty unshareable temporary layout IDs before disposal or retry") ok
+Total tests: 1, passed: 1, failed: 0.

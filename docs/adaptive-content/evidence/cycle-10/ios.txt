@@ -1,0 +1,5 @@
+XCTest exit 0
+Test Case '-[EditorTests testRejectedDeleteRequest]' started.
+2026-12-13 07:26:32.791803+0800 Basis[10327:74850048] C9 early=0 admitted=0 tag=1->20 pending=0 wanted=0 token=0 actualPixels=0 display=0 y=0
+2026-12-13 07:26:32.808520+0800 Basis[10327:74850048] C9 early=1 admitted=0 tag=1->20 pending=0 wanted=0 token=0 actualPixels=0 display=0 y=0
+Test Case '-[EditorTests testRejectedDeleteRequest]' passed (0.045 seconds).

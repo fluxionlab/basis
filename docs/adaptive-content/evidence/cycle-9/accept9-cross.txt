@@ -1,0 +1,82 @@
+Sun Dec 13 07:07:23 CST 2026
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+Xcode 27.2
+Build version 27B52
+gradle absent
+adb absent
+SDK= NDK=
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe extra_race_wbtest.mbt:0-1
+same-tag stale callbacks: 120 cases, pending, wanted, accepted, retry and exit checked
+[fluxionlab/basis] test app/extra_race_wbtest.mbt:2 ("A6 equal tag interleavings") ok
+Total tests: 1, passed: 1, failed: 0.
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js extra_race_wbtest.mbt:0-1
+same-tag stale callbacks: 120 cases, pending, wanted, accepted, retry and exit checked
+[fluxionlab/basis] test app/extra_race_wbtest.mbt:2 ("A6 equal tag interleavings") ok
+Total tests: 1, passed: 1, failed: 0.
+moonrun '--test-args=extra_race_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+same-tag stale callbacks: 120 cases, pending, wanted, accepted, retry and exit checked
+[fluxionlab/basis] test app/extra_race_wbtest.mbt:2 ("A6 equal tag interleavings") ok
+Total tests: 1, passed: 1, failed: 0.
+/Users/draco/Work/fluxionlab/basis/main/docs/adaptive-content/evidence/cycle-9/faults.sh: line 15: 89409 Abort trap: 6           "$dir/check" > "$dir/out" 2> "$dir/err"
+wrongInstance exit 134
+Assertion failed: (!complete_image(h, (Decode){a.instance+1,a.tag,5,a.generation}, 64)), function image_races, file editor_roundtrip.c, line 1389.
+/Users/draco/Work/fluxionlab/basis/main/docs/adaptive-content/evidence/cycle-9/faults.sh: line 15: 89435 Abort trap: 6           "$dir/check" > "$dir/out" 2> "$dir/err"
+current exit 134
+Assertion failed: (!complete_image(h, (Decode){a.instance,a.tag,5,a.generation-1}, 64)), function image_races, file editor_roundtrip.c, line 1390.
+restored exit 0
+K3 A5 c11 passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 c11 passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+foreign exit 2
+Adaptive A6 step=33 case=5 image=0,0,0,0,0 delivery=0,0 rows=1,16,0 base=1 calls=1 work=0,18,1,1,1,1,0,24,20,36,2168,0,0,0,0,0,0,65,20,21,23,0,0 native=0,17,0
+Adaptive A6 step=34 case=5 image=5,0,0,40,1 delivery=0,1 rows=1,16,0 base=2 calls=1 work=1,18,1,1,1,2,18,27,38,54,3328,0,0,0,0,0,0,66,20,21,24,0,0 native=0,34,0
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:1248 ("A6 out of order, reuse, cancellation and late delivery") failed: src/app/adaptive_wbtest.mbt:1301:9-1301:39@fluxionlab/basis FAILED: `true` is not false
+Total tests: 1, passed: 0, failed: 1.
+stale exit 2
+Adaptive A6 step=1 case=1 image=5,0,0,40,1 delivery=0,1 rows=1,16,0 base=2 calls=1 work=1,18,1,1,1,2,18,27,38,54,3328,0,0,0,0,0,0,66,20,21,24,0,0 native=0,34,0
+Adaptive A6 step=2 case=1 image=6,0,0,40,1 delivery=0,2 rows=1,16,0 base=2 calls=0 work=2,18,1,1,1,2,18,27,38,54,3328,0,0,0,0,0,0,66,20,21,24,0,0 native=0,34,0
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:1248 ("A6 out of order, reuse, cancellation and late delivery") failed: src/app/adaptive_wbtest.mbt:1289:9-1289:51@fluxionlab/basis FAILED: `false` is not true
+Total tests: 1, passed: 0, failed: 1.
+release exit 0
+K3 A6 passed=0 failed=1 unknown=0 wrong A6 frame Adaptive A6 step=18 case=3 image=5,0,0,0,0 delivery=0,1 rows=17,16,861 base=3 calls=1 work=2,34,1,1,1,3,19,46,54,88,5456,0,0,0,0,0,0,65,20,21,23,0,0 native=0,50,0 expected Adaptive A6 step=18 case=3 image=0,0,0,0,0 delivery=0,1 rows=17,16,861 base=3 calls=1 work=2,34,1,1,1,3,19,46,54,88,5456,0,0,0,0,0,0,65,20,21,23,0,0
+restored exit 0
+[fluxionlab/basis] test app/adaptive_wbtest.mbt:1248 ("A6 out of order, reuse, cancellation and late delivery") ok
+Total tests: 1, passed: 1, failed: 0.
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe race_probe_wbtest.mbt:0-1
+tag=1 current=1 pending=0 delivered=true
+[fluxionlab/basis] test app/race_probe_wbtest.mbt:2 ("A6 recaptured key after refused eviction") ok
+Total tests: 1, passed: 1, failed: 0.
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js race_probe_wbtest.mbt:0-1
+tag=1 current=1 pending=0 delivered=true
+[fluxionlab/basis] test app/race_probe_wbtest.mbt:2 ("A6 recaptured key after refused eviction") ok
+Total tests: 1, passed: 1, failed: 0.
+moonrun '--test-args=race_probe_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+tag=1 current=1 pending=0 delivered=true
+[fluxionlab/basis] test app/race_probe_wbtest.mbt:2 ("A6 recaptured key after refused eviction") ok
+Total tests: 1, passed: 1, failed: 0.
+javac 17.0.21.1
+JUnit version 4.13.2
+....
+Time: 0.003
+
+OK (4 tests)
+
+JNI: 19 Java methods, 4 callbacks
+Desktop JNI A1 x32, 352 ticks, no sessions after close
+Desktop JNI A2 x32, 576 ticks, 480 commits, no sessions after close
+Desktop JNI A3 x32, 224 ticks, 192 measurements and retirements, no sessions after close
+Desktop JNI A4 x32, 320 active ticks, old session rejected, 192 measurements and retirements, no sessions after close
+Desktop JNI A5 x32, 512 ticks, verified image records, rejected publication, anchors, tags and no sessions after close
+Compiled public cases [('lab.fluxion.basis.WindowTest', 'adaptiveWindow'), ('lab.fluxion.basis.WindowTest', 'articleTitle'), ('lab.fluxion.basis.WindowTest', 'articleStagedRelease'), ('lab.fluxion.basis.WindowTest', 'articleCoalescedClear'), ('lab.fluxion.basis.WindowTest', 'articleSourceRecovery'), ('lab.fluxion.basis.WindowTest', 'articleRaces'), ('lab.fluxion.basis.WindowTest', 'articlePictures'), ('lab.fluxion.basis.WindowTest', 'articleDraws'), ('lab.fluxion.basis.WindowTest', 'systemFontScale'), ('lab.fluxion.basis.WindowTest', 'documentToolbar'), ('lab.fluxion.basis.WindowTest', 'windows'), ('lab.fluxion.basis.WindowTest', 'publication'), ('lab.fluxion.basis.WindowTest', 'pixelEdges'), ('lab.fluxion.basis.WindowTest', 'newerScrollBeforeTraversal'), ('lab.fluxion.basis.WindowTest', 'minimumSizeAcrossDensityChanges'), ('lab.fluxion.basis.WindowTest', 'physicalDensity'), ('lab.fluxion.basis.WindowTest', 'coast'), ('lab.fluxion.basis.EditorTest', 'replay'), ('lab.fluxion.basis.EditorTest', 'registration'), ('lab.fluxion.basis.EditorTest', 'handover'), ('lab.fluxion.basis.EditorTest', 'inputLimitAndSelection'), ('lab.fluxion.basis.EditorTest', 'pendingAndInFlight'), ('lab.fluxion.basis.EditorTest', 'composingConnectionSurvivesReorder')]
+Synthetic XML articleRaces missing exit 1
+Synthetic XML articleRaces duplicate exit 1
+Synthetic XML articleRaces unknown exit 1
+Synthetic XML articleRaces skipped exit 1
+Synthetic XML articleRaces failure exit 1
+Synthetic XML articleRaces correct exit 0
+Desktop JNI A6 x32, 320 branches, checked 65 frames against independent reference, no sessions after close
+Sun Dec 13 07:07:41 CST 2026

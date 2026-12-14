@@ -1,0 +1,283 @@
+Independent c3 ownership verification in _build/q05-ac3
+JDK 17 and API 35 via BASIS_JAVA_DEPS=<original>/_build/android-source-check
+bash docs/adaptive-content/evidence/cycle-2/accept2-owners.sh and bash docs/adaptive-content/evidence/cycle-3/qualify.sh, both exit 0
+Followed by the same diagnosis and bash scripts/check-android-owners.sh on git archive 27556e6 platforms/android/app/src/main
+Sun Dec 13 04:01:02 CST 2026
+lab.fluxion.basis.CounterActivity$Host lab.fluxion.basis.CounterActivity.host
+lab.fluxion.basis.EditorColumn lab.fluxion.basis.CounterActivity$Host.editors
+lab.fluxion.basis.DocumentToolbar lab.fluxion.basis.CounterActivity$Host.toolbar
+lab.fluxion.basis.CounterActivity$Label lab.fluxion.basis.CounterActivity$Host.label
+final lab.fluxion.basis.DocumentToolbar$Title lab.fluxion.basis.DocumentToolbar.title
+final lab.fluxion.basis.DocumentToolbar$Preview lab.fluxion.basis.DocumentToolbar.preview
+final lab.fluxion.basis.DocumentToolbar$Input lab.fluxion.basis.DocumentToolbar.input
+private final lab.fluxion.basis.EditorColumn$Marks lab.fluxion.basis.EditorColumn$Field.marks
+private lab.fluxion.basis.EditorColumn$Value lab.fluxion.basis.EditorColumn$Field.last
+main classes=16 reciprocal strongly typed field pairs=0
+javac 17.0.21.1
+ROOT=1 main + androidTest compiled
+ROOT=2 main + androidTest compiled
+Android ownership violation: DocumentToolbar$Title.sibling java.lang.Object
+Android ownership violation: DocumentToolbar$Input.alias java.lang.Object
+Android ownership violation: DocumentToolbar.<init> captures Llab/fluxion/basis/DocumentToolbar;
+Android ownership violation: DocumentToolbar.setOnClickListener null
+Android ownership violation: CounterActivity$Host.observeInsets captures Llab/fluxion/basis/CounterActivity$Host;
+Android ownership violation: DocumentToolbar.setOnClickListener input
+Android ownership violation: DocumentToolbar.setOnClickListener input
+Android ownership classes=[Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=28 captures=11 violations=0
+lab.fluxion.basis.CounterActivity$Host lab.fluxion.basis.CounterActivity.host
+final lab.fluxion.basis.DocumentToolbar lab.fluxion.basis.DocumentToolbar$Preview.this$0
+lab.fluxion.basis.EditorColumn lab.fluxion.basis.CounterActivity$Host.editors
+lab.fluxion.basis.DocumentToolbar lab.fluxion.basis.CounterActivity$Host.toolbar
+lab.fluxion.basis.CounterActivity$Label lab.fluxion.basis.CounterActivity$Host.label
+final lab.fluxion.basis.DocumentToolbar$Title lab.fluxion.basis.DocumentToolbar.title
+reciprocal fields: final lab.fluxion.basis.DocumentToolbar$Title lab.fluxion.basis.DocumentToolbar.title <=> final lab.fluxion.basis.DocumentToolbar lab.fluxion.basis.DocumentToolbar$Title.this$0
+final lab.fluxion.basis.DocumentToolbar$Preview lab.fluxion.basis.DocumentToolbar.preview
+reciprocal fields: final lab.fluxion.basis.DocumentToolbar$Preview lab.fluxion.basis.DocumentToolbar.preview <=> final lab.fluxion.basis.DocumentToolbar lab.fluxion.basis.DocumentToolbar$Preview.this$0
+private final lab.fluxion.basis.EditorColumn$Marks lab.fluxion.basis.EditorColumn$Field.marks
+private lab.fluxion.basis.EditorColumn$Value lab.fluxion.basis.EditorColumn$Field.last
+final lab.fluxion.basis.DocumentToolbar lab.fluxion.basis.DocumentToolbar$Title.this$0
+main classes=15 reciprocal strongly typed field pairs=2
+prior ownership diagnostic exit=1
+javac 17.0.21.1
+field CounterActivity$Host.screen android.widget.FrameLayout
+field CounterActivity$Host.insets android.view.WindowInsets
+field CounterActivity$Host.resources android.util.SparseArray
+field CounterActivity$Host.drawings java.util.IdentityHashMap
+field CounterActivity$Host.pool android.util.SparseArray
+field CounterActivity$Host.column android.widget.FrameLayout
+field CounterActivity$Host.editors EditorColumn
+field CounterActivity$Host.toolbar DocumentToolbar
+field CounterActivity$Host.button android.widget.Button
+field CounterActivity$Host.label CounterActivity$Label
+field CounterActivity$Host.title android.text.StaticLayout
+lambda CounterActivity$Host.observeInsets (Llab/fluxion/basis/CounterActivity$Host;)Landroid/view/View$OnApplyWindowInsetsListener;
+Android ownership violation: CounterActivity$Host.observeInsets captures Llab/fluxion/basis/CounterActivity$Host;
+listener CounterActivity$Host.setOnApplyWindowInsetsListener lambda in observeInsets
+lambda CounterActivity$Host.attach (Llab/fluxion/basis/CounterActivity$Host;II)Landroid/view/View$OnClickListener;
+Android ownership violation: CounterActivity$Host.attach captures Llab/fluxion/basis/CounterActivity$Host;
+listener CounterActivity$Host.setOnClickListener lambda in attach
+lambda CounterActivity$Host.attach (Llab/fluxion/basis/CounterActivity$Host;II)Landroid/view/View$OnTouchListener;
+Android ownership violation: CounterActivity$Host.attach captures Llab/fluxion/basis/CounterActivity$Host;
+listener CounterActivity$Host.setOnTouchListener lambda in attach
+listener CounterActivity$Host.setOnClickListener null in removeButton
+listener CounterActivity$Host.setOnTouchListener null in removeButton
+callback CounterActivity$Host.schedule postFrameCallback
+callback CounterActivity$Host.flush removeFrameCallback
+callback CounterActivity$Host.detach removeFrameCallback
+listener CounterActivity$Host.setOnApplyWindowInsetsListener null in detach
+field CounterActivity$Label.paragraph android.text.StaticLayout
+field CounterActivity.host CounterActivity$Host
+lambda CounterActivity.onCreate (Llab/fluxion/basis/CounterActivity;Landroid/widget/FrameLayout;)Landroid/view/View$OnLayoutChangeListener;
+Android ownership violation: CounterActivity.onCreate captures Llab/fluxion/basis/CounterActivity;
+Android ownership violation: CounterActivity.onCreate captures Landroid/widget/FrameLayout;
+listener CounterActivity.addOnLayoutChangeListener lambda in onCreate
+lambda CounterActivity.lambda$onCreate$1 (Llab/fluxion/basis/CounterActivity;Landroid/widget/FrameLayout;)Ljava/lang/Runnable;
+Android ownership violation: CounterActivity.lambda$onCreate$1 captures Llab/fluxion/basis/CounterActivity;
+Android ownership violation: CounterActivity.lambda$onCreate$1 captures Landroid/widget/FrameLayout;
+listener CounterActivity.post lambda in lambda$onCreate$1
+field DocumentToolbar$Preview.this$0 DocumentToolbar
+Android ownership violation: DocumentToolbar$Preview.this$0 DocumentToolbar
+field DocumentToolbar$Title.this$0 DocumentToolbar
+Android ownership violation: DocumentToolbar$Title.this$0 DocumentToolbar
+field DocumentToolbar.title DocumentToolbar$Title
+field DocumentToolbar.preview DocumentToolbar$Preview
+field DocumentToolbar.indicator android.view.View
+lambda DocumentToolbar.<init> (Llab/fluxion/basis/CounterActivity$Host;)Landroid/view/View$OnClickListener;
+Android ownership violation: DocumentToolbar.<init> captures Llab/fluxion/basis/CounterActivity$Host;
+listener DocumentToolbar.setOnClickListener lambda in <init>
+Android ownership violation: DocumentToolbar.setOnClickListener lambda
+Android ownership violation: DocumentToolbar.setOnClickListener lambda
+lambda DocumentToolbar.<init> (Llab/fluxion/basis/DocumentToolbar;Llab/fluxion/basis/CounterActivity$Host;)Landroid/view/View$OnTouchListener;
+Android ownership violation: DocumentToolbar.<init> captures Llab/fluxion/basis/DocumentToolbar;
+Android ownership violation: DocumentToolbar.<init> captures Llab/fluxion/basis/CounterActivity$Host;
+listener DocumentToolbar.setOnTouchListener lambda in <init>
+Android ownership violation: DocumentToolbar.setOnTouchListener lambda
+Android ownership violation: DocumentToolbar.setOnTouchListener lambda
+listener DocumentToolbar.setOnClickListener null in detach
+listener DocumentToolbar.setOnTouchListener null in detach
+field EditorColumn$Field$Connection.field java.lang.ref.WeakReference
+field EditorColumn$Field.connections java.util.Set
+field EditorColumn$Field.INACTIVE android.view.inputmethod.InputConnection
+field EditorColumn$Field.marks EditorColumn$Marks
+field EditorColumn$Field.last EditorColumn$Value
+callback EditorColumn$Field.bind setSpan
+callback EditorColumn$Field.detach removeSpan
+lambda EditorColumn$Field.<clinit> ()Ljava/lang/reflect/InvocationHandler;
+callback EditorColumn$Field.<clinit> newProxyInstance
+field EditorColumn$Marks.target java.lang.ref.WeakReference
+field EditorColumn$Value.text java.lang.String
+field EditorColumn.owner java.lang.ref.WeakReference
+field EditorColumn.fields android.util.SparseArray
+field EditorColumn.dirty java.util.LinkedHashSet
+Android ownership violation: missing listeners [DocumentToolbar.setOnTouchListener input, DocumentToolbar.setOnClickListener input]
+Android ownership violation: missing control
+Android ownership classes=[Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=28 captures=14 violations=18
+prior application under new check exit=1
+Sun Dec 13 04:01:11 CST 2026
+python3 docs/adaptive-content/evidence/cycle-3/accept3.py exit 0
+explicit-owner-field exit=1 Android ownership violation: DocumentToolbar$Preview.parentBar DocumentToolbar
+strong-handler-array exit=1 Android ownership violation: DocumentToolbar$Input.pinned CounterActivity$Host[]
+anonymous-handler exit=1 Android ownership violation: DocumentToolbar$1.this$0 DocumentToolbar
+lost-click-cleanup exit=1 Android ownership violation: missing listeners [DocumentToolbar.setOnClickListener null]
+swapped-touch-unbind exit=1 Android ownership violation: DocumentToolbar.setOnTouchListener null
+posted-activity exit=1 Android ownership violation: CounterActivity.lambda$onCreate$1 captures Llab/fluxion/basis/CounterActivity;
+button-reference exit=1 Android ownership violation: CounterActivity$Host.attach captures Llab/fluxion/basis/CounterActivity$Host;
+extra-watcher-field exit=1 Android ownership violation: EditorColumn$Marks.pinned EditorColumn$Field
+original Android ownership classes=[Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=28 captures=11 violations=0
+javap -p -c on the first diagnostic’s current classes, selected fields, registrations and cleanup instructions
+Compiled from "DocumentToolbar.java"
+final class lab.fluxion.basis.DocumentToolbar$Title extends android.widget.TextView {
+  private int layouts;
+
+  private int measures;
+
+  lab.fluxion.basis.DocumentToolbar$Title(android.content.Context);
+...
+Compiled from "DocumentToolbar.java"
+final class lab.fluxion.basis.DocumentToolbar$Preview extends android.widget.Button {
+  private int layouts;
+
+  private int measures;
+
+  lab.fluxion.basis.DocumentToolbar$Preview(android.content.Context);
+...
+Compiled from "DocumentToolbar.java"
+final class lab.fluxion.basis.DocumentToolbar$Input implements android.view.View$OnClickListener,android.view.View$OnTouchListener {
+  final java.lang.ref.WeakReference<lab.fluxion.basis.CounterActivity$Host> owner;
+
+  private int pointer;
+
+  lab.fluxion.basis.DocumentToolbar$Input(lab.fluxion.basis.CounterActivity$Host);
+    Code:
+       0: aload_0
+       1: invokespecial #3                  // Method java/lang/Object."<init>":()V
+       4: aload_0
+       5: iconst_m1
+       6: putfield      #9                  // Field pointer:I
+       9: aload_0
+      10: new           #15                 // class java/lang/ref/WeakReference
+      13: dup
+      14: aload_1
+      15: invokespecial #17                 // Method java/lang/ref/WeakReference."<init>":(Ljava/lang/Object;)V
+      18: putfield      #20                 // Field owner:Ljava/lang/ref/WeakReference;
+      21: return
+
+  public void onClick(android.view.View);
+    Code:
+       0: aload_0
+       1: getfield      #20                 // Field owner:Ljava/lang/ref/WeakReference;
+       4: invokevirtual #24                 // Method java/lang/ref/WeakReference.get:()Ljava/lang/Object;
+       7: checkcast     #28                 // class lab/fluxion/basis/CounterActivity$Host
+      10: astore_2
+      11: aload_2
+      12: ifnull        22
+      15: aload_2
+      16: bipush        12
+      18: invokevirtual #30                 // Method lab/fluxion/basis/CounterActivity$Host.documentInput:(I)Z
+      21: pop
+      22: return
+
+  public boolean onTouch(android.view.View, android.view.MotionEvent);
+    Code:
+       0: aload_0
+       1: getfield      #20                 // Field owner:Ljava/lang/ref/WeakReference;
+       4: invokevirtual #24                 // Method java/lang/ref/WeakReference.get:()Ljava/lang/Object;
+       7: checkcast     #28                 // class lab/fluxion/basis/CounterActivity$Host
+      10: astore_3
+      11: aload_3
+      12: ifnonnull     17
+...
+     108: new           #82                 // class lab/fluxion/basis/DocumentToolbar$Input
+     111: dup
+     112: aload_1
+     113: invokespecial #84                 // Method lab/fluxion/basis/DocumentToolbar$Input."<init>":(Llab/fluxion/basis/CounterActivity$Host;)V
+     116: putfield      #87                 // Field input:Llab/fluxion/basis/DocumentToolbar$Input;
+     119: aload_0
+     120: getfield      #13                 // Field preview:Llab/fluxion/basis/DocumentToolbar$Preview;
+     123: aload_0
+     124: getfield      #87                 // Field input:Llab/fluxion/basis/DocumentToolbar$Input;
+     127: invokevirtual #91                 // Method lab/fluxion/basis/DocumentToolbar$Preview.setOnClickListener:(Landroid/view/View$OnClickListener;)V
+     130: aload_0
+     131: getfield      #13                 // Field preview:Llab/fluxion/basis/DocumentToolbar$Preview;
+     134: aload_0
+     135: getfield      #87                 // Field input:Llab/fluxion/basis/DocumentToolbar$Input;
+     138: invokevirtual #95                 // Method lab/fluxion/basis/DocumentToolbar$Preview.setOnTouchListener:(Landroid/view/View$OnTouchListener;)V
+...
+  void detach(lab.fluxion.basis.CounterActivity$Host);
+    Code:
+       0: aload_0
+       1: getfield      #87                 // Field input:Llab/fluxion/basis/DocumentToolbar$Input;
+       4: getfield      #192                // Field lab/fluxion/basis/DocumentToolbar$Input.owner:Ljava/lang/ref/WeakReference;
+       7: invokevirtual #196                // Method java/lang/ref/WeakReference.clear:()V
+      10: aload_0
+      11: getfield      #13                 // Field preview:Llab/fluxion/basis/DocumentToolbar$Preview;
+      14: aconst_null
+      15: invokevirtual #91                 // Method lab/fluxion/basis/DocumentToolbar$Preview.setOnClickListener:(Landroid/view/View$OnClickListener;)V
+      18: aload_0
+      19: getfield      #13                 // Field preview:Llab/fluxion/basis/DocumentToolbar$Preview;
+      22: aconst_null
+      23: invokevirtual #95                 // Method lab/fluxion/basis/DocumentToolbar$Preview.setOnTouchListener:(Landroid/view/View$OnTouchListener;)V
+      26: aload_0
+      27: getfield      #13                 // Field preview:Llab/fluxion/basis/DocumentToolbar$Preview;
+      30: iconst_0
+      31: invokevirtual #201                // Method lab/fluxion/basis/DocumentToolbar$Preview.setClickable:(Z)V
+      34: aload_1
+      35: getfield      #30                 // Field lab/fluxion/basis/CounterActivity$Host.screen:Landroid/widget/FrameLayout;
+      38: aload_0
+      39: getfield      #102                // Field indicator:Landroid/view/View;
+      42: invokevirtual #205                // Method android/widget/FrameLayout.removeView:(Landroid/view/View;)V
+      45: aload_1
+      46: getfield      #30                 // Field lab/fluxion/basis/CounterActivity$Host.screen:Landroid/widget/FrameLayout;
+      49: aload_0
+      50: getfield      #13                 // Field preview:Llab/fluxion/basis/DocumentToolbar$Preview;
+      53: invokevirtual #205                // Method android/widget/FrameLayout.removeView:(Landroid/view/View;)V
+...
+  void inherit(lab.fluxion.basis.CounterActivity$Host);
+...
+      83: invokespecial #73                 // Method java/lang/IllegalStateException."<init>":(Ljava/lang/String;)V
+      86: athrow
+      87: aload_1
+      88: invokevirtual #111                // Method detach:()V
+      91: return
+...
+     269: iload         5
+     271: ifge          290
+     274: aload_0
+     275: getfield      #296                // Field toolbar:Llab/fluxion/basis/DocumentToolbar;
+     278: aload_0
+     279: invokevirtual #565                // Method lab/fluxion/basis/DocumentToolbar.detach:(Llab/fluxion/basis/CounterActivity$Host;)V
+     282: aload_0
+     283: aconst_null
+     284: putfield      #296                // Field toolbar:Llab/fluxion/basis/DocumentToolbar;
+     287: goto          366
+...
+  void stop();
+    Code:
+       0: aload_0
+       1: aload_0
+       2: getfield      #65                 // Field generation:I
+       5: invokevirtual #574                // Method close:(I)Z
+       8: ifne          22
+      11: new           #69                 // class java/lang/IllegalStateException
+      14: dup
+      15: ldc_w         #577                // String Unbalanced native teardown
+      18: invokespecial #73                 // Method java/lang/IllegalStateException."<init>":(Ljava/lang/String;)V
+      21: athrow
+      22: aload_0
+      23: invokevirtual #111                // Method detach:()V
+      26: return
+
+  private void detach();
+    Code:
+...
+      45: aload_0
+      46: getfield      #296                // Field toolbar:Llab/fluxion/basis/DocumentToolbar;
+      49: ifnull        60
+      52: aload_0
+      53: getfield      #296                // Field toolbar:Llab/fluxion/basis/DocumentToolbar;
+      56: aload_0
+      57: invokevirtual #565                // Method lab/fluxion/basis/DocumentToolbar.detach:(Llab/fluxion/basis/CounterActivity$Host;)V
+      60: aload_0
+      61: aconst_null
+      62: putfield      #296                // Field toolbar:Llab/fluxion/basis/DocumentToolbar;
+      65: aload_0

@@ -1,0 +1,7 @@
+Finished. moon: ran 33 tasks, now up to date
+Finished. moon: ran 5 tasks, now up to date
+Finished. moon: ran 58 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  ./_build/customer.f9rxhc/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+counter ordinary archive: moonbit_init=1 fixture=0 symbols=18
+by_fives: 20,20,25,35 builds=1 commits=3 measured=3 retired=3 clean=1

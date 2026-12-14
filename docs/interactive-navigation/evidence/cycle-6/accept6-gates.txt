@@ -1,0 +1,328 @@
+c6 clean clone _build/accept-n6 on codex/basis-integration. Product c9b723a, later commits add records only.
+Set DELTA_DIR, LAYOUT_DIR, LOCUS_DIR to initial checkout .deps entries. BASIS_JAVA_DEPS from initial checkout _build/android-source-check.
+Commands per run.md. git status --short, git diff --exit-code -- '*.mbti', git ls-files -o --exclude-standard -- '*.mbti' all empty.
+bash scripts/ensure-deps.sh and bash scripts/update-mbti.sh exit 0. All upstream status checks clean.
+CI excerpt and independent checks below. Errors in the designated negative cases are expected.
+Sun Dec 13 12:59:43 CST 2026 122a21eff85c847415c937d34d23aef8340678ac
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+v26.13.0
+Xcode 27.2
+Build version 27B52
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Target: arm64-apple-darwin27.2.0
+Thread model: posix
+InstalledDir: /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin
+missing gradle
+missing adb
+missing sdkmanager
+SDK unset NDK unset
+77b41bbb4c6d8ce8a9a72b0c7fe42b8c5525eb06
+c36d709db611daa51ce74a2422cce39eb9185dd3
+bb7d9189293deb9def8e8677265867bb1a46705d
+Finished. moon: ran 24 tasks, now up to date
+Finished. moon: ran 5 tasks, now up to date
+
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+Total tests: 97, passed: 97, failed: 0.
+MoonBit discovery passed=97 failed=0 unknown=0
+==> [5/7] Running isomorphic test suite on js backend...
+Total tests: 97, passed: 97, failed: 0.
+MoonBit discovery passed=97 failed=0 unknown=0
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+Total tests: 97, passed: 97, failed: 0.
+MoonBit discovery passed=97 failed=0 unknown=0
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+JNI: 20 Java methods, 5 callbacks
+navigation ArticleDetail$PredictiveBack.onBackStarted end
+navigation ArticleDetail$PredictiveBack.onBackStarted begin
+navigation ArticleDetail$PredictiveBack.onBackProgressed getProgress
+navigation ArticleDetail$PredictiveBack.onBackProgressed move
+navigation ArticleDetail$PredictiveBack.onBackCancelled interrupt
+navigation ArticleDetail$PredictiveBack.onBackInvoked end
+navigation ArticleDetail$PredictiveBack.onBackInvoked onBackInvoked
+navigation ArticleDetail$SystemBack.onBackInvoked systemClose
+navigation CounterActivity$Host.hasHaptics isHapticFeedbackEnabled
+navigation CounterActivity$Host.hasHaptics hasVibrator
+navigation CounterActivity$Host.playFeedback performHapticFeedback
+navigation CounterActivity$Host.announceNavigation performAccessibilityAction
+navigation CounterActivity.onBackPressed systemClose
+navigation CounterActivity.onPause interrupt
+Android ownership classes=[ArticleDetail, ArticleDetail$PredictiveBack, ArticleDetail$SystemBack, Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentTool
+navigation ArticleDetail$PredictiveBack.onBackStarted end
+navigation ArticleDetail$PredictiveBack.onBackStarted begin
+navigation ArticleDetail$PredictiveBack.onBackProgressed getProgress
+navigation ArticleDetail$PredictiveBack.onBackProgressed move
+navigation ArticleDetail$PredictiveBack.onBackCancelled interrupt
+navigation ArticleDetail$PredictiveBack.onBackInvoked end
+navigation ArticleDetail$PredictiveBack.onBackInvoked onBackInvoked
+navigation ArticleDetail$SystemBack.onBackInvoked systemClose
+navigation CounterActivity$Host.hasHaptics isHapticFeedbackEnabled
+navigation CounterActivity$Host.hasHaptics hasVibrator
+navigation CounterActivity$Host.playFeedback performHapticFeedback
+navigation CounterActivity$Host.announceNavigation performAccessibilityAction
+navigation CounterActivity.onBackPressed systemClose
+navigation CounterActivity.onPause interrupt
+Android ownership classes=[ArticleDetail, ArticleDetail$PredictiveBack, ArticleDetail$SystemBack, Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentTool
+JNI: 20 Java methods, 5 callbacks
+JNI: 20 Java methods, 5 callbacks
+ABI exports=10 callbacks=6 failed=0 unknown=0
+Passed XCTest passed 29 of 29
+ABI exports=9 callbacks=6 failed=0 unknown=0
+Passed XCTest passed 3 of 3
+XCTest discovered [('ArticleTests/testArticle', 'Passed'), ('NavigationTests/testNavigation', 'Passed'), ('WindowGestureTests/testArticleEdge', 'Passed')]
+Article back route=0 starts=6 removed=1
+Article back route=1 starts=7 removed=2
+Article back route=2 starts=7 removed=2
+ABI exports=9 callbacks=6 failed=0 unknown=0
+ABI exports=9 callbacks=6 failed=0 unknown=0
+Passed XCTest passed 9 of 9
+ABI exports=9 callbacks=6 failed=0 unknown=0
+Passed XCTest passed 9 of 9
+Ordinary article passed=1 failed=0 unknown=0
+==> Verifying failure propagation in an isolated fixture...
+Rejected article legacy back bypassed arbitration (exit 1): Android ownership violation: missing listeners [CounterActivity.onBackPressed systemClose]
+Rejected article stole edit focus (exit 1): Android ownership violation: expected ACTION_ACCESSIBILITY_FOCUS
+Rejected article used wrong feedback (exit 1): Android ownership violation: expected CONFIRM feedback
+Rejected article system back not installed (exit 1): Android ownership violation: missing listeners [ArticleDetail.<init> register]
+Rejected article covered system back missing register (exit 1): Android ownership violation: missing listeners [ArticleDetail.cover register]
+Rejected article cancelled system back missing register (exit 1): Android ownership violation: missing listeners [ArticleDetail.interrupt register]
+Rejected article covered system back missing unregister (exit 1): Android ownership violation: missing listeners [ArticleDetail.cover unregister]
+Rejected article cancelled system back missing unregister (exit 1): Android ownership violation: missing listeners [ArticleDetail.interrupt unregister]
+Rejected article reused cancelled receiver (exit 1): Android ownership violation: missing listeners [ArticleDetail$PredictiveBack.onBackCancelled interrupt]
+Rejected article ignored system progress (exit 1): Android ownership violation: missing listeners [ArticleDetail$PredictiveBack.onBackProgressed getProgress]
+Rejected article opener retained (exit 1): Android ownership violation: missing listeners [ArticleDetail.setOnClickListener null openDrawer]
+Rejected article retained system back (exit 1): Android ownership violation: missing listeners [ArticleDetail$SystemBack.unregister unregisterOnBackInvokedCallback]
+Rejected article click listener not cleared (exit 1): Android ownership violation: missing listeners [ArticleDetail.setOnClickListener null back]
+Rejected article system back registered wrong receiver (exit 1): Android ownership violation: ArticleDetail$SystemBack.register registerOnBackInvokedCallback registered foreign callback
+Rejected article predictive back disabled (exit 1): Predictive back disabled on ordinary activity
+Rejected article missing standalone run (exit 1): Missing or incorrect standalone article: []
+Rejected article action missing (exit 1): Missing or incorrect standalone article: ['Standalone article rows=32 image=288x96 edits=1 actions=0 clean=1']
+Rejected article ordinary XCTest missing (exit 1): Missing or duplicate ordinary article case: ('ArticleTests/testArticle', 'Passed')
+Rejected article replay archive (exit 1): unexpected replay fixture in ordinary archive
+Rejected article editor signature (exit 1): /Users/draco/Work/fluxionlab/basis/main/_build/accept-n6/_build/hosts/article/tmp/build.4Feafe/src/button_native/entry.mbt:156:9: error: conflicting types for 'basis_editor_resize'
+Rejected article JNI method uncovered (exit 1): unknown or missing JNI coverage
+Rejected N2 ios stationary drawer (exit 1): navigation passed=0 failed=1 unknown=0 wrong presentation N2 frame cap=0 step=5 op=17 calls=1 mask=128 flags=1 page=1,1,50,0,4 drawer=2,0 feedback=0 offset=48, expected N2 frame cap=0 step=5 op=17 calls=1 mask=128 flags=1 page
+Rejected N2 ios double disposal (exit 1): navigation passed=0 failed=1 unknown=0 wrong lifecycle or work N2 frame cap=0 step=9 op=19 calls=1 mask=128 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,9,19,1,2,17,28,21,47,2984
+Rejected N2 ios missing accessible feedback (exit 1): navigation passed=0 failed=1 unknown=0 wrong presentation N2 frame cap=1 step=14 op=-3 calls=1 mask=128 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=1 offset=48, expected N2 frame cap=1 step=14 op=-3 calls=1 mask=128 f
+Rejected N2 ios missing system cancellation (exit 1): navigation passed=0 failed=0 unknown=1 missing or extra navigation record 28
+Rejected N2 ios missing competing gesture (exit 1): navigation passed=0 failed=0 unknown=1 missing or incorrect ordinary back routes ['Article back route=0 starts=6 removed=1', 'Article back route=2 starts=7 removed=2']
+Rejected N1 ios stationary detail (exit 1): navigation passed=0 failed=1 unknown=0 wrong presentation N1 frame cap=0 step=6 op=17 calls=1 mask=128 flags=1 page=1,1,50,0,4 feedback=0 offset=0, expected N1 frame cap=0 step=6 op=17 calls=1 mask=128 flags=1 page=1,1,50,195,
+Rejected N1 ios extra submit (exit 1): navigation passed=0 failed=1 unknown=0 wrong presentation N1 frame cap=0 step=7 op=18 calls=2 mask=128 flags=1 page=1,0,0,0,4 feedback=0 offset=0, expected N1 frame cap=0 step=7 op=18 calls=1 mask=128 flags=1 page=1,0,0,0,4 feedbac
+Rejected N1 ios extra layout (exit 1): navigation passed=0 failed=1 unknown=0 unexpected native traversal [0, 19] -> [0, 99999] at N1 frame cap=0 step=10 op=17 calls=1 mask=128 flags=1 page=1,2,50,195,4 feedback=0 offset=0 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,9,18,1,
+Rejected N1 ios lost feedback (exit 1): navigation passed=0 failed=1 unknown=0 wrong presentation N1 frame cap=1 step=11 op=19 calls=1 mask=128 flags=1 page=0,0,0,0,0 feedback=0 offset=0, expected N1 frame cap=1 step=11 op=19 calls=1 mask=128 flags=1 page=0,0,0,0,0 feed
+Rejected N1 ios missing teardown (exit 1): navigation passed=0 failed=0 unknown=1 missing or extra navigation record 27
+Rejected article focus case missing (exit 1): K1 A1 passed=0 failed=0 unknown=1 MoonBit observations ['A1 safe area, focus, refused keyboard, rotation and release', 'invalid insets, coalesced focus and geometry-only shifts', 'A2 document geometry, preview, palette and t
+Rejected article focus includes illustration (exit 2): [fluxionlab/basis] test app/adaptive_wbtest.mbt:1540 ("A5 focused field fits after picture, keyboard and type changes") failed: src/app/adaptive_wbtest.mbt:1567:13-1570:14@fluxionlab/basis FAILED: `false` is not tru
+Rejected article focus skipped on delivery (exit 2): [fluxionlab/basis] test app/adaptive_wbtest.mbt:1540 ("A5 focused field fits after picture, keyboard and type changes") failed: src/app/adaptive_wbtest.mbt:1567:13-1570:14@fluxionlab/basis FAILED: `false` is not true
+Rejected article focus overwrote native drag (exit 2): [fluxionlab/basis] test app/adaptive_wbtest.mbt:1629 ("A5 focus reveal respects active and earlier native scrolling") failed: src/app/adaptive_wbtest.mbt:1673:5-1673:50@fluxionlab/basis FAILED: `96 != 500`
+Rejected article focus forgot refused correction (exit 2): [fluxionlab/basis] test app/adaptive_wbtest.mbt:1683 ("A5 focus correction survives an intervening completion") failed: src/app/adaptive_wbtest.mbt:1700:3-1702:4@fluxionlab/basis FAILED: `false` is not true
+Rejected article stale aligned sibling (exit 1): K2 A3 passed=0 failed=1 unknown=0 wrong A3 validation or baseline ['A3 validation events=8192 invalid=8192 runs=1', 'A3 baseline step=0 ascent=10 gap=4 cold=4 probes=2', 'A3 baseline step=1 ascent=18 gap=4 cold=4 probes=1
+Rejected article missing retry (exit 1): K2 A3 passed=0 failed=0 unknown=1 incomplete A3 or exit 7
+Rejected article refused font published (exit 1): K2 A3 passed=0 failed=1 unknown=0 unexpected A3 frame Adaptive A3 step=1 scale=1250 y=95 rows=16 base=1 calls=1 work=1,18,1,1,1,2,2,28,20,37,2264,0,65,20,21,23,0,0 pool=4,2,3 native=0,17,0 expected Adaptive A3 step=1 sca
+Rejected article draw missing retry (exit 1): K2 A4 passed=0 failed=0 unknown=1 incomplete A4 or exit 10
+Rejected article draw refused candidate displayed (exit 1): K2 A4 passed=0 failed=1 unknown=0 wrong A4 candidate or adoption Adaptive A4 step=3 epoch=1 candidate=4 shown=4 y=95 rows=16 base=2 calls=1 work=2,18,2,1,1,2,2,28,20,38,2360,0,65,20,21,23,0,0 pool=4,2,3,1,1,0 p
+Rejected article draw repeated measurement (exit 1): K2 A4 passed=0 failed=1 unknown=0 wrong A4 candidate or adoption Adaptive A4 step=1 epoch=1 candidate=0 shown=2 y=95 rows=16 base=1 calls=0 work=0,18,1,1,1,1,0,24,20,36,2168,0,65,20,21,23,0,0 pool=3,0,3,0,1,0 paint=1,
+Rejected article draw reused old pool (exit 1): K2 A4 passed=0 failed=1 unknown=0 wrong A4 presentation Adaptive A4 step=5 epoch=1 candidate=2 shown=2 y=95 rows=16 base=1 calls=1 work=2,18,2,1,1,3,20,33,40,75,4624,0,65,20,21,23,0,0 pool=2,0,2,0,0,1 paint=3,5 native=0,17
+Rejected article draw recomputed on tint (exit 1): K2 A4 passed=0 failed=1 unknown=0 wrong A4 work Adaptive A4 step=2 epoch=1 candidate=2 shown=2 y=95 rows=16 base=2 calls=1 work=1,18,2,1,1,2,0,24,20,37,2264,0,65,20,21,23,0,0 pool=2,0,2,0,1,0 paint=1,3 native=0,17,0,0
+Rejected article old presentation released (exit 1): K2 A3 passed=0 failed=1 unknown=0 unexpected A3 frame Adaptive A3 step=1 scale=1000 y=95 rows=16 base=1 calls=1 work=1,18,1,1,1,2,2,28,20,37,2264,0,65,20,21,23,0,0 pool=4,2,2 native=0,17,0 expected Adaptive A3 step=1
+Rejected article invalid scale not exercised (exit 1): K2 A3 passed=0 failed=1 unknown=0 wrong A3 validation or baseline ['A3 validation events=8192 invalid=0 runs=1']
+Rejected article draw premature old release (exit 1): K2 A4 passed=0 failed=1 unknown=0 wrong A4 ownership Adaptive A4 step=5 epoch=2 candidate=2 shown=2 y=95 rows=16 base=1 calls=1 work=2,18,2,1,1,3,20,33,40,75,4624,0,65,20,21,23,0,0 pool=2,0,2,0,0,0 paint=3,5 native=0
+Rejected article draw leaked old pool (exit 1): K2 A4 passed=0 failed=1 unknown=0 wrong A4 ownership Adaptive A4 step=6 epoch=2 candidate=0 shown=2 y=95 rows=16 base=1 calls=0 work=2,18,2,1,1,3,20,33,40,75,4624,0,65,20,21,23,0,0 pool=2,0,2,0,0,1 paint=3,5 native=0,17,0,
+Rejected article field recomputed picture height (exit 1): Unknown editor size use: /Users/draco/Work/fluxionlab/basis/main/_build/accept-n6/_build/negative.X6aVTD/src/app/editor_window.mbt:35:3 [('EditorWindow::index_items', 'height,'), ('EditorWindow::index_items', 's
+Rejected article focus offset via alias (exit 1): Unknown editor offset use: [('EditorList::consume', 'window.offset = offset'), ('EditorList::flush', '(app.base == 0 || rescale || window.reported != window.offset) {'), ('EditorList::flush', 'commands.push(Window(app.se
+Rejected article focus missing XCTest (exit 1): K1 A1 passed=0 failed=0 unknown=1 missing XCTest ['EditorTests/testWindowSafeArea', 'EditorTests/testAdaptiveWindow', 'EditorTests/testRegistration', 'EditorTests/testDocumentToolbar', 'EditorTests/testDocumentAppearanceAn
+Rejected article draw did not render accepted scale (exit 1): K2 A4 passed=0 failed=1 unknown=0 wrong A4 paint Adaptive A4 step=4 epoch=1 candidate=4 shown=4 y=95 rows=16 base=3 calls=1 work=2,18,2,1,1,2,2,28,20,39,2456,0,65,20,21,23,0,0 pool=4,2,3,1,1,0 paint=2,3 nativ
+Rejected article draw premature release on unmount (exit 1): K2 A4 passed=0 failed=1 unknown=0 wrong A4 ownership Adaptive A4 step=9 epoch=2 candidate=0 shown=0 y=47 rows=0 base=2 calls=1 work=2,18,2,1,1,4,20,34,41,78,4744,1,7,1,1,1,0,0 pool=2,2,0,2,0,0 paint=3,6 native
+Rejected article draw editor relayout on tint (exit 1): K2 A4 passed=0 failed=1 unknown=0 wrong A4 native work Adaptive A4 step=2 epoch=1 candidate=2 shown=2 y=95 rows=16 base=2 calls=1 work=1,18,2,1,1,1,0,24,20,37,2264,0,65,20,21,23,0,0 pool=2,0,2,0,1,0 paint=1,3 nativ
+Rejected article lost glyph fallback (exit 1): K2 A3 passed=0 failed=1 unknown=0 wrong A3 fallback Latin,Latin,Emoji
+Rejected article stale style size (exit 1): K2 A3 passed=0 failed=1 unknown=0 wrong A3 style 2 16.000
+Rejected article missing system font callback (exit 1): K2 A3 passed=0 failed=0 unknown=1 missing A3 native metrics ['A3 fonts base=16.000 actual=HelveticaNeue,PingFangSC-Semibold,AppleColorEmoji', 'A3 fonts base=16.000 actual=HelveticaNeue,PingFangSC-Semibold,AppleColo
+Rejected zero Android articleTest (exit 1): missing, duplicate or unknown Android tests, expected [('lab.fluxion.basis.SystemBackTest', 'ordinaryBack'), ('lab.fluxion.basis.ArticleTest', 'article'), ('lab.fluxion.basis.NavigationTest', 'navigation')]
+Rejected zero XCTest cases (exit 1): unknown XCTest passed 0 of 0
+==> All basis CI gates passed.
+Rejected=234 warnings=0
+bash scripts/ci.sh exit=0
+Sun Dec 13 13:13:08 CST 2026
+native
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=8.188
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=8.188
+ms/record [7.905, 8.183, 8.299, 8.378, 8.188] median 8.188
+js
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=7.859
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=7.859
+ms/record [7.965, 7.937, 7.867, 7.881, 7.859] median 7.881
+wasm-gc
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=7.963
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=7.963
+ms/record [8.059, 7.949, 7.925, 7.891, 7.963] median 7.949
+c11
+N1 c11 types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover c11 passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 c11 passed=43 failed=0 unknown=0 ms/record=7.971
+K1/K2 N2 c11 passed=36 failed=0 unknown=0 ms/record=7.971
+ms/record [7.897, 7.933, 8.073, 7.922, 7.971] median 7.933
+ios
+N1 ios types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K1/K2 N1 ios passed=28 failed=0 unknown=0 ms/record=9.764
+K1/K2 N2 ios passed=36 failed=0 unknown=0 ms/record=9.764
+ms/record [9.793, 9.747, 9.68, 9.787, 9.764] median 9.764
+lab.fluxion.basis.ArticleTest article
+lab.fluxion.basis.NavigationTest navigation
+lab.fluxion.basis.SystemBackTest ordinaryBack
+lab.fluxion.basis.EditorTest replay
+lab.fluxion.basis.EditorTest registration
+lab.fluxion.basis.EditorTest handover
+lab.fluxion.basis.EditorTest inputLimitAndSelection
+lab.fluxion.basis.EditorTest pendingAndInFlight
+lab.fluxion.basis.EditorTest composingConnectionSurvivesReorder
+lab.fluxion.basis.WindowTest adaptiveWindow
+lab.fluxion.basis.WindowTest articleTitle
+lab.fluxion.basis.WindowTest articleStagedRelease
+lab.fluxion.basis.WindowTest articleCoalescedClear
+lab.fluxion.basis.WindowTest articleSourceRecovery
+lab.fluxion.basis.WindowTest articleFocus
+lab.fluxion.basis.WindowTest articleRejectedRemoval
+lab.fluxion.basis.WindowTest articleRaces
+lab.fluxion.basis.WindowTest articlePictures
+lab.fluxion.basis.WindowTest articleDraws
+lab.fluxion.basis.WindowTest systemFontScale
+lab.fluxion.basis.WindowTest documentToolbar
+lab.fluxion.basis.WindowTest windows
+lab.fluxion.basis.WindowTest publication
+lab.fluxion.basis.WindowTest pixelEdges
+lab.fluxion.basis.WindowTest newerScrollBeforeTraversal
+lab.fluxion.basis.WindowTest minimumSizeAcrossDensityChanges
+lab.fluxion.basis.WindowTest physicalDensity
+lab.fluxion.basis.WindowTest coast
+drawer=false axial 16/1 17/1 19/1 commits=1 expected=1
+drawer=false diagonal 16/1 18/1 commits=0 expected=0
+drawer=false cancel-invoke 16/1 17/1 18/1 commits=0 expected=0
+drawer=false cancel-then-new 16/1 17/1 18/1 16/2 18/2 commits=0 expected=0
+drawer=false touch-then-system 16/1 17/1 18/1 16/2 19/2 commits=1 expected=1
+drawer=true axial 16/1 17/1 19/1 commits=1 expected=1
+drawer=true diagonal 16/1 18/1 commits=0 expected=0
+drawer=true cancel-invoke 16/1 17/1 18/1 commits=0 expected=0
+drawer=true cancel-then-new 16/1 17/1 18/1 16/2 18/2 commits=0 expected=0
+drawer=true touch-then-system 16/1 17/1 18/1 16/2 19/2 commits=1 expected=1
+target=native
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe modal_probe_wbtest.mbt:0-1
+push=false accepted=false copied=false drained=1
+push=false accepted=false copied=true drained=1
+push=false accepted=true copied=false drained=1
+push=false accepted=true copied=true drained=1
+push=true accepted=false copied=false drained=1
+push=true accepted=false copied=true drained=1
+push=true accepted=true copied=false drained=1
+push=true accepted=true copied=true drained=1
+[fluxionlab/basis] test app/modal_probe_wbtest.mbt:2 ("the published detail alone can reserve a callback, not a hidden opener") ok
+Total tests: 1, passed: 1, failed: 0.
+target=js
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/app/app.whitebox_test.js modal_probe_wbtest.mbt:0-1
+push=false accepted=false copied=false drained=1
+push=false accepted=false copied=true drained=1
+push=false accepted=true copied=false drained=1
+push=false accepted=true copied=true drained=1
+push=true accepted=false copied=false drained=1
+push=true accepted=false copied=true drained=1
+push=true accepted=true copied=false drained=1
+push=true accepted=true copied=true drained=1
+[fluxionlab/basis] test app/modal_probe_wbtest.mbt:2 ("the published detail alone can reserve a callback, not a hidden opener") ok
+Total tests: 1, passed: 1, failed: 0.
+target=wasm-gc
+moonrun '--test-args=modal_probe_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/app/app.whitebox_test.wasm --
+push=false accepted=false copied=false drained=1
+push=false accepted=false copied=true drained=1
+push=false accepted=true copied=false drained=1
+push=false accepted=true copied=true drained=1
+push=true accepted=false copied=false drained=1
+push=true accepted=false copied=true drained=1
+push=true accepted=true copied=false drained=1
+push=true accepted=true copied=true drained=1
+[fluxionlab/basis] test app/modal_probe_wbtest.mbt:2 ("the published detail alone can reserve a callback, not a hidden opener") ok
+Total tests: 1, passed: 1, failed: 0.
+JNI: 20 Java methods, 5 callbacks
+JNI article step=0 mask=62 page=0 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=1 mask=32 page=0 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=2 mask=32 page=0 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=3 mask=32 page=0 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=4 mask=160 page=1 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=5 mask=128 page=1 drawer=0 tx=1 progress=0.0 feedback=0
+JNI article step=6 mask=128 page=1 drawer=0 tx=1 progress=0.5 feedback=0
+JNI article step=7 mask=128 page=1 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=8 mask=0 page=1 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=9 mask=128 page=1 drawer=0 tx=2 progress=0.0 feedback=0
+JNI article step=10 mask=128 page=1 drawer=0 tx=2 progress=0.5 feedback=0
+JNI article step=11 mask=128 page=0 drawer=0 tx=0 progress=0.0 feedback=1
+JNI article step=12 mask=0 page=0 drawer=0 tx=0 progress=0.0 feedback=1
+JNI article released sessions=0 retired=2 feedback=1
+JNI article step=0 mask=62 page=0 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=1 mask=14 page=0 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=2 mask=128 page=1 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=3 mask=128 page=1 drawer=2 tx=0 progress=0.0 feedback=0
+JNI article step=4 mask=128 page=1 drawer=2 tx=1 progress=0.0 feedback=0
+JNI article step=5 mask=128 page=1 drawer=2 tx=1 progress=0.5 feedback=0
+JNI article step=6 mask=128 page=1 drawer=2 tx=0 progress=0.0 feedback=0
+JNI article step=7 mask=128 page=1 drawer=2 tx=2 progress=0.0 feedback=0
+JNI article step=8 mask=128 page=1 drawer=2 tx=2 progress=0.75 feedback=0
+JNI article step=9 mask=128 page=1 drawer=0 tx=0 progress=0.0 feedback=1
+JNI article step=10 mask=128 page=1 drawer=3 tx=0 progress=0.0 feedback=1
+JNI article step=11 mask=128 page=1 drawer=3 tx=3 progress=0.0 feedback=1
+JNI article step=12 mask=128 page=1 drawer=3 tx=3 progress=0.5 feedback=1
+JNI article step=13 mask=128 page=1 drawer=3 tx=0 progress=0.0 feedback=1
+JNI article step=14 mask=128 page=1 drawer=0 tx=0 progress=0.0 feedback=2
+JNI article step=15 mask=128 page=0 drawer=0 tx=0 progress=0.0 feedback=3
+JNI article step=16 mask=0 page=0 drawer=0 tx=0 progress=0.0 feedback=3
+JNI article released sessions=0 retired=2 feedback=3
+JNI article step=0 mask=62 page=0 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=1 mask=14 page=0 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=2 mask=128 page=1 drawer=0 tx=0 progress=0.0 feedback=0
+Exception in thread "main" java.lang.AssertionError
+	at lab.fluxion.basis.Probe.run(Probe.java:60)
+	at lab.fluxion.basis.Probe.main(Probe.java:75)
+jni mutation rejected, original command exit=1
+Failing tests:
+	-[NavigationTests testNavigation]
+
+** TEST FAILED **
+
+Testing started
+NavigationTests/testNavigation ((h.focusTarget) equal to ([h stat:EDITOR_CLOSES] ? d.openDrawer : d.back)) failed: ("{length = 8, bytes = 0x006a4f2401000000}") is not equal to ("{length = 8, bytes = 0x00714f2401000000}")
+focus mutation rejected, original command exit=65
+IN-C4-01 exit=0
+Passed XCTest passed 1 of 1
+2026-12-13 13:14:59.703183+0800 Basis[77272:77498690] N2 extra variant=0 began=0 covered=1 terminal=0 action=1 closed=1 detail=0
+2026-12-13 13:14:59.705377+0800 Basis[77272:77498690] N2 extra variant=1 began=1 covered=1 terminal=0 action=1 closed=1 detail=0
+2026-12-13 13:14:59.707530+0800 Basis[77272:77498690] N2 extra variant=2 began=1 covered=1 terminal=0 action=1 closed=1 detail=0
+2026-12-13 13:14:59.709429+0800 Basis[77272:77498690] N2 extra variant=3 began=1 covered=1 terminal=0 action=1 closed=1 detail=0
+2026-12-13 13:14:59.711027+0800 Basis[77272:77498690] N2 extra variant=4 began=1 covered=1 terminal=0 action=1 closed=1 detail=0
+2026-12-13 13:14:59.712651+0800 Basis[77272:77498690] N2 extra variant=5 began=1 covered=1 terminal=0 action=1 closed=1 detail=0
+IN-C4-02 exit=0
+Passed XCTest passed 1 of 1
+2026-12-13 13:15:28.019256+0800 Basis[77619:77500826] N2 docked view=874.0 guide=650.0 listBottom=650.0 close=342.0..390.0 focus=1
+2026-12-13 13:15:30.092687+0800 Basis[77619:77500826] N2 docked view=874.0 guide=534.0 listBottom=534.0 close=226.0..274.0 focus=1
+edge runner exit=65
+ArticleTests/testArticle ((h.drawer) != nil) failed - covered edge variant 2
+dock runner exit=65
+ArticleTests/testArticle ((CGRectGetMaxY(sheet)) equal to (bottom) +/- (1)) failed: ("874") is not equal to ("650") +/- ("1")
+haptic exit=1
+Missing article API _OBJC_CLASS_$_UIImpactFeedbackGenerator
+source exit=65
+ArticleTests/testArticle ((pan ? [top routeEdge:UIGestureRecognizerStateChanged translation:CGPointMake(20, 0)] : [top routeDrag:UIGestureRecognizerStateChanged translation:CGPointMake(0, 20)]) is false) failed
+threshold exit=65
+ArticleTests/testArticle (([h stat:EDITOR_CLOSES]) equal to (closed + exits)) failed: ("29") is not equal to ("28")
+direction exit=65
+WindowGestureTests/testArticleEdge ((back.isHittable) is true) failed
+Sun Dec 13 13:18:03 CST 2026

@@ -1,0 +1,154 @@
+macOS arm64, 71a40b1, bash scripts/ci.sh, selected output
+Sun Dec 13 14:49:24 CST 2026
+Sun Dec 13 15:03:10 CST 2026
+ci exit=0
+Warnings=0
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+Editor atom writes=1 unclassified=0 EditorRow::resolve
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+Total tests: 100, passed: 100, failed: 0.
+MoonBit discovery passed=100 failed=0 unknown=0
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.149
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.149
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.149
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.149
+==> [5/7] Running isomorphic test suite on js backend...
+Total tests: 100, passed: 100, failed: 0.
+MoonBit discovery passed=100 failed=0 unknown=0
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.136
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.136
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.136
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.136
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+Total tests: 100, passed: 100, failed: 0.
+MoonBit discovery passed=100 failed=0 unknown=0
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+N1 moon types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.125
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.125
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.125
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.125
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+JNI: 20 Java methods, 5 callbacks
+overlay CounterActivity$Host.resize place detail
+overlay CounterActivity$Host.resize place drawer
+overlay CounterActivity$Host.applyNavigation place detail
+overlay CounterActivity$Host.applyNavigation place drawer
+Android ownership classes=[ArticleDetail, ArticleDetail$PredictiveBack, ArticleDetail$SystemBack, Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=46 captures=13 violations=0
+overlay CounterActivity$Host.resize place detail
+overlay CounterActivity$Host.resize place drawer
+overlay CounterActivity$Host.applyNavigation place detail
+overlay CounterActivity$Host.applyNavigation place drawer
+Android ownership classes=[ArticleDetail, ArticleDetail$PredictiveBack, ArticleDetail$SystemBack, Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=46 captures=13 violations=0
+JNI: 20 Java methods, 5 callbacks
+JNI: 20 Java methods, 5 callbacks
+ABI exports=10 callbacks=6 failed=0 unknown=0
+K1 A1 c11 passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 c11 passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 c11 passed=8 failed=0 unknown=0 steps=0..6,close extra=1
+K2 A4 c11 passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 c11 passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 c11 passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+Passed XCTest passed 29 of 29
+XCTest discovered [('EditorTests/testAdaptiveWindow', 'Passed'), ('EditorTests/testArticleCoalescedClear', 'Passed'), ('EditorTests/testArticleDraws', 'Passed'), ('EditorTests/testArticleFocus', 'Passed'), ('EditorTests/testArticlePictures', 'Passed'), ('EditorTests/testArticleRaces', 'Passed'), ('EditorTests/testArticleRejectedRemoval', 'Passed'), ('EditorTests/testArticleSourceRecovery', 'Passed'), ('EditorTests/testArticleStagedRelease', 'Passed'), ('EditorTests/testArticleTitle', 'Passed'), ('EditorTests/testDocumentAppearanceAndActivation', 'Passed'), ('EditorTests/testDocumentToolbar', 'Passed'), ('EditorTests/testEditWhileMoveIsUnconfirmed', 'Passed'), ('EditorTests/testHandover', 'Passed'), ('EditorTests/testHandoverBeforeWindow', 'Passed'), ('EditorTests/testHandoverInteriorSelection', 'Passed'), ('EditorTests/testInputLimit', 'Passed'), ('EditorTests/testPendingAndInFlight', 'Passed'), ('EditorTests/testPixelEdges', 'Passed'), ('EditorTests/testPublication', 'Passed'), ('EditorTests/testRegistration', 'Passed'), ('EditorTests/testRelease', 'Passed'), ('EditorTests/testReplacementBeforeResign', 'Passed'), ('EditorTests/testReplay', 'Passed'), ('EditorTests/testSystemFontScale', 'Passed'), ('EditorTests/testWindow', 'Passed'), ('EditorTests/testWindowBounds', 'Passed'), ('EditorTests/testWindowSafeArea', 'Passed'), ('WindowGestureTests/testInertialScroll', 'Passed')]
+K1 A1 ios passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 ios passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 ios passed=8 failed=0 unknown=0 steps=0..6,close extra=10
+K2 A4 ios passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 ios passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 ios passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+ABI exports=9 callbacks=6 failed=0 unknown=0
+Standalone article rows=32 image=288x96 edits=1 actions=1 clean=1
+N1 c11 types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K2 N1 handover c11 passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 c11 passed=43 failed=0 unknown=0 ms/record=2.157
+K1/K2 N2 c11 passed=36 failed=0 unknown=0 ms/record=2.157
+K1/K2 N3 c11 passed=60 failed=0 unknown=0 ms/record=2.157
+K1/K2 N4 c11 passed=156 failed=0 unknown=0 ms/record=2.157
+Passed XCTest passed 3 of 3
+XCTest discovered [('ArticleTests/testArticle', 'Passed'), ('NavigationTests/testNavigation', 'Passed'), ('WindowGestureTests/testArticleEdge', 'Passed')]
+Article back route=0 starts=6 removed=1
+Article back route=1 starts=7 removed=2
+Article back route=2 starts=7 removed=2
+N1 ios types events=20 commands=7 back=[16, 17, 18, 19] navigation=7
+K1/K2 N1 ios passed=28 failed=0 unknown=0 ms/record=2.242
+K1/K2 N2 ios passed=36 failed=0 unknown=0 ms/record=2.242
+K1/K2 N3 ios passed=60 failed=0 unknown=0 ms/record=2.242
+K1/K2 N4 ios passed=156 failed=0 unknown=0 ms/record=2.242
+ABI exports=9 callbacks=6 failed=0 unknown=0
+ABI exports=9 callbacks=6 failed=0 unknown=0
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+ABI exports=9 callbacks=6 failed=0 unknown=0
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+Ordinary article passed=1 failed=0 unknown=0
+==> Verifying failure propagation in an isolated fixture...
+Rejected article stale overlay detail (exit 1): Android ownership violation: missing listeners [CounterActivity$Host.resize place detail]
+Rejected article stale overlay drawer (exit 1): Android ownership violation: missing listeners [CounterActivity$Host.resize place drawer]
+Rejected article ignored window insets (exit 1): Android ownership violation: window listeners [CounterActivity$Host.lambda$observeInsets$0, CounterActivity.lambda$onCreate$1] resize callers [CounterActivity.lambda$onCreate$1]
+Rejected N4 moon clipped detail (exit 1): navigation passed=0 failed=1 unknown=0 wrong recovery presentation N4 frame cap=0 step=8 op=-13 calls=1 mask=38 flags=1 page=1,1,50,375,4 drawer=0,0 feedback=0 offset=48 anchor=2,0, expected N4 frame cap=0 step=8 op=-13 calls=1 mask=38 flags=1 page=1,1,50,422,4 drawer=0,0 feedback=0 offset=48 anchor=2,0
+Rejected N4 moon detached pool (exit 1): navigation passed=0 failed=1 unknown=0 wrong detached generation N4 detach cap=0 step=13 clean=1 retired=2 feedback=0
+Rejected N4 moon wrong recovered selection (exit 1): navigation passed=0 failed=1 unknown=0 wrong recovered editing identity N4 frame cap=0 step=13 op=-15 calls=1 mask=190 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,0,0,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,29,1,6,57,74,78,127,8144,1,69,21,22,24,0,0,27,1,1,1,17,0,0,0,0,0,0,0,10,0,18,18,0,34,36,93,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,0,4,1,-1,-1 native=2,18,17,0
+Rejected N4 moon lost accepted drawer (exit 1): navigation passed=0 failed=1 unknown=0 wrong recovery presentation N4 frame cap=0 step=10 op=-15 calls=1 mask=190 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0, expected N4 frame cap=0 step=10 op=-15 calls=1 mask=190 flags=1 page=1,0,0,0,4 drawer=2,0 feedback=0 offset=48 anchor=2,0
+Rejected N4 moon stale commit (exit 1): navigation passed=0 failed=1 unknown=0 wrong recovery presentation N4 frame cap=0 step=14 op=-16 calls=1 mask=0 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0, expected N4 frame cap=0 step=14 op=-16 calls=0 mask=0 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0
+Rejected N4 moon resumed gesture (exit 1): navigation passed=0 failed=1 unknown=0 wrong recovery presentation N4 frame cap=0 step=9 op=8 calls=0 mask=0 flags=1 page=1,1,50,195,4 drawer=0,0 feedback=0 offset=48 anchor=2,0, expected N4 frame cap=0 step=9 op=8 calls=0 mask=0 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0
+Rejected N4 moon rejected disposal (exit 1): navigation passed=0 failed=1 unknown=0 wrong recovery lifecycle N4 frame cap=0 step=9 op=-8 calls=1 mask=128 flags=1 page=1,1,50,0,4 drawer=2,160 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,21,1,3,35,30,23,47,3088,7,69,21,22,24,0,1,19,1,1,1,17,0,1,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,2,0,0,63,2,2,1,4,1,65,2 native=2,20,17,0, expected [1, 10, 21, 1, 3, 35, 30, 23, 47, 3088, 7, 70, 21, 22, 24, 0, 1, 19, 1, 1, 1, 17, 0, 1, 0, 0, 0, 0, 0, 2, 0, 18, 18, 0, 34, 24, 67, 18, 25, 1, 2, 0, 36, 1, 1, 1, 0, 0, 2, 0, 0, 63, 2, 2, 1, 4, 1, 65, 2]
+Rejected N4 moon leaked mount (exit 1): navigation passed=0 failed=1 unknown=0 wrong recovery exit N4 exit cap=1 clean=0 retired=2 feedback=4
+Rejected N4 moon missing exit (exit 1): navigation passed=0 failed=0 unknown=1 missing or extra recovery record 151
+Rejected N4 c11 clipped detail (exit 1): navigation passed=0 failed=1 unknown=0 wrong recovery presentation N4 frame cap=0 step=8 op=-13 calls=1 mask=38 flags=1 page=1,1,50,375,4 drawer=0,0 feedback=0 offset=48 anchor=2,0, expected N4 frame cap=0 step=8 op=-13 calls=1 mask=38 flags=1 page=1,1,50,422,4 drawer=0,0 feedback=0 offset=48 anchor=2,0
+Rejected N4 c11 detached pool (exit 1): navigation passed=0 failed=1 unknown=0 wrong detached generation N4 detach cap=0 step=13 clean=1 retired=2 feedback=0
+Rejected N4 c11 wrong recovered selection (exit 1): navigation passed=0 failed=1 unknown=0 wrong recovered editing identity N4 frame cap=0 step=13 op=-15 calls=1 mask=190 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,0,0,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,29,1,6,57,74,78,127,8144,1,69,21,22,24,0,0,27,1,1,1,17,0,0,0,0,0,0,0,10,0,18,18,0,34,36,93,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,0,4,1,-1,-1 native=2,18,17,0
+Rejected N4 c11 lost accepted drawer (exit 1): navigation passed=0 failed=1 unknown=0 wrong recovery presentation N4 frame cap=0 step=10 op=-15 calls=1 mask=190 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0, expected N4 frame cap=0 step=10 op=-15 calls=1 mask=190 flags=1 page=1,0,0,0,4 drawer=2,0 feedback=0 offset=48 anchor=2,0
+Rejected N4 c11 stale commit (exit 1): navigation passed=0 failed=1 unknown=0 wrong recovery presentation N4 frame cap=0 step=14 op=-16 calls=1 mask=0 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0, expected N4 frame cap=0 step=14 op=-16 calls=0 mask=0 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0
+Rejected N4 c11 resumed gesture (exit 1): navigation passed=0 failed=1 unknown=0 wrong recovery presentation N4 frame cap=0 step=9 op=8 calls=0 mask=0 flags=1 page=1,1,50,195,4 drawer=0,0 feedback=0 offset=48 anchor=2,0, expected N4 frame cap=0 step=9 op=8 calls=0 mask=0 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0
+Rejected N4 c11 rejected disposal (exit 1): navigation passed=0 failed=1 unknown=0 wrong recovery lifecycle N4 frame cap=0 step=9 op=-8 calls=1 mask=128 flags=1 page=1,1,50,0,4 drawer=2,160 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,21,1,3,35,30,23,47,3088,7,69,21,22,24,0,1,19,1,1,1,17,0,1,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,2,0,0,63,2,2,1,4,1,65,2 native=2,20,17,0, expected [1, 10, 21, 1, 3, 35, 30, 23, 47, 3088, 7, 70, 21, 22, 24, 0, 1, 19, 1, 1, 1, 17, 0, 1, 0, 0, 0, 0, 0, 2, 0, 18, 18, 0, 34, 24, 67, 18, 25, 1, 2, 0, 36, 1, 1, 1, 0, 0, 2, 0, 0, 63, 2, 2, 1, 4, 1, 65, 2]
+Rejected N4 c11 leaked mount (exit 1): navigation passed=0 failed=1 unknown=0 wrong recovery exit N4 exit cap=1 clean=0 retired=2 feedback=4
+Rejected N4 c11 missing exit (exit 1): navigation passed=0 failed=0 unknown=1 missing or extra recovery record 151
+Rejected N4 ios clipped detail (exit 1): navigation passed=0 failed=1 unknown=0 wrong recovery presentation N4 frame cap=0 step=8 op=-13 calls=1 mask=38 flags=1 page=1,1,50,375,4 drawer=0,0 feedback=0 offset=48 anchor=2,0, expected N4 frame cap=0 step=8 op=-13 calls=1 mask=38 flags=1 page=1,1,50,422,4 drawer=0,0 feedback=0 offset=48 anchor=2,0
+Rejected N4 ios detached pool (exit 1): navigation passed=0 failed=1 unknown=0 wrong detached generation N4 detach cap=0 step=13 clean=1 retired=2 feedback=0
+Rejected N4 ios wrong recovered selection (exit 1): navigation passed=0 failed=1 unknown=0 wrong recovered editing identity N4 frame cap=0 step=13 op=-15 calls=1 mask=190 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,0,0,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,29,1,6,57,74,78,127,8144,1,69,21,22,24,0,0,27,1,1,1,17,0,0,0,0,0,0,0,10,0,18,18,0,34,36,93,18,25,1,2,0,36,1,1,1,0,0,1,0,0,63,2,1,0,4,1,-1,-1 native=2,18,17,0,0,20,0,0
+Rejected N4 ios lost accepted drawer (exit 1): navigation passed=0 failed=1 unknown=0 wrong recovery presentation N4 frame cap=0 step=10 op=-15 calls=1 mask=190 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0, expected N4 frame cap=0 step=10 op=-15 calls=1 mask=190 flags=1 page=1,0,0,0,4 drawer=2,0 feedback=0 offset=48 anchor=2,0
+Rejected N4 ios stale commit (exit 1): navigation passed=0 failed=1 unknown=0 wrong recovery presentation N4 frame cap=0 step=14 op=-16 calls=1 mask=0 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0, expected N4 frame cap=0 step=14 op=-16 calls=0 mask=0 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0
+Rejected N4 ios resumed gesture (exit 1): navigation passed=0 failed=1 unknown=0 wrong recovery presentation N4 frame cap=0 step=9 op=8 calls=0 mask=0 flags=1 page=1,1,50,195,4 drawer=0,0 feedback=0 offset=48 anchor=2,0, expected N4 frame cap=0 step=9 op=8 calls=0 mask=0 flags=1 page=1,0,0,0,4 drawer=0,0 feedback=0 offset=48 anchor=2,0
+Rejected N4 ios rejected disposal (exit 1): navigation passed=0 failed=1 unknown=0 wrong recovery lifecycle N4 frame cap=0 step=9 op=-8 calls=1 mask=128 flags=1 page=1,1,50,0,4 drawer=2,160 feedback=0 offset=48 anchor=2,0 edit=144,3,3,21,1,8,1,2,1,3,-1,-1,1,4,20013,55357,56898,25991 row=1,1,15,1,6,1,0,0,0,-1,-1,0,4 work=1,10,21,1,3,35,30,23,47,3088,7,69,21,22,24,0,1,19,1,1,1,17,0,1,0,0,0,0,0,2,0,18,18,0,34,24,67,18,25,1,2,0,36,1,1,1,0,0,2,0,0,63,2,2,1,4,1,65,2 native=2,20,17,1,0,22,1,2, expected [1, 10, 21, 1, 3, 35, 30, 23, 47, 3088, 7, 70, 21, 22, 24, 0, 1, 19, 1, 1, 1, 17, 0, 1, 0, 0, 0, 0, 0, 2, 0, 18, 18, 0, 34, 24, 67, 18, 25, 1, 2, 0, 36, 1, 1, 1, 0, 0, 2, 0, 0, 63, 2, 2, 1, 4, 1, 65, 2]
+Rejected N4 ios leaked mount (exit 1): navigation passed=0 failed=1 unknown=0 wrong recovery exit N4 exit cap=1 clean=0 retired=2 feedback=4
+Rejected N4 ios missing exit (exit 1): navigation passed=0 failed=0 unknown=1 missing or extra recovery record 151
+Rejected broken C11 link (exit 1):   "_missing_link", referenced from:
+Rejected missing archive (exit 1): Missing release artifact: _build/native/release/build/fluxionlab/basis/button_native/button_native.a
+Rejected zero MoonBit tests (exit 1): empty or unrecognized MoonBit suite
+Rejected JNI return mismatch (exit 1): platforms/android/bridge.c:270:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+Rejected JNI return mismatch without Java dependencies (exit 1): platforms/android/bridge.c:270:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+Rejected JNI return mismatch with Java dependencies (exit 1): platforms/android/bridge.c:270:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+Rejected JNI return mismatch on required Android entry (exit 1): platforms/android/bridge.c:270:24: error: conflicting types for 'Java_lab_fluxion_basis_Native_open'
+Rejected missing Android SDK (exit 1): Missing Android tool: /Users/draco/Work/fluxionlab/basis/main/_build/negative.SnZqnG/absent/build-tools/35.0.0/aapt2
+Rejected zero XCTest cases (exit 1): unknown XCTest passed 0 of 0
+==> All basis CI gates passed.
+Negative cases rejected=285
+delta, layout, locus working trees clean

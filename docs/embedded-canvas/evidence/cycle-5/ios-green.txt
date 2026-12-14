@@ -1,0 +1,4 @@
+XCTest on iOS Simulator A143855E-96B8-4BAC-AF7D-D84200DFCC4C
+Passed XCTest passed 3 of 3
+XCTest discovered [('ChartTests/testBoardJourney', 'Passed'), ('ChartTests/testChartJourney', 'Passed'), ('WindowGestureTests/testChartGestures', 'Passed')]
+exit=0

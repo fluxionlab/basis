@@ -1,0 +1,241 @@
+Clean clone 764c56b, product 9e12bbe. Absolute dependencies and BASIS_JAVA_DEPS per cycle-4/run.md.
+bash scripts/ensure-deps.sh && bash scripts/update-mbti.sh && git diff --exit-code -- "*.mbti" => 0
+bash scripts/ci.sh
+Sun Dec 13 07:06:45 CST 2026 to Sun Dec 13 07:15:43 CST 2026 exit 0 warnings=0 retained=153 added=15 missing=0
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+Editor atom writes=1 unclassified=0 EditorRow::resolve
+Window size callback, supplied dimensions and both effective axes checked
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+K2 events=4094 commands=14 controls=14 rejected=14
+Total tests: 87, passed: 87, failed: 0.
+MoonBit discovery passed=87 failed=0 unknown=0
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+K1 E1 passed=18 failed=0 unknown=0
+K1/K2 W3Refusal n=32 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=64 projected=60 indexed=40 widthReads=52 widthUpdates=51
+K1/K2 W3Refusal n=1000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=120 projected=60 indexed=1008 widthReads=160 widthUpdates=1041
+K1/K2 W3Refusal n=10000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=168 projected=60 indexed=10008 widthReads=196 widthUpdates=10061
+K2 EditorEvent passed=15 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE EDITOR_SCROLL EDITOR_DOWN EDITOR_CANCEL EDITOR_RELEASE EDITOR_BACKGROUND EDITOR_FOREGROUND EDITOR_ACCENT EDITOR_DARK EDITOR_LIGHT EDITOR_ACTIVATE EDITOR_FONTSCALE EDITOR_REQUEST EDITOR_DECODED
+K2 EditorCommand passed=6 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE EDITOR_WINDOW EDITOR_TOOLBAR EDITOR_ILLUSTRATION
+K2 E4 passed=14 failed=0 unknown=0 plus E1 path 2
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+K2 edit teardown passed=3 failed=0 unknown=0
+K1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE', 'EDITOR_REQUEST', 'EDITOR_DECODED'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR', 'EDITOR_ILLUSTRATION']}
+K1 required moon ['A1 safe area, focus, refused keyboard, rotation and release', 'invalid insets, coalesced focus and geometry-only shifts', 'A2 document geometry, preview, palette and traversal', 'A2 input validation, cancellation and lifecycle boundaries', 'A3 article title, native edit scale and confirmation', 'A3 UTF-16 run and scale boundaries', 'A3 fixed text propagates its baseline through a wrapper', 'A3 large type reserves vertical space through reconnect and restore', 'A3 unconfirmed local removal retires into the old pool on reconnect', 'A4 candidate, adoption and late draws across pools', 'A4 refused scale can be superseded by removal, close or a new pool', 'A5 illustration sizing, rejection, anchor and rebind', 'A5 picture releases when header alone leaves or the root closes', 'A5 refused source cannot swallow an accepted illustration', 'A5 refused source retains header effects even if decoding fails', 'A6 out of order, reuse, cancellation and late delivery']
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+==> [5/7] Running isomorphic test suite on js backend...
+K2 events=4094 commands=14 controls=14 rejected=14
+Total tests: 87, passed: 87, failed: 0.
+MoonBit discovery passed=87 failed=0 unknown=0
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+K1 E1 passed=18 failed=0 unknown=0
+K1/K2 W3Refusal n=32 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=64 projected=60 indexed=40 widthReads=52 widthUpdates=51
+K1/K2 W3Refusal n=1000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=120 projected=60 indexed=1008 widthReads=160 widthUpdates=1041
+K1/K2 W3Refusal n=10000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=168 projected=60 indexed=10008 widthReads=196 widthUpdates=10061
+K2 EditorEvent passed=15 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE EDITOR_SCROLL EDITOR_DOWN EDITOR_CANCEL EDITOR_RELEASE EDITOR_BACKGROUND EDITOR_FOREGROUND EDITOR_ACCENT EDITOR_DARK EDITOR_LIGHT EDITOR_ACTIVATE EDITOR_FONTSCALE EDITOR_REQUEST EDITOR_DECODED
+K2 EditorCommand passed=6 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE EDITOR_WINDOW EDITOR_TOOLBAR EDITOR_ILLUSTRATION
+K2 E4 passed=14 failed=0 unknown=0 plus E1 path 2
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+K2 edit teardown passed=3 failed=0 unknown=0
+K1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE', 'EDITOR_REQUEST', 'EDITOR_DECODED'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR', 'EDITOR_ILLUSTRATION']}
+K1 required moon ['A1 safe area, focus, refused keyboard, rotation and release', 'invalid insets, coalesced focus and geometry-only shifts', 'A2 document geometry, preview, palette and traversal', 'A2 input validation, cancellation and lifecycle boundaries', 'A3 article title, native edit scale and confirmation', 'A3 UTF-16 run and scale boundaries', 'A3 fixed text propagates its baseline through a wrapper', 'A3 large type reserves vertical space through reconnect and restore', 'A3 unconfirmed local removal retires into the old pool on reconnect', 'A4 candidate, adoption and late draws across pools', 'A4 refused scale can be superseded by removal, close or a new pool', 'A5 illustration sizing, rejection, anchor and rebind', 'A5 picture releases when header alone leaves or the root closes', 'A5 refused source cannot swallow an accepted illustration', 'A5 refused source retains header effects even if decoding fails', 'A6 out of order, reuse, cancellation and late delivery']
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+K2 events=4094 commands=14 controls=14 rejected=14
+Total tests: 87, passed: 87, failed: 0.
+MoonBit discovery passed=87 failed=0 unknown=0
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+K1 E1 passed=18 failed=0 unknown=0
+K1/K2 W3Refusal n=32 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=64 projected=60 indexed=40 widthReads=52 widthUpdates=51
+K1/K2 W3Refusal n=1000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=120 projected=60 indexed=1008 widthReads=160 widthUpdates=1041
+K1/K2 W3Refusal n=10000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=168 projected=60 indexed=10008 widthReads=196 widthUpdates=10061
+K2 EditorEvent passed=15 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE EDITOR_SCROLL EDITOR_DOWN EDITOR_CANCEL EDITOR_RELEASE EDITOR_BACKGROUND EDITOR_FOREGROUND EDITOR_ACCENT EDITOR_DARK EDITOR_LIGHT EDITOR_ACTIVATE EDITOR_FONTSCALE EDITOR_REQUEST EDITOR_DECODED
+K2 EditorCommand passed=6 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE EDITOR_WINDOW EDITOR_TOOLBAR EDITOR_ILLUSTRATION
+K2 E4 passed=14 failed=0 unknown=0 plus E1 path 2
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+K2 edit teardown passed=3 failed=0 unknown=0
+K1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE', 'EDITOR_REQUEST', 'EDITOR_DECODED'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR', 'EDITOR_ILLUSTRATION']}
+K1 required moon ['A1 safe area, focus, refused keyboard, rotation and release', 'invalid insets, coalesced focus and geometry-only shifts', 'A2 document geometry, preview, palette and traversal', 'A2 input validation, cancellation and lifecycle boundaries', 'A3 article title, native edit scale and confirmation', 'A3 UTF-16 run and scale boundaries', 'A3 fixed text propagates its baseline through a wrapper', 'A3 large type reserves vertical space through reconnect and restore', 'A3 unconfirmed local removal retires into the old pool on reconnect', 'A4 candidate, adoption and late draws across pools', 'A4 refused scale can be superseded by removal, close or a new pool', 'A5 illustration sizing, rejection, anchor and rebind', 'A5 picture releases when header alone leaves or the root closes', 'A5 refused source cannot swallow an accepted illustration', 'A5 refused source retains header effects even if decoding fails', 'A6 out of order, reuse, cancellation and late delivery']
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+Android device tests not run. Set BASIS_ANDROID=required with SDK, Gradle, JDK and device.
+JNI: 19 Java methods, 4 callbacks
+Android ownership classes=[Bounds, BuildConfig, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native] reference fields=35 captures=11 violations=0
+JNI: 19 Java methods, 4 callbacks
+JNI: 19 Java methods, 4 callbacks
+ABI exports=10 callbacks=6 failed=0 unknown=0
+A5 refused producer recovery: accepted and refused host retry, anchor and binding verified
+K1 E1 passed=18 failed=0 unknown=0
+K1/K2 W3Refusal n=32 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=64 projected=60 indexed=40 widthReads=52 widthUpdates=51
+K1/K2 W3Refusal n=1000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=120 projected=60 indexed=1008 widthReads=160 widthUpdates=1041
+K1/K2 W3Refusal n=10000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=168 projected=60 indexed=10008 widthReads=196 widthUpdates=10061
+K2 EditorEvent passed=15 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE EDITOR_SCROLL EDITOR_DOWN EDITOR_CANCEL EDITOR_RELEASE EDITOR_BACKGROUND EDITOR_FOREGROUND EDITOR_ACCENT EDITOR_DARK EDITOR_LIGHT EDITOR_ACTIVATE EDITOR_FONTSCALE EDITOR_REQUEST EDITOR_DECODED
+K2 EditorCommand passed=6 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE EDITOR_WINDOW EDITOR_TOOLBAR EDITOR_ILLUSTRATION
+K2 E4 passed=14 failed=0 unknown=0 plus E1 path 2
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+K2 edit teardown passed=3 failed=0 unknown=0
+K1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE', 'EDITOR_REQUEST', 'EDITOR_DECODED'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR', 'EDITOR_ILLUSTRATION']}
+K1 required c11 ['basis_editor_resize']
+K1 A1 c11 passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 c11 passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 c11 passed=8 failed=0 unknown=0 steps=0..6,close extra=1
+K2 A4 c11 passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 c11 passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 c11 passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+Passed XCTest passed 27 of 27
+XCTest discovered [('EditorTests/testAdaptiveWindow', 'Passed'), ('EditorTests/testArticleCoalescedClear', 'Passed'), ('EditorTests/testArticleDraws', 'Passed'), ('EditorTests/testArticlePictures', 'Passed'), ('EditorTests/testArticleRaces', 'Passed'), ('EditorTests/testArticleSourceRecovery', 'Passed'), ('EditorTests/testArticleStagedRelease', 'Passed'), ('EditorTests/testArticleTitle', 'Passed'), ('EditorTests/testDocumentAppearanceAndActivation', 'Passed'), ('EditorTests/testDocumentToolbar', 'Passed'), ('EditorTests/testEditWhileMoveIsUnconfirmed', 'Passed'), ('EditorTests/testHandover', 'Passed'), ('EditorTests/testHandoverBeforeWindow', 'Passed'), ('EditorTests/testHandoverInteriorSelection', 'Passed'), ('EditorTests/testInputLimit', 'Passed'), ('EditorTests/testPendingAndInFlight', 'Passed'), ('EditorTests/testPixelEdges', 'Passed'), ('EditorTests/testPublication', 'Passed'), ('EditorTests/testRegistration', 'Passed'), ('EditorTests/testRelease', 'Passed'), ('EditorTests/testReplacementBeforeResign', 'Passed'), ('EditorTests/testReplay', 'Passed'), ('EditorTests/testSystemFontScale', 'Passed'), ('EditorTests/testWindow', 'Passed'), ('EditorTests/testWindowBounds', 'Passed'), ('EditorTests/testWindowSafeArea', 'Passed'), ('WindowGestureTests/testInertialScroll', 'Passed')]
+K1/K2 W3Refusal n=32 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=64 projected=60 indexed=40 widthReads=52 widthUpdates=51
+K1/K2 W3Refusal n=1000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=120 projected=60 indexed=1008 widthReads=160 widthUpdates=1041
+K1/K2 W3Refusal n=10000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=168 projected=60 indexed=10008 widthReads=196 widthUpdates=10061
+K1/K2 W3Refusal n=32 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=64 projected=60 indexed=40 widthReads=52 widthUpdates=51
+K1/K2 W3Refusal n=1000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=120 projected=60 indexed=1008 widthReads=160 widthUpdates=1041
+K1/K2 W3Refusal n=10000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=168 projected=60 indexed=10008 widthReads=196 widthUpdates=10061
+K1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE', 'EDITOR_REQUEST', 'EDITOR_DECODED'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR', 'EDITOR_ILLUSTRATION']}
+K1 required ios ['EditorTests/testWindowSafeArea', 'EditorTests/testAdaptiveWindow', 'EditorTests/testRegistration', 'EditorTests/testDocumentToolbar', 'EditorTests/testDocumentAppearanceAndActivation', 'EditorTests/testArticleTitle', 'EditorTests/testArticleDraws', 'EditorTests/testArticlePictures', 'EditorTests/testArticleRaces', 'EditorTests/testArticleCoalescedClear', 'EditorTests/testArticleSourceRecovery', 'EditorTests/testArticleStagedRelease', 'EditorTests/testSystemFontScale']
+K1 A1 ios passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 ios passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 ios passed=8 failed=0 unknown=0 steps=0..6,close extra=10
+K2 A4 ios passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 ios passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 ios passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+ABI exports=9 callbacks=6 failed=0 unknown=0
+ABI exports=9 callbacks=6 failed=0 unknown=0
+K2 events=4094 commands=14 controls=14 rejected=14
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+Platform recovery root=1 passed=39 failed=0 unknown=0
+Platform FR03 root=1 passed=4 failed=0 unknown=0
+ABI exports=9 callbacks=6 failed=0 unknown=0
+K2 events=4094 commands=14 controls=14 rejected=14
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+Passed XCTest passed 9 of 9
+XCTest discovered [('CounterTests/testCaptionRecovery', 'Passed'), ('CounterTests/testInterrupted', 'Passed'), ('CounterTests/testNativeButton', 'Passed'), ('CounterTests/testOwnership', 'Passed'), ('CounterTests/testReattach', 'Passed'), ('CounterTests/testRecovery', 'Passed'), ('CounterTests/testRotation', 'Passed'), ('CounterTests/testScheduledRecovery', 'Passed'), ('CounterTests/testTopology', 'Passed')]
+Platform recovery root=2 passed=39 failed=0 unknown=0
+Platform FR03 root=2 passed=4 failed=0 unknown=0
+==> Verifying failure propagation in an isolated fixture...
+Rejected image race missing moon test (exit 1): K1 A1 passed=0 failed=0 unknown=1 MoonBit observations ['A1 safe area, focus, refused keyboard, rotation and release', 'invalid insets, coalesced focus and geometry-only shifts', 'A2 document geometry, preview, palette and traversal', 'A2 input validation, cancellation and lifecycle boundaries', 'A3 article title, native edit scale and confirmation', 'A3 UTF-16 run and scale boundaries', 'A3 fixed text propagates its baseline through a wrapper', 'A3 large type reserves vertical space through reconnect and restore', 'A3 unconfirmed local removal retires into the old pool on reconnect', 'A4 candidate, adoption and late draws across pools', 'A4 refused scale can be superseded by removal, close or a new pool', 'A5 illustration sizing, rejection, anchor and rebind', 'A5 picture releases when header alone leaves or the root closes', 'A5 refused source cannot swallow an accepted illustration', 'A5 refused source retains header effects even if decoding fails']
+Rejected image race late success changed B (exit 1): K3 A6 passed=0 failed=1 unknown=0 wrong A6 frame Adaptive A6 step=4 case=1 image=0,5,5,64,1 delivery=0,0 rows=1,15,0 base=3 calls=0 work=3,18,1,1,1,3,34,31,55,72,4552,0,0,0,0,0,0,63,19,20,23,0,0 native=0,50,0 expected Adaptive A6 step=4 case=1 image=0,6,6,88,1 delivery=0,0 rows=1,15,0 base=3 calls=0 work=3,18,1,1,1,3,34,31,55,72,4552,0,0,0,0,0,0,63,19,20,23,0,0
+Rejected image race late error accepted (exit 1): K3 A6 passed=0 failed=1 unknown=0 wrong A6 frame Adaptive A6 step=12 case=2 image=0,6,6,88,1 delivery=1,0 rows=1,15,0 base=3 calls=0 work=3,18,1,1,1,3,34,31,55,72,4552,0,0,0,0,0,0,63,19,20,23,0,0 native=0,50,0 expected Adaptive A6 step=12 case=2 image=0,6,6,88,1 delivery=0,0 rows=1,15,0 base=3 calls=0 work=3,18,1,1,1,3,34,31,55,72,4552,0,0,0,0,0,0,63,19,20,23,0,0
+Rejected image race lost remount request (exit 1): K3 A6 passed=0 failed=1 unknown=0 wrong A6 frame Adaptive A6 step=28 case=4 image=0,0,0,40,1 delivery=0,1 rows=1,17,88 base=5 calls=0 work=2,20,1,1,1,5,71,37,92,115,7304,2,0,2,0,0,0,69,21,22,25,0,0 native=0,87,0 expected Adaptive A6 step=28 case=4 image=6,0,0,40,1 delivery=0,1 rows=1,17,88 base=5 calls=0 work=2,20,1,1,1,5,71,37,92,115,7304,2,0,2,0,0,0,69,21,22,25,0,0
+Rejected image race missing unmounted completion (exit 1): K3 A6 passed=0 failed=0 unknown=1 incomplete A6
+Rejected image race reused binding changed (exit 1): K3 A6 passed=0 failed=1 unknown=0 wrong A6 frame Adaptive A6 step=19 case=3 image=0,0,0,0,0 delivery=0,0 rows=1,16,861 base=3 calls=0 work=2,34,1,1,1,3,19,46,54,88,5456,0,0,0,0,0,0,65,20,21,23,0,0 native=0,50,0 expected Adaptive A6 step=19 case=3 image=0,0,0,0,0 delivery=0,0 rows=17,16,861 base=3 calls=0 work=2,34,1,1,1,3,19,46,54,88,5456,0,0,0,0,0,0,65,20,21,23,0,0
+Rejected image race foreign instance (exit 1): K3 A6 passed=0 failed=1 unknown=0 wrong A6 frame Adaptive A6 step=35 case=5 image=5,0,0,40,1 delivery=1,1 rows=1,16,0 base=2 calls=0 work=1,18,1,1,1,2,18,27,38,54,3328,0,0,0,0,0,0,66,20,21,24,0,0 native=0,34,0 expected Adaptive A6 step=35 case=5 image=5,0,0,40,1 delivery=0,1 rows=1,16,0 base=2 calls=0 work=1,18,1,1,1,2,18,27,38,54,3328,0,0,0,0,0,0,66,20,21,24,0,0
+Rejected image race old generation (exit 1): K3 A6 passed=0 failed=1 unknown=0 wrong A6 frame Adaptive A6 step=44 case=6 image=6,0,0,40,1 delivery=1,1 rows=1,16,0 base=1 calls=0 work=2,18,1,1,1,3,37,32,59,91,5536,0,0,0,0,0,0,66,20,21,24,0,0 native=0,17,0 expected Adaptive A6 step=44 case=6 image=6,0,0,40,1 delivery=0,1 rows=1,16,0 base=1 calls=0 work=2,18,1,1,1,3,37,32,59,91,5536,0,0,0,0,0,0,66,20,21,24,0,0
+Rejected image race refusal advanced (exit 1): K3 A6 passed=0 failed=1 unknown=0 wrong A6 frame Adaptive A6 step=53 case=7 image=0,5,0,40,1 delivery=1,0 rows=1,16,0 base=3 calls=1 work=4,18,1,1,1,3,34,31,38,72,4552,0,0,0,0,0,0,63,19,20,23,0,0 native=0,34,0 expected Adaptive A6 step=53 case=7 image=0,5,0,40,1 delivery=1,0 rows=1,16,0 base=2 calls=1 work=4,18,1,1,1,3,34,31,38,72,4552,0,0,0,0,0,0,63,19,20,23,0,0
+Rejected image race superseded retry (exit 1): K3 A6 passed=0 failed=1 unknown=0 wrong A6 frame Adaptive A6 step=61 case=8 image=6,5,5,64,1 delivery=0,1 rows=1,16,0 base=2 calls=0 work=3,19,1,1,1,4,50,36,38,72,4552,0,0,0,0,0,0,66,20,21,24,0,0 native=0,34,0 expected Adaptive A6 step=61 case=8 image=6,0,0,40,1 delivery=0,1 rows=1,16,0 base=2 calls=0 work=3,19,1,1,1,4,50,36,38,72,4552,0,0,0,0,0,0,66,20,21,24,0,0
+Rejected image race unreleased root (exit 1): K3 A6 passed=0 failed=1 unknown=0 wrong A6 exit Adaptive A6 step=74 case=10 clean=0
+Rejected image race missing XCTest (exit 1): K1 A1 passed=0 failed=0 unknown=1 missing XCTest ['EditorTests/testWindowSafeArea', 'EditorTests/testAdaptiveWindow', 'EditorTests/testRegistration', 'EditorTests/testDocumentToolbar', 'EditorTests/testDocumentAppearanceAndActivation', 'EditorTests/testArticleTitle', 'EditorTests/testArticleDraws', 'EditorTests/testArticlePictures', 'EditorTests/testArticleRaces', 'EditorTests/testArticleCoalescedClear', 'EditorTests/testArticleSourceRecovery', 'EditorTests/testArticleStagedRelease', 'EditorTests/testSystemFontScale']
+Rejected image race duplicate retry (exit 1): K3 A6 passed=0 failed=1 unknown=0 wrong A6 frame Adaptive A6 step=54 case=7 image=0,5,5,64,1 delivery=0,0 rows=1,15,0 base=3 calls=2 work=4,18,1,1,1,3,34,31,55,90,5776,0,0,0,0,0,0,63,19,20,23,0,0 native=0,16,0 expected Adaptive A6 step=54 case=7 image=0,5,5,64,1 delivery=0,0 rows=1,15,0 base=3 calls=1 work=4,18,1,1,1,3,34,31,55,90,5776,0,0,0,0,0,0,63,19,20,23,0,0
+Rejected image race held after unmount (exit 1): K3 A6 passed=0 failed=1 unknown=0 wrong A6 frame Adaptive A6 step=69 case=9 image=0,0,0,0,0 delivery=0,1 rows=0,0,0 base=3 calls=0 work=1,18,1,1,1,3,18,28,39,58,3464,1,0,0,0,0,1,7,1,1,1,0,0 native=0,16,0 expected Adaptive A6 step=69 case=9 image=0,0,0,0,0 delivery=0,0 rows=0,0,0 base=3 calls=0 work=1,18,1,1,1,3,18,28,39,58,3464,1,0,0,0,0,1,7,1,1,1,0,0
+Rejected image race extra idle layout (exit 1): K3 A6 passed=0 failed=1 unknown=0 wrong A6 native work Adaptive A6 step=70 case=9 image=0,0,0,0,0 delivery=0,0 rows=0,0,0 base=3 calls=0 work=1,18,1,1,1,3,18,28,39,58,3464,1,0,0,0,0,1,7,1,1,1,0,0 native=0,999,0
+==> All basis CI gates passed.
+Adaptive A6 step=25 case=4 image=0,0,0,0,0 delivery=0,1 rows=2,16,0 base=3 calls=1 work=1,19,1,1,1,3,34,31,55,74,4656,1,0,1,0,0,0,65,20,21,23,0,0 native=0,51,0
+Adaptive A6 step=26 case=4 image=0,0,0,0,0 delivery=0,1 rows=1,17,48 base=4 calls=1 work=1,20,1,1,1,4,52,34,73,95,6056,2,0,2,0,0,0,68,21,22,24,0,0 native=0,69,0
+Adaptive A6 step=27 case=4 image=6,0,0,40,1 delivery=0,2 rows=1,17,88 base=5 calls=1 work=2,20,1,1,1,5,71,37,92,115,7304,2,0,2,0,0,0,69,21,22,25,0,0 native=0,87,0
+Adaptive A6 step=28 case=4 image=6,0,0,40,1 delivery=0,1 rows=1,17,88 base=5 calls=0 work=2,20,1,1,1,5,71,37,92,115,7304,2,0,2,0,0,0,69,21,22,25,0,0 native=0,87,0
+Adaptive A6 step=29 case=4 image=0,6,6,88,1 delivery=1,0 rows=1,17,136 base=6 calls=1 work=3,20,1,1,1,6,90,40,111,135,8552,2,0,2,0,0,0,69,21,22,25,0,0 native=0,105,0
+Adaptive A6 step=53 case=7 image=0,5,0,40,1 delivery=1,0 rows=1,16,0 base=2 calls=1 work=4,18,1,1,1,3,34,31,38,72,4552,0,0,0,0,0,0,63,19,20,23,0,0 native=0,34,0
+Adaptive A6 step=61 case=8 image=6,0,0,40,1 delivery=0,1 rows=1,16,0 base=2 calls=0 work=3,19,1,1,1,4,50,36,38,72,4552,0,0,0,0,0,0,66,20,21,24,0,0 native=0,34,0
+Adaptive A6 step=69 case=9 image=0,0,0,0,0 delivery=0,0 rows=0,0,0 base=3 calls=0 work=1,18,1,1,1,3,18,28,39,58,3464,1,0,0,0,0,1,7,1,1,1,0,0 native=0,35,0
+Adaptive A6 step=74 case=10 clean=1
+Adaptive A6 step=25 case=4 image=0,0,0,0,0 delivery=0,1 rows=2,16,0 base=3 calls=1 work=1,19,1,1,1,3,34,31,55,74,4656,1,0,1,0,0,0,65,20,21,23,0,0 native=0,51,0
+Adaptive A6 step=26 case=4 image=0,0,0,0,0 delivery=0,1 rows=1,17,48 base=4 calls=1 work=1,20,1,1,1,4,52,34,73,95,6056,2,0,2,0,0,0,68,21,22,24,0,0 native=0,69,0
+Adaptive A6 step=27 case=4 image=6,0,0,40,1 delivery=0,2 rows=1,17,88 base=5 calls=1 work=2,20,1,1,1,5,71,37,92,115,7304,2,0,2,0,0,0,69,21,22,25,0,0 native=0,87,0
+Adaptive A6 step=28 case=4 image=6,0,0,40,1 delivery=0,1 rows=1,17,88 base=5 calls=0 work=2,20,1,1,1,5,71,37,92,115,7304,2,0,2,0,0,0,69,21,22,25,0,0 native=0,87,0
+Adaptive A6 step=29 case=4 image=0,6,6,88,1 delivery=1,0 rows=1,17,136 base=6 calls=1 work=3,20,1,1,1,6,90,40,111,135,8552,2,0,2,0,0,0,69,21,22,25,0,0 native=0,105,0
+Adaptive A6 step=53 case=7 image=0,5,0,40,1 delivery=1,0 rows=1,16,0 base=2 calls=1 work=4,18,1,1,1,3,34,31,38,72,4552,0,0,0,0,0,0,63,19,20,23,0,0 native=0,34,0
+Adaptive A6 step=61 case=8 image=6,0,0,40,1 delivery=0,1 rows=1,16,0 base=2 calls=0 work=3,19,1,1,1,4,50,36,38,72,4552,0,0,0,0,0,0,66,20,21,24,0,0 native=0,34,0
+Adaptive A6 step=69 case=9 image=0,0,0,0,0 delivery=0,0 rows=0,0,0 base=3 calls=0 work=1,18,1,1,1,3,18,28,39,58,3464,1,0,0,0,0,1,7,1,1,1,0,0 native=0,35,0
+Adaptive A6 step=74 case=10 clean=1
+Adaptive A6 step=25 case=4 image=0,0,0,0,0 delivery=0,1 rows=2,16,0 base=3 calls=1 work=1,19,1,1,1,3,34,31,55,74,4656,1,0,1,0,0,0,65,20,21,23,0,0 native=0,51,0
+Adaptive A6 step=26 case=4 image=0,0,0,0,0 delivery=0,1 rows=1,17,48 base=4 calls=1 work=1,20,1,1,1,4,52,34,73,95,6056,2,0,2,0,0,0,68,21,22,24,0,0 native=0,69,0
+Adaptive A6 step=27 case=4 image=6,0,0,40,1 delivery=0,2 rows=1,17,88 base=5 calls=1 work=2,20,1,1,1,5,71,37,92,115,7304,2,0,2,0,0,0,69,21,22,25,0,0 native=0,87,0
+Adaptive A6 step=28 case=4 image=6,0,0,40,1 delivery=0,1 rows=1,17,88 base=5 calls=0 work=2,20,1,1,1,5,71,37,92,115,7304,2,0,2,0,0,0,69,21,22,25,0,0 native=0,87,0
+Adaptive A6 step=29 case=4 image=0,6,6,88,1 delivery=1,0 rows=1,17,136 base=6 calls=1 work=3,20,1,1,1,6,90,40,111,135,8552,2,0,2,0,0,0,69,21,22,25,0,0 native=0,105,0
+Adaptive A6 step=53 case=7 image=0,5,0,40,1 delivery=1,0 rows=1,16,0 base=2 calls=1 work=4,18,1,1,1,3,34,31,38,72,4552,0,0,0,0,0,0,63,19,20,23,0,0 native=0,34,0
+Adaptive A6 step=61 case=8 image=6,0,0,40,1 delivery=0,1 rows=1,16,0 base=2 calls=0 work=3,19,1,1,1,4,50,36,38,72,4552,0,0,0,0,0,0,66,20,21,24,0,0 native=0,34,0
+Adaptive A6 step=69 case=9 image=0,0,0,0,0 delivery=0,0 rows=0,0,0 base=3 calls=0 work=1,18,1,1,1,3,18,28,39,58,3464,1,0,0,0,0,1,7,1,1,1,0,0 native=0,35,0
+Adaptive A6 step=74 case=10 clean=1
+Adaptive A6 step=25 case=4 image=0,0,0,0,0 delivery=0,1 rows=2,16,0 base=3 calls=1 work=1,19,1,1,1,3,34,31,55,74,4656,1,0,1,0,0,0,65,20,21,23,0,0 native=0,51,0
+Adaptive A6 step=26 case=4 image=0,0,0,0,0 delivery=0,1 rows=1,17,48 base=4 calls=1 work=1,20,1,1,1,4,52,34,73,95,6056,2,0,2,0,0,0,68,21,22,24,0,0 native=0,69,0
+Adaptive A6 step=27 case=4 image=6,0,0,40,1 delivery=0,2 rows=1,17,88 base=5 calls=1 work=2,20,1,1,1,5,71,37,92,115,7304,2,0,2,0,0,0,69,21,22,25,0,0 native=0,87,0
+Adaptive A6 step=28 case=4 image=6,0,0,40,1 delivery=0,1 rows=1,17,88 base=5 calls=0 work=2,20,1,1,1,5,71,37,92,115,7304,2,0,2,0,0,0,69,21,22,25,0,0 native=0,87,0
+Adaptive A6 step=29 case=4 image=0,6,6,88,1 delivery=1,0 rows=1,17,136 base=6 calls=1 work=3,20,1,1,1,6,90,40,111,135,8552,2,0,2,0,0,0,69,21,22,25,0,0 native=0,105,0
+Adaptive A6 step=53 case=7 image=0,5,0,40,1 delivery=1,0 rows=1,16,0 base=2 calls=1 work=4,18,1,1,1,3,34,31,38,72,4552,0,0,0,0,0,0,63,19,20,23,0,0 native=0,34,0
+Adaptive A6 step=61 case=8 image=6,0,0,40,1 delivery=0,1 rows=1,16,0 base=2 calls=0 work=3,19,1,1,1,4,50,36,38,72,4552,0,0,0,0,0,0,66,20,21,24,0,0 native=0,34,0
+Adaptive A6 step=69 case=9 image=0,0,0,0,0 delivery=0,0 rows=0,0,0 base=3 calls=0 work=1,18,1,1,1,3,18,28,39,58,3464,1,0,0,0,0,1,7,1,1,1,0,0 native=0,35,0
+Adaptive A6 step=74 case=10 clean=1
+Adaptive A6 step=25 case=4 image=0,0,0,0,0 delivery=0,1 rows=2,16,0 base=3 calls=1 work=1,19,1,1,1,3,34,31,55,74,4656,1,0,1,0,0,0,65,20,21,23,0,0 native=0,17,0
+Adaptive A6 step=26 case=4 image=0,0,0,0,0 delivery=0,1 rows=1,17,48 base=4 calls=1 work=1,20,1,1,1,4,52,34,73,95,6056,2,0,2,0,0,0,68,21,22,24,0,0 native=0,18,0
+Adaptive A6 step=27 case=4 image=6,0,0,40,1 delivery=0,2 rows=1,17,88 base=5 calls=1 work=2,20,1,1,1,5,71,37,92,115,7304,2,0,2,0,0,0,69,21,22,25,0,0 native=0,18,0
+Adaptive A6 step=28 case=4 image=6,0,0,40,1 delivery=0,1 rows=1,17,88 base=5 calls=0 work=2,20,1,1,1,5,71,37,92,115,7304,2,0,2,0,0,0,69,21,22,25,0,0 native=0,18,0
+Adaptive A6 step=29 case=4 image=0,6,6,88,1 delivery=1,0 rows=1,17,136 base=6 calls=1 work=3,20,1,1,1,6,90,40,111,135,8552,2,0,2,0,0,0,69,21,22,25,0,0 native=0,18,0
+Adaptive A6 step=53 case=7 image=0,5,0,40,1 delivery=1,0 rows=1,16,0 base=2 calls=1 work=4,18,1,1,1,3,34,31,38,72,4552,0,0,0,0,0,0,63,19,20,23,0,0 native=0,16,0
+Adaptive A6 step=61 case=8 image=6,0,0,40,1 delivery=0,1 rows=1,16,0 base=2 calls=0 work=3,19,1,1,1,4,50,36,38,72,4552,0,0,0,0,0,0,66,20,21,24,0,0 native=0,16,0
+Adaptive A6 step=69 case=9 image=0,0,0,0,0 delivery=0,0 rows=0,0,0 base=3 calls=0 work=1,18,1,1,1,3,18,28,39,58,3464,1,0,0,0,0,1,7,1,1,1,0,0 native=0,16,0
+Adaptive A6 step=74 case=10 clean=1
+Rejected zero XCTest cases (exit 1): unknown XCTest passed 0 of 0
+==> All basis CI gates passed.
+Sun Dec 13 07:15:43 CST 2026
+ci exit 0
+python3 docs/adaptive-content/evidence/cycle-9/audit.py _build/gate-full.log (isolated copy, exit 0)
+A1 native 11 records match before native counters
+A1 js 11 records match before native counters
+A1 wasm-gc 11 records match before native counters
+A1 c11 11 records match before native counters
+A1 ios 11 records match before native counters
+A2 native 18 records match before native counters
+A2 js 18 records match before native counters
+A2 wasm-gc 18 records match before native counters
+A2 c11 18 records match before native counters
+A2 ios 18 records match before native counters
+A3 native 7 records match before native counters
+A3 js 7 records match before native counters
+A3 wasm-gc 7 records match before native counters
+A3 c11 7 records match before native counters
+A3 ios 7 records match before native counters
+A4 native 10 records match before native counters
+A4 js 10 records match before native counters
+A4 wasm-gc 10 records match before native counters
+A4 c11 10 records match before native counters
+A4 ios 10 records match before native counters
+A5 native 16 records match before native counters
+A5 js 16 records match before native counters
+A5 wasm-gc 16 records match before native counters
+A5 c11 16 records match before native counters
+A5 ios 16 records match before native counters
+A6 native 75 records match before native counters
+A6 js 75 records match before native counters
+A6 wasm-gc 75 records match before native counters
+A6 c11 75 records match before native counters
+A6 ios 75 records match before native counters
+All 85 A5 rows match cycle 8 including native and exit counters.
+Retained all 153 negatives. New: Counter({'Rejected image race missing moon test': 1, 'Rejected image race late success changed B': 1, 'Rejected image race late error accepted': 1, 'Rejected image race lost remount request': 1, 'Rejected image race missing unmounted completion': 1, 'Rejected image race reused binding changed': 1, 'Rejected image race foreign instance': 1, 'Rejected image race old generation': 1, 'Rejected image race refusal advanced': 1, 'Rejected image race superseded retry': 1, 'Rejected image race unreleased root': 1, 'Rejected image race missing XCTest': 1, 'Rejected image race duplicate retry': 1, 'Rejected image race held after unmount': 1, 'Rejected image race extra idle layout': 1})

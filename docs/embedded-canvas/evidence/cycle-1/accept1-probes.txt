@@ -1,0 +1,90 @@
+b0900a3 Memory native/js/wasm-gc each exited 2, observed lines identical (cmp). Native shown below.
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe accept1_wbtest.mbt:0-3
+hit accepted terminal=3 base=3 y=64 marker=false expected=0 flags=0
+hit accepted terminal=3 base=3 y=48 marker=true expected=7 flags=7
+hit accepted terminal=4 base=3 y=64 marker=false expected=0 flags=0
+hit accepted terminal=4 base=3 y=48 marker=true expected=7 flags=7
+hit pending terminal=3 base=2 y=64 marker=true expected=7 flags=0
+hit pending terminal=3 base=2 y=48 marker=false expected=0 flags=7
+hit pending terminal=4 base=2 y=64 marker=true expected=7 flags=0
+hit pending terminal=4 base=2 y=48 marker=false expected=0 flags=7
+hit rejected terminal=3 base=2 y=64 marker=true expected=7 flags=0
+hit rejected terminal=3 base=2 y=48 marker=false expected=0 flags=7
+hit rejected terminal=4 base=2 y=64 marker=true expected=7 flags=0
+hit rejected terminal=4 base=2 y=48 marker=false expected=0 flags=7
+hit restored terminal=3 base=3 y=64 marker=false expected=0 flags=0
+hit restored terminal=3 base=3 y=48 marker=true expected=7 flags=7
+hit restored terminal=4 base=3 y=64 marker=false expected=0 flags=0
+hit restored terminal=4 base=3 y=48 marker=true expected=7 flags=7
+size mount w=0.125 h=480 s=2 box=0x160 tick=false,false base=0
+size mount w=0.25 h=480 s=2 box=0.5x160 tick=true,true base=1
+size mount w=0.5 h=480 s=2 box=0.5x160 tick=true,true base=1
+size mount w=320 h=480 s=0.002 box=500x0 tick=false,false base=0
+size mount w=320 h=480 s=1 box=256x160 tick=true,true base=1
+size resize w=0.125 h=480 s=2 box=0x160 tick=false,false base=1
+size resize w=0.25 h=480 s=2 box=0.5x160 tick=true,true base=2
+size resize w=0.5 h=480 s=2 box=0.5x160 tick=true,true base=2
+size resize w=320 h=480 s=0.002 box=500x0 tick=false,false base=1
+size resize w=320 h=480 s=1 box=256x160 tick=true,true base=1
+size reconnect w=0.125 h=480 s=2 box=0x160 tick=false,false base=0
+size reconnect w=0.25 h=480 s=2 box=0.5x160 tick=true,true base=1
+size reconnect w=0.5 h=480 s=2 box=0.5x160 tick=true,true base=1
+size reconnect w=320 h=480 s=0.002 box=500x0 tick=false,false base=0
+size reconnect w=320 h=480 s=1 box=256x160 tick=true,true base=1
+size count=15 accepted=15 stuck=6
+scroll height=480 offset=160 max=160 flags=7
+scroll height=560 offset=160 max=80 flags=0
+scroll height=640 offset=160 max=0 flags=0
+scroll height=820 offset=160 max=0 flags=0
+[fluxionlab/basis] test app/accept1_wbtest.mbt:2 ("Independent displayed vs candidate hit") failed: src/app/accept1_wbtest.mbt:45:3-45:22@fluxionlab/basis FAILED: `8 != 0`
+diff:
+-8 +0
+[fluxionlab/basis] test app/accept1_wbtest.mbt:49 ("Positive backing edges") failed: src/app/accept1_wbtest.mbt:104:3-104:22@fluxionlab/basis FAILED: `6 != 0`
+diff:
+-6 +0
+[fluxionlab/basis] test app/accept1_wbtest.mbt:108 ("Scroll bounds") failed: src/app/accept1_wbtest.mbt:129:3-129:22@fluxionlab/basis FAILED: `3 != 0`
+diff:
+-3 +0
+Total tests: 3, passed: 0, failed: 3.
+C11 ordinary selected archive, exit 1
+hit accepted terminal=3 base=3 y=64 shown=48 expected=0 flags=0
+hit accepted terminal=3 base=3 y=48 shown=48 expected=7 flags=7
+hit accepted terminal=4 base=3 y=64 shown=48 expected=0 flags=0
+hit accepted terminal=4 base=3 y=48 shown=48 expected=7 flags=7
+hit pending terminal=3 base=2 y=64 shown=64 expected=7 flags=0
+hit pending terminal=3 base=2 y=48 shown=64 expected=0 flags=7
+hit pending terminal=4 base=2 y=64 shown=64 expected=7 flags=0
+hit pending terminal=4 base=2 y=48 shown=64 expected=0 flags=7
+hit rejected terminal=3 base=2 y=64 shown=64 expected=7 flags=0
+hit rejected terminal=3 base=2 y=48 shown=64 expected=0 flags=7
+hit rejected terminal=4 base=2 y=64 shown=64 expected=7 flags=0
+hit rejected terminal=4 base=2 y=48 shown=64 expected=0 flags=7
+hit restored terminal=3 base=3 y=64 shown=48 expected=0 flags=0
+hit restored terminal=3 base=3 y=48 shown=48 expected=7 flags=7
+hit restored terminal=4 base=3 y=64 shown=48 expected=0 flags=0
+hit restored terminal=4 base=3 y=48 shown=48 expected=7 flags=7
+size open w=0.125 h=480 s=2 tick=0,0 base=0
+size open w=0.25 h=480 s=2 tick=1,1 base=1
+size open w=0.5 h=480 s=2 tick=1,1 base=1
+size open w=320 h=480 s=0.002 tick=0,0 base=0
+size open w=320 h=480 s=1 tick=1,1 base=1
+size viewport w=0.125 h=480 s=2 tick=0,0 base=1
+size viewport w=0.25 h=480 s=2 tick=1,1 base=2
+size viewport w=0.5 h=480 s=2 tick=1,1 base=2
+size viewport w=320 h=480 s=0.002 tick=0,0 base=1
+size viewport w=320 h=480 s=1 tick=1,1 base=1
+size replace w=0.125 h=480 s=2 tick=0,0 base=0
+size replace w=0.25 h=480 s=2 tick=1,1 base=1
+size replace w=0.5 h=480 s=2 tick=1,1 base=1
+size replace w=320 h=480 s=0.002 tick=0,0 base=0
+size replace w=320 h=480 s=1 tick=1,1 base=1
+bad_hit=8 stuck=6
+Original E1 checker, original trajectory
+CanvasE1 K1 supported PushTransform PopTransform DrawRectFill unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawTextRun DrawImage
+CanvasE1 K2 native Down Move Up Cancel synthetic Enter Leave excluded Wheel (touch input)
+CanvasE1 root canvas, non-canvas roots adaptive article counter document editor pairs windowed
+CanvasE1 K1 moon frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 moon callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 moon passed=23 failed=0 unknown=0 ms/record=0.002467
+Plus one additional canvas input
+CanvasE1 missing or extra records 24/23

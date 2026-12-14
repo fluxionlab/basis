@@ -1,0 +1,64 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "72082763-F9D0-4597-9569-6E702C6D3097",
+        "deviceName" : "iPhone 18 Pro",
+        "modelName" : "iPhone 18 Pro",
+        "osBuildNumber" : "24B8117",
+        "osVersion" : "27.2",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 1,
+      "passedTests" : 2,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "Basis · Built with macOS 27.2.1",
+  "expectedFailures" : 0,
+  "failedTests" : 1,
+  "finishTime" : 1797165764.781,
+  "passedTests" : 2,
+  "result" : "Failed",
+  "runtimeWarnings" : [
+
+  ],
+  "skippedTests" : 0,
+  "startTime" : 1797165710.376,
+  "statistics" : [
+
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "(([back waitForExistenceWithTimeout:5]) is true) failed",
+      "targetName" : "BasisUITests",
+      "testIdentifier" : 3,
+      "testIdentifierString" : "WindowGestureTests/testArticleEdge",
+      "testIdentifierURL" : "test://com.apple.xcode/Basis/BasisUITests/WindowGestureTests/testArticleEdge",
+      "testName" : "testArticleEdge"
+    }
+  ],
+  "title" : "Test - Basis",
+  "topInsights" : [
+
+  ],
+  "totalTestCount" : 3
+}
+Waiting 5.0s for "文章信息" Button to exist
+Checking existence of `"关闭抽屉" Button`
+Tap "文章信息" Button
+Tap "关闭抽屉" Button
+Waiting 5.0s for "返回列表" Button to exist
+Tap "文章信息" Button
+Waiting 5.0s for "关闭抽屉" Button to exist
+Press Target Application 'lab.fluxion.basis'[0.01, 0.45] for 0.1 seconds, then drag to Target Application 'lab.fluxion.basis'[0.85, 0.45] with velocity of 500.00 pixels per second, and then hold for 0.0 seconds
+Waiting 5.0s for "返回列表" Button to exist
+Collecting debug information to assist test failure triage
+(([back waitForExistenceWithTimeout:5]) is true) failed
+Tear Down

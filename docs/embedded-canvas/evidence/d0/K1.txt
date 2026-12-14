@@ -1,0 +1,42 @@
+K1  native  b883f56
+moon test --target-dir "$PWD/_build/ec-d0/moon" --target native --outline ./src/upstream_contract_test.mbt .deps/locus/src/frame_lifecycle_test.mbt .deps/locus/src/display_list/wire_test.mbt
+同参数将 --outline 换为 -v，zsh time 连跑五次。
+成员 18，每次通过/失败/未知 18/0/0，发现与运行名称多重集一致。退出 0。五次墙钟秒 [1.237, 0.048, 0.048, 0.048, 0.046]，含进程启动中位 2.667 ms/项
+   1. fluxionlab/basis upstream_contract_test.mbt:75 index=0 name="wire handoff keeps a shared paragraph alive through the last scene update"
+   2. fluxionlab/basis upstream_contract_test.mbt:139 index=1 name="changing only the scene generation rebinds a cached layout frame"
+   3. fluxionlab/basis upstream_contract_test.mbt:181 index=2 name="layout, scene and input reject an owner being disposed by a common parent"
+   4. fluxionlab/basis upstream_contract_test.mbt:212 index=3 name="hiding and showing an owned row keeps its identity and rearms its text"
+   5. fluxionlab/basis upstream_contract_test.mbt:260 index=4 name="queued list insertions attach layout, scene and input to the row owner"
+   6. fluxionlab/basis upstream_contract_test.mbt:306 index=5 name="A to B to A cancels the first pending scene retirement before drain"
+   7. fluxionlab/locus frame_lifecycle_test.mbt:2 index=0 name="frame: A to B to A draws A on the wire and retires only B"
+   8. fluxionlab/locus frame_lifecycle_test.mbt:34 index=1 name="frame: removing the last primitive leaves a clear-only update on both paths"
+   9. fluxionlab/locus frame_lifecycle_test.mbt:85 index=2 name="strict diagnostics include pointer state and shaped text retained across teardown"
+  10. fluxionlab/locus/display_list wire_test.mbt:62 index=0 name="empty static frame 24-byte LE header layout and pixel_snapped flag"
+  11. fluxionlab/locus/display_list wire_test.mbt:126 index=1 name="all 17 RenderOp variants and nested payloads lossless round-trip and 8-byte alignment"
+  12. fluxionlab/locus/display_list wire_test.mbt:462 index=2 name="IEEE-754 f64 precision extremes and SceneGraph build_display_list round-trip"
+  13. fluxionlab/locus/display_list wire_test.mbt:553 index=3 name="WireEncoder cross-frame buffer reuse without stale residue or snapshot mutation"
+  14. fluxionlab/locus/display_list wire_test.mbt:606 index=4 name="malformed header, framing, alignment, overflow counts, and trailing bytes rejected"
+  15. fluxionlab/locus/display_list wire_test.mbt:705 index=5 name="malformed records, padding, opcodes, enum tags, and sub-counts rejected"
+  16. fluxionlab/locus/display_list wire_test.mbt:970 index=6 name="non-finite floats and L-05 value-domain violations rejected"
+  17. fluxionlab/locus/display_list wire_test.mbt:1191 index=7 name="state-stack imbalance rejected on wire decode"
+  18. fluxionlab/locus/display_list wire_test.mbt:1266 index=8 name="exhaustive prefix-truncation sweep and negative record_bytes never panic"
+
+[fluxionlab/basis] test upstream_contract_test.mbt:75 ("wire handoff keeps a shared paragraph alive through the last scene update") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:139 ("changing only the scene generation rebinds a cached layout frame") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:181 ("layout, scene and input reject an owner being disposed by a common parent") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:212 ("hiding and showing an owned row keeps its identity and rearms its text") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:260 ("queued list insertions attach layout, scene and input to the row owner") ok
+[fluxionlab/basis] test upstream_contract_test.mbt:306 ("A to B to A cancels the first pending scene retirement before drain") ok
+[fluxionlab/locus] test display_list/wire_test.mbt:62 ("empty static frame 24-byte LE header layout and pixel_snapped flag") ok
+[fluxionlab/locus] test display_list/wire_test.mbt:126 ("all 17 RenderOp variants and nested payloads lossless round-trip and 8-byte alignment") ok
+[fluxionlab/locus] test display_list/wire_test.mbt:462 ("IEEE-754 f64 precision extremes and SceneGraph build_display_list round-trip") ok
+[fluxionlab/locus] test display_list/wire_test.mbt:553 ("WireEncoder cross-frame buffer reuse without stale residue or snapshot mutation") ok
+[fluxionlab/locus] test display_list/wire_test.mbt:606 ("malformed header, framing, alignment, overflow counts, and trailing bytes rejected") ok
+[fluxionlab/locus] test display_list/wire_test.mbt:705 ("malformed records, padding, opcodes, enum tags, and sub-counts rejected") ok
+[fluxionlab/locus] test display_list/wire_test.mbt:970 ("non-finite floats and L-05 value-domain violations rejected") ok
+[fluxionlab/locus] test display_list/wire_test.mbt:1191 ("state-stack imbalance rejected on wire decode") ok
+[fluxionlab/locus] test display_list/wire_test.mbt:1266 ("exhaustive prefix-truncation sweep and negative record_bytes never panic") ok
+[fluxionlab/locus] test frame_lifecycle_test.mbt:2 ("frame: A to B to A draws A on the wire and retires only B") ok
+[fluxionlab/locus] test frame_lifecycle_test.mbt:34 ("frame: removing the last primitive leaves a clear-only update on both paths") ok
+[fluxionlab/locus] test frame_lifecycle_test.mbt:85 ("strict diagnostics include pointer state and shaped text retained across teardown") ok
+Total tests: 18, passed: 18, failed: 0.

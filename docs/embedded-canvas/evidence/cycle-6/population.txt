@@ -1,0 +1,246 @@
+SDK 35 / non-default action branches: [('DOWN', 0, '76'), ('UP', 1, '88'), ('MOVE', 2, '114'), ('CANCEL', 3, '114'), ('POINTER_DOWN', 5, '76'), ('POINTER_UP', 6, '88')]
+int);
+    Code:
+       0: aload_0
+       1: getfield      #332                // Field board:Llab/fluxion/basis/Chart;
+       4: ifnonnull     9
+       7: iconst_m1
+       8: ireturn
+       9: aload_0
+      10: aload_0
+      11: getfield      #81                 // Field generation:I
+      14: ldc_w         #637                // int 65539
+      17: iconst_0
+      18: iload_1
+      19: dconst_0
+      20: dconst_0
+      21: invokevirtual #633                // Method chartInput:(IIIIDD)I
+      24: istore_2
+      25: iload_2
+      26: iflt          47
+      29: iload_1
+      30: bipush        9
+      32: if_icmpne     43
+      35: aload_0
+      36: getfield      #332                // Field board:Llab/fluxion/basis/Chart;
+      39: aconst_null
+      40: putfield      #638                // Field lab/fluxion/basis/Chart.image:Landroid/graphics/Bitmap;
+      43: aload_0
+      44: invokevirtual #196                // Method schedule:()V
+      47: iload_2
+      48: ireturn
+lab.fluxion.basis.CounterActivity$Host, android.view.MotionEvent, int, int);
+    Code:
+       0: aload_0
+       1: aload_1
+       2: aload_2
+       3: iload_3
+       4: invokevirtual #343                // Method android/view/MotionEvent.getPointerId:(I)I
+       7: iload         4
+       9: aload_2
+      10: iload_3
+      11: invokevirtual #349                // Method android/view/MotionEvent.getX:(I)F
+      14: f2d
+      15: ldc2_w        #69                 // double 256.0d
+      18: dmul
+      19: aload_0
+      20: invokevirtual #353                // Method getWidth:()I
+      23: i2d
+      24: ddiv
+      25: aload_2
+      26: iload_3
+      27: invokevirtual #354                // Method android/view/MotionEvent.getY:(I)F
+      30: f2d
+      31: ldc2_w        #74                 // double 160.0d
+      34: dmul
+      35: aload_0
+      36: invokevirtual #357                // Method getHeight:()I
+      39: i2d
+      40: ddiv
+      41: invokevirtual #358                // Method dispatchPointer:(Llab/fluxion/basis/CounterActivity$Host;IIDD)Z
+      44: ireturn
+
+  private boolean dispatchPointer(lab.fluxion.basis.CounterActivity$Host, int, int, double, double);
+    Code:
+       0: aload_0
+       1: getfield      #217                // Field contacts:Landroid/util/SparseBooleanArray;
+       4: iload_2
+       5: invokevirtual #362                // Method android/util/SparseBooleanArray.get:(I)Z
+       8: istore        8
+      10: iload_3
+      11: iconst_1
+      12: if_icmpne     23
+      15: iload         8
+      17: ifeq          30
+      20: goto          28
+      23: iload         8
+      25: ifne          30
+      28: iconst_0
+      29: ireturn
+      30: aload_0
+      31: aload_1
+      32: aload_0
+      33: getfield      #43                 // Field generation:I
+      36: aload_0
+      37: getfield      #33                 // Field tag:I
+      40: iload_2
+      41: iload_3
+      42: dload         4
+      44: dload         6
+      46: invokevirtual #365                // Method lab/fluxion/basis/CounterActivity$Host.chartInput:(IIIIDD)I
+      49: putfield      #369                // Field lastFlags:I
+      52: aload_0
+      53: getfield      #369                // Field lastFlags:I
+      56: ifge          61
+      59: iconst_0
+      60: ireturn
+      61: iload_3
+      62: iconst_1
+      63: if_icmpne     75
+      66: aload_0
+      67: getfield      #217                // Field contacts:Landroid/util/SparseBooleanArray;
+      70: iload_2
+      71: iconst_1
+      72: invokevirtual #372                // Method android/util/SparseBooleanArray.put:(IZ)V
+      75: iload_3
+      76: iconst_3
+      77: if_icmplt     88
+      80: aload_0
+      81: getfield      #217                // Field contacts:Landroid/util/SparseBooleanArray;
+      84: iload_2
+      85: invokevirtual #376                // Method android/util/SparseBooleanArray.delete:(I)V
+      88: aload_0
+      89: invokevirtual #379                // Method getParent:()Landroid/view/ViewParent;
+      92: aload_0
+      93: getfield      #369                // Field lastFlags:I
+      96: iconst_4
+      97: iand
+      98: ifeq          105
+     101: iconst_1
+     102: goto          106
+     105: iconst_0
+     106: invokeinterface #380,  2          // InterfaceMethod android/view/ViewParent.requestDisallowInterceptTouchEvent:(Z)V
+     111: aload_0
+     112: getfield      #369                // Field lastFlags:I
+     115: iconst_1
+     116: iand
+     117: ifeq          124
+     120: aload_1
+     121: invokevirtual #385                // Method lab/fluxion/basis/CounterActivity$Host.schedule:()V
+     124: aload_1
+     125: aload_0
+     126: iload_2
+     127: iload_3
+     128: invokevirtual #388                // Method lab/fluxion/basis/CounterActivity$Host.didRoute:(Llab/fluxion/basis/Chart;II)V
+     131: iconst_1
+     132: ireturn
+android.view.MotionEvent);
+    Code:
+       0: aload_0
+       1: getfield      #17                 // Field owner:Ljava/lang/ref/WeakReference;
+       4: invokevirtual #21                 // Method java/lang/ref/WeakReference.get:()Ljava/lang/Object;
+       7: checkcast     #27                 // class lab/fluxion/basis/CounterActivity$Host
+      10: astore_2
+      11: aload_2
+      12: ifnull        26
+      15: aload_2
+      16: getfield      #221                // Field lab/fluxion/basis/CounterActivity$Host.generation:I
+      19: aload_0
+      20: getfield      #43                 // Field generation:I
+      23: if_icmpeq     28
+      26: iconst_0
+      27: ireturn
+      28: aload_1
+      29: invokevirtual #392                // Method android/view/MotionEvent.getActionMasked:()I
+      32: tableswitch   { // 0 to 6
+                     0: 76
+                     1: 88
+                     2: 114
+                     3: 114
+                     4: 214
+                     5: 76
+                     6: 88
+               default: 214
+          }
+      76: aload_0
+      77: aload_2
+      78: aload_1
+      79: aload_1
+      80: invokevirtual #395                // Method android/view/MotionEvent.getActionIndex:()I
+      83: iconst_1
+      84: invokevirtual #398                // Method route:(Llab/fluxion/basis/CounterActivity$Host;Landroid/view/MotionEvent;II)Z
+      87: ireturn
+      88: aload_0
+      89: aload_2
+      90: aload_1
+      91: aload_1
+      92: invokevirtual #395                // Method android/view/MotionEvent.getActionIndex:()I
+      95: aload_1
+      96: invokevirtual #402                // Method android/view/MotionEvent.getFlags:()I
+      99: bipush        32
+     101: iand
+     102: ifeq          109
+     105: iconst_4
+     106: goto          110
+     109: iconst_3
+     110: invokevirtual #398                // Method route:(Llab/fluxion/basis/CounterActivity$Host;Landroid/view/MotionEvent;II)Z
+     113: ireturn
+     114: aload_1
+     115: invokevirtual #392                // Method android/view/MotionEvent.getActionMasked:()I
+     118: iconst_3
+     119: if_icmpne     126
+     122: iconst_1
+     123: goto          127
+     126: iconst_0
+     127: istore_3
+     128: iconst_0
+     129: istore        4
+     131: iconst_0
+     132: istore        5
+     134: iload         5
+     136: aload_1
+     137: invokevirtual #405                // Method android/view/MotionEvent.getPointerCount:()I
+     140: if_icmpge     171
+     143: iload         4
+     145: aload_0
+     146: aload_2
+     147: aload_1
+     148: iload         5
+     150: iload_3
+     151: ifeq          158
+     154: iconst_4
+     155: goto          159
+     158: iconst_2
+     159: invokevirtual #398                // Method route:(Llab/fluxion/basis/CounterActivity$Host;Landroid/view/MotionEvent;II)Z
+     162: ior
+     163: istore        4
+     165: iinc          5, 1
+     168: goto          134
+     171: iload_3
+     172: ifeq          211
+     175: iload         4
+     177: ifeq          211
+     180: aload_0
+     181: getfield      #217                // Field contacts:Landroid/util/SparseBooleanArray;
+     184: invokevirtual #408                // Method android/util/SparseBooleanArray.size:()I
+     187: ifle          211
+     190: aload_0
+     191: aload_2
+     192: aload_0
+     193: getfield      #217                // Field contacts:Landroid/util/SparseBooleanArray;
+     196: iconst_0
+     197: invokevirtual #411                // Method android/util/SparseBooleanArray.keyAt:(I)I
+     200: iconst_4
+     201: dconst_0
+     202: dconst_0
+     203: invokevirtual #358                // Method dispatchPointer:(Llab/fluxion/basis/CounterActivity$Host;IIDD)Z
+     206: ifne          180
+     209: iconst_0
+     210: ireturn
+     211: iload         4
+     213: ireturn
+     214: iconst_0
+     215: ireturn
+iphoneos ['-[Chart touchesBegan:withEvent:]', '-[Chart touchesCancelled:withEvent:]', '-[Chart touchesEnded:withEvent:]', '-[Chart touchesMoved:withEvent:]'] + discardBacking / detach / loseBoard
+iphonesimulator ['-[Chart touchesBegan:withEvent:]', '-[Chart touchesCancelled:withEvent:]', '-[Chart touchesEnded:withEvent:]', '-[Chart touchesMoved:withEvent:]'] + discardBacking / detach / loseBoard
+exit=0

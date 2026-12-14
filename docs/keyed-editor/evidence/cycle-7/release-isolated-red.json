@@ -1,0 +1,52 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "72082763-F9D0-4597-9569-6E702C6D3097",
+        "deviceName" : "iPhone 18 Pro",
+        "modelName" : "iPhone 18 Pro",
+        "osBuildNumber" : "24B8117",
+        "osVersion" : "27.2",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 1,
+      "passedTests" : 0,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "Basis · Built with macOS 27.2.1",
+  "expectedFailures" : 0,
+  "failedTests" : 1,
+  "finishTime" : 1797077357.881,
+  "passedTests" : 0,
+  "result" : "Failed",
+  "runtimeWarnings" : [
+
+  ],
+  "skippedTests" : 0,
+  "startTime" : 1797077343.666,
+  "statistics" : [
+
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "Asynchronous wait failed: Exceeded timeout of 5 seconds, with unfulfilled expectations: \"Expect predicate `BLOCKPREDICATE(0x10e994450)` for object NSHashTable {\n[15] <BasisEditorField: 0x10369ea00; baseClass = UITextField; frame = (0 48; 320 48); text = 'ni'; opaque = NO; tag = 2; gestureRecognizers = <NSArray: 0x10e7eee80>; borderStyle = RoundedRect; background = <_UITextFieldSystemBackgroundProvider: 0x1065b5ca0: backgroundView=<_UITextFieldRoundedRectBackgroundViewNeue: 0x1064fbe00; frame = (0 0; 320 48); opaque = NO; autoresize = W+H; userInteractionEnabled = NO; backgroundColor = <UIDynamicSystemColor: 0x103502d00; name = _textFieldBackgroundColor>; layer = <CALayer: 0x1065f8ab0>>, fillColor=(null), textfield=<BasisEditorField: 0x10369ea00>>; layer = <CALayer: 0x1065f83c0>>\n}\n\".",
+      "targetName" : "BasisTests",
+      "testIdentifier" : 1,
+      "testIdentifierString" : "EditorTests/testRelease",
+      "testIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/EditorTests/testRelease",
+      "testName" : "testRelease"
+    }
+  ],
+  "title" : "Test - Basis",
+  "topInsights" : [
+
+  ],
+  "totalTestCount" : 1
+}

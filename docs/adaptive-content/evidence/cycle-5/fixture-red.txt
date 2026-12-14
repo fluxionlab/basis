@@ -1,0 +1,26 @@
+Rejected document retained by style span (exit 1): Android ownership violation: CounterActivity$Host.measure setSpan
+./_build/native/debug/test/fluxionlab/basis/app/app.whitebox_test.exe adaptive_wbtest.mbt:0-9
+Rejected article stale aligned sibling (exit 1): K2 A3 passed=0 failed=1 unknown=0 wrong A3 validation or baseline ['A3 validation events=8192 invalid=8192 runs=1', 'A3 baseline step=0 ascent=10 gap=4 cold=4 probes=2', 'A3 baseline step=1 ascent=18 gap=4 cold=4 probes=1', 'A3 baseline step=2 ascent=10 gap=4 cold=4 probes=1']
+Rejected article missing retry (exit 1): K2 A3 passed=0 failed=0 unknown=1 incomplete A3 or exit 7
+Rejected article refused font published (exit 1): K2 A3 passed=0 failed=1 unknown=0 unexpected A3 frame Adaptive A3 step=1 scale=1250 y=95 rows=16 base=1 calls=1 work=1,18,1,1,1,2,2,28,20,37,2264,0,65,20,21,23,0,0 pool=4,2,3 native=0,17,0 expected Adaptive A3 step=1 scale=1000 y=95 rows=16 base=1 calls=1 work=1,18,1,1,1,2,2,28,20,37,2264,0,65,20,21,23,0,0 pool=4,2,3
+Unexpected result for article old presentation released (1)
+/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/bin/nm: error: _build/hosts/editor/generated.o: No such file or directory
+K1 types {'EditorEvent': ['EDITOR_SNAPSHOT', 'EDITOR_MOVE', 'EDITOR_SCROLL', 'EDITOR_DOWN', 'EDITOR_CANCEL', 'EDITOR_RELEASE', 'EDITOR_BACKGROUND', 'EDITOR_FOREGROUND', 'EDITOR_ACCENT', 'EDITOR_DARK', 'EDITOR_LIGHT', 'EDITOR_ACTIVATE', 'EDITOR_FONTSCALE'], 'EditorCommand': ['EDITOR_ORDER', 'EDITOR_BOX', 'EDITOR_VALUE', 'EDITOR_WINDOW', 'EDITOR_TOOLBAR']}
+Traceback (most recent call last):
+  File "/Users/draco/Work/fluxionlab/basis/main/_build/negative.rxfd5v/scripts/check-adaptive.py", line 322, in <module>
+    check(sys.argv[1], Path(sys.argv[2]).read_text())
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/draco/Work/fluxionlab/basis/main/_build/negative.rxfd5v/scripts/check-adaptive.py", line 292, in check
+    population(source, log)
+    ~~~~~~~~~~^^^^^^^^^^^^^
+  File "/Users/draco/Work/fluxionlab/basis/main/_build/negative.rxfd5v/scripts/check-adaptive.py", line 64, in population
+    symbols = subprocess.check_output(['nm', '-g', '_build/hosts/editor/generated.o'], text=True)
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 587, in check_output
+    return run(*popenargs, stdout=PIPE, timeout=timeout, check=True,
+           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+               **kwargs).stdout
+               ^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.15/3.15.2/Frameworks/Python.framework/Versions/3.15/lib/python3.15/subprocess.py", line 692, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command ['nm', '-g', '_build/hosts/editor/generated.o'] returned non-zero exit status 1.

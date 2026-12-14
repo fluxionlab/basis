@@ -1,0 +1,10 @@
+Finished. moon: ran 57 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/tmp/check-archive.1dYkSg/_build/hosts/canvas/tmp/build.tdeG9D/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+old code -6 last row ChartBounds caption 1 1 3
+Assertion failed: (basis_tick(h) && basis_tick(h)), function caption_resize_boundaries, file canvas_caption_test.h, line 337.
+Finished. moon: ran 57 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/button_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/tmp/check-archive.1dYkSg/_build/hosts/canvas/tmp/build.Soq4tb/_build/native/release/build/fluxionlab/basis/button_native/button_native.a
+restored code 0 last row ChartBounds caption 4 6 3
+CanvasE1 bounds c11 passed=90 failed=0 unknown=0

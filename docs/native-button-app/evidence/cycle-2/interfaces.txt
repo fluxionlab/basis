@@ -1,0 +1,115 @@
+Finished. moon: ran 3 tasks, now up to date
+Finished. moon: no work to do
+diff --git a/src/app/pkg.generated.mbti b/src/app/pkg.generated.mbti
+index 76e6478..713a184 100644
+--- a/src/app/pkg.generated.mbti
++++ b/src/app/pkg.generated.mbti
+@@ -3,6 +3,7 @@ package "fluxionlab/basis/app"
+
+ import {
+   "fluxionlab/delta/core",
++  "fluxionlab/layout/geom",
+   "fluxionlab/layout/text",
+ }
+
+@@ -13,6 +14,8 @@ pub fn counter(@core.Runtime) -> Column
+
+ pub fn mount((@core.Runtime) -> Column, Int32, Double, Double, Double) -> App?
+
++pub fn pairs(@core.Runtime) -> Column
++
+ // Errors
+
+ // Types and methods
+@@ -22,6 +25,7 @@ pub struct App {
+ pub fn App::dispose(Self, &@text.TextMeasurer) -> Bool
+ pub fn App::enqueue(Self, Bytes) -> Bool
+ pub fn App::flush(Self, &@text.TextMeasurer, (Bytes) -> Bool) -> Bool
++pub fn App::stat(Self, Int32) -> Int32
+
+ pub struct Column {
+   // private fields
+@@ -29,6 +33,30 @@ pub struct Column {
+ pub fn Column::button(Self, () -> Unit) -> Unit
+ pub fn Column::text(Self, () -> String) -> Unit
+
++pub(all) enum Event {
++  Press
++  Cancel
++  Tint
++  Caption(String)
++}
++pub fn Event::encode(Self, Int32, Int32) -> Bytes
++
++pub struct Memory {
++  // private fields
++}
++pub fn Memory::close(Self) -> Bool
++pub fn Memory::new(App, (String, Double) -> (Double, Double, Double)) -> Self
++pub fn Memory::send(Self, Event) -> Bool
++pub fn Memory::tick(Self) -> Bool
++pub fn Memory::view(Self, Int32) -> MemoryView?
++
++pub struct MemoryView {
++  parent : Int32
++  mut rect : @geom.Rect
++  mut text : String?
++  mut tinted : Bool
++}
++
+ // Type aliases
+
+ // Traits
+diff --git a/src/button_native/pkg.generated.mbti b/src/button_native/pkg.generated.mbti
+index 0c437b4..bdbea39 100644
+--- a/src/button_native/pkg.generated.mbti
++++ b/src/button_native/pkg.generated.mbti
+@@ -10,6 +10,8 @@ pub fn flush() -> Int32
+
+ pub fn mount(Int32, Double, Double, Double) -> Int32
+
++pub fn stat(Int32) -> Int32
++
+ // Errors
+
+ // Types and methods
+Package paths
+src/app/moon.pkg
+src/button_native/moon.pkg
+src/moon.pkg
+moon test --outline native
+   1. fluxionlab/basis upstream_contract_test.mbt:75 index=0 name="wire handoff keeps a shared paragraph alive through the last scene update"
+   2. fluxionlab/basis upstream_contract_test.mbt:139 index=1 name="changing only the scene generation rebinds a cached layout frame"
+   3. fluxionlab/basis upstream_contract_test.mbt:181 index=2 name="layout, scene and input reject an owner being disposed by a common parent"
+   4. fluxionlab/basis upstream_contract_test.mbt:212 index=3 name="hiding and showing an owned row keeps its identity and rearms its text"
+   5. fluxionlab/basis upstream_contract_test.mbt:260 index=4 name="queued list insertions attach layout, scene and input to the row owner"
+   6. fluxionlab/basis basis_test.mbt:2 index=0 name="workspace smoke check linking @delta, @layout, and @locus"
+   7. fluxionlab/basis/app replay_wbtest.mbt:15 index=0 name="same journey with both mounted roots and independent digit metrics"
+   8. fluxionlab/basis/app replay_wbtest.mbt:103 index=1 name="reject malformed or stale events without sequence gaps or partial writes"
+   9. fluxionlab/basis/app replay_wbtest.mbt:125 index=2 name="reject damaged candidates before applying any record and stop at old base"
+  10. fluxionlab/basis/app replay_wbtest.mbt:156 index=3 name="UTF-16, cancel, mixed batch, queued teardown and repeated local drain"
+  11. fluxionlab/basis/app replay_wbtest.mbt:190 index=4 name="single-line overflow changes content size without rewriting the column frame"
+moon test --outline js
+   1. fluxionlab/basis upstream_contract_test.mbt:75 index=0 name="wire handoff keeps a shared paragraph alive through the last scene update"
+   2. fluxionlab/basis upstream_contract_test.mbt:139 index=1 name="changing only the scene generation rebinds a cached layout frame"
+   3. fluxionlab/basis upstream_contract_test.mbt:181 index=2 name="layout, scene and input reject an owner being disposed by a common parent"
+   4. fluxionlab/basis upstream_contract_test.mbt:212 index=3 name="hiding and showing an owned row keeps its identity and rearms its text"
+   5. fluxionlab/basis upstream_contract_test.mbt:260 index=4 name="queued list insertions attach layout, scene and input to the row owner"
+   6. fluxionlab/basis basis_test.mbt:2 index=0 name="workspace smoke check linking @delta, @layout, and @locus"
+   7. fluxionlab/basis/app replay_wbtest.mbt:15 index=0 name="same journey with both mounted roots and independent digit metrics"
+   8. fluxionlab/basis/app replay_wbtest.mbt:103 index=1 name="reject malformed or stale events without sequence gaps or partial writes"
+   9. fluxionlab/basis/app replay_wbtest.mbt:125 index=2 name="reject damaged candidates before applying any record and stop at old base"
+  10. fluxionlab/basis/app replay_wbtest.mbt:156 index=3 name="UTF-16, cancel, mixed batch, queued teardown and repeated local drain"
+  11. fluxionlab/basis/app replay_wbtest.mbt:190 index=4 name="single-line overflow changes content size without rewriting the column frame"
+moon test --outline wasm-gc
+   1. fluxionlab/basis upstream_contract_test.mbt:75 index=0 name="wire handoff keeps a shared paragraph alive through the last scene update"
+   2. fluxionlab/basis upstream_contract_test.mbt:139 index=1 name="changing only the scene generation rebinds a cached layout frame"
+   3. fluxionlab/basis upstream_contract_test.mbt:181 index=2 name="layout, scene and input reject an owner being disposed by a common parent"
+   4. fluxionlab/basis upstream_contract_test.mbt:212 index=3 name="hiding and showing an owned row keeps its identity and rearms its text"
+   5. fluxionlab/basis upstream_contract_test.mbt:260 index=4 name="queued list insertions attach layout, scene and input to the row owner"
+   6. fluxionlab/basis basis_test.mbt:2 index=0 name="workspace smoke check linking @delta, @layout, and @locus"
+   7. fluxionlab/basis/app replay_wbtest.mbt:15 index=0 name="same journey with both mounted roots and independent digit metrics"
+   8. fluxionlab/basis/app replay_wbtest.mbt:103 index=1 name="reject malformed or stale events without sequence gaps or partial writes"
+   9. fluxionlab/basis/app replay_wbtest.mbt:125 index=2 name="reject damaged candidates before applying any record and stop at old base"
+  10. fluxionlab/basis/app replay_wbtest.mbt:156 index=3 name="UTF-16, cancel, mixed batch, queued teardown and repeated local drain"
+  11. fluxionlab/basis/app replay_wbtest.mbt:190 index=4 name="single-line overflow changes content size without rewriting the column frame"

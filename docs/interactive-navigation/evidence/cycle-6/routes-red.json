@@ -1,0 +1,60 @@
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "72082763-F9D0-4597-9569-6E702C6D3097",
+        "deviceName" : "iPhone 18 Pro",
+        "modelName" : "iPhone 18 Pro",
+        "osBuildNumber" : "24B8117",
+        "osVersion" : "27.2",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 2,
+      "passedTests" : 0,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "Basis · Built with macOS 27.2.1",
+  "expectedFailures" : 0,
+  "failedTests" : 2,
+  "finishTime" : 1797136258.048,
+  "passedTests" : 0,
+  "result" : "Failed",
+  "runtimeWarnings" : [
+
+  ],
+  "skippedTests" : 0,
+  "startTime" : 1797136223.641,
+  "statistics" : [
+
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "((pan ? [top routeEdge:UIGestureRecognizerStateChanged translation:CGPointMake(20, 0)] : [top routeDrag:UIGestureRecognizerStateChanged translation:CGPointMake(0, 20)]) is false) failed",
+      "targetName" : "BasisTests",
+      "testIdentifier" : 1,
+      "testIdentifierString" : "ArticleTests/testArticle",
+      "testIdentifierURL" : "test://com.apple.xcode/Basis/BasisTests/ArticleTests/testArticle",
+      "testName" : "testArticle"
+    },
+    {
+      "failureText" : "Asynchronous wait failed: Exceeded timeout of 5 seconds, with unfulfilled expectations: \"Expect predicate `exists == 0` for object \"插图\" Image\".",
+      "targetName" : "BasisUITests",
+      "testIdentifier" : 2,
+      "testIdentifierString" : "WindowGestureTests/testArticleEdge",
+      "testIdentifierURL" : "test://com.apple.xcode/Basis/BasisUITests/WindowGestureTests/testArticleEdge",
+      "testName" : "testArticleEdge"
+    }
+  ],
+  "title" : "Test - Basis",
+  "topInsights" : [
+
+  ],
+  "totalTestCount" : 2
+}
