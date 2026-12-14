@@ -7,6 +7,14 @@ fixture=$(mktemp -d "$PWD/_build/negative.XXXXXX")
 trap 'rm -rf "$fixture"' EXIT
 export DELTA_DIR="$PWD/.deps/delta" LAYOUT_DIR="$PWD/.deps/layout" LOCUS_DIR="$PWD/.deps/locus"
 cp -R scripts src platforms moon.mod moon.work README.mbt.md .gitignore "$fixture/"
+# Nested CI rechecks these pinned inputs before use. Share no compiled
+# classes or build results, and avoid another download during a fault test.
+for input in View-api35.source credentials-1.5.0.aar annotation-1.3.0.jar; do
+    if [[ -s "_build/credential-libs/$input" ]]; then
+        mkdir -p "$fixture/_build/credential-libs"
+        cp "_build/credential-libs/$input" "$fixture/_build/credential-libs/"
+    fi
+done
 java_deps="${BASIS_JAVA_DEPS:-$PWD/_build/android-source-check}"
 cd "$fixture"
 # A missed failure must not recurse into another set of negative tests.
