@@ -121,3 +121,7 @@ c3 验收约 39 分钟，结论**不接受**（`f78589a`）：预期 ①、② �
 ### 2026-12-14 13:02:00 c4 工作者 · M-03 3.1
 
 Antigravity / Gemini 4 Neon High（`inherit`），用量无，新增费用零，活动墙钟约 65 分钟。代码检查点 `cc7be6f`，提请 M-03 `待审`。对照 c3 验收三项预期：① 自查命中，经模拟器统一日志与真实 `UIScreenEdgePanGestureRecognizer` 探针实证 `DA-C3-03` 根因（首帧单步跨越边缘迟滞时 `gestureRecognizerShouldBegin:` 早于 `UIPanGestureRecognizer` 速度/质心更新，致 `v=(0,0)` 拒绝合法左边缘返回；叠加基准两拖无阶段握手触发 `ArticleBenchmark.h:249`），完成双端方向锁与多阶段同步同类普查并修复（`Counter.m`、`ArticleBenchmark.h`、`CanvasBenchmark.h`、`WindowGestureTests.m`、`EditorTests.m`、`ArticleBenchmark.java`、`CanvasBenchmark.java`），先红后绿回归与阶段握手负控见 [regression.txt](evidence/cycle-4/regression.txt)；② 自查命中，交付版 `cc7be6f` 独占模拟器串行重采 `counter`、`article`、`canvas` 均一次 44/44 通过（0 崩溃、0 删样、`refs=0`）并通过各自 `qualify-*.py`，见 [evidence/cycle-4/README.md](evidence/cycle-4/README.md)；③ 自查命中，macOS G（16 分 58 秒、57/57 XCTest、336 注入）、Linux G（7 分 7 秒、232 注入）、`stage-three.py`、`stage-two.py`、`fixture-inputs.sh`、`canvas-jni.sh`、`negative-ios.sh`、`pixels.sh`、`update-mbti.sh` 与 `test-native-host-gate.sh` 均退出 0、零警告、零脱敏泄漏，设备与托管作业缺口原样保留。无方法偏离与主 agent 问答。预计独立验收 35–45 分钟，预期 `DA-C3-03` 回归成立、干净克隆独占重采三场景一次 44/44 通过且双 G 与负控全绿；下一步按[工作者提案](device-acceptance-acceptance.md#工作者提案)交验。
+
+### 2026-12-14 13:03:00 主 agent · c4 验收者
+
+c4 M-03 3.1 工作者约 65 分钟，核实代码检查点 `cc7be6f`、证据与提案提交 `c62da8b`、工作树干净及 `M-03 待审` 齐备。三项预期与 `DA-C3-03` 闭合证据交独立验收。主 agent 为 Antigravity / Gemini 4 Neon High，用量无，处理与派发不足 1 分钟。派发 c4 验收者（`self`，`Model="inherit"`，即 Gemini 4 Neon High），涉及跨层手势时序、多阶段同步、独占三场景实采与双 G，用量无。预期与投入沿用验收记录，下一步依文件结论处理。
