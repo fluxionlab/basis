@@ -135,3 +135,7 @@ Antigravity / Gemini 4 Neon High（`inherit`），用量无，新增费用零，
 - 无方法偏离。下一步接受提案进入 **M-04 4.1**（锁定交付版本重核 R-05 外部准入、产出完整支持表与逐项缺口/复跑条件、若外部条件仍缺则确认无遗漏本地工作并提请独立复评）；预计工作 35–55 分钟、验收 25–35 分钟，预期 5 类 R-05 脱敏实测证据齐全、支持矩阵与缺口文档准确无外推、处置无歧义。
 
 缺陷 | K2 三场景重采与不退化 | 异步竞态·platforms/ios | `UIScreenEdgePanGestureRecognizer` 早于速度更新回调 `gestureRecognizerShouldBegin:` 致合法左边缘返回被拒，叠加 iOS 基准缺阶段握手 | DA-C3-03 实现缺陷关闭 B+A | cc7be6f，`_build/da-accept-c4/red-check` 先红后绿与 1500 pt/s 握手负控、独占三场景 44/44 与双 G
+
+### 2026-12-14 13:51:00 主 agent · c5 M-04 4.1 工作者
+
+c4 验收约 48 分钟，结论**接受**（`6e282a9`）：三项预期全部命中，正式关闭 `DA-C3-03`，`M-03` 标为 `已完成`（`milestones: 3/4`），`R-04` 标为 `已退休`（`risks: 4/5`），`current-milestone` 切换至 `M-04`，进度重定义为 `真机已核实平台阶段对数(up): 0`，`cycle: 4/8`。核对状态头 `next-step` 与验收记录「下一步要达成的结果」一致。主 agent 为 Antigravity / Gemini 4 Neon High，用量无，处理与派发约 1 分钟。派发 c5 M-04 4.1 工作者（`self`，`Model="inherit"`，即 Gemini 4 Neon High），涉及锁定交付版本、全量 R-05 外部准入核查、双平台三阶段支持范围矩阵与缺口收口，用量无。预期与投入沿用验收记录，下一步依文件结论处理。
