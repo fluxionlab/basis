@@ -2,19 +2,19 @@
 
 status: 进行中
 
-会话后端：Codex Desktop（本地独立会话）
-会话启动：`prompt/skill/new-codex-session.md`
-会话启动参数：`-w /Users/draco/Work/fluxionlab/basis/main --model gpt-6.3-astra --effort high`
+会话后端：Antigravity（本地独立会话）
+会话启动：`prompt/skill/new-antigravity-session.md`
+会话启动参数：`-w /Users/draco/Work/fluxionlab/basis/main`（Antigravity `ConversationService/CreateConversation`，模型：Gemini 4 Neon High；复杂任务可上升至 Gemini 4 Neon Extra High）
 主仓库根：`/Users/draco/Work/fluxionlab/basis/main`（检出主分支 `codex/basis-integration`，队列同步远端 `无`）
 本队列的 `main` 指使用当前检出目录，保持 `codex/basis-integration` 分支。仅提交本地检查点，不切分支、不推送。
 并发上限：1（同时处于`修复中`的行数上限）
-模型放置（编排项）：全部角色使用 Codex 的 GPT-6.3 Astra（`gpt-6.3-astra`）。主 agent 和队列调度使用 High。工作者、独立评审、验收者的普通工作使用 Medium，涉及跨层设计、ABI、资源所有权、输入时序等复杂工作可直接使用 High。各角色按需继续升级推理强度，保持模型不变。
+模型放置（编排项）：全部角色改为 Antigravity，默认使用 Gemini 4 Neon High；涉及跨层设计、ABI、资源所有权、输入时序、真机/复杂验收与复评等复杂工作可上升至 Gemini 4 Neon Extra High（子 agent 通过 Antigravity `invoke_subagent` 启动，默认 `Model="inherit"` 继承当前 Gemini 4 Neon High；若执行环境无法在子 agent 级别单独指定 Extra High，则使用继承的最高可用配置并在 `retro.md` 如实记录）。
 
 作为**队列调度者**，检查一次本文「队列」表，按下方「分支」更新状态、派发新会话。处理完立即结束，不向用户提问，不等待下游任务完成。
 
 你只负责按第 0 步同步本文改动和按模板启动新会话。**严禁**自己调用任务生成 skill、自己当主 agent、自己建立并行监督或执行汇合、自己执行 Task 1、自己修复业务代码、修改来源文档或改写队列项的范围与正文。
 
-启动独立会话优先使用 Codex Desktop 的 `create_thread`，按 `-w` 的完整路径匹配本地项目。把 `--model` 和 `--effort` 分别传给 `model` 和 `thinking`，传入完整的派发提示词。核对新线程 ID 并导航，已提交的会话不得重复派发。
+启动独立会话使用 `prompt/skill/new-antigravity-session.md` 中的 Antigravity `ConversationService/CreateConversation` 方法，传入 `$ANTIGRAVITY_PROJECT_ID`、模型参数与完整派发提示词。核对返回的 `conversation.id`，已提交的会话不得重复派发。
 
 ## 分支
 
@@ -59,9 +59,9 @@ status: 进行中
 
 请遵守以下约定。
 1. 一定使用 ${任务名} 作为任务 slug（任务文件 docs/${任务名}/${任务名}-task.md）。范围中的「本文」指队列文档 `prompt/basis-mobile.md`。
-2. 全部角色使用 Codex 的 GPT-6.3 Astra（`gpt-6.3-astra`）。主 agent 和队列调度使用 High。工作者、独立评审、验收者的普通工作使用 Medium，涉及跨层设计、ABI、资源所有权、输入时序等复杂工作可直接使用 High。各角色按需继续升级推理强度，保持模型不变。
+2. 全部角色使用 Antigravity，默认模型为 Gemini 4 Neon High；涉及跨层设计、ABI、资源所有权、输入时序、复杂验收与复评等复杂工作可上升至 Gemini 4 Neon Extra High（子 agent 经 Antigravity `invoke_subagent` 派发，默认 `Model="inherit"`，如实记录实际模型配置）。
 3. 本任务属于队列 `prompt/basis-mobile.md`。生成任务文件时，在「任务」一节的「任务特定说明」里原文写入以下接力条款，并在 retro.md 的运行标题之后重复一次。
-   「本任务属于队列 `prompt/basis-mobile.md`。主 agent 在任何终止出口（状态头 status 为 已完成、停止尝试、不可实现 或 协议失败）向用户报告之后，使用 `prompt/skill/new-codex-session.md` 中的方法启动一个新的 chat，prompt 为 `Please execute prompt/basis-mobile.md`，启动参数 `-w /Users/draco/Work/fluxionlab/basis/main --model gpt-6.3-astra --effort high`，只要启动就可以结束，不要自己执行队列文档。主会话中断后恢复的主 agent 到终态时同样执行本条。」
+   「本任务属于队列 `prompt/basis-mobile.md`。主 agent 在任何终止出口（状态头 status 为 已完成、停止尝试、不可实现 或 协议失败）向用户报告之后，使用 `prompt/skill/new-antigravity-session.md` 中的方法启动一个新的 Antigravity 会话，prompt 为 `Please execute prompt/basis-mobile.md`，工作目录 `/Users/draco/Work/fluxionlab/basis/main`，模型使用 Gemini 4 Neon High（复杂任务可上升至 Gemini 4 Neon Extra High），只要启动就可以结束，不要自己执行队列文档。主会话中断后恢复的主 agent 到终态时同样执行本条。」
 4. 生成后不要停下等待用户。立即按任务文件「主 agent」段的「首次进入」开始立项，并全程作为主 agent 运行到终态，终态后按第 3 条接力。若 docs/${任务名}/${任务名}-task.md 已经存在（上一个主会话中断），不要重新生成，按「主会话中断后的恢复」继续。
 5. 生成阶段无法完成（准入分类或价值判断写不出、前置资源不满足等需要用户决定的情况）时不要向用户提问。把原因写进 docs/${任务名}/retro.md（目录不存在则创建，不要写任务文件和方案文档），到主仓库根的队列文档 `prompt/basis-mobile.md`「队列」表中把任务名为 ${任务名} 的一行状态改为`已终止`并按队列文档第 0 步同步改动，然后用第 3 条的方法启动 `Please execute prompt/basis-mobile.md`，启动即结束。重新派发时沿用同一 slug 与目录（只留下 retro.md、没有任务文件的目录不算已有任务），不改用 -v2 等新 slug。
 ```
@@ -74,7 +74,7 @@ ${范围}，深度求证其中指出的所有问题，如果问题存在就进�
 
 请遵守以下约定。
 1. 一定使用 ${任务名} 作为任务名。
-2. 启动新 session 时使用 Codex Desktop（本地独立会话）。
+2. 启动新 session 时使用 Antigravity（本地独立会话，`prompt/skill/new-antigravity-session.md`，模型 Gemini 4 Neon High，复杂任务可上升至 Gemini 4 Neon Extra High）。
 3. 如果正常生成任务，完成后应该直接启动新 session 执行 Task 1。
 4. 本循环任务属于队列 `prompt/basis-mobile.md`。生成任务文件时必须把该路径写入任务文件头部 `queue:` 字段，并把所有终止出口写成启动 `Please execute prompt/basis-mobile.md`（不要写成「终止，不启动新的 chat」）。
 ```
@@ -87,7 +87,7 @@ ${范围}，深度求证其中指出的所有问题，如果问题存在就进�
 
 请遵守以下约定。
 1. 一定使用 ${任务名} 作为监督名，并列文档为 prompt/${任务名}.md。范围中的「本文」指队列文档 `prompt/basis-mobile.md`。
-2. 本批次属于队列 `prompt/basis-mobile.md`。建立时必须把 `queue: prompt/basis-mobile.md` 写入并列文档头部，汇合终止句写成启动 `Please execute prompt/basis-mobile.md`。队列接力使用 Codex Desktop（本地独立会话），启动参数 `-w /Users/draco/Work/fluxionlab/basis/main --model gpt-6.3-astra --effort high`。
+2. 本批次属于队列 `prompt/basis-mobile.md`。建立时必须把 `queue: prompt/basis-mobile.md` 写入并列文档头部，汇合终止句写成启动 `Please execute prompt/basis-mobile.md`。队列接力使用 Antigravity（本地独立会话，`prompt/skill/new-antigravity-session.md`），工作目录 `/Users/draco/Work/fluxionlab/basis/main`，模型 Gemini 4 Neon High（复杂任务可上升至 Gemini 4 Neon Extra High）。
 3. 全部扇出即完成，不要等待，不要自己执行 Task 1，也不要自己执行「分支」或「汇合」一节。
 ```
 

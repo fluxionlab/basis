@@ -377,7 +377,9 @@ bash scripts/ci.sh
 
 任务特定说明：
 
-本任务属于队列 `prompt/basis-mobile.md`。主 agent 在任何终止出口（状态头 status 为 已完成、停止尝试、不可实现 或 协议失败）向用户报告之后，使用 `prompt/skill/new-codex-session.md` 中的方法启动一个新的 chat，prompt 为 `Please execute prompt/basis-mobile.md`，启动参数 `-w /Users/draco/Work/fluxionlab/basis/main --model gpt-6.3-astra --effort high`，只要启动就可以结束，不要自己执行队列文档。主会话中断后恢复的主 agent 到终态时同样执行本条。
+本任务属于队列 `prompt/basis-mobile.md`。主 agent 在任何终止出口（状态头 status 为 已完成、停止尝试、不可实现 或 协议失败）向用户报告之后，使用 `prompt/skill/new-antigravity-session.md` 中的方法启动一个新的 Antigravity 会话，prompt 为 `Please execute prompt/basis-mobile.md`，工作目录 `/Users/draco/Work/fluxionlab/basis/main`，模型使用 Gemini 4 Neon High（复杂任务可上升至 Gemini 4 Neon Extra High），只要启动就可以结束，不要自己执行队列文档。主会话中断后恢复的主 agent 到终态时同样执行本条。
+
+（2026-12-14 经用户明确授权从 Codex Desktop / `gpt-6.3-astra` 迁移至 Antigravity / Gemini 4 Neon High；迁移前检查点 `f0e3d5a`，模板哈希 `e585c1c01309` 保持不变，仅更新接力后端与模型放置，恢复点为 `c3 验收者`。）
 
 以上接力只由主 agent 执行。保持 codex/basis-integration，仅本地检查点。仓库相对路径均从库根解析，引用队列和画像中的相对链接按原文位置解析。各角色先读 AGENTS.md、画像与架构指南。按 scripts/ci.sh、scripts/test-native-hosts.sh、.github/workflows/ci.yml、docs/*/run.md 和 README.mbt.md 复核。无项目专用排队入口，串行使用模拟器和同一构建目录，命令超时核实进程后续等。无授权设备或隔离身份属于准入缺口。严禁记录设备唯一标识、身份材料及认证内容。验收克隆可指定 BASIS_JAVA_DEPS 指向本仓 _build/android-source-check 只读依赖，须重编重跑。每步和里程碑均执行共同约定完整门禁，证据脱敏摘录并保留可复现命令。
 
@@ -385,12 +387,12 @@ bash scripts/ci.sh
 
 | 角色 | 模型 | 强度 | 来源与理由 |
 |---|---|---|---|
-| 主 agent | gpt-6.3-astra | High | 用户指定，队列调度同级 |
-| 工作者 | gpt-6.3-astra | Medium，复杂工作可直接 High | 用户指定 |
-| 验收者 | gpt-6.3-astra | Medium，复杂工作可直接 High | 用户指定 |
-| 独立评审 | gpt-6.3-astra | Medium，复杂工作可直接 High | 用户指定 |
+| 主 agent | Antigravity / Gemini 4 Neon | High（复杂任务可上升至 Extra High） | 用户指定（2026-12-14 接手迁移），队列调度同级 |
+| 工作者 | Antigravity / Gemini 4 Neon | High（复杂任务可上升至 Extra High） | 用户指定（经 `invoke_subagent` 派发，默认 `Model="inherit"`） |
+| 验收者 | Antigravity / Gemini 4 Neon | High（复杂任务可上升至 Extra High） | 用户指定（经 `invoke_subagent` 派发，默认 `Model="inherit"`） |
+| 独立评审 | Antigravity / Gemini 4 Neon | High（复杂任务可上升至 Extra High） | 用户指定（经 `invoke_subagent` 派发，默认 `Model="inherit"`） |
 
-跨层设计、ABI、资源所有权、输入时序等属复杂工作。各角色按需继续升级推理强度，保持模型不变。
+跨层设计、ABI、资源所有权、输入时序、真机/复杂验收与复评等属复杂工作。Antigravity `invoke_subagent` 当前可选档位为 `inherit`/`pro`/`flash`/`flash_lite`，无独立 `Extra High` 参数时以 `inherit` 继承主会话的 Gemini 4 Neon High（或必要时在运行记录中说明实际配置）。
 
 运行中改变某个角色的模型或强度是一项记录在运行记录中的决定（原因、改前改后），不是静默替换；配置的模型不可用（额度、故障）时，主 agent 记录替代模型并继续，不因此停摆。
 

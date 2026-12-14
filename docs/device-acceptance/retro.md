@@ -1,6 +1,6 @@
 # Q-10 双平台设备验收与原生对照 · 2026-12-14
 
-本任务属于队列 `prompt/basis-mobile.md`。主 agent 在任何终止出口（状态头 status 为 已完成、停止尝试、不可实现 或 协议失败）向用户报告之后，使用 `prompt/skill/new-codex-session.md` 中的方法启动一个新的 chat，prompt 为 `Please execute prompt/basis-mobile.md`，启动参数 `-w /Users/draco/Work/fluxionlab/basis/main --model gpt-6.3-astra --effort high`，只要启动就可以结束，不要自己执行队列文档。主会话中断后恢复的主 agent 到终态时同样执行本条。
+本任务属于队列 `prompt/basis-mobile.md`。主 agent 在任何终止出口（状态头 status 为 已完成、停止尝试、不可实现 或 协议失败）向用户报告之后，使用 `prompt/skill/new-antigravity-session.md` 中的方法启动一个新的 Antigravity 会话，prompt 为 `Please execute prompt/basis-mobile.md`，工作目录 `/Users/draco/Work/fluxionlab/basis/main`，模型使用 Gemini 4 Neon High（复杂任务可上升至 Gemini 4 Neon Extra High），只要启动就可以结束，不要自己执行队列文档。主会话中断后恢复的主 agent 到终态时同样执行本条。（2026-12-14 由 Codex 迁移至 Antigravity，原检查点 `f0e3d5a`。）
 
 <!-- generated-by: orchestrated-task | template-sha256: e585c1c01309 | generated-at: 2026-12-14 -->
 
@@ -92,3 +92,11 @@ gpt-6.3-astra High，用量无，新增费用零，活动墙钟约 67 分钟。�
 ### 2026-12-14 10:34:50 主 agent · c3 验收者
 
 M-03 3.1 工作者约 67 分钟，d940a49 检查点与提案齐备，首采和修正、重叠中断与独占复跑已登记。预期与同类缺陷交验收。 主 agent 为 gpt-6.3-astra High，用量无，处理与派发不足 1 分钟。派发 c3 验收者，gpt-6.3-astra High，涉及跨层观测、输入和资源，用量无。预期与投入沿用验收记录，下一步依文件结论处理。
+
+### 2026-12-14 11:12:00 主 agent 迁移接管 · c3 验收者重新派发
+
+**授权迁移与接管记录**（固定约束 10 与模型放置变更）：用户明确授权由 Antigravity 接手 `prompt/basis-mobile.md` 后续队列及子 agent，全部角色由 Codex Desktop / `gpt-6.3-astra`（主 High，子 Medium/High）改为 Antigravity / Gemini 4 Neon High（复杂任务可上升至 Gemini 4 Neon Extra High；Antigravity `invoke_subagent` 当前可选 `inherit`/`pro`/`flash`/`flash_lite`，默认 `Model="inherit"` 继承当前会话的 Gemini 4 Neon High）。迁移前检查点 `f0e3d5a`，模板哈希 `e585c1c01309` 保持不变，仅更新 `prompt/basis-mobile.md`、`prompt/skill/new-antigravity-session.md` 及 `docs/device-acceptance/device-acceptance-task.md` 的接力后端与模型放置，所有既有产物、设计、账本、验收与运行记录完整保留。
+
+**中断核查与恢复点**：核实 Q-01 至 Q-09 全部处于 `已修复`（各自任务文档 `status: 已完成`）；Q-10 为队列唯一在途项（`status: 实现中`，`cycle: 2/8`，`M-03 待审`）。工作者 `c3 M-03 3.1` 已于 `10:34:37` 完成并提交 `c990925`、`d588be0`、`97445db`、`d940a49` 与提案，不重复执行。原 Codex `c3 验收者` 于 `10:34:50` 派发后在 `_build/da-accept-c3/` 运行至 `10:57:12`（完成 macOS/Linux G、回放/负控与 counter 组，刚创建 0 字节 `article.jsonl` 时中断，未产生任何验收结论或状态头更新，且当前无在途构建/测试进程）。
+
+主 agent 为 Antigravity / Gemini 4 Neon High，用量无，调研迁移与派发约 5 分钟。按「主会话中断后的恢复」新起 Antigravity `c3 验收者`（`self`，`Model="inherit"`，即 Gemini 4 Neon High），独立在干净克隆完成 M-03 3.1 验收。预期与投入沿用验收记录，下一步依文件结论处理。
