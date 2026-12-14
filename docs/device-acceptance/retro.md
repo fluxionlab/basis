@@ -143,3 +143,7 @@ c4 验收约 48 分钟，结论**接受**（`6e282a9`）：三项预期全部命
 ### 2026-12-14 14:16:00 c5 工作者 · M-04 4.1
 
 Antigravity / Gemini 4 Neon High（`inherit`），用量无，新增费用零，活动墙钟约 26 分钟（含独占模拟器运行 `BASIS_IOS=required bash scripts/ci.sh` 16 分 36 秒）。检查点 `b3a60fb`，M-04 保持 `开放`，**提请独立复评**。对照 c4 验收三项预期：① 自查命中，锁定交付源码 `cc7be6f`（`cc7be6f..HEAD` 产品/平台/脚本/工作流零差异）、三上游与 CI 锁定 SHA 一致且干净、`update-mbti.sh` 零差异，当轮 5 类 R-05 外部准入全量脱敏探测见 [eligibility.txt](evidence/cycle-5/eligibility.txt)（物理 iOS/Android 真机 `0/6`、iOS 签名身份 `0`、Android SDK/NDK/Gradle/adb 缺失且三场景 `build-android.sh` 退出 1、匹配提交托管作业 `0`、隔离认证环境 `0`）；② 自查命中，交付[双平台三阶段支持范围矩阵](support-matrix.md)并同步[移交表](handoff.md)，三场景 K2 原始数据复算逐字节一致，[自动化自查](evidence/cycle-5/self-check.txt)验证 134 文件 0 UUID、14 文档 306 相对链接 0 断链、207 项 K2 指标交叉核对 0 失败，且无模拟器外推真机结论或 120 Hz 承诺；③ 自查命中，本轮重跑 `BASIS_IOS=required bash scripts/ci.sh`（退出 0、零警告、121×3、57/57 XCTest，见 [mac-ci-summary.txt](evidence/cycle-5/mac-ci-summary.txt)）及全部桌面 Java/JNI/所有权/包边界核验（见 [consistency.txt](evidence/cycle-5/consistency.txt)），确认无遗漏本地可做项后于提案中明确提请独立复评。进度量 `真机已核实平台阶段对数(up)` 仍为 `0`。无方法偏离与主 agent 问答。预计独立验收 15–25 分钟，预期 5 类 R-05 探测可复现、支持矩阵与原始实测逐项一致且零脱敏/断链泄漏、c5 验收确认本地可做项完结后按 R-05 提请独立复评。下一步见[工作者提案](device-acceptance-acceptance.md#工作者提案)。
+
+### 2026-12-14 14:17:00 主 agent · c5 验收者
+
+c5 M-04 4.1 工作者约 26 分钟，核实交付与证据检查点 `b3a60fb`、提案与运行记录提交 `20478d1`、工作树干净及 M-04 保持 `开放`（提请独立复评）齐备。三项预期与 R-05 复评提案交独立验收。主 agent 为 Antigravity / Gemini 4 Neon High，用量无，处理与派发不足 1 分钟。派发 c5 验收者（`self`，`Model="inherit"`，即 Gemini 4 Neon High），独立复核 R-05 探测、支持范围矩阵、链接/脱敏与一致性，用量无。预期与投入沿用验收记录，下一步依文件结论处理。
