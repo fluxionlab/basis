@@ -1,0 +1,22 @@
+offline fixture
+original missing API source exit=1
+API35 W selected=1 step=3 live=5 stale=0 oldHits=0 distinct=5
+API35 W selected=1 step=4 live=5 stale=0 oldHits=0 distinct=10
+API35 W selected=1 step=6 live=5 stale=0 oldHits=0 distinct=15
+API35 W selected=0 step=3 live=5 stale=0 oldHits=0 distinct=5
+API35 W selected=0 step=4 live=5 stale=0 oldHits=0 distinct=10
+API35 W selected=0 step=6 live=5 stale=0 oldHits=0 distinct=15
+credential-libs/credentials-1.5.0.aar: OK
+credential-libs/annotation-1.3.0.jar: OK
+rejected damaged View-api35.source exit=1
+rejected damaged credentials-1.5.0.aar exit=1
+rejected damaged annotation-1.3.0.jar exit=1
+credential-libs/credentials-1.5.0.aar: OK
+credential-libs/annotation-1.3.0.jar: OK
+API35 W selected=1 step=3 live=5 stale=0 oldHits=0 distinct=5
+API35 W selected=1 step=4 live=5 stale=0 oldHits=0 distinct=10
+API35 W selected=1 step=6 live=5 stale=0 oldHits=0 distinct=15
+API35 W selected=0 step=3 live=5 stale=0 oldHits=0 distinct=5
+API35 W selected=0 step=4 live=5 stale=0 oldHits=0 distinct=10
+API35 W selected=0 step=6 live=5 stale=0 oldHits=0 distinct=15
+offline restored exit=0

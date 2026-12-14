@@ -1,0 +1,9 @@
+missing-ink exit=65
+      "failureText" : "((dark) greater than (0)) failed: (\"0\") is not greater than (\"0\") - empty glyph",
+early exit=65
+      "failureText" : "((h.paragraphCount) equal to (step<4 ? 1u : 0u)) failed: (\"0\") is not equal to (\"1\") - premature release at 3",
+XCTest discovered [('ChartTests/testBoardJourney', 'Passed'), ('ChartTests/testChartJourney', 'Passed'), ('ChartTests/testInteraction', 'Passed'), ('ChartTests/testSharedParagraph', 'Passed'), ('WindowGestureTests/testChartGestures', 'Passed')]
+ChartE4 exit 5 clean=1
+ChartPool 0 rejected=1 old=2 new=0 clean=1
+ChartPool 1 rejected=1 old=2 new=1 clean=1
+CanvasE4 K1 ios frames=22 pools=2 recovery=1 closeWithCapture=3 callbacks=13 pixels=28753920 passed=42 failed=0 unknown=0 ms/record=0.004650

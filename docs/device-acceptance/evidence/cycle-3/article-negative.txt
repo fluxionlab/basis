@@ -1,0 +1,167 @@
+BasisEditor E1 path=0 step=3 rejected exit=1 platform disagreement
+Handover path=0 rejected exit=1 wrong handover
+BasisWindow mode=2 scale=2 W4Head n=10000 step=3 rejected exit=1 Editor passed=0
+Adaptive A5 step=8 rejected exit=1 wrong A5 frame
+Adaptive A6 step=74 rejected exit=1 wrong A6 exit
+Code F step=2 rejected exit=1 Code mismatch
+Passkey path=14 step=7 op=oldAccept rejected exit=1 Passkey mismatch
+N1 frame cap=0 step=7 rejected exit=1 wrong presentation
+N1 frame cap=1 step=7 rejected exit=1 wrong presentation
+N4 exit cap=0 rejected exit=1 navigation passed=0
+K1 rejected=10 restored=pass
+missing rejected exit=1 expected 44 samples
+duplicate rejected exit=1 expected 44 samples
+wrong order rejected exit=1 wrong run order
+unknown rejected exit=1 unknown fields
+wrong version rejected exit=1 wrong version or target
+wrong scene rejected exit=1 wrong version or target
+font rejected exit=1 changed conditions
+appearance rejected exit=1 changed conditions
+extra submit rejected exit=1 invalid flush delta
+header only rejected exit=1 invalid flush delta
+oversized order rejected exit=1 invalid flush delta
+oversized payload rejected exit=1 invalid flush delta
+byte count rejected exit=1 flush totals disagree
+navigation leak rejected exit=1 unexpected article counters
+pending rejected exit=1 unexpected article counters
+truncated rejected exit=1 unexpected article counters
+heap growth rejected exit=1 investigate sustained growth
+stats[0]=-111 rejected exit=1 unexpected article counters
+stats[0]=2147483648 rejected exit=1 unexpected article counters
+stats[1]=-111 rejected exit=1 unexpected article counters
+stats[1]=2147483648 rejected exit=1 unexpected article counters
+stats[2]=-111 rejected exit=1 unexpected article counters
+stats[2]=2147483648 rejected exit=1 unexpected article counters
+stats[3]=-111 rejected exit=1 unexpected article counters
+stats[3]=2147483648 rejected exit=1 unexpected article counters
+stats[4]=-111 rejected exit=1 unexpected article counters
+stats[4]=2147483648 rejected exit=1 unexpected article counters
+stats[5]=-111 rejected exit=1 unexpected article counters
+stats[5]=2147483648 rejected exit=1 unexpected article counters
+stats[6]=-111 rejected exit=1 unexpected article counters
+stats[6]=2147483648 rejected exit=1 unexpected article counters
+stats[7]=-111 rejected exit=1 unexpected article counters
+stats[7]=2147483648 rejected exit=1 unexpected article counters
+stats[8]=-111 rejected exit=1 unexpected article counters
+stats[8]=2147483648 rejected exit=1 unexpected article counters
+stats[9]=-111 rejected exit=1 unexpected article counters
+stats[9]=2147483648 rejected exit=1 unexpected article counters
+stats[10]=-111 rejected exit=1 unexpected article counters
+stats[10]=2147483648 rejected exit=1 unexpected article counters
+stats[11]=-111 rejected exit=1 unexpected article counters
+stats[11]=2147483648 rejected exit=1 unexpected article counters
+stats[12]=-111 rejected exit=1 unexpected article counters
+stats[12]=2147483648 rejected exit=1 unexpected article counters
+stats[13]=-111 rejected exit=1 unexpected article counters
+stats[13]=2147483648 rejected exit=1 unexpected article counters
+stats[14]=-111 rejected exit=1 unexpected article counters
+stats[14]=2147483648 rejected exit=1 unexpected article counters
+stats[15]=-111 rejected exit=1 unexpected article counters
+stats[15]=2147483648 rejected exit=1 unexpected article counters
+stats[16]=-111 rejected exit=1 unexpected article counters
+stats[16]=2147483648 rejected exit=1 unexpected article counters
+stats[17]=-111 rejected exit=1 unexpected article counters
+stats[17]=2147483648 rejected exit=1 unexpected article counters
+stats[18]=-111 rejected exit=1 unexpected article counters
+stats[18]=2147483648 rejected exit=1 unexpected article counters
+stats[19]=-111 rejected exit=1 unexpected article counters
+stats[19]=2147483648 rejected exit=1 unexpected article counters
+stats[20]=-111 rejected exit=1 unexpected article counters
+stats[20]=2147483648 rejected exit=1 unexpected article counters
+stats[21]=-111 rejected exit=1 unexpected article counters
+stats[21]=2147483648 rejected exit=1 unexpected article counters
+stats[22]=-111 rejected exit=1 unexpected article counters
+stats[22]=2147483648 rejected exit=1 unexpected article counters
+stats[23]=-111 rejected exit=1 unexpected article counters
+stats[23]=2147483648 rejected exit=1 unexpected article counters
+stats[24]=-111 rejected exit=1 unexpected article counters
+stats[24]=2147483648 rejected exit=1 unexpected article counters
+stats[25]=-111 rejected exit=1 unexpected article counters
+stats[25]=2147483648 rejected exit=1 unexpected article counters
+stats[26]=-111 rejected exit=1 unexpected article counters
+stats[26]=2147483648 rejected exit=1 unexpected article counters
+stats[27]=-111 rejected exit=1 unexpected article counters
+stats[27]=2147483648 rejected exit=1 unexpected article counters
+stats[28]=-111 rejected exit=1 unexpected article counters
+stats[28]=2147483648 rejected exit=1 unexpected article counters
+stats[29]=-111 rejected exit=1 unexpected article counters
+stats[29]=2147483648 rejected exit=1 unexpected article counters
+stats[30]=-111 rejected exit=1 unexpected article counters
+stats[30]=2147483648 rejected exit=1 unexpected article counters
+stats[31]=-111 rejected exit=1 unexpected article counters
+stats[31]=2147483648 rejected exit=1 unexpected article counters
+stats[32]=-111 rejected exit=1 unexpected article counters
+stats[32]=2147483648 rejected exit=1 unexpected article counters
+stats[33]=-111 rejected exit=1 unexpected article counters
+stats[33]=2147483648 rejected exit=1 unexpected article counters
+stats[34]=-111 rejected exit=1 unexpected article counters
+stats[34]=2147483648 rejected exit=1 unexpected article counters
+stats[35]=-111 rejected exit=1 unexpected article counters
+stats[35]=2147483648 rejected exit=1 unexpected article counters
+stats[36]=-111 rejected exit=1 unexpected article counters
+stats[36]=2147483648 rejected exit=1 unexpected article counters
+stats[37]=-111 rejected exit=1 unexpected article counters
+stats[37]=2147483648 rejected exit=1 unexpected article counters
+stats[38]=-111 rejected exit=1 unexpected article counters
+stats[38]=2147483648 rejected exit=1 unexpected article counters
+stats[39]=-111 rejected exit=1 unexpected article counters
+stats[39]=2147483648 rejected exit=1 unexpected article counters
+stats[40]=-111 rejected exit=1 unexpected article counters
+stats[40]=2147483648 rejected exit=1 unexpected article counters
+stats[41]=-111 rejected exit=1 unexpected article counters
+stats[41]=2147483648 rejected exit=1 unexpected article counters
+stats[42]=-111 rejected exit=1 unexpected article counters
+stats[42]=2147483648 rejected exit=1 unexpected article counters
+stats[43]=-111 rejected exit=1 unexpected article counters
+stats[43]=2147483648 rejected exit=1 unexpected article counters
+stats[44]=-111 rejected exit=1 unexpected article counters
+stats[44]=2147483648 rejected exit=1 unexpected article counters
+stats[45]=-111 rejected exit=1 unexpected article counters
+stats[45]=2147483648 rejected exit=1 unexpected article counters
+stats[46]=-111 rejected exit=1 unexpected article counters
+stats[46]=2147483648 rejected exit=1 unexpected article counters
+stats[47]=-111 rejected exit=1 unexpected article counters
+stats[47]=2147483648 rejected exit=1 unexpected article counters
+stats[48]=-111 rejected exit=1 unexpected article counters
+stats[48]=2147483648 rejected exit=1 unexpected article counters
+stats[49]=-111 rejected exit=1 unexpected article counters
+stats[49]=2147483648 rejected exit=1 unexpected article counters
+stats[50]=-111 rejected exit=1 unexpected article counters
+stats[50]=2147483648 rejected exit=1 unexpected article counters
+stats[51]=-111 rejected exit=1 unexpected article counters
+stats[51]=2147483648 rejected exit=1 unexpected article counters
+stats[52]=-111 rejected exit=1 unexpected article counters
+stats[52]=2147483648 rejected exit=1 unexpected article counters
+stats[53]=-111 rejected exit=1 unexpected article counters
+stats[53]=2147483648 rejected exit=1 unexpected article counters
+stats[54]=-111 rejected exit=1 unexpected article counters
+stats[54]=2147483648 rejected exit=1 unexpected article counters
+basis rows rejected exit=1 wrong rows
+basis edited rejected exit=1 wrong visible transition
+basis restored rejected exit=1 wrong visible transition
+basis excerpt rejected exit=1 wrong visible transition
+basis caret rejected exit=1 wrong caret
+basis cancel_peak rejected exit=1 wrong edge excursion
+basis commit_peak rejected exit=1 wrong edge excursion
+basis attempts rejected exit=1 wrong attempts
+basis closes rejected exit=1 wrong closes
+basis feedback rejected exit=1 wrong feedback
+basis frames rejected exit=1 budget below minimum
+basis draws rejected exit=1 invalid resource count
+basis input_us rejected exit=1 empty duration
+basis refs rejected exit=1 draw or release
+native rows rejected exit=1 wrong rows
+native edited rejected exit=1 wrong visible transition
+native restored rejected exit=1 wrong visible transition
+native excerpt rejected exit=1 wrong visible transition
+native caret rejected exit=1 wrong caret
+native cancel_peak rejected exit=1 wrong edge excursion
+native commit_peak rejected exit=1 wrong edge excursion
+native attempts rejected exit=1 wrong attempts
+native closes rejected exit=1 wrong closes
+native feedback rejected exit=1 wrong feedback
+native frames rejected exit=1 budget below minimum
+native draws rejected exit=1 invalid resource count
+native input_us rejected exit=1 empty duration
+native refs rejected exit=1 draw or release
+K2 rejected=155 restored=pass

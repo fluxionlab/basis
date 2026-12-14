@@ -1,0 +1,12 @@
+c990925 macOS G, exit=1 during broken C11 link control
+Unexpected result for broken C11 link (1)
+curl: (56) The requested URL returned error: 503
+subprocess.CalledProcessError: Command ['curl', '-fsSL', '--retry', '3', 'https://android.googlesource.com/platform/frameworks/base/+/android-15.0.0_r1/core/java/android/view/View.java?format=TEXT'] returned non-zero exit status 56.
+c990925 Linux G, exit=0
+Mon Dec 14 09:40:26 CST 2026
+Mon Dec 14 09:47:33 CST 2026
+==> All basis CI gates passed.
+66c6b9875036a782bf07508cbca5cfc69df794f8b38f1d996874f79ebff995e7  _build/credential-libs/View-api35.source
+00162f3d0244a42a8b9527f3cc6fb3bf36d655960c65b979bef250e5116f1453  _build/credential-libs/credentials-1.5.0.aar
+97dc45afefe3a1e421da42b8b6e9f90491477c45fc6178203e3a5e8a05ee8553  _build/credential-libs/annotation-1.3.0.jar
+Rejected broken C11 link (exit 1):   "_missing_link", referenced from:
