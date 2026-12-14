@@ -49,4 +49,16 @@ M-03 全部缺陷卡片归档（均已关闭，保留备查）：
 
 ## 工作者提案
 
-（待 M-04 4.1 工作者填写）
+- **检查点与里程碑状态**：交付产物与证据检查点 `b3a60fb0ebd4169c596a4ed7ae5cab00ded9a07e`（锁定交付源码 `cc7be6faa26fc7f36d6ab09c46eec021a6bcc03f`，`cc7be6f..HEAD` 在产品源码、平台宿主、脚本与工作流上 **0 差异**）。因 **R-05** 全部 5 类外部准入条件均不具备，**M-04 保持 `开放`**（不标 `待审`，不宣称 M-04 或项目验收完成）。
+- **本步完成了什么**：
+  1. 锁定交付源码 `cc7be6f` 与三上游（`delta` `fdbb1a3`、`layout` `aa7a0a9`、`locus` `116f929`，与 `.github/workflows/ci.yml` 锁定 SHA 完全一致且只读干净），完成全部 5 类 R-05 外部准入条件的当轮脱敏实测探测，见 [c5 外部准入探测](evidence/cycle-5/eligibility.txt)（`xcdevice`/`devicectl` 物理 iPhone `0`、`security find-identity` 签名身份 `0`、`ANDROID_HOME`/`adb`/`gradle`/`sdkmanager` 缺失且 `build-android.sh {counter,article,canvas}` 均退出 `1`、`origin` 与 `gh run list` 匹配交付提交的托管 CI 作业 `0`、隔离自动填充/Passkey 环境 `0`）。
+  2. 产出统一的[双平台三阶段支持范围矩阵与 R-05 缺口收口](support-matrix.md)并同步更新[前项移交核对](handoff.md)，逐平台、逐阶段、逐指标汇总 K1 与 K2（基于 `cc7be6f` 同版三场景 44/44 原始数据与 c4 独立验收交叉复核，无模拟器外推真机结论、无无依据 120 Hz 承诺），并逐项给出 5 类 R-05 缺口的阻塞证据、精确复跑命令、二元通过标准与恢复前置条件。
+  3. 在最终文件树上完成本轮全量一致性与门禁复验：`BASIS_IOS=required bash scripts/ci.sh`（Node `v22.24.0`、MoonBit `1.0.0-rc2+ca74ebe6d`、Xcode `27.2`，16 分 36 秒，退出 `0`、零警告、121×3、57/57 XCTest、全量故障注入通过，见 [c5 macOS 门禁](evidence/cycle-5/mac-ci-summary.txt)）；`update-mbti.sh` 零差异、`test-native-host-gate.sh`、`button-benchmark.py check` 三场景逐字节复算、`check-button-java.sh`（3 模式）、`check-editor-java.sh`（27 项 + API 35 `View.java` 自动填充 ID）、`check-android-owners.sh`（28 类 0 违规）、`verify-examples.sh`、`packages.py`（9/9）及基于新鲜归档的 `desktop.sh`、`editor-jni.sh`、`canvas-jni.sh` 全绿（见 [c5 一致性检查](evidence/cycle-5/consistency.txt)）；自动化脱敏与链接/数值自查全清（134 文件 0 UUID、14 文档 306 相对链接 0 断链、207 项 K2 指标交叉核对 0 失败，见 [c5 自查](evidence/cycle-5/self-check.txt)）。
+- **实际投入**：活动墙钟约 26 分钟（含独占模拟器运行 `BASIS_IOS=required bash scripts/ci.sh` 16 分 36 秒），用量无，新增费用 `0`；未推送、未发布、未改外部配置、未使用生产身份。
+- **对照上一圈预期的自查**：
+  1. 预期 1（锁定版本、三上游、`update-mbti.sh`、代码边界与 5 类 R-05 脱敏探测）：自查命中，见 [eligibility.txt](evidence/cycle-5/eligibility.txt) 与 [consistency.txt](evidence/cycle-5/consistency.txt)。
+  2. 预期 2（双平台三阶段支持范围与逐项缺口文档、链接与数值一致、无外推）：自查命中，见 [support-matrix.md](support-matrix.md) 与 [self-check.txt](evidence/cycle-5/self-check.txt)。
+  3. 预期 3（依据 R-05 实测给出无歧义处置）：自查命中，已确认全部本地可做工作完结且 5 类外部准入条件均缺失，明确保持 M-04 `开放` 并提请独立复评。
+- **进度量本步值及来源**：`真机已核实平台阶段对数(up)` = `0`（来源：[c5 eligibility.txt](evidence/cycle-5/eligibility.txt)，已授权物理 iOS/Android 真机均为 `0`）。
+- **复评与下一步提案**：**提请独立复评**（不建议换量）。理由：M-01 至 M-03 全部工程与本地对照工作以及 M-04 本地支持矩阵/缺口收口均已 100% 完结并通过完整门禁，零未闭合工程缺陷；剩余阻塞全部属于 R-05 外部准入条件（物理真机、iOS 真机签名、Android SDK/NDK/Gradle/模拟器、匹配提交的托管 CI 作业与隔离认证环境），在零新增付费与禁止擅自推送的硬约束下无法由本机循环继续推进。建议 c5 验收者按文档核验范围复查本轮探测、门禁摘录、支持矩阵与脱敏/链接一致性（预计 15–25 分钟），随后由独立评审依据「复评与停止」决定是否以 `停止尝试` 保存全部成果、缺口与恢复条件交回负责人（或若负责人补充外部准入条件则按 [support-matrix.md §5](support-matrix.md#5-r-05-外部准入逐项缺口复跑入口与恢复条件) 恢复执行）。
+- **向主 agent 提过的问题及回答**：无。本步无代码修改与方法偏离。
