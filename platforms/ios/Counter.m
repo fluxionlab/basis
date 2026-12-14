@@ -151,6 +151,10 @@
 @implementation ArticleDetail {
     int32_t _active;
     __weak UIPanGestureRecognizer *_source;
+    __weak UITouch *_edgeTouch;
+    __weak UITouch *_dragTouch;
+    CGPoint _edgeOrigin;
+    CGPoint _dragOrigin;
 }
 
 - (instancetype)initWithOwner:(CounterController *)owner navigation:(const EditorNavigation *)navigation drawer:(BOOL)drawer {
@@ -238,6 +242,8 @@
     if (covered) {
         _active = 0;
         _source = nil;
+        _edgeTouch = nil;
+        _dragTouch = nil;
     }
     _edge.enabled = !covered;
     self.accessibilityElementsHidden = covered;
@@ -271,11 +277,35 @@
         [_owner sendBack:EDITOR_OPENDRAWER detail:self transaction:0 progress:0];
 }
 
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gesture shouldReceiveTouch:(UITouch *)touch {
+    if (gesture == _edge && gesture.numberOfTouches == 0) {
+        _edgeTouch = touch;
+        _edgeOrigin = [touch locationInView:self];
+    } else if (gesture == _drag && gesture.numberOfTouches == 0) {
+        _dragTouch = touch;
+        _dragOrigin = [touch locationInView:self];
+    }
+    return YES;
+}
+
 - (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)gesture {
     if (gesture != _edge && gesture != _drag) return YES;
     // Lock the direction before either recognizer can start a transaction.
-    CGPoint v = [(UIPanGestureRecognizer *)gesture velocityInView:self];
-    return gesture == _edge ? v.x > fabs(v.y) : v.y > fabs(v.x);
+    // UIScreenEdgePanGestureRecognizer can query the delegate before
+    // UIPanGestureRecognizer updates its velocity or centroid for the
+    // triggering move, so inspect live touch displacement first.
+    UITouch *touch = gesture == _edge ? _edgeTouch : _dragTouch;
+    CGPoint origin = gesture == _edge ? _edgeOrigin : _dragOrigin;
+    CGPoint d = CGPointZero;
+    if (touch && touch.window && touch.phase != UITouchPhaseEnded && touch.phase != UITouchPhaseCancelled) {
+        CGPoint loc = [touch locationInView:self];
+        d = CGPointMake(loc.x - origin.x, loc.y - origin.y);
+    }
+    if (d.x == 0 && d.y == 0) {
+        d = [(UIPanGestureRecognizer *)gesture translationInView:self];
+        if (d.x == 0 && d.y == 0) d = [(UIPanGestureRecognizer *)gesture velocityInView:self];
+    }
+    return gesture == _edge ? d.x > fabs(d.y) : d.y > fabs(d.x);
 }
 
 - (void)pan:(UIPanGestureRecognizer *)gesture {
@@ -313,6 +343,8 @@
     _owner = nil;
     _active = 0;
     _source = nil;
+    _edgeTouch = nil;
+    _dragTouch = nil;
     [_openDrawer removeTarget:self action:NULL forControlEvents:UIControlEventAllEvents];
     if (_drag) {
         _drag.delegate = nil;

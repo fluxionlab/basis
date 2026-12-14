@@ -303,13 +303,15 @@ public final class ArticleBenchmark extends BenchmarkActivity {
             prompt("CANCEL", screen);
             return false;
         }
+        if (stage == 3 && (detail == null || !detail.isShown() ||
+                openSheet != (basis ? host.detail.sheet : nativePage.sheet)))
+            throw new IllegalStateException("Detail lost before cancel completed (stage=3 drag=" +
+                    drag + " peak=" + peak + ")");
         if (drag == 0) return false;
         peak = Math.max(peak, openSheet.getTranslationX() / screen.getWidth());
         if (stage == 3) {
             if (peak == 0 || openSheet.getTranslationX() != 0 || (basis && host.detail.transaction != 0))
                 return false;
-            if (!detail.isShown() || openSheet != (basis ? host.detail.sheet : nativePage.sheet))
-                throw new IllegalStateException("Replaced detail");
             row.put("cancel_us", (sample-drag)/1000);
             row.put("cancel_peak", peak);
             row.put("restored", (basis ? host.detail.excerpt : nativePage.excerpt).getText().toString());

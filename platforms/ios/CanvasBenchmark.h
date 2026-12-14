@@ -10,7 +10,11 @@
         if (!_input) _input = time;
         _moves++;
     } else if (kind == CANVAS_UP && _began) _ups++;
-    else abort();
+    else {
+        NSLog(@"DragTrace unexpected event kind=%d began=%.6f moves=%lu ups=%lu",
+              kind, _began, (unsigned long)_moves, (unsigned long)_ups);
+        abort();
+    }
 }
 @end
 
@@ -191,6 +195,7 @@
         [self beginRecord:p basis:_basis != nil];
         CGRect box = chart.frame;
         _record[@"chart"] = @[@(box.origin.x),@(box.origin.y),@(box.size.width),@(box.size.height)];
+        page.accessibilityIdentifier = @"benchReady";
         return;
     }
     if (_trace.end && !_record[@"input_us"]) {
@@ -201,12 +206,18 @@
     }
     if (_trace.ups <= _leg || _basis.scheduled) return;
     if (!page.scrollEnabled || page.contentOffset.y || _basis.chart.contacts ||
-        ![q isEqual:@"80"] || !_trace.moves || _trace.ups != _leg+1) abort();
+        ![q isEqual:@"80"] || !_trace.moves || _trace.ups != _leg+1) {
+        NSLog(@"CanvasBenchmark leg=%lu invalid state scrollEnabled=%d y=%.2f contacts=%lu q=%@ moves=%lu ups=%lu",
+              (unsigned long)_leg, page.scrollEnabled, page.contentOffset.y,
+              (unsigned long)_basis.chart.contacts, q, (unsigned long)_trace.moves, (unsigned long)_trace.ups);
+        abort();
+    }
     _record[_leg ? @"return_us" : @"outbound_us"] = micros(now - _trace.began);
     _record[_leg ? @"return_moves" : @"outbound_moves"] = @(_trace.moves);
     if (!_leg++) {
         _record[@"turn"] = p;
         _trace.moves = _trace.began = 0;
+        page.accessibilityIdentifier = @"benchReturn";
         return;
     }
     _record[@"end"] = p;

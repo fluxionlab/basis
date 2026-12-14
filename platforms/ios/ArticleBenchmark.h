@@ -55,6 +55,7 @@
 @property(nonatomic) UIImageView *picture;
 @property(nonatomic) NSMutableArray<ArticleField *> *fields;
 @property(nonatomic) UIView *detail, *sheet;
+@property(nonatomic) UIButton *back;
 @property(nonatomic) UILabel *excerpt;
 @property(nonatomic) UIScreenEdgePanGestureRecognizer *edge;
 @property(nonatomic) double input, updateStart, updateEnd;
@@ -126,6 +127,7 @@
         [button setTitle:text forState:UIControlStateNormal];
         CGFloat x = [text isEqual:@"返回列表"] ? safe.origin.x + 16 : CGRectGetMaxX(safe) - 112;
         button.frame = CGRectMake(x, safe.origin.y, 96, 48);
+        if ([text isEqual:@"返回列表"]) _back = button;
         [_sheet addSubview:button];
     }
     _excerpt = [[UILabel alloc] initWithFrame:CGRectInset(safe, 16, 64)];
@@ -147,6 +149,7 @@
     } else if (gesture.state == UIGestureRecognizerStateEnded && x > _detail.bounds.size.width / 2) {
         [_detail removeFromSuperview];
         _detail = _sheet = nil;
+        _back = nil;
         _closes++;
         if (CHHapticEngine.capabilitiesForHardware.supportsHaptics) {
             _feedback++;
@@ -239,21 +242,29 @@
         _record[@"input_us"] = micros(now - input);
         _record[@"excerpt"] = excerpt.text;
         [(_basis ? _basis.detail.edge : _native.edge) addTarget:self action:@selector(drag:)];
+        (_basis ? _basis.detail.back : _native.back).accessibilityIdentifier = @"benchCancel";
+        _stage++;
+        return;
+    }
+    if (_stage == 2) {
+        if (!detail.window || _sheet != (_basis ? _basis.detail.sheet : _native.sheet)) {
+            NSLog(@"ArticleBenchmark stage=2 detail lost before cancel completed drag=%.6f peak=%.4f tx=%.2f txid=%d",
+                  _drag, _peak, _sheet.transform.tx, _basis ? _basis.detail.transaction : 0);
+            abort();
+        }
+        if (!_drag) return;
+        _peak = MAX(_peak, _sheet.transform.tx / self.view.bounds.size.width);
+        if (!_peak || _sheet.transform.tx || _basis.detail.transaction) return;
+        _record[@"cancel_us"] = micros(now - _drag);
+        _record[@"cancel_peak"] = @(_peak);
+        _record[@"restored"] = (_basis ? _basis.detail.excerpt : _native.excerpt).text;
+        _peak = _drag = 0;
+        (_basis ? _basis.detail.back : _native.back).accessibilityIdentifier = @"benchCommit";
         _stage++;
         return;
     }
     if (!_drag) return;
     _peak = MAX(_peak, _sheet.transform.tx / self.view.bounds.size.width);
-    if (_stage == 2) {
-        if (!_peak || _sheet.transform.tx || _basis.detail.transaction) return;
-        if (!detail.window || _sheet != (_basis ? _basis.detail.sheet : _native.sheet)) abort();
-        _record[@"cancel_us"] = micros(now - _drag);
-        _record[@"cancel_peak"] = @(_peak);
-        _record[@"restored"] = (_basis ? _basis.detail.excerpt : _native.excerpt).text;
-        _peak = _drag = 0;
-        _stage++;
-        return;
-    }
     if (detail) return;
     if (!_field.isFirstResponder || !_field.window || !_preview.window || !_preview.enabled) abort();
     _record[@"commit_us"] = micros(now - _drag);

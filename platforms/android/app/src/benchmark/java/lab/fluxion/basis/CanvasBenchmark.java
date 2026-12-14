@@ -29,7 +29,8 @@ public final class CanvasBenchmark extends BenchmarkActivity {
             if (input == 0) input = dispatch;
             moves++;
         } else if (kind == 3 && began != 0) ups++;
-        else throw new IllegalStateException("Unexpected gesture");
+        else throw new IllegalStateException("Unexpected gesture kind=" + kind + " leg=" + leg +
+                " began=" + began + " ups=" + ups);
     }
 
     @Override public boolean dispatchTouchEvent(MotionEvent event) {

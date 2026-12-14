@@ -3,9 +3,66 @@
 
 // Exercise the scene opened by the installable root. No fixture selection,
 // manual decoding, substitute controller or synthetic viewport.
+@interface BenchFakeTouch : NSObject
+@property(nonatomic, weak) UIWindow *window;
+@property(nonatomic) UITouchPhase phase;
+@property(nonatomic) CGPoint point;
+@end
+@implementation BenchFakeTouch
+- (CGPoint)locationInView:(UIView *)view { (void)view; return _point; }
+@end
+
 @interface ArticleTests : XCTestCase
 @end
 @implementation ArticleTests
+- (void)directionLock:(CounterController *)h {
+    // Zero-velocity direction lock must use live touch displacement rather than dropping valid pans.
+    XCTAssertTrue([h.preview accessibilityActivate] && [h flush]);
+    [h.view layoutIfNeeded];
+    ArticleDetail *detail = h.detail;
+    XCTAssertNotNil(detail);
+    BenchFakeTouch *touch = [BenchFakeTouch new];
+    touch.window = h.view.window;
+    touch.phase = UITouchPhaseBegan;
+    touch.point = CGPointMake(2, 260);
+    XCTAssertTrue([detail gestureRecognizer:detail.edge shouldReceiveTouch:(UITouch *)touch]);
+    touch.phase = UITouchPhaseMoved;
+    touch.point = CGPointMake(22, 260);
+    XCTAssertTrue([detail gestureRecognizerShouldBegin:detail.edge]);
+    touch.point = CGPointMake(12, 280);
+    XCTAssertFalse([detail gestureRecognizerShouldBegin:detail.edge]);
+    touch.point = CGPointMake(0, 260);
+    XCTAssertFalse([detail gestureRecognizerShouldBegin:detail.edge]);
+    touch.point = CGPointMake(2, 260);
+    XCTAssertFalse([detail gestureRecognizerShouldBegin:detail.edge]);
+    touch.phase = UITouchPhaseEnded;
+    touch.point = CGPointMake(22, 260);
+    XCTAssertFalse([detail gestureRecognizerShouldBegin:detail.edge]);
+    XCTAssertTrue([detail.openDrawer accessibilityActivate] && [h flush]);
+    [h.view layoutIfNeeded];
+    ArticleDetail *drawer = h.drawer;
+    XCTAssertNotNil(drawer);
+    touch.phase = UITouchPhaseBegan;
+    touch.point = CGPointMake(2, 600);
+    XCTAssertTrue([drawer gestureRecognizer:drawer.edge shouldReceiveTouch:(UITouch *)touch]);
+    XCTAssertTrue([drawer gestureRecognizer:drawer.drag shouldReceiveTouch:(UITouch *)touch]);
+    touch.phase = UITouchPhaseMoved;
+    touch.point = CGPointMake(22, 600);
+    XCTAssertTrue([drawer gestureRecognizerShouldBegin:drawer.edge]);
+    XCTAssertFalse([drawer gestureRecognizerShouldBegin:drawer.drag]);
+    touch.point = CGPointMake(12, 620);
+    XCTAssertFalse([drawer gestureRecognizerShouldBegin:drawer.edge]);
+    XCTAssertTrue([drawer gestureRecognizerShouldBegin:drawer.drag]);
+    touch.point = CGPointMake(2, 580);
+    XCTAssertFalse([drawer gestureRecognizerShouldBegin:drawer.drag]);
+    touch.point = CGPointMake(2, 600);
+    XCTAssertFalse([drawer gestureRecognizerShouldBegin:drawer.drag]);
+    XCTAssertTrue([drawer.back accessibilityActivate] && [h flush]);
+    XCTAssertNil(h.drawer);
+    XCTAssertTrue([detail.back accessibilityActivate] && [h flush]);
+    XCTAssertNil(h.detail);
+}
+
 - (void)backGestures:(CounterController *)h field:(BasisEditorField *)field {
     // Detail edge, drawer edge and drawer pan each use their own extent.
     for (int route = 0; route < 3; ++route) {
@@ -269,6 +326,7 @@
     XCTAssertTrue([host flush]);
     [self coveredEdge:host];
     [self keyboardDrawer:host field:first];
+    [self directionLock:host];
     [self backGestures:host field:first];
     // Drop the ordinary root with a queued half-drag, without another tick.
     NSUInteger pulses = host.feedbackRequests;

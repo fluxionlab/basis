@@ -71,10 +71,14 @@
     [preview tap];
     XCTAssertTrue([back waitForExistenceWithTimeout:5]);
     XCTAssertFalse(preview.exists);
-    // Cross half the width, but predominantly vertically.
+    // Cross half the width, but predominantly vertically (both normal and fast).
     XCUICoordinate *diagonal = [app coordinateWithNormalizedOffset:CGVectorMake(0.005, 0.24)];
     [diagonal pressForDuration:0.1 thenDragToCoordinate:
         [app coordinateWithNormalizedOffset:CGVectorMake(0.62, 0.78)]];
+    XCTAssertTrue(back.isHittable);
+    [diagonal pressForDuration:0.05 thenDragToCoordinate:
+        [app coordinateWithNormalizedOffset:CGVectorMake(0.62, 0.78)]
+        withVelocity:1500 thenHoldForDuration:0.05];
     XCTAssertTrue(back.isHittable);
     XCUIElement *info = app.buttons[@"文章信息"], *close = app.buttons[@"关闭抽屉"];
     [info tap];
@@ -87,11 +91,16 @@
     [lateral pressForDuration:0.1 thenDragToCoordinate:
         [lateral coordinateWithOffset:CGVectorMake(-260, 200)]];
     XCTAssertTrue(close.isHittable);
+    [lateral pressForDuration:0.05 thenDragToCoordinate:
+        [lateral coordinateWithOffset:CGVectorMake(-260, 200)]
+        withVelocity:1500 thenHoldForDuration:0.05];
+    XCTAssertTrue(close.isHittable);
     XCUICoordinate *sheet = [[close coordinateWithNormalizedOffset:CGVectorMake(0.5, 0.5)]
         coordinateWithOffset:CGVectorMake(120, 0)];
     [sheet pressForDuration:0.1 thenDragToCoordinate:[sheet coordinateWithOffset:CGVectorMake(0, 80)]];
     XCTAssertTrue(close.isHittable);
-    [sheet pressForDuration:0.1 thenDragToCoordinate:[sheet coordinateWithOffset:CGVectorMake(0, 230)]];
+    [sheet pressForDuration:0.05 thenDragToCoordinate:[sheet coordinateWithOffset:CGVectorMake(0, 230)]
+        withVelocity:1500 thenHoldForDuration:0.05];
     XCTAssertTrue([info waitForExistenceWithTimeout:5]);
     XCTAssertFalse(close.exists);
     [info tap];
@@ -100,12 +109,18 @@
     XCUICoordinate *start = [app coordinateWithNormalizedOffset:CGVectorMake(0.005, 0.45)];
     [info tap];
     XCTAssertTrue([close waitForExistenceWithTimeout:5]);
-    [start pressForDuration:0.1 thenDragToCoordinate:[app coordinateWithNormalizedOffset:CGVectorMake(0.85, 0.45)]];
+    // Fast left-edge drags cross hysteresis on the first touch move before UIPan velocity updates.
+    [start pressForDuration:0.05 thenDragToCoordinate:[app coordinateWithNormalizedOffset:CGVectorMake(0.85, 0.45)]
+        withVelocity:1500 thenHoldForDuration:0.05];
     XCTAssertTrue([back waitForExistenceWithTimeout:5]);
     XCTAssertFalse(close.exists || preview.exists);
     [start pressForDuration:0.1 thenDragToCoordinate:[app coordinateWithNormalizedOffset:CGVectorMake(0.33, 0.45)]];
     XCTAssertTrue(back.isHittable);
-    [start pressForDuration:0.1 thenDragToCoordinate:[app coordinateWithNormalizedOffset:CGVectorMake(0.85, 0.45)]];
+    [start pressForDuration:0.05 thenDragToCoordinate:[app coordinateWithNormalizedOffset:CGVectorMake(0.33, 0.45)]
+        withVelocity:1500 thenHoldForDuration:0.05];
+    XCTAssertTrue(back.isHittable);
+    [start pressForDuration:0.05 thenDragToCoordinate:[app coordinateWithNormalizedOffset:CGVectorMake(0.85, 0.45)]
+        withVelocity:1500 thenHoldForDuration:0.05];
     XCTAssertTrue([preview waitForExistenceWithTimeout:5]);
     XCTAssertFalse(back.exists);
     XCTAssertEqualObjects(app.textFields.firstMatch.value, anchor);
@@ -157,21 +172,25 @@
             [app launch];
             for (int round = 1; round <= (index == 11 ? 10 : 1); round++) {
 #if BASIS_ROOT == 5
+                XCTAssertTrue([app.scrollViews[@"benchReady"] waitForExistenceWithTimeout:10],
+                              @"Canvas benchmark did not reach benchReady");
                 XCUIElementQuery *all = [app descendantsMatchingType:XCUIElementTypeAny];
                 XCUIElement *p = all[@"P"];
                 XCTAssertTrue([p waitForExistenceWithTimeout:10]);
                 XCTAssertEqualObjects(p.value, @"80");
                 XCTAssertEqualObjects(all[@"Q"].value, @"80");
-                for (NSNumber *dy in @[@48, @(-48)]) {
-                    XCUICoordinate *point = [p coordinateWithNormalizedOffset:CGVectorMake(.5, .5)];
-                    [point pressForDuration:.08 thenDragToCoordinate:
-                        [point coordinateWithOffset:CGVectorMake(0, dy.doubleValue)]
-                        withVelocity:160 thenHoldForDuration:.12];
-                    if (dy.intValue > 0) {
-                        XCTAssertEqualWithAccuracy([p.value intValue], 128, 2);
-                        XCTAssertEqualObjects(all[@"Q"].value, @"80");
-                    }
-                }
+                XCUICoordinate *point = [p coordinateWithNormalizedOffset:CGVectorMake(.5, .5)];
+                [point pressForDuration:.08 thenDragToCoordinate:
+                    [point coordinateWithOffset:CGVectorMake(0, 48)]
+                    withVelocity:160 thenHoldForDuration:.12];
+                XCTAssertTrue([app.scrollViews[@"benchReturn"] waitForExistenceWithTimeout:5],
+                              @"Outbound chart drag did not complete leg 0 (benchReturn missing)");
+                XCTAssertEqualWithAccuracy([p.value intValue], 128, 2);
+                XCTAssertEqualObjects(all[@"Q"].value, @"80");
+                point = [p coordinateWithNormalizedOffset:CGVectorMake(.5, .5)];
+                [point pressForDuration:.08 thenDragToCoordinate:
+                    [point coordinateWithOffset:CGVectorMake(0, -48)]
+                    withVelocity:160 thenHoldForDuration:.12];
 #elif BASIS_ARTICLE
                 XCUIElement *field = app.textFields[@"benchReady"];
                 XCTAssertTrue([field waitForExistenceWithTimeout:10]);
@@ -181,16 +200,23 @@
                 XCUIElement *open = app.buttons[@"benchOpen"];
                 XCTAssertTrue([open waitForExistenceWithTimeout:5]);
                 [open tap];
-                XCUIElement *back = app.buttons[@"返回列表"];
-                XCTAssertTrue([back waitForExistenceWithTimeout:5]);
+                XCUIElement *cancel = app.buttons[@"benchCancel"];
+                XCTAssertTrue([cancel waitForExistenceWithTimeout:5],
+                              @"Article detail did not reach benchCancel");
+                XCTAssertEqualObjects(cancel.label, @"返回列表");
                 XCTAssertTrue(app.staticTexts[@"行3·57"].exists);
+                XCTAssertTrue(cancel.isHittable);
                 XCUICoordinate *edge = [app coordinateWithNormalizedOffset:CGVectorMake(.005, .3)];
-                for (NSNumber *x in @[@.50, @.85]) {
-                    XCTAssertTrue(back.isHittable);
-                    [edge pressForDuration:.05 thenDragToCoordinate:
-                        [app coordinateWithNormalizedOffset:CGVectorMake(x.doubleValue, .3)]
-                        withVelocity:450 thenHoldForDuration:.12];
-                }
+                [edge pressForDuration:.05 thenDragToCoordinate:
+                    [app coordinateWithNormalizedOffset:CGVectorMake(.50, .3)]
+                    withVelocity:450 thenHoldForDuration:.12];
+                XCUIElement *commit = app.buttons[@"benchCommit"];
+                XCTAssertTrue([commit waitForExistenceWithTimeout:5],
+                              @"First left-edge cancel drag did not complete (benchCommit missing)");
+                XCTAssertTrue(commit.isHittable);
+                [edge pressForDuration:.05 thenDragToCoordinate:
+                    [app coordinateWithNormalizedOffset:CGVectorMake(.85, .3)]
+                    withVelocity:450 thenHoldForDuration:.12];
 #else
                 XCUIElement *button = app.buttons[@"benchReady"];
                 XCTAssertTrue([button waitForExistenceWithTimeout:10]);
