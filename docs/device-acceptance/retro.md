@@ -125,3 +125,13 @@ Antigravity / Gemini 4 Neon High（`inherit`），用量无，新增费用零，
 ### 2026-12-14 13:03:00 主 agent · c4 验收者
 
 c4 M-03 3.1 工作者约 65 分钟，核实代码检查点 `cc7be6f`、证据与提案提交 `c62da8b`、工作树干净及 `M-03 待审` 齐备。三项预期与 `DA-C3-03` 闭合证据交独立验收。主 agent 为 Antigravity / Gemini 4 Neon High，用量无，处理与派发不足 1 分钟。派发 c4 验收者（`self`，`Model="inherit"`，即 Gemini 4 Neon High），涉及跨层手势时序、多阶段同步、独占三场景实采与双 G，用量无。预期与投入沿用验收记录，下一步依文件结论处理。
+
+
+### c4 验收者 · M-03 3.1
+
+Antigravity / Gemini 4 Neon High（`inherit`），用量无，新增费用零，活动墙钟约 48 分钟。**接受**，M-03 标为 `已完成`（`milestones: 3/4`），R-04 标为 `已退休`（`risks: 4/5`），`current-milestone` 切换至 `M-04`，进度追加 `1`（画布本机配对独立实测 1）并随里程碑切换重定义为 `真机已核实平台阶段对数(up): 0`，`cycle` 进至 `4/8`。在仓内干净克隆 `cc7be6f`（核实 `cc7be6f..HEAD` 无代码改动）独立核验，本地证据位于 `_build/da-accept-c4/`。
+
+- 上一圈预期核对：① **命中**，全仓普查确认 `Counter.m` `ArticleDetail` 为唯一速度方向锁、29 处 `__weak` 单行单指针、Android `ArticleDetail.java` 已用触点位移且 `check-button-java.sh` 三模式零警告通过；在独立临时克隆 `_build/da-accept-c4/red-check` 仅回退 `Counter.m` 至 `9dd2978` 稳定复现 `testArticle` 与 `testArticleEdge` 失败（退出 65）及 1500 pt/s 阶段握手负控在 Stage 2 显式失败（`benchCommit missing`，退出 65，零崩溃），恢复 `cc7be6f` 后同例 1/1 通过且全量 `article` XCTest 3/3 + `check-navigation.py ios`（N1–N4）全绿，正式关闭 `DA-C3-03`。② **命中**，干净克隆独占模拟器串行一次完成 `counter`（44/44，Basis `16398/16713/16713 µs`、`0/20` 超时、`40/2560/20`）、`article`（44/44，Basis `33165/33222/33222 µs`、`9/922` 超时、`1045/67200/485`）、`canvas`（44/44，Basis `16550/16564/16564 µs`、`0/696` 超时、`233/127064/213`），0 崩溃、0 删样、全部 `refs=0`，三份 `qualify-*.py`（含 155 与 85 项 K2 负控）及归档三份原始记录复算均逐字节通过。③ **命中**，`update-mbti.sh` 零差异、`test-native-host-gate.sh` 通过，macOS G（17 分 8 秒，121×3、57/57 XCTest、336 注入、0 警告）与 Linux G（7 分 8 秒，121×3、232 注入、0 警告）均退出 0，`stage-three.py`（4 份提取与归档逐字节一致）、`stage-two.py`、`fixture-inputs.sh`、`canvas-jni.sh`、`negative-ios.sh`、`pixels.sh` 全部退出 0，UUID 脱敏与文档链接检查全清，外部设备/SDK/托管作业/认证缺口如实保留。
+- 无方法偏离。下一步接受提案进入 **M-04 4.1**（锁定交付版本重核 R-05 外部准入、产出完整支持表与逐项缺口/复跑条件、若外部条件仍缺则确认无遗漏本地工作并提请独立复评）；预计工作 35–55 分钟、验收 25–35 分钟，预期 5 类 R-05 脱敏实测证据齐全、支持矩阵与缺口文档准确无外推、处置无歧义。
+
+缺陷 | K2 三场景重采与不退化 | 异步竞态·platforms/ios | `UIScreenEdgePanGestureRecognizer` 早于速度更新回调 `gestureRecognizerShouldBegin:` 致合法左边缘返回被拒，叠加 iOS 基准缺阶段握手 | DA-C3-03 实现缺陷关闭 B+A | cc7be6f，`_build/da-accept-c4/red-check` 先红后绿与 1500 pt/s 握手负控、独占三场景 44/44 与双 G
