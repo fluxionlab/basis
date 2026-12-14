@@ -2,48 +2,52 @@
 
 ## 未闭合缺陷
 
-第 2 圈 **接受 M-02 2.1**。本机工程无未闭合阻塞缺陷，R-03 退休，图文导航本机配对实测 1。双端真机仍为 0。设备、系统能力、隔离认证和托管作业按 [R-05 移交](handoff.md)，第 7.2 节第一、二阶段均不能宣称通过。
+第 3 圈 **不接受 M-03 3.1**，M-03 恢复为 `开放`，R-04 保持 `开放`。画布本机配对实测为 `1`（独立 44 行通过），但独立独占三场景重采时 `article`（第 4 样本 `index=0, variant=basis`）崩溃退出 1，构成 1 项阻塞性未闭合缺陷。双端真机仍为 0，设备、系统能力、隔离认证和托管作业仍按 [R-05 移交](handoff.md) 保留阻塞。
+
+- **DA-C3-03（未闭合 · 阻塞 M-03）**，`异步竞态·platforms/ios`。在干净克隆 `46eb371` 独占模拟器运行 `python3 scripts/button-benchmark.py collect ios simulator A1 _build/da-accept-c3-ag/article.jsonl --scene article` 时，第 4 条样本（`index=0, variant=basis`）于 11:44:44.0503 触发 `SIGABRT`（`-[ArticleBenchmark sample:] +5492`，退出码 1，`Invalid cohort: platform command failed`）。保留的 3 行残缺样本在 `_build/da-accept-c3-ag/article.jsonl`（`-1 basis`、`-1 native`、`0 native`）。合成事件、录屏帧与反汇编共同证明：首次左边缘取消侧拖未被识别，详情页静止未动，第二次确认侧拖直接关闭 `detail` 时 `_stage` 仍为 2，命中 `ArticleBenchmark.h:249`（`if (!detail.window || ...) abort();`）。详见下文「根因与范围」。
 
 ## 根因与范围
 
-在仓内干净克隆 `ceebca5` 独立核验，与 `89a07aa` 的产品和脚本相同。以下本地证据相对仓根 `_build/da-accept-c2/`。未改变编号要求、契约或取样口径。
+在仓内干净克隆 `46eb371` 独立核验（核实 `d588be0..46eb371` 在 `src`、`scripts`、`platforms`、`moon.mod`、`moon.work`、`README.mbt.md` 上无差异）。以下本地证据均在仓根 `_build/da-accept-c3-ag/`。未改变编号要求、契约或取样口径。
 
-1. **命中**。独立复跑 [K1](evidence/cycle-2/README.md#k1--可运行宿主)。两系统六根归档一致。各系统、各后端与 C11 按组有序比对 41 组 1,220 条。内存、编辑及图文两根 C11 和两根 UIKit 共五份记录与提交证据逐字一致，见 `current/`、`replay.txt`。UIKit 逐项通过编辑 93、交接 7、窗口 684 帧及 54 次关闭、图文 142、导航 280、验证码 F 9 步及关闭与 W 8 步、Passkey 25 路 86 步。组合重排拒帧不推进，重试仍保留组合与焦点，选词、锚点、取消和单次退出与预期一致。按脚本破坏 13 处均拒绝，另对每一组末行分别删除、重复，2 系统 × 3 后端 × 41 组 × 2 共 492 处均在相应组报错，还原通过，见 `negative.txt`、`ordered.py`、`ordered.log`。
-2. **命中**。核对 [两端对照和采集](article.md) 与 `src/app/windowed.mbt`、`rich_title.mbt` 同源业务规格。原生页独立建立 32 个编辑框，Basis 使用窗口化。按 [原始数据](evidence/cycle-2/ios.jsonl) 和 [按钮数据](evidence/cycle-2/counter.jsonl) 复算后，另从干净克隆依次实采图文、按钮各 44 行，各变体预热 2 次、正式交错冷启 10 次、同进程挂卸 10 次。两组均为 A1 iOS 27.2 模拟器、402 × 874 点、3 倍、最大 60 Hz、Release。图文实际输入 7 后两次侧拖，先取消再确认，第三行文字和选区终点 5 均保留。按正式升序第 5、10、10 个值独立复算各时间段与报告一致。预览输入 Basis 为 33182、33202、33202 µs，UIKit 为 16519、16604、16604 µs。超时 9/930 和 0/877，Basis 1,270 条指令、81,600 字节、710 批。重复组第 2 至 10 次堆分别增加 92,656 和 53,792 字节，均有回落。两组受检引用每次为 0，短序列不能排除长期增长。按钮两变体均为 0/20 超时，Basis 共 20 批、2,560 字节。见 `article.jsonl`、`counter.jsonl`、对应 `*-pair.txt` 及 `audit.py`、`audit.log`。图文 155 项、按钮 21 项负控均在目标处失败并还原，另对两批全部记录逐行破坏条件、动作和释放，分别拒绝 484 和 264 项。
-3. **命中**。[阶段二说明](article.md)和[系统边界](evidence/cycle-2/README.md)逐项区分 API、真实输入和待验能力。实际 XCUITest 涉及数字输入、滚动与侧拖。中文候选、物理旋转、VoiceOver、TalkBack、模态读屏、真实触觉、Android 系统返回、系统验证码及认证服务不能从这些记录推出。设备探测仅发现模拟器，`bash scripts/build-android.sh article` 缺 ANDROID_HOME 退出 1，无 adb、sdkmanager 和 Gradle。无匹配交付的远端跟踪分支、授权双机与隔离配置。JDK 17.0.21.1 与本地 API 35 仅用于编译和桌面执行。重新发现计数、图文和编辑设备方法各 6、4、27 个，示例编译通过且默认关闭。13 个桌面 JNI 调用端、按钮两根和 JUnit 4/4 通过，见 `android-source.txt`、`editor-jni.log`、`desktop.log`。
+1. **命中（K1）**。独立复跑 macOS/Linux 双 G 与 [K1 第三阶段](evidence/cycle-3/README.md#k1--逐层比对)。两系统三后端 214 条共同记录均与 C11 按组有序一致，MoonBit 106 条与 C11 90 条边界、5/5 XCTest（E1 11 帧、E2 13 帧、E3 32 帧 38 输入 6 关根、E4 22 帧 2 换池 3 带捕获无后续帧关根）及提取的四份文件（`canvas-c11.txt`、`canvas-ios.txt`、`bounds.txt`、`memory.txt`）与归档逐字节一致，见 `current/`、`replay.txt`。`stage-two.py` 复验 6 根 C11 与 41 组 1,220 条记录无退化，见 `stage2.log`。`negative-ios.sh` 注入缺字形与早释放均退出 65，复原通过；`pixels.sh` 分别在 `CANVAS_BOARD` 与 `CANVAS_CHART` 左上角改 1 像素，均在整块像素比较处退出 65，复原 5/5 通过，见 `negative-ios.log`、`pixels.log`。`canvas-jni.sh` 以 `javac -Werror -Xlint:deprecation` 编译 `CanvasBenchmark.java` 与 `canvasTest`，发现 6 个 `ChartTest` 方法，校验 21 个 JNI 方法与 7 个回调，`-Xcheck:jni` 跑通 E1/E2/E4 及 2 项负控，见 `desktop.log`。`fixture-inputs.sh` 证明 `c990925` 离线失败而 `HEAD` 离线通过且损坏三份原始输入均因校验退出 1，见 `fixture.txt`。
+2. **命中（K2 画布）**。核对 [画布对照与步骤](canvas.md) 与 `platforms/ios/CanvasBenchmark.h`、`platforms/android/.../CanvasBenchmark.java`、`scripts/button-benchmark.py`。独立独占模拟器重采 `canvas` 44 行（`canvas.jsonl`、`canvas-pair.txt`），A1 iOS 27.2 模拟器、402 × 874 点、3 倍、60 Hz、Release，两变体均 P `80 → 128 → 80`、`Q=80`、`ups=2`、`scroll=0`、`refs=0`。正式组首次移动输入 p50/p95/p99：Basis 16559/16691/16691 µs、UIKit 16656/16677/16677 µs；超时间隔 0/674 与 0/650；Basis 269 次移动、299 指令、164,552 字节、279 批；同进程挂卸第 2 至 10 轮堆变化 +1,120 与 +11,648 字节（均有回落，不能排除长期增长）。`qualify-canvas.py` 在新采数据上拒绝 14 项 K1 宿主 + 3 项 K1 排序 + 85 项 K2 负控并复原通过；另对归档 `ios.jsonl` 逐行做 470 项独立对抗变异（含条件漂移、单帧双提交、持续堆增长、Android ±2 允许/±3 拒绝）全部拒绝。
+3. **未命中（三场景重采与回归边界）**。归档四份原始记录（`counter.jsonl`、`article.jsonl`、`ios.jsonl`、`first.jsonl`）独立复算均与归档报告逐字一致，三份 `qualify-*.py` 在归档数据上通过，且全部链接与脱敏核查零泄漏。设备与工具链复核仍仅见 iOS 模拟器，无授权真机、无 Android SDK/NDK/Gradle/adb（`build-android.sh canvas` 退出 1）、无匹配交付的远端作业与隔离认证，缺口边界保留。但在干净克隆独占模拟器独立重采三场景时，`counter` 44/44 通过（Basis 16215/16723/16723 µs、0/20 超时、40 指令/2560 字节/20 批，UIKit 16435/16698/16698 µs、0/20 超时，均 `refs=0`，`qualify-button.py` 通过），而 `article` 在第 4 样本（`index=0, variant=basis`）崩溃（**DA-C3-03**），违反「三阶段均可重跑」与「旧两阶段不得退化」。
 
-**历史中断已定位**。[故障注入期间的失败](evidence/cycle-2/overlap.txt)未计通过。对 2026-12-14 08:35:21–08:35:59 的 `xcrun simctl spawn booted log show --info --style compact` 按 testmanagerd、CoreSimulatorBridge、runningboardd 与应用名查时间线，脱敏摘录在 `interruption.txt`。08:35:21.030，测试进程 25014 对应 da2c 的嵌套夹具 negative.825zYp。21.092 被测进程 25052 在前台。27.112，da2 的另一夹具 negative.ifX9BN 请求安装同名 Basis.app。27.135，安装服务要求终止 25052，27.147 系统报告信号 9，27.151 同一 XCTest 会话报告应用已停止，57.489 测试进程退出。故障原因有系统证据，属于违反串行规则造成的资源中断。本次独占重验惯性滚动 1 次拖动、141 次采样、23 批、复用 7 次，嵌套链接故障命中 `_missing_link`。工作者独占重验值相同。未更改断言。首次下载不完整已通过项目校验的缓存重建。
+**试采中断核查**。工作者试采诊断重叠（[overlap.txt](evidence/cycle-3/overlap.txt)，09:33:05 `runningboardd`/`installd` 终止竞态）未计入任何通过结果，且后续串行复跑正常。
 
-本里程碑卡片均关闭，任务基线 `93286e0` 无专用采集与复算。未发现已关闭问题复发。
+当前里程碑卡片明细（保留全部卡片）：
 
-- DA-C2-01，A，状态模型缺维度·跨模块。旧切片在图像回填后错误读取累计工作量，令 32 行显示为 64。早期操作成功却未限制行数，见[原轨](evidence/cycle-2/slice.txt)。核对两宿主首次索引与末次统计、两独立原生集合及重挂路径。修订 `952d1a5` 后所有重采行数为 32，Basis 最终累计为 64。将行数改回 64 均被拒绝。采集器缺陷关闭。
-- DA-C2-02，A，状态模型缺维度·scripts。独立复现 `b42ca6b` 放过[1 µs 预算](evidence/cycle-2/budget.txt)。`952d1a5` 后两场景两变体均拒绝，另逐行将 60 Hz 预算改为 16665 µs 均拒。Android 使用当时刷新率，未将其冒充固定上限。复算验证缺口关闭。
-- DA-C2-03，A，手工注册表遗漏·scripts。对图文统计向量 55 个槽分别置 −111，独立复现 `952d1a5` 放过 32 个，`89a07aa` 漏检 0。见 `audit-archived.log` 及[范围](evidence/cycle-2/README.md#采样反例)。两个宿主同用该向量，按钮另用 17 槽精确值。另验越界、提交大小、累计不一致和持有未排空。复算验证缺口关闭。
+- **DA-C3-01（已关闭 · 复发 DA-C1-02）**。现象：试采画布基准时两边拆卸后 `refs=2`（掩码 12，`_board` 与 `_label`）。证据：[pilot.txt](evidence/cycle-3/pilot.txt) 与 Clang AST 输出证实 `__weak UIView *_chart, *_board, *_label;` 仅首个为弱引用；`c990925` 改为逐项声明后试采与独立 44 行实采均为 0。根因机制与模块：`生命周期未闭合·platforms/ios`。基线不可复现（基线无 `CanvasBenchmark.h`）。复发与普查：与 M-01 `DA-C1-02` 同规则同机制，c1 普查仅人工查既有文件、无静态防复发规则致新文件重犯，但本次在提交前即被 K2 `refs==0` 拦下；已全量核查 `platforms/ios/` 全部 27 处 `__weak` 声明，无同行多指针写法，Android 以宿主/容器计数不涉此语法。逃逸类别：A（采集器/验证体系缺陷）。结论：已关闭，不阻塞。
+- **DA-C3-02（已关闭）**。现象：`c990925` macOS 完整 G 在嵌套 C11 链接故障注入时联网下载 `View.java` 遇 HTTP 503 退出 1，未达 `_missing_link`。证据：[cache.txt](evidence/cycle-3/cache.txt)、[fixture.txt](evidence/cycle-3/fixture.txt) 及独立 `_build/da-accept-c3-ag/fixture.txt`。根因机制与模块：`配置接线·scripts`。基线存在同结构缺口。逃逸证明：正常联网时未触发离线路径且缺离线夹具测试。逃逸类别：A（验证体系缺陷）。同类普查：全仓 `credential-libs` 消费方仅 `scripts/check-editor-autofill.py` 与 `scripts/credential-classpath.sh`。补救：`d588be0` 在 `scripts/test-host-failures.sh` 仅带入三份已校验原始输入并保留原校验、编译与下载回退；离线与三份损坏输入均按预期拒绝。结论：已关闭，不阻塞。
+- **DA-C3-03（未闭合 · 阻塞 M-03）**。现象：干净克隆 `46eb371` 独占模拟器重采 `article` 在第 4 样本（`index=0, variant=basis`）崩溃退出 1。证据：`_build/da-accept-c3-ag/article.jsonl`（保留 3 行）、`_build/da-accept-c3-ag/attach/` 合成事件 plist（`0 basis` 首次侧拖与 `-1 basis`/`0 native` 通过的首次侧拖 4 点坐标与时间逐位一致：`(2.010,262.200)` 按住 50 ms → 拖至 `(201.000,262.200)` 保持 120 ms → 抬起）、录屏帧 `_build/da-accept-c3-ag/frames/f12..f21.png`（首次侧拖期间详情页未移动 1 像素，第二次侧拖移页并关闭 `detail`）、崩溃报告 `Basis-2026-12-14-114446.ips` 与反汇编（`0x10000708c..0x1000070bc -> 0x100007c38 bl _abort`，`x28=0`、`x23=0`、`x24=0`、`x17=-[CounterController detail]`，命中 `ArticleBenchmark.h:249`）。根因机制与模块：`异步竞态·platforms/ios`（需实验区分 `Counter.m:274-279` `gestureRecognizerShouldBegin:` 以瞬时 `velocityInView:` 判 `v.x > fabs(v.y)` 在静止按住后首帧速度为零时拒绝对手势的识别，与边缘手势起手/基准 `WindowGestureTests.m:187-193` 两阶段无同步握手的各自贡献）。基线复现：任务基线 `93286e0` 无 `ArticleBenchmark.h` 与基准驱动，无法复现；`Counter.m:274-279` 属项目产品代码。逃逸证明：单次 44 行未撞上该交错，`EditorTests`/`CounterTests` 以直接调用 `routeEdge:`/`pan:` 测 `N1–N4` 未覆盖真实 `UIScreenEdgePanGestureRecognizer` 经 `gestureRecognizerShouldBegin:` 的静止按住横拖路径，且基准驱动未在第二拖前校验首拖取消完成。逃逸类别：B + A（缺真实手势边界用例及多阶段观测同步）。同类普查须覆盖：iOS `ArticleDetail` 详情与抽屉的 `_edge`/`_drag` 方向锁定、iOS/Android 三场景基准多阶段输入同步与失效诊断。阻塞依据（概念 8）：直接破坏核心目标 2（三阶段可重跑）与门禁「旧两阶段不得退化」，属项目内代码无基线复现的范围内缺陷；不重开已完成的 M-02，作为 M-03 当前完成条件。
 
-供复评参考。单改图文第 5 行，令统计槽 1、4 或 37 之一为 0，或将显示间隔缩成单个 16667/16667，检查器仍接受。两批真实图文的输入、求解、峰值活跃行均非零且峰值不少于最终行数。两批都保留多帧原始记录。按探索边界，以上变体未掩盖当前成员，不据此退回。
+**供复评参考**。对画布 K2 检查器做探索性探针：将单行 `frames` 缩为两条 `[[16667,16667],[16667,16667]]` 时检查器仍接受（退出 0）。真实归档与本次独立新采的画布样本每行均保留 60 余帧原始显示间隔（正式 10 次共 644–674 帧），该变体未掩盖当前树中任何成员，不据此退回。
 
 ## 下一步要达成的结果
 
-接受工作者进入 M-03 3.1 的提案。当前专用采集只有按钮与图文，画布本机配对初值 0。依据本圈工作 60 分钟、独立验收约 33 分钟及画布的像素、仲裁和资源核验，预计工作 65–100 分钟、验收 35–45 分钟。
+否决工作者进入 M-04 4.1 的提案；继续 **M-03 3.1**，优先闭合 **DA-C3-03** 并完成交付版三场景可重跑核验。预计工作者 40–60 分钟（含根因实验、修复、回归与三场景独占复采及 G），独立验收 35–45 分钟。
 
-1. K1 全量 E1–E4 在可用宿主逐项可核。覆盖图表与白板、逐指同步仲裁及父级抢占、删除最后图元、缩放、拒绝与重连、背板丢失、读屏等价操作、共享与晚释放。按同平台全量重绘核对像素。局部排空回到基线，无后续帧关根的严格诊断及宿主持有可核实。
-2. 两端有独立原生对照、采集与设备操作步骤。按 K2 在可用平台实测至少一组同图表同点往返拖动与抬起，实际动作和起止结果一致。预热、交错冷启、连续挂卸、各段耗时、超时、测量、字节、内存和释放趋势均有脱敏原始数据可复算。漏项、异条件、错结果和残留应拒绝。
-3. 分别复算三场景，分清真实系统交互与合成回放。缺设备、作业、系统能力和权限逐项保留阻塞、恢复条件及复跑命令，禁止外推设备结论。
+1. **DA-C3-03 根因实证与结构性闭合**：在真实 `UIScreenEdgePanGestureRecognizer` / `ArticleDetail`（详情与抽屉）与 `ArticleBenchmark` 路径上复现并明确首次左边缘取消侧拖被丢弃的根因，普查 iOS/Android 两端同类的手势方向锁定与多阶段基准同步。成立以下不变量：
+   - 合法的左边缘水平返回手势（包括短暂按住后水平拖动）不得因瞬时速度采样为零或缺少位移回退而被静默丢弃；详情页与抽屉各自的方向隔离与非法/垂直手势拒绝仍保持成立；
+   - 多阶段基准动作不得在上一阶段未确认完成时无诊断地直接进入下一阶段，任何动作未送达或错序须在对应阶段明确失败并保留诊断证据。
+   - 提供先红后绿的最小回归证明：修复前在目标路径稳定复现失败，修复后通过。
+2. **交付版三场景同版可重跑复采与复算**：修复并提交后，在同一交付版本下独占模拟器串行完成 `counter`、`article`、`canvas` 三个场景各 44 行实采与复算（保留任何失败批，不得删样），全部满足 K2 校验与各自 `qualify-*.py` 负控，且 `canvas` K1（E1–E4、单像素、桌面 JNI、离线夹具）与 `stage-two` 无退化。
+3. **完整门禁与边界保留**：交付提交上 macOS（`BASIS_IOS=required`）与 Linux 统一门禁 G 均退出 0、零警告，`update-mbti.sh` 零差异，`test-native-host-gate.sh` 通过；设备、托管作业、Android 工具链与隔离认证缺口继续逐项如实保留，不外推设备结论。
+
+下一圈可二元判定的预期：
+1. 修复提交具备可独立复跑的 DA-C3-03 先红后绿回归证据，且不破坏既有 `N1–N4` / 抽屉方向仲裁及三场景现有负控。
+2. 独立验收在最终提交干净克隆上串行独占模拟器重采 `counter`、`article`、`canvas` 均一次取得 44/44 通过（0 崩溃、0 删样、`refs=0`），三份报告与 `qualify-*.py` 全部通过。
+3. 最终提交的 macOS G、Linux G、`stage-three.py`、`stage-two.py`、`pixels.sh`、`negative-ios.sh`、`canvas-jni.sh` 与 `fixture-inputs.sh` 全部退出 0、零警告、零脱敏泄漏。
 
 ## 门禁
 
-本圈按[复跑步骤](evidence/cycle-2/README.md#环境与复跑)执行。Node 22.24.0、moonc 1.0.0-rc2+ca74ebe6d，三上游为工作流固定 SHA。macOS Xcode 27.2，`BASIS_IOS=required bash scripts/ci.sh` 退出 0，17 分 8 秒，57/57 XCTest、336 项注入。Linux 本地 arm64，`bash docs/device-acceptance/reference/linux.sh` 退出 0，7 分 8 秒、232 项注入。两系统三后端各 121/121，零警告。分派自测、接口生成与无差异检查均通过。见本地 `mac.log`、`linux.log`。复验副本第一次漏带同次 G 的 editor/generated.o，nm 明确失败，补入后完整对照通过，原克隆脱敏后再核五份记录无差异。
+本圈在干净克隆 `46eb371` 按 [复跑步骤](evidence/cycle-3/README.md#命令) 独立执行（Node 22.24.0、moonc 1.0.0-rc2+ca74ebe6d、Xcode 27.2、三上游为工作流固定 SHA）：
 
-下一圈共同门禁 G、`scripts/check-canvas.py` 各实际入口、画布配对采集与三阶段复算应绿，旧两阶段不得退化。缺样、错配、错误动作、像素差、仲裁错误或残余的负例应红。
+- **已绿（不得退化）**：`update-mbti.sh` 零差异、`test-native-host-gate.sh` 通过；macOS `BASIS_IOS=required bash scripts/ci.sh` 退出 0（16 分 58 秒，121×3、57/57 XCTest、336 注入、零警告）；Linux `linux.sh` 退出 0（7 分 7 秒，121×3、232 注入、零警告）；`stage-three.py`、`stage-two.py`、`fixture-inputs.sh`、`canvas-jni.sh`、`negative-ios.sh`、`pixels.sh` 全部退出 0；独立采集 `canvas`（44/44）与 `counter`（44/44）及对应 `qualify-canvas.py`、`qualify-button.py` 全部退出 0。
+- **当前应红（须闭合变绿）**：`python3 scripts/button-benchmark.py collect ios simulator A1 <new.jsonl> --scene article` 暴露的 DA-C3-03 及其针对性先红后绿回归（修复前目标手势/阶段失败，修复后三场景串行重采全绿）。
+- **完成应绿**：上述全部门禁 + 交付版三场景同版 44/44 实采、复算与 `qualify-{button,article,canvas}.py`。
 
 ## 工作者提案
 
-c3 · M-03 3.1 提请待审。双端独立页面、采集与判定 `c990925`，负控夹具输入复用和最终采集源码 `d588be0`，指南与证据 `97445db`。实际约 67 分钟，交付版三场景顺序采集 18 分 21 秒。无主 agent 问答，无新增付费。
-
-1. K1 在可用宿主逐项自查。[双系统三后端](evidence/cycle-3/replay.txt)各对照 C11 顺序记录 214 条，E1–E4 各 11、13、32、22 帧。覆盖拒帧后重绘、空层与背板丢失、父级抢占与双指异序结束、读屏等价操作、局部移除两指与 13 个监听清零、共享文字晚释放和无后续帧关根。[图表与白板分别改变一个像素](evidence/cycle-3/pixels.txt)均按目标失败，复原后 5/5 通过。另有[漏画与早释](evidence/cycle-3/negative-ios.txt)及[宿主和后端拒绝项](evidence/cycle-3/negative.txt)。[桌面 JNI](evidence/cycle-3/desktop.txt)与 [Java 编译](evidence/cycle-3/android-source.txt)覆盖调用路径和设备测试源码，Android Views 未实跑。
-2. K2 交付[双端操作与采集说明](canvas.md)。按[模拟器实测](evidence/cycle-3/pair.txt)，画布本机配对数提案从 0 到 1，真机 0。两边均为 P 从 80 到 128 再回 80，两次松手，Q 和滚动偏移不变。首次移动到显示回调 p50 分别为 16672、16673 µs，超时间隔 0/664、0/644。挂卸第 2 至 10 轮堆变化 +4768、+5008 字节，均有回落，不能排除长期增长。[试采](evidence/cycle-3/pilot.txt)两边各残留 2 个，位掩码与 Clang 定位观测器自身强持有。逐项声明弱引用后同一试采及正式受检引用全零。已普查 iOS 声明，另两场景逐项声明，Android 按宿主和容器观测。85 个 K2 负例含逐槽变异和动作、条件、清理错误，均拒绝。
-3. [三场景同版复采和复算](evidence/cycle-3/README.md)每项 44 行，报告逐字一致，图文仍有 8/930 对 0/875 个超时间隔。系统拖动与合成多指回放分列。[设备与作业未验项](evidence/cycle-3/README.md#设备与作业未验项)列出授权双机、匹配托管作业、Android 工具链与装载、真实读屏、旋转、候选和认证等恢复条件。未据此判断设备阶段通过。
-
-首次 macOS G 的嵌套故障夹具下载源输入遇 HTTP 503，未到预期链接断言。[离线复现与同类范围](evidence/cycle-3/cache.txt)和[变异](evidence/cycle-3/fixture.txt)核对两个消费脚本、三份原始输入。仅传入已有原料，保留原有校验，不复用构建结果。修订后离线可运行，三种损坏各自拒绝，复原通过。最终 [macOS](evidence/cycle-3/mac-ci.txt) 与 [Linux](evidence/cycle-3/linux-ci.txt) G 均退出 0，零警告，三后端各 121/121，XCTest 57/57，注入分别 336 与 232 项。宿主分派与接口更新无差异检查通过。
-
-建议独立验收在同版干净克隆独占模拟器复验 G、画布及三阶段配对，预计 35–45 分钟。若接受，下一步 M-04 4.1 锁定交付版核验 R-05，按阶段逐项列示实证和阻塞。三项本机配对已有原始数据，真机和匹配作业仍缺，待穷尽可用环境后若仍阻塞则按设计提请独立复评。本步无换量或提前复评提案。
+（待下一轮工作者填写。）
