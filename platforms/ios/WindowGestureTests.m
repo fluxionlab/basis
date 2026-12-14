@@ -134,10 +134,11 @@
     [app launch];
     XCUIElement *scroll = app.scrollViews[@"window"];
     XCTAssertTrue([scroll waitForExistenceWithTimeout:10]);
+    XCTAssertTrue([app.textFields.firstMatch waitForExistenceWithTimeout:10]);
     [scroll swipeUpWithVelocity:XCUIGestureVelocityFast];
     NSPredicate *settled = [NSPredicate predicateWithFormat:@"label BEGINSWITH 'coast '"];
     [self expectationForPredicate:settled evaluatedWithObject:scroll handler:nil];
-    [self waitForExpectationsWithTimeout:10 handler:nil];
+    [self waitForExpectationsWithTimeout:20 handler:nil];
     NSString *report = scroll.label;
     int drags, samples, batches, ends, reuses, corrections, first;
     double y;

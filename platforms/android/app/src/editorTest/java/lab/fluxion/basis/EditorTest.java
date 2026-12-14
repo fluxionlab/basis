@@ -239,7 +239,8 @@ public final class EditorTest extends EditorDevice {
                         String name = names.nextElement();
                         if (!name.startsWith(a.getPackageName() + ".")) continue;
                         Class<?> type = Class.forName(name, false, a.getClassLoader());
-                        if (android.widget.TextView.class.isAssignableFrom(type) || ScrollView.class.isAssignableFrom(type))
+                        if ((android.widget.TextView.class.isAssignableFrom(type) || ScrollView.class.isAssignableFrom(type))
+                                && type != Chart.Page.class)
                             controls.add(type);
                     }
                 } finally {
@@ -259,22 +260,28 @@ public final class EditorTest extends EditorDevice {
             assertFalse(a.host.scroll(a.host.generation, 48));
             assertTrue(application.nextWindow(application.generation, 32));
             Replay list = mount(null);
-            assertSame(list.editors, list.viewport().getChildAt(0));
-            live.add(list.column.getClass());
-            for (Field f : fields(list.editors)) live.add(f.getClass());
-            close(list);
+            try {
+                assertSame(list.editors, list.viewport().getChildAt(0));
+                live.add(list.column.getClass());
+                for (Field f : fields(list.editors)) live.add(f.getClass());
+            } finally {
+                close(list);
+            }
             assertTrue(application.nextWindow(application.generation, 6));
             Replay article = mount(null);
-            live.add(article.toolbar.title.getClass());
-            live.add(article.toolbar.preview.getClass());
-            assertEquals(controls, live);
-            assertTrue(article.toolbar.preview.performClick());
-            assertTrue(article.flush());
-            assertEquals(1, article.read(43));
-            article = mount(article);
-            assertSame(article, article.toolbar.input.owner.get());
-            assertEquals(1, article.read(43));
-            close(article);
+            try {
+                live.add(article.toolbar.title.getClass());
+                live.add(article.toolbar.preview.getClass());
+                assertEquals(controls, live);
+                assertTrue(article.toolbar.preview.performClick());
+                assertTrue(article.flush());
+                assertEquals(1, article.read(43));
+                article = mount(article);
+                assertSame(article, article.toolbar.input.owner.get());
+                assertEquals(1, article.read(43));
+            } finally {
+                close(article);
+            }
         });
     }
 

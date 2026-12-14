@@ -835,6 +835,7 @@ static int apply(void *context, const BasisBatch *batch) {
         [_preview setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
         _preview.accessibilityLabel = _preview.currentTitle;
         _preview.isAccessibilityElement = YES;
+        _preview.accessibilityTraits = UIAccessibilityTraitButton;
         [_preview addTarget:self action:@selector(pressPreview:) forControlEvents:UIControlEventTouchDown];
         [_preview addTarget:self action:@selector(releasePreview:) forControlEvents:UIControlEventTouchUpInside];
         [_preview addTarget:self action:@selector(cancelPreview:) forControlEvents:UIControlEventTouchCancel | UIControlEventTouchUpOutside];
