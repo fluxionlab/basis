@@ -1,0 +1,6 @@
+# M-04 4.1 (c5) 自动化脱敏、链接与数值一致性自查
+uuid_scan_files=134 uuid_hits=0
+markdown_files_checked=14 relative_links_checked=306 broken_links=0
+support_matrix_metric_cross_checks=207 failed=0
+upstreams_clean=yes code_drift_from_cc7be6f=0
+ALL SELF-CHECKS PASSED

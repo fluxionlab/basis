@@ -1,0 +1,80 @@
+# M-04 4.1 (c5) R-05 外部准入全量脱敏探测
+date_utc=2026-12-14T05:53:09Z
+
+## 1. 交付源码锁定与代码零漂移核验
+HEAD=977e50ceaf243024b887671f64ecafadd9ac66ef
+DELIVERY_CODE_SHA=cc7be6faa26fc7f36d6ab09c46eec021a6bcc03f
+## codex/basis-integration
+code_drift_count=0
+docs_only_commits_after_cc7be6f:
+977e50c Dispatch c5 M-04 worker for final R-05 audit and support matrix
+6e282a9 Accept c4 M-03 canvas milestone after closing DA-C3-03 and verifying three cohorts
+b7f7d89 Dispatch c4 independent verifier for M-03 and DA-C3-03 fix
+c62da8b Record c4 M-03 evidence, DA-C3-03 regression and submit for acceptance
+
+## 2. 本机工具链与三上游锁定核验
+moon 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moon
+moonc v1.0.0-rc2+ca74ebe6d (2026-12-04) ~/.moon/bin/moonc
+moonrun 0.1.20261207 (454d7df 2026-12-07) ~/.moon/bin/moonrun
+node=v22.24.0 (CI Node 22 via _build/da1/darwin/bin)
+system_node=absent
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Xcode 27.2
+Build version 27B52
+javac 17.0.21.1
+upstream delta: local=fdbb1a366ce3d6f0c14a609d1eaed7fb3daeab03 pinned=fdbb1a366ce3d6f0c14a609d1eaed7fb3daeab03 match=yes tree=9eacd48aa7e25069464c663fae9ccab18d4e636d dirty=0
+upstream layout: local=aa7a0a9256890d2c204b3a7a5b3a4c9bd69b9bea pinned=aa7a0a9256890d2c204b3a7a5b3a4c9bd69b9bea match=yes tree=b65a4da99c9354ab9258dcc4c7803987b611aeac dirty=0
+upstream locus: local=116f929ff7db6be05f254072a23500578aa8f9cd pinned=116f929ff7db6be05f254072a23500578aa8f9cd match=yes tree=87d98d96376bc893fdedf6ca51e1f2ffb6294426 dirty=0
+
+## 3. R-05 项 1：物理设备准入（iOS 与 Android 真机）
+xcdevice iOS (platform, simulator, available): Counter({('com.apple.platform.iphonesimulator', True, True): 12})
+xcdevice physical_iphoneos_count= 0
+devicectl (platform, deviceType, reality, pairingState, tunnelState): Counter({('iOS', 'iPhone', 'simulated', 'paired', 'connected'): 1, ('iOS', 'iPhone', 'simulated', 'paired', 'disconnected'): 1})
+devicectl physical_count= 0 simulated_count= 2
+simctl available (runtime, state): Counter({('iOS-27-2', 'Shutdown'): 10, ('iOS-27-2-iPhone19-4', 'Shutdown'): 1, ('iOS-27-2', 'Booted'): 1})
+android_adb=absent
+authorized_physical_ios=0 authorized_physical_android=0
+
+## 4. R-05 项 2：iOS 真机代码签名与安装能力
+keychain valid_codesigning_identities=0 apple_ios_identities=0
+BASIS_BENCH_DEVICE=unset
+xcode_project_signing_keys:
+      PRODUCT_BUNDLE_IDENTIFIER = lab.fluxion.basis.tests;
+      PRODUCT_BUNDLE_IDENTIFIER = lab.fluxion.basis.ui;
+      PRODUCT_BUNDLE_IDENTIFIER = lab.fluxion.basis;
+
+## 5. R-05 项 3：Android SDK / NDK / Gradle / adb / 模拟器工具链
+env ANDROID_HOME=unset
+env ANDROID_SDK_ROOT=unset
+env ANDROID_NDK_HOME=unset
+env JAVA_HOME=unset
+tool adb=absent
+tool gradle=absent
+tool sdkmanager=absent
+tool avdmanager=absent
+tool emulator=absent
+tool ndk-build=absent
+tool cmake=present
+dir ~/Library/Android/sdk=absent
+app Android Studio.app=absent
+build-android.sh counter exit=1 msg=scripts/build-android.sh: line 14: ANDROID_HOME: Android SDK required
+build-android.sh article exit=1 msg=scripts/build-android.sh: line 14: ANDROID_HOME: Android SDK required
+build-android.sh canvas exit=1 msg=scripts/build-android.sh: line 14: ANDROID_HOME: Android SDK required
+
+## 6. R-05 项 4：与交付版本匹配的远端托管 CI 作业（Linux / macOS / Android）
+remote_tracking_branches_containing_HEAD=0
+remote_tracking_branches_containing_cc7be6f=0
+git ls-remote --refs origin exit=0 refs_at_HEAD=0 refs_at_cc7be6f=0
+gh_cli=present gh_auth_exit=0
+gh_runs_at_cc7be6f=[]
+gh_runs_at_HEAD=[]
+local_docker=Docker version 29.8.2, build 7fc2dff
+local_docker_server=linux/aarch64 (local arm64 only, not ubuntu-latest hosted CI)
+
+## 7. R-05 项 5：隔离自动填充与 Passkey 认证环境
+credential_run_doc=docs/credential-entry/run.md (example placeholder domain login.invalid, enabled=false, testAccountConfigured=false)
+env BASIS_CREDENTIAL_RP_ID=unset
+env BASIS_PASSKEY_DOMAIN=unset
+env BASIS_TEST_ACCOUNT=unset
+repo_real_entitlements_or_association_files=0
+isolated_autofill_passkey_env=absent (synthetic offline fixtures only; no approved isolated domain/account/service/devices)

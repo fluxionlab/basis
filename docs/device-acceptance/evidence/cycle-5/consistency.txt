@@ -1,0 +1,204 @@
+# M-04 4.1 (c5) 本地证据与产物一致性核验
+locked_code_sha=cc7be6faa26fc7f36d6ab09c46eec021a6bcc03f
+
+## 1. update-mbti.sh 与接口零漂移
+Finished. moon: no work to do
+Finished. moon: no work to do
+mbti_diff=0
+
+## 2. 分派自测 test-native-host-gate.sh
+Native host gate self-tests passed.
+
+## 3. 三阶段 K2 原始数据复算与归档逐字节比对（修订号 cc7be6faa26fc7f36d6ab09c46eec021a6bcc03f）
+k2_recompute_exact_match counter (counter.jsonl == counter-pair.txt): PASS
+k2_recompute_exact_match article (article.jsonl == article-pair.txt): PASS
+k2_recompute_exact_match canvas (ios.jsonl == pair.txt): PASS
+
+## 4. Android 桌面源码与基准编译检查（JDK 17 + API 35）
+/Users/draco/Work/fluxionlab/basis/main/_build/credential-libs/credentials-1.5.0.aar: OK
+/Users/draco/Work/fluxionlab/basis/main/_build/credential-libs/annotation-1.3.0.jar: OK
+lab.fluxion.basis.CounterTest nativeButton
+lab.fluxion.basis.CounterTest rejectAndRetire
+lab.fluxion.basis.CounterTest recreate
+lab.fluxion.basis.CounterTest scheduledRecovery
+lab.fluxion.basis.CounterTest captionRecovery
+lab.fluxion.basis.CounterTest replayRecovery
+check-button-java.sh counter: PASS
+/Users/draco/Work/fluxionlab/basis/main/_build/credential-libs/credentials-1.5.0.aar: OK
+/Users/draco/Work/fluxionlab/basis/main/_build/credential-libs/annotation-1.3.0.jar: OK
+lab.fluxion.basis.ArticleTest article
+lab.fluxion.basis.NavigationTest overlayGeometry
+lab.fluxion.basis.NavigationTest navigation
+lab.fluxion.basis.SystemBackTest ordinaryBack
+check-button-java.sh article: PASS
+/Users/draco/Work/fluxionlab/basis/main/_build/credential-libs/credentials-1.5.0.aar: OK
+/Users/draco/Work/fluxionlab/basis/main/_build/credential-libs/annotation-1.3.0.jar: OK
+lab.fluxion.basis.ChartTest gestures
+lab.fluxion.basis.ChartTest sharedParagraph
+lab.fluxion.basis.ChartTest journey
+lab.fluxion.basis.ChartTest interaction
+lab.fluxion.basis.ChartTest surfaceLoss
+lab.fluxion.basis.ChartTest board
+check-button-java.sh canvas: PASS
+
+## 5. 凭据样例配置离线验证
+Config examples parsed, association and service names consistent, disabled by default
+Compiled CodeField arm64-apple-ios16.0
+Compiled SignIn arm64-apple-ios16.0
+Compiled CodeField arm64-apple-ios16.0-simulator
+Compiled SignIn arm64-apple-ios16.0-simulator
+/Users/draco/Work/fluxionlab/basis/main/_build/credential-libs/credentials-1.5.0.aar: OK
+/Users/draco/Work/fluxionlab/basis/main/_build/credential-libs/annotation-1.3.0.jar: OK
+javac 17.0.21.1
+Compiled CodeField API 35
+Compiled SignIn API 35
+Both app entries and platform hint/reset references present
+verify-examples.sh: PASS
+
+## 6. 包边界与跨目标编译核验（Q-09 packages.py）
+interface fluxionlab/basis 1 public declarations
+interface fluxionlab/basis/app 64 public declarations
+interface fluxionlab/basis/button_native 9 public declarations
+compiled fluxionlab/basis/app native local imports []
+compiled fluxionlab/basis/button_native native local imports ['fluxionlab/basis/app']
+compiled fluxionlab/basis native local imports []
+rejected fluxionlab/basis/button_native js exit 255
+compiled fluxionlab/basis js local imports []
+compiled fluxionlab/basis/app js local imports []
+rejected fluxionlab/basis/button_native wasm-gc exit 255
+compiled fluxionlab/basis wasm-gc local imports []
+compiled fluxionlab/basis/app wasm-gc local imports []
+Package targets passed=9 failed=0 unknown=0
+
+## 7. Android 所有权静态检查（check-android-owners.sh）
+/Users/draco/Work/fluxionlab/basis/main/_build/credential-libs/credentials-1.5.0.aar: OK
+/Users/draco/Work/fluxionlab/basis/main/_build/credential-libs/annotation-1.3.0.jar: OK
+lambda Passkey.assertion (Ljava/lang/ref/WeakReference;)Ljava/util/function/Consumer;
+canvas callbacks [Chart$Element.onInitializeAccessibilityNodeInfo, Chart$Element.onTouchEvent, Chart$Element.performAccessibilityAction, Chart$Page.requestDisallowInterceptTouchEvent, Chart.onTouchEvent] inputs=[0, 1, 2, 3, 5, 6] actions=8
+Android ownership classes=[ArticleDetail, ArticleDetail$PredictiveBack, ArticleDetail$SystemBack, Bounds, BuildConfig, Chart, Chart$Element, Chart$Page, CounterActivity, CounterActivity$Host, CounterActivity$Host$Decode, CounterActivity$Host$Delivery, CounterActivity$Label, DocumentToolbar, DocumentToolbar$Input, DocumentToolbar$Preview, DocumentToolbar$Title, EditorColumn, EditorColumn$Field, EditorColumn$Field$Connection, EditorColumn$Marks, EditorColumn$Value, EditorViewport, Native, Passkey, Passkey$Receiver, Passkey$Result, Passkey$Service] reference fields=69 captures=17 violations=0
+
+## 8. Android 编辑器/认证编译与 API 35 View.java 自动填充 ID 核验（check-editor-java.sh）
+/Users/draco/Work/fluxionlab/basis/main/_build/credential-libs/credentials-1.5.0.aar: OK
+/Users/draco/Work/fluxionlab/basis/main/_build/credential-libs/annotation-1.3.0.jar: OK
+lab.fluxion.basis.EditorTest oneTimeCode
+lab.fluxion.basis.EditorTest replay
+lab.fluxion.basis.EditorTest registration
+lab.fluxion.basis.EditorTest handover
+lab.fluxion.basis.EditorTest inputLimitAndSelection
+lab.fluxion.basis.EditorTest pendingAndInFlight
+lab.fluxion.basis.EditorTest composingConnectionSurvivesReorder
+lab.fluxion.basis.PasskeyTest login
+lab.fluxion.basis.WindowTest adaptiveWindow
+lab.fluxion.basis.WindowTest articleTitle
+lab.fluxion.basis.WindowTest articleStagedRelease
+lab.fluxion.basis.WindowTest articleCoalescedClear
+lab.fluxion.basis.WindowTest articleSourceRecovery
+lab.fluxion.basis.WindowTest articleFocus
+lab.fluxion.basis.WindowTest articleRejectedRemoval
+lab.fluxion.basis.WindowTest articleRaces
+lab.fluxion.basis.WindowTest articlePictures
+lab.fluxion.basis.WindowTest articleDraws
+lab.fluxion.basis.WindowTest systemFontScale
+lab.fluxion.basis.WindowTest documentToolbar
+lab.fluxion.basis.WindowTest windows
+lab.fluxion.basis.WindowTest publication
+lab.fluxion.basis.WindowTest pixelEdges
+lab.fluxion.basis.WindowTest newerScrollBeforeTraversal
+lab.fluxion.basis.WindowTest minimumSizeAcrossDensityChanges
+lab.fluxion.basis.WindowTest physicalDensity
+lab.fluxion.basis.WindowTest coast
+API35 W selected=1 step=3 live=5 stale=0 oldHits=0 distinct=5
+API35 W selected=1 step=4 live=5 stale=0 oldHits=0 distinct=10
+API35 W selected=1 step=6 live=5 stale=0 oldHits=0 distinct=15
+API35 W selected=0 step=3 live=5 stale=0 oldHits=0 distinct=5
+API35 W selected=0 step=4 live=5 stale=0 oldHits=0 distinct=10
+API35 W selected=0 step=6 live=5 stale=0 oldHits=0 distinct=15
+
+## 9. 本轮新鲜归档上的桌面 JNI 复验（desktop.sh / editor-jni.sh / canvas-jni.sh）
+desktop JNI root=1 row=5 text=3 [1, 4, 3, 2, 3, 2, 10, 3, 6, 416, 4, 7, 2, 3, 3, 0, 0]
+desktop JNI closed root=1 sessions=0 pool=0
+JNI: 21 Java methods, 7 callbacks
+desktop JNI root=2 row=0 text=10 [1, 0, 1, 1, 1, 0, 4, 3, 3, 176, 1, 7, 2, 3, 3, 0, 0]
+desktop JNI root=2 row=1 text=10 [1, 0, 1, 1, 1, 0, 4, 3, 3, 176, 1, 7, 2, 3, 3, 0, 0]
+desktop JNI root=2 row=2 text=12 [1, 1, 2, 1, 2, 1, 7, 3, 4, 256, 2, 7, 2, 3, 3, 0, 0]
+desktop JNI root=2 row=3 text=12 [1, 1, 2, 1, 2, 1, 7, 3, 4, 256, 2, 7, 2, 3, 3, 0, 0]
+desktop JNI root=2 row=4 text=12 [1, 2, 2, 2, 2, 1, 7, 3, 5, 336, 3, 7, 2, 3, 3, 0, 0]
+desktop JNI root=2 row=5 text=16 [1, 4, 3, 2, 3, 2, 10, 3, 6, 416, 4, 7, 2, 3, 3, 0, 0]
+desktop JNI closed root=2 sessions=0 pool=0
+desktop.sh: PASS
+Desktop JNI editor Portable
+Desktop JNI x32 OK, active composition, stale, UTF-16, rejected reorder, reconnect, write, teardown
+Desktop JNI editor WindowJNI
+JNI W1 n=32 scale=2 clean=1
+JNI W1 n=32 scale=3 clean=1
+JNI W1 n=1000 scale=2 clean=1
+JNI W1 n=1000 scale=3 clean=1
+JNI W1 n=10000 scale=2 clean=1
+JNI W1 n=10000 scale=3 clean=1
+JNI W4 publication edit + scroll=false clean=1
+JNI W4 publication edit + scroll=true clean=1
+Desktop JNI editor InsetsProbe
+Desktop JNI A1 x32, 352 ticks, no sessions after close
+Desktop JNI editor DocumentProbe
+Desktop JNI A2 x32, 576 ticks, 480 commits, no sessions after close
+Desktop JNI editor ArticleProbe
+Desktop JNI A3 x32, 224 ticks, 192 measurements and retirements, no sessions after close
+Desktop JNI editor DrawProbe
+Desktop JNI A4 x32, 320 active ticks, old session rejected, 192 measurements and retirements, no sessions after close
+Desktop JNI editor ImageProbe
+Desktop JNI A5 x32, 512 ticks, verified image records, rejected publication, anchors, tags and no sessions after close
+Desktop JNI editor RecoveryProbe
+JNI source recovery x72, refusal depth 0..2 and all repair times, anchor, identity, idle and release
+Desktop JNI editor RaceProbe
+Desktop JNI article Focus
+Desktop JNI article Navigation
+JNI article step=0 mask=62 page=0 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=1 mask=32 page=0 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=2 mask=32 page=0 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=3 mask=32 page=0 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=4 mask=160 page=1 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=5 mask=128 page=1 drawer=0 tx=1 progress=0.0 feedback=0
+JNI article step=6 mask=128 page=1 drawer=0 tx=1 progress=0.5 feedback=0
+JNI article step=7 mask=128 page=1 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=8 mask=0 page=1 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=9 mask=128 page=1 drawer=0 tx=2 progress=0.0 feedback=0
+JNI article step=10 mask=128 page=1 drawer=0 tx=2 progress=0.5 feedback=0
+JNI article step=11 mask=128 page=0 drawer=0 tx=0 progress=0.0 feedback=1
+JNI article step=12 mask=0 page=0 drawer=0 tx=0 progress=0.0 feedback=1
+JNI article released sessions=0 retired=2 feedback=1
+JNI article step=0 mask=62 page=0 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=1 mask=14 page=0 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=2 mask=128 page=1 drawer=0 tx=0 progress=0.0 feedback=0
+JNI article step=3 mask=128 page=1 drawer=2 tx=0 progress=0.0 feedback=0
+JNI article step=4 mask=128 page=1 drawer=2 tx=1 progress=0.0 feedback=0
+JNI article step=5 mask=128 page=1 drawer=2 tx=1 progress=0.5 feedback=0
+JNI article step=6 mask=128 page=1 drawer=2 tx=0 progress=0.0 feedback=0
+JNI article step=7 mask=128 page=1 drawer=2 tx=2 progress=0.0 feedback=0
+JNI article step=8 mask=128 page=1 drawer=2 tx=2 progress=0.75 feedback=0
+JNI article step=9 mask=128 page=1 drawer=0 tx=0 progress=0.0 feedback=1
+JNI article step=10 mask=128 page=1 drawer=3 tx=0 progress=0.0 feedback=1
+JNI article step=11 mask=128 page=1 drawer=3 tx=3 progress=0.0 feedback=1
+JNI article step=12 mask=128 page=1 drawer=3 tx=3 progress=0.5 feedback=1
+JNI article step=13 mask=128 page=1 drawer=3 tx=0 progress=0.0 feedback=1
+JNI article step=14 mask=128 page=1 drawer=0 tx=0 progress=0.0 feedback=2
+JNI article step=15 mask=128 page=0 drawer=0 tx=0 progress=0.0 feedback=3
+JNI article step=16 mask=0 page=0 drawer=0 tx=0 progress=0.0 feedback=3
+JNI article released sessions=0 retired=2 feedback=3
+Desktop JNI article Editing
+Desktop JNI article Recovery
+editor-jni.sh: PASS
+/Users/draco/Work/fluxionlab/basis/main/_build/credential-libs/credentials-1.5.0.aar: OK
+/Users/draco/Work/fluxionlab/basis/main/_build/credential-libs/annotation-1.3.0.jar: OK
+/Users/draco/Work/fluxionlab/basis/main/_build/credential-libs/credentials-1.5.0.aar: OK
+/Users/draco/Work/fluxionlab/basis/main/_build/credential-libs/annotation-1.3.0.jar: OK
+cycle-9/jni exit=0
+wrong-id exit=1
+Exception in thread "main" java.lang.AssertionError
+	at lab.fluxion.basis.Lease.applyCanvas(Lease.java:31)
+dropped-retirement exit=1
+Exception in thread "main" java.lang.AssertionError
+	at lab.fluxion.basis.Lease.applyCanvas(Lease.java:31)
+JVM E4a M甲 H1 C1 M乙 H2 R2 H-2 C1 C0 R1 X H-1
+JVM old M甲 H1 C1 M乙 R1 H2 H-1 C2 H-2 R2 new M乙 H1 C1 H-1 R1 sessions=0
+cycle-7/negative-jni exit=0
+canvas-jni.sh: PASS
