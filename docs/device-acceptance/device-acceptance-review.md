@@ -5,6 +5,7 @@
 | id | 轮次 | 类别 | 攻击对象 | 后果或内容 | 状态 | 处置说明 |
 |---|---|---|---|---|---|---|
 | DA-D0-01 | d0 | blocking | D-02、K1/K2 共同门禁 G 的证据脱敏 | evidence/d0/gates.txt 第 28 行保留了完整的模拟器 UDID。scripts/test-ios.sh 第 53–63 行直接从 simctl 的 udid 字段取得这个值并输出。与 Task 任务特定说明“严禁记录设备唯一标识”及编号 3 的脱敏证据要求冲突。检查本任务当前全部记录，仅这一处命中 UUID 格式。须清除交付证据中的标识并核实同类输出，版本、平台类别及测试结果仍须可复核。不得把原值复制到修订说明或证据。 | closed | d1: D-02 证据改用平台类别。仅本地且尚未派发实现，替换主 agent 自建的首次立项检查点，记录由 59c03f5 的脱敏修订版承接。重新检查交付目录、工作流输出源与计数见 evidence/d1/redaction.txt。 |
+| DA-C6-01 | c6 | note | K2 检查器边界与 Android 按钮标签布局 | c1–c4 探索性审查记录的检查器边界（UIKit 按钮单条 frames 缩为 [[16667,1]] 或 draws=9999、图文单行 stats 槽 1/4/37 置 0 或 frames 缩为单条、画布单行 frames 缩为 2 条时检查器仍接受；归档与 c4 独立实采均保留完整帧记录：counter 2 帧、article 86–96 帧、canvas 63–72 帧）及 Android 按钮原生对照 TextView 默认宽度对齐复核项。均未掩盖当前树成员，待 R-05 外部准入齐备恢复 M-04 时一并核对。 | note | |
 
 ## d0 首次立项独立评审 · 需要修订
 
@@ -18,3 +19,22 @@
 ## d1 首次立项独立评审 · 通过
 
 核对 design-d1 差异，仅 D-02 增加证据摘录约束。复查 scripts/test-ios.sh 的选机及打印位置，比较 59c03f5 与 9d66d0e，仅 [gates.txt](evidence/d0/gates.txt) 第 28 行设备标识改为类别。独立扫描本任务目录含快照，UUID 命中零。逐组解析 XCTest discovered 记录，31、3、9、9、5 共 57 次执行均为 Passed，两个按钮根的同名测试分开计。DA-D0-01 关闭成立，条件 1 满足。未发现影响 d0 条件 2–4 的新证据，沿用 d0 切片复核、估算及风险结论。进入 M-01 1.1，首圈预期见验收记录。
+
+## c6 运行期独立复评 · 停止尝试
+
+结论：**停止尝试**（非 `不可实现`）。按概念 7 与「复评与停止」独立审查全任务执行历史、偏离记录、交付源码与全部 5 类 R-05 外部准入状态，确认当前环境与授权边界下已无有依据、值得在本机继续执行的下一步；M-04 与 R-05 保持 `开放`，已完结成果、缺口与恢复条件完整交回负责人。
+
+1. **历次预期核对与偏离审查**：
+   - 预期核对：d0/d1 闭环 DA-D0-01 后立项通过；c1（M-01）3/3 命中并关闭 DA-C1-01/02；c2（M-02）3/3 命中并关闭 DA-C2-01/02/03；c3（M-03）2/3 命中，独立验收捕获阻塞实现缺陷 DA-C3-03 并退回；c4（M-03）3/3 命中，先红后绿关闭 DA-C3-03 且干净克隆独占重采三场景 44/44 与双 G 全绿；c5（M-04 本地收口）3/3 命中，交付支持矩阵并提请复评。本次复评同步命中 c5 验收者写下的两条预期（复核历史/零漂移/5 类 R-05 证据并明确裁定，状态头更新为 `停止尝试`、`cycle: 6/8` 且不虚报验收通过）。
+   - 偏离与问答：全程无工作者向主 agent 提问或新增决定 `D-n`。c2 验收者单向通报重叠安装中断定位的偏离未征求判断或接收指示，且串行独占重验通过，独立性目的仍被满足；c3 经用户授权由 Codex 迁移至 Antigravity / Gemini 4 Neon High，保留旧检查点 `f0e3d5a`、模板哈希与恢复点，符合固定约束 10 与模型放置；c5 验收者对仅文档改动步未重跑 24 分钟双 G，符合「验收的范围」且已由本评审独立确认代码零漂移。
+2. **独立现场核验事实**：
+   - 交付版本锁定：`cc7be6faa26fc7f36d6ab09c46eec021a6bcc03f..HEAD`（`d3ee480`）在 `docs/device-acceptance/` 外差异 `0`；三上游 `delta`（`fdbb1a366ce3d6f0c14a609d1eaed7fb3daeab03`）、`layout`（`aa7a0a9256890d2c204b3a7a5b3a4c9bd69b9bea`）、`locus`（`116f929ff7db6be05f254072a23500578aa8f9cd`）均与 [ci.yml](../../.github/workflows/ci.yml) 锁定 SHA 一致且只读工作树干净（`dirty=0`）。
+   - K2 复算与脱敏：独立执行 `python3 scripts/button-benchmark.py check ios simulator A1 ... --revision cc7be6faa26fc7f36d6ab09c46eec021a6bcc03f` 复算 `evidence/cycle-4/{counter,article,ios}.jsonl`，三组均退出 `0` 且与归档报告逐字节一致（每组 44 行；每行帧数 counter 2、article 86–96、canvas 63–72）。独立扫描 `docs/device-acceptance/` 全部 134 个文件，UUID 与 24 位 UDID 命中均 `0`。
+   - R-05 全部 5 类外部准入现场重探（脱敏确认）：① 物理真机 `0/6`（`xcdevice physical_iphoneos=0`、仅 12 模拟器；`devicectl physical=0`、2 条均 `simulated`；`adb` 缺失）；② iOS 真机签名缺失（`security find-identity -v -p codesigning` 有效身份 `0`、`project.pbxproj` 无 `DEVELOPMENT_TEAM`、`BASIS_BENCH_DEVICE` 未设置）；③ Android SDK/NDK/Gradle/adb 与模拟器缺失（4 项环境变量未设置、6 项工具与常见目录均缺失、`scripts/build-android.sh counter` 退出 `1`）；④ 匹配交付版的远端托管 CI 作业为 `0`（`cc7be6f` 与 `HEAD` 在远端跟踪分支、`origin` 引用头及 `gh run list --commit` 均命中 `0`，任务严禁未经授权推送）；⑤ 隔离自动填充与 Passkey 认证环境为 `0`（仓库内真实 `*.entitlements`/`assetlinks.json`/`apple-app-site-association` 为 `0`，相关环境变量未设置）。
+3. **两项复评核心问题裁断**：
+   - **当前完成条件能否以有界工作达成**：否。核心目标 1、2 明文要求匹配交付版的托管三平台作业与至少各一台授权 iOS/Android 真机实测（少任一平台均未完成），且禁止以模拟器外推真机、禁止新增付费、禁止未经授权推送或改外部配置。上述 5 类外部准入均超出本机可控边界。
+   - **继续推进是否为合理投入**：否。M-01 至 M-03 工程交付、双 G（macOS + 本地 Linux arm64）、Android 桌面最高分级检查（编译/JNI/所有权/API 35）与三阶段 iOS 模拟器 44/44 对照已全部完结且零开放工程缺陷。c1–c4 探索性记录的检查器边界与 Android 按钮标签布局核对项均未掩盖当前树成员，已记入 `DA-C6-01`（`note`）；为之改动已锁定的 `cc7be6f` 仅会触发无益的全量重跑而无法推进真机 `0/6` 或任何 R-05 外部项。
+   - **为何非 `不可实现`**：无任何目标层面的技术不可达证据；既有全量门禁、跨端对照工程、采集与复算脚本均已在 `cc7be6f` 验证通过，仅受限于外部设备、签名、工具链、推送授权与隔离认证环境。
+4. **已保存成果、剩余工作与恢复条件**：
+   - 已保存成果：锁定交付源码 `cc7be6faa26fc7f36d6ab09c46eec021a6bcc03f`；M-01/M-02/M-03 `已完成`（`milestones: 3/4`），R-01 至 R-04 `已退休`（`risks: 4/5`）；完整三阶段原生对照、采集/负控脚本、[双平台三阶段支持范围矩阵](support-matrix.md)与[前项移交核对](handoff.md)（严格标明未验边界，零外推、零 120 Hz 承诺）。
+   - 剩余工作与恢复条件：待负责人提供 [support-matrix.md §5](support-matrix.md#5-r-05-外部准入逐项缺口复跑入口与恢复条件) 所列全部 5 类外部准入条件后，从恢复点 `M-04 开放`（交付源码 `cc7be6f`）按 §5 逐项命令执行实测并复核 `DA-C6-01`。

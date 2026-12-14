@@ -1,13 +1,13 @@
 ```text
-status: 实现中
+status: 停止尝试
 design-round: 1/3
-cycle: 5/8
+cycle: 6/8
 current-milestone: M-04
 milestones: 3/4
 risks: 4/5
 progress: 真机已核实平台阶段对数(up): 0, 1 || 0, 1 || 0, 1, 1 || 0, 0
 reentries: 0
-next-step: 复评：M-01至M-03工程及M-04本地支持矩阵与核验已全部完结且零工程缺陷，但R-05全部5类外部准入条件（双端授权真机0/6、iOS真机签名、Android SDK/NDK/Gradle/adb与模拟器、匹配cc7be6f的托管CI作业、隔离自动填充与Passkey环境）均不具备，在零新增付费与禁止擅自推送约束下已无本地可执行下一步（证据：support-matrix.md、evidence/cycle-5/eligibility.txt）；恢复点：M-04 开放（milestones 3/4，risks 4/5，cycle 5/8，交付源码 cc7be6f）
+next-step: 停止尝试（R-05 全部 5 类外部准入缺失，零新增付费与禁止擅自推送约束下已无本机可执行下一步，交负责人处理）；恢复点：M-04 开放（milestones 3/4，risks 4/5，cycle 6/8，交付源码 cc7be6f，待齐备 support-matrix.md §5 全部 5 类外部条件后恢复）
 ```
 
 # 双平台设备验收与原生对照
