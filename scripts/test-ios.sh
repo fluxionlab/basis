@@ -101,7 +101,9 @@ for sdk in iphoneos iphonesimulator; do
         result=$(mktemp -d "$out/run.XXXXXX")/tests.xcresult
         status=0
         xcodebuild "${project[@]}" -quiet -destination "platform=iOS Simulator,id=$device" \
-            ONLY_ACTIVE_ARCH=YES -parallel-testing-enabled NO "${tests[@]}" -resultBundlePath "$result" test || status=$?
+            ONLY_ACTIVE_ARCH=YES -parallel-testing-enabled NO \
+            -test-timeouts-enabled YES -default-test-execution-time-allowance 180 \
+            "${tests[@]}" -resultBundlePath "$result" test || status=$?
         if [[ $status -ne 0 ]]; then
             if [[ -d "$result" ]]; then
                 xcrun xcresulttool get test-results summary --path "$result" >&2 || true

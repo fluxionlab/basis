@@ -15,7 +15,7 @@ sdk=${ANDROID_HOME:?Android SDK required}
 ndk="$sdk/ndk/27.2.12479018"
 hosts="$PWD/_build/hosts"
 dir="$hosts/$sample"
-export TMPDIR="$hosts/tmp" GRADLE_USER_HOME="$hosts/gradle"
+export TMPDIR="$hosts/tmp" GRADLE_USER_HOME="${GRADLE_USER_HOME:-$hosts/gradle}"
 mkdir -p "$TMPDIR" "$dir/jni"
 for tool in "$sdk/build-tools/35.0.0/aapt2" "$sdk/cmake/3.22.1/bin/cmake" \
             "$sdk/platforms/android-35/android.jar" "$ndk/source.properties"; do
