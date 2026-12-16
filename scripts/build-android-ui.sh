@@ -143,7 +143,7 @@ out = subprocess.check_output([
 ], text=True)
 compiled = [tuple(line.split()) for line in out.splitlines() if line.strip()]
 print(f"BasisUI Android unit compiled: {compiled}", file=sys.stderr)
-if len(expected) < 5 or sorted(compiled) != sorted(expected):
+if len(expected) < 6 or sorted(compiled) != sorted(expected):
     sys.exit(f"BasisUI Android unit compiled mismatch: expected={expected} compiled={compiled}")
 
 found = []
@@ -186,7 +186,7 @@ out = subprocess.check_output([
 ], text=True)
 compiled = [tuple(line.split()) for line in out.splitlines() if line.strip()]
 print(f"BasisUI Android instrumented compiled: {compiled}", file=sys.stderr)
-if len(expected) < 8 or sorted(compiled) != sorted(expected):
+if len(expected) < 14 or sorted(compiled) != sorted(expected):
     sys.exit(f"BasisUI Android instrumented compiled mismatch: expected={expected} compiled={compiled}")
 
 found = []
@@ -206,8 +206,8 @@ print(len(found))
 PY
   )
 
-  echo "==> [android_ui] Extracting Android View-readback Q-01 (15-step) & Q-02 (18-step) golden JSONs..."
-  python3 - "$dir/android_ui_logcat.txt" "$dir/android_golden.json" "$dir/android_list_editor_golden.json" <<'PY'
+  echo "==> [android_ui] Extracting Android View-readback Q-01 (15-step), Q-02 (18-step) & Q-03 (19-step) golden JSONs..."
+  python3 - "$dir/android_ui_logcat.txt" "$dir/android_golden.json" "$dir/android_list_editor_golden.json" "$dir/android_nav_canvas_golden.json" <<'PY'
 import base64, gzip, re, sys
 from pathlib import Path
 
@@ -248,9 +248,13 @@ Path(sys.argv[2]).write_bytes(
 Path(sys.argv[3]).write_bytes(
     extract_payload("BASIS_UI_ANDROID_LIST_EDITOR_GOLDEN", "BASIS_UI_ANDROID_LIST_EDITOR_GOLDEN_GZB64", True)
 )
+Path(sys.argv[4]).write_bytes(
+    extract_payload("BASIS_UI_ANDROID_NAV_CANVAS_GOLDEN", "BASIS_UI_ANDROID_NAV_CANVAS_GOLDEN_GZB64", True)
+)
 PY
 
   python3 scripts/check-ui-golden.py "$dir/android_golden.json" | tee "$dir/android_golden_check.txt"
   python3 scripts/check-ui-list-editor-golden.py "$dir/android_list_editor_golden.json" | tee "$dir/android_list_editor_golden_check.txt"
-  echo "Android UI host verification passed: abis=2 moonbit_init=1 unit_tests=${unit_count} android_tests=${android_count} golden_reconciled=2 failed=0 unknown=0"
+  python3 scripts/check-ui-nav-canvas-golden.py "$dir/android_nav_canvas_golden.json" | tee "$dir/android_nav_canvas_golden_check.txt"
+  echo "Android UI host verification passed: abis=2 moonbit_init=1 unit_tests=${unit_count} android_tests=${android_count} golden_reconciled=3 failed=0 unknown=0"
 fi

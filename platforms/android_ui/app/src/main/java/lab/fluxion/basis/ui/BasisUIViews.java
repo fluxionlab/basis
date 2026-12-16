@@ -3,11 +3,14 @@ package lab.fluxion.basis.ui;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Matrix;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.os.Bundle;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.NoCopySpan;
@@ -19,7 +22,10 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewParent;
+import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityNodeProvider;
 import android.view.autofill.AutofillValue;
 import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
@@ -31,13 +37,19 @@ import android.widget.ScrollView;
 
 import java.lang.ref.WeakReference;
 import java.lang.reflect.Proxy;
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 
 /**
- * Custom exact-layout Android ViewGroup hierarchy for all 10 Phase 2 view kinds:
- * Column, Row, Stack, Box, Text, Button, Image, ScrollView, TextField, and MultilineTextField.
+ * Custom exact-layout Android ViewGroup hierarchy for all 13 Phase 2 view kinds:
+ * Column, Row, Stack, Box, Text, Button, Image, ScrollView, TextField, MultilineTextField,
+ * NavigationStack, BottomSheet, and CanvasView.
  */
 public final class BasisUIViews {
     private BasisUIViews() {}
@@ -50,6 +62,16 @@ public final class BasisUIViews {
                 int heightPx,
                 int textArgb,
                 boolean centered);
+
+        boolean drawCanvasShapedText(
+                int shapedTextId,
+                Canvas canvas,
+                float x,
+                float y,
+                float w,
+                float h,
+                int textArgb,
+                double targetScale);
 
         boolean dispatchPress(int viewId);
 
@@ -77,6 +99,34 @@ public final class BasisUIViews {
                 boolean focused);
 
         boolean dispatchTextInputFocus(int viewId, boolean focused);
+
+        boolean dispatchNavTransaction(int viewId, int phase, int transactionId, double progress);
+
+        int nextNavTransactionId(int viewId);
+
+        void noteObservedNavTransactionId(int viewId, int transactionId);
+
+        int dispatchCanvasPointer(
+                int viewId, int pointerId, int kind, double logicalX, double logicalY);
+
+        boolean dispatchCanvasA11yAction(int viewId, int action, int itemId);
+
+        boolean dispatchCanvasBackingLost(int viewId);
+
+        int[] computeCanvasBackingSize(double logicalWidth, double logicalHeight, double scale);
+
+        boolean decodeLocusWire(
+                int viewId,
+                byte[] frameBytes,
+                int wireOffset,
+                int wireLen,
+                double scale,
+                int backingW,
+                int backingH);
+
+        void noteCanvasBackingAllocated();
+
+        void noteCanvasBackingReleased();
 
         void onEditTextRequestLayout();
 
@@ -151,6 +201,7 @@ public final class BasisUIViews {
         protected float borderWidthPx = 0f;
         protected float cornerRadiusPx = 0f;
         protected int a11yRole = BasisUIGeometry.A11Y_NONE;
+        protected boolean a11yIsolated;
 
         private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -172,6 +223,7 @@ public final class BasisUIViews {
                     super.onInitializeAccessibilityNodeInfo(host, info);
                     switch (a11yRole) {
                         case BasisUIGeometry.A11Y_GROUP:
+                        case BasisUIGeometry.A11Y_SHEET:
                             info.setClassName("android.view.ViewGroup");
                             break;
                         case BasisUIGeometry.A11Y_TEXT:
@@ -193,11 +245,29 @@ public final class BasisUIViews {
                             info.setClassName("android.widget.ScrollView");
                             info.setScrollable(true);
                             break;
+                        case BasisUIGeometry.A11Y_CANVAS:
+                            info.setClassName("android.view.View");
+                            break;
+                        case BasisUIGeometry.A11Y_ADJUSTABLE:
+                            info.setClassName("android.widget.SeekBar");
+                            break;
                         default:
                             break;
                     }
                 }
             });
+        }
+
+        public boolean isA11yIsolated() {
+            return a11yIsolated;
+        }
+
+        public void setA11yIsolated(boolean isolated) {
+            this.a11yIsolated = isolated;
+            setImportantForAccessibility(
+                    isolated
+                            ? IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                            : IMPORTANT_FOR_ACCESSIBILITY_YES);
         }
 
         /**
@@ -298,10 +368,14 @@ public final class BasisUIViews {
             setContentDescription(label);
             boolean accessible =
                     a11yRole != BasisUIGeometry.A11Y_NONE || !label.isEmpty();
-            setImportantForAccessibility(
-                    accessible
-                            ? IMPORTANT_FOR_ACCESSIBILITY_YES
-                            : IMPORTANT_FOR_ACCESSIBILITY_NO);
+            if (this.a11yIsolated) {
+                setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+            } else {
+                setImportantForAccessibility(
+                        accessible
+                                ? IMPORTANT_FOR_ACCESSIBILITY_YES
+                                : IMPORTANT_FOR_ACCESSIBILITY_NO);
+            }
             if (a11yRole == BasisUIGeometry.A11Y_BUTTON) {
                 setClickable(true);
             }
@@ -592,6 +666,9 @@ public final class BasisUIViews {
         private int scrollEventCount;
 
         private final class InnerScrollView extends ScrollView {
+            boolean disallowIntercept;
+            int canvasPreemptCount;
+
             InnerScrollView(Context context) {
                 super(context);
                 setSaveEnabled(false);
@@ -600,6 +677,23 @@ public final class BasisUIViews {
                 setHorizontalScrollBarEnabled(false);
                 setPadding(0, 0, 0, 0);
                 setClipChildren(true);
+            }
+
+            @Override
+            public void requestDisallowInterceptTouchEvent(boolean disallowIntercept) {
+                this.disallowIntercept = disallowIntercept;
+                super.requestDisallowInterceptTouchEvent(disallowIntercept);
+            }
+
+            @Override
+            public boolean onInterceptTouchEvent(MotionEvent ev) {
+                if (ev.getActionMasked() == MotionEvent.ACTION_DOWN && canvasPreemptCount == 0) {
+                    disallowIntercept = false;
+                }
+                if (disallowIntercept || canvasPreemptCount > 0) {
+                    return false;
+                }
+                return super.onInterceptTouchEvent(ev);
             }
 
             @Override
@@ -689,6 +783,25 @@ public final class BasisUIViews {
 
         public int getScrollEventCount() {
             return scrollEventCount;
+        }
+
+        public boolean isScrollPreemptedByCanvas() {
+            return innerScrollView.canvasPreemptCount > 0 || innerScrollView.disallowIntercept;
+        }
+
+        public void setCanvasPreemptingScroll(boolean preempting) {
+            if (preempting) {
+                int prev = innerScrollView.canvasPreemptCount;
+                innerScrollView.canvasPreemptCount += 1;
+                if (prev == 0) {
+                    innerScrollView.requestDisallowInterceptTouchEvent(true);
+                }
+            } else if (innerScrollView.canvasPreemptCount > 0) {
+                innerScrollView.canvasPreemptCount -= 1;
+                if (innerScrollView.canvasPreemptCount == 0) {
+                    innerScrollView.requestDisallowInterceptTouchEvent(false);
+                }
+            }
         }
 
         public boolean applyScrollProps(
@@ -1128,8 +1241,31 @@ public final class BasisUIViews {
             }
         }
 
+        public boolean isInIsolatedSubtree() {
+            ViewParent cur = this;
+            while (cur != null) {
+                if (cur instanceof NodeView && ((NodeView) cur).isA11yIsolated()) {
+                    return true;
+                }
+                cur = cur.getParent();
+            }
+            return false;
+        }
+
+        public void restoreSavedFocusIfNeeded() {
+            if (!lastFocused || isInIsolatedSubtree() || innerEditText.isFocused()) {
+                return;
+            }
+            installing = true;
+            try {
+                innerEditText.requestFocus();
+            } finally {
+                installing = false;
+            }
+        }
+
         void handleNativeInputChanged() {
-            if (installing) {
+            if (installing || isInIsolatedSubtree()) {
                 return;
             }
             if (hostSink != null) {
@@ -1163,7 +1299,8 @@ public final class BasisUIViews {
             Editable ed = innerEditText.getText();
             String text = (ed != null) ? ed.toString() : "";
             int len = text.length();
-            boolean focused = innerEditText.isFocused();
+            boolean liveFocused = innerEditText.isFocused();
+            boolean focused = isInIsolatedSubtree() ? lastFocused : liveFocused;
             int rawStart = innerEditText.getSelectionStart();
             int rawEnd = innerEditText.getSelectionEnd();
             int selStart;
@@ -1328,20 +1465,24 @@ public final class BasisUIViews {
                 boolean wantFocused =
                         (inputFlags & BasisUIGeometry.TEXT_INPUT_FLAG_FOCUSED) != 0;
                 if (isFullSync || basisVersion >= this.localVersion) {
-                    if (wantFocused) {
-                        if (!innerEditText.isFocused()) {
-                            innerEditText.requestFocus();
-                        }
+                    if (isInIsolatedSubtree()) {
+                        this.lastFocused = wantFocused;
                     } else {
-                        if (innerEditText.isFocused()) {
-                            if (hostSink != null) {
-                                hostSink.focusFallbackContainer();
-                            } else {
-                                innerEditText.clearFocus();
+                        if (wantFocused) {
+                            if (!innerEditText.isFocused()) {
+                                innerEditText.requestFocus();
+                            }
+                        } else {
+                            if (innerEditText.isFocused()) {
+                                if (hostSink != null) {
+                                    hostSink.focusFallbackContainer();
+                                } else {
+                                    innerEditText.clearFocus();
+                                }
                             }
                         }
+                        this.lastFocused = innerEditText.isFocused();
                     }
-                    this.lastFocused = innerEditText.isFocused();
                 }
 
                 boolean applyTextSel =
@@ -1489,6 +1630,1370 @@ public final class BasisUIViews {
         }
     }
 
+    static void restoreSavedFocusInSubtree(View root) {
+        if (root == null) {
+            return;
+        }
+        if (root instanceof EditTextNodeView) {
+            ((EditTextNodeView) root).restoreSavedFocusIfNeeded();
+        }
+        if (root instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) root;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                restoreSavedFocusInSubtree(vg.getChildAt(i));
+            }
+        }
+    }
+
+    /**
+     * Base interactive overlay container for NavigationStack and BottomSheet.
+     * Persists monotonic gesture transaction IDs via HostSink (per host_gen, DEF-07)
+     * and separates accessibility/focus sync from pure geometric transition translation (DEF-09).
+     */
+    public abstract static class NavOverlayNodeView extends NodeView {
+        public boolean hasNavOverlayProps;
+        public int navActivePageViewId;
+        public int navTransactionId;
+        public int navFlags;
+        public double navProgress;
+        public int focusRestoreCount;
+        protected int activeGestureTransactionId;
+
+        public NavOverlayNodeView(Context context, int viewId, int viewKind, HostSink sink) {
+            super(context, viewId, viewKind, sink);
+            setClipChildren(true);
+        }
+
+        public int getActiveGestureTransactionId() {
+            return activeGestureTransactionId;
+        }
+
+        @Override
+        public boolean applyLayoutFrame(
+                double x, double y, double width, double height, double scale) {
+            boolean changed = super.applyLayoutFrame(x, y, width, height, scale);
+            if (hasNavOverlayProps) {
+                syncTransitionVisualTransform();
+            }
+            return changed;
+        }
+
+        @Override
+        protected void onLayout(boolean changed, int l, int t, int r, int b) {
+            super.onLayout(changed, l, t, r, b);
+            if (hasNavOverlayProps) {
+                syncTransitionVisualTransform();
+            }
+        }
+
+        public void applyNavOverlayProps(
+                int activePageViewId, int transactionId, int flags, double progress) {
+            this.hasNavOverlayProps = true;
+            this.navActivePageViewId = activePageViewId;
+            this.navTransactionId = transactionId;
+            this.navFlags = flags;
+            this.navProgress = BasisUIGeometry.clampUnitProgress(progress);
+            if (hostSink != null) {
+                hostSink.noteObservedNavTransactionId(viewId, transactionId);
+            }
+            if ((flags & BasisUIGeometry.NAV_FLAG_RESTORE_FOCUS) != 0) {
+                this.focusRestoreCount += 1;
+            }
+            syncOverlayAccessibilityAndFocus();
+            syncTransitionVisualTransform();
+        }
+
+        protected abstract void syncOverlayAccessibilityAndFocus();
+
+        protected abstract void syncTransitionVisualTransform();
+
+        public int beginInteractiveTransaction() {
+            if (hostSink == null || activeGestureTransactionId > 0) {
+                return 0;
+            }
+            int txId = hostSink.nextNavTransactionId(viewId);
+            if (txId <= 0) {
+                return 0;
+            }
+            if (hostSink.dispatchNavTransaction(
+                    viewId, BasisUIGeometry.NAV_TX_START, txId, 0.0)) {
+                activeGestureTransactionId = txId;
+                return txId;
+            }
+            return 0;
+        }
+
+        public boolean updateInteractiveTransactionProgress(double progress) {
+            if (hostSink == null || activeGestureTransactionId <= 0) {
+                return false;
+            }
+            return hostSink.dispatchNavTransaction(
+                    viewId,
+                    BasisUIGeometry.NAV_TX_PROGRESS,
+                    activeGestureTransactionId,
+                    BasisUIGeometry.clampUnitProgress(progress));
+        }
+
+        public boolean cancelInteractiveTransaction() {
+            int txId = activeGestureTransactionId;
+            activeGestureTransactionId = 0;
+            if (hostSink == null || txId <= 0) {
+                return false;
+            }
+            return hostSink.dispatchNavTransaction(
+                    viewId, BasisUIGeometry.NAV_TX_CANCEL, txId, 0.0);
+        }
+
+        public boolean commitInteractiveTransaction() {
+            int txId = activeGestureTransactionId;
+            activeGestureTransactionId = 0;
+            if (hostSink == null || txId <= 0) {
+                return false;
+            }
+            return hostSink.dispatchNavTransaction(
+                    viewId, BasisUIGeometry.NAV_TX_COMMIT, txId, 0.0);
+        }
+
+        @Override
+        public void detachFromHost() {
+            activeGestureTransactionId = 0;
+            setTranslationX(0f);
+            setTranslationY(0f);
+            super.detachFromHost();
+        }
+    }
+
+    /**
+     * Composable NavigationStack container supporting Android Predictive Back / interactive
+     * swipe-back transactions, lower-page TalkBack isolation, focus restore, and translation sync.
+     */
+    public static final class NavStackNodeView extends NavOverlayNodeView {
+        public NavStackNodeView(Context context, int viewId, HostSink sink) {
+            super(context, viewId, BasisUIGeometry.VIEW_NAVIGATION_STACK, sink);
+        }
+
+        public int onPredictiveBackStarted() {
+            return beginInteractiveTransaction();
+        }
+
+        public boolean onPredictiveBackProgressed(float progress) {
+            return updateInteractiveTransactionProgress(progress);
+        }
+
+        public boolean onPredictiveBackCancelled() {
+            return cancelInteractiveTransaction();
+        }
+
+        public boolean onPredictiveBackInvoked() {
+            if (activeGestureTransactionId <= 0) {
+                if (beginInteractiveTransaction() <= 0) {
+                    return false;
+                }
+            }
+            return commitInteractiveTransaction();
+        }
+
+        @Override
+        protected void syncOverlayAccessibilityAndFocus() {
+            boolean isolate = (navFlags & BasisUIGeometry.NAV_FLAG_MODAL_A11Y_ISOLATE) != 0;
+            boolean restoreFocus = (navFlags & BasisUIGeometry.NAV_FLAG_RESTORE_FOCUS) != 0;
+            NodeView activeView = null;
+            for (int i = 0; i < getChildCount(); i++) {
+                View sub = getChildAt(i);
+                if (!(sub instanceof NodeView)) {
+                    continue;
+                }
+                NodeView child = (NodeView) sub;
+                boolean isActive = (child.viewId == navActivePageViewId);
+                child.setA11yIsolated(isolate && !isActive);
+                if (isActive) {
+                    activeView = child;
+                }
+            }
+            if (restoreFocus && activeView != null) {
+                restoreSavedFocusInSubtree(activeView);
+                activeView.sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED);
+            }
+        }
+
+        @Override
+        protected void syncTransitionVisualTransform() {
+            int wPx = pixelWidth();
+            float shiftXPx =
+                    (navProgress > 0.0 && wPx > 0)
+                            ? (float) (navProgress * (double) wPx)
+                            : 0f;
+            for (int i = 0; i < getChildCount(); i++) {
+                View sub = getChildAt(i);
+                if (!(sub instanceof NodeView)) {
+                    continue;
+                }
+                NodeView child = (NodeView) sub;
+                boolean isActive = (child.viewId == navActivePageViewId);
+                child.setTranslationX((isActive && shiftXPx > 0f) ? shiftXPx : 0f);
+            }
+        }
+    }
+
+    /**
+     * Composable BottomSheet container supporting drag-to-dismiss transactions, sibling TalkBack
+     * isolation with dual-sheet & RemoveChild/DestroyView safe restoration (DEF-08), and
+     * layout-order-independent vertical transition translation (DEF-09).
+     */
+    public static final class BottomSheetNodeView extends NavOverlayNodeView {
+        private final Set<NodeView> isolatedSiblings =
+                Collections.newSetFromMap(new WeakHashMap<>());
+        private boolean detached;
+        private boolean draggingSheet;
+        private float dragStartRawY;
+
+        public BottomSheetNodeView(Context context, int viewId, HostSink sink) {
+            super(context, viewId, BasisUIGeometry.VIEW_BOTTOM_SHEET, sink);
+        }
+
+        public boolean isSheetOpen() {
+            return (navFlags & BasisUIGeometry.NAV_FLAG_SHEET_OPEN) != 0;
+        }
+
+        public boolean isActivelyIsolatingSiblings() {
+            if (detached || getParent() == null) {
+                return false;
+            }
+            boolean isOpen = (navFlags & BasisUIGeometry.NAV_FLAG_SHEET_OPEN) != 0;
+            boolean isolate = (navFlags & BasisUIGeometry.NAV_FLAG_MODAL_A11Y_ISOLATE) != 0;
+            return isOpen && isolate;
+        }
+
+        private static boolean siblingHasOtherIsolatingSheet(
+                NodeView sibling, BottomSheetNodeView excludingSheet) {
+            ViewParent p = sibling.getParent();
+            if (!(p instanceof ViewGroup)) {
+                return false;
+            }
+            ViewGroup parent = (ViewGroup) p;
+            for (int i = 0; i < parent.getChildCount(); i++) {
+                View sub = parent.getChildAt(i);
+                if (sub == excludingSheet || sub == sibling) {
+                    continue;
+                }
+                if (sub instanceof BottomSheetNodeView
+                        && ((BottomSheetNodeView) sub).isActivelyIsolatingSiblings()) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private void applySiblingIsolation() {
+            ViewParent p = getParent();
+            if (!(p instanceof ViewGroup)) {
+                return;
+            }
+            ViewGroup parent = (ViewGroup) p;
+            for (int i = 0; i < parent.getChildCount(); i++) {
+                View sub = parent.getChildAt(i);
+                if (sub == this || !(sub instanceof NodeView)) {
+                    continue;
+                }
+                NodeView sib = (NodeView) sub;
+                if (sib instanceof BottomSheetNodeView
+                        && ((BottomSheetNodeView) sib).isActivelyIsolatingSiblings()) {
+                    continue;
+                }
+                sib.setA11yIsolated(true);
+                isolatedSiblings.add(sib);
+            }
+        }
+
+        private NodeView releaseSiblingIsolation() {
+            NodeView restoredSibling = null;
+            Set<NodeView> candidates = new HashSet<>(isolatedSiblings);
+            ViewParent p = getParent();
+            if (p instanceof ViewGroup) {
+                ViewGroup parent = (ViewGroup) p;
+                for (int i = 0; i < parent.getChildCount(); i++) {
+                    View sub = parent.getChildAt(i);
+                    if (sub != this && sub instanceof NodeView) {
+                        candidates.add((NodeView) sub);
+                    }
+                }
+            }
+            isolatedSiblings.clear();
+
+            for (NodeView sib : candidates) {
+                if (sib instanceof BottomSheetNodeView
+                        && ((BottomSheetNodeView) sib).isActivelyIsolatingSiblings()) {
+                    continue;
+                }
+                if (!siblingHasOtherIsolatingSheet(sib, this)) {
+                    sib.setA11yIsolated(false);
+                    if (restoredSibling == null || sib.viewId < restoredSibling.viewId) {
+                        restoredSibling = sib;
+                    }
+                }
+            }
+            return restoredSibling;
+        }
+
+        public void onInsertedIntoParentContainer() {
+            if (isActivelyIsolatingSiblings()) {
+                applySiblingIsolation();
+            }
+        }
+
+        public void onRemovedFromParentContainer() {
+            if (!isolatedSiblings.isEmpty() || isActivelyIsolatingSiblings()) {
+                releaseSiblingIsolation();
+            }
+        }
+
+        @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            if (isActivelyIsolatingSiblings()) {
+                applySiblingIsolation();
+            }
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            if (!isolatedSiblings.isEmpty()) {
+                releaseSiblingIsolation();
+            }
+            super.onDetachedFromWindow();
+        }
+
+        @Override
+        protected void syncOverlayAccessibilityAndFocus() {
+            boolean isOpen = isSheetOpen();
+            boolean isolate =
+                    ((navFlags & BasisUIGeometry.NAV_FLAG_MODAL_A11Y_ISOLATE) != 0) && isOpen;
+            boolean restoreFocus = (navFlags & BasisUIGeometry.NAV_FLAG_RESTORE_FOCUS) != 0;
+
+            setClickable(isOpen);
+            setA11yIsolated(false);
+
+            NodeView restoredSibling = null;
+            if (isolate) {
+                applySiblingIsolation();
+            } else {
+                restoredSibling = releaseSiblingIsolation();
+            }
+            if (restoreFocus && restoredSibling != null) {
+                restoreSavedFocusInSubtree(restoredSibling);
+                restoredSibling.sendAccessibilityEvent(
+                        AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED);
+            }
+        }
+
+        @Override
+        protected void syncTransitionVisualTransform() {
+            boolean isOpen = isSheetOpen();
+            int hPx = pixelHeight();
+            float shiftYPx =
+                    (isOpen && navProgress > 0.0 && hPx > 0)
+                            ? (float) (navProgress * (double) hPx)
+                            : 0f;
+            setTranslationY(shiftYPx);
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent event) {
+            if (!isSheetOpen()) {
+                return false;
+            }
+            int action = event.getActionMasked();
+            float hPx = Math.max(1f, (float) pixelHeight());
+            if (action == MotionEvent.ACTION_DOWN) {
+                dragStartRawY = event.getRawY();
+                draggingSheet = (beginInteractiveTransaction() > 0);
+                return true;
+            } else if (action == MotionEvent.ACTION_MOVE && draggingSheet) {
+                double progress =
+                        BasisUIGeometry.clampUnitProgress(
+                                (double) (event.getRawY() - dragStartRawY) / (double) hPx);
+                updateInteractiveTransactionProgress(progress);
+                return true;
+            } else if (action == MotionEvent.ACTION_UP && draggingSheet) {
+                double progress =
+                        BasisUIGeometry.clampUnitProgress(
+                                (double) (event.getRawY() - dragStartRawY) / (double) hPx);
+                draggingSheet = false;
+                if (progress >= 0.45) {
+                    commitInteractiveTransaction();
+                } else {
+                    cancelInteractiveTransaction();
+                }
+                return true;
+            } else if (action == MotionEvent.ACTION_CANCEL && draggingSheet) {
+                draggingSheet = false;
+                cancelInteractiveTransaction();
+                return true;
+            }
+            return true;
+        }
+
+        @Override
+        public void detachFromHost() {
+            detached = true;
+            draggingSheet = false;
+            releaseSiblingIsolation();
+            super.detachFromHost();
+        }
+    }
+
+    /**
+     * Immutable-id virtual accessibility node inside CanvasNodeView exposed via
+     * Android AccessibilityNodeProvider for TalkBack.
+     */
+    public static final class CanvasA11yNode {
+        public final int itemId;
+        public int role;
+        public int actionsMask;
+        public double x;
+        public double y;
+        public double w;
+        public double h;
+        public String label = "";
+        public String value = "";
+
+        public CanvasA11yNode(int itemId) {
+            this.itemId = itemId;
+        }
+
+        public void update(
+                int role,
+                int actionsMask,
+                double x,
+                double y,
+                double w,
+                double h,
+                String label,
+                String value) {
+            this.role = role;
+            this.actionsMask = actionsMask;
+            this.x = x;
+            this.y = y;
+            this.w = w;
+            this.h = h;
+            this.label = (label != null) ? label : "";
+            this.value = (value != null) ? value : "";
+        }
+    }
+
+    /**
+     * Composable multi-instance @locus 2D vector canvas view backed by a persistent Bitmap + Canvas,
+     * single-pass exact physical damage-rect union clipping via WINDING Path, synchronous multi-touch
+     * JNI arbitration with requestDisallowInterceptTouchEvent, and TalkBack AccessibilityNodeProvider.
+     */
+    public static final class CanvasNodeView extends NodeView {
+        private Bitmap backingBitmap;
+        private Canvas backingCanvas;
+        private int backingWidthPx;
+        private int backingHeightPx;
+        private double backingScale = 1.0;
+
+        public boolean hasCanvasFrame;
+        public double canvasLogicalWidth;
+        public double canvasLogicalHeight;
+        public int canvasFrameCount;
+        public int canvasRedrawCount;
+        public int canvasFullRedrawCount;
+        private boolean preventingParentScroll;
+
+        private int[] heldTextIds = new int[0];
+        private final List<CanvasA11yNode> a11yNodes = new ArrayList<>();
+        private final Set<Integer> activeConsumedPointers = new HashSet<>();
+        private final Set<ScrollNodeView> blockedAncestors =
+                Collections.newSetFromMap(new WeakHashMap<>());
+
+        private final Paint backingPaint = new Paint(Paint.FILTER_BITMAP_FLAG);
+        private final Rect dstRect = new Rect();
+        private final Paint locusFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint locusStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Matrix locusMatrix = new Matrix();
+        private final RectF locusRectF = new RectF();
+        private final float[] locusRadii = new float[8];
+        private final AccessibilityNodeProvider a11yProvider;
+
+        public CanvasNodeView(Context context, int viewId, HostSink sink) {
+            super(context, viewId, BasisUIGeometry.VIEW_CANVAS_VIEW, sink);
+            setClipChildren(true);
+            setClickable(true);
+            setFocusable(true);
+            locusFillPaint.setStyle(Paint.Style.FILL);
+            locusStrokePaint.setStyle(Paint.Style.STROKE);
+            this.a11yProvider = new CanvasAccessibilityNodeProvider();
+        }
+
+        public boolean hasBacking() {
+            return backingBitmap != null && !backingBitmap.isRecycled();
+        }
+
+        public int getBackingWidthPx() {
+            return backingWidthPx;
+        }
+
+        public int getBackingHeightPx() {
+            return backingHeightPx;
+        }
+
+        public double getBackingScale() {
+            return backingScale;
+        }
+
+        public boolean isPreventingParentScroll() {
+            return preventingParentScroll;
+        }
+
+        public int[] getHeldTextIds() {
+            return heldTextIds;
+        }
+
+        public int getHeldTextCount() {
+            return heldTextIds.length;
+        }
+
+        public void replaceHeldTextIds(int[] nextIds) {
+            this.heldTextIds = (nextIds != null) ? nextIds : new int[0];
+        }
+
+        public List<CanvasA11yNode> getCanvasA11yNodes() {
+            return Collections.unmodifiableList(a11yNodes);
+        }
+
+        public void discardBacking() {
+            if (backingBitmap != null) {
+                if (!backingBitmap.isRecycled()) {
+                    backingBitmap.recycle();
+                }
+                backingBitmap = null;
+                backingCanvas = null;
+                if (hostSink != null) {
+                    hostSink.noteCanvasBackingReleased();
+                }
+            }
+            backingWidthPx = 0;
+            backingHeightPx = 0;
+            invalidate();
+        }
+
+        public boolean notifyBackingLost() {
+            discardBacking();
+            if (hostSink == null) {
+                return false;
+            }
+            return hostSink.dispatchCanvasBackingLost(viewId);
+        }
+
+        private boolean ensureBacking(int targetW, int targetH, double targetScale) {
+            if (backingBitmap != null
+                    && !backingBitmap.isRecycled()
+                    && backingWidthPx == targetW
+                    && backingHeightPx == targetH
+                    && backingScale == targetScale) {
+                return false;
+            }
+            discardBacking();
+            backingBitmap = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888);
+            backingCanvas = new Canvas(backingBitmap);
+            backingWidthPx = targetW;
+            backingHeightPx = targetH;
+            backingScale = targetScale;
+            if (hostSink != null) {
+                hostSink.noteCanvasBackingAllocated();
+            }
+            return true;
+        }
+
+        public boolean applyCanvasFrame(
+                int canvasFlags,
+                double logicalWidth,
+                double logicalHeight,
+                double scale,
+                byte[] frameBytes,
+                int wireOffset,
+                int wireLen) {
+            this.hasCanvasFrame = true;
+            this.canvasLogicalWidth = logicalWidth;
+            this.canvasLogicalHeight = logicalHeight;
+            this.canvasFrameCount += 1;
+
+            if (wireLen == 0) {
+                if ((canvasFlags & BasisUIGeometry.CANVAS_FLAG_FULL_REDRAW) != 0
+                        && backingCanvas != null) {
+                    backingCanvas.drawColor(0, PorterDuff.Mode.CLEAR);
+                    invalidate();
+                }
+                return true;
+            }
+
+            if (hostSink == null) {
+                return false;
+            }
+            int[] dims = hostSink.computeCanvasBackingSize(logicalWidth, logicalHeight, scale);
+            if (dims == null || dims.length != 2 || dims[0] <= 0 || dims[1] <= 0) {
+                discardBacking();
+                return false;
+            }
+            int targetW = dims[0];
+            int targetH = dims[1];
+
+            boolean fullRedraw = (canvasFlags & BasisUIGeometry.CANVAS_FLAG_FULL_REDRAW) != 0;
+            boolean recreated = ensureBacking(targetW, targetH, scale);
+            if (recreated) {
+                fullRedraw = true;
+            }
+            if (fullRedraw && backingCanvas != null) {
+                backingCanvas.drawColor(0, PorterDuff.Mode.CLEAR);
+            }
+
+            boolean ok =
+                    hostSink.decodeLocusWire(
+                            viewId, frameBytes, wireOffset, wireLen, scale, targetW, targetH);
+            if (!ok) {
+                return false;
+            }
+            this.canvasRedrawCount += 1;
+            if (fullRedraw) {
+                this.canvasFullRedrawCount += 1;
+            }
+            invalidate();
+            return true;
+        }
+
+        private Path buildRoundedRectPath(
+                double x,
+                double y,
+                double w,
+                double h,
+                double tlX,
+                double tlY,
+                double trX,
+                double trY,
+                double brX,
+                double brY,
+                double blX,
+                double blY) {
+            Path path = new Path();
+            if (w <= 0.0 || h <= 0.0) {
+                return path;
+            }
+            double maxR = Math.min(w, h) * 0.5;
+            locusRadii[0] = (float) Math.max(0.0, Math.min(tlX, maxR));
+            locusRadii[1] = (float) Math.max(0.0, Math.min(tlY, maxR));
+            locusRadii[2] = (float) Math.max(0.0, Math.min(trX, maxR));
+            locusRadii[3] = (float) Math.max(0.0, Math.min(trY, maxR));
+            locusRadii[4] = (float) Math.max(0.0, Math.min(brX, maxR));
+            locusRadii[5] = (float) Math.max(0.0, Math.min(brY, maxR));
+            locusRadii[6] = (float) Math.max(0.0, Math.min(blX, maxR));
+            locusRadii[7] = (float) Math.max(0.0, Math.min(blY, maxR));
+            locusRectF.set((float) x, (float) y, (float) (x + w), (float) (y + h));
+            path.addRoundRect(locusRectF, locusRadii, Path.Direction.CW);
+            return path;
+        }
+
+        private Path readVectorPath(
+                int fillRule, int[] cmdInts, int[] ip, double[] cmdDoubles, int[] dp) {
+            Path path = new Path();
+            path.setFillType(fillRule == 1 ? Path.FillType.EVEN_ODD : Path.FillType.WINDING);
+            int count = cmdInts[ip[0]++];
+            for (int i = 0; i < count; i++) {
+                int tag = cmdInts[ip[0]++];
+                switch (tag) {
+                    case 0: {
+                        float x = (float) cmdDoubles[dp[0]++];
+                        float y = (float) cmdDoubles[dp[0]++];
+                        path.moveTo(x, y);
+                        break;
+                    }
+                    case 1: {
+                        float x = (float) cmdDoubles[dp[0]++];
+                        float y = (float) cmdDoubles[dp[0]++];
+                        path.lineTo(x, y);
+                        break;
+                    }
+                    case 2: {
+                        float x1 = (float) cmdDoubles[dp[0]++];
+                        float y1 = (float) cmdDoubles[dp[0]++];
+                        float x2 = (float) cmdDoubles[dp[0]++];
+                        float y2 = (float) cmdDoubles[dp[0]++];
+                        path.quadTo(x1, y1, x2, y2);
+                        break;
+                    }
+                    case 3: {
+                        float x1 = (float) cmdDoubles[dp[0]++];
+                        float y1 = (float) cmdDoubles[dp[0]++];
+                        float x2 = (float) cmdDoubles[dp[0]++];
+                        float y2 = (float) cmdDoubles[dp[0]++];
+                        float x3 = (float) cmdDoubles[dp[0]++];
+                        float y3 = (float) cmdDoubles[dp[0]++];
+                        path.cubicTo(x1, y1, x2, y2, x3, y3);
+                        break;
+                    }
+                    case 4:
+                        path.close();
+                        break;
+                    default:
+                        break;
+                }
+            }
+            return path;
+        }
+
+        private void configureStrokePaint(
+                int argb, double strokeWidth, double strokeMiter, int cap, int join) {
+            double sw = (Double.isFinite(strokeWidth) && strokeWidth > 0.0) ? strokeWidth : 0.0;
+            if (sw > 32768.0) {
+                sw = 32768.0;
+            }
+            locusStrokePaint.setColor(argb);
+            locusStrokePaint.setStrokeWidth((float) sw);
+            locusStrokePaint.setStrokeMiter(
+                    (float) ((Double.isFinite(strokeMiter) && strokeMiter > 0.0) ? strokeMiter : 4.0));
+            if (cap == 1) {
+                locusStrokePaint.setStrokeCap(Paint.Cap.ROUND);
+            } else if (cap == 2) {
+                locusStrokePaint.setStrokeCap(Paint.Cap.SQUARE);
+            } else {
+                locusStrokePaint.setStrokeCap(Paint.Cap.BUTT);
+            }
+            if (join == 1) {
+                locusStrokePaint.setStrokeJoin(Paint.Join.ROUND);
+            } else if (join == 2) {
+                locusStrokePaint.setStrokeJoin(Paint.Join.BEVEL);
+            } else {
+                locusStrokePaint.setStrokeJoin(Paint.Join.MITER);
+            }
+        }
+
+        public void replayDecodedLocusFrame(int[] damagePx, int[] cmdInts, double[] cmdDoubles) {
+            if (backingCanvas == null || damagePx == null || damagePx.length == 0) {
+                return;
+            }
+            int outerSave = backingCanvas.save();
+            try {
+                // Nonzero WINDING Path over all physical damage rectangles = exact set union:
+                // preserves untouched holes between disjoint damage rects and avoids double-blend!
+                Path damagePath = new Path();
+                damagePath.setFillType(Path.FillType.WINDING);
+                for (int i = 0; i + 3 < damagePx.length; i += 4) {
+                    damagePath.addRect(
+                            (float) damagePx[i],
+                            (float) damagePx[i + 1],
+                            (float) damagePx[i + 2],
+                            (float) damagePx[i + 3],
+                            Path.Direction.CW);
+                }
+                backingCanvas.clipPath(damagePath);
+                backingCanvas.drawColor(0, PorterDuff.Mode.CLEAR);
+
+                if (cmdInts == null || cmdInts.length == 0) {
+                    return;
+                }
+                backingCanvas.scale((float) backingScale, (float) backingScale);
+                int[] ip = { 0 };
+                int[] dp = { 0 };
+                while (ip[0] < cmdInts.length) {
+                    int op = cmdInts[ip[0]++];
+                    switch (op) {
+                        case BasisUIGeometry.LOCUS_OP_PUSH_TRANSFORM: {
+                            float a = (float) cmdDoubles[dp[0]++];
+                            float b = (float) cmdDoubles[dp[0]++];
+                            float c = (float) cmdDoubles[dp[0]++];
+                            float d = (float) cmdDoubles[dp[0]++];
+                            float e = (float) cmdDoubles[dp[0]++];
+                            float f = (float) cmdDoubles[dp[0]++];
+                            backingCanvas.save();
+                            locusMatrix.setValues(new float[] { a, c, e, b, d, f, 0f, 0f, 1f });
+                            backingCanvas.concat(locusMatrix);
+                            break;
+                        }
+                        case BasisUIGeometry.LOCUS_OP_POP_TRANSFORM:
+                        case BasisUIGeometry.LOCUS_OP_POP_CLIP:
+                        case BasisUIGeometry.LOCUS_OP_POP_OPACITY_LAYER:
+                            backingCanvas.restore();
+                            break;
+                        case BasisUIGeometry.LOCUS_OP_PUSH_CLIP_RECT: {
+                            double x = cmdDoubles[dp[0]++];
+                            double y = cmdDoubles[dp[0]++];
+                            double w = cmdDoubles[dp[0]++];
+                            double h = cmdDoubles[dp[0]++];
+                            backingCanvas.save();
+                            backingCanvas.clipRect(
+                                    (float) x, (float) y, (float) (x + w), (float) (y + h));
+                            break;
+                        }
+                        case BasisUIGeometry.LOCUS_OP_PUSH_CLIP_ROUNDED_RECT: {
+                            double x = cmdDoubles[dp[0]++];
+                            double y = cmdDoubles[dp[0]++];
+                            double w = cmdDoubles[dp[0]++];
+                            double h = cmdDoubles[dp[0]++];
+                            double tlX = cmdDoubles[dp[0]++];
+                            double tlY = cmdDoubles[dp[0]++];
+                            double trX = cmdDoubles[dp[0]++];
+                            double trY = cmdDoubles[dp[0]++];
+                            double brX = cmdDoubles[dp[0]++];
+                            double brY = cmdDoubles[dp[0]++];
+                            double blX = cmdDoubles[dp[0]++];
+                            double blY = cmdDoubles[dp[0]++];
+                            backingCanvas.save();
+                            backingCanvas.clipPath(
+                                    buildRoundedRectPath(
+                                            x, y, w, h, tlX, tlY, trX, trY, brX, brY, blX, blY));
+                            break;
+                        }
+                        case BasisUIGeometry.LOCUS_OP_PUSH_CLIP_PATH: {
+                            int fillRule = cmdInts[ip[0]++];
+                            Path path = readVectorPath(fillRule, cmdInts, ip, cmdDoubles, dp);
+                            backingCanvas.save();
+                            backingCanvas.clipPath(path);
+                            break;
+                        }
+                        case BasisUIGeometry.LOCUS_OP_PUSH_OPACITY_LAYER: {
+                            double opv = BasisUIGeometry.clampUnitProgress(cmdDoubles[dp[0]++]);
+                            backingCanvas.saveLayerAlpha(null, BasisUIGeometry.clampByte(opv));
+                            break;
+                        }
+                        case BasisUIGeometry.LOCUS_OP_DRAW_RECT_FILL: {
+                            int hasColor = cmdInts[ip[0]++];
+                            double x = cmdDoubles[dp[0]++];
+                            double y = cmdDoubles[dp[0]++];
+                            double w = cmdDoubles[dp[0]++];
+                            double h = cmdDoubles[dp[0]++];
+                            double r = cmdDoubles[dp[0]++];
+                            double g = cmdDoubles[dp[0]++];
+                            double b = cmdDoubles[dp[0]++];
+                            double a = cmdDoubles[dp[0]++];
+                            if (hasColor != 0 && w > 0.0 && h > 0.0) {
+                                locusFillPaint.setColor(
+                                        BasisUIGeometry.locusColorToArgb(r, g, b, a));
+                                backingCanvas.drawRect(
+                                        (float) x,
+                                        (float) y,
+                                        (float) (x + w),
+                                        (float) (y + h),
+                                        locusFillPaint);
+                            }
+                            break;
+                        }
+                        case BasisUIGeometry.LOCUS_OP_DRAW_RECT_STROKE: {
+                            int hasColor = cmdInts[ip[0]++];
+                            int cap = cmdInts[ip[0]++];
+                            int join = cmdInts[ip[0]++];
+                            int align = cmdInts[ip[0]++];
+                            double x = cmdDoubles[dp[0]++];
+                            double y = cmdDoubles[dp[0]++];
+                            double w = cmdDoubles[dp[0]++];
+                            double h = cmdDoubles[dp[0]++];
+                            double r = cmdDoubles[dp[0]++];
+                            double g = cmdDoubles[dp[0]++];
+                            double b = cmdDoubles[dp[0]++];
+                            double a = cmdDoubles[dp[0]++];
+                            double sw = cmdDoubles[dp[0]++];
+                            double miter = cmdDoubles[dp[0]++];
+                            if (hasColor != 0 && sw > 0.0) {
+                                configureStrokePaint(
+                                        BasisUIGeometry.locusColorToArgb(r, g, b, a),
+                                        sw,
+                                        miter,
+                                        cap,
+                                        join);
+                                float half = (float) (sw * 0.5);
+                                locusRectF.set(
+                                        (float) x, (float) y, (float) (x + w), (float) (y + h));
+                                if (align == 1) {
+                                    locusRectF.inset(half, half);
+                                } else if (align == 2) {
+                                    locusRectF.inset(-half, -half);
+                                }
+                                backingCanvas.drawRect(locusRectF, locusStrokePaint);
+                            }
+                            break;
+                        }
+                        case BasisUIGeometry.LOCUS_OP_DRAW_ROUNDED_RECT_FILL: {
+                            int hasColor = cmdInts[ip[0]++];
+                            double x = cmdDoubles[dp[0]++];
+                            double y = cmdDoubles[dp[0]++];
+                            double w = cmdDoubles[dp[0]++];
+                            double h = cmdDoubles[dp[0]++];
+                            double tlX = cmdDoubles[dp[0]++];
+                            double tlY = cmdDoubles[dp[0]++];
+                            double trX = cmdDoubles[dp[0]++];
+                            double trY = cmdDoubles[dp[0]++];
+                            double brX = cmdDoubles[dp[0]++];
+                            double brY = cmdDoubles[dp[0]++];
+                            double blX = cmdDoubles[dp[0]++];
+                            double blY = cmdDoubles[dp[0]++];
+                            double r = cmdDoubles[dp[0]++];
+                            double g = cmdDoubles[dp[0]++];
+                            double b = cmdDoubles[dp[0]++];
+                            double a = cmdDoubles[dp[0]++];
+                            if (hasColor != 0 && w > 0.0 && h > 0.0) {
+                                locusFillPaint.setColor(
+                                        BasisUIGeometry.locusColorToArgb(r, g, b, a));
+                                backingCanvas.drawPath(
+                                        buildRoundedRectPath(
+                                                x, y, w, h, tlX, tlY, trX, trY, brX, brY, blX, blY),
+                                        locusFillPaint);
+                            }
+                            break;
+                        }
+                        case BasisUIGeometry.LOCUS_OP_DRAW_ROUNDED_RECT_STROKE: {
+                            int hasColor = cmdInts[ip[0]++];
+                            int cap = cmdInts[ip[0]++];
+                            int join = cmdInts[ip[0]++];
+                            int align = cmdInts[ip[0]++];
+                            double x = cmdDoubles[dp[0]++];
+                            double y = cmdDoubles[dp[0]++];
+                            double w = cmdDoubles[dp[0]++];
+                            double h = cmdDoubles[dp[0]++];
+                            double tlX = cmdDoubles[dp[0]++];
+                            double tlY = cmdDoubles[dp[0]++];
+                            double trX = cmdDoubles[dp[0]++];
+                            double trY = cmdDoubles[dp[0]++];
+                            double brX = cmdDoubles[dp[0]++];
+                            double brY = cmdDoubles[dp[0]++];
+                            double blX = cmdDoubles[dp[0]++];
+                            double blY = cmdDoubles[dp[0]++];
+                            double r = cmdDoubles[dp[0]++];
+                            double g = cmdDoubles[dp[0]++];
+                            double b = cmdDoubles[dp[0]++];
+                            double a = cmdDoubles[dp[0]++];
+                            double sw = cmdDoubles[dp[0]++];
+                            double miter = cmdDoubles[dp[0]++];
+                            if (hasColor != 0 && sw > 0.0) {
+                                configureStrokePaint(
+                                        BasisUIGeometry.locusColorToArgb(r, g, b, a),
+                                        sw,
+                                        miter,
+                                        cap,
+                                        join);
+                                double dx = 0.0;
+                                if (align == 1) {
+                                    dx = sw * 0.5;
+                                } else if (align == 2) {
+                                    dx = -sw * 0.5;
+                                }
+                                backingCanvas.drawPath(
+                                        buildRoundedRectPath(
+                                                x + dx,
+                                                y + dx,
+                                                Math.max(0.0, w - 2.0 * dx),
+                                                Math.max(0.0, h - 2.0 * dx),
+                                                tlX,
+                                                tlY,
+                                                trX,
+                                                trY,
+                                                brX,
+                                                brY,
+                                                blX,
+                                                blY),
+                                        locusStrokePaint);
+                            }
+                            break;
+                        }
+                        case BasisUIGeometry.LOCUS_OP_DRAW_PATH_FILL: {
+                            int hasColor = cmdInts[ip[0]++];
+                            int fillRule = cmdInts[ip[0]++];
+                            double r = cmdDoubles[dp[0]++];
+                            double g = cmdDoubles[dp[0]++];
+                            double b = cmdDoubles[dp[0]++];
+                            double a = cmdDoubles[dp[0]++];
+                            Path path = readVectorPath(fillRule, cmdInts, ip, cmdDoubles, dp);
+                            if (hasColor != 0) {
+                                locusFillPaint.setColor(
+                                        BasisUIGeometry.locusColorToArgb(r, g, b, a));
+                                backingCanvas.drawPath(path, locusFillPaint);
+                            }
+                            break;
+                        }
+                        case BasisUIGeometry.LOCUS_OP_DRAW_PATH_STROKE: {
+                            int hasColor = cmdInts[ip[0]++];
+                            int cap = cmdInts[ip[0]++];
+                            int join = cmdInts[ip[0]++];
+                            ip[0]++; // stroke_align unused for open vector paths
+                            double r = cmdDoubles[dp[0]++];
+                            double g = cmdDoubles[dp[0]++];
+                            double b = cmdDoubles[dp[0]++];
+                            double a = cmdDoubles[dp[0]++];
+                            double sw = cmdDoubles[dp[0]++];
+                            double miter = cmdDoubles[dp[0]++];
+                            Path path = readVectorPath(0, cmdInts, ip, cmdDoubles, dp);
+                            if (hasColor != 0 && sw > 0.0) {
+                                configureStrokePaint(
+                                        BasisUIGeometry.locusColorToArgb(r, g, b, a),
+                                        sw,
+                                        miter,
+                                        cap,
+                                        join);
+                                backingCanvas.drawPath(path, locusStrokePaint);
+                            }
+                            break;
+                        }
+                        case BasisUIGeometry.LOCUS_OP_DRAW_TEXT_RUN: {
+                            int shapedTextId = cmdInts[ip[0]++];
+                            double x = cmdDoubles[dp[0]++];
+                            double y = cmdDoubles[dp[0]++];
+                            double w = cmdDoubles[dp[0]++];
+                            double h = cmdDoubles[dp[0]++];
+                            double r = cmdDoubles[dp[0]++];
+                            double g = cmdDoubles[dp[0]++];
+                            double b = cmdDoubles[dp[0]++];
+                            double a = cmdDoubles[dp[0]++];
+                            if (shapedTextId > 0 && hostSink != null) {
+                                hostSink.drawCanvasShapedText(
+                                        shapedTextId,
+                                        backingCanvas,
+                                        (float) x,
+                                        (float) y,
+                                        (float) w,
+                                        (float) h,
+                                        BasisUIGeometry.locusColorToArgb(r, g, b, a),
+                                        backingScale);
+                            }
+                            break;
+                        }
+                        case BasisUIGeometry.LOCUS_OP_DRAW_BOX_SHADOW:
+                        case BasisUIGeometry.LOCUS_OP_DRAW_IMAGE:
+                        default:
+                            break;
+                    }
+                }
+            } finally {
+                backingCanvas.restoreToCount(outerSave);
+            }
+        }
+
+        public void applyCanvasA11yNodes(byte[] frame, int entriesOff, int entriesLen, int count) {
+            Map<Integer, CanvasA11yNode> existingById = new HashMap<>(a11yNodes.size() * 2);
+            for (CanvasA11yNode node : a11yNodes) {
+                existingById.put(node.itemId, node);
+            }
+            List<CanvasA11yNode> next = new ArrayList<>(Math.max(0, count));
+            int pos = entriesOff;
+            int end = entriesOff + entriesLen;
+            for (int i = 0; i < count && pos + 56 <= end; i++) {
+                int itemId = BasisUIGeometry.readI32LE(frame, pos);
+                int role = BasisUIGeometry.readI32LE(frame, pos + 4);
+                int actionsMask = BasisUIGeometry.readI32LE(frame, pos + 8);
+                double x = BasisUIGeometry.readF64LE(frame, pos + 16);
+                double y = BasisUIGeometry.readF64LE(frame, pos + 24);
+                double w = BasisUIGeometry.readF64LE(frame, pos + 32);
+                double h = BasisUIGeometry.readF64LE(frame, pos + 40);
+                int labelUnits = BasisUIGeometry.readI32LE(frame, pos + 48);
+                int valueUnits = BasisUIGeometry.readI32LE(frame, pos + 52);
+                String label = BasisUIGeometry.readUtf16LE(frame, pos + 56, labelUnits);
+                String value =
+                        BasisUIGeometry.readUtf16LE(frame, pos + 56 + labelUnits * 2, valueUnits);
+                int alignedLen = BasisUIGeometry.align8(56 + (labelUnits + valueUnits) * 2);
+                pos += alignedLen;
+
+                CanvasA11yNode node = existingById.get(itemId);
+                if (node == null) {
+                    node = new CanvasA11yNode(itemId);
+                }
+                node.update(role, actionsMask, x, y, w, h, label, value);
+                next.add(node);
+            }
+            a11yNodes.clear();
+            a11yNodes.addAll(next);
+            sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
+        }
+
+        private void updateAncestorScrollPreemption(boolean prevent) {
+            ViewParent directParent = getParent();
+            if (directParent != null) {
+                directParent.requestDisallowInterceptTouchEvent(prevent);
+            }
+            if (prevent == preventingParentScroll) {
+                return;
+            }
+            preventingParentScroll = prevent;
+            if (prevent) {
+                ViewParent cur = getParent();
+                while (cur != null) {
+                    if (cur instanceof ScrollNodeView) {
+                        ScrollNodeView sv = (ScrollNodeView) cur;
+                        if (blockedAncestors.add(sv)) {
+                            sv.setCanvasPreemptingScroll(true);
+                        }
+                    }
+                    cur = cur.getParent();
+                }
+            } else {
+                for (ScrollNodeView sv : new ArrayList<>(blockedAncestors)) {
+                    sv.setCanvasPreemptingScroll(false);
+                }
+                blockedAncestors.clear();
+            }
+        }
+
+        public int dispatchSyncPointer(int pointerId, int kind, double logicalX, double logicalY) {
+            if (hostSink == null) {
+                return -1;
+            }
+            int flags = hostSink.dispatchCanvasPointer(viewId, pointerId, kind, logicalX, logicalY);
+            if (flags >= 0) {
+                boolean wantPrevent =
+                        (flags & BasisUIGeometry.CANVAS_ARBITRATION_PREVENT_PARENT) != 0;
+                updateAncestorScrollPreemption(wantPrevent);
+            }
+            return flags;
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent event) {
+            if (hostSink == null) {
+                return false;
+            }
+            double scale = hostSink.getScale();
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
+                int idx = event.getActionIndex();
+                int pid = event.getPointerId(idx) + 1;
+                double lx = ((double) event.getX(idx)) / scale;
+                double ly = ((double) event.getY(idx)) / scale;
+                int flags = dispatchSyncPointer(pid, BasisUIGeometry.CANVAS_POINTER_DOWN, lx, ly);
+                if (flags > 0) {
+                    activeConsumedPointers.add(pid);
+                    return true;
+                }
+                return !activeConsumedPointers.isEmpty();
+            } else if (action == MotionEvent.ACTION_MOVE) {
+                boolean handled = false;
+                for (int i = 0; i < event.getPointerCount(); i++) {
+                    int pid = event.getPointerId(i) + 1;
+                    double lx = ((double) event.getX(i)) / scale;
+                    double ly = ((double) event.getY(i)) / scale;
+                    int flags =
+                            dispatchSyncPointer(pid, BasisUIGeometry.CANVAS_POINTER_MOVE, lx, ly);
+                    if (flags > 0) {
+                        handled = true;
+                    }
+                }
+                return handled || !activeConsumedPointers.isEmpty();
+            } else if (action == MotionEvent.ACTION_POINTER_UP || action == MotionEvent.ACTION_UP) {
+                int idx = event.getActionIndex();
+                int pid = event.getPointerId(idx) + 1;
+                double lx = ((double) event.getX(idx)) / scale;
+                double ly = ((double) event.getY(idx)) / scale;
+                int flags = dispatchSyncPointer(pid, BasisUIGeometry.CANVAS_POINTER_UP, lx, ly);
+                activeConsumedPointers.remove(pid);
+                return flags > 0 || !activeConsumedPointers.isEmpty();
+            } else if (action == MotionEvent.ACTION_CANCEL) {
+                for (int i = 0; i < event.getPointerCount(); i++) {
+                    int pid = event.getPointerId(i) + 1;
+                    double lx = ((double) event.getX(i)) / scale;
+                    double ly = ((double) event.getY(i)) / scale;
+                    dispatchSyncPointer(pid, BasisUIGeometry.CANVAS_POINTER_CANCEL, lx, ly);
+                }
+                activeConsumedPointers.clear();
+                return true;
+            }
+            return false;
+        }
+
+        public int samplePhysicalRgba(int px, int py) {
+            if (backingBitmap == null
+                    || backingBitmap.isRecycled()
+                    || px < 0
+                    || px >= backingWidthPx
+                    || py < 0
+                    || py >= backingHeightPx) {
+                return 0;
+            }
+            return BasisUIGeometry.argbToRgba(backingBitmap.getPixel(px, py));
+        }
+
+        public int sampleLogicalRgba(double lx, double ly) {
+            if (backingBitmap == null
+                    || backingBitmap.isRecycled()
+                    || !Double.isFinite(lx)
+                    || !Double.isFinite(ly)) {
+                return 0;
+            }
+            double pxD = Math.floor(lx * backingScale);
+            double pyD = Math.floor(ly * backingScale);
+            if (!Double.isFinite(pxD)
+                    || !Double.isFinite(pyD)
+                    || pxD < 0.0
+                    || pxD >= (double) backingWidthPx
+                    || pyD < 0.0
+                    || pyD >= (double) backingHeightPx) {
+                return 0;
+            }
+            return samplePhysicalRgba((int) pxD, (int) pyD);
+        }
+
+        public int diffPixelsAgainstCanvas(CanvasNodeView other) {
+            if (other == null || !hasBacking() || !other.hasBacking()) {
+                return -1;
+            }
+            if (backingWidthPx != other.backingWidthPx
+                    || backingHeightPx != other.backingHeightPx) {
+                int pa = backingWidthPx * backingHeightPx;
+                int pb = other.backingWidthPx * other.backingHeightPx;
+                return Math.max(pa, pb);
+            }
+            int count = backingWidthPx * backingHeightPx;
+            int[] bufA = new int[count];
+            int[] bufB = new int[count];
+            backingBitmap.getPixels(bufA, 0, backingWidthPx, 0, 0, backingWidthPx, backingHeightPx);
+            other.backingBitmap.getPixels(
+                    bufB, 0, backingWidthPx, 0, 0, backingWidthPx, backingHeightPx);
+            int diffs = 0;
+            for (int i = 0; i < count; i++) {
+                if (bufA[i] != bufB[i]) {
+                    diffs += 1;
+                }
+            }
+            return diffs;
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            if (backingBitmap != null
+                    && !backingBitmap.isRecycled()
+                    && getWidth() > 0
+                    && getHeight() > 0) {
+                dstRect.set(0, 0, getWidth(), getHeight());
+                canvas.drawBitmap(backingBitmap, null, dstRect, backingPaint);
+            }
+        }
+
+        @Override
+        public AccessibilityNodeProvider getAccessibilityNodeProvider() {
+            return a11yProvider;
+        }
+
+        private CanvasA11yNode findA11yNode(int itemId) {
+            for (CanvasA11yNode node : a11yNodes) {
+                if (node.itemId == itemId) {
+                    return node;
+                }
+            }
+            return null;
+        }
+
+        private final class CanvasAccessibilityNodeProvider extends AccessibilityNodeProvider {
+            @Override
+            public AccessibilityNodeInfo createAccessibilityNodeInfo(int virtualViewId) {
+                if (virtualViewId == HOST_VIEW_ID) {
+                    AccessibilityNodeInfo info = AccessibilityNodeInfo.obtain(CanvasNodeView.this);
+                    onInitializeAccessibilityNodeInfo(info);
+                    info.setClassName("android.view.View");
+                    for (CanvasA11yNode node : a11yNodes) {
+                        info.addChild(CanvasNodeView.this, node.itemId);
+                    }
+                    return info;
+                }
+                CanvasA11yNode node = findA11yNode(virtualViewId);
+                if (node == null) {
+                    return null;
+                }
+                AccessibilityNodeInfo info = AccessibilityNodeInfo.obtain();
+                info.setSource(CanvasNodeView.this, node.itemId);
+                info.setParent(CanvasNodeView.this);
+                info.setPackageName(getContext().getPackageName());
+                info.setContentDescription(node.label);
+                info.setStateDescription(node.value);
+                if (!node.value.isEmpty()) {
+                    info.setText(node.value);
+                }
+                switch (node.role) {
+                    case BasisUIGeometry.A11Y_ADJUSTABLE:
+                        info.setClassName("android.widget.SeekBar");
+                        break;
+                    case BasisUIGeometry.A11Y_BUTTON:
+                        info.setClassName("android.widget.Button");
+                        break;
+                    case BasisUIGeometry.A11Y_HEADER:
+                        info.setHeading(true);
+                        info.setClassName("android.widget.TextView");
+                        break;
+                    case BasisUIGeometry.A11Y_IMAGE:
+                        info.setClassName("android.widget.ImageView");
+                        break;
+                    case BasisUIGeometry.A11Y_TEXT:
+                        info.setClassName("android.widget.TextView");
+                        break;
+                    default:
+                        info.setClassName("android.view.View");
+                        break;
+                }
+                double sc = (hostSink != null) ? hostSink.getScale() : backingScale;
+                int l = BasisUIGeometry.snapPixels(node.x, sc);
+                int t = BasisUIGeometry.snapPixels(node.y, sc);
+                int r = BasisUIGeometry.snapPixels(node.x + node.w, sc);
+                int b = BasisUIGeometry.snapPixels(node.y + node.h, sc);
+                Rect boundsParent = new Rect(l, t, r, b);
+                info.setBoundsInParent(boundsParent);
+                int[] loc = new int[2];
+                getLocationOnScreen(loc);
+                Rect boundsScreen = new Rect(l + loc[0], t + loc[1], r + loc[0], b + loc[1]);
+                info.setBoundsInScreen(boundsScreen);
+                info.setVisibleToUser(true);
+                info.setEnabled(true);
+                if ((node.actionsMask & BasisUIGeometry.CANVAS_A11Y_ACTION_ACTIVATE) != 0) {
+                    info.setClickable(true);
+                    info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK);
+                }
+                if ((node.actionsMask & BasisUIGeometry.CANVAS_A11Y_ACTION_INCREMENT) != 0) {
+                    info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD);
+                }
+                if ((node.actionsMask & BasisUIGeometry.CANVAS_A11Y_ACTION_DECREMENT) != 0) {
+                    info.addAction(
+                            AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD);
+                }
+                if ((node.actionsMask & BasisUIGeometry.CANVAS_A11Y_ACTION_DELETE) != 0) {
+                    info.addAction(AccessibilityNodeInfo.AccessibilityAction.ACTION_DISMISS);
+                }
+                return info;
+            }
+
+            @Override
+            public boolean performAction(int virtualViewId, int action, Bundle arguments) {
+                if (virtualViewId == HOST_VIEW_ID) {
+                    return performAccessibilityAction(action, arguments);
+                }
+                CanvasA11yNode node = findA11yNode(virtualViewId);
+                if (node == null || hostSink == null) {
+                    return false;
+                }
+                int mappedAction = 0;
+                if (action == AccessibilityNodeInfo.ACTION_CLICK
+                        && (node.actionsMask & BasisUIGeometry.CANVAS_A11Y_ACTION_ACTIVATE) != 0) {
+                    mappedAction = BasisUIGeometry.CANVAS_ACTION_ACTIVATE;
+                } else if (action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
+                        && (node.actionsMask & BasisUIGeometry.CANVAS_A11Y_ACTION_INCREMENT) != 0) {
+                    mappedAction = BasisUIGeometry.CANVAS_ACTION_INCREMENT;
+                } else if (action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
+                        && (node.actionsMask & BasisUIGeometry.CANVAS_A11Y_ACTION_DECREMENT) != 0) {
+                    mappedAction = BasisUIGeometry.CANVAS_ACTION_DECREMENT;
+                } else if (action == AccessibilityNodeInfo.ACTION_DISMISS
+                        && (node.actionsMask & BasisUIGeometry.CANVAS_A11Y_ACTION_DELETE) != 0) {
+                    mappedAction = BasisUIGeometry.CANVAS_ACTION_DELETE;
+                }
+                if (mappedAction == 0) {
+                    return false;
+                }
+                return hostSink.dispatchCanvasA11yAction(viewId, mappedAction, node.itemId);
+            }
+        }
+
+        @Override
+        public void detachFromHost() {
+            updateAncestorScrollPreemption(false);
+            activeConsumedPointers.clear();
+            a11yNodes.clear();
+            discardBacking();
+            heldTextIds = new int[0];
+            super.detachFromHost();
+        }
+    }
+
     public static NodeView createView(
             Context context, int viewId, int viewKind, HostSink sink) {
         switch (viewKind) {
@@ -1511,6 +3016,12 @@ public final class BasisUIViews {
             case BasisUIGeometry.VIEW_TEXT_FIELD:
             case BasisUIGeometry.VIEW_MULTILINE_TEXT_FIELD:
                 return new EditTextNodeView(context, viewId, viewKind, sink);
+            case BasisUIGeometry.VIEW_NAVIGATION_STACK:
+                return new NavStackNodeView(context, viewId, sink);
+            case BasisUIGeometry.VIEW_BOTTOM_SHEET:
+                return new BottomSheetNodeView(context, viewId, sink);
+            case BasisUIGeometry.VIEW_CANVAS_VIEW:
+                return new CanvasNodeView(context, viewId, sink);
             default:
                 return null;
         }

@@ -11,6 +11,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityNodeProvider;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 
@@ -83,6 +84,31 @@ public final class BasisUIHostInstrumentedTest {
             SystemClock.sleep(4);
         }
         Log.i(LOG_TAG, "BASIS_UI_ANDROID_LIST_EDITOR_GOLDEN_END len=" + utf8.length);
+    }
+
+    private static void emitNavCanvasGoldenJsonGzipBase64(String json) {
+        byte[] utf8 = json.getBytes(StandardCharsets.UTF_8);
+        byte[] gz;
+        try {
+            ByteArrayOutputStream baos = new ByteArrayOutputStream(24576);
+            try (GZIPOutputStream gzos = new GZIPOutputStream(baos)) {
+                gzos.write(utf8);
+            }
+            gz = baos.toByteArray();
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to gzip Q-03 golden JSON", e);
+        }
+        String b64 = Base64.encodeToString(gz, Base64.NO_WRAP);
+        Log.i(LOG_TAG, "BASIS_UI_ANDROID_NAV_CANVAS_GOLDEN_BEGIN");
+        int chunkSize = 2048;
+        int pos = 0;
+        while (pos < b64.length()) {
+            int end = Math.min(b64.length(), pos + chunkSize);
+            Log.i(LOG_TAG, "BASIS_UI_ANDROID_NAV_CANVAS_GOLDEN_GZB64 " + b64.substring(pos, end));
+            pos = end;
+            SystemClock.sleep(4);
+        }
+        Log.i(LOG_TAG, "BASIS_UI_ANDROID_NAV_CANVAS_GOLDEN_END len=" + utf8.length);
     }
 
     private static int countBasisNodeViewsInSubtree(ViewGroup parent) {
@@ -294,6 +320,176 @@ public final class BasisUIHostInstrumentedTest {
             BasisUIGeometry.putU16LE(buf, off + 64 + (u1 + i) * 2, safePh.charAt(i));
         }
         return recLen;
+    }
+
+    private static int appendSetNavOverlayProps(
+            byte[] buf,
+            int off,
+            int viewId,
+            int activePageViewId,
+            int transactionId,
+            int navFlags,
+            double progress) {
+        Arrays.fill(buf, off, off + 32, (byte) 0);
+        BasisUIGeometry.putU16LE(buf, off, BasisUIGeometry.OP_SET_NAV_OVERLAY_PROPS);
+        BasisUIGeometry.putU16LE(buf, off + 2, 0);
+        BasisUIGeometry.putI32LE(buf, off + 4, 32);
+        BasisUIGeometry.putI32LE(buf, off + 8, viewId);
+        BasisUIGeometry.putI32LE(buf, off + 12, activePageViewId);
+        BasisUIGeometry.putI32LE(buf, off + 16, transactionId);
+        BasisUIGeometry.putI32LE(buf, off + 20, navFlags);
+        BasisUIGeometry.putF64LE(buf, off + 24, progress);
+        return 32;
+    }
+
+    private static int appendSetCanvasFrame(
+            byte[] buf,
+            int off,
+            int viewId,
+            int canvasFlags,
+            double logicalW,
+            double logicalH,
+            double scale,
+            int[] activeTextIds,
+            byte[] wireBytes,
+            int wireLen) {
+        int idCount = (activeTextIds != null) ? activeTextIds.length : 0;
+        int idsPadded = BasisUIGeometry.align8(48 + idCount * 4);
+        int recLen = idsPadded + wireLen;
+        Arrays.fill(buf, off, off + recLen, (byte) 0);
+        BasisUIGeometry.putU16LE(buf, off, BasisUIGeometry.OP_SET_CANVAS_FRAME);
+        BasisUIGeometry.putU16LE(buf, off + 2, 0);
+        BasisUIGeometry.putI32LE(buf, off + 4, recLen);
+        BasisUIGeometry.putI32LE(buf, off + 8, viewId);
+        BasisUIGeometry.putI32LE(buf, off + 12, canvasFlags);
+        BasisUIGeometry.putF64LE(buf, off + 16, logicalW);
+        BasisUIGeometry.putF64LE(buf, off + 24, logicalH);
+        BasisUIGeometry.putF64LE(buf, off + 32, scale);
+        BasisUIGeometry.putI32LE(buf, off + 40, idCount);
+        BasisUIGeometry.putI32LE(buf, off + 44, wireLen);
+        for (int i = 0; i < idCount; i++) {
+            BasisUIGeometry.putI32LE(buf, off + 48 + i * 4, activeTextIds[i]);
+        }
+        if (wireBytes != null && wireLen > 0) {
+            System.arraycopy(wireBytes, 0, buf, off + idsPadded, wireLen);
+        }
+        return recLen;
+    }
+
+    private static int appendTriggerHaptic(
+            byte[] buf, int off, int viewId, int hapticKind, int hapticSeq) {
+        Arrays.fill(buf, off, off + 24, (byte) 0);
+        BasisUIGeometry.putU16LE(buf, off, BasisUIGeometry.OP_TRIGGER_HAPTIC);
+        BasisUIGeometry.putU16LE(buf, off + 2, 0);
+        BasisUIGeometry.putI32LE(buf, off + 4, 24);
+        BasisUIGeometry.putI32LE(buf, off + 8, viewId);
+        BasisUIGeometry.putI32LE(buf, off + 12, hapticKind);
+        BasisUIGeometry.putI32LE(buf, off + 16, hapticSeq);
+        BasisUIGeometry.putI32LE(buf, off + 20, 0);
+        return 24;
+    }
+
+    private static void writeLocusHeader(
+            byte[] buf, int damageCount, int commandCount, int byteLength, int flags) {
+        BasisUIGeometry.putI32LE(buf, 0, 0x5344434C);
+        BasisUIGeometry.putI32LE(buf, 4, 1);
+        BasisUIGeometry.putI32LE(buf, 8, damageCount);
+        BasisUIGeometry.putI32LE(buf, 12, commandCount);
+        BasisUIGeometry.putI32LE(buf, 16, byteLength);
+        BasisUIGeometry.putI32LE(buf, 20, flags);
+    }
+
+    private static int writeLocusRect(byte[] buf, int off, double x, double y, double w, double h) {
+        BasisUIGeometry.putF64LE(buf, off, x);
+        BasisUIGeometry.putF64LE(buf, off + 8, y);
+        BasisUIGeometry.putF64LE(buf, off + 16, w);
+        BasisUIGeometry.putF64LE(buf, off + 24, h);
+        return 32;
+    }
+
+    private static int writeLocusDrawRectFill(
+            byte[] buf,
+            int off,
+            double x,
+            double y,
+            double w,
+            double h,
+            double r,
+            double g,
+            double b,
+            double a) {
+        BasisUIGeometry.putI32LE(buf, off, BasisUIGeometry.LOCUS_OP_DRAW_RECT_FILL);
+        BasisUIGeometry.putI32LE(buf, off + 4, 80);
+        writeLocusRect(buf, off + 8, x, y, w, h);
+        BasisUIGeometry.putI32LE(buf, off + 40, 1); // Paint::Solid
+        BasisUIGeometry.putI32LE(buf, off + 44, 0);
+        BasisUIGeometry.putF64LE(buf, off + 48, r);
+        BasisUIGeometry.putF64LE(buf, off + 56, g);
+        BasisUIGeometry.putF64LE(buf, off + 64, b);
+        BasisUIGeometry.putF64LE(buf, off + 72, a);
+        return 80;
+    }
+
+    private static int writeLocusDrawTextRun(
+            byte[] buf,
+            int off,
+            int shapedTextId,
+            double x,
+            double y,
+            double w,
+            double h,
+            double r,
+            double g,
+            double b,
+            double a) {
+        Arrays.fill(buf, off, off + 136, (byte) 0);
+        BasisUIGeometry.putI32LE(buf, off, BasisUIGeometry.LOCUS_OP_DRAW_TEXT_RUN);
+        BasisUIGeometry.putI32LE(buf, off + 4, 136);
+        BasisUIGeometry.putI32LE(buf, off + 8, shapedTextId);
+        BasisUIGeometry.putI32LE(buf, off + 12, 0);
+        BasisUIGeometry.putF64LE(buf, off + 16, 0.0);
+        writeLocusRect(buf, off + 24, x, y, w, h);
+        BasisUIGeometry.putF64LE(buf, off + 56, r);
+        BasisUIGeometry.putF64LE(buf, off + 64, g);
+        BasisUIGeometry.putF64LE(buf, off + 72, b);
+        BasisUIGeometry.putF64LE(buf, off + 80, a);
+        return 136;
+    }
+
+    private static String recordNavCanvasStep(
+            BasisUIHost host,
+            BasisUIHost refHost,
+            int inst,
+            String name,
+            int accepted,
+            int[] arbitrations) {
+        return host.navCanvasGoldenStepJson(
+                name,
+                refHost,
+                accepted == 1,
+                host.stat(inst, BasisUIGeometry.STAT_LAST_FRAME_LAYOUT_SOLVES),
+                host.stat(inst, BasisUIGeometry.STAT_LAST_FRAME_TEXT_MEASURES),
+                host.stat(inst, BasisUIGeometry.STAT_LAST_FRAME_OPS),
+                arbitrations);
+    }
+
+    private static MotionEvent makeMultiTouchEvent(
+            long downTime, long eventTime, int action, int[] ids, float[] xs, float[] ys) {
+        int n = ids.length;
+        MotionEvent.PointerProperties[] props = new MotionEvent.PointerProperties[n];
+        MotionEvent.PointerCoords[] coords = new MotionEvent.PointerCoords[n];
+        for (int i = 0; i < n; i++) {
+            props[i] = new MotionEvent.PointerProperties();
+            props[i].id = ids[i];
+            props[i].toolType = MotionEvent.TOOL_TYPE_FINGER;
+            coords[i] = new MotionEvent.PointerCoords();
+            coords[i].x = xs[i];
+            coords[i].y = ys[i];
+            coords[i].pressure = 1.0f;
+            coords[i].size = 1.0f;
+        }
+        return MotionEvent.obtain(
+                downTime, eventTime, action, n, props, coords, 0, 0, 1.0f, 1.0f, 0, 0, 0, 0);
     }
 
     @Test
@@ -1930,6 +2126,1294 @@ public final class BasisUIHostInstrumentedTest {
                 } finally {
                     assertEquals(0, host.destroyHost());
                     activity.screen.removeView(stage);
+                }
+            });
+        }
+    }
+
+    @Test
+    public void navCanvas19StepGoldenReconciliationFromViewHierarchy() {
+        try (ActivityScenario<BasisUIActivity> scenario = ActivityScenario.launch(BasisUIActivity.class)) {
+            awaitMounted(scenario);
+            scenario.onActivity(activity -> {
+                BasisUIViews.RootContainerView stage = new BasisUIViews.RootContainerView(activity);
+                activity.screen.addView(stage);
+                // Keep reference host off-window so its EditTexts never steal window focus from host1.
+                BasisUIViews.RootContainerView refStage = new BasisUIViews.RootContainerView(activity);
+
+                BasisUIHost host1 = new BasisUIHost(1, 1, 2.0, stage);
+                host1.deterministicMeasure = true;
+                BasisUIHost refHost1 = new BasisUIHost(1, 1, 2.0, refStage);
+                refHost1.deterministicMeasure = true;
+
+                BasisUIViews.RootContainerView stage2 = null;
+                BasisUIHost host2 = null;
+                BasisUIHost refHost2 = null;
+
+                try {
+                    assertEquals(1, host1.selectRoot(BasisUIGeometry.ROOT_NAV_CANVAS_GOLDEN));
+                    int inst = host1.mountNavCanvasGolden(390.0, 600.0, false, 0.0, 0.0, 0.0, 0.0);
+                    int refInst = refHost1.mountNavCanvasGolden(390.0, 600.0, false, 0.0, 0.0, 0.0, 0.0);
+                    assertTrue(inst > 0);
+                    assertTrue(refInst > 0);
+                    assertNotEquals(inst, refInst);
+                    host1.setActiveInstance(inst);
+                    refHost1.setActiveInstance(refInst);
+
+                    List<String> stepJsons = new ArrayList<>(19);
+
+                    // Step 1: initial_mount
+                    int ok1 = host1.tickInstance(inst);
+                    assertEquals(1, ok1);
+                    refHost1.forceFullRedrawAllCanvases(refInst);
+                    assertEquals(1, refHost1.tickInstance(refInst));
+                    stepJsons.add(recordNavCanvasStep(host1, refHost1, inst, "initial_mount", ok1, null));
+
+                    BasisUIViews.NavStackNodeView navView =
+                            (BasisUIViews.NavStackNodeView) host1.viewWithAccessibilityLabel("Main NavStack");
+                    BasisUIViews.EditTextNodeView searchView =
+                            (BasisUIViews.EditTextNodeView) host1.viewWithAccessibilityLabel("Search Input");
+                    BasisUIViews.ScrollNodeView listView =
+                            (BasisUIViews.ScrollNodeView) host1.viewWithAccessibilityLabel("Main Card List");
+                    assertNotNull(navView);
+                    assertNotNull(searchView);
+                    assertNotNull(listView);
+                    int navId = navView.viewId;
+                    int searchId = searchView.viewId;
+                    int listId = listView.viewId;
+
+                    // Step 2: search_edit via real EditText
+                    assertTrue(searchView.getEditText().requestFocus());
+                    assertTrue(searchView.getEditText().isFocused());
+                    InputConnection icSearch =
+                            searchView.getEditText().onCreateInputConnection(new EditorInfo());
+                    assertNotNull(icSearch);
+                    searchView.getEditText().setSelection(0, searchView.getEditText().getText().length());
+                    assertTrue(icSearch.commitText("Chart", 1));
+                    assertEquals(
+                            1,
+                            refHost1.enqueueTextInputSnapshot(
+                                    searchId, 1, "Chart", 5, 5, -1, -1, true, refInst));
+                    int ok2 = host1.tickInstance(inst);
+                    assertEquals(1, ok2);
+                    refHost1.forceFullRedrawAllCanvases(refInst);
+                    assertEquals(1, refHost1.tickInstance(refInst));
+                    assertEquals("Chart", searchView.getEditText().getText().toString());
+                    assertEquals(1, searchView.getLocalVersion());
+                    stepJsons.add(recordNavCanvasStep(host1, refHost1, inst, "search_edit", ok2, null));
+
+                    // Step 3: scroll_main_list via real ScrollNodeView
+                    listView.setScrollOffset(0.0, 240.0, true, false);
+                    assertEquals(
+                            1,
+                            refHost1.enqueueScroll(
+                                    listId, 0.0, 240.0, 0.0, 0.0, true, false, refInst));
+                    int ok3 = host1.tickInstance(inst);
+                    assertEquals(1, ok3);
+                    refHost1.forceFullRedrawAllCanvases(refInst);
+                    assertEquals(1, refHost1.tickInstance(refInst));
+                    stepJsons.add(recordNavCanvasStep(host1, refHost1, inst, "scroll_main_list", ok3, null));
+
+                    // Step 4: push_detail_page via real ButtonNodeView
+                    BasisUIViews.ButtonNodeView open4Btn =
+                            (BasisUIViews.ButtonNodeView) host1.viewWithAccessibilityLabel("Open Item 4");
+                    assertNotNull(open4Btn);
+                    int open4Id = open4Btn.viewId;
+                    assertTrue(open4Btn.triggerPress());
+                    assertEquals(1, refHost1.enqueuePress(open4Id, refInst));
+                    int ok4 = host1.tickInstance(inst);
+                    assertEquals(1, ok4);
+                    refHost1.forceFullRedrawAllCanvases(refInst);
+                    assertEquals(1, refHost1.tickInstance(refInst));
+                    assertEquals(2, host1.stat(inst, BasisUIGeometry.STAT_ACTIVE_CANVASES));
+
+                    BasisUIViews.NodeView homePage = host1.viewWithAccessibilityLabel("home");
+                    assertNotNull(homePage);
+                    assertTrue(homePage.isA11yIsolated());
+                    assertEquals(
+                            View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS,
+                            homePage.getImportantForAccessibility());
+                    assertEquals(1, host1.getHapticCount());
+                    assertEquals(BasisUIGeometry.HAPTIC_LIGHT, host1.getLastHapticKind());
+
+                    BasisUIViews.EditTextNodeView noteView =
+                            (BasisUIViews.EditTextNodeView) host1.viewWithAccessibilityLabel("Detail Note Input");
+                    BasisUIViews.ButtonNodeView openSheetBtn =
+                            (BasisUIViews.ButtonNodeView) host1.viewWithAccessibilityLabel("Open Sheet");
+                    BasisUIViews.BottomSheetNodeView sheetView =
+                            (BasisUIViews.BottomSheetNodeView)
+                                    host1.viewWithAccessibilityLabel("Detail Action Sheet");
+                    BasisUIViews.ScrollNodeView detailScroll =
+                            (BasisUIViews.ScrollNodeView)
+                                    host1.viewWithAccessibilityLabel("Detail Scroll View");
+                    BasisUIViews.CanvasNodeView chartCanvas =
+                            (BasisUIViews.CanvasNodeView) host1.viewWithAccessibilityLabel("Chart Canvas");
+                    BasisUIViews.CanvasNodeView sparkCanvas =
+                            (BasisUIViews.CanvasNodeView)
+                                    host1.viewWithAccessibilityLabel("Mini Sparkline Canvas");
+                    assertNotNull(noteView);
+                    assertNotNull(openSheetBtn);
+                    assertNotNull(sheetView);
+                    assertNotNull(detailScroll);
+                    assertNotNull(chartCanvas);
+                    assertNotNull(sparkCanvas);
+                    assertTrue(chartCanvas.hasBacking());
+                    assertTrue(sparkCanvas.hasBacking());
+                    assertTrue(host1.getStaticLayoutDrawCount() > 0);
+                    assertEquals(0, host1.getReShapeDuringDrawCount());
+                    assertEquals(0x2563ebff, chartCanvas.sampleLogicalRgba(40.0, 70.0));
+                    assertEquals(0x7c3aedff, sparkCanvas.sampleLogicalRgba(36.0, 28.0));
+                    assertEquals(2, chartCanvas.getCanvasA11yNodes().size());
+                    assertEquals(1, sparkCanvas.getCanvasA11yNodes().size());
+                    stepJsons.add(recordNavCanvasStep(host1, refHost1, inst, "push_detail_page", ok4, null));
+
+                    int noteId = noteView.viewId;
+                    int openSheetId = openSheetBtn.viewId;
+                    int sheetId = sheetView.viewId;
+                    int detailScrollId = detailScroll.viewId;
+                    int chartId = chartCanvas.viewId;
+
+                    // Step 5: detail_note_edit via real EditText
+                    assertTrue(noteView.getEditText().requestFocus());
+                    assertTrue(noteView.getEditText().isFocused());
+                    InputConnection icNote =
+                            noteView.getEditText().onCreateInputConnection(new EditorInfo());
+                    assertNotNull(icNote);
+                    noteView.getEditText().setSelection(0, noteView.getEditText().getText().length());
+                    assertTrue(icNote.commitText("Keep draft 42", 1));
+                    assertEquals(
+                            1,
+                            refHost1.enqueueTextInputSnapshot(
+                                    noteId, 1, "Keep draft 42", 13, 13, -1, -1, true, refInst));
+                    int ok5 = host1.tickInstance(inst);
+                    assertEquals(1, ok5);
+                    refHost1.forceFullRedrawAllCanvases(refInst);
+                    assertEquals(1, refHost1.tickInstance(refInst));
+                    assertEquals("Keep draft 42", noteView.getEditText().getText().toString());
+                    assertEquals(1, noteView.getLocalVersion());
+                    stepJsons.add(recordNavCanvasStep(host1, refHost1, inst, "detail_note_edit", ok5, null));
+
+                    // Step 6: sheet_open + Sheet Bump
+                    assertTrue(openSheetBtn.triggerPress());
+                    assertEquals(1, refHost1.enqueuePress(openSheetId, refInst));
+                    int ok6a = host1.tickInstance(inst);
+                    assertEquals(1, ok6a);
+                    refHost1.forceFullRedrawAllCanvases(refInst);
+                    assertEquals(1, refHost1.tickInstance(refInst));
+                    BasisUIViews.NodeView detailContent =
+                            host1.viewWithAccessibilityLabel("Detail Content Layer");
+                    assertNotNull(detailContent);
+                    assertTrue(detailContent.isA11yIsolated());
+                    assertEquals(
+                            View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS,
+                            detailContent.getImportantForAccessibility());
+
+                    BasisUIViews.ButtonNodeView bumpBtn =
+                            (BasisUIViews.ButtonNodeView) host1.viewWithAccessibilityLabel("Sheet Bump");
+                    assertNotNull(bumpBtn);
+                    int bumpId = bumpBtn.viewId;
+                    assertTrue(bumpBtn.triggerPress());
+                    assertEquals(1, refHost1.enqueuePress(bumpId, refInst));
+                    int ok6 = (ok6a == 1 && host1.tickInstance(inst) == 1) ? 1 : 0;
+                    assertEquals(1, ok6);
+                    refHost1.forceFullRedrawAllCanvases(refInst);
+                    assertEquals(1, refHost1.tickInstance(refInst));
+                    stepJsons.add(recordNavCanvasStep(host1, refHost1, inst, "sheet_open", ok6, null));
+
+                    // Step 7: sheet_drag_cancel
+                    assertEquals(1, sheetView.beginInteractiveTransaction());
+                    assertTrue(sheetView.updateInteractiveTransactionProgress(0.45));
+                    assertEquals(
+                            1,
+                            refHost1.enqueueNavTransaction(
+                                    sheetId, BasisUIGeometry.NAV_TX_START, 1, 0.0, refInst));
+                    assertEquals(
+                            1,
+                            refHost1.enqueueNavTransaction(
+                                    sheetId, BasisUIGeometry.NAV_TX_PROGRESS, 1, 0.45, refInst));
+                    int ok7a = host1.tickInstance(inst);
+                    assertEquals(1, ok7a);
+                    refHost1.forceFullRedrawAllCanvases(refInst);
+                    assertEquals(1, refHost1.tickInstance(refInst));
+                    int ok7ProgZero =
+                            (host1.stat(inst, BasisUIGeometry.STAT_LAST_FRAME_LAYOUT_SOLVES) == 0
+                                            && host1.stat(
+                                                            inst,
+                                                            BasisUIGeometry.STAT_LAST_FRAME_TEXT_MEASURES)
+                                                    == 0)
+                                    ? 1
+                                    : 0;
+                    assertEquals(1, ok7ProgZero);
+                    assertEquals(0.45, sheetView.navProgress, 0.001);
+                    assertTrue(sheetView.cancelInteractiveTransaction());
+                    assertEquals(
+                            1,
+                            refHost1.enqueueNavTransaction(
+                                    sheetId, BasisUIGeometry.NAV_TX_CANCEL, 1, 0.0, refInst));
+                    int ok7 =
+                            (ok7a == 1 && ok7ProgZero == 1 && host1.tickInstance(inst) == 1) ? 1 : 0;
+                    assertEquals(1, ok7);
+                    refHost1.forceFullRedrawAllCanvases(refInst);
+                    assertEquals(1, refHost1.tickInstance(refInst));
+                    assertTrue(sheetView.isSheetOpen());
+                    stepJsons.add(recordNavCanvasStep(host1, refHost1, inst, "sheet_drag_cancel", ok7, null));
+
+                    // Duplicate finalized Cancel(tx=1) queued ahead of Step 8 must be silently discarded.
+                    assertEquals(
+                            1,
+                            host1.enqueueNavTransaction(
+                                    sheetId, BasisUIGeometry.NAV_TX_CANCEL, 1, 0.0, inst));
+
+                    // Step 8: sheet_drag_commit (tx=2)
+                    assertEquals(2, sheetView.beginInteractiveTransaction());
+                    assertTrue(sheetView.updateInteractiveTransactionProgress(0.85));
+                    assertTrue(sheetView.commitInteractiveTransaction());
+                    assertEquals(
+                            1,
+                            refHost1.enqueueNavTransaction(
+                                    sheetId, BasisUIGeometry.NAV_TX_START, 2, 0.0, refInst));
+                    assertEquals(
+                            1,
+                            refHost1.enqueueNavTransaction(
+                                    sheetId, BasisUIGeometry.NAV_TX_PROGRESS, 2, 0.85, refInst));
+                    assertEquals(
+                            1,
+                            refHost1.enqueueNavTransaction(
+                                    sheetId, BasisUIGeometry.NAV_TX_COMMIT, 2, 0.0, refInst));
+                    int ok8 = host1.tickInstance(inst);
+                    assertEquals(1, ok8);
+                    refHost1.forceFullRedrawAllCanvases(refInst);
+                    assertEquals(1, refHost1.tickInstance(refInst));
+                    assertFalse(detailContent.isA11yIsolated());
+                    assertEquals(
+                            View.IMPORTANT_FOR_ACCESSIBILITY_YES,
+                            detailContent.getImportantForAccessibility());
+                    assertFalse(sheetView.isSheetOpen());
+                    assertEquals(1, sheetView.focusRestoreCount);
+                    stepJsons.add(recordNavCanvasStep(host1, refHost1, inst, "sheet_drag_commit", ok8, null));
+
+                    // Step 9: nav_swipe_cancel (tx=1)
+                    assertEquals(1, navView.beginInteractiveTransaction());
+                    assertTrue(navView.updateInteractiveTransactionProgress(0.40));
+                    assertEquals(
+                            1,
+                            refHost1.enqueueNavTransaction(
+                                    navId, BasisUIGeometry.NAV_TX_START, 1, 0.0, refInst));
+                    assertEquals(
+                            1,
+                            refHost1.enqueueNavTransaction(
+                                    navId, BasisUIGeometry.NAV_TX_PROGRESS, 1, 0.40, refInst));
+                    int ok9a = host1.tickInstance(inst);
+                    assertEquals(1, ok9a);
+                    refHost1.forceFullRedrawAllCanvases(refInst);
+                    assertEquals(1, refHost1.tickInstance(refInst));
+                    int ok9ProgZero =
+                            (host1.stat(inst, BasisUIGeometry.STAT_LAST_FRAME_LAYOUT_SOLVES) == 0
+                                            && host1.stat(
+                                                            inst,
+                                                            BasisUIGeometry.STAT_LAST_FRAME_TEXT_MEASURES)
+                                                    == 0)
+                                    ? 1
+                                    : 0;
+                    assertEquals(1, ok9ProgZero);
+                    assertEquals(0.40, navView.navProgress, 0.001);
+                    assertTrue(navView.cancelInteractiveTransaction());
+                    assertEquals(
+                            1,
+                            refHost1.enqueueNavTransaction(
+                                    navId, BasisUIGeometry.NAV_TX_CANCEL, 1, 0.0, refInst));
+                    int ok9 =
+                            (ok9a == 1 && ok9ProgZero == 1 && host1.tickInstance(inst) == 1) ? 1 : 0;
+                    assertEquals(1, ok9);
+                    refHost1.forceFullRedrawAllCanvases(refInst);
+                    assertEquals(1, refHost1.tickInstance(refInst));
+                    assertEquals("Keep draft 42", noteView.getEditText().getText().toString());
+                    assertTrue(homePage.isA11yIsolated());
+                    stepJsons.add(recordNavCanvasStep(host1, refHost1, inst, "nav_swipe_cancel", ok9, null));
+
+                    // Stale finalized Commit(tx=1) queued ahead of Step 10 must be silently discarded.
+                    assertEquals(
+                            1,
+                            host1.enqueueNavTransaction(
+                                    navId, BasisUIGeometry.NAV_TX_COMMIT, 1, 0.0, inst));
+
+                    // Step 10: canvas_multitouch_drag via synchronous arbitration + parent ScrollView preemption
+                    assertFalse(detailScroll.isScrollPreemptedByCanvas());
+                    int a0 =
+                            chartCanvas.dispatchSyncPointer(
+                                    1, BasisUIGeometry.CANVAS_POINTER_DOWN, 40.0, 70.0);
+                    assertEquals(7, a0);
+                    assertTrue(detailScroll.isScrollPreemptedByCanvas());
+                    int a1 =
+                            chartCanvas.dispatchSyncPointer(
+                                    1, BasisUIGeometry.CANVAS_POINTER_MOVE, 88.0, 70.0);
+                    assertEquals(7, a1);
+                    assertTrue(detailScroll.isScrollPreemptedByCanvas());
+                    int a2 =
+                            chartCanvas.dispatchSyncPointer(
+                                    2, BasisUIGeometry.CANVAS_POINTER_DOWN, 120.0, 70.0);
+                    assertEquals(5, a2);
+                    assertTrue(detailScroll.isScrollPreemptedByCanvas());
+                    int a3 =
+                            chartCanvas.dispatchSyncPointer(
+                                    1, BasisUIGeometry.CANVAS_POINTER_UP, 88.0, 70.0);
+                    assertEquals(5, a3);
+                    assertTrue(detailScroll.isScrollPreemptedByCanvas());
+                    int a4 =
+                            chartCanvas.dispatchSyncPointer(
+                                    2, BasisUIGeometry.CANVAS_POINTER_UP, 120.0, 70.0);
+                    assertEquals(1, a4);
+                    assertFalse(detailScroll.isScrollPreemptedByCanvas());
+
+                    assertEquals(
+                            7,
+                            refHost1.dispatchCanvasPointer(
+                                    chartId, 1, BasisUIGeometry.CANVAS_POINTER_DOWN, 40.0, 70.0, refInst));
+                    assertEquals(
+                            7,
+                            refHost1.dispatchCanvasPointer(
+                                    chartId, 1, BasisUIGeometry.CANVAS_POINTER_MOVE, 88.0, 70.0, refInst));
+                    assertEquals(
+                            5,
+                            refHost1.dispatchCanvasPointer(
+                                    chartId, 2, BasisUIGeometry.CANVAS_POINTER_DOWN, 120.0, 70.0, refInst));
+                    assertEquals(
+                            5,
+                            refHost1.dispatchCanvasPointer(
+                                    chartId, 1, BasisUIGeometry.CANVAS_POINTER_UP, 88.0, 70.0, refInst));
+                    assertEquals(
+                            1,
+                            refHost1.dispatchCanvasPointer(
+                                    chartId, 2, BasisUIGeometry.CANVAS_POINTER_UP, 120.0, 70.0, refInst));
+                    int ok10 = host1.tickInstance(inst);
+                    assertEquals(1, ok10);
+                    refHost1.forceFullRedrawAllCanvases(refInst);
+                    assertEquals(1, refHost1.tickInstance(refInst));
+                    assertEquals(0x00000000, chartCanvas.sampleLogicalRgba(40.0, 70.0));
+                    assertEquals(0x2563ebff, chartCanvas.sampleLogicalRgba(88.0, 70.0));
+                    stepJsons.add(
+                            recordNavCanvasStep(
+                                    host1,
+                                    refHost1,
+                                    inst,
+                                    "canvas_multitouch_drag",
+                                    ok10,
+                                    new int[] { a0, a1, a2, a3, a4 }));
+
+                    // Step 11: canvas_blank_parent_scroll
+                    int b0 =
+                            chartCanvas.dispatchSyncPointer(
+                                    3, BasisUIGeometry.CANVAS_POINTER_DOWN, 280.0, 110.0);
+                    assertEquals(0, b0);
+                    assertFalse(detailScroll.isScrollPreemptedByCanvas());
+                    int b1 =
+                            chartCanvas.dispatchSyncPointer(
+                                    3, BasisUIGeometry.CANVAS_POINTER_UP, 280.0, 110.0);
+                    assertEquals(0, b1);
+                    assertFalse(detailScroll.isScrollPreemptedByCanvas());
+                    detailScroll.setScrollOffset(0.0, 64.0, true, false);
+
+                    assertEquals(
+                            0,
+                            refHost1.dispatchCanvasPointer(
+                                    chartId, 3, BasisUIGeometry.CANVAS_POINTER_DOWN, 280.0, 110.0, refInst));
+                    assertEquals(
+                            0,
+                            refHost1.dispatchCanvasPointer(
+                                    chartId, 3, BasisUIGeometry.CANVAS_POINTER_UP, 280.0, 110.0, refInst));
+                    assertEquals(
+                            1,
+                            refHost1.enqueueScroll(
+                                    detailScrollId, 0.0, 64.0, 0.0, 0.0, true, false, refInst));
+                    int ok11 = host1.tickInstance(inst);
+                    assertEquals(1, ok11);
+                    refHost1.forceFullRedrawAllCanvases(refInst);
+                    assertEquals(1, refHost1.tickInstance(refInst));
+                    stepJsons.add(
+                            recordNavCanvasStep(
+                                    host1,
+                                    refHost1,
+                                    inst,
+                                    "canvas_blank_parent_scroll",
+                                    ok11,
+                                    new int[] { b0, b1 }));
+
+                    // Step 12: canvas_a11y_increment via REAL AccessibilityNodeProvider!
+                    AccessibilityNodeProvider provider = chartCanvas.getAccessibilityNodeProvider();
+                    assertNotNull(provider);
+                    AccessibilityNodeInfo bar1Info = provider.createAccessibilityNodeInfo(1);
+                    assertNotNull(bar1Info);
+                    assertEquals("Primary Bar", bar1Info.getContentDescription().toString());
+                    assertEquals("android.widget.SeekBar", bar1Info.getClassName().toString());
+                    bar1Info.recycle();
+                    BasisUIViews.CanvasA11yNode bar1NodeBefore = chartCanvas.getCanvasA11yNodes().get(0);
+                    assertTrue(provider.performAction(1, AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, null));
+                    assertEquals(
+                            1,
+                            refHost1.enqueueCanvasA11yAction(
+                                    chartId, BasisUIGeometry.CANVAS_ACTION_INCREMENT, 1, refInst));
+                    int ok12 = host1.tickInstance(inst);
+                    assertEquals(1, ok12);
+                    refHost1.forceFullRedrawAllCanvases(refInst);
+                    assertEquals(1, refHost1.tickInstance(refInst));
+                    // Virtual node object identity preserved across updates!
+                    assertSame(bar1NodeBefore, chartCanvas.getCanvasA11yNodes().get(0));
+                    AccessibilityNodeInfo bar1After = provider.createAccessibilityNodeInfo(1);
+                    assertNotNull(bar1After);
+                    assertEquals("value=70", bar1After.getStateDescription().toString());
+                    bar1After.recycle();
+                    assertEquals(0x2563ebff, chartCanvas.sampleLogicalRgba(124.0, 70.0));
+                    stepJsons.add(
+                            recordNavCanvasStep(host1, refHost1, inst, "canvas_a11y_increment", ok12, null));
+
+                    // Step 13: canvas_idle_noop
+                    int chartFramesBeforeIdle = chartCanvas.canvasFrameCount;
+                    int ok13 = host1.tickInstance(inst);
+                    assertEquals(1, ok13);
+                    refHost1.forceFullRedrawAllCanvases(refInst);
+                    assertEquals(1, refHost1.tickInstance(refInst));
+                    assertEquals(0, host1.stat(inst, BasisUIGeometry.STAT_LAST_FRAME_OPS));
+                    assertEquals(chartFramesBeforeIdle, chartCanvas.canvasFrameCount);
+                    stepJsons.add(recordNavCanvasStep(host1, refHost1, inst, "canvas_idle_noop", ok13, null));
+
+                    // Step 14: canvas_delete_last_clear via REAL AccessibilityNodeProvider ACTION_DISMISS!
+                    assertTrue(provider.performAction(1, AccessibilityNodeInfo.ACTION_DISMISS, null));
+                    assertEquals(
+                            1,
+                            refHost1.enqueueCanvasA11yAction(
+                                    chartId, BasisUIGeometry.CANVAS_ACTION_DELETE, 1, refInst));
+                    int ok14 = host1.tickInstance(inst);
+                    assertEquals(1, ok14);
+                    refHost1.forceFullRedrawAllCanvases(refInst);
+                    assertEquals(1, refHost1.tickInstance(refInst));
+                    assertEquals(0, chartCanvas.getCanvasA11yNodes().size());
+                    assertNull(provider.createAccessibilityNodeInfo(1));
+                    assertEquals(0x00000000, chartCanvas.sampleLogicalRgba(124.0, 70.0));
+                    assertEquals(0x00000000, chartCanvas.sampleLogicalRgba(200.0, 70.0));
+                    assertEquals(0x7c3aedff, sparkCanvas.sampleLogicalRgba(36.0, 28.0));
+                    stepJsons.add(
+                            recordNavCanvasStep(host1, refHost1, inst, "canvas_delete_last_clear", ok14, null));
+
+                    // Step 15: env_rotate_keyboard_font_scale
+                    assertEquals(
+                            1,
+                            host1.enqueueEnvironment(
+                                    true, 600.0, 390.0, 2.0, 0.0, 44.0, 21.0, 44.0, 120.0, 1.5, inst));
+                    assertEquals(
+                            1,
+                            refHost1.enqueueEnvironment(
+                                    true, 600.0, 390.0, 2.0, 0.0, 44.0, 21.0, 44.0, 120.0, 1.5, refInst));
+                    int ok15 = host1.tickInstance(inst);
+                    assertEquals(1, ok15);
+                    refHost1.forceFullRedrawAllCanvases(refInst);
+                    assertEquals(1, refHost1.tickInstance(refInst));
+                    assertTrue(host1.stat(inst, BasisUIGeometry.STAT_LAST_FRAME_TEXT_MEASURES) > 0);
+                    stepJsons.add(
+                            recordNavCanvasStep(
+                                    host1, refHost1, inst, "env_rotate_keyboard_font_scale", ok15, null));
+
+                    // Step 16: canvas_backing_lost_recover
+                    assertTrue(sparkCanvas.notifyBackingLost());
+                    assertFalse(sparkCanvas.hasBacking());
+                    int ok16 = host1.tickInstance(inst);
+                    assertEquals(1, ok16);
+                    refHost1.forceFullRedrawAllCanvases(refInst);
+                    assertEquals(1, refHost1.tickInstance(refInst));
+                    assertTrue(sparkCanvas.hasBacking());
+                    assertEquals(0, host1.stat(inst, BasisUIGeometry.STAT_LAST_FRAME_LAYOUT_SOLVES));
+                    assertEquals(0x7c3aedff, sparkCanvas.sampleLogicalRgba(36.0, 28.0));
+                    assertEquals(0x06b6d4ff, sparkCanvas.sampleLogicalRgba(96.0, 30.0));
+                    stepJsons.add(
+                            recordNavCanvasStep(
+                                    host1, refHost1, inst, "canvas_backing_lost_recover", ok16, null));
+
+                    // Step 17: nav_commit_reject_resync (tx=2, reject -> departing preserved -> resync destroys once)
+                    assertEquals(2, navView.beginInteractiveTransaction());
+                    assertTrue(navView.updateInteractiveTransactionProgress(0.90));
+                    assertTrue(navView.commitInteractiveTransaction());
+                    assertEquals(
+                            1,
+                            refHost1.enqueueNavTransaction(
+                                    navId, BasisUIGeometry.NAV_TX_START, 2, 0.0, refInst));
+                    assertEquals(
+                            1,
+                            refHost1.enqueueNavTransaction(
+                                    navId, BasisUIGeometry.NAV_TX_PROGRESS, 2, 0.90, refInst));
+                    assertEquals(
+                            1,
+                            refHost1.enqueueNavTransaction(
+                                    navId, BasisUIGeometry.NAV_TX_COMMIT, 2, 0.0, refInst));
+                    host1.setRejectNextFrame(true);
+                    int ok17Rej = host1.tickInstance(inst);
+                    assertEquals(0, ok17Rej);
+                    assertEquals(2, host1.stat(inst, BasisUIGeometry.STAT_ACTIVE_CANVASES));
+                    assertEquals(2, host1.stat(inst, BasisUIGeometry.STAT_ACTIVE_NAV_OVERLAYS));
+                    int ok17Resync = host1.tickInstance(inst);
+                    assertEquals(1, ok17Resync);
+                    refHost1.forceFullRedrawAllCanvases(refInst);
+                    assertEquals(1, refHost1.tickInstance(refInst));
+                    assertEquals(0, host1.stat(inst, BasisUIGeometry.STAT_ACTIVE_CANVASES));
+                    assertEquals(1, host1.stat(inst, BasisUIGeometry.STAT_ACTIVE_NAV_OVERLAYS));
+
+                    BasisUIViews.NavStackNodeView navAfterResync =
+                            (BasisUIViews.NavStackNodeView) host1.viewWithAccessibilityLabel("Main NavStack");
+                    BasisUIViews.NodeView homeAfterResync = host1.viewWithAccessibilityLabel("home");
+                    BasisUIViews.EditTextNodeView searchAfterResync =
+                            (BasisUIViews.EditTextNodeView) host1.viewWithAccessibilityLabel("Search Input");
+                    assertNotNull(navAfterResync);
+                    assertNotNull(homeAfterResync);
+                    assertNotNull(searchAfterResync);
+                    assertFalse(homeAfterResync.isA11yIsolated());
+                    assertTrue(searchAfterResync.getEditText().isFocused());
+                    assertEquals(1, navAfterResync.focusRestoreCount);
+                    int ok17 = (ok17Rej == 0 && ok17Resync == 1) ? 1 : 0;
+                    stepJsons.add(
+                            recordNavCanvasStep(host1, refHost1, inst, "nav_commit_reject_resync", ok17, null));
+
+                    // Step 18: repush_and_reconnect_host2
+                    BasisUIViews.ButtonNodeView open4Again =
+                            (BasisUIViews.ButtonNodeView) host1.viewWithAccessibilityLabel("Open Item 4");
+                    assertNotNull(open4Again);
+                    int open4AgainId = open4Again.viewId;
+                    assertTrue(open4Again.triggerPress());
+                    assertEquals(1, refHost1.enqueuePress(open4AgainId, refInst));
+                    int ok18a = host1.tickInstance(inst);
+                    assertEquals(1, ok18a);
+                    refHost1.forceFullRedrawAllCanvases(refInst);
+                    assertEquals(1, refHost1.tickInstance(refInst));
+
+                    int reconnected =
+                            host1.reconnectInstance(
+                                    inst, 2, 390.0, 600.0, 2.0, false, 20.0, 0.0, 16.0, 0.0);
+                    assertEquals(1, reconnected);
+                    boolean oldPoolClean = host1.isPoolClean() && host1.getActiveViewCount() == 0;
+                    assertTrue(oldPoolClean);
+                    assertEquals(host1.getStaticLayoutAllocCount(), host1.getStaticLayoutReleaseCount());
+                    assertEquals(host1.getCanvasBackingAllocCount(), host1.getCanvasBackingReleaseCount());
+                    assertEquals(0, host1.getActiveCanvasBackingCount());
+
+                    assertEquals(
+                            1,
+                            refHost1.reconnectInstance(
+                                    refInst, 2, 390.0, 600.0, 2.0, false, 20.0, 0.0, 16.0, 0.0));
+                    assertTrue(refHost1.isPoolClean() && refHost1.getActiveViewCount() == 0);
+
+                    stage2 = new BasisUIViews.RootContainerView(activity);
+                    activity.screen.addView(stage2);
+                    BasisUIViews.RootContainerView refStage2 =
+                            new BasisUIViews.RootContainerView(activity);
+                    host2 = new BasisUIHost(2, 5000, 2.0, stage2);
+                    host2.deterministicMeasure = true;
+                    host2.setActiveInstance(inst);
+                    refHost2 = new BasisUIHost(2, 5000, 2.0, refStage2);
+                    refHost2.deterministicMeasure = true;
+                    refHost2.setActiveInstance(refInst);
+
+                    int ok18Tick = host2.tickInstance(inst);
+                    assertEquals(1, ok18Tick);
+                    refHost2.forceFullRedrawAllCanvases(refInst);
+                    assertEquals(1, refHost2.tickInstance(refInst));
+
+                    BasisUIViews.CanvasNodeView chart2 =
+                            (BasisUIViews.CanvasNodeView) host2.viewWithAccessibilityLabel("Chart Canvas");
+                    BasisUIViews.CanvasNodeView spark2 =
+                            (BasisUIViews.CanvasNodeView)
+                                    host2.viewWithAccessibilityLabel("Mini Sparkline Canvas");
+                    assertNotNull(chart2);
+                    assertNotNull(spark2);
+                    boolean host2IdsFresh = true;
+                    for (int tid : chart2.getHeldTextIds()) {
+                        if (tid < 5000 || !host2.isShapedTextIdLive(tid)) {
+                            host2IdsFresh = false;
+                        }
+                    }
+                    for (int tid : spark2.getHeldTextIds()) {
+                        if (tid < 5000 || !host2.isShapedTextIdLive(tid)) {
+                            host2IdsFresh = false;
+                        }
+                    }
+                    assertTrue(host2IdsFresh);
+                    int ok18 = (ok18a == 1 && reconnected == 1 && ok18Tick == 1 && host2IdsFresh) ? 1 : 0;
+                    stepJsons.add(
+                            recordNavCanvasStep(
+                                    host2, refHost2, inst, "repush_and_reconnect_host2", ok18, null));
+
+                    // Step 19: dispose_active_multitouch_and_sheet (direct dispose without next frame -> strictly clean!)
+                    BasisUIViews.ButtonNodeView openSheet2 =
+                            (BasisUIViews.ButtonNodeView) host2.viewWithAccessibilityLabel("Open Sheet");
+                    assertNotNull(openSheet2);
+                    assertTrue(openSheet2.triggerPress());
+                    int ok19a = host2.tickInstance(inst);
+                    assertEquals(1, ok19a);
+
+                    BasisUIViews.ScrollNodeView detailScroll2 =
+                            (BasisUIViews.ScrollNodeView)
+                                    host2.viewWithAccessibilityLabel("Detail Scroll View");
+                    assertNotNull(detailScroll2);
+                    int c0 = chart2.dispatchSyncPointer(1, BasisUIGeometry.CANVAS_POINTER_DOWN, 40.0, 70.0);
+                    int c1 = chart2.dispatchSyncPointer(2, BasisUIGeometry.CANVAS_POINTER_DOWN, 120.0, 70.0);
+                    assertEquals(7, c0);
+                    assertEquals(5, c1);
+                    assertTrue(detailScroll2.isScrollPreemptedByCanvas());
+
+                    int disposedStrictlyClean = host2.disposeInstance(inst);
+                    assertEquals(1, disposedStrictlyClean);
+                    boolean newPoolClean = host2.isPoolClean() && host2.getActiveViewCount() == 0;
+                    assertTrue(newPoolClean);
+                    assertEquals(host2.getStaticLayoutAllocCount(), host2.getStaticLayoutReleaseCount());
+                    assertEquals(host2.getCanvasBackingAllocCount(), host2.getCanvasBackingReleaseCount());
+                    assertEquals(0, host2.getActiveCanvasBackingCount());
+                    assertEquals(0, host2.getPoolStats()[5]);
+                    assertEquals(0, host2.getPoolStats()[6]);
+                    assertEquals(0, host2.getReShapeDuringDrawCount());
+
+                    assertEquals(1, refHost2.disposeInstance(refInst));
+                    assertTrue(refHost2.isPoolClean() && refHost2.getActiveViewCount() == 0);
+
+                    stepJsons.add(
+                            host2.navCanvasGoldenStepJson(
+                                    "dispose_active_multitouch_and_sheet",
+                                    null,
+                                    ok19a == 1 && disposedStrictlyClean == 1,
+                                    0,
+                                    0,
+                                    0,
+                                    new int[] { c0, c1 }));
+
+                    StringBuilder fullJson = new StringBuilder(560000);
+                    fullJson.append("{\"final_app_clean\":")
+                            .append(disposedStrictlyClean == 1 ? "true" : "false")
+                            .append(",\"final_strictly_clean\":")
+                            .append(disposedStrictlyClean == 1 ? "true" : "false")
+                            .append(",\"final_old_pool_clean\":")
+                            .append(oldPoolClean ? "true" : "false")
+                            .append(",\"final_new_pool_clean\":")
+                            .append(newPoolClean ? "true" : "false")
+                            .append(",\"steps\":[\n");
+                    for (int i = 0; i < stepJsons.size(); i++) {
+                        if (i > 0) {
+                            fullJson.append(",\n");
+                        }
+                        fullJson.append(stepJsons.get(i));
+                    }
+                    fullJson.append("\n]}");
+                    emitNavCanvasGoldenJsonGzipBase64(fullJson.toString());
+                } finally {
+                    assertEquals(0, host1.destroyHost());
+                    assertEquals(0, refHost1.destroyHost());
+                    if (host2 != null) {
+                        assertEquals(0, host2.destroyHost());
+                    }
+                    if (refHost2 != null) {
+                        assertEquals(0, refHost2.destroyHost());
+                    }
+                    activity.screen.removeView(stage);
+                    if (stage2 != null) {
+                        activity.screen.removeView(stage2);
+                    }
+                    assertEquals(1, activity.uiHost.selectRoot(BasisUIGeometry.ROOT_SHOWCASE));
+                }
+            });
+        }
+    }
+
+    @Test
+    public void canvasBackingIncrementalDamageUnionBitExactWithTranslucentOverlapAndLastErase() {
+        try (ActivityScenario<BasisUIActivity> scenario = ActivityScenario.launch(BasisUIActivity.class)) {
+            awaitMounted(scenario);
+            scenario.onActivity(activity -> {
+                BasisUIViews.RootContainerView stageInc = new BasisUIViews.RootContainerView(activity);
+                BasisUIViews.RootContainerView stageRef = new BasisUIViews.RootContainerView(activity);
+                BasisUIHost hostInc = new BasisUIHost(21, 1, 2.0, stageInc);
+                BasisUIHost hostRef = new BasisUIHost(21, 1, 2.0, stageRef);
+
+                try {
+                    int mIncId = hostInc.measureDirect("Q03 SK", 12.0, true, 100.0);
+                    int mRefId = hostRef.measureDirect("Q03 SK", 12.0, true, 100.0);
+                    assertTrue(mIncId > 0);
+                    assertEquals(mIncId, mRefId);
+                    int[] textIds = new int[] { mIncId };
+
+                    byte[] locus = new byte[2048];
+                    byte[] frame = new byte[4096];
+
+                    // Frame 1 (FULL_SYNC): opaque base + translucent hole shape + StaticLayout caption
+                    int lo = 24;
+                    lo += writeLocusRect(locus, lo, 0.0, 0.0, 120.0, 80.0);
+                    lo += writeLocusDrawRectFill(locus, lo, 10.0, 20.0, 100.0, 40.0, 0.2, 0.4, 0.8, 1.0);
+                    lo += writeLocusDrawRectFill(locus, lo, 40.0, 20.0, 40.0, 40.0, 1.0, 0.5, 0.0, 0.5);
+                    lo += writeLocusDrawTextRun(locus, lo, mIncId, 8.0, 2.0, 100.0, 16.0, 0.0, 0.0, 0.0, 1.0);
+                    writeLocusHeader(locus, 1, 3, lo, BasisUIGeometry.LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+
+                    int pos = BasisUIGeometry.HEADER_BYTES;
+                    pos += appendCreateView(frame, pos, 1, BasisUIGeometry.VIEW_CANVAS_VIEW);
+                    pos += appendInsertChild(frame, pos, 0, 1, 0);
+                    pos += appendSetLayoutFrame(frame, pos, 1, 0.0, 0.0, 120.0, 80.0);
+                    pos += appendSetCanvasFrame(
+                            frame, pos, 1, BasisUIGeometry.CANVAS_FLAG_FULL_REDRAW,
+                            120.0, 80.0, 2.0, textIds, locus, lo);
+                    initDownlinkHeader(frame, pos, 21, 1, 0, 4, BasisUIGeometry.FLAG_FULL_SYNC);
+                    assertEquals(1, hostInc.submitFrame(Arrays.copyOf(frame, pos)));
+                    assertEquals(1, hostRef.submitFrame(Arrays.copyOf(frame, pos)));
+
+                    BasisUIViews.CanvasNodeView incCv = (BasisUIViews.CanvasNodeView) hostInc.viewForId(1);
+                    BasisUIViews.CanvasNodeView refCv = (BasisUIViews.CanvasNodeView) hostRef.viewForId(1);
+                    assertNotNull(incCv);
+                    assertNotNull(refCv);
+                    assertEquals(0, incCv.diffPixelsAgainstCanvas(refCv));
+                    assertTrue(hostInc.getStaticLayoutDrawCount() > 0);
+                    assertEquals(0, hostInc.getReShapeDuringDrawCount());
+
+                    // Frame 2: Two DISJOINT damage rects around untouched translucent shape in [40..80]
+                    lo = 24;
+                    lo += writeLocusRect(locus, lo, 10.0, 20.0, 20.0, 40.0);
+                    lo += writeLocusRect(locus, lo, 90.0, 20.0, 20.0, 40.0);
+                    lo += writeLocusDrawRectFill(locus, lo, 10.0, 20.0, 100.0, 40.0, 0.2, 0.4, 0.8, 1.0);
+                    lo += writeLocusDrawRectFill(locus, lo, 10.0, 20.0, 20.0, 40.0, 0.9, 0.1, 0.2, 0.5);
+                    lo += writeLocusDrawRectFill(locus, lo, 90.0, 20.0, 20.0, 40.0, 0.1, 0.9, 0.2, 0.5);
+                    writeLocusHeader(locus, 2, 3, lo, BasisUIGeometry.LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+                    pos = BasisUIGeometry.HEADER_BYTES;
+                    pos += appendSetCanvasFrame(frame, pos, 1, 0, 120.0, 80.0, 2.0, textIds, locus, lo);
+                    initDownlinkHeader(frame, pos, 21, 2, 1, 1, 0);
+                    assertEquals(1, hostInc.submitFrame(Arrays.copyOf(frame, pos)));
+
+                    // Full-redraw reference for Frame 2
+                    lo = 24;
+                    lo += writeLocusRect(locus, lo, 0.0, 0.0, 120.0, 80.0);
+                    lo += writeLocusDrawRectFill(locus, lo, 10.0, 20.0, 100.0, 40.0, 0.2, 0.4, 0.8, 1.0);
+                    lo += writeLocusDrawRectFill(locus, lo, 40.0, 20.0, 40.0, 40.0, 1.0, 0.5, 0.0, 0.5);
+                    lo += writeLocusDrawTextRun(locus, lo, mRefId, 8.0, 2.0, 100.0, 16.0, 0.0, 0.0, 0.0, 1.0);
+                    lo += writeLocusDrawRectFill(locus, lo, 10.0, 20.0, 20.0, 40.0, 0.9, 0.1, 0.2, 0.5);
+                    lo += writeLocusDrawRectFill(locus, lo, 90.0, 20.0, 20.0, 40.0, 0.1, 0.9, 0.2, 0.5);
+                    writeLocusHeader(locus, 1, 5, lo, BasisUIGeometry.LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+                    pos = BasisUIGeometry.HEADER_BYTES;
+                    pos += appendSetCanvasFrame(
+                            frame, pos, 1, BasisUIGeometry.CANVAS_FLAG_FULL_REDRAW,
+                            120.0, 80.0, 2.0, textIds, locus, lo);
+                    initDownlinkHeader(frame, pos, 21, 2, 1, 1, 0);
+                    assertEquals(1, hostRef.submitFrame(Arrays.copyOf(frame, pos)));
+                    assertEquals(0, incCv.diffPixelsAgainstCanvas(refCv));
+
+                    // Frame 3: Overlapping damage rects with translucent fill -> zero double-blend!
+                    lo = 24;
+                    lo += writeLocusRect(locus, lo, 30.0, 20.0, 40.0, 40.0);
+                    lo += writeLocusRect(locus, lo, 50.0, 20.0, 40.0, 40.0);
+                    lo += writeLocusDrawRectFill(locus, lo, 10.0, 20.0, 100.0, 40.0, 0.2, 0.4, 0.8, 1.0);
+                    lo += writeLocusDrawRectFill(locus, lo, 40.0, 20.0, 40.0, 40.0, 1.0, 0.5, 0.0, 0.5);
+                    writeLocusHeader(locus, 2, 2, lo, BasisUIGeometry.LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+                    pos = BasisUIGeometry.HEADER_BYTES;
+                    pos += appendSetCanvasFrame(frame, pos, 1, 0, 120.0, 80.0, 2.0, textIds, locus, lo);
+                    initDownlinkHeader(frame, pos, 21, 3, 2, 1, 0);
+                    assertEquals(1, hostInc.submitFrame(Arrays.copyOf(frame, pos)));
+                    assertEquals(0, incCv.diffPixelsAgainstCanvas(refCv));
+
+                    // Frame 4: has_damage() && !has_ops() -> last primitive erased + text retired
+                    lo = 24;
+                    lo += writeLocusRect(locus, lo, 0.0, 0.0, 120.0, 80.0);
+                    writeLocusHeader(locus, 1, 0, lo, BasisUIGeometry.LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+                    pos = BasisUIGeometry.HEADER_BYTES;
+                    pos += appendSetCanvasFrame(frame, pos, 1, 0, 120.0, 80.0, 2.0, null, locus, lo);
+                    initDownlinkHeader(frame, pos, 21, 4, 3, 1, 0);
+                    assertEquals(1, hostInc.submitFrame(Arrays.copyOf(frame, pos)));
+                    initDownlinkHeader(frame, pos, 21, 3, 2, 1, 0);
+                    assertEquals(1, hostRef.submitFrame(Arrays.copyOf(frame, pos)));
+                    assertEquals(0, incCv.diffPixelsAgainstCanvas(refCv));
+                    assertEquals(0x00000000, incCv.sampleLogicalRgba(60.0, 40.0));
+                    assertEquals(0, incCv.getHeldTextCount());
+
+                    // Frame 5: oversized canvas (1e12 * 2.0) safely declines without UB or Bitmap leak
+                    pos = BasisUIGeometry.HEADER_BYTES;
+                    pos += appendSetCanvasFrame(
+                            frame, pos, 1, BasisUIGeometry.CANVAS_FLAG_FULL_REDRAW,
+                            1e12, 80.0, 2.0, null, locus, lo);
+                    initDownlinkHeader(frame, pos, 21, 5, 4, 1, 0);
+                    assertEquals(1, hostInc.submitFrame(Arrays.copyOf(frame, pos)));
+                    assertFalse(incCv.hasBacking());
+                    assertEquals(0, hostInc.getActiveCanvasBackingCount());
+
+                    hostInc.releaseLayout(mIncId);
+                    hostRef.releaseLayout(mRefId);
+                    hostInc.destroyAllViews();
+                    hostRef.destroyAllViews();
+                    assertTrue(hostInc.isPoolClean());
+                    assertTrue(hostRef.isPoolClean());
+                    assertEquals(hostInc.getStaticLayoutAllocCount(), hostInc.getStaticLayoutReleaseCount());
+                    assertEquals(hostRef.getStaticLayoutAllocCount(), hostRef.getStaticLayoutReleaseCount());
+                    assertEquals(hostInc.getCanvasBackingAllocCount(), hostInc.getCanvasBackingReleaseCount());
+                    assertEquals(hostRef.getCanvasBackingAllocCount(), hostRef.getCanvasBackingReleaseCount());
+                    assertEquals(0, hostInc.getActiveCanvasBackingCount());
+                    assertEquals(0, hostRef.getActiveCanvasBackingCount());
+                } finally {
+                    assertEquals(0, hostInc.destroyHost());
+                    assertEquals(0, hostRef.destroyHost());
+                }
+            });
+        }
+    }
+
+    @Test
+    public void navCanvasRealStaticLayoutFontScaleHapticDedupAndMultiTouchMotionEvent() {
+        try (ActivityScenario<BasisUIActivity> scenario = ActivityScenario.launch(BasisUIActivity.class)) {
+            awaitMounted(scenario);
+            scenario.onActivity(activity -> {
+                BasisUIViews.RootContainerView stage = new BasisUIViews.RootContainerView(activity);
+                activity.screen.addView(stage);
+                BasisUIHost host = new BasisUIHost(31, 1, 2.0, stage);
+                host.deterministicMeasure = false; // Real Android StaticLayout metrics.
+
+                try {
+                    int inst = host.mountNavCanvasGolden(390.0, 600.0, false, 0.0, 0.0, 0.0, 0.0);
+                    assertTrue(inst > 0);
+                    host.setActiveInstance(inst);
+                    assertEquals(1, host.tickInstance(inst));
+
+                    BasisUIViews.TextNodeView envBar =
+                            (BasisUIViews.TextNodeView) host.viewWithAccessibilityLabel("Env Status Bar");
+                    assertNotNull(envBar);
+                    int baseEnvHeightPx = envBar.getHeight();
+                    assertTrue(baseEnvHeightPx > 0);
+
+                    // Dynamic font_scale 1.0 -> 1.5 triggers real StaticLayout re-measurement & taller row.
+                    int measuresBefore = host.getStaticLayoutMeasureCount();
+                    assertEquals(
+                            1,
+                            host.enqueueEnvironment(
+                                    false, 390.0, 600.0, 2.0, 0.0, 0.0, 0.0, 0.0, 80.0, 1.5, inst));
+                    assertEquals(1, host.tickInstance(inst));
+                    assertTrue(host.getStaticLayoutMeasureCount() > measuresBefore);
+                    assertTrue(envBar.getHeight() > baseEnvHeightPx);
+
+                    // Push detail page & verify TriggerHaptic reject + duplicate haptic_seq dedup.
+                    BasisUIViews.ButtonNodeView open1 =
+                            (BasisUIViews.ButtonNodeView) host.viewWithAccessibilityLabel("Open Item 1");
+                    assertNotNull(open1);
+                    assertTrue(open1.triggerPress());
+                    host.setRejectNextFrame(true);
+                    assertEquals(0, host.tickInstance(inst));
+                    assertEquals(0, host.getHapticCount());
+                    assertEquals(1, host.tickInstance(inst));
+                    assertEquals(1, host.getHapticCount());
+                    int seqAfterFirst = host.getLastHapticSeq();
+
+                    byte[] dupFrame = new byte[64];
+                    int pos = BasisUIGeometry.HEADER_BYTES;
+                    pos += appendTriggerHaptic(dupFrame, pos, 0, BasisUIGeometry.HAPTIC_LIGHT, seqAfterFirst);
+                    initDownlinkHeader(dupFrame, pos, 31, host.getLastSeq() + 1, host.getLastSeq(), 1, 0);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(dupFrame, pos)));
+                    assertEquals(1, host.getHapticCount());
+
+                    // Real multi-touch MotionEvent on CanvasNodeView inside ScrollNodeView.
+                    BasisUIViews.ScrollNodeView detailScroll =
+                            (BasisUIViews.ScrollNodeView)
+                                    host.viewWithAccessibilityLabel("Detail Scroll View");
+                    BasisUIViews.CanvasNodeView chart =
+                            (BasisUIViews.CanvasNodeView) host.viewWithAccessibilityLabel("Chart Canvas");
+                    assertNotNull(detailScroll);
+                    assertNotNull(chart);
+                    assertFalse(detailScroll.isScrollPreemptedByCanvas());
+
+                    long t0 = SystemClock.uptimeMillis();
+                    // Blank area ACTION_DOWN -> onTouchEvent returns false, parent ScrollView not preempted.
+                    MotionEvent blankDown =
+                            makeMultiTouchEvent(t0, t0, MotionEvent.ACTION_DOWN, new int[] { 0 }, new float[] { 560f }, new float[] { 220f });
+                    assertFalse(chart.onTouchEvent(blankDown));
+                    blankDown.recycle();
+                    assertFalse(detailScroll.isScrollPreemptedByCanvas());
+
+                    // Bar1 hit ACTION_DOWN (logical 40, 70 -> px 80, 140) -> returns true & preempts ScrollView!
+                    MotionEvent barDown =
+                            makeMultiTouchEvent(t0, t0 + 10, MotionEvent.ACTION_DOWN, new int[] { 0 }, new float[] { 80f }, new float[] { 140f });
+                    assertTrue(chart.onTouchEvent(barDown));
+                    barDown.recycle();
+                    assertTrue(detailScroll.isScrollPreemptedByCanvas());
+
+                    // Secondary finger ACTION_POINTER_DOWN + primary ACTION_POINTER_UP -> still preempted!
+                    int ptrDown = MotionEvent.ACTION_POINTER_DOWN | (1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT);
+                    MotionEvent secondDown =
+                            makeMultiTouchEvent(
+                                    t0, t0 + 20, ptrDown, new int[] { 0, 1 }, new float[] { 80f, 240f }, new float[] { 140f, 140f });
+                    assertTrue(chart.onTouchEvent(secondDown));
+                    secondDown.recycle();
+                    assertTrue(detailScroll.isScrollPreemptedByCanvas());
+
+                    int ptrUp0 = MotionEvent.ACTION_POINTER_UP | (0 << MotionEvent.ACTION_POINTER_INDEX_SHIFT);
+                    MotionEvent firstUp =
+                            makeMultiTouchEvent(
+                                    t0, t0 + 30, ptrUp0, new int[] { 0, 1 }, new float[] { 80f, 240f }, new float[] { 140f, 140f });
+                    assertTrue(chart.onTouchEvent(firstUp));
+                    firstUp.recycle();
+                    assertTrue(detailScroll.isScrollPreemptedByCanvas());
+
+                    // Mid-drag OP_DESTROY_VIEW on canvas must release ScrollView preemption & recycle Bitmap!
+                    byte[] destroyFrame = new byte[64];
+                    int dpos = BasisUIGeometry.HEADER_BYTES;
+                    dpos += appendDestroyView(destroyFrame, dpos, chart.viewId);
+                    initDownlinkHeader(destroyFrame, dpos, 31, host.getLastSeq() + 1, host.getLastSeq(), 1, 0);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(destroyFrame, dpos)));
+                    assertFalse(detailScroll.isScrollPreemptedByCanvas());
+                    assertFalse(chart.hasBacking());
+
+                    Bitmap bmp = host.renderTreeForStaticLayoutVerification();
+                    bmp.recycle();
+                    assertEquals(0, host.getReShapeDuringDrawCount());
+
+                    assertEquals(1, host.disposeInstance(inst));
+                    assertTrue(host.isPoolClean());
+                    assertEquals(0, host.getActiveViewCount());
+                    assertEquals(host.getStaticLayoutAllocCount(), host.getStaticLayoutReleaseCount());
+                    assertEquals(host.getCanvasBackingAllocCount(), host.getCanvasBackingReleaseCount());
+                    assertEquals(0, host.getActiveCanvasBackingCount());
+                } finally {
+                    assertEquals(0, host.destroyHost());
+                    activity.screen.removeView(stage);
+                    assertEquals(1, activity.uiHost.selectRoot(BasisUIGeometry.ROOT_SHOWCASE));
+                }
+            });
+        }
+    }
+
+    @Test
+    public void def07NavAndSheetMonotonicTxIdSurvivesSameHostGenFullSync() {
+        try (ActivityScenario<BasisUIActivity> scenario = ActivityScenario.launch(BasisUIActivity.class)) {
+            awaitMounted(scenario);
+            scenario.onActivity(activity -> {
+                BasisUIViews.RootContainerView stage = new BasisUIViews.RootContainerView(activity);
+                activity.screen.addView(stage);
+                BasisUIHost host1 = new BasisUIHost(1, 1, 2.0, stage);
+                host1.deterministicMeasure = true;
+                BasisUIViews.RootContainerView stage2 = null;
+                BasisUIHost host2 = null;
+
+                try {
+                    int inst = host1.mountNavCanvasGolden(390.0, 600.0, false, 0.0, 0.0, 0.0, 0.0);
+                    assertTrue(inst > 0);
+                    host1.setActiveInstance(inst);
+                    assertEquals(1, host1.tickInstance(inst));
+
+                    BasisUIViews.ButtonNodeView open1 =
+                            (BasisUIViews.ButtonNodeView) host1.viewWithAccessibilityLabel("Open Item 1");
+                    assertTrue(open1.triggerPress());
+                    assertEquals(1, host1.tickInstance(inst));
+
+                    BasisUIViews.ButtonNodeView openSheet =
+                            (BasisUIViews.ButtonNodeView) host1.viewWithAccessibilityLabel("Open Sheet");
+                    BasisUIViews.BottomSheetNodeView sheet =
+                            (BasisUIViews.BottomSheetNodeView)
+                                    host1.viewWithAccessibilityLabel("Detail Action Sheet");
+                    assertTrue(openSheet.triggerPress());
+                    assertEquals(1, host1.tickInstance(inst));
+
+                    assertEquals(1, sheet.beginInteractiveTransaction());
+                    assertTrue(sheet.updateInteractiveTransactionProgress(0.40));
+                    assertEquals(1, host1.tickInstance(inst));
+                    assertTrue(sheet.cancelInteractiveTransaction());
+                    assertEquals(1, host1.tickInstance(inst));
+
+                    assertEquals(2, sheet.beginInteractiveTransaction());
+                    assertTrue(sheet.updateInteractiveTransactionProgress(0.60));
+                    assertEquals(1, host1.tickInstance(inst));
+                    assertTrue(sheet.cancelInteractiveTransaction());
+                    assertEquals(1, host1.tickInstance(inst));
+
+                    // Trigger rejectNextFrame + FLAG_FULL_SYNC on SAME host_gen=1.
+                    BasisUIViews.ButtonNodeView bumpBtn =
+                            (BasisUIViews.ButtonNodeView) host1.viewWithAccessibilityLabel("Sheet Bump");
+                    assertTrue(bumpBtn.triggerPress());
+                    host1.setRejectNextFrame(true);
+                    assertEquals(0, host1.tickInstance(inst));
+                    assertEquals(1, host1.tickInstance(inst));
+
+                    // Recreated BottomSheet on SAME host_gen=1 MUST emit tx > 2 and succeed!
+                    BasisUIViews.BottomSheetNodeView sheetAfterSync =
+                            (BasisUIViews.BottomSheetNodeView)
+                                    host1.viewWithAccessibilityLabel("Detail Action Sheet");
+                    assertNotNull(sheetAfterSync);
+                    assertNotSame(sheet, sheetAfterSync);
+                    int nextSheetTx = sheetAfterSync.beginInteractiveTransaction();
+                    assertTrue(nextSheetTx > 2);
+                    assertTrue(sheetAfterSync.updateInteractiveTransactionProgress(0.50));
+                    assertEquals(1, host1.tickInstance(inst));
+                    assertEquals(0.50, sheetAfterSync.navProgress, 0.001);
+                    assertTrue(sheetAfterSync.commitInteractiveTransaction());
+                    assertEquals(1, host1.tickInstance(inst));
+                    assertFalse(sheetAfterSync.isSheetOpen());
+
+                    // Same test for NavStackNodeView across FLAG_FULL_SYNC on SAME host_gen=1.
+                    BasisUIViews.NavStackNodeView nav =
+                            (BasisUIViews.NavStackNodeView) host1.viewWithAccessibilityLabel("Main NavStack");
+                    assertEquals(1, nav.beginInteractiveTransaction());
+                    assertTrue(nav.cancelInteractiveTransaction());
+                    assertEquals(1, host1.tickInstance(inst));
+                    assertEquals(2, nav.beginInteractiveTransaction());
+                    assertTrue(nav.commitInteractiveTransaction());
+                    host1.setRejectNextFrame(true);
+                    assertEquals(0, host1.tickInstance(inst));
+                    assertEquals(1, host1.tickInstance(inst));
+                    assertEquals(0, host1.stat(inst, BasisUIGeometry.STAT_ACTIVE_CANVASES));
+
+                    BasisUIViews.ButtonNodeView open1Again =
+                            (BasisUIViews.ButtonNodeView) host1.viewWithAccessibilityLabel("Open Item 1");
+                    assertTrue(open1Again.triggerPress());
+                    assertEquals(1, host1.tickInstance(inst));
+                    assertEquals(2, host1.stat(inst, BasisUIGeometry.STAT_ACTIVE_CANVASES));
+
+                    BasisUIViews.NavStackNodeView navAfterSync =
+                            (BasisUIViews.NavStackNodeView) host1.viewWithAccessibilityLabel("Main NavStack");
+                    int nextNavTx = navAfterSync.beginInteractiveTransaction();
+                    assertTrue(nextNavTx > 2);
+                    assertTrue(navAfterSync.updateInteractiveTransactionProgress(0.50));
+                    assertEquals(1, host1.tickInstance(inst));
+                    assertEquals(0.50, navAfterSync.navProgress, 0.001);
+                    assertTrue(navAfterSync.commitInteractiveTransaction());
+                    assertEquals(1, host1.tickInstance(inst));
+                    assertEquals(0, host1.stat(inst, BasisUIGeometry.STAT_ACTIVE_CANVASES));
+
+                    // Reconnect to new host_gen=2 -> new host_gen starts independently at tx=1!
+                    BasisUIViews.ButtonNodeView open1Host2 =
+                            (BasisUIViews.ButtonNodeView) host1.viewWithAccessibilityLabel("Open Item 1");
+                    assertTrue(open1Host2.triggerPress());
+                    assertEquals(1, host1.tickInstance(inst));
+                    assertEquals(
+                            1,
+                            host1.reconnectInstance(
+                                    inst, 2, 390.0, 600.0, 2.0, false, 0.0, 0.0, 0.0, 0.0));
+                    assertTrue(host1.isPoolClean());
+
+                    stage2 = new BasisUIViews.RootContainerView(activity);
+                    activity.screen.addView(stage2);
+                    host2 = new BasisUIHost(2, 5000, 2.0, stage2);
+                    host2.deterministicMeasure = true;
+                    host2.setActiveInstance(inst);
+                    assertEquals(1, host2.tickInstance(inst));
+
+                    BasisUIViews.NavStackNodeView navHost2 =
+                            (BasisUIViews.NavStackNodeView) host2.viewWithAccessibilityLabel("Main NavStack");
+                    assertEquals(1, navHost2.beginInteractiveTransaction());
+                    assertTrue(navHost2.commitInteractiveTransaction());
+                    assertEquals(1, host2.tickInstance(inst));
+                    assertEquals(0, host2.stat(inst, BasisUIGeometry.STAT_ACTIVE_CANVASES));
+
+                    assertEquals(1, host2.disposeInstance(inst));
+                    assertTrue(host2.isPoolClean());
+                } finally {
+                    assertEquals(0, host1.destroyHost());
+                    if (host2 != null) {
+                        assertEquals(0, host2.destroyHost());
+                    }
+                    activity.screen.removeView(stage);
+                    if (stage2 != null) {
+                        activity.screen.removeView(stage2);
+                    }
+                    assertEquals(1, activity.uiHost.selectRoot(BasisUIGeometry.ROOT_SHOWCASE));
+                }
+            });
+        }
+    }
+
+    @Test
+    public void def08OpenBottomSheetRemoveAndDestroyRestoresSiblingA11yAndInputAndHandlesDualSheets() {
+        try (ActivityScenario<BasisUIActivity> scenario = ActivityScenario.launch(BasisUIActivity.class)) {
+            awaitMounted(scenario);
+            scenario.onActivity(activity -> {
+                BasisUIViews.RootContainerView stage = new BasisUIViews.RootContainerView(activity);
+                activity.screen.addView(stage);
+                BasisUIHost host = new BasisUIHost(41, 1, 2.0, stage);
+
+                try {
+                    byte[] frame = new byte[2048];
+                    // Part A: Stack(1) -> [ContentBox(2) -> TextField(3), BottomSheet(4)]
+                    int off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendCreateView(frame, off, 1, BasisUIGeometry.VIEW_STACK);
+                    off += appendCreateView(frame, off, 2, BasisUIGeometry.VIEW_BOX);
+                    off += appendCreateView(frame, off, 3, BasisUIGeometry.VIEW_TEXT_FIELD);
+                    off += appendCreateView(frame, off, 4, BasisUIGeometry.VIEW_BOTTOM_SHEET);
+                    off += appendInsertChild(frame, off, 0, 1, 0);
+                    off += appendInsertChild(frame, off, 1, 2, 0);
+                    off += appendInsertChild(frame, off, 2, 3, 0);
+                    off += appendInsertChild(frame, off, 1, 4, 1);
+                    off += appendSetLayoutFrame(frame, off, 1, 0.0, 0.0, 390.0, 600.0);
+                    off += appendSetLayoutFrame(frame, off, 2, 0.0, 0.0, 390.0, 600.0);
+                    off += appendSetLayoutFrame(frame, off, 3, 12.0, 20.0, 360.0, 36.0);
+                    off += appendSetLayoutFrame(frame, off, 4, 0.0, 300.0, 390.0, 300.0);
+                    off += appendSetTextInputProps(
+                            frame,
+                            off,
+                            3,
+                            0,
+                            0,
+                            0,
+                            -1,
+                            -1,
+                            BasisUIGeometry.TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION
+                                    | BasisUIGeometry.TEXT_INPUT_FLAG_EDITABLE,
+                            BasisUIGeometry.AUTOFILL_NONE,
+                            "",
+                            "Input");
+                    off += appendSetNavOverlayProps(
+                            frame,
+                            off,
+                            4,
+                            0,
+                            0,
+                            BasisUIGeometry.NAV_FLAG_MODAL_A11Y_ISOLATE
+                                    | BasisUIGeometry.NAV_FLAG_SHEET_OPEN,
+                            0.0);
+                    initDownlinkHeader(frame, off, 41, 1, 0, 14, BasisUIGeometry.FLAG_FULL_SYNC);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+
+                    BasisUIViews.NodeView contentBox = host.viewForId(2);
+                    BasisUIViews.EditTextNodeView tf = (BasisUIViews.EditTextNodeView) host.viewForId(3);
+                    assertTrue(contentBox.isA11yIsolated());
+                    assertEquals(
+                            View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS,
+                            contentBox.getImportantForAccessibility());
+
+                    // Frame 2: Standard RemoveChild(1, 4) + DestroyView(4) while sheet is still open!
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendRemoveChild(frame, off, 1, 4);
+                    off += appendDestroyView(frame, off, 4);
+                    initDownlinkHeader(frame, off, 41, 2, 1, 2, 0);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+
+                    // Surviving sibling MUST immediately restore accessibility & EditText editability!
+                    assertFalse(contentBox.isA11yIsolated());
+                    assertEquals(
+                            View.IMPORTANT_FOR_ACCESSIBILITY_YES,
+                            contentBox.getImportantForAccessibility());
+                    assertTrue(tf.getEditText().requestFocus());
+                    InputConnection ic = tf.getEditText().onCreateInputConnection(new EditorInfo());
+                    assertNotNull(ic);
+                    assertTrue(ic.commitText("restored", 1));
+                    BasisUIViews.TextInputSnapshot restoredSnap = tf.captureLiveSnapshot();
+                    assertTrue(restoredSnap.focused);
+                    assertEquals("restored", restoredSnap.text);
+                    assertTrue(tf.synchronizeDirtyState());
+                    assertEquals(1, tf.getLocalVersion());
+
+                    // Part B: Dual BottomSheets (10 & 11) under same parent Stack(1).
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendCreateView(frame, off, 10, BasisUIGeometry.VIEW_BOTTOM_SHEET);
+                    off += appendCreateView(frame, off, 11, BasisUIGeometry.VIEW_BOTTOM_SHEET);
+                    off += appendInsertChild(frame, off, 1, 10, 1);
+                    off += appendInsertChild(frame, off, 1, 11, 2);
+                    off += appendSetNavOverlayProps(
+                            frame,
+                            off,
+                            10,
+                            0,
+                            0,
+                            BasisUIGeometry.NAV_FLAG_MODAL_A11Y_ISOLATE
+                                    | BasisUIGeometry.NAV_FLAG_SHEET_OPEN,
+                            0.0);
+                    off += appendSetNavOverlayProps(
+                            frame,
+                            off,
+                            11,
+                            0,
+                            0,
+                            BasisUIGeometry.NAV_FLAG_MODAL_A11Y_ISOLATE
+                                    | BasisUIGeometry.NAV_FLAG_SHEET_OPEN,
+                            0.0);
+                    initDownlinkHeader(frame, off, 41, 3, 2, 6, 0);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+                    assertTrue(contentBox.isA11yIsolated());
+
+                    // Unload Sheet 10 while Sheet 11 stays open -> sibling MUST stay isolated!
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendRemoveChild(frame, off, 1, 10);
+                    off += appendDestroyView(frame, off, 10);
+                    initDownlinkHeader(frame, off, 41, 4, 3, 2, 0);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+                    assertTrue(contentBox.isA11yIsolated());
+                    assertEquals(
+                            View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS,
+                            contentBox.getImportantForAccessibility());
+
+                    // Unload last open Sheet 11 (direct DestroyView) -> sibling MUST immediately restore!
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendDestroyView(frame, off, 11);
+                    initDownlinkHeader(frame, off, 41, 5, 4, 1, 0);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+                    assertFalse(contentBox.isA11yIsolated());
+                    assertEquals(
+                            View.IMPORTANT_FOR_ACCESSIBILITY_YES,
+                            contentBox.getImportantForAccessibility());
+
+                    host.destroyAllViews();
+                    assertEquals(0, host.getActiveViewCount());
+                } finally {
+                    assertEquals(0, host.destroyHost());
+                    activity.screen.removeView(stage);
+                }
+            });
+        }
+    }
+
+    @Test
+    public void def09NavOverlayTransitionTransformSyncsAcrossPhase2OrderAndResizeWithoutExtraFocusRestore() {
+        try (ActivityScenario<BasisUIActivity> scenario = ActivityScenario.launch(BasisUIActivity.class)) {
+            awaitMounted(scenario);
+            scenario.onActivity(activity -> {
+                BasisUIViews.RootContainerView stage = new BasisUIViews.RootContainerView(activity);
+                BasisUIHost host = new BasisUIHost(42, 1, 2.0, stage);
+
+                try {
+                    byte[] frame = new byte[2048];
+                    // Frame 1 (FULL_SYNC): SetNavOverlayProps BEFORE SetLayoutFrame (exact Phase 2 order!).
+                    int off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendCreateView(frame, off, 1, BasisUIGeometry.VIEW_NAVIGATION_STACK);
+                    off += appendCreateView(frame, off, 2, BasisUIGeometry.VIEW_STACK);
+                    off += appendCreateView(frame, off, 3, BasisUIGeometry.VIEW_BOTTOM_SHEET);
+                    off += appendInsertChild(frame, off, 0, 1, 0);
+                    off += appendInsertChild(frame, off, 1, 2, 0);
+                    off += appendInsertChild(frame, off, 2, 3, 0);
+                    off += appendSetNavOverlayProps(
+                            frame, off, 1, 2, 1, BasisUIGeometry.NAV_FLAG_RESTORE_FOCUS, 0.50);
+                    off += appendSetNavOverlayProps(
+                            frame,
+                            off,
+                            3,
+                            0,
+                            1,
+                            BasisUIGeometry.NAV_FLAG_MODAL_A11Y_ISOLATE
+                                    | BasisUIGeometry.NAV_FLAG_SHEET_OPEN
+                                    | BasisUIGeometry.NAV_FLAG_RESTORE_FOCUS,
+                            0.50);
+                    off += appendSetLayoutFrame(frame, off, 1, 0.0, 0.0, 390.0, 600.0);
+                    off += appendSetLayoutFrame(frame, off, 2, 0.0, 0.0, 390.0, 600.0);
+                    off += appendSetLayoutFrame(frame, off, 3, 0.0, 200.0, 390.0, 400.0);
+                    initDownlinkHeader(frame, off, 42, 1, 0, 11, BasisUIGeometry.FLAG_FULL_SYNC);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+
+                    BasisUIViews.NavStackNodeView nav =
+                            (BasisUIViews.NavStackNodeView) host.viewForId(1);
+                    BasisUIViews.NodeView page2 = host.viewForId(2);
+                    BasisUIViews.BottomSheetNodeView sheet =
+                            (BasisUIViews.BottomSheetNodeView) host.viewForId(3);
+                    // At scale=2.0: 390 * 2 * 0.5 = 390 px (195 logical), 400 * 2 * 0.5 = 400 px (200 logical).
+                    assertEquals(390.0f, page2.getTranslationX(), 0.01f);
+                    assertEquals(400.0f, sheet.getTranslationY(), 0.01f);
+                    assertEquals(1, nav.focusRestoreCount);
+                    assertEquals(1, sheet.focusRestoreCount);
+
+                    // Frame 2 (rotation during active transition): ONLY SetLayoutFrame changes dimensions!
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendSetLayoutFrame(frame, off, 1, 0.0, 0.0, 600.0, 390.0);
+                    off += appendSetLayoutFrame(frame, off, 2, 0.0, 0.0, 600.0, 390.0);
+                    off += appendSetLayoutFrame(frame, off, 3, 0.0, 130.0, 600.0, 260.0);
+                    initDownlinkHeader(frame, off, 42, 2, 1, 3, 0);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+
+                    // At scale=2.0: 600 * 2 * 0.5 = 600 px (300 logical), 260 * 2 * 0.5 = 260 px (130 logical).
+                    assertEquals(600.0f, page2.getTranslationX(), 0.01f);
+                    assertEquals(260.0f, sheet.getTranslationY(), 0.01f);
+                    assertEquals(1, nav.focusRestoreCount);
+                    assertEquals(1, sheet.focusRestoreCount);
+
+                    host.destroyAllViews();
+                    assertEquals(0, host.getActiveViewCount());
+                } finally {
+                    assertEquals(0, host.destroyHost());
                 }
             });
         }

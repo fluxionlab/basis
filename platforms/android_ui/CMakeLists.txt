@@ -14,6 +14,7 @@ add_library(basis_ui SHARED
     "${entry}/stub.c"
     ../shared/basis_text_pool.c
     ../shared/basis_ui_wire.c
+    ../shared/basis_ui_canvas.c
     bridge_ui.c)
 target_include_directories(basis_ui PRIVATE
     "${MOON_HOME}/include"
@@ -26,6 +27,7 @@ set_source_files_properties(
     "${entry}/stub.c"
     ../shared/basis_text_pool.c
     ../shared/basis_ui_wire.c
+    ../shared/basis_ui_canvas.c
     bridge_ui.c
     PROPERTIES COMPILE_OPTIONS "-std=c11;-Wall;-Wextra;-Werror;-Wswitch-enum")
 target_link_options(basis_ui PRIVATE -Wl,--no-undefined -Wl,-z,max-page-size=16384)

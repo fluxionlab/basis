@@ -3,13 +3,19 @@ package lab.fluxion.basis.ui;
 import android.app.Activity;
 import android.content.res.Configuration;
 import android.graphics.Insets;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.widget.FrameLayout;
+import android.window.BackEvent;
+import android.window.OnBackAnimationCallback;
+import android.window.OnBackInvokedDispatcher;
 
 /**
  * Standalone Activity hosting the Phase 2 composable ViewCtx showcase root on Android Views.
+ * Syncs safe area, IME keyboard inset, dynamic fontScale, dark mode, and Predictive Back.
  */
 public final class BasisUIActivity extends Activity {
     public FrameLayout screen;
@@ -24,11 +30,15 @@ public final class BasisUIActivity extends Activity {
     private double lastSafeLeft;
     private double lastSafeBottom;
     private double lastSafeRight;
+    private double lastKeyboardInset;
+    private double lastFontScale = 1.0;
     private boolean lastDarkMode;
     private double pendingSafeTop;
     private double pendingSafeLeft;
     private double pendingSafeBottom;
     private double pendingSafeRight;
+    private double pendingKeyboardInset;
+    private Object predictiveBackCallback;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -47,10 +57,12 @@ public final class BasisUIActivity extends Activity {
             double density = Math.max(1.0, getResources().getDisplayMetrics().density);
             Insets sys = insets.getInsets(
                     WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            Insets ime = insets.getInsets(WindowInsets.Type.ime());
             pendingSafeTop = sys.top / density;
             pendingSafeLeft = sys.left / density;
             pendingSafeBottom = sys.bottom / density;
             pendingSafeRight = sys.right / density;
+            pendingKeyboardInset = Math.max(0.0, ime.bottom / density);
             if (mounted) {
                 syncEnvironmentNow();
             }
@@ -64,11 +76,98 @@ public final class BasisUIActivity extends Activity {
                 syncEnvironmentNow();
             }
         });
+
+        if (Build.VERSION.SDK_INT >= 34) {
+            OnBackAnimationCallback cb = new OnBackAnimationCallback() {
+                private BasisUIViews.NavOverlayNodeView activeTarget;
+
+                @Override
+                public void onBackStarted(BackEvent backEvent) {
+                    activeTarget = findInteractiveBackTarget(rootContainer);
+                    if (activeTarget != null) {
+                        activeTarget.beginInteractiveTransaction();
+                        if (backEvent != null) {
+                            activeTarget.updateInteractiveTransactionProgress(
+                                    backEvent.getProgress());
+                        }
+                    }
+                }
+
+                @Override
+                public void onBackProgressed(BackEvent backEvent) {
+                    if (activeTarget != null && backEvent != null) {
+                        activeTarget.updateInteractiveTransactionProgress(backEvent.getProgress());
+                    }
+                }
+
+                @Override
+                public void onBackCancelled() {
+                    if (activeTarget != null) {
+                        activeTarget.cancelInteractiveTransaction();
+                        activeTarget = null;
+                    }
+                }
+
+                @Override
+                public void onBackInvoked() {
+                    BasisUIViews.NavOverlayNodeView target =
+                            (activeTarget != null)
+                                    ? activeTarget
+                                    : findInteractiveBackTarget(rootContainer);
+                    activeTarget = null;
+                    if (target instanceof BasisUIViews.NavStackNodeView) {
+                        ((BasisUIViews.NavStackNodeView) target).onPredictiveBackInvoked();
+                    } else if (target != null) {
+                        if (target.getActiveGestureTransactionId() <= 0) {
+                            target.beginInteractiveTransaction();
+                        }
+                        target.commitInteractiveTransaction();
+                    }
+                }
+            };
+            predictiveBackCallback = cb;
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb);
+        }
+    }
+
+    private static BasisUIViews.NavOverlayNodeView findInteractiveBackTarget(ViewGroup root) {
+        if (root == null) {
+            return null;
+        }
+        BasisUIViews.NavStackNodeView foundNav = null;
+        for (int i = root.getChildCount() - 1; i >= 0; i--) {
+            View child = root.getChildAt(i);
+            if (child instanceof BasisUIViews.BottomSheetNodeView) {
+                BasisUIViews.BottomSheetNodeView sheet = (BasisUIViews.BottomSheetNodeView) child;
+                if (sheet.isSheetOpen()) {
+                    return sheet;
+                }
+            }
+            if (child instanceof ViewGroup) {
+                BasisUIViews.NavOverlayNodeView nested =
+                        findInteractiveBackTarget((ViewGroup) child);
+                if (nested instanceof BasisUIViews.BottomSheetNodeView) {
+                    return nested;
+                }
+                if (nested instanceof BasisUIViews.NavStackNodeView && foundNav == null) {
+                    foundNav = (BasisUIViews.NavStackNodeView) nested;
+                }
+            }
+            if (child instanceof BasisUIViews.NavStackNodeView && foundNav == null) {
+                foundNav = (BasisUIViews.NavStackNodeView) child;
+            }
+        }
+        return foundNav;
     }
 
     private boolean isDarkMode() {
         int night = getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
         return night == Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    private double currentFontScale() {
+        return BasisUIGeometry.clampFontScale(getResources().getConfiguration().fontScale);
     }
 
     public void mountIfNeeded() {
@@ -84,6 +183,7 @@ public final class BasisUIActivity extends Activity {
         double w = wPx / density;
         double h = hPx / density;
         boolean dark = isDarkMode();
+        double fs = currentFontScale();
 
         BasisUIHost host = new BasisUIHost(1, 1, density, rootContainer);
         host.autoFlushInteractiveEvents = true;
@@ -103,7 +203,25 @@ public final class BasisUIActivity extends Activity {
         lastSafeLeft = pendingSafeLeft;
         lastSafeBottom = pendingSafeBottom;
         lastSafeRight = pendingSafeRight;
+        lastKeyboardInset = 0.0;
+        lastFontScale = 1.0;
         lastDarkMode = dark;
+        if (pendingKeyboardInset > 0.0 || Math.abs(fs - 1.0) > 0.001) {
+            lastKeyboardInset = pendingKeyboardInset;
+            lastFontScale = fs;
+            host.enqueueEnvironment(
+                    dark,
+                    w,
+                    h,
+                    density,
+                    pendingSafeTop,
+                    pendingSafeLeft,
+                    pendingSafeBottom,
+                    pendingSafeRight,
+                    pendingKeyboardInset,
+                    fs,
+                    inst);
+        }
         host.tickInstance(inst);
     }
 
@@ -120,12 +238,16 @@ public final class BasisUIActivity extends Activity {
         double w = wPx / density;
         double h = hPx / density;
         boolean dark = isDarkMode();
+        double kb = BasisUIGeometry.sanitizeNonNegDouble(pendingKeyboardInset);
+        double fs = currentFontScale();
         if (Math.abs(w - lastWidth) < 0.01
                 && Math.abs(h - lastHeight) < 0.01
                 && Math.abs(pendingSafeTop - lastSafeTop) < 0.01
                 && Math.abs(pendingSafeLeft - lastSafeLeft) < 0.01
                 && Math.abs(pendingSafeBottom - lastSafeBottom) < 0.01
                 && Math.abs(pendingSafeRight - lastSafeRight) < 0.01
+                && Math.abs(kb - lastKeyboardInset) < 0.01
+                && Math.abs(fs - lastFontScale) < 0.001
                 && dark == lastDarkMode) {
             return;
         }
@@ -135,6 +257,8 @@ public final class BasisUIActivity extends Activity {
         lastSafeLeft = pendingSafeLeft;
         lastSafeBottom = pendingSafeBottom;
         lastSafeRight = pendingSafeRight;
+        lastKeyboardInset = kb;
+        lastFontScale = fs;
         lastDarkMode = dark;
         uiHost.enqueueEnvironment(
                 dark,
@@ -145,6 +269,8 @@ public final class BasisUIActivity extends Activity {
                 pendingSafeLeft,
                 pendingSafeBottom,
                 pendingSafeRight,
+                kb,
+                fs,
                 instanceId);
         uiHost.tickInstance(instanceId);
     }
@@ -171,6 +297,11 @@ public final class BasisUIActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (Build.VERSION.SDK_INT >= 34 && predictiveBackCallback instanceof OnBackAnimationCallback) {
+            getOnBackInvokedDispatcher()
+                    .unregisterOnBackInvokedCallback((OnBackAnimationCallback) predictiveBackCallback);
+            predictiveBackCallback = null;
+        }
         closeHost();
         super.onDestroy();
     }

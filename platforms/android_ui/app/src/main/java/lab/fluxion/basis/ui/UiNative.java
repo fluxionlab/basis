@@ -21,10 +21,16 @@ abstract class UiNative {
     final native int nativeEnqueuePointer(int hostHandle, int instance, int viewId, int kind, double x, double y);
     final native int nativeEnqueueImageLoaded(int hostHandle, int instance, int viewId, int requestId, double width, double height);
     final native int nativeEnqueueImageFailed(int hostHandle, int instance, int viewId, int requestId);
-    final native int nativeEnqueueEnvironment(int hostHandle, int instance, int darkMode, double width, double height, double scale, double safeTop, double safeLeft, double safeBottom, double safeRight);
+    final native int nativeEnqueueEnvironment(int hostHandle, int instance, int darkMode, double width, double height, double scale, double safeTop, double safeLeft, double safeBottom, double safeRight, double keyboardInset, double fontScale);
     final native int nativeEnqueueScroll(int hostHandle, int instance, int viewId, double offsetX, double offsetY, double viewportW, double viewportH, int scrollFlags);
     final native int nativeEnqueueTextInputSnapshot(int hostHandle, int instance, int viewId, int version, String text, int selStart, int selEnd, int markedStart, int markedEnd, boolean focused);
     final native int nativeEnqueueTextInputFocus(int hostHandle, int instance, int viewId, boolean focused);
+    final native int nativeEnqueueNavTransaction(int hostHandle, int instance, int viewId, int phase, int transactionId, double progress);
+    final native int nativeEnqueueCanvasA11yAction(int hostHandle, int instance, int viewId, int action, int itemId);
+    final native int nativeEnqueueCanvasBackingLost(int hostHandle, int instance, int viewId);
+    final native int nativeCanvasPointer(int hostHandle, int instance, int viewId, int pointerId, int kind, double x, double y);
+    final native int[] nativeComputeCanvasBackingSize(double logicalWidth, double logicalHeight, double scale);
+    final native boolean nativeDecodeLocusWire(int hostHandle, int viewId, byte[] wire, int offset, int length, double scale, int backingW, int backingH);
     final native int nativeSubmitFrame(int hostHandle, byte[] frame);
     final native void nativeSetRejectNext(int hostHandle, boolean reject);
     final native int nativeMeasureDirect(int hostHandle, String text, double fontSize, boolean hasMaxWidth, double maxWidth);
@@ -42,4 +48,5 @@ abstract class UiNative {
     abstract double[] onMeasure(int shapedTextId, String text, double fontSize, boolean hasMaxWidth, double maxWidth);
     abstract void onPhysicalDestroy(int shapedTextId);
     abstract boolean onApplyFrame(byte[] frame);
+    abstract void onDecodedLocusFrame(int viewId, int[] damagePx, int[] cmdInts, double[] cmdDoubles);
 }
