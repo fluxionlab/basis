@@ -3283,10 +3283,286 @@ static void test_endurance_200_rounds_and_rss(void) {
   assert(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE) == 1);
 }
 
+static int decode_next_utf8_cp(const char **p, uint32_t *out_cp) {
+  const unsigned char *s = (const unsigned char *)(*p);
+  if (s[0] == 0U) {
+    return 0;
+  }
+  if (s[0] < 0x80U) {
+    *out_cp = (uint32_t)s[0];
+    *p += 1;
+    return 1;
+  }
+  if ((s[0] & 0xE0U) == 0xC0U && (s[1] & 0xC0U) == 0x80U) {
+    *out_cp = ((uint32_t)(s[0] & 0x1FU) << 6) | (uint32_t)(s[1] & 0x3FU);
+    *p += 2;
+    return 1;
+  }
+  if ((s[0] & 0xF0U) == 0xE0U && (s[1] & 0xC0U) == 0x80U && (s[2] & 0xC0U) == 0x80U) {
+    *out_cp = ((uint32_t)(s[0] & 0x0FU) << 12) |
+              ((uint32_t)(s[1] & 0x3FU) << 6) |
+              (uint32_t)(s[2] & 0x3FU);
+    *p += 3;
+    return 1;
+  }
+  if ((s[0] & 0xF8U) == 0xF0U && (s[1] & 0xC0U) == 0x80U &&
+      (s[2] & 0xC0U) == 0x80U && (s[3] & 0xC0U) == 0x80U) {
+    *out_cp = ((uint32_t)(s[0] & 0x07U) << 18) |
+              ((uint32_t)(s[1] & 0x3FU) << 12) |
+              ((uint32_t)(s[2] & 0x3FU) << 6) |
+              (uint32_t)(s[3] & 0x3FU);
+    *p += 4;
+    return 1;
+  }
+  return -1;
+}
+
+static int utf16_equals_utf8(const uint16_t *u16, int32_t u16_len, const char *utf8) {
+  if (utf8 == NULL || u16_len < 0) {
+    return 0;
+  }
+  int32_t idx = 0;
+  const char *p = utf8;
+  uint32_t cp = 0U;
+  int st = 0;
+  while ((st = decode_next_utf8_cp(&p, &cp)) == 1) {
+    if (cp <= 0xFFFFU) {
+      if (idx >= u16_len || u16[idx] != (uint16_t)cp) {
+        return 0;
+      }
+      idx += 1;
+    } else if (cp <= 0x10FFFFU) {
+      uint32_t v = cp - 0x10000U;
+      uint16_t hi = (uint16_t)(0xD800U + (v >> 10));
+      uint16_t lo = (uint16_t)(0xDC00U + (v & 0x3FFU));
+      if (idx + 1 >= u16_len || u16[idx] != hi || u16[idx + 1] != lo) {
+        return 0;
+      }
+      idx += 2;
+    } else {
+      return 0;
+    }
+  }
+  if (st < 0) {
+    return 0;
+  }
+  return idx == u16_len;
+}
+
+typedef struct default_root_scan {
+  int max_depth;
+  int text_count;
+  int button_count;
+  int32_t first_button_id;
+} default_root_scan_t;
+
+static void scan_default_root_subtree(
+    const basis_ui_host_t *host,
+    int32_t view_id,
+    int depth,
+    default_root_scan_t *out) {
+  if (depth > 64) {
+    return;
+  }
+  const basis_ui_view_t *v = basis_ui_host_find_view(host, view_id);
+  if (v == NULL) {
+    return;
+  }
+  if (depth > out->max_depth) {
+    out->max_depth = depth;
+  }
+  if (v->kind == BASIS_UI_VIEW_TEXT) {
+    out->text_count += 1;
+  } else if (v->kind == BASIS_UI_VIEW_BUTTON) {
+    out->button_count += 1;
+    if (out->first_button_id <= 0) {
+      out->first_button_id = v->view_id;
+    }
+  }
+  for (size_t i = 0; i < v->child_count; i++) {
+    scan_default_root_subtree(host, v->children[i], depth + 1, out);
+  }
+}
+
+static void run_verify_default_root(
+    const char *expect_button,
+    const char *expect_label,
+    const char *expect_before,
+    const char *expect_after) {
+  /* Do NOT call basis_ui_select_root: directly mount the active default root. */
+  int32_t inst = basis_ui_mount(1, 390.0, 844.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0);
+  if (inst <= 0) {
+    fprintf(stderr, "FAIL: default root basis_ui_mount returned %" PRId32 "\n", inst);
+    exit(1);
+  }
+  basis_ui_host_t host1;
+  assert(basis_ui_host_init(&host1, 1, 1) == BASIS_TEXT_POOL_OK);
+
+  if (basis_ui_host_tick(&host1, inst) != 1) {
+    fprintf(stderr, "FAIL: default root initial tick failed\n");
+    exit(1);
+  }
+
+  default_root_scan_t scan = {0, 0, 0, 0};
+  for (size_t i = 0; i < host1.root_child_count; i++) {
+    scan_default_root_subtree(&host1, host1.root_children[i], 1, &scan);
+  }
+  if (scan.max_depth < 2 || scan.text_count < 1 || scan.button_count < 1) {
+    fprintf(
+        stderr,
+        "FAIL: default root tree requirements not met (depth=%d texts=%d buttons=%d views=%zu)\n",
+        scan.max_depth,
+        scan.text_count,
+        scan.button_count,
+        host1.view_count);
+    exit(1);
+  }
+  for (size_t i = 0; i < host1.view_count; i++) {
+    const basis_ui_view_t *v = host1.views[i];
+    if (v->has_shaped_text) {
+      assert(basis_text_pool_is_live(&host1.pool, v->shaped_text_id));
+    }
+  }
+
+  /* Idle frame: 0 ops, 0 layout solves, 0 text measures. */
+  assert(basis_ui_host_tick(&host1, inst) == 1);
+  if (basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_OPS) != 0 ||
+      basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_LAYOUT_SOLVES) != 0 ||
+      basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_TEXT_MEASURES) != 0) {
+    fprintf(
+        stderr,
+        "FAIL: default root idle frame was not noop (ops=%" PRId32 " layout=%" PRId32
+        " measures=%" PRId32 ")\n",
+        basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_OPS),
+        basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_LAYOUT_SOLVES),
+        basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_TEXT_MEASURES));
+    exit(1);
+  }
+
+  int32_t target_btn_id = scan.first_button_id;
+  if (expect_button != NULL) {
+    const basis_ui_view_t *btn = basis_ui_host_find_by_a11y_label(&host1, expect_button);
+    if (btn == NULL || btn->kind != BASIS_UI_VIEW_BUTTON) {
+      fprintf(stderr, "FAIL: expected button '%s' not found in default root\n", expect_button);
+      exit(1);
+    }
+    target_btn_id = btn->view_id;
+  }
+
+  if (expect_label != NULL) {
+    const basis_ui_view_t *lbl = basis_ui_host_find_by_a11y_label(&host1, expect_label);
+    if (lbl == NULL) {
+      fprintf(stderr, "FAIL: expected label '%s' not found before press\n", expect_label);
+      exit(1);
+    }
+    if (expect_before != NULL && !utf16_equals_utf8(lbl->text, lbl->text_len, expect_before)) {
+      fprintf(
+          stderr,
+          "FAIL: label '%s' before press did not match expected '%s'\n",
+          expect_label,
+          expect_before);
+      exit(1);
+    }
+  }
+
+  /* Trigger real Press event on discovered button and verify committed mutation. */
+  assert(basis_ui_host_enqueue_press(&host1, inst, target_btn_id) == 1);
+  assert(basis_ui_host_tick(&host1, inst) == 1);
+  int32_t press_ops = basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_OPS);
+  if (press_ops <= 0) {
+    fprintf(stderr, "FAIL: default root button press emitted %" PRId32 " ops\n", press_ops);
+    exit(1);
+  }
+
+  int label_matched = 0;
+  if (expect_label != NULL && expect_after != NULL) {
+    const basis_ui_view_t *lbl_after = basis_ui_host_find_by_a11y_label(&host1, expect_label);
+    if (lbl_after == NULL || !utf16_equals_utf8(lbl_after->text, lbl_after->text_len, expect_after)) {
+      fprintf(
+          stderr,
+          "FAIL: label '%s' after press did not match expected '%s'\n",
+          expect_label,
+          expect_after);
+      exit(1);
+    }
+    label_matched = 1;
+  }
+
+  size_t initial_views = host1.view_count;
+
+  /* Reconnect to host_gen=2 with fresh text pool >= 5000 and verify state & pool drain. */
+  basis_ui_host_destroy_views(&host1);
+  basis_ui_install(basis_ui_host_callbacks(&host1));
+  int32_t reconnected =
+      basis_ui_reconnect(inst, 2, 430.0, 932.0, 3.0, 1, 47.0, 0.0, 34.0, 0.0);
+  basis_ui_install((BasisUiCallbacks){0});
+  assert(reconnected == 1);
+  assert(basis_text_pool_is_clean(&host1.pool) && host1.view_count == 0U);
+  assert(host1.destroyed_text_objs == host1.pool.alloc_count);
+  assert(basis_ui_host_deinit(&host1) == 0);
+
+  basis_ui_host_t host2;
+  assert(basis_ui_host_init(&host2, 2, 5000) == BASIS_TEXT_POOL_OK);
+  assert(basis_ui_host_tick(&host2, inst) == 1);
+  assert(host2.view_count > 0U);
+  for (size_t i = 0; i < host2.view_count; i++) {
+    const basis_ui_view_t *v = host2.views[i];
+    if (v->has_shaped_text) {
+      assert(v->shaped_text_id >= 5000);
+      assert(basis_text_pool_is_live(&host2.pool, v->shaped_text_id));
+    }
+  }
+  if (expect_label != NULL && expect_after != NULL) {
+    const basis_ui_view_t *lbl_h2 = basis_ui_host_find_by_a11y_label(&host2, expect_label);
+    if (lbl_h2 == NULL || !utf16_equals_utf8(lbl_h2->text, lbl_h2->text_len, expect_after)) {
+      fprintf(
+          stderr,
+          "FAIL: label '%s' after reconnect did not preserve expected '%s'\n",
+          expect_label,
+          expect_after);
+      exit(1);
+    }
+  }
+
+  /* Strict teardown without next frame. */
+  basis_ui_host_destroy_views(&host2);
+  basis_ui_install(basis_ui_host_callbacks(&host2));
+  int32_t disposed = basis_ui_dispose(inst);
+  basis_ui_install((BasisUiCallbacks){0});
+  if (disposed != 1 || !basis_text_pool_is_clean(&host2.pool) || host2.view_count != 0U ||
+      host2.destroyed_text_objs != host2.pool.alloc_count) {
+    fprintf(
+        stderr,
+        "FAIL: default root dispose not strictly clean (disposed=%" PRId32
+        " views=%zu pool_active=%zu violations=%" PRId32 ")\n",
+        disposed,
+        host2.view_count,
+        host2.pool.active_count,
+        host2.pool.violation_count);
+    exit(1);
+  }
+  assert(basis_ui_host_deinit(&host2) == 0);
+
+  printf(
+      "C11 default root verification passed: depth=%d views=%zu texts=%d buttons=%d "
+      "press_ops=%" PRId32 " reconnect=1 label_matched=%d clean=1\n",
+      scan.max_depth,
+      initial_views,
+      scan.text_count,
+      scan.button_count,
+      press_ops,
+      label_matched);
+}
+
 int main(int argc, char **argv) {
   const char *golden_out = NULL;
   const char *list_editor_golden_out = NULL;
   const char *nav_canvas_golden_out = NULL;
+  int verify_default_root = 0;
+  const char *expect_button = NULL;
+  const char *expect_label = NULL;
+  const char *expect_before = NULL;
+  const char *expect_after = NULL;
   for (int i = 1; i < argc; i++) {
     if (strcmp(argv[i], "--golden-json") == 0 && i + 1 < argc) {
       golden_out = argv[++i];
@@ -3294,16 +3570,34 @@ int main(int argc, char **argv) {
       list_editor_golden_out = argv[++i];
     } else if (strcmp(argv[i], "--nav-canvas-golden-json") == 0 && i + 1 < argc) {
       nav_canvas_golden_out = argv[++i];
+    } else if (strcmp(argv[i], "--verify-default-root") == 0) {
+      verify_default_root = 1;
+    } else if (strcmp(argv[i], "--expect-button") == 0 && i + 1 < argc) {
+      expect_button = argv[++i];
+    } else if (strcmp(argv[i], "--expect-label") == 0 && i + 1 < argc) {
+      expect_label = argv[++i];
+    } else if (strcmp(argv[i], "--expect-before") == 0 && i + 1 < argc) {
+      expect_before = argv[++i];
+    } else if (strcmp(argv[i], "--expect-after") == 0 && i + 1 < argc) {
+      expect_after = argv[++i];
     } else {
       fprintf(
           stderr,
-          "Usage: %s [--golden-json <path>] [--list-editor-golden-json <path>] [--nav-canvas-golden-json <path>]\n",
+          "Usage: %s [--golden-json <path>] [--list-editor-golden-json <path>] "
+          "[--nav-canvas-golden-json <path>] | --verify-default-root "
+          "[--expect-button <a11y>] [--expect-label <a11y>] "
+          "[--expect-before <utf8>] [--expect-after <utf8>]\n",
           argv[0]);
       return 2;
     }
   }
 
   moonbit_init();
+  if (verify_default_root) {
+    run_verify_default_root(expect_button, expect_label, expect_before, expect_after);
+    return 0;
+  }
+
   test_pool_wraparound_and_skip_live();
   test_pool_multi_view_staggered_delete();
   test_pool_same_frame_a_b_a_and_draw_flight();

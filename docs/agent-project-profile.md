@@ -4,7 +4,7 @@
 
 `fluxionlab/basis` 是 FluxionLab 的 L3 Mobile 项目，目标是把 MoonBit 应用逻辑 AOT 编译为原生代码，以增量指令驱动 iOS UIKit 和 Android Views，在需要自定义图形的区域嵌入 2D 画布。
 
-[根包](../src/pkg.generated.mbti)保留 `version()`。[应用包](../src/app/pkg.generated.mbti)已完成首期各核心场景竖切验证，Phase 2 在保持既有回归全绿的基础上构建**任意深度递归可组合的通用 `ViewCtx` 组件构建器体系**（如 `src/ui/` 与通用视图树突变协议，消除固定槽位样板限制与 `ignore(...)` 噪音，提供 `.mount() -> Unit` 与 `.handle()` 正交终结接口）。[首次运行示例](../README.mbt.md)在三个后端验证调用方自定义根与两种计数规则。UIKit 与 Android Views 共用可移植 C11 桥接层（含四方引用计数的 `1..2147483647` 共享塑形文本池），支持嵌套弹性/层叠卡片、按钮、原生编辑、窗口列表、图文与交互导航、局部画布。验证码及 Passkey 需要[单独配置](credential-entry/run.md)。支持范围限于已实现的样例和公开接口。设备实测和线上服务接入另行验收。
+[根包](../src/pkg.generated.mbti)保留 `version()`（其 `for "test"` 仅用于执行 [README.mbt.md](../README.mbt.md) 中的 Phase 1 `@app` 与 Phase 2 `@ui` doctest，严禁向外泄漏业务或 native 符号）。[应用包](../src/app/pkg.generated.mbti)完整保留首期 8 个固定槽位业务根及全部回归门禁；Phase 2 已建成公开收口的**任意深度递归可组合通用 `ViewCtx` 组件构建器体系**（[src/ui/](../src/ui/pkg.generated.mbti) 精确导出 17 个正交通用构建器与 33 个面向业务/内存宿主的公开类型，全部 10 个 Builder 提供 `.mount() -> Unit` 与 `.handle() -> ViewHandle` 正交终结接口，零测试/黄金/内部光栅符号泄漏，由 [check-ui-facade.py](../scripts/check-ui-facade.py) 强制守门）。[首次运行示例](../README.mbt.md)在三个后端同时验证调用方自定义 `@app` 根与零 `ignore(` `.mount()` `@ui` 多组件响应式卡片。UIKit 与 Android Views 共用可移植 C11 桥接层（含四方引用计数的 `1..2147483647` 共享塑形文本池），支持嵌套弹性/层叠卡片、按钮、原生编辑、50,000 行可变高窗口列表、异步图像、交互式导航栈与底部抽屉、局部 `@locus` 画布，以及 200 轮跨页面 Perceus RC 闭包自捕获高压长稳门禁。自定义 Phase 2 业务根替换与运行详见 [UI v2 指南](ui-v2/run.md)，验证码及 Passkey 需要[单独配置](credential-entry/run.md)。支持范围限于已实现的样例和公开接口。设备实测和线上服务接入另行验收。
 
 [跨仓回归](../src/upstream_contract_test.mbt)用布局补丁驱动场景图，检查共享文本退役、代数换绑、隐藏恢复、延迟列表插入和销毁期注册。
 
@@ -51,10 +51,13 @@
 
 | 位置 | 职责与约束 |
 | --- | --- |
-| `src/` 根包 | 轻量门面。与 `README.mbt.md` 一起在 native、js、wasm-gc 上编译。严禁引入 native 专用包 |
-| 同构子包 | 蓝图、作用域协调、布局与画布适配、导航和环境状态、协议编解码、内存测试宿主。不得引入平台 FFI |
-| `src/ffi/` 或 `src/*_native/` | Native C-ABI 导出包使用 `supported_targets = "native"` 和 `pkgtype(kind: "foreign_library")`，只绑定可移植 ISO C11 函数表桩。最终应用由一个入口包导出所需符号 |
-| `platforms/` | 共享 C 协议层及 `ios/`、`android/` 宿主。平台 SDK、UIKit、JNI、Views 和平台绘制代码留在此层 |
+| `src/` 根包 | 轻量门面（仅导出 `version()`）。与 `README.mbt.md` 一起在 native、js、wasm-gc 上编译测试。严禁引入 native 专用包 |
+| `src/app/` | Phase 1 固定槽位业务根（8 个既有根函数）与内存宿主，保持零符号漂移与全量回归通过 |
+| `src/ui/` | Phase 2 公开门面：17 个通用 `ViewCtx` 构建器、10 个 `.mount()`/`.handle()` Builder、控制器、核心状态类型、运行时与内存测试宿主（`VirtualMobileHost`、`FourPartyTextPool`）。禁止引入平台 FFI，禁止泄漏演示根、黄金类型、内部光栅或原始测试钩子（由 `scripts/check-ui-facade.py` 白名单+未知即失败校验） |
+| `src/ui_wire/` | Phase 2 通用下行视图突变与上行事件二进制协议编解码（同构三后端，零 FFI） |
+| `src/ui_demos/` | 隔离的 Phase 2 同构演示蓝图、Q-01/Q-02/Q-03 黄金轨迹夹具及 200 轮跨页面 Perceus RC 闭包自捕获高压长稳压测（业务蓝图强制 0 非注释 `ignore(`） |
+| `src/button_native/`、`src/ui_native/` | Native C-ABI 导出包，使用 `supported_targets = "native"` 和 `pkgtype(kind: "foreign_library")`，只绑定可移植 ISO C11 函数表桩。`src/ui_native/` 为 Phase 2 单一 `foreign_library` 入口（`moonbit_init == 1`、全量 `#borrow` 边界、可替换默认业务根 `active_root`） |
+| `platforms/` | 共享 C11 协议与宿主验证层（`platforms/shared/` 含 Phase 1 桥接与 Phase 2 `basis_text_pool`、`basis_ui_{wire,canvas,host,roundtrip}`）、Phase 1 宿主（`platforms/{ios,android}/`）与 Phase 2 双端宿主工程（`platforms/{ios_ui,android_ui}/`，含真实 UIKit/CoreText 与 Android View/StaticLayout/JNI 200 轮长稳及通用自定义根验证） |
 
 ## 5. 编码与修改原则
 
@@ -71,9 +74,9 @@
 
 每个里程碑前运行 `bash scripts/ci.sh`，所有适用门禁须零警告通过。
 
-1. 检查格式、生成接口漂移与未跟踪文件。所有包执行 native 检查与测试，同构包和 README 还执行 js、wasm-gc 检查与测试。类型检查使用 `--deny-warn`。末尾检查三个上游工作树无污染。
+1. 检查格式、生成接口漂移、未跟踪 `.mbti` 及 [UI 门面结构门禁](../scripts/check-ui-facade.py)（正向白名单校验 + `--self-test-mutations` 负向变异全拒，确保 `src/` 仅 `version()`、`src/app/` 8 根零漂移、`src/ui/` 0 泄漏、业务蓝图与 `README.mbt.md` `@ui` 代码块 0 非注释 `ignore(`）。所有包执行 native 检查与测试，同构包和 README（含全部 3 个 doctest）还执行 js、wasm-gc 检查与测试。类型检查使用 `--deny-warn`。末尾检查三个上游工作树无污染。
 2. [原生门禁](../scripts/check-native-hosts.sh)在发现 native 专用包、`src/ffi`、`src/*_native`、`platforms/ios`、`platforms/android` 或 `src/`、`platforms/` 内的 `.c`、`.h` 文件时，要求存在非空的 `scripts/test-native-hosts.sh`。只要有非空 runner 就执行一次，失败码向上传递。没有原生产物时允许暂缺 runner。可单独运行 `bash scripts/test-native-host-gate.sh` 验证分派和错误传播。
-3. 导出包由 `moon build --target native` 生成归档。桥接落地时，runner 必须以 C11 和 `-Wall -Wextra -Werror` 编译、链接并运行真实的事件、提交、同步测量和释放往返测试，覆盖 macOS 和 Linux。
-4. 宿主落地时，iOS 在本机 macOS 和 `macos-latest` 用 `xcodebuild` 运行无头模拟器 XCTest。Android 在配有 SDK、NDK 和 JDK 的 CI 作业用 CMake、Gradle 构建 `.so` 并跑宿主单测，另在模拟器或设备加载库并操作 Views。缺 Android SDK 的开发机至少跑 C/JNI 层可移植 Clang 语法及 ABI 编译检查，列明未运行项。指定平台 CI 缺工具、缺预期产物或未执行测试均须失败。
+3. 导出包由 `moon build --target native --release --deny-warn` 生成单一归档（校验 `moonbit_init == 1` 与 `#borrow` 边界）。Phase 2 原生 runner [scripts/test-ui-native.sh](../scripts/test-ui-native.sh) 以 `-std=c11 -Wall -Wextra -Werror -Wswitch-enum` 编译、链接并运行事件、提交、同步测量、Q-01/Q-02/Q-03 黄金逐字节对账与 200 轮跨页面 Perceus RC 高压长稳（常规 Release 5 窗口实时 RSS 稳态校验 + ASan/UBSan 双模式），覆盖 macOS 和 Linux；自定义业务根通过 [scripts/build-ui-root.sh](../scripts/build-ui-root.sh) 与 `basis_ui_roundtrip --verify-default-root` 验证。
+4. 宿主落地时，iOS 在本机 macOS 和 `macos-latest` 用 `xcodebuild` 运行无头模拟器 XCTest（Phase 1 `platforms/ios/` + Phase 2 `platforms/ios_ui/`，含 200 轮真实 UIKit/CoreText 长稳与通用默认根测试类 `BasisUICustomRootTests` / `scripts/test-ios-ui.sh --custom-root`）。Android 在配有 SDK、NDK 和 JDK 的 CI 作业（`ubuntu-24.04` API 35 模拟器）用 CMake、Gradle 构建双 ABI `.so` 并跑宿主单测及模拟器 Views 自动化测试（含 Phase 2 `BasisUIHostInstrumentedTest` 200 轮真实 View/StaticLayout/JNI 引用追踪归零）。缺 Android SDK 的开发机至少跑 C/JNI 层可移植 Clang 语法及 ABI/符号检查（`scripts/check-jni.py` 与 `scripts/check-ui-jni.py`），列明未运行项。指定平台 CI 缺工具、缺预期产物或未执行测试均须失败。
 
-[原生 runner](../scripts/test-native-hosts.sh)已接入统一门禁。[样例指南](native-button-app/run.md)列出归档、安装和回放的区别及环境要求。分派自测只验证何时必须运行 runner，内存回放和脚本自测均不能代替真实宿主验收。
+[原生 runner](../scripts/test-native-hosts.sh)与 [Phase 2 UI 原生 runner](../scripts/test-ui-native.sh)均已接入统一门禁。[Phase 1 样例指南](native-button-app/run.md)与 [Phase 2 UI v2 指南](ui-v2/run.md)分别列出归档、替换自定义业务根、安装和回放的区别及环境要求。分派自测只验证何时必须运行 runner，内存回放和脚本自测均不能代替真实宿主验收。

@@ -28,7 +28,11 @@ for line in lines:
 executed = re.findall(r'^\[fluxionlab/basis\] test (\S+) .* ok$', (out / 'run').read_text(), re.M)
 readme = re.findall(r'^\[fluxionlab/basis\] test README\.mbt\.md:\d+ \(\"([^\"]+)\"\) ok$',
                     (out / 'run').read_text(), re.M)
-if not {'readme: workspace baseline', 'readme: press and close three business roots'} <= set(readme):
+if not {
+    'readme: workspace baseline',
+    'readme: press and close three business roots',
+    'readme: composable ui card with zero ignore',
+} <= set(readme):
     sys.exit(f'Missing README version or business example: {readme}')
 if sorted(discovered) != sorted(executed):
     sys.exit(f'MoonBit discovery mismatch: {discovered} vs {executed}')

@@ -1,5 +1,6 @@
 import {
   "fluxionlab/basis/app",
+  "fluxionlab/basis/ui",
   "fluxionlab/delta",
   "fluxionlab/layout",
   "fluxionlab/locus",

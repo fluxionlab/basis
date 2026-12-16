@@ -1,8 +1,8 @@
 # FluxionLab 全栈与 basis 移动端接入指南
 
-从 [README](../README.mbt.md) 的可替换业务根开始。[basis 根包](../src/pkg.generated.mbti)只导出 `version()`，业务调用 [app](../src/app/pkg.generated.mbti)。内存宿主和[原生入口](../src/button_native/entry.mbt)都把静态函数传给 `mount`。应用在所属线程处理输入和布局，提交给[共享 C11 层](../platforms/shared/basis.c)，由 [UIKit](../platforms/ios/Counter.m) 或 [Android Views](../platforms/android/app/src/main/java/lab/fluxion/basis/CounterActivity.java) 应用变化。公开 DSL 和二进制格式仍可演进。
+从 [README](../README.mbt.md) 的可替换业务根开始。[basis 根包](../src/pkg.generated.mbti)只导出 `version()`：Phase 1 业务调用 [app](../src/app/pkg.generated.mbti) 并经 [button_native](../src/button_native/entry.mbt) 与[共享 C11 层](../platforms/shared/basis.c)驱动 [UIKit](../platforms/ios/Counter.m) 或 [Android Views](../platforms/android/app/src/main/java/lab/fluxion/basis/CounterActivity.java)；Phase 2 通用业务调用收口后的 [ui 公开门面](../src/ui/pkg.generated.mbti)（任意深度 `ViewCtx` 构建器与 `.mount() -> Unit` / `.handle()`），经 [ui_wire](../src/ui_wire/pkg.generated.mbti)、[ui_native](../src/ui_native/entry.mbt) 与共享 C11 桥接层（`platforms/shared/basis_text_pool.*`、`basis_ui_{wire,canvas,host}.*`）驱动 [UIKit v2](../platforms/ios_ui/BasisUIHost.m) 与 [Android Views v2](../platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIHost.java)。公开 DSL 和二进制格式按契约演进。
 
-[项目画像](agent-project-profile.md)规定包边界与门禁。已实现的路径包括[按钮和恢复](native-button-app/run.md)、[编辑器](keyed-editor/run.md)、[窗口列表](windowed-list/run.md)、[图文页](adaptive-content/run.md)、[交互导航](interactive-navigation/run.md)、[局部画布](embedded-canvas/run.md)及[可选身份验证](credential-entry/run.md)。以下约束也适用于扩展这些样例。第 7.2 节列出各阶段仍需收集的设备证据。
+[项目画像](agent-project-profile.md)规定包边界与门禁。已实现的路径包括 Phase 2 [通用 `ViewCtx` 业务根替换指南](ui-v2/run.md) 以及 Phase 1 的[按钮和恢复](native-button-app/run.md)、[编辑器](keyed-editor/run.md)、[窗口列表](windowed-list/run.md)、[图文页](adaptive-content/run.md)、[交互导航](interactive-navigation/run.md)、[局部画布](embedded-canvas/run.md)及[可选身份验证](credential-entry/run.md)。以下约束也适用于扩展这些样例。第 7.2 节列出各阶段仍需收集的设备证据，第 8 节汇总 Phase 2 `ViewCtx` 体系、`on_cleanup` 闭包自清零、四方文本池与 200 轮高压长稳验收口径。
 
 下文的**历史基线实测**来自 basis `97e6fc3`、delta `539019b`、layout `be47f69`、locus `9c7dd47` 和 moonc `1.0.0-rc2`。同构实验在 native、js、wasm-gc 上复现。另有独立的 macOS C11 链接运行和 iOS 交叉链接实验。该历史实验没有运行 UIKit、模拟器 XCTest、Android NDK 宿主或双端真机基准。下文将旧版反例与接入时要求的语义分开，升级依赖后应按实际工作区复核。
 
@@ -196,3 +196,38 @@ bash scripts/ci.sh
 | 3. 局部画布与真机 | 在该页拖拽图表，测试多指、滚动抢占、读屏、删除最后一个图元、缩放和背板重建。在双端真机反复挂载、交互和卸载 | 与全量重绘像素一致。输入和平台行为逐项通过，严格诊断与宿主资源回到预期基线。根据设备数据决定支持范围 |
 
 每阶段以同场景的系统原生页面作对照，固定设备、系统、刷新率、构建模式、数据规模和运行次数。记录冷启动、首个可操作帧、输入延迟、各阶段耗时的 p50/p95/p99、帧超时比例、同步测量次数、提交字节数、峰值内存及卸载后资源。120 Hz 的帧间隔约为 8.33 ms，还要与系统和 GPU 共享。只有真机结果能说明指定负载下的表现。
+
+## 8. Phase 2 通用 `ViewCtx` 体系与 200 轮高压长稳
+
+Phase 2 在 100% 保留 Phase 1 既有包与门禁的基础上，提供面向业务开箱即用的任意深度递归可组合移动 UI 体系，包依赖保持单向无环：`ui_wire <- ui <- ui_demos <- ui_native`。
+
+### 8.1 通用 `ViewCtx` 构建器门面与零泄漏守门
+
+- [src/ui/pkg.generated.mbti](../src/ui/pkg.generated.mbti) 精确收敛为 **17 个顶层正交通用构建器**（`column`、`row`、`stack`、`box`、`text`、`static_text`、`button`、`static_button`、`image`、`image_reactive`、`scroll_view`、`virtual_list`、`text_field`、`multiline_text_field`、`navigation_stack`、`bottom_sheet`、`canvas_view`）与 **33 个公开类型**（含 10 个 Builder、控制器、核心状态、`UiApp`、`VirtualMobileHost` 与 `FourPartyTextPool`）。
+- 全部 10 个 Builder 均提供 `.mount(Self) -> Unit`（消除业务蓝图中的 `ignore(...)` 编译警告噪音）与 `.handle(Self) -> ViewHandle` 正交终结接口；演示根、黄金快照与测试参考光栅隔离在同构包 `src/ui_demos/` 与 `src/ui/` 包私有实现中，不向业务门面泄漏。
+- 结构性门禁 [scripts/check-ui-facade.py](../scripts/check-ui-facade.py)（含 `--self-test-mutations` 10 类负向变异资格化）接入 `scripts/ci.sh` 与 `scripts/test-ui-native.sh`，对 `src/`、`src/app/`、`src/ui/` 全部 `.mbti` 导出执行白名单+未知即失败核验，并强制业务演示/模板蓝图与 `README.mbt.md` `@ui` 代码块非注释 `ignore(` 为 `0`。
+
+### 8.2 Run-Once `OwnerScope` 与 `on_cleanup` 闭包自清零
+
+- 每个持续挂载的组件、条件分支（`ViewCtx::mount_dynamic`）、虚拟列表行与导航/抽屉页面都在独立的 `@delta.OwnerScope`（通过 `rt.try_create_child_scope` 创建）中仅构建一次（Run-Once）。
+- 在 MoonBit Native Perceus RC 下，按钮 `on_press`、指针 `on_pointer`、滚动 `on_scroll`、输入框 `on_change`/`on_focus`/`on_state_change`、图片 `on_loaded`/`on_failed`、导航/抽屉事务回调及画布 `on_prepare`/`on_pointer`/`on_a11y_action` 极易捕获 `Ref[ViewHandle]`、控制器（持有 `UiCore` 引用）或业务 `RxList`，形成 `UiCore -> callback_slot -> closure -> Ref/Controller/RxList -> UiCore` 强引用环。
+- `src/ui/` 为所有用户回调槽位在对应子作用域登记 `on_cleanup`：作用域销毁时**主动将回调槽位置空并移除句柄表项**，打破闭环，且 `UiApp::dispose` 严禁以掩盖性的 `.clear()` 绕过 `on_cleanup` 记账，确保任何遗漏在 `active_callback_slot_count()` 与 C11 RSS 门禁上立即红灯。
+
+### 8.3 四方共享塑形文本池（`1..2147483647`）
+
+- 同构层 [FourPartyTextPool](../src/ui/pkg.generated.mbti) 与可移植 C11 池 [basis_text_pool.h](../platforms/shared/basis_text_pool.h) 共用完全一致的四方引用计数状态机，区分四类持有者：`layout_held`（布局树）、`view_or_scene_held`（已呈现视图或画布场景节点）、`candidate_held`（待提交候选帧）与 `draw_in_flight`（在途绘制票据）。
+- 同一帧的 `A -> B -> A` 换回严格遵守 acquire-before-retire，防止提前物理释放（`premature_release_count == 0`）；跨宿主代重连（`basis_ui_reconnect`）先彻底排空旧池并归零旧宿主视图与 CoreText/StaticLayout 资源，再在新池分配新代句柄。
+
+### 8.4 可替换业务根单归档入口与零修改宿主验证
+
+- [src/ui_native/](../src/ui_native/entry.mbt) 作为 Phase 2 唯一 `foreign_library` 导出入口，经 [scripts/check-ui-abi.py](../scripts/check-ui-abi.py) 强制校验恰好 `1` 个 `moonbit_init`、全部导出函数与 `#borrow` 边界。
+- 业务开发者按 [docs/ui-v2/run.md](ui-v2/run.md) 替换默认根（使用 [scripts/build-ui-root.sh](../scripts/build-ui-root.sh) 或直接替换 `src/ui_native/entry.mbt` 中单行 `active_root`），**无需修改任何 C11 / UIKit / JNI / Java 宿主代码**，即可通过 `basis_ui_roundtrip --verify-default-root` 与 `scripts/test-ios-ui.sh --custom-root`（通用测试类 `BasisUICustomRootTests`）完成跨层挂载、CoreText 绘制、按钮点击状态更新、重连与严格归零验证。
+
+### 8.5 200 轮跨页面高压长稳验收口径
+
+- 压测根 `endurance_composite_root`（`src/ui_demos/endurance_demo.mbt`，`select_root(4)`）每轮同时挂载并交互：嵌套圆角卡片、`50,000` 行可变高 `virtual_list`（每轮创建全新 `RxList` 与 Fenwick 树）、`navigation_stack` 详情页推入弹出、`bottom_sheet` 开关、`@locus` `canvas_view` 同步指针拖拽与脏区重绘、宿主拒帧与重同步恢复，并在用户回调中故意构造捕获 `Ref[ViewHandle]`、控制器与 50,000 行 `RxList` 的 Perceus RC 环诱饵；偶数轮走完整正常销毁，奇数轮在活动抽屉与画布指针捕获状态下无下一帧直接退出。
+- 四端自动化验收标准：
+  1. **同构三后端**（`native`/`js`/`wasm-gc`，`scripts/test-moon.sh`）：200 轮逐轮与终态 `is_clean() && is_strictly_clean()`、视图/回调槽位/画布/导航浮层/文本池全部归零；
+  2. **C11 常规 Release + ASan/UBSan**（`scripts/test-ui-native.sh`）：第 `40, 80, 120, 160, 200` 轮采集进程实时 RSS（macOS `mach_task_basic_info` / Linux `/proc/self/statm`），断言 Release 模式预热后净增长有界且无单调线性泄漏（`rss_stable=1 clean=1`），ASan/UBSan 模式 0 内存错误且全部计数归零；
+  3. **iOS Simulator**（`platforms/ios_ui/BasisUIHostTests.m`、`scripts/test-ios-ui.sh`）：真实 UIKit `UIView`/CoreText（`deterministicMeasure = NO`）连续 200 轮，断言每轮 `cfReleaseCount == cfAllocCount`、跨 200 轮追踪弱引用 `weak_remaining == 0`、`reShapeDuringDrawCount == 0` 且严格归零；
+  4. **Android API 35 模拟器**（`platforms/android_ui/.../BasisUIHostInstrumentedTest.java`、`scripts/build-android-ui.sh`）：真实 Android `View`/`StaticLayout`/JNI 连续 200 轮，断言每轮视图表/字形池/`nativeJniDiagnostics()` JNI 活跃宿主、弱全局引用与回调局部引用严格归零（`jni_leaks=0 clean=1`）。

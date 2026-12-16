@@ -3597,3 +3597,216 @@ static BOOL awaitWeakObjectNil(__weak id *weakRef, NSTimeInterval timeoutSec) {
 }
 
 @end
+
+typedef struct BasisUICustomTreeScan {
+    NSInteger maxDepth;
+    NSUInteger nodeCount;
+    NSUInteger textCount;
+    NSUInteger buttonCount;
+} BasisUICustomTreeScan;
+
+static void scanBasisUICustomSubtree(
+    UIView *container,
+    NSInteger depth,
+    BasisUICustomTreeScan *outScan,
+    NSMutableArray<BasisUIButtonView *> *buttons) {
+    if (depth > 64) {
+        return;
+    }
+    for (UIView *sub in container.subviews) {
+        if ([sub isKindOfClass:[BasisUINodeView class]]) {
+            BasisUINodeView *node = (BasisUINodeView *)sub;
+            outScan->nodeCount += 1U;
+            if (depth > outScan->maxDepth) {
+                outScan->maxDepth = depth;
+            }
+            if ([node isKindOfClass:[BasisUIButtonView class]]) {
+                outScan->buttonCount += 1U;
+                [buttons addObject:(BasisUIButtonView *)node];
+            } else if ([node isKindOfClass:[BasisUITextView class]]) {
+                outScan->textCount += 1U;
+            }
+            scanBasisUICustomSubtree(node.contentContainerView, depth + 1, outScan, buttons);
+        } else {
+            scanBasisUICustomSubtree(sub, depth, outScan, buttons);
+        }
+    }
+}
+
+static NSString * _Nullable readCustomExpectEnv(NSString *name) {
+    NSDictionary<NSString *, NSString *> *env = NSProcessInfo.processInfo.environment;
+    NSString *val = env[name];
+    if (val.length == 0U) {
+        val = env[[@"TEST_RUNNER_" stringByAppendingString:name]];
+    }
+    return (val.length > 0U) ? val : nil;
+}
+
+@interface BasisUICustomRootTests : XCTestCase
+@end
+
+@implementation BasisUICustomRootTests
+
+- (void)testDefaultCustomRootMountAndInteractiveUIKit {
+    UIWindow *window = awaitLiveAppWindow(self);
+    XCTAssertNotNil(window);
+
+    // Confirm live host view controller mounted whatever default root is linked.
+    BasisUIHostViewController *vc = (BasisUIHostViewController *)window.rootViewController;
+    XCTAssertTrue([vc isKindOfClass:[BasisUIHostViewController class]]);
+    XCTAssertTrue(vc.mounted);
+    XCTAssertNotNil(vc.uiHost);
+    XCTAssertGreaterThan(vc.uiHost.activeViewCount, 0U);
+
+    // Mount an isolated instance directly against the linked default active_root (no basis_ui_select_root).
+    UIView *stage1 = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 844.0)];
+    [window addSubview:stage1];
+    BasisUIHost *host1 = [[BasisUIHost alloc] initWithHostGen:1
+                                                  poolStartId:1
+                                            rootContainerView:stage1];
+    host1.deterministicMeasure = NO;
+
+    int32_t inst = basis_ui_mount(1, 390.0, 844.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0);
+    XCTAssertGreaterThan(inst, 0);
+    host1.activeInstance = inst;
+    XCTAssertEqual([host1 tickInstance:inst], 1);
+
+    BasisUICustomTreeScan scan = {0, 0U, 0U, 0U};
+    NSMutableArray<BasisUIButtonView *> *buttons = [NSMutableArray array];
+    scanBasisUICustomSubtree(stage1, 1, &scan, buttons);
+    [buttons sortUsingComparator:^NSComparisonResult(BasisUIButtonView *a, BasisUIButtonView *b) {
+        if (a.viewId < b.viewId) {
+            return NSOrderedAscending;
+        }
+        if (a.viewId > b.viewId) {
+            return NSOrderedDescending;
+        }
+        return NSOrderedSame;
+    }];
+
+    XCTAssertGreaterThanOrEqual(scan.maxDepth, 2);
+    XCTAssertGreaterThanOrEqual(scan.nodeCount, 3U);
+    XCTAssertGreaterThanOrEqual(scan.textCount, 1U);
+    XCTAssertGreaterThanOrEqual(scan.buttonCount, 1U);
+
+    // Idle frame: 0 ops, 0 layout solves, 0 text measures.
+    XCTAssertEqual([host1 tickInstance:inst], 1);
+    XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_OPS), 0);
+    XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_LAYOUT_SOLVES), 0);
+    XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_TEXT_MEASURES), 0);
+
+    // Real CoreText drawing pass without re-shaping during draw.
+    [host1 renderTreeForCoreTextVerification];
+    XCTAssertGreaterThan(host1.coreTextDrawCount, 0);
+    XCTAssertEqual(host1.reShapeDuringDrawCount, 0);
+
+    NSString *expectButton = readCustomExpectEnv(@"BASIS_CUSTOM_EXPECT_BUTTON");
+    NSString *expectLabel = readCustomExpectEnv(@"BASIS_CUSTOM_EXPECT_LABEL");
+    NSString *expectBefore = readCustomExpectEnv(@"BASIS_CUSTOM_EXPECT_BEFORE");
+    NSString *expectAfter = readCustomExpectEnv(@"BASIS_CUSTOM_EXPECT_AFTER");
+
+    BasisUIButtonView *targetBtn = buttons.firstObject;
+    if (expectButton != nil) {
+        BasisUINodeView *found = [host1 viewWithAccessibilityLabel:expectButton];
+        XCTAssertTrue([found isKindOfClass:[BasisUIButtonView class]],
+                      @"Expected button '%@' not found in default root", expectButton);
+        targetBtn = (BasisUIButtonView *)found;
+    }
+    XCTAssertNotNil(targetBtn);
+
+    BasisUITextView *targetLabel = nil;
+    if (expectLabel != nil) {
+        BasisUINodeView *found = [host1 viewWithAccessibilityLabel:expectLabel];
+        XCTAssertTrue([found isKindOfClass:[BasisUITextView class]],
+                      @"Expected label '%@' not found in default root", expectLabel);
+        targetLabel = (BasisUITextView *)found;
+        if (expectBefore != nil) {
+            XCTAssertEqualObjects(targetLabel.renderedText, expectBefore);
+        }
+    }
+
+    // Trigger real button press and verify frame mutation + CoreText draw.
+    int32_t drawsBefore = host1.coreTextDrawCount;
+    XCTAssertTrue([targetBtn triggerPress]);
+    XCTAssertEqual([host1 tickInstance:inst], 1);
+    int32_t pressOps = basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_OPS);
+    XCTAssertGreaterThan(pressOps, 0);
+
+    [host1 renderTreeForCoreTextVerification];
+    XCTAssertGreaterThan(host1.coreTextDrawCount, drawsBefore);
+    XCTAssertEqual(host1.reShapeDuringDrawCount, 0);
+
+    int labelMatched = 0;
+    if (expectLabel != nil && expectAfter != nil) {
+        BasisUINodeView *foundAfter = [host1 viewWithAccessibilityLabel:expectLabel];
+        XCTAssertTrue([foundAfter isKindOfClass:[BasisUITextView class]]);
+        XCTAssertEqualObjects(((BasisUITextView *)foundAfter).renderedText, expectAfter);
+        labelMatched = 1;
+    }
+
+    // Reconnect to hostGen=2 with fresh pool >= 5000 and verify old host drains to 0.
+    targetBtn = nil;
+    targetLabel = nil;
+    [buttons removeAllObjects];
+    XCTAssertEqual([host1 reconnectInstance:inst
+                                 newHostGen:2
+                                       size:CGSizeMake(430.0, 932.0)
+                                      scale:3.0
+                                   darkMode:YES
+                                   safeArea:UIEdgeInsetsMake(47.0, 0.0, 34.0, 0.0)],
+                   1);
+    XCTAssertTrue([host1 isPoolClean]);
+    XCTAssertEqual(host1.activeViewCount, 0U);
+    XCTAssertEqual(countBasisNodeViewsInSubtree(stage1), 0U);
+    XCTAssertEqual(host1.cfReleaseCount, host1.cfAllocCount);
+    XCTAssertEqual([host1 deinitPool], 0U);
+    [stage1 removeFromSuperview];
+
+    UIView *stage2 = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 430.0, 932.0)];
+    [window addSubview:stage2];
+    BasisUIHost *host2 = [[BasisUIHost alloc] initWithHostGen:2
+                                                  poolStartId:5000
+                                            rootContainerView:stage2];
+    host2.deterministicMeasure = NO;
+    host2.activeInstance = inst;
+    XCTAssertEqual([host2 tickInstance:inst], 1);
+    XCTAssertGreaterThan(host2.activeViewCount, 0U);
+    [host2 renderTreeForCoreTextVerification];
+    XCTAssertGreaterThan(host2.coreTextDrawCount, 0);
+    XCTAssertEqual(host2.reShapeDuringDrawCount, 0);
+
+    if (expectLabel != nil && expectAfter != nil) {
+        BasisUINodeView *foundReconnect = [host2 viewWithAccessibilityLabel:expectLabel];
+        XCTAssertTrue([foundReconnect isKindOfClass:[BasisUITextView class]]);
+        XCTAssertEqualObjects(((BasisUITextView *)foundReconnect).renderedText, expectAfter);
+    }
+
+    // Strict teardown verification.
+    XCTAssertEqual([host2 disposeInstance:inst], 1);
+    [CATransaction flush];
+    XCTAssertTrue([host2 isPoolClean]);
+    XCTAssertEqual(host2.activeViewCount, 0U);
+    XCTAssertEqual(countBasisNodeViewsInSubtree(stage2), 0U);
+    XCTAssertEqual(host2.cfReleaseCount, host2.cfAllocCount);
+    XCTAssertEqual(host2.textPool->active_count, 0U);
+    XCTAssertEqual(host2.textPool->violation_count, 0);
+    XCTAssertEqual(host2.textPool->premature_release_count, 0);
+    XCTAssertEqual(host2.activeCanvasBackingCount, 0);
+    XCTAssertEqual(host2.reShapeDuringDrawCount, 0);
+    XCTAssertEqual([host2 deinitPool], 0U);
+    [stage2 removeFromSuperview];
+
+    fprintf(
+        stdout,
+        "BASIS_UI_IOS_CUSTOM_ROOT depth=%ld views=%lu texts=%lu buttons=%lu "
+        "press_ops=%" PRId32 " reconnect=1 label_matched=%d clean=1\n",
+        (long)scan.maxDepth,
+        (unsigned long)scan.nodeCount,
+        (unsigned long)scan.textCount,
+        (unsigned long)scan.buttonCount,
+        pressOps,
+        labelMatched);
+    fflush(stdout);
+}
+
+@end
