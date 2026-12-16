@@ -1,0 +1,229 @@
+///|
+fn clamp_byte(v : Int32) -> UInt32 {
+  if v <= 0 {
+    0U
+  } else if v >= 255 {
+    255U
+  } else {
+    v.reinterpret_as_uint()
+  }
+}
+
+///|
+fn is_finite_f64(v : Double) -> Bool {
+  !v.is_nan() && !v.is_inf()
+}
+
+///|
+fn sanitize_non_neg(v : Double) -> Double {
+  if is_finite_f64(v) && v > 0.0 {
+    v
+  } else {
+    0.0
+  }
+}
+
+///|
+fn sanitize_finite(v : Double) -> Double {
+  if is_finite_f64(v) {
+    if v == 0.0 {
+      0.0
+    } else {
+      v
+    }
+  } else {
+    0.0
+  }
+}
+
+///|
+fn sanitize_opacity(v : Double) -> Double {
+  if !is_finite_f64(v) {
+    1.0
+  } else if v <= 0.0 {
+    0.0
+  } else if v >= 1.0 {
+    1.0
+  } else {
+    v
+  }
+}
+
+///|
+/// Packed 32-bit RGBA color (`0xRRGGBBAA`).
+#derive(Eq, Hash, @debug.Debug)
+pub struct Color {
+  priv rgba : UInt32
+}
+
+///|
+pub fn Color::rgba(r : Int32, g : Int32, b : Int32, a : Int32) -> Color {
+  let packed = (clamp_byte(r) << 24) |
+    (clamp_byte(g) << 16) |
+    (clamp_byte(b) << 8) |
+    clamp_byte(a)
+  { rgba: packed }
+}
+
+///|
+pub fn Color::rgb(r : Int32, g : Int32, b : Int32) -> Color {
+  Color::rgba(r, g, b, 255)
+}
+
+///|
+pub fn Color::from_rgba_u32(rgba : UInt32) -> Color {
+  { rgba, }
+}
+
+///|
+pub fn Color::to_rgba_u32(self : Color) -> UInt32 {
+  self.rgba
+}
+
+///|
+pub fn Color::transparent() -> Color {
+  { rgba: 0U }
+}
+
+///|
+pub fn Color::white() -> Color {
+  Color::rgb(255, 255, 255)
+}
+
+///|
+pub fn Color::black() -> Color {
+  Color::rgb(0, 0, 0)
+}
+
+///|
+/// Non-negative logical safe-area insets (guaranteed NaN-free).
+#derive(Eq, @debug.Debug)
+pub struct SafeAreaInsets {
+  priv top : Double
+  priv left : Double
+  priv bottom : Double
+  priv right : Double
+}
+
+///|
+pub fn SafeAreaInsets::zero() -> SafeAreaInsets {
+  { top: 0.0, left: 0.0, bottom: 0.0, right: 0.0 }
+}
+
+///|
+pub fn SafeAreaInsets::new(
+  top~ : Double = 0.0,
+  left~ : Double = 0.0,
+  bottom~ : Double = 0.0,
+  right~ : Double = 0.0,
+) -> SafeAreaInsets {
+  {
+    top: sanitize_non_neg(top),
+    left: sanitize_non_neg(left),
+    bottom: sanitize_non_neg(bottom),
+    right: sanitize_non_neg(right),
+  }
+}
+
+///|
+pub fn SafeAreaInsets::top(self : SafeAreaInsets) -> Double {
+  self.top
+}
+
+///|
+pub fn SafeAreaInsets::left(self : SafeAreaInsets) -> Double {
+  self.left
+}
+
+///|
+pub fn SafeAreaInsets::bottom(self : SafeAreaInsets) -> Double {
+  self.bottom
+}
+
+///|
+pub fn SafeAreaInsets::right(self : SafeAreaInsets) -> Double {
+  self.right
+}
+
+///|
+/// Lightweight value-type handle identifying a mounted view (`0` = invalid).
+/// Holds no strong references to coordinator or `OwnerScope`.
+#derive(Eq, Hash, @debug.Debug)
+pub struct ViewHandle {
+  priv id : Int32
+}
+
+///|
+pub fn ViewHandle::invalid() -> ViewHandle {
+  { id: 0 }
+}
+
+///|
+pub fn ViewHandle::is_valid(self : ViewHandle) -> Bool {
+  self.id > 0
+}
+
+///|
+pub fn ViewHandle::view_id(self : ViewHandle) -> Int32 {
+  self.id
+}
+
+///|
+/// Pointer event phases dispatched to container and button handlers.
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum PointerKind {
+  Down
+  Up
+  Cancel
+}
+
+///|
+/// Validated finite pointer event payload (guaranteed NaN-free).
+#derive(Eq, @debug.Debug)
+pub struct PointerEvent {
+  priv kind : PointerKind
+  priv x : Double
+  priv y : Double
+}
+
+///|
+pub fn PointerEvent::new(
+  kind : PointerKind,
+  x : Double,
+  y : Double,
+) -> PointerEvent {
+  { kind, x: sanitize_finite(x), y: sanitize_finite(y) }
+}
+
+///|
+pub fn PointerEvent::kind(self : PointerEvent) -> PointerKind {
+  self.kind
+}
+
+///|
+pub fn PointerEvent::x(self : PointerEvent) -> Double {
+  self.x
+}
+
+///|
+pub fn PointerEvent::y(self : PointerEvent) -> Double {
+  self.y
+}
+
+///|
+/// Cumulative and per-last-frame incremental telemetry exposed by `UiApp`.
+#derive(Eq, @debug.Debug)
+pub struct UiStats {
+  layout_solves : Int32
+  text_measures : Int32
+  layout_cache_hits : Int32
+  submitted_frames : Int32
+  rejected_frames : Int32
+  emitted_ops : Int32
+  emitted_bytes : Int32
+  last_frame_ops : Int32
+  last_frame_layout_solves : Int32
+  last_frame_text_measures : Int32
+  stale_image_events_ignored : Int32
+  reconnect_count : Int32
+}

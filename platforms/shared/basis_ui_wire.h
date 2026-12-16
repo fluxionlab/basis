@@ -1,0 +1,199 @@
+#ifndef BASIS_UI_WIRE_H
+#define BASIS_UI_WIRE_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define BASIS_UI_DOWNLINK_MAGIC 0x55534142U
+#define BASIS_UI_UPLINK_MAGIC 0x45554142U
+#define BASIS_UI_PROTOCOL_VERSION 1
+#define BASIS_UI_HEADER_BYTES 32U
+#define BASIS_UI_RECORD_HEADER_BYTES 8U
+#define BASIS_UI_FLAG_FULL_SYNC 1
+#define BASIS_UI_MAX_ALIGNED_LEN 0x7ffffff8U
+#define BASIS_UI_MAX_SHAPED_TEXT_ID 2147483647
+
+typedef enum basis_ui_wire_err {
+  BASIS_UI_WIRE_OK = 0,
+  BASIS_UI_WIRE_ERR_INVALID_ARG = -1,
+  BASIS_UI_WIRE_ERR_TOO_SHORT = -2,
+  BASIS_UI_WIRE_ERR_BAD_ALIGNMENT = -3,
+  BASIS_UI_WIRE_ERR_BAD_MAGIC = -4,
+  BASIS_UI_WIRE_ERR_UNSUPPORTED_VERSION = -5,
+  BASIS_UI_WIRE_ERR_LENGTH_MISMATCH = -6,
+  BASIS_UI_WIRE_ERR_INVALID_HEADER = -7,
+  BASIS_UI_WIRE_ERR_UNKNOWN_OPCODE = -8,
+  BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED = -9,
+  BASIS_UI_WIRE_ERR_RECORD_TRUNCATED = -10,
+  BASIS_UI_WIRE_ERR_INVALID_PAYLOAD = -11,
+  BASIS_UI_WIRE_ERR_INVALID_UTF16 = -12,
+  BASIS_UI_WIRE_ERR_OP_COUNT_MISMATCH = -13,
+  BASIS_UI_WIRE_ERR_INVALID_OP_ORDER = -14,
+  BASIS_UI_WIRE_ERR_BUFFER_TOO_SMALL = -15
+} basis_ui_wire_err_t;
+
+typedef enum basis_ui_view_kind {
+  BASIS_UI_VIEW_COLUMN = 1,
+  BASIS_UI_VIEW_ROW = 2,
+  BASIS_UI_VIEW_STACK = 3,
+  BASIS_UI_VIEW_BOX = 4,
+  BASIS_UI_VIEW_TEXT = 5,
+  BASIS_UI_VIEW_BUTTON = 6,
+  BASIS_UI_VIEW_IMAGE = 7
+} basis_ui_view_kind_t;
+
+typedef enum basis_ui_a11y_role {
+  BASIS_UI_A11Y_NONE = 0,
+  BASIS_UI_A11Y_GROUP = 1,
+  BASIS_UI_A11Y_TEXT = 2,
+  BASIS_UI_A11Y_BUTTON = 3,
+  BASIS_UI_A11Y_IMAGE = 4,
+  BASIS_UI_A11Y_HEADER = 5
+} basis_ui_a11y_role_t;
+
+typedef enum basis_ui_downlink_opcode {
+  BASIS_UI_OP_CREATE_VIEW = 1,
+  BASIS_UI_OP_INSERT_CHILD = 2,
+  BASIS_UI_OP_REMOVE_CHILD = 3,
+  BASIS_UI_OP_REORDER_CHILDREN = 4,
+  BASIS_UI_OP_SET_LAYOUT_FRAME = 5,
+  BASIS_UI_OP_SET_BOX_STYLE = 6,
+  BASIS_UI_OP_SET_SHAPED_TEXT = 7,
+  BASIS_UI_OP_SET_IMAGE = 8,
+  BASIS_UI_OP_DESTROY_VIEW = 9
+} basis_ui_downlink_opcode_t;
+
+typedef enum basis_ui_uplink_kind {
+  BASIS_UI_UPLINK_PRESS = 1,
+  BASIS_UI_UPLINK_POINTER_DOWN = 2,
+  BASIS_UI_UPLINK_POINTER_UP = 3,
+  BASIS_UI_UPLINK_POINTER_CANCEL = 4,
+  BASIS_UI_UPLINK_IMAGE_LOADED = 5,
+  BASIS_UI_UPLINK_IMAGE_FAILED = 6,
+  BASIS_UI_UPLINK_ENVIRONMENT_CHANGED = 7
+} basis_ui_uplink_kind_t;
+
+typedef struct basis_ui_frame_header {
+  int32_t host_gen;
+  int32_t frame_seq;
+  int32_t base_seq;
+  int32_t op_count;
+  int32_t flags;
+  uint32_t total_bytes;
+} basis_ui_frame_header_t;
+
+typedef struct basis_ui_downlink_op {
+  basis_ui_downlink_opcode_t opcode;
+  int32_t view_id;
+  int32_t parent_id;
+  int32_t child_id;
+  int32_t index;
+  basis_ui_view_kind_t view_kind;
+  /* ReorderChildren slice (little-endian int32 array in frame buffer). */
+  const uint8_t *child_ids_le;
+  int32_t child_count;
+  /* SetLayoutFrame */
+  double x;
+  double y;
+  double width;
+  double height;
+  /* SetBoxStyle */
+  uint32_t bg_rgba;
+  uint32_t border_rgba;
+  basis_ui_a11y_role_t a11y_role;
+  double border_width;
+  double corner_radius;
+  double opacity;
+  /* SetShapedText */
+  int32_t shaped_text_id;
+  uint32_t text_rgba;
+  double font_size;
+  /* SetImage */
+  int32_t request_id;
+  uint32_t tint_rgba;
+  /* UTF-16LE string slice in frame buffer (for a11y_label, text, or image source). */
+  const uint8_t *utf16le_bytes;
+  int32_t utf16_units;
+} basis_ui_downlink_op_t;
+
+typedef struct basis_ui_wire_cursor {
+  const uint8_t *bytes;
+  size_t len;
+  size_t offset;
+  int32_t decoded_ops;
+  int32_t last_phase;
+  basis_ui_frame_header_t header;
+} basis_ui_wire_cursor_t;
+
+typedef struct basis_ui_uplink_event {
+  int32_t host_gen;
+  int32_t event_seq;
+  int32_t view_id;
+  basis_ui_uplink_kind_t kind;
+  int32_t request_id;
+  int32_t dark_mode;
+  double x;
+  double y;
+  double width;
+  double height;
+  double scale;
+  double safe_top;
+  double safe_left;
+  double safe_bottom;
+  double safe_right;
+} basis_ui_uplink_event_t;
+
+/* Little-endian portable readers for validated payload slices. */
+uint16_t basis_ui_wire_read_u16_le(const uint8_t *p);
+int32_t basis_ui_wire_read_i32_le(const uint8_t *p);
+uint32_t basis_ui_wire_read_u32_le(const uint8_t *p);
+double basis_ui_wire_read_f64_le(const uint8_t *p);
+
+/* Validates an entire downlink frame (header + every record + phase ordering + op_count). */
+int32_t basis_ui_wire_validate_frame(
+    const uint8_t *bytes,
+    size_t len,
+    basis_ui_frame_header_t *out_header);
+
+/* Initializes a streaming cursor over a downlink frame (validates header). */
+int32_t basis_ui_wire_cursor_init(
+    basis_ui_wire_cursor_t *cur,
+    const uint8_t *bytes,
+    size_t len);
+
+/*
+ * Decodes the next downlink op from `cur`.
+ * Returns:
+ *   1  if an op was decoded into `out_op`
+ *   0  if end-of-frame reached and decoded_ops == header.op_count
+ *  <0  basis_ui_wire_err_t on any format/alignment/ordering/UTF-16/range violation
+ */
+int32_t basis_ui_wire_next_op(
+    basis_ui_wire_cursor_t *cur,
+    basis_ui_downlink_op_t *out_op);
+
+/* Encodes an uplink event into `buf` (max 88 bytes). */
+int32_t basis_ui_wire_encode_event(
+    const basis_ui_uplink_event_t *ev,
+    uint8_t *buf,
+    size_t buf_cap,
+    size_t *out_len);
+
+/* Decodes and strictly validates an uplink event packet. */
+int32_t basis_ui_wire_decode_event(
+    const uint8_t *bytes,
+    size_t len,
+    basis_ui_uplink_event_t *out_ev);
+
+const char *basis_ui_view_kind_name(basis_ui_view_kind_t kind);
+const char *basis_ui_a11y_role_name(basis_ui_a11y_role_t role);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* BASIS_UI_WIRE_H */
