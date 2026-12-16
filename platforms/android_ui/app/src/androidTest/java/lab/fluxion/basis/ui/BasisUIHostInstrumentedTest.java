@@ -2960,9 +2960,12 @@ public final class BasisUIHostInstrumentedTest {
                 activity.screen.addView(stage);
                 BasisUIHost host = new BasisUIHost(31, 1, 2.0, stage);
                 host.deterministicMeasure = false; // Real Android StaticLayout metrics.
+                int inst = 0;
+                boolean disposed = false;
+                boolean bodyCompleted = false;
 
                 try {
-                    int inst = host.mountNavCanvasGolden(390.0, 600.0, false, 0.0, 0.0, 0.0, 0.0);
+                    inst = host.mountNavCanvasGolden(390.0, 600.0, false, 0.0, 0.0, 0.0, 0.0);
                     assertTrue(inst > 0);
                     host.setActiveInstance(inst);
                     assertEquals(1, host.tickInstance(inst));
@@ -3058,15 +3061,24 @@ public final class BasisUIHostInstrumentedTest {
                     assertEquals(0, host.getReShapeDuringDrawCount());
 
                     assertEquals(1, host.disposeInstance(inst));
+                    disposed = true;
                     assertTrue(host.isPoolClean());
                     assertEquals(0, host.getActiveViewCount());
                     assertEquals(host.getStaticLayoutAllocCount(), host.getStaticLayoutReleaseCount());
                     assertEquals(host.getCanvasBackingAllocCount(), host.getCanvasBackingReleaseCount());
                     assertEquals(0, host.getActiveCanvasBackingCount());
+                    bodyCompleted = true;
                 } finally {
-                    assertEquals(0, host.destroyHost());
+                    if (inst > 0 && !disposed) {
+                        host.disposeInstance(inst);
+                    }
+                    int leaked = host.destroyHost();
                     activity.screen.removeView(stage);
-                    assertEquals(1, activity.uiHost.selectRoot(BasisUIGeometry.ROOT_SHOWCASE));
+                    int restored = activity.uiHost.selectRoot(BasisUIGeometry.ROOT_SHOWCASE);
+                    if (bodyCompleted) {
+                        assertEquals(0, leaked);
+                        assertEquals(1, restored);
+                    }
                 }
             });
         }

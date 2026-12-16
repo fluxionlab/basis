@@ -2750,6 +2750,9 @@ public final class BasisUIViews {
             double scale = hostSink.getScale();
             int action = event.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
+                if (action == MotionEvent.ACTION_DOWN) {
+                    activeConsumedPointers.clear();
+                }
                 int idx = event.getActionIndex();
                 int pid = event.getPointerId(idx) + 1;
                 double lx = ((double) event.getX(idx)) / scale;
@@ -2759,7 +2762,15 @@ public final class BasisUIViews {
                     activeConsumedPointers.add(pid);
                     return true;
                 }
-                return !activeConsumedPointers.isEmpty();
+                if (activeConsumedPointers.isEmpty()) {
+                    // Android will not deliver MOVE/UP/CANCEL when onTouchEvent returns false;
+                    // cancel the unconsumed pointer immediately so subsequent gestures can reuse pid.
+                    if (flags == 0) {
+                        dispatchSyncPointer(pid, BasisUIGeometry.CANVAS_POINTER_CANCEL, lx, ly);
+                    }
+                    return false;
+                }
+                return true;
             } else if (action == MotionEvent.ACTION_MOVE) {
                 boolean handled = false;
                 for (int i = 0; i < event.getPointerCount(); i++) {
