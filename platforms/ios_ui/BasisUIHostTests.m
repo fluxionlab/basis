@@ -180,6 +180,127 @@ static size_t appendDestroyView(uint8_t *p, int32_t viewId) {
     return 16U;
 }
 
+static size_t appendSetScrollProps(
+    uint8_t *p,
+    int32_t viewId,
+    int32_t scrollFlags,
+    double contentW,
+    double contentH,
+    double offsetX,
+    double offsetY) {
+    memset(p, 0, 48U);
+    putU16LE(p + 0, (uint16_t)BASIS_UI_OP_SET_SCROLL_PROPS);
+    putU16LE(p + 2, 0U);
+    putU32LE(p + 4, 48U);
+    putI32LE(p + 8, viewId);
+    putI32LE(p + 12, scrollFlags);
+    putF64LE(p + 16, contentW);
+    putF64LE(p + 24, contentH);
+    putF64LE(p + 32, offsetX);
+    putF64LE(p + 40, offsetY);
+    return 48U;
+}
+
+static size_t appendSetTextInputPropsASCII(
+    uint8_t *p,
+    int32_t viewId,
+    int32_t basisVersion,
+    int32_t selStart,
+    int32_t selEnd,
+    int32_t markedStart,
+    int32_t markedEnd,
+    int32_t inputFlags,
+    basis_ui_autofill_kind_t autofillKind,
+    const char *text,
+    const char *placeholder) {
+    int32_t u1 = (int32_t)strlen(text);
+    int32_t u2 = (int32_t)strlen(placeholder);
+    size_t raw = 64U + (size_t)(u1 + u2) * 2U;
+    size_t recLen = (raw + 7U) & ~7U;
+    memset(p, 0, recLen);
+    putU16LE(p + 0, (uint16_t)BASIS_UI_OP_SET_TEXT_INPUT_PROPS);
+    putU16LE(p + 2, 0U);
+    putU32LE(p + 4, (uint32_t)recLen);
+    putI32LE(p + 8, viewId);
+    putI32LE(p + 12, basisVersion);
+    putI32LE(p + 16, selStart);
+    putI32LE(p + 20, selEnd);
+    putI32LE(p + 24, markedStart);
+    putI32LE(p + 28, markedEnd);
+    putI32LE(p + 32, inputFlags);
+    putI32LE(p + 36, (int32_t)autofillKind);
+    putU32LE(p + 40, 0x0f172affU);
+    putU32LE(p + 44, 0U);
+    putF64LE(p + 48, 15.0);
+    putI32LE(p + 56, u1);
+    putI32LE(p + 60, u2);
+    for (int32_t i = 0; i < u1; i++) {
+        putU16LE(p + 64U + (size_t)i * 2U, (uint16_t)(unsigned char)text[i]);
+    }
+    for (int32_t i = 0; i < u2; i++) {
+        putU16LE(p + 64U + (size_t)(u1 + i) * 2U, (uint16_t)(unsigned char)placeholder[i]);
+    }
+    return recLen;
+}
+
+static size_t appendSetTextInputPropsNSString(
+    uint8_t *p,
+    int32_t viewId,
+    int32_t basisVersion,
+    int32_t selStart,
+    int32_t selEnd,
+    int32_t markedStart,
+    int32_t markedEnd,
+    int32_t inputFlags,
+    basis_ui_autofill_kind_t autofillKind,
+    NSString *text,
+    NSString *placeholder) {
+    NSString *t = text ?: @"";
+    NSString *ph = placeholder ?: @"";
+    int32_t u1 = (int32_t)t.length;
+    int32_t u2 = (int32_t)ph.length;
+    size_t raw = 64U + (size_t)(u1 + u2) * 2U;
+    size_t recLen = (raw + 7U) & ~7U;
+    memset(p, 0, recLen);
+    putU16LE(p + 0, (uint16_t)BASIS_UI_OP_SET_TEXT_INPUT_PROPS);
+    putU16LE(p + 2, 0U);
+    putU32LE(p + 4, (uint32_t)recLen);
+    putI32LE(p + 8, viewId);
+    putI32LE(p + 12, basisVersion);
+    putI32LE(p + 16, selStart);
+    putI32LE(p + 20, selEnd);
+    putI32LE(p + 24, markedStart);
+    putI32LE(p + 28, markedEnd);
+    putI32LE(p + 32, inputFlags);
+    putI32LE(p + 36, (int32_t)autofillKind);
+    putU32LE(p + 40, 0x0f172affU);
+    putU32LE(p + 44, 0U);
+    putF64LE(p + 48, 15.0);
+    putI32LE(p + 56, u1);
+    putI32LE(p + 60, u2);
+    for (int32_t i = 0; i < u1; i++) {
+        putU16LE(p + 64U + (size_t)i * 2U, [t characterAtIndex:(NSUInteger)i]);
+    }
+    for (int32_t i = 0; i < u2; i++) {
+        putU16LE(p + 64U + (size_t)(u1 + i) * 2U, [ph characterAtIndex:(NSUInteger)i]);
+    }
+    return recLen;
+}
+
+static NSUInteger countBasisNodeViewsInSubtree(UIView *view) {
+    NSUInteger count = 0U;
+    for (UIView *sub in view.subviews) {
+        if ([sub isKindOfClass:[BasisUINodeView class]]) {
+            BasisUINodeView *node = (BasisUINodeView *)sub;
+            count += 1U;
+            count += countBasisNodeViewsInSubtree(node.contentContainerView);
+        } else {
+            count += countBasisNodeViewsInSubtree(sub);
+        }
+    }
+    return count;
+}
+
 static UIWindow *awaitLiveAppWindow(XCTestCase *test) {
     __block UIWindow *window = nil;
     NSPredicate *ready = [NSPredicate predicateWithBlock:^BOOL(id obj, NSDictionary *bindings) {
@@ -212,20 +333,28 @@ static UIWindow *awaitLiveAppWindow(XCTestCase *test) {
     return window;
 }
 
-static void emitGoldenJSONBase64(NSString *json) {
+static void emitNamedGoldenJSONBase64(NSString *prefix, NSString *json) {
     NSData *data = [json dataUsingEncoding:NSUTF8StringEncoding];
     NSString *b64 = [data base64EncodedStringWithOptions:0];
-    fputs("BASIS_UI_GOLDEN_BEGIN\n", stdout);
+    fprintf(stdout, "%s_BEGIN\n", prefix.UTF8String);
     NSUInteger len = b64.length;
     NSUInteger pos = 0;
     while (pos < len) {
         NSUInteger chunkLen = (len - pos > 512) ? 512 : (len - pos);
         NSString *chunk = [b64 substringWithRange:NSMakeRange(pos, chunkLen)];
-        fprintf(stdout, "BASIS_UI_GOLDEN_B64 %s\n", chunk.UTF8String);
+        fprintf(stdout, "%s_B64 %s\n", prefix.UTF8String, chunk.UTF8String);
         pos += chunkLen;
     }
-    fputs("BASIS_UI_GOLDEN_END\n", stdout);
+    fprintf(stdout, "%s_END\n", prefix.UTF8String);
     fflush(stdout);
+}
+
+static void emitGoldenJSONBase64(NSString *json) {
+    emitNamedGoldenJSONBase64(@"BASIS_UI_GOLDEN", json);
+}
+
+static void emitListEditorGoldenJSONBase64(NSString *json) {
+    emitNamedGoldenJSONBase64(@"BASIS_UI_LIST_EDITOR_GOLDEN", json);
 }
 
 @interface BasisUIHostTests : XCTestCase
@@ -317,6 +446,7 @@ static void emitGoldenJSONBase64(NSString *json) {
                                            rootContainerView:stage];
     host.deterministicMeasure = YES;
 
+    XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE), 1);
     int32_t inst = basis_ui_mount(1, 390.0, 844.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0);
     XCTAssertGreaterThan(inst, 0);
 
@@ -530,6 +660,7 @@ static void emitGoldenJSONBase64(NSString *json) {
                                            rootContainerView:stage];
     host.deterministicMeasure = NO; // Real CoreText measurement + adopted CTLineDraw.
 
+    XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE), 1);
     int32_t inst = basis_ui_mount(1, 390.0, 844.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0);
     XCTAssertGreaterThan(inst, 0);
 
@@ -875,6 +1006,17 @@ static void emitGoldenJSONBase64(NSString *json) {
     [stage removeFromSuperview];
 }
 
+static BOOL awaitWeakObjectNil(__weak id *weakRef, NSTimeInterval timeoutSec) {
+    NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:timeoutSec];
+    while (*weakRef != nil && [deadline timeIntervalSinceNow] > 0.0) {
+        @autoreleasepool {
+            [CATransaction flush];
+            [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
+        }
+    }
+    return *weakRef == nil;
+}
+
 - (void)testBorrowUplinkPointerImageFailedWrapAndDirectDispose {
     UIWindow *window = awaitLiveAppWindow(self);
     XCTAssertNotNil(window);
@@ -917,6 +1059,7 @@ static void emitGoldenJSONBase64(NSString *json) {
     XCTAssertGreaterThan(uniPara->height, 0.0);
     BasisUICoreTextParagraphDestroy(uniPara);
 
+    XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE), 1);
     int32_t inst = basis_ui_mount(1, 390.0, 844.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0);
     XCTAssertGreaterThan(inst, 0);
     XCTAssertEqual([host tickInstance:inst], 1);
@@ -987,6 +1130,756 @@ static void emitGoldenJSONBase64(NSString *json) {
     XCTAssertEqual(host.activeViewCount, 0U);
     XCTAssertEqual(host.cfReleaseCount, host.cfAllocCount);
     XCTAssertEqual(host.textPool->premature_release_count, 0);
+    XCTAssertEqual([host deinitPool], 0U);
+    [stage removeFromSuperview];
+}
+
+- (void)testListEditor18StepGoldenReconciliationFromUIViewHierarchy {
+    UIWindow *window = awaitLiveAppWindow(self);
+    XCTAssertNotNil(window);
+
+    UIView *stage = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 600.0)];
+    [window addSubview:stage];
+
+    BasisUIHost *host1 = [[BasisUIHost alloc] initWithHostGen:1
+                                                  poolStartId:1
+                                            rootContainerView:stage];
+    host1.deterministicMeasure = YES;
+
+    XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_LIST_EDITOR_GOLDEN), 1);
+    int32_t inst = basis_ui_mount(1, 390.0, 600.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0);
+    XCTAssertGreaterThan(inst, 0);
+    host1.activeInstance = inst;
+
+    NSMutableArray<NSString *> *stepJSONs = [NSMutableArray arrayWithCapacity:18];
+    void (^recordStep)(NSString *, BasisUIHost *, int32_t) =
+        ^(NSString *name, BasisUIHost *h, int32_t accepted) {
+            NSString *s = [h goldenStepJSONForStepName:name
+                                              accepted:(accepted == 1)
+                                     layoutSolvesDelta:basis_ui_stat(
+                                                           inst, BASIS_UI_STAT_LAST_FRAME_LAYOUT_SOLVES)
+                                     textMeasuresDelta:basis_ui_stat(
+                                                           inst, BASIS_UI_STAT_LAST_FRAME_TEXT_MEASURES)
+                                              frameOps:basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_OPS)
+                               staleImageEventsIgnored:basis_ui_stat(
+                                                           inst,
+                                                           BASIS_UI_STAT_STALE_IMAGE_EVENTS_IGNORED)];
+            [stepJSONs addObject:s];
+        };
+
+    // Step 1: initial_mount (1,000 mixed-card rows, bounded window)
+    int32_t ok1 = [host1 tickInstance:inst];
+    XCTAssertEqual(ok1, 1);
+    XCTAssertLessThan(host1.activeViewCount, 160U);
+    XCTAssertEqual(countBasisNodeViewsInSubtree(stage), host1.activeViewCount);
+    XCTAssertLessThanOrEqual(basis_ui_stat(inst, BASIS_UI_STAT_VL_MOUNTED_ROWS), 14);
+    [host1 renderTreeForCoreTextVerification];
+    XCTAssertGreaterThan(host1.coreTextDrawCount, 0);
+    XCTAssertEqual(host1.reShapeDuringDrawCount, 0);
+    recordStep(@"initial_mount", host1, ok1);
+
+    // Step 2: idle_frame (0 layout solves, 0 text measures, 0 ops)
+    int32_t ok2 = [host1 tickInstance:inst];
+    XCTAssertEqual(ok2, 1);
+    XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_LAYOUT_SOLVES), 0);
+    XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_TEXT_MEASURES), 0);
+    XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_OPS), 0);
+    recordStep(@"idle_frame", host1, ok2);
+
+    BasisUIScrollView *vl =
+        (BasisUIScrollView *)[host1 viewWithAccessibilityLabel:@"Main Virtual List"];
+    BasisUITextFieldView *inp1 =
+        (BasisUITextFieldView *)[host1 viewWithAccessibilityLabel:@"Input 1"];
+    BasisUITextFieldView *inp2 =
+        (BasisUITextFieldView *)[host1 viewWithAccessibilityLabel:@"Input 2"];
+    BasisUIMultilineTextFieldView *inp3 =
+        (BasisUIMultilineTextFieldView *)[host1 viewWithAccessibilityLabel:@"Input 3"];
+    BasisUIButtonView *btnSwap =
+        (BasisUIButtonView *)[host1 viewWithAccessibilityLabel:@"Btn Reorder Top"];
+    BasisUIButtonView *btnGrow =
+        (BasisUIButtonView *)[host1 viewWithAccessibilityLabel:@"Btn Grow Row 0"];
+    BasisUIButtonView *btnExt =
+        (BasisUIButtonView *)[host1 viewWithAccessibilityLabel:@"Btn External Write"];
+    BasisUIButtonView *btnHead =
+        (BasisUIButtonView *)[host1 viewWithAccessibilityLabel:@"Btn Head Insert"];
+
+    XCTAssertTrue([vl isKindOfClass:[BasisUIScrollView class]]);
+    XCTAssertTrue([inp1 isKindOfClass:[BasisUITextFieldView class]]);
+    XCTAssertTrue([inp2 isKindOfClass:[BasisUITextFieldView class]]);
+    XCTAssertTrue([inp3 isKindOfClass:[BasisUIMultilineTextFieldView class]]);
+    XCTAssertTrue([btnSwap isKindOfClass:[BasisUIButtonView class]]);
+    XCTAssertTrue([btnGrow isKindOfClass:[BasisUIButtonView class]]);
+    XCTAssertTrue([btnExt isKindOfClass:[BasisUIButtonView class]]);
+    XCTAssertTrue([btnHead isKindOfClass:[BasisUIButtonView class]]);
+    XCTAssertEqualObjects(inp2.textField.textContentType, UITextContentTypeOneTimeCode);
+    XCTAssertNil(inp1.textField.textContentType);
+
+    int32_t inp1Id = inp1.viewId;
+    int32_t inp2Id = inp2.viewId;
+
+    // Step 3: pinyin_composing_start ("你好ni'hao", marked=[2, 8], v=1) via real UITextField
+    XCTAssertTrue([inp1.textField becomeFirstResponder]);
+    XCTAssertTrue(inp1.textField.isFirstResponder);
+    UITextRange *allInp1 = [inp1.textField textRangeFromPosition:inp1.textField.beginningOfDocument
+                                                      toPosition:inp1.textField.endOfDocument];
+    [inp1.textField replaceRange:allInp1 withText:@"你好"];
+    [inp1.textField setMarkedText:@"ni'hao" selectedRange:NSMakeRange(6, 0)];
+    XCTAssertEqualObjects(inp1.textField.text, @"你好ni'hao");
+    XCTAssertNotNil(inp1.textField.markedTextRange);
+    int32_t ok3 = [host1 tickInstance:inst];
+    XCTAssertEqual(ok3, 1);
+    XCTAssertEqual(inp1.localVersion, 1);
+    XCTAssertTrue(inp1.textField.isFirstResponder);
+    XCTAssertNotNil(inp1.textField.markedTextRange);
+    recordStep(@"pinyin_composing_start", host1, ok3);
+
+    // Step 4: reorder_while_composing — must keep exact UIView identity, first responder & markedTextRange
+    XCTAssertTrue([btnSwap triggerPress]);
+    int32_t ok4 = [host1 tickInstance:inst];
+    XCTAssertEqual(ok4, 1);
+    XCTAssertEqual([host1 viewForId:inp1Id], inp1);
+    XCTAssertTrue(inp1.textField.isFirstResponder);
+    XCTAssertNotNil(inp1.textField.markedTextRange);
+    XCTAssertEqualObjects(inp1.textField.text, @"你好ni'hao");
+    recordStep(@"reorder_while_composing", host1, ok4);
+
+    // Step 5: grow_row0_above_composing — shifts row downward without interrupting composition
+    XCTAssertTrue([btnGrow triggerPress]);
+    int32_t ok5 = [host1 tickInstance:inst];
+    XCTAssertEqual(ok5, 1);
+    XCTAssertEqual([host1 viewForId:inp1Id], inp1);
+    XCTAssertTrue(inp1.textField.isFirstResponder);
+    XCTAssertNotNil(inp1.textField.markedTextRange);
+    recordStep(@"grow_row0_above_composing", host1, ok5);
+
+    // Step 6: external_write_while_composing — stashed, zero overwrite, zero echo
+    XCTAssertTrue([btnExt triggerPress]);
+    int32_t ok6 = [host1 tickInstance:inst];
+    XCTAssertEqual(ok6, 1);
+    XCTAssertTrue(inp1.textField.isFirstResponder);
+    XCTAssertNotNil(inp1.textField.markedTextRange);
+    XCTAssertEqualObjects(inp1.textField.text, @"你好ni'hao");
+    XCTAssertEqual(inp1.appliedWriteCount, 0U);
+    recordStep(@"external_write_while_composing", host1, ok6);
+
+    // Step 7: scroll_offscreen_pinned (y = 4000.0) via real UIScrollView
+    NSUInteger resetsBeforeScroll = vl.offsetResetCount;
+    [vl setScrollOffset:CGPointMake(0.0, 4000.0) dragging:YES decelerating:NO];
+    int32_t ok7 = [host1 tickInstance:inst];
+    XCTAssertEqual(ok7, 1);
+    XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_VL_PINNED_ROWS), 1);
+    XCTAssertEqual([host1 viewForId:inp1Id], inp1);
+    XCTAssertTrue(inp1.textField.isFirstResponder);
+    XCTAssertNotNil(inp1.textField.markedTextRange);
+    XCTAssertEqualWithAccuracy(vl.scrollView.bounds.origin.y, 4000.0, 0.01);
+    XCTAssertEqual(vl.offsetResetCount, resetsBeforeScroll);
+    XCTAssertLessThan(host1.activeViewCount, 160U);
+    XCTAssertEqual(countBasisNodeViewsInSubtree(stage), host1.activeViewCount);
+    recordStep(@"scroll_offscreen_pinned", host1, ok7);
+
+    // Step 8: head_insert_anchor_compensate — UIScrollView applies explicit offset correction > 4000
+    XCTAssertTrue([btnHead triggerPress]);
+    int32_t ok8 = [host1 tickInstance:inst];
+    XCTAssertEqual(ok8, 1);
+    XCTAssertGreaterThan(vl.scrollView.bounds.origin.y, 4000.0);
+    XCTAssertEqual(vl.offsetResetCount, resetsBeforeScroll + 1U);
+    XCTAssertTrue(inp1.textField.isFirstResponder);
+    XCTAssertNotNil(inp1.textField.markedTextRange);
+    recordStep(@"head_insert_anchor_compensate", host1, ok8);
+
+    // Step 9: scroll_back_to_top (y = 0.0) — Input 1 returns with same identity & intact markedTextRange
+    [vl setScrollOffset:CGPointMake(0.0, 0.0) dragging:NO decelerating:NO];
+    int32_t ok9 = [host1 tickInstance:inst];
+    XCTAssertEqual(ok9, 1);
+    XCTAssertEqual([host1 viewForId:inp1Id], inp1);
+    XCTAssertTrue(inp1.textField.isFirstResponder);
+    XCTAssertNotNil(inp1.textField.markedTextRange);
+    XCTAssertEqualObjects(inp1.textField.text, @"你好ni'hao");
+    BasisUITextInputSnapshot *snap9 = [inp1 captureLiveSnapshot];
+    XCTAssertEqual(snap9.markedStart, 2);
+    XCTAssertEqual(snap9.markedEnd, 8);
+    XCTAssertEqual(snap9.selStart, 8);
+    XCTAssertEqual(snap9.selEnd, 8);
+    recordStep(@"scroll_back_to_top", host1, ok9);
+
+    // Step 10: pinyin_commit_discard_stale — commit "世界" replaces marked "ni'hao", stale v=1 discarded
+    [inp1.textField insertText:@"世界"];
+    XCTAssertEqualObjects(inp1.textField.text, @"你好世界");
+    XCTAssertNil(inp1.textField.markedTextRange);
+    int32_t ok10 = [host1 tickInstance:inst];
+    XCTAssertEqual(ok10, 1);
+    XCTAssertEqual(inp1.localVersion, 2);
+    XCTAssertGreaterThanOrEqual(basis_ui_stat(inst, BASIS_UI_STAT_STALE_TEXT_WRITES_IGNORED), 1);
+    XCTAssertEqualObjects(inp1.textField.text, @"你好世界");
+    XCTAssertEqual(inp1.appliedWriteCount, 0U);
+    recordStep(@"pinyin_commit_discard_stale", host1, ok10);
+
+    // Step 11: otp_input_verified — blur Input 1, focus & type "482910" into OneTimeCode Input 2
+    BasisUITextFieldView *inp2Cur =
+        (BasisUITextFieldView *)[host1 viewWithAccessibilityLabel:@"Input 2"];
+    XCTAssertTrue([inp2Cur isKindOfClass:[BasisUITextFieldView class]]);
+    inp2Id = inp2Cur.viewId;
+    XCTAssertEqualObjects(inp2Cur.textField.textContentType, UITextContentTypeOneTimeCode);
+    XCTAssertTrue([inp2Cur.textField becomeFirstResponder]);
+    XCTAssertFalse(inp1.textField.isFirstResponder);
+    [inp2Cur.textField insertText:@"482910"];
+    int32_t ok11 = [host1 tickInstance:inst];
+    XCTAssertEqual(ok11, 1);
+    XCTAssertEqual(inp1.localVersion, 2);
+    XCTAssertEqual(inp2Cur.localVersion, 1);
+    XCTAssertEqualObjects(inp2Cur.textField.text, @"482910");
+    recordStep(@"otp_input_verified", host1, ok11);
+
+    // Step 12: scroll_to_mid (y = 1500.0) — Input 2 stays pinned offscreen, Input 1 recycled
+    [vl setScrollOffset:CGPointMake(0.0, 1500.0) dragging:NO decelerating:NO];
+    int32_t ok12 = [host1 tickInstance:inst];
+    XCTAssertEqual(ok12, 1);
+    XCTAssertEqual([host1 viewForId:inp2Id], inp2Cur);
+    XCTAssertTrue(inp2Cur.textField.isFirstResponder);
+    XCTAssertNil([host1 viewForId:inp1Id]);
+    XCTAssertEqualWithAccuracy(vl.scrollView.bounds.origin.y, 1500.0, 0.01);
+    recordStep(@"scroll_to_mid", host1, ok12);
+
+    // Step 13: reject_head_insert — same-host rejection preserves scroll offset & views
+    host1.rejectNextFrame = YES;
+    XCTAssertTrue([btnHead triggerPress]);
+    int32_t ok13 = [host1 tickInstance:inst];
+    XCTAssertEqual(ok13, 0);
+    XCTAssertEqualWithAccuracy(vl.scrollView.bounds.origin.y, 1500.0, 0.01);
+    XCTAssertEqual([host1 viewForId:inp2Id], inp2Cur);
+    recordStep(@"reject_head_insert", host1, ok13);
+
+    // Step 14: resync_after_reject — FLAG_FULL_SYNC restores compensated scroll offset & Input 2 v=1
+    int32_t ok14 = [host1 tickInstance:inst];
+    XCTAssertEqual(ok14, 1);
+    BasisUIScrollView *vl14 =
+        (BasisUIScrollView *)[host1 viewWithAccessibilityLabel:@"Main Virtual List"];
+    BasisUITextFieldView *inp2AfterResync = (BasisUITextFieldView *)[host1 viewForId:inp2Id];
+    XCTAssertTrue([vl14 isKindOfClass:[BasisUIScrollView class]]);
+    XCTAssertTrue([inp2AfterResync isKindOfClass:[BasisUITextFieldView class]]);
+    XCTAssertGreaterThan(vl14.scrollView.bounds.origin.y, 1500.0);
+    XCTAssertTrue(inp2AfterResync.textField.isFirstResponder);
+    XCTAssertEqual(inp2AfterResync.localVersion, 1);
+    XCTAssertEqualObjects(inp2AfterResync.textField.text, @"482910");
+    XCTAssertEqualObjects(inp2AfterResync.textField.textContentType, UITextContentTypeOneTimeCode);
+    recordStep(@"resync_after_reject", host1, ok14);
+
+    // Step 15: edit_after_reject_same_host — Input 2 v=1 -> v=2 ("4829109")
+    [inp2AfterResync.textField insertText:@"9"];
+    int32_t ok15 = [host1 tickInstance:inst];
+    XCTAssertEqual(ok15, 1);
+    XCTAssertEqual(inp2AfterResync.localVersion, 2);
+    XCTAssertEqualObjects(inp2AfterResync.textField.text, @"4829109");
+    recordStep(@"edit_after_reject_same_host", host1, ok15);
+
+    // Step 16: reconnect_host2 — strictly drain host1 before creating host2
+    inp1 = nil;
+    inp2 = nil;
+    inp3 = nil;
+    inp2Cur = nil;
+    inp2AfterResync = nil;
+    vl = nil;
+    vl14 = nil;
+    btnSwap = nil;
+    btnGrow = nil;
+    btnExt = nil;
+    btnHead = nil;
+    int32_t reconnected = [host1 reconnectInstance:inst
+                                        newHostGen:2
+                                              size:CGSizeMake(430.0, 640.0)
+                                             scale:3.0
+                                          darkMode:YES
+                                          safeArea:UIEdgeInsetsMake(47.0, 0.0, 34.0, 0.0)];
+    XCTAssertEqual(reconnected, 1);
+    BOOL oldPoolClean = [host1 isPoolClean] && host1.activeViewCount == 0U;
+    XCTAssertTrue(oldPoolClean);
+    XCTAssertEqual(host1.cfReleaseCount, host1.cfAllocCount);
+    XCTAssertEqual(host1.textPool->premature_release_count, 0);
+
+    UIView *stage2 = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 430.0, 640.0)];
+    [window addSubview:stage2];
+    BasisUIHost *host2 = [[BasisUIHost alloc] initWithHostGen:2
+                                                  poolStartId:5000
+                                            rootContainerView:stage2];
+    host2.deterministicMeasure = YES;
+    host2.activeInstance = inst;
+    int32_t ok16 = [host2 tickInstance:inst];
+    XCTAssertEqual(ok16, 1);
+    [host2 renderTreeForCoreTextVerification];
+    XCTAssertGreaterThan(host2.coreTextDrawCount, 0);
+    XCTAssertEqual(host2.reShapeDuringDrawCount, 0);
+    BasisUITextFieldView *inp2H2 = (BasisUITextFieldView *)[host2 viewForId:inp2Id];
+    XCTAssertTrue([inp2H2 isKindOfClass:[BasisUITextFieldView class]]);
+    XCTAssertEqual(inp2H2.localVersion, 0);
+    XCTAssertTrue(inp2H2.textField.isFirstResponder);
+    XCTAssertEqualObjects(inp2H2.textField.text, @"4829109");
+    XCTAssertEqualObjects(inp2H2.textField.textContentType, UITextContentTypeOneTimeCode);
+    recordStep(@"reconnect_host2", host2, ok16);
+
+    // Step 17: post_reconnect_input_v1 — replace with "998877" (v=0 -> v=1)
+    UITextRange *allInp2 = [inp2H2.textField textRangeFromPosition:inp2H2.textField.beginningOfDocument
+                                                        toPosition:inp2H2.textField.endOfDocument];
+    [inp2H2.textField replaceRange:allInp2 withText:@"998877"];
+    int32_t ok17 = [host2 tickInstance:inst];
+    XCTAssertEqual(ok17, 1);
+    XCTAssertEqual(inp2H2.localVersion, 1);
+    XCTAssertEqualObjects(inp2H2.textField.text, @"998877");
+    recordStep(@"post_reconnect_input_v1", host2, ok17);
+
+    // Step 18: dispose_clean — direct teardown without next frame
+    inp2H2 = nil;
+    int32_t staleFinal = basis_ui_stat(inst, BASIS_UI_STAT_STALE_IMAGE_EVENTS_IGNORED);
+    int32_t appClean = [host2 disposeInstance:inst];
+    XCTAssertEqual(appClean, 1);
+    BOOL newPoolClean = [host2 isPoolClean] && host2.activeViewCount == 0U;
+    XCTAssertTrue(newPoolClean);
+    XCTAssertEqual(host2.cfReleaseCount, host2.cfAllocCount);
+    XCTAssertEqual(host2.textPool->premature_release_count, 0);
+
+    NSString *step18 = [host2 goldenStepJSONForStepName:@"dispose_clean"
+                                               accepted:(appClean == 1)
+                                      layoutSolvesDelta:0
+                                      textMeasuresDelta:0
+                                               frameOps:0
+                                staleImageEventsIgnored:staleFinal];
+    [stepJSONs addObject:step18];
+
+    NSMutableString *fullJSON = [NSMutableString stringWithCapacity:440000];
+    [fullJSON appendFormat:@"{\"final_app_clean\":%s,\"final_old_pool_clean\":%s,"
+                           @"\"final_new_pool_clean\":%s,\"steps\":[\n",
+                           (appClean == 1) ? "true" : "false",
+                           oldPoolClean ? "true" : "false",
+                           newPoolClean ? "true" : "false"];
+    [fullJSON appendString:[stepJSONs componentsJoinedByString:@",\n"]];
+    [fullJSON appendString:@"\n]}"];
+    emitListEditorGoldenJSONBase64(fullJSON);
+
+    XCTAssertEqual([host1 deinitPool], 0U);
+    XCTAssertEqual([host2 deinitPool], 0U);
+    [stage removeFromSuperview];
+    [stage2 removeFromSuperview];
+    XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE), 1);
+}
+
+- (void)testListEditorScale50kWindowBoundsScrollOriginAndRealCoreText {
+    UIWindow *window = awaitLiveAppWindow(self);
+    XCTAssertNotNil(window);
+
+    UIView *stage = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 600.0)];
+    [window addSubview:stage];
+
+    BasisUIHost *host = [[BasisUIHost alloc] initWithHostGen:1
+                                                 poolStartId:1
+                                           rootContainerView:stage];
+    host.deterministicMeasure = NO; // Real CoreText measurement & drawing on 50,000 rows!
+
+    XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_LIST_EDITOR_SCALE_50K), 1);
+    int32_t inst = basis_ui_mount(1, 390.0, 600.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0);
+    XCTAssertGreaterThan(inst, 0);
+    host.activeInstance = inst;
+
+    void (^assert50kBounds)(void) = ^{
+        int32_t scopes = basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_SCOPES);
+        int32_t layoutNodes = basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_LAYOUT_NODES);
+        int32_t mounted = basis_ui_stat(inst, BASIS_UI_STAT_VL_MOUNTED_ROWS);
+        int32_t pinned = basis_ui_stat(inst, BASIS_UI_STAT_VL_PINNED_ROWS);
+        int32_t departing = basis_ui_stat(inst, BASIS_UI_STAT_VL_DEPARTING_ROWS);
+        int32_t peakMounted = basis_ui_stat(inst, BASIS_UI_STAT_PEAK_VL_MOUNTED_ROWS);
+        int32_t peakLayout = basis_ui_stat(inst, BASIS_UI_STAT_PEAK_VL_LAYOUT_NODES);
+        XCTAssertGreaterThan(host.activeViewCount, 0U);
+        XCTAssertLessThan(host.activeViewCount, 160U);
+        XCTAssertEqual(countBasisNodeViewsInSubtree(stage), host.activeViewCount);
+        XCTAssertGreaterThan(scopes, 0);
+        XCTAssertLessThan(scopes, 400);
+        XCTAssertGreaterThan(layoutNodes, 0);
+        XCTAssertLessThan(layoutNodes, 200);
+        XCTAssertGreaterThan(mounted, 0);
+        XCTAssertLessThanOrEqual(mounted, 16);
+        XCTAssertGreaterThanOrEqual(pinned, 0);
+        XCTAssertLessThanOrEqual(pinned, 2);
+        XCTAssertEqual(departing, 0);
+        XCTAssertGreaterThan(peakMounted, 0);
+        XCTAssertLessThanOrEqual(peakMounted, 24);
+        XCTAssertGreaterThan(peakLayout, 0);
+        XCTAssertLessThanOrEqual(peakLayout, 320);
+    };
+
+    __weak BasisUIScrollView *weakScroll = nil;
+    __weak BasisUITextFieldView *weakInput = nil;
+    @autoreleasepool {
+        XCTAssertEqual([host tickInstance:inst], 1);
+        assert50kBounds();
+
+        BasisUIScrollView *vl =
+            (BasisUIScrollView *)[host viewWithAccessibilityLabel:@"Main Virtual List"];
+        BasisUITextFieldView *inp1 =
+            (BasisUITextFieldView *)[host viewWithAccessibilityLabel:@"Input 1"];
+        BasisUIButtonView *btnSwap =
+            (BasisUIButtonView *)[host viewWithAccessibilityLabel:@"Btn Reorder Top"];
+        BasisUIButtonView *btnGrow =
+            (BasisUIButtonView *)[host viewWithAccessibilityLabel:@"Btn Grow Row 0"];
+        BasisUIButtonView *btnHead =
+            (BasisUIButtonView *)[host viewWithAccessibilityLabel:@"Btn Head Insert"];
+        XCTAssertTrue([vl isKindOfClass:[BasisUIScrollView class]]);
+        XCTAssertTrue([inp1 isKindOfClass:[BasisUITextFieldView class]]);
+        XCTAssertGreaterThan(vl.scrollView.contentSize.height, 5000000.0);
+        int32_t inp1Id = inp1.viewId;
+        weakScroll = vl;
+        weakInput = inp1;
+
+        // Start real Pinyin composition on Input 1, then reorder and grow row 0 above it.
+        XCTAssertTrue([inp1.textField becomeFirstResponder]);
+        UITextRange *all = [inp1.textField textRangeFromPosition:inp1.textField.beginningOfDocument
+                                                      toPosition:inp1.textField.endOfDocument];
+        [inp1.textField replaceRange:all withText:@"你好"];
+        [inp1.textField setMarkedText:@"ni'hao" selectedRange:NSMakeRange(6, 0)];
+        XCTAssertEqual([host tickInstance:inst], 1);
+        assert50kBounds();
+        XCTAssertTrue(inp1.textField.isFirstResponder);
+        XCTAssertNotNil(inp1.textField.markedTextRange);
+
+        XCTAssertTrue([btnSwap triggerPress]);
+        XCTAssertEqual([host tickInstance:inst], 1);
+        assert50kBounds();
+        XCTAssertEqual([host viewForId:inp1Id], inp1);
+        XCTAssertTrue(inp1.textField.isFirstResponder);
+        XCTAssertNotNil(inp1.textField.markedTextRange);
+
+        XCTAssertTrue([btnGrow triggerPress]);
+        XCTAssertEqual([host tickInstance:inst], 1);
+        assert50kBounds();
+        XCTAssertEqual([host viewForId:inp1Id], inp1);
+        XCTAssertTrue(inp1.textField.isFirstResponder);
+        XCTAssertNotNil(inp1.textField.markedTextRange);
+
+        // Jump deep to y = 2,500,000 and y = 5,000,000; bounds.origin never accidentally reset!
+        NSUInteger resetsBeforeJump = vl.offsetResetCount;
+        [vl setScrollOffset:CGPointMake(0.0, 2500000.0) dragging:YES decelerating:NO];
+        XCTAssertEqual([host tickInstance:inst], 1);
+        assert50kBounds();
+        XCTAssertEqualWithAccuracy(vl.scrollView.bounds.origin.y, 2500000.0, 0.5);
+        XCTAssertEqual(vl.offsetResetCount, resetsBeforeJump);
+        XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_VL_PINNED_ROWS), 1);
+        XCTAssertEqual([host viewForId:inp1Id], inp1);
+        XCTAssertTrue(inp1.textField.isFirstResponder);
+        XCTAssertNotNil(inp1.textField.markedTextRange);
+
+        [vl setScrollOffset:CGPointMake(0.0, 5000000.0) dragging:YES decelerating:NO];
+        XCTAssertEqual([host tickInstance:inst], 1);
+        assert50kBounds();
+        XCTAssertEqualWithAccuracy(vl.scrollView.bounds.origin.y, 5000000.0, 0.5);
+        XCTAssertEqual(vl.offsetResetCount, resetsBeforeJump);
+        XCTAssertTrue(inp1.textField.isFirstResponder);
+        XCTAssertNotNil(inp1.textField.markedTextRange);
+
+        // Head insert while scrolled at 5,000,000 -> explicit anchor compensation moves offset > 5,000,000.
+        XCTAssertTrue([btnHead triggerPress]);
+        XCTAssertEqual([host tickInstance:inst], 1);
+        assert50kBounds();
+        XCTAssertGreaterThan(vl.scrollView.bounds.origin.y, 5000000.0);
+        XCTAssertEqual(vl.offsetResetCount, resetsBeforeJump + 1U);
+        XCTAssertTrue(inp1.textField.isFirstResponder);
+        XCTAssertNotNil(inp1.textField.markedTextRange);
+
+        // Scroll back to top -> Input 1 still holds same view identity, focus, and markedTextRange.
+        [vl setScrollOffset:CGPointMake(0.0, 0.0) dragging:NO decelerating:NO];
+        XCTAssertEqual([host tickInstance:inst], 1);
+        assert50kBounds();
+        XCTAssertEqual([host viewForId:inp1Id], inp1);
+        XCTAssertTrue(inp1.textField.isFirstResponder);
+        XCTAssertNotNil(inp1.textField.markedTextRange);
+        XCTAssertEqualObjects(inp1.textField.text, @"你好ni'hao");
+
+        // Verify real CoreText drawing without re-shaping during draw.
+        [host renderTreeForCoreTextVerification];
+        XCTAssertGreaterThan(host.coreTextDrawCount, 0);
+        XCTAssertEqual(host.reShapeDuringDrawCount, 0);
+
+        // Direct dispose without next frame -> zero ARC retain cycles & zero CoreText leaks.
+        vl = nil;
+        inp1 = nil;
+        btnSwap = nil;
+        btnGrow = nil;
+        btnHead = nil;
+        XCTAssertEqual([host disposeInstance:inst], 1);
+        [CATransaction flush];
+    }
+    XCTAssertTrue(awaitWeakObjectNil(&weakScroll, 1.0));
+    XCTAssertTrue(awaitWeakObjectNil(&weakInput, 1.0));
+    XCTAssertNil(weakScroll);
+    XCTAssertNil(weakInput);
+    XCTAssertTrue([host isPoolClean]);
+    XCTAssertEqual(host.activeViewCount, 0U);
+    XCTAssertEqual(host.cfReleaseCount, host.cfAllocCount);
+    XCTAssertEqual(host.textPool->premature_release_count, 0);
+    XCTAssertEqual([host deinitPool], 0U);
+    [stage removeFromSuperview];
+    XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE), 1);
+}
+
+- (void)testNestedScrollViewBoundsOriginProtectionMultilineImeAndVersionFencing {
+    UIWindow *window = awaitLiveAppWindow(self);
+    XCTAssertNotNil(window);
+
+    UIView *stage = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 600.0)];
+    [window addSubview:stage];
+
+    BasisUIHost *host = [[BasisUIHost alloc] initWithHostGen:9
+                                                 poolStartId:200
+                                           rootContainerView:stage];
+
+    __weak BasisUIScrollView *weakOuter = nil;
+    __weak BasisUIScrollView *weakInner = nil;
+    __weak BasisUITextFieldView *weakTF = nil;
+    __weak BasisUIMultilineTextFieldView *weakML = nil;
+    @autoreleasepool {
+        // Frame 1: Arbitrary nesting Column(1) -> ScrollView(2) -> Box(3) -> ScrollView(4) -> [TextField(5), MultilineTextField(6)]
+        uint8_t frame[2048];
+        size_t off = BASIS_UI_HEADER_BYTES;
+        off += appendCreateView(frame + off, 1, BASIS_UI_VIEW_COLUMN);
+        off += appendCreateView(frame + off, 2, BASIS_UI_VIEW_SCROLL_VIEW);
+        off += appendCreateView(frame + off, 3, BASIS_UI_VIEW_BOX);
+        off += appendCreateView(frame + off, 4, BASIS_UI_VIEW_SCROLL_VIEW);
+        off += appendCreateView(frame + off, 5, BASIS_UI_VIEW_TEXT_FIELD);
+        off += appendCreateView(frame + off, 6, BASIS_UI_VIEW_MULTILINE_TEXT_FIELD);
+        off += appendInsertChild(frame + off, 0, 1, 0);
+        off += appendInsertChild(frame + off, 1, 2, 0);
+        off += appendInsertChild(frame + off, 2, 3, 0);
+        off += appendInsertChild(frame + off, 3, 4, 0);
+        off += appendInsertChild(frame + off, 4, 5, 0);
+        off += appendInsertChild(frame + off, 4, 6, 1);
+        off += appendSetLayoutFrame(frame + off, 1, 0.0, 0.0, 390.0, 600.0);
+        off += appendSetLayoutFrame(frame + off, 2, 0.0, 0.0, 390.0, 600.0);
+        off += appendSetLayoutFrame(frame + off, 3, 0.0, 0.0, 390.0, 1200.0);
+        off += appendSetLayoutFrame(frame + off, 4, 10.0, 10.0, 370.0, 400.0);
+        off += appendSetLayoutFrame(frame + off, 5, 0.0, 0.0, 350.0, 36.0);
+        off += appendSetLayoutFrame(frame + off, 6, 0.0, 44.0, 350.0, 88.0);
+        off += appendSetScrollProps(
+            frame + off, 2, BASIS_UI_SCROLL_FLAG_VERTICAL_ENABLED, 390.0, 2000.0, 0.0, 0.0);
+        off += appendSetScrollProps(
+            frame + off, 4, BASIS_UI_SCROLL_FLAG_VERTICAL_ENABLED, 370.0, 3000.0, 0.0, 0.0);
+        off += appendSetTextInputPropsASCII(
+            frame + off,
+            5,
+            0,
+            5,
+            5,
+            -1,
+            -1,
+            BASIS_UI_TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION | BASIS_UI_TEXT_INPUT_FLAG_EDITABLE,
+            BASIS_UI_AUTOFILL_ONE_TIME_CODE,
+            "hello",
+            "OTP");
+        off += appendSetTextInputPropsASCII(
+            frame + off,
+            6,
+            0,
+            4,
+            4,
+            -1,
+            -1,
+            BASIS_UI_TEXT_INPUT_FLAG_MULTILINE | BASIS_UI_TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION |
+                BASIS_UI_TEXT_INPUT_FLAG_EDITABLE,
+            BASIS_UI_AUTOFILL_NONE,
+            "note",
+            "Multiline");
+        initDownlinkHeader(frame, (uint32_t)off, 9, 1, 0, 22, BASIS_UI_FLAG_FULL_SYNC);
+        XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+
+        BasisUIScrollView *outerSV = (BasisUIScrollView *)[host viewForId:2];
+        BasisUINodeView *midBox = [host viewForId:3];
+        BasisUIScrollView *innerSV = (BasisUIScrollView *)[host viewForId:4];
+        BasisUITextFieldView *tf = (BasisUITextFieldView *)[host viewForId:5];
+        BasisUIMultilineTextFieldView *ml = (BasisUIMultilineTextFieldView *)[host viewForId:6];
+        weakOuter = outerSV;
+        weakInner = innerSV;
+        weakTF = tf;
+        weakML = ml;
+        XCTAssertEqual(midBox.superview, outerSV.contentContainerView);
+        XCTAssertEqual(innerSV.superview, midBox.contentContainerView);
+        XCTAssertEqual(tf.superview, innerSV.contentContainerView);
+        XCTAssertEqual(ml.superview, innerSV.contentContainerView);
+        XCTAssertEqual(countBasisNodeViewsInSubtree(stage), 6U);
+        XCTAssertEqualObjects(tf.textField.textContentType, UITextContentTypeOneTimeCode);
+
+        // 1. Scroll innerSV to y = 320.0; non-correction SetScrollProps + SetLayoutFrame + ReorderChildren
+        // MUST NOT reset bounds.origin!
+        innerSV.scrollView.contentOffset = CGPointMake(0.0, 320.0);
+        XCTAssertEqualWithAccuracy(innerSV.scrollView.bounds.origin.y, 320.0, 0.01);
+        XCTAssertEqual(innerSV.offsetResetCount, 0U);
+
+        // Focus multiline UITextView and start Pinyin markedTextRange BEFORE reorder & frame update.
+        XCTAssertTrue([ml.textView becomeFirstResponder]);
+        [ml.textView setMarkedText:@"zhong'wen" selectedRange:NSMakeRange(9, 0)];
+        XCTAssertTrue(ml.textView.isFirstResponder);
+        XCTAssertNotNil(ml.textView.markedTextRange);
+        (void)[ml synchronizeDirtyState];
+        XCTAssertEqual(ml.localVersion, 1);
+
+        // Frame 2: Reorder [6, 5] inside nested innerSV + grow contentSize WITHOUT apply_offset_correction
+        // + stale basis_version=0 write & equal basis_version=1 write while composing -> both rejected!
+        off = BASIS_UI_HEADER_BYTES;
+        const int32_t swapped[2] = {6, 5};
+        off += appendReorderChildren(frame + off, 4, swapped, 2);
+        off += appendSetLayoutFrame(frame + off, 4, 10.0, 10.0, 370.0, 410.0);
+        off += appendSetScrollProps(
+            frame + off, 4, BASIS_UI_SCROLL_FLAG_VERTICAL_ENABLED, 370.0, 3500.0, 0.0, 0.0);
+        off += appendSetTextInputPropsASCII(
+            frame + off,
+            6,
+            0, // stale version < localVersion(1)
+            0,
+            0,
+            -1,
+            -1,
+            BASIS_UI_TEXT_INPUT_FLAG_MULTILINE | BASIS_UI_TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION |
+                BASIS_UI_TEXT_INPUT_FLAG_EDITABLE,
+            BASIS_UI_AUTOFILL_NONE,
+            "stale",
+            "Multiline");
+        off += appendSetTextInputPropsASCII(
+            frame + off,
+            6,
+            1, // equal version while markedTextRange != nil
+            0,
+            0,
+            -1,
+            -1,
+            BASIS_UI_TEXT_INPUT_FLAG_FOCUSED | BASIS_UI_TEXT_INPUT_FLAG_MULTILINE |
+                BASIS_UI_TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION | BASIS_UI_TEXT_INPUT_FLAG_EDITABLE,
+            BASIS_UI_AUTOFILL_NONE,
+            "blocked_by_marked",
+            "Multiline");
+        initDownlinkHeader(frame, (uint32_t)off, 9, 2, 1, 5, 0);
+        XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+
+        // Verify nested bounds.origin preserved, reorder applied in-place, and multiline IME preserved!
+        XCTAssertEqualWithAccuracy(innerSV.scrollView.bounds.origin.y, 320.0, 0.01);
+        XCTAssertEqual(innerSV.offsetResetCount, 0U);
+        XCTAssertEqual(innerSV.contentContainerView.subviews[0], ml);
+        XCTAssertEqual(innerSV.contentContainerView.subviews[1], tf);
+        XCTAssertTrue(ml.textView.isFirstResponder);
+        XCTAssertNotNil(ml.textView.markedTextRange);
+        XCTAssertEqual(ml.ignoredStaleWriteCount, 2U);
+        XCTAssertEqual(ml.appliedWriteCount, 0U);
+
+        // Frame 3: Explicit apply_offset_correction updates bounds.origin to 420.0; also toggle OTP off
+        // on TextField 5 with identical text "hello" (must skip text write -> appliedWriteCount == 0).
+        off = BASIS_UI_HEADER_BYTES;
+        off += appendSetScrollProps(
+            frame + off,
+            4,
+            BASIS_UI_SCROLL_FLAG_APPLY_OFFSET_CORRECTION | BASIS_UI_SCROLL_FLAG_VERTICAL_ENABLED,
+            370.0,
+            3600.0,
+            0.0,
+            420.0);
+        off += appendSetTextInputPropsASCII(
+            frame + off,
+            5,
+            0,
+            1,
+            4,
+            -1,
+            -1,
+            BASIS_UI_TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION | BASIS_UI_TEXT_INPUT_FLAG_EDITABLE,
+            BASIS_UI_AUTOFILL_NONE,
+            "hello",
+            "Normal");
+        initDownlinkHeader(frame, (uint32_t)off, 9, 3, 2, 2, 0);
+        XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+
+        XCTAssertEqualWithAccuracy(innerSV.scrollView.bounds.origin.y, 420.0, 0.01);
+        XCTAssertEqual(innerSV.offsetResetCount, 1U);
+        XCTAssertNil(tf.textField.textContentType);
+        XCTAssertEqual(tf.appliedWriteCount, 0U);
+        BasisUITextInputSnapshot *tfSnap = [tf captureLiveSnapshot];
+        XCTAssertEqual(tfSnap.selStart, 1);
+        XCTAssertEqual(tfSnap.selEnd, 4);
+
+        // Verify negative scroll offset clamping in golden readback & ScrollChanged (no echo).
+        NSUInteger scrollEventsBefore = innerSV.scrollEventCount;
+        innerSV.scrollView.contentOffset = CGPointMake(-0.0, -12.5);
+        XCTAssertGreaterThan(innerSV.scrollEventCount, scrollEventsBefore);
+        NSString *stepJSON = [host goldenStepJSONForStepName:@"nested_check"
+                                                    accepted:YES
+                                           layoutSolvesDelta:0
+                                           textMeasuresDelta:0
+                                                    frameOps:0
+                                     staleImageEventsIgnored:0];
+        XCTAssertTrue([stepJSON containsString:@"\"scroll_offset_x\":0.00"]);
+        XCTAssertTrue([stepJSON containsString:@"\"scroll_offset_y\":0.00"]);
+        XCTAssertTrue([stepJSON containsString:@"\"children\":[6,5]"]);
+
+        // Frame 4 (FULL_SYNC): restore active UTF-16 surrogate-pair + Pinyin markedTextRange
+        // ("你好🚀ni'hao", 10 UTF-16 units, marked=[4, 10], sel=[10, 10]) while scrolled offscreen!
+        off = BASIS_UI_HEADER_BYTES;
+        off += appendCreateView(frame + off, 1, BASIS_UI_VIEW_COLUMN);
+        off += appendCreateView(frame + off, 2, BASIS_UI_VIEW_SCROLL_VIEW);
+        off += appendCreateView(frame + off, 5, BASIS_UI_VIEW_TEXT_FIELD);
+        off += appendInsertChild(frame + off, 0, 1, 0);
+        off += appendInsertChild(frame + off, 1, 2, 0);
+        off += appendInsertChild(frame + off, 2, 5, 0);
+        off += appendSetLayoutFrame(frame + off, 1, 0.0, 0.0, 390.0, 600.0);
+        off += appendSetLayoutFrame(frame + off, 2, 0.0, 0.0, 390.0, 600.0);
+        off += appendSetLayoutFrame(frame + off, 5, 10.0, 20.0, 350.0, 36.0);
+        off += appendSetScrollProps(
+            frame + off,
+            2,
+            BASIS_UI_SCROLL_FLAG_APPLY_OFFSET_CORRECTION | BASIS_UI_SCROLL_FLAG_VERTICAL_ENABLED,
+            390.0,
+            4000.0,
+            0.0,
+            1800.0);
+        off += appendSetTextInputPropsNSString(
+            frame + off,
+            5,
+            0,
+            10,
+            10,
+            4,
+            10,
+            BASIS_UI_TEXT_INPUT_FLAG_FOCUSED | BASIS_UI_TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION |
+                BASIS_UI_TEXT_INPUT_FLAG_EDITABLE,
+            BASIS_UI_AUTOFILL_NONE,
+            @"你好🚀ni'hao",
+            @"Emoji IME");
+        initDownlinkHeader(frame, (uint32_t)off, 9, 4, 0, 11, BASIS_UI_FLAG_FULL_SYNC);
+        XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+
+        BasisUIScrollView *sv4 = (BasisUIScrollView *)[host viewForId:2];
+        BasisUITextFieldView *tf4 = (BasisUITextFieldView *)[host viewForId:5];
+        XCTAssertEqualWithAccuracy(sv4.scrollView.bounds.origin.y, 1800.0, 0.01);
+        XCTAssertTrue(tf4.textField.isFirstResponder);
+        XCTAssertNotNil(tf4.textField.markedTextRange);
+        BasisUITextInputSnapshot *snap4 = [tf4 captureLiveSnapshot];
+        XCTAssertEqualObjects(snap4.text, @"你好🚀ni'hao");
+        XCTAssertEqual(snap4.selStart, 10);
+        XCTAssertEqual(snap4.selEnd, 10);
+        XCTAssertEqual(snap4.markedStart, 4);
+        XCTAssertEqual(snap4.markedEnd, 10);
+        XCTAssertTrue(snap4.focused);
+
+        // Verify ARC zero-leak teardown of BasisUIScrollView, BasisUITextFieldView, BasisUIMultilineTextFieldView.
+        outerSV = nil;
+        midBox = nil;
+        innerSV = nil;
+        tf = nil;
+        ml = nil;
+        sv4 = nil;
+        tf4 = nil;
+        [host destroyAllViews];
+        [CATransaction flush];
+    }
+    XCTAssertTrue(awaitWeakObjectNil(&weakOuter, 1.0));
+    XCTAssertTrue(awaitWeakObjectNil(&weakInner, 1.0));
+    XCTAssertTrue(awaitWeakObjectNil(&weakTF, 1.0));
+    XCTAssertTrue(awaitWeakObjectNil(&weakML, 1.0));
+    XCTAssertNil(weakOuter);
+    XCTAssertNil(weakInner);
+    XCTAssertNil(weakTF);
+    XCTAssertNil(weakML);
+    XCTAssertEqual(host.activeViewCount, 0U);
     XCTAssertEqual([host deinitPool], 0U);
     [stage removeFromSuperview];
 }

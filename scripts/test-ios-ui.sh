@@ -140,36 +140,44 @@ cases = [case for node in json.load(sys.stdin)["testNodes"] for case in walk(nod
 print("BasisUI XCTest discovered", cases)
 symbols = subprocess.check_output(["nm", "-j", sys.argv[1]], text=True)
 expected = re.findall(r"^-\[(\w+) (test\w+)\]$", symbols, re.M)
-if len(expected) < 5 or sorted(cases) != sorted((cls + "/" + name, "Passed") for cls, name in expected):
+if len(expected) < 8 or sorted(cases) != sorted((cls + "/" + name, "Passed") for cls, name in expected):
     sys.exit(f"Missing, failed, or unknown BasisUIHostTests cases. Compiled={expected} Executed={cases}")
 ' "$bundle"
 
-    echo "==> [ios_ui] Extracting iOS UIView-readback 15-step golden JSON..."
+    echo "==> [ios_ui] Extracting iOS UIView-readback Q-01 (15-step) & Q-02 (18-step) golden JSONs..."
     xcrun xcresulttool get log --type action --path "$result" | python3 -c '
 import base64, json, sys
 from pathlib import Path
 
-chunks = []
-collecting = False
-done = False
+targets = [
+    ("BASIS_UI_GOLDEN", Path(sys.argv[1])),
+    ("BASIS_UI_LIST_EDITOR_GOLDEN", Path(sys.argv[2])),
+]
+state = {
+    prefix: {"chunks": [], "collecting": False, "done": False}
+    for prefix, _ in targets
+}
 
 def scan(value):
-    global collecting, done
-    if done:
+    if all(s["done"] for s in state.values()):
         return
     if isinstance(value, dict):
         if "testName" in value:
             for line in value.get("emittedOutput", "").splitlines():
-                if "BASIS_UI_GOLDEN_BEGIN" in line:
-                    chunks.clear()
-                    collecting = True
-                elif "BASIS_UI_GOLDEN_END" in line and collecting:
-                    collecting = False
-                    done = True
-                    return
-                elif collecting and "BASIS_UI_GOLDEN_B64 " in line:
-                    idx = line.index("BASIS_UI_GOLDEN_B64 ") + len("BASIS_UI_GOLDEN_B64 ")
-                    chunks.append(line[idx:].strip())
+                for prefix, _ in targets:
+                    s = state[prefix]
+                    if s["done"]:
+                        continue
+                    if f"{prefix}_BEGIN" in line:
+                        s["chunks"].clear()
+                        s["collecting"] = True
+                    elif f"{prefix}_END" in line and s["collecting"]:
+                        s["collecting"] = False
+                        s["done"] = True
+                    elif s["collecting"] and f"{prefix}_B64 " in line:
+                        marker = f"{prefix}_B64 "
+                        idx = line.index(marker) + len(marker)
+                        s["chunks"].append(line[idx:].strip())
         else:
             for child in value.values():
                 scan(child)
@@ -178,13 +186,16 @@ def scan(value):
             scan(child)
 
 scan(json.load(sys.stdin))
-if not done or not chunks:
-    sys.exit("Failed to extract BASIS_UI_GOLDEN_B64 payload from BasisUIHostTests xcresult")
-decoded = base64.b64decode("".join(chunks)).decode("utf-8")
-Path(sys.argv[1]).write_text(decoded, encoding="utf-8")
-' "$out/ios_golden.json"
+for prefix, out_path in targets:
+    s = state[prefix]
+    if not s["done"] or not s["chunks"]:
+        sys.exit(f"Failed to extract {prefix}_B64 payload from BasisUIHostTests xcresult")
+    decoded = base64.b64decode("".join(s["chunks"])).decode("utf-8")
+    out_path.write_text(decoded, encoding="utf-8")
+' "$out/ios_golden.json" "$out/ios_list_editor_golden.json"
 
     python3 scripts/check-ui-golden.py "$out/ios_golden.json" | tee "$out/ios_golden_check.txt"
+    python3 scripts/check-ui-list-editor-golden.py "$out/ios_list_editor_golden.json" | tee "$out/ios_list_editor_golden_check.txt"
   fi
 
   product="$out/DerivedData/Build/Products/Release-$sdk/BasisUI.app/BasisUI"
@@ -194,4 +205,4 @@ Path(sys.argv[1]).write_text(decoded, encoding="utf-8")
   xcrun vtool -show-build "$product"
 done
 
-echo "iOS UI host verification passed: sdks=2 moonbit_init=1 tests=${passed_count} golden_reconciled=1 failed=0 unknown=0"
+echo "iOS UI host verification passed: sdks=2 moonbit_init=1 tests=${passed_count} golden_reconciled=2 failed=0 unknown=0"
