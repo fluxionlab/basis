@@ -123,8 +123,9 @@ ${范围}，深度求证其中指出的所有问题，如果问题存在就进�
 
 ### 各项共同约定
 
-- **既有回归 100% 保全与增量包演进策略**：
-  - 本仓库 `scripts/ci.sh` 已挂载 20 余项 Phase 1 校验脚本（检查 `src/app/` 与 `src/button_native/` 既有样板及契约）。Phase 2 在新增同构子包 `src/ui_wire/`、`src/ui/` 与通用原生入口 `src/ui_native/`（及 `platforms/{shared,ios,android}/` 新增的通用视图树渲染器模块）中构建通用架构，**严禁破坏任何既有 `src/app/*` 测试或 `scripts/check-*.py` 门禁**，并把新增的 C11、iOS Simulator XCTest 与 Android API 35 测试同步接入 `scripts/test-native-hosts.sh` 使 `bash scripts/ci.sh` 统一覆盖新旧两套门禁。
+- **既有回归 100% 保全与与白名单门禁无冲突隔离策略**：
+  - 本仓库 `scripts/ci.sh` 已挂载 20 余项严格闭环（fail-closed）的 Phase 1 校验脚本（包括对 `platforms/android/bridge.c` 与 `Native.java` 做精确符号集合比对的 `scripts/check-jni.py`、对 `platforms/android/app/src/main/java` 全量字节码字段做白名单检查的 `scripts/AndroidOwners.java`、对 `BasisTests`/`BasisUITests` 编译符号做精确集合相等断言的 `scripts/test-ios.sh` 与 `scripts/check-canvas.py`、负向变异回归 `scripts/test-host-failures.sh`，以及校验 `platforms/shared/basis.h` 的 `protocol_types.py`）。
+  - 为确保既有门禁零冲突全绿：Phase 2 共享 C11 代码独立放在 `platforms/shared/basis_ui_*.{h,c}` 与 `basis_text_pool.{h,c}`（不改动 `basis.h`/`canvas.h`/`editor.h`）；Phase 2 iOS 宿主与测试独立放在专用目录/编译宏 `#if BASIS_UI_V2` 或独立测试脚本入口（不向既有 Phase 1 `BasisTests`/`BasisUITests` 无条件注入新 `test*` 符号）；Phase 2 Android JNI 与 Java 视图注册表放在独立工程目录（如 `platforms/android_ui/`，位于 `platforms/android/app/src/main/java` 与 `platforms/android/bridge.c` 之外），统一从 `scripts/test-native-hosts.sh` 末尾追加调用 Phase 2 的 C11、iOS Simulator XCTest 与 Android API 35 测试。严禁破坏任何既有 `src/app/*` 或 `scripts/check-*.py` / `test-host-failures.sh` 门禁。
   - 执行命令前确保 `export PATH="$HOME/.moon/bin:/Users/draco/.nvm/versions/node/v26.13.0/bin:$PATH"`；干净克隆复验时设置 `DELTA_DIR=/Users/draco/Work/fluxionlab/delta LAYOUT_DIR=/Users/draco/Work/fluxionlab/layout/main LOCUS_DIR=/Users/draco/Work/fluxionlab/locus/main bash scripts/ensure-deps.sh`。
   - `.deps/{delta,layout,locus}` 及同级参考仓库 `/Users/draco/Work/fluxionlab/prism/main` 严格只读，严禁修改本仓外任何文件。
 - **准入分类与价值判断（无人值守必填项）**：
@@ -183,7 +184,7 @@ ${范围}，深度求证其中指出的所有问题，如果问题存在就进�
 
 **目标**：收口 `fluxionlab/basis` 面向新业务项目开箱即用的公开门面、可替换应用入口模板、200 轮跨页面 Perceus RC 零泄漏高压长稳门禁与开发文档。
 
-**边界**：整理公开 API（保持根包 `src/` 仅导出 `version()`，在 `src/ui/` 提供清晰正交的移动端通用构建器门面，零内部协议偏移或测试钩子泄漏）、增补 200 轮高压长稳套件并同步更新 `README.mbt.md`、`docs/agent-project-profile.md` 与 `docs/mobile-architecture-overview.md`。
+**边界**：整理公开 API（保持根包 `src/` 仅导出 `version()`，保持 `src/app/` 既有 8 个根函数不动以满足 `check-canvas.py`，在 `src/ui/` 提供清晰正交的移动端通用构建器门面，零内部协议偏移或测试钩子泄漏）、增补 200 轮高压长稳套件并同步更新 `README.mbt.md`（**必须保留 `scripts/test-moon.sh` 强制校验的两个既有 doctest 名称 `'readme: workspace baseline'` 与 `'readme: press and close three business roots'`**，在其后增补 `src/ui/` 零 `ignore(...)` `.mount()` 示例）、`docs/agent-project-profile.md` 与 `docs/mobile-architecture-overview.md`。
 **验收约束**：
 1. **Perceus RC 闭包自捕获与原生资源 200 轮长稳压测**：在业务回调中故意捕获组件句柄 `Ref` 的真实复合页面（嵌套卡片 + 50,000 行虚拟编辑列表 + 导航推入弹出 + `@locus` 画布 + 拒帧恢复）上连续执行 `200` 轮挂载/交互/销毁，断言三后端同构测试、C11（RSS 稳态无单调线性增长）、iOS Simulator XCTest 与 Android API 35 CI 全部 `is_clean()` / `is_strictly_clean()` 且原生视图/字形/JNI 存活计数严格归零。
 2. **独立干净克隆端到端核验**：从干净临时克隆按文档替换自定义多组件业务根（零 `ignore(...)` `.mount()` 风格），编译单一 `--release` 归档（核验恰好 `1` 个 `moonbit_init`），跑通三后端 `README.mbt.md` 示例、C11 与本机 iOS 模拟器测试。
