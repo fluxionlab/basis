@@ -83,7 +83,8 @@ pub fn set_root(root : (@ui.ViewCtx) -> Unit) -> Unit {
 
 ///|
 /// Selects one of the built-in deterministic roots mounted by subsequent `basis_ui_mount` calls:
-/// `0 = showcase_card_root` (default), `1 = list_editor_golden_root`, `2 = list_editor_scale_50k_root`.
+/// `0 = showcase_card_root` (default), `1 = list_editor_golden_root`,
+/// `2 = list_editor_scale_50k_root`, `3 = nav_canvas_golden_root`.
 /// Returns `1` on success, `0` on invalid `root_kind` without mutating the current root.
 #export_name("basis_ui_select_root")
 pub fn select_root(root_kind : Int32) -> Int32 {
@@ -98,6 +99,10 @@ pub fn select_root(root_kind : Int32) -> Int32 {
     }
     2 => {
       active_root.val = @ui.list_editor_scale_50k_root
+      1
+    }
+    3 => {
+      active_root.val = @ui.nav_canvas_golden_root
       1
     }
     _ => 0
@@ -179,6 +184,23 @@ pub fn enqueue_event(
 }
 
 ///|
+/// Synchronous canvas pointer arbitration invoked before native touch callback returns (`D-01`).
+/// Returns `-1` on stale/invalid input, or the 3-bit mask `CONSUMED(1) | CAPTURED(2) | PREVENT_PARENT(4)`.
+#export_name("basis_ui_canvas_pointer")
+pub fn canvas_pointer(
+  instance : Int32,
+  host_gen : Int32,
+  view_id : Int32,
+  pointer_id : Int32,
+  kind : Int32,
+  x : Double,
+  y : Double,
+) -> Int32 {
+  guard instances.get(instance) is Some(app) else { return -1 }
+  app.canvas_pointer_raw(host_gen, view_id, pointer_id, kind, x, y)
+}
+
+///|
 /// Flushes reactive state, incremental layout, and emits at most one downlink frame.
 #export_name("basis_ui_flush")
 pub fn flush(instance : Int32) -> Int32 {
@@ -232,6 +254,8 @@ pub fn reconnect(
       measurer,
       dark_mode=dark_mode == 1,
       safe_area~,
+      keyboard_inset=0.0,
+      font_scale=1.0,
     ) {
     1
   } else {
@@ -240,13 +264,19 @@ pub fn reconnect(
 }
 
 ///|
-/// Directly disposes the root scope, drains retired text handles, and verifies `is_clean()`.
+/// Directly disposes the root scope, drains retired text handles, and verifies strict cleanliness.
 #export_name("basis_ui_dispose")
 pub fn dispose(instance : Int32) -> Int32 {
   guard instances.get(instance) is Some(app) else { return 0 }
   instances.remove(instance)
   let measurer = NativeTextMeasurer::{ failed: false }
-  let ok = app.dispose(measurer) && app.is_clean()
+  let ok = app.dispose(measurer) &&
+    app.is_clean() &&
+    app.is_strictly_clean() &&
+    app.active_view_count() == 0 &&
+    app.active_canvas_count() == 0 &&
+    app.active_nav_overlay_count() == 0 &&
+    app.active_callback_slot_count() == 0
   if ok {
     1
   } else {
@@ -286,6 +316,9 @@ pub fn stat(instance : Int32, field : Int32) -> Int32 {
     22 => app.peak_virtual_list_mounted_rows()
     23 => app.peak_virtual_list_layout_nodes()
     24 => app.stale_text_writes_ignored()
+    25 => if app.is_strictly_clean() { 1 } else { 0 }
+    26 => app.active_canvas_count()
+    27 => app.active_nav_overlay_count()
     _ => -1
   }
 }

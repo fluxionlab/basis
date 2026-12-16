@@ -63,6 +63,17 @@ static void remove_i32_first(int32_t *arr, size_t *len, int32_t target) {
   }
 }
 
+static void free_canvas_a11y_nodes(basis_ui_canvas_a11y_node_t *nodes, size_t count) {
+  if (nodes == NULL) {
+    return;
+  }
+  for (size_t i = 0; i < count; i++) {
+    free(nodes[i].label);
+    free(nodes[i].value);
+  }
+  free(nodes);
+}
+
 static void free_view(basis_ui_view_t *v) {
   if (v == NULL) {
     return;
@@ -73,6 +84,9 @@ static void free_view(basis_ui_view_t *v) {
   free(v->image_source);
   free(v->text_input_text);
   free(v->text_input_placeholder);
+  free(v->canvas_held_text_ids);
+  free_canvas_a11y_nodes(v->canvas_a11y_nodes, v->canvas_a11y_node_count);
+  basis_ui_canvas_backing_destroy(v->canvas_backing);
   free(v);
 }
 
@@ -368,6 +382,11 @@ void basis_ui_host_destroy_views(basis_ui_host_t *host) {
     if (v->has_shaped_text && v->shaped_text_id > 0) {
       (void)push_i32(&to_retire, &retire_count, &retire_cap, v->shaped_text_id);
     }
+    for (size_t j = 0; j < v->canvas_held_text_count; j++) {
+      if (v->canvas_held_text_ids[j] > 0) {
+        (void)push_i32(&to_retire, &retire_count, &retire_cap, v->canvas_held_text_ids[j]);
+      }
+    }
     free_view(v);
   }
   host->view_count = 0;
@@ -445,6 +464,25 @@ int32_t basis_ui_host_submit(basis_ui_host_t *host, const uint8_t *frame, int32_
         free(staged);
         return 0;
       }
+    } else if (op.opcode == BASIS_UI_OP_SET_CANVAS_FRAME) {
+      for (int32_t k = 0; k < op.canvas_active_text_count; k++) {
+        int32_t tid = basis_ui_wire_read_i32_le(op.canvas_active_text_ids_le + (size_t)k * 4U);
+        if (basis_text_pool_stage_candidate(&host->pool, tid) != BASIS_TEXT_POOL_OK) {
+          for (size_t i = 0; i < staged_count; i++) {
+            (void)basis_text_pool_cancel_candidate(&host->pool, staged[i]);
+          }
+          free(staged);
+          return 0;
+        }
+        if (!push_i32(&staged, &staged_count, &staged_cap, tid)) {
+          (void)basis_text_pool_cancel_candidate(&host->pool, tid);
+          for (size_t i = 0; i < staged_count; i++) {
+            (void)basis_text_pool_cancel_candidate(&host->pool, staged[i]);
+          }
+          free(staged);
+          return 0;
+        }
+      }
     }
   }
   if (step != 0) {
@@ -476,6 +514,11 @@ int32_t basis_ui_host_submit(basis_ui_host_t *host, const uint8_t *frame, int32_
       basis_ui_view_t *v = host->views[i];
       if (v->has_shaped_text && v->shaped_text_id > 0) {
         (void)push_i32(&retired, &retired_count, &retired_cap, v->shaped_text_id);
+      }
+      for (size_t j = 0; j < v->canvas_held_text_count; j++) {
+        if (v->canvas_held_text_ids[j] > 0) {
+          (void)push_i32(&retired, &retired_count, &retired_cap, v->canvas_held_text_ids[j]);
+        }
       }
       free_view(v);
     }
@@ -689,11 +732,187 @@ int32_t basis_ui_host_submit(basis_ui_host_t *host, const uint8_t *frame, int32_
         }
         break;
       }
+      case BASIS_UI_OP_SET_NAV_OVERLAY_PROPS: {
+        basis_ui_view_t *v = find_view_mut(host, op.view_id);
+        if (v != NULL) {
+          v->has_nav_overlay_props = 1;
+          v->nav_active_page_view_id = op.nav_active_page_view_id;
+          v->nav_transaction_id = op.nav_transaction_id;
+          v->nav_flags = op.nav_flags;
+          v->nav_progress = op.nav_progress;
+          if ((op.nav_flags & BASIS_UI_NAV_FLAG_RESTORE_FOCUS) != 0) {
+            v->focus_restore_count += 1;
+          }
+          if (v->kind == BASIS_UI_VIEW_NAVIGATION_STACK) {
+            int isolate = (op.nav_flags & BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE) != 0;
+            for (size_t i = 0; i < v->child_count; i++) {
+              basis_ui_view_t *child = find_view_mut(host, v->children[i]);
+              if (child != NULL) {
+                child->a11y_isolated =
+                    (isolate && v->children[i] != op.nav_active_page_view_id) ? 1 : 0;
+              }
+            }
+          } else if (v->kind == BASIS_UI_VIEW_BOTTOM_SHEET) {
+            int isolate = ((op.nav_flags & BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE) != 0) &&
+                          ((op.nav_flags & BASIS_UI_NAV_FLAG_SHEET_OPEN) != 0);
+            const int32_t *siblings = NULL;
+            size_t sib_count = 0;
+            if (v->parent_id == 0) {
+              siblings = host->root_children;
+              sib_count = host->root_child_count;
+            } else {
+              basis_ui_view_t *p = find_view_mut(host, v->parent_id);
+              if (p != NULL) {
+                siblings = p->children;
+                sib_count = p->child_count;
+              }
+            }
+            for (size_t i = 0; i < sib_count; i++) {
+              if (siblings[i] != op.view_id) {
+                basis_ui_view_t *sib = find_view_mut(host, siblings[i]);
+                if (sib != NULL) {
+                  sib->a11y_isolated = isolate ? 1 : 0;
+                }
+              }
+            }
+            v->a11y_isolated = 0;
+          }
+        }
+        break;
+      }
+      case BASIS_UI_OP_SET_CANVAS_FRAME: {
+        basis_ui_view_t *v = find_view_mut(host, op.view_id);
+        if (v != NULL) {
+          /* Phase B (D-01 / B-01): acquire ALL new active_text_ids FIRST, then retire ALL old held IDs. */
+          int32_t *next_ids = NULL;
+          size_t next_count = (size_t)op.canvas_active_text_count;
+          if (next_count > 0U) {
+            next_ids = (int32_t *)malloc(next_count * sizeof(int32_t));
+            if (next_ids != NULL) {
+              for (size_t i = 0; i < next_count; i++) {
+                int32_t tid = basis_ui_wire_read_i32_le(op.canvas_active_text_ids_le + i * 4U);
+                next_ids[i] = tid;
+                (void)basis_text_pool_view_acquire(&host->pool, tid);
+              }
+            } else {
+              next_count = 0U;
+            }
+          }
+          for (size_t i = 0; i < v->canvas_held_text_count; i++) {
+            if (v->canvas_held_text_ids[i] > 0) {
+              (void)push_i32(&retired, &retired_count, &retired_cap, v->canvas_held_text_ids[i]);
+            }
+          }
+          free(v->canvas_held_text_ids);
+          v->canvas_held_text_ids = next_ids;
+          v->canvas_held_text_count = next_count;
+
+          v->has_canvas_frame = 1;
+          v->canvas_logical_width = op.canvas_logical_width;
+          v->canvas_logical_height = op.canvas_logical_height;
+          v->canvas_scale = op.canvas_scale;
+          v->canvas_frame_count += 1;
+
+          if (op.canvas_wire_len > 0) {
+            int32_t target_w = (int32_t)round(op.canvas_logical_width * op.canvas_scale);
+            int32_t target_h = (int32_t)round(op.canvas_logical_height * op.canvas_scale);
+            if (target_w < 1) {
+              target_w = 1;
+            }
+            if (target_h < 1) {
+              target_h = 1;
+            }
+            int need_new_backing = (op.canvas_flags & BASIS_UI_CANVAS_FLAG_FULL_REDRAW) != 0;
+            if (v->canvas_backing == NULL ||
+                v->canvas_backing->width != target_w ||
+                v->canvas_backing->height != target_h ||
+                v->canvas_backing->scale != op.canvas_scale) {
+              need_new_backing = 1;
+              basis_ui_canvas_backing_destroy(v->canvas_backing);
+              v->canvas_backing = basis_ui_canvas_backing_create(
+                  op.canvas_logical_width, op.canvas_logical_height, op.canvas_scale);
+            }
+            if (v->canvas_backing != NULL) {
+              (void)basis_ui_canvas_backing_apply_wire(
+                  v->canvas_backing,
+                  op.canvas_wire_bytes,
+                  (size_t)op.canvas_wire_len,
+                  need_new_backing,
+                  &host->pool);
+              v->canvas_redraw_count += 1;
+              if (need_new_backing) {
+                v->canvas_full_redraw_count += 1;
+              }
+            }
+          }
+        }
+        break;
+      }
+      case BASIS_UI_OP_SET_CANVAS_A11Y_NODES: {
+        basis_ui_view_t *v = find_view_mut(host, op.view_id);
+        if (v != NULL) {
+          free_canvas_a11y_nodes(v->canvas_a11y_nodes, v->canvas_a11y_node_count);
+          v->canvas_a11y_nodes = NULL;
+          v->canvas_a11y_node_count = 0U;
+          if (op.canvas_a11y_node_count > 0) {
+            basis_ui_canvas_a11y_node_t *arr = (basis_ui_canvas_a11y_node_t *)calloc(
+                (size_t)op.canvas_a11y_node_count, sizeof(basis_ui_canvas_a11y_node_t));
+            if (arr != NULL) {
+              size_t off = 0U;
+              size_t filled = 0U;
+              for (int32_t i = 0; i < op.canvas_a11y_node_count; i++) {
+                basis_ui_canvas_a11y_node_view_t nv;
+                if (basis_ui_wire_next_canvas_a11y_node(
+                        op.canvas_a11y_nodes_bytes,
+                        op.canvas_a11y_nodes_bytes_len,
+                        &off,
+                        &nv) != 1) {
+                  break;
+                }
+                arr[filled].item_id = nv.item_id;
+                arr[filled].role = nv.role;
+                arr[filled].actions_mask = nv.actions_mask;
+                arr[filled].x = nv.x;
+                arr[filled].y = nv.y;
+                arr[filled].width = nv.width;
+                arr[filled].height = nv.height;
+                (void)copy_utf16le_slice(
+                    nv.label_utf16le_bytes,
+                    nv.label_utf16_units,
+                    &arr[filled].label,
+                    &arr[filled].label_len);
+                (void)copy_utf16le_slice(
+                    nv.value_utf16le_bytes,
+                    nv.value_utf16_units,
+                    &arr[filled].value,
+                    &arr[filled].value_len);
+                filled += 1U;
+              }
+              v->canvas_a11y_nodes = arr;
+              v->canvas_a11y_node_count = filled;
+            }
+          }
+        }
+        break;
+      }
+      case BASIS_UI_OP_TRIGGER_HAPTIC: {
+        if (op.haptic_seq > host->last_haptic_seq) {
+          host->last_haptic_seq = op.haptic_seq;
+          host->last_haptic_kind = op.haptic_kind;
+          host->haptic_count += 1;
+        }
+        break;
+      }
       case BASIS_UI_OP_DESTROY_VIEW: {
         basis_ui_view_t *v = find_view_mut(host, op.view_id);
         if (v != NULL) {
           if (v->has_shaped_text && v->shaped_text_id > 0) {
             (void)push_i32(&retired, &retired_count, &retired_cap, v->shaped_text_id);
+          }
+          for (size_t j = 0; j < v->canvas_held_text_count; j++) {
+            if (v->canvas_held_text_ids[j] > 0) {
+              (void)push_i32(&retired, &retired_count, &retired_cap, v->canvas_held_text_ids[j]);
+            }
           }
           remove_view_entry(host, op.view_id);
         }
@@ -873,6 +1092,34 @@ int32_t basis_ui_host_enqueue_environment(
     double safe_left,
     double safe_bottom,
     double safe_right) {
+  return basis_ui_host_enqueue_environment_ext(
+      host,
+      instance,
+      dark_mode,
+      width,
+      height,
+      scale,
+      safe_top,
+      safe_left,
+      safe_bottom,
+      safe_right,
+      0.0,
+      1.0);
+}
+
+int32_t basis_ui_host_enqueue_environment_ext(
+    basis_ui_host_t *host,
+    int32_t instance,
+    int32_t dark_mode,
+    double width,
+    double height,
+    double scale,
+    double safe_top,
+    double safe_left,
+    double safe_bottom,
+    double safe_right,
+    double keyboard_inset,
+    double font_scale) {
   basis_ui_uplink_event_t ev;
   memset(&ev, 0, sizeof(ev));
   ev.host_gen = host->host_gen;
@@ -887,7 +1134,81 @@ int32_t basis_ui_host_enqueue_environment(
   ev.safe_left = safe_left;
   ev.safe_bottom = safe_bottom;
   ev.safe_right = safe_right;
+  ev.has_env_ext = 1;
+  ev.keyboard_inset = keyboard_inset;
+  ev.font_scale = font_scale;
   return basis_ui_host_enqueue_event(host, instance, &ev);
+}
+
+int32_t basis_ui_host_enqueue_nav_transaction(
+    basis_ui_host_t *host,
+    int32_t instance,
+    int32_t view_id,
+    basis_ui_nav_tx_phase_t phase,
+    int32_t transaction_id,
+    double progress) {
+  basis_ui_uplink_event_t ev;
+  memset(&ev, 0, sizeof(ev));
+  ev.host_gen = host->host_gen;
+  ev.event_seq = host->next_event_seq++;
+  ev.view_id = view_id;
+  ev.kind = BASIS_UI_UPLINK_NAV_TRANSACTION;
+  ev.nav_tx_phase = phase;
+  ev.nav_tx_id = transaction_id;
+  ev.nav_tx_progress = progress;
+  return basis_ui_host_enqueue_event(host, instance, &ev);
+}
+
+int32_t basis_ui_host_enqueue_canvas_a11y_action(
+    basis_ui_host_t *host,
+    int32_t instance,
+    int32_t view_id,
+    basis_ui_canvas_a11y_action_t action,
+    int32_t item_id) {
+  basis_ui_uplink_event_t ev;
+  memset(&ev, 0, sizeof(ev));
+  ev.host_gen = host->host_gen;
+  ev.event_seq = host->next_event_seq++;
+  ev.view_id = view_id;
+  ev.kind = BASIS_UI_UPLINK_CANVAS_A11Y_ACTION;
+  ev.canvas_a11y_action = action;
+  ev.canvas_a11y_item_id = item_id;
+  return basis_ui_host_enqueue_event(host, instance, &ev);
+}
+
+int32_t basis_ui_host_enqueue_canvas_backing_lost(
+    basis_ui_host_t *host,
+    int32_t instance,
+    int32_t view_id) {
+  if (host == NULL) {
+    return 0;
+  }
+  basis_ui_view_t *v = find_view_mut(host, view_id);
+  if (v != NULL) {
+    basis_ui_canvas_backing_destroy(v->canvas_backing);
+    v->canvas_backing = NULL;
+  }
+  basis_ui_uplink_event_t ev;
+  memset(&ev, 0, sizeof(ev));
+  ev.host_gen = host->host_gen;
+  ev.event_seq = host->next_event_seq++;
+  ev.view_id = view_id;
+  ev.kind = BASIS_UI_UPLINK_CANVAS_BACKING_LOST;
+  return basis_ui_host_enqueue_event(host, instance, &ev);
+}
+
+int32_t basis_ui_host_canvas_pointer(
+    basis_ui_host_t *host,
+    int32_t instance,
+    int32_t view_id,
+    int32_t pointer_id,
+    int32_t kind,
+    double x,
+    double y) {
+  if (host == NULL) {
+    return -1;
+  }
+  return basis_ui_canvas_pointer(instance, host->host_gen, view_id, pointer_id, kind, x, y);
 }
 
 int32_t basis_ui_host_enqueue_scroll(
@@ -1277,5 +1598,297 @@ void basis_ui_host_write_step_json(
   fputs(",\"views\":[", fp);
   int first = 1;
   write_view_preorder(fp, host, host->root_children, host->root_child_count, &first);
+  fputs("]}", fp);
+}
+
+typedef struct nav_canvas_probe_spec {
+  const char *name;
+  double x;
+  double y;
+} nav_canvas_probe_spec_t;
+
+static const nav_canvas_probe_spec_t CHART_CANVAS_PROBES[] = {
+    {"bar1_init", 40.0, 70.0},
+    {"bar1_drag", 88.0, 70.0},
+    {"bar1_inc", 124.0, 70.0},
+    {"bar2", 200.0, 70.0},
+    {"blank", 280.0, 110.0},
+};
+
+static const nav_canvas_probe_spec_t SPARKLINE_CANVAS_PROBES[] = {
+    {"spark_bar", 36.0, 28.0},
+    {"spark_bar2", 96.0, 30.0},
+    {"spark_blank", 280.0, 28.0},
+};
+
+static const basis_ui_view_t *find_matching_ref_canvas(
+    const basis_ui_host_t *ref_host,
+    const basis_ui_view_t *v) {
+  if (ref_host == NULL || v == NULL) {
+    return NULL;
+  }
+  const basis_ui_view_t *by_id = basis_ui_host_find_view(ref_host, v->view_id);
+  if (by_id != NULL && by_id->kind == BASIS_UI_VIEW_CANVAS_VIEW &&
+      by_id->a11y_label_len == v->a11y_label_len &&
+      (v->a11y_label_len == 0 ||
+       memcmp(by_id->a11y_label, v->a11y_label, (size_t)v->a11y_label_len * sizeof(uint16_t)) == 0)) {
+    return by_id;
+  }
+  for (size_t i = 0; i < ref_host->view_count; i++) {
+    const basis_ui_view_t *cand = ref_host->views[i];
+    if (cand->kind == BASIS_UI_VIEW_CANVAS_VIEW &&
+        cand->a11y_label_len == v->a11y_label_len &&
+        (v->a11y_label_len == 0 ||
+         memcmp(cand->a11y_label, v->a11y_label, (size_t)v->a11y_label_len * sizeof(uint16_t)) == 0)) {
+      return cand;
+    }
+  }
+  return NULL;
+}
+
+static void write_nav_canvas_view_preorder(
+    FILE *fp,
+    const basis_ui_host_t *host,
+    const basis_ui_host_t *ref_host,
+    const int32_t *ids,
+    size_t count,
+    int *first) {
+  for (size_t i = 0; i < count; i++) {
+    const basis_ui_view_t *v = basis_ui_host_find_view(host, ids[i]);
+    if (v == NULL) {
+      continue;
+    }
+    if (!*first) {
+      fputc(',', fp);
+    }
+    *first = 0;
+    fprintf(fp, "{\"view_id\":%" PRId32 ",\"kind\":", v->view_id);
+    write_utf8_json_str(fp, basis_ui_view_kind_name(v->kind));
+    fprintf(fp, ",\"parent_id\":%" PRId32 ",\"children\":", v->parent_id);
+    write_i32_array(fp, v->children, v->child_count);
+    fputs(",\"frame\":{\"x\":", fp);
+    write_fixed2(fp, v->x);
+    fputs(",\"y\":", fp);
+    write_fixed2(fp, v->y);
+    fputs(",\"w\":", fp);
+    write_fixed2(fp, v->width);
+    fputs(",\"h\":", fp);
+    write_fixed2(fp, v->height);
+    fputs("},\"bg\":", fp);
+    write_rgba_json(fp, v->bg_rgba);
+    fputs(",\"border\":", fp);
+    write_rgba_json(fp, v->border_rgba);
+    fputs(",\"border_w\":", fp);
+    write_fixed2(fp, v->border_width);
+    fputs(",\"radius\":", fp);
+    write_fixed2(fp, v->corner_radius);
+    fputs(",\"opacity\":", fp);
+    write_fixed2(fp, v->opacity);
+    fputs(",\"a11y_role\":", fp);
+    write_utf8_json_str(fp, basis_ui_a11y_role_name(v->a11y_role));
+    fputs(",\"a11y_label\":", fp);
+    write_utf16_json_str(fp, v->a11y_label, v->a11y_label_len);
+    fprintf(fp, ",\"a11y_isolated\":%s", v->a11y_isolated ? "true" : "false");
+    if (v->has_shaped_text) {
+      fprintf(fp, ",\"has_shaped_text_id\":%s,\"text\":",
+              v->shaped_text_id > 0 ? "true" : "false");
+      write_utf16_json_str(fp, v->text, v->text_len);
+      fputs(",\"text_rgba\":", fp);
+      write_rgba_json(fp, v->text_rgba);
+      fputs(",\"font_size\":", fp);
+      write_fixed2(fp, v->font_size);
+    }
+    if (v->kind == BASIS_UI_VIEW_IMAGE) {
+      fputs(",\"image_source\":", fp);
+      write_utf16_json_str(fp, v->image_source, v->image_source_len);
+      fprintf(fp, ",\"image_request_id\":%" PRId32 ",\"image_tint\":", v->image_request_id);
+      write_rgba_json(fp, v->image_tint_rgba);
+    }
+    if (v->kind == BASIS_UI_VIEW_SCROLL_VIEW) {
+      fputs(",\"scroll_content_w\":", fp);
+      write_fixed2(fp, v->has_scroll_props ? v->scroll_content_width : 0.0);
+      fputs(",\"scroll_content_h\":", fp);
+      write_fixed2(fp, v->has_scroll_props ? v->scroll_content_height : 0.0);
+      fputs(",\"scroll_offset_x\":", fp);
+      write_fixed2(fp, v->scroll_offset_x);
+      fputs(",\"scroll_offset_y\":", fp);
+      write_fixed2(fp, v->scroll_offset_y);
+    }
+    if (v->kind == BASIS_UI_VIEW_TEXT_FIELD ||
+        v->kind == BASIS_UI_VIEW_MULTILINE_TEXT_FIELD) {
+      fputs(",\"input_text\":", fp);
+      write_utf16_json_str(fp, v->text_input_text, v->text_input_text_len);
+      fputs(",\"input_placeholder\":", fp);
+      write_utf16_json_str(fp, v->text_input_placeholder, v->text_input_placeholder_len);
+      fprintf(
+          fp,
+          ",\"input_sel_start\":%" PRId32
+          ",\"input_sel_end\":%" PRId32
+          ",\"input_marked_start\":%" PRId32
+          ",\"input_marked_end\":%" PRId32
+          ",\"input_focused\":%s"
+          ",\"input_multiline\":%s"
+          ",\"input_autofill\":",
+          v->text_input_sel_start,
+          v->text_input_sel_end,
+          v->text_input_marked_start,
+          v->text_input_marked_end,
+          v->text_input_focused ? "true" : "false",
+          v->kind == BASIS_UI_VIEW_MULTILINE_TEXT_FIELD ? "true" : "false");
+      write_utf8_json_str(fp, basis_ui_autofill_kind_name(v->text_input_autofill));
+      fprintf(fp, ",\"input_version\":%" PRId32, v->text_input_version);
+    }
+    if (v->kind == BASIS_UI_VIEW_NAVIGATION_STACK ||
+        v->kind == BASIS_UI_VIEW_BOTTOM_SHEET) {
+      int32_t active_page = v->has_nav_overlay_props ? v->nav_active_page_view_id : 0;
+      int32_t tx_id = v->has_nav_overlay_props ? v->nav_transaction_id : 0;
+      int32_t nf = v->has_nav_overlay_props ? v->nav_flags : 0;
+      double prog = v->has_nav_overlay_props ? v->nav_progress : 0.0;
+      fprintf(
+          fp,
+          ",\"nav_active_page_view_id\":%" PRId32
+          ",\"nav_tx_id\":%" PRId32
+          ",\"nav_modal_a11y_isolate\":%s"
+          ",\"nav_restore_focus\":%s"
+          ",\"nav_sheet_open\":%s"
+          ",\"nav_progress\":",
+          active_page,
+          tx_id,
+          (nf & BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE) != 0 ? "true" : "false",
+          (nf & BASIS_UI_NAV_FLAG_RESTORE_FOCUS) != 0 ? "true" : "false",
+          (nf & BASIS_UI_NAV_FLAG_SHEET_OPEN) != 0 ? "true" : "false");
+      write_fixed2(fp, prog);
+      fprintf(fp, ",\"nav_focus_restore_count\":%" PRId32, v->focus_restore_count);
+    }
+    if (v->kind == BASIS_UI_VIEW_CANVAS_VIEW) {
+      int32_t w_px = (v->canvas_backing != NULL) ? v->canvas_backing->width : 0;
+      int32_t h_px = (v->canvas_backing != NULL) ? v->canvas_backing->height : 0;
+      int32_t diff_px = -1;
+      if (v->canvas_backing != NULL) {
+        const basis_ui_view_t *ref_v = find_matching_ref_canvas(ref_host, v);
+        if (ref_v != NULL && ref_v->canvas_backing != NULL) {
+          diff_px = basis_ui_canvas_backing_diff_pixels(v->canvas_backing, ref_v->canvas_backing);
+        }
+      }
+      fprintf(
+          fp,
+          ",\"canvas_width_px\":%" PRId32
+          ",\"canvas_height_px\":%" PRId32
+          ",\"canvas_active_text_count\":%zu"
+          ",\"canvas_frame_count\":%" PRId32
+          ",\"canvas_full_redraw_count\":%" PRId32
+          ",\"canvas_ref_diff_pixels\":%" PRId32
+          ",\"canvas_a11y_nodes\":[",
+          w_px,
+          h_px,
+          v->canvas_held_text_count,
+          v->canvas_frame_count,
+          v->canvas_full_redraw_count,
+          diff_px);
+      for (size_t j = 0; j < v->canvas_a11y_node_count; j++) {
+        const basis_ui_canvas_a11y_node_t *n = &v->canvas_a11y_nodes[j];
+        if (j > 0U) {
+          fputc(',', fp);
+        }
+        fprintf(fp, "{\"item_id\":%" PRId32 ",\"role\":", n->item_id);
+        write_utf8_json_str(fp, basis_ui_a11y_role_name(n->role));
+        fprintf(fp, ",\"actions_mask\":%" PRId32 ",\"frame\":{\"x\":", n->actions_mask);
+        write_fixed2(fp, n->x);
+        fputs(",\"y\":", fp);
+        write_fixed2(fp, n->y);
+        fputs(",\"w\":", fp);
+        write_fixed2(fp, n->width);
+        fputs(",\"h\":", fp);
+        write_fixed2(fp, n->height);
+        fputs("},\"label\":", fp);
+        write_utf16_json_str(fp, n->label, n->label_len);
+        fputs(",\"value\":", fp);
+        write_utf16_json_str(fp, n->value, n->value_len);
+        fputc('}', fp);
+      }
+      fputs("],\"canvas_probes\":[", fp);
+      if (v->canvas_backing != NULL) {
+        const nav_canvas_probe_spec_t *specs = NULL;
+        size_t spec_count = 0U;
+        if (utf16_equals_ascii(v->a11y_label, v->a11y_label_len, "Chart Canvas")) {
+          specs = CHART_CANVAS_PROBES;
+          spec_count = sizeof(CHART_CANVAS_PROBES) / sizeof(CHART_CANVAS_PROBES[0]);
+        } else if (utf16_equals_ascii(v->a11y_label, v->a11y_label_len, "Mini Sparkline Canvas")) {
+          specs = SPARKLINE_CANVAS_PROBES;
+          spec_count = sizeof(SPARKLINE_CANVAS_PROBES) / sizeof(SPARKLINE_CANVAS_PROBES[0]);
+        }
+        for (size_t j = 0; j < spec_count; j++) {
+          if (j > 0U) {
+            fputc(',', fp);
+          }
+          uint32_t rgba = basis_ui_canvas_backing_sample_logical_rgba(
+              v->canvas_backing, specs[j].x, specs[j].y);
+          fputs("{\"name\":", fp);
+          write_utf8_json_str(fp, specs[j].name);
+          fputs(",\"x\":", fp);
+          write_fixed2(fp, specs[j].x);
+          fputs(",\"y\":", fp);
+          write_fixed2(fp, specs[j].y);
+          fputs(",\"rgba\":", fp);
+          write_rgba_json(fp, rgba);
+          fputc('}', fp);
+        }
+      }
+      fputc(']', fp);
+    }
+    fputc('}', fp);
+    write_nav_canvas_view_preorder(fp, host, ref_host, v->children, v->child_count, first);
+  }
+}
+
+void basis_ui_host_write_nav_canvas_step_json(
+    FILE *fp,
+    const char *step_name,
+    const basis_ui_host_t *host,
+    const basis_ui_host_t *ref_host,
+    int32_t accepted,
+    int32_t layout_solves_delta,
+    int32_t text_measures_delta,
+    int32_t frame_ops,
+    const int32_t *pointer_arbitrations,
+    size_t pointer_arb_count) {
+  int32_t violations = host->pool.violation_count + host->pool.premature_release_count;
+  fputs("{\"step_name\":", fp);
+  write_utf8_json_str(fp, step_name);
+  fprintf(
+      fp,
+      ",\"host_gen\":%" PRId32
+      ",\"accepted\":%s"
+      ",\"layout_solves_delta\":%" PRId32
+      ",\"text_measures_delta\":%" PRId32
+      ",\"frame_ops\":%" PRId32
+      ",\"active_views\":%zu"
+      ",\"active_text_pool_entries\":%zu"
+      ",\"pool_violations\":%" PRId32
+      ",\"pointer_arbitrations\":",
+      host->host_gen,
+      accepted ? "true" : "false",
+      layout_solves_delta,
+      text_measures_delta,
+      frame_ops,
+      host->view_count,
+      host->pool.active_count,
+      violations);
+  write_i32_array(fp, pointer_arbitrations, pointer_arb_count);
+  fprintf(
+      fp,
+      ",\"haptic_count\":%" PRId32
+      ",\"last_haptic_seq\":%" PRId32
+      ",\"last_haptic_kind\":",
+      host->haptic_count,
+      host->last_haptic_seq);
+  write_utf8_json_str(
+      fp,
+      host->haptic_count > 0 ? basis_ui_haptic_kind_name(host->last_haptic_kind) : "None");
+  fputs(",\"root_children\":", fp);
+  write_i32_array(fp, host->root_children, host->root_child_count);
+  fputs(",\"views\":[", fp);
+  int first = 1;
+  write_nav_canvas_view_preorder(fp, host, ref_host, host->root_children, host->root_child_count, &first);
   fputs("]}", fp);
 }

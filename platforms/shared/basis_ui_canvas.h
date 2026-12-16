@@ -1,0 +1,175 @@
+#ifndef BASIS_UI_CANVAS_H
+#define BASIS_UI_CANVAS_H
+
+#include "basis_text_pool.h"
+
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+#define BASIS_LOCUS_WIRE_MAGIC 0x5344434CU
+#define BASIS_LOCUS_WIRE_VERSION 1
+#define BASIS_LOCUS_WIRE_HEADER_BYTES 24U
+#define BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED 1
+
+typedef enum basis_locus_err {
+  BASIS_LOCUS_OK = 0,
+  BASIS_LOCUS_ERR_INVALID_ARG = -1,
+  BASIS_LOCUS_ERR_BAD_ALIGNMENT = -2,
+  BASIS_LOCUS_ERR_TRUNCATED = -3,
+  BASIS_LOCUS_ERR_BAD_MAGIC = -4,
+  BASIS_LOCUS_ERR_UNSUPPORTED_VERSION = -5,
+  BASIS_LOCUS_ERR_LENGTH_MISMATCH = -6,
+  BASIS_LOCUS_ERR_INVALID_FLAGS = -7,
+  BASIS_LOCUS_ERR_INVALID_PAYLOAD = -8,
+  BASIS_LOCUS_ERR_UNBALANCED_STACK = -9,
+  BASIS_LOCUS_ERR_UNAUTHORIZED_TEXT = -10,
+  BASIS_LOCUS_ERR_OOM = -11
+} basis_locus_err_t;
+
+typedef enum basis_locus_op_kind {
+  BASIS_LOCUS_OP_PUSH_TRANSFORM = 1,
+  BASIS_LOCUS_OP_POP_TRANSFORM = 2,
+  BASIS_LOCUS_OP_PUSH_CLIP_RECT = 3,
+  BASIS_LOCUS_OP_PUSH_CLIP_ROUNDED_RECT = 4,
+  BASIS_LOCUS_OP_PUSH_CLIP_PATH = 5,
+  BASIS_LOCUS_OP_POP_CLIP = 6,
+  BASIS_LOCUS_OP_PUSH_OPACITY_LAYER = 7,
+  BASIS_LOCUS_OP_POP_OPACITY_LAYER = 8,
+  BASIS_LOCUS_OP_DRAW_RECT_FILL = 9,
+  BASIS_LOCUS_OP_DRAW_RECT_STROKE = 10,
+  BASIS_LOCUS_OP_DRAW_ROUNDED_RECT_FILL = 11,
+  BASIS_LOCUS_OP_DRAW_ROUNDED_RECT_STROKE = 12,
+  BASIS_LOCUS_OP_DRAW_BOX_SHADOW = 13,
+  BASIS_LOCUS_OP_DRAW_PATH_FILL = 14,
+  BASIS_LOCUS_OP_DRAW_PATH_STROKE = 15,
+  BASIS_LOCUS_OP_DRAW_TEXT_RUN = 16,
+  BASIS_LOCUS_OP_DRAW_IMAGE = 17
+} basis_locus_op_kind_t;
+
+typedef struct basis_locus_header {
+  uint32_t magic;
+  int32_t version;
+  int32_t damage_count;
+  int32_t command_count;
+  int32_t byte_length;
+  int32_t flags;
+} basis_locus_header_t;
+
+typedef struct basis_locus_rect {
+  double x;
+  double y;
+  double width;
+  double height;
+} basis_locus_rect_t;
+
+typedef struct basis_locus_radii {
+  double tl_x;
+  double tl_y;
+  double tr_x;
+  double tr_y;
+  double br_x;
+  double br_y;
+  double bl_x;
+  double bl_y;
+} basis_locus_radii_t;
+
+typedef struct basis_locus_transform {
+  double a;
+  double b;
+  double c;
+  double d;
+  double e;
+  double f;
+} basis_locus_transform_t;
+
+typedef struct basis_locus_color {
+  double r;
+  double g;
+  double b;
+  double a;
+} basis_locus_color_t;
+
+/*
+ * Persistent straight-RGBA8 software backing store for deterministic `@locus`
+ * wire v1 rendering and exact physical damage-set-union incremental replay (`D-04`).
+ */
+typedef struct basis_ui_canvas_backing {
+  int32_t width;
+  int32_t height;
+  double scale;
+  uint8_t *pixels;
+  size_t byte_length;
+} basis_ui_canvas_backing_t;
+
+/*
+ * Strictly validates an 8-byte aligned `@locus` wire v1 frame payload:
+ * - magic/version/alignment/length/flags (0 or WIRE_FLAG_PIXEL_SNAPPED)
+ * - finite damage rects, exact command record lengths & field ranges
+ * - balanced transform/clip/opacity stacks and zero trailing bytes
+ * - every DrawTextRun(shaped_text > 0) ID belongs to strictly ascending `active_text_ids_le`.
+ * An empty payload (`wire_len == 0`) is valid (syncs active_text_ids without repainting).
+ */
+int32_t basis_locus_wire_validate(
+    const uint8_t *wire,
+    size_t wire_len,
+    const uint8_t *active_text_ids_le,
+    int32_t active_text_count,
+    basis_locus_header_t *out_header);
+
+/* Backing store lifecycle and pixel operations (matching `src/ui/canvas_raster.mbt`). */
+basis_ui_canvas_backing_t *basis_ui_canvas_backing_create(
+    double logical_width,
+    double logical_height,
+    double scale);
+void basis_ui_canvas_backing_destroy(basis_ui_canvas_backing_t *backing);
+void basis_ui_canvas_backing_clear_all(basis_ui_canvas_backing_t *backing);
+void basis_ui_canvas_backing_clear_rect_px(
+    basis_ui_canvas_backing_t *backing,
+    int32_t x0,
+    int32_t y0,
+    int32_t x1,
+    int32_t y1);
+
+/*
+ * Decodes and replays a validated `@locus` wire v1 frame onto `backing` using
+ * exact physical damage-rect set-union clear and single-pass masked replay.
+ * When `pool != NULL`, exercises Party 4 `begin_draw_flight`/`end_draw_flight`
+ * around every `DrawTextRun(shaped_text > 0)`.
+ * Returns 1 on success, 0 on malformed wire payload.
+ */
+int32_t basis_ui_canvas_backing_apply_wire(
+    basis_ui_canvas_backing_t *backing,
+    const uint8_t *wire,
+    size_t wire_len,
+    int32_t full_redraw,
+    basis_text_pool_t *pool);
+
+/* Reads packed RGBA8 (`0xRRGGBBAA`) at physical pixel `(px, py)` (0 if out of bounds). */
+uint32_t basis_ui_canvas_backing_pixel_rgba(
+    const basis_ui_canvas_backing_t *backing,
+    int32_t px,
+    int32_t py);
+
+/* Samples packed RGBA8 (`0xRRGGBBAA`) at logical coordinates `(lx, ly)`. */
+uint32_t basis_ui_canvas_backing_sample_logical_rgba(
+    const basis_ui_canvas_backing_t *backing,
+    double lx,
+    double ly);
+
+/* Counts mismatched RGBA pixels between two backing stores (0 == bit-exact match). */
+int32_t basis_ui_canvas_backing_diff_pixels(
+    const basis_ui_canvas_backing_t *a,
+    const basis_ui_canvas_backing_t *b);
+
+/* Deterministic 64-bit FNV-1a hash of the backing pixel buffer. */
+uint64_t basis_ui_canvas_backing_hash_fnv1a(const basis_ui_canvas_backing_t *backing);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* BASIS_UI_CANVAS_H */

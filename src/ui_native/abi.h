@@ -39,7 +39,8 @@ typedef struct {
 enum {
   BASIS_UI_ROOT_SHOWCASE = 0,
   BASIS_UI_ROOT_LIST_EDITOR_GOLDEN = 1,
-  BASIS_UI_ROOT_LIST_EDITOR_SCALE_50K = 2
+  BASIS_UI_ROOT_LIST_EDITOR_SCALE_50K = 2,
+  BASIS_UI_ROOT_NAV_CANVAS_GOLDEN = 3
 };
 
 enum {
@@ -67,7 +68,10 @@ enum {
   BASIS_UI_STAT_VL_DEPARTING_ROWS = 21,
   BASIS_UI_STAT_PEAK_VL_MOUNTED_ROWS = 22,
   BASIS_UI_STAT_PEAK_VL_LAYOUT_NODES = 23,
-  BASIS_UI_STAT_STALE_TEXT_WRITES_IGNORED = 24
+  BASIS_UI_STAT_STALE_TEXT_WRITES_IGNORED = 24,
+  BASIS_UI_STAT_IS_STRICTLY_CLEAN = 25,
+  BASIS_UI_STAT_ACTIVE_CANVASES = 26,
+  BASIS_UI_STAT_ACTIVE_NAV_OVERLAYS = 27
 };
 
 /* C stub functions called by MoonBit (`src/ui_native/entry.mbt`). */
@@ -99,6 +103,18 @@ int32_t basis_ui_enqueue_event(
     int32_t instance,
     moonbit_bytes_t event,
     int32_t length);
+/*
+ * Synchronous canvas pointer arbitration invoked before native touch callback returns.
+ * Returns -1 on stale/invalid arguments, or bitmask CONSUMED(1)|CAPTURED(2)|PREVENT_PARENT(4).
+ */
+int32_t basis_ui_canvas_pointer(
+    int32_t instance,
+    int32_t host_gen,
+    int32_t view_id,
+    int32_t pointer_id,
+    int32_t kind,
+    double x,
+    double y);
 int32_t basis_ui_flush(int32_t instance);
 int32_t basis_ui_reconnect(
     int32_t instance,

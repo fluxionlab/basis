@@ -1,6 +1,8 @@
 #include "basis_ui_wire.h"
+#include "basis_ui_canvas.h"
 
 #include <math.h>
+#include <stdlib.h>
 #include <string.h>
 
 _Static_assert(sizeof(double) == 8, "IEEE-754 binary64 required");
@@ -232,6 +234,10 @@ static int32_t op_phase(basis_ui_downlink_opcode_t op) {
     case BASIS_UI_OP_SET_IMAGE:
     case BASIS_UI_OP_SET_SCROLL_PROPS:
     case BASIS_UI_OP_SET_TEXT_INPUT_PROPS:
+    case BASIS_UI_OP_SET_NAV_OVERLAY_PROPS:
+    case BASIS_UI_OP_SET_CANVAS_FRAME:
+    case BASIS_UI_OP_SET_CANVAS_A11Y_NODES:
+    case BASIS_UI_OP_TRIGGER_HAPTIC:
       return 2;
     case BASIS_UI_OP_DESTROY_VIEW:
       return 3;
@@ -349,7 +355,7 @@ int32_t basis_ui_wire_next_op(
       }
       int32_t view_id = basis_ui_wire_read_i32_le(rec + 8);
       int32_t kind_code = basis_ui_wire_read_i32_le(rec + 12);
-      if (view_id <= 0 || kind_code < 1 || kind_code > 10) {
+      if (view_id <= 0 || kind_code < 1 || kind_code > 13) {
         return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
       }
       out_op->opcode = BASIS_UI_OP_CREATE_VIEW;
@@ -467,7 +473,7 @@ int32_t basis_ui_wire_next_op(
       uint32_t bg_rgba = basis_ui_wire_read_u32_le(rec + 12);
       uint32_t border_rgba = basis_ui_wire_read_u32_le(rec + 16);
       int32_t role_code = basis_ui_wire_read_i32_le(rec + 20);
-      if (role_code < 0 || role_code > 7) {
+      if (role_code < 0 || role_code > 10) {
         return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
       }
       double border_width = basis_ui_wire_read_f64_le(rec + 24);
@@ -654,6 +660,190 @@ int32_t basis_ui_wire_next_op(
       out_op->placeholder_utf16_units = placeholder_units;
       break;
     }
+    case BASIS_UI_OP_SET_NAV_OVERLAY_PROPS: {
+      if (rec_len != 32U) {
+        return BASIS_UI_WIRE_ERR_LENGTH_MISMATCH;
+      }
+      int32_t view_id = basis_ui_wire_read_i32_le(rec + 8);
+      if (view_id <= 0) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      int32_t active_page_view_id = basis_ui_wire_read_i32_le(rec + 12);
+      int32_t transaction_id = basis_ui_wire_read_i32_le(rec + 16);
+      int32_t nav_flags = basis_ui_wire_read_i32_le(rec + 20);
+      if ((nav_flags & ~BASIS_UI_NAV_FLAGS_VALID_MASK) != 0) {
+        return BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED;
+      }
+      double progress = basis_ui_wire_read_f64_le(rec + 24);
+      if (active_page_view_id < 0 || transaction_id < 0 ||
+          !is_finite_double(progress) || progress < 0.0 || progress > 1.0) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      out_op->opcode = BASIS_UI_OP_SET_NAV_OVERLAY_PROPS;
+      out_op->view_id = view_id;
+      out_op->nav_active_page_view_id = active_page_view_id;
+      out_op->nav_transaction_id = transaction_id;
+      out_op->nav_flags = nav_flags;
+      out_op->nav_progress = normalize_zero(progress);
+      break;
+    }
+    case BASIS_UI_OP_SET_CANVAS_FRAME: {
+      if (rec_len < 48U) {
+        return BASIS_UI_WIRE_ERR_RECORD_TRUNCATED;
+      }
+      int32_t view_id = basis_ui_wire_read_i32_le(rec + 8);
+      if (view_id <= 0) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      int32_t canvas_flags = basis_ui_wire_read_i32_le(rec + 12);
+      if ((canvas_flags & ~BASIS_UI_CANVAS_FLAGS_VALID_MASK) != 0) {
+        return BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED;
+      }
+      double lw = basis_ui_wire_read_f64_le(rec + 16);
+      double lh = basis_ui_wire_read_f64_le(rec + 24);
+      double sc = basis_ui_wire_read_f64_le(rec + 32);
+      int32_t id_count = basis_ui_wire_read_i32_le(rec + 40);
+      int32_t wire_len = basis_ui_wire_read_i32_le(rec + 44);
+      if (!is_finite_double(lw) || lw <= 0.0 ||
+          !is_finite_double(lh) || lh <= 0.0 ||
+          !is_finite_double(sc) || sc <= 0.0 ||
+          id_count < 0 || wire_len < 0) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      if ((size_t)id_count > (rec_len - 48U) / 4U) {
+        return BASIS_UI_WIRE_ERR_RECORD_TRUNCATED;
+      }
+      uint32_t ids_raw_len = 48U + (uint32_t)id_count * 4U;
+      uint32_t ids_padded_len = 0U;
+      if (!align8_u32(ids_raw_len, &ids_padded_len)) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      if (wire_len != 0 && (wire_len < 24 || (wire_len & 7) != 0)) {
+        return BASIS_UI_WIRE_ERR_BAD_ALIGNMENT;
+      }
+      if ((uint32_t)wire_len > BASIS_UI_MAX_ALIGNED_LEN - ids_padded_len) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      uint32_t expected_len = ids_padded_len + (uint32_t)wire_len;
+      if ((size_t)expected_len != rec_len) {
+        return BASIS_UI_WIRE_ERR_LENGTH_MISMATCH;
+      }
+      int32_t prev_id = 0;
+      for (int32_t i = 0; i < id_count; i++) {
+        int32_t tid = basis_ui_wire_read_i32_le(rec + 48U + (size_t)i * 4U);
+        if (tid <= prev_id || tid > BASIS_UI_MAX_SHAPED_TEXT_ID) {
+          return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+        }
+        prev_id = tid;
+      }
+      int32_t pad_rc =
+          check_zero_pad(cur->bytes, cur->offset + (size_t)ids_raw_len, cur->offset + (size_t)ids_padded_len);
+      if (pad_rc != BASIS_UI_WIRE_OK) {
+        return pad_rc;
+      }
+      const uint8_t *ids_ptr = (id_count > 0) ? (rec + 48U) : NULL;
+      const uint8_t *wire_ptr = (wire_len > 0) ? (rec + (size_t)ids_padded_len) : NULL;
+      int32_t lrc = basis_locus_wire_validate(
+          wire_ptr, (size_t)wire_len, ids_ptr, id_count, NULL);
+      if (lrc != BASIS_LOCUS_OK) {
+        if (lrc == BASIS_LOCUS_ERR_BAD_ALIGNMENT) {
+          return BASIS_UI_WIRE_ERR_BAD_ALIGNMENT;
+        }
+        if (lrc == BASIS_LOCUS_ERR_TRUNCATED) {
+          return BASIS_UI_WIRE_ERR_RECORD_TRUNCATED;
+        }
+        if (lrc == BASIS_LOCUS_ERR_LENGTH_MISMATCH) {
+          return BASIS_UI_WIRE_ERR_LENGTH_MISMATCH;
+        }
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      out_op->opcode = BASIS_UI_OP_SET_CANVAS_FRAME;
+      out_op->view_id = view_id;
+      out_op->canvas_flags = canvas_flags;
+      out_op->canvas_logical_width = lw;
+      out_op->canvas_logical_height = lh;
+      out_op->canvas_scale = sc;
+      out_op->canvas_active_text_ids_le = ids_ptr;
+      out_op->canvas_active_text_count = id_count;
+      out_op->canvas_wire_bytes = wire_ptr;
+      out_op->canvas_wire_len = wire_len;
+      break;
+    }
+    case BASIS_UI_OP_SET_CANVAS_A11Y_NODES: {
+      if (rec_len < 16U) {
+        return BASIS_UI_WIRE_ERR_RECORD_TRUNCATED;
+      }
+      int32_t view_id = basis_ui_wire_read_i32_le(rec + 8);
+      int32_t node_count = basis_ui_wire_read_i32_le(rec + 12);
+      if (view_id <= 0 || node_count < 0) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      const uint8_t *entries_ptr = rec + 16U;
+      size_t entries_len = rec_len - 16U;
+      size_t off = 0U;
+      int32_t inline_seen[32];
+      int32_t *seen = inline_seen;
+      if ((size_t)node_count > 32U) {
+        if ((size_t)node_count > entries_len / 56U) {
+          return BASIS_UI_WIRE_ERR_RECORD_TRUNCATED;
+        }
+        seen = (int32_t *)malloc((size_t)node_count * sizeof(int32_t));
+        if (seen == NULL) {
+          return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+        }
+      }
+      for (int32_t i = 0; i < node_count; i++) {
+        basis_ui_canvas_a11y_node_view_t node;
+        int32_t nrc = basis_ui_wire_next_canvas_a11y_node(entries_ptr, entries_len, &off, &node);
+        if (nrc <= 0) {
+          if (seen != inline_seen) {
+            free(seen);
+          }
+          return (nrc < 0) ? nrc : BASIS_UI_WIRE_ERR_RECORD_TRUNCATED;
+        }
+        for (int32_t j = 0; j < i; j++) {
+          if (seen[j] == node.item_id) {
+            if (seen != inline_seen) {
+              free(seen);
+            }
+            return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+          }
+        }
+        seen[i] = node.item_id;
+      }
+      if (seen != inline_seen) {
+        free(seen);
+      }
+      if (off != entries_len) {
+        return BASIS_UI_WIRE_ERR_LENGTH_MISMATCH;
+      }
+      out_op->opcode = BASIS_UI_OP_SET_CANVAS_A11Y_NODES;
+      out_op->view_id = view_id;
+      out_op->canvas_a11y_nodes_bytes = entries_ptr;
+      out_op->canvas_a11y_nodes_bytes_len = entries_len;
+      out_op->canvas_a11y_node_count = node_count;
+      break;
+    }
+    case BASIS_UI_OP_TRIGGER_HAPTIC: {
+      if (rec_len != 24U) {
+        return BASIS_UI_WIRE_ERR_LENGTH_MISMATCH;
+      }
+      int32_t view_id = basis_ui_wire_read_i32_le(rec + 8);
+      int32_t kind_code = basis_ui_wire_read_i32_le(rec + 12);
+      int32_t haptic_seq = basis_ui_wire_read_i32_le(rec + 16);
+      int32_t reserved = basis_ui_wire_read_i32_le(rec + 20);
+      if (reserved != 0) {
+        return BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED;
+      }
+      if (view_id < 0 || haptic_seq <= 0 || kind_code < 1 || kind_code > 7) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      out_op->opcode = BASIS_UI_OP_TRIGGER_HAPTIC;
+      out_op->view_id = view_id;
+      out_op->haptic_kind = (basis_ui_haptic_kind_t)kind_code;
+      out_op->haptic_seq = haptic_seq;
+      break;
+    }
     default:
       return BASIS_UI_WIRE_ERR_UNKNOWN_OPCODE;
   }
@@ -665,6 +855,80 @@ int32_t basis_ui_wire_next_op(
   cur->last_phase = phase;
   cur->decoded_ops += 1;
   cur->offset = rec_end;
+  return 1;
+}
+
+int32_t basis_ui_wire_next_canvas_a11y_node(
+    const uint8_t *bytes,
+    size_t len,
+    size_t *offset,
+    basis_ui_canvas_a11y_node_view_t *out_node) {
+  if (offset == NULL || out_node == NULL || (len > 0U && bytes == NULL)) {
+    return BASIS_UI_WIRE_ERR_INVALID_ARG;
+  }
+  memset(out_node, 0, sizeof(*out_node));
+  if (*offset >= len) {
+    return 0;
+  }
+  size_t cur = *offset;
+  if (len - cur < 56U) {
+    return BASIS_UI_WIRE_ERR_RECORD_TRUNCATED;
+  }
+  const uint8_t *p = bytes + cur;
+  int32_t item_id = basis_ui_wire_read_i32_le(p + 0);
+  int32_t role_code = basis_ui_wire_read_i32_le(p + 4);
+  int32_t actions_mask = basis_ui_wire_read_i32_le(p + 8);
+  int32_t reserved = basis_ui_wire_read_i32_le(p + 12);
+  if (item_id <= 0 || role_code < 0 || role_code > 10) {
+    return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+  }
+  if ((actions_mask & ~BASIS_UI_CANVAS_A11Y_ACTIONS_VALID_MASK) != 0 || reserved != 0) {
+    return BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED;
+  }
+  double x = basis_ui_wire_read_f64_le(p + 16);
+  double y = basis_ui_wire_read_f64_le(p + 24);
+  double w = basis_ui_wire_read_f64_le(p + 32);
+  double h = basis_ui_wire_read_f64_le(p + 40);
+  if (!is_finite_double(x) || !is_finite_double(y) ||
+      !is_finite_double(w) || w < 0.0 ||
+      !is_finite_double(h) || h < 0.0) {
+    return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+  }
+  int32_t label_units = basis_ui_wire_read_i32_le(p + 48);
+  int32_t value_units = basis_ui_wire_read_i32_le(p + 52);
+  if (label_units < 0 || value_units < 0) {
+    return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+  }
+  size_t avail_units = (len - (cur + 56U)) / 2U;
+  if ((size_t)label_units > avail_units ||
+      (size_t)value_units > avail_units - (size_t)label_units) {
+    return BASIS_UI_WIRE_ERR_RECORD_TRUNCATED;
+  }
+  uint32_t raw_entry_len = 56U + ((uint32_t)label_units + (uint32_t)value_units) * 2U;
+  uint32_t aligned_entry_len = 0U;
+  if (!align8_u32(raw_entry_len, &aligned_entry_len)) {
+    return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+  }
+  if ((size_t)aligned_entry_len > len - cur) {
+    return BASIS_UI_WIRE_ERR_RECORD_TRUNCATED;
+  }
+  size_t entry_end = cur + (size_t)aligned_entry_len;
+  int32_t str_rc = validate_utf16le_pair(bytes, cur + 56U, label_units, value_units, entry_end);
+  if (str_rc != BASIS_UI_WIRE_OK) {
+    return str_rc;
+  }
+  out_node->item_id = item_id;
+  out_node->role = (basis_ui_a11y_role_t)role_code;
+  out_node->actions_mask = actions_mask;
+  out_node->x = normalize_zero(x);
+  out_node->y = normalize_zero(y);
+  out_node->width = normalize_zero(w);
+  out_node->height = normalize_zero(h);
+  out_node->label_utf16le_bytes = p + 56U;
+  out_node->label_utf16_units = label_units;
+  out_node->value_utf16le_bytes = p + 56U + (size_t)label_units * 2U;
+  out_node->value_utf16_units = value_units;
+  *offset = entry_end;
   return 1;
 }
 
@@ -735,7 +999,7 @@ static int32_t validate_and_size_event(
       *out_len = 32U;
       *out_aux = ev->request_id;
       return BASIS_UI_WIRE_OK;
-    case BASIS_UI_UPLINK_ENVIRONMENT_CHANGED:
+    case BASIS_UI_UPLINK_ENVIRONMENT_CHANGED: {
       if (ev->view_id != 0 || (ev->dark_mode != 0 && ev->dark_mode != 1) ||
           !is_finite_double(ev->width) || ev->width <= 0.0 ||
           !is_finite_double(ev->height) || ev->height <= 0.0 ||
@@ -746,9 +1010,18 @@ static int32_t validate_and_size_event(
           !is_finite_double(ev->safe_right) || ev->safe_right < 0.0) {
         return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
       }
-      *out_len = 88U;
+      int use_ext =
+          (ev->has_env_ext != 0) || (ev->keyboard_inset != 0.0) || (ev->font_scale != 0.0);
+      double kb = use_ext ? ev->keyboard_inset : 0.0;
+      double fs = use_ext ? ev->font_scale : 1.0;
+      if (!is_finite_double(kb) || kb < 0.0 ||
+          !is_finite_double(fs) || fs <= 0.0 || fs > BASIS_UI_MAX_FONT_SCALE) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      *out_len = (normalize_zero(kb) == 0.0 && fs == 1.0) ? 88U : 104U;
       *out_aux = ev->dark_mode;
       return BASIS_UI_WIRE_OK;
+    }
     case BASIS_UI_UPLINK_SCROLL_CHANGED:
       if (ev->view_id <= 0) {
         return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
@@ -811,6 +1084,31 @@ static int32_t validate_and_size_event(
       *out_len = 40U;
       *out_aux = 0;
       return BASIS_UI_WIRE_OK;
+    case BASIS_UI_UPLINK_NAV_TRANSACTION:
+      if (ev->view_id <= 0 || ev->nav_tx_id <= 0 ||
+          (int32_t)ev->nav_tx_phase < 1 || (int32_t)ev->nav_tx_phase > 4 ||
+          !is_finite_double(ev->nav_tx_progress) ||
+          ev->nav_tx_progress < 0.0 || ev->nav_tx_progress > 1.0) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      *out_len = 48U;
+      *out_aux = (int32_t)ev->nav_tx_phase;
+      return BASIS_UI_WIRE_OK;
+    case BASIS_UI_UPLINK_CANVAS_A11Y_ACTION:
+      if (ev->view_id <= 0 || ev->canvas_a11y_item_id <= 0 ||
+          (int32_t)ev->canvas_a11y_action < 1 || (int32_t)ev->canvas_a11y_action > 4) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      *out_len = 40U;
+      *out_aux = (int32_t)ev->canvas_a11y_action;
+      return BASIS_UI_WIRE_OK;
+    case BASIS_UI_UPLINK_CANVAS_BACKING_LOST:
+      if (ev->view_id <= 0) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      *out_len = 32U;
+      *out_aux = 0;
+      return BASIS_UI_WIRE_OK;
   }
   return BASIS_UI_WIRE_ERR_UNKNOWN_OPCODE;
 }
@@ -853,6 +1151,7 @@ int32_t basis_ui_wire_encode_event(
   switch (ev->kind) {
     case BASIS_UI_UPLINK_PRESS:
     case BASIS_UI_UPLINK_IMAGE_FAILED:
+    case BASIS_UI_UPLINK_CANVAS_BACKING_LOST:
       break;
     case BASIS_UI_UPLINK_POINTER_DOWN:
     case BASIS_UI_UPLINK_POINTER_UP:
@@ -872,6 +1171,10 @@ int32_t basis_ui_wire_encode_event(
       write_f64_le(buf + 64, normalize_zero(ev->safe_left));
       write_f64_le(buf + 72, normalize_zero(ev->safe_bottom));
       write_f64_le(buf + 80, normalize_zero(ev->safe_right));
+      if (total_bytes == 104U) {
+        write_f64_le(buf + 88, normalize_zero(ev->keyboard_inset));
+        write_f64_le(buf + 96, ev->font_scale);
+      }
       break;
     case BASIS_UI_UPLINK_SCROLL_CHANGED:
       write_f64_le(buf + 32, normalize_zero(ev->offset_x));
@@ -905,6 +1208,15 @@ int32_t basis_ui_wire_encode_event(
     }
     case BASIS_UI_UPLINK_TEXT_INPUT_FOCUS:
       write_i32_le(buf + 32, ev->focused);
+      write_i32_le(buf + 36, 0);
+      break;
+    case BASIS_UI_UPLINK_NAV_TRANSACTION:
+      write_i32_le(buf + 32, ev->nav_tx_id);
+      write_i32_le(buf + 36, 0);
+      write_f64_le(buf + 40, normalize_zero(ev->nav_tx_progress));
+      break;
+    case BASIS_UI_UPLINK_CANVAS_A11Y_ACTION:
+      write_i32_le(buf + 32, ev->canvas_a11y_item_id);
       write_i32_le(buf + 36, 0);
       break;
   }
@@ -1016,7 +1328,7 @@ int32_t basis_ui_wire_decode_event(
       out_ev->request_id = aux;
       return BASIS_UI_WIRE_OK;
     case BASIS_UI_UPLINK_ENVIRONMENT_CHANGED: {
-      if (len != 88U) {
+      if (len != 88U && len != 104U) {
         return BASIS_UI_WIRE_ERR_LENGTH_MISMATCH;
       }
       if (view_id != 0 || (aux != 0 && aux != 1)) {
@@ -1029,13 +1341,17 @@ int32_t basis_ui_wire_decode_event(
       double sl = basis_ui_wire_read_f64_le(bytes + 64);
       double sb = basis_ui_wire_read_f64_le(bytes + 72);
       double sr = basis_ui_wire_read_f64_le(bytes + 80);
+      double kb = (len == 104U) ? basis_ui_wire_read_f64_le(bytes + 88) : 0.0;
+      double fs = (len == 104U) ? basis_ui_wire_read_f64_le(bytes + 96) : 1.0;
       if (!is_finite_double(w) || w <= 0.0 ||
           !is_finite_double(h) || h <= 0.0 ||
           !is_finite_double(scale) || scale <= 0.0 ||
           !is_finite_double(st) || st < 0.0 ||
           !is_finite_double(sl) || sl < 0.0 ||
           !is_finite_double(sb) || sb < 0.0 ||
-          !is_finite_double(sr) || sr < 0.0) {
+          !is_finite_double(sr) || sr < 0.0 ||
+          !is_finite_double(kb) || kb < 0.0 ||
+          !is_finite_double(fs) || fs <= 0.0 || fs > BASIS_UI_MAX_FONT_SCALE) {
         return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
       }
       out_ev->kind = BASIS_UI_UPLINK_ENVIRONMENT_CHANGED;
@@ -1047,6 +1363,9 @@ int32_t basis_ui_wire_decode_event(
       out_ev->safe_left = normalize_zero(sl);
       out_ev->safe_bottom = normalize_zero(sb);
       out_ev->safe_right = normalize_zero(sr);
+      out_ev->has_env_ext = (len == 104U) ? 1 : 0;
+      out_ev->keyboard_inset = normalize_zero(kb);
+      out_ev->font_scale = fs;
       return BASIS_UI_WIRE_OK;
     }
     case BASIS_UI_UPLINK_SCROLL_CHANGED: {
@@ -1144,6 +1463,61 @@ int32_t basis_ui_wire_decode_event(
       out_ev->focused = focused;
       return BASIS_UI_WIRE_OK;
     }
+    case BASIS_UI_UPLINK_NAV_TRANSACTION: {
+      if (len != 48U) {
+        return BASIS_UI_WIRE_ERR_LENGTH_MISMATCH;
+      }
+      if (view_id <= 0 || aux < 1 || aux > 4) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      int32_t tx_id = basis_ui_wire_read_i32_le(bytes + 32);
+      int32_t reserved = basis_ui_wire_read_i32_le(bytes + 36);
+      if (reserved != 0) {
+        return BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED;
+      }
+      double progress = basis_ui_wire_read_f64_le(bytes + 40);
+      if (tx_id <= 0 || !is_finite_double(progress) || progress < 0.0 || progress > 1.0) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      out_ev->kind = BASIS_UI_UPLINK_NAV_TRANSACTION;
+      out_ev->nav_tx_phase = (basis_ui_nav_tx_phase_t)aux;
+      out_ev->nav_tx_id = tx_id;
+      out_ev->nav_tx_progress = normalize_zero(progress);
+      return BASIS_UI_WIRE_OK;
+    }
+    case BASIS_UI_UPLINK_CANVAS_A11Y_ACTION: {
+      if (len != 40U) {
+        return BASIS_UI_WIRE_ERR_LENGTH_MISMATCH;
+      }
+      if (view_id <= 0 || aux < 1 || aux > 4) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      int32_t item_id = basis_ui_wire_read_i32_le(bytes + 32);
+      int32_t reserved = basis_ui_wire_read_i32_le(bytes + 36);
+      if (reserved != 0) {
+        return BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED;
+      }
+      if (item_id <= 0) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      out_ev->kind = BASIS_UI_UPLINK_CANVAS_A11Y_ACTION;
+      out_ev->canvas_a11y_action = (basis_ui_canvas_a11y_action_t)aux;
+      out_ev->canvas_a11y_item_id = item_id;
+      return BASIS_UI_WIRE_OK;
+    }
+    case BASIS_UI_UPLINK_CANVAS_BACKING_LOST: {
+      if (len != 32U) {
+        return BASIS_UI_WIRE_ERR_LENGTH_MISMATCH;
+      }
+      if (view_id <= 0) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      if (aux != 0) {
+        return BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED;
+      }
+      out_ev->kind = BASIS_UI_UPLINK_CANVAS_BACKING_LOST;
+      return BASIS_UI_WIRE_OK;
+    }
     default:
       return BASIS_UI_WIRE_ERR_UNKNOWN_OPCODE;
   }
@@ -1171,6 +1545,12 @@ const char *basis_ui_view_kind_name(basis_ui_view_kind_t kind) {
       return "TextField";
     case BASIS_UI_VIEW_MULTILINE_TEXT_FIELD:
       return "MultilineTextField";
+    case BASIS_UI_VIEW_NAVIGATION_STACK:
+      return "NavigationStack";
+    case BASIS_UI_VIEW_BOTTOM_SHEET:
+      return "BottomSheet";
+    case BASIS_UI_VIEW_CANVAS_VIEW:
+      return "CanvasView";
   }
   return "Unknown";
 }
@@ -1193,6 +1573,12 @@ const char *basis_ui_a11y_role_name(basis_ui_a11y_role_t role) {
       return "TextField";
     case BASIS_UI_A11Y_SCROLL_AREA:
       return "ScrollArea";
+    case BASIS_UI_A11Y_CANVAS:
+      return "Canvas";
+    case BASIS_UI_A11Y_ADJUSTABLE:
+      return "Adjustable";
+    case BASIS_UI_A11Y_SHEET:
+      return "Sheet";
   }
   return "Unknown";
 }
@@ -1203,6 +1589,28 @@ const char *basis_ui_autofill_kind_name(basis_ui_autofill_kind_t kind) {
       return "None";
     case BASIS_UI_AUTOFILL_ONE_TIME_CODE:
       return "OneTimeCode";
+  }
+  return "Unknown";
+}
+
+const char *basis_ui_haptic_kind_name(basis_ui_haptic_kind_t kind) {
+  switch (kind) {
+    case BASIS_UI_HAPTIC_NONE:
+      return "None";
+    case BASIS_UI_HAPTIC_LIGHT:
+      return "Light";
+    case BASIS_UI_HAPTIC_MEDIUM:
+      return "Medium";
+    case BASIS_UI_HAPTIC_HEAVY:
+      return "Heavy";
+    case BASIS_UI_HAPTIC_SELECTION:
+      return "Selection";
+    case BASIS_UI_HAPTIC_SUCCESS:
+      return "Success";
+    case BASIS_UI_HAPTIC_WARNING:
+      return "Warning";
+    case BASIS_UI_HAPTIC_ERROR:
+      return "Error";
   }
   return "Unknown";
 }

@@ -59,6 +59,7 @@ required_exports = {
     'basis_ui_select_root',
     'basis_ui_mount',
     'basis_ui_enqueue_event',
+    'basis_ui_canvas_pointer',
     'basis_ui_flush',
     'basis_ui_reconnect',
     'basis_ui_dispose',
