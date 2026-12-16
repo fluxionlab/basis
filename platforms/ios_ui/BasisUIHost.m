@@ -123,6 +123,7 @@ static void appendJSONString(NSMutableString *out, NSString *str) {
     int32_t _nextEventSeq;
     NSMutableDictionary<NSNumber *, BasisUINodeView *> *_viewsById;
     NSMutableOrderedSet<BasisUITextInputNodeView *> *_dirtyInputs;
+    NSMutableDictionary<NSNumber *, NSNumber *> *_nextNavTxByViewId;
 }
 
 @property (nonatomic, assign, readwrite) int32_t lastSeq;
@@ -197,6 +198,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
         _rootContainerView = rootContainerView;
         _viewsById = [NSMutableDictionary dictionary];
         _dirtyInputs = [NSMutableOrderedSet orderedSet];
+        _nextNavTxByViewId = [NSMutableDictionary dictionary];
         int32_t rc = basis_text_pool_init(
             &_pool, poolStartId, basisUIPoolDestroyFn, (__bridge void *)self);
         _poolInitialized = (rc == BASIS_TEXT_POOL_OK);
@@ -1062,6 +1064,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                             transactionId:(int32_t)transactionId
                                  progress:(double)progress
                                  instance:(int32_t)instance {
+    [self noteObservedNavTransactionId:transactionId forViewId:viewId];
     basis_ui_uplink_event_t ev;
     memset(&ev, 0, sizeof(ev));
     ev.host_gen = self.hostGen;
@@ -1446,6 +1449,31 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
         return [self tickInstance:self.activeInstance] == 1;
     }
     return ok == 1;
+}
+
+- (int32_t)nextNavTransactionIdForViewId:(int32_t)viewId {
+    if (viewId <= 0) {
+        return 0;
+    }
+    NSNumber *key = @(viewId);
+    NSNumber *curObj = _nextNavTxByViewId[key];
+    int32_t nextTx = (curObj != nil && curObj.intValue >= 1) ? curObj.intValue : 1;
+    int32_t after = (nextTx < INT32_MAX) ? (nextTx + 1) : INT32_MAX;
+    _nextNavTxByViewId[key] = @(after);
+    return nextTx;
+}
+
+- (void)noteObservedNavTransactionId:(int32_t)transactionId forViewId:(int32_t)viewId {
+    if (viewId <= 0 || transactionId <= 0) {
+        return;
+    }
+    NSNumber *key = @(viewId);
+    NSNumber *curObj = _nextNavTxByViewId[key];
+    int32_t cur = (curObj != nil && curObj.intValue >= 1) ? curObj.intValue : 1;
+    int32_t candidate = (transactionId < INT32_MAX) ? (transactionId + 1) : INT32_MAX;
+    if (candidate > cur) {
+        _nextNavTxByViewId[key] = @(candidate);
+    }
 }
 
 - (int32_t)dispatchCanvasPointerForViewId:(int32_t)viewId

@@ -140,7 +140,7 @@ cases = [case for node in json.load(sys.stdin)["testNodes"] for case in walk(nod
 print("BasisUI XCTest discovered", cases)
 symbols = subprocess.check_output(["nm", "-j", sys.argv[1]], text=True)
 expected = re.findall(r"^-\[(\w+) (test\w+)\]$", symbols, re.M)
-if len(expected) < 11 or sorted(cases) != sorted((cls + "/" + name, "Passed") for cls, name in expected):
+if len(expected) < 14 or sorted(cases) != sorted((cls + "/" + name, "Passed") for cls, name in expected):
     sys.exit(f"Missing, failed, or unknown BasisUIHostTests cases. Compiled={expected} Executed={cases}")
 ' "$bundle"
 

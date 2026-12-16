@@ -503,6 +503,24 @@ static size_t appendTriggerHaptic(
     return 24U;
 }
 
+static size_t appendSetNavOverlayProps(
+    uint8_t *p,
+    int32_t viewId,
+    int32_t activePageViewId,
+    int32_t transactionId,
+    int32_t flags,
+    double progress) {
+    putU16LE(p + 0, (uint16_t)BASIS_UI_OP_SET_NAV_OVERLAY_PROPS);
+    putU16LE(p + 2, 0U);
+    putU32LE(p + 4, 32U);
+    putI32LE(p + 8, viewId);
+    putI32LE(p + 12, activePageViewId);
+    putI32LE(p + 16, transactionId);
+    putI32LE(p + 20, flags);
+    putF64LE(p + 24, progress);
+    return 32U;
+}
+
 @interface BasisUIHostTests : XCTestCase
 @end
 
@@ -3013,6 +3031,357 @@ static BOOL awaitWeakObjectNil(__weak id *weakRef, NSTimeInterval timeoutSec) {
     XCTAssertEqual([host deinitPool], 0U);
     [stage removeFromSuperview];
     XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE), 1);
+}
+
+- (void)testDef07NavAndSheetMonotonicTxIdSurvivesSameHostGenFullSync {
+    UIWindow *window = awaitLiveAppWindow(self);
+    XCTAssertNotNil(window);
+
+    UIView *stage = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 600.0)];
+    [window.rootViewController.view addSubview:stage];
+    BasisUIHost *host1 = [[BasisUIHost alloc] initWithHostGen:1
+                                                  poolStartId:1
+                                            rootContainerView:stage];
+    host1.deterministicMeasure = YES;
+
+    XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_NAV_CANVAS_GOLDEN), 1);
+    int32_t inst = basis_ui_mount(1, 390.0, 600.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0);
+    XCTAssertGreaterThan(inst, 0);
+    host1.activeInstance = inst;
+    XCTAssertEqual([host1 tickInstance:inst], 1);
+
+    // Push detail page, open sheet, run sheet tx=1 (cancel) and tx=2 (commit),
+    // then run nav tx=1 (cancel) and tx=2 (commit) with rejectNextFrame -> FLAG_FULL_SYNC on SAME host_gen=1.
+    BasisUIButtonView *open1 =
+        (BasisUIButtonView *)[host1 viewWithAccessibilityLabel:@"Open Item 1"];
+    XCTAssertTrue([open1 triggerPress]);
+    XCTAssertEqual([host1 tickInstance:inst], 1);
+
+    BasisUIButtonView *openSheet =
+        (BasisUIButtonView *)[host1 viewWithAccessibilityLabel:@"Open Sheet"];
+    BasisUIBottomSheetView *sheet =
+        (BasisUIBottomSheetView *)[host1 viewWithAccessibilityLabel:@"Detail Action Sheet"];
+    BasisUINavStackView *nav =
+        (BasisUINavStackView *)[host1 viewWithAccessibilityLabel:@"Main NavStack"];
+    XCTAssertTrue([openSheet triggerPress]);
+    XCTAssertEqual([host1 tickInstance:inst], 1);
+
+    XCTAssertEqual([sheet beginInteractiveTransaction], 1);
+    XCTAssertTrue([sheet updateInteractiveTransactionProgress:0.40]);
+    XCTAssertEqual([host1 tickInstance:inst], 1);
+    XCTAssertTrue([sheet cancelInteractiveTransaction]);
+    XCTAssertEqual([host1 tickInstance:inst], 1);
+
+    // Finish sheet tx=2 (cancel), then trigger rejectNextFrame + FLAG_FULL_SYNC via Sheet Bump on host_gen=1!
+    XCTAssertEqual([sheet beginInteractiveTransaction], 2);
+    XCTAssertTrue([sheet updateInteractiveTransactionProgress:0.60]);
+    XCTAssertEqual([host1 tickInstance:inst], 1);
+    XCTAssertTrue([sheet cancelInteractiveTransaction]);
+    XCTAssertEqual([host1 tickInstance:inst], 1);
+    BasisUIButtonView *bumpBtn =
+        (BasisUIButtonView *)[host1 viewWithAccessibilityLabel:@"Sheet Bump"];
+    XCTAssertTrue([bumpBtn isKindOfClass:[BasisUIButtonView class]]);
+    XCTAssertTrue([bumpBtn triggerPress]);
+    host1.rejectNextFrame = YES;
+    XCTAssertEqual([host1 tickInstance:inst], 0);
+    XCTAssertEqual([host1 tickInstance:inst], 1); // FLAG_FULL_SYNC recreates all UIViews on host_gen=1!
+
+    // Recreated BottomSheet on SAME host_gen=1 MUST emit tx > 2 and succeed!
+    BasisUIBottomSheetView *sheetAfterSync =
+        (BasisUIBottomSheetView *)[host1 viewWithAccessibilityLabel:@"Detail Action Sheet"];
+    XCTAssertTrue([sheetAfterSync isKindOfClass:[BasisUIBottomSheetView class]]);
+    XCTAssertNotEqual(sheetAfterSync, sheet);
+    int32_t nextSheetTx = [sheetAfterSync beginInteractiveTransaction];
+    XCTAssertGreaterThan(nextSheetTx, 2);
+    XCTAssertTrue([sheetAfterSync updateInteractiveTransactionProgress:0.50]);
+    XCTAssertEqual([host1 tickInstance:inst], 1);
+    XCTAssertEqualWithAccuracy(sheetAfterSync.navProgress, 0.50, 0.001);
+    XCTAssertTrue([sheetAfterSync commitInteractiveTransaction]);
+    XCTAssertEqual([host1 tickInstance:inst], 1);
+    XCTAssertEqual((sheetAfterSync.navFlags & BASIS_UI_NAV_FLAG_SHEET_OPEN), 0);
+
+    // Now test BasisUINavStackView across rejectNextFrame + FLAG_FULL_SYNC on SAME host_gen=1.
+    nav = (BasisUINavStackView *)[host1 viewWithAccessibilityLabel:@"Main NavStack"];
+    XCTAssertEqual([nav beginInteractiveTransaction], 1);
+    XCTAssertTrue([nav cancelInteractiveTransaction]);
+    XCTAssertEqual([host1 tickInstance:inst], 1);
+    XCTAssertEqual([nav beginInteractiveTransaction], 2);
+    XCTAssertTrue([nav commitInteractiveTransaction]);
+    host1.rejectNextFrame = YES;
+    XCTAssertEqual([host1 tickInstance:inst], 0);
+    XCTAssertEqual([host1 tickInstance:inst], 1); // FLAG_FULL_SYNC recreates Main NavStack on host_gen=1!
+    XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_CANVASES), 0);
+
+    // Push detail page again on SAME host_gen=1 and swipe back via recreated BasisUINavStackView.
+    BasisUIButtonView *open1Again =
+        (BasisUIButtonView *)[host1 viewWithAccessibilityLabel:@"Open Item 1"];
+    XCTAssertTrue([open1Again triggerPress]);
+    XCTAssertEqual([host1 tickInstance:inst], 1);
+    XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_CANVASES), 2);
+
+    BasisUINavStackView *navAfterSync =
+        (BasisUINavStackView *)[host1 viewWithAccessibilityLabel:@"Main NavStack"];
+    XCTAssertTrue([navAfterSync isKindOfClass:[BasisUINavStackView class]]);
+    int32_t nextNavTx = [navAfterSync beginInteractiveTransaction];
+    XCTAssertGreaterThan(nextNavTx, 2);
+    XCTAssertTrue([navAfterSync updateInteractiveTransactionProgress:0.50]);
+    XCTAssertEqual([host1 tickInstance:inst], 1);
+    XCTAssertEqualWithAccuracy(navAfterSync.navProgress, 0.50, 0.001);
+    XCTAssertTrue([navAfterSync commitInteractiveTransaction]);
+    XCTAssertEqual([host1 tickInstance:inst], 1);
+    XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_CANVASES), 0);
+
+    // Reconnect to a new host_gen=2 -> new host_gen starts independently at tx=1!
+    BasisUIButtonView *open1Host2 =
+        (BasisUIButtonView *)[host1 viewWithAccessibilityLabel:@"Open Item 1"];
+    XCTAssertTrue([open1Host2 triggerPress]);
+    XCTAssertEqual([host1 tickInstance:inst], 1);
+    XCTAssertEqual([host1 reconnectInstance:inst
+                                 newHostGen:2
+                                       size:CGSizeMake(390.0, 600.0)
+                                      scale:2.0
+                                   darkMode:NO
+                                   safeArea:UIEdgeInsetsZero],
+                   1);
+    XCTAssertTrue([host1 isPoolClean]);
+
+    UIView *stage2 = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 600.0)];
+    [window.rootViewController.view addSubview:stage2];
+    BasisUIHost *host2 = [[BasisUIHost alloc] initWithHostGen:2
+                                                  poolStartId:5000
+                                            rootContainerView:stage2];
+    host2.deterministicMeasure = YES;
+    host2.activeInstance = inst;
+    XCTAssertEqual([host2 tickInstance:inst], 1);
+
+    BasisUINavStackView *navHost2 =
+        (BasisUINavStackView *)[host2 viewWithAccessibilityLabel:@"Main NavStack"];
+    XCTAssertEqual([navHost2 beginInteractiveTransaction], 1);
+    XCTAssertTrue([navHost2 commitInteractiveTransaction]);
+    XCTAssertEqual([host2 tickInstance:inst], 1);
+    XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_CANVASES), 0);
+
+    XCTAssertEqual([host2 disposeInstance:inst], 1);
+    XCTAssertTrue([host2 isPoolClean]);
+    XCTAssertEqual([host1 deinitPool], 0U);
+    XCTAssertEqual([host2 deinitPool], 0U);
+    [stage removeFromSuperview];
+    [stage2 removeFromSuperview];
+    XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE), 1);
+}
+
+- (void)testDef08OpenBottomSheetRemoveAndDestroyRestoresSiblingA11yAndInputAndHandlesDualSheets {
+    UIWindow *window = awaitLiveAppWindow(self);
+    XCTAssertNotNil(window);
+
+    UIView *stage = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 600.0)];
+    [window.rootViewController.view addSubview:stage];
+    BasisUIHost *host = [[BasisUIHost alloc] initWithHostGen:41
+                                                 poolStartId:1
+                                           rootContainerView:stage];
+
+    __weak BasisUIBottomSheetView *weakSheet1 = nil;
+    __weak BasisUIBottomSheetView *weakSheetA = nil;
+    __weak BasisUIBottomSheetView *weakSheetB = nil;
+
+    @autoreleasepool {
+        uint8_t frame[2048];
+        // Part A: Stack(1) -> [ContentBox(2) -> TextField(3), BottomSheet(4)]
+        size_t off = BASIS_UI_HEADER_BYTES;
+        off += appendCreateView(frame + off, 1, BASIS_UI_VIEW_STACK);
+        off += appendCreateView(frame + off, 2, BASIS_UI_VIEW_BOX);
+        off += appendCreateView(frame + off, 3, BASIS_UI_VIEW_TEXT_FIELD);
+        off += appendCreateView(frame + off, 4, BASIS_UI_VIEW_BOTTOM_SHEET);
+        off += appendInsertChild(frame + off, 0, 1, 0);
+        off += appendInsertChild(frame + off, 1, 2, 0);
+        off += appendInsertChild(frame + off, 2, 3, 0);
+        off += appendInsertChild(frame + off, 1, 4, 1);
+        off += appendSetLayoutFrame(frame + off, 1, 0.0, 0.0, 390.0, 600.0);
+        off += appendSetLayoutFrame(frame + off, 2, 0.0, 0.0, 390.0, 600.0);
+        off += appendSetLayoutFrame(frame + off, 3, 12.0, 20.0, 360.0, 36.0);
+        off += appendSetLayoutFrame(frame + off, 4, 0.0, 300.0, 390.0, 300.0);
+        off += appendSetTextInputPropsASCII(
+            frame + off,
+            3,
+            0,
+            0,
+            0,
+            -1,
+            -1,
+            BASIS_UI_TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION | BASIS_UI_TEXT_INPUT_FLAG_EDITABLE,
+            BASIS_UI_AUTOFILL_NONE,
+            "",
+            "Input");
+        off += appendSetNavOverlayProps(
+            frame + off,
+            4,
+            0,
+            0,
+            BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE | BASIS_UI_NAV_FLAG_SHEET_OPEN,
+            0.0);
+        initDownlinkHeader(frame, (uint32_t)off, 41, 1, 0, 14, BASIS_UI_FLAG_FULL_SYNC);
+        XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+
+        BasisUINodeView *contentBox = [host viewForId:2];
+        BasisUITextFieldView *tf = (BasisUITextFieldView *)[host viewForId:3];
+        BasisUIBottomSheetView *sheet = (BasisUIBottomSheetView *)[host viewForId:4];
+        weakSheet1 = sheet;
+        XCTAssertTrue(contentBox.a11yIsolated);
+        XCTAssertTrue(contentBox.accessibilityElementsHidden);
+
+        // Frame 2: Standard four-phase RemoveChild(1, 4) + DestroyView(4) while sheet is still open!
+        off = BASIS_UI_HEADER_BYTES;
+        off += appendRemoveChild(frame + off, 1, 4);
+        putU16LE(frame + off + 0, (uint16_t)BASIS_UI_OP_DESTROY_VIEW);
+        putU16LE(frame + off + 2, 0U);
+        putU32LE(frame + off + 4, 16U);
+        putI32LE(frame + off + 8, 4);
+        putI32LE(frame + off + 12, 0);
+        off += 16U;
+        initDownlinkHeader(frame, (uint32_t)off, 41, 2, 1, 2, 0);
+        XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+        sheet = nil;
+
+        // Surviving sibling MUST immediately restore accessibility & UITextField editability!
+        XCTAssertFalse(contentBox.a11yIsolated);
+        XCTAssertFalse(contentBox.accessibilityElementsHidden);
+        XCTAssertTrue([tf.textField becomeFirstResponder]);
+        UITextRange *allTf = [tf.textField textRangeFromPosition:tf.textField.beginningOfDocument
+                                                      toPosition:tf.textField.endOfDocument];
+        [tf.textField replaceRange:allTf withText:@"restored"];
+        BasisUITextInputSnapshot *restoredSnap = [tf captureLiveSnapshot];
+        XCTAssertTrue(restoredSnap.focused);
+        XCTAssertEqualObjects(restoredSnap.text, @"restored");
+        (void)[tf synchronizeDirtyState];
+        XCTAssertEqual(tf.localVersion, 1);
+
+        // Part B: Dual BottomSheets (10 & 11) under same parent Stack(1).
+        off = BASIS_UI_HEADER_BYTES;
+        off += appendCreateView(frame + off, 10, BASIS_UI_VIEW_BOTTOM_SHEET);
+        off += appendCreateView(frame + off, 11, BASIS_UI_VIEW_BOTTOM_SHEET);
+        off += appendInsertChild(frame + off, 1, 10, 1);
+        off += appendInsertChild(frame + off, 1, 11, 2);
+        off += appendSetNavOverlayProps(
+            frame + off,
+            10,
+            0,
+            0,
+            BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE | BASIS_UI_NAV_FLAG_SHEET_OPEN,
+            0.0);
+        off += appendSetNavOverlayProps(
+            frame + off,
+            11,
+            0,
+            0,
+            BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE | BASIS_UI_NAV_FLAG_SHEET_OPEN,
+            0.0);
+        initDownlinkHeader(frame, (uint32_t)off, 41, 3, 2, 6, 0);
+        XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+        weakSheetA = (BasisUIBottomSheetView *)[host viewForId:10];
+        weakSheetB = (BasisUIBottomSheetView *)[host viewForId:11];
+        XCTAssertTrue(contentBox.a11yIsolated);
+        XCTAssertTrue(contentBox.accessibilityElementsHidden);
+
+        // Unload Sheet 10 (RemoveChild + DestroyView) while Sheet 11 stays open -> sibling MUST stay isolated!
+        off = BASIS_UI_HEADER_BYTES;
+        off += appendRemoveChild(frame + off, 1, 10);
+        putU16LE(frame + off + 0, (uint16_t)BASIS_UI_OP_DESTROY_VIEW);
+        putU16LE(frame + off + 2, 0U);
+        putU32LE(frame + off + 4, 16U);
+        putI32LE(frame + off + 8, 10);
+        putI32LE(frame + off + 12, 0);
+        off += 16U;
+        initDownlinkHeader(frame, (uint32_t)off, 41, 4, 3, 2, 0);
+        XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+        XCTAssertTrue(contentBox.a11yIsolated);
+        XCTAssertTrue(contentBox.accessibilityElementsHidden);
+
+        // Unload last open Sheet 11 (direct DestroyView) -> sibling MUST immediately restore!
+        off = BASIS_UI_HEADER_BYTES;
+        putU16LE(frame + off + 0, (uint16_t)BASIS_UI_OP_DESTROY_VIEW);
+        putU16LE(frame + off + 2, 0U);
+        putU32LE(frame + off + 4, 16U);
+        putI32LE(frame + off + 8, 11);
+        putI32LE(frame + off + 12, 0);
+        off += 16U;
+        initDownlinkHeader(frame, (uint32_t)off, 41, 5, 4, 1, 0);
+        XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+        XCTAssertFalse(contentBox.a11yIsolated);
+        XCTAssertFalse(contentBox.accessibilityElementsHidden);
+
+        contentBox = nil;
+        tf = nil;
+        [host destroyAllViews];
+        [CATransaction flush];
+    }
+    XCTAssertTrue(awaitWeakObjectNil(&weakSheet1, 1.0));
+    XCTAssertTrue(awaitWeakObjectNil(&weakSheetA, 1.0));
+    XCTAssertTrue(awaitWeakObjectNil(&weakSheetB, 1.0));
+    XCTAssertNil(weakSheet1);
+    XCTAssertNil(weakSheetA);
+    XCTAssertNil(weakSheetB);
+    XCTAssertEqual(host.activeViewCount, 0U);
+    XCTAssertEqual([host deinitPool], 0U);
+    [stage removeFromSuperview];
+}
+
+- (void)testDef09NavOverlayTransitionTransformSyncsAcrossPhase2OrderAndResizeWithoutExtraFocusRestore {
+    UIView *stage = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 600.0, 600.0)];
+    BasisUIHost *host = [[BasisUIHost alloc] initWithHostGen:42
+                                                 poolStartId:1
+                                           rootContainerView:stage];
+
+    uint8_t frame[2048];
+    // Frame 1 (FULL_SYNC): SetNavOverlayProps BEFORE SetLayoutFrame (exact core.mbt Phase 2 order!).
+    size_t off = BASIS_UI_HEADER_BYTES;
+    off += appendCreateView(frame + off, 1, BASIS_UI_VIEW_NAVIGATION_STACK);
+    off += appendCreateView(frame + off, 2, BASIS_UI_VIEW_STACK);
+    off += appendCreateView(frame + off, 3, BASIS_UI_VIEW_BOTTOM_SHEET);
+    off += appendInsertChild(frame + off, 0, 1, 0);
+    off += appendInsertChild(frame + off, 1, 2, 0);
+    off += appendInsertChild(frame + off, 2, 3, 0);
+    // Phase 2: SetNavOverlayProps emitted BEFORE SetLayoutFrame!
+    off += appendSetNavOverlayProps(
+        frame + off, 1, 2, 1, BASIS_UI_NAV_FLAG_RESTORE_FOCUS, 0.50);
+    off += appendSetNavOverlayProps(
+        frame + off,
+        3,
+        0,
+        1,
+        BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE | BASIS_UI_NAV_FLAG_SHEET_OPEN |
+            BASIS_UI_NAV_FLAG_RESTORE_FOCUS,
+        0.50);
+    off += appendSetLayoutFrame(frame + off, 1, 0.0, 0.0, 390.0, 600.0);
+    off += appendSetLayoutFrame(frame + off, 2, 0.0, 0.0, 390.0, 600.0);
+    off += appendSetLayoutFrame(frame + off, 3, 0.0, 200.0, 390.0, 400.0);
+    initDownlinkHeader(frame, (uint32_t)off, 42, 1, 0, 11, BASIS_UI_FLAG_FULL_SYNC);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+
+    BasisUINavStackView *nav = (BasisUINavStackView *)[host viewForId:1];
+    BasisUINodeView *page2 = [host viewForId:2];
+    BasisUIBottomSheetView *sheet = (BasisUIBottomSheetView *)[host viewForId:3];
+    XCTAssertEqualWithAccuracy(page2.layer.sublayerTransform.m41, 195.0, 0.01);
+    XCTAssertEqualWithAccuracy(sheet.layer.sublayerTransform.m42, 200.0, 0.01);
+    XCTAssertEqual(nav.focusRestoreCount, 1);
+    XCTAssertEqual(sheet.focusRestoreCount, 1);
+
+    // Frame 2 (rotation during active transition): ONLY SetLayoutFrame changes dimensions!
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendSetLayoutFrame(frame + off, 1, 0.0, 0.0, 600.0, 390.0);
+    off += appendSetLayoutFrame(frame + off, 2, 0.0, 0.0, 600.0, 390.0);
+    off += appendSetLayoutFrame(frame + off, 3, 0.0, 130.0, 600.0, 260.0);
+    initDownlinkHeader(frame, (uint32_t)off, 42, 2, 1, 3, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+
+    XCTAssertEqualWithAccuracy(page2.layer.sublayerTransform.m41, 300.0, 0.01);
+    XCTAssertEqualWithAccuracy(sheet.layer.sublayerTransform.m42, 130.0, 0.01);
+    // Layout updates MUST NOT re-increment focusRestoreCount!
+    XCTAssertEqual(nav.focusRestoreCount, 1);
+    XCTAssertEqual(sheet.focusRestoreCount, 1);
+
+    [host destroyAllViews];
+    XCTAssertEqual(host.activeViewCount, 0U);
+    XCTAssertEqual([host deinitPool], 0U);
 }
 
 @end

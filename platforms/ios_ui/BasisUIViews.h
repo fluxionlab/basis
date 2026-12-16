@@ -44,6 +44,8 @@ NS_ASSUME_NONNULL_BEGIN
                                   phase:(basis_ui_nav_tx_phase_t)phase
                           transactionId:(int32_t)transactionId
                                progress:(double)progress;
+- (int32_t)nextNavTransactionIdForViewId:(int32_t)viewId;
+- (void)noteObservedNavTransactionId:(int32_t)transactionId forViewId:(int32_t)viewId;
 - (int32_t)dispatchCanvasPointerForViewId:(int32_t)viewId
                                 pointerId:(int32_t)pointerId
                                      kind:(int32_t)kind

@@ -1556,9 +1556,7 @@ static double clampUnitProgress(double progress) {
     return progress;
 }
 
-@interface BasisUINavOverlayNodeView () {
-    int32_t _nextGestureTxId;
-}
+@interface BasisUINavOverlayNodeView ()
 
 @property (nonatomic, assign, readwrite) BOOL hasNavOverlayProps;
 @property (nonatomic, assign, readwrite) int32_t navActivePageViewId;
@@ -1568,7 +1566,8 @@ static double clampUnitProgress(double progress) {
 @property (nonatomic, assign, readwrite) int32_t focusRestoreCount;
 @property (nonatomic, assign, readwrite) int32_t activeGestureTransactionId;
 
-- (void)syncOverlayVisualAndAccessibilityState;
+- (void)syncOverlayAccessibilityAndFocus;
+- (void)syncTransitionVisualTransform;
 
 @end
 
@@ -1579,11 +1578,24 @@ static double clampUnitProgress(double progress) {
                       hostSink:(id<BasisUIHostSink>)hostSink {
     self = [super initWithViewId:viewId kind:kind hostSink:hostSink];
     if (self != nil) {
-        _nextGestureTxId = 1;
         _activeGestureTransactionId = 0;
         self.clipsToBounds = YES;
     }
     return self;
+}
+
+- (void)applyLayoutFrame:(CGRect)frame {
+    [super applyLayoutFrame:frame];
+    if (self.hasNavOverlayProps) {
+        [self syncTransitionVisualTransform];
+    }
+}
+
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    if (self.hasNavOverlayProps) {
+        [self syncTransitionVisualTransform];
+    }
 }
 
 - (void)applyNavOverlayPropsWithActivePageViewId:(int32_t)activePageViewId
@@ -1595,17 +1607,20 @@ static double clampUnitProgress(double progress) {
     self.navTransactionId = transactionId;
     self.navFlags = flags;
     self.navProgress = clampUnitProgress(progress);
-    if (transactionId >= _nextGestureTxId && transactionId < INT32_MAX) {
-        _nextGestureTxId = transactionId + 1;
-    }
+    [self.hostSink noteObservedNavTransactionId:transactionId forViewId:self.viewId];
     if ((flags & BASIS_UI_NAV_FLAG_RESTORE_FOCUS) != 0) {
         self.focusRestoreCount += 1;
     }
-    [self syncOverlayVisualAndAccessibilityState];
+    [self syncOverlayAccessibilityAndFocus];
+    [self syncTransitionVisualTransform];
 }
 
-- (void)syncOverlayVisualAndAccessibilityState {
-    // Subclasses implement UIKit accessibility isolation, modal flags, and visual transition shift.
+- (void)syncOverlayAccessibilityAndFocus {
+    // Subclasses implement UIKit accessibility isolation, modal flags, and focus restoration.
+}
+
+- (void)syncTransitionVisualTransform {
+    // Subclasses implement pure geometric transition sublayerTransform without side effects.
 }
 
 - (int32_t)beginInteractiveTransaction {
@@ -1613,9 +1628,9 @@ static double clampUnitProgress(double progress) {
     if (sink == nil || self.activeGestureTransactionId > 0) {
         return 0;
     }
-    int32_t txId = _nextGestureTxId;
-    if (_nextGestureTxId < INT32_MAX) {
-        _nextGestureTxId += 1;
+    int32_t txId = [sink nextNavTransactionIdForViewId:self.viewId];
+    if (txId <= 0) {
+        return 0;
     }
     if ([sink dispatchNavTransactionForViewId:self.viewId
                                         phase:BASIS_UI_NAV_TX_START
@@ -1737,12 +1752,9 @@ static void restoreSavedFocusInSubtree(UIView *root) {
     }
 }
 
-- (void)syncOverlayVisualAndAccessibilityState {
+- (void)syncOverlayAccessibilityAndFocus {
     BOOL isolate = (self.navFlags & BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE) != 0;
     BOOL restoreFocus = (self.navFlags & BASIS_UI_NAV_FLAG_RESTORE_FOCUS) != 0;
-    CGFloat shiftX = (self.navProgress > 0.0 && self.bounds.size.width > 0.0)
-                         ? (CGFloat)(self.navProgress * (double)self.bounds.size.width)
-                         : 0.0;
     BasisUINodeView *activeView = nil;
     for (UIView *sub in self.contentContainerView.subviews) {
         if (![sub isKindOfClass:[BasisUINodeView class]]) {
@@ -1752,9 +1764,6 @@ static void restoreSavedFocusInSubtree(UIView *root) {
         BOOL isActive = (child.viewId == self.navActivePageViewId);
         child.a11yIsolated = (isolate && !isActive);
         child.accessibilityViewIsModal = (isolate && isActive);
-        child.layer.sublayerTransform =
-            (isActive && shiftX > 0.0) ? CATransform3DMakeTranslation(shiftX, 0.0, 0.0)
-                                       : CATransform3DIdentity;
         if (isActive) {
             activeView = child;
         }
@@ -1762,6 +1771,22 @@ static void restoreSavedFocusInSubtree(UIView *root) {
     if (restoreFocus && activeView != nil) {
         restoreSavedFocusInSubtree(activeView);
         UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, activeView);
+    }
+}
+
+- (void)syncTransitionVisualTransform {
+    CGFloat shiftX = (self.navProgress > 0.0 && self.bounds.size.width > 0.0)
+                         ? (CGFloat)(self.navProgress * (double)self.bounds.size.width)
+                         : 0.0;
+    for (UIView *sub in self.contentContainerView.subviews) {
+        if (![sub isKindOfClass:[BasisUINodeView class]]) {
+            continue;
+        }
+        BasisUINodeView *child = (BasisUINodeView *)sub;
+        BOOL isActive = (child.viewId == self.navActivePageViewId);
+        child.layer.sublayerTransform =
+            (isActive && shiftX > 0.0) ? CATransform3DMakeTranslation(shiftX, 0.0, 0.0)
+                                       : CATransform3DIdentity;
     }
 }
 
@@ -1776,8 +1801,35 @@ static void restoreSavedFocusInSubtree(UIView *root) {
 
 @end
 
+@interface BasisUIBottomSheetView ()
+@property (nonatomic, readonly) BOOL isActivelyIsolatingSiblings;
+@end
+
+static BOOL basisUISiblingHasOtherIsolatingSheet(
+    BasisUINodeView *sibling,
+    BasisUIBottomSheetView *excludingSheet) {
+    UIView *parent = sibling.superview;
+    if (parent == nil) {
+        return NO;
+    }
+    for (UIView *sub in parent.subviews) {
+        if (sub == excludingSheet || sub == sibling) {
+            continue;
+        }
+        if ([sub isKindOfClass:[BasisUIBottomSheetView class]]) {
+            BasisUIBottomSheetView *otherSheet = (BasisUIBottomSheetView *)sub;
+            if (otherSheet.isActivelyIsolatingSiblings) {
+                return YES;
+            }
+        }
+    }
+    return NO;
+}
+
 @implementation BasisUIBottomSheetView {
     UIPanGestureRecognizer *_dismissPanGesture;
+    NSHashTable<BasisUINodeView *> *_isolatedSiblings;
+    BOOL _detached;
 }
 
 - (instancetype)initWithViewId:(int32_t)viewId
@@ -1786,6 +1838,8 @@ static void restoreSavedFocusInSubtree(UIView *root) {
     self = [super initWithViewId:viewId kind:kind hostSink:hostSink];
     if (self != nil) {
         self.userInteractionEnabled = NO;
+        _isolatedSiblings = [NSHashTable weakObjectsHashTable];
+        _detached = NO;
         _dismissPanGesture = [[UIPanGestureRecognizer alloc]
             initWithTarget:self
                     action:@selector(handleDismissPan:)];
@@ -1796,6 +1850,15 @@ static void restoreSavedFocusInSubtree(UIView *root) {
 
 - (UIPanGestureRecognizer *)dismissPanGesture {
     return _dismissPanGesture;
+}
+
+- (BOOL)isActivelyIsolatingSiblings {
+    if (_detached || self.superview == nil) {
+        return NO;
+    }
+    BOOL isOpen = (self.navFlags & BASIS_UI_NAV_FLAG_SHEET_OPEN) != 0;
+    BOOL isolate = (self.navFlags & BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE) != 0;
+    return isOpen && isolate;
 }
 
 - (void)handleDismissPan:(UIPanGestureRecognizer *)gesture {
@@ -1828,7 +1891,57 @@ static void restoreSavedFocusInSubtree(UIView *root) {
     }
 }
 
-- (void)syncOverlayVisualAndAccessibilityState {
+- (void)applySiblingIsolation {
+    UIView *parent = self.superview;
+    if (parent == nil) {
+        return;
+    }
+    for (UIView *sub in parent.subviews) {
+        if (sub == self || ![sub isKindOfClass:[BasisUINodeView class]]) {
+            continue;
+        }
+        BasisUINodeView *sib = (BasisUINodeView *)sub;
+        if ([sib isKindOfClass:[BasisUIBottomSheetView class]] &&
+            ((BasisUIBottomSheetView *)sib).isActivelyIsolatingSiblings) {
+            continue;
+        }
+        sib.a11yIsolated = YES;
+        [_isolatedSiblings addObject:sib];
+    }
+}
+
+- (nullable BasisUINodeView *)releaseSiblingIsolation {
+    BasisUINodeView *restoredSibling = nil;
+    NSMutableSet<BasisUINodeView *> *candidates = [NSMutableSet set];
+    for (BasisUINodeView *tracked in [_isolatedSiblings allObjects]) {
+        [candidates addObject:tracked];
+    }
+    UIView *parent = self.superview;
+    if (parent != nil) {
+        for (UIView *sub in parent.subviews) {
+            if (sub != self && [sub isKindOfClass:[BasisUINodeView class]]) {
+                [candidates addObject:(BasisUINodeView *)sub];
+            }
+        }
+    }
+    [_isolatedSiblings removeAllObjects];
+
+    for (BasisUINodeView *sib in candidates) {
+        if ([sib isKindOfClass:[BasisUIBottomSheetView class]] &&
+            ((BasisUIBottomSheetView *)sib).isActivelyIsolatingSiblings) {
+            continue;
+        }
+        if (!basisUISiblingHasOtherIsolatingSheet(sib, self)) {
+            sib.a11yIsolated = NO;
+            if (restoredSibling == nil || sib.viewId < restoredSibling.viewId) {
+                restoredSibling = sib;
+            }
+        }
+    }
+    return restoredSibling;
+}
+
+- (void)syncOverlayAccessibilityAndFocus {
     BOOL isOpen = (self.navFlags & BASIS_UI_NAV_FLAG_SHEET_OPEN) != 0;
     BOOL isolate = ((self.navFlags & BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE) != 0) && isOpen;
     BOOL restoreFocus = (self.navFlags & BASIS_UI_NAV_FLAG_RESTORE_FOCUS) != 0;
@@ -1837,25 +1950,11 @@ static void restoreSavedFocusInSubtree(UIView *root) {
     self.a11yIsolated = NO;
     self.accessibilityViewIsModal = isolate;
 
-    CGFloat shiftY = (isOpen && self.navProgress > 0.0 && self.bounds.size.height > 0.0)
-                         ? (CGFloat)(self.navProgress * (double)self.bounds.size.height)
-                         : 0.0;
-    self.layer.sublayerTransform =
-        (shiftY > 0.0) ? CATransform3DMakeTranslation(0.0, shiftY, 0.0) : CATransform3DIdentity;
-
     BasisUINodeView *restoredSibling = nil;
-    UIView *parent = self.superview;
-    if (parent != nil) {
-        for (UIView *sub in parent.subviews) {
-            if (sub == self || ![sub isKindOfClass:[BasisUINodeView class]]) {
-                continue;
-            }
-            BasisUINodeView *sib = (BasisUINodeView *)sub;
-            sib.a11yIsolated = isolate;
-            if (!isolate && restoredSibling == nil) {
-                restoredSibling = sib;
-            }
-        }
+    if (isolate) {
+        [self applySiblingIsolation];
+    } else {
+        restoredSibling = [self releaseSiblingIsolation];
     }
     if (restoreFocus && restoredSibling != nil) {
         restoreSavedFocusInSubtree(restoredSibling);
@@ -1863,7 +1962,32 @@ static void restoreSavedFocusInSubtree(UIView *root) {
     }
 }
 
+- (void)syncTransitionVisualTransform {
+    BOOL isOpen = (self.navFlags & BASIS_UI_NAV_FLAG_SHEET_OPEN) != 0;
+    CGFloat shiftY = (isOpen && self.navProgress > 0.0 && self.bounds.size.height > 0.0)
+                         ? (CGFloat)(self.navProgress * (double)self.bounds.size.height)
+                         : 0.0;
+    self.layer.sublayerTransform =
+        (shiftY > 0.0) ? CATransform3DMakeTranslation(0.0, shiftY, 0.0) : CATransform3DIdentity;
+}
+
+- (void)willMoveToSuperview:(UIView *)newSuperview {
+    [super willMoveToSuperview:newSuperview];
+    if (newSuperview == nil && _isolatedSiblings.count > 0U) {
+        (void)[self releaseSiblingIsolation];
+    }
+}
+
+- (void)didMoveToSuperview {
+    [super didMoveToSuperview];
+    if (self.superview != nil && self.isActivelyIsolatingSiblings) {
+        [self applySiblingIsolation];
+    }
+}
+
 - (void)detachFromHost {
+    _detached = YES;
+    (void)[self releaseSiblingIsolation];
     if (_dismissPanGesture != nil) {
         [self removeGestureRecognizer:_dismissPanGesture];
         [_dismissPanGesture removeTarget:self action:NULL];
