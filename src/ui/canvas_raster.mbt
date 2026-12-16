@@ -223,6 +223,37 @@ fn SoftwareCanvasBacking::blend_pixel(
 }
 
 ///|
+fn pixel_in_damage_union(
+  dmg_rects : Array[(Int32, Int32, Int32, Int32)],
+  px : Int32,
+  py : Int32,
+) -> Bool {
+  for r in dmg_rects {
+    if px >= r.0 && px < r.2 && py >= r.1 && py < r.3 {
+      return true
+    }
+  }
+  false
+}
+
+///|
+fn SoftwareCanvasBacking::blend_pixel_in_damage(
+  self : SoftwareCanvasBacking,
+  px : Int32,
+  py : Int32,
+  dmg_rects : Array[(Int32, Int32, Int32, Int32)],
+  sr : Int32,
+  sg : Int32,
+  sb : Int32,
+  sa : Int32,
+) -> Unit {
+  if dmg_rects.length() > 1 && !pixel_in_damage_union(dmg_rects, px, py) {
+    return
+  }
+  self.blend_pixel(px, py, sr, sg, sb, sa)
+}
+
+///|
 fn SoftwareCanvasBacking::fill_rect_px(
   self : SoftwareCanvasBacking,
   x0 : Int32,
@@ -233,6 +264,7 @@ fn SoftwareCanvasBacking::fill_rect_px(
   clip_y0 : Int32,
   clip_x1 : Int32,
   clip_y1 : Int32,
+  dmg_rects : Array[(Int32, Int32, Int32, Int32)],
   sr : Int32,
   sg : Int32,
   sb : Int32,
@@ -250,7 +282,7 @@ fn SoftwareCanvasBacking::fill_rect_px(
   }
   for y = ry0; y < ry1; y = y + 1 {
     for x = rx0; x < rx1; x = x + 1 {
-      self.blend_pixel(x, y, sr, sg, sb, sa)
+      self.blend_pixel_in_damage(x, y, dmg_rects, sr, sg, sb, sa)
     }
   }
 }
@@ -383,45 +415,56 @@ pub fn SoftwareCanvasBacking::apply_display_frame(
   if dmg_count == 0 {
     return
   }
-  let mut min_x = 1.0e30
-  let mut min_y = 1.0e30
-  let mut max_x = -1.0e30
-  let mut max_y = -1.0e30
+  let dmg_rects : Array[(Int32, Int32, Int32, Int32)] = []
+  let mut bbox_x0 = self.width
+  let mut bbox_y0 = self.height
+  let mut bbox_x1 = 0
+  let mut bbox_y1 = 0
   for i = 0; i < dmg_count; i = i + 1 {
     match frame.damage_rect_at(i) {
       Some(dr) => {
-        let dx0 = dr.x()
-        let dy0 = dr.y()
-        let dx1 = dx0 + dr.width()
-        let dy1 = dy0 + dr.height()
-        if dx0 < min_x {
-          min_x = dx0
-        }
-        if dy0 < min_y {
-          min_y = dy0
-        }
-        if dx1 > max_x {
-          max_x = dx1
-        }
-        if dy1 > max_y {
-          max_y = dy1
+        let rx0 = (dr.x() * self.scale).floor().to_int().max(0).min(self.width)
+        let ry0 = (dr.y() * self.scale)
+          .floor()
+          .to_int()
+          .max(0)
+          .min(self.height)
+        let rx1 = ((dr.x() + dr.width()) * self.scale)
+          .ceil()
+          .to_int()
+          .max(0)
+          .min(self.width)
+        let ry1 = ((dr.y() + dr.height()) * self.scale)
+          .ceil()
+          .to_int()
+          .max(0)
+          .min(self.height)
+        if rx0 < rx1 && ry0 < ry1 {
+          dmg_rects.push((rx0, ry0, rx1, ry1))
+          if rx0 < bbox_x0 {
+            bbox_x0 = rx0
+          }
+          if ry0 < bbox_y0 {
+            bbox_y0 = ry0
+          }
+          if rx1 > bbox_x1 {
+            bbox_x1 = rx1
+          }
+          if ry1 > bbox_y1 {
+            bbox_y1 = ry1
+          }
         }
       }
       None => ()
     }
   }
-  if min_x >= max_x || min_y >= max_y {
+  if dmg_rects.is_empty() || bbox_x0 >= bbox_x1 || bbox_y0 >= bbox_y1 {
     return
   }
-  let union_x0 = (min_x * self.scale).floor().to_int().max(0).min(self.width)
-  let union_y0 = (min_y * self.scale).floor().to_int().max(0).min(self.height)
-  let union_x1 = (max_x * self.scale).ceil().to_int().max(0).min(self.width)
-  let union_y1 = (max_y * self.scale).ceil().to_int().max(0).min(self.height)
-  if union_x0 >= union_x1 || union_y0 >= union_y1 {
-    return
+  // Clear ONLY the exact set union of physical damage rects (never wiping bounding-box holes).
+  for r in dmg_rects {
+    self.clear_rect_px(r.0, r.1, r.2, r.3)
   }
-  // Clear the single damage union before replaying ops (handles last-primitive erase when has_ops == false).
-  self.clear_rect_px(union_x0, union_y0, union_x1, union_y1)
   if !frame.has_ops() {
     return
   }
@@ -429,7 +472,7 @@ pub fn SoftwareCanvasBacking::apply_display_frame(
     @locus.Transform2D::identity(),
   ]
   let clip_stack : Array[(Int32, Int32, Int32, Int32)] = [
-    (union_x0, union_y0, union_x1, union_y1),
+    (bbox_x0, bbox_y0, bbox_x1, bbox_y1),
   ]
   let opacity_stack : Array[Double] = [1.0]
   let ops = frame.ops()
@@ -479,7 +522,7 @@ pub fn SoftwareCanvasBacking::apply_display_frame(
             let px1 = (rx1 * self.scale).round().to_int()
             let py1 = (ry1 * self.scale).round().to_int()
             self.fill_rect_px(
-              px0, py0, px1, py1, cx0, cy0, cx1, cy1, sr, sg, sb, sa,
+              px0, py0, px1, py1, cx0, cy0, cx1, cy1, dmg_rects, sr, sg, sb, sa,
             )
           }
           None => ()
@@ -502,6 +545,7 @@ pub fn SoftwareCanvasBacking::apply_display_frame(
               cy0,
               cx1,
               cy1,
+              dmg_rects,
               sr,
               sg,
               sb,
@@ -516,6 +560,7 @@ pub fn SoftwareCanvasBacking::apply_display_frame(
               cy0,
               cx1,
               cy1,
+              dmg_rects,
               sr,
               sg,
               sb,
@@ -530,6 +575,7 @@ pub fn SoftwareCanvasBacking::apply_display_frame(
               cy0,
               cx1,
               cy1,
+              dmg_rects,
               sr,
               sg,
               sb,
@@ -544,6 +590,7 @@ pub fn SoftwareCanvasBacking::apply_display_frame(
               cy0,
               cx1,
               cy1,
+              dmg_rects,
               sr,
               sg,
               sb,
@@ -579,7 +626,7 @@ pub fn SoftwareCanvasBacking::apply_display_frame(
                 if point_in_rounded_rect(
                     px, py, fx0, fy0, fx1, fy1, tl, tr, br, bl,
                   ) {
-                  self.blend_pixel(x, y, sr, sg, sb, sa)
+                  self.blend_pixel_in_damage(x, y, dmg_rects, sr, sg, sb, sa)
                 }
               }
             }
@@ -628,7 +675,7 @@ pub fn SoftwareCanvasBacking::apply_display_frame(
                       px, py, ix0, iy0, ix1, iy1, itl, itr, ibr, ibl,
                     )
                   if !in_inner {
-                    self.blend_pixel(x, y, sr, sg, sb, sa)
+                    self.blend_pixel_in_damage(x, y, dmg_rects, sr, sg, sb, sa)
                   }
                 }
               }
@@ -656,7 +703,7 @@ pub fn SoftwareCanvasBacking::apply_display_frame(
         let px1 = (rx1 * self.scale).round().to_int()
         let py1 = (ry1 * self.scale).round().to_int()
         self.fill_rect_px(
-          px0, py0, px1, py1, cx0, cy0, cx1, cy1, sr, sg, sb, sa,
+          px0, py0, px1, py1, cx0, cy0, cx1, cy1, dmg_rects, sr, sg, sb, sa,
         )
         if tid > 0 && flight_ok {
           match pool {
@@ -675,7 +722,7 @@ pub fn SoftwareCanvasBacking::apply_display_frame(
             let px1 = (rx1 * self.scale).round().to_int()
             let py1 = (ry1 * self.scale).round().to_int()
             self.fill_rect_px(
-              px0, py0, px1, py1, cx0, cy0, cx1, cy1, sr, sg, sb, sa,
+              px0, py0, px1, py1, cx0, cy0, cx1, cy1, dmg_rects, sr, sg, sb, sa,
             )
           }
           None => ()
@@ -690,7 +737,7 @@ pub fn SoftwareCanvasBacking::apply_display_frame(
             let px1 = (rx1 * self.scale).round().to_int()
             let py1 = (ry1 * self.scale).round().to_int()
             self.fill_rect_px(
-              px0, py0, px1, py1, cx0, cy0, cx1, cy1, sr, sg, sb, sa,
+              px0, py0, px1, py1, cx0, cy0, cx1, cy1, dmg_rects, sr, sg, sb, sa,
             )
           }
           None => ()
