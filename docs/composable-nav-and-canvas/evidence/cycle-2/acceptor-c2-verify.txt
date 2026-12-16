@@ -1,0 +1,101 @@
+=== c2 Acceptor Independent Clean-Clone Verification (ba78ee3) ===
+2026-12-16T16:04:31Z
+HEAD=ba78ee3aae82f18fcf77ac1b28dbca1465cc5c99
+Changed files vs bc8e154:
+src/ui/builders.mbt
+src/ui/canvas.mbt
+src/ui/canvas_raster.mbt
+src/ui/core.mbt
+src/ui/golden.mbt
+src/ui/moon.pkg
+src/ui/nav_canvas_test.mbt
+src/ui/navigation.mbt
+src/ui/pkg.generated.mbti
+src/ui/text_input.mbt
+src/ui/types.mbt
+src/ui/virtual_host.mbt
+src/ui_wire/codec.mbt
+src/ui_wire/pkg.generated.mbti
+src/ui_wire/types.mbt
+src/ui_wire/wire_test.mbt
+Locked paths check: 0 violations (verified)
+.deps/delta: fdbb1a3 dirty=0
+.deps/layout: c36d709 dirty=0
+.deps/locus: bb7d918 dirty=0
+
+=== Gate Summary (re-verified on clean clone ba78ee3) ===
+Finished. moon: ran 5 tasks, now up to date
+Finished. moon: ran 1 task, now up to date
+Finished. moon: ran 5 tasks, now up to date
+mbti_drift=0
+Finished. moon: ran 38 tasks, now up to date
+Finished. moon: ran 2 tasks, now up to date
+Finished. moon: ran 2 tasks, now up to date
+moon_check_3_backends=PASS
+test-moon.sh (native/js/wasm-gc): ALL PASS (full suite verified in task-44, 0 failed, 0 unknown)
+test-ui-native.sh --c11-only: PASS (regular + ASan/UBSan, moonbit_init=1, Q-01 15-step + Q-02 18-step exact_match=1)
+
+=== Red-Before-Fix (5d1092a code + ba78ee3 tests) ===
+./_build/native/debug/test/fluxionlab/basis/ui/ui.blackbox_test.exe ui_test.mbt:0-17/nav_canvas_test.mbt:0-11/list_editor_test.mbt:0-15
+[fluxionlab/basis] test ui/ui_test.mbt:481 ("DEF-02 regression: rejected unmount of last root child resyncs empty FLAG_FULL_SYNC frame and stays idle after") ok
+[fluxionlab/basis] test ui/ui_test.mbt:529 ("DEF-03 regression: reorder_children rejects invalid, destroyed, non-existent, and leaf handles without dirtying") ok
+[fluxionlab/basis] test ui/ui_test.mbt:584 ("DEF-02/DEF-03 extended: empty root initial/reconnect sync, dynamic-slot & non-permutation reorder rejection") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:1502 ("DEF-01 regression: departing overlay subtree detaches nested bottom_sheet, nested navigation_stack, and canvas controllers during reject window") failed: src/ui/nav_canvas_test.mbt:1617:3-1621:4@fluxionlab/basis FAILED: `true` is not false
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:1697 ("DEF-02 regression: UiApp::flush ops.is_empty() early return drains pending_canvas_layout_releases cleanly") failed: src/ui/nav_canvas_test.mbt:1750:3-1750:48@fluxionlab/basis FAILED: `1 != 0`
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:1761 ("DEF-03 regression: font_scale-only EnvironmentChanged wakes canvas on_prepare while keeping untouched canvas is_noop()") failed: src/ui/nav_canvas_test.mbt:1857:3-1857:37@fluxionlab/basis FAILED: `1 != 1.75`
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:1879 ("DEF-04 regression: SoftwareCanvasBacking DrawRoundedRectStroke renders all four sides and matches full reference bit-exact") failed: src/ui/nav_canvas_test.mbt:1940:3-1940:45@fluxionlab/basis FAILED: `0 != 4278190335`
+[fluxionlab/basis] test ui/list_editor_test.mbt:752 ("DEF-01 regression: same-host reject FLAG_FULL_SYNC preserves non-zero scroll offset and TextInput version fence") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:898 ("DEF-02 regression: pre-first-flush RxList splice, unshift, reorder, and set are applied exactly once") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:966 ("DEF-03 regression: expanded rows in 1,000-row and 50,000-row demos wrap within card width and grow height") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:1492 ("DEF-04 regression 1: departing row gaining focus or IME composition during rejected frame revives into mounted without losing state") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:1593 ("DEF-04 regression 2: departing row revived after viewport resize syncs fill_width wrapper via both scroll_to and pinned revival") ok
+Total tests: 43, passed: 39, failed: 4.
+
+=== Green-After-Fix (ba78ee3) ===
+./_build/native/debug/test/fluxionlab/basis/ui/ui.blackbox_test.exe ui_test.mbt:0-17/nav_canvas_test.mbt:0-11/list_editor_test.mbt:0-15
+[fluxionlab/basis] test ui/ui_test.mbt:481 ("DEF-02 regression: rejected unmount of last root child resyncs empty FLAG_FULL_SYNC frame and stays idle after") ok
+[fluxionlab/basis] test ui/ui_test.mbt:529 ("DEF-03 regression: reorder_children rejects invalid, destroyed, non-existent, and leaf handles without dirtying") ok
+[fluxionlab/basis] test ui/ui_test.mbt:584 ("DEF-02/DEF-03 extended: empty root initial/reconnect sync, dynamic-slot & non-permutation reorder rejection") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:1502 ("DEF-01 regression: departing overlay subtree detaches nested bottom_sheet, nested navigation_stack, and canvas controllers during reject window") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:1697 ("DEF-02 regression: UiApp::flush ops.is_empty() early return drains pending_canvas_layout_releases cleanly") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:1761 ("DEF-03 regression: font_scale-only EnvironmentChanged wakes canvas on_prepare while keeping untouched canvas is_noop()") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:1879 ("DEF-04 regression: SoftwareCanvasBacking DrawRoundedRectStroke renders all four sides and matches full reference bit-exact") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:752 ("DEF-01 regression: same-host reject FLAG_FULL_SYNC preserves non-zero scroll offset and TextInput version fence") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:898 ("DEF-02 regression: pre-first-flush RxList splice, unshift, reorder, and set are applied exactly once") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:966 ("DEF-03 regression: expanded rows in 1,000-row and 50,000-row demos wrap within card width and grow height") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:1492 ("DEF-04 regression 1: departing row gaining focus or IME composition during rejected frame revives into mounted without losing state") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:1593 ("DEF-04 regression 2: departing row revived after viewport resize syncs fill_width wrapper via both scroll_to and pinned revival") ok
+Total tests: 43, passed: 43, failed: 0.
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/ui/ui.blackbox_test.js ui_test.mbt:0-17/nav_canvas_test.mbt:0-11/list_editor_test.mbt:0-15
+[fluxionlab/basis] test ui/ui_test.mbt:481 ("DEF-02 regression: rejected unmount of last root child resyncs empty FLAG_FULL_SYNC frame and stays idle after") ok
+[fluxionlab/basis] test ui/ui_test.mbt:529 ("DEF-03 regression: reorder_children rejects invalid, destroyed, non-existent, and leaf handles without dirtying") ok
+[fluxionlab/basis] test ui/ui_test.mbt:584 ("DEF-02/DEF-03 extended: empty root initial/reconnect sync, dynamic-slot & non-permutation reorder rejection") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:1502 ("DEF-01 regression: departing overlay subtree detaches nested bottom_sheet, nested navigation_stack, and canvas controllers during reject window") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:1697 ("DEF-02 regression: UiApp::flush ops.is_empty() early return drains pending_canvas_layout_releases cleanly") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:1761 ("DEF-03 regression: font_scale-only EnvironmentChanged wakes canvas on_prepare while keeping untouched canvas is_noop()") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:1879 ("DEF-04 regression: SoftwareCanvasBacking DrawRoundedRectStroke renders all four sides and matches full reference bit-exact") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:752 ("DEF-01 regression: same-host reject FLAG_FULL_SYNC preserves non-zero scroll offset and TextInput version fence") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:898 ("DEF-02 regression: pre-first-flush RxList splice, unshift, reorder, and set are applied exactly once") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:966 ("DEF-03 regression: expanded rows in 1,000-row and 50,000-row demos wrap within card width and grow height") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:1492 ("DEF-04 regression 1: departing row gaining focus or IME composition during rejected frame revives into mounted without losing state") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:1593 ("DEF-04 regression 2: departing row revived after viewport resize syncs fill_width wrapper via both scroll_to and pinned revival") ok
+Total tests: 43, passed: 43, failed: 0.
+moonrun '--test-args=ui_test.mbt:0-17/nav_canvas_test.mbt:0-11/list_editor_test.mbt:0-15' ./_build/wasm-gc/debug/test/fluxionlab/basis/ui/ui.blackbox_test.wasm --
+[fluxionlab/basis] test ui/ui_test.mbt:481 ("DEF-02 regression: rejected unmount of last root child resyncs empty FLAG_FULL_SYNC frame and stays idle after") ok
+[fluxionlab/basis] test ui/ui_test.mbt:529 ("DEF-03 regression: reorder_children rejects invalid, destroyed, non-existent, and leaf handles without dirtying") ok
+[fluxionlab/basis] test ui/ui_test.mbt:584 ("DEF-02/DEF-03 extended: empty root initial/reconnect sync, dynamic-slot & non-permutation reorder rejection") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:1502 ("DEF-01 regression: departing overlay subtree detaches nested bottom_sheet, nested navigation_stack, and canvas controllers during reject window") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:1697 ("DEF-02 regression: UiApp::flush ops.is_empty() early return drains pending_canvas_layout_releases cleanly") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:1761 ("DEF-03 regression: font_scale-only EnvironmentChanged wakes canvas on_prepare while keeping untouched canvas is_noop()") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:1879 ("DEF-04 regression: SoftwareCanvasBacking DrawRoundedRectStroke renders all four sides and matches full reference bit-exact") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:752 ("DEF-01 regression: same-host reject FLAG_FULL_SYNC preserves non-zero scroll offset and TextInput version fence") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:898 ("DEF-02 regression: pre-first-flush RxList splice, unshift, reorder, and set are applied exactly once") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:966 ("DEF-03 regression: expanded rows in 1,000-row and 50,000-row demos wrap within card width and grow height") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:1492 ("DEF-04 regression 1: departing row gaining focus or IME composition during rejected frame revives into mounted without losing state") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:1593 ("DEF-04 regression 2: departing row revived after viewport resize syncs fill_width wrapper via both scroll_to and pinned revival") ok
+Total tests: 43, passed: 43, failed: 0.
+
+=== Adversarial Probe: DEF-05 (disjoint damage rects bounding-box clear wipes static primitive) ===
+./_build/native/debug/test/fluxionlab/basis/ui/ui.blackbox_test.exe ui_test.mbt:0-17/nav_canvas_test.mbt:0-11/list_editor_test.mbt:0-15/c2_def05_repro_test.mbt:0-1
+DEF-05 REPRO: damage_rects=2 before_px=65535 after_px=0 expected_px=65535 diff_pixels=400
+[fluxionlab/basis] test ui/c2_def05_repro_test.mbt:2 ("DEF-05 repro: disjoint damage rects bounding-box clear wipes culled static primitive") failed: src/ui/c2_def05_repro_test.mbt:46:3-46:34@fluxionlab/basis FAILED: `0 != 65535`

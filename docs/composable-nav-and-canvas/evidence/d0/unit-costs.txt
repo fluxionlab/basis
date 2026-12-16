@@ -1,0 +1,6 @@
+moon_test_ui_wire_native: n=5 samples=[0.039, 0.036, 0.035, 0.034, 0.034] median=0.035s
+moon_test_ui_native: n=5 samples=[0.112, 0.112, 0.113, 0.113, 0.113] median=0.113s
+moon_test_ui_js: n=5 samples=[0.251, 0.249, 0.248, 0.252, 0.25] median=0.250s
+moon_test_ui_wasm_gc: n=5 samples=[0.149, 0.149, 0.15, 0.158, 0.151] median=0.150s
+check_ui_golden_q01_q02: n=5 samples=[0.068, 0.064, 0.064, 0.063, 0.065] median=0.064s
+check_ui_jni: n=5 samples=[0.022, 0.022, 0.022, 0.021, 0.021] median=0.022s

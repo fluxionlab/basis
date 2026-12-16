@@ -1,0 +1,129 @@
+==> [ios_ui] Using iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Device already booted, nothing to do.
+
+==> [ios_ui] Compiling libbasis_ui.a for arm64-apple-ios16.0 (iphoneos)...
+==> [ios_ui] Building BasisUI.app for iphoneos...
+2026-12-17 01:46:43.500 xcodebuild[29816:94899646] [MT] IDESchemeActionsInvocationRecord: Device <DVTiPhonePlaceholder: 0x7839c42440 (Any iOS Device | undefined_arch)> is missing operatingSystemVersion, operatingSystemVersionWithBuildNumber.
+/Users/draco/Work/fluxionlab/basis/composable-nav-and-canvas/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphoneos/BasisUI.app/BasisUI: Mach-O 64-bit executable arm64
+/Users/draco/Work/fluxionlab/basis/composable-nav-and-canvas/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphoneos/BasisUI.app/BasisUI:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOS
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+==> [ios_ui] Compiling libbasis_ui.a for arm64-apple-ios16.0-simulator (iphonesimulator)...
+==> [ios_ui] Running BasisUIHostTests on iOS Simulator...
+Writing result bundle at path:
+	/Users/draco/Work/fluxionlab/basis/composable-nav-and-canvas/_build/hosts/ui_native/ios/run.RugCJV/tests.xcresult
+
+2026-12-17 01:47:06.792 xcodebuild[29892:94900109] [MT] IDETestOperationsObserverDebug: 13.024 elapsed -- Testing started completed.
+2026-12-17 01:47:06.792 xcodebuild[29892:94900109] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-17 01:47:06.792 xcodebuild[29892:94900109] [MT] IDETestOperationsObserverDebug: 13.024 sec, +13.024 sec -- end
+Failing tests:
+	-[BasisUIHostTests testDef07NavAndSheetMonotonicTxIdSurvivesSameHostGenFullSync]
+	-[BasisUIHostTests testDef07NavAndSheetMonotonicTxIdSurvivesSameHostGenFullSync]
+	-[BasisUIHostTests testDef07NavAndSheetMonotonicTxIdSurvivesSameHostGenFullSync]
+	-[BasisUIHostTests testDef07NavAndSheetMonotonicTxIdSurvivesSameHostGenFullSync]
+	-[BasisUIHostTests testDef07NavAndSheetMonotonicTxIdSurvivesSameHostGenFullSync]
+	-[BasisUIHostTests testDef07NavAndSheetMonotonicTxIdSurvivesSameHostGenFullSync]
+	-[BasisUIHostTests testDef07NavAndSheetMonotonicTxIdSurvivesSameHostGenFullSync]
+	-[BasisUIHostTests testDef08OpenBottomSheetRemoveAndDestroyRestoresSiblingA11yAndInputAndHandlesDualSheets]
+	-[BasisUIHostTests testDef08OpenBottomSheetRemoveAndDestroyRestoresSiblingA11yAndInputAndHandlesDualSheets]
+	-[BasisUIHostTests testDef08OpenBottomSheetRemoveAndDestroyRestoresSiblingA11yAndInputAndHandlesDualSheets]
+	-[BasisUIHostTests testDef08OpenBottomSheetRemoveAndDestroyRestoresSiblingA11yAndInputAndHandlesDualSheets]
+	-[BasisUIHostTests testDef08OpenBottomSheetRemoveAndDestroyRestoresSiblingA11yAndInputAndHandlesDualSheets]
+	-[BasisUIHostTests testDef09NavOverlayTransitionTransformSyncsAcrossPhase2OrderAndResizeWithoutExtraFocusRestore]
+	-[BasisUIHostTests testDef09NavOverlayTransitionTransformSyncsAcrossPhase2OrderAndResizeWithoutExtraFocusRestore]
+	-[BasisUIHostTests testDef09NavOverlayTransitionTransformSyncsAcrossPhase2OrderAndResizeWithoutExtraFocusRestore]
+	-[BasisUIHostTests testDef09NavOverlayTransitionTransformSyncsAcrossPhase2OrderAndResizeWithoutExtraFocusRestore]
+
+** TEST FAILED **
+
+Testing started
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "72082763-F9D0-4597-9569-6E702C6D3097",
+        "deviceName" : "iPhone 18 Pro",
+        "modelName" : "iPhone 18 Pro",
+        "osBuildNumber" : "24B8117",
+        "osVersion" : "27.2",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 3,
+      "passedTests" : 11,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "BasisUI · Built with macOS 27.2.1",
+  "expectedFailures" : 0,
+  "failedTests" : 3,
+  "finishTime" : 1797443226.794,
+  "passedTests" : 11,
+  "result" : "Failed",
+  "runtimeWarnings" : [
+
+  ],
+  "skippedTests" : 0,
+  "startTime" : 1797443211.239,
+  "statistics" : [
+
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "((nextSheetTx) greater than (2)) failed: (\"1\") is not greater than (\"2\")",
+      "targetName" : "BasisUIHostTests",
+      "testIdentifier" : 4,
+      "testIdentifierString" : "BasisUIHostTests/testDef07NavAndSheetMonotonicTxIdSurvivesSameHostGenFullSync",
+      "testIdentifierURL" : "test://com.apple.xcode/BasisUI/BasisUIHostTests/BasisUIHostTests/testDef07NavAndSheetMonotonicTxIdSurvivesSameHostGenFullSync",
+      "testName" : "testDef07NavAndSheetMonotonicTxIdSurvivesSameHostGenFullSync"
+    },
+    {
+      "failureText" : "((contentBox.a11yIsolated) is false) failed",
+      "targetName" : "BasisUIHostTests",
+      "testIdentifier" : 5,
+      "testIdentifierString" : "BasisUIHostTests/testDef08OpenBottomSheetRemoveAndDestroyRestoresSiblingA11yAndInputAndHandlesDualSheets",
+      "testIdentifierURL" : "test://com.apple.xcode/BasisUI/BasisUIHostTests/BasisUIHostTests/testDef08OpenBottomSheetRemoveAndDestroyRestoresSiblingA11yAndInputAndHandlesDualSheets",
+      "testName" : "testDef08OpenBottomSheetRemoveAndDestroyRestoresSiblingA11yAndInputAndHandlesDualSheets"
+    },
+    {
+      "failureText" : "((page2.layer.sublayerTransform.m41) equal to (195.0) +/- (0.01)) failed: (\"0\") is not equal to (\"195\") +/- (\"0.01\")",
+      "targetName" : "BasisUIHostTests",
+      "testIdentifier" : 6,
+      "testIdentifierString" : "BasisUIHostTests/testDef09NavOverlayTransitionTransformSyncsAcrossPhase2OrderAndResizeWithoutExtraFocusRestore",
+      "testIdentifierURL" : "test://com.apple.xcode/BasisUI/BasisUIHostTests/BasisUIHostTests/testDef09NavOverlayTransitionTransformSyncsAcrossPhase2OrderAndResizeWithoutExtraFocusRestore",
+      "testName" : "testDef09NavOverlayTransitionTransformSyncsAcrossPhase2OrderAndResizeWithoutExtraFocusRestore"
+    }
+  ],
+  "title" : "Test - BasisUI",
+  "topInsights" : [
+    {
+      "category" : "Common Failures",
+      "impact" : "33% of failures",
+      "text" : "2 runs of 1 test failed with ((contentBox.accessibilityElementsHidden) is false) failed"
+    },
+    {
+      "category" : "Common Failures",
+      "impact" : "33% of failures",
+      "text" : "2 runs of 1 test failed with ((contentBox.a11yIsolated) is false) failed"
+    },
+    {
+      "category" : "Common Failures",
+      "impact" : "33% of failures",
+      "text" : "2 runs of 1 test failed with ((basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_CANVASES)) equal to (0)) failed: (\"2\") is not equal to (\"0\")"
+    }
+  ],
+  "totalTestCount" : 14
+}

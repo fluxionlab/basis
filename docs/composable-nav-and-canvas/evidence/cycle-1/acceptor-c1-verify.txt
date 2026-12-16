@@ -1,0 +1,32 @@
+=== Acceptor c1 Independent Clean-Clone Verification (commit 5d1092a) ===
+Clean clone path: /Users/draco/.gemini/antigravity/brain/6437960f-2580-405e-8518-0c879d80b837/scratch/clean-c1
+Commit verified: 5d1092a3e4fab95c5b55b81b831cfc35da0ea0c0
+
+1. Clean-clone gates (all PASSED):
+   - git diff --name-only bc8e154..5d1092a: 16 files under src/ui_wire/ and src/ui/ only (0 Phase 1 locked files touched)
+   - moon fmt --check ./src README.mbt.md: exit 0
+   - bash scripts/update-mbti.sh && git diff --exit-code -- 'src/**/pkg.generated.mbti': exit 0 (0 drift)
+   - moon check --deny-warn --target {native,js,wasm-gc} ./src/ui_wire ./src/ui (+ native ./src/ui_native): exit 0
+   - bash scripts/test-moon.sh --target {native,js,wasm-gc} ./src/ui_wire ./src/ui: 54/54 passed on all 3 targets (failed=0)
+   - bash scripts/test-ui-native.sh --c11-only: exit 0 (moonbit_init=1, Q-01 15-step + Q-02 18-step exact_match=1, 50k scale + ASan/UBSan passed)
+   - .deps/{delta,layout,locus}: all dirty=0 (delta=fdbb1a3, layout=c36d709, locus=bb7d918)
+
+2. Independent Adversarial Probes on Clean Clone (4 failures / 2 passes):
+   - PROBE 2 (reconnect with changed font_scale=1.5 & keyboard_inset=280.0 matches fresh mount geometry and drains old pool): PASS
+   - PROBE 3 (bottom_sheet dismiss -> reject -> reopen S2 -> accept disposes S1 once and keeps S2): PASS
+   - PROBE 1 (DEF-01): FAIL
+       departing page containing open bottom_sheet received NavTransaction(Start+Commit) during rejected frame
+       expected: sheet_dismiss_calls=0 sheet_commit_calls=0 detail_disposals=1 sheet_disposals=1
+       actual:   sheet_dismiss_calls=1 sheet_commit_calls=1 detail_disposals=1 sheet_disposals=1
+   - PROBE 4 (DEF-02): FAIL
+       canvas on_prepare allocating+retiring text on detached node with ops.is_empty() && !needs_full_sync
+       expected: host.text_pool().active_count() == 0
+       actual:   host.text_pool().active_count() == 1
+   - PROBE 5 (DEF-03): FAIL
+       EnvironmentChanged updating font_scale=1.75 (scale unchanged) did not wake canvas.on_prepare reading pctx.font_scale()
+       expected: seen_font_scale == 1.75
+       actual:   seen_font_scale == 1.0
+   - PROBE 6 (DEF-04): FAIL
+       SoftwareCanvasBacking::apply_display_frame DrawRoundedRectStroke omits left & right edges
+       expected: top=4278190335 bot=4278190335 left=4278190335 right=4278190335
+       actual:   top=4278190335 bot=4278190335 left=0 right=0

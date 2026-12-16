@@ -1,0 +1,51 @@
+./_build/native/debug/test/fluxionlab/basis/ui/ui.blackbox_test.exe ui_test.mbt:0-17/nav_canvas_test.mbt:0-11/list_editor_test.mbt:0-15
+[fluxionlab/basis] test ui/ui_test.mbt:2 ("showcase_card_root deterministic trajectory on VirtualMobileHost") ok
+[fluxionlab/basis] test ui/ui_test.mbt:297 ("four-party text pool: shared ID staggered delete, same-frame A->B->A, and draw-in-flight deferral") ok
+[fluxionlab/basis] test ui/ui_test.mbt:349 ("reorder_children emits ReorderChildren opcode and updates host order") ok
+[fluxionlab/basis] test ui/ui_test.mbt:393 ("pure visual text color update triggers 0 layout solves and 0 text measures") ok
+[fluxionlab/basis] test ui/ui_test.mbt:448 ("dead parent scope aborts component mounting silently without leaks") ok
+[fluxionlab/basis] test ui/ui_test.mbt:481 ("DEF-02 regression: rejected unmount of last root child resyncs empty FLAG_FULL_SYNC frame and stays idle after") ok
+[fluxionlab/basis] test ui/ui_test.mbt:529 ("DEF-03 regression: reorder_children rejects invalid, destroyed, non-existent, and leaf handles without dirtying") ok
+[fluxionlab/basis] test ui/ui_test.mbt:584 ("DEF-02/DEF-03 extended: empty root initial/reconnect sync, dynamic-slot & non-permutation reorder rejection") ok
+[fluxionlab/basis] test ui/ui_test.mbt:638 ("disposing parent and live-disposing sibling scopes abort all 8 builders, component, and mount_dynamic without leaks") ok
+[fluxionlab/basis] test ui/ui_test.mbt:718 ("self-capturing callbacks (press, pointer, image_loaded, image_failed) clean up to 0 on unmount and dispose") ok
+[fluxionlab/basis] test ui/ui_test.mbt:870 ("image_reactive source switch allocates new request_id, discards stale/wrong-view events, handles ImageFailed and bind_tint") ok
+[fluxionlab/basis] test ui/ui_test.mbt:982 ("nested and sibling mount_dynamic slots preserve exact order across toggle permutations") ok
+[fluxionlab/basis] test ui/ui_test.mbt:1073 ("N-04: multiple active Text siblings in same parent preserve order and layout rects across 5 pool-switching reconnects") ok
+[fluxionlab/basis] test ui/ui_test.mbt:1164 ("environment scale, viewport, safe-area, dark-mode changes remeasure same pool and retire old ShapedTextIds cleanly") ok
+[fluxionlab/basis] test ui/ui_test.mbt:1286 ("direct dispose without next frame cleans pending mutations and un-retried rejected frames in both teardown orders") ok
+[fluxionlab/basis] test ui/ui_test.mbt:1367 ("reorder_children identity, ViewCtx path, duplicate-id, leaf Button/Image, and post-dispose rejection") ok
+[fluxionlab/basis] test ui/ui_test.mbt:1415 ("showcase_card_root golden trajectory invariants and cross-backend canonical JSON") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:2 ("M-01 navigation_stack: Start->Progress(0 layout)->Cancel preserves scope & input, Commit->reject->accept disposes once & restores a11y/focus") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:258 ("M-01 bottom_sheet: drag-cancel preserves state, drag-commit & programmatic dismiss isolate/restore sibling a11y & focus") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:397 ("M-01 environment signals: atomic 7-signal batch, dynamic font_scale exact remeasurement, keyboard avoidance, haptic reject dedup") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:587 ("M-01 multi-instance @locus canvas_view: sync 3-bit arbitration, multi-pointer scroll preemption, translucent dirty-union == full repaint, empty-ops erase, backing-lost, virtual a11y") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:953 ("M-01 four-party text pool on canvas_view (B-01): partial damage, live delete + reject frame, shared @layout text zero double-release") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:1094 ("M-01 reconnect pool swap preserves active detail page+sheet+canvas while disposing departing only (B-02), and no-next-frame direct dispose with active multi-touch is_strictly_clean (K-2)") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:1347 ("M-01 adversarial edges: 3-level nav stack isolation, departing canvas rejects sync pointer, hidden text wire_len==0 sync, bogus text ID stage rollback, pixel diff sensitivity") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:1502 ("DEF-01 regression: departing overlay subtree detaches nested bottom_sheet, nested navigation_stack, and canvas controllers during reject window") failed: src/ui/nav_canvas_test.mbt:1617:3-1621:4@fluxionlab/basis FAILED: `true` is not false
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:1697 ("DEF-02 regression: UiApp::flush ops.is_empty() early return drains pending_canvas_layout_releases cleanly") failed: src/ui/nav_canvas_test.mbt:1750:3-1750:48@fluxionlab/basis FAILED: `1 != 0`
+diff:
+-1 +0
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:1761 ("DEF-03 regression: font_scale-only EnvironmentChanged wakes canvas on_prepare while keeping untouched canvas is_noop()") failed: src/ui/nav_canvas_test.mbt:1857:3-1857:37@fluxionlab/basis FAILED: `1 != 1.75`
+diff:
+-1 +1.75
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:1879 ("DEF-04 regression: SoftwareCanvasBacking DrawRoundedRectStroke renders all four sides and matches full reference bit-exact") failed: src/ui/nav_canvas_test.mbt:1940:3-1940:45@fluxionlab/basis FAILED: `0 != 4278190335`
+diff:
+-0 +4278190335
+[fluxionlab/basis] test ui/list_editor_test.mbt:2 ("scroll_view arbitrary nesting, bounds.origin preservation, scroll_to, and cleanup") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:115 ("text_field & multiline_text_field: version fence, pinyin composing protection, echo suppression, OTP, reconnect, cleanup") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:285 ("virtual_list: same-batch delete+insert & Reorder preserve OwnerScope, duplicate key refused and repaired, MaxWidthTree content_width") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:391 ("list_editor_golden_root (1,000 rows): pinyin composing across Reorder, Grow Row 0, off-screen pin & return, departing reject+reconnect") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:560 ("list_editor_scale_50k_root: 50,000 variable-height mixed rows obey constant view/scope/layout bounds") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:617 ("virtual_list: 1x/2x/3x pixel edge monotonicity and departing revive after rejected frame") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:752 ("DEF-01 regression: same-host reject FLAG_FULL_SYNC preserves non-zero scroll offset and TextInput version fence") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:898 ("DEF-02 regression: pre-first-flush RxList splice, unshift, reorder, and set are applied exactly once") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:966 ("DEF-03 regression: expanded rows in 1,000-row and 50,000-row demos wrap within card width and grow height") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:998 ("adversarial: off-screen pinned row deleted cleans up callbacks/scopes, reactive style/placeholder updates preserve IME composition") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:1126 ("adversarial: dual-host consecutive reject resync while composing, reconnect, host2 initial reject, then commit") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:1241 ("adversarial: empty virtual_list -> populate -> 10x height surge & shrink above viewport -> clear -> dispose without flush") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:1336 ("Q-02 18-step list_editor golden trajectory invariants and canonical JSON match") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:1492 ("DEF-04 regression 1: departing row gaining focus or IME composition during rejected frame revives into mounted without losing state") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:1593 ("DEF-04 regression 2: departing row revived after viewport resize syncs fill_width wrapper via both scroll_to and pinned revival") ok
+Total tests: 43, passed: 39, failed: 4.

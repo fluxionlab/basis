@@ -1,0 +1,19 @@
+=== git push ===
+Everything up-to-date
+branch 'composable-nav-and-canvas' set up to track 'origin/composable-nav-and-canvas'.
+
+=== gh pr ready ===
+✓ Pull request fluxionlab/basis#5 is marked as "ready for review"
+
+=== sleep 5 to detect any newly triggered run ===
+=== wait for checks registered ===
+=== gh pr checks --watch ===
+check (macos-latest)	pass	1h33m29s	https://github.com/fluxionlab/basis/actions/runs/49872257589/job/153685339685	
+check (ubuntu-24.04, true)	pass	27m58s	https://github.com/fluxionlab/basis/actions/runs/49872257589/job/153685340712	
+check (ubuntu-latest)	pass	14m22s	https://github.com/fluxionlab/basis/actions/runs/49872257589/job/153685340462	
+check (macos-latest)	pass	1h33m29s	https://github.com/fluxionlab/basis/actions/runs/49872257589/job/153685339685	
+check (ubuntu-24.04, true)	pass	27m58s	https://github.com/fluxionlab/basis/actions/runs/49872257589/job/153685340712	
+check (ubuntu-latest)	pass	14m22s	https://github.com/fluxionlab/basis/actions/runs/49872257589/job/153685340462	
+
+=== gh pr view 5 ===
+{"baseRefName":"main","headRefName":"composable-nav-and-canvas","headRefOid":"2d115b41a30e675a14c7185e8f6cc19ca2fa2c19","isDraft":false,"mergeStateStatus":"CLEAN","number":5,"state":"OPEN","statusCheckRollup":[{"__typename":"CheckRun","completedAt":"2026-12-16T18:43:06Z","conclusion":"SUCCESS","detailsUrl":"https://github.com/fluxionlab/basis/actions/runs/49872257589/job/153685340462","name":"check (ubuntu-latest)","startedAt":"2026-12-16T18:28:44Z","status":"COMPLETED","workflowName":"CI"},{"__typename":"CheckRun","completedAt":"2026-12-16T20:02:15Z","conclusion":"SUCCESS","detailsUrl":"https://github.com/fluxionlab/basis/actions/runs/49872257589/job/153685339685","name":"check (macos-latest)","startedAt":"2026-12-16T18:28:46Z","status":"COMPLETED","workflowName":"CI"},{"__typename":"CheckRun","completedAt":"2026-12-16T18:56:43Z","conclusion":"SUCCESS","detailsUrl":"https://github.com/fluxionlab/basis/actions/runs/49872257589/job/153685340712","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-16T18:28:45Z","status":"COMPLETED","workflowName":"CI"}]}

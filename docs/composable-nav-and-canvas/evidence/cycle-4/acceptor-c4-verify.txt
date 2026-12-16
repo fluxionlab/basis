@@ -1,0 +1,46 @@
+# c4 Acceptor Independent Clean-Clone Verification (M-01 / Step 2, M-01 待审)
+Commit: abf4fe89c48e25ce394737a936911e0535dd3777
+Clean Clone: /tmp/basis-c4-verify (detached HEAD abf4fe8, cleaned up after verification)
+Upstream Deps: .deps/delta (dirty=0), .deps/layout (dirty=0), .deps/locus (dirty=0)
+
+## 1. Full M-01 Acceptance Gate Suite (single run on clean clone)
+- moon fmt --check ./src README.mbt.md -> PASS (exit 0)
+- bash scripts/update-mbti.sh && git diff --exit-code -- 'src/**/pkg.generated.mbti' -> PASS (zero drift)
+- moon check --deny-warn --target native ./src/app ./src/button_native ./src ./src/ui ./src/ui_native ./src/ui_wire -> PASS (0 warnings)
+- moon check --deny-warn --target js ./src/app ./src ./src/ui ./src/ui_wire -> PASS (0 warnings)
+- moon check --deny-warn --target wasm-gc ./src/app ./src ./src/ui ./src/ui_wire -> PASS (0 warnings)
+- bash scripts/test-moon.sh --target native ./src/app ./src/button_native ./src ./src/ui ./src/ui_native ./src/ui_wire -> PASS (ui_wire 15/15 + ui 46/46 = 61/61 + all app/basis/button_native/ui_native tests)
+- bash scripts/test-moon.sh --target js ./src/app ./src ./src/ui ./src/ui_wire -> PASS (ui_wire 15/15 + ui 46/46 = 61/61 + all app/basis tests, 19-step golden byte-identical)
+- bash scripts/test-moon.sh --target wasm-gc ./src/app ./src ./src/ui ./src/ui_wire -> PASS (ui_wire 15/15 + ui 46/46 = 61/61 + all app/basis tests, 19-step golden byte-identical)
+- python3 scripts/check-ui-nav-canvas-golden.py -> PASS:
+  UI nav-and-canvas golden trajectory reconciled: steps=19 bytes=540703 demo_ignore_count=0 exact_match=1 failed=0 unknown=0
+- python3 scripts/check-ui-nav-canvas-golden.py --self-test-mutations -> PASS:
+  UI nav-and-canvas golden qualification passed: mutations_rejected=8 restored_steps=19 demo_ignore_count=0 exact_match=1 failed=0 unknown=0
+- bash scripts/test-ui-native.sh --c11-only -> PASS:
+  ui_native ABI passed: moonbit_init=1 exports=8 callbacks=5 failed=0 unknown=0
+  C11 roundtrip (normal + ASan/UBSan): pool_tests=4 wire_tests=1 host_tests=2 abi_tests=3 showcase_steps=15 list_editor_steps=18 scale_50k=1 clean=1
+  Q-01 golden reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+  Q-02 golden reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+- Phase 1 locked paths & upstream cleanliness:
+  changed_files=20 locked_violations=0
+  .deps/delta dirty=0, .deps/layout dirty=0, .deps/locus dirty=0
+  grep -rn "percent(100" src/ -> 0 hits
+  All 10 Builders in src/ui/pkg.generated.mbti expose ::mount() -> Unit and ::handle() -> ViewHandle
+  src/ui/nav_canvas_demo.mbt non-comment ignore( hits = 0 (only doc comment on line 607)
+
+## 2. Independent Adversarial Verification on Clean Clone
+1. Red-before-fix on navigation.mbt percent(100.0) -> percent(1.0):
+   - Reverted src/ui/navigation.mbt to 6f841cc -> moon test failed with exit 2 (home wrapper expanded to w:39000.00, h:60000.00)
+   - Restored abf4fe8 -> PASS (1/1)
+2. 18 Independent CLI Negative Mutations against scripts/check-ui-nav-canvas-golden.py <mutated.json>:
+   - Positive CLI check: PASS (exit 0)
+   - 9 unknown-field/unknown-enum mutations (unknown_view_kind, unknown_a11y_role, unknown_canvas_a11y_role, unknown_haptic_kind, unknown_frame_key, unknown_view_key, unknown_probe_key, unknown_a11y_node_key, unknown_top_key): all 9 rejected with rc=1 and unknown=1
+   - 8 semantic/structural mutations (missing_step, extra_step, wrong_pixel_probe, wrong_nav_cancel_note, wrong_last_erase, wrong_arb, ref_diff_nonzero, final_old_pool_false): all 8 rejected with rc=1
+   - 1 non-canonical JSON formatting mutation: rejected with rc=1
+   - ALL_CLI_MUTATIONS_REJECTED=18
+3. Independent 3-Backend Adversarial Runtime Probe on nav_canvas_golden_root:
+   - Verified a11y Increment (60->70) + Decrement (70->60) moves Primary Bar back to x=20 (#2563ebff)
+   - Verified Delete a11y action while pointer 1 holds capture (arb=7) clears backing/texts/a11y without full redraw (full_redraw_count=1) and subsequent Move/Up cleanly drops CAPTURED|PREVENT_PARENT ((arb_up & 6) == 0)
+   - Verified Detail Back pop sets one-shot restore_focus=true (focus_restore_count=1) and subsequent Open Item 5 push clears restore_focus=false without double-incrementing focus_restore_count
+   - Verified direct dispose with detail-5 mounted achieves app.is_clean(), app.is_strictly_clean(), and host.text_pool().is_clean()
+   - Passed on native (15/15), js (15/15), and wasm-gc (15/15)

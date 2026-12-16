@@ -1,0 +1,28 @@
+=== [1] Regular C11 run (scripts/test-ui-native.sh --c11-only) on unfixed f3bcc17 ===
+==> [ui_native] Checking portable ISO C11 stub...
+==> [ui_native] Building foreign_library archive (release, --deny-warn)...
+Finished. moon: no work to do
+Artifacts:
+  fluxionlab/basis/ui_native  native  /Users/draco/Work/fluxionlab/basis/composable-nav-and-canvas/_build/native/release/build/fluxionlab/basis/ui_native/ui_native.a
+==> [ui_native] Verifying generated C against src/ui_native/abi.h...
+==> [ui_native] Compiling shared C11 pool, wire codec, canvas, host, and roundtrip...
+==> [ui_native] Checking archive ABI, single moonbit_init, and #borrow boundaries...
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=9 callbacks=5 failed=0 unknown=0
+==> [ui_native] Linking and running C11 roundtrip + Q-01 (15-step), Q-02 (18-step), Q-03 (19-step) golden trajectories + 50,000-row scale...
+Assertion failed: (basis_ui_canvas_backing_diff_pixels(big, ref) == 0), function test_def06_large_finite_coords_and_oversized_canvas, file basis_ui_roundtrip.c, line 2494.
+scripts/test-ui-native.sh: line 63: 14482 Abort trap: 6           "$out/basis_ui_roundtrip" --golden-json "$out/c11_golden.json" --list-editor-golden-json "$out/c11_list_editor_golden.json" --nav-canvas-golden-json "$out/c11_nav_canvas_golden.json"
+     14483 Done                    | tee "$out/roundtrip.txt"
+=== Regular test-ui-native.sh exit code: 134 ===
+
+=== [2] Direct ASan+UBSan run on unfixed f3bcc17 ===
+platforms/shared/basis_ui_canvas.c:952:16: runtime error: -2e+12 is outside the range of representable values of type 'int'
+    #0 0x00010492f8e0 in basis_ui_canvas_backing_sample_logical_rgba basis_ui_canvas.c:952
+    #1 0x0001049985ac in test_def06_large_finite_coords_and_oversized_canvas basis_ui_roundtrip.c:2429
+    #2 0x00010496e9f4 in main basis_ui_roundtrip.c:3042
+    #3 0x00019f20cd78 in start+0x19f8 (dyld:arm64e+0x31d78)
+
+SUMMARY: UndefinedBehaviorSanitizer: undefined-behavior platforms/shared/basis_ui_canvas.c:952:16 
+=== ASan+UBSan exit code: 134 ===

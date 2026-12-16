@@ -1,0 +1,18 @@
+=== NATIVE ===
+E-01 PASS: union_clip_eq_full=1 last_erase_damage=1 strictly_clean=1 pool_live=0
+E-02 PASS: h1=22.5 h2=33.5 detail_disposals=1 strictly_clean=1 pool_live=0
+[basis/d0exp] test exp_wbtest.mbt:151 ("E-01: locus wire damage/noop/last-erase, union-clip == full redraw, multi-pointer strictly clean") ok
+[basis/d0exp] test exp_wbtest.mbt:264 ("E-02: nav departing scope single-disposal under reject+reconnect and font_scale text invalidation") ok
+Total tests: 930, passed: 791, failed: 0, unsupported: 139.
+=== JS ===
+E-01 PASS: union_clip_eq_full=1 last_erase_damage=1 strictly_clean=1 pool_live=0
+E-02 PASS: h1=22.5 h2=33.5 detail_disposals=1 strictly_clean=1 pool_live=0
+[basis/d0exp] test exp_wbtest.mbt:151 ("E-01: locus wire damage/noop/last-erase, union-clip == full redraw, multi-pointer strictly clean") ok
+[basis/d0exp] test exp_wbtest.mbt:264 ("E-02: nav departing scope single-disposal under reject+reconnect and font_scale text invalidation") ok
+Total tests: 930, passed: 930, failed: 0.
+=== WASM-GC ===
+E-01 PASS: union_clip_eq_full=1 last_erase_damage=1 strictly_clean=1 pool_live=0
+E-02 PASS: h1=22.5 h2=33.5 detail_disposals=1 strictly_clean=1 pool_live=0
+[basis/d0exp] test exp_wbtest.mbt:151 ("E-01: locus wire damage/noop/last-erase, union-clip == full redraw, multi-pointer strictly clean") ok
+[basis/d0exp] test exp_wbtest.mbt:264 ("E-02: nav departing scope single-disposal under reject+reconnect and font_scale text invalidation") ok
+Total tests: 930, passed: 930, failed: 0.

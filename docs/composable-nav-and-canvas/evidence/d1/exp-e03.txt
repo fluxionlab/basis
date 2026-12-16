@@ -1,0 +1,63 @@
+=== NATIVE ===
+./_build/native/debug/test/basis/d1exp/d1exp.whitebox_test.exe exp_wbtest.mbt:0-2
+E-03a PASS: partial_damage_no_premature=1 reject_kept_live=1 layout_shared_no_double_release=1 pool_clean=1
+E-03b PASS: departing_only=1 active_survived=1 old_pool_clean=1 new_pool_clean=1 strictly_clean=1
+[basis/d1exp] test exp_wbtest.mbt:147 ("E-03a (B-01): SetCanvasFrame active_text_ids partial-damage, live delete+reject, and layout-shared text") ok
+[basis/d1exp] test exp_wbtest.mbt:266 ("E-03b (B-02): reconnect preserves active detail page+canvas, disposes departing only, cancels old pointers, swaps text pool cleanly") ok
+Total tests: 2, passed: 2, failed: 0.
+=== JS ===
+Warning: [0029]
+   ╭─[ /private/tmp/basis-d1-exp/src/moon.pkg:2:3 ]
+   │
+ 2 │   "fluxionlab/delta",
+   │   ─────────┬────────  
+   │            ╰────────── Warning (unused_package): Unused package 'fluxionlab/delta'
+───╯
+Warning: [0029]
+   ╭─[ /private/tmp/basis-d1-exp/src/moon.pkg:3:3 ]
+   │
+ 3 │   "fluxionlab/layout",
+   │   ─────────┬─────────  
+   │            ╰─────────── Warning (unused_package): Unused package 'fluxionlab/layout'
+───╯
+Warning: [0029]
+   ╭─[ /private/tmp/basis-d1-exp/src/moon.pkg:4:3 ]
+   │
+ 4 │   "fluxionlab/locus",
+   │   ─────────┬────────  
+   │            ╰────────── Warning (unused_package): Unused package 'fluxionlab/locus'
+───╯
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/basis/d1exp/d1exp.whitebox_test.js exp_wbtest.mbt:0-2
+E-03a PASS: partial_damage_no_premature=1 reject_kept_live=1 layout_shared_no_double_release=1 pool_clean=1
+E-03b PASS: departing_only=1 active_survived=1 old_pool_clean=1 new_pool_clean=1 strictly_clean=1
+[basis/d1exp] test exp_wbtest.mbt:147 ("E-03a (B-01): SetCanvasFrame active_text_ids partial-damage, live delete+reject, and layout-shared text") ok
+[basis/d1exp] test exp_wbtest.mbt:266 ("E-03b (B-02): reconnect preserves active detail page+canvas, disposes departing only, cancels old pointers, swaps text pool cleanly") ok
+Total tests: 2, passed: 2, failed: 0.
+=== WASM-GC ===
+Warning: [0029]
+   ╭─[ /private/tmp/basis-d1-exp/src/moon.pkg:2:3 ]
+   │
+ 2 │   "fluxionlab/delta",
+   │   ─────────┬────────  
+   │            ╰────────── Warning (unused_package): Unused package 'fluxionlab/delta'
+───╯
+Warning: [0029]
+   ╭─[ /private/tmp/basis-d1-exp/src/moon.pkg:3:3 ]
+   │
+ 3 │   "fluxionlab/layout",
+   │   ─────────┬─────────  
+   │            ╰─────────── Warning (unused_package): Unused package 'fluxionlab/layout'
+───╯
+Warning: [0029]
+   ╭─[ /private/tmp/basis-d1-exp/src/moon.pkg:4:3 ]
+   │
+ 4 │   "fluxionlab/locus",
+   │   ─────────┬────────  
+   │            ╰────────── Warning (unused_package): Unused package 'fluxionlab/locus'
+───╯
+moonrun '--test-args=exp_wbtest.mbt:0-2' ./_build/wasm-gc/debug/test/basis/d1exp/d1exp.whitebox_test.wasm --
+E-03a PASS: partial_damage_no_premature=1 reject_kept_live=1 layout_shared_no_double_release=1 pool_clean=1
+E-03b PASS: departing_only=1 active_survived=1 old_pool_clean=1 new_pool_clean=1 strictly_clean=1
+[basis/d1exp] test exp_wbtest.mbt:147 ("E-03a (B-01): SetCanvasFrame active_text_ids partial-damage, live delete+reject, and layout-shared text") ok
+[basis/d1exp] test exp_wbtest.mbt:266 ("E-03b (B-02): reconnect preserves active detail page+canvas, disposes departing only, cancels old pointers, swaps text pool cleanly") ok
+Total tests: 2, passed: 2, failed: 0.

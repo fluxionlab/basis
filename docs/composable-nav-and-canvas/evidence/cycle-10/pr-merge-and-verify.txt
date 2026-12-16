@@ -1,0 +1,16 @@
+=== gh pr merge composable-nav-and-canvas --merge ===
+
+=== git fetch origin ===
+From github.com:fluxionlab/basis
+   bc8e154..aa3c49a  main       -> origin/main
+
+=== gh pr view 5 ===
+{"baseRefName":"main","headRefName":"composable-nav-and-canvas","headRefOid":"2d115b41a30e675a14c7185e8f6cc19ca2fa2c19","isDraft":false,"mergeCommit":{"oid":"aa3c49a4f3ac74d70e07cff91418c1d4622a9314"},"mergedAt":"2026-12-16T20:33:02Z","number":5,"state":"MERGED"}
+
+=== origin/main top commits ===
+aa3c49a bc8e154 2d115b4 Merge pull request #5 from fluxionlab/composable-nav-and-canvas
+2d115b4 8a6d0b5 fix(android_ui): cancel unconsumed canvas ACTION_DOWN pointer before returning false
+8a6d0b5 90012ef feat(android_ui): add nav stack, bottom sheet, env signals, Bitmap @locus canvas, AccessibilityNodeProvider, and Q-03 19-step tests (M-04 Step 1)
+
+=== remote branch still exists ===
+2d115b41a30e675a14c7185e8f6cc19ca2fa2c19	refs/heads/composable-nav-and-canvas

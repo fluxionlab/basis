@@ -1,0 +1,116 @@
+=== c8 Independent Clean-Clone Verification (HEAD=90012ef) ===
+--- Step 1: Independent Red-Before-Fix (5ce5bfb prod + 90012ef tests) ---
+RED_RC=65
+      "failureText" : "((nextSheetTx) greater than (2)) failed: (\"1\") is not greater than (\"2\")",
+      "testName" : "testDef07NavAndSheetMonotonicTxIdSurvivesSameHostGenFullSync"
+      "failureText" : "((contentBox.a11yIsolated) is false) failed",
+      "testName" : "testDef08OpenBottomSheetRemoveAndDestroyRestoresSiblingA11yAndInputAndHandlesDualSheets"
+      "failureText" : "((page2.layer.sublayerTransform.m41) equal to (195.0) +/- (0.01)) failed: (\"0\") is not equal to (\"195\") +/- (\"0.01\")",
+      "testName" : "testDef09NavOverlayTransitionTransformSyncsAcrossPhase2OrderAndResizeWithoutExtraFocusRestore"
+      "failureText" : "((nextSheetTx) greater than (2)) failed: (\"1\") is not greater than (\"2\")",
+      "testName" : "testDef07NavAndSheetMonotonicTxIdSurvivesSameHostGenFullSync"
+      "failureText" : "((contentBox.a11yIsolated) is false) failed",
+      "testName" : "testDef08OpenBottomSheetRemoveAndDestroyRestoresSiblingA11yAndInputAndHandlesDualSheets"
+      "failureText" : "((page2.layer.sublayerTransform.m41) equal to (195.0) +/- (0.01)) failed: (\"0\") is not equal to (\"195\") +/- (\"0.01\")",
+      "testName" : "testDef09NavOverlayTransitionTransformSyncsAcrossPhase2OrderAndResizeWithoutExtraFocusRestore"
+
+--- Step 2: Full M-03 Gates on Clean Clone 90012ef ---
+=== COMMIT ===
+90012effdd20bd855f17ea3f8c7e48d2c8aaf994
+=== 1. bash scripts/test-ui-native.sh ===
+==> [ui_native] Checking portable ISO C11 stub...
+==> [ui_native] Building foreign_library archive (release, --deny-warn)...
+Finished. moon: no work to do
+Artifacts:
+  fluxionlab/basis/ui_native  native  /private/tmp/basis-c8-verify/_build/native/release/build/fluxionlab/basis/ui_native/ui_native.a
+==> [ui_native] Verifying generated C against src/ui_native/abi.h...
+==> [ui_native] Compiling shared C11 pool, wire codec, canvas, host, and roundtrip...
+==> [ui_native] Checking archive ABI, single moonbit_init, and #borrow boundaries...
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=9 callbacks=5 failed=0 unknown=0
+==> [ui_native] Linking and running C11 roundtrip + Q-01 (15-step), Q-02 (18-step), Q-03 (19-step) golden trajectories + 50,000-row scale...
+C11 ui_native roundtrip passed: pool_tests=4 wire_tests=2 canvas_tests=2 host_tests=2 abi_tests=3 showcase_steps=15 list_editor_steps=18 scale_50k=1 nav_canvas_steps=19 clean=1
+UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+UI nav-and-canvas golden trajectory reconciled: steps=19 bytes=540703 demo_ignore_count=0 exact_match=1 failed=0 unknown=0
+==> [ui_native] Compiling and running C11 roundtrip under ASan + UBSan...
+C11 ui_native roundtrip passed: pool_tests=4 wire_tests=2 canvas_tests=2 host_tests=2 abi_tests=3 showcase_steps=15 list_editor_steps=18 scale_50k=1 nav_canvas_steps=19 clean=1
+==> [ui_native] Checking Android UI JNI boundary and strict C11 bridge...
+UI JNI verified: methods=29 callbacks=3 failed=0 unknown=0
+==> [ios_ui] Using iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Device already booted, nothing to do.
+
+==> [ios_ui] Compiling libbasis_ui.a for arm64-apple-ios16.0 (iphoneos)...
+==> [ios_ui] Building BasisUI.app for iphoneos...
+2026-12-17 01:54:28.638 xcodebuild[32868:94919746] [MT] IDESchemeActionsInvocationRecord: Device <DVTiPhonePlaceholder: 0x7829c76580 (Any iOS Device | undefined_arch)> is missing operatingSystemVersion, operatingSystemVersionWithBuildNumber.
+/tmp/basis-c8-verify/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphoneos/BasisUI.app/BasisUI: Mach-O 64-bit executable arm64
+/tmp/basis-c8-verify/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphoneos/BasisUI.app/BasisUI:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOS
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+==> [ios_ui] Compiling libbasis_ui.a for arm64-apple-ios16.0-simulator (iphonesimulator)...
+==> [ios_ui] Running BasisUIHostTests on iOS Simulator...
+Writing result bundle at path:
+	/tmp/basis-c8-verify/_build/hosts/ui_native/ios/run.9ZU1SJ/tests.xcresult
+
+2026-12-17 01:54:42.226 xcodebuild[32930:94920165] [MT] IDETestOperationsObserverDebug: 2.996 elapsed -- Testing started completed.
+2026-12-17 01:54:42.226 xcodebuild[32930:94920165] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-17 01:54:42.226 xcodebuild[32930:94920165] [MT] IDETestOperationsObserverDebug: 2.996 sec, +2.996 sec -- end
+Testing started
+BasisUI XCTest summary: Passed 14 of 14
+BasisUI XCTest discovered [('BasisUIHostTests/testBorrowUplinkPointerImageFailedWrapAndDirectDispose', 'Passed'), ('BasisUIHostTests/testCanvasBackingIncrementalDamageUnionBitExactWithTranslucentOverlapAndLastErase', 'Passed'), ('BasisUIHostTests/testCoreTextFourPartyStaggeredDeleteSameFrameABAAndDrawFlight', 'Passed'), ('BasisUIHostTests/testDef07NavAndSheetMonotonicTxIdSurvivesSameHostGenFullSync', 'Passed'), ('BasisUIHostTests/testDef08OpenBottomSheetRemoveAndDestroyRestoresSiblingA11yAndInputAndHandlesDualSheets', 'Passed'), ('BasisUIHostTests/testDef09NavOverlayTransitionTransformSyncsAcrossPhase2OrderAndResizeWithoutExtraFocusRestore', 'Passed'), ('BasisUIHostTests/testListEditor18StepGoldenReconciliationFromUIViewHierarchy', 'Passed'), ('BasisUIHostTests/testListEditorScale50kWindowBoundsScrollOriginAndRealCoreText', 'Passed'), ('BasisUIHostTests/testLiveAppWindowMountAndInteractiveUIKit', 'Passed'), ('BasisUIHostTests/testNavCanvas19StepGoldenReconciliationFromUIViewHierarchy', 'Passed'), ('BasisUIHostTests/testNavCanvasRealCoreTextFontScaleHapticDedupAndMultiTouchRelease', 'Passed'), ('BasisUIHostTests/testNestedScrollViewBoundsOriginProtectionMultilineImeAndVersionFencing', 'Passed'), ('BasisUIHostTests/testShowcase15StepGoldenReconciliationFromUIViewHierarchy', 'Passed'), ('BasisUIHostTests/testShowcaseTrajectoryWithRealCoreTextAndDraw', 'Passed')]
+==> [ios_ui] Extracting iOS UIView-readback Q-01 (15-step), Q-02 (18-step) & Q-03 (19-step) golden JSONs...
+UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+UI nav-and-canvas golden trajectory reconciled: steps=19 bytes=540703 demo_ignore_count=0 exact_match=1 failed=0 unknown=0
+/tmp/basis-c8-verify/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphonesimulator/BasisUI.app/BasisUI: Mach-O 64-bit executable arm64
+/tmp/basis-c8-verify/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphonesimulator/BasisUI.app/BasisUI:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOSSIMULATOR
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+iOS UI host verification passed: sdks=2 moonbit_init=1 tests=14 golden_reconciled=3 failed=0 unknown=0
+Android UI device tests not run locally. Set BASIS_ANDROID=required with SDK, Gradle, JDK and API 35 device.
+=== 2. check-ui-nav-canvas-golden.py --self-test-mutations ===
+  [PASS negative mutation rejected] nav_cancel_state_corrupted: step 9 nav_swipe_cancel corrupted detail scope, note, or canvas identity
+  [PASS negative mutation rejected] canvas_probe_pixel_tampered: step 10 canvas drag probes/counts mismatch: {'view_id': 114, 'kind': 'CanvasView', 'parent_id': 113, 'children': [], 'frame': {'x': 0.0, 'y': 0.0, 'w': 320.0, 'h': 140.0}, 'bg': '#f8fafcff', 'border': '#cbd5e1ff', 'border_w': 1.0, 'radius': 8.0, 'opacity': 1.0, 'a11y_role': 'Canvas', 'a11y_label': 'Chart Canvas', 'a11y_isolated': False, 'canvas_width_px': 640, 'canvas_height_px': 280, 'canvas_active_text_count': 1, 'canvas_frame_count': 2, 'canvas_full_redraw_count': 1, 'canvas_ref_diff_pixels': 0, 'canvas_a11y_nodes': [{'item_id': 1, 'role': 'Adjustable', 'actions_mask': 15, 'frame': {'x': 68.0, 'y': 40.0, 'w': 40.0, 'h': 60.0}, 'label': 'Primary Bar', 'value': 'value=60'}, {'item_id': 2, 'role': 'Text', 'actions_mask': 1, 'frame': {'x': 180.0, 'y': 40.0, 'w': 40.0, 'h': 60.0}, 'label': 'Baseline Bar', 'value': 'baseline=60'}], 'canvas_probes': [{'name': 'bar1_init', 'x': 40.0, 'y': 70.0, 'rgba': '#00000000'}, {'name': 'bar1_drag', 'x': 88.0, 'y': 70.0, 'rgba': '#00000000'}, {'name': 'bar1_inc', 'x': 124.0, 'y': 70.0, 'rgba': '#00000000'}, {'name': 'bar2', 'x': 200.0, 'y': 70.0, 'rgba': '#10b981ff'}, {'name': 'blank', 'x': 280.0, 'y': 110.0, 'rgba': '#00000000'}]}
+  [PASS negative mutation rejected] last_primitive_erase_residual: step 14 last-primitive erase failed: {'view_id': 114, 'kind': 'CanvasView', 'parent_id': 113, 'children': [], 'frame': {'x': 0.0, 'y': 0.0, 'w': 320.0, 'h': 140.0}, 'bg': '#f8fafcff', 'border': '#cbd5e1ff', 'border_w': 1.0, 'radius': 8.0, 'opacity': 1.0, 'a11y_role': 'Canvas', 'a11y_label': 'Chart Canvas', 'a11y_isolated': False, 'canvas_width_px': 640, 'canvas_height_px': 280, 'canvas_active_text_count': 0, 'canvas_frame_count': 4, 'canvas_full_redraw_count': 1, 'canvas_ref_diff_pixels': 0, 'canvas_a11y_nodes': [], 'canvas_probes': [{'name': 'bar1_init', 'x': 40.0, 'y': 70.0, 'rgba': '#00000000'}, {'name': 'bar1_drag', 'x': 88.0, 'y': 70.0, 'rgba': '#00000000'}, {'name': 'bar1_inc', 'x': 124.0, 'y': 70.0, 'rgba': '#00000000'}, {'name': 'bar2', 'x': 200.0, 'y': 70.0, 'rgba': '#10b981ff'}, {'name': 'blank', 'x': 280.0, 'y': 110.0, 'rgba': '#00000000'}]}
+  [PASS negative mutation rejected] multitouch_arbitration_tampered: step 10 multi-touch arbitration mismatch: [7, 7, 5, 1, 1] != [7, 7, 5, 5, 1]
+  [PASS negative mutation rejected] unknown_field_injected: step 1: unknown step keys=['unknown_extra_field']
+  [PASS negative mutation rejected] strictly_clean_false: final clean flags not all true: app=True strict=False old_pool=True new_pool=True
+  [PASS negative mutation rejected] canvas_ref_diff_nonzero: step 10 (canvas_multitouch_drag) canvas 'Chart Canvas' has canvas_ref_diff_pixels=1 != 0
+  [PASS negative mutation rejected] demo_ignore_call_injected: /var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmpb6jh3bga/nav_canvas_demo_bad.mbt contains 1 non-comment `ignore(` call(s) at line(s) [814]; required 0
+UI nav-and-canvas golden qualification passed: mutations_rejected=8 restored_steps=19 demo_ignore_count=0 exact_match=1 failed=0 unknown=0
+=== 3. moon fmt --check ===
+Finished. moon: ran 5 tasks, now up to date
+=== 4. update-mbti.sh & zero drift ===
+Finished. moon: ran 37 tasks, now up to date
+Finished. moon: ran 5 tasks, now up to date
+=== 5. moon check --deny-warn (native/js/wasm-gc) ===
+Finished. moon: ran 38 tasks, now up to date
+Finished. moon: ran 34 tasks, now up to date
+Finished. moon: ran 34 tasks, now up to date
+=== 6. Phase 1 locked paths check ===
+changed_files=39 locked_violations=0
+=== 7. .deps clean check ===
+.deps/delta sha=fdbb1a3 dirty=0
+.deps/layout sha=c36d709 dirty=0
+.deps/locus sha=bb7d918 dirty=0
+=== ALL_M03_GATES_PASSED ===
+
+--- Step 3: M-04 Initial Progress Baseline Check ---
+android_ui_q03_symbols=0 (confirms m04_missing_checks initial value = 4)

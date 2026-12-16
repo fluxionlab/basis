@@ -1,0 +1,66 @@
+=== c5 Independent Clean-Clone Verification Report ===
+Commit verified: f3bcc17b2b09a5586947d2f4bf1a5f0b6d712129
+Clean clone dir: /tmp/basis-c5-verify-10331
+Deps: delta=fdbb1a3 (dirty=0), layout=c36d709 (dirty=0), locus=bb7d918 (dirty=0)
+
+--- 1. Formatting, MBTI, Static Checks & Isolation ---
+- moon fmt --check ./src README.mbt.md: PASS
+- bash scripts/update-mbti.sh && git diff --exit-code -- 'src/**/pkg.generated.mbti': PASS (0 drift)
+- moon check --deny-warn --target native ./src/app ./src/button_native ./src ./src/ui ./src/ui_native ./src/ui_wire: PASS
+- moon check --deny-warn --target js ./src ./src/ui ./src/ui_wire ./src/app: PASS
+- moon check --deny-warn --target wasm-gc ./src ./src/ui ./src/ui_wire ./src/app: PASS
+- Phase 1 locked paths (git diff bc8e154..f3bcc17): changed_files=33 locked_violations=0
+- Android UI JNI check (check-ui-jni.py + clang -std=c11 -Wall -Wextra -Werror -Wswitch-enum bridge_ui.c):
+  UI JNI verified: methods=29 callbacks=3 failed=0 unknown=0
+
+--- 2. MoonBit 3-Target Non-Regression & ui_native Tests ---
+- bash scripts/test-moon.sh --target native ./src ./src/app ./src/button_native ./src/ui ./src/ui_native ./src/ui_wire: PASS (0 failed)
+  (src/ui_native: 1/1, src/ui_wire: 15/15, src/ui: 46/46)
+- bash scripts/test-moon.sh --target js ./src ./src/app ./src/ui ./src/ui_wire: PASS (0 failed)
+- bash scripts/test-moon.sh --target wasm-gc ./src ./src/app ./src/ui ./src/ui_wire: PASS (0 failed)
+
+--- 3. C11 ABI, Roundtrip, Golden Reconciliation & ASan/UBSan ---
+- scripts/test-ui-native.sh --c11-only: PASS (both standard and ASan+UBSan builds)
+  - ui_native ABI passed: moonbit_init=1 exports=9 callbacks=5 failed=0 unknown=0
+  - C11 ui_native roundtrip passed: pool_tests=4 wire_tests=2 canvas_tests=1 host_tests=2 abi_tests=3 showcase_steps=15 list_editor_steps=18 scale_50k=1 nav_canvas_steps=19 clean=1
+  - UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+  - UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+  - UI nav-and-canvas golden trajectory reconciled: steps=19 bytes=540703 demo_ignore_count=0 exact_match=1 failed=0 unknown=0
+- python3 scripts/check-ui-nav-canvas-golden.py --self-test-mutations:
+  UI nav-and-canvas golden qualification passed: mutations_rejected=8 restored_steps=19 demo_ignore_count=0 exact_match=1 failed=0 unknown=0
+
+--- 4. Independent Adversarial C11 ASan+UBSan Probes ---
+- PROBE 1 (invalid basis_ui_canvas_pointer inputs: NaN/Inf/-Inf, kind 0/5, stale host_gen, non-canvas view_id): PASS
+- PROBE 2 (heap overflow paths: 40 SetCanvasA11yNodes + duplicate at index 39; 40 damage rects + 40 nested transform/clip/opacity stacks): PASS
+- PROBE 3 (shared ShapedTextId between Text + CanvasView + Party 4 draw_flight deferral across DestroyView): PASS
+- PROBE 4 (DEF-06 REPRO — valid @locus wire with large finite coords DrawRectFill(-1e12, 10, 2e12, 20), basis_locus_wire_validate == BASIS_LOCUS_OK):
+  FAIL (rc=134):
+  platforms/shared/basis_ui_canvas.c:1510:15: runtime error: -1e+12 is outside the range of representable values of type 'int'
+      #0 basis_ui_canvas_backing_apply_wire basis_ui_canvas.c:1510
+  SUMMARY: UndefinedBehaviorSanitizer: undefined-behavior platforms/shared/basis_ui_canvas.c:1510:15
+- PROBE 5 (DEF-06 REPRO — valid SetCanvasFrame with logical_width=1e12, scale=2.0, basis_ui_wire_validate_frame == BASIS_UI_WIRE_OK):
+  FAIL (rc=134):
+  platforms/shared/basis_ui_host.c:817:32: runtime error: 2e+12 is outside the range of representable values of type 'int'
+      #0 basis_ui_host_submit basis_ui_host.c:817
+  SUMMARY: UndefinedBehaviorSanitizer: undefined-behavior platforms/shared/basis_ui_host.c:817:32
+
+--- 5. Same-Class Audit of Unguarded double -> int32_t Casts in f3bcc17 ---
+- platforms/shared/basis_ui_canvas.c:
+  L952-953 (basis_ui_canvas_backing_sample_logical_rgba)
+  L1261-1266 (damage rects)
+  L1388-1391 (PUSH_CLIP_RECT)
+  L1419-1422 (PUSH_CLIP_ROUNDED_RECT)
+  L1510-1513 (DRAW_RECT_FILL)
+  L1540, L1543-1546 (DRAW_RECT_STROKE; plus py0+sw / py1-sw / px0+sw / px1-sw signed wrap risk if px/py near INT32_MIN/MAX)
+  L1588-1591 (DRAW_ROUNDED_RECT_FILL)
+  L1641-1644 (DRAW_ROUNDED_RECT_STROKE)
+  L1687-1690 (DRAW_TEXT_RUN)
+  L1722-1725 (DRAW_PATH_FILL)
+  L1757-1760 (DRAW_PATH_STROKE)
+- platforms/shared/basis_ui_host.c:
+  L817-818 (BASIS_UI_OP_SET_CANVAS_FRAME target_w/target_h before basis_ui_canvas_backing_create)
+
+--- 6. Cross-Milestone Note for M-03 / M-04 (non-blocking for M-02) ---
+- platforms/shared/basis_ui_wire.c now depends on basis_locus_wire_validate (in basis_ui_canvas.c).
+  M-03 must add platforms/shared/basis_ui_canvas.c to scripts/test-ios-ui.sh (libbasis_ui.a), and
+  M-04 must add platforms/shared/basis_ui_canvas.c to platforms/android_ui/CMakeLists.txt.
