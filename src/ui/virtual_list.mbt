@@ -1283,6 +1283,9 @@ pub fn[T, K : Hash + Eq] virtual_list(
             offset_corrections: 0,
             cursor_in_sync: true,
           }
+          // Capture initial snapshot BEFORE subscribing to RxList patches so mutations
+          // between mount() and first flush() are applied exactly once (DEF-02).
+          state.initialize_from_source()
           // Capture only inbox in RxList subscription (zero cycle back to controller/scope).
           let sub = rec.owner.with_scope(() => {
             items.on_change(scheduler=ctx.core.scheduler, batch => {

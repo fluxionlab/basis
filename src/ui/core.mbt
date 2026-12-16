@@ -86,9 +86,14 @@ fn ScrollState::new() -> ScrollState {
 }
 
 ///|
-fn ScrollState::to_wire(self : ScrollState) -> @ui_wire.WireScrollProps {
+fn ScrollState::to_wire(
+  self : ScrollState,
+  force_offset_correction~ : Bool = false,
+) -> @ui_wire.WireScrollProps {
+  let apply_corr = self.pending_offset_correction ||
+    (force_offset_correction && (self.offset_x > 0.0 || self.offset_y > 0.0))
   @ui_wire.WireScrollProps::new(
-    apply_offset_correction=self.pending_offset_correction,
+    apply_offset_correction=apply_corr,
     horizontal_enabled=self.horizontal_enabled,
     vertical_enabled=self.vertical_enabled,
     content_width=self.content_width,
@@ -172,8 +177,13 @@ fn TextInputRecord::to_wire(
   self : TextInputRecord,
   force_apply~ : Bool = false,
 ) -> @ui_wire.WireTextInputProps {
+  let bv = if force_apply {
+    self.native_version.max(self.props_basis_version)
+  } else {
+    self.props_basis_version
+  }
   @ui_wire.WireTextInputProps::new(
-    basis_version=self.props_basis_version,
+    basis_version=bv,
     sel_start=self.sel_start,
     sel_end=self.sel_end,
     marked_start=self.marked_start,
@@ -705,12 +715,13 @@ fn UiCore::current_view_image(
 ///|
 fn UiCore::current_view_scroll_props(
   record : ViewRecord,
+  force_offset_correction~ : Bool = false,
 ) -> @ui_wire.WireScrollProps? {
   if record.kind != @ui_wire.ViewKind::ScrollView {
     return None
   }
   match record.scroll_state {
-    Some(ss) => Some(ss.to_wire())
+    Some(ss) => Some(ss.to_wire(force_offset_correction~))
     None => None
   }
 }
@@ -1487,7 +1498,8 @@ pub fn UiApp::flush(
               )
             None => ()
           }
-          match UiCore::current_view_scroll_props(v) {
+          match
+            UiCore::current_view_scroll_props(v, force_offset_correction=true) {
             Some(sp) =>
               ops.push(
                 @ui_wire.DownlinkOp::SetScrollProps(view_id=vid, props=sp),
@@ -1944,14 +1956,6 @@ pub fn UiApp::reconnect(
         ti.props_basis_version = 0
         ti.apply_text_selection = true
       }
-      None => ()
-    }
-    // Restore non-zero scroll offset on the new host's FULL_SYNC frame.
-    match v.scroll_state {
-      Some(ss) =>
-        if ss.offset_x > 0.0 || ss.offset_y > 0.0 {
-          ss.pending_offset_correction = true
-        }
       None => ()
     }
   }

@@ -440,14 +440,38 @@ test "list_editor_golden_root (1,000 rows): pinyin composing across Reorder, Gro
   assert_eq(inp1_after_swap.text_input_marked_start, 2)
   assert_eq(inp1_after_swap.text_input_marked_end, 8)
   assert_true(inp1_after_swap.text_input_focused)
-  let card1_y_before_grow = host1.find_by_a11y_label("Row Card 1").unwrap().rect.y()
+  let card1_wrap_id = host1.find_by_a11y_label("Row Card 1").unwrap().parent_id
+  let card2_wrap_id = host1.find_by_a11y_label("Row Card 2").unwrap().parent_id
+  let wrap1_y_before_grow = host1.view(card1_wrap_id).unwrap().rect.y()
+  let wrap2_h_before_grow = host1.view(card2_wrap_id).unwrap().rect.height()
+  let body2_before = host1.find_by_a11y_label("Row Body 2").unwrap().rect
+  let content_h_before_grow = host1
+    .view(vl_view.view_id)
+    .unwrap()
+    .scroll_props
+    .unwrap()
+    .content_height()
 
-  // Step C: Grow Row 0 (now key 2, ABOVE focused key 1!) -> Card 1 shifts down, composing untouched!
+  // Step C (DEF-03): Grow Row 0 (now key 2, ABOVE focused key 1!) -> Row Body 2 wraps within card,
+  // wrapper 2 height strictly grows, wrapper 1 y & content_height strictly increase, composing untouched!
   let btn_grow = host1.find_by_a11y_label("Btn Grow Row 0").unwrap()
   assert_true(app.enqueue_event_bytes(host1.encode_press(btn_grow.view_id)))
   assert_true(host1.tick(app))
-  let card1_y_after_grow = host1.find_by_a11y_label("Row Card 1").unwrap().rect.y()
-  assert_true(card1_y_after_grow >= card1_y_before_grow)
+  let card2_after = host1.find_by_a11y_label("Row Card 2").unwrap().rect
+  let body2_after = host1.find_by_a11y_label("Row Body 2").unwrap().rect
+  let wrap2_h_after_grow = host1.view(card2_wrap_id).unwrap().rect.height()
+  let wrap1_y_after_grow = host1.view(card1_wrap_id).unwrap().rect.y()
+  let content_h_after_grow = host1
+    .view(vl_view.view_id)
+    .unwrap()
+    .scroll_props
+    .unwrap()
+    .content_height()
+  assert_true(body2_after.width() <= card2_after.width())
+  assert_true(body2_after.height() > body2_before.height())
+  assert_true(wrap2_h_after_grow > wrap2_h_before_grow)
+  assert_true(wrap1_y_after_grow > wrap1_y_before_grow)
+  assert_true(content_h_after_grow > content_h_before_grow)
   assert_eq(host1.view(inp1_id).unwrap().text_input_marked_start, 2)
   assert_eq(host1.view(inp1_id).unwrap().text_input_marked_end, 8)
 
@@ -722,4 +746,250 @@ test "virtual_list: 1x/2x/3x pixel edge monotonicity and departing revive after 
   host2.destroy()
   assert_true(app2.is_clean())
   assert_true(host2.text_pool().is_clean())
+}
+
+///|
+test "DEF-01 regression: same-host reject FLAG_FULL_SYNC preserves non-zero scroll offset and TextInput version fence" {
+  let app = @ui.UiApp::mount(
+    @ui.list_editor_golden_root,
+    host_gen=1,
+    width=390.0,
+    height=700.0,
+    scale=2.0,
+  ).unwrap()
+  let host = @ui.VirtualMobileHost::new(host_gen=1, pool_start_id=1)
+  assert_true(host.tick(app))
+
+  let vl_id = host.find_by_a11y_label("Main Virtual List").unwrap().view_id
+  let inp1_id = host.find_by_a11y_label("Input 1").unwrap().view_id
+
+  // Advance Input 1 to native_version = 2 while composing pinyin, then scroll to y = 2000.0.
+  assert_true(
+    app.enqueue_event_bytes(
+      host.encode_text_input_snapshot(
+        inp1_id,
+        text="你好",
+        sel_start=2,
+        sel_end=2,
+        focused=true,
+      ),
+    ),
+  )
+  assert_true(host.tick(app))
+  assert_true(
+    app.enqueue_event_bytes(
+      host.encode_text_input_snapshot(
+        inp1_id,
+        text="你好ni'hao",
+        sel_start=8,
+        sel_end=8,
+        marked_start=2,
+        marked_end=8,
+        focused=true,
+      ),
+    ),
+  )
+  assert_true(host.tick(app))
+  assert_eq(host.view(inp1_id).unwrap().text_input_version, 2)
+
+  assert_true(app.enqueue_event_bytes(host.encode_scroll(vl_id, 0.0, 2000.0)))
+  assert_true(host.tick(app))
+  assert_eq(host.view(vl_id).unwrap().scroll_offset_y, 2000.0)
+
+  // Trigger a topology mutation (Head Insert) and REJECT the frame on the SAME host!
+  let btn_head = host.find_by_a11y_label("Btn Head Insert").unwrap()
+  assert_true(app.enqueue_event_bytes(host.encode_press(btn_head.view_id)))
+  host.reject_next_frame()
+  assert_false(host.tick(app))
+
+  // Retry on the SAME host (FLAG_FULL_SYNC):
+  // 1) Non-zero scroll offset MUST be restored (>= 2000.0 due to head-insert anchor correction, NEVER 0.0!).
+  // 2) Host TextField local version MUST sync to basis_version = 2 so the next commit (v = 3) is accepted!
+  assert_true(host.tick(app))
+  let vl_after = host.view(vl_id).unwrap()
+  assert_true(vl_after.scroll_offset_y >= 2000.0)
+  let inp1_after = host.view(inp1_id).unwrap()
+  assert_eq(inp1_after.text_input_version, 2)
+  assert_eq(inp1_after.text_input_text, "你好ni'hao")
+  assert_eq(inp1_after.text_input_marked_start, 2)
+  assert_eq(inp1_after.text_input_marked_end, 8)
+
+  // Subsequent pinyin commit on the SAME host increments version 2 -> 3 and MUST fire on_change!
+  assert_true(
+    app.enqueue_event_bytes(
+      host.encode_text_input_snapshot(
+        inp1_id,
+        text="你好世界",
+        sel_start=4,
+        sel_end=4,
+        marked_start=-1,
+        marked_end=-1,
+        focused=true,
+      ),
+    ),
+  )
+  assert_true(host.tick(app))
+  let hdr_txt = host
+    .find_by_a11y_label("List Header Title")
+    .unwrap()
+    .shaped_text
+    .unwrap()
+    .text()
+  assert_true(hdr_txt.contains("你好世界"))
+
+  // Also test plain scroll_view non-zero offset preservation across same-host reject FLAG_FULL_SYNC.
+  let plain_sh : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let plain_accent : Ref[@delta.Atom[Bool]?] = Ref(None)
+  let app_plain = @ui.UiApp::mount(
+    ctx => {
+      let a = ctx.atom(false)
+      plain_accent.val = Some(a)
+      let h = @ui.scroll_view(ctx)
+        ..style(@layout.flex_column().with_size(@layout.px(320.0), @layout.px(300.0)))
+        ..bind_background(() => {
+          if a.get() {
+            @ui.Color::rgb(240, 240, 240)
+          } else {
+            @ui.Color::white()
+          }
+        })
+        ..children(sc => {
+          @ui.box(sc)
+          ..style(
+            @layout.flex_column()
+            .with_height(@layout.px(3000.0))
+            .with_flex_shrink(0.0),
+          )
+          .mount()
+        })
+        .handle()
+      plain_sh.val = h
+    },
+    width=320.0,
+    height=300.0,
+    scale=2.0,
+  ).unwrap()
+  let host_p = @ui.VirtualMobileHost::new(host_gen=1)
+  assert_true(host_p.tick(app_plain))
+  assert_true(
+    app_plain.enqueue_event_bytes(
+      host_p.encode_scroll(plain_sh.val.view_id(), 0.0, 1234.0),
+    ),
+  )
+  assert_true(host_p.tick(app_plain))
+  plain_accent.val.unwrap().set(true)
+  host_p.reject_next_frame()
+  assert_false(host_p.tick(app_plain))
+  assert_true(host_p.tick(app_plain))
+  assert_eq(host_p.view(plain_sh.val.view_id()).unwrap().scroll_offset_y, 1234.0)
+
+  assert_true(app_plain.dispose(host_p.text_pool()))
+  host_p.destroy()
+  assert_true(app_plain.is_clean())
+  assert_true(host_p.text_pool().is_clean())
+
+  assert_true(app.dispose(host.text_pool()))
+  host.destroy()
+  assert_true(app.is_clean())
+  assert_true(host.text_pool().is_clean())
+}
+
+///|
+test "DEF-02 regression: pre-first-flush RxList splice, unshift, reorder, and set are applied exactly once" {
+  let list_ref : Ref[@delta.RxList[(Int32, String)]?] = Ref(None)
+  let vl_h : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+
+  let app = @ui.UiApp::mount(
+    ctx => {
+      let data = ctx.scope().with_scope(() => {
+        @delta.rx_list(ctx.runtime(), [(1, "One"), (2, "Two"), (3, "Three")])
+      })
+      list_ref.val = Some(data)
+      let vh = @ui.virtual_list(
+          ctx,
+          data,
+          key_of=p => p.0,
+          estimate_size=(_, _) => (300.0, 60.0),
+          overscan=1,
+          render_row=(rctx, ictx) => {
+            @ui.text(rctx, () => ictx.index().to_string() + ":" + ictx.item().1)
+            ..a11y(label="PreRow " + ictx.key().to_string())
+            .mount()
+          },
+        )
+        ..style(
+          @layout.flex_column().with_size(@layout.px(300.0), @layout.px(300.0)),
+        )
+        .handle()
+      vl_h.val = vh
+    },
+    width=300.0,
+    height=300.0,
+    scale=2.0,
+  ).unwrap()
+
+  // Mutate RxList BEFORE the very first flush: splice(0,1), unshift(4), reorder(0<->1), set(2).
+  // Expected final list: [(2, "Two"), (4, "Four"), (3, "Three-Updated")] (length = 3).
+  let data = list_ref.val.unwrap()
+  ignore(data.splice(0, 1))
+  data.unshift((4, "Four"))
+  data.reorder([(0, 1), (1, 0)])
+  data.set(2, (3, "Three-Updated"))
+
+  let host = @ui.VirtualMobileHost::new(host_gen=1)
+  assert_true(host.tick(app))
+
+  let st = app.virtual_list_stats(vl_h.val).unwrap()
+  assert_eq(st.total_items, 3)
+  assert_eq(st.refused_batches, 0)
+  assert_true(host.find_by_a11y_label("PreRow 1") is None)
+  assert_eq(
+    host.find_by_a11y_label("PreRow 2").unwrap().shaped_text.unwrap().text(),
+    "0:Two",
+  )
+  assert_eq(
+    host.find_by_a11y_label("PreRow 4").unwrap().shaped_text.unwrap().text(),
+    "1:Four",
+  )
+  assert_eq(
+    host.find_by_a11y_label("PreRow 3").unwrap().shaped_text.unwrap().text(),
+    "2:Three-Updated",
+  )
+
+  assert_true(app.dispose(host.text_pool()))
+  host.destroy()
+  assert_true(app.is_clean())
+  assert_true(host.text_pool().is_clean())
+}
+
+///|
+test "DEF-03 regression: expanded rows in 1,000-row and 50,000-row demos wrap within card width and grow height" {
+  for root_fn in [@ui.list_editor_golden_root, @ui.list_editor_scale_50k_root] {
+    let app = @ui.UiApp::mount(
+      root_fn,
+      host_gen=1,
+      width=390.0,
+      height=700.0,
+      scale=2.0,
+    ).unwrap()
+    let host = @ui.VirtualMobileHost::new(host_gen=1)
+    assert_true(host.tick(app))
+
+    // Row 4 is initially expanded=true; Row 1 is initially expanded=false.
+    let card1 = host.find_by_a11y_label("Row Card 1").unwrap()
+    let body1 = host.find_by_a11y_label("Row Body 1").unwrap()
+    let card4 = host.find_by_a11y_label("Row Card 4").unwrap()
+    let body4 = host.find_by_a11y_label("Row Body 4").unwrap()
+    let wrap1 = host.view(card1.parent_id).unwrap()
+    let wrap4 = host.view(card4.parent_id).unwrap()
+    assert_true(body1.rect.width() <= card1.rect.width())
+    assert_true(body4.rect.width() <= card4.rect.width())
+    assert_true(body4.rect.height() > body1.rect.height())
+    assert_true(wrap4.rect.height() > wrap1.rect.height())
+
+    assert_true(app.dispose(host.text_pool()))
+    host.destroy()
+    assert_true(app.is_clean())
+    assert_true(host.text_pool().is_clean())
+  }
 }

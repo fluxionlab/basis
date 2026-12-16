@@ -244,6 +244,8 @@ fn build_list_editor_scene(
             ..style(
               @layout.flex_column()
               .with_flex_grow(1.0)
+              .with_flex_basis(@layout.px(0.0))
+              .with_min_width(@layout.px(0.0))
               .with_gap(@layout.lp_px(2.0), @layout.lp_px(2.0)),
             )
             ..a11y(role=@ui_wire.A11yRole::Group, label="Row Text Col " + k.to_string())
@@ -272,6 +274,13 @@ fn build_list_editor_scene(
             .mount()
 
             button(hdr, () => "Tap")
+            ..style(
+              @layout.flex_row()
+              .with_align_items(@layout.AlignItems::Center)
+              .with_justify_content(@layout.JustifyContent::Center)
+              .with_padding(@layout.edges_xy(10.0, 6.0))
+              .with_flex_shrink(0.0),
+            )
             ..a11y(role=@ui_wire.A11yRole::Button, label="Row Action " + k.to_string())
             ..on_press(() => row_clicks.update(v => v + 1))
             .mount()

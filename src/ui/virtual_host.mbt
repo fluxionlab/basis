@@ -908,6 +908,11 @@ pub fn VirtualMobileHost::submit(
             v.text_input_props = Some(props)
             v.text_input_autofill = props.autofill_kind()
             v.text_input_placeholder = props.placeholder()
+            if frame.is_full_sync() {
+              // Synchronize host local version to coordinator's basis_version
+              // (0 after reconnect, N after same-host reject recovery).
+              v.text_input_version = props.basis_version()
+            }
             if frame.is_full_sync() ||
               props.basis_version() >= v.text_input_version {
               v.text_input_focused = props.focused()
