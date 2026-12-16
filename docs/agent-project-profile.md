@@ -4,7 +4,7 @@
 
 `fluxionlab/basis` 是 FluxionLab 的 L3 Mobile 项目，目标是把 MoonBit 应用逻辑 AOT 编译为原生代码，以增量指令驱动 iOS UIKit 和 Android Views，在需要自定义图形的区域嵌入 2D 画布。
 
-[根包](../src/pkg.generated.mbti)保留 `version()`。[应用包](../src/app/pkg.generated.mbti)提供响应式业务根、挂载、事件、增量帧与内存宿主。[首次运行示例](../README.mbt.md)在三个后端验证调用方自定义根与两种计数规则。[最终入口](../src/button_native/entry.mbt)把所选业务根编入同一套 C 接口。UIKit 与 Android Views 共用[桥接层](../platforms/shared/basis.c)，可运行按钮、原生编辑、窗口列表、图文与交互导航、局部画布。验证码及 Passkey 需要[单独配置](credential-entry/run.md)。支持范围限于已实现的样例和公开接口。设备实测和线上服务接入另行验收。
+[根包](../src/pkg.generated.mbti)保留 `version()`。[应用包](../src/app/pkg.generated.mbti)已完成首期各核心场景竖切验证，Phase 2 在保持既有回归全绿的基础上构建**任意深度递归可组合的通用 `ViewCtx` 组件构建器体系**（如 `src/ui/` 与通用视图树突变协议，消除固定槽位样板限制与 `ignore(...)` 噪音，提供 `.mount() -> Unit` 与 `.handle()` 正交终结接口）。[首次运行示例](../README.mbt.md)在三个后端验证调用方自定义根与两种计数规则。UIKit 与 Android Views 共用可移植 C11 桥接层（含四方引用计数的 `1..2147483647` 共享塑形文本池），支持嵌套弹性/层叠卡片、按钮、原生编辑、窗口列表、图文与交互导航、局部画布。验证码及 Passkey 需要[单独配置](credential-entry/run.md)。支持范围限于已实现的样例和公开接口。设备实测和线上服务接入另行验收。
 
 [跨仓回归](../src/upstream_contract_test.mbt)用布局补丁驱动场景图，检查共享文本退役、代数换绑、隐藏恢复、延迟列表插入和销毁期注册。
 
@@ -12,7 +12,7 @@
 
 ## 2. 功能目标
 
-1. 用 MoonBit 静态函数和 `..` 级联构建器描述视图蓝图。每个持续挂载的逻辑组件实例在独立的 `@delta.OwnerScope` 中构建一次（Run-Once）。属性跟踪响应式读取，列表直接消费 `RxList` 的 `ListPatch`。同一蓝图可在内存测试宿主和真实宿主上回放。
+1. 用 MoonBit 静态函数、`ViewCtx` 上下文穿线和 `..` 级联构建器（以 `.mount() -> Unit` 零警告终结、按需以 `.handle()` 取句柄）描述任意深度递归嵌套的通用视图蓝图（不再局限于固定槽位 `Column`）。每个持续挂载的逻辑组件实例在独立的 `@delta.OwnerScope`（`rt.try_create_child_scope`）中构建一次（Run-Once），用户回调槽位在 `on_cleanup` 中自动置空以根绝 Perceus RC 闭包强引用环。属性跟踪响应式读取，列表直接消费 `RxList` 的 `ListPatch`。同一蓝图可在内存测试宿主和真实宿主上回放。
 2. 提供弹性与层叠容器、文本、按压与手势、原生输入、惯性滚动与窗口化列表、异步图像固有尺寸回填。覆盖安全区、键盘避让、动态字号、深色模式、生命周期、触觉、VoiceOver 与 TalkBack。导航栈和底部抽屉应支持手势中途取消。
 3. 用 `@layout.LayoutEngine` 求解几何。首期让 CoreText 和 StaticLayout 的只读段落测量结果可供绘制复用。富文本区间、字体回退和编辑态各自验证。系统输入框负责选区、组合输入和候选词，验证码填充与 Passkey 认证分别按平台配置和验收。
 4. 在局部画布中复用 `@locus.SceneGraph`、`@locus.PointerRouter` 和脏区绘制流，支持图表和白板。宿主负责持久背板、手势仲裁及读屏语义。
