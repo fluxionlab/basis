@@ -1,5 +1,6 @@
 #include "abi.h"
 #include "basis_text_pool.h"
+#include "basis_ui_canvas.h"
 #include "basis_ui_host.h"
 #include "basis_ui_wire.h"
 
@@ -448,14 +449,20 @@ static void test_wire_codec_positive_and_negative(void) {
   put_i32_le(f + 40, 1);
   put_i32_le(f + 44, BASIS_UI_VIEW_COLUMN);
   assert(basis_ui_wire_validate_frame(f, 48, NULL) == BASIS_UI_WIRE_OK);
-  /* Q-02 view kinds 8..10 valid, 11 invalid. */
+  /* Q-02 view kinds 8..10 and Q-03 view kinds 11..13 valid, 14 invalid. */
   put_i32_le(f + 44, BASIS_UI_VIEW_SCROLL_VIEW);
   assert(basis_ui_wire_validate_frame(f, 48, NULL) == BASIS_UI_WIRE_OK);
   put_i32_le(f + 44, BASIS_UI_VIEW_TEXT_FIELD);
   assert(basis_ui_wire_validate_frame(f, 48, NULL) == BASIS_UI_WIRE_OK);
   put_i32_le(f + 44, BASIS_UI_VIEW_MULTILINE_TEXT_FIELD);
   assert(basis_ui_wire_validate_frame(f, 48, NULL) == BASIS_UI_WIRE_OK);
-  put_i32_le(f + 44, 11);
+  put_i32_le(f + 44, BASIS_UI_VIEW_NAVIGATION_STACK);
+  assert(basis_ui_wire_validate_frame(f, 48, NULL) == BASIS_UI_WIRE_OK);
+  put_i32_le(f + 44, BASIS_UI_VIEW_BOTTOM_SHEET);
+  assert(basis_ui_wire_validate_frame(f, 48, NULL) == BASIS_UI_WIRE_OK);
+  put_i32_le(f + 44, BASIS_UI_VIEW_CANVAS_VIEW);
+  assert(basis_ui_wire_validate_frame(f, 48, NULL) == BASIS_UI_WIRE_OK);
+  put_i32_le(f + 44, 14);
   assert(basis_ui_wire_validate_frame(f, 48, NULL) == BASIS_UI_WIRE_ERR_INVALID_PAYLOAD);
   put_i32_le(f + 44, BASIS_UI_VIEW_COLUMN);
 
@@ -468,8 +475,8 @@ static void test_wire_codec_positive_and_negative(void) {
   assert(basis_ui_wire_validate_frame(f, 48, NULL) == BASIS_UI_WIRE_ERR_RECORD_TRUNCATED);
   put_i32_le(f + 36, 16);
 
-  /* Unknown opcode (12). */
-  put_u16_le(f + 32, 12);
+  /* Unknown opcode (16). */
+  put_u16_le(f + 32, 16);
   assert(basis_ui_wire_validate_frame(f, 48, NULL) == BASIS_UI_WIRE_ERR_UNKNOWN_OPCODE);
   put_u16_le(f + 32, BASIS_UI_OP_CREATE_VIEW);
 
@@ -552,7 +559,7 @@ static void test_wire_codec_positive_and_negative(void) {
   put_u16_le(f + 66, 0x0041U);
   assert(basis_ui_wire_validate_frame(f, 72, NULL) == BASIS_UI_WIRE_ERR_INVALID_UTF16);
 
-  /* Q-02 A11yRole::TextField (6) & ScrollArea (7) valid, 8 invalid. */
+  /* Q-02 A11yRole 6..7 and Q-03 A11yRole 8..10 valid, 11 invalid. */
   memset(f, 0, sizeof(f));
   init_downlink_header(f, 88, 1, 1, 0, 1, 0);
   put_u16_le(f + 32, BASIS_UI_OP_SET_BOX_STYLE);
@@ -563,7 +570,13 @@ static void test_wire_codec_positive_and_negative(void) {
   assert(basis_ui_wire_validate_frame(f, 88, NULL) == BASIS_UI_WIRE_OK);
   put_i32_le(f + 52, BASIS_UI_A11Y_SCROLL_AREA);
   assert(basis_ui_wire_validate_frame(f, 88, NULL) == BASIS_UI_WIRE_OK);
-  put_i32_le(f + 52, 8);
+  put_i32_le(f + 52, BASIS_UI_A11Y_CANVAS);
+  assert(basis_ui_wire_validate_frame(f, 88, NULL) == BASIS_UI_WIRE_OK);
+  put_i32_le(f + 52, BASIS_UI_A11Y_ADJUSTABLE);
+  assert(basis_ui_wire_validate_frame(f, 88, NULL) == BASIS_UI_WIRE_OK);
+  put_i32_le(f + 52, BASIS_UI_A11Y_SHEET);
+  assert(basis_ui_wire_validate_frame(f, 88, NULL) == BASIS_UI_WIRE_OK);
+  put_i32_le(f + 52, 11);
   assert(basis_ui_wire_validate_frame(f, 88, NULL) == BASIS_UI_WIRE_ERR_INVALID_PAYLOAD);
 
   /* Q-02 SetScrollProps (10) positive & negative checks. */
@@ -1293,7 +1306,7 @@ static void test_select_root_and_diagnostics(void) {
   /* Invalid root_kind rejected without clobbering the active root. */
   assert(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE) == 1);
   assert(basis_ui_select_root(-1) == 0);
-  assert(basis_ui_select_root(3) == 0);
+  assert(basis_ui_select_root(4) == 0);
   assert(basis_ui_select_root(99) == 0);
 
   int32_t inst = basis_ui_mount(1, 390.0, 844.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0);
@@ -1650,18 +1663,1364 @@ static void test_list_editor_scale_50k_roundtrip(void) {
   assert(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE) == 1);
 }
 
+/* ========================================================================= */
+/* Q-03 C11 Wire / Exact Damage Union / 4-Party Canvas Pool / 19-Step Golden */
+/* ========================================================================= */
+
+static size_t write_locus_header(
+    uint8_t *buf,
+    int32_t damage_count,
+    int32_t command_count,
+    int32_t total_bytes,
+    int32_t flags) {
+  put_u32_le(buf + 0, BASIS_LOCUS_WIRE_MAGIC);
+  put_i32_le(buf + 4, BASIS_LOCUS_WIRE_VERSION);
+  put_i32_le(buf + 8, damage_count);
+  put_i32_le(buf + 12, command_count);
+  put_i32_le(buf + 16, total_bytes);
+  put_i32_le(buf + 20, flags);
+  return 24U;
+}
+
+static size_t write_locus_rect(uint8_t *buf, double x, double y, double w, double h) {
+  put_f64_le(buf + 0, x);
+  put_f64_le(buf + 8, y);
+  put_f64_le(buf + 16, w);
+  put_f64_le(buf + 24, h);
+  return 32U;
+}
+
+static size_t write_locus_color(uint8_t *buf, double r, double g, double b, double a) {
+  put_f64_le(buf + 0, r);
+  put_f64_le(buf + 8, g);
+  put_f64_le(buf + 16, b);
+  put_f64_le(buf + 24, a);
+  return 32U;
+}
+
+static size_t write_locus_draw_rect_fill(
+    uint8_t *buf,
+    double x,
+    double y,
+    double w,
+    double h,
+    double r,
+    double g,
+    double b,
+    double a) {
+  put_i32_le(buf + 0, BASIS_LOCUS_OP_DRAW_RECT_FILL);
+  put_i32_le(buf + 4, 80);
+  write_locus_rect(buf + 8, x, y, w, h);
+  put_i32_le(buf + 40, 1); /* Paint::Solid */
+  put_i32_le(buf + 44, 0);
+  write_locus_color(buf + 48, r, g, b, a);
+  return 80U;
+}
+
+static size_t write_locus_draw_rounded_rect_stroke(
+    uint8_t *buf,
+    double x,
+    double y,
+    double w,
+    double h,
+    double rad,
+    double stroke_w,
+    double r,
+    double g,
+    double b,
+    double a) {
+  /* 8 hdr + 96 rrect + 32 stroke hdr + 40 solid paint = 176 */
+  put_i32_le(buf + 0, BASIS_LOCUS_OP_DRAW_ROUNDED_RECT_STROKE);
+  put_i32_le(buf + 4, 176);
+  write_locus_rect(buf + 8, x, y, w, h);
+  for (int i = 0; i < 8; i++) {
+    put_f64_le(buf + 40 + (size_t)i * 8U, rad);
+  }
+  put_f64_le(buf + 104, stroke_w);
+  put_f64_le(buf + 112, 4.0);
+  put_i32_le(buf + 120, 0);
+  put_i32_le(buf + 124, 0);
+  put_i32_le(buf + 128, 0);
+  put_i32_le(buf + 132, 0);
+  put_i32_le(buf + 136, 1);
+  put_i32_le(buf + 140, 0);
+  write_locus_color(buf + 144, r, g, b, a);
+  return 176U;
+}
+
+static size_t write_locus_draw_text_run(
+    uint8_t *buf,
+    int32_t shaped_text_id,
+    double x,
+    double y,
+    double w,
+    double h,
+    double r,
+    double g,
+    double b,
+    double a) {
+  memset(buf, 0, 136U);
+  put_i32_le(buf + 0, BASIS_LOCUS_OP_DRAW_TEXT_RUN);
+  put_i32_le(buf + 4, 136);
+  put_i32_le(buf + 8, shaped_text_id);
+  put_i32_le(buf + 12, 0);
+  put_f64_le(buf + 16, 0.0);
+  write_locus_rect(buf + 24, x, y, w, h);
+  write_locus_color(buf + 56, r, g, b, a);
+  put_i32_le(buf + 88, 0);
+  put_i32_le(buf + 92, 0);
+  write_locus_color(buf + 96, 0.0, 0.0, 0.0, 0.0);
+  put_f64_le(buf + 128, 1.0);
+  return 136U;
+}
+
+static void write_downlink_header(
+    uint8_t *buf,
+    uint32_t total_bytes,
+    int32_t host_gen,
+    int32_t frame_seq,
+    int32_t base_seq,
+    int32_t op_count,
+    int32_t flags) {
+  put_u32_le(buf + 0, BASIS_UI_DOWNLINK_MAGIC);
+  put_i32_le(buf + 4, BASIS_UI_PROTOCOL_VERSION);
+  put_u32_le(buf + 8, total_bytes);
+  put_i32_le(buf + 12, host_gen);
+  put_i32_le(buf + 16, frame_seq);
+  put_i32_le(buf + 20, base_seq);
+  put_i32_le(buf + 24, op_count);
+  put_i32_le(buf + 28, flags);
+}
+
+static void test_nav_canvas_wire_negative_and_positive(void) {
+  uint8_t buf[512];
+  size_t out_len = 0;
+
+  /* 1. EnvironmentChanged 88B (default kb=0, fs=1) and 104B (extended) */
+  basis_ui_uplink_event_t ev;
+  memset(&ev, 0, sizeof(ev));
+  ev.host_gen = 1;
+  ev.event_seq = 1;
+  ev.view_id = 0;
+  ev.kind = BASIS_UI_UPLINK_ENVIRONMENT_CHANGED;
+  ev.dark_mode = 1;
+  ev.width = 600.0;
+  ev.height = 390.0;
+  ev.scale = 2.0;
+  ev.safe_left = 44.0;
+  ev.safe_bottom = 21.0;
+  ev.safe_right = 44.0;
+  assert(basis_ui_wire_encode_event(&ev, buf, sizeof(buf), &out_len) == BASIS_UI_WIRE_OK);
+  assert(out_len == 88U);
+  basis_ui_uplink_event_t dec;
+  assert(basis_ui_wire_decode_event(buf, out_len, &dec) == BASIS_UI_WIRE_OK);
+  assert(dec.has_env_ext == 0 && dec.keyboard_inset == 0.0 && dec.font_scale == 1.0);
+
+  ev.has_env_ext = 1;
+  ev.keyboard_inset = 120.0;
+  ev.font_scale = 1.5;
+  assert(basis_ui_wire_encode_event(&ev, buf, sizeof(buf), &out_len) == BASIS_UI_WIRE_OK);
+  assert(out_len == 104U);
+  assert(basis_ui_wire_decode_event(buf, out_len, &dec) == BASIS_UI_WIRE_OK);
+  assert(dec.has_env_ext == 1 && dec.keyboard_inset == 120.0 && dec.font_scale == 1.5);
+
+  /* Invalid EnvironmentChanged: bad font_scale, negative keyboard_inset, NaN, bad length 96 */
+  ev.font_scale = 0.0;
+  assert(basis_ui_wire_encode_event(&ev, buf, sizeof(buf), &out_len) < 0);
+  ev.font_scale = 8.5;
+  assert(basis_ui_wire_encode_event(&ev, buf, sizeof(buf), &out_len) < 0);
+  ev.font_scale = 1.5;
+  ev.keyboard_inset = -1.0;
+  assert(basis_ui_wire_encode_event(&ev, buf, sizeof(buf), &out_len) < 0);
+  ev.keyboard_inset = NAN;
+  assert(basis_ui_wire_encode_event(&ev, buf, sizeof(buf), &out_len) < 0);
+  put_u32_le(buf + 8, 96U);
+  assert(basis_ui_wire_decode_event(buf, 96U, &dec) == BASIS_UI_WIRE_ERR_LENGTH_MISMATCH);
+
+  /* 2. NavTransaction, CanvasA11yAction, CanvasBackingLost positive + negative */
+  memset(&ev, 0, sizeof(ev));
+  ev.host_gen = 1;
+  ev.event_seq = 2;
+  ev.view_id = 7;
+  ev.kind = BASIS_UI_UPLINK_NAV_TRANSACTION;
+  ev.nav_tx_phase = BASIS_UI_NAV_TX_PROGRESS;
+  ev.nav_tx_id = 3;
+  ev.nav_tx_progress = 0.45;
+  assert(basis_ui_wire_encode_event(&ev, buf, sizeof(buf), &out_len) == BASIS_UI_WIRE_OK);
+  assert(out_len == 48U);
+  assert(basis_ui_wire_decode_event(buf, out_len, &dec) == BASIS_UI_WIRE_OK);
+  assert(dec.nav_tx_phase == BASIS_UI_NAV_TX_PROGRESS && dec.nav_tx_id == 3 &&
+         fabs(dec.nav_tx_progress - 0.45) < 1e-9);
+  ev.nav_tx_progress = NAN;
+  assert(basis_ui_wire_encode_event(&ev, buf, sizeof(buf), &out_len) < 0);
+  ev.nav_tx_progress = 1.2;
+  assert(basis_ui_wire_encode_event(&ev, buf, sizeof(buf), &out_len) < 0);
+  /* Tamper reserved word in NavTransaction */
+  put_i32_le(buf + 36, 1);
+  assert(basis_ui_wire_decode_event(buf, 48U, &dec) == BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED);
+
+  memset(&ev, 0, sizeof(ev));
+  ev.host_gen = 1;
+  ev.event_seq = 3;
+  ev.view_id = 12;
+  ev.kind = BASIS_UI_UPLINK_CANVAS_A11Y_ACTION;
+  ev.canvas_a11y_action = BASIS_UI_CANVAS_ACTION_INCREMENT;
+  ev.canvas_a11y_item_id = 1;
+  assert(basis_ui_wire_encode_event(&ev, buf, sizeof(buf), &out_len) == BASIS_UI_WIRE_OK);
+  assert(out_len == 40U);
+  assert(basis_ui_wire_decode_event(buf, out_len, &dec) == BASIS_UI_WIRE_OK);
+  assert(dec.canvas_a11y_action == BASIS_UI_CANVAS_ACTION_INCREMENT &&
+         dec.canvas_a11y_item_id == 1);
+  ev.canvas_a11y_item_id = 0;
+  assert(basis_ui_wire_encode_event(&ev, buf, sizeof(buf), &out_len) < 0);
+
+  memset(&ev, 0, sizeof(ev));
+  ev.host_gen = 1;
+  ev.event_seq = 4;
+  ev.view_id = 12;
+  ev.kind = BASIS_UI_UPLINK_CANVAS_BACKING_LOST;
+  assert(basis_ui_wire_encode_event(&ev, buf, sizeof(buf), &out_len) == BASIS_UI_WIRE_OK);
+  assert(out_len == 32U);
+  assert(basis_ui_wire_decode_event(buf, out_len, &dec) == BASIS_UI_WIRE_OK);
+  put_i32_le(buf + 28, 1); /* non-zero aux */
+  assert(basis_ui_wire_decode_event(buf, 32U, &dec) == BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED);
+
+  /* 3. Downlink SetCanvasFrame negative checks: non-ascending IDs, bad pad, unauthorized text, bad locus flags */
+  uint8_t locus[256];
+  size_t l_off = 24U;
+  l_off += write_locus_rect(locus + l_off, 0.0, 0.0, 100.0, 100.0);
+  l_off += write_locus_draw_text_run(locus + l_off, 9, 10.0, 10.0, 40.0, 20.0, 0.0, 0.0, 0.0, 1.0);
+  write_locus_header(locus, 1, 1, (int32_t)l_off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+
+  /* Build valid frame with active_text_ids = [9] (odd count -> 4B zero pad) */
+  uint8_t frame[512];
+  memset(frame, 0, sizeof(frame));
+  size_t rec_len = 56U + l_off;
+  size_t total = 32U + rec_len;
+  write_downlink_header(frame, (uint32_t)total, 1, 1, 0, 1, 0);
+  uint8_t *rec = frame + 32U;
+  put_u16_le(rec + 0, BASIS_UI_OP_SET_CANVAS_FRAME);
+  put_u16_le(rec + 2, 0);
+  put_i32_le(rec + 4, (int32_t)rec_len);
+  put_i32_le(rec + 8, 10);
+  put_i32_le(rec + 12, BASIS_UI_CANVAS_FLAG_FULL_REDRAW);
+  put_f64_le(rec + 16, 100.0);
+  put_f64_le(rec + 24, 100.0);
+  put_f64_le(rec + 32, 2.0);
+  put_i32_le(rec + 40, 1);
+  put_i32_le(rec + 44, (int32_t)l_off);
+  put_i32_le(rec + 48, 9);
+  put_i32_le(rec + 52, 0); /* 4B zero pad */
+  memcpy(rec + 56U, locus, l_off);
+  assert(basis_ui_wire_validate_frame(frame, total, NULL) == BASIS_UI_WIRE_OK);
+
+  /* Negative: non-zero padding after odd active_text_ids */
+  rec[52] = 1;
+  assert(basis_ui_wire_validate_frame(frame, total, NULL) == BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED);
+  rec[52] = 0;
+
+  /* Negative: unknown canvas flags bit */
+  put_i32_le(rec + 12, 2);
+  assert(basis_ui_wire_validate_frame(frame, total, NULL) == BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED);
+  put_i32_le(rec + 12, BASIS_UI_CANVAS_FLAG_FULL_REDRAW);
+
+  /* Negative: unauthorized DrawTextRun ID (active_text_ids = [7], DrawTextRun uses 9) */
+  put_i32_le(rec + 48, 7);
+  assert(basis_ui_wire_validate_frame(frame, total, NULL) < 0);
+  put_i32_le(rec + 48, 9);
+
+  /* Negative: unknown @locus wire flags (flags = 2) */
+  put_i32_le(rec + 56U + 20U, 2);
+  assert(basis_ui_wire_validate_frame(frame, total, NULL) < 0);
+  put_i32_le(rec + 56U + 20U, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+
+  /* Negative: bad @locus magic */
+  put_u32_le(rec + 56U + 0U, 0x12345678U);
+  assert(basis_ui_wire_validate_frame(frame, total, NULL) < 0);
+  put_u32_le(rec + 56U + 0U, BASIS_LOCUS_WIRE_MAGIC);
+
+  /* Negative: duplicate / non-ascending active_text_ids [9, 9] and [9, 5] */
+  uint8_t frame2[512];
+  memset(frame2, 0, sizeof(frame2));
+  size_t rec2_len = 56U; /* 48 + 2*4 = 56, wire_len = 0 */
+  write_downlink_header(frame2, (uint32_t)(32U + rec2_len), 1, 1, 0, 1, 0);
+  uint8_t *r2 = frame2 + 32U;
+  put_u16_le(r2 + 0, BASIS_UI_OP_SET_CANVAS_FRAME);
+  put_u16_le(r2 + 2, 0);
+  put_i32_le(r2 + 4, (int32_t)rec2_len);
+  put_i32_le(r2 + 8, 10);
+  put_i32_le(r2 + 12, 0);
+  put_f64_le(r2 + 16, 100.0);
+  put_f64_le(r2 + 24, 100.0);
+  put_f64_le(r2 + 32, 2.0);
+  put_i32_le(r2 + 40, 2);
+  put_i32_le(r2 + 44, 0);
+  put_i32_le(r2 + 48, 5);
+  put_i32_le(r2 + 52, 9);
+  assert(basis_ui_wire_validate_frame(frame2, 32U + rec2_len, NULL) == BASIS_UI_WIRE_OK);
+  put_i32_le(r2 + 48, 9);
+  put_i32_le(r2 + 52, 9);
+  assert(basis_ui_wire_validate_frame(frame2, 32U + rec2_len, NULL) < 0);
+  put_i32_le(r2 + 48, 9);
+  put_i32_le(r2 + 52, 5);
+  assert(basis_ui_wire_validate_frame(frame2, 32U + rec2_len, NULL) < 0);
+
+  /* Negative: unbalanced @locus Transform stack */
+  uint8_t bad_stack[128];
+  memset(bad_stack, 0, sizeof(bad_stack));
+  write_locus_header(bad_stack, 0, 1, 24 + 56, 0);
+  put_i32_le(bad_stack + 24, BASIS_LOCUS_OP_PUSH_TRANSFORM);
+  put_i32_le(bad_stack + 28, 56);
+  put_f64_le(bad_stack + 32, 1.0);
+  put_f64_le(bad_stack + 56, 1.0);
+  assert(basis_locus_wire_validate(bad_stack, 80U, NULL, 0, NULL) ==
+         BASIS_LOCUS_ERR_UNBALANCED_STACK);
+
+  /* Negative: SetNavOverlayProps NaN progress & TriggerHaptic bad kind/seq */
+  uint8_t fnav[64];
+  memset(fnav, 0, sizeof(fnav));
+  write_downlink_header(fnav, 64U, 1, 1, 0, 1, 0);
+  put_u16_le(fnav + 32, BASIS_UI_OP_SET_NAV_OVERLAY_PROPS);
+  put_u16_le(fnav + 34, 0);
+  put_i32_le(fnav + 36, 32);
+  put_i32_le(fnav + 40, 1);
+  put_i32_le(fnav + 44, 2);
+  put_i32_le(fnav + 48, 1);
+  put_i32_le(fnav + 52, BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE);
+  put_f64_le(fnav + 56, 0.5);
+  assert(basis_ui_wire_validate_frame(fnav, 64U, NULL) == BASIS_UI_WIRE_OK);
+  put_f64_le(fnav + 56, NAN);
+  assert(basis_ui_wire_validate_frame(fnav, 64U, NULL) < 0);
+  put_f64_le(fnav + 56, 0.5);
+  put_i32_le(fnav + 52, 8);
+  assert(basis_ui_wire_validate_frame(fnav, 64U, NULL) == BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED);
+
+  uint8_t fhap[56];
+  memset(fhap, 0, sizeof(fhap));
+  write_downlink_header(fhap, 56U, 1, 1, 0, 1, 0);
+  put_u16_le(fhap + 32, BASIS_UI_OP_TRIGGER_HAPTIC);
+  put_u16_le(fhap + 34, 0);
+  put_i32_le(fhap + 36, 24);
+  put_i32_le(fhap + 40, 0);
+  put_i32_le(fhap + 44, BASIS_UI_HAPTIC_LIGHT);
+  put_i32_le(fhap + 48, 1);
+  put_i32_le(fhap + 52, 0);
+  assert(basis_ui_wire_validate_frame(fhap, 56U, NULL) == BASIS_UI_WIRE_OK);
+  put_i32_le(fhap + 44, 8);
+  assert(basis_ui_wire_validate_frame(fhap, 56U, NULL) < 0);
+  put_i32_le(fhap + 44, BASIS_UI_HAPTIC_LIGHT);
+  put_i32_le(fhap + 48, 0);
+  assert(basis_ui_wire_validate_frame(fhap, 56U, NULL) < 0);
+
+  /* 4. SetCanvasA11yNodes positive & negative checks (duplicate item_id, pad, UTF-16, overflow) */
+  uint8_t fa11y[256];
+  memset(fa11y, 0, sizeof(fa11y));
+  /* Entry 1: 56B + 2 units ("A", "1") = 60 -> aligned 64B. Entry 2: 56B + 2 units = 64B.
+   * Record = 16 + 64 + 64 = 144B; total frame = 32 + 144 = 176B. */
+  write_downlink_header(fa11y, 176U, 1, 1, 0, 1, 0);
+  put_u16_le(fa11y + 32, BASIS_UI_OP_SET_CANVAS_A11Y_NODES);
+  put_u16_le(fa11y + 34, 0);
+  put_i32_le(fa11y + 36, 144);
+  put_i32_le(fa11y + 40, 10); /* view_id */
+  put_i32_le(fa11y + 44, 2);  /* node_count */
+  /* Entry 1 at offset 48 */
+  put_i32_le(fa11y + 48, 1);
+  put_i32_le(fa11y + 52, BASIS_UI_A11Y_ADJUSTABLE);
+  put_i32_le(fa11y + 56, BASIS_UI_CANVAS_A11Y_ACTION_INCREMENT | BASIS_UI_CANVAS_A11Y_ACTION_DELETE);
+  put_i32_le(fa11y + 60, 0);
+  put_f64_le(fa11y + 64, 20.0);
+  put_f64_le(fa11y + 72, 40.0);
+  put_f64_le(fa11y + 80, 40.0);
+  put_f64_le(fa11y + 88, 60.0);
+  put_i32_le(fa11y + 96, 1);  /* label_units */
+  put_i32_le(fa11y + 100, 1); /* value_units */
+  put_u16_le(fa11y + 104, 'A');
+  put_u16_le(fa11y + 106, '1');
+  /* Entry 2 at offset 112 */
+  put_i32_le(fa11y + 112, 2);
+  put_i32_le(fa11y + 116, BASIS_UI_A11Y_TEXT);
+  put_i32_le(fa11y + 120, BASIS_UI_CANVAS_A11Y_ACTION_ACTIVATE);
+  put_i32_le(fa11y + 124, 0);
+  put_f64_le(fa11y + 128, 180.0);
+  put_f64_le(fa11y + 136, 40.0);
+  put_f64_le(fa11y + 144, 40.0);
+  put_f64_le(fa11y + 152, 60.0);
+  put_i32_le(fa11y + 160, 1);
+  put_i32_le(fa11y + 164, 1);
+  put_u16_le(fa11y + 168, 'B');
+  put_u16_le(fa11y + 170, '2');
+  assert(basis_ui_wire_validate_frame(fa11y, 176U, NULL) == BASIS_UI_WIRE_OK);
+
+  /* Duplicate item_id rejected */
+  put_i32_le(fa11y + 112, 1);
+  assert(basis_ui_wire_validate_frame(fa11y, 176U, NULL) == BASIS_UI_WIRE_ERR_INVALID_PAYLOAD);
+  put_i32_le(fa11y + 112, 2);
+  /* Invalid actions_mask bit rejected */
+  put_i32_le(fa11y + 56, 16);
+  assert(basis_ui_wire_validate_frame(fa11y, 176U, NULL) == BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED);
+  put_i32_le(fa11y + 56, 1);
+  /* Non-zero entry tail padding rejected */
+  fa11y[108] = 1;
+  assert(basis_ui_wire_validate_frame(fa11y, 176U, NULL) == BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED);
+  fa11y[108] = 0;
+  /* Lone surrogate in label rejected */
+  put_u16_le(fa11y + 104, 0xd800U);
+  assert(basis_ui_wire_validate_frame(fa11y, 176U, NULL) == BASIS_UI_WIRE_ERR_INVALID_UTF16);
+  put_u16_le(fa11y + 104, 'A');
+  /* Signed overflow attack on label_units + value_units rejected */
+  put_i32_le(fa11y + 96, 0x40000001);
+  put_i32_le(fa11y + 100, 0x40000001);
+  assert(basis_ui_wire_validate_frame(fa11y, 176U, NULL) == BASIS_UI_WIRE_ERR_RECORD_TRUNCATED);
+  put_i32_le(fa11y + 96, 1);
+  put_i32_le(fa11y + 100, 1);
+  /* Trailing bytes after node_count entries rejected */
+  put_i32_le(fa11y + 44, 1);
+  assert(basis_ui_wire_validate_frame(fa11y, 176U, NULL) == BASIS_UI_WIRE_ERR_LENGTH_MISMATCH);
+  put_i32_le(fa11y + 44, 2);
+}
+
+static void test_canvas_backing_exact_damage_union_and_primitives(void) {
+  /*
+   * 1. DEF-05 invariant: disjoint multi-damage rects at 2x HiDPI must NOT wipe
+   *    static primitives lying in the bounding-box hole between damage rects.
+   */
+  basis_ui_canvas_backing_t *inc = basis_ui_canvas_backing_create(120.0, 60.0, 2.0);
+  basis_ui_canvas_backing_t *ref = basis_ui_canvas_backing_create(120.0, 60.0, 2.0);
+  assert(inc != NULL && ref != NULL);
+  assert(inc->width == 240 && inc->height == 120);
+
+  uint8_t w[1024];
+  size_t off = 24U;
+  off += write_locus_rect(w + off, 0.0, 0.0, 120.0, 60.0);
+  off += write_locus_draw_rect_fill(w + off, 10.0, 10.0, 20.0, 20.0, 1.0, 0.0, 0.0, 1.0);
+  off += write_locus_draw_rect_fill(w + off, 50.0, 10.0, 20.0, 20.0, 0.0, 1.0, 0.0, 1.0);
+  off += write_locus_draw_rect_fill(w + off, 90.0, 10.0, 20.0, 20.0, 0.0, 0.0, 1.0, 1.0);
+  write_locus_header(w, 1, 3, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(inc, w, off, 1, NULL) == 1);
+
+  /* Incremental update: 2 disjoint damage rects (left & right), hole (green at x=50..70) culled! */
+  off = 24U;
+  off += write_locus_rect(w + off, 10.0, 10.0, 20.0, 20.0);
+  off += write_locus_rect(w + off, 90.0, 10.0, 20.0, 20.0);
+  off += write_locus_draw_rect_fill(w + off, 10.0, 10.0, 20.0, 20.0, 0.0, 0.0, 1.0, 1.0);
+  off += write_locus_draw_rect_fill(w + off, 90.0, 10.0, 20.0, 20.0, 1.0, 0.0, 0.0, 1.0);
+  write_locus_header(w, 2, 2, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(inc, w, off, 0, NULL) == 1);
+
+  /* Reference full repaint of final 3-box state */
+  off = 24U;
+  off += write_locus_rect(w + off, 0.0, 0.0, 120.0, 60.0);
+  off += write_locus_draw_rect_fill(w + off, 10.0, 10.0, 20.0, 20.0, 0.0, 0.0, 1.0, 1.0);
+  off += write_locus_draw_rect_fill(w + off, 50.0, 10.0, 20.0, 20.0, 0.0, 1.0, 0.0, 1.0);
+  off += write_locus_draw_rect_fill(w + off, 90.0, 10.0, 20.0, 20.0, 1.0, 0.0, 0.0, 1.0);
+  write_locus_header(w, 1, 3, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(ref, w, off, 1, NULL) == 1);
+
+  assert(basis_ui_canvas_backing_sample_logical_rgba(inc, 60.0, 20.0) == 0x00ff00ffU);
+  assert(basis_ui_canvas_backing_diff_pixels(inc, ref) == 0);
+
+  /*
+   * 2. Overlapping damage rects + translucent fill + DrawRoundedRectStroke (all 4 sides, DEF-04)
+   *    must NOT double-blend translucent pixels in the overlap region.
+   */
+  off = 24U;
+  off += write_locus_rect(w + off, 0.0, 0.0, 80.0, 60.0);
+  off += write_locus_rect(w + off, 40.0, 0.0, 80.0, 60.0);
+  off += write_locus_draw_rect_fill(w + off, 20.0, 10.0, 80.0, 40.0, 1.0, 0.0, 0.0, 0.5);
+  off += write_locus_draw_rounded_rect_stroke(
+      w + off, 20.0, 10.0, 80.0, 40.0, 4.0, 2.0, 0.0, 0.0, 1.0, 0.5);
+  write_locus_header(w, 2, 2, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(inc, w, off, 1, NULL) == 1);
+
+  off = 24U;
+  off += write_locus_rect(w + off, 0.0, 0.0, 120.0, 60.0);
+  off += write_locus_draw_rect_fill(w + off, 20.0, 10.0, 80.0, 40.0, 1.0, 0.0, 0.0, 0.5);
+  off += write_locus_draw_rounded_rect_stroke(
+      w + off, 20.0, 10.0, 80.0, 40.0, 4.0, 2.0, 0.0, 0.0, 1.0, 0.5);
+  write_locus_header(w, 1, 2, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(ref, w, off, 1, NULL) == 1);
+
+  /* Verify left & right edges of DrawRoundedRectStroke are painted (non-zero blue channel) */
+  uint32_t left_edge = basis_ui_canvas_backing_sample_logical_rgba(inc, 21.0, 30.0);
+  uint32_t right_edge = basis_ui_canvas_backing_sample_logical_rgba(inc, 99.0, 30.0);
+  assert((left_edge & 0x0000ff00U) != 0U && (right_edge & 0x0000ff00U) != 0U);
+  assert(basis_ui_canvas_backing_diff_pixels(inc, ref) == 0);
+
+  /* 3. has_damage() && !has_ops() last-primitive erase clears damage region to 0 */
+  off = 24U;
+  off += write_locus_rect(w + off, 0.0, 0.0, 120.0, 60.0);
+  write_locus_header(w, 1, 0, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(inc, w, off, 0, NULL) == 1);
+  assert(basis_ui_canvas_backing_sample_logical_rgba(inc, 60.0, 30.0) == 0U);
+  basis_ui_canvas_backing_clear_all(ref);
+  assert(basis_ui_canvas_backing_diff_pixels(inc, ref) == 0);
+
+  /* 3b. Transform + ClipRect + OpacityLayer stack replay matches direct full repaint,
+   *     and malformed wire payload is rejected with 0 mutation of existing pixels. */
+  off = 24U;
+  off += write_locus_rect(w + off, 0.0, 0.0, 120.0, 60.0);
+  /* PushTransform translate(10, 5) */
+  put_i32_le(w + off + 0, BASIS_LOCUS_OP_PUSH_TRANSFORM);
+  put_i32_le(w + off + 4, 56);
+  put_f64_le(w + off + 8, 1.0);
+  put_f64_le(w + off + 16, 0.0);
+  put_f64_le(w + off + 24, 0.0);
+  put_f64_le(w + off + 32, 1.0);
+  put_f64_le(w + off + 40, 10.0);
+  put_f64_le(w + off + 48, 5.0);
+  off += 56U;
+  /* PushClipRect(0, 0, 20, 20) -> world (10..30, 5..25) */
+  put_i32_le(w + off + 0, BASIS_LOCUS_OP_PUSH_CLIP_RECT);
+  put_i32_le(w + off + 4, 40);
+  write_locus_rect(w + off + 8, 0.0, 0.0, 20.0, 20.0);
+  off += 40U;
+  /* PushOpacityLayer(0.5) */
+  put_i32_le(w + off + 0, BASIS_LOCUS_OP_PUSH_OPACITY_LAYER);
+  put_i32_le(w + off + 4, 56);
+  put_f64_le(w + off + 8, 0.5);
+  write_locus_rect(w + off + 16, 0.0, 0.0, 20.0, 20.0);
+  put_i32_le(w + off + 48, 0);
+  put_i32_le(w + off + 52, 0);
+  off += 56U;
+  /* DrawRectFill(0, 0, 40, 40, opaque green) -> clipped to (10..30, 5..25) with alpha=0.5 */
+  off += write_locus_draw_rect_fill(w + off, 0.0, 0.0, 40.0, 40.0, 0.0, 1.0, 0.0, 1.0);
+  put_i32_le(w + off + 0, BASIS_LOCUS_OP_POP_OPACITY_LAYER);
+  put_i32_le(w + off + 4, 8);
+  off += 8U;
+  put_i32_le(w + off + 0, BASIS_LOCUS_OP_POP_CLIP);
+  put_i32_le(w + off + 4, 8);
+  off += 8U;
+  put_i32_le(w + off + 0, BASIS_LOCUS_OP_POP_TRANSFORM);
+  put_i32_le(w + off + 4, 8);
+  off += 8U;
+  write_locus_header(w, 1, 7, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(inc, w, off, 1, NULL) == 1);
+  assert(basis_ui_canvas_backing_sample_logical_rgba(inc, 15.0, 10.0) == 0x00ff0080U);
+  assert(basis_ui_canvas_backing_sample_logical_rgba(inc, 35.0, 10.0) == 0U);
+  uint64_t hash_before_bad = basis_ui_canvas_backing_hash_fnv1a(inc);
+  /* Corrupt command_count to leave unclosed stack -> must fail & leave backing untouched */
+  put_i32_le(w + 12, 6);
+  assert(basis_ui_canvas_backing_apply_wire(inc, w, off, 1, NULL) == 0);
+  assert(basis_ui_canvas_backing_hash_fnv1a(inc) == hash_before_bad);
+
+  basis_ui_canvas_backing_destroy(inc);
+  basis_ui_canvas_backing_destroy(ref);
+
+  /*
+   * 4. Host Phase A/B/C four-party text pool + haptic_seq dedup across SetCanvasFrame & reject.
+   */
+  basis_ui_host_t host;
+  assert(basis_ui_host_init(&host, 1, 1) == BASIS_TEXT_POOL_OK);
+  int32_t t1 = basis_text_pool_alloc(&host.pool, NULL);
+  int32_t t2 = basis_text_pool_alloc(&host.pool, NULL);
+  assert(t1 == 1 && t2 == 2);
+
+  /* Frame 1: CreateView(1, CanvasView) + SetCanvasFrame(active=[1, 2], DrawTextRun(1)) + TriggerHaptic(seq=1) */
+  uint8_t locus1[256];
+  size_t l1 = 24U;
+  l1 += write_locus_rect(locus1 + l1, 0.0, 0.0, 80.0, 40.0);
+  l1 += write_locus_draw_text_run(locus1 + l1, t1, 4.0, 4.0, 20.0, 12.0, 0.0, 0.0, 0.0, 1.0);
+  write_locus_header(locus1, 1, 1, (int32_t)l1, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+
+  uint8_t fbuf[1024];
+  memset(fbuf, 0, sizeof(fbuf));
+  size_t pos = 32U;
+  put_u16_le(fbuf + pos, BASIS_UI_OP_CREATE_VIEW);
+  put_i32_le(fbuf + pos + 4, 16);
+  put_i32_le(fbuf + pos + 8, 1);
+  put_i32_le(fbuf + pos + 12, BASIS_UI_VIEW_CANVAS_VIEW);
+  pos += 16U;
+
+  size_t cf_len = 56U + l1; /* 48 + 2*4 = 56 */
+  put_u16_le(fbuf + pos, BASIS_UI_OP_SET_CANVAS_FRAME);
+  put_i32_le(fbuf + pos + 4, (int32_t)cf_len);
+  put_i32_le(fbuf + pos + 8, 1);
+  put_i32_le(fbuf + pos + 12, BASIS_UI_CANVAS_FLAG_FULL_REDRAW);
+  put_f64_le(fbuf + pos + 16, 80.0);
+  put_f64_le(fbuf + pos + 24, 40.0);
+  put_f64_le(fbuf + pos + 32, 1.0);
+  put_i32_le(fbuf + pos + 40, 2);
+  put_i32_le(fbuf + pos + 44, (int32_t)l1);
+  put_i32_le(fbuf + pos + 48, t1);
+  put_i32_le(fbuf + pos + 52, t2);
+  memcpy(fbuf + pos + 56U, locus1, l1);
+  pos += cf_len;
+
+  put_u16_le(fbuf + pos, BASIS_UI_OP_TRIGGER_HAPTIC);
+  put_i32_le(fbuf + pos + 4, 24);
+  put_i32_le(fbuf + pos + 8, 0);
+  put_i32_le(fbuf + pos + 12, BASIS_UI_HAPTIC_SELECTION);
+  put_i32_le(fbuf + pos + 16, 1);
+  put_i32_le(fbuf + pos + 20, 0);
+  pos += 24U;
+  write_downlink_header(fbuf, (uint32_t)pos, 1, 1, 0, 3, BASIS_UI_FLAG_FULL_SYNC);
+  assert(basis_ui_host_submit(&host, fbuf, (int32_t)pos) == 1);
+  assert(host.haptic_count == 1 && host.last_haptic_seq == 1);
+
+  /* Layout releases Party 1 for both t1 and t2; both must STAY LIVE via Party 2 canvas_held_text_ids! */
+  assert(basis_text_pool_release_layout(&host.pool, t1) == BASIS_TEXT_POOL_OK);
+  assert(basis_text_pool_release_layout(&host.pool, t2) == BASIS_TEXT_POOL_OK);
+  assert(basis_text_pool_is_live(&host.pool, t1) && basis_text_pool_is_live(&host.pool, t2));
+
+  /* Frame 2 (rejected): wire_len=0 syncing active=[t2] + duplicate haptic_seq=1; rejected -> t1 stays live! */
+  memset(fbuf, 0, sizeof(fbuf));
+  pos = 32U;
+  put_u16_le(fbuf + pos, BASIS_UI_OP_SET_CANVAS_FRAME);
+  put_i32_le(fbuf + pos + 4, 56);
+  put_i32_le(fbuf + pos + 8, 1);
+  put_i32_le(fbuf + pos + 12, 0);
+  put_f64_le(fbuf + pos + 16, 80.0);
+  put_f64_le(fbuf + pos + 24, 40.0);
+  put_f64_le(fbuf + pos + 32, 1.0);
+  put_i32_le(fbuf + pos + 40, 1);
+  put_i32_le(fbuf + pos + 44, 0);
+  put_i32_le(fbuf + pos + 48, t2);
+  put_i32_le(fbuf + pos + 52, 0);
+  pos += 56U;
+  put_u16_le(fbuf + pos, BASIS_UI_OP_TRIGGER_HAPTIC);
+  put_i32_le(fbuf + pos + 4, 24);
+  put_i32_le(fbuf + pos + 8, 0);
+  put_i32_le(fbuf + pos + 12, BASIS_UI_HAPTIC_SELECTION);
+  put_i32_le(fbuf + pos + 16, 1); /* duplicate seq=1 must be deduped */
+  put_i32_le(fbuf + pos + 20, 0);
+  pos += 24U;
+  write_downlink_header(fbuf, (uint32_t)pos, 1, 2, 1, 2, 0);
+  host.reject_next = 1;
+  assert(basis_ui_host_submit(&host, fbuf, (int32_t)pos) == 0);
+  assert(basis_text_pool_is_live(&host.pool, t1) && basis_text_pool_is_live(&host.pool, t2));
+
+  /* Accept Frame 2 now -> t1 physically freed, t2 stays live, haptic_count stays 1 (deduped)! */
+  assert(basis_ui_host_submit(&host, fbuf, (int32_t)pos) == 1);
+  assert(!basis_text_pool_is_live(&host.pool, t1) && basis_text_pool_is_live(&host.pool, t2));
+  assert(host.haptic_count == 1 && host.last_haptic_seq == 1);
+
+  /* Destroy views -> t2 physically freed, pool 100% clean! */
+  basis_ui_host_destroy_views(&host);
+  assert(basis_text_pool_is_clean(&host.pool));
+  assert(basis_ui_host_deinit(&host) == 0);
+}
+
+static size_t write_locus_draw_rect_stroke(
+    uint8_t *buf,
+    double x,
+    double y,
+    double w,
+    double h,
+    double stroke_w,
+    double r,
+    double g,
+    double b,
+    double a) {
+  /* 8 hdr + 32 rect + 32 stroke hdr + 40 solid paint = 112 */
+  put_i32_le(buf + 0, BASIS_LOCUS_OP_DRAW_RECT_STROKE);
+  put_i32_le(buf + 4, 112);
+  write_locus_rect(buf + 8, x, y, w, h);
+  put_f64_le(buf + 40, stroke_w);
+  put_f64_le(buf + 48, 4.0);
+  put_i32_le(buf + 56, 0);
+  put_i32_le(buf + 60, 0);
+  put_i32_le(buf + 64, 0);
+  put_i32_le(buf + 68, 0);
+  put_i32_le(buf + 72, 1);
+  put_i32_le(buf + 76, 0);
+  write_locus_color(buf + 80, r, g, b, a);
+  return 112U;
+}
+
+static size_t write_locus_draw_rounded_rect_fill(
+    uint8_t *buf,
+    double x,
+    double y,
+    double w,
+    double h,
+    double rad,
+    double r,
+    double g,
+    double b,
+    double a) {
+  /* 8 hdr + 96 rrect + 40 solid paint = 144 */
+  put_i32_le(buf + 0, BASIS_LOCUS_OP_DRAW_ROUNDED_RECT_FILL);
+  put_i32_le(buf + 4, 144);
+  write_locus_rect(buf + 8, x, y, w, h);
+  for (int i = 0; i < 8; i++) {
+    put_f64_le(buf + 40 + (size_t)i * 8U, rad);
+  }
+  put_i32_le(buf + 104, 1);
+  put_i32_le(buf + 108, 0);
+  write_locus_color(buf + 112, r, g, b, a);
+  return 144U;
+}
+
+static size_t write_locus_draw_path_rect_fill(
+    uint8_t *buf,
+    double x0,
+    double y0,
+    double x1,
+    double y1,
+    double r,
+    double g,
+    double b,
+    double a) {
+  /* Path: 8 hdr + MoveTo(24) + LineTo(24) + Close(8) = 64B. Paint: 40B. Total: 8+64+40=112B. */
+  put_i32_le(buf + 0, BASIS_LOCUS_OP_DRAW_PATH_FILL);
+  put_i32_le(buf + 4, 112);
+  put_i32_le(buf + 8, 0);  /* NonZero */
+  put_i32_le(buf + 12, 3); /* 3 commands */
+  put_i32_le(buf + 16, 0); /* MoveTo */
+  put_i32_le(buf + 20, 0);
+  put_f64_le(buf + 24, x0);
+  put_f64_le(buf + 32, y0);
+  put_i32_le(buf + 40, 1); /* LineTo */
+  put_i32_le(buf + 44, 0);
+  put_f64_le(buf + 48, x1);
+  put_f64_le(buf + 56, y1);
+  put_i32_le(buf + 64, 4); /* Close */
+  put_i32_le(buf + 68, 0);
+  put_i32_le(buf + 72, 1); /* Paint::Solid */
+  put_i32_le(buf + 76, 0);
+  write_locus_color(buf + 80, r, g, b, a);
+  return 112U;
+}
+
+static size_t write_locus_draw_path_rect_stroke(
+    uint8_t *buf,
+    double x0,
+    double y0,
+    double x1,
+    double y1,
+    double stroke_w,
+    double r,
+    double g,
+    double b,
+    double a) {
+  /* Path: 64B. Stroke: 32 + 40 = 72B. Total: 8 + 64 + 72 = 144B. */
+  put_i32_le(buf + 0, BASIS_LOCUS_OP_DRAW_PATH_STROKE);
+  put_i32_le(buf + 4, 144);
+  put_i32_le(buf + 8, 0);
+  put_i32_le(buf + 12, 3);
+  put_i32_le(buf + 16, 0);
+  put_i32_le(buf + 20, 0);
+  put_f64_le(buf + 24, x0);
+  put_f64_le(buf + 32, y0);
+  put_i32_le(buf + 40, 1);
+  put_i32_le(buf + 44, 0);
+  put_f64_le(buf + 48, x1);
+  put_f64_le(buf + 56, y1);
+  put_i32_le(buf + 64, 4);
+  put_i32_le(buf + 68, 0);
+  put_f64_le(buf + 72, stroke_w);
+  put_f64_le(buf + 80, 4.0);
+  put_i32_le(buf + 88, 0);
+  put_i32_le(buf + 92, 0);
+  put_i32_le(buf + 96, 0);
+  put_i32_le(buf + 100, 0);
+  put_i32_le(buf + 104, 1);
+  put_i32_le(buf + 108, 0);
+  write_locus_color(buf + 112, r, g, b, a);
+  return 144U;
+}
+
+static void test_def06_large_finite_coords_and_oversized_canvas(void) {
+  basis_ui_canvas_backing_t *big = basis_ui_canvas_backing_create(120.0, 60.0, 2.0);
+  basis_ui_canvas_backing_t *ref = basis_ui_canvas_backing_create(120.0, 60.0, 2.0);
+  assert(big != NULL && ref != NULL);
+
+  /* 1. Out-of-range sample_logical_rgba coordinates must safely return 0 with zero UB. */
+  assert(basis_ui_canvas_backing_sample_logical_rgba(big, -1e12, -1e12) == 0U);
+  assert(basis_ui_canvas_backing_sample_logical_rgba(big, 1e12, 1e12) == 0U);
+  assert(basis_ui_canvas_backing_sample_logical_rgba(big, -1e308, 1e308) == 0U);
+
+  /* 2. Cross-viewport large finite damage + PushClipRect + PushClipRoundedRect + DrawRectFill */
+  uint8_t w[1024];
+  size_t off = 24U;
+  off += write_locus_rect(w + off, -1e12, -1e12, 2e12, 2e12);
+  put_i32_le(w + off + 0, BASIS_LOCUS_OP_PUSH_CLIP_RECT);
+  put_i32_le(w + off + 4, 40);
+  write_locus_rect(w + off + 8, -1e12, 5.0, 2e12, 50.0);
+  off += 40U;
+  put_i32_le(w + off + 0, BASIS_LOCUS_OP_PUSH_CLIP_ROUNDED_RECT);
+  put_i32_le(w + off + 4, 104);
+  write_locus_rect(w + off + 8, -1e12, 5.0, 2e12, 50.0);
+  memset(w + off + 40, 0, 64U);
+  off += 104U;
+  off += write_locus_draw_rect_fill(w + off, -1e12, 10.0, 2e12, 20.0, 0.2, 0.4, 0.8, 1.0);
+  put_i32_le(w + off + 0, BASIS_LOCUS_OP_POP_CLIP);
+  put_i32_le(w + off + 4, 8);
+  off += 8U;
+  put_i32_le(w + off + 0, BASIS_LOCUS_OP_POP_CLIP);
+  put_i32_le(w + off + 4, 8);
+  off += 8U;
+  write_locus_header(w, 1, 5, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_locus_wire_validate(w, off, NULL, 0, NULL) == BASIS_LOCUS_OK);
+  assert(basis_ui_canvas_backing_apply_wire(big, w, off, 1, NULL) == 1);
+
+  off = 24U;
+  off += write_locus_rect(w + off, 0.0, 0.0, 120.0, 60.0);
+  off += write_locus_draw_rect_fill(w + off, 0.0, 10.0, 120.0, 20.0, 0.2, 0.4, 0.8, 1.0);
+  write_locus_header(w, 1, 1, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(ref, w, off, 1, NULL) == 1);
+  assert(basis_ui_canvas_backing_diff_pixels(big, ref) == 0);
+  assert(basis_ui_canvas_backing_sample_logical_rgba(big, 60.0, 20.0) != 0U);
+
+  /* 3. Cross-viewport DrawRectStroke: top & bottom visible, off-screen left/right NOT drawn */
+  off = 24U;
+  off += write_locus_rect(w + off, 0.0, 0.0, 120.0, 60.0);
+  off += write_locus_draw_rect_stroke(w + off, -1e12, 10.0, 2e12, 20.0, 2.0, 1.0, 0.0, 0.0, 1.0);
+  write_locus_header(w, 1, 1, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(big, w, off, 1, NULL) == 1);
+
+  off = 24U;
+  off += write_locus_rect(w + off, 0.0, 0.0, 120.0, 60.0);
+  off += write_locus_draw_rect_fill(w + off, 0.0, 10.0, 120.0, 2.0, 1.0, 0.0, 0.0, 1.0);
+  off += write_locus_draw_rect_fill(w + off, 0.0, 28.0, 120.0, 2.0, 1.0, 0.0, 0.0, 1.0);
+  write_locus_header(w, 1, 2, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(ref, w, off, 1, NULL) == 1);
+  assert(basis_ui_canvas_backing_diff_pixels(big, ref) == 0);
+  assert(basis_ui_canvas_backing_sample_logical_rgba(big, 0.5, 20.0) == 0U);
+  assert(basis_ui_canvas_backing_sample_logical_rgba(big, 119.5, 20.0) == 0U);
+
+  /* 3b. Oversized stroke_w (1e12) on in-viewport DrawRectStroke fills entire rect cleanly */
+  off = 24U;
+  off += write_locus_rect(w + off, 0.0, 0.0, 120.0, 60.0);
+  off += write_locus_draw_rect_stroke(w + off, 10.0, 10.0, 30.0, 20.0, 1e12, 0.0, 1.0, 0.0, 0.5);
+  write_locus_header(w, 1, 1, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(big, w, off, 1, NULL) == 1);
+
+  off = 24U;
+  off += write_locus_rect(w + off, 0.0, 0.0, 120.0, 60.0);
+  off += write_locus_draw_rect_fill(w + off, 10.0, 10.0, 30.0, 20.0, 0.0, 1.0, 0.0, 0.5);
+  write_locus_header(w, 1, 1, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(ref, w, off, 1, NULL) == 1);
+  assert(basis_ui_canvas_backing_diff_pixels(big, ref) == 0);
+
+  /* 4. Cross-viewport DrawRoundedRectFill, DrawRoundedRectStroke, DrawTextRun */
+  off = 24U;
+  off += write_locus_rect(w + off, 0.0, 0.0, 120.0, 60.0);
+  off += write_locus_draw_rounded_rect_fill(w + off, -1e12, 10.0, 2e12, 20.0, 4.0, 0.0, 0.0, 1.0, 1.0);
+  write_locus_header(w, 1, 1, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(big, w, off, 1, NULL) == 1);
+  off = 24U;
+  off += write_locus_rect(w + off, 0.0, 0.0, 120.0, 60.0);
+  off += write_locus_draw_rect_fill(w + off, 0.0, 10.0, 120.0, 20.0, 0.0, 0.0, 1.0, 1.0);
+  write_locus_header(w, 1, 1, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(ref, w, off, 1, NULL) == 1);
+  assert(basis_ui_canvas_backing_diff_pixels(big, ref) == 0);
+
+  off = 24U;
+  off += write_locus_rect(w + off, 0.0, 0.0, 120.0, 60.0);
+  off += write_locus_draw_rounded_rect_stroke(w + off, -1e12, 10.0, 2e12, 20.0, 4.0, 2.0, 1.0, 0.5, 0.0, 1.0);
+  write_locus_header(w, 1, 1, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(big, w, off, 1, NULL) == 1);
+  assert(basis_ui_canvas_backing_sample_logical_rgba(big, 60.0, 11.0) != 0U);
+  assert(basis_ui_canvas_backing_sample_logical_rgba(big, 60.0, 20.0) == 0U);
+
+  off = 24U;
+  off += write_locus_rect(w + off, 0.0, 0.0, 120.0, 60.0);
+  off += write_locus_draw_text_run(w + off, 0, -1e12, 10.0, 2e12, 20.0, 0.5, 0.5, 0.5, 1.0);
+  write_locus_header(w, 1, 1, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(big, w, off, 1, NULL) == 1);
+  off = 24U;
+  off += write_locus_rect(w + off, 0.0, 0.0, 120.0, 60.0);
+  off += write_locus_draw_rect_fill(w + off, 0.0, 10.0, 120.0, 20.0, 0.5, 0.5, 0.5, 1.0);
+  write_locus_header(w, 1, 1, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(ref, w, off, 1, NULL) == 1);
+  assert(basis_ui_canvas_backing_diff_pixels(big, ref) == 0);
+
+  /* 5. DrawPathFill & DrawPathStroke with extreme finite vertices (-1e308 .. +1e308 -> max-min=+Inf) */
+  off = 24U;
+  off += write_locus_rect(w + off, 0.0, 0.0, 120.0, 60.0);
+  off += write_locus_draw_path_rect_fill(w + off, -1e308, 10.0, 1e308, 30.0, 0.1, 0.9, 0.2, 1.0);
+  write_locus_header(w, 1, 1, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(big, w, off, 1, NULL) == 1);
+  off = 24U;
+  off += write_locus_rect(w + off, 0.0, 0.0, 120.0, 60.0);
+  off += write_locus_draw_rect_fill(w + off, 0.0, 10.0, 120.0, 20.0, 0.1, 0.9, 0.2, 1.0);
+  write_locus_header(w, 1, 1, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(ref, w, off, 1, NULL) == 1);
+  assert(basis_ui_canvas_backing_diff_pixels(big, ref) == 0);
+
+  off = 24U;
+  off += write_locus_rect(w + off, 0.0, 0.0, 120.0, 60.0);
+  off += write_locus_draw_path_rect_stroke(w + off, -1e308, 10.0, 1e308, 30.0, 1e12, 0.1, 0.9, 0.2, 1.0);
+  write_locus_header(w, 1, 1, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(big, w, off, 1, NULL) == 1);
+  assert(basis_ui_canvas_backing_diff_pixels(big, ref) == 0);
+
+  /* 6. Extreme finite PushTransform overflowing coordinates to +-Inf/NaN -> zero UB */
+  off = 24U;
+  off += write_locus_rect(w + off, 0.0, 0.0, 120.0, 60.0);
+  put_i32_le(w + off + 0, BASIS_LOCUS_OP_PUSH_TRANSFORM);
+  put_i32_le(w + off + 4, 56);
+  put_f64_le(w + off + 8, 1e300);
+  put_f64_le(w + off + 16, 0.0);
+  put_f64_le(w + off + 24, 0.0);
+  put_f64_le(w + off + 32, 1e300);
+  put_f64_le(w + off + 40, -1e300);
+  put_f64_le(w + off + 48, 0.0);
+  off += 56U;
+  off += write_locus_draw_rect_fill(w + off, -1e10, 10.0, 2e10, 20.0, 1.0, 0.0, 0.0, 1.0);
+  put_i32_le(w + off + 0, BASIS_LOCUS_OP_POP_TRANSFORM);
+  put_i32_le(w + off + 4, 8);
+  off += 8U;
+  write_locus_header(w, 1, 3, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(big, w, off, 1, NULL) == 1);
+
+  basis_ui_canvas_backing_destroy(big);
+  basis_ui_canvas_backing_destroy(ref);
+
+  /* 7. Oversized SetCanvasFrame (logical_width=1e12, scale=2.0 and 1e308*2=+Inf) -> zero UB, safe decline */
+  basis_ui_host_t host;
+  assert(basis_ui_host_init(&host, 1, 1) == BASIS_TEXT_POOL_OK);
+  uint8_t locus_empty[64];
+  size_t le = 24U;
+  le += write_locus_rect(locus_empty + le, 0.0, 0.0, 10.0, 10.0);
+  write_locus_header(locus_empty, 1, 0, (int32_t)le, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+
+  uint8_t fbuf[256];
+  memset(fbuf, 0, sizeof(fbuf));
+  size_t pos = 32U;
+  pos += append_create_view(fbuf + pos, 1, BASIS_UI_VIEW_CANVAS_VIEW);
+  size_t cf_len = 48U + le;
+  put_u16_le(fbuf + pos, BASIS_UI_OP_SET_CANVAS_FRAME);
+  put_i32_le(fbuf + pos + 4, (int32_t)cf_len);
+  put_i32_le(fbuf + pos + 8, 1);
+  put_i32_le(fbuf + pos + 12, BASIS_UI_CANVAS_FLAG_FULL_REDRAW);
+  put_f64_le(fbuf + pos + 16, 1e12);
+  put_f64_le(fbuf + pos + 24, 100.0);
+  put_f64_le(fbuf + pos + 32, 2.0);
+  put_i32_le(fbuf + pos + 40, 0);
+  put_i32_le(fbuf + pos + 44, (int32_t)le);
+  memcpy(fbuf + pos + 48U, locus_empty, le);
+  pos += cf_len;
+  write_downlink_header(fbuf, (uint32_t)pos, 1, 1, 0, 2, BASIS_UI_FLAG_FULL_SYNC);
+  assert(basis_ui_host_submit(&host, fbuf, (int32_t)pos) == 1);
+  const basis_ui_view_t *cv = basis_ui_host_find_view(&host, 1);
+  assert(cv != NULL && cv->canvas_backing == NULL);
+
+  /* Also test logical_width * scale -> +Inf */
+  put_f64_le(fbuf + 32U + 16U + 16U, 1e308);
+  write_downlink_header(fbuf, (uint32_t)pos, 1, 2, 1, 2, BASIS_UI_FLAG_FULL_SYNC);
+  assert(basis_ui_host_submit(&host, fbuf, (int32_t)pos) == 1);
+  cv = basis_ui_host_find_view(&host, 1);
+  assert(cv != NULL && cv->canvas_backing == NULL);
+
+  basis_ui_host_destroy_views(&host);
+  assert(basis_text_pool_is_clean(&host.pool));
+  assert(basis_ui_host_deinit(&host) == 0);
+}
+
+static void ref_force_full_redraw_all_canvases(basis_ui_host_t *ref_host, int32_t ref_inst) {
+  int32_t ids[16];
+  size_t n = 0;
+  for (size_t i = 0; i < ref_host->view_count && n < 16U; i++) {
+    if (ref_host->views[i]->kind == BASIS_UI_VIEW_CANVAS_VIEW) {
+      ids[n++] = ref_host->views[i]->view_id;
+    }
+  }
+  for (size_t i = 0; i < n; i++) {
+    assert(basis_ui_host_enqueue_canvas_backing_lost(ref_host, ref_inst, ids[i]) == 1);
+  }
+}
+
+static int32_t ref_tick_full_redraw(basis_ui_host_t *ref_host, int32_t ref_inst) {
+  ref_force_full_redraw_all_canvases(ref_host, ref_inst);
+  return basis_ui_host_tick(ref_host, ref_inst);
+}
+
+static void write_nav_canvas_step(
+    FILE *steps_fp,
+    int *first_step,
+    const char *step_name,
+    const basis_ui_host_t *host,
+    const basis_ui_host_t *ref_host,
+    int32_t inst,
+    int32_t accepted,
+    const int32_t *pointer_arbs,
+    size_t pointer_arb_count) {
+  if (!*first_step) {
+    fputs(",\n", steps_fp);
+  }
+  *first_step = 0;
+  basis_ui_host_write_nav_canvas_step_json(
+      steps_fp,
+      step_name,
+      host,
+      ref_host,
+      accepted,
+      basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_LAYOUT_SOLVES),
+      basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_TEXT_MEASURES),
+      basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_OPS),
+      pointer_arbs,
+      pointer_arb_count);
+}
+
+static void run_nav_canvas_19_steps(const char *nav_canvas_golden_out) {
+  FILE *fp = NULL;
+  if (nav_canvas_golden_out != NULL) {
+    fp = fopen(nav_canvas_golden_out, "wb");
+    assert(fp != NULL);
+  }
+  FILE *steps_fp = tmpfile();
+  assert(steps_fp != NULL);
+  int first_step = 1;
+
+  assert(basis_ui_select_root(BASIS_UI_ROOT_NAV_CANVAS_GOLDEN) == 1);
+  int32_t inst = basis_ui_mount(1, 390.0, 600.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0);
+  int32_t ref_inst = basis_ui_mount(1, 390.0, 600.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0);
+  assert(inst > 0 && ref_inst > 0 && inst != ref_inst);
+
+  basis_ui_host_t host1;
+  basis_ui_host_t ref_host1;
+  assert(basis_ui_host_init(&host1, 1, 1) == BASIS_TEXT_POOL_OK);
+  assert(basis_ui_host_init(&ref_host1, 1, 1) == BASIS_TEXT_POOL_OK);
+
+  /* Step 1: initial_mount */
+  int32_t ok1 = basis_ui_host_tick(&host1, inst);
+  assert(ok1 == 1);
+  assert(ref_tick_full_redraw(&ref_host1, ref_inst) == 1);
+  write_nav_canvas_step(steps_fp, &first_step, "initial_mount", &host1, &ref_host1, inst, ok1, NULL, 0);
+
+  const basis_ui_view_t *nav_v = basis_ui_host_find_by_a11y_label(&host1, "Main NavStack");
+  const basis_ui_view_t *search_v = basis_ui_host_find_by_a11y_label(&host1, "Search Input");
+  const basis_ui_view_t *list_v = basis_ui_host_find_by_a11y_label(&host1, "Main Card List");
+  assert(nav_v != NULL && search_v != NULL && list_v != NULL);
+  int32_t nav_id = nav_v->view_id;
+  int32_t search_id = search_v->view_id;
+  int32_t list_id = list_v->view_id;
+
+  /* Step 2: search_edit */
+  assert(basis_ui_host_enqueue_text_input_snapshot_utf8(&host1, inst, search_id, "Chart", 5, 5, -1, -1, 1) == 1);
+  assert(basis_ui_host_enqueue_text_input_snapshot_utf8(&ref_host1, ref_inst, search_id, "Chart", 5, 5, -1, -1, 1) == 1);
+  int32_t ok2 = basis_ui_host_tick(&host1, inst);
+  assert(ok2 == 1 && ref_tick_full_redraw(&ref_host1, ref_inst) == 1);
+  write_nav_canvas_step(steps_fp, &first_step, "search_edit", &host1, &ref_host1, inst, ok2, NULL, 0);
+
+  /* Step 3: scroll_main_list */
+  assert(basis_ui_host_enqueue_scroll(&host1, inst, list_id, 0.0, 240.0, 0.0, 0.0, 1, 0) == 1);
+  assert(basis_ui_host_enqueue_scroll(&ref_host1, ref_inst, list_id, 0.0, 240.0, 0.0, 0.0, 1, 0) == 1);
+  int32_t ok3 = basis_ui_host_tick(&host1, inst);
+  assert(ok3 == 1 && ref_tick_full_redraw(&ref_host1, ref_inst) == 1);
+  write_nav_canvas_step(steps_fp, &first_step, "scroll_main_list", &host1, &ref_host1, inst, ok3, NULL, 0);
+
+  /* Step 4: push_detail_page */
+  const basis_ui_view_t *open4_v = basis_ui_host_find_by_a11y_label(&host1, "Open Item 4");
+  assert(open4_v != NULL);
+  int32_t open4_id = open4_v->view_id;
+  assert(basis_ui_host_enqueue_press(&host1, inst, open4_id) == 1);
+  assert(basis_ui_host_enqueue_press(&ref_host1, ref_inst, open4_id) == 1);
+  int32_t ok4 = basis_ui_host_tick(&host1, inst);
+  assert(ok4 == 1 && ref_tick_full_redraw(&ref_host1, ref_inst) == 1);
+  assert(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_CANVASES) == 2);
+  write_nav_canvas_step(steps_fp, &first_step, "push_detail_page", &host1, &ref_host1, inst, ok4, NULL, 0);
+
+  const basis_ui_view_t *note_v = basis_ui_host_find_by_a11y_label(&host1, "Detail Note Input");
+  const basis_ui_view_t *open_sheet_v = basis_ui_host_find_by_a11y_label(&host1, "Open Sheet");
+  const basis_ui_view_t *sheet_v = basis_ui_host_find_by_a11y_label(&host1, "Detail Action Sheet");
+  const basis_ui_view_t *dscroll_v = basis_ui_host_find_by_a11y_label(&host1, "Detail Scroll View");
+  const basis_ui_view_t *chart_v = basis_ui_host_find_by_a11y_label(&host1, "Chart Canvas");
+  const basis_ui_view_t *spark_v = basis_ui_host_find_by_a11y_label(&host1, "Mini Sparkline Canvas");
+  assert(note_v != NULL && open_sheet_v != NULL && sheet_v != NULL &&
+         dscroll_v != NULL && chart_v != NULL && spark_v != NULL);
+  int32_t note_id = note_v->view_id;
+  int32_t open_sheet_id = open_sheet_v->view_id;
+  int32_t sheet_id = sheet_v->view_id;
+  int32_t detail_scroll_id = dscroll_v->view_id;
+  int32_t chart_id = chart_v->view_id;
+  int32_t spark_id = spark_v->view_id;
+
+  /* Step 5: detail_note_edit */
+  assert(basis_ui_host_enqueue_text_input_snapshot_utf8(&host1, inst, note_id, "Keep draft 42", 13, 13, -1, -1, 1) == 1);
+  assert(basis_ui_host_enqueue_text_input_snapshot_utf8(&ref_host1, ref_inst, note_id, "Keep draft 42", 13, 13, -1, -1, 1) == 1);
+  int32_t ok5 = basis_ui_host_tick(&host1, inst);
+  assert(ok5 == 1 && ref_tick_full_redraw(&ref_host1, ref_inst) == 1);
+  write_nav_canvas_step(steps_fp, &first_step, "detail_note_edit", &host1, &ref_host1, inst, ok5, NULL, 0);
+
+  /* Step 6: sheet_open */
+  assert(basis_ui_host_enqueue_press(&host1, inst, open_sheet_id) == 1);
+  assert(basis_ui_host_enqueue_press(&ref_host1, ref_inst, open_sheet_id) == 1);
+  int32_t ok6a = basis_ui_host_tick(&host1, inst);
+  assert(ok6a == 1 && ref_tick_full_redraw(&ref_host1, ref_inst) == 1);
+  const basis_ui_view_t *bump_v = basis_ui_host_find_by_a11y_label(&host1, "Sheet Bump");
+  assert(bump_v != NULL);
+  int32_t bump_id = bump_v->view_id;
+  assert(basis_ui_host_enqueue_press(&host1, inst, bump_id) == 1);
+  assert(basis_ui_host_enqueue_press(&ref_host1, ref_inst, bump_id) == 1);
+  int32_t ok6 = ok6a && basis_ui_host_tick(&host1, inst);
+  assert(ok6 == 1 && ref_tick_full_redraw(&ref_host1, ref_inst) == 1);
+  write_nav_canvas_step(steps_fp, &first_step, "sheet_open", &host1, &ref_host1, inst, ok6, NULL, 0);
+
+  /* Step 7: sheet_drag_cancel (Start -> Progress [0 layout/text] -> Cancel) */
+  assert(basis_ui_host_enqueue_nav_transaction(&host1, inst, sheet_id, BASIS_UI_NAV_TX_START, 1, 0.0) == 1);
+  assert(basis_ui_host_enqueue_nav_transaction(&host1, inst, sheet_id, BASIS_UI_NAV_TX_PROGRESS, 1, 0.45) == 1);
+  assert(basis_ui_host_enqueue_nav_transaction(&ref_host1, ref_inst, sheet_id, BASIS_UI_NAV_TX_START, 1, 0.0) == 1);
+  assert(basis_ui_host_enqueue_nav_transaction(&ref_host1, ref_inst, sheet_id, BASIS_UI_NAV_TX_PROGRESS, 1, 0.45) == 1);
+  int32_t ok7a = basis_ui_host_tick(&host1, inst);
+  assert(ok7a == 1 && ref_tick_full_redraw(&ref_host1, ref_inst) == 1);
+  int32_t ok7_prog_zero =
+      (basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_LAYOUT_SOLVES) == 0 &&
+       basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_TEXT_MEASURES) == 0);
+  assert(ok7_prog_zero == 1);
+  assert(basis_ui_host_enqueue_nav_transaction(&host1, inst, sheet_id, BASIS_UI_NAV_TX_CANCEL, 1, 0.0) == 1);
+  assert(basis_ui_host_enqueue_nav_transaction(&ref_host1, ref_inst, sheet_id, BASIS_UI_NAV_TX_CANCEL, 1, 0.0) == 1);
+  int32_t ok7 = ok7a && ok7_prog_zero && basis_ui_host_tick(&host1, inst);
+  assert(ok7 == 1 && ref_tick_full_redraw(&ref_host1, ref_inst) == 1);
+  write_nav_canvas_step(steps_fp, &first_step, "sheet_drag_cancel", &host1, &ref_host1, inst, ok7, NULL, 0);
+
+  /* Duplicate finalized Cancel(tx=1) queued ahead of Step 8 must be silently discarded. */
+  assert(basis_ui_host_enqueue_nav_transaction(&host1, inst, sheet_id, BASIS_UI_NAV_TX_CANCEL, 1, 0.0) == 1);
+
+  /* Step 8: sheet_drag_commit */
+  assert(basis_ui_host_enqueue_nav_transaction(&host1, inst, sheet_id, BASIS_UI_NAV_TX_START, 2, 0.0) == 1);
+  assert(basis_ui_host_enqueue_nav_transaction(&host1, inst, sheet_id, BASIS_UI_NAV_TX_PROGRESS, 2, 0.85) == 1);
+  assert(basis_ui_host_enqueue_nav_transaction(&host1, inst, sheet_id, BASIS_UI_NAV_TX_COMMIT, 2, 0.0) == 1);
+  assert(basis_ui_host_enqueue_nav_transaction(&ref_host1, ref_inst, sheet_id, BASIS_UI_NAV_TX_START, 2, 0.0) == 1);
+  assert(basis_ui_host_enqueue_nav_transaction(&ref_host1, ref_inst, sheet_id, BASIS_UI_NAV_TX_PROGRESS, 2, 0.85) == 1);
+  assert(basis_ui_host_enqueue_nav_transaction(&ref_host1, ref_inst, sheet_id, BASIS_UI_NAV_TX_COMMIT, 2, 0.0) == 1);
+  int32_t ok8 = basis_ui_host_tick(&host1, inst);
+  assert(ok8 == 1 && ref_tick_full_redraw(&ref_host1, ref_inst) == 1);
+  write_nav_canvas_step(steps_fp, &first_step, "sheet_drag_commit", &host1, &ref_host1, inst, ok8, NULL, 0);
+
+  /* Step 9: nav_swipe_cancel (Start -> Progress [0 layout/text] -> Cancel) */
+  assert(basis_ui_host_enqueue_nav_transaction(&host1, inst, nav_id, BASIS_UI_NAV_TX_START, 1, 0.0) == 1);
+  assert(basis_ui_host_enqueue_nav_transaction(&host1, inst, nav_id, BASIS_UI_NAV_TX_PROGRESS, 1, 0.40) == 1);
+  assert(basis_ui_host_enqueue_nav_transaction(&ref_host1, ref_inst, nav_id, BASIS_UI_NAV_TX_START, 1, 0.0) == 1);
+  assert(basis_ui_host_enqueue_nav_transaction(&ref_host1, ref_inst, nav_id, BASIS_UI_NAV_TX_PROGRESS, 1, 0.40) == 1);
+  int32_t ok9a = basis_ui_host_tick(&host1, inst);
+  assert(ok9a == 1 && ref_tick_full_redraw(&ref_host1, ref_inst) == 1);
+  int32_t ok9_prog_zero =
+      (basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_LAYOUT_SOLVES) == 0 &&
+       basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_TEXT_MEASURES) == 0);
+  assert(ok9_prog_zero == 1);
+  assert(basis_ui_host_enqueue_nav_transaction(&host1, inst, nav_id, BASIS_UI_NAV_TX_CANCEL, 1, 0.0) == 1);
+  assert(basis_ui_host_enqueue_nav_transaction(&ref_host1, ref_inst, nav_id, BASIS_UI_NAV_TX_CANCEL, 1, 0.0) == 1);
+  int32_t ok9 = ok9a && ok9_prog_zero && basis_ui_host_tick(&host1, inst);
+  assert(ok9 == 1 && ref_tick_full_redraw(&ref_host1, ref_inst) == 1);
+  write_nav_canvas_step(steps_fp, &first_step, "nav_swipe_cancel", &host1, &ref_host1, inst, ok9, NULL, 0);
+
+  /* Stale finalized Commit(tx=1) queued ahead of Step 10 must be silently discarded. */
+  assert(basis_ui_host_enqueue_nav_transaction(&host1, inst, nav_id, BASIS_UI_NAV_TX_COMMIT, 1, 0.0) == 1);
+
+  /* Step 10: canvas_multitouch_drag (sync 3-bit arbitration: 7, 7, 5, 5, 1) */
+  int32_t arb10[5] = {
+      basis_ui_host_canvas_pointer(&host1, inst, chart_id, 1, BASIS_UI_CANVAS_POINTER_DOWN, 40.0, 70.0),
+      basis_ui_host_canvas_pointer(&host1, inst, chart_id, 1, BASIS_UI_CANVAS_POINTER_MOVE, 88.0, 70.0),
+      basis_ui_host_canvas_pointer(&host1, inst, chart_id, 2, BASIS_UI_CANVAS_POINTER_DOWN, 120.0, 70.0),
+      basis_ui_host_canvas_pointer(&host1, inst, chart_id, 1, BASIS_UI_CANVAS_POINTER_UP, 88.0, 70.0),
+      basis_ui_host_canvas_pointer(&host1, inst, chart_id, 2, BASIS_UI_CANVAS_POINTER_UP, 120.0, 70.0)};
+  assert(arb10[0] == 7 && arb10[1] == 7 && arb10[2] == 5 && arb10[3] == 5 && arb10[4] == 1);
+  assert(basis_ui_host_canvas_pointer(&ref_host1, ref_inst, chart_id, 1, BASIS_UI_CANVAS_POINTER_DOWN, 40.0, 70.0) == 7);
+  assert(basis_ui_host_canvas_pointer(&ref_host1, ref_inst, chart_id, 1, BASIS_UI_CANVAS_POINTER_MOVE, 88.0, 70.0) == 7);
+  assert(basis_ui_host_canvas_pointer(&ref_host1, ref_inst, chart_id, 2, BASIS_UI_CANVAS_POINTER_DOWN, 120.0, 70.0) == 5);
+  assert(basis_ui_host_canvas_pointer(&ref_host1, ref_inst, chart_id, 1, BASIS_UI_CANVAS_POINTER_UP, 88.0, 70.0) == 5);
+  assert(basis_ui_host_canvas_pointer(&ref_host1, ref_inst, chart_id, 2, BASIS_UI_CANVAS_POINTER_UP, 120.0, 70.0) == 1);
+  int32_t ok10 = basis_ui_host_tick(&host1, inst);
+  assert(ok10 == 1 && ref_tick_full_redraw(&ref_host1, ref_inst) == 1);
+  write_nav_canvas_step(steps_fp, &first_step, "canvas_multitouch_drag", &host1, &ref_host1, inst, ok10, arb10, 5);
+
+  /* Step 11: canvas_blank_parent_scroll */
+  int32_t arb11[2] = {
+      basis_ui_host_canvas_pointer(&host1, inst, chart_id, 3, BASIS_UI_CANVAS_POINTER_DOWN, 280.0, 110.0),
+      basis_ui_host_canvas_pointer(&host1, inst, chart_id, 3, BASIS_UI_CANVAS_POINTER_UP, 280.0, 110.0)};
+  assert(arb11[0] == 0 && arb11[1] == 0);
+  assert(basis_ui_host_canvas_pointer(&ref_host1, ref_inst, chart_id, 3, BASIS_UI_CANVAS_POINTER_DOWN, 280.0, 110.0) == 0);
+  assert(basis_ui_host_canvas_pointer(&ref_host1, ref_inst, chart_id, 3, BASIS_UI_CANVAS_POINTER_UP, 280.0, 110.0) == 0);
+  assert(basis_ui_host_enqueue_scroll(&host1, inst, detail_scroll_id, 0.0, 64.0, 0.0, 0.0, 1, 0) == 1);
+  assert(basis_ui_host_enqueue_scroll(&ref_host1, ref_inst, detail_scroll_id, 0.0, 64.0, 0.0, 0.0, 1, 0) == 1);
+  int32_t ok11 = basis_ui_host_tick(&host1, inst);
+  assert(ok11 == 1 && ref_tick_full_redraw(&ref_host1, ref_inst) == 1);
+  write_nav_canvas_step(steps_fp, &first_step, "canvas_blank_parent_scroll", &host1, &ref_host1, inst, ok11, arb11, 2);
+
+  /* Step 12: canvas_a11y_increment */
+  assert(basis_ui_host_enqueue_canvas_a11y_action(&host1, inst, chart_id, BASIS_UI_CANVAS_ACTION_INCREMENT, 1) == 1);
+  assert(basis_ui_host_enqueue_canvas_a11y_action(&ref_host1, ref_inst, chart_id, BASIS_UI_CANVAS_ACTION_INCREMENT, 1) == 1);
+  int32_t ok12 = basis_ui_host_tick(&host1, inst);
+  assert(ok12 == 1 && ref_tick_full_redraw(&ref_host1, ref_inst) == 1);
+  write_nav_canvas_step(steps_fp, &first_step, "canvas_a11y_increment", &host1, &ref_host1, inst, ok12, NULL, 0);
+
+  /* Step 13: canvas_idle_noop */
+  int32_t ok13 = basis_ui_host_tick(&host1, inst);
+  assert(ok13 == 1 && ref_tick_full_redraw(&ref_host1, ref_inst) == 1);
+  assert(basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_OPS) == 0);
+  write_nav_canvas_step(steps_fp, &first_step, "canvas_idle_noop", &host1, &ref_host1, inst, ok13, NULL, 0);
+
+  /* Step 14: canvas_delete_last_clear */
+  assert(basis_ui_host_enqueue_canvas_a11y_action(&host1, inst, chart_id, BASIS_UI_CANVAS_ACTION_DELETE, 1) == 1);
+  assert(basis_ui_host_enqueue_canvas_a11y_action(&ref_host1, ref_inst, chart_id, BASIS_UI_CANVAS_ACTION_DELETE, 1) == 1);
+  int32_t ok14 = basis_ui_host_tick(&host1, inst);
+  assert(ok14 == 1 && ref_tick_full_redraw(&ref_host1, ref_inst) == 1);
+  write_nav_canvas_step(steps_fp, &first_step, "canvas_delete_last_clear", &host1, &ref_host1, inst, ok14, NULL, 0);
+
+  /* Step 15: env_rotate_keyboard_font_scale */
+  assert(basis_ui_host_enqueue_environment_ext(
+             &host1, inst, 1, 600.0, 390.0, 2.0, 0.0, 44.0, 21.0, 44.0, 120.0, 1.5) == 1);
+  assert(basis_ui_host_enqueue_environment_ext(
+             &ref_host1, ref_inst, 1, 600.0, 390.0, 2.0, 0.0, 44.0, 21.0, 44.0, 120.0, 1.5) == 1);
+  int32_t ok15 = basis_ui_host_tick(&host1, inst);
+  assert(ok15 == 1 && ref_tick_full_redraw(&ref_host1, ref_inst) == 1);
+  write_nav_canvas_step(steps_fp, &first_step, "env_rotate_keyboard_font_scale", &host1, &ref_host1, inst, ok15, NULL, 0);
+
+  /* Step 16: canvas_backing_lost_recover */
+  assert(basis_ui_host_enqueue_canvas_backing_lost(&host1, inst, spark_id) == 1);
+  int32_t ok16 = basis_ui_host_tick(&host1, inst);
+  assert(ok16 == 1 && ref_tick_full_redraw(&ref_host1, ref_inst) == 1);
+  assert(basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_LAYOUT_SOLVES) == 0);
+  write_nav_canvas_step(steps_fp, &first_step, "canvas_backing_lost_recover", &host1, &ref_host1, inst, ok16, NULL, 0);
+
+  /* Step 17: nav_commit_reject_resync */
+  assert(basis_ui_host_enqueue_nav_transaction(&host1, inst, nav_id, BASIS_UI_NAV_TX_START, 2, 0.0) == 1);
+  assert(basis_ui_host_enqueue_nav_transaction(&host1, inst, nav_id, BASIS_UI_NAV_TX_PROGRESS, 2, 0.90) == 1);
+  assert(basis_ui_host_enqueue_nav_transaction(&host1, inst, nav_id, BASIS_UI_NAV_TX_COMMIT, 2, 0.0) == 1);
+  assert(basis_ui_host_enqueue_nav_transaction(&ref_host1, ref_inst, nav_id, BASIS_UI_NAV_TX_START, 2, 0.0) == 1);
+  assert(basis_ui_host_enqueue_nav_transaction(&ref_host1, ref_inst, nav_id, BASIS_UI_NAV_TX_PROGRESS, 2, 0.90) == 1);
+  assert(basis_ui_host_enqueue_nav_transaction(&ref_host1, ref_inst, nav_id, BASIS_UI_NAV_TX_COMMIT, 2, 0.0) == 1);
+  host1.reject_next = 1;
+  int32_t ok17_rej = basis_ui_host_tick(&host1, inst);
+  assert(ok17_rej == 0);
+  /* Departing detail page stays live while rejected: 2 canvases & 2 nav overlays still active! */
+  assert(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_CANVASES) == 2);
+  assert(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_NAV_OVERLAYS) == 2);
+  int32_t ok17_resync = basis_ui_host_tick(&host1, inst);
+  assert(ok17_resync == 1 && ref_tick_full_redraw(&ref_host1, ref_inst) == 1);
+  assert(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_CANVASES) == 0);
+  assert(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_NAV_OVERLAYS) == 1);
+  int32_t ok17 = (!ok17_rej && ok17_resync) ? 1 : 0;
+  write_nav_canvas_step(steps_fp, &first_step, "nav_commit_reject_resync", &host1, &ref_host1, inst, ok17, NULL, 0);
+
+  /* Step 18: repush_and_reconnect_host2 */
+  const basis_ui_view_t *open4_again_v = basis_ui_host_find_by_a11y_label(&host1, "Open Item 4");
+  assert(open4_again_v != NULL);
+  int32_t open4_again_id = open4_again_v->view_id;
+  assert(basis_ui_host_enqueue_press(&host1, inst, open4_again_id) == 1);
+  assert(basis_ui_host_enqueue_press(&ref_host1, ref_inst, open4_again_id) == 1);
+  int32_t ok18a = basis_ui_host_tick(&host1, inst);
+  assert(ok18a == 1 && ref_tick_full_redraw(&ref_host1, ref_inst) == 1);
+
+  basis_ui_host_destroy_views(&host1);
+  basis_ui_install(basis_ui_host_callbacks(&host1));
+  int32_t reconnected =
+      basis_ui_reconnect(inst, 2, 390.0, 600.0, 2.0, 0, 20.0, 0.0, 16.0, 0.0);
+  basis_ui_install((BasisUiCallbacks){0});
+  assert(reconnected == 1);
+  int old_pool_clean = basis_text_pool_is_clean(&host1.pool) && host1.view_count == 0U;
+  assert(old_pool_clean == 1);
+  assert(host1.destroyed_text_objs == host1.pool.alloc_count);
+
+  basis_ui_host_destroy_views(&ref_host1);
+  basis_ui_install(basis_ui_host_callbacks(&ref_host1));
+  assert(basis_ui_reconnect(ref_inst, 2, 390.0, 600.0, 2.0, 0, 20.0, 0.0, 16.0, 0.0) == 1);
+  basis_ui_install((BasisUiCallbacks){0});
+  assert(basis_text_pool_is_clean(&ref_host1.pool) && ref_host1.view_count == 0U);
+
+  basis_ui_host_t host2;
+  basis_ui_host_t ref_host2;
+  assert(basis_ui_host_init(&host2, 2, 5000) == BASIS_TEXT_POOL_OK);
+  assert(basis_ui_host_init(&ref_host2, 2, 5000) == BASIS_TEXT_POOL_OK);
+  int32_t ok18_tick = basis_ui_host_tick(&host2, inst);
+  assert(ok18_tick == 1 && ref_tick_full_redraw(&ref_host2, ref_inst) == 1);
+
+  int host2_ids_fresh = 1;
+  for (size_t i = 0; i < host2.view_count; i++) {
+    const basis_ui_view_t *v = host2.views[i];
+    if (v->has_shaped_text && v->shaped_text_id > 0 && v->shaped_text_id < 5000) {
+      host2_ids_fresh = 0;
+    }
+    for (size_t j = 0; j < v->canvas_held_text_count; j++) {
+      if (v->canvas_held_text_ids[j] < 5000) {
+        host2_ids_fresh = 0;
+      }
+      assert(basis_text_pool_is_live(&host2.pool, v->canvas_held_text_ids[j]));
+    }
+  }
+  assert(host2_ids_fresh == 1);
+  int32_t ok18 = (ok18a && reconnected && ok18_tick && host2_ids_fresh) ? 1 : 0;
+  write_nav_canvas_step(steps_fp, &first_step, "repush_and_reconnect_host2", &host2, &ref_host2, inst, ok18, NULL, 0);
+
+  /* Step 19: dispose_active_multitouch_and_sheet (open sheet + 2 active canvas pointers -> direct dispose strictly clean!) */
+  const basis_ui_view_t *open_sheet2_v = basis_ui_host_find_by_a11y_label(&host2, "Open Sheet");
+  assert(open_sheet2_v != NULL);
+  int32_t open_sheet2_id = open_sheet2_v->view_id;
+  assert(basis_ui_host_enqueue_press(&host2, inst, open_sheet2_id) == 1);
+  int32_t ok19a = basis_ui_host_tick(&host2, inst);
+  assert(ok19a == 1);
+
+  const basis_ui_view_t *chart2_v = basis_ui_host_find_by_a11y_label(&host2, "Chart Canvas");
+  assert(chart2_v != NULL);
+  int32_t chart2_id = chart2_v->view_id;
+  int32_t arb19[2] = {
+      basis_ui_host_canvas_pointer(&host2, inst, chart2_id, 1, BASIS_UI_CANVAS_POINTER_DOWN, 40.0, 70.0),
+      basis_ui_host_canvas_pointer(&host2, inst, chart2_id, 2, BASIS_UI_CANVAS_POINTER_DOWN, 120.0, 70.0)};
+  assert(arb19[0] == 7 && arb19[1] == 5);
+
+  basis_ui_host_destroy_views(&host2);
+  basis_ui_install(basis_ui_host_callbacks(&host2));
+  int32_t disposed_strict_clean = basis_ui_dispose(inst);
+  basis_ui_install((BasisUiCallbacks){0});
+  assert(disposed_strict_clean == 1);
+  int new_pool_clean = basis_text_pool_is_clean(&host2.pool) && host2.view_count == 0U;
+  assert(new_pool_clean == 1);
+  assert(host2.destroyed_text_objs == host2.pool.alloc_count);
+
+  basis_ui_host_destroy_views(&ref_host2);
+  basis_ui_install(basis_ui_host_callbacks(&ref_host2));
+  assert(basis_ui_dispose(ref_inst) == 1);
+  basis_ui_install((BasisUiCallbacks){0});
+  assert(basis_text_pool_is_clean(&ref_host2.pool) && ref_host2.view_count == 0U);
+
+  fputs(",\n", steps_fp);
+  basis_ui_host_write_nav_canvas_step_json(
+      steps_fp,
+      "dispose_active_multitouch_and_sheet",
+      &host2,
+      NULL,
+      (ok19a && disposed_strict_clean) ? 1 : 0,
+      0,
+      0,
+      0,
+      arb19,
+      2);
+
+  if (fp != NULL) {
+    fprintf(
+        fp,
+        "{\"final_app_clean\":%s,\"final_strictly_clean\":%s,"
+        "\"final_old_pool_clean\":%s,\"final_new_pool_clean\":%s,\"steps\":[\n",
+        disposed_strict_clean ? "true" : "false",
+        disposed_strict_clean ? "true" : "false",
+        old_pool_clean ? "true" : "false",
+        new_pool_clean ? "true" : "false");
+    rewind(steps_fp);
+    char chunk[4096];
+    size_t n;
+    while ((n = fread(chunk, 1, sizeof(chunk), steps_fp)) > 0) {
+      assert(fwrite(chunk, 1, n, fp) == n);
+    }
+    fputs("\n]}", fp);
+    fclose(fp);
+  }
+
+  fclose(steps_fp);
+  assert(basis_ui_host_deinit(&host1) == 0);
+  assert(basis_ui_host_deinit(&host2) == 0);
+  assert(basis_ui_host_deinit(&ref_host1) == 0);
+  assert(basis_ui_host_deinit(&ref_host2) == 0);
+  assert(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE) == 1);
+}
+
 int main(int argc, char **argv) {
   const char *golden_out = NULL;
   const char *list_editor_golden_out = NULL;
+  const char *nav_canvas_golden_out = NULL;
   for (int i = 1; i < argc; i++) {
     if (strcmp(argv[i], "--golden-json") == 0 && i + 1 < argc) {
       golden_out = argv[++i];
     } else if (strcmp(argv[i], "--list-editor-golden-json") == 0 && i + 1 < argc) {
       list_editor_golden_out = argv[++i];
+    } else if (strcmp(argv[i], "--nav-canvas-golden-json") == 0 && i + 1 < argc) {
+      nav_canvas_golden_out = argv[++i];
     } else {
       fprintf(
           stderr,
-          "Usage: %s [--golden-json <path>] [--list-editor-golden-json <path>]\n",
+          "Usage: %s [--golden-json <path>] [--list-editor-golden-json <path>] [--nav-canvas-golden-json <path>]\n",
           argv[0]);
       return 2;
     }
@@ -1678,11 +3037,15 @@ int main(int argc, char **argv) {
   test_abi_borrow_and_direct_dispose();
   test_abi_invalid_measure_auto_releases();
   test_select_root_and_diagnostics();
+  test_nav_canvas_wire_negative_and_positive();
+  test_canvas_backing_exact_damage_union_and_primitives();
+  test_def06_large_finite_coords_and_oversized_canvas();
   run_showcase_15_steps(golden_out);
   run_list_editor_18_steps(list_editor_golden_out);
   test_list_editor_scale_50k_roundtrip();
+  run_nav_canvas_19_steps(nav_canvas_golden_out);
 
   printf(
-      "C11 ui_native roundtrip passed: pool_tests=4 wire_tests=1 host_tests=2 abi_tests=3 showcase_steps=15 list_editor_steps=18 scale_50k=1 clean=1\n");
+      "C11 ui_native roundtrip passed: pool_tests=4 wire_tests=2 canvas_tests=2 host_tests=2 abi_tests=3 showcase_steps=15 list_editor_steps=18 scale_50k=1 nav_canvas_steps=19 clean=1\n");
   return 0;
 }

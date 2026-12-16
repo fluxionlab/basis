@@ -328,3 +328,70 @@ pub struct VirtualListStats {
   max_width_queries : Int32
   offset_corrections : Int32
 }
+
+///|
+/// Synchronous pointer event phases routed directly to a mounted `canvas_view`.
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum CanvasPointerKind {
+  Down
+  Move
+  Up
+  Cancel
+}
+
+///|
+pub fn CanvasPointerKind::to_code(self : CanvasPointerKind) -> Int32 {
+  match self {
+    Down => @ui_wire.CANVAS_POINTER_DOWN
+    Move => @ui_wire.CANVAS_POINTER_MOVE
+    Up => @ui_wire.CANVAS_POINTER_UP
+    Cancel => @ui_wire.CANVAS_POINTER_CANCEL
+  }
+}
+
+///|
+pub fn CanvasPointerKind::from_code(code : Int32) -> CanvasPointerKind? {
+  match code {
+    1 => Some(Down)
+    2 => Some(Move)
+    3 => Some(Up)
+    4 => Some(Cancel)
+    _ => None
+  }
+}
+
+///|
+/// Telemetry snapshot for a mounted `navigation_stack` or `bottom_sheet`.
+#derive(Eq, @debug.Debug)
+pub struct NavOverlayStats {
+  depth : Int32
+  sheet_open : Bool
+  active_page_view_id : Int32
+  active_transaction_id : Int32
+  last_transaction_id : Int32
+  progress : Double
+  departing_count : Int32
+  disposal_count : Int32
+  commit_count : Int32
+  cancel_count : Int32
+}
+
+///|
+/// Telemetry snapshot for a mounted `canvas_view` instance.
+#derive(Eq, @debug.Debug)
+pub struct CanvasStats {
+  frames_emitted : Int32
+  noop_skips : Int32
+  empty_ops_clears : Int32
+  full_redraws : Int32
+  backing_lost_count : Int32
+  pointer_calls : Int32
+  active_pointers : Int32
+  active_captures : Int32
+  prevent_parent_pointers : Int32
+  active_scene_nodes : Int32
+  active_shaped_texts : Int32
+  pending_retired_shaped_texts : Int32
+  canvas_layout_held_texts : Int32
+  a11y_node_count : Int32
+}

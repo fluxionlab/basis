@@ -9,10 +9,14 @@ import android.os.Looper;
 import android.text.Layout;
 import android.text.StaticLayout;
 import android.text.TextPaint;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.accessibility.AccessibilityNodeProvider;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
@@ -39,22 +43,30 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
 
     public boolean deterministicMeasure;
     public boolean autoFlushInteractiveEvents;
+    public boolean enableSystemHaptics = true;
 
     private int staticLayoutAllocCount;
     private int staticLayoutReleaseCount;
     private int staticLayoutMeasureCount;
     private int staticLayoutDrawCount;
     private int reShapeDuringDrawCount;
+    private int canvasBackingAllocCount;
+    private int canvasBackingReleaseCount;
+    private int activeCanvasBackingCount;
     private int acceptedFrames;
     private int rejectedFrames;
     private int lastFrameOps;
     private int layoutTreeCount;
     private int editTextRequestLayoutCount;
     private int editTextMeasureCount;
+    private int hapticCount;
+    private int lastHapticSeq;
+    private int lastHapticKind = BasisUIGeometry.HAPTIC_NONE;
 
     private final Map<Integer, BasisUIViews.NodeView> viewsById = new HashMap<>();
     private final Map<Integer, StaticLayout> staticLayouts = new HashMap<>();
     private final LinkedHashSet<BasisUIViews.EditTextNodeView> dirtyInputs = new LinkedHashSet<>();
+    private final Map<Integer, Integer> nextNavTxByViewId = new HashMap<>();
 
     public BasisUIHost(
             int hostGen,
@@ -113,6 +125,30 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
 
     public int getReShapeDuringDrawCount() {
         return reShapeDuringDrawCount;
+    }
+
+    public int getCanvasBackingAllocCount() {
+        return canvasBackingAllocCount;
+    }
+
+    public int getCanvasBackingReleaseCount() {
+        return canvasBackingReleaseCount;
+    }
+
+    public int getActiveCanvasBackingCount() {
+        return activeCanvasBackingCount;
+    }
+
+    public int getHapticCount() {
+        return hapticCount;
+    }
+
+    public int getLastHapticSeq() {
+        return lastHapticSeq;
+    }
+
+    public int getLastHapticKind() {
+        return lastHapticKind;
     }
 
     public int getAcceptedFrames() {
@@ -236,6 +272,25 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
             double safeRight) {
         return mountRoot(
                 BasisUIGeometry.ROOT_SHOWCASE,
+                width,
+                height,
+                darkMode,
+                safeTop,
+                safeLeft,
+                safeBottom,
+                safeRight);
+    }
+
+    public int mountNavCanvasGolden(
+            double width,
+            double height,
+            boolean darkMode,
+            double safeTop,
+            double safeLeft,
+            double safeBottom,
+            double safeRight) {
+        return mountRoot(
+                BasisUIGeometry.ROOT_NAV_CANVAS_GOLDEN,
                 width,
                 height,
                 darkMode,
@@ -409,6 +464,32 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
             double safeBottom,
             double safeRight,
             int instance) {
+        return enqueueEnvironment(
+                darkMode,
+                width,
+                height,
+                envScale,
+                safeTop,
+                safeLeft,
+                safeBottom,
+                safeRight,
+                0.0,
+                1.0,
+                instance);
+    }
+
+    public int enqueueEnvironment(
+            boolean darkMode,
+            double width,
+            double height,
+            double envScale,
+            double safeTop,
+            double safeLeft,
+            double safeBottom,
+            double safeRight,
+            double keyboardInset,
+            double fontScale,
+            int instance) {
         if (hostHandle <= 0 || instance <= 0) {
             return 0;
         }
@@ -422,7 +503,92 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                 safeTop,
                 safeLeft,
                 safeBottom,
-                safeRight);
+                safeRight,
+                keyboardInset,
+                fontScale);
+    }
+
+    public int enqueueNavTransaction(
+            int viewId, int phase, int transactionId, double progress, int instance) {
+        noteObservedNavTransactionId(viewId, transactionId);
+        if (hostHandle <= 0 || instance <= 0) {
+            return 0;
+        }
+        return nativeEnqueueNavTransaction(
+                hostHandle, instance, viewId, phase, transactionId, progress);
+    }
+
+    public int enqueueCanvasA11yAction(int viewId, int action, int itemId, int instance) {
+        if (hostHandle <= 0 || instance <= 0) {
+            return 0;
+        }
+        return nativeEnqueueCanvasA11yAction(hostHandle, instance, viewId, action, itemId);
+    }
+
+    public int enqueueCanvasBackingLost(int viewId, int instance) {
+        BasisUIViews.NodeView view = viewsById.get(viewId);
+        if (view instanceof BasisUIViews.CanvasNodeView) {
+            ((BasisUIViews.CanvasNodeView) view).discardBacking();
+        }
+        if (hostHandle <= 0 || instance <= 0) {
+            return 0;
+        }
+        return nativeEnqueueCanvasBackingLost(hostHandle, instance, viewId);
+    }
+
+    public int dispatchCanvasPointer(
+            int viewId, int pointerId, int kind, double x, double y, int instance) {
+        if (hostHandle <= 0 || instance <= 0) {
+            return -1;
+        }
+        return nativeCanvasPointer(hostHandle, instance, viewId, pointerId, kind, x, y);
+    }
+
+    public void forceFullRedrawAllCanvases(int instance) {
+        List<Integer> canvasIds = new ArrayList<>();
+        for (Map.Entry<Integer, BasisUIViews.NodeView> entry : viewsById.entrySet()) {
+            if (entry.getValue().viewKind == BasisUIGeometry.VIEW_CANVAS_VIEW) {
+                canvasIds.add(entry.getKey());
+            }
+        }
+        Collections.sort(canvasIds);
+        for (int cid : canvasIds) {
+            enqueueCanvasBackingLost(cid, instance);
+        }
+    }
+
+    private void triggerSystemHaptic(int kind) {
+        if (rootContainer == null) {
+            return;
+        }
+        int feedback;
+        switch (kind) {
+            case BasisUIGeometry.HAPTIC_LIGHT:
+                feedback = HapticFeedbackConstants.CLOCK_TICK;
+                break;
+            case BasisUIGeometry.HAPTIC_MEDIUM:
+                feedback = HapticFeedbackConstants.VIRTUAL_KEY;
+                break;
+            case BasisUIGeometry.HAPTIC_HEAVY:
+                feedback = HapticFeedbackConstants.LONG_PRESS;
+                break;
+            case BasisUIGeometry.HAPTIC_SELECTION:
+                feedback = HapticFeedbackConstants.KEYBOARD_TAP;
+                break;
+            case BasisUIGeometry.HAPTIC_SUCCESS:
+                feedback = HapticFeedbackConstants.CONFIRM;
+                break;
+            case BasisUIGeometry.HAPTIC_WARNING:
+                feedback = HapticFeedbackConstants.CONTEXT_CLICK;
+                break;
+            case BasisUIGeometry.HAPTIC_ERROR:
+                feedback = HapticFeedbackConstants.REJECT;
+                break;
+            case BasisUIGeometry.HAPTIC_NONE:
+            default:
+                return;
+        }
+        rootContainer.performHapticFeedback(feedback);
     }
 
     public int enqueueScroll(
@@ -501,6 +667,13 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                 BasisUIViews.TextNodeView tv = (BasisUIViews.TextNodeView) view;
                 if (tv.hasShapedText && tv.shapedTextId > 0) {
                     toRetire.add(tv.shapedTextId);
+                }
+            } else if (view instanceof BasisUIViews.CanvasNodeView) {
+                BasisUIViews.CanvasNodeView cv = (BasisUIViews.CanvasNodeView) view;
+                for (int id : cv.getHeldTextIds()) {
+                    if (id > 0) {
+                        toRetire.add(id);
+                    }
                 }
             }
             view.detachFromHost();
@@ -621,6 +794,15 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
     }
 
     @Override
+    void onDecodedLocusFrame(int viewId, int[] damagePx, int[] cmdInts, double[] cmdDoubles) {
+        BasisUIViews.NodeView view = viewsById.get(viewId);
+        if (view instanceof BasisUIViews.CanvasNodeView) {
+            ((BasisUIViews.CanvasNodeView) view)
+                    .replayDecodedLocusFrame(damagePx, cmdInts, cmdDoubles);
+        }
+    }
+
+    @Override
     boolean onApplyFrame(byte[] frame) {
         if (frame == null || frame.length < BasisUIGeometry.HEADER_BYTES) {
             return false;
@@ -641,6 +823,13 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                         BasisUIViews.TextNodeView tv = (BasisUIViews.TextNodeView) view;
                         if (tv.hasShapedText && tv.shapedTextId > 0) {
                             retiredIds.add(tv.shapedTextId);
+                        }
+                    } else if (view instanceof BasisUIViews.CanvasNodeView) {
+                        BasisUIViews.CanvasNodeView cv = (BasisUIViews.CanvasNodeView) view;
+                        for (int id : cv.getHeldTextIds()) {
+                            if (id > 0) {
+                                retiredIds.add(id);
+                            }
                         }
                     }
                     view.detachFromHost();
@@ -672,6 +861,14 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                                 BasisUIViews.TextNodeView oldTv = (BasisUIViews.TextNodeView) existing;
                                 if (oldTv.hasShapedText && oldTv.shapedTextId > 0) {
                                     retiredIds.add(oldTv.shapedTextId);
+                                }
+                            } else if (existing instanceof BasisUIViews.CanvasNodeView) {
+                                BasisUIViews.CanvasNodeView oldCv =
+                                        (BasisUIViews.CanvasNodeView) existing;
+                                for (int id : oldCv.getHeldTextIds()) {
+                                    if (id > 0) {
+                                        retiredIds.add(id);
+                                    }
                                 }
                             }
                             if (existing instanceof BasisUIViews.EditTextNodeView) {
@@ -713,10 +910,18 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                                 }
                             } else {
                                 if (child.getParent() instanceof ViewGroup) {
+                                    if (child instanceof BasisUIViews.BottomSheetNodeView) {
+                                        ((BasisUIViews.BottomSheetNodeView) child)
+                                                .onRemovedFromParentContainer();
+                                    }
                                     ((ViewGroup) child.getParent()).removeView(child);
                                 }
                                 int targetIdx = Math.max(0, Math.min(index, parent.getChildCount()));
                                 parent.addView(child, targetIdx);
+                                if (child instanceof BasisUIViews.BottomSheetNodeView) {
+                                    ((BasisUIViews.BottomSheetNodeView) child)
+                                            .onInsertedIntoParentContainer();
+                                }
                                 geometryChanged = true;
                             }
                             child.parentViewId = parentId;
@@ -731,6 +936,10 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                         if (child != null) {
                             if (parent == null || child.getParent() == parent) {
                                 if (child.getParent() instanceof ViewGroup) {
+                                    if (child instanceof BasisUIViews.BottomSheetNodeView) {
+                                        ((BasisUIViews.BottomSheetNodeView) child)
+                                                .onRemovedFromParentContainer();
+                                    }
                                     ((ViewGroup) child.getParent()).removeView(child);
                                     geometryChanged = true;
                                 }
@@ -761,6 +970,10 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                                 if (sub instanceof BasisUIViews.NodeView) {
                                     BasisUIViews.NodeView nv = (BasisUIViews.NodeView) sub;
                                     if (!orderedSet.contains(nv.viewId)) {
+                                        if (nv instanceof BasisUIViews.BottomSheetNodeView) {
+                                            ((BasisUIViews.BottomSheetNodeView) nv)
+                                                    .onRemovedFromParentContainer();
+                                        }
                                         parent.removeViewAt(c);
                                         if (nv.parentViewId == parentId) {
                                             nv.parentViewId = -1;
@@ -772,9 +985,17 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                             for (BasisUIViews.NodeView child : orderedViews) {
                                 if (child.getParent() != parent) {
                                     if (child.getParent() instanceof ViewGroup) {
+                                        if (child instanceof BasisUIViews.BottomSheetNodeView) {
+                                            ((BasisUIViews.BottomSheetNodeView) child)
+                                                    .onRemovedFromParentContainer();
+                                        }
                                         ((ViewGroup) child.getParent()).removeView(child);
                                     }
                                     parent.addView(child);
+                                    if (child instanceof BasisUIViews.BottomSheetNodeView) {
+                                        ((BasisUIViews.BottomSheetNodeView) child)
+                                                .onInsertedIntoParentContainer();
+                                    }
                                     geometryChanged = true;
                                 }
                                 child.parentViewId = parentId;
@@ -921,6 +1142,78 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                         }
                         break;
                     }
+                    case BasisUIGeometry.OP_SET_NAV_OVERLAY_PROPS: {
+                        int viewId = BasisUIGeometry.readI32LE(frame, off + 8);
+                        int activePageViewId = BasisUIGeometry.readI32LE(frame, off + 12);
+                        int transactionId = BasisUIGeometry.readI32LE(frame, off + 16);
+                        int navFlags = BasisUIGeometry.readI32LE(frame, off + 20);
+                        double navProgress = BasisUIGeometry.readF64LE(frame, off + 24);
+                        BasisUIViews.NodeView view = viewsById.get(viewId);
+                        if (view instanceof BasisUIViews.NavOverlayNodeView) {
+                            ((BasisUIViews.NavOverlayNodeView) view).applyNavOverlayProps(
+                                    activePageViewId, transactionId, navFlags, navProgress);
+                        }
+                        break;
+                    }
+                    case BasisUIGeometry.OP_SET_CANVAS_FRAME: {
+                        int viewId = BasisUIGeometry.readI32LE(frame, off + 8);
+                        int canvasFlags = BasisUIGeometry.readI32LE(frame, off + 12);
+                        double logicalW = BasisUIGeometry.readF64LE(frame, off + 16);
+                        double logicalH = BasisUIGeometry.readF64LE(frame, off + 24);
+                        double canvasScale = BasisUIGeometry.readF64LE(frame, off + 32);
+                        int activeTextCount = BasisUIGeometry.readI32LE(frame, off + 40);
+                        int wireLen = BasisUIGeometry.readI32LE(frame, off + 44);
+                        int idsOff = off + 48;
+                        int wireOff = off + BasisUIGeometry.align8(48 + activeTextCount * 4);
+                        BasisUIViews.NodeView view = viewsById.get(viewId);
+                        if (view instanceof BasisUIViews.CanvasNodeView) {
+                            BasisUIViews.CanvasNodeView cv = (BasisUIViews.CanvasNodeView) view;
+                            int[] nextIds = new int[Math.max(0, activeTextCount)];
+                            for (int k = 0; k < nextIds.length; k++) {
+                                int tid = BasisUIGeometry.readI32LE(frame, idsOff + k * 4);
+                                nextIds[k] = tid;
+                                nativeViewAcquire(hostHandle, tid);
+                            }
+                            for (int oldTid : cv.getHeldTextIds()) {
+                                if (oldTid > 0) {
+                                    retiredIds.add(oldTid);
+                                }
+                            }
+                            cv.replaceHeldTextIds(nextIds);
+                            cv.applyCanvasFrame(
+                                    canvasFlags,
+                                    logicalW,
+                                    logicalH,
+                                    canvasScale,
+                                    frame,
+                                    wireOff,
+                                    wireLen);
+                        }
+                        break;
+                    }
+                    case BasisUIGeometry.OP_SET_CANVAS_A11Y_NODES: {
+                        int viewId = BasisUIGeometry.readI32LE(frame, off + 8);
+                        int nodeCount = BasisUIGeometry.readI32LE(frame, off + 12);
+                        BasisUIViews.NodeView view = viewsById.get(viewId);
+                        if (view instanceof BasisUIViews.CanvasNodeView) {
+                            ((BasisUIViews.CanvasNodeView) view).applyCanvasA11yNodes(
+                                    frame, off + 16, recLen - 16, nodeCount);
+                        }
+                        break;
+                    }
+                    case BasisUIGeometry.OP_TRIGGER_HAPTIC: {
+                        int hapticKind = BasisUIGeometry.readI32LE(frame, off + 12);
+                        int hapticSeq = BasisUIGeometry.readI32LE(frame, off + 16);
+                        if (hapticSeq > lastHapticSeq) {
+                            lastHapticSeq = hapticSeq;
+                            lastHapticKind = hapticKind;
+                            hapticCount += 1;
+                            if (enableSystemHaptics) {
+                                triggerSystemHaptic(hapticKind);
+                            }
+                        }
+                        break;
+                    }
                     case BasisUIGeometry.OP_DESTROY_VIEW: {
                         int viewId = BasisUIGeometry.readI32LE(frame, off + 8);
                         BasisUIViews.NodeView view = viewsById.remove(viewId);
@@ -929,6 +1222,13 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                                 BasisUIViews.TextNodeView tv = (BasisUIViews.TextNodeView) view;
                                 if (tv.hasShapedText && tv.shapedTextId > 0) {
                                     retiredIds.add(tv.shapedTextId);
+                                }
+                            } else if (view instanceof BasisUIViews.CanvasNodeView) {
+                                BasisUIViews.CanvasNodeView cv = (BasisUIViews.CanvasNodeView) view;
+                                for (int id : cv.getHeldTextIds()) {
+                                    if (id > 0) {
+                                        retiredIds.add(id);
+                                    }
                                 }
                             }
                             if (view instanceof BasisUIViews.EditTextNodeView) {
@@ -1045,6 +1345,50 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
     }
 
     @Override
+    public boolean drawCanvasShapedText(
+            int shapedTextId,
+            Canvas canvas,
+            float x,
+            float y,
+            float w,
+            float h,
+            int textArgb,
+            double targetScale) {
+        if (hostHandle <= 0 || shapedTextId <= 0 || canvas == null || targetScale <= 0.0) {
+            return false;
+        }
+        if (!nativeBeginDrawFlight(hostHandle, shapedTextId)) {
+            return false;
+        }
+        boolean drew = false;
+        try {
+            StaticLayout layout = staticLayouts.get(shapedTextId);
+            if (layout != null) {
+                layout.getPaint().setColor(textArgb);
+                int save = canvas.save();
+                if (w > 0f && h > 0f) {
+                    canvas.clipRect(x, y, x + w, y + h);
+                }
+                canvas.translate(x, y);
+                float inv = (float) (1.0 / targetScale);
+                canvas.scale(inv, inv);
+                inDraw = true;
+                try {
+                    layout.draw(canvas);
+                } finally {
+                    inDraw = false;
+                }
+                canvas.restoreToCount(save);
+                staticLayoutDrawCount += 1;
+                drew = true;
+            }
+        } finally {
+            nativeEndDrawFlight(hostHandle, shapedTextId);
+        }
+        return drew;
+    }
+
+    @Override
     public boolean dispatchPress(int viewId) {
         if (activeInstance <= 0) {
             return false;
@@ -1132,6 +1476,114 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
             return false;
         }
         return enqueueTextInputFocus(viewId, focused, activeInstance) == 1;
+    }
+
+    @Override
+    public boolean dispatchNavTransaction(
+            int viewId, int phase, int transactionId, double progress) {
+        if (activeInstance <= 0) {
+            return false;
+        }
+        int ok = enqueueNavTransaction(viewId, phase, transactionId, progress, activeInstance);
+        if (ok == 1 && autoFlushInteractiveEvents) {
+            return tickInstance(activeInstance) == 1;
+        }
+        return ok == 1;
+    }
+
+    @Override
+    public int nextNavTransactionId(int viewId) {
+        if (viewId <= 0) {
+            return 0;
+        }
+        Integer curObj = nextNavTxByViewId.get(viewId);
+        int nextTx = (curObj != null && curObj >= 1) ? curObj : 1;
+        int after = (nextTx < Integer.MAX_VALUE) ? (nextTx + 1) : Integer.MAX_VALUE;
+        nextNavTxByViewId.put(viewId, after);
+        return nextTx;
+    }
+
+    @Override
+    public void noteObservedNavTransactionId(int viewId, int transactionId) {
+        if (viewId <= 0 || transactionId <= 0) {
+            return;
+        }
+        Integer curObj = nextNavTxByViewId.get(viewId);
+        int cur = (curObj != null && curObj >= 1) ? curObj : 1;
+        int candidate =
+                (transactionId < Integer.MAX_VALUE) ? (transactionId + 1) : Integer.MAX_VALUE;
+        if (candidate > cur) {
+            nextNavTxByViewId.put(viewId, candidate);
+        }
+    }
+
+    @Override
+    public int dispatchCanvasPointer(
+            int viewId, int pointerId, int kind, double logicalX, double logicalY) {
+        if (activeInstance <= 0) {
+            return -1;
+        }
+        return dispatchCanvasPointer(viewId, pointerId, kind, logicalX, logicalY, activeInstance);
+    }
+
+    @Override
+    public boolean dispatchCanvasA11yAction(int viewId, int action, int itemId) {
+        if (activeInstance <= 0) {
+            return false;
+        }
+        int ok = enqueueCanvasA11yAction(viewId, action, itemId, activeInstance);
+        if (ok == 1 && autoFlushInteractiveEvents) {
+            return tickInstance(activeInstance) == 1;
+        }
+        return ok == 1;
+    }
+
+    @Override
+    public boolean dispatchCanvasBackingLost(int viewId) {
+        if (activeInstance <= 0) {
+            return false;
+        }
+        int ok = enqueueCanvasBackingLost(viewId, activeInstance);
+        if (ok == 1 && autoFlushInteractiveEvents) {
+            return tickInstance(activeInstance) == 1;
+        }
+        return ok == 1;
+    }
+
+    @Override
+    public int[] computeCanvasBackingSize(
+            double logicalWidth, double logicalHeight, double scale) {
+        return nativeComputeCanvasBackingSize(logicalWidth, logicalHeight, scale);
+    }
+
+    @Override
+    public boolean decodeLocusWire(
+            int viewId,
+            byte[] frameBytes,
+            int wireOffset,
+            int wireLen,
+            double scale,
+            int backingW,
+            int backingH) {
+        if (hostHandle <= 0 || frameBytes == null || wireLen <= 0) {
+            return false;
+        }
+        return nativeDecodeLocusWire(
+                hostHandle, viewId, frameBytes, wireOffset, wireLen, scale, backingW, backingH);
+    }
+
+    @Override
+    public void noteCanvasBackingAllocated() {
+        canvasBackingAllocCount += 1;
+        activeCanvasBackingCount += 1;
+    }
+
+    @Override
+    public void noteCanvasBackingReleased() {
+        canvasBackingReleaseCount += 1;
+        if (activeCanvasBackingCount > 0) {
+            activeCanvasBackingCount -= 1;
+        }
     }
 
     @Override
@@ -1330,6 +1782,367 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
         out.append("],\"views\":[");
         boolean[] firstView = { true };
         appendViewPreorder(rootContainer, out, firstView);
+        out.append("]}");
+        return out.toString();
+    }
+
+    private static final class CanvasProbeSpec {
+        final String name;
+        final double x;
+        final double y;
+
+        CanvasProbeSpec(String name, double x, double y) {
+            this.name = name;
+            this.x = x;
+            this.y = y;
+        }
+    }
+
+    private static final CanvasProbeSpec[] CHART_CANVAS_PROBES = {
+        new CanvasProbeSpec("bar1_init", 40.0, 70.0),
+        new CanvasProbeSpec("bar1_drag", 88.0, 70.0),
+        new CanvasProbeSpec("bar1_inc", 124.0, 70.0),
+        new CanvasProbeSpec("bar2", 200.0, 70.0),
+        new CanvasProbeSpec("blank", 280.0, 110.0),
+    };
+
+    private static final CanvasProbeSpec[] SPARKLINE_CANVAS_PROBES = {
+        new CanvasProbeSpec("spark_bar", 36.0, 28.0),
+        new CanvasProbeSpec("spark_bar2", 96.0, 30.0),
+        new CanvasProbeSpec("spark_blank", 280.0, 28.0),
+    };
+
+    private BasisUIViews.CanvasNodeView findMatchingRefCanvas(
+            BasisUIHost refHost, BasisUIViews.CanvasNodeView canvas) {
+        if (refHost == null || canvas == null) {
+            return null;
+        }
+        CharSequence desc = canvas.getContentDescription();
+        String label = (desc != null) ? desc.toString() : "";
+        BasisUIViews.NodeView byId = refHost.viewForId(canvas.viewId);
+        if (byId instanceof BasisUIViews.CanvasNodeView) {
+            CharSequence refDesc = byId.getContentDescription();
+            if (label.equals(refDesc != null ? refDesc.toString() : "")) {
+                return (BasisUIViews.CanvasNodeView) byId;
+            }
+        }
+        BasisUIViews.NodeView byLabel = refHost.viewWithAccessibilityLabel(label);
+        if (byLabel instanceof BasisUIViews.CanvasNodeView) {
+            return (BasisUIViews.CanvasNodeView) byLabel;
+        }
+        return null;
+    }
+
+    private void appendNavCanvasViewPreorder(
+            ViewGroup parent, BasisUIHost refHost, StringBuilder out, boolean[] first) {
+        for (int i = 0; i < parent.getChildCount(); i++) {
+            View sub = parent.getChildAt(i);
+            if (!(sub instanceof BasisUIViews.NodeView)) {
+                continue;
+            }
+            BasisUIViews.NodeView v = (BasisUIViews.NodeView) sub;
+            if (!first[0]) {
+                out.append(',');
+            }
+            first[0] = false;
+
+            out.append("{\"view_id\":").append(v.viewId).append(",\"kind\":");
+            BasisUIGeometry.appendJsonString(out, BasisUIGeometry.viewKindName(v.viewKind));
+            out.append(",\"parent_id\":").append(v.parentViewId).append(",\"children\":[");
+            ViewGroup childContainer = v.getChildContainer();
+            boolean firstChild = true;
+            for (int c = 0; c < childContainer.getChildCount(); c++) {
+                View child = childContainer.getChildAt(c);
+                if (!(child instanceof BasisUIViews.NodeView)) {
+                    continue;
+                }
+                if (!firstChild) {
+                    out.append(',');
+                }
+                firstChild = false;
+                out.append(((BasisUIViews.NodeView) child).viewId);
+            }
+
+            double x = BasisUIGeometry.pixelToLogical(v.getLeft(), scale);
+            double y = BasisUIGeometry.pixelToLogical(v.getTop(), scale);
+            double w = BasisUIGeometry.pixelToLogical(v.getWidth(), scale);
+            double h = BasisUIGeometry.pixelToLogical(v.getHeight(), scale);
+
+            out.append("],\"frame\":{\"x\":");
+            BasisUIGeometry.appendFixed2(out, x);
+            out.append(",\"y\":");
+            BasisUIGeometry.appendFixed2(out, y);
+            out.append(",\"w\":");
+            BasisUIGeometry.appendFixed2(out, w);
+            out.append(",\"h\":");
+            BasisUIGeometry.appendFixed2(out, h);
+
+            out.append("},\"bg\":");
+            BasisUIGeometry.appendRgbaHex(out, BasisUIGeometry.argbToRgba(v.getBgArgb()));
+            out.append(",\"border\":");
+            BasisUIGeometry.appendRgbaHex(out, BasisUIGeometry.argbToRgba(v.getBorderArgb()));
+            out.append(",\"border_w\":");
+            BasisUIGeometry.appendFixed2(out, ((double) v.getBorderWidthPx()) / scale);
+            out.append(",\"radius\":");
+            BasisUIGeometry.appendFixed2(out, ((double) v.getCornerRadiusPx()) / scale);
+            out.append(",\"opacity\":");
+            BasisUIGeometry.appendFixed2(out, (double) v.getAlpha());
+            out.append(",\"a11y_role\":");
+            BasisUIGeometry.appendJsonString(out, BasisUIGeometry.a11yRoleName(v.getA11yRole()));
+            out.append(",\"a11y_label\":");
+            CharSequence desc = v.getContentDescription();
+            String labelStr = (desc != null) ? desc.toString() : "";
+            BasisUIGeometry.appendJsonString(out, labelStr);
+            boolean isolated =
+                    v.getImportantForAccessibility()
+                            == View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS;
+            out.append(",\"a11y_isolated\":").append(isolated ? "true" : "false");
+
+            if (v instanceof BasisUIViews.TextNodeView) {
+                BasisUIViews.TextNodeView tv = (BasisUIViews.TextNodeView) v;
+                if (tv.hasShapedText) {
+                    out.append(",\"has_shaped_text_id\":")
+                            .append(tv.shapedTextId > 0 ? "true" : "false")
+                            .append(",\"text\":");
+                    BasisUIGeometry.appendJsonString(out, tv.renderedText);
+                    out.append(",\"text_rgba\":");
+                    BasisUIGeometry.appendRgbaHex(out, tv.textRgba);
+                    out.append(",\"font_size\":");
+                    BasisUIGeometry.appendFixed2(out, tv.fontSize);
+                }
+            }
+            if (v instanceof BasisUIViews.ImageNodeView) {
+                BasisUIViews.ImageNodeView iv = (BasisUIViews.ImageNodeView) v;
+                out.append(",\"image_source\":");
+                BasisUIGeometry.appendJsonString(out, iv.imageSource);
+                out.append(",\"image_request_id\":")
+                        .append(iv.imageRequestId)
+                        .append(",\"image_tint\":");
+                BasisUIGeometry.appendRgbaHex(out, iv.imageTintRgba);
+            }
+            if (v instanceof BasisUIViews.ScrollNodeView) {
+                BasisUIViews.ScrollNodeView sv = (BasisUIViews.ScrollNodeView) v;
+                double cw = sv.hasScrollProps
+                        ? BasisUIGeometry.sanitizeNonNegDouble(
+                                BasisUIGeometry.pixelToLogical(
+                                        sv.getContentContainer().getWidth(), scale))
+                        : 0.0;
+                double ch = sv.hasScrollProps
+                        ? BasisUIGeometry.sanitizeNonNegDouble(
+                                BasisUIGeometry.pixelToLogical(
+                                        sv.getContentContainer().getHeight(), scale))
+                        : 0.0;
+                double ox = BasisUIGeometry.sanitizeNonNegDouble(
+                        BasisUIGeometry.pixelToLogical(
+                                sv.getInnerScrollView().getScrollX(), scale));
+                double oy = BasisUIGeometry.sanitizeNonNegDouble(
+                        BasisUIGeometry.pixelToLogical(
+                                sv.getInnerScrollView().getScrollY(), scale));
+                out.append(",\"scroll_content_w\":");
+                BasisUIGeometry.appendFixed2(out, cw);
+                out.append(",\"scroll_content_h\":");
+                BasisUIGeometry.appendFixed2(out, ch);
+                out.append(",\"scroll_offset_x\":");
+                BasisUIGeometry.appendFixed2(out, ox);
+                out.append(",\"scroll_offset_y\":");
+                BasisUIGeometry.appendFixed2(out, oy);
+            }
+            if (v instanceof BasisUIViews.EditTextNodeView) {
+                BasisUIViews.EditTextNodeView ti = (BasisUIViews.EditTextNodeView) v;
+                BasisUIViews.TextInputSnapshot snap = ti.captureLiveSnapshot();
+                int liveAutofill = ti.liveAutofillKind();
+                out.append(",\"input_text\":");
+                BasisUIGeometry.appendJsonString(out, snap.text);
+                out.append(",\"input_placeholder\":");
+                BasisUIGeometry.appendJsonString(out, ti.getPlaceholderText());
+                out.append(",\"input_sel_start\":").append(snap.selStart)
+                        .append(",\"input_sel_end\":").append(snap.selEnd)
+                        .append(",\"input_marked_start\":").append(snap.markedStart)
+                        .append(",\"input_marked_end\":").append(snap.markedEnd)
+                        .append(",\"input_focused\":").append(snap.focused ? "true" : "false")
+                        .append(",\"input_multiline\":")
+                        .append(
+                                (ti.viewKind == BasisUIGeometry.VIEW_MULTILINE_TEXT_FIELD)
+                                        ? "true"
+                                        : "false")
+                        .append(",\"input_autofill\":");
+                BasisUIGeometry.appendJsonString(
+                        out, BasisUIGeometry.autofillKindName(liveAutofill));
+                out.append(",\"input_version\":").append(ti.getLocalVersion());
+            }
+            if (v instanceof BasisUIViews.NavOverlayNodeView) {
+                BasisUIViews.NavOverlayNodeView ov = (BasisUIViews.NavOverlayNodeView) v;
+                int activePage = ov.hasNavOverlayProps ? ov.navActivePageViewId : 0;
+                int txId = ov.hasNavOverlayProps ? ov.navTransactionId : 0;
+                int nf = ov.hasNavOverlayProps ? ov.navFlags : 0;
+                double prog = ov.hasNavOverlayProps ? ov.navProgress : 0.0;
+                out.append(",\"nav_active_page_view_id\":").append(activePage)
+                        .append(",\"nav_tx_id\":").append(txId)
+                        .append(",\"nav_modal_a11y_isolate\":")
+                        .append(
+                                (nf & BasisUIGeometry.NAV_FLAG_MODAL_A11Y_ISOLATE) != 0
+                                        ? "true"
+                                        : "false")
+                        .append(",\"nav_restore_focus\":")
+                        .append(
+                                (nf & BasisUIGeometry.NAV_FLAG_RESTORE_FOCUS) != 0
+                                        ? "true"
+                                        : "false")
+                        .append(",\"nav_sheet_open\":")
+                        .append(
+                                (nf & BasisUIGeometry.NAV_FLAG_SHEET_OPEN) != 0
+                                        ? "true"
+                                        : "false")
+                        .append(",\"nav_progress\":");
+                BasisUIGeometry.appendFixed2(out, prog);
+                out.append(",\"nav_focus_restore_count\":").append(ov.focusRestoreCount);
+            }
+            if (v instanceof BasisUIViews.CanvasNodeView) {
+                BasisUIViews.CanvasNodeView cv = (BasisUIViews.CanvasNodeView) v;
+                int wPx = cv.hasBacking() ? cv.getBackingWidthPx() : 0;
+                int hPx = cv.hasBacking() ? cv.getBackingHeightPx() : 0;
+                int diffPx = -1;
+                if (cv.hasBacking()) {
+                    BasisUIViews.CanvasNodeView refCv = findMatchingRefCanvas(refHost, cv);
+                    if (refCv != null && refCv.hasBacking()) {
+                        diffPx = cv.diffPixelsAgainstCanvas(refCv);
+                    }
+                }
+                out.append(",\"canvas_width_px\":").append(wPx)
+                        .append(",\"canvas_height_px\":").append(hPx)
+                        .append(",\"canvas_active_text_count\":").append(cv.getHeldTextCount())
+                        .append(",\"canvas_frame_count\":").append(cv.canvasFrameCount)
+                        .append(",\"canvas_full_redraw_count\":").append(cv.canvasFullRedrawCount)
+                        .append(",\"canvas_ref_diff_pixels\":").append(diffPx)
+                        .append(",\"canvas_a11y_nodes\":[");
+                AccessibilityNodeProvider provider = cv.getAccessibilityNodeProvider();
+                boolean firstNode = true;
+                for (BasisUIViews.CanvasA11yNode node : cv.getCanvasA11yNodes()) {
+                    if (!firstNode) {
+                        out.append(',');
+                    }
+                    firstNode = false;
+                    String liveLabel = node.label;
+                    String liveValue = node.value;
+                    if (provider != null) {
+                        AccessibilityNodeInfo info =
+                                provider.createAccessibilityNodeInfo(node.itemId);
+                        if (info != null) {
+                            CharSequence cd = info.getContentDescription();
+                            CharSequence sd = info.getStateDescription();
+                            if (cd != null) {
+                                liveLabel = cd.toString();
+                            }
+                            if (sd != null) {
+                                liveValue = sd.toString();
+                            }
+                            info.recycle();
+                        }
+                    }
+                    out.append("{\"item_id\":").append(node.itemId).append(",\"role\":");
+                    BasisUIGeometry.appendJsonString(
+                            out, BasisUIGeometry.a11yRoleName(node.role));
+                    out.append(",\"actions_mask\":").append(node.actionsMask)
+                            .append(",\"frame\":{\"x\":");
+                    BasisUIGeometry.appendFixed2(out, node.x);
+                    out.append(",\"y\":");
+                    BasisUIGeometry.appendFixed2(out, node.y);
+                    out.append(",\"w\":");
+                    BasisUIGeometry.appendFixed2(out, node.w);
+                    out.append(",\"h\":");
+                    BasisUIGeometry.appendFixed2(out, node.h);
+                    out.append("},\"label\":");
+                    BasisUIGeometry.appendJsonString(out, liveLabel);
+                    out.append(",\"value\":");
+                    BasisUIGeometry.appendJsonString(out, liveValue);
+                    out.append('}');
+                }
+                out.append("],\"canvas_probes\":[");
+                if (cv.hasBacking()) {
+                    CanvasProbeSpec[] specs = null;
+                    if ("Chart Canvas".equals(labelStr)) {
+                        specs = CHART_CANVAS_PROBES;
+                    } else if ("Mini Sparkline Canvas".equals(labelStr)) {
+                        specs = SPARKLINE_CANVAS_PROBES;
+                    }
+                    if (specs != null) {
+                        for (int j = 0; j < specs.length; j++) {
+                            if (j > 0) {
+                                out.append(',');
+                            }
+                            int rgba = cv.sampleLogicalRgba(specs[j].x, specs[j].y);
+                            out.append("{\"name\":");
+                            BasisUIGeometry.appendJsonString(out, specs[j].name);
+                            out.append(",\"x\":");
+                            BasisUIGeometry.appendFixed2(out, specs[j].x);
+                            out.append(",\"y\":");
+                            BasisUIGeometry.appendFixed2(out, specs[j].y);
+                            out.append(",\"rgba\":");
+                            BasisUIGeometry.appendRgbaHex(out, rgba);
+                            out.append('}');
+                        }
+                    }
+                }
+                out.append(']');
+            }
+            out.append('}');
+
+            appendNavCanvasViewPreorder(childContainer, refHost, out, first);
+        }
+    }
+
+    public String navCanvasGoldenStepJson(
+            String stepName,
+            BasisUIHost refHost,
+            boolean accepted,
+            int layoutSolvesDelta,
+            int textMeasuresDelta,
+            int frameOps,
+            int[] pointerArbitrations) {
+        int[] poolStats = getPoolStats();
+        int violations = poolStats[5] + poolStats[6];
+        StringBuilder out = new StringBuilder(8192);
+        out.append("{\"step_name\":");
+        BasisUIGeometry.appendJsonString(out, stepName);
+        out.append(",\"host_gen\":").append(hostGen)
+                .append(",\"accepted\":").append(accepted ? "true" : "false")
+                .append(",\"layout_solves_delta\":").append(layoutSolvesDelta)
+                .append(",\"text_measures_delta\":").append(textMeasuresDelta)
+                .append(",\"frame_ops\":").append(frameOps)
+                .append(",\"active_views\":").append(viewsById.size())
+                .append(",\"active_text_pool_entries\":").append(poolStats[1])
+                .append(",\"pool_violations\":").append(violations)
+                .append(",\"pointer_arbitrations\":[");
+        if (pointerArbitrations != null) {
+            for (int i = 0; i < pointerArbitrations.length; i++) {
+                if (i > 0) {
+                    out.append(',');
+                }
+                out.append(pointerArbitrations[i]);
+            }
+        }
+        out.append("],\"haptic_count\":").append(hapticCount)
+                .append(",\"last_haptic_seq\":").append(lastHapticSeq)
+                .append(",\"last_haptic_kind\":");
+        BasisUIGeometry.appendJsonString(
+                out,
+                hapticCount > 0 ? BasisUIGeometry.hapticKindName(lastHapticKind) : "None");
+        out.append(",\"root_children\":[");
+        boolean firstRoot = true;
+        for (int i = 0; i < rootContainer.getChildCount(); i++) {
+            View sub = rootContainer.getChildAt(i);
+            if (!(sub instanceof BasisUIViews.NodeView)) {
+                continue;
+            }
+            if (!firstRoot) {
+                out.append(',');
+            }
+            firstRoot = false;
+            out.append(((BasisUIViews.NodeView) sub).viewId);
+        }
+        out.append("],\"views\":[");
+        boolean[] firstView = { true };
+        appendNavCanvasViewPreorder(rootContainer, refHost, out, firstView);
         out.append("]}");
         return out.toString();
     }

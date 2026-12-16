@@ -3,6 +3,7 @@
 
 #include "abi.h"
 #include "basis_text_pool.h"
+#include "basis_ui_canvas.h"
 #include "basis_ui_wire.h"
 
 #include <stddef.h>
@@ -18,6 +19,20 @@ typedef struct basis_ui_text_obj {
   int32_t utf16_len;
   double font_size;
 } basis_ui_text_obj_t;
+
+typedef struct basis_ui_canvas_a11y_node {
+  int32_t item_id;
+  basis_ui_a11y_role_t role;
+  int32_t actions_mask;
+  double x;
+  double y;
+  double width;
+  double height;
+  uint16_t *label;
+  int32_t label_len;
+  uint16_t *value;
+  int32_t value_len;
+} basis_ui_canvas_a11y_node_t;
 
 typedef struct basis_ui_view {
   int32_t view_id;
@@ -75,6 +90,27 @@ typedef struct basis_ui_view {
   double text_input_font_size;
   int32_t text_input_applied_writes;
   int32_t text_input_ignored_stale_writes;
+  /* NavigationStack / BottomSheet overlay state */
+  int32_t a11y_isolated;
+  int has_nav_overlay_props;
+  int32_t nav_active_page_view_id;
+  int32_t nav_transaction_id;
+  int32_t nav_flags;
+  double nav_progress;
+  int32_t focus_restore_count;
+  /* CanvasView state */
+  int has_canvas_frame;
+  double canvas_logical_width;
+  double canvas_logical_height;
+  double canvas_scale;
+  int32_t *canvas_held_text_ids;
+  size_t canvas_held_text_count;
+  basis_ui_canvas_a11y_node_t *canvas_a11y_nodes;
+  size_t canvas_a11y_node_count;
+  basis_ui_canvas_backing_t *canvas_backing;
+  int32_t canvas_frame_count;
+  int32_t canvas_redraw_count;
+  int32_t canvas_full_redraw_count;
 } basis_ui_view_t;
 
 typedef struct basis_ui_host {
@@ -86,6 +122,9 @@ typedef struct basis_ui_host {
   int32_t rejected_frames;
   int32_t last_frame_ops;
   int32_t destroyed_text_objs;
+  int32_t haptic_count;
+  int32_t last_haptic_seq;
+  basis_ui_haptic_kind_t last_haptic_kind;
   basis_text_pool_t pool;
   basis_ui_view_t **views;
   size_t view_count;
@@ -142,6 +181,44 @@ int32_t basis_ui_host_enqueue_environment(
     double safe_left,
     double safe_bottom,
     double safe_right);
+int32_t basis_ui_host_enqueue_environment_ext(
+    basis_ui_host_t *host,
+    int32_t instance,
+    int32_t dark_mode,
+    double width,
+    double height,
+    double scale,
+    double safe_top,
+    double safe_left,
+    double safe_bottom,
+    double safe_right,
+    double keyboard_inset,
+    double font_scale);
+int32_t basis_ui_host_enqueue_nav_transaction(
+    basis_ui_host_t *host,
+    int32_t instance,
+    int32_t view_id,
+    basis_ui_nav_tx_phase_t phase,
+    int32_t transaction_id,
+    double progress);
+int32_t basis_ui_host_enqueue_canvas_a11y_action(
+    basis_ui_host_t *host,
+    int32_t instance,
+    int32_t view_id,
+    basis_ui_canvas_a11y_action_t action,
+    int32_t item_id);
+int32_t basis_ui_host_enqueue_canvas_backing_lost(
+    basis_ui_host_t *host,
+    int32_t instance,
+    int32_t view_id);
+int32_t basis_ui_host_canvas_pointer(
+    basis_ui_host_t *host,
+    int32_t instance,
+    int32_t view_id,
+    int32_t pointer_id,
+    int32_t kind,
+    double x,
+    double y);
 int32_t basis_ui_host_enqueue_scroll(
     basis_ui_host_t *host,
     int32_t instance,
@@ -190,6 +267,18 @@ void basis_ui_host_write_step_json(
     int32_t text_measures_delta,
     int32_t frame_ops,
     int32_t stale_image_events_ignored);
+
+void basis_ui_host_write_nav_canvas_step_json(
+    FILE *fp,
+    const char *step_name,
+    const basis_ui_host_t *host,
+    const basis_ui_host_t *ref_host,
+    int32_t accepted,
+    int32_t layout_solves_delta,
+    int32_t text_measures_delta,
+    int32_t frame_ops,
+    const int32_t *pointer_arbitrations,
+    size_t pointer_arb_count);
 
 #ifdef __cplusplus
 }

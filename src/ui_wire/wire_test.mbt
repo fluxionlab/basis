@@ -502,8 +502,8 @@ test "downlink per-opcode negative boundaries cover all 9 opcodes, reserved byte
       )
     }
   }
-  // Unknown opcodes (0, 10, 99, 65535)
-  for bad_op in [0, 12, 99, 65535] {
+  // Unknown opcodes (0, 16, 99, 65535)
+  for bad_op in [0, 16, 99, 65535] {
     let m = make_malformed_record_frame(48, bad_op, 16, [])
     assert_true(
       expect_decode_frame_err(m) is Some(@ui_wire.WireError::UnknownOpcode(_)),
@@ -522,7 +522,7 @@ test "downlink per-opcode negative boundaries cover all 9 opcodes, reserved byte
   assert_true(
     expect_decode_frame_err(Bytes::from_array(cv_bad_id)) is Some(@ui_wire.WireError::InvalidPayload(_)),
   )
-  for bad_kind in [-1, 0, 11, 99] {
+  for bad_kind in [-1, 0, 14, 99] {
     let a = single_op_bytes(
       @ui_wire.DownlinkOp::CreateView(view_id=1, kind=@ui_wire.ViewKind::Column),
     )
@@ -671,7 +671,7 @@ test "downlink per-opcode negative boundaries cover all 9 opcodes, reserved byte
     expect_decode_frame_err(Bytes::from_array(bs_id)) is Some(@ui_wire.WireError::InvalidPayload(_)),
   )
   // unknown a11y_role
-  for bad_role in [-1, 8, 99] {
+  for bad_role in [-1, 11, 99] {
     let a = bs_base.copy()
     write_i32_le_arr(a, 52, bad_role)
     assert_true(
@@ -1107,7 +1107,7 @@ test "uplink decode_event negative boundaries cover all 7 event kinds, header er
   assert_true(
     expect_decode_event_err(Bytes::from_array(bad_seq)) is Some(@ui_wire.WireError::InvalidHeaderField(_)),
   )
-  for bad_kind in [0, 11, -1, 99] {
+  for bad_kind in [0, 14, -1, 99] {
     let a = press_bytes.to_array()
     write_i32_le_arr(a, 24, bad_kind)
     assert_true(
@@ -1801,7 +1801,7 @@ test "Q-02 exhaustive negative boundaries: views, SetScrollProps, SetTextInputPr
     @ui_wire.ViewKind::from_code(10),
     Some(@ui_wire.ViewKind::MultilineTextField),
   )
-  for bad_vk in [-1, 0, 11, 99] {
+  for bad_vk in [-1, 0, 14, 99] {
     assert_true(@ui_wire.ViewKind::from_code(bad_vk) is None)
     let cv = single_op_bytes(
       @ui_wire.DownlinkOp::CreateView(
@@ -1817,7 +1817,7 @@ test "Q-02 exhaustive negative boundaries: views, SetScrollProps, SetTextInputPr
   }
   assert_eq(@ui_wire.A11yRole::from_code(6), Some(@ui_wire.A11yRole::TextField))
   assert_eq(@ui_wire.A11yRole::from_code(7), Some(@ui_wire.A11yRole::ScrollArea))
-  for bad_role in [-1, 8, 255] {
+  for bad_role in [-1, 11, 255] {
     assert_true(@ui_wire.A11yRole::from_code(bad_role) is None)
   }
   assert_eq(@ui_wire.AutofillKind::from_code(0), Some(@ui_wire.AutofillKind::None))
@@ -2328,6 +2328,774 @@ test "Q-02 exhaustive negative boundaries: views, SetScrollProps, SetTextInputPr
   assert_eq(snap_san.marked_end(), -1)
   assert_eq(snap_san, snap_san)
 }
+
+///|
+fn make_test_locus_wire_v1(
+  flags~ : Int32 = 1,
+  include_text_id~ : Int32 = 0,
+  empty_ops~ : Bool = false,
+) -> Bytes {
+  let buf : Array[Byte] = []
+  fn push_i32(v : Int32) -> Unit {
+    buf.push((v & 0xff).to_byte())
+    buf.push(((v >> 8) & 0xff).to_byte())
+    buf.push(((v >> 16) & 0xff).to_byte())
+    buf.push(((v >> 24) & 0xff).to_byte())
+  }
+  fn push_u32(v : UInt32) -> Unit {
+    push_i32(v.reinterpret_as_int())
+  }
+  fn push_f64(v : Double) -> Unit {
+    let bits = v.reinterpret_as_uint64()
+    push_u32((bits & 0xffffffffUL).to_uint())
+    push_u32(((bits >> 32) & 0xffffffffUL).to_uint())
+  }
+  let cmd_count = if empty_ops {
+    0
+  } else if include_text_id > 0 {
+    4
+  } else {
+    3
+  }
+  // Header: 24 bytes, 1 damage rect (32 bytes)
+  // Ops when !empty_ops: PushTransform(56) + DrawRectFill(80) + [DrawTextRun(136)] + PopTransform(8)
+  let total_len = 24 +
+    32 +
+    (if empty_ops {
+      0
+    } else {
+      56 + 80 + (if include_text_id > 0 { 136 } else { 0 }) + 8
+    })
+  push_u32(@ui_wire.LOCUS_WIRE_MAGIC)
+  push_i32(@ui_wire.LOCUS_WIRE_VERSION)
+  push_i32(1) // damage_count
+  push_i32(cmd_count) // command_count
+  push_i32(total_len)
+  push_i32(flags)
+  // Damage rect: (0, 0, 256, 160)
+  push_f64(0.0)
+  push_f64(0.0)
+  push_f64(256.0)
+  push_f64(160.0)
+  if !empty_ops {
+    // PushTransform (opcode 1, 56B): identity + translate(4, 6)
+    push_i32(1)
+    push_i32(56)
+    push_f64(1.0)
+    push_f64(0.0)
+    push_f64(0.0)
+    push_f64(1.0)
+    push_f64(4.0)
+    push_f64(6.0)
+    // DrawRectFill (opcode 9, 80B): rect + Solid paint (1, 0, RGBA f64*4)
+    push_i32(9)
+    push_i32(80)
+    push_f64(10.0)
+    push_f64(20.0)
+    push_f64(40.0)
+    push_f64(30.0)
+    push_i32(1)
+    push_i32(0)
+    push_f64(0.2)
+    push_f64(0.4)
+    push_f64(0.8)
+    push_f64(1.0)
+    if include_text_id > 0 {
+      // DrawTextRun (opcode 16, 136B)
+      push_i32(16)
+      push_i32(136)
+      push_i32(include_text_id)
+      push_i32(1) // has_baseline
+      push_f64(12.0) // baseline
+      // bounds
+      push_f64(8.0)
+      push_f64(8.0)
+      push_f64(64.0)
+      push_f64(18.0)
+      // text color
+      push_f64(0.0)
+      push_f64(0.0)
+      push_f64(0.0)
+      push_f64(1.0)
+      // decoration tag + has_deco_color
+      push_i32(0)
+      push_i32(0)
+      // deco color
+      push_f64(0.0)
+      push_f64(0.0)
+      push_f64(0.0)
+      push_f64(0.0)
+      // deco thickness
+      push_f64(1.0)
+    }
+    // PopTransform (opcode 2, 8B)
+    push_i32(2)
+    push_i32(8)
+  }
+  Bytes::from_array(buf)
+}
+
+///|
+test "Q-03 downlink/uplink wire roundtrip (nav, sheet, canvas, a11y, haptic, env 88B/104B)" {
+  // Verify new ViewKind, A11yRole, HapticKind, NavTransactionPhase, CanvasA11yActionKind codes.
+  assert_eq(@ui_wire.ViewKind::from_code(11), Some(@ui_wire.ViewKind::NavigationStack))
+  assert_eq(@ui_wire.ViewKind::from_code(12), Some(@ui_wire.ViewKind::BottomSheet))
+  assert_eq(@ui_wire.ViewKind::from_code(13), Some(@ui_wire.ViewKind::CanvasView))
+  assert_eq(@ui_wire.ViewKind::from_code(14), None)
+  assert_eq(@ui_wire.A11yRole::from_code(8), Some(@ui_wire.A11yRole::Canvas))
+  assert_eq(@ui_wire.A11yRole::from_code(9), Some(@ui_wire.A11yRole::Adjustable))
+  assert_eq(@ui_wire.A11yRole::from_code(10), Some(@ui_wire.A11yRole::Sheet))
+  assert_eq(@ui_wire.A11yRole::from_code(11), None)
+  for code in [1, 2, 3, 4, 5, 6, 7] {
+    assert_eq(@ui_wire.HapticKind::from_code(code).unwrap().to_code(), code)
+  }
+  assert_eq(@ui_wire.HapticKind::from_code(0), None)
+  assert_eq(@ui_wire.HapticKind::from_code(8), None)
+  for code in [1, 2, 3, 4] {
+    assert_eq(@ui_wire.NavTransactionPhase::from_code(code).unwrap().to_code(), code)
+    assert_eq(@ui_wire.CanvasA11yActionKind::from_code(code).unwrap().to_code(), code)
+  }
+  assert_eq(@ui_wire.NavTransactionPhase::from_code(0), None)
+  assert_eq(@ui_wire.NavTransactionPhase::from_code(5), None)
+  assert_eq(@ui_wire.CanvasA11yActionKind::from_code(0), None)
+  assert_eq(@ui_wire.CanvasA11yActionKind::from_code(5), None)
+
+  // Downlink roundtrip with opcodes 12..15 including odd active_text_ids padding & empty-ops clear frame.
+  let locus_wire = make_test_locus_wire_v1(flags=1, include_text_id=7)
+  let locus_clear = make_test_locus_wire_v1(flags=0, empty_ops=true)
+  let frame : @ui_wire.DownlinkFrame = {
+    host_gen: 2,
+    frame_seq: 5,
+    base_seq: 4,
+    flags: @ui_wire.FLAG_FULL_SYNC,
+    ops: [
+      @ui_wire.DownlinkOp::CreateView(
+        view_id=10,
+        kind=@ui_wire.ViewKind::NavigationStack,
+      ),
+      @ui_wire.DownlinkOp::CreateView(
+        view_id=11,
+        kind=@ui_wire.ViewKind::BottomSheet,
+      ),
+      @ui_wire.DownlinkOp::CreateView(
+        view_id=12,
+        kind=@ui_wire.ViewKind::CanvasView,
+      ),
+      @ui_wire.DownlinkOp::CreateView(
+        view_id=13,
+        kind=@ui_wire.ViewKind::CanvasView,
+      ),
+      @ui_wire.DownlinkOp::InsertChild(parent_id=0, child_id=10, index=0),
+      @ui_wire.DownlinkOp::SetNavOverlayProps(
+        view_id=10,
+        props=@ui_wire.WireNavOverlayProps::try_new(
+          active_page_view_id=20,
+          transaction_id=3,
+          modal_a11y_isolate=true,
+          restore_focus=false,
+          sheet_open=false,
+          progress=0.45,
+        ).unwrap(),
+      ),
+      @ui_wire.DownlinkOp::SetNavOverlayProps(
+        view_id=11,
+        props=@ui_wire.WireNavOverlayProps::try_new(
+          active_page_view_id=21,
+          transaction_id=0,
+          modal_a11y_isolate=true,
+          restore_focus=true,
+          sheet_open=true,
+          progress=0.0,
+        ).unwrap(),
+      ),
+      // Odd active_text_ids count (3) exercises 4-byte zero padding before locus wire bytes.
+      @ui_wire.DownlinkOp::SetCanvasFrame(
+        view_id=12,
+        frame=@ui_wire.WireCanvasFrame::try_new(
+          full_redraw=true,
+          logical_width=256.0,
+          logical_height=160.0,
+          scale=2.0,
+          active_text_ids=[3, 7, 19],
+          wire_bytes=locus_wire,
+        ).unwrap(),
+      ),
+      // Empty-ops clear frame (damage_count=1, command_count=0) + zero active_text_ids.
+      @ui_wire.DownlinkOp::SetCanvasFrame(
+        view_id=13,
+        frame=@ui_wire.WireCanvasFrame::try_new(
+          full_redraw=false,
+          logical_width=128.0,
+          logical_height=64.0,
+          scale=2.0,
+          active_text_ids=[],
+          wire_bytes=locus_clear,
+        ).unwrap(),
+      ),
+      // Sync-only active_text_ids frame (wire_len == 0).
+      @ui_wire.DownlinkOp::SetCanvasFrame(
+        view_id=12,
+        frame=@ui_wire.WireCanvasFrame::try_new(
+          full_redraw=false,
+          logical_width=256.0,
+          logical_height=160.0,
+          scale=2.0,
+          active_text_ids=[7],
+          wire_bytes=Bytes::make(0, b'\x00'),
+        ).unwrap(),
+      ),
+      @ui_wire.DownlinkOp::SetCanvasA11yNodes(
+        view_id=12,
+        nodes=[
+          @ui_wire.WireCanvasA11yNode::try_new(
+            item_id=1,
+            role=@ui_wire.A11yRole::Adjustable,
+            actions_mask=@ui_wire.CANVAS_A11Y_ACTION_INCREMENT |
+              @ui_wire.CANVAS_A11Y_ACTION_DECREMENT |
+              @ui_wire.CANVAS_A11Y_ACTION_DELETE,
+            rect=@ui_wire.WireRect::new(40.0, 20.0, 24.0, 24.0),
+            label="Series P",
+            value="80% 📈",
+          ).unwrap(),
+          @ui_wire.WireCanvasA11yNode::try_new(
+            item_id=2,
+            role=@ui_wire.A11yRole::Button,
+            actions_mask=@ui_wire.CANVAS_A11Y_ACTION_ACTIVATE,
+            rect=@ui_wire.WireRect::new(100.0, 40.0, 32.0, 32.0),
+            label="点位 Q",
+            value="42",
+          ).unwrap(),
+        ],
+      ),
+      @ui_wire.DownlinkOp::SetCanvasA11yNodes(view_id=13, nodes=[]),
+      @ui_wire.DownlinkOp::TriggerHaptic(
+        view_id=0,
+        kind=@ui_wire.HapticKind::Success,
+        haptic_seq=1,
+      ),
+      @ui_wire.DownlinkOp::TriggerHaptic(
+        view_id=12,
+        kind=@ui_wire.HapticKind::Medium,
+        haptic_seq=2,
+      ),
+      @ui_wire.DownlinkOp::DestroyView(view_id=99),
+    ],
+  }
+  let encoded = @ui_wire.encode_frame(frame)
+  assert_eq(encoded.length() % 8, 0)
+  let decoded = @ui_wire.decode_frame(encoded)
+  assert_eq(decoded, frame)
+
+  // EnvironmentChanged backwards compatibility: 88B for (0.0, 1.0), 104B otherwise.
+  let env88 : @ui_wire.UplinkEvent = {
+    host_gen: 1,
+    event_seq: 1,
+    view_id: 0,
+    kind: @ui_wire.UplinkKind::EnvironmentChanged(
+      @ui_wire.WireEnvironment::try_new(
+        dark_mode=false,
+        width=390.0,
+        height=844.0,
+        scale=3.0,
+        safe_top=59.0,
+        safe_left=0.0,
+        safe_bottom=34.0,
+        safe_right=0.0,
+      ).unwrap(),
+    ),
+  }
+  let b88 = @ui_wire.encode_event(env88)
+  assert_eq(b88.length(), 88)
+  assert_eq(@ui_wire.decode_event(b88), env88)
+
+  let env104 : @ui_wire.UplinkEvent = {
+    host_gen: 1,
+    event_seq: 2,
+    view_id: 0,
+    kind: @ui_wire.UplinkKind::EnvironmentChanged(
+      @ui_wire.WireEnvironment::try_new(
+        dark_mode=true,
+        width=844.0,
+        height=390.0,
+        scale=3.0,
+        safe_top=0.0,
+        safe_left=59.0,
+        safe_bottom=21.0,
+        safe_right=59.0,
+        keyboard_inset=260.0,
+        font_scale=1.5,
+      ).unwrap(),
+    ),
+  }
+  let b104 = @ui_wire.encode_event(env104)
+  assert_eq(b104.length(), 104)
+  assert_eq(@ui_wire.decode_event(b104), env104)
+
+  // Uplink kinds 11..13 roundtrip.
+  let nav_ev : @ui_wire.UplinkEvent = {
+    host_gen: 1,
+    event_seq: 3,
+    view_id: 10,
+    kind: @ui_wire.UplinkKind::NavTransaction(
+      @ui_wire.WireNavTransaction::try_new(
+        phase=@ui_wire.NavTransactionPhase::Progress,
+        transaction_id=7,
+        progress=0.625,
+      ).unwrap(),
+    ),
+  }
+  let b_nav = @ui_wire.encode_event(nav_ev)
+  assert_eq(b_nav.length(), 48)
+  assert_eq(@ui_wire.decode_event(b_nav), nav_ev)
+
+  let a11y_ev : @ui_wire.UplinkEvent = {
+    host_gen: 1,
+    event_seq: 4,
+    view_id: 12,
+    kind: @ui_wire.UplinkKind::CanvasA11yAction(
+      action=@ui_wire.CanvasA11yActionKind::Increment,
+      item_id=1,
+    ),
+  }
+  let b_a11y = @ui_wire.encode_event(a11y_ev)
+  assert_eq(b_a11y.length(), 40)
+  assert_eq(@ui_wire.decode_event(b_a11y), a11y_ev)
+
+  let lost_ev : @ui_wire.UplinkEvent = {
+    host_gen: 1,
+    event_seq: 5,
+    view_id: 12,
+    kind: @ui_wire.UplinkKind::CanvasBackingLost,
+  }
+  let b_lost = @ui_wire.encode_event(lost_ev)
+  assert_eq(b_lost.length(), 32)
+  assert_eq(@ui_wire.decode_event(b_lost), lost_ev)
+}
+
+///|
+test "Q-03 wire negative mutations reject unknown flags, bad text IDs, unbalanced locus stack, bad env/nav/a11y" {
+  let nan = 0.0 / 0.0
+  let pos_inf = 1.0 / 0.0
+
+  // 1. SetNavOverlayProps negative mutations
+  let nav_frame = @ui_wire.encode_frame({
+    host_gen: 1,
+    frame_seq: 1,
+    base_seq: 0,
+    flags: 0,
+    ops: [
+      @ui_wire.DownlinkOp::SetNavOverlayProps(
+        view_id=10,
+        props=@ui_wire.WireNavOverlayProps::new(
+          active_page_view_id=20,
+          transaction_id=1,
+          modal_a11y_isolate=true,
+          progress=0.5,
+        ),
+      ),
+    ],
+  }).to_array()
+  // Unknown nav flag bit 3 (8)
+  let nav_bad_flag = nav_frame.copy()
+  write_i32_le_arr(nav_bad_flag, 32 + 20, 8)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(nav_bad_flag))
+      is Some(@ui_wire.WireError::NonZeroReserved(_)),
+  )
+  // Progress > 1.0, < 0.0, NaN
+  for bad_p in [-0.1, 1.01, nan, pos_inf] {
+    let a = nav_frame.copy()
+    write_f64_le_arr(a, 32 + 24, bad_p)
+    assert_true(
+      expect_decode_frame_err(Bytes::from_array(a))
+        is Some(@ui_wire.WireError::InvalidPayload(_)),
+    )
+  }
+  // Negative active_page_view_id and transaction_id
+  let nav_neg_page = nav_frame.copy()
+  write_i32_le_arr(nav_neg_page, 32 + 12, -1)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(nav_neg_page))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  let nav_neg_tx = nav_frame.copy()
+  write_i32_le_arr(nav_neg_tx, 32 + 16, -1)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(nav_neg_tx))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+
+  // 2. SetCanvasFrame negative mutations
+  let locus_wire = make_test_locus_wire_v1(flags=1, include_text_id=7)
+  let cf_base = @ui_wire.encode_frame({
+    host_gen: 1,
+    frame_seq: 1,
+    base_seq: 0,
+    flags: 0,
+    ops: [
+      @ui_wire.DownlinkOp::SetCanvasFrame(
+        view_id=12,
+        frame=@ui_wire.WireCanvasFrame::try_new(
+          full_redraw=true,
+          logical_width=256.0,
+          logical_height=160.0,
+          scale=2.0,
+          active_text_ids=[3, 7, 19],
+          wire_bytes=locus_wire,
+        ).unwrap(),
+      ),
+    ],
+  }).to_array()
+  // Unknown canvas_flags bit 1 (2)
+  let cf_bad_flag = cf_base.copy()
+  write_i32_le_arr(cf_bad_flag, 32 + 12, 2)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(cf_bad_flag))
+      is Some(@ui_wire.WireError::NonZeroReserved(_)),
+  )
+  // Non-ascending active_text_ids ([3, 19, 7])
+  let cf_unsorted = cf_base.copy()
+  write_i32_le_arr(cf_unsorted, 32 + 52, 19)
+  write_i32_le_arr(cf_unsorted, 32 + 56, 7)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(cf_unsorted))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  // Duplicate active_text_ids ([3, 7, 7])
+  let cf_dup = cf_base.copy()
+  write_i32_le_arr(cf_dup, 32 + 56, 7)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(cf_dup))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  // Non-zero 4-byte padding after 3 active_text_ids (offset 32 + 60..64)
+  let cf_pad = cf_base.copy()
+  cf_pad[32 + 60] = b'\x01'
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(cf_pad))
+      is Some(@ui_wire.WireError::NonZeroReserved(_)),
+  )
+  // DrawTextRun shaped_text_id=7 absent from active_text_ids ([3, 8, 19])
+  let cf_missing_tid = cf_base.copy()
+  write_i32_le_arr(cf_missing_tid, 32 + 52, 8)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(cf_missing_tid))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  // Bad locus wire flags (2) at wire_start + 20 (wire_start = 32 + 64 = 96)
+  let cf_locus_flag = cf_base.copy()
+  write_i32_le_arr(cf_locus_flag, 96 + 20, 2)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(cf_locus_flag))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  // Bad locus wire magic
+  let cf_locus_magic = cf_base.copy()
+  write_i32_le_arr(cf_locus_magic, 96, 0x12345678)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(cf_locus_magic))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  // Unbalanced locus stack: replace PopTransform (opcode 2) with PopClip (opcode 6)
+  // wire_start=96, header=24, damage=32, PushTransform=56, DrawRectFill=80, DrawTextRun=136 -> PopTransform at 96+24+32+56+80+136 = 424
+  let cf_unbalanced = cf_base.copy()
+  write_i32_le_arr(cf_unbalanced, 424, 6)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(cf_unbalanced))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  // Unknown locus opcode 99
+  let cf_unknown_op = cf_base.copy()
+  write_i32_le_arr(cf_unknown_op, 424, 99)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(cf_unknown_op))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  // Reject non-positive / NaN logical_width, logical_height, scale
+  for off in [32 + 16, 32 + 24, 32 + 32] {
+    for bad_v in [0.0, -1.0, nan, pos_inf] {
+      let a = cf_base.copy()
+      write_f64_le_arr(a, off, bad_v)
+      assert_true(
+        expect_decode_frame_err(Bytes::from_array(a))
+          is Some(@ui_wire.WireError::InvalidPayload(_)),
+      )
+    }
+  }
+  // Encode rejects DrawTextRun shaped_text_id absent from active_text_ids
+  let bad_cf_encode = try {
+    ignore(
+      @ui_wire.encode_frame({
+        host_gen: 1,
+        frame_seq: 1,
+        base_seq: 0,
+        flags: 0,
+        ops: [
+          @ui_wire.DownlinkOp::SetCanvasFrame(
+            view_id=12,
+            frame=@ui_wire.WireCanvasFrame::new(
+              logical_width=256.0,
+              logical_height=160.0,
+              scale=2.0,
+              active_text_ids=[3],
+              wire_bytes=locus_wire,
+            ),
+          ),
+        ],
+      }),
+    )
+    false
+  } catch {
+    @ui_wire.WireError::InvalidPayload(_) => true
+    _ => false
+  }
+  assert_true(bad_cf_encode)
+
+  // 3. SetCanvasA11yNodes negative mutations
+  let a11y_frame = @ui_wire.encode_frame({
+    host_gen: 1,
+    frame_seq: 1,
+    base_seq: 0,
+    flags: 0,
+    ops: [
+      @ui_wire.DownlinkOp::SetCanvasA11yNodes(
+        view_id=12,
+        nodes=[
+          @ui_wire.WireCanvasA11yNode::new(
+            item_id=1,
+            role=@ui_wire.A11yRole::Adjustable,
+            actions_mask=3,
+            rect=@ui_wire.WireRect::new(1.0, 2.0, 10.0, 10.0),
+            label="A",
+            value="1",
+          ),
+          @ui_wire.WireCanvasA11yNode::new(
+            item_id=2,
+            role=@ui_wire.A11yRole::Button,
+            actions_mask=1,
+            rect=@ui_wire.WireRect::new(20.0, 2.0, 10.0, 10.0),
+            label="B",
+            value="2",
+          ),
+        ],
+      ),
+    ],
+  }).to_array()
+  // Duplicate item_id (set second node's item_id to 1): first node starts at 32+16=48, length=align8(56+4)=64 -> second at 112
+  let a11y_dup = a11y_frame.copy()
+  write_i32_le_arr(a11y_dup, 112, 1)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(a11y_dup))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  // Unknown actions_mask bit 4 (16)
+  let a11y_bad_act = a11y_frame.copy()
+  write_i32_le_arr(a11y_bad_act, 48 + 8, 16)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(a11y_bad_act))
+      is Some(@ui_wire.WireError::NonZeroReserved(_)),
+  )
+  // Non-zero reserved word at 48 + 12
+  let a11y_res = a11y_frame.copy()
+  write_i32_le_arr(a11y_res, 48 + 12, 1)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(a11y_res))
+      is Some(@ui_wire.WireError::NonZeroReserved(_)),
+  )
+  // Non-zero UTF-16 padding byte at 48 + 60..64
+  let a11y_pad = a11y_frame.copy()
+  a11y_pad[48 + 60] = b'\xff'
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(a11y_pad))
+      is Some(@ui_wire.WireError::NonZeroReserved(_)),
+  )
+  // Invalid lone surrogate in label at 48 + 56
+  let a11y_utf16 = a11y_frame.copy()
+  a11y_utf16[48 + 56] = b'\x00'
+  a11y_utf16[48 + 57] = b'\xd8'
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(a11y_utf16))
+      is Some(@ui_wire.WireError::InvalidUtf16(_)),
+  )
+
+  // 4. TriggerHaptic negative mutations
+  let hap_frame = @ui_wire.encode_frame({
+    host_gen: 1,
+    frame_seq: 1,
+    base_seq: 0,
+    flags: 0,
+    ops: [
+      @ui_wire.DownlinkOp::TriggerHaptic(
+        view_id=0,
+        kind=@ui_wire.HapticKind::Light,
+        haptic_seq=1,
+      ),
+    ],
+  }).to_array()
+  let hap_bad_kind = hap_frame.copy()
+  write_i32_le_arr(hap_bad_kind, 32 + 12, 99)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(hap_bad_kind))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  let hap_bad_seq = hap_frame.copy()
+  write_i32_le_arr(hap_bad_seq, 32 + 16, 0)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(hap_bad_seq))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  let hap_res = hap_frame.copy()
+  write_i32_le_arr(hap_res, 32 + 20, 1)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(hap_res))
+      is Some(@ui_wire.WireError::NonZeroReserved(_)),
+  )
+  // Phase ordering: TriggerHaptic (phase 2) after DestroyView (phase 3) rejected
+  let bad_phase = try {
+    ignore(
+      @ui_wire.encode_frame({
+        host_gen: 1,
+        frame_seq: 1,
+        base_seq: 0,
+        flags: 0,
+        ops: [
+          @ui_wire.DownlinkOp::DestroyView(view_id=1),
+          @ui_wire.DownlinkOp::TriggerHaptic(
+            view_id=0,
+            kind=@ui_wire.HapticKind::Light,
+            haptic_seq=1,
+          ),
+        ],
+      }),
+    )
+    false
+  } catch {
+    @ui_wire.WireError::InvalidOpOrder(_) => true
+    _ => false
+  }
+  assert_true(bad_phase)
+
+  // 5. EnvironmentChanged 104B negative mutations
+  let env104 = @ui_wire.encode_event({
+    host_gen: 1,
+    event_seq: 1,
+    view_id: 0,
+    kind: @ui_wire.UplinkKind::EnvironmentChanged(
+      @ui_wire.WireEnvironment::new(
+        keyboard_inset=200.0,
+        font_scale=1.25,
+      ),
+    ),
+  }).to_array()
+  let env96 = env104[0:96].to_owned()
+  write_i32_le_arr(env96, 8, 96)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(env96))
+      is Some(@ui_wire.WireError::LengthMismatch(..)),
+  )
+  for bad_kb in [-1.0, nan, pos_inf] {
+    let a = env104.copy()
+    write_f64_le_arr(a, 88, bad_kb)
+    assert_true(
+      expect_decode_event_err(Bytes::from_array(a))
+        is Some(@ui_wire.WireError::InvalidPayload(_)),
+    )
+  }
+  for bad_fs in [0.0, -0.5, 8.1, nan, pos_inf] {
+    let a = env104.copy()
+    write_f64_le_arr(a, 96, bad_fs)
+    assert_true(
+      expect_decode_event_err(Bytes::from_array(a))
+        is Some(@ui_wire.WireError::InvalidPayload(_)),
+    )
+  }
+
+  // 6. Uplink NavTransaction (11), CanvasA11yAction (12), CanvasBackingLost (13) negative mutations
+  let nav_ev = @ui_wire.encode_event({
+    host_gen: 1,
+    event_seq: 1,
+    view_id: 10,
+    kind: @ui_wire.UplinkKind::NavTransaction(
+      @ui_wire.WireNavTransaction::new(
+        phase=@ui_wire.NavTransactionPhase::Start,
+        transaction_id=1,
+        progress=0.0,
+      ),
+    ),
+  }).to_array()
+  let nav_bad_phase = nav_ev.copy()
+  write_i32_le_arr(nav_bad_phase, 28, 5)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(nav_bad_phase))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  let nav_bad_tx = nav_ev.copy()
+  write_i32_le_arr(nav_bad_tx, 32, 0)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(nav_bad_tx))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  let nav_res = nav_ev.copy()
+  write_i32_le_arr(nav_res, 36, 1)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(nav_res))
+      is Some(@ui_wire.WireError::NonZeroReserved(36)),
+  )
+  let nav_bad_prog = nav_ev.copy()
+  write_f64_le_arr(nav_bad_prog, 40, 1.5)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(nav_bad_prog))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+
+  let a11y_ev = @ui_wire.encode_event({
+    host_gen: 1,
+    event_seq: 2,
+    view_id: 12,
+    kind: @ui_wire.UplinkKind::CanvasA11yAction(
+      action=@ui_wire.CanvasA11yActionKind::Delete,
+      item_id=3,
+    ),
+  }).to_array()
+  let a11y_bad_act_ev = a11y_ev.copy()
+  write_i32_le_arr(a11y_bad_act_ev, 28, 9)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(a11y_bad_act_ev))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  let a11y_bad_item = a11y_ev.copy()
+  write_i32_le_arr(a11y_bad_item, 32, 0)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(a11y_bad_item))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  let a11y_ev_res = a11y_ev.copy()
+  write_i32_le_arr(a11y_ev_res, 36, 1)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(a11y_ev_res))
+      is Some(@ui_wire.WireError::NonZeroReserved(36)),
+  )
+
+  let lost_ev = @ui_wire.encode_event({
+    host_gen: 1,
+    event_seq: 3,
+    view_id: 12,
+    kind: @ui_wire.UplinkKind::CanvasBackingLost,
+  }).to_array()
+  let lost_bad_aux = lost_ev.copy()
+  write_i32_le_arr(lost_bad_aux, 28, 1)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(lost_bad_aux))
+      is Some(@ui_wire.WireError::NonZeroReserved(28)),
+  )
+  let lost_bad_vid = lost_ev.copy()
+  write_i32_le_arr(lost_bad_vid, 20, 0)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(lost_bad_vid))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+}
+
 
 
 

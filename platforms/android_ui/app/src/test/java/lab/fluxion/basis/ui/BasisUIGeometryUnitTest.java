@@ -108,4 +108,46 @@ public final class BasisUIGeometryUnitTest {
         assertEquals(389786, px3);
         assertEquals("129928.67", BasisUIGeometry.formatFixed2(BasisUIGeometry.pixelToLogical(px3, 3.0)));
     }
+
+    @Test
+    public void navCanvasKindsRolesHapticsAndColorClamping() {
+        assertEquals(
+                "NavigationStack",
+                BasisUIGeometry.viewKindName(BasisUIGeometry.VIEW_NAVIGATION_STACK));
+        assertEquals(
+                "BottomSheet",
+                BasisUIGeometry.viewKindName(BasisUIGeometry.VIEW_BOTTOM_SHEET));
+        assertEquals(
+                "CanvasView",
+                BasisUIGeometry.viewKindName(BasisUIGeometry.VIEW_CANVAS_VIEW));
+        assertEquals("Canvas", BasisUIGeometry.a11yRoleName(BasisUIGeometry.A11Y_CANVAS));
+        assertEquals("Adjustable", BasisUIGeometry.a11yRoleName(BasisUIGeometry.A11Y_ADJUSTABLE));
+        assertEquals("Sheet", BasisUIGeometry.a11yRoleName(BasisUIGeometry.A11Y_SHEET));
+
+        assertEquals("None", BasisUIGeometry.hapticKindName(BasisUIGeometry.HAPTIC_NONE));
+        assertEquals("Light", BasisUIGeometry.hapticKindName(BasisUIGeometry.HAPTIC_LIGHT));
+        assertEquals("Medium", BasisUIGeometry.hapticKindName(BasisUIGeometry.HAPTIC_MEDIUM));
+        assertEquals("Heavy", BasisUIGeometry.hapticKindName(BasisUIGeometry.HAPTIC_HEAVY));
+        assertEquals("Selection", BasisUIGeometry.hapticKindName(BasisUIGeometry.HAPTIC_SELECTION));
+        assertEquals("Success", BasisUIGeometry.hapticKindName(BasisUIGeometry.HAPTIC_SUCCESS));
+        assertEquals("Warning", BasisUIGeometry.hapticKindName(BasisUIGeometry.HAPTIC_WARNING));
+        assertEquals("Error", BasisUIGeometry.hapticKindName(BasisUIGeometry.HAPTIC_ERROR));
+
+        assertEquals(0.0, BasisUIGeometry.clampUnitProgress(-0.5), 0.0);
+        assertEquals(0.0, BasisUIGeometry.clampUnitProgress(Double.NaN), 0.0);
+        assertEquals(0.45, BasisUIGeometry.clampUnitProgress(0.45), 0.0);
+        assertEquals(1.0, BasisUIGeometry.clampUnitProgress(2.5), 0.0);
+
+        assertEquals(0, BasisUIGeometry.clampByte(-1.0));
+        assertEquals(0, BasisUIGeometry.clampByte(Double.NaN));
+        assertEquals(128, BasisUIGeometry.clampByte(0.5));
+        assertEquals(255, BasisUIGeometry.clampByte(1.5));
+        assertEquals(0xff2563eb, BasisUIGeometry.locusColorToArgb(37.0 / 255.0, 99.0 / 255.0, 235.0 / 255.0, 1.0));
+        assertEquals(0x2563ebff, BasisUIGeometry.argbToRgba(BasisUIGeometry.locusColorToArgb(37.0 / 255.0, 99.0 / 255.0, 235.0 / 255.0, 1.0)));
+
+        assertEquals(1.0, BasisUIGeometry.clampFontScale(0.0), 0.0);
+        assertEquals(1.0, BasisUIGeometry.clampFontScale(Double.NaN), 0.0);
+        assertEquals(1.5, BasisUIGeometry.clampFontScale(1.5), 0.0);
+        assertEquals(8.0, BasisUIGeometry.clampFontScale(12.0), 0.0);
+    }
 }

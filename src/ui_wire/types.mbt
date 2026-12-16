@@ -83,6 +83,94 @@ pub const TEXT_INPUT_EVENT_FLAG_FOCUSED : Int32 = 1
 pub const TEXT_INPUT_EVENT_FLAGS_VALID_MASK : Int32 = 1
 
 ///|
+/// Downlink `SetNavOverlayProps` flag bit 0: isolate lower pages from accessibility/interaction.
+pub const NAV_FLAG_MODAL_A11Y_ISOLATE : Int32 = 1
+
+///|
+/// Downlink `SetNavOverlayProps` flag bit 1: restore accessibility/input focus to revealed page.
+pub const NAV_FLAG_RESTORE_FOCUS : Int32 = 2
+
+///|
+/// Downlink `SetNavOverlayProps` flag bit 2: bottom sheet is open/presented.
+pub const NAV_FLAG_SHEET_OPEN : Int32 = 4
+
+///|
+/// Valid bitmask for downlink `SetNavOverlayProps` flags.
+pub const NAV_FLAGS_VALID_MASK : Int32 = 7
+
+///|
+/// Downlink `SetCanvasFrame` flag bit 0: clear and fully redraw persistent canvas backing store.
+pub const CANVAS_FLAG_FULL_REDRAW : Int32 = 1
+
+///|
+/// Valid bitmask for downlink `SetCanvasFrame` flags.
+pub const CANVAS_FLAGS_VALID_MASK : Int32 = 1
+
+///|
+/// Downlink `SetCanvasA11yNodes` action bit 0: Activate.
+pub const CANVAS_A11Y_ACTION_ACTIVATE : Int32 = 1
+
+///|
+/// Downlink `SetCanvasA11yNodes` action bit 1: Increment.
+pub const CANVAS_A11Y_ACTION_INCREMENT : Int32 = 2
+
+///|
+/// Downlink `SetCanvasA11yNodes` action bit 2: Decrement.
+pub const CANVAS_A11Y_ACTION_DECREMENT : Int32 = 4
+
+///|
+/// Downlink `SetCanvasA11yNodes` action bit 3: Delete.
+pub const CANVAS_A11Y_ACTION_DELETE : Int32 = 8
+
+///|
+/// Valid bitmask for `SetCanvasA11yNodes` actions_mask.
+pub const CANVAS_A11Y_ACTIONS_VALID_MASK : Int32 = 15
+
+///|
+/// Synchronous canvas pointer event kind codes (`basis_ui_canvas_pointer`).
+pub const CANVAS_POINTER_DOWN : Int32 = 1
+
+///|
+/// Synchronous canvas pointer move event kind code.
+pub const CANVAS_POINTER_MOVE : Int32 = 2
+
+///|
+/// Synchronous canvas pointer up event kind code.
+pub const CANVAS_POINTER_UP : Int32 = 3
+
+///|
+/// Synchronous canvas pointer cancel event kind code.
+pub const CANVAS_POINTER_CANCEL : Int32 = 4
+
+///|
+/// Synchronous canvas pointer arbitration bit 0: canvas consumed the event.
+pub const CANVAS_ARBITRATION_CONSUMED : Int32 = 1
+
+///|
+/// Synchronous canvas pointer arbitration bit 1: canvas holds pointer capture.
+pub const CANVAS_ARBITRATION_CAPTURED : Int32 = 2
+
+///|
+/// Synchronous canvas pointer arbitration bit 2: prevent ancestor scroll interception.
+pub const CANVAS_ARBITRATION_PREVENT_PARENT : Int32 = 4
+
+///|
+/// Maximum valid dynamic font scale factor (`(0.0, 8.0]`).
+pub const MAX_FONT_SCALE : Double = 8.0
+
+///|
+/// Embedded `@locus` wire v1 magic (`"LCDS"` LE).
+pub const LOCUS_WIRE_MAGIC : UInt32 = 0x5344434CU
+
+///|
+/// Embedded `@locus` wire v1 version.
+pub const LOCUS_WIRE_VERSION : Int32 = 1
+
+///|
+/// Embedded `@locus` wire v1 pixel-snapped flag bit.
+pub const LOCUS_WIRE_FLAG_PIXEL_SNAPPED : Int32 = 1
+
+///|
 /// Wire encoding and decoding error variants.
 #derive(Eq, @debug.Debug)
 pub(all) suberror WireError {
@@ -169,6 +257,9 @@ pub(all) enum ViewKind {
   ScrollView
   TextField
   MultilineTextField
+  NavigationStack
+  BottomSheet
+  CanvasView
 }
 
 ///|
@@ -184,6 +275,9 @@ pub fn ViewKind::to_code(self : ViewKind) -> Int32 {
     ScrollView => 8
     TextField => 9
     MultilineTextField => 10
+    NavigationStack => 11
+    BottomSheet => 12
+    CanvasView => 13
   }
 }
 
@@ -200,6 +294,9 @@ pub fn ViewKind::from_code(code : Int32) -> ViewKind? {
     8 => Some(ScrollView)
     9 => Some(TextField)
     10 => Some(MultilineTextField)
+    11 => Some(NavigationStack)
+    12 => Some(BottomSheet)
+    13 => Some(CanvasView)
     _ => None
   }
 }
@@ -216,6 +313,9 @@ pub(all) enum A11yRole {
   Header
   TextField
   ScrollArea
+  Canvas
+  Adjustable
+  Sheet
 }
 
 ///|
@@ -229,6 +329,9 @@ pub fn A11yRole::to_code(self : A11yRole) -> Int32 {
     Header => 5
     TextField => 6
     ScrollArea => 7
+    Canvas => 8
+    Adjustable => 9
+    Sheet => 10
   }
 }
 
@@ -243,7 +346,112 @@ pub fn A11yRole::from_code(code : Int32) -> A11yRole? {
     5 => Some(Header)
     6 => Some(TextField)
     7 => Some(ScrollArea)
+    8 => Some(Canvas)
+    9 => Some(Adjustable)
+    10 => Some(Sheet)
     _ => Option::None
+  }
+}
+
+///|
+/// Tactile feedback kinds transmitted via `TriggerHaptic` (`1..7`).
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum HapticKind {
+  Light
+  Medium
+  Heavy
+  Selection
+  Success
+  Warning
+  Error
+}
+
+///|
+pub fn HapticKind::to_code(self : HapticKind) -> Int32 {
+  match self {
+    Light => 1
+    Medium => 2
+    Heavy => 3
+    Selection => 4
+    Success => 5
+    Warning => 6
+    Error => 7
+  }
+}
+
+///|
+pub fn HapticKind::from_code(code : Int32) -> HapticKind? {
+  match code {
+    1 => Some(Light)
+    2 => Some(Medium)
+    3 => Some(Heavy)
+    4 => Some(Selection)
+    5 => Some(Success)
+    6 => Some(Warning)
+    7 => Some(Error)
+    _ => None
+  }
+}
+
+///|
+/// Interactive navigation / bottom-sheet gesture transaction phase (`1..4`).
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum NavTransactionPhase {
+  Start
+  Progress
+  Cancel
+  Commit
+}
+
+///|
+pub fn NavTransactionPhase::to_code(self : NavTransactionPhase) -> Int32 {
+  match self {
+    Start => 1
+    Progress => 2
+    Cancel => 3
+    Commit => 4
+  }
+}
+
+///|
+pub fn NavTransactionPhase::from_code(code : Int32) -> NavTransactionPhase? {
+  match code {
+    1 => Some(Start)
+    2 => Some(Progress)
+    3 => Some(Cancel)
+    4 => Some(Commit)
+    _ => None
+  }
+}
+
+///|
+/// Virtual accessibility action kind dispatched from VoiceOver / TalkBack on a canvas item (`1..4`).
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum CanvasA11yActionKind {
+  Activate
+  Increment
+  Decrement
+  Delete
+}
+
+///|
+pub fn CanvasA11yActionKind::to_code(self : CanvasA11yActionKind) -> Int32 {
+  match self {
+    Activate => 1
+    Increment => 2
+    Decrement => 3
+    Delete => 4
+  }
+}
+
+///|
+pub fn CanvasA11yActionKind::from_code(code : Int32) -> CanvasA11yActionKind? {
+  match code {
+    1 => Some(Activate)
+    2 => Some(Increment)
+    3 => Some(Decrement)
+    4 => Some(Delete)
+    _ => None
   }
 }
 
@@ -577,7 +785,8 @@ pub fn WireShapedText::text(self : WireShapedText) -> String {
 }
 
 ///|
-/// Validated viewport, scale, safe-area, and dark-mode environment payload (guaranteed NaN-free).
+/// Validated viewport, scale, safe-area, dark-mode, keyboard-inset, and font-scale
+/// environment payload (guaranteed NaN-free).
 #derive(Eq, @debug.Debug)
 pub struct WireEnvironment {
   priv dark_mode : Bool
@@ -588,6 +797,8 @@ pub struct WireEnvironment {
   priv safe_left : Double
   priv safe_bottom : Double
   priv safe_right : Double
+  priv keyboard_inset : Double
+  priv font_scale : Double
 }
 
 ///|
@@ -600,6 +811,8 @@ pub fn WireEnvironment::try_new(
   safe_left~ : Double,
   safe_bottom~ : Double,
   safe_right~ : Double,
+  keyboard_inset~ : Double = 0.0,
+  font_scale~ : Double = 1.0,
 ) -> WireEnvironment? {
   if is_finite(width) &&
     width > 0.0 &&
@@ -614,7 +827,12 @@ pub fn WireEnvironment::try_new(
     is_finite(safe_bottom) &&
     safe_bottom >= 0.0 &&
     is_finite(safe_right) &&
-    safe_right >= 0.0 {
+    safe_right >= 0.0 &&
+    is_finite(keyboard_inset) &&
+    keyboard_inset >= 0.0 &&
+    is_finite(font_scale) &&
+    font_scale > 0.0 &&
+    font_scale <= MAX_FONT_SCALE {
     Some({
       dark_mode,
       width,
@@ -624,9 +842,22 @@ pub fn WireEnvironment::try_new(
       safe_left: normalize_zero(safe_left),
       safe_bottom: normalize_zero(safe_bottom),
       safe_right: normalize_zero(safe_right),
+      keyboard_inset: normalize_zero(keyboard_inset),
+      font_scale,
     })
   } else {
     None
+  }
+}
+
+///|
+fn sanitize_font_scale(value : Double) -> Double {
+  if !is_finite(value) || value <= 0.0 {
+    1.0
+  } else if value > MAX_FONT_SCALE {
+    MAX_FONT_SCALE
+  } else {
+    value
   }
 }
 
@@ -640,6 +871,8 @@ pub fn WireEnvironment::new(
   safe_left~ : Double = 0.0,
   safe_bottom~ : Double = 0.0,
   safe_right~ : Double = 0.0,
+  keyboard_inset~ : Double = 0.0,
+  font_scale~ : Double = 1.0,
 ) -> WireEnvironment {
   {
     dark_mode,
@@ -650,6 +883,8 @@ pub fn WireEnvironment::new(
     safe_left: sanitize_non_negative_double(safe_left),
     safe_bottom: sanitize_non_negative_double(safe_bottom),
     safe_right: sanitize_non_negative_double(safe_right),
+    keyboard_inset: sanitize_non_negative_double(keyboard_inset),
+    font_scale: sanitize_font_scale(font_scale),
   }
 }
 
@@ -691,6 +926,16 @@ pub fn WireEnvironment::safe_bottom(self : WireEnvironment) -> Double {
 ///|
 pub fn WireEnvironment::safe_right(self : WireEnvironment) -> Double {
   self.safe_right
+}
+
+///|
+pub fn WireEnvironment::keyboard_inset(self : WireEnvironment) -> Double {
+  self.keyboard_inset
+}
+
+///|
+pub fn WireEnvironment::font_scale(self : WireEnvironment) -> Double {
+  self.font_scale
 }
 
 ///|
@@ -1281,7 +1526,402 @@ pub fn WireTextInputSnapshot::flags(self : WireTextInputSnapshot) -> Int32 {
 }
 
 ///|
-/// The 11 downlink view-tree mutation opcodes (`D-01` / Q-01 `D-02`).
+/// Validated navigation-stack / bottom-sheet overlay presentation & transaction properties (NaN-free).
+#derive(Eq, @debug.Debug)
+pub struct WireNavOverlayProps {
+  priv active_page_view_id : Int32
+  priv transaction_id : Int32
+  priv modal_a11y_isolate : Bool
+  priv restore_focus : Bool
+  priv sheet_open : Bool
+  priv progress : Double
+}
+
+///|
+pub fn WireNavOverlayProps::try_new(
+  active_page_view_id~ : Int32 = 0,
+  transaction_id~ : Int32 = 0,
+  modal_a11y_isolate~ : Bool = false,
+  restore_focus~ : Bool = false,
+  sheet_open~ : Bool = false,
+  progress~ : Double = 0.0,
+) -> WireNavOverlayProps? {
+  if active_page_view_id >= 0 &&
+    transaction_id >= 0 &&
+    is_finite(progress) &&
+    progress >= 0.0 &&
+    progress <= 1.0 {
+    Some({
+      active_page_view_id,
+      transaction_id,
+      modal_a11y_isolate,
+      restore_focus,
+      sheet_open,
+      progress: normalize_zero(progress),
+    })
+  } else {
+    None
+  }
+}
+
+///|
+pub fn WireNavOverlayProps::new(
+  active_page_view_id~ : Int32 = 0,
+  transaction_id~ : Int32 = 0,
+  modal_a11y_isolate~ : Bool = false,
+  restore_focus~ : Bool = false,
+  sheet_open~ : Bool = false,
+  progress~ : Double = 0.0,
+) -> WireNavOverlayProps {
+  let clamped_progress = if !is_finite(progress) || progress <= 0.0 {
+    0.0
+  } else if progress >= 1.0 {
+    1.0
+  } else {
+    progress
+  }
+  {
+    active_page_view_id: if active_page_view_id < 0 {
+      0
+    } else {
+      active_page_view_id
+    },
+    transaction_id: if transaction_id < 0 { 0 } else { transaction_id },
+    modal_a11y_isolate,
+    restore_focus,
+    sheet_open,
+    progress: clamped_progress,
+  }
+}
+
+///|
+pub fn WireNavOverlayProps::active_page_view_id(
+  self : WireNavOverlayProps,
+) -> Int32 {
+  self.active_page_view_id
+}
+
+///|
+pub fn WireNavOverlayProps::transaction_id(
+  self : WireNavOverlayProps,
+) -> Int32 {
+  self.transaction_id
+}
+
+///|
+pub fn WireNavOverlayProps::modal_a11y_isolate(
+  self : WireNavOverlayProps,
+) -> Bool {
+  self.modal_a11y_isolate
+}
+
+///|
+pub fn WireNavOverlayProps::restore_focus(self : WireNavOverlayProps) -> Bool {
+  self.restore_focus
+}
+
+///|
+pub fn WireNavOverlayProps::sheet_open(self : WireNavOverlayProps) -> Bool {
+  self.sheet_open
+}
+
+///|
+pub fn WireNavOverlayProps::progress(self : WireNavOverlayProps) -> Double {
+  self.progress
+}
+
+///|
+pub fn WireNavOverlayProps::flags(self : WireNavOverlayProps) -> Int32 {
+  let mut f = 0
+  if self.modal_a11y_isolate {
+    f = f | NAV_FLAG_MODAL_A11Y_ISOLATE
+  }
+  if self.restore_focus {
+    f = f | NAV_FLAG_RESTORE_FOCUS
+  }
+  if self.sheet_open {
+    f = f | NAV_FLAG_SHEET_OPEN
+  }
+  f
+}
+
+///|
+fn is_strictly_ascending_text_ids(ids : Array[Int32]) -> Bool {
+  let mut prev = 0
+  for id in ids {
+    if id <= prev || id > MAX_SHAPED_TEXT_ID {
+      return false
+    }
+    prev = id
+  }
+  true
+}
+
+///|
+fn normalize_active_text_ids(ids : Array[Int32]) -> Array[Int32] {
+  let filtered : Array[Int32] = []
+  for id in ids {
+    if id >= 1 && id <= MAX_SHAPED_TEXT_ID {
+      filtered.push(id)
+    }
+  }
+  filtered.sort()
+  let unique : Array[Int32] = []
+  let mut prev = 0
+  for id in filtered {
+    if id != prev {
+      unique.push(id)
+      prev = id
+    }
+  }
+  unique
+}
+
+///|
+/// Validated canvas frame payload carrying strictly ascending `active_text_ids`
+/// and an optional 8-byte aligned `@locus` wire v1 frame (`wire_len == 0` syncs
+/// `active_text_ids` without repainting).
+#derive(Eq, @debug.Debug)
+pub struct WireCanvasFrame {
+  priv full_redraw : Bool
+  priv logical_width : Double
+  priv logical_height : Double
+  priv scale : Double
+  priv active_text_ids : Array[Int32]
+  priv wire_bytes : Bytes
+}
+
+///|
+pub fn WireCanvasFrame::try_new(
+  full_redraw~ : Bool = false,
+  logical_width~ : Double,
+  logical_height~ : Double,
+  scale~ : Double,
+  active_text_ids~ : Array[Int32] = [],
+  wire_bytes~ : Bytes = Bytes::make(0, b'\x00'),
+) -> WireCanvasFrame? {
+  let wire_len = wire_bytes.length()
+  let wire_ok = wire_len == 0 || (wire_len >= 24 && (wire_len & 7) == 0)
+  if is_finite(logical_width) &&
+    logical_width > 0.0 &&
+    is_finite(logical_height) &&
+    logical_height > 0.0 &&
+    is_finite(scale) &&
+    scale > 0.0 &&
+    is_strictly_ascending_text_ids(active_text_ids) &&
+    wire_ok {
+    Some({
+      full_redraw,
+      logical_width,
+      logical_height,
+      scale,
+      active_text_ids: active_text_ids.copy(),
+      wire_bytes,
+    })
+  } else {
+    None
+  }
+}
+
+///|
+pub fn WireCanvasFrame::new(
+  full_redraw~ : Bool = false,
+  logical_width~ : Double = 1.0,
+  logical_height~ : Double = 1.0,
+  scale~ : Double = 1.0,
+  active_text_ids~ : Array[Int32] = [],
+  wire_bytes~ : Bytes = Bytes::make(0, b'\x00'),
+) -> WireCanvasFrame {
+  {
+    full_redraw,
+    logical_width: sanitize_positive_double(logical_width, 1.0),
+    logical_height: sanitize_positive_double(logical_height, 1.0),
+    scale: sanitize_positive_double(scale, 1.0),
+    active_text_ids: normalize_active_text_ids(active_text_ids),
+    wire_bytes,
+  }
+}
+
+///|
+pub fn WireCanvasFrame::full_redraw(self : WireCanvasFrame) -> Bool {
+  self.full_redraw
+}
+
+///|
+pub fn WireCanvasFrame::logical_width(self : WireCanvasFrame) -> Double {
+  self.logical_width
+}
+
+///|
+pub fn WireCanvasFrame::logical_height(self : WireCanvasFrame) -> Double {
+  self.logical_height
+}
+
+///|
+pub fn WireCanvasFrame::scale(self : WireCanvasFrame) -> Double {
+  self.scale
+}
+
+///|
+pub fn WireCanvasFrame::active_text_ids(self : WireCanvasFrame) -> Array[Int32] {
+  self.active_text_ids.copy()
+}
+
+///|
+pub fn WireCanvasFrame::wire_bytes(self : WireCanvasFrame) -> Bytes {
+  self.wire_bytes
+}
+
+///|
+pub fn WireCanvasFrame::flags(self : WireCanvasFrame) -> Int32 {
+  if self.full_redraw {
+    CANVAS_FLAG_FULL_REDRAW
+  } else {
+    0
+  }
+}
+
+///|
+/// Validated virtual accessibility node inside a `CanvasView` (guaranteed NaN-free).
+#derive(Eq, @debug.Debug)
+pub struct WireCanvasA11yNode {
+  priv item_id : Int32
+  priv role : A11yRole
+  priv actions_mask : Int32
+  priv rect : WireRect
+  priv label : String
+  priv value : String
+}
+
+///|
+pub fn WireCanvasA11yNode::try_new(
+  item_id~ : Int32,
+  role~ : A11yRole = A11yRole::Adjustable,
+  actions_mask~ : Int32 = 0,
+  rect~ : WireRect,
+  label~ : String = "",
+  value~ : String = "",
+) -> WireCanvasA11yNode? {
+  if item_id > 0 && (actions_mask & CANVAS_A11Y_ACTIONS_VALID_MASK.lnot()) == 0 {
+    Some({ item_id, role, actions_mask, rect, label, value })
+  } else {
+    None
+  }
+}
+
+///|
+pub fn WireCanvasA11yNode::new(
+  item_id~ : Int32,
+  role~ : A11yRole = A11yRole::Adjustable,
+  actions_mask~ : Int32 = 0,
+  rect~ : WireRect = WireRect::zero(),
+  label~ : String = "",
+  value~ : String = "",
+) -> WireCanvasA11yNode {
+  {
+    item_id: if item_id <= 0 { 1 } else { item_id },
+    role,
+    actions_mask: actions_mask & CANVAS_A11Y_ACTIONS_VALID_MASK,
+    rect,
+    label,
+    value,
+  }
+}
+
+///|
+pub fn WireCanvasA11yNode::item_id(self : WireCanvasA11yNode) -> Int32 {
+  self.item_id
+}
+
+///|
+pub fn WireCanvasA11yNode::role(self : WireCanvasA11yNode) -> A11yRole {
+  self.role
+}
+
+///|
+pub fn WireCanvasA11yNode::actions_mask(self : WireCanvasA11yNode) -> Int32 {
+  self.actions_mask
+}
+
+///|
+pub fn WireCanvasA11yNode::rect(self : WireCanvasA11yNode) -> WireRect {
+  self.rect
+}
+
+///|
+pub fn WireCanvasA11yNode::label(self : WireCanvasA11yNode) -> String {
+  self.label
+}
+
+///|
+pub fn WireCanvasA11yNode::value(self : WireCanvasA11yNode) -> String {
+  self.value
+}
+
+///|
+/// Validated uplink interactive navigation / bottom-sheet transaction event (guaranteed NaN-free).
+#derive(Eq, @debug.Debug)
+pub struct WireNavTransaction {
+  priv phase : NavTransactionPhase
+  priv transaction_id : Int32
+  priv progress : Double
+}
+
+///|
+pub fn WireNavTransaction::try_new(
+  phase~ : NavTransactionPhase,
+  transaction_id~ : Int32,
+  progress~ : Double = 0.0,
+) -> WireNavTransaction? {
+  if transaction_id > 0 &&
+    is_finite(progress) &&
+    progress >= 0.0 &&
+    progress <= 1.0 {
+    Some({ phase, transaction_id, progress: normalize_zero(progress) })
+  } else {
+    None
+  }
+}
+
+///|
+pub fn WireNavTransaction::new(
+  phase~ : NavTransactionPhase,
+  transaction_id~ : Int32,
+  progress~ : Double = 0.0,
+) -> WireNavTransaction {
+  let p = if !is_finite(progress) || progress <= 0.0 {
+    0.0
+  } else if progress >= 1.0 {
+    1.0
+  } else {
+    progress
+  }
+  {
+    phase,
+    transaction_id: if transaction_id <= 0 { 1 } else { transaction_id },
+    progress: p,
+  }
+}
+
+///|
+pub fn WireNavTransaction::phase(
+  self : WireNavTransaction,
+) -> NavTransactionPhase {
+  self.phase
+}
+
+///|
+pub fn WireNavTransaction::transaction_id(self : WireNavTransaction) -> Int32 {
+  self.transaction_id
+}
+
+///|
+pub fn WireNavTransaction::progress(self : WireNavTransaction) -> Double {
+  self.progress
+}
+
+///|
+/// The 15 downlink view-tree mutation opcodes (`D-01` / Q-01 `D-02`).
 #derive(Eq, @debug.Debug)
 pub(all) enum DownlinkOp {
   CreateView(view_id~ : Int32, kind~ : ViewKind)
@@ -1300,6 +1940,10 @@ pub(all) enum DownlinkOp {
   DestroyView(view_id~ : Int32)
   SetScrollProps(view_id~ : Int32, props~ : WireScrollProps)
   SetTextInputProps(view_id~ : Int32, props~ : WireTextInputProps)
+  SetNavOverlayProps(view_id~ : Int32, props~ : WireNavOverlayProps)
+  SetCanvasFrame(view_id~ : Int32, frame~ : WireCanvasFrame)
+  SetCanvasA11yNodes(view_id~ : Int32, nodes~ : Array[WireCanvasA11yNode])
+  TriggerHaptic(view_id~ : Int32, kind~ : HapticKind, haptic_seq~ : Int32)
 }
 
 ///|
@@ -1316,12 +1960,16 @@ pub fn DownlinkOp::opcode(self : DownlinkOp) -> Int32 {
     DestroyView(..) => 9
     SetScrollProps(..) => 10
     SetTextInputProps(..) => 11
+    SetNavOverlayProps(..) => 12
+    SetCanvasFrame(..) => 13
+    SetCanvasA11yNodes(..) => 14
+    TriggerHaptic(..) => 15
   }
 }
 
 ///|
 /// Returns the required intra-frame execution phase (`0..3`):
-/// 0=CreateView, 1=Insert/Remove/Reorder, 2=Set*, 3=DestroyView.
+/// 0=CreateView, 1=Insert/Remove/Reorder, 2=Set*/TriggerHaptic, 3=DestroyView.
 pub fn DownlinkOp::phase(self : DownlinkOp) -> Int32 {
   match self {
     CreateView(..) => 0
@@ -1331,7 +1979,11 @@ pub fn DownlinkOp::phase(self : DownlinkOp) -> Int32 {
     | SetShapedText(..)
     | SetImage(..)
     | SetScrollProps(..)
-    | SetTextInputProps(..) => 2
+    | SetTextInputProps(..)
+    | SetNavOverlayProps(..)
+    | SetCanvasFrame(..)
+    | SetCanvasA11yNodes(..)
+    | TriggerHaptic(..) => 2
     DestroyView(..) => 3
   }
 }
@@ -1353,7 +2005,7 @@ pub fn DownlinkFrame::is_full_sync(self : DownlinkFrame) -> Bool {
 }
 
 ///|
-/// The 10 uplink event kinds (`D-01` / Q-01 `D-02`).
+/// The 13 uplink event kinds (`D-01` / Q-01 `D-02`).
 #derive(Eq, @debug.Debug)
 pub(all) enum UplinkKind {
   Press
@@ -1366,6 +2018,9 @@ pub(all) enum UplinkKind {
   ScrollChanged(WireScrollEvent)
   TextInputSnapshot(WireTextInputSnapshot)
   TextInputFocus(focused~ : Bool)
+  NavTransaction(WireNavTransaction)
+  CanvasA11yAction(action~ : CanvasA11yActionKind, item_id~ : Int32)
+  CanvasBackingLost
 }
 
 ///|
@@ -1381,6 +2036,9 @@ pub fn UplinkKind::code(self : UplinkKind) -> Int32 {
     ScrollChanged(_) => 8
     TextInputSnapshot(_) => 9
     TextInputFocus(..) => 10
+    NavTransaction(_) => 11
+    CanvasA11yAction(..) => 12
+    CanvasBackingLost => 13
   }
 }
 

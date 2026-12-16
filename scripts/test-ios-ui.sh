@@ -82,13 +82,13 @@ for sdk in iphoneos iphonesimulator; do
     clang "${unit_flags[@]}" -c "$runtime/$unit.c" -o "$dir/$unit.o"
   done
 
-  for src in src/ui_native/stub.c platforms/shared/basis_text_pool.c platforms/shared/basis_ui_wire.c; do
+  for src in src/ui_native/stub.c platforms/shared/basis_text_pool.c platforms/shared/basis_ui_wire.c platforms/shared/basis_ui_canvas.c; do
     clang "${ios_flags[@]}" -std=c11 -Wall -Wextra -Werror -Wswitch-enum \
       -c "$src" -o "$dir/$(basename "$src" .c).o"
   done
 
   xcrun libtool -static -o "$dir/libbasis_ui.a" \
-    "$dir"/{ui_native,runtime,backtrace,utf,env,stub,basis_text_pool,basis_ui_wire}.o
+    "$dir"/{ui_native,runtime,backtrace,utf,env,stub,basis_text_pool,basis_ui_wire,basis_ui_canvas}.o
 
   if [[ "$sdk" == iphoneos ]]; then
     echo "==> [ios_ui] Building BasisUI.app for iphoneos..."
@@ -140,11 +140,11 @@ cases = [case for node in json.load(sys.stdin)["testNodes"] for case in walk(nod
 print("BasisUI XCTest discovered", cases)
 symbols = subprocess.check_output(["nm", "-j", sys.argv[1]], text=True)
 expected = re.findall(r"^-\[(\w+) (test\w+)\]$", symbols, re.M)
-if len(expected) < 8 or sorted(cases) != sorted((cls + "/" + name, "Passed") for cls, name in expected):
+if len(expected) < 14 or sorted(cases) != sorted((cls + "/" + name, "Passed") for cls, name in expected):
     sys.exit(f"Missing, failed, or unknown BasisUIHostTests cases. Compiled={expected} Executed={cases}")
 ' "$bundle"
 
-    echo "==> [ios_ui] Extracting iOS UIView-readback Q-01 (15-step) & Q-02 (18-step) golden JSONs..."
+    echo "==> [ios_ui] Extracting iOS UIView-readback Q-01 (15-step), Q-02 (18-step) & Q-03 (19-step) golden JSONs..."
     xcrun xcresulttool get log --type action --path "$result" | python3 -c '
 import base64, json, sys
 from pathlib import Path
@@ -152,6 +152,7 @@ from pathlib import Path
 targets = [
     ("BASIS_UI_GOLDEN", Path(sys.argv[1])),
     ("BASIS_UI_LIST_EDITOR_GOLDEN", Path(sys.argv[2])),
+    ("BASIS_UI_NAV_CANVAS_GOLDEN", Path(sys.argv[3])),
 ]
 state = {
     prefix: {"chunks": [], "collecting": False, "done": False}
@@ -192,10 +193,11 @@ for prefix, out_path in targets:
         sys.exit(f"Failed to extract {prefix}_B64 payload from BasisUIHostTests xcresult")
     decoded = base64.b64decode("".join(s["chunks"])).decode("utf-8")
     out_path.write_text(decoded, encoding="utf-8")
-' "$out/ios_golden.json" "$out/ios_list_editor_golden.json"
+' "$out/ios_golden.json" "$out/ios_list_editor_golden.json" "$out/ios_nav_canvas_golden.json"
 
     python3 scripts/check-ui-golden.py "$out/ios_golden.json" | tee "$out/ios_golden_check.txt"
     python3 scripts/check-ui-list-editor-golden.py "$out/ios_list_editor_golden.json" | tee "$out/ios_list_editor_golden_check.txt"
+    python3 scripts/check-ui-nav-canvas-golden.py "$out/ios_nav_canvas_golden.json" | tee "$out/ios_nav_canvas_golden_check.txt"
   fi
 
   product="$out/DerivedData/Build/Products/Release-$sdk/BasisUI.app/BasisUI"
@@ -205,4 +207,4 @@ for prefix, out_path in targets:
   xcrun vtool -show-build "$product"
 done
 
-echo "iOS UI host verification passed: sdks=2 moonbit_init=1 tests=${passed_count} golden_reconciled=2 failed=0 unknown=0"
+echo "iOS UI host verification passed: sdks=2 moonbit_init=1 tests=${passed_count} golden_reconciled=3 failed=0 unknown=0"

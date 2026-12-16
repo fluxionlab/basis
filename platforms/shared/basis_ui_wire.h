@@ -35,6 +35,31 @@ extern "C" {
 #define BASIS_UI_TEXT_INPUT_EVENT_FLAG_FOCUSED 1
 #define BASIS_UI_TEXT_INPUT_EVENT_FLAGS_VALID_MASK 1
 
+#define BASIS_UI_MAX_FONT_SCALE 8.0
+
+#define BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE 1
+#define BASIS_UI_NAV_FLAG_RESTORE_FOCUS 2
+#define BASIS_UI_NAV_FLAG_SHEET_OPEN 4
+#define BASIS_UI_NAV_FLAGS_VALID_MASK 7
+
+#define BASIS_UI_CANVAS_FLAG_FULL_REDRAW 1
+#define BASIS_UI_CANVAS_FLAGS_VALID_MASK 1
+
+#define BASIS_UI_CANVAS_A11Y_ACTION_ACTIVATE 1
+#define BASIS_UI_CANVAS_A11Y_ACTION_INCREMENT 2
+#define BASIS_UI_CANVAS_A11Y_ACTION_DECREMENT 4
+#define BASIS_UI_CANVAS_A11Y_ACTION_DELETE 8
+#define BASIS_UI_CANVAS_A11Y_ACTIONS_VALID_MASK 15
+
+#define BASIS_UI_CANVAS_POINTER_DOWN 1
+#define BASIS_UI_CANVAS_POINTER_MOVE 2
+#define BASIS_UI_CANVAS_POINTER_UP 3
+#define BASIS_UI_CANVAS_POINTER_CANCEL 4
+
+#define BASIS_UI_CANVAS_ARBITRATION_CONSUMED 1
+#define BASIS_UI_CANVAS_ARBITRATION_CAPTURED 2
+#define BASIS_UI_CANVAS_ARBITRATION_PREVENT_PARENT 4
+
 typedef enum basis_ui_wire_err {
   BASIS_UI_WIRE_OK = 0,
   BASIS_UI_WIRE_ERR_INVALID_ARG = -1,
@@ -64,7 +89,10 @@ typedef enum basis_ui_view_kind {
   BASIS_UI_VIEW_IMAGE = 7,
   BASIS_UI_VIEW_SCROLL_VIEW = 8,
   BASIS_UI_VIEW_TEXT_FIELD = 9,
-  BASIS_UI_VIEW_MULTILINE_TEXT_FIELD = 10
+  BASIS_UI_VIEW_MULTILINE_TEXT_FIELD = 10,
+  BASIS_UI_VIEW_NAVIGATION_STACK = 11,
+  BASIS_UI_VIEW_BOTTOM_SHEET = 12,
+  BASIS_UI_VIEW_CANVAS_VIEW = 13
 } basis_ui_view_kind_t;
 
 typedef enum basis_ui_a11y_role {
@@ -75,13 +103,41 @@ typedef enum basis_ui_a11y_role {
   BASIS_UI_A11Y_IMAGE = 4,
   BASIS_UI_A11Y_HEADER = 5,
   BASIS_UI_A11Y_TEXT_FIELD = 6,
-  BASIS_UI_A11Y_SCROLL_AREA = 7
+  BASIS_UI_A11Y_SCROLL_AREA = 7,
+  BASIS_UI_A11Y_CANVAS = 8,
+  BASIS_UI_A11Y_ADJUSTABLE = 9,
+  BASIS_UI_A11Y_SHEET = 10
 } basis_ui_a11y_role_t;
 
 typedef enum basis_ui_autofill_kind {
   BASIS_UI_AUTOFILL_NONE = 0,
   BASIS_UI_AUTOFILL_ONE_TIME_CODE = 1
 } basis_ui_autofill_kind_t;
+
+typedef enum basis_ui_haptic_kind {
+  BASIS_UI_HAPTIC_NONE = 0,
+  BASIS_UI_HAPTIC_LIGHT = 1,
+  BASIS_UI_HAPTIC_MEDIUM = 2,
+  BASIS_UI_HAPTIC_HEAVY = 3,
+  BASIS_UI_HAPTIC_SELECTION = 4,
+  BASIS_UI_HAPTIC_SUCCESS = 5,
+  BASIS_UI_HAPTIC_WARNING = 6,
+  BASIS_UI_HAPTIC_ERROR = 7
+} basis_ui_haptic_kind_t;
+
+typedef enum basis_ui_nav_tx_phase {
+  BASIS_UI_NAV_TX_START = 1,
+  BASIS_UI_NAV_TX_PROGRESS = 2,
+  BASIS_UI_NAV_TX_CANCEL = 3,
+  BASIS_UI_NAV_TX_COMMIT = 4
+} basis_ui_nav_tx_phase_t;
+
+typedef enum basis_ui_canvas_a11y_action {
+  BASIS_UI_CANVAS_ACTION_ACTIVATE = 1,
+  BASIS_UI_CANVAS_ACTION_INCREMENT = 2,
+  BASIS_UI_CANVAS_ACTION_DECREMENT = 3,
+  BASIS_UI_CANVAS_ACTION_DELETE = 4
+} basis_ui_canvas_a11y_action_t;
 
 typedef enum basis_ui_downlink_opcode {
   BASIS_UI_OP_CREATE_VIEW = 1,
@@ -94,7 +150,11 @@ typedef enum basis_ui_downlink_opcode {
   BASIS_UI_OP_SET_IMAGE = 8,
   BASIS_UI_OP_DESTROY_VIEW = 9,
   BASIS_UI_OP_SET_SCROLL_PROPS = 10,
-  BASIS_UI_OP_SET_TEXT_INPUT_PROPS = 11
+  BASIS_UI_OP_SET_TEXT_INPUT_PROPS = 11,
+  BASIS_UI_OP_SET_NAV_OVERLAY_PROPS = 12,
+  BASIS_UI_OP_SET_CANVAS_FRAME = 13,
+  BASIS_UI_OP_SET_CANVAS_A11Y_NODES = 14,
+  BASIS_UI_OP_TRIGGER_HAPTIC = 15
 } basis_ui_downlink_opcode_t;
 
 typedef enum basis_ui_uplink_kind {
@@ -107,7 +167,10 @@ typedef enum basis_ui_uplink_kind {
   BASIS_UI_UPLINK_ENVIRONMENT_CHANGED = 7,
   BASIS_UI_UPLINK_SCROLL_CHANGED = 8,
   BASIS_UI_UPLINK_TEXT_INPUT_SNAPSHOT = 9,
-  BASIS_UI_UPLINK_TEXT_INPUT_FOCUS = 10
+  BASIS_UI_UPLINK_TEXT_INPUT_FOCUS = 10,
+  BASIS_UI_UPLINK_NAV_TRANSACTION = 11,
+  BASIS_UI_UPLINK_CANVAS_A11Y_ACTION = 12,
+  BASIS_UI_UPLINK_CANVAS_BACKING_LOST = 13
 } basis_ui_uplink_kind_t;
 
 typedef struct basis_ui_frame_header {
@@ -168,7 +231,42 @@ typedef struct basis_ui_downlink_op {
   /* Secondary UTF-16LE string slice in frame buffer (placeholder for SetTextInputProps). */
   const uint8_t *placeholder_utf16le_bytes;
   int32_t placeholder_utf16_units;
+  /* SetNavOverlayProps */
+  int32_t nav_active_page_view_id;
+  int32_t nav_transaction_id;
+  int32_t nav_flags;
+  double nav_progress;
+  /* SetCanvasFrame */
+  int32_t canvas_flags;
+  double canvas_logical_width;
+  double canvas_logical_height;
+  double canvas_scale;
+  const uint8_t *canvas_active_text_ids_le;
+  int32_t canvas_active_text_count;
+  const uint8_t *canvas_wire_bytes;
+  int32_t canvas_wire_len;
+  /* SetCanvasA11yNodes (borrowed validated slice inside frame buffer) */
+  const uint8_t *canvas_a11y_nodes_bytes;
+  size_t canvas_a11y_nodes_bytes_len;
+  int32_t canvas_a11y_node_count;
+  /* TriggerHaptic */
+  basis_ui_haptic_kind_t haptic_kind;
+  int32_t haptic_seq;
 } basis_ui_downlink_op_t;
+
+typedef struct basis_ui_canvas_a11y_node_view {
+  int32_t item_id;
+  basis_ui_a11y_role_t role;
+  int32_t actions_mask;
+  double x;
+  double y;
+  double width;
+  double height;
+  const uint8_t *label_utf16le_bytes;
+  int32_t label_utf16_units;
+  const uint8_t *value_utf16le_bytes;
+  int32_t value_utf16_units;
+} basis_ui_canvas_a11y_node_view_t;
 
 typedef struct basis_ui_wire_cursor {
   const uint8_t *bytes;
@@ -213,6 +311,17 @@ typedef struct basis_ui_uplink_event {
   const uint16_t *text_utf16;
   const uint8_t *text_utf16le_bytes;
   int32_t text_utf16_units;
+  /* EnvironmentChanged extended fields (keyboard_inset >= 0, 0 < font_scale <= 8.0). */
+  int32_t has_env_ext;
+  double keyboard_inset;
+  double font_scale;
+  /* NavTransaction */
+  basis_ui_nav_tx_phase_t nav_tx_phase;
+  int32_t nav_tx_id;
+  double nav_tx_progress;
+  /* CanvasA11yAction */
+  basis_ui_canvas_a11y_action_t canvas_a11y_action;
+  int32_t canvas_a11y_item_id;
 } basis_ui_uplink_event_t;
 
 /* Little-endian portable readers for validated payload slices. */
@@ -244,6 +353,17 @@ int32_t basis_ui_wire_next_op(
     basis_ui_wire_cursor_t *cur,
     basis_ui_downlink_op_t *out_op);
 
+/*
+ * Iterates validated virtual accessibility nodes from a decoded
+ * `BASIS_UI_OP_SET_CANVAS_A11Y_NODES` record (`*offset` starts at 0).
+ * Returns 1 if a node was decoded, 0 at end, <0 on error.
+ */
+int32_t basis_ui_wire_next_canvas_a11y_node(
+    const uint8_t *bytes,
+    size_t len,
+    size_t *offset,
+    basis_ui_canvas_a11y_node_view_t *out_node);
+
 /* Computes the exact 8-byte aligned encoded size for an uplink event (including variable-length TextInputSnapshot). */
 int32_t basis_ui_wire_event_encoded_size(
     const basis_ui_uplink_event_t *ev,
@@ -265,6 +385,7 @@ int32_t basis_ui_wire_decode_event(
 const char *basis_ui_view_kind_name(basis_ui_view_kind_t kind);
 const char *basis_ui_a11y_role_name(basis_ui_a11y_role_t role);
 const char *basis_ui_autofill_kind_name(basis_ui_autofill_kind_t kind);
+const char *basis_ui_haptic_kind_name(basis_ui_haptic_kind_t kind);
 
 #ifdef __cplusplus
 }

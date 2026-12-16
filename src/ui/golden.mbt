@@ -90,6 +90,9 @@ fn view_kind_name(kind : @ui_wire.ViewKind) -> String {
     ScrollView => "ScrollView"
     TextField => "TextField"
     MultilineTextField => "MultilineTextField"
+    NavigationStack => "NavigationStack"
+    BottomSheet => "BottomSheet"
+    CanvasView => "CanvasView"
   }
 }
 
@@ -104,6 +107,9 @@ fn a11y_role_name(role : @ui_wire.A11yRole) -> String {
     Header => "Header"
     TextField => "TextField"
     ScrollArea => "ScrollArea"
+    Canvas => "Canvas"
+    Adjustable => "Adjustable"
+    Sheet => "Sheet"
   }
 }
 

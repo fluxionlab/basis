@@ -71,9 +71,11 @@ for line in src_no_comments.splitlines():
 prototypes.append('#endif')
 
 # Check bridge_ui.c does not reference Phase 1 Native symbols or headers.
-for forbidden in ('lab_fluxion_basis_Native', 'basis.h', 'editor.h', 'canvas.h'):
-    if forbidden in bridge:
-        sys.exit(f'Phase 1 isolation violation in {bridge_path}: references {forbidden}')
+if 'lab_fluxion_basis_Native' in bridge:
+    sys.exit(f'Phase 1 isolation violation in {bridge_path}: references lab_fluxion_basis_Native')
+m_forbidden = re.search(r'(?<![\w])(?:basis|editor|canvas)\.h\b', bridge)
+if m_forbidden:
+    sys.exit(f'Phase 1 isolation violation in {bridge_path}: references {m_forbidden.group(0)}')
 
 calls = re.findall(r'GetMethodID\(env,\s*cls,\s*"(\w+)",\s*"([^"]+)"\)', bridge)
 if not callbacks or sorted(callbacks) != sorted(calls):
@@ -96,6 +98,12 @@ expected_native = {
     'nativeEnqueueScroll',
     'nativeEnqueueTextInputSnapshot',
     'nativeEnqueueTextInputFocus',
+    'nativeEnqueueNavTransaction',
+    'nativeEnqueueCanvasA11yAction',
+    'nativeEnqueueCanvasBackingLost',
+    'nativeCanvasPointer',
+    'nativeComputeCanvasBackingSize',
+    'nativeDecodeLocusWire',
     'nativeSubmitFrame',
     'nativeSetRejectNext',
     'nativeMeasureDirect',
@@ -110,7 +118,7 @@ expected_native = {
     'nativePoolHolders',
     'nativeVerifyBorrowEnqueue',
 }
-expected_callbacks = {'onMeasure', 'onPhysicalDestroy', 'onApplyFrame'}
+expected_callbacks = {'onMeasure', 'onPhysicalDestroy', 'onApplyFrame', 'onDecodedLocusFrame'}
 
 if exports != {prefix + n for n in expected_native} or {n for n, _ in callbacks} != expected_callbacks:
     sys.exit(

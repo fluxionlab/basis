@@ -15,6 +15,7 @@ public final class BasisUIGeometry {
     public static final int ROOT_SHOWCASE = 0;
     public static final int ROOT_LIST_EDITOR_GOLDEN = 1;
     public static final int ROOT_LIST_EDITOR_SCALE_50K = 2;
+    public static final int ROOT_NAV_CANVAS_GOLDEN = 3;
 
     public static final int VIEW_COLUMN = 1;
     public static final int VIEW_ROW = 2;
@@ -26,6 +27,9 @@ public final class BasisUIGeometry {
     public static final int VIEW_SCROLL_VIEW = 8;
     public static final int VIEW_TEXT_FIELD = 9;
     public static final int VIEW_MULTILINE_TEXT_FIELD = 10;
+    public static final int VIEW_NAVIGATION_STACK = 11;
+    public static final int VIEW_BOTTOM_SHEET = 12;
+    public static final int VIEW_CANVAS_VIEW = 13;
 
     public static final int A11Y_NONE = 0;
     public static final int A11Y_GROUP = 1;
@@ -35,6 +39,9 @@ public final class BasisUIGeometry {
     public static final int A11Y_HEADER = 5;
     public static final int A11Y_TEXT_FIELD = 6;
     public static final int A11Y_SCROLL_AREA = 7;
+    public static final int A11Y_CANVAS = 8;
+    public static final int A11Y_ADJUSTABLE = 9;
+    public static final int A11Y_SHEET = 10;
 
     public static final int AUTOFILL_NONE = 0;
     public static final int AUTOFILL_ONE_TIME_CODE = 1;
@@ -51,6 +58,67 @@ public final class BasisUIGeometry {
     public static final int TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION = 4;
     public static final int TEXT_INPUT_FLAG_EDITABLE = 8;
 
+    public static final double MAX_FONT_SCALE = 8.0;
+
+    public static final int NAV_FLAG_MODAL_A11Y_ISOLATE = 1;
+    public static final int NAV_FLAG_RESTORE_FOCUS = 2;
+    public static final int NAV_FLAG_SHEET_OPEN = 4;
+
+    public static final int CANVAS_FLAG_FULL_REDRAW = 1;
+
+    public static final int CANVAS_A11Y_ACTION_ACTIVATE = 1;
+    public static final int CANVAS_A11Y_ACTION_INCREMENT = 2;
+    public static final int CANVAS_A11Y_ACTION_DECREMENT = 4;
+    public static final int CANVAS_A11Y_ACTION_DELETE = 8;
+
+    public static final int CANVAS_ACTION_ACTIVATE = 1;
+    public static final int CANVAS_ACTION_INCREMENT = 2;
+    public static final int CANVAS_ACTION_DECREMENT = 3;
+    public static final int CANVAS_ACTION_DELETE = 4;
+
+    public static final int NAV_TX_START = 1;
+    public static final int NAV_TX_PROGRESS = 2;
+    public static final int NAV_TX_CANCEL = 3;
+    public static final int NAV_TX_COMMIT = 4;
+
+    public static final int CANVAS_POINTER_DOWN = 1;
+    public static final int CANVAS_POINTER_MOVE = 2;
+    public static final int CANVAS_POINTER_UP = 3;
+    public static final int CANVAS_POINTER_CANCEL = 4;
+
+    public static final int CANVAS_ARBITRATION_CONSUMED = 1;
+    public static final int CANVAS_ARBITRATION_CAPTURED = 2;
+    public static final int CANVAS_ARBITRATION_PREVENT_PARENT = 4;
+
+    public static final int HAPTIC_NONE = 0;
+    public static final int HAPTIC_LIGHT = 1;
+    public static final int HAPTIC_MEDIUM = 2;
+    public static final int HAPTIC_HEAVY = 3;
+    public static final int HAPTIC_SELECTION = 4;
+    public static final int HAPTIC_SUCCESS = 5;
+    public static final int HAPTIC_WARNING = 6;
+    public static final int HAPTIC_ERROR = 7;
+
+    public static final int LOCUS_WIRE_FLAG_PIXEL_SNAPPED = 1;
+
+    public static final int LOCUS_OP_PUSH_TRANSFORM = 1;
+    public static final int LOCUS_OP_POP_TRANSFORM = 2;
+    public static final int LOCUS_OP_PUSH_CLIP_RECT = 3;
+    public static final int LOCUS_OP_PUSH_CLIP_ROUNDED_RECT = 4;
+    public static final int LOCUS_OP_PUSH_CLIP_PATH = 5;
+    public static final int LOCUS_OP_POP_CLIP = 6;
+    public static final int LOCUS_OP_PUSH_OPACITY_LAYER = 7;
+    public static final int LOCUS_OP_POP_OPACITY_LAYER = 8;
+    public static final int LOCUS_OP_DRAW_RECT_FILL = 9;
+    public static final int LOCUS_OP_DRAW_RECT_STROKE = 10;
+    public static final int LOCUS_OP_DRAW_ROUNDED_RECT_FILL = 11;
+    public static final int LOCUS_OP_DRAW_ROUNDED_RECT_STROKE = 12;
+    public static final int LOCUS_OP_DRAW_BOX_SHADOW = 13;
+    public static final int LOCUS_OP_DRAW_PATH_FILL = 14;
+    public static final int LOCUS_OP_DRAW_PATH_STROKE = 15;
+    public static final int LOCUS_OP_DRAW_TEXT_RUN = 16;
+    public static final int LOCUS_OP_DRAW_IMAGE = 17;
+
     public static final int OP_CREATE_VIEW = 1;
     public static final int OP_INSERT_CHILD = 2;
     public static final int OP_REMOVE_CHILD = 3;
@@ -62,6 +130,10 @@ public final class BasisUIGeometry {
     public static final int OP_DESTROY_VIEW = 9;
     public static final int OP_SET_SCROLL_PROPS = 10;
     public static final int OP_SET_TEXT_INPUT_PROPS = 11;
+    public static final int OP_SET_NAV_OVERLAY_PROPS = 12;
+    public static final int OP_SET_CANVAS_FRAME = 13;
+    public static final int OP_SET_CANVAS_A11Y_NODES = 14;
+    public static final int OP_TRIGGER_HAPTIC = 15;
 
     public static final int UPLINK_PRESS = 1;
     public static final int UPLINK_POINTER_DOWN = 2;
@@ -73,6 +145,9 @@ public final class BasisUIGeometry {
     public static final int UPLINK_SCROLL_CHANGED = 8;
     public static final int UPLINK_TEXT_INPUT_SNAPSHOT = 9;
     public static final int UPLINK_TEXT_INPUT_FOCUS = 10;
+    public static final int UPLINK_NAV_TRANSACTION = 11;
+    public static final int UPLINK_CANVAS_A11Y_ACTION = 12;
+    public static final int UPLINK_CANVAS_BACKING_LOST = 13;
 
     public static final int STAT_LAYOUT_SOLVES = 0;
     public static final int STAT_TEXT_MEASURES = 1;
@@ -99,6 +174,9 @@ public final class BasisUIGeometry {
     public static final int STAT_PEAK_VL_MOUNTED_ROWS = 22;
     public static final int STAT_PEAK_VL_LAYOUT_NODES = 23;
     public static final int STAT_STALE_TEXT_WRITES_IGNORED = 24;
+    public static final int STAT_IS_STRICTLY_CLEAN = 25;
+    public static final int STAT_ACTIVE_CANVASES = 26;
+    public static final int STAT_ACTIVE_NAV_OVERLAYS = 27;
 
     private BasisUIGeometry() {}
 
@@ -138,6 +216,50 @@ public final class BasisUIGeometry {
             return hi;
         }
         return value;
+    }
+
+    public static double clampUnitProgress(double progress) {
+        if (!Double.isFinite(progress) || progress <= 0.0) {
+            return 0.0;
+        }
+        if (progress >= 1.0) {
+            return 1.0;
+        }
+        return progress;
+    }
+
+    public static int clampByte(double component) {
+        if (!Double.isFinite(component) || component <= 0.0) {
+            return 0;
+        }
+        if (component >= 1.0) {
+            return 255;
+        }
+        long v = Math.round(component * 255.0);
+        if (v < 0L) {
+            return 0;
+        }
+        if (v > 255L) {
+            return 255;
+        }
+        return (int) v;
+    }
+
+    public static int locusColorToArgb(double r, double g, double b, double a) {
+        return (clampByte(a) << 24)
+                | (clampByte(r) << 16)
+                | (clampByte(g) << 8)
+                | clampByte(b);
+    }
+
+    public static double clampFontScale(double fontScale) {
+        if (!Double.isFinite(fontScale) || fontScale <= 0.0) {
+            return 1.0;
+        }
+        if (fontScale > MAX_FONT_SCALE) {
+            return MAX_FONT_SCALE;
+        }
+        return fontScale;
     }
 
     /** Deterministic text metric formula matching VirtualMobileHost, C11, and iOS. */
@@ -246,6 +368,12 @@ public final class BasisUIGeometry {
                 return "TextField";
             case VIEW_MULTILINE_TEXT_FIELD:
                 return "MultilineTextField";
+            case VIEW_NAVIGATION_STACK:
+                return "NavigationStack";
+            case VIEW_BOTTOM_SHEET:
+                return "BottomSheet";
+            case VIEW_CANVAS_VIEW:
+                return "CanvasView";
             default:
                 return "Unknown";
         }
@@ -269,6 +397,34 @@ public final class BasisUIGeometry {
                 return "TextField";
             case A11Y_SCROLL_AREA:
                 return "ScrollArea";
+            case A11Y_CANVAS:
+                return "Canvas";
+            case A11Y_ADJUSTABLE:
+                return "Adjustable";
+            case A11Y_SHEET:
+                return "Sheet";
+            default:
+                return "None";
+        }
+    }
+
+    public static String hapticKindName(int kind) {
+        switch (kind) {
+            case HAPTIC_LIGHT:
+                return "Light";
+            case HAPTIC_MEDIUM:
+                return "Medium";
+            case HAPTIC_HEAVY:
+                return "Heavy";
+            case HAPTIC_SELECTION:
+                return "Selection";
+            case HAPTIC_SUCCESS:
+                return "Success";
+            case HAPTIC_WARNING:
+                return "Warning";
+            case HAPTIC_ERROR:
+                return "Error";
+            case HAPTIC_NONE:
             default:
                 return "None";
         }

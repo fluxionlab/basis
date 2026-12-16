@@ -1,0 +1,20 @@
+///|
+test "ui_native select_root(3) mount canvas_pointer invalid and dispose" {
+  assert_eq(@ui_native.select_root(-1), 0)
+  assert_eq(@ui_native.select_root(4), 0)
+  assert_eq(@ui_native.select_root(3), 1)
+  let inst = @ui_native.mount(1, 390.0, 600.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0)
+  assert_true(inst > 0)
+  assert_eq(@ui_native.stat(inst, 14), 1)
+  assert_eq(@ui_native.stat(inst, 26), 0)
+  assert_eq(@ui_native.stat(inst, 27), 1)
+  // Stale host_gen, invalid instance, invalid view_id, invalid pointer kind all return -1.
+  assert_eq(@ui_native.canvas_pointer(0, 1, 1, 1, 1, 10.0, 10.0), -1)
+  assert_eq(@ui_native.canvas_pointer(inst, 2, 1, 1, 1, 10.0, 10.0), -1)
+  assert_eq(@ui_native.canvas_pointer(inst, 1, 9999, 1, 1, 10.0, 10.0), -1)
+  assert_eq(@ui_native.canvas_pointer(inst, 1, 1, 1, 99, 10.0, 10.0), -1)
+  assert_eq(@ui_native.dispose(inst), 1)
+  assert_eq(@ui_native.stat(inst, 16), -1)
+  assert_eq(@ui_native.canvas_pointer(inst, 1, 1, 1, 1, 10.0, 10.0), -1)
+  assert_eq(@ui_native.select_root(0), 1)
+}

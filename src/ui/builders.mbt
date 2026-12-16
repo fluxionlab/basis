@@ -50,6 +50,37 @@ pub fn ViewCtx::safe_area(self : ViewCtx) -> SafeAreaInsets {
 }
 
 ///|
+/// Reactive soft-keyboard bottom avoidance inset in logical points (`D-03`).
+pub fn ViewCtx::keyboard_inset(self : ViewCtx) -> Double {
+  self.core.keyboard_inset.get()
+}
+
+///|
+/// Reactive dynamic type font scale multiplier `(0.0, 8.0]` (`D-03`).
+pub fn ViewCtx::font_scale(self : ViewCtx) -> Double {
+  self.core.font_scale.get()
+}
+
+///|
+/// Queues a tactile haptic feedback command for the next downlink frame (`D-03`).
+pub fn ViewCtx::trigger_haptic(
+  self : ViewCtx,
+  kind : @ui_wire.HapticKind,
+  view? : ViewHandle,
+) -> Unit {
+  if self.core.disposed {
+    return
+  }
+  let seq = self.core.next_haptic_seq
+  self.core.next_haptic_seq = seq + 1
+  let vid = match view {
+    Some(h) if h.is_valid() => h.view_id()
+    _ => 0
+  }
+  self.core.pending_haptics.push((vid, kind, seq))
+}
+
+///|
 pub fn[T : Eq] ViewCtx::atom(self : ViewCtx, initial : T) -> @delta.Atom[T] {
   self.owner.with_scope(() => @delta.atom(self.core.rt, initial))
 }
@@ -840,7 +871,7 @@ fn refresh_text_binding(core : UiCore, rec : ViewRecord) -> Unit {
             Some(f) => f()
             None => ""
           }
-          (s, ts_ref.val)
+          (s, scaled_text_style(core, ts_ref.val))
         },
       ),
     )

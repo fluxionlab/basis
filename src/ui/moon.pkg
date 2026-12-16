@@ -1,6 +1,7 @@
 import {
   "fluxionlab/delta",
   "fluxionlab/layout",
+  "fluxionlab/locus",
   "fluxionlab/basis/ui_wire",
   "moonbitlang/core/debug",
 }

@@ -206,6 +206,267 @@ fn write_record_header(
 }
 
 ///|
+fn binary_search_i32(sorted : Array[Int32], target : Int32) -> Bool {
+  let mut lo = 0
+  let mut hi = sorted.length() - 1
+  while lo <= hi {
+    let mid = lo + (hi - lo) / 2
+    let v = sorted[mid]
+    if v == target {
+      return true
+    } else if v < target {
+      lo = mid + 1
+    } else {
+      hi = mid - 1
+    }
+  }
+  false
+}
+
+///|
+fn check_locus_finite_rect(
+  bytes : Bytes,
+  off : Int32,
+) -> Unit raise WireError {
+  let x = read_f64_le(bytes, off)
+  let y = read_f64_le(bytes, off + 8)
+  let w = read_f64_le(bytes, off + 16)
+  let h = read_f64_le(bytes, off + 24)
+  if !is_finite(x) ||
+    !is_finite(y) ||
+    !is_finite(w) ||
+    w < 0.0 ||
+    !is_finite(h) ||
+    h < 0.0 {
+    raise WireError::InvalidPayload("invalid locus wire rect")
+  }
+}
+
+///|
+fn validate_locus_wire_v1(
+  bytes : Bytes,
+  start : Int32,
+  wire_len : Int32,
+  active_text_ids : Array[Int32],
+) -> Unit raise WireError {
+  if wire_len == 0 {
+    return
+  }
+  if wire_len < 24 || (wire_len & 7) != 0 {
+    raise WireError::BadAlignment(wire_len)
+  }
+  if start < 0 || wire_len > bytes.length() - start {
+    raise WireError::RecordTruncated(start)
+  }
+  let magic = read_u32_le(bytes, start)
+  if magic != LOCUS_WIRE_MAGIC {
+    raise WireError::InvalidPayload("invalid locus wire magic")
+  }
+  let version = read_i32_le(bytes, start + 4)
+  if version != LOCUS_WIRE_VERSION {
+    raise WireError::InvalidPayload("unsupported locus wire version")
+  }
+  let damage_count = read_i32_le(bytes, start + 8)
+  let command_count = read_i32_le(bytes, start + 12)
+  let byte_length = read_i32_le(bytes, start + 16)
+  let flags = read_i32_le(bytes, start + 20)
+  if damage_count < 0 || command_count < 0 {
+    raise WireError::InvalidPayload("negative locus wire count")
+  }
+  if byte_length != wire_len {
+    raise WireError::LengthMismatch(expected=wire_len, actual=byte_length)
+  }
+  if (flags & LOCUS_WIRE_FLAG_PIXEL_SNAPPED.lnot()) != 0 {
+    raise WireError::InvalidPayload("unknown locus wire flags")
+  }
+  let end = start + wire_len
+  let mut cursor = start + 24
+  if damage_count > (end - cursor) / 32 {
+    raise WireError::RecordTruncated(cursor)
+  }
+  for i = 0; i < damage_count; i = i + 1 {
+    check_locus_finite_rect(bytes, cursor)
+    cursor = cursor + 32
+  }
+  // Stack kinds: 1=Transform, 2=Clip, 3=OpacityLayer
+  let stack : Array[Int32] = []
+  for i = 0; i < command_count; i = i + 1 {
+    if end - cursor < 8 {
+      raise WireError::RecordTruncated(cursor)
+    }
+    let op = read_i32_le(bytes, cursor)
+    let rec_bytes = read_i32_le(bytes, cursor + 4)
+    if rec_bytes < 8 || (rec_bytes & 7) != 0 || rec_bytes > end - cursor {
+      raise WireError::InvalidPayload("invalid locus wire record length")
+    }
+    match op {
+      1 => {
+        // PushTransform
+        if rec_bytes != 56 {
+          raise WireError::LengthMismatch(expected=56, actual=rec_bytes)
+        }
+        for j = 0; j < 6; j = j + 1 {
+          if !is_finite(read_f64_le(bytes, cursor + 8 + j * 8)) {
+            raise WireError::InvalidPayload("non-finite locus transform")
+          }
+        }
+        stack.push(1)
+      }
+      2 => {
+        // PopTransform
+        if rec_bytes != 8 {
+          raise WireError::LengthMismatch(expected=8, actual=rec_bytes)
+        }
+        match stack.pop() {
+          Some(1) => ()
+          _ => raise WireError::InvalidPayload("unbalanced locus PopTransform")
+        }
+      }
+      3 => {
+        // PushClipRect
+        if rec_bytes != 40 {
+          raise WireError::LengthMismatch(expected=40, actual=rec_bytes)
+        }
+        check_locus_finite_rect(bytes, cursor + 8)
+        stack.push(2)
+      }
+      4 => {
+        // PushClipRoundedRect
+        if rec_bytes != 104 {
+          raise WireError::LengthMismatch(expected=104, actual=rec_bytes)
+        }
+        check_locus_finite_rect(bytes, cursor + 8)
+        stack.push(2)
+      }
+      5 => {
+        // PushClipPath
+        if rec_bytes < 16 {
+          raise WireError::InvalidPayload("invalid PushClipPath length")
+        }
+        stack.push(2)
+      }
+      6 => {
+        // PopClip
+        if rec_bytes != 8 {
+          raise WireError::LengthMismatch(expected=8, actual=rec_bytes)
+        }
+        match stack.pop() {
+          Some(2) => ()
+          _ => raise WireError::InvalidPayload("unbalanced locus PopClip")
+        }
+      }
+      7 => {
+        // PushOpacityLayer
+        if rec_bytes != 56 {
+          raise WireError::LengthMismatch(expected=56, actual=rec_bytes)
+        }
+        let opacity = read_f64_le(bytes, cursor + 8)
+        if !is_finite(opacity) || opacity < 0.0 || opacity > 1.0 {
+          raise WireError::InvalidPayload("invalid locus opacity")
+        }
+        check_locus_finite_rect(bytes, cursor + 16)
+        let blend = read_i32_le(bytes, cursor + 48)
+        let pad = read_i32_le(bytes, cursor + 52)
+        if blend < 0 || blend > 9 || pad != 0 {
+          raise WireError::InvalidPayload("invalid locus opacity layer fields")
+        }
+        stack.push(3)
+      }
+      8 => {
+        // PopOpacityLayer
+        if rec_bytes != 8 {
+          raise WireError::LengthMismatch(expected=8, actual=rec_bytes)
+        }
+        match stack.pop() {
+          Some(3) => ()
+          _ =>
+            raise WireError::InvalidPayload("unbalanced locus PopOpacityLayer")
+        }
+      }
+      9 =>
+        if rec_bytes < 48 {
+          raise WireError::InvalidPayload("invalid DrawRectFill length")
+        }
+      10 =>
+        if rec_bytes < 80 {
+          raise WireError::InvalidPayload("invalid DrawRectStroke length")
+        }
+      11 =>
+        if rec_bytes < 112 {
+          raise WireError::InvalidPayload("invalid DrawRoundedRectFill length")
+        }
+      12 =>
+        if rec_bytes < 144 {
+          raise WireError::InvalidPayload(
+            "invalid DrawRoundedRectStroke length",
+          )
+        }
+      13 =>
+        if rec_bytes != 176 {
+          raise WireError::LengthMismatch(expected=176, actual=rec_bytes)
+        }
+      14 =>
+        if rec_bytes < 24 {
+          raise WireError::InvalidPayload("invalid DrawPathFill length")
+        }
+      15 =>
+        if rec_bytes < 56 {
+          raise WireError::InvalidPayload("invalid DrawPathStroke length")
+        }
+      16 => {
+        // DrawTextRun (136 bytes)
+        if rec_bytes != 136 {
+          raise WireError::LengthMismatch(expected=136, actual=rec_bytes)
+        }
+        let shaped_text = read_i32_le(bytes, cursor + 8)
+        if shaped_text < 0 || shaped_text > MAX_SHAPED_TEXT_ID {
+          raise WireError::InvalidPayload("invalid DrawTextRun shaped_text_id")
+        }
+        if shaped_text > 0 && !binary_search_i32(active_text_ids, shaped_text) {
+          raise WireError::InvalidPayload(
+            "DrawTextRun shaped_text_id absent from active_text_ids",
+          )
+        }
+        let has_baseline = read_i32_le(bytes, cursor + 12)
+        if has_baseline != 0 && has_baseline != 1 {
+          raise WireError::InvalidPayload("invalid DrawTextRun has_baseline")
+        }
+        let baseline = read_f64_le(bytes, cursor + 16)
+        if !is_finite(baseline) {
+          raise WireError::InvalidPayload("non-finite DrawTextRun baseline")
+        }
+        check_locus_finite_rect(bytes, cursor + 24)
+      }
+      17 =>
+        if rec_bytes != 152 {
+          raise WireError::LengthMismatch(expected=152, actual=rec_bytes)
+        }
+      _ => raise WireError::InvalidPayload("unknown locus wire opcode")
+    }
+    cursor = cursor + rec_bytes
+  }
+  if cursor != end {
+    raise WireError::InvalidPayload("trailing bytes in locus wire payload")
+  }
+  if !stack.is_empty() {
+    raise WireError::InvalidPayload("unclosed stack in locus wire payload")
+  }
+}
+
+///|
+fn canvas_a11y_node_encoded_len(
+  node : WireCanvasA11yNode,
+) -> Int32 raise WireError {
+  let u1 = node.label().length()
+  let u2 = node.value().length()
+  let max_units = (MAX_ALIGNED_LEN - 56) / 2
+  if u1 < 0 || u2 < 0 || u1 > max_units || u2 > max_units - u1 {
+    raise WireError::InvalidPayload("SetCanvasA11yNodes text length overflow")
+  }
+  checked_align8(56 + (u1 + u2) * 2)
+}
+
+///|
 fn op_encoded_len(op : DownlinkOp) -> Int32 raise WireError {
   match op {
     CreateView(..) => 16
@@ -251,6 +512,34 @@ fn op_encoded_len(op : DownlinkOp) -> Int32 raise WireError {
       }
       checked_align8(64 + (u1 + u2) * 2)
     }
+    SetNavOverlayProps(..) => 32
+    SetCanvasFrame(frame~, ..) => {
+      let id_count = frame.active_text_ids().length()
+      let wire_len = frame.wire_bytes().length()
+      if id_count < 0 || id_count > (MAX_ALIGNED_LEN - 48) / 4 {
+        raise WireError::InvalidPayload("SetCanvasFrame id count overflow")
+      }
+      let ids_end = checked_align8(48 + id_count * 4)
+      if wire_len < 0 || wire_len > MAX_ALIGNED_LEN - ids_end {
+        raise WireError::InvalidPayload("SetCanvasFrame length overflow")
+      }
+      if wire_len != 0 && (wire_len < 24 || (wire_len & 7) != 0) {
+        raise WireError::BadAlignment(wire_len)
+      }
+      ids_end + wire_len
+    }
+    SetCanvasA11yNodes(nodes~, ..) => {
+      let mut total = 16
+      for node in nodes {
+        let entry_len = canvas_a11y_node_encoded_len(node)
+        if entry_len > MAX_ALIGNED_LEN - total {
+          raise WireError::InvalidPayload("SetCanvasA11yNodes length overflow")
+        }
+        total = total + entry_len
+      }
+      total
+    }
+    TriggerHaptic(..) => 24
   }
 }
 
@@ -333,6 +622,52 @@ fn validate_op_for_encode(op : DownlinkOp) -> Unit raise WireError {
       }
       validate_utf16_string(props.text())
       validate_utf16_string(props.placeholder())
+    }
+    SetNavOverlayProps(view_id~, ..) =>
+      if view_id <= 0 {
+        raise WireError::InvalidPayload(
+          "SetNavOverlayProps view_id must be > 0",
+        )
+      }
+    SetCanvasFrame(view_id~, frame~) => {
+      if view_id <= 0 {
+        raise WireError::InvalidPayload("SetCanvasFrame view_id must be > 0")
+      }
+      let ids = frame.active_text_ids()
+      if !is_strictly_ascending_text_ids(ids) {
+        raise WireError::InvalidPayload(
+          "SetCanvasFrame active_text_ids must be strictly ascending",
+        )
+      }
+      let wb = frame.wire_bytes()
+      validate_locus_wire_v1(wb, 0, wb.length(), ids)
+    }
+    SetCanvasA11yNodes(view_id~, nodes~) => {
+      if view_id <= 0 {
+        raise WireError::InvalidPayload(
+          "SetCanvasA11yNodes view_id must be > 0",
+        )
+      }
+      let seen : Map[Int32, Unit] = Map([])
+      for node in nodes {
+        let iid = node.item_id()
+        if iid <= 0 || seen.contains(iid) {
+          raise WireError::InvalidPayload(
+            "SetCanvasA11yNodes item_id must be unique and > 0",
+          )
+        }
+        seen[iid] = ()
+        validate_utf16_string(node.label())
+        validate_utf16_string(node.value())
+      }
+    }
+    TriggerHaptic(view_id~, haptic_seq~, ..) => {
+      if view_id < 0 {
+        raise WireError::InvalidPayload("TriggerHaptic view_id must be >= 0")
+      }
+      if haptic_seq <= 0 {
+        raise WireError::InvalidPayload("TriggerHaptic haptic_seq must be > 0")
+      }
     }
   }
 }
@@ -486,6 +821,66 @@ pub fn encode_frame(frame : DownlinkFrame) -> Bytes raise WireError {
         buf.write_string_utf16le(placeholder)
         let raw_len = 64 + (u1 + u2) * 2
         write_zero_pad(buf, rec_len - raw_len)
+      }
+      SetNavOverlayProps(view_id~, props~) => {
+        buf.write_int_le(view_id)
+        buf.write_int_le(props.active_page_view_id())
+        buf.write_int_le(props.transaction_id())
+        buf.write_int_le(props.flags())
+        buf.write_double_le(props.progress())
+      }
+      SetCanvasFrame(view_id~, frame~) => {
+        let ids = frame.active_text_ids()
+        let wb = frame.wire_bytes()
+        let id_count = ids.length()
+        let ids_raw_end = 48 + id_count * 4
+        let ids_padded_end = checked_align8(ids_raw_end)
+        buf.write_int_le(view_id)
+        buf.write_int_le(frame.flags())
+        buf.write_double_le(frame.logical_width())
+        buf.write_double_le(frame.logical_height())
+        buf.write_double_le(frame.scale())
+        buf.write_int_le(id_count)
+        buf.write_int_le(wb.length())
+        for tid in ids {
+          buf.write_int_le(tid)
+        }
+        write_zero_pad(buf, ids_padded_end - ids_raw_end)
+        if wb.length() > 0 {
+          buf.write_bytesview(wb)
+        }
+      }
+      SetCanvasA11yNodes(view_id~, nodes~) => {
+        buf.write_int_le(view_id)
+        buf.write_int_le(nodes.length())
+        for node in nodes {
+          let label = node.label()
+          let value = node.value()
+          let u1 = label.length()
+          let u2 = value.length()
+          let r = node.rect()
+          let entry_len = canvas_a11y_node_encoded_len(node)
+          let raw_entry_len = 56 + (u1 + u2) * 2
+          buf.write_int_le(node.item_id())
+          buf.write_int_le(node.role().to_code())
+          buf.write_int_le(node.actions_mask())
+          buf.write_int_le(0)
+          buf.write_double_le(r.x())
+          buf.write_double_le(r.y())
+          buf.write_double_le(r.width())
+          buf.write_double_le(r.height())
+          buf.write_int_le(u1)
+          buf.write_int_le(u2)
+          buf.write_string_utf16le(label)
+          buf.write_string_utf16le(value)
+          write_zero_pad(buf, entry_len - raw_entry_len)
+        }
+      }
+      TriggerHaptic(view_id~, kind~, haptic_seq~) => {
+        buf.write_int_le(view_id)
+        buf.write_int_le(kind.to_code())
+        buf.write_int_le(haptic_seq)
+        buf.write_int_le(0)
       }
     }
   }
@@ -841,6 +1236,221 @@ pub fn decode_frame(bytes : Bytes) -> DownlinkFrame raise WireError {
             raise WireError::InvalidPayload("invalid SetTextInputProps values")
         }
       }
+      12 => {
+        if rec_len != 32 {
+          raise WireError::LengthMismatch(expected=32, actual=rec_len)
+        }
+        let view_id = read_i32_le(bytes, offset + 8)
+        if view_id <= 0 {
+          raise WireError::InvalidPayload(
+            "SetNavOverlayProps view_id must be > 0",
+          )
+        }
+        let active_page_view_id = read_i32_le(bytes, offset + 12)
+        let transaction_id = read_i32_le(bytes, offset + 16)
+        let nav_flags = read_i32_le(bytes, offset + 20)
+        if (nav_flags & NAV_FLAGS_VALID_MASK.lnot()) != 0 {
+          raise WireError::NonZeroReserved(offset + 20)
+        }
+        let progress = read_f64_le(bytes, offset + 24)
+        match
+          WireNavOverlayProps::try_new(
+            active_page_view_id~,
+            transaction_id~,
+            modal_a11y_isolate=(nav_flags & NAV_FLAG_MODAL_A11Y_ISOLATE) != 0,
+            restore_focus=(nav_flags & NAV_FLAG_RESTORE_FOCUS) != 0,
+            sheet_open=(nav_flags & NAV_FLAG_SHEET_OPEN) != 0,
+            progress~,
+          ) {
+          Some(props) => DownlinkOp::SetNavOverlayProps(view_id~, props~)
+          None =>
+            raise WireError::InvalidPayload("invalid SetNavOverlayProps values")
+        }
+      }
+      13 => {
+        if rec_len < 48 {
+          raise WireError::RecordTruncated(offset)
+        }
+        let view_id = read_i32_le(bytes, offset + 8)
+        if view_id <= 0 {
+          raise WireError::InvalidPayload("SetCanvasFrame view_id must be > 0")
+        }
+        let canvas_flags = read_i32_le(bytes, offset + 12)
+        if (canvas_flags & CANVAS_FLAGS_VALID_MASK.lnot()) != 0 {
+          raise WireError::NonZeroReserved(offset + 12)
+        }
+        let logical_width = read_f64_le(bytes, offset + 16)
+        let logical_height = read_f64_le(bytes, offset + 24)
+        let scale = read_f64_le(bytes, offset + 32)
+        let id_count = read_i32_le(bytes, offset + 40)
+        let wire_len = read_i32_le(bytes, offset + 44)
+        if id_count < 0 || wire_len < 0 {
+          raise WireError::InvalidPayload("negative SetCanvasFrame counts")
+        }
+        if id_count > (rec_len - 48) / 4 {
+          raise WireError::RecordTruncated(offset)
+        }
+        let ids_raw_len = 48 + id_count * 4
+        let ids_padded_len = checked_align8(ids_raw_len)
+        if wire_len != 0 && (wire_len < 24 || (wire_len & 7) != 0) {
+          raise WireError::BadAlignment(wire_len)
+        }
+        if wire_len > MAX_ALIGNED_LEN - ids_padded_len {
+          raise WireError::InvalidPayload("SetCanvasFrame length overflow")
+        }
+        let expected_len = ids_padded_len + wire_len
+        if expected_len != rec_len {
+          raise WireError::LengthMismatch(
+            expected=expected_len,
+            actual=rec_len,
+          )
+        }
+        let active_text_ids : Array[Int32] = []
+        let mut prev_id = 0
+        for i = 0; i < id_count; i = i + 1 {
+          let tid = read_i32_le(bytes, offset + 48 + i * 4)
+          if tid <= prev_id || tid > MAX_SHAPED_TEXT_ID {
+            raise WireError::InvalidPayload(
+              "SetCanvasFrame active_text_ids must be strictly ascending",
+            )
+          }
+          prev_id = tid
+          active_text_ids.push(tid)
+        }
+        check_zero_pad(bytes, offset + ids_raw_len, offset + ids_padded_len)
+        let wire_start = offset + ids_padded_len
+        validate_locus_wire_v1(bytes, wire_start, wire_len, active_text_ids)
+        let wire_bytes = if wire_len == 0 {
+          Bytes::make(0, b'\x00')
+        } else {
+          bytes[wire_start:wire_start + wire_len].to_owned()
+        }
+        match
+          WireCanvasFrame::try_new(
+            full_redraw=(canvas_flags & CANVAS_FLAG_FULL_REDRAW) != 0,
+            logical_width~,
+            logical_height~,
+            scale~,
+            active_text_ids~,
+            wire_bytes~,
+          ) {
+          Some(frame) => DownlinkOp::SetCanvasFrame(view_id~, frame~)
+          None =>
+            raise WireError::InvalidPayload("invalid SetCanvasFrame values")
+        }
+      }
+      14 => {
+        if rec_len < 16 {
+          raise WireError::RecordTruncated(offset)
+        }
+        let view_id = read_i32_le(bytes, offset + 8)
+        let node_count = read_i32_le(bytes, offset + 12)
+        if view_id <= 0 || node_count < 0 {
+          raise WireError::InvalidPayload("invalid SetCanvasA11yNodes header")
+        }
+        let nodes : Array[WireCanvasA11yNode] = []
+        let seen : Map[Int32, Unit] = Map([])
+        let mut cursor = offset + 16
+        for i = 0; i < node_count; i = i + 1 {
+          if rec_end - cursor < 56 {
+            raise WireError::RecordTruncated(cursor)
+          }
+          let item_id = read_i32_le(bytes, cursor)
+          if item_id <= 0 || seen.contains(item_id) {
+            raise WireError::InvalidPayload(
+              "SetCanvasA11yNodes item_id must be unique and > 0",
+            )
+          }
+          seen[item_id] = ()
+          let role_code = read_i32_le(bytes, cursor + 4)
+          let role = match A11yRole::from_code(role_code) {
+            Some(r) => r
+            None => raise WireError::InvalidPayload("unknown A11yRole")
+          }
+          let actions_mask = read_i32_le(bytes, cursor + 8)
+          if (actions_mask & CANVAS_A11Y_ACTIONS_VALID_MASK.lnot()) != 0 {
+            raise WireError::NonZeroReserved(cursor + 8)
+          }
+          if read_i32_le(bytes, cursor + 12) != 0 {
+            raise WireError::NonZeroReserved(cursor + 12)
+          }
+          let x = read_f64_le(bytes, cursor + 16)
+          let y = read_f64_le(bytes, cursor + 24)
+          let w = read_f64_le(bytes, cursor + 32)
+          let h = read_f64_le(bytes, cursor + 40)
+          let rect = match WireRect::try_new(x, y, w, h) {
+            Some(r) => r
+            None =>
+              raise WireError::InvalidPayload(
+                "invalid SetCanvasA11yNodes rect",
+              )
+          }
+          let label_units = read_i32_le(bytes, cursor + 48)
+          let value_units = read_i32_le(bytes, cursor + 52)
+          if label_units < 0 || value_units < 0 {
+            raise WireError::InvalidPayload(
+              "negative SetCanvasA11yNodes utf16 length",
+            )
+          }
+          let max_units = (rec_end - (cursor + 56)) / 2
+          if label_units > max_units || value_units > max_units - label_units {
+            raise WireError::RecordTruncated(cursor + 56)
+          }
+          let entry_len = checked_align8(56 + (label_units + value_units) * 2)
+          let entry_end = cursor + entry_len
+          if entry_end > rec_end {
+            raise WireError::RecordTruncated(cursor)
+          }
+          let (label, value) = decode_utf16le_pair(
+            bytes,
+            cursor + 56,
+            label_units,
+            value_units,
+            entry_end,
+          )
+          match
+            WireCanvasA11yNode::try_new(
+              item_id~,
+              role~,
+              actions_mask~,
+              rect~,
+              label~,
+              value~,
+            ) {
+            Some(node) => nodes.push(node)
+            None =>
+              raise WireError::InvalidPayload(
+                "invalid SetCanvasA11yNodes entry",
+              )
+          }
+          cursor = entry_end
+        }
+        if cursor != rec_end {
+          raise WireError::LengthMismatch(
+            expected=cursor - offset,
+            actual=rec_len,
+          )
+        }
+        DownlinkOp::SetCanvasA11yNodes(view_id~, nodes~)
+      }
+      15 => {
+        if rec_len != 24 {
+          raise WireError::LengthMismatch(expected=24, actual=rec_len)
+        }
+        let view_id = read_i32_le(bytes, offset + 8)
+        let kind_code = read_i32_le(bytes, offset + 12)
+        let haptic_seq = read_i32_le(bytes, offset + 16)
+        if read_i32_le(bytes, offset + 20) != 0 {
+          raise WireError::NonZeroReserved(offset + 20)
+        }
+        if view_id < 0 || haptic_seq <= 0 {
+          raise WireError::InvalidPayload("invalid TriggerHaptic fields")
+        }
+        match HapticKind::from_code(kind_code) {
+          Some(kind) => DownlinkOp::TriggerHaptic(view_id~, kind~, haptic_seq~)
+          None => raise WireError::InvalidPayload("unknown HapticKind")
+        }
+      }
       _ => raise WireError::UnknownOpcode(opcode)
     }
     let phase = op.phase()
@@ -899,7 +1509,12 @@ pub fn encode_event(event : UplinkEvent) -> Bytes raise WireError {
       if event.view_id != 0 {
         raise WireError::InvalidPayload("EnvironmentChanged view_id must be 0")
       }
-      (88, if env.dark_mode() { 1 } else { 0 })
+      let len = if env.keyboard_inset() == 0.0 && env.font_scale() == 1.0 {
+        88
+      } else {
+        104
+      }
+      (len, if env.dark_mode() { 1 } else { 0 })
     }
     ScrollChanged(ev) => {
       if event.view_id <= 0 {
@@ -923,6 +1538,26 @@ pub fn encode_event(event : UplinkEvent) -> Bytes raise WireError {
         raise WireError::InvalidPayload("TextInputFocus view_id must be > 0")
       }
       (40, 0)
+    }
+    NavTransaction(tx) => {
+      if event.view_id <= 0 {
+        raise WireError::InvalidPayload("NavTransaction view_id must be > 0")
+      }
+      (48, tx.phase().to_code())
+    }
+    CanvasA11yAction(action~, item_id~) => {
+      if event.view_id <= 0 || item_id <= 0 {
+        raise WireError::InvalidPayload(
+          "CanvasA11yAction requires view_id > 0 and item_id > 0",
+        )
+      }
+      (40, action.to_code())
+    }
+    CanvasBackingLost => {
+      if event.view_id <= 0 {
+        raise WireError::InvalidPayload("CanvasBackingLost view_id must be > 0")
+      }
+      (32, 0)
     }
   }
   let buf = @buffer.Buffer(capacity=total_bytes)
@@ -952,6 +1587,10 @@ pub fn encode_event(event : UplinkEvent) -> Bytes raise WireError {
       buf.write_double_le(env.safe_left())
       buf.write_double_le(env.safe_bottom())
       buf.write_double_le(env.safe_right())
+      if total_bytes == 104 {
+        buf.write_double_le(env.keyboard_inset())
+        buf.write_double_le(env.font_scale())
+      }
     }
     ScrollChanged(ev) => {
       buf.write_double_le(ev.offset_x())
@@ -978,6 +1617,16 @@ pub fn encode_event(event : UplinkEvent) -> Bytes raise WireError {
       buf.write_int_le(if focused { 1 } else { 0 })
       buf.write_int_le(0)
     }
+    NavTransaction(tx) => {
+      buf.write_int_le(tx.transaction_id())
+      buf.write_int_le(0)
+      buf.write_double_le(tx.progress())
+    }
+    CanvasA11yAction(item_id~, ..) => {
+      buf.write_int_le(item_id)
+      buf.write_int_le(0)
+    }
+    CanvasBackingLost => ()
   }
   buf.to_bytes()
 }
@@ -1070,7 +1719,7 @@ pub fn decode_event(bytes : Bytes) -> UplinkEvent raise WireError {
       UplinkKind::ImageFailed(request_id=aux)
     }
     7 => {
-      if len != 88 {
+      if len != 88 && len != 104 {
         raise WireError::LengthMismatch(expected=88, actual=len)
       }
       if view_id != 0 || (aux != 0 && aux != 1) {
@@ -1083,6 +1732,12 @@ pub fn decode_event(bytes : Bytes) -> UplinkEvent raise WireError {
       let safe_left = read_f64_le(bytes, 64)
       let safe_bottom = read_f64_le(bytes, 72)
       let safe_right = read_f64_le(bytes, 80)
+      let keyboard_inset = if len == 104 {
+        read_f64_le(bytes, 88)
+      } else {
+        0.0
+      }
+      let font_scale = if len == 104 { read_f64_le(bytes, 96) } else { 1.0 }
       match
         WireEnvironment::try_new(
           dark_mode=aux == 1,
@@ -1093,6 +1748,8 @@ pub fn decode_event(bytes : Bytes) -> UplinkEvent raise WireError {
           safe_left~,
           safe_bottom~,
           safe_right~,
+          keyboard_inset~,
+          font_scale~,
         ) {
         Some(env) => UplinkKind::EnvironmentChanged(env)
         None =>
@@ -1183,6 +1840,60 @@ pub fn decode_event(bytes : Bytes) -> UplinkEvent raise WireError {
         raise WireError::NonZeroReserved(36)
       }
       UplinkKind::TextInputFocus(focused=focused_raw == 1)
+    }
+    11 => {
+      if len != 48 {
+        raise WireError::LengthMismatch(expected=48, actual=len)
+      }
+      if view_id <= 0 {
+        raise WireError::InvalidPayload("NavTransaction view_id must be > 0")
+      }
+      let phase = match NavTransactionPhase::from_code(aux) {
+        Some(p) => p
+        None => raise WireError::InvalidPayload("unknown NavTransactionPhase")
+      }
+      let transaction_id = read_i32_le(bytes, 32)
+      if read_i32_le(bytes, 36) != 0 {
+        raise WireError::NonZeroReserved(36)
+      }
+      let progress = read_f64_le(bytes, 40)
+      match WireNavTransaction::try_new(phase~, transaction_id~, progress~) {
+        Some(tx) => UplinkKind::NavTransaction(tx)
+        None =>
+          raise WireError::InvalidPayload("invalid NavTransaction payload")
+      }
+    }
+    12 => {
+      if len != 40 {
+        raise WireError::LengthMismatch(expected=40, actual=len)
+      }
+      if view_id <= 0 {
+        raise WireError::InvalidPayload("CanvasA11yAction view_id must be > 0")
+      }
+      let action = match CanvasA11yActionKind::from_code(aux) {
+        Some(a) => a
+        None => raise WireError::InvalidPayload("unknown CanvasA11yActionKind")
+      }
+      let item_id = read_i32_le(bytes, 32)
+      if item_id <= 0 {
+        raise WireError::InvalidPayload("CanvasA11yAction item_id must be > 0")
+      }
+      if read_i32_le(bytes, 36) != 0 {
+        raise WireError::NonZeroReserved(36)
+      }
+      UplinkKind::CanvasA11yAction(action~, item_id~)
+    }
+    13 => {
+      if len != 32 {
+        raise WireError::LengthMismatch(expected=32, actual=len)
+      }
+      if view_id <= 0 {
+        raise WireError::InvalidPayload("CanvasBackingLost view_id must be > 0")
+      }
+      if aux != 0 {
+        raise WireError::NonZeroReserved(28)
+      }
+      UplinkKind::CanvasBackingLost
     }
     _ => raise WireError::UnknownOpcode(kind_code)
   }

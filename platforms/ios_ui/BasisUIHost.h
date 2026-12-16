@@ -19,15 +19,22 @@ void BasisUIEnsureMoonBitInit(void);
 @property (nonatomic, assign) BOOL rejectNextFrame;
 @property (nonatomic, assign) BOOL deterministicMeasure;
 @property (nonatomic, assign) BOOL autoFlushInteractiveEvents;
+@property (nonatomic, assign) BOOL enableSystemHaptics;
 
 @property (nonatomic, readonly) int32_t cfAllocCount;
 @property (nonatomic, readonly) int32_t cfReleaseCount;
+@property (nonatomic, readonly) int32_t canvasBackingAllocCount;
+@property (nonatomic, readonly) int32_t canvasBackingReleaseCount;
+@property (nonatomic, readonly) int32_t activeCanvasBackingCount;
 @property (nonatomic, readonly) int32_t coreTextMeasureCount;
 @property (nonatomic, readonly) int32_t coreTextDrawCount;
 @property (nonatomic, readonly) int32_t reShapeDuringDrawCount;
 @property (nonatomic, readonly) int32_t acceptedFrames;
 @property (nonatomic, readonly) int32_t rejectedFrames;
 @property (nonatomic, readonly) int32_t lastFrameOps;
+@property (nonatomic, readonly) int32_t hapticCount;
+@property (nonatomic, readonly) int32_t lastHapticSeq;
+@property (nonatomic, readonly) basis_ui_haptic_kind_t lastHapticKind;
 @property (nonatomic, readonly) UIView *rootContainerView;
 
 - (instancetype)initWithHostGen:(int32_t)hostGen
@@ -82,6 +89,30 @@ void BasisUIEnsureMoonBitInit(void);
                                 scale:(double)scale
                              safeArea:(UIEdgeInsets)safeArea
                              instance:(int32_t)instance;
+- (int32_t)enqueueEnvironmentDarkMode:(BOOL)darkMode
+                                 size:(CGSize)size
+                                scale:(double)scale
+                             safeArea:(UIEdgeInsets)safeArea
+                        keyboardInset:(double)keyboardInset
+                            fontScale:(double)fontScale
+                             instance:(int32_t)instance;
+- (int32_t)enqueueNavTransactionForViewId:(int32_t)viewId
+                                    phase:(basis_ui_nav_tx_phase_t)phase
+                            transactionId:(int32_t)transactionId
+                                 progress:(double)progress
+                                 instance:(int32_t)instance;
+- (int32_t)enqueueCanvasA11yActionForViewId:(int32_t)viewId
+                                     action:(basis_ui_canvas_a11y_action_t)action
+                                     itemId:(int32_t)itemId
+                                   instance:(int32_t)instance;
+- (int32_t)enqueueCanvasBackingLostForViewId:(int32_t)viewId
+                                    instance:(int32_t)instance;
+- (int32_t)dispatchCanvasPointerForViewId:(int32_t)viewId
+                                pointerId:(int32_t)pointerId
+                                     kind:(int32_t)kind
+                                    point:(CGPoint)point
+                                 instance:(int32_t)instance;
+- (void)forceFullRedrawAllCanvasesForInstance:(int32_t)instance;
 - (int32_t)enqueueScrollForViewId:(int32_t)viewId
                           offsetX:(double)offsetX
                           offsetY:(double)offsetY
@@ -112,6 +143,14 @@ void BasisUIEnsureMoonBitInit(void);
                       textMeasuresDelta:(int32_t)textMeasuresDelta
                                frameOps:(int32_t)frameOps
                 staleImageEventsIgnored:(int32_t)staleImageEventsIgnored;
+
+- (NSString *)navCanvasGoldenStepJSONForStepName:(NSString *)stepName
+                                         refHost:(BasisUIHost * _Nullable)refHost
+                                        accepted:(BOOL)accepted
+                               layoutSolvesDelta:(int32_t)layoutSolvesDelta
+                               textMeasuresDelta:(int32_t)textMeasuresDelta
+                                        frameOps:(int32_t)frameOps
+                             pointerArbitrations:(NSArray<NSNumber *> * _Nullable)pointerArbitrations;
 
 @end
 
