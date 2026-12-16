@@ -63,4 +63,13 @@ if [[ $c11_only -eq 1 ]]; then
   exit 0
 fi
 
-# Future M-03 (iOS UI) and M-04 (Android UI) hooks will be appended below.
+if [[ ${BASIS_IOS:-} == required && $(uname -s) != Darwin ]]; then
+  echo "Required iOS UI job needs macOS (Darwin)" >&2
+  exit 1
+fi
+
+if [[ $(uname -s) == Darwin ]]; then
+  bash scripts/test-ios-ui.sh "$out/ui_native.c" | tee "$out/ios_ui.txt"
+fi
+
+# Future M-04 (Android UI) hook will be appended below.
