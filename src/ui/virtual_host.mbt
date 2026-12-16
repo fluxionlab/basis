@@ -375,11 +375,21 @@ pub struct VirtualView {
   mut text_input_placeholder : String
   mut text_input_applied_writes : Int32
   mut text_input_ignored_stale_writes : Int32
+  mut nav_overlay_props : @ui_wire.WireNavOverlayProps?
+  mut a11y_isolated : Bool
+  mut focus_restore_count : Int32
+  mut canvas_frame : @ui_wire.WireCanvasFrame?
+  mut canvas_held_text_ids : Array[Int32]
+  mut canvas_a11y_nodes : Array[@ui_wire.WireCanvasA11yNode]
+  mut canvas_backing : SoftwareCanvasBacking?
+  mut canvas_frame_count : Int32
+  mut canvas_redraw_count : Int32
+  mut canvas_full_redraw_count : Int32
 }
 
 ///|
 /// Deterministic in-memory mobile host mirroring iOS UIKit and Android Views
-/// (`ViewRegistry` + `FourPartyTextPool` + binary frame validation).
+/// (`ViewRegistry` + `FourPartyTextPool` + persistent RGBA8 canvas backing + binary frame validation).
 pub struct VirtualMobileHost {
   priv host_gen : Int32
   priv pool : FourPartyTextPool
@@ -391,6 +401,8 @@ pub struct VirtualMobileHost {
   priv mut accepted_frames : Int32
   priv mut rejected_frames : Int32
   priv mut last_ops : Array[@ui_wire.DownlinkOp]
+  priv mut last_haptic_seq : Int32
+  priv haptic_log : Array[(Int32, @ui_wire.HapticKind, Int32)]
 }
 
 ///|
@@ -409,7 +421,21 @@ pub fn VirtualMobileHost::new(
     accepted_frames: 0,
     rejected_frames: 0,
     last_ops: [],
+    last_haptic_seq: 0,
+    haptic_log: [],
   }
+}
+
+///|
+pub fn VirtualMobileHost::haptic_log(
+  self : VirtualMobileHost,
+) -> Array[(Int32, @ui_wire.HapticKind, Int32)] {
+  self.haptic_log.copy()
+}
+
+///|
+pub fn VirtualMobileHost::last_haptic_seq(self : VirtualMobileHost) -> Int32 {
+  self.last_haptic_seq
 }
 
 ///|
@@ -571,7 +597,7 @@ pub fn VirtualMobileHost::encode_image_failed(
 }
 
 ///|
-/// Encodes an `EnvironmentChanged` uplink packet.
+/// Encodes an `EnvironmentChanged` uplink packet (`88B` if default keyboard/font_scale, else `104B`).
 pub fn VirtualMobileHost::encode_environment(
   self : VirtualMobileHost,
   dark_mode~ : Bool,
@@ -582,6 +608,8 @@ pub fn VirtualMobileHost::encode_environment(
   safe_left~ : Double = 0.0,
   safe_bottom~ : Double = 0.0,
   safe_right~ : Double = 0.0,
+  keyboard_inset~ : Double = 0.0,
+  font_scale~ : Double = 1.0,
 ) -> Bytes raise @ui_wire.WireError {
   @ui_wire.encode_event({
     host_gen: self.host_gen,
@@ -597,8 +625,64 @@ pub fn VirtualMobileHost::encode_environment(
         safe_left~,
         safe_bottom~,
         safe_right~,
+        keyboard_inset~,
+        font_scale~,
       ),
     ),
+  })
+}
+
+///|
+/// Encodes a `NavTransaction` uplink packet (`Start` / `Progress` / `Cancel` / `Commit`).
+pub fn VirtualMobileHost::encode_nav_transaction(
+  self : VirtualMobileHost,
+  view_id : Int32,
+  phase : @ui_wire.NavTransactionPhase,
+  transaction_id : Int32,
+  progress~ : Double = 0.0,
+) -> Bytes raise @ui_wire.WireError {
+  @ui_wire.encode_event({
+    host_gen: self.host_gen,
+    event_seq: self.next_seq(),
+    view_id,
+    kind: @ui_wire.UplinkKind::NavTransaction(
+      @ui_wire.WireNavTransaction::new(phase~, transaction_id~, progress~),
+    ),
+  })
+}
+
+///|
+/// Encodes a `CanvasA11yAction` uplink packet targeting a virtual canvas item.
+pub fn VirtualMobileHost::encode_canvas_a11y_action(
+  self : VirtualMobileHost,
+  view_id : Int32,
+  action : @ui_wire.CanvasA11yActionKind,
+  item_id : Int32,
+) -> Bytes raise @ui_wire.WireError {
+  @ui_wire.encode_event({
+    host_gen: self.host_gen,
+    event_seq: self.next_seq(),
+    view_id,
+    kind: @ui_wire.UplinkKind::CanvasA11yAction(action~, item_id~),
+  })
+}
+
+///|
+/// Simulates OS backing-store loss on `view_id` (clearing its persistent pixel buffer)
+/// and encodes a `CanvasBackingLost` uplink packet.
+pub fn VirtualMobileHost::encode_canvas_backing_lost(
+  self : VirtualMobileHost,
+  view_id : Int32,
+) -> Bytes raise @ui_wire.WireError {
+  match self.views.get(view_id) {
+    Some(v) => v.canvas_backing = None
+    None => ()
+  }
+  @ui_wire.encode_event({
+    host_gen: self.host_gen,
+    event_seq: self.next_seq(),
+    view_id,
+    kind: @ui_wire.UplinkKind::CanvasBackingLost,
   })
 }
 
@@ -725,7 +809,8 @@ pub fn VirtualMobileHost::submit(
   if !frame.is_full_sync() && frame.base_seq != self.last_seq {
     return false
   }
-  // Stage all candidate ShapedTextIds before validation/rejection.
+  // Phase A: Stage all candidate ShapedTextIds (SetShapedText + SetCanvasFrame.active_text_ids)
+  // before validation/rejection; atomically roll back on any failure.
   let staged : Array[Int32] = []
   for op in frame.ops {
     match op {
@@ -741,6 +826,16 @@ pub fn VirtualMobileHost::submit(
           staged.push(tid)
         }
       }
+      SetCanvasFrame(frame=cf, ..) =>
+        for tid in cf.active_text_ids() {
+          if !self.pool.stage_candidate(tid) {
+            for s in staged {
+              ignore(self.pool.cancel_candidate(s))
+            }
+            return false
+          }
+          staged.push(tid)
+        }
       _ => ()
     }
   }
@@ -759,6 +854,9 @@ pub fn VirtualMobileHost::submit(
         Some(st) if st.shaped_text_id() > 0 =>
           retired_text_ids.push(st.shaped_text_id())
         _ => ()
+      }
+      for tid in v.canvas_held_text_ids {
+        retired_text_ids.push(tid)
       }
     }
     self.views.clear()
@@ -794,6 +892,16 @@ pub fn VirtualMobileHost::submit(
           text_input_placeholder: "",
           text_input_applied_writes: 0,
           text_input_ignored_stale_writes: 0,
+          nav_overlay_props: None,
+          a11y_isolated: false,
+          focus_restore_count: 0,
+          canvas_frame: None,
+          canvas_held_text_ids: [],
+          canvas_a11y_nodes: [],
+          canvas_backing: None,
+          canvas_frame_count: 0,
+          canvas_redraw_count: 0,
+          canvas_full_redraw_count: 0,
         }
       InsertChild(parent_id~, child_id~, index~) => {
         let target_list = if parent_id == 0 {
@@ -939,6 +1047,110 @@ pub fn VirtualMobileHost::submit(
           }
           None => ()
         }
+      SetNavOverlayProps(view_id~, props~) =>
+        match self.views.get(view_id) {
+          Some(v) => {
+            v.nav_overlay_props = Some(props)
+            if props.restore_focus() {
+              v.focus_restore_count = v.focus_restore_count + 1
+            }
+            if v.kind == @ui_wire.ViewKind::NavigationStack {
+              let active = props.active_page_view_id()
+              let isolate = props.modal_a11y_isolate()
+              for cid in v.children {
+                match self.views.get(cid) {
+                  Some(child) => child.a11y_isolated = isolate && cid != active
+                  None => ()
+                }
+              }
+            } else if v.kind == @ui_wire.ViewKind::BottomSheet {
+              let isolate = props.modal_a11y_isolate() && props.sheet_open()
+              let siblings = if v.parent_id == 0 {
+                self.root_children
+              } else {
+                match self.views.get(v.parent_id) {
+                  Some(p) => p.children
+                  None => []
+                }
+              }
+              for sid in siblings {
+                if sid != view_id {
+                  match self.views.get(sid) {
+                    Some(sib) => sib.a11y_isolated = isolate
+                    None => ()
+                  }
+                }
+              }
+              v.a11y_isolated = false
+            }
+          }
+          None => ()
+        }
+      SetCanvasFrame(view_id~, frame=cf) =>
+        match self.views.get(view_id) {
+          Some(v) => {
+            // Phase B (D-01 / B-01): acquire ALL new active_text_ids FIRST, then retire ALL old held IDs.
+            let new_ids = cf.active_text_ids()
+            for tid in new_ids {
+              ignore(self.pool.view_acquire(tid))
+            }
+            for old_tid in v.canvas_held_text_ids {
+              retired_text_ids.push(old_tid)
+            }
+            v.canvas_held_text_ids = new_ids
+            v.canvas_frame = Some(cf)
+            v.canvas_frame_count = v.canvas_frame_count + 1
+            let wire = cf.wire_bytes()
+            if wire.length() > 0 {
+              let target_w = (cf.logical_width() * cf.scale())
+                .round()
+                .to_int()
+                .max(1)
+              let target_h = (cf.logical_height() * cf.scale())
+                .round()
+                .to_int()
+                .max(1)
+              let mut need_new_backing = cf.full_redraw()
+              let backing = match v.canvas_backing {
+                Some(b) if b.width() == target_w &&
+                  b.height() == target_h &&
+                  b.scale() == cf.scale() => b
+                _ => {
+                  need_new_backing = true
+                  let b = SoftwareCanvasBacking::new(
+                    cf.logical_width(),
+                    cf.logical_height(),
+                    cf.scale(),
+                  )
+                  v.canvas_backing = Some(b)
+                  b
+                }
+              }
+              ignore(
+                backing.apply_wire(
+                  wire,
+                  full_redraw=need_new_backing,
+                  pool=self.pool,
+                ),
+              )
+              v.canvas_redraw_count = v.canvas_redraw_count + 1
+              if need_new_backing {
+                v.canvas_full_redraw_count = v.canvas_full_redraw_count + 1
+              }
+            }
+          }
+          None => ()
+        }
+      SetCanvasA11yNodes(view_id~, nodes~) =>
+        match self.views.get(view_id) {
+          Some(v) => v.canvas_a11y_nodes = nodes.copy()
+          None => ()
+        }
+      TriggerHaptic(view_id~, kind~, haptic_seq~) =>
+        if haptic_seq > self.last_haptic_seq {
+          self.last_haptic_seq = haptic_seq
+          self.haptic_log.push((view_id, kind, haptic_seq))
+        }
       DestroyView(view_id~) =>
         match self.views.get(view_id) {
           Some(v) => {
@@ -947,6 +1159,11 @@ pub fn VirtualMobileHost::submit(
                 retired_text_ids.push(old.shaped_text_id())
               _ => ()
             }
+            for old_tid in v.canvas_held_text_ids {
+              retired_text_ids.push(old_tid)
+            }
+            v.canvas_held_text_ids = []
+            v.canvas_backing = None
             self.views.remove(view_id)
           }
           None => ()
@@ -974,6 +1191,11 @@ pub fn VirtualMobileHost::destroy(self : VirtualMobileHost) -> Unit {
       Some(st) if st.shaped_text_id() > 0 => to_retire.push(st.shaped_text_id())
       _ => ()
     }
+    for tid in v.canvas_held_text_ids {
+      to_retire.push(tid)
+    }
+    v.canvas_held_text_ids = []
+    v.canvas_backing = None
   }
   self.views.clear()
   self.root_children = []

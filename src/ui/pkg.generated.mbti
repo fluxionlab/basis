@@ -9,13 +9,21 @@ import {
   "fluxionlab/layout/style",
   "fluxionlab/layout/text",
   "fluxionlab/layout/tree",
+  "fluxionlab/locus/display_list",
+  "fluxionlab/locus/input",
+  "fluxionlab/locus/math",
+  "fluxionlab/locus/scene",
   "moonbitlang/core/debug",
 }
 
 // Values
+pub fn bottom_sheet(ViewCtx, controller~ : BottomSheetController) -> BottomSheetBuilder
+
 pub fn box(ViewCtx) -> ContainerBuilder
 
 pub fn button(ViewCtx, () -> String) -> ButtonBuilder
+
+pub fn canvas_view(ViewCtx) -> CanvasViewBuilder
 
 pub fn column(ViewCtx) -> ContainerBuilder
 
@@ -30,6 +38,10 @@ pub fn list_editor_golden_root(ViewCtx) -> Unit
 pub fn list_editor_scale_50k_root(ViewCtx) -> Unit
 
 pub fn multiline_text_field(ViewCtx) -> TextFieldBuilder
+
+pub fn navigation_stack(ViewCtx, controller~ : NavController, root~ : (ViewCtx) -> Unit, root_key? : String) -> NavStackBuilder
+
+pub fn render_canvas_full_reference(@scene.SceneGraph, Double, Double, Double, pool? : FourPartyTextPool) -> SoftwareCanvasBacking
 
 pub fn row(ViewCtx) -> ContainerBuilder
 
@@ -58,6 +70,34 @@ pub fn[T, K : Hash + Eq] virtual_list(ViewCtx, @list.RxList[T], key_of~ : (T) ->
 // Errors
 
 // Types and methods
+pub struct BottomSheetBuilder {
+  // private fields
+}
+pub fn BottomSheetBuilder::a11y(Self, role? : @ui_wire.A11yRole, label? : String) -> Unit
+pub fn BottomSheetBuilder::background(Self, Color) -> Unit
+pub fn BottomSheetBuilder::bind_background(Self, () -> Color) -> Unit
+pub fn BottomSheetBuilder::bind_style(Self, () -> @style.BoxStyle) -> Unit
+pub fn BottomSheetBuilder::handle(Self) -> ViewHandle
+pub fn BottomSheetBuilder::mount(Self) -> Unit
+pub fn BottomSheetBuilder::on_dismiss(Self, () -> Unit) -> Unit
+pub fn BottomSheetBuilder::on_transaction_cancel(Self, (Int32) -> Unit) -> Unit
+pub fn BottomSheetBuilder::on_transaction_commit(Self, (Int32) -> Unit) -> Unit
+pub fn BottomSheetBuilder::position(Self, @style.Position) -> Unit
+pub fn BottomSheetBuilder::style(Self, @style.BoxStyle) -> Unit
+
+pub struct BottomSheetController {
+  // private fields
+}
+pub fn BottomSheetController::active_transaction_id(Self) -> Int32
+pub fn BottomSheetController::dismiss(Self) -> Bool
+pub fn BottomSheetController::is_mounted(Self) -> Bool
+pub fn BottomSheetController::is_open(Self) -> Bool
+pub fn BottomSheetController::new() -> Self
+pub fn BottomSheetController::open(Self, (ViewCtx) -> Unit, key? : String) -> Bool
+pub fn BottomSheetController::stats(Self) -> NavOverlayStats?
+pub fn BottomSheetController::transition_progress(Self) -> Double
+pub fn BottomSheetController::view_handle(Self) -> ViewHandle
+
 pub struct ButtonBuilder {
   // private fields
 }
@@ -79,6 +119,105 @@ pub fn ButtonBuilder::position(Self, @style.Position) -> Unit
 pub fn ButtonBuilder::style(Self, @style.BoxStyle) -> Unit
 pub fn ButtonBuilder::text_color(Self, Color) -> Unit
 pub fn ButtonBuilder::text_style(Self, @text.TextStyle) -> Unit
+
+pub struct CanvasController {
+  // private fields
+}
+pub fn CanvasController::is_mounted(Self) -> Bool
+pub fn CanvasController::mark_dirty(Self) -> Unit
+pub fn CanvasController::new() -> Self
+pub fn CanvasController::request_full_redraw(Self) -> Unit
+pub fn CanvasController::router(Self) -> @input.PointerRouter?
+pub fn CanvasController::scene(Self) -> @scene.SceneGraph?
+pub fn CanvasController::set_a11y_nodes(Self, Array[@ui_wire.WireCanvasA11yNode]) -> Unit
+pub fn CanvasController::stats(Self) -> CanvasStats?
+pub fn CanvasController::view_handle(Self) -> ViewHandle
+
+pub struct CanvasPointerContext {
+  // private fields
+}
+pub fn CanvasPointerContext::allow_parent_scroll(Self) -> Unit
+pub fn CanvasPointerContext::captured_node(Self) -> @math.SceneNodeId?
+pub fn CanvasPointerContext::consume(Self) -> Unit
+pub fn CanvasPointerContext::dispatch(Self) -> @input.DispatchResult
+pub fn CanvasPointerContext::kind(Self) -> CanvasPointerKind
+pub fn CanvasPointerContext::mark_dirty(Self) -> Unit
+pub fn CanvasPointerContext::pointer_id(Self) -> Int32
+pub fn CanvasPointerContext::prevent_parent_scroll(Self) -> Unit
+pub fn CanvasPointerContext::release_pointer_capture(Self) -> Bool
+pub fn CanvasPointerContext::router(Self) -> @input.PointerRouter
+pub fn CanvasPointerContext::scene(Self) -> @scene.SceneGraph
+pub fn CanvasPointerContext::set_a11y_nodes(Self, Array[@ui_wire.WireCanvasA11yNode]) -> Unit
+pub fn CanvasPointerContext::set_pointer_capture(Self, @math.SceneNodeId) -> Bool
+pub fn CanvasPointerContext::x(Self) -> Double
+pub fn CanvasPointerContext::y(Self) -> Double
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum CanvasPointerKind {
+  Down
+  Move
+  Up
+  Cancel
+}
+pub fn CanvasPointerKind::from_code(Int32) -> Self?
+pub fn CanvasPointerKind::to_code(Self) -> Int32
+
+pub struct CanvasPrepareContext {
+  // private fields
+}
+pub fn CanvasPrepareContext::attach_shared_layout_text(Self, @math.SceneNodeId, ViewHandle) -> Int32
+pub fn CanvasPrepareContext::clear_node_text(Self, @math.SceneNodeId) -> Unit
+pub fn CanvasPrepareContext::font_scale(Self) -> Double
+pub fn CanvasPrepareContext::is_full_redraw(Self) -> Bool
+pub fn CanvasPrepareContext::is_reconnect_resync(Self) -> Bool
+pub fn CanvasPrepareContext::logical_height(Self) -> Double
+pub fn CanvasPrepareContext::logical_width(Self) -> Double
+pub fn CanvasPrepareContext::measure_and_attach_text(Self, @math.SceneNodeId, String, style? : @text.TextStyle, max_width? : Double) -> Int32
+pub fn CanvasPrepareContext::router(Self) -> @input.PointerRouter
+pub fn CanvasPrepareContext::scale(Self) -> Double
+pub fn CanvasPrepareContext::scene(Self) -> @scene.SceneGraph
+pub fn CanvasPrepareContext::set_a11y_nodes(Self, Array[@ui_wire.WireCanvasA11yNode]) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub struct CanvasStats {
+  frames_emitted : Int32
+  noop_skips : Int32
+  empty_ops_clears : Int32
+  full_redraws : Int32
+  backing_lost_count : Int32
+  pointer_calls : Int32
+  active_pointers : Int32
+  active_captures : Int32
+  prevent_parent_pointers : Int32
+  active_scene_nodes : Int32
+  active_shaped_texts : Int32
+  pending_retired_shaped_texts : Int32
+  canvas_layout_held_texts : Int32
+  a11y_node_count : Int32
+}
+
+pub struct CanvasViewBuilder {
+  // private fields
+}
+pub fn CanvasViewBuilder::a11y(Self, role? : @ui_wire.A11yRole, label? : String) -> Unit
+pub fn CanvasViewBuilder::a11y_nodes(Self, Array[@ui_wire.WireCanvasA11yNode]) -> Unit
+pub fn CanvasViewBuilder::background(Self, Color) -> Unit
+pub fn CanvasViewBuilder::bind_a11y_label(Self, () -> String) -> Unit
+pub fn CanvasViewBuilder::bind_a11y_nodes(Self, () -> Array[@ui_wire.WireCanvasA11yNode]) -> Unit
+pub fn CanvasViewBuilder::bind_background(Self, () -> Color) -> Unit
+pub fn CanvasViewBuilder::bind_style(Self, () -> @style.BoxStyle) -> Unit
+pub fn CanvasViewBuilder::border(Self, Color, Double) -> Unit
+pub fn CanvasViewBuilder::controller(Self, CanvasController) -> Unit
+pub fn CanvasViewBuilder::corner_radius(Self, Double) -> Unit
+pub fn CanvasViewBuilder::handle(Self) -> ViewHandle
+pub fn CanvasViewBuilder::mount(Self) -> Unit
+pub fn CanvasViewBuilder::on_a11y_action(Self, (Int32, @ui_wire.CanvasA11yActionKind) -> Unit) -> Unit
+pub fn CanvasViewBuilder::on_pointer(Self, (CanvasPointerContext) -> Unit) -> Unit
+pub fn CanvasViewBuilder::on_prepare(Self, (CanvasPrepareContext) -> Unit) -> Unit
+pub fn CanvasViewBuilder::opacity(Self, Double) -> Unit
+pub fn CanvasViewBuilder::position(Self, @style.Position) -> Unit
+pub fn CanvasViewBuilder::setup(Self, (@scene.SceneGraph, @input.PointerRouter, @core.OwnerScope) -> Unit) -> Unit
+pub fn CanvasViewBuilder::style(Self, @style.BoxStyle) -> Unit
 
 #derive(Eq, Hash, @debug.Debug)
 pub struct Color {
@@ -235,6 +374,49 @@ pub(all) struct ListEditorItem {
   is_otp : Bool
 }
 
+pub struct NavController {
+  // private fields
+}
+pub fn NavController::active_transaction_id(Self) -> Int32
+pub fn NavController::can_pop(Self) -> Bool
+pub fn NavController::depth(Self) -> Int32
+pub fn NavController::is_mounted(Self) -> Bool
+pub fn NavController::new() -> Self
+pub fn NavController::pop(Self) -> Bool
+pub fn NavController::push(Self, String, (ViewCtx) -> Unit) -> Bool
+pub fn NavController::stats(Self) -> NavOverlayStats?
+pub fn NavController::top_key(Self) -> String
+pub fn NavController::transition_progress(Self) -> Double
+pub fn NavController::view_handle(Self) -> ViewHandle
+
+#derive(Eq, @debug.Debug)
+pub struct NavOverlayStats {
+  depth : Int32
+  sheet_open : Bool
+  active_page_view_id : Int32
+  active_transaction_id : Int32
+  last_transaction_id : Int32
+  progress : Double
+  departing_count : Int32
+  disposal_count : Int32
+  commit_count : Int32
+  cancel_count : Int32
+}
+
+pub struct NavStackBuilder {
+  // private fields
+}
+pub fn NavStackBuilder::a11y(Self, role? : @ui_wire.A11yRole, label? : String) -> Unit
+pub fn NavStackBuilder::background(Self, Color) -> Unit
+pub fn NavStackBuilder::bind_background(Self, () -> Color) -> Unit
+pub fn NavStackBuilder::bind_style(Self, () -> @style.BoxStyle) -> Unit
+pub fn NavStackBuilder::handle(Self) -> ViewHandle
+pub fn NavStackBuilder::mount(Self) -> Unit
+pub fn NavStackBuilder::on_transaction_cancel(Self, (Int32) -> Unit) -> Unit
+pub fn NavStackBuilder::on_transaction_commit(Self, (Int32) -> Unit) -> Unit
+pub fn NavStackBuilder::position(Self, @style.Position) -> Unit
+pub fn NavStackBuilder::style(Self, @style.BoxStyle) -> Unit
+
 #derive(Eq, @debug.Debug)
 pub struct PointerEvent {
   // private fields
@@ -306,6 +488,24 @@ pub fn ScrollViewBuilder::position(Self, @style.Position) -> Unit
 pub fn ScrollViewBuilder::style(Self, @style.BoxStyle) -> Unit
 pub fn ScrollViewBuilder::vertical(Self, Bool) -> Unit
 
+pub struct SoftwareCanvasBacking {
+  // private fields
+}
+pub fn SoftwareCanvasBacking::apply_display_frame(Self, @display_list.DisplayFrame, full_redraw? : Bool, pool? : FourPartyTextPool) -> Unit
+pub fn SoftwareCanvasBacking::apply_wire(Self, Bytes, full_redraw? : Bool, pool? : FourPartyTextPool) -> Bool
+pub fn SoftwareCanvasBacking::byte_length(Self) -> Int32
+pub fn SoftwareCanvasBacking::bytes_equal(Self, Self) -> Bool
+pub fn SoftwareCanvasBacking::clear_all(Self) -> Unit
+pub fn SoftwareCanvasBacking::clear_rect_px(Self, Int32, Int32, Int32, Int32) -> Unit
+pub fn SoftwareCanvasBacking::diff_pixel_count(Self, Self) -> Int32
+pub fn SoftwareCanvasBacking::hash_fnv1a(Self) -> UInt64
+pub fn SoftwareCanvasBacking::height(Self) -> Int32
+pub fn SoftwareCanvasBacking::new(Double, Double, Double) -> Self
+pub fn SoftwareCanvasBacking::pixel_rgba(Self, Int32, Int32) -> UInt32
+pub fn SoftwareCanvasBacking::sample_logical_rgba(Self, Double, Double) -> UInt32
+pub fn SoftwareCanvasBacking::scale(Self) -> Double
+pub fn SoftwareCanvasBacking::width(Self) -> Int32
+
 pub struct TextBuilder {
   // private fields
 }
@@ -371,10 +571,15 @@ pub struct UiApp {
   // private fields
 }
 pub fn UiApp::active_callback_slot_count(Self) -> Int32
+pub fn UiApp::active_canvas_count(Self) -> Int32
+pub fn UiApp::active_nav_overlay_count(Self) -> Int32
 pub fn UiApp::active_view_count(Self) -> Int32
 pub fn UiApp::active_virtual_list_departing_rows(Self) -> Int32
 pub fn UiApp::active_virtual_list_mounted_rows(Self) -> Int32
 pub fn UiApp::active_virtual_list_pinned_rows(Self) -> Int32
+pub fn UiApp::canvas_pointer(Self, Int32, ViewHandle, Int32, CanvasPointerKind, Double, Double) -> Int32
+pub fn UiApp::canvas_pointer_raw(Self, Int32, Int32, Int32, Int32, Double, Double) -> Int32
+pub fn UiApp::canvas_stats(Self, ViewHandle) -> CanvasStats?
 pub fn UiApp::confirmed_base_seq(Self) -> Int32
 pub fn UiApp::dispatch_event_bytes(Self, Bytes) -> Bool
 pub fn UiApp::dispose(Self, &@text.TextMeasurer) -> Bool
@@ -382,13 +587,17 @@ pub fn UiApp::enqueue_event(Self, @ui_wire.UplinkEvent) -> Bool
 pub fn UiApp::enqueue_event_bytes(Self, Bytes) -> Bool
 pub fn UiApp::flush(Self, &@text.TextMeasurer, (Bytes) -> Bool) -> Bool
 pub fn UiApp::focus_text_input(Self, ViewHandle, Bool) -> Bool
+pub fn UiApp::font_scale(Self) -> Double
 pub fn UiApp::host_gen(Self) -> Int32
 pub fn UiApp::is_clean(Self) -> Bool
+pub fn UiApp::is_strictly_clean(Self) -> Bool
+pub fn UiApp::keyboard_inset(Self) -> Double
 pub fn UiApp::layout_diagnostics(Self) -> @tree.RetainedDiagnostics
-pub fn UiApp::mount((ViewCtx) -> Unit, host_gen? : Int32, width? : Double, height? : Double, scale? : Double, dark_mode? : Bool, safe_area? : SafeAreaInsets) -> Self?
+pub fn UiApp::mount((ViewCtx) -> Unit, host_gen? : Int32, width? : Double, height? : Double, scale? : Double, dark_mode? : Bool, safe_area? : SafeAreaInsets, keyboard_inset? : Double, font_scale? : Double) -> Self?
+pub fn UiApp::nav_overlay_stats(Self, ViewHandle) -> NavOverlayStats?
 pub fn UiApp::peak_virtual_list_layout_nodes(Self) -> Int32
 pub fn UiApp::peak_virtual_list_mounted_rows(Self) -> Int32
-pub fn UiApp::reconnect(Self, Int32, Double, Double, Double, &@text.TextMeasurer, dark_mode? : Bool, safe_area? : SafeAreaInsets) -> Bool
+pub fn UiApp::reconnect(Self, Int32, Double, Double, Double, &@text.TextMeasurer, dark_mode? : Bool, safe_area? : SafeAreaInsets, keyboard_inset? : Double, font_scale? : Double) -> Bool
 pub fn UiApp::reorder_children(Self, ViewHandle, Array[Int32]) -> Bool
 pub fn UiApp::runtime_diagnostics(Self) -> @core.RetainedDiagnostics
 pub fn UiApp::scroll_to(Self, ViewHandle, Double, Double) -> Bool
@@ -421,6 +630,8 @@ pub fn[T : Eq] ViewCtx::atom(Self, T) -> @core.Atom[T]
 pub fn ViewCtx::component(Self, (Self) -> Unit) -> Unit
 pub fn[T : Eq] ViewCtx::computed(Self, () -> T) -> @core.Computed[T]
 pub fn ViewCtx::dark_mode(Self) -> Bool
+pub fn ViewCtx::font_scale(Self) -> Double
+pub fn ViewCtx::keyboard_inset(Self) -> Double
 pub fn ViewCtx::mount_dynamic(Self, () -> Bool, (Self) -> Unit) -> Unit
 pub fn ViewCtx::reorder_children(Self, ViewHandle, Array[Int32]) -> Bool
 pub fn ViewCtx::runtime(Self) -> @core.Runtime
@@ -428,6 +639,7 @@ pub fn ViewCtx::safe_area(Self) -> SafeAreaInsets
 pub fn ViewCtx::scale_factor(Self) -> Double
 pub fn ViewCtx::scheduler(Self) -> @core.QueueScheduler
 pub fn ViewCtx::scope(Self) -> @core.OwnerScope
+pub fn ViewCtx::trigger_haptic(Self, @ui_wire.HapticKind, view? : ViewHandle) -> Unit
 pub fn ViewCtx::viewport_height(Self) -> Double
 pub fn ViewCtx::viewport_width(Self) -> Double
 
@@ -488,16 +700,21 @@ pub fn VirtualMobileHost::accepted_frames(Self) -> Int32
 pub fn VirtualMobileHost::active_view_count(Self) -> Int32
 pub fn VirtualMobileHost::capture_view_snapshots(Self) -> Array[GoldenViewSnapshot]
 pub fn VirtualMobileHost::destroy(Self) -> Unit
-pub fn VirtualMobileHost::encode_environment(Self, dark_mode~ : Bool, width~ : Double, height~ : Double, scale~ : Double, safe_top? : Double, safe_left? : Double, safe_bottom? : Double, safe_right? : Double) -> Bytes raise @ui_wire.WireError
+pub fn VirtualMobileHost::encode_canvas_a11y_action(Self, Int32, @ui_wire.CanvasA11yActionKind, Int32) -> Bytes raise @ui_wire.WireError
+pub fn VirtualMobileHost::encode_canvas_backing_lost(Self, Int32) -> Bytes raise @ui_wire.WireError
+pub fn VirtualMobileHost::encode_environment(Self, dark_mode~ : Bool, width~ : Double, height~ : Double, scale~ : Double, safe_top? : Double, safe_left? : Double, safe_bottom? : Double, safe_right? : Double, keyboard_inset? : Double, font_scale? : Double) -> Bytes raise @ui_wire.WireError
 pub fn VirtualMobileHost::encode_image_failed(Self, Int32, Int32) -> Bytes raise @ui_wire.WireError
 pub fn VirtualMobileHost::encode_image_loaded(Self, Int32, Int32, Double, Double) -> Bytes raise @ui_wire.WireError
+pub fn VirtualMobileHost::encode_nav_transaction(Self, Int32, @ui_wire.NavTransactionPhase, Int32, progress? : Double) -> Bytes raise @ui_wire.WireError
 pub fn VirtualMobileHost::encode_pointer(Self, Int32, PointerKind, Double, Double) -> Bytes raise @ui_wire.WireError
 pub fn VirtualMobileHost::encode_press(Self, Int32) -> Bytes raise @ui_wire.WireError
 pub fn VirtualMobileHost::encode_scroll(Self, Int32, Double, Double, viewport_w? : Double, viewport_h? : Double, dragging? : Bool, decelerating? : Bool) -> Bytes raise @ui_wire.WireError
 pub fn VirtualMobileHost::encode_text_input_focus(Self, Int32, focused~ : Bool) -> Bytes raise @ui_wire.WireError
 pub fn VirtualMobileHost::encode_text_input_snapshot(Self, Int32, text~ : String, sel_start~ : Int32, sel_end~ : Int32, marked_start? : Int32, marked_end? : Int32, focused? : Bool) -> Bytes raise @ui_wire.WireError
 pub fn VirtualMobileHost::find_by_a11y_label(Self, String) -> VirtualView?
+pub fn VirtualMobileHost::haptic_log(Self) -> Array[(Int32, @ui_wire.HapticKind, Int32)]
 pub fn VirtualMobileHost::host_gen(Self) -> Int32
+pub fn VirtualMobileHost::last_haptic_seq(Self) -> Int32
 pub fn VirtualMobileHost::last_ops(Self) -> Array[@ui_wire.DownlinkOp]
 pub fn VirtualMobileHost::last_seq(Self) -> Int32
 pub fn VirtualMobileHost::new(host_gen? : Int32, pool_start_id? : Int32) -> Self
@@ -536,6 +753,16 @@ pub struct VirtualView {
   mut text_input_placeholder : String
   mut text_input_applied_writes : Int32
   mut text_input_ignored_stale_writes : Int32
+  mut nav_overlay_props : @ui_wire.WireNavOverlayProps?
+  mut a11y_isolated : Bool
+  mut focus_restore_count : Int32
+  mut canvas_frame : @ui_wire.WireCanvasFrame?
+  mut canvas_held_text_ids : Array[Int32]
+  mut canvas_a11y_nodes : Array[@ui_wire.WireCanvasA11yNode]
+  mut canvas_backing : SoftwareCanvasBacking?
+  mut canvas_frame_count : Int32
+  mut canvas_redraw_count : Int32
+  mut canvas_full_redraw_count : Int32
 }
 
 // Type aliases

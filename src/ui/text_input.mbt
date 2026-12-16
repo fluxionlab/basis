@@ -8,7 +8,7 @@ fn UiCore::sync_confirmed_text_input(
     Some(cv) =>
       self.confirmed.views[view_id] = {
         ..cv,
-        text_input_props: Some(ti.to_wire()),
+        text_input_props: Some(ti.to_wire(font_scale=self.font_scale_val)),
       }
     None => ()
   }

@@ -175,6 +175,7 @@ fn TextInputRecord::to_state(self : TextInputRecord) -> TextInputState {
 ///|
 fn TextInputRecord::to_wire(
   self : TextInputRecord,
+  font_scale~ : Double = 1.0,
   force_apply~ : Bool = false,
 ) -> @ui_wire.WireTextInputProps {
   let bv = if force_apply {
@@ -194,7 +195,7 @@ fn TextInputRecord::to_wire(
     editable=self.editable,
     autofill_kind=self.autofill_kind,
     text_rgba=self.text_rgba,
-    font_size=self.font_size,
+    font_size=self.font_size * font_scale,
     text=self.live_text,
     placeholder=self.placeholder,
   )
@@ -256,6 +257,9 @@ priv struct ConfirmedView {
   image : (Int32, UInt32, String)?
   scroll_props : @ui_wire.WireScrollProps?
   text_input_props : @ui_wire.WireTextInputProps?
+  nav_overlay_props : @ui_wire.WireNavOverlayProps?
+  canvas_active_text_ids : Array[Int32]
+  canvas_a11y_nodes : Array[@ui_wire.WireCanvasA11yNode]
 }
 
 ///|
@@ -290,14 +294,20 @@ priv struct UiCore {
   mut viewport_w_val : Double
   mut viewport_h_val : Double
   mut scale_val : Double
+  mut keyboard_inset_val : Double
+  mut font_scale_val : Double
   viewport_w : @delta.Atom[Double]
   viewport_h : @delta.Atom[Double]
   scale_factor : @delta.Atom[Double]
   dark_mode : @delta.Atom[Bool]
   safe_area : @delta.Atom[SafeAreaInsets]
+  keyboard_inset : @delta.Atom[Double]
+  font_scale : @delta.Atom[Double]
   mut next_view_id : Int32
   mut next_slot_id : Int32
   mut next_image_request_id : Int32
+  mut next_haptic_seq : Int32
+  pending_haptics : Array[(Int32, @ui_wire.HapticKind, Int32)]
   views : Map[Int32, ViewRecord]
   root_slots : Array[ChildSlot]
   press_handlers : Map[Int32, Ref[(() -> Unit)?]]
@@ -309,11 +319,17 @@ priv struct UiCore {
   text_input_state_handlers : Map[Int32, Ref[((TextInputState) -> Unit)?]]
   text_input_focus_handlers : Map[Int32, Ref[((Bool) -> Unit)?]]
   virtual_lists : Map[Int32, VirtualListHook]
+  nav_overlays : Map[Int32, NavOverlayRecord]
+  canvases : Map[Int32, CanvasRecord]
   dirty_box_styles : Map[Int32, Unit]
   dirty_text_visuals : Map[Int32, Unit]
   dirty_images : Map[Int32, Unit]
   dirty_scroll_props : Map[Int32, Unit]
   dirty_text_inputs : Map[Int32, Unit]
+  dirty_nav_overlays : Map[Int32, Unit]
+  dirty_canvases : Map[Int32, Unit]
+  pending_canvas_layout_releases : Array[Int32]
+  mut canvas_teardown_clean_ok : Bool
   mut virtual_list_dirty : Bool
   mut stale_text_writes_ignored : Int32
   mut topology_dirty : Bool
@@ -479,6 +495,19 @@ fn UiCore::apply_image_layout_style(self : UiCore, record : ViewRecord) -> Unit 
 }
 
 ///|
+fn scaled_text_style(
+  core : UiCore,
+  ts : @layout.TextStyle,
+) -> @layout.TextStyle {
+  let fs = core.font_scale.get()
+  if fs == 1.0 {
+    ts
+  } else {
+    ts.with_font_size(ts.font_size() * fs)
+  }
+}
+
+///|
 fn UiCore::mount_text_layout_for_text_view(
   self : UiCore,
   record : ViewRecord,
@@ -493,9 +522,16 @@ fn UiCore::mount_text_layout_for_text_view(
     Static(s) => UiCore::resolve_box_style(record, s)
     Reactive(_) => UiCore::resolve_box_style(record, record.base_style.val)
   }
+  let init_ts = if self.font_scale_val == 1.0 {
+    record.text_style.val
+  } else {
+    record.text_style.val.with_font_size(
+      record.text_style.val.font_size() * self.font_scale_val,
+    )
+  }
   let node = self.engine.create_text_node(
     "",
-    text_style=record.text_style.val,
+    text_style=init_ts,
     style=init_style,
     user_tag=record.id.to_uint64(),
     owner=tscope,
@@ -522,7 +558,7 @@ fn UiCore::mount_text_layout_for_text_view(
         Some(f) => f()
         None => ""
       }
-      (s, ts_ref.val)
+      (s, scaled_text_style(self, ts_ref.val))
     }),
   )
 }
@@ -537,9 +573,16 @@ fn UiCore::mount_text_layout_for_button_view(
     return
   }
   record.text_layout_scope = Some(tscope)
+  let init_ts = if self.font_scale_val == 1.0 {
+    record.text_style.val
+  } else {
+    record.text_style.val.with_font_size(
+      record.text_style.val.font_size() * self.font_scale_val,
+    )
+  }
   let node = self.engine.create_text_node(
     "",
-    text_style=record.text_style.val,
+    text_style=init_ts,
     user_tag=0UL,
     owner=tscope,
   )
@@ -553,7 +596,7 @@ fn UiCore::mount_text_layout_for_button_view(
         Some(f) => f()
         None => ""
       }
-      (s, ts_ref.val)
+      (s, scaled_text_style(self, ts_ref.val))
     }),
   )
 }
@@ -728,6 +771,7 @@ fn UiCore::current_view_scroll_props(
 
 ///|
 fn UiCore::current_view_text_input_props(
+  self : UiCore,
   record : ViewRecord,
   force_apply~ : Bool = false,
 ) -> @ui_wire.WireTextInputProps? {
@@ -736,7 +780,23 @@ fn UiCore::current_view_text_input_props(
     return None
   }
   match record.text_input {
-    Some(ti) => Some(ti.to_wire(force_apply~))
+    Some(ti) => Some(ti.to_wire(font_scale=self.font_scale_val, force_apply~))
+    None => None
+  }
+}
+
+///|
+fn UiCore::current_view_nav_overlay_props(
+  self : UiCore,
+  record : ViewRecord,
+  include_restore_focus~ : Bool = true,
+) -> @ui_wire.WireNavOverlayProps? {
+  if record.kind != @ui_wire.ViewKind::NavigationStack &&
+    record.kind != @ui_wire.ViewKind::BottomSheet {
+    return None
+  }
+  match self.nav_overlays.get(record.id) {
+    Some(o) => Some(o.to_wire(include_restore_focus~))
     None => None
   }
 }
@@ -822,7 +882,10 @@ fn UiCore::rebuild_confirmed_snapshot(
   self : UiCore,
   frame_seq : Int32,
   preorder : Array[Int32],
+  canvas_active_texts : Map[Int32, Array[Int32]],
+  canvas_a11y : Map[Int32, Array[@ui_wire.WireCanvasA11yNode]],
 ) -> Unit {
+  let prev_views = self.confirmed.views.copy()
   self.confirmed.views.clear()
   self.confirmed.base_seq = frame_seq
   self.confirmed.root_children = self.flattened_children(0)
@@ -837,6 +900,23 @@ fn UiCore::rebuild_confirmed_snapshot(
           Some(ti) => ti.apply_text_selection = false
           None => ()
         }
+        let prev_cv = prev_views.get(vid)
+        let active_texts = match canvas_active_texts.get(vid) {
+          Some(ids) => ids
+          None =>
+            match prev_cv {
+              Some(p) => p.canvas_active_text_ids
+              None => []
+            }
+        }
+        let a11y_nodes = match canvas_a11y.get(vid) {
+          Some(nodes) => nodes
+          None =>
+            match prev_cv {
+              Some(p) => p.canvas_a11y_nodes
+              None => []
+            }
+        }
         self.confirmed.views[vid] = {
           children: self.flattened_children(vid),
           rect: Some(self.current_view_rect(v)),
@@ -844,7 +924,13 @@ fn UiCore::rebuild_confirmed_snapshot(
           shaped_text: self.current_view_shaped_text(v),
           image: UiCore::current_view_image(v),
           scroll_props: UiCore::current_view_scroll_props(v),
-          text_input_props: UiCore::current_view_text_input_props(v),
+          text_input_props: self.current_view_text_input_props(v),
+          nav_overlay_props: self.current_view_nav_overlay_props(
+            v,
+            include_restore_focus=false,
+          ),
+          canvas_active_text_ids: active_texts,
+          canvas_a11y_nodes: a11y_nodes,
         }
       }
       None => ()
@@ -860,13 +946,18 @@ fn UiCore::apply_environment(
   let w = env.width()
   let h = env.height()
   let s = env.scale()
+  let kb = env.keyboard_inset()
+  let fs = env.font_scale()
   let dims_changed = w != self.viewport_w_val ||
     h != self.viewport_h_val ||
     s != self.scale_val
   let scale_changed = s != self.scale_val
+  let font_scale_changed = fs != self.font_scale_val
   self.viewport_w_val = w
   self.viewport_h_val = h
   self.scale_val = s
+  self.keyboard_inset_val = kb
+  self.font_scale_val = fs
   self.rt.batch(() => {
     self.viewport_w.set(w)
     self.viewport_h.set(h)
@@ -880,6 +971,8 @@ fn UiCore::apply_environment(
         right=env.safe_right(),
       ),
     )
+    self.keyboard_inset.set(kb)
+    self.font_scale.set(fs)
   })
   if dims_changed {
     ignore(
@@ -890,11 +983,21 @@ fn UiCore::apply_environment(
     )
     self.viewport_dirty = true
   }
-  if scale_changed {
-    for _, v in self.views {
+  if scale_changed || font_scale_changed {
+    for vid, v in self.views {
       if v.text_layout_node.is_valid() {
         ignore(self.engine.invalidate_text_measurement(v.text_layout_node))
       }
+      if font_scale_changed && v.text_input is Some(_) {
+        self.dirty_text_inputs[vid] = ()
+      }
+    }
+  }
+  if scale_changed {
+    for vid, canvas in self.canvases {
+      canvas.pending_full_redraw = true
+      canvas.dirty = true
+      self.dirty_canvases[vid] = ()
     }
   }
 }
@@ -1070,6 +1173,37 @@ fn UiCore::dispatch_single_event(
           self.apply_native_text_focus(v, focused)
         _ => false
       }
+    NavTransaction(tx) =>
+      match self.nav_overlays.get(event.view_id) {
+        Some(overlay) => overlay.handle_transaction(tx)
+        None => false
+      }
+    CanvasA11yAction(action~, item_id~) =>
+      match self.canvases.get(event.view_id) {
+        Some(canvas) if !canvas.detached =>
+          match canvas.on_a11y_action_slot.val {
+            Some(cb) => {
+              cb(item_id, action)
+              canvas.dirty = true
+              self.dirty_canvases[event.view_id] = ()
+              true
+            }
+            None => false
+          }
+        _ => false
+      }
+    CanvasBackingLost =>
+      match self.canvases.get(event.view_id) {
+        Some(canvas) if !canvas.detached => {
+          canvas.pending_full_redraw = true
+          canvas.dirty = true
+          canvas.backing_lost_count = canvas.backing_lost_count + 1
+          canvas.scene.mark_full_viewport_dirty()
+          self.dirty_canvases[event.view_id] = ()
+          true
+        }
+        _ => false
+      }
   }
 }
 
@@ -1092,7 +1226,14 @@ fn UiCore::reorder_children_internal(
       if self.virtual_lists.contains(parent_id) {
         return false
       }
-    Text | Button | Image | TextField | MultilineTextField => return false
+    Text
+    | Button
+    | Image
+    | TextField
+    | MultilineTextField
+    | NavigationStack
+    | BottomSheet
+    | CanvasView => return false
   }
   let current = self.flattened_children(parent_id)
   if !is_permutation(current, new_order) {
@@ -1166,6 +1307,8 @@ pub fn UiApp::mount(
   scale~ : Double = 2.0,
   dark_mode~ : Bool = false,
   safe_area~ : SafeAreaInsets = SafeAreaInsets::zero(),
+  keyboard_inset~ : Double = 0.0,
+  font_scale~ : Double = 1.0,
 ) -> UiApp? {
   guard host_gen > 0 &&
     is_finite_f64(width) &&
@@ -1173,7 +1316,12 @@ pub fn UiApp::mount(
     is_finite_f64(height) &&
     height > 0.0 &&
     is_finite_f64(scale) &&
-    scale > 0.0 else {
+    scale > 0.0 &&
+    is_finite_f64(keyboard_inset) &&
+    keyboard_inset >= 0.0 &&
+    is_finite_f64(font_scale) &&
+    font_scale > 0.0 &&
+    font_scale <= @ui_wire.MAX_FONT_SCALE else {
     return None
   }
   let rt = @delta.Runtime::new()
@@ -1184,13 +1332,23 @@ pub fn UiApp::mount(
     style=@layout.flex_column().with_size(@layout.px(width), @layout.px(height)),
     owner=root_scope,
   )
-  let (viewport_w, viewport_h, scale_factor, dark_atom, safe_atom) = root_scope.with_scope(() => {
+  let (
+    viewport_w,
+    viewport_h,
+    scale_factor,
+    dark_atom,
+    safe_atom,
+    kb_atom,
+    fs_atom,
+  ) = root_scope.with_scope(() => {
     (
       @delta.atom(rt, width),
       @delta.atom(rt, height),
       @delta.atom(rt, scale),
       @delta.atom(rt, dark_mode),
       @delta.atom(rt, safe_area),
+      @delta.atom(rt, keyboard_inset),
+      @delta.atom(rt, font_scale),
     )
   })
   let core : UiCore = {
@@ -1205,14 +1363,20 @@ pub fn UiApp::mount(
     viewport_w_val: width,
     viewport_h_val: height,
     scale_val: scale,
+    keyboard_inset_val: keyboard_inset,
+    font_scale_val: font_scale,
     viewport_w,
     viewport_h,
     scale_factor,
     dark_mode: dark_atom,
     safe_area: safe_atom,
+    keyboard_inset: kb_atom,
+    font_scale: fs_atom,
     next_view_id: 1,
     next_slot_id: 1,
     next_image_request_id: 1,
+    next_haptic_seq: 1,
+    pending_haptics: [],
     views: {},
     root_slots: [],
     press_handlers: {},
@@ -1224,11 +1388,17 @@ pub fn UiApp::mount(
     text_input_state_handlers: {},
     text_input_focus_handlers: {},
     virtual_lists: {},
+    nav_overlays: {},
+    canvases: {},
     dirty_box_styles: {},
     dirty_text_visuals: {},
     dirty_images: {},
     dirty_scroll_props: {},
     dirty_text_inputs: {},
+    dirty_nav_overlays: {},
+    dirty_canvases: {},
+    pending_canvas_layout_releases: [],
+    canvas_teardown_clean_ok: true,
     virtual_list_dirty: false,
     stale_text_writes_ignored: 0,
     topology_dirty: true,
@@ -1436,6 +1606,16 @@ pub fn UiApp::flush(
   }
   let ops : Array[@ui_wire.DownlinkOp] = []
   let preorder : Array[Int32] = []
+  let emitted_canvas_texts : Map[Int32, Array[Int32]] = Map([])
+  let emitted_canvas_a11y : Map[Int32, Array[@ui_wire.WireCanvasA11yNode]] = Map(
+    [],
+  )
+  // Auto-detect any canvas whose SceneGraph was dirtied directly via controller.
+  for vid, cv in c.canvases {
+    if !cv.detached && (cv.dirty || cv.pending_full_redraw || cv.scene.is_dirty()) {
+      c.dirty_canvases[vid] = ()
+    }
+  }
   if c.needs_full_sync {
     c.collect_preorder(0, preorder)
     // Phase 0: CreateView
@@ -1469,10 +1649,11 @@ pub fn UiApp::flush(
         )
       }
     }
-    // Phase 2: SetBoxStyle, SetShapedText, SetImage, SetScrollProps, SetTextInputProps, SetLayoutFrame
+    // Phase 2: SetBoxStyle, SetShapedText, SetImage, SetScrollProps, SetTextInputProps, SetNavOverlayProps, SetCanvasFrame, SetCanvasA11yNodes, SetLayoutFrame, TriggerHaptic
     for vid in preorder {
       match c.views.get(vid) {
         Some(v) => {
+          let rect = c.current_view_rect(v)
           ops.push(
             @ui_wire.DownlinkOp::SetBoxStyle(
               view_id=vid,
@@ -1506,30 +1687,59 @@ pub fn UiApp::flush(
               )
             None => ()
           }
-          match UiCore::current_view_text_input_props(v, force_apply=true) {
+          match c.current_view_text_input_props(v, force_apply=true) {
             Some(tip) =>
               ops.push(
                 @ui_wire.DownlinkOp::SetTextInputProps(view_id=vid, props=tip),
               )
             None => ()
           }
-          ops.push(
-            @ui_wire.DownlinkOp::SetLayoutFrame(
-              view_id=vid,
-              rect=c.current_view_rect(v),
-            ),
-          )
+          match c.current_view_nav_overlay_props(v, include_restore_focus=true) {
+            Some(nop) =>
+              ops.push(
+                @ui_wire.DownlinkOp::SetNavOverlayProps(view_id=vid, props=nop),
+              )
+            None => ()
+          }
+          match c.canvases.get(vid) {
+            Some(canvas) =>
+              c.emit_canvas_ops_for_view(
+                vid,
+                canvas,
+                rect,
+                measurer,
+                true,
+                true,
+                ops,
+                emitted_canvas_texts,
+                emitted_canvas_a11y,
+              )
+            None => ()
+          }
+          ops.push(@ui_wire.DownlinkOp::SetLayoutFrame(view_id=vid, rect~))
         }
         None => ()
       }
     }
+    for hap in c.pending_haptics {
+      ops.push(
+        @ui_wire.DownlinkOp::TriggerHaptic(
+          view_id=hap.0,
+          kind=hap.1,
+          haptic_seq=hap.2,
+        ),
+      )
+    }
   } else if !need_layout {
-    // Pure visual-only fast path: zero layout computation, inspect only dirty sets.
+    // Pure visual/overlay/canvas/haptic fast path: zero layout computation, inspect only dirty sets.
     if c.dirty_box_styles.is_empty() &&
       c.dirty_text_visuals.is_empty() &&
       c.dirty_images.is_empty() &&
       c.dirty_scroll_props.is_empty() &&
-      c.dirty_text_inputs.is_empty() {
+      c.dirty_text_inputs.is_empty() &&
+      c.dirty_nav_overlays.is_empty() &&
+      c.dirty_canvases.is_empty() &&
+      c.pending_haptics.is_empty() {
       return true
     }
     let visual_ids : Array[Int32] = []
@@ -1559,6 +1769,18 @@ pub fn UiApp::flush(
       }
     }
     for vid, _ in c.dirty_text_inputs {
+      if !seen.contains(vid) {
+        seen[vid] = ()
+        visual_ids.push(vid)
+      }
+    }
+    for vid, _ in c.dirty_nav_overlays {
+      if !seen.contains(vid) {
+        seen[vid] = ()
+        visual_ids.push(vid)
+      }
+    }
+    for vid, _ in c.dirty_canvases {
       if !seen.contains(vid) {
         seen[vid] = ()
         visual_ids.push(vid)
@@ -1613,7 +1835,7 @@ pub fn UiApp::flush(
             }
           }
           if c.dirty_text_inputs.contains(vid) {
-            match UiCore::current_view_text_input_props(v) {
+            match c.current_view_text_input_props(v) {
               Some(next_tip) if conf.text_input_props != Some(next_tip) =>
                 ops.push(
                   @ui_wire.DownlinkOp::SetTextInputProps(
@@ -1624,9 +1846,48 @@ pub fn UiApp::flush(
               _ => ()
             }
           }
+          if c.dirty_nav_overlays.contains(vid) {
+            match
+              c.current_view_nav_overlay_props(v, include_restore_focus=true) {
+              Some(next_nop) if conf.nav_overlay_props != Some(next_nop) =>
+                ops.push(
+                  @ui_wire.DownlinkOp::SetNavOverlayProps(
+                    view_id=vid,
+                    props=next_nop,
+                  ),
+                )
+              _ => ()
+            }
+          }
+          if c.dirty_canvases.contains(vid) {
+            match c.canvases.get(vid) {
+              Some(canvas) =>
+                c.emit_canvas_ops_for_view(
+                  vid,
+                  canvas,
+                  c.current_view_rect(v),
+                  measurer,
+                  false,
+                  false,
+                  ops,
+                  emitted_canvas_texts,
+                  emitted_canvas_a11y,
+                )
+              None => ()
+            }
+          }
         }
         _ => ()
       }
+    }
+    for hap in c.pending_haptics {
+      ops.push(
+        @ui_wire.DownlinkOp::TriggerHaptic(
+          view_id=hap.0,
+          kind=hap.1,
+          haptic_seq=hap.2,
+        ),
+      )
     }
   } else {
     c.collect_preorder(0, preorder)
@@ -1658,7 +1919,7 @@ pub fn UiApp::flush(
       }
       emit_children_diff(vid, old_kids, c.flattened_children(vid), ops)
     }
-    // Phase 2: Diff SetBoxStyle, SetShapedText, SetImage, SetScrollProps, SetTextInputProps, SetLayoutFrame.
+    // Phase 2: Diff SetBoxStyle, SetShapedText, SetImage, SetScrollProps, SetTextInputProps, SetNavOverlayProps, SetCanvasFrame, SetCanvasA11yNodes, SetLayoutFrame, TriggerHaptic.
     for vid in preorder {
       match c.views.get(vid) {
         Some(v) => {
@@ -1724,8 +1985,7 @@ pub fn UiApp::flush(
             }
             None => ()
           }
-          match
-            UiCore::current_view_text_input_props(v, force_apply=is_new_view) {
+          match c.current_view_text_input_props(v, force_apply=is_new_view) {
             Some(next_tip) => {
               let tip_changed = match conf {
                 Some(cv) => cv.text_input_props != Some(next_tip)
@@ -1742,7 +2002,46 @@ pub fn UiApp::flush(
             }
             None => ()
           }
+          match
+            c.current_view_nav_overlay_props(v, include_restore_focus=true) {
+            Some(next_nop) => {
+              let nop_changed = match conf {
+                Some(cv) => cv.nav_overlay_props != Some(next_nop)
+                None => true
+              }
+              if nop_changed {
+                ops.push(
+                  @ui_wire.DownlinkOp::SetNavOverlayProps(
+                    view_id=vid,
+                    props=next_nop,
+                  ),
+                )
+              }
+            }
+            None => ()
+          }
           let next_rect = c.current_view_rect(v)
+          match c.canvases.get(vid) {
+            Some(canvas) =>
+              if is_new_view ||
+                c.dirty_canvases.contains(vid) ||
+                next_rect.width() != canvas.last_logical_w ||
+                next_rect.height() != canvas.last_logical_h ||
+                c.scale_val != canvas.last_scale {
+                c.emit_canvas_ops_for_view(
+                  vid,
+                  canvas,
+                  next_rect,
+                  measurer,
+                  false,
+                  is_new_view,
+                  ops,
+                  emitted_canvas_texts,
+                  emitted_canvas_a11y,
+                )
+              }
+            None => ()
+          }
           let rect_changed = match conf {
             Some(cv) => cv.rect != Some(next_rect)
             None => true
@@ -1755,6 +2054,15 @@ pub fn UiApp::flush(
         }
         None => ()
       }
+    }
+    for hap in c.pending_haptics {
+      ops.push(
+        @ui_wire.DownlinkOp::TriggerHaptic(
+          view_id=hap.0,
+          kind=hap.1,
+          haptic_seq=hap.2,
+        ),
+      )
     }
     // Phase 3: DestroyView for views removed from the live preorder set (supports departing!).
     let dead_ids : Array[Int32] = []
@@ -1777,6 +2085,11 @@ pub fn UiApp::flush(
     c.dirty_images.clear()
     c.dirty_scroll_props.clear()
     c.dirty_text_inputs.clear()
+    c.dirty_nav_overlays.clear()
+    c.dirty_canvases.clear()
+    for _, cv in c.canvases {
+      cv.dirty = false
+    }
     return true
   }
   let base_seq = c.confirmed.base_seq
@@ -1824,7 +2137,7 @@ pub fn UiApp::flush(
                 }
               None => ()
             }
-          SetScrollProps(view_id~, ..) => {
+          SetScrollProps(view_id~, ..) =>
             match c.views.get(view_id) {
               Some(v) =>
                 match v.scroll_state {
@@ -1843,8 +2156,7 @@ pub fn UiApp::flush(
                 }
               None => ()
             }
-          }
-          SetTextInputProps(view_id~, ..) => {
+          SetTextInputProps(view_id~, ..) =>
             match c.views.get(view_id) {
               Some(v) =>
                 match v.text_input {
@@ -1854,7 +2166,9 @@ pub fn UiApp::flush(
                       Some(cv) =>
                         c.confirmed.views[view_id] = {
                           ..cv,
-                          text_input_props: Some(ti.to_wire()),
+                          text_input_props: Some(
+                            ti.to_wire(font_scale=c.font_scale_val),
+                          ),
                         }
                       None => ()
                     }
@@ -1863,21 +2177,76 @@ pub fn UiApp::flush(
                 }
               None => ()
             }
-          }
+          SetNavOverlayProps(view_id~, ..) =>
+            match c.nav_overlays.get(view_id) {
+              Some(o) =>
+                match c.confirmed.views.get(view_id) {
+                  Some(cv) =>
+                    c.confirmed.views[view_id] = {
+                      ..cv,
+                      nav_overlay_props: Some(
+                        o.to_wire(include_restore_focus=false),
+                      ),
+                    }
+                  None => ()
+                }
+              None => ()
+            }
+          SetCanvasFrame(view_id~, frame~) =>
+            match c.confirmed.views.get(view_id) {
+              Some(cv) =>
+                c.confirmed.views[view_id] = {
+                  ..cv,
+                  canvas_active_text_ids: frame.active_text_ids(),
+                }
+              None => ()
+            }
+          SetCanvasA11yNodes(view_id~, nodes~) =>
+            match c.confirmed.views.get(view_id) {
+              Some(cv) =>
+                c.confirmed.views[view_id] = {
+                  ..cv,
+                  canvas_a11y_nodes: nodes.copy(),
+                }
+              None => ()
+            }
           _ => ()
         }
       }
     } else {
-      c.rebuild_confirmed_snapshot(frame_seq, preorder)
+      c.rebuild_confirmed_snapshot(
+        frame_seq,
+        preorder,
+        emitted_canvas_texts,
+        emitted_canvas_a11y,
+      )
     }
-    // Commit confirmed departing virtual_list rows BEFORE clearing topology_dirty!
+    // Commit confirmed departing virtual_list rows & nav/sheet overlays BEFORE clearing topology_dirty!
     for vid in c.sorted_virtual_list_ids() {
       match c.virtual_lists.get(vid) {
         Some(hook) => (hook.on_frame_accepted)()
         None => ()
       }
     }
+    let nav_ids : Array[Int32] = []
+    for vid, _ in c.nav_overlays {
+      nav_ids.push(vid)
+    }
+    nav_ids.sort()
+    for vid in nav_ids {
+      match c.nav_overlays.get(vid) {
+        Some(o) => o.on_frame_accepted()
+        None => ()
+      }
+    }
+    for _, cv in c.canvases {
+      cv.pending_full_redraw = false
+      cv.needs_resync_text = false
+      cv.dirty = false
+    }
+    c.pending_haptics.clear()
     ignore(c.engine.release_retired_shaped_texts(measurer))
+    c.drain_pending_canvas_layout_releases(measurer)
     c.needs_full_sync = false
     c.viewport_dirty = false
     c.topology_dirty = unresolved_vl_pass
@@ -1887,13 +2256,19 @@ pub fn UiApp::flush(
     c.dirty_images.clear()
     c.dirty_scroll_props.clear()
     c.dirty_text_inputs.clear()
+    c.dirty_nav_overlays.clear()
+    c.dirty_canvases.clear()
     c.submitted_frames = c.submitted_frames + 1
     c.emitted_ops = c.emitted_ops + ops.length()
     c.emitted_bytes = c.emitted_bytes + encoded.length()
     c.last_frame_ops = ops.length()
     true
   } else {
-    // Reject: keep confirmed snapshot and departing rows untouched; require full resync on retry.
+    // Reject: keep confirmed snapshot, departing rows/overlays, pending haptics, and pending text releases untouched;
+    // mark all canvases for full redraw so consumed damage is never lost on retry.
+    for _, cv in c.canvases {
+      cv.pending_full_redraw = true
+    }
     c.needs_full_sync = true
     c.rejected_frames = c.rejected_frames + 1
     false
@@ -1916,8 +2291,18 @@ pub fn UiApp::reconnect(
   old_measurer : &@layout.TextMeasurer,
   dark_mode? : Bool,
   safe_area? : SafeAreaInsets,
+  keyboard_inset? : Double,
+  font_scale? : Double,
 ) -> Bool {
   let c = self.core
+  let kb_ok = match keyboard_inset {
+    Some(kb) => is_finite_f64(kb) && kb >= 0.0
+    None => true
+  }
+  let fs_ok = match font_scale {
+    Some(fs) => is_finite_f64(fs) && fs > 0.0 && fs <= @ui_wire.MAX_FONT_SCALE
+    None => true
+  }
   guard !c.disposed &&
     new_host_gen > 0 &&
     is_finite_f64(width) &&
@@ -1925,17 +2310,32 @@ pub fn UiApp::reconnect(
     is_finite_f64(height) &&
     height > 0.0 &&
     is_finite_f64(scale) &&
-    scale > 0.0 else {
+    scale > 0.0 &&
+    kb_ok &&
+    fs_ok else {
     return false
   }
-  // Pre-pass 0 (D-02 / B-02): dispose all departing virtual_list row scopes BEFORE Pass 1.
+  // Pre-pass 0 (D-02 / B-02): dispose ONLY departing virtual_list rows & departing nav/sheet overlays,
+  // 100% preserving active pushed pages and open bottom sheet.
   for vid in c.sorted_virtual_list_ids() {
     match c.virtual_lists.get(vid) {
       Some(hook) => (hook.dispose_departing_for_reconnect)()
       None => ()
     }
   }
-  // Pass 1: dispose every active text_layout_scope.
+  let nav_ids : Array[Int32] = []
+  for vid, _ in c.nav_overlays {
+    nav_ids.push(vid)
+  }
+  nav_ids.sort()
+  for vid in nav_ids {
+    match c.nav_overlays.get(vid) {
+      Some(overlay) => overlay.prepare_for_reconnect()
+      None => ()
+    }
+  }
+  // Pass 1: dispose every active text_layout_scope, reset text inputs, and prepare surviving canvases
+  // (cancel old pointers + unbind old ShapedTextIds).
   for _, v in c.views {
     match v.text_layout_scope {
       Some(tscope) => {
@@ -1959,8 +2359,20 @@ pub fn UiApp::reconnect(
       None => ()
     }
   }
-  // Pass 2: synchronously drain old pool before touching any new pool.
+  let canvas_ids : Array[Int32] = []
+  for vid, _ in c.canvases {
+    canvas_ids.push(vid)
+  }
+  canvas_ids.sort()
+  for vid in canvas_ids {
+    match c.canvases.get(vid) {
+      Some(canvas) => canvas.prepare_for_reconnect(c)
+      None => ()
+    }
+  }
+  // Pass 2: synchronously drain old pool (both @layout and canvas-owned Party 1) before touching any new pool.
   ignore(c.engine.release_retired_shaped_texts(old_measurer))
+  c.drain_pending_canvas_layout_releases(old_measurer)
   // Pass 3: rebuild text layout nodes in ascending sibling order per parent container.
   c.reconnect_rebuild_subtree(0)
   // Pass 4: switch host generation, update environment, and reset confirmed baseline.
@@ -1968,10 +2380,19 @@ pub fn UiApp::reconnect(
   c.last_submitted_seq = 0
   c.last_event_seq = 0
   c.queued_events.clear()
+  c.pending_haptics.clear()
   c.confirmed.clear()
   c.viewport_w_val = width
   c.viewport_h_val = height
   c.scale_val = scale
+  match keyboard_inset {
+    Some(kb) => c.keyboard_inset_val = kb
+    None => ()
+  }
+  match font_scale {
+    Some(fs) => c.font_scale_val = fs
+    None => ()
+  }
   for _, v in c.views {
     match v.scroll_state {
       Some(sc) => {
@@ -1991,6 +2412,14 @@ pub fn UiApp::reconnect(
     }
     match safe_area {
       Some(sa) => c.safe_area.set(sa)
+      None => ()
+    }
+    match keyboard_inset {
+      Some(kb) => c.keyboard_inset.set(kb)
+      None => ()
+    }
+    match font_scale {
+      Some(fs) => c.font_scale.set(fs)
       None => ()
     }
   })
@@ -2018,9 +2447,26 @@ pub fn UiApp::dispose(self : UiApp, measurer : &@layout.TextMeasurer) -> Bool {
   }
   c.disposed = true
   c.queued_events.clear()
+  c.pending_haptics.clear()
+  // Cancel all active canvas pointers BEFORE scope disposal so listeners receive Cancel cleanly.
+  let canvas_ids : Array[Int32] = []
+  for vid, _ in c.canvases {
+    canvas_ids.push(vid)
+  }
+  canvas_ids.sort()
+  for vid in canvas_ids {
+    match c.canvases.get(vid) {
+      Some(canvas) => {
+        canvas.detached = true
+        canvas.cancel_all_pointers()
+      }
+      None => ()
+    }
+  }
   c.root_scope.dispose()
   c.scheduler.clear()
   ignore(c.engine.release_retired_shaped_texts(measurer))
+  c.drain_pending_canvas_layout_releases(measurer)
   c.confirmed.clear()
   c.root_slots.clear()
   c.views.clear()
@@ -2033,11 +2479,15 @@ pub fn UiApp::dispose(self : UiApp, measurer : &@layout.TextMeasurer) -> Bool {
   c.text_input_state_handlers.clear()
   c.text_input_focus_handlers.clear()
   c.virtual_lists.clear()
+  c.nav_overlays.clear()
+  c.canvases.clear()
   c.dirty_box_styles.clear()
   c.dirty_text_visuals.clear()
   c.dirty_images.clear()
   c.dirty_scroll_props.clear()
   c.dirty_text_inputs.clear()
+  c.dirty_nav_overlays.clear()
+  c.dirty_canvases.clear()
   true
 }
 
@@ -2099,6 +2549,28 @@ pub fn UiApp::active_callback_slot_count(self : UiApp) -> Int32 {
       count = count + 1
     }
   }
+  for _, o in self.core.nav_overlays {
+    if o.on_dismiss_slot.val is Some(_) {
+      count = count + 1
+    }
+    if o.on_tx_cancel_slot.val is Some(_) {
+      count = count + 1
+    }
+    if o.on_tx_commit_slot.val is Some(_) {
+      count = count + 1
+    }
+  }
+  for _, cv in self.core.canvases {
+    if cv.on_prepare_slot.val is Some(_) {
+      count = count + 1
+    }
+    if cv.on_pointer_slot.val is Some(_) {
+      count = count + 1
+    }
+    if cv.on_a11y_action_slot.val is Some(_) {
+      count = count + 1
+    }
+  }
   count
 }
 
@@ -2117,7 +2589,109 @@ pub fn UiApp::is_clean(self : UiApp) -> Bool {
   self.core.rt.diagnostics().is_clean() &&
   self.core.engine.diagnostics().is_clean() &&
   self.active_view_count() == 0 &&
-  self.active_callback_slot_count() == 0
+  self.active_callback_slot_count() == 0 &&
+  self.core.nav_overlays.is_empty() &&
+  self.core.canvases.is_empty() &&
+  self.core.pending_canvas_layout_releases.is_empty() &&
+  self.core.canvas_teardown_clean_ok
+}
+
+///|
+/// Strict cleanliness check confirming `@delta` & `@layout` `is_clean()`,
+/// every disposed `canvas_view` passed `@locus` `SceneGraph` & `PointerRouter`
+/// `is_strictly_clean()`, and all overlays, canvases, callbacks, and pending text
+/// releases are zero.
+pub fn UiApp::is_strictly_clean(self : UiApp) -> Bool {
+  self.is_clean() && self.core.canvas_teardown_clean_ok
+}
+
+///|
+/// Synchronous canvas pointer arbitration returning `-1` on invalid/stale input
+/// or the 3-bit mask `CONSUMED(1) | CAPTURED(2) | PREVENT_PARENT(4)` (`D-01`, `D-04`).
+pub fn UiApp::canvas_pointer_raw(
+  self : UiApp,
+  host_gen : Int32,
+  view_id : Int32,
+  pointer_id : Int32,
+  kind_code : Int32,
+  x : Double,
+  y : Double,
+) -> Int32 {
+  let c = self.core
+  guard !c.disposed && host_gen == c.host_gen && view_id > 0 else { return -1 }
+  guard CanvasPointerKind::from_code(kind_code) is Some(kind) else { return -1 }
+  match c.canvases.get(view_id) {
+    Some(canvas) => canvas.route_pointer(c, pointer_id, kind, x, y)
+    None => -1
+  }
+}
+
+///|
+/// Typed synchronous canvas pointer arbitration for a mounted `canvas_view` handle.
+pub fn UiApp::canvas_pointer(
+  self : UiApp,
+  host_gen : Int32,
+  handle : ViewHandle,
+  pointer_id : Int32,
+  kind : CanvasPointerKind,
+  x : Double,
+  y : Double,
+) -> Int32 {
+  self.canvas_pointer_raw(
+    host_gen,
+    handle.view_id(),
+    pointer_id,
+    kind.to_code(),
+    x,
+    y,
+  )
+}
+
+///|
+pub fn UiApp::active_canvas_count(self : UiApp) -> Int32 {
+  self.core.canvases.length()
+}
+
+///|
+pub fn UiApp::active_nav_overlay_count(self : UiApp) -> Int32 {
+  self.core.nav_overlays.length()
+}
+
+///|
+pub fn UiApp::canvas_stats(self : UiApp, handle : ViewHandle) -> CanvasStats? {
+  let vid = handle.view_id()
+  if self.core.disposed || vid <= 0 {
+    return None
+  }
+  match self.core.canvases.get(vid) {
+    Some(cv) => Some(cv.to_stats())
+    None => None
+  }
+}
+
+///|
+pub fn UiApp::nav_overlay_stats(
+  self : UiApp,
+  handle : ViewHandle,
+) -> NavOverlayStats? {
+  let vid = handle.view_id()
+  if self.core.disposed || vid <= 0 {
+    return None
+  }
+  match self.core.nav_overlays.get(vid) {
+    Some(o) => Some(o.to_stats())
+    None => None
+  }
+}
+
+///|
+pub fn UiApp::keyboard_inset(self : UiApp) -> Double {
+  self.core.keyboard_inset_val
+}
+
+///|
+pub fn UiApp::font_scale(self : UiApp) -> Double {
+  self.core.font_scale_val
 }
 
 ///|

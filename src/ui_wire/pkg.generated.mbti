@@ -6,13 +6,57 @@ import {
 }
 
 // Values
+pub const CANVAS_A11Y_ACTIONS_VALID_MASK : Int32 = 15
+
+pub const CANVAS_A11Y_ACTION_ACTIVATE : Int32 = 1
+
+pub const CANVAS_A11Y_ACTION_DECREMENT : Int32 = 4
+
+pub const CANVAS_A11Y_ACTION_DELETE : Int32 = 8
+
+pub const CANVAS_A11Y_ACTION_INCREMENT : Int32 = 2
+
+pub const CANVAS_ARBITRATION_CAPTURED : Int32 = 2
+
+pub const CANVAS_ARBITRATION_CONSUMED : Int32 = 1
+
+pub const CANVAS_ARBITRATION_PREVENT_PARENT : Int32 = 4
+
+pub const CANVAS_FLAGS_VALID_MASK : Int32 = 1
+
+pub const CANVAS_FLAG_FULL_REDRAW : Int32 = 1
+
+pub const CANVAS_POINTER_CANCEL : Int32 = 4
+
+pub const CANVAS_POINTER_DOWN : Int32 = 1
+
+pub const CANVAS_POINTER_MOVE : Int32 = 2
+
+pub const CANVAS_POINTER_UP : Int32 = 3
+
 pub const DOWNLINK_MAGIC : Int32 = 0x55534142
 
 pub const FLAG_FULL_SYNC : Int32 = 1
 
 pub const HEADER_BYTES : Int32 = 32
 
+pub const LOCUS_WIRE_FLAG_PIXEL_SNAPPED : Int32 = 1
+
+pub const LOCUS_WIRE_MAGIC : UInt32 = 0x5344434C
+
+pub const LOCUS_WIRE_VERSION : Int32 = 1
+
+pub const MAX_FONT_SCALE : Double = 8.0
+
 pub const MAX_SHAPED_TEXT_ID : Int32 = 2147483647
+
+pub const NAV_FLAGS_VALID_MASK : Int32 = 7
+
+pub const NAV_FLAG_MODAL_A11Y_ISOLATE : Int32 = 1
+
+pub const NAV_FLAG_RESTORE_FOCUS : Int32 = 2
+
+pub const NAV_FLAG_SHEET_OPEN : Int32 = 4
 
 pub const PROTOCOL_VERSION : Int32 = 1
 
@@ -85,6 +129,9 @@ pub(all) enum A11yRole {
   Header
   TextField
   ScrollArea
+  Canvas
+  Adjustable
+  Sheet
 }
 pub fn A11yRole::from_code(Int32) -> Self?
 pub fn A11yRole::to_code(Self) -> Int32
@@ -96,6 +143,16 @@ pub(all) enum AutofillKind {
 }
 pub fn AutofillKind::from_code(Int32) -> Self?
 pub fn AutofillKind::to_code(Self) -> Int32
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum CanvasA11yActionKind {
+  Activate
+  Increment
+  Decrement
+  Delete
+}
+pub fn CanvasA11yActionKind::from_code(Int32) -> Self?
+pub fn CanvasA11yActionKind::to_code(Self) -> Int32
 
 #derive(Eq, @debug.Debug)
 pub(all) struct DownlinkFrame {
@@ -120,9 +177,36 @@ pub(all) enum DownlinkOp {
   DestroyView(view_id~ : Int32)
   SetScrollProps(view_id~ : Int32, props~ : WireScrollProps)
   SetTextInputProps(view_id~ : Int32, props~ : WireTextInputProps)
+  SetNavOverlayProps(view_id~ : Int32, props~ : WireNavOverlayProps)
+  SetCanvasFrame(view_id~ : Int32, frame~ : WireCanvasFrame)
+  SetCanvasA11yNodes(view_id~ : Int32, nodes~ : Array[WireCanvasA11yNode])
+  TriggerHaptic(view_id~ : Int32, kind~ : HapticKind, haptic_seq~ : Int32)
 }
 pub fn DownlinkOp::opcode(Self) -> Int32
 pub fn DownlinkOp::phase(Self) -> Int32
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum HapticKind {
+  Light
+  Medium
+  Heavy
+  Selection
+  Success
+  Warning
+  Error
+}
+pub fn HapticKind::from_code(Int32) -> Self?
+pub fn HapticKind::to_code(Self) -> Int32
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum NavTransactionPhase {
+  Start
+  Progress
+  Cancel
+  Commit
+}
+pub fn NavTransactionPhase::from_code(Int32) -> Self?
+pub fn NavTransactionPhase::to_code(Self) -> Int32
 
 #derive(Eq, @debug.Debug)
 pub(all) struct UplinkEvent {
@@ -144,6 +228,9 @@ pub(all) enum UplinkKind {
   ScrollChanged(WireScrollEvent)
   TextInputSnapshot(WireTextInputSnapshot)
   TextInputFocus(focused~ : Bool)
+  NavTransaction(WireNavTransaction)
+  CanvasA11yAction(action~ : CanvasA11yActionKind, item_id~ : Int32)
+  CanvasBackingLost
 }
 pub fn UplinkKind::code(Self) -> Int32
 
@@ -159,6 +246,9 @@ pub(all) enum ViewKind {
   ScrollView
   TextField
   MultilineTextField
+  NavigationStack
+  BottomSheet
+  CanvasView
 }
 pub fn ViewKind::from_code(Int32) -> Self?
 pub fn ViewKind::to_code(Self) -> Int32
@@ -178,19 +268,72 @@ pub fn WireBoxStyle::opacity(Self) -> Double
 pub fn WireBoxStyle::try_new(bg_rgba? : UInt32, border_rgba? : UInt32, border_width? : Double, corner_radius? : Double, opacity? : Double, a11y_role? : A11yRole, a11y_label? : String) -> Self?
 
 #derive(Eq, @debug.Debug)
+pub struct WireCanvasA11yNode {
+  // private fields
+}
+pub fn WireCanvasA11yNode::actions_mask(Self) -> Int32
+pub fn WireCanvasA11yNode::item_id(Self) -> Int32
+pub fn WireCanvasA11yNode::label(Self) -> String
+pub fn WireCanvasA11yNode::new(item_id~ : Int32, role? : A11yRole, actions_mask? : Int32, rect? : WireRect, label? : String, value? : String) -> Self
+pub fn WireCanvasA11yNode::rect(Self) -> WireRect
+pub fn WireCanvasA11yNode::role(Self) -> A11yRole
+pub fn WireCanvasA11yNode::try_new(item_id~ : Int32, role? : A11yRole, actions_mask? : Int32, rect~ : WireRect, label? : String, value? : String) -> Self?
+pub fn WireCanvasA11yNode::value(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub struct WireCanvasFrame {
+  // private fields
+}
+pub fn WireCanvasFrame::active_text_ids(Self) -> Array[Int32]
+pub fn WireCanvasFrame::flags(Self) -> Int32
+pub fn WireCanvasFrame::full_redraw(Self) -> Bool
+pub fn WireCanvasFrame::logical_height(Self) -> Double
+pub fn WireCanvasFrame::logical_width(Self) -> Double
+pub fn WireCanvasFrame::new(full_redraw? : Bool, logical_width? : Double, logical_height? : Double, scale? : Double, active_text_ids? : Array[Int32], wire_bytes? : Bytes) -> Self
+pub fn WireCanvasFrame::scale(Self) -> Double
+pub fn WireCanvasFrame::try_new(full_redraw? : Bool, logical_width~ : Double, logical_height~ : Double, scale~ : Double, active_text_ids? : Array[Int32], wire_bytes? : Bytes) -> Self?
+pub fn WireCanvasFrame::wire_bytes(Self) -> Bytes
+
+#derive(Eq, @debug.Debug)
 pub struct WireEnvironment {
   // private fields
 }
 pub fn WireEnvironment::dark_mode(Self) -> Bool
+pub fn WireEnvironment::font_scale(Self) -> Double
 pub fn WireEnvironment::height(Self) -> Double
-pub fn WireEnvironment::new(dark_mode? : Bool, width? : Double, height? : Double, scale? : Double, safe_top? : Double, safe_left? : Double, safe_bottom? : Double, safe_right? : Double) -> Self
+pub fn WireEnvironment::keyboard_inset(Self) -> Double
+pub fn WireEnvironment::new(dark_mode? : Bool, width? : Double, height? : Double, scale? : Double, safe_top? : Double, safe_left? : Double, safe_bottom? : Double, safe_right? : Double, keyboard_inset? : Double, font_scale? : Double) -> Self
 pub fn WireEnvironment::safe_bottom(Self) -> Double
 pub fn WireEnvironment::safe_left(Self) -> Double
 pub fn WireEnvironment::safe_right(Self) -> Double
 pub fn WireEnvironment::safe_top(Self) -> Double
 pub fn WireEnvironment::scale(Self) -> Double
-pub fn WireEnvironment::try_new(dark_mode~ : Bool, width~ : Double, height~ : Double, scale~ : Double, safe_top~ : Double, safe_left~ : Double, safe_bottom~ : Double, safe_right~ : Double) -> Self?
+pub fn WireEnvironment::try_new(dark_mode~ : Bool, width~ : Double, height~ : Double, scale~ : Double, safe_top~ : Double, safe_left~ : Double, safe_bottom~ : Double, safe_right~ : Double, keyboard_inset? : Double, font_scale? : Double) -> Self?
 pub fn WireEnvironment::width(Self) -> Double
+
+#derive(Eq, @debug.Debug)
+pub struct WireNavOverlayProps {
+  // private fields
+}
+pub fn WireNavOverlayProps::active_page_view_id(Self) -> Int32
+pub fn WireNavOverlayProps::flags(Self) -> Int32
+pub fn WireNavOverlayProps::modal_a11y_isolate(Self) -> Bool
+pub fn WireNavOverlayProps::new(active_page_view_id? : Int32, transaction_id? : Int32, modal_a11y_isolate? : Bool, restore_focus? : Bool, sheet_open? : Bool, progress? : Double) -> Self
+pub fn WireNavOverlayProps::progress(Self) -> Double
+pub fn WireNavOverlayProps::restore_focus(Self) -> Bool
+pub fn WireNavOverlayProps::sheet_open(Self) -> Bool
+pub fn WireNavOverlayProps::transaction_id(Self) -> Int32
+pub fn WireNavOverlayProps::try_new(active_page_view_id? : Int32, transaction_id? : Int32, modal_a11y_isolate? : Bool, restore_focus? : Bool, sheet_open? : Bool, progress? : Double) -> Self?
+
+#derive(Eq, @debug.Debug)
+pub struct WireNavTransaction {
+  // private fields
+}
+pub fn WireNavTransaction::new(phase~ : NavTransactionPhase, transaction_id~ : Int32, progress? : Double) -> Self
+pub fn WireNavTransaction::phase(Self) -> NavTransactionPhase
+pub fn WireNavTransaction::progress(Self) -> Double
+pub fn WireNavTransaction::transaction_id(Self) -> Int32
+pub fn WireNavTransaction::try_new(phase~ : NavTransactionPhase, transaction_id~ : Int32, progress? : Double) -> Self?
 
 #derive(Eq, @debug.Debug)
 pub struct WirePoint {
