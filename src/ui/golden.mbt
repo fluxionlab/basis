@@ -1,4 +1,32 @@
 ///|
+/// Deterministic platform-independent scroll snapshot for cross-host golden
+/// trajectory verification (`K-2`, `R-04`). Guaranteed NaN-free.
+#derive(Eq, @debug.Debug)
+pub struct GoldenScrollSnapshot {
+  content_width_centipt : Int64
+  content_height_centipt : Int64
+  offset_x_centipt : Int64
+  offset_y_centipt : Int64
+}
+
+///|
+/// Deterministic platform-independent text input snapshot for cross-host golden
+/// trajectory verification (`K-2`, `R-04`). Guaranteed NaN-free.
+#derive(Eq, @debug.Debug)
+pub struct GoldenTextInputSnapshot {
+  text : String
+  placeholder : String
+  sel_start : Int32
+  sel_end : Int32
+  marked_start : Int32
+  marked_end : Int32
+  focused : Bool
+  multiline : Bool
+  autofill : @ui_wire.AutofillKind
+  version : Int32
+}
+
+///|
 /// Deterministic platform-independent view snapshot for cross-host golden
 /// trajectory verification (`D-06`, `K-1`, `K-2`). Guaranteed NaN-free.
 #derive(Eq, @debug.Debug)
@@ -16,6 +44,8 @@ pub struct GoldenViewSnapshot {
   image_source : String?
   image_request_id : Int32?
   image_tint_rgba : UInt32?
+  scroll : GoldenScrollSnapshot?
+  text_input : GoldenTextInputSnapshot?
 }
 
 ///|
@@ -75,6 +105,39 @@ fn a11y_role_name(role : @ui_wire.A11yRole) -> String {
     TextField => "TextField"
     ScrollArea => "ScrollArea"
   }
+}
+
+///|
+fn autofill_kind_name(kind : @ui_wire.AutofillKind) -> String {
+  match kind {
+    None => "None"
+    OneTimeCode => "OneTimeCode"
+  }
+}
+
+///|
+fn to_centipt64(value : Double) -> Int64 {
+  let safe = if value.is_nan() || value.is_inf() { 0.0 } else { value }
+  (safe * 100.0).round().to_int64()
+}
+
+///|
+fn format_centipt64(centipt : Int64) -> String {
+  let neg = centipt < 0L
+  let abs_val = if neg { -centipt } else { centipt }
+  let whole = abs_val / 100L
+  let frac = (abs_val % 100L).to_int()
+  let buf = StringBuilder()
+  if neg {
+    buf.write_char('-')
+  }
+  buf.write_string(whole.to_string())
+  buf.write_char('.')
+  if frac < 10 {
+    buf.write_char('0')
+  }
+  buf.write_string(frac.to_string())
+  buf.to_string()
 }
 
 ///|
@@ -224,6 +287,44 @@ fn write_view_snapshot_json(
     }
     _ => ()
   }
+  match v.scroll {
+    Some(sc) => {
+      buf.write_string(",\"scroll_content_w\":")
+      buf.write_string(format_centipt64(sc.content_width_centipt))
+      buf.write_string(",\"scroll_content_h\":")
+      buf.write_string(format_centipt64(sc.content_height_centipt))
+      buf.write_string(",\"scroll_offset_x\":")
+      buf.write_string(format_centipt64(sc.offset_x_centipt))
+      buf.write_string(",\"scroll_offset_y\":")
+      buf.write_string(format_centipt64(sc.offset_y_centipt))
+    }
+    None => ()
+  }
+  match v.text_input {
+    Some(ti) => {
+      buf.write_string(",\"input_text\":")
+      write_json_string(buf, ti.text)
+      buf.write_string(",\"input_placeholder\":")
+      write_json_string(buf, ti.placeholder)
+      buf.write_string(",\"input_sel_start\":")
+      buf.write_string(ti.sel_start.to_string())
+      buf.write_string(",\"input_sel_end\":")
+      buf.write_string(ti.sel_end.to_string())
+      buf.write_string(",\"input_marked_start\":")
+      buf.write_string(ti.marked_start.to_string())
+      buf.write_string(",\"input_marked_end\":")
+      buf.write_string(ti.marked_end.to_string())
+      buf.write_string(",\"input_focused\":")
+      buf.write_string(if ti.focused { "true" } else { "false" })
+      buf.write_string(",\"input_multiline\":")
+      buf.write_string(if ti.multiline { "true" } else { "false" })
+      buf.write_string(",\"input_autofill\":")
+      write_json_string(buf, autofill_kind_name(ti.autofill))
+      buf.write_string(",\"input_version\":")
+      buf.write_string(ti.version.to_string())
+    }
+    None => ()
+  }
   buf.write_char('}')
 }
 
@@ -331,6 +432,39 @@ fn collect_host_view_snapshots(
         } else {
           (None, None, None)
         }
+        let scroll : GoldenScrollSnapshot? = if v.kind ==
+          @ui_wire.ViewKind::ScrollView {
+          let (cw, ch) = match v.scroll_props {
+            Some(sp) => (sp.content_width(), sp.content_height())
+            None => (0.0, 0.0)
+          }
+          Some({
+            content_width_centipt: to_centipt64(cw),
+            content_height_centipt: to_centipt64(ch),
+            offset_x_centipt: to_centipt64(v.scroll_offset_x),
+            offset_y_centipt: to_centipt64(v.scroll_offset_y),
+          })
+        } else {
+          None
+        }
+        let text_input : GoldenTextInputSnapshot? = if v.kind ==
+            @ui_wire.ViewKind::TextField ||
+          v.kind == @ui_wire.ViewKind::MultilineTextField {
+          Some({
+            text: v.text_input_text,
+            placeholder: v.text_input_placeholder,
+            sel_start: v.text_input_sel_start,
+            sel_end: v.text_input_sel_end,
+            marked_start: v.text_input_marked_start,
+            marked_end: v.text_input_marked_end,
+            focused: v.text_input_focused,
+            multiline: v.kind == @ui_wire.ViewKind::MultilineTextField,
+            autofill: v.text_input_autofill,
+            version: v.text_input_version,
+          })
+        } else {
+          None
+        }
         out.push({
           view_id: v.view_id,
           kind: v.kind,
@@ -345,6 +479,8 @@ fn collect_host_view_snapshots(
           image_source,
           image_request_id,
           image_tint_rgba,
+          scroll,
+          text_input,
         })
         collect_host_view_snapshots(host, v.children, out)
       }

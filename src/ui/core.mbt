@@ -1972,6 +1972,15 @@ pub fn UiApp::reconnect(
   c.viewport_w_val = width
   c.viewport_h_val = height
   c.scale_val = scale
+  for _, v in c.views {
+    match v.scroll_state {
+      Some(sc) => {
+        sc.offset_x = snap_edge_logical(sc.offset_x, scale)
+        sc.offset_y = snap_edge_logical(sc.offset_y, scale)
+      }
+      None => ()
+    }
+  }
   c.rt.batch(() => {
     c.viewport_w.set(width)
     c.viewport_h.set(height)

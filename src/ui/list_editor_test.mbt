@@ -993,3 +993,498 @@ test "DEF-03 regression: expanded rows in 1,000-row and 50,000-row demos wrap wi
     assert_true(host.text_pool().is_clean())
   }
 }
+
+///|
+test "adversarial: off-screen pinned row deleted cleans up callbacks/scopes, reactive style/placeholder updates preserve IME composition" {
+  let list_ref : Ref[@delta.RxList[(Int32, String)]?] = Ref(None)
+  let vl_h : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let placeholder_atom_ref : Ref[@delta.Atom[String]?] = Ref(None)
+  let highlight_atom_ref : Ref[@delta.Atom[Bool]?] = Ref(None)
+  let text_color_atom_ref : Ref[@delta.Atom[@ui.Color]?] = Ref(None)
+
+  let app = @ui.UiApp::mount(
+    ctx => {
+      let data = ctx.scope().with_scope(() => {
+        @delta.rx_list(
+          ctx.runtime(),
+          Array::makei(40, i => (i + 1, "Row " + (i + 1).to_string())),
+        )
+      })
+      list_ref.val = Some(data)
+      let ph = ctx.atom("Placeholder A")
+      let hl = ctx.atom(false)
+      let tc = ctx.atom(@ui.Color::rgb(15, 23, 42))
+      placeholder_atom_ref.val = Some(ph)
+      highlight_atom_ref.val = Some(hl)
+      text_color_atom_ref.val = Some(tc)
+
+      let vh = @ui.virtual_list(
+          ctx,
+          data,
+          key_of=p => p.0,
+          estimate_size=(_, _) => (360.0, 100.0),
+          overscan=1,
+          render_row=(rctx, ictx) => {
+            let k = ictx.key()
+            @ui.box(rctx)
+            ..style(@layout.flex_column().with_height(@layout.px(100.0)))
+            ..bind_background(() => {
+              if hl.get() {
+                @ui.Color::rgb(254, 249, 195)
+              } else {
+                @ui.Color::white()
+              }
+            })
+            ..children(card => {
+              @ui.text_field(card)
+              ..value(ictx.peek_item().1)
+              ..bind_placeholder(() => ph.get() + " #" + k.to_string())
+              ..bind_color(() => tc.get())
+              ..a11y(label="PinInput " + k.to_string())
+              ..on_change(_ => ())
+              ..on_focus(_ => ())
+              .mount()
+            })
+            .mount()
+          },
+        )
+        ..style(
+          @layout.flex_column().with_size(@layout.px(360.0), @layout.px(300.0)),
+        )
+        .handle()
+      vl_h.val = vh
+    },
+    width=360.0,
+    height=300.0,
+    scale=2.0,
+  ).unwrap()
+
+  let host = @ui.VirtualMobileHost::new(host_gen=1)
+  assert_true(host.tick(app))
+
+  let inp1 = host.find_by_a11y_label("PinInput 1").unwrap()
+  let inp1_id = inp1.view_id
+  let writes_before = inp1.text_input_applied_writes
+
+  // Start Chinese pinyin composition on Row 1.
+  assert_true(
+    app.enqueue_event_bytes(
+      host.encode_text_input_snapshot(
+        inp1_id,
+        text="中文pin'yin",
+        sel_start=9,
+        sel_end=9,
+        marked_start=2,
+        marked_end=9,
+        focused=true,
+      ),
+    ),
+  )
+  assert_true(host.tick(app))
+  assert_eq(app.virtual_list_stats(vl_h.val).unwrap().pinned_rows, 1)
+
+  // Mutate reactive background, placeholder, and text color WHILE composing ->
+  // MUST update style & placeholder without touching text/sel/marked or incrementing applied_writes!
+  highlight_atom_ref.val.unwrap().set(true)
+  placeholder_atom_ref.val.unwrap().set("Placeholder B")
+  text_color_atom_ref.val.unwrap().set(@ui.Color::rgb(37, 99, 235))
+  assert_true(host.tick(app))
+  let inp1_mid = host.view(inp1_id).unwrap()
+  assert_eq(inp1_mid.text_input_text, "中文pin'yin")
+  assert_eq(inp1_mid.text_input_sel_start, 9)
+  assert_eq(inp1_mid.text_input_sel_end, 9)
+  assert_eq(inp1_mid.text_input_marked_start, 2)
+  assert_eq(inp1_mid.text_input_marked_end, 9)
+  assert_true(inp1_mid.text_input_focused)
+  assert_eq(inp1_mid.text_input_placeholder, "Placeholder B #1")
+  assert_eq(inp1_mid.text_input_applied_writes, writes_before)
+
+  // Scroll far off-screen so Row 1 is pinned off-screen.
+  assert_true(
+    app.enqueue_event_bytes(host.encode_scroll(vl_h.val.view_id(), 0.0, 2000.0)),
+  )
+  assert_true(host.tick(app))
+  assert_true(host.view(inp1_id) is Some(_))
+  assert_eq(app.virtual_list_stats(vl_h.val).unwrap().pinned_rows, 1)
+  let cbs_before_delete = app.active_callback_slot_count()
+
+  // Delete the off-screen pinned Row 1 via RxList::splice ->
+  // MUST cleanly unmount Row 1, release its callback slots & OwnerScope, and drop pinned_rows to 0!
+  ignore(list_ref.val.unwrap().splice(0, 1))
+  assert_true(host.tick(app))
+  assert_true(host.view(inp1_id) is None)
+  assert_eq(app.virtual_list_stats(vl_h.val).unwrap().pinned_rows, 0)
+  assert_eq(app.active_callback_slot_count(), cbs_before_delete - 2)
+
+  assert_true(app.dispose(host.text_pool()))
+  host.destroy()
+  assert_true(app.is_clean())
+  assert_true(host.text_pool().is_clean())
+}
+
+///|
+test "adversarial: dual-host consecutive reject resync while composing, reconnect, host2 initial reject, then commit" {
+  let app = @ui.UiApp::mount(
+    @ui.list_editor_golden_root,
+    host_gen=1,
+    width=390.0,
+    height=600.0,
+    scale=2.0,
+  ).unwrap()
+  let host1 = @ui.VirtualMobileHost::new(host_gen=1, pool_start_id=1)
+  assert_true(host1.tick(app))
+
+  let vl_id = host1.find_by_a11y_label("Main Virtual List").unwrap().view_id
+  let inp1_id = host1.find_by_a11y_label("Input 1").unwrap().view_id
+  let btn_head_id = host1
+    .find_by_a11y_label("Btn Head Insert")
+    .unwrap()
+    .view_id
+
+  // Compose on host1 (v=1 -> v=2) and scroll to y = 1200.0
+  assert_true(
+    app.enqueue_event_bytes(
+      host1.encode_text_input_snapshot(
+        inp1_id,
+        text="拼",
+        sel_start=1,
+        sel_end=1,
+        focused=true,
+      ),
+    ),
+  )
+  assert_true(host1.tick(app))
+  assert_true(
+    app.enqueue_event_bytes(
+      host1.encode_text_input_snapshot(
+        inp1_id,
+        text="拼yin",
+        sel_start=4,
+        sel_end=4,
+        marked_start=1,
+        marked_end=4,
+        focused=true,
+      ),
+    ),
+  )
+  assert_true(host1.tick(app))
+  assert_true(app.enqueue_event_bytes(host1.encode_scroll(vl_id, 0.0, 1200.0)))
+  assert_true(host1.tick(app))
+
+  // Reject on host1, retry on host1
+  host1.reject_next_frame()
+  assert_true(app.enqueue_event_bytes(host1.encode_press(btn_head_id)))
+  assert_false(host1.tick(app))
+  assert_true(host1.tick(app))
+  let h1_inp = host1.view(inp1_id).unwrap()
+  assert_eq(h1_inp.text_input_version, 2)
+  assert_eq(h1_inp.text_input_marked_start, 1)
+  assert_eq(h1_inp.text_input_marked_end, 4)
+  assert_true(host1.view(vl_id).unwrap().scroll_offset_y > 1200.0)
+
+  // Reconnect to host2 while composing, then REJECT host2's VERY FIRST frame!
+  host1.destroy()
+  assert_true(
+    app.reconnect(2, 430.0, 640.0, 3.0, host1.text_pool(), dark_mode=true),
+  )
+  assert_true(host1.text_pool().is_clean())
+
+  let host2 = @ui.VirtualMobileHost::new(host_gen=2, pool_start_id=2000)
+  host2.reject_next_frame()
+  assert_false(host2.tick(app))
+  assert_eq(host2.active_view_count(), 0)
+  assert_true(host2.text_pool().violation_count() == 0)
+
+  // Retry host2 -> succeeds cleanly, version=0, composing preserved, offset_y > 1200.0
+  assert_true(host2.tick(app))
+  let h2_inp = host2.view(inp1_id).unwrap()
+  assert_eq(h2_inp.text_input_version, 0)
+  assert_eq(h2_inp.text_input_text, "拼yin")
+  assert_eq(h2_inp.text_input_marked_start, 1)
+  assert_eq(h2_inp.text_input_marked_end, 4)
+  assert_true(h2_inp.text_input_focused)
+  assert_true(host2.view(vl_id).unwrap().scroll_offset_y > 1200.0)
+
+  // Commit pinyin on host2 (v=0 -> v=1) -> accepted and updates header!
+  assert_true(
+    app.enqueue_event_bytes(
+      host2.encode_text_input_snapshot(
+        inp1_id,
+        text="拼音",
+        sel_start=2,
+        sel_end=2,
+        marked_start=-1,
+        marked_end=-1,
+        focused=true,
+      ),
+    ),
+  )
+  assert_true(host2.tick(app))
+  assert_eq(host2.view(inp1_id).unwrap().text_input_version, 1)
+  assert_true(
+    host2
+    .find_by_a11y_label("List Header Title")
+    .unwrap()
+    .shaped_text
+    .unwrap()
+    .text()
+    .contains("拼音"),
+  )
+
+  host2.destroy()
+  assert_true(app.dispose(host2.text_pool()))
+  assert_true(app.is_clean())
+  assert_true(host2.text_pool().is_clean())
+}
+
+///|
+test "adversarial: empty virtual_list -> populate -> 10x height surge & shrink above viewport -> clear -> dispose without flush" {
+  let list_ref : Ref[@delta.RxList[(Int32, Double)]?] = Ref(None)
+  let vl_h : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+
+  let app = @ui.UiApp::mount(
+    ctx => {
+      let data = ctx.scope().with_scope(() => {
+        let empty : Array[(Int32, Double)] = []
+        @delta.rx_list(ctx.runtime(), empty)
+      })
+      list_ref.val = Some(data)
+      let vh = @ui.virtual_list(
+          ctx,
+          data,
+          key_of=p => p.0,
+          estimate_size=(p, _) => (320.0, p.1),
+          overscan=1,
+          render_row=(rctx, ictx) => {
+            @ui.box(rctx)
+            ..bind_style(() => {
+              @layout.flex_column().with_height(@layout.px(ictx.item().1))
+            })
+            ..a11y(label="SurgeRow " + ictx.key().to_string())
+            .mount()
+          },
+        )
+        ..style(
+          @layout.flex_column().with_size(@layout.px(320.0), @layout.px(300.0)),
+        )
+        .handle()
+      vl_h.val = vh
+    },
+    width=320.0,
+    height=300.0,
+    scale=2.0,
+  ).unwrap()
+
+  let host = @ui.VirtualMobileHost::new(host_gen=1)
+  // Empty list first frame: content_height == 0.0, mounted_rows == 0
+  assert_true(host.tick(app))
+  let st_empty = app.virtual_list_stats(vl_h.val).unwrap()
+  assert_eq(st_empty.total_items, 0)
+  assert_eq(st_empty.mounted_rows, 0)
+  assert_eq(st_empty.content_height, 0.0)
+  assert_eq(
+    host.view(vl_h.val.view_id()).unwrap().scroll_props.unwrap().content_height(),
+    0.0,
+  )
+
+  // Populate 50 rows of 50.0px each (total 2500.0px) and scroll to y = 1000.0 (anchor row key 21)
+  let data = list_ref.val.unwrap()
+  let batch50 = Array::makei(50, i => (i + 1, 50.0))
+  ignore(data.splice(0, 0, inserted=batch50))
+  assert_true(host.tick(app))
+  assert_eq(app.virtual_list_stats(vl_h.val).unwrap().content_height, 2500.0)
+
+  assert_true(
+    app.enqueue_event_bytes(host.encode_scroll(vl_h.val.view_id(), 0.0, 1000.0)),
+  )
+  assert_true(host.tick(app))
+
+  // Surge row 0 (far above viewport) from 50.0 -> 500.0 (10x!) via Replace/Set
+  data.set(0, (1, 500.0))
+  assert_true(host.tick(app))
+  let st_surged = app.virtual_list_stats(vl_h.val).unwrap()
+  assert_eq(st_surged.content_height, 2950.0)
+  assert_eq(st_surged.scroll_offset_y, 1450.0)
+  assert_eq(host.view(vl_h.val.view_id()).unwrap().scroll_offset_y, 1450.0)
+
+  // Shrink row 0 back to 50.0 -> content_height returns to 2500.0, offset returns to 1000.0
+  data.set(0, (1, 50.0))
+  assert_true(host.tick(app))
+  let st_shrunk = app.virtual_list_stats(vl_h.val).unwrap()
+  assert_eq(st_shrunk.content_height, 2500.0)
+  assert_eq(st_shrunk.scroll_offset_y, 1000.0)
+
+  // Clear all rows back to empty -> content_height == 0.0, scroll_offset_y == 0.0, mounted_rows == 0
+  data.clear()
+  assert_true(host.tick(app))
+  let st_cleared = app.virtual_list_stats(vl_h.val).unwrap()
+  assert_eq(st_cleared.total_items, 0)
+  assert_eq(st_cleared.mounted_rows, 0)
+  assert_eq(st_cleared.content_height, 0.0)
+  assert_eq(st_cleared.scroll_offset_y, 0.0)
+
+  // Mutate list and dispose directly WITHOUT another flush -> 100% clean!
+  data.push((99, 80.0))
+  data.push((100, 120.0))
+  host.destroy()
+  assert_true(app.dispose(host.text_pool()))
+  assert_true(app.is_clean())
+  assert_true(host.text_pool().is_clean())
+}
+
+///|
+test "Q-02 18-step list_editor golden trajectory invariants and canonical JSON match" {
+  let traj = @ui.run_list_editor_golden_trajectory()
+  assert_eq(traj.steps.length(), 18)
+  assert_true(traj.final_app_clean)
+  assert_true(traj.final_old_pool_clean)
+  assert_true(traj.final_new_pool_clean)
+
+  // Step 1: initial_mount bounded active views, OTP & multiline present
+  let s1 = traj.steps[0]
+  assert_eq(s1.step_name, "initial_mount")
+  assert_true(s1.accepted)
+  assert_true(s1.active_views > 20 && s1.active_views < 160)
+  assert_eq(s1.pool_violations, 0)
+
+  // Step 2: idle_frame zero work
+  let s2 = traj.steps[1]
+  assert_eq(s2.step_name, "idle_frame")
+  assert_eq(s2.layout_solves_delta, 0)
+  assert_eq(s2.text_measures_delta, 0)
+  assert_eq(s2.frame_ops, 0)
+
+  // Step 3..9: Input 1 keeps exact same view_id and marked=[2, 8] across reorder, row-0 grow,
+  // external write, off-screen scroll (y=4000), head insert (y>4000), and scroll back (y=0).
+  let inp1_initial_id = {
+    let mut found = 0
+    for v in s1.views {
+      if v.box_style.a11y_label() == "Input 1" {
+        found = v.view_id
+      }
+    }
+    found
+  }
+  assert_true(inp1_initial_id > 0)
+  for idx in [2, 3, 4, 5, 6, 7, 8] {
+    let mut matched = false
+    for v in traj.steps[idx].views {
+      if v.box_style.a11y_label() == "Input 1" {
+        let ti = v.text_input.unwrap()
+        assert_eq(v.view_id, inp1_initial_id)
+        assert_eq(ti.text, "你好ni'hao")
+        assert_eq(ti.sel_start, 8)
+        assert_eq(ti.sel_end, 8)
+        assert_eq(ti.marked_start, 2)
+        assert_eq(ti.marked_end, 8)
+        assert_true(ti.focused)
+        assert_eq(ti.version, 1)
+        matched = true
+      }
+    }
+    assert_true(matched)
+  }
+
+  // Step 5: Row 0 above composing grows content_height strictly.
+  let vl_ch_s4 = {
+    let mut h = 0L
+    for v in traj.steps[3].views {
+      if v.box_style.a11y_label() == "Main Virtual List" {
+        h = v.scroll.unwrap().content_height_centipt
+      }
+    }
+    h
+  }
+  let vl_ch_s5 = {
+    let mut h = 0L
+    for v in traj.steps[4].views {
+      if v.box_style.a11y_label() == "Main Virtual List" {
+        h = v.scroll.unwrap().content_height_centipt
+      }
+    }
+    h
+  }
+  assert_true(vl_ch_s5 > vl_ch_s4)
+
+  // Step 8: Head insert compensates scroll_offset_y strictly above 4000.0.
+  let vl_oy_s8 = {
+    let mut oy = 0L
+    for v in traj.steps[7].views {
+      if v.box_style.a11y_label() == "Main Virtual List" {
+        oy = v.scroll.unwrap().offset_y_centipt
+      }
+    }
+    oy
+  }
+  assert_true(vl_oy_s8 > 400000L)
+
+  // Step 10: pinyin_commit_discard_stale preserves committed text and rejects stale external write
+  let s10 = traj.steps[9]
+  assert_eq(s10.step_name, "pinyin_commit_discard_stale")
+  assert_true(s10.accepted)
+  let mut found_committed = false
+  for v in s10.views {
+    if v.box_style.a11y_label() == "Input 1" {
+      let ti = v.text_input.unwrap()
+      assert_eq(v.view_id, inp1_initial_id)
+      assert_eq(ti.text, "你好世界")
+      assert_eq(ti.marked_start, -1)
+      assert_eq(ti.marked_end, -1)
+      assert_eq(ti.version, 2)
+      found_committed = true
+    }
+  }
+  assert_true(found_committed)
+
+  // Step 13 & 14: reject_head_insert & resync_after_reject preserves scroll_offset_y > 1500
+  assert_false(traj.steps[12].accepted)
+  assert_true(traj.steps[13].accepted)
+  let vl_oy_s14 = {
+    let mut oy = 0L
+    for v in traj.steps[13].views {
+      if v.box_style.a11y_label() == "Main Virtual List" {
+        oy = v.scroll.unwrap().offset_y_centipt
+      }
+    }
+    oy
+  }
+  assert_true(vl_oy_s14 > 150000L)
+
+  // Step 16 & 17: reconnect_host2 (v=0) -> post_reconnect_input_v1 (v=1)
+  assert_eq(traj.steps[15].host_gen, 2)
+  assert_eq(traj.steps[16].host_gen, 2)
+  let mut found_reconnect_v0 = false
+  for v in traj.steps[15].views {
+    if v.box_style.a11y_label() == "Input 2" {
+      let ti = v.text_input.unwrap()
+      assert_eq(ti.text, "4829109")
+      assert_eq(ti.version, 0)
+      assert_eq(ti.autofill, @ui_wire.AutofillKind::OneTimeCode)
+      found_reconnect_v0 = true
+    }
+  }
+  assert_true(found_reconnect_v0)
+  let mut found_post_reconnect = false
+  for v in traj.steps[16].views {
+    if v.box_style.a11y_label() == "Input 2" {
+      let ti = v.text_input.unwrap()
+      assert_eq(ti.text, "998877")
+      assert_eq(ti.version, 1)
+      assert_eq(ti.autofill, @ui_wire.AutofillKind::OneTimeCode)
+      found_post_reconnect = true
+    }
+  }
+  assert_true(found_post_reconnect)
+
+  // Step 18: dispose_clean zero views, zero pool entries, zero violations
+  let s18 = traj.steps[17]
+  assert_eq(s18.step_name, "dispose_clean")
+  assert_true(s18.accepted)
+  assert_eq(s18.active_views, 0)
+  assert_eq(s18.active_text_pool_entries, 0)
+  assert_eq(s18.pool_violations, 0)
+
+  let json = traj.to_canonical_json()
+  assert_eq(json, @ui.list_editor_golden_expected_json())
+}
+

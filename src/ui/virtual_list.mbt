@@ -405,6 +405,67 @@ fn[T] apply_splice_to_array(
 }
 
 ///|
+fn[T, K : Hash + Eq] VirtualListState::capture_scroll_anchor(
+  self : VirtualListState[T, K],
+  surviving_keys : Map[K, Int32]?,
+) -> (K, Double)? {
+  let old_n = self.accepted.length()
+  if self.offset_y <= 0.0 || old_n == 0 || self.user_scrolled_this_frame {
+    return None
+  }
+  let scale = self.core.scale_val
+  let first_idx = self.fenwick.lower_bound(self.offset_y).min(old_n - 1)
+  let old_top = snap_edge_logical(self.fenwick.prefix_sum(first_idx), scale)
+  let anchor_within = self.offset_y - old_top
+  match surviving_keys {
+    None => Some((self.accepted_keys[first_idx], anchor_within))
+    Some(new_k2i) => {
+      for i = first_idx; i < old_n; i = i + 1 {
+        let k = self.accepted_keys[i]
+        if new_k2i.contains(k) {
+          return Some((k, anchor_within))
+        }
+      }
+      for i = first_idx - 1; i >= 0; i = i - 1 {
+        let k = self.accepted_keys[i]
+        if new_k2i.contains(k) {
+          return Some((k, anchor_within))
+        }
+      }
+      None
+    }
+  }
+}
+
+///|
+fn[T, K : Hash + Eq] VirtualListState::restore_scroll_anchor(
+  self : VirtualListState[T, K],
+  anchor : (K, Double)?,
+) -> Unit {
+  match anchor {
+    Some((ak, anchor_within)) =>
+      match self.key_to_index.get(ak) {
+        Some(new_anchor_idx) => {
+          let scale = self.core.scale_val
+          let new_top = snap_edge_logical(
+            self.fenwick.prefix_sum(new_anchor_idx),
+            scale,
+          )
+          let desired = sanitize_non_neg(new_top + anchor_within)
+          if (desired - self.offset_y).abs() > 0.001 {
+            self.offset_y = desired
+            self.scroll_state.offset_y = desired
+            self.scroll_state.pending_offset_correction = true
+            self.offset_corrections = self.offset_corrections + 1
+          }
+        }
+        None => ()
+      }
+    None => ()
+  }
+}
+
+///|
 fn[T, K : Hash + Eq] VirtualListState::consume_pending_patches(
   self : VirtualListState[T, K],
 ) -> Bool {
@@ -449,6 +510,7 @@ fn[T, K : Hash + Eq] VirtualListState::consume_pending_patches(
       }
     }
     if all_same_key_set_at {
+      let anchor = self.capture_scroll_anchor(None)
       self.core.rt.batch(() => {
         for p in all_patches {
           match p {
@@ -471,6 +533,7 @@ fn[T, K : Hash + Eq] VirtualListState::consume_pending_patches(
           }
         }
       })
+      self.restore_scroll_anchor(anchor)
       return true
     }
 
@@ -478,6 +541,7 @@ fn[T, K : Hash + Eq] VirtualListState::consume_pending_patches(
     if all_patches.length() == 1 {
       match all_patches[0] {
         Reorder(info) => {
+          let anchor = self.capture_scroll_anchor(None)
           info.apply_to_array(self.cursor)
           info.apply_to_array(self.accepted)
           info.apply_to_array(self.accepted_keys)
@@ -504,6 +568,7 @@ fn[T, K : Hash + Eq] VirtualListState::consume_pending_patches(
               }
             })
           })
+          self.restore_scroll_anchor(anchor)
           return true
         }
         _ => ()
@@ -549,31 +614,7 @@ fn[T, K : Hash + Eq] VirtualListState::consume_pending_patches(
   }
 
   // Capture anchor before replacing accepted projection (when scrolled down).
-  let old_n = self.accepted.length()
-  let scale = self.core.scale_val
-  let mut anchor_key_opt : K? = None
-  let mut anchor_within = 0.0
-  if self.offset_y > 0.0 && old_n > 0 && !self.user_scrolled_this_frame {
-    let first_idx = self.fenwick.lower_bound(self.offset_y).min(old_n - 1)
-    let old_top = snap_edge_logical(self.fenwick.prefix_sum(first_idx), scale)
-    anchor_within = self.offset_y - old_top
-    for i = first_idx; i < old_n; i = i + 1 {
-      let k = self.accepted_keys[i]
-      if new_k2i.contains(k) {
-        anchor_key_opt = Some(k)
-        break
-      }
-    }
-    if anchor_key_opt is None {
-      for i = first_idx - 1; i >= 0; i = i - 1 {
-        let k = self.accepted_keys[i]
-        if new_k2i.contains(k) {
-          anchor_key_opt = Some(k)
-          break
-        }
-      }
-    }
-  }
+  let anchor = self.capture_scroll_anchor(Some(new_k2i))
 
   // Build new heights & widths preserving measured sizes for surviving keys.
   let new_hs : Array[Double] = Array(capacity=n)
@@ -637,26 +678,7 @@ fn[T, K : Hash + Eq] VirtualListState::consume_pending_patches(
   })
 
   // Anchor offset restoration when scrolled down.
-  match anchor_key_opt {
-    Some(ak) =>
-      match self.key_to_index.get(ak) {
-        Some(new_anchor_idx) => {
-          let new_top = snap_edge_logical(
-            self.fenwick.prefix_sum(new_anchor_idx),
-            scale,
-          )
-          let desired = sanitize_non_neg(new_top + anchor_within)
-          if (desired - self.offset_y).abs() > 0.001 {
-            self.offset_y = desired
-            self.scroll_state.offset_y = desired
-            self.scroll_state.pending_offset_correction = true
-            self.offset_corrections = self.offset_corrections + 1
-          }
-        }
-        None => ()
-      }
-    None => ()
-  }
+  self.restore_scroll_anchor(anchor)
   true
 }
 
@@ -1003,6 +1025,10 @@ fn[T, K : Hash + Eq] VirtualListState::prepare_pass(
   self : VirtualListState[T, K],
 ) -> Bool {
   let mut changed = false
+  if self.scroll_state.offset_y != self.offset_y {
+    self.offset_y = self.scroll_state.offset_y
+    self.scroll_dirty = true
+  }
   if !self.initialized {
     self.initialize_from_source()
     changed = true
@@ -1124,7 +1150,12 @@ fn[T, K] VirtualListState::finalize_scroll_props(
   let content_w = if self.fill_width {
     self.viewport_w
   } else {
-    self.max_width_tree.query_max(0, self.accepted.length()).max(self.viewport_w)
+    snap_edge_logical(
+      self.max_width_tree.query_max(0, self.accepted.length()).max(
+        self.viewport_w,
+      ),
+      scale,
+    )
   }
   let max_off = if self.viewport_h > 0.0 {
     (total_h - self.viewport_h).max(0.0)

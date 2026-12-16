@@ -23,6 +23,8 @@ pub fn image(ViewCtx, String) -> ImageBuilder
 
 pub fn image_reactive(ViewCtx, () -> String) -> ImageBuilder
 
+pub fn list_editor_golden_expected_json() -> String
+
 pub fn list_editor_golden_root(ViewCtx) -> Unit
 
 pub fn list_editor_scale_50k_root(ViewCtx) -> Unit
@@ -30,6 +32,8 @@ pub fn list_editor_scale_50k_root(ViewCtx) -> Unit
 pub fn multiline_text_field(ViewCtx) -> TextFieldBuilder
 
 pub fn row(ViewCtx) -> ContainerBuilder
+
+pub fn run_list_editor_golden_trajectory() -> GoldenTrajectory raise @ui_wire.WireError
 
 pub fn run_showcase_golden_trajectory() -> GoldenTrajectory raise @ui_wire.WireError
 
@@ -134,6 +138,14 @@ pub fn FourPartyTextPool::violation_count(Self) -> Int32
 pub impl @text.TextMeasurer for FourPartyTextPool
 
 #derive(Eq, @debug.Debug)
+pub struct GoldenScrollSnapshot {
+  content_width_centipt : Int64
+  content_height_centipt : Int64
+  offset_x_centipt : Int64
+  offset_y_centipt : Int64
+}
+
+#derive(Eq, @debug.Debug)
 pub struct GoldenStepSnapshot {
   step_name : String
   host_gen : Int32
@@ -149,6 +161,20 @@ pub struct GoldenStepSnapshot {
   views : Array[GoldenViewSnapshot]
 }
 pub fn GoldenStepSnapshot::to_canonical_json(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub struct GoldenTextInputSnapshot {
+  text : String
+  placeholder : String
+  sel_start : Int32
+  sel_end : Int32
+  marked_start : Int32
+  marked_end : Int32
+  focused : Bool
+  multiline : Bool
+  autofill : @ui_wire.AutofillKind
+  version : Int32
+}
 
 #derive(Eq, @debug.Debug)
 pub struct GoldenTrajectory {
@@ -174,6 +200,8 @@ pub struct GoldenViewSnapshot {
   image_source : String?
   image_request_id : Int32?
   image_tint_rgba : UInt32?
+  scroll : GoldenScrollSnapshot?
+  text_input : GoldenTextInputSnapshot?
 }
 pub fn GoldenViewSnapshot::to_canonical_json(Self) -> String
 
