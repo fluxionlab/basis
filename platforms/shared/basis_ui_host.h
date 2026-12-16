@@ -48,6 +48,33 @@ typedef struct basis_ui_view {
   uint32_t image_tint_rgba;
   uint16_t *image_source;
   int32_t image_source_len;
+  /* ScrollView state */
+  int has_scroll_props;
+  int32_t scroll_flags;
+  double scroll_content_width;
+  double scroll_content_height;
+  double scroll_offset_x;
+  double scroll_offset_y;
+  int32_t scroll_offset_resets;
+  /* TextField / MultilineTextField state */
+  int has_text_input_props;
+  int32_t text_input_version;
+  uint16_t *text_input_text;
+  int32_t text_input_text_len;
+  uint16_t *text_input_placeholder;
+  int32_t text_input_placeholder_len;
+  int32_t text_input_sel_start;
+  int32_t text_input_sel_end;
+  int32_t text_input_marked_start;
+  int32_t text_input_marked_end;
+  int32_t text_input_focused;
+  int32_t text_input_multiline;
+  int32_t text_input_editable;
+  basis_ui_autofill_kind_t text_input_autofill;
+  uint32_t text_input_rgba;
+  double text_input_font_size;
+  int32_t text_input_applied_writes;
+  int32_t text_input_ignored_stale_writes;
 } basis_ui_view_t;
 
 typedef struct basis_ui_host {
@@ -115,6 +142,42 @@ int32_t basis_ui_host_enqueue_environment(
     double safe_left,
     double safe_bottom,
     double safe_right);
+int32_t basis_ui_host_enqueue_scroll(
+    basis_ui_host_t *host,
+    int32_t instance,
+    int32_t view_id,
+    double offset_x,
+    double offset_y,
+    double viewport_w,
+    double viewport_h,
+    int32_t dragging,
+    int32_t decelerating);
+int32_t basis_ui_host_enqueue_text_input_snapshot(
+    basis_ui_host_t *host,
+    int32_t instance,
+    int32_t view_id,
+    const uint16_t *text_utf16,
+    int32_t text_utf16_len,
+    int32_t sel_start,
+    int32_t sel_end,
+    int32_t marked_start,
+    int32_t marked_end,
+    int32_t focused);
+int32_t basis_ui_host_enqueue_text_input_snapshot_utf8(
+    basis_ui_host_t *host,
+    int32_t instance,
+    int32_t view_id,
+    const char *text_utf8,
+    int32_t sel_start,
+    int32_t sel_end,
+    int32_t marked_start,
+    int32_t marked_end,
+    int32_t focused);
+int32_t basis_ui_host_enqueue_text_input_focus(
+    basis_ui_host_t *host,
+    int32_t instance,
+    int32_t view_id,
+    int32_t focused);
 
 int32_t basis_ui_host_tick(basis_ui_host_t *host, int32_t instance);
 

@@ -71,7 +71,138 @@ static void free_view(basis_ui_view_t *v) {
   free(v->a11y_label);
   free(v->text);
   free(v->image_source);
+  free(v->text_input_text);
+  free(v->text_input_placeholder);
   free(v);
+}
+
+static double sanitize_non_neg_double(double v) {
+  return (isfinite(v) && v > 0.0) ? v : 0.0;
+}
+
+static int utf16_equals_utf16le(
+    const uint16_t *cur,
+    int32_t cur_len,
+    const uint8_t *le_bytes,
+    int32_t le_units) {
+  if (cur_len != le_units) {
+    return 0;
+  }
+  for (int32_t i = 0; i < cur_len; i++) {
+    if (cur[i] != basis_ui_wire_read_u16_le(le_bytes + (size_t)i * 2U)) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+static int copy_utf16_host_slice(
+    const uint16_t *src,
+    int32_t units,
+    uint16_t **dst,
+    int32_t *dst_len) {
+  free(*dst);
+  *dst = NULL;
+  *dst_len = 0;
+  if (units <= 0) {
+    return 1;
+  }
+  uint16_t *buf = (uint16_t *)malloc((size_t)units * sizeof(uint16_t));
+  if (buf == NULL) {
+    return 0;
+  }
+  memcpy(buf, src, (size_t)units * sizeof(uint16_t));
+  *dst = buf;
+  *dst_len = units;
+  return 1;
+}
+
+static int utf8_to_utf16_alloc(
+    const char *utf8,
+    uint16_t **out_u16,
+    int32_t *out_len) {
+  *out_u16 = NULL;
+  *out_len = 0;
+  if (utf8 == NULL) {
+    return 0;
+  }
+  size_t byte_len = strlen(utf8);
+  if (byte_len == 0U) {
+    return 1;
+  }
+  /* UTF-16 code unit count is never greater than UTF-8 byte count. */
+  uint16_t *buf = (uint16_t *)malloc(byte_len * sizeof(uint16_t));
+  if (buf == NULL) {
+    return 0;
+  }
+  size_t i = 0;
+  int32_t n = 0;
+  const unsigned char *s = (const unsigned char *)utf8;
+  while (i < byte_len) {
+    uint32_t cp = 0;
+    unsigned char c0 = s[i];
+    if (c0 < 0x80U) {
+      cp = c0;
+      i += 1U;
+    } else if ((c0 & 0xe0U) == 0xc0U && i + 1U < byte_len) {
+      unsigned char c1 = s[i + 1U];
+      if ((c1 & 0xc0U) != 0x80U) {
+        free(buf);
+        return 0;
+      }
+      cp = ((uint32_t)(c0 & 0x1fU) << 6) | (uint32_t)(c1 & 0x3fU);
+      if (cp < 0x80U) {
+        free(buf);
+        return 0;
+      }
+      i += 2U;
+    } else if ((c0 & 0xf0U) == 0xe0U && i + 2U < byte_len) {
+      unsigned char c1 = s[i + 1U];
+      unsigned char c2 = s[i + 2U];
+      if ((c1 & 0xc0U) != 0x80U || (c2 & 0xc0U) != 0x80U) {
+        free(buf);
+        return 0;
+      }
+      cp = ((uint32_t)(c0 & 0x0fU) << 12) |
+           ((uint32_t)(c1 & 0x3fU) << 6) |
+           (uint32_t)(c2 & 0x3fU);
+      if (cp < 0x800U || (cp >= 0xd800U && cp <= 0xdfffU)) {
+        free(buf);
+        return 0;
+      }
+      i += 3U;
+    } else if ((c0 & 0xf8U) == 0xf0U && i + 3U < byte_len) {
+      unsigned char c1 = s[i + 1U];
+      unsigned char c2 = s[i + 2U];
+      unsigned char c3 = s[i + 3U];
+      if ((c1 & 0xc0U) != 0x80U || (c2 & 0xc0U) != 0x80U || (c3 & 0xc0U) != 0x80U) {
+        free(buf);
+        return 0;
+      }
+      cp = ((uint32_t)(c0 & 0x07U) << 18) |
+           ((uint32_t)(c1 & 0x3fU) << 12) |
+           ((uint32_t)(c2 & 0x3fU) << 6) |
+           (uint32_t)(c3 & 0x3fU);
+      if (cp < 0x10000U || cp > 0x10ffffU) {
+        free(buf);
+        return 0;
+      }
+      i += 4U;
+    } else {
+      free(buf);
+      return 0;
+    }
+    if (cp <= 0xffffU) {
+      buf[n++] = (uint16_t)cp;
+    } else {
+      uint32_t v = cp - 0x10000U;
+      buf[n++] = (uint16_t)(0xd800U + (v >> 10));
+      buf[n++] = (uint16_t)(0xdc00U + (v & 0x3ffU));
+    }
+  }
+  *out_u16 = buf;
+  *out_len = n;
+  return 1;
 }
 
 static int copy_utf16le_slice(
@@ -363,6 +494,12 @@ int32_t basis_ui_host_submit(basis_ui_host_t *host, const uint8_t *frame, int32_
           v->parent_id = -1;
           v->opacity = 1.0;
           v->a11y_role = BASIS_UI_A11Y_NONE;
+          v->text_input_marked_start = -1;
+          v->text_input_marked_end = -1;
+          v->text_input_multiline =
+              (op.view_kind == BASIS_UI_VIEW_MULTILINE_TEXT_FIELD) ? 1 : 0;
+          v->text_input_editable = 1;
+          v->text_input_autofill = BASIS_UI_AUTOFILL_NONE;
           (void)insert_view_entry(host, v);
         }
         break;
@@ -484,6 +621,74 @@ int32_t basis_ui_host_submit(basis_ui_host_t *host, const uint8_t *frame, int32_
         }
         break;
       }
+      case BASIS_UI_OP_SET_SCROLL_PROPS: {
+        basis_ui_view_t *v = find_view_mut(host, op.view_id);
+        if (v != NULL) {
+          v->has_scroll_props = 1;
+          v->scroll_flags = op.scroll_flags;
+          v->scroll_content_width = op.content_width;
+          v->scroll_content_height = op.content_height;
+          if ((op.scroll_flags & BASIS_UI_SCROLL_FLAG_APPLY_OFFSET_CORRECTION) != 0) {
+            if (fabs(v->scroll_offset_x - op.offset_x) > 0.001 ||
+                fabs(v->scroll_offset_y - op.offset_y) > 0.001) {
+              v->scroll_offset_resets += 1;
+            }
+            v->scroll_offset_x = op.offset_x;
+            v->scroll_offset_y = op.offset_y;
+          }
+        }
+        break;
+      }
+      case BASIS_UI_OP_SET_TEXT_INPUT_PROPS: {
+        basis_ui_view_t *v = find_view_mut(host, op.view_id);
+        if (v != NULL) {
+          v->has_text_input_props = 1;
+          v->text_input_autofill = op.autofill_kind;
+          v->text_input_multiline =
+              (op.input_flags & BASIS_UI_TEXT_INPUT_FLAG_MULTILINE) != 0 ? 1 : 0;
+          v->text_input_editable =
+              (op.input_flags & BASIS_UI_TEXT_INPUT_FLAG_EDITABLE) != 0 ? 1 : 0;
+          v->text_input_rgba = op.text_rgba;
+          v->text_input_font_size = op.font_size;
+          (void)copy_utf16le_slice(
+              op.placeholder_utf16le_bytes,
+              op.placeholder_utf16_units,
+              &v->text_input_placeholder,
+              &v->text_input_placeholder_len);
+          if (is_full_sync) {
+            v->text_input_version = op.basis_version;
+          }
+          if (is_full_sync || op.basis_version >= v->text_input_version) {
+            v->text_input_focused =
+                (op.input_flags & BASIS_UI_TEXT_INPUT_FLAG_FOCUSED) != 0 ? 1 : 0;
+          }
+          if ((op.input_flags & BASIS_UI_TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION) != 0) {
+            if (is_full_sync ||
+                (op.basis_version >= v->text_input_version &&
+                 v->text_input_marked_start < 0)) {
+              if (!utf16_equals_utf16le(
+                      v->text_input_text,
+                      v->text_input_text_len,
+                      op.utf16le_bytes,
+                      op.utf16_units)) {
+                (void)copy_utf16le_slice(
+                    op.utf16le_bytes,
+                    op.utf16_units,
+                    &v->text_input_text,
+                    &v->text_input_text_len);
+                v->text_input_applied_writes += 1;
+              }
+              v->text_input_sel_start = op.sel_start;
+              v->text_input_sel_end = op.sel_end;
+              v->text_input_marked_start = op.marked_start;
+              v->text_input_marked_end = op.marked_end;
+            } else {
+              v->text_input_ignored_stale_writes += 1;
+            }
+          }
+        }
+        break;
+      }
       case BASIS_UI_OP_DESTROY_VIEW: {
         basis_ui_view_t *v = find_view_mut(host, op.view_id);
         if (v != NULL) {
@@ -567,13 +772,29 @@ int32_t basis_ui_host_enqueue_event(
   if (host == NULL || ev == NULL) {
     return 0;
   }
-  uint8_t wire[96];
+  size_t need_len = 0;
+  if (basis_ui_wire_event_encoded_size(ev, &need_len) != BASIS_UI_WIRE_OK ||
+      need_len == 0U || need_len > BASIS_UI_MAX_ALIGNED_LEN) {
+    return 0;
+  }
+  uint8_t stack_buf[256];
+  uint8_t *wire = stack_buf;
+  uint8_t *heap_buf = NULL;
+  if (need_len > sizeof(stack_buf)) {
+    heap_buf = (uint8_t *)malloc(need_len);
+    if (heap_buf == NULL) {
+      return 0;
+    }
+    wire = heap_buf;
+  }
   size_t wire_len = 0;
-  if (basis_ui_wire_encode_event(ev, wire, sizeof(wire), &wire_len) != BASIS_UI_WIRE_OK) {
+  if (basis_ui_wire_encode_event(ev, wire, need_len, &wire_len) != BASIS_UI_WIRE_OK) {
+    free(heap_buf);
     return 0;
   }
   moonbit_bytes_t bytes = moonbit_make_bytes_raw((int32_t)wire_len);
   memcpy(bytes, wire, wire_len);
+  free(heap_buf);
   int32_t ok = basis_ui_enqueue_event(instance, bytes, (int32_t)wire_len);
   moonbit_decref(bytes);
   return ok;
@@ -666,6 +887,149 @@ int32_t basis_ui_host_enqueue_environment(
   ev.safe_left = safe_left;
   ev.safe_bottom = safe_bottom;
   ev.safe_right = safe_right;
+  return basis_ui_host_enqueue_event(host, instance, &ev);
+}
+
+int32_t basis_ui_host_enqueue_scroll(
+    basis_ui_host_t *host,
+    int32_t instance,
+    int32_t view_id,
+    double offset_x,
+    double offset_y,
+    double viewport_w,
+    double viewport_h,
+    int32_t dragging,
+    int32_t decelerating) {
+  if (host == NULL) {
+    return 0;
+  }
+  double ox = sanitize_non_neg_double(offset_x);
+  double oy = sanitize_non_neg_double(offset_y);
+  double vw = sanitize_non_neg_double(viewport_w);
+  double vh = sanitize_non_neg_double(viewport_h);
+  basis_ui_view_t *v = find_view_mut(host, view_id);
+  if (v != NULL) {
+    v->scroll_offset_x = ox;
+    v->scroll_offset_y = oy;
+    if (vw == 0.0) {
+      vw = v->width;
+    }
+    if (vh == 0.0) {
+      vh = v->height;
+    }
+  }
+  basis_ui_uplink_event_t ev;
+  memset(&ev, 0, sizeof(ev));
+  ev.host_gen = host->host_gen;
+  ev.event_seq = host->next_event_seq++;
+  ev.view_id = view_id;
+  ev.kind = BASIS_UI_UPLINK_SCROLL_CHANGED;
+  ev.scroll_flags =
+      (dragging ? BASIS_UI_SCROLL_EVENT_FLAG_DRAGGING : 0) |
+      (decelerating ? BASIS_UI_SCROLL_EVENT_FLAG_DECELERATING : 0);
+  ev.offset_x = ox;
+  ev.offset_y = oy;
+  ev.viewport_w = vw;
+  ev.viewport_h = vh;
+  return basis_ui_host_enqueue_event(host, instance, &ev);
+}
+
+int32_t basis_ui_host_enqueue_text_input_snapshot(
+    basis_ui_host_t *host,
+    int32_t instance,
+    int32_t view_id,
+    const uint16_t *text_utf16,
+    int32_t text_utf16_len,
+    int32_t sel_start,
+    int32_t sel_end,
+    int32_t marked_start,
+    int32_t marked_end,
+    int32_t focused) {
+  if (host == NULL || text_utf16_len < 0) {
+    return 0;
+  }
+  int32_t next_ver = 1;
+  basis_ui_view_t *v = find_view_mut(host, view_id);
+  if (v != NULL) {
+    v->text_input_version += 1;
+    next_ver = v->text_input_version;
+    if (!copy_utf16_host_slice(
+            text_utf16, text_utf16_len, &v->text_input_text, &v->text_input_text_len)) {
+      return 0;
+    }
+    v->text_input_sel_start = sel_start;
+    v->text_input_sel_end = sel_end;
+    v->text_input_marked_start = marked_start;
+    v->text_input_marked_end = marked_end;
+    v->text_input_focused = focused ? 1 : 0;
+  }
+  basis_ui_uplink_event_t ev;
+  memset(&ev, 0, sizeof(ev));
+  ev.host_gen = host->host_gen;
+  ev.event_seq = host->next_event_seq++;
+  ev.view_id = view_id;
+  ev.kind = BASIS_UI_UPLINK_TEXT_INPUT_SNAPSHOT;
+  ev.input_version = next_ver;
+  ev.sel_start = sel_start;
+  ev.sel_end = sel_end;
+  ev.marked_start = marked_start;
+  ev.marked_end = marked_end;
+  ev.input_flags = focused ? BASIS_UI_TEXT_INPUT_EVENT_FLAG_FOCUSED : 0;
+  ev.focused = focused ? 1 : 0;
+  ev.text_utf16 = text_utf16;
+  ev.text_utf16_units = text_utf16_len;
+  return basis_ui_host_enqueue_event(host, instance, &ev);
+}
+
+int32_t basis_ui_host_enqueue_text_input_snapshot_utf8(
+    basis_ui_host_t *host,
+    int32_t instance,
+    int32_t view_id,
+    const char *text_utf8,
+    int32_t sel_start,
+    int32_t sel_end,
+    int32_t marked_start,
+    int32_t marked_end,
+    int32_t focused) {
+  uint16_t *u16 = NULL;
+  int32_t u16_len = 0;
+  if (!utf8_to_utf16_alloc(text_utf8, &u16, &u16_len)) {
+    return 0;
+  }
+  int32_t ok = basis_ui_host_enqueue_text_input_snapshot(
+      host,
+      instance,
+      view_id,
+      u16,
+      u16_len,
+      sel_start,
+      sel_end,
+      marked_start,
+      marked_end,
+      focused);
+  free(u16);
+  return ok;
+}
+
+int32_t basis_ui_host_enqueue_text_input_focus(
+    basis_ui_host_t *host,
+    int32_t instance,
+    int32_t view_id,
+    int32_t focused) {
+  if (host == NULL) {
+    return 0;
+  }
+  basis_ui_view_t *v = find_view_mut(host, view_id);
+  if (v != NULL) {
+    v->text_input_focused = focused ? 1 : 0;
+  }
+  basis_ui_uplink_event_t ev;
+  memset(&ev, 0, sizeof(ev));
+  ev.host_gen = host->host_gen;
+  ev.event_seq = host->next_event_seq++;
+  ev.view_id = view_id;
+  ev.kind = BASIS_UI_UPLINK_TEXT_INPUT_FOCUS;
+  ev.focused = focused ? 1 : 0;
   return basis_ui_host_enqueue_event(host, instance, &ev);
 }
 
@@ -837,6 +1201,40 @@ static void write_view_preorder(
       write_utf16_json_str(fp, v->image_source, v->image_source_len);
       fprintf(fp, ",\"image_request_id\":%" PRId32 ",\"image_tint\":", v->image_request_id);
       write_rgba_json(fp, v->image_tint_rgba);
+    }
+    if (v->kind == BASIS_UI_VIEW_SCROLL_VIEW) {
+      fputs(",\"scroll_content_w\":", fp);
+      write_fixed2(fp, v->has_scroll_props ? v->scroll_content_width : 0.0);
+      fputs(",\"scroll_content_h\":", fp);
+      write_fixed2(fp, v->has_scroll_props ? v->scroll_content_height : 0.0);
+      fputs(",\"scroll_offset_x\":", fp);
+      write_fixed2(fp, v->scroll_offset_x);
+      fputs(",\"scroll_offset_y\":", fp);
+      write_fixed2(fp, v->scroll_offset_y);
+    }
+    if (v->kind == BASIS_UI_VIEW_TEXT_FIELD ||
+        v->kind == BASIS_UI_VIEW_MULTILINE_TEXT_FIELD) {
+      fputs(",\"input_text\":", fp);
+      write_utf16_json_str(fp, v->text_input_text, v->text_input_text_len);
+      fputs(",\"input_placeholder\":", fp);
+      write_utf16_json_str(fp, v->text_input_placeholder, v->text_input_placeholder_len);
+      fprintf(
+          fp,
+          ",\"input_sel_start\":%" PRId32
+          ",\"input_sel_end\":%" PRId32
+          ",\"input_marked_start\":%" PRId32
+          ",\"input_marked_end\":%" PRId32
+          ",\"input_focused\":%s"
+          ",\"input_multiline\":%s"
+          ",\"input_autofill\":",
+          v->text_input_sel_start,
+          v->text_input_sel_end,
+          v->text_input_marked_start,
+          v->text_input_marked_end,
+          v->text_input_focused ? "true" : "false",
+          v->kind == BASIS_UI_VIEW_MULTILINE_TEXT_FIELD ? "true" : "false");
+      write_utf8_json_str(fp, basis_ui_autofill_kind_name(v->text_input_autofill));
+      fprintf(fp, ",\"input_version\":%" PRId32, v->text_input_version);
     }
     fputc('}', fp);
     write_view_preorder(fp, host, v->children, v->child_count, first);

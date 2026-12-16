@@ -227,3 +227,104 @@ pub struct UiStats {
   stale_image_events_ignored : Int32
   reconnect_count : Int32
 }
+
+///|
+/// Validated finite scroll event payload dispatched to `scroll_view` / `virtual_list` handlers.
+#derive(Eq, @debug.Debug)
+pub struct ScrollEvent {
+  priv offset_x : Double
+  priv offset_y : Double
+  priv viewport_w : Double
+  priv viewport_h : Double
+  priv dragging : Bool
+  priv decelerating : Bool
+}
+
+///|
+pub fn ScrollEvent::new(
+  offset_x~ : Double = 0.0,
+  offset_y~ : Double = 0.0,
+  viewport_w~ : Double = 0.0,
+  viewport_h~ : Double = 0.0,
+  dragging~ : Bool = false,
+  decelerating~ : Bool = false,
+) -> ScrollEvent {
+  {
+    offset_x: sanitize_non_neg(offset_x),
+    offset_y: sanitize_non_neg(offset_y),
+    viewport_w: sanitize_non_neg(viewport_w),
+    viewport_h: sanitize_non_neg(viewport_h),
+    dragging,
+    decelerating,
+  }
+}
+
+///|
+pub fn ScrollEvent::offset_x(self : ScrollEvent) -> Double {
+  self.offset_x
+}
+
+///|
+pub fn ScrollEvent::offset_y(self : ScrollEvent) -> Double {
+  self.offset_y
+}
+
+///|
+pub fn ScrollEvent::viewport_w(self : ScrollEvent) -> Double {
+  self.viewport_w
+}
+
+///|
+pub fn ScrollEvent::viewport_h(self : ScrollEvent) -> Double {
+  self.viewport_h
+}
+
+///|
+pub fn ScrollEvent::dragging(self : ScrollEvent) -> Bool {
+  self.dragging
+}
+
+///|
+pub fn ScrollEvent::decelerating(self : ScrollEvent) -> Bool {
+  self.decelerating
+}
+
+///|
+/// Snapshot of a composable `text_field` / `multiline_text_field` version-fenced editing state.
+#derive(Eq, @debug.Debug)
+pub struct TextInputState {
+  text : String
+  version : Int32
+  sel_start : Int32
+  sel_end : Int32
+  marked_start : Int32
+  marked_end : Int32
+  focused : Bool
+}
+
+///|
+pub fn TextInputState::is_composing(self : TextInputState) -> Bool {
+  self.marked_start >= 0 && self.marked_end >= self.marked_start
+}
+
+///|
+/// Layered telemetry snapshot for a mounted `virtual_list` instance (guaranteed NaN-free).
+#derive(Eq, @debug.Debug)
+pub struct VirtualListStats {
+  total_items : Int32
+  mounted_rows : Int32
+  pinned_rows : Int32
+  departing_rows : Int32
+  peak_mounted_rows : Int32
+  peak_layout_nodes : Int32
+  window_start : Int32
+  window_end : Int32
+  scroll_offset_y : Double
+  content_width : Double
+  content_height : Double
+  patch_batches : Int32
+  refused_batches : Int32
+  fenwick_updates : Int32
+  max_width_queries : Int32
+  offset_corrections : Int32
+}

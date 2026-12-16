@@ -54,6 +54,164 @@ fn BoxVisualState::to_wire(self : BoxVisualState) -> @ui_wire.WireBoxStyle {
 }
 
 ///|
+priv struct ScrollState {
+  mut horizontal_enabled : Bool
+  mut vertical_enabled : Bool
+  mut content_width : Double
+  mut content_height : Double
+  mut offset_x : Double
+  mut offset_y : Double
+  mut pending_offset_correction : Bool
+  mut has_custom_content_size : Bool
+  mut align_items_start : Bool
+  on_scroll_slot : Ref[((ScrollEvent) -> Unit)?]
+  mut on_scroll_internal : ((ScrollEvent) -> Unit)?
+}
+
+///|
+fn ScrollState::new() -> ScrollState {
+  {
+    horizontal_enabled: false,
+    vertical_enabled: true,
+    content_width: 0.0,
+    content_height: 0.0,
+    offset_x: 0.0,
+    offset_y: 0.0,
+    pending_offset_correction: false,
+    has_custom_content_size: false,
+    align_items_start: false,
+    on_scroll_slot: Ref(None),
+    on_scroll_internal: None,
+  }
+}
+
+///|
+fn ScrollState::to_wire(
+  self : ScrollState,
+  force_offset_correction~ : Bool = false,
+) -> @ui_wire.WireScrollProps {
+  let apply_corr = self.pending_offset_correction ||
+    (force_offset_correction && (self.offset_x > 0.0 || self.offset_y > 0.0))
+  @ui_wire.WireScrollProps::new(
+    apply_offset_correction=apply_corr,
+    horizontal_enabled=self.horizontal_enabled,
+    vertical_enabled=self.vertical_enabled,
+    content_width=self.content_width,
+    content_height=self.content_height,
+    offset_x=self.offset_x,
+    offset_y=self.offset_y,
+  )
+}
+
+///|
+priv struct TextInputRecord {
+  multiline : Bool
+  mut editable : Bool
+  mut autofill_kind : @ui_wire.AutofillKind
+  mut text_rgba : UInt32
+  mut font_size : Double
+  mut placeholder : String
+  mut native_version : Int32
+  mut live_text : String
+  mut sel_start : Int32
+  mut sel_end : Int32
+  mut marked_start : Int32
+  mut marked_end : Int32
+  mut focused : Bool
+  mut pending_write : (String, Int32)?
+  mut apply_text_selection : Bool
+  mut props_basis_version : Int32
+  mut initialized_value : Bool
+  mut value_effect : @delta.EffectHandle?
+  mut placeholder_effect : @delta.EffectHandle?
+  mut text_color_effect : @delta.EffectHandle?
+  on_change_slot : Ref[((String) -> Unit)?]
+  on_state_change_slot : Ref[((TextInputState) -> Unit)?]
+  on_focus_slot : Ref[((Bool) -> Unit)?]
+}
+
+///|
+fn TextInputRecord::new(multiline : Bool) -> TextInputRecord {
+  {
+    multiline,
+    editable: true,
+    autofill_kind: @ui_wire.AutofillKind::None,
+    text_rgba: Color::rgb(24, 28, 36).to_rgba_u32(),
+    font_size: 15.0,
+    placeholder: "",
+    native_version: 0,
+    live_text: "",
+    sel_start: 0,
+    sel_end: 0,
+    marked_start: -1,
+    marked_end: -1,
+    focused: false,
+    pending_write: None,
+    apply_text_selection: true,
+    props_basis_version: 0,
+    initialized_value: false,
+    value_effect: None,
+    placeholder_effect: None,
+    text_color_effect: None,
+    on_change_slot: Ref(None),
+    on_state_change_slot: Ref(None),
+    on_focus_slot: Ref(None),
+  }
+}
+
+///|
+fn TextInputRecord::to_state(self : TextInputRecord) -> TextInputState {
+  {
+    text: self.live_text,
+    version: self.native_version,
+    sel_start: self.sel_start,
+    sel_end: self.sel_end,
+    marked_start: self.marked_start,
+    marked_end: self.marked_end,
+    focused: self.focused,
+  }
+}
+
+///|
+fn TextInputRecord::to_wire(
+  self : TextInputRecord,
+  force_apply~ : Bool = false,
+) -> @ui_wire.WireTextInputProps {
+  let bv = if force_apply {
+    self.native_version.max(self.props_basis_version)
+  } else {
+    self.props_basis_version
+  }
+  @ui_wire.WireTextInputProps::new(
+    basis_version=bv,
+    sel_start=self.sel_start,
+    sel_end=self.sel_end,
+    marked_start=self.marked_start,
+    marked_end=self.marked_end,
+    focused=self.focused,
+    multiline=self.multiline,
+    apply_text_selection=force_apply || self.apply_text_selection,
+    editable=self.editable,
+    autofill_kind=self.autofill_kind,
+    text_rgba=self.text_rgba,
+    font_size=self.font_size,
+    text=self.live_text,
+    placeholder=self.placeholder,
+  )
+}
+
+///|
+priv struct VirtualListHook {
+  prepare_pass : () -> Bool
+  measure_and_reconcile_pass : () -> Bool
+  finalize_scroll_props : () -> Unit
+  on_frame_accepted : () -> Unit
+  dispose_departing_for_reconnect : () -> Unit
+  get_stats : () -> VirtualListStats
+  on_scroll_to : (Double, Double) -> Unit
+}
+
+///|
 priv struct ViewRecord {
   id : Int32
   kind : @ui_wire.ViewKind
@@ -85,6 +243,8 @@ priv struct ViewRecord {
   pointer_slot : Ref[((PointerEvent) -> Unit)?]
   image_loaded_slot : Ref[((Double, Double) -> Unit)?]
   image_failed_slot : Ref[(() -> Unit)?]
+  mut scroll_state : ScrollState?
+  mut text_input : TextInputRecord?
 }
 
 ///|
@@ -94,6 +254,8 @@ priv struct ConfirmedView {
   box_style : @ui_wire.WireBoxStyle?
   shaped_text : @ui_wire.WireShapedText?
   image : (Int32, UInt32, String)?
+  scroll_props : @ui_wire.WireScrollProps?
+  text_input_props : @ui_wire.WireTextInputProps?
 }
 
 ///|
@@ -142,9 +304,18 @@ priv struct UiCore {
   pointer_handlers : Map[Int32, Ref[((PointerEvent) -> Unit)?]]
   image_loaded_handlers : Map[Int32, Ref[((Double, Double) -> Unit)?]]
   image_failed_handlers : Map[Int32, Ref[(() -> Unit)?]]
+  scroll_handlers : Map[Int32, Ref[((ScrollEvent) -> Unit)?]]
+  text_input_change_handlers : Map[Int32, Ref[((String) -> Unit)?]]
+  text_input_state_handlers : Map[Int32, Ref[((TextInputState) -> Unit)?]]
+  text_input_focus_handlers : Map[Int32, Ref[((Bool) -> Unit)?]]
+  virtual_lists : Map[Int32, VirtualListHook]
   dirty_box_styles : Map[Int32, Unit]
   dirty_text_visuals : Map[Int32, Unit]
   dirty_images : Map[Int32, Unit]
+  dirty_scroll_props : Map[Int32, Unit]
+  dirty_text_inputs : Map[Int32, Unit]
+  mut virtual_list_dirty : Bool
+  mut stale_text_writes_ignored : Int32
   mut topology_dirty : Bool
   mut viewport_dirty : Bool
   mut needs_full_sync : Bool
@@ -273,6 +444,28 @@ fn UiCore::resolve_box_style(
       }
       None => ()
     }
+  } else if record.kind == @ui_wire.ViewKind::ScrollView {
+    match record.scroll_state {
+      Some(ss) => {
+        if ss.horizontal_enabled {
+          style = style.with_overflow_x(@layout.Overflow::Scroll)
+        }
+        if ss.vertical_enabled {
+          style = style.with_overflow_y(@layout.Overflow::Scroll)
+          if style.height().is_auto() &&
+            style.flex_grow() > 0.0 &&
+            style.flex_basis().is_auto() {
+            style = style.with_flex_basis(@layout.px(0.0)).with_min_height(
+              @layout.px(0.0),
+            )
+          }
+        }
+        if ss.align_items_start {
+          style = style.with_align_items(@layout.AlignItems::FlexStart)
+        }
+      }
+      None => style = style.with_overflow_y(@layout.Overflow::Scroll)
+    }
   }
   style
 }
@@ -378,6 +571,8 @@ fn UiCore::register_view_cleanup(
     self.dirty_box_styles.remove(vid)
     self.dirty_text_visuals.remove(vid)
     self.dirty_images.remove(vid)
+    self.dirty_scroll_props.remove(vid)
+    self.dirty_text_inputs.remove(vid)
     // Explicitly null out every closure slot to break Perceus RC cycles.
     record.text_fn.val = None
     record.style_source.val = StyleSource::Static(@layout.flex_column())
@@ -385,10 +580,33 @@ fn UiCore::register_view_cleanup(
     record.pointer_slot.val = None
     record.image_loaded_slot.val = None
     record.image_failed_slot.val = None
+    match record.scroll_state {
+      Some(ss) => {
+        ss.on_scroll_slot.val = None
+        ss.on_scroll_internal = None
+      }
+      None => ()
+    }
+    match record.text_input {
+      Some(ti) => {
+        ti.on_change_slot.val = None
+        ti.on_state_change_slot.val = None
+        ti.on_focus_slot.val = None
+        ti.value_effect = None
+        ti.placeholder_effect = None
+        ti.text_color_effect = None
+      }
+      None => ()
+    }
     self.press_handlers.remove(vid)
     self.pointer_handlers.remove(vid)
     self.image_loaded_handlers.remove(vid)
     self.image_failed_handlers.remove(vid)
+    self.scroll_handlers.remove(vid)
+    self.text_input_change_handlers.remove(vid)
+    self.text_input_state_handlers.remove(vid)
+    self.text_input_focus_handlers.remove(vid)
+    self.virtual_lists.remove(vid)
     record.text_layout_scope = None
     record.layout_node = @layout.LayoutNodeId::invalid()
     record.text_layout_node = @layout.LayoutNodeId::invalid()
@@ -495,6 +713,35 @@ fn UiCore::current_view_image(
 }
 
 ///|
+fn UiCore::current_view_scroll_props(
+  record : ViewRecord,
+  force_offset_correction~ : Bool = false,
+) -> @ui_wire.WireScrollProps? {
+  if record.kind != @ui_wire.ViewKind::ScrollView {
+    return None
+  }
+  match record.scroll_state {
+    Some(ss) => Some(ss.to_wire(force_offset_correction~))
+    None => None
+  }
+}
+
+///|
+fn UiCore::current_view_text_input_props(
+  record : ViewRecord,
+  force_apply~ : Bool = false,
+) -> @ui_wire.WireTextInputProps? {
+  if record.kind != @ui_wire.ViewKind::TextField &&
+    record.kind != @ui_wire.ViewKind::MultilineTextField {
+    return None
+  }
+  match record.text_input {
+    Some(ti) => Some(ti.to_wire(force_apply~))
+    None => None
+  }
+}
+
+///|
 fn is_permutation(a : Array[Int32], b : Array[Int32]) -> Bool {
   if a.length() != b.length() {
     return false
@@ -581,14 +828,25 @@ fn UiCore::rebuild_confirmed_snapshot(
   self.confirmed.root_children = self.flattened_children(0)
   for vid in preorder {
     match self.views.get(vid) {
-      Some(v) =>
+      Some(v) => {
+        match v.scroll_state {
+          Some(ss) => ss.pending_offset_correction = false
+          None => ()
+        }
+        match v.text_input {
+          Some(ti) => ti.apply_text_selection = false
+          None => ()
+        }
         self.confirmed.views[vid] = {
           children: self.flattened_children(vid),
           rect: Some(self.current_view_rect(v)),
           box_style: Some(v.visual.to_wire()),
           shaped_text: self.current_view_shaped_text(v),
           image: UiCore::current_view_image(v),
+          scroll_props: UiCore::current_view_scroll_props(v),
+          text_input_props: UiCore::current_view_text_input_props(v),
         }
+      }
       None => ()
     }
   }
@@ -745,6 +1003,73 @@ fn UiCore::dispatch_single_event(
       self.apply_environment(env)
       true
     }
+    ScrollChanged(ev) =>
+      match self.views.get(event.view_id) {
+        Some(v) if v.kind == @ui_wire.ViewKind::ScrollView =>
+          match v.scroll_state {
+            Some(ss) => {
+              ss.offset_x = ev.offset_x()
+              ss.offset_y = ev.offset_y()
+              ss.pending_offset_correction = false
+              // Sync host-confirmed offset so user scroll never echoes back SetScrollProps.
+              match self.confirmed.views.get(event.view_id) {
+                Some(cv) =>
+                  match cv.scroll_props {
+                    Some(prev_sp) =>
+                      self.confirmed.views[event.view_id] = {
+                        ..cv,
+                        scroll_props: Some(
+                          @ui_wire.WireScrollProps::new(
+                            apply_offset_correction=false,
+                            horizontal_enabled=prev_sp.horizontal_enabled(),
+                            vertical_enabled=prev_sp.vertical_enabled(),
+                            content_width=prev_sp.content_width(),
+                            content_height=prev_sp.content_height(),
+                            offset_x=ss.offset_x,
+                            offset_y=ss.offset_y,
+                          ),
+                        ),
+                      }
+                    None => ()
+                  }
+                None => ()
+              }
+              let scroll_ev = ScrollEvent::new(
+                offset_x=ev.offset_x(),
+                offset_y=ev.offset_y(),
+                viewport_w=ev.viewport_w(),
+                viewport_h=ev.viewport_h(),
+                dragging=ev.dragging(),
+                decelerating=ev.decelerating(),
+              )
+              match ss.on_scroll_internal {
+                Some(cb) => cb(scroll_ev)
+                None => ()
+              }
+              match ss.on_scroll_slot.val {
+                Some(cb) => cb(scroll_ev)
+                None => ()
+              }
+              true
+            }
+            None => false
+          }
+        _ => false
+      }
+    TextInputSnapshot(snap) =>
+      match self.views.get(event.view_id) {
+        Some(v) if v.kind == @ui_wire.ViewKind::TextField ||
+          v.kind == @ui_wire.ViewKind::MultilineTextField =>
+          self.apply_native_text_snapshot(v, snap)
+        _ => false
+      }
+    TextInputFocus(focused~) =>
+      match self.views.get(event.view_id) {
+        Some(v) if v.kind == @ui_wire.ViewKind::TextField ||
+          v.kind == @ui_wire.ViewKind::MultilineTextField =>
+          self.apply_native_text_focus(v, focused)
+        _ => false
+      }
   }
 }
 
@@ -763,7 +1088,11 @@ fn UiCore::reorder_children_internal(
   }
   match parent.kind {
     Column | Row | Stack | Box => ()
-    Text | Button | Image => return false
+    ScrollView =>
+      if self.virtual_lists.contains(parent_id) {
+        return false
+      }
+    Text | Button | Image | TextField | MultilineTextField => return false
   }
   let current = self.flattened_children(parent_id)
   if !is_permutation(current, new_order) {
@@ -890,9 +1219,18 @@ pub fn UiApp::mount(
     pointer_handlers: {},
     image_loaded_handlers: {},
     image_failed_handlers: {},
+    scroll_handlers: {},
+    text_input_change_handlers: {},
+    text_input_state_handlers: {},
+    text_input_focus_handlers: {},
+    virtual_lists: {},
     dirty_box_styles: {},
     dirty_text_visuals: {},
     dirty_images: {},
+    dirty_scroll_props: {},
+    dirty_text_inputs: {},
+    virtual_list_dirty: false,
+    stale_text_writes_ignored: 0,
     topology_dirty: true,
     viewport_dirty: true,
     needs_full_sync: true,
@@ -968,6 +1306,42 @@ pub fn UiApp::reorder_children(
 }
 
 ///|
+fn UiCore::sorted_virtual_list_ids(self : UiCore) -> Array[Int32] {
+  let ids : Array[Int32] = []
+  for vid, _ in self.virtual_lists {
+    ids.push(vid)
+  }
+  ids.sort()
+  ids
+}
+
+///|
+fn UiCore::sync_plain_scroll_views(self : UiCore) -> Unit {
+  for vid, v in self.views {
+    if v.kind == @ui_wire.ViewKind::ScrollView {
+      match v.scroll_state {
+        Some(ss) if !ss.has_custom_content_size =>
+          match self.engine.committed_frame(v.layout_node) {
+            Some(frame) => {
+              let r = frame.rect()
+              let cs = frame.content_size()
+              let cw = sanitize_non_neg(cs.width().max(r.width()))
+              let ch = sanitize_non_neg(cs.height().max(r.height()))
+              if ss.content_width != cw || ss.content_height != ch {
+                ss.content_width = cw
+                ss.content_height = ch
+                self.dirty_scroll_props[vid] = ()
+              }
+            }
+            None => ()
+          }
+        _ => ()
+      }
+    }
+  }
+}
+
+///|
 /// Flushes reactive state, runs incremental layout only when geometry/topology
 /// changed, and emits at most one 8-byte aligned downlink mutation frame.
 pub fn UiApp::flush(
@@ -990,24 +1364,75 @@ pub fn UiApp::flush(
     }
   }
   c.scheduler.flush()
+  // Prepare virtual lists (consume RxList patches, update windows if viewport known).
+  let vl_ids = c.sorted_virtual_list_ids()
+  let mut vl_changed_before = false
+  for vid in vl_ids {
+    match c.virtual_lists.get(vid) {
+      Some(hook) =>
+        if (hook.prepare_pass)() {
+          vl_changed_before = true
+        }
+      None => ()
+    }
+  }
+  if vl_changed_before {
+    c.topology_dirty = true
+    c.scheduler.flush()
+  }
   let need_layout = c.viewport_dirty ||
     c.topology_dirty ||
+    c.virtual_list_dirty ||
     c.engine.is_dirty(c.host_root_layout) ||
     (c.needs_full_sync && !c.has_computed_layout_once)
+  let mut unresolved_vl_pass = false
   if need_layout {
-    let res = c.engine.compute(
-      c.host_root_layout,
-      c.viewport_w_val,
-      c.viewport_h_val,
-      measurer,
-      scale_factor=c.scale_val,
-    )
-    c.layout_solves = c.layout_solves + 1
-    c.last_frame_layout_solves = 1
-    c.text_measures = c.text_measures + res.stats.text_measure_calls
-    c.last_frame_text_measures = res.stats.text_measure_calls
-    c.layout_cache_hits = c.layout_cache_hits + res.stats.layout_cache_hits
-    c.has_computed_layout_once = true
+    let max_passes = if vl_ids.is_empty() { 1 } else { 3 }
+    for pass = 0; pass < max_passes; pass = pass + 1 {
+      let res = c.engine.compute(
+        c.host_root_layout,
+        c.viewport_w_val,
+        c.viewport_h_val,
+        measurer,
+        scale_factor=c.scale_val,
+      )
+      c.layout_solves = c.layout_solves + 1
+      c.last_frame_layout_solves = c.last_frame_layout_solves + 1
+      c.text_measures = c.text_measures + res.stats.text_measure_calls
+      c.last_frame_text_measures = c.last_frame_text_measures +
+        res.stats.text_measure_calls
+      c.layout_cache_hits = c.layout_cache_hits + res.stats.layout_cache_hits
+      c.has_computed_layout_once = true
+      if vl_ids.is_empty() {
+        break
+      }
+      let mut any_reconciled = false
+      let current_vl_ids = c.sorted_virtual_list_ids()
+      for vid in current_vl_ids {
+        match c.virtual_lists.get(vid) {
+          Some(hook) =>
+            if (hook.measure_and_reconcile_pass)() {
+              any_reconciled = true
+            }
+          None => ()
+        }
+      }
+      if !any_reconciled {
+        break
+      }
+      if pass + 1 >= max_passes {
+        unresolved_vl_pass = true
+        break
+      }
+      c.scheduler.flush()
+    }
+    c.sync_plain_scroll_views()
+    for vid in c.sorted_virtual_list_ids() {
+      match c.virtual_lists.get(vid) {
+        Some(hook) => (hook.finalize_scroll_props)()
+        None => ()
+      }
+    }
   }
   let ops : Array[@ui_wire.DownlinkOp] = []
   let preorder : Array[Int32] = []
@@ -1044,7 +1469,7 @@ pub fn UiApp::flush(
         )
       }
     }
-    // Phase 2: SetBoxStyle, SetShapedText, SetImage, SetLayoutFrame
+    // Phase 2: SetBoxStyle, SetShapedText, SetImage, SetScrollProps, SetTextInputProps, SetLayoutFrame
     for vid in preorder {
       match c.views.get(vid) {
         Some(v) => {
@@ -1073,6 +1498,21 @@ pub fn UiApp::flush(
               )
             None => ()
           }
+          match
+            UiCore::current_view_scroll_props(v, force_offset_correction=true) {
+            Some(sp) =>
+              ops.push(
+                @ui_wire.DownlinkOp::SetScrollProps(view_id=vid, props=sp),
+              )
+            None => ()
+          }
+          match UiCore::current_view_text_input_props(v, force_apply=true) {
+            Some(tip) =>
+              ops.push(
+                @ui_wire.DownlinkOp::SetTextInputProps(view_id=vid, props=tip),
+              )
+            None => ()
+          }
           ops.push(
             @ui_wire.DownlinkOp::SetLayoutFrame(
               view_id=vid,
@@ -1087,7 +1527,9 @@ pub fn UiApp::flush(
     // Pure visual-only fast path: zero layout computation, inspect only dirty sets.
     if c.dirty_box_styles.is_empty() &&
       c.dirty_text_visuals.is_empty() &&
-      c.dirty_images.is_empty() {
+      c.dirty_images.is_empty() &&
+      c.dirty_scroll_props.is_empty() &&
+      c.dirty_text_inputs.is_empty() {
       return true
     }
     let visual_ids : Array[Int32] = []
@@ -1105,6 +1547,18 @@ pub fn UiApp::flush(
       }
     }
     for vid, _ in c.dirty_images {
+      if !seen.contains(vid) {
+        seen[vid] = ()
+        visual_ids.push(vid)
+      }
+    }
+    for vid, _ in c.dirty_scroll_props {
+      if !seen.contains(vid) {
+        seen[vid] = ()
+        visual_ids.push(vid)
+      }
+    }
+    for vid, _ in c.dirty_text_inputs {
       if !seen.contains(vid) {
         seen[vid] = ()
         visual_ids.push(vid)
@@ -1146,12 +1600,40 @@ pub fn UiApp::flush(
               _ => ()
             }
           }
+          if c.dirty_scroll_props.contains(vid) {
+            match UiCore::current_view_scroll_props(v) {
+              Some(next_sp) if conf.scroll_props != Some(next_sp) =>
+                ops.push(
+                  @ui_wire.DownlinkOp::SetScrollProps(
+                    view_id=vid,
+                    props=next_sp,
+                  ),
+                )
+              _ => ()
+            }
+          }
+          if c.dirty_text_inputs.contains(vid) {
+            match UiCore::current_view_text_input_props(v) {
+              Some(next_tip) if conf.text_input_props != Some(next_tip) =>
+                ops.push(
+                  @ui_wire.DownlinkOp::SetTextInputProps(
+                    view_id=vid,
+                    props=next_tip,
+                  ),
+                )
+              _ => ()
+            }
+          }
         }
         _ => ()
       }
     }
   } else {
     c.collect_preorder(0, preorder)
+    let live_preorder : Map[Int32, Unit] = Map([])
+    for vid in preorder {
+      live_preorder[vid] = ()
+    }
     // Phase 0: CreateView for views absent in confirmed state.
     for vid in preorder {
       if !c.confirmed.views.contains(vid) {
@@ -1176,11 +1658,12 @@ pub fn UiApp::flush(
       }
       emit_children_diff(vid, old_kids, c.flattened_children(vid), ops)
     }
-    // Phase 2: Diff SetBoxStyle, SetShapedText, SetImage, SetLayoutFrame.
+    // Phase 2: Diff SetBoxStyle, SetShapedText, SetImage, SetScrollProps, SetTextInputProps, SetLayoutFrame.
     for vid in preorder {
       match c.views.get(vid) {
         Some(v) => {
           let conf = c.confirmed.views.get(vid)
+          let is_new_view = conf is None
           let next_style = v.visual.to_wire()
           let style_changed = match conf {
             Some(cv) => cv.box_style != Some(next_style)
@@ -1224,6 +1707,41 @@ pub fn UiApp::flush(
             }
             None => ()
           }
+          match UiCore::current_view_scroll_props(v) {
+            Some(next_sp) => {
+              let sp_changed = match conf {
+                Some(cv) => cv.scroll_props != Some(next_sp)
+                None => true
+              }
+              if sp_changed {
+                ops.push(
+                  @ui_wire.DownlinkOp::SetScrollProps(
+                    view_id=vid,
+                    props=next_sp,
+                  ),
+                )
+              }
+            }
+            None => ()
+          }
+          match
+            UiCore::current_view_text_input_props(v, force_apply=is_new_view) {
+            Some(next_tip) => {
+              let tip_changed = match conf {
+                Some(cv) => cv.text_input_props != Some(next_tip)
+                None => true
+              }
+              if tip_changed {
+                ops.push(
+                  @ui_wire.DownlinkOp::SetTextInputProps(
+                    view_id=vid,
+                    props=next_tip,
+                  ),
+                )
+              }
+            }
+            None => ()
+          }
           let next_rect = c.current_view_rect(v)
           let rect_changed = match conf {
             Some(cv) => cv.rect != Some(next_rect)
@@ -1238,10 +1756,10 @@ pub fn UiApp::flush(
         None => ()
       }
     }
-    // Phase 3: DestroyView for removed views (deepest / highest id first).
+    // Phase 3: DestroyView for views removed from the live preorder set (supports departing!).
     let dead_ids : Array[Int32] = []
     for vid, _ in c.confirmed.views {
-      if !c.views.contains(vid) {
+      if !live_preorder.contains(vid) {
         dead_ids.push(vid)
       }
     }
@@ -1252,10 +1770,13 @@ pub fn UiApp::flush(
   }
   if ops.is_empty() && !c.needs_full_sync {
     c.viewport_dirty = false
-    c.topology_dirty = false
+    c.topology_dirty = unresolved_vl_pass
+    c.virtual_list_dirty = false
     c.dirty_box_styles.clear()
     c.dirty_text_visuals.clear()
     c.dirty_images.clear()
+    c.dirty_scroll_props.clear()
+    c.dirty_text_inputs.clear()
     return true
   }
   let base_seq = c.confirmed.base_seq
@@ -1278,7 +1799,7 @@ pub fn UiApp::flush(
   let accepted = submit(encoded)
   if accepted {
     if !c.needs_full_sync && !need_layout {
-      // Update only visual fields on confirmed snapshot without traversing whole tree.
+      // Update only visual/prop fields on confirmed snapshot without traversing whole tree.
       c.confirmed.base_seq = frame_seq
       for op in ops {
         match op {
@@ -1303,25 +1824,76 @@ pub fn UiApp::flush(
                 }
               None => ()
             }
+          SetScrollProps(view_id~, ..) => {
+            match c.views.get(view_id) {
+              Some(v) =>
+                match v.scroll_state {
+                  Some(ss) => {
+                    ss.pending_offset_correction = false
+                    match c.confirmed.views.get(view_id) {
+                      Some(cv) =>
+                        c.confirmed.views[view_id] = {
+                          ..cv,
+                          scroll_props: Some(ss.to_wire()),
+                        }
+                      None => ()
+                    }
+                  }
+                  None => ()
+                }
+              None => ()
+            }
+          }
+          SetTextInputProps(view_id~, ..) => {
+            match c.views.get(view_id) {
+              Some(v) =>
+                match v.text_input {
+                  Some(ti) => {
+                    ti.apply_text_selection = false
+                    match c.confirmed.views.get(view_id) {
+                      Some(cv) =>
+                        c.confirmed.views[view_id] = {
+                          ..cv,
+                          text_input_props: Some(ti.to_wire()),
+                        }
+                      None => ()
+                    }
+                  }
+                  None => ()
+                }
+              None => ()
+            }
+          }
           _ => ()
         }
       }
     } else {
       c.rebuild_confirmed_snapshot(frame_seq, preorder)
     }
+    // Commit confirmed departing virtual_list rows BEFORE clearing topology_dirty!
+    for vid in c.sorted_virtual_list_ids() {
+      match c.virtual_lists.get(vid) {
+        Some(hook) => (hook.on_frame_accepted)()
+        None => ()
+      }
+    }
+    ignore(c.engine.release_retired_shaped_texts(measurer))
     c.needs_full_sync = false
     c.viewport_dirty = false
-    c.topology_dirty = false
+    c.topology_dirty = unresolved_vl_pass
+    c.virtual_list_dirty = false
     c.dirty_box_styles.clear()
     c.dirty_text_visuals.clear()
     c.dirty_images.clear()
+    c.dirty_scroll_props.clear()
+    c.dirty_text_inputs.clear()
     c.submitted_frames = c.submitted_frames + 1
     c.emitted_ops = c.emitted_ops + ops.length()
     c.emitted_bytes = c.emitted_bytes + encoded.length()
     c.last_frame_ops = ops.length()
     true
   } else {
-    // Reject: keep confirmed snapshot untouched and require full resync on retry.
+    // Reject: keep confirmed snapshot and departing rows untouched; require full resync on retry.
     c.needs_full_sync = true
     c.rejected_frames = c.rejected_frames + 1
     false
@@ -1356,6 +1928,13 @@ pub fn UiApp::reconnect(
     scale > 0.0 else {
     return false
   }
+  // Pre-pass 0 (D-02 / B-02): dispose all departing virtual_list row scopes BEFORE Pass 1.
+  for vid in c.sorted_virtual_list_ids() {
+    match c.virtual_lists.get(vid) {
+      Some(hook) => (hook.dispose_departing_for_reconnect)()
+      None => ()
+    }
+  }
   // Pass 1: dispose every active text_layout_scope.
   for _, v in c.views {
     match v.text_layout_scope {
@@ -1366,6 +1945,16 @@ pub fn UiApp::reconnect(
         if v.kind == @ui_wire.ViewKind::Text {
           v.layout_node = @layout.LayoutNodeId::invalid()
         }
+      }
+      None => ()
+    }
+    // D-03 / B-01: reset native_version = 0 and clear old pending_write while preserving live_state.
+    match v.text_input {
+      Some(ti) => {
+        ti.native_version = 0
+        ti.pending_write = None
+        ti.props_basis_version = 0
+        ti.apply_text_selection = true
       }
       None => ()
     }
@@ -1383,6 +1972,15 @@ pub fn UiApp::reconnect(
   c.viewport_w_val = width
   c.viewport_h_val = height
   c.scale_val = scale
+  for _, v in c.views {
+    match v.scroll_state {
+      Some(sc) => {
+        sc.offset_x = snap_edge_logical(sc.offset_x, scale)
+        sc.offset_y = snap_edge_logical(sc.offset_y, scale)
+      }
+      None => ()
+    }
+  }
   c.rt.batch(() => {
     c.viewport_w.set(width)
     c.viewport_h.set(height)
@@ -1430,9 +2028,16 @@ pub fn UiApp::dispose(self : UiApp, measurer : &@layout.TextMeasurer) -> Bool {
   c.pointer_handlers.clear()
   c.image_loaded_handlers.clear()
   c.image_failed_handlers.clear()
+  c.scroll_handlers.clear()
+  c.text_input_change_handlers.clear()
+  c.text_input_state_handlers.clear()
+  c.text_input_focus_handlers.clear()
+  c.virtual_lists.clear()
   c.dirty_box_styles.clear()
   c.dirty_text_visuals.clear()
   c.dirty_images.clear()
+  c.dirty_scroll_props.clear()
+  c.dirty_text_inputs.clear()
   true
 }
 
@@ -1470,6 +2075,26 @@ pub fn UiApp::active_callback_slot_count(self : UiApp) -> Int32 {
     }
   }
   for _, s in self.core.image_failed_handlers {
+    if s.val is Some(_) {
+      count = count + 1
+    }
+  }
+  for _, s in self.core.scroll_handlers {
+    if s.val is Some(_) {
+      count = count + 1
+    }
+  }
+  for _, s in self.core.text_input_change_handlers {
+    if s.val is Some(_) {
+      count = count + 1
+    }
+  }
+  for _, s in self.core.text_input_state_handlers {
+    if s.val is Some(_) {
+      count = count + 1
+    }
+  }
+  for _, s in self.core.text_input_focus_handlers {
     if s.val is Some(_) {
       count = count + 1
     }
@@ -1512,4 +2137,198 @@ pub fn UiApp::stats(self : UiApp) -> UiStats {
     stale_image_events_ignored: c.stale_image_events_ignored,
     reconnect_count: c.reconnect_count,
   }
+}
+
+///|
+/// Programmatically scrolls a mounted `scroll_view` or `virtual_list` handle.
+pub fn UiApp::scroll_to(
+  self : UiApp,
+  handle : ViewHandle,
+  x : Double,
+  y : Double,
+) -> Bool {
+  let c = self.core
+  let vid = handle.view_id()
+  if c.disposed || vid <= 0 || !is_finite_f64(x) || !is_finite_f64(y) {
+    return false
+  }
+  match c.views.get(vid) {
+    Some(v) if v.kind == @ui_wire.ViewKind::ScrollView =>
+      match v.scroll_state {
+        Some(ss) => {
+          let nx = sanitize_non_neg(x)
+          let ny = sanitize_non_neg(y)
+          ss.offset_x = nx
+          ss.offset_y = ny
+          ss.pending_offset_correction = true
+          c.dirty_scroll_props[vid] = ()
+          match c.virtual_lists.get(vid) {
+            Some(hook) => {
+              (hook.on_scroll_to)(nx, ny)
+              c.virtual_list_dirty = true
+            }
+            None => ()
+          }
+          true
+        }
+        None => false
+      }
+    _ => false
+  }
+}
+
+///|
+/// Applies an external version-fenced value write to a `text_field` or
+/// `multiline_text_field`. Stale `basis_version < native_version` writes are
+/// discarded; writes during active IME composition are stashed in `pending_write`.
+pub fn UiApp::set_text_input_value(
+  self : UiApp,
+  handle : ViewHandle,
+  text : String,
+  basis_version? : Int32,
+) -> Bool {
+  let c = self.core
+  let vid = handle.view_id()
+  if c.disposed || vid <= 0 {
+    return false
+  }
+  match c.views.get(vid) {
+    Some(v) if v.kind == @ui_wire.ViewKind::TextField ||
+      v.kind == @ui_wire.ViewKind::MultilineTextField =>
+      c.apply_external_text_write(v, text, basis_version)
+    _ => false
+  }
+}
+
+///|
+/// Programmatically focuses or blurs a `text_field` or `multiline_text_field`.
+pub fn UiApp::focus_text_input(
+  self : UiApp,
+  handle : ViewHandle,
+  focused : Bool,
+) -> Bool {
+  let c = self.core
+  let vid = handle.view_id()
+  if c.disposed || vid <= 0 {
+    return false
+  }
+  match c.views.get(vid) {
+    Some(v) if v.kind == @ui_wire.ViewKind::TextField ||
+      v.kind == @ui_wire.ViewKind::MultilineTextField =>
+      match v.text_input {
+        Some(ti) => {
+          let was_pinned = ti.focused || ti.marked_start >= 0
+          if ti.focused != focused {
+            ti.focused = focused
+            c.dirty_text_inputs[vid] = ()
+          }
+          let now_pinned = ti.focused || ti.marked_start >= 0
+          if now_pinned != was_pinned {
+            c.virtual_list_dirty = true
+          }
+          true
+        }
+        None => false
+      }
+    _ => false
+  }
+}
+
+///|
+/// Returns the current version-fenced editing state of a `text_field` / `multiline_text_field`.
+pub fn UiApp::text_input_state(
+  self : UiApp,
+  handle : ViewHandle,
+) -> TextInputState? {
+  let vid = handle.view_id()
+  if self.core.disposed || vid <= 0 {
+    return None
+  }
+  match self.core.views.get(vid) {
+    Some(v) if v.kind == @ui_wire.ViewKind::TextField ||
+      v.kind == @ui_wire.ViewKind::MultilineTextField =>
+      match v.text_input {
+        Some(ti) => Some(ti.to_state())
+        None => None
+      }
+    _ => None
+  }
+}
+
+///|
+/// Returns telemetry statistics for a mounted `virtual_list` handle.
+pub fn UiApp::virtual_list_stats(
+  self : UiApp,
+  handle : ViewHandle,
+) -> VirtualListStats? {
+  let vid = handle.view_id()
+  if self.core.disposed || vid <= 0 {
+    return None
+  }
+  match self.core.virtual_lists.get(vid) {
+    Some(hook) => Some((hook.get_stats)())
+    None => None
+  }
+}
+
+///|
+/// Total number of stale or expired external text writes discarded by version fencing.
+pub fn UiApp::stale_text_writes_ignored(self : UiApp) -> Int32 {
+  self.core.stale_text_writes_ignored
+}
+
+///|
+/// Total number of currently mounted rows across all active `virtual_list` instances.
+pub fn UiApp::active_virtual_list_mounted_rows(self : UiApp) -> Int32 {
+  let mut total = 0
+  for _, hook in self.core.virtual_lists {
+    total = total + (hook.get_stats)().mounted_rows
+  }
+  total
+}
+
+///|
+/// Total number of currently pinned rows across all active `virtual_list` instances.
+pub fn UiApp::active_virtual_list_pinned_rows(self : UiApp) -> Int32 {
+  let mut total = 0
+  for _, hook in self.core.virtual_lists {
+    total = total + (hook.get_stats)().pinned_rows
+  }
+  total
+}
+
+///|
+/// Total number of currently departing rows across all active `virtual_list` instances.
+pub fn UiApp::active_virtual_list_departing_rows(self : UiApp) -> Int32 {
+  let mut total = 0
+  for _, hook in self.core.virtual_lists {
+    total = total + (hook.get_stats)().departing_rows
+  }
+  total
+}
+
+///|
+/// Peak mounted row count observed across all active `virtual_list` instances.
+pub fn UiApp::peak_virtual_list_mounted_rows(self : UiApp) -> Int32 {
+  let mut peak = 0
+  for _, hook in self.core.virtual_lists {
+    let p = (hook.get_stats)().peak_mounted_rows
+    if p > peak {
+      peak = p
+    }
+  }
+  peak
+}
+
+///|
+/// Peak layout node count observed across all active `virtual_list` instances.
+pub fn UiApp::peak_virtual_list_layout_nodes(self : UiApp) -> Int32 {
+  let mut peak = 0
+  for _, hook in self.core.virtual_lists {
+    let p = (hook.get_stats)().peak_layout_nodes
+    if p > peak {
+      peak = p
+    }
+  }
+  peak
 }

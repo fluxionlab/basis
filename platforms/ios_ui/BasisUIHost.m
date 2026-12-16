@@ -67,36 +67,47 @@ static void appendRGBAHex(NSMutableString *out, uint32_t rgba) {
     [out appendFormat:@"\"#%08" PRIx32 "\"", rgba];
 }
 
+static double sanitizeNonNegDoubleHost(double value) {
+    return (isfinite(value) && value > 0.0) ? value : 0.0;
+}
+
 static void appendJSONString(NSMutableString *out, NSString *str) {
     [out appendString:@"\""];
     NSString *s = str ?: @"";
     NSUInteger len = s.length;
+    NSUInteger runStart = 0;
     for (NSUInteger i = 0; i < len; i++) {
         unichar c = [s characterAtIndex:i];
-        switch (c) {
-            case '"':
-                [out appendString:@"\\\""];
-                break;
-            case '\\':
-                [out appendString:@"\\\\"];
-                break;
-            case '\n':
-                [out appendString:@"\\n"];
-                break;
-            case '\r':
-                [out appendString:@"\\r"];
-                break;
-            case '\t':
-                [out appendString:@"\\t"];
-                break;
-            default:
-                if (c < 0x20) {
+        BOOL needsEscape = (c == '"' || c == '\\' || c == '\n' || c == '\r' || c == '\t' || c < 0x20);
+        if (needsEscape) {
+            if (i > runStart) {
+                [out appendString:[s substringWithRange:NSMakeRange(runStart, i - runStart)]];
+            }
+            switch (c) {
+                case '"':
+                    [out appendString:@"\\\""];
+                    break;
+                case '\\':
+                    [out appendString:@"\\\\"];
+                    break;
+                case '\n':
+                    [out appendString:@"\\n"];
+                    break;
+                case '\r':
+                    [out appendString:@"\\r"];
+                    break;
+                case '\t':
+                    [out appendString:@"\\t"];
+                    break;
+                default:
                     [out appendFormat:@"\\u%04x", (unsigned int)c];
-                } else {
-                    [out appendFormat:@"%C", c];
-                }
-                break;
+                    break;
+            }
+            runStart = i + 1;
         }
+    }
+    if (len > runStart) {
+        [out appendString:[s substringWithRange:NSMakeRange(runStart, len - runStart)]];
     }
     [out appendString:@"\""];
 }
@@ -105,8 +116,11 @@ static void appendJSONString(NSMutableString *out, NSString *str) {
     basis_text_pool_t _pool;
     BOOL _poolInitialized;
     BOOL _inDraw;
+    BOOL _applyingDownlinkFrame;
+    BOOL _scheduledAutoFlush;
     int32_t _nextEventSeq;
     NSMutableDictionary<NSNumber *, BasisUINodeView *> *_viewsById;
+    NSMutableOrderedSet<BasisUITextInputNodeView *> *_dirtyInputs;
 }
 
 @property (nonatomic, assign, readwrite) int32_t lastSeq;
@@ -172,6 +186,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
         _nextEventSeq = 1;
         _rootContainerView = rootContainerView;
         _viewsById = [NSMutableDictionary dictionary];
+        _dirtyInputs = [NSMutableOrderedSet orderedSet];
         int32_t rc = basis_text_pool_init(
             &_pool, poolStartId, basisUIPoolDestroyFn, (__bridge void *)self);
         _poolInitialized = (rc == BASIS_TEXT_POOL_OK);
@@ -375,8 +390,11 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     int32_t *retired = NULL;
     size_t retiredCount = 0U;
     size_t retiredCap = 0U;
+    _applyingDownlinkFrame = YES;
 
     if (isFullSync) {
+        // Detach all views BEFORE removing any superview so UIKit willMoveToWindow:nil
+        // cannot synchronously trigger resignFirstResponder callbacks into _dirtyInputs.
         for (NSNumber *key in _viewsById) {
             BasisUINodeView *existing = _viewsById[key];
             if ([existing isKindOfClass:[BasisUITextView class]]) {
@@ -385,12 +403,16 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                     (void)pushI32(&retired, &retiredCount, &retiredCap, tv.shapedTextId);
                 }
             }
-            [existing removeFromSuperview];
+            [existing detachFromHost];
+        }
+        for (NSNumber *key in _viewsById) {
+            [_viewsById[key] removeFromSuperview];
         }
         [_viewsById removeAllObjects];
         while (self.rootContainerView.subviews.count > 0U) {
             [self.rootContainerView.subviews.lastObject removeFromSuperview];
         }
+        [_dirtyInputs removeAllObjects];
     }
 
     (void)basis_ui_wire_cursor_init(&cur, frame, (size_t)frameLen);
@@ -406,15 +428,20 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                             (void)pushI32(&retired, &retiredCount, &retiredCap, tv.shapedTextId);
                         }
                     }
+                    [existing detachFromHost];
                     [existing removeFromSuperview];
+                    if ([existing isKindOfClass:[BasisUITextInputNodeView class]]) {
+                        [_dirtyInputs removeObject:(BasisUITextInputNodeView *)existing];
+                    }
                 }
                 BasisUINodeView *created = BasisUICreateViewForKind(op.view_id, op.view_kind, self);
                 _viewsById[key] = created;
                 break;
             }
             case BASIS_UI_OP_INSERT_CHILD: {
-                UIView *parent =
-                    (op.parent_id == 0) ? self.rootContainerView : _viewsById[@(op.parent_id)];
+                UIView *parent = (op.parent_id == 0)
+                                     ? self.rootContainerView
+                                     : _viewsById[@(op.parent_id)].contentContainerView;
                 BasisUINodeView *child = _viewsById[@(op.child_id)];
                 if (parent != nil && child != nil) {
                     if (child.superview == parent) {
@@ -433,8 +460,9 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                 break;
             }
             case BASIS_UI_OP_REMOVE_CHILD: {
-                UIView *parent =
-                    (op.parent_id == 0) ? self.rootContainerView : _viewsById[@(op.parent_id)];
+                UIView *parent = (op.parent_id == 0)
+                                     ? self.rootContainerView
+                                     : _viewsById[@(op.parent_id)].contentContainerView;
                 BasisUINodeView *child = _viewsById[@(op.child_id)];
                 if (child != nil) {
                     if (parent == nil || child.superview == parent) {
@@ -447,14 +475,21 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                 break;
             }
             case BASIS_UI_OP_REORDER_CHILDREN: {
-                UIView *parent =
-                    (op.parent_id == 0) ? self.rootContainerView : _viewsById[@(op.parent_id)];
+                UIView *parent = (op.parent_id == 0)
+                                     ? self.rootContainerView
+                                     : _viewsById[@(op.parent_id)].contentContainerView;
                 if (parent != nil) {
                     NSMutableSet<NSNumber *> *orderedIds =
                         [NSMutableSet setWithCapacity:(NSUInteger)op.child_count];
+                    NSMutableArray<BasisUINodeView *> *orderedViews =
+                        [NSMutableArray arrayWithCapacity:(NSUInteger)op.child_count];
                     for (int32_t i = 0; i < op.child_count; i++) {
                         int32_t cid = basis_ui_wire_read_i32_le(op.child_ids_le + (size_t)i * 4U);
                         [orderedIds addObject:@(cid)];
+                        BasisUINodeView *child = _viewsById[@(cid)];
+                        if (child != nil) {
+                            [orderedViews addObject:child];
+                        }
                     }
                     for (UIView *sub in [parent.subviews copy]) {
                         if ([sub isKindOfClass:[BasisUINodeView class]]) {
@@ -467,22 +502,32 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                             }
                         }
                     }
-                    for (int32_t i = 0; i < op.child_count; i++) {
-                        int32_t cid = basis_ui_wire_read_i32_le(op.child_ids_le + (size_t)i * 4U);
-                        BasisUINodeView *child = _viewsById[@(cid)];
-                        if (child != nil) {
-                            NSInteger targetIdx = (NSInteger)i;
-                            if (child.superview == parent) {
-                                NSInteger maxIdx = (NSInteger)parent.subviews.count - 1;
-                                if (targetIdx > maxIdx) {
-                                    targetIdx = maxIdx;
-                                }
-                            } else if (targetIdx > (NSInteger)parent.subviews.count) {
-                                targetIdx = (NSInteger)parent.subviews.count;
-                            }
-                            [parent insertSubview:child atIndex:targetIdx];
-                            child.parentViewId = op.parent_id;
+                    for (BasisUINodeView *child in orderedViews) {
+                        if (child.superview != parent) {
+                            [parent addSubview:child];
                         }
+                        child.parentViewId = op.parent_id;
+                    }
+                    // In-place reorder via exchangeSubviewAtIndex without detaching any surviving
+                    // child (preserves UITextField / UITextView first responder and markedTextRange).
+                    NSUInteger slot = 0U;
+                    for (BasisUINodeView *child in orderedViews) {
+                        NSArray<UIView *> *siblings = parent.subviews;
+                        while (slot < siblings.count &&
+                               ![siblings[slot] isKindOfClass:[BasisUINodeView class]]) {
+                            slot += 1U;
+                        }
+                        if (slot >= siblings.count) {
+                            break;
+                        }
+                        if (siblings[slot] != child) {
+                            NSUInteger curIdx = [siblings indexOfObjectIdenticalTo:child];
+                            if (curIdx != NSNotFound && curIdx != slot) {
+                                [parent exchangeSubviewAtIndex:(NSInteger)slot
+                                            withSubviewAtIndex:(NSInteger)curIdx];
+                            }
+                        }
+                        slot += 1U;
                     }
                 }
                 break;
@@ -490,8 +535,8 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
             case BASIS_UI_OP_SET_LAYOUT_FRAME: {
                 BasisUINodeView *view = _viewsById[@(op.view_id)];
                 if (view != nil) {
-                    view.frame = CGRectMake(
-                        (CGFloat)op.x, (CGFloat)op.y, (CGFloat)op.width, (CGFloat)op.height);
+                    [view applyLayoutFrame:CGRectMake(
+                        (CGFloat)op.x, (CGFloat)op.y, (CGFloat)op.width, (CGFloat)op.height)];
                 }
                 break;
             }
@@ -537,6 +582,41 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                 }
                 break;
             }
+            case BASIS_UI_OP_SET_SCROLL_PROPS: {
+                BasisUINodeView *view = _viewsById[@(op.view_id)];
+                if ([view isKindOfClass:[BasisUIScrollView class]]) {
+                    BasisUIScrollView *sv = (BasisUIScrollView *)view;
+                    [sv applyScrollPropsWithFlags:op.scroll_flags
+                                     contentWidth:op.content_width
+                                    contentHeight:op.content_height
+                                          offsetX:op.offset_x
+                                          offsetY:op.offset_y];
+                }
+                break;
+            }
+            case BASIS_UI_OP_SET_TEXT_INPUT_PROPS: {
+                BasisUINodeView *view = _viewsById[@(op.view_id)];
+                if ([view isKindOfClass:[BasisUITextInputNodeView class]]) {
+                    BasisUITextInputNodeView *ti = (BasisUITextInputNodeView *)view;
+                    NSString *text = stringFromUTF16LE(op.utf16le_bytes, op.utf16_units);
+                    NSString *placeholder = stringFromUTF16LE(
+                        op.placeholder_utf16le_bytes, op.placeholder_utf16_units);
+                    [ti applyTextInputPropsWithBasisVersion:op.basis_version
+                                                   selStart:op.sel_start
+                                                     selEnd:op.sel_end
+                                                markedStart:op.marked_start
+                                                  markedEnd:op.marked_end
+                                                 inputFlags:op.input_flags
+                                               autofillKind:op.autofill_kind
+                                                   textRGBA:op.text_rgba
+                                                   fontSize:op.font_size
+                                                       text:text
+                                                placeholder:placeholder
+                                                 isFullSync:isFullSync];
+                    [_dirtyInputs removeObject:ti];
+                }
+                break;
+            }
             case BASIS_UI_OP_DESTROY_VIEW: {
                 NSNumber *key = @(op.view_id);
                 BasisUINodeView *view = _viewsById[key];
@@ -547,13 +627,19 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                             (void)pushI32(&retired, &retiredCount, &retiredCap, tv.shapedTextId);
                         }
                     }
+                    [view detachFromHost];
                     [view removeFromSuperview];
+                    if ([view isKindOfClass:[BasisUITextInputNodeView class]]) {
+                        [_dirtyInputs removeObject:(BasisUITextInputNodeView *)view];
+                    }
                     [_viewsById removeObjectForKey:key];
                 }
                 break;
             }
         }
     }
+
+    _applyingDownlinkFrame = NO;
 
     // Phase D: Retire old view handles, then release candidate_held.
     for (size_t i = 0; i < retiredCount; i++) {
@@ -576,6 +662,8 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     int32_t *toRetire = NULL;
     size_t retireCount = 0U;
     size_t retireCap = 0U;
+    // Pass 1: Detach all views BEFORE removing any superview so UIKit willMoveToWindow:nil
+    // cannot re-enqueue resignFirstResponder notifications into _dirtyInputs.
     for (NSNumber *key in _viewsById) {
         BasisUINodeView *view = _viewsById[key];
         if ([view isKindOfClass:[BasisUITextView class]]) {
@@ -584,12 +672,17 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                 (void)pushI32(&toRetire, &retireCount, &retireCap, tv.shapedTextId);
             }
         }
-        [view removeFromSuperview];
+        [view detachFromHost];
+    }
+    // Pass 2: Remove views from UIView hierarchy and clear maps.
+    for (NSNumber *key in _viewsById) {
+        [_viewsById[key] removeFromSuperview];
     }
     [_viewsById removeAllObjects];
     while (self.rootContainerView.subviews.count > 0U) {
         [self.rootContainerView.subviews.lastObject removeFromSuperview];
     }
+    [_dirtyInputs removeAllObjects];
     if (_poolInitialized) {
         for (size_t i = 0; i < retireCount; i++) {
             (void)basis_text_pool_view_retire(&_pool, toRetire[i]);
@@ -607,7 +700,27 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     return basis_text_pool_deinit(&_pool);
 }
 
+- (void)synchronizeDirtyInputsForInstance:(int32_t)instance {
+    if (_dirtyInputs.count == 0U || instance <= 0) {
+        [_dirtyInputs removeAllObjects];
+        return;
+    }
+    int32_t prevActive = self.activeInstance;
+    if (prevActive <= 0) {
+        self.activeInstance = instance;
+    }
+    while (_dirtyInputs.count > 0U) {
+        BasisUITextInputNodeView *inputView = _dirtyInputs.firstObject;
+        [_dirtyInputs removeObjectAtIndex:0U];
+        if (_viewsById[@(inputView.viewId)] == inputView) {
+            (void)[inputView synchronizeDirtyState];
+        }
+    }
+    self.activeInstance = prevActive;
+}
+
 - (int32_t)tickInstance:(int32_t)instance {
+    [self synchronizeDirtyInputsForInstance:instance];
     basis_ui_install([self callbacks]);
     int32_t ok = basis_ui_flush(instance);
     BasisUiCallbacks empty = {0};
@@ -675,13 +788,29 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     if (event == NULL || instance <= 0) {
         return 0;
     }
-    uint8_t wire[96];
+    size_t needLen = 0U;
+    if (basis_ui_wire_event_encoded_size(event, &needLen) != BASIS_UI_WIRE_OK ||
+        needLen == 0U || needLen > BASIS_UI_MAX_ALIGNED_LEN) {
+        return 0;
+    }
+    uint8_t stackBuf[256];
+    uint8_t *wire = stackBuf;
+    uint8_t *heapBuf = NULL;
+    if (needLen > sizeof(stackBuf)) {
+        heapBuf = (uint8_t *)malloc(needLen);
+        if (heapBuf == NULL) {
+            return 0;
+        }
+        wire = heapBuf;
+    }
     size_t wireLen = 0U;
-    if (basis_ui_wire_encode_event(event, wire, sizeof(wire), &wireLen) != BASIS_UI_WIRE_OK) {
+    if (basis_ui_wire_encode_event(event, wire, needLen, &wireLen) != BASIS_UI_WIRE_OK) {
+        free(heapBuf);
         return 0;
     }
     moonbit_bytes_t bytes = moonbit_make_bytes_raw((int32_t)wireLen);
     memcpy(bytes, wire, wireLen);
+    free(heapBuf);
     int32_t ok = basis_ui_enqueue_event(instance, bytes, (int32_t)wireLen);
     moonbit_decref(bytes);
     return ok;
@@ -764,6 +893,104 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     return [self enqueueEvent:&ev forInstance:instance];
 }
 
+- (int32_t)enqueueScrollForViewId:(int32_t)viewId
+                          offsetX:(double)offsetX
+                          offsetY:(double)offsetY
+                        viewportW:(double)viewportW
+                        viewportH:(double)viewportH
+                         dragging:(BOOL)dragging
+                     decelerating:(BOOL)decelerating
+                         instance:(int32_t)instance {
+    double ox = sanitizeNonNegDoubleHost(offsetX);
+    double oy = sanitizeNonNegDoubleHost(offsetY);
+    double vw = sanitizeNonNegDoubleHost(viewportW);
+    double vh = sanitizeNonNegDoubleHost(viewportH);
+    BasisUINodeView *view = _viewsById[@(viewId)];
+    if (view != nil) {
+        if (vw == 0.0) {
+            vw = sanitizeNonNegDoubleHost((double)view.frame.size.width);
+        }
+        if (vh == 0.0) {
+            vh = sanitizeNonNegDoubleHost((double)view.frame.size.height);
+        }
+    }
+    basis_ui_uplink_event_t ev;
+    memset(&ev, 0, sizeof(ev));
+    ev.host_gen = self.hostGen;
+    ev.event_seq = _nextEventSeq++;
+    ev.view_id = viewId;
+    ev.kind = BASIS_UI_UPLINK_SCROLL_CHANGED;
+    ev.scroll_flags =
+        (dragging ? BASIS_UI_SCROLL_EVENT_FLAG_DRAGGING : 0) |
+        (decelerating ? BASIS_UI_SCROLL_EVENT_FLAG_DECELERATING : 0);
+    ev.offset_x = ox;
+    ev.offset_y = oy;
+    ev.viewport_w = vw;
+    ev.viewport_h = vh;
+    return [self enqueueEvent:&ev forInstance:instance];
+}
+
+- (int32_t)enqueueTextInputSnapshotForViewId:(int32_t)viewId
+                                     version:(int32_t)version
+                                        text:(NSString *)text
+                                    selStart:(int32_t)selStart
+                                      selEnd:(int32_t)selEnd
+                                 markedStart:(int32_t)markedStart
+                                   markedEnd:(int32_t)markedEnd
+                                     focused:(BOOL)focused
+                                    instance:(int32_t)instance {
+    NSString *safeText = text ?: @"";
+    NSUInteger len = safeText.length;
+    if (len > (NSUInteger)INT32_MAX) {
+        return 0;
+    }
+    uint16_t stackU16[128];
+    uint16_t *u16 = stackU16;
+    uint16_t *heapU16 = NULL;
+    if (len > 128U) {
+        heapU16 = (uint16_t *)malloc(len * sizeof(uint16_t));
+        if (heapU16 == NULL) {
+            return 0;
+        }
+        u16 = heapU16;
+    }
+    if (len > 0U) {
+        [safeText getCharacters:u16 range:NSMakeRange(0U, len)];
+    }
+
+    basis_ui_uplink_event_t ev;
+    memset(&ev, 0, sizeof(ev));
+    ev.host_gen = self.hostGen;
+    ev.event_seq = _nextEventSeq++;
+    ev.view_id = viewId;
+    ev.kind = BASIS_UI_UPLINK_TEXT_INPUT_SNAPSHOT;
+    ev.input_version = version;
+    ev.sel_start = selStart;
+    ev.sel_end = selEnd;
+    ev.marked_start = markedStart;
+    ev.marked_end = markedEnd;
+    ev.input_flags = focused ? BASIS_UI_TEXT_INPUT_EVENT_FLAG_FOCUSED : 0;
+    ev.focused = focused ? 1 : 0;
+    ev.text_utf16 = (len > 0U) ? u16 : NULL;
+    ev.text_utf16_units = (int32_t)len;
+    int32_t ok = [self enqueueEvent:&ev forInstance:instance];
+    free(heapU16);
+    return ok;
+}
+
+- (int32_t)enqueueTextInputFocusForViewId:(int32_t)viewId
+                                  focused:(BOOL)focused
+                                 instance:(int32_t)instance {
+    basis_ui_uplink_event_t ev;
+    memset(&ev, 0, sizeof(ev));
+    ev.host_gen = self.hostGen;
+    ev.event_seq = _nextEventSeq++;
+    ev.view_id = viewId;
+    ev.kind = BASIS_UI_UPLINK_TEXT_INPUT_FOCUS;
+    ev.focused = focused ? 1 : 0;
+    return [self enqueueEvent:&ev forInstance:instance];
+}
+
 #pragma mark - BasisUIHostSink
 
 - (BOOL)drawShapedTextId:(int32_t)shapedTextId
@@ -818,6 +1045,82 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     return [self enqueuePointerKind:kind viewId:viewId point:point instance:self.activeInstance] == 1;
 }
 
+- (BOOL)dispatchScrollForViewId:(int32_t)viewId
+                        offsetX:(double)offsetX
+                        offsetY:(double)offsetY
+                      viewportW:(double)viewportW
+                      viewportH:(double)viewportH
+                       dragging:(BOOL)dragging
+                   decelerating:(BOOL)decelerating {
+    if (_applyingDownlinkFrame || self.activeInstance <= 0) {
+        return NO;
+    }
+    int32_t ok = [self enqueueScrollForViewId:viewId
+                                      offsetX:offsetX
+                                      offsetY:offsetY
+                                    viewportW:viewportW
+                                    viewportH:viewportH
+                                     dragging:dragging
+                                 decelerating:decelerating
+                                     instance:self.activeInstance];
+    if (ok == 1 && self.autoFlushInteractiveEvents) {
+        return [self tickInstance:self.activeInstance] == 1;
+    }
+    return ok == 1;
+}
+
+- (void)noteTextInputDirty:(BasisUITextInputNodeView *)inputView {
+    if (_applyingDownlinkFrame || inputView == nil) {
+        return;
+    }
+    [_dirtyInputs addObject:inputView];
+    if (self.autoFlushInteractiveEvents && self.activeInstance > 0 && !_scheduledAutoFlush) {
+        _scheduledAutoFlush = YES;
+        __weak typeof(self) weakSelf = self;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            BasisUIHost *strongSelf = weakSelf;
+            if (strongSelf == nil) {
+                return;
+            }
+            strongSelf->_scheduledAutoFlush = NO;
+            if (strongSelf.activeInstance > 0) {
+                (void)[strongSelf tickInstance:strongSelf.activeInstance];
+            }
+        });
+    }
+}
+
+- (BOOL)dispatchTextInputSnapshotForViewId:(int32_t)viewId
+                                   version:(int32_t)version
+                                      text:(NSString *)text
+                                  selStart:(int32_t)selStart
+                                    selEnd:(int32_t)selEnd
+                               markedStart:(int32_t)markedStart
+                                 markedEnd:(int32_t)markedEnd
+                                   focused:(BOOL)focused {
+    if (self.activeInstance <= 0) {
+        return NO;
+    }
+    return [self enqueueTextInputSnapshotForViewId:viewId
+                                           version:version
+                                              text:text
+                                          selStart:selStart
+                                            selEnd:selEnd
+                                       markedStart:markedStart
+                                         markedEnd:markedEnd
+                                           focused:focused
+                                          instance:self.activeInstance] == 1;
+}
+
+- (BOOL)dispatchTextInputFocusForViewId:(int32_t)viewId focused:(BOOL)focused {
+    if (self.activeInstance <= 0) {
+        return NO;
+    }
+    return [self enqueueTextInputFocusForViewId:viewId
+                                        focused:focused
+                                       instance:self.activeInstance] == 1;
+}
+
 #pragma mark - Rendering & Golden Readback
 
 - (void)renderTreeForCoreTextVerification {
@@ -850,8 +1153,9 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
         [out appendFormat:@"{\"view_id\":%" PRId32 ",\"kind\":", v.viewId];
         appendJSONString(out, [NSString stringWithUTF8String:basis_ui_view_kind_name(v.viewKind)]);
         [out appendFormat:@",\"parent_id\":%" PRId32 ",\"children\":[", v.parentViewId];
+        UIView *childContainer = v.contentContainerView;
         BOOL firstChild = YES;
-        for (UIView *c in v.subviews) {
+        for (UIView *c in childContainer.subviews) {
             if (![c isKindOfClass:[BasisUINodeView class]]) {
                 continue;
             }
@@ -906,9 +1210,47 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                               iv.imageRequestId];
             appendRGBAHex(out, iv.imageTintRGBA);
         }
+        if ([v isKindOfClass:[BasisUIScrollView class]]) {
+            BasisUIScrollView *sv = (BasisUIScrollView *)v;
+            CGSize cs = sv.hasScrollProps ? sv.scrollView.contentSize : CGSizeZero;
+            CGPoint co = sv.scrollView.bounds.origin;
+            [out appendString:@",\"scroll_content_w\":"];
+            appendFixed2(out, sanitizeNonNegDoubleHost((double)cs.width));
+            [out appendString:@",\"scroll_content_h\":"];
+            appendFixed2(out, sanitizeNonNegDoubleHost((double)cs.height));
+            [out appendString:@",\"scroll_offset_x\":"];
+            appendFixed2(out, sanitizeNonNegDoubleHost((double)co.x));
+            [out appendString:@",\"scroll_offset_y\":"];
+            appendFixed2(out, sanitizeNonNegDoubleHost((double)co.y));
+        }
+        if ([v isKindOfClass:[BasisUITextInputNodeView class]]) {
+            BasisUITextInputNodeView *ti = (BasisUITextInputNodeView *)v;
+            BasisUITextInputSnapshot *snap = [ti captureLiveSnapshot];
+            basis_ui_autofill_kind_t liveAutofill = [ti liveAutofillKind];
+            [out appendString:@",\"input_text\":"];
+            appendJSONString(out, snap.text);
+            [out appendString:@",\"input_placeholder\":"];
+            appendJSONString(out, ti.placeholderText ?: @"");
+            [out appendFormat:@",\"input_sel_start\":%" PRId32
+                              @",\"input_sel_end\":%" PRId32
+                              @",\"input_marked_start\":%" PRId32
+                              @",\"input_marked_end\":%" PRId32
+                              @",\"input_focused\":%s"
+                              @",\"input_multiline\":%s"
+                              @",\"input_autofill\":",
+                              snap.selStart,
+                              snap.selEnd,
+                              snap.markedStart,
+                              snap.markedEnd,
+                              snap.focused ? "true" : "false",
+                              (ti.viewKind == BASIS_UI_VIEW_MULTILINE_TEXT_FIELD) ? "true" : "false"];
+            appendJSONString(
+                out, [NSString stringWithUTF8String:basis_ui_autofill_kind_name(liveAutofill)]);
+            [out appendFormat:@",\"input_version\":%" PRId32, ti.localVersion];
+        }
         [out appendString:@"}"];
 
-        [self appendViewPreorder:v into:out first:first];
+        [self appendViewPreorder:childContainer into:out first:first];
     }
 }
 

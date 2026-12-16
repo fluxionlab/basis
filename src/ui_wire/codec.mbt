@@ -151,6 +151,50 @@ fn decode_utf16le_slice(
 }
 
 ///|
+fn decode_utf16le_pair(
+  bytes : Bytes,
+  start : Int32,
+  units_a : Int32,
+  units_b : Int32,
+  record_end : Int32,
+) -> (String, String) raise WireError {
+  if units_a < 0 || units_b < 0 {
+    raise WireError::InvalidPayload("negative utf16 unit count")
+  }
+  let avail = record_end - start
+  let avail_units = avail / 2
+  if avail < 0 || units_a > avail_units || units_b > avail_units - units_a {
+    raise WireError::RecordTruncated(start)
+  }
+  let bytes_a = units_a * 2
+  let bytes_b = units_b * 2
+  let total_bytes = bytes_a + bytes_b
+  let expected_avail = checked_align8(total_bytes)
+  if expected_avail != avail {
+    raise WireError::LengthMismatch(expected=expected_avail, actual=avail)
+  }
+  check_zero_pad(bytes, start + total_bytes, record_end)
+  let str_a = if units_a == 0 {
+    ""
+  } else {
+    validate_utf16le_bytes(bytes, start, units_a)
+    @utf16.decode(bytes[start:start + bytes_a], endianness=Little) catch {
+      _ => raise WireError::InvalidUtf16(start)
+    }
+  }
+  let start_b = start + bytes_a
+  let str_b = if units_b == 0 {
+    ""
+  } else {
+    validate_utf16le_bytes(bytes, start_b, units_b)
+    @utf16.decode(bytes[start_b:start_b + bytes_b], endianness=Little) catch {
+      _ => raise WireError::InvalidUtf16(start_b)
+    }
+  }
+  (str_a, str_b)
+}
+
+///|
 fn write_record_header(
   buf : @buffer.Buffer,
   opcode : Int32,
@@ -197,6 +241,16 @@ fn op_encoded_len(op : DownlinkOp) -> Int32 raise WireError {
       checked_align8(24 + units * 2)
     }
     DestroyView(..) => 16
+    SetScrollProps(..) => 48
+    SetTextInputProps(props~, ..) => {
+      let u1 = props.text().length()
+      let u2 = props.placeholder().length()
+      let max_units = (MAX_ALIGNED_LEN - 64) / 2
+      if u1 < 0 || u2 < 0 || u1 > max_units || u2 > max_units - u1 {
+        raise WireError::InvalidPayload("SetTextInputProps length overflow")
+      }
+      checked_align8(64 + (u1 + u2) * 2)
+    }
   }
 }
 
@@ -269,6 +323,17 @@ fn validate_op_for_encode(op : DownlinkOp) -> Unit raise WireError {
       if view_id <= 0 {
         raise WireError::InvalidPayload("DestroyView view_id must be > 0")
       }
+    SetScrollProps(view_id~, ..) =>
+      if view_id <= 0 {
+        raise WireError::InvalidPayload("SetScrollProps view_id must be > 0")
+      }
+    SetTextInputProps(view_id~, props~) => {
+      if view_id <= 0 {
+        raise WireError::InvalidPayload("SetTextInputProps view_id must be > 0")
+      }
+      validate_utf16_string(props.text())
+      validate_utf16_string(props.placeholder())
+    }
   }
 }
 
@@ -390,6 +455,37 @@ pub fn encode_frame(frame : DownlinkFrame) -> Bytes raise WireError {
       DestroyView(view_id~) => {
         buf.write_int_le(view_id)
         buf.write_int_le(0)
+      }
+      SetScrollProps(view_id~, props~) => {
+        buf.write_int_le(view_id)
+        buf.write_int_le(props.flags())
+        buf.write_double_le(props.content_width())
+        buf.write_double_le(props.content_height())
+        buf.write_double_le(props.offset_x())
+        buf.write_double_le(props.offset_y())
+      }
+      SetTextInputProps(view_id~, props~) => {
+        let text = props.text()
+        let placeholder = props.placeholder()
+        let u1 = text.length()
+        let u2 = placeholder.length()
+        buf.write_int_le(view_id)
+        buf.write_int_le(props.basis_version())
+        buf.write_int_le(props.sel_start())
+        buf.write_int_le(props.sel_end())
+        buf.write_int_le(props.marked_start())
+        buf.write_int_le(props.marked_end())
+        buf.write_int_le(props.flags())
+        buf.write_int_le(props.autofill_kind().to_code())
+        write_u32_le(buf, props.text_rgba())
+        write_u32_le(buf, 0U)
+        buf.write_double_le(props.font_size())
+        buf.write_int_le(u1)
+        buf.write_int_le(u2)
+        buf.write_string_utf16le(text)
+        buf.write_string_utf16le(placeholder)
+        let raw_len = 64 + (u1 + u2) * 2
+        write_zero_pad(buf, rec_len - raw_len)
       }
     }
   }
@@ -649,6 +745,102 @@ pub fn decode_frame(bytes : Bytes) -> DownlinkFrame raise WireError {
         }
         DownlinkOp::DestroyView(view_id~)
       }
+      10 => {
+        if rec_len != 48 {
+          raise WireError::LengthMismatch(expected=48, actual=rec_len)
+        }
+        let view_id = read_i32_le(bytes, offset + 8)
+        if view_id <= 0 {
+          raise WireError::InvalidPayload("SetScrollProps view_id must be > 0")
+        }
+        let scroll_flags = read_i32_le(bytes, offset + 12)
+        if (scroll_flags & SCROLL_FLAGS_VALID_MASK.lnot()) != 0 {
+          raise WireError::NonZeroReserved(offset + 12)
+        }
+        let content_width = read_f64_le(bytes, offset + 16)
+        let content_height = read_f64_le(bytes, offset + 24)
+        let offset_x = read_f64_le(bytes, offset + 32)
+        let offset_y = read_f64_le(bytes, offset + 40)
+        match
+          WireScrollProps::try_new(
+            apply_offset_correction=(scroll_flags &
+              SCROLL_FLAG_APPLY_OFFSET_CORRECTION) !=
+              0,
+            horizontal_enabled=(scroll_flags & SCROLL_FLAG_HORIZONTAL_ENABLED) !=
+              0,
+            vertical_enabled=(scroll_flags & SCROLL_FLAG_VERTICAL_ENABLED) != 0,
+            content_width~,
+            content_height~,
+            offset_x~,
+            offset_y~,
+          ) {
+          Some(props) => DownlinkOp::SetScrollProps(view_id~, props~)
+          None =>
+            raise WireError::InvalidPayload("invalid SetScrollProps values")
+        }
+      }
+      11 => {
+        if rec_len < 64 {
+          raise WireError::RecordTruncated(offset)
+        }
+        let view_id = read_i32_le(bytes, offset + 8)
+        if view_id <= 0 {
+          raise WireError::InvalidPayload(
+            "SetTextInputProps view_id must be > 0",
+          )
+        }
+        let basis_version = read_i32_le(bytes, offset + 12)
+        let sel_start = read_i32_le(bytes, offset + 16)
+        let sel_end = read_i32_le(bytes, offset + 20)
+        let marked_start = read_i32_le(bytes, offset + 24)
+        let marked_end = read_i32_le(bytes, offset + 28)
+        let input_flags = read_i32_le(bytes, offset + 32)
+        if (input_flags & TEXT_INPUT_FLAGS_VALID_MASK.lnot()) != 0 {
+          raise WireError::NonZeroReserved(offset + 32)
+        }
+        let autofill_code = read_i32_le(bytes, offset + 36)
+        let autofill_kind = match AutofillKind::from_code(autofill_code) {
+          Some(k) => k
+          None => raise WireError::InvalidPayload("unknown AutofillKind")
+        }
+        let text_rgba = read_u32_le(bytes, offset + 40)
+        if read_u32_le(bytes, offset + 44) != 0U {
+          raise WireError::NonZeroReserved(offset + 44)
+        }
+        let font_size = read_f64_le(bytes, offset + 48)
+        let text_units = read_i32_le(bytes, offset + 56)
+        let placeholder_units = read_i32_le(bytes, offset + 60)
+        let (text, placeholder) = decode_utf16le_pair(
+          bytes,
+          offset + 64,
+          text_units,
+          placeholder_units,
+          rec_end,
+        )
+        match
+          WireTextInputProps::try_new(
+            basis_version~,
+            sel_start~,
+            sel_end~,
+            marked_start~,
+            marked_end~,
+            focused=(input_flags & TEXT_INPUT_FLAG_FOCUSED) != 0,
+            multiline=(input_flags & TEXT_INPUT_FLAG_MULTILINE) != 0,
+            apply_text_selection=(input_flags &
+              TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION) !=
+              0,
+            editable=(input_flags & TEXT_INPUT_FLAG_EDITABLE) != 0,
+            autofill_kind~,
+            text_rgba~,
+            font_size~,
+            text~,
+            placeholder~,
+          ) {
+          Some(props) => DownlinkOp::SetTextInputProps(view_id~, props~)
+          None =>
+            raise WireError::InvalidPayload("invalid SetTextInputProps values")
+        }
+      }
       _ => raise WireError::UnknownOpcode(opcode)
     }
     let phase = op.phase()
@@ -709,6 +901,29 @@ pub fn encode_event(event : UplinkEvent) -> Bytes raise WireError {
       }
       (88, if env.dark_mode() { 1 } else { 0 })
     }
+    ScrollChanged(ev) => {
+      if event.view_id <= 0 {
+        raise WireError::InvalidPayload("ScrollChanged view_id must be > 0")
+      }
+      (64, ev.flags())
+    }
+    TextInputSnapshot(snap) => {
+      if event.view_id <= 0 {
+        raise WireError::InvalidPayload("TextInputSnapshot view_id must be > 0")
+      }
+      validate_utf16_string(snap.text())
+      let units = snap.text().length()
+      if units < 0 || units > (MAX_ALIGNED_LEN - 64) / 2 {
+        raise WireError::InvalidPayload("TextInputSnapshot text length overflow")
+      }
+      (checked_align8(64 + units * 2), 0)
+    }
+    TextInputFocus(..) => {
+      if event.view_id <= 0 {
+        raise WireError::InvalidPayload("TextInputFocus view_id must be > 0")
+      }
+      (40, 0)
+    }
   }
   let buf = @buffer.Buffer(capacity=total_bytes)
   buf.write_int_le(UPLINK_MAGIC)
@@ -737,6 +952,31 @@ pub fn encode_event(event : UplinkEvent) -> Bytes raise WireError {
       buf.write_double_le(env.safe_left())
       buf.write_double_le(env.safe_bottom())
       buf.write_double_le(env.safe_right())
+    }
+    ScrollChanged(ev) => {
+      buf.write_double_le(ev.offset_x())
+      buf.write_double_le(ev.offset_y())
+      buf.write_double_le(ev.viewport_w())
+      buf.write_double_le(ev.viewport_h())
+    }
+    TextInputSnapshot(snap) => {
+      let text = snap.text()
+      let units = text.length()
+      buf.write_int_le(snap.version())
+      buf.write_int_le(snap.sel_start())
+      buf.write_int_le(snap.sel_end())
+      buf.write_int_le(snap.marked_start())
+      buf.write_int_le(snap.marked_end())
+      buf.write_int_le(snap.flags())
+      buf.write_int_le(units)
+      buf.write_int_le(0)
+      buf.write_string_utf16le(text)
+      let raw_len = 64 + units * 2
+      write_zero_pad(buf, total_bytes - raw_len)
+    }
+    TextInputFocus(focused~) => {
+      buf.write_int_le(if focused { 1 } else { 0 })
+      buf.write_int_le(0)
     }
   }
   buf.to_bytes()
@@ -858,6 +1098,91 @@ pub fn decode_event(bytes : Bytes) -> UplinkEvent raise WireError {
         None =>
           raise WireError::InvalidPayload("invalid EnvironmentChanged payload")
       }
+    }
+    8 => {
+      if len != 64 {
+        raise WireError::LengthMismatch(expected=64, actual=len)
+      }
+      if view_id <= 0 {
+        raise WireError::InvalidPayload("ScrollChanged view_id must be > 0")
+      }
+      if (aux & SCROLL_EVENT_FLAGS_VALID_MASK.lnot()) != 0 {
+        raise WireError::NonZeroReserved(28)
+      }
+      let offset_x = read_f64_le(bytes, 32)
+      let offset_y = read_f64_le(bytes, 40)
+      let viewport_w = read_f64_le(bytes, 48)
+      let viewport_h = read_f64_le(bytes, 56)
+      match
+        WireScrollEvent::try_new(
+          offset_x~,
+          offset_y~,
+          viewport_w~,
+          viewport_h~,
+          dragging=(aux & SCROLL_EVENT_FLAG_DRAGGING) != 0,
+          decelerating=(aux & SCROLL_EVENT_FLAG_DECELERATING) != 0,
+        ) {
+        Some(ev) => UplinkKind::ScrollChanged(ev)
+        None => raise WireError::InvalidPayload("invalid ScrollChanged payload")
+      }
+    }
+    9 => {
+      if len < 64 {
+        raise WireError::RecordTruncated(32)
+      }
+      if view_id <= 0 {
+        raise WireError::InvalidPayload("TextInputSnapshot view_id must be > 0")
+      }
+      if aux != 0 {
+        raise WireError::NonZeroReserved(28)
+      }
+      let version = read_i32_le(bytes, 32)
+      let sel_start = read_i32_le(bytes, 36)
+      let sel_end = read_i32_le(bytes, 40)
+      let marked_start = read_i32_le(bytes, 44)
+      let marked_end = read_i32_le(bytes, 48)
+      let input_flags = read_i32_le(bytes, 52)
+      if (input_flags & TEXT_INPUT_EVENT_FLAGS_VALID_MASK.lnot()) != 0 {
+        raise WireError::NonZeroReserved(52)
+      }
+      let text_units = read_i32_le(bytes, 56)
+      if read_i32_le(bytes, 60) != 0 {
+        raise WireError::NonZeroReserved(60)
+      }
+      let text = decode_utf16le_slice(bytes, 64, text_units, len)
+      match
+        WireTextInputSnapshot::try_new(
+          version~,
+          sel_start~,
+          sel_end~,
+          marked_start~,
+          marked_end~,
+          focused=(input_flags & TEXT_INPUT_EVENT_FLAG_FOCUSED) != 0,
+          text~,
+        ) {
+        Some(snap) => UplinkKind::TextInputSnapshot(snap)
+        None =>
+          raise WireError::InvalidPayload("invalid TextInputSnapshot payload")
+      }
+    }
+    10 => {
+      if len != 40 {
+        raise WireError::LengthMismatch(expected=40, actual=len)
+      }
+      if view_id <= 0 {
+        raise WireError::InvalidPayload("TextInputFocus view_id must be > 0")
+      }
+      if aux != 0 {
+        raise WireError::NonZeroReserved(28)
+      }
+      let focused_raw = read_i32_le(bytes, 32)
+      if focused_raw != 0 && focused_raw != 1 {
+        raise WireError::InvalidPayload("TextInputFocus focused must be 0 or 1")
+      }
+      if read_i32_le(bytes, 36) != 0 {
+        raise WireError::NonZeroReserved(36)
+      }
+      UplinkKind::TextInputFocus(focused=focused_raw == 1)
     }
     _ => raise WireError::UnknownOpcode(kind_code)
   }

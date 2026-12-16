@@ -11,6 +11,7 @@ abstract class UiNative {
 
     final native int nativeCreateHost(int hostGen, int poolStartId);
     final native int nativeDestroyHost(int hostHandle);
+    final native int nativeSelectRoot(int rootKind);
     final native int nativeMount(int hostGen, double width, double height, double scale, int darkMode, double safeTop, double safeLeft, double safeBottom, double safeRight);
     final native int nativeTick(int hostHandle, int instance);
     final native int nativeReconnect(int hostHandle, int instance, int newHostGen, double width, double height, double scale, int darkMode, double safeTop, double safeLeft, double safeBottom, double safeRight);
@@ -21,6 +22,9 @@ abstract class UiNative {
     final native int nativeEnqueueImageLoaded(int hostHandle, int instance, int viewId, int requestId, double width, double height);
     final native int nativeEnqueueImageFailed(int hostHandle, int instance, int viewId, int requestId);
     final native int nativeEnqueueEnvironment(int hostHandle, int instance, int darkMode, double width, double height, double scale, double safeTop, double safeLeft, double safeBottom, double safeRight);
+    final native int nativeEnqueueScroll(int hostHandle, int instance, int viewId, double offsetX, double offsetY, double viewportW, double viewportH, int scrollFlags);
+    final native int nativeEnqueueTextInputSnapshot(int hostHandle, int instance, int viewId, int version, String text, int selStart, int selEnd, int markedStart, int markedEnd, boolean focused);
+    final native int nativeEnqueueTextInputFocus(int hostHandle, int instance, int viewId, boolean focused);
     final native int nativeSubmitFrame(int hostHandle, byte[] frame);
     final native void nativeSetRejectNext(int hostHandle, boolean reject);
     final native int nativeMeasureDirect(int hostHandle, String text, double fontSize, boolean hasMaxWidth, double maxWidth);

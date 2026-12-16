@@ -503,7 +503,7 @@ test "downlink per-opcode negative boundaries cover all 9 opcodes, reserved byte
     }
   }
   // Unknown opcodes (0, 10, 99, 65535)
-  for bad_op in [0, 10, 99, 65535] {
+  for bad_op in [0, 12, 99, 65535] {
     let m = make_malformed_record_frame(48, bad_op, 16, [])
     assert_true(
       expect_decode_frame_err(m) is Some(@ui_wire.WireError::UnknownOpcode(_)),
@@ -522,7 +522,7 @@ test "downlink per-opcode negative boundaries cover all 9 opcodes, reserved byte
   assert_true(
     expect_decode_frame_err(Bytes::from_array(cv_bad_id)) is Some(@ui_wire.WireError::InvalidPayload(_)),
   )
-  for bad_kind in [-1, 0, 8, 99] {
+  for bad_kind in [-1, 0, 11, 99] {
     let a = single_op_bytes(
       @ui_wire.DownlinkOp::CreateView(view_id=1, kind=@ui_wire.ViewKind::Column),
     )
@@ -671,7 +671,7 @@ test "downlink per-opcode negative boundaries cover all 9 opcodes, reserved byte
     expect_decode_frame_err(Bytes::from_array(bs_id)) is Some(@ui_wire.WireError::InvalidPayload(_)),
   )
   // unknown a11y_role
-  for bad_role in [-1, 6, 99] {
+  for bad_role in [-1, 8, 99] {
     let a = bs_base.copy()
     write_i32_le_arr(a, 52, bad_role)
     assert_true(
@@ -1107,7 +1107,7 @@ test "uplink decode_event negative boundaries cover all 7 event kinds, header er
   assert_true(
     expect_decode_event_err(Bytes::from_array(bad_seq)) is Some(@ui_wire.WireError::InvalidHeaderField(_)),
   )
-  for bad_kind in [0, 8, -1, 99] {
+  for bad_kind in [0, 11, -1, 99] {
     let a = press_bytes.to_array()
     write_i32_le_arr(a, 24, bad_kind)
     assert_true(
@@ -1334,5 +1334,1000 @@ test "Wire* constructors sanitize NaN/Inf/negative values and preserve Eq reflex
   assert_eq(env.safe_bottom(), 0.0)
   assert_eq(env.safe_right(), 0.0)
 }
+
+///|
+test "Q-02 downlink SetScrollProps and SetTextInputProps roundtrip with UTF-16LE CJK/emoji and empty sizes" {
+  let frame : @ui_wire.DownlinkFrame = {
+    host_gen: 2,
+    frame_seq: 5,
+    base_seq: 4,
+    flags: 0,
+    ops: [
+      @ui_wire.DownlinkOp::CreateView(
+        view_id=10,
+        kind=@ui_wire.ViewKind::ScrollView,
+      ),
+      @ui_wire.DownlinkOp::CreateView(
+        view_id=11,
+        kind=@ui_wire.ViewKind::TextField,
+      ),
+      @ui_wire.DownlinkOp::CreateView(
+        view_id=12,
+        kind=@ui_wire.ViewKind::MultilineTextField,
+      ),
+      @ui_wire.DownlinkOp::SetBoxStyle(
+        view_id=10,
+        style=@ui_wire.WireBoxStyle::new(
+          a11y_role=@ui_wire.A11yRole::ScrollArea,
+          a11y_label="Main List",
+        ),
+      ),
+      @ui_wire.DownlinkOp::SetBoxStyle(
+        view_id=11,
+        style=@ui_wire.WireBoxStyle::new(
+          a11y_role=@ui_wire.A11yRole::TextField,
+          a11y_label="OTP Input",
+        ),
+      ),
+      @ui_wire.DownlinkOp::SetScrollProps(
+        view_id=10,
+        props=@ui_wire.WireScrollProps::new(
+          apply_offset_correction=true,
+          horizontal_enabled=false,
+          vertical_enabled=true,
+          content_width=0.0,
+          content_height=0.0,
+          offset_x=0.0,
+          offset_y=0.0,
+        ),
+      ),
+      @ui_wire.DownlinkOp::SetScrollProps(
+        view_id=10,
+        props=@ui_wire.WireScrollProps::new(
+          apply_offset_correction=false,
+          horizontal_enabled=true,
+          vertical_enabled=true,
+          content_width=420.5,
+          content_height=2500000.25,
+          offset_x=12.0,
+          offset_y=8450.5,
+        ),
+      ),
+      @ui_wire.DownlinkOp::SetTextInputProps(
+        view_id=11,
+        props=@ui_wire.WireTextInputProps::new(
+          basis_version=0,
+          sel_start=0,
+          sel_end=6,
+          marked_start=-1,
+          marked_end=-1,
+          focused=true,
+          multiline=false,
+          apply_text_selection=true,
+          editable=true,
+          autofill_kind=@ui_wire.AutofillKind::OneTimeCode,
+          text_rgba=0x112233ffU,
+          font_size=16.0,
+          text="123456",
+          placeholder="验证码",
+        ),
+      ),
+      @ui_wire.DownlinkOp::SetTextInputProps(
+        view_id=12,
+        props=@ui_wire.WireTextInputProps::new(
+          basis_version=7,
+          sel_start=2,
+          sel_end=8,
+          marked_start=2,
+          marked_end=8,
+          focused=true,
+          multiline=true,
+          apply_text_selection=false,
+          editable=true,
+          autofill_kind=@ui_wire.AutofillKind::None,
+          text_rgba=0x223344ffU,
+          font_size=14.5,
+          text="你好ni'hao🚀",
+          placeholder="请输入备注...",
+        ),
+      ),
+      @ui_wire.DownlinkOp::DestroyView(view_id=99),
+    ],
+  }
+  let encoded = @ui_wire.encode_frame(frame)
+  assert_eq(encoded.length() & 7, 0)
+  let decoded = @ui_wire.decode_frame(encoded)
+  assert_eq(decoded, frame)
+}
+
+///|
+test "Q-02 uplink ScrollChanged, TextInputSnapshot, and TextInputFocus roundtrip" {
+  let ev1 : @ui_wire.UplinkEvent = {
+    host_gen: 1,
+    event_seq: 10,
+    view_id: 4,
+    kind: @ui_wire.UplinkKind::ScrollChanged(
+      @ui_wire.WireScrollEvent::new(
+        offset_x=0.0,
+        offset_y=1234.5,
+        viewport_w=0.0,
+        viewport_h=640.0,
+        dragging=true,
+        decelerating=false,
+      ),
+    ),
+  }
+  let b1 = @ui_wire.encode_event(ev1)
+  assert_eq(b1.length(), 64)
+  assert_eq(@ui_wire.decode_event(b1), ev1)
+
+  let ev2 : @ui_wire.UplinkEvent = {
+    host_gen: 1,
+    event_seq: 11,
+    view_id: 5,
+    kind: @ui_wire.UplinkKind::TextInputSnapshot(
+      @ui_wire.WireTextInputSnapshot::new(
+        version=3,
+        sel_start=2,
+        sel_end=7,
+        marked_start=2,
+        marked_end=7,
+        focused=true,
+        text="中文nihao🎉",
+      ),
+    ),
+  }
+  let b2 = @ui_wire.encode_event(ev2)
+  assert_eq(b2.length() & 7, 0)
+  assert_eq(@ui_wire.decode_event(b2), ev2)
+
+  let ev3 : @ui_wire.UplinkEvent = {
+    host_gen: 1,
+    event_seq: 12,
+    view_id: 5,
+    kind: @ui_wire.UplinkKind::TextInputFocus(focused=false),
+  }
+  let b3 = @ui_wire.encode_event(ev3)
+  assert_eq(b3.length(), 40)
+  assert_eq(@ui_wire.decode_event(b3), ev3)
+}
+
+///|
+test "Q-02 negative wire validation: flags, reserved, floats, selection/marked, UTF-16, overflow" {
+  let nan = 0.0 / 0.0
+  let pos_inf = 1.0 / 0.0
+
+  // SetScrollProps negative cases
+  let sp_frame : @ui_wire.DownlinkFrame = {
+    host_gen: 1,
+    frame_seq: 1,
+    base_seq: 0,
+    flags: 0,
+    ops: [
+      @ui_wire.DownlinkOp::SetScrollProps(
+        view_id=1,
+        props=@ui_wire.WireScrollProps::new(
+          content_width=100.0,
+          content_height=200.0,
+        ),
+      ),
+    ],
+  }
+  let sp_bytes = @ui_wire.encode_frame(sp_frame)
+  // Undefined scroll flag bit 3
+  let sp_bad_flag = sp_bytes.to_array()
+  write_i32_le_arr(sp_bad_flag, 44, 8)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(sp_bad_flag))
+      is Some(@ui_wire.WireError::NonZeroReserved(_)),
+  )
+  // Negative / NaN / Inf content or offset
+  for bad_f in [
+    (48, -1.0),
+    (56, nan),
+    (64, -0.5),
+    (72, pos_inf),
+  ] {
+    let a = sp_bytes.to_array()
+    write_f64_le_arr(a, bad_f.0, bad_f.1)
+    assert_true(
+      expect_decode_frame_err(Bytes::from_array(a))
+        is Some(@ui_wire.WireError::InvalidPayload(_)),
+    )
+  }
+
+  // SetTextInputProps negative cases
+  let ti_frame : @ui_wire.DownlinkFrame = {
+    host_gen: 1,
+    frame_seq: 1,
+    base_seq: 0,
+    flags: 0,
+    ops: [
+      @ui_wire.DownlinkOp::SetTextInputProps(
+        view_id=2,
+        props=@ui_wire.WireTextInputProps::new(
+          basis_version=1,
+          sel_start=1,
+          sel_end=2,
+          marked_start=-1,
+          marked_end=-1,
+          text="ab",
+          placeholder="p",
+        ),
+      ),
+    ],
+  }
+  let ti_bytes = @ui_wire.encode_frame(ti_frame)
+  // Non-zero reserved0 at offset 32+44 = 76
+  let ti_res = ti_bytes.to_array()
+  write_i32_le_arr(ti_res, 76, 1)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(ti_res))
+      is Some(@ui_wire.WireError::NonZeroReserved(_)),
+  )
+  // Unknown input flag bit 4 at offset 32+32 = 64
+  let ti_flag = ti_bytes.to_array()
+  write_i32_le_arr(ti_flag, 64, 16)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(ti_flag))
+      is Some(@ui_wire.WireError::NonZeroReserved(_)),
+  )
+  // Unknown autofill_kind=2 at offset 32+36 = 68
+  let ti_af = ti_bytes.to_array()
+  write_i32_le_arr(ti_af, 68, 2)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(ti_af))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  // font_size <= 0 or NaN at offset 32+48 = 80
+  for bad_fs in [0.0, -12.0, nan, pos_inf] {
+    let a = ti_bytes.to_array()
+    write_f64_le_arr(a, 80, bad_fs)
+    assert_true(
+      expect_decode_frame_err(Bytes::from_array(a))
+        is Some(@ui_wire.WireError::InvalidPayload(_)),
+    )
+  }
+  // 32-bit overflow attack on text_units + placeholder_units (DEF-01)
+  let ti_ovf = ti_bytes.to_array()
+  write_i32_le_arr(ti_ovf, 88, 0x40000001)
+  write_i32_le_arr(ti_ovf, 92, 0x40000001)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(ti_ovf))
+      is Some(@ui_wire.WireError::RecordTruncated(_)),
+  )
+  // Out-of-range selection sel_end > text_units (at offset 32+20 = 52)
+  let ti_sel = ti_bytes.to_array()
+  write_i32_le_arr(ti_sel, 52, 5)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(ti_sel))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  // Invalid marked (-1, 0) at offset 32+28 = 60
+  let ti_mk = ti_bytes.to_array()
+  write_i32_le_arr(ti_mk, 60, 0)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(ti_mk))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  // Non-zero trailing padding byte
+  let ti_pad = ti_bytes.to_array()
+  ti_pad[ti_pad.length() - 1] = b'\xff'
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(ti_pad))
+      is Some(@ui_wire.WireError::NonZeroReserved(_)),
+  )
+
+  // Uplink ScrollChanged negative cases
+  let sc_bytes = @ui_wire.encode_event({
+    host_gen: 1,
+    event_seq: 1,
+    view_id: 3,
+    kind: @ui_wire.UplinkKind::ScrollChanged(
+      @ui_wire.WireScrollEvent::new(offset_y=10.0, viewport_w=320.0, viewport_h=480.0),
+    ),
+  })
+  let sc_flag = sc_bytes.to_array()
+  write_i32_le_arr(sc_flag, 28, 4)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(sc_flag))
+      is Some(@ui_wire.WireError::NonZeroReserved(_)),
+  )
+  let sc_neg = sc_bytes.to_array()
+  write_f64_le_arr(sc_neg, 40, -1.0)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(sc_neg))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+
+  // Uplink TextInputSnapshot negative cases: version <= 0, non-zero reserved, bad flags, lone surrogate
+  let ts_bytes = @ui_wire.encode_event({
+    host_gen: 1,
+    event_seq: 2,
+    view_id: 3,
+    kind: @ui_wire.UplinkKind::TextInputSnapshot(
+      @ui_wire.WireTextInputSnapshot::new(version=1, sel_start=0, sel_end=2, text="ab"),
+    ),
+  })
+  let ts_ver0 = ts_bytes.to_array()
+  write_i32_le_arr(ts_ver0, 32, 0)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(ts_ver0))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  let ts_flag = ts_bytes.to_array()
+  write_i32_le_arr(ts_flag, 52, 2)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(ts_flag))
+      is Some(@ui_wire.WireError::NonZeroReserved(_)),
+  )
+  let ts_res = ts_bytes.to_array()
+  write_i32_le_arr(ts_res, 60, 1)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(ts_res))
+      is Some(@ui_wire.WireError::NonZeroReserved(_)),
+  )
+  // Lone high surrogate 0xD800 in UTF-16LE payload at offset 64
+  let ts_sur = ts_bytes.to_array()
+  ts_sur[64] = b'\x00'
+  ts_sur[65] = b'\xd8'
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(ts_sur))
+      is Some(@ui_wire.WireError::InvalidUtf16(_)),
+  )
+
+  // Uplink TextInputFocus negative cases
+  let tf_bytes = @ui_wire.encode_event({
+    host_gen: 1,
+    event_seq: 3,
+    view_id: 3,
+    kind: @ui_wire.UplinkKind::TextInputFocus(focused=true),
+  })
+  let tf_bad = tf_bytes.to_array()
+  write_i32_le_arr(tf_bad, 32, 2)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(tf_bad))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  let tf_res = tf_bytes.to_array()
+  write_i32_le_arr(tf_res, 36, 1)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(tf_res))
+      is Some(@ui_wire.WireError::NonZeroReserved(_)),
+  )
+
+  // Phase order violation: DestroyView (phase 3) followed by SetScrollProps / SetTextInputProps (phase 2)
+  assert_true(
+    expect_encode_frame_err({
+      host_gen: 1,
+      frame_seq: 1,
+      base_seq: 0,
+      flags: 0,
+      ops: [
+        @ui_wire.DownlinkOp::DestroyView(view_id=1),
+        @ui_wire.DownlinkOp::SetScrollProps(
+          view_id=2,
+          props=@ui_wire.WireScrollProps::new(),
+        ),
+      ],
+    })
+      is Some(@ui_wire.WireError::InvalidOpOrder(1)),
+  )
+  assert_true(
+    expect_encode_frame_err({
+      host_gen: 1,
+      frame_seq: 1,
+      base_seq: 0,
+      flags: 0,
+      ops: [
+        @ui_wire.DownlinkOp::DestroyView(view_id=1),
+        @ui_wire.DownlinkOp::SetTextInputProps(
+          view_id=2,
+          props=@ui_wire.WireTextInputProps::new(),
+        ),
+      ],
+    })
+      is Some(@ui_wire.WireError::InvalidOpOrder(1)),
+  )
+
+  // Cross-field surrogate boundary in SetTextInputProps: high surrogate at end of text,
+  // low surrogate at start of placeholder -> MUST be rejected as InvalidUtf16!
+  let pair_frame : @ui_wire.DownlinkFrame = {
+    host_gen: 1,
+    frame_seq: 1,
+    base_seq: 0,
+    flags: 0,
+    ops: [
+      @ui_wire.DownlinkOp::SetTextInputProps(
+        view_id=2,
+        props=@ui_wire.WireTextInputProps::new(text="a", placeholder="b"),
+      ),
+    ],
+  }
+  let pair_bytes = @ui_wire.encode_frame(pair_frame).to_array()
+  // Header(32) + record fixed(64) = offset 96 for text[0], offset 98 for placeholder[0]
+  pair_bytes[96] = b'\x00'
+  pair_bytes[97] = b'\xd8'
+  pair_bytes[98] = b'\x00'
+  pair_bytes[99] = b'\xdc'
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(pair_bytes))
+      is Some(@ui_wire.WireError::InvalidUtf16(_)),
+  )
+
+  // Q-02 Wire* constructors sanitize NaN/Inf/negative values and preserve Eq reflexivity
+  let sp_san = @ui_wire.WireScrollProps::new(
+    content_width=nan,
+    content_height=-5.0,
+    offset_x=pos_inf,
+    offset_y=-0.0,
+  )
+  assert_eq(sp_san, @ui_wire.WireScrollProps::new())
+  let tip_san = @ui_wire.WireTextInputProps::new(
+    basis_version=-3,
+    sel_start=-1,
+    sel_end=99,
+    marked_start=-1,
+    marked_end=2,
+    font_size=nan,
+    text="ok",
+  )
+  assert_eq(tip_san.basis_version(), 0)
+  assert_eq(tip_san.sel_start(), 0)
+  assert_eq(tip_san.sel_end(), 2)
+  assert_eq(tip_san.marked_start(), -1)
+  assert_eq(tip_san.marked_end(), -1)
+  assert_eq(tip_san.font_size(), 15.0)
+  assert_eq(tip_san, tip_san)
+  let se_san = @ui_wire.WireScrollEvent::new(
+    offset_x=nan,
+    offset_y=-1.0,
+    viewport_w=pos_inf,
+    viewport_h=-0.0,
+  )
+  assert_eq(se_san, @ui_wire.WireScrollEvent::new())
+}
+
+///|
+test "Q-02 exhaustive negative boundaries: views, SetScrollProps, SetTextInputProps, ScrollChanged, TextInputSnapshot, TextInputFocus" {
+  let nan = 0.0 / 0.0
+  let pos_inf = 1.0 / 0.0
+  let neg_inf = -1.0 / 0.0
+
+  // 1. ViewKind (8..10) & A11yRole (6..7) & AutofillKind (0..1) boundary codes
+  assert_eq(@ui_wire.ViewKind::from_code(8), Some(@ui_wire.ViewKind::ScrollView))
+  assert_eq(@ui_wire.ViewKind::from_code(9), Some(@ui_wire.ViewKind::TextField))
+  assert_eq(
+    @ui_wire.ViewKind::from_code(10),
+    Some(@ui_wire.ViewKind::MultilineTextField),
+  )
+  for bad_vk in [-1, 0, 11, 99] {
+    assert_true(@ui_wire.ViewKind::from_code(bad_vk) is None)
+    let cv = single_op_bytes(
+      @ui_wire.DownlinkOp::CreateView(
+        view_id=1,
+        kind=@ui_wire.ViewKind::ScrollView,
+      ),
+    )
+    write_i32_le_arr(cv, 44, bad_vk)
+    assert_true(
+      expect_decode_frame_err(Bytes::from_array(cv))
+        is Some(@ui_wire.WireError::InvalidPayload(_)),
+    )
+  }
+  assert_eq(@ui_wire.A11yRole::from_code(6), Some(@ui_wire.A11yRole::TextField))
+  assert_eq(@ui_wire.A11yRole::from_code(7), Some(@ui_wire.A11yRole::ScrollArea))
+  for bad_role in [-1, 8, 255] {
+    assert_true(@ui_wire.A11yRole::from_code(bad_role) is None)
+  }
+  assert_eq(@ui_wire.AutofillKind::from_code(0), Some(@ui_wire.AutofillKind::None))
+  assert_eq(
+    @ui_wire.AutofillKind::from_code(1),
+    Some(@ui_wire.AutofillKind::OneTimeCode),
+  )
+  for bad_af in [-1, 2, 100] {
+    assert_true(@ui_wire.AutofillKind::from_code(bad_af) is None)
+  }
+
+  // 2. encode_frame rejections for Q-02 downlink ops
+  for bad_op in [
+    @ui_wire.DownlinkOp::CreateView(
+      view_id=0,
+      kind=@ui_wire.ViewKind::ScrollView,
+    ),
+    @ui_wire.DownlinkOp::CreateView(
+      view_id=-1,
+      kind=@ui_wire.ViewKind::TextField,
+    ),
+    @ui_wire.DownlinkOp::CreateView(
+      view_id=0,
+      kind=@ui_wire.ViewKind::MultilineTextField,
+    ),
+    @ui_wire.DownlinkOp::SetScrollProps(
+      view_id=0,
+      props=@ui_wire.WireScrollProps::new(),
+    ),
+    @ui_wire.DownlinkOp::SetScrollProps(
+      view_id=-5,
+      props=@ui_wire.WireScrollProps::new(),
+    ),
+    @ui_wire.DownlinkOp::SetTextInputProps(
+      view_id=0,
+      props=@ui_wire.WireTextInputProps::new(),
+    ),
+    @ui_wire.DownlinkOp::SetTextInputProps(
+      view_id=-2,
+      props=@ui_wire.WireTextInputProps::new(),
+    ),
+  ] {
+    assert_true(
+      expect_encode_frame_err({
+        host_gen: 1,
+        frame_seq: 1,
+        base_seq: 0,
+        flags: 0,
+        ops: [bad_op],
+      })
+        is Some(@ui_wire.WireError::InvalidPayload(_)),
+    )
+  }
+
+  // 3. encode_event rejections for Q-02 uplink events
+  let bad_q02_events : Array[@ui_wire.UplinkEvent] = [
+    {
+      host_gen: 1,
+      event_seq: 1,
+      view_id: 0,
+      kind: @ui_wire.UplinkKind::ScrollChanged(@ui_wire.WireScrollEvent::new()),
+    },
+    {
+      host_gen: 1,
+      event_seq: 1,
+      view_id: -1,
+      kind: @ui_wire.UplinkKind::TextInputSnapshot(
+        @ui_wire.WireTextInputSnapshot::new(
+          version=1,
+          sel_start=0,
+          sel_end=0,
+          text="",
+        ),
+      ),
+    },
+    {
+      host_gen: 1,
+      event_seq: 1,
+      view_id: 0,
+      kind: @ui_wire.UplinkKind::TextInputFocus(focused=true),
+    },
+  ]
+  for bad_ev in bad_q02_events {
+    assert_true(
+      expect_encode_event_err(bad_ev)
+        is Some(@ui_wire.WireError::InvalidPayload(_)),
+    )
+  }
+
+  // 4. Downlink SetScrollProps (opcode 10) exhaustive decode rejections
+  assert_true(
+    expect_decode_frame_err(make_malformed_record_frame(72, 10, 40, []))
+      is Some(@ui_wire.WireError::LengthMismatch(expected=48, actual=40)),
+  )
+  assert_true(
+    expect_decode_frame_err(make_malformed_record_frame(88, 10, 56, []))
+      is Some(@ui_wire.WireError::LengthMismatch(expected=48, actual=56)),
+  )
+  let sp_base = single_op_bytes(
+    @ui_wire.DownlinkOp::SetScrollProps(
+      view_id=4,
+      props=@ui_wire.WireScrollProps::new(
+        apply_offset_correction=true,
+        horizontal_enabled=true,
+        vertical_enabled=true,
+        content_width=320.0,
+        content_height=1000.0,
+        offset_x=10.0,
+        offset_y=20.0,
+      ),
+    ),
+  )
+  let sp_vid0 = sp_base.copy()
+  write_i32_le_arr(sp_vid0, 40, 0)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(sp_vid0))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  for bad_flag in [8, 16, -1, 0x7ffffff8] {
+    let a = sp_base.copy()
+    write_i32_le_arr(a, 44, bad_flag)
+    assert_true(
+      expect_decode_frame_err(Bytes::from_array(a))
+        is Some(@ui_wire.WireError::NonZeroReserved(44)),
+    )
+  }
+  for off in [48, 56, 64, 72] {
+    for bad_val in [-0.001, -100.0, nan, pos_inf, neg_inf] {
+      let a = sp_base.copy()
+      write_f64_le_arr(a, off, bad_val)
+      assert_true(
+        expect_decode_frame_err(Bytes::from_array(a))
+          is Some(@ui_wire.WireError::InvalidPayload(_)),
+      )
+    }
+  }
+
+  // 5. Downlink SetTextInputProps (opcode 11) exhaustive decode rejections
+  assert_true(
+    expect_decode_frame_err(make_malformed_record_frame(88, 11, 56, []))
+      is Some(@ui_wire.WireError::RecordTruncated(32)),
+  )
+  let ti_base = single_op_bytes(
+    @ui_wire.DownlinkOp::SetTextInputProps(
+      view_id=5,
+      props=@ui_wire.WireTextInputProps::new(
+        basis_version=2,
+        sel_start=1,
+        sel_end=2,
+        marked_start=0,
+        marked_end=2,
+        focused=true,
+        multiline=false,
+        apply_text_selection=true,
+        editable=true,
+        autofill_kind=@ui_wire.AutofillKind::OneTimeCode,
+        text_rgba=0x112233ffU,
+        font_size=14.0,
+        text="ab",
+        placeholder="cd",
+      ),
+    ),
+  )
+  // view_id <= 0
+  let ti_vid0 = ti_base.copy()
+  write_i32_le_arr(ti_vid0, 40, 0)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(ti_vid0))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  // basis_version < 0 (offset 32+12 = 44)
+  let ti_bv = ti_base.copy()
+  write_i32_le_arr(ti_bv, 44, -1)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(ti_bv))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  // Invalid selection combinations: sel_start < 0, sel_start > sel_end, sel_end > text_units
+  for bad_sel in [(-1, 1), (2, 1), (0, 3)] {
+    let a = ti_base.copy()
+    write_i32_le_arr(a, 48, bad_sel.0)
+    write_i32_le_arr(a, 52, bad_sel.1)
+    assert_true(
+      expect_decode_frame_err(Bytes::from_array(a))
+        is Some(@ui_wire.WireError::InvalidPayload(_)),
+    )
+  }
+  // Invalid marked combinations: (-1, 0), (0, -1), (-2, -2), (2, 1), (0, 3)
+  for bad_mk in [(-1, 0), (0, -1), (-2, -2), (2, 1), (0, 3)] {
+    let a = ti_base.copy()
+    write_i32_le_arr(a, 56, bad_mk.0)
+    write_i32_le_arr(a, 60, bad_mk.1)
+    assert_true(
+      expect_decode_frame_err(Bytes::from_array(a))
+        is Some(@ui_wire.WireError::InvalidPayload(_)),
+    )
+  }
+  // Negative text_units / placeholder_units & 32-bit overflow & trailing extra bytes
+  let ti_neg_tu = ti_base.copy()
+  write_i32_le_arr(ti_neg_tu, 88, -1)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(ti_neg_tu))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  let ti_neg_pu = ti_base.copy()
+  write_i32_le_arr(ti_neg_pu, 92, -1)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(ti_neg_pu))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  let ti_ovf2 = ti_base.copy()
+  write_i32_le_arr(ti_ovf2, 88, 0x7fffffff)
+  write_i32_le_arr(ti_ovf2, 92, 1)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(ti_ovf2))
+      is Some(@ui_wire.WireError::RecordTruncated(_)),
+  )
+  // Extra 8 bytes appended to record (rec_len mismatch vs payload)
+  let ti_extra = ti_base.copy()
+  for _i = 0; _i < 8; _i = _i + 1 {
+    ti_extra.push(b'\x00')
+  }
+  write_i32_le_arr(ti_extra, 8, ti_extra.length())
+  write_i32_le_arr(ti_extra, 36, ti_extra.length() - 32)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(ti_extra))
+      is Some(@ui_wire.WireError::LengthMismatch(..)),
+  )
+  // Lone low surrogate in text (offset 96) and lone high/low surrogate in placeholder (offset 100)
+  for bad_utf in [
+    (96, b'\x00', b'\xd8'),
+    (96, b'\x00', b'\xdc'),
+    (100, b'\x00', b'\xd8'),
+    (100, b'\x00', b'\xdc'),
+  ] {
+    let a = ti_base.copy()
+    a[bad_utf.0] = bad_utf.1
+    a[bad_utf.0 + 1] = bad_utf.2
+    assert_true(
+      expect_decode_frame_err(Bytes::from_array(a))
+        is Some(@ui_wire.WireError::InvalidUtf16(_)),
+    )
+  }
+
+  // 6. Phase-order violations involving SetScrollProps & SetTextInputProps on BOTH encode & decode
+  let cv_op = @ui_wire.DownlinkOp::CreateView(
+    view_id=1,
+    kind=@ui_wire.ViewKind::ScrollView,
+  )
+  let ins_op = @ui_wire.DownlinkOp::InsertChild(parent_id=0, child_id=1, index=0)
+  let sp_op = @ui_wire.DownlinkOp::SetScrollProps(
+    view_id=1,
+    props=@ui_wire.WireScrollProps::new(),
+  )
+  let ti_op = @ui_wire.DownlinkOp::SetTextInputProps(
+    view_id=1,
+    props=@ui_wire.WireTextInputProps::new(),
+  )
+  let dv_op = @ui_wire.DownlinkOp::DestroyView(view_id=1)
+  for pair in [
+    (sp_op, cv_op),
+    (sp_op, ins_op),
+    (dv_op, sp_op),
+    (ti_op, cv_op),
+    (ti_op, ins_op),
+    (dv_op, ti_op),
+  ] {
+    assert_true(
+      expect_encode_frame_err({
+        host_gen: 1,
+        frame_seq: 1,
+        base_seq: 0,
+        flags: 0,
+        ops: [pair.0, pair.1],
+      })
+        is Some(@ui_wire.WireError::InvalidOpOrder(1)),
+    )
+    let b0 = single_op_bytes(pair.0)
+    let b1 = single_op_bytes(pair.1)
+    let total = b0.length() + (b1.length() - 32)
+    let combined : Array[Byte] = []
+    for x in b0 {
+      combined.push(x)
+    }
+    for i = 32; i < b1.length(); i = i + 1 {
+      combined.push(b1[i])
+    }
+    write_i32_le_arr(combined, 8, total)
+    write_i32_le_arr(combined, 24, 2)
+    assert_true(
+      expect_decode_frame_err(Bytes::from_array(combined))
+        is Some(@ui_wire.WireError::InvalidOpOrder(1)),
+    )
+  }
+
+  // 7. Uplink ScrollChanged (kind 8) exhaustive decode rejections
+  let sc_base = @ui_wire.encode_event({
+    host_gen: 1,
+    event_seq: 1,
+    view_id: 3,
+    kind: @ui_wire.UplinkKind::ScrollChanged(
+      @ui_wire.WireScrollEvent::new(
+        offset_x=1.0,
+        offset_y=2.0,
+        viewport_w=320.0,
+        viewport_h=480.0,
+        dragging=true,
+        decelerating=true,
+      ),
+    ),
+  }).to_array()
+  let sc_short = sc_base[0:56].to_owned()
+  write_i32_le_arr(sc_short, 8, 56)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(sc_short))
+      is Some(@ui_wire.WireError::LengthMismatch(expected=64, actual=56)),
+  )
+  let sc_long = sc_base.copy()
+  for _i = 0; _i < 8; _i = _i + 1 {
+    sc_long.push(b'\x00')
+  }
+  write_i32_le_arr(sc_long, 8, 72)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(sc_long))
+      is Some(@ui_wire.WireError::LengthMismatch(expected=64, actual=72)),
+  )
+  let sc_vid0 = sc_base.copy()
+  write_i32_le_arr(sc_vid0, 20, 0)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(sc_vid0))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  for bad_aux in [4, 8, -1] {
+    let a = sc_base.copy()
+    write_i32_le_arr(a, 28, bad_aux)
+    assert_true(
+      expect_decode_event_err(Bytes::from_array(a))
+        is Some(@ui_wire.WireError::NonZeroReserved(28)),
+    )
+  }
+  for off in [32, 40, 48, 56] {
+    for bad_val in [-0.1, nan, pos_inf, neg_inf] {
+      let a = sc_base.copy()
+      write_f64_le_arr(a, off, bad_val)
+      assert_true(
+        expect_decode_event_err(Bytes::from_array(a))
+          is Some(@ui_wire.WireError::InvalidPayload(_)),
+      )
+    }
+  }
+
+  // 8. Uplink TextInputSnapshot (kind 9) exhaustive decode rejections
+  let ts_base = @ui_wire.encode_event({
+    host_gen: 1,
+    event_seq: 2,
+    view_id: 4,
+    kind: @ui_wire.UplinkKind::TextInputSnapshot(
+      @ui_wire.WireTextInputSnapshot::new(
+        version=2,
+        sel_start=1,
+        sel_end=2,
+        marked_start=0,
+        marked_end=2,
+        focused=true,
+        text="abc",
+      ),
+    ),
+  }).to_array()
+  let ts_short = ts_base[0:56].to_owned()
+  write_i32_le_arr(ts_short, 8, 56)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(ts_short))
+      is Some(@ui_wire.WireError::RecordTruncated(32)),
+  )
+  let ts_vid0 = ts_base.copy()
+  write_i32_le_arr(ts_vid0, 20, 0)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(ts_vid0))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  let ts_aux = ts_base.copy()
+  write_i32_le_arr(ts_aux, 28, 1)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(ts_aux))
+      is Some(@ui_wire.WireError::NonZeroReserved(28)),
+  )
+  for bad_ver in [0, -1, -99] {
+    let a = ts_base.copy()
+    write_i32_le_arr(a, 32, bad_ver)
+    assert_true(
+      expect_decode_event_err(Bytes::from_array(a))
+        is Some(@ui_wire.WireError::InvalidPayload(_)),
+    )
+  }
+  for bad_sel in [(-1, 1), (2, 1), (0, 4)] {
+    let a = ts_base.copy()
+    write_i32_le_arr(a, 36, bad_sel.0)
+    write_i32_le_arr(a, 40, bad_sel.1)
+    assert_true(
+      expect_decode_event_err(Bytes::from_array(a))
+        is Some(@ui_wire.WireError::InvalidPayload(_)),
+    )
+  }
+  for bad_mk in [(-1, 0), (0, -1), (2, 1), (0, 4)] {
+    let a = ts_base.copy()
+    write_i32_le_arr(a, 44, bad_mk.0)
+    write_i32_le_arr(a, 48, bad_mk.1)
+    assert_true(
+      expect_decode_event_err(Bytes::from_array(a))
+        is Some(@ui_wire.WireError::InvalidPayload(_)),
+    )
+  }
+  // Negative text_units, 32-bit overflow text_units, trailing extra 8 bytes, non-zero padding byte
+  let ts_neg_tu = ts_base.copy()
+  write_i32_le_arr(ts_neg_tu, 56, -1)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(ts_neg_tu))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  let ts_ovf = ts_base.copy()
+  write_i32_le_arr(ts_ovf, 56, 0x40000001)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(ts_ovf))
+      is Some(@ui_wire.WireError::RecordTruncated(_)),
+  )
+  let ts_extra = ts_base.copy()
+  for _i = 0; _i < 8; _i = _i + 1 {
+    ts_extra.push(b'\x00')
+  }
+  write_i32_le_arr(ts_extra, 8, ts_extra.length())
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(ts_extra))
+      is Some(@ui_wire.WireError::LengthMismatch(..)),
+  )
+  // "abc" = 3 units = 6 bytes -> 2 padding bytes at [70..72)
+  let ts_pad = ts_base.copy()
+  ts_pad[71] = b'\x55'
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(ts_pad))
+      is Some(@ui_wire.WireError::NonZeroReserved(71)),
+  )
+  // Lone low surrogate 0xDC00 in text
+  let ts_low = ts_base.copy()
+  ts_low[64] = b'\x00'
+  ts_low[65] = b'\xdc'
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(ts_low))
+      is Some(@ui_wire.WireError::InvalidUtf16(_)),
+  )
+
+  // 9. Uplink TextInputFocus (kind 10) exhaustive decode rejections
+  let tf_base = @ui_wire.encode_event({
+    host_gen: 1,
+    event_seq: 3,
+    view_id: 4,
+    kind: @ui_wire.UplinkKind::TextInputFocus(focused=false),
+  }).to_array()
+  let tf_short = tf_base[0:32].to_owned()
+  write_i32_le_arr(tf_short, 8, 32)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(tf_short))
+      is Some(@ui_wire.WireError::LengthMismatch(expected=40, actual=32)),
+  )
+  let tf_long = tf_base.copy()
+  for _i = 0; _i < 8; _i = _i + 1 {
+    tf_long.push(b'\x00')
+  }
+  write_i32_le_arr(tf_long, 8, 48)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(tf_long))
+      is Some(@ui_wire.WireError::LengthMismatch(expected=40, actual=48)),
+  )
+  let tf_vid0 = tf_base.copy()
+  write_i32_le_arr(tf_vid0, 20, 0)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(tf_vid0))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  let tf_aux = tf_base.copy()
+  write_i32_le_arr(tf_aux, 28, 1)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(tf_aux))
+      is Some(@ui_wire.WireError::NonZeroReserved(28)),
+  )
+  for bad_f in [-1, 2, 255] {
+    let a = tf_base.copy()
+    write_i32_le_arr(a, 32, bad_f)
+    assert_true(
+      expect_decode_event_err(Bytes::from_array(a))
+        is Some(@ui_wire.WireError::InvalidPayload(_)),
+    )
+  }
+
+  // 10. WireTextInputSnapshot::new sanitization & Eq reflexivity
+  let snap_san = @ui_wire.WireTextInputSnapshot::new(
+    version=0,
+    sel_start=-5,
+    sel_end=99,
+    marked_start=2,
+    marked_end=1,
+    focused=true,
+    text="xy",
+  )
+  assert_eq(snap_san.version(), 1)
+  assert_eq(snap_san.sel_start(), 0)
+  assert_eq(snap_san.sel_end(), 2)
+  assert_eq(snap_san.marked_start(), -1)
+  assert_eq(snap_san.marked_end(), -1)
+  assert_eq(snap_san, snap_san)
+}
+
 
 

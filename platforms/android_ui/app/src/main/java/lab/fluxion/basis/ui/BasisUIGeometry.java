@@ -12,6 +12,10 @@ public final class BasisUIGeometry {
     public static final int HEADER_BYTES = 32;
     public static final int FLAG_FULL_SYNC = 1;
 
+    public static final int ROOT_SHOWCASE = 0;
+    public static final int ROOT_LIST_EDITOR_GOLDEN = 1;
+    public static final int ROOT_LIST_EDITOR_SCALE_50K = 2;
+
     public static final int VIEW_COLUMN = 1;
     public static final int VIEW_ROW = 2;
     public static final int VIEW_STACK = 3;
@@ -19,6 +23,9 @@ public final class BasisUIGeometry {
     public static final int VIEW_TEXT = 5;
     public static final int VIEW_BUTTON = 6;
     public static final int VIEW_IMAGE = 7;
+    public static final int VIEW_SCROLL_VIEW = 8;
+    public static final int VIEW_TEXT_FIELD = 9;
+    public static final int VIEW_MULTILINE_TEXT_FIELD = 10;
 
     public static final int A11Y_NONE = 0;
     public static final int A11Y_GROUP = 1;
@@ -26,6 +33,23 @@ public final class BasisUIGeometry {
     public static final int A11Y_BUTTON = 3;
     public static final int A11Y_IMAGE = 4;
     public static final int A11Y_HEADER = 5;
+    public static final int A11Y_TEXT_FIELD = 6;
+    public static final int A11Y_SCROLL_AREA = 7;
+
+    public static final int AUTOFILL_NONE = 0;
+    public static final int AUTOFILL_ONE_TIME_CODE = 1;
+
+    public static final int SCROLL_FLAG_APPLY_OFFSET_CORRECTION = 1;
+    public static final int SCROLL_FLAG_HORIZONTAL_ENABLED = 2;
+    public static final int SCROLL_FLAG_VERTICAL_ENABLED = 4;
+
+    public static final int SCROLL_EVENT_FLAG_DRAGGING = 1;
+    public static final int SCROLL_EVENT_FLAG_DECELERATING = 2;
+
+    public static final int TEXT_INPUT_FLAG_FOCUSED = 1;
+    public static final int TEXT_INPUT_FLAG_MULTILINE = 2;
+    public static final int TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION = 4;
+    public static final int TEXT_INPUT_FLAG_EDITABLE = 8;
 
     public static final int OP_CREATE_VIEW = 1;
     public static final int OP_INSERT_CHILD = 2;
@@ -36,6 +60,8 @@ public final class BasisUIGeometry {
     public static final int OP_SET_SHAPED_TEXT = 7;
     public static final int OP_SET_IMAGE = 8;
     public static final int OP_DESTROY_VIEW = 9;
+    public static final int OP_SET_SCROLL_PROPS = 10;
+    public static final int OP_SET_TEXT_INPUT_PROPS = 11;
 
     public static final int UPLINK_PRESS = 1;
     public static final int UPLINK_POINTER_DOWN = 2;
@@ -44,6 +70,9 @@ public final class BasisUIGeometry {
     public static final int UPLINK_IMAGE_LOADED = 5;
     public static final int UPLINK_IMAGE_FAILED = 6;
     public static final int UPLINK_ENVIRONMENT_CHANGED = 7;
+    public static final int UPLINK_SCROLL_CHANGED = 8;
+    public static final int UPLINK_TEXT_INPUT_SNAPSHOT = 9;
+    public static final int UPLINK_TEXT_INPUT_FOCUS = 10;
 
     public static final int STAT_LAYOUT_SOLVES = 0;
     public static final int STAT_TEXT_MEASURES = 1;
@@ -62,6 +91,14 @@ public final class BasisUIGeometry {
     public static final int STAT_HOST_GEN = 14;
     public static final int STAT_CONFIRMED_BASE_SEQ = 15;
     public static final int STAT_IS_CLEAN = 16;
+    public static final int STAT_ACTIVE_SCOPES = 17;
+    public static final int STAT_ACTIVE_LAYOUT_NODES = 18;
+    public static final int STAT_VL_MOUNTED_ROWS = 19;
+    public static final int STAT_VL_PINNED_ROWS = 20;
+    public static final int STAT_VL_DEPARTING_ROWS = 21;
+    public static final int STAT_PEAK_VL_MOUNTED_ROWS = 22;
+    public static final int STAT_PEAK_VL_LAYOUT_NODES = 23;
+    public static final int STAT_STALE_TEXT_WRITES_IGNORED = 24;
 
     private BasisUIGeometry() {}
 
@@ -87,6 +124,20 @@ public final class BasisUIGeometry {
             return 0.0;
         }
         return ((double) px) / scale;
+    }
+
+    public static double sanitizeNonNegDouble(double value) {
+        return (Double.isFinite(value) && value > 0.0) ? value : 0.0;
+    }
+
+    public static int clampInt(int value, int lo, int hi) {
+        if (value < lo) {
+            return lo;
+        }
+        if (value > hi) {
+            return hi;
+        }
+        return value;
     }
 
     /** Deterministic text metric formula matching VirtualMobileHost, C11, and iOS. */
@@ -189,6 +240,12 @@ public final class BasisUIGeometry {
                 return "Button";
             case VIEW_IMAGE:
                 return "Image";
+            case VIEW_SCROLL_VIEW:
+                return "ScrollView";
+            case VIEW_TEXT_FIELD:
+                return "TextField";
+            case VIEW_MULTILINE_TEXT_FIELD:
+                return "MultilineTextField";
             default:
                 return "Unknown";
         }
@@ -208,9 +265,20 @@ public final class BasisUIGeometry {
                 return "Image";
             case A11Y_HEADER:
                 return "Header";
+            case A11Y_TEXT_FIELD:
+                return "TextField";
+            case A11Y_SCROLL_AREA:
+                return "ScrollArea";
             default:
                 return "None";
         }
+    }
+
+    public static String autofillKindName(int kind) {
+        if (kind == AUTOFILL_ONE_TIME_CODE) {
+            return "OneTimeCode";
+        }
+        return "None";
     }
 
     public static int readU16LE(byte[] buf, int off) {

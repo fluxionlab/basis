@@ -82,6 +82,27 @@ void BasisUIEnsureMoonBitInit(void);
                                 scale:(double)scale
                              safeArea:(UIEdgeInsets)safeArea
                              instance:(int32_t)instance;
+- (int32_t)enqueueScrollForViewId:(int32_t)viewId
+                          offsetX:(double)offsetX
+                          offsetY:(double)offsetY
+                        viewportW:(double)viewportW
+                        viewportH:(double)viewportH
+                         dragging:(BOOL)dragging
+                     decelerating:(BOOL)decelerating
+                         instance:(int32_t)instance;
+- (int32_t)enqueueTextInputSnapshotForViewId:(int32_t)viewId
+                                     version:(int32_t)version
+                                        text:(NSString *)text
+                                    selStart:(int32_t)selStart
+                                      selEnd:(int32_t)selEnd
+                                 markedStart:(int32_t)markedStart
+                                   markedEnd:(int32_t)markedEnd
+                                     focused:(BOOL)focused
+                                    instance:(int32_t)instance;
+- (int32_t)enqueueTextInputFocusForViewId:(int32_t)viewId
+                                  focused:(BOOL)focused
+                                 instance:(int32_t)instance;
+- (void)synchronizeDirtyInputsForInstance:(int32_t)instance;
 
 - (void)renderTreeForCoreTextVerification;
 

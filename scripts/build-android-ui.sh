@@ -65,6 +65,7 @@ if [[ "$mode" == test ]]; then
   adb="$sdk/platform-tools/adb"
   [[ $("$adb" get-state) == device ]]
   "$adb" shell getprop ro.product.cpu.abi | grep -E '^(arm64-v8a|x86_64)$'
+  "$adb" logcat -G 16M >/dev/null 2>&1 || true
   stamp=$("$adb" shell date +%s | tr -d '\r')
   : > "$dir/android_ui_logcat.txt"
   "$adb" logcat -v raw -T "${stamp}.000" -s BasisUI:I > "$dir/android_ui_logcat.txt" &
@@ -142,7 +143,7 @@ out = subprocess.check_output([
 ], text=True)
 compiled = [tuple(line.split()) for line in out.splitlines() if line.strip()]
 print(f"BasisUI Android unit compiled: {compiled}", file=sys.stderr)
-if len(expected) < 4 or sorted(compiled) != sorted(expected):
+if len(expected) < 5 or sorted(compiled) != sorted(expected):
     sys.exit(f"BasisUI Android unit compiled mismatch: expected={expected} compiled={compiled}")
 
 found = []
@@ -185,7 +186,7 @@ out = subprocess.check_output([
 ], text=True)
 compiled = [tuple(line.split()) for line in out.splitlines() if line.strip()]
 print(f"BasisUI Android instrumented compiled: {compiled}", file=sys.stderr)
-if len(expected) < 5 or sorted(compiled) != sorted(expected):
+if len(expected) < 8 or sorted(compiled) != sorted(expected):
     sys.exit(f"BasisUI Android instrumented compiled mismatch: expected={expected} compiled={compiled}")
 
 found = []
@@ -205,44 +206,51 @@ print(len(found))
 PY
   )
 
-  echo "==> [android_ui] Extracting Android View-readback 15-step golden JSON..."
-  python3 - "$dir/android_ui_logcat.txt" "$dir/android_golden.json" <<'PY'
-import base64, re, sys
+  echo "==> [android_ui] Extracting Android View-readback Q-01 (15-step) & Q-02 (18-step) golden JSONs..."
+  python3 - "$dir/android_ui_logcat.txt" "$dir/android_golden.json" "$dir/android_list_editor_golden.json" <<'PY'
+import base64, gzip, re, sys
 from pathlib import Path
 
 log_text = Path(sys.argv[1]).read_text(encoding="utf-8", errors="replace")
-chunks = []
-collecting = False
-done = False
-expected_len = None
 
-for line in log_text.splitlines():
-    s = line.strip()
-    if s == "BASIS_UI_ANDROID_GOLDEN_BEGIN":
-        chunks.clear()
-        collecting = True
-        done = False
-        expected_len = None
-    elif s.startswith("BASIS_UI_ANDROID_GOLDEN_END") and collecting:
-        m = re.search(r"len=(\d+)", s)
-        if m:
-            expected_len = int(m.group(1))
-        collecting = False
-        done = True
-        break
-    elif collecting and s.startswith("BASIS_UI_ANDROID_GOLDEN_B64 "):
-        chunks.append(s[len("BASIS_UI_ANDROID_GOLDEN_B64 "):].strip())
+def extract_payload(prefix: str, chunk_tag: str, gunzip: bool) -> bytes:
+    chunks = []
+    collecting = False
+    done = False
+    expected_len = None
+    for line in log_text.splitlines():
+        s = line.strip()
+        if s == f"{prefix}_BEGIN":
+            chunks.clear()
+            collecting = True
+            done = False
+            expected_len = None
+        elif s.startswith(f"{prefix}_END") and collecting:
+            m = re.search(r"len=(\d+)", s)
+            if m:
+                expected_len = int(m.group(1))
+            collecting = False
+            done = True
+            break
+        elif collecting and s.startswith(f"{chunk_tag} "):
+            chunks.append(s[len(chunk_tag) + 1:].strip())
+    if not done or not chunks:
+        sys.exit(f"Failed to extract {chunk_tag} payload from {sys.argv[1]}")
+    raw = base64.b64decode("".join(chunks))
+    decoded = gzip.decompress(raw) if gunzip else raw
+    if expected_len is not None and len(decoded) != expected_len:
+        sys.exit(f"Truncated {prefix} payload in logcat: decoded={len(decoded)} expected={expected_len}")
+    return decoded
 
-if not done or not chunks:
-    sys.exit(f"Failed to extract BASIS_UI_ANDROID_GOLDEN_B64 payload from {sys.argv[1]}")
-
-decoded = base64.b64decode("".join(chunks))
-if expected_len is not None and len(decoded) != expected_len:
-    sys.exit(f"Truncated golden payload in logcat: decoded={len(decoded)} expected={expected_len}")
-
-Path(sys.argv[2]).write_bytes(decoded)
+Path(sys.argv[2]).write_bytes(
+    extract_payload("BASIS_UI_ANDROID_GOLDEN", "BASIS_UI_ANDROID_GOLDEN_B64", False)
+)
+Path(sys.argv[3]).write_bytes(
+    extract_payload("BASIS_UI_ANDROID_LIST_EDITOR_GOLDEN", "BASIS_UI_ANDROID_LIST_EDITOR_GOLDEN_GZB64", True)
+)
 PY
 
   python3 scripts/check-ui-golden.py "$dir/android_golden.json" | tee "$dir/android_golden_check.txt"
-  echo "Android UI host verification passed: abis=2 moonbit_init=1 unit_tests=${unit_count} android_tests=${android_count} golden_reconciled=1 failed=0 unknown=0"
+  python3 scripts/check-ui-list-editor-golden.py "$dir/android_list_editor_golden.json" | tee "$dir/android_list_editor_golden_check.txt"
+  echo "Android UI host verification passed: abis=2 moonbit_init=1 unit_tests=${unit_count} android_tests=${android_count} golden_reconciled=2 failed=0 unknown=0"
 fi

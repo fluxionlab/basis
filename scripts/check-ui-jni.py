@@ -82,6 +82,7 @@ if not callbacks or sorted(callbacks) != sorted(calls):
 expected_native = {
     'nativeCreateHost',
     'nativeDestroyHost',
+    'nativeSelectRoot',
     'nativeMount',
     'nativeTick',
     'nativeReconnect',
@@ -92,6 +93,9 @@ expected_native = {
     'nativeEnqueueImageLoaded',
     'nativeEnqueueImageFailed',
     'nativeEnqueueEnvironment',
+    'nativeEnqueueScroll',
+    'nativeEnqueueTextInputSnapshot',
+    'nativeEnqueueTextInputFocus',
     'nativeSubmitFrame',
     'nativeSetRejectNext',
     'nativeMeasureDirect',

@@ -41,6 +41,7 @@ public final class BasisUIActivity extends Activity {
                         FrameLayout.LayoutParams.MATCH_PARENT,
                         FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(screen);
+        rootContainer.requestFocus();
 
         screen.setOnApplyWindowInsetsListener((v, insets) -> {
             double density = Math.max(1.0, getResources().getDisplayMetrics().density);

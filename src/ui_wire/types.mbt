@@ -27,6 +27,62 @@ pub const FLAG_FULL_SYNC : Int32 = 1
 pub const MAX_SHAPED_TEXT_ID : Int32 = 2147483647
 
 ///|
+/// Downlink `SetScrollProps` flag bit 0: apply programmatic scroll offset correction.
+pub const SCROLL_FLAG_APPLY_OFFSET_CORRECTION : Int32 = 1
+
+///|
+/// Downlink `SetScrollProps` flag bit 1: horizontal scrolling enabled.
+pub const SCROLL_FLAG_HORIZONTAL_ENABLED : Int32 = 2
+
+///|
+/// Downlink `SetScrollProps` flag bit 2: vertical scrolling enabled.
+pub const SCROLL_FLAG_VERTICAL_ENABLED : Int32 = 4
+
+///|
+/// Valid bitmask for downlink `SetScrollProps` flags.
+pub const SCROLL_FLAGS_VALID_MASK : Int32 = 7
+
+///|
+/// Uplink `ScrollChanged` flag bit 0: user drag active.
+pub const SCROLL_EVENT_FLAG_DRAGGING : Int32 = 1
+
+///|
+/// Uplink `ScrollChanged` flag bit 1: inertial deceleration active.
+pub const SCROLL_EVENT_FLAG_DECELERATING : Int32 = 2
+
+///|
+/// Valid bitmask for uplink `ScrollChanged` flags.
+pub const SCROLL_EVENT_FLAGS_VALID_MASK : Int32 = 3
+
+///|
+/// Downlink `SetTextInputProps` flag bit 0: focused.
+pub const TEXT_INPUT_FLAG_FOCUSED : Int32 = 1
+
+///|
+/// Downlink `SetTextInputProps` flag bit 1: multiline.
+pub const TEXT_INPUT_FLAG_MULTILINE : Int32 = 2
+
+///|
+/// Downlink `SetTextInputProps` flag bit 2: apply text & selection payload on host.
+pub const TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION : Int32 = 4
+
+///|
+/// Downlink `SetTextInputProps` flag bit 3: editable.
+pub const TEXT_INPUT_FLAG_EDITABLE : Int32 = 8
+
+///|
+/// Valid bitmask for downlink `SetTextInputProps` flags.
+pub const TEXT_INPUT_FLAGS_VALID_MASK : Int32 = 15
+
+///|
+/// Uplink `TextInputSnapshot` flag bit 0: focused.
+pub const TEXT_INPUT_EVENT_FLAG_FOCUSED : Int32 = 1
+
+///|
+/// Valid bitmask for uplink `TextInputSnapshot` flags.
+pub const TEXT_INPUT_EVENT_FLAGS_VALID_MASK : Int32 = 1
+
+///|
 /// Wire encoding and decoding error variants.
 #derive(Eq, @debug.Debug)
 pub(all) suberror WireError {
@@ -110,6 +166,9 @@ pub(all) enum ViewKind {
   Text
   Button
   Image
+  ScrollView
+  TextField
+  MultilineTextField
 }
 
 ///|
@@ -122,6 +181,9 @@ pub fn ViewKind::to_code(self : ViewKind) -> Int32 {
     Text => 5
     Button => 6
     Image => 7
+    ScrollView => 8
+    TextField => 9
+    MultilineTextField => 10
   }
 }
 
@@ -135,6 +197,9 @@ pub fn ViewKind::from_code(code : Int32) -> ViewKind? {
     5 => Some(Text)
     6 => Some(Button)
     7 => Some(Image)
+    8 => Some(ScrollView)
+    9 => Some(TextField)
+    10 => Some(MultilineTextField)
     _ => None
   }
 }
@@ -149,6 +214,8 @@ pub(all) enum A11yRole {
   Button
   Image
   Header
+  TextField
+  ScrollArea
 }
 
 ///|
@@ -160,6 +227,8 @@ pub fn A11yRole::to_code(self : A11yRole) -> Int32 {
     Button => 3
     Image => 4
     Header => 5
+    TextField => 6
+    ScrollArea => 7
   }
 }
 
@@ -172,6 +241,33 @@ pub fn A11yRole::from_code(code : Int32) -> A11yRole? {
     3 => Some(Button)
     4 => Some(Image)
     5 => Some(Header)
+    6 => Some(TextField)
+    7 => Some(ScrollArea)
+    _ => Option::None
+  }
+}
+
+///|
+/// Platform autofill hint transmitted on native text inputs (`D-01`).
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum AutofillKind {
+  None
+  OneTimeCode
+}
+
+///|
+pub fn AutofillKind::to_code(self : AutofillKind) -> Int32 {
+  match self {
+    None => 0
+    OneTimeCode => 1
+  }
+}
+
+///|
+pub fn AutofillKind::from_code(code : Int32) -> AutofillKind? {
+  match code {
+    0 => Some(None)
+    1 => Some(OneTimeCode)
     _ => Option::None
   }
 }
@@ -598,7 +694,594 @@ pub fn WireEnvironment::safe_right(self : WireEnvironment) -> Double {
 }
 
 ///|
-/// The 9 downlink view-tree mutation opcodes (`D-02`).
+/// Validated finite non-negative scroll container properties (guaranteed NaN-free).
+#derive(Eq, @debug.Debug)
+pub struct WireScrollProps {
+  priv apply_offset_correction : Bool
+  priv horizontal_enabled : Bool
+  priv vertical_enabled : Bool
+  priv content_width : Double
+  priv content_height : Double
+  priv offset_x : Double
+  priv offset_y : Double
+}
+
+///|
+pub fn WireScrollProps::try_new(
+  apply_offset_correction~ : Bool = false,
+  horizontal_enabled~ : Bool = false,
+  vertical_enabled~ : Bool = true,
+  content_width~ : Double,
+  content_height~ : Double,
+  offset_x~ : Double = 0.0,
+  offset_y~ : Double = 0.0,
+) -> WireScrollProps? {
+  if is_finite(content_width) &&
+    content_width >= 0.0 &&
+    is_finite(content_height) &&
+    content_height >= 0.0 &&
+    is_finite(offset_x) &&
+    offset_x >= 0.0 &&
+    is_finite(offset_y) &&
+    offset_y >= 0.0 {
+    Some({
+      apply_offset_correction,
+      horizontal_enabled,
+      vertical_enabled,
+      content_width: normalize_zero(content_width),
+      content_height: normalize_zero(content_height),
+      offset_x: normalize_zero(offset_x),
+      offset_y: normalize_zero(offset_y),
+    })
+  } else {
+    None
+  }
+}
+
+///|
+pub fn WireScrollProps::new(
+  apply_offset_correction~ : Bool = false,
+  horizontal_enabled~ : Bool = false,
+  vertical_enabled~ : Bool = true,
+  content_width~ : Double = 0.0,
+  content_height~ : Double = 0.0,
+  offset_x~ : Double = 0.0,
+  offset_y~ : Double = 0.0,
+) -> WireScrollProps {
+  {
+    apply_offset_correction,
+    horizontal_enabled,
+    vertical_enabled,
+    content_width: sanitize_non_negative_double(content_width),
+    content_height: sanitize_non_negative_double(content_height),
+    offset_x: sanitize_non_negative_double(offset_x),
+    offset_y: sanitize_non_negative_double(offset_y),
+  }
+}
+
+///|
+pub fn WireScrollProps::apply_offset_correction(self : WireScrollProps) -> Bool {
+  self.apply_offset_correction
+}
+
+///|
+pub fn WireScrollProps::horizontal_enabled(self : WireScrollProps) -> Bool {
+  self.horizontal_enabled
+}
+
+///|
+pub fn WireScrollProps::vertical_enabled(self : WireScrollProps) -> Bool {
+  self.vertical_enabled
+}
+
+///|
+pub fn WireScrollProps::content_width(self : WireScrollProps) -> Double {
+  self.content_width
+}
+
+///|
+pub fn WireScrollProps::content_height(self : WireScrollProps) -> Double {
+  self.content_height
+}
+
+///|
+pub fn WireScrollProps::offset_x(self : WireScrollProps) -> Double {
+  self.offset_x
+}
+
+///|
+pub fn WireScrollProps::offset_y(self : WireScrollProps) -> Double {
+  self.offset_y
+}
+
+///|
+pub fn WireScrollProps::flags(self : WireScrollProps) -> Int32 {
+  let mut f = 0
+  if self.apply_offset_correction {
+    f = f | SCROLL_FLAG_APPLY_OFFSET_CORRECTION
+  }
+  if self.horizontal_enabled {
+    f = f | SCROLL_FLAG_HORIZONTAL_ENABLED
+  }
+  if self.vertical_enabled {
+    f = f | SCROLL_FLAG_VERTICAL_ENABLED
+  }
+  f
+}
+
+///|
+fn valid_selection_and_marked(
+  text_units : Int32,
+  sel_start : Int32,
+  sel_end : Int32,
+  marked_start : Int32,
+  marked_end : Int32,
+) -> Bool {
+  if text_units < 0 {
+    return false
+  }
+  if sel_start < 0 || sel_end < sel_start || sel_end > text_units {
+    return false
+  }
+  let marked_none = marked_start == -1 && marked_end == -1
+  let marked_valid = marked_start >= 0 &&
+    marked_end >= marked_start &&
+    marked_end <= text_units
+  marked_none || marked_valid
+}
+
+///|
+/// Validated version-fenced native text input properties (guaranteed NaN-free).
+#derive(Eq, @debug.Debug)
+pub struct WireTextInputProps {
+  priv basis_version : Int32
+  priv sel_start : Int32
+  priv sel_end : Int32
+  priv marked_start : Int32
+  priv marked_end : Int32
+  priv focused : Bool
+  priv multiline : Bool
+  priv apply_text_selection : Bool
+  priv editable : Bool
+  priv autofill_kind : AutofillKind
+  priv text_rgba : UInt32
+  priv font_size : Double
+  priv text : String
+  priv placeholder : String
+}
+
+///|
+pub fn WireTextInputProps::try_new(
+  basis_version~ : Int32 = 0,
+  sel_start~ : Int32 = 0,
+  sel_end~ : Int32 = 0,
+  marked_start~ : Int32 = -1,
+  marked_end~ : Int32 = -1,
+  focused~ : Bool = false,
+  multiline~ : Bool = false,
+  apply_text_selection~ : Bool = true,
+  editable~ : Bool = true,
+  autofill_kind~ : AutofillKind = AutofillKind::None,
+  text_rgba~ : UInt32 = 0x181c24ffU,
+  font_size~ : Double = 15.0,
+  text~ : String = "",
+  placeholder~ : String = "",
+) -> WireTextInputProps? {
+  let units = text.length()
+  if basis_version >= 0 &&
+    is_finite(font_size) &&
+    font_size > 0.0 &&
+    valid_selection_and_marked(
+      units, sel_start, sel_end, marked_start, marked_end,
+    ) {
+    Some({
+      basis_version,
+      sel_start,
+      sel_end,
+      marked_start,
+      marked_end,
+      focused,
+      multiline,
+      apply_text_selection,
+      editable,
+      autofill_kind,
+      text_rgba,
+      font_size,
+      text,
+      placeholder,
+    })
+  } else {
+    None
+  }
+}
+
+///|
+pub fn WireTextInputProps::new(
+  basis_version~ : Int32 = 0,
+  sel_start~ : Int32 = 0,
+  sel_end~ : Int32 = 0,
+  marked_start~ : Int32 = -1,
+  marked_end~ : Int32 = -1,
+  focused~ : Bool = false,
+  multiline~ : Bool = false,
+  apply_text_selection~ : Bool = true,
+  editable~ : Bool = true,
+  autofill_kind~ : AutofillKind = AutofillKind::None,
+  text_rgba~ : UInt32 = 0x181c24ffU,
+  font_size~ : Double = 15.0,
+  text~ : String = "",
+  placeholder~ : String = "",
+) -> WireTextInputProps {
+  let units = text.length()
+  let bv = if basis_version < 0 { 0 } else { basis_version }
+  let ss = if sel_start < 0 {
+    0
+  } else if sel_start > units {
+    units
+  } else {
+    sel_start
+  }
+  let se = if sel_end < ss {
+    ss
+  } else if sel_end > units {
+    units
+  } else {
+    sel_end
+  }
+  let (ms, me) = if marked_start >= 0 &&
+    marked_end >= marked_start &&
+    marked_end <= units {
+    (marked_start, marked_end)
+  } else {
+    (-1, -1)
+  }
+  {
+    basis_version: bv,
+    sel_start: ss,
+    sel_end: se,
+    marked_start: ms,
+    marked_end: me,
+    focused,
+    multiline,
+    apply_text_selection,
+    editable,
+    autofill_kind,
+    text_rgba,
+    font_size: sanitize_positive_double(font_size, 15.0),
+    text,
+    placeholder,
+  }
+}
+
+///|
+pub fn WireTextInputProps::basis_version(self : WireTextInputProps) -> Int32 {
+  self.basis_version
+}
+
+///|
+pub fn WireTextInputProps::sel_start(self : WireTextInputProps) -> Int32 {
+  self.sel_start
+}
+
+///|
+pub fn WireTextInputProps::sel_end(self : WireTextInputProps) -> Int32 {
+  self.sel_end
+}
+
+///|
+pub fn WireTextInputProps::marked_start(self : WireTextInputProps) -> Int32 {
+  self.marked_start
+}
+
+///|
+pub fn WireTextInputProps::marked_end(self : WireTextInputProps) -> Int32 {
+  self.marked_end
+}
+
+///|
+pub fn WireTextInputProps::focused(self : WireTextInputProps) -> Bool {
+  self.focused
+}
+
+///|
+pub fn WireTextInputProps::multiline(self : WireTextInputProps) -> Bool {
+  self.multiline
+}
+
+///|
+pub fn WireTextInputProps::apply_text_selection(
+  self : WireTextInputProps,
+) -> Bool {
+  self.apply_text_selection
+}
+
+///|
+pub fn WireTextInputProps::editable(self : WireTextInputProps) -> Bool {
+  self.editable
+}
+
+///|
+pub fn WireTextInputProps::autofill_kind(
+  self : WireTextInputProps,
+) -> AutofillKind {
+  self.autofill_kind
+}
+
+///|
+pub fn WireTextInputProps::text_rgba(self : WireTextInputProps) -> UInt32 {
+  self.text_rgba
+}
+
+///|
+pub fn WireTextInputProps::font_size(self : WireTextInputProps) -> Double {
+  self.font_size
+}
+
+///|
+pub fn WireTextInputProps::text(self : WireTextInputProps) -> String {
+  self.text
+}
+
+///|
+pub fn WireTextInputProps::placeholder(self : WireTextInputProps) -> String {
+  self.placeholder
+}
+
+///|
+pub fn WireTextInputProps::flags(self : WireTextInputProps) -> Int32 {
+  let mut f = 0
+  if self.focused {
+    f = f | TEXT_INPUT_FLAG_FOCUSED
+  }
+  if self.multiline {
+    f = f | TEXT_INPUT_FLAG_MULTILINE
+  }
+  if self.apply_text_selection {
+    f = f | TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION
+  }
+  if self.editable {
+    f = f | TEXT_INPUT_FLAG_EDITABLE
+  }
+  f
+}
+
+///|
+/// Validated uplink scroll event payload (guaranteed NaN-free).
+#derive(Eq, @debug.Debug)
+pub struct WireScrollEvent {
+  priv offset_x : Double
+  priv offset_y : Double
+  priv viewport_w : Double
+  priv viewport_h : Double
+  priv dragging : Bool
+  priv decelerating : Bool
+}
+
+///|
+pub fn WireScrollEvent::try_new(
+  offset_x~ : Double,
+  offset_y~ : Double,
+  viewport_w~ : Double,
+  viewport_h~ : Double,
+  dragging~ : Bool = false,
+  decelerating~ : Bool = false,
+) -> WireScrollEvent? {
+  if is_finite(offset_x) &&
+    offset_x >= 0.0 &&
+    is_finite(offset_y) &&
+    offset_y >= 0.0 &&
+    is_finite(viewport_w) &&
+    viewport_w >= 0.0 &&
+    is_finite(viewport_h) &&
+    viewport_h >= 0.0 {
+    Some({
+      offset_x: normalize_zero(offset_x),
+      offset_y: normalize_zero(offset_y),
+      viewport_w: normalize_zero(viewport_w),
+      viewport_h: normalize_zero(viewport_h),
+      dragging,
+      decelerating,
+    })
+  } else {
+    None
+  }
+}
+
+///|
+pub fn WireScrollEvent::new(
+  offset_x~ : Double = 0.0,
+  offset_y~ : Double = 0.0,
+  viewport_w~ : Double = 0.0,
+  viewport_h~ : Double = 0.0,
+  dragging~ : Bool = false,
+  decelerating~ : Bool = false,
+) -> WireScrollEvent {
+  {
+    offset_x: sanitize_non_negative_double(offset_x),
+    offset_y: sanitize_non_negative_double(offset_y),
+    viewport_w: sanitize_non_negative_double(viewport_w),
+    viewport_h: sanitize_non_negative_double(viewport_h),
+    dragging,
+    decelerating,
+  }
+}
+
+///|
+pub fn WireScrollEvent::offset_x(self : WireScrollEvent) -> Double {
+  self.offset_x
+}
+
+///|
+pub fn WireScrollEvent::offset_y(self : WireScrollEvent) -> Double {
+  self.offset_y
+}
+
+///|
+pub fn WireScrollEvent::viewport_w(self : WireScrollEvent) -> Double {
+  self.viewport_w
+}
+
+///|
+pub fn WireScrollEvent::viewport_h(self : WireScrollEvent) -> Double {
+  self.viewport_h
+}
+
+///|
+pub fn WireScrollEvent::dragging(self : WireScrollEvent) -> Bool {
+  self.dragging
+}
+
+///|
+pub fn WireScrollEvent::decelerating(self : WireScrollEvent) -> Bool {
+  self.decelerating
+}
+
+///|
+pub fn WireScrollEvent::flags(self : WireScrollEvent) -> Int32 {
+  let mut f = 0
+  if self.dragging {
+    f = f | SCROLL_EVENT_FLAG_DRAGGING
+  }
+  if self.decelerating {
+    f = f | SCROLL_EVENT_FLAG_DECELERATING
+  }
+  f
+}
+
+///|
+/// Validated uplink versioned text input snapshot (`version > 0`).
+#derive(Eq, @debug.Debug)
+pub struct WireTextInputSnapshot {
+  priv version : Int32
+  priv sel_start : Int32
+  priv sel_end : Int32
+  priv marked_start : Int32
+  priv marked_end : Int32
+  priv focused : Bool
+  priv text : String
+}
+
+///|
+pub fn WireTextInputSnapshot::try_new(
+  version~ : Int32,
+  sel_start~ : Int32,
+  sel_end~ : Int32,
+  marked_start~ : Int32 = -1,
+  marked_end~ : Int32 = -1,
+  focused~ : Bool = true,
+  text~ : String,
+) -> WireTextInputSnapshot? {
+  let units = text.length()
+  if version > 0 &&
+    valid_selection_and_marked(
+      units, sel_start, sel_end, marked_start, marked_end,
+    ) {
+    Some({
+      version,
+      sel_start,
+      sel_end,
+      marked_start,
+      marked_end,
+      focused,
+      text,
+    })
+  } else {
+    None
+  }
+}
+
+///|
+pub fn WireTextInputSnapshot::new(
+  version~ : Int32,
+  sel_start~ : Int32 = 0,
+  sel_end~ : Int32 = 0,
+  marked_start~ : Int32 = -1,
+  marked_end~ : Int32 = -1,
+  focused~ : Bool = true,
+  text~ : String = "",
+) -> WireTextInputSnapshot {
+  let units = text.length()
+  let v = if version <= 0 { 1 } else { version }
+  let ss = if sel_start < 0 {
+    0
+  } else if sel_start > units {
+    units
+  } else {
+    sel_start
+  }
+  let se = if sel_end < ss {
+    ss
+  } else if sel_end > units {
+    units
+  } else {
+    sel_end
+  }
+  let (ms, me) = if marked_start >= 0 &&
+    marked_end >= marked_start &&
+    marked_end <= units {
+    (marked_start, marked_end)
+  } else {
+    (-1, -1)
+  }
+  {
+    version: v,
+    sel_start: ss,
+    sel_end: se,
+    marked_start: ms,
+    marked_end: me,
+    focused,
+    text,
+  }
+}
+
+///|
+pub fn WireTextInputSnapshot::version(self : WireTextInputSnapshot) -> Int32 {
+  self.version
+}
+
+///|
+pub fn WireTextInputSnapshot::sel_start(self : WireTextInputSnapshot) -> Int32 {
+  self.sel_start
+}
+
+///|
+pub fn WireTextInputSnapshot::sel_end(self : WireTextInputSnapshot) -> Int32 {
+  self.sel_end
+}
+
+///|
+pub fn WireTextInputSnapshot::marked_start(
+  self : WireTextInputSnapshot,
+) -> Int32 {
+  self.marked_start
+}
+
+///|
+pub fn WireTextInputSnapshot::marked_end(self : WireTextInputSnapshot) -> Int32 {
+  self.marked_end
+}
+
+///|
+pub fn WireTextInputSnapshot::focused(self : WireTextInputSnapshot) -> Bool {
+  self.focused
+}
+
+///|
+pub fn WireTextInputSnapshot::text(self : WireTextInputSnapshot) -> String {
+  self.text
+}
+
+///|
+pub fn WireTextInputSnapshot::flags(self : WireTextInputSnapshot) -> Int32 {
+  if self.focused {
+    TEXT_INPUT_EVENT_FLAG_FOCUSED
+  } else {
+    0
+  }
+}
+
+///|
+/// The 11 downlink view-tree mutation opcodes (`D-01` / Q-01 `D-02`).
 #derive(Eq, @debug.Debug)
 pub(all) enum DownlinkOp {
   CreateView(view_id~ : Int32, kind~ : ViewKind)
@@ -615,6 +1298,8 @@ pub(all) enum DownlinkOp {
     source~ : String
   )
   DestroyView(view_id~ : Int32)
+  SetScrollProps(view_id~ : Int32, props~ : WireScrollProps)
+  SetTextInputProps(view_id~ : Int32, props~ : WireTextInputProps)
 }
 
 ///|
@@ -629,17 +1314,24 @@ pub fn DownlinkOp::opcode(self : DownlinkOp) -> Int32 {
     SetShapedText(..) => 7
     SetImage(..) => 8
     DestroyView(..) => 9
+    SetScrollProps(..) => 10
+    SetTextInputProps(..) => 11
   }
 }
 
 ///|
-/// Returns the required intra-frame execution phase (`0..3`) per `D-02`:
+/// Returns the required intra-frame execution phase (`0..3`):
 /// 0=CreateView, 1=Insert/Remove/Reorder, 2=Set*, 3=DestroyView.
 pub fn DownlinkOp::phase(self : DownlinkOp) -> Int32 {
   match self {
     CreateView(..) => 0
     InsertChild(..) | RemoveChild(..) | ReorderChildren(..) => 1
-    SetLayoutFrame(..) | SetBoxStyle(..) | SetShapedText(..) | SetImage(..) => 2
+    SetLayoutFrame(..)
+    | SetBoxStyle(..)
+    | SetShapedText(..)
+    | SetImage(..)
+    | SetScrollProps(..)
+    | SetTextInputProps(..) => 2
     DestroyView(..) => 3
   }
 }
@@ -661,7 +1353,7 @@ pub fn DownlinkFrame::is_full_sync(self : DownlinkFrame) -> Bool {
 }
 
 ///|
-/// The 7 uplink event kinds (`D-02`).
+/// The 10 uplink event kinds (`D-01` / Q-01 `D-02`).
 #derive(Eq, @debug.Debug)
 pub(all) enum UplinkKind {
   Press
@@ -671,6 +1363,9 @@ pub(all) enum UplinkKind {
   ImageLoaded(request_id~ : Int32, size~ : WireSize)
   ImageFailed(request_id~ : Int32)
   EnvironmentChanged(WireEnvironment)
+  ScrollChanged(WireScrollEvent)
+  TextInputSnapshot(WireTextInputSnapshot)
+  TextInputFocus(focused~ : Bool)
 }
 
 ///|
@@ -683,6 +1378,9 @@ pub fn UplinkKind::code(self : UplinkKind) -> Int32 {
     ImageLoaded(..) => 5
     ImageFailed(..) => 6
     EnvironmentChanged(_) => 7
+    ScrollChanged(_) => 8
+    TextInputSnapshot(_) => 9
+    TextInputFocus(..) => 10
   }
 }
 
