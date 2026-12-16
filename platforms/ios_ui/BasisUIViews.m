@@ -128,6 +128,14 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
             self.isAccessibilityElement = YES;
             self.accessibilityTraits = UIAccessibilityTraitHeader;
             break;
+        case BASIS_UI_A11Y_TEXT_FIELD:
+            self.isAccessibilityElement = YES;
+            self.accessibilityTraits = UIAccessibilityTraitNone;
+            break;
+        case BASIS_UI_A11Y_SCROLL_AREA:
+            self.isAccessibilityElement = NO;
+            self.accessibilityTraits = UIAccessibilityTraitNone;
+            break;
     }
 }
 
@@ -303,5 +311,9 @@ BasisUINodeView *BasisUICreateViewForKind(
             return [[BasisUIButtonView alloc] initWithViewId:viewId kind:kind hostSink:hostSink];
         case BASIS_UI_VIEW_IMAGE:
             return [[BasisUIImageView alloc] initWithViewId:viewId kind:kind hostSink:hostSink];
+        case BASIS_UI_VIEW_SCROLL_VIEW:
+        case BASIS_UI_VIEW_TEXT_FIELD:
+        case BASIS_UI_VIEW_MULTILINE_TEXT_FIELD:
+            return [[BasisUIBoxView alloc] initWithViewId:viewId kind:kind hostSink:hostSink];
     }
 }

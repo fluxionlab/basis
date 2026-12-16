@@ -47,7 +47,7 @@ done
 echo "==> [ui_native] Checking archive ABI, single moonbit_init, and #borrow boundaries..."
 python3 scripts/check-ui-abi.py "$out"
 
-echo "==> [ui_native] Linking and running C11 roundtrip + 15-step golden trajectory..."
+echo "==> [ui_native] Linking and running C11 roundtrip + Q-01 (15-step) & Q-02 (18-step) golden trajectories + 50,000-row scale..."
 clang "${common[@]}" "${strict[@]}" \
   "$out/basis_text_pool.o" \
   "$out/basis_ui_wire.o" \
@@ -56,8 +56,27 @@ clang "${common[@]}" "${strict[@]}" \
   "$out/ui_native.a" \
   -lm -o "$out/basis_ui_roundtrip"
 
-"$out/basis_ui_roundtrip" --golden-json "$out/c11_golden.json" | tee "$out/roundtrip.txt"
+"$out/basis_ui_roundtrip" \
+  --golden-json "$out/c11_golden.json" \
+  --list-editor-golden-json "$out/c11_list_editor_golden.json" | tee "$out/roundtrip.txt"
 python3 scripts/check-ui-golden.py "$out/c11_golden.json" | tee "$out/golden_check.txt"
+python3 scripts/check-ui-list-editor-golden.py "$out/c11_list_editor_golden.json" | tee "$out/list_editor_golden_check.txt"
+
+echo "==> [ui_native] Compiling and running C11 roundtrip under ASan + UBSan..."
+san_flags=(-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -g)
+for unit in basis_text_pool basis_ui_wire basis_ui_host basis_ui_roundtrip; do
+  clang "${common[@]}" "${strict[@]}" "${san_flags[@]}" \
+    -c "platforms/shared/${unit}.c" -o "$out/${unit}.asan.o"
+done
+clang "${common[@]}" "${strict[@]}" "${san_flags[@]}" \
+  "$out/basis_text_pool.asan.o" \
+  "$out/basis_ui_wire.asan.o" \
+  "$out/basis_ui_host.asan.o" \
+  "$out/basis_ui_roundtrip.asan.o" \
+  "$out/ui_native.a" \
+  -lm -o "$out/basis_ui_roundtrip_asan"
+ASAN_OPTIONS="detect_leaks=0:halt_on_error=1" UBSAN_OPTIONS="print_stacktrace=1:halt_on_error=1" \
+  "$out/basis_ui_roundtrip_asan" | tee "$out/roundtrip_asan.txt"
 
 if [[ $c11_only -eq 1 ]]; then
   exit 0

@@ -82,6 +82,29 @@ pub fn set_root(root : (@ui.ViewCtx) -> Unit) -> Unit {
 }
 
 ///|
+/// Selects one of the built-in deterministic roots mounted by subsequent `basis_ui_mount` calls:
+/// `0 = showcase_card_root` (default), `1 = list_editor_golden_root`, `2 = list_editor_scale_50k_root`.
+/// Returns `1` on success, `0` on invalid `root_kind` without mutating the current root.
+#export_name("basis_ui_select_root")
+pub fn select_root(root_kind : Int32) -> Int32 {
+  match root_kind {
+    0 => {
+      active_root.val = @ui.showcase_card_root
+      1
+    }
+    1 => {
+      active_root.val = @ui.list_editor_golden_root
+      1
+    }
+    2 => {
+      active_root.val = @ui.list_editor_scale_50k_root
+      1
+    }
+    _ => 0
+  }
+}
+
+///|
 let instances : Map[Int32, @ui.UiApp] = Map([])
 
 ///|
@@ -255,6 +278,14 @@ pub fn stat(instance : Int32, field : Int32) -> Int32 {
     14 => app.host_gen()
     15 => app.confirmed_base_seq()
     16 => if app.is_clean() { 1 } else { 0 }
+    17 => app.runtime_diagnostics().active_scopes
+    18 => app.layout_diagnostics().active_nodes
+    19 => app.active_virtual_list_mounted_rows()
+    20 => app.active_virtual_list_pinned_rows()
+    21 => app.active_virtual_list_departing_rows()
+    22 => app.peak_virtual_list_mounted_rows()
+    23 => app.peak_virtual_list_layout_nodes()
+    24 => app.stale_text_writes_ignored()
     _ => -1
   }
 }

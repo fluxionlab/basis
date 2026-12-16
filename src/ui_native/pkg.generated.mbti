@@ -16,6 +16,8 @@ pub fn mount(Int32, Double, Double, Double, Int32, Double, Double, Double, Doubl
 
 pub fn reconnect(Int32, Int32, Double, Double, Double, Int32, Double, Double, Double, Double) -> Int32
 
+pub fn select_root(Int32) -> Int32
+
 pub fn set_root((@ui.ViewCtx) -> Unit) -> Unit
 
 pub fn stat(Int32, Int32) -> Int32

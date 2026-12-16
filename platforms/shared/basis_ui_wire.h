@@ -17,6 +17,24 @@ extern "C" {
 #define BASIS_UI_MAX_ALIGNED_LEN 0x7ffffff8U
 #define BASIS_UI_MAX_SHAPED_TEXT_ID 2147483647
 
+#define BASIS_UI_SCROLL_FLAG_APPLY_OFFSET_CORRECTION 1
+#define BASIS_UI_SCROLL_FLAG_HORIZONTAL_ENABLED 2
+#define BASIS_UI_SCROLL_FLAG_VERTICAL_ENABLED 4
+#define BASIS_UI_SCROLL_FLAGS_VALID_MASK 7
+
+#define BASIS_UI_SCROLL_EVENT_FLAG_DRAGGING 1
+#define BASIS_UI_SCROLL_EVENT_FLAG_DECELERATING 2
+#define BASIS_UI_SCROLL_EVENT_FLAGS_VALID_MASK 3
+
+#define BASIS_UI_TEXT_INPUT_FLAG_FOCUSED 1
+#define BASIS_UI_TEXT_INPUT_FLAG_MULTILINE 2
+#define BASIS_UI_TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION 4
+#define BASIS_UI_TEXT_INPUT_FLAG_EDITABLE 8
+#define BASIS_UI_TEXT_INPUT_FLAGS_VALID_MASK 15
+
+#define BASIS_UI_TEXT_INPUT_EVENT_FLAG_FOCUSED 1
+#define BASIS_UI_TEXT_INPUT_EVENT_FLAGS_VALID_MASK 1
+
 typedef enum basis_ui_wire_err {
   BASIS_UI_WIRE_OK = 0,
   BASIS_UI_WIRE_ERR_INVALID_ARG = -1,
@@ -43,7 +61,10 @@ typedef enum basis_ui_view_kind {
   BASIS_UI_VIEW_BOX = 4,
   BASIS_UI_VIEW_TEXT = 5,
   BASIS_UI_VIEW_BUTTON = 6,
-  BASIS_UI_VIEW_IMAGE = 7
+  BASIS_UI_VIEW_IMAGE = 7,
+  BASIS_UI_VIEW_SCROLL_VIEW = 8,
+  BASIS_UI_VIEW_TEXT_FIELD = 9,
+  BASIS_UI_VIEW_MULTILINE_TEXT_FIELD = 10
 } basis_ui_view_kind_t;
 
 typedef enum basis_ui_a11y_role {
@@ -52,8 +73,15 @@ typedef enum basis_ui_a11y_role {
   BASIS_UI_A11Y_TEXT = 2,
   BASIS_UI_A11Y_BUTTON = 3,
   BASIS_UI_A11Y_IMAGE = 4,
-  BASIS_UI_A11Y_HEADER = 5
+  BASIS_UI_A11Y_HEADER = 5,
+  BASIS_UI_A11Y_TEXT_FIELD = 6,
+  BASIS_UI_A11Y_SCROLL_AREA = 7
 } basis_ui_a11y_role_t;
+
+typedef enum basis_ui_autofill_kind {
+  BASIS_UI_AUTOFILL_NONE = 0,
+  BASIS_UI_AUTOFILL_ONE_TIME_CODE = 1
+} basis_ui_autofill_kind_t;
 
 typedef enum basis_ui_downlink_opcode {
   BASIS_UI_OP_CREATE_VIEW = 1,
@@ -64,7 +92,9 @@ typedef enum basis_ui_downlink_opcode {
   BASIS_UI_OP_SET_BOX_STYLE = 6,
   BASIS_UI_OP_SET_SHAPED_TEXT = 7,
   BASIS_UI_OP_SET_IMAGE = 8,
-  BASIS_UI_OP_DESTROY_VIEW = 9
+  BASIS_UI_OP_DESTROY_VIEW = 9,
+  BASIS_UI_OP_SET_SCROLL_PROPS = 10,
+  BASIS_UI_OP_SET_TEXT_INPUT_PROPS = 11
 } basis_ui_downlink_opcode_t;
 
 typedef enum basis_ui_uplink_kind {
@@ -74,7 +104,10 @@ typedef enum basis_ui_uplink_kind {
   BASIS_UI_UPLINK_POINTER_CANCEL = 4,
   BASIS_UI_UPLINK_IMAGE_LOADED = 5,
   BASIS_UI_UPLINK_IMAGE_FAILED = 6,
-  BASIS_UI_UPLINK_ENVIRONMENT_CHANGED = 7
+  BASIS_UI_UPLINK_ENVIRONMENT_CHANGED = 7,
+  BASIS_UI_UPLINK_SCROLL_CHANGED = 8,
+  BASIS_UI_UPLINK_TEXT_INPUT_SNAPSHOT = 9,
+  BASIS_UI_UPLINK_TEXT_INPUT_FOCUS = 10
 } basis_ui_uplink_kind_t;
 
 typedef struct basis_ui_frame_header {
@@ -115,9 +148,26 @@ typedef struct basis_ui_downlink_op {
   /* SetImage */
   int32_t request_id;
   uint32_t tint_rgba;
+  /* SetScrollProps */
+  int32_t scroll_flags;
+  double content_width;
+  double content_height;
+  double offset_x;
+  double offset_y;
+  /* SetTextInputProps */
+  int32_t basis_version;
+  int32_t sel_start;
+  int32_t sel_end;
+  int32_t marked_start;
+  int32_t marked_end;
+  int32_t input_flags;
+  basis_ui_autofill_kind_t autofill_kind;
   /* UTF-16LE string slice in frame buffer (for a11y_label, text, or image source). */
   const uint8_t *utf16le_bytes;
   int32_t utf16_units;
+  /* Secondary UTF-16LE string slice in frame buffer (placeholder for SetTextInputProps). */
+  const uint8_t *placeholder_utf16le_bytes;
+  int32_t placeholder_utf16_units;
 } basis_ui_downlink_op_t;
 
 typedef struct basis_ui_wire_cursor {
@@ -145,6 +195,24 @@ typedef struct basis_ui_uplink_event {
   double safe_left;
   double safe_bottom;
   double safe_right;
+  /* ScrollChanged */
+  int32_t scroll_flags;
+  double offset_x;
+  double offset_y;
+  double viewport_w;
+  double viewport_h;
+  /* TextInputSnapshot / TextInputFocus */
+  int32_t input_version;
+  int32_t sel_start;
+  int32_t sel_end;
+  int32_t marked_start;
+  int32_t marked_end;
+  int32_t input_flags;
+  int32_t focused;
+  /* Borrowed UTF-16 host-endian slice (for encode) or UTF-16LE byte slice (from decode). */
+  const uint16_t *text_utf16;
+  const uint8_t *text_utf16le_bytes;
+  int32_t text_utf16_units;
 } basis_ui_uplink_event_t;
 
 /* Little-endian portable readers for validated payload slices. */
@@ -176,7 +244,12 @@ int32_t basis_ui_wire_next_op(
     basis_ui_wire_cursor_t *cur,
     basis_ui_downlink_op_t *out_op);
 
-/* Encodes an uplink event into `buf` (max 88 bytes). */
+/* Computes the exact 8-byte aligned encoded size for an uplink event (including variable-length TextInputSnapshot). */
+int32_t basis_ui_wire_event_encoded_size(
+    const basis_ui_uplink_event_t *ev,
+    size_t *out_len);
+
+/* Encodes an uplink event into `buf` (variable length for TextInputSnapshot, 8-byte aligned). */
 int32_t basis_ui_wire_encode_event(
     const basis_ui_uplink_event_t *ev,
     uint8_t *buf,
@@ -191,6 +264,7 @@ int32_t basis_ui_wire_decode_event(
 
 const char *basis_ui_view_kind_name(basis_ui_view_kind_t kind);
 const char *basis_ui_a11y_role_name(basis_ui_a11y_role_t role);
+const char *basis_ui_autofill_kind_name(basis_ui_autofill_kind_t kind);
 
 #ifdef __cplusplus
 }

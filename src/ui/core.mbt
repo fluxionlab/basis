@@ -2276,3 +2276,59 @@ pub fn UiApp::virtual_list_stats(
 pub fn UiApp::stale_text_writes_ignored(self : UiApp) -> Int32 {
   self.core.stale_text_writes_ignored
 }
+
+///|
+/// Total number of currently mounted rows across all active `virtual_list` instances.
+pub fn UiApp::active_virtual_list_mounted_rows(self : UiApp) -> Int32 {
+  let mut total = 0
+  for _, hook in self.core.virtual_lists {
+    total = total + (hook.get_stats)().mounted_rows
+  }
+  total
+}
+
+///|
+/// Total number of currently pinned rows across all active `virtual_list` instances.
+pub fn UiApp::active_virtual_list_pinned_rows(self : UiApp) -> Int32 {
+  let mut total = 0
+  for _, hook in self.core.virtual_lists {
+    total = total + (hook.get_stats)().pinned_rows
+  }
+  total
+}
+
+///|
+/// Total number of currently departing rows across all active `virtual_list` instances.
+pub fn UiApp::active_virtual_list_departing_rows(self : UiApp) -> Int32 {
+  let mut total = 0
+  for _, hook in self.core.virtual_lists {
+    total = total + (hook.get_stats)().departing_rows
+  }
+  total
+}
+
+///|
+/// Peak mounted row count observed across all active `virtual_list` instances.
+pub fn UiApp::peak_virtual_list_mounted_rows(self : UiApp) -> Int32 {
+  let mut peak = 0
+  for _, hook in self.core.virtual_lists {
+    let p = (hook.get_stats)().peak_mounted_rows
+    if p > peak {
+      peak = p
+    }
+  }
+  peak
+}
+
+///|
+/// Peak layout node count observed across all active `virtual_list` instances.
+pub fn UiApp::peak_virtual_list_layout_nodes(self : UiApp) -> Int32 {
+  let mut peak = 0
+  for _, hook in self.core.virtual_lists {
+    let p = (hook.get_stats)().peak_layout_nodes
+    if p > peak {
+      peak = p
+    }
+  }
+  peak
+}

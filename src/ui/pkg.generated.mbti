@@ -372,6 +372,9 @@ pub struct UiApp {
 }
 pub fn UiApp::active_callback_slot_count(Self) -> Int32
 pub fn UiApp::active_view_count(Self) -> Int32
+pub fn UiApp::active_virtual_list_departing_rows(Self) -> Int32
+pub fn UiApp::active_virtual_list_mounted_rows(Self) -> Int32
+pub fn UiApp::active_virtual_list_pinned_rows(Self) -> Int32
 pub fn UiApp::confirmed_base_seq(Self) -> Int32
 pub fn UiApp::dispatch_event_bytes(Self, Bytes) -> Bool
 pub fn UiApp::dispose(Self, &@text.TextMeasurer) -> Bool
@@ -383,6 +386,8 @@ pub fn UiApp::host_gen(Self) -> Int32
 pub fn UiApp::is_clean(Self) -> Bool
 pub fn UiApp::layout_diagnostics(Self) -> @tree.RetainedDiagnostics
 pub fn UiApp::mount((ViewCtx) -> Unit, host_gen? : Int32, width? : Double, height? : Double, scale? : Double, dark_mode? : Bool, safe_area? : SafeAreaInsets) -> Self?
+pub fn UiApp::peak_virtual_list_layout_nodes(Self) -> Int32
+pub fn UiApp::peak_virtual_list_mounted_rows(Self) -> Int32
 pub fn UiApp::reconnect(Self, Int32, Double, Double, Double, &@text.TextMeasurer, dark_mode? : Bool, safe_area? : SafeAreaInsets) -> Bool
 pub fn UiApp::reorder_children(Self, ViewHandle, Array[Int32]) -> Bool
 pub fn UiApp::runtime_diagnostics(Self) -> @core.RetainedDiagnostics

@@ -537,6 +537,9 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                 }
                 break;
             }
+            case BASIS_UI_OP_SET_SCROLL_PROPS:
+            case BASIS_UI_OP_SET_TEXT_INPUT_PROPS:
+                break;
             case BASIS_UI_OP_DESTROY_VIEW: {
                 NSNumber *key = @(op.view_id);
                 BasisUINodeView *view = _viewsById[key];

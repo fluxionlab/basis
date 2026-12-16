@@ -37,6 +37,12 @@ typedef struct {
 } BasisUiCallbacks;
 
 enum {
+  BASIS_UI_ROOT_SHOWCASE = 0,
+  BASIS_UI_ROOT_LIST_EDITOR_GOLDEN = 1,
+  BASIS_UI_ROOT_LIST_EDITOR_SCALE_50K = 2
+};
+
+enum {
   BASIS_UI_STAT_LAYOUT_SOLVES = 0,
   BASIS_UI_STAT_TEXT_MEASURES = 1,
   BASIS_UI_STAT_LAYOUT_CACHE_HITS = 2,
@@ -53,7 +59,15 @@ enum {
   BASIS_UI_STAT_ACTIVE_CALLBACKS = 13,
   BASIS_UI_STAT_HOST_GEN = 14,
   BASIS_UI_STAT_CONFIRMED_BASE_SEQ = 15,
-  BASIS_UI_STAT_IS_CLEAN = 16
+  BASIS_UI_STAT_IS_CLEAN = 16,
+  BASIS_UI_STAT_ACTIVE_SCOPES = 17,
+  BASIS_UI_STAT_ACTIVE_LAYOUT_NODES = 18,
+  BASIS_UI_STAT_VL_MOUNTED_ROWS = 19,
+  BASIS_UI_STAT_VL_PINNED_ROWS = 20,
+  BASIS_UI_STAT_VL_DEPARTING_ROWS = 21,
+  BASIS_UI_STAT_PEAK_VL_MOUNTED_ROWS = 22,
+  BASIS_UI_STAT_PEAK_VL_LAYOUT_NODES = 23,
+  BASIS_UI_STAT_STALE_TEXT_WRITES_IGNORED = 24
 };
 
 /* C stub functions called by MoonBit (`src/ui_native/entry.mbt`). */
@@ -69,6 +83,8 @@ void basis_ui_retire(int32_t shaped_text_id);
 int32_t basis_ui_submit(moonbit_bytes_t frame, int32_t length);
 
 /* Exported MoonBit C-ABI entry points. */
+/* Selects built-in root (BASIS_UI_ROOT_*); returns 1 on success, 0 on unknown kind. */
+int32_t basis_ui_select_root(int32_t root_kind);
 int32_t basis_ui_mount(
     int32_t host_gen,
     double width,

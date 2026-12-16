@@ -32,6 +32,11 @@ double basis_ui_wire_read_f64_le(const uint8_t *p) {
   return v;
 }
 
+static void write_u16_le(uint8_t *p, uint16_t v) {
+  p[0] = (uint8_t)(v & 0xffU);
+  p[1] = (uint8_t)((v >> 8) & 0xffU);
+}
+
 static void write_u32_le(uint8_t *p, uint32_t v) {
   p[0] = (uint8_t)(v & 0xffU);
   p[1] = (uint8_t)((v >> 8) & 0xffU);
@@ -78,6 +83,54 @@ static int32_t check_zero_pad(const uint8_t *bytes, size_t start, size_t end) {
   return BASIS_UI_WIRE_OK;
 }
 
+static int32_t validate_utf16le_units(
+    const uint8_t *bytes,
+    size_t start,
+    int32_t units) {
+  int32_t i = 0;
+  while (i < units) {
+    size_t off = start + (size_t)i * 2U;
+    uint16_t u = basis_ui_wire_read_u16_le(bytes + off);
+    if (u >= 0xd800U && u <= 0xdbffU) {
+      if (i + 1 >= units) {
+        return BASIS_UI_WIRE_ERR_INVALID_UTF16;
+      }
+      uint16_t next = basis_ui_wire_read_u16_le(bytes + off + 2U);
+      if (next < 0xdc00U || next > 0xdfffU) {
+        return BASIS_UI_WIRE_ERR_INVALID_UTF16;
+      }
+      i += 2;
+    } else if (u >= 0xdc00U && u <= 0xdfffU) {
+      return BASIS_UI_WIRE_ERR_INVALID_UTF16;
+    } else {
+      i += 1;
+    }
+  }
+  return BASIS_UI_WIRE_OK;
+}
+
+static int32_t validate_utf16_host_units(const uint16_t *u16, int32_t units) {
+  int32_t i = 0;
+  while (i < units) {
+    uint16_t u = u16[i];
+    if (u >= 0xd800U && u <= 0xdbffU) {
+      if (i + 1 >= units) {
+        return BASIS_UI_WIRE_ERR_INVALID_UTF16;
+      }
+      uint16_t next = u16[i + 1];
+      if (next < 0xdc00U || next > 0xdfffU) {
+        return BASIS_UI_WIRE_ERR_INVALID_UTF16;
+      }
+      i += 2;
+    } else if (u >= 0xdc00U && u <= 0xdfffU) {
+      return BASIS_UI_WIRE_ERR_INVALID_UTF16;
+    } else {
+      i += 1;
+    }
+  }
+  return BASIS_UI_WIRE_OK;
+}
+
 static int32_t validate_utf16le_slice(
     const uint8_t *bytes,
     size_t start,
@@ -105,26 +158,64 @@ static int32_t validate_utf16le_slice(
   if (pad_rc != BASIS_UI_WIRE_OK) {
     return pad_rc;
   }
-  int32_t i = 0;
-  while (i < units) {
-    size_t off = start + (size_t)i * 2U;
-    uint16_t u = basis_ui_wire_read_u16_le(bytes + off);
-    if (u >= 0xd800U && u <= 0xdbffU) {
-      if (i + 1 >= units) {
-        return BASIS_UI_WIRE_ERR_INVALID_UTF16;
-      }
-      uint16_t next = basis_ui_wire_read_u16_le(bytes + off + 2U);
-      if (next < 0xdc00U || next > 0xdfffU) {
-        return BASIS_UI_WIRE_ERR_INVALID_UTF16;
-      }
-      i += 2;
-    } else if (u >= 0xdc00U && u <= 0xdfffU) {
-      return BASIS_UI_WIRE_ERR_INVALID_UTF16;
-    } else {
-      i += 1;
-    }
+  return validate_utf16le_units(bytes, start, units);
+}
+
+static int32_t validate_utf16le_pair(
+    const uint8_t *bytes,
+    size_t start,
+    int32_t units_a,
+    int32_t units_b,
+    size_t rec_end) {
+  if (units_a < 0 || units_b < 0) {
+    return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
   }
-  return BASIS_UI_WIRE_OK;
+  if (rec_end < start) {
+    return BASIS_UI_WIRE_ERR_RECORD_TRUNCATED;
+  }
+  size_t avail = rec_end - start;
+  size_t avail_units = avail / 2U;
+  if ((size_t)units_a > avail_units ||
+      (size_t)units_b > avail_units - (size_t)units_a) {
+    return BASIS_UI_WIRE_ERR_RECORD_TRUNCATED;
+  }
+  uint32_t bytes_a = (uint32_t)units_a * 2U;
+  uint32_t bytes_b = (uint32_t)units_b * 2U;
+  uint32_t total_bytes = bytes_a + bytes_b;
+  uint32_t expected_avail = 0U;
+  if (!align8_u32(total_bytes, &expected_avail)) {
+    return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+  }
+  if ((size_t)expected_avail != avail) {
+    return BASIS_UI_WIRE_ERR_LENGTH_MISMATCH;
+  }
+  int32_t pad_rc = check_zero_pad(bytes, start + (size_t)total_bytes, rec_end);
+  if (pad_rc != BASIS_UI_WIRE_OK) {
+    return pad_rc;
+  }
+  int32_t rc_a = validate_utf16le_units(bytes, start, units_a);
+  if (rc_a != BASIS_UI_WIRE_OK) {
+    return rc_a;
+  }
+  return validate_utf16le_units(bytes, start + (size_t)bytes_a, units_b);
+}
+
+static int valid_selection_and_marked(
+    int32_t text_units,
+    int32_t sel_start,
+    int32_t sel_end,
+    int32_t marked_start,
+    int32_t marked_end) {
+  if (text_units < 0) {
+    return 0;
+  }
+  if (sel_start < 0 || sel_end < sel_start || sel_end > text_units) {
+    return 0;
+  }
+  int marked_none = (marked_start == -1 && marked_end == -1);
+  int marked_valid =
+      (marked_start >= 0 && marked_end >= marked_start && marked_end <= text_units);
+  return marked_none || marked_valid;
 }
 
 static int32_t op_phase(basis_ui_downlink_opcode_t op) {
@@ -139,6 +230,8 @@ static int32_t op_phase(basis_ui_downlink_opcode_t op) {
     case BASIS_UI_OP_SET_BOX_STYLE:
     case BASIS_UI_OP_SET_SHAPED_TEXT:
     case BASIS_UI_OP_SET_IMAGE:
+    case BASIS_UI_OP_SET_SCROLL_PROPS:
+    case BASIS_UI_OP_SET_TEXT_INPUT_PROPS:
       return 2;
     case BASIS_UI_OP_DESTROY_VIEW:
       return 3;
@@ -159,6 +252,9 @@ int32_t basis_ui_wire_cursor_init(
   }
   if ((len & 7U) != 0U) {
     return BASIS_UI_WIRE_ERR_BAD_ALIGNMENT;
+  }
+  if (len > BASIS_UI_MAX_ALIGNED_LEN) {
+    return BASIS_UI_WIRE_ERR_LENGTH_MISMATCH;
   }
   if (len > BASIS_UI_MAX_ALIGNED_LEN) {
     return BASIS_UI_WIRE_ERR_LENGTH_MISMATCH;
@@ -253,7 +349,7 @@ int32_t basis_ui_wire_next_op(
       }
       int32_t view_id = basis_ui_wire_read_i32_le(rec + 8);
       int32_t kind_code = basis_ui_wire_read_i32_le(rec + 12);
-      if (view_id <= 0 || kind_code < 1 || kind_code > 7) {
+      if (view_id <= 0 || kind_code < 1 || kind_code > 10) {
         return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
       }
       out_op->opcode = BASIS_UI_OP_CREATE_VIEW;
@@ -371,7 +467,7 @@ int32_t basis_ui_wire_next_op(
       uint32_t bg_rgba = basis_ui_wire_read_u32_le(rec + 12);
       uint32_t border_rgba = basis_ui_wire_read_u32_le(rec + 16);
       int32_t role_code = basis_ui_wire_read_i32_le(rec + 20);
-      if (role_code < 0 || role_code > 5) {
+      if (role_code < 0 || role_code > 7) {
         return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
       }
       double border_width = basis_ui_wire_read_f64_le(rec + 24);
@@ -471,6 +567,93 @@ int32_t basis_ui_wire_next_op(
       out_op->view_id = view_id;
       break;
     }
+    case BASIS_UI_OP_SET_SCROLL_PROPS: {
+      if (rec_len != 48U) {
+        return BASIS_UI_WIRE_ERR_LENGTH_MISMATCH;
+      }
+      int32_t view_id = basis_ui_wire_read_i32_le(rec + 8);
+      if (view_id <= 0) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      int32_t scroll_flags = basis_ui_wire_read_i32_le(rec + 12);
+      if ((scroll_flags & ~BASIS_UI_SCROLL_FLAGS_VALID_MASK) != 0) {
+        return BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED;
+      }
+      double cw = basis_ui_wire_read_f64_le(rec + 16);
+      double ch = basis_ui_wire_read_f64_le(rec + 24);
+      double ox = basis_ui_wire_read_f64_le(rec + 32);
+      double oy = basis_ui_wire_read_f64_le(rec + 40);
+      if (!is_finite_double(cw) || cw < 0.0 ||
+          !is_finite_double(ch) || ch < 0.0 ||
+          !is_finite_double(ox) || ox < 0.0 ||
+          !is_finite_double(oy) || oy < 0.0) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      out_op->opcode = BASIS_UI_OP_SET_SCROLL_PROPS;
+      out_op->view_id = view_id;
+      out_op->scroll_flags = scroll_flags;
+      out_op->content_width = normalize_zero(cw);
+      out_op->content_height = normalize_zero(ch);
+      out_op->offset_x = normalize_zero(ox);
+      out_op->offset_y = normalize_zero(oy);
+      break;
+    }
+    case BASIS_UI_OP_SET_TEXT_INPUT_PROPS: {
+      if (rec_len < 64U) {
+        return BASIS_UI_WIRE_ERR_RECORD_TRUNCATED;
+      }
+      int32_t view_id = basis_ui_wire_read_i32_le(rec + 8);
+      if (view_id <= 0) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      int32_t basis_version = basis_ui_wire_read_i32_le(rec + 12);
+      int32_t sel_start = basis_ui_wire_read_i32_le(rec + 16);
+      int32_t sel_end = basis_ui_wire_read_i32_le(rec + 20);
+      int32_t marked_start = basis_ui_wire_read_i32_le(rec + 24);
+      int32_t marked_end = basis_ui_wire_read_i32_le(rec + 28);
+      int32_t input_flags = basis_ui_wire_read_i32_le(rec + 32);
+      if ((input_flags & ~BASIS_UI_TEXT_INPUT_FLAGS_VALID_MASK) != 0) {
+        return BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED;
+      }
+      int32_t autofill_code = basis_ui_wire_read_i32_le(rec + 36);
+      if (autofill_code < 0 || autofill_code > 1) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      uint32_t text_rgba = basis_ui_wire_read_u32_le(rec + 40);
+      uint32_t reserved0 = basis_ui_wire_read_u32_le(rec + 44);
+      if (reserved0 != 0U) {
+        return BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED;
+      }
+      double font_size = basis_ui_wire_read_f64_le(rec + 48);
+      int32_t text_units = basis_ui_wire_read_i32_le(rec + 56);
+      int32_t placeholder_units = basis_ui_wire_read_i32_le(rec + 60);
+      int32_t str_rc = validate_utf16le_pair(
+          cur->bytes, cur->offset + 64U, text_units, placeholder_units, rec_end);
+      if (str_rc != BASIS_UI_WIRE_OK) {
+        return str_rc;
+      }
+      if (basis_version < 0 || !is_finite_double(font_size) || font_size <= 0.0 ||
+          !valid_selection_and_marked(
+              text_units, sel_start, sel_end, marked_start, marked_end)) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      out_op->opcode = BASIS_UI_OP_SET_TEXT_INPUT_PROPS;
+      out_op->view_id = view_id;
+      out_op->basis_version = basis_version;
+      out_op->sel_start = sel_start;
+      out_op->sel_end = sel_end;
+      out_op->marked_start = marked_start;
+      out_op->marked_end = marked_end;
+      out_op->input_flags = input_flags;
+      out_op->autofill_kind = (basis_ui_autofill_kind_t)autofill_code;
+      out_op->text_rgba = text_rgba;
+      out_op->font_size = font_size;
+      out_op->utf16le_bytes = rec + 64U;
+      out_op->utf16_units = text_units;
+      out_op->placeholder_utf16le_bytes = rec + 64U + (size_t)text_units * 2U;
+      out_op->placeholder_utf16_units = placeholder_units;
+      break;
+    }
     default:
       return BASIS_UI_WIRE_ERR_UNKNOWN_OPCODE;
   }
@@ -507,53 +690,51 @@ int32_t basis_ui_wire_validate_frame(
   return BASIS_UI_WIRE_OK;
 }
 
-int32_t basis_ui_wire_encode_event(
+static int32_t validate_and_size_event(
     const basis_ui_uplink_event_t *ev,
-    uint8_t *buf,
-    size_t buf_cap,
-    size_t *out_len) {
-  if (ev == NULL || buf == NULL || out_len == NULL) {
+    size_t *out_len,
+    int32_t *out_aux) {
+  if (ev == NULL || out_len == NULL || out_aux == NULL) {
     return BASIS_UI_WIRE_ERR_INVALID_ARG;
   }
   *out_len = 0;
+  *out_aux = 0;
   if (ev->host_gen <= 0 || ev->event_seq <= 0) {
     return BASIS_UI_WIRE_ERR_INVALID_HEADER;
   }
-  size_t total_bytes = 0;
-  int32_t aux = 0;
   switch (ev->kind) {
     case BASIS_UI_UPLINK_PRESS:
       if (ev->view_id <= 0) {
         return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
       }
-      total_bytes = 32U;
-      aux = 0;
-      break;
+      *out_len = 32U;
+      *out_aux = 0;
+      return BASIS_UI_WIRE_OK;
     case BASIS_UI_UPLINK_POINTER_DOWN:
     case BASIS_UI_UPLINK_POINTER_UP:
     case BASIS_UI_UPLINK_POINTER_CANCEL:
       if (ev->view_id <= 0 || !is_finite_double(ev->x) || !is_finite_double(ev->y)) {
         return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
       }
-      total_bytes = 48U;
-      aux = 0;
-      break;
+      *out_len = 48U;
+      *out_aux = 0;
+      return BASIS_UI_WIRE_OK;
     case BASIS_UI_UPLINK_IMAGE_LOADED:
       if (ev->view_id <= 0 || ev->request_id <= 0 ||
           !is_finite_double(ev->width) || ev->width < 0.0 ||
           !is_finite_double(ev->height) || ev->height < 0.0) {
         return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
       }
-      total_bytes = 48U;
-      aux = ev->request_id;
-      break;
+      *out_len = 48U;
+      *out_aux = ev->request_id;
+      return BASIS_UI_WIRE_OK;
     case BASIS_UI_UPLINK_IMAGE_FAILED:
       if (ev->view_id <= 0 || ev->request_id <= 0) {
         return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
       }
-      total_bytes = 32U;
-      aux = ev->request_id;
-      break;
+      *out_len = 32U;
+      *out_aux = ev->request_id;
+      return BASIS_UI_WIRE_OK;
     case BASIS_UI_UPLINK_ENVIRONMENT_CHANGED:
       if (ev->view_id != 0 || (ev->dark_mode != 0 && ev->dark_mode != 1) ||
           !is_finite_double(ev->width) || ev->width <= 0.0 ||
@@ -565,14 +746,99 @@ int32_t basis_ui_wire_encode_event(
           !is_finite_double(ev->safe_right) || ev->safe_right < 0.0) {
         return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
       }
-      total_bytes = 88U;
-      aux = ev->dark_mode;
-      break;
+      *out_len = 88U;
+      *out_aux = ev->dark_mode;
+      return BASIS_UI_WIRE_OK;
+    case BASIS_UI_UPLINK_SCROLL_CHANGED:
+      if (ev->view_id <= 0) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      if ((ev->scroll_flags & ~BASIS_UI_SCROLL_EVENT_FLAGS_VALID_MASK) != 0) {
+        return BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED;
+      }
+      if (!is_finite_double(ev->offset_x) || ev->offset_x < 0.0 ||
+          !is_finite_double(ev->offset_y) || ev->offset_y < 0.0 ||
+          !is_finite_double(ev->viewport_w) || ev->viewport_w < 0.0 ||
+          !is_finite_double(ev->viewport_h) || ev->viewport_h < 0.0) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      *out_len = 64U;
+      *out_aux = ev->scroll_flags;
+      return BASIS_UI_WIRE_OK;
+    case BASIS_UI_UPLINK_TEXT_INPUT_SNAPSHOT: {
+      if (ev->view_id <= 0 || ev->input_version <= 0 || ev->text_utf16_units < 0) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      if ((ev->input_flags & ~BASIS_UI_TEXT_INPUT_EVENT_FLAGS_VALID_MASK) != 0) {
+        return BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED;
+      }
+      if (!valid_selection_and_marked(
+              ev->text_utf16_units,
+              ev->sel_start,
+              ev->sel_end,
+              ev->marked_start,
+              ev->marked_end)) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      if (ev->text_utf16_units > 0 &&
+          ev->text_utf16 == NULL &&
+          ev->text_utf16le_bytes == NULL) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      if ((uint32_t)ev->text_utf16_units > (BASIS_UI_MAX_ALIGNED_LEN - 64U) / 2U) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      if (ev->text_utf16_units > 0) {
+        int32_t utf_rc = (ev->text_utf16 != NULL)
+            ? validate_utf16_host_units(ev->text_utf16, ev->text_utf16_units)
+            : validate_utf16le_units(ev->text_utf16le_bytes, 0U, ev->text_utf16_units);
+        if (utf_rc != BASIS_UI_WIRE_OK) {
+          return utf_rc;
+        }
+      }
+      uint32_t aligned = 0U;
+      if (!align8_u32(64U + (uint32_t)ev->text_utf16_units * 2U, &aligned)) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      *out_len = (size_t)aligned;
+      *out_aux = 0;
+      return BASIS_UI_WIRE_OK;
+    }
+    case BASIS_UI_UPLINK_TEXT_INPUT_FOCUS:
+      if (ev->view_id <= 0 || (ev->focused != 0 && ev->focused != 1)) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      *out_len = 40U;
+      *out_aux = 0;
+      return BASIS_UI_WIRE_OK;
   }
-  if (total_bytes == 0U) {
-    return BASIS_UI_WIRE_ERR_UNKNOWN_OPCODE;
+  return BASIS_UI_WIRE_ERR_UNKNOWN_OPCODE;
+}
+
+int32_t basis_ui_wire_event_encoded_size(
+    const basis_ui_uplink_event_t *ev,
+    size_t *out_len) {
+  int32_t aux = 0;
+  return validate_and_size_event(ev, out_len, &aux);
+}
+
+int32_t basis_ui_wire_encode_event(
+    const basis_ui_uplink_event_t *ev,
+    uint8_t *buf,
+    size_t buf_cap,
+    size_t *out_len) {
+  if (ev == NULL || buf == NULL || out_len == NULL) {
+    return BASIS_UI_WIRE_ERR_INVALID_ARG;
+  }
+  size_t total_bytes = 0;
+  int32_t aux = 0;
+  int32_t rc = validate_and_size_event(ev, &total_bytes, &aux);
+  if (rc != BASIS_UI_WIRE_OK) {
+    *out_len = 0;
+    return rc;
   }
   if (buf_cap < total_bytes) {
+    *out_len = 0;
     return BASIS_UI_WIRE_ERR_BUFFER_TOO_SMALL;
   }
   write_u32_le(buf + 0, BASIS_UI_UPLINK_MAGIC);
@@ -607,6 +873,40 @@ int32_t basis_ui_wire_encode_event(
       write_f64_le(buf + 72, normalize_zero(ev->safe_bottom));
       write_f64_le(buf + 80, normalize_zero(ev->safe_right));
       break;
+    case BASIS_UI_UPLINK_SCROLL_CHANGED:
+      write_f64_le(buf + 32, normalize_zero(ev->offset_x));
+      write_f64_le(buf + 40, normalize_zero(ev->offset_y));
+      write_f64_le(buf + 48, normalize_zero(ev->viewport_w));
+      write_f64_le(buf + 56, normalize_zero(ev->viewport_h));
+      break;
+    case BASIS_UI_UPLINK_TEXT_INPUT_SNAPSHOT: {
+      write_i32_le(buf + 32, ev->input_version);
+      write_i32_le(buf + 36, ev->sel_start);
+      write_i32_le(buf + 40, ev->sel_end);
+      write_i32_le(buf + 44, ev->marked_start);
+      write_i32_le(buf + 48, ev->marked_end);
+      write_i32_le(buf + 52, ev->input_flags);
+      write_i32_le(buf + 56, ev->text_utf16_units);
+      write_i32_le(buf + 60, 0);
+      size_t str_bytes = (size_t)ev->text_utf16_units * 2U;
+      if (ev->text_utf16_units > 0) {
+        if (ev->text_utf16 != NULL) {
+          for (int32_t i = 0; i < ev->text_utf16_units; i++) {
+            write_u16_le(buf + 64U + (size_t)i * 2U, ev->text_utf16[i]);
+          }
+        } else {
+          memcpy(buf + 64U, ev->text_utf16le_bytes, str_bytes);
+        }
+      }
+      if (64U + str_bytes < total_bytes) {
+        memset(buf + 64U + str_bytes, 0, total_bytes - (64U + str_bytes));
+      }
+      break;
+    }
+    case BASIS_UI_UPLINK_TEXT_INPUT_FOCUS:
+      write_i32_le(buf + 32, ev->focused);
+      write_i32_le(buf + 36, 0);
+      break;
   }
 
   *out_len = total_bytes;
@@ -626,6 +926,9 @@ int32_t basis_ui_wire_decode_event(
   }
   if ((len & 7U) != 0U) {
     return BASIS_UI_WIRE_ERR_BAD_ALIGNMENT;
+  }
+  if (len > BASIS_UI_MAX_ALIGNED_LEN) {
+    return BASIS_UI_WIRE_ERR_LENGTH_MISMATCH;
   }
   uint32_t magic = basis_ui_wire_read_u32_le(bytes + 0);
   if (magic != BASIS_UI_UPLINK_MAGIC) {
@@ -746,6 +1049,101 @@ int32_t basis_ui_wire_decode_event(
       out_ev->safe_right = normalize_zero(sr);
       return BASIS_UI_WIRE_OK;
     }
+    case BASIS_UI_UPLINK_SCROLL_CHANGED: {
+      if (len != 64U) {
+        return BASIS_UI_WIRE_ERR_LENGTH_MISMATCH;
+      }
+      if (view_id <= 0) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      if ((aux & ~BASIS_UI_SCROLL_EVENT_FLAGS_VALID_MASK) != 0) {
+        return BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED;
+      }
+      double ox = basis_ui_wire_read_f64_le(bytes + 32);
+      double oy = basis_ui_wire_read_f64_le(bytes + 40);
+      double vw = basis_ui_wire_read_f64_le(bytes + 48);
+      double vh = basis_ui_wire_read_f64_le(bytes + 56);
+      if (!is_finite_double(ox) || ox < 0.0 ||
+          !is_finite_double(oy) || oy < 0.0 ||
+          !is_finite_double(vw) || vw < 0.0 ||
+          !is_finite_double(vh) || vh < 0.0) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      out_ev->kind = BASIS_UI_UPLINK_SCROLL_CHANGED;
+      out_ev->scroll_flags = aux;
+      out_ev->offset_x = normalize_zero(ox);
+      out_ev->offset_y = normalize_zero(oy);
+      out_ev->viewport_w = normalize_zero(vw);
+      out_ev->viewport_h = normalize_zero(vh);
+      return BASIS_UI_WIRE_OK;
+    }
+    case BASIS_UI_UPLINK_TEXT_INPUT_SNAPSHOT: {
+      if (len < 64U) {
+        return BASIS_UI_WIRE_ERR_RECORD_TRUNCATED;
+      }
+      if (view_id <= 0) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      if (aux != 0) {
+        return BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED;
+      }
+      int32_t ver = basis_ui_wire_read_i32_le(bytes + 32);
+      int32_t sel_start = basis_ui_wire_read_i32_le(bytes + 36);
+      int32_t sel_end = basis_ui_wire_read_i32_le(bytes + 40);
+      int32_t marked_start = basis_ui_wire_read_i32_le(bytes + 44);
+      int32_t marked_end = basis_ui_wire_read_i32_le(bytes + 48);
+      int32_t input_flags = basis_ui_wire_read_i32_le(bytes + 52);
+      if ((input_flags & ~BASIS_UI_TEXT_INPUT_EVENT_FLAGS_VALID_MASK) != 0) {
+        return BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED;
+      }
+      int32_t text_units = basis_ui_wire_read_i32_le(bytes + 56);
+      int32_t reserved = basis_ui_wire_read_i32_le(bytes + 60);
+      if (reserved != 0) {
+        return BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED;
+      }
+      int32_t str_rc = validate_utf16le_slice(bytes, 64U, text_units, len);
+      if (str_rc != BASIS_UI_WIRE_OK) {
+        return str_rc;
+      }
+      if (ver <= 0 ||
+          !valid_selection_and_marked(
+              text_units, sel_start, sel_end, marked_start, marked_end)) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      out_ev->kind = BASIS_UI_UPLINK_TEXT_INPUT_SNAPSHOT;
+      out_ev->input_version = ver;
+      out_ev->sel_start = sel_start;
+      out_ev->sel_end = sel_end;
+      out_ev->marked_start = marked_start;
+      out_ev->marked_end = marked_end;
+      out_ev->input_flags = input_flags;
+      out_ev->focused = (input_flags & BASIS_UI_TEXT_INPUT_EVENT_FLAG_FOCUSED) != 0 ? 1 : 0;
+      out_ev->text_utf16le_bytes = bytes + 64U;
+      out_ev->text_utf16_units = text_units;
+      return BASIS_UI_WIRE_OK;
+    }
+    case BASIS_UI_UPLINK_TEXT_INPUT_FOCUS: {
+      if (len != 40U) {
+        return BASIS_UI_WIRE_ERR_LENGTH_MISMATCH;
+      }
+      if (view_id <= 0) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      if (aux != 0) {
+        return BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED;
+      }
+      int32_t focused = basis_ui_wire_read_i32_le(bytes + 32);
+      int32_t reserved = basis_ui_wire_read_i32_le(bytes + 36);
+      if (focused != 0 && focused != 1) {
+        return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
+      }
+      if (reserved != 0) {
+        return BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED;
+      }
+      out_ev->kind = BASIS_UI_UPLINK_TEXT_INPUT_FOCUS;
+      out_ev->focused = focused;
+      return BASIS_UI_WIRE_OK;
+    }
     default:
       return BASIS_UI_WIRE_ERR_UNKNOWN_OPCODE;
   }
@@ -767,6 +1165,12 @@ const char *basis_ui_view_kind_name(basis_ui_view_kind_t kind) {
       return "Button";
     case BASIS_UI_VIEW_IMAGE:
       return "Image";
+    case BASIS_UI_VIEW_SCROLL_VIEW:
+      return "ScrollView";
+    case BASIS_UI_VIEW_TEXT_FIELD:
+      return "TextField";
+    case BASIS_UI_VIEW_MULTILINE_TEXT_FIELD:
+      return "MultilineTextField";
   }
   return "Unknown";
 }
@@ -785,6 +1189,20 @@ const char *basis_ui_a11y_role_name(basis_ui_a11y_role_t role) {
       return "Image";
     case BASIS_UI_A11Y_HEADER:
       return "Header";
+    case BASIS_UI_A11Y_TEXT_FIELD:
+      return "TextField";
+    case BASIS_UI_A11Y_SCROLL_AREA:
+      return "ScrollArea";
+  }
+  return "Unknown";
+}
+
+const char *basis_ui_autofill_kind_name(basis_ui_autofill_kind_t kind) {
+  switch (kind) {
+    case BASIS_UI_AUTOFILL_NONE:
+      return "None";
+    case BASIS_UI_AUTOFILL_ONE_TIME_CODE:
+      return "OneTimeCode";
   }
   return "Unknown";
 }

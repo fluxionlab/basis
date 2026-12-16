@@ -54,6 +54,18 @@ called = set(symbols(out / 'basis_ui_host.o', 'U') + symbols(out / 'basis_ui_rou
 
 if 'moonbit_init' not in exports:
     sys.exit('generated.o missing moonbit_init')
+required_exports = {
+    'moonbit_init',
+    'basis_ui_select_root',
+    'basis_ui_mount',
+    'basis_ui_enqueue_event',
+    'basis_ui_flush',
+    'basis_ui_reconnect',
+    'basis_ui_dispose',
+    'basis_ui_stat',
+}
+if required_exports - exports:
+    sys.exit(f'generated.o missing required exports: {sorted(required_exports - exports)}')
 if exports - called:
     sys.exit(f'uncalled generated exports: {sorted(exports - called)}')
 
