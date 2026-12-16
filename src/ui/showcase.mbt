@@ -23,7 +23,7 @@ pub fn showcase_card_root(ctx : ViewCtx) -> Unit {
   ..bind_style(() => {
     let sa = ctx.safe_area()
     @layout.flex_column()
-    .with_size(@layout.percent(100.0), @layout.percent(100.0))
+    .with_size(@layout.percent(1.0), @layout.percent(1.0))
     .with_padding(
       @layout.LengthPercentageEdges::new(
         @layout.lp_px(sa.top() + 16.0),

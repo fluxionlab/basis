@@ -72,6 +72,56 @@ fn check_zero_pad(
 }
 
 ///|
+fn validate_utf16_string(s : String) -> Unit raise WireError {
+  let n = s.length()
+  let mut i = 0
+  while i < n {
+    let u = s[i].to_int()
+    if u >= 0xd800 && u <= 0xdbff {
+      if i + 1 >= n {
+        raise WireError::InvalidUtf16(i)
+      }
+      let next = s[i + 1].to_int()
+      if next < 0xdc00 || next > 0xdfff {
+        raise WireError::InvalidUtf16(i)
+      }
+      i = i + 2
+    } else if u >= 0xdc00 && u <= 0xdfff {
+      raise WireError::InvalidUtf16(i)
+    } else {
+      i = i + 1
+    }
+  }
+}
+
+///|
+fn validate_utf16le_bytes(
+  bytes : Bytes,
+  start : Int32,
+  units : Int32,
+) -> Unit raise WireError {
+  let mut i = 0
+  while i < units {
+    let off = start + i * 2
+    let u = read_u16_le(bytes, off)
+    if u >= 0xd800 && u <= 0xdbff {
+      if i + 1 >= units {
+        raise WireError::InvalidUtf16(off)
+      }
+      let next = read_u16_le(bytes, off + 2)
+      if next < 0xdc00 || next > 0xdfff {
+        raise WireError::InvalidUtf16(off)
+      }
+      i = i + 2
+    } else if u >= 0xdc00 && u <= 0xdfff {
+      raise WireError::InvalidUtf16(off)
+    } else {
+      i = i + 1
+    }
+  }
+}
+
+///|
 fn decode_utf16le_slice(
   bytes : Bytes,
   start : Int32,
@@ -94,6 +144,7 @@ fn decode_utf16le_slice(
   if units == 0 {
     return ""
   }
+  validate_utf16le_bytes(bytes, start, units)
   @utf16.decode(bytes[start:start + byte_len], endianness=Little) catch {
     _ => raise WireError::InvalidUtf16(start)
   }
@@ -193,21 +244,26 @@ fn validate_op_for_encode(op : DownlinkOp) -> Unit raise WireError {
       if view_id <= 0 {
         raise WireError::InvalidPayload("SetLayoutFrame view_id must be > 0")
       }
-    SetBoxStyle(view_id~, ..) =>
+    SetBoxStyle(view_id~, style~) => {
       if view_id <= 0 {
         raise WireError::InvalidPayload("SetBoxStyle view_id must be > 0")
       }
-    SetShapedText(view_id~, ..) =>
+      validate_utf16_string(style.a11y_label())
+    }
+    SetShapedText(view_id~, text~) => {
       if view_id <= 0 {
         raise WireError::InvalidPayload("SetShapedText view_id must be > 0")
       }
-    SetImage(view_id~, request_id~, ..) => {
+      validate_utf16_string(text.text())
+    }
+    SetImage(view_id~, request_id~, source~, ..) => {
       if view_id <= 0 {
         raise WireError::InvalidPayload("SetImage view_id must be > 0")
       }
       if request_id < 0 {
         raise WireError::InvalidPayload("SetImage request_id must be >= 0")
       }
+      validate_utf16_string(source)
     }
     DestroyView(view_id~) =>
       if view_id <= 0 {

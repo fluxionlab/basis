@@ -321,3 +321,1018 @@ test "DEF-01 regression: decode_frame rejects overflowing rec_len across variabl
   assert_true(r6)
 }
 
+///|
+fn write_f64_le_arr(arr : Array[Byte], offset : Int32, val : Double) -> Unit {
+  let bits = val.reinterpret_as_uint64()
+  for i = 0; i < 8; i = i + 1 {
+    arr[offset + i] = ((bits >> (i * 8)) & 0xffUL).to_byte()
+  }
+}
+
+///|
+fn expect_decode_frame_err(bytes : Bytes) -> @ui_wire.WireError? {
+  try {
+    ignore(@ui_wire.decode_frame(bytes))
+    None
+  } catch {
+    err => Some(err)
+  }
+}
+
+///|
+fn expect_encode_frame_err(frame : @ui_wire.DownlinkFrame) -> @ui_wire.WireError? {
+  try {
+    ignore(@ui_wire.encode_frame(frame))
+    None
+  } catch {
+    err => Some(err)
+  }
+}
+
+///|
+fn expect_decode_event_err(bytes : Bytes) -> @ui_wire.WireError? {
+  try {
+    ignore(@ui_wire.decode_event(bytes))
+    None
+  } catch {
+    err => Some(err)
+  }
+}
+
+///|
+fn expect_encode_event_err(ev : @ui_wire.UplinkEvent) -> @ui_wire.WireError? {
+  try {
+    ignore(@ui_wire.encode_event(ev))
+    None
+  } catch {
+    err => Some(err)
+  }
+}
+
+///|
+fn single_op_bytes(op : @ui_wire.DownlinkOp) -> Array[Byte] raise @ui_wire.WireError {
+  let f : @ui_wire.DownlinkFrame = {
+    host_gen: 1,
+    frame_seq: 2,
+    base_seq: 1,
+    flags: 0,
+    ops: [op],
+  }
+  @ui_wire.encode_frame(f).to_array()
+}
+
+///|
+test "downlink header negative boundaries: magic, version, alignment, length, seq, flags, op_count" {
+  let base = @ui_wire.encode_frame({
+    host_gen: 1,
+    frame_seq: 2,
+    base_seq: 1,
+    flags: 0,
+    ops: [@ui_wire.DownlinkOp::CreateView(view_id=1, kind=@ui_wire.ViewKind::Box)],
+  })
+  // TooShort (< 32 bytes)
+  for n in [0, 1, 8, 16, 24, 31] {
+    assert_true(
+      expect_decode_frame_err(base[0:n].to_owned()) is Some(@ui_wire.WireError::TooShort(_)),
+    )
+  }
+  // BadAlignment (>= 32 bytes, not multiple of 8)
+  for n in [33, 36, 39, 44, 47] {
+    let buf = Array::make(n, b'\x00')
+    assert_true(
+      expect_decode_frame_err(Bytes::from_array(buf)) is Some(@ui_wire.WireError::BadAlignment(_)),
+    )
+  }
+  // BadMagic (0 and UPLINK_MAGIC)
+  for bad_magic in [0, @ui_wire.UPLINK_MAGIC, -1] {
+    let a = base.to_array()
+    write_i32_le_arr(a, 0, bad_magic)
+    assert_true(
+      expect_decode_frame_err(Bytes::from_array(a)) is Some(@ui_wire.WireError::BadMagic(_)),
+    )
+  }
+  // UnsupportedVersion
+  for bad_ver in [0, 2, -1, 99] {
+    let a = base.to_array()
+    write_i32_le_arr(a, 4, bad_ver)
+    assert_true(
+      expect_decode_frame_err(Bytes::from_array(a)) is Some(@ui_wire.WireError::UnsupportedVersion(_)),
+    )
+  }
+  // total_bytes mismatch
+  for bad_len in [0, 32, 40, 56, -8] {
+    let a = base.to_array()
+    write_i32_le_arr(a, 8, bad_len)
+    assert_true(
+      expect_decode_frame_err(Bytes::from_array(a)) is Some(@ui_wire.WireError::LengthMismatch(..)),
+    )
+  }
+  // host_gen <= 0
+  for bad_gen in [0, -1, -2147483648] {
+    let a = base.to_array()
+    write_i32_le_arr(a, 12, bad_gen)
+    assert_true(
+      expect_decode_frame_err(Bytes::from_array(a)) is Some(@ui_wire.WireError::InvalidHeaderField(_)),
+    )
+  }
+  // frame_seq <= 0
+  for bad_seq in [0, -1, -2147483648] {
+    let a = base.to_array()
+    write_i32_le_arr(a, 16, bad_seq)
+    assert_true(
+      expect_decode_frame_err(Bytes::from_array(a)) is Some(@ui_wire.WireError::InvalidHeaderField(_)),
+    )
+  }
+  // base_seq < 0 or frame_seq <= base_seq
+  for bad_base in [-1, 2, 3, 2147483647] {
+    let a = base.to_array()
+    write_i32_le_arr(a, 20, bad_base)
+    assert_true(
+      expect_decode_frame_err(Bytes::from_array(a)) is Some(@ui_wire.WireError::InvalidHeaderField(_)),
+    )
+  }
+  // op_count < 0
+  let neg_cnt = base.to_array()
+  write_i32_le_arr(neg_cnt, 24, -1)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(neg_cnt)) is Some(@ui_wire.WireError::InvalidHeaderField(_)),
+  )
+  // op_count mismatch (0 or 2 for 1 actual op)
+  for bad_cnt in [0, 2, 2147483647] {
+    let a = base.to_array()
+    write_i32_le_arr(a, 24, bad_cnt)
+    assert_true(
+      expect_decode_frame_err(Bytes::from_array(a)) is Some(@ui_wire.WireError::OpCountMismatch(..)),
+    )
+  }
+  // Unknown flags
+  for bad_flags in [2, 3, -1, 0x100] {
+    let a = base.to_array()
+    write_i32_le_arr(a, 28, bad_flags)
+    assert_true(
+      expect_decode_frame_err(Bytes::from_array(a)) is Some(@ui_wire.WireError::InvalidHeaderField(_)),
+    )
+  }
+}
+
+///|
+test "downlink per-opcode negative boundaries cover all 9 opcodes, reserved bytes, padding, NaN/Inf, UTF-16, and phase order" {
+  let nan = 0.0 / 0.0
+  let pos_inf = 1.0 / 0.0
+  let neg_inf = -1.0 / 0.0
+
+  // Record header checks across ALL 9 opcodes: rec_flags != 0, bad rec_len, overflowing rec_len
+  for op_code = 1; op_code <= 9; op_code = op_code + 1 {
+    let bad_rec_flags = make_malformed_record_frame(48, op_code, 16, [])
+    let arr_f = bad_rec_flags.to_array()
+    arr_f[34] = b'\x01'
+    assert_true(
+      expect_decode_frame_err(Bytes::from_array(arr_f)) is Some(@ui_wire.WireError::NonZeroReserved(34)),
+    )
+    for bad_rl in [0, 4, 7, -8, -2147483648, 0x7fffffff] {
+      let m = make_malformed_record_frame(48, op_code, bad_rl, [])
+      assert_true(
+        expect_decode_frame_err(m) is Some(@ui_wire.WireError::BadAlignment(_)),
+      )
+    }
+    for trunc_rl in [24, 0x7ffffff8] {
+      let m = make_malformed_record_frame(48, op_code, trunc_rl, [])
+      assert_true(
+        expect_decode_frame_err(m) is Some(@ui_wire.WireError::RecordTruncated(_)),
+      )
+    }
+  }
+  // Unknown opcodes (0, 10, 99, 65535)
+  for bad_op in [0, 10, 99, 65535] {
+    let m = make_malformed_record_frame(48, bad_op, 16, [])
+    assert_true(
+      expect_decode_frame_err(m) is Some(@ui_wire.WireError::UnknownOpcode(_)),
+    )
+  }
+
+  // Opcode 1 (CreateView): bad rec_len, view_id <= 0, unknown ViewKind
+  assert_true(
+    expect_decode_frame_err(make_malformed_record_frame(56, 1, 24, [(40, 1), (44, 1)]))
+      is Some(@ui_wire.WireError::LengthMismatch(..)),
+  )
+  let cv_bad_id = single_op_bytes(
+    @ui_wire.DownlinkOp::CreateView(view_id=1, kind=@ui_wire.ViewKind::Column),
+  )
+  write_i32_le_arr(cv_bad_id, 40, 0)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(cv_bad_id)) is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  for bad_kind in [-1, 0, 8, 99] {
+    let a = single_op_bytes(
+      @ui_wire.DownlinkOp::CreateView(view_id=1, kind=@ui_wire.ViewKind::Column),
+    )
+    write_i32_le_arr(a, 44, bad_kind)
+    assert_true(
+      expect_decode_frame_err(Bytes::from_array(a)) is Some(@ui_wire.WireError::InvalidPayload(_)),
+    )
+  }
+
+  // Opcode 2 (InsertChild): bad rec_len, reserved != 0, parent_id < 0, child_id <= 0, index < 0
+  assert_true(
+    expect_decode_frame_err(make_malformed_record_frame(48, 2, 16, []))
+      is Some(@ui_wire.WireError::LengthMismatch(..)),
+  )
+  let ic_res = single_op_bytes(
+    @ui_wire.DownlinkOp::InsertChild(parent_id=0, child_id=1, index=0),
+  )
+  write_i32_le_arr(ic_res, 52, 1)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(ic_res)) is Some(@ui_wire.WireError::NonZeroReserved(52)),
+  )
+  for bad_field in [(40, -1), (44, 0), (44, -2), (48, -1)] {
+    let a = single_op_bytes(
+      @ui_wire.DownlinkOp::InsertChild(parent_id=0, child_id=1, index=0),
+    )
+    write_i32_le_arr(a, bad_field.0, bad_field.1)
+    assert_true(
+      expect_decode_frame_err(Bytes::from_array(a)) is Some(@ui_wire.WireError::InvalidPayload(_)),
+    )
+  }
+
+  // Opcode 3 (RemoveChild): bad rec_len, parent_id < 0, child_id <= 0
+  assert_true(
+    expect_decode_frame_err(make_malformed_record_frame(56, 3, 24, []))
+      is Some(@ui_wire.WireError::LengthMismatch(..)),
+  )
+  for bad_field in [(40, -1), (44, 0), (44, -5)] {
+    let a = single_op_bytes(
+      @ui_wire.DownlinkOp::RemoveChild(parent_id=1, child_id=2),
+    )
+    write_i32_le_arr(a, bad_field.0, bad_field.1)
+    assert_true(
+      expect_decode_frame_err(Bytes::from_array(a)) is Some(@ui_wire.WireError::InvalidPayload(_)),
+    )
+  }
+
+  // Opcode 4 (ReorderChildren): rec_len < 16, parent_id < 0, count < 0, count overflow, extra slack, child_id <= 0, non-zero tail pad
+  assert_true(
+    expect_decode_frame_err(make_malformed_record_frame(40, 4, 8, []))
+      is Some(@ui_wire.WireError::RecordTruncated(_)),
+  )
+  assert_true(
+    expect_decode_frame_err(make_malformed_record_frame(48, 4, 16, [(40, -1), (44, 0)]))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  assert_true(
+    expect_decode_frame_err(make_malformed_record_frame(48, 4, 16, [(40, 1), (44, -1)]))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  assert_true(
+    expect_decode_frame_err(make_malformed_record_frame(48, 4, 16, [(40, 1), (44, 1)]))
+      is Some(@ui_wire.WireError::RecordTruncated(_)),
+  )
+  // Extra 8-byte slack for count = 0 (rec_len=24 instead of 16)
+  assert_true(
+    expect_decode_frame_err(make_malformed_record_frame(56, 4, 24, [(40, 1), (44, 0)]))
+      is Some(@ui_wire.WireError::LengthMismatch(..)),
+  )
+  // Non-zero tail pad on odd count=1 (bytes 52..55 must be zero)
+  let rc_pad = single_op_bytes(
+    @ui_wire.DownlinkOp::ReorderChildren(parent_id=1, child_ids=[7]),
+  )
+  rc_pad[55] = b'\x01'
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(rc_pad)) is Some(@ui_wire.WireError::NonZeroReserved(55)),
+  )
+  let rc_cid = single_op_bytes(
+    @ui_wire.DownlinkOp::ReorderChildren(parent_id=1, child_ids=[7]),
+  )
+  write_i32_le_arr(rc_cid, 48, 0)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(rc_cid)) is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+
+  // Opcode 5 (SetLayoutFrame): bad rec_len, reserved != 0, view_id <= 0, NaN/±Inf/negative w,h
+  assert_true(
+    expect_decode_frame_err(make_malformed_record_frame(72, 5, 40, []))
+      is Some(@ui_wire.WireError::LengthMismatch(..)),
+  )
+  let lf_res = single_op_bytes(
+    @ui_wire.DownlinkOp::SetLayoutFrame(
+      view_id=1,
+      rect=@ui_wire.WireRect::new(1.0, 2.0, 3.0, 4.0),
+    ),
+  )
+  write_i32_le_arr(lf_res, 44, 1)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(lf_res)) is Some(@ui_wire.WireError::NonZeroReserved(44)),
+  )
+  let lf_id = single_op_bytes(
+    @ui_wire.DownlinkOp::SetLayoutFrame(
+      view_id=1,
+      rect=@ui_wire.WireRect::new(1.0, 2.0, 3.0, 4.0),
+    ),
+  )
+  write_i32_le_arr(lf_id, 40, 0)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(lf_id)) is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  for bad_pair in [
+    (48, nan),
+    (48, pos_inf),
+    (56, neg_inf),
+    (64, -0.1),
+    (64, nan),
+    (72, -1.0),
+    (72, pos_inf),
+  ] {
+    let a = single_op_bytes(
+      @ui_wire.DownlinkOp::SetLayoutFrame(
+        view_id=1,
+        rect=@ui_wire.WireRect::new(1.0, 2.0, 3.0, 4.0),
+      ),
+    )
+    write_f64_le_arr(a, bad_pair.0, bad_pair.1)
+    assert_true(
+      expect_decode_frame_err(Bytes::from_array(a)) is Some(@ui_wire.WireError::InvalidPayload(_)),
+    )
+  }
+
+  // Opcode 6 (SetBoxStyle): rec_len < 56, view_id <= 0, bad role, reserved != 0, bad doubles, bad UTF-16 & tail pad & slack
+  assert_true(
+    expect_decode_frame_err(make_malformed_record_frame(80, 6, 48, []))
+      is Some(@ui_wire.WireError::RecordTruncated(_)),
+  )
+  let bs_base = single_op_bytes(
+    @ui_wire.DownlinkOp::SetBoxStyle(
+      view_id=1,
+      style=@ui_wire.WireBoxStyle::new(a11y_label="A"),
+    ),
+  )
+  // view_id <= 0
+  let bs_id = bs_base.copy()
+  write_i32_le_arr(bs_id, 40, 0)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(bs_id)) is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  // unknown a11y_role
+  for bad_role in [-1, 6, 99] {
+    let a = bs_base.copy()
+    write_i32_le_arr(a, 52, bad_role)
+    assert_true(
+      expect_decode_frame_err(Bytes::from_array(a)) is Some(@ui_wire.WireError::InvalidPayload(_)),
+    )
+  }
+  // non-zero reserved at offset+52 (frame offset 84)
+  let bs_res = bs_base.copy()
+  write_i32_le_arr(bs_res, 84, 7)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(bs_res)) is Some(@ui_wire.WireError::NonZeroReserved(84)),
+  )
+  // non-zero UTF-16 tail padding ("A" = 2 bytes at 88..89, pad at 90..95)
+  let bs_pad = bs_base.copy()
+  bs_pad[95] = b'\xff'
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(bs_pad)) is Some(@ui_wire.WireError::NonZeroReserved(95)),
+  )
+  // unpaired high surrogate (0xD800) and lone low surrogate (0xDC00)
+  for bad_surr in [0xd800, 0xdc00, 0xdfff] {
+    let a = bs_base.copy()
+    a[88] = (bad_surr & 0xff).to_byte()
+    a[89] = ((bad_surr >> 8) & 0xff).to_byte()
+    assert_true(
+      expect_decode_frame_err(Bytes::from_array(a)) is Some(@ui_wire.WireError::InvalidUtf16(_)),
+    )
+  }
+  // negative units & overflowing units
+  let bs_neg_u = bs_base.copy()
+  write_i32_le_arr(bs_neg_u, 80, -1)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(bs_neg_u)) is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  let bs_big_u = bs_base.copy()
+  write_i32_le_arr(bs_big_u, 80, 10)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(bs_big_u)) is Some(@ui_wire.WireError::RecordTruncated(_)),
+  )
+  // extra slack (units = 0 inside 64-byte record)
+  let bs_slack = bs_base.copy()
+  write_i32_le_arr(bs_slack, 80, 0)
+  bs_slack[88] = b'\x00'
+  bs_slack[89] = b'\x00'
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(bs_slack)) is Some(@ui_wire.WireError::LengthMismatch(..)),
+  )
+  // border_width / corner_radius / opacity NaN, Inf, out-of-range
+  for bad_f in [
+    (56, -1.0),
+    (56, nan),
+    (64, -0.5),
+    (64, pos_inf),
+    (72, -0.01),
+    (72, 1.01),
+    (72, nan),
+    (72, neg_inf),
+  ] {
+    let a = bs_base.copy()
+    write_f64_le_arr(a, bad_f.0, bad_f.1)
+    assert_true(
+      expect_decode_frame_err(Bytes::from_array(a)) is Some(@ui_wire.WireError::InvalidPayload(_)),
+    )
+  }
+
+  // Opcode 7 (SetShapedText): rec_len < 32, view_id <= 0, shaped_text_id < 0, bad font_size, bad UTF-16, tail pad
+  assert_true(
+    expect_decode_frame_err(make_malformed_record_frame(56, 7, 24, []))
+      is Some(@ui_wire.WireError::RecordTruncated(_)),
+  )
+  let st_base = single_op_bytes(
+    @ui_wire.DownlinkOp::SetShapedText(
+      view_id=1,
+      text=@ui_wire.WireShapedText::new(
+        shaped_text_id=1,
+        text_rgba=0xffffffffU,
+        font_size=14.0,
+        text="Hi",
+      ),
+    ),
+  )
+  let st_vid = st_base.copy()
+  write_i32_le_arr(st_vid, 40, 0)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(st_vid)) is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  for bad_tid in [-1, -2147483648] {
+    let a = st_base.copy()
+    write_i32_le_arr(a, 44, bad_tid)
+    assert_true(
+      expect_decode_frame_err(Bytes::from_array(a)) is Some(@ui_wire.WireError::InvalidPayload(_)),
+    )
+  }
+  for bad_fs in [0.0, -1.0, nan, pos_inf, neg_inf] {
+    let a = st_base.copy()
+    write_f64_le_arr(a, 56, bad_fs)
+    assert_true(
+      expect_decode_frame_err(Bytes::from_array(a)) is Some(@ui_wire.WireError::InvalidPayload(_)),
+    )
+  }
+  // non-zero tail pad ("Hi" = 4 bytes at 64..67, pad at 68..71)
+  let st_pad = st_base.copy()
+  st_pad[68] = b'\x01'
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(st_pad)) is Some(@ui_wire.WireError::NonZeroReserved(68)),
+  )
+  // unpaired high surrogate followed by ASCII 'i'
+  let st_surr = st_base.copy()
+  st_surr[64] = b'\x00'
+  st_surr[65] = b'\xd8'
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(st_surr)) is Some(@ui_wire.WireError::InvalidUtf16(64)),
+  )
+
+  // Opcode 8 (SetImage): rec_len < 24, view_id <= 0, request_id < 0, bad UTF-16, tail pad
+  assert_true(
+    expect_decode_frame_err(make_malformed_record_frame(48, 8, 16, []))
+      is Some(@ui_wire.WireError::RecordTruncated(_)),
+  )
+  let im_base = single_op_bytes(
+    @ui_wire.DownlinkOp::SetImage(
+      view_id=1,
+      request_id=2,
+      tint_rgba=0U,
+      source="x",
+    ),
+  )
+  let im_vid = im_base.copy()
+  write_i32_le_arr(im_vid, 40, 0)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(im_vid)) is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  let im_req = im_base.copy()
+  write_i32_le_arr(im_req, 44, -1)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(im_req)) is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  let im_pad = im_base.copy()
+  im_pad[63] = b'\xaa'
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(im_pad)) is Some(@ui_wire.WireError::NonZeroReserved(63)),
+  )
+  let im_surr = im_base.copy()
+  im_surr[56] = b'\x00'
+  im_surr[57] = b'\xdc'
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(im_surr)) is Some(@ui_wire.WireError::InvalidUtf16(56)),
+  )
+
+  // Opcode 9 (DestroyView): bad rec_len, reserved != 0, view_id <= 0
+  assert_true(
+    expect_decode_frame_err(make_malformed_record_frame(56, 9, 24, []))
+      is Some(@ui_wire.WireError::LengthMismatch(..)),
+  )
+  let dv_res = single_op_bytes(@ui_wire.DownlinkOp::DestroyView(view_id=1))
+  write_i32_le_arr(dv_res, 44, 1)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(dv_res)) is Some(@ui_wire.WireError::NonZeroReserved(44)),
+  )
+  let dv_id = single_op_bytes(@ui_wire.DownlinkOp::DestroyView(view_id=1))
+  write_i32_le_arr(dv_id, 40, 0)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(dv_id)) is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+
+  // All backward phase transitions rejected by both encode_frame and decode_frame:
+  // (1->0, 2->1, 2->0, 3->2, 3->1, 3->0)
+  let p0 = @ui_wire.DownlinkOp::CreateView(view_id=1, kind=@ui_wire.ViewKind::Box)
+  let p1 = @ui_wire.DownlinkOp::InsertChild(parent_id=0, child_id=1, index=0)
+  let p2 = @ui_wire.DownlinkOp::SetLayoutFrame(
+    view_id=1,
+    rect=@ui_wire.WireRect::zero(),
+  )
+  let p3 = @ui_wire.DownlinkOp::DestroyView(view_id=1)
+  let bad_pairs : Array[(@ui_wire.DownlinkOp, @ui_wire.DownlinkOp)] = [
+    (p1, p0),
+    (p2, p1),
+    (p2, p0),
+    (p3, p2),
+    (p3, p1),
+    (p3, p0),
+  ]
+  for pair in bad_pairs {
+    assert_true(
+      expect_encode_frame_err({
+        host_gen: 1,
+        frame_seq: 1,
+        base_seq: 0,
+        flags: 0,
+        ops: [pair.0, pair.1],
+      })
+        is Some(@ui_wire.WireError::InvalidOpOrder(1)),
+    )
+    // Also synthesize raw out-of-order bytes by splicing two encoded single-op records
+    let b0 = single_op_bytes(pair.0)
+    let b1 = single_op_bytes(pair.1)
+    let total = b0.length() + (b1.length() - 32)
+    let combined : Array[Byte] = []
+    for x in b0 {
+      combined.push(x)
+    }
+    for i = 32; i < b1.length(); i = i + 1 {
+      combined.push(b1[i])
+    }
+    write_i32_le_arr(combined, 8, total)
+    write_i32_le_arr(combined, 24, 2)
+    assert_true(
+      expect_decode_frame_err(Bytes::from_array(combined)) is Some(@ui_wire.WireError::InvalidOpOrder(1)),
+    )
+  }
+}
+
+///|
+test "encode_frame and encode_event reject all invalid header and payload arguments" {
+  let ok_op = @ui_wire.DownlinkOp::CreateView(
+    view_id=1,
+    kind=@ui_wire.ViewKind::Box,
+  )
+  // encode_frame header rejections
+  assert_true(
+    expect_encode_frame_err({
+      host_gen: 0,
+      frame_seq: 1,
+      base_seq: 0,
+      flags: 0,
+      ops: [],
+    })
+      is Some(@ui_wire.WireError::InvalidHeaderField(_)),
+  )
+  assert_true(
+    expect_encode_frame_err({
+      host_gen: 1,
+      frame_seq: 0,
+      base_seq: 0,
+      flags: 0,
+      ops: [],
+    })
+      is Some(@ui_wire.WireError::InvalidHeaderField(_)),
+  )
+  assert_true(
+    expect_encode_frame_err({
+      host_gen: 1,
+      frame_seq: 2,
+      base_seq: -1,
+      flags: 0,
+      ops: [],
+    })
+      is Some(@ui_wire.WireError::InvalidHeaderField(_)),
+  )
+  assert_true(
+    expect_encode_frame_err({
+      host_gen: 1,
+      frame_seq: 2,
+      base_seq: 2,
+      flags: 0,
+      ops: [],
+    })
+      is Some(@ui_wire.WireError::InvalidHeaderField(_)),
+  )
+  assert_true(
+    expect_encode_frame_err({
+      host_gen: 1,
+      frame_seq: 1,
+      base_seq: 0,
+      flags: 2,
+      ops: [ok_op],
+    })
+      is Some(@ui_wire.WireError::InvalidHeaderField(_)),
+  )
+
+  // encode_frame per-op invalid payload rejections across all 9 opcodes
+  let invalid_ops : Array[@ui_wire.DownlinkOp] = [
+    @ui_wire.DownlinkOp::CreateView(view_id=0, kind=@ui_wire.ViewKind::Box),
+    @ui_wire.DownlinkOp::InsertChild(parent_id=-1, child_id=1, index=0),
+    @ui_wire.DownlinkOp::InsertChild(parent_id=0, child_id=0, index=0),
+    @ui_wire.DownlinkOp::InsertChild(parent_id=0, child_id=1, index=-1),
+    @ui_wire.DownlinkOp::RemoveChild(parent_id=-1, child_id=1),
+    @ui_wire.DownlinkOp::RemoveChild(parent_id=0, child_id=0),
+    @ui_wire.DownlinkOp::ReorderChildren(parent_id=-1, child_ids=[1]),
+    @ui_wire.DownlinkOp::ReorderChildren(parent_id=0, child_ids=[1, 0]),
+    @ui_wire.DownlinkOp::SetLayoutFrame(
+      view_id=0,
+      rect=@ui_wire.WireRect::zero(),
+    ),
+    @ui_wire.DownlinkOp::SetBoxStyle(
+      view_id=0,
+      style=@ui_wire.WireBoxStyle::new(),
+    ),
+    @ui_wire.DownlinkOp::SetShapedText(
+      view_id=0,
+      text=@ui_wire.WireShapedText::new(
+        shaped_text_id=1,
+        text_rgba=0U,
+        font_size=14.0,
+        text="x",
+      ),
+    ),
+    @ui_wire.DownlinkOp::SetImage(
+      view_id=0,
+      request_id=1,
+      tint_rgba=0U,
+      source="x",
+    ),
+    @ui_wire.DownlinkOp::SetImage(
+      view_id=1,
+      request_id=-1,
+      tint_rgba=0U,
+      source="x",
+    ),
+    @ui_wire.DownlinkOp::DestroyView(view_id=0),
+  ]
+  for op in invalid_ops {
+    assert_true(
+      expect_encode_frame_err({
+        host_gen: 1,
+        frame_seq: 1,
+        base_seq: 0,
+        flags: 0,
+        ops: [op],
+      })
+        is Some(@ui_wire.WireError::InvalidPayload(_)),
+    )
+  }
+
+  // encode_event rejections across all 7 uplink event kinds
+  let invalid_events : Array[@ui_wire.UplinkEvent] = [
+    { host_gen: 0, event_seq: 1, view_id: 1, kind: @ui_wire.UplinkKind::Press },
+    { host_gen: 1, event_seq: 0, view_id: 1, kind: @ui_wire.UplinkKind::Press },
+    { host_gen: 1, event_seq: 1, view_id: 0, kind: @ui_wire.UplinkKind::Press },
+    {
+      host_gen: 1,
+      event_seq: 1,
+      view_id: 0,
+      kind: @ui_wire.UplinkKind::PointerDown(@ui_wire.WirePoint::new(0.0, 0.0)),
+    },
+    {
+      host_gen: 1,
+      event_seq: 1,
+      view_id: 0,
+      kind: @ui_wire.UplinkKind::PointerUp(@ui_wire.WirePoint::new(0.0, 0.0)),
+    },
+    {
+      host_gen: 1,
+      event_seq: 1,
+      view_id: 0,
+      kind: @ui_wire.UplinkKind::PointerCancel(@ui_wire.WirePoint::new(0.0, 0.0)),
+    },
+    {
+      host_gen: 1,
+      event_seq: 1,
+      view_id: 0,
+      kind: @ui_wire.UplinkKind::ImageLoaded(
+        request_id=1,
+        size=@ui_wire.WireSize::new(10.0, 10.0),
+      ),
+    },
+    {
+      host_gen: 1,
+      event_seq: 1,
+      view_id: 1,
+      kind: @ui_wire.UplinkKind::ImageLoaded(
+        request_id=0,
+        size=@ui_wire.WireSize::new(10.0, 10.0),
+      ),
+    },
+    {
+      host_gen: 1,
+      event_seq: 1,
+      view_id: 0,
+      kind: @ui_wire.UplinkKind::ImageFailed(request_id=1),
+    },
+    {
+      host_gen: 1,
+      event_seq: 1,
+      view_id: 1,
+      kind: @ui_wire.UplinkKind::ImageFailed(request_id=0),
+    },
+    {
+      host_gen: 1,
+      event_seq: 1,
+      view_id: 1,
+      kind: @ui_wire.UplinkKind::EnvironmentChanged(
+        @ui_wire.WireEnvironment::new(),
+      ),
+    },
+  ]
+  for ev in invalid_events {
+    assert_true(expect_encode_event_err(ev) is Some(_))
+  }
+}
+
+///|
+test "uplink decode_event negative boundaries cover all 7 event kinds, header errors, and NaN/Inf" {
+  let nan = 0.0 / 0.0
+  let pos_inf = 1.0 / 0.0
+  let neg_inf = -1.0 / 0.0
+
+  let press_bytes = @ui_wire.encode_event({
+    host_gen: 1,
+    event_seq: 1,
+    view_id: 5,
+    kind: @ui_wire.UplinkKind::Press,
+  })
+  // TooShort / BadAlignment / BadMagic / UnsupportedVersion / LengthMismatch / host_gen<=0 / event_seq<=0 / UnknownOpcode
+  assert_true(
+    expect_decode_event_err(press_bytes[0:24].to_owned()) is Some(@ui_wire.WireError::TooShort(24)),
+  )
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(Array::make(36, b'\x00')))
+      is Some(@ui_wire.WireError::BadAlignment(36)),
+  )
+  let bad_magic = press_bytes.to_array()
+  write_i32_le_arr(bad_magic, 0, @ui_wire.DOWNLINK_MAGIC)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(bad_magic)) is Some(@ui_wire.WireError::BadMagic(_)),
+  )
+  let bad_ver = press_bytes.to_array()
+  write_i32_le_arr(bad_ver, 4, 2)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(bad_ver)) is Some(@ui_wire.WireError::UnsupportedVersion(2)),
+  )
+  let bad_tot = press_bytes.to_array()
+  write_i32_le_arr(bad_tot, 8, 40)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(bad_tot)) is Some(@ui_wire.WireError::LengthMismatch(..)),
+  )
+  let bad_gen = press_bytes.to_array()
+  write_i32_le_arr(bad_gen, 12, 0)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(bad_gen)) is Some(@ui_wire.WireError::InvalidHeaderField(_)),
+  )
+  let bad_seq = press_bytes.to_array()
+  write_i32_le_arr(bad_seq, 16, 0)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(bad_seq)) is Some(@ui_wire.WireError::InvalidHeaderField(_)),
+  )
+  for bad_kind in [0, 8, -1, 99] {
+    let a = press_bytes.to_array()
+    write_i32_le_arr(a, 24, bad_kind)
+    assert_true(
+      expect_decode_event_err(Bytes::from_array(a)) is Some(@ui_wire.WireError::UnknownOpcode(_)),
+    )
+  }
+
+  // Kind 1 (Press): view_id <= 0, aux != 0, wrong length (48)
+  let pr_vid = press_bytes.to_array()
+  write_i32_le_arr(pr_vid, 20, 0)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(pr_vid)) is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  let pr_aux = press_bytes.to_array()
+  write_i32_le_arr(pr_aux, 28, 1)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(pr_aux)) is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  let pr_long = Array::make(48, b'\x00')
+  for i = 0; i < 32; i = i + 1 {
+    pr_long[i] = press_bytes[i]
+  }
+  write_i32_le_arr(pr_long, 8, 48)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(pr_long)) is Some(@ui_wire.WireError::LengthMismatch(..)),
+  )
+
+  // Kinds 2/3/4 (PointerDown/Up/Cancel): wrong length (32), view_id <= 0, aux != 0, NaN/±Inf x,y
+  for kind_ev in [
+    @ui_wire.UplinkKind::PointerDown(@ui_wire.WirePoint::new(1.0, 2.0)),
+    @ui_wire.UplinkKind::PointerUp(@ui_wire.WirePoint::new(1.0, 2.0)),
+    @ui_wire.UplinkKind::PointerCancel(@ui_wire.WirePoint::new(1.0, 2.0)),
+  ] {
+    let ptr_b = @ui_wire.encode_event({
+      host_gen: 1,
+      event_seq: 2,
+      view_id: 3,
+      kind: kind_ev,
+    })
+    let short_p = ptr_b[0:32].to_owned().to_array()
+    write_i32_le_arr(short_p, 8, 32)
+    assert_true(
+      expect_decode_event_err(Bytes::from_array(short_p)) is Some(@ui_wire.WireError::LengthMismatch(..)),
+    )
+    let bad_v = ptr_b.to_array()
+    write_i32_le_arr(bad_v, 20, 0)
+    assert_true(
+      expect_decode_event_err(Bytes::from_array(bad_v)) is Some(@ui_wire.WireError::InvalidPayload(_)),
+    )
+    let bad_a = ptr_b.to_array()
+    write_i32_le_arr(bad_a, 28, 1)
+    assert_true(
+      expect_decode_event_err(Bytes::from_array(bad_a)) is Some(@ui_wire.WireError::InvalidPayload(_)),
+    )
+    for bad_xy in [(32, nan), (32, pos_inf), (40, neg_inf), (40, nan)] {
+      let a = ptr_b.to_array()
+      write_f64_le_arr(a, bad_xy.0, bad_xy.1)
+      assert_true(
+        expect_decode_event_err(Bytes::from_array(a)) is Some(@ui_wire.WireError::InvalidPayload(_)),
+      )
+    }
+  }
+
+  // Kind 5 (ImageLoaded): wrong length, view_id <= 0, aux <= 0, NaN/Inf/negative size
+  let il_b = @ui_wire.encode_event({
+    host_gen: 1,
+    event_seq: 3,
+    view_id: 7,
+    kind: @ui_wire.UplinkKind::ImageLoaded(
+      request_id=4,
+      size=@ui_wire.WireSize::new(32.0, 32.0),
+    ),
+  })
+  let il_short = il_b[0:32].to_owned().to_array()
+  write_i32_le_arr(il_short, 8, 32)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(il_short)) is Some(@ui_wire.WireError::LengthMismatch(..)),
+  )
+  let il_v = il_b.to_array()
+  write_i32_le_arr(il_v, 20, 0)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(il_v)) is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  let il_aux = il_b.to_array()
+  write_i32_le_arr(il_aux, 28, 0)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(il_aux)) is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  for bad_wh in [(32, -1.0), (32, nan), (40, -0.5), (40, pos_inf)] {
+    let a = il_b.to_array()
+    write_f64_le_arr(a, bad_wh.0, bad_wh.1)
+    assert_true(
+      expect_decode_event_err(Bytes::from_array(a)) is Some(@ui_wire.WireError::InvalidPayload(_)),
+    )
+  }
+
+  // Kind 6 (ImageFailed): wrong length, view_id <= 0, aux <= 0
+  let if_b = @ui_wire.encode_event({
+    host_gen: 1,
+    event_seq: 4,
+    view_id: 7,
+    kind: @ui_wire.UplinkKind::ImageFailed(request_id=4),
+  })
+  let if_long = Array::make(48, b'\x00')
+  for i = 0; i < 32; i = i + 1 {
+    if_long[i] = if_b[i]
+  }
+  write_i32_le_arr(if_long, 8, 48)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(if_long)) is Some(@ui_wire.WireError::LengthMismatch(..)),
+  )
+  let if_v = if_b.to_array()
+  write_i32_le_arr(if_v, 20, 0)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(if_v)) is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  let if_aux = if_b.to_array()
+  write_i32_le_arr(if_aux, 28, -1)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(if_aux)) is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+
+  // Kind 7 (EnvironmentChanged): wrong length, view_id != 0, aux not in {0,1}, bad dims/scale/safe areas
+  let env_b = @ui_wire.encode_event({
+    host_gen: 1,
+    event_seq: 5,
+    view_id: 0,
+    kind: @ui_wire.UplinkKind::EnvironmentChanged(
+      @ui_wire.WireEnvironment::new(),
+    ),
+  })
+  let env_short = env_b[0:48].to_owned().to_array()
+  write_i32_le_arr(env_short, 8, 48)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(env_short)) is Some(@ui_wire.WireError::LengthMismatch(..)),
+  )
+  let env_vid = env_b.to_array()
+  write_i32_le_arr(env_vid, 20, 1)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(env_vid)) is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  for bad_dm in [-1, 2, 255] {
+    let a = env_b.to_array()
+    write_i32_le_arr(a, 28, bad_dm)
+    assert_true(
+      expect_decode_event_err(Bytes::from_array(a)) is Some(@ui_wire.WireError::InvalidPayload(_)),
+    )
+  }
+  for bad_env_f in [
+    (32, 0.0),
+    (32, -10.0),
+    (32, nan),
+    (40, 0.0),
+    (40, pos_inf),
+    (48, 0.0),
+    (48, -1.0),
+    (48, neg_inf),
+    (56, -1.0),
+    (56, nan),
+    (64, -1.0),
+    (72, -1.0),
+    (80, pos_inf),
+  ] {
+    let a = env_b.to_array()
+    write_f64_le_arr(a, bad_env_f.0, bad_env_f.1)
+    assert_true(
+      expect_decode_event_err(Bytes::from_array(a)) is Some(@ui_wire.WireError::InvalidPayload(_)),
+    )
+  }
+}
+
+///|
+test "Wire* constructors sanitize NaN/Inf/negative values and preserve Eq reflexivity" {
+  let nan = 0.0 / 0.0
+  let pos_inf = 1.0 / 0.0
+  let neg_inf = -1.0 / 0.0
+
+  // WireRect::new never stores NaN/Inf/negative width or height
+  let r = @ui_wire.WireRect::new(nan, pos_inf, -5.0, neg_inf)
+  assert_eq(r, @ui_wire.WireRect::zero())
+  assert_eq(@ui_wire.WireRect::new(-0.0, -0.0, -0.0, -0.0), @ui_wire.WireRect::zero())
+
+  // WirePoint / WireSize
+  assert_true(@ui_wire.WirePoint::try_new(nan, 0.0) is None)
+  assert_true(@ui_wire.WirePoint::try_new(0.0, pos_inf) is None)
+  assert_eq(@ui_wire.WirePoint::new(nan, neg_inf), @ui_wire.WirePoint::new(0.0, 0.0))
+  assert_true(@ui_wire.WireSize::try_new(-1.0, 1.0) is None)
+  assert_true(@ui_wire.WireSize::try_new(1.0, nan) is None)
+  assert_eq(@ui_wire.WireSize::new(nan, -2.0), @ui_wire.WireSize::new(0.0, 0.0))
+
+  // WireBoxStyle / WireShapedText / WireEnvironment
+  let bs = @ui_wire.WireBoxStyle::new(
+    border_width=nan,
+    corner_radius=-3.0,
+    opacity=nan,
+  )
+  assert_eq(bs.border_width(), 0.0)
+  assert_eq(bs.corner_radius(), 0.0)
+  assert_eq(bs.opacity(), 1.0)
+  assert_eq(@ui_wire.WireBoxStyle::new(opacity=-0.5).opacity(), 0.0)
+  assert_eq(@ui_wire.WireBoxStyle::new(opacity=2.5).opacity(), 1.0)
+  let st = @ui_wire.WireShapedText::new(
+    shaped_text_id=-9,
+    text_rgba=0U,
+    font_size=nan,
+    text="ok",
+  )
+  assert_eq(st.shaped_text_id(), 0)
+  assert_eq(st.font_size(), 14.0)
+  let env = @ui_wire.WireEnvironment::new(
+    width=nan,
+    height=-1.0,
+    scale=pos_inf,
+    safe_top=nan,
+    safe_left=-2.0,
+    safe_bottom=neg_inf,
+    safe_right=-0.0,
+  )
+  assert_eq(env.width(), 390.0)
+  assert_eq(env.height(), 844.0)
+  assert_eq(env.scale(), 2.0)
+  assert_eq(env.safe_top(), 0.0)
+  assert_eq(env.safe_left(), 0.0)
+  assert_eq(env.safe_bottom(), 0.0)
+  assert_eq(env.safe_right(), 0.0)
+}
+
+

@@ -99,11 +99,10 @@ pub fn ViewCtx::mount_dynamic(
   visible : () -> Bool,
   build : (ViewCtx) -> Unit,
 ) -> Unit {
-  if !self.owner.is_alive() {
+  guard self.core.rt.try_create_child_scope(owner=self.owner) is Some(slot_scope) else {
     return
   }
   let core = self.core
-  let parent_scope = self.owner
   let parent_view_id = self.parent_view_id
   let parent_layout = self.parent_layout
   let owner_slot_list = self.slot_list
@@ -114,7 +113,7 @@ pub fn ViewCtx::mount_dynamic(
   let mounted : Ref[Bool] = Ref(false)
   let visible_fn : Ref[(() -> Bool)?] = Ref(Some(visible))
   let build_fn : Ref[((ViewCtx) -> Unit)?] = Ref(Some(build))
-  parent_scope.on_cleanup(() => {
+  slot_scope.on_cleanup(() => {
     visible_fn.val = None
     build_fn.val = None
     match active_scope.val {
@@ -129,14 +128,14 @@ pub fn ViewCtx::mount_dynamic(
     ignore(remove_dynamic_from_slots(owner_slot_list, dyn_slot.id))
   })
   ignore(
-    parent_scope.with_scope(() => {
+    slot_scope.with_scope(() => {
       @delta.autorun_with_options(core.rt, scheduler=core.scheduler, _ctx => {
         let should_mount = match visible_fn.val {
           Some(f) => f()
           None => false
         }
         if should_mount && !mounted.val {
-          match core.rt.try_create_child_scope(owner=parent_scope) {
+          match core.rt.try_create_child_scope(owner=slot_scope) {
             Some(child_scope) => {
               active_scope.val = Some(child_scope)
               mounted.val = true

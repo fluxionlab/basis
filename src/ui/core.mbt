@@ -315,7 +315,9 @@ fn UiCore::mount_text_layout_for_text_view(
     Reactive(getter) =>
       ignore(
         self.engine.bind_style(node, scheduler=self.scheduler, () => {
-          UiCore::resolve_box_style(record, getter())
+          let s = getter()
+          record.base_style.val = s
+          UiCore::resolve_box_style(record, s)
         }),
       )
   }
