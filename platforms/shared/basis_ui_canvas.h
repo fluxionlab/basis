@@ -14,6 +14,7 @@ extern "C" {
 #define BASIS_LOCUS_WIRE_VERSION 1
 #define BASIS_LOCUS_WIRE_HEADER_BYTES 24U
 #define BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED 1
+#define BASIS_UI_CANVAS_MAX_DIM_PX 16384
 
 typedef enum basis_locus_err {
   BASIS_LOCUS_OK = 0,
@@ -119,6 +120,20 @@ int32_t basis_locus_wire_validate(
     const uint8_t *active_text_ids_le,
     int32_t active_text_count,
     basis_locus_header_t *out_header);
+
+/*
+ * Single authoritative physical backing dimension computation (`[1, BASIS_UI_CANVAS_MAX_DIM_PX]`).
+ * Returns 1 and writes `*out_w`, `*out_h`, and optional `*out_scale` on success.
+ * Returns 0 if the scaled physical width/height overflows to non-finite or exceeds
+ * `BASIS_UI_CANVAS_MAX_DIM_PX` (zero undefined float-to-int conversions).
+ */
+int32_t basis_ui_canvas_compute_backing_size(
+    double logical_width,
+    double logical_height,
+    double scale,
+    int32_t *out_w,
+    int32_t *out_h,
+    double *out_scale);
 
 /* Backing store lifecycle and pixel operations (matching `src/ui/canvas_raster.mbt`). */
 basis_ui_canvas_backing_t *basis_ui_canvas_backing_create(

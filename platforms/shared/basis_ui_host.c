@@ -331,9 +331,12 @@ static BasisUiMeasureResult host_measure_cb(
   double w = raw_w;
   int32_t lines = 1;
   if (has_max_width != 0 && max_width > 0.0 && raw_w > max_width) {
-    int32_t n = (int32_t)ceil(raw_w / max_width);
-    if (n < 1) {
-      n = 1;
+    double raw_lines = ceil(raw_w / max_width);
+    int32_t n = 1;
+    if (!isfinite(raw_lines) || raw_lines >= (double)INT32_MAX) {
+      n = INT32_MAX;
+    } else if (raw_lines > 1.0) {
+      n = (int32_t)raw_lines;
     }
     w = max_width;
     lines = n;
@@ -814,34 +817,40 @@ int32_t basis_ui_host_submit(basis_ui_host_t *host, const uint8_t *frame, int32_
           v->canvas_frame_count += 1;
 
           if (op.canvas_wire_len > 0) {
-            int32_t target_w = (int32_t)round(op.canvas_logical_width * op.canvas_scale);
-            int32_t target_h = (int32_t)round(op.canvas_logical_height * op.canvas_scale);
-            if (target_w < 1) {
-              target_w = 1;
-            }
-            if (target_h < 1) {
-              target_h = 1;
-            }
-            int need_new_backing = (op.canvas_flags & BASIS_UI_CANVAS_FLAG_FULL_REDRAW) != 0;
-            if (v->canvas_backing == NULL ||
-                v->canvas_backing->width != target_w ||
-                v->canvas_backing->height != target_h ||
-                v->canvas_backing->scale != op.canvas_scale) {
-              need_new_backing = 1;
+            int32_t target_w = 0;
+            int32_t target_h = 0;
+            double target_scale = 1.0;
+            if (!basis_ui_canvas_compute_backing_size(
+                    op.canvas_logical_width,
+                    op.canvas_logical_height,
+                    op.canvas_scale,
+                    &target_w,
+                    &target_h,
+                    &target_scale)) {
               basis_ui_canvas_backing_destroy(v->canvas_backing);
-              v->canvas_backing = basis_ui_canvas_backing_create(
-                  op.canvas_logical_width, op.canvas_logical_height, op.canvas_scale);
-            }
-            if (v->canvas_backing != NULL) {
-              (void)basis_ui_canvas_backing_apply_wire(
-                  v->canvas_backing,
-                  op.canvas_wire_bytes,
-                  (size_t)op.canvas_wire_len,
-                  need_new_backing,
-                  &host->pool);
-              v->canvas_redraw_count += 1;
-              if (need_new_backing) {
-                v->canvas_full_redraw_count += 1;
+              v->canvas_backing = NULL;
+            } else {
+              int need_new_backing = (op.canvas_flags & BASIS_UI_CANVAS_FLAG_FULL_REDRAW) != 0;
+              if (v->canvas_backing == NULL ||
+                  v->canvas_backing->width != target_w ||
+                  v->canvas_backing->height != target_h ||
+                  v->canvas_backing->scale != target_scale) {
+                need_new_backing = 1;
+                basis_ui_canvas_backing_destroy(v->canvas_backing);
+                v->canvas_backing = basis_ui_canvas_backing_create(
+                    op.canvas_logical_width, op.canvas_logical_height, op.canvas_scale);
+              }
+              if (v->canvas_backing != NULL) {
+                (void)basis_ui_canvas_backing_apply_wire(
+                    v->canvas_backing,
+                    op.canvas_wire_bytes,
+                    (size_t)op.canvas_wire_len,
+                    need_new_backing,
+                    &host->pool);
+                v->canvas_redraw_count += 1;
+                if (need_new_backing) {
+                  v->canvas_full_redraw_count += 1;
+                }
               }
             }
           }

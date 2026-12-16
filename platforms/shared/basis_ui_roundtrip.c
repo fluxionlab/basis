@@ -2300,6 +2300,315 @@ static void test_canvas_backing_exact_damage_union_and_primitives(void) {
   assert(basis_ui_host_deinit(&host) == 0);
 }
 
+static size_t write_locus_draw_rect_stroke(
+    uint8_t *buf,
+    double x,
+    double y,
+    double w,
+    double h,
+    double stroke_w,
+    double r,
+    double g,
+    double b,
+    double a) {
+  /* 8 hdr + 32 rect + 32 stroke hdr + 40 solid paint = 112 */
+  put_i32_le(buf + 0, BASIS_LOCUS_OP_DRAW_RECT_STROKE);
+  put_i32_le(buf + 4, 112);
+  write_locus_rect(buf + 8, x, y, w, h);
+  put_f64_le(buf + 40, stroke_w);
+  put_f64_le(buf + 48, 4.0);
+  put_i32_le(buf + 56, 0);
+  put_i32_le(buf + 60, 0);
+  put_i32_le(buf + 64, 0);
+  put_i32_le(buf + 68, 0);
+  put_i32_le(buf + 72, 1);
+  put_i32_le(buf + 76, 0);
+  write_locus_color(buf + 80, r, g, b, a);
+  return 112U;
+}
+
+static size_t write_locus_draw_rounded_rect_fill(
+    uint8_t *buf,
+    double x,
+    double y,
+    double w,
+    double h,
+    double rad,
+    double r,
+    double g,
+    double b,
+    double a) {
+  /* 8 hdr + 96 rrect + 40 solid paint = 144 */
+  put_i32_le(buf + 0, BASIS_LOCUS_OP_DRAW_ROUNDED_RECT_FILL);
+  put_i32_le(buf + 4, 144);
+  write_locus_rect(buf + 8, x, y, w, h);
+  for (int i = 0; i < 8; i++) {
+    put_f64_le(buf + 40 + (size_t)i * 8U, rad);
+  }
+  put_i32_le(buf + 104, 1);
+  put_i32_le(buf + 108, 0);
+  write_locus_color(buf + 112, r, g, b, a);
+  return 144U;
+}
+
+static size_t write_locus_draw_path_rect_fill(
+    uint8_t *buf,
+    double x0,
+    double y0,
+    double x1,
+    double y1,
+    double r,
+    double g,
+    double b,
+    double a) {
+  /* Path: 8 hdr + MoveTo(24) + LineTo(24) + Close(8) = 64B. Paint: 40B. Total: 8+64+40=112B. */
+  put_i32_le(buf + 0, BASIS_LOCUS_OP_DRAW_PATH_FILL);
+  put_i32_le(buf + 4, 112);
+  put_i32_le(buf + 8, 0);  /* NonZero */
+  put_i32_le(buf + 12, 3); /* 3 commands */
+  put_i32_le(buf + 16, 0); /* MoveTo */
+  put_i32_le(buf + 20, 0);
+  put_f64_le(buf + 24, x0);
+  put_f64_le(buf + 32, y0);
+  put_i32_le(buf + 40, 1); /* LineTo */
+  put_i32_le(buf + 44, 0);
+  put_f64_le(buf + 48, x1);
+  put_f64_le(buf + 56, y1);
+  put_i32_le(buf + 64, 4); /* Close */
+  put_i32_le(buf + 68, 0);
+  put_i32_le(buf + 72, 1); /* Paint::Solid */
+  put_i32_le(buf + 76, 0);
+  write_locus_color(buf + 80, r, g, b, a);
+  return 112U;
+}
+
+static size_t write_locus_draw_path_rect_stroke(
+    uint8_t *buf,
+    double x0,
+    double y0,
+    double x1,
+    double y1,
+    double stroke_w,
+    double r,
+    double g,
+    double b,
+    double a) {
+  /* Path: 64B. Stroke: 32 + 40 = 72B. Total: 8 + 64 + 72 = 144B. */
+  put_i32_le(buf + 0, BASIS_LOCUS_OP_DRAW_PATH_STROKE);
+  put_i32_le(buf + 4, 144);
+  put_i32_le(buf + 8, 0);
+  put_i32_le(buf + 12, 3);
+  put_i32_le(buf + 16, 0);
+  put_i32_le(buf + 20, 0);
+  put_f64_le(buf + 24, x0);
+  put_f64_le(buf + 32, y0);
+  put_i32_le(buf + 40, 1);
+  put_i32_le(buf + 44, 0);
+  put_f64_le(buf + 48, x1);
+  put_f64_le(buf + 56, y1);
+  put_i32_le(buf + 64, 4);
+  put_i32_le(buf + 68, 0);
+  put_f64_le(buf + 72, stroke_w);
+  put_f64_le(buf + 80, 4.0);
+  put_i32_le(buf + 88, 0);
+  put_i32_le(buf + 92, 0);
+  put_i32_le(buf + 96, 0);
+  put_i32_le(buf + 100, 0);
+  put_i32_le(buf + 104, 1);
+  put_i32_le(buf + 108, 0);
+  write_locus_color(buf + 112, r, g, b, a);
+  return 144U;
+}
+
+static void test_def06_large_finite_coords_and_oversized_canvas(void) {
+  basis_ui_canvas_backing_t *big = basis_ui_canvas_backing_create(120.0, 60.0, 2.0);
+  basis_ui_canvas_backing_t *ref = basis_ui_canvas_backing_create(120.0, 60.0, 2.0);
+  assert(big != NULL && ref != NULL);
+
+  /* 1. Out-of-range sample_logical_rgba coordinates must safely return 0 with zero UB. */
+  assert(basis_ui_canvas_backing_sample_logical_rgba(big, -1e12, -1e12) == 0U);
+  assert(basis_ui_canvas_backing_sample_logical_rgba(big, 1e12, 1e12) == 0U);
+  assert(basis_ui_canvas_backing_sample_logical_rgba(big, -1e308, 1e308) == 0U);
+
+  /* 2. Cross-viewport large finite damage + PushClipRect + PushClipRoundedRect + DrawRectFill */
+  uint8_t w[1024];
+  size_t off = 24U;
+  off += write_locus_rect(w + off, -1e12, -1e12, 2e12, 2e12);
+  put_i32_le(w + off + 0, BASIS_LOCUS_OP_PUSH_CLIP_RECT);
+  put_i32_le(w + off + 4, 40);
+  write_locus_rect(w + off + 8, -1e12, 5.0, 2e12, 50.0);
+  off += 40U;
+  put_i32_le(w + off + 0, BASIS_LOCUS_OP_PUSH_CLIP_ROUNDED_RECT);
+  put_i32_le(w + off + 4, 104);
+  write_locus_rect(w + off + 8, -1e12, 5.0, 2e12, 50.0);
+  memset(w + off + 40, 0, 64U);
+  off += 104U;
+  off += write_locus_draw_rect_fill(w + off, -1e12, 10.0, 2e12, 20.0, 0.2, 0.4, 0.8, 1.0);
+  put_i32_le(w + off + 0, BASIS_LOCUS_OP_POP_CLIP);
+  put_i32_le(w + off + 4, 8);
+  off += 8U;
+  put_i32_le(w + off + 0, BASIS_LOCUS_OP_POP_CLIP);
+  put_i32_le(w + off + 4, 8);
+  off += 8U;
+  write_locus_header(w, 1, 5, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_locus_wire_validate(w, off, NULL, 0, NULL) == BASIS_LOCUS_OK);
+  assert(basis_ui_canvas_backing_apply_wire(big, w, off, 1, NULL) == 1);
+
+  off = 24U;
+  off += write_locus_rect(w + off, 0.0, 0.0, 120.0, 60.0);
+  off += write_locus_draw_rect_fill(w + off, 0.0, 10.0, 120.0, 20.0, 0.2, 0.4, 0.8, 1.0);
+  write_locus_header(w, 1, 1, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(ref, w, off, 1, NULL) == 1);
+  assert(basis_ui_canvas_backing_diff_pixels(big, ref) == 0);
+  assert(basis_ui_canvas_backing_sample_logical_rgba(big, 60.0, 20.0) != 0U);
+
+  /* 3. Cross-viewport DrawRectStroke: top & bottom visible, off-screen left/right NOT drawn */
+  off = 24U;
+  off += write_locus_rect(w + off, 0.0, 0.0, 120.0, 60.0);
+  off += write_locus_draw_rect_stroke(w + off, -1e12, 10.0, 2e12, 20.0, 2.0, 1.0, 0.0, 0.0, 1.0);
+  write_locus_header(w, 1, 1, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(big, w, off, 1, NULL) == 1);
+
+  off = 24U;
+  off += write_locus_rect(w + off, 0.0, 0.0, 120.0, 60.0);
+  off += write_locus_draw_rect_fill(w + off, 0.0, 10.0, 120.0, 2.0, 1.0, 0.0, 0.0, 1.0);
+  off += write_locus_draw_rect_fill(w + off, 0.0, 28.0, 120.0, 2.0, 1.0, 0.0, 0.0, 1.0);
+  write_locus_header(w, 1, 2, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(ref, w, off, 1, NULL) == 1);
+  assert(basis_ui_canvas_backing_diff_pixels(big, ref) == 0);
+  assert(basis_ui_canvas_backing_sample_logical_rgba(big, 0.5, 20.0) == 0U);
+  assert(basis_ui_canvas_backing_sample_logical_rgba(big, 119.5, 20.0) == 0U);
+
+  /* 3b. Oversized stroke_w (1e12) on in-viewport DrawRectStroke fills entire rect cleanly */
+  off = 24U;
+  off += write_locus_rect(w + off, 0.0, 0.0, 120.0, 60.0);
+  off += write_locus_draw_rect_stroke(w + off, 10.0, 10.0, 30.0, 20.0, 1e12, 0.0, 1.0, 0.0, 0.5);
+  write_locus_header(w, 1, 1, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(big, w, off, 1, NULL) == 1);
+
+  off = 24U;
+  off += write_locus_rect(w + off, 0.0, 0.0, 120.0, 60.0);
+  off += write_locus_draw_rect_fill(w + off, 10.0, 10.0, 30.0, 20.0, 0.0, 1.0, 0.0, 0.5);
+  write_locus_header(w, 1, 1, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(ref, w, off, 1, NULL) == 1);
+  assert(basis_ui_canvas_backing_diff_pixels(big, ref) == 0);
+
+  /* 4. Cross-viewport DrawRoundedRectFill, DrawRoundedRectStroke, DrawTextRun */
+  off = 24U;
+  off += write_locus_rect(w + off, 0.0, 0.0, 120.0, 60.0);
+  off += write_locus_draw_rounded_rect_fill(w + off, -1e12, 10.0, 2e12, 20.0, 4.0, 0.0, 0.0, 1.0, 1.0);
+  write_locus_header(w, 1, 1, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(big, w, off, 1, NULL) == 1);
+  off = 24U;
+  off += write_locus_rect(w + off, 0.0, 0.0, 120.0, 60.0);
+  off += write_locus_draw_rect_fill(w + off, 0.0, 10.0, 120.0, 20.0, 0.0, 0.0, 1.0, 1.0);
+  write_locus_header(w, 1, 1, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(ref, w, off, 1, NULL) == 1);
+  assert(basis_ui_canvas_backing_diff_pixels(big, ref) == 0);
+
+  off = 24U;
+  off += write_locus_rect(w + off, 0.0, 0.0, 120.0, 60.0);
+  off += write_locus_draw_rounded_rect_stroke(w + off, -1e12, 10.0, 2e12, 20.0, 4.0, 2.0, 1.0, 0.5, 0.0, 1.0);
+  write_locus_header(w, 1, 1, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(big, w, off, 1, NULL) == 1);
+  assert(basis_ui_canvas_backing_sample_logical_rgba(big, 60.0, 11.0) != 0U);
+  assert(basis_ui_canvas_backing_sample_logical_rgba(big, 60.0, 20.0) == 0U);
+
+  off = 24U;
+  off += write_locus_rect(w + off, 0.0, 0.0, 120.0, 60.0);
+  off += write_locus_draw_text_run(w + off, 0, -1e12, 10.0, 2e12, 20.0, 0.5, 0.5, 0.5, 1.0);
+  write_locus_header(w, 1, 1, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(big, w, off, 1, NULL) == 1);
+  off = 24U;
+  off += write_locus_rect(w + off, 0.0, 0.0, 120.0, 60.0);
+  off += write_locus_draw_rect_fill(w + off, 0.0, 10.0, 120.0, 20.0, 0.5, 0.5, 0.5, 1.0);
+  write_locus_header(w, 1, 1, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(ref, w, off, 1, NULL) == 1);
+  assert(basis_ui_canvas_backing_diff_pixels(big, ref) == 0);
+
+  /* 5. DrawPathFill & DrawPathStroke with extreme finite vertices (-1e308 .. +1e308 -> max-min=+Inf) */
+  off = 24U;
+  off += write_locus_rect(w + off, 0.0, 0.0, 120.0, 60.0);
+  off += write_locus_draw_path_rect_fill(w + off, -1e308, 10.0, 1e308, 30.0, 0.1, 0.9, 0.2, 1.0);
+  write_locus_header(w, 1, 1, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(big, w, off, 1, NULL) == 1);
+  off = 24U;
+  off += write_locus_rect(w + off, 0.0, 0.0, 120.0, 60.0);
+  off += write_locus_draw_rect_fill(w + off, 0.0, 10.0, 120.0, 20.0, 0.1, 0.9, 0.2, 1.0);
+  write_locus_header(w, 1, 1, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(ref, w, off, 1, NULL) == 1);
+  assert(basis_ui_canvas_backing_diff_pixels(big, ref) == 0);
+
+  off = 24U;
+  off += write_locus_rect(w + off, 0.0, 0.0, 120.0, 60.0);
+  off += write_locus_draw_path_rect_stroke(w + off, -1e308, 10.0, 1e308, 30.0, 1e12, 0.1, 0.9, 0.2, 1.0);
+  write_locus_header(w, 1, 1, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(big, w, off, 1, NULL) == 1);
+  assert(basis_ui_canvas_backing_diff_pixels(big, ref) == 0);
+
+  /* 6. Extreme finite PushTransform overflowing coordinates to +-Inf/NaN -> zero UB */
+  off = 24U;
+  off += write_locus_rect(w + off, 0.0, 0.0, 120.0, 60.0);
+  put_i32_le(w + off + 0, BASIS_LOCUS_OP_PUSH_TRANSFORM);
+  put_i32_le(w + off + 4, 56);
+  put_f64_le(w + off + 8, 1e300);
+  put_f64_le(w + off + 16, 0.0);
+  put_f64_le(w + off + 24, 0.0);
+  put_f64_le(w + off + 32, 1e300);
+  put_f64_le(w + off + 40, -1e300);
+  put_f64_le(w + off + 48, 0.0);
+  off += 56U;
+  off += write_locus_draw_rect_fill(w + off, -1e10, 10.0, 2e10, 20.0, 1.0, 0.0, 0.0, 1.0);
+  put_i32_le(w + off + 0, BASIS_LOCUS_OP_POP_TRANSFORM);
+  put_i32_le(w + off + 4, 8);
+  off += 8U;
+  write_locus_header(w, 1, 3, (int32_t)off, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+  assert(basis_ui_canvas_backing_apply_wire(big, w, off, 1, NULL) == 1);
+
+  basis_ui_canvas_backing_destroy(big);
+  basis_ui_canvas_backing_destroy(ref);
+
+  /* 7. Oversized SetCanvasFrame (logical_width=1e12, scale=2.0 and 1e308*2=+Inf) -> zero UB, safe decline */
+  basis_ui_host_t host;
+  assert(basis_ui_host_init(&host, 1, 1) == BASIS_TEXT_POOL_OK);
+  uint8_t locus_empty[64];
+  size_t le = 24U;
+  le += write_locus_rect(locus_empty + le, 0.0, 0.0, 10.0, 10.0);
+  write_locus_header(locus_empty, 1, 0, (int32_t)le, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+
+  uint8_t fbuf[256];
+  memset(fbuf, 0, sizeof(fbuf));
+  size_t pos = 32U;
+  pos += append_create_view(fbuf + pos, 1, BASIS_UI_VIEW_CANVAS_VIEW);
+  size_t cf_len = 48U + le;
+  put_u16_le(fbuf + pos, BASIS_UI_OP_SET_CANVAS_FRAME);
+  put_i32_le(fbuf + pos + 4, (int32_t)cf_len);
+  put_i32_le(fbuf + pos + 8, 1);
+  put_i32_le(fbuf + pos + 12, BASIS_UI_CANVAS_FLAG_FULL_REDRAW);
+  put_f64_le(fbuf + pos + 16, 1e12);
+  put_f64_le(fbuf + pos + 24, 100.0);
+  put_f64_le(fbuf + pos + 32, 2.0);
+  put_i32_le(fbuf + pos + 40, 0);
+  put_i32_le(fbuf + pos + 44, (int32_t)le);
+  memcpy(fbuf + pos + 48U, locus_empty, le);
+  pos += cf_len;
+  write_downlink_header(fbuf, (uint32_t)pos, 1, 1, 0, 2, BASIS_UI_FLAG_FULL_SYNC);
+  assert(basis_ui_host_submit(&host, fbuf, (int32_t)pos) == 1);
+  const basis_ui_view_t *cv = basis_ui_host_find_view(&host, 1);
+  assert(cv != NULL && cv->canvas_backing == NULL);
+
+  /* Also test logical_width * scale -> +Inf */
+  put_f64_le(fbuf + 32U + 16U + 16U, 1e308);
+  write_downlink_header(fbuf, (uint32_t)pos, 1, 2, 1, 2, BASIS_UI_FLAG_FULL_SYNC);
+  assert(basis_ui_host_submit(&host, fbuf, (int32_t)pos) == 1);
+  cv = basis_ui_host_find_view(&host, 1);
+  assert(cv != NULL && cv->canvas_backing == NULL);
+
+  basis_ui_host_destroy_views(&host);
+  assert(basis_text_pool_is_clean(&host.pool));
+  assert(basis_ui_host_deinit(&host) == 0);
+}
+
 static void ref_force_full_redraw_all_canvases(basis_ui_host_t *ref_host, int32_t ref_inst) {
   int32_t ids[16];
   size_t n = 0;
@@ -2730,12 +3039,13 @@ int main(int argc, char **argv) {
   test_select_root_and_diagnostics();
   test_nav_canvas_wire_negative_and_positive();
   test_canvas_backing_exact_damage_union_and_primitives();
+  test_def06_large_finite_coords_and_oversized_canvas();
   run_showcase_15_steps(golden_out);
   run_list_editor_18_steps(list_editor_golden_out);
   test_list_editor_scale_50k_roundtrip();
   run_nav_canvas_19_steps(nav_canvas_golden_out);
 
   printf(
-      "C11 ui_native roundtrip passed: pool_tests=4 wire_tests=2 canvas_tests=1 host_tests=2 abi_tests=3 showcase_steps=15 list_editor_steps=18 scale_50k=1 nav_canvas_steps=19 clean=1\n");
+      "C11 ui_native roundtrip passed: pool_tests=4 wire_tests=2 canvas_tests=2 host_tests=2 abi_tests=3 showcase_steps=15 list_editor_steps=18 scale_50k=1 nav_canvas_steps=19 clean=1\n");
   return 0;
 }

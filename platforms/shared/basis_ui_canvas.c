@@ -60,6 +60,74 @@ static double max_f64(double a, double b) {
   return a > b ? a : b;
 }
 
+/*
+ * Saturation bounds for physical-pixel coordinate conversion:
+ * Backing stores are capped at `BASIS_UI_CANVAS_MAX_DIM_PX` (16384).
+ * Saturating coordinates to `[-100000, 100000]` and stroke width to `[1, 32768]`
+ * keeps all off-screen edges strictly outside `[0, 16384]` even after `± sw`
+ * arithmetic while eliminating all float-cast-overflow and signed-integer-overflow UB.
+ */
+#define BASIS_UI_CANVAS_COORD_CLAMP 100000
+#define BASIS_UI_CANVAS_STROKE_CLAMP 32768
+
+static int32_t clamp_double_to_i32(double v, int32_t lo, int32_t hi) {
+  if (isnan(v) || v <= (double)lo) {
+    return lo;
+  }
+  if (v >= (double)hi) {
+    return hi;
+  }
+  return (int32_t)v;
+}
+
+static int32_t sat_floor_i32(double v, int32_t lo, int32_t hi) {
+  if (isnan(v) || v <= (double)lo) {
+    return lo;
+  }
+  if (v >= (double)hi) {
+    return hi;
+  }
+  return clamp_double_to_i32(floor(v), lo, hi);
+}
+
+static int32_t sat_ceil_i32(double v, int32_t lo, int32_t hi) {
+  if (isnan(v) || v <= (double)lo) {
+    return lo;
+  }
+  if (v >= (double)hi) {
+    return hi;
+  }
+  return clamp_double_to_i32(ceil(v), lo, hi);
+}
+
+static int32_t sat_round_i32(double v, int32_t lo, int32_t hi) {
+  if (isnan(v) || v <= (double)lo) {
+    return lo;
+  }
+  if (v >= (double)hi) {
+    return hi;
+  }
+  return clamp_double_to_i32(round(v), lo, hi);
+}
+
+static double mul_zero_safe(double coef, double val) {
+  if (isnan(coef) || isnan(val)) {
+    return NAN;
+  }
+  if (coef == 0.0 || val == 0.0) {
+    return 0.0;
+  }
+  return coef * val;
+}
+
+typedef struct locus_bounds {
+  double min_x;
+  double min_y;
+  double max_x;
+  double max_y;
+  int has_bounds;
+} locus_bounds_t;
+
 static int binary_search_sorted_i32_le(
     const uint8_t *ids_le,
     int32_t count,
@@ -368,7 +436,7 @@ static int parse_stroke(
 static int parse_vector_path(
     const uint8_t *p,
     size_t remaining,
-    basis_locus_rect_t *out_bounds,
+    locus_bounds_t *out_bounds,
     size_t *consumed) {
   if (remaining < 8U) {
     return 0;
@@ -441,17 +509,11 @@ static int parse_vector_path(
     }
   }
   if (out_bounds != NULL) {
-    if (have_pt) {
-      out_bounds->x = min_x;
-      out_bounds->y = min_y;
-      out_bounds->width = max_x - min_x;
-      out_bounds->height = max_y - min_y;
-    } else {
-      out_bounds->x = 0.0;
-      out_bounds->y = 0.0;
-      out_bounds->width = 0.0;
-      out_bounds->height = 0.0;
-    }
+    out_bounds->min_x = min_x;
+    out_bounds->min_y = min_y;
+    out_bounds->max_x = max_x;
+    out_bounds->max_y = max_y;
+    out_bounds->has_bounds = have_pt;
   }
   if (consumed != NULL) {
     *consumed = off;
@@ -847,28 +909,56 @@ int32_t basis_locus_wire_validate(
 /* Persistent RGBA8 Software Backing Store (exact parity with canvas_raster) */
 /* ========================================================================= */
 
-basis_ui_canvas_backing_t *basis_ui_canvas_backing_create(
+int32_t basis_ui_canvas_compute_backing_size(
     double logical_width,
     double logical_height,
-    double scale) {
+    double scale,
+    int32_t *out_w,
+    int32_t *out_h,
+    double *out_scale) {
   double s = (is_finite_f64(scale) && scale > 0.0) ? scale : 1.0;
   int32_t pw = 1;
   int32_t ph = 1;
   if (is_finite_f64(logical_width) && logical_width > 0.0) {
     double raw = round(logical_width * s);
-    if (is_finite_f64(raw) && raw >= 1.0 && raw <= 16384.0) {
+    if (!is_finite_f64(raw) || raw > (double)BASIS_UI_CANVAS_MAX_DIM_PX) {
+      return 0;
+    }
+    if (raw >= 1.0) {
       pw = (int32_t)raw;
-    } else if (raw > 16384.0) {
-      return NULL;
     }
   }
   if (is_finite_f64(logical_height) && logical_height > 0.0) {
     double raw = round(logical_height * s);
-    if (is_finite_f64(raw) && raw >= 1.0 && raw <= 16384.0) {
-      ph = (int32_t)raw;
-    } else if (raw > 16384.0) {
-      return NULL;
+    if (!is_finite_f64(raw) || raw > (double)BASIS_UI_CANVAS_MAX_DIM_PX) {
+      return 0;
     }
+    if (raw >= 1.0) {
+      ph = (int32_t)raw;
+    }
+  }
+  if (out_w != NULL) {
+    *out_w = pw;
+  }
+  if (out_h != NULL) {
+    *out_h = ph;
+  }
+  if (out_scale != NULL) {
+    *out_scale = s;
+  }
+  return 1;
+}
+
+basis_ui_canvas_backing_t *basis_ui_canvas_backing_create(
+    double logical_width,
+    double logical_height,
+    double scale) {
+  int32_t pw = 1;
+  int32_t ph = 1;
+  double s = 1.0;
+  if (!basis_ui_canvas_compute_backing_size(
+          logical_width, logical_height, scale, &pw, &ph, &s)) {
+    return NULL;
   }
   basis_ui_canvas_backing_t *b =
       (basis_ui_canvas_backing_t *)calloc(1, sizeof(basis_ui_canvas_backing_t));
@@ -949,9 +1039,14 @@ uint32_t basis_ui_canvas_backing_sample_logical_rgba(
   if (backing == NULL || !is_finite_f64(lx) || !is_finite_f64(ly)) {
     return 0U;
   }
-  int32_t px = (int32_t)floor(lx * backing->scale);
-  int32_t py = (int32_t)floor(ly * backing->scale);
-  return basis_ui_canvas_backing_pixel_rgba(backing, px, py);
+  double px_d = floor(lx * backing->scale);
+  double py_d = floor(ly * backing->scale);
+  if (!is_finite_f64(px_d) || !is_finite_f64(py_d) ||
+      px_d < 0.0 || px_d >= (double)backing->width ||
+      py_d < 0.0 || py_d >= (double)backing->height) {
+    return 0U;
+  }
+  return basis_ui_canvas_backing_pixel_rgba(backing, (int32_t)px_d, (int32_t)py_d);
 }
 
 int32_t basis_ui_canvas_backing_diff_pixels(
@@ -1126,28 +1221,34 @@ static basis_locus_transform_t transform_mul(
     basis_locus_transform_t lhs,
     basis_locus_transform_t rhs) {
   basis_locus_transform_t out;
-  out.a = lhs.a * rhs.a + lhs.c * rhs.b;
-  out.b = lhs.b * rhs.a + lhs.d * rhs.b;
-  out.c = lhs.a * rhs.c + lhs.c * rhs.d;
-  out.d = lhs.b * rhs.c + lhs.d * rhs.d;
-  out.e = lhs.a * rhs.e + lhs.c * rhs.f + lhs.e;
-  out.f = lhs.b * rhs.e + lhs.d * rhs.f + lhs.f;
+  out.a = mul_zero_safe(lhs.a, rhs.a) + mul_zero_safe(lhs.c, rhs.b);
+  out.b = mul_zero_safe(lhs.b, rhs.a) + mul_zero_safe(lhs.d, rhs.b);
+  out.c = mul_zero_safe(lhs.a, rhs.c) + mul_zero_safe(lhs.c, rhs.d);
+  out.d = mul_zero_safe(lhs.b, rhs.c) + mul_zero_safe(lhs.d, rhs.d);
+  out.e = mul_zero_safe(lhs.a, rhs.e) + mul_zero_safe(lhs.c, rhs.f) + lhs.e;
+  out.f = mul_zero_safe(lhs.b, rhs.e) + mul_zero_safe(lhs.d, rhs.f) + lhs.f;
   return out;
 }
 
-static void transform_rect_bounds(
+static int transform_box_bounds(
     basis_locus_transform_t t,
-    basis_locus_rect_t r,
+    double bx0,
+    double by0,
+    double bx1,
+    double by1,
     double *out_min_x,
     double *out_min_y,
     double *out_max_x,
     double *out_max_y) {
-  double xs[4] = {r.x, r.x + r.width, r.x, r.x + r.width};
-  double ys[4] = {r.y, r.y, r.y + r.height, r.y + r.height};
+  double xs[4] = {bx0, bx1, bx0, bx1};
+  double ys[4] = {by0, by0, by1, by1};
   double min_x = 0.0, min_y = 0.0, max_x = 0.0, max_y = 0.0;
   for (int i = 0; i < 4; i++) {
-    double px = t.a * xs[i] + t.c * ys[i] + t.e;
-    double py = t.b * xs[i] + t.d * ys[i] + t.f;
+    double px = mul_zero_safe(t.a, xs[i]) + mul_zero_safe(t.c, ys[i]) + t.e;
+    double py = mul_zero_safe(t.b, xs[i]) + mul_zero_safe(t.d, ys[i]) + t.f;
+    if (isnan(px) || isnan(py)) {
+      return 0;
+    }
     if (i == 0) {
       min_x = max_x = px;
       min_y = max_y = py;
@@ -1162,6 +1263,19 @@ static void transform_rect_bounds(
   *out_min_y = min_y;
   *out_max_x = max_x;
   *out_max_y = max_y;
+  return 1;
+}
+
+static int transform_rect_bounds(
+    basis_locus_transform_t t,
+    basis_locus_rect_t r,
+    double *out_min_x,
+    double *out_min_y,
+    double *out_max_x,
+    double *out_max_y) {
+  return transform_box_bounds(
+      t, r.x, r.y, r.x + r.width, r.y + r.height,
+      out_min_x, out_min_y, out_max_x, out_max_y);
 }
 
 static int point_in_rounded_rect(
@@ -1175,25 +1289,30 @@ static int point_in_rounded_rect(
     double tr,
     double br,
     double bl) {
-  if (px < x0 || px > x1 || py < y0 || py > y1) {
+  if (isnan(x0) || isnan(y0) || isnan(x1) || isnan(y1) ||
+      px < x0 || px > x1 || py < y0 || py > y1) {
     return 0;
   }
-  if (tl > 0.0 && px < x0 + tl && py < y0 + tl) {
+  if (is_finite_f64(tl) && tl > 0.0 && is_finite_f64(x0) && is_finite_f64(y0) &&
+      px < x0 + tl && py < y0 + tl) {
     double dx = px - (x0 + tl);
     double dy = py - (y0 + tl);
     return dx * dx + dy * dy <= tl * tl;
   }
-  if (tr > 0.0 && px > x1 - tr && py < y0 + tr) {
+  if (is_finite_f64(tr) && tr > 0.0 && is_finite_f64(x1) && is_finite_f64(y0) &&
+      px > x1 - tr && py < y0 + tr) {
     double dx = px - (x1 - tr);
     double dy = py - (y0 + tr);
     return dx * dx + dy * dy <= tr * tr;
   }
-  if (br > 0.0 && px > x1 - br && py > y1 - br) {
+  if (is_finite_f64(br) && br > 0.0 && is_finite_f64(x1) && is_finite_f64(y1) &&
+      px > x1 - br && py > y1 - br) {
     double dx = px - (x1 - br);
     double dy = py - (y1 - br);
     return dx * dx + dy * dy <= br * br;
   }
-  if (bl > 0.0 && px < x0 + bl && py > y1 - bl) {
+  if (is_finite_f64(bl) && bl > 0.0 && is_finite_f64(x0) && is_finite_f64(y1) &&
+      px < x0 + bl && py > y1 - bl) {
     double dx = px - (x0 + bl);
     double dy = py - (y1 - bl);
     return dx * dx + dy * dy <= bl * bl;
@@ -1258,12 +1377,10 @@ int32_t basis_ui_canvas_backing_apply_wire(
       return 0;
     }
     cursor += c;
-    int32_t rx0 = clamp_i32((int32_t)floor(dr.x * backing->scale), 0, backing->width);
-    int32_t ry0 = clamp_i32((int32_t)floor(dr.y * backing->scale), 0, backing->height);
-    int32_t rx1 =
-        clamp_i32((int32_t)ceil((dr.x + dr.width) * backing->scale), 0, backing->width);
-    int32_t ry1 =
-        clamp_i32((int32_t)ceil((dr.y + dr.height) * backing->scale), 0, backing->height);
+    int32_t rx0 = sat_floor_i32(dr.x * backing->scale, 0, backing->width);
+    int32_t ry0 = sat_floor_i32(dr.y * backing->scale, 0, backing->height);
+    int32_t rx1 = sat_ceil_i32((dr.x + dr.width) * backing->scale, 0, backing->width);
+    int32_t ry1 = sat_ceil_i32((dr.y + dr.height) * backing->scale, 0, backing->height);
     if (rx0 < rx1 && ry0 < ry1) {
       dmg_rects[dmg_len++] = (px_rect_t){rx0, ry0, rx1, ry1};
       if (rx0 < bbox_x0) {
@@ -1383,12 +1500,13 @@ int32_t basis_ui_canvas_backing_apply_wire(
           break;
         }
         double rx0, ry0, rx1, ry1;
-        transform_rect_bounds(cur_t, r, &rx0, &ry0, &rx1, &ry1);
-        px_rect_t next_clip = {
-            max_i32((int32_t)floor(rx0 * backing->scale), cur_clip.x0),
-            max_i32((int32_t)floor(ry0 * backing->scale), cur_clip.y0),
-            min_i32((int32_t)ceil(rx1 * backing->scale), cur_clip.x1),
-            min_i32((int32_t)ceil(ry1 * backing->scale), cur_clip.y1)};
+        px_rect_t next_clip = {0, 0, 0, 0};
+        if (transform_rect_bounds(cur_t, r, &rx0, &ry0, &rx1, &ry1)) {
+          next_clip.x0 = max_i32(sat_floor_i32(rx0 * backing->scale, 0, backing->width), cur_clip.x0);
+          next_clip.y0 = max_i32(sat_floor_i32(ry0 * backing->scale, 0, backing->height), cur_clip.y0);
+          next_clip.x1 = min_i32(sat_ceil_i32(rx1 * backing->scale, 0, backing->width), cur_clip.x1);
+          next_clip.y1 = min_i32(sat_ceil_i32(ry1 * backing->scale, 0, backing->height), cur_clip.y1);
+        }
         if (c_len == c_cap) {
           size_t next_cap = c_cap * 2U;
           px_rect_t *next = (px_rect_t *)malloc(next_cap * sizeof(px_rect_t));
@@ -1414,12 +1532,13 @@ int32_t basis_ui_canvas_backing_apply_wire(
           break;
         }
         double rx0, ry0, rx1, ry1;
-        transform_rect_bounds(cur_t, r, &rx0, &ry0, &rx1, &ry1);
-        px_rect_t next_clip = {
-            max_i32((int32_t)floor(rx0 * backing->scale), cur_clip.x0),
-            max_i32((int32_t)floor(ry0 * backing->scale), cur_clip.y0),
-            min_i32((int32_t)ceil(rx1 * backing->scale), cur_clip.x1),
-            min_i32((int32_t)ceil(ry1 * backing->scale), cur_clip.y1)};
+        px_rect_t next_clip = {0, 0, 0, 0};
+        if (transform_rect_bounds(cur_t, r, &rx0, &ry0, &rx1, &ry1)) {
+          next_clip.x0 = max_i32(sat_floor_i32(rx0 * backing->scale, 0, backing->width), cur_clip.x0);
+          next_clip.y0 = max_i32(sat_floor_i32(ry0 * backing->scale, 0, backing->height), cur_clip.y0);
+          next_clip.x1 = min_i32(sat_ceil_i32(rx1 * backing->scale, 0, backing->width), cur_clip.x1);
+          next_clip.y1 = min_i32(sat_ceil_i32(ry1 * backing->scale, 0, backing->height), cur_clip.y1);
+        }
         if (c_len == c_cap) {
           size_t next_cap = c_cap * 2U;
           px_rect_t *next = (px_rect_t *)malloc(next_cap * sizeof(px_rect_t));
@@ -1499,25 +1618,26 @@ int32_t basis_ui_canvas_backing_apply_wire(
           break;
         }
         if (has_col) {
-          int32_t sr = raster_clamp_u8_double(col.r);
-          int32_t sg = raster_clamp_u8_double(col.g);
-          int32_t sb = raster_clamp_u8_double(col.b);
-          int32_t sa = raster_clamp_u8_double(col.a * cur_opacity);
           double rx0, ry0, rx1, ry1;
-          transform_rect_bounds(cur_t, r, &rx0, &ry0, &rx1, &ry1);
-          fill_rect_px(
-              backing,
-              (int32_t)round(rx0 * backing->scale),
-              (int32_t)round(ry0 * backing->scale),
-              (int32_t)round(rx1 * backing->scale),
-              (int32_t)round(ry1 * backing->scale),
-              cur_clip,
-              dmg_rects,
-              dmg_len,
-              sr,
-              sg,
-              sb,
-              sa);
+          if (transform_rect_bounds(cur_t, r, &rx0, &ry0, &rx1, &ry1)) {
+            int32_t sr = raster_clamp_u8_double(col.r);
+            int32_t sg = raster_clamp_u8_double(col.g);
+            int32_t sb = raster_clamp_u8_double(col.b);
+            int32_t sa = raster_clamp_u8_double(col.a * cur_opacity);
+            fill_rect_px(
+                backing,
+                sat_round_i32(rx0 * backing->scale, -BASIS_UI_CANVAS_COORD_CLAMP, BASIS_UI_CANVAS_COORD_CLAMP),
+                sat_round_i32(ry0 * backing->scale, -BASIS_UI_CANVAS_COORD_CLAMP, BASIS_UI_CANVAS_COORD_CLAMP),
+                sat_round_i32(rx1 * backing->scale, -BASIS_UI_CANVAS_COORD_CLAMP, BASIS_UI_CANVAS_COORD_CLAMP),
+                sat_round_i32(ry1 * backing->scale, -BASIS_UI_CANVAS_COORD_CLAMP, BASIS_UI_CANVAS_COORD_CLAMP),
+                cur_clip,
+                dmg_rects,
+                dmg_len,
+                sr,
+                sg,
+                sb,
+                sa);
+          }
         }
         break;
       }
@@ -1533,29 +1653,30 @@ int32_t basis_ui_canvas_backing_apply_wire(
           break;
         }
         if (has_col) {
-          int32_t sr = raster_clamp_u8_double(col.r);
-          int32_t sg = raster_clamp_u8_double(col.g);
-          int32_t sb = raster_clamp_u8_double(col.b);
-          int32_t sa = raster_clamp_u8_double(col.a * cur_opacity);
-          int32_t sw = max_i32((int32_t)round(stroke_w * backing->scale), 1);
           double rx0, ry0, rx1, ry1;
-          transform_rect_bounds(cur_t, r, &rx0, &ry0, &rx1, &ry1);
-          int32_t px0 = (int32_t)round(rx0 * backing->scale);
-          int32_t py0 = (int32_t)round(ry0 * backing->scale);
-          int32_t px1 = (int32_t)round(rx1 * backing->scale);
-          int32_t py1 = (int32_t)round(ry1 * backing->scale);
-          fill_rect_px(
-              backing, px0, py0, px1, min_i32(py0 + sw, py1),
-              cur_clip, dmg_rects, dmg_len, sr, sg, sb, sa);
-          fill_rect_px(
-              backing, px0, max_i32(py1 - sw, py0 + sw), px1, py1,
-              cur_clip, dmg_rects, dmg_len, sr, sg, sb, sa);
-          fill_rect_px(
-              backing, px0, py0 + sw, min_i32(px0 + sw, px1), max_i32(py1 - sw, py0 + sw),
-              cur_clip, dmg_rects, dmg_len, sr, sg, sb, sa);
-          fill_rect_px(
-              backing, max_i32(px1 - sw, px0 + sw), py0 + sw, px1, max_i32(py1 - sw, py0 + sw),
-              cur_clip, dmg_rects, dmg_len, sr, sg, sb, sa);
+          if (transform_rect_bounds(cur_t, r, &rx0, &ry0, &rx1, &ry1)) {
+            int32_t sr = raster_clamp_u8_double(col.r);
+            int32_t sg = raster_clamp_u8_double(col.g);
+            int32_t sb = raster_clamp_u8_double(col.b);
+            int32_t sa = raster_clamp_u8_double(col.a * cur_opacity);
+            int32_t sw = sat_round_i32(stroke_w * backing->scale, 1, BASIS_UI_CANVAS_STROKE_CLAMP);
+            int32_t px0 = sat_round_i32(rx0 * backing->scale, -BASIS_UI_CANVAS_COORD_CLAMP, BASIS_UI_CANVAS_COORD_CLAMP);
+            int32_t py0 = sat_round_i32(ry0 * backing->scale, -BASIS_UI_CANVAS_COORD_CLAMP, BASIS_UI_CANVAS_COORD_CLAMP);
+            int32_t px1 = sat_round_i32(rx1 * backing->scale, -BASIS_UI_CANVAS_COORD_CLAMP, BASIS_UI_CANVAS_COORD_CLAMP);
+            int32_t py1 = sat_round_i32(ry1 * backing->scale, -BASIS_UI_CANVAS_COORD_CLAMP, BASIS_UI_CANVAS_COORD_CLAMP);
+            fill_rect_px(
+                backing, px0, py0, px1, min_i32(py0 + sw, py1),
+                cur_clip, dmg_rects, dmg_len, sr, sg, sb, sa);
+            fill_rect_px(
+                backing, px0, max_i32(py1 - sw, py0 + sw), px1, py1,
+                cur_clip, dmg_rects, dmg_len, sr, sg, sb, sa);
+            fill_rect_px(
+                backing, px0, py0 + sw, min_i32(px0 + sw, px1), max_i32(py1 - sw, py0 + sw),
+                cur_clip, dmg_rects, dmg_len, sr, sg, sb, sa);
+            fill_rect_px(
+                backing, max_i32(px1 - sw, px0 + sw), py0 + sw, px1, max_i32(py1 - sw, py0 + sw),
+                cur_clip, dmg_rects, dmg_len, sr, sg, sb, sa);
+          }
         }
         break;
       }
@@ -1571,30 +1692,31 @@ int32_t basis_ui_canvas_backing_apply_wire(
           break;
         }
         if (has_col) {
-          int32_t sr = raster_clamp_u8_double(col.r);
-          int32_t sg = raster_clamp_u8_double(col.g);
-          int32_t sb = raster_clamp_u8_double(col.b);
-          int32_t sa = raster_clamp_u8_double(col.a * cur_opacity);
           double rx0, ry0, rx1, ry1;
-          transform_rect_bounds(cur_t, r, &rx0, &ry0, &rx1, &ry1);
-          double fx0 = rx0 * backing->scale;
-          double fy0 = ry0 * backing->scale;
-          double fx1 = rx1 * backing->scale;
-          double fy1 = ry1 * backing->scale;
-          double tl = min_f64(rad.tl_x, rad.tl_y) * backing->scale;
-          double tr = min_f64(rad.tr_x, rad.tr_y) * backing->scale;
-          double br = min_f64(rad.br_x, rad.br_y) * backing->scale;
-          double bl = min_f64(rad.bl_x, rad.bl_y) * backing->scale;
-          int32_t bx0 = max_i32(max_i32((int32_t)round(fx0), cur_clip.x0), 0);
-          int32_t by0 = max_i32(max_i32((int32_t)round(fy0), cur_clip.y0), 0);
-          int32_t bx1 = min_i32(min_i32((int32_t)round(fx1), cur_clip.x1), backing->width);
-          int32_t by1 = min_i32(min_i32((int32_t)round(fy1), cur_clip.y1), backing->height);
-          for (int32_t y = by0; y < by1; y++) {
-            double py = (double)y + 0.5;
-            for (int32_t x = bx0; x < bx1; x++) {
-              double px = (double)x + 0.5;
-              if (point_in_rounded_rect(px, py, fx0, fy0, fx1, fy1, tl, tr, br, bl)) {
-                blend_pixel_in_damage(backing, x, y, dmg_rects, dmg_len, sr, sg, sb, sa);
+          if (transform_rect_bounds(cur_t, r, &rx0, &ry0, &rx1, &ry1)) {
+            int32_t sr = raster_clamp_u8_double(col.r);
+            int32_t sg = raster_clamp_u8_double(col.g);
+            int32_t sb = raster_clamp_u8_double(col.b);
+            int32_t sa = raster_clamp_u8_double(col.a * cur_opacity);
+            double fx0 = rx0 * backing->scale;
+            double fy0 = ry0 * backing->scale;
+            double fx1 = rx1 * backing->scale;
+            double fy1 = ry1 * backing->scale;
+            double tl = min_f64(rad.tl_x, rad.tl_y) * backing->scale;
+            double tr = min_f64(rad.tr_x, rad.tr_y) * backing->scale;
+            double br = min_f64(rad.br_x, rad.br_y) * backing->scale;
+            double bl = min_f64(rad.bl_x, rad.bl_y) * backing->scale;
+            int32_t bx0 = max_i32(sat_round_i32(fx0, 0, backing->width), cur_clip.x0);
+            int32_t by0 = max_i32(sat_round_i32(fy0, 0, backing->height), cur_clip.y0);
+            int32_t bx1 = min_i32(sat_round_i32(fx1, 0, backing->width), cur_clip.x1);
+            int32_t by1 = min_i32(sat_round_i32(fy1, 0, backing->height), cur_clip.y1);
+            for (int32_t y = by0; y < by1; y++) {
+              double py = (double)y + 0.5;
+              for (int32_t x = bx0; x < bx1; x++) {
+                double px = (double)x + 0.5;
+                if (point_in_rounded_rect(px, py, fx0, fy0, fx1, fy1, tl, tr, br, bl)) {
+                  blend_pixel_in_damage(backing, x, y, dmg_rects, dmg_len, sr, sg, sb, sa);
+                }
               }
             }
           }
@@ -1614,43 +1736,45 @@ int32_t basis_ui_canvas_backing_apply_wire(
           break;
         }
         if (has_col) {
-          int32_t sr = raster_clamp_u8_double(col.r);
-          int32_t sg = raster_clamp_u8_double(col.g);
-          int32_t sb = raster_clamp_u8_double(col.b);
-          int32_t sa = raster_clamp_u8_double(col.a * cur_opacity);
-          double sw = max_f64(stroke_w * backing->scale, 1.0);
           double rx0, ry0, rx1, ry1;
-          transform_rect_bounds(cur_t, r, &rx0, &ry0, &rx1, &ry1);
-          double fx0 = rx0 * backing->scale;
-          double fy0 = ry0 * backing->scale;
-          double fx1 = rx1 * backing->scale;
-          double fy1 = ry1 * backing->scale;
-          double tl = min_f64(rad.tl_x, rad.tl_y) * backing->scale;
-          double tr = min_f64(rad.tr_x, rad.tr_y) * backing->scale;
-          double br = min_f64(rad.br_x, rad.br_y) * backing->scale;
-          double bl = min_f64(rad.bl_x, rad.bl_y) * backing->scale;
-          double ix0 = fx0 + sw;
-          double iy0 = fy0 + sw;
-          double ix1 = fx1 - sw;
-          double iy1 = fy1 - sw;
-          int has_inner = (ix0 < ix1 && iy0 < iy1) ? 1 : 0;
-          double itl = max_f64(tl - sw, 0.0);
-          double itr = max_f64(tr - sw, 0.0);
-          double ibr = max_f64(br - sw, 0.0);
-          double ibl = max_f64(bl - sw, 0.0);
-          int32_t bx0 = max_i32(max_i32((int32_t)round(fx0), cur_clip.x0), 0);
-          int32_t by0 = max_i32(max_i32((int32_t)round(fy0), cur_clip.y0), 0);
-          int32_t bx1 = min_i32(min_i32((int32_t)round(fx1), cur_clip.x1), backing->width);
-          int32_t by1 = min_i32(min_i32((int32_t)round(fy1), cur_clip.y1), backing->height);
-          for (int32_t y = by0; y < by1; y++) {
-            double py = (double)y + 0.5;
-            for (int32_t x = bx0; x < bx1; x++) {
-              double px = (double)x + 0.5;
-              if (point_in_rounded_rect(px, py, fx0, fy0, fx1, fy1, tl, tr, br, bl)) {
-                int in_inner = has_inner &&
-                    point_in_rounded_rect(px, py, ix0, iy0, ix1, iy1, itl, itr, ibr, ibl);
-                if (!in_inner) {
-                  blend_pixel_in_damage(backing, x, y, dmg_rects, dmg_len, sr, sg, sb, sa);
+          if (transform_rect_bounds(cur_t, r, &rx0, &ry0, &rx1, &ry1)) {
+            int32_t sr = raster_clamp_u8_double(col.r);
+            int32_t sg = raster_clamp_u8_double(col.g);
+            int32_t sb = raster_clamp_u8_double(col.b);
+            int32_t sa = raster_clamp_u8_double(col.a * cur_opacity);
+            double sw = max_f64(stroke_w * backing->scale, 1.0);
+            double fx0 = rx0 * backing->scale;
+            double fy0 = ry0 * backing->scale;
+            double fx1 = rx1 * backing->scale;
+            double fy1 = ry1 * backing->scale;
+            double tl = min_f64(rad.tl_x, rad.tl_y) * backing->scale;
+            double tr = min_f64(rad.tr_x, rad.tr_y) * backing->scale;
+            double br = min_f64(rad.br_x, rad.br_y) * backing->scale;
+            double bl = min_f64(rad.bl_x, rad.bl_y) * backing->scale;
+            double ix0 = fx0 + sw;
+            double iy0 = fy0 + sw;
+            double ix1 = fx1 - sw;
+            double iy1 = fy1 - sw;
+            int has_inner = (is_finite_f64(sw) && !isnan(ix0) && !isnan(iy0) &&
+                             !isnan(ix1) && !isnan(iy1) && ix0 < ix1 && iy0 < iy1) ? 1 : 0;
+            double itl = max_f64(tl - sw, 0.0);
+            double itr = max_f64(tr - sw, 0.0);
+            double ibr = max_f64(br - sw, 0.0);
+            double ibl = max_f64(bl - sw, 0.0);
+            int32_t bx0 = max_i32(sat_round_i32(fx0, 0, backing->width), cur_clip.x0);
+            int32_t by0 = max_i32(sat_round_i32(fy0, 0, backing->height), cur_clip.y0);
+            int32_t bx1 = min_i32(sat_round_i32(fx1, 0, backing->width), cur_clip.x1);
+            int32_t by1 = min_i32(sat_round_i32(fy1, 0, backing->height), cur_clip.y1);
+            for (int32_t y = by0; y < by1; y++) {
+              double py = (double)y + 0.5;
+              for (int32_t x = bx0; x < bx1; x++) {
+                double px = (double)x + 0.5;
+                if (point_in_rounded_rect(px, py, fx0, fy0, fx1, fy1, tl, tr, br, bl)) {
+                  int in_inner = has_inner &&
+                      point_in_rounded_rect(px, py, ix0, iy0, ix1, iy1, itl, itr, ibr, ibl);
+                  if (!in_inner) {
+                    blend_pixel_in_damage(backing, x, y, dmg_rects, dmg_len, sr, sg, sb, sa);
+                  }
                 }
               }
             }
@@ -1676,53 +1800,18 @@ int32_t basis_ui_canvas_backing_apply_wire(
         if (tid > 0 && pool != NULL) {
           flight_ok = (basis_text_pool_begin_draw_flight(pool, tid) == BASIS_TEXT_POOL_OK);
         }
-        int32_t sr = raster_clamp_u8_double(col.r);
-        int32_t sg = raster_clamp_u8_double(col.g);
-        int32_t sb = raster_clamp_u8_double(col.b);
-        int32_t sa = raster_clamp_u8_double(col.a * cur_opacity);
         double rx0, ry0, rx1, ry1;
-        transform_rect_bounds(cur_t, bounds, &rx0, &ry0, &rx1, &ry1);
-        fill_rect_px(
-            backing,
-            (int32_t)round(rx0 * backing->scale),
-            (int32_t)round(ry0 * backing->scale),
-            (int32_t)round(rx1 * backing->scale),
-            (int32_t)round(ry1 * backing->scale),
-            cur_clip,
-            dmg_rects,
-            dmg_len,
-            sr,
-            sg,
-            sb,
-            sa);
-        if (tid > 0 && pool != NULL && flight_ok) {
-          (void)basis_text_pool_end_draw_flight(pool, tid);
-        }
-        break;
-      }
-      case BASIS_LOCUS_OP_DRAW_PATH_FILL: {
-        basis_locus_rect_t b;
-        int has_col = 0;
-        basis_locus_color_t col;
-        size_t c1 = 0, c2 = 0;
-        if (!parse_vector_path(payload, payload_len, &b, &c1) ||
-            !parse_paint(payload + c1, payload_len - c1, &has_col, &col, &c2)) {
-          ok = 0;
-          break;
-        }
-        if (has_col) {
+        if (transform_rect_bounds(cur_t, bounds, &rx0, &ry0, &rx1, &ry1)) {
           int32_t sr = raster_clamp_u8_double(col.r);
           int32_t sg = raster_clamp_u8_double(col.g);
           int32_t sb = raster_clamp_u8_double(col.b);
           int32_t sa = raster_clamp_u8_double(col.a * cur_opacity);
-          double rx0, ry0, rx1, ry1;
-          transform_rect_bounds(cur_t, b, &rx0, &ry0, &rx1, &ry1);
           fill_rect_px(
               backing,
-              (int32_t)round(rx0 * backing->scale),
-              (int32_t)round(ry0 * backing->scale),
-              (int32_t)round(rx1 * backing->scale),
-              (int32_t)round(ry1 * backing->scale),
+              sat_round_i32(rx0 * backing->scale, -BASIS_UI_CANVAS_COORD_CLAMP, BASIS_UI_CANVAS_COORD_CLAMP),
+              sat_round_i32(ry0 * backing->scale, -BASIS_UI_CANVAS_COORD_CLAMP, BASIS_UI_CANVAS_COORD_CLAMP),
+              sat_round_i32(rx1 * backing->scale, -BASIS_UI_CANVAS_COORD_CLAMP, BASIS_UI_CANVAS_COORD_CLAMP),
+              sat_round_i32(ry1 * backing->scale, -BASIS_UI_CANVAS_COORD_CLAMP, BASIS_UI_CANVAS_COORD_CLAMP),
               cur_clip,
               dmg_rects,
               dmg_len,
@@ -1731,10 +1820,47 @@ int32_t basis_ui_canvas_backing_apply_wire(
               sb,
               sa);
         }
+        if (tid > 0 && pool != NULL && flight_ok) {
+          (void)basis_text_pool_end_draw_flight(pool, tid);
+        }
+        break;
+      }
+      case BASIS_LOCUS_OP_DRAW_PATH_FILL: {
+        locus_bounds_t b;
+        int has_col = 0;
+        basis_locus_color_t col;
+        size_t c1 = 0, c2 = 0;
+        if (!parse_vector_path(payload, payload_len, &b, &c1) ||
+            !parse_paint(payload + c1, payload_len - c1, &has_col, &col, &c2)) {
+          ok = 0;
+          break;
+        }
+        if (has_col && b.has_bounds) {
+          double rx0, ry0, rx1, ry1;
+          if (transform_box_bounds(cur_t, b.min_x, b.min_y, b.max_x, b.max_y, &rx0, &ry0, &rx1, &ry1)) {
+            int32_t sr = raster_clamp_u8_double(col.r);
+            int32_t sg = raster_clamp_u8_double(col.g);
+            int32_t sb = raster_clamp_u8_double(col.b);
+            int32_t sa = raster_clamp_u8_double(col.a * cur_opacity);
+            fill_rect_px(
+                backing,
+                sat_round_i32(rx0 * backing->scale, -BASIS_UI_CANVAS_COORD_CLAMP, BASIS_UI_CANVAS_COORD_CLAMP),
+                sat_round_i32(ry0 * backing->scale, -BASIS_UI_CANVAS_COORD_CLAMP, BASIS_UI_CANVAS_COORD_CLAMP),
+                sat_round_i32(rx1 * backing->scale, -BASIS_UI_CANVAS_COORD_CLAMP, BASIS_UI_CANVAS_COORD_CLAMP),
+                sat_round_i32(ry1 * backing->scale, -BASIS_UI_CANVAS_COORD_CLAMP, BASIS_UI_CANVAS_COORD_CLAMP),
+                cur_clip,
+                dmg_rects,
+                dmg_len,
+                sr,
+                sg,
+                sb,
+                sa);
+          }
+        }
         break;
       }
       case BASIS_LOCUS_OP_DRAW_PATH_STROKE: {
-        basis_locus_rect_t b;
+        locus_bounds_t b;
         double sw = 0.0;
         int has_col = 0;
         basis_locus_color_t col;
@@ -1745,26 +1871,27 @@ int32_t basis_ui_canvas_backing_apply_wire(
           break;
         }
         (void)sw;
-        if (has_col) {
-          int32_t sr = raster_clamp_u8_double(col.r);
-          int32_t sg = raster_clamp_u8_double(col.g);
-          int32_t sb = raster_clamp_u8_double(col.b);
-          int32_t sa = raster_clamp_u8_double(col.a * cur_opacity);
+        if (has_col && b.has_bounds) {
           double rx0, ry0, rx1, ry1;
-          transform_rect_bounds(cur_t, b, &rx0, &ry0, &rx1, &ry1);
-          fill_rect_px(
-              backing,
-              (int32_t)round(rx0 * backing->scale),
-              (int32_t)round(ry0 * backing->scale),
-              (int32_t)round(rx1 * backing->scale),
-              (int32_t)round(ry1 * backing->scale),
-              cur_clip,
-              dmg_rects,
-              dmg_len,
-              sr,
-              sg,
-              sb,
-              sa);
+          if (transform_box_bounds(cur_t, b.min_x, b.min_y, b.max_x, b.max_y, &rx0, &ry0, &rx1, &ry1)) {
+            int32_t sr = raster_clamp_u8_double(col.r);
+            int32_t sg = raster_clamp_u8_double(col.g);
+            int32_t sb = raster_clamp_u8_double(col.b);
+            int32_t sa = raster_clamp_u8_double(col.a * cur_opacity);
+            fill_rect_px(
+                backing,
+                sat_round_i32(rx0 * backing->scale, -BASIS_UI_CANVAS_COORD_CLAMP, BASIS_UI_CANVAS_COORD_CLAMP),
+                sat_round_i32(ry0 * backing->scale, -BASIS_UI_CANVAS_COORD_CLAMP, BASIS_UI_CANVAS_COORD_CLAMP),
+                sat_round_i32(rx1 * backing->scale, -BASIS_UI_CANVAS_COORD_CLAMP, BASIS_UI_CANVAS_COORD_CLAMP),
+                sat_round_i32(ry1 * backing->scale, -BASIS_UI_CANVAS_COORD_CLAMP, BASIS_UI_CANVAS_COORD_CLAMP),
+                cur_clip,
+                dmg_rects,
+                dmg_len,
+                sr,
+                sg,
+                sb,
+                sa);
+          }
         }
         break;
       }
