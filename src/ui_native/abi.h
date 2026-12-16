@@ -1,0 +1,105 @@
+#ifndef BASIS_UI_ABI_H
+#define BASIS_UI_ABI_H
+
+#include "moonbit.h"
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct {
+  int32_t id;
+  double width;
+  double height;
+  double first_baseline;
+  double last_baseline;
+  int32_t line_count;
+} BasisUiMeasureResult;
+
+/*
+ * Installed for synchronous non-reentrant UI-thread calls only.
+ * All pointer parameters passed to callbacks are borrowed only for the
+ * duration of the synchronous callback invocation and must never be retained
+ * across calls or frames.
+ */
+typedef struct {
+  void *context;
+  BasisUiMeasureResult (*measure)(
+      void *context,
+      const uint16_t *utf16,
+      int32_t utf16_len,
+      double font_size,
+      int32_t has_max_width,
+      double max_width);
+  void (*release)(void *context, int32_t shaped_text_id);
+  int32_t (*submit)(void *context, const uint8_t *frame, int32_t frame_len);
+} BasisUiCallbacks;
+
+enum {
+  BASIS_UI_STAT_LAYOUT_SOLVES = 0,
+  BASIS_UI_STAT_TEXT_MEASURES = 1,
+  BASIS_UI_STAT_LAYOUT_CACHE_HITS = 2,
+  BASIS_UI_STAT_SUBMITTED_FRAMES = 3,
+  BASIS_UI_STAT_REJECTED_FRAMES = 4,
+  BASIS_UI_STAT_EMITTED_OPS = 5,
+  BASIS_UI_STAT_EMITTED_BYTES = 6,
+  BASIS_UI_STAT_LAST_FRAME_OPS = 7,
+  BASIS_UI_STAT_LAST_FRAME_LAYOUT_SOLVES = 8,
+  BASIS_UI_STAT_LAST_FRAME_TEXT_MEASURES = 9,
+  BASIS_UI_STAT_STALE_IMAGE_EVENTS_IGNORED = 10,
+  BASIS_UI_STAT_RECONNECT_COUNT = 11,
+  BASIS_UI_STAT_ACTIVE_VIEWS = 12,
+  BASIS_UI_STAT_ACTIVE_CALLBACKS = 13,
+  BASIS_UI_STAT_HOST_GEN = 14,
+  BASIS_UI_STAT_CONFIRMED_BASE_SEQ = 15,
+  BASIS_UI_STAT_IS_CLEAN = 16
+};
+
+/* C stub functions called by MoonBit (`src/ui_native/entry.mbt`). */
+void basis_ui_install(BasisUiCallbacks callbacks);
+int32_t basis_ui_shape(
+    moonbit_string_t text,
+    double font_size,
+    int32_t has_max_width,
+    double max_width);
+double basis_ui_metric(int32_t field);
+int32_t basis_ui_line_count(void);
+void basis_ui_retire(int32_t shaped_text_id);
+int32_t basis_ui_submit(moonbit_bytes_t frame, int32_t length);
+
+/* Exported MoonBit C-ABI entry points. */
+int32_t basis_ui_mount(
+    int32_t host_gen,
+    double width,
+    double height,
+    double scale,
+    int32_t dark_mode,
+    double safe_top,
+    double safe_left,
+    double safe_bottom,
+    double safe_right);
+int32_t basis_ui_enqueue_event(
+    int32_t instance,
+    moonbit_bytes_t event,
+    int32_t length);
+int32_t basis_ui_flush(int32_t instance);
+int32_t basis_ui_reconnect(
+    int32_t instance,
+    int32_t new_host_gen,
+    double width,
+    double height,
+    double scale,
+    int32_t dark_mode,
+    double safe_top,
+    double safe_left,
+    double safe_bottom,
+    double safe_right);
+int32_t basis_ui_dispose(int32_t instance);
+int32_t basis_ui_stat(int32_t instance, int32_t field);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* BASIS_UI_ABI_H */

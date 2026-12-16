@@ -1,0 +1,260 @@
+///|
+#borrow(text)
+extern "C" fn shape(
+  text : String,
+  font_size : Double,
+  has_max_width : Int32,
+  max_width : Double,
+) -> Int32 = "basis_ui_shape"
+
+///|
+extern "C" fn metric(field : Int32) -> Double = "basis_ui_metric"
+
+///|
+extern "C" fn line_count() -> Int32 = "basis_ui_line_count"
+
+///|
+extern "C" fn retire(shaped_text_id : Int32) -> Unit = "basis_ui_retire"
+
+///|
+#borrow(frame)
+extern "C" fn submit_frame(frame : Bytes, length : Int32) -> Int32 = "basis_ui_submit"
+
+///|
+priv struct NativeTextMeasurer {
+  mut failed : Bool
+}
+
+///|
+impl @layout.TextMeasurer for NativeTextMeasurer with fn measure(
+  self,
+  text,
+  style,
+  avail_w,
+  _,
+) {
+  let (has_max_w, max_w) = match avail_w.into_option() {
+    Some(w) => (1, w)
+    None => (0, 0.0)
+  }
+  let id = shape(text, style.font_size(), has_max_w, max_w)
+  if id <= 0 {
+    self.failed = true
+  }
+  @layout.TextMeasureResult::new(
+    size=@layout.Size::new(metric(0), metric(1)),
+    first_baseline=metric(2),
+    last_baseline=metric(3),
+    line_count=line_count(),
+    shaped_text_id=@layout.ShapedTextId::from_u64(
+      if id > 0 {
+        id.to_uint64()
+      } else {
+        0UL
+      },
+    ),
+  )
+}
+
+///|
+impl @layout.TextMeasurer for NativeTextMeasurer with fn release(_, id) {
+  let raw = id.to_u64()
+  if raw > 0UL && raw <= 2147483647UL {
+    retire(raw.to_int())
+  } else {
+    retire(0)
+  }
+}
+
+///|
+fn is_valid_non_neg_double(v : Double) -> Bool {
+  !v.is_nan() && !v.is_inf() && v >= 0.0
+}
+
+///|
+/// Single replaceable business root entry (`R-04`, `D-06`).
+let active_root : Ref[(@ui.ViewCtx) -> Unit] = Ref(@ui.showcase_card_root)
+
+///|
+/// Replaces the business root blueprint mounted by `basis_ui_mount`.
+pub fn set_root(root : (@ui.ViewCtx) -> Unit) -> Unit {
+  active_root.val = root
+}
+
+///|
+let instances : Map[Int32, @ui.UiApp] = Map([])
+
+///|
+let next_instance_id : Ref[Int32] = Ref(1)
+
+///|
+/// Mounts the active composable `ViewCtx` root and returns a positive instance ID (`0` on failure).
+#export_name("basis_ui_mount")
+pub fn mount(
+  host_gen : Int32,
+  width : Double,
+  height : Double,
+  scale : Double,
+  dark_mode : Int32,
+  safe_top : Double,
+  safe_left : Double,
+  safe_bottom : Double,
+  safe_right : Double,
+) -> Int32 {
+  guard (dark_mode == 0 || dark_mode == 1) &&
+    is_valid_non_neg_double(safe_top) &&
+    is_valid_non_neg_double(safe_left) &&
+    is_valid_non_neg_double(safe_bottom) &&
+    is_valid_non_neg_double(safe_right) else {
+    return 0
+  }
+  let safe_area = @ui.SafeAreaInsets::new(
+    top=safe_top,
+    left=safe_left,
+    bottom=safe_bottom,
+    right=safe_right,
+  )
+  guard @ui.UiApp::mount(
+      active_root.val,
+      host_gen~,
+      width~,
+      height~,
+      scale~,
+      dark_mode=dark_mode == 1,
+      safe_area~,
+    )
+    is Some(app) else {
+    return 0
+  }
+  let mut id = next_instance_id.val
+  if id <= 0 {
+    id = 1
+  }
+  while instances.contains(id) {
+    id = if id == 2147483647 { 1 } else { id + 1 }
+  }
+  next_instance_id.val = if id == 2147483647 { 1 } else { id + 1 }
+  instances[id] = app
+  id
+}
+
+///|
+/// Decodes and enqueues a borrowed binary uplink event packet.
+#borrow(event)
+#export_name("basis_ui_enqueue_event")
+pub fn enqueue_event(
+  instance : Int32,
+  event : Bytes,
+  length : Int32,
+) -> Int32 {
+  guard instances.get(instance) is Some(app) else { return 0 }
+  if length == event.length() && app.enqueue_event_bytes(event) {
+    1
+  } else {
+    0
+  }
+}
+
+///|
+/// Flushes reactive state, incremental layout, and emits at most one downlink frame.
+#export_name("basis_ui_flush")
+pub fn flush(instance : Int32) -> Int32 {
+  guard instances.get(instance) is Some(app) else { return 0 }
+  let measurer = NativeTextMeasurer::{ failed: false }
+  let ok = app.flush(measurer, bytes => {
+    !measurer.failed && submit_frame(bytes, bytes.length()) == 1
+  })
+  if ok && !measurer.failed {
+    1
+  } else {
+    0
+  }
+}
+
+///|
+/// Reconnects an active instance to a new host generation after draining the old text pool.
+#export_name("basis_ui_reconnect")
+pub fn reconnect(
+  instance : Int32,
+  new_host_gen : Int32,
+  width : Double,
+  height : Double,
+  scale : Double,
+  dark_mode : Int32,
+  safe_top : Double,
+  safe_left : Double,
+  safe_bottom : Double,
+  safe_right : Double,
+) -> Int32 {
+  guard instances.get(instance) is Some(app) else { return 0 }
+  guard (dark_mode == 0 || dark_mode == 1) &&
+    is_valid_non_neg_double(safe_top) &&
+    is_valid_non_neg_double(safe_left) &&
+    is_valid_non_neg_double(safe_bottom) &&
+    is_valid_non_neg_double(safe_right) else {
+    return 0
+  }
+  let safe_area = @ui.SafeAreaInsets::new(
+    top=safe_top,
+    left=safe_left,
+    bottom=safe_bottom,
+    right=safe_right,
+  )
+  let measurer = NativeTextMeasurer::{ failed: false }
+  if app.reconnect(
+      new_host_gen,
+      width,
+      height,
+      scale,
+      measurer,
+      dark_mode=dark_mode == 1,
+      safe_area~,
+    ) {
+    1
+  } else {
+    0
+  }
+}
+
+///|
+/// Directly disposes the root scope, drains retired text handles, and verifies `is_clean()`.
+#export_name("basis_ui_dispose")
+pub fn dispose(instance : Int32) -> Int32 {
+  guard instances.get(instance) is Some(app) else { return 0 }
+  instances.remove(instance)
+  let measurer = NativeTextMeasurer::{ failed: false }
+  let ok = app.dispose(measurer) && app.is_clean()
+  if ok {
+    1
+  } else {
+    0
+  }
+}
+
+///|
+/// Queries layered incremental counters and diagnostics for an active instance.
+#export_name("basis_ui_stat")
+pub fn stat(instance : Int32, field : Int32) -> Int32 {
+  guard instances.get(instance) is Some(app) else { return -1 }
+  let s = app.stats()
+  match field {
+    0 => s.layout_solves
+    1 => s.text_measures
+    2 => s.layout_cache_hits
+    3 => s.submitted_frames
+    4 => s.rejected_frames
+    5 => s.emitted_ops
+    6 => s.emitted_bytes
+    7 => s.last_frame_ops
+    8 => s.last_frame_layout_solves
+    9 => s.last_frame_text_measures
+    10 => s.stale_image_events_ignored
+    11 => s.reconnect_count
+    12 => app.active_view_count()
+    13 => app.active_callback_slot_count()
+    14 => app.host_gen()
+    15 => app.confirmed_base_seq()
+    16 => if app.is_clean() { 1 } else { 0 }
+    _ => -1
+  }
+}
