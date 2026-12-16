@@ -752,14 +752,22 @@ fn UiCore::reorder_children_internal(
   parent_id : Int32,
   new_order : Array[Int32],
 ) -> Bool {
-  if self.disposed {
+  if self.disposed || parent_id <= 0 {
     return false
+  }
+  let parent = match self.views.get(parent_id) {
+    Some(v) => v
+    None => return false
+  }
+  match parent.kind {
+    Column | Row | Stack | Box => ()
+    Text | Button | Image => return false
   }
   let current = self.flattened_children(parent_id)
   if !is_permutation(current, new_order) {
     return false
   }
-  let slots = self.parent_slots(parent_id)
+  let slots = parent.slots
   // Reordering requires direct child slots on this parent.
   for s in slots {
     match s {
@@ -767,17 +775,21 @@ fn UiCore::reorder_children_internal(
       Direct(_) => ()
     }
   }
-  slots.clear()
+  if current == new_order {
+    return true
+  }
   let layout_children : Array[@layout.LayoutNodeId] = []
   for cid in new_order {
-    slots.push(ChildSlot::Direct(cid))
     match self.views.get(cid) {
       Some(v) => layout_children.push(v.layout_node)
       None => return false
     }
   }
-  let parent_layout = self.parent_layout(parent_id)
-  ignore(self.engine.set_children(parent_layout, layout_children))
+  slots.clear()
+  for cid in new_order {
+    slots.push(ChildSlot::Direct(cid))
+  }
+  ignore(self.engine.set_children(parent.layout_node, layout_children))
   self.topology_dirty = true
   true
 }
@@ -1236,7 +1248,7 @@ pub fn UiApp::flush(
       ops.push(@ui_wire.DownlinkOp::DestroyView(view_id=dead_ids[i]))
     }
   }
-  if ops.is_empty() {
+  if ops.is_empty() && !c.needs_full_sync {
     c.viewport_dirty = false
     c.topology_dirty = false
     c.dirty_box_styles.clear()

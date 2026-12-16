@@ -1,5 +1,11 @@
 ///|
-fn align8(n : Int32) -> Int32 {
+const MAX_ALIGNED_LEN : Int32 = 0x7ffffff8
+
+///|
+fn checked_align8(n : Int32) -> Int32 raise WireError {
+  if n < 0 || n > MAX_ALIGNED_LEN {
+    raise WireError::InvalidPayload("encoded length overflow")
+  }
   let rem = n & 7
   if rem == 0 {
     n
@@ -80,12 +86,9 @@ fn decode_utf16le_slice(
     raise WireError::RecordTruncated(start)
   }
   let byte_len = units * 2
-  let padded_end = align8(start + byte_len)
-  if padded_end != record_end {
-    raise WireError::LengthMismatch(
-      expected=padded_end - start,
-      actual=record_end - start,
-    )
+  let expected_avail = checked_align8(byte_len)
+  if expected_avail != avail {
+    raise WireError::LengthMismatch(expected=expected_avail, actual=avail)
   }
   check_zero_pad(bytes, start + byte_len, record_end)
   if units == 0 {
@@ -108,16 +111,40 @@ fn write_record_header(
 }
 
 ///|
-fn op_encoded_len(op : DownlinkOp) -> Int32 {
+fn op_encoded_len(op : DownlinkOp) -> Int32 raise WireError {
   match op {
     CreateView(..) => 16
     InsertChild(..) => 24
     RemoveChild(..) => 16
-    ReorderChildren(child_ids~, ..) => align8(16 + child_ids.length() * 4)
+    ReorderChildren(child_ids~, ..) => {
+      let count = child_ids.length()
+      if count < 0 || count > (MAX_ALIGNED_LEN - 16) / 4 {
+        raise WireError::InvalidPayload("ReorderChildren length overflow")
+      }
+      checked_align8(16 + count * 4)
+    }
     SetLayoutFrame(..) => 48
-    SetBoxStyle(style~, ..) => align8(56 + style.a11y_label().length() * 2)
-    SetShapedText(text~, ..) => align8(32 + text.text().length() * 2)
-    SetImage(source~, ..) => align8(24 + source.length() * 2)
+    SetBoxStyle(style~, ..) => {
+      let units = style.a11y_label().length()
+      if units < 0 || units > (MAX_ALIGNED_LEN - 56) / 2 {
+        raise WireError::InvalidPayload("SetBoxStyle label length overflow")
+      }
+      checked_align8(56 + units * 2)
+    }
+    SetShapedText(text~, ..) => {
+      let units = text.text().length()
+      if units < 0 || units > (MAX_ALIGNED_LEN - 32) / 2 {
+        raise WireError::InvalidPayload("SetShapedText length overflow")
+      }
+      checked_align8(32 + units * 2)
+    }
+    SetImage(source~, ..) => {
+      let units = source.length()
+      if units < 0 || units > (MAX_ALIGNED_LEN - 24) / 2 {
+        raise WireError::InvalidPayload("SetImage source length overflow")
+      }
+      checked_align8(24 + units * 2)
+    }
     DestroyView(..) => 16
   }
 }
@@ -217,6 +244,9 @@ pub fn encode_frame(frame : DownlinkFrame) -> Bytes raise WireError {
     }
     last_phase = p
     let rec_len = op_encoded_len(op)
+    if rec_len > MAX_ALIGNED_LEN - total_bytes {
+      raise WireError::InvalidPayload("frame total_bytes overflow")
+    }
     total_bytes = total_bytes + rec_len
   }
   let buf = @buffer.Buffer(capacity=total_bytes)
@@ -358,7 +388,8 @@ pub fn decode_frame(bytes : Bytes) -> DownlinkFrame raise WireError {
   let mut offset = HEADER_BYTES
   let mut last_phase = 0
   while offset < len {
-    if offset + RECORD_HEADER_BYTES > len {
+    let remaining = len - offset
+    if remaining < RECORD_HEADER_BYTES {
       raise WireError::RecordTruncated(offset)
     }
     let opcode = read_u16_le(bytes, offset)
@@ -370,7 +401,7 @@ pub fn decode_frame(bytes : Bytes) -> DownlinkFrame raise WireError {
     if rec_len < RECORD_HEADER_BYTES || (rec_len & 7) != 0 {
       raise WireError::BadAlignment(rec_len)
     }
-    if offset + rec_len > len {
+    if rec_len > remaining {
       raise WireError::RecordTruncated(offset)
     }
     let rec_end = offset + rec_len
@@ -428,9 +459,10 @@ pub fn decode_frame(bytes : Bytes) -> DownlinkFrame raise WireError {
           raise WireError::RecordTruncated(offset)
         }
         let raw_len = 16 + count * 4
-        if align8(raw_len) != rec_len {
+        let expected_len = checked_align8(raw_len)
+        if expected_len != rec_len {
           raise WireError::LengthMismatch(
-            expected=align8(raw_len),
+            expected=expected_len,
             actual=rec_len,
           )
         }

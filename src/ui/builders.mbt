@@ -331,6 +331,13 @@ fn set_box_a11y(
   role : @ui_wire.A11yRole,
   label : String,
 ) -> Unit {
+  match rec.a11y_effect {
+    Some(h) => {
+      h.dispose()
+      rec.a11y_effect = None
+    }
+    None => ()
+  }
   if rec.visual.a11y_role != role || rec.visual.a11y_label != label {
     rec.visual.a11y_role = role
     rec.visual.a11y_label = label

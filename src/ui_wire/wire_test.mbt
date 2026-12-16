@@ -200,3 +200,124 @@ test "decoder rejects unknown opcode, bad phase order, truncation, and NaN" {
     is None,
   )
 }
+
+///|
+fn write_i32_le_arr(arr : Array[Byte], offset : Int32, val : Int32) -> Unit {
+  arr[offset] = (val & 0xff).to_byte()
+  arr[offset + 1] = ((val >> 8) & 0xff).to_byte()
+  arr[offset + 2] = ((val >> 16) & 0xff).to_byte()
+  arr[offset + 3] = ((val >> 24) & 0xff).to_byte()
+}
+
+///|
+fn make_malformed_record_frame(
+  total_len : Int32,
+  opcode : Int32,
+  rec_len : Int32,
+  payload_words : Array[(Int32, Int32)],
+) -> Bytes {
+  let arr : Array[Byte] = Array::make(total_len, b'\x00')
+  write_i32_le_arr(arr, 0, @ui_wire.DOWNLINK_MAGIC)
+  write_i32_le_arr(arr, 4, @ui_wire.PROTOCOL_VERSION)
+  write_i32_le_arr(arr, 8, total_len)
+  write_i32_le_arr(arr, 12, 1) // host_gen
+  write_i32_le_arr(arr, 16, 1) // frame_seq
+  write_i32_le_arr(arr, 20, 0) // base_seq
+  write_i32_le_arr(arr, 24, 1) // op_count
+  write_i32_le_arr(arr, 28, 0) // flags
+  arr[32] = (opcode & 0xff).to_byte()
+  arr[33] = ((opcode >> 8) & 0xff).to_byte()
+  arr[34] = b'\x00'
+  arr[35] = b'\x00'
+  write_i32_le_arr(arr, 36, rec_len)
+  for pair in payload_words {
+    write_i32_le_arr(arr, pair.0, pair.1)
+  }
+  Bytes::from_array(arr)
+}
+
+///|
+test "DEF-01 regression: decode_frame rejects overflowing rec_len across variable and fixed opcodes without panic" {
+  // 1. ReorderChildren with rec_len = 0x7ffffff8 and count = 0x1ffffffa (overflows offset + rec_len)
+  let reorder_overflow = make_malformed_record_frame(48, 4, 0x7ffffff8, [
+    (40, 1),
+    (44, 0x1ffffffa),
+  ])
+  let r1 = try {
+    ignore(@ui_wire.decode_frame(reorder_overflow))
+    false
+  } catch {
+    @ui_wire.WireError::RecordTruncated(_) => true
+    _ => false
+  }
+  assert_true(r1)
+
+  // 2. SetImage with rec_len = 0x7ffffff8 and units = 0x3ffffff0
+  let image_overflow = make_malformed_record_frame(56, 8, 0x7ffffff8, [
+    (40, 1),
+    (44, 1),
+    (48, 0),
+    (52, 0x3ffffff0),
+  ])
+  let r2 = try {
+    ignore(@ui_wire.decode_frame(image_overflow))
+    false
+  } catch {
+    @ui_wire.WireError::RecordTruncated(_) => true
+    _ => false
+  }
+  assert_true(r2)
+
+  // 3. SetBoxStyle with rec_len = 0x7ffffff8
+  let box_overflow = make_malformed_record_frame(88, 6, 0x7ffffff8, [(40, 1)])
+  let r3 = try {
+    ignore(@ui_wire.decode_frame(box_overflow))
+    false
+  } catch {
+    @ui_wire.WireError::RecordTruncated(_) => true
+    _ => false
+  }
+  assert_true(r3)
+
+  // 4. SetShapedText with rec_len = 0x7ffffff8
+  let text_overflow = make_malformed_record_frame(64, 7, 0x7ffffff8, [
+    (40, 1),
+    (44, 1),
+  ])
+  let r4 = try {
+    ignore(@ui_wire.decode_frame(text_overflow))
+    false
+  } catch {
+    @ui_wire.WireError::RecordTruncated(_) => true
+    _ => false
+  }
+  assert_true(r4)
+
+  // 5. Fixed opcode (CreateView) with rec_len = 0x7ffffff8 and INT32_MAX (unaligned)
+  let fixed_overflow = make_malformed_record_frame(48, 1, 0x7ffffff8, [
+    (40, 1),
+    (44, 1),
+  ])
+  let r5 = try {
+    ignore(@ui_wire.decode_frame(fixed_overflow))
+    false
+  } catch {
+    @ui_wire.WireError::RecordTruncated(_) => true
+    _ => false
+  }
+  assert_true(r5)
+
+  let unaligned_max = make_malformed_record_frame(48, 1, 0x7fffffff, [
+    (40, 1),
+    (44, 1),
+  ])
+  let r6 = try {
+    ignore(@ui_wire.decode_frame(unaligned_max))
+    false
+  } catch {
+    @ui_wire.WireError::BadAlignment(_) => true
+    _ => false
+  }
+  assert_true(r6)
+}
+

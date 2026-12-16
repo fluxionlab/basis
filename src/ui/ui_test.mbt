@@ -464,3 +464,162 @@ test "dead parent scope aborts component mounting silently without leaks" {
   assert_true(app.is_clean())
 }
 
+///|
+test "DEF-02 regression: rejected unmount of last root child resyncs empty FLAG_FULL_SYNC frame and stays idle after" {
+  let visible_ref : Ref[@delta.Atom[Bool]?] = Ref(None)
+  let app = @ui.UiApp::mount(ctx => {
+    let visible = ctx.atom(true)
+    visible_ref.val = Some(visible)
+    ctx.mount_dynamic(() => visible.get(), branch => {
+      @ui.static_text(branch, "Last Root Text")
+      ..a11y(label="Only Child")
+      .mount()
+    })
+  }).unwrap()
+  let host = @ui.VirtualMobileHost::new()
+
+  // Initial mount: 1 text view active in host & text pool
+  assert_true(host.tick(app))
+  assert_eq(host.active_view_count(), 1)
+  assert_eq(host.text_pool().active_count(), 1)
+
+  // Unmount last root child, but host REJECTS the unmount frame
+  visible_ref.val.unwrap().set(false)
+  host.reject_next_frame()
+  assert_true(!host.tick(app))
+  assert_eq(host.active_view_count(), 1)
+  assert_eq(host.text_pool().active_count(), 1)
+
+  // Retry flush MUST submit an empty FLAG_FULL_SYNC frame, clearing host views & retiring ShapedTextId
+  let frames_before_retry = host.accepted_frames()
+  assert_true(host.tick(app))
+  assert_eq(host.accepted_frames(), frames_before_retry + 1)
+  assert_eq(host.active_view_count(), 0)
+  assert_eq(host.root_children().length(), 0)
+  assert_true(host.text_pool().is_clean())
+
+  // Subsequent idle flush MUST emit 0 ops and NOT call submit
+  let frames_after_resync = host.accepted_frames()
+  assert_true(host.tick(app))
+  assert_eq(host.accepted_frames(), frames_after_resync)
+  assert_eq(app.stats().last_frame_ops, 0)
+  assert_eq(app.stats().last_frame_layout_solves, 0)
+
+  visible_ref.val = None
+  host.destroy()
+  assert_true(app.dispose(host.text_pool()))
+  assert_true(host.text_pool().is_clean())
+  assert_true(app.is_clean())
+}
+
+///|
+test "DEF-03 regression: reorder_children rejects invalid, destroyed, non-existent, and leaf handles without dirtying" {
+  let visible_ref : Ref[@delta.Atom[Bool]?] = Ref(None)
+  let root_ids : Array[Int32] = []
+  let dyn_box_ref : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let leaf_text_ref : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let app = @ui.UiApp::mount(ctx => {
+    let visible = ctx.atom(true)
+    visible_ref.val = Some(visible)
+    root_ids.push(@ui.box(ctx)..a11y(label="RootA").handle().view_id())
+    root_ids.push(@ui.box(ctx)..a11y(label="RootB").handle().view_id())
+    leaf_text_ref.val = @ui.static_text(ctx, "Leaf").handle()
+    root_ids.push(leaf_text_ref.val.view_id())
+    ctx.mount_dynamic(() => visible.get(), branch => {
+      dyn_box_ref.val = @ui.box(branch)..a11y(label="DynBox").handle()
+    })
+  }).unwrap()
+  let host = @ui.VirtualMobileHost::new()
+  assert_true(host.tick(app))
+  let dyn_h = dyn_box_ref.val
+  assert_true(dyn_h.is_valid())
+
+  // Destroy DynBox
+  visible_ref.val.unwrap().set(false)
+  assert_true(host.tick(app))
+  let solves_before = app.stats().layout_solves
+  let frames_before = host.accepted_frames()
+
+  // 1. Destroyed handle with [] must return false
+  assert_true(!app.reorder_children(dyn_h, []))
+  // 2. ViewHandle::invalid() must return false and NEVER alias root slots
+  assert_true(!app.reorder_children(@ui.ViewHandle::invalid(), root_ids))
+  assert_true(
+    !app.reorder_children(@ui.ViewHandle::invalid(), [
+      root_ids[2],
+      root_ids[1],
+      root_ids[0],
+    ]),
+  )
+  // 3. Leaf view handle (Text) with [] must return false
+  assert_true(!app.reorder_children(leaf_text_ref.val, []))
+
+  // None of those rejected calls may dirty topology or trigger layout/submit!
+  assert_true(host.tick(app))
+  assert_eq(app.stats().layout_solves, solves_before)
+  assert_eq(host.accepted_frames(), frames_before)
+  assert_eq(host.root_children(), root_ids)
+
+  visible_ref.val = None
+  host.destroy()
+  assert_true(app.dispose(host.text_pool()))
+  assert_true(host.text_pool().is_clean())
+  assert_true(app.is_clean())
+}
+
+///|
+test "DEF-02/DEF-03 extended: empty root initial/reconnect sync, dynamic-slot & non-permutation reorder rejection" {
+  // Empty root initial sync -> idle -> reconnect empty sync -> idle
+  let empty_app = @ui.UiApp::mount(_ctx => (), host_gen=1).unwrap()
+  let h1 = @ui.VirtualMobileHost::new(host_gen=1)
+  assert_true(h1.tick(empty_app))
+  assert_eq(h1.accepted_frames(), 1)
+  assert_eq(h1.active_view_count(), 0)
+  // Idle frame after empty full sync -> 0 ops, submit not called
+  assert_true(h1.tick(empty_app))
+  assert_eq(h1.accepted_frames(), 1)
+  // Reconnect empty root -> sends fresh full sync to h2, then idle
+  h1.destroy()
+  assert_true(empty_app.reconnect(2, 390.0, 844.0, 2.0, h1.text_pool()))
+  let h2 = @ui.VirtualMobileHost::new(host_gen=2)
+  assert_true(h2.tick(empty_app))
+  assert_eq(h2.accepted_frames(), 1)
+  assert_eq(h2.active_view_count(), 0)
+  assert_true(h2.tick(empty_app))
+  assert_eq(h2.accepted_frames(), 1)
+  h2.destroy()
+  assert_true(empty_app.dispose(h2.text_pool()))
+  assert_true(empty_app.is_clean())
+
+  // Parent with DynamicSlot & non-permutation must reject reorder_children without dirtying
+  let parent_ref : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let c1_ref : Ref[Int32] = Ref(0)
+  let c2_ref : Ref[Int32] = Ref(0)
+  let app = @ui.UiApp::mount(ctx => {
+    parent_ref.val = @ui.column(ctx)
+      ..children(c => {
+        c1_ref.val = @ui.box(c).handle().view_id()
+        c.mount_dynamic(() => true, b => {
+          c2_ref.val = @ui.box(b).handle().view_id()
+        })
+      })
+      .handle()
+  }).unwrap()
+  let host = @ui.VirtualMobileHost::new()
+  assert_true(host.tick(app))
+  let solves_before = app.stats().layout_solves
+  let frames_before = host.accepted_frames()
+  // DynamicSlot parent rejected
+  assert_true(!app.reorder_children(parent_ref.val, [c2_ref.val, c1_ref.val]))
+  // Non-permutation rejected
+  assert_true(!app.reorder_children(parent_ref.val, [c1_ref.val]))
+  assert_true(host.tick(app))
+  assert_eq(app.stats().layout_solves, solves_before)
+  assert_eq(host.accepted_frames(), frames_before)
+  host.destroy()
+  assert_true(app.dispose(host.text_pool()))
+  assert_true(app.is_clean())
+}
+
+
+
