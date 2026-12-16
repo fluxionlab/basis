@@ -683,6 +683,53 @@ fn[T, K : Hash + Eq] VirtualListState::consume_pending_patches(
 }
 
 ///|
+/// Single authoritative wrapper-width synchronization for `fill_width` rows
+/// (shared across already-mounted and `departing`-revived rows, closing DEF-04).
+fn[T, K] VirtualListState::sync_row_wrapper_width(
+  self : VirtualListState[T, K],
+  row : MountedRow[T],
+) -> Bool {
+  if self.fill_width &&
+    self.viewport_w > 0.0 &&
+    (row.last_wrapper_width - self.viewport_w).abs() > 0.001 {
+    row.last_wrapper_width = self.viewport_w
+    let ws = @layout.flex_column()
+      .with_width(@layout.px(self.viewport_w))
+      .with_flex_shrink(0.0)
+    ignore(self.core.engine.set_style(row.wrapper_layout, ws))
+    match self.core.views.get(row.wrapper_view_id) {
+      Some(rec) => rec.base_style.val = ws
+      None => ()
+    }
+    true
+  } else {
+    false
+  }
+}
+
+///|
+/// Scans a live row map (`mounted` or `departing`) and retains any row whose
+/// key still exists in `self.key_to_index` and whose subtree contains a focused
+/// or actively composing text input (closing DEF-04).
+fn[T, K : Hash + Eq] VirtualListState::collect_pinned_from(
+  self : VirtualListState[T, K],
+  rows : Map[K, MountedRow[T]],
+  keep_set : Map[Int32, Unit],
+  keep_indices : Array[Int32],
+) -> Unit {
+  for k, row in rows {
+    match self.key_to_index.get(k) {
+      Some(idx) if !keep_set.contains(idx) =>
+        if is_subtree_pinned(self.core, row.wrapper_view_id) {
+          keep_set[idx] = ()
+          keep_indices.push(idx)
+        }
+      _ => ()
+    }
+  }
+}
+
+///|
 fn[T, K : Hash + Eq] VirtualListState::mount_row(
   self : VirtualListState[T, K],
   idx : Int32,
@@ -884,17 +931,10 @@ fn[T, K : Hash + Eq] VirtualListState::reconcile_window(
     keep_set[i] = ()
     keep_indices.push(i)
   }
-  // Retain pinned rows (containing focused or composing text_field) even when off-screen.
-  for k, row in self.mounted {
-    match self.key_to_index.get(k) {
-      Some(idx) if !keep_set.contains(idx) =>
-        if is_subtree_pinned(self.core, row.wrapper_view_id) {
-          keep_set[idx] = ()
-          keep_indices.push(idx)
-        }
-      _ => ()
-    }
-  }
+  // Retain pinned rows across all live confirmed rows (`mounted ∪ departing`)
+  // even when off-screen or awaiting frame-acceptance confirmation.
+  self.collect_pinned_from(self.mounted, keep_set, keep_indices)
+  self.collect_pinned_from(self.departing, keep_set, keep_indices)
   keep_indices.sort()
 
   let keep_keys : Map[K, Unit] = Map([])
@@ -925,25 +965,27 @@ fn[T, K : Hash + Eq] VirtualListState::reconcile_window(
     }
   }
 
-  // Mount / revive missing rows in keep_indices and sync wrapper width if fill_width.
+  // Mount / revive missing rows in keep_indices and sync wrapper width through
+  // the single authoritative `sync_row_wrapper_width` path.
   for idx in keep_indices {
     let k = self.accepted_keys[idx]
-    match self.mounted.get(k) {
-      Some(row) =>
-        if self.fill_width &&
-          self.viewport_w > 0.0 &&
-          (row.last_wrapper_width - self.viewport_w).abs() > 0.001 {
-          row.last_wrapper_width = self.viewport_w
-          let ws = @layout.flex_column()
-            .with_width(@layout.px(self.viewport_w))
-            .with_flex_shrink(0.0)
-          ignore(self.core.engine.set_style(row.wrapper_layout, ws))
-          changed = true
-        }
+    let row_opt = match self.mounted.get(k) {
+      Some(row) => Some(row)
       None =>
-        if self.mount_row(idx) is Some(_) {
+        match self.mount_row(idx) {
+          Some(row) => {
+            changed = true
+            Some(row)
+          }
+          None => None
+        }
+    }
+    match row_opt {
+      Some(row) =>
+        if self.sync_row_wrapper_width(row) {
           changed = true
         }
+      None => ()
     }
   }
 

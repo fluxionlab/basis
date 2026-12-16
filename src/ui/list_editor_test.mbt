@@ -1488,3 +1488,220 @@ test "Q-02 18-step list_editor golden trajectory invariants and canonical JSON m
   assert_eq(json, @ui.list_editor_golden_expected_json())
 }
 
+///|
+test "DEF-04 regression 1: departing row gaining focus or IME composition during rejected frame revives into mounted without losing state" {
+  let app = @ui.UiApp::mount(
+    @ui.list_editor_golden_root,
+    host_gen=1,
+    width=390.0,
+    height=600.0,
+    scale=2.0,
+  ).unwrap()
+  let host = @ui.VirtualMobileHost::new(host_gen=1, pool_start_id=1)
+  assert_true(host.tick(app))
+
+  let vl_id = host.find_by_a11y_label("Main Virtual List").unwrap().view_id
+  let inp1_id = host.find_by_a11y_label("Input 1").unwrap().view_id
+  let inp2_id = host.find_by_a11y_label("Input 2").unwrap().view_id
+
+  // Scroll far down & reject -> Row 1 (Input 1) and Row 2 (Input 2) enter departing while still live on host.
+  assert_true(app.enqueue_event_bytes(host.encode_scroll(vl_id, 0.0, 4000.0)))
+  host.reject_next_frame()
+  assert_false(host.tick(app))
+
+  // Before retry frame, user starts Chinese pinyin composition on Input 1 (still live on host!).
+  assert_true(
+    app.enqueue_event_bytes(
+      host.encode_text_input_snapshot(
+        inp1_id,
+        text="你好pin",
+        sel_start=5,
+        sel_end=5,
+        marked_start=2,
+        marked_end=5,
+        focused=true,
+      ),
+    ),
+  )
+  // Retry frame is accepted -> Input 1 MUST revive from departing into mounted, NOT be destroyed!
+  assert_true(host.tick(app))
+  let revived1 = match host.view(inp1_id) {
+    Some(v) => v
+    None =>
+      fail("DEF-04: departing row Input 1 was destroyed despite active focus/composing!")
+  }
+  assert_eq(revived1.text_input_text, "你好pin")
+  assert_eq(revived1.text_input_sel_start, 5)
+  assert_eq(revived1.text_input_sel_end, 5)
+  assert_eq(revived1.text_input_marked_start, 2)
+  assert_eq(revived1.text_input_marked_end, 5)
+  assert_true(revived1.text_input_focused)
+  assert_eq(revived1.text_input_version, 1)
+
+  // Now commit & blur Input 1, scroll back to top so Row 2 is mounted again, then test pure TextInputFocus revival!
+  assert_true(
+    app.enqueue_event_bytes(
+      host.encode_text_input_snapshot(
+        inp1_id,
+        text="你好拼",
+        sel_start=3,
+        sel_end=3,
+        marked_start=-1,
+        marked_end=-1,
+        focused=false,
+      ),
+    ),
+  )
+  assert_true(app.enqueue_event_bytes(host.encode_scroll(vl_id, 0.0, 0.0)))
+  assert_true(host.tick(app))
+  let inp2_cur_id = host.find_by_a11y_label("Input 2").unwrap().view_id
+  assert_true(inp2_cur_id != inp2_id)
+
+  // Scroll away & reject -> Row 2 enters departing; then pure TextInputFocus(true) arrives before retry!
+  assert_true(app.enqueue_event_bytes(host.encode_scroll(vl_id, 0.0, 4000.0)))
+  host.reject_next_frame()
+  assert_false(host.tick(app))
+  assert_true(
+    app.enqueue_event_bytes(
+      host.encode_text_input_focus(inp2_cur_id, focused=true),
+    ),
+  )
+  assert_true(host.tick(app))
+  let revived2 = match host.view(inp2_cur_id) {
+    Some(v) => v
+    None =>
+      fail("DEF-04: departing row Input 2 was destroyed despite TextInputFocus(true)!")
+  }
+  assert_true(revived2.text_input_focused)
+
+  // Blur Input 2 while off-screen -> cleanly detaches and disposes; overall teardown 100% clean.
+  assert_true(
+    app.enqueue_event_bytes(
+      host.encode_text_input_focus(inp2_cur_id, focused=false),
+    ),
+  )
+  assert_true(host.tick(app))
+  assert_true(host.view(inp2_cur_id) is None)
+
+  host.destroy()
+  assert_true(app.dispose(host.text_pool()))
+  assert_true(app.is_clean())
+  assert_true(host.text_pool().is_clean())
+}
+
+///|
+test "DEF-04 regression 2: departing row revived after viewport resize syncs fill_width wrapper via both scroll_to and pinned revival" {
+  let vl_h : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let app = @ui.UiApp::mount(
+    ctx => {
+      let data = ctx.scope().with_scope(() => {
+        @delta.rx_list(ctx.runtime(), Array::makei(40, i => i + 1))
+      })
+      let vh = @ui.virtual_list(
+          ctx,
+          data,
+          key_of=k => k,
+          estimate_size=(_, _) => (300.0, 100.0),
+          overscan=1,
+          render_row=(rctx, ictx) => {
+            let k = ictx.key()
+            @ui.box(rctx)
+            ..style(@layout.flex_column().with_height(@layout.px(100.0)))
+            ..a11y(label="ResizeCard " + k.to_string())
+            ..children(card => {
+              @ui.text_field(card)
+              ..value("Item " + k.to_string())
+              ..a11y(label="ResizeInput " + k.to_string())
+              .mount()
+            })
+            .mount()
+          },
+        )
+        ..fill_width(true)
+        ..style(
+          @layout.flex_column()
+          .with_size(@layout.percent(1.0), @layout.percent(1.0)),
+        )
+        .handle()
+      vl_h.val = vh
+    },
+    width=390.0,
+    height=300.0,
+    scale=2.0,
+  ).unwrap()
+
+  let host = @ui.VirtualMobileHost::new(host_gen=1, pool_start_id=1)
+  assert_true(host.tick(app))
+
+  let card1_0 = host.find_by_a11y_label("ResizeCard 1").unwrap()
+  let wrap1_id = card1_0.parent_id
+  let inp1_id = host.find_by_a11y_label("ResizeInput 1").unwrap().view_id
+  assert_eq(card1_0.rect.width(), 390.0)
+  assert_eq(host.view(wrap1_id).unwrap().rect.width(), 390.0)
+
+  // Step 1: Scroll down & reject -> Row 1 enters departing with stale last_wrapper_width = 390.0.
+  assert_true(
+    app.enqueue_event_bytes(host.encode_scroll(vl_h.val.view_id(), 0.0, 2000.0)),
+  )
+  host.reject_next_frame()
+  assert_false(host.tick(app))
+  assert_true(app.virtual_list_stats(vl_h.val).unwrap().departing_rows > 0)
+
+  // Step 2: Resize viewport 390.0 -> 500.0 on a second rejected frame so viewport_w updates to 500.0
+  // while Row 1 remains in departing.
+  assert_true(
+    app.enqueue_event_bytes(
+      host.encode_environment(
+        dark_mode=false,
+        width=500.0,
+        height=300.0,
+        scale=2.0,
+      ),
+    ),
+  )
+  host.reject_next_frame()
+  assert_false(host.tick(app))
+
+  // Step 3: Programmatic scroll_to(0, 0) revives Row 1 from departing -> wrapper & card MUST be 500.0!
+  assert_true(app.scroll_to(vl_h.val, 0.0, 0.0))
+  assert_true(host.tick(app))
+  let card1_after_scroll_to = host.find_by_a11y_label("ResizeCard 1").unwrap()
+  assert_eq(card1_after_scroll_to.parent_id, wrap1_id)
+  assert_eq(host.view(wrap1_id).unwrap().rect.width(), 500.0)
+  assert_eq(card1_after_scroll_to.rect.width(), 500.0)
+
+  // Step 4: Repeat resize 500.0 -> 420.0 while Row 1 is departing, reviving Row 1 via pinned focus!
+  assert_true(
+    app.enqueue_event_bytes(host.encode_scroll(vl_h.val.view_id(), 0.0, 2000.0)),
+  )
+  host.reject_next_frame()
+  assert_false(host.tick(app))
+  assert_true(
+    app.enqueue_event_bytes(
+      host.encode_environment(
+        dark_mode=false,
+        width=420.0,
+        height=300.0,
+        scale=2.0,
+      ),
+    ),
+  )
+  host.reject_next_frame()
+  assert_false(host.tick(app))
+  assert_true(
+    app.enqueue_event_bytes(
+      host.encode_text_input_focus(inp1_id, focused=true),
+    ),
+  )
+  assert_true(host.tick(app))
+  let card1_after_pin = host.find_by_a11y_label("ResizeCard 1").unwrap()
+  assert_eq(card1_after_pin.parent_id, wrap1_id)
+  assert_eq(host.view(wrap1_id).unwrap().rect.width(), 420.0)
+  assert_eq(card1_after_pin.rect.width(), 420.0)
+
+  host.destroy()
+  assert_true(app.dispose(host.text_pool()))
+  assert_true(app.is_clean())
+  assert_true(host.text_pool().is_clean())
+}
+
