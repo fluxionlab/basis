@@ -1,0 +1,49 @@
+=== [A] Independent Golden Checker Negative Mutation Qualification ===
+POSITIVE: rc=0 out=UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+MUTATION corrupt_marked_start_step4: rc=1 msg=step 4 (reorder_while_composing) Input 1 composing state corrupted: {'view_id': 17, 'kind': 'TextField', 'parent_id': 10, 'children': [], 'frame': {'x': 10.0, '
+MUTATION corrupt_sel_end_step7: rc=1 msg=step 7 (scroll_offscreen_pinned) Input 1 composing state corrupted: {'view_id': 17, 'kind': 'TextField', 'parent_id': 10, 'children': [], 'frame': {'x': 10.0, '
+MUTATION corrupt_commit_text_step10: rc=1 msg=step 10 Input 1 commit mismatch: {'view_id': 17, 'kind': 'TextField', 'parent_id': 10, 'children': [], 'frame': {'x': 10.0, 'y': 50.5, 'w': 346.0, 'h': 36.0}, '
+MUTATION corrupt_focused_step9: rc=1 msg=step 9 (scroll_back_to_top) Input 1 composing state corrupted: {'view_id': 17, 'kind': 'TextField', 'parent_id': 10, 'children': [], 'frame': {'x': 10.0, 'y': 5
+MUTATION corrupt_frame_y_step5: rc=1 msg=step 5 (grow_row0_above_composing) mismatch:
+actual_keys=['accepted', 'active_text_pool_entries', 'active_views', 'frame_ops', 'host_gen', 'layout_solves_delta'
+MUTATION corrupt_active_views_step1: rc=1 msg=step 1 (initial_mount) active_views out of constant bound: 999
+MUTATION corrupt_scroll_offset_y_step8: rc=1 msg=step 8 (head_insert_anchor_compensate) mismatch:
+actual_keys=['accepted', 'active_text_pool_entries', 'active_views', 'frame_ops', 'host_gen', 'layout_solves_de
+MUTATION corrupt_otp_autofill_step16: rc=1 msg=step 16 reconnect Input 2 mismatch: {'view_id': 161, 'kind': 'TextField', 'parent_id': 154, 'children': [], 'frame': {'x': 10.0, 'y': 80.67, 'w': 386.0, 'h': 36
+MUTATION corrupt_reconnect_version_step16: rc=1 msg=step 16 reconnect Input 2 mismatch: {'view_id': 161, 'kind': 'TextField', 'parent_id': 154, 'children': [], 'frame': {'x': 10.0, 'y': 80.67, 'w': 386.0, 'h': 36
+MUTATION corrupt_final_app_clean: rc=1 msg=final clean flags not all true: app=False old_pool=True new_pool=True
+MUTATION drop_last_step: rc=1 msg=expected 18 golden steps, got 17
+MUTATION inject_unknown_top_key: rc=1 msg=top-level schema mismatch: missing=[] unknown=['extra_key']
+MUTATION SUMMARY: 12/12 rejected
+
+=== [B] Semantic Invariant Unit Check (bypassing byte-equality) ===
+SEMANTIC corrupt_marked_start_step4: REJECTED (step 4 (reorder_while_composing) Input 1 composing state corrupted: {'view_id': 17, 'kind': 'TextField', 'parent_id': 10, 'children': [], 'frame': {'x': 10.0, 'y': 50.5, 'w': 346.0, 'h': 36.0}, 'bg': '#ffffffff', 'border': '#cbd5e1ff', 'border_w': 1.0, 'radius': 6.0, 'opacity': 1.0, 'a11y_role': 'TextField', 'a11y_label': 'Input 1', 'input_text': "你好ni'hao", 'input_placeholder': 'Edit primary row', 'input_sel_start': 8, 'input_sel_end': 8, 'input_marked_start': -1, 'input_marked_end': 8, 'input_focused': True, 'input_multiline': False, 'input_autofill': 'None', 'input_version': 1})
+SEMANTIC corrupt_sel_end_step7: REJECTED (step 7 (scroll_offscreen_pinned) Input 1 composing state corrupted: {'view_id': 17, 'kind': 'TextField', 'parent_id': 10, 'children': [], 'frame': {'x': 10.0, 'y': 50.5, 'w': 346.0, 'h': 36.0}, 'bg': '#ffffffff', 'border': '#cbd5e1ff', 'border_w': 1.0, 'radius': 6.0, 'opacity': 1.0, 'a11y_role': 'TextField', 'a11y_label': 'Input 1', 'input_text': "你好ni'hao", 'input_placeholder': 'Edit primary row', 'input_sel_start': 8, 'input_sel_end': 7, 'input_marked_start': 2, 'input_marked_end': 8, 'input_focused': True, 'input_multiline': False, 'input_autofill': 'None', 'input_version': 1})
+SEMANTIC corrupt_commit_text_step10: REJECTED (step 10 Input 1 commit mismatch: {'view_id': 17, 'kind': 'TextField', 'parent_id': 10, 'children': [], 'frame': {'x': 10.0, 'y': 50.5, 'w': 346.0, 'h': 36.0}, 'bg': '#ffffffff', 'border': '#cbd5e1ff', 'border_w': 1.0, 'radius': 6.0, 'opacity': 1.0, 'a11y_role': 'TextField', 'a11y_label': 'Input 1', 'input_text': 'ExternalSync-1', 'input_placeholder': 'Edit primary row', 'input_sel_start': 4, 'input_sel_end': 4, 'input_marked_start': -1, 'input_marked_end': -1, 'input_focused': True, 'input_multiline': False, 'input_autofill': 'None', 'input_version': 2})
+SEMANTIC corrupt_focused_step9: REJECTED (step 9 (scroll_back_to_top) Input 1 composing state corrupted: {'view_id': 17, 'kind': 'TextField', 'parent_id': 10, 'children': [], 'frame': {'x': 10.0, 'y': 50.5, 'w': 346.0, 'h': 36.0}, 'bg': '#ffffffff', 'border': '#cbd5e1ff', 'border_w': 1.0, 'radius': 6.0, 'opacity': 1.0, 'a11y_role': 'TextField', 'a11y_label': 'Input 1', 'input_text': "你好ni'hao", 'input_placeholder': 'Edit primary row', 'input_sel_start': 8, 'input_sel_end': 8, 'input_marked_start': 2, 'input_marked_end': 8, 'input_focused': False, 'input_multiline': False, 'input_autofill': 'None', 'input_version': 1})
+SEMANTIC corrupt_active_views_step1: REJECTED (step 1 (initial_mount) active_views out of constant bound: 999)
+SEMANTIC corrupt_otp_autofill_step16: REJECTED (step 16 reconnect Input 2 mismatch: {'view_id': 161, 'kind': 'TextField', 'parent_id': 154, 'children': [], 'frame': {'x': 10.0, 'y': 80.67, 'w': 386.0, 'h': 36.0}, 'bg': '#ffffffff', 'border': '#cbd5e1ff', 'border_w': 1.0, 'radius': 6.0, 'opacity': 1.0, 'a11y_role': 'TextField', 'a11y_label': 'Input 2', 'input_text': '4829109', 'input_placeholder': 'One-time code', 'input_sel_start': 7, 'input_sel_end': 7, 'input_marked_start': -1, 'input_marked_end': -1, 'input_focused': True, 'input_multiline': False, 'input_autofill': 'None', 'input_version': 0})
+SEMANTIC corrupt_reconnect_version_step16: REJECTED (step 16 reconnect Input 2 mismatch: {'view_id': 161, 'kind': 'TextField', 'parent_id': 154, 'children': [], 'frame': {'x': 10.0, 'y': 80.67, 'w': 386.0, 'h': 36.0}, 'bg': '#ffffffff', 'border': '#cbd5e1ff', 'border_w': 1.0, 'radius': 6.0, 'opacity': 1.0, 'a11y_role': 'TextField', 'a11y_label': 'Input 2', 'input_text': '4829109', 'input_placeholder': 'One-time code', 'input_sel_start': 7, 'input_sel_end': 7, 'input_marked_start': -1, 'input_marked_end': -1, 'input_focused': True, 'input_multiline': False, 'input_autofill': 'OneTimeCode', 'input_version': 2})
+SEMANTIC corrupt_final_app_clean: REJECTED (final clean flags not all true: app=False old_pool=True new_pool=True)
+SEMANTIC drop_last_step: REJECTED (expected 18 golden steps, got 17)
+SEMANTIC inject_unknown_top_key: REJECTED (top-level schema mismatch: missing=[] unknown=['extra_key'])
+SEMANTIC SUMMARY: 10/10 rejected
+
+=== [C] Public Function Return Type & Eq Struct Double Audit ===
+pub_fn_missing_return_type=0
+EQ_STRUCT_WITH_DOUBLE in src/ui/pkg.generated.mbti: VirtualListStats -> total_items : Int32
+  mounted_rows : Int32
+  pinned_rows : Int32
+  departing_rows : Int32
+  peak_mounted_rows : Int32
+  peak_layout_nodes : Int32
+  window_start : Int32
+  window_end : Int32
+  scroll_offset_y : Double
+  content_width : Double
+  content_height : Double
+  patch_batches : Int32
+  refused_batches : Int32
+  fenwick_updates : Int32
+  max_width_queries : Int32
+  offset_corrections : Int32

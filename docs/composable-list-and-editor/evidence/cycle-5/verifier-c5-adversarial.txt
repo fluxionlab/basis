@@ -1,0 +1,21 @@
+=== [A] Running C11 adversarial probe under ASan + UBSan ===
+PROBE 1 (wire adversarial): PASSED
+PROBE 2 (multi-instance isolation): PASSED
+PROBE 3 (50k reject departing -> immediate reconnect -> empty commit -> direct dispose): PASSED (departing_before=9)
+ALL C5 ADVERSARIAL C11 PROBES PASSED
+
+=== [B] Independent negative qualification of scripts/check-ui-abi.py ===
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=8 callbacks=5 failed=0 unknown=0
+B1 positive baseline: PASSED
+ui_native.a symbol mismatch: missing=Counter(), extra=Counter({'moonbit_init': 1}), counts={'basis_ui_dispose': 1, 'basis_ui_enqueue_event': 1, 'basis_ui_flush': 1, 'basis_ui_mount': 1, 'basis_ui_reconnect': 1, 'basis_ui_select_root': 1, 'basis_ui_stat': 1, 'moonbit_init': 2, 'basis_ui_install': 1, 'basis_ui_line_count': 1, 'basis_ui_metric': 1, 'basis_ui_retire': 1, 'basis_ui_shape': 1, 'basis_ui_submit': 1}
+B2 negative (duplicate moonbit_init): REJECTED as expected
+generated.o missing required exports: ['basis_ui_select_root']
+B3 negative (missing basis_ui_select_root): REJECTED as expected
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+missing or duplicate #borrow for basis_ui_enqueue_event (event : Bytes)
+B4 negative (missing #borrow(event)): REJECTED as expected
+=== ALL C5 ADVERSARIAL PROBES & ABI NEGATIVE QUALIFICATION PASSED ===

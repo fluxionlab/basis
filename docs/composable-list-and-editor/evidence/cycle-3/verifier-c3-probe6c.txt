@@ -1,0 +1,19 @@
+=== Verifier c3 Probe 6c (departing revive stale width via scroll_to) ===
+--- target=native ---
+[fluxionlab/basis] test ui/verifier_c3_probe6c_test.mbt:2 ("c3 probe 6c: departing row revived via scroll_to after prior resize keeps stale wrapper width") failed: src/ui/verifier_c3_probe6c_test.mbt:58:3-58:45@fluxionlab/basis FAILED: `390 != 500`
+diff:
+-390 +500
+Total tests: 31, passed: 30, failed: 1.
+EXIT_native=2
+--- target=js ---
+[fluxionlab/basis] test ui/verifier_c3_probe6c_test.mbt:2 ("c3 probe 6c: departing row revived via scroll_to after prior resize keeps stale wrapper width") failed: src/ui/verifier_c3_probe6c_test.mbt:58:3-58:45@fluxionlab/basis FAILED: `390 != 500`
+diff:
+-390 +500
+Total tests: 31, passed: 30, failed: 1.
+EXIT_js=2
+--- target=wasm-gc ---
+[fluxionlab/basis] test ui/verifier_c3_probe6c_test.mbt:2 ("c3 probe 6c: departing row revived via scroll_to after prior resize keeps stale wrapper width") failed: src/ui/verifier_c3_probe6c_test.mbt:58:3-58:45@fluxionlab/basis FAILED: `390 != 500`
+diff:
+-390 +500
+Total tests: 31, passed: 30, failed: 1.
+EXIT_wasm-gc=2

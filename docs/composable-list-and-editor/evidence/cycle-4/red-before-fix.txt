@@ -1,0 +1,22 @@
+=== DEF-04 RED BEFORE FIX (on dad6f41 implementation) ===
+--- target=native ---
+[fluxionlab/basis] test ui/list_editor_test.mbt:1492 ("DEF-04 regression 1: departing row gaining focus or IME composition during rejected frame revives into mounted without losing state") failed: src/ui/list_editor_test.mbt:1531:7-1531:90@fluxionlab/basis FAILED: DEF-04: departing row Input 1 was destroyed despite active focus/composing!
+[fluxionlab/basis] test ui/list_editor_test.mbt:1593 ("DEF-04 regression 2: departing row revived after viewport resize syncs fill_width wrapper via both scroll_to and pinned revival") failed: src/ui/list_editor_test.mbt:1670:3-1670:62@fluxionlab/basis FAILED: `390 != 500`
+diff:
+-390 +500
+Total tests: 32, passed: 30, failed: 2.
+EXIT_native=2
+--- target=js ---
+[fluxionlab/basis] test ui/list_editor_test.mbt:1492 ("DEF-04 regression 1: departing row gaining focus or IME composition during rejected frame revives into mounted without losing state") failed: src/ui/list_editor_test.mbt:1531:7-1531:90@fluxionlab/basis FAILED: DEF-04: departing row Input 1 was destroyed despite active focus/composing!
+[fluxionlab/basis] test ui/list_editor_test.mbt:1593 ("DEF-04 regression 2: departing row revived after viewport resize syncs fill_width wrapper via both scroll_to and pinned revival") failed: src/ui/list_editor_test.mbt:1670:3-1670:62@fluxionlab/basis FAILED: `390 != 500`
+diff:
+-390 +500
+Total tests: 32, passed: 30, failed: 2.
+EXIT_js=2
+--- target=wasm-gc ---
+[fluxionlab/basis] test ui/list_editor_test.mbt:1492 ("DEF-04 regression 1: departing row gaining focus or IME composition during rejected frame revives into mounted without losing state") failed: src/ui/list_editor_test.mbt:1531:7-1531:90@fluxionlab/basis FAILED: DEF-04: departing row Input 1 was destroyed despite active focus/composing!
+[fluxionlab/basis] test ui/list_editor_test.mbt:1593 ("DEF-04 regression 2: departing row revived after viewport resize syncs fill_width wrapper via both scroll_to and pinned revival") failed: src/ui/list_editor_test.mbt:1670:3-1670:62@fluxionlab/basis FAILED: `390 != 500`
+diff:
+-390 +500
+Total tests: 32, passed: 30, failed: 2.
+EXIT_wasm-gc=2

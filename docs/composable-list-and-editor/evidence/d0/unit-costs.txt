@@ -1,0 +1,5 @@
+K-1_moon_ui_native_test: samples=5 median_ms=45.8 min_ms=45.1 max_ms=1588.7 all_ms=[1588.7, 46.4, 45.8, 45.4, 45.1]
+K-1_moon_ui_js_test: samples=5 median_ms=114.2 min_ms=106.0 max_ms=550.6 all_ms=[550.6, 114.2, 115.7, 106.0, 108.0]
+K-1_moon_ui_wasm_test: samples=5 median_ms=60.0 min_ms=58.5 max_ms=534.7 all_ms=[534.7, 59.1, 58.5, 60.0, 63.4]
+K-2_c11_roundtrip_golden: samples=5 median_ms=1144.4 min_ms=1118.2 max_ms=4896.3 all_ms=[4896.3, 1127.2, 1118.2, 1469.4, 1144.4]
+K-3_jni_clang_check: samples=5 median_ms=123.0 min_ms=120.1 max_ms=129.5 all_ms=[129.5, 120.1, 126.1, 120.9, 123.0]

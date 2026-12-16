@@ -1,0 +1,9 @@
+[fluxionlab/basis] test ui/list_editor_test.mbt:391 ("list_editor_golden_root (1,000 rows): pinyin composing across Reorder, Grow Row 0, off-screen pin & return, departing reject+reconnect") failed: src/ui/list_editor_test.mbt:470:3-470:58@fluxionlab/basis FAILED: `false` is not true
+[fluxionlab/basis] test ui/list_editor_test.mbt:752 ("DEF-01 regression: same-host reject FLAG_FULL_SYNC preserves non-zero scroll offset and TextInput version fence") failed: src/ui/list_editor_test.mbt:812:3-812:46@fluxionlab/basis FAILED: `0 != 2`
+diff:
+-0 +2
+[fluxionlab/basis] test ui/list_editor_test.mbt:898 ("DEF-02 regression: pre-first-flush RxList splice, unshift, reorder, and set are applied exactly once") failed: src/ui/list_editor_test.mbt:944:3-944:35@fluxionlab/basis FAILED: `1 != 0`
+diff:
+-1 +0
+[fluxionlab/basis] test ui/list_editor_test.mbt:966 ("DEF-03 regression: expanded rows in 1,000-row and 50,000-row demos wrap within card width and grow height") failed: src/ui/list_editor_test.mbt:986:5-986:58@fluxionlab/basis FAILED: `false` is not true
+Total tests: 26, passed: 22, failed: 4.

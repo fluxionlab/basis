@@ -1,0 +1,10 @@
+=== Verifier c3 Probe 6 (departing revive + resize) ===
+--- target=native ---
+Total tests: 31, passed: 31, failed: 0.
+EXIT_native=0
+--- target=js ---
+Total tests: 31, passed: 31, failed: 0.
+EXIT_js=0
+--- target=wasm-gc ---
+Total tests: 31, passed: 31, failed: 0.
+EXIT_wasm-gc=0

@@ -1,0 +1,7 @@
+=== DEF-04 GREEN AFTER FIX ===
+--- target=native ---
+Total tests: 32, passed: 32, failed: 0.
+--- target=js ---
+Total tests: 32, passed: 32, failed: 0.
+--- target=wasm-gc ---
+Total tests: 32, passed: 32, failed: 0.

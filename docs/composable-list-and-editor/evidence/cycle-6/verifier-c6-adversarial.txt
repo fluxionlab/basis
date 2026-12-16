@@ -1,0 +1,58 @@
+=== c6 Adversarial iOS Simulator Probes (A/B/C) ===
+2026-12-16T12:43:54Z
+==> [ios_ui] Building src/ui_native release artifact...
+Finished. moon: no work to do
+Artifacts:
+  fluxionlab/basis/ui_native  native  /private/tmp/basis-c6-verify/_build/native/release/build/fluxionlab/basis/ui_native/ui_native.a
+==> [ios_ui] Using iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Device already booted, nothing to do.
+
+==> [ios_ui] Compiling libbasis_ui.a for arm64-apple-ios16.0 (iphoneos)...
+==> [ios_ui] Building BasisUI.app for iphoneos...
+2026-12-16 20:44:01.215 xcodebuild[16917:94057503] [MT] IDESchemeActionsInvocationRecord: Device <DVTiPhonePlaceholder: 0x7ccb852580 (Any iOS Device | undefined_arch)> is missing operatingSystemVersion, operatingSystemVersionWithBuildNumber.
+/tmp/basis-c6-verify/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphoneos/BasisUI.app/BasisUI: Mach-O 64-bit executable arm64
+/tmp/basis-c6-verify/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphoneos/BasisUI.app/BasisUI:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOS
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+==> [ios_ui] Compiling libbasis_ui.a for arm64-apple-ios16.0-simulator (iphonesimulator)...
+==> [ios_ui] Running BasisUIHostTests on iOS Simulator...
+Writing result bundle at path:
+	/tmp/basis-c6-verify/_build/hosts/ui_native/ios/run.x5B2Do/tests.xcresult
+
+2026-12-16 20:44:11.955 xcodebuild[16986:94057868] [MT] IDETestOperationsObserverDebug: 3.155 elapsed -- Testing started completed.
+2026-12-16 20:44:11.955 xcodebuild[16986:94057868] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-16 20:44:11.955 xcodebuild[16986:94057868] [MT] IDETestOperationsObserverDebug: 3.155 sec, +3.155 sec -- end
+Testing started
+BasisUI XCTest summary: Passed 9 of 9
+BasisUI XCTest discovered [('BasisUIHostTests/testAdversarialC6RejectAndReconnectWhileComposingSingleAndMultiline', 'Passed'), ('BasisUIHostTests/testBorrowUplinkPointerImageFailedWrapAndDirectDispose', 'Passed'), ('BasisUIHostTests/testCoreTextFourPartyStaggeredDeleteSameFrameABAAndDrawFlight', 'Passed'), ('BasisUIHostTests/testListEditor18StepGoldenReconciliationFromUIViewHierarchy', 'Passed'), ('BasisUIHostTests/testListEditorScale50kWindowBoundsScrollOriginAndRealCoreText', 'Passed'), ('BasisUIHostTests/testLiveAppWindowMountAndInteractiveUIKit', 'Passed'), ('BasisUIHostTests/testNestedScrollViewBoundsOriginProtectionMultilineImeAndVersionFencing', 'Passed'), ('BasisUIHostTests/testShowcase15StepGoldenReconciliationFromUIViewHierarchy', 'Passed'), ('BasisUIHostTests/testShowcaseTrajectoryWithRealCoreTextAndDraw', 'Passed')]
+==> [ios_ui] Extracting iOS UIView-readback Q-01 (15-step) & Q-02 (18-step) golden JSONs...
+UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+/tmp/basis-c6-verify/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphonesimulator/BasisUI.app/BasisUI: Mach-O 64-bit executable arm64
+/tmp/basis-c6-verify/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphonesimulator/BasisUI.app/BasisUI:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOSSIMULATOR
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+iOS UI host verification passed: sdks=2 moonbit_init=1 tests=9 golden_reconciled=2 failed=0 unknown=0
+IOS_ADVERSARIAL_EXIT=0
+
+=== Probe D: Golden Checker Negative Qualification on iOS UIView-readback Payload ===
+mutation=tamper_marked_end exit=1
+mutation=tamper_scroll_offset exit=1
+mutation=tamper_text_content exit=1
+mutation=drop_last_step exit=1
+GOLDEN_NEGATIVE_QUALIFICATION=4/4_REJECTED

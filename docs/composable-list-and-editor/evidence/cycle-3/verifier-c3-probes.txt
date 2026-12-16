@@ -1,0 +1,13 @@
+=== Verifier c3 Adversarial Probes ===
+--- target=native ---
+[fluxionlab/basis] test ui/verifier_c3_probes_test.mbt:2 ("c3 probe 1: departing row focused/composing after rejected frame must revive and preserve IME") failed: src/ui/verifier_c3_probes_test.mbt:48:13-48:88@fluxionlab/basis FAILED: departing row Input 1 was destroyed despite active focus/composing!
+Total tests: 35, passed: 34, failed: 1.
+EXIT_native=2
+--- target=js ---
+[fluxionlab/basis] test ui/verifier_c3_probes_test.mbt:2 ("c3 probe 1: departing row focused/composing after rejected frame must revive and preserve IME") failed: src/ui/verifier_c3_probes_test.mbt:48:13-48:88@fluxionlab/basis FAILED: departing row Input 1 was destroyed despite active focus/composing!
+Total tests: 35, passed: 34, failed: 1.
+EXIT_js=2
+--- target=wasm-gc ---
+[fluxionlab/basis] test ui/verifier_c3_probes_test.mbt:2 ("c3 probe 1: departing row focused/composing after rejected frame must revive and preserve IME") failed: src/ui/verifier_c3_probes_test.mbt:48:13-48:88@fluxionlab/basis FAILED: departing row Input 1 was destroyed despite active focus/composing!
+Total tests: 35, passed: 34, failed: 1.
+EXIT_wasm-gc=2

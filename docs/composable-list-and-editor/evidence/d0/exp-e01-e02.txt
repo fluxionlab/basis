@@ -1,0 +1,286 @@
+=== SOURCE: _build/tmp/d0_exp/src/exp_test.mbt ===
+///|
+struct CountingMeasurer {
+  mut next_id : UInt64
+  mut measures : Int32
+  live : Map[UInt64, Int32]
+  released : Array[UInt64]
+}
+
+///|
+fn CountingMeasurer::new() -> CountingMeasurer {
+  { next_id: 1UL, measures: 0, live: {}, released: [] }
+}
+
+///|
+impl @layout.TextMeasurer for CountingMeasurer with fn measure(
+  self,
+  text,
+  style,
+  avail_w,
+  _,
+) {
+  let id = self.next_id
+  self.next_id = self.next_id + 1UL
+  self.measures = self.measures + 1
+  self.live[id] = 1
+  let raw_w = text.length().to_double() * (style.font_size() * 0.5)
+  let w = match avail_w.into_option() {
+    Some(mw) if raw_w > mw && mw > 0.0 => mw
+    _ => raw_w
+  }
+  let lines : Int32 = if raw_w > w && w > 0.0 {
+    (raw_w / w).ceil().to_int()
+  } else {
+    1
+  }
+  let h = lines.to_double() * (style.font_size() * 1.2)
+  @layout.TextMeasureResult::new(
+    size=@layout.Size::new(w, h),
+    first_baseline=style.font_size(),
+    last_baseline=h - 2.0,
+    line_count=lines,
+    shaped_text_id=@layout.ShapedTextId::from_u64(id),
+  )
+}
+
+///|
+impl @layout.TextMeasurer for CountingMeasurer with fn release(self, id) {
+  let raw = id.to_u64()
+  self.released.push(raw)
+  self.live.remove(raw)
+}
+
+///|
+struct FenwickIndex {
+  heights : Array[Double]
+  bit : Array[Double]
+  mut add_ops : Int32
+  mut query_ops : Int32
+}
+
+///|
+fn FenwickIndex::from_heights(hs : Array[Double]) -> FenwickIndex {
+  let n = hs.length()
+  let heights = hs.copy()
+  let bit = Array::make(n + 1, 0.0)
+  for i = 0; i < n; i = i + 1 {
+    let idx = i + 1
+    bit[idx] = bit[idx] + heights[i]
+    let parent = idx + (idx & -idx)
+    if parent <= n {
+      bit[parent] = bit[parent] + bit[idx]
+    }
+  }
+  { heights, bit, add_ops: 0, query_ops: 0 }
+}
+
+///|
+fn FenwickIndex::set_height(
+  self : FenwickIndex,
+  idx : Int32,
+  new_h : Double,
+) -> Unit {
+  let delta = new_h - self.heights[idx]
+  self.heights[idx] = new_h
+  let n = self.heights.length()
+  let mut i = idx + 1
+  while i <= n {
+    self.bit[i] = self.bit[i] + delta
+    self.add_ops = self.add_ops + 1
+    i = i + (i & -i)
+  }
+}
+
+///|
+fn FenwickIndex::prefix_sum(self : FenwickIndex, count : Int32) -> Double {
+  let mut sum = 0.0
+  let mut i = count
+  while i > 0 {
+    sum = sum + self.bit[i]
+    self.query_ops = self.query_ops + 1
+    i = i - (i & -i)
+  }
+  sum
+}
+
+///|
+fn FenwickIndex::lower_bound(self : FenwickIndex, target : Double) -> Int32 {
+  let n = self.heights.length()
+  let mut pos = 0
+  let mut acc = 0.0
+  let mut step = 1
+  while step * 2 <= n {
+    step = step * 2
+  }
+  while step > 0 {
+    let next = pos + step
+    if next <= n {
+      self.query_ops = self.query_ops + 1
+      if acc + self.bit[next] <= target {
+        acc = acc + self.bit[next]
+        pos = next
+      }
+    }
+    step = step / 2
+  }
+  pos
+}
+
+///|
+fn snap_px(y : Double, scale : Double) -> Int64 {
+  let r = @layout.round_rect_to_pixel_grid(
+    @layout.Point::zero(),
+    @layout.Rect::new(0.0, y, 0.0, 0.0),
+    scale,
+  )
+  (r.y() * scale).round().to_int64()
+}
+
+///|
+test "E-01: 50000-row Fenwick + cumulative pixel snap + RxList same-batch patches" {
+  let n = 50000
+  let hs = Array::makei(n, i => 44.0 + (i % 7).to_double() * 9.5 + 0.33)
+  let fw = FenwickIndex::from_heights(hs)
+  fw.add_ops = 0
+  fw.set_height(12345, 128.75)
+  assert_true(fw.add_ops <= 16)
+  fw.query_ops = 0
+  let target = fw.prefix_sum(25000) + 1.0
+  let found = fw.lower_bound(target)
+  assert_eq(found, 25000)
+  assert_true(fw.query_ops <= 35)
+  for scale in [1.0, 2.0, 3.0] {
+    let mut prev = snap_px(fw.prefix_sum(12340), scale)
+    for i = 12341; i <= 12360; i = i + 1 {
+      let cur = snap_px(fw.prefix_sum(i), scale)
+      assert_true(cur > prev)
+      prev = cur
+    }
+  }
+  let rt = @delta.Runtime::new()
+  let sched = @delta.QueueScheduler::new()
+  let root = rt.create_scope()
+  let batches : Array[Array[@delta.ListPatch[Int32]]] = []
+  let list = root.with_scope(() => {
+    let l = @delta.rx_list(rt, [10, 20, 30, 40])
+    ignore(l.on_change(scheduler=sched, b => batches.push(b)))
+    l
+  })
+  rt.batch(() => {
+    ignore(list.splice(1, 1))
+    ignore(list.splice(0, 0, inserted=[20]))
+  })
+  sched.flush()
+  assert_eq(batches.length(), 1)
+  assert_eq(batches[0].length(), 2)
+  assert_eq(list.peek_array(), [20, 10, 30, 40])
+  list.reorder([(0, 2), (2, 0)])
+  sched.flush()
+  assert_eq(batches.length(), 2)
+  assert_eq(list.peek_array(), [30, 10, 20, 40])
+  root.dispose()
+  sched.clear()
+  assert_true(rt.diagnostics().is_clean())
+}
+
+///|
+test "E-02: ScrollView Overflow::Scroll content_size + detached departing row ShapedTextId lifecycle" {
+  let rt = @delta.Runtime::new()
+  let engine = @layout.LayoutEngine::new(rt)
+  let root_scope = rt.create_scope()
+  let measurer = CountingMeasurer::new()
+  let scroll_node = engine.create_node(
+    owner=root_scope,
+    style=@layout.flex_column()
+      .with_size(@layout.px(320.0), @layout.px(200.0))
+      .with_overflow_y(@layout.Overflow::Scroll),
+  )
+  let row1_scope = rt.try_create_child_scope(owner=root_scope).unwrap()
+  let row1_box = engine.create_node(
+    owner=row1_scope,
+    style=@layout.flex_column()
+      .with_size(@layout.px(320.0), @layout.px(150.0))
+      .with_flex_shrink(0.0),
+  )
+  let row1_txt = engine.create_text_node(
+    "Row 1 Hello World",
+    owner=row1_scope,
+    style=@layout.block_style().with_width(@layout.px(300.0)),
+  )
+  assert_true(engine.set_children(row1_box, [row1_txt]))
+  let row2_scope = rt.try_create_child_scope(owner=root_scope).unwrap()
+  let row2_box = engine.create_node(
+    owner=row2_scope,
+    style=@layout.flex_column()
+      .with_size(@layout.px(320.0), @layout.px(180.0))
+      .with_flex_shrink(0.0),
+  )
+  assert_true(engine.set_children(scroll_node, [row1_box, row2_box]))
+  ignore(engine.compute(scroll_node, 320.0, 200.0, measurer, scale_factor=2.0))
+  let sf = engine.committed_frame(scroll_node).unwrap()
+  assert_eq(sf.rect().height(), 200.0)
+  assert_eq(sf.content_size().height(), 330.0)
+  let txt_id = engine.committed_frame(row1_txt).unwrap().shaped_text_id().to_u64()
+  assert_true(txt_id > 0UL)
+  assert_eq(measurer.live.length(), 1)
+  let gap = engine.create_node(
+    owner=root_scope,
+    style=@layout.block_style()
+      .with_size(@layout.px(320.0), @layout.px(150.0))
+      .with_flex_shrink(0.0),
+  )
+  assert_true(engine.set_children(scroll_node, [gap, row2_box]))
+  ignore(engine.compute(scroll_node, 320.0, 200.0, measurer, scale_factor=2.0))
+  println(
+    "AFTER_DETACH_LIVE=" +
+    measurer.live.length().to_string() +
+    " RELEASED=" +
+    measurer.released.length().to_string(),
+  )
+  assert_true(engine.set_children(scroll_node, [row1_box, row2_box]))
+  ignore(engine.compute(scroll_node, 320.0, 200.0, measurer, scale_factor=2.0))
+  let txt_id_after_reattach = engine.committed_frame(row1_txt)
+    .unwrap()
+    .shaped_text_id()
+    .to_u64()
+  println(
+    "AFTER_REATTACH_ID=" +
+    txt_id_after_reattach.to_string() +
+    " LIVE=" +
+    measurer.live.length().to_string(),
+  )
+  assert_true(txt_id_after_reattach > 0UL)
+  assert_true(engine.set_children(scroll_node, [gap, row2_box]))
+  ignore(engine.compute(scroll_node, 320.0, 200.0, measurer, scale_factor=2.0))
+  row1_scope.dispose()
+  let drained = engine.release_retired_shaped_texts(measurer)
+  println(
+    "AFTER_DISPOSE_DRAINED=" +
+    drained.to_string() +
+    " LIVE=" +
+    measurer.live.length().to_string(),
+  )
+  assert_eq(measurer.live.length(), 0)
+  root_scope.dispose()
+  ignore(engine.release_retired_shaped_texts(measurer))
+  assert_true(rt.diagnostics().is_clean())
+  assert_true(engine.diagnostics().is_clean())
+  assert_eq(measurer.live.length(), 0)
+}
+
+=== E-01 & E-02 (native) ===
+AFTER_DETACH_LIVE=0 RELEASED=1
+AFTER_REATTACH_ID=2 LIVE=1
+AFTER_DISPOSE_DRAINED=0 LIVE=0
+Total tests: 748, passed: 609, failed: 0, unsupported: 139.
+=== E-01 & E-02 (js) ===
+AFTER_DETACH_LIVE=0 RELEASED=1
+AFTER_REATTACH_ID=2 LIVE=1
+AFTER_DISPOSE_DRAINED=0 LIVE=0
+Total tests: 748, passed: 748, failed: 0.
+=== E-01 & E-02 (wasm-gc) ===
+AFTER_DETACH_LIVE=0 RELEASED=1
+AFTER_REATTACH_ID=2 LIVE=1
+AFTER_DISPOSE_DRAINED=0 LIVE=0
+Total tests: 748, passed: 748, failed: 0.

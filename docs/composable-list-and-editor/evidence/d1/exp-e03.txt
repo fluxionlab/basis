@@ -1,0 +1,311 @@
+=== SOURCE: _build/tmp/d1_exp/src/exp_e03_test.mbt ===
+///|
+struct PoolMeasurer {
+  mut next_id : UInt64
+  live : Map[UInt64, Int32]
+  mut wrong_pool_releases : Int32
+}
+
+///|
+fn PoolMeasurer::new(pool_id : Int32) -> PoolMeasurer {
+  {
+    next_id: (pool_id.to_uint64() << 16) + 1UL,
+    live: {},
+    wrong_pool_releases: 0,
+  }
+}
+
+///|
+impl @layout.TextMeasurer for PoolMeasurer with fn measure(
+  self,
+  text,
+  style,
+  avail_w,
+  _,
+) {
+  let id = self.next_id
+  self.next_id = self.next_id + 1UL
+  self.live[id] = 1
+  let raw_w = text.length().to_double() * (style.font_size() * 0.5)
+  let w = match avail_w.into_option() {
+    Some(mw) if raw_w > mw && mw > 0.0 => mw
+    _ => raw_w
+  }
+  let lines : Int32 = if raw_w > w && w > 0.0 {
+    (raw_w / w).ceil().to_int()
+  } else {
+    1
+  }
+  let h = lines.to_double() * (style.font_size() * 1.2)
+  @layout.TextMeasureResult::new(
+    size=@layout.Size::new(w, h),
+    first_baseline=style.font_size(),
+    last_baseline=h - 2.0,
+    line_count=lines,
+    shaped_text_id=@layout.ShapedTextId::from_u64(id),
+  )
+}
+
+///|
+impl @layout.TextMeasurer for PoolMeasurer with fn release(self, id) {
+  let raw = id.to_u64()
+  if !self.live.contains(raw) {
+    self.wrong_pool_releases = self.wrong_pool_releases + 1
+  }
+  self.live.remove(raw)
+}
+
+///|
+test "E-03a: departing -> reject -> reconnect disposes departing first, drains old pool, rebuilds live subtree cleanly" {
+  let rt = @delta.Runtime::new()
+  let engine = @layout.LayoutEngine::new(rt)
+  let root_scope = rt.create_scope()
+  let old_pool = PoolMeasurer::new(1)
+  let new_pool = PoolMeasurer::new(2)
+
+  let scroll = engine.create_node(
+    owner=root_scope,
+    style=@layout.flex_column()
+      .with_size(@layout.px(320.0), @layout.px(200.0))
+      .with_overflow_y(@layout.Overflow::Scroll),
+  )
+  let row_a_scope = rt.try_create_child_scope(owner=root_scope).unwrap()
+  let row_a_box = engine.create_node(
+    owner=row_a_scope,
+    style=@layout.flex_column()
+      .with_size(@layout.px(320.0), @layout.px(120.0))
+      .with_flex_shrink(0.0),
+  )
+  let row_a_tscope = rt.try_create_child_scope(owner=row_a_scope).unwrap()
+  let row_a_txt = engine.create_text_node(
+    "Departing Row A",
+    owner=row_a_tscope,
+    style=@layout.block_style().with_width(@layout.px(300.0)),
+  )
+  assert_true(engine.set_children(row_a_box, [row_a_txt]))
+
+  let row_b_scope = rt.try_create_child_scope(owner=root_scope).unwrap()
+  let row_b_box = engine.create_node(
+    owner=row_b_scope,
+    style=@layout.flex_column()
+      .with_size(@layout.px(320.0), @layout.px(120.0))
+      .with_flex_shrink(0.0),
+  )
+  let mut row_b_tscope = rt.try_create_child_scope(owner=row_b_scope).unwrap()
+  let mut row_b_txt = engine.create_text_node(
+    "Live Row B",
+    owner=row_b_tscope,
+    style=@layout.block_style().with_width(@layout.px(300.0)),
+  )
+  assert_true(engine.set_children(row_b_box, [row_b_txt]))
+
+  assert_true(engine.set_children(scroll, [row_a_box, row_b_box]))
+  ignore(engine.compute(scroll, 320.0, 200.0, old_pool, scale_factor=2.0))
+  assert_eq(old_pool.live.length(), 2)
+
+  // Step 1: Row A scrolls out into departing; host REJECTS frame so row_a_scope remains in departing.
+  let gap = engine.create_node(
+    owner=root_scope,
+    style=@layout.block_style()
+      .with_size(@layout.px(320.0), @layout.px(120.0))
+      .with_flex_shrink(0.0),
+  )
+  assert_true(engine.set_children(scroll, [gap, row_b_box]))
+  ignore(engine.compute(scroll, 320.0, 200.0, old_pool, scale_factor=2.0))
+  assert_eq(old_pool.live.length(), 1)
+
+  // Step 2: Host RECONNECTS while Row A is still in departing!
+  // Pre-pass 0: dispose ALL departing scopes BEFORE Pass 1.
+  row_a_scope.dispose()
+  // Pass 1: dispose live text_layout_scopes.
+  row_b_tscope.dispose()
+  // Pass 2: synchronously drain old_pool.
+  ignore(engine.release_retired_shaped_texts(old_pool))
+  assert_eq(old_pool.live.length(), 0)
+  assert_eq(old_pool.wrong_pool_releases, 0)
+  // Pass 3: rebuild live Row B text layout node on fresh text_layout_scope.
+  row_b_tscope = rt.try_create_child_scope(owner=row_b_scope).unwrap()
+  row_b_txt = engine.create_text_node(
+    "Live Row B",
+    owner=row_b_tscope,
+    style=@layout.block_style().with_width(@layout.px(300.0)),
+  )
+  assert_true(engine.set_children(row_b_box, [row_b_txt]))
+  // Compute against new_pool -> zero old handles ever touch new_pool.
+  ignore(engine.compute(scroll, 320.0, 200.0, new_pool, scale_factor=2.0))
+  assert_eq(old_pool.live.length(), 0)
+  assert_eq(new_pool.live.length(), 1)
+  assert_eq(new_pool.wrong_pool_releases, 0)
+  let new_id = engine.committed_frame(row_b_txt)
+    .unwrap()
+    .shaped_text_id()
+    .to_u64()
+  assert_true(new_id >= (2UL << 16))
+  // Final teardown -> 100% clean.
+  root_scope.dispose()
+  ignore(engine.release_retired_shaped_texts(new_pool))
+  assert_eq(new_pool.live.length(), 0)
+  assert_eq(new_pool.wrong_pool_releases, 0)
+  assert_true(rt.diagnostics().is_clean())
+  assert_true(engine.diagnostics().is_clean())
+}
+
+///|
+test "E-03b: nested flex_grow virtual_list under dynamic header converges viewport + variable row heights + bottom_gap in 3 passes" {
+  let rt = @delta.Runtime::new()
+  let engine = @layout.LayoutEngine::new(rt)
+  let root_scope = rt.create_scope()
+  let pool = PoolMeasurer::new(1)
+
+  let root_col = engine.create_node(
+    owner=root_scope,
+    style=@layout.flex_column().with_size(@layout.px(320.0), @layout.px(400.0)),
+  )
+  let header = engine.create_text_node(
+    "Dynamic Multi-Line Header Title That Wraps Across Lines To Make Viewport Height Non-Trivial",
+    owner=root_scope,
+    style=@layout.block_style().with_width(@layout.px(320.0)),
+  )
+  let vlist = engine.create_node(
+    owner=root_scope,
+    style=@layout.flex_column()
+      .with_flex_grow(1.0)
+      .with_width(@layout.px(320.0))
+      .with_overflow_y(@layout.Overflow::Scroll),
+  )
+  assert_true(engine.set_children(root_col, [header, vlist]))
+
+  let heights = Array::make(100, 50.0)
+  let mut total_h = 5000.0
+  let bottom_gap = engine.create_node(
+    owner=root_scope,
+    style=@layout.block_style()
+      .with_size(@layout.px(320.0), @layout.px(total_h))
+      .with_flex_shrink(0.0),
+  )
+  assert_true(engine.set_children(vlist, [bottom_gap]))
+
+  // Pass 1: discover real nested viewport height of vlist under dynamic header.
+  ignore(engine.compute(root_col, 320.0, 400.0, pool, scale_factor=2.0))
+  let header_h = engine.committed_frame(header).unwrap().rect().height()
+  let vp_h = engine.committed_frame(vlist).unwrap().rect().height()
+  assert_true(header_h > 0.0)
+  assert_true((header_h + vp_h - 400.0).abs() < 1.0)
+
+  // Mount initial visible rows + overscan=1 using estimated heights.
+  let mounted : Array[@layout.LayoutNodeId] = []
+  let row_scopes : Array[@delta.OwnerScope] = []
+  let vis_count = (vp_h / 50.0).ceil().to_int() + 1
+  for i = 0; i < vis_count; i = i + 1 {
+    let rs = rt.try_create_child_scope(owner=root_scope).unwrap()
+    row_scopes.push(rs)
+    let rbox = engine.create_node(
+      owner=rs,
+      style=@layout.flex_column()
+        .with_width(@layout.px(320.0))
+        .with_flex_shrink(0.0),
+    )
+    let rtxt = engine.create_text_node(
+      "Row " +
+      i.to_string() +
+      " variable height multi-line content that wraps onto several lines inside the card!",
+      owner=rs,
+      style=@layout.block_style().with_width(@layout.px(160.0)),
+    )
+    assert_true(engine.set_children(rbox, [rtxt]))
+    mounted.push(rbox)
+  }
+  let mut rem_h = 0.0
+  for i = vis_count; i < 100; i = i + 1 {
+    rem_h = rem_h + heights[i]
+  }
+  assert_true(
+    engine.set_style(
+      bottom_gap,
+      @layout.block_style()
+        .with_size(@layout.px(320.0), @layout.px(rem_h))
+        .with_flex_shrink(0.0),
+    ),
+  )
+  let children2 = mounted.copy()
+  children2.push(bottom_gap)
+  assert_true(engine.set_children(vlist, children2))
+
+  // Pass 2: measure newly mounted rows' actual heights and backfill heights[] + trim surplus rows if taller.
+  ignore(engine.compute(root_col, 320.0, 400.0, pool, scale_factor=2.0))
+  let mut changed = false
+  for i = 0; i < vis_count; i = i + 1 {
+    let actual_h = engine.committed_frame(mounted[i]).unwrap().rect().height()
+    if (actual_h - heights[i]).abs() > 0.001 {
+      total_h = total_h + (actual_h - heights[i])
+      heights[i] = actual_h
+      changed = true
+    }
+  }
+  assert_true(changed)
+  // Re-evaluate window limit from actual heights (overscan=1)
+  let mut acc = 0.0
+  let mut needed = 0
+  while needed < vis_count && acc < vp_h {
+    acc = acc + heights[needed]
+    needed = needed + 1
+  }
+  let keep = (needed + 1).min(vis_count)
+  let mut new_rem_h = 0.0
+  for i = keep; i < 100; i = i + 1 {
+    new_rem_h = new_rem_h + heights[i]
+  }
+  let children3 : Array[@layout.LayoutNodeId] = []
+  for i = 0; i < keep; i = i + 1 {
+    children3.push(mounted[i])
+  }
+  assert_true(
+    engine.set_style(
+      bottom_gap,
+      @layout.block_style()
+        .with_size(@layout.px(320.0), @layout.px(new_rem_h))
+        .with_flex_shrink(0.0),
+    ),
+  )
+  children3.push(bottom_gap)
+  assert_true(engine.set_children(vlist, children3))
+  // Dispose trimmed surplus scopes (if any)
+  for i = keep; i < vis_count; i = i + 1 {
+    row_scopes[i].dispose()
+  }
+
+  // Pass 3: finalize converged layout & content_size in the same flush!
+  ignore(engine.compute(root_col, 320.0, 400.0, pool, scale_factor=2.0))
+  let final_cs = engine.committed_frame(vlist).unwrap().content_size().height()
+  assert_true((final_cs - total_h).abs() < 1.0)
+  println(
+    "E03B_OK header_h=" +
+    header_h.to_string() +
+    " vp_h=" +
+    vp_h.to_string() +
+    " init_vis=" +
+    vis_count.to_string() +
+    " final_keep=" +
+    keep.to_string() +
+    " total_h=" +
+    total_h.to_string() +
+    " content_h=" +
+    final_cs.to_string(),
+  )
+
+  root_scope.dispose()
+  ignore(engine.release_retired_shaped_texts(pool))
+  assert_eq(pool.live.length(), 0)
+  assert_true(rt.diagnostics().is_clean())
+  assert_true(engine.diagnostics().is_clean())
+}
+
+=== E-03 (native) ===
+E03B_OK header_h=57.5 vp_h=342.5 init_vis=8 final_keep=5 total_h=5368 content_h=5368
+Total tests: 748, passed: 609, failed: 0, unsupported: 139.
+=== E-03 (js) ===
+E03B_OK header_h=57.5 vp_h=342.5 init_vis=8 final_keep=5 total_h=5368 content_h=5368
+Total tests: 748, passed: 748, failed: 0.
+=== E-03 (wasm-gc) ===
+E03B_OK header_h=57.5 vp_h=342.5 init_vis=8 final_keep=5 total_h=5368 content_h=5368
+Total tests: 748, passed: 748, failed: 0.

@@ -1,0 +1,34 @@
+=== 1. Negative qualification of scripts/check-ui-abi.py ===
+PASS: mutated generated.o (missing moonbit_init/exports) rejected by check-ui-abi.py
+PASS: duplicate moonbit_init rejected by check-ui-abi.py
+=== 2. Format & MBTI ===
+Finished. moon: ran 5 tasks, now up to date
+Finished. moon: no work to do
+Finished. moon: ran 5 tasks, now up to date
+ src/ui/pkg.generated.mbti        | 5 +++++
+ src/ui_native/pkg.generated.mbti | 2 ++
+=== 3. Three-target moon check --deny-warn ===
+Finished. moon: ran 24 tasks, now up to date
+Finished. moon: ran 2 tasks, now up to date
+Finished. moon: ran 2 tasks, now up to date
+=== 4. Three-target scripts/test-moon.sh ===
+Total tests: 166, passed: 166, failed: 0.
+MoonBit discovery passed=166 failed=0 unknown=0
+Total tests: 166, passed: 166, failed: 0.
+MoonBit discovery passed=166 failed=0 unknown=0
+Total tests: 166, passed: 166, failed: 0.
+MoonBit discovery passed=166 failed=0 unknown=0
+=== 5. Golden & editor-writer & Android UI JNI strict C11 checks ===
+UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+Editor atom writes=1 unclassified=0 EditorRow::resolve
+Editor density projection checked against the published frame
+Window edge readers checked, both viewport comparisons use the shared boundary
+Window size callback, supplied dimensions, both effective axes and picture split checked
+Window offset readers, anchor, focus correction, native drag and clamp checked
+Confirmed control routing checked across window projection, acknowledgment and disposal
+UI JNI verified: methods=25 callbacks=3 failed=0 unknown=0
+=== 6. Phase 1 locked paths & .deps cleanliness ===
+locked_violations=0
+dep_delta_dirty=0
+dep_layout_dirty=0
+dep_locus_dirty=0

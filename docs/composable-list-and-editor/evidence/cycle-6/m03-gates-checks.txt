@@ -1,0 +1,17 @@
+=== 5. Golden & Non-regression checkers ===
+UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+Editor atom writes=1 unclassified=0 EditorRow::resolve
+Editor density projection checked against the published frame
+Window edge readers checked, both viewport comparisons use the shared boundary
+Window size callback, supplied dimensions, both effective axes and picture split checked
+Window offset readers, anchor, focus correction, native drag and clamp checked
+Confirmed control routing checked across window projection, acknowledgment and disposal
+check_ui_jni_ok=1
+=== 6. Phase 1 locked paths & .deps cleanliness ===
+changed_files=34 locked_violations=0
+dep_delta_dirty=0
+dep_layout_dirty=0
+dep_locus_dirty=0
+ALL M-03 GATES PASSED

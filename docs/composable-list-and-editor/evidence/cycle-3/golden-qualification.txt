@@ -1,0 +1,14 @@
+=== Positive Control 1: 0-arg reference vs MoonBit ===
+rc=0 stdout=UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+=== Positive Control 2: 1-arg actual path ===
+rc=0 stdout=UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+=== Negative Mutation Qualification (8/8 must exit non-zero) ===
+[NEG tamper_marked_range] rc=1 msg=step 4 (reorder_while_composing) Input 1 composing state corrupted: {'view_id': 17, 'kind': 'TextField', 'parent_id': 10, 'children': [], 'frame': {'x': 10.0, 'y': 50.5, 'w': 346.0, 'h': 36.0}, 'bg': '#ffffffff', 'border': '#cbd5e1ff', 'border_w': 1.0, 'radius': 6.0, 'opacity': 1.0, 'a11y_role': 'TextField', 'a11y_label': 'Input 1', 'input_text': "你好ni'hao", 'input_placeholder': 'Edit primary row', 'input_sel_start': 8, 'input_sel_end': 8, 'input_marked_start': -1, 'input_marked_end': -1, 'input_focused': True, 'input_multiline': False, 'input_autofill': 'None', 'input_version': 1}
+[NEG tamper_utf16_text_and_selection] rc=1 msg=step 10 Input 1 commit mismatch: {'view_id': 17, 'kind': 'TextField', 'parent_id': 10, 'children': [], 'frame': {'x': 10.0, 'y': 50.5, 'w': 346.0, 'h': 36.0}, 'bg': '#ffffffff', 'border': '#cbd5e1ff', 'border_w': 1.0, 'radius': 6.0, 'opacity': 1.0, 'a11y_role': 'TextField', 'a11y_label': 'Input 1', 'input_text': 'ExternalSync-1', 'input_placeholder': 'Edit primary row', 'input_sel_start': 4, 'input_sel_end': 14, 'input_marked_start': -1, 'input_marked_end': -1, 'input_focused': True, 'input_multiline': False, 'input_autofill': 'None', 'input_version': 2}
+[NEG tamper_focus_flag] rc=1 msg=step 7 (scroll_offscreen_pinned) Input 1 composing state corrupted: {'view_id': 17, 'kind': 'TextField', 'parent_id': 10, 'children': [], 'frame': {'x': 10.0, 'y': 50.5, 'w': 346.0, 'h': 36.0}, 'bg': '#ffffffff', 'border': '#cbd5e1ff', 'border_w': 1.0, 'radius': 6.0, 'opacity': 1.0, 'a11y_role': 'TextField', 'a11y_label': 'Input 1', 'input_text': "你好ni'hao", 'input_placeholder': 'Edit primary row', 'input_sel_start': 8, 'input_sel_end': 8, 'input_marked_start': 2, 'input_marked_end': 8, 'input_focused': False, 'input_multiline': False, 'input_autofill': 'None', 'input_version': 1}
+[NEG tamper_view_coordinate] rc=1 msg=step 5 (grow_row0_above_composing) mismatch:
+[NEG tamper_active_views_count] rc=1 msg=step 1 (initial_mount) active_views out of constant bound: 200
+[NEG tamper_final_app_clean] rc=1 msg=final clean flags not all true: app=False old_pool=True new_pool=True
+[NEG drop_final_step] rc=1 msg=expected 18 golden steps, got 17
+[NEG unknown_top_level_key] rc=1 msg=top-level schema mismatch: missing=[] unknown=['unexpected_extra_key']
+QUALIFICATION SUMMARY: positive=2/2 negative_rejected=8/8 failed=0 unknown=0

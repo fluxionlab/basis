@@ -1,0 +1,41 @@
+# c8 终验摘要（origin/main 干净克隆复验）
+
+- 验收时刻（UTC）：2026-12-16T14:33:24Z ~ 2026-12-16T14:52:00Z
+- 验收目标：`origin/main = cbbe627a45c83ee1380da48ce7a9830317b4e67b`（Merge pull request #4 from fluxionlab/composable-list-and-editor）
+- 代码分支最终提交：`composable-list-and-editor` / `origin/composable-list-and-editor = 9d6cdf9e0b477d55b816218fa9fc23d9a794a83d`（分支保留未删）
+- 树对象精确一致：`HEAD^{tree} == origin/main^{tree} == 9144c52ebd5a36bfd4adaf3ada52963ad977f8be`
+
+## 1. PR #4 与三平台 CI 核验
+- `gh pr view 4`：`state=MERGED`, `isDraft=false`, `baseRefName=main`, `headRefName=composable-list-and-editor`, `headRefOid=9d6cdf9e0b477d55b816218fa9fc23d9a794a83d`, `mergeCommit=cbbe627a45c83ee1380da48ce7a9830317b4e67b`, `mergedAt=2026-12-16T14:31:24Z`
+- PR #4 对应 CI run `49802637463`（`headSha=9d6cdf9e0b477d55b816218fa9fc23d9a794a83d`）：
+  - `check (ubuntu-latest)` (job `153438494721`): `COMPLETED / SUCCESS`
+  - `check (macos-latest)` (job `153438494539`): `COMPLETED / SUCCESS`
+  - `check (ubuntu-24.04, true)` (job `153438494031`, Android API 35 模拟器): `COMPLETED / SUCCESS`
+
+## 2. 隔离边界与规范核验（`b9c1e08..cbbe627`）
+- `changed_files=44`
+- Phase 1 锁定路径（`D-07`）违规数：`locked_violations=0`
+- `src/ui/list_editor_demo.mbt` 非注释 `ignore(`：`0`
+- `origin/main` 任务文档目录下仅含参考文件：`docs/composable-list-and-editor/reference/list_editor_golden_trajectory.json`
+- `.deps/{delta,layout,locus}`（运行 `ci.sh` 前后）：
+  - `delta = fdbb1a366ce3d6f0c14a609d1eaed7fb3daeab03`, `dirty=0`
+  - `layout = c36d709db611daa51ce74a2422cce39eb9185dd3`, `dirty=0`
+  - `locus = bb7d9189293deb9def8e8677265867bb1a46705d`, `dirty=0`
+
+## 3. `origin/main` 干净克隆完整 `bash scripts/ci.sh`（7/7 阶段）
+- 克隆位置：`/tmp/basis-c8-origin-main`（检出 `cbbe627`，复验后已删除，运行后 `git status --short` 为空）
+- 退出码：`0`，总耗时：`1043s`（`17m23s`），完整日志：`docs/composable-list-and-editor/evidence/cycle-8/verifier-c8-ci-origin-main.txt`
+- 关键输出：
+  - `[1/7]` `moon fmt --check ./src README.mbt.md`：通过
+  - `[2/7]` `update-mbti.sh` / `.mbti` 零漂移零未跟踪：通过
+  - `[3/7]` 三后端 `moon check --deny-warn` + `check-editor-writer.py`：通过
+  - `[4/7]` `native` 后端：`Total tests: 166, passed: 166, failed: 0` / `MoonBit discovery passed=166 failed=0 unknown=0`
+  - `[5/7]` `js` 后端：`Total tests: 166, passed: 166, failed: 0` / `MoonBit discovery passed=166 failed=0 unknown=0`
+  - `[6/7]` `wasm-gc` 后端：`Total tests: 166, passed: 166, failed: 0` / `MoonBit discovery passed=166 failed=0 unknown=0`
+  - `[7/7]` 原生门禁 + Phase 1 全量回归 + `test-ui-native.sh` + `test-host-failures.sh`：
+    - `ui_native ABI passed: moonbit_init=1 exports=8 callbacks=5 failed=0 unknown=0`
+    - 常规与 ASan+UBSan C11：`C11 ui_native roundtrip passed: pool_tests=4 wire_tests=1 host_tests=2 abi_tests=3 showcase_steps=15 list_editor_steps=18 scale_50k=1 clean=1`
+    - C11 双黄金：Q-01 `steps=15 bytes=69407 exact_match=1 failed=0 unknown=0`；Q-02 `steps=18 bytes=422892 exact_match=1 failed=0 unknown=0`
+    - Android JNI：`UI JNI verified: methods=29 callbacks=3 failed=0 unknown=0`
+    - 双 SDK iOS Simulator：`BasisUIHostTests` `8/8 Passed`；双黄金 `UIView` 回读 Q-01 `69,407B` 与 Q-02 `422,892B` 均 `exact_match=1`；`iOS UI host verification passed: sdks=2 moonbit_init=1 tests=8 golden_reconciled=2 failed=0 unknown=0`
+    - 末尾：`==> All basis CI gates passed.`

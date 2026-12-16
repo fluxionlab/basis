@@ -1,0 +1,35 @@
+=== gh pr view ===
+{"headRefOid":"9d6cdf9e0b477d55b816218fa9fc23d9a794a83d","isDraft":true,"number":4,"statusCheckRollup":[{"__typename":"CheckRun","completedAt":"2026-12-16T13:15:23Z","conclusion":"SUCCESS","detailsUrl":"https://github.com/fluxionlab/basis/actions/runs/49802637463/job/153438494721","name":"check (ubuntu-latest)","startedAt":"2026-12-16T13:01:17Z","status":"COMPLETED","workflowName":"CI"},{"__typename":"CheckRun","completedAt":"2026-12-16T14:03:36Z","conclusion":"SUCCESS","detailsUrl":"https://github.com/fluxionlab/basis/actions/runs/49802637463/job/153438494539","name":"check (macos-latest)","startedAt":"2026-12-16T13:01:18Z","status":"COMPLETED","workflowName":"CI"},{"__typename":"CheckRun","completedAt":"2026-12-16T13:24:42Z","conclusion":"SUCCESS","detailsUrl":"https://github.com/fluxionlab/basis/actions/runs/49802637463/job/153438494031","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-16T13:01:17Z","status":"COMPLETED","workflowName":"CI"}],"url":"https://github.com/fluxionlab/basis/pull/4"}
+=== gh pr checks ===
+check (macos-latest)	pass	1h2m18s	https://github.com/fluxionlab/basis/actions/runs/49802637463/job/153438494539	
+check (ubuntu-24.04, true)	pass	23m25s	https://github.com/fluxionlab/basis/actions/runs/49802637463/job/153438494031	
+check (ubuntu-latest)	pass	14m6s	https://github.com/fluxionlab/basis/actions/runs/49802637463/job/153438494721	
+=== gh run view 49802637463 ===
+
+✓ composable-list-and-editor CI fluxionlab/basis#4 · 49802637463
+Triggered via pull_request about 1 hour ago
+
+JOBS
+✓ check (ubuntu-24.04, true) in 23m25s (ID 153438494031)
+✓ check (macos-latest) in 1h2m18s (ID 153438494539)
+✓ check (ubuntu-latest) in 14m6s (ID 153438494721)
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-java@v4, actions/setup-node@v4, gradle/actions/setup-gradle@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+check (ubuntu-24.04, true): .github#3
+
+! setup-java v4 is deprecated and will no longer receive updates. Please migrate to actions/setup-java@v5.
+check (ubuntu-24.04, true): .github#14
+
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+check (macos-latest): .github#3
+
+- Due to capacity constraints, jobs targeting macOS arm64 runners may experience longer queue times.
+check (macos-latest): .github#1
+
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+check (ubuntu-latest): .github#2
+
+
+For more information about a job, try: gh run view --job=<job-id>
+View this run on GitHub: https://github.com/fluxionlab/basis/actions/runs/49802637463

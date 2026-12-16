@@ -1,0 +1,32 @@
+=== PART 1: Independent red-before-fix confirmation (dad6f41 virtual_list.mbt + 66d3eec list_editor_test.mbt) ===
+--- target=native ---
+[fluxionlab/basis] test ui/list_editor_test.mbt:1492 ("DEF-04 regression 1: departing row gaining focus or IME composition during rejected frame revives into mounted without losing state") failed: src/ui/list_editor_test.mbt:1531:7-1531:90@fluxionlab/basis FAILED: DEF-04: departing row Input 1 was destroyed despite active focus/composing!
+[fluxionlab/basis] test ui/list_editor_test.mbt:1593 ("DEF-04 regression 2: departing row revived after viewport resize syncs fill_width wrapper via both scroll_to and pinned revival") failed: src/ui/list_editor_test.mbt:1670:3-1670:62@fluxionlab/basis FAILED: `390 != 500`
+diff:
+-390 +500
+Total tests: 32, passed: 30, failed: 2.
+EXIT_red_native=2
+--- target=js ---
+[fluxionlab/basis] test ui/list_editor_test.mbt:1492 ("DEF-04 regression 1: departing row gaining focus or IME composition during rejected frame revives into mounted without losing state") failed: src/ui/list_editor_test.mbt:1531:7-1531:90@fluxionlab/basis FAILED: DEF-04: departing row Input 1 was destroyed despite active focus/composing!
+[fluxionlab/basis] test ui/list_editor_test.mbt:1593 ("DEF-04 regression 2: departing row revived after viewport resize syncs fill_width wrapper via both scroll_to and pinned revival") failed: src/ui/list_editor_test.mbt:1670:3-1670:62@fluxionlab/basis FAILED: `390 != 500`
+diff:
+-390 +500
+Total tests: 32, passed: 30, failed: 2.
+EXIT_red_js=2
+--- target=wasm-gc ---
+[fluxionlab/basis] test ui/list_editor_test.mbt:1492 ("DEF-04 regression 1: departing row gaining focus or IME composition during rejected frame revives into mounted without losing state") failed: src/ui/list_editor_test.mbt:1531:7-1531:90@fluxionlab/basis FAILED: DEF-04: departing row Input 1 was destroyed despite active focus/composing!
+[fluxionlab/basis] test ui/list_editor_test.mbt:1593 ("DEF-04 regression 2: departing row revived after viewport resize syncs fill_width wrapper via both scroll_to and pinned revival") failed: src/ui/list_editor_test.mbt:1670:3-1670:62@fluxionlab/basis FAILED: `390 != 500`
+diff:
+-390 +500
+Total tests: 32, passed: 30, failed: 2.
+EXIT_red_wasm-gc=2
+=== PART 2: Independent adversarial probes A/B/C/D on 66d3eec ===
+--- probes target=native ---
+Total tests: 35, passed: 35, failed: 0.
+EXIT_probes_native=0
+--- probes target=js ---
+Total tests: 35, passed: 35, failed: 0.
+EXIT_probes_js=0
+--- probes target=wasm-gc ---
+Total tests: 35, passed: 35, failed: 0.
+EXIT_probes_wasm-gc=0
