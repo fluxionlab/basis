@@ -1,0 +1,48 @@
+=== c6 Independent Verification Evidence (commit 0e7f3a1f85d631001c33070c212fff2a59129ec6) ===
+
+1. Clean Clone Local Gates (/tmp/c6-clean-verify @ 0e7f3a1):
+   - Phase 1 locked files diff vs origin/main: LOCKED_COUNT=0
+   - scripts/test-native-hosts.sh diff vs origin/main: single appended line `bash scripts/test-ui-native.sh`
+   - .deps/{delta,layout,locus} status: clean=yes (all 3)
+   - bash scripts/update-mbti.sh + git diff --exit-code: exit=0, untracked_mbti=none
+   - moon fmt --check ./src README.mbt.md: exit=0
+   - moon check --deny-warn (native/js/wasm-gc ./src ./src/app ./src/ui_wire ./src/ui + native ./src/ui_native): exit=0
+   - bash scripts/test-moon.sh --target native  ./src ./src/app ./src/ui_wire ./src/ui: passed=147 failed=0 unknown=0
+   - bash scripts/test-moon.sh --target js      ./src ./src/app ./src/ui_wire ./src/ui: passed=147 failed=0 unknown=0
+   - bash scripts/test-moon.sh --target wasm-gc ./src ./src/app ./src/ui_wire ./src/ui: passed=147 failed=0 unknown=0
+   - python3 scripts/check-editor-writer.py: exit=0
+   - python3 scripts/check-jni.py: exit=0
+   - bash scripts/test-native-host-gate.sh: Native host gate self-tests passed.
+   - bash scripts/test-ui-native.sh:
+     * ui_native ABI passed: moonbit_init=1 exports=7 callbacks=5 failed=0 unknown=0
+     * C11 ui_native roundtrip passed: pool_tests=4 wire_tests=1 host_tests=1 abi_tests=2 showcase_steps=15 clean=1
+     * UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+     * UI JNI verified: methods=25 callbacks=3 failed=0 unknown=0
+     * BasisUI XCTest summary: Passed 5 of 5
+     * iOS UI host verification passed: sdks=2 moonbit_init=1 tests=5 golden_reconciled=1 failed=0 unknown=0
+   - Extra strict check on platforms/android_ui/bridge_ui.c (-std=c11 -Wall -Wextra -Werror -Wswitch-enum -pedantic -Wshadow): exit=0
+
+2. Remote Draft PR #3 & GitHub Actions Run 49743190953 Independent Audit (via gh pr view / gh run view --log):
+   - PR #3: state=OPEN, isDraft=true, base=main, head=composable-viewctx-spine, headRefOid=0e7f3a1f85d631001c33070c212fff2a59129ec6
+   - check (ubuntu-latest) [job 153247147799]: SUCCESS (C11 roundtrip + golden 69407B + UI JNI 25/3 + All basis CI gates passed)
+   - check (macos-latest)  [job 153247145817]: SUCCESS (C11 roundtrip + UI JNI 25/3 + BasisUI XCTest 5/5 + iOS golden 69407B + All basis CI gates passed)
+   - check (ubuntu-24.04, true) [job 153247229570]: SUCCESS
+     * libbasis_ui-x86_64.so: ELF 64-bit x86-64, UI JNI verified: methods=25 callbacks=3, moonbit_init=1
+     * libbasis_ui-arm64-v8a.so: ELF 64-bit ARM aarch64, UI JNI verified: methods=25 callbacks=3, moonbit_init=1
+     * BasisUI Android unit compiled == discovered (4/4): BasisUIGeometryUnitTest.{rgbaArgbRoundtripBijection,fixed2FormattingAndPixelSnapRoundtrip,deterministicMeasureFormulaMatchesCrossHostSpec,littleEndianWireAndJsonEscaping}
+     * BasisUI Android instrumented compiled == discovered (5/5 on API 35 emulator-5554): BasisUIHostInstrumentedTest.{liveActivityMountAndInteractiveViews,showcase15StepGoldenReconciliationFromViewHierarchy,showcaseTrajectoryWithRealStaticLayoutAndDraw,fourPartyStaggeredDeleteSameFrameABAAndDrawFlight,borrowUplinkPointerImageFailedWrapAndDirectDispose}
+     * UI golden trajectory reconciled from real Android View logcat: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+     * Android UI host verification passed: abis=2 moonbit_init=1 unit_tests=4 android_tests=5 golden_reconciled=1 failed=0 unknown=0
+     * Phase 1 prefix hits in Phase 2 output: 0 (no collision with articleTest / XCTest discovered)
+     * test-host-failures.sh & All basis CI gates passed.
+
+3. Independent Negative Qualification & C11 Mock-JNI ASan+UBSan Adversarial Harness:
+   - build-android-ui.sh negative args (--bogus -> exit=2, extra arg -> exit=2, missing ANDROID_HOME -> exit=1)
+   - test-ui-native.sh negative args (BASIS_ANDROID=bogus -> exit=1, --bad-flag -> exit=2)
+   - check-ui-jni.py 6/6 mutations rejected (unrecognized_decl, unsupported_type, extra_native, wrong_cb_sig, phase1_isolation, phase1_native_sym)
+   - C11 mock-JNI harness linked with real bridge_ui.c + basis_text_pool.c + basis_ui_wire.c + ui_native.a under -fsanitize=address,undefined:
+     * Cross-peer isolation (peer2 rejected on peer1 handle)
+     * Measure error paths (null, wrong len, NaN, negative, JNI exception) release pool cleanly with 0 active / 0 violations
+     * Draw ticket array growth (>4 tickets) and out-of-order finish without leaks
+     * Real ui_native mount + onApplyFrame=false + JNI exception rollback + recovery + #borrow RC==1 check + direct dispose
+     * Result: PASSED (destroy_calls=14, live_local=0, live_weak=0, 0 ASan/UBSan findings)

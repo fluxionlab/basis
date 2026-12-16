@@ -1,0 +1,96 @@
+=== CLEAN CLONE HEAD ===
+84e842a7c5956b0297ec69e90ff85ac01dc02613
+=== 1. update-mbti.sh + zero drift + no untracked mbti ===
+Finished. moon: ran 20 tasks, now up to date
+Finished. moon: ran 5 tasks, now up to date
+mbti_drift=0 untracked=0
+=== 2. moon fmt --check ===
+Finished. moon: ran 5 tasks, now up to date
+fmt_check=ok
+=== 3. moon check --deny-warn (native/js/wasm-gc) ===
+ALL_PKGS=(./src/app ./src/button_native ./src ./src/ui ./src/ui_wire)
+ISOMORPHIC_PKGS=(./src/app ./src ./src/ui ./src/ui_wire)
+Finished. moon: ran 34 tasks, now up to date
+Finished. moon: ran 12 tasks, now up to date
+Finished. moon: ran 12 tasks, now up to date
+check_all_3targets=ok
+=== 4. moon test (native/js/wasm-gc) ./src/ui_wire ./src/ui ===
+--- native ---
+Total tests: 26, passed: 26, failed: 0.
+--- js ---
+Total tests: 26, passed: 26, failed: 0.
+--- wasm-gc ---
+Total tests: 26, passed: 26, failed: 0.
+=== 5. scripts/test-moon.sh (native/js/wasm-gc) ===
+--- test-moon native ---
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.183
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.183
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.183
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.183
+CanvasE1 K1 supported PushTransform PopTransform DrawRectFill DrawTextRun unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawImage
+CanvasE1 K2 native Down Move Up Cancel Grey Red Blue Undo Lost Adjust Erase Remove_Chart Caption Rebind Drop_Label Switch synthetic Enter Leave excluded Wheel (touch input)
+CanvasE1 root canvas, non-canvas roots adaptive article counter document editor pairs windowed
+CanvasE3 K2 moon frames=32 callbacks=38 exits=6 pixels=2539520 passed=94 failed=0 unknown=0 ms/record=0.006323
+CanvasE4 K1 moon frames=22 pools=2 recovery=1 closeWithCapture=3 callbacks=13 pixels=3194880 passed=57 failed=0 unknown=0 ms/record=0.009656
+CanvasE1 K1 moon frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 moon callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 moon passed=23 failed=0 unknown=0 ms/record=0.003082
+CanvasE2 K1 moon frames=13 pixels=2785280 packets=12 passed=40 failed=0 unknown=0 ms/record=0.010441
+CanvasE1 bounds moon passed=106 failed=0 unknown=0
+--- test-moon js ---
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.161
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.161
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.161
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.161
+CanvasE1 K1 supported PushTransform PopTransform DrawRectFill DrawTextRun unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawImage
+CanvasE1 K2 native Down Move Up Cancel Grey Red Blue Undo Lost Adjust Erase Remove_Chart Caption Rebind Drop_Label Switch synthetic Enter Leave excluded Wheel (touch input)
+CanvasE1 root canvas, non-canvas roots adaptive article counter document editor pairs windowed
+CanvasE3 K2 moon frames=32 callbacks=38 exits=6 pixels=2539520 passed=94 failed=0 unknown=0 ms/record=0.006273
+CanvasE4 K1 moon frames=22 pools=2 recovery=1 closeWithCapture=3 callbacks=13 pixels=3194880 passed=57 failed=0 unknown=0 ms/record=0.009725
+CanvasE1 K1 moon frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 moon callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 moon passed=23 failed=0 unknown=0 ms/record=0.003179
+CanvasE2 K1 moon frames=13 pixels=2785280 packets=12 passed=40 failed=0 unknown=0 ms/record=0.009320
+CanvasE1 bounds moon passed=106 failed=0 unknown=0
+--- test-moon wasm-gc ---
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.186
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.186
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.186
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.186
+CanvasE1 K1 supported PushTransform PopTransform DrawRectFill DrawTextRun unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawImage
+CanvasE1 K2 native Down Move Up Cancel Grey Red Blue Undo Lost Adjust Erase Remove_Chart Caption Rebind Drop_Label Switch synthetic Enter Leave excluded Wheel (touch input)
+CanvasE1 root canvas, non-canvas roots adaptive article counter document editor pairs windowed
+CanvasE3 K2 moon frames=32 callbacks=38 exits=6 pixels=2539520 passed=94 failed=0 unknown=0 ms/record=0.006305
+CanvasE4 K1 moon frames=22 pools=2 recovery=1 closeWithCapture=3 callbacks=13 pixels=3194880 passed=57 failed=0 unknown=0 ms/record=0.010227
+CanvasE1 K1 moon frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 moon callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 moon passed=23 failed=0 unknown=0 ms/record=0.003109
+CanvasE2 K1 moon frames=13 pixels=2785280 packets=12 passed=40 failed=0 unknown=0 ms/record=0.009404
+CanvasE1 bounds moon passed=106 failed=0 unknown=0
+=== 6. check-editor-writer.py ===
+Editor atom writes=1 unclassified=0 EditorRow::resolve
+Editor density projection checked against the published frame
+Window edge readers checked, both viewport comparisons use the shared boundary
+Window size callback, supplied dimensions, both effective axes and picture split checked
+Window offset readers, anchor, focus correction, native drag and clamp checked
+Confirmed control routing checked across window projection, acknowledgment and disposal
+=== 7. Phase 1 locked paths diff vs baseline 911d627 ===
+LOCKED_DIFF=[]
+=== 8. Upstream .deps cleanliness ===
+.deps/delta clean=yes
+.deps/layout clean=yes
+.deps/locus clean=yes
+=== c3 adversarial probes: native ===
+[fluxionlab/basis] test ui/c3_adversarial_test.mbt:153 ("c3 adversarial: image bind_style preserves intrinsic size across reactive style update") failed: src/ui/c3_adversarial_test.mbt:172:3-172:36@fluxionlab/basis FAILED: `390 != 0`
+diff:
+-390 +0
+Total tests: 34, passed: 33, failed: 1.
+=== c3 adversarial probes (fixed align_items): native ===
+Total tests: 34, passed: 34, failed: 0.
+=== c3 adversarial probes (fixed align_items): js ===
+Total tests: 34, passed: 34, failed: 0.
+=== c3 adversarial probes (fixed align_items): wasm-gc ===
+Total tests: 34, passed: 34, failed: 0.

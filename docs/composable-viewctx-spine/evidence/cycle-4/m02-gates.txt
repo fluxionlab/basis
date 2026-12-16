@@ -1,0 +1,338 @@
+=== [1] update-mbti.sh & moon fmt --check ===
+Finished. moon: ran 21 tasks, now up to date
+Finished. moon: no work to do
+Finished. moon: ran 5 tasks, now up to date
+mbti_diff=0
+=== [2] moon check --deny-warn (native/js/wasm-gc) ===
+Finished. moon: ran 37 tasks, now up to date
+Finished. moon: no work to do
+Finished. moon: no work to do
+=== [3] moon build --target native --release --deny-warn ./src/ui_native ===
+Finished. moon: no work to do
+Artifacts:
+  fluxionlab/basis/ui_native  native  /Users/draco/Work/fluxionlab/basis/composable-viewctx-spine/_build/native/release/build/fluxionlab/basis/ui_native/ui_native.a
+=== [4] test-ui-native.sh --c11-only ===
+==> [ui_native] Checking portable ISO C11 stub...
+==> [ui_native] Building foreign_library archive (release, --deny-warn)...
+Finished. moon: no work to do
+Artifacts:
+  fluxionlab/basis/ui_native  native  /Users/draco/Work/fluxionlab/basis/composable-viewctx-spine/_build/native/release/build/fluxionlab/basis/ui_native/ui_native.a
+==> [ui_native] Verifying generated C against src/ui_native/abi.h...
+==> [ui_native] Compiling shared C11 pool, wire codec, host, and roundtrip...
+==> [ui_native] Checking archive ABI, single moonbit_init, and #borrow boundaries...
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=7 callbacks=5 failed=0 unknown=0
+==> [ui_native] Linking and running C11 roundtrip + 15-step golden trajectory...
+C11 ui_native roundtrip passed: pool_tests=4 wire_tests=1 host_tests=1 abi_tests=2 showcase_steps=15 clean=1
+UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+=== [5] pedantic ISO C11 syntax check ===
+pedantic_c11=ok
+=== [6] test-moon.sh (native/js/wasm-gc) ===
+./_build/native/debug/test/fluxionlab/basis/ui_wire/ui_wire.blackbox_test.exe wire_test.mbt:0-9
+[fluxionlab/basis] test ui/ui_test.mbt:2 ("showcase_card_root deterministic trajectory on VirtualMobileHost") ok
+[fluxionlab/basis] test ui/ui_test.mbt:297 ("four-party text pool: shared ID staggered delete, same-frame A->B->A, and draw-in-flight deferral") ok
+[fluxionlab/basis] test ui/ui_test.mbt:349 ("reorder_children emits ReorderChildren opcode and updates host order") ok
+[fluxionlab/basis] test ui/ui_test.mbt:393 ("pure visual text color update triggers 0 layout solves and 0 text measures") ok
+[fluxionlab/basis] test ui/ui_test.mbt:448 ("dead parent scope aborts component mounting silently without leaks") ok
+[fluxionlab/basis] test ui/ui_test.mbt:481 ("DEF-02 regression: rejected unmount of last root child resyncs empty FLAG_FULL_SYNC frame and stays idle after") ok
+[fluxionlab/basis] test ui/ui_test.mbt:529 ("DEF-03 regression: reorder_children rejects invalid, destroyed, non-existent, and leaf handles without dirtying") ok
+[fluxionlab/basis] test ui/ui_test.mbt:584 ("DEF-02/DEF-03 extended: empty root initial/reconnect sync, dynamic-slot & non-permutation reorder rejection") ok
+[fluxionlab/basis] test ui/ui_test.mbt:638 ("disposing parent and live-disposing sibling scopes abort all 8 builders, component, and mount_dynamic without leaks") ok
+[fluxionlab/basis] test ui/ui_test.mbt:718 ("self-capturing callbacks (press, pointer, image_loaded, image_failed) clean up to 0 on unmount and dispose") ok
+[fluxionlab/basis] test ui/ui_test.mbt:870 ("image_reactive source switch allocates new request_id, discards stale/wrong-view events, handles ImageFailed and bind_tint") ok
+[fluxionlab/basis] test ui/ui_test.mbt:982 ("nested and sibling mount_dynamic slots preserve exact order across toggle permutations") ok
+[fluxionlab/basis] test ui/ui_test.mbt:1073 ("N-04: multiple active Text siblings in same parent preserve order and layout rects across 5 pool-switching reconnects") ok
+[fluxionlab/basis] test ui/ui_test.mbt:1164 ("environment scale, viewport, safe-area, dark-mode changes remeasure same pool and retire old ShapedTextIds cleanly") ok
+[fluxionlab/basis] test ui/ui_test.mbt:1286 ("direct dispose without next frame cleans pending mutations and un-retried rejected frames in both teardown orders") ok
+[fluxionlab/basis] test ui/ui_test.mbt:1367 ("reorder_children identity, ViewCtx path, duplicate-id, leaf Button/Image, and post-dispose rejection") ok
+[fluxionlab/basis] test ui/ui_test.mbt:1415 ("showcase_card_root golden trajectory invariants and cross-backend canonical JSON") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:2 ("downlink frame roundtrip covers all 9 opcodes and 8-byte alignment") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:62 ("uplink events roundtrip covers all 7 event kinds") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:127 ("decoder rejects unknown opcode, bad phase order, truncation, and NaN") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:240 ("DEF-01 regression: decode_frame rejects overflowing rec_len across variable and fixed opcodes without panic") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:385 ("downlink header negative boundaries: magic, version, alignment, length, seq, flags, op_count") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:479 ("downlink per-opcode negative boundaries cover all 9 opcodes, reserved bytes, padding, NaN/Inf, UTF-16, and phase order") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:887 ("encode_frame and encode_event reject all invalid header and payload arguments") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:1066 ("uplink decode_event negative boundaries cover all 7 event kinds, header errors, and NaN/Inf") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:1283 ("Wire* constructors sanitize NaN/Inf/negative values and preserve Eq reflexivity") ok
+Total tests: 147, passed: 147, failed: 0.
+MoonBit discovery passed=147 failed=0 unknown=0
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+S1 passed=20 failed=0 unknown=0
+S2 passed=12 failed=0 unknown=0
+S3 passed=14 failed=0 unknown=0
+S4 passed=18 failed=0 unknown=0
+S5 passed=14 failed=0 unknown=0
+FR02 passed=352 failed=0 unknown=0
+FR03 passed=8 failed=0 unknown=0
+K1 E1 passed=18 failed=0 unknown=0
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28 indexed=32 widthReads=22 widthUpdates=31
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28 indexed=1000 widthReads=76 widthUpdates=1001
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28 indexed=10000 widthReads=94 widthUpdates=10005
+K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161 widthReads=53 widthUpdates=157
+K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001 widthReads=145 widthUpdates=4048
+K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001 widthReads=177 widthUpdates=40082
+K1/K2 W2Width n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=53 projected=49 indexed=132 widthReads=47 widthUpdates=128
+K1/K2 W2Width n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=100 projected=49 indexed=4004 widthReads=136 widthUpdates=3063
+K1/K2 W2Width n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=134 projected=49 indexed=40004 widthReads=167 widthUpdates=30099
+K1/K2 W2Pixel n=32 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=57 projected=54 indexed=164 widthReads=48 widthUpdates=140
+K1/K2 W2Pixel n=1000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=110 projected=54 indexed=5004 widthReads=135 widthUpdates=3068
+K1/K2 W2Pixel n=10000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=145 projected=54 indexed=50004 widthReads=162 widthUpdates=30106
+K1/K2 W3Commit n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+K1/K2 W3Commit n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+K1/K2 W3Commit n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+K1/K2 W3Cancel n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+K1/K2 W3Cancel n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+K1/K2 W3Cancel n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+K1/K2 W3Refusal n=32 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=64 projected=60 indexed=40 widthReads=52 widthUpdates=51
+K1/K2 W3Refusal n=1000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=120 projected=60 indexed=1008 widthReads=160 widthUpdates=1041
+K1/K2 W3Refusal n=10000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=168 projected=60 indexed=10008 widthReads=196 widthUpdates=10061
+K1/K2 W4Head n=32 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=22 projected=19 indexed=65 widthReads=17 widthUpdates=68
+K1/K2 W4Head n=1000 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=40 projected=19 indexed=2001 widthReads=53 widthUpdates=2005
+K1/K2 W4Head n=10000 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=54 projected=19 indexed=20001 widthReads=65 widthUpdates=20014
+K1/K2 W4Batch n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=25 projected=23 indexed=70 widthReads=15 widthUpdates=70
+K1/K2 W4Batch n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=43 projected=23 indexed=2006 widthReads=51 widthUpdates=2015
+K1/K2 W4Batch n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=57 projected=23 indexed=20006 widthReads=63 widthUpdates=20027
+PixelEdge passed=15 failed=0 unknown=0
+Publication passed=70 failed=0 unknown=0
+K2 EditorEvent passed=20 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE EDITOR_SCROLL EDITOR_DOWN EDITOR_CANCEL EDITOR_RELEASE EDITOR_BACKGROUND EDITOR_FOREGROUND EDITOR_ACCENT EDITOR_DARK EDITOR_LIGHT EDITOR_ACTIVATE EDITOR_FONTSCALE EDITOR_REQUEST EDITOR_DECODED EDITOR_BACKSTART EDITOR_BACKPROGRESS EDITOR_BACKCANCEL EDITOR_BACKCOMMIT EDITOR_OPENDRAWER
+K2 EditorCommand passed=7 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE EDITOR_WINDOW EDITOR_TOOLBAR EDITOR_ILLUSTRATION EDITOR_NAVIGATION
+KE-C3-01 passed=139 exits=21 failed=0 unknown=0 sources=5 timings=4 pop=1
+KE-C2-01 passed=50 exits=5 submit=1 failed=0 unknown=0 SetAt ReplaceAll Splice branch Clear+Splice
+K1/K2 E2 passed=19 duplicate=1 failed=0 unknown=0
+K2 E4 passed=14 failed=0 unknown=0 plus E1 path 2
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+K1/K2 E3 passed=45 exits=6 invalid=12 failed=0 unknown=0 composition=commit,cancel,retain
+K2 edit teardown passed=3 failed=0 unknown=0
+One-time code moon F=9 exits=1 W=0 failed=0 unknown=0
+KE-C7-01 handover passed=7 failed=0 unknown=0
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.210
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.210
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.210
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.210
+CanvasE3 K2 moon frames=32 callbacks=38 exits=6 pixels=2539520 passed=94 failed=0 unknown=0 ms/record=0.006504
+CanvasE4 K1 moon frames=22 pools=2 recovery=1 closeWithCapture=3 callbacks=13 pixels=3194880 passed=57 failed=0 unknown=0 ms/record=0.009760
+CanvasE1 K1 moon frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 moon callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 moon passed=23 failed=0 unknown=0 ms/record=0.003205
+CanvasE2 K1 moon frames=13 pixels=2785280 packets=12 passed=40 failed=0 unknown=0 ms/record=0.009455
+CanvasE1 bounds moon passed=106 failed=0 unknown=0
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/ui_wire/ui_wire.blackbox_test.js wire_test.mbt:0-9
+[fluxionlab/basis] test ui/ui_test.mbt:2 ("showcase_card_root deterministic trajectory on VirtualMobileHost") ok
+[fluxionlab/basis] test ui/ui_test.mbt:297 ("four-party text pool: shared ID staggered delete, same-frame A->B->A, and draw-in-flight deferral") ok
+[fluxionlab/basis] test ui/ui_test.mbt:349 ("reorder_children emits ReorderChildren opcode and updates host order") ok
+[fluxionlab/basis] test ui/ui_test.mbt:393 ("pure visual text color update triggers 0 layout solves and 0 text measures") ok
+[fluxionlab/basis] test ui/ui_test.mbt:448 ("dead parent scope aborts component mounting silently without leaks") ok
+[fluxionlab/basis] test ui/ui_test.mbt:481 ("DEF-02 regression: rejected unmount of last root child resyncs empty FLAG_FULL_SYNC frame and stays idle after") ok
+[fluxionlab/basis] test ui/ui_test.mbt:529 ("DEF-03 regression: reorder_children rejects invalid, destroyed, non-existent, and leaf handles without dirtying") ok
+[fluxionlab/basis] test ui/ui_test.mbt:584 ("DEF-02/DEF-03 extended: empty root initial/reconnect sync, dynamic-slot & non-permutation reorder rejection") ok
+[fluxionlab/basis] test ui/ui_test.mbt:638 ("disposing parent and live-disposing sibling scopes abort all 8 builders, component, and mount_dynamic without leaks") ok
+[fluxionlab/basis] test ui/ui_test.mbt:718 ("self-capturing callbacks (press, pointer, image_loaded, image_failed) clean up to 0 on unmount and dispose") ok
+[fluxionlab/basis] test ui/ui_test.mbt:870 ("image_reactive source switch allocates new request_id, discards stale/wrong-view events, handles ImageFailed and bind_tint") ok
+[fluxionlab/basis] test ui/ui_test.mbt:982 ("nested and sibling mount_dynamic slots preserve exact order across toggle permutations") ok
+[fluxionlab/basis] test ui/ui_test.mbt:1073 ("N-04: multiple active Text siblings in same parent preserve order and layout rects across 5 pool-switching reconnects") ok
+[fluxionlab/basis] test ui/ui_test.mbt:1164 ("environment scale, viewport, safe-area, dark-mode changes remeasure same pool and retire old ShapedTextIds cleanly") ok
+[fluxionlab/basis] test ui/ui_test.mbt:1286 ("direct dispose without next frame cleans pending mutations and un-retried rejected frames in both teardown orders") ok
+[fluxionlab/basis] test ui/ui_test.mbt:1367 ("reorder_children identity, ViewCtx path, duplicate-id, leaf Button/Image, and post-dispose rejection") ok
+[fluxionlab/basis] test ui/ui_test.mbt:1415 ("showcase_card_root golden trajectory invariants and cross-backend canonical JSON") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:2 ("downlink frame roundtrip covers all 9 opcodes and 8-byte alignment") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:62 ("uplink events roundtrip covers all 7 event kinds") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:127 ("decoder rejects unknown opcode, bad phase order, truncation, and NaN") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:240 ("DEF-01 regression: decode_frame rejects overflowing rec_len across variable and fixed opcodes without panic") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:385 ("downlink header negative boundaries: magic, version, alignment, length, seq, flags, op_count") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:479 ("downlink per-opcode negative boundaries cover all 9 opcodes, reserved bytes, padding, NaN/Inf, UTF-16, and phase order") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:887 ("encode_frame and encode_event reject all invalid header and payload arguments") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:1066 ("uplink decode_event negative boundaries cover all 7 event kinds, header errors, and NaN/Inf") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:1283 ("Wire* constructors sanitize NaN/Inf/negative values and preserve Eq reflexivity") ok
+Total tests: 147, passed: 147, failed: 0.
+MoonBit discovery passed=147 failed=0 unknown=0
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+S1 passed=20 failed=0 unknown=0
+S2 passed=12 failed=0 unknown=0
+S3 passed=14 failed=0 unknown=0
+S4 passed=18 failed=0 unknown=0
+S5 passed=14 failed=0 unknown=0
+FR02 passed=352 failed=0 unknown=0
+FR03 passed=8 failed=0 unknown=0
+K1 E1 passed=18 failed=0 unknown=0
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28 indexed=32 widthReads=22 widthUpdates=31
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28 indexed=1000 widthReads=76 widthUpdates=1001
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28 indexed=10000 widthReads=94 widthUpdates=10005
+K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161 widthReads=53 widthUpdates=157
+K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001 widthReads=145 widthUpdates=4048
+K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001 widthReads=177 widthUpdates=40082
+K1/K2 W2Width n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=53 projected=49 indexed=132 widthReads=47 widthUpdates=128
+K1/K2 W2Width n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=100 projected=49 indexed=4004 widthReads=136 widthUpdates=3063
+K1/K2 W2Width n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=134 projected=49 indexed=40004 widthReads=167 widthUpdates=30099
+K1/K2 W2Pixel n=32 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=57 projected=54 indexed=164 widthReads=48 widthUpdates=140
+K1/K2 W2Pixel n=1000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=110 projected=54 indexed=5004 widthReads=135 widthUpdates=3068
+K1/K2 W2Pixel n=10000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=145 projected=54 indexed=50004 widthReads=162 widthUpdates=30106
+K1/K2 W3Commit n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+K1/K2 W3Commit n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+K1/K2 W3Commit n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+K1/K2 W3Cancel n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+K1/K2 W3Cancel n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+K1/K2 W3Cancel n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+K1/K2 W3Refusal n=32 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=64 projected=60 indexed=40 widthReads=52 widthUpdates=51
+K1/K2 W3Refusal n=1000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=120 projected=60 indexed=1008 widthReads=160 widthUpdates=1041
+K1/K2 W3Refusal n=10000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=168 projected=60 indexed=10008 widthReads=196 widthUpdates=10061
+K1/K2 W4Head n=32 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=22 projected=19 indexed=65 widthReads=17 widthUpdates=68
+K1/K2 W4Head n=1000 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=40 projected=19 indexed=2001 widthReads=53 widthUpdates=2005
+K1/K2 W4Head n=10000 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=54 projected=19 indexed=20001 widthReads=65 widthUpdates=20014
+K1/K2 W4Batch n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=25 projected=23 indexed=70 widthReads=15 widthUpdates=70
+K1/K2 W4Batch n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=43 projected=23 indexed=2006 widthReads=51 widthUpdates=2015
+K1/K2 W4Batch n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=57 projected=23 indexed=20006 widthReads=63 widthUpdates=20027
+PixelEdge passed=15 failed=0 unknown=0
+Publication passed=70 failed=0 unknown=0
+K2 EditorEvent passed=20 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE EDITOR_SCROLL EDITOR_DOWN EDITOR_CANCEL EDITOR_RELEASE EDITOR_BACKGROUND EDITOR_FOREGROUND EDITOR_ACCENT EDITOR_DARK EDITOR_LIGHT EDITOR_ACTIVATE EDITOR_FONTSCALE EDITOR_REQUEST EDITOR_DECODED EDITOR_BACKSTART EDITOR_BACKPROGRESS EDITOR_BACKCANCEL EDITOR_BACKCOMMIT EDITOR_OPENDRAWER
+K2 EditorCommand passed=7 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE EDITOR_WINDOW EDITOR_TOOLBAR EDITOR_ILLUSTRATION EDITOR_NAVIGATION
+KE-C3-01 passed=139 exits=21 failed=0 unknown=0 sources=5 timings=4 pop=1
+KE-C2-01 passed=50 exits=5 submit=1 failed=0 unknown=0 SetAt ReplaceAll Splice branch Clear+Splice
+K1/K2 E2 passed=19 duplicate=1 failed=0 unknown=0
+K2 E4 passed=14 failed=0 unknown=0 plus E1 path 2
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+K1/K2 E3 passed=45 exits=6 invalid=12 failed=0 unknown=0 composition=commit,cancel,retain
+K2 edit teardown passed=3 failed=0 unknown=0
+One-time code moon F=9 exits=1 W=0 failed=0 unknown=0
+KE-C7-01 handover passed=7 failed=0 unknown=0
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.223
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.223
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.223
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.223
+CanvasE3 K2 moon frames=32 callbacks=38 exits=6 pixels=2539520 passed=94 failed=0 unknown=0 ms/record=0.006727
+CanvasE4 K1 moon frames=22 pools=2 recovery=1 closeWithCapture=3 callbacks=13 pixels=3194880 passed=57 failed=0 unknown=0 ms/record=0.009773
+CanvasE1 K1 moon frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 moon callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 moon passed=23 failed=0 unknown=0 ms/record=0.003074
+CanvasE2 K1 moon frames=13 pixels=2785280 packets=12 passed=40 failed=0 unknown=0 ms/record=0.010323
+CanvasE1 bounds moon passed=106 failed=0 unknown=0
+moonrun '--test-args=wire_test.mbt:0-9' ./_build/wasm-gc/debug/test/fluxionlab/basis/ui_wire/ui_wire.blackbox_test.wasm --
+[fluxionlab/basis] test ui/ui_test.mbt:2 ("showcase_card_root deterministic trajectory on VirtualMobileHost") ok
+[fluxionlab/basis] test ui/ui_test.mbt:297 ("four-party text pool: shared ID staggered delete, same-frame A->B->A, and draw-in-flight deferral") ok
+[fluxionlab/basis] test ui/ui_test.mbt:349 ("reorder_children emits ReorderChildren opcode and updates host order") ok
+[fluxionlab/basis] test ui/ui_test.mbt:393 ("pure visual text color update triggers 0 layout solves and 0 text measures") ok
+[fluxionlab/basis] test ui/ui_test.mbt:448 ("dead parent scope aborts component mounting silently without leaks") ok
+[fluxionlab/basis] test ui/ui_test.mbt:481 ("DEF-02 regression: rejected unmount of last root child resyncs empty FLAG_FULL_SYNC frame and stays idle after") ok
+[fluxionlab/basis] test ui/ui_test.mbt:529 ("DEF-03 regression: reorder_children rejects invalid, destroyed, non-existent, and leaf handles without dirtying") ok
+[fluxionlab/basis] test ui/ui_test.mbt:584 ("DEF-02/DEF-03 extended: empty root initial/reconnect sync, dynamic-slot & non-permutation reorder rejection") ok
+[fluxionlab/basis] test ui/ui_test.mbt:638 ("disposing parent and live-disposing sibling scopes abort all 8 builders, component, and mount_dynamic without leaks") ok
+[fluxionlab/basis] test ui/ui_test.mbt:718 ("self-capturing callbacks (press, pointer, image_loaded, image_failed) clean up to 0 on unmount and dispose") ok
+[fluxionlab/basis] test ui/ui_test.mbt:870 ("image_reactive source switch allocates new request_id, discards stale/wrong-view events, handles ImageFailed and bind_tint") ok
+[fluxionlab/basis] test ui/ui_test.mbt:982 ("nested and sibling mount_dynamic slots preserve exact order across toggle permutations") ok
+[fluxionlab/basis] test ui/ui_test.mbt:1073 ("N-04: multiple active Text siblings in same parent preserve order and layout rects across 5 pool-switching reconnects") ok
+[fluxionlab/basis] test ui/ui_test.mbt:1164 ("environment scale, viewport, safe-area, dark-mode changes remeasure same pool and retire old ShapedTextIds cleanly") ok
+[fluxionlab/basis] test ui/ui_test.mbt:1286 ("direct dispose without next frame cleans pending mutations and un-retried rejected frames in both teardown orders") ok
+[fluxionlab/basis] test ui/ui_test.mbt:1367 ("reorder_children identity, ViewCtx path, duplicate-id, leaf Button/Image, and post-dispose rejection") ok
+[fluxionlab/basis] test ui/ui_test.mbt:1415 ("showcase_card_root golden trajectory invariants and cross-backend canonical JSON") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:2 ("downlink frame roundtrip covers all 9 opcodes and 8-byte alignment") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:62 ("uplink events roundtrip covers all 7 event kinds") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:127 ("decoder rejects unknown opcode, bad phase order, truncation, and NaN") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:240 ("DEF-01 regression: decode_frame rejects overflowing rec_len across variable and fixed opcodes without panic") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:385 ("downlink header negative boundaries: magic, version, alignment, length, seq, flags, op_count") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:479 ("downlink per-opcode negative boundaries cover all 9 opcodes, reserved bytes, padding, NaN/Inf, UTF-16, and phase order") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:887 ("encode_frame and encode_event reject all invalid header and payload arguments") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:1066 ("uplink decode_event negative boundaries cover all 7 event kinds, header errors, and NaN/Inf") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:1283 ("Wire* constructors sanitize NaN/Inf/negative values and preserve Eq reflexivity") ok
+Total tests: 147, passed: 147, failed: 0.
+MoonBit discovery passed=147 failed=0 unknown=0
+K2 Slot passed=3 failed=0 unknown=0 BASIS_COLUMN BASIS_LABEL BASIS_BUTTON
+K2 Event passed=11 failed=0 unknown=0 BASIS_PRESS BASIS_CANCEL BASIS_TINT BASIS_CAPTION BASIS_REBIND BASIS_HIDE BASIS_SHOW BASIS_REORDER BASIS_REMOVEBUTTON BASIS_SHARE BASIS_REMOVELABEL
+K2 Command passed=3 failed=0 unknown=0 BASIS_VIEW BASIS_INK BASIS_STRUCTURE
+S1 passed=20 failed=0 unknown=0
+S2 passed=12 failed=0 unknown=0
+S3 passed=14 failed=0 unknown=0
+S4 passed=18 failed=0 unknown=0
+S5 passed=14 failed=0 unknown=0
+FR02 passed=352 failed=0 unknown=0
+FR03 passed=8 failed=0 unknown=0
+K1 E1 passed=18 failed=0 unknown=0
+K1/K2 W1 n=32 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=35 projected=28 indexed=32 widthReads=22 widthUpdates=31
+K1/K2 W1 n=1000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=60 projected=28 indexed=1000 widthReads=76 widthUpdates=1001
+K1/K2 W1 n=10000 passed=8 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=10 probes=84 projected=28 indexed=10000 widthReads=94 widthUpdates=10005
+K1/K2 W2 n=32 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=64 projected=56 indexed=161 widthReads=53 widthUpdates=157
+K1/K2 W2 n=1000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=118 projected=56 indexed=5001 widthReads=145 widthUpdates=4048
+K1/K2 W2 n=10000 passed=12 failed=0 unknown=0 peak=5 nodes=8 allocations=6 recycled=14 probes=160 projected=56 indexed=50001 widthReads=177 widthUpdates=40082
+K1/K2 W2Width n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=53 projected=49 indexed=132 widthReads=47 widthUpdates=128
+K1/K2 W2Width n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=100 projected=49 indexed=4004 widthReads=136 widthUpdates=3063
+K1/K2 W2Width n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=1 probes=134 projected=49 indexed=40004 widthReads=167 widthUpdates=30099
+K1/K2 W2Pixel n=32 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=57 projected=54 indexed=164 widthReads=48 widthUpdates=140
+K1/K2 W2Pixel n=1000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=110 projected=54 indexed=5004 widthReads=135 widthUpdates=3068
+K1/K2 W2Pixel n=10000 passed=13 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=6 probes=145 projected=54 indexed=50004 widthReads=162 widthUpdates=30106
+K1/K2 W3Commit n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+K1/K2 W3Commit n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+K1/K2 W3Commit n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+K1/K2 W3Cancel n=32 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=54 projected=49 indexed=127 widthReads=45 widthUpdates=124
+K1/K2 W3Cancel n=1000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=100 projected=49 indexed=3999 widthReads=134 widthUpdates=4004
+K1/K2 W3Cancel n=10000 passed=17 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=138 projected=49 indexed=39999 widthReads=165 widthUpdates=40020
+K1/K2 W3Refusal n=32 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=64 projected=60 indexed=40 widthReads=52 widthUpdates=51
+K1/K2 W3Refusal n=1000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=120 projected=60 indexed=1008 widthReads=160 widthUpdates=1041
+K1/K2 W3Refusal n=10000 passed=21 failed=0 unknown=0 peak=6 nodes=10 allocations=9 recycled=21 probes=168 projected=60 indexed=10008 widthReads=196 widthUpdates=10061
+K1/K2 W4Head n=32 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=22 projected=19 indexed=65 widthReads=17 widthUpdates=68
+K1/K2 W4Head n=1000 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=40 projected=19 indexed=2001 widthReads=53 widthUpdates=2005
+K1/K2 W4Head n=10000 passed=6 failed=0 unknown=0 peak=5 nodes=8 allocations=5 recycled=3 probes=54 projected=19 indexed=20001 widthReads=65 widthUpdates=20014
+K1/K2 W4Batch n=32 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=25 projected=23 indexed=70 widthReads=15 widthUpdates=70
+K1/K2 W4Batch n=1000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=43 projected=23 indexed=2006 widthReads=51 widthUpdates=2015
+K1/K2 W4Batch n=10000 passed=10 failed=0 unknown=0 peak=5 nodes=8 allocations=9 recycled=3 probes=57 projected=23 indexed=20006 widthReads=63 widthUpdates=20027
+PixelEdge passed=15 failed=0 unknown=0
+Publication passed=70 failed=0 unknown=0
+K2 EditorEvent passed=20 failed=0 unknown=0 EDITOR_SNAPSHOT EDITOR_MOVE EDITOR_SCROLL EDITOR_DOWN EDITOR_CANCEL EDITOR_RELEASE EDITOR_BACKGROUND EDITOR_FOREGROUND EDITOR_ACCENT EDITOR_DARK EDITOR_LIGHT EDITOR_ACTIVATE EDITOR_FONTSCALE EDITOR_REQUEST EDITOR_DECODED EDITOR_BACKSTART EDITOR_BACKPROGRESS EDITOR_BACKCANCEL EDITOR_BACKCOMMIT EDITOR_OPENDRAWER
+K2 EditorCommand passed=7 failed=0 unknown=0 EDITOR_ORDER EDITOR_BOX EDITOR_VALUE EDITOR_WINDOW EDITOR_TOOLBAR EDITOR_ILLUSTRATION EDITOR_NAVIGATION
+KE-C3-01 passed=139 exits=21 failed=0 unknown=0 sources=5 timings=4 pop=1
+KE-C2-01 passed=50 exits=5 submit=1 failed=0 unknown=0 SetAt ReplaceAll Splice branch Clear+Splice
+K1/K2 E2 passed=19 duplicate=1 failed=0 unknown=0
+K2 E4 passed=14 failed=0 unknown=0 plus E1 path 2
+K2 ListPatch passed=5 failed=0 unknown=0 Clear Reorder ReplaceAll SetAt Splice
+K1/K2 E3 passed=45 exits=6 invalid=12 failed=0 unknown=0 composition=commit,cancel,retain
+K2 edit teardown passed=3 failed=0 unknown=0
+One-time code moon F=9 exits=1 W=0 failed=0 unknown=0
+KE-C7-01 handover passed=7 failed=0 unknown=0
+K1 A1 moon passed=12 failed=0 unknown=0 steps=0..10,close
+K1 A2 moon passed=19 failed=0 unknown=0 steps=0..17,close
+K2 A3 moon passed=8 failed=0 unknown=0 steps=0..6,close extra=4
+K2 A4 moon passed=11 failed=0 unknown=0 steps=0..9,close
+K3 A5 moon passed=17 failed=0 unknown=0 steps=0..15,close
+K3 A6 moon passed=75 failed=0 unknown=0 cases=1..10 steps=0..74
+K2 N1 handover moon passed=15 failed=0 unknown=0 cases=0..14
+K1/K2 N1 moon passed=43 failed=0 unknown=0 ms/record=2.265
+K1/K2 N2 moon passed=36 failed=0 unknown=0 ms/record=2.265
+K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.265
+K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.265
+CanvasE3 K2 moon frames=32 callbacks=38 exits=6 pixels=2539520 passed=94 failed=0 unknown=0 ms/record=0.006499
+CanvasE4 K1 moon frames=22 pools=2 recovery=1 closeWithCapture=3 callbacks=13 pixels=3194880 passed=57 failed=0 unknown=0 ms/record=0.010066
+CanvasE1 K1 moon frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+CanvasE1 K2 moon callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+CanvasE1 moon passed=23 failed=0 unknown=0 ms/record=0.003197
+CanvasE2 K1 moon frames=13 pixels=2785280 packets=12 passed=40 failed=0 unknown=0 ms/record=0.009835
+CanvasE1 bounds moon passed=106 failed=0 unknown=0
+=== [7] check-editor-writer.py ===
+Editor atom writes=1 unclassified=0 EditorRow::resolve
+Editor density projection checked against the published frame
+Window edge readers checked, both viewport comparisons use the shared boundary
+Window size callback, supplied dimensions, both effective axes and picture split checked
+Window offset readers, anchor, focus correction, native drag and clamp checked
+Confirmed control routing checked across window projection, acknowledgment and disposal
+=== [8] Phase 1 locked files & .deps clean check ===
+LOCKED_DIFF=empty
+.deps/delta=clean
+.deps/layout=clean
+.deps/locus=clean

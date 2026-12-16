@@ -1,0 +1,66 @@
+=== 1. update-mbti.sh + zero drift ===
+mbti_drift=0
+=== 2. moon fmt --check ===
+fmt_check=ok
+=== 3. moon check --deny-warn (native/js/wasm-gc) ===
+=== 4. moon test -v (native/js/wasm-gc) ===
+[fluxionlab/basis] test ui/ui_test.mbt:2 ("showcase_card_root deterministic trajectory on VirtualMobileHost") ok
+[fluxionlab/basis] test ui/ui_test.mbt:289 ("four-party text pool: shared ID staggered delete, same-frame A->B->A, and draw-in-flight deferral") ok
+[fluxionlab/basis] test ui/ui_test.mbt:341 ("reorder_children emits ReorderChildren opcode and updates host order") ok
+[fluxionlab/basis] test ui/ui_test.mbt:385 ("pure visual text color update triggers 0 layout solves and 0 text measures") ok
+[fluxionlab/basis] test ui/ui_test.mbt:440 ("dead parent scope aborts component mounting silently without leaks") ok
+[fluxionlab/basis] test ui/ui_test.mbt:468 ("DEF-02 regression: rejected unmount of last root child resyncs empty FLAG_FULL_SYNC frame and stays idle after") ok
+[fluxionlab/basis] test ui/ui_test.mbt:516 ("DEF-03 regression: reorder_children rejects invalid, destroyed, non-existent, and leaf handles without dirtying") ok
+[fluxionlab/basis] test ui/ui_test.mbt:571 ("DEF-02/DEF-03 extended: empty root initial/reconnect sync, dynamic-slot & non-permutation reorder rejection") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:2 ("downlink frame roundtrip covers all 9 opcodes and 8-byte alignment") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:62 ("uplink events roundtrip covers all 7 event kinds") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:127 ("decoder rejects unknown opcode, bad phase order, truncation, and NaN") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:240 ("DEF-01 regression: decode_frame rejects overflowing rec_len across variable and fixed opcodes without panic") ok
+Total tests: 12, passed: 12, failed: 0.
+[fluxionlab/basis] test ui/ui_test.mbt:2 ("showcase_card_root deterministic trajectory on VirtualMobileHost") ok
+[fluxionlab/basis] test ui/ui_test.mbt:289 ("four-party text pool: shared ID staggered delete, same-frame A->B->A, and draw-in-flight deferral") ok
+[fluxionlab/basis] test ui/ui_test.mbt:341 ("reorder_children emits ReorderChildren opcode and updates host order") ok
+[fluxionlab/basis] test ui/ui_test.mbt:385 ("pure visual text color update triggers 0 layout solves and 0 text measures") ok
+[fluxionlab/basis] test ui/ui_test.mbt:440 ("dead parent scope aborts component mounting silently without leaks") ok
+[fluxionlab/basis] test ui/ui_test.mbt:468 ("DEF-02 regression: rejected unmount of last root child resyncs empty FLAG_FULL_SYNC frame and stays idle after") ok
+[fluxionlab/basis] test ui/ui_test.mbt:516 ("DEF-03 regression: reorder_children rejects invalid, destroyed, non-existent, and leaf handles without dirtying") ok
+[fluxionlab/basis] test ui/ui_test.mbt:571 ("DEF-02/DEF-03 extended: empty root initial/reconnect sync, dynamic-slot & non-permutation reorder rejection") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:2 ("downlink frame roundtrip covers all 9 opcodes and 8-byte alignment") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:62 ("uplink events roundtrip covers all 7 event kinds") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:127 ("decoder rejects unknown opcode, bad phase order, truncation, and NaN") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:240 ("DEF-01 regression: decode_frame rejects overflowing rec_len across variable and fixed opcodes without panic") ok
+Total tests: 12, passed: 12, failed: 0.
+[fluxionlab/basis] test ui/ui_test.mbt:2 ("showcase_card_root deterministic trajectory on VirtualMobileHost") ok
+[fluxionlab/basis] test ui/ui_test.mbt:289 ("four-party text pool: shared ID staggered delete, same-frame A->B->A, and draw-in-flight deferral") ok
+[fluxionlab/basis] test ui/ui_test.mbt:341 ("reorder_children emits ReorderChildren opcode and updates host order") ok
+[fluxionlab/basis] test ui/ui_test.mbt:385 ("pure visual text color update triggers 0 layout solves and 0 text measures") ok
+[fluxionlab/basis] test ui/ui_test.mbt:440 ("dead parent scope aborts component mounting silently without leaks") ok
+[fluxionlab/basis] test ui/ui_test.mbt:468 ("DEF-02 regression: rejected unmount of last root child resyncs empty FLAG_FULL_SYNC frame and stays idle after") ok
+[fluxionlab/basis] test ui/ui_test.mbt:516 ("DEF-03 regression: reorder_children rejects invalid, destroyed, non-existent, and leaf handles without dirtying") ok
+[fluxionlab/basis] test ui/ui_test.mbt:571 ("DEF-02/DEF-03 extended: empty root initial/reconnect sync, dynamic-slot & non-permutation reorder rejection") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:2 ("downlink frame roundtrip covers all 9 opcodes and 8-byte alignment") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:62 ("uplink events roundtrip covers all 7 event kinds") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:127 ("decoder rejects unknown opcode, bad phase order, truncation, and NaN") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:240 ("DEF-01 regression: decode_frame rejects overflowing rec_len across variable and fixed opcodes without panic") ok
+Total tests: 12, passed: 12, failed: 0.
+=== 5. Full scripts/test-moon.sh discovery summary (native/js/wasm-gc) ===
+Total tests: 133, passed: 133, failed: 0.
+MoonBit discovery passed=133 failed=0 unknown=0
+Total tests: 133, passed: 133, failed: 0.
+MoonBit discovery passed=133 failed=0 unknown=0
+Total tests: 133, passed: 133, failed: 0.
+MoonBit discovery passed=133 failed=0 unknown=0
+=== 6. check-editor-writer.py ===
+Editor atom writes=1 unclassified=0 EditorRow::resolve
+Editor density projection checked against the published frame
+Window edge readers checked, both viewport comparisons use the shared boundary
+Window size callback, supplied dimensions, both effective axes and picture split checked
+Window offset readers, anchor, focus correction, native drag and clamp checked
+Confirmed control routing checked across window projection, acknowledgment and disposal
+=== 7. Phase 1 locked files & non-comment ignore() check ===
+locked_diff_lines=0
+showcase_code_ignore_count=0
+=== 8. .deps cleanliness ===
+.deps/delta: clean=yes
+.deps/layout: clean=yes
+.deps/locus: clean=yes

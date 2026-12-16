@@ -1,0 +1,33 @@
+=== RED BEFORE FIX: src/ui_wire ===
+./_build/native/debug/test/fluxionlab/basis/ui_wire/ui_wire.blackbox_test.exe wire_test.mbt:0-4
+PanicError
+    at @fluxionlab/basis/ui_wire.read_i32_le (/Users/draco/Work/fluxionlab/basis/composable-viewctx-spine/src/ui_wire/codec.mbt:36)
+    at @fluxionlab/basis/ui_wire.decode_frame (/Users/draco/Work/fluxionlab/basis/composable-viewctx-spine/src/ui_wire/codec.mbt:439)
+    at @fluxionlab/basis/ui_wire_blackbox_test.__test_776972655f746573742e6d6274_3 (/Users/draco/Work/fluxionlab/basis/composable-viewctx-spine/src/ui_wire/wire_test.mbt:247)
+    at ??? (/Users/draco/Work/fluxionlab/basis/composable-viewctx-spine/src/ui_wire/__generated_driver_for_blackbox_test.mbt:0)
+    at @fluxionlab/basis/ui_wire_blackbox_test.moonbit_test_driver_internal_catch_error (/Users/draco/Work/fluxionlab/basis/composable-viewctx-spine/src/ui_wire/__generated_driver_for_blackbox_test.mbt:505)
+    at impl @fluxionlab/basis/ui_wire_blackbox_test.MoonBit_Test_Driver for @fluxionlab/basis/ui_wire_blackbox_test.MoonBit_Test_Driver_Internal_No_Args with run_test (/Users/draco/Work/fluxionlab/basis/composable-viewctx-spine/src/ui_wire/__generated_driver_for_blackbox_test.mbt:547)
+    at @fluxionlab/basis/ui_wire_blackbox_test.moonbit_test_driver_internal_do_execute (/Users/draco/Work/fluxionlab/basis/composable-viewctx-spine/src/ui_wire/__generated_driver_for_blackbox_test.mbt:727)
+    at moonbit_main (/Users/draco/Work/fluxionlab/basis/composable-viewctx-spine/src/ui_wire/__generated_driver_for_blackbox_test.mbt:563)
+    at main (/Users/draco/Work/fluxionlab/basis/composable-viewctx-spine/src/ui_wire/__generated_driver_for_blackbox_test.mbt:562)
+Error: failed to run test for target Native
+
+Caused by:
+    Failed to run the test: /Users/draco/Work/fluxionlab/basis/composable-viewctx-spine/_build/native/debug/test/fluxionlab/basis/ui_wire/ui_wire.blackbox_test.exe
+    The test executable exited with signal: 6 (SIGABRT)
+    Active test at executable exit:
+      - /Users/draco/Work/fluxionlab/basis/composable-viewctx-spine/src/ui_wire/wire_test.mbt:240 "DEF-01 regression: decode_frame rejects overflowing rec_len across variable and fixed opcodes without panic"
+ui_wire_exit=255
+=== RED BEFORE FIX: src/ui ===
+./_build/native/debug/test/fluxionlab/basis/ui/ui.blackbox_test.exe ui_test.mbt:0-7
+[fluxionlab/basis] test ui/ui_test.mbt:2 ("showcase_card_root deterministic trajectory on VirtualMobileHost") ok
+[fluxionlab/basis] test ui/ui_test.mbt:289 ("four-party text pool: shared ID staggered delete, same-frame A->B->A, and draw-in-flight deferral") ok
+[fluxionlab/basis] test ui/ui_test.mbt:341 ("reorder_children emits ReorderChildren opcode and updates host order") ok
+[fluxionlab/basis] test ui/ui_test.mbt:385 ("pure visual text color update triggers 0 layout solves and 0 text measures") ok
+[fluxionlab/basis] test ui/ui_test.mbt:440 ("dead parent scope aborts component mounting silently without leaks") ok
+[fluxionlab/basis] test ui/ui_test.mbt:468 ("DEF-02 regression: rejected unmount of last root child resyncs empty FLAG_FULL_SYNC frame and stays idle after") failed: src/ui/ui_test.mbt:496:3-496:61@fluxionlab/basis FAILED: `1 != 2`
+diff:
+-1 +2
+[fluxionlab/basis] test ui/ui_test.mbt:516 ("DEF-03 regression: reorder_children rejects invalid, destroyed, non-existent, and leaf handles without dirtying") failed: src/ui/ui_test.mbt:544:3-544:48@fluxionlab/basis FAILED: `false` is not true
+Total tests: 7, passed: 5, failed: 2.
+ui_exit=2

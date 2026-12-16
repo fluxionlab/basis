@@ -1,0 +1,61 @@
+# c5 Independent Clean-Clone Verification Evidence (M-03 / Step 1, commit 4a51ae4)
+
+- Clean clone checkout: `/tmp/basis-c5-verify` & `/tmp/basis-c5-moon` at detached HEAD `4a51ae44ceb25c06bcf2cc91b67b7106af679447`
+- Dependencies prepared via:
+  `DELTA_DIR=/Users/draco/Work/fluxionlab/delta LAYOUT_DIR=/Users/draco/Work/fluxionlab/layout/main LOCUS_DIR=/Users/draco/Work/fluxionlab/locus/main bash scripts/ensure-deps.sh`
+
+## 1. Phase 1 Locked Files & Upstream Deps Isolation
+- `git diff --name-only origin/main 4a51ae4 -- <Phase 1 locked files including platforms/ios, scripts/test-ios.sh, scripts/test-native-hosts.sh>`: `LOCKED_COUNT=0` (empty)
+- `.deps/delta`, `.deps/layout`, `.deps/locus` `git status --porcelain`: all `[]` (clean)
+- Phase 1 `'XCTest discovered '` prefix hits in `scripts/test-ui-native.sh` / `ios_ui.txt` stdout: `0` (uses independent prefix `'BasisUI XCTest discovered '`)
+
+## 2. Format, MBTI & 3-Backend MoonBit Regression Gates
+- `bash scripts/update-mbti.sh && git diff --exit-code -- 'src/*.mbti' 'src/**/*.mbti'`: PASS (`untracked_mbti=[]`)
+- `moon fmt --check ./src README.mbt.md`: PASS
+- `python3 scripts/check-editor-writer.py`: PASS (`Editor atom writes=1 unclassified=0`)
+- `bash scripts/test-native-host-gate.sh`: PASS (`Native host gate self-tests passed.`)
+- `moon check --deny-warn --target native ./src ./src/app ./src/button_native ./src/ui ./src/ui_native ./src/ui_wire`: PASS
+- `moon check --deny-warn --target js ./src ./src/app ./src/ui ./src/ui_wire`: PASS
+- `moon check --deny-warn --target wasm-gc ./src ./src/app ./src/ui ./src/ui_wire`: PASS
+- `bash scripts/test-moon.sh --target native "${ALL_PKGS[@]}"`: PASS (`Total tests: 147, passed: 147, failed: 0`, `MoonBit discovery passed=147 failed=0 unknown=0`)
+- `bash scripts/test-moon.sh --target js "${ISO_PKGS[@]}"`: PASS (`Total tests: 147, passed: 147, failed: 0`, `MoonBit discovery passed=147 failed=0 unknown=0`)
+- `bash scripts/test-moon.sh --target wasm-gc "${ISO_PKGS[@]}"`: PASS (`Total tests: 147, passed: 147, failed: 0`, `MoonBit discovery passed=147 failed=0 unknown=0`)
+
+## 3. M-03 Acceptance Commands (Clean Clone)
+- `bash scripts/test-ui-native.sh --c11-only`: PASS
+  - `ui_native ABI passed: moonbit_init=1 exports=7 callbacks=5 failed=0 unknown=0`
+  - `C11 ui_native roundtrip passed: pool_tests=4 wire_tests=1 host_tests=1 abi_tests=2 showcase_steps=15 clean=1`
+  - `UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0`
+- `bash scripts/test-ios-ui.sh` (standalone, zero args): PASS
+  - `iphoneos` (`arm64-apple-ios16.0`, `platform IOS`, `minos 16.0`, `sdk 27.2`) zero-warning build, `_moonbit_init` count = `1`
+  - `iphonesimulator` (`arm64-apple-ios16.0-simulator`, `platform IOSSIMULATOR`, `minos 16.0`, `sdk 27.2`) zero-warning build, `_moonbit_init` count = `1`
+  - `BasisUI XCTest summary: Passed 5 of 5` (0 runtime warnings)
+  - `BasisUI XCTest discovered [('BasisUIHostTests/testBorrowUplinkPointerImageFailedWrapAndDirectDispose', 'Passed'), ('BasisUIHostTests/testCoreTextFourPartyStaggeredDeleteSameFrameABAAndDrawFlight', 'Passed'), ('BasisUIHostTests/testLiveAppWindowMountAndInteractiveUIKit', 'Passed'), ('BasisUIHostTests/testShowcase15StepGoldenReconciliationFromUIViewHierarchy', 'Passed'), ('BasisUIHostTests/testShowcaseTrajectoryWithRealCoreTextAndDraw', 'Passed')]`
+  - `UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0`
+  - `iOS UI host verification passed: sdks=2 moonbit_init=1 tests=5 golden_reconciled=1 failed=0 unknown=0`
+- `bash scripts/test-ui-native.sh` (full Darwin C11 + iOS): PASS
+- Byte-for-byte golden comparison:
+  - `cmp ios_golden.json c11_golden.json`: exact match (69,407 bytes)
+  - `check-ui-golden.py`: exact match against `src/ui/golden.mbt` and `docs/composable-viewctx-spine/reference/showcase_golden_trajectory.json`
+
+## 4. Independent Adversarial XCTest Probes (Clean Clone, Real iOS Simulator)
+Injected `testC5AdversarialEdgesAndStress` into `/tmp/basis-c5-verify/platforms/ios_ui/BasisUIHostTests.m` and ran `bash scripts/test-ios-ui.sh`:
+- CoreText invalid & extreme inputs: negative length, zero/negative/NaN/Inf fontSize & maxWidth rejected (`NULL`); `maxWidth=0` & narrow `maxWidth=1.0` with emoji surrogate pairs `"🚀🔥🎉中文A"` wrap without infinite loop and draw cleanly.
+- Standalone `BasisUIHostViewController`: live mount, `overrideUserInterfaceStyle = Dark` + `320x640` resize update `Showcase Root` frame and dark background (`#0f172aff`), `closeHost` drains cleanly and is idempotent.
+- Adversarial frame mutations: `SetShapedText` targeting non-text `Box` balances candidate holds (`cfReleaseCount` exact); `SetShapedText(shapedId=0)` retires old ID and draws safely; `ReorderChildren` reverse `[13,12,11,10]`, subset `[13,11]` (detaching `12`,`10` with `parentViewId=-1`), empty `[]`; `InsertChild` reparenting across containers; `CreateView` overwriting live `TextView` retires old `shapedTextId` cleanly; `BasisUIImageView` tint + `loadedImage` drawing both succeed.
+- 5 consecutive real-CoreText `reconnectInstance` cycles (`gen=2..6`, `poolStartId=1000..6000`) preserve user state `Count: 3`, drain every old pool strictly (`isPoolClean`, `cfReleaseCount == cfAllocCount`, `premature_release_count == 0`, `activeViewCount == 0`, `deinitPool == 0`), and final direct `disposeInstance` returns `1` with zero residue.
+- Result: `BasisUI XCTest summary: Passed 6 of 6`, `iOS UI host verification passed: sdks=2 moonbit_init=1 tests=6 golden_reconciled=1 failed=0 unknown=0`.
+
+## 5. Negative Qualification Checks (Clean Clone)
+- `bash scripts/test-ios-ui.sh a b`: rejected (`exit=2`)
+- `bash scripts/test-ios-ui.sh /tmp/nonexistent-ui-native.c`: rejected (`exit=1`)
+- `bash scripts/test-ui-native.sh --bad-flag`: rejected (`exit=2`)
+- Mutated `ios_golden.json` (`frame_ops: 0 -> 9` at `idle_frame`): rejected by `scripts/check-ui-golden.py` (`exit=1`, `step 2 (idle_frame) mismatch`)
+- Mutated `scripts/test-ios-ui.sh` (`-only-testing` restricted to 1 method): rejected (`exit=1`, `BasisUI XCTest failed or emitted runtime warnings`)
+
+## 6. M-04 Baseline Measurement
+- `platforms/android_ui`: missing
+- `scripts/check-ui-jni.py`: missing
+- `scripts/build-android-ui.sh`: missing
+- `scripts/test-native-hosts.sh` hook for `scripts/test-ui-native.sh`: missing
+- Initial `m04_missing_checks(down) = 4`.

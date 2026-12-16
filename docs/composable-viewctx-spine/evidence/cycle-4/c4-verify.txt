@@ -1,0 +1,48 @@
+=== C4 INDEPENDENT CLEAN-CLONE VERIFICATION ===
+commit: d305df9424d75e10d6c171c66e66625b98f6a2bb
+clone_env: mktemp -d /tmp/basis-c4-verify.XXXXXX + git clone --no-hardlinks + git checkout --detach d305df9 + scripts/ensure-deps.sh
+
+1. Interface & Formatting
+- bash scripts/update-mbti.sh && git diff --exit-code -- 'src/*.mbti' 'src/**/*.mbti' -> exit 0 (mbti_drift=0, untracked=0)
+- moon fmt --check ./src README.mbt.md -> exit 0 (fmt_check=ok)
+- src/ui_native/*.mbt pub fn explicit return types -> ui_native_pub_fn_types_ok=1
+- no isomorphic package imports ui_native -> no_iso_ui_native_import=1
+
+2. MoonBit Three-Target Check, Build & Full Suite Discovery
+- ALL_PKGS=(./src/app ./src/button_native ./src ./src/ui ./src/ui_native ./src/ui_wire)
+- ISOMORPHIC_PKGS=(./src/app ./src ./src/ui ./src/ui_wire)
+- NATIVE_FFI_PKGS=(./src/button_native ./src/ui_native)
+- moon check --deny-warn --target native "${ALL_PKGS[@]}" -> exit 0
+- moon check --deny-warn --target js "${ISOMORPHIC_PKGS[@]}" -> exit 0
+- moon check --deny-warn --target wasm-gc "${ISOMORPHIC_PKGS[@]}" -> exit 0
+- moon build --target native --release --deny-warn ./src/ui_native -> exit 0
+- bash scripts/test-moon.sh --target native "${ALL_PKGS[@]}" -> Total tests: 147, passed: 147, failed: 0; MoonBit discovery passed=147 failed=0 unknown=0
+- bash scripts/test-moon.sh --target js "${ISOMORPHIC_PKGS[@]}" -> Total tests: 147, passed: 147, failed: 0; MoonBit discovery passed=147 failed=0 unknown=0
+- bash scripts/test-moon.sh --target wasm-gc "${ISOMORPHIC_PKGS[@]}" -> Total tests: 147, passed: 147, failed: 0; MoonBit discovery passed=147 failed=0 unknown=0
+- python3 scripts/check-editor-writer.py -> exit 0 (unclassified=0)
+- bash scripts/test-native-host-gate.sh -> Native host gate self-tests passed.
+
+3. Native C-ABI, C11 Four-Party Pool, Wire Codec, Host & Golden Reconciliation
+- bash scripts/test-ui-native.sh --c11-only -> exit 0
+  - UI ABI basis_ui_shape borrows text: String
+  - UI ABI basis_ui_submit borrows frame: Bytes
+  - UI ABI basis_ui_enqueue_event borrows event: Bytes
+  - ui_native ABI passed: moonbit_init=1 exports=7 callbacks=5 failed=0 unknown=0
+  - C11 ui_native roundtrip passed: pool_tests=4 wire_tests=1 host_tests=1 abi_tests=2 showcase_steps=15 clean=1
+  - UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+- diff vs docs/composable-viewctx-spine/reference/showcase_golden_trajectory.json: 0 content differences (69,407 bytes JSON identical; reference file has 1 trailing LF byte stripped by check-ui-golden.py)
+- clang -std=c11 -Wall -Wextra -Werror -Wswitch-enum -pedantic -fsyntax-only on all 5 C files -> c11_pedantic_ok=1
+
+4. Independent Adversarial Probes + ASan/UBSan + Gate Negative Qualification
+- Independent C11 adversarial suite (c4_adversarial.c):
+  - probe_pool_churn_and_tickets OK (5000 alloc/free bounded capacity=32, empty draw ticket, partial-failure draw ticket rollback, duplicate-ID draw ticket, wraparound re-alloc clearing freed_slots, 4-party permutation release, deinit leak count)
+  - probe_wire_boundaries OK (ReorderChildren count=0/1/pad/cid=0, SetImage lone trailing surrogate, SetLayoutFrame -0.0 normalization & INF reject, header seq/flags/op_count rejections, uplink buffer-too-small & unknown enum)
+  - probe_host_fullsync_reuse_and_reorder OK (root ReorderChildren, stale gen/seq/base_seq reject, FLAG_FULL_SYNC reusing layout_held==0 ID with zero premature release, SetShapedText id=0 clean retirement)
+  - probe_multi_instance_and_all_uplinks OK (concurrent instances, PointerDown/Up/Cancel & ImageFailed through C11->MoonBit FFI, invalid reconnect arg rejection preserving instance, post-dispose guards)
+- ASan + UBSan (-fsanitize=address,undefined -fno-omit-frame-pointer) on both basis_ui_roundtrip and c4_adversarial -> ASAN_UBSAN_ALL_CLEAN=1
+- Negative qualification: mutating idle_frame layout_solves_delta=1 rejected by scripts/check-ui-golden.py (golden_negative_reject_ok=1); bogus flag rejected by scripts/test-ui-native.sh with exit 2 (usage_reject_ok=1)
+
+5. Isolation & Upstream Cleanliness
+- Phase 1 locked files diff vs origin/main: LOCKED_DIFF=[]
+- .deps/delta, .deps/layout, .deps/locus git status --porcelain: all empty
+- M-03 baseline measurement: platforms/ios_ui and scripts/test-ios-ui.sh absent -> m03_missing_checks(down) = 3

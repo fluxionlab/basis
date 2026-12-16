@@ -1,0 +1,45 @@
+=== c2 Independent Acceptance Verification (Clean Clone at 45e746427dfdb7ee230dc4749802728ce56642a9) ===
+
+Clone: /tmp/basis-c2-verify-pUDg9g (detached HEAD 45e746427dfdb7ee230dc4749802728ce56642a9, cleaned up after run)
+Deps linked via: DELTA_DIR=/Users/draco/Work/fluxionlab/delta LAYOUT_DIR=/Users/draco/Work/fluxionlab/layout/main LOCUS_DIR=/Users/draco/Work/fluxionlab/locus/main bash scripts/ensure-deps.sh
+
+1. update-mbti.sh & zero drift:
+   ALL_PKGS=./src/app ./src/button_native ./src ./src/ui ./src/ui_wire
+   ISOMORPHIC_PKGS=./src/app ./src ./src/ui ./src/ui_wire
+   mbti_drift=0 (untracked=0, git diff=empty)
+
+2. moon fmt --check ./src README.mbt.md:
+   fmt_check=ok
+
+3. moon check --deny-warn:
+   native (ALL_PKGS): ok, 0 warnings
+   js (ISOMORPHIC_PKGS): ok, 0 warnings
+   wasm-gc (ISOMORPHIC_PKGS): ok, 0 warnings
+
+4. python3 scripts/check-editor-writer.py:
+   Editor atom writes=1 unclassified=0 EditorRow::resolve (PASS)
+
+5. moon test -v ./src/ui_wire ./src/ui:
+   native:  Total tests: 12, passed: 12, failed: 0.
+   js:      Total tests: 12, passed: 12, failed: 0.
+   wasm-gc: Total tests: 12, passed: 12, failed: 0.
+
+6. scripts/test-moon.sh full discovery & Phase 1 coverage checks:
+   native (ALL_PKGS):        Total tests: 133, passed: 133, failed: 0. / MoonBit discovery passed=133 failed=0 unknown=0
+   js (ISOMORPHIC_PKGS):     Total tests: 133, passed: 133, failed: 0. / MoonBit discovery passed=133 failed=0 unknown=0
+   wasm-gc (ISOMORPHIC_PKGS): Total tests: 133, passed: 133, failed: 0. / MoonBit discovery passed=133 failed=0 unknown=0
+
+7. Phase 1 locked files & non-comment ignore() check:
+   git diff --name-only origin/main..45e7464 -- src/app src/basis.mbt src/button_native README.mbt.md platforms scripts -> [] (0 files)
+   showcase.mbt non-comment ignore() count -> 0
+
+8. .deps cleanliness:
+   .deps/delta clean=yes
+   .deps/layout clean=yes
+   .deps/locus clean=yes
+
+9. Independent c2 adversarial probe suite (executed inside clean clone across native/js/wasm-gc):
+   - ui_wire/c2_adversarial_test.mbt: all 9 opcodes x rec_len in [0x7ffffff8, 0x7fffffff, -2147483648, -8, 0, 4, 8]; ReorderChildren count in [0x7fffffff, 0x40000000, -1, -2147483648, 3]; SetImage UTF-16 units in [0x7fffffff, 0x40000000, -1, -2147483648, 5]; unpaired UTF-16 surrogate 0xD800; non-zero padding; op_count in [0x7fffffff, -1, -2147483648, 1] -> all cleanly rejected with WireError, 0 panics.
+   - ui/c2_adversarial_test.mbt (DEF-02): rejected pure visual change (retry via FLAG_FULL_SYNC with 0 layout solves, 0 premature text releases, 0 pool violations, subsequent idle 0 ops); rejected text change Alpha->Beta followed by Beta->Gamma before retry (pool clean, active=1); rejected empty-root initial sync -> retry -> idle 0 ops.
+   - ui/c2_adversarial_test.mbt (DEF-03): ViewCtx::reorder_children invalid handle rejected; leaf Button & Image handles rejected; duplicate child IDs rejected; identity permutation returns true without dirtying topology (0 layout solves, 0 frames submitted); post-dispose reorder_children returns false; app.is_clean() & text_pool.is_clean() true.
+   Result across native / js / wasm-gc: Total tests: 15, passed: 15, failed: 0.

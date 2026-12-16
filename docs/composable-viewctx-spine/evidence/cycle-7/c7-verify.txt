@@ -1,0 +1,72 @@
+=== c7 Independent Final Verification on origin/main Clean Clone ===
+Timestamp: 2026-12-16T10:24:44Z
+origin/main: 507b24737b029ac836ec4ad877ab8eb51fa07f46
+PR #3 head:  0e7f3a1f85d631001c33070c212fff2a59129ec6
+HEAD_TREE:   b9f3f36728d6aaeb7538b2ad8228f1ede032aaac
+MAIN_TREE:   b9f3f36728d6aaeb7538b2ad8228f1ede032aaac
+
+=== 1. Clean Clone ci.sh Stage & Gate Summary ===
+   10193 2174945 docs/composable-viewctx-spine/evidence/cycle-7/c7-origin-main-ci.txt
+=== c7 clean clone origin/main ci.sh started at 2026-12-16T10:07:12Z ===
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+MoonBit discovery passed=147 failed=0 unknown=0
+==> [5/7] Running isomorphic test suite on js backend...
+MoonBit discovery passed=147 failed=0 unknown=0
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+MoonBit discovery passed=147 failed=0 unknown=0
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+==> [ui_native] Checking portable ISO C11 stub...
+==> [ui_native] Building foreign_library archive (release, --deny-warn)...
+==> [ui_native] Verifying generated C against src/ui_native/abi.h...
+==> [ui_native] Compiling shared C11 pool, wire codec, host, and roundtrip...
+==> [ui_native] Checking archive ABI, single moonbit_init, and #borrow boundaries...
+ui_native ABI passed: moonbit_init=1 exports=7 callbacks=5 failed=0 unknown=0
+==> [ui_native] Linking and running C11 roundtrip + 15-step golden trajectory...
+C11 ui_native roundtrip passed: pool_tests=4 wire_tests=1 host_tests=1 abi_tests=2 showcase_steps=15 clean=1
+UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+==> [ui_native] Checking Android UI JNI boundary and strict C11 bridge...
+UI JNI verified: methods=25 callbacks=3 failed=0 unknown=0
+==> [ios_ui] Using iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+==> [ios_ui] Compiling libbasis_ui.a for arm64-apple-ios16.0 (iphoneos)...
+==> [ios_ui] Building BasisUI.app for iphoneos...
+==> [ios_ui] Compiling libbasis_ui.a for arm64-apple-ios16.0-simulator (iphonesimulator)...
+==> [ios_ui] Running BasisUIHostTests on iOS Simulator...
+BasisUI XCTest summary: Passed 5 of 5
+==> [ios_ui] Extracting iOS UIView-readback 15-step golden JSON...
+UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+iOS UI host verification passed: sdks=2 moonbit_init=1 tests=5 golden_reconciled=1 failed=0 unknown=0
+==> Verifying failure propagation in an isolated fixture...
+Rejected zero XCTest cases (exit 1): unknown XCTest passed 0 of 0
+==> All basis CI gates passed.
+=== c7 clean clone origin/main ci.sh finished at 2026-12-16T10:24:27Z elapsed=1035s exit_code=0 ===
+
+=== 2. Clean Clone Post-CI Cleanliness & Golden Byte-for-Byte Check ===
+CLONE_GIT_STATUS=[]
+DEP /Users/draco/Work/fluxionlab/delta: status=[] rev=fdbb1a3
+DEP /Users/draco/Work/fluxionlab/layout/main: status=[] rev=c36d709
+DEP /Users/draco/Work/fluxionlab/locus/main: status=[] rev=bb7d918
+REF_BYTES=69408
+C11_JSON_MISSING
+IOS_JSON_MISSING
+
+=== 3. Phase 1 Locked Files Audit (911d627..origin/main) ===
+TOTAL_CHANGED_FILES=58
+LOCKED_FILES_MODIFIED=0
+TEST_NATIVE_HOSTS_DIFF_LINES=1
+DOCS_IN_ORIGIN_MAIN=0
+
+=== 4. PR #3 & Post-Merge main CI Check ===
+{"baseRefName":"main","headRefName":"composable-viewctx-spine","headRefOid":"0e7f3a1f85d631001c33070c212fff2a59129ec6","isDraft":false,"mergeCommit":{"oid":"507b24737b029ac836ec4ad877ab8eb51fa07f46"},"mergedAt":"2026-12-16T10:04:33Z","number":3,"state":"MERGED"}
+in_progress		Merge pull request #3 from fluxionlab/composable-viewctx-spine	CI	main	push	49770798641	20m9s	2026-12-16T10:04:37Z
+completed	success	queue(basis-v2): mark Q-01 composable-viewctx-spine 修复中	CI	main	push	49723042110	1h5m38s	2026-12-16T05:02:15Z
+completed	success	docs(queue): isolate Phase 2 host directories from fail-closed Phase …	CI	main	push	49722927853	1h2m16s	2026-12-16T05:01:24Z
+
+=== 5. Local Branch & Worktree Preservation Check ===
+* composable-viewctx-spine
+/Users/draco/Work/fluxionlab/basis/.bare                    (bare)
+/Users/draco/Work/fluxionlab/basis/composable-viewctx-spine 0e7f3a1 [composable-viewctx-spine]
+/Users/draco/Work/fluxionlab/basis/main                     911d627 [main]

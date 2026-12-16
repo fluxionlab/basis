@@ -1,0 +1,70 @@
+=== E-01: MoonBit 1.0 Cascade ..prop().mount() / .handle() under --deny-warn ===
+
+--- Source (src/exp.mbt) ---
+///|
+pub struct Builder {
+  mut label : String
+}
+
+///|
+pub fn make_builder() -> Builder {
+  { label: "" }
+}
+
+///|
+pub fn Builder::set_label(self : Builder, s : String) -> Unit {
+  self.label = s
+}
+
+///|
+pub fn Builder::children(self : Builder, f : () -> Unit) -> Unit {
+  ignore(self)
+  f()
+}
+
+///|
+pub fn Builder::mount(self : Builder) -> Unit {
+  ignore(self)
+}
+
+///|
+pub fn Builder::handle(self : Builder) -> String {
+  self.label
+}
+
+///|
+pub fn demo_zero_ignore() -> String {
+  let h = make_builder()
+    ..set_label("card")
+    ..children(() => {
+      make_builder()..set_label("child1").mount()
+      make_builder()..set_label("child2")..set_label("child2b").mount()
+    })
+    .handle()
+  h
+}
+
+$ moon check --deny-warn --target native -> exit=0
+Finished. moon: ran 2 tasks, now up to date
+$ moon check --deny-warn --target js -> exit=0
+Finished. moon: ran 2 tasks, now up to date
+$ moon check --deny-warn --target wasm-gc -> exit=0
+Finished. moon: ran 2 tasks, now up to date
+
+--- Negative Source (src/exp_bad.mbt, omitted .mount()) ---
+///|
+pub fn demo_missing_mount() -> Unit {
+  make_builder()..set_label("orphan")
+  ()
+}
+
+$ moon check --deny-warn --target native -> exit=1 (expected non-zero)
+Error: [4139]
+   ╭─[ /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp5lu5wbd5/src/exp_bad.mbt:3:3 ]
+   │
+ 3 │   make_builder()..set_label("orphan")
+   │   ─────────────────┬─────────────────  
+   │                    ╰─────────────────── This expression has type Builder, its value cannot be implicitly ignored (hint: use `ignore(...)` or `let _ = ...` to explicitly ignore it).
+───╯
+Failed with 0 warnings, 1 errors.
+Error: failed when checking project

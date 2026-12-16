@@ -1,0 +1,25 @@
+=== Pre-merge PR checks (--watch) ===
+check (macos-latest)	pass	1h12m26s	https://github.com/fluxionlab/basis/actions/runs/49743190953/job/153247145817	
+check (ubuntu-24.04, true)	pass	20m45s	https://github.com/fluxionlab/basis/actions/runs/49743190953/job/153247229570	
+check (ubuntu-latest)	pass	9m59s	https://github.com/fluxionlab/basis/actions/runs/49743190953/job/153247147799	
+check (macos-latest)	pass	1h12m26s	https://github.com/fluxionlab/basis/actions/runs/49743190953/job/153247145817	
+check (ubuntu-24.04, true)	pass	20m45s	https://github.com/fluxionlab/basis/actions/runs/49743190953/job/153247229570	
+check (ubuntu-latest)	pass	9m59s	https://github.com/fluxionlab/basis/actions/runs/49743190953/job/153247147799	
+=== Pre-merge PR view ===
+{"baseRefName":"main","headRefName":"composable-viewctx-spine","headRefOid":"0e7f3a1f85d631001c33070c212fff2a59129ec6","isDraft":false,"mergeStateStatus":"CLEAN","mergeable":"MERGEABLE","number":3,"state":"OPEN","statusCheckRollup":[{"__typename":"CheckRun","completedAt":"2026-12-16T07:32:49Z","conclusion":"SUCCESS","detailsUrl":"https://github.com/fluxionlab/basis/actions/runs/49743190953/job/153247147799","name":"check (ubuntu-latest)","startedAt":"2026-12-16T07:22:50Z","status":"COMPLETED","workflowName":"CI"},{"__typename":"CheckRun","completedAt":"2026-12-16T08:56:44Z","conclusion":"SUCCESS","detailsUrl":"https://github.com/fluxionlab/basis/actions/runs/49743190953/job/153247145817","name":"check (macos-latest)","startedAt":"2026-12-16T07:44:18Z","status":"COMPLETED","workflowName":"CI"},{"__typename":"CheckRun","completedAt":"2026-12-16T07:43:35Z","conclusion":"SUCCESS","detailsUrl":"https://github.com/fluxionlab/basis/actions/runs/49743190953/job/153247229570","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-16T07:22:50Z","status":"COMPLETED","workflowName":"CI"}]}
+=== Merging PR #3 (--merge, keeping branch) ===
+=== Fetching origin after merge ===
+From github.com:fluxionlab/basis
+   911d627..507b247  main       -> origin/main
+=== Post-merge PR view ===
+{"baseRefName":"main","headRefName":"composable-viewctx-spine","headRefOid":"0e7f3a1f85d631001c33070c212fff2a59129ec6","isDraft":false,"mergeCommit":{"oid":"507b24737b029ac836ec4ad877ab8eb51fa07f46"},"mergedAt":"2026-12-16T10:04:33Z","number":3,"state":"MERGED"}
+=== Post-merge git refs ===
+origin/main=507b24737b029ac836ec4ad877ab8eb51fa07f46
+HEAD=0e7f3a1f85d631001c33070c212fff2a59129ec6
+branch=composable-viewctx-spine
+ancestor_check=PASS
+=== Verify origin/main Phase 1 locked files diff against pre-PR base 911d627 ===
+=== Verify origin/main .deps cleanliness ===
+dep=delta status=0
+dep=layout status=0
+dep=locus status=0

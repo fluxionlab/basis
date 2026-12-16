@@ -1,0 +1,9 @@
+Error: [4139]
+   ╭─[ /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.ggc4WSbAyI/src/exp_bad.mbt:3:3 ]
+   │
+ 3 │   make_builder()..set_label("orphan")
+   │   ─────────────────┬─────────────────  
+   │                    ╰─────────────────── This expression has type Builder, its value cannot be implicitly ignored (hint: use `ignore(...)` or `let _ = ...` to explicitly ignore it).
+───╯
+Failed with 0 warnings, 1 errors.
+Error: failed when checking project

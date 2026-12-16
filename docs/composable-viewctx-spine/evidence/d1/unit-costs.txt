@@ -1,0 +1,26 @@
+=== d1 Measured Unit Costs (>= 5 samples, median) ===
+
+## K-1 Isomorphic MoonBit Test Slice (5 samples)
+  sample=native-root: 62.1 ms (cmd=moon test --target native ./src)
+  sample=js-root: 97.8 ms (cmd=moon test --target js ./src)
+  sample=wasm-gc-root: 65.7 ms (cmd=moon test --target wasm-gc ./src)
+  sample=native-app: 998.5 ms (cmd=moon test --target native ./src/app)
+  sample=js-app: 1394.2 ms (cmd=moon test --target js ./src/app)
+  => count=5, median=97.8 ms, min=62.1 ms, max=1394.2 ms
+
+## K-2 Lifecycle & C11 Roundtrip Slice (6 samples)
+  sample=moon-upstream-contract: 47.2 ms (cmd=moon test --target native ./src/upstream_contract_test.mbt)
+  sample=c11-counter: 29.0 ms (cmd=_build/hosts/counter/roundtrip)
+  sample=c11-pairs: 28.0 ms (cmd=_build/hosts/pairs/roundtrip)
+  sample=c11-windowed: 13.0 ms (cmd=_build/hosts/windowed/roundtrip)
+  sample=c11-article: 15.7 ms (cmd=_build/hosts/article/roundtrip)
+  sample=c11-canvas: 73.6 ms (cmd=_build/hosts/canvas/roundtrip)
+  => count=6, median=28.5 ms, min=13.0 ms, max=73.6 ms
+
+## K-3 Fast Local CI Gate Samples (5 samples; full scripts/ci.sh baseline = 1013000 ms)
+  sample=fmt-check: 11.3 ms (cmd=moon fmt --check ./src README.mbt.md)
+  sample=check-native: 55.2 ms (cmd=moon check --deny-warn --target native ./src ./src/app ./src/button_native)
+  sample=check-js: 23.2 ms (cmd=moon check --deny-warn --target js ./src ./src/app)
+  sample=check-wasm-gc: 22.9 ms (cmd=moon check --deny-warn --target wasm-gc ./src ./src/app)
+  sample=native-host-gate: 279.1 ms (cmd=bash scripts/test-native-host-gate.sh)
+  => count=5, median=23.2 ms, min=11.3 ms, max=279.1 ms

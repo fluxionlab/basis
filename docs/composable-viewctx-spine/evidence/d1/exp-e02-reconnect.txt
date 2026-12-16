@@ -1,0 +1,173 @@
+=== E-02: Real @delta + @layout reconnect pool-drain verification ===
+
+--- Source (src/e02_test.mbt) ---
+///|
+struct PoolMeasurer {
+  pool_id : Int32
+  mut next_id : Int32
+  active : Map[UInt64, Unit]
+  mut measures : Int32
+  mut releases : Int32
+  mut violations : Int32
+}
+
+///|
+fn PoolMeasurer::new(pool_id : Int32) -> PoolMeasurer {
+  { pool_id, next_id: 1, active: {}, measures: 0, releases: 0, violations: 0 }
+}
+
+///|
+impl @layout.TextMeasurer for PoolMeasurer with fn measure(
+  self,
+  text,
+  style,
+  _,
+  _,
+) {
+  let id_val = (self.pool_id * 1000 + self.next_id).to_uint64()
+  self.next_id = self.next_id + 1
+  self.measures = self.measures + 1
+  self.active[id_val] = ()
+  let w = text.length().to_double() * style.font_size() * 0.5
+  let h = style.font_size() * 1.2
+  @layout.TextMeasureResult::new(
+    size=@layout.Size::new(w, h),
+    first_baseline=style.font_size(),
+    last_baseline=style.font_size(),
+    line_count=1,
+    shaped_text_id=@layout.ShapedTextId::from_u64(id_val),
+  )
+}
+
+///|
+impl @layout.TextMeasurer for PoolMeasurer with fn release(self, id) {
+  self.releases = self.releases + 1
+  let raw = id.to_u64()
+  if self.active.contains(raw) {
+    self.active.remove(raw)
+  } else {
+    self.violations = self.violations + 1
+  }
+}
+
+///|
+test "e02: reconnect via child text_layout_scope drains old pool with zero new-pool violations and preserves logical state" {
+  let rt = @delta.Runtime::new()
+  let sched = @delta.QueueScheduler::new()
+  let engine = @layout.LayoutEngine::new(rt)
+  let root_scope = rt.create_scope()
+
+  let comp_scope = rt.try_create_child_scope(owner=root_scope).unwrap()
+  let counter = comp_scope.with_scope(() => @delta.atom(rt, 1))
+  let root_node = engine.create_node(
+    style=@layout.flex_column().with_size(@layout.px(320.0), @layout.px(640.0)),
+    owner=root_scope,
+  )
+
+  let text_layout_scope : Ref[@delta.OwnerScope?] = Ref(None)
+  let text_node : Ref[@layout.LayoutNodeId] = Ref(@layout.LayoutNodeId::invalid())
+
+  fn mount_text_layout(idx : Int32) -> Unit {
+    let s = rt.try_create_child_scope(owner=comp_scope).unwrap()
+    text_layout_scope.val = Some(s)
+    let n = engine.create_text_node(
+      "",
+      text_style=@layout.TextStyle::default(),
+      user_tag=42UL,
+      owner=s,
+    )
+    ignore(engine.insert_child_at(root_node, idx, n))
+    ignore(
+      engine.bind_text(n, scheduler=sched, () => {
+        ("Count: " + counter.get().to_string(), @layout.TextStyle::default())
+      }),
+    )
+    text_node.val = n
+  }
+
+  mount_text_layout(0)
+  sched.flush()
+  let baseline_scopes = rt.diagnostics().active_scopes
+  let baseline_effects = rt.diagnostics().active_effects
+
+  // Pool 1 initial compute + update
+  let pool1 = PoolMeasurer::new(1)
+  let r1 = engine.compute(root_node, 320.0, 640.0, pool1, scale_factor=2.0)
+  assert_true(r1.patches.length() > 0)
+  assert_eq(pool1.active.length(), 1)
+  assert_eq(pool1.violations, 0)
+
+  // Mutate logical state before reconnect
+  counter.set(7)
+  sched.flush()
+  let r2 = engine.compute(root_node, 320.0, 640.0, pool1, scale_factor=2.0)
+  assert_true(r2.patches.length() > 0)
+  assert_eq(pool1.active.length(), 1)
+  assert_eq(pool1.violations, 0)
+
+  // RECONNECT: dispose child text_layout_scope, drain old pool1 BEFORE touching pool2
+  let old_scope = text_layout_scope.val.unwrap()
+  old_scope.dispose()
+  text_layout_scope.val = None
+  let retired_to_pool1 = engine.release_retired_shaped_texts(pool1)
+  assert_eq(retired_to_pool1, 1)
+  assert_eq(pool1.active.length(), 0)
+  assert_eq(pool1.violations, 0)
+
+  // Re-create layout text node in fresh child scope; logical counter atom still == 7!
+  assert_eq(counter.peek(), 7)
+  mount_text_layout(0)
+  sched.flush()
+
+  // Pool 2 computes fresh adopted handle; zero old handles ever reach pool2!
+  let pool2 = PoolMeasurer::new(2)
+  let r3 = engine.compute(root_node, 320.0, 640.0, pool2, scale_factor=2.0)
+  assert_true(r3.patches.length() > 0)
+  assert_eq(pool2.active.length(), 1)
+  assert_eq(pool2.violations, 0)
+  let frame = engine.committed_frame(text_node.val).unwrap()
+  assert_true(frame.shaped_text_id().to_u64() >= 2001UL)
+  assert_eq(engine.text(text_node.val), Some("Count: 7"))
+
+  // 10 consecutive reconnects: zero pool leaks, zero violations, constant active scopes/effects
+  let mut pool_prev = pool2
+  for k = 3; k <= 12; k = k + 1 {
+    text_layout_scope.val.unwrap().dispose()
+    text_layout_scope.val = None
+    assert_eq(engine.release_retired_shaped_texts(pool_prev), 1)
+    assert_eq(pool_prev.active.length(), 0)
+    assert_eq(pool_prev.violations, 0)
+    mount_text_layout(0)
+    sched.flush()
+    let pool_next = PoolMeasurer::new(k)
+    ignore(engine.compute(root_node, 320.0, 640.0, pool_next, scale_factor=2.0))
+    assert_eq(pool_next.active.length(), 1)
+    assert_eq(pool_next.violations, 0)
+    pool_prev = pool_next
+  }
+  assert_eq(rt.diagnostics().active_scopes, baseline_scopes)
+  assert_eq(rt.diagnostics().active_effects, baseline_effects)
+  assert_eq(engine.diagnostics().active_nodes, 2)
+
+  // Direct dispose without next compute
+  root_scope.dispose()
+  let final_retired = engine.release_retired_shaped_texts(pool_prev)
+  assert_eq(final_retired, 1)
+  assert_eq(pool_prev.active.length(), 0)
+  assert_eq(pool_prev.violations, 0)
+  assert_true(rt.diagnostics().is_clean())
+  assert_true(engine.diagnostics().is_clean())
+}
+
+$ moon test --target native -v ./src -> exit=0
+[tmp/e02_reconnect] test e02_test.mbt:51 ("e02: reconnect via child text_layout_scope drains old pool with zero new-pool violations and preserves logical state") ok
+Total tests: 1, passed: 1, failed: 0.
+./_build/native/debug/test/tmp/e02_reconnect/e02_reconnect.blackbox_test.exe e02_test.mbt:0-1
+$ moon test --target js -v ./src -> exit=0
+[tmp/e02_reconnect] test e02_test.mbt:51 ("e02: reconnect via child text_layout_scope drains old pool with zero new-pool violations and preserves logical state") ok
+Total tests: 1, passed: 1, failed: 0.
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/tmp/e02_reconnect/e02_reconnect.blackbox_test.js e02_test.mbt:0-1
+$ moon test --target wasm-gc -v ./src -> exit=0
+[tmp/e02_reconnect] test e02_test.mbt:51 ("e02: reconnect via child text_layout_scope drains old pool with zero new-pool violations and preserves logical state") ok
+Total tests: 1, passed: 1, failed: 0.
+moonrun '--test-args=e02_test.mbt:0-1' ./_build/wasm-gc/debug/test/tmp/e02_reconnect/e02_reconnect.blackbox_test.wasm --

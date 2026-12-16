@@ -1,0 +1,39 @@
+# Cycle 1 Independent Verification Evidence (commit 090636a)
+
+Clean clone: /Users/draco/.gemini/antigravity/brain/a9480f2e-1c88-4ca2-908d-89c1f455692a/scratch/clean-clone-c1
+Checked out commit: 090636a86d40b2a07d9d7b7fa2baf42578bca094 (detached HEAD)
+Upstream deps: DELTA_DIR=/Users/draco/Work/fluxionlab/delta LAYOUT_DIR=/Users/draco/Work/fluxionlab/layout/main LOCUS_DIR=/Users/draco/Work/fluxionlab/locus/main
+
+## 1. Gate Re-execution on Clean Clone (090636a)
+- Phase 1 locked files diff vs 911d627 (src/app, src/basis.mbt, src/button_native, README.mbt.md, platforms, scripts): empty (0 files changed)
+- bash scripts/update-mbti.sh && git diff --exit-code -- 'src/*.mbti' 'src/**/*.mbti': PASS (exit 0, 0 drift)
+- moon fmt --check ./src README.mbt.md: PASS (exit 0)
+- moon check --deny-warn --target {native,js,wasm-gc} ./src/ui_wire ./src/ui: PASS (exit 0, 0 warnings)
+- moon test --target {native,js,wasm-gc} ./src/ui_wire ./src/ui: PASS (8/8 passed, 0 failed on all 3 targets)
+- bash scripts/test-moon.sh --target {native,js,wasm-gc} (all applicable packages) + python3 scripts/check-editor-writer.py: PASS (129/129 passed on all 3 targets)
+- .deps/{delta,layout,locus} git status --porcelain: empty (clean)
+- showcase.mbt non-comment ignore(: 0 occurrences
+
+## 2. Adversarial Reproductions (Confirmed Failures on 090636a)
+
+### DEF-01: 32-bit signed integer overflow in src/ui_wire/codec.mbt::decode_frame -> SIGABRT PanicError
+- Location: src/ui_wire/codec.mbt:361 (offset + RECORD_HEADER_BYTES > len) and src/ui_wire/codec.mbt:373 (offset + rec_len > len)
+- Repro 1 (ReorderChildren, 48-byte frame, rec_len=0x7ffffff8, count=0x1ffffffa):
+  offset (32) + rec_len (2147483640) wraps to -2147483624 <= 48, bypassing bounds check.
+  Result: SIGABRT (signal 6) PanicError at ui_wire.read_i32_le (codec.mbt:36) <- decode_frame (codec.mbt:439).
+- Repro 2 (SetImage, 56-byte frame, rec_len=0x7ffffff8, units=0x3ffffff0):
+  rec_end wraps to -2147483624, double-overflow in avail = rec_end - start (+2147483616), then offset = rec_end wraps negative into next while-loop iteration.
+  Result: SIGABRT (signal 6) PanicError at ui_wire.read_u16_le (codec.mbt:31) <- decode_frame (codec.mbt:364).
+- Expected: WireError::RecordTruncated(32) without panic.
+
+### DEF-02: Rejected unmount of last root child skips empty FLAG_FULL_SYNC on retry -> permanent host desync
+- Location: src/ui/core.mbt:1239 (if ops.is_empty() returns true without submitting or clearing needs_full_sync)
+- Repro: Mount root with mount_dynamic(() => show.get(), ...) initially true (1 active view on host). Reject frame that toggles show to false. Call retry host.tick(app).
+- Observed: host.tick(app) returns true, but host.active_view_count() remains 1 (assertion failed: `1 != 0`) and host text pool retains stale view's ShapedTextId; needs_full_sync remains true.
+- Expected: When needs_full_sync is true, flush emits a FLAG_FULL_SYNC frame (even with 0 ops) so the host clears stale views, retires their ShapedTextIds, and clears needs_full_sync on acceptance; subsequent idle frames still emit 0 ops and skip submit.
+
+### DEF-03: UiApp::reorder_children / ViewCtx::reorder_children accepts ViewHandle::invalid() and destroyed ViewHandles
+- Location: src/ui/core.mbt:750-783 (reorder_children_internal) & src/ui/core.mbt:948-954
+- Repro: Destroy DynBox (handle id > 0), call app.reorder_children(destroyed_h, []).
+- Observed: reorder_destroyed_returned=true (and sets topology_dirty = true), because parent_slots(unknown_id) returns fresh [] and is_permutation([], []) is true; additionally ViewHandle::invalid().view_id() == 0 silently aliases root_slots (parent_id == 0).
+- Expected: Non-existent or invalid ViewHandle (id <= 0 or !views.contains(id)) must return false without mutating topology_dirty.
