@@ -122,6 +122,68 @@ int32_t basis_locus_wire_validate(
     basis_locus_header_t *out_header);
 
 /*
+ * Streaming validated decoder cursor for `@locus` wire v1 frames.
+ * Shared across C11, iOS (`CGBitmapContext`), and Android (`Bitmap`+`Canvas`)
+ * hosts so no platform duplicates binary wire parsing (`D-04`).
+ */
+typedef struct basis_locus_wire_cursor {
+  const uint8_t *wire;
+  size_t wire_len;
+  size_t offset;
+  basis_locus_header_t header;
+  int32_t damage_index;
+  int32_t cmd_index;
+} basis_locus_wire_cursor_t;
+
+typedef struct basis_locus_cmd {
+  basis_locus_op_kind_t op;
+  basis_locus_rect_t rect;
+  basis_locus_radii_t radii;
+  basis_locus_transform_t transform;
+  double opacity;
+  int32_t has_color;
+  basis_locus_color_t color;
+  double stroke_width;
+  double stroke_miter;
+  int32_t stroke_cap;
+  int32_t stroke_join;
+  int32_t stroke_align;
+  int32_t shaped_text_id;
+  int32_t path_fill_rule;
+  const uint8_t *path_cmds_bytes;
+  size_t path_cmds_bytes_len;
+  int32_t path_cmd_count;
+} basis_locus_cmd_t;
+
+typedef struct basis_locus_path_cmd {
+  int32_t tag; /* 0=MoveTo, 1=LineTo, 2=QuadTo, 3=CubicTo, 4=Close */
+  double pts[6];
+} basis_locus_path_cmd_t;
+
+/* Initializes a validated streaming cursor over `@locus` wire v1 bytes. */
+int32_t basis_locus_wire_cursor_init(
+    basis_locus_wire_cursor_t *cur,
+    const uint8_t *wire,
+    size_t wire_len);
+
+/* Reads next damage rect. Returns 1 if decoded, 0 when all damage rects read, <0 on error. */
+int32_t basis_locus_wire_next_damage(
+    basis_locus_wire_cursor_t *cur,
+    basis_locus_rect_t *out_rect);
+
+/* Reads next drawing command. Returns 1 if decoded, 0 at end, <0 on error. */
+int32_t basis_locus_wire_next_cmd(
+    basis_locus_wire_cursor_t *cur,
+    basis_locus_cmd_t *out_cmd);
+
+/* Reads next vector path command from a decoded `basis_locus_cmd_t`. */
+int32_t basis_locus_path_next_cmd(
+    const uint8_t *path_cmds_bytes,
+    size_t path_cmds_bytes_len,
+    size_t *offset,
+    basis_locus_path_cmd_t *out_cmd);
+
+/*
  * Single authoritative physical backing dimension computation (`[1, BASIS_UI_CANVAS_MAX_DIM_PX]`).
  * Returns 1 and writes `*out_w`, `*out_h`, and optional `*out_scale` on success.
  * Returns 0 if the scaled physical width/height overflows to non-finite or exceeds

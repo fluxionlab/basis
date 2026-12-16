@@ -1,6 +1,9 @@
 #import "BasisUIViews.h"
 
+#include <limits.h>
 #include <math.h>
+#include <stdlib.h>
+#include <string.h>
 
 UIColor *BasisUIColorFromRGBA(uint32_t rgba) {
     CGFloat r = (CGFloat)((rgba >> 24) & 0xffU) / 255.0;
@@ -102,6 +105,11 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
     return self;
 }
 
+- (void)setA11yIsolated:(BOOL)a11yIsolated {
+    _a11yIsolated = a11yIsolated;
+    self.accessibilityElementsHidden = a11yIsolated;
+}
+
 - (UIView *)contentContainerView {
     return self;
 }
@@ -159,6 +167,18 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
             self.accessibilityTraits = UIAccessibilityTraitNone;
             break;
         case BASIS_UI_A11Y_SCROLL_AREA:
+            self.isAccessibilityElement = NO;
+            self.accessibilityTraits = UIAccessibilityTraitNone;
+            break;
+        case BASIS_UI_A11Y_CANVAS:
+            self.isAccessibilityElement = NO;
+            self.accessibilityTraits = UIAccessibilityTraitNone;
+            break;
+        case BASIS_UI_A11Y_ADJUSTABLE:
+            self.isAccessibilityElement = YES;
+            self.accessibilityTraits = UIAccessibilityTraitAdjustable;
+            break;
+        case BASIS_UI_A11Y_SHEET:
             self.isAccessibilityElement = NO;
             self.accessibilityTraits = UIAccessibilityTraitNone;
             break;
@@ -358,6 +378,8 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
     BOOL _overrideScrollFlags;
     BOOL _overrideDragging;
     BOOL _overrideDecelerating;
+    BOOL _scrollAllowedByProps;
+    NSInteger _canvasPreemptCount;
 }
 
 @property (nonatomic, assign, readwrite) BOOL hasScrollProps;
@@ -387,6 +409,8 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
         _innerScrollView.opaque = NO;
         _innerScrollView.backgroundColor = UIColor.clearColor;
         _innerScrollView.delegate = self;
+        _scrollAllowedByProps = YES;
+        _canvasPreemptCount = 0;
 
         _contentView = [[UIView alloc] initWithFrame:CGRectZero];
         _contentView.opaque = NO;
@@ -481,7 +505,8 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
     CGPoint savedOrigin = _innerScrollView.bounds.origin;
 
     _installingGeometry = YES;
-    _innerScrollView.scrollEnabled = (horiz || vert);
+    _scrollAllowedByProps = (horiz || vert);
+    _innerScrollView.scrollEnabled = _scrollAllowedByProps && (_canvasPreemptCount == 0);
     if (!applyCorrection) {
         _innerScrollView.lockedOrigin = savedOrigin;
         _innerScrollView.lockOrigin = YES;
@@ -551,6 +576,26 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
                                  viewportH:vh
                                   dragging:dragging
                               decelerating:decelerating];
+}
+
+- (void)setCanvasPreemptingScroll:(BOOL)preempting {
+    if (preempting) {
+        NSInteger prev = _canvasPreemptCount;
+        _canvasPreemptCount += 1;
+        if (prev == 0) {
+            _innerScrollView.scrollEnabled = NO;
+            if (_innerScrollView.panGestureRecognizer.enabled) {
+                // Cancel any pan gesture that already started before preemption (R-04).
+                _innerScrollView.panGestureRecognizer.enabled = NO;
+                _innerScrollView.panGestureRecognizer.enabled = YES;
+            }
+        }
+    } else if (_canvasPreemptCount > 0) {
+        _canvasPreemptCount -= 1;
+        if (_canvasPreemptCount == 0) {
+            _innerScrollView.scrollEnabled = _scrollAllowedByProps;
+        }
+    }
 }
 
 - (void)detachFromHost {
@@ -661,8 +706,36 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
     return self;
 }
 
+- (BOOL)isInIsolatedSubtree {
+    UIView *cur = self;
+    while (cur != nil) {
+        if ([cur isKindOfClass:[BasisUINodeView class]] &&
+            ((BasisUINodeView *)cur).a11yIsolated) {
+            return YES;
+        }
+        cur = cur.superview;
+    }
+    return NO;
+}
+
+- (void)restoreSavedFocusIfNeeded {
+    if (!_lastFocused || [self isInIsolatedSubtree] || [self isNativeFirstResponder]) {
+        return;
+    }
+    _installing = YES;
+    NSArray<BasisUIScrollView *> *ancestors = [self ancestorScrollViews];
+    for (BasisUIScrollView *sv in ancestors) {
+        [sv beginOriginLock];
+    }
+    (void)[self becomeNativeFirstResponder];
+    for (BasisUIScrollView *sv in ancestors) {
+        [sv endOriginLock];
+    }
+    _installing = NO;
+}
+
 - (void)handleNativeInputChanged {
-    if (_installing) {
+    if (_installing || [self isInIsolatedSubtree]) {
         return;
     }
     [self.hostSink noteTextInputDirty:self];
@@ -833,23 +906,27 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
 
     BOOL wantFocused = (inputFlags & BASIS_UI_TEXT_INPUT_FLAG_FOCUSED) != 0;
     if (isFullSync || basisVersion >= self.localVersion) {
-        NSArray<BasisUIScrollView *> *ancestors = [self ancestorScrollViews];
-        for (BasisUIScrollView *sv in ancestors) {
-            [sv beginOriginLock];
-        }
-        if (wantFocused) {
-            if (![self isNativeFirstResponder]) {
-                (void)[self becomeNativeFirstResponder];
-            }
+        if ([self isInIsolatedSubtree]) {
+            _lastFocused = wantFocused;
         } else {
-            if ([self isNativeFirstResponder]) {
-                [self resignNativeFirstResponder];
+            NSArray<BasisUIScrollView *> *ancestors = [self ancestorScrollViews];
+            for (BasisUIScrollView *sv in ancestors) {
+                [sv beginOriginLock];
             }
+            if (wantFocused) {
+                if (![self isNativeFirstResponder]) {
+                    (void)[self becomeNativeFirstResponder];
+                }
+            } else {
+                if ([self isNativeFirstResponder]) {
+                    [self resignNativeFirstResponder];
+                }
+            }
+            for (BasisUIScrollView *sv in ancestors) {
+                [sv endOriginLock];
+            }
+            _lastFocused = [self isNativeFirstResponder];
         }
-        for (BasisUIScrollView *sv in ancestors) {
-            [sv endOriginLock];
-        }
-        _lastFocused = [self isNativeFirstResponder];
     }
 
     BOOL applyTextSel = (inputFlags & BASIS_UI_TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION) != 0;
@@ -1127,12 +1204,13 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
 - (BasisUITextInputSnapshot *)captureLiveSnapshot {
     NSString *text = _innerField.text ?: @"";
     int32_t len = (int32_t)text.length;
-    BOOL focused = _innerField.isFirstResponder;
+    BOOL liveFirstResp = _innerField.isFirstResponder;
+    BOOL focused = [self isInIsolatedSubtree] ? _lastFocused : liveFirstResp;
     UITextPosition *origin = _innerField.beginningOfDocument;
     UITextRange *selected = _innerField.selectedTextRange;
     int32_t selStart = clampI32(_cachedSelStart, 0, len);
     int32_t selEnd = clampI32(_cachedSelEnd, selStart, len);
-    if (focused && selected != nil && origin != nil) {
+    if (liveFirstResp && selected != nil && origin != nil) {
         selStart = clampI32(
             (int32_t)[_innerField offsetFromPosition:origin toPosition:selected.start], 0, len);
         selEnd = clampI32(
@@ -1398,12 +1476,13 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
 - (BasisUITextInputSnapshot *)captureLiveSnapshot {
     NSString *text = _innerTextView.text ?: @"";
     int32_t len = (int32_t)text.length;
-    BOOL focused = _innerTextView.isFirstResponder;
+    BOOL liveFirstResp = _innerTextView.isFirstResponder;
+    BOOL focused = [self isInIsolatedSubtree] ? _lastFocused : liveFirstResp;
     UITextPosition *origin = _innerTextView.beginningOfDocument;
     UITextRange *selected = _innerTextView.selectedTextRange;
     int32_t selStart = clampI32(_cachedSelStart, 0, len);
     int32_t selEnd = clampI32(_cachedSelEnd, selStart, len);
-    if (focused && selected != nil && origin != nil) {
+    if (liveFirstResp && selected != nil && origin != nil) {
         selStart = clampI32(
             (int32_t)[_innerTextView offsetFromPosition:origin toPosition:selected.start], 0, len);
         selEnd = clampI32(
@@ -1446,6 +1525,1355 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
 
 @end
 
+#pragma mark - NavigationStack & BottomSheet Overlays
+
+static NSString *basisUIStringFromUTF16LE(const uint8_t *bytes, int32_t units) {
+    if (bytes == NULL || units <= 0) {
+        return @"";
+    }
+    uint16_t stackBuf[128];
+    uint16_t *buf = (units <= 128) ? stackBuf : (uint16_t *)malloc((size_t)units * sizeof(uint16_t));
+    if (buf == NULL) {
+        return @"";
+    }
+    for (int32_t i = 0; i < units; i++) {
+        buf[i] = basis_ui_wire_read_u16_le(bytes + (size_t)i * 2U);
+    }
+    NSString *str = [[NSString alloc] initWithCharacters:buf length:(NSUInteger)units];
+    if (buf != stackBuf) {
+        free(buf);
+    }
+    return str ?: @"";
+}
+
+static double clampUnitProgress(double progress) {
+    if (!isfinite(progress) || progress <= 0.0) {
+        return 0.0;
+    }
+    if (progress >= 1.0) {
+        return 1.0;
+    }
+    return progress;
+}
+
+@interface BasisUINavOverlayNodeView () {
+    int32_t _nextGestureTxId;
+}
+
+@property (nonatomic, assign, readwrite) BOOL hasNavOverlayProps;
+@property (nonatomic, assign, readwrite) int32_t navActivePageViewId;
+@property (nonatomic, assign, readwrite) int32_t navTransactionId;
+@property (nonatomic, assign, readwrite) int32_t navFlags;
+@property (nonatomic, assign, readwrite) double navProgress;
+@property (nonatomic, assign, readwrite) int32_t focusRestoreCount;
+@property (nonatomic, assign, readwrite) int32_t activeGestureTransactionId;
+
+- (void)syncOverlayVisualAndAccessibilityState;
+
+@end
+
+@implementation BasisUINavOverlayNodeView
+
+- (instancetype)initWithViewId:(int32_t)viewId
+                          kind:(basis_ui_view_kind_t)kind
+                      hostSink:(id<BasisUIHostSink>)hostSink {
+    self = [super initWithViewId:viewId kind:kind hostSink:hostSink];
+    if (self != nil) {
+        _nextGestureTxId = 1;
+        _activeGestureTransactionId = 0;
+        self.clipsToBounds = YES;
+    }
+    return self;
+}
+
+- (void)applyNavOverlayPropsWithActivePageViewId:(int32_t)activePageViewId
+                                   transactionId:(int32_t)transactionId
+                                           flags:(int32_t)flags
+                                        progress:(double)progress {
+    self.hasNavOverlayProps = YES;
+    self.navActivePageViewId = activePageViewId;
+    self.navTransactionId = transactionId;
+    self.navFlags = flags;
+    self.navProgress = clampUnitProgress(progress);
+    if (transactionId >= _nextGestureTxId && transactionId < INT32_MAX) {
+        _nextGestureTxId = transactionId + 1;
+    }
+    if ((flags & BASIS_UI_NAV_FLAG_RESTORE_FOCUS) != 0) {
+        self.focusRestoreCount += 1;
+    }
+    [self syncOverlayVisualAndAccessibilityState];
+}
+
+- (void)syncOverlayVisualAndAccessibilityState {
+    // Subclasses implement UIKit accessibility isolation, modal flags, and visual transition shift.
+}
+
+- (int32_t)beginInteractiveTransaction {
+    id<BasisUIHostSink> sink = self.hostSink;
+    if (sink == nil || self.activeGestureTransactionId > 0) {
+        return 0;
+    }
+    int32_t txId = _nextGestureTxId;
+    if (_nextGestureTxId < INT32_MAX) {
+        _nextGestureTxId += 1;
+    }
+    if ([sink dispatchNavTransactionForViewId:self.viewId
+                                        phase:BASIS_UI_NAV_TX_START
+                                transactionId:txId
+                                     progress:0.0]) {
+        self.activeGestureTransactionId = txId;
+        return txId;
+    }
+    return 0;
+}
+
+- (BOOL)updateInteractiveTransactionProgress:(double)progress {
+    id<BasisUIHostSink> sink = self.hostSink;
+    if (sink == nil || self.activeGestureTransactionId <= 0) {
+        return NO;
+    }
+    return [sink dispatchNavTransactionForViewId:self.viewId
+                                           phase:BASIS_UI_NAV_TX_PROGRESS
+                                   transactionId:self.activeGestureTransactionId
+                                        progress:clampUnitProgress(progress)];
+}
+
+- (BOOL)cancelInteractiveTransaction {
+    id<BasisUIHostSink> sink = self.hostSink;
+    int32_t txId = self.activeGestureTransactionId;
+    self.activeGestureTransactionId = 0;
+    if (sink == nil || txId <= 0) {
+        return NO;
+    }
+    return [sink dispatchNavTransactionForViewId:self.viewId
+                                           phase:BASIS_UI_NAV_TX_CANCEL
+                                   transactionId:txId
+                                        progress:0.0];
+}
+
+- (BOOL)commitInteractiveTransaction {
+    id<BasisUIHostSink> sink = self.hostSink;
+    int32_t txId = self.activeGestureTransactionId;
+    self.activeGestureTransactionId = 0;
+    if (sink == nil || txId <= 0) {
+        return NO;
+    }
+    return [sink dispatchNavTransactionForViewId:self.viewId
+                                           phase:BASIS_UI_NAV_TX_COMMIT
+                                   transactionId:txId
+                                        progress:0.0];
+}
+
+- (void)detachFromHost {
+    self.activeGestureTransactionId = 0;
+    self.accessibilityViewIsModal = NO;
+    self.layer.sublayerTransform = CATransform3DIdentity;
+    [super detachFromHost];
+}
+
+@end
+
+@implementation BasisUINavStackView {
+    UIScreenEdgePanGestureRecognizer *_backEdgePanGesture;
+}
+
+- (instancetype)initWithViewId:(int32_t)viewId
+                          kind:(basis_ui_view_kind_t)kind
+                      hostSink:(id<BasisUIHostSink>)hostSink {
+    self = [super initWithViewId:viewId kind:kind hostSink:hostSink];
+    if (self != nil) {
+        _backEdgePanGesture = [[UIScreenEdgePanGestureRecognizer alloc]
+            initWithTarget:self
+                    action:@selector(handleBackEdgePan:)];
+        _backEdgePanGesture.edges = UIRectEdgeLeft;
+        [self addGestureRecognizer:_backEdgePanGesture];
+    }
+    return self;
+}
+
+- (UIScreenEdgePanGestureRecognizer *)backEdgePanGesture {
+    return _backEdgePanGesture;
+}
+
+- (void)handleBackEdgePan:(UIScreenEdgePanGestureRecognizer *)gesture {
+    CGFloat w = self.bounds.size.width > 1.0 ? self.bounds.size.width : 390.0;
+    CGPoint tr = [gesture translationInView:self];
+    double progress = clampUnitProgress((double)tr.x / (double)w);
+    switch (gesture.state) {
+        case UIGestureRecognizerStateBegan:
+            (void)[self beginInteractiveTransaction];
+            if (progress > 0.0) {
+                (void)[self updateInteractiveTransactionProgress:progress];
+            }
+            break;
+        case UIGestureRecognizerStateChanged:
+            (void)[self updateInteractiveTransactionProgress:progress];
+            break;
+        case UIGestureRecognizerStateEnded:
+            if (progress >= 0.5 || [gesture velocityInView:self].x >= 600.0) {
+                (void)[self commitInteractiveTransaction];
+            } else {
+                (void)[self cancelInteractiveTransaction];
+            }
+            break;
+        case UIGestureRecognizerStateCancelled:
+        case UIGestureRecognizerStateFailed:
+            (void)[self cancelInteractiveTransaction];
+            break;
+        case UIGestureRecognizerStatePossible:
+            break;
+    }
+}
+
+static void restoreSavedFocusInSubtree(UIView *root) {
+    if (root == nil) {
+        return;
+    }
+    if ([root isKindOfClass:[BasisUITextInputNodeView class]]) {
+        [(BasisUITextInputNodeView *)root restoreSavedFocusIfNeeded];
+    }
+    for (UIView *sub in root.subviews) {
+        restoreSavedFocusInSubtree(sub);
+    }
+}
+
+- (void)syncOverlayVisualAndAccessibilityState {
+    BOOL isolate = (self.navFlags & BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE) != 0;
+    BOOL restoreFocus = (self.navFlags & BASIS_UI_NAV_FLAG_RESTORE_FOCUS) != 0;
+    CGFloat shiftX = (self.navProgress > 0.0 && self.bounds.size.width > 0.0)
+                         ? (CGFloat)(self.navProgress * (double)self.bounds.size.width)
+                         : 0.0;
+    BasisUINodeView *activeView = nil;
+    for (UIView *sub in self.contentContainerView.subviews) {
+        if (![sub isKindOfClass:[BasisUINodeView class]]) {
+            continue;
+        }
+        BasisUINodeView *child = (BasisUINodeView *)sub;
+        BOOL isActive = (child.viewId == self.navActivePageViewId);
+        child.a11yIsolated = (isolate && !isActive);
+        child.accessibilityViewIsModal = (isolate && isActive);
+        child.layer.sublayerTransform =
+            (isActive && shiftX > 0.0) ? CATransform3DMakeTranslation(shiftX, 0.0, 0.0)
+                                       : CATransform3DIdentity;
+        if (isActive) {
+            activeView = child;
+        }
+    }
+    if (restoreFocus && activeView != nil) {
+        restoreSavedFocusInSubtree(activeView);
+        UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, activeView);
+    }
+}
+
+- (void)detachFromHost {
+    if (_backEdgePanGesture != nil) {
+        [self removeGestureRecognizer:_backEdgePanGesture];
+        [_backEdgePanGesture removeTarget:self action:NULL];
+        _backEdgePanGesture = nil;
+    }
+    [super detachFromHost];
+}
+
+@end
+
+@implementation BasisUIBottomSheetView {
+    UIPanGestureRecognizer *_dismissPanGesture;
+}
+
+- (instancetype)initWithViewId:(int32_t)viewId
+                          kind:(basis_ui_view_kind_t)kind
+                      hostSink:(id<BasisUIHostSink>)hostSink {
+    self = [super initWithViewId:viewId kind:kind hostSink:hostSink];
+    if (self != nil) {
+        self.userInteractionEnabled = NO;
+        _dismissPanGesture = [[UIPanGestureRecognizer alloc]
+            initWithTarget:self
+                    action:@selector(handleDismissPan:)];
+        [self addGestureRecognizer:_dismissPanGesture];
+    }
+    return self;
+}
+
+- (UIPanGestureRecognizer *)dismissPanGesture {
+    return _dismissPanGesture;
+}
+
+- (void)handleDismissPan:(UIPanGestureRecognizer *)gesture {
+    CGFloat h = self.bounds.size.height > 1.0 ? self.bounds.size.height : 300.0;
+    CGPoint tr = [gesture translationInView:self];
+    double progress = clampUnitProgress((double)tr.y / (double)h);
+    switch (gesture.state) {
+        case UIGestureRecognizerStateBegan:
+            (void)[self beginInteractiveTransaction];
+            if (progress > 0.0) {
+                (void)[self updateInteractiveTransactionProgress:progress];
+            }
+            break;
+        case UIGestureRecognizerStateChanged:
+            (void)[self updateInteractiveTransactionProgress:progress];
+            break;
+        case UIGestureRecognizerStateEnded:
+            if (progress >= 0.45 || [gesture velocityInView:self].y >= 600.0) {
+                (void)[self commitInteractiveTransaction];
+            } else {
+                (void)[self cancelInteractiveTransaction];
+            }
+            break;
+        case UIGestureRecognizerStateCancelled:
+        case UIGestureRecognizerStateFailed:
+            (void)[self cancelInteractiveTransaction];
+            break;
+        case UIGestureRecognizerStatePossible:
+            break;
+    }
+}
+
+- (void)syncOverlayVisualAndAccessibilityState {
+    BOOL isOpen = (self.navFlags & BASIS_UI_NAV_FLAG_SHEET_OPEN) != 0;
+    BOOL isolate = ((self.navFlags & BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE) != 0) && isOpen;
+    BOOL restoreFocus = (self.navFlags & BASIS_UI_NAV_FLAG_RESTORE_FOCUS) != 0;
+
+    self.userInteractionEnabled = isOpen;
+    self.a11yIsolated = NO;
+    self.accessibilityViewIsModal = isolate;
+
+    CGFloat shiftY = (isOpen && self.navProgress > 0.0 && self.bounds.size.height > 0.0)
+                         ? (CGFloat)(self.navProgress * (double)self.bounds.size.height)
+                         : 0.0;
+    self.layer.sublayerTransform =
+        (shiftY > 0.0) ? CATransform3DMakeTranslation(0.0, shiftY, 0.0) : CATransform3DIdentity;
+
+    BasisUINodeView *restoredSibling = nil;
+    UIView *parent = self.superview;
+    if (parent != nil) {
+        for (UIView *sub in parent.subviews) {
+            if (sub == self || ![sub isKindOfClass:[BasisUINodeView class]]) {
+                continue;
+            }
+            BasisUINodeView *sib = (BasisUINodeView *)sub;
+            sib.a11yIsolated = isolate;
+            if (!isolate && restoredSibling == nil) {
+                restoredSibling = sib;
+            }
+        }
+    }
+    if (restoreFocus && restoredSibling != nil) {
+        restoreSavedFocusInSubtree(restoredSibling);
+        UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, restoredSibling);
+    }
+}
+
+- (void)detachFromHost {
+    if (_dismissPanGesture != nil) {
+        [self removeGestureRecognizer:_dismissPanGesture];
+        [_dismissPanGesture removeTarget:self action:NULL];
+        _dismissPanGesture = nil;
+    }
+    [super detachFromHost];
+}
+
+@end
+
+#pragma mark - CanvasView Virtual Accessibility & CGBitmapContext Backing
+
+@interface BasisUICanvasA11yElement ()
+@property (nonatomic, assign, readwrite) int32_t itemId;
+@property (nonatomic, assign, readwrite) basis_ui_a11y_role_t nodeRole;
+@property (nonatomic, assign, readwrite) int32_t actionsMask;
+@property (nonatomic, assign, readwrite) CGRect logicalFrame;
+@property (nonatomic, copy, readwrite) NSString *nodeLabel;
+@property (nonatomic, copy, readwrite) NSString *nodeValue;
+@end
+
+@implementation BasisUICanvasA11yElement
+
+- (instancetype)initWithAccessibilityContainer:(id)container itemId:(int32_t)itemId {
+    self = [super initWithAccessibilityContainer:container];
+    if (self != nil) {
+        _itemId = itemId;
+        _nodeLabel = @"";
+        _nodeValue = @"";
+        self.isAccessibilityElement = YES;
+    }
+    return self;
+}
+
+- (BOOL)isStillAttached {
+    BasisUICanvasView *owner = self.ownerCanvas;
+    return owner != nil && [owner.accessibilityElements containsObject:self];
+}
+
+- (BOOL)accessibilityActivate {
+    if (![self isStillAttached] ||
+        (self.actionsMask & BASIS_UI_CANVAS_A11Y_ACTION_ACTIVATE) == 0) {
+        return NO;
+    }
+    return [self.ownerCanvas dispatchA11yAction:BASIS_UI_CANVAS_ACTION_ACTIVATE itemId:self.itemId];
+}
+
+- (void)accessibilityIncrement {
+    if (![self isStillAttached] ||
+        (self.actionsMask & BASIS_UI_CANVAS_A11Y_ACTION_INCREMENT) == 0) {
+        return;
+    }
+    (void)[self.ownerCanvas dispatchA11yAction:BASIS_UI_CANVAS_ACTION_INCREMENT itemId:self.itemId];
+}
+
+- (void)accessibilityDecrement {
+    if (![self isStillAttached] ||
+        (self.actionsMask & BASIS_UI_CANVAS_A11Y_ACTION_DECREMENT) == 0) {
+        return;
+    }
+    (void)[self.ownerCanvas dispatchA11yAction:BASIS_UI_CANVAS_ACTION_DECREMENT itemId:self.itemId];
+}
+
+- (BOOL)performDeleteAction {
+    if (![self isStillAttached] ||
+        (self.actionsMask & BASIS_UI_CANVAS_A11Y_ACTION_DELETE) == 0) {
+        return NO;
+    }
+    return [self.ownerCanvas dispatchA11yAction:BASIS_UI_CANVAS_ACTION_DELETE itemId:self.itemId];
+}
+
+- (void)updateWithRole:(basis_ui_a11y_role_t)role
+           actionsMask:(int32_t)actionsMask
+                 frame:(CGRect)frame
+                 label:(NSString *)label
+                 value:(NSString *)value {
+    self.nodeRole = role;
+    self.actionsMask = actionsMask;
+    self.logicalFrame = frame;
+    self.nodeLabel = label ?: @"";
+    self.nodeValue = value ?: @"";
+    self.isAccessibilityElement = YES;
+    self.accessibilityLabel = self.nodeLabel;
+    self.accessibilityValue = self.nodeValue;
+    self.accessibilityFrameInContainerSpace = frame;
+
+    UIAccessibilityTraits traits = UIAccessibilityTraitNone;
+    switch (role) {
+        case BASIS_UI_A11Y_ADJUSTABLE:
+            traits = UIAccessibilityTraitAdjustable;
+            break;
+        case BASIS_UI_A11Y_BUTTON:
+            traits = UIAccessibilityTraitButton;
+            break;
+        case BASIS_UI_A11Y_HEADER:
+            traits = UIAccessibilityTraitHeader;
+            break;
+        case BASIS_UI_A11Y_IMAGE:
+            traits = UIAccessibilityTraitImage;
+            break;
+        case BASIS_UI_A11Y_TEXT:
+            traits = UIAccessibilityTraitStaticText;
+            break;
+        case BASIS_UI_A11Y_NONE:
+        case BASIS_UI_A11Y_GROUP:
+        case BASIS_UI_A11Y_TEXT_FIELD:
+        case BASIS_UI_A11Y_SCROLL_AREA:
+        case BASIS_UI_A11Y_CANVAS:
+        case BASIS_UI_A11Y_SHEET:
+            traits = UIAccessibilityTraitNone;
+            break;
+    }
+    self.accessibilityTraits = traits;
+
+    if ((actionsMask & BASIS_UI_CANVAS_A11Y_ACTION_DELETE) != 0) {
+        __weak typeof(self) weakSelf = self;
+        UIAccessibilityCustomAction *delAction = [[UIAccessibilityCustomAction alloc]
+            initWithName:@"Delete"
+           actionHandler:^BOOL(UIAccessibilityCustomAction *action) {
+               (void)action;
+               BasisUICanvasA11yElement *strongSelf = weakSelf;
+               return strongSelf != nil ? [strongSelf performDeleteAction] : NO;
+           }];
+        self.accessibilityCustomActions = @[ delAction ];
+    } else {
+        self.accessibilityCustomActions = nil;
+    }
+}
+
+@end
+
+static int32_t canvasSatFloorI32(double v, int32_t lo, int32_t hi) {
+    if (isnan(v) || v <= (double)lo) {
+        return lo;
+    }
+    if (v >= (double)hi) {
+        return hi;
+    }
+    double f = floor(v);
+    if (isnan(f) || f <= (double)lo) {
+        return lo;
+    }
+    if (f >= (double)hi) {
+        return hi;
+    }
+    return (int32_t)f;
+}
+
+static int32_t canvasSatCeilI32(double v, int32_t lo, int32_t hi) {
+    if (isnan(v) || v <= (double)lo) {
+        return lo;
+    }
+    if (v >= (double)hi) {
+        return hi;
+    }
+    double c = ceil(v);
+    if (isnan(c) || c <= (double)lo) {
+        return lo;
+    }
+    if (c >= (double)hi) {
+        return hi;
+    }
+    return (int32_t)c;
+}
+
+static CGFloat clampCanvasCoord(double v) {
+    if (!isfinite(v)) {
+        return 0.0;
+    }
+    if (v < -100000.0) {
+        return -100000.0;
+    }
+    if (v > 100000.0) {
+        return 100000.0;
+    }
+    return (CGFloat)v;
+}
+
+static CGRect safeCGRectFromLocusRect(const basis_locus_rect_t *r) {
+    CGFloat x0 = clampCanvasCoord(r->x);
+    CGFloat y0 = clampCanvasCoord(r->y);
+    CGFloat x1 = clampCanvasCoord(r->x + r->width);
+    CGFloat y1 = clampCanvasCoord(r->y + r->height);
+    if (x1 < x0) {
+        x1 = x0;
+    }
+    if (y1 < y0) {
+        y1 = y0;
+    }
+    return CGRectMake(x0, y0, x1 - x0, y1 - y0);
+}
+
+static CGPathRef createRoundedRectCGPath(
+    const basis_locus_rect_t *r,
+    const basis_locus_radii_t *rad) {
+    CGRect box = safeCGRectFromLocusRect(r);
+    CGMutablePathRef path = CGPathCreateMutable();
+    if (path == NULL) {
+        return NULL;
+    }
+    CGFloat w = box.size.width;
+    CGFloat h = box.size.height;
+    if (w <= 0.0 || h <= 0.0) {
+        return path;
+    }
+    CGFloat maxR = (w < h ? w : h) * 0.5;
+    CGFloat tl = (CGFloat)fmin(fmin(rad->tl_x, rad->tl_y), (double)maxR);
+    CGFloat tr = (CGFloat)fmin(fmin(rad->tr_x, rad->tr_y), (double)maxR);
+    CGFloat br = (CGFloat)fmin(fmin(rad->br_x, rad->br_y), (double)maxR);
+    CGFloat bl = (CGFloat)fmin(fmin(rad->bl_x, rad->bl_y), (double)maxR);
+    if (tl < 0.0) tl = 0.0;
+    if (tr < 0.0) tr = 0.0;
+    if (br < 0.0) br = 0.0;
+    if (bl < 0.0) bl = 0.0;
+
+    CGFloat x0 = box.origin.x;
+    CGFloat y0 = box.origin.y;
+    CGFloat x1 = x0 + w;
+    CGFloat y1 = y0 + h;
+
+    CGPathMoveToPoint(path, NULL, x0 + tl, y0);
+    CGPathAddLineToPoint(path, NULL, x1 - tr, y0);
+    if (tr > 0.0) {
+        CGPathAddArcToPoint(path, NULL, x1, y0, x1, y0 + tr, tr);
+    }
+    CGPathAddLineToPoint(path, NULL, x1, y1 - br);
+    if (br > 0.0) {
+        CGPathAddArcToPoint(path, NULL, x1, y1, x1 - br, y1, br);
+    }
+    CGPathAddLineToPoint(path, NULL, x0 + bl, y1);
+    if (bl > 0.0) {
+        CGPathAddArcToPoint(path, NULL, x0, y1, x0, y1 - bl, bl);
+    }
+    CGPathAddLineToPoint(path, NULL, x0, y0 + tl);
+    if (tl > 0.0) {
+        CGPathAddArcToPoint(path, NULL, x0, y0, x0 + tl, y0, tl);
+    }
+    CGPathCloseSubpath(path);
+    return path;
+}
+
+static CGPathRef createVectorCGPath(const uint8_t *bytes, size_t len) {
+    CGMutablePathRef path = CGPathCreateMutable();
+    if (path == NULL) {
+        return NULL;
+    }
+    size_t off = 0U;
+    basis_locus_path_cmd_t pc;
+    while (basis_locus_path_next_cmd(bytes, len, &off, &pc) == 1) {
+        switch (pc.tag) {
+            case 0:
+                CGPathMoveToPoint(
+                    path, NULL, clampCanvasCoord(pc.pts[0]), clampCanvasCoord(pc.pts[1]));
+                break;
+            case 1:
+                CGPathAddLineToPoint(
+                    path, NULL, clampCanvasCoord(pc.pts[0]), clampCanvasCoord(pc.pts[1]));
+                break;
+            case 2:
+                CGPathAddQuadCurveToPoint(
+                    path,
+                    NULL,
+                    clampCanvasCoord(pc.pts[0]),
+                    clampCanvasCoord(pc.pts[1]),
+                    clampCanvasCoord(pc.pts[2]),
+                    clampCanvasCoord(pc.pts[3]));
+                break;
+            case 3:
+                CGPathAddCurveToPoint(
+                    path,
+                    NULL,
+                    clampCanvasCoord(pc.pts[0]),
+                    clampCanvasCoord(pc.pts[1]),
+                    clampCanvasCoord(pc.pts[2]),
+                    clampCanvasCoord(pc.pts[3]),
+                    clampCanvasCoord(pc.pts[4]),
+                    clampCanvasCoord(pc.pts[5]));
+                break;
+            case 4:
+                CGPathCloseSubpath(path);
+                break;
+            default:
+                break;
+        }
+    }
+    return path;
+}
+
+static void configureCGStroke(CGContextRef ctx, const basis_locus_cmd_t *cmd) {
+    double sw = isfinite(cmd->stroke_width) && cmd->stroke_width > 0.0 ? cmd->stroke_width : 0.0;
+    if (sw > 32768.0) {
+        sw = 32768.0;
+    }
+    CGContextSetLineWidth(ctx, (CGFloat)sw);
+    CGContextSetMiterLimit(
+        ctx, (CGFloat)(isfinite(cmd->stroke_miter) && cmd->stroke_miter > 0.0 ? cmd->stroke_miter : 4.0));
+    CGLineCap cap = kCGLineCapButt;
+    if (cmd->stroke_cap == 1) {
+        cap = kCGLineCapRound;
+    } else if (cmd->stroke_cap == 2) {
+        cap = kCGLineCapSquare;
+    }
+    CGContextSetLineCap(ctx, cap);
+    CGLineJoin join = kCGLineJoinMiter;
+    if (cmd->stroke_join == 1) {
+        join = kCGLineJoinRound;
+    } else if (cmd->stroke_join == 2) {
+        join = kCGLineJoinBevel;
+    }
+    CGContextSetLineJoin(ctx, join);
+}
+
+@interface BasisUICanvasView () {
+    CGContextRef _backingContext;
+    CGColorSpaceRef _colorSpace;
+    int32_t *_heldTextIds;
+    size_t _heldTextCount;
+    NSMapTable<UITouch *, NSNumber *> *_touchToPointerId;
+    int32_t _nextPointerId;
+    NSHashTable<BasisUIScrollView *> *_blockedAncestors;
+}
+
+@property (nonatomic, assign, readwrite) BOOL hasCanvasFrame;
+@property (nonatomic, assign, readwrite) int32_t backingWidthPx;
+@property (nonatomic, assign, readwrite) int32_t backingHeightPx;
+@property (nonatomic, assign, readwrite) double backingScale;
+@property (nonatomic, assign, readwrite) double canvasLogicalWidth;
+@property (nonatomic, assign, readwrite) double canvasLogicalHeight;
+@property (nonatomic, assign, readwrite) int32_t canvasFrameCount;
+@property (nonatomic, assign, readwrite) int32_t canvasRedrawCount;
+@property (nonatomic, assign, readwrite) int32_t canvasFullRedrawCount;
+@property (nonatomic, assign, readwrite) BOOL preventingParentScroll;
+
+@end
+
+@implementation BasisUICanvasView
+
+- (instancetype)initWithViewId:(int32_t)viewId
+                          kind:(basis_ui_view_kind_t)kind
+                      hostSink:(id<BasisUIHostSink>)hostSink {
+    self = [super initWithViewId:viewId kind:kind hostSink:hostSink];
+    if (self != nil) {
+        self.multipleTouchEnabled = YES;
+        self.userInteractionEnabled = YES;
+        self.isAccessibilityElement = NO;
+        self.clipsToBounds = YES;
+        _touchToPointerId = [NSMapTable weakToStrongObjectsMapTable];
+        _blockedAncestors = [NSHashTable weakObjectsHashTable];
+        _nextPointerId = 0;
+        _backingScale = 1.0;
+    }
+    return self;
+}
+
+- (BOOL)hasBacking {
+    return _backingContext != NULL;
+}
+
+- (size_t)heldTextCount {
+    return _heldTextCount;
+}
+
+- (const int32_t *)heldTextIds {
+    return _heldTextIds;
+}
+
+- (NSUInteger)activeTouchCount {
+    return _touchToPointerId.count;
+}
+
+- (void)replaceHeldTextIds:(const int32_t *)ids count:(size_t)count {
+    free(_heldTextIds);
+    _heldTextIds = NULL;
+    _heldTextCount = 0U;
+    if (ids != NULL && count > 0U) {
+        int32_t *copy = (int32_t *)malloc(count * sizeof(int32_t));
+        if (copy != NULL) {
+            memcpy(copy, ids, count * sizeof(int32_t));
+            _heldTextIds = copy;
+            _heldTextCount = count;
+        }
+    }
+}
+
+- (void)discardBacking {
+    if (_backingContext != NULL) {
+        CGContextRelease(_backingContext);
+        _backingContext = NULL;
+        [self.hostSink noteCanvasBackingReleased];
+    }
+    if (_colorSpace != NULL) {
+        CGColorSpaceRelease(_colorSpace);
+        _colorSpace = NULL;
+    }
+    _backingWidthPx = 0;
+    _backingHeightPx = 0;
+    self.layer.contents = nil;
+}
+
+- (BOOL)notifyBackingLost {
+    [self discardBacking];
+    id<BasisUIHostSink> sink = self.hostSink;
+    if (sink == nil) {
+        return NO;
+    }
+    return [sink dispatchCanvasBackingLostForViewId:self.viewId];
+}
+
+- (BOOL)ensureBackingForWidth:(int32_t)targetW
+                       height:(int32_t)targetH
+                        scale:(double)targetScale
+                  didRecreate:(BOOL *)outDidRecreate {
+    if (_backingContext != NULL && _backingWidthPx == targetW && _backingHeightPx == targetH &&
+        _backingScale == targetScale) {
+        if (outDidRecreate != NULL) {
+            *outDidRecreate = NO;
+        }
+        return YES;
+    }
+    [self discardBacking];
+    CGColorSpaceRef cs = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    if (cs == NULL) {
+        return NO;
+    }
+    CGBitmapInfo info = (CGBitmapInfo)kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big;
+    CGContextRef ctx = CGBitmapContextCreate(
+        NULL, (size_t)targetW, (size_t)targetH, 8U, (size_t)targetW * 4U, cs, info);
+    if (ctx == NULL) {
+        CGColorSpaceRelease(cs);
+        return NO;
+    }
+    // Flip to top-left origin so row 0 in CGBitmapContextGetData corresponds to logical y = 0.
+    CGContextTranslateCTM(ctx, 0.0, (CGFloat)targetH);
+    CGContextScaleCTM(ctx, 1.0, -1.0);
+    CGContextSetFillColorSpace(ctx, cs);
+    CGContextSetStrokeColorSpace(ctx, cs);
+
+    _colorSpace = cs;
+    _backingContext = ctx;
+    _backingWidthPx = targetW;
+    _backingHeightPx = targetH;
+    _backingScale = targetScale;
+    [self.hostSink noteCanvasBackingAllocated];
+    if (outDidRecreate != NULL) {
+        *outDidRecreate = YES;
+    }
+    return YES;
+}
+
+- (void)publishBackingImage {
+    if (_backingContext == NULL) {
+        self.layer.contents = nil;
+        return;
+    }
+    CGImageRef snapshot = CGBitmapContextCreateImage(_backingContext);
+    if (snapshot != NULL) {
+        self.layer.contentsScale = (CGFloat)_backingScale;
+        self.layer.contents = (__bridge id)snapshot;
+        CGImageRelease(snapshot);
+    }
+}
+
+- (BOOL)applyCanvasFrameWithFlags:(int32_t)canvasFlags
+                     logicalWidth:(double)logicalWidth
+                    logicalHeight:(double)logicalHeight
+                            scale:(double)scale
+                        wireBytes:(const uint8_t *)wireBytes
+                          wireLen:(size_t)wireLen {
+    self.hasCanvasFrame = YES;
+    self.canvasLogicalWidth = logicalWidth;
+    self.canvasLogicalHeight = logicalHeight;
+    self.canvasFrameCount += 1;
+
+    if (wireLen == 0U) {
+        if ((canvasFlags & BASIS_UI_CANVAS_FLAG_FULL_REDRAW) != 0 && _backingContext != NULL) {
+            CGContextClearRect(
+                _backingContext,
+                CGRectMake(0.0, 0.0, (CGFloat)_backingWidthPx, (CGFloat)_backingHeightPx));
+            [self publishBackingImage];
+        }
+        return YES;
+    }
+
+    int32_t targetW = 0;
+    int32_t targetH = 0;
+    double targetScale = 1.0;
+    if (!basis_ui_canvas_compute_backing_size(
+            logicalWidth, logicalHeight, scale, &targetW, &targetH, &targetScale)) {
+        [self discardBacking];
+        return NO;
+    }
+
+    BOOL fullRedraw = (canvasFlags & BASIS_UI_CANVAS_FLAG_FULL_REDRAW) != 0;
+    BOOL recreated = NO;
+    if (![self ensureBackingForWidth:targetW
+                              height:targetH
+                               scale:targetScale
+                         didRecreate:&recreated]) {
+        return NO;
+    }
+    if (recreated) {
+        fullRedraw = YES;
+    }
+
+    basis_locus_wire_cursor_t cur;
+    if (basis_locus_wire_cursor_init(&cur, wireBytes, wireLen) != BASIS_LOCUS_OK) {
+        return NO;
+    }
+
+    if (fullRedraw) {
+        CGContextClearRect(
+            _backingContext, CGRectMake(0.0, 0.0, (CGFloat)targetW, (CGFloat)targetH));
+    }
+
+    if (cur.header.damage_count > 0) {
+        CGContextSaveGState(_backingContext);
+        CGContextBeginPath(_backingContext);
+        int32_t nonEmptyDamage = 0;
+        basis_locus_rect_t dr;
+        while (basis_locus_wire_next_damage(&cur, &dr) == 1) {
+            int32_t rx0 = canvasSatFloorI32(dr.x * targetScale, 0, targetW);
+            int32_t ry0 = canvasSatFloorI32(dr.y * targetScale, 0, targetH);
+            int32_t rx1 = canvasSatCeilI32((dr.x + dr.width) * targetScale, 0, targetW);
+            int32_t ry1 = canvasSatCeilI32((dr.y + dr.height) * targetScale, 0, targetH);
+            if (rx0 < rx1 && ry0 < ry1) {
+                CGContextAddRect(
+                    _backingContext,
+                    CGRectMake((CGFloat)rx0, (CGFloat)ry0, (CGFloat)(rx1 - rx0), (CGFloat)(ry1 - ry0)));
+                nonEmptyDamage += 1;
+            }
+        }
+
+        if (nonEmptyDamage > 0) {
+            // Nonzero winding clip over all physical damage rectangles = exact set union (no hole wipe).
+            CGContextClip(_backingContext);
+            CGContextClearRect(
+                _backingContext, CGRectMake(0.0, 0.0, (CGFloat)targetW, (CGFloat)targetH));
+
+            if (cur.header.command_count > 0) {
+                CGContextScaleCTM(_backingContext, (CGFloat)targetScale, (CGFloat)targetScale);
+                CGContextSetFillColorSpace(_backingContext, _colorSpace);
+                CGContextSetStrokeColorSpace(_backingContext, _colorSpace);
+
+                basis_locus_cmd_t cmd;
+                while (basis_locus_wire_next_cmd(&cur, &cmd) == 1) {
+                    switch (cmd.op) {
+                        case BASIS_LOCUS_OP_PUSH_TRANSFORM: {
+                            CGContextSaveGState(_backingContext);
+                            CGAffineTransform m = CGAffineTransformMake(
+                                (CGFloat)cmd.transform.a,
+                                (CGFloat)cmd.transform.b,
+                                (CGFloat)cmd.transform.c,
+                                (CGFloat)cmd.transform.d,
+                                (CGFloat)cmd.transform.e,
+                                (CGFloat)cmd.transform.f);
+                            CGContextConcatCTM(_backingContext, m);
+                            break;
+                        }
+                        case BASIS_LOCUS_OP_POP_TRANSFORM:
+                            CGContextRestoreGState(_backingContext);
+                            break;
+                        case BASIS_LOCUS_OP_PUSH_CLIP_RECT:
+                            CGContextSaveGState(_backingContext);
+                            CGContextClipToRect(_backingContext, safeCGRectFromLocusRect(&cmd.rect));
+                            break;
+                        case BASIS_LOCUS_OP_PUSH_CLIP_ROUNDED_RECT: {
+                            CGContextSaveGState(_backingContext);
+                            CGPathRef p = createRoundedRectCGPath(&cmd.rect, &cmd.radii);
+                            if (p != NULL) {
+                                CGContextAddPath(_backingContext, p);
+                                CGContextClip(_backingContext);
+                                CGPathRelease(p);
+                            }
+                            break;
+                        }
+                        case BASIS_LOCUS_OP_PUSH_CLIP_PATH: {
+                            CGContextSaveGState(_backingContext);
+                            CGPathRef p = createVectorCGPath(
+                                cmd.path_cmds_bytes, cmd.path_cmds_bytes_len);
+                            if (p != NULL) {
+                                CGContextAddPath(_backingContext, p);
+                                if (cmd.path_fill_rule == 1) {
+                                    CGContextEOClip(_backingContext);
+                                } else {
+                                    CGContextClip(_backingContext);
+                                }
+                                CGPathRelease(p);
+                            }
+                            break;
+                        }
+                        case BASIS_LOCUS_OP_POP_CLIP:
+                            CGContextRestoreGState(_backingContext);
+                            break;
+                        case BASIS_LOCUS_OP_PUSH_OPACITY_LAYER: {
+                            CGContextSaveGState(_backingContext);
+                            double opv = clampUnitProgress(cmd.opacity);
+                            CGContextSetAlpha(_backingContext, (CGFloat)opv);
+                            CGContextBeginTransparencyLayer(_backingContext, NULL);
+                            break;
+                        }
+                        case BASIS_LOCUS_OP_POP_OPACITY_LAYER:
+                            CGContextEndTransparencyLayer(_backingContext);
+                            CGContextRestoreGState(_backingContext);
+                            break;
+                        case BASIS_LOCUS_OP_DRAW_RECT_FILL:
+                            if (cmd.has_color) {
+                                CGFloat comps[4] = {
+                                    (CGFloat)cmd.color.r,
+                                    (CGFloat)cmd.color.g,
+                                    (CGFloat)cmd.color.b,
+                                    (CGFloat)cmd.color.a};
+                                CGContextSetFillColor(_backingContext, comps);
+                                CGContextFillRect(_backingContext, safeCGRectFromLocusRect(&cmd.rect));
+                            }
+                            break;
+                        case BASIS_LOCUS_OP_DRAW_RECT_STROKE:
+                            if (cmd.has_color && cmd.stroke_width > 0.0) {
+                                CGContextSaveGState(_backingContext);
+                                configureCGStroke(_backingContext, &cmd);
+                                CGFloat comps[4] = {
+                                    (CGFloat)cmd.color.r,
+                                    (CGFloat)cmd.color.g,
+                                    (CGFloat)cmd.color.b,
+                                    (CGFloat)cmd.color.a};
+                                CGContextSetStrokeColor(_backingContext, comps);
+                                CGRect rect = safeCGRectFromLocusRect(&cmd.rect);
+                                CGFloat half = (CGFloat)(cmd.stroke_width * 0.5);
+                                if (cmd.stroke_align == 1) {
+                                    rect = CGRectInset(rect, half, half);
+                                } else if (cmd.stroke_align == 2) {
+                                    rect = CGRectInset(rect, -half, -half);
+                                }
+                                CGContextStrokeRect(_backingContext, rect);
+                                CGContextRestoreGState(_backingContext);
+                            }
+                            break;
+                        case BASIS_LOCUS_OP_DRAW_ROUNDED_RECT_FILL:
+                            if (cmd.has_color) {
+                                CGPathRef p = createRoundedRectCGPath(&cmd.rect, &cmd.radii);
+                                if (p != NULL) {
+                                    CGFloat comps[4] = {
+                                        (CGFloat)cmd.color.r,
+                                        (CGFloat)cmd.color.g,
+                                        (CGFloat)cmd.color.b,
+                                        (CGFloat)cmd.color.a};
+                                    CGContextSetFillColor(_backingContext, comps);
+                                    CGContextAddPath(_backingContext, p);
+                                    CGContextFillPath(_backingContext);
+                                    CGPathRelease(p);
+                                }
+                            }
+                            break;
+                        case BASIS_LOCUS_OP_DRAW_ROUNDED_RECT_STROKE:
+                            if (cmd.has_color && cmd.stroke_width > 0.0) {
+                                CGPathRef p = createRoundedRectCGPath(&cmd.rect, &cmd.radii);
+                                if (p != NULL) {
+                                    CGContextSaveGState(_backingContext);
+                                    configureCGStroke(_backingContext, &cmd);
+                                    CGFloat comps[4] = {
+                                        (CGFloat)cmd.color.r,
+                                        (CGFloat)cmd.color.g,
+                                        (CGFloat)cmd.color.b,
+                                        (CGFloat)cmd.color.a};
+                                    CGContextSetStrokeColor(_backingContext, comps);
+                                    CGContextAddPath(_backingContext, p);
+                                    CGContextStrokePath(_backingContext);
+                                    CGContextRestoreGState(_backingContext);
+                                    CGPathRelease(p);
+                                }
+                            }
+                            break;
+                        case BASIS_LOCUS_OP_DRAW_PATH_FILL:
+                            if (cmd.has_color) {
+                                CGPathRef p = createVectorCGPath(
+                                    cmd.path_cmds_bytes, cmd.path_cmds_bytes_len);
+                                if (p != NULL) {
+                                    CGFloat comps[4] = {
+                                        (CGFloat)cmd.color.r,
+                                        (CGFloat)cmd.color.g,
+                                        (CGFloat)cmd.color.b,
+                                        (CGFloat)cmd.color.a};
+                                    CGContextSetFillColor(_backingContext, comps);
+                                    CGContextAddPath(_backingContext, p);
+                                    if (cmd.path_fill_rule == 1) {
+                                        CGContextEOFillPath(_backingContext);
+                                    } else {
+                                        CGContextFillPath(_backingContext);
+                                    }
+                                    CGPathRelease(p);
+                                }
+                            }
+                            break;
+                        case BASIS_LOCUS_OP_DRAW_PATH_STROKE:
+                            if (cmd.has_color && cmd.stroke_width > 0.0) {
+                                CGPathRef p = createVectorCGPath(
+                                    cmd.path_cmds_bytes, cmd.path_cmds_bytes_len);
+                                if (p != NULL) {
+                                    CGContextSaveGState(_backingContext);
+                                    configureCGStroke(_backingContext, &cmd);
+                                    CGFloat comps[4] = {
+                                        (CGFloat)cmd.color.r,
+                                        (CGFloat)cmd.color.g,
+                                        (CGFloat)cmd.color.b,
+                                        (CGFloat)cmd.color.a};
+                                    CGContextSetStrokeColor(_backingContext, comps);
+                                    CGContextAddPath(_backingContext, p);
+                                    CGContextStrokePath(_backingContext);
+                                    CGContextRestoreGState(_backingContext);
+                                    CGPathRelease(p);
+                                }
+                            }
+                            break;
+                        case BASIS_LOCUS_OP_DRAW_TEXT_RUN: {
+                            CGRect clipRect = safeCGRectFromLocusRect(&cmd.rect);
+                            if (cmd.shaped_text_id > 0) {
+                                id<BasisUIHostSink> sink = self.hostSink;
+                                if (sink != nil) {
+                                    UIColor *tc = [UIColor colorWithRed:(CGFloat)cmd.color.r
+                                                                  green:(CGFloat)cmd.color.g
+                                                                   blue:(CGFloat)cmd.color.b
+                                                                  alpha:(CGFloat)cmd.color.a];
+                                    (void)[sink drawShapedTextId:cmd.shaped_text_id
+                                                       inContext:_backingContext
+                                                          origin:clipRect.origin
+                                                        clipRect:clipRect
+                                                           color:tc];
+                                }
+                            }
+                            break;
+                        }
+                        case BASIS_LOCUS_OP_DRAW_BOX_SHADOW:
+                        case BASIS_LOCUS_OP_DRAW_IMAGE:
+                            break;
+                    }
+                }
+            }
+        }
+        CGContextRestoreGState(_backingContext);
+    }
+
+    [self publishBackingImage];
+    self.canvasRedrawCount += 1;
+    if (fullRedraw) {
+        self.canvasFullRedrawCount += 1;
+    }
+    return YES;
+}
+
+- (void)applyCanvasA11yNodesFromBytes:(const uint8_t *)bytes
+                               length:(size_t)length
+                                count:(int32_t)count {
+    NSMutableDictionary<NSNumber *, BasisUICanvasA11yElement *> *existingById =
+        [NSMutableDictionary dictionary];
+    for (id obj in self.accessibilityElements) {
+        if ([obj isKindOfClass:[BasisUICanvasA11yElement class]]) {
+            BasisUICanvasA11yElement *el = (BasisUICanvasA11yElement *)obj;
+            existingById[@(el.itemId)] = el;
+        }
+    }
+
+    NSMutableArray<BasisUICanvasA11yElement *> *nextElements =
+        [NSMutableArray arrayWithCapacity:(NSUInteger)(count > 0 ? count : 0)];
+    NSMutableSet<NSNumber *> *keptIds = [NSMutableSet set];
+
+    if (bytes != NULL && count > 0) {
+        size_t off = 0U;
+        for (int32_t i = 0; i < count; i++) {
+            basis_ui_canvas_a11y_node_view_t nv;
+            if (basis_ui_wire_next_canvas_a11y_node(bytes, length, &off, &nv) != 1) {
+                break;
+            }
+            NSNumber *key = @(nv.item_id);
+            BasisUICanvasA11yElement *el = existingById[key];
+            if (el == nil) {
+                el = [[BasisUICanvasA11yElement alloc] initWithAccessibilityContainer:self
+                                                                              itemId:nv.item_id];
+            }
+            el.ownerCanvas = self;
+            NSString *label = basisUIStringFromUTF16LE(nv.label_utf16le_bytes, nv.label_utf16_units);
+            NSString *value = basisUIStringFromUTF16LE(nv.value_utf16le_bytes, nv.value_utf16_units);
+            [el updateWithRole:nv.role
+                   actionsMask:nv.actions_mask
+                         frame:CGRectMake(
+                                   (CGFloat)nv.x,
+                                   (CGFloat)nv.y,
+                                   (CGFloat)nv.width,
+                                   (CGFloat)nv.height)
+                         label:label
+                         value:value];
+            [nextElements addObject:el];
+            [keptIds addObject:key];
+        }
+    }
+
+    for (NSNumber *oldKey in existingById) {
+        if (![keptIds containsObject:oldKey]) {
+            BasisUICanvasA11yElement *removed = existingById[oldKey];
+            removed.ownerCanvas = nil;
+            removed.isAccessibilityElement = NO;
+            removed.accessibilityCustomActions = nil;
+        }
+    }
+    self.accessibilityElements = nextElements;
+}
+
+- (void)updateAncestorScrollPreemption:(BOOL)prevent {
+    if (prevent == self.preventingParentScroll) {
+        return;
+    }
+    self.preventingParentScroll = prevent;
+    if (prevent) {
+        UIView *cur = self.superview;
+        while (cur != nil) {
+            if ([cur isKindOfClass:[BasisUIScrollView class]]) {
+                BasisUIScrollView *sv = (BasisUIScrollView *)cur;
+                if (![_blockedAncestors containsObject:sv]) {
+                    [_blockedAncestors addObject:sv];
+                    [sv setCanvasPreemptingScroll:YES];
+                }
+            }
+            cur = cur.superview;
+        }
+    } else {
+        for (BasisUIScrollView *sv in [_blockedAncestors allObjects]) {
+            [sv setCanvasPreemptingScroll:NO];
+        }
+        [_blockedAncestors removeAllObjects];
+    }
+}
+
+- (int32_t)dispatchSyncPointerId:(int32_t)pointerId
+                            kind:(int32_t)kind
+                           point:(CGPoint)point {
+    id<BasisUIHostSink> sink = self.hostSink;
+    if (sink == nil) {
+        return -1;
+    }
+    int32_t flags = [sink dispatchCanvasPointerForViewId:self.viewId
+                                               pointerId:pointerId
+                                                    kind:kind
+                                                   point:point];
+    if (flags >= 0) {
+        BOOL wantPrevent = (flags & BASIS_UI_CANVAS_ARBITRATION_PREVENT_PARENT) != 0;
+        [self updateAncestorScrollPreemption:wantPrevent];
+    }
+    return flags;
+}
+
+- (void)dispatchTouches:(NSSet<UITouch *> *)touches kind:(int32_t)kind {
+    for (UITouch *touch in touches) {
+        NSNumber *pidObj = [_touchToPointerId objectForKey:touch];
+        if (kind == BASIS_UI_CANVAS_POINTER_DOWN) {
+            if (pidObj != nil) {
+                continue;
+            }
+            if (_nextPointerId == INT32_MAX) {
+                _nextPointerId = 0;
+            }
+            pidObj = @(++_nextPointerId);
+            [_touchToPointerId setObject:pidObj forKey:touch];
+        }
+        if (pidObj == nil) {
+            continue;
+        }
+        CGPoint pt = [touch locationInView:self];
+        int32_t flags = [self dispatchSyncPointerId:pidObj.intValue kind:kind point:pt];
+        if (kind == BASIS_UI_CANVAS_POINTER_UP || kind == BASIS_UI_CANVAS_POINTER_CANCEL || flags < 0) {
+            [_touchToPointerId removeObjectForKey:touch];
+        }
+    }
+}
+
+- (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    (void)event;
+    [self dispatchTouches:touches kind:BASIS_UI_CANVAS_POINTER_DOWN];
+}
+
+- (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    (void)event;
+    [self dispatchTouches:touches kind:BASIS_UI_CANVAS_POINTER_MOVE];
+}
+
+- (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    (void)event;
+    [self dispatchTouches:touches kind:BASIS_UI_CANVAS_POINTER_UP];
+}
+
+- (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    (void)event;
+    [self dispatchTouches:touches kind:BASIS_UI_CANVAS_POINTER_CANCEL];
+}
+
+- (BOOL)dispatchA11yAction:(basis_ui_canvas_a11y_action_t)action itemId:(int32_t)itemId {
+    id<BasisUIHostSink> sink = self.hostSink;
+    if (sink == nil) {
+        return NO;
+    }
+    return [sink dispatchCanvasA11yActionForViewId:self.viewId action:action itemId:itemId];
+}
+
+- (uint32_t)samplePhysicalRGBAWithX:(int32_t)px y:(int32_t)py {
+    if (_backingContext == NULL || px < 0 || px >= _backingWidthPx || py < 0 || py >= _backingHeightPx) {
+        return 0U;
+    }
+    const uint8_t *data = (const uint8_t *)CGBitmapContextGetData(_backingContext);
+    if (data == NULL) {
+        return 0U;
+    }
+    size_t rowBytes = CGBitmapContextGetBytesPerRow(_backingContext);
+    const uint8_t *p = data + (size_t)py * rowBytes + (size_t)px * 4U;
+    uint32_t r = (uint32_t)p[0];
+    uint32_t g = (uint32_t)p[1];
+    uint32_t b = (uint32_t)p[2];
+    uint32_t a = (uint32_t)p[3];
+    if (a == 0U) {
+        return 0U;
+    }
+    if (a == 255U) {
+        return (r << 24) | (g << 16) | (b << 8) | 255U;
+    }
+    uint32_t ur = (r * 255U + a / 2U) / a;
+    uint32_t ug = (g * 255U + a / 2U) / a;
+    uint32_t ub = (b * 255U + a / 2U) / a;
+    if (ur > 255U) ur = 255U;
+    if (ug > 255U) ug = 255U;
+    if (ub > 255U) ub = 255U;
+    return (ur << 24) | (ug << 16) | (ub << 8) | a;
+}
+
+- (uint32_t)sampleLogicalRGBAWithX:(double)lx y:(double)ly {
+    if (_backingContext == NULL || !isfinite(lx) || !isfinite(ly)) {
+        return 0U;
+    }
+    double pxD = floor(lx * _backingScale);
+    double pyD = floor(ly * _backingScale);
+    if (!isfinite(pxD) || !isfinite(pyD) ||
+        pxD < 0.0 || pxD >= (double)_backingWidthPx ||
+        pyD < 0.0 || pyD >= (double)_backingHeightPx) {
+        return 0U;
+    }
+    return [self samplePhysicalRGBAWithX:(int32_t)pxD y:(int32_t)pyD];
+}
+
+- (int32_t)diffPixelsAgainstCanvas:(BasisUICanvasView *)other {
+    if (other == nil || _backingContext == NULL || other->_backingContext == NULL) {
+        return -1;
+    }
+    if (_backingWidthPx != other->_backingWidthPx || _backingHeightPx != other->_backingHeightPx) {
+        int32_t pa = _backingWidthPx * _backingHeightPx;
+        int32_t pb = other->_backingWidthPx * other->_backingHeightPx;
+        return pa > pb ? pa : pb;
+    }
+    const uint8_t *aData = (const uint8_t *)CGBitmapContextGetData(_backingContext);
+    const uint8_t *bData = (const uint8_t *)CGBitmapContextGetData(other->_backingContext);
+    if (aData == NULL || bData == NULL) {
+        return -1;
+    }
+    size_t aStride = CGBitmapContextGetBytesPerRow(_backingContext);
+    size_t bStride = CGBitmapContextGetBytesPerRow(other->_backingContext);
+    int32_t diffs = 0;
+    for (int32_t y = 0; y < _backingHeightPx; y++) {
+        const uint8_t *aRow = aData + (size_t)y * aStride;
+        const uint8_t *bRow = bData + (size_t)y * bStride;
+        for (int32_t x = 0; x < _backingWidthPx; x++) {
+            size_t i = (size_t)x * 4U;
+            if (aRow[i + 0] != bRow[i + 0] ||
+                aRow[i + 1] != bRow[i + 1] ||
+                aRow[i + 2] != bRow[i + 2] ||
+                aRow[i + 3] != bRow[i + 3]) {
+                diffs += 1;
+            }
+        }
+    }
+    return diffs;
+}
+
+- (void)detachFromHost {
+    [self updateAncestorScrollPreemption:NO];
+    [_touchToPointerId removeAllObjects];
+    for (id obj in self.accessibilityElements) {
+        if ([obj isKindOfClass:[BasisUICanvasA11yElement class]]) {
+            BasisUICanvasA11yElement *el = (BasisUICanvasA11yElement *)obj;
+            el.ownerCanvas = nil;
+            el.isAccessibilityElement = NO;
+            el.accessibilityCustomActions = nil;
+        }
+    }
+    self.accessibilityElements = @[];
+    [self discardBacking];
+    free(_heldTextIds);
+    _heldTextIds = NULL;
+    _heldTextCount = 0U;
+    [super detachFromHost];
+}
+
+- (void)dealloc {
+    if (_backingContext != NULL) {
+        CGContextRelease(_backingContext);
+        _backingContext = NULL;
+    }
+    if (_colorSpace != NULL) {
+        CGColorSpaceRelease(_colorSpace);
+        _colorSpace = NULL;
+    }
+    free(_heldTextIds);
+    _heldTextIds = NULL;
+}
+
+@end
+
 BasisUINodeView *BasisUICreateViewForKind(
     int32_t viewId,
     basis_ui_view_kind_t kind,
@@ -1471,5 +2899,11 @@ BasisUINodeView *BasisUICreateViewForKind(
             return [[BasisUITextFieldView alloc] initWithViewId:viewId kind:kind hostSink:hostSink];
         case BASIS_UI_VIEW_MULTILINE_TEXT_FIELD:
             return [[BasisUIMultilineTextFieldView alloc] initWithViewId:viewId kind:kind hostSink:hostSink];
+        case BASIS_UI_VIEW_NAVIGATION_STACK:
+            return [[BasisUINavStackView alloc] initWithViewId:viewId kind:kind hostSink:hostSink];
+        case BASIS_UI_VIEW_BOTTOM_SHEET:
+            return [[BasisUIBottomSheetView alloc] initWithViewId:viewId kind:kind hostSink:hostSink];
+        case BASIS_UI_VIEW_CANVAS_VIEW:
+            return [[BasisUICanvasView alloc] initWithViewId:viewId kind:kind hostSink:hostSink];
     }
 }

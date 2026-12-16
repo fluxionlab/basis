@@ -1,6 +1,7 @@
 #import <CoreGraphics/CoreGraphics.h>
 #import <UIKit/UIKit.h>
 
+#include "basis_ui_canvas.h"
 #include "basis_ui_wire.h"
 
 NS_ASSUME_NONNULL_BEGIN
@@ -13,6 +14,11 @@ NS_ASSUME_NONNULL_BEGIN
                   bounds:(CGRect)bounds
                    color:(UIColor *)color
                 centered:(BOOL)centered;
+- (BOOL)drawShapedTextId:(int32_t)shapedTextId
+               inContext:(CGContextRef)context
+                  origin:(CGPoint)origin
+                clipRect:(CGRect)clipRect
+                   color:(UIColor *)color;
 - (BOOL)dispatchPressForViewId:(int32_t)viewId;
 - (BOOL)dispatchPointerKind:(basis_ui_uplink_kind_t)kind
                      viewId:(int32_t)viewId
@@ -34,6 +40,20 @@ NS_ASSUME_NONNULL_BEGIN
                                  markedEnd:(int32_t)markedEnd
                                    focused:(BOOL)focused;
 - (BOOL)dispatchTextInputFocusForViewId:(int32_t)viewId focused:(BOOL)focused;
+- (BOOL)dispatchNavTransactionForViewId:(int32_t)viewId
+                                  phase:(basis_ui_nav_tx_phase_t)phase
+                          transactionId:(int32_t)transactionId
+                               progress:(double)progress;
+- (int32_t)dispatchCanvasPointerForViewId:(int32_t)viewId
+                                pointerId:(int32_t)pointerId
+                                     kind:(int32_t)kind
+                                    point:(CGPoint)point;
+- (BOOL)dispatchCanvasA11yActionForViewId:(int32_t)viewId
+                                   action:(basis_ui_canvas_a11y_action_t)action
+                                   itemId:(int32_t)itemId;
+- (BOOL)dispatchCanvasBackingLostForViewId:(int32_t)viewId;
+- (void)noteCanvasBackingAllocated;
+- (void)noteCanvasBackingReleased;
 @end
 
 UIColor *BasisUIColorFromRGBA(uint32_t rgba);
@@ -46,6 +66,7 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef _Nullable cgColor);
 @property (nonatomic, readonly) basis_ui_view_kind_t viewKind;
 @property (nonatomic, assign) int32_t parentViewId;
 @property (nonatomic, assign) basis_ui_a11y_role_t a11yRole;
+@property (nonatomic, assign) BOOL a11yIsolated;
 @property (nonatomic, weak, nullable) id<BasisUIHostSink> hostSink;
 @property (nonatomic, readonly) UIView *contentContainerView;
 
@@ -134,6 +155,8 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef _Nullable cgColor);
                dragging:(BOOL)dragging
            decelerating:(BOOL)decelerating;
 
+- (void)setCanvasPreemptingScroll:(BOOL)preempting;
+
 @end
 
 @interface BasisUITextInputSnapshot : NSObject
@@ -194,6 +217,100 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef _Nullable cgColor);
 @interface BasisUIMultilineTextFieldView : BasisUITextInputNodeView <UITextViewDelegate>
 
 @property (nonatomic, readonly) UITextView *textView;
+
+@end
+
+@interface BasisUINavOverlayNodeView : BasisUINodeView
+
+@property (nonatomic, readonly) BOOL hasNavOverlayProps;
+@property (nonatomic, readonly) int32_t navActivePageViewId;
+@property (nonatomic, readonly) int32_t navTransactionId;
+@property (nonatomic, readonly) int32_t navFlags;
+@property (nonatomic, readonly) double navProgress;
+@property (nonatomic, readonly) int32_t focusRestoreCount;
+@property (nonatomic, readonly) int32_t activeGestureTransactionId;
+
+- (void)applyNavOverlayPropsWithActivePageViewId:(int32_t)activePageViewId
+                                   transactionId:(int32_t)transactionId
+                                           flags:(int32_t)flags
+                                        progress:(double)progress;
+
+- (int32_t)beginInteractiveTransaction;
+- (BOOL)updateInteractiveTransactionProgress:(double)progress;
+- (BOOL)cancelInteractiveTransaction;
+- (BOOL)commitInteractiveTransaction;
+
+@end
+
+@interface BasisUINavStackView : BasisUINavOverlayNodeView
+
+@property (nonatomic, readonly) UIScreenEdgePanGestureRecognizer *backEdgePanGesture;
+
+@end
+
+@interface BasisUIBottomSheetView : BasisUINavOverlayNodeView
+
+@property (nonatomic, readonly) UIPanGestureRecognizer *dismissPanGesture;
+
+@end
+
+@class BasisUICanvasView;
+
+@interface BasisUICanvasA11yElement : UIAccessibilityElement
+
+@property (nonatomic, readonly) int32_t itemId;
+@property (nonatomic, readonly) basis_ui_a11y_role_t nodeRole;
+@property (nonatomic, readonly) int32_t actionsMask;
+@property (nonatomic, readonly) CGRect logicalFrame;
+@property (nonatomic, copy, readonly) NSString *nodeLabel;
+@property (nonatomic, copy, readonly) NSString *nodeValue;
+@property (nonatomic, weak, nullable) BasisUICanvasView *ownerCanvas;
+
+- (BOOL)performDeleteAction;
+
+@end
+
+@interface BasisUICanvasView : BasisUINodeView
+
+@property (nonatomic, readonly) BOOL hasCanvasFrame;
+@property (nonatomic, readonly) BOOL hasBacking;
+@property (nonatomic, readonly) int32_t backingWidthPx;
+@property (nonatomic, readonly) int32_t backingHeightPx;
+@property (nonatomic, readonly) double backingScale;
+@property (nonatomic, readonly) double canvasLogicalWidth;
+@property (nonatomic, readonly) double canvasLogicalHeight;
+@property (nonatomic, readonly) size_t heldTextCount;
+@property (nonatomic, readonly) int32_t canvasFrameCount;
+@property (nonatomic, readonly) int32_t canvasRedrawCount;
+@property (nonatomic, readonly) int32_t canvasFullRedrawCount;
+@property (nonatomic, readonly) BOOL preventingParentScroll;
+@property (nonatomic, readonly) NSUInteger activeTouchCount;
+
+- (const int32_t * _Nullable)heldTextIds;
+- (void)replaceHeldTextIds:(const int32_t * _Nullable)ids count:(size_t)count;
+
+- (BOOL)applyCanvasFrameWithFlags:(int32_t)canvasFlags
+                     logicalWidth:(double)logicalWidth
+                    logicalHeight:(double)logicalHeight
+                            scale:(double)scale
+                        wireBytes:(const uint8_t * _Nullable)wireBytes
+                          wireLen:(size_t)wireLen;
+
+- (void)applyCanvasA11yNodesFromBytes:(const uint8_t * _Nullable)bytes
+                               length:(size_t)length
+                                count:(int32_t)count;
+
+- (void)discardBacking;
+- (BOOL)notifyBackingLost;
+
+- (int32_t)dispatchSyncPointerId:(int32_t)pointerId
+                            kind:(int32_t)kind
+                           point:(CGPoint)point;
+- (BOOL)dispatchA11yAction:(basis_ui_canvas_a11y_action_t)action itemId:(int32_t)itemId;
+
+- (uint32_t)samplePhysicalRGBAWithX:(int32_t)px y:(int32_t)py;
+- (uint32_t)sampleLogicalRGBAWithX:(double)lx y:(double)ly;
+- (int32_t)diffPixelsAgainstCanvas:(BasisUICanvasView * _Nullable)other;
 
 @end
 

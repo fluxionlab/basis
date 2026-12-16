@@ -905,6 +905,301 @@ int32_t basis_locus_wire_validate(
       wire, wire_len, active_text_ids_le, active_text_count, 1, out_header);
 }
 
+int32_t basis_locus_wire_cursor_init(
+    basis_locus_wire_cursor_t *cur,
+    const uint8_t *wire,
+    size_t wire_len) {
+  if (cur == NULL) {
+    return BASIS_LOCUS_ERR_INVALID_ARG;
+  }
+  memset(cur, 0, sizeof(*cur));
+  int32_t rc = validate_locus_wire_internal(wire, wire_len, NULL, 0, 0, &cur->header);
+  if (rc != BASIS_LOCUS_OK) {
+    return rc;
+  }
+  cur->wire = wire;
+  cur->wire_len = wire_len;
+  cur->offset = (wire_len == 0U) ? 0U : BASIS_LOCUS_WIRE_HEADER_BYTES;
+  cur->damage_index = 0;
+  cur->cmd_index = 0;
+  return BASIS_LOCUS_OK;
+}
+
+int32_t basis_locus_wire_next_damage(
+    basis_locus_wire_cursor_t *cur,
+    basis_locus_rect_t *out_rect) {
+  if (cur == NULL || out_rect == NULL) {
+    return BASIS_LOCUS_ERR_INVALID_ARG;
+  }
+  if (cur->damage_index >= cur->header.damage_count) {
+    return 0;
+  }
+  size_t consumed = 0U;
+  if (!parse_rect(cur->wire + cur->offset, cur->wire_len - cur->offset, out_rect, &consumed)) {
+    return BASIS_LOCUS_ERR_INVALID_PAYLOAD;
+  }
+  cur->offset += consumed;
+  cur->damage_index += 1;
+  return 1;
+}
+
+int32_t basis_locus_wire_next_cmd(
+    basis_locus_wire_cursor_t *cur,
+    basis_locus_cmd_t *out_cmd) {
+  if (cur == NULL || out_cmd == NULL) {
+    return BASIS_LOCUS_ERR_INVALID_ARG;
+  }
+  while (cur->damage_index < cur->header.damage_count) {
+    basis_locus_rect_t skip;
+    int32_t drc = basis_locus_wire_next_damage(cur, &skip);
+    if (drc != 1) {
+      return drc < 0 ? drc : BASIS_LOCUS_ERR_INVALID_PAYLOAD;
+    }
+  }
+  if (cur->cmd_index >= cur->header.command_count) {
+    return 0;
+  }
+  if (cur->wire_len - cur->offset < 8U) {
+    return BASIS_LOCUS_ERR_TRUNCATED;
+  }
+  int32_t op_i32 = read_i32_le(cur->wire + cur->offset + 0);
+  int32_t rec_i32 = read_i32_le(cur->wire + cur->offset + 4);
+  if (rec_i32 < 8 || (rec_i32 & 7) != 0 || (size_t)rec_i32 > cur->wire_len - cur->offset) {
+    return BASIS_LOCUS_ERR_LENGTH_MISMATCH;
+  }
+  size_t rec_bytes = (size_t)rec_i32;
+  const uint8_t *payload = cur->wire + cur->offset + 8U;
+  size_t payload_len = rec_bytes - 8U;
+
+  memset(out_cmd, 0, sizeof(*out_cmd));
+  if (op_i32 < BASIS_LOCUS_OP_PUSH_TRANSFORM || op_i32 > BASIS_LOCUS_OP_DRAW_IMAGE) {
+    return BASIS_LOCUS_ERR_INVALID_PAYLOAD;
+  }
+  basis_locus_op_kind_t op = (basis_locus_op_kind_t)op_i32;
+  out_cmd->op = op;
+
+  switch (op) {
+    case BASIS_LOCUS_OP_PUSH_TRANSFORM:
+      if (rec_bytes != 56U) {
+        return BASIS_LOCUS_ERR_LENGTH_MISMATCH;
+      }
+      out_cmd->transform.a = read_f64_le(payload + 0);
+      out_cmd->transform.b = read_f64_le(payload + 8);
+      out_cmd->transform.c = read_f64_le(payload + 16);
+      out_cmd->transform.d = read_f64_le(payload + 24);
+      out_cmd->transform.e = read_f64_le(payload + 32);
+      out_cmd->transform.f = read_f64_le(payload + 40);
+      break;
+    case BASIS_LOCUS_OP_POP_TRANSFORM:
+    case BASIS_LOCUS_OP_POP_CLIP:
+    case BASIS_LOCUS_OP_POP_OPACITY_LAYER:
+      break;
+    case BASIS_LOCUS_OP_PUSH_CLIP_RECT: {
+      size_t c = 0U;
+      if (!parse_rect(payload, payload_len, &out_cmd->rect, &c)) {
+        return BASIS_LOCUS_ERR_INVALID_PAYLOAD;
+      }
+      break;
+    }
+    case BASIS_LOCUS_OP_PUSH_CLIP_ROUNDED_RECT: {
+      size_t c = 0U;
+      if (!parse_rounded_rect(payload, payload_len, &out_cmd->rect, &out_cmd->radii, &c)) {
+        return BASIS_LOCUS_ERR_INVALID_PAYLOAD;
+      }
+      break;
+    }
+    case BASIS_LOCUS_OP_PUSH_CLIP_PATH: {
+      size_t c = 0U;
+      if (!parse_vector_path(payload, payload_len, NULL, &c)) {
+        return BASIS_LOCUS_ERR_INVALID_PAYLOAD;
+      }
+      out_cmd->path_fill_rule = read_i32_le(payload + 0);
+      out_cmd->path_cmd_count = read_i32_le(payload + 4);
+      out_cmd->path_cmds_bytes = payload + 8U;
+      out_cmd->path_cmds_bytes_len = c - 8U;
+      break;
+    }
+    case BASIS_LOCUS_OP_PUSH_OPACITY_LAYER:
+      if (rec_bytes != 56U) {
+        return BASIS_LOCUS_ERR_LENGTH_MISMATCH;
+      }
+      out_cmd->opacity = read_f64_le(payload + 0);
+      break;
+    case BASIS_LOCUS_OP_DRAW_RECT_FILL: {
+      size_t c1 = 0U, c2 = 0U;
+      int has_col = 0;
+      if (!parse_rect(payload, payload_len, &out_cmd->rect, &c1) ||
+          !parse_paint(payload + c1, payload_len - c1, &has_col, &out_cmd->color, &c2)) {
+        return BASIS_LOCUS_ERR_INVALID_PAYLOAD;
+      }
+      out_cmd->has_color = has_col;
+      break;
+    }
+    case BASIS_LOCUS_OP_DRAW_RECT_STROKE: {
+      size_t c1 = 0U, c2 = 0U;
+      int has_col = 0;
+      if (!parse_rect(payload, payload_len, &out_cmd->rect, &c1) ||
+          !parse_stroke(
+              payload + c1,
+              payload_len - c1,
+              &out_cmd->stroke_width,
+              &has_col,
+              &out_cmd->color,
+              &c2)) {
+        return BASIS_LOCUS_ERR_INVALID_PAYLOAD;
+      }
+      out_cmd->stroke_miter = read_f64_le(payload + c1 + 8U);
+      out_cmd->stroke_cap = read_i32_le(payload + c1 + 16U);
+      out_cmd->stroke_join = read_i32_le(payload + c1 + 20U);
+      out_cmd->stroke_align = read_i32_le(payload + c1 + 24U);
+      out_cmd->has_color = has_col;
+      break;
+    }
+    case BASIS_LOCUS_OP_DRAW_ROUNDED_RECT_FILL: {
+      size_t c1 = 0U, c2 = 0U;
+      int has_col = 0;
+      if (!parse_rounded_rect(payload, payload_len, &out_cmd->rect, &out_cmd->radii, &c1) ||
+          !parse_paint(payload + c1, payload_len - c1, &has_col, &out_cmd->color, &c2)) {
+        return BASIS_LOCUS_ERR_INVALID_PAYLOAD;
+      }
+      out_cmd->has_color = has_col;
+      break;
+    }
+    case BASIS_LOCUS_OP_DRAW_ROUNDED_RECT_STROKE: {
+      size_t c1 = 0U, c2 = 0U;
+      int has_col = 0;
+      if (!parse_rounded_rect(payload, payload_len, &out_cmd->rect, &out_cmd->radii, &c1) ||
+          !parse_stroke(
+              payload + c1,
+              payload_len - c1,
+              &out_cmd->stroke_width,
+              &has_col,
+              &out_cmd->color,
+              &c2)) {
+        return BASIS_LOCUS_ERR_INVALID_PAYLOAD;
+      }
+      out_cmd->stroke_miter = read_f64_le(payload + c1 + 8U);
+      out_cmd->stroke_cap = read_i32_le(payload + c1 + 16U);
+      out_cmd->stroke_join = read_i32_le(payload + c1 + 20U);
+      out_cmd->stroke_align = read_i32_le(payload + c1 + 24U);
+      out_cmd->has_color = has_col;
+      break;
+    }
+    case BASIS_LOCUS_OP_DRAW_PATH_FILL: {
+      size_t c1 = 0U, c2 = 0U;
+      int has_col = 0;
+      if (!parse_vector_path(payload, payload_len, NULL, &c1) ||
+          !parse_paint(payload + c1, payload_len - c1, &has_col, &out_cmd->color, &c2)) {
+        return BASIS_LOCUS_ERR_INVALID_PAYLOAD;
+      }
+      out_cmd->path_fill_rule = read_i32_le(payload + 0);
+      out_cmd->path_cmd_count = read_i32_le(payload + 4);
+      out_cmd->path_cmds_bytes = payload + 8U;
+      out_cmd->path_cmds_bytes_len = c1 - 8U;
+      out_cmd->has_color = has_col;
+      break;
+    }
+    case BASIS_LOCUS_OP_DRAW_PATH_STROKE: {
+      size_t c1 = 0U, c2 = 0U;
+      int has_col = 0;
+      if (!parse_vector_path(payload, payload_len, NULL, &c1) ||
+          !parse_stroke(
+              payload + c1,
+              payload_len - c1,
+              &out_cmd->stroke_width,
+              &has_col,
+              &out_cmd->color,
+              &c2)) {
+        return BASIS_LOCUS_ERR_INVALID_PAYLOAD;
+      }
+      out_cmd->path_fill_rule = read_i32_le(payload + 0);
+      out_cmd->path_cmd_count = read_i32_le(payload + 4);
+      out_cmd->path_cmds_bytes = payload + 8U;
+      out_cmd->path_cmds_bytes_len = c1 - 8U;
+      out_cmd->stroke_miter = read_f64_le(payload + c1 + 8U);
+      out_cmd->stroke_cap = read_i32_le(payload + c1 + 16U);
+      out_cmd->stroke_join = read_i32_le(payload + c1 + 20U);
+      out_cmd->stroke_align = read_i32_le(payload + c1 + 24U);
+      out_cmd->has_color = has_col;
+      break;
+    }
+    case BASIS_LOCUS_OP_DRAW_TEXT_RUN: {
+      if (rec_bytes != 136U) {
+        return BASIS_LOCUS_ERR_LENGTH_MISMATCH;
+      }
+      size_t c1 = 0U, c2 = 0U;
+      out_cmd->shaped_text_id = read_i32_le(payload + 0);
+      if (!parse_rect(payload + 16U, payload_len - 16U, &out_cmd->rect, &c1) ||
+          !parse_color(payload + 48U, payload_len - 48U, &out_cmd->color, &c2)) {
+        return BASIS_LOCUS_ERR_INVALID_PAYLOAD;
+      }
+      out_cmd->has_color = 1;
+      break;
+    }
+    case BASIS_LOCUS_OP_DRAW_BOX_SHADOW:
+    case BASIS_LOCUS_OP_DRAW_IMAGE:
+      break;
+  }
+
+  cur->offset += rec_bytes;
+  cur->cmd_index += 1;
+  return 1;
+}
+
+int32_t basis_locus_path_next_cmd(
+    const uint8_t *path_cmds_bytes,
+    size_t path_cmds_bytes_len,
+    size_t *offset,
+    basis_locus_path_cmd_t *out_cmd) {
+  if (offset == NULL || out_cmd == NULL) {
+    return BASIS_LOCUS_ERR_INVALID_ARG;
+  }
+  if (*offset >= path_cmds_bytes_len) {
+    return 0;
+  }
+  if (path_cmds_bytes == NULL || path_cmds_bytes_len - *offset < 8U) {
+    return BASIS_LOCUS_ERR_TRUNCATED;
+  }
+  size_t off = *offset;
+  int32_t tag = read_i32_le(path_cmds_bytes + off + 0);
+  int32_t pad = read_i32_le(path_cmds_bytes + off + 4);
+  if (pad != 0) {
+    return BASIS_LOCUS_ERR_INVALID_PAYLOAD;
+  }
+  off += 8U;
+  int pts = 0;
+  switch (tag) {
+    case 0:
+    case 1:
+      pts = 1;
+      break;
+    case 2:
+      pts = 2;
+      break;
+    case 3:
+      pts = 3;
+      break;
+    case 4:
+      pts = 0;
+      break;
+    default:
+      return BASIS_LOCUS_ERR_INVALID_PAYLOAD;
+  }
+  size_t need = (size_t)pts * 16U;
+  if (path_cmds_bytes_len - off < need) {
+    return BASIS_LOCUS_ERR_TRUNCATED;
+  }
+  memset(out_cmd, 0, sizeof(*out_cmd));
+  out_cmd->tag = tag;
+  for (int i = 0; i < pts; i++) {
+    out_cmd->pts[i * 2 + 0] = read_f64_le(path_cmds_bytes + off + 0);
+    out_cmd->pts[i * 2 + 1] = read_f64_le(path_cmds_bytes + off + 8);
+    off += 16U;
+  }
+  *offset = off;
+  return 1;
+}
+
 /* ========================================================================= */
 /* Persistent RGBA8 Software Backing Store (exact parity with canvas_raster) */
 /* ========================================================================= */

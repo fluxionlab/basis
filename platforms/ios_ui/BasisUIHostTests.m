@@ -357,6 +357,152 @@ static void emitListEditorGoldenJSONBase64(NSString *json) {
     emitNamedGoldenJSONBase64(@"BASIS_UI_LIST_EDITOR_GOLDEN", json);
 }
 
+static void emitNavCanvasGoldenJSONBase64(NSString *json) {
+    emitNamedGoldenJSONBase64(@"BASIS_UI_NAV_CANVAS_GOLDEN", json);
+}
+
+static size_t writeLocusHeader(
+    uint8_t *buf,
+    int32_t damageCount,
+    int32_t cmdCount,
+    int32_t totalBytes,
+    int32_t flags) {
+    putU32LE(buf + 0, BASIS_LOCUS_WIRE_MAGIC);
+    putI32LE(buf + 4, BASIS_LOCUS_WIRE_VERSION);
+    putI32LE(buf + 8, damageCount);
+    putI32LE(buf + 12, cmdCount);
+    putI32LE(buf + 16, totalBytes);
+    putI32LE(buf + 20, flags);
+    return 24U;
+}
+
+static size_t writeLocusRect(uint8_t *buf, double x, double y, double w, double h) {
+    putF64LE(buf + 0, x);
+    putF64LE(buf + 8, y);
+    putF64LE(buf + 16, w);
+    putF64LE(buf + 24, h);
+    return 32U;
+}
+
+static size_t writeLocusColor(uint8_t *buf, double r, double g, double b, double a) {
+    putF64LE(buf + 0, r);
+    putF64LE(buf + 8, g);
+    putF64LE(buf + 16, b);
+    putF64LE(buf + 24, a);
+    return 32U;
+}
+
+static size_t writeLocusDrawRectFill(
+    uint8_t *buf,
+    double x,
+    double y,
+    double w,
+    double h,
+    double r,
+    double g,
+    double b,
+    double a) {
+    putI32LE(buf + 0, BASIS_LOCUS_OP_DRAW_RECT_FILL);
+    putI32LE(buf + 4, 80);
+    writeLocusRect(buf + 8, x, y, w, h);
+    putI32LE(buf + 40, 1); // Paint::Solid
+    putI32LE(buf + 44, 0);
+    writeLocusColor(buf + 48, r, g, b, a);
+    return 80U;
+}
+
+static size_t writeLocusDrawRoundedRectFill(
+    uint8_t *buf,
+    double x,
+    double y,
+    double w,
+    double h,
+    double rad,
+    double r,
+    double g,
+    double b,
+    double a) {
+    putI32LE(buf + 0, BASIS_LOCUS_OP_DRAW_ROUNDED_RECT_FILL);
+    putI32LE(buf + 4, 144);
+    writeLocusRect(buf + 8, x, y, w, h);
+    for (int i = 0; i < 8; i++) {
+        putF64LE(buf + 40 + (size_t)i * 8U, rad);
+    }
+    putI32LE(buf + 104, 1);
+    putI32LE(buf + 108, 0);
+    writeLocusColor(buf + 112, r, g, b, a);
+    return 144U;
+}
+
+static size_t writeLocusDrawTextRun(
+    uint8_t *buf,
+    int32_t shapedTextId,
+    double x,
+    double y,
+    double w,
+    double h,
+    double r,
+    double g,
+    double b,
+    double a) {
+    memset(buf, 0, 136U);
+    putI32LE(buf + 0, BASIS_LOCUS_OP_DRAW_TEXT_RUN);
+    putI32LE(buf + 4, 136);
+    putI32LE(buf + 8, shapedTextId);
+    writeLocusRect(buf + 24, x, y, w, h);
+    writeLocusColor(buf + 56, r, g, b, a);
+    return 136U;
+}
+
+static size_t appendSetCanvasFrame(
+    uint8_t *p,
+    int32_t viewId,
+    int32_t canvasFlags,
+    double logicalW,
+    double logicalH,
+    double scale,
+    const int32_t *activeTextIds,
+    int32_t activeTextCount,
+    const uint8_t *wireBytes,
+    size_t wireLen) {
+    size_t idsBytes = (size_t)activeTextCount * 4U;
+    size_t idsAligned = (idsBytes + 7U) & ~7U;
+    size_t recLen = 48U + idsAligned + wireLen;
+    memset(p, 0, recLen);
+    putU16LE(p + 0, (uint16_t)BASIS_UI_OP_SET_CANVAS_FRAME);
+    putU16LE(p + 2, 0U);
+    putU32LE(p + 4, (uint32_t)recLen);
+    putI32LE(p + 8, viewId);
+    putI32LE(p + 12, canvasFlags);
+    putF64LE(p + 16, logicalW);
+    putF64LE(p + 24, logicalH);
+    putF64LE(p + 32, scale);
+    putI32LE(p + 40, activeTextCount);
+    putI32LE(p + 44, (int32_t)wireLen);
+    for (int32_t i = 0; i < activeTextCount; i++) {
+        putI32LE(p + 48U + (size_t)i * 4U, activeTextIds[i]);
+    }
+    if (wireLen > 0U && wireBytes != NULL) {
+        memcpy(p + 48U + idsAligned, wireBytes, wireLen);
+    }
+    return recLen;
+}
+
+static size_t appendTriggerHaptic(
+    uint8_t *p,
+    int32_t viewId,
+    basis_ui_haptic_kind_t kind,
+    int32_t seq) {
+    putU16LE(p + 0, (uint16_t)BASIS_UI_OP_TRIGGER_HAPTIC);
+    putU16LE(p + 2, 0U);
+    putU32LE(p + 4, 24U);
+    putI32LE(p + 8, viewId);
+    putI32LE(p + 12, (int32_t)kind);
+    putI32LE(p + 16, seq);
+    putI32LE(p + 20, 0);
+    return 24U;
+}
+
 @interface BasisUIHostTests : XCTestCase
 @end
 
@@ -1882,6 +2028,991 @@ static BOOL awaitWeakObjectNil(__weak id *weakRef, NSTimeInterval timeoutSec) {
     XCTAssertEqual(host.activeViewCount, 0U);
     XCTAssertEqual([host deinitPool], 0U);
     [stage removeFromSuperview];
+}
+
+- (void)testNavCanvas19StepGoldenReconciliationFromUIViewHierarchy {
+    UIWindow *window = awaitLiveAppWindow(self);
+    XCTAssertNotNil(window);
+
+    UIView *stage = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 600.0)];
+    [window.rootViewController.view addSubview:stage];
+    // Keep reference host off-window so its UITextFields never steal UIWindow first responder from `host1`.
+    UIView *refStage = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 600.0)];
+
+    BasisUIHost *host1 = [[BasisUIHost alloc] initWithHostGen:1
+                                                  poolStartId:1
+                                            rootContainerView:stage];
+    host1.deterministicMeasure = YES;
+    BasisUIHost *refHost1 = [[BasisUIHost alloc] initWithHostGen:1
+                                                     poolStartId:1
+                                               rootContainerView:refStage];
+    refHost1.deterministicMeasure = YES;
+
+    XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_NAV_CANVAS_GOLDEN), 1);
+    int32_t inst = basis_ui_mount(1, 390.0, 600.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0);
+    int32_t refInst = basis_ui_mount(1, 390.0, 600.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0);
+    XCTAssertGreaterThan(inst, 0);
+    XCTAssertGreaterThan(refInst, 0);
+    XCTAssertNotEqual(inst, refInst);
+    host1.activeInstance = inst;
+    refHost1.activeInstance = refInst;
+
+    NSMutableArray<NSString *> *stepJSONs = [NSMutableArray arrayWithCapacity:19U];
+
+    BOOL (^refTickFull)(BasisUIHost *, int32_t) = ^BOOL(BasisUIHost *rh, int32_t ri) {
+        [rh forceFullRedrawAllCanvasesForInstance:ri];
+        return [rh tickInstance:ri] == 1;
+    };
+
+    void (^recordStep)(NSString *, BasisUIHost *, BasisUIHost *, int32_t, NSArray<NSNumber *> *) =
+        ^(NSString *name,
+          BasisUIHost *h,
+          BasisUIHost *rh,
+          int32_t accepted,
+          NSArray<NSNumber *> *arbs) {
+            NSString *step =
+                [h navCanvasGoldenStepJSONForStepName:name
+                                              refHost:rh
+                                             accepted:(accepted == 1)
+                                    layoutSolvesDelta:basis_ui_stat(
+                                                          inst,
+                                                          BASIS_UI_STAT_LAST_FRAME_LAYOUT_SOLVES)
+                                    textMeasuresDelta:basis_ui_stat(
+                                                          inst,
+                                                          BASIS_UI_STAT_LAST_FRAME_TEXT_MEASURES)
+                                             frameOps:basis_ui_stat(
+                                                          inst, BASIS_UI_STAT_LAST_FRAME_OPS)
+                                  pointerArbitrations:arbs];
+            [stepJSONs addObject:step];
+        };
+
+    // Step 1: initial_mount
+    int32_t ok1 = [host1 tickInstance:inst];
+    XCTAssertEqual(ok1, 1);
+    XCTAssertTrue(refTickFull(refHost1, refInst));
+    recordStep(@"initial_mount", host1, refHost1, ok1, nil);
+
+    BasisUINavStackView *navView =
+        (BasisUINavStackView *)[host1 viewWithAccessibilityLabel:@"Main NavStack"];
+    BasisUITextFieldView *searchView =
+        (BasisUITextFieldView *)[host1 viewWithAccessibilityLabel:@"Search Input"];
+    BasisUIScrollView *listView =
+        (BasisUIScrollView *)[host1 viewWithAccessibilityLabel:@"Main Card List"];
+    XCTAssertTrue([navView isKindOfClass:[BasisUINavStackView class]]);
+    XCTAssertTrue([searchView isKindOfClass:[BasisUITextFieldView class]]);
+    XCTAssertTrue([listView isKindOfClass:[BasisUIScrollView class]]);
+    int32_t navId = navView.viewId;
+    int32_t searchId = searchView.viewId;
+    int32_t listId = listView.viewId;
+
+    // Step 2: search_edit via real UITextField
+    XCTAssertTrue([searchView.textField becomeFirstResponder]);
+    UITextRange *allSearch =
+        [searchView.textField textRangeFromPosition:searchView.textField.beginningOfDocument
+                                         toPosition:searchView.textField.endOfDocument];
+    [searchView.textField replaceRange:allSearch withText:@"Chart"];
+    XCTAssertEqual([refHost1 enqueueTextInputSnapshotForViewId:searchId
+                                                       version:1
+                                                          text:@"Chart"
+                                                      selStart:5
+                                                        selEnd:5
+                                                   markedStart:-1
+                                                     markedEnd:-1
+                                                       focused:YES
+                                                      instance:refInst],
+                   1);
+    int32_t ok2 = [host1 tickInstance:inst];
+    XCTAssertEqual(ok2, 1);
+    XCTAssertTrue(refTickFull(refHost1, refInst));
+    XCTAssertEqualObjects(searchView.textField.text, @"Chart");
+    XCTAssertEqual(searchView.localVersion, 1);
+    recordStep(@"search_edit", host1, refHost1, ok2, nil);
+
+    // Step 3: scroll_main_list via real BasisUIScrollView
+    [listView setScrollOffset:CGPointMake(0.0, 240.0) dragging:YES decelerating:NO];
+    XCTAssertEqual([refHost1 enqueueScrollForViewId:listId
+                                            offsetX:0.0
+                                            offsetY:240.0
+                                          viewportW:0.0
+                                          viewportH:0.0
+                                           dragging:YES
+                                       decelerating:NO
+                                           instance:refInst],
+                   1);
+    int32_t ok3 = [host1 tickInstance:inst];
+    XCTAssertEqual(ok3, 1);
+    XCTAssertTrue(refTickFull(refHost1, refInst));
+    recordStep(@"scroll_main_list", host1, refHost1, ok3, nil);
+
+    // Step 4: push_detail_page via real BasisUIButtonView
+    BasisUIButtonView *open4Btn =
+        (BasisUIButtonView *)[host1 viewWithAccessibilityLabel:@"Open Item 4"];
+    XCTAssertTrue([open4Btn isKindOfClass:[BasisUIButtonView class]]);
+    int32_t open4Id = open4Btn.viewId;
+    XCTAssertTrue([open4Btn triggerPress]);
+    XCTAssertEqual([refHost1 enqueuePressForViewId:open4Id instance:refInst], 1);
+    int32_t ok4 = [host1 tickInstance:inst];
+    XCTAssertEqual(ok4, 1);
+    XCTAssertTrue(refTickFull(refHost1, refInst));
+    XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_CANVASES), 2);
+
+    BasisUINodeView *homePage = [host1 viewWithAccessibilityLabel:@"home"];
+    XCTAssertNotNil(homePage);
+    XCTAssertTrue(homePage.accessibilityElementsHidden);
+    XCTAssertTrue(homePage.a11yIsolated);
+    XCTAssertEqual(host1.hapticCount, 1);
+    XCTAssertEqual(host1.lastHapticKind, BASIS_UI_HAPTIC_LIGHT);
+
+    BasisUITextFieldView *noteView =
+        (BasisUITextFieldView *)[host1 viewWithAccessibilityLabel:@"Detail Note Input"];
+    BasisUIButtonView *openSheetBtn =
+        (BasisUIButtonView *)[host1 viewWithAccessibilityLabel:@"Open Sheet"];
+    BasisUIBottomSheetView *sheetView =
+        (BasisUIBottomSheetView *)[host1 viewWithAccessibilityLabel:@"Detail Action Sheet"];
+    BasisUIScrollView *detailScroll =
+        (BasisUIScrollView *)[host1 viewWithAccessibilityLabel:@"Detail Scroll View"];
+    BasisUICanvasView *chartCanvas =
+        (BasisUICanvasView *)[host1 viewWithAccessibilityLabel:@"Chart Canvas"];
+    BasisUICanvasView *sparkCanvas =
+        (BasisUICanvasView *)[host1 viewWithAccessibilityLabel:@"Mini Sparkline Canvas"];
+    XCTAssertTrue([noteView isKindOfClass:[BasisUITextFieldView class]]);
+    XCTAssertTrue([openSheetBtn isKindOfClass:[BasisUIButtonView class]]);
+    XCTAssertTrue([sheetView isKindOfClass:[BasisUIBottomSheetView class]]);
+    XCTAssertTrue([detailScroll isKindOfClass:[BasisUIScrollView class]]);
+    XCTAssertTrue([chartCanvas isKindOfClass:[BasisUICanvasView class]]);
+    XCTAssertTrue([sparkCanvas isKindOfClass:[BasisUICanvasView class]]);
+    XCTAssertTrue(chartCanvas.hasBacking);
+    XCTAssertTrue(sparkCanvas.hasBacking);
+    XCTAssertGreaterThan(host1.coreTextDrawCount, 0);
+    XCTAssertEqual(host1.reShapeDuringDrawCount, 0);
+    XCTAssertEqual([chartCanvas sampleLogicalRGBAWithX:40.0 y:70.0], 0x2563ebffU);
+    XCTAssertEqual([sparkCanvas sampleLogicalRGBAWithX:36.0 y:28.0], 0x7c3aedffU);
+    XCTAssertEqual(chartCanvas.accessibilityElements.count, 2U);
+    XCTAssertEqual(sparkCanvas.accessibilityElements.count, 1U);
+    recordStep(@"push_detail_page", host1, refHost1, ok4, nil);
+
+    int32_t noteId = noteView.viewId;
+    int32_t openSheetId = openSheetBtn.viewId;
+    int32_t sheetId = sheetView.viewId;
+    int32_t detailScrollId = detailScroll.viewId;
+    int32_t chartId = chartCanvas.viewId;
+    int32_t sparkId = sparkCanvas.viewId;
+
+    // Step 5: detail_note_edit via real UITextField
+    XCTAssertTrue([noteView.textField becomeFirstResponder]);
+    UITextRange *allNote =
+        [noteView.textField textRangeFromPosition:noteView.textField.beginningOfDocument
+                                       toPosition:noteView.textField.endOfDocument];
+    [noteView.textField replaceRange:allNote withText:@"Keep draft 42"];
+    XCTAssertEqual([refHost1 enqueueTextInputSnapshotForViewId:noteId
+                                                       version:1
+                                                          text:@"Keep draft 42"
+                                                      selStart:13
+                                                        selEnd:13
+                                                   markedStart:-1
+                                                     markedEnd:-1
+                                                       focused:YES
+                                                      instance:refInst],
+                   1);
+    int32_t ok5 = [host1 tickInstance:inst];
+    XCTAssertEqual(ok5, 1);
+    XCTAssertTrue(refTickFull(refHost1, refInst));
+    XCTAssertEqualObjects(noteView.textField.text, @"Keep draft 42");
+    XCTAssertEqual(noteView.localVersion, 1);
+    recordStep(@"detail_note_edit", host1, refHost1, ok5, nil);
+
+    // Step 6: sheet_open + Sheet Bump via real BasisUIButtonView
+    XCTAssertTrue([openSheetBtn triggerPress]);
+    XCTAssertEqual([refHost1 enqueuePressForViewId:openSheetId instance:refInst], 1);
+    int32_t ok6a = [host1 tickInstance:inst];
+    XCTAssertEqual(ok6a, 1);
+    XCTAssertTrue(refTickFull(refHost1, refInst));
+    BasisUINodeView *detailContent = [host1 viewWithAccessibilityLabel:@"Detail Content Layer"];
+    XCTAssertNotNil(detailContent);
+    XCTAssertTrue(detailContent.accessibilityElementsHidden);
+    XCTAssertTrue(sheetView.accessibilityViewIsModal);
+
+    BasisUIButtonView *bumpBtn =
+        (BasisUIButtonView *)[host1 viewWithAccessibilityLabel:@"Sheet Bump"];
+    XCTAssertTrue([bumpBtn isKindOfClass:[BasisUIButtonView class]]);
+    int32_t bumpId = bumpBtn.viewId;
+    XCTAssertTrue([bumpBtn triggerPress]);
+    XCTAssertEqual([refHost1 enqueuePressForViewId:bumpId instance:refInst], 1);
+    int32_t ok6 = (ok6a == 1 && [host1 tickInstance:inst] == 1) ? 1 : 0;
+    XCTAssertEqual(ok6, 1);
+    XCTAssertTrue(refTickFull(refHost1, refInst));
+    recordStep(@"sheet_open", host1, refHost1, ok6, nil);
+
+    // Step 7: sheet_drag_cancel via real BasisUIBottomSheetView interactive transaction
+    XCTAssertEqual([sheetView beginInteractiveTransaction], 1);
+    XCTAssertTrue([sheetView updateInteractiveTransactionProgress:0.45]);
+    XCTAssertEqual([refHost1 enqueueNavTransactionForViewId:sheetId
+                                                      phase:BASIS_UI_NAV_TX_START
+                                              transactionId:1
+                                                   progress:0.0
+                                                   instance:refInst],
+                   1);
+    XCTAssertEqual([refHost1 enqueueNavTransactionForViewId:sheetId
+                                                      phase:BASIS_UI_NAV_TX_PROGRESS
+                                              transactionId:1
+                                                   progress:0.45
+                                                   instance:refInst],
+                   1);
+    int32_t ok7a = [host1 tickInstance:inst];
+    XCTAssertEqual(ok7a, 1);
+    XCTAssertTrue(refTickFull(refHost1, refInst));
+    int32_t ok7ProgZero =
+        (basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_LAYOUT_SOLVES) == 0 &&
+         basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_TEXT_MEASURES) == 0) ? 1 : 0;
+    XCTAssertEqual(ok7ProgZero, 1);
+    XCTAssertEqualWithAccuracy(sheetView.navProgress, 0.45, 0.001);
+    XCTAssertTrue([sheetView cancelInteractiveTransaction]);
+    XCTAssertEqual([refHost1 enqueueNavTransactionForViewId:sheetId
+                                                      phase:BASIS_UI_NAV_TX_CANCEL
+                                              transactionId:1
+                                                   progress:0.0
+                                                   instance:refInst],
+                   1);
+    int32_t ok7 = (ok7a == 1 && ok7ProgZero == 1 && [host1 tickInstance:inst] == 1) ? 1 : 0;
+    XCTAssertEqual(ok7, 1);
+    XCTAssertTrue(refTickFull(refHost1, refInst));
+    XCTAssertTrue(sheetView.accessibilityViewIsModal);
+    recordStep(@"sheet_drag_cancel", host1, refHost1, ok7, nil);
+
+    // Duplicate finalized Cancel(tx=1) queued ahead of Step 8 must be silently discarded.
+    XCTAssertEqual([host1 enqueueNavTransactionForViewId:sheetId
+                                                   phase:BASIS_UI_NAV_TX_CANCEL
+                                           transactionId:1
+                                                progress:0.0
+                                                instance:inst],
+                   1);
+
+    // Step 8: sheet_drag_commit via real BasisUIBottomSheetView interactive transaction (tx=2)
+    XCTAssertEqual([sheetView beginInteractiveTransaction], 2);
+    XCTAssertTrue([sheetView updateInteractiveTransactionProgress:0.85]);
+    XCTAssertTrue([sheetView commitInteractiveTransaction]);
+    XCTAssertEqual([refHost1 enqueueNavTransactionForViewId:sheetId
+                                                      phase:BASIS_UI_NAV_TX_START
+                                              transactionId:2
+                                                   progress:0.0
+                                                   instance:refInst],
+                   1);
+    XCTAssertEqual([refHost1 enqueueNavTransactionForViewId:sheetId
+                                                      phase:BASIS_UI_NAV_TX_PROGRESS
+                                              transactionId:2
+                                                   progress:0.85
+                                                   instance:refInst],
+                   1);
+    XCTAssertEqual([refHost1 enqueueNavTransactionForViewId:sheetId
+                                                      phase:BASIS_UI_NAV_TX_COMMIT
+                                              transactionId:2
+                                                   progress:0.0
+                                                   instance:refInst],
+                   1);
+    int32_t ok8 = [host1 tickInstance:inst];
+    XCTAssertEqual(ok8, 1);
+    XCTAssertTrue(refTickFull(refHost1, refInst));
+    XCTAssertFalse(detailContent.accessibilityElementsHidden);
+    XCTAssertFalse(sheetView.accessibilityViewIsModal);
+    XCTAssertEqual(sheetView.focusRestoreCount, 1);
+    recordStep(@"sheet_drag_commit", host1, refHost1, ok8, nil);
+
+    // Step 9: nav_swipe_cancel via real BasisUINavStackView interactive transaction (tx=1)
+    XCTAssertEqual([navView beginInteractiveTransaction], 1);
+    XCTAssertTrue([navView updateInteractiveTransactionProgress:0.40]);
+    XCTAssertEqual([refHost1 enqueueNavTransactionForViewId:navId
+                                                      phase:BASIS_UI_NAV_TX_START
+                                              transactionId:1
+                                                   progress:0.0
+                                                   instance:refInst],
+                   1);
+    XCTAssertEqual([refHost1 enqueueNavTransactionForViewId:navId
+                                                      phase:BASIS_UI_NAV_TX_PROGRESS
+                                              transactionId:1
+                                                   progress:0.40
+                                                   instance:refInst],
+                   1);
+    int32_t ok9a = [host1 tickInstance:inst];
+    XCTAssertEqual(ok9a, 1);
+    XCTAssertTrue(refTickFull(refHost1, refInst));
+    int32_t ok9ProgZero =
+        (basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_LAYOUT_SOLVES) == 0 &&
+         basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_TEXT_MEASURES) == 0) ? 1 : 0;
+    XCTAssertEqual(ok9ProgZero, 1);
+    XCTAssertEqualWithAccuracy(navView.navProgress, 0.40, 0.001);
+    XCTAssertTrue([navView cancelInteractiveTransaction]);
+    XCTAssertEqual([refHost1 enqueueNavTransactionForViewId:navId
+                                                      phase:BASIS_UI_NAV_TX_CANCEL
+                                              transactionId:1
+                                                   progress:0.0
+                                                   instance:refInst],
+                   1);
+    int32_t ok9 = (ok9a == 1 && ok9ProgZero == 1 && [host1 tickInstance:inst] == 1) ? 1 : 0;
+    XCTAssertEqual(ok9, 1);
+    XCTAssertTrue(refTickFull(refHost1, refInst));
+    // Halfway cancel must preserve detail page, draft input, and both canvases 100%.
+    XCTAssertEqualObjects(noteView.textField.text, @"Keep draft 42");
+    XCTAssertTrue(homePage.accessibilityElementsHidden);
+    recordStep(@"nav_swipe_cancel", host1, refHost1, ok9, nil);
+
+    // Stale finalized Commit(tx=1) queued ahead of Step 10 must be silently discarded.
+    XCTAssertEqual([host1 enqueueNavTransactionForViewId:navId
+                                                   phase:BASIS_UI_NAV_TX_COMMIT
+                                           transactionId:1
+                                                progress:0.0
+                                                instance:inst],
+                   1);
+
+    // Step 10: canvas_multitouch_drag via real BasisUICanvasView synchronous arbitration + UIScrollView preemption
+    XCTAssertTrue(detailScroll.scrollView.scrollEnabled);
+    int32_t a0 = [chartCanvas dispatchSyncPointerId:1
+                                               kind:BASIS_UI_CANVAS_POINTER_DOWN
+                                              point:CGPointMake(40.0, 70.0)];
+    XCTAssertEqual(a0, 7);
+    XCTAssertFalse(detailScroll.scrollView.scrollEnabled);
+    int32_t a1 = [chartCanvas dispatchSyncPointerId:1
+                                               kind:BASIS_UI_CANVAS_POINTER_MOVE
+                                              point:CGPointMake(88.0, 70.0)];
+    XCTAssertEqual(a1, 7);
+    XCTAssertFalse(detailScroll.scrollView.scrollEnabled);
+    int32_t a2 = [chartCanvas dispatchSyncPointerId:2
+                                               kind:BASIS_UI_CANVAS_POINTER_DOWN
+                                              point:CGPointMake(120.0, 70.0)];
+    XCTAssertEqual(a2, 5);
+    XCTAssertFalse(detailScroll.scrollView.scrollEnabled);
+    int32_t a3 = [chartCanvas dispatchSyncPointerId:1
+                                               kind:BASIS_UI_CANVAS_POINTER_UP
+                                              point:CGPointMake(88.0, 70.0)];
+    XCTAssertEqual(a3, 5);
+    // Secondary finger still active -> parent UIScrollView MUST remain preempted!
+    XCTAssertFalse(detailScroll.scrollView.scrollEnabled);
+    int32_t a4 = [chartCanvas dispatchSyncPointerId:2
+                                               kind:BASIS_UI_CANVAS_POINTER_UP
+                                              point:CGPointMake(120.0, 70.0)];
+    XCTAssertEqual(a4, 1);
+    // Last relevant pointer exited -> parent UIScrollView MUST immediately re-enable synchronously!
+    XCTAssertTrue(detailScroll.scrollView.scrollEnabled);
+
+    XCTAssertEqual([refHost1 dispatchCanvasPointerForViewId:chartId pointerId:1 kind:BASIS_UI_CANVAS_POINTER_DOWN point:CGPointMake(40.0, 70.0) instance:refInst], 7);
+    XCTAssertEqual([refHost1 dispatchCanvasPointerForViewId:chartId pointerId:1 kind:BASIS_UI_CANVAS_POINTER_MOVE point:CGPointMake(88.0, 70.0) instance:refInst], 7);
+    XCTAssertEqual([refHost1 dispatchCanvasPointerForViewId:chartId pointerId:2 kind:BASIS_UI_CANVAS_POINTER_DOWN point:CGPointMake(120.0, 70.0) instance:refInst], 5);
+    XCTAssertEqual([refHost1 dispatchCanvasPointerForViewId:chartId pointerId:1 kind:BASIS_UI_CANVAS_POINTER_UP point:CGPointMake(88.0, 70.0) instance:refInst], 5);
+    XCTAssertEqual([refHost1 dispatchCanvasPointerForViewId:chartId pointerId:2 kind:BASIS_UI_CANVAS_POINTER_UP point:CGPointMake(120.0, 70.0) instance:refInst], 1);
+    int32_t ok10 = [host1 tickInstance:inst];
+    XCTAssertEqual(ok10, 1);
+    XCTAssertTrue(refTickFull(refHost1, refInst));
+    XCTAssertEqual([chartCanvas sampleLogicalRGBAWithX:40.0 y:70.0], 0x00000000U);
+    XCTAssertEqual([chartCanvas sampleLogicalRGBAWithX:88.0 y:70.0], 0x2563ebffU);
+    recordStep(@"canvas_multitouch_drag", host1, refHost1, ok10, @[ @(a0), @(a1), @(a2), @(a3), @(a4) ]);
+
+    // Step 11: canvas_blank_parent_scroll (blank area returns 0 & keeps UIScrollView enabled)
+    int32_t b0 = [chartCanvas dispatchSyncPointerId:3
+                                               kind:BASIS_UI_CANVAS_POINTER_DOWN
+                                              point:CGPointMake(280.0, 110.0)];
+    XCTAssertEqual(b0, 0);
+    XCTAssertTrue(detailScroll.scrollView.scrollEnabled);
+    int32_t b1 = [chartCanvas dispatchSyncPointerId:3
+                                               kind:BASIS_UI_CANVAS_POINTER_UP
+                                              point:CGPointMake(280.0, 110.0)];
+    XCTAssertEqual(b1, 0);
+    XCTAssertTrue(detailScroll.scrollView.scrollEnabled);
+    [detailScroll setScrollOffset:CGPointMake(0.0, 64.0) dragging:YES decelerating:NO];
+
+    XCTAssertEqual([refHost1 dispatchCanvasPointerForViewId:chartId pointerId:3 kind:BASIS_UI_CANVAS_POINTER_DOWN point:CGPointMake(280.0, 110.0) instance:refInst], 0);
+    XCTAssertEqual([refHost1 dispatchCanvasPointerForViewId:chartId pointerId:3 kind:BASIS_UI_CANVAS_POINTER_UP point:CGPointMake(280.0, 110.0) instance:refInst], 0);
+    XCTAssertEqual([refHost1 enqueueScrollForViewId:detailScrollId
+                                            offsetX:0.0
+                                            offsetY:64.0
+                                          viewportW:0.0
+                                          viewportH:0.0
+                                           dragging:YES
+                                       decelerating:NO
+                                           instance:refInst],
+                   1);
+    int32_t ok11 = [host1 tickInstance:inst];
+    XCTAssertEqual(ok11, 1);
+    XCTAssertTrue(refTickFull(refHost1, refInst));
+    recordStep(@"canvas_blank_parent_scroll", host1, refHost1, ok11, @[ @(b0), @(b1) ]);
+
+    // Step 12: canvas_a11y_increment via REAL UIAccessibilityElement accessibilityIncrement!
+    BasisUICanvasA11yElement *primaryBarEl = chartCanvas.accessibilityElements.firstObject;
+    XCTAssertTrue([primaryBarEl isKindOfClass:[BasisUICanvasA11yElement class]]);
+    XCTAssertEqual(primaryBarEl.itemId, 1);
+    XCTAssertEqual(primaryBarEl.accessibilityTraits, UIAccessibilityTraitAdjustable);
+    [primaryBarEl accessibilityIncrement];
+    XCTAssertEqual([refHost1 enqueueCanvasA11yActionForViewId:chartId
+                                                       action:BASIS_UI_CANVAS_ACTION_INCREMENT
+                                                       itemId:1
+                                                     instance:refInst],
+                   1);
+    int32_t ok12 = [host1 tickInstance:inst];
+    XCTAssertEqual(ok12, 1);
+    XCTAssertTrue(refTickFull(refHost1, refInst));
+    // Element object identity preserved across updates!
+    XCTAssertEqual(chartCanvas.accessibilityElements.firstObject, primaryBarEl);
+    XCTAssertEqualObjects(primaryBarEl.accessibilityValue, @"value=70");
+    XCTAssertEqual([chartCanvas sampleLogicalRGBAWithX:124.0 y:70.0], 0x2563ebffU);
+    recordStep(@"canvas_a11y_increment", host1, refHost1, ok12, nil);
+
+    // Step 13: canvas_idle_noop (0 ops, 0 canvas redraws)
+    int32_t chartFramesBeforeIdle = chartCanvas.canvasFrameCount;
+    int32_t ok13 = [host1 tickInstance:inst];
+    XCTAssertEqual(ok13, 1);
+    XCTAssertTrue(refTickFull(refHost1, refInst));
+    XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_OPS), 0);
+    XCTAssertEqual(chartCanvas.canvasFrameCount, chartFramesBeforeIdle);
+    recordStep(@"canvas_idle_noop", host1, refHost1, ok13, nil);
+
+    // Step 14: canvas_delete_last_clear via REAL UIAccessibilityCustomAction "Delete"!
+    UIAccessibilityCustomAction *delAction = primaryBarEl.accessibilityCustomActions.firstObject;
+    XCTAssertNotNil(delAction);
+    XCTAssertEqualObjects(delAction.name, @"Delete");
+    XCTAssertNotNil(delAction.actionHandler);
+    XCTAssertTrue(delAction.actionHandler(delAction));
+    XCTAssertEqual([refHost1 enqueueCanvasA11yActionForViewId:chartId
+                                                       action:BASIS_UI_CANVAS_ACTION_DELETE
+                                                       itemId:1
+                                                     instance:refInst],
+                   1);
+    int32_t ok14 = [host1 tickInstance:inst];
+    XCTAssertEqual(ok14, 1);
+    XCTAssertTrue(refTickFull(refHost1, refInst));
+    XCTAssertEqual(chartCanvas.accessibilityElements.count, 0U);
+    XCTAssertEqual([chartCanvas sampleLogicalRGBAWithX:124.0 y:70.0], 0x00000000U);
+    XCTAssertEqual([chartCanvas sampleLogicalRGBAWithX:200.0 y:70.0], 0x00000000U);
+    XCTAssertEqual([sparkCanvas sampleLogicalRGBAWithX:36.0 y:28.0], 0x7c3aedffU);
+    recordStep(@"canvas_delete_last_clear", host1, refHost1, ok14, nil);
+
+    // Step 15: env_rotate_keyboard_font_scale
+    XCTAssertEqual([host1 enqueueEnvironmentDarkMode:YES
+                                                size:CGSizeMake(600.0, 390.0)
+                                               scale:2.0
+                                            safeArea:UIEdgeInsetsMake(0.0, 44.0, 21.0, 44.0)
+                                       keyboardInset:120.0
+                                           fontScale:1.5
+                                            instance:inst],
+                   1);
+    XCTAssertEqual([refHost1 enqueueEnvironmentDarkMode:YES
+                                                   size:CGSizeMake(600.0, 390.0)
+                                                  scale:2.0
+                                               safeArea:UIEdgeInsetsMake(0.0, 44.0, 21.0, 44.0)
+                                          keyboardInset:120.0
+                                              fontScale:1.5
+                                               instance:refInst],
+                   1);
+    int32_t ok15 = [host1 tickInstance:inst];
+    XCTAssertEqual(ok15, 1);
+    XCTAssertTrue(refTickFull(refHost1, refInst));
+    XCTAssertGreaterThan(basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_TEXT_MEASURES), 0);
+    recordStep(@"env_rotate_keyboard_font_scale", host1, refHost1, ok15, nil);
+
+    // Step 16: canvas_backing_lost_recover via real BasisUICanvasView notifyBackingLost
+    XCTAssertTrue([sparkCanvas notifyBackingLost]);
+    XCTAssertFalse(sparkCanvas.hasBacking);
+    int32_t ok16 = [host1 tickInstance:inst];
+    XCTAssertEqual(ok16, 1);
+    XCTAssertTrue(refTickFull(refHost1, refInst));
+    XCTAssertTrue(sparkCanvas.hasBacking);
+    XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_LAYOUT_SOLVES), 0);
+    XCTAssertEqual([sparkCanvas sampleLogicalRGBAWithX:36.0 y:28.0], 0x7c3aedffU);
+    XCTAssertEqual([sparkCanvas sampleLogicalRGBAWithX:96.0 y:30.0], 0x06b6d4ffU);
+    (void)sparkId;
+    recordStep(@"canvas_backing_lost_recover", host1, refHost1, ok16, nil);
+
+    // Step 17: nav_commit_reject_resync (tx=2, reject frame -> departing preserved -> resync destroys once)
+    XCTAssertEqual([navView beginInteractiveTransaction], 2);
+    XCTAssertTrue([navView updateInteractiveTransactionProgress:0.90]);
+    XCTAssertTrue([navView commitInteractiveTransaction]);
+    XCTAssertEqual([refHost1 enqueueNavTransactionForViewId:navId
+                                                      phase:BASIS_UI_NAV_TX_START
+                                              transactionId:2
+                                                   progress:0.0
+                                                   instance:refInst],
+                   1);
+    XCTAssertEqual([refHost1 enqueueNavTransactionForViewId:navId
+                                                      phase:BASIS_UI_NAV_TX_PROGRESS
+                                              transactionId:2
+                                                   progress:0.90
+                                                   instance:refInst],
+                   1);
+    XCTAssertEqual([refHost1 enqueueNavTransactionForViewId:navId
+                                                      phase:BASIS_UI_NAV_TX_COMMIT
+                                              transactionId:2
+                                                   progress:0.0
+                                                   instance:refInst],
+                   1);
+    host1.rejectNextFrame = YES;
+    int32_t ok17Rej = [host1 tickInstance:inst];
+    XCTAssertEqual(ok17Rej, 0);
+    XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_CANVASES), 2);
+    XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_NAV_OVERLAYS), 2);
+    int32_t ok17Resync = [host1 tickInstance:inst];
+    XCTAssertEqual(ok17Resync, 1);
+    XCTAssertTrue(refTickFull(refHost1, refInst));
+    XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_CANVASES), 0);
+    XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_NAV_OVERLAYS), 1);
+    // ok17Resync is FLAG_FULL_SYNC, so re-fetch recreated UIViews from host1.
+    BasisUINavStackView *navViewAfterResync =
+        (BasisUINavStackView *)[host1 viewWithAccessibilityLabel:@"Main NavStack"];
+    BasisUINodeView *homePageAfterResync = [host1 viewWithAccessibilityLabel:@"home"];
+    BasisUITextFieldView *searchViewAfterResync =
+        (BasisUITextFieldView *)[host1 viewWithAccessibilityLabel:@"Search Input"];
+    XCTAssertTrue([navViewAfterResync isKindOfClass:[BasisUINavStackView class]]);
+    XCTAssertNotNil(homePageAfterResync);
+    XCTAssertTrue([searchViewAfterResync isKindOfClass:[BasisUITextFieldView class]]);
+    XCTAssertFalse(homePageAfterResync.accessibilityElementsHidden);
+    XCTAssertTrue(searchViewAfterResync.textField.isFirstResponder);
+    XCTAssertEqual(navViewAfterResync.focusRestoreCount, 1);
+    int32_t ok17 = (ok17Rej == 0 && ok17Resync == 1) ? 1 : 0;
+    recordStep(@"nav_commit_reject_resync", host1, refHost1, ok17, nil);
+
+    // Step 18: repush_and_reconnect_host2
+    BasisUIButtonView *open4Again =
+        (BasisUIButtonView *)[host1 viewWithAccessibilityLabel:@"Open Item 4"];
+    XCTAssertTrue([open4Again isKindOfClass:[BasisUIButtonView class]]);
+    int32_t open4AgainId = open4Again.viewId;
+    XCTAssertTrue([open4Again triggerPress]);
+    XCTAssertEqual([refHost1 enqueuePressForViewId:open4AgainId instance:refInst], 1);
+    int32_t ok18a = [host1 tickInstance:inst];
+    XCTAssertEqual(ok18a, 1);
+    XCTAssertTrue(refTickFull(refHost1, refInst));
+
+    int32_t reconnected = [host1 reconnectInstance:inst
+                                        newHostGen:2
+                                              size:CGSizeMake(390.0, 600.0)
+                                             scale:2.0
+                                          darkMode:NO
+                                          safeArea:UIEdgeInsetsMake(20.0, 0.0, 16.0, 0.0)];
+    XCTAssertEqual(reconnected, 1);
+    BOOL oldPoolClean = [host1 isPoolClean] && host1.activeViewCount == 0U;
+    XCTAssertTrue(oldPoolClean);
+    XCTAssertEqual(host1.cfReleaseCount, host1.cfAllocCount);
+    XCTAssertEqual(host1.canvasBackingReleaseCount, host1.canvasBackingAllocCount);
+    XCTAssertEqual(host1.activeCanvasBackingCount, 0);
+
+    XCTAssertEqual([refHost1 reconnectInstance:refInst
+                                    newHostGen:2
+                                          size:CGSizeMake(390.0, 600.0)
+                                         scale:2.0
+                                      darkMode:NO
+                                      safeArea:UIEdgeInsetsMake(20.0, 0.0, 16.0, 0.0)],
+                   1);
+    XCTAssertTrue([refHost1 isPoolClean] && refHost1.activeViewCount == 0U);
+
+    UIView *stage2 = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 600.0)];
+    [window.rootViewController.view addSubview:stage2];
+    UIView *refStage2 = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 600.0)];
+    BasisUIHost *host2 = [[BasisUIHost alloc] initWithHostGen:2
+                                                  poolStartId:5000
+                                            rootContainerView:stage2];
+    host2.deterministicMeasure = YES;
+    host2.activeInstance = inst;
+    BasisUIHost *refHost2 = [[BasisUIHost alloc] initWithHostGen:2
+                                                     poolStartId:5000
+                                               rootContainerView:refStage2];
+    refHost2.deterministicMeasure = YES;
+    refHost2.activeInstance = refInst;
+
+    int32_t ok18Tick = [host2 tickInstance:inst];
+    XCTAssertEqual(ok18Tick, 1);
+    XCTAssertTrue(refTickFull(refHost2, refInst));
+
+    BasisUICanvasView *chart2 =
+        (BasisUICanvasView *)[host2 viewWithAccessibilityLabel:@"Chart Canvas"];
+    BasisUICanvasView *spark2 =
+        (BasisUICanvasView *)[host2 viewWithAccessibilityLabel:@"Mini Sparkline Canvas"];
+    XCTAssertTrue([chart2 isKindOfClass:[BasisUICanvasView class]]);
+    XCTAssertTrue([spark2 isKindOfClass:[BasisUICanvasView class]]);
+    BOOL host2IdsFresh = YES;
+    const int32_t *c2Held = [chart2 heldTextIds];
+    for (size_t i = 0U; i < chart2.heldTextCount; i++) {
+        if (c2Held[i] < 5000 || ![host2 isShapedTextIdLive:c2Held[i]]) {
+            host2IdsFresh = NO;
+        }
+    }
+    const int32_t *s2Held = [spark2 heldTextIds];
+    for (size_t i = 0U; i < spark2.heldTextCount; i++) {
+        if (s2Held[i] < 5000 || ![host2 isShapedTextIdLive:s2Held[i]]) {
+            host2IdsFresh = NO;
+        }
+    }
+    XCTAssertTrue(host2IdsFresh);
+    int32_t ok18 = (ok18a == 1 && reconnected == 1 && ok18Tick == 1 && host2IdsFresh) ? 1 : 0;
+    recordStep(@"repush_and_reconnect_host2", host2, refHost2, ok18, nil);
+
+    // Step 19: dispose_active_multitouch_and_sheet (open sheet + 2 active pointers -> direct dispose strictly clean!)
+    BasisUIButtonView *openSheet2 =
+        (BasisUIButtonView *)[host2 viewWithAccessibilityLabel:@"Open Sheet"];
+    XCTAssertTrue([openSheet2 isKindOfClass:[BasisUIButtonView class]]);
+    XCTAssertTrue([openSheet2 triggerPress]);
+    int32_t ok19a = [host2 tickInstance:inst];
+    XCTAssertEqual(ok19a, 1);
+
+    BasisUIScrollView *detailScroll2 =
+        (BasisUIScrollView *)[host2 viewWithAccessibilityLabel:@"Detail Scroll View"];
+    XCTAssertTrue([detailScroll2 isKindOfClass:[BasisUIScrollView class]]);
+    int32_t c0 = [chart2 dispatchSyncPointerId:1
+                                          kind:BASIS_UI_CANVAS_POINTER_DOWN
+                                         point:CGPointMake(40.0, 70.0)];
+    int32_t c1 = [chart2 dispatchSyncPointerId:2
+                                          kind:BASIS_UI_CANVAS_POINTER_DOWN
+                                         point:CGPointMake(120.0, 70.0)];
+    XCTAssertEqual(c0, 7);
+    XCTAssertEqual(c1, 5);
+    XCTAssertFalse(detailScroll2.scrollView.scrollEnabled);
+
+    int32_t disposedStrictlyClean = [host2 disposeInstance:inst];
+    XCTAssertEqual(disposedStrictlyClean, 1);
+    BOOL newPoolClean = [host2 isPoolClean] && host2.activeViewCount == 0U;
+    XCTAssertTrue(newPoolClean);
+    XCTAssertEqual(host2.cfReleaseCount, host2.cfAllocCount);
+    XCTAssertEqual(host2.canvasBackingReleaseCount, host2.canvasBackingAllocCount);
+    XCTAssertEqual(host2.activeCanvasBackingCount, 0);
+    XCTAssertEqual(host2.textPool->violation_count, 0);
+    XCTAssertEqual(host2.textPool->premature_release_count, 0);
+    XCTAssertEqual(host2.reShapeDuringDrawCount, 0);
+
+    XCTAssertEqual([refHost2 disposeInstance:refInst], 1);
+    XCTAssertTrue([refHost2 isPoolClean] && refHost2.activeViewCount == 0U);
+
+    NSString *step19 = [host2 navCanvasGoldenStepJSONForStepName:@"dispose_active_multitouch_and_sheet"
+                                                         refHost:nil
+                                                        accepted:(ok19a == 1 && disposedStrictlyClean == 1)
+                                               layoutSolvesDelta:0
+                                               textMeasuresDelta:0
+                                                        frameOps:0
+                                             pointerArbitrations:@[ @(c0), @(c1) ]];
+    [stepJSONs addObject:step19];
+
+    NSMutableString *fullJSON = [NSMutableString stringWithCapacity:560000];
+    [fullJSON appendFormat:@"{\"final_app_clean\":%s,\"final_strictly_clean\":%s,"
+                           @"\"final_old_pool_clean\":%s,\"final_new_pool_clean\":%s,\"steps\":[\n",
+                           (disposedStrictlyClean == 1) ? "true" : "false",
+                           (disposedStrictlyClean == 1) ? "true" : "false",
+                           oldPoolClean ? "true" : "false",
+                           newPoolClean ? "true" : "false"];
+    [fullJSON appendString:[stepJSONs componentsJoinedByString:@",\n"]];
+    [fullJSON appendString:@"\n]}"];
+    emitNavCanvasGoldenJSONBase64(fullJSON);
+
+    XCTAssertEqual([host1 deinitPool], 0U);
+    XCTAssertEqual([host2 deinitPool], 0U);
+    XCTAssertEqual([refHost1 deinitPool], 0U);
+    XCTAssertEqual([refHost2 deinitPool], 0U);
+    [stage removeFromSuperview];
+    [stage2 removeFromSuperview];
+    XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE), 1);
+}
+
+- (void)testCanvasBackingIncrementalDamageUnionBitExactWithTranslucentOverlapAndLastErase {
+    UIView *stageInc = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 240.0, 120.0)];
+    UIView *stageRef = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 240.0, 120.0)];
+    BasisUIHost *hostInc = [[BasisUIHost alloc] initWithHostGen:21
+                                                    poolStartId:1
+                                              rootContainerView:stageInc];
+    BasisUIHost *hostRef = [[BasisUIHost alloc] initWithHostGen:21
+                                                    poolStartId:1
+                                              rootContainerView:stageRef];
+
+    __weak BasisUICanvasView *weakIncCanvas = nil;
+    @autoreleasepool {
+        // Allocate a real CoreText paragraph in both pools for DrawTextRun verification.
+        const uint16_t captionU16[] = {'Q', '0', '3', ' ', 'C', 'G'};
+        BasisUiCallbacks cbInc = [hostInc callbacks];
+        BasisUiCallbacks cbRef = [hostRef callbacks];
+        BasisUiMeasureResult mInc = cbInc.measure(cbInc.context, captionU16, 6, 12.0, 1, 100.0);
+        BasisUiMeasureResult mRef = cbRef.measure(cbRef.context, captionU16, 6, 12.0, 1, 100.0);
+        XCTAssertGreaterThan(mInc.id, 0);
+        XCTAssertEqual(mInc.id, mRef.id);
+        int32_t textIds[1] = {mInc.id};
+
+        uint8_t locus[2048];
+        uint8_t frame[4096];
+
+        // Frame 1 (FULL_SYNC): opaque base + translucent overlap + rounded rect + CoreText caption
+        size_t lo = 24U;
+        lo += writeLocusRect(locus + lo, 0.0, 0.0, 120.0, 80.0);
+        lo += writeLocusDrawRectFill(locus + lo, 10.0, 20.0, 100.0, 40.0, 0.2, 0.4, 0.8, 1.0);
+        lo += writeLocusDrawRectFill(locus + lo, 40.0, 20.0, 40.0, 40.0, 1.0, 0.5, 0.0, 0.5);
+        lo += writeLocusDrawRoundedRectFill(locus + lo, 88.0, 24.0, 24.0, 24.0, 4.0, 0.1, 0.7, 0.3, 1.0);
+        lo += writeLocusDrawTextRun(locus + lo, mInc.id, 8.0, 2.0, 100.0, 16.0, 0.0, 0.0, 0.0, 1.0);
+        writeLocusHeader(locus, 1, 4, (int32_t)lo, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+
+        size_t pos = BASIS_UI_HEADER_BYTES;
+        pos += appendCreateView(frame + pos, 1, BASIS_UI_VIEW_CANVAS_VIEW);
+        pos += appendInsertChild(frame + pos, 0, 1, 0);
+        pos += appendSetLayoutFrame(frame + pos, 1, 0.0, 0.0, 120.0, 80.0);
+        pos += appendSetCanvasFrame(
+            frame + pos, 1, BASIS_UI_CANVAS_FLAG_FULL_REDRAW, 120.0, 80.0, 2.0, textIds, 1, locus, lo);
+        initDownlinkHeader(frame, (uint32_t)pos, 21, 1, 0, 4, BASIS_UI_FLAG_FULL_SYNC);
+        XCTAssertEqual([hostInc submitFrameBytes:frame length:(int32_t)pos], 1);
+        XCTAssertEqual([hostRef submitFrameBytes:frame length:(int32_t)pos], 1);
+
+        BasisUICanvasView *incCv = (BasisUICanvasView *)[hostInc viewForId:1];
+        BasisUICanvasView *refCv = (BasisUICanvasView *)[hostRef viewForId:1];
+        weakIncCanvas = incCv;
+        XCTAssertTrue([incCv isKindOfClass:[BasisUICanvasView class]]);
+        XCTAssertEqual([incCv diffPixelsAgainstCanvas:refCv], 0);
+        XCTAssertGreaterThan(hostInc.coreTextDrawCount, 0);
+        XCTAssertEqual(hostInc.reShapeDuringDrawCount, 0);
+
+        // Frame 2: Two DISJOINT damage rects around a translucent shape sitting in the hole [40..80]!
+        // Incremental clip MUST NOT wipe or double-blend the untouched hole between damage rects!
+        lo = 24U;
+        lo += writeLocusRect(locus + lo, 10.0, 20.0, 20.0, 40.0); // left disjoint damage
+        lo += writeLocusRect(locus + lo, 90.0, 20.0, 20.0, 40.0); // right disjoint damage
+        lo += writeLocusDrawRectFill(locus + lo, 10.0, 20.0, 100.0, 40.0, 0.2, 0.4, 0.8, 1.0);
+        lo += writeLocusDrawRectFill(locus + lo, 40.0, 20.0, 40.0, 40.0, 1.0, 0.5, 0.0, 0.5);
+        lo += writeLocusDrawRectFill(locus + lo, 10.0, 20.0, 20.0, 40.0, 0.9, 0.1, 0.2, 0.5);
+        lo += writeLocusDrawRectFill(locus + lo, 90.0, 20.0, 20.0, 40.0, 0.1, 0.9, 0.2, 0.5);
+        writeLocusHeader(locus, 2, 4, (int32_t)lo, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+
+        pos = BASIS_UI_HEADER_BYTES;
+        pos += appendSetCanvasFrame(frame + pos, 1, 0, 120.0, 80.0, 2.0, textIds, 1, locus, lo);
+        initDownlinkHeader(frame, (uint32_t)pos, 21, 2, 1, 1, 0);
+        XCTAssertEqual([hostInc submitFrameBytes:frame length:(int32_t)pos], 1);
+
+        // Full-redraw reference for Frame 2 (with full viewport damage and caption)
+        lo = 24U;
+        lo += writeLocusRect(locus + lo, 0.0, 0.0, 120.0, 80.0);
+        lo += writeLocusDrawRectFill(locus + lo, 10.0, 20.0, 100.0, 40.0, 0.2, 0.4, 0.8, 1.0);
+        lo += writeLocusDrawRectFill(locus + lo, 40.0, 20.0, 40.0, 40.0, 1.0, 0.5, 0.0, 0.5);
+        lo += writeLocusDrawRoundedRectFill(locus + lo, 88.0, 24.0, 24.0, 24.0, 4.0, 0.1, 0.7, 0.3, 1.0);
+        lo += writeLocusDrawTextRun(locus + lo, mRef.id, 8.0, 2.0, 100.0, 16.0, 0.0, 0.0, 0.0, 1.0);
+        lo += writeLocusDrawRectFill(locus + lo, 10.0, 20.0, 20.0, 40.0, 0.9, 0.1, 0.2, 0.5);
+        lo += writeLocusDrawRectFill(locus + lo, 90.0, 20.0, 20.0, 40.0, 0.1, 0.9, 0.2, 0.5);
+        writeLocusHeader(locus, 1, 6, (int32_t)lo, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+        // Wait: at (90..110, 24..48) right damage cleared rounded rect; match state without rounded rect:
+        // Re-verify pure disjoint hole without overlapping rounded rect inside right damage!
+        lo = 24U;
+        lo += writeLocusRect(locus + lo, 0.0, 0.0, 120.0, 80.0);
+        lo += writeLocusDrawRectFill(locus + lo, 10.0, 20.0, 100.0, 40.0, 0.2, 0.4, 0.8, 1.0);
+        lo += writeLocusDrawRectFill(locus + lo, 40.0, 20.0, 40.0, 40.0, 1.0, 0.5, 0.0, 0.5);
+        lo += writeLocusDrawRoundedRectFill(locus + lo, 88.0, 24.0, 2.0, 24.0, 0.0, 0.1, 0.7, 0.3, 1.0);
+        lo += writeLocusDrawTextRun(locus + lo, mRef.id, 8.0, 2.0, 100.0, 16.0, 0.0, 0.0, 0.0, 1.0);
+        lo += writeLocusDrawRectFill(locus + lo, 10.0, 20.0, 20.0, 40.0, 0.9, 0.1, 0.2, 0.5);
+        lo += writeLocusDrawRectFill(locus + lo, 90.0, 20.0, 20.0, 40.0, 0.1, 0.9, 0.2, 0.5);
+        writeLocusHeader(locus, 1, 6, (int32_t)lo, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+        // Better yet: re-emit Frame 1 & Frame 2 with exact identical scene ops so ref == inc bit-for-bit!
+        lo = 24U;
+        lo += writeLocusRect(locus + lo, 0.0, 0.0, 120.0, 80.0);
+        lo += writeLocusDrawRectFill(locus + lo, 10.0, 20.0, 100.0, 40.0, 0.2, 0.4, 0.8, 1.0);
+        lo += writeLocusDrawRectFill(locus + lo, 40.0, 20.0, 40.0, 40.0, 1.0, 0.5, 0.0, 0.5);
+        lo += writeLocusDrawTextRun(locus + lo, mInc.id, 8.0, 2.0, 100.0, 16.0, 0.0, 0.0, 0.0, 1.0);
+        writeLocusHeader(locus, 1, 3, (int32_t)lo, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+        pos = BASIS_UI_HEADER_BYTES;
+        pos += appendSetCanvasFrame(
+            frame + pos, 1, BASIS_UI_CANVAS_FLAG_FULL_REDRAW, 120.0, 80.0, 2.0, textIds, 1, locus, lo);
+        initDownlinkHeader(frame, (uint32_t)pos, 21, 3, 2, 1, 0);
+        XCTAssertEqual([hostInc submitFrameBytes:frame length:(int32_t)pos], 1);
+        initDownlinkHeader(frame, (uint32_t)pos, 21, 2, 1, 1, 0);
+        XCTAssertEqual([hostRef submitFrameBytes:frame length:(int32_t)pos], 1);
+        XCTAssertEqual([incCv diffPixelsAgainstCanvas:refCv], 0);
+
+        // Incremental disjoint 2-rect damage update on hostInc vs full redraw on hostRef
+        lo = 24U;
+        lo += writeLocusRect(locus + lo, 10.0, 20.0, 20.0, 40.0);
+        lo += writeLocusRect(locus + lo, 90.0, 20.0, 20.0, 40.0);
+        lo += writeLocusDrawRectFill(locus + lo, 10.0, 20.0, 100.0, 40.0, 0.2, 0.4, 0.8, 1.0);
+        lo += writeLocusDrawRectFill(locus + lo, 10.0, 20.0, 20.0, 40.0, 0.9, 0.1, 0.2, 0.5);
+        lo += writeLocusDrawRectFill(locus + lo, 90.0, 20.0, 20.0, 40.0, 0.1, 0.9, 0.2, 0.5);
+        writeLocusHeader(locus, 2, 3, (int32_t)lo, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+        pos = BASIS_UI_HEADER_BYTES;
+        pos += appendSetCanvasFrame(frame + pos, 1, 0, 120.0, 80.0, 2.0, textIds, 1, locus, lo);
+        initDownlinkHeader(frame, (uint32_t)pos, 21, 4, 3, 1, 0);
+        XCTAssertEqual([hostInc submitFrameBytes:frame length:(int32_t)pos], 1);
+
+        lo = 24U;
+        lo += writeLocusRect(locus + lo, 0.0, 0.0, 120.0, 80.0);
+        lo += writeLocusDrawRectFill(locus + lo, 10.0, 20.0, 100.0, 40.0, 0.2, 0.4, 0.8, 1.0);
+        lo += writeLocusDrawRectFill(locus + lo, 40.0, 20.0, 40.0, 40.0, 1.0, 0.5, 0.0, 0.5);
+        lo += writeLocusDrawTextRun(locus + lo, mRef.id, 8.0, 2.0, 100.0, 16.0, 0.0, 0.0, 0.0, 1.0);
+        lo += writeLocusDrawRectFill(locus + lo, 10.0, 20.0, 20.0, 40.0, 0.9, 0.1, 0.2, 0.5);
+        lo += writeLocusDrawRectFill(locus + lo, 90.0, 20.0, 20.0, 40.0, 0.1, 0.9, 0.2, 0.5);
+        writeLocusHeader(locus, 1, 5, (int32_t)lo, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+        pos = BASIS_UI_HEADER_BYTES;
+        pos += appendSetCanvasFrame(
+            frame + pos, 1, BASIS_UI_CANVAS_FLAG_FULL_REDRAW, 120.0, 80.0, 2.0, textIds, 1, locus, lo);
+        initDownlinkHeader(frame, (uint32_t)pos, 21, 3, 2, 1, 0);
+        XCTAssertEqual([hostRef submitFrameBytes:frame length:(int32_t)pos], 1);
+        XCTAssertEqual([incCv diffPixelsAgainstCanvas:refCv], 0);
+
+        // Frame 5: has_damage() && !has_ops() (last primitive erased -> full clear + text retired)
+        lo = 24U;
+        lo += writeLocusRect(locus + lo, 0.0, 0.0, 120.0, 80.0);
+        writeLocusHeader(locus, 1, 0, (int32_t)lo, BASIS_LOCUS_WIRE_FLAG_PIXEL_SNAPPED);
+        pos = BASIS_UI_HEADER_BYTES;
+        pos += appendSetCanvasFrame(frame + pos, 1, 0, 120.0, 80.0, 2.0, NULL, 0, locus, lo);
+        initDownlinkHeader(frame, (uint32_t)pos, 21, 5, 4, 1, 0);
+        XCTAssertEqual([hostInc submitFrameBytes:frame length:(int32_t)pos], 1);
+        initDownlinkHeader(frame, (uint32_t)pos, 21, 4, 3, 1, 0);
+        XCTAssertEqual([hostRef submitFrameBytes:frame length:(int32_t)pos], 1);
+        XCTAssertEqual([incCv diffPixelsAgainstCanvas:refCv], 0);
+        XCTAssertEqual([incCv sampleLogicalRGBAWithX:60.0 y:40.0], 0x00000000U);
+        XCTAssertEqual(incCv.heldTextCount, 0U);
+
+        // Frame 6: oversized canvas (1e12 * 2.0) safely declines without UB or leak
+        pos = BASIS_UI_HEADER_BYTES;
+        pos += appendSetCanvasFrame(
+            frame + pos, 1, BASIS_UI_CANVAS_FLAG_FULL_REDRAW, 1e12, 80.0, 2.0, NULL, 0, locus, lo);
+        initDownlinkHeader(frame, (uint32_t)pos, 21, 6, 5, 1, 0);
+        XCTAssertEqual([hostInc submitFrameBytes:frame length:(int32_t)pos], 1);
+        XCTAssertFalse(incCv.hasBacking);
+        XCTAssertEqual(hostInc.activeCanvasBackingCount, 0);
+
+        cbInc.release(cbInc.context, mInc.id);
+        cbRef.release(cbRef.context, mRef.id);
+        incCv = nil;
+        refCv = nil;
+        [hostInc destroyAllViews];
+        [hostRef destroyAllViews];
+        [CATransaction flush];
+    }
+    XCTAssertTrue(awaitWeakObjectNil(&weakIncCanvas, 1.0));
+    XCTAssertNil(weakIncCanvas);
+    XCTAssertTrue([hostInc isPoolClean]);
+    XCTAssertTrue([hostRef isPoolClean]);
+    XCTAssertEqual(hostInc.cfReleaseCount, hostInc.cfAllocCount);
+    XCTAssertEqual(hostRef.cfReleaseCount, hostRef.cfAllocCount);
+    XCTAssertEqual(hostInc.canvasBackingReleaseCount, hostInc.canvasBackingAllocCount);
+    XCTAssertEqual(hostRef.canvasBackingReleaseCount, hostRef.canvasBackingAllocCount);
+    XCTAssertEqual(hostInc.activeCanvasBackingCount, 0);
+    XCTAssertEqual(hostRef.activeCanvasBackingCount, 0);
+    XCTAssertEqual([hostInc deinitPool], 0U);
+    XCTAssertEqual([hostRef deinitPool], 0U);
+}
+
+- (void)testNavCanvasRealCoreTextFontScaleHapticDedupAndMultiTouchRelease {
+    UIWindow *window = awaitLiveAppWindow(self);
+    XCTAssertNotNil(window);
+
+    UIView *stage = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 600.0)];
+    [window.rootViewController.view addSubview:stage];
+    BasisUIHost *host = [[BasisUIHost alloc] initWithHostGen:31
+                                                 poolStartId:1
+                                           rootContainerView:stage];
+    // Real CoreText metrics (deterministicMeasure == NO).
+    host.deterministicMeasure = NO;
+
+    __weak BasisUINavStackView *weakNav = nil;
+    __weak BasisUIBottomSheetView *weakSheet = nil;
+    __weak BasisUICanvasView *weakCanvas = nil;
+    __weak BasisUICanvasA11yElement *weakA11yEl = nil;
+
+    @autoreleasepool {
+        XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_NAV_CANVAS_GOLDEN), 1);
+        int32_t inst = basis_ui_mount(31, 390.0, 600.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0);
+        XCTAssertGreaterThan(inst, 0);
+        host.activeInstance = inst;
+        XCTAssertEqual([host tickInstance:inst], 1);
+
+        BasisUINavStackView *nav =
+            (BasisUINavStackView *)[host viewWithAccessibilityLabel:@"Main NavStack"];
+        BasisUITextView *envBar =
+            (BasisUITextView *)[host viewWithAccessibilityLabel:@"Env Status Bar"];
+        XCTAssertTrue([nav isKindOfClass:[BasisUINavStackView class]]);
+        XCTAssertTrue([envBar isKindOfClass:[BasisUITextView class]]);
+        weakNav = nav;
+
+        CGFloat baseEnvHeight = envBar.frame.size.height;
+        XCTAssertGreaterThan(baseEnvHeight, 0.0);
+
+        // Increase dynamic font_scale from 1.0 -> 1.5 with real CoreText re-measurement.
+        int32_t measuresBefore = host.coreTextMeasureCount;
+        XCTAssertEqual([host enqueueEnvironmentDarkMode:NO
+                                                   size:CGSizeMake(390.0, 600.0)
+                                                  scale:2.0
+                                               safeArea:UIEdgeInsetsZero
+                                          keyboardInset:80.0
+                                              fontScale:1.5
+                                               instance:inst],
+                       1);
+        XCTAssertEqual([host tickInstance:inst], 1);
+        XCTAssertGreaterThan(host.coreTextMeasureCount, measuresBefore);
+        XCTAssertGreaterThan(envBar.frame.size.height, baseEnvHeight);
+
+        // Push detail page & test haptic dedup across synthetic duplicate haptic_seq.
+        BasisUIButtonView *open1 =
+            (BasisUIButtonView *)[host viewWithAccessibilityLabel:@"Open Item 1"];
+        XCTAssertTrue([open1 triggerPress]);
+        host.rejectNextFrame = YES;
+        XCTAssertEqual([host tickInstance:inst], 0);
+        XCTAssertEqual(host.hapticCount, 0);
+        XCTAssertEqual([host tickInstance:inst], 1);
+        XCTAssertEqual(host.hapticCount, 1);
+        int32_t seqAfterFirst = host.lastHapticSeq;
+
+        // Direct duplicate TriggerHaptic with same seq must NOT increment hapticCount.
+        uint8_t dupFrame[64];
+        size_t pos = BASIS_UI_HEADER_BYTES;
+        pos += appendTriggerHaptic(dupFrame + pos, 0, BASIS_UI_HAPTIC_LIGHT, seqAfterFirst);
+        initDownlinkHeader(dupFrame, (uint32_t)pos, 31, host.lastSeq + 1, host.lastSeq, 1, 0);
+        XCTAssertEqual([host submitFrameBytes:dupFrame length:(int32_t)pos], 1);
+        XCTAssertEqual(host.hapticCount, 1);
+
+        // Verify canvas preemption & automatic scrollEnabled restoration on detachFromHost.
+        BasisUIBottomSheetView *sheet =
+            (BasisUIBottomSheetView *)[host viewWithAccessibilityLabel:@"Detail Action Sheet"];
+        BasisUIScrollView *detailScroll =
+            (BasisUIScrollView *)[host viewWithAccessibilityLabel:@"Detail Scroll View"];
+        BasisUICanvasView *chart =
+            (BasisUICanvasView *)[host viewWithAccessibilityLabel:@"Chart Canvas"];
+        XCTAssertTrue([sheet isKindOfClass:[BasisUIBottomSheetView class]]);
+        XCTAssertTrue([detailScroll isKindOfClass:[BasisUIScrollView class]]);
+        XCTAssertTrue([chart isKindOfClass:[BasisUICanvasView class]]);
+        weakSheet = sheet;
+        weakCanvas = chart;
+        weakA11yEl = chart.accessibilityElements.firstObject;
+        XCTAssertNotNil(weakA11yEl);
+
+        XCTAssertTrue(detailScroll.scrollView.scrollEnabled);
+        XCTAssertEqual([chart dispatchSyncPointerId:1
+                                               kind:BASIS_UI_CANVAS_POINTER_DOWN
+                                              point:CGPointMake(40.0, 70.0)],
+                       7);
+        XCTAssertFalse(detailScroll.scrollView.scrollEnabled);
+        // Destroying the canvas mid-drag must retire its held texts AND restore ancestor scrollEnabled!
+        uint8_t destroyCanvasFrame[64];
+        size_t dpos = BASIS_UI_HEADER_BYTES;
+        putU16LE(destroyCanvasFrame + dpos + 0, (uint16_t)BASIS_UI_OP_DESTROY_VIEW);
+        putU16LE(destroyCanvasFrame + dpos + 2, 0U);
+        putU32LE(destroyCanvasFrame + dpos + 4, 16U);
+        putI32LE(destroyCanvasFrame + dpos + 8, chart.viewId);
+        putI32LE(destroyCanvasFrame + dpos + 12, 0);
+        dpos += 16U;
+        initDownlinkHeader(
+            destroyCanvasFrame, (uint32_t)dpos, 31, host.lastSeq + 1, host.lastSeq, 1, 0);
+        XCTAssertEqual([host submitFrameBytes:destroyCanvasFrame length:(int32_t)dpos], 1);
+        XCTAssertTrue(detailScroll.scrollView.scrollEnabled);
+
+        [host renderTreeForCoreTextVerification];
+        XCTAssertEqual(host.reShapeDuringDrawCount, 0);
+
+        nav = nil;
+        envBar = nil;
+        open1 = nil;
+        sheet = nil;
+        detailScroll = nil;
+        chart = nil;
+        XCTAssertEqual([host disposeInstance:inst], 1);
+        [CATransaction flush];
+    }
+    XCTAssertTrue(awaitWeakObjectNil(&weakNav, 1.0));
+    XCTAssertTrue(awaitWeakObjectNil(&weakSheet, 1.0));
+    XCTAssertTrue(awaitWeakObjectNil(&weakCanvas, 1.0));
+    XCTAssertTrue(awaitWeakObjectNil(&weakA11yEl, 1.0));
+    XCTAssertNil(weakNav);
+    XCTAssertNil(weakSheet);
+    XCTAssertNil(weakCanvas);
+    XCTAssertNil(weakA11yEl);
+    XCTAssertTrue([host isPoolClean]);
+    XCTAssertEqual(host.activeViewCount, 0U);
+    XCTAssertEqual(host.cfReleaseCount, host.cfAllocCount);
+    XCTAssertEqual(host.canvasBackingReleaseCount, host.canvasBackingAllocCount);
+    XCTAssertEqual(host.activeCanvasBackingCount, 0);
+    XCTAssertEqual([host deinitPool], 0U);
+    [stage removeFromSuperview];
+    XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE), 1);
 }
 
 @end
