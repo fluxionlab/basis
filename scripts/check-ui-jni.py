@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""Check the Phase 2 Android UI Java/C JNI boundary without requiring a local Android SDK."""
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+android_ui = Path('platforms/android_ui')
+src_path = android_ui / 'app/src/main/java/lab/fluxion/basis/ui/UiNative.java'
+bridge_path = android_ui / 'bridge_ui.c'
+
+src = src_path.read_text(encoding='utf-8')
+bridge = bridge_path.read_text(encoding='utf-8')
+
+pkg_match = re.search(r'package\s+([\w.]+);', src)
+if not pkg_match:
+    sys.exit(f'missing package declaration in {src_path}')
+prefix = 'Java_' + pkg_match[1].replace('.', '_') + '_UiNative_'
+
+codes = {
+    'int': 'I',
+    'double': 'D',
+    'boolean': 'Z',
+    'String': 'Ljava/lang/String;',
+    'byte[]': '[B',
+    'int[]': '[I',
+    'double[]': '[D',
+    'void': 'V',
+}
+c_types = {
+    'void': 'void',
+    'int': 'jint',
+    'double': 'jdouble',
+    'boolean': 'jboolean',
+    'String': 'jstring',
+    'byte[]': 'jbyteArray',
+    'int[]': 'jintArray',
+    'double[]': 'jdoubleArray',
+}
+
+exports = set()
+callbacks = set()
+prototypes = [
+    '#ifndef LAB_FLUXION_BASIS_UI_UINATIVE_H',
+    '#define LAB_FLUXION_BASIS_UI_UINATIVE_H',
+    '#include <jni.h>',
+]
+
+src_no_comments = re.sub(r'/\*.*?\*/', '', src, flags=re.S)
+src_no_comments = re.sub(r'//.*', '', src_no_comments)
+
+for line in src_no_comments.splitlines():
+    if not re.search(r'\b(native|abstract)\b', line) or ' class ' in line:
+        continue
+    m = re.fullmatch(r'\s*(final native|abstract)\s+(\S+)\s+(\w+)\(([^)]*)\);', line)
+    if not m:
+        sys.exit(f'unrecognized JNI declaration in {src_path}: {line.strip()}')
+    kind, result, name, params = m.groups()
+    fields = [p.strip().split()[0] for p in params.split(',')] if params.strip() else []
+    for t in [result, *fields]:
+        if t not in codes or t not in c_types:
+            sys.exit(f'unsupported JNI type {t!r} in {name}')
+    if kind == 'abstract':
+        sig = '(' + ''.join(codes[t] for t in fields) + ')' + codes[result]
+        callbacks.add((name, sig))
+    else:
+        exports.add(prefix + name)
+        args = ', '.join(['JNIEnv *', 'jobject'] + [c_types[t] for t in fields])
+        prototypes.append(f'JNIEXPORT {c_types[result]} JNICALL {prefix}{name}({args});')
+
+prototypes.append('#endif')
+
+# Check bridge_ui.c does not reference Phase 1 Native symbols or headers.
+for forbidden in ('lab_fluxion_basis_Native', 'basis.h', 'editor.h', 'canvas.h'):
+    if forbidden in bridge:
+        sys.exit(f'Phase 1 isolation violation in {bridge_path}: references {forbidden}')
+
+calls = re.findall(r'GetMethodID\(env,\s*cls,\s*"(\w+)",\s*"([^"]+)"\)', bridge)
+if not callbacks or sorted(callbacks) != sorted(calls):
+    sys.exit(f'UI JNI callback mismatch: expected {sorted(callbacks)}, found {sorted(calls)}')
+
+expected_native = {
+    'nativeCreateHost',
+    'nativeDestroyHost',
+    'nativeMount',
+    'nativeTick',
+    'nativeReconnect',
+    'nativeDispose',
+    'nativeStat',
+    'nativeEnqueuePress',
+    'nativeEnqueuePointer',
+    'nativeEnqueueImageLoaded',
+    'nativeEnqueueImageFailed',
+    'nativeEnqueueEnvironment',
+    'nativeSubmitFrame',
+    'nativeSetRejectNext',
+    'nativeMeasureDirect',
+    'nativeReleaseLayout',
+    'nativeViewAcquire',
+    'nativeViewRetire',
+    'nativeBeginDrawFlight',
+    'nativeEndDrawFlight',
+    'nativeAcquireDrawTicket',
+    'nativeFinishDrawTicket',
+    'nativePoolStats',
+    'nativePoolHolders',
+    'nativeVerifyBorrowEnqueue',
+}
+expected_callbacks = {'onMeasure', 'onPhysicalDestroy', 'onApplyFrame'}
+
+if exports != {prefix + n for n in expected_native} or {n for n, _ in callbacks} != expected_callbacks:
+    sys.exit(
+        f'unknown or missing UI JNI coverage: exports={sorted(exports)} callbacks={sorted(callbacks)}'
+    )
+
+if len(sys.argv) == 1:
+    print('\n'.join(prototypes))
+else:
+    symbols = subprocess.check_output([*sys.argv[1:-1], '-g', sys.argv[-1]], text=True)
+    found = sorted(re.findall(r'\bT _?(Java_\w+)$', symbols, re.M))
+    if sorted(exports) != found:
+        sys.exit(f'UI JNI symbol mismatch: expected {sorted(exports)}, found {found}')
+    print(f'UI JNI verified: methods={len(found)} callbacks={len(calls)} failed=0 unknown=0')

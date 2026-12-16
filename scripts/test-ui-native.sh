@@ -63,6 +63,17 @@ if [[ $c11_only -eq 1 ]]; then
   exit 0
 fi
 
+case ${BASIS_ANDROID:-} in
+  ""|required) ;;
+  *) echo "Unknown BASIS_ANDROID option: ${BASIS_ANDROID}" >&2; exit 1 ;;
+esac
+
+echo "==> [ui_native] Checking Android UI JNI boundary and strict C11 bridge..."
+python3 scripts/check-ui-jni.py > "$out/lab_fluxion_basis_ui_UiNative.h"
+clang "${common[@]}" "${strict[@]}" -I"$out" -Iplatforms/android_ui/check \
+  -c platforms/android_ui/bridge_ui.c -o "$out/bridge_ui.o"
+python3 scripts/check-ui-jni.py nm "$out/bridge_ui.o"
+
 if [[ ${BASIS_IOS:-} == required && $(uname -s) != Darwin ]]; then
   echo "Required iOS UI job needs macOS (Darwin)" >&2
   exit 1
@@ -72,4 +83,8 @@ if [[ $(uname -s) == Darwin ]]; then
   bash scripts/test-ios-ui.sh "$out/ui_native.c" | tee "$out/ios_ui.txt"
 fi
 
-# Future M-04 (Android UI) hook will be appended below.
+if [[ ${BASIS_ANDROID:-} == required ]]; then
+  bash scripts/build-android-ui.sh test | tee "$out/android_ui.txt"
+else
+  echo "Android UI device tests not run locally. Set BASIS_ANDROID=required with SDK, Gradle, JDK and API 35 device."
+fi

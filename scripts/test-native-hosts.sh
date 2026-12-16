@@ -146,3 +146,4 @@ for name in editor article windowed counter pairs canvas; do
         python3 scripts/check-platform-replay.py --android "$out/roundtrip.txt" "$out/android.txt" "$root"
     fi
 done
+bash scripts/test-ui-native.sh
