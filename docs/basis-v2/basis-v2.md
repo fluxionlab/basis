@@ -118,7 +118,7 @@ ${范围}，深度求证其中指出的所有问题，如果问题存在就进�
 |---|---|---|---|---|---|---|---|
 | Q-01 | P0 | 已修复 | 编排 | composable-viewctx-spine | 无 | worktree | 阅读本文 Q-01 正文 |
 | Q-02 | P0 | 已修复 | 编排 | composable-list-and-editor | Q-01 | worktree | 阅读本文 Q-02 正文 |
-| Q-03 | P1 | 未修复 | 编排 | composable-nav-and-canvas | Q-02 | worktree | 阅读本文 Q-03 正文 |
+| Q-03 | P1 | 修复中 | 编排 | composable-nav-and-canvas | Q-02 | worktree | 阅读本文 Q-03 正文 |
 | Q-04 | P2 | 未修复 | 编排 | basis-v2-facade-and-endurance | Q-03 | main | 阅读本文 Q-04 正文 |
 
 ### 各项共同约定
