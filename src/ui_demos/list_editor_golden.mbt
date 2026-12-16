@@ -4,14 +4,14 @@
 /// shared across `VirtualMobileHost` (`native`/`js`/`wasm-gc`), C11, iOS Simulator,
 /// and Android API 35.
 pub fn run_list_editor_golden_trajectory() -> GoldenTrajectory raise @ui_wire.WireError {
-  let app = UiApp::mount(
+  let app = @ui.UiApp::mount(
     list_editor_golden_root,
     host_gen=1,
     width=390.0,
     height=600.0,
     scale=2.0,
   ).unwrap()
-  let host1 = VirtualMobileHost::new(host_gen=1, pool_start_id=1)
+  let host1 = @ui.VirtualMobileHost::new(host_gen=1, pool_start_id=1)
   let steps : Array[GoldenStepSnapshot] = []
 
   // Step 1: initial_mount (1,000 mixed-card rows, strictly bounded active window)
@@ -175,11 +175,11 @@ pub fn run_list_editor_golden_trajectory() -> GoldenTrajectory raise @ui_wire.Wi
     3.0,
     host1.text_pool(),
     dark_mode=true,
-    safe_area=SafeAreaInsets::new(top=47.0, bottom=34.0),
+    safe_area=@ui.SafeAreaInsets::new(top=47.0, bottom=34.0),
   )
   let old_pool_clean = host1.text_pool().is_clean() &&
     host1.active_view_count() == 0
-  let host2 = VirtualMobileHost::new(host_gen=2, pool_start_id=5000)
+  let host2 = @ui.VirtualMobileHost::new(host_gen=2, pool_start_id=5000)
   let ok16 = reconnected && host2.tick(app)
   steps.push(record_golden_step("reconnect_host2", host2, app, ok16))
 
@@ -219,7 +219,7 @@ pub fn run_list_editor_golden_trajectory() -> GoldenTrajectory raise @ui_wire.Wi
     pool_violations: host2.text_pool().violation_count(),
     stale_image_events_ignored: final_stats.stale_image_events_ignored,
     root_children: host2.root_children(),
-    views: host2.capture_view_snapshots(),
+    views: capture_view_snapshots(host2),
   })
 
   {

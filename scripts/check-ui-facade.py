@@ -1,0 +1,1077 @@
+#!/usr/bin/env python3
+"""Structural facade gate for basis v2 (`D-02`, `K-1`, `R-01`, `R-02`).
+
+Authoritative population:
+  - src/pkg.generated.mbti (root facade: strictly `version()` only)
+  - src/app/pkg.generated.mbti (Phase 1 app facade: exact 8 business roots, 0 drift)
+  - src/ui/pkg.generated.mbti (Phase 2 UI facade: exact 17 builders, 33 types, whitelisted methods, 0 leaks, unknown-as-failure)
+  - src/ui_demos/ business blueprints & README.mbt.md @ui code blocks (0 non-comment `ignore(`)
+
+Usage:
+  python3 scripts/check-ui-facade.py
+  python3 scripts/check-ui-facade.py --self-test-mutations
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+import re
+import sys
+import tempfile
+
+
+ROOT_ALLOWED_VALUES = {"version"}
+
+APP_REQUIRED_ROOTS = {
+    "adaptive",
+    "article",
+    "canvas",
+    "counter",
+    "document",
+    "editor",
+    "pairs",
+    "windowed",
+}
+APP_ALLOWED_VALUES = APP_REQUIRED_ROOTS | {"column", "mount"}
+APP_ALLOWED_TYPES = {
+    "App",
+    "Column",
+    "Editing",
+    "EditorEvent",
+    "EditorItem",
+    "Event",
+    "Memory",
+    "MemoryEditor",
+    "MemoryView",
+    "RichTitle",
+    "TitleRun",
+}
+
+UI_ALLOWED_VALUES = {
+    "bottom_sheet",
+    "box",
+    "button",
+    "canvas_view",
+    "column",
+    "image",
+    "image_reactive",
+    "multiline_text_field",
+    "navigation_stack",
+    "row",
+    "scroll_view",
+    "stack",
+    "static_button",
+    "static_text",
+    "text",
+    "text_field",
+    "virtual_list",
+}
+
+UI_BUILDER_TYPES = {
+    "BottomSheetBuilder",
+    "ButtonBuilder",
+    "CanvasViewBuilder",
+    "ContainerBuilder",
+    "ImageBuilder",
+    "NavStackBuilder",
+    "ScrollViewBuilder",
+    "TextBuilder",
+    "TextFieldBuilder",
+    "VirtualListBuilder",
+}
+
+UI_ALLOWED_TYPES = UI_BUILDER_TYPES | {
+    "BottomSheetController",
+    "CanvasController",
+    "CanvasPointerContext",
+    "CanvasPointerKind",
+    "CanvasPrepareContext",
+    "CanvasStats",
+    "Color",
+    "FourPartyTextPool",
+    "NavController",
+    "NavOverlayStats",
+    "PointerEvent",
+    "PointerKind",
+    "RowItemCtx",
+    "SafeAreaInsets",
+    "ScrollEvent",
+    "TextInputState",
+    "UiApp",
+    "UiStats",
+    "ViewCtx",
+    "ViewHandle",
+    "VirtualListStats",
+    "VirtualMobileHost",
+    "VirtualView",
+}
+
+UI_ALLOWED_IMPLS = {
+    "pub impl @text.TextMeasurer for FourPartyTextPool",
+}
+
+UI_ALLOWED_METHODS: dict[str, set[str]] = {
+    "BottomSheetBuilder": {
+        "a11y",
+        "background",
+        "bind_background",
+        "bind_style",
+        "handle",
+        "mount",
+        "on_dismiss",
+        "on_transaction_cancel",
+        "on_transaction_commit",
+        "position",
+        "style",
+    },
+    "BottomSheetController": {
+        "active_transaction_id",
+        "dismiss",
+        "is_mounted",
+        "is_open",
+        "new",
+        "open",
+        "stats",
+        "transition_progress",
+        "view_handle",
+    },
+    "ButtonBuilder": {
+        "a11y",
+        "background",
+        "bind_a11y_label",
+        "bind_background",
+        "bind_style",
+        "bind_text_color",
+        "border",
+        "corner_radius",
+        "font_size",
+        "handle",
+        "mount",
+        "on_pointer",
+        "on_press",
+        "opacity",
+        "position",
+        "style",
+        "text_color",
+        "text_style",
+    },
+    "CanvasController": {
+        "is_mounted",
+        "mark_dirty",
+        "new",
+        "request_full_redraw",
+        "router",
+        "scene",
+        "set_a11y_nodes",
+        "stats",
+        "view_handle",
+    },
+    "CanvasPointerContext": {
+        "allow_parent_scroll",
+        "captured_node",
+        "consume",
+        "dispatch",
+        "kind",
+        "mark_dirty",
+        "pointer_id",
+        "prevent_parent_scroll",
+        "release_pointer_capture",
+        "router",
+        "scene",
+        "set_a11y_nodes",
+        "set_pointer_capture",
+        "x",
+        "y",
+    },
+    "CanvasPointerKind": {
+        "from_code",
+        "to_code",
+    },
+    "CanvasPrepareContext": {
+        "attach_shared_layout_text",
+        "clear_node_text",
+        "font_scale",
+        "is_full_redraw",
+        "is_reconnect_resync",
+        "logical_height",
+        "logical_width",
+        "measure_and_attach_text",
+        "router",
+        "scale",
+        "scene",
+        "set_a11y_nodes",
+    },
+    "CanvasStats": set(),
+    "CanvasViewBuilder": {
+        "a11y",
+        "a11y_nodes",
+        "background",
+        "bind_a11y_label",
+        "bind_a11y_nodes",
+        "bind_background",
+        "bind_style",
+        "border",
+        "controller",
+        "corner_radius",
+        "handle",
+        "mount",
+        "on_a11y_action",
+        "on_pointer",
+        "on_prepare",
+        "opacity",
+        "position",
+        "setup",
+        "style",
+    },
+    "Color": {
+        "black",
+        "from_rgba_u32",
+        "rgb",
+        "rgba",
+        "to_rgba_u32",
+        "transparent",
+        "white",
+    },
+    "ContainerBuilder": {
+        "a11y",
+        "background",
+        "bind_a11y_label",
+        "bind_background",
+        "bind_border",
+        "bind_opacity",
+        "bind_style",
+        "border",
+        "children",
+        "corner_radius",
+        "handle",
+        "mount",
+        "on_pointer",
+        "opacity",
+        "position",
+        "style",
+    },
+    "FourPartyTextPool": {
+        "active_count",
+        "begin_draw_flight",
+        "cancel_candidate",
+        "end_candidate",
+        "end_draw_flight",
+        "font_size_of",
+        "is_clean",
+        "is_live",
+        "layout_release_count",
+        "measure",
+        "measure_count",
+        "new",
+        "physical_free_count",
+        "premature_release_count",
+        "release",
+        "stage_candidate",
+        "text_of",
+        "view_acquire",
+        "view_retire",
+        "violation_count",
+    },
+    "ImageBuilder": {
+        "a11y",
+        "background",
+        "bind_a11y_label",
+        "bind_style",
+        "bind_tint",
+        "corner_radius",
+        "handle",
+        "mount",
+        "on_failed",
+        "on_loaded",
+        "opacity",
+        "position",
+        "style",
+        "tint",
+    },
+    "NavController": {
+        "active_transaction_id",
+        "can_pop",
+        "depth",
+        "is_mounted",
+        "new",
+        "pop",
+        "push",
+        "stats",
+        "top_key",
+        "transition_progress",
+        "view_handle",
+    },
+    "NavOverlayStats": set(),
+    "NavStackBuilder": {
+        "a11y",
+        "background",
+        "bind_background",
+        "bind_style",
+        "handle",
+        "mount",
+        "on_transaction_cancel",
+        "on_transaction_commit",
+        "position",
+        "style",
+    },
+    "PointerEvent": {
+        "kind",
+        "new",
+        "x",
+        "y",
+    },
+    "PointerKind": set(),
+    "RowItemCtx": {
+        "index",
+        "item",
+        "key",
+        "peek_index",
+        "peek_item",
+    },
+    "SafeAreaInsets": {
+        "bottom",
+        "left",
+        "new",
+        "right",
+        "top",
+        "zero",
+    },
+    "ScrollEvent": {
+        "decelerating",
+        "dragging",
+        "new",
+        "offset_x",
+        "offset_y",
+        "viewport_h",
+        "viewport_w",
+    },
+    "ScrollViewBuilder": {
+        "a11y",
+        "background",
+        "bind_a11y_label",
+        "bind_background",
+        "bind_border",
+        "bind_opacity",
+        "bind_style",
+        "border",
+        "children",
+        "corner_radius",
+        "handle",
+        "horizontal",
+        "mount",
+        "on_pointer",
+        "on_scroll",
+        "opacity",
+        "position",
+        "style",
+        "vertical",
+    },
+    "TextBuilder": {
+        "a11y",
+        "background",
+        "bind_a11y_label",
+        "bind_background",
+        "bind_color",
+        "bind_style",
+        "color",
+        "font_size",
+        "handle",
+        "mount",
+        "opacity",
+        "position",
+        "style",
+        "text_style",
+    },
+    "TextFieldBuilder": {
+        "a11y",
+        "autofill",
+        "background",
+        "bind_a11y_label",
+        "bind_background",
+        "bind_border",
+        "bind_color",
+        "bind_opacity",
+        "bind_placeholder",
+        "bind_style",
+        "bind_value",
+        "border",
+        "color",
+        "corner_radius",
+        "editable",
+        "font_size",
+        "handle",
+        "mount",
+        "on_change",
+        "on_focus",
+        "on_pointer",
+        "on_state_change",
+        "opacity",
+        "placeholder",
+        "position",
+        "style",
+        "value",
+    },
+    "TextInputState": {
+        "is_composing",
+    },
+    "UiApp": {
+        "active_callback_slot_count",
+        "active_canvas_count",
+        "active_nav_overlay_count",
+        "active_view_count",
+        "active_virtual_list_departing_rows",
+        "active_virtual_list_mounted_rows",
+        "active_virtual_list_pinned_rows",
+        "canvas_pointer",
+        "canvas_stats",
+        "confirmed_base_seq",
+        "dispose",
+        "enqueue_event",
+        "enqueue_event_bytes",
+        "flush",
+        "focus_text_input",
+        "font_scale",
+        "host_gen",
+        "is_clean",
+        "is_strictly_clean",
+        "keyboard_inset",
+        "layout_diagnostics",
+        "mount",
+        "nav_overlay_stats",
+        "peak_virtual_list_layout_nodes",
+        "peak_virtual_list_mounted_rows",
+        "reconnect",
+        "reorder_children",
+        "runtime_diagnostics",
+        "scroll_to",
+        "set_text_input_value",
+        "stale_text_writes_ignored",
+        "stats",
+        "text_input_state",
+        "virtual_list_stats",
+    },
+    "UiStats": set(),
+    "ViewCtx": {
+        "atom",
+        "component",
+        "computed",
+        "dark_mode",
+        "font_scale",
+        "keyboard_inset",
+        "mount_dynamic",
+        "reorder_children",
+        "runtime",
+        "safe_area",
+        "scale_factor",
+        "scheduler",
+        "scope",
+        "trigger_haptic",
+        "viewport_height",
+        "viewport_width",
+    },
+    "ViewHandle": {
+        "from_id",
+        "invalid",
+        "is_valid",
+        "view_id",
+    },
+    "VirtualListBuilder": {
+        "a11y",
+        "background",
+        "bind_a11y_label",
+        "bind_background",
+        "bind_border",
+        "bind_opacity",
+        "bind_style",
+        "border",
+        "corner_radius",
+        "fill_width",
+        "handle",
+        "horizontal",
+        "mount",
+        "on_pointer",
+        "on_scroll",
+        "opacity",
+        "position",
+        "style",
+    },
+    "VirtualListStats": set(),
+    "VirtualMobileHost": {
+        "accepted_frames",
+        "active_view_count",
+        "canvas_diff_against_full_redraw",
+        "destroy",
+        "encode_canvas_a11y_action",
+        "encode_canvas_backing_lost",
+        "encode_environment",
+        "encode_image_failed",
+        "encode_image_loaded",
+        "encode_nav_transaction",
+        "encode_pointer",
+        "encode_press",
+        "encode_scroll",
+        "encode_text_input_focus",
+        "encode_text_input_snapshot",
+        "find_by_a11y_label",
+        "haptic_log",
+        "host_gen",
+        "last_haptic_seq",
+        "last_ops",
+        "last_seq",
+        "new",
+        "reject_next_frame",
+        "rejected_frames",
+        "root_children",
+        "submit",
+        "text_pool",
+        "tick",
+        "view",
+    },
+    "VirtualView": {
+        "canvas_pixel_size",
+        "sample_canvas_rgba",
+    },
+}
+
+FORBIDDEN_UI_SYMBOLS = {
+    "SoftwareCanvasBacking",
+    "render_canvas_full_reference",
+    "showcase_card_root",
+    "list_editor_golden_root",
+    "list_editor_scale_50k_root",
+    "nav_canvas_golden_root",
+    "ListEditorItem",
+    "NavCanvasCardItem",
+    "dispatch_event_bytes",
+    "canvas_pointer_raw",
+    "capture_view_snapshots",
+}
+
+
+class FacadeValidationError(Exception):
+    def __init__(
+        self,
+        message: str,
+        *,
+        leaked: int = 0,
+        unknown: int = 0,
+        ignore_hits: int = 0,
+    ) -> None:
+        super().__init__(message)
+        self.leaked = leaked
+        self.unknown = unknown
+        self.ignore_hits = ignore_hits
+
+
+@dataclass
+class ParsedMbti:
+    values: dict[str, str] = field(default_factory=dict)
+    types: set[str] = field(default_factory=set)
+    methods: dict[tuple[str, str], str] = field(default_factory=dict)
+    impls: set[str] = field(default_factory=set)
+    struct_fields: list[tuple[str, str]] = field(default_factory=list)
+    unknown_lines: list[str] = field(default_factory=list)
+
+
+def parse_mbti(text: str) -> ParsedMbti:
+    parsed = ParsedMbti()
+    in_import = False
+    current_type: str | None = None
+    for raw in text.splitlines():
+        s = raw.strip()
+        if not s or s.startswith("//"):
+            continue
+        if s.startswith("package "):
+            continue
+        if s.startswith("import {") or s.startswith("import("):
+            if not (s.endswith("}") or s.endswith(")")):
+                in_import = True
+            continue
+        if in_import:
+            if s in ("}", ")"):
+                in_import = False
+            continue
+        if current_type is not None:
+            if s == "}":
+                current_type = None
+            else:
+                parsed.struct_fields.append((current_type, s))
+            continue
+        if raw.startswith("#"):
+            continue
+        m_type = re.match(r"^pub(?:\(all\))?\s+(?:struct|enum)\s+([A-Za-z0-9_]+)\b", raw)
+        if m_type:
+            tname = m_type.group(1)
+            parsed.types.add(tname)
+            if raw.rstrip().endswith("{"):
+                current_type = tname
+            continue
+        if raw.startswith("pub impl "):
+            parsed.impls.add(s)
+            continue
+        m_meth = re.match(
+            r"^pub fn(?:\[[^\]]+\])?\s+([A-Za-z0-9_]+)::([A-Za-z0-9_]+)\b", raw
+        )
+        if m_meth:
+            parsed.methods[(m_meth.group(1), m_meth.group(2))] = s
+            continue
+        m_val = re.match(r"^pub fn(?:\[[^\]]+\])?\s+([A-Za-z0-9_]+)\b", raw)
+        if m_val:
+            parsed.values[m_val.group(1)] = s
+            continue
+        parsed.unknown_lines.append(s)
+    return parsed
+
+
+def is_forbidden_symbol(name: str) -> bool:
+    low = name.lower()
+    if name in FORBIDDEN_UI_SYMBOLS:
+        return True
+    if name.startswith("Golden") or name.startswith("NavCanvasGolden"):
+        return True
+    if "golden" in low or "fixture" in low or "debug_hook" in low:
+        return True
+    if name.endswith("_raw"):
+        return True
+    return False
+
+
+def strip_line_comments(line: str) -> str:
+    """Strips // line comments outside double-quoted string literals."""
+    in_str = False
+    escaped = False
+    for idx, ch in enumerate(line):
+        if in_str:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_str = False
+            continue
+        if ch == '"':
+            in_str = True
+        elif ch == "/" and idx + 1 < len(line) and line[idx + 1] == "/":
+            return line[:idx]
+    return line
+
+
+def count_mbt_ignore_hits(text: str) -> list[int]:
+    hits: list[int] = []
+    for lineno, raw in enumerate(text.splitlines(), 1):
+        if raw.lstrip().startswith("#|"):
+            continue
+        code = strip_line_comments(raw)
+        if "ignore(" in code:
+            hits.append(lineno)
+    return hits
+
+
+def count_readme_ui_ignore_hits(text: str) -> list[int]:
+    hits: list[int] = []
+    in_fence = False
+    is_mbt_fence = False
+    block_lines: list[tuple[int, str]] = []
+
+    def flush_block() -> None:
+        if not block_lines:
+            return
+        body = "\n".join(line for _, line in block_lines)
+        if "@ui." in body or "fluxionlab/basis/ui" in body:
+            for lineno, raw in block_lines:
+                if raw.lstrip().startswith("#|"):
+                    continue
+                if "ignore(" in strip_line_comments(raw):
+                    hits.append(lineno)
+
+    for lineno, raw in enumerate(text.splitlines(), 1):
+        stripped = raw.strip()
+        if stripped.startswith("```"):
+            if not in_fence:
+                in_fence = True
+                lang = stripped[3:].strip().split()[0] if stripped[3:].strip() else ""
+                is_mbt_fence = lang in ("mbt", "moonbit")
+                block_lines = []
+            else:
+                if is_mbt_fence:
+                    flush_block()
+                in_fence = False
+                is_mbt_fence = False
+                block_lines = []
+            continue
+        if in_fence and is_mbt_fence:
+            block_lines.append((lineno, raw))
+    return hits
+
+
+def validate_root_mbti(text: str) -> ParsedMbti:
+    parsed = parse_mbti(text)
+    if parsed.unknown_lines:
+        raise FacadeValidationError(
+            f"src/pkg.generated.mbti has unknown declarations: {parsed.unknown_lines}",
+            unknown=len(parsed.unknown_lines),
+        )
+    extra_vals = set(parsed.values.keys()) - ROOT_ALLOWED_VALUES
+    missing_vals = ROOT_ALLOWED_VALUES - set(parsed.values.keys())
+    if extra_vals or parsed.types or parsed.methods or parsed.impls:
+        unknown_n = len(extra_vals) + len(parsed.types) + len(parsed.methods) + len(parsed.impls)
+        raise FacadeValidationError(
+            f"src/pkg.generated.mbti leaked/extra exports: values={sorted(extra_vals)} "
+            f"types={sorted(parsed.types)} methods={sorted(parsed.methods.keys())} impls={sorted(parsed.impls)}",
+            unknown=unknown_n,
+        )
+    if missing_vals:
+        raise FacadeValidationError(f"src/pkg.generated.mbti missing required exports: {sorted(missing_vals)}")
+    if parsed.values["version"] != "pub fn version() -> String":
+        raise FacadeValidationError(
+            f"src/pkg.generated.mbti version signature drifted: {parsed.values['version']!r}"
+        )
+    return parsed
+
+
+def validate_app_mbti(text: str) -> ParsedMbti:
+    parsed = parse_mbti(text)
+    if parsed.unknown_lines:
+        raise FacadeValidationError(
+            f"src/app/pkg.generated.mbti has unknown declarations: {parsed.unknown_lines}",
+            unknown=len(parsed.unknown_lines),
+        )
+    missing_roots = APP_REQUIRED_ROOTS - set(parsed.values.keys())
+    if missing_roots:
+        raise FacadeValidationError(
+            f"src/app/pkg.generated.mbti missing Phase 1 root(s): {sorted(missing_roots)}"
+        )
+    for root in sorted(APP_REQUIRED_ROOTS):
+        expected_sig = f"pub fn {root}(@core.Runtime) -> Column"
+        if parsed.values[root] != expected_sig:
+            raise FacadeValidationError(
+                f"src/app/pkg.generated.mbti root `{root}` signature drifted: "
+                f"{parsed.values[root]!r} != {expected_sig!r}"
+            )
+    extra_vals = set(parsed.values.keys()) - APP_ALLOWED_VALUES
+    extra_types = parsed.types - APP_ALLOWED_TYPES
+    missing_types = APP_ALLOWED_TYPES - parsed.types
+    if extra_vals or extra_types:
+        raise FacadeValidationError(
+            f"src/app/pkg.generated.mbti has unexpected exports: values={sorted(extra_vals)} types={sorted(extra_types)}",
+            unknown=len(extra_vals) + len(extra_types),
+        )
+    if missing_types:
+        raise FacadeValidationError(
+            f"src/app/pkg.generated.mbti missing Phase 1 types: {sorted(missing_types)}"
+        )
+    return parsed
+
+
+def validate_ui_mbti(text: str) -> ParsedMbti:
+    parsed = parse_mbti(text)
+    leaked_items: list[str] = []
+    unknown_items: list[str] = []
+
+    for line in parsed.unknown_lines:
+        if any(sym in line for sym in FORBIDDEN_UI_SYMBOLS) or "golden" in line.lower():
+            leaked_items.append(f"decl:{line}")
+        else:
+            unknown_items.append(f"decl:{line}")
+
+    val_names = set(parsed.values.keys())
+    for name in sorted(val_names - UI_ALLOWED_VALUES):
+        if is_forbidden_symbol(name):
+            leaked_items.append(f"val:{name}")
+        else:
+            unknown_items.append(f"val:{name}")
+
+    for tname in sorted(parsed.types - UI_ALLOWED_TYPES):
+        if is_forbidden_symbol(tname):
+            leaked_items.append(f"type:{tname}")
+        else:
+            unknown_items.append(f"type:{tname}")
+
+    for (owner, mname) in sorted(parsed.methods.keys()):
+        if owner not in UI_ALLOWED_TYPES:
+            if is_forbidden_symbol(owner) or is_forbidden_symbol(mname):
+                leaked_items.append(f"method:{owner}::{mname}")
+            else:
+                unknown_items.append(f"method:{owner}::{mname}")
+            continue
+        allowed_for_owner = UI_ALLOWED_METHODS.get(owner, set())
+        if mname not in allowed_for_owner:
+            if is_forbidden_symbol(mname):
+                leaked_items.append(f"method:{owner}::{mname}")
+            else:
+                unknown_items.append(f"method:{owner}::{mname}")
+
+    for impl_line in sorted(parsed.impls - UI_ALLOWED_IMPLS):
+        unknown_items.append(f"impl:{impl_line}")
+
+    for owner, field_line in parsed.struct_fields:
+        if any(sym in field_line for sym in FORBIDDEN_UI_SYMBOLS) or "golden" in field_line.lower():
+            leaked_items.append(f"field:{owner}.{field_line}")
+
+    if leaked_items or unknown_items:
+        raise FacadeValidationError(
+            f"src/ui/pkg.generated.mbti violation: leaked={len(leaked_items)} ({leaked_items[:8]}) "
+            f"unknown={len(unknown_items)} ({unknown_items[:8]})",
+            leaked=len(leaked_items),
+            unknown=len(unknown_items),
+        )
+
+    missing_vals = UI_ALLOWED_VALUES - val_names
+    missing_types = UI_ALLOWED_TYPES - parsed.types
+    missing_impls = UI_ALLOWED_IMPLS - parsed.impls
+    if missing_vals or missing_types or missing_impls:
+        raise FacadeValidationError(
+            f"src/ui/pkg.generated.mbti missing facade items: values={sorted(missing_vals)} "
+            f"types={sorted(missing_types)} impls={sorted(missing_impls)}"
+        )
+
+    # Every Builder must provide both `.mount(Self...) -> Unit` and `.handle(Self...) -> ViewHandle`.
+    for builder in sorted(UI_BUILDER_TYPES):
+        mount_sig = parsed.methods.get((builder, "mount"))
+        handle_sig = parsed.methods.get((builder, "handle"))
+        if not mount_sig or not re.search(r"->\s*Unit$", mount_sig):
+            raise FacadeValidationError(
+                f"src/ui/pkg.generated.mbti builder {builder} missing `.mount(Self) -> Unit` (got {mount_sig!r})"
+            )
+        if not handle_sig or not re.search(r"->\s*ViewHandle$", handle_sig):
+            raise FacadeValidationError(
+                f"src/ui/pkg.generated.mbti builder {builder} missing `.handle(Self) -> ViewHandle` (got {handle_sig!r})"
+            )
+
+    return parsed
+
+
+def validate_blueprint_sources(
+    blueprint_paths: list[Path], readme_path: Path
+) -> tuple[int, int]:
+    total_hits = 0
+    details: list[str] = []
+    for bp in blueprint_paths:
+        if not bp.exists():
+            raise FacadeValidationError(f"missing required UI business blueprint: {bp}")
+        hits = count_mbt_ignore_hits(bp.read_text(encoding="utf-8"))
+        if hits:
+            total_hits += len(hits)
+            details.append(f"{bp}:{hits}")
+    if not readme_path.exists():
+        raise FacadeValidationError(f"missing README.mbt.md at {readme_path}")
+    readme_hits = count_readme_ui_ignore_hits(readme_path.read_text(encoding="utf-8"))
+    if readme_hits:
+        total_hits += len(readme_hits)
+        details.append(f"{readme_path}:{readme_hits}")
+    if total_hits > 0:
+        raise FacadeValidationError(
+            f"non-comment `ignore(` found in UI business blueprints/README: hits={total_hits} ({', '.join(details)})",
+            ignore_hits=total_hits,
+        )
+    return len(blueprint_paths), 0
+
+
+def discover_blueprint_paths(repo_root: Path) -> list[Path]:
+    required = [
+        repo_root / "src/ui_demos/showcase.mbt",
+        repo_root / "src/ui_demos/list_editor_demo.mbt",
+        repo_root / "src/ui_demos/nav_canvas_demo.mbt",
+    ]
+    optional = [
+        repo_root / "src/ui_demos/endurance_demo.mbt",
+    ]
+    paths = list(required)
+    for opt in optional:
+        if opt.exists():
+            paths.append(opt)
+    docs_ui = repo_root / "docs/ui-v2"
+    if docs_ui.exists():
+        for mbt in sorted(docs_ui.glob("*.mbt")):
+            paths.append(mbt)
+    return paths
+
+
+def run_check(repo_root: Path) -> dict[str, int]:
+    root_mbti = repo_root / "src/pkg.generated.mbti"
+    app_mbti = repo_root / "src/app/pkg.generated.mbti"
+    ui_mbti = repo_root / "src/ui/pkg.generated.mbti"
+    readme = repo_root / "README.mbt.md"
+
+    for req in (root_mbti, app_mbti, ui_mbti, readme):
+        if not req.exists():
+            raise FacadeValidationError(f"missing authoritative file: {req}")
+
+    validate_root_mbti(root_mbti.read_text(encoding="utf-8"))
+    validate_app_mbti(app_mbti.read_text(encoding="utf-8"))
+    ui_parsed = validate_ui_mbti(ui_mbti.read_text(encoding="utf-8"))
+    blueprints = discover_blueprint_paths(repo_root)
+    bp_count, ignore_hits = validate_blueprint_sources(blueprints, readme)
+
+    return {
+        "ui_values": len(ui_parsed.values),
+        "ui_types": len(ui_parsed.types),
+        "ui_methods": len(ui_parsed.methods),
+        "builders": len(UI_BUILDER_TYPES),
+        "blueprints": bp_count,
+        "leaked": 0,
+        "ignore_hits": ignore_hits,
+        "unknown": 0,
+    }
+
+
+def run_negative_mutation_qualification(repo_root: Path) -> None:
+    root_text = (repo_root / "src/pkg.generated.mbti").read_text(encoding="utf-8")
+    app_text = (repo_root / "src/app/pkg.generated.mbti").read_text(encoding="utf-8")
+    ui_text = (repo_root / "src/ui/pkg.generated.mbti").read_text(encoding="utf-8")
+    showcase_text = (repo_root / "src/ui_demos/showcase.mbt").read_text(encoding="utf-8")
+    readme_text = (repo_root / "README.mbt.md").read_text(encoding="utf-8")
+
+    def expect_reject(name: str, fn, *, expect_leaked: bool = False, expect_unknown: bool = False, expect_ignore: bool = False) -> None:
+        try:
+            fn()
+        except FacadeValidationError as exc:
+            if expect_leaked and exc.leaked <= 0:
+                sys.exit(f"FAIL mutation {name}: expected leaked > 0, got {exc.leaked} ({exc})")
+            if expect_unknown and exc.unknown <= 0:
+                sys.exit(f"FAIL mutation {name}: expected unknown > 0, got {exc.unknown} ({exc})")
+            if expect_ignore and exc.ignore_hits <= 0:
+                sys.exit(f"FAIL mutation {name}: expected ignore_hits > 0, got {exc.ignore_hits} ({exc})")
+            print(f"  [PASS negative mutation rejected] {name}: {exc}")
+            return
+        sys.exit(f"FAIL mutation {name}: silently accepted instead of rejected!")
+
+    # 1. Unauthorized unknown top-level symbol in src/ui
+    expect_reject(
+        "ui_unauthorized_top_level_fn",
+        lambda: validate_ui_mbti(
+            ui_text.replace("// Errors", "pub fn debug_dump_tree(ViewCtx) -> Unit\n\n// Errors", 1)
+        ),
+        expect_unknown=True,
+    )
+
+    # 2. SoftwareCanvasBacking type leak (both private-abstract `type` and `pub struct`)
+    expect_reject(
+        "ui_software_canvas_backing_type_leak",
+        lambda: validate_ui_mbti(
+            ui_text.replace("// Type aliases", "type SoftwareCanvasBacking\n\n// Type aliases", 1)
+        ),
+        expect_leaked=True,
+    )
+
+    # 3. Golden root + type leak
+    expect_reject(
+        "ui_golden_symbol_leak",
+        lambda: validate_ui_mbti(
+            ui_text.replace(
+                "// Errors",
+                "pub fn nav_canvas_golden_root(ViewCtx) -> Unit\n\n// Errors",
+                1,
+            )
+        ),
+        expect_leaked=True,
+    )
+
+    # 4. Remove `.mount(Self) -> Unit` from ButtonBuilder
+    expect_reject(
+        "ui_builder_missing_mount",
+        lambda: validate_ui_mbti(
+            ui_text.replace("pub fn ButtonBuilder::mount(Self) -> Unit\n", "", 1)
+        ),
+    )
+
+    # 5. Raw internal hook method leak (`UiApp::canvas_pointer_raw`)
+    expect_reject(
+        "ui_raw_hook_method_leak",
+        lambda: validate_ui_mbti(
+            ui_text.replace(
+                "pub fn UiApp::canvas_pointer(",
+                "pub fn UiApp::canvas_pointer_raw(Self, Int32, Int32, Int32, Int32, Double, Double) -> Int32\npub fn UiApp::canvas_pointer(",
+                1,
+            )
+        ),
+        expect_leaked=True,
+    )
+
+    # 6. Inject non-comment `ignore(` into business blueprint
+    with tempfile.TemporaryDirectory() as td:
+        bad_bp = Path(td) / "showcase.mbt"
+        bad_bp.write_text(showcase_text + "\nfn _bad() -> Unit { ignore(1) }\n", encoding="utf-8")
+        good_readme = Path(td) / "README.mbt.md"
+        good_readme.write_text(readme_text, encoding="utf-8")
+        expect_reject(
+            "demo_blueprint_ignore_injected",
+            lambda: validate_blueprint_sources([bad_bp], good_readme),
+            expect_ignore=True,
+        )
+
+        # 7. Inject `ignore(` in README @ui code block
+        bad_readme = Path(td) / "README_bad.mbt.md"
+        bad_readme.write_text(
+            readme_text
+            + '\n```mbt check\ntest "bad ui block" {\n  ignore(@ui.Color::black())\n}\n```\n',
+            encoding="utf-8",
+        )
+        good_bp = Path(td) / "showcase_ok.mbt"
+        good_bp.write_text(showcase_text, encoding="utf-8")
+        expect_reject(
+            "readme_ui_block_ignore_injected",
+            lambda: validate_blueprint_sources([good_bp], bad_readme),
+            expect_ignore=True,
+        )
+
+    # 8. Tamper src/pkg.generated.mbti with extra export
+    expect_reject(
+        "root_pkg_extra_export",
+        lambda: validate_root_mbti(root_text + "\npub fn leaked_root_helper() -> Unit\n"),
+        expect_unknown=True,
+    )
+
+    # 9. Drop a Phase 1 root from src/app/pkg.generated.mbti
+    expect_reject(
+        "app_pkg_missing_phase1_root",
+        lambda: validate_app_mbti(
+            re.sub(r"^pub fn canvas\b[^\n]*\n", "", app_text, count=1, flags=re.M)
+        ),
+    )
+
+    # 10. Leak a forbidden internal type inside a public struct field
+    expect_reject(
+        "ui_struct_field_backing_leak",
+        lambda: validate_ui_mbti(
+            ui_text.replace(
+                "  mut canvas_frame_count : Int32\n",
+                "  mut canvas_backing : SoftwareCanvasBacking?\n  mut canvas_frame_count : Int32\n",
+                1,
+            )
+        ),
+        expect_leaked=True,
+    )
+
+    # Restore/verify real repo passes cleanly.
+    stats = run_check(repo_root)
+    print(
+        f"UI facade qualification passed: mutations_rejected=10 "
+        f"ui_values={stats['ui_values']} ui_types={stats['ui_types']} "
+        f"ui_methods={stats['ui_methods']} builders={stats['builders']} "
+        f"blueprints={stats['blueprints']} leaked=0 ignore_hits=0 unknown=0"
+    )
+
+
+def main() -> None:
+    repo_root = Path(".").resolve()
+    if len(sys.argv) == 2 and sys.argv[1] == "--self-test-mutations":
+        run_negative_mutation_qualification(repo_root)
+        return
+    if len(sys.argv) != 1:
+        sys.exit("usage: check-ui-facade.py [--self-test-mutations]")
+    try:
+        stats = run_check(repo_root)
+    except FacadeValidationError as exc:
+        sys.exit(
+            f"UI facade check FAILED (leaked={exc.leaked} ignore_hits={exc.ignore_hits} unknown={exc.unknown}): {exc}"
+        )
+    print(
+        f"UI facade check passed: ui_values={stats['ui_values']} ui_types={stats['ui_types']} "
+        f"ui_methods={stats['ui_methods']} builders={stats['builders']} "
+        f"blueprints={stats['blueprints']} leaked=0 ignore_hits=0 unknown=0"
+    )
+
+
+if __name__ == "__main__":
+    main()

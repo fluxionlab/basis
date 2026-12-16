@@ -47,6 +47,9 @@ if ! git diff --exit-code -- 'src/*.mbti' 'src/**/*.mbti' || [[ -n "$UNTRACKED_M
   exit 1
 fi
 
+python3 scripts/check-ui-facade.py
+python3 scripts/check-ui-facade.py --self-test-mutations
+
 # Moon ignores a package-external README argument. The root package includes
 # the actual README through a relative link so every target runs its examples.
 [[ src/README.mbt.md -ef README.mbt.md ]] || { echo "Missing root README test link" >&2; exit 1; }

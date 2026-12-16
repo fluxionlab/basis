@@ -73,7 +73,7 @@ fn is_valid_non_neg_double(v : Double) -> Bool {
 
 ///|
 /// Single replaceable business root entry (`R-04`, `D-06`).
-let active_root : Ref[(@ui.ViewCtx) -> Unit] = Ref(@ui.showcase_card_root)
+let active_root : Ref[(@ui.ViewCtx) -> Unit] = Ref(@ui_demos.showcase_card_root)
 
 ///|
 /// Replaces the business root blueprint mounted by `basis_ui_mount`.
@@ -90,19 +90,19 @@ pub fn set_root(root : (@ui.ViewCtx) -> Unit) -> Unit {
 pub fn select_root(root_kind : Int32) -> Int32 {
   match root_kind {
     0 => {
-      active_root.val = @ui.showcase_card_root
+      active_root.val = @ui_demos.showcase_card_root
       1
     }
     1 => {
-      active_root.val = @ui.list_editor_golden_root
+      active_root.val = @ui_demos.list_editor_golden_root
       1
     }
     2 => {
-      active_root.val = @ui.list_editor_scale_50k_root
+      active_root.val = @ui_demos.list_editor_scale_50k_root
       1
     }
     3 => {
-      active_root.val = @ui.nav_canvas_golden_root
+      active_root.val = @ui_demos.nav_canvas_golden_root
       1
     }
     _ => 0
@@ -197,7 +197,17 @@ pub fn canvas_pointer(
   y : Double,
 ) -> Int32 {
   guard instances.get(instance) is Some(app) else { return -1 }
-  app.canvas_pointer_raw(host_gen, view_id, pointer_id, kind, x, y)
+  guard @ui.CanvasPointerKind::from_code(kind) is Some(pointer_kind) else {
+    return -1
+  }
+  app.canvas_pointer(
+    host_gen,
+    @ui.ViewHandle::from_id(view_id),
+    pointer_id,
+    pointer_kind,
+    x,
+    y,
+  )
 }
 
 ///|

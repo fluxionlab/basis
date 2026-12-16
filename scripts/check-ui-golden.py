@@ -30,7 +30,7 @@ def main() -> None:
     actual_path = Path(sys.argv[1])
     actual_text = actual_path.read_text(encoding='utf-8').strip()
 
-    expected_mbt_text = load_expected_from_moonbit(Path('src/ui/golden.mbt')).strip()
+    expected_mbt_text = load_expected_from_moonbit(Path('src/ui_demos/golden.mbt')).strip()
     actual_obj = json.loads(actual_text)
     expected_obj = json.loads(expected_mbt_text)
 

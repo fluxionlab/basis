@@ -62,7 +62,7 @@ fn estimate_list_editor_item(
 
 ///|
 fn build_list_editor_scene(
-  ctx : ViewCtx,
+  ctx : @ui.ViewCtx,
   row_count : Int32,
   root_label : String,
 ) -> Unit {
@@ -73,16 +73,16 @@ fn build_list_editor_scene(
   let key1_external_value = ctx.atom("Draft #1")
   let last_committed_text = ctx.atom("Draft #1")
 
-  let light_bg = Color::rgb(241, 245, 249)
-  let dark_bg = Color::rgb(15, 23, 42)
-  let card_light = Color::rgb(255, 255, 255)
-  let card_dark = Color::rgb(30, 41, 59)
-  let ink_light = Color::rgb(15, 23, 42)
-  let ink_dark = Color::rgb(248, 250, 252)
-  let muted_ink = Color::rgb(100, 116, 139)
-  let border_col = Color::rgb(203, 213, 225)
+  let light_bg = @ui.Color::rgb(241, 245, 249)
+  let dark_bg = @ui.Color::rgb(15, 23, 42)
+  let card_light = @ui.Color::rgb(255, 255, 255)
+  let card_dark = @ui.Color::rgb(30, 41, 59)
+  let ink_light = @ui.Color::rgb(15, 23, 42)
+  let ink_dark = @ui.Color::rgb(248, 250, 252)
+  let muted_ink = @ui.Color::rgb(100, 116, 139)
+  let border_col = @ui.Color::rgb(203, 213, 225)
 
-  column(ctx)
+  @ui.column(ctx)
   ..bind_style(() => {
     let sa = ctx.safe_area()
     @layout.flex_column()
@@ -101,7 +101,7 @@ fn build_list_editor_scene(
   ..a11y(role=@ui_wire.A11yRole::Group, label=root_label)
   ..children(root => {
     // Dynamic multi-line header verifying nested flex_grow virtual_list convergence.
-    text(root, () => {
+    @ui.text(root, () => {
       "Composable Virtual List (" +
       items.length().get().to_string() +
       " rows) | Key1: " +
@@ -113,11 +113,11 @@ fn build_list_editor_scene(
     .mount()
 
     // Interactive toolbar for deterministic cross-host actions.
-    row(root)
+    @ui.row(root)
     ..style(@layout.flex_row().with_gap(@layout.lp_px(6.0), @layout.lp_px(6.0)))
     ..a11y(role=@ui_wire.A11yRole::Group, label="List Toolbar")
     ..children(bar => {
-      button(bar, () => "Head+")
+      @ui.button(bar, () => "Head+")
       ..a11y(role=@ui_wire.A11yRole::Button, label="Btn Head Insert")
       ..on_press(() => {
         let k = next_inserted_key.peek()
@@ -135,8 +135,8 @@ fn build_list_editor_scene(
       })
       .mount()
 
-      button(bar, () => "Swap")
-      ..background(Color::rgb(15, 118, 110))
+      @ui.button(bar, () => "Swap")
+      ..background(@ui.Color::rgb(15, 118, 110))
       ..a11y(role=@ui_wire.A11yRole::Button, label="Btn Reorder Top")
       ..on_press(() => {
         if items.peek_length() >= 2 {
@@ -145,8 +145,8 @@ fn build_list_editor_scene(
       })
       .mount()
 
-      button(bar, () => "Grow0")
-      ..background(Color::rgb(180, 83, 9))
+      @ui.button(bar, () => "Grow0")
+      ..background(@ui.Color::rgb(180, 83, 9))
       ..a11y(role=@ui_wire.A11yRole::Button, label="Btn Grow Row 0")
       ..on_press(() => {
         match items.peek_at(0) {
@@ -166,8 +166,8 @@ fn build_list_editor_scene(
       })
       .mount()
 
-      button(bar, () => "Sync1")
-      ..background(Color::rgb(124, 58, 237))
+      @ui.button(bar, () => "Sync1")
+      ..background(@ui.Color::rgb(124, 58, 237))
       ..a11y(role=@ui_wire.A11yRole::Button, label="Btn External Write")
       ..on_press(() => {
         let seq = external_write_seq.peek() + 1
@@ -179,7 +179,7 @@ fn build_list_editor_scene(
     .mount()
 
     // Arbitrarily nested flex_grow=1 virtual_list.
-    virtual_list(
+    @ui.virtual_list(
       root,
       items,
       key_of=it => it.key,
@@ -189,7 +189,7 @@ fn build_list_editor_scene(
         let k = item_ctx.key()
         let initial = item_ctx.peek_item()
         let row_clicks = row_ctx.atom(0)
-        box(row_ctx)
+        @ui.box(row_ctx)
         ..style(
           @layout.flex_column()
           .with_padding(@layout.edges_uniform(10.0))
@@ -208,7 +208,7 @@ fn build_list_editor_scene(
         ..corner_radius(10.0)
         ..a11y(role=@ui_wire.A11yRole::Group, label="Row Card " + k.to_string())
         ..children(card => {
-          row(card)
+          @ui.row(card)
           ..style(
             @layout.flex_row()
             .with_align_items(@layout.AlignItems::Center)
@@ -217,30 +217,30 @@ fn build_list_editor_scene(
           ..a11y(role=@ui_wire.A11yRole::Group, label="Row Header " + k.to_string())
           ..children(hdr => {
             if initial.has_avatar {
-              image(hdr, "avatar://row-" + k.to_string())
+              @ui.image(hdr, "avatar://row-" + k.to_string())
               ..style(
                 @layout.flex_column()
                 .with_size(@layout.px(32.0), @layout.px(32.0))
                 .with_flex_shrink(0.0),
               )
-              ..background(Color::rgb(203, 213, 225))
+              ..background(@ui.Color::rgb(203, 213, 225))
               ..corner_radius(16.0)
               ..a11y(role=@ui_wire.A11yRole::Image, label="Avatar " + k.to_string())
               .mount()
             } else {
-              box(hdr)
+              @ui.box(hdr)
               ..style(
                 @layout.flex_column()
                 .with_size(@layout.px(24.0), @layout.px(24.0))
                 .with_flex_shrink(0.0),
               )
-              ..background(Color::rgb(99, 102, 241))
+              ..background(@ui.Color::rgb(99, 102, 241))
               ..corner_radius(12.0)
               ..a11y(role=@ui_wire.A11yRole::Group, label="Badge " + k.to_string())
               .mount()
             }
 
-            column(hdr)
+            @ui.column(hdr)
             ..style(
               @layout.flex_column()
               .with_flex_grow(1.0)
@@ -250,7 +250,7 @@ fn build_list_editor_scene(
             )
             ..a11y(role=@ui_wire.A11yRole::Group, label="Row Text Col " + k.to_string())
             ..children(info => {
-              text(info, () => {
+              @ui.text(info, () => {
                 let it = item_ctx.item()
                 "[" +
                 item_ctx.index().to_string() +
@@ -265,7 +265,7 @@ fn build_list_editor_scene(
               ..a11y(role=@ui_wire.A11yRole::Text, label="Row Title " + k.to_string())
               .mount()
 
-              text(info, () => item_ctx.item().body)
+              @ui.text(info, () => item_ctx.item().body)
               ..font_size(12.0)
               ..color(muted_ink)
               ..a11y(role=@ui_wire.A11yRole::Text, label="Row Body " + k.to_string())
@@ -273,7 +273,7 @@ fn build_list_editor_scene(
             })
             .mount()
 
-            button(hdr, () => "Tap")
+            @ui.button(hdr, () => "Tap")
             ..style(
               @layout.flex_row()
               .with_align_items(@layout.AlignItems::Center)
@@ -288,14 +288,14 @@ fn build_list_editor_scene(
           .mount()
 
           if initial.multiline {
-            multiline_text_field(card)
+            @ui.multiline_text_field(card)
             ..value(initial.initial_input)
             ..placeholder("Multiline notes for #" + k.to_string())
             ..font_size(14.0)
             ..a11y(role=@ui_wire.A11yRole::TextField, label="Input " + k.to_string())
             .mount()
           } else if initial.is_otp {
-            text_field(card)
+            @ui.text_field(card)
             ..value(initial.initial_input)
             ..placeholder("One-time code")
             ..autofill(@ui_wire.AutofillKind::OneTimeCode)
@@ -303,7 +303,7 @@ fn build_list_editor_scene(
             ..a11y(role=@ui_wire.A11yRole::TextField, label="Input " + k.to_string())
             .mount()
           } else if k == 1 {
-            text_field(card)
+            @ui.text_field(card)
             ..bind_value(() => key1_external_value.get())
             ..placeholder("Edit primary row")
             ..font_size(14.0)
@@ -311,7 +311,7 @@ fn build_list_editor_scene(
             ..on_change(next_val => last_committed_text.set(next_val))
             .mount()
           } else {
-            text_field(card)
+            @ui.text_field(card)
             ..value(initial.initial_input)
             ..placeholder("Note #" + k.to_string())
             ..font_size(14.0)
@@ -331,12 +331,12 @@ fn build_list_editor_scene(
 
 ///|
 /// Q-02 1,000-row mixed-card golden demo root (`D-04`, zero `ignore(`).
-pub fn list_editor_golden_root(ctx : ViewCtx) -> Unit {
+pub fn list_editor_golden_root(ctx : @ui.ViewCtx) -> Unit {
   build_list_editor_scene(ctx, 1000, "List Editor Golden Root")
 }
 
 ///|
 /// Q-02 50,000-row variable-height scale demo root (`D-04`, zero `ignore(`).
-pub fn list_editor_scale_50k_root(ctx : ViewCtx) -> Unit {
+pub fn list_editor_scale_50k_root(ctx : @ui.ViewCtx) -> Unit {
   build_list_editor_scene(ctx, 50000, "List Editor 50K Root")
 }

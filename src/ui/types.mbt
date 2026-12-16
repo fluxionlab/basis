@@ -159,6 +159,16 @@ pub fn ViewHandle::invalid() -> ViewHandle {
 }
 
 ///|
+/// Reconstructs a `ViewHandle` from a raw view ID (`<= 0` normalizes to `invalid()`).
+pub fn ViewHandle::from_id(id : Int32) -> ViewHandle {
+  if id > 0 {
+    { id, }
+  } else {
+    { id: 0 }
+  }
+}
+
+///|
 pub fn ViewHandle::is_valid(self : ViewHandle) -> Bool {
   self.id > 0
 }

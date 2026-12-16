@@ -55,9 +55,9 @@ test "M-01 navigation_stack: Start->Progress(0 layout)->Cancel preserves scope &
   assert_eq(nav.top_key(), "home")
   let base_callbacks = app.active_callback_slot_count()
 
-  // Start transaction on root-only stack must be rejected.
-  assert_false(
-    app.dispatch_event_bytes(
+  // Start transaction on root-only stack must be ignored with 0 ops.
+  assert_true(
+    app.enqueue_event_bytes(
       host.encode_nav_transaction(
         stack_id,
         @ui_wire.NavTransactionPhase::Start,
@@ -65,6 +65,9 @@ test "M-01 navigation_stack: Start->Progress(0 layout)->Cancel preserves scope &
       ),
     ),
   )
+  assert_true(host.tick(app))
+  assert_eq(app.stats().last_frame_ops, 0)
+  assert_eq(nav.active_transaction_id(), 0)
 
   // Press button to push detail page.
   let open_btn = host.find_by_a11y_label("Open Detail").unwrap()
@@ -115,9 +118,9 @@ test "M-01 navigation_stack: Start->Progress(0 layout)->Cancel preserves scope &
   assert_true(host.tick(app))
   assert_eq(app.stats().last_frame_layout_solves, 0)
   assert_eq(app.stats().last_frame_text_measures, 0)
-  // Overlapping Start(tx=2) while tx=1 is active must be rejected.
-  assert_false(
-    app.dispatch_event_bytes(
+  // Overlapping Start(tx=2) while tx=1 is active must be ignored with 0 ops.
+  assert_true(
+    app.enqueue_event_bytes(
       host.encode_nav_transaction(
         stack_id,
         @ui_wire.NavTransactionPhase::Start,
@@ -125,6 +128,9 @@ test "M-01 navigation_stack: Start->Progress(0 layout)->Cancel preserves scope &
       ),
     ),
   )
+  assert_true(host.tick(app))
+  assert_eq(app.stats().last_frame_ops, 0)
+  assert_eq(nav.active_transaction_id(), 1)
   assert_true(
     app.enqueue_event_bytes(
       host.encode_nav_transaction(
@@ -162,9 +168,9 @@ test "M-01 navigation_stack: Start->Progress(0 layout)->Cancel preserves scope &
     app.text_input_state(detail_input_handle.val).unwrap().text,
     "Unsaved draft 42",
   )
-  // Stale/duplicate callbacks on already-closed tx=1 must be ignored.
-  assert_false(
-    app.dispatch_event_bytes(
+  // Stale/duplicate callbacks on already-closed tx=1 must be ignored with 0 ops.
+  assert_true(
+    app.enqueue_event_bytes(
       host.encode_nav_transaction(
         stack_id,
         @ui_wire.NavTransactionPhase::Progress,
@@ -173,8 +179,8 @@ test "M-01 navigation_stack: Start->Progress(0 layout)->Cancel preserves scope &
       ),
     ),
   )
-  assert_false(
-    app.dispatch_event_bytes(
+  assert_true(
+    app.enqueue_event_bytes(
       host.encode_nav_transaction(
         stack_id,
         @ui_wire.NavTransactionPhase::Commit,
@@ -183,8 +189,8 @@ test "M-01 navigation_stack: Start->Progress(0 layout)->Cancel preserves scope &
       ),
     ),
   )
-  assert_false(
-    app.dispatch_event_bytes(
+  assert_true(
+    app.enqueue_event_bytes(
       host.encode_nav_transaction(
         stack_id,
         @ui_wire.NavTransactionPhase::Start,
@@ -192,6 +198,10 @@ test "M-01 navigation_stack: Start->Progress(0 layout)->Cancel preserves scope &
       ),
     ),
   )
+  assert_true(host.tick(app))
+  assert_eq(app.stats().last_frame_ops, 0)
+  assert_eq(nav.depth(), 2)
+  assert_eq(nav.active_transaction_id(), 0)
 
   // Interactive gesture tx=2: Start -> Progress -> Commit, with host frame rejection + retry!
   assert_true(
@@ -759,26 +769,8 @@ test "M-01 multi-instance @locus canvas_view: sync 3-bit arbitration, multi-poin
   let sid = spark_handle.val.view_id()
 
   // Initial pixel-exact verification on both independent canvases!
-  let ref_chart0 = @ui.render_canvas_full_reference(
-    chart_ctrl.scene().unwrap(),
-    256.0,
-    160.0,
-    2.0,
-  )
-  assert_eq(
-    host.view(cid).unwrap().canvas_backing.unwrap().diff_pixel_count(ref_chart0),
-    0,
-  )
-  let ref_spark0 = @ui.render_canvas_full_reference(
-    spark_ctrl.scene().unwrap(),
-    120.0,
-    40.0,
-    2.0,
-  )
-  assert_eq(
-    host.view(sid).unwrap().canvas_backing.unwrap().diff_pixel_count(ref_spark0),
-    0,
-  )
+  assert_eq(host.canvas_diff_against_full_redraw(app, cid), 0)
+  assert_eq(host.canvas_diff_against_full_redraw(app, sid), 0)
 
   // Idle flush: zero ops emitted (is_noop() skipped).
   assert_true(host.tick(app))
@@ -798,7 +790,7 @@ test "M-01 multi-instance @locus canvas_view: sync 3-bit arbitration, multi-poin
     app.canvas_pointer(1, chart_handle.val, 0, @ui.CanvasPointerKind::Down, nan, 10.0),
     -1,
   )
-  assert_eq(app.canvas_pointer_raw(1, cid, 0, 99, 10.0, 10.0), -1)
+  assert_true(@ui.CanvasPointerKind::from_code(99) is None)
 
   // Separation of in-canvas stop_propagation vs prevent_parent:
   // Backdrop at (10, 10) calls stop_propagation -> CONSUMED(1), CAPTURED(0), PREVENT_PARENT(0)!
@@ -877,19 +869,7 @@ test "M-01 multi-instance @locus canvas_view: sync 3-bit arbitration, multi-poin
   assert_eq(app.stats().last_frame_layout_solves, 0)
   // Unchanged Sparkline canvas was NOT unnecessarily re-emitted.
   assert_eq(host.view(sid).unwrap().canvas_frame_count, spark_frames_before)
-  let ref_chart1 = @ui.render_canvas_full_reference(
-    chart_ctrl.scene().unwrap(),
-    256.0,
-    160.0,
-    2.0,
-  )
-  assert_true(
-    host.view(cid).unwrap().canvas_backing.unwrap().bytes_equal(ref_chart1),
-  )
-  assert_eq(
-    host.view(cid).unwrap().canvas_backing.unwrap().hash_fnv1a(),
-    ref_chart1.hash_fnv1a(),
-  )
+  assert_eq(host.canvas_diff_against_full_redraw(app, cid), 0)
 
   // Virtual a11y Increment action updates marker A & virtual node value, pixel-exact!
   assert_true(
@@ -903,43 +883,23 @@ test "M-01 multi-instance @locus canvas_view: sync 3-bit arbitration, multi-poin
   )
   assert_true(host.tick(app))
   assert_eq(host.view(cid).unwrap().canvas_a11y_nodes[0].value(), "86")
-  let ref_chart2 = @ui.render_canvas_full_reference(
-    chart_ctrl.scene().unwrap(),
-    256.0,
-    160.0,
-    2.0,
-  )
-  assert_true(
-    host.view(cid).unwrap().canvas_backing.unwrap().bytes_equal(ref_chart2),
-  )
+  assert_eq(host.canvas_diff_against_full_redraw(app, cid), 0)
 
   // Last-primitive erase (`has_damage() && !has_ops()`) on Sparkline Canvas clears backing to 0!
   assert_true(spark_ctrl.scene().unwrap().remove_node(spark_dot_ref.val))
   assert_true(host.tick(app))
   assert_eq(app.canvas_stats(spark_handle.val).unwrap().empty_ops_clears, 1)
-  assert_eq(
-    host.view(sid).unwrap().canvas_backing.unwrap().sample_logical_rgba(15.0, 15.0),
-    0U,
-  )
-  let ref_spark_empty = @ui.render_canvas_full_reference(
-    spark_ctrl.scene().unwrap(),
-    120.0,
-    40.0,
-    2.0,
-  )
-  assert_true(
-    host.view(sid).unwrap().canvas_backing.unwrap().bytes_equal(ref_spark_empty),
-  )
+  assert_eq(host.view(sid).unwrap().sample_canvas_rgba(15.0, 15.0), 0U)
+  assert_eq(host.canvas_diff_against_full_redraw(app, sid), 0)
 
   // CanvasBackingLost triggers full_redraw with 0 layout solves and bit-exact pixel recovery!
   assert_true(app.enqueue_event_bytes(host.encode_canvas_backing_lost(cid)))
-  assert_true(host.view(cid).unwrap().canvas_backing is None)
+  assert_eq(host.view(cid).unwrap().canvas_pixel_size(), (0, 0))
   assert_true(host.tick(app))
   assert_eq(app.stats().last_frame_layout_solves, 0)
   assert_eq(app.canvas_stats(chart_handle.val).unwrap().backing_lost_count, 1)
-  assert_true(
-    host.view(cid).unwrap().canvas_backing.unwrap().bytes_equal(ref_chart2),
-  )
+  assert_eq(host.view(cid).unwrap().canvas_pixel_size(), (512, 320))
+  assert_eq(host.canvas_diff_against_full_redraw(app, cid), 0)
 
   assert_true(app.dispose(host.text_pool()))
   host.destroy()
@@ -1222,7 +1182,7 @@ test "M-01 reconnect pool swap preserves active detail page+sheet+canvas while d
     7,
   )
   assert_true(
-    app.dispatch_event_bytes(
+    app.enqueue_event_bytes(
       host1.encode_nav_transaction(
         sheet_handle.val.view_id(),
         @ui_wire.NavTransactionPhase::Start,
@@ -1230,6 +1190,8 @@ test "M-01 reconnect pool swap preserves active detail page+sheet+canvas while d
       ),
     ),
   )
+  assert_true(host1.tick(app))
+  assert_eq(sheet.active_transaction_id(), 1)
   assert_true(
     nav.push("temp3", tctx => {
       tctx
@@ -1282,19 +1244,9 @@ test "M-01 reconnect pool swap preserves active detail page+sheet+canvas while d
     host2.view(canvas_handle.val.view_id()).unwrap().canvas_held_text_ids,
     [last_measured_tid.val],
   )
-  let ref_reconn = @ui.render_canvas_full_reference(
-    canvas_ctrl.scene().unwrap(),
-    200.0,
-    120.0,
-    3.0,
-  )
-  assert_true(
-    host2
-      .view(canvas_handle.val.view_id())
-      .unwrap()
-      .canvas_backing
-      .unwrap()
-      .bytes_equal(ref_reconn),
+  assert_eq(
+    host2.canvas_diff_against_full_redraw(app, canvas_handle.val.view_id()),
+    0,
   )
   // Verify reconnect font_scale=1.25 propagated to text input font_size (15.0 * 1.25 = 18.75).
   assert_eq(
@@ -1317,7 +1269,7 @@ test "M-01 reconnect pool swap preserves active detail page+sheet+canvas while d
     7,
   )
   assert_true(
-    app.dispatch_event_bytes(
+    app.enqueue_event_bytes(
       host2.encode_nav_transaction(
         stack_handle.val.view_id(),
         @ui_wire.NavTransactionPhase::Start,
@@ -1325,6 +1277,8 @@ test "M-01 reconnect pool swap preserves active detail page+sheet+canvas while d
       ),
     ),
   )
+  assert_true(host2.tick(app))
+  assert_eq(nav.active_transaction_id(), 1)
   assert_true(
     nav.push("departing_at_exit", ectx => {
       @ui.static_text(ectx, "Exiting").mount()
@@ -1438,12 +1392,9 @@ test "M-01 adversarial edges: 3-level nav stack isolation, departing canvas reje
   assert_false(host.text_pool().is_live(hidden_tid.val))
   assert_eq(host.text_pool().violation_count(), 0)
 
-  // Pixel diff sensitivity check: shifting reference by 1 primitive detects non-zero pixel diff.
-  let b1 = host.view(cid).unwrap().canvas_backing.unwrap()
-  let b_diff = @ui.SoftwareCanvasBacking::new(120.0, 80.0, 2.0)
-  assert_false(b1.bytes_equal(b_diff))
-  assert_true(b1.diff_pixel_count(b_diff) > 0)
-  assert_true(b1.hash_fnv1a() != b_diff.hash_fnv1a())
+  // Public canvas readback & full-redraw diff check (pixel diff sensitivity covered in canvas_raster_wbtest.mbt).
+  assert_eq(host.view(cid).unwrap().canvas_pixel_size(), (240, 160))
+  assert_eq(host.canvas_diff_against_full_redraw(app, cid), 0)
 
   // Pop p2 -> while p2 is departing (before flush), sync canvas_pointer MUST return -1!
   assert_true(nav.pop())
@@ -1614,13 +1565,13 @@ test "DEF-01 regression: departing overlay subtree detaches nested bottom_sheet,
   let sid = sheet_handle.val.view_id()
   let inid = inner_nav_handle.val.view_id()
   let cid = canvas_handle.val.view_id()
-  assert_false(
-    app.dispatch_event_bytes(
+  assert_true(
+    app.enqueue_event_bytes(
       host.encode_nav_transaction(sid, @ui_wire.NavTransactionPhase::Start, 1),
     ),
   )
-  assert_false(
-    app.dispatch_event_bytes(
+  assert_true(
+    app.enqueue_event_bytes(
       host.encode_nav_transaction(
         sid,
         @ui_wire.NavTransactionPhase::Commit,
@@ -1629,13 +1580,13 @@ test "DEF-01 regression: departing overlay subtree detaches nested bottom_sheet,
       ),
     ),
   )
-  assert_false(
-    app.dispatch_event_bytes(
+  assert_true(
+    app.enqueue_event_bytes(
       host.encode_nav_transaction(inid, @ui_wire.NavTransactionPhase::Start, 1),
     ),
   )
-  assert_false(
-    app.dispatch_event_bytes(
+  assert_true(
+    app.enqueue_event_bytes(
       host.encode_canvas_a11y_action(
         cid,
         @ui_wire.CanvasA11yActionKind::Activate,
@@ -1643,9 +1594,12 @@ test "DEF-01 regression: departing overlay subtree detaches nested bottom_sheet,
       ),
     ),
   )
-  assert_false(
-    app.dispatch_event_bytes(host.encode_canvas_backing_lost(cid)),
-  )
+  assert_true(app.enqueue_event_bytes(host.encode_canvas_backing_lost(cid)))
+  // Flush while still rejecting frame -> all 5 queued events target departing overlays and must be ignored.
+  host.reject_next_frame()
+  assert_false(host.tick(app))
+  assert_eq(detail_disposals.val, 0)
+  assert_eq(canvas_ctrl.stats().unwrap().backing_lost_count, 0)
   assert_eq(
     app.canvas_pointer(
       1,
@@ -1876,281 +1830,6 @@ test "DEF-03 regression: font_scale-only EnvironmentChanged wakes canvas on_prep
 }
 
 ///|
-test "DEF-04 regression: SoftwareCanvasBacking DrawRoundedRectStroke renders all four sides and matches full reference bit-exact" {
-  let ctrl = @ui.CanvasController::new()
-  let canvas_handle : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
-  let mover_ref : Ref[@locus.SceneNodeId] = Ref(@locus.SceneNodeId::none())
-  let red : UInt32 = 0xff0000ffU
-
-  let app = @ui.UiApp::mount(
-    ctx => {
-      canvas_handle.val = @ui.canvas_view(ctx)
-        ..style(
-          @layout.BoxStyle::default().with_size(
-            @layout.px(120.0),
-            @layout.px(80.0),
-          ),
-        )
-        ..controller(ctrl)
-        ..setup((scene, _router, _scope) => {
-          let stroked = scene.create_node(
-            visual=@locus.NodeVisual::from_box(
-              @locus.BoxVisual::new(
-                fill=@locus.Paint::None,
-                radii=@locus.CornerRadii::uniform(6.0),
-                stroke=Some(
-                  @locus.StrokeStyle::solid(
-                    4.0,
-                    @locus.Color::from_u32_rgba(red),
-                  ),
-                ),
-              ),
-            ),
-            rect=@locus.Rect::new(10.0, 10.0, 80.0, 40.0),
-          )
-          let mover = scene.create_node(
-            visual=@locus.NodeVisual::from_box(
-              @locus.BoxVisual::solid(@locus.Color::from_u32_rgba(0x00ff0080U)),
-            ),
-            rect=@locus.Rect::new(96.0, 56.0, 16.0, 16.0),
-          )
-          ignore(scene.append_child(scene.root(), stroked))
-          ignore(scene.append_child(scene.root(), mover))
-          mover_ref.val = mover
-        })
-        .handle()
-    },
-    host_gen=1,
-    width=120.0,
-    height=80.0,
-    scale=1.0,
-  ).unwrap()
-  let host = @ui.VirtualMobileHost::new(host_gen=1)
-  assert_true(host.tick(app))
-  let cid = canvas_handle.val.view_id()
-  let backing = host.view(cid).unwrap().canvas_backing.unwrap()
-  // Sample all 4 edges of Rect(10, 10, 80, 40) with stroke width 4.0:
-  // top edge: y in [10, 14), x = 50
-  // bottom edge: y in [46, 50), x = 50
-  // left edge: x in [10, 14), y = 30
-  // right edge: x in [86, 90), y = 30
-  // interior: (50, 30) must stay transparent (0U)
-  assert_eq(backing.pixel_rgba(50, 11), red)
-  assert_eq(backing.pixel_rgba(50, 48), red)
-  assert_eq(backing.pixel_rgba(11, 30), red)
-  assert_eq(backing.pixel_rgba(88, 30), red)
-  assert_eq(backing.pixel_rgba(50, 30), 0U)
-
-  // Move translucent square overlapping the right stroke edge -> incremental dirty-union == full reference!
-  assert_true(
-    ctrl
-      .scene()
-      .unwrap()
-      .set_rect(mover_ref.val, @locus.Rect::new(82.0, 22.0, 16.0, 16.0)),
-  )
-  assert_true(host.tick(app))
-  let full_ref = @ui.render_canvas_full_reference(
-    ctrl.scene().unwrap(),
-    120.0,
-    80.0,
-    1.0,
-  )
-  assert_true(
-    host.view(cid).unwrap().canvas_backing.unwrap().bytes_equal(full_ref),
-  )
-
-  assert_true(app.dispose(host.text_pool()))
-  host.destroy()
-  assert_true(app.is_strictly_clean())
-  assert_true(host.text_pool().is_clean())
-}
-
-///|
-test "DEF-05 regression: SoftwareCanvasBacking exact damage set union preserves bounding-box hole primitives, avoids translucent double-blend on overlap, and clears exact union on empty-ops" {
-  // 1. Real @locus SceneGraph at scale=2.0 (HiDPI): disjoint 2-rect jump across static hole primitives.
-  let ctrl = @ui.CanvasController::new()
-  let canvas_handle : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
-  let jumper_ref : Ref[@locus.SceneNodeId] = Ref(@locus.SceneNodeId::none())
-  let hole_box_ref : Ref[@locus.SceneNodeId] = Ref(@locus.SceneNodeId::none())
-  let hole_stroke_ref : Ref[@locus.SceneNodeId] = Ref(@locus.SceneNodeId::none())
-  let hole_text_ref : Ref[@locus.SceneNodeId] = Ref(@locus.SceneNodeId::none())
-  let blue : UInt32 = 0x0000ffffU
-  let red : UInt32 = 0xff0000ffU
-  let hole_tid = Ref(0)
-
-  let app = @ui.UiApp::mount(
-    ctx => {
-      canvas_handle.val = @ui.canvas_view(ctx)
-        ..style(
-          @layout.BoxStyle::default().with_size(
-            @layout.px(120.0),
-            @layout.px(80.0),
-          ),
-        )
-        ..controller(ctrl)
-        ..setup((scene, _router, _scope) => {
-          // Jumper starts bottom-right (90, 60, 12, 12) and will jump to top-left (8, 8, 14, 14).
-          let jumper = scene.create_node(
-            visual=@locus.NodeVisual::from_box(
-              @locus.BoxVisual::solid(@locus.Color::from_u32_rgba(0x10b98180U)),
-            ),
-            rect=@locus.Rect::new(90.0, 60.0, 12.0, 12.0),
-          )
-          // Static primitives sitting strictly inside the bounding-box hole [8..102]x[8..72] \ (R0 U R1):
-          let hole_box = scene.create_node(
-            visual=@locus.NodeVisual::from_box(
-              @locus.BoxVisual::solid(@locus.Color::from_u32_rgba(blue)),
-            ),
-            rect=@locus.Rect::new(85.0, 10.0, 10.0, 10.0),
-          )
-          let hole_stroke = scene.create_node(
-            visual=@locus.NodeVisual::from_box(
-              @locus.BoxVisual::new(
-                fill=@locus.Paint::None,
-                radii=@locus.CornerRadii::uniform(4.0),
-                stroke=Some(
-                  @locus.StrokeStyle::solid(
-                    2.0,
-                    @locus.Color::from_u32_rgba(red),
-                  ),
-                ),
-              ),
-            ),
-            rect=@locus.Rect::new(36.0, 28.0, 32.0, 24.0),
-          )
-          let hole_text = scene.create_node(
-            visual=@locus.NodeVisual::from_text_run(
-              @locus.TextRunVisual::new(@locus.Color::black()),
-            ),
-            rect=@locus.Rect::new(10.0, 56.0, 40.0, 12.0),
-          )
-          ignore(scene.append_child(scene.root(), hole_box))
-          ignore(scene.append_child(scene.root(), hole_stroke))
-          ignore(scene.append_child(scene.root(), hole_text))
-          ignore(scene.append_child(scene.root(), jumper))
-          jumper_ref.val = jumper
-          hole_box_ref.val = hole_box
-          hole_stroke_ref.val = hole_stroke
-          hole_text_ref.val = hole_text
-        })
-        ..on_prepare(pctx => {
-          if hole_tid.val == 0 {
-            hole_tid.val = pctx.measure_and_attach_text(
-              hole_text_ref.val,
-              "Hole",
-            )
-          }
-        })
-        .handle()
-    },
-    host_gen=1,
-    width=120.0,
-    height=80.0,
-    scale=2.0,
-  ).unwrap()
-  let host = @ui.VirtualMobileHost::new(host_gen=1)
-  assert_true(host.tick(app))
-  let cid = canvas_handle.val.view_id()
-  let backing0 = host.view(cid).unwrap().canvas_backing.unwrap()
-  assert_eq(backing0.sample_logical_rgba(90.0, 15.0), blue)
-  assert_eq(backing0.sample_logical_rgba(37.0, 40.0), red)
-  assert_eq(backing0.sample_logical_rgba(20.0, 60.0), 0x000000ffU)
-
-  // Move jumper from (90,60) to (8,8) -> @locus emits 2 disjoint damage rects and culls all 3 static hole nodes!
-  assert_true(
-    ctrl
-      .scene()
-      .unwrap()
-      .set_rect(jumper_ref.val, @locus.Rect::new(8.0, 8.0, 14.0, 14.0)),
-  )
-  assert_true(host.tick(app))
-  let wf = host.view(cid).unwrap().canvas_frame.unwrap()
-  let decoded_df = @locus.decode_frame(wf.wire_bytes()).unwrap()
-  assert_eq(decoded_df.damage_rect_count(), 2)
-  let backing1 = host.view(cid).unwrap().canvas_backing.unwrap()
-  // All 3 static hole primitives MUST survive intact!
-  assert_eq(backing1.sample_logical_rgba(90.0, 15.0), blue)
-  assert_eq(backing1.sample_logical_rgba(37.0, 40.0), red)
-  assert_eq(backing1.sample_logical_rgba(20.0, 60.0), 0x000000ffU)
-  // Bit-exact match against full-viewport reference at scale=2.0!
-  let full_ref1 = @ui.render_canvas_full_reference(
-    ctrl.scene().unwrap(),
-    120.0,
-    80.0,
-    2.0,
-  )
-  assert_eq(backing1.diff_pixel_count(full_ref1), 0)
-  assert_true(backing1.bytes_equal(full_ref1))
-
-  // 2. Overlapping multi-damage rects with translucent fill (scale=1.0):
-  // Overlap region must be cleared once & blended once (zero double-blend darkening),
-  // while pixels outside the L-shaped exact union remain untouched!
-  let ov_backing = @ui.SoftwareCanvasBacking::new(50.0, 50.0, 1.0)
-  let init_bg = @locus.DisplayFrame::from_parts(
-    [@locus.Rect::new(0.0, 0.0, 50.0, 50.0)],
-    [
-      @locus.RenderOp::draw_rect_fill(
-        @locus.Rect::new(0.0, 0.0, 50.0, 50.0),
-        @locus.Paint::Solid(@locus.Color::from_u32_rgba(0x112233ffU)),
-      ),
-    ],
-  )
-  ov_backing.apply_display_frame(init_bg, full_redraw=true)
-  let ov_frame = @locus.DisplayFrame::from_parts(
-    [
-      @locus.Rect::new(0.0, 0.0, 30.0, 30.0),
-      @locus.Rect::new(15.0, 15.0, 30.0, 30.0),
-    ],
-    [
-      @locus.RenderOp::draw_rect_fill(
-        @locus.Rect::new(0.0, 0.0, 45.0, 45.0),
-        @locus.Paint::Solid(@locus.Color::from_u32_rgba(0xff000080U)),
-      ),
-    ],
-  )
-  ov_backing.apply_display_frame(ov_frame)
-  // Pixel (20, 20) in R0 ∩ R1 MUST equal pixel (5, 5) in R0 \ R1 (single blend!).
-  assert_eq(ov_backing.pixel_rgba(20, 20), 0xff000080U)
-  assert_eq(ov_backing.pixel_rgba(5, 5), 0xff000080U)
-  // Pixel (38, 5) in bounding box [0..45]x[0..45] \ (R0 U R1) MUST retain original 0x112233ffU!
-  assert_eq(ov_backing.pixel_rgba(38, 5), 0x112233ffU)
-  // Pixel (5, 38) in opposite hole MUST also retain 0x112233ffU!
-  assert_eq(ov_backing.pixel_rgba(5, 38), 0x112233ffU)
-
-  // 3. Empty-ops (`has_damage() && !has_ops()`) with 2 disjoint damage rects clears ONLY R0 U R1!
-  let clear_frame = @locus.DisplayFrame::from_parts(
-    [
-      @locus.Rect::new(0.0, 0.0, 10.0, 10.0),
-      @locus.Rect::new(35.0, 35.0, 10.0, 10.0),
-    ],
-    [],
-  )
-  ov_backing.apply_display_frame(clear_frame)
-  assert_eq(ov_backing.pixel_rgba(5, 5), 0U)
-  assert_eq(ov_backing.pixel_rgba(40, 40), 0U)
-  // Pixels in hole between cleared rects stay untouched!
-  assert_eq(ov_backing.pixel_rgba(20, 20), 0xff000080U)
-  assert_eq(ov_backing.pixel_rgba(38, 5), 0x112233ffU)
-
-  // 4. Remove all nodes from real SceneGraph (last-primitive erase) -> full zero clear matches full_ref!
-  let sc = ctrl.scene().unwrap()
-  assert_true(sc.remove_node(jumper_ref.val))
-  assert_true(sc.remove_node(hole_box_ref.val))
-  assert_true(sc.remove_node(hole_stroke_ref.val))
-  assert_true(sc.remove_node(hole_text_ref.val))
-  assert_true(host.tick(app))
-  let full_ref_empty = @ui.render_canvas_full_reference(sc, 120.0, 80.0, 2.0)
-  assert_true(
-    host.view(cid).unwrap().canvas_backing.unwrap().bytes_equal(full_ref_empty),
-  )
-
-  assert_true(app.dispose(host.text_pool()))
-  host.destroy()
-  assert_true(app.is_strictly_clean())
-  assert_true(host.text_pool().is_clean())
-}
-
-///|
 test "M-01 Step 2: navigation_stack & bottom_sheet wrapper frames match exact viewport dimensions (percent 1.0)" {
   let nav = @ui.NavController::new()
   let sheet = @ui.BottomSheetController::new()
@@ -2208,27 +1887,4 @@ test "M-01 Step 2: navigation_stack & bottom_sheet wrapper frames match exact vi
   host.destroy()
   assert_true(app.is_strictly_clean())
   assert_true(host.text_pool().is_clean())
-}
-
-///|
-test "M-01 Step 2: 19-step nav_canvas_golden_root deterministic trajectory, incremental==full 0 diff, strictly clean" {
-  let traj = @ui.run_nav_canvas_golden_trajectory()
-  assert_true(traj.final_app_clean)
-  assert_true(traj.final_strictly_clean)
-  assert_true(traj.final_old_pool_clean)
-  assert_true(traj.final_new_pool_clean)
-  assert_eq(traj.steps.length(), 19)
-  for step in traj.steps {
-    assert_true(step.accepted)
-    assert_eq(step.pool_violations, 0)
-    assert_eq(step.active_views, step.views.length())
-    for v in step.views {
-      match v.canvas {
-        Some(cv) => assert_eq(cv.ref_diff_pixels, 0)
-        None => ()
-      }
-    }
-  }
-  let actual_json = traj.to_canonical_json()
-  assert_eq(actual_json, @ui.nav_canvas_golden_expected_json())
 }

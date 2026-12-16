@@ -1,15 +1,15 @@
 ///|
 /// Persistent RGBA8 software backing store for deterministic `@locus` wire v1
 /// rendering and single damage-union incremental vs full-repaint pixel verification (`D-04`).
-pub struct SoftwareCanvasBacking {
-  priv width : Int32
-  priv height : Int32
-  priv scale : Double
-  priv pixels : Array[Byte]
+priv struct SoftwareCanvasBacking {
+  width : Int32
+  height : Int32
+  scale : Double
+  pixels : Array[Byte]
 }
 
 ///|
-pub fn SoftwareCanvasBacking::new(
+fn SoftwareCanvasBacking::new(
   logical_width : Double,
   logical_height : Double,
   scale : Double,
@@ -29,36 +29,29 @@ pub fn SoftwareCanvasBacking::new(
 }
 
 ///|
-pub fn SoftwareCanvasBacking::width(self : SoftwareCanvasBacking) -> Int32 {
+fn SoftwareCanvasBacking::width(self : SoftwareCanvasBacking) -> Int32 {
   self.width
 }
 
 ///|
-pub fn SoftwareCanvasBacking::height(self : SoftwareCanvasBacking) -> Int32 {
+fn SoftwareCanvasBacking::height(self : SoftwareCanvasBacking) -> Int32 {
   self.height
 }
 
 ///|
-pub fn SoftwareCanvasBacking::scale(self : SoftwareCanvasBacking) -> Double {
+fn SoftwareCanvasBacking::scale(self : SoftwareCanvasBacking) -> Double {
   self.scale
 }
 
 ///|
-pub fn SoftwareCanvasBacking::byte_length(
-  self : SoftwareCanvasBacking,
-) -> Int32 {
-  self.pixels.length()
-}
-
-///|
-pub fn SoftwareCanvasBacking::clear_all(self : SoftwareCanvasBacking) -> Unit {
+fn SoftwareCanvasBacking::clear_all(self : SoftwareCanvasBacking) -> Unit {
   for i = 0; i < self.pixels.length(); i = i + 1 {
     self.pixels[i] = b'\x00'
   }
 }
 
 ///|
-pub fn SoftwareCanvasBacking::clear_rect_px(
+fn SoftwareCanvasBacking::clear_rect_px(
   self : SoftwareCanvasBacking,
   x0 : Int32,
   y0 : Int32,
@@ -84,7 +77,7 @@ pub fn SoftwareCanvasBacking::clear_rect_px(
 ///|
 /// Reads the packed RGBA8 color (`0xRRGGBBAA`) at physical pixel `(px, py)`.
 /// Returns `0U` if out of bounds.
-pub fn SoftwareCanvasBacking::pixel_rgba(
+fn SoftwareCanvasBacking::pixel_rgba(
   self : SoftwareCanvasBacking,
   px : Int32,
   py : Int32,
@@ -102,7 +95,7 @@ pub fn SoftwareCanvasBacking::pixel_rgba(
 
 ///|
 /// Samples the packed RGBA8 color (`0xRRGGBBAA`) at logical coordinates `(lx, ly)`.
-pub fn SoftwareCanvasBacking::sample_logical_rgba(
+fn SoftwareCanvasBacking::sample_logical_rgba(
   self : SoftwareCanvasBacking,
   lx : Double,
   ly : Double,
@@ -113,27 +106,8 @@ pub fn SoftwareCanvasBacking::sample_logical_rgba(
 }
 
 ///|
-/// Returns true iff every byte of both backing stores (and dimensions) match identically.
-pub fn SoftwareCanvasBacking::bytes_equal(
-  self : SoftwareCanvasBacking,
-  other : SoftwareCanvasBacking,
-) -> Bool {
-  if self.width != other.width ||
-    self.height != other.height ||
-    self.pixels.length() != other.pixels.length() {
-    return false
-  }
-  for i = 0; i < self.pixels.length(); i = i + 1 {
-    if self.pixels[i] != other.pixels[i] {
-      return false
-    }
-  }
-  true
-}
-
-///|
 /// Counts the number of mismatched RGBA pixels between two backing stores.
-pub fn SoftwareCanvasBacking::diff_pixel_count(
+fn SoftwareCanvasBacking::diff_pixel_count(
   self : SoftwareCanvasBacking,
   other : SoftwareCanvasBacking,
 ) -> Int32 {
@@ -152,18 +126,6 @@ pub fn SoftwareCanvasBacking::diff_pixel_count(
     }
   }
   diffs
-}
-
-///|
-/// Deterministic 64-bit FNV-1a hash of the RGBA8 pixel buffer.
-pub fn SoftwareCanvasBacking::hash_fnv1a(self : SoftwareCanvasBacking) -> UInt64 {
-  let mut h : UInt64 = 14695981039346656037UL
-  let prime : UInt64 = 1099511628211UL
-  for b in self.pixels {
-    h = h ^ b.to_int().to_uint64()
-    h = h * prime
-  }
-  h
 }
 
 ///|
@@ -402,7 +364,7 @@ fn point_in_rounded_rect(
 /// using a single damage-union clip + clear + replay pass (`D-04`).
 /// When `pool` is provided, exercises Party 4 `begin_draw_flight`/`end_draw_flight`
 /// for every `DrawTextRun(shaped_text > 0)`.
-pub fn SoftwareCanvasBacking::apply_display_frame(
+fn SoftwareCanvasBacking::apply_display_frame(
   self : SoftwareCanvasBacking,
   frame : @locus.DisplayFrame,
   full_redraw~ : Bool = false,
@@ -750,7 +712,7 @@ pub fn SoftwareCanvasBacking::apply_display_frame(
 
 ///|
 /// Decodes an 8-byte aligned `@locus` wire v1 payload and replays it onto this backing store.
-pub fn SoftwareCanvasBacking::apply_wire(
+fn SoftwareCanvasBacking::apply_wire(
   self : SoftwareCanvasBacking,
   wire_bytes : Bytes,
   full_redraw~ : Bool = false,
@@ -775,7 +737,7 @@ pub fn SoftwareCanvasBacking::apply_wire(
 /// Renders a fresh full-viewport reference backing store directly from `scene`
 /// (read-only `build_display_list`, without mutating `scene` damage state)
 /// for bit-exact 0-error comparison against incremental dirty-union replay (`D-04`).
-pub fn render_canvas_full_reference(
+fn render_canvas_full_reference(
   scene : @locus.SceneGraph,
   logical_width : Double,
   logical_height : Double,

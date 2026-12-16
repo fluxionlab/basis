@@ -381,7 +381,7 @@ pub struct VirtualView {
   mut canvas_frame : @ui_wire.WireCanvasFrame?
   mut canvas_held_text_ids : Array[Int32]
   mut canvas_a11y_nodes : Array[@ui_wire.WireCanvasA11yNode]
-  mut canvas_backing : SoftwareCanvasBacking?
+  priv mut canvas_backing : SoftwareCanvasBacking?
   mut canvas_frame_count : Int32
   mut canvas_redraw_count : Int32
   mut canvas_full_redraw_count : Int32
@@ -1201,6 +1201,58 @@ pub fn VirtualMobileHost::destroy(self : VirtualMobileHost) -> Unit {
   self.root_children = []
   for tid in to_retire {
     ignore(self.pool.view_retire(tid))
+  }
+}
+
+///|
+/// Returns the physical `(width_px, height_px)` of the persistent canvas backing,
+/// or `(0, 0)` when no canvas backing is currently allocated.
+pub fn VirtualView::canvas_pixel_size(self : VirtualView) -> (Int32, Int32) {
+  match self.canvas_backing {
+    Some(b) => (b.width(), b.height())
+    None => (0, 0)
+  }
+}
+
+///|
+/// Samples the packed RGBA8 color (`0xRRGGBBAA`) at logical coordinates `(lx, ly)`
+/// from the canvas backing (`0U` if absent or out of bounds).
+pub fn VirtualView::sample_canvas_rgba(
+  self : VirtualView,
+  lx : Double,
+  ly : Double,
+) -> UInt32 {
+  match self.canvas_backing {
+    Some(b) => b.sample_logical_rgba(lx, ly)
+    None => 0U
+  }
+}
+
+///|
+/// Compares the host's persistent incremental canvas backing for `view_id`
+/// against a fresh full-viewport reference render from `app`'s scene graph.
+/// Returns mismatched pixel count (`0` = bit-exact), or `-1` if unavailable.
+pub fn VirtualMobileHost::canvas_diff_against_full_redraw(
+  self : VirtualMobileHost,
+  app : UiApp,
+  view_id : Int32,
+) -> Int32 {
+  match (self.views.get(view_id), app.core.canvases.get(view_id)) {
+    (Some(v), Some(crec)) =>
+      match (v.canvas_backing, v.canvas_frame) {
+        (Some(backing), Some(cf)) => {
+          let full_ref = render_canvas_full_reference(
+            crec.scene,
+            cf.logical_width(),
+            cf.logical_height(),
+            cf.scale(),
+            pool=self.pool,
+          )
+          backing.diff_pixel_count(full_ref)
+        }
+        _ => -1
+      }
+    _ => -1
   }
 }
 

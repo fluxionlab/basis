@@ -1463,13 +1463,6 @@ pub fn UiApp::enqueue_event(self : UiApp, event : @ui_wire.UplinkEvent) -> Bool 
 }
 
 ///|
-/// Immediately decodes and dispatches an encoded uplink event packet.
-pub fn UiApp::dispatch_event_bytes(self : UiApp, bytes : Bytes) -> Bool {
-  let ev = @ui_wire.decode_event(bytes) catch { _ => return false }
-  self.core.dispatch_single_event(ev)
-}
-
-///|
 /// Reorders direct children of `parent` (must be an exact permutation).
 pub fn UiApp::reorder_children(
   self : UiApp,
@@ -2616,7 +2609,7 @@ pub fn UiApp::is_strictly_clean(self : UiApp) -> Bool {
 ///|
 /// Synchronous canvas pointer arbitration returning `-1` on invalid/stale input
 /// or the 3-bit mask `CONSUMED(1) | CAPTURED(2) | PREVENT_PARENT(4)` (`D-01`, `D-04`).
-pub fn UiApp::canvas_pointer_raw(
+fn UiApp::canvas_pointer_raw(
   self : UiApp,
   host_gen : Int32,
   view_id : Int32,

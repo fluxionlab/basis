@@ -415,7 +415,7 @@ pub fn GoldenTrajectory::to_canonical_json(self : GoldenTrajectory) -> String {
 
 ///|
 fn collect_host_view_snapshots(
-  host : VirtualMobileHost,
+  host : @ui.VirtualMobileHost,
   ids : Array[Int32],
   out : Array[GoldenViewSnapshot],
 ) -> Unit {
@@ -498,19 +498,19 @@ fn collect_host_view_snapshots(
 ///|
 /// Captures all materialized host views in deterministic preorder for cross-host
 /// golden trajectory reconciliation.
-pub fn VirtualMobileHost::capture_view_snapshots(
-  self : VirtualMobileHost,
+pub fn capture_view_snapshots(
+  host : @ui.VirtualMobileHost,
 ) -> Array[GoldenViewSnapshot] {
   let out : Array[GoldenViewSnapshot] = []
-  collect_host_view_snapshots(self, self.root_children(), out)
+  collect_host_view_snapshots(host, host.root_children(), out)
   out
 }
 
 ///|
 fn record_golden_step(
   step_name : String,
-  host : VirtualMobileHost,
-  app : UiApp,
+  host : @ui.VirtualMobileHost,
+  app : @ui.UiApp,
   accepted : Bool,
 ) -> GoldenStepSnapshot {
   let stats = app.stats()
@@ -526,7 +526,7 @@ fn record_golden_step(
     pool_violations: host.text_pool().violation_count(),
     stale_image_events_ignored: stats.stale_image_events_ignored,
     root_children: host.root_children(),
-    views: host.capture_view_snapshots(),
+    views: capture_view_snapshots(host),
   }
 }
 
@@ -535,14 +535,14 @@ fn record_golden_step(
 /// (`D-06`) on `VirtualMobileHost` and returns structured per-step snapshots
 /// shared across `VirtualMobileHost`, C11, iOS Simulator, and Android API 35.
 pub fn run_showcase_golden_trajectory() -> GoldenTrajectory raise @ui_wire.WireError {
-  let app = UiApp::mount(
+  let app = @ui.UiApp::mount(
     showcase_card_root,
     host_gen=1,
     width=390.0,
     height=844.0,
     scale=2.0,
   ).unwrap()
-  let host = VirtualMobileHost::new(host_gen=1)
+  let host = @ui.VirtualMobileHost::new(host_gen=1)
   let steps : Array[GoldenStepSnapshot] = []
 
   // Step 1: initial_mount
@@ -645,11 +645,11 @@ pub fn run_showcase_golden_trajectory() -> GoldenTrajectory raise @ui_wire.WireE
     3.0,
     host.text_pool(),
     dark_mode=true,
-    safe_area=SafeAreaInsets::new(top=59.0, bottom=34.0),
+    safe_area=@ui.SafeAreaInsets::new(top=59.0, bottom=34.0),
   )
   let old_pool_clean = host.text_pool().is_clean() &&
     host.active_view_count() == 0
-  let host2 = VirtualMobileHost::new(host_gen=2, pool_start_id=5000)
+  let host2 = @ui.VirtualMobileHost::new(host_gen=2, pool_start_id=5000)
   let ok14 = reconnected && host2.tick(app)
   steps.push(record_golden_step("reconnect_host2", host2, app, ok14))
 
@@ -672,7 +672,7 @@ pub fn run_showcase_golden_trajectory() -> GoldenTrajectory raise @ui_wire.WireE
     pool_violations: host2.text_pool().violation_count(),
     stale_image_events_ignored: final_stats.stale_image_events_ignored,
     root_children: host2.root_children(),
-    views: host2.capture_view_snapshots(),
+    views: capture_view_snapshots(host2),
   })
 
   {

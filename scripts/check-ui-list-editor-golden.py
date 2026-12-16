@@ -2,7 +2,7 @@
 """Reconcile Q-02 18-step list-editor golden JSON against MoonBit reference.
 
 Usage:
-  check-ui-list-editor-golden.py                         # Verify reference JSON vs src/ui/list_editor_golden.mbt
+  check-ui-list-editor-golden.py                         # Verify reference JSON vs src/ui_demos/list_editor_golden.mbt
   check-ui-list-editor-golden.py <actual-golden-json>    # Reconcile actual host JSON vs reference & MoonBit
 """
 import json
@@ -192,7 +192,7 @@ def main() -> None:
         sys.exit(f"missing actual golden JSON file: {actual_path}")
 
     actual_text = actual_path.read_text(encoding="utf-8").strip()
-    expected_mbt_text = load_expected_from_moonbit(Path("src/ui/list_editor_golden.mbt")).strip()
+    expected_mbt_text = load_expected_from_moonbit(Path("src/ui_demos/list_editor_golden.mbt")).strip()
     ref_text = ref_doc.read_text(encoding="utf-8").strip()
 
     try:
@@ -226,8 +226,8 @@ def main() -> None:
             zip(actual_text.splitlines(), expected_mbt_text.splitlines()), 1
         ):
             if al != el:
-                sys.exit(f"canonical JSON line {idx} differs from src/ui/list_editor_golden.mbt")
-        sys.exit("canonical JSON line count mismatch vs src/ui/list_editor_golden.mbt")
+                sys.exit(f"canonical JSON line {idx} differs from src/ui_demos/list_editor_golden.mbt")
+        sys.exit("canonical JSON line count mismatch vs src/ui_demos/list_editor_golden.mbt")
 
     if actual_text != ref_text:
         sys.exit(f"actual JSON differs byte-for-byte from {ref_doc}")

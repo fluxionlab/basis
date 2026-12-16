@@ -392,8 +392,8 @@ pub fn NavCanvasGoldenTrajectory::to_canonical_json(
 
 ///|
 fn collect_nav_canvas_view_snapshots(
-  host : VirtualMobileHost,
-  app : UiApp,
+  host : @ui.VirtualMobileHost,
+  app : @ui.UiApp,
   ids : Array[Int32],
   out : Array[NavCanvasGoldenViewSnapshot],
 ) -> Unit {
@@ -482,32 +482,19 @@ fn collect_nav_canvas_view_snapshots(
             })
           }
           let probes : Array[NavCanvasGoldenPixelProbe] = []
-          let (w_px, h_px, diff_px) = match v.canvas_backing {
-            Some(backing) => {
-              for pt in canvas_probe_coords_for_label(v.box_style.a11y_label()) {
-                probes.push({
-                  name: pt.0,
-                  x_centipt: (pt.1 * 100.0).round().to_int(),
-                  y_centipt: (pt.2 * 100.0).round().to_int(),
-                  rgba: backing.sample_logical_rgba(pt.1, pt.2),
-                })
-              }
-              let diff = match (app.core.canvases.get(v.view_id), v.canvas_frame) {
-                (Some(crec), Some(cf)) => {
-                  let full_ref = render_canvas_full_reference(
-                    crec.scene,
-                    cf.logical_width(),
-                    cf.logical_height(),
-                    cf.scale(),
-                    pool=host.text_pool(),
-                  )
-                  backing.diff_pixel_count(full_ref)
-                }
-                _ => -1
-              }
-              (backing.width(), backing.height(), diff)
+          let (w_px, h_px) = v.canvas_pixel_size()
+          let diff_px = if w_px > 0 && h_px > 0 {
+            for pt in canvas_probe_coords_for_label(v.box_style.a11y_label()) {
+              probes.push({
+                name: pt.0,
+                x_centipt: (pt.1 * 100.0).round().to_int(),
+                y_centipt: (pt.2 * 100.0).round().to_int(),
+                rgba: v.sample_canvas_rgba(pt.1, pt.2),
+              })
             }
-            None => (0, 0, -1)
+            host.canvas_diff_against_full_redraw(app, v.view_id)
+          } else {
+            -1
           }
           Some({
             width_px: w_px,
@@ -550,10 +537,39 @@ fn collect_nav_canvas_view_snapshots(
 }
 
 ///|
+fn check_subtree_text_ids_at_least(
+  host : @ui.VirtualMobileHost,
+  ids : Array[Int32],
+  min_id : Int32,
+) -> Bool {
+  for id in ids {
+    match host.view(id) {
+      Some(v) => {
+        match v.shaped_text {
+          Some(st) if st.shaped_text_id() > 0 && st.shaped_text_id() < min_id =>
+            return false
+          _ => ()
+        }
+        for tid in v.canvas_held_text_ids {
+          if tid < min_id {
+            return false
+          }
+        }
+        if !check_subtree_text_ids_at_least(host, v.children, min_id) {
+          return false
+        }
+      }
+      None => ()
+    }
+  }
+  true
+}
+
+///|
 fn record_nav_canvas_golden_step(
   step_name : String,
-  host : VirtualMobileHost,
-  app : UiApp,
+  host : @ui.VirtualMobileHost,
+  app : @ui.UiApp,
   accepted : Bool,
   pointer_arbitrations~ : Array[Int32] = [],
 ) -> NavCanvasGoldenStepSnapshot {
@@ -592,14 +608,14 @@ fn record_nav_canvas_golden_step(
 /// shared across `VirtualMobileHost` (`native`/`js`/`wasm-gc`), C11, iOS Simulator,
 /// and Android API 35.
 pub fn run_nav_canvas_golden_trajectory() -> NavCanvasGoldenTrajectory raise @ui_wire.WireError {
-  let app = UiApp::mount(
+  let app = @ui.UiApp::mount(
     nav_canvas_golden_root,
     host_gen=1,
     width=390.0,
     height=600.0,
     scale=2.0,
   ).unwrap()
-  let host1 = VirtualMobileHost::new(host_gen=1, pool_start_id=1)
+  let host1 = @ui.VirtualMobileHost::new(host_gen=1, pool_start_id=1)
   let steps : Array[NavCanvasGoldenStepSnapshot] = []
 
   // Step 1: initial_mount
@@ -712,22 +728,28 @@ pub fn run_nav_canvas_golden_trajectory() -> NavCanvasGoldenTrajectory raise @ui
     ),
   )
   let ok7 = ok7a && ok7_prog_zero && host1.tick(app)
-  // Duplicate finalized transaction must be discarded.
-  let dup_sheet_cancel_ignored = !app.dispatch_event_bytes(
+  let snap7 = record_nav_canvas_golden_step(
+    "sheet_drag_cancel",
+    host1,
+    app,
+    ok7,
+  )
+  // Duplicate finalized transaction must be discarded with 0 frame ops & unchanged cancel_count.
+  let sheet_h = @ui.ViewHandle::from_id(sheet_id)
+  let sheet_cancel_before = app.nav_overlay_stats(sheet_h).unwrap().cancel_count
+  let dup7_enq = app.enqueue_event_bytes(
     host1.encode_nav_transaction(
       sheet_id,
       @ui_wire.NavTransactionPhase::Cancel,
       1,
     ),
   )
-  steps.push(
-    record_nav_canvas_golden_step(
-      "sheet_drag_cancel",
-      host1,
-      app,
-      ok7 && dup_sheet_cancel_ignored,
-    ),
-  )
+  let dup7_tick = host1.tick(app)
+  let dup_sheet_cancel_ignored = dup7_enq &&
+    dup7_tick &&
+    app.stats().last_frame_ops == 0 &&
+    app.nav_overlay_stats(sheet_h).unwrap().cancel_count == sheet_cancel_before
+  steps.push({ ..snap7, accepted: snap7.accepted && dup_sheet_cancel_ignored })
 
   // Step 8: sheet_drag_commit (Start -> Progress -> Commit disposes sheet once & restores content a11y)
   ignore(
@@ -796,62 +818,69 @@ pub fn run_nav_canvas_golden_trajectory() -> NavCanvasGoldenTrajectory raise @ui
     ),
   )
   let ok9 = ok9a && ok9_prog_zero && host1.tick(app)
-  // Stale finalized tx=1 callback ignored.
-  let dup_nav_commit_ignored = !app.dispatch_event_bytes(
+  let snap9 = record_nav_canvas_golden_step(
+    "nav_swipe_cancel",
+    host1,
+    app,
+    ok9,
+  )
+  // Stale finalized tx=1 callback ignored with 0 frame ops & unchanged commit_count.
+  let nav_h = @ui.ViewHandle::from_id(nav_id)
+  let nav_commit_before = app.nav_overlay_stats(nav_h).unwrap().commit_count
+  let dup9_enq = app.enqueue_event_bytes(
     host1.encode_nav_transaction(
       nav_id,
       @ui_wire.NavTransactionPhase::Commit,
       1,
     ),
   )
-  steps.push(
-    record_nav_canvas_golden_step(
-      "nav_swipe_cancel",
-      host1,
-      app,
-      ok9 && dup_nav_commit_ignored,
-    ),
-  )
+  let dup9_tick = host1.tick(app)
+  let dup_nav_commit_ignored = dup9_enq &&
+    dup9_tick &&
+    app.stats().last_frame_ops == 0 &&
+    app.nav_overlay_stats(nav_h).unwrap().commit_count == nav_commit_before
+  steps.push({ ..snap9, accepted: snap9.accepted && dup_nav_commit_ignored })
 
   // Step 10: canvas_multitouch_drag (sync 3-bit arbitration: 7, 7, 5, 5, 1 + incremental dirty-union redraw)
+  let chart_h = @ui.ViewHandle::from_id(chart_id)
   let arb10 : Array[Int32] = [
-    app.canvas_pointer_raw(
+    app.canvas_pointer(
       1,
-      chart_id,
+      chart_h,
       1,
-      @ui_wire.CANVAS_POINTER_DOWN,
+      @ui.CanvasPointerKind::Down,
       40.0,
       70.0,
     ),
-    app.canvas_pointer_raw(
+    app.canvas_pointer(
       1,
-      chart_id,
+      chart_h,
       1,
-      @ui_wire.CANVAS_POINTER_MOVE,
+      @ui.CanvasPointerKind::Move,
       88.0,
       70.0,
     ),
-    app.canvas_pointer_raw(
+    app.canvas_pointer(
       1,
-      chart_id,
+      chart_h,
       2,
-      @ui_wire.CANVAS_POINTER_DOWN,
+      @ui.CanvasPointerKind::Down,
       120.0,
       70.0,
     ),
-    app.canvas_pointer_raw(
+    app.canvas_pointer(
       1,
-      chart_id,
+      chart_h,
       1,
-      @ui_wire.CANVAS_POINTER_UP,
+      @ui.CanvasPointerKind::Up,
       88.0,
       70.0,
     ),
-    app.canvas_pointer_raw(
+    app.canvas_pointer(
       1,
-      chart_id,
+      chart_h,
       2,
-      @ui_wire.CANVAS_POINTER_UP,
+      @ui.CanvasPointerKind::Up,
       120.0,
       70.0,
     ),
@@ -869,19 +898,19 @@ pub fn run_nav_canvas_golden_trajectory() -> NavCanvasGoldenTrajectory raise @ui
 
   // Step 11: canvas_blank_parent_scroll (blank area returns 0 -> parent Detail Scroll View scrolls to y=64)
   let arb11 : Array[Int32] = [
-    app.canvas_pointer_raw(
+    app.canvas_pointer(
       1,
-      chart_id,
+      chart_h,
       3,
-      @ui_wire.CANVAS_POINTER_DOWN,
+      @ui.CanvasPointerKind::Down,
       280.0,
       110.0,
     ),
-    app.canvas_pointer_raw(
+    app.canvas_pointer(
       1,
-      chart_id,
+      chart_h,
       3,
-      @ui_wire.CANVAS_POINTER_UP,
+      @ui.CanvasPointerKind::Up,
       280.0,
       110.0,
     ),
@@ -1008,12 +1037,14 @@ pub fn run_nav_canvas_golden_trajectory() -> NavCanvasGoldenTrajectory raise @ui
   )
   host1.reject_next_frame()
   let ok17_rej = host1.tick(app)
-  let ok17_departing_live = match app.nav_overlay_stats({ id: nav_id }) {
+  let ok17_departing_live = match
+    app.nav_overlay_stats(@ui.ViewHandle::from_id(nav_id)) {
     Some(ns) => ns.departing_count == 1 && ns.disposal_count == 0
     None => false
   }
   let ok17_resync = host1.tick(app)
-  let ok17_disposed_once = match app.nav_overlay_stats({ id: nav_id }) {
+  let ok17_disposed_once = match
+    app.nav_overlay_stats(@ui.ViewHandle::from_id(nav_id)) {
     Some(ns) => ns.departing_count == 0 && ns.disposal_count == 1
     None => false
   }
@@ -1037,27 +1068,19 @@ pub fn run_nav_canvas_golden_trajectory() -> NavCanvasGoldenTrajectory raise @ui
     2.0,
     host1.text_pool(),
     dark_mode=false,
-    safe_area=SafeAreaInsets::new(top=20.0, bottom=16.0),
+    safe_area=@ui.SafeAreaInsets::new(top=20.0, bottom=16.0),
     keyboard_inset=0.0,
     font_scale=1.0,
   )
   let old_pool_clean = host1.text_pool().is_clean() &&
     host1.active_view_count() == 0
-  let host2 = VirtualMobileHost::new(host_gen=2, pool_start_id=5000)
+  let host2 = @ui.VirtualMobileHost::new(host_gen=2, pool_start_id=5000)
   let ok18_tick = host2.tick(app)
-  let mut host2_ids_fresh = true
-  for _, v in host2.views {
-    match v.shaped_text {
-      Some(st) if st.shaped_text_id() > 0 && st.shaped_text_id() < 5000 =>
-        host2_ids_fresh = false
-      _ => ()
-    }
-    for tid in v.canvas_held_text_ids {
-      if tid < 5000 {
-        host2_ids_fresh = false
-      }
-    }
-  }
+  let host2_ids_fresh = check_subtree_text_ids_at_least(
+    host2,
+    host2.root_children(),
+    5000,
+  )
   let ok18 = ok18a && reconnected && ok18_tick && host2_ids_fresh
   steps.push(
     record_nav_canvas_golden_step(
@@ -1073,20 +1096,21 @@ pub fn run_nav_canvas_golden_trajectory() -> NavCanvasGoldenTrajectory raise @ui
   ignore(app.enqueue_event_bytes(host2.encode_press(open_sheet2_id)))
   let ok19a = host2.tick(app)
   let chart2_id = host2.find_by_a11y_label("Chart Canvas").unwrap().view_id
+  let chart2_h = @ui.ViewHandle::from_id(chart2_id)
   let arb19 : Array[Int32] = [
-    app.canvas_pointer_raw(
+    app.canvas_pointer(
       2,
-      chart2_id,
+      chart2_h,
       1,
-      @ui_wire.CANVAS_POINTER_DOWN,
+      @ui.CanvasPointerKind::Down,
       40.0,
       70.0,
     ),
-    app.canvas_pointer_raw(
+    app.canvas_pointer(
       2,
-      chart2_id,
+      chart2_h,
       2,
-      @ui_wire.CANVAS_POINTER_DOWN,
+      @ui.CanvasPointerKind::Down,
       120.0,
       70.0,
     ),

@@ -81,23 +81,23 @@ fn build_sparkline_a11y_nodes() -> Array[@ui_wire.WireCanvasA11yNode] {
 
 ///|
 fn build_detail_page(
-  detail_ctx : ViewCtx,
-  nav_ctrl : NavController,
+  detail_ctx : @ui.ViewCtx,
+  nav_ctrl : @ui.NavController,
   item_key : Int32,
   item_title : String,
 ) -> Unit {
-  let light_bg = Color::rgb(241, 245, 249)
-  let dark_bg = Color::rgb(15, 23, 42)
-  let card_light = Color::rgb(255, 255, 255)
-  let card_dark = Color::rgb(30, 41, 59)
-  let ink_light = Color::rgb(15, 23, 42)
-  let ink_dark = Color::rgb(248, 250, 252)
-  let muted_ink = Color::rgb(100, 116, 139)
-  let border_col = Color::rgb(203, 213, 225)
+  let light_bg = @ui.Color::rgb(241, 245, 249)
+  let dark_bg = @ui.Color::rgb(15, 23, 42)
+  let card_light = @ui.Color::rgb(255, 255, 255)
+  let card_dark = @ui.Color::rgb(30, 41, 59)
+  let ink_light = @ui.Color::rgb(15, 23, 42)
+  let ink_dark = @ui.Color::rgb(248, 250, 252)
+  let muted_ink = @ui.Color::rgb(100, 116, 139)
+  let border_col = @ui.Color::rgb(203, 213, 225)
 
-  let sheet_ctrl = BottomSheetController::new()
-  let chart_ctrl = CanvasController::new()
-  let spark_ctrl = CanvasController::new()
+  let sheet_ctrl = @ui.BottomSheetController::new()
+  let chart_ctrl = @ui.CanvasController::new()
+  let spark_ctrl = @ui.CanvasController::new()
 
   let chart_value = detail_ctx.atom(60)
   let note_text = detail_ctx.atom("")
@@ -125,7 +125,7 @@ fn build_detail_page(
   )
   let spark_last_font_scale = Ref(0.0)
 
-  stack(detail_ctx)
+  @ui.stack(detail_ctx)
   ..style(
     @layout.flex_column().with_size(
       @layout.percent(1.0),
@@ -135,7 +135,7 @@ fn build_detail_page(
   ..bind_background(() => if detail_ctx.dark_mode() { dark_bg } else { light_bg })
   ..a11y(role=@ui_wire.A11yRole::Group, label="Detail Stack")
   ..children(st => {
-    column(st)
+    @ui.column(st)
     ..bind_style(() => {
       let sa = st.safe_area()
       let kb = st.keyboard_inset()
@@ -155,7 +155,7 @@ fn build_detail_page(
     })
     ..a11y(role=@ui_wire.A11yRole::Group, label="Detail Content Layer")
     ..children(content => {
-      row(content)
+      @ui.row(content)
       ..style(
         @layout.flex_row()
         .with_align_items(@layout.AlignItems::Center)
@@ -163,7 +163,7 @@ fn build_detail_page(
       )
       ..a11y(role=@ui_wire.A11yRole::Group, label="Detail Header Row")
       ..children(hdr => {
-        text(hdr, () => {
+        @ui.text(hdr, () => {
           "Detail #" +
           item_key.to_string() +
           " | " +
@@ -188,15 +188,15 @@ fn build_detail_page(
         ..a11y(role=@ui_wire.A11yRole::Header, label="Detail Header")
         .mount()
 
-        button(hdr, () => "Sheet")
-        ..background(Color::rgb(15, 118, 110))
+        @ui.button(hdr, () => "Sheet")
+        ..background(@ui.Color::rgb(15, 118, 110))
         ..a11y(role=@ui_wire.A11yRole::Button, label="Open Sheet")
         ..on_press(() => {
           hdr.trigger_haptic(@ui_wire.HapticKind::Selection)
           let _ = sheet_ctrl.open(
             sheet_ctx => {
               let sheet_taps = sheet_ctx.atom(0)
-              box(sheet_ctx)
+              @ui.box(sheet_ctx)
               ..style(
                 @layout.flex_column()
                 .with_padding(@layout.edges_uniform(14.0))
@@ -213,7 +213,7 @@ fn build_detail_page(
               ..corner_radius(14.0)
               ..a11y(role=@ui_wire.A11yRole::Sheet, label="Action Sheet Panel")
               ..children(panel => {
-                text(panel, () => {
+                @ui.text(panel, () => {
                   "Sheet Actions #" +
                   item_key.to_string() +
                   " (taps:" +
@@ -234,7 +234,7 @@ fn build_detail_page(
                 )
                 .mount()
 
-                row(panel)
+                @ui.row(panel)
                 ..style(
                   @layout.flex_row().with_gap(
                     @layout.lp_px(8.0),
@@ -246,7 +246,7 @@ fn build_detail_page(
                   label="Action Sheet Buttons",
                 )
                 ..children(srow => {
-                  button(srow, () => "Bump")
+                  @ui.button(srow, () => "Bump")
                   ..a11y(role=@ui_wire.A11yRole::Button, label="Sheet Bump")
                   ..on_press(() => {
                     sheet_taps.update(v => v + 1)
@@ -254,8 +254,8 @@ fn build_detail_page(
                   })
                   .mount()
 
-                  button(srow, () => "Close")
-                  ..background(Color::rgb(100, 116, 139))
+                  @ui.button(srow, () => "Close")
+                  ..background(@ui.Color::rgb(100, 116, 139))
                   ..a11y(role=@ui_wire.A11yRole::Button, label="Sheet Close")
                   ..on_press(() => {
                     let _ = sheet_ctrl.dismiss()
@@ -271,8 +271,8 @@ fn build_detail_page(
         })
         .mount()
 
-        button(hdr, () => "Back")
-        ..background(Color::rgb(71, 85, 105))
+        @ui.button(hdr, () => "Back")
+        ..background(@ui.Color::rgb(71, 85, 105))
         ..a11y(role=@ui_wire.A11yRole::Button, label="Detail Back")
         ..on_press(() => {
           let _ = nav_ctrl.pop()
@@ -281,7 +281,7 @@ fn build_detail_page(
       })
       .mount()
 
-      text_field(content)
+      @ui.text_field(content)
       ..value("")
       ..placeholder("Draft note...")
       ..font_size(14.0)
@@ -289,7 +289,7 @@ fn build_detail_page(
       ..on_change(next_note => note_text.set(next_note))
       .mount()
 
-      scroll_view(content)
+      @ui.scroll_view(content)
       ..style(
         @layout.flex_column()
         .with_flex_grow(1.0)
@@ -298,13 +298,13 @@ fn build_detail_page(
       ..a11y(role=@ui_wire.A11yRole::ScrollArea, label="Detail Scroll View")
       ..children(sctx => {
         // Primary draggable multi-touch @locus vector chart canvas.
-        canvas_view(sctx)
+        @ui.canvas_view(sctx)
         ..style(
           @layout.BoxStyle::default()
           .with_size(@layout.px(320.0), @layout.px(140.0))
           .with_flex_shrink(0.0),
         )
-        ..background(Color::rgb(248, 250, 252))
+        ..background(@ui.Color::rgb(248, 250, 252))
         ..border(border_col, 1.0)
         ..corner_radius(8.0)
         ..a11y(role=@ui_wire.A11yRole::Canvas, label="Chart Canvas")
@@ -518,13 +518,13 @@ fn build_detail_page(
         .mount()
 
         // Independent second @locus canvas instance proving multi-instance isolation.
-        canvas_view(sctx)
+        @ui.canvas_view(sctx)
         ..style(
           @layout.BoxStyle::default()
           .with_size(@layout.px(320.0), @layout.px(56.0))
           .with_flex_shrink(0.0),
         )
-        ..background(Color::rgb(248, 250, 252))
+        ..background(@ui.Color::rgb(248, 250, 252))
         ..border(border_col, 1.0)
         ..corner_radius(8.0)
         ..a11y(role=@ui_wire.A11yRole::Canvas, label="Mini Sparkline Canvas")
@@ -571,7 +571,7 @@ fn build_detail_page(
         .mount()
 
         // Footer card providing scrollable overflow inside Detail Scroll View.
-        box(sctx)
+        @ui.box(sctx)
         ..style(
           @layout.flex_column()
           .with_size(@layout.percent(1.0), @layout.px(360.0))
@@ -583,7 +583,7 @@ fn build_detail_page(
         ..corner_radius(8.0)
         ..a11y(role=@ui_wire.A11yRole::Group, label="Detail Footer Card")
         ..children(fctx => {
-          text(fctx, () => "Draft length: " + note_text.get().length().to_string())
+          @ui.text(fctx, () => "Draft length: " + note_text.get().length().to_string())
           ..font_size(13.0)
           ..color(muted_ink)
           ..a11y(role=@ui_wire.A11yRole::Text, label="Detail Draft Summary")
@@ -595,7 +595,7 @@ fn build_detail_page(
     })
     .mount()
 
-    bottom_sheet(st, controller=sheet_ctrl)
+    @ui.bottom_sheet(st, controller=sheet_ctrl)
     ..a11y(role=@ui_wire.A11yRole::Sheet, label="Detail Action Sheet")
     .mount()
   })
@@ -605,27 +605,27 @@ fn build_detail_page(
 ///|
 /// Q-03 complete composable multi-page navigation, bottom-sheet, reactive environment,
 /// and multi-instance `@locus` 2D vector canvas golden blueprint (`D-05`, zero `ignore(`).
-pub fn nav_canvas_golden_root(ctx : ViewCtx) -> Unit {
-  let nav_ctrl = NavController::new()
+pub fn nav_canvas_golden_root(ctx : @ui.ViewCtx) -> Unit {
+  let nav_ctrl = @ui.NavController::new()
   let search_query = ctx.atom("")
   let initial_items = Array::makei(24, i => make_nav_canvas_card_item(i))
   let items = ctx.scope().with_scope(() => @delta.rx_list(ctx.runtime(), initial_items))
 
-  let light_bg = Color::rgb(241, 245, 249)
-  let dark_bg = Color::rgb(15, 23, 42)
-  let card_light = Color::rgb(255, 255, 255)
-  let card_dark = Color::rgb(30, 41, 59)
-  let ink_light = Color::rgb(15, 23, 42)
-  let ink_dark = Color::rgb(248, 250, 252)
-  let muted_ink = Color::rgb(100, 116, 139)
-  let border_col = Color::rgb(203, 213, 225)
+  let light_bg = @ui.Color::rgb(241, 245, 249)
+  let dark_bg = @ui.Color::rgb(15, 23, 42)
+  let card_light = @ui.Color::rgb(255, 255, 255)
+  let card_dark = @ui.Color::rgb(30, 41, 59)
+  let ink_light = @ui.Color::rgb(15, 23, 42)
+  let ink_dark = @ui.Color::rgb(248, 250, 252)
+  let muted_ink = @ui.Color::rgb(100, 116, 139)
+  let border_col = @ui.Color::rgb(203, 213, 225)
 
-  navigation_stack(
+  @ui.navigation_stack(
     ctx,
     controller=nav_ctrl,
     root_key="home",
     root=home_ctx => {
-      column(home_ctx)
+      @ui.column(home_ctx)
       ..bind_style(() => {
         let sa = home_ctx.safe_area()
         let kb = home_ctx.keyboard_inset()
@@ -650,7 +650,7 @@ pub fn nav_canvas_golden_root(ctx : ViewCtx) -> Unit {
       })
       ..a11y(role=@ui_wire.A11yRole::Group, label="Main List Page")
       ..children(page => {
-        text(page, () => {
+        @ui.text(page, () => {
           let sa = page.safe_area()
           let mode = if page.dark_mode() { "Dark" } else { "Light" }
           "Env:" +
@@ -671,7 +671,7 @@ pub fn nav_canvas_golden_root(ctx : ViewCtx) -> Unit {
         ..a11y(role=@ui_wire.A11yRole::Header, label="Env Status Bar")
         .mount()
 
-        text_field(page)
+        @ui.text_field(page)
         ..value("")
         ..placeholder("Filter items...")
         ..font_size(14.0)
@@ -679,7 +679,7 @@ pub fn nav_canvas_golden_root(ctx : ViewCtx) -> Unit {
         ..on_change(q => search_query.set(q))
         .mount()
 
-        virtual_list(
+        @ui.virtual_list(
           page,
           items,
           key_of=it => it.key,
@@ -688,7 +688,7 @@ pub fn nav_canvas_golden_root(ctx : ViewCtx) -> Unit {
           render_row=(row_ctx, item_ctx) => {
             let k = item_ctx.key()
             let initial = item_ctx.peek_item()
-            box(row_ctx)
+            @ui.box(row_ctx)
             ..style(
               @layout.flex_column()
               .with_padding(@layout.edges_uniform(10.0))
@@ -716,7 +716,7 @@ pub fn nav_canvas_golden_root(ctx : ViewCtx) -> Unit {
               label="List Card " + k.to_string(),
             )
             ..children(card => {
-              row(card)
+              @ui.row(card)
               ..style(
                 @layout.flex_row()
                 .with_align_items(@layout.AlignItems::Center)
@@ -727,7 +727,7 @@ pub fn nav_canvas_golden_root(ctx : ViewCtx) -> Unit {
                 label="List Card Row " + k.to_string(),
               )
               ..children(hdr => {
-                column(hdr)
+                @ui.column(hdr)
                 ..style(
                   @layout.flex_column()
                   .with_flex_grow(1.0)
@@ -740,7 +740,7 @@ pub fn nav_canvas_golden_root(ctx : ViewCtx) -> Unit {
                   label="List Card Info " + k.to_string(),
                 )
                 ..children(info => {
-                  text(info, () => item_ctx.item().title)
+                  @ui.text(info, () => item_ctx.item().title)
                   ..font_size(14.0)
                   ..bind_color(() => {
                     if info.dark_mode() {
@@ -755,7 +755,7 @@ pub fn nav_canvas_golden_root(ctx : ViewCtx) -> Unit {
                   )
                   .mount()
 
-                  text(info, () => item_ctx.item().summary)
+                  @ui.text(info, () => item_ctx.item().summary)
                   ..font_size(12.0)
                   ..color(muted_ink)
                   ..a11y(
@@ -766,7 +766,7 @@ pub fn nav_canvas_golden_root(ctx : ViewCtx) -> Unit {
                 })
                 .mount()
 
-                button(hdr, () => "Open")
+                @ui.button(hdr, () => "Open")
                 ..style(
                   @layout.flex_row()
                   .with_align_items(@layout.AlignItems::Center)

@@ -20,6 +20,9 @@ common=(-std=c11 -I"$HOME/.moon/include" -Isrc/ui_native -Iplatforms/shared
         -fwrapv -fno-strict-aliasing -ffp-contract=off)
 strict=(-Wall -Wextra -Werror -Wswitch-enum)
 
+echo "==> [ui_native] Checking UI public facade invariants..."
+python3 scripts/check-ui-facade.py
+
 echo "==> [ui_native] Checking portable ISO C11 stub..."
 clang "${common[@]}" "${strict[@]}" -fsyntax-only src/ui_native/stub.c
 

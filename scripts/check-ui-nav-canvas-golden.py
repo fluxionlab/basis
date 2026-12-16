@@ -2,7 +2,7 @@
 """Reconcile Q-03 19-step nav-and-canvas golden JSON against MoonBit reference.
 
 Usage:
-  check-ui-nav-canvas-golden.py                         # Verify reference JSON vs src/ui/nav_canvas_golden.mbt & 0 ignore( in demo
+  check-ui-nav-canvas-golden.py                         # Verify reference JSON vs src/ui_demos/nav_canvas_golden.mbt & 0 ignore( in demo
   check-ui-nav-canvas-golden.py <actual-golden-json>    # Reconcile actual host JSON vs reference & MoonBit
   check-ui-nav-canvas-golden.py --self-test-mutations   # Run positive check + 7 negative mutation qualification checks
 """
@@ -733,10 +733,10 @@ def reconcile_text(
         ):
             if al != el:
                 raise GoldenValidationError(
-                    f"canonical JSON line {idx} differs from src/ui/nav_canvas_golden.mbt"
+                    f"canonical JSON line {idx} differs from src/ui_demos/nav_canvas_golden.mbt"
                 )
         raise GoldenValidationError(
-            "canonical JSON line count mismatch vs src/ui/nav_canvas_golden.mbt"
+            "canonical JSON line count mismatch vs src/ui_demos/nav_canvas_golden.mbt"
         )
 
     if actual_text != ref_text:
@@ -827,8 +827,8 @@ def run_negative_mutation_qualification(
 
 def main() -> None:
     ref_doc = Path("docs/composable-nav-and-canvas/reference/nav_canvas_golden_trajectory.json")
-    golden_mbt = Path("src/ui/nav_canvas_golden.mbt")
-    demo_mbt = Path("src/ui/nav_canvas_demo.mbt")
+    golden_mbt = Path("src/ui_demos/nav_canvas_golden.mbt")
+    demo_mbt = Path("src/ui_demos/nav_canvas_demo.mbt")
 
     if len(sys.argv) == 2 and sys.argv[1] == "--self-test-mutations":
         if not ref_doc.exists():
