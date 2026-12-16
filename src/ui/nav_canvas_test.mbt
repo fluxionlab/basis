@@ -264,7 +264,7 @@ test "M-01 bottom_sheet: drag-cancel preserves state, drag-commit & programmatic
   let app = @ui.UiApp::mount(
     ctx => {
       @ui.stack(ctx)
-      ..style(@layout.flex_column().with_size(@layout.percent(100.0), @layout.percent(100.0)))
+      ..style(@layout.flex_column().with_size(@layout.percent(1.0), @layout.percent(1.0)))
       ..children(sctx => {
         main_handle.val = @ui.column(sctx)
           ..a11y(label="Underlying Page")
@@ -424,7 +424,7 @@ test "M-01 environment signals: atomic 7-signal batch, dynamic font_scale exact 
         let sa = ctx.safe_area()
         let kb = ctx.keyboard_inset()
         @layout.flex_column()
-          .with_size(@layout.percent(100.0), @layout.percent(100.0))
+          .with_size(@layout.percent(1.0), @layout.percent(1.0))
           .with_padding(
             @layout.LengthPercentageEdges::new(
               @layout.lp_px(sa.top()),
@@ -513,7 +513,7 @@ test "M-01 environment signals: atomic 7-signal batch, dynamic font_scale exact 
       @ui.column(ctx)
       ..style(
         @layout.flex_column()
-          .with_size(@layout.percent(100.0), @layout.percent(100.0))
+          .with_size(@layout.percent(1.0), @layout.percent(1.0))
           .with_padding(
             @layout.LengthPercentageEdges::new(
               @layout.lp_px(0.0),
@@ -612,7 +612,7 @@ test "M-01 multi-instance @locus canvas_view: sync 3-bit arbitration, multi-poin
   let app = @ui.UiApp::mount(
     ctx => {
       @ui.scroll_view(ctx)
-      ..style(@layout.flex_column().with_size(@layout.percent(100.0), @layout.percent(100.0)))
+      ..style(@layout.flex_column().with_size(@layout.percent(1.0), @layout.percent(1.0)))
       ..children(sctx => {
         chart_handle.val = @ui.canvas_view(sctx)
           ..style(@layout.BoxStyle::default().with_size(@layout.px(256.0), @layout.px(160.0)))
@@ -1131,7 +1131,7 @@ test "M-01 reconnect pool swap preserves active detail page+sheet+canvas while d
     nav.push("detail", dctx => {
       dctx.scope().on_cleanup(() => detail_cleanups.val = detail_cleanups.val + 1)
       @ui.stack(dctx)
-      ..style(@layout.flex_column().with_size(@layout.percent(100.0), @layout.percent(100.0)))
+      ..style(@layout.flex_column().with_size(@layout.percent(1.0), @layout.percent(1.0)))
       ..children(sctx => {
         @ui.column(sctx)
         ..children(cctx => {
@@ -1541,8 +1541,8 @@ test "DEF-01 regression: departing overlay subtree detaches nested bottom_sheet,
       @ui.stack(dctx)
       ..style(
         @layout.flex_column().with_size(
-          @layout.percent(100.0),
-          @layout.percent(100.0),
+          @layout.percent(1.0),
+          @layout.percent(1.0),
         ),
       )
       ..children(sctx => {
@@ -2148,4 +2148,87 @@ test "DEF-05 regression: SoftwareCanvasBacking exact damage set union preserves 
   host.destroy()
   assert_true(app.is_strictly_clean())
   assert_true(host.text_pool().is_clean())
+}
+
+///|
+test "M-01 Step 2: navigation_stack & bottom_sheet wrapper frames match exact viewport dimensions (percent 1.0)" {
+  let nav = @ui.NavController::new()
+  let sheet = @ui.BottomSheetController::new()
+  let stack_h : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let sheet_h : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let app = @ui.UiApp::mount(
+    ctx => {
+      @ui.stack(ctx)
+      ..style(@layout.flex_column().with_size(@layout.percent(1.0), @layout.percent(1.0)))
+      ..children(st => {
+        stack_h.val = @ui.navigation_stack(
+          st,
+          controller=nav,
+          root_key="home",
+          root=rctx => {
+            @ui.static_text(rctx, "Home")..a11y(label="Home Label").mount()
+          },
+        )
+        ..a11y(label="Nav")
+        .handle()
+        sheet_h.val = @ui.bottom_sheet(st, controller=sheet)
+          ..a11y(label="Sheet")
+          .handle()
+      })
+      .mount()
+    },
+    host_gen=1,
+    width=390.0,
+    height=600.0,
+    scale=2.0,
+  ).unwrap()
+  let host = @ui.VirtualMobileHost::new(host_gen=1)
+  assert_true(host.tick(app))
+  let nav_v = host.view(stack_h.val.view_id()).unwrap()
+  assert_eq(nav_v.rect.width(), 390.0)
+  assert_eq(nav_v.rect.height(), 600.0)
+  let home_wrap = host.view(nav_v.children[0]).unwrap()
+  assert_eq(home_wrap.rect.width(), 390.0)
+  assert_eq(home_wrap.rect.height(), 600.0)
+
+  assert_true(
+    sheet.open(sctx => {
+      @ui.static_text(sctx, "Panel")..a11y(label="Sheet Text").mount()
+    }, key="panel"),
+  )
+  assert_true(host.tick(app))
+  let sheet_v = host.view(sheet_h.val.view_id()).unwrap()
+  assert_eq(sheet_v.rect.width(), 390.0)
+  assert_eq(sheet_v.rect.height(), 600.0)
+  let panel_wrap = host.view(sheet_v.children[0]).unwrap()
+  assert_eq(panel_wrap.rect.width(), 390.0)
+  assert_true(panel_wrap.rect.height() > 0.0 && panel_wrap.rect.height() < 600.0)
+
+  assert_true(app.dispose(host.text_pool()))
+  host.destroy()
+  assert_true(app.is_strictly_clean())
+  assert_true(host.text_pool().is_clean())
+}
+
+///|
+test "M-01 Step 2: 19-step nav_canvas_golden_root deterministic trajectory, incremental==full 0 diff, strictly clean" {
+  let traj = @ui.run_nav_canvas_golden_trajectory()
+  assert_true(traj.final_app_clean)
+  assert_true(traj.final_strictly_clean)
+  assert_true(traj.final_old_pool_clean)
+  assert_true(traj.final_new_pool_clean)
+  assert_eq(traj.steps.length(), 19)
+  for step in traj.steps {
+    assert_true(step.accepted)
+    assert_eq(step.pool_violations, 0)
+    assert_eq(step.active_views, step.views.length())
+    for v in step.views {
+      match v.canvas {
+        Some(cv) => assert_eq(cv.ref_diff_pixels, 0)
+        None => ()
+      }
+    }
+  }
+  let actual_json = traj.to_canonical_json()
+  assert_eq(actual_json, @ui.nav_canvas_golden_expected_json())
 }

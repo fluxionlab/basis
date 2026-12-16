@@ -39,6 +39,10 @@ pub fn list_editor_scale_50k_root(ViewCtx) -> Unit
 
 pub fn multiline_text_field(ViewCtx) -> TextFieldBuilder
 
+pub fn nav_canvas_golden_expected_json() -> String
+
+pub fn nav_canvas_golden_root(ViewCtx) -> Unit
+
 pub fn navigation_stack(ViewCtx, controller~ : NavController, root~ : (ViewCtx) -> Unit, root_key? : String) -> NavStackBuilder
 
 pub fn render_canvas_full_reference(@scene.SceneGraph, Double, Double, Double, pool? : FourPartyTextPool) -> SoftwareCanvasBacking
@@ -46,6 +50,8 @@ pub fn render_canvas_full_reference(@scene.SceneGraph, Double, Double, Double, p
 pub fn row(ViewCtx) -> ContainerBuilder
 
 pub fn run_list_editor_golden_trajectory() -> GoldenTrajectory raise @ui_wire.WireError
+
+pub fn run_nav_canvas_golden_trajectory() -> NavCanvasGoldenTrajectory raise @ui_wire.WireError
 
 pub fn run_showcase_golden_trajectory() -> GoldenTrajectory raise @ui_wire.WireError
 
@@ -372,6 +378,105 @@ pub(all) struct ListEditorItem {
   has_avatar : Bool
   multiline : Bool
   is_otp : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct NavCanvasCardItem {
+  key : Int32
+  title : String
+  summary : String
+}
+
+#derive(Eq, @debug.Debug)
+pub struct NavCanvasGoldenA11yNode {
+  item_id : Int32
+  role : @ui_wire.A11yRole
+  actions_mask : Int32
+  rect : @ui_wire.WireRect
+  label : String
+  value : String
+}
+
+#derive(Eq, @debug.Debug)
+pub struct NavCanvasGoldenCanvasSnapshot {
+  width_px : Int32
+  height_px : Int32
+  active_text_count : Int32
+  frame_count : Int32
+  full_redraw_count : Int32
+  ref_diff_pixels : Int32
+  a11y_nodes : Array[NavCanvasGoldenA11yNode]
+  probes : Array[NavCanvasGoldenPixelProbe]
+}
+
+#derive(Eq, @debug.Debug)
+pub struct NavCanvasGoldenNavOverlay {
+  active_page_view_id : Int32
+  transaction_id : Int32
+  modal_a11y_isolate : Bool
+  restore_focus : Bool
+  sheet_open : Bool
+  progress_centipt : Int32
+  focus_restore_count : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub struct NavCanvasGoldenPixelProbe {
+  name : String
+  x_centipt : Int32
+  y_centipt : Int32
+  rgba : UInt32
+}
+
+#derive(Eq, @debug.Debug)
+pub struct NavCanvasGoldenStepSnapshot {
+  step_name : String
+  host_gen : Int32
+  accepted : Bool
+  layout_solves_delta : Int32
+  text_measures_delta : Int32
+  frame_ops : Int32
+  active_views : Int32
+  active_text_pool_entries : Int32
+  pool_violations : Int32
+  pointer_arbitrations : Array[Int32]
+  haptic_count : Int32
+  last_haptic_seq : Int32
+  last_haptic_kind : String
+  root_children : Array[Int32]
+  views : Array[NavCanvasGoldenViewSnapshot]
+}
+
+#derive(Eq, @debug.Debug)
+pub struct NavCanvasGoldenTrajectory {
+  steps : Array[NavCanvasGoldenStepSnapshot]
+  final_app_clean : Bool
+  final_strictly_clean : Bool
+  final_old_pool_clean : Bool
+  final_new_pool_clean : Bool
+}
+pub fn NavCanvasGoldenTrajectory::to_canonical_json(Self) -> String
+
+#derive(Eq, @debug.Debug)
+pub struct NavCanvasGoldenViewSnapshot {
+  view_id : Int32
+  kind : @ui_wire.ViewKind
+  parent_id : Int32
+  children : Array[Int32]
+  rect : @ui_wire.WireRect
+  box_style : @ui_wire.WireBoxStyle
+  a11y_isolated : Bool
+  has_shaped_text_id : Bool
+  text : String?
+  text_rgba : UInt32?
+  font_size_centipt : Int32?
+  image_source : String?
+  image_request_id : Int32?
+  image_tint_rgba : UInt32?
+  scroll : GoldenScrollSnapshot?
+  text_input : GoldenTextInputSnapshot?
+  nav_overlay : NavCanvasGoldenNavOverlay?
+  canvas : NavCanvasGoldenCanvasSnapshot?
 }
 
 pub struct NavController {

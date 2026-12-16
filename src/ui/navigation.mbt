@@ -150,12 +150,12 @@ fn NavOverlayRecord::mount_entry(
     in_stack: !is_sheet_panel,
   }
   let wrapper_style = if is_sheet_panel {
-    @layout.flex_column().with_width(@layout.percent(100.0))
+    @layout.flex_column().with_width(@layout.percent(1.0))
   } else {
     @layout.flex_column()
       .with_position(@layout.Position::Absolute)
       .with_inset(@layout.dim_edges_uniform(@layout.px(0.0)))
-      .with_size(@layout.percent(100.0), @layout.percent(100.0))
+      .with_size(@layout.percent(1.0), @layout.percent(1.0))
   }
   let wrapper_handle = self.core.rt.untrack(() => {
     page_scope.with_scope(() => {
@@ -621,7 +621,7 @@ pub fn navigation_stack(
       let vid = ctx.core.allocate_view_id()
       let default_style = @layout.flex_column()
         .with_flex_grow(1.0)
-        .with_size(@layout.percent(100.0), @layout.percent(100.0))
+        .with_size(@layout.percent(1.0), @layout.percent(1.0))
       let initial_style = if ctx.in_stack {
         default_style.with_position(@layout.Position::Absolute)
       } else {
