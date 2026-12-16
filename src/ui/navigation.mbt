@@ -22,6 +22,7 @@ priv struct NavOverlayRecord {
   mut active_tx : Int32
   mut progress : Double
   mut pending_restore_focus : Bool
+  mut detached : Bool
   disposal_counter : Ref[Int32]
   mut commit_count : Int32
   mut cancel_count : Int32
@@ -192,9 +193,9 @@ fn NavOverlayRecord::detach_to_departing(
   self : NavOverlayRecord,
   entry : NavPageEntry,
 ) -> Unit {
-  // 1. Cancel and detach any embedded canvas pointers immediately before frame commit.
+  // 1. Detach all nested nav overlays & canvases (cancelling active canvas pointers) immediately.
   if entry.wrapper_view_id > 0 {
-    self.core.cancel_and_detach_subtree_canvases(entry.wrapper_view_id)
+    self.core.detach_departing_subtree(entry.wrapper_view_id)
   }
   // 2. Remove from container slots and layout tree so next flush emits RemoveChild + DestroyView.
   ignore(remove_dynamic_from_slots(self.container_record.slots, entry.slot.id))
@@ -253,7 +254,7 @@ fn NavOverlayRecord::push_page(
   key : String,
   build : (ViewCtx) -> Unit,
 ) -> Bool {
-  if self.core.disposed || self.is_sheet {
+  if self.core.disposed || self.detached || self.is_sheet {
     return false
   }
   // Cancel any in-flight gesture cleanly before programmatic push.
@@ -276,7 +277,10 @@ fn NavOverlayRecord::push_page(
 
 ///|
 fn NavOverlayRecord::pop_page(self : NavOverlayRecord) -> Bool {
-  if self.core.disposed || self.is_sheet || self.pushed_pages.is_empty() {
+  if self.core.disposed ||
+    self.detached ||
+    self.is_sheet ||
+    self.pushed_pages.is_empty() {
     return false
   }
   self.active_tx = 0
@@ -299,7 +303,10 @@ fn NavOverlayRecord::open_sheet(
   key : String,
   build : (ViewCtx) -> Unit,
 ) -> Bool {
-  if self.core.disposed || !self.is_sheet || !self.pushed_pages.is_empty() {
+  if self.core.disposed ||
+    self.detached ||
+    !self.is_sheet ||
+    !self.pushed_pages.is_empty() {
     return false
   }
   self.active_tx = 0
@@ -319,7 +326,10 @@ fn NavOverlayRecord::open_sheet(
 
 ///|
 fn NavOverlayRecord::dismiss_sheet(self : NavOverlayRecord) -> Bool {
-  if self.core.disposed || !self.is_sheet || self.pushed_pages.is_empty() {
+  if self.core.disposed ||
+    self.detached ||
+    !self.is_sheet ||
+    self.pushed_pages.is_empty() {
     return false
   }
   self.active_tx = 0
@@ -345,7 +355,7 @@ fn NavOverlayRecord::handle_transaction(
   self : NavOverlayRecord,
   tx : @ui_wire.WireNavTransaction,
 ) -> Bool {
-  if self.core.disposed || !self.can_dismiss_or_pop() {
+  if self.core.disposed || self.detached || !self.can_dismiss_or_pop() {
     return false
   }
   let tx_id = tx.transaction_id()
@@ -665,6 +675,7 @@ pub fn navigation_stack(
         active_tx: 0,
         progress: 0.0,
         pending_restore_focus: false,
+        detached: false,
         disposal_counter: Ref(0),
         commit_count: 0,
         cancel_count: 0,
@@ -686,6 +697,7 @@ pub fn navigation_stack(
       ctx.core.register_view_cleanup(record, ctx.slot_list)
       let core = ctx.core
       scope.on_cleanup(() => {
+        overlay.detached = true
         overlay.on_dismiss_slot.val = None
         overlay.on_tx_cancel_slot.val = None
         overlay.on_tx_commit_slot.val = None
@@ -894,6 +906,7 @@ pub fn bottom_sheet(
         active_tx: 0,
         progress: 0.0,
         pending_restore_focus: false,
+        detached: false,
         disposal_counter: Ref(0),
         commit_count: 0,
         cancel_count: 0,
@@ -915,6 +928,7 @@ pub fn bottom_sheet(
       ctx.core.register_view_cleanup(record, ctx.slot_list)
       let core = ctx.core
       scope.on_cleanup(() => {
+        overlay.detached = true
         overlay.on_dismiss_slot.val = None
         overlay.on_tx_cancel_slot.val = None
         overlay.on_tx_commit_slot.val = None

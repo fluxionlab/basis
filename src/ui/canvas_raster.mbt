@@ -589,40 +589,50 @@ pub fn SoftwareCanvasBacking::apply_display_frame(
       @locus.RenderOp::DrawRoundedRectStroke(rr, stroke) =>
         match extract_solid_rgba(stroke.paint(), cur_opacity) {
           Some((sr, sg, sb, sa)) => {
-            let sw = (stroke.width() * self.scale).round().to_int().max(1)
+            let sw = (stroke.width() * self.scale).max(1.0)
             let (rx0, ry0, rx1, ry1) = transform_rect_bounds(cur_t, rr.rect())
-            let px0 = (rx0 * self.scale).round().to_int()
-            let py0 = (ry0 * self.scale).round().to_int()
-            let px1 = (rx1 * self.scale).round().to_int()
-            let py1 = (ry1 * self.scale).round().to_int()
-            self.fill_rect_px(
-              px0,
-              py0,
-              px1,
-              (py0 + sw).min(py1),
-              cx0,
-              cy0,
-              cx1,
-              cy1,
-              sr,
-              sg,
-              sb,
-              sa,
-            )
-            self.fill_rect_px(
-              px0,
-              (py1 - sw).max(py0 + sw),
-              px1,
-              py1,
-              cx0,
-              cy0,
-              cx1,
-              cy1,
-              sr,
-              sg,
-              sb,
-              sa,
-            )
+            let fx0 = rx0 * self.scale
+            let fy0 = ry0 * self.scale
+            let fx1 = rx1 * self.scale
+            let fy1 = ry1 * self.scale
+            let radii = rr.radii()
+            let tl = radii.top_left().x().min(radii.top_left().y()) * self.scale
+            let tr = radii.top_right().x().min(radii.top_right().y()) *
+              self.scale
+            let br = radii.bottom_right().x().min(radii.bottom_right().y()) *
+              self.scale
+            let bl = radii.bottom_left().x().min(radii.bottom_left().y()) *
+              self.scale
+            let ix0 = fx0 + sw
+            let iy0 = fy0 + sw
+            let ix1 = fx1 - sw
+            let iy1 = fy1 - sw
+            let has_inner = ix0 < ix1 && iy0 < iy1
+            let itl = (tl - sw).max(0.0)
+            let itr = (tr - sw).max(0.0)
+            let ibr = (br - sw).max(0.0)
+            let ibl = (bl - sw).max(0.0)
+            let bx0 = fx0.round().to_int().max(cx0).max(0)
+            let by0 = fy0.round().to_int().max(cy0).max(0)
+            let bx1 = fx1.round().to_int().min(cx1).min(self.width)
+            let by1 = fy1.round().to_int().min(cy1).min(self.height)
+            for y = by0; y < by1; y = y + 1 {
+              let py = y.to_double() + 0.5
+              for x = bx0; x < bx1; x = x + 1 {
+                let px = x.to_double() + 0.5
+                if point_in_rounded_rect(
+                    px, py, fx0, fy0, fx1, fy1, tl, tr, br, bl,
+                  ) {
+                  let in_inner = has_inner &&
+                    point_in_rounded_rect(
+                      px, py, ix0, iy0, ix1, iy1, itl, itr, ibr, ibl,
+                    )
+                  if !in_inner {
+                    self.blend_pixel(x, y, sr, sg, sb, sa)
+                  }
+                }
+              }
+            }
           }
           None => ()
         }

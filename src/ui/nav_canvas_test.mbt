@@ -1497,3 +1497,470 @@ test "M-01 adversarial edges: 3-level nav stack isolation, departing canvas reje
   assert_true(app.is_strictly_clean())
   assert_true(host.text_pool().is_clean())
 }
+
+///|
+test "DEF-01 regression: departing overlay subtree detaches nested bottom_sheet, nested navigation_stack, and canvas controllers during reject window" {
+  let outer_nav = @ui.NavController::new()
+  let inner_nav = @ui.NavController::new()
+  let sheet = @ui.BottomSheetController::new()
+  let canvas_ctrl = @ui.CanvasController::new()
+  let sheet_handle : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let inner_nav_handle : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let canvas_handle : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let sheet_dismiss_calls = Ref(0)
+  let sheet_commit_calls = Ref(0)
+  let sheet_cancel_calls = Ref(0)
+  let inner_commit_calls = Ref(0)
+  let detail_disposals = Ref(0)
+  let sheet_disposals = Ref(0)
+  let inner_disposals = Ref(0)
+  let a11y_calls = Ref(0)
+
+  let app = @ui.UiApp::mount(
+    ctx => {
+      @ui.navigation_stack(
+        ctx,
+        controller=outer_nav,
+        root_key="home",
+        root=rctx => @ui.static_text(rctx, "Home").mount(),
+      ).mount()
+    },
+    host_gen=1,
+    width=390.0,
+    height=844.0,
+    scale=2.0,
+  ).unwrap()
+  let host = @ui.VirtualMobileHost::new(host_gen=1)
+  assert_true(host.tick(app))
+
+  assert_true(
+    outer_nav.push("detail", dctx => {
+      dctx
+        .scope()
+        .on_cleanup(() => detail_disposals.val = detail_disposals.val + 1)
+      @ui.stack(dctx)
+      ..style(
+        @layout.flex_column().with_size(
+          @layout.percent(100.0),
+          @layout.percent(100.0),
+        ),
+      )
+      ..children(sctx => {
+        @ui.column(sctx)
+        ..children(cctx => {
+          inner_nav_handle.val = @ui.navigation_stack(
+            cctx,
+            controller=inner_nav,
+            root_key="sub_root",
+            root=sr => @ui.static_text(sr, "Sub Root").mount(),
+          )
+            ..on_transaction_commit(_ => {
+              inner_commit_calls.val = inner_commit_calls.val + 1
+            })
+            .handle()
+          canvas_handle.val = @ui.canvas_view(cctx)
+            ..style(
+              @layout.BoxStyle::default().with_size(
+                @layout.px(120.0),
+                @layout.px(80.0),
+              ),
+            )
+            ..controller(canvas_ctrl)
+            ..on_a11y_action((_, _) => a11y_calls.val = a11y_calls.val + 1)
+            .handle()
+        })
+        .mount()
+        sheet_handle.val = @ui.bottom_sheet(sctx, controller=sheet)
+          ..on_dismiss(() => {
+            sheet_dismiss_calls.val = sheet_dismiss_calls.val + 1
+          })
+          ..on_transaction_commit(_ => {
+            sheet_commit_calls.val = sheet_commit_calls.val + 1
+          })
+          ..on_transaction_cancel(_ => {
+            sheet_cancel_calls.val = sheet_cancel_calls.val + 1
+          })
+          .handle()
+      })
+      .mount()
+    }),
+  )
+  assert_true(host.tick(app))
+  assert_true(
+    inner_nav.push("sub_child", sc => {
+      sc
+        .scope()
+        .on_cleanup(() => inner_disposals.val = inner_disposals.val + 1)
+      @ui.static_text(sc, "Sub Child").mount()
+    }),
+  )
+  assert_true(
+    sheet.open(bctx => {
+      bctx
+        .scope()
+        .on_cleanup(() => sheet_disposals.val = sheet_disposals.val + 1)
+      @ui.static_text(bctx, "Nested Sheet").mount()
+    }),
+  )
+  assert_true(host.tick(app))
+
+  // Pop outer detail page and reject frame so detail subtree sits in departing_overlays.
+  assert_true(outer_nav.pop())
+  host.reject_next_frame()
+  assert_false(host.tick(app))
+  assert_eq(detail_disposals.val, 0)
+
+  // During reject window, nested bottom_sheet, nested navigation_stack, and canvas MUST reject all events & mutations!
+  let sid = sheet_handle.val.view_id()
+  let inid = inner_nav_handle.val.view_id()
+  let cid = canvas_handle.val.view_id()
+  assert_false(
+    app.dispatch_event_bytes(
+      host.encode_nav_transaction(sid, @ui_wire.NavTransactionPhase::Start, 1),
+    ),
+  )
+  assert_false(
+    app.dispatch_event_bytes(
+      host.encode_nav_transaction(
+        sid,
+        @ui_wire.NavTransactionPhase::Commit,
+        1,
+        progress=1.0,
+      ),
+    ),
+  )
+  assert_false(
+    app.dispatch_event_bytes(
+      host.encode_nav_transaction(inid, @ui_wire.NavTransactionPhase::Start, 1),
+    ),
+  )
+  assert_false(
+    app.dispatch_event_bytes(
+      host.encode_canvas_a11y_action(
+        cid,
+        @ui_wire.CanvasA11yActionKind::Activate,
+        1,
+      ),
+    ),
+  )
+  assert_false(
+    app.dispatch_event_bytes(host.encode_canvas_backing_lost(cid)),
+  )
+  assert_eq(
+    app.canvas_pointer(
+      1,
+      canvas_handle.val,
+      0,
+      @ui.CanvasPointerKind::Down,
+      10.0,
+      10.0,
+    ),
+    -1,
+  )
+  assert_false(sheet.dismiss())
+  assert_false(sheet.open(b => @ui.static_text(b, "Should fail").mount()))
+  assert_false(inner_nav.pop())
+  assert_false(
+    inner_nav.push("should_fail", p => @ui.static_text(p, "No").mount()),
+  )
+  canvas_ctrl.mark_dirty()
+  canvas_ctrl.request_full_redraw()
+  canvas_ctrl.set_a11y_nodes([
+    @ui_wire.WireCanvasA11yNode::new(
+      item_id=1,
+      rect=@ui_wire.WireRect::new(0.0, 0.0, 10.0, 10.0),
+      label="Ignored",
+    ),
+  ])
+  assert_eq(canvas_ctrl.stats().unwrap().a11y_node_count, 0)
+  assert_eq(sheet_dismiss_calls.val, 0)
+  assert_eq(sheet_commit_calls.val, 0)
+  assert_eq(sheet_cancel_calls.val, 0)
+  assert_eq(inner_commit_calls.val, 0)
+  assert_eq(a11y_calls.val, 0)
+
+  // Retry succeeds -> outer detail + nested sheet + nested child disposed precisely once!
+  assert_true(host.tick(app))
+  assert_eq(detail_disposals.val, 1)
+  assert_eq(sheet_disposals.val, 1)
+  assert_eq(inner_disposals.val, 1)
+  assert_eq(sheet_dismiss_calls.val, 0)
+  assert_eq(sheet_commit_calls.val, 0)
+
+  assert_true(app.dispose(host.text_pool()))
+  host.destroy()
+  assert_true(app.is_strictly_clean())
+  assert_true(host.text_pool().is_clean())
+}
+
+///|
+test "DEF-02 regression: UiApp::flush ops.is_empty() early return drains pending_canvas_layout_releases cleanly" {
+  let canvas_ctrl = @ui.CanvasController::new()
+  let scratch_node : Ref[@locus.SceneNodeId] = Ref(@locus.SceneNodeId::none())
+  let run_temp_measure = Ref(false)
+  let measured_tid = Ref(0)
+
+  let app = @ui.UiApp::mount(
+    ctx => {
+      @ui.canvas_view(ctx)
+      ..style(
+        @layout.BoxStyle::default().with_size(
+          @layout.px(160.0),
+          @layout.px(100.0),
+        ),
+      )
+      ..controller(canvas_ctrl)
+      ..setup((scene, _router, _scope) => {
+        // Detached node (not appended to root) so measuring & clearing on it causes zero display ops.
+        scratch_node.val = scene.create_node(
+          visual=@locus.NodeVisual::from_text_run(
+            @locus.TextRunVisual::new(@locus.Color::black()),
+          ),
+          rect=@locus.Rect::new(0.0, 0.0, 80.0, 20.0),
+        )
+      })
+      ..on_prepare(pctx => {
+        if run_temp_measure.val {
+          run_temp_measure.val = false
+          measured_tid.val = pctx.measure_and_attach_text(
+            scratch_node.val,
+            "Ephemeral",
+          )
+          pctx.clear_node_text(scratch_node.val)
+        }
+      })
+      .mount()
+    },
+    host_gen=1,
+    width=200.0,
+    height=200.0,
+    scale=2.0,
+  ).unwrap()
+  let host = @ui.VirtualMobileHost::new(host_gen=1)
+  assert_true(host.tick(app))
+  assert_eq(host.text_pool().active_count(), 0)
+
+  // Trigger ephemeral measure + clear in on_prepare producing ops.is_empty() && !needs_full_sync.
+  run_temp_measure.val = true
+  canvas_ctrl.mark_dirty()
+  assert_true(host.tick(app))
+  assert_true(measured_tid.val > 0)
+  assert_eq(app.stats().last_frame_ops, 0)
+  // Party 1 handle MUST be drained immediately on successful empty flush!
+  assert_eq(host.text_pool().active_count(), 0)
+  assert_eq(host.text_pool().violation_count(), 0)
+  assert_eq(host.text_pool().premature_release_count(), 0)
+
+  assert_true(app.dispose(host.text_pool()))
+  host.destroy()
+  assert_true(app.is_strictly_clean())
+  assert_true(host.text_pool().is_clean())
+}
+
+///|
+test "DEF-03 regression: font_scale-only EnvironmentChanged wakes canvas on_prepare while keeping untouched canvas is_noop()" {
+  let aware_ctrl = @ui.CanvasController::new()
+  let idle_ctrl = @ui.CanvasController::new()
+  let aware_handle : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let idle_handle : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let aware_text_node : Ref[@locus.SceneNodeId] = Ref(@locus.SceneNodeId::none())
+  let aware_seen_fs = Ref(0.0)
+  let idle_seen_fs = Ref(0.0)
+  let last_aware_tid = Ref(0)
+
+  let app = @ui.UiApp::mount(
+    ctx => {
+      @ui.column(ctx)
+      ..children(cctx => {
+        aware_handle.val = @ui.canvas_view(cctx)
+          ..style(
+            @layout.BoxStyle::default().with_size(
+              @layout.px(160.0),
+              @layout.px(60.0),
+            ),
+          )
+          ..controller(aware_ctrl)
+          ..setup((scene, _router, _scope) => {
+            let tn = scene.create_node(
+              visual=@locus.NodeVisual::from_text_run(
+                @locus.TextRunVisual::new(@locus.Color::black()),
+              ),
+              rect=@locus.Rect::new(4.0, 4.0, 120.0, 24.0),
+            )
+            ignore(scene.append_child(scene.root(), tn))
+            aware_text_node.val = tn
+          })
+          ..on_prepare(pctx => {
+            let fs = pctx.font_scale()
+            if fs != aware_seen_fs.val || pctx.is_reconnect_resync() {
+              aware_seen_fs.val = fs
+              last_aware_tid.val = pctx.measure_and_attach_text(
+                aware_text_node.val,
+                "Scaled Canvas Text",
+                style=@layout.TextStyle::default().with_font_size(14.0 * fs),
+              )
+            }
+          })
+          .handle()
+        idle_handle.val = @ui.canvas_view(cctx)
+          ..style(
+            @layout.BoxStyle::default().with_size(
+              @layout.px(160.0),
+              @layout.px(60.0),
+            ),
+          )
+          ..controller(idle_ctrl)
+          ..setup((scene, _router, _scope) => {
+            let bx = scene.create_node(
+              visual=@locus.NodeVisual::from_box(
+                @locus.BoxVisual::solid(
+                  @locus.Color::from_u32_rgba(0x3b82f6ffU),
+                ),
+              ),
+              rect=@locus.Rect::new(10.0, 10.0, 40.0, 40.0),
+            )
+            ignore(scene.append_child(scene.root(), bx))
+          })
+          ..on_prepare(pctx => { idle_seen_fs.val = pctx.font_scale() })
+          .handle()
+      })
+      .mount()
+    },
+    host_gen=1,
+    width=390.0,
+    height=600.0,
+    scale=2.0,
+  ).unwrap()
+  let host = @ui.VirtualMobileHost::new(host_gen=1)
+  assert_true(host.tick(app))
+  assert_eq(aware_seen_fs.val, 1.0)
+  assert_eq(idle_seen_fs.val, 1.0)
+  let tid_before = last_aware_tid.val
+  let idle_frames_before = host
+    .view(idle_handle.val.view_id())
+    .unwrap().canvas_frame_count
+  let idle_skips_before = app.canvas_stats(idle_handle.val).unwrap().noop_skips
+
+  // Change ONLY font_scale (1.0 -> 1.75), keeping width/height/scale/dark/safe/keyboard unchanged!
+  assert_true(
+    app.enqueue_event_bytes(
+      host.encode_environment(
+        dark_mode=false,
+        width=390.0,
+        height=600.0,
+        scale=2.0,
+        font_scale=1.75,
+      ),
+    ),
+  )
+  assert_true(host.tick(app))
+  assert_eq(aware_seen_fs.val, 1.75)
+  assert_eq(idle_seen_fs.val, 1.75)
+  assert_true(last_aware_tid.val != tid_before)
+  assert_eq(host.text_pool().font_size_of(last_aware_tid.val), Some(24.5))
+  assert_false(host.text_pool().is_live(tid_before))
+  // Untouched idle canvas kept is_noop() and emitted ZERO redundant SetCanvasFrame!
+  assert_eq(
+    host.view(idle_handle.val.view_id()).unwrap().canvas_frame_count,
+    idle_frames_before,
+  )
+  assert_eq(
+    app.canvas_stats(idle_handle.val).unwrap().noop_skips,
+    idle_skips_before + 1,
+  )
+
+  assert_true(app.dispose(host.text_pool()))
+  host.destroy()
+  assert_true(app.is_strictly_clean())
+  assert_true(host.text_pool().is_clean())
+}
+
+///|
+test "DEF-04 regression: SoftwareCanvasBacking DrawRoundedRectStroke renders all four sides and matches full reference bit-exact" {
+  let ctrl = @ui.CanvasController::new()
+  let canvas_handle : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let mover_ref : Ref[@locus.SceneNodeId] = Ref(@locus.SceneNodeId::none())
+  let red : UInt32 = 0xff0000ffU
+
+  let app = @ui.UiApp::mount(
+    ctx => {
+      canvas_handle.val = @ui.canvas_view(ctx)
+        ..style(
+          @layout.BoxStyle::default().with_size(
+            @layout.px(120.0),
+            @layout.px(80.0),
+          ),
+        )
+        ..controller(ctrl)
+        ..setup((scene, _router, _scope) => {
+          let stroked = scene.create_node(
+            visual=@locus.NodeVisual::from_box(
+              @locus.BoxVisual::new(
+                fill=@locus.Paint::None,
+                radii=@locus.CornerRadii::uniform(6.0),
+                stroke=Some(
+                  @locus.StrokeStyle::solid(
+                    4.0,
+                    @locus.Color::from_u32_rgba(red),
+                  ),
+                ),
+              ),
+            ),
+            rect=@locus.Rect::new(10.0, 10.0, 80.0, 40.0),
+          )
+          let mover = scene.create_node(
+            visual=@locus.NodeVisual::from_box(
+              @locus.BoxVisual::solid(@locus.Color::from_u32_rgba(0x00ff0080U)),
+            ),
+            rect=@locus.Rect::new(96.0, 56.0, 16.0, 16.0),
+          )
+          ignore(scene.append_child(scene.root(), stroked))
+          ignore(scene.append_child(scene.root(), mover))
+          mover_ref.val = mover
+        })
+        .handle()
+    },
+    host_gen=1,
+    width=120.0,
+    height=80.0,
+    scale=1.0,
+  ).unwrap()
+  let host = @ui.VirtualMobileHost::new(host_gen=1)
+  assert_true(host.tick(app))
+  let cid = canvas_handle.val.view_id()
+  let backing = host.view(cid).unwrap().canvas_backing.unwrap()
+  // Sample all 4 edges of Rect(10, 10, 80, 40) with stroke width 4.0:
+  // top edge: y in [10, 14), x = 50
+  // bottom edge: y in [46, 50), x = 50
+  // left edge: x in [10, 14), y = 30
+  // right edge: x in [86, 90), y = 30
+  // interior: (50, 30) must stay transparent (0U)
+  assert_eq(backing.pixel_rgba(50, 11), red)
+  assert_eq(backing.pixel_rgba(50, 48), red)
+  assert_eq(backing.pixel_rgba(11, 30), red)
+  assert_eq(backing.pixel_rgba(88, 30), red)
+  assert_eq(backing.pixel_rgba(50, 30), 0U)
+
+  // Move translucent square overlapping the right stroke edge -> incremental dirty-union == full reference!
+  assert_true(
+    ctrl
+      .scene()
+      .unwrap()
+      .set_rect(mover_ref.val, @locus.Rect::new(82.0, 22.0, 16.0, 16.0)),
+  )
+  assert_true(host.tick(app))
+  let full_ref = @ui.render_canvas_full_reference(
+    ctrl.scene().unwrap(),
+    120.0,
+    80.0,
+    1.0,
+  )
+  assert_true(
+    host.view(cid).unwrap().canvas_backing.unwrap().bytes_equal(full_ref),
+  )
+
+  assert_true(app.dispose(host.text_pool()))
+  host.destroy()
+  assert_true(app.is_strictly_clean())
+  assert_true(host.text_pool().is_clean())
+}

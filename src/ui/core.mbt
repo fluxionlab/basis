@@ -993,11 +993,15 @@ fn UiCore::apply_environment(
       }
     }
   }
-  if scale_changed {
+  if scale_changed || font_scale_changed {
     for vid, canvas in self.canvases {
-      canvas.pending_full_redraw = true
-      canvas.dirty = true
-      self.dirty_canvases[vid] = ()
+      if !canvas.detached {
+        if scale_changed {
+          canvas.pending_full_redraw = true
+        }
+        canvas.dirty = true
+        self.dirty_canvases[vid] = ()
+      }
     }
   }
 }
@@ -1740,6 +1744,8 @@ pub fn UiApp::flush(
       c.dirty_nav_overlays.is_empty() &&
       c.dirty_canvases.is_empty() &&
       c.pending_haptics.is_empty() {
+      ignore(c.engine.release_retired_shaped_texts(measurer))
+      c.drain_pending_canvas_layout_releases(measurer)
       return true
     }
     let visual_ids : Array[Int32] = []
@@ -2077,6 +2083,8 @@ pub fn UiApp::flush(
     }
   }
   if ops.is_empty() && !c.needs_full_sync {
+    ignore(c.engine.release_retired_shaped_texts(measurer))
+    c.drain_pending_canvas_layout_releases(measurer)
     c.viewport_dirty = false
     c.topology_dirty = unresolved_vl_pass
     c.virtual_list_dirty = false

@@ -50,24 +50,24 @@ pub fn CanvasController::router(
 ///|
 pub fn CanvasController::mark_dirty(self : CanvasController) -> Unit {
   match self.binding.val {
-    Some(b) => {
+    Some(b) if !b.record.detached && !b.core.disposed => {
       b.record.dirty = true
       b.core.dirty_canvases[b.record.view_id] = ()
     }
-    None => ()
+    _ => ()
   }
 }
 
 ///|
 pub fn CanvasController::request_full_redraw(self : CanvasController) -> Unit {
   match self.binding.val {
-    Some(b) => {
+    Some(b) if !b.record.detached && !b.core.disposed => {
       b.record.pending_full_redraw = true
       b.record.dirty = true
       b.record.scene.mark_full_viewport_dirty()
       b.core.dirty_canvases[b.record.view_id] = ()
     }
-    None => ()
+    _ => ()
   }
 }
 
@@ -77,12 +77,12 @@ pub fn CanvasController::set_a11y_nodes(
   nodes : Array[@ui_wire.WireCanvasA11yNode],
 ) -> Unit {
   match self.binding.val {
-    Some(b) => {
+    Some(b) if !b.record.detached && !b.core.disposed => {
       b.record.a11y_nodes = nodes.copy()
       b.record.dirty = true
       b.core.dirty_canvases[b.record.view_id] = ()
     }
-    None => ()
+    _ => ()
   }
 }
 
@@ -618,24 +618,27 @@ fn UiCore::drain_pending_canvas_layout_releases(
 }
 
 ///|
-fn UiCore::cancel_and_detach_subtree_canvases(
+fn UiCore::detach_departing_subtree(
   self : UiCore,
   root_view_id : Int32,
 ) -> Unit {
-  match self.canvases.get(root_view_id) {
-    Some(canvas) => {
-      canvas.detached = true
-      canvas.cancel_all_pointers()
-    }
-    None => ()
-  }
-  let desc : Array[Int32] = []
-  self.collect_preorder(root_view_id, desc)
-  for vid in desc {
+  let ids : Array[Int32] = [root_view_id]
+  self.collect_preorder(root_view_id, ids)
+  for vid in ids {
     match self.canvases.get(vid) {
       Some(canvas) => {
         canvas.detached = true
         canvas.cancel_all_pointers()
+        self.dirty_canvases.remove(vid)
+      }
+      None => ()
+    }
+    match self.nav_overlays.get(vid) {
+      Some(overlay) => {
+        overlay.detached = true
+        overlay.active_tx = 0
+        overlay.progress = 0.0
+        self.dirty_nav_overlays.remove(vid)
       }
       None => ()
     }
