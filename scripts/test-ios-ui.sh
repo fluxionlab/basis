@@ -140,13 +140,13 @@ cases = [case for node in json.load(sys.stdin)["testNodes"] for case in walk(nod
 print("BasisUI XCTest discovered", cases)
 symbols = subprocess.check_output(["nm", "-j", sys.argv[1]], text=True)
 expected = re.findall(r"^-\[(\w+) (test\w+)\]$", symbols, re.M)
-if len(expected) < 14 or sorted(cases) != sorted((cls + "/" + name, "Passed") for cls, name in expected):
+if len(expected) < 15 or sorted(cases) != sorted((cls + "/" + name, "Passed") for cls, name in expected):
     sys.exit(f"Missing, failed, or unknown BasisUIHostTests cases. Compiled={expected} Executed={cases}")
 ' "$bundle"
 
-    echo "==> [ios_ui] Extracting iOS UIView-readback Q-01 (15-step), Q-02 (18-step) & Q-03 (19-step) golden JSONs..."
+    echo "==> [ios_ui] Extracting iOS UIView-readback Q-01 (15-step), Q-02 (18-step) & Q-03 (19-step) golden JSONs and 200-round endurance summary..."
     xcrun xcresulttool get log --type action --path "$result" | python3 -c '
-import base64, json, sys
+import base64, json, re, sys
 from pathlib import Path
 
 targets = [
@@ -158,13 +158,15 @@ state = {
     prefix: {"chunks": [], "collecting": False, "done": False}
     for prefix, _ in targets
 }
+endurance_lines = []
 
 def scan(value):
-    if all(s["done"] for s in state.values()):
-        return
     if isinstance(value, dict):
         if "testName" in value:
             for line in value.get("emittedOutput", "").splitlines():
+                if "BASIS_UI_IOS_ENDURANCE " in line:
+                    idx = line.index("BASIS_UI_IOS_ENDURANCE ")
+                    endurance_lines.append(line[idx:].strip())
                 for prefix, _ in targets:
                     s = state[prefix]
                     if s["done"]:
@@ -193,6 +195,12 @@ for prefix, out_path in targets:
         sys.exit(f"Failed to extract {prefix}_B64 payload from BasisUIHostTests xcresult")
     decoded = base64.b64decode("".join(s["chunks"])).decode("utf-8")
     out_path.write_text(decoded, encoding="utf-8")
+if not endurance_lines or not re.search(
+    r"^BASIS_UI_IOS_ENDURANCE rounds=200 normal=100 abrupt=100 weak_remaining=0 elapsed_ms=[0-9.]+ clean=1$",
+    endurance_lines[-1],
+):
+    sys.exit(f"Missing or invalid BASIS_UI_IOS_ENDURANCE summary in xcresult: {endurance_lines}")
+print(endurance_lines[-1])
 ' "$out/ios_golden.json" "$out/ios_list_editor_golden.json" "$out/ios_nav_canvas_golden.json"
 
     python3 scripts/check-ui-golden.py "$out/ios_golden.json" | tee "$out/ios_golden_check.txt"

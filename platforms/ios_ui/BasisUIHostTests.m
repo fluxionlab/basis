@@ -3384,4 +3384,216 @@ static BOOL awaitWeakObjectNil(__weak id *weakRef, NSTimeInterval timeoutSec) {
     XCTAssertEqual([host deinitPool], 0U);
 }
 
+- (void)testEndurance200RoundsRealUIKitCoreTextAndZeroLeaks {
+    UIWindow *window = awaitLiveAppWindow(self);
+    XCTAssertNotNil(window);
+
+    UIView *stage = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 700.0)];
+    [window.rootViewController.view addSubview:stage];
+
+    XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_ENDURANCE_COMPOSITE), 1);
+
+    NSHashTable<BasisUINodeView *> *weakTrackedViews = [NSHashTable weakObjectsHashTable];
+    int32_t normalTeardowns = 0;
+    int32_t abruptTeardowns = 0;
+    CFAbsoluteTime startSec = CFAbsoluteTimeGetCurrent();
+
+    for (int32_t round = 0; round < 200; round++) {
+        @autoreleasepool {
+            BasisUIHost *host = [[BasisUIHost alloc] initWithHostGen:1
+                                                         poolStartId:1
+                                                   rootContainerView:stage];
+            host.deterministicMeasure = NO; // Real CoreText shaping & drawing every round.
+            host.enableSystemHaptics = NO;
+
+            int32_t dark = round & 1;
+            int32_t inst = basis_ui_mount(1, 390.0, 700.0, 2.0, dark, 20.0, 0.0, 16.0, 0.0);
+            XCTAssertGreaterThan(inst, 0, @"round %d mount failed", round);
+            host.activeInstance = inst;
+
+            XCTAssertEqual([host tickInstance:inst], 1, @"round %d initial tick failed", round);
+            XCTAssertGreaterThan(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_CALLBACKS), 0);
+            XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_NAV_OVERLAYS), 1);
+            XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_CANVASES), 0);
+            XCTAssertLessThanOrEqual(basis_ui_stat(inst, BASIS_UI_STAT_VL_MOUNTED_ROWS), 14);
+            XCTAssertGreaterThan(host.activeViewCount, 0U);
+            XCTAssertEqual(countBasisNodeViewsInSubtree(stage), host.activeViewCount);
+
+            BasisUINavStackView *navView =
+                (BasisUINavStackView *)[host viewWithAccessibilityLabel:@"Endurance Nav Stack"];
+            BasisUIScrollView *vl =
+                (BasisUIScrollView *)[host viewWithAccessibilityLabel:@"Endurance Virtual List"];
+            BasisUIButtonView *cardBtn =
+                (BasisUIButtonView *)[host viewWithAccessibilityLabel:@"Endurance Card Action"];
+            BasisUITextFieldView *row1In =
+                (BasisUITextFieldView *)[host viewWithAccessibilityLabel:@"Endurance Row Input 1"];
+            BasisUIButtonView *pushBtn =
+                (BasisUIButtonView *)[host viewWithAccessibilityLabel:@"Endurance Push Detail"];
+            XCTAssertTrue([navView isKindOfClass:[BasisUINavStackView class]]);
+            XCTAssertTrue([vl isKindOfClass:[BasisUIScrollView class]]);
+            XCTAssertTrue([cardBtn isKindOfClass:[BasisUIButtonView class]]);
+            XCTAssertTrue([row1In isKindOfClass:[BasisUITextFieldView class]]);
+            XCTAssertTrue([pushBtn isKindOfClass:[BasisUIButtonView class]]);
+            [weakTrackedViews addObject:navView];
+            [weakTrackedViews addObject:vl];
+            [weakTrackedViews addObject:row1In];
+
+            // Home interactions: press card button + edit row 1 real UITextField + scroll 50k list.
+            XCTAssertTrue([cardBtn triggerPress]);
+            XCTAssertTrue([row1In.textField becomeFirstResponder]);
+            UITextRange *allRow1 =
+                [row1In.textField textRangeFromPosition:row1In.textField.beginningOfDocument
+                                             toPosition:row1In.textField.endOfDocument];
+            [row1In.textField replaceRange:allRow1
+                                  withText:[NSString stringWithFormat:@"R%" PRId32, round]];
+            [host synchronizeDirtyInputsForInstance:inst];
+            double scrollY = 600.0 + (double)(round % 20) * 120.0;
+            [vl setScrollOffset:CGPointMake(0.0, scrollY) dragging:YES decelerating:NO];
+            XCTAssertEqual([host tickInstance:inst], 1, @"round %d home tick failed", round);
+            XCTAssertLessThanOrEqual(basis_ui_stat(inst, BASIS_UI_STAT_VL_MOUNTED_ROWS), 14);
+            int32_t homeCallbacks = basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_CALLBACKS);
+            XCTAssertGreaterThan(homeCallbacks, 0);
+
+            // Reject-next-frame + push detail page -> recovery mounts detail & @locus canvas.
+            pushBtn =
+                (BasisUIButtonView *)[host viewWithAccessibilityLabel:@"Endurance Push Detail"];
+            XCTAssertTrue([pushBtn isKindOfClass:[BasisUIButtonView class]]);
+            host.rejectNextFrame = YES;
+            XCTAssertTrue([pushBtn triggerPress]);
+            XCTAssertEqual([host tickInstance:inst], 0, @"round %d reject tick should fail", round);
+            XCTAssertEqual(host.rejectedFrames, 1);
+            XCTAssertEqual([host tickInstance:inst], 1, @"round %d recovery tick failed", round);
+            XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_CANVASES), 1);
+            XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_NAV_OVERLAYS), 2);
+
+            // Open bottom sheet and invoke sheet button callback (with RC cycle bait).
+            BasisUIButtonView *openSheet =
+                (BasisUIButtonView *)[host viewWithAccessibilityLabel:@"Endurance Open Sheet"];
+            BasisUIBottomSheetView *sheetView =
+                (BasisUIBottomSheetView *)[host viewWithAccessibilityLabel:@"Endurance Bottom Sheet"];
+            XCTAssertTrue([openSheet isKindOfClass:[BasisUIButtonView class]]);
+            XCTAssertTrue([sheetView isKindOfClass:[BasisUIBottomSheetView class]]);
+            [weakTrackedViews addObject:sheetView];
+            XCTAssertTrue([openSheet triggerPress]);
+            XCTAssertEqual([host tickInstance:inst], 1);
+
+            BasisUIButtonView *sheetAct =
+                (BasisUIButtonView *)[host viewWithAccessibilityLabel:@"Endurance Sheet Action"];
+            XCTAssertTrue([sheetAct isKindOfClass:[BasisUIButtonView class]]);
+            XCTAssertTrue([sheetAct triggerPress]);
+            XCTAssertEqual([host tickInstance:inst], 1);
+
+            // Synchronous @locus canvas pointer capture + drag + dirty-rect redraw.
+            BasisUICanvasView *canvasView =
+                (BasisUICanvasView *)[host viewWithAccessibilityLabel:@"Endurance Canvas"];
+            XCTAssertTrue([canvasView isKindOfClass:[BasisUICanvasView class]]);
+            XCTAssertTrue(canvasView.hasBacking);
+            [weakTrackedViews addObject:canvasView];
+            XCTAssertEqual([canvasView dispatchSyncPointerId:1
+                                                        kind:BASIS_UI_CANVAS_POINTER_DOWN
+                                                       point:CGPointMake(40.0, 60.0)],
+                           7);
+            XCTAssertEqual([canvasView dispatchSyncPointerId:1
+                                                        kind:BASIS_UI_CANVAS_POINTER_MOVE
+                                                       point:CGPointMake(96.0, 60.0)],
+                           7);
+            XCTAssertEqual([host tickInstance:inst], 1);
+
+            // Verify real CoreText drawing without re-shaping during draw.
+            if (round == 0 || round == 199 || (round % 10) == 0) {
+                [host renderTreeForCoreTextVerification];
+            }
+            XCTAssertGreaterThan(host.coreTextDrawCount, 0);
+            XCTAssertEqual(host.reShapeDuringDrawCount, 0);
+
+            // Alternate normal teardown (even rounds) and abrupt mid-sheet/mid-capture teardown (odd rounds).
+            if ((round % 2) == 0) {
+                XCTAssertGreaterThanOrEqual([canvasView dispatchSyncPointerId:1
+                                                                         kind:BASIS_UI_CANVAS_POINTER_UP
+                                                                        point:CGPointMake(96.0, 60.0)],
+                                            1);
+                BasisUIButtonView *closeBtn =
+                    (BasisUIButtonView *)[host viewWithAccessibilityLabel:@"Endurance Sheet Close"];
+                XCTAssertTrue([closeBtn isKindOfClass:[BasisUIButtonView class]]);
+                XCTAssertTrue([closeBtn triggerPress]);
+                XCTAssertEqual([host tickInstance:inst], 1);
+
+                BasisUIButtonView *popBtn =
+                    (BasisUIButtonView *)[host viewWithAccessibilityLabel:@"Endurance Pop Detail"];
+                XCTAssertTrue([popBtn isKindOfClass:[BasisUIButtonView class]]);
+                XCTAssertTrue([popBtn triggerPress]);
+                XCTAssertEqual([host tickInstance:inst], 1);
+                XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_CANVASES), 0);
+                XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_NAV_OVERLAYS), 1);
+                XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_CALLBACKS), homeCallbacks);
+                closeBtn = nil;
+                popBtn = nil;
+                normalTeardowns += 1;
+            } else {
+                XCTAssertEqual([canvasView dispatchSyncPointerId:1
+                                                            kind:BASIS_UI_CANVAS_POINTER_MOVE
+                                                           point:CGPointMake(116.0, 60.0)],
+                               7);
+                abruptTeardowns += 1;
+            }
+
+            // Clear local strong view references before disposing host & instance.
+            navView = nil;
+            vl = nil;
+            cardBtn = nil;
+            row1In = nil;
+            pushBtn = nil;
+            openSheet = nil;
+            sheetView = nil;
+            sheetAct = nil;
+            canvasView = nil;
+
+            // Strict cleanliness check: basis_ui_dispose verifies is_clean() && is_strictly_clean()
+            // && 0 active views / canvases / nav overlays / callback slots.
+            XCTAssertEqual([host disposeInstance:inst], 1, @"round %d dispose not strictly clean", round);
+            [CATransaction flush];
+
+            XCTAssertTrue([host isPoolClean], @"round %d text pool not clean", round);
+            XCTAssertEqual(host.activeViewCount, 0U, @"round %d active views leaked", round);
+            XCTAssertEqual(countBasisNodeViewsInSubtree(stage), 0U, @"round %d subviews leaked", round);
+            XCTAssertEqual(host.cfReleaseCount, host.cfAllocCount, @"round %d CoreText CF leak", round);
+            XCTAssertEqual(host.textPool->active_count, 0U);
+            XCTAssertEqual(host.textPool->violation_count, 0);
+            XCTAssertEqual(host.textPool->premature_release_count, 0);
+            XCTAssertEqual(host.canvasBackingReleaseCount, host.canvasBackingAllocCount);
+            XCTAssertEqual(host.activeCanvasBackingCount, 0);
+            XCTAssertEqual(host.reShapeDuringDrawCount, 0);
+            XCTAssertEqual([host deinitPool], 0U, @"round %d deinitPool leaked entries", round);
+        }
+    }
+
+    XCTAssertEqual(normalTeardowns, 100);
+    XCTAssertEqual(abruptTeardowns, 100);
+
+    // Wait briefly for UIKit/CoreAnimation to drain weak view references across all 200 rounds.
+    NSDate *weakDeadline = [NSDate dateWithTimeIntervalSinceNow:2.0];
+    while (weakTrackedViews.allObjects.count > 0U && [weakDeadline timeIntervalSinceNow] > 0.0) {
+        @autoreleasepool {
+            [CATransaction flush];
+            [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
+        }
+    }
+    NSUInteger weakRemaining = weakTrackedViews.allObjects.count;
+    double elapsedMs = (CFAbsoluteTimeGetCurrent() - startSec) * 1000.0;
+    fprintf(
+        stdout,
+        "BASIS_UI_IOS_ENDURANCE rounds=200 normal=%" PRId32 " abrupt=%" PRId32
+        " weak_remaining=%lu elapsed_ms=%.1f clean=%d\n",
+        normalTeardowns,
+        abruptTeardowns,
+        (unsigned long)weakRemaining,
+        elapsedMs,
+        (weakRemaining == 0U) ? 1 : 0);
+    fflush(stdout);
+
+    XCTAssertEqual(weakRemaining, 0U, @"ARC retain cycle left %lu UIViews alive after 200 rounds", (unsigned long)weakRemaining);
+    [stage removeFromSuperview];
+    XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE), 1);
+}
+
 @end

@@ -234,6 +234,14 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
         return nativePoolHolders(hostHandle, shapedTextId);
     }
 
+    public int[] getJniDiagnostics() {
+        int[] stats = nativeJniDiagnostics();
+        if (stats == null || stats.length < 3) {
+            return new int[] { -1, -1, -1 };
+        }
+        return stats;
+    }
+
     public int selectRoot(int rootKind) {
         return nativeSelectRoot(rootKind);
     }
@@ -291,6 +299,25 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
             double safeRight) {
         return mountRoot(
                 BasisUIGeometry.ROOT_NAV_CANVAS_GOLDEN,
+                width,
+                height,
+                darkMode,
+                safeTop,
+                safeLeft,
+                safeBottom,
+                safeRight);
+    }
+
+    public int mountEnduranceComposite(
+            double width,
+            double height,
+            boolean darkMode,
+            double safeTop,
+            double safeLeft,
+            double safeBottom,
+            double safeRight) {
+        return mountRoot(
+                BasisUIGeometry.ROOT_ENDURANCE_COMPOSITE,
                 width,
                 height,
                 darkMode,

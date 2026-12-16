@@ -116,6 +116,7 @@ expected_native = {
     'nativeFinishDrawTicket',
     'nativePoolStats',
     'nativePoolHolders',
+    'nativeJniDiagnostics',
     'nativeVerifyBorrowEnqueue',
 }
 expected_callbacks = {'onMeasure', 'onPhysicalDestroy', 'onApplyFrame', 'onDecodedLocusFrame'}

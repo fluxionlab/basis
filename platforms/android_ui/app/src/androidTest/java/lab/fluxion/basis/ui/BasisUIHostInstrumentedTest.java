@@ -3430,4 +3430,227 @@ public final class BasisUIHostInstrumentedTest {
             });
         }
     }
+
+    @Test
+    public void endurance200RoundsRealViewsStaticLayoutJniAndZeroLeaks() {
+        try (ActivityScenario<BasisUIActivity> scenario = ActivityScenario.launch(BasisUIActivity.class)) {
+            awaitMounted(scenario);
+            scenario.onActivity(activity -> {
+                BasisUIViews.RootContainerView stage = new BasisUIViews.RootContainerView(activity);
+                activity.screen.addView(stage);
+                stage.requestFocus();
+
+                int[] jniBaseline = activity.uiHost.getJniDiagnostics();
+                assertTrue("baseline live hosts must be >= 1", jniBaseline[0] >= 1);
+                assertEquals("baseline weak global refs must match live hosts", jniBaseline[0], jniBaseline[1]);
+                assertEquals("baseline JNI local refs must be 0", 0, jniBaseline[2]);
+
+                int normalTeardowns = 0;
+                int abruptTeardowns = 0;
+                long startMs = SystemClock.elapsedRealtime();
+                boolean bodyCompleted = false;
+
+                try {
+                    for (int round = 0; round < 200; round++) {
+                        BasisUIHost host = new BasisUIHost(1, 1, 2.0, stage);
+                        host.deterministicMeasure = false; // Real StaticLayout shaping & drawing.
+                        host.enableSystemHaptics = false;
+                        int inst = 0;
+                        boolean disposed = false;
+
+                        try {
+                            boolean dark = (round & 1) == 1;
+                            inst = host.mountEnduranceComposite(
+                                    390.0, 700.0, dark, 20.0, 0.0, 16.0, 0.0);
+                            assertTrue("round " + round + " mount failed", inst > 0);
+                            host.setActiveInstance(inst);
+
+                            assertEquals("round " + round + " initial tick", 1, host.tickInstance(inst));
+                            assertTrue(host.stat(inst, BasisUIGeometry.STAT_ACTIVE_CALLBACKS) > 0);
+                            assertEquals(1, host.stat(inst, BasisUIGeometry.STAT_ACTIVE_NAV_OVERLAYS));
+                            assertEquals(0, host.stat(inst, BasisUIGeometry.STAT_ACTIVE_CANVASES));
+                            assertTrue(host.stat(inst, BasisUIGeometry.STAT_VL_MOUNTED_ROWS) <= 14);
+                            assertTrue(host.getActiveViewCount() > 0);
+                            assertEquals(host.getActiveViewCount(), countBasisNodeViewsInSubtree(stage));
+
+                            BasisUIViews.ScrollNodeView vl =
+                                    (BasisUIViews.ScrollNodeView)
+                                            host.viewWithAccessibilityLabel("Endurance Virtual List");
+                            BasisUIViews.ButtonNodeView cardBtn =
+                                    (BasisUIViews.ButtonNodeView)
+                                            host.viewWithAccessibilityLabel("Endurance Card Action");
+                            BasisUIViews.EditTextNodeView row1In =
+                                    (BasisUIViews.EditTextNodeView)
+                                            host.viewWithAccessibilityLabel("Endurance Row Input 1");
+                            assertNotNull(vl);
+                            assertNotNull(cardBtn);
+                            assertNotNull(row1In);
+
+                            // Home interactions: card press + real EditText edit + 50,000-row scroll.
+                            assertTrue(cardBtn.triggerPress());
+                            assertTrue(row1In.getEditText().requestFocus());
+                            InputConnection ic =
+                                    row1In.getEditText().onCreateInputConnection(new EditorInfo());
+                            assertNotNull(ic);
+                            row1In.getEditText().setSelection(0, row1In.getEditText().getText().length());
+                            assertTrue(ic.commitText("R" + round, 1));
+                            host.synchronizeDirtyInputs(inst);
+                            double scrollY = 600.0 + (double) (round % 20) * 120.0;
+                            vl.setScrollOffset(0.0, scrollY, true, false);
+                            assertEquals("round " + round + " home tick", 1, host.tickInstance(inst));
+                            assertTrue(host.stat(inst, BasisUIGeometry.STAT_VL_MOUNTED_ROWS) <= 14);
+                            int homeCallbacks = host.stat(inst, BasisUIGeometry.STAT_ACTIVE_CALLBACKS);
+                            assertTrue(homeCallbacks > 0);
+
+                            // Reject-next-frame + push detail page -> recovery mounts detail & @locus canvas.
+                            BasisUIViews.ButtonNodeView pushBtn =
+                                    (BasisUIViews.ButtonNodeView)
+                                            host.viewWithAccessibilityLabel("Endurance Push Detail");
+                            assertNotNull(pushBtn);
+                            host.setRejectNextFrame(true);
+                            assertTrue(pushBtn.triggerPress());
+                            assertEquals("round " + round + " reject tick", 0, host.tickInstance(inst));
+                            assertEquals(1, host.getRejectedFrames());
+                            assertEquals("round " + round + " recovery tick", 1, host.tickInstance(inst));
+                            assertEquals(1, host.stat(inst, BasisUIGeometry.STAT_ACTIVE_CANVASES));
+                            assertEquals(2, host.stat(inst, BasisUIGeometry.STAT_ACTIVE_NAV_OVERLAYS));
+
+                            // Open bottom sheet and invoke sheet button callback (with RC cycle bait).
+                            BasisUIViews.ButtonNodeView openSheet =
+                                    (BasisUIViews.ButtonNodeView)
+                                            host.viewWithAccessibilityLabel("Endurance Open Sheet");
+                            assertNotNull(openSheet);
+                            assertTrue(openSheet.triggerPress());
+                            assertEquals(1, host.tickInstance(inst));
+
+                            BasisUIViews.ButtonNodeView sheetAct =
+                                    (BasisUIViews.ButtonNodeView)
+                                            host.viewWithAccessibilityLabel("Endurance Sheet Action");
+                            assertNotNull(sheetAct);
+                            assertTrue(sheetAct.triggerPress());
+                            assertEquals(1, host.tickInstance(inst));
+
+                            // Synchronous @locus canvas pointer capture + drag + dirty-rect redraw.
+                            BasisUIViews.CanvasNodeView canvasView =
+                                    (BasisUIViews.CanvasNodeView)
+                                            host.viewWithAccessibilityLabel("Endurance Canvas");
+                            assertNotNull(canvasView);
+                            assertTrue(canvasView.hasBacking());
+                            assertEquals(
+                                    7,
+                                    canvasView.dispatchSyncPointer(
+                                            1, BasisUIGeometry.CANVAS_POINTER_DOWN, 40.0, 60.0));
+                            assertEquals(
+                                    7,
+                                    canvasView.dispatchSyncPointer(
+                                            1, BasisUIGeometry.CANVAS_POINTER_MOVE, 96.0, 60.0));
+                            assertEquals(1, host.tickInstance(inst));
+
+                            // Real StaticLayout draw pass with 0 re-shaping during draw.
+                            if (round == 0 || round == 199 || (round % 20) == 0) {
+                                Bitmap bmp = host.renderTreeForStaticLayoutVerification();
+                                bmp.recycle();
+                            }
+                            assertTrue(host.getStaticLayoutDrawCount() > 0);
+                            assertEquals(0, host.getReShapeDuringDrawCount());
+
+                            // Alternate normal teardown (even rounds) and abrupt mid-sheet/mid-capture teardown (odd rounds).
+                            if ((round % 2) == 0) {
+                                assertTrue(
+                                        canvasView.dispatchSyncPointer(
+                                                        1, BasisUIGeometry.CANVAS_POINTER_UP, 96.0, 60.0)
+                                                >= 1);
+                                BasisUIViews.ButtonNodeView closeBtn =
+                                        (BasisUIViews.ButtonNodeView)
+                                                host.viewWithAccessibilityLabel("Endurance Sheet Close");
+                                assertNotNull(closeBtn);
+                                assertTrue(closeBtn.triggerPress());
+                                assertEquals(1, host.tickInstance(inst));
+
+                                BasisUIViews.ButtonNodeView popBtn =
+                                        (BasisUIViews.ButtonNodeView)
+                                                host.viewWithAccessibilityLabel("Endurance Pop Detail");
+                                assertNotNull(popBtn);
+                                assertTrue(popBtn.triggerPress());
+                                assertEquals(1, host.tickInstance(inst));
+                                assertEquals(0, host.stat(inst, BasisUIGeometry.STAT_ACTIVE_CANVASES));
+                                assertEquals(1, host.stat(inst, BasisUIGeometry.STAT_ACTIVE_NAV_OVERLAYS));
+                                assertEquals(
+                                        homeCallbacks,
+                                        host.stat(inst, BasisUIGeometry.STAT_ACTIVE_CALLBACKS));
+                                normalTeardowns += 1;
+                            } else {
+                                assertEquals(
+                                        7,
+                                        canvasView.dispatchSyncPointer(
+                                                1, BasisUIGeometry.CANVAS_POINTER_MOVE, 116.0, 60.0));
+                                abruptTeardowns += 1;
+                            }
+
+                            // Strict cleanliness check: nativeDispose verifies is_clean() && is_strictly_clean()
+                            // && 0 active views / canvases / nav overlays / callback slots.
+                            assertEquals("round " + round + " dispose not strictly clean", 1, host.disposeInstance(inst));
+                            disposed = true;
+
+                            int[] poolStats = host.getPoolStats();
+                            assertEquals("round " + round + " pool clean flag", 1, poolStats[0]);
+                            assertEquals("round " + round + " pool active_count", 0, poolStats[1]);
+                            assertEquals("round " + round + " pool violation_count", 0, poolStats[5]);
+                            assertEquals("round " + round + " pool premature_release_count", 0, poolStats[6]);
+                            assertTrue(host.isPoolClean());
+                            assertEquals(0, host.getActiveViewCount());
+                            assertEquals(0, countBasisNodeViewsInSubtree(stage));
+                            assertEquals(0, host.getLiveStaticLayoutCount());
+                            assertEquals(host.getStaticLayoutAllocCount(), host.getStaticLayoutReleaseCount());
+                            assertEquals(host.getCanvasBackingAllocCount(), host.getCanvasBackingReleaseCount());
+                            assertEquals(0, host.getActiveCanvasBackingCount());
+                            assertEquals(0, host.getReShapeDuringDrawCount());
+                        } finally {
+                            if (inst > 0 && !disposed) {
+                                host.disposeInstance(inst);
+                            }
+                            int leaked = host.destroyHost();
+                            if (disposed) {
+                                assertEquals("round " + round + " destroyHost pool leak", 0, leaked);
+                            }
+                        }
+
+                        int[] jniAfter = activity.uiHost.getJniDiagnostics();
+                        assertEquals("round " + round + " JNI live hosts delta", jniBaseline[0], jniAfter[0]);
+                        assertEquals("round " + round + " JNI weak global refs delta", jniBaseline[1], jniAfter[1]);
+                        assertEquals("round " + round + " JNI local refs leaked", 0, jniAfter[2]);
+                    }
+
+                    assertEquals(100, normalTeardowns);
+                    assertEquals(100, abruptTeardowns);
+                    int[] jniFinal = activity.uiHost.getJniDiagnostics();
+                    int jniLeaks =
+                            Math.abs(jniFinal[0] - jniBaseline[0])
+                                    + Math.abs(jniFinal[1] - jniBaseline[1])
+                                    + Math.abs(jniFinal[2]);
+                    assertEquals(0, jniLeaks);
+
+                    long elapsedMs = SystemClock.elapsedRealtime() - startMs;
+                    Log.i(
+                            LOG_TAG,
+                            "BASIS_UI_ANDROID_ENDURANCE rounds=200 normal="
+                                    + normalTeardowns
+                                    + " abrupt="
+                                    + abruptTeardowns
+                                    + " jni_leaks="
+                                    + jniLeaks
+                                    + " elapsed_ms="
+                                    + elapsedMs
+                                    + " clean=1");
+                    bodyCompleted = true;
+                } finally {
+                    activity.screen.removeView(stage);
+                    int restored = activity.uiHost.selectRoot(BasisUIGeometry.ROOT_SHOWCASE);
+                    if (bodyCompleted) {
+                        assertEquals(1, restored);
+                    }
+                }
+            });
+        }
+    }
 }

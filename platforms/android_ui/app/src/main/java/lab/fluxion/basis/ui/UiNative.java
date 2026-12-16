@@ -43,6 +43,7 @@ abstract class UiNative {
     final native int nativeFinishDrawTicket(int hostHandle, int ticketId);
     final native int[] nativePoolStats(int hostHandle);
     final native int[] nativePoolHolders(int hostHandle, int shapedTextId);
+    final native int[] nativeJniDiagnostics();
     final native boolean nativeVerifyBorrowEnqueue(int hostHandle, int instance, int viewId);
 
     abstract double[] onMeasure(int shapedTextId, String text, double fontSize, boolean hasMaxWidth, double maxWidth);

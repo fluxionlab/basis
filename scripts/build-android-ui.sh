@@ -186,7 +186,7 @@ out = subprocess.check_output([
 ], text=True)
 compiled = [tuple(line.split()) for line in out.splitlines() if line.strip()]
 print(f"BasisUI Android instrumented compiled: {compiled}", file=sys.stderr)
-if len(expected) < 14 or sorted(compiled) != sorted(expected):
+if len(expected) < 15 or sorted(compiled) != sorted(expected):
     sys.exit(f"BasisUI Android instrumented compiled mismatch: expected={expected} compiled={compiled}")
 
 found = []
@@ -251,6 +251,17 @@ Path(sys.argv[3]).write_bytes(
 Path(sys.argv[4]).write_bytes(
     extract_payload("BASIS_UI_ANDROID_NAV_CANVAS_GOLDEN", "BASIS_UI_ANDROID_NAV_CANVAS_GOLDEN_GZB64", True)
 )
+endurance_lines = [
+    line.strip()
+    for line in log_text.splitlines()
+    if line.strip().startswith("BASIS_UI_ANDROID_ENDURANCE ")
+]
+if not endurance_lines or not re.search(
+    r"^BASIS_UI_ANDROID_ENDURANCE rounds=200 normal=100 abrupt=100 jni_leaks=0 elapsed_ms=\d+ clean=1$",
+    endurance_lines[-1],
+):
+    sys.exit(f"Missing or invalid BASIS_UI_ANDROID_ENDURANCE summary in {sys.argv[1]}: {endurance_lines}")
+print(endurance_lines[-1])
 PY
 
   python3 scripts/check-ui-golden.py "$dir/android_golden.json" | tee "$dir/android_golden_check.txt"

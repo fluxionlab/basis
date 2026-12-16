@@ -16,6 +16,7 @@ public final class BasisUIGeometry {
     public static final int ROOT_LIST_EDITOR_GOLDEN = 1;
     public static final int ROOT_LIST_EDITOR_SCALE_50K = 2;
     public static final int ROOT_NAV_CANVAS_GOLDEN = 3;
+    public static final int ROOT_ENDURANCE_COMPOSITE = 4;
 
     public static final int VIEW_COLUMN = 1;
     public static final int VIEW_ROW = 2;

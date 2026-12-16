@@ -52,6 +52,16 @@ typedef struct {
 static int g_moonbit_initialized = 0;
 static int32_t g_next_host_handle = 1;
 static AndroidUiHost *g_hosts = NULL;
+static int32_t g_live_hosts = 0;
+static int32_t g_live_weak_global_refs = 0;
+static int32_t g_live_local_refs = 0;
+
+static void tracked_delete_local_ref(JNIEnv *env, jobject obj) {
+  if (obj != NULL) {
+    (*env)->DeleteLocalRef(env, obj);
+    g_live_local_refs -= 1;
+  }
+}
 
 static void ensure_moonbit_init(void) {
   if (!g_moonbit_initialized) {
@@ -214,10 +224,11 @@ static BasisUiMeasureResult android_measure_cb(
   const jchar zero_char = 0;
   const jchar *chars = (utf16_len > 0 && utf16 != NULL) ? (const jchar *)utf16 : &zero_char;
   jstring jtext = (*env)->NewString(env, chars, (jsize)utf16_len);
+  if (jtext != NULL) {
+    g_live_local_refs += 1;
+  }
   if (jtext == NULL || (*env)->ExceptionCheck(env)) {
-    if (jtext != NULL) {
-      (*env)->DeleteLocalRef(env, jtext);
-    }
+    tracked_delete_local_ref(env, jtext);
     (void)basis_text_pool_release_layout(&h->pool, shaped_id);
     return empty;
   }
@@ -231,12 +242,13 @@ static BasisUiMeasureResult android_measure_cb(
       (jdouble)font_size,
       (jboolean)(has_max_width != 0 ? 1 : 0),
       (jdouble)max_width);
-  (*env)->DeleteLocalRef(env, jtext);
+  if (metrics != NULL) {
+    g_live_local_refs += 1;
+  }
+  tracked_delete_local_ref(env, jtext);
 
   if (metrics == NULL || (*env)->ExceptionCheck(env)) {
-    if (metrics != NULL) {
-      (*env)->DeleteLocalRef(env, metrics);
-    }
+    tracked_delete_local_ref(env, metrics);
     (void)basis_text_pool_release_layout(&h->pool, shaped_id);
     return empty;
   }
@@ -246,7 +258,7 @@ static BasisUiMeasureResult android_measure_cb(
   if (len == 5) {
     (*env)->GetDoubleArrayRegion(env, metrics, 0, 5, vals);
   }
-  (*env)->DeleteLocalRef(env, metrics);
+  tracked_delete_local_ref(env, metrics);
 
   if (len != 5 || (*env)->ExceptionCheck(env) || !isfinite(vals[0]) || !isfinite(vals[1]) ||
       !isfinite(vals[2]) || !isfinite(vals[3]) || !isfinite(vals[4]) || vals[0] < 0.0 ||
@@ -364,10 +376,11 @@ static int32_t submit_frame_bytes(AndroidUiHost *h, const uint8_t *frame, int32_
 
   /* Phase C: Copy validated frame to Java byte[] and apply to real Android View hierarchy. */
   jbyteArray jframe = (*env)->NewByteArray(env, (jsize)frame_len);
+  if (jframe != NULL) {
+    g_live_local_refs += 1;
+  }
   if (jframe == NULL || (*env)->ExceptionCheck(env)) {
-    if (jframe != NULL) {
-      (*env)->DeleteLocalRef(env, jframe);
-    }
+    tracked_delete_local_ref(env, jframe);
     for (size_t i = 0U; i < staged_count; i++) {
       (void)basis_text_pool_cancel_candidate(&h->pool, staged[i]);
     }
@@ -381,7 +394,7 @@ static int32_t submit_frame_bytes(AndroidUiHost *h, const uint8_t *frame, int32_
   if (!(*env)->ExceptionCheck(env)) {
     applied = (*env)->CallBooleanMethod(env, h->active_peer, h->mid_on_apply_frame, jframe);
   }
-  (*env)->DeleteLocalRef(env, jframe);
+  tracked_delete_local_ref(env, jframe);
 
   if (!applied || (*env)->ExceptionCheck(env)) {
     for (size_t i = 0U; i < staged_count; i++) {
@@ -457,7 +470,11 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeCreateHost(
     jint pool_start_id) {
   ensure_moonbit_init();
   jclass cls = (*env)->GetObjectClass(env, peer);
+  if (cls != NULL) {
+    g_live_local_refs += 1;
+  }
   if (cls == NULL || (*env)->ExceptionCheck(env)) {
+    tracked_delete_local_ref(env, cls);
     return 0;
   }
   jmethodID mid_measure = (*env)->GetMethodID(env, cls, "onMeasure", "(ILjava/lang/String;DZD)[D");
@@ -465,7 +482,7 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeCreateHost(
   jmethodID mid_apply = (*env)->GetMethodID(env, cls, "onApplyFrame", "([B)Z");
   jmethodID mid_decoded_locus =
       (*env)->GetMethodID(env, cls, "onDecodedLocusFrame", "(I[I[I[D)V");
-  (*env)->DeleteLocalRef(env, cls);
+  tracked_delete_local_ref(env, cls);
   if (mid_measure == NULL || mid_destroy == NULL || mid_apply == NULL ||
       mid_decoded_locus == NULL || (*env)->ExceptionCheck(env)) {
     return 0;
@@ -476,13 +493,21 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeCreateHost(
     return 0;
   }
   h->owner = (*env)->NewWeakGlobalRef(env, peer);
+  if (h->owner != NULL) {
+    g_live_weak_global_refs += 1;
+  }
   if (h->owner == NULL || (*env)->ExceptionCheck(env)) {
+    if (h->owner != NULL) {
+      (*env)->DeleteWeakGlobalRef(env, h->owner);
+      g_live_weak_global_refs -= 1;
+    }
     free(h);
     return 0;
   }
   if (basis_text_pool_init(&h->pool, (int32_t)pool_start_id, android_pool_destroy_fn, h) !=
       BASIS_TEXT_POOL_OK) {
     (*env)->DeleteWeakGlobalRef(env, h->owner);
+    g_live_weak_global_refs -= 1;
     free(h);
     return 0;
   }
@@ -500,6 +525,7 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeCreateHost(
   h->mid_on_decoded_locus_frame = mid_decoded_locus;
   h->next = g_hosts;
   g_hosts = h;
+  g_live_hosts += 1;
   return (jint)h->handle;
 }
 
@@ -512,6 +538,7 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeDestroyHost(
     AndroidUiHost *h = *link;
     if (h->handle == (int32_t)host_handle && (*env)->IsSameObject(env, peer, h->owner)) {
       *link = h->next;
+      g_live_hosts -= 1;
       size_t leaked = 0U;
       if (h->pool_initialized) {
         h->pool_initialized = 0;
@@ -522,6 +549,7 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeDestroyHost(
       }
       free(h->tickets);
       (*env)->DeleteWeakGlobalRef(env, h->owner);
+      g_live_weak_global_refs -= 1;
       free(h);
       return (jint)leaked;
     }
@@ -1263,18 +1291,21 @@ JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeDecodeLocusW
   }
 
   jintArray jdamage = (*env)->NewIntArray(env, (jsize)damage_len);
+  if (jdamage != NULL) {
+    g_live_local_refs += 1;
+  }
   jintArray jints = (*env)->NewIntArray(env, (jsize)ints_len);
+  if (jints != NULL) {
+    g_live_local_refs += 1;
+  }
   jdoubleArray jdbls = (*env)->NewDoubleArray(env, (jsize)dbls_len);
+  if (jdbls != NULL) {
+    g_live_local_refs += 1;
+  }
   if (jdamage == NULL || jints == NULL || jdbls == NULL || (*env)->ExceptionCheck(env)) {
-    if (jdamage != NULL) {
-      (*env)->DeleteLocalRef(env, jdamage);
-    }
-    if (jints != NULL) {
-      (*env)->DeleteLocalRef(env, jints);
-    }
-    if (jdbls != NULL) {
-      (*env)->DeleteLocalRef(env, jdbls);
-    }
+    tracked_delete_local_ref(env, jdamage);
+    tracked_delete_local_ref(env, jints);
+    tracked_delete_local_ref(env, jdbls);
     free(damage_px);
     free(cmd_ints);
     free(cmd_dbls);
@@ -1300,9 +1331,9 @@ JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeDecodeLocusW
     leave_scope(guard);
   }
   jboolean success = (*env)->ExceptionCheck(env) ? 0 : 1;
-  (*env)->DeleteLocalRef(env, jdamage);
-  (*env)->DeleteLocalRef(env, jints);
-  (*env)->DeleteLocalRef(env, jdbls);
+  tracked_delete_local_ref(env, jdamage);
+  tracked_delete_local_ref(env, jints);
+  tracked_delete_local_ref(env, jdbls);
   return success;
 }
 
@@ -1581,6 +1612,23 @@ JNIEXPORT jintArray JNICALL Java_lab_fluxion_basis_ui_UiNative_nativePoolHolders
     }
   }
   (*env)->SetIntArrayRegion(env, out, 0, 5, vals);
+  return out;
+}
+
+JNIEXPORT jintArray JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeJniDiagnostics(
+    JNIEnv *env,
+    jobject peer) {
+  (void)peer;
+  jintArray out = (*env)->NewIntArray(env, 3);
+  if (out == NULL) {
+    return NULL;
+  }
+  jint vals[3] = {
+      (jint)g_live_hosts,
+      (jint)g_live_weak_global_refs,
+      (jint)g_live_local_refs,
+  };
+  (*env)->SetIntArrayRegion(env, out, 0, 3, vals);
   return out;
 }
 
