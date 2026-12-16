@@ -2470,18 +2470,10 @@ pub fn UiApp::dispose(self : UiApp, measurer : &@layout.TextMeasurer) -> Bool {
   c.drain_pending_canvas_layout_releases(measurer)
   c.confirmed.clear()
   c.root_slots.clear()
-  c.views.clear()
-  c.press_handlers.clear()
-  c.pointer_handlers.clear()
-  c.image_loaded_handlers.clear()
-  c.image_failed_handlers.clear()
-  c.scroll_handlers.clear()
-  c.text_input_change_handlers.clear()
-  c.text_input_state_handlers.clear()
-  c.text_input_focus_handlers.clear()
-  c.virtual_lists.clear()
-  c.nav_overlays.clear()
-  c.canvases.clear()
+  // Do NOT `.clear()` views, handler maps, virtual_lists, nav_overlays, or canvases here:
+  // every entry must be drained by `OwnerScope::on_cleanup` during `c.root_scope.dispose()`
+  // so `active_view_count()`, `active_callback_slot_count()`, `is_clean()`, and RSS checks
+  // never mask a missing cleanup or Perceus RC cycle.
   c.dirty_box_styles.clear()
   c.dirty_text_visuals.clear()
   c.dirty_images.clear()

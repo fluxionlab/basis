@@ -50,7 +50,7 @@ done
 echo "==> [ui_native] Checking archive ABI, single moonbit_init, and #borrow boundaries..."
 python3 scripts/check-ui-abi.py "$out"
 
-echo "==> [ui_native] Linking and running C11 roundtrip + Q-01 (15-step), Q-02 (18-step), Q-03 (19-step) golden trajectories + 50,000-row scale..."
+echo "==> [ui_native] Linking and running C11 roundtrip + Q-01 (15-step), Q-02 (18-step), Q-03 (19-step) golden trajectories + 50,000-row scale + 200-round RSS endurance..."
 clang "${common[@]}" "${strict[@]}" \
   "$out/basis_text_pool.o" \
   "$out/basis_ui_wire.o" \
@@ -64,6 +64,7 @@ clang "${common[@]}" "${strict[@]}" \
   --golden-json "$out/c11_golden.json" \
   --list-editor-golden-json "$out/c11_list_editor_golden.json" \
   --nav-canvas-golden-json "$out/c11_nav_canvas_golden.json" | tee "$out/roundtrip.txt"
+grep -q "endurance_rounds=200 .*rss_stable=1 asan=0 clean=1" "$out/roundtrip.txt"
 python3 scripts/check-ui-golden.py "$out/c11_golden.json" | tee "$out/golden_check.txt"
 python3 scripts/check-ui-list-editor-golden.py "$out/c11_list_editor_golden.json" | tee "$out/list_editor_golden_check.txt"
 python3 scripts/check-ui-nav-canvas-golden.py "$out/c11_nav_canvas_golden.json" | tee "$out/nav_canvas_golden_check.txt"
@@ -84,6 +85,7 @@ clang "${common[@]}" "${strict[@]}" "${san_flags[@]}" \
   -lm -o "$out/basis_ui_roundtrip_asan"
 ASAN_OPTIONS="detect_leaks=0:halt_on_error=1" UBSAN_OPTIONS="print_stacktrace=1:halt_on_error=1" \
   "$out/basis_ui_roundtrip_asan" | tee "$out/roundtrip_asan.txt"
+grep -q "endurance_rounds=200 .*asan=1 clean=1" "$out/roundtrip_asan.txt"
 
 if [[ $c11_only -eq 1 ]]; then
   exit 0

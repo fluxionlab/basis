@@ -84,7 +84,8 @@ pub fn set_root(root : (@ui.ViewCtx) -> Unit) -> Unit {
 ///|
 /// Selects one of the built-in deterministic roots mounted by subsequent `basis_ui_mount` calls:
 /// `0 = showcase_card_root` (default), `1 = list_editor_golden_root`,
-/// `2 = list_editor_scale_50k_root`, `3 = nav_canvas_golden_root`.
+/// `2 = list_editor_scale_50k_root`, `3 = nav_canvas_golden_root`,
+/// `4 = endurance_composite_root`.
 /// Returns `1` on success, `0` on invalid `root_kind` without mutating the current root.
 #export_name("basis_ui_select_root")
 pub fn select_root(root_kind : Int32) -> Int32 {
@@ -103,6 +104,10 @@ pub fn select_root(root_kind : Int32) -> Int32 {
     }
     3 => {
       active_root.val = @ui_demos.nav_canvas_golden_root
+      1
+    }
+    4 => {
+      active_root.val = @ui_demos.endurance_composite_root
       1
     }
     _ => 0
@@ -170,11 +175,7 @@ pub fn mount(
 /// Decodes and enqueues a borrowed binary uplink event packet.
 #borrow(event)
 #export_name("basis_ui_enqueue_event")
-pub fn enqueue_event(
-  instance : Int32,
-  event : Bytes,
-  length : Int32,
-) -> Int32 {
+pub fn enqueue_event(instance : Int32, event : Bytes, length : Int32) -> Int32 {
   guard instances.get(instance) is Some(app) else { return 0 }
   if length == event.length() && app.enqueue_event_bytes(event) {
     1
@@ -215,7 +216,7 @@ pub fn canvas_pointer(
 #export_name("basis_ui_flush")
 pub fn flush(instance : Int32) -> Int32 {
   guard instances.get(instance) is Some(app) else { return 0 }
-  let measurer = NativeTextMeasurer::{ failed: false }
+  let measurer = NativeTextMeasurer::{ failed: false, }
   let ok = app.flush(measurer, bytes => {
     !measurer.failed && submit_frame(bytes, bytes.length()) == 1
   })
@@ -255,7 +256,7 @@ pub fn reconnect(
     bottom=safe_bottom,
     right=safe_right,
   )
-  let measurer = NativeTextMeasurer::{ failed: false }
+  let measurer = NativeTextMeasurer::{ failed: false, }
   if app.reconnect(
       new_host_gen,
       width,
@@ -279,7 +280,7 @@ pub fn reconnect(
 pub fn dispose(instance : Int32) -> Int32 {
   guard instances.get(instance) is Some(app) else { return 0 }
   instances.remove(instance)
-  let measurer = NativeTextMeasurer::{ failed: false }
+  let measurer = NativeTextMeasurer::{ failed: false, }
   let ok = app.dispose(measurer) &&
     app.is_clean() &&
     app.is_strictly_clean() &&

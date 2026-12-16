@@ -10,6 +10,8 @@ import {
 // Values
 pub fn capture_view_snapshots(@ui.VirtualMobileHost) -> Array[GoldenViewSnapshot]
 
+pub fn endurance_composite_root(@ui.ViewCtx) -> Unit
+
 pub fn list_editor_golden_expected_json() -> String
 
 pub fn list_editor_golden_root(@ui.ViewCtx) -> Unit
@@ -33,6 +35,15 @@ pub fn showcase_golden_expected_json() -> String
 // Errors
 
 // Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct EnduranceRowItem {
+  key : Int32
+  title : String
+  body : String
+  expanded : Bool
+  multiline : Bool
+}
+
 #derive(Eq, @debug.Debug)
 pub struct GoldenScrollSnapshot {
   content_width_centipt : Int64

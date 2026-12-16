@@ -1,3 +1,13 @@
+#if defined(__APPLE__)
+#ifndef _DARWIN_C_SOURCE
+#define _DARWIN_C_SOURCE 1
+#endif
+#elif defined(__linux__)
+#ifndef _POSIX_C_SOURCE
+#define _POSIX_C_SOURCE 200809L
+#endif
+#endif
+
 #include "abi.h"
 #include "basis_text_pool.h"
 #include "basis_ui_canvas.h"
@@ -5,11 +15,81 @@
 #include "basis_ui_wire.h"
 
 #include <assert.h>
+#include <inttypes.h>
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#if defined(__APPLE__)
+#include <mach/mach.h>
+#include <sys/resource.h>
+#elif defined(__linux__)
+#include <sys/resource.h>
+#include <unistd.h>
+#endif
+
+#if defined(__SANITIZE_ADDRESS__)
+#define BASIS_UNDER_ASAN 1
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer)
+#define BASIS_UNDER_ASAN 1
+#else
+#define BASIS_UNDER_ASAN 0
+#endif
+#else
+#define BASIS_UNDER_ASAN 0
+#endif
+
+static uint64_t sample_process_rss_bytes(void) {
+#if defined(__APPLE__)
+  struct mach_task_basic_info info;
+  mach_msg_type_number_t count = MACH_TASK_BASIC_INFO_COUNT;
+  if (task_info(
+          mach_task_self(),
+          MACH_TASK_BASIC_INFO,
+          (task_info_t)&info,
+          &count) == KERN_SUCCESS) {
+    return (uint64_t)info.resident_size;
+  }
+  return 0ULL;
+#elif defined(__linux__)
+  FILE *fp = fopen("/proc/self/statm", "r");
+  if (fp == NULL) {
+    return 0ULL;
+  }
+  unsigned long total_pages = 0UL;
+  unsigned long resident_pages = 0UL;
+  int matched = fscanf(fp, "%lu %lu", &total_pages, &resident_pages);
+  fclose(fp);
+  (void)total_pages;
+  if (matched != 2) {
+    return 0ULL;
+  }
+  long page_size = sysconf(_SC_PAGESIZE);
+  if (page_size <= 0L) {
+    return 0ULL;
+  }
+  return (uint64_t)resident_pages * (uint64_t)page_size;
+#else
+  return 0ULL;
+#endif
+}
+
+static uint64_t sample_process_peak_rss_bytes(void) {
+#if defined(__APPLE__) || defined(__linux__)
+  struct rusage ru;
+  if (getrusage(RUSAGE_SELF, &ru) == 0 && ru.ru_maxrss > 0) {
+#if defined(__APPLE__)
+    return (uint64_t)ru.ru_maxrss;
+#else
+    return (uint64_t)ru.ru_maxrss * 1024ULL;
+#endif
+  }
+#endif
+  return 0ULL;
+}
 
 static void put_u16_le(uint8_t *p, uint16_t v) {
   p[0] = (uint8_t)(v & 0xffU);
@@ -1304,9 +1384,10 @@ static void run_showcase_15_steps(const char *golden_out_path) {
 
 static void test_select_root_and_diagnostics(void) {
   /* Invalid root_kind rejected without clobbering the active root. */
+  assert(basis_ui_select_root(BASIS_UI_ROOT_ENDURANCE_COMPOSITE) == 1);
   assert(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE) == 1);
   assert(basis_ui_select_root(-1) == 0);
-  assert(basis_ui_select_root(4) == 0);
+  assert(basis_ui_select_root(5) == 0);
   assert(basis_ui_select_root(99) == 0);
 
   int32_t inst = basis_ui_mount(1, 390.0, 844.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0);
@@ -3006,6 +3087,202 @@ static void run_nav_canvas_19_steps(const char *nav_canvas_golden_out) {
   assert(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE) == 1);
 }
 
+static void test_endurance_200_rounds_and_rss(void) {
+  assert(basis_ui_select_root(BASIS_UI_ROOT_ENDURANCE_COMPOSITE) == 1);
+
+  uint64_t rss_checkpoints[5] = {0ULL, 0ULL, 0ULL, 0ULL, 0ULL};
+  int32_t normal_teardowns = 0;
+  int32_t abrupt_teardowns = 0;
+
+  for (int32_t round = 0; round < 200; round++) {
+    basis_ui_host_t host;
+    assert(basis_ui_host_init(&host, 1, 1) == BASIS_TEXT_POOL_OK);
+    int32_t dark = round & 1;
+    int32_t inst = basis_ui_mount(1, 390.0, 700.0, 2.0, dark, 20.0, 0.0, 16.0, 0.0);
+    assert(inst > 0);
+    assert(basis_ui_host_tick(&host, inst) == 1);
+
+    assert(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_CALLBACKS) > 0);
+    assert(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_NAV_OVERLAYS) == 1);
+    assert(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_CANVASES) == 0);
+    assert(basis_ui_stat(inst, BASIS_UI_STAT_VL_MOUNTED_ROWS) <= 14);
+
+    const basis_ui_view_t *vl = basis_ui_host_find_by_a11y_label(&host, "Endurance Virtual List");
+    const basis_ui_view_t *card_btn = basis_ui_host_find_by_a11y_label(&host, "Endurance Card Action");
+    const basis_ui_view_t *row1_in = basis_ui_host_find_by_a11y_label(&host, "Endurance Row Input 1");
+    assert(vl != NULL && card_btn != NULL && row1_in != NULL);
+    int32_t vl_id = vl->view_id;
+    int32_t card_btn_id = card_btn->view_id;
+    int32_t row1_in_id = row1_in->view_id;
+
+    char edit_buf[32];
+    int edit_len = snprintf(edit_buf, sizeof(edit_buf), "R%" PRId32, round);
+    assert(edit_len > 0 && (size_t)edit_len < sizeof(edit_buf));
+
+    assert(basis_ui_host_enqueue_press(&host, inst, card_btn_id) == 1);
+    assert(basis_ui_host_enqueue_text_input_snapshot_utf8(
+               &host, inst, row1_in_id, edit_buf, edit_len, edit_len, -1, -1, 1) == 1);
+    double scroll_y = 600.0 + (double)(round % 20) * 120.0;
+    assert(basis_ui_host_enqueue_scroll(&host, inst, vl_id, 0.0, scroll_y, 366.0, 560.0, 1, 0) == 1);
+    assert(basis_ui_host_tick(&host, inst) == 1);
+    assert(basis_ui_stat(inst, BASIS_UI_STAT_VL_MOUNTED_ROWS) <= 14);
+    int32_t home_callbacks = basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_CALLBACKS);
+    assert(home_callbacks > 0);
+
+    /* Reject-next-frame + push detail page -> reject fails, recovery tick mounts detail + canvas. */
+    const basis_ui_view_t *push_btn = basis_ui_host_find_by_a11y_label(&host, "Endurance Push Detail");
+    assert(push_btn != NULL);
+    host.reject_next = 1;
+    assert(basis_ui_host_enqueue_press(&host, inst, push_btn->view_id) == 1);
+    assert(basis_ui_host_tick(&host, inst) == 0);
+    assert(host.rejected_frames == 1);
+    assert(basis_ui_host_tick(&host, inst) == 1);
+    assert(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_CANVASES) == 1);
+    assert(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_NAV_OVERLAYS) == 2);
+
+    /* Open bottom sheet and invoke sheet button callback. */
+    const basis_ui_view_t *open_sheet = basis_ui_host_find_by_a11y_label(&host, "Endurance Open Sheet");
+    assert(open_sheet != NULL);
+    assert(basis_ui_host_enqueue_press(&host, inst, open_sheet->view_id) == 1);
+    assert(basis_ui_host_tick(&host, inst) == 1);
+
+    const basis_ui_view_t *sheet_act = basis_ui_host_find_by_a11y_label(&host, "Endurance Sheet Action");
+    assert(sheet_act != NULL);
+    assert(basis_ui_host_enqueue_press(&host, inst, sheet_act->view_id) == 1);
+    assert(basis_ui_host_tick(&host, inst) == 1);
+
+    /* Synchronous @locus canvas pointer capture + drag + dirty-rect redraw. */
+    const basis_ui_view_t *canvas_v = basis_ui_host_find_by_a11y_label(&host, "Endurance Canvas");
+    assert(canvas_v != NULL);
+    int32_t canvas_id = canvas_v->view_id;
+    assert(basis_ui_host_canvas_pointer(&host, inst, canvas_id, 1, BASIS_UI_CANVAS_POINTER_DOWN, 40.0, 60.0) == 7);
+    assert(basis_ui_host_canvas_pointer(&host, inst, canvas_id, 1, BASIS_UI_CANVAS_POINTER_MOVE, 96.0, 60.0) == 7);
+    assert(basis_ui_host_tick(&host, inst) == 1);
+
+    /* Alternate teardown paths across even/odd rounds. */
+    if ((round % 2) == 0) {
+      assert(basis_ui_host_canvas_pointer(&host, inst, canvas_id, 1, BASIS_UI_CANVAS_POINTER_UP, 96.0, 60.0) >= 1);
+      const basis_ui_view_t *close_btn = basis_ui_host_find_by_a11y_label(&host, "Endurance Sheet Close");
+      assert(close_btn != NULL);
+      assert(basis_ui_host_enqueue_press(&host, inst, close_btn->view_id) == 1);
+      assert(basis_ui_host_tick(&host, inst) == 1);
+      const basis_ui_view_t *pop_btn = basis_ui_host_find_by_a11y_label(&host, "Endurance Pop Detail");
+      assert(pop_btn != NULL);
+      assert(basis_ui_host_enqueue_press(&host, inst, pop_btn->view_id) == 1);
+      assert(basis_ui_host_tick(&host, inst) == 1);
+      assert(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_CANVASES) == 0);
+      assert(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_NAV_OVERLAYS) == 1);
+      assert(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_CALLBACKS) == home_callbacks);
+      normal_teardowns += 1;
+    } else {
+      assert(basis_ui_host_canvas_pointer(&host, inst, canvas_id, 1, BASIS_UI_CANVAS_POINTER_MOVE, 116.0, 60.0) == 7);
+      abrupt_teardowns += 1;
+    }
+
+    basis_ui_host_destroy_views(&host);
+    basis_ui_install(basis_ui_host_callbacks(&host));
+    int32_t disposed = basis_ui_dispose(inst);
+    basis_ui_install((BasisUiCallbacks){0});
+    if (disposed != 1) {
+      fprintf(stderr, "FAIL: endurance round %" PRId32 " basis_ui_dispose returned %" PRId32 " (not strictly clean)\n", round, disposed);
+      exit(1);
+    }
+    if (host.view_count != 0U ||
+        !basis_text_pool_is_clean(&host.pool) ||
+        host.pool.active_count != 0 ||
+        host.pool.violation_count != 0 ||
+        host.pool.premature_release_count != 0 ||
+        host.destroyed_text_objs != host.pool.alloc_count) {
+      fprintf(
+          stderr,
+          "FAIL: endurance round %" PRId32 " host leak: views=%zu pool_active=%zu violations=%" PRId32 "\n",
+          round,
+          host.view_count,
+          host.pool.active_count,
+          host.pool.violation_count);
+      exit(1);
+    }
+    assert(basis_ui_host_deinit(&host) == 0);
+
+    if (round == 39) {
+      rss_checkpoints[0] = sample_process_rss_bytes();
+    } else if (round == 79) {
+      rss_checkpoints[1] = sample_process_rss_bytes();
+    } else if (round == 119) {
+      rss_checkpoints[2] = sample_process_rss_bytes();
+    } else if (round == 159) {
+      rss_checkpoints[3] = sample_process_rss_bytes();
+    } else if (round == 199) {
+      rss_checkpoints[4] = sample_process_rss_bytes();
+    }
+  }
+
+  assert(normal_teardowns == 100 && abrupt_teardowns == 100);
+  uint64_t peak_rss = sample_process_peak_rss_bytes();
+  for (int i = 0; i < 5; i++) {
+    if (rss_checkpoints[i] == 0ULL) {
+      fprintf(stderr, "FAIL: RSS checkpoint %d returned 0 bytes\n", i);
+      exit(1);
+    }
+  }
+
+  uint64_t r40 = rss_checkpoints[0];
+  uint64_t r80 = rss_checkpoints[1];
+  uint64_t r120 = rss_checkpoints[2];
+  uint64_t r160 = rss_checkpoints[3];
+  uint64_t r200 = rss_checkpoints[4];
+  int64_t net_delta = (int64_t)r200 - (int64_t)r40;
+
+  int rss_stable = 1;
+#if !BASIS_UNDER_ASAN
+  uint64_t max_growth = 16ULL * 1024ULL * 1024ULL;
+  uint64_t quarter_r40 = r40 / 4ULL;
+  if (quarter_r40 > max_growth) {
+    max_growth = quarter_r40;
+  }
+  const uint64_t one_mib = 1024ULL * 1024ULL;
+  int net_ok = (net_delta <= (int64_t)max_growth);
+  int monotonic_linear_leak =
+      (r80 > r40 && (r80 - r40) > one_mib) &&
+      (r120 > r80 && (r120 - r80) > one_mib) &&
+      (r160 > r120 && (r160 - r120) > one_mib) &&
+      (r200 > r160 && (r200 - r160) > one_mib);
+  rss_stable = (net_ok && !monotonic_linear_leak) ? 1 : 0;
+#endif
+
+  printf(
+      "C11 endurance 200-round summary: endurance_rounds=200 "
+      "rss_40=%" PRIu64 " rss_80=%" PRIu64 " rss_120=%" PRIu64
+      " rss_160=%" PRIu64 " rss_200=%" PRIu64 " peak_rss=%" PRIu64
+      " net_delta=%" PRId64 " rss_stable=%d asan=%d clean=1\n",
+      r40,
+      r80,
+      r120,
+      r160,
+      r200,
+      peak_rss,
+      net_delta,
+      rss_stable,
+      BASIS_UNDER_ASAN);
+
+  if (!rss_stable) {
+    fprintf(
+        stderr,
+        "FAIL: C11 endurance RSS instability detected (rss_40=%" PRIu64
+        ", rss_80=%" PRIu64 ", rss_120=%" PRIu64 ", rss_160=%" PRIu64
+        ", rss_200=%" PRIu64 ", net_delta=%" PRId64 ")\n",
+        r40,
+        r80,
+        r120,
+        r160,
+        r200,
+        net_delta);
+    exit(1);
+  }
+
+  assert(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE) == 1);
+}
+
 int main(int argc, char **argv) {
   const char *golden_out = NULL;
   const char *list_editor_golden_out = NULL;
@@ -3044,8 +3321,9 @@ int main(int argc, char **argv) {
   run_list_editor_18_steps(list_editor_golden_out);
   test_list_editor_scale_50k_roundtrip();
   run_nav_canvas_19_steps(nav_canvas_golden_out);
+  test_endurance_200_rounds_and_rss();
 
   printf(
-      "C11 ui_native roundtrip passed: pool_tests=4 wire_tests=2 canvas_tests=2 host_tests=2 abi_tests=3 showcase_steps=15 list_editor_steps=18 scale_50k=1 nav_canvas_steps=19 clean=1\n");
+      "C11 ui_native roundtrip passed: pool_tests=4 wire_tests=2 canvas_tests=2 host_tests=2 abi_tests=3 showcase_steps=15 list_editor_steps=18 scale_50k=1 nav_canvas_steps=19 endurance_rounds=200 rss_stable=1 clean=1\n");
   return 0;
 }
