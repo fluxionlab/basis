@@ -1,0 +1,192 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/basis/ui_wire"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub const DOWNLINK_MAGIC : Int32 = 0x55534142
+
+pub const FLAG_FULL_SYNC : Int32 = 1
+
+pub const HEADER_BYTES : Int32 = 32
+
+pub const MAX_SHAPED_TEXT_ID : Int32 = 2147483647
+
+pub const PROTOCOL_VERSION : Int32 = 1
+
+pub const RECORD_HEADER_BYTES : Int32 = 8
+
+pub const UPLINK_MAGIC : Int32 = 0x45554142
+
+pub fn decode_event(Bytes) -> UplinkEvent raise WireError
+
+pub fn decode_frame(Bytes) -> DownlinkFrame raise WireError
+
+pub fn encode_event(UplinkEvent) -> Bytes raise WireError
+
+pub fn encode_frame(DownlinkFrame) -> Bytes raise WireError
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror WireError {
+  TooShort(Int32)
+  BadAlignment(Int32)
+  BadMagic(Int32)
+  UnsupportedVersion(Int32)
+  LengthMismatch(expected~ : Int32, actual~ : Int32)
+  InvalidHeaderField(String)
+  UnknownOpcode(Int32)
+  NonZeroReserved(Int32)
+  RecordTruncated(Int32)
+  InvalidPayload(String)
+  InvalidUtf16(Int32)
+  OpCountMismatch(expected~ : Int32, actual~ : Int32)
+  InvalidOpOrder(Int32)
+}
+
+// Types and methods
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum A11yRole {
+  None
+  Group
+  Text
+  Button
+  Image
+  Header
+}
+pub fn A11yRole::from_code(Int32) -> Self?
+pub fn A11yRole::to_code(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) struct DownlinkFrame {
+  host_gen : Int32
+  frame_seq : Int32
+  base_seq : Int32
+  flags : Int32
+  ops : Array[DownlinkOp]
+}
+pub fn DownlinkFrame::is_full_sync(Self) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub(all) enum DownlinkOp {
+  CreateView(view_id~ : Int32, kind~ : ViewKind)
+  InsertChild(parent_id~ : Int32, child_id~ : Int32, index~ : Int32)
+  RemoveChild(parent_id~ : Int32, child_id~ : Int32)
+  ReorderChildren(parent_id~ : Int32, child_ids~ : Array[Int32])
+  SetLayoutFrame(view_id~ : Int32, rect~ : WireRect)
+  SetBoxStyle(view_id~ : Int32, style~ : WireBoxStyle)
+  SetShapedText(view_id~ : Int32, text~ : WireShapedText)
+  SetImage(view_id~ : Int32, request_id~ : Int32, tint_rgba~ : UInt32, source~ : String)
+  DestroyView(view_id~ : Int32)
+}
+pub fn DownlinkOp::opcode(Self) -> Int32
+pub fn DownlinkOp::phase(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) struct UplinkEvent {
+  host_gen : Int32
+  event_seq : Int32
+  view_id : Int32
+  kind : UplinkKind
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum UplinkKind {
+  Press
+  PointerDown(WirePoint)
+  PointerUp(WirePoint)
+  PointerCancel(WirePoint)
+  ImageLoaded(request_id~ : Int32, size~ : WireSize)
+  ImageFailed(request_id~ : Int32)
+  EnvironmentChanged(WireEnvironment)
+}
+pub fn UplinkKind::code(Self) -> Int32
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum ViewKind {
+  Column
+  Row
+  Stack
+  Box
+  Text
+  Button
+  Image
+}
+pub fn ViewKind::from_code(Int32) -> Self?
+pub fn ViewKind::to_code(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub struct WireBoxStyle {
+  // private fields
+}
+pub fn WireBoxStyle::a11y_label(Self) -> String
+pub fn WireBoxStyle::a11y_role(Self) -> A11yRole
+pub fn WireBoxStyle::bg_rgba(Self) -> UInt32
+pub fn WireBoxStyle::border_rgba(Self) -> UInt32
+pub fn WireBoxStyle::border_width(Self) -> Double
+pub fn WireBoxStyle::corner_radius(Self) -> Double
+pub fn WireBoxStyle::new(bg_rgba? : UInt32, border_rgba? : UInt32, border_width? : Double, corner_radius? : Double, opacity? : Double, a11y_role? : A11yRole, a11y_label? : String) -> Self
+pub fn WireBoxStyle::opacity(Self) -> Double
+pub fn WireBoxStyle::try_new(bg_rgba? : UInt32, border_rgba? : UInt32, border_width? : Double, corner_radius? : Double, opacity? : Double, a11y_role? : A11yRole, a11y_label? : String) -> Self?
+
+#derive(Eq, @debug.Debug)
+pub struct WireEnvironment {
+  // private fields
+}
+pub fn WireEnvironment::dark_mode(Self) -> Bool
+pub fn WireEnvironment::height(Self) -> Double
+pub fn WireEnvironment::new(dark_mode? : Bool, width? : Double, height? : Double, scale? : Double, safe_top? : Double, safe_left? : Double, safe_bottom? : Double, safe_right? : Double) -> Self
+pub fn WireEnvironment::safe_bottom(Self) -> Double
+pub fn WireEnvironment::safe_left(Self) -> Double
+pub fn WireEnvironment::safe_right(Self) -> Double
+pub fn WireEnvironment::safe_top(Self) -> Double
+pub fn WireEnvironment::scale(Self) -> Double
+pub fn WireEnvironment::try_new(dark_mode~ : Bool, width~ : Double, height~ : Double, scale~ : Double, safe_top~ : Double, safe_left~ : Double, safe_bottom~ : Double, safe_right~ : Double) -> Self?
+pub fn WireEnvironment::width(Self) -> Double
+
+#derive(Eq, @debug.Debug)
+pub struct WirePoint {
+  // private fields
+}
+pub fn WirePoint::new(Double, Double) -> Self
+pub fn WirePoint::try_new(Double, Double) -> Self?
+pub fn WirePoint::x(Self) -> Double
+pub fn WirePoint::y(Self) -> Double
+
+#derive(Eq, @debug.Debug)
+pub struct WireRect {
+  // private fields
+}
+pub fn WireRect::height(Self) -> Double
+pub fn WireRect::new(Double, Double, Double, Double) -> Self
+pub fn WireRect::try_new(Double, Double, Double, Double) -> Self?
+pub fn WireRect::width(Self) -> Double
+pub fn WireRect::x(Self) -> Double
+pub fn WireRect::y(Self) -> Double
+pub fn WireRect::zero() -> Self
+
+#derive(Eq, @debug.Debug)
+pub struct WireShapedText {
+  // private fields
+}
+pub fn WireShapedText::font_size(Self) -> Double
+pub fn WireShapedText::new(shaped_text_id~ : Int32, text_rgba~ : UInt32, font_size~ : Double, text~ : String) -> Self
+pub fn WireShapedText::shaped_text_id(Self) -> Int32
+pub fn WireShapedText::text(Self) -> String
+pub fn WireShapedText::text_rgba(Self) -> UInt32
+pub fn WireShapedText::try_new(shaped_text_id~ : Int32, text_rgba~ : UInt32, font_size~ : Double, text~ : String) -> Self?
+
+#derive(Eq, @debug.Debug)
+pub struct WireSize {
+  // private fields
+}
+pub fn WireSize::height(Self) -> Double
+pub fn WireSize::new(Double, Double) -> Self
+pub fn WireSize::try_new(Double, Double) -> Self?
+pub fn WireSize::width(Self) -> Double
+
+// Type aliases
+
+// Traits

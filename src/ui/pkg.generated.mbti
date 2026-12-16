@@ -1,0 +1,282 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "fluxionlab/basis/ui"
+
+import {
+  "fluxionlab/basis/ui_wire",
+  "fluxionlab/delta/core",
+  "fluxionlab/layout/geom",
+  "fluxionlab/layout/style",
+  "fluxionlab/layout/text",
+  "fluxionlab/layout/tree",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn box(ViewCtx) -> ContainerBuilder
+
+pub fn button(ViewCtx, () -> String) -> ButtonBuilder
+
+pub fn column(ViewCtx) -> ContainerBuilder
+
+pub fn image(ViewCtx, String) -> ImageBuilder
+
+pub fn image_reactive(ViewCtx, () -> String) -> ImageBuilder
+
+pub fn row(ViewCtx) -> ContainerBuilder
+
+pub fn showcase_card_root(ViewCtx) -> Unit
+
+pub fn stack(ViewCtx) -> ContainerBuilder
+
+pub fn static_button(ViewCtx, String) -> ButtonBuilder
+
+pub fn static_text(ViewCtx, String) -> TextBuilder
+
+pub fn text(ViewCtx, () -> String) -> TextBuilder
+
+// Errors
+
+// Types and methods
+pub struct ButtonBuilder {
+  // private fields
+}
+pub fn ButtonBuilder::a11y(Self, role? : @ui_wire.A11yRole, label? : String) -> Unit
+pub fn ButtonBuilder::background(Self, Color) -> Unit
+pub fn ButtonBuilder::bind_a11y_label(Self, () -> String) -> Unit
+pub fn ButtonBuilder::bind_background(Self, () -> Color) -> Unit
+pub fn ButtonBuilder::bind_style(Self, () -> @style.BoxStyle) -> Unit
+pub fn ButtonBuilder::bind_text_color(Self, () -> Color) -> Unit
+pub fn ButtonBuilder::border(Self, Color, Double) -> Unit
+pub fn ButtonBuilder::corner_radius(Self, Double) -> Unit
+pub fn ButtonBuilder::font_size(Self, Double) -> Unit
+pub fn ButtonBuilder::handle(Self) -> ViewHandle
+pub fn ButtonBuilder::mount(Self) -> Unit
+pub fn ButtonBuilder::on_pointer(Self, (PointerEvent) -> Unit) -> Unit
+pub fn ButtonBuilder::on_press(Self, () -> Unit) -> Unit
+pub fn ButtonBuilder::opacity(Self, Double) -> Unit
+pub fn ButtonBuilder::position(Self, @style.Position) -> Unit
+pub fn ButtonBuilder::style(Self, @style.BoxStyle) -> Unit
+pub fn ButtonBuilder::text_color(Self, Color) -> Unit
+pub fn ButtonBuilder::text_style(Self, @text.TextStyle) -> Unit
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct Color {
+  // private fields
+}
+pub fn Color::black() -> Self
+pub fn Color::from_rgba_u32(UInt32) -> Self
+pub fn Color::rgb(Int32, Int32, Int32) -> Self
+pub fn Color::rgba(Int32, Int32, Int32, Int32) -> Self
+pub fn Color::to_rgba_u32(Self) -> UInt32
+pub fn Color::transparent() -> Self
+pub fn Color::white() -> Self
+
+pub struct ContainerBuilder {
+  // private fields
+}
+pub fn ContainerBuilder::a11y(Self, role? : @ui_wire.A11yRole, label? : String) -> Unit
+pub fn ContainerBuilder::background(Self, Color) -> Unit
+pub fn ContainerBuilder::bind_a11y_label(Self, () -> String) -> Unit
+pub fn ContainerBuilder::bind_background(Self, () -> Color) -> Unit
+pub fn ContainerBuilder::bind_border(Self, () -> (Color, Double)) -> Unit
+pub fn ContainerBuilder::bind_opacity(Self, () -> Double) -> Unit
+pub fn ContainerBuilder::bind_style(Self, () -> @style.BoxStyle) -> Unit
+pub fn ContainerBuilder::border(Self, Color, Double) -> Unit
+pub fn ContainerBuilder::children(Self, (ViewCtx) -> Unit) -> Unit
+pub fn ContainerBuilder::corner_radius(Self, Double) -> Unit
+pub fn ContainerBuilder::handle(Self) -> ViewHandle
+pub fn ContainerBuilder::mount(Self) -> Unit
+pub fn ContainerBuilder::on_pointer(Self, (PointerEvent) -> Unit) -> Unit
+pub fn ContainerBuilder::opacity(Self, Double) -> Unit
+pub fn ContainerBuilder::position(Self, @style.Position) -> Unit
+pub fn ContainerBuilder::style(Self, @style.BoxStyle) -> Unit
+
+pub struct FourPartyTextPool {
+  // private fields
+}
+pub fn FourPartyTextPool::active_count(Self) -> Int32
+pub fn FourPartyTextPool::begin_draw_flight(Self, Int32) -> Bool
+pub fn FourPartyTextPool::cancel_candidate(Self, Int32) -> Bool
+pub fn FourPartyTextPool::end_candidate(Self, Int32) -> Bool
+pub fn FourPartyTextPool::end_draw_flight(Self, Int32) -> Bool
+pub fn FourPartyTextPool::font_size_of(Self, Int32) -> Double?
+pub fn FourPartyTextPool::is_clean(Self) -> Bool
+pub fn FourPartyTextPool::is_live(Self, Int32) -> Bool
+pub fn FourPartyTextPool::layout_release_count(Self) -> Int32
+pub fn FourPartyTextPool::measure(Self, String, @text.TextStyle, @style.AvailableSpace, @style.AvailableSpace) -> @text.TextMeasureResult
+pub fn FourPartyTextPool::measure_count(Self) -> Int32
+pub fn FourPartyTextPool::new(start_id? : Int32) -> Self
+pub fn FourPartyTextPool::physical_free_count(Self) -> Int32
+pub fn FourPartyTextPool::premature_release_count(Self) -> Int32
+pub fn FourPartyTextPool::release(Self, @geom.ShapedTextId) -> Unit
+pub fn FourPartyTextPool::stage_candidate(Self, Int32) -> Bool
+pub fn FourPartyTextPool::text_of(Self, Int32) -> String?
+pub fn FourPartyTextPool::view_acquire(Self, Int32) -> Bool
+pub fn FourPartyTextPool::view_retire(Self, Int32) -> Bool
+pub fn FourPartyTextPool::violation_count(Self) -> Int32
+pub impl @text.TextMeasurer for FourPartyTextPool
+
+pub struct ImageBuilder {
+  // private fields
+}
+pub fn ImageBuilder::a11y(Self, role? : @ui_wire.A11yRole, label? : String) -> Unit
+pub fn ImageBuilder::background(Self, Color) -> Unit
+pub fn ImageBuilder::bind_a11y_label(Self, () -> String) -> Unit
+pub fn ImageBuilder::bind_style(Self, () -> @style.BoxStyle) -> Unit
+pub fn ImageBuilder::bind_tint(Self, () -> Color) -> Unit
+pub fn ImageBuilder::corner_radius(Self, Double) -> Unit
+pub fn ImageBuilder::handle(Self) -> ViewHandle
+pub fn ImageBuilder::mount(Self) -> Unit
+pub fn ImageBuilder::on_failed(Self, () -> Unit) -> Unit
+pub fn ImageBuilder::on_loaded(Self, (Double, Double) -> Unit) -> Unit
+pub fn ImageBuilder::opacity(Self, Double) -> Unit
+pub fn ImageBuilder::position(Self, @style.Position) -> Unit
+pub fn ImageBuilder::style(Self, @style.BoxStyle) -> Unit
+pub fn ImageBuilder::tint(Self, Color) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub struct PointerEvent {
+  // private fields
+}
+pub fn PointerEvent::kind(Self) -> PointerKind
+pub fn PointerEvent::new(PointerKind, Double, Double) -> Self
+pub fn PointerEvent::x(Self) -> Double
+pub fn PointerEvent::y(Self) -> Double
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum PointerKind {
+  Down
+  Up
+  Cancel
+}
+
+#derive(Eq, @debug.Debug)
+pub struct SafeAreaInsets {
+  // private fields
+}
+pub fn SafeAreaInsets::bottom(Self) -> Double
+pub fn SafeAreaInsets::left(Self) -> Double
+pub fn SafeAreaInsets::new(top? : Double, left? : Double, bottom? : Double, right? : Double) -> Self
+pub fn SafeAreaInsets::right(Self) -> Double
+pub fn SafeAreaInsets::top(Self) -> Double
+pub fn SafeAreaInsets::zero() -> Self
+
+pub struct TextBuilder {
+  // private fields
+}
+pub fn TextBuilder::a11y(Self, role? : @ui_wire.A11yRole, label? : String) -> Unit
+pub fn TextBuilder::background(Self, Color) -> Unit
+pub fn TextBuilder::bind_a11y_label(Self, () -> String) -> Unit
+pub fn TextBuilder::bind_background(Self, () -> Color) -> Unit
+pub fn TextBuilder::bind_color(Self, () -> Color) -> Unit
+pub fn TextBuilder::bind_style(Self, () -> @style.BoxStyle) -> Unit
+pub fn TextBuilder::color(Self, Color) -> Unit
+pub fn TextBuilder::font_size(Self, Double) -> Unit
+pub fn TextBuilder::handle(Self) -> ViewHandle
+pub fn TextBuilder::mount(Self) -> Unit
+pub fn TextBuilder::opacity(Self, Double) -> Unit
+pub fn TextBuilder::position(Self, @style.Position) -> Unit
+pub fn TextBuilder::style(Self, @style.BoxStyle) -> Unit
+pub fn TextBuilder::text_style(Self, @text.TextStyle) -> Unit
+
+pub struct UiApp {
+  // private fields
+}
+pub fn UiApp::active_callback_slot_count(Self) -> Int32
+pub fn UiApp::active_view_count(Self) -> Int32
+pub fn UiApp::confirmed_base_seq(Self) -> Int32
+pub fn UiApp::dispatch_event_bytes(Self, Bytes) -> Bool
+pub fn UiApp::dispose(Self, &@text.TextMeasurer) -> Bool
+pub fn UiApp::enqueue_event(Self, @ui_wire.UplinkEvent) -> Bool
+pub fn UiApp::enqueue_event_bytes(Self, Bytes) -> Bool
+pub fn UiApp::flush(Self, &@text.TextMeasurer, (Bytes) -> Bool) -> Bool
+pub fn UiApp::host_gen(Self) -> Int32
+pub fn UiApp::is_clean(Self) -> Bool
+pub fn UiApp::layout_diagnostics(Self) -> @tree.RetainedDiagnostics
+pub fn UiApp::mount((ViewCtx) -> Unit, host_gen? : Int32, width? : Double, height? : Double, scale? : Double, dark_mode? : Bool, safe_area? : SafeAreaInsets) -> Self?
+pub fn UiApp::reconnect(Self, Int32, Double, Double, Double, &@text.TextMeasurer, dark_mode? : Bool, safe_area? : SafeAreaInsets) -> Bool
+pub fn UiApp::reorder_children(Self, ViewHandle, Array[Int32]) -> Bool
+pub fn UiApp::runtime_diagnostics(Self) -> @core.RetainedDiagnostics
+pub fn UiApp::stats(Self) -> UiStats
+
+#derive(Eq, @debug.Debug)
+pub struct UiStats {
+  layout_solves : Int32
+  text_measures : Int32
+  layout_cache_hits : Int32
+  submitted_frames : Int32
+  rejected_frames : Int32
+  emitted_ops : Int32
+  emitted_bytes : Int32
+  last_frame_ops : Int32
+  last_frame_layout_solves : Int32
+  last_frame_text_measures : Int32
+  stale_image_events_ignored : Int32
+  reconnect_count : Int32
+}
+
+pub struct ViewCtx {
+  // private fields
+}
+pub fn[T : Eq] ViewCtx::atom(Self, T) -> @core.Atom[T]
+pub fn ViewCtx::component(Self, (Self) -> Unit) -> Unit
+pub fn[T : Eq] ViewCtx::computed(Self, () -> T) -> @core.Computed[T]
+pub fn ViewCtx::dark_mode(Self) -> Bool
+pub fn ViewCtx::mount_dynamic(Self, () -> Bool, (Self) -> Unit) -> Unit
+pub fn ViewCtx::reorder_children(Self, ViewHandle, Array[Int32]) -> Bool
+pub fn ViewCtx::runtime(Self) -> @core.Runtime
+pub fn ViewCtx::safe_area(Self) -> SafeAreaInsets
+pub fn ViewCtx::scale_factor(Self) -> Double
+pub fn ViewCtx::scheduler(Self) -> @core.QueueScheduler
+pub fn ViewCtx::scope(Self) -> @core.OwnerScope
+pub fn ViewCtx::viewport_height(Self) -> Double
+pub fn ViewCtx::viewport_width(Self) -> Double
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct ViewHandle {
+  // private fields
+}
+pub fn ViewHandle::invalid() -> Self
+pub fn ViewHandle::is_valid(Self) -> Bool
+pub fn ViewHandle::view_id(Self) -> Int32
+
+pub struct VirtualMobileHost {
+  // private fields
+}
+pub fn VirtualMobileHost::accepted_frames(Self) -> Int32
+pub fn VirtualMobileHost::active_view_count(Self) -> Int32
+pub fn VirtualMobileHost::destroy(Self) -> Unit
+pub fn VirtualMobileHost::encode_environment(Self, dark_mode~ : Bool, width~ : Double, height~ : Double, scale~ : Double, safe_top? : Double, safe_left? : Double, safe_bottom? : Double, safe_right? : Double) -> Bytes raise @ui_wire.WireError
+pub fn VirtualMobileHost::encode_image_failed(Self, Int32, Int32) -> Bytes raise @ui_wire.WireError
+pub fn VirtualMobileHost::encode_image_loaded(Self, Int32, Int32, Double, Double) -> Bytes raise @ui_wire.WireError
+pub fn VirtualMobileHost::encode_pointer(Self, Int32, PointerKind, Double, Double) -> Bytes raise @ui_wire.WireError
+pub fn VirtualMobileHost::encode_press(Self, Int32) -> Bytes raise @ui_wire.WireError
+pub fn VirtualMobileHost::find_by_a11y_label(Self, String) -> VirtualView?
+pub fn VirtualMobileHost::host_gen(Self) -> Int32
+pub fn VirtualMobileHost::last_ops(Self) -> Array[@ui_wire.DownlinkOp]
+pub fn VirtualMobileHost::last_seq(Self) -> Int32
+pub fn VirtualMobileHost::new(host_gen? : Int32, pool_start_id? : Int32) -> Self
+pub fn VirtualMobileHost::reject_next_frame(Self) -> Unit
+pub fn VirtualMobileHost::rejected_frames(Self) -> Int32
+pub fn VirtualMobileHost::root_children(Self) -> Array[Int32]
+pub fn VirtualMobileHost::submit(Self, Bytes) -> Bool
+pub fn VirtualMobileHost::text_pool(Self) -> FourPartyTextPool
+pub fn VirtualMobileHost::tick(Self, UiApp) -> Bool
+pub fn VirtualMobileHost::view(Self, Int32) -> VirtualView?
+
+pub struct VirtualView {
+  view_id : Int32
+  kind : @ui_wire.ViewKind
+  mut parent_id : Int32
+  children : Array[Int32]
+  mut rect : @ui_wire.WireRect
+  mut box_style : @ui_wire.WireBoxStyle
+  mut shaped_text : @ui_wire.WireShapedText?
+  mut image_request_id : Int32
+  mut image_tint : UInt32
+  mut image_source : String
+}
+
+// Type aliases
+
+// Traits

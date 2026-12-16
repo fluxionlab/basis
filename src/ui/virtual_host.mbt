@@ -1,0 +1,796 @@
+///|
+priv struct TextPoolEntry {
+  mut layout_held : Bool
+  mut view_or_scene_held : Int32
+  mut candidate_held : Int32
+  mut draw_in_flight : Int32
+  text : String
+  font_size : Double
+}
+
+///|
+/// Isomorphic four-party `ShapedTextId` resource pool (`1..2147483647`, `D-05`),
+/// modeling `layout_held`, `view_or_scene_held`, `candidate_held`, and `draw_in_flight`.
+pub struct FourPartyTextPool {
+  priv mut next_id : Int32
+  priv entries : Map[Int32, TextPoolEntry]
+  priv freed_ids : Map[Int32, Unit]
+  priv mut measure_count : Int32
+  priv mut layout_release_count : Int32
+  priv mut physical_free_count : Int32
+  priv mut violation_count : Int32
+  priv mut premature_release_count : Int32
+}
+
+///|
+pub fn FourPartyTextPool::new(start_id~ : Int32 = 1) -> FourPartyTextPool {
+  let clamped = if start_id >= 1 && start_id <= @ui_wire.MAX_SHAPED_TEXT_ID {
+    start_id
+  } else {
+    1
+  }
+  {
+    next_id: clamped,
+    entries: {},
+    freed_ids: {},
+    measure_count: 0,
+    layout_release_count: 0,
+    physical_free_count: 0,
+    violation_count: 0,
+    premature_release_count: 0,
+  }
+}
+
+///|
+fn FourPartyTextPool::allocate_id(self : FourPartyTextPool) -> Int32 {
+  let mut candidate = self.next_id
+  while self.entries.contains(candidate) {
+    candidate = if candidate == @ui_wire.MAX_SHAPED_TEXT_ID {
+      1
+    } else {
+      candidate + 1
+    }
+  }
+  self.next_id = if candidate == @ui_wire.MAX_SHAPED_TEXT_ID {
+    1
+  } else {
+    candidate + 1
+  }
+  candidate
+}
+
+///|
+fn FourPartyTextPool::maybe_free(self : FourPartyTextPool, id : Int32) -> Unit {
+  match self.entries.get(id) {
+    Some(e) =>
+      if !e.layout_held &&
+        e.view_or_scene_held == 0 &&
+        e.candidate_held == 0 &&
+        e.draw_in_flight == 0 {
+        self.entries.remove(id)
+        self.freed_ids[id] = ()
+        self.physical_free_count = self.physical_free_count + 1
+      }
+    None => ()
+  }
+}
+
+///|
+pub fn FourPartyTextPool::stage_candidate(
+  self : FourPartyTextPool,
+  id : Int32,
+) -> Bool {
+  match self.entries.get(id) {
+    Some(e) => {
+      e.candidate_held = e.candidate_held + 1
+      true
+    }
+    None => {
+      self.violation_count = self.violation_count + 1
+      if self.freed_ids.contains(id) {
+        self.premature_release_count = self.premature_release_count + 1
+      }
+      false
+    }
+  }
+}
+
+///|
+pub fn FourPartyTextPool::end_candidate(
+  self : FourPartyTextPool,
+  id : Int32,
+) -> Bool {
+  match self.entries.get(id) {
+    Some(e) if e.candidate_held > 0 => {
+      e.candidate_held = e.candidate_held - 1
+      self.maybe_free(id)
+      true
+    }
+    _ => {
+      self.violation_count = self.violation_count + 1
+      false
+    }
+  }
+}
+
+///|
+pub fn FourPartyTextPool::cancel_candidate(
+  self : FourPartyTextPool,
+  id : Int32,
+) -> Bool {
+  self.end_candidate(id)
+}
+
+///|
+pub fn FourPartyTextPool::view_acquire(
+  self : FourPartyTextPool,
+  id : Int32,
+) -> Bool {
+  match self.entries.get(id) {
+    Some(e) => {
+      e.view_or_scene_held = e.view_or_scene_held + 1
+      true
+    }
+    None => {
+      self.violation_count = self.violation_count + 1
+      if self.freed_ids.contains(id) {
+        self.premature_release_count = self.premature_release_count + 1
+      }
+      false
+    }
+  }
+}
+
+///|
+pub fn FourPartyTextPool::view_retire(
+  self : FourPartyTextPool,
+  id : Int32,
+) -> Bool {
+  match self.entries.get(id) {
+    Some(e) if e.view_or_scene_held > 0 => {
+      e.view_or_scene_held = e.view_or_scene_held - 1
+      self.maybe_free(id)
+      true
+    }
+    _ => {
+      self.violation_count = self.violation_count + 1
+      false
+    }
+  }
+}
+
+///|
+pub fn FourPartyTextPool::begin_draw_flight(
+  self : FourPartyTextPool,
+  id : Int32,
+) -> Bool {
+  match self.entries.get(id) {
+    Some(e) => {
+      e.draw_in_flight = e.draw_in_flight + 1
+      true
+    }
+    None => {
+      self.violation_count = self.violation_count + 1
+      if self.freed_ids.contains(id) {
+        self.premature_release_count = self.premature_release_count + 1
+      }
+      false
+    }
+  }
+}
+
+///|
+pub fn FourPartyTextPool::end_draw_flight(
+  self : FourPartyTextPool,
+  id : Int32,
+) -> Bool {
+  match self.entries.get(id) {
+    Some(e) if e.draw_in_flight > 0 => {
+      e.draw_in_flight = e.draw_in_flight - 1
+      self.maybe_free(id)
+      true
+    }
+    _ => {
+      self.violation_count = self.violation_count + 1
+      false
+    }
+  }
+}
+
+///|
+pub fn FourPartyTextPool::is_live(self : FourPartyTextPool, id : Int32) -> Bool {
+  self.entries.contains(id)
+}
+
+///|
+pub fn FourPartyTextPool::active_count(self : FourPartyTextPool) -> Int32 {
+  self.entries.length()
+}
+
+///|
+pub fn FourPartyTextPool::measure_count(self : FourPartyTextPool) -> Int32 {
+  self.measure_count
+}
+
+///|
+pub fn FourPartyTextPool::layout_release_count(
+  self : FourPartyTextPool,
+) -> Int32 {
+  self.layout_release_count
+}
+
+///|
+pub fn FourPartyTextPool::physical_free_count(
+  self : FourPartyTextPool,
+) -> Int32 {
+  self.physical_free_count
+}
+
+///|
+pub fn FourPartyTextPool::violation_count(self : FourPartyTextPool) -> Int32 {
+  self.violation_count
+}
+
+///|
+pub fn FourPartyTextPool::premature_release_count(
+  self : FourPartyTextPool,
+) -> Int32 {
+  self.premature_release_count
+}
+
+///|
+pub fn FourPartyTextPool::text_of(
+  self : FourPartyTextPool,
+  id : Int32,
+) -> String? {
+  match self.entries.get(id) {
+    Some(e) => Some(e.text)
+    None => None
+  }
+}
+
+///|
+pub fn FourPartyTextPool::font_size_of(
+  self : FourPartyTextPool,
+  id : Int32,
+) -> Double? {
+  match self.entries.get(id) {
+    Some(e) => Some(e.font_size)
+    None => None
+  }
+}
+
+///|
+pub fn FourPartyTextPool::is_clean(self : FourPartyTextPool) -> Bool {
+  self.entries.is_empty() &&
+  self.violation_count == 0 &&
+  self.premature_release_count == 0
+}
+
+///|
+pub fn FourPartyTextPool::measure(
+  self : FourPartyTextPool,
+  text : String,
+  style : @layout.TextStyle,
+  avail_w : @layout.AvailableSpace,
+  avail_h : @layout.AvailableSpace,
+) -> @layout.TextMeasureResult {
+  ignore(avail_h)
+  let id = self.allocate_id()
+  self.freed_ids.remove(id)
+  let font_size = style.font_size()
+  self.entries[id] = {
+    layout_held: true,
+    view_or_scene_held: 0,
+    candidate_held: 0,
+    draw_in_flight: 0,
+    text,
+    font_size,
+  }
+  self.measure_count = self.measure_count + 1
+  let raw_w = text.length().to_double() * font_size * 0.5
+  let line_h = font_size * 1.25
+  let (w, lines) = match avail_w.into_option() {
+    Some(max_w) if max_w > 0.0 && raw_w > max_w => {
+      let mut n = (raw_w / max_w).ceil().to_int()
+      if n < 1 {
+        n = 1
+      }
+      (max_w, n)
+    }
+    _ => (raw_w, 1)
+  }
+  @layout.TextMeasureResult::new(
+    size=@layout.Size::new(w, line_h * lines.to_double()),
+    first_baseline=font_size,
+    last_baseline=font_size + line_h * (lines - 1).to_double(),
+    line_count=lines,
+    shaped_text_id=@layout.ShapedTextId::from_u64(id.to_uint64()),
+  )
+}
+
+///|
+pub fn FourPartyTextPool::release(
+  self : FourPartyTextPool,
+  id : @layout.ShapedTextId,
+) -> Unit {
+  self.layout_release_count = self.layout_release_count + 1
+  let raw_u64 = id.to_u64()
+  if raw_u64 == 0UL || raw_u64 > @ui_wire.MAX_SHAPED_TEXT_ID.to_uint64() {
+    self.violation_count = self.violation_count + 1
+    return
+  }
+  let raw = raw_u64.to_int()
+  match self.entries.get(raw) {
+    Some(e) if e.layout_held => {
+      e.layout_held = false
+      self.maybe_free(raw)
+    }
+    _ => self.violation_count = self.violation_count + 1
+  }
+}
+
+///|
+pub impl @layout.TextMeasurer for FourPartyTextPool with fn measure(
+  self,
+  text,
+  style,
+  avail_w,
+  avail_h,
+) {
+  self.measure(text, style, avail_w, avail_h)
+}
+
+///|
+pub impl @layout.TextMeasurer for FourPartyTextPool with fn release(self, id) {
+  self.release(id)
+}
+
+///|
+/// Materialized view node inside `VirtualMobileHost`.
+pub struct VirtualView {
+  view_id : Int32
+  kind : @ui_wire.ViewKind
+  mut parent_id : Int32
+  children : Array[Int32]
+  mut rect : @ui_wire.WireRect
+  mut box_style : @ui_wire.WireBoxStyle
+  mut shaped_text : @ui_wire.WireShapedText?
+  mut image_request_id : Int32
+  mut image_tint : UInt32
+  mut image_source : String
+}
+
+///|
+/// Deterministic in-memory mobile host mirroring iOS UIKit and Android Views
+/// (`ViewRegistry` + `FourPartyTextPool` + binary frame validation).
+pub struct VirtualMobileHost {
+  priv host_gen : Int32
+  priv pool : FourPartyTextPool
+  priv views : Map[Int32, VirtualView]
+  priv mut root_children : Array[Int32]
+  priv mut last_seq : Int32
+  priv mut next_event_seq : Int32
+  priv mut reject_next : Bool
+  priv mut accepted_frames : Int32
+  priv mut rejected_frames : Int32
+  priv mut last_ops : Array[@ui_wire.DownlinkOp]
+}
+
+///|
+pub fn VirtualMobileHost::new(
+  host_gen~ : Int32 = 1,
+  pool_start_id~ : Int32 = 1,
+) -> VirtualMobileHost {
+  {
+    host_gen,
+    pool: FourPartyTextPool::new(start_id=pool_start_id),
+    views: {},
+    root_children: [],
+    last_seq: 0,
+    next_event_seq: 1,
+    reject_next: false,
+    accepted_frames: 0,
+    rejected_frames: 0,
+    last_ops: [],
+  }
+}
+
+///|
+pub fn VirtualMobileHost::host_gen(self : VirtualMobileHost) -> Int32 {
+  self.host_gen
+}
+
+///|
+pub fn VirtualMobileHost::text_pool(
+  self : VirtualMobileHost,
+) -> FourPartyTextPool {
+  self.pool
+}
+
+///|
+pub fn VirtualMobileHost::last_seq(self : VirtualMobileHost) -> Int32 {
+  self.last_seq
+}
+
+///|
+pub fn VirtualMobileHost::accepted_frames(self : VirtualMobileHost) -> Int32 {
+  self.accepted_frames
+}
+
+///|
+pub fn VirtualMobileHost::rejected_frames(self : VirtualMobileHost) -> Int32 {
+  self.rejected_frames
+}
+
+///|
+pub fn VirtualMobileHost::last_ops(
+  self : VirtualMobileHost,
+) -> Array[@ui_wire.DownlinkOp] {
+  self.last_ops
+}
+
+///|
+pub fn VirtualMobileHost::reject_next_frame(self : VirtualMobileHost) -> Unit {
+  self.reject_next = true
+}
+
+///|
+pub fn VirtualMobileHost::active_view_count(self : VirtualMobileHost) -> Int32 {
+  self.views.length()
+}
+
+///|
+pub fn VirtualMobileHost::root_children(
+  self : VirtualMobileHost,
+) -> Array[Int32] {
+  self.root_children.copy()
+}
+
+///|
+pub fn VirtualMobileHost::view(
+  self : VirtualMobileHost,
+  view_id : Int32,
+) -> VirtualView? {
+  self.views.get(view_id)
+}
+
+///|
+/// Finds the first live view whose accessibility label equals `label`.
+pub fn VirtualMobileHost::find_by_a11y_label(
+  self : VirtualMobileHost,
+  label : String,
+) -> VirtualView? {
+  let ids : Array[Int32] = []
+  for id, _ in self.views {
+    ids.push(id)
+  }
+  ids.sort()
+  for id in ids {
+    match self.views.get(id) {
+      Some(v) if v.box_style.a11y_label() == label => return Some(v)
+      _ => ()
+    }
+  }
+  None
+}
+
+///|
+fn VirtualMobileHost::next_seq(self : VirtualMobileHost) -> Int32 {
+  let s = self.next_event_seq
+  self.next_event_seq = s + 1
+  s
+}
+
+///|
+/// Encodes a `Press` uplink packet targeting `view_id`.
+pub fn VirtualMobileHost::encode_press(
+  self : VirtualMobileHost,
+  view_id : Int32,
+) -> Bytes raise @ui_wire.WireError {
+  @ui_wire.encode_event({
+    host_gen: self.host_gen,
+    event_seq: self.next_seq(),
+    view_id,
+    kind: @ui_wire.UplinkKind::Press,
+  })
+}
+
+///|
+/// Encodes a `PointerDown` / `PointerUp` / `PointerCancel` uplink packet.
+pub fn VirtualMobileHost::encode_pointer(
+  self : VirtualMobileHost,
+  view_id : Int32,
+  kind : PointerKind,
+  x : Double,
+  y : Double,
+) -> Bytes raise @ui_wire.WireError {
+  let pt = @ui_wire.WirePoint::new(x, y)
+  let ev_kind = match kind {
+    Down => @ui_wire.UplinkKind::PointerDown(pt)
+    Up => @ui_wire.UplinkKind::PointerUp(pt)
+    Cancel => @ui_wire.UplinkKind::PointerCancel(pt)
+  }
+  @ui_wire.encode_event({
+    host_gen: self.host_gen,
+    event_seq: self.next_seq(),
+    view_id,
+    kind: ev_kind,
+  })
+}
+
+///|
+/// Encodes an `ImageLoaded` uplink packet targeting `view_id` & `request_id`.
+pub fn VirtualMobileHost::encode_image_loaded(
+  self : VirtualMobileHost,
+  view_id : Int32,
+  request_id : Int32,
+  width : Double,
+  height : Double,
+) -> Bytes raise @ui_wire.WireError {
+  @ui_wire.encode_event({
+    host_gen: self.host_gen,
+    event_seq: self.next_seq(),
+    view_id,
+    kind: @ui_wire.UplinkKind::ImageLoaded(
+      request_id~,
+      size=@ui_wire.WireSize::new(width, height),
+    ),
+  })
+}
+
+///|
+/// Encodes an `ImageFailed` uplink packet targeting `view_id` & `request_id`.
+pub fn VirtualMobileHost::encode_image_failed(
+  self : VirtualMobileHost,
+  view_id : Int32,
+  request_id : Int32,
+) -> Bytes raise @ui_wire.WireError {
+  @ui_wire.encode_event({
+    host_gen: self.host_gen,
+    event_seq: self.next_seq(),
+    view_id,
+    kind: @ui_wire.UplinkKind::ImageFailed(request_id~),
+  })
+}
+
+///|
+/// Encodes an `EnvironmentChanged` uplink packet.
+pub fn VirtualMobileHost::encode_environment(
+  self : VirtualMobileHost,
+  dark_mode~ : Bool,
+  width~ : Double,
+  height~ : Double,
+  scale~ : Double,
+  safe_top~ : Double = 0.0,
+  safe_left~ : Double = 0.0,
+  safe_bottom~ : Double = 0.0,
+  safe_right~ : Double = 0.0,
+) -> Bytes raise @ui_wire.WireError {
+  @ui_wire.encode_event({
+    host_gen: self.host_gen,
+    event_seq: self.next_seq(),
+    view_id: 0,
+    kind: @ui_wire.UplinkKind::EnvironmentChanged(
+      @ui_wire.WireEnvironment::new(
+        dark_mode~,
+        width~,
+        height~,
+        scale~,
+        safe_top~,
+        safe_left~,
+        safe_bottom~,
+        safe_right~,
+      ),
+    ),
+  })
+}
+
+///|
+/// Decodes, validates, and atomically applies an encoded downlink mutation frame
+/// following the `D-05` four-party staging/acquire-before-retire protocol.
+pub fn VirtualMobileHost::submit(
+  self : VirtualMobileHost,
+  bytes : Bytes,
+) -> Bool {
+  let frame = @ui_wire.decode_frame(bytes) catch { _ => return false }
+  if frame.host_gen != self.host_gen || frame.frame_seq <= self.last_seq {
+    return false
+  }
+  if !frame.is_full_sync() && frame.base_seq != self.last_seq {
+    return false
+  }
+  // Stage all candidate ShapedTextIds before validation/rejection.
+  let staged : Array[Int32] = []
+  for op in frame.ops {
+    match op {
+      SetShapedText(text~, ..) => {
+        let tid = text.shaped_text_id()
+        if tid > 0 {
+          if !self.pool.stage_candidate(tid) {
+            for s in staged {
+              ignore(self.pool.cancel_candidate(s))
+            }
+            return false
+          }
+          staged.push(tid)
+        }
+      }
+      _ => ()
+    }
+  }
+  if self.reject_next {
+    self.reject_next = false
+    self.rejected_frames = self.rejected_frames + 1
+    for s in staged {
+      ignore(self.pool.cancel_candidate(s))
+    }
+    return false
+  }
+  let retired_text_ids : Array[Int32] = []
+  if frame.is_full_sync() {
+    for _, v in self.views {
+      match v.shaped_text {
+        Some(st) if st.shaped_text_id() > 0 =>
+          retired_text_ids.push(st.shaped_text_id())
+        _ => ()
+      }
+    }
+    self.views.clear()
+    self.root_children = []
+  }
+  for op in frame.ops {
+    match op {
+      CreateView(view_id~, kind~) =>
+        self.views[view_id] = {
+          view_id,
+          kind,
+          parent_id: -1,
+          children: [],
+          rect: @ui_wire.WireRect::zero(),
+          box_style: @ui_wire.WireBoxStyle::new(),
+          shaped_text: None,
+          image_request_id: 0,
+          image_tint: 0U,
+          image_source: "",
+        }
+      InsertChild(parent_id~, child_id~, index~) => {
+        let target_list = if parent_id == 0 {
+          self.root_children
+        } else {
+          match self.views.get(parent_id) {
+            Some(p) => p.children
+            None => []
+          }
+        }
+        let clamped = if index < 0 {
+          0
+        } else if index > target_list.length() {
+          target_list.length()
+        } else {
+          index
+        }
+        target_list.insert(clamped, child_id)
+        match self.views.get(child_id) {
+          Some(c) => c.parent_id = parent_id
+          None => ()
+        }
+      }
+      RemoveChild(parent_id~, child_id~) => {
+        let target_list = if parent_id == 0 {
+          self.root_children
+        } else {
+          match self.views.get(parent_id) {
+            Some(p) => p.children
+            None => []
+          }
+        }
+        for i = 0; i < target_list.length(); i = i + 1 {
+          if target_list[i] == child_id {
+            ignore(target_list.remove(i))
+            break
+          }
+        }
+        match self.views.get(child_id) {
+          Some(c) if c.parent_id == parent_id => c.parent_id = -1
+          _ => ()
+        }
+      }
+      ReorderChildren(parent_id~, child_ids~) =>
+        if parent_id == 0 {
+          self.root_children = child_ids.copy()
+        } else {
+          match self.views.get(parent_id) {
+            Some(p) => {
+              p.children.clear()
+              for cid in child_ids {
+                p.children.push(cid)
+              }
+            }
+            None => ()
+          }
+        }
+      SetLayoutFrame(view_id~, rect~) =>
+        match self.views.get(view_id) {
+          Some(v) => v.rect = rect
+          None => ()
+        }
+      SetBoxStyle(view_id~, style~) =>
+        match self.views.get(view_id) {
+          Some(v) => v.box_style = style
+          None => ()
+        }
+      SetShapedText(view_id~, text~) =>
+        match self.views.get(view_id) {
+          Some(v) => {
+            // Acquire new ID before retiring old ID (A -> B -> A zero premature release).
+            let new_id = text.shaped_text_id()
+            if new_id > 0 {
+              ignore(self.pool.view_acquire(new_id))
+            }
+            match v.shaped_text {
+              Some(old) if old.shaped_text_id() > 0 =>
+                retired_text_ids.push(old.shaped_text_id())
+              _ => ()
+            }
+            v.shaped_text = Some(text)
+          }
+          None => ()
+        }
+      SetImage(view_id~, request_id~, tint_rgba~, source~) =>
+        match self.views.get(view_id) {
+          Some(v) => {
+            v.image_request_id = request_id
+            v.image_tint = tint_rgba
+            v.image_source = source
+          }
+          None => ()
+        }
+      DestroyView(view_id~) =>
+        match self.views.get(view_id) {
+          Some(v) => {
+            match v.shaped_text {
+              Some(old) if old.shaped_text_id() > 0 =>
+                retired_text_ids.push(old.shaped_text_id())
+              _ => ()
+            }
+            self.views.remove(view_id)
+          }
+          None => ()
+        }
+    }
+  }
+  for tid in retired_text_ids {
+    ignore(self.pool.view_retire(tid))
+  }
+  for s in staged {
+    ignore(self.pool.end_candidate(s))
+  }
+  self.last_seq = frame.frame_seq
+  self.accepted_frames = self.accepted_frames + 1
+  self.last_ops = frame.ops
+  true
+}
+
+///|
+/// Destroys all materialized host views and retires their `view_or_scene_held` handles.
+pub fn VirtualMobileHost::destroy(self : VirtualMobileHost) -> Unit {
+  let to_retire : Array[Int32] = []
+  for _, v in self.views {
+    match v.shaped_text {
+      Some(st) if st.shaped_text_id() > 0 => to_retire.push(st.shaped_text_id())
+      _ => ()
+    }
+  }
+  self.views.clear()
+  self.root_children = []
+  for tid in to_retire {
+    ignore(self.pool.view_retire(tid))
+  }
+}
+
+///|
+/// Convenience helper that flushes `app` directly into this `VirtualMobileHost`.
+pub fn VirtualMobileHost::tick(self : VirtualMobileHost, app : UiApp) -> Bool {
+  app.flush(self.pool, bytes => self.submit(bytes))
+}

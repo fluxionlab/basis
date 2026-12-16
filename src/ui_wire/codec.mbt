@@ -1,0 +1,777 @@
+///|
+fn align8(n : Int32) -> Int32 {
+  let rem = n & 7
+  if rem == 0 {
+    n
+  } else {
+    n + (8 - rem)
+  }
+}
+
+///|
+fn write_u16_le(buf : @buffer.Buffer, v : Int32) -> Unit {
+  buf.write_byte((v & 0xff).to_byte())
+  buf.write_byte(((v >> 8) & 0xff).to_byte())
+}
+
+///|
+fn write_u32_le(buf : @buffer.Buffer, v : UInt32) -> Unit {
+  buf.write_uint_le(v)
+}
+
+///|
+fn write_zero_pad(buf : @buffer.Buffer, count : Int32) -> Unit {
+  for i = 0; i < count; i = i + 1 {
+    buf.write_byte(b'\x00')
+  }
+}
+
+///|
+fn read_u16_le(bytes : Bytes, offset : Int32) -> Int32 {
+  bytes[offset].to_int() | (bytes[offset + 1].to_int() << 8)
+}
+
+///|
+fn read_i32_le(bytes : Bytes, offset : Int32) -> Int32 {
+  bytes[offset].to_int() |
+  (bytes[offset + 1].to_int() << 8) |
+  (bytes[offset + 2].to_int() << 16) |
+  (bytes[offset + 3].to_int() << 24)
+}
+
+///|
+fn read_u32_le(bytes : Bytes, offset : Int32) -> UInt32 {
+  read_i32_le(bytes, offset).reinterpret_as_uint()
+}
+
+///|
+fn read_f64_le(bytes : Bytes, offset : Int32) -> Double {
+  let lo = read_u32_le(bytes, offset).to_uint64()
+  let hi = read_u32_le(bytes, offset + 4).to_uint64()
+  let bits = lo | (hi << 32)
+  bits.reinterpret_as_double()
+}
+
+///|
+fn check_zero_pad(
+  bytes : Bytes,
+  start : Int32,
+  end : Int32,
+) -> Unit raise WireError {
+  for i = start; i < end; i = i + 1 {
+    if bytes[i] != b'\x00' {
+      raise WireError::NonZeroReserved(i)
+    }
+  }
+}
+
+///|
+fn decode_utf16le_slice(
+  bytes : Bytes,
+  start : Int32,
+  units : Int32,
+  record_end : Int32,
+) -> String raise WireError {
+  if units < 0 {
+    raise WireError::InvalidPayload("negative utf16 unit count")
+  }
+  let avail = record_end - start
+  if avail < 0 || units > avail / 2 {
+    raise WireError::RecordTruncated(start)
+  }
+  let byte_len = units * 2
+  let padded_end = align8(start + byte_len)
+  if padded_end != record_end {
+    raise WireError::LengthMismatch(
+      expected=padded_end - start,
+      actual=record_end - start,
+    )
+  }
+  check_zero_pad(bytes, start + byte_len, record_end)
+  if units == 0 {
+    return ""
+  }
+  @utf16.decode(bytes[start:start + byte_len], endianness=Little) catch {
+    _ => raise WireError::InvalidUtf16(start)
+  }
+}
+
+///|
+fn write_record_header(
+  buf : @buffer.Buffer,
+  opcode : Int32,
+  record_len : Int32,
+) -> Unit {
+  write_u16_le(buf, opcode)
+  write_u16_le(buf, 0)
+  buf.write_int_le(record_len)
+}
+
+///|
+fn op_encoded_len(op : DownlinkOp) -> Int32 {
+  match op {
+    CreateView(..) => 16
+    InsertChild(..) => 24
+    RemoveChild(..) => 16
+    ReorderChildren(child_ids~, ..) => align8(16 + child_ids.length() * 4)
+    SetLayoutFrame(..) => 48
+    SetBoxStyle(style~, ..) => align8(56 + style.a11y_label().length() * 2)
+    SetShapedText(text~, ..) => align8(32 + text.text().length() * 2)
+    SetImage(source~, ..) => align8(24 + source.length() * 2)
+    DestroyView(..) => 16
+  }
+}
+
+///|
+fn validate_op_for_encode(op : DownlinkOp) -> Unit raise WireError {
+  match op {
+    CreateView(view_id~, ..) =>
+      if view_id <= 0 {
+        raise WireError::InvalidPayload("CreateView view_id must be > 0")
+      }
+    InsertChild(parent_id~, child_id~, index~) => {
+      if parent_id < 0 {
+        raise WireError::InvalidPayload("InsertChild parent_id must be >= 0")
+      }
+      if child_id <= 0 {
+        raise WireError::InvalidPayload("InsertChild child_id must be > 0")
+      }
+      if index < 0 {
+        raise WireError::InvalidPayload("InsertChild index must be >= 0")
+      }
+    }
+    RemoveChild(parent_id~, child_id~) => {
+      if parent_id < 0 {
+        raise WireError::InvalidPayload("RemoveChild parent_id must be >= 0")
+      }
+      if child_id <= 0 {
+        raise WireError::InvalidPayload("RemoveChild child_id must be > 0")
+      }
+    }
+    ReorderChildren(parent_id~, child_ids~) => {
+      if parent_id < 0 {
+        raise WireError::InvalidPayload(
+          "ReorderChildren parent_id must be >= 0",
+        )
+      }
+      for cid in child_ids {
+        if cid <= 0 {
+          raise WireError::InvalidPayload(
+            "ReorderChildren child_id must be > 0",
+          )
+        }
+      }
+    }
+    SetLayoutFrame(view_id~, ..) =>
+      if view_id <= 0 {
+        raise WireError::InvalidPayload("SetLayoutFrame view_id must be > 0")
+      }
+    SetBoxStyle(view_id~, ..) =>
+      if view_id <= 0 {
+        raise WireError::InvalidPayload("SetBoxStyle view_id must be > 0")
+      }
+    SetShapedText(view_id~, ..) =>
+      if view_id <= 0 {
+        raise WireError::InvalidPayload("SetShapedText view_id must be > 0")
+      }
+    SetImage(view_id~, request_id~, ..) => {
+      if view_id <= 0 {
+        raise WireError::InvalidPayload("SetImage view_id must be > 0")
+      }
+      if request_id < 0 {
+        raise WireError::InvalidPayload("SetImage request_id must be >= 0")
+      }
+    }
+    DestroyView(view_id~) =>
+      if view_id <= 0 {
+        raise WireError::InvalidPayload("DestroyView view_id must be > 0")
+      }
+  }
+}
+
+///|
+/// Encodes a `DownlinkFrame` into an 8-byte aligned little-endian binary frame.
+pub fn encode_frame(frame : DownlinkFrame) -> Bytes raise WireError {
+  if frame.host_gen <= 0 {
+    raise WireError::InvalidHeaderField("host_gen must be > 0")
+  }
+  if frame.frame_seq <= 0 {
+    raise WireError::InvalidHeaderField("frame_seq must be > 0")
+  }
+  if frame.base_seq < 0 || frame.frame_seq <= frame.base_seq {
+    raise WireError::InvalidHeaderField(
+      "base_seq must be >= 0 and < frame_seq",
+    )
+  }
+  if (frame.flags & FLAG_FULL_SYNC.lnot()) != 0 {
+    raise WireError::InvalidHeaderField("unknown downlink flags")
+  }
+  let mut total_bytes = HEADER_BYTES
+  let mut last_phase = 0
+  for i = 0; i < frame.ops.length(); i = i + 1 {
+    let op = frame.ops[i]
+    validate_op_for_encode(op)
+    let p = op.phase()
+    if p < last_phase {
+      raise WireError::InvalidOpOrder(i)
+    }
+    last_phase = p
+    let rec_len = op_encoded_len(op)
+    total_bytes = total_bytes + rec_len
+  }
+  let buf = @buffer.Buffer(capacity=total_bytes)
+  buf.write_int_le(DOWNLINK_MAGIC)
+  buf.write_int_le(PROTOCOL_VERSION)
+  buf.write_int_le(total_bytes)
+  buf.write_int_le(frame.host_gen)
+  buf.write_int_le(frame.frame_seq)
+  buf.write_int_le(frame.base_seq)
+  buf.write_int_le(frame.ops.length())
+  buf.write_int_le(frame.flags)
+  for op in frame.ops {
+    let rec_len = op_encoded_len(op)
+    write_record_header(buf, op.opcode(), rec_len)
+    match op {
+      CreateView(view_id~, kind~) => {
+        buf.write_int_le(view_id)
+        buf.write_int_le(kind.to_code())
+      }
+      InsertChild(parent_id~, child_id~, index~) => {
+        buf.write_int_le(parent_id)
+        buf.write_int_le(child_id)
+        buf.write_int_le(index)
+        buf.write_int_le(0)
+      }
+      RemoveChild(parent_id~, child_id~) => {
+        buf.write_int_le(parent_id)
+        buf.write_int_le(child_id)
+      }
+      ReorderChildren(parent_id~, child_ids~) => {
+        buf.write_int_le(parent_id)
+        buf.write_int_le(child_ids.length())
+        for cid in child_ids {
+          buf.write_int_le(cid)
+        }
+        let raw_len = 16 + child_ids.length() * 4
+        write_zero_pad(buf, rec_len - raw_len)
+      }
+      SetLayoutFrame(view_id~, rect~) => {
+        buf.write_int_le(view_id)
+        buf.write_int_le(0)
+        buf.write_double_le(rect.x())
+        buf.write_double_le(rect.y())
+        buf.write_double_le(rect.width())
+        buf.write_double_le(rect.height())
+      }
+      SetBoxStyle(view_id~, style~) => {
+        let label = style.a11y_label()
+        let units = label.length()
+        buf.write_int_le(view_id)
+        write_u32_le(buf, style.bg_rgba())
+        write_u32_le(buf, style.border_rgba())
+        buf.write_int_le(style.a11y_role().to_code())
+        buf.write_double_le(style.border_width())
+        buf.write_double_le(style.corner_radius())
+        buf.write_double_le(style.opacity())
+        buf.write_int_le(units)
+        buf.write_int_le(0)
+        buf.write_string_utf16le(label)
+        let raw_len = 56 + units * 2
+        write_zero_pad(buf, rec_len - raw_len)
+      }
+      SetShapedText(view_id~, text~) => {
+        let str = text.text()
+        let units = str.length()
+        buf.write_int_le(view_id)
+        buf.write_int_le(text.shaped_text_id())
+        write_u32_le(buf, text.text_rgba())
+        buf.write_int_le(units)
+        buf.write_double_le(text.font_size())
+        buf.write_string_utf16le(str)
+        let raw_len = 32 + units * 2
+        write_zero_pad(buf, rec_len - raw_len)
+      }
+      SetImage(view_id~, request_id~, tint_rgba~, source~) => {
+        let units = source.length()
+        buf.write_int_le(view_id)
+        buf.write_int_le(request_id)
+        write_u32_le(buf, tint_rgba)
+        buf.write_int_le(units)
+        buf.write_string_utf16le(source)
+        let raw_len = 24 + units * 2
+        write_zero_pad(buf, rec_len - raw_len)
+      }
+      DestroyView(view_id~) => {
+        buf.write_int_le(view_id)
+        buf.write_int_le(0)
+      }
+    }
+  }
+  buf.to_bytes()
+}
+
+///|
+/// Decodes and strictly validates an 8-byte aligned little-endian downlink frame.
+pub fn decode_frame(bytes : Bytes) -> DownlinkFrame raise WireError {
+  let len = bytes.length()
+  if len < HEADER_BYTES {
+    raise WireError::TooShort(len)
+  }
+  if (len & 7) != 0 {
+    raise WireError::BadAlignment(len)
+  }
+  let magic = read_i32_le(bytes, 0)
+  if magic != DOWNLINK_MAGIC {
+    raise WireError::BadMagic(magic)
+  }
+  let version = read_i32_le(bytes, 4)
+  if version != PROTOCOL_VERSION {
+    raise WireError::UnsupportedVersion(version)
+  }
+  let total_bytes = read_i32_le(bytes, 8)
+  if total_bytes != len {
+    raise WireError::LengthMismatch(expected=total_bytes, actual=len)
+  }
+  let host_gen = read_i32_le(bytes, 12)
+  if host_gen <= 0 {
+    raise WireError::InvalidHeaderField("host_gen must be > 0")
+  }
+  let frame_seq = read_i32_le(bytes, 16)
+  if frame_seq <= 0 {
+    raise WireError::InvalidHeaderField("frame_seq must be > 0")
+  }
+  let base_seq = read_i32_le(bytes, 20)
+  if base_seq < 0 || frame_seq <= base_seq {
+    raise WireError::InvalidHeaderField(
+      "base_seq must be >= 0 and < frame_seq",
+    )
+  }
+  let op_count = read_i32_le(bytes, 24)
+  if op_count < 0 {
+    raise WireError::InvalidHeaderField("op_count must be >= 0")
+  }
+  let flags = read_i32_le(bytes, 28)
+  if (flags & FLAG_FULL_SYNC.lnot()) != 0 {
+    raise WireError::InvalidHeaderField("unknown downlink flags")
+  }
+  let ops : Array[DownlinkOp] = []
+  let mut offset = HEADER_BYTES
+  let mut last_phase = 0
+  while offset < len {
+    if offset + RECORD_HEADER_BYTES > len {
+      raise WireError::RecordTruncated(offset)
+    }
+    let opcode = read_u16_le(bytes, offset)
+    let rec_flags = read_u16_le(bytes, offset + 2)
+    if rec_flags != 0 {
+      raise WireError::NonZeroReserved(offset + 2)
+    }
+    let rec_len = read_i32_le(bytes, offset + 4)
+    if rec_len < RECORD_HEADER_BYTES || (rec_len & 7) != 0 {
+      raise WireError::BadAlignment(rec_len)
+    }
+    if offset + rec_len > len {
+      raise WireError::RecordTruncated(offset)
+    }
+    let rec_end = offset + rec_len
+    let op : DownlinkOp = match opcode {
+      1 => {
+        if rec_len != 16 {
+          raise WireError::LengthMismatch(expected=16, actual=rec_len)
+        }
+        let view_id = read_i32_le(bytes, offset + 8)
+        let kind_code = read_i32_le(bytes, offset + 12)
+        if view_id <= 0 {
+          raise WireError::InvalidPayload("CreateView view_id must be > 0")
+        }
+        match ViewKind::from_code(kind_code) {
+          Some(kind) => DownlinkOp::CreateView(view_id~, kind~)
+          None => raise WireError::InvalidPayload("unknown ViewKind")
+        }
+      }
+      2 => {
+        if rec_len != 24 {
+          raise WireError::LengthMismatch(expected=24, actual=rec_len)
+        }
+        let parent_id = read_i32_le(bytes, offset + 8)
+        let child_id = read_i32_le(bytes, offset + 12)
+        let index = read_i32_le(bytes, offset + 16)
+        if read_i32_le(bytes, offset + 20) != 0 {
+          raise WireError::NonZeroReserved(offset + 20)
+        }
+        if parent_id < 0 || child_id <= 0 || index < 0 {
+          raise WireError::InvalidPayload("invalid InsertChild fields")
+        }
+        DownlinkOp::InsertChild(parent_id~, child_id~, index~)
+      }
+      3 => {
+        if rec_len != 16 {
+          raise WireError::LengthMismatch(expected=16, actual=rec_len)
+        }
+        let parent_id = read_i32_le(bytes, offset + 8)
+        let child_id = read_i32_le(bytes, offset + 12)
+        if parent_id < 0 || child_id <= 0 {
+          raise WireError::InvalidPayload("invalid RemoveChild fields")
+        }
+        DownlinkOp::RemoveChild(parent_id~, child_id~)
+      }
+      4 => {
+        if rec_len < 16 {
+          raise WireError::RecordTruncated(offset)
+        }
+        let parent_id = read_i32_le(bytes, offset + 8)
+        let count = read_i32_le(bytes, offset + 12)
+        if parent_id < 0 || count < 0 {
+          raise WireError::InvalidPayload("invalid ReorderChildren header")
+        }
+        if count > (rec_len - 16) / 4 {
+          raise WireError::RecordTruncated(offset)
+        }
+        let raw_len = 16 + count * 4
+        if align8(raw_len) != rec_len {
+          raise WireError::LengthMismatch(
+            expected=align8(raw_len),
+            actual=rec_len,
+          )
+        }
+        let child_ids : Array[Int32] = []
+        for i = 0; i < count; i = i + 1 {
+          let cid = read_i32_le(bytes, offset + 16 + i * 4)
+          if cid <= 0 {
+            raise WireError::InvalidPayload(
+              "ReorderChildren child_id must be > 0",
+            )
+          }
+          child_ids.push(cid)
+        }
+        check_zero_pad(bytes, offset + raw_len, rec_end)
+        DownlinkOp::ReorderChildren(parent_id~, child_ids~)
+      }
+      5 => {
+        if rec_len != 48 {
+          raise WireError::LengthMismatch(expected=48, actual=rec_len)
+        }
+        let view_id = read_i32_le(bytes, offset + 8)
+        if read_i32_le(bytes, offset + 12) != 0 {
+          raise WireError::NonZeroReserved(offset + 12)
+        }
+        if view_id <= 0 {
+          raise WireError::InvalidPayload("SetLayoutFrame view_id must be > 0")
+        }
+        let x = read_f64_le(bytes, offset + 16)
+        let y = read_f64_le(bytes, offset + 24)
+        let w = read_f64_le(bytes, offset + 32)
+        let h = read_f64_le(bytes, offset + 40)
+        match WireRect::try_new(x, y, w, h) {
+          Some(rect) => DownlinkOp::SetLayoutFrame(view_id~, rect~)
+          None => raise WireError::InvalidPayload("invalid SetLayoutFrame rect")
+        }
+      }
+      6 => {
+        if rec_len < 56 {
+          raise WireError::RecordTruncated(offset)
+        }
+        let view_id = read_i32_le(bytes, offset + 8)
+        if view_id <= 0 {
+          raise WireError::InvalidPayload("SetBoxStyle view_id must be > 0")
+        }
+        let bg_rgba = read_u32_le(bytes, offset + 12)
+        let border_rgba = read_u32_le(bytes, offset + 16)
+        let role_code = read_i32_le(bytes, offset + 20)
+        let a11y_role = match A11yRole::from_code(role_code) {
+          Some(r) => r
+          None => raise WireError::InvalidPayload("unknown A11yRole")
+        }
+        let border_width = read_f64_le(bytes, offset + 24)
+        let corner_radius = read_f64_le(bytes, offset + 32)
+        let opacity = read_f64_le(bytes, offset + 40)
+        let units = read_i32_le(bytes, offset + 48)
+        if read_i32_le(bytes, offset + 52) != 0 {
+          raise WireError::NonZeroReserved(offset + 52)
+        }
+        let a11y_label = decode_utf16le_slice(
+          bytes,
+          offset + 56,
+          units,
+          rec_end,
+        )
+        match
+          WireBoxStyle::try_new(
+            bg_rgba~,
+            border_rgba~,
+            border_width~,
+            corner_radius~,
+            opacity~,
+            a11y_role~,
+            a11y_label~,
+          ) {
+          Some(style) => DownlinkOp::SetBoxStyle(view_id~, style~)
+          None => raise WireError::InvalidPayload("invalid SetBoxStyle values")
+        }
+      }
+      7 => {
+        if rec_len < 32 {
+          raise WireError::RecordTruncated(offset)
+        }
+        let view_id = read_i32_le(bytes, offset + 8)
+        if view_id <= 0 {
+          raise WireError::InvalidPayload("SetShapedText view_id must be > 0")
+        }
+        let shaped_text_id = read_i32_le(bytes, offset + 12)
+        let text_rgba = read_u32_le(bytes, offset + 16)
+        let units = read_i32_le(bytes, offset + 20)
+        let font_size = read_f64_le(bytes, offset + 24)
+        let text_str = decode_utf16le_slice(bytes, offset + 32, units, rec_end)
+        match
+          WireShapedText::try_new(
+            shaped_text_id~,
+            text_rgba~,
+            font_size~,
+            text=text_str,
+          ) {
+          Some(text) => DownlinkOp::SetShapedText(view_id~, text~)
+          None =>
+            raise WireError::InvalidPayload("invalid SetShapedText values")
+        }
+      }
+      8 => {
+        if rec_len < 24 {
+          raise WireError::RecordTruncated(offset)
+        }
+        let view_id = read_i32_le(bytes, offset + 8)
+        let request_id = read_i32_le(bytes, offset + 12)
+        if view_id <= 0 || request_id < 0 {
+          raise WireError::InvalidPayload("invalid SetImage header")
+        }
+        let tint_rgba = read_u32_le(bytes, offset + 16)
+        let units = read_i32_le(bytes, offset + 20)
+        let source = decode_utf16le_slice(bytes, offset + 24, units, rec_end)
+        DownlinkOp::SetImage(view_id~, request_id~, tint_rgba~, source~)
+      }
+      9 => {
+        if rec_len != 16 {
+          raise WireError::LengthMismatch(expected=16, actual=rec_len)
+        }
+        let view_id = read_i32_le(bytes, offset + 8)
+        if read_i32_le(bytes, offset + 12) != 0 {
+          raise WireError::NonZeroReserved(offset + 12)
+        }
+        if view_id <= 0 {
+          raise WireError::InvalidPayload("DestroyView view_id must be > 0")
+        }
+        DownlinkOp::DestroyView(view_id~)
+      }
+      _ => raise WireError::UnknownOpcode(opcode)
+    }
+    let phase = op.phase()
+    if phase < last_phase {
+      raise WireError::InvalidOpOrder(ops.length())
+    }
+    last_phase = phase
+    ops.push(op)
+    offset = rec_end
+  }
+  if ops.length() != op_count {
+    raise WireError::OpCountMismatch(expected=op_count, actual=ops.length())
+  }
+  { host_gen, frame_seq, base_seq, flags, ops }
+}
+
+///|
+/// Encodes an `UplinkEvent` into an 8-byte aligned little-endian binary packet.
+pub fn encode_event(event : UplinkEvent) -> Bytes raise WireError {
+  if event.host_gen <= 0 {
+    raise WireError::InvalidHeaderField("host_gen must be > 0")
+  }
+  if event.event_seq <= 0 {
+    raise WireError::InvalidHeaderField("event_seq must be > 0")
+  }
+  let (total_bytes, aux) : (Int32, Int32) = match event.kind {
+    Press => {
+      if event.view_id <= 0 {
+        raise WireError::InvalidPayload("Press view_id must be > 0")
+      }
+      (32, 0)
+    }
+    PointerDown(_) | PointerUp(_) | PointerCancel(_) => {
+      if event.view_id <= 0 {
+        raise WireError::InvalidPayload("Pointer view_id must be > 0")
+      }
+      (48, 0)
+    }
+    ImageLoaded(request_id~, ..) => {
+      if event.view_id <= 0 || request_id <= 0 {
+        raise WireError::InvalidPayload(
+          "ImageLoaded requires view_id > 0 and request_id > 0",
+        )
+      }
+      (48, request_id)
+    }
+    ImageFailed(request_id~) => {
+      if event.view_id <= 0 || request_id <= 0 {
+        raise WireError::InvalidPayload(
+          "ImageFailed requires view_id > 0 and request_id > 0",
+        )
+      }
+      (32, request_id)
+    }
+    EnvironmentChanged(env) => {
+      if event.view_id != 0 {
+        raise WireError::InvalidPayload("EnvironmentChanged view_id must be 0")
+      }
+      (88, if env.dark_mode() { 1 } else { 0 })
+    }
+  }
+  let buf = @buffer.Buffer(capacity=total_bytes)
+  buf.write_int_le(UPLINK_MAGIC)
+  buf.write_int_le(PROTOCOL_VERSION)
+  buf.write_int_le(total_bytes)
+  buf.write_int_le(event.host_gen)
+  buf.write_int_le(event.event_seq)
+  buf.write_int_le(event.view_id)
+  buf.write_int_le(event.kind.code())
+  buf.write_int_le(aux)
+  match event.kind {
+    Press | ImageFailed(..) => ()
+    PointerDown(pt) | PointerUp(pt) | PointerCancel(pt) => {
+      buf.write_double_le(pt.x())
+      buf.write_double_le(pt.y())
+    }
+    ImageLoaded(size~, ..) => {
+      buf.write_double_le(size.width())
+      buf.write_double_le(size.height())
+    }
+    EnvironmentChanged(env) => {
+      buf.write_double_le(env.width())
+      buf.write_double_le(env.height())
+      buf.write_double_le(env.scale())
+      buf.write_double_le(env.safe_top())
+      buf.write_double_le(env.safe_left())
+      buf.write_double_le(env.safe_bottom())
+      buf.write_double_le(env.safe_right())
+    }
+  }
+  buf.to_bytes()
+}
+
+///|
+/// Decodes and strictly validates an 8-byte aligned little-endian uplink event.
+pub fn decode_event(bytes : Bytes) -> UplinkEvent raise WireError {
+  let len = bytes.length()
+  if len < HEADER_BYTES {
+    raise WireError::TooShort(len)
+  }
+  if (len & 7) != 0 {
+    raise WireError::BadAlignment(len)
+  }
+  let magic = read_i32_le(bytes, 0)
+  if magic != UPLINK_MAGIC {
+    raise WireError::BadMagic(magic)
+  }
+  let version = read_i32_le(bytes, 4)
+  if version != PROTOCOL_VERSION {
+    raise WireError::UnsupportedVersion(version)
+  }
+  let total_bytes = read_i32_le(bytes, 8)
+  if total_bytes != len {
+    raise WireError::LengthMismatch(expected=total_bytes, actual=len)
+  }
+  let host_gen = read_i32_le(bytes, 12)
+  if host_gen <= 0 {
+    raise WireError::InvalidHeaderField("host_gen must be > 0")
+  }
+  let event_seq = read_i32_le(bytes, 16)
+  if event_seq <= 0 {
+    raise WireError::InvalidHeaderField("event_seq must be > 0")
+  }
+  let view_id = read_i32_le(bytes, 20)
+  let kind_code = read_i32_le(bytes, 24)
+  let aux = read_i32_le(bytes, 28)
+  let kind : UplinkKind = match kind_code {
+    1 => {
+      if len != 32 {
+        raise WireError::LengthMismatch(expected=32, actual=len)
+      }
+      if view_id <= 0 || aux != 0 {
+        raise WireError::InvalidPayload("invalid Press header")
+      }
+      UplinkKind::Press
+    }
+    2 | 3 | 4 => {
+      if len != 48 {
+        raise WireError::LengthMismatch(expected=48, actual=len)
+      }
+      if view_id <= 0 || aux != 0 {
+        raise WireError::InvalidPayload("invalid Pointer header")
+      }
+      let x = read_f64_le(bytes, 32)
+      let y = read_f64_le(bytes, 40)
+      let pt = match WirePoint::try_new(x, y) {
+        Some(p) => p
+        None => raise WireError::InvalidPayload("non-finite pointer coords")
+      }
+      if kind_code == 2 {
+        UplinkKind::PointerDown(pt)
+      } else if kind_code == 3 {
+        UplinkKind::PointerUp(pt)
+      } else {
+        UplinkKind::PointerCancel(pt)
+      }
+    }
+    5 => {
+      if len != 48 {
+        raise WireError::LengthMismatch(expected=48, actual=len)
+      }
+      if view_id <= 0 || aux <= 0 {
+        raise WireError::InvalidPayload("invalid ImageLoaded header")
+      }
+      let w = read_f64_le(bytes, 32)
+      let h = read_f64_le(bytes, 40)
+      match WireSize::try_new(w, h) {
+        Some(size) => UplinkKind::ImageLoaded(request_id=aux, size~)
+        None => raise WireError::InvalidPayload("invalid ImageLoaded size")
+      }
+    }
+    6 => {
+      if len != 32 {
+        raise WireError::LengthMismatch(expected=32, actual=len)
+      }
+      if view_id <= 0 || aux <= 0 {
+        raise WireError::InvalidPayload("invalid ImageFailed header")
+      }
+      UplinkKind::ImageFailed(request_id=aux)
+    }
+    7 => {
+      if len != 88 {
+        raise WireError::LengthMismatch(expected=88, actual=len)
+      }
+      if view_id != 0 || (aux != 0 && aux != 1) {
+        raise WireError::InvalidPayload("invalid EnvironmentChanged header")
+      }
+      let width = read_f64_le(bytes, 32)
+      let height = read_f64_le(bytes, 40)
+      let scale = read_f64_le(bytes, 48)
+      let safe_top = read_f64_le(bytes, 56)
+      let safe_left = read_f64_le(bytes, 64)
+      let safe_bottom = read_f64_le(bytes, 72)
+      let safe_right = read_f64_le(bytes, 80)
+      match
+        WireEnvironment::try_new(
+          dark_mode=aux == 1,
+          width~,
+          height~,
+          scale~,
+          safe_top~,
+          safe_left~,
+          safe_bottom~,
+          safe_right~,
+        ) {
+        Some(env) => UplinkKind::EnvironmentChanged(env)
+        None =>
+          raise WireError::InvalidPayload("invalid EnvironmentChanged payload")
+      }
+    }
+    _ => raise WireError::UnknownOpcode(kind_code)
+  }
+  { host_gen, event_seq, view_id, kind }
+}

@@ -1,0 +1,1572 @@
+///|
+/// Build context threaded through Run-Once component trees (`D-03`).
+pub struct ViewCtx {
+  priv core : UiCore
+  priv owner : @delta.OwnerScope
+  priv parent_view_id : Int32
+  priv parent_layout : @layout.LayoutNodeId
+  priv slot_list : Array[ChildSlot]
+  priv in_stack : Bool
+}
+
+///|
+pub fn ViewCtx::runtime(self : ViewCtx) -> @delta.Runtime {
+  self.core.rt
+}
+
+///|
+pub fn ViewCtx::scheduler(self : ViewCtx) -> @delta.QueueScheduler {
+  self.core.scheduler
+}
+
+///|
+pub fn ViewCtx::scope(self : ViewCtx) -> @delta.OwnerScope {
+  self.owner
+}
+
+///|
+pub fn ViewCtx::viewport_width(self : ViewCtx) -> Double {
+  self.core.viewport_w.get()
+}
+
+///|
+pub fn ViewCtx::viewport_height(self : ViewCtx) -> Double {
+  self.core.viewport_h.get()
+}
+
+///|
+pub fn ViewCtx::scale_factor(self : ViewCtx) -> Double {
+  self.core.scale_factor.get()
+}
+
+///|
+pub fn ViewCtx::dark_mode(self : ViewCtx) -> Bool {
+  self.core.dark_mode.get()
+}
+
+///|
+pub fn ViewCtx::safe_area(self : ViewCtx) -> SafeAreaInsets {
+  self.core.safe_area.get()
+}
+
+///|
+pub fn[T : Eq] ViewCtx::atom(self : ViewCtx, initial : T) -> @delta.Atom[T] {
+  self.owner.with_scope(() => @delta.atom(self.core.rt, initial))
+}
+
+///|
+pub fn[T : Eq] ViewCtx::computed(
+  self : ViewCtx,
+  compute : () -> T,
+) -> @delta.Computed[T] {
+  self.owner.with_scope(() => @delta.computed(self.core.rt, compute))
+}
+
+///|
+pub fn ViewCtx::reorder_children(
+  self : ViewCtx,
+  parent : ViewHandle,
+  new_order : Array[Int32],
+) -> Bool {
+  self.core.reorder_children_internal(parent.view_id(), new_order)
+}
+
+///|
+/// Executes `build` once inside a dedicated child `@delta.OwnerScope`.
+/// Silently aborts if the parent scope is already dead or disposing.
+pub fn ViewCtx::component(self : ViewCtx, build : (ViewCtx) -> Unit) -> Unit {
+  match self.core.rt.try_create_child_scope(owner=self.owner) {
+    Some(child_scope) => {
+      let child_ctx : ViewCtx = {
+        core: self.core,
+        owner: child_scope,
+        parent_view_id: self.parent_view_id,
+        parent_layout: self.parent_layout,
+        slot_list: self.slot_list,
+        in_stack: self.in_stack,
+      }
+      self.core.rt.untrack(() => child_scope.with_scope(() => build(child_ctx)))
+    }
+    None => ()
+  }
+}
+
+///|
+/// Conditionally mounts or disposes a Run-Once subtree inside an isolated child
+/// `@delta.OwnerScope` while preserving its exact sibling slot order in the parent.
+pub fn ViewCtx::mount_dynamic(
+  self : ViewCtx,
+  visible : () -> Bool,
+  build : (ViewCtx) -> Unit,
+) -> Unit {
+  if !self.owner.is_alive() {
+    return
+  }
+  let core = self.core
+  let parent_scope = self.owner
+  let parent_view_id = self.parent_view_id
+  let parent_layout = self.parent_layout
+  let owner_slot_list = self.slot_list
+  let in_stack = self.in_stack
+  let dyn_slot : DynamicSlot = { id: core.allocate_slot_id(), slots: [] }
+  owner_slot_list.push(ChildSlot::Dynamic(dyn_slot))
+  let active_scope : Ref[@delta.OwnerScope?] = Ref(None)
+  let mounted : Ref[Bool] = Ref(false)
+  let visible_fn : Ref[(() -> Bool)?] = Ref(Some(visible))
+  let build_fn : Ref[((ViewCtx) -> Unit)?] = Ref(Some(build))
+  parent_scope.on_cleanup(() => {
+    visible_fn.val = None
+    build_fn.val = None
+    match active_scope.val {
+      Some(s) => {
+        active_scope.val = None
+        mounted.val = false
+        s.dispose()
+      }
+      None => ()
+    }
+    dyn_slot.slots.clear()
+    ignore(remove_dynamic_from_slots(owner_slot_list, dyn_slot.id))
+  })
+  ignore(
+    parent_scope.with_scope(() => {
+      @delta.autorun_with_options(core.rt, scheduler=core.scheduler, _ctx => {
+        let should_mount = match visible_fn.val {
+          Some(f) => f()
+          None => false
+        }
+        if should_mount && !mounted.val {
+          match core.rt.try_create_child_scope(owner=parent_scope) {
+            Some(child_scope) => {
+              active_scope.val = Some(child_scope)
+              mounted.val = true
+              let child_ctx : ViewCtx = {
+                core,
+                owner: child_scope,
+                parent_view_id,
+                parent_layout,
+                slot_list: dyn_slot.slots,
+                in_stack,
+              }
+              match build_fn.val {
+                Some(b) =>
+                  core.rt.untrack(() => child_scope.with_scope(() => b(child_ctx)))
+                None => ()
+              }
+            }
+            None => ()
+          }
+        } else if !should_mount && mounted.val {
+          mounted.val = false
+          match active_scope.val {
+            Some(s) => {
+              active_scope.val = None
+              s.dispose()
+            }
+            None => ()
+          }
+          dyn_slot.slots.clear()
+          core.topology_dirty = true
+        }
+      })
+    }),
+  )
+}
+
+///|
+fn make_base_record(
+  id : Int32,
+  kind : @ui_wire.ViewKind,
+  in_stack : Bool,
+  owner : @delta.OwnerScope,
+  layout_node : @layout.LayoutNodeId,
+  default_style : @layout.BoxStyle,
+  default_role : @ui_wire.A11yRole,
+) -> ViewRecord {
+  {
+    id,
+    kind,
+    in_stack,
+    owner,
+    layout_node,
+    text_layout_scope: None,
+    text_layout_node: @layout.LayoutNodeId::invalid(),
+    slots: [],
+    visual: BoxVisualState::default(default_role),
+    explicit_position: None,
+    style_source: Ref(StyleSource::Static(default_style)),
+    base_style: Ref(default_style),
+    style_effect: None,
+    text_fn: Ref(None),
+    text_style: Ref(@layout.TextStyle::default()),
+    text_rgba: Color::rgb(24, 28, 36).to_rgba_u32(),
+    image_source: "",
+    image_request_id: 0,
+    image_tint: 0U,
+    intrinsic_size: Ref(None),
+    bg_effect: None,
+    border_effect: None,
+    opacity_effect: None,
+    a11y_effect: None,
+    text_color_effect: None,
+    image_tint_effect: None,
+    press_slot: Ref(None),
+    pointer_slot: Ref(None),
+    image_loaded_slot: Ref(None),
+    image_failed_slot: Ref(None),
+  }
+}
+
+///|
+fn set_box_bg(core : UiCore, rec : ViewRecord, color : Color) -> Unit {
+  let rgba = color.to_rgba_u32()
+  if rec.visual.bg_rgba != rgba {
+    rec.visual.bg_rgba = rgba
+    core.dirty_box_styles[rec.id] = ()
+  }
+}
+
+///|
+fn bind_box_bg(core : UiCore, rec : ViewRecord, getter : () -> Color) -> Unit {
+  match rec.bg_effect {
+    Some(h) => {
+      h.dispose()
+      rec.bg_effect = None
+    }
+    None => ()
+  }
+  let eff = rec.owner.with_scope(() => {
+    @delta.autorun_with_options(core.rt, scheduler=core.scheduler, _ctx => {
+      set_box_bg(core, rec, getter())
+    })
+  })
+  rec.bg_effect = Some(eff)
+}
+
+///|
+fn set_box_border(
+  core : UiCore,
+  rec : ViewRecord,
+  color : Color,
+  width : Double,
+) -> Unit {
+  let rgba = color.to_rgba_u32()
+  let w = sanitize_non_neg(width)
+  if rec.visual.border_rgba != rgba || rec.visual.border_width != w {
+    rec.visual.border_rgba = rgba
+    rec.visual.border_width = w
+    core.dirty_box_styles[rec.id] = ()
+  }
+}
+
+///|
+fn bind_box_border(
+  core : UiCore,
+  rec : ViewRecord,
+  getter : () -> (Color, Double),
+) -> Unit {
+  match rec.border_effect {
+    Some(h) => {
+      h.dispose()
+      rec.border_effect = None
+    }
+    None => ()
+  }
+  let eff = rec.owner.with_scope(() => {
+    @delta.autorun_with_options(core.rt, scheduler=core.scheduler, _ctx => {
+      let (col, w) = getter()
+      set_box_border(core, rec, col, w)
+    })
+  })
+  rec.border_effect = Some(eff)
+}
+
+///|
+fn set_box_corner_radius(
+  core : UiCore,
+  rec : ViewRecord,
+  radius : Double,
+) -> Unit {
+  let r = sanitize_non_neg(radius)
+  if rec.visual.corner_radius != r {
+    rec.visual.corner_radius = r
+    core.dirty_box_styles[rec.id] = ()
+  }
+}
+
+///|
+fn set_box_opacity(core : UiCore, rec : ViewRecord, opacity : Double) -> Unit {
+  let o = sanitize_opacity(opacity)
+  if rec.visual.opacity != o {
+    rec.visual.opacity = o
+    core.dirty_box_styles[rec.id] = ()
+  }
+}
+
+///|
+fn bind_box_opacity(
+  core : UiCore,
+  rec : ViewRecord,
+  getter : () -> Double,
+) -> Unit {
+  match rec.opacity_effect {
+    Some(h) => {
+      h.dispose()
+      rec.opacity_effect = None
+    }
+    None => ()
+  }
+  let eff = rec.owner.with_scope(() => {
+    @delta.autorun_with_options(core.rt, scheduler=core.scheduler, _ctx => {
+      set_box_opacity(core, rec, getter())
+    })
+  })
+  rec.opacity_effect = Some(eff)
+}
+
+///|
+fn set_box_a11y(
+  core : UiCore,
+  rec : ViewRecord,
+  role : @ui_wire.A11yRole,
+  label : String,
+) -> Unit {
+  if rec.visual.a11y_role != role || rec.visual.a11y_label != label {
+    rec.visual.a11y_role = role
+    rec.visual.a11y_label = label
+    core.dirty_box_styles[rec.id] = ()
+  }
+}
+
+///|
+fn bind_box_a11y_label(
+  core : UiCore,
+  rec : ViewRecord,
+  getter : () -> String,
+) -> Unit {
+  match rec.a11y_effect {
+    Some(h) => {
+      h.dispose()
+      rec.a11y_effect = None
+    }
+    None => ()
+  }
+  let eff = rec.owner.with_scope(() => {
+    @delta.autorun_with_options(core.rt, scheduler=core.scheduler, _ctx => {
+      let next_label = getter()
+      if rec.visual.a11y_label != next_label {
+        rec.visual.a11y_label = next_label
+        core.dirty_box_styles[rec.id] = ()
+      }
+    })
+  })
+  rec.a11y_effect = Some(eff)
+}
+
+///|
+fn attach_pointer_handler(
+  core : UiCore,
+  rec : ViewRecord,
+  handler : (PointerEvent) -> Unit,
+) -> Unit {
+  rec.pointer_slot.val = Some(handler)
+  core.pointer_handlers[rec.id] = rec.pointer_slot
+}
+
+///|
+fn apply_container_or_button_style(
+  core : UiCore,
+  rec : ViewRecord,
+  style : @layout.BoxStyle,
+) -> Unit {
+  rec.style_source.val = StyleSource::Static(style)
+  rec.base_style.val = style
+  if rec.layout_node.is_valid() {
+    ignore(core.engine.unbind_style(rec.layout_node))
+    ignore(
+      core.engine.set_style(
+        rec.layout_node,
+        UiCore::resolve_box_style(rec, style),
+      ),
+    )
+  }
+}
+
+///|
+fn bind_container_or_button_style(
+  core : UiCore,
+  rec : ViewRecord,
+  getter : () -> @layout.BoxStyle,
+) -> Unit {
+  rec.style_source.val = StyleSource::Reactive(getter)
+  if rec.layout_node.is_valid() {
+    ignore(
+      core.engine.bind_style(rec.layout_node, scheduler=core.scheduler, () => {
+        let s = getter()
+        rec.base_style.val = s
+        UiCore::resolve_box_style(rec, s)
+      }),
+    )
+  }
+}
+
+///|
+fn set_explicit_position(
+  core : UiCore,
+  rec : ViewRecord,
+  pos : @layout.Position,
+) -> Unit {
+  rec.explicit_position = Some(pos)
+  if rec.kind == @ui_wire.ViewKind::Image {
+    core.apply_image_layout_style(rec)
+  } else {
+    match rec.style_source.val {
+      Static(s) =>
+        if rec.layout_node.is_valid() {
+          ignore(
+            core.engine.set_style(
+              rec.layout_node,
+              UiCore::resolve_box_style(rec, s),
+            ),
+          )
+        }
+      Reactive(getter) =>
+        if rec.layout_node.is_valid() {
+          ignore(
+            core.engine.bind_style(
+              rec.layout_node,
+              scheduler=core.scheduler,
+              () => {
+                let s = getter()
+                rec.base_style.val = s
+                UiCore::resolve_box_style(rec, s)
+              },
+            ),
+          )
+        }
+    }
+  }
+}
+
+///|
+/// Cascade (`..`) builder for `column`, `row`, `stack`, and `box` containers.
+pub struct ContainerBuilder {
+  priv core : UiCore
+  priv record : ViewRecord?
+  priv is_stack : Bool
+}
+
+///|
+fn create_container(
+  ctx : ViewCtx,
+  kind : @ui_wire.ViewKind,
+  default_style : @layout.BoxStyle,
+  is_stack : Bool,
+) -> ContainerBuilder {
+  match ctx.core.rt.try_create_child_scope(owner=ctx.owner) {
+    Some(scope) => {
+      let vid = ctx.core.allocate_view_id()
+      let initial_style = if ctx.in_stack {
+        default_style.with_position(@layout.Position::Absolute)
+      } else {
+        default_style
+      }
+      let layout_node = ctx.core.engine.create_node(
+        style=initial_style,
+        user_tag=vid.to_uint64(),
+        owner=scope,
+      )
+      ctx.slot_list.push(ChildSlot::Direct(vid))
+      let sibling_idx = index_of_direct_in_slots(
+        ctx.core.parent_slots(ctx.parent_view_id),
+        vid,
+      )
+      ignore(
+        ctx.core.engine.insert_child_at(
+          ctx.parent_layout,
+          sibling_idx,
+          layout_node,
+        ),
+      )
+      let record = make_base_record(
+        vid,
+        kind,
+        ctx.in_stack,
+        scope,
+        layout_node,
+        default_style,
+        @ui_wire.A11yRole::Group,
+      )
+      ctx.core.views[vid] = record
+      ctx.core.register_view_cleanup(record, ctx.slot_list)
+      ctx.core.topology_dirty = true
+      { core: ctx.core, record: Some(record), is_stack }
+    }
+    None => { core: ctx.core, record: None, is_stack }
+  }
+}
+
+///|
+/// Creates a Run-Once vertical flex container (`FlexDirection::Column`).
+pub fn column(ctx : ViewCtx) -> ContainerBuilder {
+  create_container(ctx, @ui_wire.ViewKind::Column, @layout.flex_column(), false)
+}
+
+///|
+/// Creates a Run-Once horizontal flex container (`FlexDirection::Row`).
+pub fn row(ctx : ViewCtx) -> ContainerBuilder {
+  create_container(ctx, @ui_wire.ViewKind::Row, @layout.flex_row(), false)
+}
+
+///|
+/// Creates a Run-Once overlay container whose direct children default to
+/// `@layout.Position::Absolute` unless overridden via `.position(...)`.
+pub fn stack(ctx : ViewCtx) -> ContainerBuilder {
+  create_container(ctx, @ui_wire.ViewKind::Stack, @layout.flex_column(), true)
+}
+
+///|
+/// Creates a Run-Once styled box container (`FlexDirection::Column`).
+pub fn box(ctx : ViewCtx) -> ContainerBuilder {
+  create_container(ctx, @ui_wire.ViewKind::Box, @layout.flex_column(), false)
+}
+
+///|
+pub fn ContainerBuilder::style(
+  self : ContainerBuilder,
+  s : @layout.BoxStyle,
+) -> Unit {
+  match self.record {
+    Some(rec) => apply_container_or_button_style(self.core, rec, s)
+    None => ()
+  }
+}
+
+///|
+pub fn ContainerBuilder::bind_style(
+  self : ContainerBuilder,
+  getter : () -> @layout.BoxStyle,
+) -> Unit {
+  match self.record {
+    Some(rec) => bind_container_or_button_style(self.core, rec, getter)
+    None => ()
+  }
+}
+
+///|
+pub fn ContainerBuilder::position(
+  self : ContainerBuilder,
+  pos : @layout.Position,
+) -> Unit {
+  match self.record {
+    Some(rec) => set_explicit_position(self.core, rec, pos)
+    None => ()
+  }
+}
+
+///|
+pub fn ContainerBuilder::background(
+  self : ContainerBuilder,
+  color : Color,
+) -> Unit {
+  match self.record {
+    Some(rec) => {
+      match rec.bg_effect {
+        Some(h) => {
+          h.dispose()
+          rec.bg_effect = None
+        }
+        None => ()
+      }
+      set_box_bg(self.core, rec, color)
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn ContainerBuilder::bind_background(
+  self : ContainerBuilder,
+  getter : () -> Color,
+) -> Unit {
+  match self.record {
+    Some(rec) => bind_box_bg(self.core, rec, getter)
+    None => ()
+  }
+}
+
+///|
+pub fn ContainerBuilder::border(
+  self : ContainerBuilder,
+  color : Color,
+  width : Double,
+) -> Unit {
+  match self.record {
+    Some(rec) => {
+      match rec.border_effect {
+        Some(h) => {
+          h.dispose()
+          rec.border_effect = None
+        }
+        None => ()
+      }
+      set_box_border(self.core, rec, color, width)
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn ContainerBuilder::bind_border(
+  self : ContainerBuilder,
+  getter : () -> (Color, Double),
+) -> Unit {
+  match self.record {
+    Some(rec) => bind_box_border(self.core, rec, getter)
+    None => ()
+  }
+}
+
+///|
+pub fn ContainerBuilder::corner_radius(
+  self : ContainerBuilder,
+  radius : Double,
+) -> Unit {
+  match self.record {
+    Some(rec) => set_box_corner_radius(self.core, rec, radius)
+    None => ()
+  }
+}
+
+///|
+pub fn ContainerBuilder::opacity(
+  self : ContainerBuilder,
+  value : Double,
+) -> Unit {
+  match self.record {
+    Some(rec) => {
+      match rec.opacity_effect {
+        Some(h) => {
+          h.dispose()
+          rec.opacity_effect = None
+        }
+        None => ()
+      }
+      set_box_opacity(self.core, rec, value)
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn ContainerBuilder::bind_opacity(
+  self : ContainerBuilder,
+  getter : () -> Double,
+) -> Unit {
+  match self.record {
+    Some(rec) => bind_box_opacity(self.core, rec, getter)
+    None => ()
+  }
+}
+
+///|
+pub fn ContainerBuilder::a11y(
+  self : ContainerBuilder,
+  role~ : @ui_wire.A11yRole = @ui_wire.A11yRole::Group,
+  label~ : String = "",
+) -> Unit {
+  match self.record {
+    Some(rec) => set_box_a11y(self.core, rec, role, label)
+    None => ()
+  }
+}
+
+///|
+pub fn ContainerBuilder::bind_a11y_label(
+  self : ContainerBuilder,
+  getter : () -> String,
+) -> Unit {
+  match self.record {
+    Some(rec) => bind_box_a11y_label(self.core, rec, getter)
+    None => ()
+  }
+}
+
+///|
+pub fn ContainerBuilder::on_pointer(
+  self : ContainerBuilder,
+  handler : (PointerEvent) -> Unit,
+) -> Unit {
+  match self.record {
+    Some(rec) => attach_pointer_handler(self.core, rec, handler)
+    None => ()
+  }
+}
+
+///|
+pub fn ContainerBuilder::children(
+  self : ContainerBuilder,
+  build : (ViewCtx) -> Unit,
+) -> Unit {
+  match self.record {
+    Some(rec) if rec.layout_node.is_valid() => {
+      let child_ctx : ViewCtx = {
+        core: self.core,
+        owner: rec.owner,
+        parent_view_id: rec.id,
+        parent_layout: rec.layout_node,
+        slot_list: rec.slots,
+        in_stack: self.is_stack,
+      }
+      self.core.rt.untrack(() => rec.owner.with_scope(() => build(child_ctx)))
+    }
+    _ => ()
+  }
+}
+
+///|
+/// Terminates a container cascade with `Unit` (zero `ignore(...)` warnings).
+pub fn ContainerBuilder::mount(self : ContainerBuilder) -> Unit {
+  ignore(self)
+}
+
+///|
+/// Terminates a container cascade and returns its lightweight `ViewHandle`.
+pub fn ContainerBuilder::handle(self : ContainerBuilder) -> ViewHandle {
+  match self.record {
+    Some(rec) => { id: rec.id }
+    None => ViewHandle::invalid()
+  }
+}
+
+///|
+/// Cascade (`..`) builder for reactive or static text views.
+pub struct TextBuilder {
+  priv core : UiCore
+  priv record : ViewRecord?
+}
+
+///|
+/// Creates a Run-Once reactive text element with a dedicated `text_layout_scope`.
+pub fn text(ctx : ViewCtx, content : () -> String) -> TextBuilder {
+  match ctx.core.rt.try_create_child_scope(owner=ctx.owner) {
+    Some(scope) => {
+      let vid = ctx.core.allocate_view_id()
+      let default_style = @layout.BoxStyle::default()
+      let record = make_base_record(
+        vid,
+        @ui_wire.ViewKind::Text,
+        ctx.in_stack,
+        scope,
+        @layout.LayoutNodeId::invalid(),
+        default_style,
+        @ui_wire.A11yRole::Text,
+      )
+      record.text_fn.val = Some(content)
+      ctx.slot_list.push(ChildSlot::Direct(vid))
+      let sibling_idx = index_of_direct_in_slots(
+        ctx.core.parent_slots(ctx.parent_view_id),
+        vid,
+      )
+      ctx.core.views[vid] = record
+      ctx.core.register_view_cleanup(record, ctx.slot_list)
+      ctx.core.mount_text_layout_for_text_view(
+        record,
+        ctx.parent_layout,
+        sibling_idx,
+      )
+      ctx.core.topology_dirty = true
+      { core: ctx.core, record: Some(record) }
+    }
+    None => { core: ctx.core, record: None }
+  }
+}
+
+///|
+/// Creates a Run-Once static text element.
+pub fn static_text(ctx : ViewCtx, value : String) -> TextBuilder {
+  text(ctx, () => value)
+}
+
+///|
+pub fn TextBuilder::style(self : TextBuilder, s : @layout.BoxStyle) -> Unit {
+  match self.record {
+    Some(rec) => apply_container_or_button_style(self.core, rec, s)
+    None => ()
+  }
+}
+
+///|
+pub fn TextBuilder::bind_style(
+  self : TextBuilder,
+  getter : () -> @layout.BoxStyle,
+) -> Unit {
+  match self.record {
+    Some(rec) => bind_container_or_button_style(self.core, rec, getter)
+    None => ()
+  }
+}
+
+///|
+pub fn TextBuilder::position(
+  self : TextBuilder,
+  pos : @layout.Position,
+) -> Unit {
+  match self.record {
+    Some(rec) => set_explicit_position(self.core, rec, pos)
+    None => ()
+  }
+}
+
+///|
+fn refresh_text_binding(core : UiCore, rec : ViewRecord) -> Unit {
+  if rec.text_layout_node.is_valid() {
+    let text_fn_ref = rec.text_fn
+    let ts_ref = rec.text_style
+    ignore(
+      core.engine.bind_text(
+        rec.text_layout_node,
+        scheduler=core.scheduler,
+        () => {
+          let s = match text_fn_ref.val {
+            Some(f) => f()
+            None => ""
+          }
+          (s, ts_ref.val)
+        },
+      ),
+    )
+  }
+}
+
+///|
+pub fn TextBuilder::text_style(
+  self : TextBuilder,
+  ts : @layout.TextStyle,
+) -> Unit {
+  match self.record {
+    Some(rec) => {
+      rec.text_style.val = ts
+      refresh_text_binding(self.core, rec)
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn TextBuilder::font_size(self : TextBuilder, size : Double) -> Unit {
+  match self.record {
+    Some(rec) => {
+      rec.text_style.val = rec.text_style.val.with_font_size(size)
+      refresh_text_binding(self.core, rec)
+    }
+    None => ()
+  }
+}
+
+///|
+fn set_text_color_internal(
+  core : UiCore,
+  rec : ViewRecord,
+  color : Color,
+) -> Unit {
+  let rgba = color.to_rgba_u32()
+  if rec.text_rgba != rgba {
+    rec.text_rgba = rgba
+    core.dirty_text_visuals[rec.id] = ()
+  }
+}
+
+///|
+fn bind_text_color_internal(
+  core : UiCore,
+  rec : ViewRecord,
+  getter : () -> Color,
+) -> Unit {
+  match rec.text_color_effect {
+    Some(h) => {
+      h.dispose()
+      rec.text_color_effect = None
+    }
+    None => ()
+  }
+  let eff = rec.owner.with_scope(() => {
+    @delta.autorun_with_options(core.rt, scheduler=core.scheduler, _ctx => {
+      set_text_color_internal(core, rec, getter())
+    })
+  })
+  rec.text_color_effect = Some(eff)
+}
+
+///|
+pub fn TextBuilder::color(self : TextBuilder, color : Color) -> Unit {
+  match self.record {
+    Some(rec) => {
+      match rec.text_color_effect {
+        Some(h) => {
+          h.dispose()
+          rec.text_color_effect = None
+        }
+        None => ()
+      }
+      set_text_color_internal(self.core, rec, color)
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn TextBuilder::bind_color(
+  self : TextBuilder,
+  getter : () -> Color,
+) -> Unit {
+  match self.record {
+    Some(rec) => bind_text_color_internal(self.core, rec, getter)
+    None => ()
+  }
+}
+
+///|
+pub fn TextBuilder::background(self : TextBuilder, color : Color) -> Unit {
+  match self.record {
+    Some(rec) => {
+      match rec.bg_effect {
+        Some(h) => {
+          h.dispose()
+          rec.bg_effect = None
+        }
+        None => ()
+      }
+      set_box_bg(self.core, rec, color)
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn TextBuilder::bind_background(
+  self : TextBuilder,
+  getter : () -> Color,
+) -> Unit {
+  match self.record {
+    Some(rec) => bind_box_bg(self.core, rec, getter)
+    None => ()
+  }
+}
+
+///|
+pub fn TextBuilder::opacity(self : TextBuilder, value : Double) -> Unit {
+  match self.record {
+    Some(rec) => set_box_opacity(self.core, rec, value)
+    None => ()
+  }
+}
+
+///|
+pub fn TextBuilder::a11y(
+  self : TextBuilder,
+  role~ : @ui_wire.A11yRole = @ui_wire.A11yRole::Text,
+  label~ : String = "",
+) -> Unit {
+  match self.record {
+    Some(rec) => set_box_a11y(self.core, rec, role, label)
+    None => ()
+  }
+}
+
+///|
+pub fn TextBuilder::bind_a11y_label(
+  self : TextBuilder,
+  getter : () -> String,
+) -> Unit {
+  match self.record {
+    Some(rec) => bind_box_a11y_label(self.core, rec, getter)
+    None => ()
+  }
+}
+
+///|
+pub fn TextBuilder::mount(self : TextBuilder) -> Unit {
+  ignore(self)
+}
+
+///|
+pub fn TextBuilder::handle(self : TextBuilder) -> ViewHandle {
+  match self.record {
+    Some(rec) => { id: rec.id }
+    None => ViewHandle::invalid()
+  }
+}
+
+///|
+/// Cascade (`..`) builder for interactive mobile button views.
+pub struct ButtonBuilder {
+  priv core : UiCore
+  priv record : ViewRecord?
+}
+
+///|
+/// Creates a Run-Once interactive button with a dedicated child `text_layout_scope`
+/// and auto-cleared `on_press` / `on_pointer` callback slots.
+pub fn button(ctx : ViewCtx, label : () -> String) -> ButtonBuilder {
+  match ctx.core.rt.try_create_child_scope(owner=ctx.owner) {
+    Some(scope) => {
+      let vid = ctx.core.allocate_view_id()
+      let default_style = @layout.flex_row()
+        .with_align_items(@layout.AlignItems::Center)
+        .with_justify_content(@layout.JustifyContent::Center)
+        .with_padding(@layout.edges_xy(14.0, 8.0))
+      let initial_style = if ctx.in_stack {
+        default_style.with_position(@layout.Position::Absolute)
+      } else {
+        default_style
+      }
+      let layout_node = ctx.core.engine.create_node(
+        style=initial_style,
+        user_tag=vid.to_uint64(),
+        owner=scope,
+      )
+      ctx.slot_list.push(ChildSlot::Direct(vid))
+      let sibling_idx = index_of_direct_in_slots(
+        ctx.core.parent_slots(ctx.parent_view_id),
+        vid,
+      )
+      ignore(
+        ctx.core.engine.insert_child_at(
+          ctx.parent_layout,
+          sibling_idx,
+          layout_node,
+        ),
+      )
+      let record = make_base_record(
+        vid,
+        @ui_wire.ViewKind::Button,
+        ctx.in_stack,
+        scope,
+        layout_node,
+        default_style,
+        @ui_wire.A11yRole::Button,
+      )
+      record.visual.bg_rgba = Color::rgb(37, 99, 235).to_rgba_u32()
+      record.visual.corner_radius = 8.0
+      record.text_rgba = Color::white().to_rgba_u32()
+      record.text_fn.val = Some(label)
+      ctx.core.views[vid] = record
+      ctx.core.register_view_cleanup(record, ctx.slot_list)
+      ctx.core.mount_text_layout_for_button_view(record)
+      ctx.core.topology_dirty = true
+      { core: ctx.core, record: Some(record) }
+    }
+    None => { core: ctx.core, record: None }
+  }
+}
+
+///|
+/// Creates a Run-Once button with a static label.
+pub fn static_button(ctx : ViewCtx, label : String) -> ButtonBuilder {
+  button(ctx, () => label)
+}
+
+///|
+pub fn ButtonBuilder::style(self : ButtonBuilder, s : @layout.BoxStyle) -> Unit {
+  match self.record {
+    Some(rec) => apply_container_or_button_style(self.core, rec, s)
+    None => ()
+  }
+}
+
+///|
+pub fn ButtonBuilder::bind_style(
+  self : ButtonBuilder,
+  getter : () -> @layout.BoxStyle,
+) -> Unit {
+  match self.record {
+    Some(rec) => bind_container_or_button_style(self.core, rec, getter)
+    None => ()
+  }
+}
+
+///|
+pub fn ButtonBuilder::position(
+  self : ButtonBuilder,
+  pos : @layout.Position,
+) -> Unit {
+  match self.record {
+    Some(rec) => set_explicit_position(self.core, rec, pos)
+    None => ()
+  }
+}
+
+///|
+pub fn ButtonBuilder::text_style(
+  self : ButtonBuilder,
+  ts : @layout.TextStyle,
+) -> Unit {
+  match self.record {
+    Some(rec) => {
+      rec.text_style.val = ts
+      refresh_text_binding(self.core, rec)
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn ButtonBuilder::font_size(self : ButtonBuilder, size : Double) -> Unit {
+  match self.record {
+    Some(rec) => {
+      rec.text_style.val = rec.text_style.val.with_font_size(size)
+      refresh_text_binding(self.core, rec)
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn ButtonBuilder::text_color(self : ButtonBuilder, color : Color) -> Unit {
+  match self.record {
+    Some(rec) => {
+      match rec.text_color_effect {
+        Some(h) => {
+          h.dispose()
+          rec.text_color_effect = None
+        }
+        None => ()
+      }
+      set_text_color_internal(self.core, rec, color)
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn ButtonBuilder::bind_text_color(
+  self : ButtonBuilder,
+  getter : () -> Color,
+) -> Unit {
+  match self.record {
+    Some(rec) => bind_text_color_internal(self.core, rec, getter)
+    None => ()
+  }
+}
+
+///|
+pub fn ButtonBuilder::background(self : ButtonBuilder, color : Color) -> Unit {
+  match self.record {
+    Some(rec) => {
+      match rec.bg_effect {
+        Some(h) => {
+          h.dispose()
+          rec.bg_effect = None
+        }
+        None => ()
+      }
+      set_box_bg(self.core, rec, color)
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn ButtonBuilder::bind_background(
+  self : ButtonBuilder,
+  getter : () -> Color,
+) -> Unit {
+  match self.record {
+    Some(rec) => bind_box_bg(self.core, rec, getter)
+    None => ()
+  }
+}
+
+///|
+pub fn ButtonBuilder::border(
+  self : ButtonBuilder,
+  color : Color,
+  width : Double,
+) -> Unit {
+  match self.record {
+    Some(rec) => set_box_border(self.core, rec, color, width)
+    None => ()
+  }
+}
+
+///|
+pub fn ButtonBuilder::corner_radius(
+  self : ButtonBuilder,
+  radius : Double,
+) -> Unit {
+  match self.record {
+    Some(rec) => set_box_corner_radius(self.core, rec, radius)
+    None => ()
+  }
+}
+
+///|
+pub fn ButtonBuilder::opacity(self : ButtonBuilder, value : Double) -> Unit {
+  match self.record {
+    Some(rec) => set_box_opacity(self.core, rec, value)
+    None => ()
+  }
+}
+
+///|
+pub fn ButtonBuilder::a11y(
+  self : ButtonBuilder,
+  role~ : @ui_wire.A11yRole = @ui_wire.A11yRole::Button,
+  label~ : String = "",
+) -> Unit {
+  match self.record {
+    Some(rec) => set_box_a11y(self.core, rec, role, label)
+    None => ()
+  }
+}
+
+///|
+pub fn ButtonBuilder::bind_a11y_label(
+  self : ButtonBuilder,
+  getter : () -> String,
+) -> Unit {
+  match self.record {
+    Some(rec) => bind_box_a11y_label(self.core, rec, getter)
+    None => ()
+  }
+}
+
+///|
+pub fn ButtonBuilder::on_press(
+  self : ButtonBuilder,
+  handler : () -> Unit,
+) -> Unit {
+  match self.record {
+    Some(rec) => {
+      rec.press_slot.val = Some(handler)
+      self.core.press_handlers[rec.id] = rec.press_slot
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn ButtonBuilder::on_pointer(
+  self : ButtonBuilder,
+  handler : (PointerEvent) -> Unit,
+) -> Unit {
+  match self.record {
+    Some(rec) => attach_pointer_handler(self.core, rec, handler)
+    None => ()
+  }
+}
+
+///|
+pub fn ButtonBuilder::mount(self : ButtonBuilder) -> Unit {
+  ignore(self)
+}
+
+///|
+pub fn ButtonBuilder::handle(self : ButtonBuilder) -> ViewHandle {
+  match self.record {
+    Some(rec) => { id: rec.id }
+    None => ViewHandle::invalid()
+  }
+}
+
+///|
+/// Cascade (`..`) builder for asynchronous image views with intrinsic size backfill.
+pub struct ImageBuilder {
+  priv core : UiCore
+  priv record : ViewRecord?
+}
+
+///|
+fn create_image_view(
+  ctx : ViewCtx,
+  initial_source : String,
+  reactive_source : (() -> String)?,
+) -> ImageBuilder {
+  match ctx.core.rt.try_create_child_scope(owner=ctx.owner) {
+    Some(scope) => {
+      let vid = ctx.core.allocate_view_id()
+      let default_style = @layout.BoxStyle::default()
+      let initial_style = if ctx.in_stack {
+        default_style.with_position(@layout.Position::Absolute)
+      } else {
+        default_style
+      }
+      let layout_node = ctx.core.engine.create_node(
+        style=initial_style,
+        user_tag=vid.to_uint64(),
+        owner=scope,
+      )
+      ctx.slot_list.push(ChildSlot::Direct(vid))
+      let sibling_idx = index_of_direct_in_slots(
+        ctx.core.parent_slots(ctx.parent_view_id),
+        vid,
+      )
+      ignore(
+        ctx.core.engine.insert_child_at(
+          ctx.parent_layout,
+          sibling_idx,
+          layout_node,
+        ),
+      )
+      let record = make_base_record(
+        vid,
+        @ui_wire.ViewKind::Image,
+        ctx.in_stack,
+        scope,
+        layout_node,
+        default_style,
+        @ui_wire.A11yRole::Image,
+      )
+      ctx.core.views[vid] = record
+      ctx.core.register_view_cleanup(record, ctx.slot_list)
+      match reactive_source {
+        Some(getter) =>
+          ignore(
+            scope.with_scope(() => {
+              @delta.autorun_with_options(
+                ctx.core.rt,
+                scheduler=ctx.core.scheduler,
+                _ctx => {
+                  let next_src = getter()
+                  if record.image_request_id == 0 ||
+                    record.image_source != next_src {
+                    record.image_source = next_src
+                    record.image_request_id = ctx.core.allocate_image_request_id()
+                    record.intrinsic_size.val = None
+                    ctx.core.apply_image_layout_style(record)
+                    ctx.core.dirty_images[vid] = ()
+                  }
+                },
+              )
+            }),
+          )
+        None => {
+          record.image_source = initial_source
+          record.image_request_id = ctx.core.allocate_image_request_id()
+          ctx.core.dirty_images[vid] = ()
+        }
+      }
+      ctx.core.topology_dirty = true
+      { core: ctx.core, record: Some(record) }
+    }
+    None => { core: ctx.core, record: None }
+  }
+}
+
+///|
+/// Creates a Run-Once static-source image element.
+pub fn image(ctx : ViewCtx, source : String) -> ImageBuilder {
+  create_image_view(ctx, source, None)
+}
+
+///|
+/// Creates a Run-Once reactive-source image element (allocates a fresh `request_id`
+/// whenever `source()` changes, discarding stale async callbacks).
+pub fn image_reactive(ctx : ViewCtx, source : () -> String) -> ImageBuilder {
+  create_image_view(ctx, "", Some(source))
+}
+
+///|
+pub fn ImageBuilder::style(self : ImageBuilder, s : @layout.BoxStyle) -> Unit {
+  match self.record {
+    Some(rec) => {
+      match rec.style_effect {
+        Some(h) => {
+          h.dispose()
+          rec.style_effect = None
+        }
+        None => ()
+      }
+      rec.base_style.val = s
+      self.core.apply_image_layout_style(rec)
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn ImageBuilder::bind_style(
+  self : ImageBuilder,
+  getter : () -> @layout.BoxStyle,
+) -> Unit {
+  match self.record {
+    Some(rec) => {
+      match rec.style_effect {
+        Some(h) => {
+          h.dispose()
+          rec.style_effect = None
+        }
+        None => ()
+      }
+      let eff = rec.owner.with_scope(() => {
+        @delta.autorun_with_options(
+          self.core.rt,
+          scheduler=self.core.scheduler,
+          _ctx => {
+            rec.base_style.val = getter()
+            self.core.apply_image_layout_style(rec)
+          },
+        )
+      })
+      rec.style_effect = Some(eff)
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn ImageBuilder::position(
+  self : ImageBuilder,
+  pos : @layout.Position,
+) -> Unit {
+  match self.record {
+    Some(rec) => set_explicit_position(self.core, rec, pos)
+    None => ()
+  }
+}
+
+///|
+pub fn ImageBuilder::tint(self : ImageBuilder, color : Color) -> Unit {
+  match self.record {
+    Some(rec) => {
+      match rec.image_tint_effect {
+        Some(h) => {
+          h.dispose()
+          rec.image_tint_effect = None
+        }
+        None => ()
+      }
+      let rgba = color.to_rgba_u32()
+      if rec.image_tint != rgba {
+        rec.image_tint = rgba
+        self.core.dirty_images[rec.id] = ()
+      }
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn ImageBuilder::bind_tint(
+  self : ImageBuilder,
+  getter : () -> Color,
+) -> Unit {
+  match self.record {
+    Some(rec) => {
+      match rec.image_tint_effect {
+        Some(h) => {
+          h.dispose()
+          rec.image_tint_effect = None
+        }
+        None => ()
+      }
+      let eff = rec.owner.with_scope(() => {
+        @delta.autorun_with_options(
+          self.core.rt,
+          scheduler=self.core.scheduler,
+          _ctx => {
+            let rgba = getter().to_rgba_u32()
+            if rec.image_tint != rgba {
+              rec.image_tint = rgba
+              self.core.dirty_images[rec.id] = ()
+            }
+          },
+        )
+      })
+      rec.image_tint_effect = Some(eff)
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn ImageBuilder::background(self : ImageBuilder, color : Color) -> Unit {
+  match self.record {
+    Some(rec) => set_box_bg(self.core, rec, color)
+    None => ()
+  }
+}
+
+///|
+pub fn ImageBuilder::corner_radius(
+  self : ImageBuilder,
+  radius : Double,
+) -> Unit {
+  match self.record {
+    Some(rec) => set_box_corner_radius(self.core, rec, radius)
+    None => ()
+  }
+}
+
+///|
+pub fn ImageBuilder::opacity(self : ImageBuilder, value : Double) -> Unit {
+  match self.record {
+    Some(rec) => set_box_opacity(self.core, rec, value)
+    None => ()
+  }
+}
+
+///|
+pub fn ImageBuilder::a11y(
+  self : ImageBuilder,
+  role~ : @ui_wire.A11yRole = @ui_wire.A11yRole::Image,
+  label~ : String = "",
+) -> Unit {
+  match self.record {
+    Some(rec) => set_box_a11y(self.core, rec, role, label)
+    None => ()
+  }
+}
+
+///|
+pub fn ImageBuilder::bind_a11y_label(
+  self : ImageBuilder,
+  getter : () -> String,
+) -> Unit {
+  match self.record {
+    Some(rec) => bind_box_a11y_label(self.core, rec, getter)
+    None => ()
+  }
+}
+
+///|
+pub fn ImageBuilder::on_loaded(
+  self : ImageBuilder,
+  handler : (Double, Double) -> Unit,
+) -> Unit {
+  match self.record {
+    Some(rec) => {
+      rec.image_loaded_slot.val = Some(handler)
+      self.core.image_loaded_handlers[rec.id] = rec.image_loaded_slot
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn ImageBuilder::on_failed(
+  self : ImageBuilder,
+  handler : () -> Unit,
+) -> Unit {
+  match self.record {
+    Some(rec) => {
+      rec.image_failed_slot.val = Some(handler)
+      self.core.image_failed_handlers[rec.id] = rec.image_failed_slot
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn ImageBuilder::mount(self : ImageBuilder) -> Unit {
+  ignore(self)
+}
+
+///|
+pub fn ImageBuilder::handle(self : ImageBuilder) -> ViewHandle {
+  match self.record {
+    Some(rec) => { id: rec.id }
+    None => ViewHandle::invalid()
+  }
+}
