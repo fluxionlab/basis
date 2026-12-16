@@ -222,6 +222,10 @@ static int32_t submit_frame_bytes(AndroidUiHost *h, const uint8_t *frame, int32_
   if (hdr.host_gen != h->host_gen || hdr.frame_seq <= h->last_seq) {
     return 0;
   }
+  int is_full_sync = ((hdr.flags & BASIS_UI_FLAG_FULL_SYNC) != 0);
+  if (!is_full_sync && hdr.base_seq != h->last_seq) {
+    return 0;
+  }
 
   /* Phase A: Stage candidate_held for every SetShapedText op with shaped_text_id > 0. */
   int32_t *staged = NULL;
@@ -316,17 +320,37 @@ static BasisUiCallbacks make_callbacks(AndroidUiHost *h) {
   return cb;
 }
 
+static double sanitize_non_neg_double(double value) {
+  return (isfinite(value) && value > 0.0) ? value : 0.0;
+}
+
 static int32_t enqueue_encoded_event(int32_t instance, const basis_ui_uplink_event_t *ev) {
   if (instance <= 0 || ev == NULL) {
     return 0;
   }
-  uint8_t wire[96];
+  size_t need_len = 0U;
+  if (basis_ui_wire_event_encoded_size(ev, &need_len) != BASIS_UI_WIRE_OK ||
+      need_len == 0U || need_len > BASIS_UI_MAX_ALIGNED_LEN) {
+    return 0;
+  }
+  uint8_t stack_buf[256];
+  uint8_t *wire = stack_buf;
+  uint8_t *heap_buf = NULL;
+  if (need_len > sizeof(stack_buf)) {
+    heap_buf = (uint8_t *)malloc(need_len);
+    if (heap_buf == NULL) {
+      return 0;
+    }
+    wire = heap_buf;
+  }
   size_t wire_len = 0U;
-  if (basis_ui_wire_encode_event(ev, wire, sizeof(wire), &wire_len) != BASIS_UI_WIRE_OK) {
+  if (basis_ui_wire_encode_event(ev, wire, need_len, &wire_len) != BASIS_UI_WIRE_OK) {
+    free(heap_buf);
     return 0;
   }
   moonbit_bytes_t mb = moonbit_make_bytes_raw((int32_t)wire_len);
   memcpy(mb, wire, wire_len);
+  free(heap_buf);
   int32_t ok = basis_ui_enqueue_event(instance, mb, (int32_t)wire_len);
   moonbit_decref(mb);
   return ok;
@@ -407,6 +431,16 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeDestroyHost(
     link = &h->next;
   }
   return -1;
+}
+
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeSelectRoot(
+    JNIEnv *env,
+    jobject peer,
+    jint root_kind) {
+  (void)env;
+  (void)peer;
+  ensure_moonbit_init();
+  return (jint)basis_ui_select_root((int32_t)root_kind);
 }
 
 JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeMount(
@@ -644,6 +678,114 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeEnqueueEnvironme
   ev.safe_left = (double)safe_left;
   ev.safe_bottom = (double)safe_bottom;
   ev.safe_right = (double)safe_right;
+  return (jint)enqueue_encoded_event((int32_t)instance, &ev);
+}
+
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeEnqueueScroll(
+    JNIEnv *env,
+    jobject peer,
+    jint host_handle,
+    jint instance,
+    jint view_id,
+    jdouble offset_x,
+    jdouble offset_y,
+    jdouble viewport_w,
+    jdouble viewport_h,
+    jint scroll_flags) {
+  AndroidUiHost *h = find_host(env, peer, (int32_t)host_handle);
+  if (h == NULL) {
+    return 0;
+  }
+  basis_ui_uplink_event_t ev;
+  memset(&ev, 0, sizeof(ev));
+  ev.host_gen = h->host_gen;
+  ev.event_seq = h->next_event_seq++;
+  ev.view_id = (int32_t)view_id;
+  ev.kind = BASIS_UI_UPLINK_SCROLL_CHANGED;
+  ev.scroll_flags = (int32_t)scroll_flags & BASIS_UI_SCROLL_EVENT_FLAGS_VALID_MASK;
+  ev.offset_x = sanitize_non_neg_double((double)offset_x);
+  ev.offset_y = sanitize_non_neg_double((double)offset_y);
+  ev.viewport_w = sanitize_non_neg_double((double)viewport_w);
+  ev.viewport_h = sanitize_non_neg_double((double)viewport_h);
+  return (jint)enqueue_encoded_event((int32_t)instance, &ev);
+}
+
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeEnqueueTextInputSnapshot(
+    JNIEnv *env,
+    jobject peer,
+    jint host_handle,
+    jint instance,
+    jint view_id,
+    jint version,
+    jstring text,
+    jint sel_start,
+    jint sel_end,
+    jint marked_start,
+    jint marked_end,
+    jboolean focused) {
+  AndroidUiHost *h = find_host(env, peer, (int32_t)host_handle);
+  if (h == NULL || text == NULL) {
+    return 0;
+  }
+  jsize len = (*env)->GetStringLength(env, text);
+  if (len < 0) {
+    return 0;
+  }
+  uint16_t stack_u16[128];
+  uint16_t *u16 = stack_u16;
+  uint16_t *heap_u16 = NULL;
+  if (len > 128) {
+    heap_u16 = (uint16_t *)malloc((size_t)len * sizeof(uint16_t));
+    if (heap_u16 == NULL) {
+      return 0;
+    }
+    u16 = heap_u16;
+  }
+  if (len > 0) {
+    (*env)->GetStringRegion(env, text, 0, len, (jchar *)u16);
+    if ((*env)->ExceptionCheck(env)) {
+      free(heap_u16);
+      return 0;
+    }
+  }
+  basis_ui_uplink_event_t ev;
+  memset(&ev, 0, sizeof(ev));
+  ev.host_gen = h->host_gen;
+  ev.event_seq = h->next_event_seq++;
+  ev.view_id = (int32_t)view_id;
+  ev.kind = BASIS_UI_UPLINK_TEXT_INPUT_SNAPSHOT;
+  ev.input_version = (int32_t)version;
+  ev.sel_start = (int32_t)sel_start;
+  ev.sel_end = (int32_t)sel_end;
+  ev.marked_start = (int32_t)marked_start;
+  ev.marked_end = (int32_t)marked_end;
+  ev.input_flags = focused ? BASIS_UI_TEXT_INPUT_EVENT_FLAG_FOCUSED : 0;
+  ev.focused = focused ? 1 : 0;
+  ev.text_utf16 = (len > 0) ? u16 : NULL;
+  ev.text_utf16_units = (int32_t)len;
+  int32_t ok = enqueue_encoded_event((int32_t)instance, &ev);
+  free(heap_u16);
+  return (jint)ok;
+}
+
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeEnqueueTextInputFocus(
+    JNIEnv *env,
+    jobject peer,
+    jint host_handle,
+    jint instance,
+    jint view_id,
+    jboolean focused) {
+  AndroidUiHost *h = find_host(env, peer, (int32_t)host_handle);
+  if (h == NULL) {
+    return 0;
+  }
+  basis_ui_uplink_event_t ev;
+  memset(&ev, 0, sizeof(ev));
+  ev.host_gen = h->host_gen;
+  ev.event_seq = h->next_event_seq++;
+  ev.view_id = (int32_t)view_id;
+  ev.kind = BASIS_UI_UPLINK_TEXT_INPUT_FOCUS;
+  ev.focused = focused ? 1 : 0;
   return (jint)enqueue_encoded_event((int32_t)instance, &ev);
 }
 

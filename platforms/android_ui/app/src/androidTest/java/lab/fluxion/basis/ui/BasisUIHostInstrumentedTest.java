@@ -8,7 +8,11 @@ import android.text.StaticLayout;
 import android.util.Base64;
 import android.util.Log;
 import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
 
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -16,10 +20,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.zip.GZIPOutputStream;
 
 @RunWith(AndroidJUnit4.class)
 public final class BasisUIHostInstrumentedTest {
@@ -51,6 +58,46 @@ public final class BasisUIHostInstrumentedTest {
             SystemClock.sleep(2);
         }
         Log.i(LOG_TAG, "BASIS_UI_ANDROID_GOLDEN_END len=" + utf8.length);
+    }
+
+    private static void emitListEditorGoldenJsonGzipBase64(String json) {
+        byte[] utf8 = json.getBytes(StandardCharsets.UTF_8);
+        byte[] gz;
+        try {
+            ByteArrayOutputStream baos = new ByteArrayOutputStream(16384);
+            try (GZIPOutputStream gzos = new GZIPOutputStream(baos)) {
+                gzos.write(utf8);
+            }
+            gz = baos.toByteArray();
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to gzip Q-02 golden JSON", e);
+        }
+        String b64 = Base64.encodeToString(gz, Base64.NO_WRAP);
+        Log.i(LOG_TAG, "BASIS_UI_ANDROID_LIST_EDITOR_GOLDEN_BEGIN");
+        int chunkSize = 2048;
+        int pos = 0;
+        while (pos < b64.length()) {
+            int end = Math.min(b64.length(), pos + chunkSize);
+            Log.i(LOG_TAG, "BASIS_UI_ANDROID_LIST_EDITOR_GOLDEN_GZB64 " + b64.substring(pos, end));
+            pos = end;
+            SystemClock.sleep(4);
+        }
+        Log.i(LOG_TAG, "BASIS_UI_ANDROID_LIST_EDITOR_GOLDEN_END len=" + utf8.length);
+    }
+
+    private static int countBasisNodeViewsInSubtree(ViewGroup parent) {
+        int count = 0;
+        for (int i = 0; i < parent.getChildCount(); i++) {
+            View sub = parent.getChildAt(i);
+            if (sub instanceof BasisUIViews.NodeView) {
+                BasisUIViews.NodeView node = (BasisUIViews.NodeView) sub;
+                count += 1;
+                count += countBasisNodeViewsInSubtree(node.getChildContainer());
+            } else if (sub instanceof ViewGroup) {
+                count += countBasisNodeViewsInSubtree((ViewGroup) sub);
+            }
+        }
+        return count;
     }
 
     private static void initDownlinkHeader(
@@ -180,6 +227,73 @@ public final class BasisUIHostInstrumentedTest {
         BasisUIGeometry.putI32LE(buf, off + 8, viewId);
         BasisUIGeometry.putI32LE(buf, off + 12, 0);
         return 16;
+    }
+
+    private static int appendSetScrollProps(
+            byte[] buf,
+            int off,
+            int viewId,
+            int scrollFlags,
+            double contentW,
+            double contentH,
+            double offsetX,
+            double offsetY) {
+        Arrays.fill(buf, off, off + 48, (byte) 0);
+        BasisUIGeometry.putU16LE(buf, off, BasisUIGeometry.OP_SET_SCROLL_PROPS);
+        BasisUIGeometry.putU16LE(buf, off + 2, 0);
+        BasisUIGeometry.putI32LE(buf, off + 4, 48);
+        BasisUIGeometry.putI32LE(buf, off + 8, viewId);
+        BasisUIGeometry.putI32LE(buf, off + 12, scrollFlags);
+        BasisUIGeometry.putF64LE(buf, off + 16, contentW);
+        BasisUIGeometry.putF64LE(buf, off + 24, contentH);
+        BasisUIGeometry.putF64LE(buf, off + 32, offsetX);
+        BasisUIGeometry.putF64LE(buf, off + 40, offsetY);
+        return 48;
+    }
+
+    private static int appendSetTextInputProps(
+            byte[] buf,
+            int off,
+            int viewId,
+            int basisVersion,
+            int selStart,
+            int selEnd,
+            int markedStart,
+            int markedEnd,
+            int inputFlags,
+            int autofillKind,
+            String text,
+            String placeholder) {
+        String safeText = (text != null) ? text : "";
+        String safePh = (placeholder != null) ? placeholder : "";
+        int u1 = safeText.length();
+        int u2 = safePh.length();
+        int raw = 64 + (u1 + u2) * 2;
+        int recLen = BasisUIGeometry.align8(raw);
+        Arrays.fill(buf, off, off + recLen, (byte) 0);
+        BasisUIGeometry.putU16LE(buf, off, BasisUIGeometry.OP_SET_TEXT_INPUT_PROPS);
+        BasisUIGeometry.putU16LE(buf, off + 2, 0);
+        BasisUIGeometry.putI32LE(buf, off + 4, recLen);
+        BasisUIGeometry.putI32LE(buf, off + 8, viewId);
+        BasisUIGeometry.putI32LE(buf, off + 12, basisVersion);
+        BasisUIGeometry.putI32LE(buf, off + 16, selStart);
+        BasisUIGeometry.putI32LE(buf, off + 20, selEnd);
+        BasisUIGeometry.putI32LE(buf, off + 24, markedStart);
+        BasisUIGeometry.putI32LE(buf, off + 28, markedEnd);
+        BasisUIGeometry.putI32LE(buf, off + 32, inputFlags);
+        BasisUIGeometry.putI32LE(buf, off + 36, autofillKind);
+        BasisUIGeometry.putI32LE(buf, off + 40, 0x0f172aff);
+        BasisUIGeometry.putI32LE(buf, off + 44, 0);
+        BasisUIGeometry.putF64LE(buf, off + 48, 15.0);
+        BasisUIGeometry.putI32LE(buf, off + 56, u1);
+        BasisUIGeometry.putI32LE(buf, off + 60, u2);
+        for (int i = 0; i < u1; i++) {
+            BasisUIGeometry.putU16LE(buf, off + 64 + i * 2, safeText.charAt(i));
+        }
+        for (int i = 0; i < u2; i++) {
+            BasisUIGeometry.putU16LE(buf, off + 64 + (u1 + i) * 2, safePh.charAt(i));
+        }
+        return recLen;
     }
 
     @Test
@@ -912,6 +1026,911 @@ public final class BasisUIHostInstrumentedTest {
                 assertEquals(host.getStaticLayoutAllocCount(), host.getStaticLayoutReleaseCount());
                 assertEquals(0, host.destroyHost());
                 activity.screen.removeView(stage);
+            });
+        }
+    }
+
+    @Test
+    public void listEditor18StepGoldenReconciliationFromViewHierarchy() {
+        try (ActivityScenario<BasisUIActivity> scenario = ActivityScenario.launch(BasisUIActivity.class)) {
+            awaitMounted(scenario);
+            scenario.onActivity(activity -> {
+                BasisUIViews.RootContainerView stage = new BasisUIViews.RootContainerView(activity);
+                activity.screen.addView(stage);
+                stage.requestFocus();
+
+                BasisUIHost host1 = new BasisUIHost(1, 1, 2.0, stage);
+                host1.deterministicMeasure = true;
+                BasisUIViews.RootContainerView stage2 = null;
+                BasisUIHost host2 = null;
+                try {
+                    int inst = host1.mountRoot(
+                            BasisUIGeometry.ROOT_LIST_EDITOR_GOLDEN,
+                            390.0,
+                            600.0,
+                            false,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0);
+                    assertTrue(inst > 0);
+                    host1.setActiveInstance(inst);
+
+                    List<String> stepJsons = new ArrayList<>(18);
+
+                    // Step 1: initial_mount (1,000 mixed-card rows, bounded window)
+                    int ok1 = host1.tickInstance(inst);
+                    assertEquals(1, ok1);
+                    assertTrue(host1.getActiveViewCount() > 0 && host1.getActiveViewCount() < 160);
+                    assertEquals(host1.getActiveViewCount(), countBasisNodeViewsInSubtree(stage));
+                    assertTrue(host1.stat(inst, BasisUIGeometry.STAT_VL_MOUNTED_ROWS) <= 14);
+                    Bitmap bmp1 = host1.renderTreeForStaticLayoutVerification();
+                    bmp1.recycle();
+                    assertTrue(host1.getStaticLayoutDrawCount() > 0);
+                    assertEquals(0, host1.getReShapeDuringDrawCount());
+                    stepJsons.add(recordStep(host1, inst, "initial_mount", ok1));
+
+                    // Step 2: idle_frame — K-1 threshold #2: 0 layoutTree, 0 EditText requestLayout/onMeasure
+                    int ltBeforeIdle = host1.getLayoutTreeCount();
+                    int reqBeforeIdle = host1.getEditTextRequestLayoutCount();
+                    int measBeforeIdle = host1.getEditTextMeasureCount();
+                    int ok2 = host1.tickInstance(inst);
+                    assertEquals(1, ok2);
+                    assertEquals(0, host1.stat(inst, BasisUIGeometry.STAT_LAST_FRAME_LAYOUT_SOLVES));
+                    assertEquals(0, host1.stat(inst, BasisUIGeometry.STAT_LAST_FRAME_TEXT_MEASURES));
+                    assertEquals(0, host1.stat(inst, BasisUIGeometry.STAT_LAST_FRAME_OPS));
+                    assertEquals(ltBeforeIdle, host1.getLayoutTreeCount());
+                    assertEquals(reqBeforeIdle, host1.getEditTextRequestLayoutCount());
+                    assertEquals(measBeforeIdle, host1.getEditTextMeasureCount());
+                    stepJsons.add(recordStep(host1, inst, "idle_frame", ok2));
+
+                    BasisUIViews.ScrollNodeView vl =
+                            (BasisUIViews.ScrollNodeView)
+                                    host1.viewWithAccessibilityLabel("Main Virtual List");
+                    BasisUIViews.EditTextNodeView inp1 =
+                            (BasisUIViews.EditTextNodeView)
+                                    host1.viewWithAccessibilityLabel("Input 1");
+                    BasisUIViews.EditTextNodeView inp2 =
+                            (BasisUIViews.EditTextNodeView)
+                                    host1.viewWithAccessibilityLabel("Input 2");
+                    BasisUIViews.EditTextNodeView inp3 =
+                            (BasisUIViews.EditTextNodeView)
+                                    host1.viewWithAccessibilityLabel("Input 3");
+                    BasisUIViews.ButtonNodeView btnSwap =
+                            (BasisUIViews.ButtonNodeView)
+                                    host1.viewWithAccessibilityLabel("Btn Reorder Top");
+                    BasisUIViews.ButtonNodeView btnGrow =
+                            (BasisUIViews.ButtonNodeView)
+                                    host1.viewWithAccessibilityLabel("Btn Grow Row 0");
+                    BasisUIViews.ButtonNodeView btnExt =
+                            (BasisUIViews.ButtonNodeView)
+                                    host1.viewWithAccessibilityLabel("Btn External Write");
+                    BasisUIViews.ButtonNodeView btnHead =
+                            (BasisUIViews.ButtonNodeView)
+                                    host1.viewWithAccessibilityLabel("Btn Head Insert");
+
+                    assertNotNull(vl);
+                    assertNotNull(inp1);
+                    assertNotNull(inp2);
+                    assertNotNull(inp3);
+                    assertNotNull(btnSwap);
+                    assertNotNull(btnGrow);
+                    assertNotNull(btnExt);
+                    assertNotNull(btnHead);
+                    assertEquals(BasisUIGeometry.VIEW_MULTILINE_TEXT_FIELD, inp3.viewKind);
+                    assertEquals(BasisUIGeometry.AUTOFILL_ONE_TIME_CODE, inp2.liveAutofillKind());
+                    assertEquals(BasisUIGeometry.AUTOFILL_NONE, inp1.liveAutofillKind());
+
+                    // Verify Android AccessibilityNodeInfo for ScrollArea & TextField.
+                    AccessibilityNodeInfo scrollInfo = AccessibilityNodeInfo.obtain();
+                    vl.onInitializeAccessibilityNodeInfo(scrollInfo);
+                    assertTrue(scrollInfo.isScrollable());
+                    assertEquals("android.widget.ScrollView", scrollInfo.getClassName().toString());
+                    scrollInfo.recycle();
+
+                    AccessibilityNodeInfo inputInfo = AccessibilityNodeInfo.obtain();
+                    inp1.onInitializeAccessibilityNodeInfo(inputInfo);
+                    assertEquals("android.widget.EditText", inputInfo.getClassName().toString());
+                    inputInfo.recycle();
+
+                    int inp1Id = inp1.viewId;
+                    int inp2Id = inp2.viewId;
+
+                    // Step 3: pinyin_composing_start ("你好ni'hao", marked=[2, 8], v=1) via real EditText + InputConnection
+                    // K-1 threshold #3: non-resizing text/composing frame -> 0 layoutTree, 0 EditText onMeasure
+                    int ltBeforeType = host1.getLayoutTreeCount();
+                    int measBeforeType = host1.getEditTextMeasureCount();
+                    assertTrue(inp1.getEditText().requestFocus());
+                    assertTrue(inp1.getEditText().isFocused());
+                    InputConnection ic1 = inp1.getEditText().onCreateInputConnection(new EditorInfo());
+                    assertNotNull(ic1);
+                    inp1.getEditText().setSelection(0, inp1.getEditText().getText().length());
+                    assertTrue(ic1.commitText("你好", 1));
+                    assertTrue(ic1.setComposingText("ni'hao", 1));
+                    assertEquals("你好ni'hao", inp1.getEditText().getText().toString());
+                    assertTrue(inp1.hasLiveComposingSpan());
+                    int ok3 = host1.tickInstance(inst);
+                    assertEquals(1, ok3);
+                    assertEquals(1, inp1.getLocalVersion());
+                    assertTrue(inp1.getEditText().isFocused());
+                    assertTrue(inp1.hasLiveComposingSpan());
+                    assertEquals(ltBeforeType, host1.getLayoutTreeCount());
+                    assertEquals(measBeforeType, host1.getEditTextMeasureCount());
+                    stepJsons.add(recordStep(host1, inst, "pinyin_composing_start", ok3));
+
+                    // Step 4: reorder_while_composing — must preserve View identity, focus & ComposingSpan
+                    assertTrue(btnSwap.triggerPress());
+                    int ok4 = host1.tickInstance(inst);
+                    assertEquals(1, ok4);
+                    assertSame(inp1, host1.viewForId(inp1Id));
+                    assertTrue(inp1.getEditText().isFocused());
+                    assertTrue(inp1.hasLiveComposingSpan());
+                    assertEquals("你好ni'hao", inp1.getEditText().getText().toString());
+                    stepJsons.add(recordStep(host1, inst, "reorder_while_composing", ok4));
+
+                    // Step 5: grow_row0_above_composing — K-1 threshold #4: layoutTree <= 1, EditText req/measure <= activeEditors
+                    int ltBeforeGrow = host1.getLayoutTreeCount();
+                    int reqBeforeGrow = host1.getEditTextRequestLayoutCount();
+                    int measBeforeGrow = host1.getEditTextMeasureCount();
+                    assertTrue(btnGrow.triggerPress());
+                    int ok5 = host1.tickInstance(inst);
+                    assertEquals(1, ok5);
+                    int activeEditorsGrow = host1.getActiveEditorCount();
+                    assertTrue(host1.getLayoutTreeCount() - ltBeforeGrow <= 1);
+                    assertTrue(host1.getEditTextRequestLayoutCount() - reqBeforeGrow <= activeEditorsGrow);
+                    assertTrue(host1.getEditTextMeasureCount() - measBeforeGrow <= activeEditorsGrow);
+                    assertSame(inp1, host1.viewForId(inp1Id));
+                    assertTrue(inp1.getEditText().isFocused());
+                    assertTrue(inp1.hasLiveComposingSpan());
+                    stepJsons.add(recordStep(host1, inst, "grow_row0_above_composing", ok5));
+
+                    // Step 6: external_write_while_composing — stashed, zero overwrite, zero echo
+                    assertTrue(btnExt.triggerPress());
+                    int ok6 = host1.tickInstance(inst);
+                    assertEquals(1, ok6);
+                    assertTrue(inp1.getEditText().isFocused());
+                    assertTrue(inp1.hasLiveComposingSpan());
+                    assertEquals("你好ni'hao", inp1.getEditText().getText().toString());
+                    assertEquals(0, inp1.getAppliedWriteCount());
+                    stepJsons.add(recordStep(host1, inst, "external_write_while_composing", ok6));
+
+                    // Step 7: scroll_offscreen_pinned (y = 4000.0) — K-1 threshold #4
+                    int correctionsBeforeScroll = vl.getOffsetCorrectionCount();
+                    int ltBeforeScroll = host1.getLayoutTreeCount();
+                    int reqBeforeScroll = host1.getEditTextRequestLayoutCount();
+                    int measBeforeScroll = host1.getEditTextMeasureCount();
+                    vl.setScrollOffset(0.0, 4000.0, true, false);
+                    int ok7 = host1.tickInstance(inst);
+                    assertEquals(1, ok7);
+                    int activeEditorsScroll = host1.getActiveEditorCount();
+                    assertTrue(host1.getLayoutTreeCount() - ltBeforeScroll <= 1);
+                    assertTrue(host1.getEditTextRequestLayoutCount() - reqBeforeScroll <= activeEditorsScroll);
+                    assertTrue(host1.getEditTextMeasureCount() - measBeforeScroll <= activeEditorsScroll);
+                    assertEquals(1, host1.stat(inst, BasisUIGeometry.STAT_VL_PINNED_ROWS));
+                    assertSame(inp1, host1.viewForId(inp1Id));
+                    assertTrue(inp1.getEditText().isFocused());
+                    assertTrue(inp1.hasLiveComposingSpan());
+                    assertEquals(
+                            4000.0,
+                            BasisUIGeometry.pixelToLogical(vl.getInnerScrollView().getScrollY(), 2.0),
+                            0.01);
+                    assertEquals(correctionsBeforeScroll, vl.getOffsetCorrectionCount());
+                    assertTrue(host1.getActiveViewCount() < 160);
+                    assertEquals(host1.getActiveViewCount(), countBasisNodeViewsInSubtree(stage));
+                    stepJsons.add(recordStep(host1, inst, "scroll_offscreen_pinned", ok7));
+
+                    // Step 8: head_insert_anchor_compensate — explicit offset correction > 4000
+                    assertTrue(btnHead.triggerPress());
+                    int ok8 = host1.tickInstance(inst);
+                    assertEquals(1, ok8);
+                    assertTrue(
+                            BasisUIGeometry.pixelToLogical(vl.getInnerScrollView().getScrollY(), 2.0)
+                                    > 4000.0);
+                    assertEquals(correctionsBeforeScroll + 1, vl.getOffsetCorrectionCount());
+                    assertTrue(inp1.getEditText().isFocused());
+                    assertTrue(inp1.hasLiveComposingSpan());
+                    stepJsons.add(recordStep(host1, inst, "head_insert_anchor_compensate", ok8));
+
+                    // Step 9: scroll_back_to_top (y = 0.0) — Input 1 returns with intact ComposingSpan
+                    vl.setScrollOffset(0.0, 0.0, false, false);
+                    int ok9 = host1.tickInstance(inst);
+                    assertEquals(1, ok9);
+                    assertSame(inp1, host1.viewForId(inp1Id));
+                    assertTrue(inp1.getEditText().isFocused());
+                    assertTrue(inp1.hasLiveComposingSpan());
+                    BasisUIViews.TextInputSnapshot snap9 = inp1.captureLiveSnapshot();
+                    assertEquals("你好ni'hao", snap9.text);
+                    assertEquals(2, snap9.markedStart);
+                    assertEquals(8, snap9.markedEnd);
+                    assertEquals(8, snap9.selStart);
+                    assertEquals(8, snap9.selEnd);
+                    stepJsons.add(recordStep(host1, inst, "scroll_back_to_top", ok9));
+
+                    // Step 10: pinyin_commit_discard_stale — commit "世界", stale v=1 discarded
+                    assertTrue(ic1.commitText("世界", 1));
+                    assertEquals("你好世界", inp1.getEditText().getText().toString());
+                    assertFalse(inp1.hasLiveComposingSpan());
+                    int ok10 = host1.tickInstance(inst);
+                    assertEquals(1, ok10);
+                    assertEquals(2, inp1.getLocalVersion());
+                    assertTrue(host1.stat(inst, BasisUIGeometry.STAT_STALE_TEXT_WRITES_IGNORED) >= 1);
+                    assertEquals("你好世界", inp1.getEditText().getText().toString());
+                    assertEquals(0, inp1.getAppliedWriteCount());
+                    stepJsons.add(recordStep(host1, inst, "pinyin_commit_discard_stale", ok10));
+
+                    // Step 11: otp_input_verified — blur Input 1, focus & type "482910" into Input 2
+                    BasisUIViews.EditTextNodeView inp2Cur =
+                            (BasisUIViews.EditTextNodeView)
+                                    host1.viewWithAccessibilityLabel("Input 2");
+                    assertNotNull(inp2Cur);
+                    inp2Id = inp2Cur.viewId;
+                    assertEquals(BasisUIGeometry.AUTOFILL_ONE_TIME_CODE, inp2Cur.liveAutofillKind());
+                    assertTrue(inp2Cur.getEditText().requestFocus());
+                    assertFalse(inp1.getEditText().isFocused());
+                    assertTrue(inp2Cur.getEditText().isFocused());
+                    InputConnection ic2 =
+                            inp2Cur.getEditText().onCreateInputConnection(new EditorInfo());
+                    assertNotNull(ic2);
+                    assertTrue(ic2.commitText("482910", 1));
+                    int ok11 = host1.tickInstance(inst);
+                    assertEquals(1, ok11);
+                    assertEquals(2, inp1.getLocalVersion());
+                    assertEquals(1, inp2Cur.getLocalVersion());
+                    assertEquals("482910", inp2Cur.getEditText().getText().toString());
+                    stepJsons.add(recordStep(host1, inst, "otp_input_verified", ok11));
+
+                    // Step 12: scroll_to_mid (y = 1500.0) — Input 2 pinned offscreen, Input 1 recycled
+                    vl.setScrollOffset(0.0, 1500.0, false, false);
+                    int ok12 = host1.tickInstance(inst);
+                    assertEquals(1, ok12);
+                    assertSame(inp2Cur, host1.viewForId(inp2Id));
+                    assertTrue(inp2Cur.getEditText().isFocused());
+                    assertNull(host1.viewForId(inp1Id));
+                    assertEquals(
+                            1500.0,
+                            BasisUIGeometry.pixelToLogical(vl.getInnerScrollView().getScrollY(), 2.0),
+                            0.01);
+                    stepJsons.add(recordStep(host1, inst, "scroll_to_mid", ok12));
+
+                    // Step 13: reject_head_insert — same-host rejection preserves scroll offset & views
+                    host1.setRejectNextFrame(true);
+                    assertTrue(btnHead.triggerPress());
+                    int ok13 = host1.tickInstance(inst);
+                    assertEquals(0, ok13);
+                    assertEquals(
+                            1500.0,
+                            BasisUIGeometry.pixelToLogical(vl.getInnerScrollView().getScrollY(), 2.0),
+                            0.01);
+                    assertSame(inp2Cur, host1.viewForId(inp2Id));
+                    stepJsons.add(recordStep(host1, inst, "reject_head_insert", ok13));
+
+                    // Step 14: resync_after_reject — FLAG_FULL_SYNC restores compensated scroll & Input 2 v=1
+                    int ok14 = host1.tickInstance(inst);
+                    assertEquals(1, ok14);
+                    BasisUIViews.ScrollNodeView vl14 =
+                            (BasisUIViews.ScrollNodeView)
+                                    host1.viewWithAccessibilityLabel("Main Virtual List");
+                    BasisUIViews.EditTextNodeView inp2AfterResync =
+                            (BasisUIViews.EditTextNodeView) host1.viewForId(inp2Id);
+                    assertNotNull(vl14);
+                    assertNotNull(inp2AfterResync);
+                    assertTrue(
+                            BasisUIGeometry.pixelToLogical(
+                                            vl14.getInnerScrollView().getScrollY(), 2.0)
+                                    > 1500.0);
+                    assertTrue(inp2AfterResync.getEditText().isFocused());
+                    assertEquals(1, inp2AfterResync.getLocalVersion());
+                    assertEquals("482910", inp2AfterResync.getEditText().getText().toString());
+                    assertEquals(
+                            BasisUIGeometry.AUTOFILL_ONE_TIME_CODE,
+                            inp2AfterResync.liveAutofillKind());
+                    stepJsons.add(recordStep(host1, inst, "resync_after_reject", ok14));
+
+                    // Step 15: edit_after_reject_same_host — Input 2 v=1 -> v=2 ("4829109")
+                    InputConnection ic2After =
+                            inp2AfterResync.getEditText().onCreateInputConnection(new EditorInfo());
+                    assertNotNull(ic2After);
+                    assertTrue(ic2After.commitText("9", 1));
+                    int ok15 = host1.tickInstance(inst);
+                    assertEquals(1, ok15);
+                    assertEquals(2, inp2AfterResync.getLocalVersion());
+                    assertEquals("4829109", inp2AfterResync.getEditText().getText().toString());
+                    stepJsons.add(recordStep(host1, inst, "edit_after_reject_same_host", ok15));
+
+                    // Step 16: reconnect_host2 — drain host1 strictly before creating host2
+                    int reconnected = host1.reconnectInstance(
+                            inst, 2, 430.0, 640.0, 3.0, true, 47.0, 0.0, 34.0, 0.0);
+                    assertEquals(1, reconnected);
+                    boolean oldPoolClean = host1.isPoolClean() && host1.getActiveViewCount() == 0;
+                    assertTrue(oldPoolClean);
+                    assertEquals(
+                            host1.getStaticLayoutAllocCount(), host1.getStaticLayoutReleaseCount());
+                    assertEquals(0, host1.getPoolStats()[6]);
+
+                    stage2 = new BasisUIViews.RootContainerView(activity);
+                    activity.screen.addView(stage2);
+                    stage2.requestFocus();
+                    host2 = new BasisUIHost(2, 5000, 3.0, stage2);
+                    host2.deterministicMeasure = true;
+                    host2.setActiveInstance(inst);
+                    int ok16 = host2.tickInstance(inst);
+                    assertEquals(1, ok16);
+                    Bitmap bmp2 = host2.renderTreeForStaticLayoutVerification();
+                    bmp2.recycle();
+                    assertTrue(host2.getStaticLayoutDrawCount() > 0);
+                    assertEquals(0, host2.getReShapeDuringDrawCount());
+                    BasisUIViews.EditTextNodeView inp2H2 =
+                            (BasisUIViews.EditTextNodeView) host2.viewForId(inp2Id);
+                    assertNotNull(inp2H2);
+                    assertEquals(0, inp2H2.getLocalVersion());
+                    assertTrue(inp2H2.getEditText().isFocused());
+                    assertEquals("4829109", inp2H2.getEditText().getText().toString());
+                    assertEquals(
+                            BasisUIGeometry.AUTOFILL_ONE_TIME_CODE, inp2H2.liveAutofillKind());
+                    stepJsons.add(recordStep(host2, inst, "reconnect_host2", ok16));
+
+                    // Step 17: post_reconnect_input_v1 — replace with "998877" (v=0 -> v=1)
+                    InputConnection ic2H2 =
+                            inp2H2.getEditText().onCreateInputConnection(new EditorInfo());
+                    assertNotNull(ic2H2);
+                    inp2H2.getEditText().setSelection(0, inp2H2.getEditText().getText().length());
+                    assertTrue(ic2H2.commitText("998877", 1));
+                    int ok17 = host2.tickInstance(inst);
+                    assertEquals(1, ok17);
+                    assertEquals(1, inp2H2.getLocalVersion());
+                    assertEquals("998877", inp2H2.getEditText().getText().toString());
+                    stepJsons.add(recordStep(host2, inst, "post_reconnect_input_v1", ok17));
+
+                    // Step 18: dispose_clean — direct teardown without next frame
+                    int staleFinal = host2.stat(inst, BasisUIGeometry.STAT_STALE_IMAGE_EVENTS_IGNORED);
+                    int appClean = host2.disposeInstance(inst);
+                    assertEquals(1, appClean);
+                    boolean newPoolClean = host2.isPoolClean() && host2.getActiveViewCount() == 0;
+                    assertTrue(newPoolClean);
+                    assertEquals(
+                            host2.getStaticLayoutAllocCount(), host2.getStaticLayoutReleaseCount());
+                    assertEquals(0, host2.getPoolStats()[6]);
+
+                    stepJsons.add(
+                            host2.goldenStepJson(
+                                    "dispose_clean", appClean == 1, 0, 0, 0, staleFinal));
+
+                    StringBuilder fullJson = new StringBuilder(440000);
+                    fullJson.append("{\"final_app_clean\":")
+                            .append(appClean == 1 ? "true" : "false")
+                            .append(",\"final_old_pool_clean\":")
+                            .append(oldPoolClean ? "true" : "false")
+                            .append(",\"final_new_pool_clean\":")
+                            .append(newPoolClean ? "true" : "false")
+                            .append(",\"steps\":[\n");
+                    for (int i = 0; i < stepJsons.size(); i++) {
+                        if (i > 0) {
+                            fullJson.append(",\n");
+                        }
+                        fullJson.append(stepJsons.get(i));
+                    }
+                    fullJson.append("\n]}");
+                    emitListEditorGoldenJsonGzipBase64(fullJson.toString());
+                } finally {
+                    host1.selectRoot(BasisUIGeometry.ROOT_SHOWCASE);
+                    assertEquals(0, host1.destroyHost());
+                    if (host2 != null) {
+                        assertEquals(0, host2.destroyHost());
+                    }
+                    activity.screen.removeView(stage);
+                    if (stage2 != null) {
+                        activity.screen.removeView(stage2);
+                    }
+                }
+            });
+        }
+    }
+
+    @Test
+    public void listEditorScale50kWindowBoundsMeasureAndRealStaticLayout() {
+        try (ActivityScenario<BasisUIActivity> scenario = ActivityScenario.launch(BasisUIActivity.class)) {
+            awaitMounted(scenario);
+            scenario.onActivity(activity -> {
+                BasisUIViews.RootContainerView stage = new BasisUIViews.RootContainerView(activity);
+                activity.screen.addView(stage);
+                stage.requestFocus();
+
+                BasisUIHost host = new BasisUIHost(1, 1, 2.0, stage);
+                host.deterministicMeasure = false; // Real Android StaticLayout on 50,000 rows.
+                try {
+                    int inst = host.mountRoot(
+                            BasisUIGeometry.ROOT_LIST_EDITOR_SCALE_50K,
+                            390.0,
+                            600.0,
+                            false,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0);
+                    assertTrue(inst > 0);
+                    host.setActiveInstance(inst);
+
+                    Runnable assert50kBounds = () -> {
+                        int scopes = host.stat(inst, BasisUIGeometry.STAT_ACTIVE_SCOPES);
+                        int layoutNodes = host.stat(inst, BasisUIGeometry.STAT_ACTIVE_LAYOUT_NODES);
+                        int mounted = host.stat(inst, BasisUIGeometry.STAT_VL_MOUNTED_ROWS);
+                        int pinned = host.stat(inst, BasisUIGeometry.STAT_VL_PINNED_ROWS);
+                        int departing = host.stat(inst, BasisUIGeometry.STAT_VL_DEPARTING_ROWS);
+                        int peakMounted = host.stat(inst, BasisUIGeometry.STAT_PEAK_VL_MOUNTED_ROWS);
+                        int peakLayout = host.stat(inst, BasisUIGeometry.STAT_PEAK_VL_LAYOUT_NODES);
+                        assertTrue(host.getActiveViewCount() > 0 && host.getActiveViewCount() < 160);
+                        assertEquals(host.getActiveViewCount(), countBasisNodeViewsInSubtree(stage));
+                        assertTrue(scopes > 0 && scopes < 400);
+                        assertTrue(layoutNodes > 0 && layoutNodes < 200);
+                        assertTrue(mounted > 0 && mounted <= 16);
+                        assertTrue(pinned >= 0 && pinned <= 2);
+                        assertEquals(0, departing);
+                        assertTrue(peakMounted > 0 && peakMounted <= 24);
+                        assertTrue(peakLayout > 0 && peakLayout <= 320);
+                    };
+
+                    assertEquals(1, host.tickInstance(inst));
+                    assert50kBounds.run();
+
+                    // Idle frame on 50,000-row list -> 0 layoutTree, 0 EditText requestLayout/onMeasure.
+                    int ltIdle = host.getLayoutTreeCount();
+                    int reqIdle = host.getEditTextRequestLayoutCount();
+                    int measIdle = host.getEditTextMeasureCount();
+                    assertEquals(1, host.tickInstance(inst));
+                    assertEquals(ltIdle, host.getLayoutTreeCount());
+                    assertEquals(reqIdle, host.getEditTextRequestLayoutCount());
+                    assertEquals(measIdle, host.getEditTextMeasureCount());
+
+                    BasisUIViews.ScrollNodeView vl =
+                            (BasisUIViews.ScrollNodeView)
+                                    host.viewWithAccessibilityLabel("Main Virtual List");
+                    BasisUIViews.EditTextNodeView inp1 =
+                            (BasisUIViews.EditTextNodeView)
+                                    host.viewWithAccessibilityLabel("Input 1");
+                    BasisUIViews.ButtonNodeView btnSwap =
+                            (BasisUIViews.ButtonNodeView)
+                                    host.viewWithAccessibilityLabel("Btn Reorder Top");
+                    BasisUIViews.ButtonNodeView btnGrow =
+                            (BasisUIViews.ButtonNodeView)
+                                    host.viewWithAccessibilityLabel("Btn Grow Row 0");
+                    BasisUIViews.ButtonNodeView btnHead =
+                            (BasisUIViews.ButtonNodeView)
+                                    host.viewWithAccessibilityLabel("Btn Head Insert");
+                    assertNotNull(vl);
+                    assertNotNull(inp1);
+                    assertNotNull(btnSwap);
+                    assertNotNull(btnGrow);
+                    assertNotNull(btnHead);
+                    assertTrue(
+                            BasisUIGeometry.pixelToLogical(vl.getContentContainer().getHeight(), 2.0)
+                                    > 5000000.0);
+                    int inp1Id = inp1.viewId;
+
+                    // Start Pinyin composition on Input 1 -> reorder -> grow row 0 above it.
+                    assertTrue(inp1.getEditText().requestFocus());
+                    InputConnection ic1 =
+                            inp1.getEditText().onCreateInputConnection(new EditorInfo());
+                    assertNotNull(ic1);
+                    inp1.getEditText().setSelection(0, inp1.getEditText().getText().length());
+                    assertTrue(ic1.commitText("你好", 1));
+                    assertTrue(ic1.setComposingText("ni'hao", 1));
+                    assertEquals(1, host.tickInstance(inst));
+                    assert50kBounds.run();
+                    assertTrue(inp1.getEditText().isFocused());
+                    assertTrue(inp1.hasLiveComposingSpan());
+
+                    assertTrue(btnSwap.triggerPress());
+                    assertEquals(1, host.tickInstance(inst));
+                    assert50kBounds.run();
+                    assertSame(inp1, host.viewForId(inp1Id));
+                    assertTrue(inp1.getEditText().isFocused());
+                    assertTrue(inp1.hasLiveComposingSpan());
+
+                    int ltGrow = host.getLayoutTreeCount();
+                    int reqGrow = host.getEditTextRequestLayoutCount();
+                    int measGrow = host.getEditTextMeasureCount();
+                    assertTrue(btnGrow.triggerPress());
+                    assertEquals(1, host.tickInstance(inst));
+                    assert50kBounds.run();
+                    int editorsGrow = host.getActiveEditorCount();
+                    assertTrue(host.getLayoutTreeCount() - ltGrow <= 1);
+                    assertTrue(host.getEditTextRequestLayoutCount() - reqGrow <= editorsGrow);
+                    assertTrue(host.getEditTextMeasureCount() - measGrow <= editorsGrow);
+                    assertSame(inp1, host.viewForId(inp1Id));
+                    assertTrue(inp1.getEditText().isFocused());
+                    assertTrue(inp1.hasLiveComposingSpan());
+
+                    // Single-step incremental scroll + deep jumps to y = 2,500,000 and y = 5,000,000.
+                    int correctionsBeforeJump = vl.getOffsetCorrectionCount();
+                    double[] scrollTargets = { 250.0, 2500000.0, 5000000.0 };
+                    for (double targetY : scrollTargets) {
+                        int ltS = host.getLayoutTreeCount();
+                        int reqS = host.getEditTextRequestLayoutCount();
+                        int measS = host.getEditTextMeasureCount();
+                        vl.setScrollOffset(0.0, targetY, true, false);
+                        assertEquals(1, host.tickInstance(inst));
+                        assert50kBounds.run();
+                        int activeEd = host.getActiveEditorCount();
+                        assertTrue(host.getLayoutTreeCount() - ltS <= 1);
+                        assertTrue(host.getEditTextRequestLayoutCount() - reqS <= activeEd);
+                        assertTrue(host.getEditTextMeasureCount() - measS <= activeEd);
+                        assertEquals(
+                                targetY,
+                                BasisUIGeometry.pixelToLogical(
+                                        vl.getInnerScrollView().getScrollY(), 2.0),
+                                0.5);
+                        assertEquals(correctionsBeforeJump, vl.getOffsetCorrectionCount());
+                        assertSame(inp1, host.viewForId(inp1Id));
+                        assertTrue(inp1.getEditText().isFocused());
+                        assertTrue(inp1.hasLiveComposingSpan());
+                    }
+                    assertEquals(1, host.stat(inst, BasisUIGeometry.STAT_VL_PINNED_ROWS));
+
+                    // Head insert at y = 5,000,000 -> explicit anchor compensation moves offset > 5,000,000.
+                    assertTrue(btnHead.triggerPress());
+                    assertEquals(1, host.tickInstance(inst));
+                    assert50kBounds.run();
+                    assertTrue(
+                            BasisUIGeometry.pixelToLogical(vl.getInnerScrollView().getScrollY(), 2.0)
+                                    > 5000000.0);
+                    assertEquals(correctionsBeforeJump + 1, vl.getOffsetCorrectionCount());
+                    assertTrue(inp1.getEditText().isFocused());
+                    assertTrue(inp1.hasLiveComposingSpan());
+
+                    // Scroll back to top -> Input 1 still holds same identity, focus, and ComposingSpan.
+                    vl.setScrollOffset(0.0, 0.0, false, false);
+                    assertEquals(1, host.tickInstance(inst));
+                    assert50kBounds.run();
+                    assertSame(inp1, host.viewForId(inp1Id));
+                    assertTrue(inp1.getEditText().isFocused());
+                    assertTrue(inp1.hasLiveComposingSpan());
+                    assertEquals("你好ni'hao", inp1.getEditText().getText().toString());
+
+                    // Real StaticLayout draw pass with 0 re-shaping during draw.
+                    Bitmap bmp = host.renderTreeForStaticLayoutVerification();
+                    bmp.recycle();
+                    assertTrue(host.getStaticLayoutDrawCount() > 0);
+                    assertEquals(0, host.getReShapeDuringDrawCount());
+
+                    // Direct dispose without next frame -> zero residue.
+                    assertEquals(1, host.disposeInstance(inst));
+                    assertTrue(host.isPoolClean());
+                    assertEquals(0, host.getActiveViewCount());
+                    assertEquals(host.getStaticLayoutAllocCount(), host.getStaticLayoutReleaseCount());
+                    assertEquals(0, host.getPoolStats()[6]);
+                } finally {
+                    host.selectRoot(BasisUIGeometry.ROOT_SHOWCASE);
+                    assertEquals(0, host.destroyHost());
+                    activity.screen.removeView(stage);
+                }
+            });
+        }
+    }
+
+    @Test
+    public void nestedScrollViewMultilineComposingVersionFenceAndExactMeasure() {
+        try (ActivityScenario<BasisUIActivity> scenario = ActivityScenario.launch(BasisUIActivity.class)) {
+            awaitMounted(scenario);
+            scenario.onActivity(activity -> {
+                BasisUIViews.RootContainerView stage = new BasisUIViews.RootContainerView(activity);
+                activity.screen.addView(stage);
+                stage.requestFocus();
+
+                BasisUIHost host = new BasisUIHost(9, 200, 2.0, stage);
+                try {
+                    // Frame 1: Column(1) -> ScrollView(2) -> Box(3) -> ScrollView(4) -> [TextField(5), MultilineTextField(6)]
+                    byte[] frame = new byte[2048];
+                    int off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendCreateView(frame, off, 1, BasisUIGeometry.VIEW_COLUMN);
+                    off += appendCreateView(frame, off, 2, BasisUIGeometry.VIEW_SCROLL_VIEW);
+                    off += appendCreateView(frame, off, 3, BasisUIGeometry.VIEW_BOX);
+                    off += appendCreateView(frame, off, 4, BasisUIGeometry.VIEW_SCROLL_VIEW);
+                    off += appendCreateView(frame, off, 5, BasisUIGeometry.VIEW_TEXT_FIELD);
+                    off += appendCreateView(frame, off, 6, BasisUIGeometry.VIEW_MULTILINE_TEXT_FIELD);
+                    off += appendInsertChild(frame, off, 0, 1, 0);
+                    off += appendInsertChild(frame, off, 1, 2, 0);
+                    off += appendInsertChild(frame, off, 2, 3, 0);
+                    off += appendInsertChild(frame, off, 3, 4, 0);
+                    off += appendInsertChild(frame, off, 4, 5, 0);
+                    off += appendInsertChild(frame, off, 4, 6, 1);
+                    off += appendSetLayoutFrame(frame, off, 1, 0.0, 0.0, 390.0, 600.0);
+                    off += appendSetLayoutFrame(frame, off, 2, 0.0, 0.0, 390.0, 600.0);
+                    off += appendSetLayoutFrame(frame, off, 3, 0.0, 0.0, 390.0, 1200.0);
+                    off += appendSetLayoutFrame(frame, off, 4, 10.0, 10.0, 370.0, 400.0);
+                    off += appendSetLayoutFrame(frame, off, 5, 0.0, 0.0, 350.0, 36.0);
+                    off += appendSetLayoutFrame(frame, off, 6, 0.0, 44.0, 350.0, 88.0);
+                    off += appendSetScrollProps(
+                            frame, off, 2, BasisUIGeometry.SCROLL_FLAG_VERTICAL_ENABLED, 390.0, 2000.0, 0.0, 0.0);
+                    off += appendSetScrollProps(
+                            frame, off, 4, BasisUIGeometry.SCROLL_FLAG_VERTICAL_ENABLED, 370.0, 3000.0, 0.0, 0.0);
+                    off += appendSetTextInputProps(
+                            frame,
+                            off,
+                            5,
+                            0,
+                            5,
+                            5,
+                            -1,
+                            -1,
+                            BasisUIGeometry.TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION
+                                    | BasisUIGeometry.TEXT_INPUT_FLAG_EDITABLE,
+                            BasisUIGeometry.AUTOFILL_ONE_TIME_CODE,
+                            "hello",
+                            "OTP");
+                    off += appendSetTextInputProps(
+                            frame,
+                            off,
+                            6,
+                            0,
+                            4,
+                            4,
+                            -1,
+                            -1,
+                            BasisUIGeometry.TEXT_INPUT_FLAG_MULTILINE
+                                    | BasisUIGeometry.TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION
+                                    | BasisUIGeometry.TEXT_INPUT_FLAG_EDITABLE,
+                            BasisUIGeometry.AUTOFILL_NONE,
+                            "note",
+                            "Multiline");
+                    initDownlinkHeader(frame, off, 9, 1, 0, 22, BasisUIGeometry.FLAG_FULL_SYNC);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+
+                    BasisUIViews.ScrollNodeView outerSV =
+                            (BasisUIViews.ScrollNodeView) host.viewForId(2);
+                    BasisUIViews.NodeView midBox = host.viewForId(3);
+                    BasisUIViews.ScrollNodeView innerSV =
+                            (BasisUIViews.ScrollNodeView) host.viewForId(4);
+                    BasisUIViews.EditTextNodeView tf =
+                            (BasisUIViews.EditTextNodeView) host.viewForId(5);
+                    BasisUIViews.EditTextNodeView ml =
+                            (BasisUIViews.EditTextNodeView) host.viewForId(6);
+                    assertSame(outerSV.getChildContainer(), midBox.getParent());
+                    assertSame(midBox.getChildContainer(), innerSV.getParent());
+                    assertSame(innerSV.getChildContainer(), tf.getParent());
+                    assertSame(innerSV.getChildContainer(), ml.getParent());
+                    assertEquals(6, countBasisNodeViewsInSubtree(stage));
+                    assertEquals(BasisUIGeometry.AUTOFILL_ONE_TIME_CODE, tf.liveAutofillKind());
+
+                    // Verify BasisUIEditText strictly rejects non-EXACTLY MeasureSpec.
+                    boolean threwOnAtMost = false;
+                    try {
+                        tf.getEditText().measure(
+                                View.MeasureSpec.makeMeasureSpec(100, View.MeasureSpec.AT_MOST),
+                                View.MeasureSpec.makeMeasureSpec(40, View.MeasureSpec.EXACTLY));
+                    } catch (IllegalStateException expected) {
+                        threwOnAtMost = true;
+                    }
+                    assertTrue("BasisUIEditText must reject AT_MOST MeasureSpec", threwOnAtMost);
+
+                    // Frame 2: SetBoxStyle-only frame -> K-1 threshold #2: 0 layoutTree, 0 EditText req/measure.
+                    int ltBeforeStyle = host.getLayoutTreeCount();
+                    int reqBeforeStyle = host.getEditTextRequestLayoutCount();
+                    int measBeforeStyle = host.getEditTextMeasureCount();
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendSetBoxStyle(frame, off, 3, 0xe2e8f0ff, BasisUIGeometry.A11Y_GROUP, "Mid Box");
+                    off += appendSetBoxStyle(frame, off, 5, 0xf8fafcff, BasisUIGeometry.A11Y_TEXT_FIELD, "OTP Box");
+                    initDownlinkHeader(frame, off, 9, 2, 1, 2, 0);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+                    assertEquals(ltBeforeStyle, host.getLayoutTreeCount());
+                    assertEquals(reqBeforeStyle, host.getEditTextRequestLayoutCount());
+                    assertEquals(measBeforeStyle, host.getEditTextMeasureCount());
+
+                    // Scroll innerSV to y = 320.0; start Pinyin ComposingSpan on multiline EditText(6).
+                    innerSV.getInnerScrollView().scrollTo(0, BasisUIGeometry.snapPixels(320.0, 2.0));
+                    assertEquals(
+                            320.0,
+                            BasisUIGeometry.pixelToLogical(innerSV.getInnerScrollView().getScrollY(), 2.0),
+                            0.01);
+                    assertEquals(0, innerSV.getOffsetCorrectionCount());
+
+                    assertTrue(ml.getEditText().requestFocus());
+                    InputConnection mlIc = ml.getEditText().onCreateInputConnection(new EditorInfo());
+                    assertNotNull(mlIc);
+                    assertTrue(mlIc.setComposingText("zhong'wen", 1));
+                    assertTrue(ml.getEditText().isFocused());
+                    assertTrue(ml.hasLiveComposingSpan());
+                    assertTrue(ml.synchronizeDirtyState());
+                    assertEquals(1, ml.getLocalVersion());
+
+                    // Frame 3: Reorder [6, 5] + resize innerSV + grow contentSize WITHOUT offset correction
+                    // + stale basis_version=0 write & equal basis_version=1 write while composing -> both blocked!
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendReorderChildren(frame, off, 4, new int[] { 6, 5 });
+                    off += appendSetLayoutFrame(frame, off, 4, 10.0, 10.0, 370.0, 410.0);
+                    off += appendSetScrollProps(
+                            frame, off, 4, BasisUIGeometry.SCROLL_FLAG_VERTICAL_ENABLED, 370.0, 3500.0, 0.0, 0.0);
+                    off += appendSetTextInputProps(
+                            frame,
+                            off,
+                            6,
+                            0, // stale version < localVersion(1)
+                            0,
+                            0,
+                            -1,
+                            -1,
+                            BasisUIGeometry.TEXT_INPUT_FLAG_MULTILINE
+                                    | BasisUIGeometry.TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION
+                                    | BasisUIGeometry.TEXT_INPUT_FLAG_EDITABLE,
+                            BasisUIGeometry.AUTOFILL_NONE,
+                            "stale",
+                            "Multiline");
+                    off += appendSetTextInputProps(
+                            frame,
+                            off,
+                            6,
+                            1, // equal version while ComposingSpan active
+                            0,
+                            0,
+                            -1,
+                            -1,
+                            BasisUIGeometry.TEXT_INPUT_FLAG_FOCUSED
+                                    | BasisUIGeometry.TEXT_INPUT_FLAG_MULTILINE
+                                    | BasisUIGeometry.TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION
+                                    | BasisUIGeometry.TEXT_INPUT_FLAG_EDITABLE,
+                            BasisUIGeometry.AUTOFILL_NONE,
+                            "blocked_by_composing",
+                            "Multiline");
+                    initDownlinkHeader(frame, off, 9, 3, 2, 5, 0);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+
+                    assertEquals(
+                            320.0,
+                            BasisUIGeometry.pixelToLogical(innerSV.getInnerScrollView().getScrollY(), 2.0),
+                            0.01);
+                    assertEquals(0, innerSV.getOffsetCorrectionCount());
+                    assertSame(ml, innerSV.getChildContainer().getChildAt(0));
+                    assertSame(tf, innerSV.getChildContainer().getChildAt(1));
+                    assertTrue(ml.getEditText().isFocused());
+                    assertTrue(ml.hasLiveComposingSpan());
+                    assertEquals(2, ml.getIgnoredStaleWriteCount());
+                    assertEquals(0, ml.getAppliedWriteCount());
+
+                    // Verify SpanWatcher detects span-only finishComposingText (no text/selection change).
+                    assertFalse(host.isInputDirty(ml));
+                    assertTrue(mlIc.finishComposingText());
+                    assertFalse(ml.hasLiveComposingSpan());
+                    assertTrue(host.isInputDirty(ml));
+                    assertTrue(ml.synchronizeDirtyState());
+                    assertEquals(2, ml.getLocalVersion());
+
+                    // Frame 4: Explicit offset correction to 420.0 + identical text "hello" with new sel=[1,4] & OTP off.
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendSetScrollProps(
+                            frame,
+                            off,
+                            4,
+                            BasisUIGeometry.SCROLL_FLAG_APPLY_OFFSET_CORRECTION
+                                    | BasisUIGeometry.SCROLL_FLAG_VERTICAL_ENABLED,
+                            370.0,
+                            3600.0,
+                            0.0,
+                            420.0);
+                    off += appendSetTextInputProps(
+                            frame,
+                            off,
+                            5,
+                            0,
+                            1,
+                            4,
+                            -1,
+                            -1,
+                            BasisUIGeometry.TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION
+                                    | BasisUIGeometry.TEXT_INPUT_FLAG_EDITABLE,
+                            BasisUIGeometry.AUTOFILL_NONE,
+                            "hello",
+                            "Normal");
+                    initDownlinkHeader(frame, off, 9, 4, 3, 2, 0);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+
+                    assertEquals(
+                            420.0,
+                            BasisUIGeometry.pixelToLogical(innerSV.getInnerScrollView().getScrollY(), 2.0),
+                            0.01);
+                    assertEquals(1, innerSV.getOffsetCorrectionCount());
+                    assertEquals(BasisUIGeometry.AUTOFILL_NONE, tf.liveAutofillKind());
+                    assertEquals(0, tf.getAppliedWriteCount());
+                    BasisUIViews.TextInputSnapshot tfSnap = tf.captureLiveSnapshot();
+                    assertEquals(1, tfSnap.selStart);
+                    assertEquals(4, tfSnap.selEnd);
+
+                    // Frame 5: Non-resizing SetTextInputProps update -> K-1 threshold #3: 0 layoutTree, 0 EditText onMeasure.
+                    int ltBeforeTxt = host.getLayoutTreeCount();
+                    int measBeforeTxt = host.getEditTextMeasureCount();
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendSetTextInputProps(
+                            frame,
+                            off,
+                            5,
+                            0,
+                            7,
+                            7,
+                            -1,
+                            -1,
+                            BasisUIGeometry.TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION
+                                    | BasisUIGeometry.TEXT_INPUT_FLAG_EDITABLE,
+                            BasisUIGeometry.AUTOFILL_NONE,
+                            "updated",
+                            "Normal");
+                    initDownlinkHeader(frame, off, 9, 5, 4, 1, 0);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+                    assertEquals(ltBeforeTxt, host.getLayoutTreeCount());
+                    assertEquals(measBeforeTxt, host.getEditTextMeasureCount());
+                    assertEquals("updated", tf.getEditText().getText().toString());
+                    assertEquals(1, tf.getAppliedWriteCount());
+
+                    // Verify negative scroll clamping in golden readback & ScrollChanged.
+                    int scrollEventsBefore = innerSV.getScrollEventCount();
+                    innerSV.setScrollOffset(-0.0, -12.5, false, false);
+                    assertTrue(innerSV.getScrollEventCount() > scrollEventsBefore);
+                    String stepJson = host.goldenStepJson("nested_check", true, 0, 0, 0, 0);
+                    assertTrue(stepJson.contains("\"scroll_offset_x\":0.00"));
+                    assertTrue(stepJson.contains("\"scroll_offset_y\":0.00"));
+                    assertTrue(stepJson.contains("\"children\":[6,5]"));
+
+                    // Frame 6 (FULL_SYNC): restore active UTF-16 emoji surrogate pair + Pinyin ComposingSpan
+                    // ("你好🚀ni'hao", 10 UTF-16 units, marked=[4, 10], sel=[10, 10]) while scrolled offscreen!
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendCreateView(frame, off, 1, BasisUIGeometry.VIEW_COLUMN);
+                    off += appendCreateView(frame, off, 2, BasisUIGeometry.VIEW_SCROLL_VIEW);
+                    off += appendCreateView(frame, off, 5, BasisUIGeometry.VIEW_TEXT_FIELD);
+                    off += appendInsertChild(frame, off, 0, 1, 0);
+                    off += appendInsertChild(frame, off, 1, 2, 0);
+                    off += appendInsertChild(frame, off, 2, 5, 0);
+                    off += appendSetLayoutFrame(frame, off, 1, 0.0, 0.0, 390.0, 600.0);
+                    off += appendSetLayoutFrame(frame, off, 2, 0.0, 0.0, 390.0, 600.0);
+                    off += appendSetLayoutFrame(frame, off, 5, 10.0, 20.0, 350.0, 36.0);
+                    off += appendSetScrollProps(
+                            frame,
+                            off,
+                            2,
+                            BasisUIGeometry.SCROLL_FLAG_APPLY_OFFSET_CORRECTION
+                                    | BasisUIGeometry.SCROLL_FLAG_VERTICAL_ENABLED,
+                            390.0,
+                            4000.0,
+                            0.0,
+                            1800.0);
+                    off += appendSetTextInputProps(
+                            frame,
+                            off,
+                            5,
+                            0,
+                            10,
+                            10,
+                            4,
+                            10,
+                            BasisUIGeometry.TEXT_INPUT_FLAG_FOCUSED
+                                    | BasisUIGeometry.TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION
+                                    | BasisUIGeometry.TEXT_INPUT_FLAG_EDITABLE,
+                            BasisUIGeometry.AUTOFILL_NONE,
+                            "你好🚀ni'hao",
+                            "Emoji IME");
+                    initDownlinkHeader(frame, off, 9, 6, 0, 11, BasisUIGeometry.FLAG_FULL_SYNC);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+
+                    BasisUIViews.ScrollNodeView sv6 =
+                            (BasisUIViews.ScrollNodeView) host.viewForId(2);
+                    BasisUIViews.EditTextNodeView tf6 =
+                            (BasisUIViews.EditTextNodeView) host.viewForId(5);
+                    assertEquals(
+                            1800.0,
+                            BasisUIGeometry.pixelToLogical(sv6.getInnerScrollView().getScrollY(), 2.0),
+                            0.01);
+                    assertTrue(tf6.getEditText().isFocused());
+                    assertTrue(tf6.hasLiveComposingSpan());
+                    BasisUIViews.TextInputSnapshot snap6 = tf6.captureLiveSnapshot();
+                    assertEquals("你好🚀ni'hao", snap6.text);
+                    assertEquals(10, snap6.selStart);
+                    assertEquals(10, snap6.selEnd);
+                    assertEquals(4, snap6.markedStart);
+                    assertEquals(10, snap6.markedEnd);
+                    assertTrue(snap6.focused);
+
+                    host.destroyAllViews();
+                    assertEquals(0, host.getActiveViewCount());
+                } finally {
+                    assertEquals(0, host.destroyHost());
+                    activity.screen.removeView(stage);
+                }
             });
         }
     }

@@ -78,4 +78,34 @@ public final class BasisUIGeometryUnitTest {
         assertEquals("Column", BasisUIGeometry.viewKindName(BasisUIGeometry.VIEW_COLUMN));
         assertEquals("Header", BasisUIGeometry.a11yRoleName(BasisUIGeometry.A11Y_HEADER));
     }
+
+    @Test
+    public void listEditorWireKindsRolesAutofillAndSanitization() {
+        assertEquals("ScrollView", BasisUIGeometry.viewKindName(BasisUIGeometry.VIEW_SCROLL_VIEW));
+        assertEquals("TextField", BasisUIGeometry.viewKindName(BasisUIGeometry.VIEW_TEXT_FIELD));
+        assertEquals(
+                "MultilineTextField",
+                BasisUIGeometry.viewKindName(BasisUIGeometry.VIEW_MULTILINE_TEXT_FIELD));
+        assertEquals("TextField", BasisUIGeometry.a11yRoleName(BasisUIGeometry.A11Y_TEXT_FIELD));
+        assertEquals("ScrollArea", BasisUIGeometry.a11yRoleName(BasisUIGeometry.A11Y_SCROLL_AREA));
+        assertEquals("None", BasisUIGeometry.autofillKindName(BasisUIGeometry.AUTOFILL_NONE));
+        assertEquals(
+                "OneTimeCode",
+                BasisUIGeometry.autofillKindName(BasisUIGeometry.AUTOFILL_ONE_TIME_CODE));
+
+        assertEquals(0.0, BasisUIGeometry.sanitizeNonNegDouble(-0.0), 0.0);
+        assertEquals(0.0, BasisUIGeometry.sanitizeNonNegDouble(-12.5), 0.0);
+        assertEquals(0.0, BasisUIGeometry.sanitizeNonNegDouble(Double.NaN), 0.0);
+        assertEquals(0.0, BasisUIGeometry.sanitizeNonNegDouble(Double.POSITIVE_INFINITY), 0.0);
+        assertEquals(1612.0, BasisUIGeometry.sanitizeNonNegDouble(1612.0), 0.0);
+
+        assertEquals(0, BasisUIGeometry.clampInt(-5, 0, 10));
+        assertEquals(10, BasisUIGeometry.clampInt(25, 0, 10));
+        assertEquals(4, BasisUIGeometry.clampInt(4, 0, 10));
+
+        // Scale=3.0 snapped scroll content height roundtrip matches Q-02 Step 16 ("129928.67").
+        int px3 = BasisUIGeometry.snapPixels(129928.6666667, 3.0);
+        assertEquals(389786, px3);
+        assertEquals("129928.67", BasisUIGeometry.formatFixed2(BasisUIGeometry.pixelToLogical(px3, 3.0)));
+    }
 }
