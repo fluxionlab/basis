@@ -213,6 +213,8 @@ fn make_base_record(
     pointer_slot: Ref(None),
     image_loaded_slot: Ref(None),
     image_failed_slot: Ref(None),
+    scroll_state: None,
+    text_input: None,
   }
 }
 

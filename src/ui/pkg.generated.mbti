@@ -4,6 +4,7 @@ package "fluxionlab/basis/ui"
 import {
   "fluxionlab/basis/ui_wire",
   "fluxionlab/delta/core",
+  "fluxionlab/delta/list",
   "fluxionlab/layout/geom",
   "fluxionlab/layout/style",
   "fluxionlab/layout/text",
@@ -22,9 +23,17 @@ pub fn image(ViewCtx, String) -> ImageBuilder
 
 pub fn image_reactive(ViewCtx, () -> String) -> ImageBuilder
 
+pub fn list_editor_golden_root(ViewCtx) -> Unit
+
+pub fn list_editor_scale_50k_root(ViewCtx) -> Unit
+
+pub fn multiline_text_field(ViewCtx) -> TextFieldBuilder
+
 pub fn row(ViewCtx) -> ContainerBuilder
 
 pub fn run_showcase_golden_trajectory() -> GoldenTrajectory raise @ui_wire.WireError
+
+pub fn scroll_view(ViewCtx) -> ScrollViewBuilder
 
 pub fn showcase_card_root(ViewCtx) -> Unit
 
@@ -37,6 +46,10 @@ pub fn static_button(ViewCtx, String) -> ButtonBuilder
 pub fn static_text(ViewCtx, String) -> TextBuilder
 
 pub fn text(ViewCtx, () -> String) -> TextBuilder
+
+pub fn text_field(ViewCtx) -> TextFieldBuilder
+
+pub fn[T, K : Hash + Eq] virtual_list(ViewCtx, @list.RxList[T], key_of~ : (T) -> K, estimate_size~ : (T, K) -> (Double, Double), render_row~ : (ViewCtx, RowItemCtx[T, K]) -> Unit, overscan? : Int32) -> VirtualListBuilder[T, K]
 
 // Errors
 
@@ -183,6 +196,18 @@ pub fn ImageBuilder::style(Self, @style.BoxStyle) -> Unit
 pub fn ImageBuilder::tint(Self, Color) -> Unit
 
 #derive(Eq, @debug.Debug)
+pub(all) struct ListEditorItem {
+  key : Int32
+  title : String
+  body : String
+  initial_input : String
+  expanded : Bool
+  has_avatar : Bool
+  multiline : Bool
+  is_otp : Bool
+}
+
+#derive(Eq, @debug.Debug)
 pub struct PointerEvent {
   // private fields
 }
@@ -198,6 +223,15 @@ pub(all) enum PointerKind {
   Cancel
 }
 
+pub struct RowItemCtx[T, K] {
+  // private fields
+}
+pub fn[T, K] RowItemCtx::index(Self[T, K]) -> Int32
+pub fn[T, K] RowItemCtx::item(Self[T, K]) -> T
+pub fn[T, K] RowItemCtx::key(Self[T, K]) -> K
+pub fn[T, K] RowItemCtx::peek_index(Self[T, K]) -> Int32
+pub fn[T, K] RowItemCtx::peek_item(Self[T, K]) -> T
+
 #derive(Eq, @debug.Debug)
 pub struct SafeAreaInsets {
   // private fields
@@ -208,6 +242,41 @@ pub fn SafeAreaInsets::new(top? : Double, left? : Double, bottom? : Double, righ
 pub fn SafeAreaInsets::right(Self) -> Double
 pub fn SafeAreaInsets::top(Self) -> Double
 pub fn SafeAreaInsets::zero() -> Self
+
+#derive(Eq, @debug.Debug)
+pub struct ScrollEvent {
+  // private fields
+}
+pub fn ScrollEvent::decelerating(Self) -> Bool
+pub fn ScrollEvent::dragging(Self) -> Bool
+pub fn ScrollEvent::new(offset_x? : Double, offset_y? : Double, viewport_w? : Double, viewport_h? : Double, dragging? : Bool, decelerating? : Bool) -> Self
+pub fn ScrollEvent::offset_x(Self) -> Double
+pub fn ScrollEvent::offset_y(Self) -> Double
+pub fn ScrollEvent::viewport_h(Self) -> Double
+pub fn ScrollEvent::viewport_w(Self) -> Double
+
+pub struct ScrollViewBuilder {
+  // private fields
+}
+pub fn ScrollViewBuilder::a11y(Self, role? : @ui_wire.A11yRole, label? : String) -> Unit
+pub fn ScrollViewBuilder::background(Self, Color) -> Unit
+pub fn ScrollViewBuilder::bind_a11y_label(Self, () -> String) -> Unit
+pub fn ScrollViewBuilder::bind_background(Self, () -> Color) -> Unit
+pub fn ScrollViewBuilder::bind_border(Self, () -> (Color, Double)) -> Unit
+pub fn ScrollViewBuilder::bind_opacity(Self, () -> Double) -> Unit
+pub fn ScrollViewBuilder::bind_style(Self, () -> @style.BoxStyle) -> Unit
+pub fn ScrollViewBuilder::border(Self, Color, Double) -> Unit
+pub fn ScrollViewBuilder::children(Self, (ViewCtx) -> Unit) -> Unit
+pub fn ScrollViewBuilder::corner_radius(Self, Double) -> Unit
+pub fn ScrollViewBuilder::handle(Self) -> ViewHandle
+pub fn ScrollViewBuilder::horizontal(Self, Bool) -> Unit
+pub fn ScrollViewBuilder::mount(Self) -> Unit
+pub fn ScrollViewBuilder::on_pointer(Self, (PointerEvent) -> Unit) -> Unit
+pub fn ScrollViewBuilder::on_scroll(Self, (ScrollEvent) -> Unit) -> Unit
+pub fn ScrollViewBuilder::opacity(Self, Double) -> Unit
+pub fn ScrollViewBuilder::position(Self, @style.Position) -> Unit
+pub fn ScrollViewBuilder::style(Self, @style.BoxStyle) -> Unit
+pub fn ScrollViewBuilder::vertical(Self, Bool) -> Unit
 
 pub struct TextBuilder {
   // private fields
@@ -227,6 +296,49 @@ pub fn TextBuilder::position(Self, @style.Position) -> Unit
 pub fn TextBuilder::style(Self, @style.BoxStyle) -> Unit
 pub fn TextBuilder::text_style(Self, @text.TextStyle) -> Unit
 
+pub struct TextFieldBuilder {
+  // private fields
+}
+pub fn TextFieldBuilder::a11y(Self, role? : @ui_wire.A11yRole, label? : String) -> Unit
+pub fn TextFieldBuilder::autofill(Self, @ui_wire.AutofillKind) -> Unit
+pub fn TextFieldBuilder::background(Self, Color) -> Unit
+pub fn TextFieldBuilder::bind_a11y_label(Self, () -> String) -> Unit
+pub fn TextFieldBuilder::bind_background(Self, () -> Color) -> Unit
+pub fn TextFieldBuilder::bind_border(Self, () -> (Color, Double)) -> Unit
+pub fn TextFieldBuilder::bind_color(Self, () -> Color) -> Unit
+pub fn TextFieldBuilder::bind_opacity(Self, () -> Double) -> Unit
+pub fn TextFieldBuilder::bind_placeholder(Self, () -> String) -> Unit
+pub fn TextFieldBuilder::bind_style(Self, () -> @style.BoxStyle) -> Unit
+pub fn TextFieldBuilder::bind_value(Self, () -> String) -> Unit
+pub fn TextFieldBuilder::border(Self, Color, Double) -> Unit
+pub fn TextFieldBuilder::color(Self, Color) -> Unit
+pub fn TextFieldBuilder::corner_radius(Self, Double) -> Unit
+pub fn TextFieldBuilder::editable(Self, Bool) -> Unit
+pub fn TextFieldBuilder::font_size(Self, Double) -> Unit
+pub fn TextFieldBuilder::handle(Self) -> ViewHandle
+pub fn TextFieldBuilder::mount(Self) -> Unit
+pub fn TextFieldBuilder::on_change(Self, (String) -> Unit) -> Unit
+pub fn TextFieldBuilder::on_focus(Self, (Bool) -> Unit) -> Unit
+pub fn TextFieldBuilder::on_pointer(Self, (PointerEvent) -> Unit) -> Unit
+pub fn TextFieldBuilder::on_state_change(Self, (TextInputState) -> Unit) -> Unit
+pub fn TextFieldBuilder::opacity(Self, Double) -> Unit
+pub fn TextFieldBuilder::placeholder(Self, String) -> Unit
+pub fn TextFieldBuilder::position(Self, @style.Position) -> Unit
+pub fn TextFieldBuilder::style(Self, @style.BoxStyle) -> Unit
+pub fn TextFieldBuilder::value(Self, String) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub struct TextInputState {
+  text : String
+  version : Int32
+  sel_start : Int32
+  sel_end : Int32
+  marked_start : Int32
+  marked_end : Int32
+  focused : Bool
+}
+pub fn TextInputState::is_composing(Self) -> Bool
+
 pub struct UiApp {
   // private fields
 }
@@ -238,6 +350,7 @@ pub fn UiApp::dispose(Self, &@text.TextMeasurer) -> Bool
 pub fn UiApp::enqueue_event(Self, @ui_wire.UplinkEvent) -> Bool
 pub fn UiApp::enqueue_event_bytes(Self, Bytes) -> Bool
 pub fn UiApp::flush(Self, &@text.TextMeasurer, (Bytes) -> Bool) -> Bool
+pub fn UiApp::focus_text_input(Self, ViewHandle, Bool) -> Bool
 pub fn UiApp::host_gen(Self) -> Int32
 pub fn UiApp::is_clean(Self) -> Bool
 pub fn UiApp::layout_diagnostics(Self) -> @tree.RetainedDiagnostics
@@ -245,7 +358,12 @@ pub fn UiApp::mount((ViewCtx) -> Unit, host_gen? : Int32, width? : Double, heigh
 pub fn UiApp::reconnect(Self, Int32, Double, Double, Double, &@text.TextMeasurer, dark_mode? : Bool, safe_area? : SafeAreaInsets) -> Bool
 pub fn UiApp::reorder_children(Self, ViewHandle, Array[Int32]) -> Bool
 pub fn UiApp::runtime_diagnostics(Self) -> @core.RetainedDiagnostics
+pub fn UiApp::scroll_to(Self, ViewHandle, Double, Double) -> Bool
+pub fn UiApp::set_text_input_value(Self, ViewHandle, String, basis_version? : Int32) -> Bool
+pub fn UiApp::stale_text_writes_ignored(Self) -> Int32
 pub fn UiApp::stats(Self) -> UiStats
+pub fn UiApp::text_input_state(Self, ViewHandle) -> TextInputState?
+pub fn UiApp::virtual_list_stats(Self, ViewHandle) -> VirtualListStats?
 
 #derive(Eq, @debug.Debug)
 pub struct UiStats {
@@ -288,6 +406,48 @@ pub fn ViewHandle::invalid() -> Self
 pub fn ViewHandle::is_valid(Self) -> Bool
 pub fn ViewHandle::view_id(Self) -> Int32
 
+pub struct VirtualListBuilder[T, K] {
+  // private fields
+}
+pub fn[T, K] VirtualListBuilder::a11y(Self[T, K], role? : @ui_wire.A11yRole, label? : String) -> Unit
+pub fn[T, K] VirtualListBuilder::background(Self[T, K], Color) -> Unit
+pub fn[T, K] VirtualListBuilder::bind_a11y_label(Self[T, K], () -> String) -> Unit
+pub fn[T, K] VirtualListBuilder::bind_background(Self[T, K], () -> Color) -> Unit
+pub fn[T, K] VirtualListBuilder::bind_border(Self[T, K], () -> (Color, Double)) -> Unit
+pub fn[T, K] VirtualListBuilder::bind_opacity(Self[T, K], () -> Double) -> Unit
+pub fn[T, K] VirtualListBuilder::bind_style(Self[T, K], () -> @style.BoxStyle) -> Unit
+pub fn[T, K] VirtualListBuilder::border(Self[T, K], Color, Double) -> Unit
+pub fn[T, K] VirtualListBuilder::corner_radius(Self[T, K], Double) -> Unit
+pub fn[T, K] VirtualListBuilder::fill_width(Self[T, K], Bool) -> Unit
+pub fn[T, K] VirtualListBuilder::handle(Self[T, K]) -> ViewHandle
+pub fn[T, K] VirtualListBuilder::horizontal(Self[T, K], Bool) -> Unit
+pub fn[T, K] VirtualListBuilder::mount(Self[T, K]) -> Unit
+pub fn[T, K] VirtualListBuilder::on_pointer(Self[T, K], (PointerEvent) -> Unit) -> Unit
+pub fn[T, K] VirtualListBuilder::on_scroll(Self[T, K], (ScrollEvent) -> Unit) -> Unit
+pub fn[T, K] VirtualListBuilder::opacity(Self[T, K], Double) -> Unit
+pub fn[T, K] VirtualListBuilder::position(Self[T, K], @style.Position) -> Unit
+pub fn[T, K] VirtualListBuilder::style(Self[T, K], @style.BoxStyle) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub struct VirtualListStats {
+  total_items : Int32
+  mounted_rows : Int32
+  pinned_rows : Int32
+  departing_rows : Int32
+  peak_mounted_rows : Int32
+  peak_layout_nodes : Int32
+  window_start : Int32
+  window_end : Int32
+  scroll_offset_y : Double
+  content_width : Double
+  content_height : Double
+  patch_batches : Int32
+  refused_batches : Int32
+  fenwick_updates : Int32
+  max_width_queries : Int32
+  offset_corrections : Int32
+}
+
 pub struct VirtualMobileHost {
   // private fields
 }
@@ -300,6 +460,9 @@ pub fn VirtualMobileHost::encode_image_failed(Self, Int32, Int32) -> Bytes raise
 pub fn VirtualMobileHost::encode_image_loaded(Self, Int32, Int32, Double, Double) -> Bytes raise @ui_wire.WireError
 pub fn VirtualMobileHost::encode_pointer(Self, Int32, PointerKind, Double, Double) -> Bytes raise @ui_wire.WireError
 pub fn VirtualMobileHost::encode_press(Self, Int32) -> Bytes raise @ui_wire.WireError
+pub fn VirtualMobileHost::encode_scroll(Self, Int32, Double, Double, viewport_w? : Double, viewport_h? : Double, dragging? : Bool, decelerating? : Bool) -> Bytes raise @ui_wire.WireError
+pub fn VirtualMobileHost::encode_text_input_focus(Self, Int32, focused~ : Bool) -> Bytes raise @ui_wire.WireError
+pub fn VirtualMobileHost::encode_text_input_snapshot(Self, Int32, text~ : String, sel_start~ : Int32, sel_end~ : Int32, marked_start? : Int32, marked_end? : Int32, focused? : Bool) -> Bytes raise @ui_wire.WireError
 pub fn VirtualMobileHost::find_by_a11y_label(Self, String) -> VirtualView?
 pub fn VirtualMobileHost::host_gen(Self) -> Int32
 pub fn VirtualMobileHost::last_ops(Self) -> Array[@ui_wire.DownlinkOp]
@@ -324,6 +487,22 @@ pub struct VirtualView {
   mut image_request_id : Int32
   mut image_tint : UInt32
   mut image_source : String
+  mut scroll_props : @ui_wire.WireScrollProps?
+  mut scroll_offset_x : Double
+  mut scroll_offset_y : Double
+  mut scroll_offset_resets : Int32
+  mut text_input_props : @ui_wire.WireTextInputProps?
+  mut text_input_version : Int32
+  mut text_input_text : String
+  mut text_input_sel_start : Int32
+  mut text_input_sel_end : Int32
+  mut text_input_marked_start : Int32
+  mut text_input_marked_end : Int32
+  mut text_input_focused : Bool
+  mut text_input_autofill : @ui_wire.AutofillKind
+  mut text_input_placeholder : String
+  mut text_input_applied_writes : Int32
+  mut text_input_ignored_stale_writes : Int32
 }
 
 // Type aliases

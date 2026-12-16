@@ -359,6 +359,22 @@ pub struct VirtualView {
   mut image_request_id : Int32
   mut image_tint : UInt32
   mut image_source : String
+  mut scroll_props : @ui_wire.WireScrollProps?
+  mut scroll_offset_x : Double
+  mut scroll_offset_y : Double
+  mut scroll_offset_resets : Int32
+  mut text_input_props : @ui_wire.WireTextInputProps?
+  mut text_input_version : Int32
+  mut text_input_text : String
+  mut text_input_sel_start : Int32
+  mut text_input_sel_end : Int32
+  mut text_input_marked_start : Int32
+  mut text_input_marked_end : Int32
+  mut text_input_focused : Bool
+  mut text_input_autofill : @ui_wire.AutofillKind
+  mut text_input_placeholder : String
+  mut text_input_applied_writes : Int32
+  mut text_input_ignored_stale_writes : Int32
 }
 
 ///|
@@ -587,6 +603,115 @@ pub fn VirtualMobileHost::encode_environment(
 }
 
 ///|
+/// Simulates a native scroll on `view_id` and encodes a `ScrollChanged` uplink packet.
+pub fn VirtualMobileHost::encode_scroll(
+  self : VirtualMobileHost,
+  view_id : Int32,
+  offset_x : Double,
+  offset_y : Double,
+  viewport_w~ : Double = 0.0,
+  viewport_h~ : Double = 0.0,
+  dragging~ : Bool = false,
+  decelerating~ : Bool = false,
+) -> Bytes raise @ui_wire.WireError {
+  let ox = sanitize_non_neg(offset_x)
+  let oy = sanitize_non_neg(offset_y)
+  let mut vw = sanitize_non_neg(viewport_w)
+  let mut vh = sanitize_non_neg(viewport_h)
+  match self.views.get(view_id) {
+    Some(v) => {
+      v.scroll_offset_x = ox
+      v.scroll_offset_y = oy
+      if vw == 0.0 {
+        vw = v.rect.width()
+      }
+      if vh == 0.0 {
+        vh = v.rect.height()
+      }
+    }
+    None => ()
+  }
+  @ui_wire.encode_event({
+    host_gen: self.host_gen,
+    event_seq: self.next_seq(),
+    view_id,
+    kind: @ui_wire.UplinkKind::ScrollChanged(
+      @ui_wire.WireScrollEvent::new(
+        offset_x=ox,
+        offset_y=oy,
+        viewport_w=vw,
+        viewport_h=vh,
+        dragging~,
+        decelerating~,
+      ),
+    ),
+  })
+}
+
+///|
+/// Simulates a native text/IME edit on `view_id`, increments its host-side
+/// `text_input_version`, and encodes a `TextInputSnapshot` uplink packet.
+pub fn VirtualMobileHost::encode_text_input_snapshot(
+  self : VirtualMobileHost,
+  view_id : Int32,
+  text~ : String,
+  sel_start~ : Int32,
+  sel_end~ : Int32,
+  marked_start~ : Int32 = -1,
+  marked_end~ : Int32 = -1,
+  focused~ : Bool = true,
+) -> Bytes raise @ui_wire.WireError {
+  let next_ver = match self.views.get(view_id) {
+    Some(v) => {
+      v.text_input_version = v.text_input_version + 1
+      v.text_input_text = text
+      v.text_input_sel_start = sel_start
+      v.text_input_sel_end = sel_end
+      v.text_input_marked_start = marked_start
+      v.text_input_marked_end = marked_end
+      v.text_input_focused = focused
+      v.text_input_version
+    }
+    None => 1
+  }
+  @ui_wire.encode_event({
+    host_gen: self.host_gen,
+    event_seq: self.next_seq(),
+    view_id,
+    kind: @ui_wire.UplinkKind::TextInputSnapshot(
+      @ui_wire.WireTextInputSnapshot::new(
+        version=next_ver,
+        sel_start~,
+        sel_end~,
+        marked_start~,
+        marked_end~,
+        focused~,
+        text~,
+      ),
+    ),
+  })
+}
+
+///|
+/// Simulates a native focus transition on `view_id` and encodes a `TextInputFocus` uplink packet.
+pub fn VirtualMobileHost::encode_text_input_focus(
+  self : VirtualMobileHost,
+  view_id : Int32,
+  focused~ : Bool,
+) -> Bytes raise @ui_wire.WireError {
+  match self.views.get(view_id) {
+    Some(v) => v.text_input_focused = focused
+    None => ()
+  }
+  @ui_wire.encode_event({
+    host_gen: self.host_gen,
+    event_seq: self.next_seq(),
+    view_id,
+    kind: @ui_wire.UplinkKind::TextInputFocus(focused~),
+  })
+}
+
+///|
 /// Decodes, validates, and atomically applies an encoded downlink mutation frame
 /// following the `D-05` four-party staging/acquire-before-retire protocol.
 pub fn VirtualMobileHost::submit(
@@ -653,6 +778,22 @@ pub fn VirtualMobileHost::submit(
           image_request_id: 0,
           image_tint: 0U,
           image_source: "",
+          scroll_props: None,
+          scroll_offset_x: 0.0,
+          scroll_offset_y: 0.0,
+          scroll_offset_resets: 0,
+          text_input_props: None,
+          text_input_version: 0,
+          text_input_text: "",
+          text_input_sel_start: 0,
+          text_input_sel_end: 0,
+          text_input_marked_start: -1,
+          text_input_marked_end: -1,
+          text_input_focused: false,
+          text_input_autofill: @ui_wire.AutofillKind::None,
+          text_input_placeholder: "",
+          text_input_applied_writes: 0,
+          text_input_ignored_stale_writes: 0,
         }
       InsertChild(parent_id~, child_id~, index~) => {
         let target_list = if parent_id == 0 {
@@ -743,6 +884,53 @@ pub fn VirtualMobileHost::submit(
             v.image_request_id = request_id
             v.image_tint = tint_rgba
             v.image_source = source
+          }
+          None => ()
+        }
+      SetScrollProps(view_id~, props~) =>
+        match self.views.get(view_id) {
+          Some(v) => {
+            v.scroll_props = Some(props)
+            if props.apply_offset_correction() {
+              if (v.scroll_offset_x - props.offset_x()).abs() > 0.001 ||
+                (v.scroll_offset_y - props.offset_y()).abs() > 0.001 {
+                v.scroll_offset_resets = v.scroll_offset_resets + 1
+              }
+              v.scroll_offset_x = props.offset_x()
+              v.scroll_offset_y = props.offset_y()
+            }
+          }
+          None => ()
+        }
+      SetTextInputProps(view_id~, props~) =>
+        match self.views.get(view_id) {
+          Some(v) => {
+            v.text_input_props = Some(props)
+            v.text_input_autofill = props.autofill_kind()
+            v.text_input_placeholder = props.placeholder()
+            if frame.is_full_sync() ||
+              props.basis_version() >= v.text_input_version {
+              v.text_input_focused = props.focused()
+            }
+            if props.apply_text_selection() {
+              if frame.is_full_sync() ||
+                (
+                  props.basis_version() >= v.text_input_version &&
+                  v.text_input_marked_start < 0
+                ) {
+                if v.text_input_text != props.text() {
+                  v.text_input_text = props.text()
+                  v.text_input_applied_writes = v.text_input_applied_writes + 1
+                }
+                v.text_input_sel_start = props.sel_start()
+                v.text_input_sel_end = props.sel_end()
+                v.text_input_marked_start = props.marked_start()
+                v.text_input_marked_end = props.marked_end()
+              } else {
+                v.text_input_ignored_stale_writes = v.text_input_ignored_stale_writes +
+                  1
+              }
+            }
           }
           None => ()
         }

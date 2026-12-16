@@ -18,6 +18,34 @@ pub const PROTOCOL_VERSION : Int32 = 1
 
 pub const RECORD_HEADER_BYTES : Int32 = 8
 
+pub const SCROLL_EVENT_FLAGS_VALID_MASK : Int32 = 3
+
+pub const SCROLL_EVENT_FLAG_DECELERATING : Int32 = 2
+
+pub const SCROLL_EVENT_FLAG_DRAGGING : Int32 = 1
+
+pub const SCROLL_FLAGS_VALID_MASK : Int32 = 7
+
+pub const SCROLL_FLAG_APPLY_OFFSET_CORRECTION : Int32 = 1
+
+pub const SCROLL_FLAG_HORIZONTAL_ENABLED : Int32 = 2
+
+pub const SCROLL_FLAG_VERTICAL_ENABLED : Int32 = 4
+
+pub const TEXT_INPUT_EVENT_FLAGS_VALID_MASK : Int32 = 1
+
+pub const TEXT_INPUT_EVENT_FLAG_FOCUSED : Int32 = 1
+
+pub const TEXT_INPUT_FLAGS_VALID_MASK : Int32 = 15
+
+pub const TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION : Int32 = 4
+
+pub const TEXT_INPUT_FLAG_EDITABLE : Int32 = 8
+
+pub const TEXT_INPUT_FLAG_FOCUSED : Int32 = 1
+
+pub const TEXT_INPUT_FLAG_MULTILINE : Int32 = 2
+
 pub const UPLINK_MAGIC : Int32 = 0x45554142
 
 pub fn decode_event(Bytes) -> UplinkEvent raise WireError
@@ -55,9 +83,19 @@ pub(all) enum A11yRole {
   Button
   Image
   Header
+  TextField
+  ScrollArea
 }
 pub fn A11yRole::from_code(Int32) -> Self?
 pub fn A11yRole::to_code(Self) -> Int32
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum AutofillKind {
+  None
+  OneTimeCode
+}
+pub fn AutofillKind::from_code(Int32) -> Self?
+pub fn AutofillKind::to_code(Self) -> Int32
 
 #derive(Eq, @debug.Debug)
 pub(all) struct DownlinkFrame {
@@ -80,6 +118,8 @@ pub(all) enum DownlinkOp {
   SetShapedText(view_id~ : Int32, text~ : WireShapedText)
   SetImage(view_id~ : Int32, request_id~ : Int32, tint_rgba~ : UInt32, source~ : String)
   DestroyView(view_id~ : Int32)
+  SetScrollProps(view_id~ : Int32, props~ : WireScrollProps)
+  SetTextInputProps(view_id~ : Int32, props~ : WireTextInputProps)
 }
 pub fn DownlinkOp::opcode(Self) -> Int32
 pub fn DownlinkOp::phase(Self) -> Int32
@@ -101,6 +141,9 @@ pub(all) enum UplinkKind {
   ImageLoaded(request_id~ : Int32, size~ : WireSize)
   ImageFailed(request_id~ : Int32)
   EnvironmentChanged(WireEnvironment)
+  ScrollChanged(WireScrollEvent)
+  TextInputSnapshot(WireTextInputSnapshot)
+  TextInputFocus(focused~ : Bool)
 }
 pub fn UplinkKind::code(Self) -> Int32
 
@@ -113,6 +156,9 @@ pub(all) enum ViewKind {
   Text
   Button
   Image
+  ScrollView
+  TextField
+  MultilineTextField
 }
 pub fn ViewKind::from_code(Int32) -> Self?
 pub fn ViewKind::to_code(Self) -> Int32
@@ -168,6 +214,35 @@ pub fn WireRect::y(Self) -> Double
 pub fn WireRect::zero() -> Self
 
 #derive(Eq, @debug.Debug)
+pub struct WireScrollEvent {
+  // private fields
+}
+pub fn WireScrollEvent::decelerating(Self) -> Bool
+pub fn WireScrollEvent::dragging(Self) -> Bool
+pub fn WireScrollEvent::flags(Self) -> Int32
+pub fn WireScrollEvent::new(offset_x? : Double, offset_y? : Double, viewport_w? : Double, viewport_h? : Double, dragging? : Bool, decelerating? : Bool) -> Self
+pub fn WireScrollEvent::offset_x(Self) -> Double
+pub fn WireScrollEvent::offset_y(Self) -> Double
+pub fn WireScrollEvent::try_new(offset_x~ : Double, offset_y~ : Double, viewport_w~ : Double, viewport_h~ : Double, dragging? : Bool, decelerating? : Bool) -> Self?
+pub fn WireScrollEvent::viewport_h(Self) -> Double
+pub fn WireScrollEvent::viewport_w(Self) -> Double
+
+#derive(Eq, @debug.Debug)
+pub struct WireScrollProps {
+  // private fields
+}
+pub fn WireScrollProps::apply_offset_correction(Self) -> Bool
+pub fn WireScrollProps::content_height(Self) -> Double
+pub fn WireScrollProps::content_width(Self) -> Double
+pub fn WireScrollProps::flags(Self) -> Int32
+pub fn WireScrollProps::horizontal_enabled(Self) -> Bool
+pub fn WireScrollProps::new(apply_offset_correction? : Bool, horizontal_enabled? : Bool, vertical_enabled? : Bool, content_width? : Double, content_height? : Double, offset_x? : Double, offset_y? : Double) -> Self
+pub fn WireScrollProps::offset_x(Self) -> Double
+pub fn WireScrollProps::offset_y(Self) -> Double
+pub fn WireScrollProps::try_new(apply_offset_correction? : Bool, horizontal_enabled? : Bool, vertical_enabled? : Bool, content_width~ : Double, content_height~ : Double, offset_x? : Double, offset_y? : Double) -> Self?
+pub fn WireScrollProps::vertical_enabled(Self) -> Bool
+
+#derive(Eq, @debug.Debug)
 pub struct WireShapedText {
   // private fields
 }
@@ -186,6 +261,43 @@ pub fn WireSize::height(Self) -> Double
 pub fn WireSize::new(Double, Double) -> Self
 pub fn WireSize::try_new(Double, Double) -> Self?
 pub fn WireSize::width(Self) -> Double
+
+#derive(Eq, @debug.Debug)
+pub struct WireTextInputProps {
+  // private fields
+}
+pub fn WireTextInputProps::apply_text_selection(Self) -> Bool
+pub fn WireTextInputProps::autofill_kind(Self) -> AutofillKind
+pub fn WireTextInputProps::basis_version(Self) -> Int32
+pub fn WireTextInputProps::editable(Self) -> Bool
+pub fn WireTextInputProps::flags(Self) -> Int32
+pub fn WireTextInputProps::focused(Self) -> Bool
+pub fn WireTextInputProps::font_size(Self) -> Double
+pub fn WireTextInputProps::marked_end(Self) -> Int32
+pub fn WireTextInputProps::marked_start(Self) -> Int32
+pub fn WireTextInputProps::multiline(Self) -> Bool
+pub fn WireTextInputProps::new(basis_version? : Int32, sel_start? : Int32, sel_end? : Int32, marked_start? : Int32, marked_end? : Int32, focused? : Bool, multiline? : Bool, apply_text_selection? : Bool, editable? : Bool, autofill_kind? : AutofillKind, text_rgba? : UInt32, font_size? : Double, text? : String, placeholder? : String) -> Self
+pub fn WireTextInputProps::placeholder(Self) -> String
+pub fn WireTextInputProps::sel_end(Self) -> Int32
+pub fn WireTextInputProps::sel_start(Self) -> Int32
+pub fn WireTextInputProps::text(Self) -> String
+pub fn WireTextInputProps::text_rgba(Self) -> UInt32
+pub fn WireTextInputProps::try_new(basis_version? : Int32, sel_start? : Int32, sel_end? : Int32, marked_start? : Int32, marked_end? : Int32, focused? : Bool, multiline? : Bool, apply_text_selection? : Bool, editable? : Bool, autofill_kind? : AutofillKind, text_rgba? : UInt32, font_size? : Double, text? : String, placeholder? : String) -> Self?
+
+#derive(Eq, @debug.Debug)
+pub struct WireTextInputSnapshot {
+  // private fields
+}
+pub fn WireTextInputSnapshot::flags(Self) -> Int32
+pub fn WireTextInputSnapshot::focused(Self) -> Bool
+pub fn WireTextInputSnapshot::marked_end(Self) -> Int32
+pub fn WireTextInputSnapshot::marked_start(Self) -> Int32
+pub fn WireTextInputSnapshot::new(version~ : Int32, sel_start? : Int32, sel_end? : Int32, marked_start? : Int32, marked_end? : Int32, focused? : Bool, text? : String) -> Self
+pub fn WireTextInputSnapshot::sel_end(Self) -> Int32
+pub fn WireTextInputSnapshot::sel_start(Self) -> Int32
+pub fn WireTextInputSnapshot::text(Self) -> String
+pub fn WireTextInputSnapshot::try_new(version~ : Int32, sel_start~ : Int32, sel_end~ : Int32, marked_start? : Int32, marked_end? : Int32, focused? : Bool, text~ : String) -> Self?
+pub fn WireTextInputSnapshot::version(Self) -> Int32
 
 // Type aliases
 

@@ -57,6 +57,9 @@ fn view_kind_name(kind : @ui_wire.ViewKind) -> String {
     Text => "Text"
     Button => "Button"
     Image => "Image"
+    ScrollView => "ScrollView"
+    TextField => "TextField"
+    MultilineTextField => "MultilineTextField"
   }
 }
 
@@ -69,6 +72,8 @@ fn a11y_role_name(role : @ui_wire.A11yRole) -> String {
     Button => "Button"
     Image => "Image"
     Header => "Header"
+    TextField => "TextField"
+    ScrollArea => "ScrollArea"
   }
 }
 
