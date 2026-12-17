@@ -1,0 +1,12 @@
+=== Article.png byte identity ===
+Article.png match=1
+74106aa76b96815e94c953caa716c2acdcc361bf20745f352cf9c829c8c6391a  platforms/shared/assets/Article.png
+74106aa76b96815e94c953caa716c2acdcc361bf20745f352cf9c829c8c6391a  platforms/android_ui/app/src/main/assets/Article.png
+=== Android @Test discovery check ===
+platforms/android_ui/app/src/test: count=7 (min=6) ok=1
+platforms/android_ui/app/src/androidTest: count=32 (min=29) ok=1
+=== Phase 1 / queue / .deps boundary check ===
+total_changed=71 phase1_locked_violations=0
+.deps/delta_dirty_bytes=0
+.deps/layout_dirty_bytes=0
+.deps/locus_dirty_bytes=0

@@ -149,3 +149,74 @@
 - **本轮用量**：无（执行环境未上报 token/费用）。
 - **活动墙钟**：约 `16 min`。
 - **下一步**：提交文档与证据、推送 `origin native-image-typography-and-forms`，交回主 agent 派发 `c2` 验收者。
+
+## c2 · 主 agent · 派发验收者（c2）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **派发对象**：验收者（圈编号 `2`）
+- **结论**：已核对 `M-02-S1` 工作者检查点提交（`4eae3fe`、`be113f5`，已推送至 `origin native-image-typography-and-forms`，工作树干净）、`M-02` 标为 `待审` 且已留「工作者提案」；派发新起独立验收者（c2，Gemini 4 Neon / High）在干净克隆上独立复验。
+- **上一轮预期核对**：无（由 c2 验收者独立核对）。
+- **本轮预期与预计投入**：遵循验收记录预计投入（验收者干净克隆核验约 `5–8 min`）。
+- **偏离说明**：无。
+- **证据位置**：`docs/native-image-typography-and-forms/native-image-typography-and-forms-acceptance.md`、`docs/native-image-typography-and-forms/evidence/cycle-2/`。
+- **本轮用量**：无。
+- **活动墙钟**：`<1 min`（派发）。
+- **下一步**：等待验收者（c2）完成独立复验并给出结论。
+
+## c2 · 验收者 · M-02 独立复验
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：`接受`（`M-02` 标为 `已完成`，`milestones: 2/4`，`risks: 4/5` 退休 `R-03`，`progress: remaining-gates(down): 18, 11, 6` 闭合 `G-08..G-12`，`cycle: 2/6`，`current-milestone: M-03`，`next-step: M-03-S1: Android Views / StaticLayout / BitmapFactory / Canvas / JNI 完整实现、本机 7/7 CI 与草稿 PR`）。
+- **上一轮预期核对**：
+  1. 「`bash scripts/test-ui-native.sh` 在干净克隆退出 `0`，`iphoneos` 与 `iphonesimulator` 双 SDK 零警告构建通过，`BasisUI.app` Bundle 内含 `Article.png`，原有 25 项及全部新增 iOS XCTest（覆盖 `G-08..G-12` 与 `K-02`）全部 `Passed`（`failed=0 unknown=0`），`BASIS_UI_IOS_ENDURANCE rounds=200 weak_remaining=0 clean=1`」：**命中**（在 `be113f5` 干净克隆实测 `bash scripts/test-ui-native.sh` 退出 `0`：`iphoneos` + `iphonesimulator` 双 SDK 零警告且 `moonbit_init=1`、`BasisUI.app/Article.png` 均经脚本与 `NSBundle.mainBundle` 双重核验、29/29 XCTest `Passed` 零 runtimeWarnings、`BASIS_UI_IOS_ENDURANCE rounds=200 normal=100 abrupt=100 weak_remaining=0 elapsed_ms=28341.0 clean=1`、200 轮异步 `ImageIO` 压测 `weakTracked.allObjects.count == 0`；先红证据 `evidence/cycle-2/red-coretext.txt` 实证修复前 `red_exit_code=65` 复现硬换行行数/高度缺陷；证据：`evidence/cycle-2/acceptor-test-ui-native.txt`）。
+  2. 「三套既有黄金轨迹（`spine_v1` 15 步、`list_editor_v1` 18 步、`nav_canvas_v1` 19 步）在 C11 与 iOS 均 `exact_match=1`；`check-ui-facade.py`（含 `--self-test-mutations`）、`check-ui-abi.py`、`check-ui-jni.py` 全部退出 `0`」：**命中**（干净克隆实测三套黄金 C11/iOS 全部 `exact_match=1`、`check-ui-facade.py` 正向+17 项负向变异全拒且 `leaked=0 ignore_hits=0 unknown=0`、`ui_native ABI passed: moonbit_init=1 exports=10 callbacks=7`、`UI JNI verified: methods=41 callbacks=5`、C11 Release 与 ASan/UBSan 均 `rss_stable=1 clean=1`；证据：`evidence/cycle-2/acceptor-facade.txt`、`evidence/cycle-2/acceptor-test-ui-native.txt`）。
+  3. 「闭合 `G-08..G-12`（`remaining-gates(down)` `11 -> 6`），退休 `R-03`，`git diff --name-only 283ee35...HEAD` 零 Phase 1 锁定文件与队列文档改动，`.deps/{delta,layout,locus}` 干净，检查点提交已推送至 `origin native-image-typography-and-forms` 且 `M-02` 标 `待审`」：**命中**（干净克隆核验 `total_changed=62 phase1_locked_violations=0`，`.deps/{delta,layout,locus}` 脏字节均为 `0`，`be113f5` 与 `origin/native-image-typography-and-forms` 一致；已对 `BasisUITextParagraph.{h,m}`、`BasisUIHost.{h,m}`、`BasisUIViews.{h,m}`、`project.pbxproj`、`BasisUIHostTests.m` 与 `scripts/test-ios-ui.sh` 做逐文件对抗审查，确认硬换行/字素簇防裂、Phase B 拒帧隔离、Phase C 后异步派发满足 `N-01`、`autoLoadImages` 黄金隔离、CoreGraphics `DrawImage` 与统一 `SRC_IN`/未加载绘制语义、表单属性与 `on_submit`、圆角容器裁剪及非绕过 RunLoop 异步 XCTest 全部严谨；另记一处不阻塞观察：`BasisUIHost.m:579` `![decodedPath containsString:@"\0"]` 因 ObjC 字面量空串为无操作，不影响任何要求与当前成员；证据：`evidence/cycle-2/acceptor-boundary.txt`）。
+  4. 「预计投入：工作者单步 `25–40 min`，验收者干净克隆核验 `5–8 min`」：**命中**（工作者 `~16 min` 且主预期全部命中，验收者干净克隆复验与对抗审查 `~5 min`）。
+- **本轮预期与预计投入**：
+  1. `M-03-S1` 完成 Android 宿主（`BitmapFactory` 异步解码/统一 `SRC_IN` 与未加载绘制、`Article.png` 资产、`bridge_ui.c` + `CanvasNodeView` `DrawImage`、`StaticLayout` 排版、`EditText` 表单/`on_submit`、`NodeView` 硬件+软件圆角裁剪、`BasisUIHostInstrumentedTest.java` 与 `check-ui-jni.py` 同步）；
+  2. 干净克隆运行本机完整 7/7 `bash scripts/ci.sh` 零警告通过（`==> All basis CI gates passed.`），零 Phase 1 锁定文件与队列文档改动，`.deps/*` 干净；
+  3. 闭合 `G-17`（`remaining-gates(down)` `6 -> 5`），分支推送至 `origin native-image-typography-and-forms` 并开启草稿 PR 触发远端三平台 CI（启动 `R-04` 收口），`M-03` 标 `待审`。
+  4. 预计投入：工作者单步 `30–45 min`（含完整 7/7 CI `18–22 min`），验收者干净克隆完整 7/7 CI 复验 `20–25 min`。
+- **偏离说明**：无。
+- **证据位置**：
+  - `docs/native-image-typography-and-forms/evidence/cycle-2/acceptor-facade.txt`
+  - `docs/native-image-typography-and-forms/evidence/cycle-2/acceptor-test-ui-native.txt`
+  - `docs/native-image-typography-and-forms/evidence/cycle-2/acceptor-boundary.txt`
+  - `docs/native-image-typography-and-forms/native-image-typography-and-forms-acceptance.md`
+  - `docs/native-image-typography-and-forms/native-image-typography-and-forms.md`
+- **本轮用量**：无（执行环境未上报 token/费用）。
+- **活动墙钟**：约 `5 min`（含干净克隆 `test-ui-native.sh` + facade + boundary 实测 `1m13s`）。
+- **下一步**：由主 agent 派发新工作者执行 `M-03-S1: Android Views / StaticLayout / BitmapFactory / Canvas / JNI 完整实现、本机 7/7 CI 与草稿 PR`。
+
+## c3 · 主 agent · 派发工作者（`M-03-S1`）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **派发对象**：工作者（步 `M-03-S1`）
+- **结论**：`c2` 独立验收结论 `接受`（`M-02` 已完成、`G-08..G-12` 闭合、`R-03` 退休、`remaining-gates(down): 18, 11, 6`）；已核对状态头与验收记录一致，派发新起 `M-03-S1` 工作者（Gemini 4 Neon / High）推进 Android Views / StaticLayout / BitmapFactory / Canvas / JNI 完整实现、本机 7/7 CI 与草稿 PR。
+- **上一轮预期核对**：无（由 c2 验收者完成并全部命中）。
+- **本轮预期与预计投入**：遵循验收记录「下一步要达成的结果」（工作者预计 `30–45 min`，含完整 7/7 `bash scripts/ci.sh`）。
+- **偏离说明**：无。
+- **证据位置**：`docs/native-image-typography-and-forms/native-image-typography-and-forms-acceptance.md`。
+- **本轮用量**：无。
+- **活动墙钟**：`<1 min`（派发）。
+- **下一步**：等待 `M-03-S1` 工作者完成实现、留检查点提交、开启草稿 PR 并写「工作者提案」。
+
+## c3 · 工作者 · M-03-S1
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：已完成 `M-03-S1`（产品检查点提交 `143930c`），将 `M-03` 标为 `待审`，已开启草稿 PR #8（`https://github.com/fluxionlab/basis/pull/8`）触发三平台远端 CI，并在验收记录末尾提交「工作者提案」，等待 `c3` 验收者独立复验。
+- **上一轮预期核对**：
+  1. 「Android JNI/Java 全量实现与本地门禁」：自测通过（`Article.png` 逐字节一致、`bridge_ui.c` Clang strict C11 零警告与 `UI JNI verified: methods=41 callbacks=5`、Android `BitmapFactory` 异步解码与统一 `SRC_IN`/未加载绘制、`CanvasNodeView` `DrawImage`、`StaticLayout` 排版、`EditText` 表单/`on_submit`、`NodeView` 硬件+软件圆角裁剪、7 项单元 + 32 项仪器测试全部就位且符合 `@Test` 发现器格式；证据：`evidence/cycle-3/ci-summary.txt`、`evidence/cycle-3/boundary-check.txt`）。
+  2. 「本机完整 7/7 `bash scripts/ci.sh` 全绿与零越界」：自测通过（耗时 `18m36s`，退出 `0`，输出 `==> All basis CI gates passed.`，三套黄金 C11/iOS `exact_match=1`，iOS 29/29 XCTest 全绿，`phase1_locked_violations=0`，`.deps/{delta,layout,locus}` 均干净；证据：`evidence/cycle-3/ci-summary.txt`、`evidence/cycle-3/boundary-check.txt`）。
+  3. 「进度、推送与草稿 PR 触发远端 CI」：自测通过（产品检查点 `143930c` 已推送至 `origin native-image-typography-and-forms`，草稿 PR #8 已创建且 `ubuntu-latest`、`ubuntu-24.04` API 35、`macos-latest` 三项检查已注册，`M-03` 已标 `待审`；证据：`evidence/cycle-3/draft-pr.txt`）。
+  4. 「预计投入：工作者单步 `30–45 min`」：命中（本次活动墙钟约 `33 min`，含 7/7 `ci.sh` `18m36s`）。
+- **本轮预期与预计投入**：`c3` 验收者在干净克隆复验完整 7/7 `bash scripts/ci.sh`、代码对抗审查与草稿 PR 状态并判定是否接受及推进 `M-04-S1`（预计验收 `20–25 min`）。
+- **偏离说明**：无（遵循 `N-01` 将全部图像加载与不支持 scheme 失败回调置入 `onApplyFrame` Phase D 之后经有界后台线程回主线程异步派发，并严格使用 `ApplicationContext` + `WeakReference` 防止 Activity/Host 泄漏）。
+- **证据位置**：
+  - `docs/native-image-typography-and-forms/evidence/cycle-3/ci-summary.txt`
+  - `docs/native-image-typography-and-forms/evidence/cycle-3/boundary-check.txt`
+  - `docs/native-image-typography-and-forms/evidence/cycle-3/draft-pr.txt`
+  - `docs/native-image-typography-and-forms/native-image-typography-and-forms-acceptance.md`
+- **本轮用量**：无（执行环境未上报 token/费用）。
+- **活动墙钟**：约 `33 min`（含 7/7 `bash scripts/ci.sh` `18m36s`）。
+- **下一步**：提交文档与证据并推送 `origin native-image-typography-and-forms`，交回主 agent 派发 `c3` 验收者。
