@@ -149,6 +149,10 @@ typedef struct basis_locus_cmd {
   int32_t stroke_join;
   int32_t stroke_align;
   int32_t shaped_text_id;
+  int32_t image_id;
+  int32_t image_fit;
+  int32_t has_source_rect;
+  basis_locus_rect_t source_rect;
   int32_t path_fill_rule;
   const uint8_t *path_cmds_bytes;
   size_t path_cmds_bytes_len;
@@ -211,13 +215,35 @@ void basis_ui_canvas_backing_clear_rect_px(
     int32_t x1,
     int32_t y1);
 
+typedef struct basis_ui_rgba8_image_view {
+  int32_t width;
+  int32_t height;
+  const uint8_t *pixels; /* straight RGBA8, byte_len == width * height * 4 */
+} basis_ui_rgba8_image_view_t;
+
+typedef int32_t (*basis_ui_image_resolver_fn)(
+    void *context,
+    int32_t image_id,
+    basis_ui_rgba8_image_view_t *out_image);
+
 /*
  * Decodes and replays a validated `@locus` wire v1 frame onto `backing` using
  * exact physical damage-rect set-union clear and single-pass masked replay.
  * When `pool != NULL`, exercises Party 4 `begin_draw_flight`/`end_draw_flight`
  * around every `DrawTextRun(shaped_text > 0)`.
+ * When `resolve_image != NULL`, renders `DrawImage` commands by resolving
+ * `image_id` to straight RGBA8 pixel buffers.
  * Returns 1 on success, 0 on malformed wire payload.
  */
+int32_t basis_ui_canvas_backing_apply_wire_with_images(
+    basis_ui_canvas_backing_t *backing,
+    const uint8_t *wire,
+    size_t wire_len,
+    int32_t full_redraw,
+    basis_text_pool_t *pool,
+    basis_ui_image_resolver_fn resolve_image,
+    void *resolve_context);
+
 int32_t basis_ui_canvas_backing_apply_wire(
     basis_ui_canvas_backing_t *backing,
     const uint8_t *wire,

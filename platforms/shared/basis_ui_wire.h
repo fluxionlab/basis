@@ -18,7 +18,8 @@ extern "C" {
 #define BASIS_UI_MAX_SHAPED_TEXT_ID 2147483647
 
 #define BASIS_UI_BOX_STYLE_FLAG_POINTER_EVENTS 1
-#define BASIS_UI_BOX_STYLE_FLAGS_VALID_MASK 1
+#define BASIS_UI_BOX_STYLE_FLAG_CLIPS_TO_BOUNDS 2
+#define BASIS_UI_BOX_STYLE_FLAGS_VALID_MASK 3
 
 #define BASIS_UI_SCROLL_FLAG_APPLY_OFFSET_CORRECTION 1
 #define BASIS_UI_SCROLL_FLAG_HORIZONTAL_ENABLED 2
@@ -33,7 +34,14 @@ extern "C" {
 #define BASIS_UI_TEXT_INPUT_FLAG_MULTILINE 2
 #define BASIS_UI_TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION 4
 #define BASIS_UI_TEXT_INPUT_FLAG_EDITABLE 8
-#define BASIS_UI_TEXT_INPUT_FLAGS_VALID_MASK 15
+#define BASIS_UI_TEXT_INPUT_FLAG_SECURE 16
+#define BASIS_UI_TEXT_INPUT_FLAG_AUTOCORRECT 32
+#define BASIS_UI_TEXT_INPUT_FLAGS_VALID_MASK 63
+
+#define BASIS_UI_MAX_IMAGE_ID 2147483647
+#define BASIS_UI_MAX_IMAGE_DIM 16384
+#define BASIS_UI_IMAGE_FORMAT_RGBA8 1
+#define BASIS_UI_IMAGE_FORMAT_PNG 2
 
 #define BASIS_UI_TEXT_INPUT_EVENT_FLAG_FOCUSED 1
 #define BASIS_UI_TEXT_INPUT_EVENT_FLAGS_VALID_MASK 1
@@ -114,8 +122,34 @@ typedef enum basis_ui_a11y_role {
 
 typedef enum basis_ui_autofill_kind {
   BASIS_UI_AUTOFILL_NONE = 0,
-  BASIS_UI_AUTOFILL_ONE_TIME_CODE = 1
+  BASIS_UI_AUTOFILL_ONE_TIME_CODE = 1,
+  BASIS_UI_AUTOFILL_USERNAME = 2,
+  BASIS_UI_AUTOFILL_PASSWORD = 3,
+  BASIS_UI_AUTOFILL_EMAIL = 4
 } basis_ui_autofill_kind_t;
+
+typedef enum basis_ui_keyboard_type {
+  BASIS_UI_KEYBOARD_DEFAULT = 0,
+  BASIS_UI_KEYBOARD_EMAIL = 1,
+  BASIS_UI_KEYBOARD_NUMBER = 2,
+  BASIS_UI_KEYBOARD_DECIMAL = 3,
+  BASIS_UI_KEYBOARD_PHONE = 4,
+  BASIS_UI_KEYBOARD_URL = 5
+} basis_ui_keyboard_type_t;
+
+typedef enum basis_ui_return_key_type {
+  BASIS_UI_RETURN_KEY_DEFAULT = 0,
+  BASIS_UI_RETURN_KEY_DONE = 1,
+  BASIS_UI_RETURN_KEY_GO = 2,
+  BASIS_UI_RETURN_KEY_NEXT = 3,
+  BASIS_UI_RETURN_KEY_SEARCH = 4,
+  BASIS_UI_RETURN_KEY_SEND = 5
+} basis_ui_return_key_type_t;
+
+typedef enum basis_ui_image_format {
+  BASIS_UI_IMAGE_FMT_RGBA8 = 1,
+  BASIS_UI_IMAGE_FMT_PNG = 2
+} basis_ui_image_format_t;
 
 typedef enum basis_ui_haptic_kind {
   BASIS_UI_HAPTIC_NONE = 0,
@@ -157,7 +191,9 @@ typedef enum basis_ui_downlink_opcode {
   BASIS_UI_OP_SET_NAV_OVERLAY_PROPS = 12,
   BASIS_UI_OP_SET_CANVAS_FRAME = 13,
   BASIS_UI_OP_SET_CANVAS_A11Y_NODES = 14,
-  BASIS_UI_OP_TRIGGER_HAPTIC = 15
+  BASIS_UI_OP_TRIGGER_HAPTIC = 15,
+  BASIS_UI_OP_REGISTER_IMAGE = 16,
+  BASIS_UI_OP_UNREGISTER_IMAGE = 17
 } basis_ui_downlink_opcode_t;
 
 typedef enum basis_ui_uplink_kind {
@@ -173,7 +209,8 @@ typedef enum basis_ui_uplink_kind {
   BASIS_UI_UPLINK_TEXT_INPUT_FOCUS = 10,
   BASIS_UI_UPLINK_NAV_TRANSACTION = 11,
   BASIS_UI_UPLINK_CANVAS_A11Y_ACTION = 12,
-  BASIS_UI_UPLINK_CANVAS_BACKING_LOST = 13
+  BASIS_UI_UPLINK_CANVAS_BACKING_LOST = 13,
+  BASIS_UI_UPLINK_TEXT_INPUT_SUBMIT = 14
 } basis_ui_uplink_kind_t;
 
 typedef struct basis_ui_frame_header {
@@ -229,6 +266,8 @@ typedef struct basis_ui_downlink_op {
   int32_t marked_end;
   int32_t input_flags;
   basis_ui_autofill_kind_t autofill_kind;
+  basis_ui_keyboard_type_t keyboard_type;
+  basis_ui_return_key_type_t return_key_type;
   /* UTF-16LE string slice in frame buffer (for a11y_label, text, or image source). */
   const uint8_t *utf16le_bytes;
   int32_t utf16_units;
@@ -256,6 +295,13 @@ typedef struct basis_ui_downlink_op {
   /* TriggerHaptic */
   basis_ui_haptic_kind_t haptic_kind;
   int32_t haptic_seq;
+  /* RegisterImage / UnregisterImage */
+  int32_t image_id;
+  basis_ui_image_format_t image_format;
+  int32_t image_width;
+  int32_t image_height;
+  const uint8_t *image_payload_bytes;
+  int32_t image_payload_len;
 } basis_ui_downlink_op_t;
 
 typedef struct basis_ui_canvas_a11y_node_view {

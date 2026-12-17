@@ -19,7 +19,19 @@ typedef struct basis_ui_text_obj {
   uint16_t *utf16;
   int32_t utf16_len;
   double font_size;
+  int32_t font_weight;
+  int32_t text_align;
+  int32_t max_lines;
+  int32_t ellipsis;
 } basis_ui_text_obj_t;
+
+typedef struct basis_ui_registered_image {
+  int32_t image_id;
+  int32_t width;
+  int32_t height;
+  uint8_t *rgba8_pixels;
+  size_t rgba8_len;
+} basis_ui_registered_image_t;
 
 typedef struct basis_ui_canvas_a11y_node {
   int32_t item_id;
@@ -53,6 +65,7 @@ typedef struct basis_ui_view {
   double opacity;
   basis_ui_a11y_role_t a11y_role;
   int32_t pointer_events;
+  int32_t clips_to_bounds;
   uint16_t *a11y_label;
   int32_t a11y_label_len;
   int has_shaped_text;
@@ -65,6 +78,11 @@ typedef struct basis_ui_view {
   uint32_t image_tint_rgba;
   uint16_t *image_source;
   int32_t image_source_len;
+  int32_t image_loaded_request_id;
+  int32_t image_load_state; /* 0=pending/unloaded, 1=loaded, -1=failed */
+  int32_t image_decoded_width;
+  int32_t image_decoded_height;
+  uint8_t *image_decoded_rgba8;
   /* ScrollView state */
   int has_scroll_props;
   int32_t scroll_flags;
@@ -87,7 +105,11 @@ typedef struct basis_ui_view {
   int32_t text_input_focused;
   int32_t text_input_multiline;
   int32_t text_input_editable;
+  int32_t text_input_secure;
+  int32_t text_input_autocorrect;
   basis_ui_autofill_kind_t text_input_autofill;
+  basis_ui_keyboard_type_t text_input_keyboard_type;
+  basis_ui_return_key_type_t text_input_return_key_type;
   uint32_t text_input_rgba;
   double text_input_font_size;
   int32_t text_input_applied_writes;
@@ -134,6 +156,12 @@ typedef struct basis_ui_host {
   int32_t *root_children;
   size_t root_child_count;
   size_t root_child_cap;
+  basis_ui_registered_image_t *registered_images;
+  size_t registered_image_count;
+  size_t registered_image_cap;
+  char *asset_root;
+  int32_t image_load_success_count;
+  int32_t image_load_fail_count;
   _Atomic int32_t wake_count;
   _Atomic int32_t wake_pending;
   int32_t bound_wake_instance;
@@ -142,6 +170,13 @@ typedef struct basis_ui_host {
 int32_t basis_ui_host_init(basis_ui_host_t *host, int32_t host_gen, int32_t pool_start_id);
 void basis_ui_host_destroy_views(basis_ui_host_t *host);
 size_t basis_ui_host_deinit(basis_ui_host_t *host);
+void basis_ui_host_set_asset_root(basis_ui_host_t *host, const char *asset_root);
+size_t basis_ui_host_active_registered_image_count(const basis_ui_host_t *host);
+int32_t basis_ui_host_resolve_image(
+    void *context,
+    int32_t image_id,
+    basis_ui_rgba8_image_view_t *out_image);
+int32_t basis_ui_host_process_pending_images(basis_ui_host_t *host, int32_t instance);
 
 void basis_ui_host_bind_wake(basis_ui_host_t *host, int32_t instance);
 void basis_ui_host_unbind_wake(basis_ui_host_t *host, int32_t instance);
@@ -264,6 +299,10 @@ int32_t basis_ui_host_enqueue_text_input_focus(
     int32_t instance,
     int32_t view_id,
     int32_t focused);
+int32_t basis_ui_host_enqueue_text_input_submit(
+    basis_ui_host_t *host,
+    int32_t instance,
+    int32_t view_id);
 
 int32_t basis_ui_host_tick(basis_ui_host_t *host, int32_t instance);
 int32_t basis_ui_host_reconnect_ext(

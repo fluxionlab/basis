@@ -248,7 +248,11 @@ static BasisUiMeasureResult android_measure_cb(
     int32_t utf16_len,
     double font_size,
     int32_t has_max_width,
-    double max_width) {
+    double max_width,
+    int32_t font_weight,
+    int32_t text_align,
+    int32_t max_lines,
+    int32_t ellipsis) {
   BasisUiMeasureResult empty = {0};
   AndroidUiHost *h = (AndroidUiHost *)ctx;
   if (h == NULL || !h->pool_initialized || h->active_env == NULL || h->active_peer == NULL) {
@@ -290,7 +294,11 @@ static BasisUiMeasureResult android_measure_cb(
       jtext,
       (jdouble)font_size,
       (jboolean)(has_max_width != 0 ? 1 : 0),
-      (jdouble)max_width);
+      (jdouble)max_width,
+      (jint)font_weight,
+      (jint)text_align,
+      (jint)max_lines,
+      (jint)ellipsis);
   if (metrics != NULL) {
     g_live_local_refs += 1;
   }
@@ -530,7 +538,7 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeCreateHost(
     tracked_delete_local_ref(env, cls);
     return 0;
   }
-  jmethodID mid_measure = (*env)->GetMethodID(env, cls, "onMeasure", "(ILjava/lang/String;DZD)[D");
+  jmethodID mid_measure = (*env)->GetMethodID(env, cls, "onMeasure", "(ILjava/lang/String;DZDIIII)[D");
   jmethodID mid_destroy = (*env)->GetMethodID(env, cls, "onPhysicalDestroy", "(I)V");
   jmethodID mid_apply = (*env)->GetMethodID(env, cls, "onApplyFrame", "([B)Z");
   jmethodID mid_decoded_locus =
@@ -1083,6 +1091,25 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeEnqueueTextInput
   return (jint)enqueue_encoded_event((int32_t)instance, &ev);
 }
 
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeEnqueueTextInputSubmit(
+    JNIEnv *env,
+    jobject peer,
+    jint host_handle,
+    jint instance,
+    jint view_id) {
+  AndroidUiHost *h = find_host(env, peer, (int32_t)host_handle);
+  if (h == NULL) {
+    return 0;
+  }
+  basis_ui_uplink_event_t ev;
+  memset(&ev, 0, sizeof(ev));
+  ev.host_gen = h->host_gen;
+  ev.event_seq = h->next_event_seq++;
+  ev.view_id = (int32_t)view_id;
+  ev.kind = BASIS_UI_UPLINK_TEXT_INPUT_SUBMIT;
+  return (jint)enqueue_encoded_event((int32_t)instance, &ev);
+}
+
 JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeEnqueueNavTransaction(
     JNIEnv *env,
     jobject peer,
@@ -1573,7 +1600,7 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeMeasureDirect(
   }
   JniScopeGuard guard = enter_scope(h, env, peer);
   BasisUiMeasureResult res = android_measure_cb(
-      h, buf, (int32_t)len, (double)font_size, has_max_width ? 1 : 0, (double)max_width);
+      h, buf, (int32_t)len, (double)font_size, has_max_width ? 1 : 0, (double)max_width, 400, 0, 0, 0);
   leave_scope(guard);
   if (buf != stack_buf) {
     free(buf);

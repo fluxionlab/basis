@@ -200,7 +200,11 @@ int32_t basis_ui_shape(
     moonbit_string_t text,
     double font_size,
     int32_t has_max_width,
-    double max_width) {
+    double max_width,
+    int32_t font_weight,
+    int32_t text_align,
+    int32_t max_lines,
+    int32_t ellipsis) {
   ui_last_measure = (BasisUiMeasureResult){0};
   if (ui_host.measure == NULL || !isfinite(font_size) || font_size <= 0.0) {
     return 0;
@@ -212,8 +216,27 @@ int32_t basis_ui_shape(
   if (utf16_len < 0) {
     return 0;
   }
-  return validate_measure(
-      ui_host.measure(ui_host.context, text, utf16_len, font_size, has_max_width, max_width));
+  if (font_weight <= 0) {
+    font_weight = 400;
+  }
+  if (text_align < 0 || text_align > 2) {
+    text_align = 0;
+  }
+  if (max_lines < 0) {
+    max_lines = 0;
+  }
+  int32_t ell = ellipsis != 0 ? 1 : 0;
+  return validate_measure(ui_host.measure(
+      ui_host.context,
+      text,
+      utf16_len,
+      font_size,
+      has_max_width,
+      max_width,
+      font_weight,
+      text_align,
+      max_lines,
+      ell));
 }
 
 double basis_ui_metric(int32_t field) {

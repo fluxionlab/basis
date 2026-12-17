@@ -1137,8 +1137,28 @@ int32_t basis_locus_wire_next_cmd(
       break;
     }
     case BASIS_LOCUS_OP_DRAW_BOX_SHADOW:
-    case BASIS_LOCUS_OP_DRAW_IMAGE:
       break;
+    case BASIS_LOCUS_OP_DRAW_IMAGE: {
+      if (rec_bytes != 152U) {
+        return BASIS_LOCUS_ERR_LENGTH_MISMATCH;
+      }
+      int32_t image_id = read_i32_le(payload + 0);
+      int32_t fit = read_i32_le(payload + 4);
+      int32_t has_src = read_i32_le(payload + 8);
+      int32_t pad = read_i32_le(payload + 12);
+      size_t c1 = 0U, c2 = 0U, c3 = 0U;
+      if (image_id < 0 || fit < 0 || fit > 4 ||
+          (has_src != 0 && has_src != 1) || pad != 0 ||
+          !parse_rect(payload + 16U, payload_len - 16U, &out_cmd->rect, &c1) ||
+          !parse_rect(payload + 48U, payload_len - 48U, &out_cmd->source_rect, &c2) ||
+          !parse_corner_radii(payload + 80U, payload_len - 80U, &out_cmd->radii, &c3)) {
+        return BASIS_LOCUS_ERR_INVALID_PAYLOAD;
+      }
+      out_cmd->image_id = image_id;
+      out_cmd->image_fit = fit;
+      out_cmd->has_source_rect = has_src;
+      break;
+    }
   }
 
   cur->offset += rec_bytes;
@@ -1621,6 +1641,18 @@ int32_t basis_ui_canvas_backing_apply_wire(
     size_t wire_len,
     int32_t full_redraw,
     basis_text_pool_t *pool) {
+  return basis_ui_canvas_backing_apply_wire_with_images(
+      backing, wire, wire_len, full_redraw, pool, NULL, NULL);
+}
+
+int32_t basis_ui_canvas_backing_apply_wire_with_images(
+    basis_ui_canvas_backing_t *backing,
+    const uint8_t *wire,
+    size_t wire_len,
+    int32_t full_redraw,
+    basis_text_pool_t *pool,
+    basis_ui_image_resolver_fn resolve_image,
+    void *resolve_context) {
   if (backing == NULL || backing->pixels == NULL) {
     return 0;
   }
@@ -2191,8 +2223,153 @@ int32_t basis_ui_canvas_backing_apply_wire(
         break;
       }
       case BASIS_LOCUS_OP_DRAW_BOX_SHADOW:
-      case BASIS_LOCUS_OP_DRAW_IMAGE:
         break;
+      case BASIS_LOCUS_OP_DRAW_IMAGE: {
+        int32_t image_id = read_i32_le(payload + 0);
+        int32_t fit = read_i32_le(payload + 4);
+        int32_t has_src = read_i32_le(payload + 8);
+        basis_locus_rect_t dest_rect;
+        basis_locus_rect_t src_rect;
+        basis_locus_radii_t radii;
+        size_t c1 = 0U, c2 = 0U, c3 = 0U;
+        if (!parse_rect(payload + 16U, payload_len - 16U, &dest_rect, &c1) ||
+            !parse_rect(payload + 48U, payload_len - 48U, &src_rect, &c2) ||
+            !parse_corner_radii(payload + 80U, payload_len - 80U, &radii, &c3)) {
+          ok = 0;
+          break;
+        }
+        if (resolve_image != NULL && image_id > 0) {
+          basis_ui_rgba8_image_view_t img = {0};
+          if (resolve_image(resolve_context, image_id, &img) &&
+              img.pixels != NULL && img.width > 0 && img.height > 0) {
+            double iw = (double)img.width;
+            double ih = (double)img.height;
+            double sx0 = 0.0;
+            double sy0 = 0.0;
+            double sw = iw;
+            double sh = ih;
+            if (has_src) {
+              sx0 = src_rect.x;
+              if (sx0 < 0.0) sx0 = 0.0;
+              if (sx0 > iw) sx0 = iw;
+              sy0 = src_rect.y;
+              if (sy0 < 0.0) sy0 = 0.0;
+              if (sy0 > ih) sy0 = ih;
+              double sx1 = src_rect.x + src_rect.width;
+              if (sx1 < sx0) sx1 = sx0;
+              if (sx1 > iw) sx1 = iw;
+              double sy1 = src_rect.y + src_rect.height;
+              if (sy1 < sy0) sy1 = sy0;
+              if (sy1 > ih) sy1 = ih;
+              sw = sx1 - sx0;
+              sh = sy1 - sy0;
+            }
+            double rx0 = 0.0, ry0 = 0.0, rx1 = 0.0, ry1 = 0.0;
+            transform_rect_bounds(cur_t, dest_rect, &rx0, &ry0, &rx1, &ry1);
+            double dx0 = rx0 * backing->scale;
+            double dy0 = ry0 * backing->scale;
+            double dx1 = rx1 * backing->scale;
+            double dy1 = ry1 * backing->scale;
+            double dw = dx1 - dx0;
+            double dh = dy1 - dy0;
+            if (sw > 0.0 && sh > 0.0 && dw > 0.0 && dh > 0.0) {
+              double draw_x0 = dx0;
+              double draw_y0 = dy0;
+              double draw_w = dw;
+              double draw_h = dh;
+              if (fit == 1) {
+                /* Contain */
+                double s = (dw / sw < dh / sh) ? (dw / sw) : (dh / sh);
+                double fw = sw * s;
+                double fh = sh * s;
+                draw_x0 = dx0 + (dw - fw) * 0.5;
+                draw_y0 = dy0 + (dh - fh) * 0.5;
+                draw_w = fw;
+                draw_h = fh;
+              } else if (fit == 2) {
+                /* Cover */
+                double s = (dw / sw > dh / sh) ? (dw / sw) : (dh / sh);
+                double fw = sw * s;
+                double fh = sh * s;
+                draw_x0 = dx0 + (dw - fw) * 0.5;
+                draw_y0 = dy0 + (dh - fh) * 0.5;
+                draw_w = fw;
+                draw_h = fh;
+              } else if (fit == 3) {
+                /* ScaleDown */
+                double log_w = rx1 - rx0;
+                double log_h = ry1 - ry0;
+                double s_min = (log_w / sw < log_h / sh) ? (log_w / sw) : (log_h / sh);
+                double s_log = (1.0 < s_min) ? 1.0 : s_min;
+                double fw = sw * s_log * backing->scale;
+                double fh = sh * s_log * backing->scale;
+                draw_x0 = dx0 + (dw - fw) * 0.5;
+                draw_y0 = dy0 + (dh - fh) * 0.5;
+                draw_w = fw;
+                draw_h = fh;
+              } else if (fit == 4) {
+                /* None */
+                double fw = sw * backing->scale;
+                double fh = sh * backing->scale;
+                draw_x0 = dx0 + (dw - fw) * 0.5;
+                draw_y0 = dy0 + (dh - fh) * 0.5;
+                draw_w = fw;
+                draw_h = fh;
+              }
+              if (draw_w > 0.0 && draw_h > 0.0) {
+                double tl = ((radii.tl_x < radii.tl_y) ? radii.tl_x : radii.tl_y) * backing->scale;
+                double tr = ((radii.tr_x < radii.tr_y) ? radii.tr_x : radii.tr_y) * backing->scale;
+                double br = ((radii.br_x < radii.br_y) ? radii.br_x : radii.br_y) * backing->scale;
+                double bl = ((radii.bl_x < radii.bl_y) ? radii.bl_x : radii.bl_y) * backing->scale;
+                int has_radii = (tl > 0.0 || tr > 0.0 || br > 0.0 || bl > 0.0);
+                int32_t bx0 = sat_round_i32(dx0, 0, backing->width);
+                int32_t by0 = sat_round_i32(dy0, 0, backing->height);
+                int32_t bx1 = sat_round_i32(dx1, 0, backing->width);
+                int32_t by1 = sat_round_i32(dy1, 0, backing->height);
+                if (bx0 < cur_clip.x0) bx0 = cur_clip.x0;
+                if (by0 < cur_clip.y0) by0 = cur_clip.y0;
+                if (bx1 > cur_clip.x1) bx1 = cur_clip.x1;
+                if (by1 > cur_clip.y1) by1 = cur_clip.y1;
+                if (bx0 < 0) bx0 = 0;
+                if (by0 < 0) by0 = 0;
+                if (bx1 > backing->width) bx1 = backing->width;
+                if (by1 > backing->height) by1 = backing->height;
+                for (int32_t y = by0; y < by1; y++) {
+                  double py = (double)y + 0.5;
+                  double v = (py - draw_y0) / draw_h;
+                  if (v < 0.0 || v >= 1.0) {
+                    continue;
+                  }
+                  int32_t src_y = sat_floor_i32(sy0 + v * sh, 0, img.height - 1);
+                  size_t row_off = (size_t)src_y * (size_t)img.width * 4U;
+                  for (int32_t x = bx0; x < bx1; x++) {
+                    double px = (double)x + 0.5;
+                    double u = (px - draw_x0) / draw_w;
+                    if (u < 0.0 || u >= 1.0) {
+                      continue;
+                    }
+                    if (has_radii &&
+                        !point_in_rounded_rect(px, py, dx0, dy0, dx1, dy1, tl, tr, br, bl)) {
+                      continue;
+                    }
+                    int32_t src_x = sat_floor_i32(sx0 + u * sw, 0, img.width - 1);
+                    size_t p_off = row_off + (size_t)src_x * 4U;
+                    int32_t sr = (int32_t)img.pixels[p_off + 0U];
+                    int32_t sg = (int32_t)img.pixels[p_off + 1U];
+                    int32_t sb = (int32_t)img.pixels[p_off + 2U];
+                    int32_t sa_raw = (int32_t)img.pixels[p_off + 3U];
+                    int32_t sa = (cur_opacity >= 1.0)
+                        ? sa_raw
+                        : raster_clamp_u8_double(((double)sa_raw / 255.0) * cur_opacity);
+                    blend_pixel_in_damage(backing, x, y, dmg_rects, dmg_len, sr, sg, sb, sa);
+                  }
+                }
+              }
+            }
+          }
+        }
+        break;
+      }
       default:
         ok = 0;
         break;

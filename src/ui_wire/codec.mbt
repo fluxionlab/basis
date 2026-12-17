@@ -864,6 +864,14 @@ fn op_encoded_len(op : DownlinkOp) -> Int32 raise WireError {
       total
     }
     TriggerHaptic(..) => 24
+    RegisterImage(payload~, ..) => {
+      let byte_len = payload.length()
+      if byte_len <= 0 || byte_len > MAX_ALIGNED_LEN - 32 {
+        raise WireError::InvalidPayload("RegisterImage payload length invalid")
+      }
+      checked_align8(32 + byte_len)
+    }
+    UnregisterImage(..) => 16
   }
 }
 
@@ -993,6 +1001,47 @@ fn validate_op_for_encode(op : DownlinkOp) -> Unit raise WireError {
         raise WireError::InvalidPayload("TriggerHaptic haptic_seq must be > 0")
       }
     }
+    RegisterImage(image_id~, format~, width~, height~, payload~) => {
+      if image_id <= 0 || image_id > MAX_IMAGE_ID {
+        raise WireError::InvalidPayload(
+          "RegisterImage image_id must be in 1..MAX_IMAGE_ID",
+        )
+      }
+      let byte_len = payload.length()
+      if byte_len <= 0 || byte_len > MAX_ALIGNED_LEN - 32 {
+        raise WireError::InvalidPayload("RegisterImage payload length invalid")
+      }
+      match format {
+        Rgba8 => {
+          if width <= 0 ||
+            width > MAX_IMAGE_DIM ||
+            height <= 0 ||
+            height > MAX_IMAGE_DIM {
+            raise WireError::InvalidPayload("RegisterImage RGBA8 dim invalid")
+          }
+          let expected = width.to_int64() * height.to_int64() * 4L
+          if byte_len.to_int64() != expected {
+            raise WireError::InvalidPayload(
+              "RegisterImage RGBA8 byte_len != width * height * 4",
+            )
+          }
+        }
+        Png =>
+          if width < 0 ||
+            width > MAX_IMAGE_DIM ||
+            height < 0 ||
+            height > MAX_IMAGE_DIM ||
+            byte_len < 8 {
+            raise WireError::InvalidPayload("RegisterImage PNG header invalid")
+          }
+      }
+    }
+    UnregisterImage(image_id~) =>
+      if image_id <= 0 || image_id > MAX_IMAGE_ID {
+        raise WireError::InvalidPayload(
+          "UnregisterImage image_id must be in 1..MAX_IMAGE_ID",
+        )
+      }
   }
 }
 
@@ -1084,10 +1133,12 @@ pub fn encode_frame(frame : DownlinkFrame) -> Bytes raise WireError {
         buf.write_double_le(style.corner_radius())
         buf.write_double_le(style.opacity())
         buf.write_int_le(units)
-        let box_flags : Int32 = if style.pointer_events() {
-          BOX_STYLE_FLAG_POINTER_EVENTS
-        } else {
-          0
+        let mut box_flags : Int32 = 0
+        if style.pointer_events() {
+          box_flags = box_flags | BOX_STYLE_FLAG_POINTER_EVENTS
+        }
+        if style.clips_to_bounds() {
+          box_flags = box_flags | BOX_STYLE_FLAG_CLIPS_TO_BOUNDS
         }
         buf.write_int_le(box_flags)
         buf.write_string_utf16le(label)
@@ -1142,7 +1193,9 @@ pub fn encode_frame(frame : DownlinkFrame) -> Bytes raise WireError {
         buf.write_int_le(props.flags())
         buf.write_int_le(props.autofill_kind().to_code())
         write_u32_le(buf, props.text_rgba())
-        write_u32_le(buf, 0U)
+        let kb_ret = (props.keyboard_type().to_code() & 0xff) |
+          ((props.return_key_type().to_code() & 0xff) << 8)
+        write_u32_le(buf, kb_ret.reinterpret_as_uint())
         buf.write_double_le(props.font_size())
         buf.write_int_le(u1)
         buf.write_int_le(u2)
@@ -1209,6 +1262,22 @@ pub fn encode_frame(frame : DownlinkFrame) -> Bytes raise WireError {
         buf.write_int_le(view_id)
         buf.write_int_le(kind.to_code())
         buf.write_int_le(haptic_seq)
+        buf.write_int_le(0)
+      }
+      RegisterImage(image_id~, format~, width~, height~, payload~) => {
+        let byte_len = payload.length()
+        buf.write_int_le(image_id)
+        buf.write_int_le(format.to_code())
+        buf.write_int_le(width)
+        buf.write_int_le(height)
+        buf.write_int_le(byte_len)
+        buf.write_int_le(0)
+        buf.write_bytesview(payload)
+        let raw_len = 32 + byte_len
+        write_zero_pad(buf, rec_len - raw_len)
+      }
+      UnregisterImage(image_id~) => {
+        buf.write_int_le(image_id)
         buf.write_int_le(0)
       }
     }
@@ -1414,6 +1483,7 @@ pub fn decode_frame(bytes : Bytes) -> DownlinkFrame raise WireError {
             a11y_role~,
             a11y_label~,
             pointer_events=(box_flags & BOX_STYLE_FLAG_POINTER_EVENTS) != 0,
+            clips_to_bounds=(box_flags & BOX_STYLE_FLAG_CLIPS_TO_BOUNDS) != 0,
           ) {
           Some(style) => DownlinkOp::SetBoxStyle(view_id~, style~)
           None => raise WireError::InvalidPayload("invalid SetBoxStyle values")
@@ -1530,8 +1600,19 @@ pub fn decode_frame(bytes : Bytes) -> DownlinkFrame raise WireError {
           None => raise WireError::InvalidPayload("unknown AutofillKind")
         }
         let text_rgba = read_u32_le(bytes, offset + 40)
-        if read_u32_le(bytes, offset + 44) != 0U {
+        let kb_ret = read_u32_le(bytes, offset + 44)
+        if (kb_ret >> 16) != 0U {
           raise WireError::NonZeroReserved(offset + 44)
+        }
+        let keyboard_type = match
+          KeyboardType::from_code((kb_ret & 0xffU).reinterpret_as_int()) {
+          Some(k) => k
+          None => raise WireError::InvalidPayload("unknown KeyboardType")
+        }
+        let return_key_type = match
+          ReturnKeyType::from_code(((kb_ret >> 8) & 0xffU).reinterpret_as_int()) {
+          Some(r) => r
+          None => raise WireError::InvalidPayload("unknown ReturnKeyType")
         }
         let font_size = read_f64_le(bytes, offset + 48)
         let text_units = read_i32_le(bytes, offset + 56)
@@ -1556,7 +1637,11 @@ pub fn decode_frame(bytes : Bytes) -> DownlinkFrame raise WireError {
               TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION) !=
               0,
             editable=(input_flags & TEXT_INPUT_FLAG_EDITABLE) != 0,
+            secure=(input_flags & TEXT_INPUT_FLAG_SECURE) != 0,
+            autocorrect=(input_flags & TEXT_INPUT_FLAG_AUTOCORRECT) != 0,
             autofill_kind~,
+            keyboard_type~,
+            return_key_type~,
             text_rgba~,
             font_size~,
             text~,
@@ -1782,6 +1867,75 @@ pub fn decode_frame(bytes : Bytes) -> DownlinkFrame raise WireError {
           None => raise WireError::InvalidPayload("unknown HapticKind")
         }
       }
+      16 => {
+        if rec_len < 32 {
+          raise WireError::RecordTruncated(offset)
+        }
+        let image_id = read_i32_le(bytes, offset + 8)
+        let fmt_code = read_i32_le(bytes, offset + 12)
+        let width = read_i32_le(bytes, offset + 16)
+        let height = read_i32_le(bytes, offset + 20)
+        let byte_len = read_i32_le(bytes, offset + 24)
+        if read_i32_le(bytes, offset + 28) != 0 {
+          raise WireError::NonZeroReserved(offset + 28)
+        }
+        if image_id <= 0 || image_id > MAX_IMAGE_ID {
+          raise WireError::InvalidPayload("invalid RegisterImage image_id")
+        }
+        let format = match WireImageFormat::from_code(fmt_code) {
+          Some(f) => f
+          None => raise WireError::InvalidPayload("unknown WireImageFormat")
+        }
+        if byte_len <= 0 || byte_len > rec_len - 32 {
+          raise WireError::RecordTruncated(offset + 32)
+        }
+        let expected_len = checked_align8(32 + byte_len)
+        if expected_len != rec_len {
+          raise WireError::LengthMismatch(
+            expected=expected_len,
+            actual=rec_len,
+          )
+        }
+        match format {
+          Rgba8 => {
+            if width <= 0 ||
+              width > MAX_IMAGE_DIM ||
+              height <= 0 ||
+              height > MAX_IMAGE_DIM {
+              raise WireError::InvalidPayload("invalid RegisterImage RGBA8 dim")
+            }
+            if byte_len.to_int64() != width.to_int64() * height.to_int64() * 4L {
+              raise WireError::InvalidPayload(
+                "RegisterImage RGBA8 byte_len mismatch",
+              )
+            }
+          }
+          Png =>
+            if width < 0 ||
+              width > MAX_IMAGE_DIM ||
+              height < 0 ||
+              height > MAX_IMAGE_DIM ||
+              byte_len < 8 {
+              raise WireError::InvalidPayload("invalid RegisterImage PNG header")
+            }
+        }
+        check_zero_pad(bytes, offset + 32 + byte_len, rec_end)
+        let payload = bytes[offset + 32:offset + 32 + byte_len].to_owned()
+        DownlinkOp::RegisterImage(image_id~, format~, width~, height~, payload~)
+      }
+      17 => {
+        if rec_len != 16 {
+          raise WireError::LengthMismatch(expected=16, actual=rec_len)
+        }
+        let image_id = read_i32_le(bytes, offset + 8)
+        if read_i32_le(bytes, offset + 12) != 0 {
+          raise WireError::NonZeroReserved(offset + 12)
+        }
+        if image_id <= 0 || image_id > MAX_IMAGE_ID {
+          raise WireError::InvalidPayload("invalid UnregisterImage image_id")
+        }
+        DownlinkOp::UnregisterImage(image_id~)
+      }
       _ => raise WireError::UnknownOpcode(opcode)
     }
     let phase = op.phase()
@@ -1890,6 +2044,12 @@ pub fn encode_event(event : UplinkEvent) -> Bytes raise WireError {
       }
       (32, 0)
     }
+    TextInputSubmit => {
+      if event.view_id <= 0 {
+        raise WireError::InvalidPayload("TextInputSubmit view_id must be > 0")
+      }
+      (32, 0)
+    }
   }
   let buf = @buffer.Buffer(capacity=total_bytes)
   buf.write_int_le(UPLINK_MAGIC)
@@ -1957,7 +2117,7 @@ pub fn encode_event(event : UplinkEvent) -> Bytes raise WireError {
       buf.write_int_le(item_id)
       buf.write_int_le(0)
     }
-    CanvasBackingLost => ()
+    CanvasBackingLost | TextInputSubmit => ()
   }
   buf.to_bytes()
 }
@@ -2225,6 +2385,18 @@ pub fn decode_event(bytes : Bytes) -> UplinkEvent raise WireError {
         raise WireError::NonZeroReserved(28)
       }
       UplinkKind::CanvasBackingLost
+    }
+    14 => {
+      if len != 32 {
+        raise WireError::LengthMismatch(expected=32, actual=len)
+      }
+      if view_id <= 0 {
+        raise WireError::InvalidPayload("TextInputSubmit view_id must be > 0")
+      }
+      if aux != 0 {
+        raise WireError::NonZeroReserved(28)
+      }
+      UplinkKind::TextInputSubmit
     }
     _ => raise WireError::UnknownOpcode(kind_code)
   }

@@ -6,7 +6,9 @@ import {
 }
 
 // Values
-pub const BOX_STYLE_FLAGS_VALID_MASK : Int32 = 1
+pub const BOX_STYLE_FLAGS_VALID_MASK : Int32 = 3
+
+pub const BOX_STYLE_FLAG_CLIPS_TO_BOUNDS : Int32 = 2
 
 pub const BOX_STYLE_FLAG_POINTER_EVENTS : Int32 = 1
 
@@ -44,6 +46,10 @@ pub const FLAG_FULL_SYNC : Int32 = 1
 
 pub const HEADER_BYTES : Int32 = 32
 
+pub const IMAGE_FORMAT_PNG : Int32 = 2
+
+pub const IMAGE_FORMAT_RGBA8 : Int32 = 1
+
 pub const LOCUS_WIRE_FLAG_PIXEL_SNAPPED : Int32 = 1
 
 pub const LOCUS_WIRE_MAGIC : UInt32 = 0x5344434C
@@ -51,6 +57,10 @@ pub const LOCUS_WIRE_MAGIC : UInt32 = 0x5344434C
 pub const LOCUS_WIRE_VERSION : Int32 = 1
 
 pub const MAX_FONT_SCALE : Double = 8.0
+
+pub const MAX_IMAGE_DIM : Int32 = 16384
+
+pub const MAX_IMAGE_ID : Int32 = 2147483647
 
 pub const MAX_SHAPED_TEXT_ID : Int32 = 2147483647
 
@@ -84,9 +94,11 @@ pub const TEXT_INPUT_EVENT_FLAGS_VALID_MASK : Int32 = 1
 
 pub const TEXT_INPUT_EVENT_FLAG_FOCUSED : Int32 = 1
 
-pub const TEXT_INPUT_FLAGS_VALID_MASK : Int32 = 15
+pub const TEXT_INPUT_FLAGS_VALID_MASK : Int32 = 63
 
 pub const TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION : Int32 = 4
+
+pub const TEXT_INPUT_FLAG_AUTOCORRECT : Int32 = 32
 
 pub const TEXT_INPUT_FLAG_EDITABLE : Int32 = 8
 
@@ -94,15 +106,21 @@ pub const TEXT_INPUT_FLAG_FOCUSED : Int32 = 1
 
 pub const TEXT_INPUT_FLAG_MULTILINE : Int32 = 2
 
+pub const TEXT_INPUT_FLAG_SECURE : Int32 = 16
+
 pub const UPLINK_MAGIC : Int32 = 0x45554142
 
 pub fn decode_event(Bytes) -> UplinkEvent raise WireError
 
 pub fn decode_frame(Bytes) -> DownlinkFrame raise WireError
 
+pub fn decode_text_layout_meta(String) -> (String, Int32, Bool)
+
 pub fn encode_event(UplinkEvent) -> Bytes raise WireError
 
 pub fn encode_frame(DownlinkFrame) -> Bytes raise WireError
+
+pub fn encode_text_layout_meta(String, Int32, Bool) -> String
 
 // Errors
 #derive(Eq, @debug.Debug)
@@ -144,6 +162,9 @@ pub fn A11yRole::to_code(Self) -> Int32
 pub(all) enum AutofillKind {
   None
   OneTimeCode
+  Username
+  Password
+  Email
 }
 pub fn AutofillKind::from_code(Int32) -> Self?
 pub fn AutofillKind::to_code(Self) -> Int32
@@ -185,6 +206,8 @@ pub(all) enum DownlinkOp {
   SetCanvasFrame(view_id~ : Int32, frame~ : WireCanvasFrame)
   SetCanvasA11yNodes(view_id~ : Int32, nodes~ : Array[WireCanvasA11yNode])
   TriggerHaptic(view_id~ : Int32, kind~ : HapticKind, haptic_seq~ : Int32)
+  RegisterImage(image_id~ : Int32, format~ : WireImageFormat, width~ : Int32, height~ : Int32, payload~ : Bytes)
+  UnregisterImage(image_id~ : Int32)
 }
 pub fn DownlinkOp::opcode(Self) -> Int32
 pub fn DownlinkOp::phase(Self) -> Int32
@@ -203,6 +226,18 @@ pub fn HapticKind::from_code(Int32) -> Self?
 pub fn HapticKind::to_code(Self) -> Int32
 
 #derive(Eq, Hash, @debug.Debug)
+pub(all) enum KeyboardType {
+  Default
+  Email
+  Number
+  Decimal
+  Phone
+  Url
+}
+pub fn KeyboardType::from_code(Int32) -> Self?
+pub fn KeyboardType::to_code(Self) -> Int32
+
+#derive(Eq, Hash, @debug.Debug)
 pub(all) enum NavTransactionPhase {
   Start
   Progress
@@ -211,6 +246,18 @@ pub(all) enum NavTransactionPhase {
 }
 pub fn NavTransactionPhase::from_code(Int32) -> Self?
 pub fn NavTransactionPhase::to_code(Self) -> Int32
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum ReturnKeyType {
+  Default
+  Done
+  Go
+  Next
+  Search
+  Send
+}
+pub fn ReturnKeyType::from_code(Int32) -> Self?
+pub fn ReturnKeyType::to_code(Self) -> Int32
 
 #derive(Eq, @debug.Debug)
 pub(all) struct UplinkEvent {
@@ -235,6 +282,7 @@ pub(all) enum UplinkKind {
   NavTransaction(WireNavTransaction)
   CanvasA11yAction(action~ : CanvasA11yActionKind, item_id~ : Int32)
   CanvasBackingLost
+  TextInputSubmit
 }
 pub fn UplinkKind::code(Self) -> Int32
 
@@ -266,11 +314,12 @@ pub fn WireBoxStyle::a11y_role(Self) -> A11yRole
 pub fn WireBoxStyle::bg_rgba(Self) -> UInt32
 pub fn WireBoxStyle::border_rgba(Self) -> UInt32
 pub fn WireBoxStyle::border_width(Self) -> Double
+pub fn WireBoxStyle::clips_to_bounds(Self) -> Bool
 pub fn WireBoxStyle::corner_radius(Self) -> Double
-pub fn WireBoxStyle::new(bg_rgba? : UInt32, border_rgba? : UInt32, border_width? : Double, corner_radius? : Double, opacity? : Double, a11y_role? : A11yRole, a11y_label? : String, pointer_events? : Bool) -> Self
+pub fn WireBoxStyle::new(bg_rgba? : UInt32, border_rgba? : UInt32, border_width? : Double, corner_radius? : Double, opacity? : Double, a11y_role? : A11yRole, a11y_label? : String, pointer_events? : Bool, clips_to_bounds? : Bool) -> Self
 pub fn WireBoxStyle::opacity(Self) -> Double
 pub fn WireBoxStyle::pointer_events(Self) -> Bool
-pub fn WireBoxStyle::try_new(bg_rgba? : UInt32, border_rgba? : UInt32, border_width? : Double, corner_radius? : Double, opacity? : Double, a11y_role? : A11yRole, a11y_label? : String, pointer_events? : Bool) -> Self?
+pub fn WireBoxStyle::try_new(bg_rgba? : UInt32, border_rgba? : UInt32, border_width? : Double, corner_radius? : Double, opacity? : Double, a11y_role? : A11yRole, a11y_label? : String, pointer_events? : Bool, clips_to_bounds? : Bool) -> Self?
 
 #derive(Eq, @debug.Debug)
 pub struct WireCanvasA11yNode {
@@ -315,6 +364,14 @@ pub fn WireEnvironment::safe_top(Self) -> Double
 pub fn WireEnvironment::scale(Self) -> Double
 pub fn WireEnvironment::try_new(dark_mode~ : Bool, width~ : Double, height~ : Double, scale~ : Double, safe_top~ : Double, safe_left~ : Double, safe_bottom~ : Double, safe_right~ : Double, keyboard_inset? : Double, font_scale? : Double) -> Self?
 pub fn WireEnvironment::width(Self) -> Double
+
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum WireImageFormat {
+  Rgba8
+  Png
+}
+pub fn WireImageFormat::from_code(Int32) -> Self?
+pub fn WireImageFormat::to_code(Self) -> Int32
 
 #derive(Eq, @debug.Debug)
 pub struct WireNavOverlayProps {
@@ -415,22 +472,26 @@ pub struct WireTextInputProps {
   // private fields
 }
 pub fn WireTextInputProps::apply_text_selection(Self) -> Bool
+pub fn WireTextInputProps::autocorrect(Self) -> Bool
 pub fn WireTextInputProps::autofill_kind(Self) -> AutofillKind
 pub fn WireTextInputProps::basis_version(Self) -> Int32
 pub fn WireTextInputProps::editable(Self) -> Bool
 pub fn WireTextInputProps::flags(Self) -> Int32
 pub fn WireTextInputProps::focused(Self) -> Bool
 pub fn WireTextInputProps::font_size(Self) -> Double
+pub fn WireTextInputProps::keyboard_type(Self) -> KeyboardType
 pub fn WireTextInputProps::marked_end(Self) -> Int32
 pub fn WireTextInputProps::marked_start(Self) -> Int32
 pub fn WireTextInputProps::multiline(Self) -> Bool
-pub fn WireTextInputProps::new(basis_version? : Int32, sel_start? : Int32, sel_end? : Int32, marked_start? : Int32, marked_end? : Int32, focused? : Bool, multiline? : Bool, apply_text_selection? : Bool, editable? : Bool, autofill_kind? : AutofillKind, text_rgba? : UInt32, font_size? : Double, text? : String, placeholder? : String) -> Self
+pub fn WireTextInputProps::new(basis_version? : Int32, sel_start? : Int32, sel_end? : Int32, marked_start? : Int32, marked_end? : Int32, focused? : Bool, multiline? : Bool, apply_text_selection? : Bool, editable? : Bool, secure? : Bool, autocorrect? : Bool, autofill_kind? : AutofillKind, keyboard_type? : KeyboardType, return_key_type? : ReturnKeyType, text_rgba? : UInt32, font_size? : Double, text? : String, placeholder? : String) -> Self
 pub fn WireTextInputProps::placeholder(Self) -> String
+pub fn WireTextInputProps::return_key_type(Self) -> ReturnKeyType
+pub fn WireTextInputProps::secure(Self) -> Bool
 pub fn WireTextInputProps::sel_end(Self) -> Int32
 pub fn WireTextInputProps::sel_start(Self) -> Int32
 pub fn WireTextInputProps::text(Self) -> String
 pub fn WireTextInputProps::text_rgba(Self) -> UInt32
-pub fn WireTextInputProps::try_new(basis_version? : Int32, sel_start? : Int32, sel_end? : Int32, marked_start? : Int32, marked_end? : Int32, focused? : Bool, multiline? : Bool, apply_text_selection? : Bool, editable? : Bool, autofill_kind? : AutofillKind, text_rgba? : UInt32, font_size? : Double, text? : String, placeholder? : String) -> Self?
+pub fn WireTextInputProps::try_new(basis_version? : Int32, sel_start? : Int32, sel_end? : Int32, marked_start? : Int32, marked_end? : Int32, focused? : Bool, multiline? : Bool, apply_text_selection? : Bool, editable? : Bool, secure? : Bool, autocorrect? : Bool, autofill_kind? : AutofillKind, keyboard_type? : KeyboardType, return_key_type? : ReturnKeyType, text_rgba? : UInt32, font_size? : Double, text? : String, placeholder? : String) -> Self?
 
 #derive(Eq, @debug.Debug)
 pub struct WireTextInputSnapshot {

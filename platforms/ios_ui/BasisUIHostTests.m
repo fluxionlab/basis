@@ -1251,8 +1251,8 @@ static void *basisUIWakeWorkerThread(void *raw) {
     // Allocate two real CoreText paragraphs A and B via measure callback.
     const uint16_t textA[] = {'A', 'l', 'p', 'h', 'a'};
     const uint16_t textB[] = {'B', 'e', 't', 'a'};
-    BasisUiMeasureResult mA = cb.measure(cb.context, textA, 5, 16.0, 0, 0.0);
-    BasisUiMeasureResult mB = cb.measure(cb.context, textB, 4, 16.0, 0, 0.0);
+    BasisUiMeasureResult mA = cb.measure(cb.context, textA, 5, 16.0, 0, 0.0, 400, 0, 0, 0);
+    BasisUiMeasureResult mB = cb.measure(cb.context, textB, 4, 16.0, 0, 0.0, 400, 0, 0, 0);
     XCTAssertEqual(mA.id, 100);
     XCTAssertEqual(mB.id, 101);
     XCTAssertEqual(host.cfAllocCount, 2);
@@ -2960,8 +2960,8 @@ static BOOL awaitWeakObjectNil(__weak id *weakRef, NSTimeInterval timeoutSec) {
         const uint16_t captionU16[] = {'Q', '0', '3', ' ', 'C', 'G'};
         BasisUiCallbacks cbInc = [hostInc callbacks];
         BasisUiCallbacks cbRef = [hostRef callbacks];
-        BasisUiMeasureResult mInc = cbInc.measure(cbInc.context, captionU16, 6, 12.0, 1, 100.0);
-        BasisUiMeasureResult mRef = cbRef.measure(cbRef.context, captionU16, 6, 12.0, 1, 100.0);
+        BasisUiMeasureResult mInc = cbInc.measure(cbInc.context, captionU16, 6, 12.0, 1, 100.0, 400, 0, 0, 0);
+        BasisUiMeasureResult mRef = cbRef.measure(cbRef.context, captionU16, 6, 12.0, 1, 100.0, 400, 0, 0, 0);
         XCTAssertGreaterThan(mInc.id, 0);
         XCTAssertEqual(mInc.id, mRef.id);
         int32_t textIds[1] = {mInc.id};
@@ -3829,11 +3829,11 @@ static BOOL awaitWeakObjectNil(__weak id *weakRef, NSTimeInterval timeoutSec) {
                                            rootContainerView:stage];
 
     uint8_t frame[2048];
-    // Negative control: unknown SetBoxStyle flag bit (2) MUST be rejected.
+    // Negative control: unknown SetBoxStyle flag bit (4) MUST be rejected.
     size_t off = BASIS_UI_HEADER_BYTES;
     off += appendCreateView(frame + off, 1, BASIS_UI_VIEW_BOX);
     off += appendInsertChild(frame + off, 0, 1, 0);
-    off += appendSetBoxStyleWithFlags(frame + off, 1, 0x2563ebffU, BASIS_UI_A11Y_GROUP, "Bad", 2);
+    off += appendSetBoxStyleWithFlags(frame + off, 1, 0x2563ebffU, BASIS_UI_A11Y_GROUP, "Bad", 4);
     initDownlinkHeader(frame, (uint32_t)off, 51, 1, 0, 3, BASIS_UI_FLAG_FULL_SYNC);
     XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 0);
     XCTAssertEqual(host.activeViewCount, 0U);

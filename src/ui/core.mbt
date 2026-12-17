@@ -26,6 +26,7 @@ priv struct BoxVisualState {
   mut a11y_role : @ui_wire.A11yRole
   mut a11y_label : String
   mut pointer_events : Bool
+  mut clips_to_bounds : Bool
 }
 
 ///|
@@ -39,6 +40,7 @@ fn BoxVisualState::default(role : @ui_wire.A11yRole) -> BoxVisualState {
     a11y_role: role,
     a11y_label: "",
     pointer_events: false,
+    clips_to_bounds: false,
   }
 }
 
@@ -53,6 +55,7 @@ fn BoxVisualState::to_wire(self : BoxVisualState) -> @ui_wire.WireBoxStyle {
     a11y_role=self.a11y_role,
     a11y_label=self.a11y_label,
     pointer_events=self.pointer_events,
+    clips_to_bounds=self.clips_to_bounds,
   )
 }
 
@@ -110,7 +113,11 @@ fn ScrollState::to_wire(
 priv struct TextInputRecord {
   multiline : Bool
   mut editable : Bool
+  mut secure : Bool
+  mut autocorrect : Bool
   mut autofill_kind : @ui_wire.AutofillKind
+  mut keyboard_type : @ui_wire.KeyboardType
+  mut return_key_type : @ui_wire.ReturnKeyType
   mut text_rgba : UInt32
   mut font_size : Double
   mut placeholder : String
@@ -131,6 +138,7 @@ priv struct TextInputRecord {
   on_change_slot : Ref[((String) -> Unit)?]
   on_state_change_slot : Ref[((TextInputState) -> Unit)?]
   on_focus_slot : Ref[((Bool) -> Unit)?]
+  on_submit_slot : Ref[(() -> Unit)?]
 }
 
 ///|
@@ -138,7 +146,11 @@ fn TextInputRecord::new(multiline : Bool) -> TextInputRecord {
   {
     multiline,
     editable: true,
+    secure: false,
+    autocorrect: false,
     autofill_kind: @ui_wire.AutofillKind::None,
+    keyboard_type: @ui_wire.KeyboardType::Default,
+    return_key_type: @ui_wire.ReturnKeyType::Default,
     text_rgba: Color::rgb(24, 28, 36).to_rgba_u32(),
     font_size: 15.0,
     placeholder: "",
@@ -159,6 +171,7 @@ fn TextInputRecord::new(multiline : Bool) -> TextInputRecord {
     on_change_slot: Ref(None),
     on_state_change_slot: Ref(None),
     on_focus_slot: Ref(None),
+    on_submit_slot: Ref(None),
   }
 }
 
@@ -196,7 +209,11 @@ fn TextInputRecord::to_wire(
     multiline=self.multiline,
     apply_text_selection=force_apply || self.apply_text_selection,
     editable=self.editable,
+    secure=self.secure,
+    autocorrect=self.autocorrect,
     autofill_kind=self.autofill_kind,
+    keyboard_type=self.keyboard_type,
+    return_key_type=self.return_key_type,
     text_rgba=self.text_rgba,
     font_size=self.font_size * font_scale,
     text=self.live_text,
@@ -232,6 +249,9 @@ priv struct ViewRecord {
   mut style_effect : @delta.EffectHandle?
   text_fn : Ref[(() -> String)?]
   text_style : Ref[@layout.TextStyle]
+  mut text_align : TextAlign
+  mut text_ellipsis : Bool
+  mut base_font_family : String
   mut text_rgba : UInt32
   mut image_source : String
   mut image_request_id : Int32
@@ -242,6 +262,7 @@ priv struct ViewRecord {
   mut opacity_effect : @delta.EffectHandle?
   mut a11y_effect : @delta.EffectHandle?
   mut text_color_effect : @delta.EffectHandle?
+  mut font_weight_effect : @delta.EffectHandle?
   mut image_tint_effect : @delta.EffectHandle?
   press_slot : Ref[(() -> Unit)?]
   pointer_slot : Ref[((PointerEvent) -> Unit)?]
@@ -266,15 +287,25 @@ priv struct ConfirmedView {
 }
 
 ///|
+priv struct RegisteredImageRecord {
+  id : Int32
+  format : @ui_wire.WireImageFormat
+  width : Int32
+  height : Int32
+  payload : Bytes
+}
+
+///|
 priv struct ConfirmedHostState {
   mut base_seq : Int32
   views : Map[Int32, ConfirmedView]
   mut root_children : Array[Int32]
+  registered_images : Map[Int32, Unit]
 }
 
 ///|
 fn ConfirmedHostState::new() -> ConfirmedHostState {
-  { base_seq: 0, views: {}, root_children: [] }
+  { base_seq: 0, views: {}, root_children: [], registered_images: {} }
 }
 
 ///|
@@ -282,6 +313,7 @@ fn ConfirmedHostState::clear(self : ConfirmedHostState) -> Unit {
   self.base_seq = 0
   self.views.clear()
   self.root_children = []
+  self.registered_images.clear()
 }
 
 ///|
@@ -309,8 +341,11 @@ priv struct UiCore {
   mut next_view_id : Int32
   mut next_slot_id : Int32
   mut next_image_request_id : Int32
+  mut next_image_id : Int32
   mut next_haptic_seq : Int32
   pending_haptics : Array[(Int32, @ui_wire.HapticKind, Int32)]
+  registered_images : Map[Int32, RegisteredImageRecord]
+  mut images_dirty : Bool
   views : Map[Int32, ViewRecord]
   root_slots : Array[ChildSlot]
   press_handlers : Map[Int32, Ref[(() -> Unit)?]]
@@ -321,6 +356,7 @@ priv struct UiCore {
   text_input_change_handlers : Map[Int32, Ref[((String) -> Unit)?]]
   text_input_state_handlers : Map[Int32, Ref[((TextInputState) -> Unit)?]]
   text_input_focus_handlers : Map[Int32, Ref[((Bool) -> Unit)?]]
+  text_input_submit_handlers : Map[Int32, Ref[(() -> Unit)?]]
   virtual_lists : Map[Int32, VirtualListHook]
   nav_overlays : Map[Int32, NavOverlayRecord]
   canvases : Map[Int32, CanvasRecord]
@@ -334,6 +370,7 @@ priv struct UiCore {
   pending_canvas_layout_releases : Array[Int32]
   mut canvas_teardown_clean_ok : Bool
   mut virtual_list_dirty : Bool
+  mut plain_scroll_kb_dirty : Bool
   mut stale_text_writes_ignored : Int32
   mut topology_dirty : Bool
   mut viewport_dirty : Bool
@@ -627,6 +664,7 @@ fn UiCore::register_view_cleanup(
     record.opacity_effect = None
     record.a11y_effect = None
     record.text_color_effect = None
+    record.font_weight_effect = None
     record.image_tint_effect = None
     record.text_fn.val = None
     record.style_source.val = StyleSource::Static(@layout.flex_column())
@@ -643,9 +681,13 @@ fn UiCore::register_view_cleanup(
     }
     match record.text_input {
       Some(ti) => {
+        if ti.focused {
+          self.plain_scroll_kb_dirty = true
+        }
         ti.on_change_slot.val = None
         ti.on_state_change_slot.val = None
         ti.on_focus_slot.val = None
+        ti.on_submit_slot.val = None
         ti.value_effect = None
         ti.placeholder_effect = None
         ti.text_color_effect = None
@@ -660,6 +702,7 @@ fn UiCore::register_view_cleanup(
     self.text_input_change_handlers.remove(vid)
     self.text_input_state_handlers.remove(vid)
     self.text_input_focus_handlers.remove(vid)
+    self.text_input_submit_handlers.remove(vid)
     self.virtual_lists.remove(vid)
     record.text_layout_scope = None
     record.layout_node = @layout.LayoutNodeId::invalid()
@@ -687,6 +730,85 @@ fn UiCore::allocate_image_request_id(self : UiCore) -> Int32 {
   let id = self.next_image_request_id
   self.next_image_request_id = id + 1
   id
+}
+
+///|
+fn UiCore::allocate_image_id(self : UiCore) -> Int32 {
+  let mut id = self.next_image_id
+  if id <= 0 {
+    id = 1
+  }
+  while self.registered_images.contains(id) {
+    id = if id == @ui_wire.MAX_IMAGE_ID { 1 } else { id + 1 }
+  }
+  self.next_image_id = if id == @ui_wire.MAX_IMAGE_ID { 1 } else { id + 1 }
+  id
+}
+
+///|
+fn UiCore::register_image_internal(
+  self : UiCore,
+  data : ImageData,
+  owner : @delta.OwnerScope,
+) -> ImageHandle {
+  if self.disposed || !owner.is_alive() {
+    return ImageHandle::invalid()
+  }
+  let (format, width, height, payload) = match data {
+    ImageData::Png(bytes) => {
+      if bytes.length() < 8 ||
+        bytes.length() > @ui_wire.MAX_IMAGE_ID - 64 {
+        return ImageHandle::invalid()
+      }
+      (@ui_wire.WireImageFormat::Png, 0, 0, bytes)
+    }
+    ImageData::Rgba8(width~, height~, pixels~) => {
+      if width <= 0 ||
+        width > @ui_wire.MAX_IMAGE_DIM ||
+        height <= 0 ||
+        height > @ui_wire.MAX_IMAGE_DIM {
+        return ImageHandle::invalid()
+      }
+      let expected = width.to_int64() * height.to_int64() * 4L
+      if pixels.length().to_int64() != expected {
+        return ImageHandle::invalid()
+      }
+      (@ui_wire.WireImageFormat::Rgba8, width, height, pixels)
+    }
+  }
+  let id = self.allocate_image_id()
+  self.registered_images[id] = { id, format, width, height, payload }
+  self.images_dirty = true
+  owner.on_cleanup(() => ignore(self.unregister_image_internal(id)))
+  { id, }
+}
+
+///|
+fn UiCore::unregister_image_internal(self : UiCore, id : Int32) -> Bool {
+  if id <= 0 || !self.registered_images.contains(id) {
+    return false
+  }
+  self.registered_images.remove(id)
+  self.images_dirty = true
+  true
+}
+
+///|
+fn UiCore::sorted_registered_image_ids(self : UiCore) -> Array[Int32] {
+  let ids : Array[Int32] = []
+  for id, _ in self.registered_images {
+    ids.push(id)
+  }
+  ids.sort()
+  ids
+}
+
+///|
+fn UiCore::sync_confirmed_registered_images(self : UiCore) -> Unit {
+  self.confirmed.registered_images.clear()
+  for id, _ in self.registered_images {
+    self.confirmed.registered_images[id] = ()
+  }
 }
 
 ///|
@@ -963,12 +1085,16 @@ fn UiCore::apply_environment(
     h != self.viewport_h_val ||
     s != self.scale_val
   let scale_changed = s != self.scale_val
+  let kb_changed = kb != self.keyboard_inset_val
   let font_scale_changed = fs != self.font_scale_val
   self.viewport_w_val = w
   self.viewport_h_val = h
   self.scale_val = s
   self.keyboard_inset_val = kb
   self.font_scale_val = fs
+  if kb_changed {
+    self.plain_scroll_kb_dirty = true
+  }
   self.rt.batch(() => {
     self.viewport_w.set(w)
     self.viewport_h.set(h)
@@ -1219,6 +1345,22 @@ fn UiCore::dispatch_single_event(
         }
         _ => false
       }
+    TextInputSubmit =>
+      match self.views.get(event.view_id) {
+        Some(v) if v.kind == @ui_wire.ViewKind::TextField =>
+          match self.text_input_submit_handlers.get(event.view_id) {
+            Some(slot) =>
+              match slot.val {
+                Some(cb) => {
+                  cb()
+                  true
+                }
+                None => false
+              }
+            None => false
+          }
+        _ => false
+      }
   }
 }
 
@@ -1390,8 +1532,11 @@ pub fn UiApp::mount(
     next_view_id: 1,
     next_slot_id: 1,
     next_image_request_id: 1,
+    next_image_id: 1,
     next_haptic_seq: 1,
     pending_haptics: [],
+    registered_images: {},
+    images_dirty: false,
     views: {},
     root_slots: [],
     press_handlers: {},
@@ -1402,6 +1547,7 @@ pub fn UiApp::mount(
     text_input_change_handlers: {},
     text_input_state_handlers: {},
     text_input_focus_handlers: {},
+    text_input_submit_handlers: {},
     virtual_lists: {},
     nav_overlays: {},
     canvases: {},
@@ -1415,6 +1561,7 @@ pub fn UiApp::mount(
     pending_canvas_layout_releases: [],
     canvas_teardown_clean_ok: true,
     virtual_list_dirty: false,
+    plain_scroll_kb_dirty: false,
     stale_text_writes_ignored: 0,
     topology_dirty: true,
     viewport_dirty: true,
@@ -1552,6 +1699,68 @@ fn UiCore::clamp_plain_scroll_offset(
 
 ///|
 fn UiCore::sync_plain_scroll_views(self : UiCore) -> Unit {
+  // Single preorder traversal to locate the first focused text input inside each
+  // nearest ancestor plain vertical `scroll_view` (excluding `virtual_list`, D-08).
+  let focused_by_sv : Map[Int32, (Double, Double, Double, Double)] = Map([])
+  fn walk(
+    parent_id : Int32,
+    parent_abs_y : Double,
+    anc_sv_id : Int32,
+    anc_sv_abs_y : Double,
+    anc_sv_h : Double,
+    parent_rel_y_in_sv : Double,
+  ) -> Unit {
+    let kids = self.flattened_children(parent_id)
+    for cid in kids {
+      match self.views.get(cid) {
+        Some(v) =>
+          match self.engine.committed_frame(v.layout_node) {
+            Some(frame) => {
+              let r = frame.rect()
+              let abs_y = parent_abs_y + r.y()
+              let rel_y = parent_rel_y_in_sv + r.y()
+              if v.kind == @ui_wire.ViewKind::TextField ||
+                v.kind == @ui_wire.ViewKind::MultilineTextField {
+                match v.text_input {
+                  Some(ti) if ti.focused && anc_sv_id > 0 =>
+                    if !focused_by_sv.contains(anc_sv_id) {
+                      focused_by_sv[anc_sv_id] = (
+                        anc_sv_abs_y,
+                        anc_sv_h,
+                        rel_y,
+                        r.height(),
+                      )
+                    }
+                  _ => ()
+                }
+              }
+              if v.kind == @ui_wire.ViewKind::ScrollView {
+                match v.scroll_state {
+                  Some(ss) => {
+                    let child_abs_base = abs_y - ss.offset_y
+                    if !ss.has_custom_content_size && ss.vertical_enabled {
+                      walk(cid, child_abs_base, cid, abs_y, r.height(), 0.0)
+                    } else {
+                      walk(cid, child_abs_base, 0, 0.0, 0.0, 0.0)
+                    }
+                  }
+                  None => walk(cid, abs_y, 0, 0.0, 0.0, 0.0)
+                }
+              } else {
+                walk(cid, abs_y, anc_sv_id, anc_sv_abs_y, anc_sv_h, rel_y)
+              }
+            }
+            None => ()
+          }
+        None => ()
+      }
+    }
+  }
+  let kb_inset = self.keyboard_inset_val
+  let vp_h = self.viewport_h_val
+  if kb_inset > 0.0 {
+    walk(0, 0.0, 0, 0.0, 0.0, 0.0)
+  }
   for vid, v in self.views {
     if v.kind == @ui_wire.ViewKind::ScrollView {
       match v.scroll_state {
@@ -1561,7 +1770,38 @@ fn UiCore::sync_plain_scroll_views(self : UiCore) -> Unit {
               let r = frame.rect()
               let cs = frame.content_size()
               let cw = sanitize_non_neg(cs.width().max(r.width()))
-              let ch = sanitize_non_neg(cs.height().max(r.height()))
+              let base_ch = sanitize_non_neg(cs.height().max(r.height()))
+              let mut ch = base_ch
+              let mut desired_y = ss.offset_y
+              if kb_inset > 0.0 && ss.vertical_enabled {
+                match focused_by_sv.get(vid) {
+                  Some((sv_abs_y, sv_h, tf_rel_y, tf_h)) => {
+                    let kb_top = vp_h - kb_inset
+                    let sv_bottom = sv_abs_y + sv_h
+                    let overlap = sanitize_non_neg(sv_bottom - kb_top)
+                    if overlap > 0.0 {
+                      ch = sanitize_non_neg(base_ch + overlap)
+                    }
+                    let visible_bottom = sv_bottom.min(kb_top)
+                    let tf_screen_bottom = sv_abs_y +
+                      tf_rel_y -
+                      ss.offset_y +
+                      tf_h
+                    if tf_screen_bottom > visible_bottom {
+                      let needed_y = sv_abs_y +
+                        tf_rel_y +
+                        tf_h -
+                        visible_bottom
+                      let max_keep_top = sanitize_non_neg(tf_rel_y)
+                      let next_y = sanitize_non_neg(needed_y).min(max_keep_top)
+                      if next_y > desired_y {
+                        desired_y = next_y
+                      }
+                    }
+                  }
+                  None => ()
+                }
+              }
               if ss.content_width != cw || ss.content_height != ch {
                 ss.content_width = cw
                 ss.content_height = ch
@@ -1572,7 +1812,7 @@ fn UiCore::sync_plain_scroll_views(self : UiCore) -> Unit {
                 r.width(),
                 r.height(),
                 ss.offset_x,
-                ss.offset_y,
+                desired_y,
               )
               if ss.offset_x != cx || ss.offset_y != cy {
                 ss.offset_x = cx
@@ -1675,12 +1915,16 @@ pub fn UiApp::flush(
       c.scheduler.flush()
     }
     c.sync_plain_scroll_views()
+    c.plain_scroll_kb_dirty = false
     for vid in c.sorted_virtual_list_ids() {
       match c.virtual_lists.get(vid) {
         Some(hook) => (hook.finalize_scroll_props)()
         None => ()
       }
     }
+  } else if c.plain_scroll_kb_dirty && c.has_computed_layout_once {
+    c.sync_plain_scroll_views()
+    c.plain_scroll_kb_dirty = false
   }
   let ops : Array[@ui_wire.DownlinkOp] = []
   let preorder : Array[Int32] = []
@@ -1725,6 +1969,22 @@ pub fn UiApp::flush(
             index=i,
           ),
         )
+      }
+    }
+    // Phase 1: RegisterImage (ascending image_id before SetImage / SetCanvasFrame)
+    for img_id in c.sorted_registered_image_ids() {
+      match c.registered_images.get(img_id) {
+        Some(img) =>
+          ops.push(
+            @ui_wire.DownlinkOp::RegisterImage(
+              image_id=img.id,
+              format=img.format,
+              width=img.width,
+              height=img.height,
+              payload=img.payload,
+            ),
+          )
+        None => ()
       }
     }
     // Phase 2: SetBoxStyle, SetShapedText, SetImage, SetScrollProps, SetTextInputProps, SetNavOverlayProps, SetCanvasFrame, SetCanvasA11yNodes, SetLayoutFrame, TriggerHaptic
@@ -1809,8 +2069,9 @@ pub fn UiApp::flush(
       )
     }
   } else if !need_layout {
-    // Pure visual/overlay/canvas/haptic fast path: zero layout computation, inspect only dirty sets.
-    if c.dirty_box_styles.is_empty() &&
+    // Pure visual/overlay/canvas/haptic/image-registry fast path: zero layout computation.
+    if !c.images_dirty &&
+      c.dirty_box_styles.is_empty() &&
       c.dirty_text_visuals.is_empty() &&
       c.dirty_images.is_empty() &&
       c.dirty_scroll_props.is_empty() &&
@@ -1821,6 +2082,26 @@ pub fn UiApp::flush(
       ignore(c.engine.release_retired_shaped_texts(measurer))
       c.drain_pending_canvas_layout_releases(measurer)
       return true
+    }
+    // Phase 1: newly registered memory images
+    if c.images_dirty {
+      for img_id in c.sorted_registered_image_ids() {
+        if !c.confirmed.registered_images.contains(img_id) {
+          match c.registered_images.get(img_id) {
+            Some(img) =>
+              ops.push(
+                @ui_wire.DownlinkOp::RegisterImage(
+                  image_id=img.id,
+                  format=img.format,
+                  width=img.width,
+                  height=img.height,
+                  payload=img.payload,
+                ),
+              )
+            None => ()
+          }
+        }
+      }
     }
     let visual_ids : Array[Int32] = []
     let seen : Map[Int32, Unit] = Map([])
@@ -1969,6 +2250,19 @@ pub fn UiApp::flush(
         ),
       )
     }
+    // Phase 3: unregistered memory images
+    if c.images_dirty {
+      let removed_imgs : Array[Int32] = []
+      for img_id, _ in c.confirmed.registered_images {
+        if !c.registered_images.contains(img_id) {
+          removed_imgs.push(img_id)
+        }
+      }
+      removed_imgs.sort()
+      for img_id in removed_imgs {
+        ops.push(@ui_wire.DownlinkOp::UnregisterImage(image_id=img_id))
+      }
+    }
   } else {
     c.collect_preorder(0, preorder)
     let live_preorder : Map[Int32, Unit] = Map([])
@@ -1998,6 +2292,24 @@ pub fn UiApp::flush(
         None => []
       }
       emit_children_diff(vid, old_kids, c.flattened_children(vid), ops)
+    }
+    // Phase 1: newly registered memory images
+    for img_id in c.sorted_registered_image_ids() {
+      if !c.confirmed.registered_images.contains(img_id) {
+        match c.registered_images.get(img_id) {
+          Some(img) =>
+            ops.push(
+              @ui_wire.DownlinkOp::RegisterImage(
+                image_id=img.id,
+                format=img.format,
+                width=img.width,
+                height=img.height,
+                payload=img.payload,
+              ),
+            )
+          None => ()
+        }
+      }
     }
     // Phase 2: Diff SetBoxStyle, SetShapedText, SetImage, SetScrollProps, SetTextInputProps, SetNavOverlayProps, SetCanvasFrame, SetCanvasA11yNodes, SetLayoutFrame, TriggerHaptic.
     for vid in preorder {
@@ -2155,6 +2467,17 @@ pub fn UiApp::flush(
     for i = dead_ids.length() - 1; i >= 0; i = i - 1 {
       ops.push(@ui_wire.DownlinkOp::DestroyView(view_id=dead_ids[i]))
     }
+    // Phase 3 (after DestroyView): unregistered memory images
+    let removed_imgs : Array[Int32] = []
+    for img_id, _ in c.confirmed.registered_images {
+      if !c.registered_images.contains(img_id) {
+        removed_imgs.push(img_id)
+      }
+    }
+    removed_imgs.sort()
+    for img_id in removed_imgs {
+      ops.push(@ui_wire.DownlinkOp::UnregisterImage(image_id=img_id))
+    }
   }
   if ops.is_empty() && !c.needs_full_sync {
     ignore(c.engine.release_retired_shaped_texts(measurer))
@@ -2162,6 +2485,7 @@ pub fn UiApp::flush(
     c.viewport_dirty = false
     c.topology_dirty = unresolved_vl_pass
     c.virtual_list_dirty = false
+    c.images_dirty = false
     c.dirty_box_styles.clear()
     c.dirty_text_visuals.clear()
     c.dirty_images.clear()
@@ -2303,6 +2627,8 @@ pub fn UiApp::flush(
         emitted_canvas_a11y,
       )
     }
+    c.sync_confirmed_registered_images()
+    c.images_dirty = false
     // Commit confirmed departing virtual_list rows & nav/sheet overlays BEFORE clearing topology_dirty!
     for vid in c.sorted_virtual_list_ids() {
       match c.virtual_lists.get(vid) {
@@ -2333,6 +2659,7 @@ pub fn UiApp::flush(
     c.viewport_dirty = false
     c.topology_dirty = unresolved_vl_pass
     c.virtual_list_dirty = false
+    c.images_dirty = false
     c.dirty_box_styles.clear()
     c.dirty_text_visuals.clear()
     c.dirty_images.clear()
@@ -2624,6 +2951,11 @@ pub fn UiApp::active_callback_slot_count(self : UiApp) -> Int32 {
       count = count + 1
     }
   }
+  for _, s in self.core.text_input_submit_handlers {
+    if s.val is Some(_) {
+      count = count + 1
+    }
+  }
   for _, o in self.core.nav_overlays {
     if o.on_dismiss_slot.val is Some(_) {
       count = count + 1
@@ -2674,6 +3006,8 @@ pub fn UiApp::is_clean(self : UiApp) -> Bool {
   self.core.text_input_change_handlers.is_empty() &&
   self.core.text_input_state_handlers.is_empty() &&
   self.core.text_input_focus_handlers.is_empty() &&
+  self.core.text_input_submit_handlers.is_empty() &&
+  self.core.registered_images.is_empty() &&
   self.core.nav_overlays.is_empty() &&
   self.core.canvases.is_empty() &&
   self.core.pending_canvas_layout_releases.is_empty() &&
@@ -2756,6 +3090,43 @@ pub fn UiApp::canvas_pointer(
     x,
     y,
   )
+}
+
+///|
+/// Registers an in-memory image (`ImageData::Png` or `ImageData::Rgba8`) bound
+/// to the app's root lifecycle and automatically released on `UiApp::dispose()`.
+pub fn UiApp::register_image(self : UiApp, data : ImageData) -> ImageHandle {
+  self.core.register_image_internal(data, self.core.root_scope)
+}
+
+///|
+/// Registers PNG-encoded bytes as an in-memory image bound to the root lifecycle.
+pub fn UiApp::register_png_image(self : UiApp, bytes : Bytes) -> ImageHandle {
+  self.register_image(ImageData::Png(bytes))
+}
+
+///|
+/// Registers straight RGBA8 pixels (`width * height * 4` bytes) as an in-memory
+/// image bound to the root lifecycle.
+pub fn UiApp::register_rgba8_image(
+  self : UiApp,
+  width : Int32,
+  height : Int32,
+  pixels : Bytes,
+) -> ImageHandle {
+  self.register_image(ImageData::Rgba8(width~, height~, pixels~))
+}
+
+///|
+/// Explicitly unregisters a previously registered memory image (idempotent).
+pub fn UiApp::unregister_image(self : UiApp, handle : ImageHandle) -> Bool {
+  self.core.unregister_image_internal(handle.image_id())
+}
+
+///|
+/// Returns the number of currently active registered in-memory images.
+pub fn UiApp::active_registered_image_count(self : UiApp) -> Int32 {
+  self.core.registered_images.length()
 }
 
 ///|
@@ -2912,6 +3283,7 @@ pub fn UiApp::focus_text_input(
           if ti.focused != focused {
             ti.focused = focused
             c.dirty_text_inputs[vid] = ()
+            c.plain_scroll_kb_dirty = true
           }
           let now_pinned = ti.focused || ti.marked_start >= 0
           if now_pinned != was_pinned {

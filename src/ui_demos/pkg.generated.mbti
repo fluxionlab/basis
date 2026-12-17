@@ -18,6 +18,8 @@ pub fn list_editor_golden_root(@ui.ViewCtx) -> Unit
 
 pub fn list_editor_scale_50k_root(@ui.ViewCtx) -> Unit
 
+pub fn media_forms_root(@ui.ViewCtx) -> Unit
+
 pub fn nav_canvas_golden_expected_json() -> String
 
 pub fn nav_canvas_golden_root(@ui.ViewCtx) -> Unit

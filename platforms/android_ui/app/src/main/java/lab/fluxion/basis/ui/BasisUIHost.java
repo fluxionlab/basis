@@ -962,7 +962,11 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
             String text,
             double fontSize,
             boolean hasMaxWidth,
-            double maxWidth) {
+            double maxWidth,
+            int fontWeight,
+            int textAlign,
+            int maxLines,
+            int ellipsis) {
         if (inDraw) {
             reShapeDuringDrawCount += 1;
         }
@@ -987,8 +991,39 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
         staticLayoutMeasureCount += 1;
 
         if (deterministicMeasure) {
-            return BasisUIGeometry.deterministicMeasure(
-                    safeText.length(), fontSize, hasMaxWidth, maxWidth);
+            if (fontWeight == 400 && maxLines <= 0) {
+                return BasisUIGeometry.deterministicMeasure(
+                        safeText.length(), fontSize, hasMaxWidth, maxWidth);
+            }
+            double weightFactor = 1.0;
+            if (fontWeight >= 700) {
+                weightFactor = 1.08;
+            } else if (fontWeight >= 600) {
+                weightFactor = 1.05;
+            } else if (fontWeight >= 500) {
+                weightFactor = 1.025;
+            }
+            double rawW = (double) safeText.length() * fontSize * 0.5 * weightFactor;
+            double lineH = fontSize * 1.25;
+            double w = rawW;
+            int lines = 1;
+            if (hasMaxWidth && maxWidth > 0.0 && rawW > maxWidth) {
+                double rawLines = Math.ceil(rawW / maxWidth);
+                lines = (!Double.isFinite(rawLines) || rawLines >= (double) Integer.MAX_VALUE)
+                        ? Integer.MAX_VALUE
+                        : Math.max(1, (int) rawLines);
+                w = maxWidth;
+            }
+            if (maxLines > 0 && lines > maxLines) {
+                lines = maxLines;
+            }
+            return new double[] {
+                    w,
+                    lineH * (double) lines,
+                    fontSize,
+                    fontSize + lineH * (double) (lines - 1),
+                    (double) lines
+            };
         }
 
         int lineCount = Math.max(1, layout.getLineCount());

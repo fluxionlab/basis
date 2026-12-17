@@ -118,6 +118,9 @@ fn autofill_kind_name(kind : @ui_wire.AutofillKind) -> String {
   match kind {
     None => "None"
     OneTimeCode => "OneTimeCode"
+    Username => "Username"
+    Password => "Password"
+    Email => "Email"
   }
 }
 

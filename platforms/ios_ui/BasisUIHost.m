@@ -177,7 +177,11 @@ static void appendJSONString(NSMutableString *out, NSString *str) {
                                     length:(int32_t)utf16Len
                                   fontSize:(double)fontSize
                                hasMaxWidth:(int32_t)hasMaxWidth
-                                  maxWidth:(double)maxWidth;
+                                  maxWidth:(double)maxWidth
+                                fontWeight:(int32_t)fontWeight
+                                 textAlign:(int32_t)textAlign
+                                  maxLines:(int32_t)maxLines
+                                  ellipsis:(int32_t)ellipsis;
 - (void)handleReleaseLayoutId:(int32_t)shapedTextId;
 - (void)handlePhysicalDestroyId:(int32_t)shapedTextId nativeObj:(void *)nativeObj;
 - (void)handleScheduledFlushForInstance:(int32_t)instance hadWake:(BOOL)hadWake;
@@ -235,13 +239,21 @@ static BasisUiMeasureResult basisUIMeasureCB(
     int32_t utf16Len,
     double fontSize,
     int32_t hasMaxWidth,
-    double maxWidth) {
+    double maxWidth,
+    int32_t fontWeight,
+    int32_t textAlign,
+    int32_t maxLines,
+    int32_t ellipsis) {
     BasisUIHost *host = (__bridge BasisUIHost *)ctx;
     return [host handleMeasureUTF16:utf16
                              length:utf16Len
                            fontSize:fontSize
                         hasMaxWidth:hasMaxWidth
-                           maxWidth:maxWidth];
+                           maxWidth:maxWidth
+                         fontWeight:fontWeight
+                          textAlign:textAlign
+                           maxLines:maxLines
+                           ellipsis:ellipsis];
 }
 
 static void basisUIReleaseCB(void *ctx, int32_t shapedTextId) {
@@ -389,7 +401,13 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                                     length:(int32_t)utf16Len
                                   fontSize:(double)fontSize
                                hasMaxWidth:(int32_t)hasMaxWidth
-                                  maxWidth:(double)maxWidth {
+                                  maxWidth:(double)maxWidth
+                                fontWeight:(int32_t)fontWeight
+                                 textAlign:(int32_t)textAlign
+                                  maxLines:(int32_t)maxLines
+                                  ellipsis:(int32_t)ellipsis {
+    (void)textAlign;
+    (void)ellipsis;
     BasisUiMeasureResult res = {0};
     if (!_poolInitialized || utf16Len < 0 || !isfinite(fontSize) || fontSize <= 0.0) {
         return res;
@@ -417,7 +435,15 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     if (self.deterministicMeasure) {
         // Still allocates and renders the real CoreText paragraph above, while
         // supplying deterministic metrics for exact cross-host golden reconciliation.
-        double rawW = (double)utf16Len * fontSize * 0.5;
+        double weightFactor = 1.0;
+        if (fontWeight >= 700) {
+            weightFactor = 1.08;
+        } else if (fontWeight >= 600) {
+            weightFactor = 1.05;
+        } else if (fontWeight >= 500) {
+            weightFactor = 1.025;
+        }
+        double rawW = (double)utf16Len * fontSize * 0.5 * weightFactor;
         double lineH = fontSize * 1.25;
         double w = rawW;
         int32_t lines = 1;
@@ -431,6 +457,9 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
             }
             w = maxWidth;
             lines = n;
+        }
+        if (maxLines > 0 && lines > maxLines) {
+            lines = maxLines;
         }
         res.width = w;
         res.height = lineH * (double)lines;
@@ -891,6 +920,10 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                 }
                 break;
             }
+            case BASIS_UI_OP_REGISTER_IMAGE:
+            case BASIS_UI_OP_UNREGISTER_IMAGE:
+                /* Full iOS memory-image registry lands in M-02. */
+                break;
             case BASIS_UI_OP_DESTROY_VIEW: {
                 NSNumber *key = @(op.view_id);
                 BasisUINodeView *view = _viewsById[key];

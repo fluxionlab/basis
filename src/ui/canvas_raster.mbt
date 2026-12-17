@@ -391,6 +391,13 @@ fn point_in_rounded_rect(
 }
 
 ///|
+priv struct RasterImage {
+  width : Int32
+  height : Int32
+  pixels : Bytes
+}
+
+///|
 /// Replays a decoded `@locus.DisplayFrame` onto this persistent backing store
 /// using a single damage-union clip + clear + replay pass (`D-04`).
 /// When `pool` is provided, exercises Party 4 `begin_draw_flight`/`end_draw_flight`
@@ -400,6 +407,7 @@ fn SoftwareCanvasBacking::apply_display_frame(
   frame : @locus.DisplayFrame,
   full_redraw~ : Bool = false,
   pool? : FourPartyTextPool,
+  images? : Map[Int32, RasterImage],
 ) -> Unit {
   if full_redraw {
     self.clear_all()
@@ -735,8 +743,136 @@ fn SoftwareCanvasBacking::apply_display_frame(
           }
           None => ()
         }
-      @locus.RenderOp::DrawBoxShadow(_, _) | @locus.RenderOp::DrawImage(..) =>
-        ()
+      @locus.RenderOp::DrawBoxShadow(_, _) => ()
+      @locus.RenderOp::DrawImage(
+        image~,
+        dest_rect~,
+        source_rect~,
+        fit~,
+        radii~,
+      ) => {
+        let img_id = image.to_raw()
+        let img_opt = match images {
+          Some(tbl) if img_id > 0 => tbl.get(img_id)
+          _ => None
+        }
+        match img_opt {
+          Some(img) if img.width > 0 &&
+            img.height > 0 &&
+            img.pixels.length().to_int64() ==
+            img.width.to_int64() * img.height.to_int64() * 4L => {
+            let iw = img.width.to_double()
+            let ih = img.height.to_double()
+            let (sx0, sy0, sw, sh) = match source_rect {
+              Some(sr) => {
+                let x0 = sr.x().max(0.0).min(iw)
+                let y0 = sr.y().max(0.0).min(ih)
+                let x1 = (sr.x() + sr.width()).max(x0).min(iw)
+                let y1 = (sr.y() + sr.height()).max(y0).min(ih)
+                (x0, y0, x1 - x0, y1 - y0)
+              }
+              None => (0.0, 0.0, iw, ih)
+            }
+            let (rx0, ry0, rx1, ry1) = transform_rect_bounds(cur_t, dest_rect)
+            let dx0 = rx0 * self.scale
+            let dy0 = ry0 * self.scale
+            let dx1 = rx1 * self.scale
+            let dy1 = ry1 * self.scale
+            let dw = dx1 - dx0
+            let dh = dy1 - dy0
+            if sw > 0.0 && sh > 0.0 && dw > 0.0 && dh > 0.0 {
+              let (draw_x0, draw_y0, draw_w, draw_h) = match fit {
+                @locus.ImageFit::Fill => (dx0, dy0, dw, dh)
+                @locus.ImageFit::Contain => {
+                  let s = (dw / sw).min(dh / sh)
+                  let fw = sw * s
+                  let fh = sh * s
+                  (dx0 + (dw - fw) * 0.5, dy0 + (dh - fh) * 0.5, fw, fh)
+                }
+                @locus.ImageFit::Cover => {
+                  let s = (dw / sw).max(dh / sh)
+                  let fw = sw * s
+                  let fh = sh * s
+                  (dx0 + (dw - fw) * 0.5, dy0 + (dh - fh) * 0.5, fw, fh)
+                }
+                @locus.ImageFit::ScaleDown => {
+                  let log_w = rx1 - rx0
+                  let log_h = ry1 - ry0
+                  let s_log = (1.0).min((log_w / sw).min(log_h / sh))
+                  let fw = sw * s_log * self.scale
+                  let fh = sh * s_log * self.scale
+                  (dx0 + (dw - fw) * 0.5, dy0 + (dh - fh) * 0.5, fw, fh)
+                }
+                @locus.ImageFit::None => {
+                  let fw = sw * self.scale
+                  let fh = sh * self.scale
+                  (dx0 + (dw - fw) * 0.5, dy0 + (dh - fh) * 0.5, fw, fh)
+                }
+              }
+              if draw_w > 0.0 && draw_h > 0.0 {
+                let tl = radii.top_left().x().min(radii.top_left().y()) *
+                  self.scale
+                let tr = radii.top_right().x().min(radii.top_right().y()) *
+                  self.scale
+                let br = radii.bottom_right().x().min(radii.bottom_right().y()) *
+                  self.scale
+                let bl = radii.bottom_left().x().min(radii.bottom_left().y()) *
+                  self.scale
+                let has_radii = tl > 0.0 || tr > 0.0 || br > 0.0 || bl > 0.0
+                let bx0 = dx0.round().to_int().max(cx0).max(0)
+                let by0 = dy0.round().to_int().max(cy0).max(0)
+                let bx1 = dx1.round().to_int().min(cx1).min(self.width)
+                let by1 = dy1.round().to_int().min(cy1).min(self.height)
+                for y = by0; y < by1; y = y + 1 {
+                  let py = y.to_double() + 0.5
+                  let v = (py - draw_y0) / draw_h
+                  if v < 0.0 || v >= 1.0 {
+                    continue
+                  }
+                  let src_y = (sy0 + v * sh)
+                    .floor()
+                    .to_int()
+                    .max(0)
+                    .min(img.height - 1)
+                  let row_off = src_y * img.width * 4
+                  for x = bx0; x < bx1; x = x + 1 {
+                    let px = x.to_double() + 0.5
+                    let u = (px - draw_x0) / draw_w
+                    if u < 0.0 || u >= 1.0 {
+                      continue
+                    }
+                    if has_radii &&
+                      !point_in_rounded_rect(
+                        px, py, dx0, dy0, dx1, dy1, tl, tr, br, bl,
+                      ) {
+                      continue
+                    }
+                    let src_x = (sx0 + u * sw)
+                      .floor()
+                      .to_int()
+                      .max(0)
+                      .min(img.width - 1)
+                    let p_off = row_off + src_x * 4
+                    let sr = img.pixels[p_off].to_int()
+                    let sg = img.pixels[p_off + 1].to_int()
+                    let sb = img.pixels[p_off + 2].to_int()
+                    let sa_raw = img.pixels[p_off + 3].to_int()
+                    let sa = if cur_opacity >= 1.0 {
+                      sa_raw
+                    } else {
+                      raster_clamp_u8_double(
+                        sa_raw.to_double() / 255.0 * cur_opacity,
+                      )
+                    }
+                    self.blend_pixel_in_damage(x, y, dmg_rects, sr, sg, sb, sa)
+                  }
+                }
+              }
+            }
+          }
+          _ => ()
+        }
+      }
     }
   }
 }
@@ -748,6 +884,7 @@ fn SoftwareCanvasBacking::apply_wire(
   wire_bytes : Bytes,
   full_redraw~ : Bool = false,
   pool? : FourPartyTextPool,
+  images? : Map[Int32, RasterImage],
 ) -> Bool {
   if wire_bytes.length() == 0 {
     if full_redraw {
@@ -757,7 +894,7 @@ fn SoftwareCanvasBacking::apply_wire(
   }
   match @locus.decode_frame(wire_bytes) {
     Ok(df) => {
-      self.apply_display_frame(df, full_redraw~, pool?)
+      self.apply_display_frame(df, full_redraw~, pool?, images?)
       true
     }
     Err(_) => false
@@ -774,11 +911,12 @@ fn render_canvas_full_reference(
   logical_height : Double,
   scale : Double,
   pool? : FourPartyTextPool,
+  images? : Map[Int32, RasterImage],
 ) -> SoftwareCanvasBacking {
   let backing = SoftwareCanvasBacking::new(logical_width, logical_height, scale)
   let viewport = @locus.Rect::new(0.0, 0.0, logical_width, logical_height)
   let config = @locus.DisplayListConfig::with_pixel_snap(scale)
   let df = @locus.build_display_list(scene, [viewport], config~)
-  backing.apply_display_frame(df, full_redraw=true, pool?)
+  backing.apply_display_frame(df, full_redraw=true, pool?, images?)
   backing
 }

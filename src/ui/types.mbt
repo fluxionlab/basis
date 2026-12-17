@@ -179,6 +179,115 @@ pub fn ViewHandle::view_id(self : ViewHandle) -> Int32 {
 }
 
 ///|
+/// Lightweight value-type handle identifying a MoonBit-registered memory image
+/// (`0` = invalid). Bridges both `ctx.image(handle.uri())` and `@locus` canvas
+/// `DrawImage` via `handle.locus_image_id()`.
+#derive(Eq, Hash, @debug.Debug)
+pub struct ImageHandle {
+  priv id : Int32
+}
+
+///|
+pub fn ImageHandle::invalid() -> ImageHandle {
+  { id: 0 }
+}
+
+///|
+pub fn ImageHandle::is_valid(self : ImageHandle) -> Bool {
+  self.id > 0
+}
+
+///|
+pub fn ImageHandle::image_id(self : ImageHandle) -> Int32 {
+  self.id
+}
+
+///|
+pub fn ImageHandle::uri(self : ImageHandle) -> String {
+  if self.id > 0 {
+    "memory://\{self.id}"
+  } else {
+    ""
+  }
+}
+
+///|
+pub fn ImageHandle::locus_image_id(self : ImageHandle) -> @locus.ImageId {
+  if self.id > 0 {
+    @locus.ImageId::from_raw(self.id)
+  } else {
+    @locus.ImageId::none()
+  }
+}
+
+///|
+/// In-memory image payload accepted by `ViewCtx::register_image` / `UiApp::register_image`.
+#derive(Eq, @debug.Debug)
+pub(all) enum ImageData {
+  Png(Bytes)
+  Rgba8(width~ : Int32, height~ : Int32, pixels~ : Bytes)
+}
+
+///|
+/// Font weight preset for `TextBuilder::font_weight` / `bind_font_weight`.
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum FontWeight {
+  Regular
+  Medium
+  Semibold
+  Bold
+}
+
+///|
+pub fn FontWeight::to_code(self : FontWeight) -> Int32 {
+  match self {
+    Regular => 400
+    Medium => 500
+    Semibold => 600
+    Bold => 700
+  }
+}
+
+///|
+pub fn FontWeight::from_code(code : Int32) -> FontWeight? {
+  match code {
+    400 => Some(Regular)
+    500 => Some(Medium)
+    600 => Some(Semibold)
+    700 => Some(Bold)
+    _ => None
+  }
+}
+
+///|
+/// Horizontal text alignment for `TextBuilder::text_align`.
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum TextAlign {
+  Start
+  Center
+  End
+}
+
+///|
+pub fn TextAlign::to_code(self : TextAlign) -> Int32 {
+  match self {
+    Start => 0
+    Center => 1
+    End => 2
+  }
+}
+
+///|
+pub fn TextAlign::from_code(code : Int32) -> TextAlign? {
+  match code {
+    0 => Some(Start)
+    1 => Some(Center)
+    2 => Some(End)
+    _ => None
+  }
+}
+
+///|
 /// Pointer event phases dispatched to container and button handlers.
 #derive(Eq, Hash, @debug.Debug)
 pub(all) enum PointerKind {

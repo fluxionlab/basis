@@ -106,6 +106,39 @@ pub fn[T : Eq] ViewCtx::computed(
 }
 
 ///|
+/// Registers an in-memory image (`ImageData::Png` or `ImageData::Rgba8`) bound
+/// to this `ViewCtx`'s `OwnerScope` so it is automatically unregistered on unmount.
+pub fn ViewCtx::register_image(self : ViewCtx, data : ImageData) -> ImageHandle {
+  self.core.register_image_internal(data, self.owner)
+}
+
+///|
+/// Registers PNG-encoded bytes as an in-memory image bound to this `ViewCtx`'s `OwnerScope`.
+pub fn ViewCtx::register_png_image(
+  self : ViewCtx,
+  bytes : Bytes,
+) -> ImageHandle {
+  self.register_image(ImageData::Png(bytes))
+}
+
+///|
+/// Registers straight RGBA8 pixels (`width * height * 4` bytes) bound to this `ViewCtx`'s `OwnerScope`.
+pub fn ViewCtx::register_rgba8_image(
+  self : ViewCtx,
+  width : Int32,
+  height : Int32,
+  pixels : Bytes,
+) -> ImageHandle {
+  self.register_image(ImageData::Rgba8(width~, height~, pixels~))
+}
+
+///|
+/// Explicitly unregisters a previously registered memory image (idempotent).
+pub fn ViewCtx::unregister_image(self : ViewCtx, handle : ImageHandle) -> Bool {
+  self.core.unregister_image_internal(handle.image_id())
+}
+
+///|
 pub fn ViewCtx::reorder_children(
   self : ViewCtx,
   parent : ViewHandle,
@@ -241,6 +274,9 @@ fn make_base_record(
     style_effect: None,
     text_fn: Ref(None),
     text_style: Ref(@layout.TextStyle::default()),
+    text_align: TextAlign::Start,
+    text_ellipsis: false,
+    base_font_family: @layout.TextStyle::default().font_family(),
     text_rgba: Color::rgb(24, 28, 36).to_rgba_u32(),
     image_source: "",
     image_request_id: 0,
@@ -251,6 +287,7 @@ fn make_base_record(
     opacity_effect: None,
     a11y_effect: None,
     text_color_effect: None,
+    font_weight_effect: None,
     image_tint_effect: None,
     press_slot: Ref(None),
     pointer_slot: Ref(None),
@@ -694,6 +731,20 @@ pub fn ContainerBuilder::corner_radius(
 }
 
 ///|
+pub fn ContainerBuilder::clips_to_bounds(
+  self : ContainerBuilder,
+  enabled : Bool,
+) -> Unit {
+  match self.record {
+    Some(rec) if rec.visual.clips_to_bounds != enabled => {
+      rec.visual.clips_to_bounds = enabled
+      self.core.dirty_box_styles[rec.id] = ()
+    }
+    _ => ()
+  }
+}
+
+///|
 pub fn ContainerBuilder::opacity(
   self : ContainerBuilder,
   value : Double,
@@ -895,13 +946,36 @@ fn refresh_text_binding(core : UiCore, rec : ViewRecord) -> Unit {
 }
 
 ///|
+fn apply_text_style_meta(core : UiCore, rec : ViewRecord) -> Unit {
+  let encoded_family = @ui_wire.encode_text_layout_meta(
+    rec.base_font_family,
+    rec.text_align.to_code(),
+    rec.text_ellipsis,
+  )
+  let next_ts = rec.text_style.val.with_font_family(encoded_family)
+  if rec.text_style.val != next_ts {
+    rec.text_style.val = next_ts
+    refresh_text_binding(core, rec)
+  }
+}
+
+///|
 pub fn TextBuilder::text_style(
   self : TextBuilder,
   ts : @layout.TextStyle,
 ) -> Unit {
   match self.record {
     Some(rec) => {
-      rec.text_style.val = ts
+      let (clean_family, _, _) = @ui_wire.decode_text_layout_meta(
+        ts.font_family(),
+      )
+      rec.base_font_family = clean_family
+      let encoded_family = @ui_wire.encode_text_layout_meta(
+        rec.base_font_family,
+        rec.text_align.to_code(),
+        rec.text_ellipsis,
+      )
+      rec.text_style.val = ts.with_font_family(encoded_family)
       refresh_text_binding(self.core, rec)
     }
     None => ()
@@ -916,6 +990,96 @@ pub fn TextBuilder::font_size(self : TextBuilder, size : Double) -> Unit {
       refresh_text_binding(self.core, rec)
     }
     None => ()
+  }
+}
+
+///|
+pub fn TextBuilder::font_weight(
+  self : TextBuilder,
+  weight : FontWeight,
+) -> Unit {
+  match self.record {
+    Some(rec) => {
+      match rec.font_weight_effect {
+        Some(h) => {
+          h.dispose()
+          rec.font_weight_effect = None
+        }
+        None => ()
+      }
+      let next_w = @layout.FontWeight::new(weight.to_code())
+      if rec.text_style.val.font_weight() != next_w {
+        rec.text_style.val = rec.text_style.val.with_font_weight(next_w)
+        refresh_text_binding(self.core, rec)
+      }
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn TextBuilder::bind_font_weight(
+  self : TextBuilder,
+  getter : () -> FontWeight,
+) -> Unit {
+  match self.record {
+    Some(rec) => {
+      match rec.font_weight_effect {
+        Some(h) => {
+          h.dispose()
+          rec.font_weight_effect = None
+        }
+        None => ()
+      }
+      let core = self.core
+      let eff = rec.owner.with_scope(() => {
+        @delta.autorun_with_options(core.rt, scheduler=core.scheduler, _ctx => {
+          let next_w = @layout.FontWeight::new(getter().to_code())
+          if rec.text_style.val.font_weight() != next_w {
+            rec.text_style.val = rec.text_style.val.with_font_weight(next_w)
+            core.rt.untrack(() => refresh_text_binding(core, rec))
+          }
+        })
+      })
+      rec.font_weight_effect = Some(eff)
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn TextBuilder::text_align(self : TextBuilder, align : TextAlign) -> Unit {
+  match self.record {
+    Some(rec) if rec.text_align != align => {
+      rec.text_align = align
+      apply_text_style_meta(self.core, rec)
+    }
+    _ => ()
+  }
+}
+
+///|
+pub fn TextBuilder::max_lines(self : TextBuilder, lines : Int32) -> Unit {
+  match self.record {
+    Some(rec) => {
+      let next_ml : Int32? = if lines > 0 { Some(lines) } else { None }
+      if rec.text_style.val.max_lines() != next_ml {
+        rec.text_style.val = rec.text_style.val.with_max_lines(next_ml)
+        refresh_text_binding(self.core, rec)
+      }
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn TextBuilder::ellipsis(self : TextBuilder, enabled : Bool) -> Unit {
+  match self.record {
+    Some(rec) if rec.text_ellipsis != enabled => {
+      rec.text_ellipsis = enabled
+      apply_text_style_meta(self.core, rec)
+    }
+    _ => ()
   }
 }
 

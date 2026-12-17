@@ -3921,12 +3921,12 @@ public final class BasisUIHostInstrumentedTest {
                     hostHolder[0] = host;
 
                     byte[] frame = new byte[2048];
-                    // Negative control: unknown SetBoxStyle flag bit (2) MUST be rejected.
+                    // Negative control: unknown SetBoxStyle flag bit (4) MUST be rejected.
                     int off = BasisUIGeometry.HEADER_BYTES;
                     off += appendCreateView(frame, off, 1, BasisUIGeometry.VIEW_BOX);
                     off += appendInsertChild(frame, off, 0, 1, 0);
                     off += appendSetBoxStyle(
-                            frame, off, 1, 0x2563ebff, BasisUIGeometry.A11Y_GROUP, "Bad", 2);
+                            frame, off, 1, 0x2563ebff, BasisUIGeometry.A11Y_GROUP, "Bad", 4);
                     initDownlinkHeader(frame, off, 51, 1, 0, 3, BasisUIGeometry.FLAG_FULL_SYNC);
                     assertEquals(0, host.submitFrame(Arrays.copyOf(frame, off)));
                     assertEquals(0, host.getActiveViewCount());

@@ -31,7 +31,11 @@ typedef struct {
       int32_t utf16_len,
       double font_size,
       int32_t has_max_width,
-      double max_width);
+      double max_width,
+      int32_t font_weight,
+      int32_t text_align,
+      int32_t max_lines,
+      int32_t ellipsis);
   void (*release)(void *context, int32_t shaped_text_id);
   int32_t (*submit)(void *context, const uint8_t *frame, int32_t frame_len);
 } BasisUiCallbacks;
@@ -47,7 +51,8 @@ enum {
   BASIS_UI_ROOT_LIST_EDITOR_GOLDEN = 1,
   BASIS_UI_ROOT_LIST_EDITOR_SCALE_50K = 2,
   BASIS_UI_ROOT_NAV_CANVAS_GOLDEN = 3,
-  BASIS_UI_ROOT_ENDURANCE_COMPOSITE = 4
+  BASIS_UI_ROOT_ENDURANCE_COMPOSITE = 4,
+  BASIS_UI_ROOT_MEDIA_FORMS = 5
 };
 
 enum {
@@ -78,7 +83,8 @@ enum {
   BASIS_UI_STAT_STALE_TEXT_WRITES_IGNORED = 24,
   BASIS_UI_STAT_IS_STRICTLY_CLEAN = 25,
   BASIS_UI_STAT_ACTIVE_CANVASES = 26,
-  BASIS_UI_STAT_ACTIVE_NAV_OVERLAYS = 27
+  BASIS_UI_STAT_ACTIVE_NAV_OVERLAYS = 27,
+  BASIS_UI_STAT_ACTIVE_REGISTERED_IMAGES = 28
 };
 
 /* C stub functions called by MoonBit (`src/ui_native/entry.mbt`). */
@@ -99,7 +105,11 @@ int32_t basis_ui_shape(
     moonbit_string_t text,
     double font_size,
     int32_t has_max_width,
-    double max_width);
+    double max_width,
+    int32_t font_weight,
+    int32_t text_align,
+    int32_t max_lines,
+    int32_t ellipsis);
 double basis_ui_metric(int32_t field);
 int32_t basis_ui_line_count(void);
 void basis_ui_retire(int32_t shaped_text_id);

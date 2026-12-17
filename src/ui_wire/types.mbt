@@ -31,8 +31,12 @@ pub const MAX_SHAPED_TEXT_ID : Int32 = 2147483647
 pub const BOX_STYLE_FLAG_POINTER_EVENTS : Int32 = 1
 
 ///|
+/// Downlink `SetBoxStyle` flag bit 1: container clips child views to its bounds / corner radius.
+pub const BOX_STYLE_FLAG_CLIPS_TO_BOUNDS : Int32 = 2
+
+///|
 /// Valid bitmask for downlink `SetBoxStyle` flags.
-pub const BOX_STYLE_FLAGS_VALID_MASK : Int32 = 1
+pub const BOX_STYLE_FLAGS_VALID_MASK : Int32 = 3
 
 ///|
 /// Downlink `SetScrollProps` flag bit 0: apply programmatic scroll offset correction.
@@ -79,8 +83,32 @@ pub const TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION : Int32 = 4
 pub const TEXT_INPUT_FLAG_EDITABLE : Int32 = 8
 
 ///|
+/// Downlink `SetTextInputProps` flag bit 4: secure password entry.
+pub const TEXT_INPUT_FLAG_SECURE : Int32 = 16
+
+///|
+/// Downlink `SetTextInputProps` flag bit 5: autocorrect enabled (default `false`).
+pub const TEXT_INPUT_FLAG_AUTOCORRECT : Int32 = 32
+
+///|
 /// Valid bitmask for downlink `SetTextInputProps` flags.
-pub const TEXT_INPUT_FLAGS_VALID_MASK : Int32 = 15
+pub const TEXT_INPUT_FLAGS_VALID_MASK : Int32 = 63
+
+///|
+/// Maximum valid registered memory image handle (`INT32_MAX`).
+pub const MAX_IMAGE_ID : Int32 = 2147483647
+
+///|
+/// Maximum supported image dimension in pixels for `RegisterImage`.
+pub const MAX_IMAGE_DIM : Int32 = 16384
+
+///|
+/// Downlink `RegisterImage` pixel format code: straight RGBA8 (`width * height * 4` bytes).
+pub const IMAGE_FORMAT_RGBA8 : Int32 = 1
+
+///|
+/// Downlink `RegisterImage` pixel format code: encoded PNG bytes.
+pub const IMAGE_FORMAT_PNG : Int32 = 2
 
 ///|
 /// Uplink `TextInputSnapshot` flag bit 0: focused.
@@ -464,11 +492,14 @@ pub fn CanvasA11yActionKind::from_code(code : Int32) -> CanvasA11yActionKind? {
 }
 
 ///|
-/// Platform autofill hint transmitted on native text inputs (`D-01`).
+/// Platform autofill hint transmitted on native text inputs (`D-01`, `D-06`).
 #derive(Eq, Hash, @debug.Debug)
 pub(all) enum AutofillKind {
   None
   OneTimeCode
+  Username
+  Password
+  Email
 }
 
 ///|
@@ -476,6 +507,9 @@ pub fn AutofillKind::to_code(self : AutofillKind) -> Int32 {
   match self {
     None => 0
     OneTimeCode => 1
+    Username => 2
+    Password => 3
+    Email => 4
   }
 }
 
@@ -484,8 +518,160 @@ pub fn AutofillKind::from_code(code : Int32) -> AutofillKind? {
   match code {
     0 => Some(None)
     1 => Some(OneTimeCode)
+    2 => Some(Username)
+    3 => Some(Password)
+    4 => Some(Email)
     _ => Option::None
   }
+}
+
+///|
+/// Soft keyboard layout hint transmitted on native text inputs (`D-06`).
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum KeyboardType {
+  Default
+  Email
+  Number
+  Decimal
+  Phone
+  Url
+}
+
+///|
+pub fn KeyboardType::to_code(self : KeyboardType) -> Int32 {
+  match self {
+    Default => 0
+    Email => 1
+    Number => 2
+    Decimal => 3
+    Phone => 4
+    Url => 5
+  }
+}
+
+///|
+pub fn KeyboardType::from_code(code : Int32) -> KeyboardType? {
+  match code {
+    0 => Some(Default)
+    1 => Some(Email)
+    2 => Some(Number)
+    3 => Some(Decimal)
+    4 => Some(Phone)
+    5 => Some(Url)
+    _ => None
+  }
+}
+
+///|
+/// Return/IME action key hint transmitted on native text inputs (`D-06`).
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum ReturnKeyType {
+  Default
+  Done
+  Go
+  Next
+  Search
+  Send
+}
+
+///|
+pub fn ReturnKeyType::to_code(self : ReturnKeyType) -> Int32 {
+  match self {
+    Default => 0
+    Done => 1
+    Go => 2
+    Next => 3
+    Search => 4
+    Send => 5
+  }
+}
+
+///|
+pub fn ReturnKeyType::from_code(code : Int32) -> ReturnKeyType? {
+  match code {
+    0 => Some(Default)
+    1 => Some(Done)
+    2 => Some(Go)
+    3 => Some(Next)
+    4 => Some(Search)
+    5 => Some(Send)
+    _ => None
+  }
+}
+
+///|
+/// Payload format for `DownlinkOp::RegisterImage` (`1=RGBA8`, `2=PNG`).
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum WireImageFormat {
+  Rgba8
+  Png
+}
+
+///|
+pub fn WireImageFormat::to_code(self : WireImageFormat) -> Int32 {
+  match self {
+    Rgba8 => IMAGE_FORMAT_RGBA8
+    Png => IMAGE_FORMAT_PNG
+  }
+}
+
+///|
+pub fn WireImageFormat::from_code(code : Int32) -> WireImageFormat? {
+  match code {
+    1 => Some(Rgba8)
+    2 => Some(Png)
+    _ => None
+  }
+}
+
+///|
+/// Encodes `(text_align, ellipsis)` into `@layout.TextStyle::font_family` while
+/// leaving the default `(Start=0, ellipsis=false)` completely unchanged so
+/// `@layout.MeasureCache` keys stay exact without mutating read-only `.deps/layout`.
+pub fn encode_text_layout_meta(
+  base_family : String,
+  text_align : Int32,
+  ellipsis : Bool,
+) -> String {
+  let (clean_base, _, _) = decode_text_layout_meta(base_family)
+  let align = if text_align >= 0 && text_align <= 2 { text_align } else { 0 }
+  if align == 0 && !ellipsis {
+    clean_base
+  } else {
+    let ell_str = if ellipsis { "1" } else { "0" }
+    "\u{1e}BTP:" + align.to_string() + ":" + ell_str + "\u{1f}" + clean_base
+  }
+}
+
+///|
+/// Decodes `(base_family, text_align_code, ellipsis)` previously encoded by
+/// `encode_text_layout_meta`. Unprefixed strings return `(encoded, 0, false)`.
+pub fn decode_text_layout_meta(encoded : String) -> (String, Int32, Bool) {
+  let len = encoded.length()
+  if len >= 9 &&
+    encoded.unsafe_get(0) == 0x1e &&
+    encoded.unsafe_get(1) == 0x42 &&
+    encoded.unsafe_get(2) == 0x54 &&
+    encoded.unsafe_get(3) == 0x50 &&
+    encoded.unsafe_get(4) == 0x3a &&
+    encoded.unsafe_get(6) == 0x3a &&
+    encoded.unsafe_get(8) == 0x1f {
+    let align_ch = encoded.unsafe_get(5)
+    let ell_ch = encoded.unsafe_get(7)
+    if align_ch >= 0x30 &&
+      align_ch <= 0x32 &&
+      (ell_ch == 0x30 || ell_ch == 0x31) {
+      let align = align_ch.to_int() - 0x30
+      let ellipsis = ell_ch == 0x31
+      let rest = if len == 9 {
+        ""
+      } else {
+        encoded.unsafe_substring(start=9, end=len)
+      }
+      return (rest, align, ellipsis)
+    }
+  }
+  (encoded, 0, false)
 }
 
 ///|
@@ -641,6 +827,7 @@ pub struct WireBoxStyle {
   priv a11y_role : A11yRole
   priv a11y_label : String
   priv pointer_events : Bool
+  priv clips_to_bounds : Bool
 }
 
 ///|
@@ -653,6 +840,7 @@ pub fn WireBoxStyle::try_new(
   a11y_role~ : A11yRole = A11yRole::None,
   a11y_label~ : String = "",
   pointer_events~ : Bool = false,
+  clips_to_bounds~ : Bool = false,
 ) -> WireBoxStyle? {
   if is_finite(border_width) &&
     border_width >= 0.0 &&
@@ -670,6 +858,7 @@ pub fn WireBoxStyle::try_new(
       a11y_role,
       a11y_label,
       pointer_events,
+      clips_to_bounds,
     })
   } else {
     None
@@ -686,6 +875,7 @@ pub fn WireBoxStyle::new(
   a11y_role~ : A11yRole = A11yRole::None,
   a11y_label~ : String = "",
   pointer_events~ : Bool = false,
+  clips_to_bounds~ : Bool = false,
 ) -> WireBoxStyle {
   {
     bg_rgba,
@@ -696,6 +886,7 @@ pub fn WireBoxStyle::new(
     a11y_role,
     a11y_label,
     pointer_events,
+    clips_to_bounds,
   }
 }
 
@@ -737,6 +928,11 @@ pub fn WireBoxStyle::a11y_label(self : WireBoxStyle) -> String {
 ///|
 pub fn WireBoxStyle::pointer_events(self : WireBoxStyle) -> Bool {
   self.pointer_events
+}
+
+///|
+pub fn WireBoxStyle::clips_to_bounds(self : WireBoxStyle) -> Bool {
+  self.clips_to_bounds
 }
 
 ///|
@@ -1106,7 +1302,11 @@ pub struct WireTextInputProps {
   priv multiline : Bool
   priv apply_text_selection : Bool
   priv editable : Bool
+  priv secure : Bool
+  priv autocorrect : Bool
   priv autofill_kind : AutofillKind
+  priv keyboard_type : KeyboardType
+  priv return_key_type : ReturnKeyType
   priv text_rgba : UInt32
   priv font_size : Double
   priv text : String
@@ -1124,7 +1324,11 @@ pub fn WireTextInputProps::try_new(
   multiline~ : Bool = false,
   apply_text_selection~ : Bool = true,
   editable~ : Bool = true,
+  secure~ : Bool = false,
+  autocorrect~ : Bool = false,
   autofill_kind~ : AutofillKind = AutofillKind::None,
+  keyboard_type~ : KeyboardType = KeyboardType::Default,
+  return_key_type~ : ReturnKeyType = ReturnKeyType::Default,
   text_rgba~ : UInt32 = 0x181c24ffU,
   font_size~ : Double = 15.0,
   text~ : String = "",
@@ -1147,7 +1351,11 @@ pub fn WireTextInputProps::try_new(
       multiline,
       apply_text_selection,
       editable,
+      secure,
+      autocorrect,
       autofill_kind,
+      keyboard_type,
+      return_key_type,
       text_rgba,
       font_size,
       text,
@@ -1169,7 +1377,11 @@ pub fn WireTextInputProps::new(
   multiline~ : Bool = false,
   apply_text_selection~ : Bool = true,
   editable~ : Bool = true,
+  secure~ : Bool = false,
+  autocorrect~ : Bool = false,
   autofill_kind~ : AutofillKind = AutofillKind::None,
+  keyboard_type~ : KeyboardType = KeyboardType::Default,
+  return_key_type~ : ReturnKeyType = ReturnKeyType::Default,
   text_rgba~ : UInt32 = 0x181c24ffU,
   font_size~ : Double = 15.0,
   text~ : String = "",
@@ -1208,7 +1420,11 @@ pub fn WireTextInputProps::new(
     multiline,
     apply_text_selection,
     editable,
+    secure,
+    autocorrect,
     autofill_kind,
+    keyboard_type,
+    return_key_type,
     text_rgba,
     font_size: sanitize_positive_double(font_size, 15.0),
     text,
@@ -1264,10 +1480,34 @@ pub fn WireTextInputProps::editable(self : WireTextInputProps) -> Bool {
 }
 
 ///|
+pub fn WireTextInputProps::secure(self : WireTextInputProps) -> Bool {
+  self.secure
+}
+
+///|
+pub fn WireTextInputProps::autocorrect(self : WireTextInputProps) -> Bool {
+  self.autocorrect
+}
+
+///|
 pub fn WireTextInputProps::autofill_kind(
   self : WireTextInputProps,
 ) -> AutofillKind {
   self.autofill_kind
+}
+
+///|
+pub fn WireTextInputProps::keyboard_type(
+  self : WireTextInputProps,
+) -> KeyboardType {
+  self.keyboard_type
+}
+
+///|
+pub fn WireTextInputProps::return_key_type(
+  self : WireTextInputProps,
+) -> ReturnKeyType {
+  self.return_key_type
 }
 
 ///|
@@ -1304,6 +1544,12 @@ pub fn WireTextInputProps::flags(self : WireTextInputProps) -> Int32 {
   }
   if self.editable {
     f = f | TEXT_INPUT_FLAG_EDITABLE
+  }
+  if self.secure {
+    f = f | TEXT_INPUT_FLAG_SECURE
+  }
+  if self.autocorrect {
+    f = f | TEXT_INPUT_FLAG_AUTOCORRECT
   }
   f
 }
@@ -1939,7 +2185,7 @@ pub fn WireNavTransaction::progress(self : WireNavTransaction) -> Double {
 }
 
 ///|
-/// The 15 downlink view-tree mutation opcodes (`D-01` / Q-01 `D-02`).
+/// The 17 downlink view-tree mutation opcodes (`D-01` / Q-01 `D-02` / Q-02 `D-01`).
 #derive(Eq, @debug.Debug)
 pub(all) enum DownlinkOp {
   CreateView(view_id~ : Int32, kind~ : ViewKind)
@@ -1962,6 +2208,14 @@ pub(all) enum DownlinkOp {
   SetCanvasFrame(view_id~ : Int32, frame~ : WireCanvasFrame)
   SetCanvasA11yNodes(view_id~ : Int32, nodes~ : Array[WireCanvasA11yNode])
   TriggerHaptic(view_id~ : Int32, kind~ : HapticKind, haptic_seq~ : Int32)
+  RegisterImage(
+    image_id~ : Int32,
+    format~ : WireImageFormat,
+    width~ : Int32,
+    height~ : Int32,
+    payload~ : Bytes
+  )
+  UnregisterImage(image_id~ : Int32)
 }
 
 ///|
@@ -1982,16 +2236,21 @@ pub fn DownlinkOp::opcode(self : DownlinkOp) -> Int32 {
     SetCanvasFrame(..) => 13
     SetCanvasA11yNodes(..) => 14
     TriggerHaptic(..) => 15
+    RegisterImage(..) => 16
+    UnregisterImage(..) => 17
   }
 }
 
 ///|
 /// Returns the required intra-frame execution phase (`0..3`):
-/// 0=CreateView, 1=Insert/Remove/Reorder, 2=Set*/TriggerHaptic, 3=DestroyView.
+/// 0=CreateView, 1=Insert/Remove/Reorder/RegisterImage, 2=Set*/TriggerHaptic, 3=DestroyView/UnregisterImage.
 pub fn DownlinkOp::phase(self : DownlinkOp) -> Int32 {
   match self {
     CreateView(..) => 0
-    InsertChild(..) | RemoveChild(..) | ReorderChildren(..) => 1
+    InsertChild(..)
+    | RemoveChild(..)
+    | ReorderChildren(..)
+    | RegisterImage(..) => 1
     SetLayoutFrame(..)
     | SetBoxStyle(..)
     | SetShapedText(..)
@@ -2002,7 +2261,7 @@ pub fn DownlinkOp::phase(self : DownlinkOp) -> Int32 {
     | SetCanvasFrame(..)
     | SetCanvasA11yNodes(..)
     | TriggerHaptic(..) => 2
-    DestroyView(..) => 3
+    DestroyView(..) | UnregisterImage(..) => 3
   }
 }
 
@@ -2023,7 +2282,7 @@ pub fn DownlinkFrame::is_full_sync(self : DownlinkFrame) -> Bool {
 }
 
 ///|
-/// The 13 uplink event kinds (`D-01` / Q-01 `D-02`).
+/// The 14 uplink event kinds (`D-01` / Q-01 `D-02` / Q-02 `D-06`).
 #derive(Eq, @debug.Debug)
 pub(all) enum UplinkKind {
   Press
@@ -2039,6 +2298,7 @@ pub(all) enum UplinkKind {
   NavTransaction(WireNavTransaction)
   CanvasA11yAction(action~ : CanvasA11yActionKind, item_id~ : Int32)
   CanvasBackingLost
+  TextInputSubmit
 }
 
 ///|
@@ -2057,6 +2317,7 @@ pub fn UplinkKind::code(self : UplinkKind) -> Int32 {
     NavTransaction(_) => 11
     CanvasA11yAction(..) => 12
     CanvasBackingLost => 13
+    TextInputSubmit => 14
   }
 }
 
