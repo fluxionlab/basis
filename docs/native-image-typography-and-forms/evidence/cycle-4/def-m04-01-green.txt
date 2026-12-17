@@ -1,0 +1,6 @@
+=== DEF-M04-01 Green Evidence (After @layout.percent(1.0) Fix) ===
+ClippedCard: id=21 parent=2 x=12.00 y=625.50 w=80.00 h=40.00
+cardParent: id=2 parent=1 kind=1 x=0.00 y=0.00 w=390.00 h=1161.50
+ScrollView: id=1 w=390.00 h=800.00 cw=390.00 ch=1161.50
+--- grep percent(>1) ---
+NO_OTHER_PERCENT_GT_1

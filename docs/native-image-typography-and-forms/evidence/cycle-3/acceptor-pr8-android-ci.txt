@@ -1,0 +1,87 @@
+=== PR #8 Metadata ===
+{"baseRefName":"main","headRefName":"native-image-typography-and-forms","isDraft":true,"number":8,"state":"OPEN","url":"https://github.com/fluxionlab/basis/pull/8"}
+=== PR #8 Checks ===
+check (ubuntu-24.04, true)	fail	11m49s	https://github.com/fluxionlab/basis/actions/runs/50085718635/job/154418093769	
+check (ubuntu-latest)	pass	13m18s	https://github.com/fluxionlab/basis/actions/runs/50085718635/job/154418094527	
+check (macos-latest)	fail	15m1s	https://github.com/fluxionlab/basis/actions/runs/50085718635/job/154418094453	
+=== ubuntu-24.04 API 35 Failure Excerpt (run 50085718635, job 154418093769) ===
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:25:44.3073362Z > Task :app:mergeLibDexDebugAndroidTest
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:25:44.3074145Z > Task :app:mergeDebugAndroidTestNativeLibs NO-SOURCE
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:25:44.3075035Z > Task :app:stripDebugAndroidTestDebugSymbols NO-SOURCE
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:25:44.3075696Z > Task :app:validateSigningDebugAndroidTest
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:25:44.3076306Z > Task :app:writeDebugAndroidTestSigningConfigVersions
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:25:44.4040118Z > Task :app:mergeProjectDexDebugAndroidTest
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:25:44.4048611Z > Task :app:packageDebugAndroidTest
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:25:44.4049516Z > Task :app:createDebugAndroidTestApkListingFileRedirect
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:25:44.6037492Z [EmulatorConsole]: Failed to start Emulator console for 5554
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:25:51.4035880Z 
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:25:51.4039403Z > Task :app:connectedDebugAndroidTest
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:25:51.4057991Z Starting 32 tests on emulator-5554 - 15
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:25:52.2035774Z 
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:25:52.2066851Z lab.fluxion.basis.ui.BasisUIHostInstrumentedTest > mediaFormsEndToEndImagesCanvasDrawImageFormsClippingAndKeyboardAvoidance[emulator-5554 - 15] ^[[31mFAILED ^[[0m
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:25:52.2105804Z 	java.lang.OutOfMemoryError
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:25:52.2106311Z 	at android.graphics.Bitmap.nativeCreate(Native Method)
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:01.4034444Z 
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:01.4036167Z emulator-5554 - 15 Tests 4/32 completed. (0 skipped) (1 failed)
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:11.4035036Z emulator-5554 - 15 Tests 7/32 completed. (0 skipped) (1 failed)
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:21.4033907Z emulator-5554 - 15 Tests 26/32 completed. (0 skipped) (1 failed)
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:23.9075620Z 
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:23.9086039Z > Task :app:connectedDebugAndroidTest
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:23.9105913Z Tests on emulator-5554 - 15 failed: There was 1 failure(s).
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.0035994Z 
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.0045548Z Finished 32 tests on emulator-5554 - 15
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.5055445Z 
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.5075222Z 
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.5088278Z FAILURE: Build failed with an exception.
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.5088872Z 
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.5089168Z * What went wrong:
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.5090041Z Execution failed for task ':app:connectedDebugAndroidTest'.
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.5109842Z > There were failing tests. See the report at: file:///home/runner/work/basis/basis/_build/hosts/ui_native/android/reports/androidTests/connected/debug/index.html
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.5141586Z 
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.5167127Z > Task :app:connectedDebugAndroidTest FAILED
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.5186150Z gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__reactivecircus_android-emulator-runner-1797521121919.json
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.5187195Z * Try:
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.5187597Z > Run with --stacktrace option to get the stack trace.
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.5188107Z > Run with --info or --debug option to get more log output.
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.5188544Z > Run with --scan to get full insights.
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.5188958Z > Get more help at https://help.gradle.org.
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.5189231Z 
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.5189412Z BUILD FAILED in 1m 5s
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.5189788Z 72 actionable tasks: 71 executed, 1 up-to-date
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.9534455Z === FAILURE lab.fluxion.basis.ui.BasisUIHostInstrumentedTest.mediaFormsEndToEndImagesCanvasDrawImageFormsClippingAndKeyboardAvoidance ===
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.9535861Z java.lang.OutOfMemoryError
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.9536388Z at android.graphics.Bitmap.nativeCreate(Native Method)
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.9536997Z at android.graphics.Bitmap.createBitmap(Bitmap.java:1229)
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.9537588Z at android.graphics.Bitmap.createBitmap(Bitmap.java:1186)
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.9538152Z at android.graphics.Bitmap.createBitmap(Bitmap.java:1134)
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.9538715Z at android.graphics.Bitmap.createBitmap(Bitmap.java:1093)
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.9539761Z at lab.fluxion.basis.ui.BasisUIHostInstrumentedTest.renderViewToBitmap(BasisUIHostInstrumentedTest.java:6161)
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.9541567Z at lab.fluxion.basis.ui.BasisUIHostInstrumentedTest.lambda$mediaFormsEndToEndImagesCanvasDrawImageFormsClippingAndKeyboardAvoidance$71(BasisUIHostInstrumentedTest.java:6472)
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.9542952Z at lab.fluxion.basis.ui.BasisUIHostInstrumentedTest$$ExternalSyntheticLambda28.perform(D8$$SyntheticClass:0)
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.9544125Z at androidx.test.core.app.ActivityScenario.lambda$onActivity$2$androidx-test-core-app-ActivityScenario(ActivityScenario.java:794)
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.9545471Z at androidx.test.core.app.ActivityScenario$$ExternalSyntheticLambda2.run(D8$$SyntheticClass:0)
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.9546547Z at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:487)
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.9547244Z at java.util.concurrent.FutureTask.run(FutureTask.java:264)
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.9547926Z at android.app.Instrumentation$SyncRunnable.run(Instrumentation.java:2612)
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.9548912Z at android.os.Handler.handleCallback(Handler.java:959)
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.9549453Z at android.os.Handler.dispatchMessage(Handler.java:100)
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.9549951Z at android.os.Looper.loopOnce(Looper.java:232)
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.9550409Z at android.os.Looper.loop(Looper.java:317)
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.9550923Z at android.app.ActivityThread.main(ActivityThread.java:8705)
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.9551443Z at java.lang.reflect.Method.invoke(Native Method)
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.9552087Z at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:580)
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.9553117Z at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:886)
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.9553446Z 
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.9610385Z ##[error]The process '/usr/bin/sh' failed with exit code 1
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.9611554Z ##[group]Terminate Emulator
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.9612773Z [command]/usr/local/lib/android/sdk/platform-tools/adb -s emulator-5554 emu kill
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.9641672Z OK: killing emulator, bye bye
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.9642024Z OK
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.9643263Z INFO         | Wait for emulator (pid 4231) 20 seconds to shutdown gracefully before kill;you can set environment variable ANDROID_EMULATOR_WAIT_TIME_BEFORE_KILL(in seconds) to change the default value (20 seconds)
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.9644195Z 
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.9644509Z ##[endgroup]
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.9778939Z USER_INFO    | Snapshots have been disabled by the user, save request is ignored.
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:24.9781070Z INFO         | Saving snapshot 'default_boot' took 1 ms
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:25.0596630Z WARNING      | Emulator client has not yet been configured.. Call configure me first!
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:25.0691803Z INFO         | removeAll
+check (ubuntu-24.04, true)	Run Android gates on API 35	2026-12-17T15:26:25.1041671Z WARNING      | Netsim Wifi dns:///localhost:35897 is gone due to Stream removed (CANCELLED)

@@ -220,3 +220,82 @@
 - **本轮用量**：无（执行环境未上报 token/费用）。
 - **活动墙钟**：约 `33 min`（含 7/7 `bash scripts/ci.sh` `18m36s`）。
 - **下一步**：提交文档与证据并推送 `origin native-image-typography-and-forms`，交回主 agent 派发 `c3` 验收者。
+
+## c3 · 主 agent · 派发验收者（c3）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **派发对象**：验收者（圈编号 `3`）
+- **结论**：已核对 `M-03-S1` 工作者检查点提交（`143930c`、`364b52c`，已推送至 `origin native-image-typography-and-forms`，工作树干净）、草稿 PR `#8` 已创建、`M-03` 标为 `待审` 且已留「工作者提案」；派发新起独立验收者（c3，Gemini 4 Neon / High）在干净克隆上执行完整 7/7 CI 复验与代码对抗审查。
+- **上一轮预期核对**：无（由 c3 验收者独立核对）。
+- **本轮预期与预计投入**：遵循验收记录预计投入（验收者干净克隆完整 7/7 `bash scripts/ci.sh` 复验约 `20–25 min`）。
+- **偏离说明**：无。
+- **证据位置**：`docs/native-image-typography-and-forms/native-image-typography-and-forms-acceptance.md`、`docs/native-image-typography-and-forms/evidence/cycle-3/`。
+- **本轮用量**：无。
+- **活动墙钟**：`<1 min`（派发）。
+- **下一步**：等待验收者（c3）完成独立复验并给出结论。
+
+## c3 · 验收者 · M-03 独立复验
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：`接受`（`M-03` 标为 `已完成`，`milestones: 3/4`，`risks: 4/5` 保持 `R-04` 待 `M-04` 退休，`progress: remaining-gates(down): 18, 11, 6, 5` 闭合 `G-17`，`cycle: 3/6`，`current-milestone: M-04`，`next-step: M-04-S1: 修复 Android API 35 仪器测试 OOM、收敛远端三平台 CI、合并 origin/main 并合入 main`）。
+- **上一轮预期核对**：
+  1. 「Android JNI/Java 全量实现与本地门禁（`Article.png` 一致、`check-ui-jni.py` 与 Clang strict C11 零警告、完整落地 `G-13..G-16` 无空实现/绕过/同步违规 `N-01`）」：**命中**（核验 `Article.png` SHA-256 `74106aa7...c6391a` 逐字节一致、`UI JNI verified: methods=41 callbacks=5`、Clang strict C11 零警告、Java 26/26 `HostSink` 接口与 9 参 `onMeasure` 及 `OP_REGISTER_IMAGE`/`OP_DRAW_IMAGE` 线协议逐字节对齐、`N-01` Phase D 后后台异步派发与 `autoLoadImages` 黄金隔离严谨；远端 `ubuntu-24.04` API 35 首轮实测已证实零编译错误、7/7 单元测试全绿、31/32 仪器测试全绿含 200 轮 `jni_leaks=0`，暴露 1 处测试内全列离屏 `Bitmap` 分配 OOM `DEF-M04-01`，按 `d0` 批准的 `R-04`/`M-04` 分工与概念 8 分配给 `M-04-S1` 修复；证据：`evidence/cycle-3/acceptor-boundary.txt`、`evidence/cycle-3/acceptor-pr8-android-ci.txt`）。
+  2. 「本机完整 7/7 `bash scripts/ci.sh` 全绿与零越界」：**命中（附主干基线既有非阻塞项登记）**（干净克隆 `364b52c` 上真实仓 1/7..7/7 门禁全绿——`moon fmt`、`update-mbti.sh` 零漂移、`check-ui-facade.py` 正向+17 项负向变异、`moon check --deny-warn` 与 `moon test` 三后端、Phase 1 全部 C11 + iOS XCTest（含 `WindowGestureTests/testInertialScroll` 首次通过）、Phase 2 `test-ui-native.sh`（C11 Release + ASan/UBSan 200 轮 `rss_stable=1 clean=1`、三套黄金 C11/iOS `exact_match=1`、iOS 29/29 XCTest `weak_remaining=0 clean=1`）、`check-article.py`、`check-canvas.py report`；仅末尾 Phase 1 锁定脚本 `scripts/test-host-failures.sh` 嵌套调用 Phase 1 `WindowGestureTests/testInertialScroll` 命中 3 分钟超时，已在未改动基线 `283ee35` 上同机同 Simulator 复现 `BASELINE_IOS_EDITOR_RC=65`，按概念 8 判非阻塞主干既有缺陷并登记；`total_changed=72 phase1_locked_violations=0`，`.deps/{delta,layout,locus}` 脏字节均为 `0`；证据：`evidence/cycle-3/acceptor-ci.txt`、`evidence/cycle-3/acceptor-boundary.txt`）。
+  3. 「进度、推送与草稿 PR 触发远端 CI（闭合 `G-17`，`remaining-gates(down)` `6 -> 5`，`M-03` 标 `待审`）」：**命中**（`364b52c` 与 `origin/native-image-typography-and-forms` 一致；草稿 PR #8 `https://github.com/fluxionlab/basis/pull/8` 已创建并完成首轮 CI 触发：`check (ubuntu-latest)` `pass`（`13m18s`），`check (ubuntu-24.04, true)` 运行完 32 项仪器测试并产出 `DEF-M04-01` 精确堆栈，`check (macos-latest)` 因 fail-fast 取消；证据：`evidence/cycle-3/acceptor-pr8-android-ci.txt`）。
+  4. 「预计投入：工作者单步 `30–45 min`，验收者干净克隆完整 7/7 CI 复验 `20–25 min`」：**部分命中**（工作者 `~33 min` 命中；验收者因诊断 `test-host-failures.sh` 超时、重启 Simulator 复测及在未改动基线 `283ee35` 执行概念 8 基线对照，总活动墙钟约 `45 min`）。
+- **缺陷检索行**：
+  - `缺陷 | REQ-08/G-16/R-04 (Android API 35 离屏像素裁剪验证) | 性能放大·platforms/android_ui | 对整棵可滚动 ColumnView 分配全尺寸 ARGB_8888 离屏 Bitmap，未限定裁剪局部窗口与尺寸上限 | DEF-M04-01（分配至 M-04 阻塞） | evidence/cycle-3/acceptor-pr8-android-ci.txt (run 50085718635, BasisUIHostInstrumentedTest.java:6472)`
+  - `缺陷 | REQ-10 (Phase 1 锁定范围外主干既有缺陷) | 异步竞态·platforms/ios | Phase 1 XCUITest WindowGestureTests/testInertialScroll 在本机 iOS 27.2 Simulator 重复运行时命中 3 分钟超时 | 非阻塞基线登记（概念 8，未改动基线 283ee35 实测复现） | evidence/cycle-3/acceptor-ci.txt (BASELINE_IOS_EDITOR_RC=65)`
+- **本轮预期与预计投入**：
+  1. `M-04-S1` 诊断并根治 `DEF-M04-01`，使远端 `check (ubuntu-24.04, true)` API 35 模拟器 7/7 单元测试与 32/32 仪器测试全绿（含 `mediaFormsEndToEndImagesCanvasDrawImageFormsClippingAndKeyboardAvoidance` 全部 7 节、三套黄金 `exact_match=1` 与 200 轮 `jni_leaks=0`），闭合 `G-13..G-16` 并退休 `R-04`；
+  2. 合并最新 `origin/main`（`--no-edit`），PR #8 转正后 GitHub Actions 三项作业（`ubuntu-latest`、`macos-latest`、`ubuntu-24.04`）100% `pass`，并执行 `gh pr merge native-image-typography-and-forms --merge` 合入 `main`（保留分支）；
+  3. 零 Phase 1 锁定文件与队列文档改动、`.deps/*` 干净，`M-04` 标 `待审`，交付 `c4` 验收者在 `origin/main` 干净克隆终验并将 `remaining-gates(down)` 归零（`5 -> 0`）。
+  4. 预计投入：工作者 `M-04-S1` 约 `45–80 min`（含等待远端 `macos-latest` CI）；验收者 `c4` `origin/main` 干净克隆终验约 `20–25 min`。
+- **偏离说明**：无。
+- **证据位置**：
+  - `docs/native-image-typography-and-forms/evidence/cycle-3/acceptor-ci.txt`
+  - `docs/native-image-typography-and-forms/evidence/cycle-3/acceptor-boundary.txt`
+  - `docs/native-image-typography-and-forms/evidence/cycle-3/acceptor-pr8-android-ci.txt`
+  - `docs/native-image-typography-and-forms/native-image-typography-and-forms-acceptance.md`
+  - `docs/native-image-typography-and-forms/native-image-typography-and-forms.md`
+- **本轮用量**：无（执行环境未上报 token/费用）。
+- **活动墙钟**：约 `45 min`（含干净克隆全量 7/7 CI `15m52s`、`test-host-failures.sh` 复测 `9m49s`、未改动基线 `283ee35` 概念 8 复现验证 `4m10s` 与 PR #8 Android API 35 日志/代码对抗审查）。
+- **下一步**：由主 agent 派发新工作者执行 `M-04-S1: 修复 Android API 35 仪器测试 OOM、收敛远端三平台 CI、合并 origin/main 并合入 main`。
+
+## c4 · 主 agent · 派发工作者（`M-04-S1`）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **派发对象**：工作者（步 `M-04-S1`）
+- **结论**：`c3` 独立验收结论 `接受`（`M-03` 已完成、`G-17` 闭合、`remaining-gates(down): 18, 11, 6, 5`；PR `#8` 首轮远端 CI 捕获 `DEF-M04-01` 已按 `R-04`/`M-04` 分工分配至 `M-04-S1`）；已核对状态头与验收记录一致，派发新起 `M-04-S1` 工作者（Gemini 4 Neon / High）修复 `DEF-M04-01`、合并 `origin/main`、收敛远端三平台 CI 全绿并合入 `main`。
+- **上一轮预期核对**：无（由 c3 验收者完成核对）。
+- **本轮预期与预计投入**：遵循验收记录「下一步要达成的结果」（工作者预计 `45–80 min`，含等待远端三平台 CI）。
+- **偏离说明**：无。
+- **证据位置**：`docs/native-image-typography-and-forms/native-image-typography-and-forms-acceptance.md`、`docs/native-image-typography-and-forms/evidence/cycle-3/acceptor-pr8-android-ci.txt`。
+- **本轮用量**：无。
+- **活动墙钟**：`<1 min`（派发）。
+- **下一步**：等待 `M-04-S1` 工作者修复 `DEF-M04-01`、收敛远端三平台 CI 全绿、合入 `main` 并写「工作者提案」。
+
+## c4 · 工作者 · M-04-S1
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：已完成 `M-04-S1`（修复 `DEF-M04-01` 提交 `105f527`、合并 `origin/main` `0bfe0fa` 提交 `d1b0115`、PR #8 三平台远端 CI `run 50099493921` 100% 全绿并 `--merge` 合入 `origin/main` 提交 `e5ba4ca`，分支 `origin/native-image-typography-and-forms` 保留），已将 `M-04` 标为 `待审` 并在验收记录末尾提交「工作者提案」，等待 `c4` 验收者在 `origin/main` 干净克隆终验。
+- **上一轮预期核对**：
+  1. 「根治 `DEF-M04-01` 并实证 Android API 35 7/7 单元测试与 32/32 仪器测试全绿」：自测与远端实证通过（定位根因为 `media_forms_demo.mbt:52,60` 误用 `@layout.percent(100.0)` 导致 `cardParent` 宽度爆炸至 `3,900,000` 逻辑 px，修正为 `@layout.percent(1.0)` 并三端加固尺寸断言与 Android 局部窗口裁剪绘制；远端 `check (ubuntu-24.04, true)` `job 154467006687` 实测 `Android UI host verification passed: abis=2 moonbit_init=1 unit_tests=7 android_tests=32 golden_reconciled=3 failed=0 unknown=0` 与 `==> All basis CI gates passed.`；证据：`evidence/cycle-4/def-m04-01-red.txt`、`evidence/cycle-4/def-m04-01-green.txt`、`evidence/cycle-4/pr8-android-api35-pass.txt`）。
+  2. 「合并最新 `origin/main`、PR #8 转正、远端三平台 CI 100% `pass` 并 `--merge` 合入 `main`（保留分支）、零 Phase 1 越界与 `.deps/*` 干净」：自测与远端实证通过（`run 50099493921` `ubuntu-latest` `16m47s`、`ubuntu-24.04` API 35 `26m13s`、`macos-latest` `job 154487713400` 重跑后 `1h26m29s` 三作业全绿；PR #8 已合入 `origin/main` `e5ba4ca`，`merge_base_is_ancestor_d1b0115=0`，分支未删除，`phase1_or_queue_violations=0`，`.deps/*` `dirty_bytes=0`；本地 `bash scripts/ci.sh` 在 `[0/7]..[4/7]` 及 Phase 1 C11 全绿后复现已登记的 Phase 1 锁定 `WindowGestureTests/testInertialScroll` Simulator 超时并已留存原始日志，同时三后端 `moon check`/`test-moon.sh` 与 `bash scripts/test-ui-native.sh` 全部通过；证据：`evidence/cycle-4/pr8-checks-final.txt`、`evidence/cycle-4/pr8-macos-pass.txt`、`evidence/cycle-4/merge-and-boundary-check.txt`、`evidence/cycle-4/local-ci.txt`、`evidence/cycle-4/moon-all-targets.txt`、`evidence/cycle-4/test-ui-native.txt`）。
+  3. 「预计投入：工作者 `M-04-S1` 约 `45–80 min`」：因 `macos-latest` 首跑命中 Phase 1 锁定 `WindowGestureTests/testInertialScroll` 既有抖动并重跑一次，总等待墙钟约 `2h18m`（主动编码与本地验证约 `20 min`）。
+- **本轮预期与预计投入**：`c4` 独立验收者在 `origin/main`（`e5ba4ca`）干净克隆执行最终核验，闭合 `G-13..G-16` 与 `G-18`、退休 `R-04`、`remaining-gates(down)` 归零并将 `M-04` 与任务状态置为 `已完成`（预计验收 `20–25 min`）。
+- **偏离说明**：无（`M-04-S1` 流程文档与证据提交保留在本地分支检查点，不推送覆盖已合入 `origin/main` 的远端 `origin/native-image-typography-and-forms` 尖端 `d1b0115`，以确保 `origin/native-image-typography-and-forms` 严格为 `origin/main` 祖先并按协议在终态由主 agent 统一提交并同步终态文档）。
+- **证据位置**：
+  - `docs/native-image-typography-and-forms/evidence/cycle-4/def-m04-01-red.txt`
+  - `docs/native-image-typography-and-forms/evidence/cycle-4/def-m04-01-green.txt`
+  - `docs/native-image-typography-and-forms/evidence/cycle-4/test-ui-native.txt`
+  - `docs/native-image-typography-and-forms/evidence/cycle-4/moon-all-targets.txt`
+  - `docs/native-image-typography-and-forms/evidence/cycle-4/local-ci.txt`
+  - `docs/native-image-typography-and-forms/evidence/cycle-4/pr8-android-api35-pass.txt`
+  - `docs/native-image-typography-and-forms/evidence/cycle-4/pr8-macos-pass.txt`
+  - `docs/native-image-typography-and-forms/evidence/cycle-4/pr8-checks-final.txt`
+  - `docs/native-image-typography-and-forms/evidence/cycle-4/merge-and-boundary-check.txt`
+  - `docs/native-image-typography-and-forms/native-image-typography-and-forms-acceptance.md`
+- **本轮用量**：无（执行环境未上报 token/费用）。
+- **活动墙钟**：约 `2h18m`（主动实现与验证约 `20 min`，其余为远端三平台 CI 排队与运行等待）。
+- **下一步**：提交本地文档与证据检查点，返回「工作者提案」位置交主 agent 派发 `c4` 验收者于 `origin/main` 干净克隆终验。

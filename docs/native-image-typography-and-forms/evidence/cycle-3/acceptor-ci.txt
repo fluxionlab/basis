@@ -1,0 +1,113 @@
+=== Clean Clone Commit: 364b52c ===
+=== CI Gate Headers (Real Repo Run: lines 1..10070) ===
+1:==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+2:==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+4:==> [2/7] Updating & verifying package interfaces (.mbti)...
+26:==> [3/7] Typechecking across targets (moon check --deny-warn)...
+36:==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+2022:==> [5/7] Running isomorphic test suite on js backend...
+4001:==> [6/7] Running isomorphic test suite on wasm-gc backend...
+5980:==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+9997:==> [ui_native] Checking UI public facade invariants...
+9999:==> [ui_native] Checking portable ISO C11 stub...
+10000:==> [ui_native] Building foreign_library archive (release, --deny-warn)...
+10004:==> [ui_native] Verifying generated C against src/ui_native/abi.h...
+10005:==> [ui_native] Compiling shared C11 pool, wire codec, canvas, host, and roundtrip...
+10006:==> [ui_native] Checking archive ABI, single moonbit_init, and #borrow boundaries...
+10011:==> [ui_native] Linking and running C11 roundtrip + Q-01 (15-step), Q-02 (18-step), Q-03 (19-step) golden trajectories + 50,000-row scale + 200-round RSS endurance...
+10017:==> [ui_native] Compiling and running C11 roundtrip under ASan + UBSan...
+10020:==> [ui_native] Checking Android UI JNI boundary and strict C11 bridge...
+10022:==> [ios_ui] Using iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+10026:==> [ios_ui] Compiling libbasis_ui.a for arm64-apple-ios16.0 (iphoneos)...
+10027:==> [ios_ui] Building BasisUI.app for iphoneos...
+10040:==> [ios_ui] Compiling libbasis_ui.a for arm64-apple-ios16.0-simulator (iphonesimulator)...
+10041:==> [ios_ui] Running BasisUIHostTests on iOS Simulator...
+10051:==> [ios_ui] Extracting iOS UIView-readback Q-01 (15-step), Q-02 (18-step) & Q-03 (19-step) golden JSONs and 200-round endurance summary...
+10071:==> Verifying failure propagation in an isolated fixture...
+10375:==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+10376:==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+10378:==> [2/7] Updating & verifying package interfaces (.mbti)...
+10400:==> [3/7] Typechecking across targets (moon check --deny-warn)...
+10410:==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+12396:==> [5/7] Running isomorphic test suite on js backend...
+
+=== UI Native / C11 / Golden / JNI / iOS UI Summary ===
+UI facade check passed: ui_values=17 ui_types=37 ui_methods=405 builders=10 blueprints=6 leaked=0 ignore_hits=0 unknown=0
+UI facade qualification passed: mutations_rejected=17 ui_values=17 ui_types=37 ui_methods=405 builders=10 blueprints=6 leaked=0 ignore_hits=0 unknown=0
+C11 root=1 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1
+C11 root=2 rejected_events=14 rejected_frames=60 lifecycle=1000 clean=1
+UI facade check passed: ui_values=17 ui_types=37 ui_methods=405 builders=10 blueprints=6 leaked=0 ignore_hits=0 unknown=0
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=10 callbacks=7 failed=0 unknown=0
+C11 endurance 200-round summary: endurance_rounds=200 rss_40=34209792 rss_80=34209792 rss_120=34226176 rss_160=34226176 rss_200=34242560 peak_rss=34242560 net_delta=32768 rss_stable=1 asan=0 clean=1
+C11 ui_native roundtrip passed: pool_tests=4 wire_tests=2 canvas_tests=2 host_tests=2 abi_tests=3 showcase_steps=15 list_editor_steps=18 scale_50k=1 nav_canvas_steps=19 endurance_rounds=200 rss_stable=1 clean=1
+UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+UI nav-and-canvas golden trajectory reconciled: steps=19 bytes=540703 demo_ignore_count=0 exact_match=1 failed=0 unknown=0
+C11 endurance 200-round summary: endurance_rounds=200 rss_40=127926272 rss_80=163119104 rss_120=198443008 rss_160=233586688 rss_200=268795904 peak_rss=268795904 net_delta=140869632 rss_stable=1 asan=1 clean=1
+C11 ui_native roundtrip passed: pool_tests=4 wire_tests=2 canvas_tests=2 host_tests=2 abi_tests=3 showcase_steps=15 list_editor_steps=18 scale_50k=1 nav_canvas_steps=19 endurance_rounds=200 rss_stable=1 clean=1
+UI JNI verified: methods=41 callbacks=5 failed=0 unknown=0
+BasisUI XCTest summary: Passed 29 of 29
+BASIS_UI_IOS_ENDURANCE rounds=200 normal=100 abrupt=100 weak_remaining=0 elapsed_ms=28378.1 clean=1
+BASIS_UI_IOS_CUSTOM_ROOT depth=5 views=15 texts=3 buttons=3 press_ops=1 reconnect=1 label_matched=0 clean=1
+UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+UI nav-and-canvas golden trajectory reconciled: steps=19 bytes=540703 demo_ignore_count=0 exact_match=1 failed=0 unknown=0
+iOS UI host verification passed: sdks=2 moonbit_init=1 tests=29 golden_reconciled=3 failed=0 unknown=0
+Ordinary article passed=1 failed=0 unknown=0
+UI facade check passed: ui_values=17 ui_types=37 ui_methods=405 builders=10 blueprints=5 leaked=0 ignore_hits=0 unknown=0
+UI facade qualification passed: mutations_rejected=17 ui_values=17 ui_types=37 ui_methods=405 builders=10 blueprints=5 leaked=0 ignore_hits=0 unknown=0
+
+=== Phase 1 First Run WindowGestureTests/testInertialScroll ===
+7019:XCTest discovered [('EditorTests/testAdaptiveWindow', 'Passed'), ('EditorTests/testArticleCoalescedClear', 'Passed'), ('EditorTests/testArticleDraws', 'Passed'), ('EditorTests/testArticleFocus', 'Passed'), ('EditorTests/testArticlePictures', 'Passed'), ('EditorTests/testArticleRaces', 'Passed'), ('EditorTests/testArticleRejectedRemoval', 'Passed'), ('EditorTests/testArticleSourceRecovery', 'Passed'), ('EditorTests/testArticleStagedRelease', 'Passed'), ('EditorTests/testArticleTitle', 'Passed'), ('EditorTests/testDocumentAppearanceAndActivation', 'Passed'), ('EditorTests/testDocumentToolbar', 'Passed'), ('EditorTests/testEditWhileMoveIsUnconfirmed', 'Passed'), ('EditorTests/testHandover', 'Passed'), ('EditorTests/testHandoverBeforeWindow', 'Passed'), ('EditorTests/testHandoverInteriorSelection', 'Passed'), ('EditorTests/testInputLimit', 'Passed'), ('EditorTests/testOneTimeCode', 'Passed'), ('EditorTests/testPendingAndInFlight', 'Passed'), ('EditorTests/testPixelEdges', 'Passed'), ('EditorTests/testPublication', 'Passed'), ('EditorTests/testRegistration', 'Passed'), ('EditorTests/testRelease', 'Passed'), ('EditorTests/testReplacementBeforeResign', 'Passed'), ('EditorTests/testReplay', 'Passed'), ('EditorTests/testSystemFontScale', 'Passed'), ('EditorTests/testWindow', 'Passed'), ('EditorTests/testWindowBounds', 'Passed'), ('EditorTests/testWindowSafeArea', 'Passed'), ('PasskeyTests/testLogin', 'Passed'), ('WindowGestureTests/testInertialScroll', 'Passed')]
+17438:      "testIdentifierString" : "WindowGestureTests/testInertialScroll",
+17439:      "testIdentifierURL" : "test://com.apple.xcode/Basis/BasisUITests/WindowGestureTests/testInertialScroll",
+
+=== Phase 1 test-host-failures.sh Timeout (broken C11 link -> editor iOS XCTest) ===
+303:Unexpected result for broken C11 link (65)
+7320:Failing tests:
+7321:	-[WindowGestureTests testInertialScroll]
+7364:      "failureText" : "Test exceeded execution time allowance of 3 minutes",
+7367:      "testIdentifierString" : "WindowGestureTests/testInertialScroll",
+7368:      "testIdentifierURL" : "test://com.apple.xcode/Basis/BasisUITests/WindowGestureTests/testInertialScroll",
+7369:      "testName" : "testInertialScroll"
+
+=== Baseline 283ee35 Reproduction (Concept 8: Non-Blocking Pre-Existing Phase 1 Simulator Timeout) ===
+BASELINE_COMMIT=283ee357f113cc51e112f8f57b8be5c56eb46dc7 BASELINE_IOS_EDITOR_RC=65
+  ],
+  "environmentDescription" : "Basis · Built with macOS 27.2.1",
+  "expectedFailures" : 0,
+  "failedTests" : 1,
+  "finishTime" : 1797523169.667,
+  "passedTests" : 30,
+  "result" : "Failed",
+  "runtimeWarnings" : [
+
+  ],
+  "skippedTests" : 0,
+  "startTime" : 1797522941.848,
+  "statistics" : [
+
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "Test exceeded execution time allowance of 3 minutes",
+      "targetName" : "BasisUITests",
+      "testIdentifier" : 31,
+      "testIdentifierString" : "WindowGestureTests/testInertialScroll",
+      "testIdentifierURL" : "test://com.apple.xcode/Basis/BasisUITests/WindowGestureTests/testInertialScroll",
+      "testName" : "testInertialScroll"
+    }
+  ],
+  "title" : "Test - Basis",
+  "topInsights" : [
+    {
+      "category" : "Longest Test Runs",
+      "impact" : "54% of duration",
+      "text" : "2 longest test runs with outlier durations exceeding 4.01s (three standard deviations)"
+    }
+  ],
+  "totalTestCount" : 31
+}

@@ -1,0 +1,9 @@
+=== PR #8 Merge & Ancestor Check ===
+{"baseRefName":"main","headRefName":"native-image-typography-and-forms","headRefOid":"d1b011595e01b369592aa157030e2d9ffad32de3","mergeCommit":{"oid":"e5ba4cabc9b3a7364a61685f67e7d6f3c47571fc"},"mergedAt":"2026-12-17T18:19:50Z","number":8,"state":"MERGED","url":"https://github.com/fluxionlab/basis/pull/8"}
+merge_base_is_ancestor_d1b0115=0
+d1b011595e01b369592aa157030e2d9ffad32de3	refs/heads/native-image-typography-and-forms
+=== Boundary Check: 0bfe0fa...origin/main ===
+total_changed_0bfe0fa_to_origin_main=72 phase1_or_queue_violations=0
+.deps/delta dirty_bytes=0
+.deps/layout dirty_bytes=0
+.deps/locus dirty_bytes=0

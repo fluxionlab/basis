@@ -1,0 +1,13 @@
+=== Article.png SHA-256 ===
+74106aa76b96815e94c953caa716c2acdcc361bf20745f352cf9c829c8c6391a  platforms/shared/assets/Article.png
+74106aa76b96815e94c953caa716c2acdcc361bf20745f352cf9c829c8c6391a  platforms/android_ui/app/src/main/assets/Article.png
+ARTICLE_PNG_IDENTICAL=1
+=== Upstream .deps Status ===
+.deps/delta dirty_bytes=0
+.deps/layout dirty_bytes=0
+.deps/locus dirty_bytes=0
+=== Changed Files (283ee35...364b52c) ===
+total_changed=72 phase1_locked_violations=0
+=== Remote Sync ===
+LOCAL_HEAD=364b52c37e405d70540a6d740b69e4ad14a48fa9
+ORIGIN_HEAD=364b52c37e405d70540a6d740b69e4ad14a48fa9

@@ -1,0 +1,10 @@
+check (macos-latest)	Run CI gates	2026-12-17T17:21:12.3525290Z UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+check (macos-latest)	Run CI gates	2026-12-17T17:21:12.4816500Z UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+check (macos-latest)	Run CI gates	2026-12-17T17:21:12.7876010Z UI nav-and-canvas golden trajectory reconciled: steps=19 bytes=540703 demo_ignore_count=0 exact_match=1 failed=0 unknown=0
+check (macos-latest)	Run CI gates	2026-12-17T17:26:17.0314230Z BasisUI XCTest summary: Passed 29 of 29
+check (macos-latest)	Run CI gates	2026-12-17T17:26:17.6468880Z BASIS_UI_IOS_ENDURANCE rounds=200 normal=100 abrupt=100 weak_remaining=0 elapsed_ms=82097.0 clean=1
+check (macos-latest)	Run CI gates	2026-12-17T17:26:17.7353940Z UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+check (macos-latest)	Run CI gates	2026-12-17T17:26:17.7984430Z UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+check (macos-latest)	Run CI gates	2026-12-17T17:26:17.9170230Z UI nav-and-canvas golden trajectory reconciled: steps=19 bytes=540703 demo_ignore_count=0 exact_match=1 failed=0 unknown=0
+check (macos-latest)	Run CI gates	2026-12-17T17:26:18.0258960Z iOS UI host verification passed: sdks=2 moonbit_init=1 tests=29 golden_reconciled=3 failed=0 unknown=0
+check (macos-latest)	Run CI gates	2026-12-17T18:18:39.4466950Z ==> All basis CI gates passed.

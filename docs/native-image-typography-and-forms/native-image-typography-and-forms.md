@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 0/3
-cycle: 2/6
-current-milestone: M-03
-milestones: 2/4
+cycle: 3/6
+current-milestone: M-04
+milestones: 3/4
 risks: 4/5
-progress: remaining-gates(down): 18, 11, 6
+progress: remaining-gates(down): 18, 11, 6, 5
 reentries: 0
-next-step: M-03-S1: Android Views / StaticLayout / BitmapFactory / Canvas / JNI 完整实现、本机 7/7 CI 与草稿 PR
+next-step: M-04-S1: 修复 Android API 35 仪器测试 OOM、收敛远端三平台 CI、合并 origin/main 并合入 main
 ```
 
 # 设计文档：`native-image-typography-and-forms`
@@ -263,7 +263,7 @@ next-step: M-03-S1: Android Views / StaticLayout / BitmapFactory / Canvas / JNI 
 - **初始步划分**：
   - `M-02-S1`：实现 `BasisUITextParagraph.{h,m}`、`BasisUIHost.{h,m}`、`BasisUIViews.{h,m}`、`BasisUI.xcodeproj/project.pbxproj` 与 `BasisUIHostTests.m` 全部新增测试，跑通 `bash scripts/test-ui-native.sh` 并推送检查点。
 
-### M-03（状态：`待审`）：Android Views / StaticLayout / BitmapFactory / Canvas / JNI 完整实现、本地 7/7 CI 与草稿 PR
+### M-03（状态：`已完成`）：Android Views / StaticLayout / BitmapFactory / Canvas / JNI 完整实现、本地 7/7 CI 与草稿 PR
 
 - **可观察结果**：Android 宿主与 JNI 完整实现三源 `BitmapFactory` 异步解码与统一绘制、Canvas `DrawImage`、`StaticLayout` 排版属性、`EditText` 表单与 `on_submit`、圆角容器裁剪（硬件 `ClipToOutline` + 软件 `dispatchDraw`）及全量 API 35 仪器测试与单元测试；本机完整 7/7 `bash scripts/ci.sh` 全绿并开启草稿 PR 启动远端三平台 CI。
 - **覆盖要求**：`REQ-01`–`REQ-10`（Android 端全部代码与测试 + 本地全量 CI）。
@@ -275,7 +275,7 @@ next-step: M-03-S1: Android Views / StaticLayout / BitmapFactory / Canvas / JNI 
 - **初始步划分**：
   - `M-03-S1`：实现 `platforms/android_ui/` 全部 C JNI / Java 宿主代码、资源文件、单元测试与 `BasisUIHostInstrumentedTest.java` 新增测试，更新 `scripts/check-ui-jni.py`，跑通本机 7/7 `bash scripts/ci.sh`，推送分支并开启草稿 PR 触发远端 API 35 模拟器 CI。
 
-### M-04（状态：`开放`）：远端三平台 CI 收敛、PR 合入 `main` 与 `origin/main` 干净克隆终验
+### M-04（状态：`待审`）：远端三平台 CI 收敛、PR 合入 `main` 与 `origin/main` 干净克隆终验
 
 - **可观察结果**：最新 `origin/main` 合入分支无冲突，PR 转正且 GitHub Actions 三作业（`ubuntu-latest`、`macos-latest`、`ubuntu-24.04` API 35 模拟器含全部新增仪器测试与 3 套黄金 `exact_match=1`）全绿，PR 通过 `--merge` 合入 `main`（保留分支），并在 `origin/main` 干净克隆上通过完整 7/7 `bash scripts/ci.sh`。
 - **覆盖要求**：`REQ-09`, `REQ-10`, `REQ-11` 及 `REQ-01`–`REQ-08` Android API 35 真机终验。

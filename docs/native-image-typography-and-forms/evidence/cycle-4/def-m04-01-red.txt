@@ -1,0 +1,7 @@
+=== DEF-M04-01 Red Evidence (Before @layout.percent(100.0) -> percent(1.0) Fix) ===
+ClippedCard: id=21 parent=2 x=12.00 y=617.50 w=80.00 h=40.00
+cardParent: id=2 parent=1 kind=1 x=0.00 y=0.00 w=3900000.00 h=1153.50
+ScrollView: id=1 w=39000.00 h=800.00 cw=3900000.00 ch=1153.50
+--- grep percent(100.0) ---
+src/ui_demos/media_forms_demo.mbt:52:      .with_width(@layout.percent(100.0)),
+src/ui_demos/media_forms_demo.mbt:60:        .with_width(@layout.percent(100.0))
