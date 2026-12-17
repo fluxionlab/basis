@@ -289,6 +289,7 @@ pub fn CanvasPrepareContext::measure_and_attach_text(
   style~ : @layout.TextStyle = @layout.TextStyle::default(),
   max_width? : Double,
 ) -> Int32 {
+  guard self.canvas.scene.contains(node) else { return 0 }
   let avail_w = match max_width {
     Some(w) if is_finite_f64(w) && w > 0.0 => @layout.AvailableSpace::definite(w)
     _ => @layout.AvailableSpace::max_content()
@@ -318,6 +319,7 @@ pub fn CanvasPrepareContext::attach_shared_layout_text(
   node : @locus.SceneNodeId,
   text_view : ViewHandle,
 ) -> Int32 {
+  guard self.canvas.scene.contains(node) else { return 0 }
   let vid = text_view.view_id()
   guard vid > 0 else { return 0 }
   match self.core.views.get(vid) {
@@ -973,6 +975,17 @@ pub fn CanvasViewBuilder::border(
 }
 
 ///|
+pub fn CanvasViewBuilder::bind_border(
+  self : CanvasViewBuilder,
+  getter : () -> (Color, Double),
+) -> Unit {
+  match self.record {
+    Some(rec) => bind_box_border(self.core, rec, getter)
+    None => ()
+  }
+}
+
+///|
 pub fn CanvasViewBuilder::corner_radius(
   self : CanvasViewBuilder,
   radius : Double,
@@ -989,7 +1002,27 @@ pub fn CanvasViewBuilder::opacity(
   value : Double,
 ) -> Unit {
   match self.record {
-    Some(rec) => set_box_opacity(self.core, rec, value)
+    Some(rec) => {
+      match rec.opacity_effect {
+        Some(h) => {
+          h.dispose()
+          rec.opacity_effect = None
+        }
+        None => ()
+      }
+      set_box_opacity(self.core, rec, value)
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn CanvasViewBuilder::bind_opacity(
+  self : CanvasViewBuilder,
+  getter : () -> Double,
+) -> Unit {
+  match self.record {
+    Some(rec) => bind_box_opacity(self.core, rec, getter)
     None => ()
   }
 }

@@ -364,3 +364,92 @@ test "DEF-05 regression: SoftwareCanvasBacking exact damage set union preserves 
   assert_true(app.is_strictly_clean())
   assert_true(host.text_pool().is_clean())
 }
+
+///|
+test "M-03 R-11: SoftwareCanvasBacking and VirtualMobileHost saturate physical dims at 16384" {
+  // Oversized width saturates to 16384 while keeping small height safe from OOM.
+  let wide = SoftwareCanvasBacking::new(100000.0, 2.0, 2.0)
+  assert_eq(wide.width(), 16384)
+  assert_eq(wide.height(), 4)
+  assert_eq(wide.byte_length(), 16384 * 4 * 4)
+
+  // Oversized height saturates to 16384.
+  let tall = SoftwareCanvasBacking::new(2.0, 100000.0, 2.0)
+  assert_eq(tall.width(), 4)
+  assert_eq(tall.height(), 16384)
+  assert_eq(tall.byte_length(), 4 * 16384 * 4)
+
+  // logical * scale overflowing to +Inf saturates to 16384.
+  let inf_w = SoftwareCanvasBacking::new(1.0e308, 2.0, 2.0)
+  assert_eq(inf_w.width(), 16384)
+  assert_eq(inf_w.height(), 4)
+
+  // Extreme logical sample coordinates safely return 0U.
+  assert_eq(wide.sample_logical_rgba(-1.0e12, -1.0e12), 0U)
+  assert_eq(wide.sample_logical_rgba(1.0e308, 1.0e308), 0U)
+
+  // VirtualMobileHost::submit saturates target_w/target_h to 16384 and reuses backing across incremental frames.
+  let host = VirtualMobileHost::new(host_gen=1)
+  let df = @locus.DisplayFrame::from_parts(
+    [@locus.Rect::new(0.0, 0.0, 10.0, 2.0)],
+    [
+      @locus.RenderOp::draw_rect_fill(
+        @locus.Rect::new(0.0, 0.0, 10.0, 2.0),
+        @locus.Paint::Solid(@locus.Color::from_u32_rgba(0xff0000ffU)),
+      ),
+    ],
+  )
+  let enc = @locus.WireEncoder::new()
+  let wire = enc.encode(df)
+  let cf1 = @ui_wire.WireCanvasFrame::new(
+    full_redraw=true,
+    logical_width=1.0e12,
+    logical_height=2.0,
+    scale=2.0,
+    active_text_ids=[],
+    wire_bytes=wire,
+  )
+  let frame1 = @ui_wire.encode_frame({
+    host_gen: 1,
+    frame_seq: 1,
+    base_seq: 0,
+    flags: @ui_wire.FLAG_FULL_SYNC,
+    ops: [
+      @ui_wire.DownlinkOp::CreateView(
+        view_id=1,
+        kind=@ui_wire.ViewKind::CanvasView,
+      ),
+      @ui_wire.DownlinkOp::InsertChild(parent_id=0, child_id=1, index=0),
+      @ui_wire.DownlinkOp::SetCanvasFrame(view_id=1, frame=cf1),
+    ],
+  })
+  assert_true(host.submit(frame1))
+  let v1 = host.view(1).unwrap()
+  let b1 = v1.canvas_backing.unwrap()
+  assert_eq(b1.width(), 16384)
+  assert_eq(b1.height(), 4)
+  assert_eq(v1.canvas_full_redraw_count, 1)
+
+  // Second incremental frame with same oversized dims must match target_w==16384 and reuse backing (no forced full_redraw).
+  let cf2 = @ui_wire.WireCanvasFrame::new(
+    full_redraw=false,
+    logical_width=1.0e12,
+    logical_height=2.0,
+    scale=2.0,
+    active_text_ids=[],
+    wire_bytes=wire,
+  )
+  let frame2 = @ui_wire.encode_frame({
+    host_gen: 1,
+    frame_seq: 2,
+    base_seq: 1,
+    flags: 0,
+    ops: [@ui_wire.DownlinkOp::SetCanvasFrame(view_id=1, frame=cf2)],
+  })
+  assert_true(host.submit(frame2))
+  let v2 = host.view(1).unwrap()
+  assert_eq(v2.canvas_full_redraw_count, 1)
+  assert_eq(v2.canvas_redraw_count, 2)
+  host.destroy()
+  assert_true(host.text_pool().is_clean())
+}

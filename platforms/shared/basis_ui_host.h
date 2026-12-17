@@ -51,6 +51,7 @@ typedef struct basis_ui_view {
   double corner_radius;
   double opacity;
   basis_ui_a11y_role_t a11y_role;
+  int32_t pointer_events;
   uint16_t *a11y_label;
   int32_t a11y_label_len;
   int has_shaped_text;
@@ -257,6 +258,20 @@ int32_t basis_ui_host_enqueue_text_input_focus(
     int32_t focused);
 
 int32_t basis_ui_host_tick(basis_ui_host_t *host, int32_t instance);
+int32_t basis_ui_host_reconnect_ext(
+    basis_ui_host_t *old_host,
+    int32_t instance,
+    int32_t new_host_gen,
+    double width,
+    double height,
+    double scale,
+    int32_t dark_mode,
+    double safe_top,
+    double safe_left,
+    double safe_bottom,
+    double safe_right,
+    double keyboard_inset,
+    double font_scale);
 
 void basis_ui_host_write_step_json(
     FILE *fp,

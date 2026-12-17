@@ -88,6 +88,7 @@ expected_native = {
     'nativeMount',
     'nativeTick',
     'nativeReconnect',
+    'nativeReconnectExt',
     'nativeDispose',
     'nativeStat',
     'nativeEnqueuePress',

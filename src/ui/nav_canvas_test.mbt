@@ -1888,3 +1888,268 @@ test "M-01 Step 2: navigation_stack & bottom_sheet wrapper frames match exact vi
   assert_true(app.is_strictly_clean())
   assert_true(host.text_pool().is_clean())
 }
+
+///|
+test "M-03 R-11: CanvasPrepareContext::measure_and_attach_text guards dangling node before measure (zero Party 1 leak)" {
+  let canvas_ctrl = @ui.CanvasController::new()
+  let removed_node : Ref[@locus.SceneNodeId] = Ref(@locus.SceneNodeId::none())
+  let run_dangling = Ref(false)
+  let dangling_res = Ref(-1)
+  let none_res = Ref(-1)
+  let shared_res = Ref(-1)
+  let text_handle : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+
+  let app = @ui.UiApp::mount(
+    ctx => {
+      @ui.column(ctx)
+      ..children(cctx => {
+        text_handle.val = @ui.static_text(cctx, "Shared Host Text").handle()
+        @ui.canvas_view(cctx)
+        ..style(
+          @layout.BoxStyle::default().with_size(
+            @layout.px(120.0),
+            @layout.px(60.0),
+          ),
+        )
+        ..controller(canvas_ctrl)
+        ..setup((scene, _router, _scope) => {
+          let tmp = scene.create_node(
+            visual=@locus.NodeVisual::from_text_run(
+              @locus.TextRunVisual::new(@locus.Color::black()),
+            ),
+            rect=@locus.Rect::new(0.0, 0.0, 60.0, 20.0),
+          )
+          ignore(scene.append_child(scene.root(), tmp))
+          ignore(scene.remove_node(tmp))
+          removed_node.val = tmp
+        })
+        ..on_prepare(pctx => {
+          if run_dangling.val {
+            run_dangling.val = false
+            dangling_res.val = pctx.measure_and_attach_text(
+              removed_node.val,
+              "Must Not Measure",
+            )
+            none_res.val = pctx.measure_and_attach_text(
+              @locus.SceneNodeId::none(),
+              "Must Not Measure None",
+            )
+            shared_res.val = pctx.attach_shared_layout_text(
+              removed_node.val,
+              text_handle.val,
+            )
+          }
+        })
+        .mount()
+      })
+      .mount()
+    },
+    host_gen=1,
+    width=200.0,
+    height=200.0,
+    scale=2.0,
+  ).unwrap()
+  let host = @ui.VirtualMobileHost::new(host_gen=1)
+  assert_true(host.tick(app))
+  let measures_before = host.text_pool().measure_count()
+  let active_before = host.text_pool().active_count()
+
+  run_dangling.val = true
+  canvas_ctrl.mark_dirty()
+  assert_true(host.tick(app))
+  assert_eq(dangling_res.val, 0)
+  assert_eq(none_res.val, 0)
+  assert_eq(shared_res.val, 0)
+  assert_eq(host.text_pool().measure_count(), measures_before)
+  assert_eq(host.text_pool().active_count(), active_before)
+  assert_eq(canvas_ctrl.stats().unwrap().canvas_layout_held_texts, 0)
+
+  assert_true(app.dispose(host.text_pool()))
+  host.destroy()
+  assert_true(app.is_strictly_clean())
+  assert_true(host.text_pool().is_clean())
+}
+
+///|
+test "M-03 R-10: VirtualMobileHost aggregates multi-BottomSheet isolation across close, destroy, insert, reorder, and preserves NavigationStack" {
+  // Part A: Real UiApp with two sibling bottom_sheets + normal sibling in same stack.
+  let sheet1 = @ui.BottomSheetController::new()
+  let sheet2 = @ui.BottomSheetController::new()
+  let sibling_h : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let sheet1_h : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let sheet2_h : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let app = @ui.UiApp::mount(
+    ctx => {
+      @ui.stack(ctx)
+      ..style(
+        @layout.flex_column().with_size(
+          @layout.percent(1.0),
+          @layout.percent(1.0),
+        ),
+      )
+      ..children(st => {
+        sibling_h.val = @ui.box(st)..a11y(label="Background Sibling").handle()
+        sheet1_h.val = @ui.bottom_sheet(st, controller=sheet1)
+          ..a11y(label="Sheet 1")
+          .handle()
+        sheet2_h.val = @ui.bottom_sheet(st, controller=sheet2)
+          ..a11y(label="Sheet 2")
+          .handle()
+      })
+      .mount()
+    },
+    host_gen=1,
+    width=390.0,
+    height=600.0,
+    scale=2.0,
+  ).unwrap()
+  let host = @ui.VirtualMobileHost::new(host_gen=1)
+  assert_true(host.tick(app))
+  let sib_id = sibling_h.val.view_id()
+  let s1_id = sheet1_h.val.view_id()
+  let s2_id = sheet2_h.val.view_id()
+  assert_false(host.view(sib_id).unwrap().a11y_isolated)
+  assert_false(host.view(s1_id).unwrap().a11y_isolated)
+  assert_false(host.view(s2_id).unwrap().a11y_isolated)
+
+  // Open both sheets -> sibling isolated, neither open sheet isolated.
+  assert_true(sheet1.open(s => @ui.static_text(s, "S1").mount(), key="s1"))
+  assert_true(sheet2.open(s => @ui.static_text(s, "S2").mount(), key="s2"))
+  assert_true(host.tick(app))
+  assert_true(host.view(sib_id).unwrap().a11y_isolated)
+  assert_false(host.view(s1_id).unwrap().a11y_isolated)
+  assert_false(host.view(s2_id).unwrap().a11y_isolated)
+
+  // Close sheet1 while sheet2 remains open -> sibling MUST stay isolated, sheet1 becomes isolated, sheet2 stays un-isolated!
+  assert_true(sheet1.dismiss())
+  assert_true(host.tick(app))
+  assert_true(host.view(sib_id).unwrap().a11y_isolated)
+  assert_true(host.view(s1_id).unwrap().a11y_isolated)
+  assert_false(host.view(s2_id).unwrap().a11y_isolated)
+
+  // Close sheet2 -> all siblings immediately un-isolated!
+  assert_true(sheet2.dismiss())
+  assert_true(host.tick(app))
+  assert_false(host.view(sib_id).unwrap().a11y_isolated)
+  assert_false(host.view(s1_id).unwrap().a11y_isolated)
+  assert_false(host.view(s2_id).unwrap().a11y_isolated)
+
+  assert_true(app.dispose(host.text_pool()))
+  host.destroy()
+  assert_true(app.is_strictly_clean())
+  assert_true(host.text_pool().is_clean())
+
+  // Part B: Direct wire frames covering DestroyView of open sheet, dynamic InsertChild/ReorderChildren/RemoveChild,
+  // and non-interference with NavigationStack.
+  let h2 = @ui.VirtualMobileHost::new(host_gen=1)
+  let open_iso = @ui_wire.WireNavOverlayProps::try_new(
+    modal_a11y_isolate=true,
+    sheet_open=true,
+  ).unwrap()
+  let nav_props = @ui_wire.WireNavOverlayProps::try_new(
+    active_page_view_id=21,
+    modal_a11y_isolate=true,
+  ).unwrap()
+  let f1 = @ui_wire.encode_frame({
+    host_gen: 1,
+    frame_seq: 1,
+    base_seq: 0,
+    flags: @ui_wire.FLAG_FULL_SYNC,
+    ops: [
+      @ui_wire.DownlinkOp::CreateView(view_id=1, kind=@ui_wire.ViewKind::Stack),
+      @ui_wire.DownlinkOp::CreateView(view_id=2, kind=@ui_wire.ViewKind::Box),
+      @ui_wire.DownlinkOp::CreateView(
+        view_id=3,
+        kind=@ui_wire.ViewKind::BottomSheet,
+      ),
+      @ui_wire.DownlinkOp::CreateView(
+        view_id=4,
+        kind=@ui_wire.ViewKind::BottomSheet,
+      ),
+      @ui_wire.DownlinkOp::CreateView(
+        view_id=20,
+        kind=@ui_wire.ViewKind::NavigationStack,
+      ),
+      @ui_wire.DownlinkOp::CreateView(view_id=21, kind=@ui_wire.ViewKind::Box),
+      @ui_wire.DownlinkOp::CreateView(view_id=22, kind=@ui_wire.ViewKind::Box),
+      @ui_wire.DownlinkOp::InsertChild(parent_id=0, child_id=1, index=0),
+      @ui_wire.DownlinkOp::InsertChild(parent_id=1, child_id=2, index=0),
+      @ui_wire.DownlinkOp::InsertChild(parent_id=1, child_id=3, index=1),
+      @ui_wire.DownlinkOp::InsertChild(parent_id=1, child_id=4, index=2),
+      @ui_wire.DownlinkOp::InsertChild(parent_id=0, child_id=20, index=1),
+      @ui_wire.DownlinkOp::InsertChild(parent_id=20, child_id=21, index=0),
+      @ui_wire.DownlinkOp::InsertChild(parent_id=20, child_id=22, index=1),
+      @ui_wire.DownlinkOp::SetNavOverlayProps(view_id=3, props=open_iso),
+      @ui_wire.DownlinkOp::SetNavOverlayProps(view_id=4, props=open_iso),
+      @ui_wire.DownlinkOp::SetNavOverlayProps(view_id=20, props=nav_props),
+    ],
+  })
+  assert_true(h2.submit(f1))
+  assert_true(h2.view(2).unwrap().a11y_isolated)
+  assert_false(h2.view(3).unwrap().a11y_isolated)
+  assert_false(h2.view(4).unwrap().a11y_isolated)
+  // NavigationStack active_page isolation intact:
+  assert_false(h2.view(21).unwrap().a11y_isolated)
+  assert_true(h2.view(22).unwrap().a11y_isolated)
+
+  // Dynamic InsertChild of sibling 5 while sheets 3 & 4 are open -> sibling 5 immediately isolated!
+  let f2 = @ui_wire.encode_frame({
+    host_gen: 1,
+    frame_seq: 2,
+    base_seq: 1,
+    flags: 0,
+    ops: [
+      @ui_wire.DownlinkOp::CreateView(view_id=5, kind=@ui_wire.ViewKind::Box),
+      @ui_wire.DownlinkOp::InsertChild(parent_id=1, child_id=5, index=1),
+    ],
+  })
+  assert_true(h2.submit(f2))
+  assert_true(h2.view(5).unwrap().a11y_isolated)
+
+  // ReorderChildren in parent 1 keeps isolation invariant intact.
+  let f3 = @ui_wire.encode_frame({
+    host_gen: 1,
+    frame_seq: 3,
+    base_seq: 2,
+    flags: 0,
+    ops: [
+      @ui_wire.DownlinkOp::ReorderChildren(parent_id=1, child_ids=[4, 5, 3, 2]),
+    ],
+  })
+  assert_true(h2.submit(f3))
+  assert_true(h2.view(2).unwrap().a11y_isolated)
+  assert_true(h2.view(5).unwrap().a11y_isolated)
+  assert_false(h2.view(3).unwrap().a11y_isolated)
+  assert_false(h2.view(4).unwrap().a11y_isolated)
+
+  // DestroyView open sheet 3 directly (without RemoveChild) -> sheet 4 still open, siblings 2 & 5 stay isolated!
+  let f4 = @ui_wire.encode_frame({
+    host_gen: 1,
+    frame_seq: 4,
+    base_seq: 3,
+    flags: 0,
+    ops: [@ui_wire.DownlinkOp::DestroyView(view_id=3)],
+  })
+  assert_true(h2.submit(f4))
+  assert_true(h2.view(2).unwrap().a11y_isolated)
+  assert_true(h2.view(5).unwrap().a11y_isolated)
+  assert_false(h2.view(4).unwrap().a11y_isolated)
+
+  // DestroyView remaining open sheet 4 directly -> siblings 2 & 5 immediately un-isolated!
+  let f5 = @ui_wire.encode_frame({
+    host_gen: 1,
+    frame_seq: 5,
+    base_seq: 4,
+    flags: 0,
+    ops: [@ui_wire.DownlinkOp::DestroyView(view_id=4)],
+  })
+  assert_true(h2.submit(f5))
+  assert_false(h2.view(2).unwrap().a11y_isolated)
+  assert_false(h2.view(5).unwrap().a11y_isolated)
+  // NavigationStack children untouched throughout!
+  assert_false(h2.view(21).unwrap().a11y_isolated)
+  assert_true(h2.view(22).unwrap().a11y_isolated)
+
+  h2.destroy()
+  assert_true(h2.text_pool().is_clean())
+}

@@ -425,6 +425,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     int32_t *retired = NULL;
     size_t retiredCount = 0U;
     size_t retiredCap = 0U;
+    NSMutableArray<BasisUITextInputNodeView *> *pendingFocusCorrections = nil;
     _applyingDownlinkFrame = YES;
 
     if (isFullSync) {
@@ -481,8 +482,12 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                             }
                         }
                     }
+                    UIView *oldParent = existing.superview;
                     [existing detachFromHost];
                     [existing removeFromSuperview];
+                    if (oldParent != nil) {
+                        (void)BasisUISyncParentBottomSheetIsolation(oldParent, nil);
+                    }
                     if ([existing isKindOfClass:[BasisUITextInputNodeView class]]) {
                         [_dirtyInputs removeObject:(BasisUITextInputNodeView *)existing];
                     }
@@ -497,8 +502,12 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                                      : _viewsById[@(op.parent_id)].contentContainerView;
                 BasisUINodeView *child = _viewsById[@(op.child_id)];
                 if (parent != nil && child != nil) {
-                    if (child.superview == parent) {
+                    UIView *oldParent = child.superview;
+                    if (oldParent == parent) {
                         [child removeFromSuperview];
+                    } else if (oldParent != nil) {
+                        [child removeFromSuperview];
+                        (void)BasisUISyncParentBottomSheetIsolation(oldParent, nil);
                     }
                     NSInteger idx = (NSInteger)op.index;
                     NSInteger maxIdx = (NSInteger)parent.subviews.count;
@@ -509,6 +518,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                     }
                     [parent insertSubview:child atIndex:idx];
                     child.parentViewId = op.parent_id;
+                    (void)BasisUISyncParentBottomSheetIsolation(parent, nil);
                 }
                 break;
             }
@@ -518,11 +528,19 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                                      : _viewsById[@(op.parent_id)].contentContainerView;
                 BasisUINodeView *child = _viewsById[@(op.child_id)];
                 if (child != nil) {
-                    if (parent == nil || child.superview == parent) {
+                    UIView *oldParent = child.superview;
+                    if (parent == nil || oldParent == parent) {
                         [child removeFromSuperview];
                     }
                     if (child.parentViewId == op.parent_id) {
                         child.parentViewId = -1;
+                        child.a11yIsolated = NO;
+                    }
+                    if (oldParent != nil) {
+                        (void)BasisUISyncParentBottomSheetIsolation(oldParent, nil);
+                    }
+                    if (parent != nil && parent != oldParent) {
+                        (void)BasisUISyncParentBottomSheetIsolation(parent, nil);
                     }
                 }
                 break;
@@ -536,6 +554,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                         [NSMutableSet setWithCapacity:(NSUInteger)op.child_count];
                     NSMutableArray<BasisUINodeView *> *orderedViews =
                         [NSMutableArray arrayWithCapacity:(NSUInteger)op.child_count];
+                    NSMutableSet<UIView *> *touchedOldParents = [NSMutableSet set];
                     for (int32_t i = 0; i < op.child_count; i++) {
                         int32_t cid = basis_ui_wire_read_i32_le(op.child_ids_le + (size_t)i * 4U);
                         [orderedIds addObject:@(cid)];
@@ -551,12 +570,16 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                                 [node removeFromSuperview];
                                 if (node.parentViewId == op.parent_id) {
                                     node.parentViewId = -1;
+                                    node.a11yIsolated = NO;
                                 }
                             }
                         }
                     }
                     for (BasisUINodeView *child in orderedViews) {
                         if (child.superview != parent) {
+                            if (child.superview != nil) {
+                                [touchedOldParents addObject:child.superview];
+                            }
                             [parent addSubview:child];
                         }
                         child.parentViewId = op.parent_id;
@@ -582,6 +605,10 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                         }
                         slot += 1U;
                     }
+                    for (UIView *oldParent in touchedOldParents) {
+                        (void)BasisUISyncParentBottomSheetIsolation(oldParent, nil);
+                    }
+                    (void)BasisUISyncParentBottomSheetIsolation(parent, nil);
                 }
                 break;
             }
@@ -603,7 +630,8 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                                      cornerRadius:op.corner_radius
                                           opacity:op.opacity
                                          a11yRole:op.a11y_role
-                                        a11yLabel:label];
+                                        a11yLabel:label
+                                    boxStyleFlags:op.box_style_flags];
                 }
                 break;
             }
@@ -667,6 +695,12 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                                                 placeholder:placeholder
                                                  isFullSync:isFullSync];
                     [_dirtyInputs removeObject:ti];
+                    if (ti.needsFocusCorrection) {
+                        if (pendingFocusCorrections == nil) {
+                            pendingFocusCorrections = [NSMutableArray array];
+                        }
+                        [pendingFocusCorrections addObject:ti];
+                    }
                 }
                 break;
             }
@@ -759,8 +793,12 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                             }
                         }
                     }
+                    UIView *oldParent = view.superview;
                     [view detachFromHost];
                     [view removeFromSuperview];
+                    if (oldParent != nil) {
+                        (void)BasisUISyncParentBottomSheetIsolation(oldParent, nil);
+                    }
                     if ([view isKindOfClass:[BasisUITextInputNodeView class]]) {
                         [_dirtyInputs removeObject:(BasisUITextInputNodeView *)view];
                     }
@@ -787,6 +825,11 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     self.lastSeq = hdr.frame_seq;
     self.acceptedFrames += 1;
     self.lastFrameOps = hdr.op_count;
+    for (BasisUITextInputNodeView *ti in pendingFocusCorrections) {
+        if (_viewsById[@(ti.viewId)] == ti) {
+            (void)[ti emitFocusCorrectionIfNeeded];
+        }
+    }
     return 1;
 }
 
@@ -861,6 +904,10 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
 }
 
 - (int32_t)tickInstance:(int32_t)instance {
+    int32_t prevActive = self.activeInstance;
+    if (prevActive <= 0 && instance > 0) {
+        self.activeInstance = instance;
+    }
     [self synchronizeDirtyInputsForInstance:instance];
     gBasisUiActiveCallDepth += 1;
     basis_ui_install([self callbacks]);
@@ -868,6 +915,9 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     BasisUiCallbacks empty = {0};
     basis_ui_install(empty);
     gBasisUiActiveCallDepth -= 1;
+    if (prevActive <= 0) {
+        self.activeInstance = prevActive;
+    }
     return ok;
 }
 
@@ -891,6 +941,36 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
         (double)safeArea.left,
         (double)safeArea.bottom,
         (double)safeArea.right);
+    BasisUiCallbacks empty = {0};
+    basis_ui_install(empty);
+    gBasisUiActiveCallDepth -= 1;
+    return ok;
+}
+
+- (int32_t)reconnectInstanceExt:(int32_t)instance
+                     newHostGen:(int32_t)newHostGen
+                           size:(CGSize)size
+                          scale:(double)scale
+                       darkMode:(BOOL)darkMode
+                       safeArea:(UIEdgeInsets)safeArea
+                  keyboardInset:(double)keyboardInset
+                      fontScale:(double)fontScale {
+    [self destroyAllViews];
+    gBasisUiActiveCallDepth += 1;
+    basis_ui_install([self callbacks]);
+    int32_t ok = basis_ui_reconnect_ext(
+        instance,
+        newHostGen,
+        (double)size.width,
+        (double)size.height,
+        scale,
+        darkMode ? 1 : 0,
+        (double)safeArea.top,
+        (double)safeArea.left,
+        (double)safeArea.bottom,
+        (double)safeArea.right,
+        keyboardInset,
+        fontScale);
     BasisUiCallbacks empty = {0};
     basis_ui_install(empty);
     gBasisUiActiveCallDepth -= 1;
@@ -1348,13 +1428,41 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     return ok == 1;
 }
 
+- (void)scheduleAutoFlushIfNeeded {
+    if (self.autoFlushInteractiveEvents && self.activeInstance > 0 && !_scheduledAutoFlush) {
+        _scheduledAutoFlush = YES;
+        __weak typeof(self) weakSelf = self;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            BasisUIHost *strongSelf = weakSelf;
+            if (strongSelf == nil) {
+                return;
+            }
+            strongSelf->_scheduledAutoFlush = NO;
+            if (strongSelf.activeInstance > 0) {
+                (void)[strongSelf tickInstance:strongSelf.activeInstance];
+            }
+        });
+    }
+}
+
+- (BOOL)isApplyingDownlinkFrame {
+    return _applyingDownlinkFrame;
+}
+
 - (BOOL)dispatchPointerKind:(basis_ui_uplink_kind_t)kind
                      viewId:(int32_t)viewId
                       point:(CGPoint)point {
     if (self.activeInstance <= 0) {
         return NO;
     }
-    return [self enqueuePointerKind:kind viewId:viewId point:point instance:self.activeInstance] == 1;
+    int32_t ok = [self enqueuePointerKind:kind
+                                   viewId:viewId
+                                    point:point
+                                 instance:self.activeInstance];
+    if (ok == 1) {
+        [self scheduleAutoFlushIfNeeded];
+    }
+    return ok == 1;
 }
 
 - (BOOL)dispatchScrollForViewId:(int32_t)viewId
@@ -1386,20 +1494,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
         return;
     }
     [_dirtyInputs addObject:inputView];
-    if (self.autoFlushInteractiveEvents && self.activeInstance > 0 && !_scheduledAutoFlush) {
-        _scheduledAutoFlush = YES;
-        __weak typeof(self) weakSelf = self;
-        dispatch_async(dispatch_get_main_queue(), ^{
-            BasisUIHost *strongSelf = weakSelf;
-            if (strongSelf == nil) {
-                return;
-            }
-            strongSelf->_scheduledAutoFlush = NO;
-            if (strongSelf.activeInstance > 0) {
-                (void)[strongSelf tickInstance:strongSelf.activeInstance];
-            }
-        });
-    }
+    [self scheduleAutoFlushIfNeeded];
 }
 
 - (BOOL)dispatchTextInputSnapshotForViewId:(int32_t)viewId
@@ -1428,9 +1523,13 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     if (self.activeInstance <= 0) {
         return NO;
     }
-    return [self enqueueTextInputFocusForViewId:viewId
-                                        focused:focused
-                                       instance:self.activeInstance] == 1;
+    int32_t ok = [self enqueueTextInputFocusForViewId:viewId
+                                              focused:focused
+                                             instance:self.activeInstance];
+    if (ok == 1) {
+        [self scheduleAutoFlushIfNeeded];
+    }
+    return ok == 1;
 }
 
 - (BOOL)dispatchNavTransactionForViewId:(int32_t)viewId

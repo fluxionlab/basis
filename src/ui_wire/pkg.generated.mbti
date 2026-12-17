@@ -6,6 +6,10 @@ import {
 }
 
 // Values
+pub const BOX_STYLE_FLAGS_VALID_MASK : Int32 = 1
+
+pub const BOX_STYLE_FLAG_POINTER_EVENTS : Int32 = 1
+
 pub const CANVAS_A11Y_ACTIONS_VALID_MASK : Int32 = 15
 
 pub const CANVAS_A11Y_ACTION_ACTIVATE : Int32 = 1
@@ -263,9 +267,10 @@ pub fn WireBoxStyle::bg_rgba(Self) -> UInt32
 pub fn WireBoxStyle::border_rgba(Self) -> UInt32
 pub fn WireBoxStyle::border_width(Self) -> Double
 pub fn WireBoxStyle::corner_radius(Self) -> Double
-pub fn WireBoxStyle::new(bg_rgba? : UInt32, border_rgba? : UInt32, border_width? : Double, corner_radius? : Double, opacity? : Double, a11y_role? : A11yRole, a11y_label? : String) -> Self
+pub fn WireBoxStyle::new(bg_rgba? : UInt32, border_rgba? : UInt32, border_width? : Double, corner_radius? : Double, opacity? : Double, a11y_role? : A11yRole, a11y_label? : String, pointer_events? : Bool) -> Self
 pub fn WireBoxStyle::opacity(Self) -> Double
-pub fn WireBoxStyle::try_new(bg_rgba? : UInt32, border_rgba? : UInt32, border_width? : Double, corner_radius? : Double, opacity? : Double, a11y_role? : A11yRole, a11y_label? : String) -> Self?
+pub fn WireBoxStyle::pointer_events(Self) -> Bool
+pub fn WireBoxStyle::try_new(bg_rgba? : UInt32, border_rgba? : UInt32, border_width? : Double, corner_radius? : Double, opacity? : Double, a11y_role? : A11yRole, a11y_label? : String, pointer_events? : Bool) -> Self?
 
 #derive(Eq, @debug.Debug)
 pub struct WireCanvasA11yNode {

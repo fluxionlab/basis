@@ -30,10 +30,15 @@ import java.util.Set;
  * Mirrors platforms/ios_ui/BasisUIHost.m and platforms/shared/basis_ui_host.c.
  */
 public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink {
+    public interface FrameCommitListener {
+        void onFrameCommitted();
+    }
+
     private final int hostGen;
-    private final double scale;
+    private double scale;
     private final BasisUIViews.RootContainerView rootContainer;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private FrameCommitListener frameCommitListener;
     private int hostHandle;
     private int activeInstance;
     private int lastSeq;
@@ -93,6 +98,36 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
     @Override
     public double getScale() {
         return scale;
+    }
+
+    public void updateScale(double newScale) {
+        if (!(newScale > 0.0) || !Double.isFinite(newScale)) {
+            return;
+        }
+        if (Math.abs(newScale - this.scale) <= 1e-9) {
+            return;
+        }
+        this.scale = newScale;
+        boolean changed = false;
+        for (BasisUIViews.NodeView view : viewsById.values()) {
+            if (view.reapplyForScale(newScale)) {
+                changed = true;
+            }
+        }
+        if (changed && !applyingDownlinkFrame) {
+            layoutTree();
+        }
+    }
+
+    public void setFrameCommitListener(FrameCommitListener listener) {
+        this.frameCommitListener = listener;
+    }
+
+    private void notifyFrameCommitted() {
+        FrameCommitListener listener = this.frameCommitListener;
+        if (listener != null) {
+            listener.onFrameCommitted();
+        }
     }
 
     public int getActiveInstance() {
@@ -246,6 +281,26 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
         return nativeSelectRoot(rootKind);
     }
 
+    public int mountDefaultRoot(
+            double width,
+            double height,
+            boolean darkMode,
+            double safeTop,
+            double safeLeft,
+            double safeBottom,
+            double safeRight) {
+        return nativeMount(
+                hostGen,
+                width,
+                height,
+                scale,
+                darkMode ? 1 : 0,
+                safeTop,
+                safeLeft,
+                safeBottom,
+                safeRight);
+    }
+
     public int mountRoot(
             int rootKind,
             double width,
@@ -258,16 +313,8 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
         if (nativeSelectRoot(rootKind) != 1) {
             return 0;
         }
-        return nativeMount(
-                hostGen,
-                width,
-                height,
-                scale,
-                darkMode ? 1 : 0,
-                safeTop,
-                safeLeft,
-                safeBottom,
-                safeRight);
+        return mountDefaultRoot(
+                width, height, darkMode, safeTop, safeLeft, safeBottom, safeRight);
     }
 
     public int mountShowcase(
@@ -354,12 +401,22 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
         if (hostHandle <= 0 || instance <= 0) {
             return 0;
         }
-        synchronizeDirtyInputs(instance);
-        int ok = nativeTick(hostHandle, instance);
-        if (ok == 0) {
-            rejectedFrames += 1;
+        int prevActive = this.activeInstance;
+        if (prevActive <= 0) {
+            this.activeInstance = instance;
         }
-        return ok;
+        try {
+            synchronizeDirtyInputs(instance);
+            int ok = nativeTick(hostHandle, instance);
+            if (ok == 0) {
+                rejectedFrames += 1;
+            }
+            return ok;
+        } finally {
+            if (prevActive <= 0) {
+                this.activeInstance = prevActive;
+            }
+        }
     }
 
     public int submitFrame(byte[] frame) {
@@ -384,6 +441,7 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
             double safeLeft,
             double safeBottom,
             double safeRight) {
+        updateScale(newScale);
         destroyAllViews();
         if (hostHandle <= 0 || instance <= 0) {
             return 0;
@@ -400,6 +458,40 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                 safeLeft,
                 safeBottom,
                 safeRight);
+    }
+
+    public int reconnectInstanceExt(
+            int instance,
+            int newHostGen,
+            double width,
+            double height,
+            double newScale,
+            boolean darkMode,
+            double safeTop,
+            double safeLeft,
+            double safeBottom,
+            double safeRight,
+            double keyboardInset,
+            double fontScale) {
+        updateScale(newScale);
+        destroyAllViews();
+        if (hostHandle <= 0 || instance <= 0) {
+            return 0;
+        }
+        return nativeReconnectExt(
+                hostHandle,
+                instance,
+                newHostGen,
+                width,
+                height,
+                newScale,
+                darkMode ? 1 : 0,
+                safeTop,
+                safeLeft,
+                safeBottom,
+                safeRight,
+                keyboardInset,
+                fontScale);
     }
 
     public int disposeInstance(int instance) {
@@ -520,6 +612,7 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
         if (hostHandle <= 0 || instance <= 0) {
             return 0;
         }
+        updateScale(envScale);
         return nativeEnqueueEnvironment(
                 hostHandle,
                 instance,
@@ -720,6 +813,7 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                 nativeViewRetire(hostHandle, id);
             }
         }
+        notifyFrameCommitted();
     }
 
     public int destroyHost() {
@@ -840,6 +934,7 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
         boolean isFullSync = (flags & BasisUIGeometry.FLAG_FULL_SYNC) != 0;
 
         List<Integer> retiredIds = new ArrayList<>();
+        List<BasisUIViews.EditTextNodeView> pendingFocusCorrections = null;
         boolean geometryChanged = false;
         applyingDownlinkFrame = true;
         try {
@@ -901,7 +996,12 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                             if (existing instanceof BasisUIViews.EditTextNodeView) {
                                 dirtyInputs.remove((BasisUIViews.EditTextNodeView) existing);
                             }
+                            ViewGroup oldParent =
+                                    (existing.getParent() instanceof ViewGroup)
+                                            ? (ViewGroup) existing.getParent()
+                                            : null;
                             existing.detachAndCleanup();
+                            BasisUIViews.syncParentBottomSheetIsolation(oldParent, null);
                         }
                         BasisUIViews.NodeView created =
                                 BasisUIViews.createView(ctx, viewId, kind, this);
@@ -936,22 +1036,20 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                                     geometryChanged = true;
                                 }
                             } else {
-                                if (child.getParent() instanceof ViewGroup) {
-                                    if (child instanceof BasisUIViews.BottomSheetNodeView) {
-                                        ((BasisUIViews.BottomSheetNodeView) child)
-                                                .onRemovedFromParentContainer();
-                                    }
-                                    ((ViewGroup) child.getParent()).removeView(child);
+                                ViewGroup oldParent =
+                                        (child.getParent() instanceof ViewGroup)
+                                                ? (ViewGroup) child.getParent()
+                                                : null;
+                                if (oldParent != null) {
+                                    oldParent.removeView(child);
+                                    BasisUIViews.syncParentBottomSheetIsolation(oldParent, null);
                                 }
                                 int targetIdx = Math.max(0, Math.min(index, parent.getChildCount()));
                                 parent.addView(child, targetIdx);
-                                if (child instanceof BasisUIViews.BottomSheetNodeView) {
-                                    ((BasisUIViews.BottomSheetNodeView) child)
-                                            .onInsertedIntoParentContainer();
-                                }
                                 geometryChanged = true;
                             }
                             child.parentViewId = parentId;
+                            BasisUIViews.syncParentBottomSheetIsolation(parent, null);
                         }
                         break;
                     }
@@ -961,18 +1059,25 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                         ViewGroup parent = getChildContainerForParent(parentId);
                         BasisUIViews.NodeView child = viewsById.get(childId);
                         if (child != null) {
-                            if (parent == null || child.getParent() == parent) {
-                                if (child.getParent() instanceof ViewGroup) {
-                                    if (child instanceof BasisUIViews.BottomSheetNodeView) {
-                                        ((BasisUIViews.BottomSheetNodeView) child)
-                                                .onRemovedFromParentContainer();
-                                    }
-                                    ((ViewGroup) child.getParent()).removeView(child);
+                            ViewGroup oldParent =
+                                    (child.getParent() instanceof ViewGroup)
+                                            ? (ViewGroup) child.getParent()
+                                            : null;
+                            if (parent == null || oldParent == parent) {
+                                if (oldParent != null) {
+                                    oldParent.removeView(child);
                                     geometryChanged = true;
                                 }
                             }
                             if (child.parentViewId == parentId) {
                                 child.parentViewId = -1;
+                                child.setA11yIsolated(false);
+                            }
+                            if (oldParent != null) {
+                                BasisUIViews.syncParentBottomSheetIsolation(oldParent, null);
+                            }
+                            if (parent != null && parent != oldParent) {
+                                BasisUIViews.syncParentBottomSheetIsolation(parent, null);
                             }
                         }
                         break;
@@ -984,6 +1089,7 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                         if (parent != null) {
                             List<BasisUIViews.NodeView> orderedViews = new ArrayList<>(count);
                             Set<Integer> orderedSet = new HashSet<>(count * 2);
+                            Set<ViewGroup> touchedOldParents = new HashSet<>();
                             for (int c = 0; c < count; c++) {
                                 int cid = BasisUIGeometry.readI32LE(frame, off + 16 + c * 4);
                                 orderedSet.add(cid);
@@ -997,13 +1103,10 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                                 if (sub instanceof BasisUIViews.NodeView) {
                                     BasisUIViews.NodeView nv = (BasisUIViews.NodeView) sub;
                                     if (!orderedSet.contains(nv.viewId)) {
-                                        if (nv instanceof BasisUIViews.BottomSheetNodeView) {
-                                            ((BasisUIViews.BottomSheetNodeView) nv)
-                                                    .onRemovedFromParentContainer();
-                                        }
                                         parent.removeViewAt(c);
                                         if (nv.parentViewId == parentId) {
                                             nv.parentViewId = -1;
+                                            nv.setA11yIsolated(false);
                                         }
                                         geometryChanged = true;
                                     }
@@ -1012,17 +1115,11 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                             for (BasisUIViews.NodeView child : orderedViews) {
                                 if (child.getParent() != parent) {
                                     if (child.getParent() instanceof ViewGroup) {
-                                        if (child instanceof BasisUIViews.BottomSheetNodeView) {
-                                            ((BasisUIViews.BottomSheetNodeView) child)
-                                                    .onRemovedFromParentContainer();
-                                        }
-                                        ((ViewGroup) child.getParent()).removeView(child);
+                                        ViewGroup oldParent = (ViewGroup) child.getParent();
+                                        oldParent.removeView(child);
+                                        touchedOldParents.add(oldParent);
                                     }
                                     parent.addView(child);
-                                    if (child instanceof BasisUIViews.BottomSheetNodeView) {
-                                        ((BasisUIViews.BottomSheetNodeView) child)
-                                                .onInsertedIntoParentContainer();
-                                    }
                                     geometryChanged = true;
                                 }
                                 child.parentViewId = parentId;
@@ -1044,6 +1141,10 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                                 }
                                 geometryChanged = true;
                             }
+                            for (ViewGroup oldParent : touchedOldParents) {
+                                BasisUIViews.syncParentBottomSheetIsolation(oldParent, null);
+                            }
+                            BasisUIViews.syncParentBottomSheetIsolation(parent, null);
                         }
                         break;
                     }
@@ -1068,6 +1169,7 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                         double cornerRadius = BasisUIGeometry.readF64LE(frame, off + 32);
                         double opacity = BasisUIGeometry.readF64LE(frame, off + 40);
                         int units = BasisUIGeometry.readI32LE(frame, off + 48);
+                        int boxStyleFlags = BasisUIGeometry.readI32LE(frame, off + 52);
                         String label = BasisUIGeometry.readUtf16LE(frame, off + 56, units);
                         BasisUIViews.NodeView view = viewsById.get(viewId);
                         if (view != null) {
@@ -1079,6 +1181,7 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                                     opacity,
                                     a11yRole,
                                     label,
+                                    boxStyleFlags,
                                     scale);
                         }
                         break;
@@ -1166,6 +1269,12 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                                     isFullSync,
                                     scale);
                             dirtyInputs.remove(ti);
+                            if (ti.needsFocusCorrection()) {
+                                if (pendingFocusCorrections == null) {
+                                    pendingFocusCorrections = new ArrayList<>();
+                                }
+                                pendingFocusCorrections.add(ti);
+                            }
                         }
                         break;
                     }
@@ -1261,7 +1370,12 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                             if (view instanceof BasisUIViews.EditTextNodeView) {
                                 dirtyInputs.remove((BasisUIViews.EditTextNodeView) view);
                             }
+                            ViewGroup oldParent =
+                                    (view.getParent() instanceof ViewGroup)
+                                            ? (ViewGroup) view.getParent()
+                                            : null;
                             view.detachAndCleanup();
+                            BasisUIViews.syncParentBottomSheetIsolation(oldParent, null);
                             geometryChanged = true;
                         }
                         break;
@@ -1287,6 +1401,15 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
         this.lastSeq = frameSeq;
         this.acceptedFrames += 1;
         this.lastFrameOps = opCount;
+
+        if (pendingFocusCorrections != null) {
+            for (BasisUIViews.EditTextNodeView ti : pendingFocusCorrections) {
+                if (viewsById.get(ti.viewId) == ti) {
+                    ti.emitFocusCorrectionIfNeeded();
+                }
+            }
+        }
+        notifyFrameCommitted();
         return true;
     }
 
@@ -1427,12 +1550,33 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
         return ok == 1;
     }
 
+    private void scheduleAutoFlushIfNeeded() {
+        if (autoFlushInteractiveEvents && activeInstance > 0 && !scheduledAutoFlush) {
+            scheduledAutoFlush = true;
+            mainHandler.post(() -> {
+                scheduledAutoFlush = false;
+                if (activeInstance > 0 && hostHandle > 0) {
+                    tickInstance(activeInstance);
+                }
+            });
+        }
+    }
+
+    @Override
+    public boolean isApplyingDownlinkFrame() {
+        return applyingDownlinkFrame;
+    }
+
     @Override
     public boolean dispatchPointer(int kind, int viewId, double logicalX, double logicalY) {
         if (activeInstance <= 0) {
             return false;
         }
-        return enqueuePointer(kind, viewId, logicalX, logicalY, activeInstance) == 1;
+        int ok = enqueuePointer(kind, viewId, logicalX, logicalY, activeInstance);
+        if (ok == 1) {
+            scheduleAutoFlushIfNeeded();
+        }
+        return ok == 1;
     }
 
     @Override
@@ -1461,15 +1605,7 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
             return;
         }
         dirtyInputs.add(inputView);
-        if (autoFlushInteractiveEvents && activeInstance > 0 && !scheduledAutoFlush) {
-            scheduledAutoFlush = true;
-            mainHandler.post(() -> {
-                scheduledAutoFlush = false;
-                if (activeInstance > 0 && hostHandle > 0) {
-                    tickInstance(activeInstance);
-                }
-            });
-        }
+        scheduleAutoFlushIfNeeded();
     }
 
     @Override
@@ -1502,7 +1638,11 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
         if (activeInstance <= 0) {
             return false;
         }
-        return enqueueTextInputFocus(viewId, focused, activeInstance) == 1;
+        int ok = enqueueTextInputFocus(viewId, focused, activeInstance);
+        if (ok == 1) {
+            scheduleAutoFlushIfNeeded();
+        }
+        return ok == 1;
     }
 
     @Override

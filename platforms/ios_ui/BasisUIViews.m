@@ -80,6 +80,18 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
     return 0U;
 }
 
+static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
+    if (root == nil) {
+        return;
+    }
+    if ([root isKindOfClass:[BasisUITextInputNodeView class]]) {
+        [(BasisUITextInputNodeView *)root releaseNativeFocusForIsolation];
+    }
+    for (UIView *sub in root.subviews) {
+        releaseNativeFocusForIsolationInSubtree(sub);
+    }
+}
+
 @implementation BasisUINodeView
 
 - (instancetype)initWithViewId:(int32_t)viewId
@@ -105,9 +117,19 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
     return self;
 }
 
+- (BOOL)defaultUserInteractionEnabledWhenUnisolated {
+    return YES;
+}
+
 - (void)setA11yIsolated:(BOOL)a11yIsolated {
+    BOOL wasIsolated = _a11yIsolated;
     _a11yIsolated = a11yIsolated;
     self.accessibilityElementsHidden = a11yIsolated;
+    self.userInteractionEnabled =
+        a11yIsolated ? NO : [self defaultUserInteractionEnabledWhenUnisolated];
+    if (!wasIsolated && a11yIsolated) {
+        releaseNativeFocusForIsolationInSubtree(self);
+    }
 }
 
 - (UIView *)contentContainerView {
@@ -122,13 +144,65 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
     self.hostSink = nil;
 }
 
+- (BOOL)wantsDirectTouchHits {
+    return self.pointerEventsEnabled;
+}
+
+- (nullable UIView *)hitTest:(CGPoint)point withEvent:(nullable UIEvent *)event {
+    UIView *hit = [super hitTest:point withEvent:event];
+    if (hit == self && ![self wantsDirectTouchHits]) {
+        return nil;
+    }
+    return hit;
+}
+
+- (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    if (!self.pointerEventsEnabled) {
+        [super touchesBegan:touches withEvent:event];
+        return;
+    }
+    UITouch *touch = touches.anyObject;
+    CGPoint pt = touch != nil ? [touch locationInView:self] : CGPointZero;
+    [self.hostSink dispatchPointerKind:BASIS_UI_UPLINK_POINTER_DOWN viewId:self.viewId point:pt];
+}
+
+- (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    if (!self.pointerEventsEnabled) {
+        [super touchesMoved:touches withEvent:event];
+        return;
+    }
+    (void)touches;
+    (void)event;
+}
+
+- (void)touchesEnded:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    if (!self.pointerEventsEnabled) {
+        [super touchesEnded:touches withEvent:event];
+        return;
+    }
+    UITouch *touch = touches.anyObject;
+    CGPoint pt = touch != nil ? [touch locationInView:self] : CGPointZero;
+    [self.hostSink dispatchPointerKind:BASIS_UI_UPLINK_POINTER_UP viewId:self.viewId point:pt];
+}
+
+- (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event {
+    if (!self.pointerEventsEnabled) {
+        [super touchesCancelled:touches withEvent:event];
+        return;
+    }
+    UITouch *touch = touches.anyObject;
+    CGPoint pt = touch != nil ? [touch locationInView:self] : CGPointZero;
+    [self.hostSink dispatchPointerKind:BASIS_UI_UPLINK_POINTER_CANCEL viewId:self.viewId point:pt];
+}
+
 - (void)applyBoxStyleWithBgRGBA:(uint32_t)bgRGBA
                      borderRGBA:(uint32_t)borderRGBA
                     borderWidth:(double)borderWidth
                    cornerRadius:(double)cornerRadius
                         opacity:(double)opacity
                        a11yRole:(basis_ui_a11y_role_t)a11yRole
-                      a11yLabel:(NSString *)a11yLabel {
+                      a11yLabel:(NSString *)a11yLabel
+                  boxStyleFlags:(int32_t)boxStyleFlags {
     self.backgroundColor = BasisUIColorFromRGBA(bgRGBA);
     self.layer.borderColor = BasisUIColorFromRGBA(borderRGBA).CGColor;
     self.layer.borderWidth = (CGFloat)borderWidth;
@@ -136,6 +210,7 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
     self.alpha = (CGFloat)opacity;
     self.a11yRole = a11yRole;
     self.accessibilityLabel = a11yLabel ?: @"";
+    self.pointerEventsEnabled = (boxStyleFlags & BASIS_UI_BOX_STYLE_FLAG_POINTER_EVENTS) != 0;
 
     switch (a11yRole) {
         case BASIS_UI_A11Y_NONE:
@@ -262,6 +337,10 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
     return self;
 }
 
+- (BOOL)wantsDirectTouchHits {
+    return YES;
+}
+
 - (BOOL)triggerPress {
     id<BasisUIHostSink> sink = self.hostSink;
     if (sink == nil) {
@@ -343,9 +422,35 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
 @interface BasisUIInnerScrollView : UIScrollView
 @property (nonatomic, assign) BOOL lockOrigin;
 @property (nonatomic, assign) CGPoint lockedOrigin;
+@property (nonatomic, assign) BOOL horizontalEnabled;
+@property (nonatomic, assign) BOOL verticalEnabled;
+- (CGPoint)sanitizeAndLockOffset:(CGPoint)offset;
 @end
 
 @implementation BasisUIInnerScrollView
+
+- (instancetype)initWithFrame:(CGRect)frame {
+    self = [super initWithFrame:frame];
+    if (self != nil) {
+        _horizontalEnabled = YES;
+        _verticalEnabled = YES;
+    }
+    return self;
+}
+
+- (CGPoint)sanitizeAndLockOffset:(CGPoint)offset {
+    double maxX = fmax(0.0, (double)self.contentSize.width - (double)self.bounds.size.width);
+    double maxY = fmax(0.0, (double)self.contentSize.height - (double)self.bounds.size.height);
+    double x = self.horizontalEnabled ? sanitizeNonNegDouble((double)offset.x) : 0.0;
+    double y = self.verticalEnabled ? sanitizeNonNegDouble((double)offset.y) : 0.0;
+    if (x > maxX) {
+        x = maxX;
+    }
+    if (y > maxY) {
+        y = maxY;
+    }
+    return CGPointMake((CGFloat)x, (CGFloat)y);
+}
 
 - (void)scrollRectToVisible:(CGRect)rect animated:(BOOL)animated {
     (void)rect;
@@ -354,19 +459,23 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
 }
 
 - (void)setContentOffset:(CGPoint)contentOffset {
-    if (self.lockOrigin && !CGPointEqualToPoint(contentOffset, self.lockedOrigin)) {
-        [super setContentOffset:self.lockedOrigin];
+    if (self.lockOrigin) {
+        if (!CGPointEqualToPoint(contentOffset, self.lockedOrigin)) {
+            [super setContentOffset:self.lockedOrigin];
+        }
         return;
     }
-    [super setContentOffset:contentOffset];
+    [super setContentOffset:[self sanitizeAndLockOffset:contentOffset]];
 }
 
 - (void)setContentOffset:(CGPoint)contentOffset animated:(BOOL)animated {
-    if (self.lockOrigin && !CGPointEqualToPoint(contentOffset, self.lockedOrigin)) {
-        [super setContentOffset:self.lockedOrigin animated:NO];
+    if (self.lockOrigin) {
+        if (!CGPointEqualToPoint(contentOffset, self.lockedOrigin)) {
+            [super setContentOffset:self.lockedOrigin animated:NO];
+        }
         return;
     }
-    [super setContentOffset:contentOffset animated:animated];
+    [super setContentOffset:[self sanitizeAndLockOffset:contentOffset] animated:animated];
 }
 
 @end
@@ -503,12 +612,18 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
         (CGFloat)sanitizeNonNegDouble(contentWidth),
         (CGFloat)sanitizeNonNegDouble(contentHeight));
     CGPoint savedOrigin = _innerScrollView.bounds.origin;
+    CGPoint lockedSavedOrigin = CGPointMake(
+        horiz ? savedOrigin.x : 0.0,
+        vert ? savedOrigin.y : 0.0);
 
     _installingGeometry = YES;
+    _innerScrollView.horizontalEnabled = horiz;
+    _innerScrollView.verticalEnabled = vert;
+    _innerScrollView.directionalLockEnabled = (horiz && vert);
     _scrollAllowedByProps = (horiz || vert);
     _innerScrollView.scrollEnabled = _scrollAllowedByProps && (_canvasPreemptCount == 0);
     if (!applyCorrection) {
-        _innerScrollView.lockedOrigin = savedOrigin;
+        _innerScrollView.lockedOrigin = lockedSavedOrigin;
         _innerScrollView.lockOrigin = YES;
     } else {
         _innerScrollView.lockOrigin = NO;
@@ -523,9 +638,9 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
     }
 
     if (applyCorrection) {
-        CGPoint target = CGPointMake(
+        CGPoint target = [_innerScrollView sanitizeAndLockOffset:CGPointMake(
             (CGFloat)sanitizeNonNegDouble(offsetX),
-            (CGFloat)sanitizeNonNegDouble(offsetY));
+            (CGFloat)sanitizeNonNegDouble(offsetY))];
         CGPoint cur = _innerScrollView.bounds.origin;
         if (fabs((double)cur.x - (double)target.x) > 0.001 ||
             fabs((double)cur.y - (double)target.y) > 0.001) {
@@ -534,9 +649,10 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
         }
     } else {
         _innerScrollView.lockOrigin = NO;
-        if (!CGPointEqualToPoint(_innerScrollView.bounds.origin, savedOrigin)) {
+        CGPoint clampedSaved = [_innerScrollView sanitizeAndLockOffset:lockedSavedOrigin];
+        if (!CGPointEqualToPoint(_innerScrollView.bounds.origin, clampedSaved)) {
             CGRect restore = _innerScrollView.bounds;
-            restore.origin = savedOrigin;
+            restore.origin = clampedSaved;
             _innerScrollView.bounds = restore;
         }
     }
@@ -546,14 +662,15 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
 - (void)setScrollOffset:(CGPoint)offset
                dragging:(BOOL)dragging
            decelerating:(BOOL)decelerating {
+    CGPoint target = [_innerScrollView sanitizeAndLockOffset:offset];
     CGPoint cur = _innerScrollView.bounds.origin;
     _overrideScrollFlags = YES;
     _overrideDragging = dragging;
     _overrideDecelerating = decelerating;
-    if (CGPointEqualToPoint(cur, offset)) {
+    if (CGPointEqualToPoint(cur, target)) {
         [self scrollViewDidScroll:_innerScrollView];
     } else {
-        [_innerScrollView setContentOffset:offset animated:NO];
+        [_innerScrollView setContentOffset:target animated:NO];
     }
     _overrideScrollFlags = NO;
 }
@@ -562,8 +679,20 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
     if (_installingGeometry || scrollView != _innerScrollView) {
         return;
     }
-    double ox = sanitizeNonNegDouble((double)scrollView.bounds.origin.x);
-    double oy = sanitizeNonNegDouble((double)scrollView.bounds.origin.y);
+    CGPoint rawOrigin = scrollView.bounds.origin;
+    CGPoint lockedOrigin = [_innerScrollView sanitizeAndLockOffset:rawOrigin];
+    if (fabs((double)rawOrigin.x - (double)lockedOrigin.x) > 0.001 ||
+        fabs((double)rawOrigin.y - (double)lockedOrigin.y) > 0.001) {
+        _installingGeometry = YES;
+        CGRect b = scrollView.bounds;
+        b.origin = lockedOrigin;
+        scrollView.bounds = b;
+        _installingGeometry = NO;
+    }
+    BOOL horiz = _innerScrollView.horizontalEnabled;
+    BOOL vert = _innerScrollView.verticalEnabled;
+    double ox = horiz ? sanitizeNonNegDouble((double)lockedOrigin.x) : 0.0;
+    double oy = vert ? sanitizeNonNegDouble((double)lockedOrigin.y) : 0.0;
     double vw = sanitizeNonNegDouble((double)scrollView.bounds.size.width);
     double vh = sanitizeNonNegDouble((double)scrollView.bounds.size.height);
     BOOL dragging = _overrideScrollFlags ? _overrideDragging : (scrollView.isDragging || scrollView.isTracking);
@@ -659,6 +788,8 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
 @property (nonatomic, copy, readwrite) NSString *placeholderText;
 @property (nonatomic, assign, readwrite) NSUInteger appliedWriteCount;
 @property (nonatomic, assign, readwrite) NSUInteger ignoredStaleWriteCount;
+@property (nonatomic, assign, readwrite) BOOL needsFocusCorrection;
+@property (nonatomic, assign, readwrite) NSUInteger focusCorrectionCount;
 
 - (void)handleNativeInputChanged;
 - (NSString *)nativeText;
@@ -718,8 +849,19 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
     return NO;
 }
 
+- (void)releaseNativeFocusForIsolation {
+    if (![self isNativeFirstResponder]) {
+        return;
+    }
+    _installing = YES;
+    (void)[self captureLiveSnapshot];
+    _lastFocused = YES;
+    [self resignNativeFirstResponder];
+    _installing = NO;
+}
+
 - (void)restoreSavedFocusIfNeeded {
-    if (!_lastFocused || [self isInIsolatedSubtree] || [self isNativeFirstResponder]) {
+    if (!_lastFocused || [self isInIsolatedSubtree]) {
         return;
     }
     _installing = YES;
@@ -727,7 +869,14 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
     for (BasisUIScrollView *sv in ancestors) {
         [sv beginOriginLock];
     }
-    (void)[self becomeNativeFirstResponder];
+    int32_t savedStart = _cachedSelStart;
+    int32_t savedEnd = _cachedSelEnd;
+    if (![self isNativeFirstResponder]) {
+        (void)[self becomeNativeFirstResponder];
+    }
+    if ([self isNativeFirstResponder]) {
+        [self applyNativeSelectionStart:savedStart end:savedEnd];
+    }
     for (BasisUIScrollView *sv in ancestors) {
         [sv endOriginLock];
     }
@@ -873,6 +1022,28 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
     return ok;
 }
 
+- (BOOL)emitFocusCorrectionIfNeeded {
+    if (!self.needsFocusCorrection) {
+        return NO;
+    }
+    self.needsFocusCorrection = NO;
+    if ([self isInIsolatedSubtree]) {
+        _lastFocused = YES;
+        return NO;
+    }
+    if ([self isNativeFirstResponder]) {
+        _lastFocused = YES;
+        return NO;
+    }
+    _lastFocused = NO;
+    self.focusCorrectionCount += 1;
+    id<BasisUIHostSink> sink = self.hostSink;
+    if (sink == nil) {
+        return NO;
+    }
+    return [sink dispatchTextInputFocusForViewId:self.viewId focused:NO];
+}
+
 - (void)applyTextInputPropsWithBasisVersion:(int32_t)basisVersion
                                    selStart:(int32_t)selStart
                                      selEnd:(int32_t)selEnd
@@ -886,6 +1057,7 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
                                 placeholder:(NSString *)placeholder
                                  isFullSync:(BOOL)isFullSync {
     _installing = YES;
+    self.needsFocusCorrection = NO;
     self.hasTextInputProps = YES;
     self.autofillKind = autofillKind;
     self.isMultiline = (inputFlags & BASIS_UI_TEXT_INPUT_FLAG_MULTILINE) != 0;
@@ -925,7 +1097,11 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
             for (BasisUIScrollView *sv in ancestors) {
                 [sv endOriginLock];
             }
-            _lastFocused = [self isNativeFirstResponder];
+            BOOL isNowFocused = [self isNativeFirstResponder];
+            _lastFocused = isNowFocused;
+            if (wantFocused && !isNowFocused) {
+                self.needsFocusCorrection = YES;
+            }
         }
     }
 
@@ -967,6 +1143,12 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
     }
 
     _installing = NO;
+    if (self.needsFocusCorrection) {
+        id<BasisUIHostSink> sink = self.hostSink;
+        if (sink == nil || ![sink isApplyingDownlinkFrame]) {
+            (void)[self emitFocusCorrectionIfNeeded];
+        }
+    }
 }
 
 @end
@@ -1112,14 +1294,16 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
                    cornerRadius:(double)cornerRadius
                         opacity:(double)opacity
                        a11yRole:(basis_ui_a11y_role_t)a11yRole
-                      a11yLabel:(NSString *)a11yLabel {
+                      a11yLabel:(NSString *)a11yLabel
+                  boxStyleFlags:(int32_t)boxStyleFlags {
     [super applyBoxStyleWithBgRGBA:bgRGBA
                         borderRGBA:borderRGBA
                        borderWidth:borderWidth
                       cornerRadius:cornerRadius
                            opacity:opacity
                           a11yRole:a11yRole
-                         a11yLabel:a11yLabel];
+                         a11yLabel:a11yLabel
+                     boxStyleFlags:boxStyleFlags];
     _innerField.accessibilityLabel = a11yLabel ?: @"";
 }
 
@@ -1155,6 +1339,7 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
 }
 
 - (void)applyNativeSelectionStart:(int32_t)start end:(int32_t)end {
+    [_innerField layoutIfNeeded];
     UITextPosition *origin = _innerField.beginningOfDocument;
     if (origin == nil) {
         return;
@@ -1317,6 +1502,7 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
 
 @implementation BasisUIMultilineTextFieldView {
     BasisUIInnerTextView *_innerTextView;
+    UILabel *_placeholderLabel;
 }
 
 - (instancetype)initWithViewId:(int32_t)viewId
@@ -1332,12 +1518,53 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
         _innerTextView.spellCheckingType = UITextSpellCheckingTypeNo;
         _innerTextView.textContainerInset = UIEdgeInsetsMake(4.0, 4.0, 4.0, 4.0);
         [self addSubview:_innerTextView];
+
+        _placeholderLabel = [[UILabel alloc] initWithFrame:CGRectZero];
+        _placeholderLabel.backgroundColor = UIColor.clearColor;
+        _placeholderLabel.textColor = [UIColor placeholderTextColor];
+        _placeholderLabel.numberOfLines = 0;
+        _placeholderLabel.lineBreakMode = NSLineBreakByWordWrapping;
+        _placeholderLabel.userInteractionEnabled = NO;
+        _placeholderLabel.isAccessibilityElement = NO;
+        _placeholderLabel.font = [UIFont systemFontOfSize:(CGFloat)self.fontSize];
+        _placeholderLabel.text = @"";
+        _placeholderLabel.hidden = YES;
+        [self addSubview:_placeholderLabel];
     }
     return self;
 }
 
 - (UITextView *)textView {
     return _innerTextView;
+}
+
+- (UILabel *)placeholderLabel {
+    return _placeholderLabel;
+}
+
+- (void)layoutPlaceholderLabel {
+    UIEdgeInsets inset = _innerTextView.textContainerInset;
+    CGFloat pad = _innerTextView.textContainer.lineFragmentPadding;
+    CGFloat left = inset.left + pad;
+    CGFloat right = inset.right + pad;
+    CGFloat top = inset.top;
+    CGFloat bottom = inset.bottom;
+    CGFloat availW = fmax(0.0, self.bounds.size.width - left - right);
+    CGFloat availH = fmax(0.0, self.bounds.size.height - top - bottom);
+    CGSize fit = [_placeholderLabel sizeThatFits:CGSizeMake(availW, availH > 0.0 ? availH : CGFLOAT_MAX)];
+    CGFloat h = (availH > 0.0) ? fmin(fit.height, availH) : fit.height;
+    _placeholderLabel.frame = CGRectMake(left, top, availW, h);
+}
+
+- (void)updatePlaceholderVisibility {
+    BOOL hasText = (_innerTextView.text.length > 0U) || (_innerTextView.markedTextRange != nil);
+    BOOL hasPlaceholder = (_placeholderLabel.text.length > 0U);
+    _placeholderLabel.hidden = hasText || !hasPlaceholder;
+}
+
+- (void)handleNativeInputChanged {
+    [self updatePlaceholderVisibility];
+    [super handleNativeInputChanged];
 }
 
 - (void)textViewDidBeginEditing:(UITextView *)textView {
@@ -1365,6 +1592,7 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
     BOOL prev = _installing;
     _installing = YES;
     _innerTextView.frame = self.bounds;
+    [self layoutPlaceholderLabel];
     _installing = prev;
 }
 
@@ -1376,6 +1604,7 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
         _innerTextView.frame = self.bounds;
         _installing = prev;
     }
+    [self layoutPlaceholderLabel];
 }
 
 - (void)applyBoxStyleWithBgRGBA:(uint32_t)bgRGBA
@@ -1384,14 +1613,16 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
                    cornerRadius:(double)cornerRadius
                         opacity:(double)opacity
                        a11yRole:(basis_ui_a11y_role_t)a11yRole
-                      a11yLabel:(NSString *)a11yLabel {
+                      a11yLabel:(NSString *)a11yLabel
+                  boxStyleFlags:(int32_t)boxStyleFlags {
     [super applyBoxStyleWithBgRGBA:bgRGBA
                         borderRGBA:borderRGBA
                        borderWidth:borderWidth
                       cornerRadius:cornerRadius
                            opacity:opacity
                           a11yRole:a11yRole
-                         a11yLabel:a11yLabel];
+                         a11yLabel:a11yLabel
+                     boxStyleFlags:boxStyleFlags];
     _innerTextView.accessibilityLabel = a11yLabel ?: @"";
 }
 
@@ -1401,6 +1632,7 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
 
 - (void)setNativeText:(NSString *)text {
     _innerTextView.text = text ?: @"";
+    [self updatePlaceholderVisibility];
 }
 
 - (BOOL)isNativeFirstResponder {
@@ -1458,6 +1690,7 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
         relSel = NSMakeRange(markedSub.length, 0U);
     }
     [_innerTextView setMarkedText:markedSub selectedRange:relSel];
+    [self updatePlaceholderVisibility];
 }
 
 - (void)applyNativeVisualPropsWithAutofill:(basis_ui_autofill_kind_t)autofillKind
@@ -1469,8 +1702,13 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
         (autofillKind == BASIS_UI_AUTOFILL_ONE_TIME_CODE) ? UITextContentTypeOneTimeCode : nil;
     _innerTextView.editable = editable;
     _innerTextView.textColor = BasisUIColorFromRGBA(textRGBA);
-    _innerTextView.font = [UIFont systemFontOfSize:(CGFloat)fontSize];
+    UIFont *font = [UIFont systemFontOfSize:(CGFloat)fontSize];
+    _innerTextView.font = font;
     _innerTextView.accessibilityHint = placeholder ?: @"";
+    _placeholderLabel.font = font;
+    _placeholderLabel.text = placeholder ?: @"";
+    [self layoutPlaceholderLabel];
+    [self updatePlaceholderVisibility];
 }
 
 - (BasisUITextInputSnapshot *)captureLiveSnapshot {
@@ -1515,6 +1753,7 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
     if (_innerTextView.isFirstResponder) {
         [_innerTextView resignFirstResponder];
     }
+    [_placeholderLabel removeFromSuperview];
     [_innerTextView removeFromSuperview];
 }
 
@@ -1706,6 +1945,10 @@ static double clampUnitProgress(double progress) {
     return self;
 }
 
+- (BOOL)wantsDirectTouchHits {
+    return YES;
+}
+
 - (UIScreenEdgePanGestureRecognizer *)backEdgePanGesture {
     return _backEdgePanGesture;
 }
@@ -1805,30 +2048,40 @@ static void restoreSavedFocusInSubtree(UIView *root) {
 @property (nonatomic, readonly) BOOL isActivelyIsolatingSiblings;
 @end
 
-static BOOL basisUISiblingHasOtherIsolatingSheet(
-    BasisUINodeView *sibling,
-    BasisUIBottomSheetView *excludingSheet) {
-    UIView *parent = sibling.superview;
-    if (parent == nil) {
+BOOL BasisUISyncParentBottomSheetIsolation(
+    UIView * _Nullable parentContainer,
+    UIView * _Nullable excludingView) {
+    if (parentContainer == nil || [parentContainer isKindOfClass:[BasisUINavStackView class]]) {
         return NO;
     }
-    for (UIView *sub in parent.subviews) {
-        if (sub == excludingSheet || sub == sibling) {
+    BOOL hasIsolatingSheet = NO;
+    for (UIView *sub in parentContainer.subviews) {
+        if (sub == excludingView) {
             continue;
         }
         if ([sub isKindOfClass:[BasisUIBottomSheetView class]]) {
-            BasisUIBottomSheetView *otherSheet = (BasisUIBottomSheetView *)sub;
-            if (otherSheet.isActivelyIsolatingSiblings) {
-                return YES;
+            BasisUIBottomSheetView *sheet = (BasisUIBottomSheetView *)sub;
+            if (sheet.isActivelyIsolatingSiblings) {
+                hasIsolatingSheet = YES;
+                break;
             }
         }
     }
-    return NO;
+    for (UIView *sub in parentContainer.subviews) {
+        if (sub == excludingView || ![sub isKindOfClass:[BasisUINodeView class]]) {
+            continue;
+        }
+        BasisUINodeView *child = (BasisUINodeView *)sub;
+        BOOL isIsolatingSelf =
+            [child isKindOfClass:[BasisUIBottomSheetView class]] &&
+            ((BasisUIBottomSheetView *)child).isActivelyIsolatingSiblings;
+        child.a11yIsolated = isIsolatingSelf ? NO : hasIsolatingSheet;
+    }
+    return hasIsolatingSheet;
 }
 
 @implementation BasisUIBottomSheetView {
     UIPanGestureRecognizer *_dismissPanGesture;
-    NSHashTable<BasisUINodeView *> *_isolatedSiblings;
     BOOL _detached;
 }
 
@@ -1838,7 +2091,6 @@ static BOOL basisUISiblingHasOtherIsolatingSheet(
     self = [super initWithViewId:viewId kind:kind hostSink:hostSink];
     if (self != nil) {
         self.userInteractionEnabled = NO;
-        _isolatedSiblings = [NSHashTable weakObjectsHashTable];
         _detached = NO;
         _dismissPanGesture = [[UIPanGestureRecognizer alloc]
             initWithTarget:self
@@ -1846,6 +2098,14 @@ static BOOL basisUISiblingHasOtherIsolatingSheet(
         [self addGestureRecognizer:_dismissPanGesture];
     }
     return self;
+}
+
+- (BOOL)defaultUserInteractionEnabledWhenUnisolated {
+    return (self.navFlags & BASIS_UI_NAV_FLAG_SHEET_OPEN) != 0;
+}
+
+- (BOOL)wantsDirectTouchHits {
+    return ((self.navFlags & BASIS_UI_NAV_FLAG_SHEET_OPEN) != 0) || self.pointerEventsEnabled;
 }
 
 - (UIPanGestureRecognizer *)dismissPanGesture {
@@ -1891,74 +2151,46 @@ static BOOL basisUISiblingHasOtherIsolatingSheet(
     }
 }
 
-- (void)applySiblingIsolation {
-    UIView *parent = self.superview;
-    if (parent == nil) {
-        return;
-    }
-    for (UIView *sub in parent.subviews) {
-        if (sub == self || ![sub isKindOfClass:[BasisUINodeView class]]) {
-            continue;
-        }
-        BasisUINodeView *sib = (BasisUINodeView *)sub;
-        if ([sib isKindOfClass:[BasisUIBottomSheetView class]] &&
-            ((BasisUIBottomSheetView *)sib).isActivelyIsolatingSiblings) {
-            continue;
-        }
-        sib.a11yIsolated = YES;
-        [_isolatedSiblings addObject:sib];
-    }
-}
-
-- (nullable BasisUINodeView *)releaseSiblingIsolation {
-    BasisUINodeView *restoredSibling = nil;
-    NSMutableSet<BasisUINodeView *> *candidates = [NSMutableSet set];
-    for (BasisUINodeView *tracked in [_isolatedSiblings allObjects]) {
-        [candidates addObject:tracked];
-    }
-    UIView *parent = self.superview;
-    if (parent != nil) {
-        for (UIView *sub in parent.subviews) {
-            if (sub != self && [sub isKindOfClass:[BasisUINodeView class]]) {
-                [candidates addObject:(BasisUINodeView *)sub];
-            }
-        }
-    }
-    [_isolatedSiblings removeAllObjects];
-
-    for (BasisUINodeView *sib in candidates) {
-        if ([sib isKindOfClass:[BasisUIBottomSheetView class]] &&
-            ((BasisUIBottomSheetView *)sib).isActivelyIsolatingSiblings) {
-            continue;
-        }
-        if (!basisUISiblingHasOtherIsolatingSheet(sib, self)) {
-            sib.a11yIsolated = NO;
-            if (restoredSibling == nil || sib.viewId < restoredSibling.viewId) {
-                restoredSibling = sib;
-            }
-        }
-    }
-    return restoredSibling;
-}
-
 - (void)syncOverlayAccessibilityAndFocus {
     BOOL isOpen = (self.navFlags & BASIS_UI_NAV_FLAG_SHEET_OPEN) != 0;
     BOOL isolate = ((self.navFlags & BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE) != 0) && isOpen;
     BOOL restoreFocus = (self.navFlags & BASIS_UI_NAV_FLAG_RESTORE_FOCUS) != 0;
 
-    self.userInteractionEnabled = isOpen;
-    self.a11yIsolated = NO;
     self.accessibilityViewIsModal = isolate;
-
-    BasisUINodeView *restoredSibling = nil;
-    if (isolate) {
-        [self applySiblingIsolation];
+    UIView *parent = self.superview;
+    if (parent != nil && ![parent isKindOfClass:[BasisUINavStackView class]]) {
+        BOOL hasAnyIsolating = BasisUISyncParentBottomSheetIsolation(parent, nil);
+        if (!isOpen && !hasAnyIsolating && restoreFocus) {
+            NSMutableArray<BasisUINodeView *> *siblings = [NSMutableArray array];
+            for (UIView *sub in parent.subviews) {
+                if (sub != self && [sub isKindOfClass:[BasisUINodeView class]]) {
+                    BasisUINodeView *sib = (BasisUINodeView *)sub;
+                    if (!sib.a11yIsolated) {
+                        [siblings addObject:sib];
+                    }
+                }
+            }
+            [siblings sortUsingComparator:^NSComparisonResult(
+                BasisUINodeView *a, BasisUINodeView *b) {
+                if (a.viewId < b.viewId) {
+                    return NSOrderedAscending;
+                }
+                if (a.viewId > b.viewId) {
+                    return NSOrderedDescending;
+                }
+                return NSOrderedSame;
+            }];
+            for (BasisUINodeView *sib in siblings) {
+                restoreSavedFocusInSubtree(sib);
+            }
+            if (siblings.count > 0U) {
+                UIAccessibilityPostNotification(
+                    UIAccessibilityScreenChangedNotification, siblings.firstObject);
+            }
+        }
     } else {
-        restoredSibling = [self releaseSiblingIsolation];
-    }
-    if (restoreFocus && restoredSibling != nil) {
-        restoreSavedFocusInSubtree(restoredSibling);
-        UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, restoredSibling);
+        self.a11yIsolated = NO;
+        self.userInteractionEnabled = isOpen;
     }
 }
 
@@ -1973,21 +2205,23 @@ static BOOL basisUISiblingHasOtherIsolatingSheet(
 
 - (void)willMoveToSuperview:(UIView *)newSuperview {
     [super willMoveToSuperview:newSuperview];
-    if (newSuperview == nil && _isolatedSiblings.count > 0U) {
-        (void)[self releaseSiblingIsolation];
+    if (newSuperview == nil && !_detached && self.superview != nil) {
+        (void)BasisUISyncParentBottomSheetIsolation(self.superview, self);
     }
 }
 
 - (void)didMoveToSuperview {
     [super didMoveToSuperview];
-    if (self.superview != nil && self.isActivelyIsolatingSiblings) {
-        [self applySiblingIsolation];
+    if (!_detached && self.superview != nil) {
+        (void)BasisUISyncParentBottomSheetIsolation(self.superview, nil);
     }
 }
 
 - (void)detachFromHost {
     _detached = YES;
-    (void)[self releaseSiblingIsolation];
+    if (self.superview != nil) {
+        (void)BasisUISyncParentBottomSheetIsolation(self.superview, self);
+    }
     if (_dismissPanGesture != nil) {
         [self removeGestureRecognizer:_dismissPanGesture];
         [_dismissPanGesture removeTarget:self action:NULL];
@@ -2340,6 +2574,10 @@ static void configureCGStroke(CGContextRef ctx, const basis_locus_cmd_t *cmd) {
         _backingScale = 1.0;
     }
     return self;
+}
+
+- (BOOL)wantsDirectTouchHits {
+    return YES;
 }
 
 - (BOOL)hasBacking {

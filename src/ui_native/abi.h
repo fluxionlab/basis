@@ -128,6 +128,19 @@ int32_t basis_ui_reconnect(
     double safe_left,
     double safe_bottom,
     double safe_right);
+int32_t basis_ui_reconnect_ext(
+    int32_t instance,
+    int32_t new_host_gen,
+    double width,
+    double height,
+    double scale,
+    int32_t dark_mode,
+    double safe_top,
+    double safe_left,
+    double safe_bottom,
+    double safe_right,
+    double keyboard_inset,
+    double font_scale);
 int32_t basis_ui_dispose(int32_t instance);
 int32_t basis_ui_stat(int32_t instance, int32_t field);
 

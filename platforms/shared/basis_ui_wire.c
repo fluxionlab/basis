@@ -480,8 +480,8 @@ int32_t basis_ui_wire_next_op(
       double corner_radius = basis_ui_wire_read_f64_le(rec + 32);
       double opacity = basis_ui_wire_read_f64_le(rec + 40);
       int32_t units = basis_ui_wire_read_i32_le(rec + 48);
-      int32_t reserved = basis_ui_wire_read_i32_le(rec + 52);
-      if (reserved != 0) {
+      int32_t box_flags = basis_ui_wire_read_i32_le(rec + 52);
+      if ((box_flags & ~BASIS_UI_BOX_STYLE_FLAGS_VALID_MASK) != 0) {
         return BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED;
       }
       int32_t str_rc = validate_utf16le_slice(cur->bytes, cur->offset + 56U, units, rec_end);
@@ -498,6 +498,7 @@ int32_t basis_ui_wire_next_op(
       out_op->bg_rgba = bg_rgba;
       out_op->border_rgba = border_rgba;
       out_op->a11y_role = (basis_ui_a11y_role_t)role_code;
+      out_op->box_style_flags = box_flags;
       out_op->border_width = normalize_zero(border_width);
       out_op->corner_radius = normalize_zero(corner_radius);
       out_op->opacity = normalize_zero(opacity);

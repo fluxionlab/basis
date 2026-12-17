@@ -18,6 +18,33 @@ test "ui_native select_root(3..4) mount canvas_pointer invalid and dispose" {
   assert_eq(@ui_native.canvas_pointer(inst, 2, 1, 1, 1, 10.0, 10.0), -1)
   assert_eq(@ui_native.canvas_pointer(inst, 1, 9999, 1, 1, 10.0, 10.0), -1)
   assert_eq(@ui_native.canvas_pointer(inst, 1, 1, 1, 99, 10.0, 10.0), -1)
+  // reconnect_ext rejects invalid keyboard_inset / font_scale and accepts valid extended params.
+  assert_eq(
+    @ui_native.reconnect_ext(
+      inst, 2, 390.0, 600.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0, -1.0, 1.0,
+    ),
+    0,
+  )
+  assert_eq(
+    @ui_native.reconnect_ext(
+      inst, 2, 390.0, 600.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
+    ),
+    0,
+  )
+  assert_eq(
+    @ui_native.reconnect_ext(
+      inst, 2, 390.0, 600.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0, 0.0, 99.0,
+    ),
+    0,
+  )
+  assert_eq(
+    @ui_native.reconnect_ext(
+      inst, 2, 390.0, 600.0, 2.0, 1, 20.0, 0.0, 16.0, 0.0, 120.0, 1.5,
+    ),
+    1,
+  )
+  assert_eq(@ui_native.stat(inst, 14), 2)
+  assert_eq(@ui_native.stat(inst, 11), 1)
   assert_eq(@ui_native.dispose(inst), 1)
   assert_eq(@ui_native.stat(inst, 16), -1)
   assert_eq(@ui_native.canvas_pointer(inst, 1, 1, 1, 1, 10.0, 10.0), -1)

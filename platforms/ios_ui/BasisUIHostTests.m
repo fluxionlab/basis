@@ -99,12 +99,13 @@ static size_t appendReorderChildren(
     return recLen;
 }
 
-static size_t appendSetBoxStyle(
+static size_t appendSetBoxStyleWithFlags(
     uint8_t *p,
     int32_t viewId,
     uint32_t bgRGBA,
     basis_ui_a11y_role_t role,
-    const char *asciiLabel) {
+    const char *asciiLabel,
+    int32_t boxStyleFlags) {
     int32_t units = (int32_t)strlen(asciiLabel);
     size_t raw = 56U + (size_t)units * 2U;
     size_t recLen = (raw + 7U) & ~7U;
@@ -120,11 +121,20 @@ static size_t appendSetBoxStyle(
     putF64LE(p + 32, 0.0);
     putF64LE(p + 40, 1.0);
     putI32LE(p + 48, units);
-    putI32LE(p + 52, 0);
+    putI32LE(p + 52, boxStyleFlags);
     for (int32_t i = 0; i < units; i++) {
         putU16LE(p + 56U + (size_t)i * 2U, (uint16_t)(unsigned char)asciiLabel[i]);
     }
     return recLen;
+}
+
+static size_t appendSetBoxStyle(
+    uint8_t *p,
+    int32_t viewId,
+    uint32_t bgRGBA,
+    basis_ui_a11y_role_t role,
+    const char *asciiLabel) {
+    return appendSetBoxStyleWithFlags(p, viewId, bgRGBA, role, asciiLabel, 0);
 }
 
 static size_t appendSetLayoutFrame(
@@ -201,7 +211,7 @@ static size_t appendSetScrollProps(
     return 48U;
 }
 
-static size_t appendSetTextInputPropsASCII(
+static size_t appendSetTextInputPropsASCIIWithFontSize(
     uint8_t *p,
     int32_t viewId,
     int32_t basisVersion,
@@ -211,6 +221,7 @@ static size_t appendSetTextInputPropsASCII(
     int32_t markedEnd,
     int32_t inputFlags,
     basis_ui_autofill_kind_t autofillKind,
+    double fontSize,
     const char *text,
     const char *placeholder) {
     int32_t u1 = (int32_t)strlen(text);
@@ -231,7 +242,7 @@ static size_t appendSetTextInputPropsASCII(
     putI32LE(p + 36, (int32_t)autofillKind);
     putU32LE(p + 40, 0x0f172affU);
     putU32LE(p + 44, 0U);
-    putF64LE(p + 48, 15.0);
+    putF64LE(p + 48, fontSize);
     putI32LE(p + 56, u1);
     putI32LE(p + 60, u2);
     for (int32_t i = 0; i < u1; i++) {
@@ -241,6 +252,33 @@ static size_t appendSetTextInputPropsASCII(
         putU16LE(p + 64U + (size_t)(u1 + i) * 2U, (uint16_t)(unsigned char)placeholder[i]);
     }
     return recLen;
+}
+
+static size_t appendSetTextInputPropsASCII(
+    uint8_t *p,
+    int32_t viewId,
+    int32_t basisVersion,
+    int32_t selStart,
+    int32_t selEnd,
+    int32_t markedStart,
+    int32_t markedEnd,
+    int32_t inputFlags,
+    basis_ui_autofill_kind_t autofillKind,
+    const char *text,
+    const char *placeholder) {
+    return appendSetTextInputPropsASCIIWithFontSize(
+        p,
+        viewId,
+        basisVersion,
+        selStart,
+        selEnd,
+        markedStart,
+        markedEnd,
+        inputFlags,
+        autofillKind,
+        15.0,
+        text,
+        placeholder);
 }
 
 static size_t appendSetTextInputPropsNSString(
@@ -520,6 +558,147 @@ static size_t appendSetNavOverlayProps(
     putF64LE(p + 24, progress);
     return 32U;
 }
+
+@interface BasisUIFakeTouch : NSObject
+@property (nonatomic, assign) CGPoint pt;
+- (instancetype)initWithPoint:(CGPoint)pt;
+- (CGPoint)locationInView:(nullable UIView *)view;
+@end
+
+@implementation BasisUIFakeTouch
+- (instancetype)initWithPoint:(CGPoint)pt {
+    self = [super init];
+    if (self != nil) {
+        _pt = pt;
+    }
+    return self;
+}
+- (CGPoint)locationInView:(nullable UIView *)view {
+    (void)view;
+    return self.pt;
+}
+@end
+
+@interface BasisUIRecordingHostSink : NSObject <BasisUIHostSink>
+@property (nonatomic, strong, readonly) NSMutableArray<NSString *> *pointerEvents;
+@property (nonatomic, strong, readonly) NSMutableArray<NSNumber *> *pressViewIds;
+@property (nonatomic, strong, readonly) NSMutableArray<NSString *> *scrollEvents;
+@property (nonatomic, strong, readonly) NSMutableArray<NSString *> *focusEvents;
+- (void)reset;
+@end
+
+@implementation BasisUIRecordingHostSink
+- (instancetype)init {
+    self = [super init];
+    if (self != nil) {
+        _pointerEvents = [NSMutableArray array];
+        _pressViewIds = [NSMutableArray array];
+        _scrollEvents = [NSMutableArray array];
+        _focusEvents = [NSMutableArray array];
+    }
+    return self;
+}
+- (void)reset {
+    [_pointerEvents removeAllObjects];
+    [_pressViewIds removeAllObjects];
+    [_scrollEvents removeAllObjects];
+    [_focusEvents removeAllObjects];
+}
+- (BOOL)drawShapedTextId:(int32_t)shapedTextId
+               inContext:(CGContextRef)context
+                  bounds:(CGRect)bounds
+                   color:(UIColor *)color
+                centered:(BOOL)centered {
+    (void)shapedTextId; (void)context; (void)bounds; (void)color; (void)centered;
+    return NO;
+}
+- (BOOL)drawShapedTextId:(int32_t)shapedTextId
+               inContext:(CGContextRef)context
+                  origin:(CGPoint)origin
+                clipRect:(CGRect)clipRect
+                   color:(UIColor *)color {
+    (void)shapedTextId; (void)context; (void)origin; (void)clipRect; (void)color;
+    return NO;
+}
+- (BOOL)dispatchPressForViewId:(int32_t)viewId {
+    [_pressViewIds addObject:@(viewId)];
+    return YES;
+}
+- (BOOL)dispatchPointerKind:(basis_ui_uplink_kind_t)kind
+                     viewId:(int32_t)viewId
+                      point:(CGPoint)point {
+    [_pointerEvents addObject:[NSString stringWithFormat:@"%d:%d:%.2f:%.2f",
+                               (int)viewId, (int)kind, (double)point.x, (double)point.y]];
+    return YES;
+}
+- (BOOL)dispatchScrollForViewId:(int32_t)viewId
+                        offsetX:(double)offsetX
+                        offsetY:(double)offsetY
+                      viewportW:(double)viewportW
+                      viewportH:(double)viewportH
+                       dragging:(BOOL)dragging
+                   decelerating:(BOOL)decelerating {
+    (void)viewportW; (void)viewportH; (void)dragging; (void)decelerating;
+    [_scrollEvents addObject:[NSString stringWithFormat:@"%d:%.2f:%.2f",
+                              (int)viewId, offsetX, offsetY]];
+    return YES;
+}
+- (void)noteTextInputDirty:(BasisUITextInputNodeView *)inputView {
+    (void)inputView;
+}
+- (BOOL)dispatchTextInputSnapshotForViewId:(int32_t)viewId
+                                   version:(int32_t)version
+                                      text:(NSString *)text
+                                  selStart:(int32_t)selStart
+                                    selEnd:(int32_t)selEnd
+                               markedStart:(int32_t)markedStart
+                                 markedEnd:(int32_t)markedEnd
+                                   focused:(BOOL)focused {
+    (void)viewId; (void)version; (void)text; (void)selStart; (void)selEnd;
+    (void)markedStart; (void)markedEnd; (void)focused;
+    return YES;
+}
+- (BOOL)dispatchTextInputFocusForViewId:(int32_t)viewId focused:(BOOL)focused {
+    [_focusEvents addObject:[NSString stringWithFormat:@"%d:%d", (int)viewId, focused ? 1 : 0]];
+    return YES;
+}
+- (BOOL)dispatchNavTransactionForViewId:(int32_t)viewId
+                                  phase:(basis_ui_nav_tx_phase_t)phase
+                          transactionId:(int32_t)transactionId
+                               progress:(double)progress {
+    (void)viewId; (void)phase; (void)transactionId; (void)progress;
+    return YES;
+}
+- (int32_t)nextNavTransactionIdForViewId:(int32_t)viewId {
+    (void)viewId;
+    return 1;
+}
+- (void)noteObservedNavTransactionId:(int32_t)transactionId forViewId:(int32_t)viewId {
+    (void)transactionId; (void)viewId;
+}
+- (int32_t)dispatchCanvasPointerForViewId:(int32_t)viewId
+                                pointerId:(int32_t)pointerId
+                                     kind:(int32_t)kind
+                                    point:(CGPoint)point {
+    (void)viewId; (void)pointerId; (void)kind; (void)point;
+    return 0;
+}
+- (BOOL)dispatchCanvasA11yActionForViewId:(int32_t)viewId
+                                   action:(basis_ui_canvas_a11y_action_t)action
+                                   itemId:(int32_t)itemId {
+    (void)viewId; (void)action; (void)itemId;
+    return YES;
+}
+- (BOOL)dispatchCanvasBackingLostForViewId:(int32_t)viewId {
+    (void)viewId;
+    return YES;
+}
+- (void)noteCanvasBackingAllocated {}
+- (void)noteCanvasBackingReleased {}
+- (BOOL)isApplyingDownlinkFrame {
+    return NO;
+}
+@end
 
 @interface BasisUIHostTests : XCTestCase
 @end
@@ -3593,6 +3772,1025 @@ static BOOL awaitWeakObjectNil(__weak id *weakRef, NSTimeInterval timeoutSec) {
 
     XCTAssertEqual(weakRemaining, 0U, @"ARC retain cycle left %lu UIViews alive after 200 rounds", (unsigned long)weakRemaining);
     [stage removeFromSuperview];
+    XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE), 1);
+}
+
+- (void)testNonButtonBoxPointerEventsTouchAndContainerPassthrough {
+    UIWindow *window = awaitLiveAppWindow(self);
+    XCTAssertNotNil(window);
+
+    UIView *stage = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 600.0)];
+    [window addSubview:stage];
+    BasisUIHost *host = [[BasisUIHost alloc] initWithHostGen:51
+                                                 poolStartId:1
+                                           rootContainerView:stage];
+
+    uint8_t frame[2048];
+    // Negative control: unknown SetBoxStyle flag bit (2) MUST be rejected.
+    size_t off = BASIS_UI_HEADER_BYTES;
+    off += appendCreateView(frame + off, 1, BASIS_UI_VIEW_BOX);
+    off += appendInsertChild(frame + off, 0, 1, 0);
+    off += appendSetBoxStyleWithFlags(frame + off, 1, 0x2563ebffU, BASIS_UI_A11Y_GROUP, "Bad", 2);
+    initDownlinkHeader(frame, (uint32_t)off, 51, 1, 0, 3, BASIS_UI_FLAG_FULL_SYNC);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 0);
+    XCTAssertEqual(host.activeViewCount, 0U);
+
+    // Frame 1: Stack(1) -> [Box(2, pointer_events=1), Box(3, pointer_events=0 overlapping on top), Button(4, pointer_events=1)]
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendCreateView(frame + off, 1, BASIS_UI_VIEW_STACK);
+    off += appendCreateView(frame + off, 2, BASIS_UI_VIEW_BOX);
+    off += appendCreateView(frame + off, 3, BASIS_UI_VIEW_BOX);
+    off += appendCreateView(frame + off, 4, BASIS_UI_VIEW_BUTTON);
+    off += appendInsertChild(frame + off, 0, 1, 0);
+    off += appendInsertChild(frame + off, 1, 2, 0);
+    off += appendInsertChild(frame + off, 1, 3, 1);
+    off += appendInsertChild(frame + off, 1, 4, 2);
+    off += appendSetLayoutFrame(frame + off, 1, 0.0, 0.0, 300.0, 200.0);
+    off += appendSetLayoutFrame(frame + off, 2, 0.0, 0.0, 200.0, 100.0);
+    off += appendSetLayoutFrame(frame + off, 3, 0.0, 0.0, 200.0, 100.0);
+    off += appendSetLayoutFrame(frame + off, 4, 0.0, 110.0, 200.0, 50.0);
+    off += appendSetBoxStyleWithFlags(frame + off, 1, 0U, BASIS_UI_A11Y_GROUP, "RootStack", 0);
+    off += appendSetBoxStyleWithFlags(
+        frame + off,
+        2,
+        0x2563ebffU,
+        BASIS_UI_A11Y_GROUP,
+        "PointerBox",
+        BASIS_UI_BOX_STYLE_FLAG_POINTER_EVENTS);
+    off += appendSetBoxStyleWithFlags(frame + off, 3, 0U, BASIS_UI_A11Y_GROUP, "OverlayBox", 0);
+    off += appendSetBoxStyleWithFlags(
+        frame + off,
+        4,
+        0x16a34affU,
+        BASIS_UI_A11Y_BUTTON,
+        "PointerButton",
+        BASIS_UI_BOX_STYLE_FLAG_POINTER_EVENTS);
+    initDownlinkHeader(frame, (uint32_t)off, 51, 1, 0, 16, BASIS_UI_FLAG_FULL_SYNC);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+
+    BasisUINodeView *stack = [host viewForId:1];
+    BasisUINodeView *box2 = [host viewForId:2];
+    BasisUINodeView *box3 = [host viewForId:3];
+    BasisUIButtonView *btn4 = (BasisUIButtonView *)[host viewForId:4];
+    XCTAssertNotNil(stack);
+    XCTAssertNotNil(box2);
+    XCTAssertNotNil(box3);
+    XCTAssertNotNil(btn4);
+    XCTAssertFalse(stack.pointerEventsEnabled);
+    XCTAssertTrue(box2.pointerEventsEnabled);
+    XCTAssertFalse(box3.pointerEventsEnabled);
+    XCTAssertTrue(btn4.pointerEventsEnabled);
+
+    // Real UIKit hitTest: overlapping non-listening box3 passes through to box2 underneath!
+    UIView *hitOverlay = [stack hitTest:CGPointMake(50.0, 40.0) withEvent:nil];
+    XCTAssertEqual(hitOverlay, box2);
+    UIView *hitBtn = [stack hitTest:CGPointMake(50.0, 130.0) withEvent:nil];
+    XCTAssertEqual(hitBtn, btn4);
+
+    // Spy sink to verify exact real UIResponder touchesBegan/Moved/Ended/Cancelled dispatch on non-button box2,
+    // zero dispatch on non-listening box3, and single (non-duplicated) dispatch + press on button4.
+    BasisUIRecordingHostSink *spy = [[BasisUIRecordingHostSink alloc] init];
+    box2.hostSink = spy;
+    box3.hostSink = spy;
+    btn4.hostSink = spy;
+
+    BasisUIFakeTouch *touchDown = [[BasisUIFakeTouch alloc] initWithPoint:CGPointMake(42.0, 28.0)];
+    BasisUIFakeTouch *touchMove = [[BasisUIFakeTouch alloc] initWithPoint:CGPointMake(46.0, 30.0)];
+    BasisUIFakeTouch *touchUp = [[BasisUIFakeTouch alloc] initWithPoint:CGPointMake(50.0, 32.0)];
+
+    [box2 touchesBegan:[NSSet setWithObject:(id)touchDown] withEvent:nil];
+    [box2 touchesMoved:[NSSet setWithObject:(id)touchMove] withEvent:nil];
+    [box2 touchesEnded:[NSSet setWithObject:(id)touchUp] withEvent:nil];
+    [box2 touchesBegan:[NSSet setWithObject:(id)touchDown] withEvent:nil];
+    [box2 touchesCancelled:[NSSet setWithObject:(id)touchUp] withEvent:nil];
+
+    XCTAssertEqual(spy.pointerEvents.count, 4U);
+    XCTAssertEqualObjects(spy.pointerEvents[0], @"2:2:42.00:28.00"); // DOWN on view 2
+    XCTAssertEqualObjects(spy.pointerEvents[1], @"2:3:50.00:32.00"); // UP on view 2
+    XCTAssertEqualObjects(spy.pointerEvents[2], @"2:2:42.00:28.00"); // DOWN on view 2
+    XCTAssertEqualObjects(spy.pointerEvents[3], @"2:4:50.00:32.00"); // CANCEL on view 2
+    XCTAssertEqual(spy.pressViewIds.count, 0U);
+
+    // Non-listening box3 must NOT dispatch pointer events on direct touch calls.
+    [spy reset];
+    [box3 touchesBegan:[NSSet set] withEvent:nil];
+    [box3 touchesEnded:[NSSet set] withEvent:nil];
+    XCTAssertEqual(spy.pointerEvents.count, 0U);
+
+    // Button4 with pointerEventsEnabled=YES must emit pointer DOWN/UP once each + 1 press (no double dispatch).
+    [spy reset];
+    [btn4 touchesBegan:[NSSet setWithObject:(id)touchDown] withEvent:nil];
+    [btn4 touchesEnded:[NSSet setWithObject:(id)touchUp] withEvent:nil];
+    XCTAssertEqual(spy.pointerEvents.count, 2U);
+    XCTAssertEqualObjects(spy.pointerEvents[0], @"4:2:42.00:28.00");
+    XCTAssertEqualObjects(spy.pointerEvents[1], @"4:3:50.00:32.00");
+    XCTAssertEqual(spy.pressViewIds.count, 1U);
+    XCTAssertEqualObjects(spy.pressViewIds[0], @(4));
+
+    // Restore host sink before frame 2 toggles pointer_events OFF on box2 -> full passthrough!
+    box2.hostSink = host;
+    box3.hostSink = host;
+    btn4.hostSink = host;
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendSetBoxStyleWithFlags(frame + off, 2, 0x2563ebffU, BASIS_UI_A11Y_GROUP, "PointerBox", 0);
+    initDownlinkHeader(frame, (uint32_t)off, 51, 2, 1, 1, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+    XCTAssertFalse(box2.pointerEventsEnabled);
+    XCTAssertNil([stack hitTest:CGPointMake(50.0, 40.0) withEvent:nil]);
+
+    [host destroyAllViews];
+    XCTAssertEqual([host deinitPool], 0U);
+    [stage removeFromSuperview];
+}
+
+- (void)testScrollViewHorizontalAndDisabledAxisLockingAndBoundsClamping {
+    UIWindow *window = awaitLiveAppWindow(self);
+    XCTAssertNotNil(window);
+
+    UIView *stage = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 600.0)];
+    [window addSubview:stage];
+    BasisUIHost *host = [[BasisUIHost alloc] initWithHostGen:52
+                                                 poolStartId:1
+                                           rootContainerView:stage];
+
+    uint8_t frame[2048];
+    // Frame 1: Horizontal-only ScrollView (viewport 300x200, content 1000x800, initial offset (150, 90)).
+    size_t off = BASIS_UI_HEADER_BYTES;
+    off += appendCreateView(frame + off, 1, BASIS_UI_VIEW_COLUMN);
+    off += appendCreateView(frame + off, 2, BASIS_UI_VIEW_SCROLL_VIEW);
+    off += appendInsertChild(frame + off, 0, 1, 0);
+    off += appendInsertChild(frame + off, 1, 2, 0);
+    off += appendSetLayoutFrame(frame + off, 1, 0.0, 0.0, 300.0, 200.0);
+    off += appendSetLayoutFrame(frame + off, 2, 0.0, 0.0, 300.0, 200.0);
+    off += appendSetScrollProps(
+        frame + off,
+        2,
+        BASIS_UI_SCROLL_FLAG_APPLY_OFFSET_CORRECTION | BASIS_UI_SCROLL_FLAG_HORIZONTAL_ENABLED,
+        1000.0,
+        800.0,
+        150.0,
+        90.0);
+    initDownlinkHeader(frame, (uint32_t)off, 52, 1, 0, 7, BASIS_UI_FLAG_FULL_SYNC);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+
+    BasisUIScrollView *sv = (BasisUIScrollView *)[host viewForId:2];
+    XCTAssertNotNil(sv);
+    XCTAssertTrue(sv.scrollView.scrollEnabled);
+    // Horizontal enabled -> x=150; vertical disabled -> y locked to 0!
+    XCTAssertEqualWithAccuracy(sv.scrollView.bounds.origin.x, 150.0, 0.01);
+    XCTAssertEqualWithAccuracy(sv.scrollView.bounds.origin.y, 0.0, 0.01);
+
+    BasisUIRecordingHostSink *spy = [[BasisUIRecordingHostSink alloc] init];
+    sv.hostSink = spy;
+
+    // Interactive/programmatic scroll attempts on disabled Y axis must stay locked to 0.
+    [sv setScrollOffset:CGPointMake(220.0, 140.0) dragging:YES decelerating:NO];
+    XCTAssertEqualWithAccuracy(sv.scrollView.bounds.origin.x, 220.0, 0.01);
+    XCTAssertEqualWithAccuracy(sv.scrollView.bounds.origin.y, 0.0, 0.01);
+    XCTAssertEqualObjects(spy.scrollEvents.lastObject, @"2:220.00:0.00");
+
+    // Direct UIScrollView contentOffset mutation beyond bounds clamps to maxX = 1000 - 300 = 700, y = 0.
+    sv.scrollView.contentOffset = CGPointMake(9999.0, 333.0);
+    XCTAssertEqualWithAccuracy(sv.scrollView.bounds.origin.x, 700.0, 0.01);
+    XCTAssertEqualWithAccuracy(sv.scrollView.bounds.origin.y, 0.0, 0.01);
+    XCTAssertEqualObjects(spy.scrollEvents.lastObject, @"2:700.00:0.00");
+
+    // Frame 2: Out-of-bounds SetScrollProps correction clamps X to 700 and locks Y to 0.
+    sv.hostSink = host;
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendSetScrollProps(
+        frame + off,
+        2,
+        BASIS_UI_SCROLL_FLAG_APPLY_OFFSET_CORRECTION | BASIS_UI_SCROLL_FLAG_HORIZONTAL_ENABLED,
+        1000.0,
+        800.0,
+        5000.0,
+        400.0);
+    initDownlinkHeader(frame, (uint32_t)off, 52, 2, 1, 1, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+    XCTAssertEqualWithAccuracy(sv.scrollView.bounds.origin.x, 700.0, 0.01);
+    XCTAssertEqualWithAccuracy(sv.scrollView.bounds.origin.y, 0.0, 0.01);
+
+    // Frame 3: Switch to Vertical-only WITHOUT APPLY_OFFSET_CORRECTION -> disabled X locks back to 0!
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendSetScrollProps(
+        frame + off, 2, BASIS_UI_SCROLL_FLAG_VERTICAL_ENABLED, 1000.0, 800.0, 0.0, 0.0);
+    initDownlinkHeader(frame, (uint32_t)off, 52, 3, 2, 1, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+    XCTAssertEqualWithAccuracy(sv.scrollView.bounds.origin.x, 0.0, 0.01);
+    XCTAssertEqualWithAccuracy(sv.scrollView.bounds.origin.y, 0.0, 0.01);
+
+    sv.hostSink = spy;
+    [spy reset];
+    [sv setScrollOffset:CGPointMake(250.0, 9999.0) dragging:NO decelerating:NO];
+    XCTAssertEqualWithAccuracy(sv.scrollView.bounds.origin.x, 0.0, 0.01);
+    XCTAssertEqualWithAccuracy(sv.scrollView.bounds.origin.y, 600.0, 0.01);
+    XCTAssertEqualObjects(spy.scrollEvents.lastObject, @"2:0.00:600.00");
+
+    // Frame 4: Both axes enabled -> both X and Y scroll freely within [0, max].
+    sv.hostSink = host;
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendSetScrollProps(
+        frame + off,
+        2,
+        BASIS_UI_SCROLL_FLAG_HORIZONTAL_ENABLED | BASIS_UI_SCROLL_FLAG_VERTICAL_ENABLED,
+        1000.0,
+        800.0,
+        0.0,
+        0.0);
+    initDownlinkHeader(frame, (uint32_t)off, 52, 4, 3, 1, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+    [sv setScrollOffset:CGPointMake(250.0, 180.0) dragging:NO decelerating:NO];
+    XCTAssertEqualWithAccuracy(sv.scrollView.bounds.origin.x, 250.0, 0.01);
+    XCTAssertEqualWithAccuracy(sv.scrollView.bounds.origin.y, 180.0, 0.01);
+
+    // Frame 5: Both axes disabled -> scrollEnabled == NO and both axes locked to 0.
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendSetScrollProps(frame + off, 2, 0, 1000.0, 800.0, 0.0, 0.0);
+    initDownlinkHeader(frame, (uint32_t)off, 52, 5, 4, 1, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+    XCTAssertFalse(sv.scrollView.scrollEnabled);
+    XCTAssertEqualWithAccuracy(sv.scrollView.bounds.origin.x, 0.0, 0.01);
+    XCTAssertEqualWithAccuracy(sv.scrollView.bounds.origin.y, 0.0, 0.01);
+
+    [host destroyAllViews];
+    XCTAssertEqual([host deinitPool], 0U);
+    [stage removeFromSuperview];
+}
+
+- (void)testFocusFailureAndFullSyncCorrectionUnpinsVirtualListRow {
+    UIWindow *window = awaitLiveAppWindow(self);
+    XCTAssertNotNil(window);
+
+    // Part A: Real MoonBit list_editor_golden_root end-to-end:
+    // Focus row 1 -> scroll offscreen (pinned=1) -> reconnectInstance (FLAG_FULL_SYNC on detached stage2
+    // so becomeFirstResponder fails cleanly without host1 resign callbacks)
+    // -> host2 emits TextInputFocus(false) correction -> next tick unpins row (pinned=0)!
+    XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_LIST_EDITOR_GOLDEN), 1);
+    UIView *stage1 = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 600.0)];
+    [window addSubview:stage1];
+    BasisUIHost *host1 = [[BasisUIHost alloc] initWithHostGen:1
+                                                  poolStartId:1
+                                            rootContainerView:stage1];
+    host1.deterministicMeasure = YES;
+
+    int32_t inst = basis_ui_mount(1, 390.0, 600.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0);
+    XCTAssertGreaterThan(inst, 0);
+    host1.activeInstance = inst;
+    XCTAssertEqual([host1 tickInstance:inst], 1);
+
+    BasisUIScrollView *vl = (BasisUIScrollView *)[host1 viewWithAccessibilityLabel:@"Main Virtual List"];
+    BasisUITextFieldView *inp1 = (BasisUITextFieldView *)[host1 viewWithAccessibilityLabel:@"Input 1"];
+    XCTAssertNotNil(vl);
+    XCTAssertNotNil(inp1);
+    XCTAssertTrue([inp1.textField becomeFirstResponder]);
+    [host1 synchronizeDirtyInputsForInstance:inst];
+    XCTAssertEqual([host1 tickInstance:inst], 1);
+
+    // Scroll far away -> Row 1 stays pinned while focused.
+    [vl setScrollOffset:CGPointMake(0.0, 2000.0) dragging:YES decelerating:NO];
+    XCTAssertEqual([host1 tickInstance:inst], 1);
+    XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_VL_PINNED_ROWS), 1);
+
+    // Reconnect to hostGen=2 on a detached stage2 (stage2.window == nil):
+    // host1.destroyAllViews detaches before removing so MoonBit keeps ti.focused=true & pinned=1.
+    XCTAssertEqual([host1 reconnectInstance:inst
+                                 newHostGen:2
+                                       size:CGSizeMake(390.0, 600.0)
+                                      scale:2.0
+                                   darkMode:NO
+                                   safeArea:UIEdgeInsetsZero],
+                   1);
+    XCTAssertTrue([host1 isPoolClean]);
+    XCTAssertEqual([host1 deinitPool], 0U);
+    [stage1 removeFromSuperview];
+    XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_VL_PINNED_ROWS), 1);
+
+    UIView *stage2 = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 600.0)];
+    XCTAssertNil(stage2.window);
+    BasisUIHost *host2 = [[BasisUIHost alloc] initWithHostGen:2
+                                                  poolStartId:5000
+                                            rootContainerView:stage2];
+    host2.deterministicMeasure = YES;
+    host2.activeInstance = inst;
+
+    // Manual tick mode: FLAG_FULL_SYNC runs on detached stage2, becomeFirstResponder fails ->
+    // focusCorrectionCount == 1 & TextInputFocus(false) enqueued.
+    XCTAssertEqual([host2 tickInstance:inst], 1);
+    BasisUITextFieldView *inp1After =
+        (BasisUITextFieldView *)[host2 viewWithAccessibilityLabel:@"Input 1"];
+    XCTAssertNotNil(inp1After);
+    XCTAssertFalse(inp1After.textField.isFirstResponder);
+    XCTAssertEqual(inp1After.focusCorrectionCount, 1U);
+    XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_VL_PINNED_ROWS), 1);
+
+    // Next tick consumes the enqueued TextInputFocus(false) -> pinned rows drops to 0!
+    XCTAssertEqual([host2 tickInstance:inst], 1);
+    XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_VL_PINNED_ROWS), 0);
+
+    // Verify N-01 autoFlushInteractiveEvents live-host path: attach stage2, scroll back, focus Input 1,
+    // scroll offscreen to pin, reconnect to detached stage3 with autoFlushInteractiveEvents=YES,
+    // pump main runloop -> scheduledAutoFlush automatically unpins row!
+    [window addSubview:stage2];
+    BasisUIScrollView *vl2 = (BasisUIScrollView *)[host2 viewWithAccessibilityLabel:@"Main Virtual List"];
+    XCTAssertNotNil(vl2);
+    [vl2 setScrollOffset:CGPointMake(0.0, 0.0) dragging:NO decelerating:NO];
+    XCTAssertEqual([host2 tickInstance:inst], 1);
+    BasisUITextFieldView *inp1Again = (BasisUITextFieldView *)[host2 viewWithAccessibilityLabel:@"Input 1"];
+    XCTAssertNotNil(inp1Again);
+    XCTAssertTrue([inp1Again.textField becomeFirstResponder]);
+    [host2 synchronizeDirtyInputsForInstance:inst];
+    XCTAssertEqual([host2 tickInstance:inst], 1);
+    [vl2 setScrollOffset:CGPointMake(0.0, 2000.0) dragging:YES decelerating:NO];
+    XCTAssertEqual([host2 tickInstance:inst], 1);
+    XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_VL_PINNED_ROWS), 1);
+
+    XCTAssertEqual([host2 reconnectInstance:inst
+                                 newHostGen:3
+                                       size:CGSizeMake(390.0, 600.0)
+                                      scale:2.0
+                                   darkMode:NO
+                                   safeArea:UIEdgeInsetsZero],
+                   1);
+    XCTAssertTrue([host2 isPoolClean]);
+    XCTAssertEqual([host2 deinitPool], 0U);
+    [stage2 removeFromSuperview];
+
+    UIView *stage3 = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 600.0)];
+    BasisUIHost *host3 = [[BasisUIHost alloc] initWithHostGen:3
+                                                  poolStartId:9000
+                                            rootContainerView:stage3];
+    host3.deterministicMeasure = YES;
+    host3.activeInstance = inst;
+    host3.autoFlushInteractiveEvents = YES;
+    XCTAssertEqual([host3 tickInstance:inst], 1);
+
+    // Pump main runloop briefly so scheduledAutoFlush runs tickInstance automatically!
+    NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:1.0];
+    while (basis_ui_stat(inst, BASIS_UI_STAT_VL_PINNED_ROWS) != 0 &&
+           [[NSDate date] compare:deadline] == NSOrderedAscending) {
+        [[NSRunLoop mainRunLoop] runMode:NSDefaultRunLoopMode
+                              beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.02]];
+    }
+    host3.autoFlushInteractiveEvents = NO;
+    XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_VL_PINNED_ROWS), 0);
+
+    XCTAssertEqual([host3 disposeInstance:inst], 1);
+    XCTAssertTrue([host3 isPoolClean]);
+    XCTAssertEqual([host3 deinitPool], 0U);
+    XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE), 1);
+
+    // Part B: Non-editable wantFocused=YES emits correction; isolated subtree NEVER emits correction.
+    UIView *stageB = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 600.0)];
+    [window addSubview:stageB];
+    BasisUIHost *hostB = [[BasisUIHost alloc] initWithHostGen:53
+                                                  poolStartId:1
+                                            rootContainerView:stageB];
+    uint8_t frame[2048];
+    // Frame 1: Non-isolated, editable=NO, wantFocused=YES -> becomeFirstResponder fails -> focusCorrectionCount=1.
+    size_t off = BASIS_UI_HEADER_BYTES;
+    off += appendCreateView(frame + off, 1, BASIS_UI_VIEW_STACK);
+    off += appendCreateView(frame + off, 2, BASIS_UI_VIEW_BOX);
+    off += appendCreateView(frame + off, 3, BASIS_UI_VIEW_TEXT_FIELD);
+    off += appendCreateView(frame + off, 4, BASIS_UI_VIEW_BOTTOM_SHEET);
+    off += appendInsertChild(frame + off, 0, 1, 0);
+    off += appendInsertChild(frame + off, 1, 2, 0);
+    off += appendInsertChild(frame + off, 2, 3, 0);
+    off += appendInsertChild(frame + off, 1, 4, 1);
+    off += appendSetLayoutFrame(frame + off, 1, 0.0, 0.0, 390.0, 600.0);
+    off += appendSetLayoutFrame(frame + off, 2, 0.0, 0.0, 390.0, 600.0);
+    off += appendSetLayoutFrame(frame + off, 3, 12.0, 20.0, 360.0, 36.0);
+    off += appendSetLayoutFrame(frame + off, 4, 0.0, 300.0, 390.0, 300.0);
+    off += appendSetTextInputPropsASCII(
+        frame + off,
+        3,
+        0,
+        0,
+        0,
+        -1,
+        -1,
+        BASIS_UI_TEXT_INPUT_FLAG_FOCUSED | BASIS_UI_TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION,
+        BASIS_UI_AUTOFILL_NONE,
+        "locked",
+        "Disabled");
+    off += appendSetNavOverlayProps(frame + off, 4, 0, 0, 0, 0.0);
+    initDownlinkHeader(frame, (uint32_t)off, 53, 1, 0, 14, BASIS_UI_FLAG_FULL_SYNC);
+    XCTAssertEqual([hostB submitFrameBytes:frame length:(int32_t)off], 1);
+    BasisUITextFieldView *tfNonIso = (BasisUITextFieldView *)[hostB viewForId:3];
+    XCTAssertNotNil(tfNonIso);
+    XCTAssertFalse(tfNonIso.textField.isFirstResponder);
+    XCTAssertEqual(tfNonIso.focusCorrectionCount, 1U);
+
+    // Frame 2 (FULL_SYNC): Same non-editable TextField(3) with wantFocused=YES, BUT BottomSheet(4)
+    // opens & isolates Box(2) in the SAME frame -> MUST NOT emit focus correction, preserves focused=YES!
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendCreateView(frame + off, 1, BASIS_UI_VIEW_STACK);
+    off += appendCreateView(frame + off, 2, BASIS_UI_VIEW_BOX);
+    off += appendCreateView(frame + off, 3, BASIS_UI_VIEW_TEXT_FIELD);
+    off += appendCreateView(frame + off, 4, BASIS_UI_VIEW_BOTTOM_SHEET);
+    off += appendInsertChild(frame + off, 0, 1, 0);
+    off += appendInsertChild(frame + off, 1, 2, 0);
+    off += appendInsertChild(frame + off, 2, 3, 0);
+    off += appendInsertChild(frame + off, 1, 4, 1);
+    off += appendSetLayoutFrame(frame + off, 1, 0.0, 0.0, 390.0, 600.0);
+    off += appendSetLayoutFrame(frame + off, 2, 0.0, 0.0, 390.0, 600.0);
+    off += appendSetLayoutFrame(frame + off, 3, 12.0, 20.0, 360.0, 36.0);
+    off += appendSetLayoutFrame(frame + off, 4, 0.0, 300.0, 390.0, 300.0);
+    off += appendSetTextInputPropsASCII(
+        frame + off,
+        3,
+        0,
+        0,
+        0,
+        -1,
+        -1,
+        BASIS_UI_TEXT_INPUT_FLAG_FOCUSED | BASIS_UI_TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION,
+        BASIS_UI_AUTOFILL_NONE,
+        "locked",
+        "Disabled");
+    off += appendSetNavOverlayProps(
+        frame + off,
+        4,
+        0,
+        0,
+        BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE | BASIS_UI_NAV_FLAG_SHEET_OPEN,
+        0.0);
+    initDownlinkHeader(frame, (uint32_t)off, 53, 2, 0, 14, BASIS_UI_FLAG_FULL_SYNC);
+    XCTAssertEqual([hostB submitFrameBytes:frame length:(int32_t)off], 1);
+    BasisUITextFieldView *tfIso = (BasisUITextFieldView *)[hostB viewForId:3];
+    XCTAssertNotNil(tfIso);
+    XCTAssertEqual(tfIso.focusCorrectionCount, 0U);
+    XCTAssertTrue([tfIso captureLiveSnapshot].focused);
+
+    [hostB destroyAllViews];
+    XCTAssertEqual([hostB deinitPool], 0U);
+    [stageB removeFromSuperview];
+}
+
+- (void)testMultilineTextFieldVisiblePlaceholderLabel {
+    UIWindow *window = awaitLiveAppWindow(self);
+    XCTAssertNotNil(window);
+
+    UIView *stage = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 600.0)];
+    [window addSubview:stage];
+    BasisUIHost *host = [[BasisUIHost alloc] initWithHostGen:54
+                                                 poolStartId:1
+                                           rootContainerView:stage];
+
+    uint8_t frame[2048];
+    // Frame 1: Empty multiline field with placeholder "Enter bio..." at fontSize=15.0.
+    size_t off = BASIS_UI_HEADER_BYTES;
+    off += appendCreateView(frame + off, 1, BASIS_UI_VIEW_COLUMN);
+    off += appendCreateView(frame + off, 2, BASIS_UI_VIEW_MULTILINE_TEXT_FIELD);
+    off += appendInsertChild(frame + off, 0, 1, 0);
+    off += appendInsertChild(frame + off, 1, 2, 0);
+    off += appendSetLayoutFrame(frame + off, 1, 0.0, 0.0, 390.0, 600.0);
+    off += appendSetLayoutFrame(frame + off, 2, 10.0, 20.0, 320.0, 120.0);
+    off += appendSetTextInputPropsASCIIWithFontSize(
+        frame + off,
+        2,
+        0,
+        0,
+        0,
+        -1,
+        -1,
+        BASIS_UI_TEXT_INPUT_FLAG_MULTILINE | BASIS_UI_TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION |
+            BASIS_UI_TEXT_INPUT_FLAG_EDITABLE,
+        BASIS_UI_AUTOFILL_NONE,
+        15.0,
+        "",
+        "Enter bio...");
+    initDownlinkHeader(frame, (uint32_t)off, 54, 1, 0, 7, BASIS_UI_FLAG_FULL_SYNC);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+
+    BasisUIMultilineTextFieldView *ml = (BasisUIMultilineTextFieldView *)[host viewForId:2];
+    XCTAssertNotNil(ml);
+    XCTAssertNotNil(ml.placeholderLabel);
+    XCTAssertEqual(ml.placeholderLabel.superview, ml);
+    XCTAssertFalse(ml.placeholderLabel.hidden);
+    XCTAssertEqualObjects(ml.placeholderLabel.text, @"Enter bio...");
+    XCTAssertEqualWithAccuracy(ml.placeholderLabel.font.pointSize, 15.0, 0.01);
+    XCTAssertEqualWithAccuracy(ml.placeholderLabel.font.pointSize, ml.textView.font.pointSize, 0.01);
+    CGFloat expectedLeft = ml.textView.textContainerInset.left + ml.textView.textContainer.lineFragmentPadding;
+    CGFloat expectedRight = ml.textView.textContainerInset.right + ml.textView.textContainer.lineFragmentPadding;
+    XCTAssertEqualWithAccuracy(ml.placeholderLabel.frame.origin.x, expectedLeft, 0.01);
+    XCTAssertEqualWithAccuracy(ml.placeholderLabel.frame.origin.y, ml.textView.textContainerInset.top, 0.01);
+    XCTAssertEqualWithAccuracy(ml.placeholderLabel.frame.size.width, 320.0 - expectedLeft - expectedRight, 0.01);
+    XCTAssertGreaterThan(ml.placeholderLabel.frame.size.height, 0.0);
+
+    // User input hides placeholder; clearing text reveals it again.
+    XCTAssertTrue([ml.textView becomeFirstResponder]);
+    [ml.textView insertText:@"Hello"];
+    XCTAssertTrue(ml.placeholderLabel.hidden);
+    [ml.textView setText:@""];
+    XCTAssertFalse(ml.placeholderLabel.hidden);
+
+    // Programmatic downlink write with non-empty text hides placeholder.
+    (void)[ml synchronizeDirtyState];
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendSetTextInputPropsASCIIWithFontSize(
+        frame + off,
+        2,
+        ml.localVersion + 1,
+        6,
+        6,
+        -1,
+        -1,
+        BASIS_UI_TEXT_INPUT_FLAG_MULTILINE | BASIS_UI_TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION |
+            BASIS_UI_TEXT_INPUT_FLAG_EDITABLE,
+        BASIS_UI_AUTOFILL_NONE,
+        15.0,
+        "Server",
+        "Enter bio...");
+    initDownlinkHeader(frame, (uint32_t)off, 54, 2, 1, 1, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+    XCTAssertTrue(ml.placeholderLabel.hidden);
+
+    // Programmatic clear + placeholder text update + scaled fontSize (e.g. fontScale=1.5 -> 22.5pt).
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendSetTextInputPropsASCIIWithFontSize(
+        frame + off,
+        2,
+        ml.localVersion + 2,
+        0,
+        0,
+        -1,
+        -1,
+        BASIS_UI_TEXT_INPUT_FLAG_MULTILINE | BASIS_UI_TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION |
+            BASIS_UI_TEXT_INPUT_FLAG_EDITABLE,
+        BASIS_UI_AUTOFILL_NONE,
+        22.5,
+        "",
+        "Updated bio...");
+    initDownlinkHeader(frame, (uint32_t)off, 54, 3, 2, 1, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+    XCTAssertFalse(ml.placeholderLabel.hidden);
+    XCTAssertEqualObjects(ml.placeholderLabel.text, @"Updated bio...");
+    XCTAssertEqualWithAccuracy(ml.placeholderLabel.font.pointSize, 22.5, 0.01);
+    XCTAssertEqualWithAccuracy(ml.textView.font.pointSize, 22.5, 0.01);
+
+    // Empty placeholder text stays hidden even when text is empty.
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendSetTextInputPropsASCIIWithFontSize(
+        frame + off,
+        2,
+        ml.localVersion + 3,
+        0,
+        0,
+        -1,
+        -1,
+        BASIS_UI_TEXT_INPUT_FLAG_MULTILINE | BASIS_UI_TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION |
+            BASIS_UI_TEXT_INPUT_FLAG_EDITABLE,
+        BASIS_UI_AUTOFILL_NONE,
+        22.5,
+        "",
+        "");
+    initDownlinkHeader(frame, (uint32_t)off, 54, 4, 3, 1, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+    XCTAssertTrue(ml.placeholderLabel.hidden);
+
+    [host destroyAllViews];
+    XCTAssertEqual([host deinitPool], 0U);
+    [stage removeFromSuperview];
+}
+
+- (void)testA11yIsolationBlocksTouchAndReleasesActiveFirstResponderWithFocusRestore {
+    UIWindow *window = awaitLiveAppWindow(self);
+    XCTAssertNotNil(window);
+
+    UIView *stage = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 600.0)];
+    [window.rootViewController.view addSubview:stage];
+    BasisUIHost *host = [[BasisUIHost alloc] initWithHostGen:61
+                                                 poolStartId:1
+                                           rootContainerView:stage];
+
+    uint8_t frame[2048];
+    // Part A: BottomSheet isolation blocks touch hits & resigns active UITextField firstResponder
+    // while preserving logical saved focus + selection, then restores on close with RESTORE_FOCUS.
+    size_t off = BASIS_UI_HEADER_BYTES;
+    off += appendCreateView(frame + off, 1, BASIS_UI_VIEW_STACK);
+    off += appendCreateView(frame + off, 2, BASIS_UI_VIEW_BOX);
+    off += appendCreateView(frame + off, 3, BASIS_UI_VIEW_TEXT_FIELD);
+    off += appendCreateView(frame + off, 4, BASIS_UI_VIEW_BOX);
+    off += appendCreateView(frame + off, 5, BASIS_UI_VIEW_BOTTOM_SHEET);
+    off += appendInsertChild(frame + off, 0, 1, 0);
+    off += appendInsertChild(frame + off, 1, 2, 0);
+    off += appendInsertChild(frame + off, 2, 3, 0);
+    off += appendInsertChild(frame + off, 2, 4, 1);
+    off += appendInsertChild(frame + off, 1, 5, 1);
+    off += appendSetLayoutFrame(frame + off, 1, 0.0, 0.0, 390.0, 600.0);
+    off += appendSetLayoutFrame(frame + off, 2, 0.0, 0.0, 390.0, 600.0);
+    off += appendSetLayoutFrame(frame + off, 3, 12.0, 20.0, 360.0, 36.0);
+    off += appendSetLayoutFrame(frame + off, 4, 12.0, 80.0, 200.0, 50.0);
+    off += appendSetLayoutFrame(frame + off, 5, 0.0, 300.0, 390.0, 300.0);
+    off += appendSetBoxStyleWithFlags(
+        frame + off,
+        4,
+        0x3b82f6ffU,
+        BASIS_UI_A11Y_GROUP,
+        "BG Pointer Box",
+        BASIS_UI_BOX_STYLE_FLAG_POINTER_EVENTS);
+    off += appendSetTextInputPropsASCII(
+        frame + off,
+        3,
+        0,
+        1,
+        4,
+        -1,
+        -1,
+        BASIS_UI_TEXT_INPUT_FLAG_FOCUSED | BASIS_UI_TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION |
+            BASIS_UI_TEXT_INPUT_FLAG_EDITABLE,
+        BASIS_UI_AUTOFILL_NONE,
+        "hello",
+        "Type");
+    off += appendSetNavOverlayProps(frame + off, 5, 0, 0, 0, 0.0);
+    initDownlinkHeader(frame, (uint32_t)off, 61, 1, 0, 18, BASIS_UI_FLAG_FULL_SYNC);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+
+    BasisUINodeView *bgBox = [host viewForId:2];
+    BasisUITextFieldView *tf = (BasisUITextFieldView *)[host viewForId:3];
+    BasisUINodeView *ptrBox = [host viewForId:4];
+    BasisUIBottomSheetView *sheet = (BasisUIBottomSheetView *)[host viewForId:5];
+    XCTAssertNotNil(bgBox);
+    XCTAssertNotNil(tf);
+    XCTAssertNotNil(ptrBox);
+    XCTAssertNotNil(sheet);
+
+    XCTAssertFalse(bgBox.a11yIsolated);
+    XCTAssertTrue(bgBox.userInteractionEnabled);
+    XCTAssertFalse(sheet.userInteractionEnabled);
+    XCTAssertEqual([stage hitTest:CGPointMake(50.0, 100.0) withEvent:nil], ptrBox);
+    XCTAssertTrue(tf.textField.isFirstResponder);
+    BasisUITextInputSnapshot *preIsoSnap = [tf captureLiveSnapshot];
+    XCTAssertTrue(preIsoSnap.focused);
+    XCTAssertEqual(preIsoSnap.selStart, 1);
+    XCTAssertEqual(preIsoSnap.selEnd, 4);
+
+    // Frame 2: Open BottomSheet with MODAL_A11Y_ISOLATE -> background touch blocked & firstResponder resigned.
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendSetNavOverlayProps(
+        frame + off,
+        5,
+        0,
+        0,
+        BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE | BASIS_UI_NAV_FLAG_SHEET_OPEN,
+        0.0);
+    initDownlinkHeader(frame, (uint32_t)off, 61, 2, 1, 1, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+
+    XCTAssertTrue(bgBox.a11yIsolated);
+    XCTAssertTrue(bgBox.accessibilityElementsHidden);
+    XCTAssertFalse(bgBox.userInteractionEnabled);
+    XCTAssertNil([bgBox hitTest:CGPointMake(50.0, 100.0) withEvent:nil]);
+    XCTAssertEqual([stage hitTest:CGPointMake(50.0, 100.0) withEvent:nil], stage);
+    XCTAssertTrue(sheet.userInteractionEnabled);
+    XCTAssertEqual([stage hitTest:CGPointMake(50.0, 400.0) withEvent:nil], sheet);
+    XCTAssertFalse(tf.textField.isFirstResponder);
+    BasisUITextInputSnapshot *isoSnap = [tf captureLiveSnapshot];
+    XCTAssertTrue(isoSnap.focused);
+    XCTAssertEqual(isoSnap.selStart, 1);
+    XCTAssertEqual(isoSnap.selEnd, 4);
+
+    // Frame 3: Close BottomSheet with RESTORE_FOCUS -> touch & firstResponder + selection restored,
+    // closed BottomSheet returns to userInteractionEnabled = NO.
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendSetNavOverlayProps(
+        frame + off, 5, 0, 0, BASIS_UI_NAV_FLAG_RESTORE_FOCUS, 0.0);
+    initDownlinkHeader(frame, (uint32_t)off, 61, 3, 2, 1, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+
+    XCTAssertFalse(bgBox.a11yIsolated);
+    XCTAssertTrue(bgBox.userInteractionEnabled);
+    XCTAssertFalse(sheet.userInteractionEnabled);
+    XCTAssertEqual([stage hitTest:CGPointMake(50.0, 100.0) withEvent:nil], ptrBox);
+    XCTAssertTrue(tf.textField.isFirstResponder);
+    BasisUITextInputSnapshot *postSnap = [tf captureLiveSnapshot];
+    XCTAssertTrue(postSnap.focused);
+    XCTAssertEqual(postSnap.selStart, 1);
+    XCTAssertEqual(postSnap.selEnd, 4);
+
+    // Part B: NavigationStack pushing page 2 isolates page 1 (blocks touch & resigns firstResponder),
+    // popping back with RESTORE_FOCUS restores page 1 touch & firstResponder.
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendCreateView(frame + off, 20, BASIS_UI_VIEW_NAVIGATION_STACK);
+    off += appendCreateView(frame + off, 21, BASIS_UI_VIEW_BOX);
+    off += appendCreateView(frame + off, 22, BASIS_UI_VIEW_TEXT_FIELD);
+    off += appendCreateView(frame + off, 23, BASIS_UI_VIEW_BOX);
+    off += appendInsertChild(frame + off, 0, 20, 0);
+    off += appendInsertChild(frame + off, 20, 21, 0);
+    off += appendInsertChild(frame + off, 21, 22, 0);
+    off += appendSetLayoutFrame(frame + off, 20, 0.0, 0.0, 390.0, 600.0);
+    off += appendSetLayoutFrame(frame + off, 21, 0.0, 0.0, 390.0, 600.0);
+    off += appendSetLayoutFrame(frame + off, 22, 12.0, 20.0, 360.0, 36.0);
+    off += appendSetLayoutFrame(frame + off, 23, 0.0, 0.0, 390.0, 600.0);
+    off += appendSetTextInputPropsASCII(
+        frame + off,
+        22,
+        0,
+        2,
+        5,
+        -1,
+        -1,
+        BASIS_UI_TEXT_INPUT_FLAG_FOCUSED | BASIS_UI_TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION |
+            BASIS_UI_TEXT_INPUT_FLAG_EDITABLE,
+        BASIS_UI_AUTOFILL_NONE,
+        "world",
+        "Nav");
+    off += appendSetNavOverlayProps(
+        frame + off, 20, 21, 0, BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE, 0.0);
+    initDownlinkHeader(frame, (uint32_t)off, 61, 4, 0, 13, BASIS_UI_FLAG_FULL_SYNC);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+
+    BasisUINodeView *page1 = [host viewForId:21];
+    BasisUITextFieldView *navTf = (BasisUITextFieldView *)[host viewForId:22];
+    XCTAssertFalse(page1.a11yIsolated);
+    XCTAssertTrue(page1.userInteractionEnabled);
+    XCTAssertTrue(navTf.textField.isFirstResponder);
+
+    // Push page 2 (active = 23): page 1 isolated -> userInteractionEnabled = NO & firstResponder resigned.
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendInsertChild(frame + off, 20, 23, 1);
+    off += appendSetNavOverlayProps(
+        frame + off, 20, 23, 0, BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE, 0.0);
+    initDownlinkHeader(frame, (uint32_t)off, 61, 5, 4, 2, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+    XCTAssertTrue(page1.a11yIsolated);
+    XCTAssertFalse(page1.userInteractionEnabled);
+    XCTAssertFalse(navTf.textField.isFirstResponder);
+    XCTAssertTrue([navTf captureLiveSnapshot].focused);
+
+    // Pop page 2 (active = 21, RESTORE_FOCUS): page 1 restored & firstResponder regained.
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendRemoveChild(frame + off, 20, 23);
+    off += appendSetNavOverlayProps(
+        frame + off,
+        20,
+        21,
+        0,
+        BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE | BASIS_UI_NAV_FLAG_RESTORE_FOCUS,
+        0.0);
+    initDownlinkHeader(frame, (uint32_t)off, 61, 6, 5, 2, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+    XCTAssertFalse(page1.a11yIsolated);
+    XCTAssertTrue(page1.userInteractionEnabled);
+    XCTAssertTrue(navTf.textField.isFirstResponder);
+
+    [host destroyAllViews];
+    XCTAssertEqual([host deinitPool], 0U);
+    [stage removeFromSuperview];
+}
+
+- (void)testMultiBottomSheetAggregateIsolationDynamicInsertReorderAndAllSiblingsFocusRestore {
+    UIWindow *window = awaitLiveAppWindow(self);
+    XCTAssertNotNil(window);
+
+    UIView *stage = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 600.0)];
+    [window.rootViewController.view addSubview:stage];
+    BasisUIHost *host = [[BasisUIHost alloc] initWithHostGen:62
+                                                 poolStartId:1
+                                           rootContainerView:stage];
+
+    uint8_t frame[2048];
+    // Stack(1) -> [BranchA(2, lower viewId, no input), BranchB(5, higher viewId -> TextField(6)),
+    //              Sheet1(10), Sheet2(11)]
+    size_t off = BASIS_UI_HEADER_BYTES;
+    off += appendCreateView(frame + off, 1, BASIS_UI_VIEW_STACK);
+    off += appendCreateView(frame + off, 2, BASIS_UI_VIEW_BOX);
+    off += appendCreateView(frame + off, 5, BASIS_UI_VIEW_BOX);
+    off += appendCreateView(frame + off, 6, BASIS_UI_VIEW_TEXT_FIELD);
+    off += appendCreateView(frame + off, 10, BASIS_UI_VIEW_BOTTOM_SHEET);
+    off += appendCreateView(frame + off, 11, BASIS_UI_VIEW_BOTTOM_SHEET);
+    off += appendInsertChild(frame + off, 0, 1, 0);
+    off += appendInsertChild(frame + off, 1, 2, 0);
+    off += appendInsertChild(frame + off, 1, 5, 1);
+    off += appendInsertChild(frame + off, 5, 6, 0);
+    off += appendInsertChild(frame + off, 1, 10, 2);
+    off += appendInsertChild(frame + off, 1, 11, 3);
+    off += appendSetLayoutFrame(frame + off, 1, 0.0, 0.0, 390.0, 600.0);
+    off += appendSetLayoutFrame(frame + off, 2, 0.0, 0.0, 390.0, 100.0);
+    off += appendSetLayoutFrame(frame + off, 5, 0.0, 100.0, 390.0, 100.0);
+    off += appendSetLayoutFrame(frame + off, 6, 12.0, 12.0, 360.0, 36.0);
+    off += appendSetLayoutFrame(frame + off, 10, 0.0, 300.0, 390.0, 300.0);
+    off += appendSetLayoutFrame(frame + off, 11, 0.0, 360.0, 390.0, 240.0);
+    off += appendSetTextInputPropsASCII(
+        frame + off,
+        6,
+        0,
+        0,
+        3,
+        -1,
+        -1,
+        BASIS_UI_TEXT_INPUT_FLAG_FOCUSED | BASIS_UI_TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION |
+            BASIS_UI_TEXT_INPUT_FLAG_EDITABLE,
+        BASIS_UI_AUTOFILL_NONE,
+        "abc",
+        "Sibling B");
+    off += appendSetNavOverlayProps(frame + off, 10, 0, 0, 0, 0.0);
+    off += appendSetNavOverlayProps(frame + off, 11, 0, 0, 0, 0.0);
+    initDownlinkHeader(frame, (uint32_t)off, 62, 1, 0, 21, BASIS_UI_FLAG_FULL_SYNC);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+
+    BasisUINodeView *branchA = [host viewForId:2];
+    BasisUINodeView *branchB = [host viewForId:5];
+    BasisUITextFieldView *tfB = (BasisUITextFieldView *)[host viewForId:6];
+    BasisUIBottomSheetView *sheet1 = (BasisUIBottomSheetView *)[host viewForId:10];
+    BasisUIBottomSheetView *sheet2 = (BasisUIBottomSheetView *)[host viewForId:11];
+    XCTAssertTrue(tfB.textField.isFirstResponder);
+    XCTAssertFalse(branchA.a11yIsolated);
+    XCTAssertFalse(branchB.a11yIsolated);
+
+    // Frame 2: Open Sheet1 -> isolates BranchA, BranchB, closed Sheet2; resigns tfB firstResponder.
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendSetNavOverlayProps(
+        frame + off,
+        10,
+        0,
+        0,
+        BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE | BASIS_UI_NAV_FLAG_SHEET_OPEN,
+        0.0);
+    initDownlinkHeader(frame, (uint32_t)off, 62, 2, 1, 1, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+
+    XCTAssertTrue(branchA.a11yIsolated);
+    XCTAssertTrue(branchB.a11yIsolated);
+    XCTAssertFalse(sheet1.a11yIsolated);
+    XCTAssertTrue(sheet1.userInteractionEnabled);
+    XCTAssertTrue(sheet2.a11yIsolated);
+    XCTAssertFalse(sheet2.userInteractionEnabled);
+    XCTAssertFalse(tfB.textField.isFirstResponder);
+    XCTAssertTrue([tfB captureLiveSnapshot].focused);
+
+    // Frame 3: Dynamic InsertChild BranchC(7) while Sheet1 is open -> immediately isolated!
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendCreateView(frame + off, 7, BASIS_UI_VIEW_BOX);
+    off += appendInsertChild(frame + off, 1, 7, 2);
+    off += appendSetLayoutFrame(frame + off, 7, 0.0, 200.0, 390.0, 60.0);
+    initDownlinkHeader(frame, (uint32_t)off, 62, 3, 2, 3, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+
+    BasisUINodeView *branchC = [host viewForId:7];
+    XCTAssertNotNil(branchC);
+    XCTAssertTrue(branchC.a11yIsolated);
+    XCTAssertFalse(branchC.userInteractionEnabled);
+
+    // Frame 4: Dynamic ReorderChildren swaps in BranchD(8) and detaches BranchC(7) while Sheet1 open.
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendCreateView(frame + off, 8, BASIS_UI_VIEW_BOX);
+    const int32_t reorderedIds[5] = {2, 5, 8, 10, 11};
+    off += appendReorderChildren(frame + off, 1, reorderedIds, 5);
+    off += appendSetLayoutFrame(frame + off, 8, 0.0, 200.0, 390.0, 60.0);
+    initDownlinkHeader(frame, (uint32_t)off, 62, 4, 3, 3, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+
+    BasisUINodeView *branchD = [host viewForId:8];
+    XCTAssertNotNil(branchD);
+    XCTAssertTrue(branchD.a11yIsolated);
+    XCTAssertFalse(branchD.userInteractionEnabled);
+    XCTAssertFalse(branchC.a11yIsolated);
+
+    // Frame 5: Open Sheet2 too -> both sheets interactive, all non-sheet siblings stay isolated.
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendSetNavOverlayProps(
+        frame + off,
+        11,
+        0,
+        0,
+        BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE | BASIS_UI_NAV_FLAG_SHEET_OPEN,
+        0.0);
+    initDownlinkHeader(frame, (uint32_t)off, 62, 5, 4, 1, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+
+    XCTAssertFalse(sheet1.a11yIsolated);
+    XCTAssertFalse(sheet2.a11yIsolated);
+    XCTAssertTrue(sheet1.userInteractionEnabled);
+    XCTAssertTrue(sheet2.userInteractionEnabled);
+    XCTAssertTrue(branchA.a11yIsolated);
+    XCTAssertTrue(branchB.a11yIsolated);
+    XCTAssertTrue(branchD.a11yIsolated);
+
+    // Frame 6: Close Sheet1 with RESTORE_FOCUS while Sheet2 stays open -> siblings MUST stay isolated
+    // and tfB MUST NOT prematurely regain focus.
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendSetNavOverlayProps(
+        frame + off, 10, 0, 0, BASIS_UI_NAV_FLAG_RESTORE_FOCUS, 0.0);
+    initDownlinkHeader(frame, (uint32_t)off, 62, 6, 5, 1, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+
+    XCTAssertTrue(sheet1.a11yIsolated);
+    XCTAssertFalse(sheet1.userInteractionEnabled);
+    XCTAssertFalse(sheet2.a11yIsolated);
+    XCTAssertTrue(branchA.a11yIsolated);
+    XCTAssertTrue(branchB.a11yIsolated);
+    XCTAssertTrue(branchD.a11yIsolated);
+    XCTAssertFalse(tfB.textField.isFirstResponder);
+
+    // Frame 7: Close last open Sheet2 with RESTORE_FOCUS -> ALL siblings unisolated, closed sheets
+    // keep userInteractionEnabled=NO, and HIGHER-viewId BranchB(5) restores tfB firstResponder!
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendSetNavOverlayProps(
+        frame + off, 11, 0, 0, BASIS_UI_NAV_FLAG_RESTORE_FOCUS, 0.0);
+    initDownlinkHeader(frame, (uint32_t)off, 62, 7, 6, 1, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+
+    XCTAssertFalse(branchA.a11yIsolated);
+    XCTAssertFalse(branchB.a11yIsolated);
+    XCTAssertFalse(branchD.a11yIsolated);
+    XCTAssertFalse(sheet1.a11yIsolated);
+    XCTAssertFalse(sheet2.a11yIsolated);
+    XCTAssertTrue(branchA.userInteractionEnabled);
+    XCTAssertTrue(branchB.userInteractionEnabled);
+    XCTAssertTrue(branchD.userInteractionEnabled);
+    XCTAssertFalse(sheet1.userInteractionEnabled);
+    XCTAssertFalse(sheet2.userInteractionEnabled);
+    XCTAssertTrue(tfB.textField.isFirstResponder);
+
+    // Frame 8 & 9: Open Sheet1 then DestroyView(10) directly -> siblings immediately unisolated.
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendSetNavOverlayProps(
+        frame + off,
+        10,
+        0,
+        0,
+        BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE | BASIS_UI_NAV_FLAG_SHEET_OPEN,
+        0.0);
+    initDownlinkHeader(frame, (uint32_t)off, 62, 8, 7, 1, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+    XCTAssertTrue(branchA.a11yIsolated);
+    XCTAssertTrue(branchB.a11yIsolated);
+
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendDestroyView(frame + off, 10);
+    initDownlinkHeader(frame, (uint32_t)off, 62, 9, 8, 1, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+    XCTAssertFalse(branchA.a11yIsolated);
+    XCTAssertFalse(branchB.a11yIsolated);
+    XCTAssertFalse(branchD.a11yIsolated);
+
+    [host destroyAllViews];
+    XCTAssertEqual([host deinitPool], 0U);
+    [stage removeFromSuperview];
+}
+
+- (void)testReconnectExtPreservesKeyboardInsetAndFontScale {
+    UIWindow *window = awaitLiveAppWindow(self);
+    XCTAssertNotNil(window);
+
+    UIView *stage1 = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 600.0)];
+    [window.rootViewController.view addSubview:stage1];
+    BasisUIHost *host1 = [[BasisUIHost alloc] initWithHostGen:1
+                                                  poolStartId:1
+                                            rootContainerView:stage1];
+    host1.deterministicMeasure = NO;
+
+    XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_NAV_CANVAS_GOLDEN), 1);
+    int32_t inst = basis_ui_mount(1, 390.0, 600.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0);
+    XCTAssertGreaterThan(inst, 0);
+    host1.activeInstance = inst;
+    XCTAssertEqual([host1 tickInstance:inst], 1);
+    BasisUITextView *header1 = (BasisUITextView *)[host1 viewWithAccessibilityLabel:@"Env Status Bar"];
+    XCTAssertNotNil(header1);
+    XCTAssertTrue([header1.renderedText containsString:@"FS:1.0"]);
+    XCTAssertTrue([header1.renderedText containsString:@"KB:0"]);
+    double font1 = header1.fontSize;
+    double h1 = (double)header1.frame.size.height;
+
+    // Reconnect via basis_ui_reconnect_ext with keyboardInset=140.0 and fontScale=1.5!
+    XCTAssertEqual(
+        [host1 reconnectInstanceExt:inst
+                         newHostGen:2
+                               size:CGSizeMake(390.0, 600.0)
+                              scale:2.0
+                           darkMode:YES
+                           safeArea:UIEdgeInsetsMake(20.0, 0.0, 16.0, 0.0)
+                      keyboardInset:140.0
+                          fontScale:1.5],
+        1);
+    XCTAssertTrue([host1 isPoolClean]);
+    XCTAssertEqual([host1 deinitPool], 0U);
+    [stage1 removeFromSuperview];
+
+    UIView *stage2 = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 600.0)];
+    [window.rootViewController.view addSubview:stage2];
+    BasisUIHost *host2 = [[BasisUIHost alloc] initWithHostGen:2
+                                                  poolStartId:4000
+                                            rootContainerView:stage2];
+    host2.deterministicMeasure = NO;
+    host2.activeInstance = inst;
+    XCTAssertEqual([host2 tickInstance:inst], 1);
+
+    BasisUITextView *header2 = (BasisUITextView *)[host2 viewWithAccessibilityLabel:@"Env Status Bar"];
+    XCTAssertNotNil(header2);
+    XCTAssertTrue([header2.renderedText containsString:@"Env:Dark"]);
+    XCTAssertTrue([header2.renderedText containsString:@"FS:1.5"]);
+    XCTAssertTrue([header2.renderedText containsString:@"KB:140"]);
+    XCTAssertTrue([header2.renderedText containsString:@"SA:20/16"]);
+    XCTAssertGreaterThan(header2.fontSize, font1);
+    XCTAssertGreaterThan((double)header2.frame.size.height, h1);
+
+    XCTAssertEqual([host2 disposeInstance:inst], 1);
+    XCTAssertTrue([host2 isPoolClean]);
+    XCTAssertEqual([host2 deinitPool], 0U);
+    [stage2 removeFromSuperview];
     XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE), 1);
 }
 

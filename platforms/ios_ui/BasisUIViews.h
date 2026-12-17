@@ -56,6 +56,7 @@ NS_ASSUME_NONNULL_BEGIN
 - (BOOL)dispatchCanvasBackingLostForViewId:(int32_t)viewId;
 - (void)noteCanvasBackingAllocated;
 - (void)noteCanvasBackingReleased;
+- (BOOL)isApplyingDownlinkFrame;
 @end
 
 UIColor *BasisUIColorFromRGBA(uint32_t rgba);
@@ -69,6 +70,7 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef _Nullable cgColor);
 @property (nonatomic, assign) int32_t parentViewId;
 @property (nonatomic, assign) basis_ui_a11y_role_t a11yRole;
 @property (nonatomic, assign) BOOL a11yIsolated;
+@property (nonatomic, assign) BOOL pointerEventsEnabled;
 @property (nonatomic, weak, nullable) id<BasisUIHostSink> hostSink;
 @property (nonatomic, readonly) UIView *contentContainerView;
 
@@ -80,6 +82,8 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef _Nullable cgColor);
 
 - (void)applyLayoutFrame:(CGRect)frame;
 - (void)detachFromHost;
+- (BOOL)wantsDirectTouchHits;
+- (BOOL)defaultUserInteractionEnabledWhenUnisolated;
 
 - (void)applyBoxStyleWithBgRGBA:(uint32_t)bgRGBA
                      borderRGBA:(uint32_t)borderRGBA
@@ -87,7 +91,8 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef _Nullable cgColor);
                    cornerRadius:(double)cornerRadius
                         opacity:(double)opacity
                        a11yRole:(basis_ui_a11y_role_t)a11yRole
-                      a11yLabel:(NSString *)a11yLabel;
+                      a11yLabel:(NSString *)a11yLabel
+                  boxStyleFlags:(int32_t)boxStyleFlags;
 
 @end
 
@@ -191,10 +196,14 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef _Nullable cgColor);
 @property (nonatomic, copy, readonly) NSString *placeholderText;
 @property (nonatomic, readonly) NSUInteger appliedWriteCount;
 @property (nonatomic, readonly) NSUInteger ignoredStaleWriteCount;
+@property (nonatomic, readonly) BOOL needsFocusCorrection;
+@property (nonatomic, readonly) NSUInteger focusCorrectionCount;
 
 - (BasisUITextInputSnapshot *)captureLiveSnapshot;
 - (basis_ui_autofill_kind_t)liveAutofillKind;
 - (BOOL)synchronizeDirtyState;
+- (BOOL)emitFocusCorrectionIfNeeded;
+- (void)releaseNativeFocusForIsolation;
 - (void)applyTextInputPropsWithBasisVersion:(int32_t)basisVersion
                                    selStart:(int32_t)selStart
                                      selEnd:(int32_t)selEnd
@@ -219,6 +228,7 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef _Nullable cgColor);
 @interface BasisUIMultilineTextFieldView : BasisUITextInputNodeView <UITextViewDelegate>
 
 @property (nonatomic, readonly) UITextView *textView;
+@property (nonatomic, readonly) UILabel *placeholderLabel;
 
 @end
 
@@ -320,5 +330,9 @@ BasisUINodeView *BasisUICreateViewForKind(
     int32_t viewId,
     basis_ui_view_kind_t kind,
     id<BasisUIHostSink> _Nullable hostSink);
+
+BOOL BasisUISyncParentBottomSheetIsolation(
+    UIView * _Nullable parentContainer,
+    UIView * _Nullable excludingView);
 
 NS_ASSUME_NONNULL_END

@@ -650,6 +650,47 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeReconnect(
   return (jint)ok;
 }
 
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeReconnectExt(
+    JNIEnv *env,
+    jobject peer,
+    jint host_handle,
+    jint instance,
+    jint new_host_gen,
+    jdouble width,
+    jdouble height,
+    jdouble scale,
+    jint dark_mode,
+    jdouble safe_top,
+    jdouble safe_left,
+    jdouble safe_bottom,
+    jdouble safe_right,
+    jdouble keyboard_inset,
+    jdouble font_scale) {
+  AndroidUiHost *h = find_host(env, peer, (int32_t)host_handle);
+  if (h == NULL || instance <= 0) {
+    return 0;
+  }
+  JniScopeGuard guard = enter_scope(h, env, peer);
+  basis_ui_install(make_callbacks(h));
+  int32_t ok = basis_ui_reconnect_ext(
+      (int32_t)instance,
+      (int32_t)new_host_gen,
+      (double)width,
+      (double)height,
+      (double)scale,
+      (int32_t)dark_mode,
+      (double)safe_top,
+      (double)safe_left,
+      (double)safe_bottom,
+      (double)safe_right,
+      (double)keyboard_inset,
+      (double)font_scale);
+  BasisUiCallbacks empty = {0};
+  basis_ui_install(empty);
+  leave_scope(guard);
+  return (jint)ok;
+}
+
 JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeDispose(
     JNIEnv *env,
     jobject peer,

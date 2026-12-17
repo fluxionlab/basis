@@ -25,6 +25,7 @@ priv struct BoxVisualState {
   mut opacity : Double
   mut a11y_role : @ui_wire.A11yRole
   mut a11y_label : String
+  mut pointer_events : Bool
 }
 
 ///|
@@ -37,6 +38,7 @@ fn BoxVisualState::default(role : @ui_wire.A11yRole) -> BoxVisualState {
     opacity: 1.0,
     a11y_role: role,
     a11y_label: "",
+    pointer_events: false,
   }
 }
 
@@ -50,6 +52,7 @@ fn BoxVisualState::to_wire(self : BoxVisualState) -> @ui_wire.WireBoxStyle {
     opacity=self.opacity,
     a11y_role=self.a11y_role,
     a11y_label=self.a11y_label,
+    pointer_events=self.pointer_events,
   )
 }
 
@@ -616,7 +619,14 @@ fn UiCore::register_view_cleanup(
     self.dirty_images.remove(vid)
     self.dirty_scroll_props.remove(vid)
     self.dirty_text_inputs.remove(vid)
-    // Explicitly null out every closure slot to break Perceus RC cycles.
+    // Explicitly null out every closure slot and effect handle to break Perceus RC cycles.
+    record.style_effect = None
+    record.bg_effect = None
+    record.border_effect = None
+    record.opacity_effect = None
+    record.a11y_effect = None
+    record.text_color_effect = None
+    record.image_tint_effect = None
     record.text_fn.val = None
     record.style_source.val = StyleSource::Static(@layout.flex_column())
     record.press_slot.val = None
@@ -1483,6 +1493,62 @@ fn UiCore::sorted_virtual_list_ids(self : UiCore) -> Array[Int32] {
 }
 
 ///|
+fn clamp_plain_scroll_offset_with_viewport(
+  ss : ScrollState,
+  viewport_w : Double,
+  viewport_h : Double,
+  x : Double,
+  y : Double,
+) -> (Double, Double) {
+  let vw = sanitize_non_neg(viewport_w)
+  let vh = sanitize_non_neg(viewport_h)
+  let cw = sanitize_non_neg(ss.content_width.max(vw))
+  let ch = sanitize_non_neg(ss.content_height.max(vh))
+  let max_x = sanitize_non_neg(cw - vw)
+  let max_y = sanitize_non_neg(ch - vh)
+  let nx = if ss.horizontal_enabled {
+    sanitize_non_neg(x).min(max_x)
+  } else {
+    0.0
+  }
+  let ny = if ss.vertical_enabled {
+    sanitize_non_neg(y).min(max_y)
+  } else {
+    0.0
+  }
+  (nx, ny)
+}
+
+///|
+fn UiCore::clamp_plain_scroll_offset(
+  self : UiCore,
+  v : ViewRecord,
+  ss : ScrollState,
+  x : Double,
+  y : Double,
+) -> (Double, Double) {
+  match self.engine.committed_frame(v.layout_node) {
+    Some(frame) => {
+      let r = frame.rect()
+      clamp_plain_scroll_offset_with_viewport(ss, r.width(), r.height(), x, y)
+    }
+    None =>
+      (
+        if ss.horizontal_enabled {
+          sanitize_non_neg(x)
+        } else {
+          0.0
+        },
+        if ss.vertical_enabled {
+          sanitize_non_neg(y)
+        } else {
+          0.0
+        },
+      )
+  }
+}
+
+///|
 fn UiCore::sync_plain_scroll_views(self : UiCore) -> Unit {
   for vid, v in self.views {
     if v.kind == @ui_wire.ViewKind::ScrollView {
@@ -1497,6 +1563,19 @@ fn UiCore::sync_plain_scroll_views(self : UiCore) -> Unit {
               if ss.content_width != cw || ss.content_height != ch {
                 ss.content_width = cw
                 ss.content_height = ch
+                self.dirty_scroll_props[vid] = ()
+              }
+              let (cx, cy) = clamp_plain_scroll_offset_with_viewport(
+                ss,
+                r.width(),
+                r.height(),
+                ss.offset_x,
+                ss.offset_y,
+              )
+              if ss.offset_x != cx || ss.offset_y != cy {
+                ss.offset_x = cx
+                ss.offset_y = cy
+                ss.pending_offset_correction = true
                 self.dirty_scroll_props[vid] = ()
               }
             }
@@ -2583,6 +2662,15 @@ pub fn UiApp::is_clean(self : UiApp) -> Bool {
   self.core.engine.diagnostics().is_clean() &&
   self.active_view_count() == 0 &&
   self.active_callback_slot_count() == 0 &&
+  self.core.virtual_lists.is_empty() &&
+  self.core.press_handlers.is_empty() &&
+  self.core.pointer_handlers.is_empty() &&
+  self.core.image_loaded_handlers.is_empty() &&
+  self.core.image_failed_handlers.is_empty() &&
+  self.core.scroll_handlers.is_empty() &&
+  self.core.text_input_change_handlers.is_empty() &&
+  self.core.text_input_state_handlers.is_empty() &&
+  self.core.text_input_focus_handlers.is_empty() &&
   self.core.nav_overlays.is_empty() &&
   self.core.canvases.is_empty() &&
   self.core.pending_canvas_layout_releases.is_empty() &&
@@ -2716,25 +2804,31 @@ pub fn UiApp::scroll_to(
 ) -> Bool {
   let c = self.core
   let vid = handle.view_id()
-  if c.disposed || vid <= 0 || !is_finite_f64(x) || !is_finite_f64(y) {
+  if c.disposed || vid <= 0 {
     return false
   }
   match c.views.get(vid) {
     Some(v) if v.kind == @ui_wire.ViewKind::ScrollView =>
       match v.scroll_state {
         Some(ss) => {
-          let nx = sanitize_non_neg(x)
-          let ny = sanitize_non_neg(y)
-          ss.offset_x = nx
-          ss.offset_y = ny
-          ss.pending_offset_correction = true
-          c.dirty_scroll_props[vid] = ()
           match c.virtual_lists.get(vid) {
             Some(hook) => {
+              let nx = sanitize_non_neg(x)
+              let ny = sanitize_non_neg(y)
+              ss.offset_x = nx
+              ss.offset_y = ny
+              ss.pending_offset_correction = true
+              c.dirty_scroll_props[vid] = ()
               (hook.on_scroll_to)(nx, ny)
               c.virtual_list_dirty = true
             }
-            None => ()
+            None => {
+              let (nx, ny) = c.clamp_plain_scroll_offset(v, ss, x, y)
+              ss.offset_x = nx
+              ss.offset_y = ny
+              ss.pending_offset_correction = true
+              c.dirty_scroll_props[vid] = ()
+            }
           }
           true
         }

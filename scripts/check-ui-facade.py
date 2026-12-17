@@ -106,6 +106,23 @@ UI_ALLOWED_TYPES = UI_BUILDER_TYPES | {
     "VirtualView",
 }
 
+UI_ENUM_TYPES = {
+    "CanvasPointerKind",
+    "PointerKind",
+}
+
+UI_PUBLIC_FIELD_STRUCTS = {
+    "CanvasStats",
+    "NavOverlayStats",
+    "TextInputState",
+    "UiStats",
+    "VirtualListStats",
+    "VirtualView",
+}
+
+UI_OPAQUE_STRUCTS = UI_ALLOWED_TYPES - UI_ENUM_TYPES - UI_PUBLIC_FIELD_STRUCTS
+UI_REQUIRED_PRIVATE_MARKER_STRUCTS = UI_OPAQUE_STRUCTS | {"VirtualView"}
+
 UI_ALLOWED_IMPLS = {
     "pub impl @text.TextMeasurer for FourPartyTextPool",
 }
@@ -140,6 +157,8 @@ UI_ALLOWED_METHODS: dict[str, set[str]] = {
         "background",
         "bind_a11y_label",
         "bind_background",
+        "bind_border",
+        "bind_opacity",
         "bind_style",
         "bind_text_color",
         "border",
@@ -209,6 +228,8 @@ UI_ALLOWED_METHODS: dict[str, set[str]] = {
         "bind_a11y_label",
         "bind_a11y_nodes",
         "bind_background",
+        "bind_border",
+        "bind_opacity",
         "bind_style",
         "border",
         "controller",
@@ -276,6 +297,8 @@ UI_ALLOWED_METHODS: dict[str, set[str]] = {
         "a11y",
         "background",
         "bind_a11y_label",
+        "bind_background",
+        "bind_opacity",
         "bind_style",
         "bind_tint",
         "corner_radius",
@@ -372,6 +395,7 @@ UI_ALLOWED_METHODS: dict[str, set[str]] = {
         "bind_a11y_label",
         "bind_background",
         "bind_color",
+        "bind_opacity",
         "bind_style",
         "color",
         "font_size",
@@ -567,9 +591,12 @@ class FacadeValidationError(Exception):
 class ParsedMbti:
     values: dict[str, str] = field(default_factory=dict)
     types: set[str] = field(default_factory=set)
+    type_kinds: dict[str, str] = field(default_factory=dict)
     methods: dict[tuple[str, str], str] = field(default_factory=dict)
     impls: set[str] = field(default_factory=set)
     struct_fields: list[tuple[str, str]] = field(default_factory=list)
+    enum_variants: list[tuple[str, str]] = field(default_factory=list)
+    opaque_markers: set[str] = field(default_factory=set)
     unknown_lines: list[str] = field(default_factory=list)
 
 
@@ -577,8 +604,22 @@ def parse_mbti(text: str) -> ParsedMbti:
     parsed = ParsedMbti()
     in_import = False
     current_type: str | None = None
+    current_kind: str | None = None
     for raw in text.splitlines():
         s = raw.strip()
+        if current_type is not None:
+            if s == "}":
+                current_type = None
+                current_kind = None
+            elif s == "// private fields":
+                parsed.opaque_markers.add(current_type)
+            elif not s or s.startswith("//"):
+                pass
+            elif current_kind == "enum":
+                parsed.enum_variants.append((current_type, s))
+            else:
+                parsed.struct_fields.append((current_type, s))
+            continue
         if not s or s.startswith("//"):
             continue
         if s.startswith("package "):
@@ -591,20 +632,19 @@ def parse_mbti(text: str) -> ParsedMbti:
             if s in ("}", ")"):
                 in_import = False
             continue
-        if current_type is not None:
-            if s == "}":
-                current_type = None
-            else:
-                parsed.struct_fields.append((current_type, s))
-            continue
         if raw.startswith("#"):
             continue
-        m_type = re.match(r"^pub(?:\(all\))?\s+(?:struct|enum)\s+([A-Za-z0-9_]+)\b", raw)
+        m_type = re.match(
+            r"^pub(?:\(all\))?\s+(struct|enum)\s+([A-Za-z0-9_]+)\b", raw
+        )
         if m_type:
-            tname = m_type.group(1)
+            tkind = m_type.group(1)
+            tname = m_type.group(2)
             parsed.types.add(tname)
+            parsed.type_kinds[tname] = tkind
             if raw.rstrip().endswith("{"):
                 current_type = tname
+                current_kind = tkind
             continue
         if raw.startswith("pub impl "):
             parsed.impls.add(s)
@@ -636,32 +676,79 @@ def is_forbidden_symbol(name: str) -> bool:
     return False
 
 
-def strip_line_comments(line: str) -> str:
-    """Strips // line comments outside double-quoted string literals."""
-    in_str = False
-    escaped = False
-    for idx, ch in enumerate(line):
-        if in_str:
-            if escaped:
-                escaped = False
-            elif ch == "\\":
-                escaped = True
-            elif ch == '"':
-                in_str = False
+def strip_comments_and_strings(line: str) -> str:
+    """Strip // comments, #| multiline strings, char literals, and string bodies
+    while preserving code inside MoonBit \\{...} string interpolations."""
+    if line.lstrip().startswith("#|"):
+        return ""
+    out: list[str] = []
+    # Stack entries: ["code", brace_depth] or ["str", 0]
+    stack: list[list] = [["code", 0]]
+    i = 0
+    n = len(line)
+    while i < n:
+        mode = stack[-1][0]
+        ch = line[i]
+        if mode == "str":
+            if ch == "\\":
+                if i + 1 < n and line[i + 1] == "{":
+                    out.append(" ")
+                    stack.append(["code", 1])
+                    i += 2
+                    continue
+                i += 2
+                continue
+            if ch == '"':
+                out.append('""')
+                stack.pop()
+                i += 1
+                continue
+            i += 1
             continue
+        if ch == "/" and i + 1 < n and line[i + 1] == "/":
+            break
         if ch == '"':
-            in_str = True
-        elif ch == "/" and idx + 1 < len(line) and line[idx + 1] == "/":
-            return line[:idx]
-    return line
+            stack.append(["str", 0])
+            i += 1
+            continue
+        if ch == "'":
+            out.append("''")
+            i += 1
+            escaped = False
+            while i < n:
+                c = line[i]
+                if escaped:
+                    escaped = False
+                elif c == "\\":
+                    escaped = True
+                elif c == "'":
+                    i += 1
+                    break
+                i += 1
+            continue
+        if ch == "{" and len(stack) > 1:
+            stack[-1][1] += 1
+            out.append(ch)
+            i += 1
+            continue
+        if ch == "}" and len(stack) > 1:
+            stack[-1][1] -= 1
+            if stack[-1][1] == 0:
+                out.append(" ")
+                stack.pop()
+            else:
+                out.append(ch)
+            i += 1
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
 
 
 def count_mbt_ignore_hits(text: str) -> list[int]:
     hits: list[int] = []
     for lineno, raw in enumerate(text.splitlines(), 1):
-        if raw.lstrip().startswith("#|"):
-            continue
-        code = strip_line_comments(raw)
+        code = strip_comments_and_strings(raw)
         if "ignore(" in code:
             hits.append(lineno)
     return hits
@@ -679,9 +766,7 @@ def count_readme_ui_ignore_hits(text: str) -> list[int]:
         body = "\n".join(line for _, line in block_lines)
         if "@ui." in body or "fluxionlab/basis/ui" in body:
             for lineno, raw in block_lines:
-                if raw.lstrip().startswith("#|"):
-                    continue
-                if "ignore(" in strip_line_comments(raw):
+                if "ignore(" in strip_comments_and_strings(raw):
                     hits.append(lineno)
 
     for lineno, raw in enumerate(text.splitlines(), 1):
@@ -805,8 +890,29 @@ def validate_ui_mbti(text: str) -> ParsedMbti:
         unknown_items.append(f"impl:{impl_line}")
 
     for owner, field_line in parsed.struct_fields:
-        if any(sym in field_line for sym in FORBIDDEN_UI_SYMBOLS) or "golden" in field_line.lower():
+        if owner in UI_OPAQUE_STRUCTS:
+            leaked_items.append(f"opaque_field:{owner}.{field_line}")
+            continue
+        tokens = re.findall(r"[A-Za-z_][A-Za-z0-9_]*", field_line)
+        if (
+            any(sym in field_line for sym in FORBIDDEN_UI_SYMBOLS)
+            or any(is_forbidden_symbol(tok) for tok in tokens)
+        ):
             leaked_items.append(f"field:{owner}.{field_line}")
+
+    for owner, variant_line in parsed.enum_variants:
+        tokens = re.findall(r"[A-Za-z_][A-Za-z0-9_]*", variant_line)
+        if (
+            any(sym in variant_line for sym in FORBIDDEN_UI_SYMBOLS)
+            or any(is_forbidden_symbol(tok) for tok in tokens)
+        ):
+            leaked_items.append(f"enum_variant:{owner}.{variant_line}")
+
+    missing_private_markers = sorted(
+        (UI_REQUIRED_PRIVATE_MARKER_STRUCTS & parsed.types) - parsed.opaque_markers
+    )
+    for owner in missing_private_markers:
+        leaked_items.append(f"missing_private_fields:{owner}")
 
     if leaked_items or unknown_items:
         raise FacadeValidationError(
@@ -819,10 +925,18 @@ def validate_ui_mbti(text: str) -> ParsedMbti:
     missing_vals = UI_ALLOWED_VALUES - val_names
     missing_types = UI_ALLOWED_TYPES - parsed.types
     missing_impls = UI_ALLOWED_IMPLS - parsed.impls
-    if missing_vals or missing_types or missing_impls:
+    expected_methods = {
+        (owner, mname)
+        for owner, mset in UI_ALLOWED_METHODS.items()
+        for mname in mset
+    }
+    missing_methods = sorted(expected_methods - set(parsed.methods.keys()))
+    if missing_vals or missing_types or missing_impls or missing_methods:
         raise FacadeValidationError(
             f"src/ui/pkg.generated.mbti missing facade items: values={sorted(missing_vals)} "
-            f"types={sorted(missing_types)} impls={sorted(missing_impls)}"
+            f"types={sorted(missing_types)} impls={sorted(missing_impls)} "
+            f"missing_methods={[f'{o}::{m}' for o, m in missing_methods[:8]]} "
+            f"(total_missing_methods={len(missing_methods)})"
         )
 
     # Every Builder must provide both `.mount(Self...) -> Unit` and `.handle(Self...) -> ViewHandle`.
@@ -872,14 +986,9 @@ def discover_blueprint_paths(repo_root: Path) -> list[Path]:
         repo_root / "src/ui_demos/showcase.mbt",
         repo_root / "src/ui_demos/list_editor_demo.mbt",
         repo_root / "src/ui_demos/nav_canvas_demo.mbt",
-    ]
-    optional = [
         repo_root / "src/ui_demos/endurance_demo.mbt",
     ]
     paths = list(required)
-    for opt in optional:
-        if opt.exists():
-            paths.append(opt)
     docs_ui = repo_root / "docs/ui-v2"
     if docs_ui.exists():
         for mbt in sorted(docs_ui.glob("*.mbt")):
@@ -922,7 +1031,10 @@ def run_negative_mutation_qualification(repo_root: Path) -> None:
     showcase_text = (repo_root / "src/ui_demos/showcase.mbt").read_text(encoding="utf-8")
     readme_text = (repo_root / "README.mbt.md").read_text(encoding="utf-8")
 
+    rejected = 0
+
     def expect_reject(name: str, fn, *, expect_leaked: bool = False, expect_unknown: bool = False, expect_ignore: bool = False) -> None:
+        nonlocal rejected
         try:
             fn()
         except FacadeValidationError as exc:
@@ -932,6 +1044,7 @@ def run_negative_mutation_qualification(repo_root: Path) -> None:
                 sys.exit(f"FAIL mutation {name}: expected unknown > 0, got {exc.unknown} ({exc})")
             if expect_ignore and exc.ignore_hits <= 0:
                 sys.exit(f"FAIL mutation {name}: expected ignore_hits > 0, got {exc.ignore_hits} ({exc})")
+            rejected += 1
             print(f"  [PASS negative mutation rejected] {name}: {exc}")
             return
         sys.exit(f"FAIL mutation {name}: silently accepted instead of rejected!")
@@ -1043,10 +1156,116 @@ def run_negative_mutation_qualification(repo_root: Path) -> None:
         expect_leaked=True,
     )
 
+    # 11. Drop a whitelisted non-mount/handle method (`missing_methods` bidirectional check)
+    expect_reject(
+        "ui_missing_whitelisted_method",
+        lambda: validate_ui_mbti(
+            ui_text.replace("pub fn ButtonBuilder::on_press(Self, () -> Unit) -> Unit\n", "", 1)
+        ),
+    )
+
+    # 12. Expose a public field on an opaque struct (`UiApp`)
+    expect_reject(
+        "ui_opaque_struct_public_field_leak",
+        lambda: validate_ui_mbti(
+            ui_text.replace(
+                "pub struct UiApp {\n  // private fields\n}",
+                "pub struct UiApp {\n  core_state : Int32\n  // private fields\n}",
+                1,
+            )
+        ),
+        expect_leaked=True,
+    )
+
+    # 13. Remove `// private fields` marker from an opaque struct (`ViewCtx`)
+    expect_reject(
+        "ui_opaque_struct_missing_private_marker",
+        lambda: validate_ui_mbti(
+            ui_text.replace(
+                "pub struct ViewCtx {\n  // private fields\n}",
+                "pub struct ViewCtx {\n}",
+                1,
+            )
+        ),
+        expect_leaked=True,
+    )
+
+    # 14. Inject a forbidden word (`debug_hook` / `_raw`) in a public struct field (`UiStats`)
+    expect_reject(
+        "ui_public_struct_forbidden_field_word",
+        lambda: validate_ui_mbti(
+            ui_text.replace(
+                "  reconnect_count : Int32\n",
+                "  reconnect_count : Int32\n  debug_hook_raw : Int32\n",
+                1,
+            )
+        ),
+        expect_leaked=True,
+    )
+
+    # 15. Missing required `src/ui_demos/endurance_demo.mbt`
+    with tempfile.TemporaryDirectory() as td:
+        tmp_root = Path(td)
+        (tmp_root / "src/ui_demos").mkdir(parents=True)
+        for name in ("showcase.mbt", "list_editor_demo.mbt", "nav_canvas_demo.mbt"):
+            (tmp_root / "src/ui_demos" / name).write_text(
+                (repo_root / "src/ui_demos" / name).read_text(encoding="utf-8"),
+                encoding="utf-8",
+            )
+        good_readme = tmp_root / "README.mbt.md"
+        good_readme.write_text(readme_text, encoding="utf-8")
+        expect_reject(
+            "endurance_demo_missing_required",
+            lambda: validate_blueprint_sources(discover_blueprint_paths(tmp_root), good_readme),
+        )
+
+        # Positive control: `"ignore("` inside string literals, comments, and #| multiline strings must pass.
+        str_ok_bp = tmp_root / "str_ok.mbt"
+        str_ok_bp.write_text(
+            showcase_text
+            + '\n// ignore(1) in comment\n'
+            + 'fn _ok_str() -> String {\n'
+            + '  let _q = \'"\'\n'
+            + '  let _m = "never call ignore(1) here"\n'
+            + '  let _raw =\n'
+            + '    #| ignore(2) in multiline string\n'
+            + '  _m + _raw\n'
+            + '}\n',
+            encoding="utf-8",
+        )
+        validate_blueprint_sources([str_ok_bp], good_readme)
+        print("  [PASS positive control] string_literal_ignore_allowed")
+
+        # 16. Real `ignore(` after char literal `'"'` and string literal must be rejected.
+        bad_after_str = tmp_root / "bad_after_str.mbt"
+        bad_after_str.write_text(
+            showcase_text
+            + '\nfn _bad_after_str() -> Unit { let _q = \'"\'; let _s = "ok"; ignore(1) }\n',
+            encoding="utf-8",
+        )
+        expect_reject(
+            "ignore_after_string_and_char_quote",
+            lambda: validate_blueprint_sources([bad_after_str], good_readme),
+            expect_ignore=True,
+        )
+
+        # 17. Real `ignore(` inside MoonBit string interpolation `\{...}` must be rejected.
+        bad_interp = tmp_root / "bad_interp.mbt"
+        bad_interp.write_text(
+            showcase_text
+            + '\nfn _bad_interp() -> String { "val=\\{ignore(1)}" }\n',
+            encoding="utf-8",
+        )
+        expect_reject(
+            "ignore_inside_string_interpolation",
+            lambda: validate_blueprint_sources([bad_interp], good_readme),
+            expect_ignore=True,
+        )
+
     # Restore/verify real repo passes cleanly.
     stats = run_check(repo_root)
     print(
-        f"UI facade qualification passed: mutations_rejected=10 "
+        f"UI facade qualification passed: mutations_rejected={rejected} "
         f"ui_values={stats['ui_values']} ui_types={stats['ui_types']} "
         f"ui_methods={stats['ui_methods']} builders={stats['builders']} "
         f"blueprints={stats['blueprints']} leaked=0 ignore_hits=0 unknown=0"

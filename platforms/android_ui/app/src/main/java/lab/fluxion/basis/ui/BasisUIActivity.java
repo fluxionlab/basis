@@ -26,6 +26,7 @@ public final class BasisUIActivity extends Activity {
 
     private double lastWidth;
     private double lastHeight;
+    private double lastScale = 1.0;
     private double lastSafeTop;
     private double lastSafeLeft;
     private double lastSafeBottom;
@@ -39,6 +40,7 @@ public final class BasisUIActivity extends Activity {
     private double pendingSafeRight;
     private double pendingKeyboardInset;
     private Object predictiveBackCallback;
+    private boolean predictiveBackRegistered;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -126,23 +128,58 @@ public final class BasisUIActivity extends Activity {
                 }
             };
             predictiveBackCallback = cb;
-            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
-                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb);
         }
     }
 
-    private static BasisUIViews.NavOverlayNodeView findInteractiveBackTarget(ViewGroup root) {
+    public boolean isPredictiveBackRegistered() {
+        return predictiveBackRegistered;
+    }
+
+    public void syncPredictiveBackRegistration() {
+        if (Build.VERSION.SDK_INT < 34
+                || !(predictiveBackCallback instanceof OnBackAnimationCallback)) {
+            return;
+        }
+        boolean shouldRegister =
+                mounted
+                        && uiHost != null
+                        && findInteractiveBackTarget(rootContainer) != null;
+        if (shouldRegister == predictiveBackRegistered) {
+            return;
+        }
+        OnBackAnimationCallback cb = (OnBackAnimationCallback) predictiveBackCallback;
+        if (shouldRegister) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb);
+            predictiveBackRegistered = true;
+        } else {
+            getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(cb);
+            predictiveBackRegistered = false;
+        }
+    }
+
+    static BasisUIViews.NavOverlayNodeView findInteractiveBackTarget(ViewGroup root) {
         if (root == null) {
+            return null;
+        }
+        if (root instanceof BasisUIViews.NodeView
+                && ((BasisUIViews.NodeView) root).isA11yIsolated()) {
             return null;
         }
         BasisUIViews.NavStackNodeView foundNav = null;
         for (int i = root.getChildCount() - 1; i >= 0; i--) {
             View child = root.getChildAt(i);
+            if (child instanceof BasisUIViews.NodeView
+                    && ((BasisUIViews.NodeView) child).isA11yIsolated()) {
+                continue;
+            }
             if (child instanceof BasisUIViews.BottomSheetNodeView) {
                 BasisUIViews.BottomSheetNodeView sheet = (BasisUIViews.BottomSheetNodeView) child;
-                if (sheet.isSheetOpen()) {
-                    return sheet;
+                if (!sheet.isSheetOpen()) {
+                    continue;
                 }
+                BasisUIViews.NavOverlayNodeView nestedInSheet = findInteractiveBackTarget(sheet);
+                return (nestedInSheet != null) ? nestedInSheet : sheet;
             }
             if (child instanceof ViewGroup) {
                 BasisUIViews.NavOverlayNodeView nested =
@@ -155,7 +192,10 @@ public final class BasisUIActivity extends Activity {
                 }
             }
             if (child instanceof BasisUIViews.NavStackNodeView && foundNav == null) {
-                foundNav = (BasisUIViews.NavStackNodeView) child;
+                BasisUIViews.NavStackNodeView nav = (BasisUIViews.NavStackNodeView) child;
+                if (nav.canPop()) {
+                    foundNav = nav;
+                }
             }
         }
         return foundNav;
@@ -187,18 +227,20 @@ public final class BasisUIActivity extends Activity {
 
         BasisUIHost host = new BasisUIHost(1, 1, density, rootContainer);
         host.autoFlushInteractiveEvents = true;
-        int inst = host.mountShowcase(
+        int inst = host.mountDefaultRoot(
                 w, h, dark, pendingSafeTop, pendingSafeLeft, pendingSafeBottom, pendingSafeRight);
         if (inst <= 0) {
             host.destroyHost();
             return;
         }
         host.setActiveInstance(inst);
+        host.setFrameCommitListener(this::syncPredictiveBackRegistration);
         uiHost = host;
         instanceId = inst;
         mounted = true;
         lastWidth = w;
         lastHeight = h;
+        lastScale = density;
         lastSafeTop = pendingSafeTop;
         lastSafeLeft = pendingSafeLeft;
         lastSafeBottom = pendingSafeBottom;
@@ -223,6 +265,7 @@ public final class BasisUIActivity extends Activity {
                     inst);
         }
         host.tickInstance(inst);
+        syncPredictiveBackRegistration();
     }
 
     public void syncEnvironmentNow() {
@@ -234,7 +277,7 @@ public final class BasisUIActivity extends Activity {
         if (wPx <= 0 || hPx <= 0) {
             return;
         }
-        double density = uiHost.getScale();
+        double density = Math.max(1.0, getResources().getDisplayMetrics().density);
         double w = wPx / density;
         double h = hPx / density;
         boolean dark = isDarkMode();
@@ -242,6 +285,7 @@ public final class BasisUIActivity extends Activity {
         double fs = currentFontScale();
         if (Math.abs(w - lastWidth) < 0.01
                 && Math.abs(h - lastHeight) < 0.01
+                && Math.abs(density - lastScale) < 0.001
                 && Math.abs(pendingSafeTop - lastSafeTop) < 0.01
                 && Math.abs(pendingSafeLeft - lastSafeLeft) < 0.01
                 && Math.abs(pendingSafeBottom - lastSafeBottom) < 0.01
@@ -253,6 +297,7 @@ public final class BasisUIActivity extends Activity {
         }
         lastWidth = w;
         lastHeight = h;
+        lastScale = density;
         lastSafeTop = pendingSafeTop;
         lastSafeLeft = pendingSafeLeft;
         lastSafeBottom = pendingSafeBottom;
@@ -260,6 +305,7 @@ public final class BasisUIActivity extends Activity {
         lastKeyboardInset = kb;
         lastFontScale = fs;
         lastDarkMode = dark;
+        uiHost.updateScale(density);
         uiHost.enqueueEnvironment(
                 dark,
                 w,
@@ -283,13 +329,16 @@ public final class BasisUIActivity extends Activity {
 
     public boolean closeHost() {
         if (!mounted || uiHost == null) {
+            syncPredictiveBackRegistration();
             return true;
         }
         int inst = instanceId;
         BasisUIHost host = uiHost;
+        host.setFrameCommitListener(null);
         mounted = false;
         instanceId = 0;
         uiHost = null;
+        syncPredictiveBackRegistration();
         int clean = host.disposeInstance(inst);
         int leaked = host.destroyHost();
         return clean == 1 && leaked == 0;
@@ -297,11 +346,14 @@ public final class BasisUIActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        if (Build.VERSION.SDK_INT >= 34 && predictiveBackCallback instanceof OnBackAnimationCallback) {
+        if (Build.VERSION.SDK_INT >= 34
+                && predictiveBackRegistered
+                && predictiveBackCallback instanceof OnBackAnimationCallback) {
             getOnBackInvokedDispatcher()
                     .unregisterOnBackInvokedCallback((OnBackAnimationCallback) predictiveBackCallback);
-            predictiveBackCallback = null;
+            predictiveBackRegistered = false;
         }
+        predictiveBackCallback = null;
         closeHost();
         super.onDestroy();
     }

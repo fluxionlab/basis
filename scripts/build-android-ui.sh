@@ -5,12 +5,49 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.moon/bin:$PATH"
 
-mode=${1:-build}
-case "$mode" in
-  build|test) ;;
-  *) echo "Usage: $0 [build|test]" >&2; exit 2 ;;
-esac
-[[ $# -le 1 ]] || { echo "Usage: $0 [build|test]" >&2; exit 2; }
+mode="build"
+mode_set=0
+custom_root=""
+
+usage() {
+  echo "Usage: $0 [build|test] [--custom-root <c-file>]" >&2
+  exit 2
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    build|test)
+      if [[ "$mode_set" -ne 0 ]]; then
+        usage
+      fi
+      mode="$1"
+      mode_set=1
+      shift
+      ;;
+    --custom-root)
+      [[ $# -ge 2 ]] || usage
+      if [[ -n "$custom_root" || -z "$2" || "$2" == -* ]]; then
+        usage
+      fi
+      custom_root="$2"
+      shift 2
+      ;;
+    *)
+      usage
+      ;;
+  esac
+done
+
+if [[ -n "$custom_root" ]]; then
+  case "$custom_root" in
+    /*) ;;
+    *) custom_root="$PWD/$custom_root" ;;
+  esac
+  if [[ ! -f "$custom_root" || ! -s "$custom_root" ]]; then
+    echo "Missing or empty custom root C source: $custom_root" >&2
+    exit 1
+  fi
+fi
 
 sdk=${ANDROID_HOME:?Android SDK required}
 ndk="$sdk/ndk/27.2.12479018"
@@ -30,7 +67,12 @@ done
 javac -version 2>&1 | grep -E '^javac 17[.]'
 gradle --version | grep -E '^Gradle 8\.9$'
 
-if [[ ! -s "$dir/ui_native.c" ]]; then
+if [[ -n "$custom_root" ]]; then
+  echo "==> [android_ui] Using custom root C source: $custom_root"
+  if [[ ! "$custom_root" -ef "$dir/ui_native.c" ]]; then
+    cp "$custom_root" "$dir/ui_native.c"
+  fi
+else
   echo "==> [android_ui] Building src/ui_native release artifact..."
   moon build --target native --release --deny-warn ./src/ui_native
   cp "_build/native/release/build/fluxionlab/basis/ui_native/ui_native.c" "$dir/ui_native.c"
@@ -186,7 +228,7 @@ out = subprocess.check_output([
 ], text=True)
 compiled = [tuple(line.split()) for line in out.splitlines() if line.strip()]
 print(f"BasisUI Android instrumented compiled: {compiled}", file=sys.stderr)
-if len(expected) < 15 or sorted(compiled) != sorted(expected):
+if len(expected) < 23 or sorted(compiled) != sorted(expected):
     sys.exit(f"BasisUI Android instrumented compiled mismatch: expected={expected} compiled={compiled}")
 
 found = []

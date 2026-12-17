@@ -1120,3 +1120,225 @@ test "reorder_children identity, ViewCtx path, duplicate-id, leaf Button/Image, 
   assert_true(host.text_pool().is_clean())
   assert_true(app.is_clean())
 }
+
+///|
+test "SetBoxStyle pointer_events flag propagates for non-button on_pointer views and stays false without handler" {
+  let plain_box_ref : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let ptr_box_ref : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let ptr_row_ref : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let ptr_scroll_ref : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let ptr_input_ref : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let plain_btn_ref : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let ptr_events : Array[String] = []
+
+  let app = @ui.UiApp::mount(ctx => {
+    @ui.column(ctx)
+    ..a11y(label="PtrRoot")
+    ..children(col => {
+      plain_box_ref.val = @ui.box(col)
+        ..style(@layout.flex_column().with_size(@layout.px(100.0), @layout.px(40.0)))
+        ..a11y(label="PlainBox")
+        .handle()
+      ptr_box_ref.val = @ui.box(col)
+        ..style(@layout.flex_column().with_size(@layout.px(100.0), @layout.px(40.0)))
+        ..a11y(label="PointerBox")
+        ..on_pointer(ev => {
+          ptr_events.push("box:" + ev.x().to_int().to_string())
+        })
+        .handle()
+      ptr_row_ref.val = @ui.row(col)
+        ..a11y(label="PointerRow")
+        ..on_pointer(_ev => ptr_events.push("row"))
+        .handle()
+      ptr_scroll_ref.val = @ui.scroll_view(col)
+        ..a11y(label="PointerScroll")
+        ..on_pointer(_ev => ptr_events.push("scroll"))
+        .handle()
+      ptr_input_ref.val = @ui.text_field(col)
+        ..a11y(label="PointerInput")
+        ..on_pointer(_ev => ptr_events.push("input"))
+        .handle()
+      plain_btn_ref.val = @ui.static_button(col, "PressOnly")
+        ..a11y(label="PressOnlyBtn")
+        ..on_press(() => ptr_events.push("press"))
+        .handle()
+    })
+    .mount()
+  }).unwrap()
+
+  let host = @ui.VirtualMobileHost::new()
+  assert_true(host.tick(app))
+
+  assert_false(host.view(plain_box_ref.val.view_id()).unwrap().box_style.pointer_events())
+  assert_false(host.view(plain_btn_ref.val.view_id()).unwrap().box_style.pointer_events())
+  assert_true(host.view(ptr_box_ref.val.view_id()).unwrap().box_style.pointer_events())
+  assert_true(host.view(ptr_row_ref.val.view_id()).unwrap().box_style.pointer_events())
+  assert_true(host.view(ptr_scroll_ref.val.view_id()).unwrap().box_style.pointer_events())
+  assert_true(host.view(ptr_input_ref.val.view_id()).unwrap().box_style.pointer_events())
+
+  // Uplink pointer down on non-button PointerBox dispatches handler cleanly.
+  assert_true(
+    app.enqueue_event_bytes(
+      host.encode_pointer(
+        ptr_box_ref.val.view_id(),
+        @ui.PointerKind::Down,
+        12.0,
+        24.0,
+      ),
+    ),
+  )
+  assert_true(host.tick(app))
+  assert_eq(ptr_events, ["box:12"])
+
+  host.destroy()
+  assert_true(app.dispose(host.text_pool()))
+  assert_true(app.is_clean())
+  assert_true(host.text_pool().is_clean())
+}
+
+///|
+test "7 symmetric builder bind_* methods update without relayout/remeasure and clean up on unmount" {
+  let active_ref : Ref[@delta.Atom[Bool]?] = Ref(None)
+  let show_ref : Ref[@delta.Atom[Bool]?] = Ref(None)
+  let btn_ref : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let txt_ref : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let img_ref : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let cvs_ref : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let static_override_ref : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+
+  let app = @ui.UiApp::mount(ctx => {
+    let active = ctx.atom(false)
+    let show = ctx.atom(true)
+    active_ref.val = Some(active)
+    show_ref.val = Some(show)
+    @ui.column(ctx)
+    ..a11y(label="BindSymRoot")
+    ..children(col => {
+      col.mount_dynamic(() => show.get(), branch => {
+        btn_ref.val = @ui.static_button(branch, "SymBtn")
+          ..bind_opacity(() => if active.get() { 0.5 } else { 1.0 })
+          ..bind_border(() => {
+            if active.get() {
+              (@ui.Color::rgb(220, 38, 38), 3.0)
+            } else {
+              (@ui.Color::rgb(100, 116, 139), 1.0)
+            }
+          })
+          .handle()
+        txt_ref.val = @ui.static_text(branch, "SymText")
+          ..bind_opacity(() => if active.get() { 0.4 } else { 0.9 })
+          .handle()
+        img_ref.val = @ui.image(branch, "img://sym")
+          ..style(
+            @layout.flex_column().with_size(@layout.px(48.0), @layout.px(48.0)),
+          )
+          ..bind_opacity(() => if active.get() { 0.6 } else { 1.0 })
+          ..bind_background(() => {
+            if active.get() {
+              @ui.Color::rgb(16, 185, 129)
+            } else {
+              @ui.Color::rgb(241, 245, 249)
+            }
+          })
+          .handle()
+        cvs_ref.val = @ui.canvas_view(branch)
+          ..style(
+            @layout.flex_column().with_size(@layout.px(80.0), @layout.px(60.0)),
+          )
+          ..bind_opacity(() => if active.get() { 0.7 } else { 1.0 })
+          ..bind_border(() => {
+            if active.get() {
+              (@ui.Color::rgb(37, 99, 235), 2.5)
+            } else {
+              (@ui.Color::rgb(148, 163, 184), 0.5)
+            }
+          })
+          .handle()
+        // Static setter after bind_* must dispose prior reactive binding.
+        static_override_ref.val = @ui.static_text(branch, "OverrideText")
+          ..bind_opacity(() => if active.get() { 0.2 } else { 0.8 })
+          ..opacity(0.65)
+          .handle()
+      })
+    })
+    .mount()
+  }).unwrap()
+
+  let host = @ui.VirtualMobileHost::new()
+  assert_true(host.tick(app))
+
+  // Check initial bound values
+  let btn0 = host.view(btn_ref.val.view_id()).unwrap()
+  assert_eq(btn0.box_style.opacity(), 1.0)
+  assert_eq(
+    btn0.box_style.border_rgba(),
+    @ui.Color::rgb(100, 116, 139).to_rgba_u32(),
+  )
+  assert_eq(btn0.box_style.border_width(), 1.0)
+  assert_eq(host.view(txt_ref.val.view_id()).unwrap().box_style.opacity(), 0.9)
+  let img0 = host.view(img_ref.val.view_id()).unwrap()
+  assert_eq(img0.box_style.opacity(), 1.0)
+  assert_eq(
+    img0.box_style.bg_rgba(),
+    @ui.Color::rgb(241, 245, 249).to_rgba_u32(),
+  )
+  let cvs0 = host.view(cvs_ref.val.view_id()).unwrap()
+  assert_eq(cvs0.box_style.opacity(), 1.0)
+  assert_eq(
+    cvs0.box_style.border_rgba(),
+    @ui.Color::rgb(148, 163, 184).to_rgba_u32(),
+  )
+  assert_eq(cvs0.box_style.border_width(), 0.5)
+  assert_eq(
+    host.view(static_override_ref.val.view_id()).unwrap().box_style.opacity(),
+    0.65,
+  )
+
+  // Toggle atom -> all 7 bound visual props update with ZERO layout solves and ZERO text measures!
+  active_ref.val.unwrap().set(true)
+  assert_true(host.tick(app))
+  assert_eq(app.stats().last_frame_layout_solves, 0)
+  assert_eq(app.stats().last_frame_text_measures, 0)
+  assert_eq(app.stats().last_frame_ops, 4)
+
+  let btn1 = host.view(btn_ref.val.view_id()).unwrap()
+  assert_eq(btn1.box_style.opacity(), 0.5)
+  assert_eq(
+    btn1.box_style.border_rgba(),
+    @ui.Color::rgb(220, 38, 38).to_rgba_u32(),
+  )
+  assert_eq(btn1.box_style.border_width(), 3.0)
+  assert_eq(host.view(txt_ref.val.view_id()).unwrap().box_style.opacity(), 0.4)
+  let img1 = host.view(img_ref.val.view_id()).unwrap()
+  assert_eq(img1.box_style.opacity(), 0.6)
+  assert_eq(
+    img1.box_style.bg_rgba(),
+    @ui.Color::rgb(16, 185, 129).to_rgba_u32(),
+  )
+  let cvs1 = host.view(cvs_ref.val.view_id()).unwrap()
+  assert_eq(cvs1.box_style.opacity(), 0.7)
+  assert_eq(
+    cvs1.box_style.border_rgba(),
+    @ui.Color::rgb(37, 99, 235).to_rgba_u32(),
+  )
+  assert_eq(cvs1.box_style.border_width(), 2.5)
+  // Static override remained 0.65 (reactive binding was disposed).
+  assert_eq(
+    host.view(static_override_ref.val.view_id()).unwrap().box_style.opacity(),
+    0.65,
+  )
+
+  // Unmount branch -> all 7 effects disposed; toggling atom afterwards produces 0 ops.
+  show_ref.val.unwrap().set(false)
+  assert_true(host.tick(app))
+  assert_eq(app.active_view_count(), 1)
+  active_ref.val.unwrap().set(false)
+  assert_true(host.tick(app))
+  assert_eq(app.stats().last_frame_ops, 0)
+  assert_eq(app.stats().last_frame_layout_solves, 0)
+
+  host.destroy()
+  assert_true(app.dispose(host.text_pool()))
+  assert_true(app.is_clean())
+  assert_true(host.text_pool().is_clean())
+}

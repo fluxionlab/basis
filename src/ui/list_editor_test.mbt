@@ -928,3 +928,177 @@ test "DEF-04 regression 2: departing row revived after viewport resize syncs fil
   assert_true(app.is_clean())
   assert_true(host.text_pool().is_clean())
 }
+
+///|
+test "plain scroll_view scroll_to clamps out-of-bounds, negative, NaN/Inf, disabled axes, and content shrink" {
+  let vert_ref : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let horiz_ref : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let both_ref : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let item_count_ref : Ref[@delta.Atom[Int32]?] = Ref(None)
+
+  let app = @ui.UiApp::mount(
+    ctx => {
+      let item_count = ctx.atom(10)
+      item_count_ref.val = Some(item_count)
+      @ui.column(ctx)
+      ..style(
+        @layout.flex_column()
+        .with_size(@layout.px(300.0), @layout.px(600.0)),
+      )
+      ..children(root => {
+        // 1. Vertical-only scroll_view: viewport 300x200, content height = item_count * 100
+        vert_ref.val = @ui.scroll_view(root)
+          ..style(
+            @layout.flex_column()
+            .with_size(@layout.px(300.0), @layout.px(200.0))
+            .with_flex_shrink(0.0),
+          )
+          ..a11y(label="VertScroll")
+          ..children(sc => {
+            @ui.box(sc)
+            ..bind_style(() => {
+              let h = item_count.get().to_double() * 100.0
+              @layout.flex_column()
+              .with_size(@layout.px(300.0), @layout.px(h))
+              .with_flex_shrink(0.0)
+            })
+            .mount()
+          })
+          .handle()
+
+        // 2. Horizontal-only scroll_view: viewport 300x200, content width = 900
+        horiz_ref.val = @ui.scroll_view(root)
+          ..style(
+            @layout.flex_row()
+            .with_size(@layout.px(300.0), @layout.px(200.0))
+            .with_flex_shrink(0.0),
+          )
+          ..horizontal(true)
+          ..vertical(false)
+          ..a11y(label="HorizScroll")
+          ..children(sc => {
+            for i = 0; i < 6; i = i + 1 {
+              @ui.box(sc)
+              ..style(
+                @layout.flex_column()
+                .with_size(@layout.px(150.0), @layout.px(200.0))
+                .with_flex_shrink(0.0),
+              )
+              .mount()
+            }
+          })
+          .handle()
+
+        // 3. Dual-axis scroll_view: viewport 300x200, content 700x500
+        both_ref.val = @ui.scroll_view(root)
+          ..style(
+            @layout.flex_column()
+            .with_size(@layout.px(300.0), @layout.px(200.0))
+            .with_flex_shrink(0.0),
+          )
+          ..horizontal(true)
+          ..vertical(true)
+          ..a11y(label="BothScroll")
+          ..children(sc => {
+            @ui.box(sc)
+            ..style(
+              @layout.flex_column()
+              .with_size(@layout.px(700.0), @layout.px(500.0))
+              .with_flex_shrink(0.0),
+            )
+            .mount()
+          })
+          .handle()
+      })
+      .mount()
+    },
+    width=300.0,
+    height=600.0,
+    scale=2.0,
+  ).unwrap()
+
+  let host = @ui.VirtualMobileHost::new(host_gen=1)
+  assert_true(host.tick(app))
+
+  let vh = vert_ref.val
+  let hh = horiz_ref.val
+  let bh = both_ref.val
+
+  // Verify initial content sizes.
+  let v0 = host.view(vh.view_id()).unwrap()
+  assert_eq(v0.rect.width(), 300.0)
+  assert_eq(v0.rect.height(), 200.0)
+  assert_eq(v0.scroll_props.unwrap().content_height(), 1000.0)
+  let h0 = host.view(hh.view_id()).unwrap()
+  assert_eq(h0.scroll_props.unwrap().content_width(), 900.0)
+  let b0 = host.view(bh.view_id()).unwrap()
+  assert_eq(b0.scroll_props.unwrap().content_width(), 700.0)
+  assert_eq(b0.scroll_props.unwrap().content_height(), 500.0)
+
+  // 1. Out-of-bounds positive + disabled axis:
+  // VertScroll (max_x=0, max_y=800): (500, 9999) -> (0, 800)
+  assert_true(app.scroll_to(vh, 500.0, 9999.0))
+  // HorizScroll (max_x=600, max_y=0): (9999, 500) -> (600, 0)
+  assert_true(app.scroll_to(hh, 9999.0, 500.0))
+  // BothScroll (max_x=400, max_y=300): (999, 888) -> (400, 300)
+  assert_true(app.scroll_to(bh, 999.0, 888.0))
+  assert_true(host.tick(app))
+
+  assert_eq(host.view(vh.view_id()).unwrap().scroll_offset_x, 0.0)
+  assert_eq(host.view(vh.view_id()).unwrap().scroll_offset_y, 800.0)
+  assert_eq(host.view(hh.view_id()).unwrap().scroll_offset_x, 600.0)
+  assert_eq(host.view(hh.view_id()).unwrap().scroll_offset_y, 0.0)
+  assert_eq(host.view(bh.view_id()).unwrap().scroll_offset_x, 400.0)
+  assert_eq(host.view(bh.view_id()).unwrap().scroll_offset_y, 300.0)
+
+  // 2. Negative values clamp to 0.0:
+  assert_true(app.scroll_to(bh, -50.0, -10.0))
+  assert_true(host.tick(app))
+  assert_eq(host.view(bh.view_id()).unwrap().scroll_offset_x, 0.0)
+  assert_eq(host.view(bh.view_id()).unwrap().scroll_offset_y, 0.0)
+
+  // 3. Non-finite values (NaN / +Inf / -Inf) clamp to 0.0 and return true:
+  let nan = 0.0 / 0.0
+  let pos_inf = 1.0 / 0.0
+  let neg_inf = -1.0 / 0.0
+  assert_true(app.scroll_to(bh, 120.0, 150.0))
+  assert_true(host.tick(app))
+  assert_eq(host.view(bh.view_id()).unwrap().scroll_offset_x, 120.0)
+  assert_eq(host.view(bh.view_id()).unwrap().scroll_offset_y, 150.0)
+
+  assert_true(app.scroll_to(bh, nan, 80.0))
+  assert_true(host.tick(app))
+  assert_eq(host.view(bh.view_id()).unwrap().scroll_offset_x, 0.0)
+  assert_eq(host.view(bh.view_id()).unwrap().scroll_offset_y, 80.0)
+
+  assert_true(app.scroll_to(bh, 90.0, pos_inf))
+  assert_true(host.tick(app))
+  assert_eq(host.view(bh.view_id()).unwrap().scroll_offset_x, 90.0)
+  assert_eq(host.view(bh.view_id()).unwrap().scroll_offset_y, 0.0)
+
+  assert_true(app.scroll_to(bh, neg_inf, nan))
+  assert_true(host.tick(app))
+  assert_eq(host.view(bh.view_id()).unwrap().scroll_offset_x, 0.0)
+  assert_eq(host.view(bh.view_id()).unwrap().scroll_offset_y, 0.0)
+
+  // 4. Content shrink re-clamps existing offset and emits offset correction:
+  // VertScroll currently at y = 800.0 (content=1000, viewport=200).
+  // Shrink items 10 -> 4 (content=400, max_y=200) -> offset_y MUST clamp to 200.0.
+  item_count_ref.val.unwrap().set(4)
+  assert_true(host.tick(app))
+  let v_shrunk = host.view(vh.view_id()).unwrap()
+  assert_eq(v_shrunk.scroll_props.unwrap().content_height(), 400.0)
+  assert_eq(v_shrunk.scroll_offset_y, 200.0)
+  assert_true(v_shrunk.scroll_props.unwrap().apply_offset_correction())
+
+  // Shrink items 4 -> 1 (content=200 == viewport=200, max_y=0) -> offset_y MUST clamp to 0.0.
+  item_count_ref.val.unwrap().set(1)
+  assert_true(host.tick(app))
+  let v_empty = host.view(vh.view_id()).unwrap()
+  assert_eq(v_empty.scroll_offset_y, 0.0)
+
+  host.destroy()
+  assert_true(app.dispose(host.text_pool()))
+  assert_true(app.is_clean())
+  assert_true(host.text_pool().is_clean())
+}

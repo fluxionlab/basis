@@ -410,6 +410,10 @@ fn attach_pointer_handler(
 ) -> Unit {
   rec.pointer_slot.val = Some(handler)
   core.pointer_handlers[rec.id] = rec.pointer_slot
+  if !rec.visual.pointer_events {
+    rec.visual.pointer_events = true
+    core.dirty_box_styles[rec.id] = ()
+  }
 }
 
 ///|
@@ -996,7 +1000,27 @@ pub fn TextBuilder::bind_background(
 ///|
 pub fn TextBuilder::opacity(self : TextBuilder, value : Double) -> Unit {
   match self.record {
-    Some(rec) => set_box_opacity(self.core, rec, value)
+    Some(rec) => {
+      match rec.opacity_effect {
+        Some(h) => {
+          h.dispose()
+          rec.opacity_effect = None
+        }
+        None => ()
+      }
+      set_box_opacity(self.core, rec, value)
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn TextBuilder::bind_opacity(
+  self : TextBuilder,
+  getter : () -> Double,
+) -> Unit {
+  match self.record {
+    Some(rec) => bind_box_opacity(self.core, rec, getter)
     None => ()
   }
 }
@@ -1224,7 +1248,27 @@ pub fn ButtonBuilder::border(
   width : Double,
 ) -> Unit {
   match self.record {
-    Some(rec) => set_box_border(self.core, rec, color, width)
+    Some(rec) => {
+      match rec.border_effect {
+        Some(h) => {
+          h.dispose()
+          rec.border_effect = None
+        }
+        None => ()
+      }
+      set_box_border(self.core, rec, color, width)
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn ButtonBuilder::bind_border(
+  self : ButtonBuilder,
+  getter : () -> (Color, Double),
+) -> Unit {
+  match self.record {
+    Some(rec) => bind_box_border(self.core, rec, getter)
     None => ()
   }
 }
@@ -1243,7 +1287,27 @@ pub fn ButtonBuilder::corner_radius(
 ///|
 pub fn ButtonBuilder::opacity(self : ButtonBuilder, value : Double) -> Unit {
   match self.record {
-    Some(rec) => set_box_opacity(self.core, rec, value)
+    Some(rec) => {
+      match rec.opacity_effect {
+        Some(h) => {
+          h.dispose()
+          rec.opacity_effect = None
+        }
+        None => ()
+      }
+      set_box_opacity(self.core, rec, value)
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn ButtonBuilder::bind_opacity(
+  self : ButtonBuilder,
+  getter : () -> Double,
+) -> Unit {
+  match self.record {
+    Some(rec) => bind_box_opacity(self.core, rec, getter)
     None => ()
   }
 }
@@ -1522,7 +1586,27 @@ pub fn ImageBuilder::bind_tint(
 ///|
 pub fn ImageBuilder::background(self : ImageBuilder, color : Color) -> Unit {
   match self.record {
-    Some(rec) => set_box_bg(self.core, rec, color)
+    Some(rec) => {
+      match rec.bg_effect {
+        Some(h) => {
+          h.dispose()
+          rec.bg_effect = None
+        }
+        None => ()
+      }
+      set_box_bg(self.core, rec, color)
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn ImageBuilder::bind_background(
+  self : ImageBuilder,
+  getter : () -> Color,
+) -> Unit {
+  match self.record {
+    Some(rec) => bind_box_bg(self.core, rec, getter)
     None => ()
   }
 }
@@ -1541,7 +1625,27 @@ pub fn ImageBuilder::corner_radius(
 ///|
 pub fn ImageBuilder::opacity(self : ImageBuilder, value : Double) -> Unit {
   match self.record {
-    Some(rec) => set_box_opacity(self.core, rec, value)
+    Some(rec) => {
+      match rec.opacity_effect {
+        Some(h) => {
+          h.dispose()
+          rec.opacity_effect = None
+        }
+        None => ()
+      }
+      set_box_opacity(self.core, rec, value)
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn ImageBuilder::bind_opacity(
+  self : ImageBuilder,
+  getter : () -> Double,
+) -> Unit {
+  match self.record {
+    Some(rec) => bind_box_opacity(self.core, rec, getter)
     None => ()
   }
 }

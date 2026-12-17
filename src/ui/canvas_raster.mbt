@@ -9,22 +9,42 @@ priv struct SoftwareCanvasBacking {
 }
 
 ///|
+/// Maximum physical backing dimension per axis (aligned with C11 `BASIS_UI_CANVAS_MAX_DIM_PX` / `DEF-06`).
+const CANVAS_MAX_DIM_PX : Int32 = 16384
+
+///|
+fn sanitize_canvas_scale(scale : Double) -> Double {
+  if is_finite_f64(scale) && scale > 0.0 {
+    scale
+  } else {
+    1.0
+  }
+}
+
+///|
+fn compute_canvas_backing_dim_px(logical : Double, scale : Double) -> Int32 {
+  if !is_finite_f64(logical) || logical <= 0.0 {
+    return 1
+  }
+  let raw = (logical * scale).round()
+  if !is_finite_f64(raw) || raw >= CANVAS_MAX_DIM_PX.to_double() {
+    return CANVAS_MAX_DIM_PX
+  }
+  if raw <= 1.0 {
+    return 1
+  }
+  raw.to_int().max(1).min(CANVAS_MAX_DIM_PX)
+}
+
+///|
 fn SoftwareCanvasBacking::new(
   logical_width : Double,
   logical_height : Double,
   scale : Double,
 ) -> SoftwareCanvasBacking {
-  let s = if is_finite_f64(scale) && scale > 0.0 { scale } else { 1.0 }
-  let pw = if is_finite_f64(logical_width) && logical_width > 0.0 {
-    (logical_width * s).round().to_int().max(1)
-  } else {
-    1
-  }
-  let ph = if is_finite_f64(logical_height) && logical_height > 0.0 {
-    (logical_height * s).round().to_int().max(1)
-  } else {
-    1
-  }
+  let s = sanitize_canvas_scale(scale)
+  let pw = compute_canvas_backing_dim_px(logical_width, s)
+  let ph = compute_canvas_backing_dim_px(logical_height, s)
   { width: pw, height: ph, scale: s, pixels: Array::make(pw * ph * 4, b'\x00') }
 }
 
@@ -100,9 +120,20 @@ fn SoftwareCanvasBacking::sample_logical_rgba(
   lx : Double,
   ly : Double,
 ) -> UInt32 {
-  let px = (lx * self.scale).floor().to_int()
-  let py = (ly * self.scale).floor().to_int()
-  self.pixel_rgba(px, py)
+  if !is_finite_f64(lx) || !is_finite_f64(ly) {
+    return 0U
+  }
+  let fx = (lx * self.scale).floor()
+  let fy = (ly * self.scale).floor()
+  if !is_finite_f64(fx) ||
+    !is_finite_f64(fy) ||
+    fx < 0.0 ||
+    fx >= self.width.to_double() ||
+    fy < 0.0 ||
+    fy >= self.height.to_double() {
+    return 0U
+  }
+  self.pixel_rgba(fx.to_int(), fy.to_int())
 }
 
 ///|

@@ -220,7 +220,7 @@ if custom_root:
     expected = [(cls, name) for cls, name in expected if cls == "BasisUICustomRootTests"]
     min_cases = 1
 else:
-    min_cases = 16
+    min_cases = 23
 if len(expected) < min_cases or sorted(cases) != sorted((cls + "/" + name, "Passed") for cls, name in expected):
     sys.exit(f"Missing, failed, or unknown BasisUIHostTests cases. Compiled={expected} Executed={cases}")
 ' "$bundle" "$custom_root"

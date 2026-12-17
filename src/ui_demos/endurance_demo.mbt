@@ -98,6 +98,10 @@ fn build_endurance_detail_page(
   let open_sheet_btn_ref : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
   let pop_btn_ref : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
   let canvas_handle_ref : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let detail_scroll_ref : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let sheet_handle_ref : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let sheet_events = detail_ctx.atom(0)
+  let detail_scroll_events = detail_ctx.atom(0)
 
   let bar1_node : Ref[@locus.SceneNodeId] = Ref(@locus.SceneNodeId::none())
   let bar2_node : Ref[@locus.SceneNodeId] = Ref(@locus.SceneNodeId::none())
@@ -431,12 +435,86 @@ fn build_endurance_detail_page(
             }
           })
           .handle()
+
+        detail_scroll_ref.val = @ui.scroll_view(content)
+          ..style(
+            @layout.flex_column()
+            .with_size(@layout.percent(1.0), @layout.px(44.0))
+            .with_flex_shrink(0.0),
+          )
+          ..vertical(true)
+          ..a11y(
+            role=@ui_wire.A11yRole::ScrollArea,
+            label="Endurance Detail Scroll",
+          )
+          ..on_scroll(ev => {
+            // Deliberate Perceus RC self-capture bait on scroll_view.on_scroll.
+            if detail_scroll_ref.val.is_valid() &&
+              detail_stack_ref.val.is_valid() &&
+              sheet_handle_ref.val.is_valid() &&
+              nav_ctrl.is_mounted() &&
+              canvas_ctrl.is_mounted() &&
+              items.peek_length() > 0 &&
+              ev.offset_y() >= 0.0 {
+              detail_scroll_events.update(v => v + 1)
+            }
+          })
+          ..children(sc => {
+            @ui.text(sc, () => {
+              "Scroll:" +
+              detail_scroll_events.get().to_string() +
+              " | SheetEv:" +
+              sheet_events.get().to_string()
+            })
+            ..font_size(12.0)
+            ..bind_color(() => if sc.dark_mode() { ink_dark } else { ink_light })
+            ..a11y(
+              role=@ui_wire.A11yRole::Text,
+              label="Endurance Detail Scroll Status",
+            )
+            .mount()
+          })
+          .handle()
       })
       .mount()
 
-      @ui.bottom_sheet(st, controller=sheet_ctrl)
-      ..a11y(role=@ui_wire.A11yRole::Sheet, label="Endurance Bottom Sheet")
-      .mount()
+      sheet_handle_ref.val = @ui.bottom_sheet(st, controller=sheet_ctrl)
+        ..a11y(role=@ui_wire.A11yRole::Sheet, label="Endurance Bottom Sheet")
+        ..on_dismiss(() => {
+          // Deliberate Perceus RC self-capture bait on bottom_sheet.on_dismiss.
+          if sheet_handle_ref.val.is_valid() &&
+            detail_stack_ref.val.is_valid() &&
+            detail_scroll_ref.val.is_valid() &&
+            sheet_ctrl.is_mounted() &&
+            nav_ctrl.is_mounted() &&
+            canvas_ctrl.is_mounted() &&
+            items.peek_length() > 0 {
+            sheet_events.update(v => v + 1)
+          }
+        })
+        ..on_transaction_cancel(tx => {
+          // Deliberate Perceus RC self-capture bait on bottom_sheet.on_transaction_cancel.
+          if tx > 0 &&
+            sheet_handle_ref.val.is_valid() &&
+            detail_stack_ref.val.is_valid() &&
+            sheet_ctrl.is_mounted() &&
+            nav_ctrl.is_mounted() &&
+            items.peek_length() > 0 {
+            sheet_events.update(v => v + 1)
+          }
+        })
+        ..on_transaction_commit(tx => {
+          // Deliberate Perceus RC self-capture bait on bottom_sheet.on_transaction_commit.
+          if tx > 0 &&
+            sheet_handle_ref.val.is_valid() &&
+            detail_stack_ref.val.is_valid() &&
+            sheet_ctrl.is_mounted() &&
+            nav_ctrl.is_mounted() &&
+            items.peek_length() > 0 {
+            sheet_events.update(v => v + 1)
+          }
+        })
+        .handle()
     })
     .handle()
 }
@@ -455,7 +533,10 @@ pub fn endurance_composite_root(ctx : @ui.ViewCtx) -> Unit {
   let last_edit = ctx.atom("Init")
   let sheet_taps = ctx.atom(0)
   let canvas_drags = ctx.atom(0)
+  let list_scroll_events = ctx.atom(0)
+  let nav_tx_events = ctx.atom(0)
 
+  let nav_stack_ref : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
   let outer_card_ref : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
   let inner_card_ref : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
   let card_btn_ref : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
@@ -473,7 +554,7 @@ pub fn endurance_composite_root(ctx : @ui.ViewCtx) -> Unit {
   let muted_ink = @ui.Color::rgb(100, 116, 139)
   let border_col = @ui.Color::rgb(203, 213, 225)
 
-  @ui.navigation_stack(ctx, controller=nav_ctrl, root_key="endurance-home", root=home_ctx => {
+  nav_stack_ref.val = @ui.navigation_stack(ctx, controller=nav_ctrl, root_key="endurance-home", root=home_ctx => {
     @ui.column(home_ctx)
     ..bind_style(() => {
       let sa = home_ctx.safe_area()
@@ -744,10 +825,43 @@ pub fn endurance_composite_root(ctx : @ui.ViewCtx) -> Unit {
           role=@ui_wire.A11yRole::ScrollArea,
           label="Endurance Virtual List",
         )
+        ..on_scroll(ev => {
+          // Deliberate Perceus RC self-capture bait on virtual_list.on_scroll.
+          if list_handle_ref.val.is_valid() &&
+            outer_card_ref.val.is_valid() &&
+            nav_stack_ref.val.is_valid() &&
+            nav_ctrl.is_mounted() &&
+            items.peek_length() > 0 &&
+            ev.offset_y() >= 0.0 {
+            list_scroll_events.update(v => v + 1)
+          }
+        })
         .handle()
     })
     .mount()
   })
   ..a11y(role=@ui_wire.A11yRole::Group, label="Endurance Nav Stack")
-  .mount()
+  ..on_transaction_cancel(tx => {
+    // Deliberate Perceus RC self-capture bait on navigation_stack.on_transaction_cancel.
+    if tx > 0 &&
+      nav_stack_ref.val.is_valid() &&
+      outer_card_ref.val.is_valid() &&
+      list_handle_ref.val.is_valid() &&
+      nav_ctrl.is_mounted() &&
+      items.peek_length() > 0 {
+      nav_tx_events.update(v => v + 1)
+    }
+  })
+  ..on_transaction_commit(tx => {
+    // Deliberate Perceus RC self-capture bait on navigation_stack.on_transaction_commit.
+    if tx > 0 &&
+      nav_stack_ref.val.is_valid() &&
+      outer_card_ref.val.is_valid() &&
+      list_handle_ref.val.is_valid() &&
+      nav_ctrl.is_mounted() &&
+      items.peek_length() > 0 {
+      nav_tx_events.update(v => v + 1)
+    }
+  })
+  .handle()
 }
