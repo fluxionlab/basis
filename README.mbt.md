@@ -176,7 +176,73 @@ test "readme: composable ui card with zero ignore" {
 
 ## Run on a phone or simulator
 
-For Phase 2 composable `ViewCtx` apps (`src/ui/` + `src/ui_native/`), follow the [Phase 2 UI v2 guide](docs/ui-v2/run.md) to replace the default business root without modifying C11, UIKit, JNI or Java host code, build a single `--release` archive (`moonbit_init == 1`), and verify C11, iOS Simulator and Android API 35 hosts.
+For Phase 2 composable `ViewCtx` apps (`src/ui/` + `src/ui_native/`), follow the [Phase 2 UI v2 guide](docs/ui-v2/run.md) to build and package either an **external multi-package MoonBit repository** (recommended for real apps) or a single-file custom root without modifying C11, UIKit, JNI or Java host code.
+
+### External multi-package business repository & standalone app packaging
+
+Create an independent MoonBit module outside the `basis` repository with its own `moon.mod` and business sub-packages (for example `src/models/` and `src/pages/`):
+
+```text
+# <external-app>/moon.mod
+name = "acme/field_notes"
+version = "0.1.0"
+source = "src"
+
+import {
+  "fluxionlab/basis@0.1.0",
+  "fluxionlab/delta@0.1.0",
+  "fluxionlab/layout@0.1.0",
+  "fluxionlab/locus@0.1.0",
+}
+```
+
+Export your composable root entry (for example `pub fn field_notes_root(ctx : @ui.ViewCtx) -> Unit` in `acme/field_notes/pages`, referencing bundled static images via `"asset://icons/badge.png"` and using zero `ignore(...)`). Because MoonBit's C backend emits `#export_name` symbols only from the final `foreign_library` root package, register the entry via `@ui_native.register_app_root` either automatically through `scripts/build-ui-root.sh --external-mod` (which generates a read-only temporary `foreign_library` wrapper forwarding all `basis_ui_*` exports) or from a thin `foreign_library` entry package inside your own repository:
+
+```moonbit nocheck
+///|
+fn init {
+  @ui_native.register_app_root(@pages.field_notes_root)
+}
+```
+
+Place static image files under an external assets directory (for example `<external-assets>/icons/badge.png` for `"asset://icons/badge.png"`), then build the single release native archive (`moonbit_init == 1`) and package standalone iOS / Android apps from the `basis` repository root without modifying `basis` or writing into the external repository:
+
+```bash
+# 1. Build read-only external multi-package module into a single release archive & verify ABI + C11
+bash scripts/build-ui-root.sh \
+  --external-mod /path/to/external-app \
+  --entry-pkg acme/field_notes/pages \
+  --entry-fn field_notes_root \
+  --out _build/hosts/external_app
+
+_build/hosts/external_app/basis_ui_roundtrip --verify-default-root
+
+# 2. Package standalone iOS Simulator .app with external assets (no BasisUIHostTests attached) and smoke-test
+bash scripts/build-ios-ui.sh \
+  --custom-root _build/hosts/external_app/ui_native.c \
+  --assets-dir /path/to/external-assets \
+  --bundle-id lab.fluxion.external.fieldnotes \
+  --app-name FieldNotes \
+  --expect-asset asset://icons/badge.png \
+  --smoke-test
+
+# 3. Package Android dual-ABI APK (arm64-v8a + x86_64) with read-only Gradle asset merge and optional API 35 smoke test
+bash scripts/build-android-ui.sh build \
+  --custom-root _build/hosts/external_app/ui_native.c \
+  --assets-dir /path/to/external-assets \
+  --application-id lab.fluxion.external.fieldnotes \
+  --expect-asset asset://icons/badge.png
+
+# With an API 35 emulator/device connected:
+bash scripts/build-android-ui.sh smoke \
+  --custom-root _build/hosts/external_app/ui_native.c \
+  --assets-dir /path/to/external-assets \
+  --application-id lab.fluxion.external.fieldnotes \
+  --expect-asset asset://icons/badge.png
+
+# Run the built-in out-of-repo multi-package end-to-end verification script
+bash scripts/test-external-app.sh
+```
 
 For Phase 1 fixed-slot roots (`src/app/` + `src/button_native/`), keep the root and switch hosts via the [native entry](src/button_native/entry.mbt), or keep the host and change the function passed to `@app.mount`. The [counter guide](docs/native-button-app/run.md) shows how to build, check symbols and install a selected root. Follow the platform prerequisites in that guide before running the full suite with `bash scripts/ci.sh`.
 

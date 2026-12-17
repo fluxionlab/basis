@@ -14,6 +14,21 @@ fi
 
 out="$PWD/_build/hosts/ui_native"
 mkdir -p "$out/tmp"
+if [[ -z "${BASIS_EXTERNAL_TMPDIR:-}" && -n "${TMPDIR:-}" ]]; then
+  ext_tmpdir_candidate=$(python3 - "$PWD" "$TMPDIR" <<'PY'
+from pathlib import Path
+import sys
+
+basis = Path(sys.argv[1]).resolve()
+cand = Path(sys.argv[2]).expanduser().resolve()
+if cand != basis and basis not in cand.parents and cand not in basis.parents:
+    print(cand)
+PY
+  )
+  if [[ -n "$ext_tmpdir_candidate" ]]; then
+    export BASIS_EXTERNAL_TMPDIR="$ext_tmpdir_candidate"
+  fi
+fi
 export TMPDIR="$out/tmp"
 
 common=(-std=c11 -I"$HOME/.moon/include" -Isrc/ui_native -Iplatforms/shared
@@ -116,3 +131,6 @@ if [[ ${BASIS_ANDROID:-} == required ]]; then
 else
   echo "Android UI device tests not run locally. Set BASIS_ANDROID=required with SDK, Gradle, JDK and API 35 device."
 fi
+
+echo "==> [ui_native] Running out-of-repo external multi-package app end-to-end verification..."
+bash scripts/test-external-app.sh | tee "$out/external_app.txt"
