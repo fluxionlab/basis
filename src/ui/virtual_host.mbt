@@ -796,6 +796,63 @@ pub fn VirtualMobileHost::encode_text_input_focus(
 }
 
 ///|
+fn is_actively_isolating_bottom_sheet(v : VirtualView) -> Bool {
+  if v.kind != @ui_wire.ViewKind::BottomSheet {
+    return false
+  }
+  match v.nav_overlay_props {
+    Some(props) => props.sheet_open() && props.modal_a11y_isolate()
+    None => false
+  }
+}
+
+///|
+/// Recomputes direct-child `a11y_isolated` for a non-`NavigationStack` parent container
+/// by aggregating all live open isolating `BottomSheet` children (`R-10`, `D-04`).
+fn VirtualMobileHost::sync_parent_bottom_sheet_isolation(
+  self : VirtualMobileHost,
+  parent_id : Int32,
+) -> Unit {
+  if parent_id < 0 {
+    return
+  }
+  let children = if parent_id == 0 {
+    self.root_children
+  } else {
+    match self.views.get(parent_id) {
+      Some(p) => {
+        if p.kind == @ui_wire.ViewKind::NavigationStack {
+          return
+        }
+        p.children
+      }
+      None => return
+    }
+  }
+  let mut has_isolating_sheet = false
+  for cid in children {
+    match self.views.get(cid) {
+      Some(c) if is_actively_isolating_bottom_sheet(c) => {
+        has_isolating_sheet = true
+        break
+      }
+      _ => ()
+    }
+  }
+  for cid in children {
+    match self.views.get(cid) {
+      Some(c) =>
+        c.a11y_isolated = if is_actively_isolating_bottom_sheet(c) {
+          false
+        } else {
+          has_isolating_sheet
+        }
+      None => ()
+    }
+  }
+}
+
+///|
 /// Decodes, validates, and atomically applies an encoded downlink mutation frame
 /// following the `D-05` four-party staging/acquire-before-retire protocol.
 pub fn VirtualMobileHost::submit(
@@ -924,6 +981,7 @@ pub fn VirtualMobileHost::submit(
           Some(c) => c.parent_id = parent_id
           None => ()
         }
+        self.sync_parent_bottom_sheet_isolation(parent_id)
       }
       RemoveChild(parent_id~, child_id~) => {
         let target_list = if parent_id == 0 {
@@ -941,11 +999,15 @@ pub fn VirtualMobileHost::submit(
           }
         }
         match self.views.get(child_id) {
-          Some(c) if c.parent_id == parent_id => c.parent_id = -1
+          Some(c) if c.parent_id == parent_id => {
+            c.parent_id = -1
+            c.a11y_isolated = false
+          }
           _ => ()
         }
+        self.sync_parent_bottom_sheet_isolation(parent_id)
       }
-      ReorderChildren(parent_id~, child_ids~) =>
+      ReorderChildren(parent_id~, child_ids~) => {
         if parent_id == 0 {
           self.root_children = child_ids.copy()
         } else {
@@ -959,6 +1021,14 @@ pub fn VirtualMobileHost::submit(
             None => ()
           }
         }
+        for cid in child_ids {
+          match self.views.get(cid) {
+            Some(c) => c.parent_id = parent_id
+            None => ()
+          }
+        }
+        self.sync_parent_bottom_sheet_isolation(parent_id)
+      }
       SetLayoutFrame(view_id~, rect~) =>
         match self.views.get(view_id) {
           Some(v) => v.rect = rect
@@ -1064,24 +1134,11 @@ pub fn VirtualMobileHost::submit(
                 }
               }
             } else if v.kind == @ui_wire.ViewKind::BottomSheet {
-              let isolate = props.modal_a11y_isolate() && props.sheet_open()
-              let siblings = if v.parent_id == 0 {
-                self.root_children
+              if v.parent_id >= 0 {
+                self.sync_parent_bottom_sheet_isolation(v.parent_id)
               } else {
-                match self.views.get(v.parent_id) {
-                  Some(p) => p.children
-                  None => []
-                }
+                v.a11y_isolated = false
               }
-              for sid in siblings {
-                if sid != view_id {
-                  match self.views.get(sid) {
-                    Some(sib) => sib.a11y_isolated = isolate
-                    None => ()
-                  }
-                }
-              }
-              v.a11y_isolated = false
             }
           }
           None => ()
@@ -1102,19 +1159,20 @@ pub fn VirtualMobileHost::submit(
             v.canvas_frame_count = v.canvas_frame_count + 1
             let wire = cf.wire_bytes()
             if wire.length() > 0 {
-              let target_w = (cf.logical_width() * cf.scale())
-                .round()
-                .to_int()
-                .max(1)
-              let target_h = (cf.logical_height() * cf.scale())
-                .round()
-                .to_int()
-                .max(1)
+              let target_s = sanitize_canvas_scale(cf.scale())
+              let target_w = compute_canvas_backing_dim_px(
+                cf.logical_width(),
+                target_s,
+              )
+              let target_h = compute_canvas_backing_dim_px(
+                cf.logical_height(),
+                target_s,
+              )
               let mut need_new_backing = cf.full_redraw()
               let backing = match v.canvas_backing {
                 Some(b) if b.width() == target_w &&
                   b.height() == target_h &&
-                  b.scale() == cf.scale() => b
+                  b.scale() == target_s => b
                 _ => {
                   need_new_backing = true
                   let b = SoftwareCanvasBacking::new(
@@ -1154,6 +1212,7 @@ pub fn VirtualMobileHost::submit(
       DestroyView(view_id~) =>
         match self.views.get(view_id) {
           Some(v) => {
+            let old_parent_id = v.parent_id
             match v.shaped_text {
               Some(old) if old.shaped_text_id() > 0 =>
                 retired_text_ids.push(old.shaped_text_id())
@@ -1164,7 +1223,29 @@ pub fn VirtualMobileHost::submit(
             }
             v.canvas_held_text_ids = []
             v.canvas_backing = None
+            if old_parent_id == 0 {
+              for i = 0; i < self.root_children.length(); i = i + 1 {
+                if self.root_children[i] == view_id {
+                  ignore(self.root_children.remove(i))
+                  break
+                }
+              }
+            } else if old_parent_id > 0 {
+              match self.views.get(old_parent_id) {
+                Some(p) =>
+                  for i = 0; i < p.children.length(); i = i + 1 {
+                    if p.children[i] == view_id {
+                      ignore(p.children.remove(i))
+                      break
+                    }
+                  }
+                None => ()
+              }
+            }
             self.views.remove(view_id)
+            if old_parent_id >= 0 {
+              self.sync_parent_bottom_sheet_isolation(old_parent_id)
+            }
           }
           None => ()
         }

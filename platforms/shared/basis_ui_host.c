@@ -291,6 +291,48 @@ static void remove_view_entry(basis_ui_host_t *host, int32_t view_id) {
   }
 }
 
+static int is_actively_isolating_bottom_sheet(const basis_ui_view_t *v) {
+  if (v == NULL || v->kind != BASIS_UI_VIEW_BOTTOM_SHEET || !v->has_nav_overlay_props) {
+    return 0;
+  }
+  return ((v->nav_flags & BASIS_UI_NAV_FLAG_SHEET_OPEN) != 0) &&
+         ((v->nav_flags & BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE) != 0);
+}
+
+static void sync_parent_bottom_sheet_isolation(basis_ui_host_t *host, int32_t parent_id) {
+  if (host == NULL || parent_id < 0) {
+    return;
+  }
+  const int32_t *children = NULL;
+  size_t child_count = 0;
+  if (parent_id == 0) {
+    children = host->root_children;
+    child_count = host->root_child_count;
+  } else {
+    basis_ui_view_t *p = find_view_mut(host, parent_id);
+    if (p == NULL || p->kind == BASIS_UI_VIEW_NAVIGATION_STACK) {
+      return;
+    }
+    children = p->children;
+    child_count = p->child_count;
+  }
+  int has_isolating_sheet = 0;
+  for (size_t i = 0; i < child_count; i++) {
+    basis_ui_view_t *c = find_view_mut(host, children[i]);
+    if (is_actively_isolating_bottom_sheet(c)) {
+      has_isolating_sheet = 1;
+      break;
+    }
+  }
+  for (size_t i = 0; i < child_count; i++) {
+    basis_ui_view_t *c = find_view_mut(host, children[i]);
+    if (c != NULL) {
+      c->a11y_isolated =
+          is_actively_isolating_bottom_sheet(c) ? 0 : (has_isolating_sheet ? 1 : 0);
+    }
+  }
+}
+
 static BasisUiMeasureResult host_measure_cb(
     void *ctx,
     const uint16_t *utf16,
@@ -574,6 +616,7 @@ int32_t basis_ui_host_submit(basis_ui_host_t *host, const uint8_t *frame, int32_
         if (c != NULL) {
           c->parent_id = op.parent_id;
         }
+        sync_parent_bottom_sheet_isolation(host, op.parent_id);
         break;
       }
       case BASIS_UI_OP_REMOVE_CHILD: {
@@ -588,7 +631,9 @@ int32_t basis_ui_host_submit(basis_ui_host_t *host, const uint8_t *frame, int32_
         basis_ui_view_t *c = find_view_mut(host, op.child_id);
         if (c != NULL && c->parent_id == op.parent_id) {
           c->parent_id = -1;
+          c->a11y_isolated = 0;
         }
+        sync_parent_bottom_sheet_isolation(host, op.parent_id);
         break;
       }
       case BASIS_UI_OP_REORDER_CHILDREN: {
@@ -612,8 +657,13 @@ int32_t basis_ui_host_submit(basis_ui_host_t *host, const uint8_t *frame, int32_
           for (int32_t i = 0; i < op.child_count; i++) {
             int32_t cid = basis_ui_wire_read_i32_le(op.child_ids_le + (size_t)i * 4U);
             (void)push_i32(target_arr, target_len, target_cap, cid);
+            basis_ui_view_t *c = find_view_mut(host, cid);
+            if (c != NULL) {
+              c->parent_id = op.parent_id;
+            }
           }
         }
+        sync_parent_bottom_sheet_isolation(host, op.parent_id);
         break;
       }
       case BASIS_UI_OP_SET_LAYOUT_FRAME: {
@@ -759,29 +809,11 @@ int32_t basis_ui_host_submit(basis_ui_host_t *host, const uint8_t *frame, int32_
               }
             }
           } else if (v->kind == BASIS_UI_VIEW_BOTTOM_SHEET) {
-            int isolate = ((op.nav_flags & BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE) != 0) &&
-                          ((op.nav_flags & BASIS_UI_NAV_FLAG_SHEET_OPEN) != 0);
-            const int32_t *siblings = NULL;
-            size_t sib_count = 0;
-            if (v->parent_id == 0) {
-              siblings = host->root_children;
-              sib_count = host->root_child_count;
+            if (v->parent_id >= 0) {
+              sync_parent_bottom_sheet_isolation(host, v->parent_id);
             } else {
-              basis_ui_view_t *p = find_view_mut(host, v->parent_id);
-              if (p != NULL) {
-                siblings = p->children;
-                sib_count = p->child_count;
-              }
+              v->a11y_isolated = 0;
             }
-            for (size_t i = 0; i < sib_count; i++) {
-              if (siblings[i] != op.view_id) {
-                basis_ui_view_t *sib = find_view_mut(host, siblings[i]);
-                if (sib != NULL) {
-                  sib->a11y_isolated = isolate ? 1 : 0;
-                }
-              }
-            }
-            v->a11y_isolated = 0;
           }
         }
         break;
@@ -918,6 +950,7 @@ int32_t basis_ui_host_submit(basis_ui_host_t *host, const uint8_t *frame, int32_
       case BASIS_UI_OP_DESTROY_VIEW: {
         basis_ui_view_t *v = find_view_mut(host, op.view_id);
         if (v != NULL) {
+          int32_t old_parent_id = v->parent_id;
           if (v->has_shaped_text && v->shaped_text_id > 0) {
             (void)push_i32(&retired, &retired_count, &retired_cap, v->shaped_text_id);
           }
@@ -926,7 +959,18 @@ int32_t basis_ui_host_submit(basis_ui_host_t *host, const uint8_t *frame, int32_
               (void)push_i32(&retired, &retired_count, &retired_cap, v->canvas_held_text_ids[j]);
             }
           }
+          if (old_parent_id == 0) {
+            remove_i32_first(host->root_children, &host->root_child_count, op.view_id);
+          } else if (old_parent_id > 0) {
+            basis_ui_view_t *p = find_view_mut(host, old_parent_id);
+            if (p != NULL) {
+              remove_i32_first(p->children, &p->child_count, op.view_id);
+            }
+          }
           remove_view_entry(host, op.view_id);
+          if (old_parent_id >= 0) {
+            sync_parent_bottom_sheet_isolation(host, old_parent_id);
+          }
         }
         break;
       }
@@ -1369,6 +1413,42 @@ int32_t basis_ui_host_enqueue_text_input_focus(
 int32_t basis_ui_host_tick(basis_ui_host_t *host, int32_t instance) {
   basis_ui_install(basis_ui_host_callbacks(host));
   int32_t ok = basis_ui_flush(instance);
+  basis_ui_install((BasisUiCallbacks){0});
+  return ok;
+}
+
+int32_t basis_ui_host_reconnect_ext(
+    basis_ui_host_t *old_host,
+    int32_t instance,
+    int32_t new_host_gen,
+    double width,
+    double height,
+    double scale,
+    int32_t dark_mode,
+    double safe_top,
+    double safe_left,
+    double safe_bottom,
+    double safe_right,
+    double keyboard_inset,
+    double font_scale) {
+  if (old_host == NULL) {
+    return 0;
+  }
+  basis_ui_host_destroy_views(old_host);
+  basis_ui_install(basis_ui_host_callbacks(old_host));
+  int32_t ok = basis_ui_reconnect_ext(
+      instance,
+      new_host_gen,
+      width,
+      height,
+      scale,
+      dark_mode,
+      safe_top,
+      safe_left,
+      safe_bottom,
+      safe_right,
+      keyboard_inset,
+      font_scale);
   basis_ui_install((BasisUiCallbacks){0});
   return ok;
 }

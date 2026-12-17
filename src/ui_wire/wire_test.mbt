@@ -3152,6 +3152,434 @@ test "SetBoxStyle pointer_events flag bit 0 roundtrip, zero-compat default, and 
   }
 }
 
+///|
+fn wrap_locus_wire_ops(ops_bytes : Array[Byte], cmd_count : Int32) -> Bytes {
+  let buf : Array[Byte] = []
+  fn push_i32(v : Int32) -> Unit {
+    buf.push((v & 0xff).to_byte())
+    buf.push(((v >> 8) & 0xff).to_byte())
+    buf.push(((v >> 16) & 0xff).to_byte())
+    buf.push(((v >> 24) & 0xff).to_byte())
+  }
+  fn push_u32(v : UInt32) -> Unit {
+    push_i32(v.reinterpret_as_int())
+  }
+  fn push_f64(v : Double) -> Unit {
+    let bits = v.reinterpret_as_uint64()
+    push_u32((bits & 0xffffffffUL).to_uint())
+    push_u32(((bits >> 32) & 0xffffffffUL).to_uint())
+  }
+  let total_len = 24 + 32 + ops_bytes.length()
+  push_u32(@ui_wire.LOCUS_WIRE_MAGIC)
+  push_i32(@ui_wire.LOCUS_WIRE_VERSION)
+  push_i32(1)
+  push_i32(cmd_count)
+  push_i32(total_len)
+  push_i32(1)
+  // 1 valid damage rect
+  push_f64(0.0)
+  push_f64(0.0)
+  push_f64(100.0)
+  push_f64(100.0)
+  for b in ops_bytes {
+    buf.push(b)
+  }
+  Bytes::from_array(buf)
+}
+
+///|
+fn validate_locus_via_canvas_frame(
+  locus_wire : Bytes,
+  active_text_ids~ : Array[Int32] = [],
+) -> Bool {
+  let cf = match
+    @ui_wire.WireCanvasFrame::try_new(
+      full_redraw=true,
+      logical_width=100.0,
+      logical_height=100.0,
+      scale=1.0,
+      active_text_ids~,
+      wire_bytes=locus_wire,
+    ) {
+    Some(f) => f
+    None => return false
+  }
+  let frame : @ui_wire.DownlinkFrame = {
+    host_gen: 1,
+    frame_seq: 1,
+    base_seq: 0,
+    flags: @ui_wire.FLAG_FULL_SYNC,
+    ops: [@ui_wire.DownlinkOp::SetCanvasFrame(view_id=1, frame=cf)],
+  }
+  let encoded = @ui_wire.encode_frame(frame) catch { _ => return false }
+  try {
+    ignore(@ui_wire.decode_frame(encoded))
+    true
+  } catch {
+    _ => false
+  }
+}
+
+///|
+test "M-03 R-11: validate_locus_wire_v1 strict opcodes 4, 5, 9..17 parity with C11" {
+  fn p_i32(a : Array[Byte], v : Int32) -> Unit {
+    a.push((v & 0xff).to_byte())
+    a.push(((v >> 8) & 0xff).to_byte())
+    a.push(((v >> 16) & 0xff).to_byte())
+    a.push(((v >> 24) & 0xff).to_byte())
+  }
+  fn p_f64(a : Array[Byte], v : Double) -> Unit {
+    let bits = v.reinterpret_as_uint64()
+    p_i32(a, (bits & 0xffffffffUL).to_uint().reinterpret_as_int())
+    p_i32(a, ((bits >> 32) & 0xffffffffUL).to_uint().reinterpret_as_int())
+  }
+  fn p_rect(a : Array[Byte], x : Double, y : Double, w : Double, h : Double) -> Unit {
+    p_f64(a, x)
+    p_f64(a, y)
+    p_f64(a, w)
+    p_f64(a, h)
+  }
+  fn p_radii(a : Array[Byte], rx : Double, ry : Double) -> Unit {
+    for _i = 0; _i < 4; _i = _i + 1 {
+      p_f64(a, rx)
+      p_f64(a, ry)
+    }
+  }
+  fn p_color(a : Array[Byte], r : Double, g : Double, b : Double, al : Double) -> Unit {
+    p_f64(a, r)
+    p_f64(a, g)
+    p_f64(a, b)
+    p_f64(a, al)
+  }
+  fn p_solid_paint(a : Array[Byte], r : Double, g : Double, b : Double, al : Double) -> Unit {
+    p_i32(a, 1)
+    p_i32(a, 0)
+    p_color(a, r, g, b, al)
+  }
+  fn p_stroke_solid(
+    a : Array[Byte],
+    w : Double,
+    miter : Double,
+    cap : Int32,
+    join : Int32,
+    align : Int32,
+    pad : Int32,
+  ) -> Unit {
+    p_f64(a, w)
+    p_f64(a, miter)
+    p_i32(a, cap)
+    p_i32(a, join)
+    p_i32(a, align)
+    p_i32(a, pad)
+    p_solid_paint(a, 0.2, 0.4, 0.6, 1.0)
+  }
+  fn p_simple_path(a : Array[Byte], fill_rule : Int32, tag : Int32, pad : Int32) -> Unit {
+    p_i32(a, fill_rule)
+    p_i32(a, 1)
+    p_i32(a, tag)
+    p_i32(a, pad)
+    if tag == 0 || tag == 1 {
+      p_f64(a, 10.0)
+      p_f64(a, 20.0)
+    } else if tag == 2 {
+      p_f64(a, 10.0)
+      p_f64(a, 20.0)
+      p_f64(a, 30.0)
+      p_f64(a, 40.0)
+    } else if tag == 3 {
+      p_f64(a, 10.0)
+      p_f64(a, 20.0)
+      p_f64(a, 30.0)
+      p_f64(a, 40.0)
+      p_f64(a, 50.0)
+      p_f64(a, 60.0)
+    }
+  }
+
+  // Positive: valid composite wire covering opcodes 4, 5, 6, 9, 10, 11, 12, 13, 14, 15, 16, 17
+  let pos : Array[Byte] = []
+  // Op 4: PushClipRoundedRect (104B)
+  p_i32(pos, 4)
+  p_i32(pos, 104)
+  p_rect(pos, 0.0, 0.0, 50.0, 50.0)
+  p_radii(pos, 4.0, 4.0)
+  // Op 5: PushClipPath (8 + 8 + 8 + 16 = 40B)
+  p_i32(pos, 5)
+  p_i32(pos, 40)
+  p_simple_path(pos, 0, 0, 0)
+  // Op 9: DrawRectFill with LinearGradient (8 + 32 + 8 + 32 + 40 = 120B)
+  p_i32(pos, 9)
+  p_i32(pos, 120)
+  p_rect(pos, 1.0, 2.0, 20.0, 10.0)
+  p_i32(pos, 2) // LinearGradient
+  p_i32(pos, 1) // 1 stop
+  p_f64(pos, 0.0)
+  p_f64(pos, 0.0)
+  p_f64(pos, 20.0)
+  p_f64(pos, 10.0)
+  p_f64(pos, 0.5)
+  p_color(pos, 1.0, 0.0, 0.0, 1.0)
+  // Op 10: DrawRectStroke (8 + 32 + 32 + 40 = 112B)
+  p_i32(pos, 10)
+  p_i32(pos, 112)
+  p_rect(pos, 1.0, 2.0, 20.0, 10.0)
+  p_stroke_solid(pos, 2.0, 4.0, 1, 1, 0, 0)
+  // Op 11: DrawRoundedRectFill with RadialGradient (8 + 96 + 8 + 24 + 40 = 176B)
+  p_i32(pos, 11)
+  p_i32(pos, 176)
+  p_rect(pos, 0.0, 0.0, 30.0, 30.0)
+  p_radii(pos, 3.0, 3.0)
+  p_i32(pos, 3) // RadialGradient
+  p_i32(pos, 1) // 1 stop
+  p_f64(pos, 15.0)
+  p_f64(pos, 15.0)
+  p_f64(pos, 12.0)
+  p_f64(pos, 1.0)
+  p_color(pos, 0.0, 1.0, 0.0, 0.8)
+  // Op 12: DrawRoundedRectStroke (8 + 96 + 32 + 40 = 176B)
+  p_i32(pos, 12)
+  p_i32(pos, 176)
+  p_rect(pos, 0.0, 0.0, 30.0, 30.0)
+  p_radii(pos, 0.0, 0.0)
+  p_stroke_solid(pos, 1.5, 4.0, 0, 2, 2, 0)
+  // Op 13: DrawBoxShadow (176B)
+  p_i32(pos, 13)
+  p_i32(pos, 176)
+  p_rect(pos, 4.0, 4.0, 20.0, 20.0)
+  p_radii(pos, 2.0, 2.0)
+  p_f64(pos, 1.0)
+  p_f64(pos, 2.0)
+  p_f64(pos, 4.0)
+  p_f64(pos, 0.0)
+  p_color(pos, 0.0, 0.0, 0.0, 0.25)
+  p_i32(pos, 0)
+  p_i32(pos, 0)
+  // Op 14: DrawPathFill (8 + 32 + 40 = 80B)
+  p_i32(pos, 14)
+  p_i32(pos, 80)
+  p_simple_path(pos, 1, 1, 0)
+  p_solid_paint(pos, 0.5, 0.5, 0.5, 1.0)
+  // Op 15: DrawPathStroke (8 + 16 + 32 + 8 = 64B, Paint::None)
+  p_i32(pos, 15)
+  p_i32(pos, 64)
+  p_simple_path(pos, 0, 4, 0) // Close (16B)
+  p_f64(pos, 1.0)
+  p_f64(pos, 2.0)
+  p_i32(pos, 0)
+  p_i32(pos, 0)
+  p_i32(pos, 0)
+  p_i32(pos, 0)
+  p_i32(pos, 0) // Paint::None
+  p_i32(pos, 0)
+  // Op 16: DrawTextRun (136B)
+  p_i32(pos, 16)
+  p_i32(pos, 136)
+  p_i32(pos, 7)
+  p_i32(pos, 1)
+  p_f64(pos, 10.0)
+  p_rect(pos, 2.0, 2.0, 40.0, 14.0)
+  p_color(pos, 0.1, 0.2, 0.3, 1.0)
+  p_i32(pos, 1)
+  p_i32(pos, 1)
+  p_color(pos, 0.9, 0.1, 0.1, 1.0)
+  p_f64(pos, 1.5)
+  // Op 17: DrawImage (152B)
+  p_i32(pos, 17)
+  p_i32(pos, 152)
+  p_i32(pos, 3)
+  p_i32(pos, 2)
+  p_i32(pos, 1)
+  p_i32(pos, 0)
+  p_rect(pos, 0.0, 0.0, 40.0, 40.0)
+  p_rect(pos, 0.0, 0.0, 40.0, 40.0)
+  p_radii(pos, 4.0, 4.0)
+  // PopClip x2
+  p_i32(pos, 6)
+  p_i32(pos, 8)
+  p_i32(pos, 6)
+  p_i32(pos, 8)
+  assert_true(
+    validate_locus_via_canvas_frame(
+      wrap_locus_wire_ops(pos, 13),
+      active_text_ids=[7],
+    ),
+  )
+
+  // Negative 1: Op 4 mismatched corner radius pair (rx=4.0, ry=0.0) MUST reject
+  let bad_op4 : Array[Byte] = []
+  p_i32(bad_op4, 4)
+  p_i32(bad_op4, 104)
+  p_rect(bad_op4, 0.0, 0.0, 20.0, 20.0)
+  p_f64(bad_op4, 4.0)
+  p_f64(bad_op4, 0.0)
+  p_f64(bad_op4, 0.0)
+  p_f64(bad_op4, 0.0)
+  p_f64(bad_op4, 0.0)
+  p_f64(bad_op4, 0.0)
+  p_f64(bad_op4, 0.0)
+  p_f64(bad_op4, 0.0)
+  p_i32(bad_op4, 6)
+  p_i32(bad_op4, 8)
+  assert_false(validate_locus_via_canvas_frame(wrap_locus_wire_ops(bad_op4, 2)))
+
+  // Negative 2: Op 5 trailing redundant 8 bytes in PushClipPath MUST reject
+  let bad_op5_trail : Array[Byte] = []
+  p_i32(bad_op5_trail, 5)
+  p_i32(bad_op5_trail, 48) // actual path is 32B -> payload should be 32B (rec 40B), 8 trailing bytes!
+  p_simple_path(bad_op5_trail, 0, 0, 0)
+  p_i32(bad_op5_trail, 0)
+  p_i32(bad_op5_trail, 0)
+  p_i32(bad_op5_trail, 6)
+  p_i32(bad_op5_trail, 8)
+  assert_false(
+    validate_locus_via_canvas_frame(wrap_locus_wire_ops(bad_op5_trail, 2)),
+  )
+
+  // Negative 3: Op 9 DrawRectFill out-of-range color (> 1.0) MUST reject
+  let bad_op9_col : Array[Byte] = []
+  p_i32(bad_op9_col, 9)
+  p_i32(bad_op9_col, 80)
+  p_rect(bad_op9_col, 0.0, 0.0, 10.0, 10.0)
+  p_solid_paint(bad_op9_col, 1.5, 0.0, 0.0, 1.0)
+  assert_false(
+    validate_locus_via_canvas_frame(wrap_locus_wire_ops(bad_op9_col, 1)),
+  )
+
+  // Negative 4: Op 9 DrawRectFill trailing 8 bytes MUST reject
+  let bad_op9_trail : Array[Byte] = []
+  p_i32(bad_op9_trail, 9)
+  p_i32(bad_op9_trail, 88)
+  p_rect(bad_op9_trail, 0.0, 0.0, 10.0, 10.0)
+  p_solid_paint(bad_op9_trail, 0.5, 0.5, 0.5, 1.0)
+  p_i32(bad_op9_trail, 0)
+  p_i32(bad_op9_trail, 0)
+  assert_false(
+    validate_locus_via_canvas_frame(wrap_locus_wire_ops(bad_op9_trail, 1)),
+  )
+
+  // Negative 5: Op 10 DrawRectStroke invalid cap=3 & nonzero pad MUST reject
+  let bad_op10 : Array[Byte] = []
+  p_i32(bad_op10, 10)
+  p_i32(bad_op10, 112)
+  p_rect(bad_op10, 0.0, 0.0, 10.0, 10.0)
+  p_stroke_solid(bad_op10, 2.0, 4.0, 3, 0, 0, 0)
+  assert_false(
+    validate_locus_via_canvas_frame(wrap_locus_wire_ops(bad_op10, 1)),
+  )
+
+  // Negative 6: Op 11 DrawRoundedRectFill negative radial radius MUST reject
+  let bad_op11 : Array[Byte] = []
+  p_i32(bad_op11, 11)
+  p_i32(bad_op11, 136)
+  p_rect(bad_op11, 0.0, 0.0, 20.0, 20.0)
+  p_radii(bad_op11, 2.0, 2.0)
+  p_i32(bad_op11, 3)
+  p_i32(bad_op11, 0)
+  p_f64(bad_op11, 5.0)
+  p_f64(bad_op11, 5.0)
+  p_f64(bad_op11, -1.0)
+  assert_false(
+    validate_locus_via_canvas_frame(wrap_locus_wire_ops(bad_op11, 1)),
+  )
+
+  // Negative 7: Op 12 DrawRoundedRectStroke negative width MUST reject
+  let bad_op12 : Array[Byte] = []
+  p_i32(bad_op12, 12)
+  p_i32(bad_op12, 176)
+  p_rect(bad_op12, 0.0, 0.0, 20.0, 20.0)
+  p_radii(bad_op12, 2.0, 2.0)
+  p_stroke_solid(bad_op12, -1.0, 4.0, 0, 0, 0, 0)
+  assert_false(
+    validate_locus_via_canvas_frame(wrap_locus_wire_ops(bad_op12, 1)),
+  )
+
+  // Negative 8: Op 13 DrawBoxShadow negative blur & invalid inset=2 MUST reject
+  let bad_op13 : Array[Byte] = []
+  p_i32(bad_op13, 13)
+  p_i32(bad_op13, 176)
+  p_rect(bad_op13, 0.0, 0.0, 20.0, 20.0)
+  p_radii(bad_op13, 2.0, 2.0)
+  p_f64(bad_op13, 0.0)
+  p_f64(bad_op13, 0.0)
+  p_f64(bad_op13, -2.0)
+  p_f64(bad_op13, 0.0)
+  p_color(bad_op13, 0.0, 0.0, 0.0, 0.5)
+  p_i32(bad_op13, 0)
+  p_i32(bad_op13, 0)
+  assert_false(
+    validate_locus_via_canvas_frame(wrap_locus_wire_ops(bad_op13, 1)),
+  )
+
+  // Negative 9: Op 14 DrawPathFill unknown verb tag=5 MUST reject
+  let bad_op14 : Array[Byte] = []
+  p_i32(bad_op14, 14)
+  p_i32(bad_op14, 64)
+  p_simple_path(bad_op14, 0, 5, 0)
+  p_solid_paint(bad_op14, 0.0, 0.0, 0.0, 1.0)
+  assert_false(
+    validate_locus_via_canvas_frame(wrap_locus_wire_ops(bad_op14, 1)),
+  )
+
+  // Negative 10: Op 15 DrawPathStroke invalid fill_rule=2 MUST reject
+  let bad_op15 : Array[Byte] = []
+  p_i32(bad_op15, 15)
+  p_i32(bad_op15, 64)
+  p_simple_path(bad_op15, 2, 4, 0)
+  p_f64(bad_op15, 1.0)
+  p_f64(bad_op15, 2.0)
+  p_i32(bad_op15, 0)
+  p_i32(bad_op15, 0)
+  p_i32(bad_op15, 0)
+  p_i32(bad_op15, 0)
+  p_i32(bad_op15, 0)
+  p_i32(bad_op15, 0)
+  assert_false(
+    validate_locus_via_canvas_frame(wrap_locus_wire_ops(bad_op15, 1)),
+  )
+
+  // Negative 11: Op 16 DrawTextRun bad color / deco=4 / negative thickness MUST reject
+  let bad_op16 : Array[Byte] = []
+  p_i32(bad_op16, 16)
+  p_i32(bad_op16, 136)
+  p_i32(bad_op16, 0)
+  p_i32(bad_op16, 0)
+  p_f64(bad_op16, 0.0)
+  p_rect(bad_op16, 0.0, 0.0, 20.0, 10.0)
+  p_color(bad_op16, 0.0, 0.0, 0.0, 1.0)
+  p_i32(bad_op16, 4) // invalid deco
+  p_i32(bad_op16, 0)
+  p_color(bad_op16, 0.0, 0.0, 0.0, 0.0)
+  p_f64(bad_op16, 1.0)
+  assert_false(
+    validate_locus_via_canvas_frame(wrap_locus_wire_ops(bad_op16, 1)),
+  )
+
+  // Negative 12: Op 17 DrawImage invalid fit=5 & nonzero pad MUST reject
+  let bad_op17 : Array[Byte] = []
+  p_i32(bad_op17, 17)
+  p_i32(bad_op17, 152)
+  p_i32(bad_op17, 1)
+  p_i32(bad_op17, 5) // invalid fit
+  p_i32(bad_op17, 0)
+  p_i32(bad_op17, 0)
+  p_rect(bad_op17, 0.0, 0.0, 20.0, 20.0)
+  p_rect(bad_op17, 0.0, 0.0, 20.0, 20.0)
+  p_radii(bad_op17, 0.0, 0.0)
+  assert_false(
+    validate_locus_via_canvas_frame(wrap_locus_wire_ops(bad_op17, 1)),
+  )
+
+  // Negative 13: Rect x + w overflow to +Inf MUST reject (matching C11 parse_rect)
+  let bad_rect_sum : Array[Byte] = []
+  p_i32(bad_rect_sum, 9)
+  p_i32(bad_rect_sum, 80)
+  p_rect(bad_rect_sum, 1.0e308, 0.0, 1.0e308, 10.0)
+  p_solid_paint(bad_rect_sum, 0.0, 0.0, 0.0, 1.0)
+  assert_false(
+    validate_locus_via_canvas_frame(wrap_locus_wire_ops(bad_rect_sum, 1)),
+  )
+}
+
 
 
 

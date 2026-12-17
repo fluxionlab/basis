@@ -72,6 +72,11 @@ fn is_valid_non_neg_double(v : Double) -> Bool {
 }
 
 ///|
+fn is_valid_pos_double(v : Double) -> Bool {
+  !v.is_nan() && !v.is_inf() && v > 0.0
+}
+
+///|
 /// Single replaceable business root entry (`R-04`, `D-06`).
 let active_root : Ref[(@ui.ViewCtx) -> Unit] = Ref(@ui_demos.showcase_card_root)
 
@@ -228,9 +233,10 @@ pub fn flush(instance : Int32) -> Int32 {
 }
 
 ///|
-/// Reconnects an active instance to a new host generation after draining the old text pool.
-#export_name("basis_ui_reconnect")
-pub fn reconnect(
+/// Reconnects an active instance to a new host generation with extended environment
+/// metrics (`keyboard_inset`, `font_scale`) after draining the old text pool.
+#export_name("basis_ui_reconnect_ext")
+pub fn reconnect_ext(
   instance : Int32,
   new_host_gen : Int32,
   width : Double,
@@ -241,13 +247,17 @@ pub fn reconnect(
   safe_left : Double,
   safe_bottom : Double,
   safe_right : Double,
+  keyboard_inset : Double,
+  font_scale : Double,
 ) -> Int32 {
   guard instances.get(instance) is Some(app) else { return 0 }
   guard (dark_mode == 0 || dark_mode == 1) &&
     is_valid_non_neg_double(safe_top) &&
     is_valid_non_neg_double(safe_left) &&
     is_valid_non_neg_double(safe_bottom) &&
-    is_valid_non_neg_double(safe_right) else {
+    is_valid_non_neg_double(safe_right) &&
+    is_valid_non_neg_double(keyboard_inset) &&
+    is_valid_pos_double(font_scale) else {
     return 0
   }
   let safe_area = @ui.SafeAreaInsets::new(
@@ -265,13 +275,35 @@ pub fn reconnect(
       measurer,
       dark_mode=dark_mode == 1,
       safe_area~,
-      keyboard_inset=0.0,
-      font_scale=1.0,
+      keyboard_inset~,
+      font_scale~,
     ) {
     1
   } else {
     0
   }
+}
+
+///|
+/// Reconnects an active instance to a new host generation after draining the old text pool
+/// (compatibility wrapper delegating to `basis_ui_reconnect_ext` with `keyboard_inset=0.0, font_scale=1.0`).
+#export_name("basis_ui_reconnect")
+pub fn reconnect(
+  instance : Int32,
+  new_host_gen : Int32,
+  width : Double,
+  height : Double,
+  scale : Double,
+  dark_mode : Int32,
+  safe_top : Double,
+  safe_left : Double,
+  safe_bottom : Double,
+  safe_right : Double,
+) -> Int32 {
+  reconnect_ext(
+    instance, new_host_gen, width, height, scale, dark_mode, safe_top, safe_left,
+    safe_bottom, safe_right, 0.0, 1.0,
+  )
 }
 
 ///|

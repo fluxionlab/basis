@@ -62,6 +62,7 @@ required_exports = {
     'basis_ui_canvas_pointer',
     'basis_ui_flush',
     'basis_ui_reconnect',
+    'basis_ui_reconnect_ext',
     'basis_ui_dispose',
     'basis_ui_stat',
 }

@@ -1170,6 +1170,211 @@ static void test_host_box_style_pointer_events_flag(void) {
   assert(basis_ui_host_deinit(&host) == 0);
 }
 
+static size_t append_remove_child(uint8_t *p, int32_t parent_id, int32_t child_id) {
+  memset(p, 0, 16);
+  put_u16_le(p + 0, BASIS_UI_OP_REMOVE_CHILD);
+  put_i32_le(p + 4, 16);
+  put_i32_le(p + 8, parent_id);
+  put_i32_le(p + 12, child_id);
+  return 16;
+}
+
+static size_t append_reorder_children(
+    uint8_t *p,
+    int32_t parent_id,
+    const int32_t *child_ids,
+    int32_t count) {
+  size_t raw = 16U + (size_t)count * 4U;
+  size_t aligned = (raw + 7U) & ~(size_t)7U;
+  memset(p, 0, aligned);
+  put_u16_le(p + 0, BASIS_UI_OP_REORDER_CHILDREN);
+  put_i32_le(p + 4, (int32_t)aligned);
+  put_i32_le(p + 8, parent_id);
+  put_i32_le(p + 12, count);
+  for (int32_t i = 0; i < count; i++) {
+    put_i32_le(p + 16U + (size_t)i * 4U, child_ids[i]);
+  }
+  return aligned;
+}
+
+static size_t append_set_nav_overlay_props(
+    uint8_t *p,
+    int32_t vid,
+    int32_t active_page_view_id,
+    int32_t nav_flags) {
+  memset(p, 0, 32);
+  put_u16_le(p + 0, BASIS_UI_OP_SET_NAV_OVERLAY_PROPS);
+  put_i32_le(p + 4, 32);
+  put_i32_le(p + 8, vid);
+  put_i32_le(p + 12, active_page_view_id);
+  put_i32_le(p + 16, 0);
+  put_i32_le(p + 20, nav_flags);
+  put_f64_le(p + 24, 0.0);
+  return 32;
+}
+
+static void test_host_multi_bottom_sheet_aggregation(void) {
+  basis_ui_host_t host;
+  assert(basis_ui_host_init(&host, 1, 1) == BASIS_TEXT_POOL_OK);
+
+  int32_t open_iso = BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE | BASIS_UI_NAV_FLAG_SHEET_OPEN;
+  int32_t nav_iso = BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE;
+
+  /* Frame 1: Stack(1) with Box(2), BottomSheet(3), BottomSheet(4) both open+isolating,
+     plus sibling NavigationStack(20) with active page 21 and inactive page 22. */
+  uint8_t f[1024];
+  size_t off = 32;
+  off += append_create_view(f + off, 1, BASIS_UI_VIEW_STACK);
+  off += append_create_view(f + off, 2, BASIS_UI_VIEW_BOX);
+  off += append_create_view(f + off, 3, BASIS_UI_VIEW_BOTTOM_SHEET);
+  off += append_create_view(f + off, 4, BASIS_UI_VIEW_BOTTOM_SHEET);
+  off += append_create_view(f + off, 20, BASIS_UI_VIEW_NAVIGATION_STACK);
+  off += append_create_view(f + off, 21, BASIS_UI_VIEW_BOX);
+  off += append_create_view(f + off, 22, BASIS_UI_VIEW_BOX);
+  off += append_insert_child(f + off, 0, 1, 0);
+  off += append_insert_child(f + off, 1, 2, 0);
+  off += append_insert_child(f + off, 1, 3, 1);
+  off += append_insert_child(f + off, 1, 4, 2);
+  off += append_insert_child(f + off, 0, 20, 1);
+  off += append_insert_child(f + off, 20, 21, 0);
+  off += append_insert_child(f + off, 20, 22, 1);
+  off += append_set_nav_overlay_props(f + off, 3, 0, open_iso);
+  off += append_set_nav_overlay_props(f + off, 4, 0, open_iso);
+  off += append_set_nav_overlay_props(f + off, 20, 21, nav_iso);
+  init_downlink_header(f, (uint32_t)off, 1, 1, 0, 17, BASIS_UI_FLAG_FULL_SYNC);
+  assert(basis_ui_host_submit(&host, f, (int32_t)off) == 1);
+
+  assert(basis_ui_host_find_view(&host, 2)->a11y_isolated == 1);
+  assert(basis_ui_host_find_view(&host, 3)->a11y_isolated == 0);
+  assert(basis_ui_host_find_view(&host, 4)->a11y_isolated == 0);
+  assert(basis_ui_host_find_view(&host, 21)->a11y_isolated == 0);
+  assert(basis_ui_host_find_view(&host, 22)->a11y_isolated == 1);
+
+  /* Frame 2: Close sheet 3 while sheet 4 stays open -> sibling 2 stays isolated, sheet 3 isolated, sheet 4 open. */
+  off = 32;
+  off += append_set_nav_overlay_props(f + off, 3, 0, 0);
+  init_downlink_header(f, (uint32_t)off, 1, 2, 1, 1, 0);
+  assert(basis_ui_host_submit(&host, f, (int32_t)off) == 1);
+  assert(basis_ui_host_find_view(&host, 2)->a11y_isolated == 1);
+  assert(basis_ui_host_find_view(&host, 3)->a11y_isolated == 1);
+  assert(basis_ui_host_find_view(&host, 4)->a11y_isolated == 0);
+
+  /* Frame 3: Reopen sheet 3 and dynamically InsertChild new Box(5) -> Box(5) immediately isolated! */
+  off = 32;
+  off += append_create_view(f + off, 5, BASIS_UI_VIEW_BOX);
+  off += append_insert_child(f + off, 1, 5, 1);
+  off += append_set_nav_overlay_props(f + off, 3, 0, open_iso);
+  init_downlink_header(f, (uint32_t)off, 1, 3, 2, 3, 0);
+  assert(basis_ui_host_submit(&host, f, (int32_t)off) == 1);
+  assert(basis_ui_host_find_view(&host, 2)->a11y_isolated == 1);
+  assert(basis_ui_host_find_view(&host, 5)->a11y_isolated == 1);
+  assert(basis_ui_host_find_view(&host, 3)->a11y_isolated == 0);
+  assert(basis_ui_host_find_view(&host, 4)->a11y_isolated == 0);
+
+  /* Frame 4: ReorderChildren under Stack(1) preserves isolation invariant. */
+  off = 32;
+  const int32_t reordered[4] = {4, 5, 3, 2};
+  off += append_reorder_children(f + off, 1, reordered, 4);
+  init_downlink_header(f, (uint32_t)off, 1, 4, 3, 1, 0);
+  assert(basis_ui_host_submit(&host, f, (int32_t)off) == 1);
+  assert(basis_ui_host_find_view(&host, 2)->a11y_isolated == 1);
+  assert(basis_ui_host_find_view(&host, 5)->a11y_isolated == 1);
+  assert(basis_ui_host_find_view(&host, 3)->a11y_isolated == 0);
+  assert(basis_ui_host_find_view(&host, 4)->a11y_isolated == 0);
+
+  /* Frame 5: RemoveChild open sheet 3 -> sheet 4 still open so 2 & 5 stay isolated; detached 3 is un-isolated. */
+  off = 32;
+  off += append_remove_child(f + off, 1, 3);
+  init_downlink_header(f, (uint32_t)off, 1, 5, 4, 1, 0);
+  assert(basis_ui_host_submit(&host, f, (int32_t)off) == 1);
+  assert(basis_ui_host_find_view(&host, 2)->a11y_isolated == 1);
+  assert(basis_ui_host_find_view(&host, 5)->a11y_isolated == 1);
+  assert(basis_ui_host_find_view(&host, 3)->a11y_isolated == 0);
+  assert(basis_ui_host_find_view(&host, 4)->a11y_isolated == 0);
+
+  /* Frame 6: Direct DestroyView of remaining open sheet 4 (without RemoveChild) -> 2 & 5 immediately un-isolated! */
+  off = 32;
+  off += append_destroy_view(f + off, 4);
+  init_downlink_header(f, (uint32_t)off, 1, 6, 5, 1, 0);
+  assert(basis_ui_host_submit(&host, f, (int32_t)off) == 1);
+  assert(basis_ui_host_find_view(&host, 4) == NULL);
+  assert(basis_ui_host_find_view(&host, 2)->a11y_isolated == 0);
+  assert(basis_ui_host_find_view(&host, 5)->a11y_isolated == 0);
+  /* NavigationStack isolation untouched throughout. */
+  assert(basis_ui_host_find_view(&host, 21)->a11y_isolated == 0);
+  assert(basis_ui_host_find_view(&host, 22)->a11y_isolated == 1);
+
+  assert(basis_ui_host_deinit(&host) == 0);
+}
+
+static int rt_utf16_equals_ascii(const uint16_t *u16, int32_t len, const char *ascii) {
+  size_t slen = strlen(ascii);
+  if ((size_t)len != slen) {
+    return 0;
+  }
+  for (size_t i = 0; i < slen; i++) {
+    if (u16[i] != (uint16_t)(unsigned char)ascii[i]) {
+      return 0;
+    }
+  }
+  return 1;
+}
+
+static void test_abi_reconnect_ext(void) {
+  assert(basis_ui_select_root(BASIS_UI_ROOT_NAV_CANVAS_GOLDEN) == 1);
+  int32_t inst = basis_ui_mount(1, 390.0, 600.0, 2.0, 0, 20.0, 0.0, 16.0, 0.0);
+  assert(inst > 0);
+  basis_ui_host_t host1;
+  assert(basis_ui_host_init(&host1, 1, 1) == BASIS_TEXT_POOL_OK);
+  assert(basis_ui_host_tick(&host1, inst) == 1);
+
+  const basis_ui_view_t *status1 = basis_ui_host_find_by_a11y_label(&host1, "Env Status Bar");
+  assert(status1 != NULL);
+  assert(rt_utf16_equals_ascii(status1->text, status1->text_len, "Env:Light FS:1.0 KB:0 SA:20/16 Q:"));
+  assert(fabs(status1->font_size - 14.0) < 0.001);
+
+  /* Invalid keyboard_inset / font_scale rejected without corrupting live instance or host1. */
+  assert(basis_ui_reconnect_ext(inst, 2, 600.0, 390.0, 2.0, 1, 0.0, 44.0, 21.0, 44.0, -1.0, 1.5) == 0);
+  assert(basis_ui_reconnect_ext(inst, 2, 600.0, 390.0, 2.0, 1, 0.0, 44.0, 21.0, 44.0, NAN, 1.5) == 0);
+  assert(basis_ui_reconnect_ext(inst, 2, 600.0, 390.0, 2.0, 1, 0.0, 44.0, 21.0, 44.0, 140.0, 0.0) == 0);
+  assert(basis_ui_reconnect_ext(inst, 2, 600.0, 390.0, 2.0, 1, 0.0, 44.0, 21.0, 44.0, 140.0, -1.0) == 0);
+  assert(basis_ui_reconnect_ext(inst, 2, 600.0, 390.0, 2.0, 1, 0.0, 44.0, 21.0, 44.0, 140.0, NAN) == 0);
+  assert(basis_ui_reconnect_ext(inst, 2, 600.0, 390.0, 2.0, 1, 0.0, 44.0, 21.0, 44.0, 140.0, 99.0) == 0);
+  assert(basis_ui_stat(inst, BASIS_UI_STAT_HOST_GEN) == 1);
+
+  /* Valid extended reconnect with keyboard_inset=140.0 and font_scale=1.5 drains old pool cleanly. */
+  assert(basis_ui_host_reconnect_ext(
+             &host1, inst, 2, 600.0, 390.0, 2.0, 1, 0.0, 44.0, 21.0, 44.0, 140.0, 1.5) == 1);
+  assert(basis_text_pool_is_clean(&host1.pool) && host1.view_count == 0U);
+  assert(host1.destroyed_text_objs == host1.pool.alloc_count);
+  assert(basis_ui_host_deinit(&host1) == 0);
+
+  basis_ui_host_t host2;
+  assert(basis_ui_host_init(&host2, 2, 5000) == BASIS_TEXT_POOL_OK);
+  assert(basis_ui_host_tick(&host2, inst) == 1);
+  const basis_ui_view_t *status2 = basis_ui_host_find_by_a11y_label(&host2, "Env Status Bar");
+  assert(status2 != NULL);
+  assert(rt_utf16_equals_ascii(status2->text, status2->text_len, "Env:Dark FS:1.5 KB:140 SA:0/21 Q:"));
+  assert(fabs(status2->font_size - 21.0) < 0.001);
+  for (size_t i = 0; i < host2.view_count; i++) {
+    const basis_ui_view_t *v = host2.views[i];
+    if (v->has_shaped_text && v->shaped_text_id > 0) {
+      assert(v->shaped_text_id >= 5000);
+      assert(basis_text_pool_is_live(&host2.pool, v->shaped_text_id));
+    }
+  }
+
+  /* Strict clean teardown. */
+  basis_ui_host_destroy_views(&host2);
+  basis_ui_install(basis_ui_host_callbacks(&host2));
+  assert(basis_ui_dispose(inst) == 1);
+  basis_ui_install((BasisUiCallbacks){0});
+  assert(basis_text_pool_is_clean(&host2.pool) && host2.view_count == 0U);
+  assert(host2.destroyed_text_objs == host2.pool.alloc_count);
+  assert(basis_ui_host_deinit(&host2) == 0);
+  assert(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE) == 1);
+}
+
 typedef struct bad_measure_ctx {
   int32_t allocs;
   int32_t releases;
@@ -3699,8 +3904,10 @@ int main(int argc, char **argv) {
   test_host_shared_id_and_same_frame_aba();
   test_host_scroll_and_text_input_fencing();
   test_host_box_style_pointer_events_flag();
+  test_host_multi_bottom_sheet_aggregation();
   test_abi_borrow_and_direct_dispose();
   test_abi_invalid_measure_auto_releases();
+  test_abi_reconnect_ext();
   test_select_root_and_diagnostics();
   test_nav_canvas_wire_negative_and_positive();
   test_canvas_backing_exact_damage_union_and_primitives();
