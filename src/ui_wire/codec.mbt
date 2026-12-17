@@ -760,7 +760,12 @@ pub fn encode_frame(frame : DownlinkFrame) -> Bytes raise WireError {
         buf.write_double_le(style.corner_radius())
         buf.write_double_le(style.opacity())
         buf.write_int_le(units)
-        buf.write_int_le(0)
+        let box_flags : Int32 = if style.pointer_events() {
+          BOX_STYLE_FLAG_POINTER_EVENTS
+        } else {
+          0
+        }
+        buf.write_int_le(box_flags)
         buf.write_string_utf16le(label)
         let raw_len = 56 + units * 2
         write_zero_pad(buf, rec_len - raw_len)
@@ -1065,7 +1070,8 @@ pub fn decode_frame(bytes : Bytes) -> DownlinkFrame raise WireError {
         let corner_radius = read_f64_le(bytes, offset + 32)
         let opacity = read_f64_le(bytes, offset + 40)
         let units = read_i32_le(bytes, offset + 48)
-        if read_i32_le(bytes, offset + 52) != 0 {
+        let box_flags = read_i32_le(bytes, offset + 52)
+        if (box_flags & BOX_STYLE_FLAGS_VALID_MASK.lnot()) != 0 {
           raise WireError::NonZeroReserved(offset + 52)
         }
         let a11y_label = decode_utf16le_slice(
@@ -1083,6 +1089,7 @@ pub fn decode_frame(bytes : Bytes) -> DownlinkFrame raise WireError {
             opacity~,
             a11y_role~,
             a11y_label~,
+            pointer_events=(box_flags & BOX_STYLE_FLAG_POINTER_EVENTS) != 0,
           ) {
           Some(style) => DownlinkOp::SetBoxStyle(view_id~, style~)
           None => raise WireError::InvalidPayload("invalid SetBoxStyle values")

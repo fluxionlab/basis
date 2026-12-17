@@ -973,6 +973,17 @@ pub fn CanvasViewBuilder::border(
 }
 
 ///|
+pub fn CanvasViewBuilder::bind_border(
+  self : CanvasViewBuilder,
+  getter : () -> (Color, Double),
+) -> Unit {
+  match self.record {
+    Some(rec) => bind_box_border(self.core, rec, getter)
+    None => ()
+  }
+}
+
+///|
 pub fn CanvasViewBuilder::corner_radius(
   self : CanvasViewBuilder,
   radius : Double,
@@ -989,7 +1000,27 @@ pub fn CanvasViewBuilder::opacity(
   value : Double,
 ) -> Unit {
   match self.record {
-    Some(rec) => set_box_opacity(self.core, rec, value)
+    Some(rec) => {
+      match rec.opacity_effect {
+        Some(h) => {
+          h.dispose()
+          rec.opacity_effect = None
+        }
+        None => ()
+      }
+      set_box_opacity(self.core, rec, value)
+    }
+    None => ()
+  }
+}
+
+///|
+pub fn CanvasViewBuilder::bind_opacity(
+  self : CanvasViewBuilder,
+  getter : () -> Double,
+) -> Unit {
+  match self.record {
+    Some(rec) => bind_box_opacity(self.core, rec, getter)
     None => ()
   }
 }

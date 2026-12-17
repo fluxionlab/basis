@@ -3096,6 +3096,62 @@ test "Q-03 wire negative mutations reject unknown flags, bad text IDs, unbalance
   )
 }
 
+///|
+test "SetBoxStyle pointer_events flag bit 0 roundtrip, zero-compat default, and unknown bit rejection" {
+  // Default pointer_events=false encodes 0 at record offset +52 (frame offset 32+52=84).
+  let default_style = @ui_wire.WireBoxStyle::new(a11y_label="Plain")
+  assert_false(default_style.pointer_events())
+  let default_bytes = single_op_bytes(
+    @ui_wire.DownlinkOp::SetBoxStyle(view_id=4, style=default_style),
+  )
+  assert_eq(default_bytes[84], b'\x00')
+  assert_eq(default_bytes[85], b'\x00')
+  assert_eq(default_bytes[86], b'\x00')
+  assert_eq(default_bytes[87], b'\x00')
+  let dec_default = @ui_wire.decode_frame(Bytes::from_array(default_bytes))
+  assert_eq(dec_default.ops.length(), 1)
+  match dec_default.ops[0] {
+    SetBoxStyle(view_id=4, style~) => assert_false(style.pointer_events())
+    _ => fail("expected SetBoxStyle")
+  }
+
+  // pointer_events=true encodes BOX_STYLE_FLAG_POINTER_EVENTS (1) at offset +52 with identical record length.
+  let ptr_style = @ui_wire.WireBoxStyle::try_new(
+    bg_rgba=0x112233ffU,
+    a11y_role=@ui_wire.A11yRole::Group,
+    a11y_label="Plain",
+    pointer_events=true,
+  ).unwrap()
+  assert_true(ptr_style.pointer_events())
+  let ptr_bytes = single_op_bytes(
+    @ui_wire.DownlinkOp::SetBoxStyle(view_id=4, style=ptr_style),
+  )
+  assert_eq(ptr_bytes.length(), default_bytes.length())
+  assert_eq(ptr_bytes[84], b'\x01')
+  assert_eq(ptr_bytes[85], b'\x00')
+  assert_eq(ptr_bytes[86], b'\x00')
+  assert_eq(ptr_bytes[87], b'\x00')
+  let dec_ptr = @ui_wire.decode_frame(Bytes::from_array(ptr_bytes))
+  assert_eq(dec_ptr.ops.length(), 1)
+  match dec_ptr.ops[0] {
+    SetBoxStyle(view_id=4, style~) => {
+      assert_true(style.pointer_events())
+      assert_eq(style, ptr_style)
+    }
+    _ => fail("expected SetBoxStyle")
+  }
+
+  // Any unknown flag bit outside BOX_STYLE_FLAGS_VALID_MASK (1) MUST be rejected.
+  for bad_flags in [2, 3, 4, 7, -1, 0x40000000] {
+    let mutated = ptr_bytes.copy()
+    write_i32_le_arr(mutated, 84, bad_flags)
+    assert_true(
+      expect_decode_frame_err(Bytes::from_array(mutated))
+        is Some(@ui_wire.WireError::NonZeroReserved(84)),
+    )
+  }
+}
+
 
 
 

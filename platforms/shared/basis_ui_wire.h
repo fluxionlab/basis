@@ -17,6 +17,9 @@ extern "C" {
 #define BASIS_UI_MAX_ALIGNED_LEN 0x7ffffff8U
 #define BASIS_UI_MAX_SHAPED_TEXT_ID 2147483647
 
+#define BASIS_UI_BOX_STYLE_FLAG_POINTER_EVENTS 1
+#define BASIS_UI_BOX_STYLE_FLAGS_VALID_MASK 1
+
 #define BASIS_UI_SCROLL_FLAG_APPLY_OFFSET_CORRECTION 1
 #define BASIS_UI_SCROLL_FLAG_HORIZONTAL_ENABLED 2
 #define BASIS_UI_SCROLL_FLAG_VERTICAL_ENABLED 4
@@ -201,6 +204,7 @@ typedef struct basis_ui_downlink_op {
   uint32_t bg_rgba;
   uint32_t border_rgba;
   basis_ui_a11y_role_t a11y_role;
+  int32_t box_style_flags;
   double border_width;
   double corner_radius;
   double opacity;

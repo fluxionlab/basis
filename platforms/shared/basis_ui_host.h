@@ -51,6 +51,7 @@ typedef struct basis_ui_view {
   double corner_radius;
   double opacity;
   basis_ui_a11y_role_t a11y_role;
+  int32_t pointer_events;
   uint16_t *a11y_label;
   int32_t a11y_label_len;
   int has_shaped_text;

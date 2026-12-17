@@ -540,6 +540,7 @@ int32_t basis_ui_host_submit(basis_ui_host_t *host, const uint8_t *frame, int32_
           v->parent_id = -1;
           v->opacity = 1.0;
           v->a11y_role = BASIS_UI_A11Y_NONE;
+          v->pointer_events = 0;
           v->text_input_marked_start = -1;
           v->text_input_marked_end = -1;
           v->text_input_multiline =
@@ -634,6 +635,8 @@ int32_t basis_ui_host_submit(basis_ui_host_t *host, const uint8_t *frame, int32_
           v->corner_radius = op.corner_radius;
           v->opacity = op.opacity;
           v->a11y_role = op.a11y_role;
+          v->pointer_events =
+              (op.box_style_flags & BASIS_UI_BOX_STYLE_FLAG_POINTER_EVENTS) != 0 ? 1 : 0;
           (void)copy_utf16le_slice(
               op.utf16le_bytes, op.utf16_units, &v->a11y_label, &v->a11y_label_len);
         }

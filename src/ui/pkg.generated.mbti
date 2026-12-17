@@ -88,6 +88,8 @@ pub fn ButtonBuilder::a11y(Self, role? : @ui_wire.A11yRole, label? : String) -> 
 pub fn ButtonBuilder::background(Self, Color) -> Unit
 pub fn ButtonBuilder::bind_a11y_label(Self, () -> String) -> Unit
 pub fn ButtonBuilder::bind_background(Self, () -> Color) -> Unit
+pub fn ButtonBuilder::bind_border(Self, () -> (Color, Double)) -> Unit
+pub fn ButtonBuilder::bind_opacity(Self, () -> Double) -> Unit
 pub fn ButtonBuilder::bind_style(Self, () -> @style.BoxStyle) -> Unit
 pub fn ButtonBuilder::bind_text_color(Self, () -> Color) -> Unit
 pub fn ButtonBuilder::border(Self, Color, Double) -> Unit
@@ -188,6 +190,8 @@ pub fn CanvasViewBuilder::background(Self, Color) -> Unit
 pub fn CanvasViewBuilder::bind_a11y_label(Self, () -> String) -> Unit
 pub fn CanvasViewBuilder::bind_a11y_nodes(Self, () -> Array[@ui_wire.WireCanvasA11yNode]) -> Unit
 pub fn CanvasViewBuilder::bind_background(Self, () -> Color) -> Unit
+pub fn CanvasViewBuilder::bind_border(Self, () -> (Color, Double)) -> Unit
+pub fn CanvasViewBuilder::bind_opacity(Self, () -> Double) -> Unit
 pub fn CanvasViewBuilder::bind_style(Self, () -> @style.BoxStyle) -> Unit
 pub fn CanvasViewBuilder::border(Self, Color, Double) -> Unit
 pub fn CanvasViewBuilder::controller(Self, CanvasController) -> Unit
@@ -265,6 +269,8 @@ pub struct ImageBuilder {
 pub fn ImageBuilder::a11y(Self, role? : @ui_wire.A11yRole, label? : String) -> Unit
 pub fn ImageBuilder::background(Self, Color) -> Unit
 pub fn ImageBuilder::bind_a11y_label(Self, () -> String) -> Unit
+pub fn ImageBuilder::bind_background(Self, () -> Color) -> Unit
+pub fn ImageBuilder::bind_opacity(Self, () -> Double) -> Unit
 pub fn ImageBuilder::bind_style(Self, () -> @style.BoxStyle) -> Unit
 pub fn ImageBuilder::bind_tint(Self, () -> Color) -> Unit
 pub fn ImageBuilder::corner_radius(Self, Double) -> Unit
@@ -399,6 +405,7 @@ pub fn TextBuilder::background(Self, Color) -> Unit
 pub fn TextBuilder::bind_a11y_label(Self, () -> String) -> Unit
 pub fn TextBuilder::bind_background(Self, () -> Color) -> Unit
 pub fn TextBuilder::bind_color(Self, () -> Color) -> Unit
+pub fn TextBuilder::bind_opacity(Self, () -> Double) -> Unit
 pub fn TextBuilder::bind_style(Self, () -> @style.BoxStyle) -> Unit
 pub fn TextBuilder::color(Self, Color) -> Unit
 pub fn TextBuilder::font_size(Self, Double) -> Unit

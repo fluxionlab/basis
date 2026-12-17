@@ -596,7 +596,7 @@ static void test_wire_codec_positive_and_negative(void) {
   put_f64_le(f + 64, -1.0);
   assert(basis_ui_wire_validate_frame(f, 80, NULL) == BASIS_UI_WIRE_ERR_INVALID_PAYLOAD);
 
-  /* SetBoxStyle opacity > 1.0 and non-zero reserved rejected. */
+  /* SetBoxStyle opacity > 1.0 rejected; valid flags (0, POINTER_EVENTS) accepted; unknown flag bits rejected. */
   memset(f, 0, sizeof(f));
   init_downlink_header(f, 88, 1, 1, 0, 1, 0);
   put_u16_le(f + 32, BASIS_UI_OP_SET_BOX_STYLE);
@@ -607,7 +607,22 @@ static void test_wire_codec_positive_and_negative(void) {
   put_f64_le(f + 72, 1.5);
   assert(basis_ui_wire_validate_frame(f, 88, NULL) == BASIS_UI_WIRE_ERR_INVALID_PAYLOAD);
   put_f64_le(f + 72, 1.0);
-  put_i32_le(f + 84, 1); /* reserved != 0 */
+  put_i32_le(f + 84, BASIS_UI_BOX_STYLE_FLAG_POINTER_EVENTS);
+  assert(basis_ui_wire_validate_frame(f, 88, NULL) == BASIS_UI_WIRE_OK);
+  {
+    basis_ui_wire_cursor_t cur;
+    basis_ui_downlink_op_t op;
+    assert(basis_ui_wire_cursor_init(&cur, f, 88) == BASIS_UI_WIRE_OK);
+    assert(basis_ui_wire_next_op(&cur, &op) == 1);
+    assert(op.opcode == BASIS_UI_OP_SET_BOX_STYLE);
+    assert(op.box_style_flags == BASIS_UI_BOX_STYLE_FLAG_POINTER_EVENTS);
+    assert(basis_ui_wire_next_op(&cur, &op) == 0);
+  }
+  put_i32_le(f + 84, 2); /* unknown box_style flag bit 1 */
+  assert(basis_ui_wire_validate_frame(f, 88, NULL) == BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED);
+  put_i32_le(f + 84, 7); /* unknown bits 1..2 */
+  assert(basis_ui_wire_validate_frame(f, 88, NULL) == BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED);
+  put_i32_le(f + 84, -1); /* sign/high bits set */
   assert(basis_ui_wire_validate_frame(f, 88, NULL) == BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED);
 
   /* SetShapedText UTF-16 validation: valid surrogate pair accepted, lone surrogate & bad pad rejected. */
@@ -1073,6 +1088,84 @@ static void test_host_scroll_and_text_input_fencing(void) {
   assert(basis_ui_host_submit(&host, f, (int32_t)off) == 1);
   assert(tf->text_input_applied_writes == prev_applied);
   assert(tf->text_input_sel_start == 2 && tf->text_input_sel_end == 4);
+
+  assert(basis_ui_host_deinit(&host) == 0);
+}
+
+static size_t append_insert_child(
+    uint8_t *p,
+    int32_t parent_id,
+    int32_t child_id,
+    int32_t index) {
+  memset(p, 0, 24);
+  put_u16_le(p + 0, BASIS_UI_OP_INSERT_CHILD);
+  put_i32_le(p + 4, 24);
+  put_i32_le(p + 8, parent_id);
+  put_i32_le(p + 12, child_id);
+  put_i32_le(p + 16, index);
+  return 24;
+}
+
+static size_t append_set_box_style_flags(
+    uint8_t *p,
+    int32_t vid,
+    uint32_t bg_rgba,
+    int32_t box_flags) {
+  memset(p, 0, 56);
+  put_u16_le(p + 0, BASIS_UI_OP_SET_BOX_STYLE);
+  put_i32_le(p + 4, 56);
+  put_i32_le(p + 8, vid);
+  put_u32_le(p + 12, bg_rgba);
+  put_u32_le(p + 16, 0U);
+  put_i32_le(p + 20, BASIS_UI_A11Y_GROUP);
+  put_f64_le(p + 24, 0.0);
+  put_f64_le(p + 32, 0.0);
+  put_f64_le(p + 40, 1.0);
+  put_i32_le(p + 48, 0);
+  put_i32_le(p + 52, box_flags);
+  return 56;
+}
+
+static void test_host_box_style_pointer_events_flag(void) {
+  basis_ui_host_t host;
+  assert(basis_ui_host_init(&host, 1, 1) == BASIS_TEXT_POOL_OK);
+
+  /* Frame 1: create two non-button Box views; view 1 has POINTER_EVENTS, view 2 does not. */
+  uint8_t f[320];
+  size_t off = 32;
+  off += append_create_view(f + off, 1, BASIS_UI_VIEW_BOX);
+  off += append_create_view(f + off, 2, BASIS_UI_VIEW_BOX);
+  off += append_insert_child(f + off, 0, 1, 0);
+  off += append_insert_child(f + off, 0, 2, 1);
+  off += append_set_box_style_flags(
+      f + off, 1, 0x112233ffU, BASIS_UI_BOX_STYLE_FLAG_POINTER_EVENTS);
+  off += append_set_box_style_flags(f + off, 2, 0x445566ffU, 0);
+  init_downlink_header(f, (uint32_t)off, 1, 1, 0, 6, BASIS_UI_FLAG_FULL_SYNC);
+  assert(basis_ui_host_submit(&host, f, (int32_t)off) == 1);
+
+  const basis_ui_view_t *v1 = basis_ui_host_find_view(&host, 1);
+  const basis_ui_view_t *v2 = basis_ui_host_find_view(&host, 2);
+  assert(v1 != NULL && v2 != NULL);
+  assert(v1->pointer_events == 1);
+  assert(v2->pointer_events == 0);
+
+  /* Frame 2: toggle pointer_events flags on both views. */
+  off = 32;
+  off += append_set_box_style_flags(f + off, 1, 0x112233ffU, 0);
+  off += append_set_box_style_flags(
+      f + off, 2, 0x445566ffU, BASIS_UI_BOX_STYLE_FLAG_POINTER_EVENTS);
+  init_downlink_header(f, (uint32_t)off, 1, 2, 1, 2, 0);
+  assert(basis_ui_host_submit(&host, f, (int32_t)off) == 1);
+  assert(v1->pointer_events == 0);
+  assert(v2->pointer_events == 1);
+
+  /* Frame 3: unknown flag bit must reject entire frame and preserve previous state. */
+  off = 32;
+  off += append_set_box_style_flags(f + off, 1, 0xffffffffU, 2);
+  init_downlink_header(f, (uint32_t)off, 1, 3, 2, 1, 0);
+  assert(basis_ui_host_submit(&host, f, (int32_t)off) == 0);
+  assert(v1->pointer_events == 0);
+  assert(v2->pointer_events == 1);
 
   assert(basis_ui_host_deinit(&host) == 0);
 }
@@ -3605,6 +3698,7 @@ int main(int argc, char **argv) {
   test_wire_codec_positive_and_negative();
   test_host_shared_id_and_same_frame_aba();
   test_host_scroll_and_text_input_fencing();
+  test_host_box_style_pointer_events_flag();
   test_abi_borrow_and_direct_dispose();
   test_abi_invalid_measure_auto_releases();
   test_select_root_and_diagnostics();

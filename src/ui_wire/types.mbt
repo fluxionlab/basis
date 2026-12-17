@@ -27,6 +27,14 @@ pub const FLAG_FULL_SYNC : Int32 = 1
 pub const MAX_SHAPED_TEXT_ID : Int32 = 2147483647
 
 ///|
+/// Downlink `SetBoxStyle` flag bit 0: view accepts native pointer events (`on_pointer`).
+pub const BOX_STYLE_FLAG_POINTER_EVENTS : Int32 = 1
+
+///|
+/// Valid bitmask for downlink `SetBoxStyle` flags.
+pub const BOX_STYLE_FLAGS_VALID_MASK : Int32 = 1
+
+///|
 /// Downlink `SetScrollProps` flag bit 0: apply programmatic scroll offset correction.
 pub const SCROLL_FLAG_APPLY_OFFSET_CORRECTION : Int32 = 1
 
@@ -632,6 +640,7 @@ pub struct WireBoxStyle {
   priv opacity : Double
   priv a11y_role : A11yRole
   priv a11y_label : String
+  priv pointer_events : Bool
 }
 
 ///|
@@ -643,6 +652,7 @@ pub fn WireBoxStyle::try_new(
   opacity~ : Double = 1.0,
   a11y_role~ : A11yRole = A11yRole::None,
   a11y_label~ : String = "",
+  pointer_events~ : Bool = false,
 ) -> WireBoxStyle? {
   if is_finite(border_width) &&
     border_width >= 0.0 &&
@@ -659,6 +669,7 @@ pub fn WireBoxStyle::try_new(
       opacity: normalize_zero(opacity),
       a11y_role,
       a11y_label,
+      pointer_events,
     })
   } else {
     None
@@ -674,6 +685,7 @@ pub fn WireBoxStyle::new(
   opacity~ : Double = 1.0,
   a11y_role~ : A11yRole = A11yRole::None,
   a11y_label~ : String = "",
+  pointer_events~ : Bool = false,
 ) -> WireBoxStyle {
   {
     bg_rgba,
@@ -683,6 +695,7 @@ pub fn WireBoxStyle::new(
     opacity: sanitize_unit_interval(opacity),
     a11y_role,
     a11y_label,
+    pointer_events,
   }
 }
 
@@ -719,6 +732,11 @@ pub fn WireBoxStyle::a11y_role(self : WireBoxStyle) -> A11yRole {
 ///|
 pub fn WireBoxStyle::a11y_label(self : WireBoxStyle) -> String {
   self.a11y_label
+}
+
+///|
+pub fn WireBoxStyle::pointer_events(self : WireBoxStyle) -> Bool {
+  self.pointer_events
 }
 
 ///|
