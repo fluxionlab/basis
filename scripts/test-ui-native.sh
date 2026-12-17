@@ -17,11 +17,18 @@ mkdir -p "$out/tmp"
 if [[ -z "${BASIS_EXTERNAL_TMPDIR:-}" && -n "${TMPDIR:-}" ]]; then
   ext_tmpdir_candidate=$(python3 - "$PWD" "$TMPDIR" <<'PY'
 from pathlib import Path
+import os
 import sys
 
 basis = Path(sys.argv[1]).resolve()
 cand = Path(sys.argv[2]).expanduser().resolve()
-if cand != basis and basis not in cand.parents and cand not in basis.parents:
+if (
+    cand != basis
+    and basis not in cand.parents
+    and cand not in basis.parents
+    and cand.is_dir()
+    and os.access(cand, os.W_OK)
+):
     print(cand)
 PY
   )

@@ -37,12 +37,11 @@ import sys
 basis_root = Path(sys.argv[1]).resolve()
 explicit = os.environ.get("BASIS_EXTERNAL_TMPDIR", "").strip()
 
+def is_inside_basis(cand: Path) -> bool:
+    return cand == basis_root or basis_root in cand.parents
+
 def overlaps_basis(cand: Path) -> bool:
-    return (
-        cand == basis_root
-        or basis_root in cand.parents
-        or cand in basis_root.parents
-    )
+    return is_inside_basis(cand) or cand in basis_root.parents
 
 if explicit:
     cand = Path(explicit).expanduser().resolve()
@@ -57,17 +56,35 @@ if explicit:
     print(cand)
     sys.exit(0)
 
+candidates: list[Path] = []
+seen: set[Path] = set()
 for raw in (
     os.environ.get("TMPDIR", "").strip(),
     os.environ.get("RUNNER_TEMP", "").strip(),
     "/tmp",
+    "/var/tmp",
 ):
     if not raw:
         continue
     cand = Path(raw).expanduser().resolve()
-    if overlaps_basis(cand):
+    if cand in seen:
         continue
+    seen.add(cand)
     if cand.is_dir() and os.access(cand, os.W_OK):
+        candidates.append(cand)
+
+# Pass 1: prefer a writable base completely disjoint from basis_root
+# (neither inside basis_root nor an ancestor of basis_root).
+for cand in candidates:
+    if not overlaps_basis(cand):
+        print(cand)
+        sys.exit(0)
+
+# Pass 2: allow an ancestor temp base (e.g. /tmp when basis_root is /tmp/<clone>)
+# as long as it is not inside basis_root; mktemp -d creates a fresh sibling
+# directory that is strictly disjoint from basis_root (re-verified below).
+for cand in candidates:
+    if not is_inside_basis(cand):
         print(cand)
         sys.exit(0)
 
@@ -92,6 +109,9 @@ import sys
 
 basis_real = Path(sys.argv[1]).resolve()
 ext_real = Path(sys.argv[2]).resolve()
+
+if ext_real == basis_real:
+    sys.exit(f"External directory {ext_real} must not equal basis root {basis_real}")
 
 try:
     ext_real.relative_to(basis_real)
