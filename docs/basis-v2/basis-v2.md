@@ -1,6 +1,6 @@
 # 任务
 
-status: 已完成
+status: 进行中
 
 会话后端：Antigravity（独立顶层会话，绑定 Antigravity `basis` 项目 ID `a95ae2ff-6640-4487-a4f5-92098827f98f`；编排任务内部子角色使用 Antigravity 原生 `invoke_subagent` 隔离执行）
 会话启动：`/Users/draco/Work/fluxionlab/basis/main/prompt/skill/new-antigravity-session.md`（派发多行模板时必须经 `--stdin <<'PROMPT_EOF'` 传入 `bash /Users/draco/Work/fluxionlab/basis/main/prompt/skill/new_antigravity_session.sh -w <执行目录> --model gemini-4-neon-high --stdin <<'PROMPT_EOF'`，严禁将含反引号的多行模板置于双引号参数内）
@@ -120,6 +120,7 @@ ${范围}，深度求证其中指出的所有问题，如果问题存在就进�
 | Q-02 | P0 | 已修复 | 编排 | composable-list-and-editor | Q-01 | worktree | 阅读本文 Q-02 正文 |
 | Q-03 | P1 | 已修复 | 编排 | composable-nav-and-canvas | Q-02 | worktree | 阅读本文 Q-03 正文 |
 | Q-04 | P2 | 已修复 | 编排 | basis-v2-facade-and-endurance | Q-03 | main | 阅读本文 Q-04 正文 |
+| Q-05 | P1 | 修复中 | 编排 | basis-v2-hardening | Q-04 | worktree | 阅读本文 Q-05 正文 |
 
 ### 各项共同约定
 
@@ -189,4 +190,30 @@ ${范围}，深度求证其中指出的所有问题，如果问题存在就进�
 1. **Perceus RC 闭包自捕获与原生资源 200 轮长稳压测**：在业务回调中故意捕获组件句柄 `Ref` 的真实复合页面（嵌套卡片 + 50,000 行虚拟编辑列表 + 导航推入弹出 + `@locus` 画布 + 拒帧恢复）上连续执行 `200` 轮挂载/交互/销毁，断言三后端同构测试、C11（RSS 稳态无单调线性增长）、iOS Simulator XCTest 与 Android API 35 CI 全部 `is_clean()` / `is_strictly_clean()` 且原生视图/字形/JNI 存活计数严格归零。
 2. **独立干净克隆端到端核验**：从干净临时克隆按文档替换自定义多组件业务根（零 `ignore(...)` `.mount()` 风格），编译单一 `--release` 归档（核验恰好 `1` 个 `moonbit_init`），跑通三后端 `README.mbt.md` 示例、C11 与本机 iOS 模拟器测试。
 3. 推送最终代码检查点至 `origin main`，按 `HEAD_SHA` 轮询获取 `RUN_ID` 并执行 `gh run watch "$RUN_ID" --exit-status` 确认 `ubuntu-latest`、`macos-latest` 与 `ubuntu-24.04`（Android API 35）三作业 100% 绿色通过，随后提交归档终态记录。
+**价值判断**：遵循「各项共同约定」。
+
+### Q-05 正文
+
+**目标**：一次性闭合 `fluxionlab/basis` Phase 2（`Q-01`–`Q-04`）完工后独立对抗性代码审计汇总的全部跨端交互边界、自定义根启动覆盖、隔离层触控/焦点与门禁完备性缺陷（共 `9` 项 `P1` 与配套 `P2`），并同步升级 `.github/workflows/ci.yml` 的 `@delta` 锁定提交至最新主干 `7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e`。
+
+**边界**：更新 `.github/workflows/ci.yml`、`src/ui/`、`src/ui_wire/`、`src/ui_native/`、`src/ui_demos/`、`platforms/shared/basis_ui_*.{h,c}`、`platforms/ios_ui/`、`platforms/android_ui/`、`scripts/{check-ui-facade.py,check-ui-jni.py,check-ui-abi.py,build-ui-root.sh,build-android-ui.sh}` 及 `docs/basis-v2-hardening/`（**严禁触碰任何 Phase 1 锁定路径**如 `src/app/`、`platforms/ios/`、`platforms/android/`、`platforms/shared/{basis,canvas,editor}.h` 或既有 Phase 1 `scripts/check-*.py` / `test-host-failures.sh`，并保持 Q-01/Q-02/Q-03 三份黄金轨迹 `exact_match=1` 100% 兼容）。
+- 具体实现：
+  1. **块 A — 上游 `@delta` 锁定升级、`Q-04` 自定义根启动修复与门禁/清理加固（`Q-04-P1-01`、`Q-04-P2-01..03`、`Q-01/02 P2`）**：
+     - 将 `.github/workflows/ci.yml` 中 `fluxionlab/delta` 的默认 `ref` 从 `fdbb1a366ce3d6f0c14a609d1eaed7fb3daeab03` 升级为 `7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e`。
+     - **闭合 `[Q-04-P1-01]`**：在 `BasisUIHost.java` 新增不调用 `nativeSelectRoot` 的 `mountDefaultRoot(...)`，并在 `BasisUIActivity.mountIfNeeded()` 中改为调用 `host.mountDefaultRoot(...)`（修复 Android APK 启动时 `mountShowcase` 无条件调用 `nativeSelectRoot(0)` 覆盖用户编译替换的自定义业务根的缺陷），新增 Android API 35 仪器测试验证预选/默认 `active_root` 在 Activity 启动挂载时不被重置为 Showcase。
+     - **闭合 `[Q-04-P2-01..03]` 与 `[Q-01/02 P2]`**：在 `scripts/build-ui-root.sh` 检测 `@<alias>.` 依赖前先剥离注释与字符串字面量并补全 `@style.`/`@text.`/`@geom.`/`@scene.`/`@input.`/`@math.`/`@list.`/`@core.` 子包映射，为 `scripts/build-android-ui.sh` 增加 `--custom-root <c-file>` 支持并在未传参时确保默认 `ui_native.c` 随源码最新重建；在 `scripts/check-ui-facade.py` 补齐方法集合双向相等校验（检出 `missing_methods`）、不透明结构体 `// private fields` 与字段禁词校验、字符串字面量感知的 `ignore(` 扫描，并将 `src/ui_demos/endurance_demo.mbt` 移入 `required`（同步扩展 `--self-test-mutations`）；在 `src/ui/core.mbt` 的 `register_view_cleanup` 中将 `ViewRecord` 的 7 个 `EffectHandle?` 字段显式置 `None`，在 `UiApp::is_clean()` 增补 `virtual_lists.is_empty()` 与全部 8 个 `*_handlers.is_empty()` 校验，并在 `src/ui_demos/endurance_demo.mbt` 为 `bottom_sheet` / `navigation_stack` / `scroll_view` 挂上自捕获 `.on_dismiss` / `.on_transaction_{cancel,commit}` / `.on_scroll` 闭包诱饵。
+  2. **块 B — 闭合 `Q-01` / `Q-02` 原生交互与 Builder 对称性缺陷（`Q01/02-P1-1..5`）**：
+     - **`[Q01/02-P1-1]` 非 `Button` 视图 `.on_pointer(...)` 原生触摸接通**：通过 `SetBoxStyle` 标志位将容器/盒视图是否挂载 `on_pointer` 监听同步至宿主，使 iOS `BasisUINodeView`（`touchesBegan:/Moved:/Ended:/Cancelled:`）与 Android `NodeView`（`onTouchEvent`）在标志位开启时采集并上发真实原生触摸指针事件（未开启标志位的普通容器保持原有事件穿透），在 iOS XCTest 与 Android API 35 测试中以真实原生触摸事件（非仅直接调 `enqueuePointer`）验证普通 `box.on_pointer(...)` 触发。
+     - **`[Q01/02-P1-2]` & `[Q01/02-P1-4]` `scroll_view` 横向滚动原生适配与命令式 `scroll_to` 钳制**：在普通 `scroll_view` 的 `UiApp::scroll_to` 路径对非有限与越界偏移统一钳制至 `[0.0, max(0.0, content - viewport)]`；在 iOS `BasisUIScrollView` 按 `horizontal`/`vertical` 轴开关精确锁定禁用轴偏移，在 Android `ScrollNodeView` 支持 `horizontal(true)` 原生横向触控与程序化滚动（并在双端补充横向滚动与越界 `scroll_to` 测试）。
+     - **`[Q01/02-P1-3]` 原生获焦失败或未入窗重同步时的焦点修正上发**：当 MoonBit 侧乐观置 `focused = true` 而原生侧 `becomeFirstResponder` / `requestFocus` 失败或 `FLAG_FULL_SYNC` 后实际未持有原生焦点时，宿主在安装保护期结束后主动上发焦点修正状态，防止失焦行在 `virtual_list` 中滞留 `pinned`。
+     - **`[Q01/02-P1-5]` & Builder 响应式方法对称性**：为 iOS `BasisUIMultilineTextFieldView`（`UITextView`）增加可见占位 `UILabel`（随文本非空自动显隐并对齐内边距/字号）；在 `src/ui/builders.mbt` 补齐 7 个对称响应式绑定方法（`ButtonBuilder::bind_opacity`、`ButtonBuilder::bind_border`、`TextBuilder::bind_opacity`、`ImageBuilder::bind_opacity`、`ImageBuilder::bind_background`、`CanvasViewBuilder::bind_opacity`、`CanvasViewBuilder::bind_border`），同步更新 `scripts/check-ui-facade.py` 的 `UI_ALLOWED_METHODS` 与 `bash scripts/update-mbti.sh`。
+  3. **块 C — 闭合 `Q-03` 导航/抽屉/画布跨端一致性缺陷（`Q03-P1-01..03` & `Q03-P2-01..03`）**：
+     - **`[Q03-P1-01]` `a11yIsolated` 背景子树触控阻断与活跃原生输入解绑**：iOS `setA11yIsolated:YES` 同步置 `userInteractionEnabled = NO`（解封时 `BasisUIBottomSheetView` 恢复为 `isOpen`），Android `NodeView` 在 `a11yIsolated` 为真时于 `dispatchTouchEvent` 返回 `false` 并置 `FOCUS_BLOCK_DESCENDANTS`（杜绝点击压栈页空白处穿透触发下层隐藏按钮或半高抽屉背景穿透）；进入隔离态（`false -> true`）时释放被隔离子树内的活跃原生 `firstResponder` / 重定向 Android `EditText` 焦点，同时保留逻辑保存焦点标记以供弹栈/关抽屉恢复且保持 Q-03 19 步黄金快照 100% 逐字节一致。
+     - **`[Q03-P1-02]` Android 14+ 系统返回键按需注册与嵌套 `NavigationStack` 目标选择**：`findInteractiveBackTarget` 跳过 `isA11yIsolated()` 背景子树且仅选取 `canPop()`（`depth > 1`）的 `NavStackNodeView` 或打开态 `BottomSheetNodeView`；`BasisUIActivity` 仅在存在可回退/可关闭目标时注册 `OnBackAnimationCallback`，根态无弹窗时自动注销以恢复系统默认返回退出。
+     - **`[Q03-P1-03]` 四宿主统一父级 `BottomSheet` 兄弟隔离同步与多兄弟焦点恢复**：在 `VirtualMobileHost`、`platforms/shared/basis_ui_host.c`、iOS 与 Android 四端统一按父容器下所有存活打开态 `BottomSheet` 聚合重算兄弟 `a11y_isolated`（覆盖打开态 `BottomSheet` 卸载、同父双 `BottomSheet` 之一关闭、以及抽屉打开期间动态 `InsertChild`/`ReorderChildren` 新兄弟），且关闭抽屉恢复焦点时按 `viewId` 升序遍历父容器下**全部**解封兄弟子树。
+     - **`[Q03-P2-01..03]`**：增量新增支持 `(keyboard_inset, font_scale)` 的 `basis_ui_reconnect_ext`（保留原 `basis_ui_reconnect` 兼容包装，所有新增 C-ABI/JNI 符号必须同步在 C11 共享层引用并更新 `scripts/check-ui-abi.py` / `scripts/check-ui-jni.py` 白名单）及 Android `BasisUIHost` 动态密度 `scale` 同步；在 `src/ui_wire/codec.mbt` `validate_locus_wire_v1` 与 `SoftwareCanvasBacking` 补齐内部 `@locus` 指令校验和 `16384` 物理尺寸上限饱和（对齐 C11 `DEF-06`）；在 `CanvasPrepareContext::measure_and_attach_text` 入口先检查 `self.canvas.scene.contains(node)` 再调用测量，杜绝悬空节点泄漏 `Party 1` `ShapedTextId`。
+
+**验收约束**：
+1. 本机 `python3 scripts/check-ui-facade.py --self-test-mutations`、`python3 scripts/check-ui-jni.py`、`bash scripts/test-ui-native.sh`（C11 Release 200 轮 RSS + ASan/UBSan + iOS 双 SDK + 三份黄金 `exact_match=1` + 自定义根验证）及完整 7/7 `bash scripts/ci.sh` 全部零警告通过，Phase 1 锁定路径与 `.deps/*` 零污染。
+2. 通过 `PR+CI`（`ubuntu-latest`、`macos-latest` iOS Simulator、`ubuntu-24.04` Android API 35 模拟器三作业全绿）合入 `main`，验收者在 `origin/main` 干净克隆上完成终验。
 **价值判断**：遵循「各项共同约定」。
