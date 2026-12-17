@@ -2,77 +2,75 @@
 
 ## 未闭合缺陷
 
-无（首次立项评审刚通过，尚未进入实现圈）。
+无（`c1` 独立验收在干净克隆 `b52f54a` 上完成 `M-01` 全量复验与对抗审查，实现缺陷 0、验证缺口 0；`M-01` 已验收通过，`G-01..G-07` 已闭合，`R-01`/`R-02` 已退休）。
 
 ## 根因与范围
 
-无（首次立项评审刚通过，尚未出现实现缺陷或验证缺口）。
+无（本圈未发现阻塞性实现缺陷或验证缺口）。
 
 ## 下一步要达成的结果
 
-**当前里程碑与步**：`M-01` / `M-01-S1`（协议、核心层、内存图像/排版/表单/裁剪/避让与 C11 宿主端到端闭环）
+**当前里程碑与步**：`M-02` / `M-02-S1`（iOS UIKit / CoreText / ImageIO / CoreGraphics 完整实现与 XCTest 实测）
 
 ### 须成立的不变量与覆盖范围
 
-1. **内存图像注册/注销与下行生命周期（`REQ-01`、`D-01`）**：
-   - `src/ui/` 公开 `ImageHandle`、`ImageData`（`Png`/`Rgba8`）及 `ViewCtx`/`UiApp` 的图像注册与注销接口（严禁 `_raw` 后缀或禁用词）；`ViewCtx` 侧注册在所属 `OwnerScope` 清理时自动注销，`UiApp` 侧注册在 `dispose()` 时全部回收，`active_registered_image_count()` 与 `UiCore::is_clean()` 归零。
-   - `src/ui_wire/` 与 `platforms/shared/basis_ui_wire.{h,c}` 完整编解码并严格校验 `RegisterImage`（Phase 1）与 `UnregisterImage`（Phase 3），含 `FLAG_FULL_SYNC` 存活图像升序重发与正/负向边界校验。
-2. **三类无网络图像加载与画布 `DrawImage`（`REQ-02`、`REQ-03`、`D-02`、`D-03`）**：
-   - C11 宿主支持 `asset://<relative_path>`（拒绝路径穿越）、`file:///<abs_path>` 与 `memory://<id>`（含 PNG 与 RGBA8）解码，真实上发 `IMAGE_LOADED` 回填非零逻辑尺寸驱动重排，无效/不存在/非支持 scheme（含 `http://`/`https://`）真实上发 `IMAGE_FAILED` 且零网络访问；注销后释放底层资源并在 Release 与 ASan/UBSan 均保持 `clean=1`、`rss_stable=1`。
-   - `src/ui/canvas_raster.mbt` 与 `platforms/shared/basis_ui_canvas.c` 完整支持 `@locus.RenderOp::DrawImage`（含 `image_id`、`dest_rect`、`source_rect`、`fit`、`radii`、当前变换/裁剪/透明度/脏区），四端对账中 `VirtualMobileHost` 与 C11 均能回读非空白预期像素且几何采样一致，`basis_ui_canvas.c` 保持纯 ISO C11 零外部库依赖。
-3. **Day-1 文本排版与 `basis_ui_shape` 扩展（`REQ-05`、`D-05`、`R-02`）**：
-   - `TextBuilder` 支持 `font_weight`、`bind_font_weight`（`on_cleanup` 释放）、`text_align`、`max_lines`、`ellipsis`；`basis_ui_shape`、`BasisUiCallbacks::measure`、`UiNative.onMeasure` 同步传入 `(font_weight, text_align, max_lines, ellipsis)`。
-   - 切换任一排版属性均准确失效 `@layout.MeasureCache` 触发重测，默认参数下与基线测量结果 100% 比特一致，且粗体增宽与 `max_lines` 截断高度在三后端与 C11 生效。
-4. **Day-1 表单输入、普通 `scroll_view` 键盘避让与容器圆角裁剪（`REQ-06`、`REQ-07`、`REQ-08`、`D-06`、`D-07`、`D-08`）**：
-   - 保持单一 `TextFieldBuilder`；扩展 `AutofillKind`（补齐 `Username`/`Password`/`Email`）、`KeyboardType`、`ReturnKeyType`、`secure`、`autocorrect`（默认 `false`）与 `on_submit`（回调槽位在 `on_cleanup` 置空并计入 `active_callback_slot_count()` 与 `is_clean()`）；上行 `TEXT_INPUT_SUBMIT` 与向后兼容 `SetTextInputProps` 在三后端与 C11 完整闭环。
-   - 普通 `scroll_view`（非 `virtual_list`）在内部输入框获焦且 `keyboard_inset` 抬起遮挡焦点框时自动滚动入可见安全区，并在键盘收起或失焦后恢复 `content_height` 与合法偏移（即使本帧无其它布局脏标记也生效），不干扰 `virtual_list`。
-   - `ContainerBuilder::clips_to_bounds(Bool)` 默认 `false`（零黄金字节变化），显式 `true` 时在协议与 C11 宿主状态生效。
-5. **共享业务根与零退化红线（`REQ-09`、`REQ-10`、`D-09`、`R-01`）**：
-   - 新增 `src/ui_demos/media_forms_demo.mbt`（零非注释 `ignore(`）并接入 `BASIS_UI_ROOT_MEDIA_FORMS = 5` 与 `check-ui-facade.py` 必查蓝图。
-   - 双端 `onMeasure`/`basis_ui_shape`/新 opcode 枚举完成最小编译适配，使 `bash scripts/test-ui-native.sh`（含 C11 Release/ASan/UBSan、3 套黄金 `exact_match=1`、JNI 严格编译与校验、现有 25 项 iOS XCTest）全绿通过。
-   - Phase 1 锁定文件与 `.deps/{delta,layout,locus}` 及队列文档改动数均为 `0`。
+1. **iOS 内存图像表、三源异步解码、尺寸回填与统一绘制语义（`REQ-01`、`REQ-02`、`D-01`、`D-02`、`N-01`、`G-08`）**：
+   - `platforms/ios_ui/` 完整处理 `BASIS_UI_OP_REGISTER_IMAGE`（RGBA8 与 PNG 解码入表）、`BASIS_UI_OP_UNREGISTER_IMAGE`（释放底层图像对象）及 `FLAG_FULL_SYNC` / 宿主销毁全量清空，确保注销后及 `dealloc` 后零内存/引用残留。
+   - `platforms/shared/assets/Article.png` 正确打包进 `BasisUI.app` Bundle；iOS `ImageView` 在 `autoLoadImages` 开启（默认 `!deterministicMeasure`）时，经后台队列异步解码三类无网络来源：`asset://<relative_path>`（拒绝空路径、前导 `/` 与 `..` 路径穿越）、`file:///<abs_path>` 与 `memory://<id>`；所有不支持 scheme（含 `avatar://`、`http://`、`https://`）零网络访问并同样经后台队列异步派发至主线程上发 `BASIS_UI_UPLINK_IMAGE_FAILED`（严禁在 `applyFrame`/`SET_IMAGE` 内同步入队，满足 `N-01`）。
+   - 主线程回调严格校验 `hostGen`、宿主存活、视图存活与最新 `requestId` 一致后才缓存并应用图片；成功时真实上发 `BASIS_UI_UPLINK_IMAGE_LOADED`（逻辑宽高，若开启自动刷帧则立即触发重排使未显式定宽高的 `ctx.image(...)` 获得真实布局尺寸并触发 `on_loaded`），失败或切源失效时清除旧图并真实上发 `BASIS_UI_UPLINK_IMAGE_FAILED`（触发 `on_failed`）。
+   - 统一未加载态与 `tint` 着色态绘制语义：未加载态绝不将 `tint` 误绘为实色方块；已加载态在 `tintRGBA != 0` 时按 `tint` 着色绘制，在 XCTest 离屏位图回读中可客观区分未加载与已加载着色像素。
+   - `deterministicMeasure == YES` 黄金回放模式默认关闭 `autoLoadImages`，保证既有三套黄金轨迹零异步竞态污染。
+2. **iOS CoreGraphics 画布 `DrawImage` 真实渲染（`REQ-03`、`D-03`、`G-09`）**：
+   - `BasisUICanvasView` 处理 `BASIS_LOCUS_OP_DRAW_IMAGE`，按 `image_id` 查询宿主图像表，在 CoreGraphics 持久化背板上正确应用 `dest_rect`、`source_rect`、`ImageFit`、圆角 `radii` 裁剪、当前变换/裁剪/透明度与 Y 轴朝向，XCTest 离屏像素回读可验证 RGBA8、PNG、圆角裁剪与 `source_rect` 裁切的精确非空白像素（含红/绿/蓝/黄象限与圆角透明角）。
+3. **iOS CoreText 硬换行分段与字素簇安全窄宽折行（`REQ-04`、`D-04`、`R-03`、`G-10`）**：
+   - `BasisUITextParagraph.m` 在 `CTTypesetter` 折行前按硬换行符（`\r\n` 视为单次换行，及 `\n`、`U+2028`、`U+2029`，保留末尾空段）分段生成多行 `CTLineRef`，在 `hasMaxWidth == YES` 与 `NO` 两种模式下均生效：`"A\nB\n"`（及等价 `\r\n`/`U+2028`/`U+2029`）实测 `lineCount == 3`、测量高度为三行累加高度且逐行基线偏移严格递增；`"\n"` 返回 `lineCount == 2`。
+   - 极窄 `maxWidth` 折行回退与折行落点均按完整组合字符序列（字素簇）推进，整形含 Emoji（如 `"😀"`、`"😀😀"`、复合 Emoji）时零 UTF-16 代理对裂口、零非法代理对、可正常绘制且四方文本池 `clean=1`。
+4. **iOS CoreText 排版样式（`REQ-05`、`D-05`、`R-03`、`G-11`）**：
+   - `BasisUITextParagraphCreate` 与 `BasisUICoreTextParagraphDraw` 完整生效 `(fontWeight, textAlign, maxLines, ellipsis)`：XCTest 真实测量（`deterministicMeasure == NO`）实证 `Bold` 宽度严格大于 `Regular`、`max_lines=2` 高度严格小于未截断高度且绘制带尾部省略号、`textAlign`（`Center`/`End`）在视图宽大于行宽时按对齐方式正确偏移每行绘制水平像素位置。
+5. **iOS 表单输入、圆角容器裁剪、普通 `scroll_view` 键盘避让与 200 轮零泄漏（`REQ-06`、`REQ-07`、`REQ-08`、`D-06`、`D-07`、`D-08`、`R-03`、`G-12`）**：
+   - `UITextField`/`UITextView` 完整映射 `secure`（`secureTextEntry`）、`keyboard_type`、`return_key_type`、`autocorrect`（默认关闭）、`AutofillKind`（补齐 `Username`/`Password`/`Email`），单行 `textFieldShouldReturn:` 同步快照后真实上发 `BASIS_UI_UPLINK_TEXT_INPUT_SUBMIT` 触发 `on_submit`，且动态卸载后回调槽位与弱引用均归零。
+   - `ContainerBuilder::clips_to_bounds(true)` 仅在容器视图同步 `clipsToBounds = YES` / `layer.masksToBounds = YES`（默认 `false` 零退化），XCTest 离屏像素回读验证溢出子视图在圆角容器外被裁剪且内部可见。
+   - 普通 `scroll_view` 获焦输入框遇 `keyboard_inset` 抬起遮挡时真实滚入可见安全区并在键盘收起后恢复；200 轮真实 UIKit/CoreText/图像长稳保持 `weak_remaining=0 clean=1`。
+   - 新增 XCTest 在 `BASIS_UI_ROOT_MEDIA_FORMS = 5` 与专项 CoreText 测试上完整覆盖上述行为，不靠手动 `tickInstance` 绕过真实异步图像回调验证，并留存先红后绿回归证据（特别是 CoreText 硬换行与窄宽代理对）。
 
-### 完成条件与下一圈预期（供 `c1` 验收者二元核对）
+### 完成条件与下一圈预期（供 `c2` 验收者二元核对）
 
-- **预期 1（核心与 C11 闭环 + 退休 `R-01`/`R-02`）**：`bash scripts/update-mbti.sh` 零漂移、`python3 scripts/check-ui-facade.py && python3 scripts/check-ui-facade.py --self-test-mutations` 退出 `0`（`leaked=0 ignore_hits=0 unknown=0`）、三后端（`native`/`js`/`wasm-gc`）`moon check --deny-warn` 与 `test-moon.sh` 全绿（含内存图像/排版/表单/避让/裁剪/DrawImage 回归测试）。
-- **预期 2（原生 ABI/JNI/黄金/既有 iOS 零退化）**：`bash scripts/test-ui-native.sh` 退出 `0`，C11 Release 与 ASan/UBSan 均 `clean=1`、`rss_stable=1` 且包含 `media_forms` 端到端与 `DrawImage` 像素断言；三套既有黄金轨迹（`spine_v1`、`list_editor_v1`、`nav_canvas_v1`）在 C11 与 iOS 均 `exact_match=1`；`check-ui-abi.py`、`check-ui-jni.py` 与现有 25 项 iOS XCTest 全绿。
-- **预期 3（进度与提交落盘）**：闭合 `G-01..G-07`（`remaining-gates(down)` 降至 `11`），退休 `R-01`、`R-02`，`git diff --name-only 283ee35...HEAD` 零 Phase 1 锁定文件改动，`.deps/*` 干净，检查点提交已推送至 `origin native-image-typography-and-forms` 且 `M-01` 标 `待审`。
-- **预计投入**：工作者单步约 `25–40 min`（验收者干净克隆增量核验约 `5–8 min`）。
+- **预期 1（iOS 全量 XCTest 与 `R-03` 退休）**：`bash scripts/test-ui-native.sh` 在干净克隆退出 `0`，`iphoneos` 与 `iphonesimulator` 双 SDK 零警告构建通过，`BasisUI.app` Bundle 内含 `Article.png`，原有 25 项及全部新增 iOS XCTest（覆盖 `G-08..G-12` 与 `K-02`）全部 `Passed`（`failed=0 unknown=0`），`BASIS_UI_IOS_ENDURANCE rounds=200 weak_remaining=0 clean=1`。
+- **预期 2（黄金与既有门禁零退化）**：三套既有黄金轨迹（`spine_v1` 15 步、`list_editor_v1` 18 步、`nav_canvas_v1` 19 步）在 C11 与 iOS 均 `exact_match=1`；`check-ui-facade.py`（含 `--self-test-mutations`）、`check-ui-abi.py`、`check-ui-jni.py` 全部退出 `0`。
+- **预期 3（进度、边界与提交落盘）**：闭合 `G-08..G-12`（`remaining-gates(down)` `11 -> 6`），退休 `R-03`，`git diff --name-only 283ee35...HEAD` 零 Phase 1 锁定文件与队列文档改动，`.deps/{delta,layout,locus}` 干净，检查点提交已推送至 `origin native-image-typography-and-forms` 且 `M-02` 标 `待审`。
+- **预计投入**：工作者单步约 `25–40 min`（验收者干净克隆核验约 `5–8 min`）。
 
 ## 门禁
 
-- **当前应红（尚未实现）**：`M-01` 新增功能断言（`G-01..G-06`：内存图像注册/注销、C11 三源加载与 `DrawImage` 像素回读、排版属性重测与测量生效、表单新属性/`on_submit`、普通 `scroll_view` 键盘避让、`clips_to_bounds`）。
+- **当前应红（尚未实现）**：`M-02` iOS 新增功能验证（`G-08..G-12`：iOS `ImageIO` 三源异步解码/尺寸回填/统一 `tint` 与未加载态、CoreGraphics `DrawImage` 像素回读、`BasisUITextParagraph.m` 硬换行三行测量与极窄宽 Emoji 零代理对裂口、CoreText 粗体/对齐/`max_lines`/省略号、表单新属性/`on_submit`、圆角容器裁剪像素回读）。
 - **本步完成应绿**：
-  - `bash scripts/update-mbti.sh`（零未提交 `.mbti` 漂移）
-  - `python3 scripts/check-ui-facade.py && python3 scripts/check-ui-facade.py --self-test-mutations`
-  - `moon check --deny-warn --target native ./src/...` 及 `js`/`wasm-gc` 同构包
-  - `bash scripts/test-moon.sh`（`native`/`js`/`wasm-gc` 覆盖 `./src/ui_wire ./src/ui ./src/ui_demos ./src/ui_native`）
-  - `bash scripts/test-ui-native.sh`（含 `check-ui-abi.py`、C11 Release + ASan/UBSan、3 套黄金 `exact_match=1`、`check-ui-jni.py` + `bridge_ui.c` Clang strict 编译、iOS 既有 25 项 XCTest）
+  - `bash scripts/test-ui-native.sh`（含 `check-ui-facade.py`、`check-ui-abi.py`、C11 Release + ASan/UBSan、3 套黄金 `exact_match=1`、`check-ui-jni.py`、iOS `iphoneos` + `iphonesimulator` 全部 XCTest 含新增 `G-08..G-12` 用例与 200 轮 `weak_remaining=0 clean=1`）
   - `git diff --name-only 283ee35...HEAD` 零 Phase 1 锁定文件改动、`.deps/{delta,layout,locus}` `git status --porcelain` 为空
-- **不得退化**：Phase 1 锁定文件零改动、3 套既有黄金轨迹 `exact_match=1`、`src/ui/` 门面零泄漏与 0 `ignore(`、既有 64 项 MoonBit 测试与 25 项 iOS XCTest 全绿、200 轮长稳 `clean=1`。
+- **不得退化**：`M-01` 全部已闭合门禁（`G-01..G-07`）、Phase 1 锁定文件零改动、3 套既有黄金轨迹 `exact_match=1`、`src/ui/` 门面零泄漏与 0 `ignore(`、既有 25 项 iOS XCTest（含 `N-01` 同步 `event_seq=1` 测试）全绿、200 轮长稳 `clean=1`。
 
 ## 工作者提案
 
-- **检查点提交**：`b52f54ad9268cb0d86308979e2cc076c8349f439`（分支 `native-image-typography-and-forms`，已推送至 `origin`）。
-- **本步完成了什么**：
-  1. **协议与门面层（`src/ui_wire/`、`src/ui/`、`scripts/check-ui-facade.py`、`.mbti`）**：
-     - 在 `src/ui_wire/` 落地 `BOX_STYLE_FLAG_CLIPS_TO_BOUNDS = 2`（`MASK = 3`）、`TEXT_INPUT_FLAG_SECURE = 16`、`TEXT_INPUT_FLAG_AUTOCORRECT = 32`（`MASK = 63`）、`AutofillKind::{Username, Password, Email}`、`KeyboardType`（`0..5`）、`ReturnKeyType`（`0..5`）、`WireImageFormat::{Rgba8=1, Png=2}`、`DownlinkOp::RegisterImage`（opcode `16`，Phase 1）、`DownlinkOp::UnregisterImage`（opcode `17`，Phase 3）、`UplinkKind::TextInputSubmit`（code `14`，32B）与文本排版元数据编解码，并补全正/负向边界单元测试（`src/ui_wire/wire_test.mbt`）。
-     - 在 `src/ui/` 公开 `ImageHandle`（私有字段，零 `_raw`）、`ImageData::{Png, Rgba8}`、`FontWeight`、`TextAlign`，新增 `ViewCtx`/`UiApp` 图像注册与注销 API（`OwnerScope` 自动清理、`dispose()` 全回收、`FLAG_FULL_SYNC` 存活图像升序重发）、纯 MoonBit 私有 PNG+zlib/DEFLATE 解码器（`src/ui/png_decode.mbt`）、`ContainerBuilder::clips_to_bounds(Bool)`（默认 `false`）、`TextBuilder::{font_weight, bind_font_weight, text_align, max_lines(Int32), ellipsis}`（`N-03`）、单一 `TextFieldBuilder::{secure, keyboard_type, return_key_type, autocorrect, on_submit}`（`on_cleanup` 置空计入 `active_callback_slot_count`/`is_clean`）及普通 `scroll_view` 聚焦输入框键盘避让（含 `!need_layout && plain_scroll_kb_dirty` 快路径，`D-08`/`N-04`）。
-     - 在 `src/ui/canvas_raster.mbt` 与 `src/ui/virtual_host.mbt` 实现 `@locus.RenderOp::DrawImage` 光栅化（`Fill`/`Contain`/`Cover`/`ScaleDown`/`None`、`source_rect`、圆角半径、当前变换/裁剪/透明度/脏区）与内存图像解码表，并新增 `src/ui/media_forms_test.mbt` 完整覆盖 `G-01..G-07`。
-     - 运行 `bash scripts/update-mbti.sh` 更新 `.mbti`，按 `N-03` 同步更新 `scripts/check-ui-facade.py`（`FontWeight`/`ImageData`/`TextAlign` 纳入 `UI_ENUM_TYPES`，`src/ui_demos/media_forms_demo.mbt` 纳入必查蓝图）。
-  2. **共享业务根与 C-ABI 导出（`src/ui_demos/media_forms_demo.mbt`、`src/ui_native/`）**：
-     - 新增零非注释 `ignore(` 的共享业务根 `media_forms_root`（`BASIS_UI_ROOT_MEDIA_FORMS = 5`）及统计项 `BASIS_UI_STAT_ACTIVE_REGISTERED_IMAGES = 28`。
-     - 扩展 `basis_ui_shape` 与 `BasisUiCallbacks::measure` 传入 `(font_weight, text_align, max_lines, ellipsis)`，保持 `moonbit_init=1 exports=10 callbacks=7` 与全量 `#borrow` 边界。
-  3. **C11 共享层与双端最小编译适配（`platforms/shared/`、`platforms/ios_ui/`、`platforms/android_ui/`、`scripts/check-ui-jni.py`）**：
-     - `platforms/shared/basis_ui_wire.{h,c}` 与 `platforms/shared/basis_ui_canvas.{h,c}` 保持纯 ISO C11 零外部依赖（`N-02`），以 `basis_ui_image_resolver_fn` 回调支持 `BASIS_LOCUS_OP_DRAW_IMAGE` 光栅化与 `VirtualMobileHost` 像素对齐。
-     - `platforms/shared/basis_ui_host.{h,c}` 实现纯 ISO C11 PNG/DEFLATE 解码器、内存图像表、`asset://`（拒绝路径穿越）/`file:///`/`memory://` 图像加载与无效/`https://` 零网络 `IMAGE_FAILED`、`basis_ui_host_enqueue_text_input_submit` 及排版测量对账；`platforms/shared/basis_ui_roundtrip.c` 新增 `test_m01_media_forms_end_to_end()` 端到端验证内存/资源/文件/非法图像、真实 `Article.png`（`288x96`）回填重排、`DrawImage` 像素回读、排版、表单 `on_submit` 与动态卸载 RC 清零、普通 `scroll_view` 键盘避让、圆角裁剪及重连恢复。
-     - 完成 `platforms/ios_ui/{BasisUIHost.m,BasisUIHostTests.m}`、`platforms/android_ui/{UiNative.java,BasisUIHost.java,bridge_ui.c,BasisUIHostInstrumentedTest.java}` 与 `scripts/check-ui-jni.py` 最小编译与负向边界适配（`SetBoxStyle` 未知位由 `2` 更新为 `4`）。
-- **实际投入**：约 `35 min`（实现、联调与全量门禁验证）。
+- **本步完成内容（检查点产品提交 `4eae3fe`）**：
+  1. **iOS 内存图像注册表、三源异步 ImageIO 解码与统一未加载/`tint` 绘制（`REQ-01`、`REQ-02`、`D-01`、`D-02`、`N-01`、`G-08`）**：
+     - 在 [BasisUI.xcodeproj/project.pbxproj](file:///Users/draco/Work/fluxionlab/basis/native-image-typography-and-forms/platforms/ios_ui/BasisUI.xcodeproj/project.pbxproj) 链接 `ImageIO` 框架并新增 `PBXResourcesBuildPhase`，将 `platforms/shared/assets/Article.png` 打包进 `BasisUI.app` Bundle（`iphoneos` 与 `iphonesimulator` 双 SDK 产物均含 `Article.png`）。
+     - 在 [BasisUIHost.h](file:///Users/draco/Work/fluxionlab/basis/native-image-typography-and-forms/platforms/ios_ui/BasisUIHost.h) / [BasisUIHost.m](file:///Users/draco/Work/fluxionlab/basis/native-image-typography-and-forms/platforms/ios_ui/BasisUIHost.m) 落地线程安全内存图像注册表（处理 `BASIS_UI_OP_REGISTER_IMAGE` RGBA8/PNG 解码入表、`BASIS_UI_OP_UNREGISTER_IMAGE` 移除及 `FLAG_FULL_SYNC`/`destroyAllViews`/`deinitPool` 清空），新增 `autoLoadImages`（默认 `!deterministicMeasure`）与 `assetBundle` 属性；所有图像加载（`asset://` 严格拒绝对路径/空段/`..`、`file:///` 绝对路径、`memory://<id>` 及全部不支持 scheme 如 `avatar://`/`http://`/`https://`）均在帧提交 Phase C 结束后派发至共享并发后台队列解码，仅弱引用宿主（经 `BasisUIWakeBox` 的 `disposed` 与 `weak host`），回主线程严格校验 `hostGen`、宿主/视图存活与最新 `requestId`/`source` 后更新 `loadedImage`、上发 `IMAGE_LOADED` / `IMAGE_FAILED` 并经 `scheduleAutoFlushIfNeeded` 自动刷帧（严禁在 `applyFrame`/`SET_IMAGE` 内同步入队，满足 `N-01`）。
+     - 在 [BasisUIViews.m](file:///Users/draco/Work/fluxionlab/basis/native-image-typography-and-forms/platforms/ios_ui/BasisUIViews.m) 统一 `BasisUIImageView` 绘制语义：未加载态绝不将 `tintRGBA` 绘成实色块；已加载态在 `tintRGBA != 0` 时使用透明度隔离层 + `kCGBlendModeSourceIn` 着色绘制（与 Android `PorterDuff.Mode.SRC_IN` 严格对齐），切源或失败清除旧图并在 `detachFromHost` 释放 `loadedImage`。
+  2. **iOS CoreGraphics 画布 `DrawImage` 真实渲染（`REQ-03`、`D-03`、`G-09`）**：
+     - 在 [BasisUIViews.h](file:///Users/draco/Work/fluxionlab/basis/native-image-typography-and-forms/platforms/ios_ui/BasisUIViews.h) / [BasisUIViews.m](file:///Users/draco/Work/fluxionlab/basis/native-image-typography-and-forms/platforms/ios_ui/BasisUIViews.m) 为 `BasisUIHostSink` 新增 `registeredImageForId:`，在 `BasisUICanvasView` 实现 `BASIS_LOCUS_OP_DRAW_IMAGE`：处理 `source_rect` 裁切、`ImageFit`（`Fill`/`Contain`/`Cover`/`ScaleDown`/`None`）、圆角 `radii`/目标框裁剪、`kCGInterpolationNone` 及 Y 轴翻转，与 C11/`VirtualMobileHost` 10 个像素探针（含 RGBA8/PNG 四象限、圆角透明角、`source_rect` 黄色裁切）100% 一致。
+  3. **iOS CoreText 硬换行分段、字素簇安全窄宽折行与 Day-1 排版样式（`REQ-04`、`REQ-05`、`D-04`、`D-05`、`R-03`、`G-10`、`G-11`）**：
+     - 重构 [BasisUITextParagraph.h](file:///Users/draco/Work/fluxionlab/basis/native-image-typography-and-forms/platforms/ios_ui/BasisUITextParagraph.h) / [BasisUITextParagraph.m](file:///Users/draco/Work/fluxionlab/basis/native-image-typography-and-forms/platforms/ios_ui/BasisUITextParagraph.m)：在 `CTTypesetter` 折行前按 `\r\n`、`\n`、`U+2028`、`U+2029` 分段并保留末尾空段（`hasMaxWidth=YES/NO` 均生效）；窄宽回退与折行落点均通过 `rangeOfComposedCharacterSequenceAtIndex:` 按完整组合字符序列推进；完整支持 `fontWeight`（`Regular`/`Medium`/`Semibold`/`Bold`）、`textAlign`（`Start`/`Center`/`End` 按视图宽度逐行水平偏移）、`maxLines` 与 `ellipsis`（`CTLineCreateTruncatedLine` + 极窄手动字素簇回退），并接入 `BasisUIHost::handleMeasureUTF16` 与 `drawShapedTextId`。
+  4. **iOS 表单全属性、`on_submit`、圆角容器裁剪与普通 `scroll_view` 键盘避让（`REQ-06`、`REQ-07`、`REQ-08`、`D-06`、`D-07`、`D-08`、`G-12`）**：
+     - `BasisUITextFieldView` / `BasisUIMultilineTextFieldView` 完整映射 `secure`（`secureTextEntry`）、`keyboardType`、`returnKeyType`、`autocorrect`（默认关）及全量 `AutofillKind`（含 `Username`/`Password`/`Email`）；单行 `textFieldShouldReturn:` 同步脏快照后经 `dispatchTextInputSubmitForViewId:` 上发 `BASIS_UI_UPLINK_TEXT_INPUT_SUBMIT`。
+     - `BasisUINodeView::applyBoxStyleWithBgRGBA:` 仅对容器视图（`Column`/`Row`/`Stack`/`Box`）同步 `BASIS_UI_BOX_STYLE_FLAG_CLIPS_TO_BOUNDS` 至 `clipsToBounds`/`layer.masksToBounds`，不影响既有 `ScrollView`/`NavOverlay`/`CanvasView`。
+  5. **新增 4 项 iOS Simulator XCTest 与先红后绿证据（`K-02`、`R-03`）**：
+     - 在 [BasisUIHostTests.m](file:///Users/draco/Work/fluxionlab/basis/native-image-typography-and-forms/platforms/ios_ui/BasisUIHostTests.m) 新增 `testCoreTextHardNewlinesAndNarrowEmojiSurrogateSafety`、`testCoreTextTypographyWeightAlignMaxLinesAndEllipsis`、`testMediaFormsEndToEndImagesCanvasDrawImageFormsClippingAndKeyboardAvoidance`、`testMediaFormsFileUriTraversalUnregisterAnd200RoundImageIOZeroLeaks`（总计 29 项测试全绿，同步在 [scripts/test-ios-ui.sh](file:///Users/draco/Work/fluxionlab/basis/native-image-typography-and-forms/scripts/test-ios-ui.sh) 校验 `min_cases=29` 与 `BasisUI.app/Article.png` 存在）。
+     - **先红后绿证据**：修复前在未改动 `BasisUITextParagraph.m` 上运行 `testCoreTextHardNewlinesAndNarrowEmojiSurrogateSafety` 实测失败（`red_exit_code=65`：`"A\nB\n"` 与 `\r\n`/`U+2028`/`U+2029` 返回 `lineCount=1`（无限制）或 `2`（有限宽）且高度不足，`"\n"` 返回 `lineCount=1`，见 `evidence/cycle-2/red-coretext.txt`）；修复后同一测试与全部 29 项 XCTest 全绿（`evidence/cycle-2/test-ui-native.txt`）。同类排查覆盖全部 4 种硬换行符（`\n`/`\r\n`/`U+2028`/`U+2029`）、双 `hasMaxWidth` 模式、单/双/ZWJ 复合 Emoji 及极窄 `1.0`/`0.0001` 宽度。
+- **实际投入**：约 `16 min`（低于预计 `25–40 min`）。
 - **对照预期的完成情况**：
-  - **预期 1（核心与 C11 闭环 + 退休 `R-01`/`R-02`）**：已自测通过 —— `bash scripts/update-mbti.sh` 零漂移，`moon fmt --check ./src README.mbt.md` 通过，`python3 scripts/check-ui-facade.py && python3 scripts/check-ui-facade.py --self-test-mutations` 退出 `0`（`mutations_rejected=17 ui_values=17 ui_types=37 ui_methods=405 builders=10 blueprints=6 leaked=0 ignore_hits=0 unknown=0`），`moon check --deny-warn` 与 `bash scripts/test-moon.sh` 三后端全绿（`native` 201/201、`js` 197/197、`wasm-gc` 197/197）。证据：`evidence/cycle-1/facade-check.txt`、`evidence/cycle-1/moon-all-targets.txt`。
-  - **预期 2（原生 ABI/JNI/黄金/既有 iOS 零退化）**：已自测通过 —— `bash scripts/test-ui-native.sh` 退出 `0`：`ui_native ABI passed: moonbit_init=1 exports=10 callbacks=7`、C11 Release 与 ASan/UBSan 均 `clean=1 rss_stable=1`、三套黄金（`spine_v1`/`list_editor_v1`/`nav_canvas_v1`）在 C11 与 iOS 均 `exact_match=1`、`UI JNI verified: methods=41 callbacks=5`、iOS `iphoneos` + `iphonesimulator` 25/25 XCTest 全绿（`weak_remaining=0 clean=1`）。证据：`evidence/cycle-1/test-ui-native.txt`。
-  - **预期 3（进度与提交落盘）**：`M-01` 已标 `待审`（未标 `已完成`）；`git diff --name-only 283ee35...HEAD` 零 Phase 1 锁定文件改动，`.deps/{delta,layout,locus}` 均 0 dirty，检查点已推送。证据：`evidence/cycle-1/boundary-check.txt`。
-- **进度量的本步值及来源**：提请验收者独立核验 `G-01..G-07` 闭合与 `R-01`/`R-02` 退休；按当前门禁清单自测 `remaining-gates(down)` 为 `11`（自 `18` 闭合 `G-01..G-07`）。
-- **下一步提案及理由**：待 `c1` 验收者独立复验通过 `M-01` 后，推进至 `M-02` / `M-02-S1`（iOS UIKit / CoreText / ImageIO / CoreGraphics 完整实现与 XCTest 实测，闭合 `G-08..G-12` 并退休 `R-03`，同时遵守 `N-01` 异步派发不支持 scheme 的 `IMAGE_FAILED`）。
-- **复评或换量提案**：无。当前决定、契约、进度量与估算 `C = 6` 均与实测吻合。
-- **向主 agent 提过的问题及得到的回答**：无。
+  1. 预期 1（iOS 全量 XCTest 与 `R-03` 退休）：自测通过——`bash scripts/test-ui-native.sh` 退出 `0`，`iphoneos` + `iphonesimulator` 双 SDK 零警告，`BasisUI.app/Article.png` 实测就位，29/29 XCTest `Passed`（`failed=0 unknown=0`），`BASIS_UI_IOS_ENDURANCE rounds=200 normal=100 abrupt=100 weak_remaining=0 clean=1`，且 `BASIS_UI_ROOT_MEDIA_FORMS = 5` 200 轮异步 `ImageIO` 压测零弱引用/池/背板残留（证据：`evidence/cycle-2/test-ui-native.txt`）。
+  2. 预期 2（黄金与既有门禁零退化）：自测通过——三套黄金（`spine_v1`、`list_editor_v1`、`nav_canvas_v1`）在 C11 与 iOS 均 `exact_match=1`；`check-ui-facade.py`（正向 + 17 项负向变异全拒）、`check-ui-abi.py`、`check-ui-jni.py` 全绿（证据：`evidence/cycle-2/facade-check.txt`、`evidence/cycle-2/test-ui-native.txt`）。
+  3. 预期 3（边界与提交落盘）：自测通过——`git diff --name-only 283ee35` 零 Phase 1 锁定文件与队列文档改动（`phase1_locked_violations=0`），`.deps/{delta,layout,locus}` 均干净，`M-02` 已标 `待审`，提交已推送至 `origin native-image-typography-and-forms`（证据：`evidence/cycle-2/boundary-check.txt`）。
+- **进度量本步值及来源**：建议由 `c2` 验收者在干净克隆独立复验 `M-02` 闭合 `G-08..G-12` 并退休 `R-03` 后，将 `remaining-gates(down)` 由 `11` 推进至 `6`（来源：`evidence/cycle-2/test-ui-native.txt`、`evidence/cycle-2/red-coretext.txt`、`evidence/cycle-2/boundary-check.txt`）。
+- **下一步提案及理由**：`M-02` 验收通过后推进至 `M-03-S1`（Android Views / StaticLayout / BitmapFactory / Canvas / JNI 完整实现、本机 7/7 `bash scripts/ci.sh` 全绿并开启草稿 PR 触发远端 `ubuntu-24.04` API 35 模拟器 CI），按原定圈计划收口 `G-17` 并启动 `R-04` 远端验证。
+- **复评或换量提案**：无（当前计划与估算完全符合实际进展）。
+- **向主 agent 提过的问题及回答**：无。

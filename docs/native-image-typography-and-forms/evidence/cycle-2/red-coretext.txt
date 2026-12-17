@@ -1,0 +1,252 @@
+red_exit_code=65
+{
+  "devicesAndConfigurations" : [
+    {
+      "device" : {
+        "architecture" : "arm64",
+        "deviceId" : "72082763-F9D0-4597-9569-6E702C6D3097",
+        "deviceName" : "iPhone 18 Pro",
+        "modelName" : "iPhone 18 Pro",
+        "osBuildNumber" : "24B8117",
+        "osVersion" : "27.2",
+        "platform" : "iOS Simulator"
+      },
+      "expectedFailures" : 0,
+      "failedTests" : 1,
+      "passedTests" : 0,
+      "skippedTests" : 0,
+      "testPlanConfiguration" : {
+        "configurationId" : "1",
+        "configurationName" : "Test Scheme Action"
+      }
+    }
+  ],
+  "environmentDescription" : "BasisUI · Built with macOS 27.2.1",
+  "expectedFailures" : 0,
+  "failedTests" : 1,
+  "finishTime" : 1797517458.207,
+  "passedTests" : 0,
+  "result" : "Failed",
+  "runtimeWarnings" : [
+
+  ],
+  "skippedTests" : 0,
+  "startTime" : 1797517445.41,
+  "statistics" : [
+
+  ],
+  "testFailures" : [
+    {
+      "failureText" : "((p->lineCount) equal to (3)) failed: (\"1\") is not equal to (\"3\") - Expected 3 lines for sample A\nB\n (hasMaxWidth=0), got 1",
+      "targetName" : "BasisUIHostTests",
+      "testIdentifier" : 1,
+      "testIdentifierString" : "BasisUIHostTests/testCoreTextHardNewlinesAndNarrowEmojiSurrogateSafety",
+      "testIdentifierURL" : "test://com.apple.xcode/BasisUI/BasisUIHostTests/BasisUIHostTests/testCoreTextHardNewlinesAndNarrowEmojiSurrogateSafety",
+      "testName" : "testCoreTextHardNewlinesAndNarrowEmojiSurrogateSafety"
+    }
+  ],
+  "title" : "Test - BasisUI",
+  "topInsights" : [
+
+  ],
+  "totalTestCount" : 1
+}
+{
+  "devices" : [
+    {
+      "architecture" : "arm64",
+      "deviceId" : "72082763-F9D0-4597-9569-6E702C6D3097",
+      "deviceName" : "iPhone 18 Pro",
+      "modelName" : "iPhone 18 Pro",
+      "osBuildNumber" : "24B8117",
+      "osVersion" : "27.2",
+      "platform" : "iOS Simulator"
+    }
+  ],
+  "testNodes" : [
+    {
+      "children" : [
+        {
+          "children" : [
+            {
+              "children" : [
+                {
+                  "children" : [
+                    {
+                      "name" : "((p->lineCount) equal to (3)) failed: (\"1\") is not equal to (\"3\") - Expected 3 lines for sample A\nB\n (hasMaxWidth=0), got 1",
+                      "nodeType" : "Failure Message",
+                      "sourceLocation" : {
+                        "filePath" : "/Users/draco/Work/fluxionlab/basis/native-image-typography-and-forms/platforms/ios_ui/BasisUIHostTests.m",
+                        "lineNumber" : 5192
+                      }
+                    },
+                    {
+                      "name" : "((p->height) greater than (oneLineH * 2.5)) failed: (\"20\") is not greater than (\"50\") - Expected 3-line cumulative height for A\nB\n",
+                      "nodeType" : "Failure Message",
+                      "sourceLocation" : {
+                        "filePath" : "/Users/draco/Work/fluxionlab/basis/native-image-typography-and-forms/platforms/ios_ui/BasisUIHostTests.m",
+                        "lineNumber" : 5194
+                      }
+                    },
+                    {
+                      "name" : "((p->lineCount) equal to (3)) failed: (\"2\") is not equal to (\"3\") - Expected 3 lines for sample A\nB\n (hasMaxWidth=1), got 2",
+                      "nodeType" : "Failure Message",
+                      "sourceLocation" : {
+                        "filePath" : "/Users/draco/Work/fluxionlab/basis/native-image-typography-and-forms/platforms/ios_ui/BasisUIHostTests.m",
+                        "lineNumber" : 5192
+                      }
+                    },
+                    {
+                      "name" : "((p->height) greater than (oneLineH * 2.5)) failed: (\"40\") is not greater than (\"50\") - Expected 3-line cumulative height for A\nB\n",
+                      "nodeType" : "Failure Message",
+                      "sourceLocation" : {
+                        "filePath" : "/Users/draco/Work/fluxionlab/basis/native-image-typography-and-forms/platforms/ios_ui/BasisUIHostTests.m",
+                        "lineNumber" : 5194
+                      }
+                    },
+                    {
+                      "name" : "((p->lineCount) equal to (3)) failed: (\"1\") is not equal to (\"3\") - Expected 3 lines for sample A\r\nB\r\n (hasMaxWidth=0), got 1",
+                      "nodeType" : "Failure Message",
+                      "sourceLocation" : {
+                        "filePath" : "/Users/draco/Work/fluxionlab/basis/native-image-typography-and-forms/platforms/ios_ui/BasisUIHostTests.m",
+                        "lineNumber" : 5192
+                      }
+                    },
+                    {
+                      "name" : "((p->height) greater than (oneLineH * 2.5)) failed: (\"20\") is not greater than (\"50\") - Expected 3-line cumulative height for A\r\nB\r\n",
+                      "nodeType" : "Failure Message",
+                      "sourceLocation" : {
+                        "filePath" : "/Users/draco/Work/fluxionlab/basis/native-image-typography-and-forms/platforms/ios_ui/BasisUIHostTests.m",
+                        "lineNumber" : 5194
+                      }
+                    },
+                    {
+                      "name" : "((p->lineCount) equal to (3)) failed: (\"2\") is not equal to (\"3\") - Expected 3 lines for sample A\r\nB\r\n (hasMaxWidth=1), got 2",
+                      "nodeType" : "Failure Message",
+                      "sourceLocation" : {
+                        "filePath" : "/Users/draco/Work/fluxionlab/basis/native-image-typography-and-forms/platforms/ios_ui/BasisUIHostTests.m",
+                        "lineNumber" : 5192
+                      }
+                    },
+                    {
+                      "name" : "((p->height) greater than (oneLineH * 2.5)) failed: (\"40\") is not greater than (\"50\") - Expected 3-line cumulative height for A\r\nB\r\n",
+                      "nodeType" : "Failure Message",
+                      "sourceLocation" : {
+                        "filePath" : "/Users/draco/Work/fluxionlab/basis/native-image-typography-and-forms/platforms/ios_ui/BasisUIHostTests.m",
+                        "lineNumber" : 5194
+                      }
+                    },
+                    {
+                      "name" : "((p->lineCount) equal to (3)) failed: (\"1\") is not equal to (\"3\") - Expected 3 lines for sample A B  (hasMaxWidth=0), got 1",
+                      "nodeType" : "Failure Message",
+                      "sourceLocation" : {
+                        "filePath" : "/Users/draco/Work/fluxionlab/basis/native-image-typography-and-forms/platforms/ios_ui/BasisUIHostTests.m",
+                        "lineNumber" : 5192
+                      }
+                    },
+                    {
+                      "name" : "((p->height) greater than (oneLineH * 2.5)) failed: (\"20\") is not greater than (\"50\") - Expected 3-line cumulative height for A B ",
+                      "nodeType" : "Failure Message",
+                      "sourceLocation" : {
+                        "filePath" : "/Users/draco/Work/fluxionlab/basis/native-image-typography-and-forms/platforms/ios_ui/BasisUIHostTests.m",
+                        "lineNumber" : 5194
+                      }
+                    },
+                    {
+                      "name" : "((p->lineCount) equal to (3)) failed: (\"2\") is not equal to (\"3\") - Expected 3 lines for sample A B  (hasMaxWidth=1), got 2",
+                      "nodeType" : "Failure Message",
+                      "sourceLocation" : {
+                        "filePath" : "/Users/draco/Work/fluxionlab/basis/native-image-typography-and-forms/platforms/ios_ui/BasisUIHostTests.m",
+                        "lineNumber" : 5192
+                      }
+                    },
+                    {
+                      "name" : "((p->height) greater than (oneLineH * 2.5)) failed: (\"40\") is not greater than (\"50\") - Expected 3-line cumulative height for A B ",
+                      "nodeType" : "Failure Message",
+                      "sourceLocation" : {
+                        "filePath" : "/Users/draco/Work/fluxionlab/basis/native-image-typography-and-forms/platforms/ios_ui/BasisUIHostTests.m",
+                        "lineNumber" : 5194
+                      }
+                    },
+                    {
+                      "name" : "((p->lineCount) equal to (3)) failed: (\"1\") is not equal to (\"3\") - Expected 3 lines for sample A B  (hasMaxWidth=0), got 1",
+                      "nodeType" : "Failure Message",
+                      "sourceLocation" : {
+                        "filePath" : "/Users/draco/Work/fluxionlab/basis/native-image-typography-and-forms/platforms/ios_ui/BasisUIHostTests.m",
+                        "lineNumber" : 5192
+                      }
+                    },
+                    {
+                      "name" : "((p->height) greater than (oneLineH * 2.5)) failed: (\"20\") is not greater than (\"50\") - Expected 3-line cumulative height for A B ",
+                      "nodeType" : "Failure Message",
+                      "sourceLocation" : {
+                        "filePath" : "/Users/draco/Work/fluxionlab/basis/native-image-typography-and-forms/platforms/ios_ui/BasisUIHostTests.m",
+                        "lineNumber" : 5194
+                      }
+                    },
+                    {
+                      "name" : "((p->lineCount) equal to (3)) failed: (\"2\") is not equal to (\"3\") - Expected 3 lines for sample A B  (hasMaxWidth=1), got 2",
+                      "nodeType" : "Failure Message",
+                      "sourceLocation" : {
+                        "filePath" : "/Users/draco/Work/fluxionlab/basis/native-image-typography-and-forms/platforms/ios_ui/BasisUIHostTests.m",
+                        "lineNumber" : 5192
+                      }
+                    },
+                    {
+                      "name" : "((p->height) greater than (oneLineH * 2.5)) failed: (\"40\") is not greater than (\"50\") - Expected 3-line cumulative height for A B ",
+                      "nodeType" : "Failure Message",
+                      "sourceLocation" : {
+                        "filePath" : "/Users/draco/Work/fluxionlab/basis/native-image-typography-and-forms/platforms/ios_ui/BasisUIHostTests.m",
+                        "lineNumber" : 5194
+                      }
+                    },
+                    {
+                      "name" : "((bareNL->lineCount) equal to (2)) failed: (\"1\") is not equal to (\"2\")",
+                      "nodeType" : "Failure Message",
+                      "sourceLocation" : {
+                        "filePath" : "/Users/draco/Work/fluxionlab/basis/native-image-typography-and-forms/platforms/ios_ui/BasisUIHostTests.m",
+                        "lineNumber" : 5208
+                      }
+                    },
+                    {
+                      "name" : "((bareNL->height) greater than (oneLineH * 1.5)) failed: (\"20\") is not greater than (\"30\")",
+                      "nodeType" : "Failure Message",
+                      "sourceLocation" : {
+                        "filePath" : "/Users/draco/Work/fluxionlab/basis/native-image-typography-and-forms/platforms/ios_ui/BasisUIHostTests.m",
+                        "lineNumber" : 5209
+                      }
+                    }
+                  ],
+                  "duration" : "0.032s",
+                  "durationInSeconds" : 0.03241896629333496,
+                  "name" : "testCoreTextHardNewlinesAndNarrowEmojiSurrogateSafety",
+                  "nodeIdentifier" : "BasisUIHostTests/testCoreTextHardNewlinesAndNarrowEmojiSurrogateSafety",
+                  "nodeIdentifierURL" : "test://com.apple.xcode/BasisUI/BasisUIHostTests/BasisUIHostTests/testCoreTextHardNewlinesAndNarrowEmojiSurrogateSafety",
+                  "nodeType" : "Test Case",
+                  "result" : "Failed"
+                }
+              ],
+              "name" : "BasisUIHostTests",
+              "nodeIdentifierURL" : "test://com.apple.xcode/BasisUI/BasisUIHostTests/BasisUIHostTests",
+              "nodeType" : "Test Suite",
+              "result" : "Failed"
+            }
+          ],
+          "name" : "BasisUIHostTests",
+          "nodeIdentifierURL" : "test://com.apple.xcode/BasisUI/BasisUIHostTests",
+          "nodeType" : "Unit test bundle",
+          "result" : "Failed"
+        }
+      ],
+      "name" : "BasisUI",
+      "nodeType" : "Test Plan",
+      "result" : "Failed"
+    }
+  ],
+  "testPlanConfigurations" : [
+    {
+      "configurationId" : "1",
+      "configurationName" : "Test Scheme Action"
+    }
+  ]
+}

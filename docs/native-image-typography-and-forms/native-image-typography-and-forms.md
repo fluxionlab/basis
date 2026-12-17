@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 0/3
-cycle: 0/6
-current-milestone: M-01
-milestones: 0/4
-risks: 1/5
-progress: remaining-gates(down): 18
+cycle: 1/6
+current-milestone: M-02
+milestones: 1/4
+risks: 3/5
+progress: remaining-gates(down): 18, 11
 reentries: 0
-next-step: M-01-S1: 协议、核心层、内存图像/排版/表单/裁剪/避让与 C11 宿主端到端闭环
+next-step: M-02-S1: iOS UIKit / CoreText / ImageIO / CoreGraphics 完整实现与 XCTest 实测
 ```
 
 # 设计文档：`native-image-typography-and-forms`
@@ -165,8 +165,8 @@ next-step: M-01-S1: 协议、核心层、内存图像/排版/表单/裁剪/避�
 
 | 编号 | 不确定的量 | 依赖它的决定 | 消除方式与分支 | 状态 |
 |---|---|---|---|---|
-| `R-01` | 协议扩展（`RegisterImage`/`UnregisterImage`、文本排版参数、`SetTextInputProps` 标志位、`clips_to_bounds`、`scroll_view` 避让）是否对既有三套黄金轨迹产生任何字节或计数漂移 | `D-01`, `D-05`, `D-06`, `D-07`, `D-08` | **M-01 消除**：完成全部协议与核心层扩展后立即运行三套黄金逐字节对账（`check-ui-golden.py`、`check-ui-list-editor-golden.py`、`check-ui-nav-canvas-golden.py`）；若出现任何非预期漂移，检查默认值位并修正至 100% `exact_match=1` | 未退休 |
-| `R-02` | `@layout.TextStyle.font_family` 内部标记编码 `text_align`/`ellipsis` 能否被 `@layout.MeasureCache` 正确区分并在 `NativeTextMeasurer` 与 `FourPartyTextPool` 零副作用解包 | `D-05` | **M-01 消除**：在 `src/ui/` 与 `src/ui_native/` 编写回归测试验证切换 `text_align`/`ellipsis`/`font_weight`/`max_lines` 均准确触发重测、自定义 `font_family` 保留无损且默认态 `font_family == ""`；若发现 `MeasureCache` 异常，改用 `line_height`/独立重绑失效路径 | 未退休 |
+| `R-01` | 协议扩展（`RegisterImage`/`UnregisterImage`、文本排版参数、`SetTextInputProps` 标志位、`clips_to_bounds`、`scroll_view` 避让）是否对既有三套黄金轨迹产生任何字节或计数漂移 | `D-01`, `D-05`, `D-06`, `D-07`, `D-08` | **M-01 已消除（c1 干净克隆实证）**：三套黄金（`spine_v1` 15 步、`list_editor_v1` 18 步、`nav_canvas_v1` 19 步）在 C11 与 iOS 均 `exact_match=1`，详见 `evidence/cycle-1/acceptor-test-ui-native.txt` | 已退休 |
+| `R-02` | `@layout.TextStyle.font_family` 内部标记编码 `text_align`/`ellipsis` 能否被 `@layout.MeasureCache` 正确区分并在 `NativeTextMeasurer` 与 `FourPartyTextPool` 零副作用解包 | `D-05` | **M-01 已消除（c1 干净克隆实证）**：`wire_test.mbt`、`media_forms_test.mbt`、`basis_ui_roundtrip.c` 三后端与 C11 均证实默认态零修改、自定义 `font_family` 无损保留且排版变化精准触发重测，详见 `evidence/cycle-1/acceptor-moon-summary.txt` | 已退休 |
 | `R-03` | iOS CoreText 硬换行（含末尾空行）与 `CTLineCreateTruncatedLine` + 极窄 Emoji 代理对保护在 Xcode 27.2 / iOS 模拟器上是否与 `StaticLayout` 语义一致，且 `ImageIO` 后台解码在 200 轮高频销毁压测下零强引用/泄漏 | `D-02`, `D-04`, `D-05` | **M-02 消除**：在真实 iOS Simulator XCTest 中验证 `"A\nB\n"` 三行高度、极窄 Emoji 零裂口、粗体/居中/`max_lines=2` 省略号、PNG/RGBA8 解码回填重排与 200 轮 `weak_remaining=0 clean=1`；若 `CTLineCreateTruncatedLine` 在某边界返回 `NULL`，回退手动截断并附加 `"\u2026"` | 未退休 |
 | `R-04` | 本机缺少 Android SDK/NDK，`BitmapFactory` 后台解码、`Canvas.drawBitmap`、`StaticLayout` 字重/对齐/截断、`EditText` 掩码/`on_submit`、`ClipToOutline` 与 200 轮 JNI 归零需在远端 `ubuntu-24.04` API 35 模拟器实测通过 | `D-02`, `D-03`, `D-05`, `D-06`, `D-07` | **M-03 开启草稿 PR、M-04 消除**：M-03 完成后立即推送并开启草稿 PR 触发 `ubuntu-24.04` API 35 模拟器作业；若 Android 端编译或仪器测试失败，依据远端 CI 原始日志在分支内精准修复直至全绿 | 未退休 |
 | `R-05` | `scripts/check-ui-facade.py` 新增公开类型/方法白名单是否会破坏现有 17 项负向变异资格化测试或引入 `_raw` 命名冲突 | `D-01`, `D-05`, `D-06`, `D-07` | **立项期已退休**：已在 `d0` 逐行核验 `scripts/check-ui-facade.py:669-679, 880-958` 规则（见 `evidence/d0/slice_facade_jni.txt`），所有新增命名（`ImageHandle`、`ImageData::Png/Rgba8`、`register_rgba8_image`、`FontWeight`、`TextAlign` 等）均无 `_raw`/`golden`/`fixture`/`debug_hook`，将在 M-01 同步更新白名单并运行 `--self-test-mutations` | 已退休 |
@@ -239,7 +239,7 @@ next-step: M-01-S1: 协议、核心层、内存图像/排版/表单/裁剪/避�
 - `G-17`（`M-03`）：本机完整 7/7 `bash scripts/ci.sh` 全绿、零 Phase 1/越界修改、草稿 PR 已开启触发远端三平台 CI
 - `G-18`（`M-04`）：远端三平台 CI（`ubuntu-latest`、`macos-latest`、`ubuntu-24.04` API 35）全绿、PR 合入 `main`（保留分支）且 `origin/main` 干净克隆 7/7 `bash scripts/ci.sh` 终验通过
 
-### M-01（状态：`待审`）：竖切协议、核心层、内存图像/排版/表单/裁剪/避让与 C11 宿主端到端闭环
+### M-01（状态：`已完成`）：竖切协议、核心层、内存图像/排版/表单/裁剪/避让与 C11 宿主端到端闭环
 
 - **可观察结果**：MoonBit 三后端、C-ABI 导出、`canvas_raster.mbt` 与 C11 宿主（Release + ASan/UBSan）完整实现并验证内存图像注册/注销、三源加载、`DrawImage`、文本排版、表单输入与 `on_submit` 零 RC 残留、圆角裁剪、普通 `scroll_view` 键盘避让与共享根 `BASIS_UI_ROOT_MEDIA_FORMS = 5`，既有三套黄金与 25 项 iOS XCTest 保持 100% 绿灯。
 - **覆盖要求**：`REQ-01`, `REQ-02`（核心/C11）, `REQ-03`（核心/C11）, `REQ-05`（核心/C11）, `REQ-06`（核心/C11）, `REQ-07`（核心/C11）, `REQ-08`（核心/C11）, `REQ-09`, `REQ-10`。
@@ -251,7 +251,7 @@ next-step: M-01-S1: 协议、核心层、内存图像/排版/表单/裁剪/避�
 - **初始步划分**：
   - `M-01-S1`：一次性落地 `src/ui_wire/`、`src/ui/`、`src/ui_native/`、`src/ui_demos/media_forms_demo.mbt`、`platforms/shared/basis_ui_{wire,canvas,host,roundtrip}.{h,c}`、双端 `onMeasure`/`basis_ui_shape` 最小编译适配及 `check-ui-{facade,abi,jni}.py` 更新，跑通三后端测试与 `bash scripts/test-ui-native.sh`，推送检查点至 `origin native-image-typography-and-forms`。
 
-### M-02（状态：`开放`）：iOS UIKit / CoreText / ImageIO / CoreGraphics 完整实现与 XCTest 实测
+### M-02（状态：`待审`）：iOS UIKit / CoreText / ImageIO / CoreGraphics 完整实现与 XCTest 实测
 
 - **可观察结果**：iOS 真实宿主完整支持 `ImageIO` 异步解码与统一 `tint`/未加载绘制、CoreGraphics `DrawImage`、`BasisUITextParagraph.m` 硬换行分段与极窄宽 Emoji 字素簇保护、CoreText 字重/对齐/`max_lines`/省略号、表单输入全属性与 `on_submit`、圆角容器裁剪及普通 `scroll_view` 键盘避让，并经 iOS Simulator XCTest 像素与 200 轮零泄漏实测通过。
 - **覆盖要求**：`REQ-01`（iOS）, `REQ-02`（iOS）, `REQ-03`（iOS）, `REQ-04`, `REQ-05`（iOS）, `REQ-06`（iOS）, `REQ-07`（iOS）, `REQ-08`（iOS）, `REQ-09`, `REQ-10`。
