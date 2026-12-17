@@ -118,7 +118,7 @@ ${范围}，深度求证其中指出的所有问题，如果问题存在就进�
 |---|---|---|---|---|---|---|---|
 | Q-01 | P0 | 已修复 | 编排 | mobile-interactive-wake-back-and-ci | 无 | worktree | 阅读本文 Q-01 正文 |
 | Q-02 | P0 | 已修复 | 编排 | native-image-typography-and-forms | Q-01 | worktree | 阅读本文 Q-02 正文 |
-| Q-03 | P1 | 修复中 | 编排 | external-app-packaging-and-ios-build | Q-02 | worktree | 阅读本文 Q-03 正文 |
+| Q-03 | P1 | 已修复 | 编排 | external-app-packaging-and-ios-build | Q-02 | worktree | 阅读本文 Q-03 正文 |
 
 ### 各项共同约定
 
