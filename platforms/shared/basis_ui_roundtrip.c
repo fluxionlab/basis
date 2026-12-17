@@ -558,8 +558,8 @@ static void test_wire_codec_positive_and_negative(void) {
   assert(basis_ui_wire_validate_frame(f, 48, NULL) == BASIS_UI_WIRE_ERR_RECORD_TRUNCATED);
   put_i32_le(f + 36, 16);
 
-  /* Unknown opcode (16). */
-  put_u16_le(f + 32, 16);
+  /* Unknown opcode (18). */
+  put_u16_le(f + 32, 18);
   assert(basis_ui_wire_validate_frame(f, 48, NULL) == BASIS_UI_WIRE_ERR_UNKNOWN_OPCODE);
   put_u16_le(f + 32, BASIS_UI_OP_CREATE_VIEW);
 
@@ -621,9 +621,9 @@ static void test_wire_codec_positive_and_negative(void) {
     assert(op.box_style_flags == BASIS_UI_BOX_STYLE_FLAG_POINTER_EVENTS);
     assert(basis_ui_wire_next_op(&cur, &op) == 0);
   }
-  put_i32_le(f + 84, 2); /* unknown box_style flag bit 1 */
+  put_i32_le(f + 84, 4); /* unknown box_style flag bit 2 */
   assert(basis_ui_wire_validate_frame(f, 88, NULL) == BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED);
-  put_i32_le(f + 84, 7); /* unknown bits 1..2 */
+  put_i32_le(f + 84, 7); /* unknown bit 2 */
   assert(basis_ui_wire_validate_frame(f, 88, NULL) == BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED);
   put_i32_le(f + 84, -1); /* sign/high bits set */
   assert(basis_ui_wire_validate_frame(f, 88, NULL) == BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED);
@@ -730,17 +730,22 @@ static void test_wire_codec_positive_and_negative(void) {
   f[111] = 0x01U;
   assert(basis_ui_wire_validate_frame(f, 112, NULL) == BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED);
   f[111] = 0x00U;
-  /* Undefined input_flags bit 4 rejected. */
-  put_i32_le(f + 64, 16);
+  /* Undefined input_flags bit 6 rejected. */
+  put_i32_le(f + 64, 64);
   assert(basis_ui_wire_validate_frame(f, 112, NULL) == BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED);
   put_i32_le(f + 64, 13);
   /* Invalid autofill_kind rejected. */
-  put_i32_le(f + 68, 2);
+  put_i32_le(f + 68, 5);
   assert(basis_ui_wire_validate_frame(f, 112, NULL) == BASIS_UI_WIRE_ERR_INVALID_PAYLOAD);
   put_i32_le(f + 68, 1);
-  /* Non-zero reserved0 rejected. */
-  put_u32_le(f + 76, 1U);
+  /* Non-zero upper reserved bits in keyboard/return_key word rejected. */
+  put_u32_le(f + 76, 0x00010000U);
   assert(basis_ui_wire_validate_frame(f, 112, NULL) == BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED);
+  /* Invalid keyboard_type=6 and return_key_type=6 rejected. */
+  put_u32_le(f + 76, 6U);
+  assert(basis_ui_wire_validate_frame(f, 112, NULL) == BASIS_UI_WIRE_ERR_INVALID_PAYLOAD);
+  put_u32_le(f + 76, 6U << 8U);
+  assert(basis_ui_wire_validate_frame(f, 112, NULL) == BASIS_UI_WIRE_ERR_INVALID_PAYLOAD);
   put_u32_le(f + 76, 0U);
   /* font_size <= 0 and NaN rejected. */
   put_f64_le(f + 80, 0.0);
@@ -1164,7 +1169,7 @@ static void test_host_box_style_pointer_events_flag(void) {
 
   /* Frame 3: unknown flag bit must reject entire frame and preserve previous state. */
   off = 32;
-  off += append_set_box_style_flags(f + off, 1, 0xffffffffU, 2);
+  off += append_set_box_style_flags(f + off, 1, 0xffffffffU, 4);
   init_downlink_header(f, (uint32_t)off, 1, 3, 2, 1, 0);
   assert(basis_ui_host_submit(&host, f, (int32_t)off) == 0);
   assert(v1->pointer_events == 0);
@@ -1389,8 +1394,13 @@ static BasisUiMeasureResult bad_measure_cb(
     int32_t utf16_len,
     double font_size,
     int32_t has_max_width,
-    double max_width) {
+    double max_width,
+    int32_t font_weight,
+    int32_t text_align,
+    int32_t max_lines,
+    int32_t ellipsis) {
   (void)utf16; (void)utf16_len; (void)font_size; (void)has_max_width; (void)max_width;
+  (void)font_weight; (void)text_align; (void)max_lines; (void)ellipsis;
   bad_measure_ctx_t *m = (bad_measure_ctx_t *)ctx;
   m->allocs += 1;
   BasisUiMeasureResult r;
@@ -1686,9 +1696,10 @@ static void run_showcase_15_steps(const char *golden_out_path) {
 static void test_select_root_and_diagnostics(void) {
   /* Invalid root_kind rejected without clobbering the active root. */
   assert(basis_ui_select_root(BASIS_UI_ROOT_ENDURANCE_COMPOSITE) == 1);
+  assert(basis_ui_select_root(BASIS_UI_ROOT_MEDIA_FORMS) == 1);
   assert(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE) == 1);
   assert(basis_ui_select_root(-1) == 0);
-  assert(basis_ui_select_root(5) == 0);
+  assert(basis_ui_select_root(6) == 0);
   assert(basis_ui_select_root(99) == 0);
 
   int32_t inst = basis_ui_mount(1, 390.0, 844.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0);
@@ -4029,6 +4040,293 @@ static void test_abi_wake_multithreaded_and_ownership(void) {
   assert(basis_ui_host_deinit(&host2) == 0);
 }
 
+static int view_text_contains_ascii(const basis_ui_view_t *v, const char *needle) {
+  if (v == NULL || v->text == NULL || needle == NULL) {
+    return 0;
+  }
+  size_t nlen = strlen(needle);
+  if (nlen == 0U || (size_t)v->text_len < nlen) {
+    return 0;
+  }
+  for (size_t i = 0; i + nlen <= (size_t)v->text_len; i++) {
+    int match = 1;
+    for (size_t j = 0; j < nlen; j++) {
+      if (v->text[i + j] != (uint16_t)(unsigned char)needle[j]) {
+        match = 0;
+        break;
+      }
+    }
+    if (match) {
+      return 1;
+    }
+  }
+  return 0;
+}
+
+static void test_m01_media_forms_end_to_end(void) {
+  /* 1. Wire roundtrip + negative checks for RegisterImage / UnregisterImage / TextInputSubmit. */
+  {
+    uint8_t ev_buf[64];
+    size_t ev_len = 0U;
+    basis_ui_uplink_event_t ev;
+    memset(&ev, 0, sizeof(ev));
+    ev.host_gen = 1;
+    ev.event_seq = 1;
+    ev.view_id = 9;
+    ev.kind = BASIS_UI_UPLINK_TEXT_INPUT_SUBMIT;
+    assert(basis_ui_wire_encode_event(&ev, ev_buf, sizeof(ev_buf), &ev_len) == BASIS_UI_WIRE_OK);
+    assert(ev_len == 32U);
+    basis_ui_uplink_event_t dec;
+    assert(basis_ui_wire_decode_event(ev_buf, ev_len, &dec) == BASIS_UI_WIRE_OK);
+    assert(dec.kind == BASIS_UI_UPLINK_TEXT_INPUT_SUBMIT && dec.view_id == 9);
+    put_i32_le(ev_buf + 28, 1); /* non-zero aux */
+    assert(basis_ui_wire_decode_event(ev_buf, ev_len, &dec) == BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED);
+
+    /* RegisterImage (16) RGBA8 positive + bad byte_len negative + UnregisterImage (17). */
+    uint8_t f[128];
+    memset(f, 0, sizeof(f));
+    /* Header 32 + RegisterImage (32 + 16 = 48) + UnregisterImage (16) = 96 */
+    init_downlink_header(f, 96, 1, 1, 0, 2, 0);
+    put_u16_le(f + 32, BASIS_UI_OP_REGISTER_IMAGE);
+    put_i32_le(f + 36, 48);
+    put_i32_le(f + 40, 7); /* image_id */
+    put_i32_le(f + 44, BASIS_UI_IMAGE_FORMAT_RGBA8);
+    put_i32_le(f + 48, 2);
+    put_i32_le(f + 52, 2);
+    put_i32_le(f + 56, 16);
+    put_i32_le(f + 60, 0);
+    put_u16_le(f + 80, BASIS_UI_OP_UNREGISTER_IMAGE);
+    put_i32_le(f + 84, 16);
+    put_i32_le(f + 88, 7);
+    put_i32_le(f + 92, 0);
+    assert(basis_ui_wire_validate_frame(f, 96, NULL) == BASIS_UI_WIRE_OK);
+    /* Wrong RGBA8 byte_len (width=3, height=2 != 16) rejected. */
+    put_i32_le(f + 48, 3);
+    assert(basis_ui_wire_validate_frame(f, 96, NULL) == BASIS_UI_WIRE_ERR_INVALID_PAYLOAD);
+    put_i32_le(f + 48, 2);
+    /* Non-zero reserved in UnregisterImage rejected. */
+    put_i32_le(f + 92, 1);
+    assert(basis_ui_wire_validate_frame(f, 96, NULL) == BASIS_UI_WIRE_ERR_NON_ZERO_RESERVED);
+  }
+
+  /* 2. Full end-to-end verification on BASIS_UI_ROOT_MEDIA_FORMS = 5. */
+  assert(basis_ui_select_root(BASIS_UI_ROOT_MEDIA_FORMS) == 1);
+  basis_ui_host_t host;
+  assert(basis_ui_host_init(&host, 1, 1) == BASIS_TEXT_POOL_OK);
+  int32_t inst = basis_ui_mount(1, 390.0, 800.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0);
+  assert(inst > 0);
+  assert(basis_ui_host_tick(&host, inst) == 1);
+
+  assert(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_REGISTERED_IMAGES) == 3);
+  assert(basis_ui_host_active_registered_image_count(&host) == 3U);
+
+  /* Process all pending image loads (memory RGBA8, memory PNG, asset://Article.png, invalid asset, https://). */
+  int32_t img_processed = basis_ui_host_process_pending_images(&host, inst);
+  assert(img_processed >= 6);
+  assert(basis_ui_host_tick(&host, inst) == 1);
+
+  /* Verify real asset://Article.png (288x96) backfilled intrinsic layout size! */
+  const basis_ui_view_t *asset_v = basis_ui_host_find_by_a11y_label(&host, "AssetImage");
+  assert(asset_v != NULL);
+  assert(asset_v->image_load_state == 1);
+  assert(asset_v->image_decoded_width == 288 && asset_v->image_decoded_height == 96);
+  assert(fabs(asset_v->width - 288.0) < 0.01 && fabs(asset_v->height - 96.0) < 0.01);
+
+  /* Verify memory RGBA8 & PNG views loaded with 2x2 intrinsic backfill. */
+  const basis_ui_view_t *mem_rgba_v = basis_ui_host_find_by_a11y_label(&host, "MemoryRgbaImage");
+  const basis_ui_view_t *mem_png_v = basis_ui_host_find_by_a11y_label(&host, "MemoryPngImage");
+  assert(mem_rgba_v != NULL && mem_rgba_v->image_load_state == 1);
+  assert(mem_png_v != NULL && mem_png_v->image_load_state == 1);
+  assert(fabs(mem_rgba_v->width - 2.0) < 0.01 && fabs(mem_rgba_v->height - 2.0) < 0.01);
+  assert(fabs(mem_png_v->width - 2.0) < 0.01 && fabs(mem_png_v->height - 2.0) < 0.01);
+
+  /* Verify invalid asset & blocked https:// emitted IMAGE_FAILED and failed cleanly. */
+  const basis_ui_view_t *inv_v = basis_ui_host_find_by_a11y_label(&host, "InvalidAssetImage");
+  const basis_ui_view_t *http_v = basis_ui_host_find_by_a11y_label(&host, "BlockedHttpImage");
+  assert(inv_v != NULL && inv_v->image_load_state == -1);
+  assert(http_v != NULL && http_v->image_load_state == -1);
+
+  const basis_ui_view_t *status_v = basis_ui_host_find_by_a11y_label(&host, "MediaFormsStatus");
+  assert(status_v != NULL);
+  assert(view_text_contains_ascii(status_v, "loaded=3"));
+  assert(view_text_contains_ascii(status_v, "failed=2"));
+  assert(view_text_contains_ascii(status_v, "asset=288x96"));
+
+  /* Verify file:///<abs_path> load and path-traversal rejection directly on C11 host. */
+  {
+    const char *cwd = getenv("PWD");
+    assert(cwd != NULL && cwd[0] == '/');
+    char file_uri[1024];
+    snprintf(file_uri, sizeof(file_uri), "file://%s/platforms/shared/assets/Article.png", cwd);
+    /* Inject a synthetic SetImage frame on a standalone C11 host to verify file:/// and traversal. */
+    basis_ui_host_t fhost;
+    assert(basis_ui_host_init(&fhost, 9, 1) == BASIS_TEXT_POOL_OK);
+    uint8_t frame[2048];
+    memset(frame, 0, sizeof(frame));
+    size_t off = 32U;
+    /* CreateView(1, Image) + CreateView(2, Image) */
+    put_u16_le(frame + off + 0, BASIS_UI_OP_CREATE_VIEW);
+    put_i32_le(frame + off + 4, 16);
+    put_i32_le(frame + off + 8, 1);
+    put_i32_le(frame + off + 12, BASIS_UI_VIEW_IMAGE);
+    off += 16U;
+    put_u16_le(frame + off + 0, BASIS_UI_OP_CREATE_VIEW);
+    put_i32_le(frame + off + 4, 16);
+    put_i32_le(frame + off + 8, 2);
+    put_i32_le(frame + off + 12, BASIS_UI_VIEW_IMAGE);
+    off += 16U;
+    /* SetImage(1, file:///.../Article.png) */
+    size_t ulen1 = strlen(file_uri);
+    size_t rlen1 = (24U + ulen1 * 2U + 7U) & ~(size_t)7U;
+    put_u16_le(frame + off + 0, BASIS_UI_OP_SET_IMAGE);
+    put_i32_le(frame + off + 4, (int32_t)rlen1);
+    put_i32_le(frame + off + 8, 1);
+    put_i32_le(frame + off + 12, 1);
+    put_u32_le(frame + off + 16, 0U);
+    put_i32_le(frame + off + 20, (int32_t)ulen1);
+    for (size_t k = 0; k < ulen1; k++) {
+      put_u16_le(frame + off + 24U + k * 2U, (uint16_t)(unsigned char)file_uri[k]);
+    }
+    off += rlen1;
+    /* SetImage(2, asset://../shared/assets/Article.png) — traversal MUST fail! */
+    const char *trav_uri = "asset://../assets/Article.png";
+    size_t ulen2 = strlen(trav_uri);
+    size_t rlen2 = (24U + ulen2 * 2U + 7U) & ~(size_t)7U;
+    put_u16_le(frame + off + 0, BASIS_UI_OP_SET_IMAGE);
+    put_i32_le(frame + off + 4, (int32_t)rlen2);
+    put_i32_le(frame + off + 8, 2);
+    put_i32_le(frame + off + 12, 2);
+    put_u32_le(frame + off + 16, 0U);
+    put_i32_le(frame + off + 20, (int32_t)ulen2);
+    for (size_t k = 0; k < ulen2; k++) {
+      put_u16_le(frame + off + 24U + k * 2U, (uint16_t)(unsigned char)trav_uri[k]);
+    }
+    off += rlen2;
+    init_downlink_header(frame, (uint32_t)off, 9, 1, 0, 4, BASIS_UI_FLAG_FULL_SYNC);
+    assert(basis_ui_host_submit(&fhost, frame, (int32_t)off) == 1);
+    assert(basis_ui_host_process_pending_images(&fhost, inst) == 2);
+    const basis_ui_view_t *fv1 = basis_ui_host_find_view(&fhost, 1);
+    const basis_ui_view_t *fv2 = basis_ui_host_find_view(&fhost, 2);
+    assert(fv1 != NULL && fv1->image_load_state == 1 &&
+           fv1->image_decoded_width == 288 && fv1->image_decoded_height == 96);
+    assert(fv2 != NULL && fv2->image_load_state == -1);
+    assert(basis_ui_host_deinit(&fhost) == 0);
+  }
+
+  /* Verify @locus.RenderOp::DrawImage pixel readback on DrawImageCanvas matches VirtualMobileHost 100%. */
+  const basis_ui_view_t *canvas_v = basis_ui_host_find_by_a11y_label(&host, "DrawImageCanvas");
+  assert(canvas_v != NULL && canvas_v->canvas_backing != NULL);
+  assert(basis_ui_canvas_backing_sample_logical_rgba(canvas_v->canvas_backing, 10.0, 10.0) == 0xff0000ffU);
+  assert(basis_ui_canvas_backing_sample_logical_rgba(canvas_v->canvas_backing, 30.0, 10.0) == 0x00ff00ffU);
+  assert(basis_ui_canvas_backing_sample_logical_rgba(canvas_v->canvas_backing, 10.0, 30.0) == 0x0000ffffU);
+  assert(basis_ui_canvas_backing_sample_logical_rgba(canvas_v->canvas_backing, 30.0, 30.0) == 0xffff00ffU);
+  assert(basis_ui_canvas_backing_sample_logical_rgba(canvas_v->canvas_backing, 50.0, 10.0) == 0xff0000ffU);
+  assert(basis_ui_canvas_backing_sample_logical_rgba(canvas_v->canvas_backing, 70.0, 10.0) == 0x00ff00ffU);
+  assert(basis_ui_canvas_backing_sample_logical_rgba(canvas_v->canvas_backing, 50.0, 30.0) == 0x0000ffffU);
+  assert(basis_ui_canvas_backing_sample_logical_rgba(canvas_v->canvas_backing, 70.0, 30.0) == 0xffff00ffU);
+  assert(basis_ui_canvas_backing_sample_logical_rgba(canvas_v->canvas_backing, 40.5, 0.5) == 0x00000000U);
+  assert(basis_ui_canvas_backing_sample_logical_rgba(canvas_v->canvas_backing, 100.0, 20.0) == 0xffff00ffU);
+
+  /* Verify Typography (Bold > Regular, max_lines=2 height clamp, reactive bind_font_weight). */
+  const basis_ui_view_t *reg_t = basis_ui_host_find_by_a11y_label(&host, "RegularText");
+  const basis_ui_view_t *bold_t = basis_ui_host_find_by_a11y_label(&host, "BoldText");
+  const basis_ui_view_t *unclamped_t = basis_ui_host_find_by_a11y_label(&host, "UnclampedText");
+  const basis_ui_view_t *clamped_t = basis_ui_host_find_by_a11y_label(&host, "ClampedText");
+  const basis_ui_view_t *react_t = basis_ui_host_find_by_a11y_label(&host, "ReactiveWeightText");
+  const basis_ui_view_t *wbtn_v = basis_ui_host_find_by_a11y_label(&host, "ToggleWeightBtn");
+  assert(reg_t != NULL && bold_t != NULL && unclamped_t != NULL && clamped_t != NULL && react_t != NULL && wbtn_v != NULL);
+  assert(bold_t->width > reg_t->width);
+  assert(clamped_t->height < unclamped_t->height);
+  assert(fabs(clamped_t->height - 40.0) < 0.01);
+  double react_w_before = react_t->width;
+  assert(basis_ui_host_enqueue_press(&host, inst, wbtn_v->view_id) == 1);
+  assert(basis_ui_host_tick(&host, inst) == 1);
+  react_t = basis_ui_host_find_by_a11y_label(&host, "ReactiveWeightText");
+  assert(react_t != NULL && react_t->width > react_w_before);
+
+  /* Verify ContainerBuilder::clips_to_bounds and bounded parent/scroll layout dimensions. */
+  const basis_ui_view_t *clipped_v = basis_ui_host_find_by_a11y_label(&host, "ClippedCard");
+  assert(clipped_v != NULL && clipped_v->clips_to_bounds == 1);
+  const basis_ui_view_t *card_parent_v = basis_ui_host_find_view(&host, clipped_v->parent_id);
+  assert(card_parent_v != NULL);
+  assert(fabs(card_parent_v->width - 390.0) < 0.5);
+  assert(card_parent_v->height > 0.0 && card_parent_v->height < 4000.0);
+
+  /* Verify Form inputs & on_submit + dynamic unmount cleanup (image & callback). */
+  const basis_ui_view_t *email_v = basis_ui_host_find_by_a11y_label(&host, "EmailField");
+  const basis_ui_view_t *pw_v = basis_ui_host_find_by_a11y_label(&host, "PasswordField");
+  assert(email_v != NULL && pw_v != NULL);
+  assert(email_v->text_input_autofill == BASIS_UI_AUTOFILL_EMAIL);
+  assert(email_v->text_input_keyboard_type == BASIS_UI_KEYBOARD_EMAIL);
+  assert(email_v->text_input_return_key_type == BASIS_UI_RETURN_KEY_NEXT);
+  assert(email_v->text_input_autocorrect == 1 && email_v->text_input_secure == 0);
+  assert(pw_v->text_input_secure == 1 && pw_v->text_input_autocorrect == 0);
+  assert(pw_v->text_input_autofill == BASIS_UI_AUTOFILL_PASSWORD);
+  assert(pw_v->text_input_return_key_type == BASIS_UI_RETURN_KEY_DONE);
+
+  assert(basis_ui_host_enqueue_text_input_submit(&host, inst, pw_v->view_id) == 1);
+  assert(basis_ui_host_tick(&host, inst) == 1);
+  status_v = basis_ui_host_find_by_a11y_label(&host, "MediaFormsStatus");
+  assert(view_text_contains_ascii(status_v, "submits=1"));
+
+  /* Plain scroll_view keyboard avoidance (D-08, N-04). */
+  const basis_ui_view_t *sv_v = basis_ui_host_find_by_a11y_label(&host, "MediaFormsScroll");
+  assert(sv_v != NULL);
+  assert(fabs(sv_v->width - 390.0) < 0.5);
+  assert(fabs(sv_v->scroll_content_width - 390.0) < 0.5);
+  double base_ch = sv_v->scroll_content_height;
+  assert(basis_ui_host_enqueue_text_input_focus(&host, inst, pw_v->view_id, 1) == 1);
+  assert(basis_ui_host_tick(&host, inst) == 1);
+  assert(basis_ui_host_enqueue_environment_ext(
+      &host, inst, 0, 390.0, 800.0, 2.0, 0.0, 0.0, 0.0, 0.0, 300.0, 1.0) == 1);
+  assert(basis_ui_host_tick(&host, inst) == 1);
+  sv_v = basis_ui_host_find_by_a11y_label(&host, "MediaFormsScroll");
+  assert(sv_v->scroll_content_height >= base_ch + 299.0);
+  assert(sv_v->scroll_offset_y > 0.0);
+  /* Dismiss keyboard -> content_height and offset restore cleanly. */
+  assert(basis_ui_host_enqueue_environment_ext(
+      &host, inst, 0, 390.0, 800.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0) == 1);
+  assert(basis_ui_host_tick(&host, inst) == 1);
+  sv_v = basis_ui_host_find_by_a11y_label(&host, "MediaFormsScroll");
+  assert(fabs(sv_v->scroll_content_height - base_ch) < 0.01);
+
+  /* ToggleDynamicBtn unmounts dynamic memory image & dynamic on_submit field. */
+  int32_t cbs_before = basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_CALLBACKS);
+  const basis_ui_view_t *dyn_btn = basis_ui_host_find_by_a11y_label(&host, "ToggleDynamicBtn");
+  assert(dyn_btn != NULL);
+  assert(basis_ui_host_enqueue_press(&host, inst, dyn_btn->view_id) == 1);
+  assert(basis_ui_host_tick(&host, inst) == 1);
+  assert(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_REGISTERED_IMAGES) == 2);
+  assert(basis_ui_host_active_registered_image_count(&host) == 2U);
+  assert(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_CALLBACKS) == cbs_before - 1);
+
+  /* Dispose and verify strict cleanliness. */
+  basis_ui_host_destroy_views(&host);
+  basis_ui_install(basis_ui_host_callbacks(&host));
+  assert(basis_ui_dispose(inst) == 1);
+  basis_ui_install((BasisUiCallbacks){0});
+  assert(basis_text_pool_is_clean(&host.pool));
+  assert(basis_ui_host_deinit(&host) == 0);
+
+  /* 3. 20-round media_forms mount/load/toggle/dispose ASan/UBSan leak stress. */
+  for (int round = 0; round < 20; round++) {
+    basis_ui_host_t rh;
+    assert(basis_ui_host_init(&rh, round + 1, 1) == BASIS_TEXT_POOL_OK);
+    int32_t rinst = basis_ui_mount(round + 1, 390.0, 800.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0);
+    assert(rinst > 0);
+    assert(basis_ui_host_tick(&rh, rinst) == 1);
+    (void)basis_ui_host_process_pending_images(&rh, rinst);
+    assert(basis_ui_host_tick(&rh, rinst) == 1);
+    basis_ui_host_destroy_views(&rh);
+    basis_ui_install(basis_ui_host_callbacks(&rh));
+    assert(basis_ui_dispose(rinst) == 1);
+    basis_ui_install((BasisUiCallbacks){0});
+    assert(basis_text_pool_is_clean(&rh.pool));
+    assert(basis_ui_host_deinit(&rh) == 0);
+  }
+  assert(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE) == 1);
+}
+
 int main(int argc, char **argv) {
   const char *golden_out = NULL;
   const char *list_editor_golden_out = NULL;
@@ -4087,6 +4385,7 @@ int main(int argc, char **argv) {
   test_abi_reconnect_ext();
   test_abi_wake_multithreaded_and_ownership();
   test_select_root_and_diagnostics();
+  test_m01_media_forms_end_to_end();
   test_nav_canvas_wire_negative_and_positive();
   test_canvas_backing_exact_damage_union_and_primitives();
   test_def06_large_finite_coords_and_oversized_canvas();

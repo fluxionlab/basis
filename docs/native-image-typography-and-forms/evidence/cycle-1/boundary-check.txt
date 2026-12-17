@@ -1,0 +1,87 @@
+=== git status --short ===
+ M platforms/android_ui/app/src/androidTest/java/lab/fluxion/basis/ui/BasisUIHostInstrumentedTest.java
+ M platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIHost.java
+ M platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/UiNative.java
+ M platforms/android_ui/bridge_ui.c
+ M platforms/ios_ui/BasisUIHost.m
+ M platforms/ios_ui/BasisUIHostTests.m
+ M platforms/shared/basis_ui_canvas.c
+ M platforms/shared/basis_ui_canvas.h
+ M platforms/shared/basis_ui_host.c
+ M platforms/shared/basis_ui_host.h
+ M platforms/shared/basis_ui_roundtrip.c
+ M platforms/shared/basis_ui_wire.c
+ M platforms/shared/basis_ui_wire.h
+ M scripts/check-ui-facade.py
+ M scripts/check-ui-jni.py
+ M src/ui/builders.mbt
+ M src/ui/canvas_raster.mbt
+ M src/ui/core.mbt
+ M src/ui/pkg.generated.mbti
+ M src/ui/text_input.mbt
+ M src/ui/types.mbt
+ M src/ui/virtual_host.mbt
+ M src/ui_demos/golden.mbt
+ M src/ui_demos/pkg.generated.mbti
+ M src/ui_native/abi.h
+ M src/ui_native/entry.mbt
+ M src/ui_native/entry_test.mbt
+ M src/ui_native/moon.pkg
+ M src/ui_native/stub.c
+ M src/ui_wire/codec.mbt
+ M src/ui_wire/pkg.generated.mbti
+ M src/ui_wire/types.mbt
+ M src/ui_wire/wire_test.mbt
+?? docs/native-image-typography-and-forms/
+?? src/ui/media_forms_test.mbt
+?? src/ui/png_decode.mbt
+?? src/ui_demos/media_forms_demo.mbt
+=== git diff --name-only 283ee357f113cc51e112f8f57b8be5c56eb46dc7 ===
+platforms/android_ui/app/src/androidTest/java/lab/fluxion/basis/ui/BasisUIHostInstrumentedTest.java
+platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIHost.java
+platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/UiNative.java
+platforms/android_ui/bridge_ui.c
+platforms/ios_ui/BasisUIHost.m
+platforms/ios_ui/BasisUIHostTests.m
+platforms/shared/basis_ui_canvas.c
+platforms/shared/basis_ui_canvas.h
+platforms/shared/basis_ui_host.c
+platforms/shared/basis_ui_host.h
+platforms/shared/basis_ui_roundtrip.c
+platforms/shared/basis_ui_wire.c
+platforms/shared/basis_ui_wire.h
+scripts/check-ui-facade.py
+scripts/check-ui-jni.py
+src/ui/builders.mbt
+src/ui/canvas_raster.mbt
+src/ui/core.mbt
+src/ui/pkg.generated.mbti
+src/ui/text_input.mbt
+src/ui/types.mbt
+src/ui/virtual_host.mbt
+src/ui_demos/golden.mbt
+src/ui_demos/pkg.generated.mbti
+src/ui_native/abi.h
+src/ui_native/entry.mbt
+src/ui_native/entry_test.mbt
+src/ui_native/moon.pkg
+src/ui_native/stub.c
+src/ui_wire/codec.mbt
+src/ui_wire/pkg.generated.mbti
+src/ui_wire/types.mbt
+src/ui_wire/wire_test.mbt
+=== .deps status ===
+.deps/delta: 0 dirty
+.deps/layout: 0 dirty
+.deps/locus: 0 dirty
+=== Phase 1 red-line check ===
+REDLINE_OK: 0 Phase 1 or locked files modified
+=== mbti drift check ===
+Finished. moon: no work to do
+Finished. moon: no work to do
+ src/ui/pkg.generated.mbti       | 63 +++++++++++++++++++++++++++++++++++
+ src/ui_demos/pkg.generated.mbti |  2 ++
+ src/ui_wire/pkg.generated.mbti  | 73 +++++++++++++++++++++++++++++++++++++----
+ 3 files changed, 132 insertions(+), 6 deletions(-)
+=== moon fmt --check ===
+Finished. moon: ran 5 tasks, now up to date

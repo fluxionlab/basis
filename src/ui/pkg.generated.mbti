@@ -11,6 +11,7 @@ import {
   "fluxionlab/layout/tree",
   "fluxionlab/locus/input",
   "fluxionlab/locus/math",
+  "fluxionlab/locus/primitive",
   "fluxionlab/locus/scene",
   "moonbitlang/core/debug",
 }
@@ -230,6 +231,7 @@ pub fn ContainerBuilder::bind_opacity(Self, () -> Double) -> Unit
 pub fn ContainerBuilder::bind_style(Self, () -> @style.BoxStyle) -> Unit
 pub fn ContainerBuilder::border(Self, Color, Double) -> Unit
 pub fn ContainerBuilder::children(Self, (ViewCtx) -> Unit) -> Unit
+pub fn ContainerBuilder::clips_to_bounds(Self, Bool) -> Unit
 pub fn ContainerBuilder::corner_radius(Self, Double) -> Unit
 pub fn ContainerBuilder::handle(Self) -> ViewHandle
 pub fn ContainerBuilder::mount(Self) -> Unit
@@ -238,18 +240,32 @@ pub fn ContainerBuilder::opacity(Self, Double) -> Unit
 pub fn ContainerBuilder::position(Self, @style.Position) -> Unit
 pub fn ContainerBuilder::style(Self, @style.BoxStyle) -> Unit
 
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum FontWeight {
+  Regular
+  Medium
+  Semibold
+  Bold
+}
+pub fn FontWeight::from_code(Int32) -> Self?
+pub fn FontWeight::to_code(Self) -> Int32
+
 pub struct FourPartyTextPool {
   // private fields
 }
 pub fn FourPartyTextPool::active_count(Self) -> Int32
 pub fn FourPartyTextPool::begin_draw_flight(Self, Int32) -> Bool
 pub fn FourPartyTextPool::cancel_candidate(Self, Int32) -> Bool
+pub fn FourPartyTextPool::ellipsis_of(Self, Int32) -> Bool?
 pub fn FourPartyTextPool::end_candidate(Self, Int32) -> Bool
 pub fn FourPartyTextPool::end_draw_flight(Self, Int32) -> Bool
+pub fn FourPartyTextPool::font_family_of(Self, Int32) -> String?
 pub fn FourPartyTextPool::font_size_of(Self, Int32) -> Double?
+pub fn FourPartyTextPool::font_weight_of(Self, Int32) -> Int32?
 pub fn FourPartyTextPool::is_clean(Self) -> Bool
 pub fn FourPartyTextPool::is_live(Self, Int32) -> Bool
 pub fn FourPartyTextPool::layout_release_count(Self) -> Int32
+pub fn FourPartyTextPool::max_lines_of(Self, Int32) -> Int32?
 pub fn FourPartyTextPool::measure(Self, String, @text.TextStyle, @style.AvailableSpace, @style.AvailableSpace) -> @text.TextMeasureResult
 pub fn FourPartyTextPool::measure_count(Self) -> Int32
 pub fn FourPartyTextPool::new(start_id? : Int32) -> Self
@@ -257,6 +273,7 @@ pub fn FourPartyTextPool::physical_free_count(Self) -> Int32
 pub fn FourPartyTextPool::premature_release_count(Self) -> Int32
 pub fn FourPartyTextPool::release(Self, @geom.ShapedTextId) -> Unit
 pub fn FourPartyTextPool::stage_candidate(Self, Int32) -> Bool
+pub fn FourPartyTextPool::text_align_of(Self, Int32) -> Int32?
 pub fn FourPartyTextPool::text_of(Self, Int32) -> String?
 pub fn FourPartyTextPool::view_acquire(Self, Int32) -> Bool
 pub fn FourPartyTextPool::view_retire(Self, Int32) -> Bool
@@ -282,6 +299,22 @@ pub fn ImageBuilder::opacity(Self, Double) -> Unit
 pub fn ImageBuilder::position(Self, @style.Position) -> Unit
 pub fn ImageBuilder::style(Self, @style.BoxStyle) -> Unit
 pub fn ImageBuilder::tint(Self, Color) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) enum ImageData {
+  Png(Bytes)
+  Rgba8(width~ : Int32, height~ : Int32, pixels~ : Bytes)
+}
+
+#derive(Eq, Hash, @debug.Debug)
+pub struct ImageHandle {
+  // private fields
+}
+pub fn ImageHandle::image_id(Self) -> Int32
+pub fn ImageHandle::invalid() -> Self
+pub fn ImageHandle::is_valid(Self) -> Bool
+pub fn ImageHandle::locus_image_id(Self) -> @primitive.ImageId
+pub fn ImageHandle::uri(Self) -> String
 
 pub struct NavController {
   // private fields
@@ -397,6 +430,15 @@ pub fn ScrollViewBuilder::position(Self, @style.Position) -> Unit
 pub fn ScrollViewBuilder::style(Self, @style.BoxStyle) -> Unit
 pub fn ScrollViewBuilder::vertical(Self, Bool) -> Unit
 
+#derive(Eq, Hash, @debug.Debug)
+pub(all) enum TextAlign {
+  Start
+  Center
+  End
+}
+pub fn TextAlign::from_code(Int32) -> Self?
+pub fn TextAlign::to_code(Self) -> Int32
+
 pub struct TextBuilder {
   // private fields
 }
@@ -405,21 +447,27 @@ pub fn TextBuilder::background(Self, Color) -> Unit
 pub fn TextBuilder::bind_a11y_label(Self, () -> String) -> Unit
 pub fn TextBuilder::bind_background(Self, () -> Color) -> Unit
 pub fn TextBuilder::bind_color(Self, () -> Color) -> Unit
+pub fn TextBuilder::bind_font_weight(Self, () -> FontWeight) -> Unit
 pub fn TextBuilder::bind_opacity(Self, () -> Double) -> Unit
 pub fn TextBuilder::bind_style(Self, () -> @style.BoxStyle) -> Unit
 pub fn TextBuilder::color(Self, Color) -> Unit
+pub fn TextBuilder::ellipsis(Self, Bool) -> Unit
 pub fn TextBuilder::font_size(Self, Double) -> Unit
+pub fn TextBuilder::font_weight(Self, FontWeight) -> Unit
 pub fn TextBuilder::handle(Self) -> ViewHandle
+pub fn TextBuilder::max_lines(Self, Int32) -> Unit
 pub fn TextBuilder::mount(Self) -> Unit
 pub fn TextBuilder::opacity(Self, Double) -> Unit
 pub fn TextBuilder::position(Self, @style.Position) -> Unit
 pub fn TextBuilder::style(Self, @style.BoxStyle) -> Unit
+pub fn TextBuilder::text_align(Self, TextAlign) -> Unit
 pub fn TextBuilder::text_style(Self, @text.TextStyle) -> Unit
 
 pub struct TextFieldBuilder {
   // private fields
 }
 pub fn TextFieldBuilder::a11y(Self, role? : @ui_wire.A11yRole, label? : String) -> Unit
+pub fn TextFieldBuilder::autocorrect(Self, Bool) -> Unit
 pub fn TextFieldBuilder::autofill(Self, @ui_wire.AutofillKind) -> Unit
 pub fn TextFieldBuilder::background(Self, Color) -> Unit
 pub fn TextFieldBuilder::bind_a11y_label(Self, () -> String) -> Unit
@@ -436,14 +484,18 @@ pub fn TextFieldBuilder::corner_radius(Self, Double) -> Unit
 pub fn TextFieldBuilder::editable(Self, Bool) -> Unit
 pub fn TextFieldBuilder::font_size(Self, Double) -> Unit
 pub fn TextFieldBuilder::handle(Self) -> ViewHandle
+pub fn TextFieldBuilder::keyboard_type(Self, @ui_wire.KeyboardType) -> Unit
 pub fn TextFieldBuilder::mount(Self) -> Unit
 pub fn TextFieldBuilder::on_change(Self, (String) -> Unit) -> Unit
 pub fn TextFieldBuilder::on_focus(Self, (Bool) -> Unit) -> Unit
 pub fn TextFieldBuilder::on_pointer(Self, (PointerEvent) -> Unit) -> Unit
 pub fn TextFieldBuilder::on_state_change(Self, (TextInputState) -> Unit) -> Unit
+pub fn TextFieldBuilder::on_submit(Self, () -> Unit) -> Unit
 pub fn TextFieldBuilder::opacity(Self, Double) -> Unit
 pub fn TextFieldBuilder::placeholder(Self, String) -> Unit
 pub fn TextFieldBuilder::position(Self, @style.Position) -> Unit
+pub fn TextFieldBuilder::return_key_type(Self, @ui_wire.ReturnKeyType) -> Unit
+pub fn TextFieldBuilder::secure(Self, Bool) -> Unit
 pub fn TextFieldBuilder::style(Self, @style.BoxStyle) -> Unit
 pub fn TextFieldBuilder::value(Self, String) -> Unit
 
@@ -465,6 +517,7 @@ pub struct UiApp {
 pub fn UiApp::active_callback_slot_count(Self) -> Int32
 pub fn UiApp::active_canvas_count(Self) -> Int32
 pub fn UiApp::active_nav_overlay_count(Self) -> Int32
+pub fn UiApp::active_registered_image_count(Self) -> Int32
 pub fn UiApp::active_view_count(Self) -> Int32
 pub fn UiApp::active_virtual_list_departing_rows(Self) -> Int32
 pub fn UiApp::active_virtual_list_mounted_rows(Self) -> Int32
@@ -488,6 +541,9 @@ pub fn UiApp::nav_overlay_stats(Self, ViewHandle) -> NavOverlayStats?
 pub fn UiApp::peak_virtual_list_layout_nodes(Self) -> Int32
 pub fn UiApp::peak_virtual_list_mounted_rows(Self) -> Int32
 pub fn UiApp::reconnect(Self, Int32, Double, Double, Double, &@text.TextMeasurer, dark_mode? : Bool, safe_area? : SafeAreaInsets, keyboard_inset? : Double, font_scale? : Double) -> Bool
+pub fn UiApp::register_image(Self, ImageData) -> ImageHandle
+pub fn UiApp::register_png_image(Self, Bytes) -> ImageHandle
+pub fn UiApp::register_rgba8_image(Self, Int32, Int32, Bytes) -> ImageHandle
 pub fn UiApp::reorder_children(Self, ViewHandle, Array[Int32]) -> Bool
 pub fn UiApp::request_frame(Self) -> Unit
 pub fn UiApp::runtime_diagnostics(Self) -> @core.RetainedDiagnostics
@@ -497,6 +553,7 @@ pub fn UiApp::set_wake_handler(Self, (() -> Unit)?) -> Unit
 pub fn UiApp::stale_text_writes_ignored(Self) -> Int32
 pub fn UiApp::stats(Self) -> UiStats
 pub fn UiApp::text_input_state(Self, ViewHandle) -> TextInputState?
+pub fn UiApp::unregister_image(Self, ImageHandle) -> Bool
 pub fn UiApp::virtual_list_stats(Self, ViewHandle) -> VirtualListStats?
 
 #derive(Eq, @debug.Debug)
@@ -525,6 +582,9 @@ pub fn ViewCtx::dark_mode(Self) -> Bool
 pub fn ViewCtx::font_scale(Self) -> Double
 pub fn ViewCtx::keyboard_inset(Self) -> Double
 pub fn ViewCtx::mount_dynamic(Self, () -> Bool, (Self) -> Unit) -> Unit
+pub fn ViewCtx::register_image(Self, ImageData) -> ImageHandle
+pub fn ViewCtx::register_png_image(Self, Bytes) -> ImageHandle
+pub fn ViewCtx::register_rgba8_image(Self, Int32, Int32, Bytes) -> ImageHandle
 pub fn ViewCtx::reorder_children(Self, ViewHandle, Array[Int32]) -> Bool
 pub fn ViewCtx::request_frame(Self) -> Unit
 pub fn ViewCtx::runtime(Self) -> @core.Runtime
@@ -533,6 +593,7 @@ pub fn ViewCtx::scale_factor(Self) -> Double
 pub fn ViewCtx::scheduler(Self) -> @core.QueueScheduler
 pub fn ViewCtx::scope(Self) -> @core.OwnerScope
 pub fn ViewCtx::trigger_haptic(Self, @ui_wire.HapticKind, view? : ViewHandle) -> Unit
+pub fn ViewCtx::unregister_image(Self, ImageHandle) -> Bool
 pub fn ViewCtx::viewport_height(Self) -> Double
 pub fn ViewCtx::viewport_width(Self) -> Double
 
@@ -591,6 +652,7 @@ pub struct VirtualMobileHost {
   // private fields
 }
 pub fn VirtualMobileHost::accepted_frames(Self) -> Int32
+pub fn VirtualMobileHost::active_registered_image_count(Self) -> Int32
 pub fn VirtualMobileHost::active_view_count(Self) -> Int32
 pub fn VirtualMobileHost::canvas_diff_against_full_redraw(Self, UiApp, Int32) -> Int32
 pub fn VirtualMobileHost::destroy(Self) -> Unit
@@ -605,6 +667,7 @@ pub fn VirtualMobileHost::encode_press(Self, Int32) -> Bytes raise @ui_wire.Wire
 pub fn VirtualMobileHost::encode_scroll(Self, Int32, Double, Double, viewport_w? : Double, viewport_h? : Double, dragging? : Bool, decelerating? : Bool) -> Bytes raise @ui_wire.WireError
 pub fn VirtualMobileHost::encode_text_input_focus(Self, Int32, focused~ : Bool) -> Bytes raise @ui_wire.WireError
 pub fn VirtualMobileHost::encode_text_input_snapshot(Self, Int32, text~ : String, sel_start~ : Int32, sel_end~ : Int32, marked_start? : Int32, marked_end? : Int32, focused? : Bool) -> Bytes raise @ui_wire.WireError
+pub fn VirtualMobileHost::encode_text_input_submit(Self, Int32) -> Bytes raise @ui_wire.WireError
 pub fn VirtualMobileHost::find_by_a11y_label(Self, String) -> VirtualView?
 pub fn VirtualMobileHost::haptic_log(Self) -> Array[(Int32, @ui_wire.HapticKind, Int32)]
 pub fn VirtualMobileHost::host_gen(Self) -> Int32

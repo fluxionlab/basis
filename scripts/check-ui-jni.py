@@ -102,6 +102,7 @@ expected_native = {
     'nativeEnqueueScroll',
     'nativeEnqueueTextInputSnapshot',
     'nativeEnqueueTextInputFocus',
+    'nativeEnqueueTextInputSubmit',
     'nativeEnqueueNavTransaction',
     'nativeEnqueueCanvasA11yAction',
     'nativeEnqueueCanvasBackingLost',

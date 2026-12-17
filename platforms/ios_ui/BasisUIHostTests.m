@@ -705,6 +705,14 @@ static void *basisUIWakeWorkerThread(void *raw) {
     [_focusEvents addObject:[NSString stringWithFormat:@"%d:%d", (int)viewId, focused ? 1 : 0]];
     return YES;
 }
+- (BOOL)dispatchTextInputSubmitForViewId:(int32_t)viewId {
+    (void)viewId;
+    return YES;
+}
+- (nullable UIImage *)registeredImageForId:(int32_t)imageId {
+    (void)imageId;
+    return nil;
+}
 - (BOOL)dispatchNavTransactionForViewId:(int32_t)viewId
                                   phase:(basis_ui_nav_tx_phase_t)phase
                           transactionId:(int32_t)transactionId
@@ -1251,8 +1259,8 @@ static void *basisUIWakeWorkerThread(void *raw) {
     // Allocate two real CoreText paragraphs A and B via measure callback.
     const uint16_t textA[] = {'A', 'l', 'p', 'h', 'a'};
     const uint16_t textB[] = {'B', 'e', 't', 'a'};
-    BasisUiMeasureResult mA = cb.measure(cb.context, textA, 5, 16.0, 0, 0.0);
-    BasisUiMeasureResult mB = cb.measure(cb.context, textB, 4, 16.0, 0, 0.0);
+    BasisUiMeasureResult mA = cb.measure(cb.context, textA, 5, 16.0, 0, 0.0, 400, 0, 0, 0);
+    BasisUiMeasureResult mB = cb.measure(cb.context, textB, 4, 16.0, 0, 0.0, 400, 0, 0, 0);
     XCTAssertEqual(mA.id, 100);
     XCTAssertEqual(mB.id, 101);
     XCTAssertEqual(host.cfAllocCount, 2);
@@ -2960,8 +2968,8 @@ static BOOL awaitWeakObjectNil(__weak id *weakRef, NSTimeInterval timeoutSec) {
         const uint16_t captionU16[] = {'Q', '0', '3', ' ', 'C', 'G'};
         BasisUiCallbacks cbInc = [hostInc callbacks];
         BasisUiCallbacks cbRef = [hostRef callbacks];
-        BasisUiMeasureResult mInc = cbInc.measure(cbInc.context, captionU16, 6, 12.0, 1, 100.0);
-        BasisUiMeasureResult mRef = cbRef.measure(cbRef.context, captionU16, 6, 12.0, 1, 100.0);
+        BasisUiMeasureResult mInc = cbInc.measure(cbInc.context, captionU16, 6, 12.0, 1, 100.0, 400, 0, 0, 0);
+        BasisUiMeasureResult mRef = cbRef.measure(cbRef.context, captionU16, 6, 12.0, 1, 100.0, 400, 0, 0, 0);
         XCTAssertGreaterThan(mInc.id, 0);
         XCTAssertEqual(mInc.id, mRef.id);
         int32_t textIds[1] = {mInc.id};
@@ -3829,11 +3837,11 @@ static BOOL awaitWeakObjectNil(__weak id *weakRef, NSTimeInterval timeoutSec) {
                                            rootContainerView:stage];
 
     uint8_t frame[2048];
-    // Negative control: unknown SetBoxStyle flag bit (2) MUST be rejected.
+    // Negative control: unknown SetBoxStyle flag bit (4) MUST be rejected.
     size_t off = BASIS_UI_HEADER_BYTES;
     off += appendCreateView(frame + off, 1, BASIS_UI_VIEW_BOX);
     off += appendInsertChild(frame + off, 0, 1, 0);
-    off += appendSetBoxStyleWithFlags(frame + off, 1, 0x2563ebffU, BASIS_UI_A11Y_GROUP, "Bad", 2);
+    off += appendSetBoxStyleWithFlags(frame + off, 1, 0x2563ebffU, BASIS_UI_A11Y_GROUP, "Bad", 4);
     initDownlinkHeader(frame, (uint32_t)off, 51, 1, 0, 3, BASIS_UI_FLAG_FULL_SYNC);
     XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 0);
     XCTAssertEqual(host.activeViewCount, 0U);
@@ -5119,6 +5127,888 @@ static BOOL awaitWeakObjectNil(__weak id *weakRef, NSTimeInterval timeoutSec) {
 
     [stage1 removeFromSuperview];
     [stage2 removeFromSuperview];
+    XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE), 1);
+}
+
+static BasisUICoreTextParagraph *createCoreTextParaStyledFromString(
+    NSString *str,
+    double fontSize,
+    BOOL hasMaxWidth,
+    double maxWidth,
+    int32_t fontWeight,
+    int32_t textAlign,
+    int32_t maxLines,
+    BOOL ellipsis) {
+    NSUInteger len = str.length;
+    uint16_t stackBuf[512];
+    uint16_t *buf = stackBuf;
+    uint16_t *heapBuf = NULL;
+    if (len > 512U) {
+        heapBuf = (uint16_t *)malloc(len * sizeof(uint16_t));
+        buf = heapBuf;
+    }
+    if (len > 0U && buf != NULL) {
+        [str getCharacters:buf range:NSMakeRange(0U, len)];
+    }
+    BasisUICoreTextParagraph *para = BasisUICoreTextParagraphCreateStyled(
+        (len > 0U) ? buf : NULL,
+        (int32_t)len,
+        fontSize,
+        hasMaxWidth,
+        maxWidth,
+        fontWeight,
+        textAlign,
+        maxLines,
+        ellipsis);
+    free(heapBuf);
+    return para;
+}
+
+static BasisUICoreTextParagraph *createCoreTextParaFromString(
+    NSString *str,
+    double fontSize,
+    BOOL hasMaxWidth,
+    double maxWidth) {
+    return createCoreTextParaStyledFromString(
+        str, fontSize, hasMaxWidth, maxWidth, 400, 0, 0, NO);
+}
+
+static BOOL nsStringHasLoneSurrogate(NSString *s) {
+    NSUInteger len = s.length;
+    for (NSUInteger i = 0U; i < len; i++) {
+        unichar ch = [s characterAtIndex:i];
+        if (ch >= 0xD800 && ch <= 0xDBFF) {
+            if (i + 1U >= len) {
+                return YES;
+            }
+            unichar lo = [s characterAtIndex:(i + 1U)];
+            if (lo < 0xDC00 || lo > 0xDFFF) {
+                return YES;
+            }
+            i += 1U;
+        } else if (ch >= 0xDC00 && ch <= 0xDFFF) {
+            return YES;
+        }
+    }
+    return NO;
+}
+
+static BOOL coreTextParagraphHasSplitSurrogate(BasisUICoreTextParagraph *para, NSString *source) {
+    if (para == NULL || para->lines == NULL) {
+        return YES;
+    }
+    CFIndex count = CFArrayGetCount(para->lines);
+    if (para->lineStrings != NULL && CFArrayGetCount(para->lineStrings) == count) {
+        for (CFIndex i = 0; i < count; i++) {
+            NSString *ls = (__bridge NSString *)CFArrayGetValueAtIndex(para->lineStrings, i);
+            if (nsStringHasLoneSurrogate(ls)) {
+                return YES;
+            }
+        }
+    }
+    for (CFIndex i = 0; i < count; i++) {
+        CTLineRef line = (CTLineRef)CFArrayGetValueAtIndex(para->lines, i);
+        CFRange r = CTLineGetStringRange(line);
+        if (r.location >= 0 && r.length > 0 &&
+            (NSUInteger)(r.location + r.length) <= source.length) {
+            unichar first = [source characterAtIndex:(NSUInteger)r.location];
+            unichar last = [source characterAtIndex:(NSUInteger)(r.location + r.length - 1)];
+            if ((first >= 0xDC00 && first <= 0xDFFF) || (last >= 0xD800 && last <= 0xDBFF)) {
+                return YES;
+            }
+        }
+    }
+    return NO;
+}
+
+static NSData *renderLayerToRGBA1x(UIView *view, int32_t widthPx, int32_t heightPx) {
+    if (view == nil || widthPx <= 0 || heightPx <= 0) {
+        return [NSData data];
+    }
+    size_t rowBytes = (size_t)widthPx * 4U;
+    size_t totalBytes = rowBytes * (size_t)heightPx;
+    NSMutableData *buf = [NSMutableData dataWithLength:totalBytes];
+    CGColorSpaceRef cs = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    CGBitmapInfo info = (CGBitmapInfo)kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big;
+    CGContextRef ctx = CGBitmapContextCreate(
+        buf.mutableBytes, (size_t)widthPx, (size_t)heightPx, 8U, rowBytes, cs, info);
+    CGColorSpaceRelease(cs);
+    if (ctx == NULL) {
+        return [NSData data];
+    }
+    // Flip to top-left origin so row 0 corresponds to y = 0.
+    CGContextTranslateCTM(ctx, 0.0, (CGFloat)heightPx);
+    CGContextScaleCTM(ctx, 1.0, -1.0);
+    [view.layer renderInContext:ctx];
+    CGContextRelease(ctx);
+    return buf;
+}
+
+static uint32_t sampleStraightRGBAFromPremulBuffer(
+    NSData *buf,
+    int32_t widthPx,
+    int32_t heightPx,
+    int32_t x,
+    int32_t y) {
+    if (buf == nil || x < 0 || x >= widthPx || y < 0 || y >= heightPx) {
+        return 0U;
+    }
+    size_t offset = ((size_t)y * (size_t)widthPx + (size_t)x) * 4U;
+    if (offset + 4U > buf.length) {
+        return 0U;
+    }
+    const uint8_t *p = (const uint8_t *)buf.bytes + offset;
+    uint32_t r = (uint32_t)p[0];
+    uint32_t g = (uint32_t)p[1];
+    uint32_t b = (uint32_t)p[2];
+    uint32_t a = (uint32_t)p[3];
+    if (a == 0U) {
+        return 0U;
+    }
+    if (a == 255U) {
+        return (r << 24) | (g << 16) | (b << 8) | 255U;
+    }
+    uint32_t ur = (r * 255U + a / 2U) / a;
+    uint32_t ug = (g * 255U + a / 2U) / a;
+    uint32_t ub = (b * 255U + a / 2U) / a;
+    if (ur > 255U) ur = 255U;
+    if (ug > 255U) ug = 255U;
+    if (ub > 255U) ub = 255U;
+    return (ur << 24) | (ug << 16) | (ub << 8) | a;
+}
+
+static double horizontalAlphaCentroidX(NSData *buf, int32_t widthPx, int32_t heightPx) {
+    if (buf == nil || widthPx <= 0 || heightPx <= 0) {
+        return -1.0;
+    }
+    const uint8_t *bytes = (const uint8_t *)buf.bytes;
+    double sumW = 0.0;
+    double sumWX = 0.0;
+    for (int32_t y = 0; y < heightPx; y++) {
+        for (int32_t x = 0; x < widthPx; x++) {
+            size_t off = ((size_t)y * (size_t)widthPx + (size_t)x) * 4U;
+            if (off + 4U <= buf.length) {
+                uint8_t a = bytes[off + 3U];
+                if (a > 16U) {
+                    double w = (double)a;
+                    sumW += w;
+                    sumWX += w * ((double)x + 0.5);
+                }
+            }
+        }
+    }
+    return (sumW > 0.0) ? (sumWX / sumW) : -1.0;
+}
+
+static size_t appendSetImageASCII(
+    uint8_t *p,
+    int32_t viewId,
+    int32_t requestId,
+    uint32_t tintRGBA,
+    const char *asciiSrc) {
+    size_t ulen = strlen(asciiSrc);
+    size_t rlen = (24U + ulen * 2U + 7U) & ~(size_t)7U;
+    memset(p, 0, rlen);
+    putU16LE(p + 0, BASIS_UI_OP_SET_IMAGE);
+    putI32LE(p + 4, (int32_t)rlen);
+    putI32LE(p + 8, viewId);
+    putI32LE(p + 12, requestId);
+    putU32LE(p + 16, tintRGBA);
+    putI32LE(p + 20, (int32_t)ulen);
+    for (size_t i = 0U; i < ulen; i++) {
+        putU16LE(p + 24U + i * 2U, (uint16_t)(unsigned char)asciiSrc[i]);
+    }
+    return rlen;
+}
+
+static BOOL waitUntilCondition(NSTimeInterval timeoutSec, BOOL (^predicate)(void)) {
+    NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:timeoutSec];
+    while (!predicate() && [deadline timeIntervalSinceNow] > 0.0) {
+        CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.01, false);
+    }
+    return predicate();
+}
+
+- (void)testCoreTextHardNewlinesAndNarrowEmojiSurrogateSafety {
+    // 1. Single-line reference height for comparison.
+    BasisUICoreTextParagraph *singleA = createCoreTextParaFromString(@"A", 16.0, NO, 0.0);
+    XCTAssertTrue(singleA != NULL);
+    XCTAssertEqual(singleA->lineCount, 1);
+    double oneLineH = singleA->height;
+    BasisUICoreTextParagraphDestroy(singleA);
+
+    // 2. Hard newlines (\n, \r\n, U+2028, U+2029) with trailing empty line in both hasMaxWidth=NO and YES.
+    NSArray<NSString *> *threeLineInputs = @[
+        @"A\nB\n",
+        @"A\r\nB\r\n",
+        @"A\u2028B\u2028",
+        @"A\u2029B\u2029",
+    ];
+    for (NSString *sample in threeLineInputs) {
+        for (int mode = 0; mode < 2; mode++) {
+            BOOL hasMax = (mode == 1);
+            BasisUICoreTextParagraph *p =
+                createCoreTextParaFromString(sample, 16.0, hasMax, hasMax ? 200.0 : 0.0);
+            XCTAssertTrue(p != NULL);
+            XCTAssertEqual(p->lineCount, 3,
+                           @"Expected 3 lines for sample %@ (hasMaxWidth=%d), got %d",
+                           sample,
+                           hasMax ? 1 : 0,
+                           p->lineCount);
+            XCTAssertGreaterThan(p->height, oneLineH * 2.5,
+                                 @"Expected 3-line cumulative height for %@", sample);
+            if (p->lineCount == 3) {
+                XCTAssertGreaterThan(p->lineBaselines[1], p->lineBaselines[0]);
+                XCTAssertGreaterThan(p->lineBaselines[2], p->lineBaselines[1]);
+                XCTAssertEqualWithAccuracy(p->firstBaseline, (double)p->lineBaselines[0], 0.001);
+                XCTAssertEqualWithAccuracy(p->lastBaseline, (double)p->lineBaselines[2], 0.001);
+            }
+            BasisUICoreTextParagraphDestroy(p);
+        }
+    }
+
+    // Bare "\n" must yield 2 empty lines.
+    BasisUICoreTextParagraph *bareNL = createCoreTextParaFromString(@"\n", 16.0, NO, 0.0);
+    XCTAssertTrue(bareNL != NULL);
+    XCTAssertEqual(bareNL->lineCount, 2);
+    XCTAssertGreaterThan(bareNL->height, oneLineH * 1.5);
+    BasisUICoreTextParagraphDestroy(bareNL);
+
+    // 3. Extremely narrow widths (1.0 and 0.0001) with Emoji surrogate pairs & ZWJ compound Emoji.
+    NSString *twoEmoji = @"😀😀";
+    double narrowWidths[2] = {1.0, 0.0001};
+    for (int i = 0; i < 2; i++) {
+        BasisUICoreTextParagraph *narrowEmoji =
+            createCoreTextParaFromString(twoEmoji, 16.0, YES, narrowWidths[i]);
+        XCTAssertTrue(narrowEmoji != NULL);
+        XCTAssertEqual(narrowEmoji->lineCount, 2,
+                       @"Narrow width %g on two Emoji must produce 2 lines (not 4 split surrogates)",
+                       narrowWidths[i]);
+        XCTAssertFalse(coreTextParagraphHasSplitSurrogate(narrowEmoji, twoEmoji),
+                       @"Split UTF-16 surrogate pair detected in narrow Emoji paragraph");
+
+        UIGraphicsImageRendererFormat *fmt = [UIGraphicsImageRendererFormat defaultFormat];
+        fmt.scale = 1.0;
+        UIGraphicsImageRenderer *renderer =
+            [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(64.0, 64.0) format:fmt];
+        UIImage *drawnEmoji = [renderer imageWithActions:^(UIGraphicsImageRendererContext *rctx) {
+            BasisUICoreTextParagraphDraw(
+                narrowEmoji, rctx.CGContext, CGPointZero, UIColor.blackColor);
+        }];
+        XCTAssertNotNil(drawnEmoji);
+        XCTAssertEqual(narrowEmoji->drawCount, 1);
+        BasisUICoreTextParagraphDestroy(narrowEmoji);
+    }
+
+    NSString *familyEmoji = @"👨\u200D👩\u200D👧\u200D👦";
+    BasisUICoreTextParagraph *narrowFamily =
+        createCoreTextParaFromString(familyEmoji, 16.0, YES, 0.0001);
+    XCTAssertTrue(narrowFamily != NULL);
+    XCTAssertEqual(narrowFamily->lineCount, 1,
+                   @"ZWJ compound Emoji must stay intact as 1 composed character sequence");
+    XCTAssertFalse(coreTextParagraphHasSplitSurrogate(narrowFamily, familyEmoji));
+    BasisUICoreTextParagraphDestroy(narrowFamily);
+}
+
+- (void)testCoreTextTypographyWeightAlignMaxLinesAndEllipsis {
+    // 1. Bold width strictly > Regular width.
+    NSString *sample = @"TypographySample";
+    BasisUICoreTextParagraph *regPara =
+        createCoreTextParaStyledFromString(sample, 16.0, NO, 0.0, 400, 0, 0, NO);
+    BasisUICoreTextParagraph *boldPara =
+        createCoreTextParaStyledFromString(sample, 16.0, NO, 0.0, 700, 0, 0, NO);
+    XCTAssertTrue(regPara != NULL && boldPara != NULL);
+    XCTAssertGreaterThan(boldPara->width, regPara->width,
+                         @"Bold (700) CoreText width must strictly exceed Regular (400)");
+    BasisUICoreTextParagraphDestroy(regPara);
+    BasisUICoreTextParagraphDestroy(boldPara);
+
+    // 2. maxLines=2 truncation height < unclamped height, and ellipsis=YES appends U+2026.
+    NSString *longCopy =
+        @"Long multi-line copy designed to exceed two lines inside a 120px box so max_lines truncation and ellipsis are observable.";
+    BasisUICoreTextParagraph *unclamped =
+        createCoreTextParaStyledFromString(longCopy, 16.0, YES, 120.0, 400, 0, 0, NO);
+    BasisUICoreTextParagraph *clamped =
+        createCoreTextParaStyledFromString(longCopy, 16.0, YES, 120.0, 400, 0, 2, YES);
+    BasisUICoreTextParagraph *clampedNoEllipsis =
+        createCoreTextParaStyledFromString(longCopy, 16.0, YES, 120.0, 400, 0, 2, NO);
+    XCTAssertTrue(unclamped != NULL && clamped != NULL && clampedNoEllipsis != NULL);
+    XCTAssertGreaterThan(unclamped->lineCount, 2);
+    XCTAssertEqual(clamped->lineCount, 2);
+    XCTAssertEqual(clampedNoEllipsis->lineCount, 2);
+    XCTAssertTrue(clamped->truncated);
+    XCTAssertLessThan(clamped->height, unclamped->height);
+    XCTAssertLessThanOrEqual(clamped->width, 120.5);
+    XCTAssertEqual(CFArrayGetCount(clamped->lineStrings), 2);
+    NSString *lastLineStr =
+        (__bridge NSString *)CFArrayGetValueAtIndex(clamped->lineStrings, 1);
+    XCTAssertTrue([lastLineStr containsString:@"\u2026"],
+                  @"Ellipsized last line should record ellipsis, got: %@", lastLineStr);
+
+    // Pixel verification: ellipsized drawing differs visually from non-ellipsized 2-line drawing.
+    {
+        int32_t wPx = 128;
+        int32_t hPx = 64;
+        NSMutableData *bufYes = [NSMutableData dataWithLength:(size_t)wPx * (size_t)hPx * 4U];
+        NSMutableData *bufNo = [NSMutableData dataWithLength:(size_t)wPx * (size_t)hPx * 4U];
+        CGColorSpaceRef cs = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+        CGBitmapInfo info = (CGBitmapInfo)kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big;
+        CGContextRef ctxYes = CGBitmapContextCreate(
+            bufYes.mutableBytes, (size_t)wPx, (size_t)hPx, 8U, (size_t)wPx * 4U, cs, info);
+        CGContextRef ctxNo = CGBitmapContextCreate(
+            bufNo.mutableBytes, (size_t)wPx, (size_t)hPx, 8U, (size_t)wPx * 4U, cs, info);
+        CGColorSpaceRelease(cs);
+        XCTAssertTrue(ctxYes != NULL && ctxNo != NULL);
+        CGContextTranslateCTM(ctxYes, 0.0, (CGFloat)hPx);
+        CGContextScaleCTM(ctxYes, 1.0, -1.0);
+        BasisUICoreTextParagraphDrawInWidth(
+            clamped, ctxYes, CGPointZero, (CGFloat)wPx, UIColor.blackColor);
+        CGContextRelease(ctxYes);
+        CGContextTranslateCTM(ctxNo, 0.0, (CGFloat)hPx);
+        CGContextScaleCTM(ctxNo, 1.0, -1.0);
+        BasisUICoreTextParagraphDrawInWidth(
+            clampedNoEllipsis, ctxNo, CGPointZero, (CGFloat)wPx, UIColor.blackColor);
+        CGContextRelease(ctxNo);
+        XCTAssertFalse([bufYes isEqualToData:bufNo],
+                       @"Ellipsized CoreText render must visually differ from non-ellipsized clamp");
+    }
+    BasisUICoreTextParagraphDestroy(unclamped);
+    BasisUICoreTextParagraphDestroy(clamped);
+    BasisUICoreTextParagraphDestroy(clampedNoEllipsis);
+
+    // Hard-newline truncation ("L1\nL2\nL3" with maxLines=2, ellipsis=YES) & ultra-narrow fallback (R-03).
+    BasisUICoreTextParagraph *nlClamped =
+        createCoreTextParaStyledFromString(@"L1\nL2\nL3", 16.0, YES, 200.0, 400, 0, 2, YES);
+    XCTAssertTrue(nlClamped != NULL);
+    XCTAssertEqual(nlClamped->lineCount, 2);
+    XCTAssertTrue(nlClamped->truncated);
+    NSString *nlLine1 = (__bridge NSString *)CFArrayGetValueAtIndex(nlClamped->lineStrings, 1);
+    XCTAssertTrue([nlLine1 hasSuffix:@"\u2026"]);
+    BasisUICoreTextParagraphDestroy(nlClamped);
+
+    BasisUICoreTextParagraph *ultraNarrowEllipsis =
+        createCoreTextParaStyledFromString(@"HelloWorld", 16.0, YES, 1.0, 400, 0, 1, YES);
+    XCTAssertTrue(ultraNarrowEllipsis != NULL);
+    XCTAssertEqual(ultraNarrowEllipsis->lineCount, 1);
+    XCTAssertTrue(ultraNarrowEllipsis->truncated);
+    BasisUICoreTextParagraphDestroy(ultraNarrowEllipsis);
+
+    // 3. textAlign (Start=0, Center=1, End=2) horizontal ink centroid in a 200px container.
+    double centroids[3] = {0.0, 0.0, 0.0};
+    for (int align = 0; align < 3; align++) {
+        BasisUICoreTextParagraph *p =
+            createCoreTextParaStyledFromString(@"Align", 16.0, NO, 0.0, 400, align, 0, NO);
+        XCTAssertTrue(p != NULL);
+        int32_t wPx = 200;
+        int32_t hPx = 32;
+        NSMutableData *buf = [NSMutableData dataWithLength:(size_t)wPx * (size_t)hPx * 4U];
+        CGColorSpaceRef cs = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+        CGBitmapInfo info = (CGBitmapInfo)kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big;
+        CGContextRef ctx = CGBitmapContextCreate(
+            buf.mutableBytes, (size_t)wPx, (size_t)hPx, 8U, (size_t)wPx * 4U, cs, info);
+        CGColorSpaceRelease(cs);
+        XCTAssertTrue(ctx != NULL);
+        CGContextTranslateCTM(ctx, 0.0, (CGFloat)hPx);
+        CGContextScaleCTM(ctx, 1.0, -1.0);
+        BasisUICoreTextParagraphDrawInWidth(
+            p, ctx, CGPointZero, (CGFloat)wPx, UIColor.blackColor);
+        CGContextRelease(ctx);
+        centroids[align] = horizontalAlphaCentroidX(buf, wPx, hPx);
+        BasisUICoreTextParagraphDestroy(p);
+    }
+    XCTAssertGreaterThan(centroids[0], 0.0);
+    XCTAssertLessThan(centroids[0], 50.0, @"Start-aligned ink centroid should be near left");
+    XCTAssertGreaterThan(centroids[1], 75.0, @"Center-aligned ink centroid should be near 100");
+    XCTAssertLessThan(centroids[1], 125.0, @"Center-aligned ink centroid should be near 100");
+    XCTAssertGreaterThan(centroids[2], 150.0, @"End-aligned ink centroid should be near right");
+}
+
+- (void)testMediaFormsEndToEndImagesCanvasDrawImageFormsClippingAndKeyboardAvoidance {
+    UIWindow *window = awaitLiveAppWindow(self);
+    XCTAssertNotNil(window);
+
+    // Verify Article.png is bundled inside BasisUI.app.
+    NSString *bundledArticle = [[NSBundle mainBundle] pathForResource:@"Article" ofType:@"png"];
+    XCTAssertNotNil(bundledArticle, @"Article.png must be bundled into BasisUI.app");
+    XCTAssertTrue([[NSFileManager defaultManager] fileExistsAtPath:bundledArticle]);
+
+    UIView *stage = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 800.0)];
+    [window.rootViewController.view addSubview:stage];
+
+    __weak BasisUINodeView *weakClippedCard = nil;
+    __weak BasisUIImageView *weakAssetImage = nil;
+    __weak BasisUICanvasView *weakCanvas = nil;
+    __weak BasisUITextFieldView *weakPwField = nil;
+
+    @autoreleasepool {
+        BasisUIHost *host = [[BasisUIHost alloc] initWithHostGen:71
+                                                     poolStartId:1
+                                               rootContainerView:stage];
+        host.deterministicMeasure = NO;
+        host.autoFlushInteractiveEvents = YES;
+        host.enableSystemHaptics = NO;
+        XCTAssertTrue(host.autoLoadImages);
+
+        XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_MEDIA_FORMS), 1);
+        int32_t inst = basis_ui_mount(71, 390.0, 800.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0);
+        XCTAssertGreaterThan(inst, 0);
+        host.activeInstance = inst;
+
+        // Initial mount frame; subsequent async image callbacks auto-flush WITHOUT manual tickInstance!
+        XCTAssertEqual([host tickInstance:inst], 1);
+        XCTAssertEqual(host.activeRegisteredImageCount, 3U);
+        XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_REGISTERED_IMAGES), 3);
+
+        // Wait on RunLoop ONLY (no manual tickInstance!) for async ImageIO/memory decodes & failures.
+        BOOL imagesSettled = waitUntilCondition(3.0, ^BOOL {
+            BasisUITextView *st =
+                (BasisUITextView *)[host viewWithAccessibilityLabel:@"MediaFormsStatus"];
+            return st != nil &&
+                   [st.renderedText containsString:@"loaded=3"] &&
+                   [st.renderedText containsString:@"failed=2"] &&
+                   [st.renderedText containsString:@"asset=288x96"];
+        });
+        BasisUITextView *statusView =
+            (BasisUITextView *)[host viewWithAccessibilityLabel:@"MediaFormsStatus"];
+        XCTAssertTrue(imagesSettled, @"Async image callbacks did not auto-flush; status=%@",
+                      statusView.renderedText);
+
+        // 1. Verify intrinsic size backfill & loadedImage on memory RGBA8, memory PNG, asset://Article.png.
+        BasisUIImageView *memRgba =
+            (BasisUIImageView *)[host viewWithAccessibilityLabel:@"MemoryRgbaImage"];
+        BasisUIImageView *memPng =
+            (BasisUIImageView *)[host viewWithAccessibilityLabel:@"MemoryPngImage"];
+        BasisUIImageView *assetImg =
+            (BasisUIImageView *)[host viewWithAccessibilityLabel:@"AssetImage"];
+        BasisUIImageView *tintedImg =
+            (BasisUIImageView *)[host viewWithAccessibilityLabel:@"TintedMemoryImage"];
+        BasisUIImageView *invalidImg =
+            (BasisUIImageView *)[host viewWithAccessibilityLabel:@"InvalidAssetImage"];
+        BasisUIImageView *blockedHttp =
+            (BasisUIImageView *)[host viewWithAccessibilityLabel:@"BlockedHttpImage"];
+        XCTAssertTrue([memRgba isKindOfClass:[BasisUIImageView class]]);
+        XCTAssertTrue([memPng isKindOfClass:[BasisUIImageView class]]);
+        XCTAssertTrue([assetImg isKindOfClass:[BasisUIImageView class]]);
+        XCTAssertTrue([tintedImg isKindOfClass:[BasisUIImageView class]]);
+        XCTAssertTrue([invalidImg isKindOfClass:[BasisUIImageView class]]);
+        XCTAssertTrue([blockedHttp isKindOfClass:[BasisUIImageView class]]);
+        weakAssetImage = assetImg;
+
+        XCTAssertNotNil(memRgba.loadedImage);
+        XCTAssertNotNil(memPng.loadedImage);
+        XCTAssertNotNil(assetImg.loadedImage);
+        XCTAssertNotNil(tintedImg.loadedImage);
+        XCTAssertNil(invalidImg.loadedImage);
+        XCTAssertNil(blockedHttp.loadedImage);
+
+        XCTAssertEqualWithAccuracy(assetImg.frame.size.width, 288.0, 0.5);
+        XCTAssertEqualWithAccuracy(assetImg.frame.size.height, 96.0, 0.5);
+        XCTAssertEqualWithAccuracy(memRgba.frame.size.width, 2.0, 0.5);
+        XCTAssertEqualWithAccuracy(memRgba.frame.size.height, 2.0, 0.5);
+        XCTAssertEqualWithAccuracy(memPng.frame.size.width, 2.0, 0.5);
+        XCTAssertEqualWithAccuracy(memPng.frame.size.height, 2.0, 0.5);
+
+        // Unified unloaded & tint drawing verification via offscreen bitmap readback:
+        // - TintedMemoryImage (loaded, tint=0x0080ffff) must render blue tint across all 4 quadrants.
+        NSData *tintedBuf = renderLayerToRGBA1x(tintedImg, 32, 32);
+        uint32_t tintedPx = sampleStraightRGBAFromPremulBuffer(tintedBuf, 32, 32, 16, 16);
+        XCTAssertEqual((tintedPx >> 24) & 0xffU, 0U, @"Tinted image R should be 0, got 0x%08x", tintedPx);
+        XCTAssertLessThan(abs((int)((tintedPx >> 16) & 0xffU) - 128), 3,
+                          @"Tinted image G should be ~128, got 0x%08x", tintedPx);
+        XCTAssertEqual((tintedPx >> 8) & 0xffU, 255U, @"Tinted image B should be 255, got 0x%08x", tintedPx);
+        XCTAssertEqual(tintedPx & 0xffU, 255U, @"Tinted image A should be 255, got 0x%08x", tintedPx);
+
+        // - InvalidAssetImage (unloaded, tint=Red 0xff0000ff) MUST NOT draw a solid red box!
+        NSData *invalidBuf = renderLayerToRGBA1x(invalidImg, 24, 24);
+        uint32_t invalidPx = sampleStraightRGBAFromPremulBuffer(invalidBuf, 24, 24, 12, 12);
+        XCTAssertEqual(invalidPx, 0x00000000U,
+                       @"Unloaded image with tint must stay transparent (not solid tint), got 0x%08x",
+                       invalidPx);
+
+        // 2. Verify @locus.RenderOp::DrawImage CoreGraphics pixel readback on DrawImageCanvas.
+        BasisUICanvasView *canvas =
+            (BasisUICanvasView *)[host viewWithAccessibilityLabel:@"DrawImageCanvas"];
+        XCTAssertTrue([canvas isKindOfClass:[BasisUICanvasView class]]);
+        XCTAssertTrue(canvas.hasBacking);
+        weakCanvas = canvas;
+        XCTAssertEqual([canvas sampleLogicalRGBAWithX:10.0 y:10.0], 0xff0000ffU);
+        XCTAssertEqual([canvas sampleLogicalRGBAWithX:30.0 y:10.0], 0x00ff00ffU);
+        XCTAssertEqual([canvas sampleLogicalRGBAWithX:10.0 y:30.0], 0x0000ffffU);
+        XCTAssertEqual([canvas sampleLogicalRGBAWithX:30.0 y:30.0], 0xffff00ffU);
+        XCTAssertEqual([canvas sampleLogicalRGBAWithX:50.0 y:10.0], 0xff0000ffU);
+        XCTAssertEqual([canvas sampleLogicalRGBAWithX:70.0 y:10.0], 0x00ff00ffU);
+        XCTAssertEqual([canvas sampleLogicalRGBAWithX:50.0 y:30.0], 0x0000ffffU);
+        XCTAssertEqual([canvas sampleLogicalRGBAWithX:70.0 y:30.0], 0xffff00ffU);
+        XCTAssertEqual([canvas sampleLogicalRGBAWithX:40.5 y:0.5], 0x00000000U);
+        XCTAssertEqual([canvas sampleLogicalRGBAWithX:100.0 y:20.0], 0xffff00ffU);
+
+        // 3. Verify live CoreText typography in view tree.
+        BasisUITextView *regText =
+            (BasisUITextView *)[host viewWithAccessibilityLabel:@"RegularText"];
+        BasisUITextView *boldText =
+            (BasisUITextView *)[host viewWithAccessibilityLabel:@"BoldText"];
+        BasisUITextView *reactText =
+            (BasisUITextView *)[host viewWithAccessibilityLabel:@"ReactiveWeightText"];
+        BasisUITextView *centeredText =
+            (BasisUITextView *)[host viewWithAccessibilityLabel:@"CenteredText"];
+        BasisUITextView *rightText =
+            (BasisUITextView *)[host viewWithAccessibilityLabel:@"RightAlignedText"];
+        BasisUITextView *unclampedText =
+            (BasisUITextView *)[host viewWithAccessibilityLabel:@"UnclampedText"];
+        BasisUITextView *clampedText =
+            (BasisUITextView *)[host viewWithAccessibilityLabel:@"ClampedText"];
+        BasisUITextView *hardNewlineText =
+            (BasisUITextView *)[host viewWithAccessibilityLabel:@"HardNewlineText"];
+        BasisUIButtonView *toggleWeightBtn =
+            (BasisUIButtonView *)[host viewWithAccessibilityLabel:@"ToggleWeightBtn"];
+        XCTAssertNotNil(regText);
+        XCTAssertNotNil(boldText);
+        XCTAssertNotNil(reactText);
+        XCTAssertNotNil(centeredText);
+        XCTAssertNotNil(rightText);
+        XCTAssertNotNil(unclampedText);
+        XCTAssertNotNil(clampedText);
+        XCTAssertNotNil(hardNewlineText);
+        XCTAssertNotNil(toggleWeightBtn);
+
+        XCTAssertGreaterThan(boldText.frame.size.width, regText.frame.size.width);
+        XCTAssertLessThan(clampedText.frame.size.height, unclampedText.frame.size.height);
+        XCTAssertGreaterThan(hardNewlineText.frame.size.height, regText.frame.size.height * 2.2);
+
+        CGFloat reactWBefore = reactText.frame.size.width;
+        XCTAssertTrue([toggleWeightBtn triggerPress]);
+        XCTAssertGreaterThan(reactText.frame.size.width, reactWBefore);
+
+        NSData *centerTxtBuf = renderLayerToRGBA1x(centeredText, 200, 32);
+        NSData *rightTxtBuf = renderLayerToRGBA1x(rightText, 200, 32);
+        double centerCx = horizontalAlphaCentroidX(centerTxtBuf, 200, 32);
+        double rightCx = horizontalAlphaCentroidX(rightTxtBuf, 200, 32);
+        XCTAssertGreaterThan(centerCx, 70.0);
+        XCTAssertLessThan(centerCx, 130.0);
+        XCTAssertGreaterThan(rightCx, 150.0);
+
+        // 4. Verify ContainerBuilder::clips_to_bounds(true) pixel clipping & rounded corners.
+        BasisUINodeView *clippedCard = [host viewWithAccessibilityLabel:@"ClippedCard"];
+        XCTAssertNotNil(clippedCard);
+        weakClippedCard = clippedCard;
+        XCTAssertTrue(clippedCard.clipsToBounds);
+        XCTAssertTrue(clippedCard.layer.masksToBounds);
+
+        UIView *cardParent = clippedCard.superview;
+        XCTAssertNotNil(cardParent);
+        int32_t parentW = (int32_t)ceil(cardParent.bounds.size.width);
+        int32_t parentH = (int32_t)ceil(cardParent.bounds.size.height);
+        XCTAssertGreaterThanOrEqual(parentW, 389);
+        XCTAssertLessThanOrEqual(parentW, 391);
+        XCTAssertGreaterThan(parentH, 0);
+        XCTAssertLessThanOrEqual(parentH, 4000);
+        NSData *parentBuf = renderLayerToRGBA1x(cardParent, parentW, parentH);
+        int32_t cx = (int32_t)floor(clippedCard.frame.origin.x);
+        int32_t cy = (int32_t)floor(clippedCard.frame.origin.y);
+        // Inside ClippedCard (center): bright green overflowing child is visible.
+        uint32_t insidePx = sampleStraightRGBAFromPremulBuffer(parentBuf, parentW, parentH, cx + 40, cy + 20);
+        XCTAssertGreaterThan((insidePx >> 16) & 0xffU, 240U, @"Inside clipped card must be green, got 0x%08x", insidePx);
+        XCTAssertLessThan((insidePx >> 24) & 0xffU, 20U);
+        // Outside ClippedCard right (where 120px child overflows 80px card): MUST be clipped (not green)!
+        uint32_t rightOverflowPx = sampleStraightRGBAFromPremulBuffer(parentBuf, parentW, parentH, cx + 95, cy + 20);
+        XCTAssertEqual(rightOverflowPx, 0x00000000U,
+                       @"Right overflow outside ClippedCard must be clipped, got 0x%08x", rightOverflowPx);
+        // Top-left corner (cx+1, cy+1) outside cornerRadius=16 arc: MUST be clipped (not green)!
+        uint32_t cornerPx = sampleStraightRGBAFromPremulBuffer(parentBuf, parentW, parentH, cx + 1, cy + 1);
+        XCTAssertEqual(cornerPx, 0x00000000U,
+                       @"Rounded corner outside r=16 arc must be clipped, got 0x%08x", cornerPx);
+
+        // 5. Verify Form inputs, native UITextField attributes, on_submit & dynamic unmount cleanup.
+        BasisUITextFieldView *emailField =
+            (BasisUITextFieldView *)[host viewWithAccessibilityLabel:@"EmailField"];
+        BasisUITextFieldView *pwField =
+            (BasisUITextFieldView *)[host viewWithAccessibilityLabel:@"PasswordField"];
+        BasisUITextFieldView *dynField =
+            (BasisUITextFieldView *)[host viewWithAccessibilityLabel:@"DynamicSubmitField"];
+        BasisUIButtonView *toggleDynBtn =
+            (BasisUIButtonView *)[host viewWithAccessibilityLabel:@"ToggleDynamicBtn"];
+        XCTAssertTrue([emailField isKindOfClass:[BasisUITextFieldView class]]);
+        XCTAssertTrue([pwField isKindOfClass:[BasisUITextFieldView class]]);
+        XCTAssertTrue([dynField isKindOfClass:[BasisUITextFieldView class]]);
+        XCTAssertTrue([toggleDynBtn isKindOfClass:[BasisUIButtonView class]]);
+        weakPwField = pwField;
+
+        XCTAssertEqualObjects(emailField.textField.textContentType, UITextContentTypeEmailAddress);
+        XCTAssertEqual(emailField.textField.keyboardType, UIKeyboardTypeEmailAddress);
+        XCTAssertEqual(emailField.textField.returnKeyType, UIReturnKeyNext);
+        XCTAssertEqual(emailField.textField.autocorrectionType, UITextAutocorrectionTypeYes);
+        XCTAssertFalse(emailField.textField.secureTextEntry);
+
+        XCTAssertEqualObjects(pwField.textField.textContentType, UITextContentTypePassword);
+        XCTAssertEqual(pwField.textField.returnKeyType, UIReturnKeyDone);
+        XCTAssertEqual(pwField.textField.autocorrectionType, UITextAutocorrectionTypeNo);
+        XCTAssertTrue(pwField.textField.secureTextEntry);
+
+        XCTAssertEqualObjects(dynField.textField.textContentType, UITextContentTypeUsername);
+        XCTAssertEqual(dynField.textField.returnKeyType, UIReturnKeyGo);
+
+        // Real UITextFieldDelegate submit fires on_submit callback & updates status text.
+        XCTAssertTrue([pwField.textField becomeFirstResponder]);
+        [pwField.textField insertText:@"s3cr3t"];
+        XCTAssertTrue([pwField textFieldShouldReturn:pwField.textField]);
+        XCTAssertTrue([statusView.renderedText containsString:@"submits=1"],
+                      @"on_submit should increment submits=1, got: %@", statusView.renderedText);
+
+        // 6. Verify plain scroll_view keyboard avoidance when PasswordField is focused & keyboard rises.
+        BasisUIScrollView *scrollView =
+            (BasisUIScrollView *)[host viewWithAccessibilityLabel:@"MediaFormsScroll"];
+        XCTAssertTrue([scrollView isKindOfClass:[BasisUIScrollView class]]);
+        CGFloat baseContentH = scrollView.scrollView.contentSize.height;
+        XCTAssertEqual([host enqueueEnvironmentDarkMode:NO
+                                                   size:CGSizeMake(390.0, 800.0)
+                                                  scale:2.0
+                                               safeArea:UIEdgeInsetsZero
+                                          keyboardInset:300.0
+                                              fontScale:1.0
+                                               instance:inst],
+                       1);
+        XCTAssertEqual([host tickInstance:inst], 1);
+        XCTAssertGreaterThanOrEqual((double)scrollView.scrollView.contentSize.height,
+                                    (double)baseContentH + 299.0);
+        XCTAssertGreaterThan(scrollView.scrollView.bounds.origin.y, 0.0);
+
+        // Dismiss keyboard -> contentHeight restores cleanly.
+        XCTAssertEqual([host enqueueEnvironmentDarkMode:NO
+                                                   size:CGSizeMake(390.0, 800.0)
+                                                  scale:2.0
+                                               safeArea:UIEdgeInsetsZero
+                                          keyboardInset:0.0
+                                              fontScale:1.0
+                                               instance:inst],
+                       1);
+        XCTAssertEqual([host tickInstance:inst], 1);
+        XCTAssertEqualWithAccuracy(scrollView.scrollView.contentSize.height, baseContentH, 0.5);
+
+        // 7. Unmount dynamic subtree -> registered image & on_submit callback cleaned up to zero.
+        int32_t cbsBefore = basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_CALLBACKS);
+        dynField = nil;
+        XCTAssertTrue([toggleDynBtn triggerPress]);
+        XCTAssertEqual(host.activeRegisteredImageCount, 2U);
+        XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_REGISTERED_IMAGES), 2);
+        XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_ACTIVE_CALLBACKS), cbsBefore - 1);
+
+        // Teardown & strict cleanliness.
+        statusView = nil;
+        memRgba = nil;
+        memPng = nil;
+        assetImg = nil;
+        tintedImg = nil;
+        invalidImg = nil;
+        blockedHttp = nil;
+        canvas = nil;
+        regText = nil;
+        boldText = nil;
+        reactText = nil;
+        centeredText = nil;
+        rightText = nil;
+        unclampedText = nil;
+        clampedText = nil;
+        hardNewlineText = nil;
+        toggleWeightBtn = nil;
+        clippedCard = nil;
+        cardParent = nil;
+        emailField = nil;
+        pwField = nil;
+        toggleDynBtn = nil;
+        scrollView = nil;
+
+        XCTAssertEqual([host disposeInstance:inst], 1);
+        [CATransaction flush];
+        XCTAssertTrue([host isPoolClean]);
+        XCTAssertEqual(host.activeViewCount, 0U);
+        XCTAssertEqual(host.activeRegisteredImageCount, 0U);
+        XCTAssertEqual(host.cfReleaseCount, host.cfAllocCount);
+        XCTAssertEqual(host.activeCanvasBackingCount, 0);
+        XCTAssertEqual([host deinitPool], 0U);
+    }
+
+    XCTAssertTrue(awaitWeakObjectNil(&weakClippedCard, 1.0));
+    XCTAssertTrue(awaitWeakObjectNil(&weakAssetImage, 1.0));
+    XCTAssertTrue(awaitWeakObjectNil(&weakCanvas, 1.0));
+    XCTAssertTrue(awaitWeakObjectNil(&weakPwField, 1.0));
+    [stage removeFromSuperview];
+    XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE), 1);
+}
+
+- (void)testMediaFormsFileUriTraversalUnregisterAnd200RoundImageIOZeroLeaks {
+    UIWindow *window = awaitLiveAppWindow(self);
+    XCTAssertNotNil(window);
+
+    UIView *stage = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 800.0)];
+    [window.rootViewController.view addSubview:stage];
+
+    // 1. Write a real 2x2 PNG file to temporary storage and verify file:///, traversal rejection,
+    //    and source switch from valid -> missing clears loadedImage.
+    static const uint8_t kPng2x2[77] = {
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48,
+        0x44, 0x52, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02, 0x08, 0x06, 0x00, 0x00,
+        0x00, 0x72, 0xb6, 0x0d, 0x24, 0x00, 0x00, 0x00, 0x14, 0x49, 0x44, 0x41, 0x54, 0x78,
+        0x9c, 0x63, 0xf8, 0xcf, 0xc0, 0xf0, 0x1f, 0x0c, 0x81, 0x34, 0x10, 0x30, 0xfc, 0x07,
+        0x00, 0x47, 0xca, 0x08, 0xf8, 0x8b, 0x4e, 0x43, 0x85, 0x00, 0x00, 0x00, 0x00, 0x49,
+        0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82
+    };
+    NSString *tmpPngPath = [NSTemporaryDirectory()
+        stringByAppendingPathComponent:
+            [NSString stringWithFormat:@"basis_ios_file_test_%u.png", arc4random()]];
+    XCTAssertTrue([[NSData dataWithBytes:kPng2x2 length:sizeof(kPng2x2)] writeToFile:tmpPngPath
+                                                                          atomically:YES]);
+    NSString *fileUri = [@"file://" stringByAppendingString:tmpPngPath];
+
+    @autoreleasepool {
+        BasisUIHost *fhost = [[BasisUIHost alloc] initWithHostGen:88
+                                                      poolStartId:1
+                                                rootContainerView:stage];
+        fhost.deterministicMeasure = NO;
+        XCTAssertTrue(fhost.autoLoadImages);
+
+        uint8_t frame[2048];
+        size_t off = BASIS_UI_HEADER_BYTES;
+        off += appendCreateView(frame + off, 1, BASIS_UI_VIEW_IMAGE);
+        off += appendCreateView(frame + off, 2, BASIS_UI_VIEW_IMAGE);
+        off += appendInsertChild(frame + off, 0, 1, 0);
+        off += appendInsertChild(frame + off, 0, 2, 1);
+        off += appendSetLayoutFrame(frame + off, 1, 0.0, 0.0, 20.0, 20.0);
+        off += appendSetLayoutFrame(frame + off, 2, 24.0, 0.0, 20.0, 20.0);
+        off += appendSetImageASCII(frame + off, 1, 1, 0U, fileUri.UTF8String);
+        off += appendSetImageASCII(frame + off, 2, 2, 0U, "asset://../Article.png");
+        initDownlinkHeader(frame, (uint32_t)off, 88, 1, 0, 8, BASIS_UI_FLAG_FULL_SYNC);
+        XCTAssertEqual([fhost submitFrameBytes:frame length:(int32_t)off], 1);
+
+        BasisUIImageView *img1 = (BasisUIImageView *)[fhost viewForId:1];
+        BasisUIImageView *img2 = (BasisUIImageView *)[fhost viewForId:2];
+        XCTAssertTrue([img1 isKindOfClass:[BasisUIImageView class]]);
+        XCTAssertTrue([img2 isKindOfClass:[BasisUIImageView class]]);
+
+        XCTAssertTrue(waitUntilCondition(2.0, ^BOOL {
+            return img1.loadedImage != nil;
+        }), @"file:/// PNG did not decode asynchronously");
+        XCTAssertEqual(CGImageGetWidth(img1.loadedImage.CGImage), 2U);
+        XCTAssertEqual(CGImageGetHeight(img1.loadedImage.CGImage), 2U);
+
+        // Give traversal task a turn; img2 MUST remain unloaded.
+        CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.05, false);
+        XCTAssertNil(img2.loadedImage);
+
+        // Switch img1 to non-existent file -> clears old loadedImage immediately and stays nil.
+        off = BASIS_UI_HEADER_BYTES;
+        off += appendSetImageASCII(frame + off, 1, 3, 0U, "file:///nonexistent_basis_image_xyz.png");
+        initDownlinkHeader(frame, (uint32_t)off, 88, 2, 1, 1, 0);
+        XCTAssertEqual([fhost submitFrameBytes:frame length:(int32_t)off], 1);
+        XCTAssertNil(img1.loadedImage);
+        CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.05, false);
+        XCTAssertNil(img1.loadedImage);
+
+        // Register memory://99 -> loads cleanly; then Unregister(99) -> subsequent load fails cleanly.
+        off = BASIS_UI_HEADER_BYTES;
+        memset(frame + off, 0, 48U);
+        putU16LE(frame + off + 0, BASIS_UI_OP_REGISTER_IMAGE);
+        putI32LE(frame + off + 4, 48);
+        putI32LE(frame + off + 8, 99);
+        putI32LE(frame + off + 12, BASIS_UI_IMAGE_FORMAT_RGBA8);
+        putI32LE(frame + off + 16, 2);
+        putI32LE(frame + off + 20, 2);
+        putI32LE(frame + off + 24, 16);
+        putI32LE(frame + off + 28, 0);
+        for (size_t k = 0U; k < 16U; k++) {
+            frame[off + 32U + k] = 0xffU;
+        }
+        off += 48U;
+        off += appendSetImageASCII(frame + off, 1, 4, 0U, "memory://99");
+        initDownlinkHeader(frame, (uint32_t)off, 88, 3, 2, 2, 0);
+        XCTAssertEqual([fhost submitFrameBytes:frame length:(int32_t)off], 1);
+        XCTAssertEqual(fhost.activeRegisteredImageCount, 1U);
+        XCTAssertTrue(waitUntilCondition(2.0, ^BOOL {
+            return img1.loadedImage != nil;
+        }), @"memory://99 did not load asynchronously");
+
+        // Unregister memory://99 first, then re-request -> registry drops to 0 and reload stays nil.
+        off = BASIS_UI_HEADER_BYTES;
+        memset(frame + off, 0, 16U);
+        putU16LE(frame + off + 0, BASIS_UI_OP_UNREGISTER_IMAGE);
+        putI32LE(frame + off + 4, 16);
+        putI32LE(frame + off + 8, 99);
+        putI32LE(frame + off + 12, 0);
+        off += 16U;
+        initDownlinkHeader(frame, (uint32_t)off, 88, 4, 3, 1, 0);
+        XCTAssertEqual([fhost submitFrameBytes:frame length:(int32_t)off], 1);
+        XCTAssertEqual(fhost.activeRegisteredImageCount, 0U);
+
+        off = BASIS_UI_HEADER_BYTES;
+        off += appendSetImageASCII(frame + off, 1, 5, 0U, "memory://99");
+        initDownlinkHeader(frame, (uint32_t)off, 88, 5, 4, 1, 0);
+        XCTAssertEqual([fhost submitFrameBytes:frame length:(int32_t)off], 1);
+        XCTAssertNil(img1.loadedImage);
+        CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.05, false);
+        XCTAssertNil(img1.loadedImage);
+
+        img1 = nil;
+        img2 = nil;
+        XCTAssertEqual([fhost deinitPool], 0U);
+    }
+    [[NSFileManager defaultManager] removeItemAtPath:tmpPngPath error:nil];
+
+    // 2. 200-round high-frequency mount/async-ImageIO/dispose stress -> 0 weak host/view leaks!
+    XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_MEDIA_FORMS), 1);
+    NSHashTable *weakTracked = [NSHashTable weakObjectsHashTable];
+    for (int32_t round = 0; round < 200; round++) {
+        @autoreleasepool {
+            BasisUIHost *host = [[BasisUIHost alloc] initWithHostGen:(round + 1)
+                                                         poolStartId:1
+                                                   rootContainerView:stage];
+            host.deterministicMeasure = NO;
+            host.autoFlushInteractiveEvents = YES;
+            host.enableSystemHaptics = NO;
+            [weakTracked addObject:host];
+
+            int32_t inst = basis_ui_mount(round + 1, 390.0, 800.0, 2.0, round & 1, 0.0, 0.0, 0.0, 0.0);
+            XCTAssertGreaterThan(inst, 0);
+            host.activeInstance = inst;
+            XCTAssertEqual([host tickInstance:inst], 1);
+
+            BasisUIImageView *assetImg =
+                (BasisUIImageView *)[host viewWithAccessibilityLabel:@"AssetImage"];
+            BasisUICanvasView *canvas =
+                (BasisUICanvasView *)[host viewWithAccessibilityLabel:@"DrawImageCanvas"];
+            if (assetImg != nil) {
+                [weakTracked addObject:assetImg];
+            }
+            if (canvas != nil) {
+                [weakTracked addObject:canvas];
+            }
+
+            // Even rounds let RunLoop process async ImageIO callbacks; odd rounds tear down immediately mid-flight!
+            if ((round % 2) == 0) {
+                CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.005, false);
+            }
+
+            assetImg = nil;
+            canvas = nil;
+            XCTAssertEqual([host disposeInstance:inst], 1, @"round %d dispose not clean", round);
+            XCTAssertTrue([host isPoolClean]);
+            XCTAssertEqual(host.activeViewCount, 0U);
+            XCTAssertEqual(host.activeRegisteredImageCount, 0U);
+            XCTAssertEqual(host.cfReleaseCount, host.cfAllocCount);
+            XCTAssertEqual(host.activeCanvasBackingCount, 0);
+            XCTAssertEqual([host deinitPool], 0U);
+        }
+    }
+
+    // Drain any in-flight background decodes & main-queue blocks; verify zero retained hosts/views!
+    BOOL drained = waitUntilCondition(3.0, ^BOOL {
+        @autoreleasepool {
+            [CATransaction flush];
+            return weakTracked.allObjects.count == 0U;
+        }
+    });
+    XCTAssertTrue(drained,
+                  @"Async ImageIO 200-round stress retained %lu hosts/views",
+                  (unsigned long)weakTracked.allObjects.count);
+    [stage removeFromSuperview];
     XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE), 1);
 }
 

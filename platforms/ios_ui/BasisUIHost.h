@@ -18,8 +18,11 @@ void BasisUIEnsureMoonBitInit(void);
 @property (nonatomic, assign) int32_t activeInstance;
 @property (nonatomic, assign) BOOL rejectNextFrame;
 @property (nonatomic, assign) BOOL deterministicMeasure;
+@property (nonatomic, assign) BOOL autoLoadImages;
 @property (nonatomic, assign) BOOL autoFlushInteractiveEvents;
 @property (nonatomic, assign) BOOL enableSystemHaptics;
+@property (nonatomic, strong, nullable) NSBundle *assetBundle;
+@property (nonatomic, readonly) NSUInteger activeRegisteredImageCount;
 
 @property (nonatomic, readonly) int32_t cfAllocCount;
 @property (nonatomic, readonly) int32_t cfReleaseCount;
@@ -143,6 +146,8 @@ void BasisUIEnsureMoonBitInit(void);
 - (int32_t)enqueueTextInputFocusForViewId:(int32_t)viewId
                                   focused:(BOOL)focused
                                  instance:(int32_t)instance;
+- (int32_t)enqueueTextInputSubmitForViewId:(int32_t)viewId
+                                  instance:(int32_t)instance;
 - (void)synchronizeDirtyInputsForInstance:(int32_t)instance;
 
 - (void)renderTreeForCoreTextVerification;

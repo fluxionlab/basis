@@ -29,6 +29,7 @@ abstract class UiNative {
     final native int nativeEnqueueScroll(int hostHandle, int instance, int viewId, double offsetX, double offsetY, double viewportW, double viewportH, int scrollFlags);
     final native int nativeEnqueueTextInputSnapshot(int hostHandle, int instance, int viewId, int version, String text, int selStart, int selEnd, int markedStart, int markedEnd, boolean focused);
     final native int nativeEnqueueTextInputFocus(int hostHandle, int instance, int viewId, boolean focused);
+    final native int nativeEnqueueTextInputSubmit(int hostHandle, int instance, int viewId);
     final native int nativeEnqueueNavTransaction(int hostHandle, int instance, int viewId, int phase, int transactionId, double progress);
     final native int nativeEnqueueCanvasA11yAction(int hostHandle, int instance, int viewId, int action, int itemId);
     final native int nativeEnqueueCanvasBackingLost(int hostHandle, int instance, int viewId);
@@ -50,7 +51,7 @@ abstract class UiNative {
     final native int[] nativeJniDiagnostics();
     final native boolean nativeVerifyBorrowEnqueue(int hostHandle, int instance, int viewId);
 
-    abstract double[] onMeasure(int shapedTextId, String text, double fontSize, boolean hasMaxWidth, double maxWidth);
+    abstract double[] onMeasure(int shapedTextId, String text, double fontSize, boolean hasMaxWidth, double maxWidth, int fontWeight, int textAlign, int maxLines, int ellipsis);
     abstract void onPhysicalDestroy(int shapedTextId);
     abstract boolean onApplyFrame(byte[] frame);
     abstract void onDecodedLocusFrame(int viewId, int[] damagePx, int[] cmdInts, double[] cmdDoubles);

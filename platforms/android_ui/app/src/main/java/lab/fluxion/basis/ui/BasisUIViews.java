@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Matrix;
+import android.graphics.Outline;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PorterDuff;
@@ -17,13 +18,17 @@ import android.text.NoCopySpan;
 import android.text.SpanWatcher;
 import android.text.Spannable;
 import android.text.Spanned;
+import android.text.method.PasswordTransformationMethod;
+import android.text.method.SingleLineTransformationMethod;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
+import android.view.ViewOutlineProvider;
 import android.view.ViewParent;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -101,6 +106,10 @@ public final class BasisUIViews {
                 boolean focused);
 
         boolean dispatchTextInputFocus(int viewId, boolean focused);
+
+        boolean dispatchTextInputSubmit(int viewId);
+
+        Bitmap getRegisteredImageBitmap(int imageId);
 
         boolean dispatchNavTransaction(int viewId, int phase, int transactionId, double progress);
 
@@ -213,10 +222,13 @@ public final class BasisUIViews {
         protected int a11yRole = BasisUIGeometry.A11Y_NONE;
         protected boolean a11yIsolated;
         protected boolean pointerEventsEnabled;
+        protected boolean clipsToBounds;
 
         private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF drawRect = new RectF();
+        private final Path clipPath = new Path();
+        private ViewOutlineProvider clipOutlineProvider;
 
         public NodeView(Context context, int viewId, int viewKind, HostSink sink) {
             super(context);
@@ -352,6 +364,53 @@ public final class BasisUIViews {
             return pointerEventsEnabled;
         }
 
+        public boolean isClipsToBounds() {
+            return clipsToBounds;
+        }
+
+        protected boolean isContainerKind() {
+            return viewKind == BasisUIGeometry.VIEW_COLUMN
+                    || viewKind == BasisUIGeometry.VIEW_ROW
+                    || viewKind == BasisUIGeometry.VIEW_STACK
+                    || viewKind == BasisUIGeometry.VIEW_BOX;
+        }
+
+        private void syncContainerClipping() {
+            if (!isContainerKind()) {
+                return;
+            }
+            setClipChildren(clipsToBounds);
+            setClipToPadding(clipsToBounds);
+            if (clipsToBounds) {
+                if (clipOutlineProvider == null) {
+                    clipOutlineProvider = new ViewOutlineProvider() {
+                        @Override
+                        public void getOutline(View view, Outline outline) {
+                            int w = view.getWidth();
+                            int h = view.getHeight();
+                            if (w <= 0 || h <= 0) {
+                                outline.setEmpty();
+                                return;
+                            }
+                            float maxR = Math.min(w, h) * 0.5f;
+                            float r = Math.max(0f, Math.min(cornerRadiusPx, maxR));
+                            if (r > 0f) {
+                                outline.setRoundRect(0, 0, w, h, r);
+                            } else {
+                                outline.setRect(0, 0, w, h);
+                            }
+                        }
+                    };
+                }
+                setOutlineProvider(clipOutlineProvider);
+                setClipToOutline(true);
+                invalidateOutline();
+            } else {
+                setClipToOutline(false);
+                setOutlineProvider(ViewOutlineProvider.BACKGROUND);
+            }
+        }
+
         protected boolean handlesOwnTouchEvents() {
             return false;
         }
@@ -421,6 +480,9 @@ public final class BasisUIViews {
                     || Math.abs(nextRadius - this.cornerRadiusPx) > 0.01f) {
                 this.borderWidthPx = nextBorder;
                 this.cornerRadiusPx = nextRadius;
+                if (this.clipsToBounds && isContainerKind()) {
+                    invalidateOutline();
+                }
                 invalidate();
             }
             return changed;
@@ -445,6 +507,10 @@ public final class BasisUIViews {
             this.a11yRole = a11yRole;
             this.pointerEventsEnabled =
                     (boxStyleFlags & BasisUIGeometry.BOX_STYLE_FLAG_POINTER_EVENTS) != 0;
+            this.clipsToBounds =
+                    isContainerKind()
+                            && (boxStyleFlags & BasisUIGeometry.BOX_STYLE_FLAG_CLIPS_TO_BOUNDS) != 0;
+            syncContainerClipping();
             setAlpha((float) opacity);
             String label = (a11yLabel != null) ? a11yLabel : "";
             setContentDescription(label);
@@ -472,6 +538,8 @@ public final class BasisUIViews {
             setOnClickListener(null);
             setOnTouchListener(null);
             setAccessibilityDelegate(null);
+            clipOutlineProvider = null;
+            setOutlineProvider(ViewOutlineProvider.BACKGROUND);
             hostSink = null;
         }
 
@@ -537,6 +605,34 @@ public final class BasisUIViews {
                     canvas.drawRect(drawRect, strokePaint);
                 }
             }
+        }
+
+        @Override
+        protected void dispatchDraw(Canvas canvas) {
+            if (clipsToBounds && isContainerKind()) {
+                int w = getWidth();
+                int h = getHeight();
+                int save = canvas.save();
+                if (w > 0 && h > 0) {
+                    float maxR = Math.min(w, h) * 0.5f;
+                    float r = Math.max(0f, Math.min(cornerRadiusPx, maxR));
+                    if (r > 0f) {
+                        clipPath.reset();
+                        drawRect.set(0f, 0f, (float) w, (float) h);
+                        clipPath.addRoundRect(drawRect, r, r, Path.Direction.CW);
+                        canvas.clipPath(clipPath);
+                    } else {
+                        canvas.clipRect(0, 0, w, h);
+                    }
+                }
+                try {
+                    super.dispatchDraw(canvas);
+                } finally {
+                    canvas.restoreToCount(save);
+                }
+                return;
+            }
+            super.dispatchDraw(canvas);
         }
     }
 
@@ -651,6 +747,7 @@ public final class BasisUIViews {
     }
 
     public static final class ImageNodeView extends NodeView {
+        public boolean hasImageProps;
         public String imageSource = "";
         public int imageRequestId;
         public int imageTintRgba;
@@ -663,11 +760,27 @@ public final class BasisUIViews {
             super(context, viewId, BasisUIGeometry.VIEW_IMAGE, sink);
         }
 
-        public void applyImage(int requestId, int tintRgba, String source) {
+        public boolean applyImage(int requestId, int tintRgba, String source) {
+            String nextSource = (source != null) ? source : "";
+            boolean changed =
+                    !this.hasImageProps
+                            || this.imageRequestId != requestId
+                            || !this.imageSource.equals(nextSource);
+            this.hasImageProps = true;
             this.imageRequestId = requestId;
             this.imageTintRgba = tintRgba;
-            this.imageSource = (source != null) ? source : "";
+            this.imageSource = nextSource;
+            if (changed) {
+                this.loadedBitmap = null;
+            }
             invalidate();
+            return changed;
+        }
+
+        @Override
+        public void detachFromHost() {
+            this.loadedBitmap = null;
+            super.detachFromHost();
         }
 
         @Override
@@ -1501,8 +1614,12 @@ public final class BasisUIViews {
         public boolean hasTextInputProps;
         private int localVersion;
         private int autofillKind = BasisUIGeometry.AUTOFILL_NONE;
+        private int keyboardType = BasisUIGeometry.KEYBOARD_DEFAULT;
+        private int returnKeyType = BasisUIGeometry.RETURN_KEY_DEFAULT;
         private boolean isMultiline;
         private boolean editable = true;
+        private boolean secure;
+        private boolean autocorrect;
         private int textRgba = 0x0f172aff;
         private double fontSize = 14.0;
         private String placeholderText = "";
@@ -1510,6 +1627,9 @@ public final class BasisUIViews {
         private boolean visualPropsInitialized;
         private int lastAutofillKind = BasisUIGeometry.AUTOFILL_NONE;
         private boolean lastEditable = true;
+        private boolean lastSecure;
+        private int lastInputType = -1;
+        private int lastImeOptions = -1;
         private int lastTextArgb;
         private float lastFontSizePx = -1f;
         private String lastPlaceholder = "";
@@ -1540,6 +1660,32 @@ public final class BasisUIViews {
             this.installing = true;
             this.spanWatcher = new ComposingSpanWatcher(this);
             this.innerEditText = new BasisUIEditText(context, this, this.isMultiline);
+            if (!this.isMultiline) {
+                this.innerEditText.setOnEditorActionListener((v, actionId, event) -> {
+                    if (installing || isInIsolatedSubtree()) {
+                        return false;
+                    }
+                    boolean isSubmitAction =
+                            actionId == EditorInfo.IME_ACTION_DONE
+                                    || actionId == EditorInfo.IME_ACTION_GO
+                                    || actionId == EditorInfo.IME_ACTION_NEXT
+                                    || actionId == EditorInfo.IME_ACTION_SEARCH
+                                    || actionId == EditorInfo.IME_ACTION_SEND
+                                    || (actionId == EditorInfo.IME_ACTION_UNSPECIFIED
+                                            && (event == null
+                                                    || (event.getKeyCode() == KeyEvent.KEYCODE_ENTER
+                                                            && event.getAction() == KeyEvent.ACTION_DOWN)));
+                    if (!isSubmitAction) {
+                        return false;
+                    }
+                    if (hostSink != null && hostSink.hasActiveInstance()) {
+                        synchronizeDirtyState();
+                        hostSink.dispatchTextInputSubmit(viewId);
+                        return true;
+                    }
+                    return false;
+                });
+            }
             addView(this.innerEditText, new ViewGroup.LayoutParams(0, 0));
             watchComposingSpans();
             this.installing = false;
@@ -1702,6 +1848,15 @@ public final class BasisUIViews {
                     if ("smsOTPCode".equals(hint)) {
                         return BasisUIGeometry.AUTOFILL_ONE_TIME_CODE;
                     }
+                    if (View.AUTOFILL_HINT_USERNAME.equals(hint)) {
+                        return BasisUIGeometry.AUTOFILL_USERNAME;
+                    }
+                    if (View.AUTOFILL_HINT_PASSWORD.equals(hint)) {
+                        return BasisUIGeometry.AUTOFILL_PASSWORD;
+                    }
+                    if (View.AUTOFILL_HINT_EMAIL_ADDRESS.equals(hint)) {
+                        return BasisUIGeometry.AUTOFILL_EMAIL;
+                    }
                 }
             }
             return BasisUIGeometry.AUTOFILL_NONE;
@@ -1797,20 +1952,159 @@ public final class BasisUIViews {
             return ok;
         }
 
+        private static int computeInputType(
+                boolean multiline, boolean secure, int keyboardType, boolean autocorrect) {
+            int type;
+            if (secure && !multiline) {
+                if (keyboardType == BasisUIGeometry.KEYBOARD_NUMBER) {
+                    type = InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD;
+                } else {
+                    type = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD;
+                }
+            } else {
+                switch (keyboardType) {
+                    case BasisUIGeometry.KEYBOARD_EMAIL:
+                        type = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS;
+                        break;
+                    case BasisUIGeometry.KEYBOARD_NUMBER:
+                        type = InputType.TYPE_CLASS_NUMBER;
+                        break;
+                    case BasisUIGeometry.KEYBOARD_DECIMAL:
+                        type = InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL;
+                        break;
+                    case BasisUIGeometry.KEYBOARD_PHONE:
+                        type = InputType.TYPE_CLASS_PHONE;
+                        break;
+                    case BasisUIGeometry.KEYBOARD_URL:
+                        type = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI;
+                        break;
+                    case BasisUIGeometry.KEYBOARD_DEFAULT:
+                    default:
+                        type = InputType.TYPE_CLASS_TEXT;
+                        break;
+                }
+                if (multiline && (type & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT) {
+                    type |= InputType.TYPE_TEXT_FLAG_MULTI_LINE;
+                }
+            }
+            if ((type & InputType.TYPE_MASK_CLASS) == InputType.TYPE_CLASS_TEXT) {
+                if (autocorrect && !secure) {
+                    type |= InputType.TYPE_TEXT_FLAG_AUTO_CORRECT;
+                } else {
+                    type |= InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
+                }
+            }
+            return type;
+        }
+
+        private static int computeImeOptions(boolean multiline, int returnKeyType) {
+            if (multiline) {
+                return EditorInfo.IME_FLAG_NO_EXTRACT_UI;
+            }
+            int action;
+            switch (returnKeyType) {
+                case BasisUIGeometry.RETURN_KEY_DONE:
+                    action = EditorInfo.IME_ACTION_DONE;
+                    break;
+                case BasisUIGeometry.RETURN_KEY_GO:
+                    action = EditorInfo.IME_ACTION_GO;
+                    break;
+                case BasisUIGeometry.RETURN_KEY_NEXT:
+                    action = EditorInfo.IME_ACTION_NEXT;
+                    break;
+                case BasisUIGeometry.RETURN_KEY_SEARCH:
+                    action = EditorInfo.IME_ACTION_SEARCH;
+                    break;
+                case BasisUIGeometry.RETURN_KEY_SEND:
+                    action = EditorInfo.IME_ACTION_SEND;
+                    break;
+                case BasisUIGeometry.RETURN_KEY_DEFAULT:
+                default:
+                    action = EditorInfo.IME_ACTION_UNSPECIFIED;
+                    break;
+            }
+            return action | EditorInfo.IME_FLAG_NO_EXTRACT_UI;
+        }
+
         private void applyNativeVisualProps(
                 int autofillKind,
                 boolean editable,
+                boolean secure,
+                boolean autocorrect,
+                int keyboardType,
+                int returnKeyType,
                 int textRgba,
                 double fontSize,
                 String placeholder,
                 double scale) {
             if (!visualPropsInitialized || autofillKind != lastAutofillKind) {
-                if (autofillKind == BasisUIGeometry.AUTOFILL_ONE_TIME_CODE) {
-                    innerEditText.setAutofillHints("smsOTPCode");
-                } else {
-                    innerEditText.setAutofillHints();
+                switch (autofillKind) {
+                    case BasisUIGeometry.AUTOFILL_ONE_TIME_CODE:
+                        innerEditText.setAutofillHints("smsOTPCode");
+                        break;
+                    case BasisUIGeometry.AUTOFILL_USERNAME:
+                        innerEditText.setAutofillHints(View.AUTOFILL_HINT_USERNAME);
+                        break;
+                    case BasisUIGeometry.AUTOFILL_PASSWORD:
+                        innerEditText.setAutofillHints(View.AUTOFILL_HINT_PASSWORD);
+                        break;
+                    case BasisUIGeometry.AUTOFILL_EMAIL:
+                        innerEditText.setAutofillHints(View.AUTOFILL_HINT_EMAIL_ADDRESS);
+                        break;
+                    case BasisUIGeometry.AUTOFILL_NONE:
+                    default:
+                        innerEditText.setAutofillHints();
+                        break;
                 }
                 lastAutofillKind = autofillKind;
+            }
+            int desiredInputType =
+                    computeInputType(this.isMultiline, secure, keyboardType, autocorrect);
+            boolean effectiveSecure = secure && !this.isMultiline;
+            if (!visualPropsInitialized || desiredInputType != lastInputType) {
+                if (innerEditText.getInputType() != desiredInputType) {
+                    int prevSelStart = innerEditText.getSelectionStart();
+                    int prevSelEnd = innerEditText.getSelectionEnd();
+                    innerEditText.setInputType(desiredInputType);
+                    Editable ed = innerEditText.getText();
+                    if (ed != null && prevSelStart >= 0 && prevSelEnd >= 0) {
+                        int len = ed.length();
+                        int s = BasisUIGeometry.clampInt(Math.min(prevSelStart, prevSelEnd), 0, len);
+                        int e = BasisUIGeometry.clampInt(Math.max(prevSelStart, prevSelEnd), s, len);
+                        innerEditText.setSelection(s, e);
+                    }
+                }
+                lastInputType = desiredInputType;
+            }
+            if ((!visualPropsInitialized && effectiveSecure)
+                    || (visualPropsInitialized && effectiveSecure != lastSecure)) {
+                int prevSelStart = innerEditText.getSelectionStart();
+                int prevSelEnd = innerEditText.getSelectionEnd();
+                if (effectiveSecure) {
+                    innerEditText.setTransformationMethod(PasswordTransformationMethod.getInstance());
+                } else if (this.isMultiline) {
+                    innerEditText.setTransformationMethod(null);
+                } else {
+                    innerEditText.setTransformationMethod(
+                            SingleLineTransformationMethod.getInstance());
+                }
+                Editable ed = innerEditText.getText();
+                if (ed != null && prevSelStart >= 0 && prevSelEnd >= 0) {
+                    int len = ed.length();
+                    int s = BasisUIGeometry.clampInt(Math.min(prevSelStart, prevSelEnd), 0, len);
+                    int e = BasisUIGeometry.clampInt(Math.max(prevSelStart, prevSelEnd), s, len);
+                    innerEditText.setSelection(s, e);
+                }
+                lastSecure = effectiveSecure;
+            } else if (!visualPropsInitialized) {
+                lastSecure = false;
+            }
+            int desiredImeOptions = computeImeOptions(this.isMultiline, returnKeyType);
+            if (!visualPropsInitialized || desiredImeOptions != lastImeOptions) {
+                if (innerEditText.getImeOptions() != desiredImeOptions) {
+                    innerEditText.setImeOptions(desiredImeOptions);
+                }
+                lastImeOptions = desiredImeOptions;
             }
             if (!visualPropsInitialized || editable != lastEditable) {
                 innerEditText.setEnabled(editable);
@@ -1844,6 +2138,8 @@ public final class BasisUIViews {
                 int markedEnd,
                 int inputFlags,
                 int autofillKind,
+                int keyboardType,
+                int returnKeyType,
                 int textRgba,
                 double fontSize,
                 String text,
@@ -1855,10 +2151,16 @@ public final class BasisUIViews {
             try {
                 this.hasTextInputProps = true;
                 this.autofillKind = autofillKind;
+                this.keyboardType = keyboardType;
+                this.returnKeyType = returnKeyType;
                 this.isMultiline =
                         (inputFlags & BasisUIGeometry.TEXT_INPUT_FLAG_MULTILINE) != 0;
                 this.editable =
                         (inputFlags & BasisUIGeometry.TEXT_INPUT_FLAG_EDITABLE) != 0;
+                this.secure =
+                        (inputFlags & BasisUIGeometry.TEXT_INPUT_FLAG_SECURE) != 0;
+                this.autocorrect =
+                        (inputFlags & BasisUIGeometry.TEXT_INPUT_FLAG_AUTOCORRECT) != 0;
                 this.textRgba = textRgba;
                 this.fontSize = fontSize;
                 this.placeholderText = (placeholder != null) ? placeholder : "";
@@ -1866,6 +2168,10 @@ public final class BasisUIViews {
                 applyNativeVisualProps(
                         autofillKind,
                         this.editable,
+                        this.secure,
+                        this.autocorrect,
+                        this.keyboardType,
+                        this.returnKeyType,
                         textRgba,
                         fontSize,
                         this.placeholderText,
@@ -2041,6 +2347,7 @@ public final class BasisUIViews {
         public void detachFromHost() {
             installing = true;
             HostSink sink = hostSink;
+            innerEditText.setOnEditorActionListener(null);
             super.detachFromHost();
             innerEditText.disconnectAllInputConnections();
             Editable ed = innerEditText.getText();
@@ -2659,8 +2966,10 @@ public final class BasisUIViews {
         private final Rect dstRect = new Rect();
         private final Paint locusFillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint locusStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint locusImagePaint = new Paint();
         private final Matrix locusMatrix = new Matrix();
         private final RectF locusRectF = new RectF();
+        private final Rect locusSrcRect = new Rect();
         private final float[] locusRadii = new float[8];
         private final AccessibilityNodeProvider a11yProvider;
 
@@ -2671,6 +2980,8 @@ public final class BasisUIViews {
             setFocusable(true);
             locusFillPaint.setStyle(Paint.Style.FILL);
             locusStrokePaint.setStyle(Paint.Style.STROKE);
+            locusImagePaint.setFilterBitmap(false);
+            locusImagePaint.setAntiAlias(false);
             this.a11yProvider = new CanvasAccessibilityNodeProvider();
         }
 
@@ -3202,8 +3513,129 @@ public final class BasisUIViews {
                             }
                             break;
                         }
+                        case BasisUIGeometry.LOCUS_OP_DRAW_IMAGE: {
+                            int imageId = cmdInts[ip[0]++];
+                            int imageFit = cmdInts[ip[0]++];
+                            int hasSourceRect = cmdInts[ip[0]++];
+                            double dx = cmdDoubles[dp[0]++];
+                            double dy = cmdDoubles[dp[0]++];
+                            double dw = cmdDoubles[dp[0]++];
+                            double dh = cmdDoubles[dp[0]++];
+                            double tlX = cmdDoubles[dp[0]++];
+                            double tlY = cmdDoubles[dp[0]++];
+                            double trX = cmdDoubles[dp[0]++];
+                            double trY = cmdDoubles[dp[0]++];
+                            double brX = cmdDoubles[dp[0]++];
+                            double brY = cmdDoubles[dp[0]++];
+                            double blX = cmdDoubles[dp[0]++];
+                            double blY = cmdDoubles[dp[0]++];
+                            double sx = cmdDoubles[dp[0]++];
+                            double sy = cmdDoubles[dp[0]++];
+                            double sw = cmdDoubles[dp[0]++];
+                            double sh = cmdDoubles[dp[0]++];
+
+                            Bitmap bmp = (hostSink != null && imageId > 0)
+                                    ? hostSink.getRegisteredImageBitmap(imageId)
+                                    : null;
+                            if (bmp != null && !bmp.isRecycled() && dw > 0.0 && dh > 0.0) {
+                                int iw = bmp.getWidth();
+                                int ih = bmp.getHeight();
+                                if (iw > 0 && ih > 0) {
+                                    double srcX0 = 0.0;
+                                    double srcY0 = 0.0;
+                                    double srcW = (double) iw;
+                                    double srcH = (double) ih;
+                                    if (hasSourceRect != 0) {
+                                        srcX0 = Math.max(0.0, Math.min((double) iw, sx));
+                                        srcY0 = Math.max(0.0, Math.min((double) ih, sy));
+                                        double srcX1 = Math.max(srcX0, Math.min((double) iw, sx + sw));
+                                        double srcY1 = Math.max(srcY0, Math.min((double) ih, sy + sh));
+                                        srcW = srcX1 - srcX0;
+                                        srcH = srcY1 - srcY0;
+                                    }
+                                    if (srcW > 0.0 && srcH > 0.0) {
+                                        double drawX = dx;
+                                        double drawY = dy;
+                                        double drawW = dw;
+                                        double drawH = dh;
+                                        if (imageFit == BasisUIGeometry.IMAGE_FIT_CONTAIN) {
+                                            double s = Math.min(dw / srcW, dh / srcH);
+                                            drawW = srcW * s;
+                                            drawH = srcH * s;
+                                            drawX = dx + (dw - drawW) * 0.5;
+                                            drawY = dy + (dh - drawH) * 0.5;
+                                        } else if (imageFit == BasisUIGeometry.IMAGE_FIT_COVER) {
+                                            double s = Math.max(dw / srcW, dh / srcH);
+                                            drawW = srcW * s;
+                                            drawH = srcH * s;
+                                            drawX = dx + (dw - drawW) * 0.5;
+                                            drawY = dy + (dh - drawH) * 0.5;
+                                        } else if (imageFit == BasisUIGeometry.IMAGE_FIT_SCALE_DOWN) {
+                                            double s = Math.min(1.0, Math.min(dw / srcW, dh / srcH));
+                                            drawW = srcW * s;
+                                            drawH = srcH * s;
+                                            drawX = dx + (dw - drawW) * 0.5;
+                                            drawY = dy + (dh - drawH) * 0.5;
+                                        } else if (imageFit == BasisUIGeometry.IMAGE_FIT_NONE) {
+                                            drawW = srcW;
+                                            drawH = srcH;
+                                            drawX = dx + (dw - drawW) * 0.5;
+                                            drawY = dy + (dh - drawH) * 0.5;
+                                        }
+
+                                        int save = backingCanvas.save();
+                                        boolean hasRadius =
+                                                (tlX > 0.0 && tlY > 0.0)
+                                                        || (trX > 0.0 && trY > 0.0)
+                                                        || (brX > 0.0 && brY > 0.0)
+                                                        || (blX > 0.0 && blY > 0.0);
+                                        if (hasRadius) {
+                                            backingCanvas.clipPath(
+                                                    buildRoundedRectPath(
+                                                            dx,
+                                                            dy,
+                                                            dw,
+                                                            dh,
+                                                            tlX,
+                                                            tlY,
+                                                            trX,
+                                                            trY,
+                                                            brX,
+                                                            brY,
+                                                            blX,
+                                                            blY));
+                                        } else {
+                                            backingCanvas.clipRect(
+                                                    (float) dx,
+                                                    (float) dy,
+                                                    (float) (dx + dw),
+                                                    (float) (dy + dh));
+                                        }
+                                        int sl = BasisUIGeometry.clampInt(
+                                                (int) Math.floor(srcX0), 0, iw);
+                                        int st = BasisUIGeometry.clampInt(
+                                                (int) Math.floor(srcY0), 0, ih);
+                                        int sr = BasisUIGeometry.clampInt(
+                                                (int) Math.ceil(srcX0 + srcW), sl, iw);
+                                        int sb = BasisUIGeometry.clampInt(
+                                                (int) Math.ceil(srcY0 + srcH), st, ih);
+                                        if (sr > sl && sb > st) {
+                                            locusSrcRect.set(sl, st, sr, sb);
+                                            locusRectF.set(
+                                                    (float) drawX,
+                                                    (float) drawY,
+                                                    (float) (drawX + drawW),
+                                                    (float) (drawY + drawH));
+                                            backingCanvas.drawBitmap(
+                                                    bmp, locusSrcRect, locusRectF, locusImagePaint);
+                                        }
+                                        backingCanvas.restoreToCount(save);
+                                    }
+                                }
+                            }
+                            break;
+                        }
                         case BasisUIGeometry.LOCUS_OP_DRAW_BOX_SHADOW:
-                        case BasisUIGeometry.LOCUS_OP_DRAW_IMAGE:
                         default:
                             break;
                     }

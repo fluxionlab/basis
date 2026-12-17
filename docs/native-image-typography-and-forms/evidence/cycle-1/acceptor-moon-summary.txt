@@ -1,0 +1,26 @@
+=== clean-clone commit: b52f54ad9268cb0d86308979e2cc076c8349f439 ===
+--- moon check --deny-warn ---
+--- test-moon.sh native ---
+./_build/native/debug/test/fluxionlab/basis/ui/ui.blackbox_test.exe ui_test.mbt:0-18/nav_canvas_test.mbt:0-14/media_forms_test.mbt:0-3/list_editor_test.mbt:0-9
+[fluxionlab/basis] test ui/media_forms_test.mbt:28 ("M-01 memory image registration, OwnerScope auto-cleanup, reconnect re-sync, and canvas DrawImage (RGBA8 + PNG)") ok
+[fluxionlab/basis] test ui/media_forms_test.mbt:167 ("M-01 typography (font_weight, bind_font_weight, text_align, max_lines, ellipsis) and MeasureCache invalidation (R-02)") ok
+[fluxionlab/basis] test ui/media_forms_test.mbt:263 ("M-01 form inputs (secure, keyboard_type, return_key_type, autocorrect, autofill, on_submit RC cleanup), clips_to_bounds, and plain scroll_view keyboard avoidance") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:3596 ("M-01 wire extensions: RegisterImage/UnregisterImage, clips_to_bounds, form props, TextInputSubmit, text meta") ok
+Total tests: 201, passed: 201, failed: 0.
+MoonBit discovery passed=201 failed=0 unknown=0
+--- test-moon.sh js ---
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/ui/ui.blackbox_test.js ui_test.mbt:0-18/nav_canvas_test.mbt:0-14/media_forms_test.mbt:0-3/list_editor_test.mbt:0-9
+[fluxionlab/basis] test ui/media_forms_test.mbt:28 ("M-01 memory image registration, OwnerScope auto-cleanup, reconnect re-sync, and canvas DrawImage (RGBA8 + PNG)") ok
+[fluxionlab/basis] test ui/media_forms_test.mbt:167 ("M-01 typography (font_weight, bind_font_weight, text_align, max_lines, ellipsis) and MeasureCache invalidation (R-02)") ok
+[fluxionlab/basis] test ui/media_forms_test.mbt:263 ("M-01 form inputs (secure, keyboard_type, return_key_type, autocorrect, autofill, on_submit RC cleanup), clips_to_bounds, and plain scroll_view keyboard avoidance") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:3596 ("M-01 wire extensions: RegisterImage/UnregisterImage, clips_to_bounds, form props, TextInputSubmit, text meta") ok
+Total tests: 199, passed: 199, failed: 0.
+MoonBit discovery passed=199 failed=0 unknown=0
+--- test-moon.sh wasm-gc ---
+moonrun '--test-args=ui_test.mbt:0-18/nav_canvas_test.mbt:0-14/media_forms_test.mbt:0-3/list_editor_test.mbt:0-9' ./_build/wasm-gc/debug/test/fluxionlab/basis/ui/ui.blackbox_test.wasm --
+[fluxionlab/basis] test ui/media_forms_test.mbt:28 ("M-01 memory image registration, OwnerScope auto-cleanup, reconnect re-sync, and canvas DrawImage (RGBA8 + PNG)") ok
+[fluxionlab/basis] test ui/media_forms_test.mbt:167 ("M-01 typography (font_weight, bind_font_weight, text_align, max_lines, ellipsis) and MeasureCache invalidation (R-02)") ok
+[fluxionlab/basis] test ui/media_forms_test.mbt:263 ("M-01 form inputs (secure, keyboard_type, return_key_type, autocorrect, autofill, on_submit RC cleanup), clips_to_bounds, and plain scroll_view keyboard avoidance") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:3596 ("M-01 wire extensions: RegisterImage/UnregisterImage, clips_to_bounds, form props, TextInputSubmit, text meta") ok
+Total tests: 199, passed: 199, failed: 0.
+MoonBit discovery passed=199 failed=0 unknown=0

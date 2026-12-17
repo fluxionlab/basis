@@ -1,0 +1,70 @@
+./_build/native/debug/test/fluxionlab/basis/ui/ui.blackbox_test.exe ui_test.mbt:0-18/nav_canvas_test.mbt:0-14/list_editor_test.mbt:0-9
+./_build/native/debug/test/fluxionlab/basis/ui/ui.whitebox_test.exe canvas_raster_wbtest.mbt:0-4
+./_build/native/debug/test/fluxionlab/basis/ui_native/ui_native.blackbox_test.exe entry_test.mbt:0-2
+./_build/native/debug/test/fluxionlab/basis/ui_wire/ui_wire.blackbox_test.exe wire_test.mbt:0-17
+[fluxionlab/basis] test ui/ui_test.mbt:2 ("four-party text pool: shared ID staggered delete, same-frame A->B->A, and draw-in-flight deferral") ok
+[fluxionlab/basis] test ui/ui_test.mbt:54 ("reorder_children emits ReorderChildren opcode and updates host order") ok
+[fluxionlab/basis] test ui/ui_test.mbt:98 ("pure visual text color update triggers 0 layout solves and 0 text measures") ok
+[fluxionlab/basis] test ui/ui_test.mbt:153 ("dead parent scope aborts component mounting silently without leaks") ok
+[fluxionlab/basis] test ui/ui_test.mbt:186 ("DEF-02 regression: rejected unmount of last root child resyncs empty FLAG_FULL_SYNC frame and stays idle after") ok
+[fluxionlab/basis] test ui/ui_test.mbt:234 ("DEF-03 regression: reorder_children rejects invalid, destroyed, non-existent, and leaf handles without dirtying") ok
+[fluxionlab/basis] test ui/ui_test.mbt:289 ("DEF-02/DEF-03 extended: empty root initial/reconnect sync, dynamic-slot & non-permutation reorder rejection") ok
+[fluxionlab/basis] test ui/ui_test.mbt:343 ("disposing parent and live-disposing sibling scopes abort all 8 builders, component, and mount_dynamic without leaks") ok
+[fluxionlab/basis] test ui/ui_test.mbt:423 ("self-capturing callbacks (press, pointer, image_loaded, image_failed) clean up to 0 on unmount and dispose") ok
+[fluxionlab/basis] test ui/ui_test.mbt:578 ("image_reactive source switch allocates new request_id, discards stale/wrong-view events, handles ImageFailed and bind_tint") ok
+[fluxionlab/basis] test ui/ui_test.mbt:690 ("nested and sibling mount_dynamic slots preserve exact order across toggle permutations") ok
+[fluxionlab/basis] test ui/ui_test.mbt:781 ("N-04: multiple active Text siblings in same parent preserve order and layout rects across 5 pool-switching reconnects") ok
+[fluxionlab/basis] test ui/ui_test.mbt:872 ("environment scale, viewport, safe-area, dark-mode changes remeasure same pool and retire old ShapedTextIds cleanly") ok
+[fluxionlab/basis] test ui/ui_test.mbt:996 ("direct dispose without next frame cleans pending mutations and un-retried rejected frames in both teardown orders") ok
+[fluxionlab/basis] test ui/ui_test.mbt:1077 ("reorder_children identity, ViewCtx path, duplicate-id, leaf Button/Image, and post-dispose rejection") ok
+[fluxionlab/basis] test ui/ui_test.mbt:1125 ("SetBoxStyle pointer_events flag propagates for non-button on_pointer views and stays false without handler") ok
+[fluxionlab/basis] test ui/ui_test.mbt:1200 ("7 symmetric builder bind_* methods update without relayout/remeasure and clean up on unmount") ok
+[fluxionlab/basis] test ui/ui_test.mbt:1347 ("REQ-05: ViewCtx::request_frame and UiApp::set_wake_handler dispatch, clear on dispose, and ignore after dispose") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:2 ("M-01 navigation_stack: Start->Progress(0 layout)->Cancel preserves scope & input, Commit->reject->accept disposes once & restores a11y/focus") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:268 ("M-01 bottom_sheet: drag-cancel preserves state, drag-commit & programmatic dismiss isolate/restore sibling a11y & focus") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:407 ("M-01 environment signals: atomic 7-signal batch, dynamic font_scale exact remeasurement, keyboard avoidance, haptic reject dedup") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:597 ("M-01 multi-instance @locus canvas_view: sync 3-bit arbitration, multi-pointer scroll preemption, translucent dirty-union == full repaint, empty-ops erase, backing-lost, virtual a11y") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:913 ("M-01 four-party text pool on canvas_view (B-01): partial damage, live delete + reject frame, shared @layout text zero double-release") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:1054 ("M-01 reconnect pool swap preserves active detail page+sheet+canvas while disposing departing only (B-02), and no-next-frame direct dispose with active multi-touch is_strictly_clean (K-2)") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:1301 ("M-01 adversarial edges: 3-level nav stack isolation, departing canvas rejects sync pointer, hidden text wire_len==0 sync, bogus text ID stage rollback, pixel diff sensitivity") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:1453 ("DEF-01 regression: departing overlay subtree detaches nested bottom_sheet, nested navigation_stack, and canvas controllers during reject window") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:1651 ("DEF-02 regression: UiApp::flush ops.is_empty() early return drains pending_canvas_layout_releases cleanly") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:1715 ("DEF-03 regression: font_scale-only EnvironmentChanged wakes canvas on_prepare while keeping untouched canvas is_noop()") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:1833 ("M-01 Step 2: navigation_stack & bottom_sheet wrapper frames match exact viewport dimensions (percent 1.0)") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:1893 ("M-03 R-11: CanvasPrepareContext::measure_and_attach_text guards dangling node before measure (zero Party 1 leak)") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:1974 ("M-03 R-10: VirtualMobileHost aggregates multi-BottomSheet isolation across close, destroy, insert, reorder, and preserves NavigationStack") ok
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:2158 ("REQ-06: CanvasController duplicate binding clears old ref and all 3 controllers survive same-tx departing reuse + 200-round clean") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:2 ("scroll_view arbitrary nesting, bounds.origin preservation, scroll_to, and cleanup") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:115 ("text_field & multiline_text_field: version fence, pinyin composing protection, echo suppression, OTP, reconnect, cleanup") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:285 ("virtual_list: same-batch delete+insert & Reorder preserve OwnerScope, duplicate key refused and repaired, MaxWidthTree content_width") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:391 ("virtual_list: 1x/2x/3x pixel edge monotonicity and departing revive after rejected frame") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:526 ("DEF-02 regression: pre-first-flush RxList splice, unshift, reorder, and set are applied exactly once") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:594 ("adversarial: off-screen pinned row deleted cleans up callbacks/scopes, reactive style/placeholder updates preserve IME composition") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:722 ("adversarial: empty virtual_list -> populate -> 10x height surge & shrink above viewport -> clear -> dispose without flush") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:817 ("DEF-04 regression 2: departing row revived after viewport resize syncs fill_width wrapper via both scroll_to and pinned revival") ok
+[fluxionlab/basis] test ui/list_editor_test.mbt:933 ("plain scroll_view scroll_to clamps out-of-bounds, negative, NaN/Inf, disabled axes, and content shrink") ok
+[fluxionlab/basis] test ui/canvas_raster_wbtest.mbt:36 ("wbtest: SoftwareCanvasBacking byte_length, diff sensitivity, hash_fnv1a, and canvas_pointer_raw invalid kind") ok
+[fluxionlab/basis] test ui/canvas_raster_wbtest.mbt:94 ("DEF-04 regression: SoftwareCanvasBacking DrawRoundedRectStroke renders all four sides and matches full reference bit-exact") ok
+[fluxionlab/basis] test ui/canvas_raster_wbtest.mbt:184 ("DEF-05 regression: SoftwareCanvasBacking exact damage set union preserves bounding-box hole primitives, avoids translucent double-blend on overlap, and clears exact union on empty-ops") ok
+[fluxionlab/basis] test ui/canvas_raster_wbtest.mbt:369 ("M-03 R-11: SoftwareCanvasBacking and VirtualMobileHost saturate physical dims at 16384") ok
+[fluxionlab/basis] test ui_native/entry_test.mbt:2 ("ui_native select_root(3..4) mount canvas_pointer invalid and dispose") ok
+[fluxionlab/basis] test ui_native/entry_test.mbt:55 ("ui_native REQ-05: ctx.request_frame invokes native wake hook cleanly and disposes") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:2 ("downlink frame roundtrip covers all 9 opcodes and 8-byte alignment") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:62 ("uplink events roundtrip covers all 7 event kinds") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:127 ("decoder rejects unknown opcode, bad phase order, truncation, and NaN") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:240 ("DEF-01 regression: decode_frame rejects overflowing rec_len across variable and fixed opcodes without panic") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:385 ("downlink header negative boundaries: magic, version, alignment, length, seq, flags, op_count") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:479 ("downlink per-opcode negative boundaries cover all 9 opcodes, reserved bytes, padding, NaN/Inf, UTF-16, and phase order") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:887 ("encode_frame and encode_event reject all invalid header and payload arguments") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:1066 ("uplink decode_event negative boundaries cover all 7 event kinds, header errors, and NaN/Inf") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:1283 ("Wire* constructors sanitize NaN/Inf/negative values and preserve Eq reflexivity") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:1339 ("Q-02 downlink SetScrollProps and SetTextInputProps roundtrip with UTF-16LE CJK/emoji and empty sizes") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:1444 ("Q-02 uplink ScrollChanged, TextInputSnapshot, and TextInputFocus roundtrip") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:1496 ("Q-02 negative wire validation: flags, reserved, floats, selection/marked, UTF-16, overflow") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:1792 ("Q-02 exhaustive negative boundaries: views, SetScrollProps, SetTextInputProps, ScrollChanged, TextInputSnapshot, TextInputFocus") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:2439 ("Q-03 downlink/uplink wire roundtrip (nav, sheet, canvas, a11y, haptic, env 88B/104B)") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:2676 ("Q-03 wire negative mutations reject unknown flags, bad text IDs, unbalanced locus stack, bad env/nav/a11y") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:3100 ("SetBoxStyle pointer_events flag bit 0 roundtrip, zero-compat default, and unknown bit rejection") ok
+[fluxionlab/basis] test ui_wire/wire_test.mbt:3224 ("M-03 R-11: validate_locus_wire_v1 strict opcodes 4, 5, 9..17 parity with C11") ok
+Total tests: 64, passed: 64, failed: 0.
+moon_ui_native_sec=3

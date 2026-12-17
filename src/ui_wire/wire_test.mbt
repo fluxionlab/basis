@@ -502,8 +502,8 @@ test "downlink per-opcode negative boundaries cover all 9 opcodes, reserved byte
       )
     }
   }
-  // Unknown opcodes (0, 16, 99, 65535)
-  for bad_op in [0, 16, 99, 65535] {
+  // Unknown opcodes (0, 18, 99, 65535)
+  for bad_op in [0, 18, 99, 65535] {
     let m = make_malformed_record_frame(48, bad_op, 16, [])
     assert_true(
       expect_decode_frame_err(m) is Some(@ui_wire.WireError::UnknownOpcode(_)),
@@ -1107,7 +1107,7 @@ test "uplink decode_event negative boundaries cover all 7 event kinds, header er
   assert_true(
     expect_decode_event_err(Bytes::from_array(bad_seq)) is Some(@ui_wire.WireError::InvalidHeaderField(_)),
   )
-  for bad_kind in [0, 14, -1, 99] {
+  for bad_kind in [0, 15, -1, 99] {
     let a = press_bytes.to_array()
     write_i32_le_arr(a, 24, bad_kind)
     assert_true(
@@ -1558,23 +1558,23 @@ test "Q-02 negative wire validation: flags, reserved, floats, selection/marked, 
     ],
   }
   let ti_bytes = @ui_wire.encode_frame(ti_frame)
-  // Non-zero reserved0 at offset 32+44 = 76
+  // Non-zero upper reserved bits in keyboard/return_key word at offset 32+44 = 76
   let ti_res = ti_bytes.to_array()
-  write_i32_le_arr(ti_res, 76, 1)
+  write_i32_le_arr(ti_res, 76, 0x00010000)
   assert_true(
     expect_decode_frame_err(Bytes::from_array(ti_res))
       is Some(@ui_wire.WireError::NonZeroReserved(_)),
   )
-  // Unknown input flag bit 4 at offset 32+32 = 64
+  // Unknown input flag bit 6 at offset 32+32 = 64
   let ti_flag = ti_bytes.to_array()
-  write_i32_le_arr(ti_flag, 64, 16)
+  write_i32_le_arr(ti_flag, 64, 64)
   assert_true(
     expect_decode_frame_err(Bytes::from_array(ti_flag))
       is Some(@ui_wire.WireError::NonZeroReserved(_)),
   )
-  // Unknown autofill_kind=2 at offset 32+36 = 68
+  // Unknown autofill_kind=5 at offset 32+36 = 68
   let ti_af = ti_bytes.to_array()
-  write_i32_le_arr(ti_af, 68, 2)
+  write_i32_le_arr(ti_af, 68, 5)
   assert_true(
     expect_decode_frame_err(Bytes::from_array(ti_af))
       is Some(@ui_wire.WireError::InvalidPayload(_)),
@@ -1825,7 +1825,19 @@ test "Q-02 exhaustive negative boundaries: views, SetScrollProps, SetTextInputPr
     @ui_wire.AutofillKind::from_code(1),
     Some(@ui_wire.AutofillKind::OneTimeCode),
   )
-  for bad_af in [-1, 2, 100] {
+  assert_eq(
+    @ui_wire.AutofillKind::from_code(2),
+    Some(@ui_wire.AutofillKind::Username),
+  )
+  assert_eq(
+    @ui_wire.AutofillKind::from_code(3),
+    Some(@ui_wire.AutofillKind::Password),
+  )
+  assert_eq(
+    @ui_wire.AutofillKind::from_code(4),
+    Some(@ui_wire.AutofillKind::Email),
+  )
+  for bad_af in [-1, 5, 100] {
     assert_true(@ui_wire.AutofillKind::from_code(bad_af) is None)
   }
 
@@ -3141,8 +3153,8 @@ test "SetBoxStyle pointer_events flag bit 0 roundtrip, zero-compat default, and 
     _ => fail("expected SetBoxStyle")
   }
 
-  // Any unknown flag bit outside BOX_STYLE_FLAGS_VALID_MASK (1) MUST be rejected.
-  for bad_flags in [2, 3, 4, 7, -1, 0x40000000] {
+  // Any unknown flag bit outside BOX_STYLE_FLAGS_VALID_MASK (3) MUST be rejected.
+  for bad_flags in [4, 7, 8, -1, 0x40000000] {
     let mutated = ptr_bytes.copy()
     write_i32_le_arr(mutated, 84, bad_flags)
     assert_true(
@@ -3579,6 +3591,182 @@ test "M-03 R-11: validate_locus_wire_v1 strict opcodes 4, 5, 9..17 parity with C
     validate_locus_via_canvas_frame(wrap_locus_wire_ops(bad_rect_sum, 1)),
   )
 }
+
+///|
+test "M-01 wire extensions: RegisterImage/UnregisterImage, clips_to_bounds, form props, TextInputSubmit, text meta" {
+  // 1. Text layout meta encode/decode (default untouched, custom family preserved, idempotent)
+  assert_eq(@ui_wire.encode_text_layout_meta("", 0, false), "")
+  assert_eq(@ui_wire.encode_text_layout_meta("Inter", 0, false), "Inter")
+  let enc_center = @ui_wire.encode_text_layout_meta("Inter", 1, true)
+  assert_eq(@ui_wire.decode_text_layout_meta(enc_center), ("Inter", 1, true))
+  // Re-encoding already encoded string is idempotent (no double prefix)
+  assert_eq(
+    @ui_wire.encode_text_layout_meta(enc_center, 2, false),
+    @ui_wire.encode_text_layout_meta("Inter", 2, false),
+  )
+  assert_eq(@ui_wire.decode_text_layout_meta("PlainFont"), ("PlainFont", 0, false))
+
+  // 2. RegisterImage (RGBA8 & PNG, Phase 1) + SetBoxStyle(clips_to_bounds) + SetTextInputProps(all new fields) + UnregisterImage (Phase 3)
+  let rgba_pixels = Bytes::from_array([
+    b'\xff', b'\x00', b'\x00', b'\xff', b'\x00', b'\xff', b'\x00', b'\xff',
+    b'\x00', b'\x00', b'\xff', b'\xff', b'\xff', b'\xff', b'\x00', b'\xff',
+  ])
+  let png_stub = Bytes::from_array([
+    b'\x89', b'\x50', b'\x4e', b'\x47', b'\x0d', b'\x0a', b'\x1a', b'\x0a',
+    b'\x00', b'\x01', b'\x02',
+  ])
+  let frame : @ui_wire.DownlinkFrame = {
+    host_gen: 1,
+    frame_seq: 1,
+    base_seq: 0,
+    flags: @ui_wire.FLAG_FULL_SYNC,
+    ops: [
+      @ui_wire.DownlinkOp::CreateView(view_id=1, kind=@ui_wire.ViewKind::Box),
+      @ui_wire.DownlinkOp::CreateView(
+        view_id=2,
+        kind=@ui_wire.ViewKind::TextField,
+      ),
+      @ui_wire.DownlinkOp::RegisterImage(
+        image_id=1,
+        format=@ui_wire.WireImageFormat::Rgba8,
+        width=2,
+        height=2,
+        payload=rgba_pixels,
+      ),
+      @ui_wire.DownlinkOp::RegisterImage(
+        image_id=2,
+        format=@ui_wire.WireImageFormat::Png,
+        width=0,
+        height=0,
+        payload=png_stub,
+      ),
+      @ui_wire.DownlinkOp::SetBoxStyle(
+        view_id=1,
+        style=@ui_wire.WireBoxStyle::new(
+          corner_radius=12.0,
+          pointer_events=true,
+          clips_to_bounds=true,
+        ),
+      ),
+      @ui_wire.DownlinkOp::SetTextInputProps(
+        view_id=2,
+        props=@ui_wire.WireTextInputProps::new(
+          secure=true,
+          autocorrect=true,
+          autofill_kind=@ui_wire.AutofillKind::Password,
+          keyboard_type=@ui_wire.KeyboardType::Email,
+          return_key_type=@ui_wire.ReturnKeyType::Done,
+          text="pw",
+          placeholder="Password",
+        ),
+      ),
+      @ui_wire.DownlinkOp::DestroyView(view_id=2),
+      @ui_wire.DownlinkOp::UnregisterImage(image_id=1),
+    ],
+  }
+  let encoded = @ui_wire.encode_frame(frame)
+  assert_eq(encoded.length() % 8, 0)
+  let decoded = @ui_wire.decode_frame(encoded)
+  assert_eq(decoded, frame)
+
+  // Negative: RegisterImage RGBA8 byte_len mismatch rejected
+  let bad_rgba : @ui_wire.DownlinkFrame = {
+    host_gen: 1,
+    frame_seq: 1,
+    base_seq: 0,
+    flags: 0,
+    ops: [
+      @ui_wire.DownlinkOp::RegisterImage(
+        image_id=1,
+        format=@ui_wire.WireImageFormat::Rgba8,
+        width=2,
+        height=2,
+        payload=Bytes::make(12, b'\x00'),
+      ),
+    ],
+  }
+  let mut bad_rgba_failed = false
+  try {
+    ignore(@ui_wire.encode_frame(bad_rgba))
+  } catch {
+    @ui_wire.WireError::InvalidPayload(_) => bad_rgba_failed = true
+    _ => ()
+  }
+  assert_true(bad_rgba_failed)
+
+  // Negative: RegisterImage in Phase 2 (after SetBoxStyle) rejected as InvalidOpOrder
+  let bad_order : @ui_wire.DownlinkFrame = {
+    host_gen: 1,
+    frame_seq: 1,
+    base_seq: 0,
+    flags: 0,
+    ops: [
+      @ui_wire.DownlinkOp::SetBoxStyle(
+        view_id=1,
+        style=@ui_wire.WireBoxStyle::new(),
+      ),
+      @ui_wire.DownlinkOp::RegisterImage(
+        image_id=1,
+        format=@ui_wire.WireImageFormat::Rgba8,
+        width=1,
+        height=1,
+        payload=Bytes::make(4, b'\xff'),
+      ),
+    ],
+  }
+  let mut bad_order_failed = false
+  try {
+    ignore(@ui_wire.encode_frame(bad_order))
+  } catch {
+    @ui_wire.WireError::InvalidOpOrder(_) => bad_order_failed = true
+    _ => ()
+  }
+  assert_true(bad_order_failed)
+
+  // Negative: SetTextInputProps bad keyboard_type (6) & bad return_key_type (6)
+  let ti_ok = @ui_wire.encode_frame({
+    host_gen: 1,
+    frame_seq: 1,
+    base_seq: 0,
+    flags: 0,
+    ops: [
+      @ui_wire.DownlinkOp::SetTextInputProps(
+        view_id=2,
+        props=@ui_wire.WireTextInputProps::new(text="a"),
+      ),
+    ],
+  })
+  let bad_kb = ti_ok.to_array()
+  write_i32_le_arr(bad_kb, 76, 6)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(bad_kb))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+  let bad_rk = ti_ok.to_array()
+  write_i32_le_arr(bad_rk, 76, 6 << 8)
+  assert_true(
+    expect_decode_frame_err(Bytes::from_array(bad_rk))
+      is Some(@ui_wire.WireError::InvalidPayload(_)),
+  )
+
+  // 3. TextInputSubmit uplink roundtrip + negative checks
+  let submit_ev : @ui_wire.UplinkEvent = {
+    host_gen: 2,
+    event_seq: 9,
+    view_id: 7,
+    kind: @ui_wire.UplinkKind::TextInputSubmit,
+  }
+  let submit_bytes = @ui_wire.encode_event(submit_ev)
+  assert_eq(submit_bytes.length(), 32)
+  assert_eq(@ui_wire.decode_event(submit_bytes), submit_ev)
+  let bad_submit_aux = submit_bytes.to_array()
+  write_i32_le_arr(bad_submit_aux, 28, 1)
+  assert_true(
+    expect_decode_event_err(Bytes::from_array(bad_submit_aux))
+      is Some(@ui_wire.WireError::NonZeroReserved(_)),
+  )
+}
+
 
 
 

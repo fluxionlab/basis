@@ -5,6 +5,10 @@ extern "C" fn shape(
   font_size : Double,
   has_max_width : Int32,
   max_width : Double,
+  font_weight : Int32,
+  text_align : Int32,
+  max_lines : Int32,
+  ellipsis : Int32,
 ) -> Int32 = "basis_ui_shape"
 
 ///|
@@ -43,7 +47,25 @@ impl @layout.TextMeasurer for NativeTextMeasurer with fn measure(
     Some(w) => (1, w)
     None => (0, 0.0)
   }
-  let id = shape(text, style.font_size(), has_max_w, max_w)
+  let font_weight = style.font_weight().value()
+  let max_lines = match style.max_lines() {
+    Some(m) if m > 0 => m
+    _ => 0
+  }
+  let (_, text_align, ell_bool) = @ui_wire.decode_text_layout_meta(
+    style.font_family(),
+  )
+  let ellipsis = if ell_bool { 1 } else { 0 }
+  let id = shape(
+    text,
+    style.font_size(),
+    has_max_w,
+    max_w,
+    font_weight,
+    text_align,
+    max_lines,
+    ellipsis,
+  )
   if id <= 0 {
     self.failed = true
   }
@@ -119,6 +141,10 @@ pub fn select_root(root_kind : Int32) -> Int32 {
     }
     4 => {
       active_root.val = @ui_demos.endurance_composite_root
+      1
+    }
+    5 => {
+      active_root.val = @ui_demos.media_forms_root
       1
     }
     _ => 0
@@ -328,7 +354,8 @@ pub fn dispose(instance : Int32) -> Int32 {
     app.active_view_count() == 0 &&
     app.active_canvas_count() == 0 &&
     app.active_nav_overlay_count() == 0 &&
-    app.active_callback_slot_count() == 0
+    app.active_callback_slot_count() == 0 &&
+    app.active_registered_image_count() == 0
   if ok {
     1
   } else {
@@ -371,6 +398,7 @@ pub fn stat(instance : Int32, field : Int32) -> Int32 {
     25 => if app.is_strictly_clean() { 1 } else { 0 }
     26 => app.active_canvas_count()
     27 => app.active_nav_overlay_count()
+    28 => app.active_registered_image_count()
     _ => -1
   }
 }

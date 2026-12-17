@@ -49,6 +49,7 @@
     F0000000000000000000000C,
     F0000000000000000000000E,
     F0000000000000000000000F,
+    F00000000000000000000012,
     F10000000000000000000006,
     E00000000000000000000005
    );
@@ -62,7 +63,7 @@
   F00000000000000000000001 = {
    isa = PBXNativeTarget;
    buildConfigurationList = F00000000000000000000002;
-   buildPhases = (F00000000000000000000004);
+   buildPhases = (F00000000000000000000004, F00000000000000000000011);
    dependencies = ();
    name = BasisUI;
    productName = BasisUI;
@@ -87,6 +88,7 @@
      "-framework", UIKit,
      "-framework", CoreText,
      "-framework", CoreGraphics,
+     "-framework", ImageIO,
      "-framework", QuartzCore,
      "-framework", Foundation
     );
@@ -113,6 +115,14 @@
   F0000000000000000000000E = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = BasisUIHost.m; sourceTree = "<group>"; };
   F0000000000000000000000F = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = BasisUIHost.h; sourceTree = "<group>"; };
   F00000000000000000000010 = {isa = PBXBuildFile; fileRef = F0000000000000000000000E; };
+  F00000000000000000000011 = {
+   isa = PBXResourcesBuildPhase;
+   files = (
+    F00000000000000000000013
+   );
+  };
+  F00000000000000000000012 = {isa = PBXFileReference; lastKnownFileType = image.png; name = Article.png; path = ../shared/assets/Article.png; sourceTree = "<group>"; };
+  F00000000000000000000013 = {isa = PBXBuildFile; fileRef = F00000000000000000000012; };
   F10000000000000000000001 = {
    isa = PBXNativeTarget;
    buildConfigurationList = F10000000000000000000002;

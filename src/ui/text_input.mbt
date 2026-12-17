@@ -113,6 +113,7 @@ fn UiCore::apply_native_text_snapshot(
     None => ()
   }
   if ti.focused != old_focused {
+    self.plain_scroll_kb_dirty = true
     match ti.on_focus_slot.val {
       Some(cb) => cb(ti.focused)
       None => ()
@@ -137,6 +138,7 @@ fn UiCore::apply_native_text_focus(
     self.virtual_list_dirty = true
   }
   if focused != old_focused {
+    self.plain_scroll_kb_dirty = true
     match ti.on_focus_slot.val {
       Some(cb) => cb(focused)
       None => ()
@@ -483,6 +485,78 @@ pub fn TextFieldBuilder::autofill(
 }
 
 ///|
+pub fn TextFieldBuilder::secure(
+  self : TextFieldBuilder,
+  enabled : Bool,
+) -> Unit {
+  match self.record {
+    Some(rec) =>
+      match rec.text_input {
+        Some(ti) if ti.secure != enabled => {
+          ti.secure = enabled
+          self.core.dirty_text_inputs[rec.id] = ()
+        }
+        _ => ()
+      }
+    None => ()
+  }
+}
+
+///|
+pub fn TextFieldBuilder::keyboard_type(
+  self : TextFieldBuilder,
+  kind : @ui_wire.KeyboardType,
+) -> Unit {
+  match self.record {
+    Some(rec) =>
+      match rec.text_input {
+        Some(ti) if ti.keyboard_type != kind => {
+          ti.keyboard_type = kind
+          self.core.dirty_text_inputs[rec.id] = ()
+        }
+        _ => ()
+      }
+    None => ()
+  }
+}
+
+///|
+pub fn TextFieldBuilder::return_key_type(
+  self : TextFieldBuilder,
+  kind : @ui_wire.ReturnKeyType,
+) -> Unit {
+  match self.record {
+    Some(rec) =>
+      match rec.text_input {
+        Some(ti) if ti.return_key_type != kind => {
+          ti.return_key_type = kind
+          self.core.dirty_text_inputs[rec.id] = ()
+        }
+        _ => ()
+      }
+    None => ()
+  }
+}
+
+///|
+pub fn TextFieldBuilder::autocorrect(
+  self : TextFieldBuilder,
+  enabled : Bool,
+) -> Unit {
+  match self.record {
+    Some(rec) =>
+      match rec.text_input {
+        Some(ti) if ti.autocorrect != enabled => {
+          ti.autocorrect = enabled
+          self.core.dirty_text_inputs[rec.id] = ()
+        }
+        _ => ()
+      }
+    None => ()
+  }
+}
+
+///|
 pub fn TextFieldBuilder::style(
   self : TextFieldBuilder,
   s : @layout.BoxStyle,
@@ -692,6 +766,24 @@ pub fn TextFieldBuilder::on_focus(
           self.core.text_input_focus_handlers[rec.id] = ti.on_focus_slot
         }
         None => ()
+      }
+    None => ()
+  }
+}
+
+///|
+pub fn TextFieldBuilder::on_submit(
+  self : TextFieldBuilder,
+  handler : () -> Unit,
+) -> Unit {
+  match self.record {
+    Some(rec) =>
+      match rec.text_input {
+        Some(ti) if !ti.multiline => {
+          ti.on_submit_slot.val = Some(handler)
+          self.core.text_input_submit_handlers[rec.id] = ti.on_submit_slot
+        }
+        _ => ()
       }
     None => ()
   }

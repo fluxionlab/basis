@@ -6,6 +6,11 @@ priv struct TextPoolEntry {
   mut draw_in_flight : Int32
   text : String
   font_size : Double
+  font_weight : Int32
+  text_align : Int32
+  max_lines : Int32
+  ellipsis : Bool
+  base_font_family : String
 }
 
 ///|
@@ -261,6 +266,61 @@ pub fn FourPartyTextPool::font_size_of(
 }
 
 ///|
+pub fn FourPartyTextPool::font_weight_of(
+  self : FourPartyTextPool,
+  id : Int32,
+) -> Int32? {
+  match self.entries.get(id) {
+    Some(e) => Some(e.font_weight)
+    None => None
+  }
+}
+
+///|
+pub fn FourPartyTextPool::text_align_of(
+  self : FourPartyTextPool,
+  id : Int32,
+) -> Int32? {
+  match self.entries.get(id) {
+    Some(e) => Some(e.text_align)
+    None => None
+  }
+}
+
+///|
+pub fn FourPartyTextPool::max_lines_of(
+  self : FourPartyTextPool,
+  id : Int32,
+) -> Int32? {
+  match self.entries.get(id) {
+    Some(e) => Some(e.max_lines)
+    None => None
+  }
+}
+
+///|
+pub fn FourPartyTextPool::ellipsis_of(
+  self : FourPartyTextPool,
+  id : Int32,
+) -> Bool? {
+  match self.entries.get(id) {
+    Some(e) => Some(e.ellipsis)
+    None => None
+  }
+}
+
+///|
+pub fn FourPartyTextPool::font_family_of(
+  self : FourPartyTextPool,
+  id : Int32,
+) -> String? {
+  match self.entries.get(id) {
+    Some(e) => Some(e.base_font_family)
+    None => None
+  }
+}
+
+///|
 pub fn FourPartyTextPool::is_clean(self : FourPartyTextPool) -> Bool {
   self.entries.is_empty() &&
   self.violation_count == 0 &&
@@ -279,6 +339,14 @@ pub fn FourPartyTextPool::measure(
   let id = self.allocate_id()
   self.freed_ids.remove(id)
   let font_size = style.font_size()
+  let font_weight = style.font_weight().value()
+  let max_lines = match style.max_lines() {
+    Some(m) if m > 0 => m
+    _ => 0
+  }
+  let (base_font_family, text_align, ellipsis) = @ui_wire.decode_text_layout_meta(
+    style.font_family(),
+  )
   self.entries[id] = {
     layout_held: true,
     view_or_scene_held: 0,
@@ -286,11 +354,25 @@ pub fn FourPartyTextPool::measure(
     draw_in_flight: 0,
     text,
     font_size,
+    font_weight,
+    text_align,
+    max_lines,
+    ellipsis,
+    base_font_family,
   }
   self.measure_count = self.measure_count + 1
-  let raw_w = text.length().to_double() * font_size * 0.5
+  let weight_factor = if font_weight >= 700 {
+    1.08
+  } else if font_weight >= 600 {
+    1.05
+  } else if font_weight >= 500 {
+    1.025
+  } else {
+    1.0
+  }
+  let raw_w = text.length().to_double() * font_size * 0.5 * weight_factor
   let line_h = font_size * 1.25
-  let (w, lines) = match avail_w.into_option() {
+  let (w, raw_lines) = match avail_w.into_option() {
     Some(max_w) if max_w > 0.0 && raw_w > max_w => {
       let mut n = (raw_w / max_w).ceil().to_int()
       if n < 1 {
@@ -299,6 +381,11 @@ pub fn FourPartyTextPool::measure(
       (max_w, n)
     }
     _ => (raw_w, 1)
+  }
+  let lines = if max_lines > 0 && raw_lines > max_lines {
+    max_lines
+  } else {
+    raw_lines
   }
   @layout.TextMeasureResult::new(
     size=@layout.Size::new(w, line_h * lines.to_double()),
@@ -394,6 +481,7 @@ pub struct VirtualMobileHost {
   priv host_gen : Int32
   priv pool : FourPartyTextPool
   priv views : Map[Int32, VirtualView]
+  priv registered_images : Map[Int32, RasterImage]
   priv mut root_children : Array[Int32]
   priv mut last_seq : Int32
   priv mut next_event_seq : Int32
@@ -414,6 +502,7 @@ pub fn VirtualMobileHost::new(
     host_gen,
     pool: FourPartyTextPool::new(start_id=pool_start_id),
     views: {},
+    registered_images: {},
     root_children: [],
     last_seq: 0,
     next_event_seq: 1,
@@ -424,6 +513,13 @@ pub fn VirtualMobileHost::new(
     last_haptic_seq: 0,
     haptic_log: [],
   }
+}
+
+///|
+pub fn VirtualMobileHost::active_registered_image_count(
+  self : VirtualMobileHost,
+) -> Int32 {
+  self.registered_images.length()
 }
 
 ///|
@@ -796,6 +892,20 @@ pub fn VirtualMobileHost::encode_text_input_focus(
 }
 
 ///|
+/// Simulates a single-line return/submit key press on `view_id` and encodes a `TextInputSubmit` uplink packet.
+pub fn VirtualMobileHost::encode_text_input_submit(
+  self : VirtualMobileHost,
+  view_id : Int32,
+) -> Bytes raise @ui_wire.WireError {
+  @ui_wire.encode_event({
+    host_gen: self.host_gen,
+    event_seq: self.next_seq(),
+    view_id,
+    kind: @ui_wire.UplinkKind::TextInputSubmit,
+  })
+}
+
+///|
 fn is_actively_isolating_bottom_sheet(v : VirtualView) -> Bool {
   if v.kind != @ui_wire.ViewKind::BottomSheet {
     return false
@@ -917,6 +1027,7 @@ pub fn VirtualMobileHost::submit(
       }
     }
     self.views.clear()
+    self.registered_images.clear()
     self.root_children = []
   }
   for op in frame.ops {
@@ -1189,6 +1300,7 @@ pub fn VirtualMobileHost::submit(
                   wire,
                   full_redraw=need_new_backing,
                   pool=self.pool,
+                  images=self.registered_images,
                 ),
               )
               v.canvas_redraw_count = v.canvas_redraw_count + 1
@@ -1209,6 +1321,26 @@ pub fn VirtualMobileHost::submit(
           self.last_haptic_seq = haptic_seq
           self.haptic_log.push((view_id, kind, haptic_seq))
         }
+      RegisterImage(image_id~, format~, width~, height~, payload~) =>
+        match format {
+          @ui_wire.WireImageFormat::Rgba8 =>
+            self.registered_images[image_id] = {
+              width,
+              height,
+              pixels: payload,
+            }
+          @ui_wire.WireImageFormat::Png =>
+            match decode_png_rgba8(payload) {
+              Some((w, h, px)) =>
+                self.registered_images[image_id] = {
+                  width: w,
+                  height: h,
+                  pixels: px,
+                }
+              None => self.registered_images.remove(image_id)
+            }
+        }
+      UnregisterImage(image_id~) => self.registered_images.remove(image_id)
       DestroyView(view_id~) =>
         match self.views.get(view_id) {
           Some(v) => {
@@ -1279,6 +1411,7 @@ pub fn VirtualMobileHost::destroy(self : VirtualMobileHost) -> Unit {
     v.canvas_backing = None
   }
   self.views.clear()
+  self.registered_images.clear()
   self.root_children = []
   for tid in to_retire {
     ignore(self.pool.view_retire(tid))
@@ -1328,6 +1461,7 @@ pub fn VirtualMobileHost::canvas_diff_against_full_redraw(
             cf.logical_height(),
             cf.scale(),
             pool=self.pool,
+            images=self.registered_images,
           )
           backing.diff_pixel_count(full_ref)
         }

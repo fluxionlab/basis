@@ -1,0 +1,4 @@
+=== gh pr view ===
+{"baseRefName":"main","headRefName":"native-image-typography-and-forms","isDraft":true,"number":8,"state":"OPEN","url":"https://github.com/fluxionlab/basis/pull/8"}
+=== gh pr checks (registered) ===
+[{"bucket":"pending","name":"check (ubuntu-latest)","state":"IN_PROGRESS"},{"bucket":"pending","name":"check (ubuntu-24.04, true)","state":"IN_PROGRESS"},{"bucket":"pending","name":"check (macos-latest)","state":"QUEUED"}]

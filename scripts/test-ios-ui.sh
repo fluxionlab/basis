@@ -220,7 +220,7 @@ if custom_root:
     expected = [(cls, name) for cls, name in expected if cls == "BasisUICustomRootTests"]
     min_cases = 1
 else:
-    min_cases = 25
+    min_cases = 29
 if len(expected) < min_cases or sorted(cases) != sorted((cls + "/" + name, "Passed") for cls, name in expected):
     sys.exit(f"Missing, failed, or unknown BasisUIHostTests cases. Compiled={expected} Executed={cases}")
 ' "$bundle" "$custom_root"
@@ -343,6 +343,7 @@ print(custom_lines[-1])
 
   product="$out/DerivedData/Build/Products/Release-$sdk/BasisUI.app/BasisUI"
   test -s "$product"
+  test -s "$out/DerivedData/Build/Products/Release-$sdk/BasisUI.app/Article.png"
   nm -g "$product" | awk '$2=="T" && $3=="_moonbit_init" { n++ } END { exit n!=1 }'
   file "$product"
   xcrun vtool -show-build "$product"

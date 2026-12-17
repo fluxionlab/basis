@@ -211,6 +211,26 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
     self.a11yRole = a11yRole;
     self.accessibilityLabel = a11yLabel ?: @"";
     self.pointerEventsEnabled = (boxStyleFlags & BASIS_UI_BOX_STYLE_FLAG_POINTER_EVENTS) != 0;
+    BOOL wantClipsToBounds = (boxStyleFlags & BASIS_UI_BOX_STYLE_FLAG_CLIPS_TO_BOUNDS) != 0;
+    switch (self.viewKind) {
+        case BASIS_UI_VIEW_COLUMN:
+        case BASIS_UI_VIEW_ROW:
+        case BASIS_UI_VIEW_STACK:
+        case BASIS_UI_VIEW_BOX:
+            self.clipsToBounds = wantClipsToBounds;
+            self.layer.masksToBounds = wantClipsToBounds;
+            break;
+        case BASIS_UI_VIEW_TEXT:
+        case BASIS_UI_VIEW_BUTTON:
+        case BASIS_UI_VIEW_IMAGE:
+        case BASIS_UI_VIEW_SCROLL_VIEW:
+        case BASIS_UI_VIEW_TEXT_FIELD:
+        case BASIS_UI_VIEW_MULTILINE_TEXT_FIELD:
+        case BASIS_UI_VIEW_NAVIGATION_STACK:
+        case BASIS_UI_VIEW_BOTTOM_SHEET:
+        case BASIS_UI_VIEW_CANVAS_VIEW:
+            break;
+    }
 
     switch (a11yRole) {
         case BASIS_UI_A11Y_NONE:
@@ -379,7 +399,9 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
 
 @end
 
-@implementation BasisUIImageView
+@implementation BasisUIImageView {
+    BOOL _hasAppliedImageRequest;
+}
 
 - (instancetype)initWithViewId:(int32_t)viewId
                           kind:(basis_ui_view_kind_t)kind
@@ -392,27 +414,53 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
     return self;
 }
 
-- (void)applyImageRequestId:(int32_t)requestId
+- (BOOL)applyImageRequestId:(int32_t)requestId
                    tintRGBA:(uint32_t)tintRGBA
                      source:(NSString *)source {
+    NSString *safeSource = source ?: @"";
+    BOOL sourceChanged =
+        (!_hasAppliedImageRequest || self.imageRequestId != requestId ||
+         ![self.imageSource isEqualToString:safeSource]);
+    _hasAppliedImageRequest = YES;
     self.imageRequestId = requestId;
     self.imageTintRGBA = tintRGBA;
-    self.imageSource = source ?: @"";
+    self.imageSource = safeSource;
+    if (sourceChanged) {
+        self.loadedImage = nil;
+    }
     [self setNeedsDisplay];
+    return sourceChanged;
 }
 
 - (void)drawRect:(CGRect)rect {
     (void)rect;
     CGContextRef ctx = UIGraphicsGetCurrentContext();
-    if (ctx == NULL) {
+    if (ctx == NULL || self.loadedImage == nil) {
+        // Unified unloaded semantics: never paint tintRGBA as a solid placeholder block.
         return;
     }
-    if (self.loadedImage != nil) {
-        [self.loadedImage drawInRect:self.bounds];
-    } else if (self.imageTintRGBA != 0U) {
-        CGContextSetFillColorWithColor(ctx, BasisUIColorFromRGBA(self.imageTintRGBA).CGColor);
-        CGContextFillRect(ctx, self.bounds);
+    CGRect bounds = self.bounds;
+    if (bounds.size.width <= 0.0 || bounds.size.height <= 0.0) {
+        return;
     }
+    if (self.imageTintRGBA != 0U) {
+        // Unified SRC_IN tint semantics matching Android PorterDuff.Mode.SRC_IN.
+        CGContextSaveGState(ctx);
+        CGContextBeginTransparencyLayerWithRect(ctx, bounds, NULL);
+        [self.loadedImage drawInRect:bounds];
+        CGContextSetBlendMode(ctx, kCGBlendModeSourceIn);
+        CGContextSetFillColorWithColor(ctx, BasisUIColorFromRGBA(self.imageTintRGBA).CGColor);
+        CGContextFillRect(ctx, bounds);
+        CGContextEndTransparencyLayer(ctx);
+        CGContextRestoreGState(ctx);
+    } else {
+        [self.loadedImage drawInRect:bounds];
+    }
+}
+
+- (void)detachFromHost {
+    self.loadedImage = nil;
+    [super detachFromHost];
 }
 
 @end
@@ -781,8 +829,12 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
 @property (nonatomic, assign, readwrite) BOOL hasTextInputProps;
 @property (nonatomic, assign, readwrite) int32_t localVersion;
 @property (nonatomic, assign, readwrite) basis_ui_autofill_kind_t autofillKind;
+@property (nonatomic, assign, readwrite) basis_ui_keyboard_type_t keyboardType;
+@property (nonatomic, assign, readwrite) basis_ui_return_key_type_t returnKeyType;
 @property (nonatomic, assign, readwrite) BOOL isMultiline;
 @property (nonatomic, assign, readwrite) BOOL editable;
+@property (nonatomic, assign, readwrite) BOOL secure;
+@property (nonatomic, assign, readwrite) BOOL autocorrect;
 @property (nonatomic, assign, readwrite) uint32_t textRGBA;
 @property (nonatomic, assign, readwrite) double fontSize;
 @property (nonatomic, copy, readwrite) NSString *placeholderText;
@@ -805,7 +857,11 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
                              selStart:(int32_t)selStart
                                selEnd:(int32_t)selEnd;
 - (void)applyNativeVisualPropsWithAutofill:(basis_ui_autofill_kind_t)autofillKind
+                              keyboardType:(basis_ui_keyboard_type_t)keyboardType
+                             returnKeyType:(basis_ui_return_key_type_t)returnKeyType
                                   editable:(BOOL)editable
+                                    secure:(BOOL)secure
+                               autocorrect:(BOOL)autocorrect
                                   textRGBA:(uint32_t)textRGBA
                                   fontSize:(double)fontSize
                                placeholder:(NSString *)placeholder;
@@ -821,7 +877,11 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
     if (self != nil) {
         _isMultiline = (kind == BASIS_UI_VIEW_MULTILINE_TEXT_FIELD);
         _editable = YES;
+        _secure = NO;
+        _autocorrect = NO;
         _autofillKind = BASIS_UI_AUTOFILL_NONE;
+        _keyboardType = BASIS_UI_KEYBOARD_DEFAULT;
+        _returnKeyType = BASIS_UI_RETURN_KEY_DEFAULT;
         _textRGBA = 0x0f172affU;
         _fontSize = 14.0;
         _placeholderText = @"";
@@ -930,13 +990,91 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
     (void)selEnd;
 }
 
+static UITextContentType _Nullable basisUITextContentTypeFromAutofill(
+    basis_ui_autofill_kind_t kind) {
+    switch (kind) {
+        case BASIS_UI_AUTOFILL_NONE:
+            return nil;
+        case BASIS_UI_AUTOFILL_ONE_TIME_CODE:
+            return UITextContentTypeOneTimeCode;
+        case BASIS_UI_AUTOFILL_USERNAME:
+            return UITextContentTypeUsername;
+        case BASIS_UI_AUTOFILL_PASSWORD:
+            return UITextContentTypePassword;
+        case BASIS_UI_AUTOFILL_EMAIL:
+            return UITextContentTypeEmailAddress;
+    }
+}
+
+static basis_ui_autofill_kind_t basisUIAutofillFromTextContentType(
+    UITextContentType _Nullable contentType) {
+    if (contentType == nil) {
+        return BASIS_UI_AUTOFILL_NONE;
+    }
+    if ([contentType isEqualToString:UITextContentTypeOneTimeCode]) {
+        return BASIS_UI_AUTOFILL_ONE_TIME_CODE;
+    }
+    if ([contentType isEqualToString:UITextContentTypeUsername]) {
+        return BASIS_UI_AUTOFILL_USERNAME;
+    }
+    if ([contentType isEqualToString:UITextContentTypePassword]) {
+        return BASIS_UI_AUTOFILL_PASSWORD;
+    }
+    if ([contentType isEqualToString:UITextContentTypeEmailAddress]) {
+        return BASIS_UI_AUTOFILL_EMAIL;
+    }
+    return BASIS_UI_AUTOFILL_NONE;
+}
+
+static UIKeyboardType basisUIKeyboardTypeFromWire(basis_ui_keyboard_type_t kind) {
+    switch (kind) {
+        case BASIS_UI_KEYBOARD_DEFAULT:
+            return UIKeyboardTypeDefault;
+        case BASIS_UI_KEYBOARD_EMAIL:
+            return UIKeyboardTypeEmailAddress;
+        case BASIS_UI_KEYBOARD_NUMBER:
+            return UIKeyboardTypeNumberPad;
+        case BASIS_UI_KEYBOARD_DECIMAL:
+            return UIKeyboardTypeDecimalPad;
+        case BASIS_UI_KEYBOARD_PHONE:
+            return UIKeyboardTypePhonePad;
+        case BASIS_UI_KEYBOARD_URL:
+            return UIKeyboardTypeURL;
+    }
+}
+
+static UIReturnKeyType basisUIReturnKeyTypeFromWire(basis_ui_return_key_type_t kind) {
+    switch (kind) {
+        case BASIS_UI_RETURN_KEY_DEFAULT:
+            return UIReturnKeyDefault;
+        case BASIS_UI_RETURN_KEY_DONE:
+            return UIReturnKeyDone;
+        case BASIS_UI_RETURN_KEY_GO:
+            return UIReturnKeyGo;
+        case BASIS_UI_RETURN_KEY_NEXT:
+            return UIReturnKeyNext;
+        case BASIS_UI_RETURN_KEY_SEARCH:
+            return UIReturnKeySearch;
+        case BASIS_UI_RETURN_KEY_SEND:
+            return UIReturnKeySend;
+    }
+}
+
 - (void)applyNativeVisualPropsWithAutofill:(basis_ui_autofill_kind_t)autofillKind
+                              keyboardType:(basis_ui_keyboard_type_t)keyboardType
+                             returnKeyType:(basis_ui_return_key_type_t)returnKeyType
                                   editable:(BOOL)editable
+                                    secure:(BOOL)secure
+                               autocorrect:(BOOL)autocorrect
                                   textRGBA:(uint32_t)textRGBA
                                   fontSize:(double)fontSize
                                placeholder:(NSString *)placeholder {
     (void)autofillKind;
+    (void)keyboardType;
+    (void)returnKeyType;
     (void)editable;
+    (void)secure;
+    (void)autocorrect;
     (void)textRGBA;
     (void)fontSize;
     (void)placeholder;
@@ -1051,6 +1189,8 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
                                   markedEnd:(int32_t)markedEnd
                                  inputFlags:(int32_t)inputFlags
                                autofillKind:(basis_ui_autofill_kind_t)autofillKind
+                               keyboardType:(basis_ui_keyboard_type_t)keyboardType
+                              returnKeyType:(basis_ui_return_key_type_t)returnKeyType
                                    textRGBA:(uint32_t)textRGBA
                                    fontSize:(double)fontSize
                                        text:(NSString *)text
@@ -1060,14 +1200,22 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
     self.needsFocusCorrection = NO;
     self.hasTextInputProps = YES;
     self.autofillKind = autofillKind;
+    self.keyboardType = keyboardType;
+    self.returnKeyType = returnKeyType;
     self.isMultiline = (inputFlags & BASIS_UI_TEXT_INPUT_FLAG_MULTILINE) != 0;
     self.editable = (inputFlags & BASIS_UI_TEXT_INPUT_FLAG_EDITABLE) != 0;
+    self.secure = (inputFlags & BASIS_UI_TEXT_INPUT_FLAG_SECURE) != 0;
+    self.autocorrect = (inputFlags & BASIS_UI_TEXT_INPUT_FLAG_AUTOCORRECT) != 0;
     self.textRGBA = textRGBA;
     self.fontSize = fontSize;
     self.placeholderText = placeholder ?: @"";
 
     [self applyNativeVisualPropsWithAutofill:autofillKind
+                                keyboardType:keyboardType
+                               returnKeyType:returnKeyType
                                     editable:self.editable
+                                      secure:self.secure
+                                 autocorrect:self.autocorrect
                                     textRGBA:textRGBA
                                     fontSize:fontSize
                                  placeholder:self.placeholderText];
@@ -1270,6 +1418,19 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
     return self.editable;
 }
 
+- (BOOL)textFieldShouldReturn:(UITextField *)textField {
+    (void)textField;
+    if (_installing || [self isInIsolatedSubtree]) {
+        return YES;
+    }
+    (void)[self synchronizeDirtyState];
+    id<BasisUIHostSink> sink = self.hostSink;
+    if (sink != nil) {
+        (void)[sink dispatchTextInputSubmitForViewId:self.viewId];
+    }
+    return YES;
+}
+
 - (void)applyLayoutFrame:(CGRect)frame {
     [super applyLayoutFrame:frame];
     BOOL prev = _installing;
@@ -1332,10 +1493,7 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
 }
 
 - (basis_ui_autofill_kind_t)liveAutofillKind {
-    if ([_innerField.textContentType isEqualToString:UITextContentTypeOneTimeCode]) {
-        return BASIS_UI_AUTOFILL_ONE_TIME_CODE;
-    }
-    return BASIS_UI_AUTOFILL_NONE;
+    return basisUIAutofillFromTextContentType(_innerField.textContentType);
 }
 
 - (void)applyNativeSelectionStart:(int32_t)start end:(int32_t)end {
@@ -1374,12 +1532,24 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
 }
 
 - (void)applyNativeVisualPropsWithAutofill:(basis_ui_autofill_kind_t)autofillKind
+                              keyboardType:(basis_ui_keyboard_type_t)keyboardType
+                             returnKeyType:(basis_ui_return_key_type_t)returnKeyType
                                   editable:(BOOL)editable
+                                    secure:(BOOL)secure
+                               autocorrect:(BOOL)autocorrect
                                   textRGBA:(uint32_t)textRGBA
                                   fontSize:(double)fontSize
                                placeholder:(NSString *)placeholder {
-    _innerField.textContentType =
-        (autofillKind == BASIS_UI_AUTOFILL_ONE_TIME_CODE) ? UITextContentTypeOneTimeCode : nil;
+    _innerField.textContentType = basisUITextContentTypeFromAutofill(autofillKind);
+    _innerField.keyboardType = basisUIKeyboardTypeFromWire(keyboardType);
+    _innerField.returnKeyType = basisUIReturnKeyTypeFromWire(returnKeyType);
+    _innerField.autocorrectionType =
+        autocorrect ? UITextAutocorrectionTypeYes : UITextAutocorrectionTypeNo;
+    _innerField.spellCheckingType =
+        autocorrect ? UITextSpellCheckingTypeYes : UITextSpellCheckingTypeNo;
+    if (_innerField.secureTextEntry != secure) {
+        _innerField.secureTextEntry = secure;
+    }
     _innerField.enabled = editable;
     _innerField.textColor = BasisUIColorFromRGBA(textRGBA);
     _innerField.font = [UIFont systemFontOfSize:(CGFloat)fontSize];
@@ -1652,10 +1822,7 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
 }
 
 - (basis_ui_autofill_kind_t)liveAutofillKind {
-    if ([_innerTextView.textContentType isEqualToString:UITextContentTypeOneTimeCode]) {
-        return BASIS_UI_AUTOFILL_ONE_TIME_CODE;
-    }
-    return BASIS_UI_AUTOFILL_NONE;
+    return basisUIAutofillFromTextContentType(_innerTextView.textContentType);
 }
 
 - (void)applyNativeSelectionStart:(int32_t)start end:(int32_t)end {
@@ -1694,12 +1861,24 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
 }
 
 - (void)applyNativeVisualPropsWithAutofill:(basis_ui_autofill_kind_t)autofillKind
+                              keyboardType:(basis_ui_keyboard_type_t)keyboardType
+                             returnKeyType:(basis_ui_return_key_type_t)returnKeyType
                                   editable:(BOOL)editable
+                                    secure:(BOOL)secure
+                               autocorrect:(BOOL)autocorrect
                                   textRGBA:(uint32_t)textRGBA
                                   fontSize:(double)fontSize
                                placeholder:(NSString *)placeholder {
-    _innerTextView.textContentType =
-        (autofillKind == BASIS_UI_AUTOFILL_ONE_TIME_CODE) ? UITextContentTypeOneTimeCode : nil;
+    _innerTextView.textContentType = basisUITextContentTypeFromAutofill(autofillKind);
+    _innerTextView.keyboardType = basisUIKeyboardTypeFromWire(keyboardType);
+    _innerTextView.returnKeyType = basisUIReturnKeyTypeFromWire(returnKeyType);
+    _innerTextView.autocorrectionType =
+        autocorrect ? UITextAutocorrectionTypeYes : UITextAutocorrectionTypeNo;
+    _innerTextView.spellCheckingType =
+        autocorrect ? UITextSpellCheckingTypeYes : UITextSpellCheckingTypeNo;
+    if (_innerTextView.secureTextEntry != secure) {
+        _innerTextView.secureTextEntry = secure;
+    }
     _innerTextView.editable = editable;
     _innerTextView.textColor = BasisUIColorFromRGBA(textRGBA);
     UIFont *font = [UIFont systemFontOfSize:(CGFloat)fontSize];
@@ -2957,8 +3136,111 @@ static void configureCGStroke(CGContextRef ctx, const basis_locus_cmd_t *cmd) {
                             break;
                         }
                         case BASIS_LOCUS_OP_DRAW_BOX_SHADOW:
-                        case BASIS_LOCUS_OP_DRAW_IMAGE:
                             break;
+                        case BASIS_LOCUS_OP_DRAW_IMAGE: {
+                            id<BasisUIHostSink> sink = self.hostSink;
+                            UIImage *regImg =
+                                (sink != nil && cmd.image_id > 0)
+                                    ? [sink registeredImageForId:cmd.image_id]
+                                    : nil;
+                            CGImageRef cgImg = regImg.CGImage;
+                            CGRect destRect = safeCGRectFromLocusRect(&cmd.rect);
+                            if (cgImg != NULL &&
+                                destRect.size.width > 0.0 &&
+                                destRect.size.height > 0.0) {
+                                double iw = (double)CGImageGetWidth(cgImg);
+                                double ih = (double)CGImageGetHeight(cgImg);
+                                double sx0 = 0.0;
+                                double sy0 = 0.0;
+                                double sw = iw;
+                                double sh = ih;
+                                CGImageRef croppedImg = NULL;
+                                CGImageRef drawCgImg = cgImg;
+                                if (cmd.has_source_rect) {
+                                    sx0 = fmax(0.0, fmin(iw, cmd.source_rect.x));
+                                    sy0 = fmax(0.0, fmin(ih, cmd.source_rect.y));
+                                    double sx1 = fmax(sx0, fmin(iw, cmd.source_rect.x + cmd.source_rect.width));
+                                    double sy1 = fmax(sy0, fmin(ih, cmd.source_rect.y + cmd.source_rect.height));
+                                    sw = sx1 - sx0;
+                                    sh = sy1 - sy0;
+                                    if (sw > 0.0 && sh > 0.0) {
+                                        croppedImg = CGImageCreateWithImageInRect(
+                                            cgImg,
+                                            CGRectMake((CGFloat)sx0, (CGFloat)sy0, (CGFloat)sw, (CGFloat)sh));
+                                        drawCgImg = croppedImg;
+                                    } else {
+                                        drawCgImg = NULL;
+                                    }
+                                }
+                                if (drawCgImg != NULL && sw > 0.0 && sh > 0.0) {
+                                    double dw = (double)destRect.size.width;
+                                    double dh = (double)destRect.size.height;
+                                    double drawX = (double)destRect.origin.x;
+                                    double drawY = (double)destRect.origin.y;
+                                    double drawW = dw;
+                                    double drawH = dh;
+                                    if (cmd.image_fit == 1) {
+                                        // Contain
+                                        double s = fmin(dw / sw, dh / sh);
+                                        drawW = sw * s;
+                                        drawH = sh * s;
+                                        drawX = (double)destRect.origin.x + (dw - drawW) * 0.5;
+                                        drawY = (double)destRect.origin.y + (dh - drawH) * 0.5;
+                                    } else if (cmd.image_fit == 2) {
+                                        // Cover
+                                        double s = fmax(dw / sw, dh / sh);
+                                        drawW = sw * s;
+                                        drawH = sh * s;
+                                        drawX = (double)destRect.origin.x + (dw - drawW) * 0.5;
+                                        drawY = (double)destRect.origin.y + (dh - drawH) * 0.5;
+                                    } else if (cmd.image_fit == 3) {
+                                        // ScaleDown
+                                        double s = fmin(1.0, fmin(dw / sw, dh / sh));
+                                        drawW = sw * s;
+                                        drawH = sh * s;
+                                        drawX = (double)destRect.origin.x + (dw - drawW) * 0.5;
+                                        drawY = (double)destRect.origin.y + (dh - drawH) * 0.5;
+                                    } else if (cmd.image_fit == 4) {
+                                        // None
+                                        drawW = sw;
+                                        drawH = sh;
+                                        drawX = (double)destRect.origin.x + (dw - drawW) * 0.5;
+                                        drawY = (double)destRect.origin.y + (dh - drawH) * 0.5;
+                                    }
+
+                                    CGContextSaveGState(_backingContext);
+                                    BOOL hasRadius =
+                                        (cmd.radii.tl_x > 0.0 && cmd.radii.tl_y > 0.0) ||
+                                        (cmd.radii.tr_x > 0.0 && cmd.radii.tr_y > 0.0) ||
+                                        (cmd.radii.br_x > 0.0 && cmd.radii.br_y > 0.0) ||
+                                        (cmd.radii.bl_x > 0.0 && cmd.radii.bl_y > 0.0);
+                                    if (hasRadius) {
+                                        CGPathRef rp = createRoundedRectCGPath(&cmd.rect, &cmd.radii);
+                                        if (rp != NULL) {
+                                            CGContextAddPath(_backingContext, rp);
+                                            CGContextClip(_backingContext);
+                                            CGPathRelease(rp);
+                                        }
+                                    } else {
+                                        CGContextClipToRect(_backingContext, destRect);
+                                    }
+                                    // Flip Y around drawRect because _backingContext has top-left origin.
+                                    CGContextSetInterpolationQuality(_backingContext, kCGInterpolationNone);
+                                    CGContextTranslateCTM(
+                                        _backingContext, (CGFloat)drawX, (CGFloat)(drawY + drawH));
+                                    CGContextScaleCTM(_backingContext, 1.0, -1.0);
+                                    CGContextDrawImage(
+                                        _backingContext,
+                                        CGRectMake(0.0, 0.0, (CGFloat)drawW, (CGFloat)drawH),
+                                        drawCgImg);
+                                    CGContextRestoreGState(_backingContext);
+                                }
+                                if (croppedImg != NULL) {
+                                    CGImageRelease(croppedImg);
+                                }
+                            }
+                            break;
+                        }
                     }
                 }
             }

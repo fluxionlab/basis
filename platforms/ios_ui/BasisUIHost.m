@@ -1,5 +1,7 @@
 #import "BasisUIHost.h"
 
+#import <ImageIO/ImageIO.h>
+
 #include <inttypes.h>
 #include <math.h>
 #include <stdatomic.h>
@@ -142,11 +144,196 @@ static void appendJSONString(NSMutableString *out, NSString *str) {
 
 @end
 
+@interface BasisUIRegisteredImage : NSObject
+@property (nonatomic, assign) int32_t imageId;
+@property (nonatomic, assign) int32_t width;
+@property (nonatomic, assign) int32_t height;
+@property (nonatomic, strong) UIImage *uiImage;
+@end
+
+@implementation BasisUIRegisteredImage
+@end
+
+static dispatch_queue_t basisUIImageDecodeQueue(void) {
+    static dispatch_queue_t queue = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        dispatch_queue_attr_t attr = dispatch_queue_attr_make_with_qos_class(
+            DISPATCH_QUEUE_CONCURRENT, QOS_CLASS_USER_INITIATED, 0);
+        queue = dispatch_queue_create("lab.fluxion.basis.ui.image.decode", attr);
+    });
+    return queue;
+}
+
+static BOOL basisUIIsSafeRelativeAssetPath(NSString *relPath) {
+    if (relPath == nil || relPath.length == 0U) {
+        return NO;
+    }
+    if ([relPath hasPrefix:@"/"] || [relPath containsString:@"\\"]) {
+        return NO;
+    }
+    for (NSUInteger i = 0U; i < relPath.length; i++) {
+        if ([relPath characterAtIndex:i] == 0) {
+            return NO;
+        }
+    }
+    NSArray<NSString *> *components = [relPath componentsSeparatedByString:@"/"];
+    if (components.count == 0U) {
+        return NO;
+    }
+    for (NSString *part in components) {
+        if (part.length == 0U || [part isEqualToString:@"."] || [part isEqualToString:@".."]) {
+            return NO;
+        }
+    }
+    return YES;
+}
+
+static BOOL basisUIParseStrictMemoryImageId(NSString *idStr, int32_t *outId) {
+    if (idStr == nil || idStr.length == 0U || idStr.length > 10U || outId == NULL) {
+        return NO;
+    }
+    uint64_t acc = 0ULL;
+    for (NSUInteger i = 0U; i < idStr.length; i++) {
+        unichar ch = [idStr characterAtIndex:i];
+        if (ch < '0' || ch > '9') {
+            return NO;
+        }
+        acc = acc * 10ULL + (uint64_t)(ch - '0');
+        if (acc > (uint64_t)BASIS_UI_MAX_IMAGE_ID) {
+            return NO;
+        }
+    }
+    if (acc == 0ULL) {
+        return NO;
+    }
+    *outId = (int32_t)acc;
+    return YES;
+}
+
+static UIImage * _Nullable basisUICreateImageFromRGBA8(
+    const uint8_t *bytes,
+    int32_t byteLen,
+    int32_t width,
+    int32_t height) {
+    if (bytes == NULL || width <= 0 || height <= 0 ||
+        width > BASIS_UI_MAX_IMAGE_DIM || height > BASIS_UI_MAX_IMAGE_DIM) {
+        return nil;
+    }
+    uint64_t expected = (uint64_t)width * (uint64_t)height * 4ULL;
+    if (expected == 0ULL || (uint64_t)byteLen != expected) {
+        return nil;
+    }
+    CFDataRef cfData = CFDataCreate(kCFAllocatorDefault, bytes, (CFIndex)byteLen);
+    if (cfData == NULL) {
+        return nil;
+    }
+    CGDataProviderRef provider = CGDataProviderCreateWithCFData(cfData);
+    CFRelease(cfData);
+    if (provider == NULL) {
+        return nil;
+    }
+    CGColorSpaceRef cs = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    if (cs == NULL) {
+        CGDataProviderRelease(provider);
+        return nil;
+    }
+    CGBitmapInfo info = (CGBitmapInfo)kCGImageAlphaLast | kCGBitmapByteOrder32Big;
+    CGImageRef cgImg = CGImageCreate(
+        (size_t)width,
+        (size_t)height,
+        8U,
+        32U,
+        (size_t)width * 4U,
+        cs,
+        info,
+        provider,
+        NULL,
+        false,
+        kCGRenderingIntentDefault);
+    CGColorSpaceRelease(cs);
+    CGDataProviderRelease(provider);
+    if (cgImg == NULL) {
+        return nil;
+    }
+    UIImage *img = [UIImage imageWithCGImage:cgImg scale:1.0 orientation:UIImageOrientationUp];
+    CGImageRelease(cgImg);
+    return img;
+}
+
+static UIImage * _Nullable basisUICreateImageFromEncodedData(NSData *data) {
+    if (data == nil || data.length == 0U) {
+        return nil;
+    }
+    CGImageSourceRef src = CGImageSourceCreateWithData((__bridge CFDataRef)data, NULL);
+    if (src == NULL) {
+        return nil;
+    }
+    NSDictionary *opts = @{
+        (__bridge id)kCGImageSourceShouldCacheImmediately : @YES,
+        (__bridge id)kCGImageSourceShouldCache : @YES,
+    };
+    CGImageRef cgImg = CGImageSourceCreateImageAtIndex(src, 0U, (__bridge CFDictionaryRef)opts);
+    CFRelease(src);
+    if (cgImg == NULL) {
+        return nil;
+    }
+    size_t w = CGImageGetWidth(cgImg);
+    size_t h = CGImageGetHeight(cgImg);
+    if (w == 0U || h == 0U ||
+        w > (size_t)BASIS_UI_MAX_IMAGE_DIM || h > (size_t)BASIS_UI_MAX_IMAGE_DIM) {
+        CGImageRelease(cgImg);
+        return nil;
+    }
+    UIImage *img = [UIImage imageWithCGImage:cgImg scale:1.0 orientation:UIImageOrientationUp];
+    CGImageRelease(cgImg);
+    return img;
+}
+
+static UIImage * _Nullable basisUICreateImageFromFilePath(NSString *filePath) {
+    if (filePath == nil || filePath.length == 0U) {
+        return nil;
+    }
+    BOOL isDir = NO;
+    if (![[NSFileManager defaultManager] fileExistsAtPath:filePath isDirectory:&isDir] || isDir) {
+        return nil;
+    }
+    NSURL *url = [NSURL fileURLWithPath:filePath isDirectory:NO];
+    if (url == nil) {
+        return nil;
+    }
+    CGImageSourceRef src = CGImageSourceCreateWithURL((__bridge CFURLRef)url, NULL);
+    if (src == NULL) {
+        return nil;
+    }
+    NSDictionary *opts = @{
+        (__bridge id)kCGImageSourceShouldCacheImmediately : @YES,
+        (__bridge id)kCGImageSourceShouldCache : @YES,
+    };
+    CGImageRef cgImg = CGImageSourceCreateImageAtIndex(src, 0U, (__bridge CFDictionaryRef)opts);
+    CFRelease(src);
+    if (cgImg == NULL) {
+        return nil;
+    }
+    size_t w = CGImageGetWidth(cgImg);
+    size_t h = CGImageGetHeight(cgImg);
+    if (w == 0U || h == 0U ||
+        w > (size_t)BASIS_UI_MAX_IMAGE_DIM || h > (size_t)BASIS_UI_MAX_IMAGE_DIM) {
+        CGImageRelease(cgImg);
+        return nil;
+    }
+    UIImage *img = [UIImage imageWithCGImage:cgImg scale:1.0 orientation:UIImageOrientationUp];
+    CGImageRelease(cgImg);
+    return img;
+}
+
 @interface BasisUIHost () {
     basis_text_pool_t _pool;
     BOOL _poolInitialized;
     BOOL _inDraw;
     BOOL _applyingDownlinkFrame;
+    BOOL _autoLoadImagesOverride;
+    BOOL _autoLoadImagesValue;
     int32_t _activeInstance;
     int32_t _boundWakeInstance;
     BasisUIWakeBox *_wakeBox;
@@ -154,6 +341,8 @@ static void appendJSONString(NSMutableString *out, NSString *str) {
     NSMutableDictionary<NSNumber *, BasisUINodeView *> *_viewsById;
     NSMutableOrderedSet<BasisUITextInputNodeView *> *_dirtyInputs;
     NSMutableDictionary<NSNumber *, NSNumber *> *_nextNavTxByViewId;
+    NSMutableDictionary<NSNumber *, BasisUIRegisteredImage *> *_registeredImages;
+    NSLock *_imageRegistryLock;
 }
 
 @property (nonatomic, assign, readwrite) int32_t lastSeq;
@@ -177,11 +366,21 @@ static void appendJSONString(NSMutableString *out, NSString *str) {
                                     length:(int32_t)utf16Len
                                   fontSize:(double)fontSize
                                hasMaxWidth:(int32_t)hasMaxWidth
-                                  maxWidth:(double)maxWidth;
+                                  maxWidth:(double)maxWidth
+                                fontWeight:(int32_t)fontWeight
+                                 textAlign:(int32_t)textAlign
+                                  maxLines:(int32_t)maxLines
+                                  ellipsis:(int32_t)ellipsis;
 - (void)handleReleaseLayoutId:(int32_t)shapedTextId;
 - (void)handlePhysicalDestroyId:(int32_t)shapedTextId nativeObj:(void *)nativeObj;
 - (void)handleScheduledFlushForInstance:(int32_t)instance hadWake:(BOOL)hadWake;
 - (void)unregisterWakeIfBoundToInstance:(int32_t)instance;
+- (nullable BasisUIRegisteredImage *)copyRegisteredImageEntryForId:(int32_t)imageId;
+- (void)clearRegisteredImages;
+- (void)scheduleAsyncImageLoadForViewId:(int32_t)viewId
+                              requestId:(int32_t)requestId
+                                 source:(NSString *)source;
+- (void)scheduleAutoFlushIfNeeded;
 
 @end
 
@@ -235,13 +434,21 @@ static BasisUiMeasureResult basisUIMeasureCB(
     int32_t utf16Len,
     double fontSize,
     int32_t hasMaxWidth,
-    double maxWidth) {
+    double maxWidth,
+    int32_t fontWeight,
+    int32_t textAlign,
+    int32_t maxLines,
+    int32_t ellipsis) {
     BasisUIHost *host = (__bridge BasisUIHost *)ctx;
     return [host handleMeasureUTF16:utf16
                              length:utf16Len
                            fontSize:fontSize
                         hasMaxWidth:hasMaxWidth
-                           maxWidth:maxWidth];
+                           maxWidth:maxWidth
+                         fontWeight:fontWeight
+                          textAlign:textAlign
+                           maxLines:maxLines
+                           ellipsis:ellipsis];
 }
 
 static void basisUIReleaseCB(void *ctx, int32_t shapedTextId) {
@@ -275,6 +482,9 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
         _viewsById = [NSMutableDictionary dictionary];
         _dirtyInputs = [NSMutableOrderedSet orderedSet];
         _nextNavTxByViewId = [NSMutableDictionary dictionary];
+        _registeredImages = [NSMutableDictionary dictionary];
+        _imageRegistryLock = [[NSLock alloc] init];
+        _assetBundle = [NSBundle mainBundle];
         int32_t rc = basis_text_pool_init(
             &_pool, poolStartId, basisUIPoolDestroyFn, (__bridge void *)self);
         _poolInitialized = (rc == BASIS_TEXT_POOL_OK);
@@ -288,6 +498,156 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
         _wakeBox.host = nil;
     }
     [self deinitPool];
+}
+
+- (BOOL)autoLoadImages {
+    return _autoLoadImagesOverride ? _autoLoadImagesValue : !self.deterministicMeasure;
+}
+
+- (void)setAutoLoadImages:(BOOL)autoLoadImages {
+    _autoLoadImagesOverride = YES;
+    _autoLoadImagesValue = autoLoadImages;
+}
+
+- (NSUInteger)activeRegisteredImageCount {
+    [_imageRegistryLock lock];
+    NSUInteger count = _registeredImages.count;
+    [_imageRegistryLock unlock];
+    return count;
+}
+
+- (nullable BasisUIRegisteredImage *)copyRegisteredImageEntryForId:(int32_t)imageId {
+    if (imageId <= 0) {
+        return nil;
+    }
+    [_imageRegistryLock lock];
+    BasisUIRegisteredImage *entry = _registeredImages[@(imageId)];
+    [_imageRegistryLock unlock];
+    return entry;
+}
+
+- (nullable UIImage *)registeredImageForId:(int32_t)imageId {
+    return [self copyRegisteredImageEntryForId:imageId].uiImage;
+}
+
+- (void)clearRegisteredImages {
+    [_imageRegistryLock lock];
+    [_registeredImages removeAllObjects];
+    [_imageRegistryLock unlock];
+}
+
+- (void)scheduleAsyncImageLoadForViewId:(int32_t)viewId
+                              requestId:(int32_t)requestId
+                                 source:(NSString *)source {
+    if (_wakeBox == nil ||
+        atomic_load_explicit(&_wakeBox->disposed, memory_order_acquire) != 0) {
+        return;
+    }
+    BasisUIWakeBox *box = _wakeBox;
+    int32_t capturedHostGen = self.hostGen;
+    NSString *capturedSource = [source ?: @"" copy];
+    NSBundle *capturedBundle = self.assetBundle ?: [NSBundle mainBundle];
+
+    dispatch_async(basisUIImageDecodeQueue(), ^{
+        if (atomic_load_explicit(&box->disposed, memory_order_acquire) != 0) {
+            return;
+        }
+        UIImage *decodedImage = nil;
+        double logicalW = 0.0;
+        double logicalH = 0.0;
+
+        @autoreleasepool {
+            if ([capturedSource hasPrefix:@"memory://"]) {
+                NSString *idStr = [capturedSource substringFromIndex:9U];
+                int32_t imageId = 0;
+                if (basisUIParseStrictMemoryImageId(idStr, &imageId)) {
+                    BasisUIHost *h = box.host;
+                    if (h != nil) {
+                        BasisUIRegisteredImage *entry = [h copyRegisteredImageEntryForId:imageId];
+                        if (entry != nil && entry.uiImage != nil) {
+                            decodedImage = entry.uiImage;
+                            logicalW = (double)entry.width;
+                            logicalH = (double)entry.height;
+                        }
+                    }
+                }
+            } else if ([capturedSource hasPrefix:@"asset://"]) {
+                NSString *relPath = [capturedSource substringFromIndex:8U];
+                if (basisUIIsSafeRelativeAssetPath(relPath)) {
+                    NSString *resRoot = capturedBundle.resourcePath;
+                    if (resRoot.length > 0U) {
+                        NSString *candidate = [resRoot stringByAppendingPathComponent:relPath];
+                        decodedImage = basisUICreateImageFromFilePath(candidate);
+                        if (decodedImage == nil) {
+                            NSString *alt = [[resRoot stringByAppendingPathComponent:@"assets"]
+                                stringByAppendingPathComponent:relPath];
+                            decodedImage = basisUICreateImageFromFilePath(alt);
+                        }
+                        if (decodedImage != nil && decodedImage.CGImage != NULL) {
+                            logicalW = (double)CGImageGetWidth(decodedImage.CGImage);
+                            logicalH = (double)CGImageGetHeight(decodedImage.CGImage);
+                        }
+                    }
+                }
+            } else if ([capturedSource hasPrefix:@"file:///"]) {
+                NSString *rawPath = [capturedSource substringFromIndex:7U];
+                NSString *decodedPath = [rawPath stringByRemovingPercentEncoding] ?: rawPath;
+                if ([decodedPath hasPrefix:@"/"] && ![decodedPath containsString:@"\0"]) {
+                    decodedImage = basisUICreateImageFromFilePath(decodedPath);
+                    if (decodedImage != nil && decodedImage.CGImage != NULL) {
+                        logicalW = (double)CGImageGetWidth(decodedImage.CGImage);
+                        logicalH = (double)CGImageGetHeight(decodedImage.CGImage);
+                    }
+                }
+            }
+            // All other schemes (e.g. avatar://, http://, https://) perform zero network access
+            // and fall through with decodedImage == nil -> async IMAGE_FAILED on main queue (N-01).
+        }
+
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (atomic_load_explicit(&box->disposed, memory_order_acquire) != 0) {
+                return;
+            }
+            BasisUIHost *strongHost = box.host;
+            if (strongHost == nil || strongHost.hostGen != capturedHostGen) {
+                return;
+            }
+            BasisUINodeView *node = strongHost->_viewsById[@(viewId)];
+            if (![node isKindOfClass:[BasisUIImageView class]]) {
+                return;
+            }
+            BasisUIImageView *imgView = (BasisUIImageView *)node;
+            if (imgView.imageRequestId != requestId ||
+                ![imgView.imageSource isEqualToString:capturedSource]) {
+                return;
+            }
+            if (decodedImage != nil && logicalW > 0.0 && logicalH > 0.0) {
+                imgView.loadedImage = decodedImage;
+                [imgView setNeedsDisplay];
+                if (strongHost.activeInstance > 0) {
+                    int32_t ok = [strongHost enqueueImageLoadedForViewId:viewId
+                                                               requestId:requestId
+                                                                   width:logicalW
+                                                                  height:logicalH
+                                                                instance:strongHost.activeInstance];
+                    if (ok == 1) {
+                        [strongHost scheduleAutoFlushIfNeeded];
+                    }
+                }
+            } else {
+                imgView.loadedImage = nil;
+                [imgView setNeedsDisplay];
+                if (strongHost.activeInstance > 0) {
+                    int32_t ok = [strongHost enqueueImageFailedForViewId:viewId
+                                                               requestId:requestId
+                                                                instance:strongHost.activeInstance];
+                    if (ok == 1) {
+                        [strongHost scheduleAutoFlushIfNeeded];
+                    }
+                }
+            }
+        });
+    });
 }
 
 - (int32_t)wakeReceivedCount {
@@ -389,7 +749,11 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                                     length:(int32_t)utf16Len
                                   fontSize:(double)fontSize
                                hasMaxWidth:(int32_t)hasMaxWidth
-                                  maxWidth:(double)maxWidth {
+                                  maxWidth:(double)maxWidth
+                                fontWeight:(int32_t)fontWeight
+                                 textAlign:(int32_t)textAlign
+                                  maxLines:(int32_t)maxLines
+                                  ellipsis:(int32_t)ellipsis {
     BasisUiMeasureResult res = {0};
     if (!_poolInitialized || utf16Len < 0 || !isfinite(fontSize) || fontSize <= 0.0) {
         return res;
@@ -398,8 +762,16 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
         self.reShapeDuringDrawCount += 1;
     }
 
-    BasisUICoreTextParagraph *para = BasisUICoreTextParagraphCreate(
-        utf16, utf16Len, fontSize, hasMaxWidth != 0, maxWidth);
+    BasisUICoreTextParagraph *para = BasisUICoreTextParagraphCreateStyled(
+        utf16,
+        utf16Len,
+        fontSize,
+        hasMaxWidth != 0,
+        maxWidth,
+        fontWeight,
+        textAlign,
+        maxLines,
+        ellipsis != 0);
     if (para == NULL) {
         return res;
     }
@@ -417,7 +789,15 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     if (self.deterministicMeasure) {
         // Still allocates and renders the real CoreText paragraph above, while
         // supplying deterministic metrics for exact cross-host golden reconciliation.
-        double rawW = (double)utf16Len * fontSize * 0.5;
+        double weightFactor = 1.0;
+        if (fontWeight >= 700) {
+            weightFactor = 1.08;
+        } else if (fontWeight >= 600) {
+            weightFactor = 1.05;
+        } else if (fontWeight >= 500) {
+            weightFactor = 1.025;
+        }
+        double rawW = (double)utf16Len * fontSize * 0.5 * weightFactor;
         double lineH = fontSize * 1.25;
         double w = rawW;
         int32_t lines = 1;
@@ -431,6 +811,9 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
             }
             w = maxWidth;
             lines = n;
+        }
+        if (maxLines > 0 && lines > maxLines) {
+            lines = maxLines;
         }
         res.width = w;
         res.height = lineH * (double)lines;
@@ -543,6 +926,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     size_t retiredCount = 0U;
     size_t retiredCap = 0U;
     NSMutableArray<BasisUITextInputNodeView *> *pendingFocusCorrections = nil;
+    NSMutableArray<NSNumber *> *pendingImageLoadViewIds = nil;
     _applyingDownlinkFrame = YES;
 
     if (isFullSync) {
@@ -575,6 +959,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
             [self.rootContainerView.subviews.lastObject removeFromSuperview];
         }
         [_dirtyInputs removeAllObjects];
+        [self clearRegisteredImages];
     }
 
     (void)basis_ui_wire_cursor_init(&cur, frame, (size_t)frameLen);
@@ -776,7 +1161,14 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                 if ([view isKindOfClass:[BasisUIImageView class]]) {
                     BasisUIImageView *iv = (BasisUIImageView *)view;
                     NSString *source = stringFromUTF16LE(op.utf16le_bytes, op.utf16_units);
-                    [iv applyImageRequestId:op.request_id tintRGBA:op.tint_rgba source:source];
+                    BOOL sourceChanged =
+                        [iv applyImageRequestId:op.request_id tintRGBA:op.tint_rgba source:source];
+                    if (sourceChanged && self.autoLoadImages && op.request_id > 0) {
+                        if (pendingImageLoadViewIds == nil) {
+                            pendingImageLoadViewIds = [NSMutableArray array];
+                        }
+                        [pendingImageLoadViewIds addObject:@(op.view_id)];
+                    }
                 }
                 break;
             }
@@ -806,6 +1198,8 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                                                   markedEnd:op.marked_end
                                                  inputFlags:op.input_flags
                                                autofillKind:op.autofill_kind
+                                               keyboardType:op.keyboard_type
+                                              returnKeyType:op.return_key_type
                                                    textRGBA:op.text_rgba
                                                    fontSize:op.font_size
                                                        text:text
@@ -891,6 +1285,41 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                 }
                 break;
             }
+            case BASIS_UI_OP_REGISTER_IMAGE: {
+                UIImage *decoded = nil;
+                if (op.image_format == BASIS_UI_IMAGE_FMT_RGBA8) {
+                    decoded = basisUICreateImageFromRGBA8(
+                        op.image_payload_bytes,
+                        op.image_payload_len,
+                        op.image_width,
+                        op.image_height);
+                } else if (op.image_format == BASIS_UI_IMAGE_FMT_PNG) {
+                    if (op.image_payload_bytes != NULL && op.image_payload_len > 0) {
+                        NSData *pngData = [NSData dataWithBytes:op.image_payload_bytes
+                                                         length:(NSUInteger)op.image_payload_len];
+                        decoded = basisUICreateImageFromEncodedData(pngData);
+                    }
+                }
+                if (decoded != nil && decoded.CGImage != NULL && op.image_id > 0) {
+                    BasisUIRegisteredImage *entry = [[BasisUIRegisteredImage alloc] init];
+                    entry.imageId = op.image_id;
+                    entry.width = (int32_t)CGImageGetWidth(decoded.CGImage);
+                    entry.height = (int32_t)CGImageGetHeight(decoded.CGImage);
+                    entry.uiImage = decoded;
+                    [_imageRegistryLock lock];
+                    _registeredImages[@(op.image_id)] = entry;
+                    [_imageRegistryLock unlock];
+                }
+                break;
+            }
+            case BASIS_UI_OP_UNREGISTER_IMAGE: {
+                if (op.image_id > 0) {
+                    [_imageRegistryLock lock];
+                    [_registeredImages removeObjectForKey:@(op.image_id)];
+                    [_imageRegistryLock unlock];
+                }
+                break;
+            }
             case BASIS_UI_OP_DESTROY_VIEW: {
                 NSNumber *key = @(op.view_id);
                 BasisUINodeView *view = _viewsById[key];
@@ -947,6 +1376,17 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
             (void)[ti emitFocusCorrectionIfNeeded];
         }
     }
+    for (NSNumber *imgVid in pendingImageLoadViewIds) {
+        BasisUINodeView *node = _viewsById[imgVid];
+        if ([node isKindOfClass:[BasisUIImageView class]]) {
+            BasisUIImageView *iv = (BasisUIImageView *)node;
+            if (iv.imageRequestId > 0) {
+                [self scheduleAsyncImageLoadForViewId:iv.viewId
+                                            requestId:iv.imageRequestId
+                                               source:iv.imageSource];
+            }
+        }
+    }
     return 1;
 }
 
@@ -984,6 +1424,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
         [self.rootContainerView.subviews.lastObject removeFromSuperview];
     }
     [_dirtyInputs removeAllObjects];
+    [self clearRegisteredImages];
     if (_poolInitialized) {
         for (size_t i = 0; i < retireCount; i++) {
             (void)basis_text_pool_view_retire(&_pool, toRetire[i]);
@@ -1486,6 +1927,17 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     return [self enqueueEvent:&ev forInstance:instance];
 }
 
+- (int32_t)enqueueTextInputSubmitForViewId:(int32_t)viewId
+                                  instance:(int32_t)instance {
+    basis_ui_uplink_event_t ev;
+    memset(&ev, 0, sizeof(ev));
+    ev.host_gen = self.hostGen;
+    ev.event_seq = _nextEventSeq++;
+    ev.view_id = viewId;
+    ev.kind = BASIS_UI_UPLINK_TEXT_INPUT_SUBMIT;
+    return [self enqueueEvent:&ev forInstance:instance];
+}
+
 #pragma mark - BasisUIHostSink
 
 - (BOOL)drawShapedTextId:(int32_t)shapedTextId
@@ -1504,14 +1956,16 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
         (BasisUICoreTextParagraph *)basis_text_pool_get(&_pool, shapedTextId);
     if (para != NULL) {
         CGPoint origin = CGPointZero;
+        CGFloat containerW = bounds.size.width;
         if (centered) {
             CGFloat dx = floor((bounds.size.width - (CGFloat)para->width) / 2.0);
             CGFloat dy = floor((bounds.size.height - (CGFloat)para->height) / 2.0);
             origin.x = dx > 0.0 ? dx : 0.0;
             origin.y = dy > 0.0 ? dy : 0.0;
+            containerW = (CGFloat)para->width;
         }
         _inDraw = YES;
-        BasisUICoreTextParagraphDraw(para, context, origin, color);
+        BasisUICoreTextParagraphDrawInWidth(para, context, origin, containerW, color);
         _inDraw = NO;
         self.coreTextDrawCount += 1;
         drew = YES;
@@ -1538,7 +1992,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
         CGContextSaveGState(context);
         CGContextClipToRect(context, clipRect);
         _inDraw = YES;
-        BasisUICoreTextParagraphDraw(para, context, origin, color);
+        BasisUICoreTextParagraphDrawInWidth(para, context, origin, clipRect.size.width, color);
         _inDraw = NO;
         CGContextRestoreGState(context);
         self.coreTextDrawCount += 1;
@@ -1662,6 +2116,17 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                                              instance:self.activeInstance];
     if (ok == 1) {
         [self scheduleAutoFlushIfNeeded];
+    }
+    return ok == 1;
+}
+
+- (BOOL)dispatchTextInputSubmitForViewId:(int32_t)viewId {
+    if (self.activeInstance <= 0) {
+        return NO;
+    }
+    int32_t ok = [self enqueueTextInputSubmitForViewId:viewId instance:self.activeInstance];
+    if (ok == 1 && self.autoFlushInteractiveEvents) {
+        return [self tickInstance:self.activeInstance] == 1;
     }
     return ok == 1;
 }
