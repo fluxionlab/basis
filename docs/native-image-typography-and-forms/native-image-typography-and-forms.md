@@ -1,13 +1,13 @@
 ```text
-status: 实现中
+status: 已完成
 design-round: 0/3
-cycle: 3/6
+cycle: 4/6
 current-milestone: M-04
-milestones: 3/4
-risks: 4/5
-progress: remaining-gates(down): 18, 11, 6, 5
+milestones: 4/4
+risks: 5/5
+progress: remaining-gates(down): 18, 11, 6, 5, 0
 reentries: 0
-next-step: M-04-S1: 修复 Android API 35 仪器测试 OOM、收敛远端三平台 CI、合并 origin/main 并合入 main
+next-step: 全部里程碑与终验已完成
 ```
 
 # 设计文档：`native-image-typography-and-forms`
@@ -168,7 +168,7 @@ next-step: M-04-S1: 修复 Android API 35 仪器测试 OOM、收敛远端三平�
 | `R-01` | 协议扩展（`RegisterImage`/`UnregisterImage`、文本排版参数、`SetTextInputProps` 标志位、`clips_to_bounds`、`scroll_view` 避让）是否对既有三套黄金轨迹产生任何字节或计数漂移 | `D-01`, `D-05`, `D-06`, `D-07`, `D-08` | **M-01 已消除（c1 干净克隆实证）**：三套黄金（`spine_v1` 15 步、`list_editor_v1` 18 步、`nav_canvas_v1` 19 步）在 C11 与 iOS 均 `exact_match=1`，详见 `evidence/cycle-1/acceptor-test-ui-native.txt` | 已退休 |
 | `R-02` | `@layout.TextStyle.font_family` 内部标记编码 `text_align`/`ellipsis` 能否被 `@layout.MeasureCache` 正确区分并在 `NativeTextMeasurer` 与 `FourPartyTextPool` 零副作用解包 | `D-05` | **M-01 已消除（c1 干净克隆实证）**：`wire_test.mbt`、`media_forms_test.mbt`、`basis_ui_roundtrip.c` 三后端与 C11 均证实默认态零修改、自定义 `font_family` 无损保留且排版变化精准触发重测，详见 `evidence/cycle-1/acceptor-moon-summary.txt` | 已退休 |
 | `R-03` | iOS CoreText 硬换行（含末尾空行）与 `CTLineCreateTruncatedLine` + 极窄 Emoji 代理对保护在 Xcode 27.2 / iOS 模拟器上是否与 `StaticLayout` 语义一致，且 `ImageIO` 后台解码在 200 轮高频销毁压测下零强引用/泄漏 | `D-02`, `D-04`, `D-05` | **M-02 已消除（c2 干净克隆实证）**：真实 iOS Simulator XCTest 29/29 全绿（含先红后绿 `red_exit_code=65` 回归、`"A\nB\n"`/`\r\n`/`U+2028`/`U+2029` `lineCount==3` 与三行累加高度、极窄宽单/双/ZWJ 复合 Emoji 零代理对裂口、粗体/居中/右对齐/`max_lines=2` 省略号、PNG/RGBA8 异步解码自动刷帧回填尺寸、CoreGraphics `DrawImage` 10 探针、`BASIS_UI_IOS_ENDURANCE rounds=200 weak_remaining=0 clean=1` 与 200 轮异步 `ImageIO` 零弱引用泄漏），详见 `evidence/cycle-2/acceptor-test-ui-native.txt` | 已退休 |
-| `R-04` | 本机缺少 Android SDK/NDK，`BitmapFactory` 后台解码、`Canvas.drawBitmap`、`StaticLayout` 字重/对齐/截断、`EditText` 掩码/`on_submit`、`ClipToOutline` 与 200 轮 JNI 归零需在远端 `ubuntu-24.04` API 35 模拟器实测通过 | `D-02`, `D-03`, `D-05`, `D-06`, `D-07` | **M-03 开启草稿 PR、M-04 消除**：M-03 完成后立即推送并开启草稿 PR 触发 `ubuntu-24.04` API 35 模拟器作业；若 Android 端编译或仪器测试失败，依据远端 CI 原始日志在分支内精准修复直至全绿 | 未退休 |
+| `R-04` | 本机缺少 Android SDK/NDK，`BitmapFactory` 后台解码、`Canvas.drawBitmap`、`StaticLayout` 字重/对齐/截断、`EditText` 掩码/`on_submit`、`ClipToOutline` 与 200 轮 JNI 归零需在远端 `ubuntu-24.04` API 35 模拟器实测通过 | `D-02`, `D-03`, `D-05`, `D-06`, `D-07` | **M-04 已消除（c4 远端 API 35 实证）**：根治 `DEF-M04-01`（`105f527`）后，PR #8 远端 `check (ubuntu-24.04, true)`（`run 50099493921` / `job 154487734727`）实测 `Android UI host verification passed: abis=2 moonbit_init=1 unit_tests=7 android_tests=32 golden_reconciled=3 failed=0 unknown=0`、`BASIS_UI_ANDROID_ENDURANCE rounds=200 normal=100 abrupt=100 jni_leaks=0 elapsed_ms=17149 clean=1`、`==> All basis CI gates passed.`，详见 `evidence/cycle-4/acceptor-remote-and-boundary.txt` 与 `evidence/cycle-4/pr8-android-api35-pass.txt` | 已退休 |
 | `R-05` | `scripts/check-ui-facade.py` 新增公开类型/方法白名单是否会破坏现有 17 项负向变异资格化测试或引入 `_raw` 命名冲突 | `D-01`, `D-05`, `D-06`, `D-07` | **立项期已退休**：已在 `d0` 逐行核验 `scripts/check-ui-facade.py:669-679, 880-958` 规则（见 `evidence/d0/slice_facade_jni.txt`），所有新增命名（`ImageHandle`、`ImageData::Png/Rgba8`、`register_rgba8_image`、`FontWeight`、`TextAlign` 等）均无 `_raw`/`golden`/`fixture`/`debug_hook`，将在 M-01 同步更新白名单并运行 `--self-test-mutations` | 已退休 |
 
 ## 5. 验收契约
@@ -275,7 +275,7 @@ next-step: M-04-S1: 修复 Android API 35 仪器测试 OOM、收敛远端三平�
 - **初始步划分**：
   - `M-03-S1`：实现 `platforms/android_ui/` 全部 C JNI / Java 宿主代码、资源文件、单元测试与 `BasisUIHostInstrumentedTest.java` 新增测试，更新 `scripts/check-ui-jni.py`，跑通本机 7/7 `bash scripts/ci.sh`，推送分支并开启草稿 PR 触发远端 API 35 模拟器 CI。
 
-### M-04（状态：`待审`）：远端三平台 CI 收敛、PR 合入 `main` 与 `origin/main` 干净克隆终验
+### M-04（状态：`已完成`）：远端三平台 CI 收敛、PR 合入 `main` 与 `origin/main` 干净克隆终验
 
 - **可观察结果**：最新 `origin/main` 合入分支无冲突，PR 转正且 GitHub Actions 三作业（`ubuntu-latest`、`macos-latest`、`ubuntu-24.04` API 35 模拟器含全部新增仪器测试与 3 套黄金 `exact_match=1`）全绿，PR 通过 `--merge` 合入 `main`（保留分支），并在 `origin/main` 干净克隆上通过完整 7/7 `bash scripts/ci.sh`。
 - **覆盖要求**：`REQ-09`, `REQ-10`, `REQ-11` 及 `REQ-01`–`REQ-08` Android API 35 真机终验。

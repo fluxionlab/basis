@@ -299,3 +299,71 @@
 - **本轮用量**：无（执行环境未上报 token/费用）。
 - **活动墙钟**：约 `2h18m`（主动实现与验证约 `20 min`，其余为远端三平台 CI 排队与运行等待）。
 - **下一步**：提交本地文档与证据检查点，返回「工作者提案」位置交主 agent 派发 `c4` 验收者于 `origin/main` 干净克隆终验。
+
+## c4 · 主 agent · 派发验收者（c4）
+
+- **模型与强度**：Gemini 4 Neon / High
+- **派发对象**：验收者（圈编号 `4`）
+- **结论**：已核对 `M-04-S1` 工作者已根治 `DEF-M04-01`（`105f527`）、无冲突合并 `origin/main`（`d1b0115`）、推动 PR `#8` 在 GitHub Actions 三平台（`ubuntu-latest`、`ubuntu-24.04` API 35、`macos-latest`）全绿后以 `--merge` 合入 `origin/main`（`e5ba4ca`，分支保留且 `is-ancestor` 成立）、提交本地记录（`fba331c`）并将 `M-04` 标为 `待审`；派发新起独立验收者（c4，Gemini 4 Neon / High）在 `origin/main` 干净克隆上执行最终核验。
+- **上一轮预期核对**：无（由 c4 验收者独立核对）。
+- **本轮预期与预计投入**：遵循验收记录预计投入（验收者 `origin/main` 干净克隆终验约 `20–25 min`）。
+- **偏离说明**：无。
+- **证据位置**：`docs/native-image-typography-and-forms/native-image-typography-and-forms-acceptance.md`、`docs/native-image-typography-and-forms/evidence/cycle-4/`。
+- **本轮用量**：无。
+- **活动墙钟**：`<1 min`（派发）。
+- **下一步**：等待验收者（c4）完成 `origin/main` 干净克隆终验并给出结论。
+
+## c4 · 验收者 · M-04 与终验独立复验
+
+- **模型与强度**：Gemini 4 Neon / High
+- **结论**：`已完成`（`M-04` 标为 `已完成`，`milestones: 4/4`，`risks: 5/5` 退休 `R-04`，`progress: remaining-gates(down): 18, 11, 6, 5, 0` 闭合 `G-13..G-16` 与 `G-18`，`cycle: 4/6`，`next-step: 全部里程碑与终验已完成`，`status: 已完成`）。
+- **上一轮预期核对**：
+  1. 「`DEF-M04-01` 根治与 Android API 35 32/32 + 7/7 全绿，闭合 `G-13..G-16` 并退休 `R-04`」：**命中**（独立复核 `105f527` 确认 `media_forms_demo.mbt:52,60` `@layout.percent(100.0) -> 1.0` 根因修复、`git grep -n "percent(" origin/main -- src/` 全仓 38 处 100% 为 `1.0`、三端新增有界宽高断言与 Android `260×180` 局部窗口裁剪绘制 + `finally recycle()`；直接经 `gh run view 50099493921 --job 154487734727 --log` 核验 `check (ubuntu-24.04, true)` 实测 `unit_tests=7 android_tests=32` 全部编译=发现=通过、`BASIS_UI_ANDROID_ENDURANCE rounds=200 normal=100 abrupt=100 jni_leaks=0 elapsed_ms=17149 clean=1`、3 套黄金 `exact_match=1`、`==> All basis CI gates passed.`；证据：`evidence/cycle-4/acceptor-remote-and-boundary.txt`）。
+  2. 「远端三平台全绿、PR #8 转正并 `--merge` 合入 `main`（保留分支），零 Phase 1 与队列文档越界，`.deps/*` 干净」：**命中**（直接经 `gh pr view 8` 与 `gh run view 50099493921` 核验 PR #8 `state=MERGED`、`isDraft=false`、`headRefOid=d1b0115`、`mergeCommit=e5ba4ca`；`check (ubuntu-latest)` `job 154487718694`、`check (ubuntu-24.04, true)` `job 154487734727`、`check (macos-latest)` `job 154487713400` 三作业均 `SUCCESS` 且输出 `==> All basis CI gates passed.`；`git merge-base --is-ancestor origin/native-image-typography-and-forms origin/main` 返回 `0` 且分支保留于 `d1b0115`；`git diff --name-only 0bfe0fa...origin/main` `total_changed=72 violations=0`；`.deps/{delta,layout,locus}` `dirty_bytes=0`；证据：`evidence/cycle-4/acceptor-remote-and-boundary.txt`）。
+  3. 「`c4` 验收者在 `origin/main` 干净克隆终验，`remaining-gates(down)` 归零（`5 -> 0`），`M-04` 标 `已完成`（`4/4`、`5/5`），状态头置 `已完成`」：**命中**（在独立临时目录 `/tmp/basis-accept-c4-main` 检出 `origin/main` `e5ba4ca` 并 `ensure-deps.sh` 后实测：`[0/7]..[6/7]` 全绿——`moon fmt`、`update-mbti.sh` 零漂移、`check-ui-facade.py` 正向 + 17 项负向变异 `leaked=0 ignore_hits=0 unknown=0`、`moon check --deny-warn` 三后端 + `check-editor-writer.py`、`native` 201/201、`js` 199/199、`wasm-gc` 199/199 含全部 3 个 README doctest；`[7/7]` `test-native-host-gate.sh` + Phase 1 C11 全绿；同干净克隆上 `bash scripts/test-ui-native.sh` 退出 `0`——`ui_native ABI passed: moonbit_init=1 exports=10 callbacks=7`、C11 Release & ASan/UBSan 200 轮 `rss_stable=1 clean=1`、3 套黄金 C11/iOS `exact_match=1`、`UI JNI verified: methods=41 callbacks=5`、iOS `iphoneos` + `iphonesimulator` 29/29 XCTest `Passed`、`BASIS_UI_IOS_ENDURANCE rounds=200 weak_remaining=0 clean=1`；`.deps/*` 全干净。本机 Phase 1 锁定 `BasisUITests/WindowGestureTests/testInertialScroll` 复现已于 `c3` 在未改动基线 `283ee35` 实证登记的 iOS 27.2 Simulator 3 分钟超时非阻塞项，且该项已在远端 `macos-latest` `job 154487713400` 通过；证据：`evidence/cycle-4/acceptor-origin-main-ci-retry.txt`、`evidence/cycle-4/acceptor-origin-main-phase2-and-targets.txt`）。
+  4. 「预计投入：工作者 `45–80 min`，验收者 `20–25 min`」：**部分命中**（工作者因 `macos-latest` 首跑命中 Phase 1 锁定 `WindowGestureTests/testInertialScroll` 抖动重跑一次，总墙钟 `2h18m`，主动编码/验证 `~20 min`；验收者干净克隆终验与远端/代码核对约 `14 min` 命中）。
+- **缺陷检索行**：
+  - `缺陷 | REQ-08/G-16/R-04 (Android API 35 离屏像素裁剪验证) | 性能放大·src/ui_demos+platforms/android_ui | media_forms_demo.mbt:52,60 误传 @layout.percent(100.0) 致 cardParent 宽度膨胀至 3,900,000 px 且三端缺父容器尺寸上界断言 | DEF-M04-01（已闭合） | 修复提交 105f527 / 合并提交 e5ba4ca / run 50099493921 job 154487734727`
+- **本轮预期与预计投入**：无（任务终验通过，状态已置 `已完成`）。
+- **偏离说明**：无（工作者将 `M-04-S1` 纯文档/证据检查点留在本地而不覆盖已合入 `origin/main` 的远端分支尖端 `d1b0115`，满足「保留分支为 `origin/main` 祖先、终态由主 agent 统一同步终态文档」的目的）。
+- **证据位置**：
+  - `docs/native-image-typography-and-forms/evidence/cycle-4/acceptor-remote-and-boundary.txt`
+  - `docs/native-image-typography-and-forms/evidence/cycle-4/acceptor-origin-main-ci.txt`
+  - `docs/native-image-typography-and-forms/evidence/cycle-4/acceptor-origin-main-ci-retry.txt`
+  - `docs/native-image-typography-and-forms/evidence/cycle-4/acceptor-origin-main-phase2-and-targets.txt`
+  - `docs/native-image-typography-and-forms/native-image-typography-and-forms-acceptance.md`
+  - `docs/native-image-typography-and-forms/native-image-typography-and-forms.md`
+- **本轮用量**：无（执行环境未上报 token/费用）。
+- **活动墙钟**：约 `14 min`（含干净克隆 `origin/main` `e5ba4ca` 两次 `ci.sh` + 模拟器重启后 `test-ui-native.sh` 与三后端全量复验、GitHub 远端日志直接校验与代码对抗审查）。
+- **下一步**：交回主 agent 写入终态总结、向用户报告、提交并同步 `docs/native-image-typography-and-forms/` 终态记录至 `main`，并按队列接力条款启动下一棒会话。
+
+## 终态总结（主 agent）
+
+- **终止状态与原因**：`已完成`——全部 3 条核心目标（契约 `K-01`、`K-02`、`K-03`）、11 项编号要求（`REQ-01..REQ-11`）、18 项二元门禁（`G-01..G-18`）及 5 项风险（`R-01..R-05`）均由独立验收者实测关闭；PR `#8`（`https://github.com/fluxionlab/basis/pull/8`，Run `50099493921`）在 GitHub Actions 三平台（`ubuntu-latest`、`ubuntu-24.04` Android API 35 模拟器 7/7 单元 + 32/32 仪器测试 + 200 轮 `jni_leaks=0 clean=1`、`macos-latest` 29/29 iOS XCTest + 200 轮 `weak_remaining=0 clean=1`，三套黄金四端 `exact_match=1`）全绿后以 `--merge` 合入 `origin/main`（合并提交 `e5ba4ca`，分支保留），并经 `c4` 验收者在 `origin/main`（`e5ba4ca`）独立干净克隆上完成终验。
+- **立项轮数、圈数与里程碑最终状态**：
+  - 立项轮数：`design-round: 0/3`（`d0` 一次通过）
+  - 实现与验收圈数：`cycle: 4/6`（低于初始估算 `C = 6`）
+  - 里程碑最终状态：`4/4` 全部 `已完成`（`M-01` c1 完成、`M-02` c2 完成、`M-03` c3 完成、`M-04` c4 完成）
+  - 风险最终状态：`5/5` 全部 `已退休`（`R-05` d0 退休、`R-01`/`R-02` c1 退休、`R-03` c2 退休、`R-04` c4 退休）
+- **预期核对的命中情况**：
+  - 立项期：`d0` 预期与投入估算全部命中。
+  - 实现期：`c1`、`c2`、`c3`、`c4` 全部 4 圈核心交付与门禁预期 100% 命中（投入估算：`c1`/`c2` 全命中，`c3` 验收者因排查并复现主干既有 Phase 1 `WindowGestureTests/testInertialScroll` 超时超出预计墙钟，`c4` 工作者因远端 `macos-latest` 重跑耗时 `1h26m29s` 总墙钟 `2h18m` 高于初估，实际本地主动投入约 `20 min`）。
+- **评审账本统计**：阻塞问题 `0` 项；注意事项 `4` 项（`N-01..N-04`，全部在实现期妥善吸收）；驳回 `0` 项；转换为风险 `0` 项；范围外项 `0` 项。
+- **再入次数与原因**：`reentries: 0`（运行期零复评、零再设计）。
+- **实现缺陷与验证缺口**：
+  - 范围内实现缺陷：`1` 项（`DEF-M04-01`，`src/ui_demos/media_forms_demo.mbt:52,60` 误传 `@layout.percent(100.0)` 导致 `cardParent` 布局宽度放大至 `3,900,000` 逻辑 px，于 API 35 仪器测试离屏 `Bitmap` 分配触发 OOM；根因机制·模块：`上游契约不符` / `性能放大` · `src/ui_demos` & `platforms/android_ui`；逃逸类别：`B 类`（缺少真实受限内存及父容器布局宽高边界断言）；结构性修复：提交 `105f527` 修正为 `@layout.percent(1.0)`、全仓普查 `src/` 38 处 `percent(` 用法确认无同类错用，并在 C11/iOS/Android 三端同时补齐容器宽高边界断言与 Android 局部有界 `260×180` 裁剪位图 + `recycle()`，经 `c4` 验证闭合）。
+  - 阻塞验证缺口：`0` 项；跨圈复发：`0` 项。
+- **进度量完整序列**：`remaining-gates(down): 18, 11, 6, 5, 0`（零换量）。
+- **主干既有缺陷及登记**：
+  - Phase 1 锁定测试 `BasisUITests/WindowGestureTests/testInertialScroll` 在本机 Simulator（`iPhone 18 Pro` / iOS 27.2 / Xcode 27.2）嵌套/连续运行时偶发 3 分钟 XCUITest 超时（`exit 65`）；已在未改动基线 `283ee35` 上同机复现（`BASELINE_IOS_EDITOR_RC=65`，见 `evidence/cycle-3/acceptor-ci.txt`），且远端 `macos-latest` 已通过；因 `REQ-10` 严禁修改 Phase 1 锁定文件，按概念 8 登记为范围外非阻塞主干既有缺陷，归属后续 Phase 1 iOS XCUITest 稳定性专项。
+- **对编号要求的取舍**：`REQ-01..REQ-11` 零放宽、零取舍，全部按原口径 100% 实测闭合。
+- **各角色用量合计与实测单位成本**：
+  - 用量（token/费用）：执行环境未上报（记「无」）；付费验证硬预算已用量：`0 美元`（限额 `0 美元`）。
+  - 主 agent（Gemini 4 Neon / High）：约 `12 min` 活动墙钟（生成任务文件 + `d0` 首次立项 + 8 次派发 + 终态总结与同步）。
+  - 独立评审（Gemini 4 Neon / High，1 次 `d0`）：约 `5 min`；运行期复评次数与圈数之比 `0/4 = 0`。
+  - 工作者（Gemini 4 Neon / High，4 步：`M-01-S1` `~35 min`、`M-02-S1` `~16 min`、`M-03-S1` `~33 min`、`M-04-S1` `~2h18m` 含远端 CI 等待，本地主动投入 `~20 min`）：不含远端等待的单步平均主动墙钟约 `26 min`。
+  - 验收者（Gemini 4 Neon / High，4 圈：`c1` `~6 min`、`c2` `~5 min`、`c3` `~45 min`、`c4` `~14 min`）：单圈平均约 `17.5 min`（增量干净克隆 `test-ui-native.sh` 约 `5–6 min`，完整干净克隆终验约 `14–22 min`）。
+- **人工介入次数**：`0`（全程无人值守闭环）。
+- **对协议的改进建议**：
+  1. 在隔离 worktree 验收阶段，若本机连续跑多个 XCTest 目标（如 `scripts/test-host-failures.sh` 嵌套调用 Phase 1 XCUITest）触发 Simulator 3 分钟卡死，建议在 `docs/agent-project-profile.md` 第 7 节记录 `xcrun simctl shutdown` / 重启诊断步骤与「先跑独立 `test-ui-native.sh`」排查指引（证据：`c3`/`c4` 本机复现基线 `283ee35` `WindowGestureTests/testInertialScroll` 超时而远端 `macos-latest` 通过）。
+  2. 对依赖 `@layout.percent` 等无量纲比例 API 的新演示根，建议在 `M-01` 首个 C11 往返测试即对根/滚动容器布局宽高设有限上界断言，可在本地秒级捕获而非留到远端受限内存模拟器暴露（证据：`DEF-M04-01` 在 `M-04` 远端 API 35 暴露 `@layout.percent(100.0)` 导致 `3,900,000` 宽）。
