@@ -32,6 +32,8 @@ void BasisUIEnsureMoonBitInit(void);
 @property (nonatomic, readonly) int32_t acceptedFrames;
 @property (nonatomic, readonly) int32_t rejectedFrames;
 @property (nonatomic, readonly) int32_t lastFrameOps;
+@property (nonatomic, readonly) int32_t wakeReceivedCount;
+@property (nonatomic, readonly) int32_t wakeFlushCount;
 @property (nonatomic, readonly) int32_t hapticCount;
 @property (nonatomic, readonly) int32_t lastHapticSeq;
 @property (nonatomic, readonly) basis_ui_haptic_kind_t lastHapticKind;

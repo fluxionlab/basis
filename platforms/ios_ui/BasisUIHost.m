@@ -2,6 +2,7 @@
 
 #include <inttypes.h>
 #include <math.h>
+#include <stdatomic.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -114,12 +115,41 @@ static void appendJSONString(NSMutableString *out, NSString *str) {
     [out appendString:@"\""];
 }
 
+@interface BasisUIWakeBox : NSObject {
+@public
+    _Atomic int32_t flushScheduled;
+    _Atomic int32_t wakePending;
+    _Atomic int32_t disposed;
+    _Atomic int32_t wakeCount;
+    _Atomic int32_t pendingInstance;
+}
+@property (atomic, weak, nullable) BasisUIHost *host;
+@end
+
+@implementation BasisUIWakeBox
+
+- (instancetype)init {
+    self = [super init];
+    if (self != nil) {
+        atomic_init(&flushScheduled, 0);
+        atomic_init(&wakePending, 0);
+        atomic_init(&disposed, 0);
+        atomic_init(&wakeCount, 0);
+        atomic_init(&pendingInstance, 0);
+    }
+    return self;
+}
+
+@end
+
 @interface BasisUIHost () {
     basis_text_pool_t _pool;
     BOOL _poolInitialized;
     BOOL _inDraw;
     BOOL _applyingDownlinkFrame;
-    BOOL _scheduledAutoFlush;
+    int32_t _activeInstance;
+    int32_t _boundWakeInstance;
+    BasisUIWakeBox *_wakeBox;
     int32_t _nextEventSeq;
     NSMutableDictionary<NSNumber *, BasisUINodeView *> *_viewsById;
     NSMutableOrderedSet<BasisUITextInputNodeView *> *_dirtyInputs;
@@ -138,6 +168,7 @@ static void appendJSONString(NSMutableString *out, NSString *str) {
 @property (nonatomic, assign, readwrite) int32_t acceptedFrames;
 @property (nonatomic, assign, readwrite) int32_t rejectedFrames;
 @property (nonatomic, assign, readwrite) int32_t lastFrameOps;
+@property (nonatomic, assign, readwrite) int32_t wakeFlushCount;
 @property (nonatomic, assign, readwrite) int32_t hapticCount;
 @property (nonatomic, assign, readwrite) int32_t lastHapticSeq;
 @property (nonatomic, assign, readwrite) basis_ui_haptic_kind_t lastHapticKind;
@@ -149,8 +180,49 @@ static void appendJSONString(NSMutableString *out, NSString *str) {
                                   maxWidth:(double)maxWidth;
 - (void)handleReleaseLayoutId:(int32_t)shapedTextId;
 - (void)handlePhysicalDestroyId:(int32_t)shapedTextId nativeObj:(void *)nativeObj;
+- (void)handleScheduledFlushForInstance:(int32_t)instance hadWake:(BOOL)hadWake;
+- (void)unregisterWakeIfBoundToInstance:(int32_t)instance;
 
 @end
+
+static void basisUIScheduleCoalescedFlush(BasisUIWakeBox *box, int32_t instance, BOOL isWake) {
+    if (box == nil || instance <= 0) {
+        return;
+    }
+    if (atomic_load_explicit(&box->disposed, memory_order_acquire) != 0) {
+        return;
+    }
+    if (isWake) {
+        atomic_fetch_add_explicit(&box->wakeCount, 1, memory_order_relaxed);
+        atomic_store_explicit(&box->wakePending, 1, memory_order_release);
+    }
+    atomic_store_explicit(&box->pendingInstance, instance, memory_order_release);
+    if (atomic_exchange_explicit(&box->flushScheduled, 1, memory_order_acq_rel) != 0) {
+        return;
+    }
+    dispatch_async(dispatch_get_main_queue(), ^{
+        atomic_store_explicit(&box->flushScheduled, 0, memory_order_release);
+        int32_t hadWake = atomic_exchange_explicit(&box->wakePending, 0, memory_order_acq_rel);
+        if (atomic_load_explicit(&box->disposed, memory_order_acquire) != 0) {
+            return;
+        }
+        BasisUIHost *strongHost = box.host;
+        if (strongHost == nil) {
+            return;
+        }
+        int32_t targetInstance =
+            atomic_load_explicit(&box->pendingInstance, memory_order_acquire);
+        [strongHost handleScheduledFlushForInstance:targetInstance hadWake:(hadWake != 0)];
+    });
+}
+
+static void basisUIWakeCB(void *ctx, int32_t instance) {
+    if (ctx == NULL || instance <= 0) {
+        return;
+    }
+    BasisUIWakeBox *box = (__bridge BasisUIWakeBox *)ctx;
+    basisUIScheduleCoalescedFlush(box, instance, YES);
+}
 
 static void basisUIPoolDestroyFn(void *destroyCtx, int32_t shapedTextId, void *nativeObj) {
     BasisUIHost *host = (__bridge BasisUIHost *)destroyCtx;
@@ -184,6 +256,8 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
 
 @implementation BasisUIHost
 
+@synthesize activeInstance = _activeInstance;
+
 - (instancetype)initWithHostGen:(int32_t)hostGen
                     poolStartId:(int32_t)poolStartId
               rootContainerView:(UIView *)rootContainerView {
@@ -196,6 +270,8 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
         _enableSystemHaptics = YES;
         _lastHapticKind = BASIS_UI_HAPTIC_NONE;
         _rootContainerView = rootContainerView;
+        _wakeBox = [[BasisUIWakeBox alloc] init];
+        _wakeBox.host = self;
         _viewsById = [NSMutableDictionary dictionary];
         _dirtyInputs = [NSMutableOrderedSet orderedSet];
         _nextNavTxByViewId = [NSMutableDictionary dictionary];
@@ -207,7 +283,48 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
 }
 
 - (void)dealloc {
+    if (_wakeBox != nil) {
+        atomic_store_explicit(&_wakeBox->disposed, 1, memory_order_release);
+        _wakeBox.host = nil;
+    }
     [self deinitPool];
+}
+
+- (int32_t)wakeReceivedCount {
+    return (_wakeBox != nil)
+               ? atomic_load_explicit(&_wakeBox->wakeCount, memory_order_acquire)
+               : 0;
+}
+
+- (void)unregisterWakeIfBoundToInstance:(int32_t)instance {
+    if (_boundWakeInstance <= 0 || _wakeBox == nil) {
+        return;
+    }
+    if (instance > 0 && _boundWakeInstance != instance) {
+        return;
+    }
+    int32_t bound = _boundWakeInstance;
+    _boundWakeInstance = 0;
+    basis_ui_unregister_wake(bound, (__bridge void *)_wakeBox);
+}
+
+- (void)setActiveInstance:(int32_t)activeInstance {
+    int32_t normalized = (activeInstance > 0) ? activeInstance : 0;
+    if (_activeInstance == normalized && _boundWakeInstance == normalized) {
+        return;
+    }
+    int32_t oldBound = _boundWakeInstance;
+    _activeInstance = normalized;
+    if (oldBound > 0 && oldBound != normalized) {
+        _boundWakeInstance = 0;
+        basis_ui_unregister_wake(oldBound, (__bridge void *)_wakeBox);
+    }
+    if (normalized > 0 &&
+        _wakeBox != nil &&
+        atomic_load_explicit(&_wakeBox->disposed, memory_order_acquire) == 0) {
+        _boundWakeInstance = normalized;
+        basis_ui_register_wake(normalized, basisUIWakeCB, (__bridge void *)_wakeBox);
+    }
 }
 
 - (basis_text_pool_t *)textPool {
@@ -876,6 +993,11 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
 }
 
 - (size_t)deinitPool {
+    if (_wakeBox != nil) {
+        atomic_store_explicit(&_wakeBox->disposed, 1, memory_order_release);
+    }
+    [self unregisterWakeIfBoundToInstance:0];
+    _activeInstance = 0;
     [self destroyAllViews];
     if (!_poolInitialized) {
         return 0U;
@@ -889,9 +1011,9 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
         [_dirtyInputs removeAllObjects];
         return;
     }
-    int32_t prevActive = self.activeInstance;
+    int32_t prevActive = _activeInstance;
     if (prevActive <= 0) {
-        self.activeInstance = instance;
+        _activeInstance = instance;
     }
     while (_dirtyInputs.count > 0U) {
         BasisUITextInputNodeView *inputView = _dirtyInputs.firstObject;
@@ -900,13 +1022,13 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
             (void)[inputView synchronizeDirtyState];
         }
     }
-    self.activeInstance = prevActive;
+    _activeInstance = prevActive;
 }
 
 - (int32_t)tickInstance:(int32_t)instance {
-    int32_t prevActive = self.activeInstance;
+    int32_t prevActive = _activeInstance;
     if (prevActive <= 0 && instance > 0) {
-        self.activeInstance = instance;
+        _activeInstance = instance;
     }
     [self synchronizeDirtyInputsForInstance:instance];
     gBasisUiActiveCallDepth += 1;
@@ -916,7 +1038,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     basis_ui_install(empty);
     gBasisUiActiveCallDepth -= 1;
     if (prevActive <= 0) {
-        self.activeInstance = prevActive;
+        _activeInstance = prevActive;
     }
     return ok;
 }
@@ -927,6 +1049,10 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                        scale:(double)scale
                     darkMode:(BOOL)darkMode
                     safeArea:(UIEdgeInsets)safeArea {
+    [self unregisterWakeIfBoundToInstance:instance];
+    if (_activeInstance == instance) {
+        _activeInstance = 0;
+    }
     [self destroyAllViews];
     gBasisUiActiveCallDepth += 1;
     basis_ui_install([self callbacks]);
@@ -955,6 +1081,10 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                        safeArea:(UIEdgeInsets)safeArea
                   keyboardInset:(double)keyboardInset
                       fontScale:(double)fontScale {
+    [self unregisterWakeIfBoundToInstance:instance];
+    if (_activeInstance == instance) {
+        _activeInstance = 0;
+    }
     [self destroyAllViews];
     gBasisUiActiveCallDepth += 1;
     basis_ui_install([self callbacks]);
@@ -978,6 +1108,10 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
 }
 
 - (int32_t)disposeInstance:(int32_t)instance {
+    [self unregisterWakeIfBoundToInstance:instance];
+    if (_activeInstance == instance) {
+        _activeInstance = 0;
+    }
     [self destroyAllViews];
     gBasisUiActiveCallDepth += 1;
     basis_ui_install([self callbacks]);
@@ -985,9 +1119,6 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     BasisUiCallbacks empty = {0};
     basis_ui_install(empty);
     gBasisUiActiveCallDepth -= 1;
-    if (self.activeInstance == instance) {
-        self.activeInstance = 0;
-    }
     return ok;
 }
 
@@ -1428,20 +1559,23 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     return ok == 1;
 }
 
+- (void)handleScheduledFlushForInstance:(int32_t)instance hadWake:(BOOL)hadWake {
+    if (_wakeBox == nil ||
+        atomic_load_explicit(&_wakeBox->disposed, memory_order_acquire) != 0) {
+        return;
+    }
+    if (instance <= 0 || _activeInstance != instance) {
+        return;
+    }
+    if (hadWake) {
+        self.wakeFlushCount += 1;
+    }
+    (void)[self tickInstance:instance];
+}
+
 - (void)scheduleAutoFlushIfNeeded {
-    if (self.autoFlushInteractiveEvents && self.activeInstance > 0 && !_scheduledAutoFlush) {
-        _scheduledAutoFlush = YES;
-        __weak typeof(self) weakSelf = self;
-        dispatch_async(dispatch_get_main_queue(), ^{
-            BasisUIHost *strongSelf = weakSelf;
-            if (strongSelf == nil) {
-                return;
-            }
-            strongSelf->_scheduledAutoFlush = NO;
-            if (strongSelf.activeInstance > 0) {
-                (void)[strongSelf tickInstance:strongSelf.activeInstance];
-            }
-        });
+    if (self.autoFlushInteractiveEvents && _activeInstance > 0 && _wakeBox != nil) {
+        basisUIScheduleCoalescedFlush(_wakeBox, _activeInstance, NO);
     }
 }
 
@@ -1582,11 +1716,15 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     if (self.activeInstance <= 0) {
         return -1;
     }
-    return [self dispatchCanvasPointerForViewId:viewId
-                                      pointerId:pointerId
-                                           kind:kind
-                                          point:point
-                                       instance:self.activeInstance];
+    int32_t flags = [self dispatchCanvasPointerForViewId:viewId
+                                               pointerId:pointerId
+                                                    kind:kind
+                                                   point:point
+                                                instance:self.activeInstance];
+    if (flags >= 0) {
+        [self scheduleAutoFlushIfNeeded];
+    }
+    return flags;
 }
 
 - (BOOL)dispatchCanvasA11yActionForViewId:(int32_t)viewId
