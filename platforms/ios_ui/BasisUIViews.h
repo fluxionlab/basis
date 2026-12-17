@@ -40,6 +40,8 @@ NS_ASSUME_NONNULL_BEGIN
                                  markedEnd:(int32_t)markedEnd
                                    focused:(BOOL)focused;
 - (BOOL)dispatchTextInputFocusForViewId:(int32_t)viewId focused:(BOOL)focused;
+- (BOOL)dispatchTextInputSubmitForViewId:(int32_t)viewId;
+- (nullable UIImage *)registeredImageForId:(int32_t)imageId;
 - (BOOL)dispatchNavTransactionForViewId:(int32_t)viewId
                                   phase:(basis_ui_nav_tx_phase_t)phase
                           transactionId:(int32_t)transactionId
@@ -137,7 +139,7 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef _Nullable cgColor);
 @property (nonatomic, copy) NSString *imageSource;
 @property (nonatomic, strong, nullable) UIImage *loadedImage;
 
-- (void)applyImageRequestId:(int32_t)requestId
+- (BOOL)applyImageRequestId:(int32_t)requestId
                    tintRGBA:(uint32_t)tintRGBA
                      source:(NSString *)source;
 
@@ -189,8 +191,12 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef _Nullable cgColor);
 @property (nonatomic, readonly) BOOL hasTextInputProps;
 @property (nonatomic, readonly) int32_t localVersion;
 @property (nonatomic, readonly) basis_ui_autofill_kind_t autofillKind;
+@property (nonatomic, readonly) basis_ui_keyboard_type_t keyboardType;
+@property (nonatomic, readonly) basis_ui_return_key_type_t returnKeyType;
 @property (nonatomic, readonly) BOOL isMultiline;
 @property (nonatomic, readonly) BOOL editable;
+@property (nonatomic, readonly) BOOL secure;
+@property (nonatomic, readonly) BOOL autocorrect;
 @property (nonatomic, readonly) uint32_t textRGBA;
 @property (nonatomic, readonly) double fontSize;
 @property (nonatomic, copy, readonly) NSString *placeholderText;
@@ -211,6 +217,8 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef _Nullable cgColor);
                                   markedEnd:(int32_t)markedEnd
                                  inputFlags:(int32_t)inputFlags
                                autofillKind:(basis_ui_autofill_kind_t)autofillKind
+                               keyboardType:(basis_ui_keyboard_type_t)keyboardType
+                              returnKeyType:(basis_ui_return_key_type_t)returnKeyType
                                    textRGBA:(uint32_t)textRGBA
                                    fontSize:(double)fontSize
                                        text:(NSString *)text
