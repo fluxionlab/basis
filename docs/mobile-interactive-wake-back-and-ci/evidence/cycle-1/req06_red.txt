@@ -1,0 +1,2 @@
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:2158 ("REQ-06: CanvasController duplicate binding clears old ref and all 3 controllers survive same-tx departing reuse + 200-round clean") failed: src/ui/nav_canvas_test.mbt:2191:3-2191:35@fluxionlab/basis FAILED: `true` is not false
+Total tests: 1, passed: 0, failed: 1.

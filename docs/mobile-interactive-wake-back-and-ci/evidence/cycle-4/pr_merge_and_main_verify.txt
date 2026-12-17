@@ -1,0 +1,53 @@
+=== MERGE PR #7 ===
+=== PR VIEW AFTER MERGE ===
+{"baseRefName":"main","headRefName":"mobile-interactive-wake-back-and-ci","headRefOid":"48c7350d611f92b5e043d2c5c1e86dfe250ee01c","mergeCommit":{"oid":"9252c0addedbe3ffea3d20ee3d296fc60f5e2c8e"},"mergedAt":"2026-12-17T12:51:34Z","number":7,"state":"MERGED","url":"https://github.com/fluxionlab/basis/pull/7"}
+=== FETCH & VERIFY ANCESTOR ===
+IS_ANCESTOR_RC=0
+LOCAL_BRANCH_HEAD=48c7350d611f92b5e043d2c5c1e86dfe250ee01c
+REMOTE_BRANCH_HEAD=48c7350d611f92b5e043d2c5c1e86dfe250ee01c
+ORIGIN_MAIN_HEAD=9252c0addedbe3ffea3d20ee3d296fc60f5e2c8e
+=== ORIGIN/MAIN LOG ===
+9252c0a Merge pull request #7 from fluxionlab/mobile-interactive-wake-back-and-ci
+48c7350 feat(m-02-s2): wire Android canvas auto-flush, thread-safe wake, system back, edge-to-edge, sheet drag, and recreate reconnect
+80f09ba feat(m-02-s1): wire iOS canvas auto-flush and thread-safe coalesced wake
+f1e6b65 feat(m-01): serialize moon tests, heal stale deps, fix controller cleanup, and add C11 thread-safe wake
+0673b88 queue(basis-v3): dispatch mobile-interactive-wake-back-and-ci
+0c03d1b queue(basis-v3): initialize queue
+=== DIFF BASE 0673b88...origin/main ===
+M	platforms/android_ui/app/src/androidTest/java/lab/fluxion/basis/ui/BasisUIHostInstrumentedTest.java
+M	platforms/android_ui/app/src/main/AndroidManifest.xml
+M	platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIActivity.java
+M	platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIHost.java
+M	platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIViews.java
+M	platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/UiNative.java
+A	platforms/android_ui/app/src/main/res/values-night/styles.xml
+A	platforms/android_ui/app/src/main/res/values/styles.xml
+M	platforms/android_ui/bridge_ui.c
+M	platforms/android_ui/check/jni.h
+M	platforms/ios/WindowGestureTests.m
+M	platforms/ios_ui/BasisUIHost.h
+M	platforms/ios_ui/BasisUIHost.m
+M	platforms/ios_ui/BasisUIHostTests.m
+M	platforms/shared/basis_ui_host.c
+M	platforms/shared/basis_ui_host.h
+M	platforms/shared/basis_ui_roundtrip.c
+M	scripts/build-android-ui.sh
+M	scripts/build-ui-root.sh
+M	scripts/check-ui-abi.py
+M	scripts/check-ui-facade.py
+M	scripts/check-ui-jni.py
+M	scripts/ensure-deps.sh
+M	scripts/test-ios-ui.sh
+M	scripts/test-moon.sh
+M	scripts/test-ui-native.sh
+M	src/ui/builders.mbt
+M	src/ui/canvas.mbt
+M	src/ui/core.mbt
+M	src/ui/nav_canvas_test.mbt
+M	src/ui/navigation.mbt
+M	src/ui/pkg.generated.mbti
+M	src/ui/ui_test.mbt
+M	src/ui_native/abi.h
+M	src/ui_native/entry.mbt
+M	src/ui_native/entry_test.mbt
+M	src/ui_native/stub.c

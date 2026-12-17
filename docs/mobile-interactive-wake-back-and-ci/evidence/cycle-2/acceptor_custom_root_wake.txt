@@ -1,0 +1,63 @@
+=== c2 Acceptor Independent Adversarial Test: MoonBit ctx.request_frame() -> iOS Simulator ===
+Cloning into '/tmp/basis-accept-c2-adv-33097'...
+done.
+HEAD is now at 80f09ba feat(m-02-s1): wire iOS canvas auto-flush and thread-safe coalesced wake
+==> [ui_root] Typechecking custom root across native, js, wasm-gc (--deny-warn)...
+Finished. moon: ran 30 tasks, now up to date
+Finished. moon: ran 29 tasks, now up to date
+Finished. moon: ran 29 tasks, now up to date
+==> [ui_root] Building single release foreign_library archive (src/ui_native)...
+Finished. moon: ran 60 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/ui_native  native  /private/tmp/basis-accept-c2-adv-custom-33097/out/tmp/build.jwysGc/_build/native/release/build/fluxionlab/basis/ui_native/ui_native.a
+==> [ui_root] Compiling generated C and shared C11 verifier...
+==> [ui_root] Verifying single moonbit_init and #borrow ABI boundaries...
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=10 callbacks=7 failed=0 unknown=0
+Built single-archive UI v2 root: out=/tmp/basis-accept-c2-adv-custom-33097/out archive=/tmp/basis-accept-c2-adv-custom-33097/out/ui_native.a generated=/tmp/basis-accept-c2-adv-custom-33097/out/ui_native.c roundtrip=/tmp/basis-accept-c2-adv-custom-33097/out/basis_ui_roundtrip moonbit_init=1
+==> [ios_ui] Using iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Device already booted, nothing to do.
+
+==> [ios_ui] Compiling libbasis_ui.a for arm64-apple-ios16.0 (iphoneos)...
+==> [ios_ui] Building BasisUI.app for iphoneos...
+2026-12-17 18:53:11.022 xcodebuild[33575:97838606] [MT] IDESchemeActionsInvocationRecord: Device <DVTiPhonePlaceholder: 0x775dc8e440 (Any iOS Device | undefined_arch)> is missing operatingSystemVersion, operatingSystemVersionWithBuildNumber.
+/tmp/basis-accept-c2-adv-33097/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphoneos/BasisUI.app/BasisUI: Mach-O 64-bit executable arm64
+/tmp/basis-accept-c2-adv-33097/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphoneos/BasisUI.app/BasisUI:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOS
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+==> [ios_ui] Compiling libbasis_ui.a for arm64-apple-ios16.0-simulator (iphonesimulator)...
+==> [ios_ui] Running BasisUICustomRootTests on iOS Simulator...
+Writing result bundle at path:
+	/tmp/basis-accept-c2-adv-33097/_build/hosts/ui_native/ios/run.YNZ0xK/tests.xcresult
+
+2026-12-17 18:53:28.744 xcodebuild[33690:97839284] [MT] IDETestOperationsObserverDebug: 3.384 elapsed -- Testing started completed.
+2026-12-17 18:53:28.744 xcodebuild[33690:97839284] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-17 18:53:28.744 xcodebuild[33690:97839284] [MT] IDETestOperationsObserverDebug: 3.384 sec, +3.384 sec -- end
+Testing started
+BasisUI XCTest summary: Passed 1 of 1
+BasisUI XCTest discovered [('BasisUICustomRootTests/testDefaultCustomRootMountAndInteractiveUIKit', 'Passed')]
+==> [ios_ui] Extracting BasisUICustomRootTests summary...
+BASIS_UI_IOS_CUSTOM_ROOT depth=2 views=3 texts=1 buttons=1 press_ops=1 reconnect=1 label_matched=1 clean=1
+/tmp/basis-accept-c2-adv-33097/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphonesimulator/BasisUI.app/BasisUI: Mach-O 64-bit executable arm64
+/tmp/basis-accept-c2-adv-33097/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphonesimulator/BasisUI.app/BasisUI:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOSSIMULATOR
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+iOS UI custom root verification passed: sdks=2 moonbit_init=1 tests=1 failed=0 unknown=0
+=== ADVERSARIAL_CUSTOM_ROOT_WAKE_PASSED ===

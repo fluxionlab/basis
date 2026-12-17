@@ -1,0 +1,46 @@
+=== Acceptor c4 Independent Remote CI & Git Scope Audit ===
+origin/main: 9252c0addedbe3ffea3d20ee3d296fc60f5e2c8e
+branch: 48c7350d611f92b5e043d2c5c1e86dfe250ee01c
+origin/branch: 48c7350d611f92b5e043d2c5c1e86dfe250ee01c
+is_ancestor_rc=0
+tree_equal_branch_and_main: True
+
+[ubuntu-24.04 job 154264629913] compiled=29 discovered=29 equal=True
+  check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T11:37:04.5386765Z UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+  check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T11:37:04.6126265Z UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+  check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T11:37:04.7006045Z UI nav-and-canvas golden trajectory reconciled: steps=19 bytes=540703 demo_ignore_count=0 exact_match=1 failed=0 unknown=0
+  check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T11:38:35.3621223Z BASIS_UI_ANDROID_ENDURANCE rounds=200 normal=100 abrupt=100 jni_leaks=0 elapsed_ms=21663 clean=1
+  check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T11:38:35.3947456Z UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+  check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T11:38:35.4446976Z UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+  check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T11:38:35.5101055Z UI nav-and-canvas golden trajectory reconciled: steps=19 bytes=540703 demo_ignore_count=0 exact_match=1 failed=0 unknown=0
+  check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T11:38:35.5159004Z Android UI host verification passed: abis=2 moonbit_init=1 unit_tests=6 android_tests=29 golden_reconciled=3 failed=0 unknown=0
+  check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T11:55:07.0172924Z ==> All basis CI gates passed.
+
+[ubuntu-latest job 154264629422]
+  check (ubuntu-latest)	UNKNOWN STEP	2026-12-17T11:24:04.8859322Z UI facade check passed: ui_values=17 ui_types=33 ui_methods=369 builders=10 blueprints=5 leaked=0 ignore_hits=0 unknown=0
+  check (ubuntu-latest)	UNKNOWN STEP	2026-12-17T11:24:04.9456020Z UI facade qualification passed: mutations_rejected=17 ui_values=17 ui_types=33 ui_methods=369 builders=10 blueprints=5 leaked=0 ignore_hits=0 unknown=0
+  check (ubuntu-latest)	UNKNOWN STEP	2026-12-17T11:24:40.0355936Z MoonBit discovery passed=197 failed=0 unknown=0
+  check (ubuntu-latest)	UNKNOWN STEP	2026-12-17T11:24:57.3166431Z MoonBit discovery passed=195 failed=0 unknown=0
+  check (ubuntu-latest)	UNKNOWN STEP	2026-12-17T11:25:06.3798772Z MoonBit discovery passed=195 failed=0 unknown=0
+  check (ubuntu-latest)	UNKNOWN STEP	2026-12-17T11:27:04.1751037Z UI facade check passed: ui_values=17 ui_types=33 ui_methods=369 builders=10 blueprints=5 leaked=0 ignore_hits=0 unknown=0
+  check (ubuntu-latest)	UNKNOWN STEP	2026-12-17T11:27:27.9369581Z ui_native ABI passed: moonbit_init=1 exports=10 callbacks=7 failed=0 unknown=0
+  check (ubuntu-latest)	UNKNOWN STEP	2026-12-17T11:27:29.6470268Z C11 endurance 200-round summary: endurance_rounds=200 rss_40=32735232 rss_80=32780288 rss_120=32780288 rss_160=32780288 rss_200=32780288 peak_rss=33976320 net_delta=45056 rss_stable=1 asan=0 clean=1
+  check (ubuntu-latest)	UNKNOWN STEP	2026-12-17T11:27:33.5318673Z C11 endurance 200-round summary: endurance_rounds=200 rss_40=98889728 rss_80=132816896 rss_120=166621184 rss_160=200396800 rss_200=234418176 peak_rss=234283008 net_delta=135528448 rss_stable=1 asan=1 clean=1
+  check (ubuntu-latest)	UNKNOWN STEP	2026-12-17T11:27:33.6984564Z UI JNI verified: methods=40 callbacks=5 failed=0 unknown=0
+  check (ubuntu-latest)	UNKNOWN STEP	2026-12-17T11:35:29.2134782Z ==> All basis CI gates passed.
+
+[macos-latest job 154264629954]
+  check (macos-latest)	Run CI gates	2026-12-17T11:35:26.0844070Z MoonBit discovery passed=197 failed=0 unknown=0
+  check (macos-latest)	Run CI gates	2026-12-17T11:36:03.3053130Z MoonBit discovery passed=195 failed=0 unknown=0
+  check (macos-latest)	Run CI gates	2026-12-17T11:36:25.2075980Z MoonBit discovery passed=195 failed=0 unknown=0
+  check (macos-latest)	Run CI gates	2026-12-17T11:53:54.2882260Z XCTest discovered [('ArticleTests/testArticle', 'Passed'), ('NavigationTests/testNavigation', 'Passed'), ('WindowGestureTests/testArticleEdge', 'Passed')]
+  check (macos-latest)	Run CI gates	2026-12-17T12:03:49.0544280Z XCTest discovered [('ChartTests/testBoardJourney', 'Passed'), ('ChartTests/testChartJourney', 'Passed'), ('ChartTests/testInteraction', 'Passed'), ('ChartTests/testSharedParagraph', 'Passed'), ('WindowGestureTests/testChartGestures', 'Pa
+  check (macos-latest)	Run CI gates	2026-12-17T12:04:53.9273440Z UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+  check (macos-latest)	Run CI gates	2026-12-17T12:04:54.1388830Z UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+  check (macos-latest)	Run CI gates	2026-12-17T12:04:54.4245620Z UI nav-and-canvas golden trajectory reconciled: steps=19 bytes=540703 demo_ignore_count=0 exact_match=1 failed=0 unknown=0
+  check (macos-latest)	Run CI gates	2026-12-17T12:09:21.5026640Z BASIS_UI_IOS_ENDURANCE rounds=200 normal=100 abrupt=100 weak_remaining=0 elapsed_ms=62335.5 clean=1
+  check (macos-latest)	Run CI gates	2026-12-17T12:09:21.5790260Z UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+  check (macos-latest)	Run CI gates	2026-12-17T12:09:21.6362170Z UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+  check (macos-latest)	Run CI gates	2026-12-17T12:09:21.9067070Z UI nav-and-canvas golden trajectory reconciled: steps=19 bytes=540703 demo_ignore_count=0 exact_match=1 failed=0 unknown=0
+  check (macos-latest)	Run CI gates	2026-12-17T12:09:22.0137070Z iOS UI host verification passed: sdks=2 moonbit_init=1 tests=25 golden_reconciled=3 failed=0 unknown=0
+  check (macos-latest)	Run CI gates	2026-12-17T12:49:07.1813370Z ==> All basis CI gates passed.

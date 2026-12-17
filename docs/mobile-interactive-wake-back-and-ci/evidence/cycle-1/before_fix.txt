@@ -1,0 +1,5 @@
+=== [RED-1] grep --no-parallelize in scripts/test-moon.sh ===
+EXIT=1 (expected red before fix)
+=== [RED-2] ensure-deps.sh stale _build symlink before fix ===
+before-fix delta link: /var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.qp15zXYb8r/fake/_build/delta
+RED CONFIRMED: stale _build symlink was NOT healed before fix

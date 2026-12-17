@@ -1,0 +1,89 @@
+=== CI Summary extracted from ci_full.txt ===
+1:=== CI START 2026-12-17T11:04:23Z ===
+2:==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})...
+3:==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+5:==> [2/7] Updating & verifying package interfaces (.mbti)...
+7:UI facade check passed: ui_values=17 ui_types=33 ui_methods=369 builders=10 blueprints=5 leaked=0 ignore_hits=0 unknown=0
+26:UI facade qualification passed: mutations_rejected=17 ui_values=17 ui_types=33 ui_methods=369 builders=10 blueprints=5 leaked=0 ignore_hits=0 unknown=0
+27:==> [3/7] Typechecking across targets (moon check --deny-warn)...
+37:==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+1937:MoonBit discovery passed=197 failed=0 unknown=0
+2019:==> [5/7] Running isomorphic test suite on js backend...
+3916:MoonBit discovery passed=195 failed=0 unknown=0
+3994:==> [6/7] Running isomorphic test suite on wasm-gc backend...
+5891:MoonBit discovery passed=195 failed=0 unknown=0
+5969:==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+9986:==> [ui_native] Checking UI public facade invariants...
+9987:UI facade check passed: ui_values=17 ui_types=33 ui_methods=369 builders=10 blueprints=5 leaked=0 ignore_hits=0 unknown=0
+9988:==> [ui_native] Checking portable ISO C11 stub...
+9989:==> [ui_native] Building foreign_library archive (release, --deny-warn)...
+9993:==> [ui_native] Verifying generated C against src/ui_native/abi.h...
+9994:==> [ui_native] Compiling shared C11 pool, wire codec, canvas, host, and roundtrip...
+9995:==> [ui_native] Checking archive ABI, single moonbit_init, and #borrow boundaries...
+9999:ui_native ABI passed: moonbit_init=1 exports=10 callbacks=7 failed=0 unknown=0
+10000:==> [ui_native] Linking and running C11 roundtrip + Q-01 (15-step), Q-02 (18-step), Q-03 (19-step) golden trajectories + 50,000-row scale + 200-round RSS endurance...
+10001:C11 endurance 200-round summary: endurance_rounds=200 rss_40=34684928 rss_80=34684928 rss_120=34701312 rss_160=34717696 rss_200=34734080 peak_rss=34734080 net_delta=49152 rss_stable=1 asan=0 clean=1
+10002:C11 ui_native roundtrip passed: pool_tests=4 wire_tests=2 canvas_tests=2 host_tests=2 abi_tests=3 showcase_steps=15 list_editor_steps=18 scale_50k=1 nav_canvas_steps=19 endurance_rounds=200 rss_stable=1 clean=1
+10003:UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+10004:UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+10005:UI nav-and-canvas golden trajectory reconciled: steps=19 bytes=540703 demo_ignore_count=0 exact_match=1 failed=0 unknown=0
+10006:==> [ui_native] Compiling and running C11 roundtrip under ASan + UBSan...
+10007:C11 endurance 200-round summary: endurance_rounds=200 rss_40=115572736 rss_80=149979136 rss_120=184336384 rss_160=218628096 rss_200=253018112 peak_rss=253018112 net_delta=137445376 rss_stable=1 asan=1 clean=1
+10008:C11 ui_native roundtrip passed: pool_tests=4 wire_tests=2 canvas_tests=2 host_tests=2 abi_tests=3 showcase_steps=15 list_editor_steps=18 scale_50k=1 nav_canvas_steps=19 endurance_rounds=200 rss_stable=1 clean=1
+10009:==> [ui_native] Checking Android UI JNI boundary and strict C11 bridge...
+10010:UI JNI verified: methods=40 callbacks=5 failed=0 unknown=0
+10011:==> [ios_ui] Using iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+10015:==> [ios_ui] Compiling libbasis_ui.a for arm64-apple-ios16.0 (iphoneos)...
+10016:==> [ios_ui] Building BasisUI.app for iphoneos...
+10029:==> [ios_ui] Compiling libbasis_ui.a for arm64-apple-ios16.0-simulator (iphonesimulator)...
+10030:==> [ios_ui] Running BasisUIHostTests on iOS Simulator...
+10040:==> [ios_ui] Extracting iOS UIView-readback Q-01 (15-step), Q-02 (18-step) & Q-03 (19-step) golden JSONs and 200-round endurance summary...
+10043:UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+10044:UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+10045:UI nav-and-canvas golden trajectory reconciled: steps=19 bytes=540703 demo_ignore_count=0 exact_match=1 failed=0 unknown=0
+10057:iOS UI host verification passed: sdks=2 moonbit_init=1 tests=25 golden_reconciled=3 failed=0 unknown=0
+10060:==> Verifying failure propagation in an isolated fixture...
+10376:==> All basis CI gates passed.
+10377:=== CI END 2026-12-17T11:22:50Z exit=0 elapsed=1107s ===
+=== Check .deps cleanliness ===
+.deps/delta clean=YES
+.deps/layout clean=YES
+.deps/locus clean=YES
+=== Check git diff scope vs origin/main ===
+M	platforms/ios/WindowGestureTests.m
+M	platforms/ios_ui/BasisUIHost.h
+M	platforms/ios_ui/BasisUIHost.m
+M	platforms/ios_ui/BasisUIHostTests.m
+M	platforms/shared/basis_ui_host.c
+M	platforms/shared/basis_ui_host.h
+M	platforms/shared/basis_ui_roundtrip.c
+M	scripts/build-ui-root.sh
+M	scripts/check-ui-abi.py
+M	scripts/check-ui-facade.py
+M	scripts/ensure-deps.sh
+M	scripts/test-ios-ui.sh
+M	scripts/test-moon.sh
+M	scripts/test-ui-native.sh
+M	src/ui/builders.mbt
+M	src/ui/canvas.mbt
+M	src/ui/core.mbt
+M	src/ui/nav_canvas_test.mbt
+M	src/ui/navigation.mbt
+M	src/ui/pkg.generated.mbti
+M	src/ui/ui_test.mbt
+M	src/ui_native/abi.h
+M	src/ui_native/entry.mbt
+M	src/ui_native/entry_test.mbt
+M	src/ui_native/stub.c
+--- Current unstaged/untracked changes (excluding docs/) ---
+ M platforms/android_ui/app/src/androidTest/java/lab/fluxion/basis/ui/BasisUIHostInstrumentedTest.java
+ M platforms/android_ui/app/src/main/AndroidManifest.xml
+ M platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIActivity.java
+ M platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIHost.java
+ M platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIViews.java
+ M platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/UiNative.java
+ M platforms/android_ui/bridge_ui.c
+ M platforms/android_ui/check/jni.h
+ M scripts/build-android-ui.sh
+ M scripts/check-ui-jni.py
+?? platforms/android_ui/app/src/main/res/

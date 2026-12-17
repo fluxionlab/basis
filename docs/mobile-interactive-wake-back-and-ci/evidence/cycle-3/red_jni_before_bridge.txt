@@ -1,0 +1,3 @@
+=== Negative control: check-ui-jni.py before bridge_ui.c update ===
+UI JNI callback mismatch: expected [('onApplyFrame', '([B)Z'), ('onDecodedLocusFrame', '(I[I[I[D)V'), ('onMeasure', '(ILjava/lang/String;DZD)[D'), ('onPhysicalDestroy', '(I)V'), ('onWake', '(I)V')], found [('onApplyFrame', '([B)Z'), ('onDecodedLocusFrame', '(I[I[I[D)V'), ('onMeasure', '(ILjava/lang/String;DZD)[D'), ('onPhysicalDestroy', '(I)V')]
+RED_JNI_EXIT_CODE=1

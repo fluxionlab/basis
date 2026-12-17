@@ -1,0 +1,14 @@
+=== Re-run Android static and discovery audit after Part B refinement ===
+XML_OK platforms/android_ui/app/src/main/AndroidManifest.xml
+XML_OK platforms/android_ui/app/src/main/res/values/styles.xml
+XML_OK platforms/android_ui/app/src/main/res/values-night/styles.xml
+ANDROID_DISCOVERY_OK kind=unit count=6
+ANDROID_DISCOVERY_OK kind=instrumented count=29
+JAVA_SYNTAX_BALANCE_OK platforms/android_ui/app/src/androidTest/java/lab/fluxion/basis/ui/BasisUIHostInstrumentedTest.java lines=6096
+JAVA_SYNTAX_BALANCE_OK platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIActivity.java lines=525
+JAVA_SYNTAX_BALANCE_OK platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIGeometry.java lines=493
+JAVA_SYNTAX_BALANCE_OK platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIHost.java lines=2444
+JAVA_SYNTAX_BALANCE_OK platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIViews.java lines=3588
+JAVA_SYNTAX_BALANCE_OK platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/UiNative.java lines=58
+JAVA_SYNTAX_BALANCE_OK platforms/android_ui/app/src/test/java/lab/fluxion/basis/ui/BasisUIGeometryUnitTest.java lines=155
+POLLING_AUDIT_ANDROID=0_HITS

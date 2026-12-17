@@ -1,0 +1,5 @@
+=== Draft PR verification (2026-12-17T11:23:54Z) ===
+COMMIT_SHA=48c7350d611f92b5e043d2c5c1e86dfe250ee01c
+{"baseRefName":"main","headRefName":"mobile-interactive-wake-back-and-ci","headRefOid":"48c7350d611f92b5e043d2c5c1e86dfe250ee01c","isDraft":true,"number":7,"state":"OPEN","url":"https://github.com/fluxionlab/basis/pull/7"}
+--- Registered PR Checks ---
+[{"bucket":"pending","name":"check (ubuntu-latest)","state":"IN_PROGRESS"},{"bucket":"pending","name":"check (ubuntu-24.04, true)","state":"IN_PROGRESS"},{"bucket":"pending","name":"check (macos-latest)","state":"QUEUED"}]

@@ -1,0 +1,25 @@
+=== Link lines in scripts/build-ui-root.sh & platforms/android_ui/CMakeLists.txt ===
+scripts/build-ui-root.sh:310:clang "${common[@]}" -Wno-unused-value -include src/ui_native/abi.h \
+scripts/build-ui-root.sh:313:  clang "${common[@]}" "${strict[@]}" \
+scripts/build-ui-root.sh:320:clang "${common[@]}" "${strict[@]}" \
+scripts/build-ui-root.sh:327:  -lm -o "$out/basis_ui_roundtrip"
+=== R-02 macOS strict C11 + -pthread (non-locked callback dispatch) ===
+R02_WAKE_PROTO wakes=400 after_unreg=0
+=== R-02 iOS iphoneos & iphonesimulator SDK compile (strict C11 -Werror) ===
+R02_IOS_iphoneos_COMPILE=OK
+R02_IOS_iphonesimulator_COMPILE=OK
+=== R-03 src/ui controllers & physical_equal ===
+pub struct BottomSheetController {
+pub struct CanvasController {
+pub struct NavController {
+src/app/canvas_memory.mbt:223:    if !edges.contains(y) && previous is Some(row) && physical_equal(row, old) {
+src/app/editor.mbt:205:    physical_equal(self.source.runtime(), app.rt) &&
+src/app/canvas_boundary_wbtest.mbt:452:      assert_false(physical_equal(fresh.pool[1], a))
+=== K-02 iOS Simulator baseline slice timing (from scripts/test-ios-ui.sh) ===
+iOS UI host verification passed: sdks=2 moonbit_init=1 tests=23 golden_reconciled=3 failed=0 unknown=0
+ios_ui_slice_sec=60
+=== WindowGestureTests.m baseline test* selector list ===
+8:- (void)testChartGestures {
+53:- (void)testArticleEdge {
+130:- (void)testInertialScroll {
+176:- (void)testButton {

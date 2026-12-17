@@ -1,0 +1,75 @@
+=== M-02-S2 before-fix baseline (2026-12-17T10:58:59Z) ===
+--- 1. dispatchCanvasPointer in BasisUIHost.java ---
+  1686	
+  1687	    @Override
+  1688	    public int dispatchCanvasPointer(
+  1689	            int viewId, int pointerId, int kind, double logicalX, double logicalY) {
+  1690	        if (activeInstance <= 0) {
+  1691	            return -1;
+  1692	        }
+  1693	        return dispatchCanvasPointer(viewId, pointerId, kind, logicalX, logicalY, activeInstance);
+  1694	    }
+  1695	
+  1696	    @Override
+--- 2. Wake symbols in UiNative.java / bridge_ui.c ---
+MISSING_WAKE_SYMBOLS
+--- 3. AndroidManifest.xml ---
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application
+        android:theme="@android:style/Theme.Material.Light.NoActionBar"
+        android:label="BasisUI">
+        <activity
+            android:name=".BasisUIActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode|fontScale">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
+--- 4. BasisUIActivity.java Edge-to-Edge / onBackPressed / onRetainNonConfigurationInstance ---
+MISSING_ACTIVITY_LIFECYCLE_HOOKS
+--- 5. BottomSheetNodeView onInterceptTouchEvent / VelocityTracker ---
+  2408	
+  2409	        @Override
+  2410	        public boolean onTouchEvent(MotionEvent event) {
+  2411	            if (!isSheetOpen()) {
+  2412	                return false;
+  2413	            }
+  2414	            int action = event.getActionMasked();
+  2415	            float hPx = Math.max(1f, (float) pixelHeight());
+  2416	            if (action == MotionEvent.ACTION_DOWN) {
+  2417	                dragStartRawY = event.getRawY();
+  2418	                draggingSheet = (beginInteractiveTransaction() > 0);
+  2419	                return true;
+  2420	            } else if (action == MotionEvent.ACTION_MOVE && draggingSheet) {
+  2421	                double progress =
+  2422	                        BasisUIGeometry.clampUnitProgress(
+  2423	                                (double) (event.getRawY() - dragStartRawY) / (double) hPx);
+  2424	                updateInteractiveTransactionProgress(progress);
+  2425	                return true;
+  2426	            } else if (action == MotionEvent.ACTION_UP && draggingSheet) {
+  2427	                double progress =
+  2428	                        BasisUIGeometry.clampUnitProgress(
+  2429	                                (double) (event.getRawY() - dragStartRawY) / (double) hPx);
+  2430	                draggingSheet = false;
+  2431	                if (progress >= 0.45) {
+  2432	                    commitInteractiveTransaction();
+  2433	                } else {
+  2434	                    cancelInteractiveTransaction();
+  2435	                }
+  2436	                return true;
+  2437	            } else if (action == MotionEvent.ACTION_CANCEL && draggingSheet) {
+  2438	                draggingSheet = false;
+  2439	                cancelInteractiveTransaction();
+  2440	                return true;
+  2441	            }
+  2442	            return true;
+  2443	        }
+  2444	
+  2445	        @Override
+--- 6. Existing Android test count ---
+unit_tests=6 android_tests=23

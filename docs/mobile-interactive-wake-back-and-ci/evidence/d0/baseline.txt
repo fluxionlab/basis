@@ -1,0 +1,33 @@
+=== 1. Facade gate ===
+UI facade check passed: ui_values=17 ui_types=33 ui_methods=366 builders=10 blueprints=5 leaked=0 ignore_hits=0 unknown=0
+=== 2. Moon native test slice (--no-parallelize) ===
+Total tests: 44, passed: 44, failed: 0.
+moon_ui_slice_sec=3
+=== 3. C11 + ABI + JNI slice ===
+==> [ui_native] Checking UI public facade invariants...
+UI facade check passed: ui_values=17 ui_types=33 ui_methods=366 builders=10 blueprints=5 leaked=0 ignore_hits=0 unknown=0
+==> [ui_native] Checking portable ISO C11 stub...
+==> [ui_native] Building foreign_library archive (release, --deny-warn)...
+Finished. moon: ran 59 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/ui_native  native  /Users/draco/Work/fluxionlab/basis/mobile-interactive-wake-back-and-ci/_build/native/release/build/fluxionlab/basis/ui_native/ui_native.a
+==> [ui_native] Verifying generated C against src/ui_native/abi.h...
+==> [ui_native] Compiling shared C11 pool, wire codec, canvas, host, and roundtrip...
+==> [ui_native] Checking archive ABI, single moonbit_init, and #borrow boundaries...
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=10 callbacks=5 failed=0 unknown=0
+==> [ui_native] Linking and running C11 roundtrip + Q-01 (15-step), Q-02 (18-step), Q-03 (19-step) golden trajectories + 50,000-row scale + 200-round RSS endurance...
+C11 endurance 200-round summary: endurance_rounds=200 rss_40=33685504 rss_80=34340864 rss_120=34373632 rss_160=34373632 rss_200=34373632 peak_rss=34373632 net_delta=688128 rss_stable=1 asan=0 clean=1
+C11 ui_native roundtrip passed: pool_tests=4 wire_tests=2 canvas_tests=2 host_tests=2 abi_tests=3 showcase_steps=15 list_editor_steps=18 scale_50k=1 nav_canvas_steps=19 endurance_rounds=200 rss_stable=1 clean=1
+UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+UI nav-and-canvas golden trajectory reconciled: steps=19 bytes=540703 demo_ignore_count=0 exact_match=1 failed=0 unknown=0
+==> [ui_native] Compiling and running C11 roundtrip under ASan + UBSan...
+C11 endurance 200-round summary: endurance_rounds=200 rss_40=115294208 rss_80=149700608 rss_120=184057856 rss_160=218349568 rss_200=252723200 peak_rss=252723200 net_delta=137428992 rss_stable=1 asan=1 clean=1
+C11 ui_native roundtrip passed: pool_tests=4 wire_tests=2 canvas_tests=2 host_tests=2 abi_tests=3 showcase_steps=15 list_editor_steps=18 scale_50k=1 nav_canvas_steps=19 endurance_rounds=200 rss_stable=1 clean=1
+c11_slice_sec=13
+=== 4. Android JNI C11 check ===
+UI JNI verified: methods=37 callbacks=4 failed=0 unknown=0
+ensure_deps_baseline_delta_target=/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.rFmgQCYhT7/fake/_build/delta

@@ -1,0 +1,9 @@
+=== [K-01 #1] scripts/test-moon.sh format & --no-parallelize ===
+8:moon test "$@" --outline > "$results/outline"
+9:moon test --no-parallelize "$@" -v 2>&1 | tee "$results/run"
+=== [K-01 #3] WindowGestureTests.m selectors exact ===
+SELECTORS_EXACT ['testChartGestures', 'testArticleEdge', 'testInertialScroll', 'testButton']
+=== [K-01 #6] ensure-deps.sh self-heal positive & negative ===
+healed delta link: /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.C7thrGMkUZ/delta
+healed locus link: /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.C7thrGMkUZ/locus
+ENSURE_DEPS_SELF_HEAL_PASS
