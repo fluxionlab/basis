@@ -49,7 +49,7 @@ pub fn media_forms_root(ctx : @ui.ViewCtx) -> Unit {
   ..style(
     @layout.flex_column()
       .with_flex_grow(1.0)
-      .with_width(@layout.percent(100.0)),
+      .with_width(@layout.percent(1.0)),
   )
   ..background(@ui.Color::rgb(248, 250, 252))
   ..a11y(role=@ui_wire.A11yRole::ScrollArea, label="MediaFormsScroll")
@@ -57,7 +57,7 @@ pub fn media_forms_root(ctx : @ui.ViewCtx) -> Unit {
     (@ui.column(sc_outer)
     ..style(
       @layout.flex_column()
-        .with_width(@layout.percent(100.0))
+        .with_width(@layout.percent(1.0))
         .with_padding(@layout.edges_xy(12.0, 12.0))
         .with_gap(@layout.lp_px(8.0), @layout.lp_px(8.0))
         .with_align_items(@layout.AlignItems::FlexStart)
@@ -86,14 +86,6 @@ pub fn media_forms_root(ctx : @ui.ViewCtx) -> Unit {
       ..a11y(role=@ui_wire.A11yRole::Image, label="MemoryPngImage")
       ..on_loaded((_w, _h) => loaded_count.set(loaded_count.get() + 1))).mount()
 
-      (@ui.image(img_row, "asset://Article.png")
-      ..a11y(role=@ui_wire.A11yRole::Image, label="AssetImage")
-      ..on_loaded((w, h) => {
-        asset_w.set(w.round().to_int())
-        asset_h.set(h.round().to_int())
-        loaded_count.set(loaded_count.get() + 1)
-      })).mount()
-
       (@ui.image(img_row, h_rgba.uri())
       ..style(@layout.flex_column().with_size(@layout.px(32.0), @layout.px(32.0)))
       ..tint(@ui.Color::rgb(0, 128, 255))
@@ -109,6 +101,14 @@ pub fn media_forms_root(ctx : @ui.ViewCtx) -> Unit {
       ..style(@layout.flex_column().with_size(@layout.px(24.0), @layout.px(24.0)))
       ..a11y(role=@ui_wire.A11yRole::Image, label="BlockedHttpImage")
       ..on_failed(() => failed_count.set(failed_count.get() + 1))).mount()
+    })).mount()
+
+    (@ui.image(sc, "asset://Article.png")
+    ..a11y(role=@ui_wire.A11yRole::Image, label="AssetImage")
+    ..on_loaded((w, h) => {
+      asset_w.set(w.round().to_int())
+      asset_h.set(h.round().to_int())
+      loaded_count.set(loaded_count.get() + 1)
     })).mount()
 
     // Canvas DrawImage (RGBA8 Fill, PNG Fill + rounded corners, PNG source_rect Contain)

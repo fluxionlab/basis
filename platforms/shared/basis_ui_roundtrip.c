@@ -4244,9 +4244,13 @@ static void test_m01_media_forms_end_to_end(void) {
   react_t = basis_ui_host_find_by_a11y_label(&host, "ReactiveWeightText");
   assert(react_t != NULL && react_t->width > react_w_before);
 
-  /* Verify ContainerBuilder::clips_to_bounds. */
+  /* Verify ContainerBuilder::clips_to_bounds and bounded parent/scroll layout dimensions. */
   const basis_ui_view_t *clipped_v = basis_ui_host_find_by_a11y_label(&host, "ClippedCard");
   assert(clipped_v != NULL && clipped_v->clips_to_bounds == 1);
+  const basis_ui_view_t *card_parent_v = basis_ui_host_find_view(&host, clipped_v->parent_id);
+  assert(card_parent_v != NULL);
+  assert(fabs(card_parent_v->width - 390.0) < 0.5);
+  assert(card_parent_v->height > 0.0 && card_parent_v->height < 4000.0);
 
   /* Verify Form inputs & on_submit + dynamic unmount cleanup (image & callback). */
   const basis_ui_view_t *email_v = basis_ui_host_find_by_a11y_label(&host, "EmailField");
@@ -4268,6 +4272,8 @@ static void test_m01_media_forms_end_to_end(void) {
   /* Plain scroll_view keyboard avoidance (D-08, N-04). */
   const basis_ui_view_t *sv_v = basis_ui_host_find_by_a11y_label(&host, "MediaFormsScroll");
   assert(sv_v != NULL);
+  assert(fabs(sv_v->width - 390.0) < 0.5);
+  assert(fabs(sv_v->scroll_content_width - 390.0) < 0.5);
   double base_ch = sv_v->scroll_content_height;
   assert(basis_ui_host_enqueue_text_input_focus(&host, inst, pw_v->view_id, 1) == 1);
   assert(basis_ui_host_tick(&host, inst) == 1);

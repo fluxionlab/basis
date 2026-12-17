@@ -6468,29 +6468,42 @@ public final class BasisUIHostInstrumentedTest {
 
                     ViewGroup cardParent = (ViewGroup) clippedCard.getParent();
                     assertNotNull(cardParent);
-                    Bitmap parentBmp =
-                            renderViewToBitmap(cardParent, cardParent.getWidth(), cardParent.getHeight());
+                    int parentW = cardParent.getWidth();
+                    int parentH = cardParent.getHeight();
+                    assertTrue(
+                            "Expected bounded cardParent width near 780px, got " + parentW,
+                            parentW >= 778 && parentW <= 782);
+                    assertTrue(
+                            "Expected bounded cardParent height in (0, 4000], got " + parentH,
+                            parentH > 0 && parentH <= 4000);
+                    int cx = clippedCard.getLeft();
+                    int cy = clippedCard.getTop();
+                    int winW = Math.min(260, Math.max(200, parentW - cx));
+                    int winH = Math.min(180, Math.max(100, parentH - cy));
+                    Bitmap localBmp =
+                            Bitmap.createBitmap(winW, winH, Bitmap.Config.ARGB_8888);
                     try {
-                        int cx = clippedCard.getLeft();
-                        int cy = clippedCard.getTop();
+                        Canvas localCanvas = new Canvas(localBmp);
+                        localCanvas.translate(-cx, -cy);
+                        cardParent.draw(localCanvas);
                         int insidePx =
-                                BasisUIGeometry.argbToRgba(parentBmp.getPixel(cx + 80, cy + 40));
+                                BasisUIGeometry.argbToRgba(localBmp.getPixel(80, 40));
                         assertTrue("Inside ClippedCard must be green", ((insidePx >>> 16) & 0xFF) > 240);
                         assertTrue(((insidePx >>> 24) & 0xFF) < 20);
                         int rightOverflowPx =
-                                BasisUIGeometry.argbToRgba(parentBmp.getPixel(cx + 190, cy + 40));
+                                BasisUIGeometry.argbToRgba(localBmp.getPixel(190, 40));
                         assertEquals(
                                 "Right overflow outside ClippedCard must be clipped",
                                 0x00000000,
                                 rightOverflowPx);
                         int cornerPx =
-                                BasisUIGeometry.argbToRgba(parentBmp.getPixel(cx + 2, cy + 2));
+                                BasisUIGeometry.argbToRgba(localBmp.getPixel(2, 2));
                         assertEquals(
                                 "Rounded corner outside r=16 arc must be clipped",
                                 0x00000000,
                                 cornerPx);
                     } finally {
-                        parentBmp.recycle();
+                        localBmp.recycle();
                     }
 
                     // 5. Form attributes, on_submit & dynamic unmount RC cleanup.

@@ -5698,6 +5698,10 @@ static BOOL waitUntilCondition(NSTimeInterval timeoutSec, BOOL (^predicate)(void
         XCTAssertNotNil(cardParent);
         int32_t parentW = (int32_t)ceil(cardParent.bounds.size.width);
         int32_t parentH = (int32_t)ceil(cardParent.bounds.size.height);
+        XCTAssertGreaterThanOrEqual(parentW, 389);
+        XCTAssertLessThanOrEqual(parentW, 391);
+        XCTAssertGreaterThan(parentH, 0);
+        XCTAssertLessThanOrEqual(parentH, 4000);
         NSData *parentBuf = renderLayerToRGBA1x(cardParent, parentW, parentH);
         int32_t cx = (int32_t)floor(clippedCard.frame.origin.x);
         int32_t cy = (int32_t)floor(clippedCard.frame.origin.y);
