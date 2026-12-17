@@ -228,7 +228,7 @@ out = subprocess.check_output([
 ], text=True)
 compiled = [tuple(line.split()) for line in out.splitlines() if line.strip()]
 print(f"BasisUI Android instrumented compiled: {compiled}", file=sys.stderr)
-if len(expected) < 19 or sorted(compiled) != sorted(expected):
+if len(expected) < 23 or sorted(compiled) != sorted(expected):
     sys.exit(f"BasisUI Android instrumented compiled mismatch: expected={expected} compiled={compiled}")
 
 found = []

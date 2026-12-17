@@ -482,8 +482,12 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                             }
                         }
                     }
+                    UIView *oldParent = existing.superview;
                     [existing detachFromHost];
                     [existing removeFromSuperview];
+                    if (oldParent != nil) {
+                        (void)BasisUISyncParentBottomSheetIsolation(oldParent, nil);
+                    }
                     if ([existing isKindOfClass:[BasisUITextInputNodeView class]]) {
                         [_dirtyInputs removeObject:(BasisUITextInputNodeView *)existing];
                     }
@@ -498,8 +502,12 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                                      : _viewsById[@(op.parent_id)].contentContainerView;
                 BasisUINodeView *child = _viewsById[@(op.child_id)];
                 if (parent != nil && child != nil) {
-                    if (child.superview == parent) {
+                    UIView *oldParent = child.superview;
+                    if (oldParent == parent) {
                         [child removeFromSuperview];
+                    } else if (oldParent != nil) {
+                        [child removeFromSuperview];
+                        (void)BasisUISyncParentBottomSheetIsolation(oldParent, nil);
                     }
                     NSInteger idx = (NSInteger)op.index;
                     NSInteger maxIdx = (NSInteger)parent.subviews.count;
@@ -510,6 +518,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                     }
                     [parent insertSubview:child atIndex:idx];
                     child.parentViewId = op.parent_id;
+                    (void)BasisUISyncParentBottomSheetIsolation(parent, nil);
                 }
                 break;
             }
@@ -519,11 +528,19 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                                      : _viewsById[@(op.parent_id)].contentContainerView;
                 BasisUINodeView *child = _viewsById[@(op.child_id)];
                 if (child != nil) {
-                    if (parent == nil || child.superview == parent) {
+                    UIView *oldParent = child.superview;
+                    if (parent == nil || oldParent == parent) {
                         [child removeFromSuperview];
                     }
                     if (child.parentViewId == op.parent_id) {
                         child.parentViewId = -1;
+                        child.a11yIsolated = NO;
+                    }
+                    if (oldParent != nil) {
+                        (void)BasisUISyncParentBottomSheetIsolation(oldParent, nil);
+                    }
+                    if (parent != nil && parent != oldParent) {
+                        (void)BasisUISyncParentBottomSheetIsolation(parent, nil);
                     }
                 }
                 break;
@@ -537,6 +554,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                         [NSMutableSet setWithCapacity:(NSUInteger)op.child_count];
                     NSMutableArray<BasisUINodeView *> *orderedViews =
                         [NSMutableArray arrayWithCapacity:(NSUInteger)op.child_count];
+                    NSMutableSet<UIView *> *touchedOldParents = [NSMutableSet set];
                     for (int32_t i = 0; i < op.child_count; i++) {
                         int32_t cid = basis_ui_wire_read_i32_le(op.child_ids_le + (size_t)i * 4U);
                         [orderedIds addObject:@(cid)];
@@ -552,12 +570,16 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                                 [node removeFromSuperview];
                                 if (node.parentViewId == op.parent_id) {
                                     node.parentViewId = -1;
+                                    node.a11yIsolated = NO;
                                 }
                             }
                         }
                     }
                     for (BasisUINodeView *child in orderedViews) {
                         if (child.superview != parent) {
+                            if (child.superview != nil) {
+                                [touchedOldParents addObject:child.superview];
+                            }
                             [parent addSubview:child];
                         }
                         child.parentViewId = op.parent_id;
@@ -583,6 +605,10 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                         }
                         slot += 1U;
                     }
+                    for (UIView *oldParent in touchedOldParents) {
+                        (void)BasisUISyncParentBottomSheetIsolation(oldParent, nil);
+                    }
+                    (void)BasisUISyncParentBottomSheetIsolation(parent, nil);
                 }
                 break;
             }
@@ -767,8 +793,12 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                             }
                         }
                     }
+                    UIView *oldParent = view.superview;
                     [view detachFromHost];
                     [view removeFromSuperview];
+                    if (oldParent != nil) {
+                        (void)BasisUISyncParentBottomSheetIsolation(oldParent, nil);
+                    }
                     if ([view isKindOfClass:[BasisUITextInputNodeView class]]) {
                         [_dirtyInputs removeObject:(BasisUITextInputNodeView *)view];
                     }
@@ -911,6 +941,36 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
         (double)safeArea.left,
         (double)safeArea.bottom,
         (double)safeArea.right);
+    BasisUiCallbacks empty = {0};
+    basis_ui_install(empty);
+    gBasisUiActiveCallDepth -= 1;
+    return ok;
+}
+
+- (int32_t)reconnectInstanceExt:(int32_t)instance
+                     newHostGen:(int32_t)newHostGen
+                           size:(CGSize)size
+                          scale:(double)scale
+                       darkMode:(BOOL)darkMode
+                       safeArea:(UIEdgeInsets)safeArea
+                  keyboardInset:(double)keyboardInset
+                      fontScale:(double)fontScale {
+    [self destroyAllViews];
+    gBasisUiActiveCallDepth += 1;
+    basis_ui_install([self callbacks]);
+    int32_t ok = basis_ui_reconnect_ext(
+        instance,
+        newHostGen,
+        (double)size.width,
+        (double)size.height,
+        scale,
+        darkMode ? 1 : 0,
+        (double)safeArea.top,
+        (double)safeArea.left,
+        (double)safeArea.bottom,
+        (double)safeArea.right,
+        keyboardInset,
+        fontScale);
     BasisUiCallbacks empty = {0};
     basis_ui_install(empty);
     gBasisUiActiveCallDepth -= 1;

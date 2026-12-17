@@ -83,6 +83,7 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef _Nullable cgColor);
 - (void)applyLayoutFrame:(CGRect)frame;
 - (void)detachFromHost;
 - (BOOL)wantsDirectTouchHits;
+- (BOOL)defaultUserInteractionEnabledWhenUnisolated;
 
 - (void)applyBoxStyleWithBgRGBA:(uint32_t)bgRGBA
                      borderRGBA:(uint32_t)borderRGBA
@@ -202,6 +203,7 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef _Nullable cgColor);
 - (basis_ui_autofill_kind_t)liveAutofillKind;
 - (BOOL)synchronizeDirtyState;
 - (BOOL)emitFocusCorrectionIfNeeded;
+- (void)releaseNativeFocusForIsolation;
 - (void)applyTextInputPropsWithBasisVersion:(int32_t)basisVersion
                                    selStart:(int32_t)selStart
                                      selEnd:(int32_t)selEnd
@@ -328,5 +330,9 @@ BasisUINodeView *BasisUICreateViewForKind(
     int32_t viewId,
     basis_ui_view_kind_t kind,
     id<BasisUIHostSink> _Nullable hostSink);
+
+BOOL BasisUISyncParentBottomSheetIsolation(
+    UIView * _Nullable parentContainer,
+    UIView * _Nullable excludingView);
 
 NS_ASSUME_NONNULL_END

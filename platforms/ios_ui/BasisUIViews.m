@@ -80,6 +80,18 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
     return 0U;
 }
 
+static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
+    if (root == nil) {
+        return;
+    }
+    if ([root isKindOfClass:[BasisUITextInputNodeView class]]) {
+        [(BasisUITextInputNodeView *)root releaseNativeFocusForIsolation];
+    }
+    for (UIView *sub in root.subviews) {
+        releaseNativeFocusForIsolationInSubtree(sub);
+    }
+}
+
 @implementation BasisUINodeView
 
 - (instancetype)initWithViewId:(int32_t)viewId
@@ -105,9 +117,19 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
     return self;
 }
 
+- (BOOL)defaultUserInteractionEnabledWhenUnisolated {
+    return YES;
+}
+
 - (void)setA11yIsolated:(BOOL)a11yIsolated {
+    BOOL wasIsolated = _a11yIsolated;
     _a11yIsolated = a11yIsolated;
     self.accessibilityElementsHidden = a11yIsolated;
+    self.userInteractionEnabled =
+        a11yIsolated ? NO : [self defaultUserInteractionEnabledWhenUnisolated];
+    if (!wasIsolated && a11yIsolated) {
+        releaseNativeFocusForIsolationInSubtree(self);
+    }
 }
 
 - (UIView *)contentContainerView {
@@ -827,8 +849,19 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
     return NO;
 }
 
+- (void)releaseNativeFocusForIsolation {
+    if (![self isNativeFirstResponder]) {
+        return;
+    }
+    _installing = YES;
+    (void)[self captureLiveSnapshot];
+    _lastFocused = YES;
+    [self resignNativeFirstResponder];
+    _installing = NO;
+}
+
 - (void)restoreSavedFocusIfNeeded {
-    if (!_lastFocused || [self isInIsolatedSubtree] || [self isNativeFirstResponder]) {
+    if (!_lastFocused || [self isInIsolatedSubtree]) {
         return;
     }
     _installing = YES;
@@ -836,7 +869,14 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
     for (BasisUIScrollView *sv in ancestors) {
         [sv beginOriginLock];
     }
-    (void)[self becomeNativeFirstResponder];
+    int32_t savedStart = _cachedSelStart;
+    int32_t savedEnd = _cachedSelEnd;
+    if (![self isNativeFirstResponder]) {
+        (void)[self becomeNativeFirstResponder];
+    }
+    if ([self isNativeFirstResponder]) {
+        [self applyNativeSelectionStart:savedStart end:savedEnd];
+    }
     for (BasisUIScrollView *sv in ancestors) {
         [sv endOriginLock];
     }
@@ -1299,6 +1339,7 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef cgColor) {
 }
 
 - (void)applyNativeSelectionStart:(int32_t)start end:(int32_t)end {
+    [_innerField layoutIfNeeded];
     UITextPosition *origin = _innerField.beginningOfDocument;
     if (origin == nil) {
         return;
@@ -2007,30 +2048,40 @@ static void restoreSavedFocusInSubtree(UIView *root) {
 @property (nonatomic, readonly) BOOL isActivelyIsolatingSiblings;
 @end
 
-static BOOL basisUISiblingHasOtherIsolatingSheet(
-    BasisUINodeView *sibling,
-    BasisUIBottomSheetView *excludingSheet) {
-    UIView *parent = sibling.superview;
-    if (parent == nil) {
+BOOL BasisUISyncParentBottomSheetIsolation(
+    UIView * _Nullable parentContainer,
+    UIView * _Nullable excludingView) {
+    if (parentContainer == nil || [parentContainer isKindOfClass:[BasisUINavStackView class]]) {
         return NO;
     }
-    for (UIView *sub in parent.subviews) {
-        if (sub == excludingSheet || sub == sibling) {
+    BOOL hasIsolatingSheet = NO;
+    for (UIView *sub in parentContainer.subviews) {
+        if (sub == excludingView) {
             continue;
         }
         if ([sub isKindOfClass:[BasisUIBottomSheetView class]]) {
-            BasisUIBottomSheetView *otherSheet = (BasisUIBottomSheetView *)sub;
-            if (otherSheet.isActivelyIsolatingSiblings) {
-                return YES;
+            BasisUIBottomSheetView *sheet = (BasisUIBottomSheetView *)sub;
+            if (sheet.isActivelyIsolatingSiblings) {
+                hasIsolatingSheet = YES;
+                break;
             }
         }
     }
-    return NO;
+    for (UIView *sub in parentContainer.subviews) {
+        if (sub == excludingView || ![sub isKindOfClass:[BasisUINodeView class]]) {
+            continue;
+        }
+        BasisUINodeView *child = (BasisUINodeView *)sub;
+        BOOL isIsolatingSelf =
+            [child isKindOfClass:[BasisUIBottomSheetView class]] &&
+            ((BasisUIBottomSheetView *)child).isActivelyIsolatingSiblings;
+        child.a11yIsolated = isIsolatingSelf ? NO : hasIsolatingSheet;
+    }
+    return hasIsolatingSheet;
 }
 
 @implementation BasisUIBottomSheetView {
     UIPanGestureRecognizer *_dismissPanGesture;
-    NSHashTable<BasisUINodeView *> *_isolatedSiblings;
     BOOL _detached;
 }
 
@@ -2040,7 +2091,6 @@ static BOOL basisUISiblingHasOtherIsolatingSheet(
     self = [super initWithViewId:viewId kind:kind hostSink:hostSink];
     if (self != nil) {
         self.userInteractionEnabled = NO;
-        _isolatedSiblings = [NSHashTable weakObjectsHashTable];
         _detached = NO;
         _dismissPanGesture = [[UIPanGestureRecognizer alloc]
             initWithTarget:self
@@ -2048,6 +2098,10 @@ static BOOL basisUISiblingHasOtherIsolatingSheet(
         [self addGestureRecognizer:_dismissPanGesture];
     }
     return self;
+}
+
+- (BOOL)defaultUserInteractionEnabledWhenUnisolated {
+    return (self.navFlags & BASIS_UI_NAV_FLAG_SHEET_OPEN) != 0;
 }
 
 - (BOOL)wantsDirectTouchHits {
@@ -2097,74 +2151,46 @@ static BOOL basisUISiblingHasOtherIsolatingSheet(
     }
 }
 
-- (void)applySiblingIsolation {
-    UIView *parent = self.superview;
-    if (parent == nil) {
-        return;
-    }
-    for (UIView *sub in parent.subviews) {
-        if (sub == self || ![sub isKindOfClass:[BasisUINodeView class]]) {
-            continue;
-        }
-        BasisUINodeView *sib = (BasisUINodeView *)sub;
-        if ([sib isKindOfClass:[BasisUIBottomSheetView class]] &&
-            ((BasisUIBottomSheetView *)sib).isActivelyIsolatingSiblings) {
-            continue;
-        }
-        sib.a11yIsolated = YES;
-        [_isolatedSiblings addObject:sib];
-    }
-}
-
-- (nullable BasisUINodeView *)releaseSiblingIsolation {
-    BasisUINodeView *restoredSibling = nil;
-    NSMutableSet<BasisUINodeView *> *candidates = [NSMutableSet set];
-    for (BasisUINodeView *tracked in [_isolatedSiblings allObjects]) {
-        [candidates addObject:tracked];
-    }
-    UIView *parent = self.superview;
-    if (parent != nil) {
-        for (UIView *sub in parent.subviews) {
-            if (sub != self && [sub isKindOfClass:[BasisUINodeView class]]) {
-                [candidates addObject:(BasisUINodeView *)sub];
-            }
-        }
-    }
-    [_isolatedSiblings removeAllObjects];
-
-    for (BasisUINodeView *sib in candidates) {
-        if ([sib isKindOfClass:[BasisUIBottomSheetView class]] &&
-            ((BasisUIBottomSheetView *)sib).isActivelyIsolatingSiblings) {
-            continue;
-        }
-        if (!basisUISiblingHasOtherIsolatingSheet(sib, self)) {
-            sib.a11yIsolated = NO;
-            if (restoredSibling == nil || sib.viewId < restoredSibling.viewId) {
-                restoredSibling = sib;
-            }
-        }
-    }
-    return restoredSibling;
-}
-
 - (void)syncOverlayAccessibilityAndFocus {
     BOOL isOpen = (self.navFlags & BASIS_UI_NAV_FLAG_SHEET_OPEN) != 0;
     BOOL isolate = ((self.navFlags & BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE) != 0) && isOpen;
     BOOL restoreFocus = (self.navFlags & BASIS_UI_NAV_FLAG_RESTORE_FOCUS) != 0;
 
-    self.userInteractionEnabled = isOpen;
-    self.a11yIsolated = NO;
     self.accessibilityViewIsModal = isolate;
-
-    BasisUINodeView *restoredSibling = nil;
-    if (isolate) {
-        [self applySiblingIsolation];
+    UIView *parent = self.superview;
+    if (parent != nil && ![parent isKindOfClass:[BasisUINavStackView class]]) {
+        BOOL hasAnyIsolating = BasisUISyncParentBottomSheetIsolation(parent, nil);
+        if (!isOpen && !hasAnyIsolating && restoreFocus) {
+            NSMutableArray<BasisUINodeView *> *siblings = [NSMutableArray array];
+            for (UIView *sub in parent.subviews) {
+                if (sub != self && [sub isKindOfClass:[BasisUINodeView class]]) {
+                    BasisUINodeView *sib = (BasisUINodeView *)sub;
+                    if (!sib.a11yIsolated) {
+                        [siblings addObject:sib];
+                    }
+                }
+            }
+            [siblings sortUsingComparator:^NSComparisonResult(
+                BasisUINodeView *a, BasisUINodeView *b) {
+                if (a.viewId < b.viewId) {
+                    return NSOrderedAscending;
+                }
+                if (a.viewId > b.viewId) {
+                    return NSOrderedDescending;
+                }
+                return NSOrderedSame;
+            }];
+            for (BasisUINodeView *sib in siblings) {
+                restoreSavedFocusInSubtree(sib);
+            }
+            if (siblings.count > 0U) {
+                UIAccessibilityPostNotification(
+                    UIAccessibilityScreenChangedNotification, siblings.firstObject);
+            }
+        }
     } else {
-        restoredSibling = [self releaseSiblingIsolation];
-    }
-    if (restoreFocus && restoredSibling != nil) {
-        restoreSavedFocusInSubtree(restoredSibling);
-        UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, restoredSibling);
+        self.a11yIsolated = NO;
+        self.userInteractionEnabled = isOpen;
     }
 }
 
@@ -2179,21 +2205,23 @@ static BOOL basisUISiblingHasOtherIsolatingSheet(
 
 - (void)willMoveToSuperview:(UIView *)newSuperview {
     [super willMoveToSuperview:newSuperview];
-    if (newSuperview == nil && _isolatedSiblings.count > 0U) {
-        (void)[self releaseSiblingIsolation];
+    if (newSuperview == nil && !_detached && self.superview != nil) {
+        (void)BasisUISyncParentBottomSheetIsolation(self.superview, self);
     }
 }
 
 - (void)didMoveToSuperview {
     [super didMoveToSuperview];
-    if (self.superview != nil && self.isActivelyIsolatingSiblings) {
-        [self applySiblingIsolation];
+    if (!_detached && self.superview != nil) {
+        (void)BasisUISyncParentBottomSheetIsolation(self.superview, nil);
     }
 }
 
 - (void)detachFromHost {
     _detached = YES;
-    (void)[self releaseSiblingIsolation];
+    if (self.superview != nil) {
+        (void)BasisUISyncParentBottomSheetIsolation(self.superview, self);
+    }
     if (_dismissPanGesture != nil) {
         [self removeGestureRecognizer:_dismissPanGesture];
         [_dismissPanGesture removeTarget:self action:NULL];

@@ -62,6 +62,14 @@ void BasisUIEnsureMoonBitInit(void);
                        scale:(double)scale
                     darkMode:(BOOL)darkMode
                     safeArea:(UIEdgeInsets)safeArea;
+- (int32_t)reconnectInstanceExt:(int32_t)instance
+                     newHostGen:(int32_t)newHostGen
+                           size:(CGSize)size
+                          scale:(double)scale
+                       darkMode:(BOOL)darkMode
+                       safeArea:(UIEdgeInsets)safeArea
+                  keyboardInset:(double)keyboardInset
+                      fontScale:(double)fontScale;
 - (int32_t)disposeInstance:(int32_t)instance;
 
 - (void)destroyAllViews;

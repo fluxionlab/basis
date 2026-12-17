@@ -15,6 +15,7 @@ abstract class UiNative {
     final native int nativeMount(int hostGen, double width, double height, double scale, int darkMode, double safeTop, double safeLeft, double safeBottom, double safeRight);
     final native int nativeTick(int hostHandle, int instance);
     final native int nativeReconnect(int hostHandle, int instance, int newHostGen, double width, double height, double scale, int darkMode, double safeTop, double safeLeft, double safeBottom, double safeRight);
+    final native int nativeReconnectExt(int hostHandle, int instance, int newHostGen, double width, double height, double scale, int darkMode, double safeTop, double safeLeft, double safeBottom, double safeRight, double keyboardInset, double fontScale);
     final native int nativeDispose(int hostHandle, int instance);
     final native int nativeStat(int instance, int field);
     final native int nativeEnqueuePress(int hostHandle, int instance, int viewId);

@@ -4,6 +4,7 @@ import static org.junit.Assert.*;
 
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.os.Build;
 import android.os.SystemClock;
 import android.text.StaticLayout;
 import android.util.Base64;
@@ -4269,7 +4270,8 @@ public final class BasisUIHostInstrumentedTest {
                     assertEquals(1, host1.tickInstance(inst));
                     assertEquals(1, host1.stat(inst, BasisUIGeometry.STAT_VL_PINNED_ROWS));
 
-                    // Reconnect to hostGen=2 on detached stage2 (requestFocus fails without firing host1 blur):
+                    // Reconnect to hostGen=2 on focus-blocked stage2 (requestFocus genuinely fails on Android
+                    // via FOCUS_BLOCK_DESCENDANTS without marking stage2 as an isolated NodeView):
                     // host2 emits TextInputFocus(false) during FLAG_FULL_SYNC -> next tick unpins row!
                     assertEquals(
                             1,
@@ -4282,6 +4284,7 @@ public final class BasisUIHostInstrumentedTest {
                     hostHolder[0] = null;
 
                     BasisUIViews.RootContainerView stage2 = new BasisUIViews.RootContainerView(activity);
+                    stage2.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
                     BasisUIHost host2 = new BasisUIHost(2, 5000, 2.0, stage2);
                     host2.deterministicMeasure = true;
                     host2.setActiveInstance(inst);
@@ -4294,6 +4297,7 @@ public final class BasisUIHostInstrumentedTest {
                             (BasisUIViews.EditTextNodeView)
                                     host2.viewWithAccessibilityLabel("Input 1");
                     assertNotNull(inp1After);
+                    assertFalse(inp1After.isInIsolatedSubtree());
                     assertFalse(inp1After.getEditText().isFocused());
                     assertEquals(1, inp1After.getFocusCorrectionCount());
                     assertEquals(1, host2.stat(inst, BasisUIGeometry.STAT_VL_PINNED_ROWS));
@@ -4301,8 +4305,9 @@ public final class BasisUIHostInstrumentedTest {
                     assertEquals(1, host2.tickInstance(inst));
                     assertEquals(0, host2.stat(inst, BasisUIGeometry.STAT_VL_PINNED_ROWS));
 
-                    // Part A2 (N-01): Attach stage2, focus, scroll to pin, reconnect to detached stage3
-                    // with autoFlushInteractiveEvents=true -> posted mainHandler tick auto-unpins row!
+                    // Part A2 (N-01): Unblock & attach stage2, focus, scroll to pin, reconnect to
+                    // focus-blocked stage3 with autoFlushInteractiveEvents=true -> auto-unpins row!
+                    stage2.setDescendantFocusability(ViewGroup.FOCUS_BEFORE_DESCENDANTS);
                     activity.screen.addView(stage2);
                     BasisUIViews.ScrollNodeView vl2 =
                             (BasisUIViews.ScrollNodeView)
@@ -4332,6 +4337,7 @@ public final class BasisUIHostInstrumentedTest {
                     hostHolder[0] = null;
 
                     BasisUIViews.RootContainerView stage3 = new BasisUIViews.RootContainerView(activity);
+                    stage3.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);
                     BasisUIHost host3 = new BasisUIHost(3, 9000, 2.0, stage3);
                     host3.deterministicMeasure = true;
                     host3.setActiveInstance(inst);
@@ -4480,6 +4486,637 @@ public final class BasisUIHostInstrumentedTest {
                     assertEquals(1, activity.uiHost.selectRoot(BasisUIGeometry.ROOT_SHOWCASE));
                 });
             }
+        }
+    }
+
+    @Test
+    public void a11yIsolationBlocksTouchFocusAndReleasesActiveEditTextWithRestore() {
+        try (ActivityScenario<BasisUIActivity> scenario = ActivityScenario.launch(BasisUIActivity.class)) {
+            awaitMounted(scenario);
+            scenario.onActivity(activity -> {
+                BasisUIViews.RootContainerView stage = new BasisUIViews.RootContainerView(activity);
+                activity.screen.addView(stage);
+                BasisUIHost host = new BasisUIHost(61, 1, 2.0, stage);
+                try {
+                    byte[] frame = new byte[2048];
+                    // Part A: BottomSheet isolation blocks touch dispatch, sets FOCUS_BLOCK_DESCENDANTS,
+                    // releases active EditText focus while preserving logical focused=true + selection,
+                    // then restores on close with RESTORE_FOCUS.
+                    int off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendCreateView(frame, off, 1, BasisUIGeometry.VIEW_STACK);
+                    off += appendCreateView(frame, off, 2, BasisUIGeometry.VIEW_BOX);
+                    off += appendCreateView(frame, off, 3, BasisUIGeometry.VIEW_TEXT_FIELD);
+                    off += appendCreateView(frame, off, 4, BasisUIGeometry.VIEW_BOX);
+                    off += appendCreateView(frame, off, 5, BasisUIGeometry.VIEW_BOTTOM_SHEET);
+                    off += appendInsertChild(frame, off, 0, 1, 0);
+                    off += appendInsertChild(frame, off, 1, 2, 0);
+                    off += appendInsertChild(frame, off, 2, 3, 0);
+                    off += appendInsertChild(frame, off, 2, 4, 1);
+                    off += appendInsertChild(frame, off, 1, 5, 1);
+                    off += appendSetLayoutFrame(frame, off, 1, 0.0, 0.0, 390.0, 600.0);
+                    off += appendSetLayoutFrame(frame, off, 2, 0.0, 0.0, 390.0, 600.0);
+                    off += appendSetLayoutFrame(frame, off, 3, 12.0, 20.0, 360.0, 36.0);
+                    off += appendSetLayoutFrame(frame, off, 4, 12.0, 80.0, 200.0, 50.0);
+                    off += appendSetLayoutFrame(frame, off, 5, 0.0, 300.0, 390.0, 300.0);
+                    off += appendSetBoxStyle(
+                            frame,
+                            off,
+                            4,
+                            0x3b82f6ff,
+                            BasisUIGeometry.A11Y_GROUP,
+                            "BG Pointer Box",
+                            BasisUIGeometry.BOX_STYLE_FLAG_POINTER_EVENTS);
+                    off += appendSetTextInputProps(
+                            frame,
+                            off,
+                            3,
+                            0,
+                            1,
+                            4,
+                            -1,
+                            -1,
+                            BasisUIGeometry.TEXT_INPUT_FLAG_FOCUSED
+                                    | BasisUIGeometry.TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION
+                                    | BasisUIGeometry.TEXT_INPUT_FLAG_EDITABLE,
+                            BasisUIGeometry.AUTOFILL_NONE,
+                            "hello",
+                            "Type");
+                    off += appendSetNavOverlayProps(frame, off, 5, 0, 0, 0, 0.0);
+                    initDownlinkHeader(frame, off, 61, 1, 0, 18, BasisUIGeometry.FLAG_FULL_SYNC);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+
+                    BasisUIViews.NodeView bgBox = host.viewForId(2);
+                    BasisUIViews.EditTextNodeView tf = (BasisUIViews.EditTextNodeView) host.viewForId(3);
+                    assertNotNull(bgBox);
+                    assertNotNull(tf);
+                    assertFalse(bgBox.isA11yIsolated());
+                    assertEquals(ViewGroup.FOCUS_AFTER_DESCENDANTS, bgBox.getDescendantFocusability());
+                    assertTrue(tf.getEditText().isFocused());
+                    BasisUIViews.TextInputSnapshot preSnap = tf.captureLiveSnapshot();
+                    assertTrue(preSnap.focused);
+                    assertEquals(1, preSnap.selStart);
+                    assertEquals(4, preSnap.selEnd);
+
+                    long downTime = SystemClock.uptimeMillis();
+                    MotionEvent preTouch =
+                            MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, 100f, 200f, 0);
+                    try {
+                        assertTrue(bgBox.dispatchTouchEvent(preTouch));
+                    } finally {
+                        preTouch.recycle();
+                    }
+
+                    // Frame 2: Open BottomSheet -> background touch blocked, FOCUS_BLOCK_DESCENDANTS,
+                    // active EditText focus released while preserving logical focused=true + selection.
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendSetNavOverlayProps(
+                            frame,
+                            off,
+                            5,
+                            0,
+                            0,
+                            BasisUIGeometry.NAV_FLAG_MODAL_A11Y_ISOLATE
+                                    | BasisUIGeometry.NAV_FLAG_SHEET_OPEN,
+                            0.0);
+                    initDownlinkHeader(frame, off, 61, 2, 1, 1, 0);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+
+                    assertTrue(bgBox.isA11yIsolated());
+                    assertEquals(ViewGroup.FOCUS_BLOCK_DESCENDANTS, bgBox.getDescendantFocusability());
+                    MotionEvent isoTouch =
+                            MotionEvent.obtain(downTime + 10, downTime + 10, MotionEvent.ACTION_DOWN, 100f, 200f, 0);
+                    try {
+                        assertFalse(bgBox.dispatchTouchEvent(isoTouch));
+                    } finally {
+                        isoTouch.recycle();
+                    }
+                    assertFalse(tf.getEditText().isFocused());
+                    assertFalse(tf.getEditText().requestFocus());
+                    assertFalse(tf.getEditText().isFocused());
+                    BasisUIViews.TextInputSnapshot isoSnap = tf.captureLiveSnapshot();
+                    assertTrue(isoSnap.focused);
+                    assertEquals(1, isoSnap.selStart);
+                    assertEquals(4, isoSnap.selEnd);
+
+                    // Frame 3: Close BottomSheet with RESTORE_FOCUS -> touch, focusability, and EditText focus restored.
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendSetNavOverlayProps(
+                            frame, off, 5, 0, 0, BasisUIGeometry.NAV_FLAG_RESTORE_FOCUS, 0.0);
+                    initDownlinkHeader(frame, off, 61, 3, 2, 1, 0);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+
+                    assertFalse(bgBox.isA11yIsolated());
+                    assertEquals(ViewGroup.FOCUS_AFTER_DESCENDANTS, bgBox.getDescendantFocusability());
+                    assertTrue(tf.getEditText().isFocused());
+                    BasisUIViews.TextInputSnapshot postSnap = tf.captureLiveSnapshot();
+                    assertTrue(postSnap.focused);
+                    assertEquals(1, postSnap.selStart);
+                    assertEquals(4, postSnap.selEnd);
+
+                    // Part B: NavigationStack pushing page 2 isolates page 1 and releases EditText focus,
+                    // popping back with RESTORE_FOCUS restores native EditText focus.
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendCreateView(frame, off, 20, BasisUIGeometry.VIEW_NAVIGATION_STACK);
+                    off += appendCreateView(frame, off, 21, BasisUIGeometry.VIEW_BOX);
+                    off += appendCreateView(frame, off, 22, BasisUIGeometry.VIEW_TEXT_FIELD);
+                    off += appendCreateView(frame, off, 23, BasisUIGeometry.VIEW_BOX);
+                    off += appendInsertChild(frame, off, 0, 20, 0);
+                    off += appendInsertChild(frame, off, 20, 21, 0);
+                    off += appendInsertChild(frame, off, 21, 22, 0);
+                    off += appendSetLayoutFrame(frame, off, 20, 0.0, 0.0, 390.0, 600.0);
+                    off += appendSetLayoutFrame(frame, off, 21, 0.0, 0.0, 390.0, 600.0);
+                    off += appendSetLayoutFrame(frame, off, 22, 12.0, 20.0, 360.0, 36.0);
+                    off += appendSetLayoutFrame(frame, off, 23, 0.0, 0.0, 390.0, 600.0);
+                    off += appendSetTextInputProps(
+                            frame,
+                            off,
+                            22,
+                            0,
+                            2,
+                            5,
+                            -1,
+                            -1,
+                            BasisUIGeometry.TEXT_INPUT_FLAG_FOCUSED
+                                    | BasisUIGeometry.TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION
+                                    | BasisUIGeometry.TEXT_INPUT_FLAG_EDITABLE,
+                            BasisUIGeometry.AUTOFILL_NONE,
+                            "world",
+                            "Nav");
+                    off += appendSetNavOverlayProps(
+                            frame, off, 20, 21, 0, BasisUIGeometry.NAV_FLAG_MODAL_A11Y_ISOLATE, 0.0);
+                    initDownlinkHeader(frame, off, 61, 4, 0, 13, BasisUIGeometry.FLAG_FULL_SYNC);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+
+                    BasisUIViews.NodeView page1 = host.viewForId(21);
+                    BasisUIViews.EditTextNodeView navTf =
+                            (BasisUIViews.EditTextNodeView) host.viewForId(22);
+                    assertFalse(page1.isA11yIsolated());
+                    assertTrue(navTf.getEditText().isFocused());
+
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendInsertChild(frame, off, 20, 23, 1);
+                    off += appendSetNavOverlayProps(
+                            frame, off, 20, 23, 0, BasisUIGeometry.NAV_FLAG_MODAL_A11Y_ISOLATE, 0.0);
+                    initDownlinkHeader(frame, off, 61, 5, 4, 2, 0);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+                    assertTrue(page1.isA11yIsolated());
+                    assertEquals(ViewGroup.FOCUS_BLOCK_DESCENDANTS, page1.getDescendantFocusability());
+                    assertFalse(navTf.getEditText().isFocused());
+                    assertTrue(navTf.captureLiveSnapshot().focused);
+
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendRemoveChild(frame, off, 20, 23);
+                    off += appendSetNavOverlayProps(
+                            frame,
+                            off,
+                            20,
+                            21,
+                            0,
+                            BasisUIGeometry.NAV_FLAG_MODAL_A11Y_ISOLATE
+                                    | BasisUIGeometry.NAV_FLAG_RESTORE_FOCUS,
+                            0.0);
+                    initDownlinkHeader(frame, off, 61, 6, 5, 2, 0);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+                    assertFalse(page1.isA11yIsolated());
+                    assertEquals(ViewGroup.FOCUS_AFTER_DESCENDANTS, page1.getDescendantFocusability());
+                    assertTrue(navTf.getEditText().isFocused());
+
+                    host.destroyAllViews();
+                    assertEquals(0, host.getActiveViewCount());
+                } finally {
+                    assertEquals(0, host.destroyHost());
+                    activity.screen.removeView(stage);
+                }
+            });
+        }
+    }
+
+    @Test
+    public void predictiveBackCallbackRegistersOnDemandAndFiltersIsolatedAndRootTargets() {
+        try (ActivityScenario<BasisUIActivity> scenario = ActivityScenario.launch(BasisUIActivity.class)) {
+            awaitMounted(scenario);
+            scenario.onActivity(activity -> {
+                // On initial Showcase launch (no open sheet, no poppable NavStack), callback is NOT registered.
+                assertNull(BasisUIActivity.findInteractiveBackTarget(activity.rootContainer));
+                assertFalse(activity.isPredictiveBackRegistered());
+
+                BasisUIHost host = activity.uiHost;
+                assertNotNull(host);
+                host.autoFlushInteractiveEvents = false;
+                int hostGen = host.getHostGen();
+                int seq = host.getLastSeq();
+                byte[] frame = new byte[2048];
+
+                // Frame 1: Root Stack(1) -> [NavStack(2, depth=1) -> Page1(3), closed BottomSheet(4)].
+                int off = BasisUIGeometry.HEADER_BYTES;
+                off += appendCreateView(frame, off, 1, BasisUIGeometry.VIEW_STACK);
+                off += appendCreateView(frame, off, 2, BasisUIGeometry.VIEW_NAVIGATION_STACK);
+                off += appendCreateView(frame, off, 3, BasisUIGeometry.VIEW_BOX);
+                off += appendCreateView(frame, off, 4, BasisUIGeometry.VIEW_BOTTOM_SHEET);
+                off += appendInsertChild(frame, off, 0, 1, 0);
+                off += appendInsertChild(frame, off, 1, 2, 0);
+                off += appendInsertChild(frame, off, 2, 3, 0);
+                off += appendInsertChild(frame, off, 1, 4, 1);
+                off += appendSetLayoutFrame(frame, off, 1, 0.0, 0.0, 390.0, 600.0);
+                off += appendSetLayoutFrame(frame, off, 2, 0.0, 0.0, 390.0, 600.0);
+                off += appendSetLayoutFrame(frame, off, 3, 0.0, 0.0, 390.0, 600.0);
+                off += appendSetLayoutFrame(frame, off, 4, 0.0, 300.0, 390.0, 300.0);
+                off += appendSetNavOverlayProps(
+                        frame, off, 2, 3, 0, BasisUIGeometry.NAV_FLAG_MODAL_A11Y_ISOLATE, 0.0);
+                off += appendSetNavOverlayProps(frame, off, 4, 0, 0, 0, 0.0);
+                seq += 1;
+                initDownlinkHeader(frame, off, hostGen, seq, 0, 14, BasisUIGeometry.FLAG_FULL_SYNC);
+                assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+
+                BasisUIViews.NavStackNodeView outerNav =
+                        (BasisUIViews.NavStackNodeView) host.viewForId(2);
+                BasisUIViews.BottomSheetNodeView sheet =
+                        (BasisUIViews.BottomSheetNodeView) host.viewForId(4);
+                assertNotNull(outerNav);
+                assertNotNull(sheet);
+                assertFalse(outerNav.canPop());
+                assertFalse(sheet.isSheetOpen());
+                assertNull(BasisUIActivity.findInteractiveBackTarget(activity.rootContainer));
+                assertFalse(activity.isPredictiveBackRegistered());
+
+                // Frame 2: Push Page2(5) onto NavStack(2) -> depth=2 (canPop=true) -> callback registered!
+                off = BasisUIGeometry.HEADER_BYTES;
+                off += appendCreateView(frame, off, 5, BasisUIGeometry.VIEW_BOX);
+                off += appendInsertChild(frame, off, 2, 5, 1);
+                off += appendSetLayoutFrame(frame, off, 5, 0.0, 0.0, 390.0, 600.0);
+                off += appendSetNavOverlayProps(
+                        frame, off, 2, 5, 0, BasisUIGeometry.NAV_FLAG_MODAL_A11Y_ISOLATE, 0.0);
+                seq += 1;
+                initDownlinkHeader(frame, off, hostGen, seq, seq - 1, 4, 0);
+                assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+
+                assertTrue(outerNav.canPop());
+                assertSame(outerNav, BasisUIActivity.findInteractiveBackTarget(activity.rootContainer));
+                if (Build.VERSION.SDK_INT >= 34) {
+                    assertTrue(activity.isPredictiveBackRegistered());
+                }
+
+                // Frame 3: Add a poppable inner NavStack(6, depth=2) inside ISOLATED lower Page1(3):
+                // findInteractiveBackTarget MUST skip isolated Page1(3) and keep outerNav(2)!
+                off = BasisUIGeometry.HEADER_BYTES;
+                off += appendCreateView(frame, off, 6, BasisUIGeometry.VIEW_NAVIGATION_STACK);
+                off += appendCreateView(frame, off, 7, BasisUIGeometry.VIEW_BOX);
+                off += appendCreateView(frame, off, 8, BasisUIGeometry.VIEW_BOX);
+                off += appendInsertChild(frame, off, 3, 6, 0);
+                off += appendInsertChild(frame, off, 6, 7, 0);
+                off += appendInsertChild(frame, off, 6, 8, 1);
+                off += appendSetNavOverlayProps(
+                        frame, off, 6, 8, 0, BasisUIGeometry.NAV_FLAG_MODAL_A11Y_ISOLATE, 0.0);
+                seq += 1;
+                initDownlinkHeader(frame, off, hostGen, seq, seq - 1, 7, 0);
+                assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+
+                BasisUIViews.NodeView page1 = host.viewForId(3);
+                BasisUIViews.NavStackNodeView innerNav =
+                        (BasisUIViews.NavStackNodeView) host.viewForId(6);
+                assertTrue(page1.isA11yIsolated());
+                assertTrue(innerNav.canPop());
+                assertSame(outerNav, BasisUIActivity.findInteractiveBackTarget(activity.rootContainer));
+
+                // Frame 4: Open BottomSheet(4) -> isolates outerNav(2), selects sheet(4), stays registered!
+                off = BasisUIGeometry.HEADER_BYTES;
+                off += appendSetNavOverlayProps(
+                        frame,
+                        off,
+                        4,
+                        0,
+                        0,
+                        BasisUIGeometry.NAV_FLAG_MODAL_A11Y_ISOLATE
+                                | BasisUIGeometry.NAV_FLAG_SHEET_OPEN,
+                        0.0);
+                seq += 1;
+                initDownlinkHeader(frame, off, hostGen, seq, seq - 1, 1, 0);
+                assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+
+                assertTrue(outerNav.isA11yIsolated());
+                assertSame(sheet, BasisUIActivity.findInteractiveBackTarget(activity.rootContainer));
+                if (Build.VERSION.SDK_INT >= 34) {
+                    assertTrue(activity.isPredictiveBackRegistered());
+                }
+
+                // Frame 5: Close BottomSheet(4), remove isolated innerNav(6), and pop Page2(5) back to root:
+                // target becomes null and OnBackAnimationCallback automatically unregisters!
+                off = BasisUIGeometry.HEADER_BYTES;
+                off += appendRemoveChild(frame, off, 3, 6);
+                off += appendRemoveChild(frame, off, 2, 5);
+                off += appendSetNavOverlayProps(
+                        frame, off, 4, 0, 0, BasisUIGeometry.NAV_FLAG_RESTORE_FOCUS, 0.0);
+                off += appendSetNavOverlayProps(
+                        frame,
+                        off,
+                        2,
+                        3,
+                        0,
+                        BasisUIGeometry.NAV_FLAG_MODAL_A11Y_ISOLATE
+                                | BasisUIGeometry.NAV_FLAG_RESTORE_FOCUS,
+                        0.0);
+                seq += 1;
+                initDownlinkHeader(frame, off, hostGen, seq, seq - 1, 4, 0);
+                assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+
+                assertFalse(outerNav.canPop());
+                assertFalse(sheet.isSheetOpen());
+                assertNull(BasisUIActivity.findInteractiveBackTarget(activity.rootContainer));
+                assertFalse(activity.isPredictiveBackRegistered());
+                assertTrue(activity.closeHost());
+                assertFalse(activity.isPredictiveBackRegistered());
+            });
+        }
+    }
+
+    @Test
+    public void multiBottomSheetAggregateIsolationDynamicInsertReorderAndAllSiblingsFocusRestore() {
+        try (ActivityScenario<BasisUIActivity> scenario = ActivityScenario.launch(BasisUIActivity.class)) {
+            awaitMounted(scenario);
+            scenario.onActivity(activity -> {
+                BasisUIViews.RootContainerView stage = new BasisUIViews.RootContainerView(activity);
+                activity.screen.addView(stage);
+                BasisUIHost host = new BasisUIHost(62, 1, 2.0, stage);
+                try {
+                    byte[] frame = new byte[2048];
+                    // Stack(1) -> [BranchA(2, lower viewId, no input), BranchB(5, higher viewId -> EditText(6)),
+                    //              Sheet1(10), Sheet2(11)]
+                    int off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendCreateView(frame, off, 1, BasisUIGeometry.VIEW_STACK);
+                    off += appendCreateView(frame, off, 2, BasisUIGeometry.VIEW_BOX);
+                    off += appendCreateView(frame, off, 5, BasisUIGeometry.VIEW_BOX);
+                    off += appendCreateView(frame, off, 6, BasisUIGeometry.VIEW_TEXT_FIELD);
+                    off += appendCreateView(frame, off, 10, BasisUIGeometry.VIEW_BOTTOM_SHEET);
+                    off += appendCreateView(frame, off, 11, BasisUIGeometry.VIEW_BOTTOM_SHEET);
+                    off += appendInsertChild(frame, off, 0, 1, 0);
+                    off += appendInsertChild(frame, off, 1, 2, 0);
+                    off += appendInsertChild(frame, off, 1, 5, 1);
+                    off += appendInsertChild(frame, off, 5, 6, 0);
+                    off += appendInsertChild(frame, off, 1, 10, 2);
+                    off += appendInsertChild(frame, off, 1, 11, 3);
+                    off += appendSetLayoutFrame(frame, off, 1, 0.0, 0.0, 390.0, 600.0);
+                    off += appendSetLayoutFrame(frame, off, 2, 0.0, 0.0, 390.0, 100.0);
+                    off += appendSetLayoutFrame(frame, off, 5, 0.0, 100.0, 390.0, 100.0);
+                    off += appendSetLayoutFrame(frame, off, 6, 12.0, 12.0, 360.0, 36.0);
+                    off += appendSetLayoutFrame(frame, off, 10, 0.0, 300.0, 390.0, 300.0);
+                    off += appendSetLayoutFrame(frame, off, 11, 0.0, 360.0, 390.0, 240.0);
+                    off += appendSetTextInputProps(
+                            frame,
+                            off,
+                            6,
+                            0,
+                            0,
+                            3,
+                            -1,
+                            -1,
+                            BasisUIGeometry.TEXT_INPUT_FLAG_FOCUSED
+                                    | BasisUIGeometry.TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION
+                                    | BasisUIGeometry.TEXT_INPUT_FLAG_EDITABLE,
+                            BasisUIGeometry.AUTOFILL_NONE,
+                            "abc",
+                            "Sibling B");
+                    off += appendSetNavOverlayProps(frame, off, 10, 0, 0, 0, 0.0);
+                    off += appendSetNavOverlayProps(frame, off, 11, 0, 0, 0, 0.0);
+                    initDownlinkHeader(frame, off, 62, 1, 0, 21, BasisUIGeometry.FLAG_FULL_SYNC);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+
+                    BasisUIViews.NodeView branchA = host.viewForId(2);
+                    BasisUIViews.NodeView branchB = host.viewForId(5);
+                    BasisUIViews.EditTextNodeView tfB =
+                            (BasisUIViews.EditTextNodeView) host.viewForId(6);
+                    BasisUIViews.BottomSheetNodeView sheet1 =
+                            (BasisUIViews.BottomSheetNodeView) host.viewForId(10);
+                    BasisUIViews.BottomSheetNodeView sheet2 =
+                            (BasisUIViews.BottomSheetNodeView) host.viewForId(11);
+                    assertTrue(tfB.getEditText().isFocused());
+
+                    // Frame 2: Open Sheet1 -> isolates BranchA, BranchB, closed Sheet2; releases tfB focus.
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendSetNavOverlayProps(
+                            frame,
+                            off,
+                            10,
+                            0,
+                            0,
+                            BasisUIGeometry.NAV_FLAG_MODAL_A11Y_ISOLATE
+                                    | BasisUIGeometry.NAV_FLAG_SHEET_OPEN,
+                            0.0);
+                    initDownlinkHeader(frame, off, 62, 2, 1, 1, 0);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+
+                    assertTrue(branchA.isA11yIsolated());
+                    assertTrue(branchB.isA11yIsolated());
+                    assertFalse(sheet1.isA11yIsolated());
+                    assertTrue(sheet2.isA11yIsolated());
+                    assertFalse(tfB.getEditText().isFocused());
+                    assertTrue(tfB.captureLiveSnapshot().focused);
+
+                    // Frame 3: Dynamic InsertChild BranchC(7) while Sheet1 open -> immediately isolated!
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendCreateView(frame, off, 7, BasisUIGeometry.VIEW_BOX);
+                    off += appendInsertChild(frame, off, 1, 7, 2);
+                    off += appendSetLayoutFrame(frame, off, 7, 0.0, 200.0, 390.0, 60.0);
+                    initDownlinkHeader(frame, off, 62, 3, 2, 3, 0);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+
+                    BasisUIViews.NodeView branchC = host.viewForId(7);
+                    assertNotNull(branchC);
+                    assertTrue(branchC.isA11yIsolated());
+                    assertEquals(ViewGroup.FOCUS_BLOCK_DESCENDANTS, branchC.getDescendantFocusability());
+
+                    // Frame 4: Dynamic ReorderChildren introduces BranchD(8) & detaches BranchC(7).
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendCreateView(frame, off, 8, BasisUIGeometry.VIEW_BOX);
+                    off += appendReorderChildren(frame, off, 1, new int[] { 2, 5, 8, 10, 11 });
+                    off += appendSetLayoutFrame(frame, off, 8, 0.0, 200.0, 390.0, 60.0);
+                    initDownlinkHeader(frame, off, 62, 4, 3, 3, 0);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+
+                    BasisUIViews.NodeView branchD = host.viewForId(8);
+                    assertNotNull(branchD);
+                    assertTrue(branchD.isA11yIsolated());
+                    assertFalse(branchC.isA11yIsolated());
+
+                    // Frame 5: Open Sheet2 too -> both sheets unisolated, siblings stay isolated.
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendSetNavOverlayProps(
+                            frame,
+                            off,
+                            11,
+                            0,
+                            0,
+                            BasisUIGeometry.NAV_FLAG_MODAL_A11Y_ISOLATE
+                                    | BasisUIGeometry.NAV_FLAG_SHEET_OPEN,
+                            0.0);
+                    initDownlinkHeader(frame, off, 62, 5, 4, 1, 0);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+
+                    assertFalse(sheet1.isA11yIsolated());
+                    assertFalse(sheet2.isA11yIsolated());
+                    assertTrue(branchA.isA11yIsolated());
+                    assertTrue(branchB.isA11yIsolated());
+                    assertTrue(branchD.isA11yIsolated());
+
+                    // Frame 6: Close Sheet1 with RESTORE_FOCUS while Sheet2 remains open -> siblings stay isolated!
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendSetNavOverlayProps(
+                            frame, off, 10, 0, 0, BasisUIGeometry.NAV_FLAG_RESTORE_FOCUS, 0.0);
+                    initDownlinkHeader(frame, off, 62, 6, 5, 1, 0);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+
+                    assertTrue(sheet1.isA11yIsolated());
+                    assertFalse(sheet2.isA11yIsolated());
+                    assertTrue(branchA.isA11yIsolated());
+                    assertTrue(branchB.isA11yIsolated());
+                    assertTrue(branchD.isA11yIsolated());
+                    assertFalse(tfB.getEditText().isFocused());
+
+                    // Frame 7: Close last open Sheet2 with RESTORE_FOCUS -> ALL siblings unisolated AND
+                    // higher-viewId BranchB(5) restores tfB native focus!
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendSetNavOverlayProps(
+                            frame, off, 11, 0, 0, BasisUIGeometry.NAV_FLAG_RESTORE_FOCUS, 0.0);
+                    initDownlinkHeader(frame, off, 62, 7, 6, 1, 0);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+
+                    assertFalse(branchA.isA11yIsolated());
+                    assertFalse(branchB.isA11yIsolated());
+                    assertFalse(branchD.isA11yIsolated());
+                    assertFalse(sheet1.isA11yIsolated());
+                    assertFalse(sheet2.isA11yIsolated());
+                    assertTrue(tfB.getEditText().isFocused());
+
+                    // Frame 8 & 9: Open Sheet1 then direct DestroyView(10) -> siblings immediately unisolated.
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendSetNavOverlayProps(
+                            frame,
+                            off,
+                            10,
+                            0,
+                            0,
+                            BasisUIGeometry.NAV_FLAG_MODAL_A11Y_ISOLATE
+                                    | BasisUIGeometry.NAV_FLAG_SHEET_OPEN,
+                            0.0);
+                    initDownlinkHeader(frame, off, 62, 8, 7, 1, 0);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+                    assertTrue(branchA.isA11yIsolated());
+
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendDestroyView(frame, off, 10);
+                    initDownlinkHeader(frame, off, 62, 9, 8, 1, 0);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+                    assertFalse(branchA.isA11yIsolated());
+                    assertFalse(branchB.isA11yIsolated());
+                    assertFalse(branchD.isA11yIsolated());
+
+                    host.destroyAllViews();
+                    assertEquals(0, host.getActiveViewCount());
+                } finally {
+                    assertEquals(0, host.destroyHost());
+                    activity.screen.removeView(stage);
+                }
+            });
+        }
+    }
+
+    @Test
+    public void reconnectInstanceExtAndDynamicScaleSync() {
+        try (ActivityScenario<BasisUIActivity> scenario = ActivityScenario.launch(BasisUIActivity.class)) {
+            awaitMounted(scenario);
+            scenario.onActivity(activity -> {
+                BasisUIViews.RootContainerView stage1 = new BasisUIViews.RootContainerView(activity);
+                activity.screen.addView(stage1);
+                BasisUIHost host1 = new BasisUIHost(1, 1, 2.0, stage1);
+                BasisUIViews.RootContainerView stage2 = null;
+                BasisUIHost host2 = null;
+                int inst = 0;
+                try {
+                    inst = host1.mountNavCanvasGolden(390.0, 600.0, false, 0.0, 0.0, 0.0, 0.0);
+                    assertTrue(inst > 0);
+                    host1.setActiveInstance(inst);
+                    assertEquals(1, host1.tickInstance(inst));
+
+                    BasisUIViews.TextNodeView envBar1 =
+                            (BasisUIViews.TextNodeView) host1.viewWithAccessibilityLabel("Env Status Bar");
+                    assertNotNull(envBar1);
+                    assertTrue(envBar1.renderedText.contains("FS:1.0"));
+                    assertTrue(envBar1.renderedText.contains("KB:0"));
+                    assertEquals(2.0, host1.getScale(), 0.001);
+                    int widthPxAt2x = envBar1.pixelWidth();
+                    assertTrue(widthPxAt2x > 0);
+
+                    // Dynamic density scale update (2.0 -> 3.0) via enqueueEnvironment updates host1.getScale()
+                    // and rescales existing view pixel geometry without recreating the host!
+                    assertEquals(
+                            1,
+                            host1.enqueueEnvironment(
+                                    false, 390.0, 600.0, 3.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, inst));
+                    assertEquals(3.0, host1.getScale(), 0.001);
+                    assertEquals(1, host1.tickInstance(inst));
+                    assertTrue(envBar1.pixelWidth() > widthPxAt2x);
+
+                    // Reconnect via nativeReconnectExt with keyboardInset=140.0, fontScale=1.5, scale=2.5!
+                    assertEquals(
+                            1,
+                            host1.reconnectInstanceExt(
+                                    inst,
+                                    2,
+                                    390.0,
+                                    600.0,
+                                    2.5,
+                                    true,
+                                    20.0,
+                                    0.0,
+                                    16.0,
+                                    0.0,
+                                    140.0,
+                                    1.5));
+                    assertEquals(2.5, host1.getScale(), 0.001);
+                    assertTrue(host1.isPoolClean());
+                    assertEquals(0, host1.destroyHost());
+                    activity.screen.removeView(stage1);
+                    host1 = null;
+
+                    stage2 = new BasisUIViews.RootContainerView(activity);
+                    activity.screen.addView(stage2);
+                    host2 = new BasisUIHost(2, 4000, 2.5, stage2);
+                    host2.setActiveInstance(inst);
+                    assertEquals(1, host2.tickInstance(inst));
+
+                    BasisUIViews.TextNodeView envBar2 =
+                            (BasisUIViews.TextNodeView) host2.viewWithAccessibilityLabel("Env Status Bar");
+                    assertNotNull(envBar2);
+                    assertTrue(envBar2.renderedText.contains("Env:Dark"));
+                    assertTrue(envBar2.renderedText.contains("FS:1.5"));
+                    assertTrue(envBar2.renderedText.contains("KB:140"));
+                    assertTrue(envBar2.renderedText.contains("SA:20/16"));
+
+                    assertEquals(1, host2.disposeInstance(inst));
+                    inst = 0;
+                    assertTrue(host2.isPoolClean());
+                } finally {
+                    if (host2 != null) {
+                        if (inst > 0) {
+                            host2.disposeInstance(inst);
+                            inst = 0;
+                        }
+                        assertEquals(0, host2.destroyHost());
+                    }
+                    if (host1 != null) {
+                        if (inst > 0) {
+                            host1.disposeInstance(inst);
+                        }
+                        assertEquals(0, host1.destroyHost());
+                    }
+                    if (stage2 != null && stage2.getParent() instanceof ViewGroup) {
+                        ((ViewGroup) stage2.getParent()).removeView(stage2);
+                    }
+                    if (stage1.getParent() instanceof ViewGroup) {
+                        ((ViewGroup) stage1.getParent()).removeView(stage1);
+                    }
+                    assertEquals(1, activity.uiHost.selectRoot(BasisUIGeometry.ROOT_SHOWCASE));
+                }
+            });
         }
     }
 }

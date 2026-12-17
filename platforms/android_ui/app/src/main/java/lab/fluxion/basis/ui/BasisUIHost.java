@@ -30,10 +30,15 @@ import java.util.Set;
  * Mirrors platforms/ios_ui/BasisUIHost.m and platforms/shared/basis_ui_host.c.
  */
 public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink {
+    public interface FrameCommitListener {
+        void onFrameCommitted();
+    }
+
     private final int hostGen;
-    private final double scale;
+    private double scale;
     private final BasisUIViews.RootContainerView rootContainer;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private FrameCommitListener frameCommitListener;
     private int hostHandle;
     private int activeInstance;
     private int lastSeq;
@@ -93,6 +98,36 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
     @Override
     public double getScale() {
         return scale;
+    }
+
+    public void updateScale(double newScale) {
+        if (!(newScale > 0.0) || !Double.isFinite(newScale)) {
+            return;
+        }
+        if (Math.abs(newScale - this.scale) <= 1e-9) {
+            return;
+        }
+        this.scale = newScale;
+        boolean changed = false;
+        for (BasisUIViews.NodeView view : viewsById.values()) {
+            if (view.reapplyForScale(newScale)) {
+                changed = true;
+            }
+        }
+        if (changed && !applyingDownlinkFrame) {
+            layoutTree();
+        }
+    }
+
+    public void setFrameCommitListener(FrameCommitListener listener) {
+        this.frameCommitListener = listener;
+    }
+
+    private void notifyFrameCommitted() {
+        FrameCommitListener listener = this.frameCommitListener;
+        if (listener != null) {
+            listener.onFrameCommitted();
+        }
     }
 
     public int getActiveInstance() {
@@ -406,6 +441,7 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
             double safeLeft,
             double safeBottom,
             double safeRight) {
+        updateScale(newScale);
         destroyAllViews();
         if (hostHandle <= 0 || instance <= 0) {
             return 0;
@@ -422,6 +458,40 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                 safeLeft,
                 safeBottom,
                 safeRight);
+    }
+
+    public int reconnectInstanceExt(
+            int instance,
+            int newHostGen,
+            double width,
+            double height,
+            double newScale,
+            boolean darkMode,
+            double safeTop,
+            double safeLeft,
+            double safeBottom,
+            double safeRight,
+            double keyboardInset,
+            double fontScale) {
+        updateScale(newScale);
+        destroyAllViews();
+        if (hostHandle <= 0 || instance <= 0) {
+            return 0;
+        }
+        return nativeReconnectExt(
+                hostHandle,
+                instance,
+                newHostGen,
+                width,
+                height,
+                newScale,
+                darkMode ? 1 : 0,
+                safeTop,
+                safeLeft,
+                safeBottom,
+                safeRight,
+                keyboardInset,
+                fontScale);
     }
 
     public int disposeInstance(int instance) {
@@ -542,6 +612,7 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
         if (hostHandle <= 0 || instance <= 0) {
             return 0;
         }
+        updateScale(envScale);
         return nativeEnqueueEnvironment(
                 hostHandle,
                 instance,
@@ -742,6 +813,7 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                 nativeViewRetire(hostHandle, id);
             }
         }
+        notifyFrameCommitted();
     }
 
     public int destroyHost() {
@@ -924,7 +996,12 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                             if (existing instanceof BasisUIViews.EditTextNodeView) {
                                 dirtyInputs.remove((BasisUIViews.EditTextNodeView) existing);
                             }
+                            ViewGroup oldParent =
+                                    (existing.getParent() instanceof ViewGroup)
+                                            ? (ViewGroup) existing.getParent()
+                                            : null;
                             existing.detachAndCleanup();
+                            BasisUIViews.syncParentBottomSheetIsolation(oldParent, null);
                         }
                         BasisUIViews.NodeView created =
                                 BasisUIViews.createView(ctx, viewId, kind, this);
@@ -959,22 +1036,20 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                                     geometryChanged = true;
                                 }
                             } else {
-                                if (child.getParent() instanceof ViewGroup) {
-                                    if (child instanceof BasisUIViews.BottomSheetNodeView) {
-                                        ((BasisUIViews.BottomSheetNodeView) child)
-                                                .onRemovedFromParentContainer();
-                                    }
-                                    ((ViewGroup) child.getParent()).removeView(child);
+                                ViewGroup oldParent =
+                                        (child.getParent() instanceof ViewGroup)
+                                                ? (ViewGroup) child.getParent()
+                                                : null;
+                                if (oldParent != null) {
+                                    oldParent.removeView(child);
+                                    BasisUIViews.syncParentBottomSheetIsolation(oldParent, null);
                                 }
                                 int targetIdx = Math.max(0, Math.min(index, parent.getChildCount()));
                                 parent.addView(child, targetIdx);
-                                if (child instanceof BasisUIViews.BottomSheetNodeView) {
-                                    ((BasisUIViews.BottomSheetNodeView) child)
-                                            .onInsertedIntoParentContainer();
-                                }
                                 geometryChanged = true;
                             }
                             child.parentViewId = parentId;
+                            BasisUIViews.syncParentBottomSheetIsolation(parent, null);
                         }
                         break;
                     }
@@ -984,18 +1059,25 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                         ViewGroup parent = getChildContainerForParent(parentId);
                         BasisUIViews.NodeView child = viewsById.get(childId);
                         if (child != null) {
-                            if (parent == null || child.getParent() == parent) {
-                                if (child.getParent() instanceof ViewGroup) {
-                                    if (child instanceof BasisUIViews.BottomSheetNodeView) {
-                                        ((BasisUIViews.BottomSheetNodeView) child)
-                                                .onRemovedFromParentContainer();
-                                    }
-                                    ((ViewGroup) child.getParent()).removeView(child);
+                            ViewGroup oldParent =
+                                    (child.getParent() instanceof ViewGroup)
+                                            ? (ViewGroup) child.getParent()
+                                            : null;
+                            if (parent == null || oldParent == parent) {
+                                if (oldParent != null) {
+                                    oldParent.removeView(child);
                                     geometryChanged = true;
                                 }
                             }
                             if (child.parentViewId == parentId) {
                                 child.parentViewId = -1;
+                                child.setA11yIsolated(false);
+                            }
+                            if (oldParent != null) {
+                                BasisUIViews.syncParentBottomSheetIsolation(oldParent, null);
+                            }
+                            if (parent != null && parent != oldParent) {
+                                BasisUIViews.syncParentBottomSheetIsolation(parent, null);
                             }
                         }
                         break;
@@ -1007,6 +1089,7 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                         if (parent != null) {
                             List<BasisUIViews.NodeView> orderedViews = new ArrayList<>(count);
                             Set<Integer> orderedSet = new HashSet<>(count * 2);
+                            Set<ViewGroup> touchedOldParents = new HashSet<>();
                             for (int c = 0; c < count; c++) {
                                 int cid = BasisUIGeometry.readI32LE(frame, off + 16 + c * 4);
                                 orderedSet.add(cid);
@@ -1020,13 +1103,10 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                                 if (sub instanceof BasisUIViews.NodeView) {
                                     BasisUIViews.NodeView nv = (BasisUIViews.NodeView) sub;
                                     if (!orderedSet.contains(nv.viewId)) {
-                                        if (nv instanceof BasisUIViews.BottomSheetNodeView) {
-                                            ((BasisUIViews.BottomSheetNodeView) nv)
-                                                    .onRemovedFromParentContainer();
-                                        }
                                         parent.removeViewAt(c);
                                         if (nv.parentViewId == parentId) {
                                             nv.parentViewId = -1;
+                                            nv.setA11yIsolated(false);
                                         }
                                         geometryChanged = true;
                                     }
@@ -1035,17 +1115,11 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                             for (BasisUIViews.NodeView child : orderedViews) {
                                 if (child.getParent() != parent) {
                                     if (child.getParent() instanceof ViewGroup) {
-                                        if (child instanceof BasisUIViews.BottomSheetNodeView) {
-                                            ((BasisUIViews.BottomSheetNodeView) child)
-                                                    .onRemovedFromParentContainer();
-                                        }
-                                        ((ViewGroup) child.getParent()).removeView(child);
+                                        ViewGroup oldParent = (ViewGroup) child.getParent();
+                                        oldParent.removeView(child);
+                                        touchedOldParents.add(oldParent);
                                     }
                                     parent.addView(child);
-                                    if (child instanceof BasisUIViews.BottomSheetNodeView) {
-                                        ((BasisUIViews.BottomSheetNodeView) child)
-                                                .onInsertedIntoParentContainer();
-                                    }
                                     geometryChanged = true;
                                 }
                                 child.parentViewId = parentId;
@@ -1067,6 +1141,10 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                                 }
                                 geometryChanged = true;
                             }
+                            for (ViewGroup oldParent : touchedOldParents) {
+                                BasisUIViews.syncParentBottomSheetIsolation(oldParent, null);
+                            }
+                            BasisUIViews.syncParentBottomSheetIsolation(parent, null);
                         }
                         break;
                     }
@@ -1292,7 +1370,12 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                             if (view instanceof BasisUIViews.EditTextNodeView) {
                                 dirtyInputs.remove((BasisUIViews.EditTextNodeView) view);
                             }
+                            ViewGroup oldParent =
+                                    (view.getParent() instanceof ViewGroup)
+                                            ? (ViewGroup) view.getParent()
+                                            : null;
                             view.detachAndCleanup();
+                            BasisUIViews.syncParentBottomSheetIsolation(oldParent, null);
                             geometryChanged = true;
                         }
                         break;
@@ -1326,6 +1409,7 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                 }
             }
         }
+        notifyFrameCommitted();
         return true;
     }
 

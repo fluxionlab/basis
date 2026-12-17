@@ -194,6 +194,10 @@ public final class BasisUIViews {
 
         protected HostSink hostSink;
         protected boolean hasAppliedFrame;
+        protected double logicalX;
+        protected double logicalY;
+        protected double logicalW;
+        protected double logicalH;
         protected int pixelLeft;
         protected int pixelTop;
         protected int pixelRight;
@@ -201,6 +205,8 @@ public final class BasisUIViews {
 
         protected int bgArgb = 0;
         protected int borderArgb = 0;
+        protected double lastBorderWidthLogical = 0.0;
+        protected double lastCornerRadiusLogical = 0.0;
         protected float borderWidthPx = 0f;
         protected float cornerRadiusPx = 0f;
         protected int a11yRole = BasisUIGeometry.A11Y_NONE;
@@ -267,11 +273,25 @@ public final class BasisUIViews {
         }
 
         public void setA11yIsolated(boolean isolated) {
+            boolean wasIsolated = this.a11yIsolated;
             this.a11yIsolated = isolated;
             setImportantForAccessibility(
                     isolated
                             ? IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
                             : IMPORTANT_FOR_ACCESSIBILITY_YES);
+            setDescendantFocusability(
+                    isolated ? FOCUS_BLOCK_DESCENDANTS : FOCUS_AFTER_DESCENDANTS);
+            if (!wasIsolated && isolated) {
+                releaseNativeFocusForIsolationInSubtree(this);
+            }
+        }
+
+        @Override
+        public boolean dispatchTouchEvent(MotionEvent ev) {
+            if (a11yIsolated) {
+                return false;
+            }
+            return super.dispatchTouchEvent(ev);
         }
 
         /**
@@ -365,6 +385,10 @@ public final class BasisUIViews {
          */
         public boolean applyLayoutFrame(
                 double x, double y, double width, double height, double scale) {
+            this.logicalX = x;
+            this.logicalY = y;
+            this.logicalW = width;
+            this.logicalH = height;
             int l = BasisUIGeometry.snapPixels(x, scale);
             int t = BasisUIGeometry.snapPixels(y, scale);
             int r = BasisUIGeometry.snapPixels(x + width, scale);
@@ -385,6 +409,22 @@ public final class BasisUIViews {
             return true;
         }
 
+        public boolean reapplyForScale(double scale) {
+            boolean changed = false;
+            if (hasAppliedFrame) {
+                changed = applyLayoutFrame(logicalX, logicalY, logicalW, logicalH, scale);
+            }
+            float nextBorder = (float) (lastBorderWidthLogical * scale);
+            float nextRadius = (float) (lastCornerRadiusLogical * scale);
+            if (Math.abs(nextBorder - this.borderWidthPx) > 0.01f
+                    || Math.abs(nextRadius - this.cornerRadiusPx) > 0.01f) {
+                this.borderWidthPx = nextBorder;
+                this.cornerRadiusPx = nextRadius;
+                invalidate();
+            }
+            return changed;
+        }
+
         public void applyBoxStyle(
                 int bgRgba,
                 int borderRgba,
@@ -397,6 +437,8 @@ public final class BasisUIViews {
                 double scale) {
             this.bgArgb = BasisUIGeometry.rgbaToArgb(bgRgba);
             this.borderArgb = BasisUIGeometry.rgbaToArgb(borderRgba);
+            this.lastBorderWidthLogical = borderWidth;
+            this.lastCornerRadiusLogical = cornerRadius;
             this.borderWidthPx = (float) (borderWidth * scale);
             this.cornerRadiusPx = (float) (cornerRadius * scale);
             this.a11yRole = a11yRole;
@@ -1577,16 +1619,60 @@ public final class BasisUIViews {
             return false;
         }
 
-        public void restoreSavedFocusIfNeeded() {
-            if (!lastFocused || isInIsolatedSubtree() || innerEditText.isFocused()) {
+        public void releaseNativeFocusForIsolation() {
+            if (!innerEditText.isFocused()) {
                 return;
             }
             installing = true;
             try {
-                innerEditText.requestFocus();
+                captureLiveSnapshot();
+                this.lastFocused = true;
+                if (hostSink != null) {
+                    hostSink.focusFallbackContainer();
+                }
+                if (innerEditText.isFocused()) {
+                    innerEditText.clearFocus();
+                }
             } finally {
                 installing = false;
             }
+        }
+
+        public void restoreSavedFocusIfNeeded() {
+            if (!lastFocused || isInIsolatedSubtree()) {
+                return;
+            }
+            installing = true;
+            try {
+                if (!innerEditText.isFocused()) {
+                    innerEditText.requestFocus();
+                }
+                if (innerEditText.isFocused()) {
+                    Editable ed = innerEditText.getText();
+                    int len = (ed != null) ? ed.length() : 0;
+                    int s = BasisUIGeometry.clampInt(cachedSelStart, 0, len);
+                    int e = BasisUIGeometry.clampInt(cachedSelEnd, s, len);
+                    if (innerEditText.getSelectionStart() != s
+                            || innerEditText.getSelectionEnd() != e) {
+                        innerEditText.setSelection(s, e);
+                    }
+                }
+            } finally {
+                installing = false;
+            }
+        }
+
+        @Override
+        public boolean reapplyForScale(double scale) {
+            boolean changed = super.reapplyForScale(scale);
+            if (hasTextInputProps) {
+                float fontSizePx = (float) (this.fontSize * scale);
+                if (Math.abs(fontSizePx - lastFontSizePx) > 0.01f) {
+                    innerEditText.setTextSize(TypedValue.COMPLEX_UNIT_PX, fontSizePx);
+                    lastFontSizePx = fontSizePx;
+                }
+            }
+            return changed;
         }
 
         void handleNativeInputChanged() {
@@ -1966,6 +2052,21 @@ public final class BasisUIViews {
         }
     }
 
+    static void releaseNativeFocusForIsolationInSubtree(View root) {
+        if (root == null) {
+            return;
+        }
+        if (root instanceof EditTextNodeView) {
+            ((EditTextNodeView) root).releaseNativeFocusForIsolation();
+        }
+        if (root instanceof ViewGroup) {
+            ViewGroup vg = (ViewGroup) root;
+            for (int i = 0; i < vg.getChildCount(); i++) {
+                releaseNativeFocusForIsolationInSubtree(vg.getChildAt(i));
+            }
+        }
+    }
+
     static void restoreSavedFocusInSubtree(View root) {
         if (root == null) {
             return;
@@ -2108,6 +2209,20 @@ public final class BasisUIViews {
             super(context, viewId, BasisUIGeometry.VIEW_NAVIGATION_STACK, sink);
         }
 
+        public int getPageCount() {
+            int count = 0;
+            for (int i = 0; i < getChildCount(); i++) {
+                if (getChildAt(i) instanceof NodeView) {
+                    count += 1;
+                }
+            }
+            return count;
+        }
+
+        public boolean canPop() {
+            return getPageCount() > 1;
+        }
+
         public int onPredictiveBackStarted() {
             return beginInteractiveTransaction();
         }
@@ -2171,14 +2286,43 @@ public final class BasisUIViews {
         }
     }
 
+    public static boolean syncParentBottomSheetIsolation(
+            ViewGroup parentContainer, View excludingView) {
+        if (parentContainer == null || parentContainer instanceof NavStackNodeView) {
+            return false;
+        }
+        boolean hasIsolatingSheet = false;
+        for (int i = 0; i < parentContainer.getChildCount(); i++) {
+            View sub = parentContainer.getChildAt(i);
+            if (sub == excludingView) {
+                continue;
+            }
+            if (sub instanceof BottomSheetNodeView
+                    && ((BottomSheetNodeView) sub).isActivelyIsolatingSiblings()) {
+                hasIsolatingSheet = true;
+                break;
+            }
+        }
+        for (int i = 0; i < parentContainer.getChildCount(); i++) {
+            View sub = parentContainer.getChildAt(i);
+            if (sub == excludingView || !(sub instanceof NodeView)) {
+                continue;
+            }
+            NodeView child = (NodeView) sub;
+            boolean isIsolatingSelf =
+                    (child instanceof BottomSheetNodeView)
+                            && ((BottomSheetNodeView) child).isActivelyIsolatingSiblings();
+            child.setA11yIsolated(!isIsolatingSelf && hasIsolatingSheet);
+        }
+        return hasIsolatingSheet;
+    }
+
     /**
-     * Composable BottomSheet container supporting drag-to-dismiss transactions, sibling TalkBack
-     * isolation with dual-sheet & RemoveChild/DestroyView safe restoration (DEF-08), and
-     * layout-order-independent vertical transition translation (DEF-09).
+     * Composable BottomSheet container supporting drag-to-dismiss transactions, unified parent-level
+     * multi-sheet TalkBack/touch/focus isolation (R-10, D-04, DEF-08), and layout-order-independent
+     * vertical transition translation (DEF-09).
      */
     public static final class BottomSheetNodeView extends NavOverlayNodeView {
-        private final Set<NodeView> isolatedSiblings =
-                Collections.newSetFromMap(new WeakHashMap<>());
         private boolean detached;
         private boolean draggingSheet;
         private float dragStartRawY;
@@ -2200,101 +2344,18 @@ public final class BasisUIViews {
             return isOpen && isolate;
         }
 
-        private static boolean siblingHasOtherIsolatingSheet(
-                NodeView sibling, BottomSheetNodeView excludingSheet) {
-            ViewParent p = sibling.getParent();
-            if (!(p instanceof ViewGroup)) {
-                return false;
-            }
-            ViewGroup parent = (ViewGroup) p;
-            for (int i = 0; i < parent.getChildCount(); i++) {
-                View sub = parent.getChildAt(i);
-                if (sub == excludingSheet || sub == sibling) {
-                    continue;
-                }
-                if (sub instanceof BottomSheetNodeView
-                        && ((BottomSheetNodeView) sub).isActivelyIsolatingSiblings()) {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        private void applySiblingIsolation() {
-            ViewParent p = getParent();
-            if (!(p instanceof ViewGroup)) {
-                return;
-            }
-            ViewGroup parent = (ViewGroup) p;
-            for (int i = 0; i < parent.getChildCount(); i++) {
-                View sub = parent.getChildAt(i);
-                if (sub == this || !(sub instanceof NodeView)) {
-                    continue;
-                }
-                NodeView sib = (NodeView) sub;
-                if (sib instanceof BottomSheetNodeView
-                        && ((BottomSheetNodeView) sib).isActivelyIsolatingSiblings()) {
-                    continue;
-                }
-                sib.setA11yIsolated(true);
-                isolatedSiblings.add(sib);
-            }
-        }
-
-        private NodeView releaseSiblingIsolation() {
-            NodeView restoredSibling = null;
-            Set<NodeView> candidates = new HashSet<>(isolatedSiblings);
-            ViewParent p = getParent();
-            if (p instanceof ViewGroup) {
-                ViewGroup parent = (ViewGroup) p;
-                for (int i = 0; i < parent.getChildCount(); i++) {
-                    View sub = parent.getChildAt(i);
-                    if (sub != this && sub instanceof NodeView) {
-                        candidates.add((NodeView) sub);
-                    }
-                }
-            }
-            isolatedSiblings.clear();
-
-            for (NodeView sib : candidates) {
-                if (sib instanceof BottomSheetNodeView
-                        && ((BottomSheetNodeView) sib).isActivelyIsolatingSiblings()) {
-                    continue;
-                }
-                if (!siblingHasOtherIsolatingSheet(sib, this)) {
-                    sib.setA11yIsolated(false);
-                    if (restoredSibling == null || sib.viewId < restoredSibling.viewId) {
-                        restoredSibling = sib;
-                    }
-                }
-            }
-            return restoredSibling;
-        }
-
-        public void onInsertedIntoParentContainer() {
-            if (isActivelyIsolatingSiblings()) {
-                applySiblingIsolation();
-            }
-        }
-
-        public void onRemovedFromParentContainer() {
-            if (!isolatedSiblings.isEmpty() || isActivelyIsolatingSiblings()) {
-                releaseSiblingIsolation();
-            }
-        }
-
         @Override
         protected void onAttachedToWindow() {
             super.onAttachedToWindow();
-            if (isActivelyIsolatingSiblings()) {
-                applySiblingIsolation();
+            if (!detached && getParent() instanceof ViewGroup) {
+                syncParentBottomSheetIsolation((ViewGroup) getParent(), null);
             }
         }
 
         @Override
         protected void onDetachedFromWindow() {
-            if (!isolatedSiblings.isEmpty()) {
-                releaseSiblingIsolation();
+            if (!detached && getParent() instanceof ViewGroup) {
+                syncParentBottomSheetIsolation((ViewGroup) getParent(), this);
             }
             super.onDetachedFromWindow();
         }
@@ -2302,23 +2363,35 @@ public final class BasisUIViews {
         @Override
         protected void syncOverlayAccessibilityAndFocus() {
             boolean isOpen = isSheetOpen();
-            boolean isolate =
-                    ((navFlags & BasisUIGeometry.NAV_FLAG_MODAL_A11Y_ISOLATE) != 0) && isOpen;
             boolean restoreFocus = (navFlags & BasisUIGeometry.NAV_FLAG_RESTORE_FOCUS) != 0;
 
             setClickable(isOpen);
-            setA11yIsolated(false);
-
-            NodeView restoredSibling = null;
-            if (isolate) {
-                applySiblingIsolation();
+            ViewParent p = getParent();
+            if (p instanceof ViewGroup && !(p instanceof NavStackNodeView)) {
+                ViewGroup parent = (ViewGroup) p;
+                boolean hasAnyIsolating = syncParentBottomSheetIsolation(parent, null);
+                if (!isOpen && !hasAnyIsolating && restoreFocus) {
+                    List<NodeView> siblings = new ArrayList<>();
+                    for (int i = 0; i < parent.getChildCount(); i++) {
+                        View sub = parent.getChildAt(i);
+                        if (sub != this && sub instanceof NodeView) {
+                            NodeView sib = (NodeView) sub;
+                            if (!sib.isA11yIsolated()) {
+                                siblings.add(sib);
+                            }
+                        }
+                    }
+                    Collections.sort(siblings, (a, b) -> Integer.compare(a.viewId, b.viewId));
+                    for (NodeView sib : siblings) {
+                        restoreSavedFocusInSubtree(sib);
+                    }
+                    if (!siblings.isEmpty()) {
+                        siblings.get(0).sendAccessibilityEvent(
+                                AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED);
+                    }
+                }
             } else {
-                restoredSibling = releaseSiblingIsolation();
-            }
-            if (restoreFocus && restoredSibling != null) {
-                restoreSavedFocusInSubtree(restoredSibling);
-                restoredSibling.sendAccessibilityEvent(
-                        AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED);
+                setA11yIsolated(false);
             }
         }
 
@@ -2373,7 +2446,9 @@ public final class BasisUIViews {
         public void detachFromHost() {
             detached = true;
             draggingSheet = false;
-            releaseSiblingIsolation();
+            if (getParent() instanceof ViewGroup) {
+                syncParentBottomSheetIsolation((ViewGroup) getParent(), this);
+            }
             super.detachFromHost();
         }
     }
