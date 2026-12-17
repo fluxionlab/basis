@@ -1,0 +1,19 @@
+=== Positive iOS standalone .app + --smoke-test ===
+==> [ios_standalone] Using custom root C source: /Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/_build/hosts/ui_m02_ext/ui_native.c
+==> [ios_standalone] Compiling libbasis_ui.a for arm64-apple-ios16.0-simulator (iphonesimulator)...
+==> [ios_standalone] Using iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Device already booted, nothing to do.
+
+==> [ios_standalone] Building standalone BasisUI.app (bundle_id=lab.fluxion.test.standalone, app_name=StandaloneDemo)...
+==> [ios_standalone] Bundling external assets from /tmp/basis-m02-standalone-demo/assets into /Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/_build/hosts/ui_m02_ios/StandaloneDemo.app/assets/...
+==> [ios_standalone] Applying ad-hoc codesign and verifying bundle invariants...
+/Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/_build/hosts/ui_m02_ios/StandaloneDemo.app: replacing existing signature
+==> [ios_standalone] Running Simulator --smoke-test for lab.fluxion.test.standalone...
+lab.fluxion.test.standalone: 3971
+BASIS_UI_IOS_SMOKE_OK views=6 accepted_frames=1 instance=1 assets=asset://icon.png(24x24),asset://icons/badge.png(32x16) alive=1
+iOS UI standalone app verified: app=/Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/_build/hosts/ui_m02_ios/StandaloneDemo.app bundle_id=lab.fluxion.test.standalone app_name=StandaloneDemo moonbit_init=1 assets=2 smoke=1 failed=0 unknown=0
+--- smoke.stdout ---
+BASIS_UI_IOS_SMOKE mounted=1 views=6 accepted_frames=1 instance=1
+BASIS_UI_IOS_ASSET_LOADED source=asset://icons/badge.png width=32 height=16
+BASIS_UI_IOS_ASSET_LOADED source=asset://icon.png width=24 height=24

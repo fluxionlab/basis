@@ -1,0 +1,9 @@
+=== DEF-02 RED reproduction on commit 0902d3efd3497acdeed5adfdd24d046a3df5cfc7 in /tmp/basis-def02-repro ===
+Could not find a writable temporary directory strictly outside basis repository (/private/tmp/basis-def02-repro)
+RED_CASE mode=ui_native_tmp rc=1
+Could not find a writable temporary directory strictly outside basis repository (/private/tmp/basis-def02-repro)
+RED_CASE mode=ci_tmp rc=1
+Could not find a writable temporary directory strictly outside basis repository (/private/tmp/basis-def02-repro)
+RED_CASE mode=slash_tmp rc=1
+Could not find a writable temporary directory strictly outside basis repository (/private/tmp/basis-def02-repro)
+RED_CASE mode=unset_tmp rc=1

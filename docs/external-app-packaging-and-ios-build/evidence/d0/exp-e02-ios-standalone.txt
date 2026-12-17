@@ -1,0 +1,12 @@
+Using device=72082763-F9D0-4597-9569-6E702C6D3097
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Device already booted, nothing to do.
+
+NO_TEST_BUNDLE_ATTACHED=1
+moonbit_init_count=1
+BundleID=lab.fluxion.basis.exp.smoke
+DisplayName=SmokeDemo
+launch_out=lab.fluxion.basis.exp.smoke: 85574
+85574 /Users/draco/Library/Developer/CoreSimulator/Devices/72082763-F9D0-4597-9569-6E702C6D3097/data/Containers/Bundle/Application/95E1602F-9DAF-441D-955C-F757D8046328/BasisUI.app/BasisUI
+stdout_bytes=0 stderr_bytes=0
+IOS_STANDALONE_SMOKE_EXP_OK=1 elapsed_sec=12

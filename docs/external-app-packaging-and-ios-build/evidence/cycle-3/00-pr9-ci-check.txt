@@ -1,0 +1,14 @@
+=== PR #9 checks ===
+check (ubuntu-24.04, true)	fail	13m12s	https://github.com/fluxionlab/basis/actions/runs/50139573654/job/154608127887	
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50139573654/job/154608128072	
+check (ubuntu-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50139573654/job/154608127522	
+=== Run 50139573654 (daa3e29) ===
+{"conclusion":"","jobs":[{"conclusion":"","name":"check (ubuntu-latest)","status":"in_progress"},{"conclusion":"failure","name":"check (ubuntu-24.04, true)","status":"completed"},{"conclusion":"","name":"check (macos-latest)","status":"in_progress"}],"status":"in_progress"}
+=== Run 50135582539 (9fd316b) ===
+{"conclusion":"","jobs":[{"conclusion":"","name":"check (macos-latest)","status":"in_progress"},{"conclusion":"success","name":"check (ubuntu-24.04, true)","status":"completed"},{"conclusion":"success","name":"check (ubuntu-latest)","status":"completed"}],"status":"in_progress"}
+=== Android CI failure snippet from run 50139573654 (job 154608127887) ===
+2026-12-17T19:47:03.5818644Z FAILURE: Build failed with an exception.
+2026-12-17T19:47:03.5878514Z Build file '/home/runner/work/basis/basis/platforms/android_ui/app/build.gradle' line: 18
+2026-12-17T19:47:03.5917895Z * What went wrong:
+2026-12-17T19:47:03.5950292Z > Value is null
+2026-12-17T19:47:03.5966832Z BUILD FAILED in 7s

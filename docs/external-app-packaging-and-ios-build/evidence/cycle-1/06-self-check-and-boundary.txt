@@ -1,0 +1,47 @@
+=== Key summaries from 05-test-ui-native.txt ===
+UI facade check passed: ui_values=17 ui_types=37 ui_methods=405 builders=10 blueprints=6 leaked=0 ignore_hits=0 unknown=0
+ui_native ABI passed: moonbit_init=1 exports=10 callbacks=7 failed=0 unknown=0
+C11 endurance 200-round summary: endurance_rounds=200 rss_40=34177024 rss_80=34193408 rss_120=34226176 rss_160=34226176 rss_200=34226176 peak_rss=34226176 net_delta=49152 rss_stable=1 asan=0 clean=1
+C11 ui_native roundtrip passed: pool_tests=4 wire_tests=2 canvas_tests=2 host_tests=2 abi_tests=3 showcase_steps=15 list_editor_steps=18 scale_50k=1 nav_canvas_steps=19 endurance_rounds=200 rss_stable=1 clean=1
+UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+UI nav-and-canvas golden trajectory reconciled: steps=19 bytes=540703 demo_ignore_count=0 exact_match=1 failed=0 unknown=0
+C11 endurance 200-round summary: endurance_rounds=200 rss_40=127942656 rss_80=163151872 rss_120=198475776 rss_160=233603072 rss_200=268845056 peak_rss=268845056 net_delta=140902400 rss_stable=1 asan=1 clean=1
+C11 ui_native roundtrip passed: pool_tests=4 wire_tests=2 canvas_tests=2 host_tests=2 abi_tests=3 showcase_steps=15 list_editor_steps=18 scale_50k=1 nav_canvas_steps=19 endurance_rounds=200 rss_stable=1 clean=1
+UI JNI verified: methods=42 callbacks=5 failed=0 unknown=0
+BasisUI XCTest discovered [('BasisUICustomRootTests/testDefaultCustomRootMountAndInteractiveUIKit', 'Passed'), ('BasisUIHostTests/testA11yIsolationBlocksTouchAndReleasesActiveFirstResponderWithFocusRestore', 'Passed'), ('BasisUIHostTests/testAsyncWakeCoalescesConcurrentThreadsAndSafeAfterDisposeAndReconnect', 'Passed'), ('BasisUIHostTests/testBorrowUplinkPointerImageFailedWrapAndDirectDispose', 'Passed'), ('BasisUIHostTests/testCanvasBackingIncrementalDamageUnionBitExactWithTranslucentOverlapAndLastErase', 'Passed'), ('BasisUIHostTests/testCanvasTouchAutoFlushRedrawsWithoutManualTick', 'Passed'), ('BasisUIHostTests/testCoreTextFourPartyStaggeredDeleteSameFrameABAAndDrawFlight', 'Passed'), ('BasisUIHostTests/testCoreTextHardNewlinesAndNarrowEmojiSurrogateSafety', 'Passed'), ('BasisUIHostTests/testCoreTextTypographyWeightAlignMaxLinesAndEllipsis', 'Passed'), ('BasisUIHostTests/testDef07NavAndSheetMonotonicTxIdSurvivesSameHostGenFullSync', 'Passed'), ('BasisUIHostTests/testDef08OpenBottomSheetRemoveAndDestroyRestoresSiblingA11yAndInputAndHandlesDualSheets', 'Passed'), ('BasisUIHostTests/testDef09NavOverlayTransitionTransformSyncsAcrossPhase2OrderAndResizeWithoutExtraFocusRestore', 'Passed'), ('BasisUIHostTests/testEndurance200RoundsRealUIKitCoreTextAndZeroLeaks', 'Passed'), ('BasisUIHostTests/testEventSeqSaturationAtInt32Max', 'Passed'), ('BasisUIHostTests/testFocusFailureAndFullSyncCorrectionUnpinsVirtualListRow', 'Passed'), ('BasisUIHostTests/testListEditor18StepGoldenReconciliationFromUIViewHierarchy', 'Passed'), ('BasisUIHostTests/testListEditorScale50kWindowBoundsScrollOriginAndRealCoreText', 'Passed'), ('BasisUIHostTests/testLiveAppWindowMountAndInteractiveUIKit', 'Passed'), ('BasisUIHostTests/testMediaFormsEndToEndImagesCanvasDrawImageFormsClippingAndKeyboardAvoidance', 'Passed'), ('BasisUIHostTests/testMediaFormsFileUriTraversalUnregisterAnd200RoundImageIOZeroLeaks', 'Passed'), ('BasisUIHostTests/testMultiBottomSheetAggregateIsolationDynamicInsertReorderAndAllSiblingsFocusRestore', 'Passed'), ('BasisUIHostTests/testMultilineTextFieldVisiblePlaceholderLabel', 'Passed'), ('BasisUIHostTests/testNavCanvas19StepGoldenReconciliationFromUIViewHierarchy', 'Passed'), ('BasisUIHostTests/testNavCanvasRealCoreTextFontScaleHapticDedupAndMultiTouchRelease', 'Passed'), ('BasisUIHostTests/testNestedScrollViewBoundsOriginProtectionMultilineImeAndVersionFencing', 'Passed'), ('BasisUIHostTests/testNonButtonBoxPointerEventsTouchAndContainerPassthrough', 'Passed'), ('BasisUIHostTests/testReconnectExtPreservesKeyboardInsetAndFontScale', 'Passed'), ('BasisUIHostTests/testScrollViewHorizontalAndDisabledAxisLockingAndBoundsClamping', 'Passed'), ('BasisUIHostTests/testShowcase15StepGoldenReconciliationFromUIViewHierarchy', 'Passed'), ('BasisUIHostTests/testShowcaseTrajectoryWithRealCoreTextAndDraw', 'Passed')]
+BASIS_UI_IOS_ENDURANCE rounds=200 normal=100 abrupt=100 weak_remaining=0 elapsed_ms=27453.4 clean=1
+BASIS_UI_IOS_CUSTOM_ROOT depth=5 views=15 texts=3 buttons=3 press_ops=1 reconnect=1 label_matched=0 clean=1
+UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+UI nav-and-canvas golden trajectory reconciled: steps=19 bytes=540703 demo_ignore_count=0 exact_match=1 failed=0 unknown=0
+iOS UI host verification passed: sdks=2 moonbit_init=1 tests=30 golden_reconciled=3 failed=0 unknown=0
+=== Xcode Release build settings OTHER_CFLAGS ===
+    OTHER_CFLAGS = -fwrapv -fno-strict-aliasing -ffp-contract=off
+    WARNING_CFLAGS = -Wall -Wextra -Werror -Wswitch-enum
+=== moon fmt --check ./src README.mbt.md & moon check --deny-warn ===
+=== Check .deps cleanliness ===
+.deps/delta: 0
+.deps/layout: 0
+.deps/locus: 0
+=== Changed files & Phase 1 boundary check ===
+ M platforms/android_ui/app/src/androidTest/java/lab/fluxion/basis/ui/BasisUIHostInstrumentedTest.java
+ M platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIActivity.java
+ M platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIGeometry.java
+ M platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIHost.java
+ M platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/UiNative.java
+ M platforms/android_ui/app/src/test/java/lab/fluxion/basis/ui/BasisUIGeometryUnitTest.java
+ M platforms/android_ui/bridge_ui.c
+ M platforms/ios_ui/BasisUI.xcodeproj/project.pbxproj
+ M platforms/ios_ui/BasisUIHost.h
+ M platforms/ios_ui/BasisUIHost.m
+ M platforms/ios_ui/BasisUIHostTests.m
+ M platforms/shared/basis_ui_host.c
+ M platforms/shared/basis_ui_roundtrip.c
+ M platforms/shared/basis_ui_wire.h
+ M scripts/build-ui-root.sh
+ M scripts/check-ui-jni.py
+ M src/ui_native/entry.mbt
+ M src/ui_native/entry_test.mbt
+ M src/ui_native/pkg.generated.mbti
+?? docs/external-app-packaging-and-ios-build/

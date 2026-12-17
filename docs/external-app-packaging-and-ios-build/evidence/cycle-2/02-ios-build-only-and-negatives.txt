@@ -1,0 +1,27 @@
+==> [ios_standalone] Building src/ui_native release artifact...
+Artifacts:
+  fluxionlab/basis/ui_native  native  /Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/_build/native/release/build/fluxionlab/basis/ui_native/ui_native.a
+==> [ios_standalone] Compiling libbasis_ui.a for arm64-apple-ios16.0-simulator (iphonesimulator)...
+==> [ios_standalone] Building standalone BasisUI.app (bundle_id=lab.fluxion.test.buildonly, app_name=Build Only Demo)...
+==> [ios_standalone] Bundling external assets from /tmp/basis-m02-standalone-demo/assets into /Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/_build/hosts/ui_m02_ios_buildonly/Build_Only_Demo.app/assets/...
+==> [ios_standalone] Applying ad-hoc codesign and verifying bundle invariants...
+iOS UI standalone app verified: app=/Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/_build/hosts/ui_m02_ios_buildonly/Build_Only_Demo.app bundle_id=lab.fluxion.test.buildonly app_name=Build Only Demo moonbit_init=1 assets=2 smoke=0 failed=0 unknown=0
+=== 3. Negative checks for build-ios-ui.sh ===
+PASS_REJECTED [ios-unknown-flag] rc=2 :: Usage: scripts/build-ios-ui.sh [options]
+PASS_REJECTED [ios-missing-custom-root] rc=1 :: Missing or empty --custom-root C source: /tmp/does-not-exist-basis.c
+PASS_REJECTED [ios-missing-assets-dir] rc=1 :: Missing --assets-dir directory: /tmp/does-not-exist-basis-assets
+PASS_REJECTED [ios-bad-expect-asset-scheme] rc=1 :: --expect-asset must start with asset://, got: 'icon.png'
+PASS_REJECTED [ios-bad-expect-asset-traversal] rc=1 :: Unsafe asset:// relative path: 'asset://../icon.png'
+PASS_REJECTED [ios-bad-bundle-id] rc=2 :: Invalid --bundle-id: bad bundle id!
+PASS_REJECTED [ios-missing-expected-asset-in-bundle] rc=1 :: ==> [ios_standalone] Using custom root C source: /Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/_build/hosts/ui_m02_ext/ui_native.c
+=== 4. Negative checks for build-android-ui.sh ===
+PASS_REJECTED [android-unknown-flag] rc=2 :: Usage: scripts/build-android-ui.sh [build|test|smoke] [options]
+PASS_REJECTED [android-duplicate-mode] rc=2 :: Usage: scripts/build-android-ui.sh [build|test|smoke] [options]
+PASS_REJECTED [android-missing-custom-root] rc=1 :: Missing or empty custom root C source: /tmp/does-not-exist-basis.c
+PASS_REJECTED [android-missing-assets-dir] rc=1 :: Missing --assets-dir directory: /tmp/does-not-exist-basis-assets
+PASS_REJECTED [android-bad-expect-asset-scheme] rc=1 :: --expect-asset must start with asset://, got: 'icon.png'
+PASS_REJECTED [android-bad-expect-asset-traversal] rc=1 :: Unsafe asset:// relative path: 'asset://../Article.png'
+PASS_REJECTED [android-missing-expected-asset] rc=1 :: Expected asset not found or empty: asset://missing_icon.png (assets_dir=/private/tmp/basis-m02-standalone-demo/assets, builtin=/Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/platforms/android_ui/app/src/main/assets)
+PASS_REJECTED [android-bad-application-id] rc=2 :: Invalid --application-id: not valid
+PASS_REJECTED [android-assets-dir-missing-value] rc=2 :: Usage: scripts/build-android-ui.sh [build|test|smoke] [options]
+ALL_NEGATIVE_CHECKS_PASSED=1

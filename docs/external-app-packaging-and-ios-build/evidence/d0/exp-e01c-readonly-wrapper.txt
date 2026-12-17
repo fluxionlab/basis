@@ -1,0 +1,25 @@
+=== EXP E-01c: Separate wrapper module in _build reading external moon.mod read-only ===
+Finished. moon: ran 62 tasks, now up to date
+Artifacts:
+  basis_bridge/app_entry/entry  native  /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-wrap.xF8n8y/_build/native/release/build/basis_bridge/app_entry/entry/entry.a
+0000000000000000 T _basis_ui_register_wake
+0000000000000000 T _basis_ui_stat
+000000000000022c T _basis_ui_unregister_wake
+00000000000003ec T _basis_ui_unregister_wake_all
+00000000000003f4 T _basis_ui_request_frame
+0000000000000524 T _basis_ui_install
+000000000000054c T _basis_ui_shape
+0000000000000828 T _basis_ui_metric
+0000000000000854 T _basis_ui_line_count
+0000000000000868 T _basis_ui_retire
+0000000000000888 T _basis_ui_submit
+00000000000018d4 T _basis_ui_dispose
+0000000000002384 T _basis_ui_reconnect
+00000000000023ac T _basis_ui_reconnect_ext
+00000000000023b0 T _basis_ui_flush
+000000000000260c T _basis_ui_canvas_pointer
+0000000000002edc T _basis_ui_enqueue_event
+0000000000003d30 T _basis_ui_mount
+0000000000005bf8 T _basis_ui_select_root
+0000000000005dd0 T _moonbit_init
+READONLY_EXTERNAL_WRAPPER_OK=1

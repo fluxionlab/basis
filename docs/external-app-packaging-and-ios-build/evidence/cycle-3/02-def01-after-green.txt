@@ -1,0 +1,75 @@
+=== [1] Syntax check ===
+bash -n OK
+=== [2] Same command as pre-fix RED: default root + --out /private/tmp/basis-c3-red-repro ===
+==> [ios_standalone] Building src/ui_native release artifact...
+Finished. moon: no work to do
+Artifacts:
+  fluxionlab/basis/ui_native  native  /Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/_build/native/release/build/fluxionlab/basis/ui_native/ui_native.a
+==> [ios_standalone] Compiling libbasis_ui.a for arm64-apple-ios16.0-simulator (iphonesimulator)...
+==> [ios_standalone] Using iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Device already booted, nothing to do.
+
+==> [ios_standalone] Building standalone BasisUI.app (bundle_id=lab.fluxion.basis.ui.host, app_name=BasisUI)...
+==> [ios_standalone] Applying ad-hoc codesign and verifying bundle invariants...
+/private/tmp/basis-c3-red-repro/BasisUI.app: replacing existing signature
+==> [ios_standalone] Running Simulator --smoke-test for lab.fluxion.basis.ui.host...
+BASIS_UI_IOS_SMOKE_OK views=15 accepted_frames=1 instance=1 assets=none alive=1
+iOS UI standalone app verified: app=/private/tmp/basis-c3-red-repro/BasisUI.app bundle_id=lab.fluxion.basis.ui.host app_name=BasisUI moonbit_init=1 assets=0 smoke=1 failed=0 unknown=0
+--- smoke.stdout (/private/tmp default root) ---
+BASIS_UI_IOS_SMOKE mounted=1 views=15 accepted_frames=1 instance=1
+lab.fluxion.basis.ui.host: 13911
+=== [3] Prepare read-only external multi-pkg module & assets ===
+=== [4] External multi-pkg + 0700 /tmp mktemp --out --smoke-test ===
+==> [ios_standalone] Using custom root C source: /tmp/basis-c3-ext-demo/root_out/ui_native.c
+==> [ios_standalone] Compiling libbasis_ui.a for arm64-apple-ios16.0-simulator (iphonesimulator)...
+==> [ios_standalone] Using iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Device already booted, nothing to do.
+
+==> [ios_standalone] Building standalone BasisUI.app (bundle_id=lab.fluxion.test.c3tmp0700, app_name=StandaloneDemo)...
+==> [ios_standalone] Bundling external assets from /tmp/basis-c3-ext-demo/assets into /tmp/basis-c3-0700.50tcAZ/ios_out/StandaloneDemo.app/assets/...
+==> [ios_standalone] Applying ad-hoc codesign and verifying bundle invariants...
+/tmp/basis-c3-0700.50tcAZ/ios_out/StandaloneDemo.app: replacing existing signature
+==> [ios_standalone] Running Simulator --smoke-test for lab.fluxion.test.c3tmp0700...
+BASIS_UI_IOS_SMOKE_OK views=5 accepted_frames=1 instance=1 assets=asset://icon.png(24x24),asset://nested/badge.png(32x16) alive=1
+iOS UI standalone app verified: app=/tmp/basis-c3-0700.50tcAZ/ios_out/StandaloneDemo.app bundle_id=lab.fluxion.test.c3tmp0700 app_name=StandaloneDemo moonbit_init=1 assets=2 smoke=1 failed=0 unknown=0
+=== [5] External multi-pkg + 0755 /private/tmp --out --smoke-test ===
+==> [ios_standalone] Using custom root C source: /tmp/basis-c3-ext-demo/root_out/ui_native.c
+==> [ios_standalone] Compiling libbasis_ui.a for arm64-apple-ios16.0-simulator (iphonesimulator)...
+==> [ios_standalone] Using iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Device already booted, nothing to do.
+
+==> [ios_standalone] Building standalone BasisUI.app (bundle_id=lab.fluxion.test.c3priv0755, app_name=StandaloneDemo)...
+==> [ios_standalone] Bundling external assets from /tmp/basis-c3-ext-demo/assets into /private/tmp/basis-c3-0755/ios_out/StandaloneDemo.app/assets/...
+==> [ios_standalone] Applying ad-hoc codesign and verifying bundle invariants...
+/private/tmp/basis-c3-0755/ios_out/StandaloneDemo.app: replacing existing signature
+==> [ios_standalone] Running Simulator --smoke-test for lab.fluxion.test.c3priv0755...
+BASIS_UI_IOS_SMOKE_OK views=5 accepted_frames=1 instance=1 assets=asset://icon.png(24x24),asset://nested/badge.png(32x16) alive=1
+iOS UI standalone app verified: app=/private/tmp/basis-c3-0755/ios_out/StandaloneDemo.app bundle_id=lab.fluxion.test.c3priv0755 app_name=StandaloneDemo moonbit_init=1 assets=2 smoke=1 failed=0 unknown=0
+=== [6] External multi-pkg + $HOME --out --smoke-test ===
+==> [ios_standalone] Using custom root C source: /tmp/basis-c3-ext-demo/root_out/ui_native.c
+==> [ios_standalone] Compiling libbasis_ui.a for arm64-apple-ios16.0-simulator (iphonesimulator)...
+==> [ios_standalone] Using iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Device already booted, nothing to do.
+
+==> [ios_standalone] Building standalone BasisUI.app (bundle_id=lab.fluxion.test.c3home, app_name=StandaloneDemo)...
+==> [ios_standalone] Bundling external assets from /tmp/basis-c3-ext-demo/assets into /Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/_build/hosts/ui_c3_home_ios/StandaloneDemo.app/assets/...
+==> [ios_standalone] Applying ad-hoc codesign and verifying bundle invariants...
+/Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/_build/hosts/ui_c3_home_ios/StandaloneDemo.app: replacing existing signature
+==> [ios_standalone] Running Simulator --smoke-test for lab.fluxion.test.c3home...
+BASIS_UI_IOS_SMOKE_OK views=5 accepted_frames=1 instance=1 assets=asset://icon.png(24x24),asset://nested/badge.png(32x16) alive=1
+iOS UI standalone app verified: app=/Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/_build/hosts/ui_c3_home_ios/StandaloneDemo.app bundle_id=lab.fluxion.test.c3home app_name=StandaloneDemo moonbit_init=1 assets=2 smoke=1 failed=0 unknown=0
+=== [7] Corrupt PNG + /tmp --out --smoke-test fast rejection ===
+CORRUPT_PNG_TMP_RC=1 elapsed=12s
+Expected asset failed to decode during iOS smoke test: asset://icon.png
+--- stdout ---
+BASIS_UI_IOS_SMOKE mounted=1 views=5 accepted_frames=1 instance=1
+BASIS_UI_IOS_ASSET_FAILED source=asset://icon.png
+BASIS_UI_IOS_ASSET_LOADED source=asset://nested/badge.png width=32 height=16
+
+=== [8] Verify zero lingering simctl launch processes ===
+LINGERING_SIMCTL=''
+ALL_DEF01_MATRIX_PASSED=1

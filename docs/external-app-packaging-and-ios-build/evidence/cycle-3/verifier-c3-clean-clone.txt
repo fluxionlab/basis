@@ -1,0 +1,389 @@
+=== [1] CLEAN CLONE & DEPS SETUP ===
+16e572179acffd1f7abcd662878b3a3b87b30c5f
+=== [2] UPSTREAM .deps CLEANLINESS ===
+delta: rev=7a803b7 dirty=0
+layout: rev=4639a57 dirty=0
+locus: rev=51ecabf dirty=0
+=== [3] BOUNDARY & PHASE 1 LOCK CHECK ===
+changed_files=22 violations=0
+=== [4] CRLF / SYNTAX / ANDROID ASSETS / MBTI / FACADE ===
+crlf_check=OK
+bash_syntax=OK
+total 8
+drwxr-xr-x@ 3 draco  wheel    96 Dec 18 03:58 .
+drwxr-xr-x@ 6 draco  wheel   192 Dec 18 03:58 ..
+-rw-r--r--@ 1 draco  wheel  1749 Dec 18 03:58 Article.png
+Finished. moon: ran 39 tasks, now up to date
+Finished. moon: ran 5 tasks, now up to date
+mbti_drift=0
+UI facade check passed: ui_values=17 ui_types=37 ui_methods=405 builders=10 blueprints=6 leaked=0 ignore_hits=0 unknown=0
+  [PASS negative mutation rejected] ui_unauthorized_top_level_fn: src/ui/pkg.generated.mbti violation: leaked=0 ([]) unknown=1 (['val:debug_dump_tree'])
+  [PASS negative mutation rejected] ui_software_canvas_backing_type_leak: src/ui/pkg.generated.mbti violation: leaked=1 (['decl:type SoftwareCanvasBacking']) unknown=0 ([])
+  [PASS negative mutation rejected] ui_golden_symbol_leak: src/ui/pkg.generated.mbti violation: leaked=1 (['val:nav_canvas_golden_root']) unknown=0 ([])
+  [PASS negative mutation rejected] ui_builder_missing_mount: src/ui/pkg.generated.mbti missing facade items: values=[] types=[] impls=[] missing_methods=['ButtonBuilder::mount'] (total_missing_methods=1)
+  [PASS negative mutation rejected] ui_raw_hook_method_leak: src/ui/pkg.generated.mbti violation: leaked=1 (['method:UiApp::canvas_pointer_raw']) unknown=0 ([])
+  [PASS negative mutation rejected] demo_blueprint_ignore_injected: non-comment `ignore(` found in UI business blueprints/README: hits=1 (/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmpt2zzvew9/showcase.mbt:[216])
+  [PASS negative mutation rejected] readme_ui_block_ignore_injected: non-comment `ignore(` found in UI business blueprints/README: hits=1 (/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmpt2zzvew9/README_bad.mbt.md:[196])
+  [PASS negative mutation rejected] root_pkg_extra_export: src/pkg.generated.mbti leaked/extra exports: values=['leaked_root_helper'] types=[] methods=[] impls=[]
+  [PASS negative mutation rejected] app_pkg_missing_phase1_root: src/app/pkg.generated.mbti missing Phase 1 root(s): ['canvas']
+  [PASS negative mutation rejected] ui_struct_field_backing_leak: src/ui/pkg.generated.mbti violation: leaked=1 (['field:VirtualView.mut canvas_backing : SoftwareCanvasBacking?']) unknown=0 ([])
+  [PASS negative mutation rejected] ui_missing_whitelisted_method: src/ui/pkg.generated.mbti missing facade items: values=[] types=[] impls=[] missing_methods=['ButtonBuilder::on_press'] (total_missing_methods=1)
+  [PASS negative mutation rejected] ui_opaque_struct_public_field_leak: src/ui/pkg.generated.mbti violation: leaked=1 (['opaque_field:UiApp.core_state : Int32']) unknown=0 ([])
+  [PASS negative mutation rejected] ui_opaque_struct_missing_private_marker: src/ui/pkg.generated.mbti violation: leaked=1 (['missing_private_fields:ViewCtx']) unknown=0 ([])
+  [PASS negative mutation rejected] ui_public_struct_forbidden_field_word: src/ui/pkg.generated.mbti violation: leaked=1 (['field:UiStats.debug_hook_raw : Int32']) unknown=0 ([])
+  [PASS negative mutation rejected] endurance_demo_missing_required: missing required UI business blueprint: /var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmpicare368/src/ui_demos/endurance_demo.mbt
+  [PASS positive control] string_literal_ignore_allowed
+  [PASS negative mutation rejected] ignore_after_string_and_char_quote: non-comment `ignore(` found in UI business blueprints/README: hits=1 (/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmpicare368/bad_after_str.mbt:[216])
+  [PASS negative mutation rejected] ignore_inside_string_interpolation: non-comment `ignore(` found in UI business blueprints/README: hits=1 (/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmpicare368/bad_interp.mbt:[216])
+UI facade qualification passed: mutations_rejected=17 ui_values=17 ui_types=37 ui_methods=405 builders=10 blueprints=6 leaked=0 ignore_hits=0 unknown=0
+=== [5A] DEFAULT ROOT + DEFAULT --out (inside /tmp/basis-verify-c3) --smoke-test ===
+==> [ios_standalone] Building src/ui_native release artifact...
+Finished. moon: ran 59 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/ui_native  native  /private/tmp/basis-verify-c3/_build/native/release/build/fluxionlab/basis/ui_native/ui_native.a
+==> [ios_standalone] Compiling libbasis_ui.a for arm64-apple-ios16.0-simulator (iphonesimulator)...
+==> [ios_standalone] Using iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Device already booted, nothing to do.
+
+==> [ios_standalone] Building standalone BasisUI.app (bundle_id=lab.fluxion.basis.ui.host, app_name=BasisUI)...
+==> [ios_standalone] Applying ad-hoc codesign and verifying bundle invariants...
+/tmp/basis-verify-c3/_build/hosts/ui_ios_standalone/BasisUI.app: replacing existing signature
+==> [ios_standalone] Running Simulator --smoke-test for lab.fluxion.basis.ui.host...
+BASIS_UI_IOS_SMOKE_OK views=15 accepted_frames=1 instance=1 assets=none alive=1
+iOS UI standalone app verified: app=/tmp/basis-verify-c3/_build/hosts/ui_ios_standalone/BasisUI.app bundle_id=lab.fluxion.basis.ui.host app_name=BasisUI moonbit_init=1 assets=0 smoke=1 failed=0 unknown=0
+cleanup_check=OK (app lab.fluxion.basis.ui.host absent, 0 simctl launch processes)
+case_5A=PASS
+=== [5B] PREPARE READONLY EXTERNAL MULTI-PKG MODULE + ASSETS ===
+generated_assets=OK
+Missing `name = "..."` in /private/tmp/basis-c3-ext-mod.3pWpsz/moon.mod
+zsh:142: no matches found: /tmp/basis-c3-ios-0700.*
+=== [5B] PREPARE READONLY EXTERNAL MULTI-PKG MODULE + ASSETS ===
+generated_assets=OK
+==> [ui_root] Building single release foreign_library archive via read-only external module wrapper (pages::home_root)...
+Error: [0029]
+   ╭─[ /private/tmp/basis-c3-ext-mod.COtFu4/src/models/moon.pkg:2:3 ]
+   │
+ 2 │   "fluxionlab/basis/ui",
+   │   ──────────┬──────────  
+   │             ╰──────────── Error Warning (unused_package): Unused package 'fluxionlab/basis/ui'
+───╯
+Failed with 0 warnings, 1 errors.
+Error: failed to run build for target Native
+
+Caused by:
+    failed when building project
+=== [5B-retry] PREPARE READONLY EXTERNAL MULTI-PKG MODULE + ASSETS ===
+generated_assets=OK
+==> [ui_root] Building single release foreign_library archive via read-only external module wrapper (pages::home_root)...
+Error: [0013]
+   ╭─[ /private/tmp/basis-c3-ext-mod.sPm0pw/src/pages/home.mbt:4:5 ]
+   │
+ 4 │   ..column(fn(col) {
+   │     ───┬──  
+   │        ╰──── Error Warning (unresolved_type_variable): The type of this expression is ((_/0) -> _/1) -> _/2, which contains unresolved type variables. The type variable is default to Unit.
+───╯
+Error: [4015]
+   ╭─[ /private/tmp/basis-c3-ext-mod.sPm0pw/src/pages/home.mbt:4:5 ]
+   │
+ 4 │   ..column(fn(col) {
+   │     ───┬──  
+   │        ╰──── Type @fluxionlab/basis/ui.ViewCtx has no method column.
+───╯
+Error: [4015]
+   ╭─[ /private/tmp/basis-c3-ext-mod.sPm0pw/src/pages/home.mbt:5:10 ]
+   │
+ 5 │     col..text(@models.title_text())..mount()
+   │          ──┬─  
+   │            ╰─── Type _/0 has no method text.
+───╯
+Error: [4015]
+   ╭─[ /private/tmp/basis-c3-ext-mod.sPm0pw/src/pages/home.mbt:6:10 ]
+   │
+ 6 │     col..image(@models.icon_uri())..size(24.0, 24.0)..mount()
+   │          ──┬──  
+   │            ╰──── Type _/0 has no method image.
+───╯
+Error: [4015]
+   ╭─[ /private/tmp/basis-c3-ext-mod.sPm0pw/src/pages/home.mbt:7:10 ]
+   │
+ 7 │     col..image(@models.nested_uri())..size(32.0, 16.0)..mount()
+   │          ──┬──  
+   │            ╰──── Type _/0 has no method image.
+───╯
+Error: [4015]
+   ╭─[ /private/tmp/basis-c3-ext-mod.sPm0pw/src/pages/home.mbt:8:10 ]
+   │
+ 8 │     col..image(@models.override_uri())..size(16.0, 16.0)..mount()
+   │          ──┬──  
+   │            ╰──── Type _/0 has no method image.
+───╯
+Failed with 0 warnings, 6 errors.
+Error: failed to run build for target Native
+
+Caused by:
+    failed when building project
+=== [5B-clean] PREPARE READONLY EXTERNAL MULTI-PKG MODULE + ASSETS ===
+generated_assets=OK
+==> [ui_root] Building single release foreign_library archive via read-only external module wrapper (pages::home_root)...
+Error: [4014]
+    ╭─[ /private/tmp/basis-c3-ext-mod.Gwog24/src/pages/home.mbt:3:3 ]
+    │
+  3 │ ╭─▶   @ui.column(ctx)
+    ┆ ┆   
+ 10 │ ├─▶   ..mount()
+    │ │                 
+    │ ╰───────────────── Expr Type Mismatch
+        has type : @fluxionlab/basis/ui.ContainerBuilder
+        wanted   : Unit
+────╯
+Error: [4139]
+   ╭─[ /private/tmp/basis-c3-ext-mod.Gwog24/src/pages/home.mbt:5:5 ]
+   │
+ 5 │     @ui.static_text(col, @models.title_text())..mount()
+   │     ─────────────────────────┬─────────────────────────  
+   │                              ╰─────────────────────────── This expression has type @fluxionlab/basis/ui.TextBuilder, its value cannot be implicitly ignored (hint: use `ignore(...)` or `let _ = ...` to explicitly ignore it).
+───╯
+Error: [4139]
+   ╭─[ /private/tmp/basis-c3-ext-mod.Gwog24/src/pages/home.mbt:6:5 ]
+   │
+ 6 │     @ui.image(col, @models.icon_uri())..mount()
+   │     ─────────────────────┬─────────────────────  
+   │                          ╰─────────────────────── This expression has type @fluxionlab/basis/ui.ImageBuilder, its value cannot be implicitly ignored (hint: use `ignore(...)` or `let _ = ...` to explicitly ignore it).
+───╯
+Error: [4139]
+   ╭─[ /private/tmp/basis-c3-ext-mod.Gwog24/src/pages/home.mbt:7:5 ]
+   │
+ 7 │     @ui.image(col, @models.nested_uri())..mount()
+   │     ──────────────────────┬──────────────────────  
+   │                           ╰──────────────────────── This expression has type @fluxionlab/basis/ui.ImageBuilder, its value cannot be implicitly ignored (hint: use `ignore(...)` or `let _ = ...` to explicitly ignore it).
+───╯
+Error: [4014]
+   ╭─[ /private/tmp/basis-c3-ext-mod.Gwog24/src/pages/home.mbt:8:5 ]
+   │
+ 8 │     @ui.image(col, @models.override_uri())..mount()
+   │     ───────────────────────┬───────────────────────  
+   │                            ╰───────────────────────── Expr Type Mismatch
+        has type : @fluxionlab/basis/ui.ImageBuilder
+        wanted   : Unit
+───╯
+Failed with 0 warnings, 5 errors.
+Error: failed to run build for target Native
+
+Caused by:
+    failed when building project
+=== [5B-run] PREPARE READONLY EXTERNAL MULTI-PKG MODULE + ASSETS ===
+generated_assets=OK
+==> [ui_root] Building single release foreign_library archive via read-only external module wrapper (pages::home_root)...
+Finished. moon: ran 62 tasks, now up to date
+Artifacts:
+  basis_bridge/app_entry/entry  native  /private/tmp/basis-c3-ext-out.n26B5z/tmp/ext-wrapper.Zp7aHu/_build/native/release/build/basis_bridge/app_entry/entry/entry.a
+==> [ui_root] Compiling generated C and shared C11 verifier...
+==> [ui_root] Verifying single moonbit_init and #borrow ABI boundaries...
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=10 callbacks=7 failed=0 unknown=0
+Built single-archive UI v2 root: out=/tmp/basis-c3-ext-out.n26B5z archive=/tmp/basis-c3-ext-out.n26B5z/ui_native.a generated=/tmp/basis-c3-ext-out.n26B5z/ui_native.c roundtrip=/tmp/basis-c3-ext-out.n26B5z/basis_ui_roundtrip moonbit_init=1
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=10 callbacks=7 failed=0 unknown=0
+=== [5C] EXTERNAL READONLY ROOT + 0700 /tmp --out + NESTED/OVERRIDE ASSETS + SPACE APP NAME ===
+drwx------@ 2 draco  wheel  64 Dec 18 04:01 /tmp/basis-c3-ios-0700.ZBnsBB
+/tmp/basis-c3-ios-0700.ZBnsBB/C3_Standalone_App.app: replacing existing signature
+==> [ios_standalone] Using custom root C source: /tmp/basis-c3-ext-out.n26B5z/ui_native.c
+==> [ios_standalone] Compiling libbasis_ui.a for arm64-apple-ios16.0-simulator (iphonesimulator)...
+==> [ios_standalone] Using iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Device already booted, nothing to do.
+
+==> [ios_standalone] Building standalone BasisUI.app (bundle_id=lab.fluxion.c3.standalone, app_name=C3 Standalone App)...
+==> [ios_standalone] Bundling external assets from /tmp/basis-c3-assets-good.MFiCar into /tmp/basis-c3-ios-0700.ZBnsBB/C3_Standalone_App.app/assets/...
+==> [ios_standalone] Applying ad-hoc codesign and verifying bundle invariants...
+==> [ios_standalone] Running Simulator --smoke-test for lab.fluxion.c3.standalone...
+BASIS_UI_IOS_SMOKE_OK views=5 accepted_frames=1 instance=1 assets=asset://icon.png(24x24),asset://nested/badge.png(32x16),asset://Article.png(16x16) alive=1
+iOS UI standalone app verified: app=/tmp/basis-c3-ios-0700.ZBnsBB/C3_Standalone_App.app bundle_id=lab.fluxion.c3.standalone app_name=C3 Standalone App moonbit_init=1 assets=3 smoke=1 failed=0 unknown=0
+cleanup_check=OK (app lab.fluxion.c3.standalone absent, 0 simctl launch processes)
+case_5C=PASS
+=== [5D] EXTERNAL ROOT + 0755 /private/tmp --out ===
+==> [ios_standalone] Using custom root C source: /tmp/basis-c3-ext-out.n26B5z/ui_native.c
+==> [ios_standalone] Compiling libbasis_ui.a for arm64-apple-ios16.0-simulator (iphonesimulator)...
+==> [ios_standalone] Using iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Device already booted, nothing to do.
+
+==> [ios_standalone] Building standalone BasisUI.app (bundle_id=lab.fluxion.c3.priv0755, app_name=C3Priv0755)...
+==> [ios_standalone] Bundling external assets from /tmp/basis-c3-assets-good.MFiCar into /private/tmp/basis-c3-priv-0755/ios_out/C3Priv0755.app/assets/...
+==> [ios_standalone] Applying ad-hoc codesign and verifying bundle invariants...
+/private/tmp/basis-c3-priv-0755/ios_out/C3Priv0755.app: replacing existing signature
+==> [ios_standalone] Running Simulator --smoke-test for lab.fluxion.c3.priv0755...
+BASIS_UI_IOS_SMOKE_OK views=5 accepted_frames=1 instance=1 assets=asset://icon.png(24x24),asset://nested/badge.png(32x16) alive=1
+iOS UI standalone app verified: app=/private/tmp/basis-c3-priv-0755/ios_out/C3Priv0755.app bundle_id=lab.fluxion.c3.priv0755 app_name=C3Priv0755 moonbit_init=1 assets=3 smoke=1 failed=0 unknown=0
+cleanup_check=OK (app lab.fluxion.c3.priv0755 absent, 0 simctl launch processes)
+case_5D=PASS
+=== [5E] EXTERNAL ROOT + $HOME --out ===
+==> [ios_standalone] Using custom root C source: /tmp/basis-c3-ext-out.n26B5z/ui_native.c
+==> [ios_standalone] Compiling libbasis_ui.a for arm64-apple-ios16.0-simulator (iphonesimulator)...
+==> [ios_standalone] Using iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Device already booted, nothing to do.
+
+==> [ios_standalone] Building standalone BasisUI.app (bundle_id=lab.fluxion.c3.homeout, app_name=C3HomeOut)...
+==> [ios_standalone] Bundling external assets from /tmp/basis-c3-assets-good.MFiCar into /Users/draco/Library/Caches/basis-verify-c3-home/C3HomeOut.app/assets/...
+==> [ios_standalone] Applying ad-hoc codesign and verifying bundle invariants...
+/Users/draco/Library/Caches/basis-verify-c3-home/C3HomeOut.app: replacing existing signature
+==> [ios_standalone] Running Simulator --smoke-test for lab.fluxion.c3.homeout...
+BASIS_UI_IOS_SMOKE_OK views=5 accepted_frames=1 instance=1 assets=asset://icon.png(24x24) alive=1
+iOS UI standalone app verified: app=/Users/draco/Library/Caches/basis-verify-c3-home/C3HomeOut.app bundle_id=lab.fluxion.c3.homeout app_name=C3HomeOut moonbit_init=1 assets=3 smoke=1 failed=0 unknown=0
+cleanup_check=OK (app lab.fluxion.c3.homeout absent, 0 simctl launch processes)
+case_5E=PASS
+=== [5F] NEGATIVE: CORRUPTED icon.png IN /tmp --out ===
+bad1_rc=1 elapsed=11s
+==> [ios_standalone] Bundling external assets from /tmp/basis-c3-assets-bad-icon.1OMMtK into /tmp/basis-c3-ios-bad1.Wot8oE/C3BadIcon.app/assets/...
+==> [ios_standalone] Applying ad-hoc codesign and verifying bundle invariants...
+/tmp/basis-c3-ios-bad1.Wot8oE/C3BadIcon.app: replacing existing signature
+==> [ios_standalone] Running Simulator --smoke-test for lab.fluxion.c3.badicon...
+Expected asset failed to decode during iOS smoke test: asset://icon.png
+--- stdout ---
+BASIS_UI_IOS_SMOKE mounted=1 views=5 accepted_frames=1 instance=1
+BASIS_UI_IOS_ASSET_LOADED source=asset://nested/badge.png width=32 height=16
+BASIS_UI_IOS_ASSET_FAILED source=asset://icon.png
+BASIS_UI_IOS_ASSET_LOADED source=asset://Article.png width=16 height=16
+cleanup_check=OK (app lab.fluxion.c3.badicon absent, 0 simctl launch processes)
+case_5F=PASS
+=== [5G] NEGATIVE ADVERSARIAL: CORRUPTED EXTERNAL Article.png OVERRIDING BUILT-IN ===
+bad2_rc=1 elapsed=12s
+==> [ios_standalone] Bundling external assets from /tmp/basis-c3-assets-bad-override.tndLR5 into /tmp/basis-c3-ios-bad2.ehri3y/C3BadOverride.app/assets/...
+==> [ios_standalone] Applying ad-hoc codesign and verifying bundle invariants...
+/tmp/basis-c3-ios-bad2.ehri3y/C3BadOverride.app: replacing existing signature
+==> [ios_standalone] Running Simulator --smoke-test for lab.fluxion.c3.badoverride...
+Expected asset failed to decode during iOS smoke test: asset://Article.png
+--- stdout ---
+BASIS_UI_IOS_SMOKE mounted=1 views=5 accepted_frames=1 instance=1
+BASIS_UI_IOS_ASSET_LOADED source=asset://nested/badge.png width=32 height=16
+BASIS_UI_IOS_ASSET_FAILED source=asset://Article.png
+BASIS_UI_IOS_ASSET_LOADED source=asset://icon.png width=24 height=24
+cleanup_check=OK (app lab.fluxion.c3.badoverride absent, 0 simctl launch processes)
+case_5G=PASS
+=== [5H] NEGATIVE ADVERSARIAL: PREMATURE CRASH ON LAUNCH ===
+Traceback (most recent call last):
+  File "<stdin>", line 6, in <module>
+AssertionError: basis_ui_create not found
+=== [5H-retry] NEGATIVE ADVERSARIAL: PREMATURE CRASH ON LAUNCH (MoonBit abort) ===
+==> [ui_root] Building single release foreign_library archive via read-only external module wrapper (app::crash_root)...
+Finished. moon: ran 61 tasks, now up to date
+Artifacts:
+  basis_bridge/app_entry/entry  native  /private/tmp/basis-c3-crash-out.ey0M4j/tmp/ext-wrapper.lnmE5T/_build/native/release/build/basis_bridge/app_entry/entry/entry.a
+==> [ui_root] Compiling generated C and shared C11 verifier...
+==> [ui_root] Verifying single moonbit_init and #borrow ABI boundaries...
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=10 callbacks=7 failed=0 unknown=0
+Built single-archive UI v2 root: out=/tmp/basis-c3-crash-out.ey0M4j archive=/tmp/basis-c3-crash-out.ey0M4j/ui_native.a generated=/tmp/basis-c3-crash-out.ey0M4j/ui_native.c roundtrip=/tmp/basis-c3-crash-out.ey0M4j/basis_ui_roundtrip moonbit_init=1
+crash_rc=1 elapsed=12s
+Device already booted, nothing to do.
+
+==> [ios_standalone] Building standalone BasisUI.app (bundle_id=lab.fluxion.c3.crash, app_name=C3Crash)...
+==> [ios_standalone] Applying ad-hoc codesign and verifying bundle invariants...
+/tmp/basis-c3-crash-ios.yr7oQG/C3Crash.app: replacing existing signature
+==> [ios_standalone] Running Simulator --smoke-test for lab.fluxion.c3.crash...
+Standalone iOS app process (app_pid=19284, simctl_pid=19271) exited prematurely before smoke criteria passed.
+--- stdout ---
+lab.fluxion.c3.crash: 19284
+
+--- stderr ---
+forced_crash_in_mount
+cleanup_check=OK (app lab.fluxion.c3.crash absent, 0 simctl launch processes)
+case_5H=PASS
+=== [6] CLI NEGATIVE CHECKS (iOS & Android) ===
+  [REJECTED rc=1] ios_missing_custom_root: Missing or empty --custom-root C source: /nonexistent/file.c
+  [REJECTED rc=1] ios_missing_assets_dir: Missing --assets-dir directory: /nonexistent/assets
+  [REJECTED rc=1] ios_bad_asset_scheme: --expect-asset must start with asset://, got: 'http://evil/x.png'
+  [REJECTED rc=1] ios_bad_asset_traversal: Unsafe asset:// relative path: 'asset://../etc/passwd'
+  [REJECTED rc=1] ios_missing_expected_asset: Expected asset not found or empty: asset://does_not_exist.png (assets_dir=None, builtin=/tmp/basis-verify-c3/platforms/shared/assets)
+  [REJECTED rc=2] ios_bad_bundle_id: Invalid --bundle-id: bad id!
+  [REJECTED rc=1] ios_bad_app_name: Invalid --app-name: '../bad'
+  [REJECTED rc=2] android_bad_mode: Usage: scripts/build-android-ui.sh [build|test|smoke] [options]
+  [REJECTED rc=1] android_missing_assets_dir: Missing --assets-dir directory: /nonexistent/dir
+  [REJECTED rc=1] android_bad_asset_traversal: Unsafe asset:// relative path: 'asset://../escape.png'
+  [REJECTED rc=2] android_bad_app_id: Usage: scripts/build-android-ui.sh [build|test|smoke] [options]
+  [REJECTED rc=1] android_missing_expected_asset: Expected asset not found or empty: asset://missing.png (assets_dir=None, builtin=/tmp/basis-verify-c3/platforms/android_ui/app/src/main/assets)
+cli_negatives=PASS
+=== [7] FULL scripts/test-ui-native.sh ON CLEAN CLONE ===
+==> [ui_native] Checking UI public facade invariants...
+UI facade check passed: ui_values=17 ui_types=37 ui_methods=405 builders=10 blueprints=6 leaked=0 ignore_hits=0 unknown=0
+==> [ui_native] Checking portable ISO C11 stub...
+==> [ui_native] Building foreign_library archive (release, --deny-warn)...
+Finished. moon: no work to do
+Artifacts:
+  fluxionlab/basis/ui_native  native  /private/tmp/basis-verify-c3/_build/native/release/build/fluxionlab/basis/ui_native/ui_native.a
+==> [ui_native] Verifying generated C against src/ui_native/abi.h...
+==> [ui_native] Compiling shared C11 pool, wire codec, canvas, host, and roundtrip...
+==> [ui_native] Checking archive ABI, single moonbit_init, and #borrow boundaries...
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=10 callbacks=7 failed=0 unknown=0
+==> [ui_native] Linking and running C11 roundtrip + Q-01 (15-step), Q-02 (18-step), Q-03 (19-step) golden trajectories + 50,000-row scale + 200-round RSS endurance...
+C11 endurance 200-round summary: endurance_rounds=200 rss_40=34308096 rss_80=34324480 rss_120=34979840 rss_160=34979840 rss_200=34996224 peak_rss=34996224 net_delta=688128 rss_stable=1 asan=0 clean=1
+C11 ui_native roundtrip passed: pool_tests=4 wire_tests=2 canvas_tests=2 host_tests=2 abi_tests=3 showcase_steps=15 list_editor_steps=18 scale_50k=1 nav_canvas_steps=19 endurance_rounds=200 rss_stable=1 clean=1
+UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+UI nav-and-canvas golden trajectory reconciled: steps=19 bytes=540703 demo_ignore_count=0 exact_match=1 failed=0 unknown=0
+==> [ui_native] Compiling and running C11 roundtrip under ASan + UBSan...
+C11 endurance 200-round summary: endurance_rounds=200 rss_40=128106496 rss_80=163299328 rss_120=198623232 rss_160=233750528 rss_200=268992512 peak_rss=268992512 net_delta=140886016 rss_stable=1 asan=1 clean=1
+C11 ui_native roundtrip passed: pool_tests=4 wire_tests=2 canvas_tests=2 host_tests=2 abi_tests=3 showcase_steps=15 list_editor_steps=18 scale_50k=1 nav_canvas_steps=19 endurance_rounds=200 rss_stable=1 clean=1
+==> [ui_native] Checking Android UI JNI boundary and strict C11 bridge...
+UI JNI verified: methods=42 callbacks=5 failed=0 unknown=0
+==> [ios_ui] Using iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Device already booted, nothing to do.
+
+==> [ios_ui] Compiling libbasis_ui.a for arm64-apple-ios16.0 (iphoneos)...
+==> [ios_ui] Building BasisUI.app for iphoneos...
+2026-12-18 04:03:56.367 xcodebuild[19694:99757207] [MT] IDESchemeActionsInvocationRecord: Device <DVTiPhonePlaceholder: 0x78adc62440 (Any iOS Device | undefined_arch)> is missing operatingSystemVersion, operatingSystemVersionWithBuildNumber.
+/tmp/basis-verify-c3/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphoneos/BasisUI.app/BasisUI: Mach-O 64-bit executable arm64
+/tmp/basis-verify-c3/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphoneos/BasisUI.app/BasisUI:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOS
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+==> [ios_ui] Compiling libbasis_ui.a for arm64-apple-ios16.0-simulator (iphonesimulator)...
+==> [ios_ui] Running BasisUIHostTests on iOS Simulator...
+Writing result bundle at path:
+	/tmp/basis-verify-c3/_build/hosts/ui_native/ios/run.Ta5ZCR/tests.xcresult
+
+2026-12-18 04:04:46.661 xcodebuild[19816:99757869] [MT] IDETestOperationsObserverDebug: 36.323 elapsed -- Testing started completed.
+2026-12-18 04:04:46.661 xcodebuild[19816:99757869] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-18 04:04:46.661 xcodebuild[19816:99757869] [MT] IDETestOperationsObserverDebug: 36.323 sec, +36.323 sec -- end
+Testing started
+BasisUI XCTest summary: Passed 30 of 30
+BasisUI XCTest discovered [('BasisUICustomRootTests/testDefaultCustomRootMountAndInteractiveUIKit', 'Passed'), ('BasisUIHostTests/testA11yIsolationBlocksTouchAndReleasesActiveFirstResponderWithFocusRestore', 'Passed'), ('BasisUIHostTests/testAsyncWakeCoalescesConcurrentThreadsAndSafeAfterDisposeAndReconnect', 'Passed'), ('BasisUIHostTests/testBorrowUplinkPointerImageFailedWrapAndDirectDispose', 'Passed'), ('BasisUIHostTests/testCanvasBackingIncrementalDamageUnionBitExactWithTranslucentOverlapAndLastErase', 'Passed'), ('BasisUIHostTests/testCanvasTouchAutoFlushRedrawsWithoutManualTick', 'Passed'), ('BasisUIHostTests/testCoreTextFourPartyStaggeredDeleteSameFrameABAAndDrawFlight', 'Passed'), ('BasisUIHostTests/testCoreTextHardNewlinesAndNarrowEmojiSurrogateSafety', 'Passed'), ('BasisUIHostTests/testCoreTextTypographyWeightAlignMaxLinesAndEllipsis', 'Passed'), ('BasisUIHostTests/testDef07NavAndSheetMonotonicTxIdSurvivesSameHostGenFullSync', 'Passed'), ('BasisUIHostTests/testDef08OpenBottomSheetRemoveAndDestroyRestoresSiblingA11yAndInputAndHandlesDualSheets', 'Passed'), ('BasisUIHostTests/testDef09NavOverlayTransitionTransformSyncsAcrossPhase2OrderAndResizeWithoutExtraFocusRestore', 'Passed'), ('BasisUIHostTests/testEndurance200RoundsRealUIKitCoreTextAndZeroLeaks', 'Passed'), ('BasisUIHostTests/testEventSeqSaturationAtInt32Max', 'Passed'), ('BasisUIHostTests/testFocusFailureAndFullSyncCorrectionUnpinsVirtualListRow', 'Passed'), ('BasisUIHostTests/testListEditor18StepGoldenReconciliationFromUIViewHierarchy', 'Passed'), ('BasisUIHostTests/testListEditorScale50kWindowBoundsScrollOriginAndRealCoreText', 'Passed'), ('BasisUIHostTests/testLiveAppWindowMountAndInteractiveUIKit', 'Passed'), ('BasisUIHostTests/testMediaFormsEndToEndImagesCanvasDrawImageFormsClippingAndKeyboardAvoidance', 'Passed'), ('BasisUIHostTests/testMediaFormsFileUriTraversalUnregisterAnd200RoundImageIOZeroLeaks', 'Passed'), ('BasisUIHostTests/testMultiBottomSheetAggregateIsolationDynamicInsertReorderAndAllSiblingsFocusRestore', 'Passed'), ('BasisUIHostTests/testMultilineTextFieldVisiblePlaceholderLabel', 'Passed'), ('BasisUIHostTests/testNavCanvas19StepGoldenReconciliationFromUIViewHierarchy', 'Passed'), ('BasisUIHostTests/testNavCanvasRealCoreTextFontScaleHapticDedupAndMultiTouchRelease', 'Passed'), ('BasisUIHostTests/testNestedScrollViewBoundsOriginProtectionMultilineImeAndVersionFencing', 'Passed'), ('BasisUIHostTests/testNonButtonBoxPointerEventsTouchAndContainerPassthrough', 'Passed'), ('BasisUIHostTests/testReconnectExtPreservesKeyboardInsetAndFontScale', 'Passed'), ('BasisUIHostTests/testScrollViewHorizontalAndDisabledAxisLockingAndBoundsClamping', 'Passed'), ('BasisUIHostTests/testShowcase15StepGoldenReconciliationFromUIViewHierarchy', 'Passed'), ('BasisUIHostTests/testShowcaseTrajectoryWithRealCoreTextAndDraw', 'Passed')]
+==> [ios_ui] Extracting iOS UIView-readback Q-01 (15-step), Q-02 (18-step) & Q-03 (19-step) golden JSONs and 200-round endurance summary...
+BASIS_UI_IOS_ENDURANCE rounds=200 normal=100 abrupt=100 weak_remaining=0 elapsed_ms=27546.4 clean=1
+BASIS_UI_IOS_CUSTOM_ROOT depth=5 views=15 texts=3 buttons=3 press_ops=1 reconnect=1 label_matched=0 clean=1
+UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+UI nav-and-canvas golden trajectory reconciled: steps=19 bytes=540703 demo_ignore_count=0 exact_match=1 failed=0 unknown=0
+/tmp/basis-verify-c3/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphonesimulator/BasisUI.app/BasisUI: Mach-O 64-bit executable arm64
+/tmp/basis-verify-c3/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphonesimulator/BasisUI.app/BasisUI:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOSSIMULATOR
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+iOS UI host verification passed: sdks=2 moonbit_init=1 tests=30 golden_reconciled=3 failed=0 unknown=0
+Android UI device tests not run locally. Set BASIS_ANDROID=required with SDK, Gradle, JDK and API 35 device.
+test_ui_native=PASS
+{"conclusion":"","jobs":[{"completedAt":"0001-01-01T00:00:00Z","conclusion":"","databaseId":154624006160,"name":"check (macos-latest)","startedAt":"2026-12-17T20:01:57Z","status":"in_progress","steps":[{"completedAt":"2026-12-17T20:02:02Z","conclusion":"success","name":"Set up job","number":1,"startedAt":"2026-12-17T20:01:58Z","status":"completed"},{"completedAt":"2026-12-17T20:02:05Z","conclusion":"success","name":"Run actions/checkout@v4","number":2,"startedAt":"2026-12-17T20:02:02Z","status":"completed"},{"completedAt":"2026-12-17T20:02:06Z","conclusion":"success","name":"Checkout fluxionlab/delta into .deps/delta","number":3,"startedAt":"2026-12-17T20:02:05Z","status":"completed"},{"completedAt":"2026-12-17T20:02:08Z","conclusion":"success","name":"Checkout fluxionlab/layout into .deps/layout","number":4,"startedAt":"2026-12-17T20:02:06Z","status":"completed"},{"completedAt":"2026-12-17T20:02:09Z","conclusion":"success","name":"Checkout fluxionlab/locus into .deps/locus","number":5,"startedAt":"2026-12-17T20:02:08Z","status":"completed"},{"completedAt":"2026-12-17T20:02:19Z","conclusion":"success","name":"Install MoonBit toolchain","number":6,"startedAt":"2026-12-17T20:02:09Z","status":"completed"},{"completedAt":"2026-12-17T20:02:20Z","conclusion":"success","name":"Setup Node.js","number":7,"startedAt":"2026-12-17T20:02:19Z","status":"completed"},{"completedAt":"0001-01-01T00:00:00Z","conclusion":"","name":"Run CI gates","number":8,"startedAt":"2026-12-17T20:02:20Z","status":"in_progress"},{"completedAt":"0001-01-01T00:00:00Z","conclusion":"","name":"Run actions/setup-java@v4","number":9,"startedAt":"0001-01-01T00:00:00Z","status":"pending"},{"completedAt":"0001-01-01T00:00:00Z","conclusion":"","name":"Run gradle/actions/setup-gradle@v4","number":10,"startedAt":"0001-01-01T00:00:00Z","status":"pending"},{"completedAt":"0001-01-01T00:00:00Z","conclusion":"","name":"Provision Android target and emulator access","number":11,"startedAt":"0001-01-01T00:00:00Z","status":"pending"},{"completedAt":"0001-01-01T00:00:00Z","conclusion":"","name":"Run Android gates on API 35","number":12,"startedAt":"0001-01-01T00:00:00Z","status":"pending"},{"completedAt":"0001-01-01T00:00:00Z","conclusion":"","name":"Post Setup Node.js","number":20,"startedAt":"0001-01-01T00:00:00Z","status":"pending"},{"completedAt":"0001-01-01T00:00:00Z","conclusion":"","name":"Post Checkout fluxionlab/locus into .deps/locus","number":21,"startedAt":"0001-01-01T00:00:00Z","status":"pending"},{"completedAt":"0001-01-01T00:00:00Z","conclusion":"","name":"Post Checkout fluxionlab/layout into .deps/layout","number":22,"startedAt":"0001-01-01T00:00:00Z","status":"pending"},{"completedAt":"0001-01-01T00:00:00Z","conclusion":"","name":"Post Checkout fluxionlab/delta into .deps/delta","number":23,"startedAt":"0001-01-01T00:00:00Z","status":"pending"},{"completedAt":"0001-01-01T00:00:00Z","conclusion":"","name":"Post Run actions/checkout@v4","number":24,"startedAt":"0001-01-01T00:00:00Z","status":"pending"}],"url":"https://github.com/fluxionlab/basis/actions/runs/50144111072/job/154624006160"},{"completedAt":"0001-01-01T00:00:00Z","conclusion":"","databaseId":154624006831,"name":"check (ubuntu-latest)","startedAt":"2026-12-17T19:57:00Z","status":"in_progress","steps":[{"completedAt":"2026-12-17T19:57:03Z","conclusion":"success","name":"Set up job","number":1,"startedAt":"2026-12-17T19:57:01Z","status":"completed"},{"completedAt":"2026-12-17T19:57:04Z","conclusion":"success","name":"Run actions/checkout@v4","number":2,"startedAt":"2026-12-17T19:57:03Z","status":"completed"},{"completedAt":"2026-12-17T19:57:05Z","conclusion":"success","name":"Checkout fluxionlab/delta into .deps/delta","number":3,"startedAt":"2026-12-17T19:57:04Z","status":"completed"},{"completedAt":"2026-12-17T19:57:06Z","conclusion":"success","name":"Checkout fluxionlab/layout into .deps/layout","number":4,"startedAt":"2026-12-17T19:57:05Z","status":"completed"},{"completedAt":"2026-12-17T19:57:06Z","conclusion":"success","name":"Checkout fluxionlab/locus into .deps/locus","number":5,"startedAt":"2026-12-17T19:57:06Z","status":"completed"},{"completedAt":"2026-12-17T19:57:12Z","conclusion":"success","name":"Install MoonBit toolchain","number":6,"startedAt":"2026-12-17T19:57:06Z","status":"completed"},{"completedAt":"2026-12-17T19:57:12Z","conclusion":"success","name":"Setup Node.js","number":7,"startedAt":"2026-12-17T19:57:12Z","status":"completed"},{"completedAt":"0001-01-01T00:00:00Z","conclusion":"","name":"Run CI gates","number":8,"startedAt":"2026-12-17T19:57:12Z","status":"in_progress"},{"completedAt":"0001-01-01T00:00:00Z","conclusion":"","name":"Run actions/setup-java@v4","number":9,"startedAt":"0001-01-01T00:00:00Z","status":"pending"},{"completedAt":"0001-01-01T00:00:00Z","conclusion":"","name":"Run gradle/actions/setup-gradle@v4","number":10,"startedAt":"0001-01-01T00:00:00Z","status":"pending"},{"completedAt":"0001-01-01T00:00:00Z","conclusion":"","name":"Provision Android target and emulator access","number":11,"startedAt":"0001-01-01T00:00:00Z","status":"pending"},{"completedAt":"0001-01-01T00:00:00Z","conclusion":"","name":"Run Android gates on API 35","number":12,"startedAt":"0001-01-01T00:00:00Z","status":"pending"},{"completedAt":"0001-01-01T00:00:00Z","conclusion":"","name":"Post Setup Node.js","number":20,"startedAt":"0001-01-01T00:00:00Z","status":"pending"},{"completedAt":"0001-01-01T00:00:00Z","conclusion":"","name":"Post Checkout fluxionlab/locus into .deps/locus","number":21,"startedAt":"0001-01-01T00:00:00Z","status":"pending"},{"completedAt":"0001-01-01T00:00:00Z","conclusion":"","name":"Post Checkout fluxionlab/layout into .deps/layout","number":22,"startedAt":"0001-01-01T00:00:00Z","status":"pending"},{"completedAt":"0001-01-01T00:00:00Z","conclusion":"","name":"Post Checkout fluxionlab/delta into .deps/delta","number":23,"startedAt":"0001-01-01T00:00:00Z","status":"pending"},{"completedAt":"0001-01-01T00:00:00Z","conclusion":"","name":"Post Run actions/checkout@v4","number":24,"startedAt":"0001-01-01T00:00:00Z","status":"pending"}],"url":"https://github.com/fluxionlab/basis/actions/runs/50144111072/job/154624006831"},{"completedAt":"0001-01-01T00:00:00Z","conclusion":"","databaseId":154624006935,"name":"check (ubuntu-24.04, true)","startedAt":"2026-12-17T19:56:57Z","status":"in_progress","steps":[{"completedAt":"2026-12-17T19:57:01Z","conclusion":"success","name":"Set up job","number":1,"startedAt":"2026-12-17T19:56:58Z","status":"completed"},{"completedAt":"2026-12-17T19:57:03Z","conclusion":"success","name":"Run actions/checkout@v4","number":2,"startedAt":"2026-12-17T19:57:01Z","status":"completed"},{"completedAt":"2026-12-17T19:57:04Z","conclusion":"success","name":"Checkout fluxionlab/delta into .deps/delta","number":3,"startedAt":"2026-12-17T19:57:03Z","status":"completed"},{"completedAt":"2026-12-17T19:57:05Z","conclusion":"success","name":"Checkout fluxionlab/layout into .deps/layout","number":4,"startedAt":"2026-12-17T19:57:04Z","status":"completed"},{"completedAt":"2026-12-17T19:57:05Z","conclusion":"success","name":"Checkout fluxionlab/locus into .deps/locus","number":5,"startedAt":"2026-12-17T19:57:05Z","status":"completed"},{"completedAt":"2026-12-17T19:57:15Z","conclusion":"success","name":"Install MoonBit toolchain","number":6,"startedAt":"2026-12-17T19:57:05Z","status":"completed"},{"completedAt":"2026-12-17T19:57:15Z","conclusion":"success","name":"Setup Node.js","number":7,"startedAt":"2026-12-17T19:57:15Z","status":"completed"},{"completedAt":"2026-12-17T19:57:15Z","conclusion":"skipped","name":"Run CI gates","number":8,"startedAt":"2026-12-17T19:57:15Z","status":"completed"},{"completedAt":"2026-12-17T19:57:19Z","conclusion":"success","name":"Run actions/setup-java@v4","number":9,"startedAt":"2026-12-17T19:57:15Z","status":"completed"},{"completedAt":"2026-12-17T19:57:30Z","conclusion":"success","name":"Run gradle/actions/setup-gradle@v4","number":10,"startedAt":"2026-12-17T19:57:19Z","status":"completed"},{"completedAt":"2026-12-17T19:57:53Z","conclusion":"success","name":"Provision Android target and emulator access","number":11,"startedAt":"2026-12-17T19:57:30Z","status":"completed"},{"completedAt":"0001-01-01T00:00:00Z","conclusion":"","name":"Run Android gates on API 35","number":12,"startedAt":"2026-12-17T19:57:53Z","status":"in_progress"},{"completedAt":"0001-01-01T00:00:00Z","conclusion":"","name":"Post Run gradle/actions/setup-gradle@v4","number":18,"startedAt":"0001-01-01T00:00:00Z","status":"pending"},{"completedAt":"0001-01-01T00:00:00Z","conclusion":"","name":"Post Run actions/setup-java@v4","number":19,"startedAt":"0001-01-01T00:00:00Z","status":"pending"},{"completedAt":"0001-01-01T00:00:00Z","conclusion":"","name":"Post Setup Node.js","number":20,"startedAt":"0001-01-01T00:00:00Z","status":"pending"},{"completedAt":"0001-01-01T00:00:00Z","conclusion":"","name":"Post Checkout fluxionlab/locus into .deps/locus","number":21,"startedAt":"0001-01-01T00:00:00Z","status":"pending"},{"completedAt":"0001-01-01T00:00:00Z","conclusion":"","name":"Post Checkout fluxionlab/layout into .deps/layout","number":22,"startedAt":"0001-01-01T00:00:00Z","status":"pending"},{"completedAt":"0001-01-01T00:00:00Z","conclusion":"","name":"Post Checkout fluxionlab/delta into .deps/delta","number":23,"startedAt":"0001-01-01T00:00:00Z","status":"pending"},{"completedAt":"0001-01-01T00:00:00Z","conclusion":"","name":"Post Run actions/checkout@v4","number":24,"startedAt":"0001-01-01T00:00:00Z","status":"pending"}],"url":"https://github.com/fluxionlab/basis/actions/runs/50144111072/job/154624006935"}],"status":"in_progress"}

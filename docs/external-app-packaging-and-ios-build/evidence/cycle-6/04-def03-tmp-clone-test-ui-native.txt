@@ -1,0 +1,107 @@
+==> [ui_native] Checking UI public facade invariants...
+UI facade check passed: ui_values=17 ui_types=37 ui_methods=405 builders=10 blueprints=6 leaked=0 ignore_hits=0 unknown=0
+==> [ui_native] Checking portable ISO C11 stub...
+==> [ui_native] Building foreign_library archive (release, --deny-warn)...
+Finished. moon: ran 59 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/ui_native  native  /private/tmp/basis-def03-green/_build/native/release/build/fluxionlab/basis/ui_native/ui_native.a
+==> [ui_native] Verifying generated C against src/ui_native/abi.h...
+==> [ui_native] Compiling shared C11 pool, wire codec, canvas, host, and roundtrip...
+==> [ui_native] Checking archive ABI, single moonbit_init, and #borrow boundaries...
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=10 callbacks=7 failed=0 unknown=0
+==> [ui_native] Linking and running C11 roundtrip + Q-01 (15-step), Q-02 (18-step), Q-03 (19-step) golden trajectories + 50,000-row scale + 200-round RSS endurance...
+C11 endurance 200-round summary: endurance_rounds=200 rss_40=34177024 rss_80=34177024 rss_120=34832384 rss_160=34832384 rss_200=34865152 peak_rss=34865152 net_delta=688128 rss_stable=1 asan=0 clean=1
+C11 ui_native roundtrip passed: pool_tests=4 wire_tests=2 canvas_tests=2 host_tests=2 abi_tests=3 showcase_steps=15 list_editor_steps=18 scale_50k=1 nav_canvas_steps=19 endurance_rounds=200 rss_stable=1 clean=1
+UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+UI nav-and-canvas golden trajectory reconciled: steps=19 bytes=540703 demo_ignore_count=0 exact_match=1 failed=0 unknown=0
+==> [ui_native] Compiling and running C11 roundtrip under ASan + UBSan...
+C11 endurance 200-round summary: endurance_rounds=200 rss_40=128090112 rss_80=163282944 rss_120=198606848 rss_160=233734144 rss_200=268976128 peak_rss=268976128 net_delta=140886016 rss_stable=1 asan=1 clean=1
+C11 ui_native roundtrip passed: pool_tests=4 wire_tests=2 canvas_tests=2 host_tests=2 abi_tests=3 showcase_steps=15 list_editor_steps=18 scale_50k=1 nav_canvas_steps=19 endurance_rounds=200 rss_stable=1 clean=1
+==> [ui_native] Checking Android UI JNI boundary and strict C11 bridge...
+UI JNI verified: methods=42 callbacks=5 failed=0 unknown=0
+==> [ios_ui] Using iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Device already booted, nothing to do.
+
+==> [ios_ui] Compiling libbasis_ui.a for arm64-apple-ios16.0 (iphoneos)...
+==> [ios_ui] Building BasisUI.app for iphoneos...
+2026-12-18 04:49:19.185 xcodebuild[41646:99883773] [MT] IDESchemeActionsInvocationRecord: Device <DVTiPhonePlaceholder: 0x75a5c46440 (Any iOS Device | undefined_arch)> is missing operatingSystemVersion, operatingSystemVersionWithBuildNumber.
+/tmp/basis-def03-green/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphoneos/BasisUI.app/BasisUI: Mach-O 64-bit executable arm64
+/tmp/basis-def03-green/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphoneos/BasisUI.app/BasisUI:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOS
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+==> [ios_ui] Compiling libbasis_ui.a for arm64-apple-ios16.0-simulator (iphonesimulator)...
+==> [ios_ui] Running BasisUIHostTests on iOS Simulator...
+Writing result bundle at path:
+	/tmp/basis-def03-green/_build/hosts/ui_native/ios/run.ZR6XZV/tests.xcresult
+
+2026-12-18 04:50:09.294 xcodebuild[41750:99884385] [MT] IDETestOperationsObserverDebug: 36.148 elapsed -- Testing started completed.
+2026-12-18 04:50:09.294 xcodebuild[41750:99884385] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-18 04:50:09.294 xcodebuild[41750:99884385] [MT] IDETestOperationsObserverDebug: 36.148 sec, +36.148 sec -- end
+Testing started
+BasisUI XCTest summary: Passed 30 of 30
+BasisUI XCTest discovered [('BasisUICustomRootTests/testDefaultCustomRootMountAndInteractiveUIKit', 'Passed'), ('BasisUIHostTests/testA11yIsolationBlocksTouchAndReleasesActiveFirstResponderWithFocusRestore', 'Passed'), ('BasisUIHostTests/testAsyncWakeCoalescesConcurrentThreadsAndSafeAfterDisposeAndReconnect', 'Passed'), ('BasisUIHostTests/testBorrowUplinkPointerImageFailedWrapAndDirectDispose', 'Passed'), ('BasisUIHostTests/testCanvasBackingIncrementalDamageUnionBitExactWithTranslucentOverlapAndLastErase', 'Passed'), ('BasisUIHostTests/testCanvasTouchAutoFlushRedrawsWithoutManualTick', 'Passed'), ('BasisUIHostTests/testCoreTextFourPartyStaggeredDeleteSameFrameABAAndDrawFlight', 'Passed'), ('BasisUIHostTests/testCoreTextHardNewlinesAndNarrowEmojiSurrogateSafety', 'Passed'), ('BasisUIHostTests/testCoreTextTypographyWeightAlignMaxLinesAndEllipsis', 'Passed'), ('BasisUIHostTests/testDef07NavAndSheetMonotonicTxIdSurvivesSameHostGenFullSync', 'Passed'), ('BasisUIHostTests/testDef08OpenBottomSheetRemoveAndDestroyRestoresSiblingA11yAndInputAndHandlesDualSheets', 'Passed'), ('BasisUIHostTests/testDef09NavOverlayTransitionTransformSyncsAcrossPhase2OrderAndResizeWithoutExtraFocusRestore', 'Passed'), ('BasisUIHostTests/testEndurance200RoundsRealUIKitCoreTextAndZeroLeaks', 'Passed'), ('BasisUIHostTests/testEventSeqSaturationAtInt32Max', 'Passed'), ('BasisUIHostTests/testFocusFailureAndFullSyncCorrectionUnpinsVirtualListRow', 'Passed'), ('BasisUIHostTests/testListEditor18StepGoldenReconciliationFromUIViewHierarchy', 'Passed'), ('BasisUIHostTests/testListEditorScale50kWindowBoundsScrollOriginAndRealCoreText', 'Passed'), ('BasisUIHostTests/testLiveAppWindowMountAndInteractiveUIKit', 'Passed'), ('BasisUIHostTests/testMediaFormsEndToEndImagesCanvasDrawImageFormsClippingAndKeyboardAvoidance', 'Passed'), ('BasisUIHostTests/testMediaFormsFileUriTraversalUnregisterAnd200RoundImageIOZeroLeaks', 'Passed'), ('BasisUIHostTests/testMultiBottomSheetAggregateIsolationDynamicInsertReorderAndAllSiblingsFocusRestore', 'Passed'), ('BasisUIHostTests/testMultilineTextFieldVisiblePlaceholderLabel', 'Passed'), ('BasisUIHostTests/testNavCanvas19StepGoldenReconciliationFromUIViewHierarchy', 'Passed'), ('BasisUIHostTests/testNavCanvasRealCoreTextFontScaleHapticDedupAndMultiTouchRelease', 'Passed'), ('BasisUIHostTests/testNestedScrollViewBoundsOriginProtectionMultilineImeAndVersionFencing', 'Passed'), ('BasisUIHostTests/testNonButtonBoxPointerEventsTouchAndContainerPassthrough', 'Passed'), ('BasisUIHostTests/testReconnectExtPreservesKeyboardInsetAndFontScale', 'Passed'), ('BasisUIHostTests/testScrollViewHorizontalAndDisabledAxisLockingAndBoundsClamping', 'Passed'), ('BasisUIHostTests/testShowcase15StepGoldenReconciliationFromUIViewHierarchy', 'Passed'), ('BasisUIHostTests/testShowcaseTrajectoryWithRealCoreTextAndDraw', 'Passed')]
+==> [ios_ui] Extracting iOS UIView-readback Q-01 (15-step), Q-02 (18-step) & Q-03 (19-step) golden JSONs and 200-round endurance summary...
+BASIS_UI_IOS_ENDURANCE rounds=200 normal=100 abrupt=100 weak_remaining=0 elapsed_ms=27437.9 clean=1
+BASIS_UI_IOS_CUSTOM_ROOT depth=5 views=15 texts=3 buttons=3 press_ops=1 reconnect=1 label_matched=0 clean=1
+UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+UI nav-and-canvas golden trajectory reconciled: steps=19 bytes=540703 demo_ignore_count=0 exact_match=1 failed=0 unknown=0
+/tmp/basis-def03-green/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphonesimulator/BasisUI.app/BasisUI: Mach-O 64-bit executable arm64
+/tmp/basis-def03-green/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphonesimulator/BasisUI.app/BasisUI:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOSSIMULATOR
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+iOS UI host verification passed: sdks=2 moonbit_init=1 tests=30 golden_reconciled=3 failed=0 unknown=0
+Android UI device tests not run locally. Set BASIS_ANDROID=required with SDK, Gradle, JDK and API 35 device.
+==> [ui_native] Running out-of-repo external multi-package app end-to-end verification...
+==> [external_app] Verified external workspace outside basis repo: /private/var/tmp/basis-ext-e2e.ApOX5l
+==> [external_app] Verified 2 sub-package blueprints with 0 non-comment ignore(
+==> [external_app] Building read-only external multi-package app via build-ui-root.sh --external-mod...
+==> [ui_root] Building single release foreign_library archive via read-only external module wrapper (acme/field_notes/pages::field_notes_root)...
+Finished. moon: ran 62 tasks, now up to date
+Artifacts:
+  basis_bridge/app_entry/entry  native  /private/var/tmp/basis-ext-e2e.ApOX5l/out_native/tmp/ext-wrapper.A2AMr0/_build/native/release/build/basis_bridge/app_entry/entry/entry.a
+==> [ui_root] Compiling generated C and shared C11 verifier...
+==> [ui_root] Verifying single moonbit_init and #borrow ABI boundaries...
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=10 callbacks=7 failed=0 unknown=0
+Built single-archive UI v2 root: out=/private/var/tmp/basis-ext-e2e.ApOX5l/out_native archive=/private/var/tmp/basis-ext-e2e.ApOX5l/out_native/ui_native.a generated=/private/var/tmp/basis-ext-e2e.ApOX5l/out_native/ui_native.c roundtrip=/private/var/tmp/basis-ext-e2e.ApOX5l/out_native/basis_ui_roundtrip moonbit_init=1
+==> [external_app] Running C11 default-root interaction, reconnect & strict teardown verification...
+C11 default root verification passed: depth=7 views=17 texts=3 buttons=3 press_ops=1 reconnect=1 label_matched=1 clean=1
+==> [external_app] Running C11 comprehensive feature probe (Bold, secure+on_submit, asset:// PNG, canvas pointer, NavStack+BottomSheet, wake)...
+C11 external feature probe passed: bold=1 secure_submit=1 asset_png=24x24 canvas_pointer=1 nav_stack=1 bottom_sheet=1 wakes=4 clean=1
+==> [external_app] Building & smoke-testing standalone iOS Simulator .app with external PNG asset...
+==> [ios_standalone] Using custom root C source: /private/var/tmp/basis-ext-e2e.ApOX5l/out_native/ui_native.c
+==> [ios_standalone] Compiling libbasis_ui.a for arm64-apple-ios16.0-simulator (iphonesimulator)...
+==> [ios_standalone] Using iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Device already booted, nothing to do.
+
+==> [ios_standalone] Building standalone BasisUI.app (bundle_id=lab.fluxion.external.fieldnotes, app_name=FieldNotes)...
+==> [ios_standalone] Bundling external assets from /private/var/tmp/basis-ext-e2e.ApOX5l/assets into /private/var/tmp/basis-ext-e2e.ApOX5l/out_ios/FieldNotes.app/assets/...
+==> [ios_standalone] Applying ad-hoc codesign and verifying bundle invariants...
+/private/var/tmp/basis-ext-e2e.ApOX5l/out_ios/FieldNotes.app: replacing existing signature
+==> [ios_standalone] Running Simulator --smoke-test for lab.fluxion.external.fieldnotes...
+BASIS_UI_IOS_SMOKE_OK views=17 accepted_frames=1 instance=1 assets=asset://icons/badge.png(24x24) alive=1
+iOS UI standalone app verified: app=/private/var/tmp/basis-ext-e2e.ApOX5l/out_ios/FieldNotes.app bundle_id=lab.fluxion.external.fieldnotes app_name=FieldNotes moonbit_init=1 assets=1 smoke=1 failed=0 unknown=0
+External multi-package app E2E passed: ext_root=/private/var/tmp/basis-ext-e2e.ApOX5l pkgs=2 readonly=1 c11=1 ios=1 android=0 failed=0 unknown=0

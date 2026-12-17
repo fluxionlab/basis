@@ -1,0 +1,21 @@
+=== DEF-01 Pre-Fix RED reproduction on daa3e29 ===
+==> [ios_standalone] Building src/ui_native release artifact...
+Finished. moon: no work to do
+Artifacts:
+  fluxionlab/basis/ui_native  native  /Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/_build/native/release/build/fluxionlab/basis/ui_native/ui_native.a
+==> [ios_standalone] Compiling libbasis_ui.a for arm64-apple-ios16.0-simulator (iphonesimulator)...
+==> [ios_standalone] Using iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Device already booted, nothing to do.
+
+==> [ios_standalone] Building standalone BasisUI.app (bundle_id=lab.fluxion.basis.ui.host, app_name=BasisUI)...
+==> [ios_standalone] Applying ad-hoc codesign and verifying bundle invariants...
+/private/tmp/basis-c3-red-repro/BasisUI.app: replacing existing signature
+==> [ios_standalone] Running Simulator --smoke-test for lab.fluxion.basis.ui.host...
+lab.fluxion.basis.ui.host: 11243
+Standalone iOS smoke test timed out (matched_smoke=None, missing_assets=[]).
+--- stdout ---
+
+--- stderr ---
+
+PRE_FIX_RC=0 stdout_bytes=0

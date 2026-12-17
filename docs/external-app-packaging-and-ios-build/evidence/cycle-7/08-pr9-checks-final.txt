@@ -1,0 +1,3 @@
+check (macos-latest)	pass	1h32m17s	https://github.com/fluxionlab/basis/actions/runs/50154725412/job/154682662657	
+check (ubuntu-24.04, true)	pass	24m46s	https://github.com/fluxionlab/basis/actions/runs/50154725412/job/154682666333	
+check (ubuntu-latest)	pass	15m51s	https://github.com/fluxionlab/basis/actions/runs/50154725412/job/154682664312	

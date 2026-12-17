@@ -1,0 +1,5 @@
+=== EXP d1-B01: External TMPDIR resolution under poisoned TMPDIR ===
+Case1(poisoned TMPDIR) -> /private/tmp/basis-ext-e2e.aee5qptx
+Case2(clean TMPDIR=/tmp) -> /private/tmp/basis-ext-e2e.160sdi7w
+Case3(negative explicit in-repo) rc=1 out=ERROR: BASIS_EXTERNAL_TMPDIR (/Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/_build/hosts) overlaps basis repo (/Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build)
+EXP_D1_B01_OK=1

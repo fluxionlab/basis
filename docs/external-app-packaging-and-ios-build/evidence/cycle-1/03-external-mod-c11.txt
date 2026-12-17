@@ -1,0 +1,21 @@
+=== 3. --external-mod read-only multi-package (C11 + ABI + negative checks) ===
+==> [ui_root] Building single release foreign_library archive via read-only external module wrapper (acme/notes_app/pages::notes_app_root)...
+Finished. moon: ran 62 tasks, now up to date
+Artifacts:
+  basis_bridge/app_entry/entry  native  /Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/_build/hosts/ui_external_m01/tmp/ext-wrapper.dQqqgS/_build/native/release/build/basis_bridge/app_entry/entry/entry.a
+==> [ui_root] Compiling generated C and shared C11 verifier...
+==> [ui_root] Verifying single moonbit_init and #borrow ABI boundaries...
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=10 callbacks=7 failed=0 unknown=0
+Built single-archive UI v2 root: out=/Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/_build/hosts/ui_external_m01 archive=/Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/_build/hosts/ui_external_m01/ui_native.a generated=/Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/_build/hosts/ui_external_m01/ui_native.c roundtrip=/Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/_build/hosts/ui_external_m01/basis_ui_roundtrip moonbit_init=1
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=10 callbacks=7 failed=0 unknown=0
+C11 default root verification passed: depth=2 views=4 texts=1 buttons=1 press_ops=1 reconnect=1 label_matched=1 clean=1
+--- Negative checks ---
+PASS negative: missing --entry-pkg rejected
+PASS negative: nonexistent --entry-pkg rejected
+PASS negative: mixing --custom and --external-mod rejected

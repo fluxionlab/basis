@@ -1,0 +1,20 @@
+BEFORE_RED_NO_BUILD_DIR=1
+==> [external_app] Verified external workspace outside basis repo: /private/var/tmp/basis-ext-e2e.ZIldWR
+==> [external_app] Verified 2 sub-package blueprints with 0 non-comment ignore(
+==> [external_app] Building read-only external multi-package app via build-ui-root.sh --external-mod...
+==> [ui_root] Building single release foreign_library archive via read-only external module wrapper (acme/field_notes/pages::field_notes_root)...
+Finished. moon: ran 62 tasks, now up to date
+Artifacts:
+  basis_bridge/app_entry/entry  native  /private/var/tmp/basis-ext-e2e.ZIldWR/out_native/tmp/ext-wrapper.5JAX72/_build/native/release/build/basis_bridge/app_entry/entry/entry.a
+==> [ui_root] Compiling generated C and shared C11 verifier...
+==> [ui_root] Verifying single moonbit_init and #borrow ABI boundaries...
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=10 callbacks=7 failed=0 unknown=0
+Built single-archive UI v2 root: out=/private/var/tmp/basis-ext-e2e.ZIldWR/out_native archive=/private/var/tmp/basis-ext-e2e.ZIldWR/out_native/ui_native.a generated=/private/var/tmp/basis-ext-e2e.ZIldWR/out_native/ui_native.c roundtrip=/private/var/tmp/basis-ext-e2e.ZIldWR/out_native/basis_ui_roundtrip moonbit_init=1
+==> [external_app] Running C11 default-root interaction, reconnect & strict teardown verification...
+C11 default root verification passed: depth=7 views=17 texts=3 buttons=3 press_ops=1 reconnect=1 label_matched=1 clean=1
+==> [external_app] Running C11 comprehensive feature probe (Bold, secure+on_submit, asset:// PNG, canvas pointer, NavStack+BottomSheet, wake)...
+clang: error: unable to make temporary file: No such file or directory
+DEF03_RED_RC=1

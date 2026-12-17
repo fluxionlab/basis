@@ -1,0 +1,41 @@
+=== Merging PR #9 (--merge, keeping branch) ===
+From github.com:fluxionlab/basis
+   2cff934..88c846e  main       -> origin/main
+=== PR #9 post-merge metadata ===
+{"headRefOid":"84b4e62cf62a7f7d5a934fc3ba184a36f808e2a8","isDraft":false,"mergeCommit":{"oid":"88c846eee4e3451ff4bafb5f2007de24d8e694e1"},"mergedAt":"2026-12-17T23:05:31Z","number":9,"state":"MERGED","url":"https://github.com/fluxionlab/basis/pull/9"}
+=== Ancestor & branch retention checks ===
+LOCAL_BRANCH_IS_ANCESTOR_RC=0
+REMOTE_BRANCH_IS_ANCESTOR_RC=0
+LOCAL_HEAD=84b4e62cf62a7f7d5a934fc3ba184a36f808e2a8
+ORIGIN_BRANCH=84b4e62cf62a7f7d5a934fc3ba184a36f808e2a8
+ORIGIN_MAIN=88c846eee4e3451ff4bafb5f2007de24d8e694e1
+84b4e62cf62a7f7d5a934fc3ba184a36f808e2a8	refs/heads/external-app-packaging-and-ios-build
+=== Post-merge diff summary vs base 2cff934 ===
+ README.mbt.md                                      |  68 +-
+ docs/mobile-architecture-overview.md               |  15 +-
+ docs/ui-v2/run.md                                  | 127 ++-
+ platforms/android_ui/app/build.gradle              |  21 +-
+ .../basis/ui/BasisUIHostInstrumentedTest.java      |  93 +++
+ .../java/lab/fluxion/basis/ui/BasisUIActivity.java |  46 +-
+ .../java/lab/fluxion/basis/ui/BasisUIGeometry.java |  39 +
+ .../java/lab/fluxion/basis/ui/BasisUIHost.java     |  23 +
+ .../main/java/lab/fluxion/basis/ui/UiNative.java   |   8 +
+ .../fluxion/basis/ui/BasisUIGeometryUnitTest.java  |  48 ++
+ platforms/android_ui/bridge_ui.c                   |  38 +-
+ platforms/ios_ui/BasisUI.xcodeproj/project.pbxproj |   1 +
+ platforms/ios_ui/BasisUIHost.h                     |   1 +
+ platforms/ios_ui/BasisUIHost.m                     |  56 +-
+ platforms/ios_ui/BasisUIHostTests.m                |  39 +
+ platforms/shared/basis_ui_host.c                   |  24 +-
+ platforms/shared/basis_ui_roundtrip.c              |  36 +
+ platforms/shared/basis_ui_wire.h                   |   9 +
+ scripts/build-android-ui.sh                        | 294 ++++++-
+ scripts/build-ios-ui.sh                            | 491 ++++++++++++
+ scripts/build-ui-root.sh                           | 323 +++++++-
+ scripts/check-ui-jni.py                            |   6 +-
+ scripts/test-external-app.sh                       | 852 +++++++++++++++++++++
+ scripts/test-ui-native.sh                          |  25 +
+ src/ui_native/entry.mbt                            |  10 +-
+ src/ui_native/entry_test.mbt                       |  20 +
+ src/ui_native/pkg.generated.mbti                   |   2 +
+ 27 files changed, 2616 insertions(+), 99 deletions(-)

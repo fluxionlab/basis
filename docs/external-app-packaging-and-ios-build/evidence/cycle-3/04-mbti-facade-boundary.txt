@@ -1,0 +1,13 @@
+=== MBTI + Facade + Boundary ===
+UI facade check passed: ui_values=17 ui_types=37 ui_methods=405 builders=10 blueprints=6 leaked=0 ignore_hits=0 unknown=0
+.deps/delta dirty=0
+.deps/layout dirty=0
+.deps/locus dirty=0
+total 8
+drwxr-xr-x@ 3 draco  staff    96 Dec 18 02:39 .
+drwxr-xr-x@ 6 draco  staff   192 Dec 18 02:39 ..
+-rw-r--r--@ 1 draco  staff  1749 Dec 18 02:39 Article.png
+ platforms/android_ui/app/build.gradle | 14 ++++----
+ platforms/ios_ui/BasisUIHost.m        |  5 +--
+ scripts/build-ios-ui.sh               | 62 +++++++++++++++++++++++++----------
+ 3 files changed, 55 insertions(+), 26 deletions(-)

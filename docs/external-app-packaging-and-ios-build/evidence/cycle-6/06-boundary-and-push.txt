@@ -1,0 +1,44 @@
+=== HEAD commit ===
+84b4e62cf62a7f7d5a934fc3ba184a36f808e2a8
+commit 84b4e62cf62a7f7d5a934fc3ba184a36f808e2a8
+Author: Zhenyu Hou <skyking_H@hotmail.com>
+Date:   Fri Dec 18 04:51:04 2026 +0800
+
+    fix(ci): switch test-external-app.sh TMPDIR into external workspace tmp dir
+
+ scripts/test-external-app.sh | 4 +++-
+ 1 file changed, 3 insertions(+), 1 deletion(-)
+=== All changed files vs origin/main ===
+README.mbt.md
+docs/mobile-architecture-overview.md
+docs/ui-v2/run.md
+platforms/android_ui/app/build.gradle
+platforms/android_ui/app/src/androidTest/java/lab/fluxion/basis/ui/BasisUIHostInstrumentedTest.java
+platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIActivity.java
+platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIGeometry.java
+platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIHost.java
+platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/UiNative.java
+platforms/android_ui/app/src/test/java/lab/fluxion/basis/ui/BasisUIGeometryUnitTest.java
+platforms/android_ui/bridge_ui.c
+platforms/ios_ui/BasisUI.xcodeproj/project.pbxproj
+platforms/ios_ui/BasisUIHost.h
+platforms/ios_ui/BasisUIHost.m
+platforms/ios_ui/BasisUIHostTests.m
+platforms/shared/basis_ui_host.c
+platforms/shared/basis_ui_roundtrip.c
+platforms/shared/basis_ui_wire.h
+scripts/build-android-ui.sh
+scripts/build-ios-ui.sh
+scripts/build-ui-root.sh
+scripts/check-ui-jni.py
+scripts/test-external-app.sh
+scripts/test-ui-native.sh
+src/ui_native/entry.mbt
+src/ui_native/entry_test.mbt
+src/ui_native/pkg.generated.mbti
+=== .deps cleanliness ===
+delta: 0 dirty
+layout: 0 dirty
+locus: 0 dirty
+=== PR #9 recent runs ===
+[{"conclusion":"","createdAt":"2026-12-17T20:35:39Z","databaseId":50151736747,"headSha":"b2587bd1de7326130387567763180c741ee5d8b5","status":"in_progress"},{"conclusion":"","createdAt":"2026-12-17T20:19:27Z","databaseId":50148576611,"headSha":"0902d3efd3497acdeed5adfdd24d046a3df5cfc7","status":"in_progress"},{"conclusion":"cancelled","createdAt":"2026-12-17T19:56:54Z","databaseId":50144111072,"headSha":"16e572179acffd1f7abcd662878b3a3b87b30c5f","status":"completed"},{"conclusion":"failure","createdAt":"2026-12-17T19:33:55Z","databaseId":50139573654,"headSha":"daa3e290ac4ab3912f8ac2e1b7a7dd0ef7449f60","status":"completed"}]

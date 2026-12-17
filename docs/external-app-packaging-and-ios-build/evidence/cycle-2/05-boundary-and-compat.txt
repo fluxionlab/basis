@@ -1,0 +1,99 @@
+=== 1. Check format ===
+Finished. moon: ran 5 tasks, now up to date
+=== 2. Check custom root backwards compat (C11 + iOS) ===
+==> [ui_root] Typechecking custom root across native, js, wasm-gc (--deny-warn)...
+Finished. moon: ran 30 tasks, now up to date
+Finished. moon: ran 29 tasks, now up to date
+Finished. moon: ran 29 tasks, now up to date
+==> [ui_root] Building single release foreign_library archive (src/ui_native)...
+Finished. moon: ran 60 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/ui_native  native  /Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/_build/hosts/ui_custom/tmp/build.FuJIjV/_build/native/release/build/fluxionlab/basis/ui_native/ui_native.a
+==> [ui_root] Compiling generated C and shared C11 verifier...
+==> [ui_root] Verifying single moonbit_init and #borrow ABI boundaries...
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=10 callbacks=7 failed=0 unknown=0
+Built single-archive UI v2 root: out=/Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/_build/hosts/ui_custom archive=/Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/_build/hosts/ui_custom/ui_native.a generated=/Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/_build/hosts/ui_custom/ui_native.c roundtrip=/Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/_build/hosts/ui_custom/basis_ui_roundtrip moonbit_init=1
+C11 default root verification passed: depth=5 views=13 texts=3 buttons=2 press_ops=1 reconnect=1 label_matched=1 clean=1
+==> [ios_ui] Using iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Device already booted, nothing to do.
+
+==> [ios_ui] Compiling libbasis_ui.a for arm64-apple-ios16.0 (iphoneos)...
+==> [ios_ui] Building BasisUI.app for iphoneos...
+2026-12-18 03:32:50.654 xcodebuild[5267:99667664] [MT] IDESchemeActionsInvocationRecord: Device <DVTiPhonePlaceholder: 0x78a9c4a440 (Any iOS Device | undefined_arch)> is missing operatingSystemVersion, operatingSystemVersionWithBuildNumber.
+/Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphoneos/BasisUI.app/BasisUI: Mach-O 64-bit executable arm64
+/Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphoneos/BasisUI.app/BasisUI:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOS
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+==> [ios_ui] Compiling libbasis_ui.a for arm64-apple-ios16.0-simulator (iphonesimulator)...
+==> [ios_ui] Running BasisUICustomRootTests on iOS Simulator...
+Writing result bundle at path:
+	/Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/_build/hosts/ui_native/ios/run.GIvCMk/tests.xcresult
+
+2026-12-18 03:33:02.775 xcodebuild[5338:99668159] [MT] IDETestOperationsObserverDebug: 3.309 elapsed -- Testing started completed.
+2026-12-18 03:33:02.775 xcodebuild[5338:99668159] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-18 03:33:02.775 xcodebuild[5338:99668159] [MT] IDETestOperationsObserverDebug: 3.309 sec, +3.309 sec -- end
+Testing started
+BasisUI XCTest summary: Passed 1 of 1
+BasisUI XCTest discovered [('BasisUICustomRootTests/testDefaultCustomRootMountAndInteractiveUIKit', 'Passed')]
+==> [ios_ui] Extracting BasisUICustomRootTests summary...
+BASIS_UI_IOS_CUSTOM_ROOT depth=5 views=13 texts=3 buttons=2 press_ops=1 reconnect=1 label_matched=1 clean=1
+/Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphonesimulator/BasisUI.app/BasisUI: Mach-O 64-bit executable arm64
+/Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphonesimulator/BasisUI.app/BasisUI:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOSSIMULATOR
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+iOS UI custom root verification passed: sdks=2 moonbit_init=1 tests=1 failed=0 unknown=0
+=== 3. Check .deps cleanliness and Android assets cleanliness ===
+.deps/delta dirty=0
+.deps/layout dirty=0
+.deps/locus dirty=0
+total 8
+drwxr-xr-x@ 3 draco  staff    96 Dec 18 02:39 .
+drwxr-xr-x@ 6 draco  staff   192 Dec 18 02:39 ..
+-rw-r--r--@ 1 draco  staff  1749 Dec 18 02:39 Article.png
+=== 4. Check git status and changed files ===
+ M platforms/android_ui/app/build.gradle
+ M platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIActivity.java
+ M platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIHost.java
+ M platforms/ios_ui/BasisUIHost.m
+ M scripts/build-android-ui.sh
+?? docs/external-app-packaging-and-ios-build/
+?? scripts/build-ios-ui.sh
+platforms/android_ui/app/build.gradle
+platforms/android_ui/app/src/androidTest/java/lab/fluxion/basis/ui/BasisUIHostInstrumentedTest.java
+platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIActivity.java
+platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIGeometry.java
+platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIHost.java
+platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/UiNative.java
+platforms/android_ui/app/src/test/java/lab/fluxion/basis/ui/BasisUIGeometryUnitTest.java
+platforms/android_ui/bridge_ui.c
+platforms/ios_ui/BasisUI.xcodeproj/project.pbxproj
+platforms/ios_ui/BasisUIHost.h
+platforms/ios_ui/BasisUIHost.m
+platforms/ios_ui/BasisUIHostTests.m
+platforms/shared/basis_ui_host.c
+platforms/shared/basis_ui_roundtrip.c
+platforms/shared/basis_ui_wire.h
+scripts/build-android-ui.sh
+scripts/build-ui-root.sh
+scripts/check-ui-jni.py
+src/ui_native/entry.mbt
+src/ui_native/entry_test.mbt
+src/ui_native/pkg.generated.mbti

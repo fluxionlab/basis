@@ -1,0 +1,265 @@
+# Verifier c2 Clean-Clone Verification Evidence
+Commit verified: daa3e290ac4ab3912f8ac2e1b7a7dd0ef7449f60
+Clean clone path: /tmp/basis-verify-c2 (detached HEAD at daa3e290ac4ab3912f8ac2e1b7a7dd0ef7449f60)
+Verdict: 不接受 (DEF-01 blocking in scripts/build-ios-ui.sh --smoke-test under /tmp & /private/tmp paths)
+
+=== Part 1: Fast checks (bash -n, update-mbti, check-ui-facade + 17 mutations, check-ui-jni, boundary, Android negative tests) ===
+=== [1] Syntax check ===
+bash -n OK
+=== [2] update-mbti & facade ===
+UI facade check passed: ui_values=17 ui_types=37 ui_methods=405 builders=10 blueprints=6 leaked=0 ignore_hits=0 unknown=0
+  [PASS negative mutation rejected] ui_unauthorized_top_level_fn: src/ui/pkg.generated.mbti violation: leaked=0 ([]) unknown=1 (['val:debug_dump_tree'])
+  [PASS negative mutation rejected] ui_software_canvas_backing_type_leak: src/ui/pkg.generated.mbti violation: leaked=1 (['decl:type SoftwareCanvasBacking']) unknown=0 ([])
+  [PASS negative mutation rejected] ui_golden_symbol_leak: src/ui/pkg.generated.mbti violation: leaked=1 (['val:nav_canvas_golden_root']) unknown=0 ([])
+  [PASS negative mutation rejected] ui_builder_missing_mount: src/ui/pkg.generated.mbti missing facade items: values=[] types=[] impls=[] missing_methods=['ButtonBuilder::mount'] (total_missing_methods=1)
+  [PASS negative mutation rejected] ui_raw_hook_method_leak: src/ui/pkg.generated.mbti violation: leaked=1 (['method:UiApp::canvas_pointer_raw']) unknown=0 ([])
+  [PASS negative mutation rejected] demo_blueprint_ignore_injected: non-comment `ignore(` found in UI business blueprints/README: hits=1 (/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmpl7xueyj8/showcase.mbt:[216])
+  [PASS negative mutation rejected] readme_ui_block_ignore_injected: non-comment `ignore(` found in UI business blueprints/README: hits=1 (/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmpl7xueyj8/README_bad.mbt.md:[196])
+  [PASS negative mutation rejected] root_pkg_extra_export: src/pkg.generated.mbti leaked/extra exports: values=['leaked_root_helper'] types=[] methods=[] impls=[]
+  [PASS negative mutation rejected] app_pkg_missing_phase1_root: src/app/pkg.generated.mbti missing Phase 1 root(s): ['canvas']
+  [PASS negative mutation rejected] ui_struct_field_backing_leak: src/ui/pkg.generated.mbti violation: leaked=1 (['field:VirtualView.mut canvas_backing : SoftwareCanvasBacking?']) unknown=0 ([])
+  [PASS negative mutation rejected] ui_missing_whitelisted_method: src/ui/pkg.generated.mbti missing facade items: values=[] types=[] impls=[] missing_methods=['ButtonBuilder::on_press'] (total_missing_methods=1)
+  [PASS negative mutation rejected] ui_opaque_struct_public_field_leak: src/ui/pkg.generated.mbti violation: leaked=1 (['opaque_field:UiApp.core_state : Int32']) unknown=0 ([])
+  [PASS negative mutation rejected] ui_opaque_struct_missing_private_marker: src/ui/pkg.generated.mbti violation: leaked=1 (['missing_private_fields:ViewCtx']) unknown=0 ([])
+  [PASS negative mutation rejected] ui_public_struct_forbidden_field_word: src/ui/pkg.generated.mbti violation: leaked=1 (['field:UiStats.debug_hook_raw : Int32']) unknown=0 ([])
+  [PASS negative mutation rejected] endurance_demo_missing_required: missing required UI business blueprint: /var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmpjcxy789s/src/ui_demos/endurance_demo.mbt
+  [PASS positive control] string_literal_ignore_allowed
+  [PASS negative mutation rejected] ignore_after_string_and_char_quote: non-comment `ignore(` found in UI business blueprints/README: hits=1 (/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmpjcxy789s/bad_after_str.mbt:[216])
+  [PASS negative mutation rejected] ignore_inside_string_interpolation: non-comment `ignore(` found in UI business blueprints/README: hits=1 (/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmpjcxy789s/bad_interp.mbt:[216])
+UI facade qualification passed: mutations_rejected=17 ui_values=17 ui_types=37 ui_methods=405 builders=10 blueprints=6 leaked=0 ignore_hits=0 unknown=0
+=== [3] Android JNI & boundary ===
+#ifndef LAB_FLUXION_BASIS_UI_UINATIVE_H
+#define LAB_FLUXION_BASIS_UI_UINATIVE_H
+#include <jni.h>
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeCreateHost(JNIEnv *, jobject, jint, jint);
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeDestroyHost(JNIEnv *, jobject, jint);
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeSelectRoot(JNIEnv *, jobject, jint);
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeMount(JNIEnv *, jobject, jint, jdouble, jdouble, jdouble, jint, jdouble, jdouble, jdouble, jdouble);
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeTick(JNIEnv *, jobject, jint, jint);
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeReconnect(JNIEnv *, jobject, jint, jint, jint, jdouble, jdouble, jdouble, jint, jdouble, jdouble, jdouble, jdouble);
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeReconnectExt(JNIEnv *, jobject, jint, jint, jint, jdouble, jdouble, jdouble, jint, jdouble, jdouble, jdouble, jdouble, jdouble, jdouble);
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeDispose(JNIEnv *, jobject, jint, jint);
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeBindWake(JNIEnv *, jobject, jint, jint);
+JNIEXPORT void JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeUnbindWake(JNIEnv *, jobject, jint, jint);
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeRequestFrame(JNIEnv *, jobject, jint);
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeRequestFrameForInstance(JNIEnv *, jclass, jint);
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeStat(JNIEnv *, jobject, jint, jint);
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeEnqueuePress(JNIEnv *, jobject, jint, jint, jint);
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeEnqueuePointer(JNIEnv *, jobject, jint, jint, jint, jint, jdouble, jdouble);
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeEnqueueImageLoaded(JNIEnv *, jobject, jint, jint, jint, jint, jdouble, jdouble);
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeEnqueueImageFailed(JNIEnv *, jobject, jint, jint, jint, jint);
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeEnqueueEnvironment(JNIEnv *, jobject, jint, jint, jint, jdouble, jdouble, jdouble, jdouble, jdouble, jdouble, jdouble, jdouble, jdouble);
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeEnqueueScroll(JNIEnv *, jobject, jint, jint, jint, jdouble, jdouble, jdouble, jdouble, jint);
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeEnqueueTextInputSnapshot(JNIEnv *, jobject, jint, jint, jint, jint, jstring, jint, jint, jint, jint, jboolean);
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeEnqueueTextInputFocus(JNIEnv *, jobject, jint, jint, jint, jboolean);
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeEnqueueTextInputSubmit(JNIEnv *, jobject, jint, jint, jint);
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeEnqueueNavTransaction(JNIEnv *, jobject, jint, jint, jint, jint, jint, jdouble);
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeEnqueueCanvasA11yAction(JNIEnv *, jobject, jint, jint, jint, jint, jint);
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeEnqueueCanvasBackingLost(JNIEnv *, jobject, jint, jint, jint);
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeCanvasPointer(JNIEnv *, jobject, jint, jint, jint, jint, jint, jdouble, jdouble);
+JNIEXPORT jintArray JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeComputeCanvasBackingSize(JNIEnv *, jobject, jdouble, jdouble, jdouble);
+JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeDecodeLocusWire(JNIEnv *, jobject, jint, jint, jbyteArray, jint, jint, jdouble, jint, jint);
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeSubmitFrame(JNIEnv *, jobject, jint, jbyteArray);
+JNIEXPORT void JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeSetRejectNext(JNIEnv *, jobject, jint, jboolean);
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeMeasureDirect(JNIEnv *, jobject, jint, jstring, jdouble, jboolean, jdouble);
+JNIEXPORT void JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeReleaseLayout(JNIEnv *, jobject, jint, jint);
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeViewAcquire(JNIEnv *, jobject, jint, jint);
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeViewRetire(JNIEnv *, jobject, jint, jint);
+JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeBeginDrawFlight(JNIEnv *, jobject, jint, jint);
+JNIEXPORT void JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeEndDrawFlight(JNIEnv *, jobject, jint, jint);
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeAcquireDrawTicket(JNIEnv *, jobject, jint, jintArray);
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeFinishDrawTicket(JNIEnv *, jobject, jint, jint);
+JNIEXPORT jintArray JNICALL Java_lab_fluxion_basis_ui_UiNative_nativePoolStats(JNIEnv *, jobject, jint);
+JNIEXPORT jintArray JNICALL Java_lab_fluxion_basis_ui_UiNative_nativePoolHolders(JNIEnv *, jobject, jint, jint);
+JNIEXPORT jintArray JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeJniDiagnostics(JNIEnv *, jobject);
+JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeVerifyBorrowEnqueue(JNIEnv *, jobject, jint, jint, jint);
+#endif
+total 8
+drwxr-xr-x@ 3 draco  wheel    96 Dec 18 03:36 .
+drwxr-xr-x@ 6 draco  wheel   192 Dec 18 03:36 ..
+-rw-r--r--@ 1 draco  wheel  1749 Dec 18 03:36 Article.png
+.deps/delta: 7a803b7 dirty=0
+.deps/layout: 4639a57 dirty=0
+.deps/locus: 51ecabf dirty=0
+=== [4] Scope & Phase 1 boundary check ===
+Total changed from base: 22
+   platforms/android_ui/app/build.gradle
+   platforms/android_ui/app/src/androidTest/java/lab/fluxion/basis/ui/BasisUIHostInstrumentedTest.java
+   platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIActivity.java
+   platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIGeometry.java
+   platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIHost.java
+   platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/UiNative.java
+   platforms/android_ui/app/src/test/java/lab/fluxion/basis/ui/BasisUIGeometryUnitTest.java
+   platforms/android_ui/bridge_ui.c
+   platforms/ios_ui/BasisUI.xcodeproj/project.pbxproj
+   platforms/ios_ui/BasisUIHost.h
+   platforms/ios_ui/BasisUIHost.m
+   platforms/ios_ui/BasisUIHostTests.m
+   platforms/shared/basis_ui_host.c
+   platforms/shared/basis_ui_roundtrip.c
+   platforms/shared/basis_ui_wire.h
+   scripts/build-android-ui.sh
+   scripts/build-ios-ui.sh
+   scripts/build-ui-root.sh
+   scripts/check-ui-jni.py
+   src/ui_native/entry.mbt
+   src/ui_native/entry_test.mbt
+   src/ui_native/pkg.generated.mbti
+Boundary check PASSED (0 out-of-scope, 0 Phase 1 locked)
+=== [5] build-android-ui.sh negative tests ===
+NEG OK (2) [android unknown flag]: Usage: scripts/build-android-ui.sh [build|test|smoke] [options]
+NEG OK (2) [android duplicate mode]: Usage: scripts/build-android-ui.sh [build|test|smoke] [options]
+NEG OK (1) [android missing custom-root]: Missing or empty custom root C source: /tmp/basis-c2-neg.qFNXkh/nope.c
+NEG OK (1) [android empty custom-root]: Missing or empty custom root C source: /tmp/basis-c2-neg.qFNXkh/empty.c
+NEG OK (1) [android missing assets-dir]: Missing --assets-dir directory: /tmp/basis-c2-neg.qFNXkh/nope-dir
+NEG OK (1) [android invalid expect-asset scheme]: --expect-asset must start with asset://, got: 'http://x.png'
+NEG OK (1) [android expect-asset traversal]: Unsafe asset:// relative path: 'asset://../escape.png'
+NEG OK (1) [android expect-asset missing file]: Expected asset not found or empty: asset://missing.png (assets_dir=/private/tmp/basis-c2-neg.qFNXkh/assets, builtin=/tmp/basis-verify-c2/platforms/android_ui/app/src/main/assets)
+NEG OK (2) [android invalid application-id]: Invalid --application-id: bad-id
+NEG OK (1) [android missing ANDROID_HOME after valid args]: scripts/build-android-ui.sh: line 150: ANDROID_HOME: Android SDK required
+=== [6] Build external multi-pkg A & B via build-ui-root.sh --external-mod ===
+=== [6] Build external multi-pkg A & B via build-ui-root.sh --external-mod ===
+==> [ui_root] Building single release foreign_library archive via read-only external module wrapper (pages::root_a)...
+=== [6] Build external multi-pkg A & B via build-ui-root.sh --external-mod ===
+==> [ui_root] Building single release foreign_library archive via read-only external module wrapper (pages::root_a)...
+Artifacts:
+  basis_bridge/app_entry/entry  native  /private/tmp/basis-c2-e2e.ywo1K5/out_a/tmp/ext-wrapper.rbjuZg/_build/native/release/build/basis_bridge/app_entry/entry/entry.a
+==> [ui_root] Compiling generated C and shared C11 verifier...
+==> [ui_root] Verifying single moonbit_init and #borrow ABI boundaries...
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=10 callbacks=7 failed=0 unknown=0
+Built single-archive UI v2 root: out=/tmp/basis-c2-e2e.ywo1K5/out_a archive=/tmp/basis-c2-e2e.ywo1K5/out_a/ui_native.a generated=/tmp/basis-c2-e2e.ywo1K5/out_a/ui_native.c roundtrip=/tmp/basis-c2-e2e.ywo1K5/out_a/basis_ui_roundtrip moonbit_init=1
+==> [ui_root] Building single release foreign_library archive via read-only external module wrapper (pages::root_b)...
+Artifacts:
+  basis_bridge/app_entry/entry  native  /private/tmp/basis-c2-e2e.ywo1K5/out_b/tmp/ext-wrapper.lwKo4W/_build/native/release/build/basis_bridge/app_entry/entry/entry.a
+==> [ui_root] Compiling generated C and shared C11 verifier...
+==> [ui_root] Verifying single moonbit_init and #borrow ABI boundaries...
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=10 callbacks=7 failed=0 unknown=0
+Built single-archive UI v2 root: out=/tmp/basis-c2-e2e.ywo1K5/out_b archive=/tmp/basis-c2-e2e.ywo1K5/out_b/ui_native.a generated=/tmp/basis-c2-e2e.ywo1K5/out_b/ui_native.c roundtrip=/tmp/basis-c2-e2e.ywo1K5/out_b/basis_ui_roundtrip moonbit_init=1
+=== [7] Standalone iOS build + --smoke-test from external CWD (relative paths) ===
+==> [ios_standalone] Using custom root C source: /tmp/basis-c2-e2e.ywo1K5/out_a/ui_native.c
+==> [ios_standalone] Compiling libbasis_ui.a for arm64-apple-ios16.0-simulator (iphonesimulator)...
+==> [ios_standalone] Using iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Device already booted, nothing to do.
+
+==> [ios_standalone] Building standalone BasisUI.app (bundle_id=lab.fluxion.test.standalone, app_name=StandaloneDemo)...
+==> [ios_standalone] Bundling external assets from /tmp/basis-c2-e2e.ywo1K5/assets_a into /tmp/basis-c2-e2e.ywo1K5/ios_shared_out/StandaloneDemo.app/assets/...
+==> [ios_standalone] Applying ad-hoc codesign and verifying bundle invariants...
+==> [ios_standalone] Running Simulator --smoke-test for lab.fluxion.test.standalone...
+lab.fluxion.test.standalone: 7198
+
+=== Part 2: DEF-01 Reproduction & Root Cause A/B Proof ===
+1) External CWD relative paths with --out under /tmp/basis-c2-e2e.*/ios_shared_out:
+   - scripts/build-ios-ui.sh --custom-root out_a/ui_native.c --assets-dir assets_a --bundle-id lab.fluxion.test.standalone --app-name StandaloneDemo --expect-asset asset://icon.png --expect-asset asset://nested/badge.png --out ios_shared_out --smoke-test
+   - Result: FAILED (exit 1) after 30s timeout:
+     "Standalone iOS smoke test timed out (matched_smoke=None, missing_assets=['asset://icon.png', 'asset://nested/badge.png'])."
+     smoke.stdout: 0 bytes, smoke.stderr: 0 bytes
+
+2) Clean clone 0755 dir --out /tmp/basis-verify-c2/_build/hosts/diag_out:
+   - Result: FAILED (exit 1) after 30s timeout:
+     "Standalone iOS smoke test timed out (matched_smoke=None, missing_assets=['asset://icon.png'])."
+     smoke.stdout: 0 bytes, smoke.stderr: 0 bytes
+
+3) Default root (no --custom-root) with --out /private/tmp/basis-verify-c2-priv:
+   - Result: FAILED (exit 1) after 30s timeout:
+     "Standalone iOS smoke test timed out (matched_smoke=None, missing_assets=[])."
+     smoke.stdout: 0 bytes, smoke.stderr: 0 bytes
+
+4) Direct A/B proof on identical built DiagApp1.app (bundle_id=lab.fluxion.test.diag1, Simulator 72082763-F9D0-4597-9569-6E702C6D3097):
+   - xcrun simctl launch --stdout=/private/tmp/sim_diag_test.stdout -> 0 bytes (CoreSimulator/launchd_sim remaps /tmp and /private/tmp inside Simulator namespace)
+   - xcrun simctl launch --stdout=$HOME/Library/Caches/basis_diag_test.stdout -> 135 bytes:
+     BASIS_UI_IOS_SMOKE mounted=1 views=2 accepted_frames=1 instance=1
+     BASIS_UI_IOS_ASSET_LOADED source=asset://icon.png width=24 height=24
+   - xcrun simctl launch --console redirected to /private/tmp/sim_diag_console.stdout -> 164 bytes:
+     BASIS_UI_IOS_SMOKE mounted=1 views=2 accepted_frames=1 instance=1
+     BASIS_UI_IOS_ASSET_LOADED source=asset://icon.png width=24 height=24
+
+5) Incremental relink adversarial test (build-only, same --out reused across root A -> root B):
+   - Run 1 (root A) binary sha256: bdf1fac783f8b112ca07f25e3bd8f254b10a94ec8e1479fffc5c7275bdb05bd6
+   - Run 2 (root B) binary sha256: 57f283a3a9d1a7f145f4474d73a39156d39a947c057e5f3284c147182cbc0460
+   - Result: PASSED (Xcode properly relinked updated libbasis_ui.a).
+
+6) Remote PR #9 CI observation:
+   - Run 50135582539 (commit 9fd316b, M-01): check (ubuntu-latest)=success, check (ubuntu-24.04, true)=success, check (macos-latest)=in_progress.
+   - Run 50139573654 (commit daa3e29, M-02): all 3 jobs in_progress at c2 verification time.
+
+=== Part 3: Full scripts/test-ui-native.sh on clean clone daa3e29 ===
+==> [ui_native] Checking UI public facade invariants...
+UI facade check passed: ui_values=17 ui_types=37 ui_methods=405 builders=10 blueprints=6 leaked=0 ignore_hits=0 unknown=0
+==> [ui_native] Checking portable ISO C11 stub...
+==> [ui_native] Building foreign_library archive (release, --deny-warn)...
+Finished. moon: no work to do
+Artifacts:
+  fluxionlab/basis/ui_native  native  /private/tmp/basis-verify-c2/_build/native/release/build/fluxionlab/basis/ui_native/ui_native.a
+==> [ui_native] Verifying generated C against src/ui_native/abi.h...
+==> [ui_native] Compiling shared C11 pool, wire codec, canvas, host, and roundtrip...
+==> [ui_native] Checking archive ABI, single moonbit_init, and #borrow boundaries...
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=10 callbacks=7 failed=0 unknown=0
+==> [ui_native] Linking and running C11 roundtrip + Q-01 (15-step), Q-02 (18-step), Q-03 (19-step) golden trajectories + 50,000-row scale + 200-round RSS endurance...
+C11 endurance 200-round summary: endurance_rounds=200 rss_40=34160640 rss_80=34160640 rss_120=34177024 rss_160=34177024 rss_200=34193408 peak_rss=34193408 net_delta=32768 rss_stable=1 asan=0 clean=1
+C11 ui_native roundtrip passed: pool_tests=4 wire_tests=2 canvas_tests=2 host_tests=2 abi_tests=3 showcase_steps=15 list_editor_steps=18 scale_50k=1 nav_canvas_steps=19 endurance_rounds=200 rss_stable=1 clean=1
+UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+UI nav-and-canvas golden trajectory reconciled: steps=19 bytes=540703 demo_ignore_count=0 exact_match=1 failed=0 unknown=0
+==> [ui_native] Compiling and running C11 roundtrip under ASan + UBSan...
+C11 endurance 200-round summary: endurance_rounds=200 rss_40=128122880 rss_80=163315712 rss_120=198639616 rss_160=233766912 rss_200=269008896 peak_rss=269008896 net_delta=140886016 rss_stable=1 asan=1 clean=1
+C11 ui_native roundtrip passed: pool_tests=4 wire_tests=2 canvas_tests=2 host_tests=2 abi_tests=3 showcase_steps=15 list_editor_steps=18 scale_50k=1 nav_canvas_steps=19 endurance_rounds=200 rss_stable=1 clean=1
+==> [ui_native] Checking Android UI JNI boundary and strict C11 bridge...
+UI JNI verified: methods=42 callbacks=5 failed=0 unknown=0
+==> [ios_ui] Using iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Device already booted, nothing to do.
+
+==> [ios_ui] Compiling libbasis_ui.a for arm64-apple-ios16.0 (iphoneos)...
+==> [ios_ui] Building BasisUI.app for iphoneos...
+2026-12-18 03:43:46.524 xcodebuild[9889:99695574] [MT] IDESchemeActionsInvocationRecord: Device <DVTiPhonePlaceholder: 0x7661c3a440 (Any iOS Device | undefined_arch)> is missing operatingSystemVersion, operatingSystemVersionWithBuildNumber.
+/tmp/basis-verify-c2/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphoneos/BasisUI.app/BasisUI: Mach-O 64-bit executable arm64
+/tmp/basis-verify-c2/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphoneos/BasisUI.app/BasisUI:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOS
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+==> [ios_ui] Compiling libbasis_ui.a for arm64-apple-ios16.0-simulator (iphonesimulator)...
+==> [ios_ui] Running BasisUIHostTests on iOS Simulator...
+Writing result bundle at path:
+	/tmp/basis-verify-c2/_build/hosts/ui_native/ios/run.zf7Xxr/tests.xcresult
+
+2026-12-18 03:44:36.581 xcodebuild[10013:99696137] [MT] IDETestOperationsObserverDebug: 36.110 elapsed -- Testing started completed.
+2026-12-18 03:44:36.581 xcodebuild[10013:99696137] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-18 03:44:36.581 xcodebuild[10013:99696137] [MT] IDETestOperationsObserverDebug: 36.110 sec, +36.110 sec -- end
+Testing started
+BasisUI XCTest summary: Passed 30 of 30
+BasisUI XCTest discovered [('BasisUICustomRootTests/testDefaultCustomRootMountAndInteractiveUIKit', 'Passed'), ('BasisUIHostTests/testA11yIsolationBlocksTouchAndReleasesActiveFirstResponderWithFocusRestore', 'Passed'), ('BasisUIHostTests/testAsyncWakeCoalescesConcurrentThreadsAndSafeAfterDisposeAndReconnect', 'Passed'), ('BasisUIHostTests/testBorrowUplinkPointerImageFailedWrapAndDirectDispose', 'Passed'), ('BasisUIHostTests/testCanvasBackingIncrementalDamageUnionBitExactWithTranslucentOverlapAndLastErase', 'Passed'), ('BasisUIHostTests/testCanvasTouchAutoFlushRedrawsWithoutManualTick', 'Passed'), ('BasisUIHostTests/testCoreTextFourPartyStaggeredDeleteSameFrameABAAndDrawFlight', 'Passed'), ('BasisUIHostTests/testCoreTextHardNewlinesAndNarrowEmojiSurrogateSafety', 'Passed'), ('BasisUIHostTests/testCoreTextTypographyWeightAlignMaxLinesAndEllipsis', 'Passed'), ('BasisUIHostTests/testDef07NavAndSheetMonotonicTxIdSurvivesSameHostGenFullSync', 'Passed'), ('BasisUIHostTests/testDef08OpenBottomSheetRemoveAndDestroyRestoresSiblingA11yAndInputAndHandlesDualSheets', 'Passed'), ('BasisUIHostTests/testDef09NavOverlayTransitionTransformSyncsAcrossPhase2OrderAndResizeWithoutExtraFocusRestore', 'Passed'), ('BasisUIHostTests/testEndurance200RoundsRealUIKitCoreTextAndZeroLeaks', 'Passed'), ('BasisUIHostTests/testEventSeqSaturationAtInt32Max', 'Passed'), ('BasisUIHostTests/testFocusFailureAndFullSyncCorrectionUnpinsVirtualListRow', 'Passed'), ('BasisUIHostTests/testListEditor18StepGoldenReconciliationFromUIViewHierarchy', 'Passed'), ('BasisUIHostTests/testListEditorScale50kWindowBoundsScrollOriginAndRealCoreText', 'Passed'), ('BasisUIHostTests/testLiveAppWindowMountAndInteractiveUIKit', 'Passed'), ('BasisUIHostTests/testMediaFormsEndToEndImagesCanvasDrawImageFormsClippingAndKeyboardAvoidance', 'Passed'), ('BasisUIHostTests/testMediaFormsFileUriTraversalUnregisterAnd200RoundImageIOZeroLeaks', 'Passed'), ('BasisUIHostTests/testMultiBottomSheetAggregateIsolationDynamicInsertReorderAndAllSiblingsFocusRestore', 'Passed'), ('BasisUIHostTests/testMultilineTextFieldVisiblePlaceholderLabel', 'Passed'), ('BasisUIHostTests/testNavCanvas19StepGoldenReconciliationFromUIViewHierarchy', 'Passed'), ('BasisUIHostTests/testNavCanvasRealCoreTextFontScaleHapticDedupAndMultiTouchRelease', 'Passed'), ('BasisUIHostTests/testNestedScrollViewBoundsOriginProtectionMultilineImeAndVersionFencing', 'Passed'), ('BasisUIHostTests/testNonButtonBoxPointerEventsTouchAndContainerPassthrough', 'Passed'), ('BasisUIHostTests/testReconnectExtPreservesKeyboardInsetAndFontScale', 'Passed'), ('BasisUIHostTests/testScrollViewHorizontalAndDisabledAxisLockingAndBoundsClamping', 'Passed'), ('BasisUIHostTests/testShowcase15StepGoldenReconciliationFromUIViewHierarchy', 'Passed'), ('BasisUIHostTests/testShowcaseTrajectoryWithRealCoreTextAndDraw', 'Passed')]
+==> [ios_ui] Extracting iOS UIView-readback Q-01 (15-step), Q-02 (18-step) & Q-03 (19-step) golden JSONs and 200-round endurance summary...
+BASIS_UI_IOS_ENDURANCE rounds=200 normal=100 abrupt=100 weak_remaining=0 elapsed_ms=27274.4 clean=1
+BASIS_UI_IOS_CUSTOM_ROOT depth=5 views=15 texts=3 buttons=3 press_ops=1 reconnect=1 label_matched=0 clean=1
+UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+UI nav-and-canvas golden trajectory reconciled: steps=19 bytes=540703 demo_ignore_count=0 exact_match=1 failed=0 unknown=0
+/tmp/basis-verify-c2/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphonesimulator/BasisUI.app/BasisUI: Mach-O 64-bit executable arm64
+/tmp/basis-verify-c2/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphonesimulator/BasisUI.app/BasisUI:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOSSIMULATOR
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+iOS UI host verification passed: sdks=2 moonbit_init=1 tests=30 golden_reconciled=3 failed=0 unknown=0
+Android UI device tests not run locally. Set BASIS_ANDROID=required with SDK, Gradle, JDK and API 35 device.

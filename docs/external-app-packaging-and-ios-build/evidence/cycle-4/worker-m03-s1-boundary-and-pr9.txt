@@ -1,0 +1,73 @@
+=== HEAD commit ===
+0902d3efd3497acdeed5adfdd24d046a3df5cfc7
+commit 0902d3efd3497acdeed5adfdd24d046a3df5cfc7
+Author: Zhenyu Hou <skyking_H@hotmail.com>
+Date:   Fri Dec 18 04:19:18 2026 +0800
+
+    feat(ci): add out-of-repo multi-package external app E2E gate and update developer docs
+
+ README.mbt.md                        |  68 ++-
+ docs/mobile-architecture-overview.md |  15 +-
+ docs/ui-v2/run.md                    | 127 +++++-
+ scripts/test-external-app.sh         | 830 +++++++++++++++++++++++++++++++++++
+ scripts/test-ui-native.sh            |  18 +
+ 5 files changed, 1041 insertions(+), 17 deletions(-)
+=== All files changed vs origin/main ===
+README.mbt.md
+docs/mobile-architecture-overview.md
+docs/ui-v2/run.md
+platforms/android_ui/app/build.gradle
+platforms/android_ui/app/src/androidTest/java/lab/fluxion/basis/ui/BasisUIHostInstrumentedTest.java
+platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIActivity.java
+platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIGeometry.java
+platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIHost.java
+platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/UiNative.java
+platforms/android_ui/app/src/test/java/lab/fluxion/basis/ui/BasisUIGeometryUnitTest.java
+platforms/android_ui/bridge_ui.c
+platforms/ios_ui/BasisUI.xcodeproj/project.pbxproj
+platforms/ios_ui/BasisUIHost.h
+platforms/ios_ui/BasisUIHost.m
+platforms/ios_ui/BasisUIHostTests.m
+platforms/shared/basis_ui_host.c
+platforms/shared/basis_ui_roundtrip.c
+platforms/shared/basis_ui_wire.h
+scripts/build-android-ui.sh
+scripts/build-ios-ui.sh
+scripts/build-ui-root.sh
+scripts/check-ui-jni.py
+scripts/test-external-app.sh
+scripts/test-ui-native.sh
+src/ui_native/entry.mbt
+src/ui_native/entry_test.mbt
+src/ui_native/pkg.generated.mbti
+=== .deps cleanliness ===
+delta: 0 dirty
+layout: 0 dirty
+locus: 0 dirty
+=== Android built-in assets dir ===
+total 8
+drwxr-xr-x@ 3 draco  staff    96 Dec 18 02:39 .
+drwxr-xr-x@ 6 draco  staff   192 Dec 18 02:39 ..
+-rw-r--r--@ 1 draco  staff  1749 Dec 18 02:39 Article.png
+=== README symlink ===
+-rw-r--r--@ 1 draco  staff  11725 Dec 18 04:15 README.mbt.md
+lrwxr-xr-x@ 1 draco  staff     16 Dec 18 02:39 src/README.mbt.md -> ../README.mbt.md
+SYMLINK_OK=1
+=== PR #9 runs ===
+[{"conclusion":"","createdAt":"2026-12-17T20:19:27Z","databaseId":50148576611,"headSha":"0902d3efd3497acdeed5adfdd24d046a3df5cfc7","status":"in_progress"},{"conclusion":"","createdAt":"2026-12-17T19:56:54Z","databaseId":50144111072,"headSha":"16e572179acffd1f7abcd662878b3a3b87b30c5f","status":"in_progress"},{"conclusion":"failure","createdAt":"2026-12-17T19:33:55Z","databaseId":50139573654,"headSha":"daa3e290ac4ab3912f8ac2e1b7a7dd0ef7449f60","status":"completed"}]
+
+* external-app-packaging-and-ios-build CI fluxionlab/basis#9 · 50144111072
+Triggered via pull_request about 23 minutes ago
+
+JOBS
+* check (macos-latest) (ID 154624006160)
+✓ check (ubuntu-latest) in 11m5s (ID 154624006831)
+* check (ubuntu-24.04, true) (ID 154624006935)
+
+ANNOTATIONS
+! Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-node@v4. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/
+check (ubuntu-latest): .github#2
+
+
+For more information about a job, try: gh run view --job=<job-id>
+View this run on GitHub: https://github.com/fluxionlab/basis/actions/runs/50144111072

@@ -1,0 +1,24 @@
+=== Negative control: no_fwd_bridge (expect basis_ui_mount MISSING due to DCE) ===
+Finished. moon: ran 62 tasks, now up to date
+Artifacts:
+  acme/sample_app/no_fwd_bridge  native  /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-exp-e01b.zoMPru/_build/native/release/build/acme/sample_app/no_fwd_bridge/no_fwd_bridge.a
+0000000000000000 T _basis_ui_register_wake
+0000000000000000 T _moonbit_init
+000000000000022c T _basis_ui_unregister_wake
+00000000000003ec T _basis_ui_unregister_wake_all
+00000000000003f4 T _basis_ui_request_frame
+0000000000000524 T _basis_ui_install
+000000000000054c T _basis_ui_shape
+0000000000000828 T _basis_ui_metric
+0000000000000854 T _basis_ui_line_count
+0000000000000868 T _basis_ui_retire
+0000000000000888 T _basis_ui_submit
+=== Positive case: thin forwarding bridge + C11 strict compile + check-ui-abi.py + roundtrip ===
+Finished. moon: ran 4 tasks, now up to date
+Artifacts:
+  acme/sample_app/app_bridge  native  /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-exp-e01b.zoMPru/_build/native/release/build/acme/sample_app/app_bridge/app_bridge.a
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=10 callbacks=7 failed=0 unknown=0
+C11 default root verification passed: depth=2 views=3 texts=1 buttons=1 press_ops=1 reconnect=1 label_matched=1 clean=1

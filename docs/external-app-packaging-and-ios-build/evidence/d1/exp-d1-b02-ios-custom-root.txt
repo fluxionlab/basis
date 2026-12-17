@@ -1,0 +1,44 @@
+==> [ios_ui] Using iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Device already booted, nothing to do.
+
+==> [ios_ui] Compiling libbasis_ui.a for arm64-apple-ios16.0 (iphoneos)...
+==> [ios_ui] Building BasisUI.app for iphoneos...
+2026-12-18 02:55:50.428 xcodebuild[92087:99589094] [MT] IDESchemeActionsInvocationRecord: Device <DVTiPhonePlaceholder: 0x75c1c66440 (Any iOS Device | undefined_arch)> is missing operatingSystemVersion, operatingSystemVersionWithBuildNumber.
+/Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphoneos/BasisUI.app/BasisUI: Mach-O 64-bit executable arm64
+/Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphoneos/BasisUI.app/BasisUI:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOS
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+==> [ios_ui] Compiling libbasis_ui.a for arm64-apple-ios16.0-simulator (iphonesimulator)...
+==> [ios_ui] Running BasisUICustomRootTests on iOS Simulator...
+Writing result bundle at path:
+	/Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/_build/hosts/ui_native/ios/run.ozCNfY/tests.xcresult
+
+2026-12-18 02:56:07.963 xcodebuild[92292:99589990] [MT] IDETestOperationsObserverDebug: 3.318 elapsed -- Testing started completed.
+2026-12-18 02:56:07.963 xcodebuild[92292:99589990] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-18 02:56:07.963 xcodebuild[92292:99589990] [MT] IDETestOperationsObserverDebug: 3.318 sec, +3.318 sec -- end
+Testing started
+BasisUI XCTest summary: Passed 1 of 1
+BasisUI XCTest discovered [('BasisUICustomRootTests/testDefaultCustomRootMountAndInteractiveUIKit', 'Passed')]
+==> [ios_ui] Extracting BasisUICustomRootTests summary...
+BASIS_UI_IOS_CUSTOM_ROOT depth=5 views=13 texts=3 buttons=2 press_ops=1 reconnect=1 label_matched=1 clean=1
+/Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphonesimulator/BasisUI.app/BasisUI: Mach-O 64-bit executable arm64
+/Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphonesimulator/BasisUI.app/BasisUI:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOSSIMULATOR
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+iOS UI custom root verification passed: sdks=2 moonbit_init=1 tests=1 failed=0 unknown=0
+EXP_D1_B02_OK=1 elapsed_sec=26

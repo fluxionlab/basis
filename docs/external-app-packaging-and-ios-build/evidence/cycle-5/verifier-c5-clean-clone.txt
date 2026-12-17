@@ -1,0 +1,168 @@
+=== [0] Setup Clean Clone at b2587bd1de7326130387567763180c741ee5d8b5 ===
+Cloning into '/tmp/basis-verify-c5'...
+done.
+HEAD is now at b2587bd fix(ci): resolve disjoint external temp base when basis repo lives under /tmp
+b2587bd1de7326130387567763180c741ee5d8b5
+=== [1] Syntax, Boundary, Phase 1 Lock & .deps Cleanliness ===
+SYNTAX_OK=1
+CHANGED_FILES=27 VIOLATIONS=0
+ANDROID_ASSETS=Article.png,
+DEP .deps/delta dirty=0
+DEP .deps/layout dirty=0
+DEP .deps/locus dirty=0
+=== [2] DEF-02 Matrix in /tmp Clean Clone ===
+--- [2A] TMPDIR=$PWD/_build/hosts/ui_native/tmp ---
+==> [external_app] Verified external workspace outside basis repo: /private/var/tmp/basis-ext-e2e.FGp9a0
+==> [external_app] Verified 2 sub-package blueprints with 0 non-comment ignore(
+==> [external_app] Building read-only external multi-package app via build-ui-root.sh --external-mod...
+==> [ui_root] Building single release foreign_library archive via read-only external module wrapper (acme/field_notes/pages::field_notes_root)...
+Finished. moon: ran 62 tasks, now up to date
+Artifacts:
+  basis_bridge/app_entry/entry  native  /private/var/tmp/basis-ext-e2e.FGp9a0/out_native/tmp/ext-wrapper.O9WoI9/_build/native/release/build/basis_bridge/app_entry/entry/entry.a
+==> [ui_root] Compiling generated C and shared C11 verifier...
+==> [ui_root] Verifying single moonbit_init and #borrow ABI boundaries...
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=10 callbacks=7 failed=0 unknown=0
+Built single-archive UI v2 root: out=/private/var/tmp/basis-ext-e2e.FGp9a0/out_native archive=/private/var/tmp/basis-ext-e2e.FGp9a0/out_native/ui_native.a generated=/private/var/tmp/basis-ext-e2e.FGp9a0/out_native/ui_native.c roundtrip=/private/var/tmp/basis-ext-e2e.FGp9a0/out_native/basis_ui_roundtrip moonbit_init=1
+==> [external_app] Running C11 default-root interaction, reconnect & strict teardown verification...
+C11 default root verification passed: depth=7 views=17 texts=3 buttons=3 press_ops=1 reconnect=1 label_matched=1 clean=1
+==> [external_app] Running C11 comprehensive feature probe (Bold, secure+on_submit, asset:// PNG, canvas pointer, NavStack+BottomSheet, wake)...
+clang: error: unable to make temporary file: No such file or directory
+--- [2B] TMPDIR=$PWD/_build/tmp ---
+==> [external_app] Verified external workspace outside basis repo: /private/var/tmp/basis-ext-e2e.etz4Gf
+==> [external_app] Verified 2 sub-package blueprints with 0 non-comment ignore(
+==> [external_app] Building read-only external multi-package app via build-ui-root.sh --external-mod...
+==> [ui_root] Building single release foreign_library archive via read-only external module wrapper (acme/field_notes/pages::field_notes_root)...
+Finished. moon: ran 62 tasks, now up to date
+Artifacts:
+  basis_bridge/app_entry/entry  native  /private/var/tmp/basis-ext-e2e.etz4Gf/out_native/tmp/ext-wrapper.0V5j0a/_build/native/release/build/basis_bridge/app_entry/entry/entry.a
+==> [ui_root] Compiling generated C and shared C11 verifier...
+==> [ui_root] Verifying single moonbit_init and #borrow ABI boundaries...
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=10 callbacks=7 failed=0 unknown=0
+Built single-archive UI v2 root: out=/private/var/tmp/basis-ext-e2e.etz4Gf/out_native archive=/private/var/tmp/basis-ext-e2e.etz4Gf/out_native/ui_native.a generated=/private/var/tmp/basis-ext-e2e.etz4Gf/out_native/ui_native.c roundtrip=/private/var/tmp/basis-ext-e2e.etz4Gf/out_native/basis_ui_roundtrip moonbit_init=1
+==> [external_app] Running C11 default-root interaction, reconnect & strict teardown verification...
+C11 default root verification passed: depth=7 views=17 texts=3 buttons=3 press_ops=1 reconnect=1 label_matched=1 clean=1
+==> [external_app] Running C11 comprehensive feature probe (Bold, secure+on_submit, asset:// PNG, canvas pointer, NavStack+BottomSheet, wake)...
+clang: error: unable to make temporary file: No such file or directory
+--- [2C] TMPDIR=/tmp ---
+==> [external_app] Verified external workspace outside basis repo: /private/var/tmp/basis-ext-e2e.Y4zqgF
+==> [external_app] Verified 2 sub-package blueprints with 0 non-comment ignore(
+==> [external_app] Building read-only external multi-package app via build-ui-root.sh --external-mod...
+==> [ui_root] Building single release foreign_library archive via read-only external module wrapper (acme/field_notes/pages::field_notes_root)...
+Finished. moon: ran 62 tasks, now up to date
+Artifacts:
+  basis_bridge/app_entry/entry  native  /private/var/tmp/basis-ext-e2e.Y4zqgF/out_native/tmp/ext-wrapper.ILIjt6/_build/native/release/build/basis_bridge/app_entry/entry/entry.a
+==> [ui_root] Compiling generated C and shared C11 verifier...
+==> [ui_root] Verifying single moonbit_init and #borrow ABI boundaries...
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=10 callbacks=7 failed=0 unknown=0
+Built single-archive UI v2 root: out=/private/var/tmp/basis-ext-e2e.Y4zqgF/out_native archive=/private/var/tmp/basis-ext-e2e.Y4zqgF/out_native/ui_native.a generated=/private/var/tmp/basis-ext-e2e.Y4zqgF/out_native/ui_native.c roundtrip=/private/var/tmp/basis-ext-e2e.Y4zqgF/out_native/basis_ui_roundtrip moonbit_init=1
+==> [external_app] Running C11 default-root interaction, reconnect & strict teardown verification...
+C11 default root verification passed: depth=7 views=17 texts=3 buttons=3 press_ops=1 reconnect=1 label_matched=1 clean=1
+==> [external_app] Running C11 comprehensive feature probe (Bold, secure+on_submit, asset:// PNG, canvas pointer, NavStack+BottomSheet, wake)...
+C11 external feature probe passed: bold=1 secure_submit=1 asset_png=24x24 canvas_pointer=1 nav_stack=1 bottom_sheet=1 wakes=4 clean=1
+==> [external_app] Building & smoke-testing standalone iOS Simulator .app with external PNG asset...
+==> [ios_standalone] Using custom root C source: /private/var/tmp/basis-ext-e2e.Y4zqgF/out_native/ui_native.c
+==> [ios_standalone] Compiling libbasis_ui.a for arm64-apple-ios16.0-simulator (iphonesimulator)...
+==> [ios_standalone] Using iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Device already booted, nothing to do.
+
+==> [ios_standalone] Building standalone BasisUI.app (bundle_id=lab.fluxion.external.fieldnotes, app_name=FieldNotes)...
+==> [ios_standalone] Bundling external assets from /private/var/tmp/basis-ext-e2e.Y4zqgF/assets into /private/var/tmp/basis-ext-e2e.Y4zqgF/out_ios/FieldNotes.app/assets/...
+==> [ios_standalone] Applying ad-hoc codesign and verifying bundle invariants...
+/private/var/tmp/basis-ext-e2e.Y4zqgF/out_ios/FieldNotes.app: replacing existing signature
+==> [ios_standalone] Running Simulator --smoke-test for lab.fluxion.external.fieldnotes...
+BASIS_UI_IOS_SMOKE_OK views=17 accepted_frames=1 instance=1 assets=asset://icons/badge.png(24x24) alive=1
+iOS UI standalone app verified: app=/private/var/tmp/basis-ext-e2e.Y4zqgF/out_ios/FieldNotes.app bundle_id=lab.fluxion.external.fieldnotes app_name=FieldNotes moonbit_init=1 assets=1 smoke=1 failed=0 unknown=0
+External multi-package app E2E passed: ext_root=/private/var/tmp/basis-ext-e2e.Y4zqgF pkgs=2 readonly=1 c11=1 ios=1 android=0 failed=0 unknown=0
+--- [2D] env -u TMPDIR ---
+==> [external_app] Verified external workspace outside basis repo: /private/var/tmp/basis-ext-e2e.drRjOz
+==> [external_app] Verified 2 sub-package blueprints with 0 non-comment ignore(
+==> [external_app] Building read-only external multi-package app via build-ui-root.sh --external-mod...
+==> [ui_root] Building single release foreign_library archive via read-only external module wrapper (acme/field_notes/pages::field_notes_root)...
+Finished. moon: ran 62 tasks, now up to date
+Artifacts:
+  basis_bridge/app_entry/entry  native  /private/var/tmp/basis-ext-e2e.drRjOz/out_native/tmp/ext-wrapper.7yf5nP/_build/native/release/build/basis_bridge/app_entry/entry/entry.a
+==> [ui_root] Compiling generated C and shared C11 verifier...
+==> [ui_root] Verifying single moonbit_init and #borrow ABI boundaries...
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=10 callbacks=7 failed=0 unknown=0
+Built single-archive UI v2 root: out=/private/var/tmp/basis-ext-e2e.drRjOz/out_native archive=/private/var/tmp/basis-ext-e2e.drRjOz/out_native/ui_native.a generated=/private/var/tmp/basis-ext-e2e.drRjOz/out_native/ui_native.c roundtrip=/private/var/tmp/basis-ext-e2e.drRjOz/out_native/basis_ui_roundtrip moonbit_init=1
+==> [external_app] Running C11 default-root interaction, reconnect & strict teardown verification...
+C11 default root verification passed: depth=7 views=17 texts=3 buttons=3 press_ops=1 reconnect=1 label_matched=1 clean=1
+==> [external_app] Running C11 comprehensive feature probe (Bold, secure+on_submit, asset:// PNG, canvas pointer, NavStack+BottomSheet, wake)...
+C11 external feature probe passed: bold=1 secure_submit=1 asset_png=24x24 canvas_pointer=1 nav_stack=1 bottom_sheet=1 wakes=4 clean=1
+==> [external_app] Building & smoke-testing standalone iOS Simulator .app with external PNG asset...
+==> [ios_standalone] Using custom root C source: /private/var/tmp/basis-ext-e2e.drRjOz/out_native/ui_native.c
+==> [ios_standalone] Compiling libbasis_ui.a for arm64-apple-ios16.0-simulator (iphonesimulator)...
+==> [ios_standalone] Using iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Device already booted, nothing to do.
+
+==> [ios_standalone] Building standalone BasisUI.app (bundle_id=lab.fluxion.external.fieldnotes, app_name=FieldNotes)...
+==> [ios_standalone] Bundling external assets from /private/var/tmp/basis-ext-e2e.drRjOz/assets into /private/var/tmp/basis-ext-e2e.drRjOz/out_ios/FieldNotes.app/assets/...
+==> [ios_standalone] Applying ad-hoc codesign and verifying bundle invariants...
+/private/var/tmp/basis-ext-e2e.drRjOz/out_ios/FieldNotes.app: replacing existing signature
+==> [ios_standalone] Running Simulator --smoke-test for lab.fluxion.external.fieldnotes...
+BASIS_UI_IOS_SMOKE_OK views=17 accepted_frames=1 instance=1 assets=asset://icons/badge.png(24x24) alive=1
+iOS UI standalone app verified: app=/private/var/tmp/basis-ext-e2e.drRjOz/out_ios/FieldNotes.app bundle_id=lab.fluxion.external.fieldnotes app_name=FieldNotes moonbit_init=1 assets=1 smoke=1 failed=0 unknown=0
+External multi-package app E2E passed: ext_root=/private/var/tmp/basis-ext-e2e.drRjOz pkgs=2 readonly=1 c11=1 ios=1 android=0 failed=0 unknown=0
+--- [2E] Adversarial: TMPDIR is symlink pointing inside repo ---
+==> [external_app] Verified external workspace outside basis repo: /private/var/tmp/basis-ext-e2e.V8wKy9
+==> [external_app] Verified 2 sub-package blueprints with 0 non-comment ignore(
+==> [external_app] Building read-only external multi-package app via build-ui-root.sh --external-mod...
+==> [ui_root] Building single release foreign_library archive via read-only external module wrapper (acme/field_notes/pages::field_notes_root)...
+Finished. moon: ran 62 tasks, now up to date
+Artifacts:
+  basis_bridge/app_entry/entry  native  /private/var/tmp/basis-ext-e2e.V8wKy9/out_native/tmp/ext-wrapper.kZHu8H/_build/native/release/build/basis_bridge/app_entry/entry/entry.a
+==> [ui_root] Compiling generated C and shared C11 verifier...
+==> [ui_root] Verifying single moonbit_init and #borrow ABI boundaries...
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=10 callbacks=7 failed=0 unknown=0
+Built single-archive UI v2 root: out=/private/var/tmp/basis-ext-e2e.V8wKy9/out_native archive=/private/var/tmp/basis-ext-e2e.V8wKy9/out_native/ui_native.a generated=/private/var/tmp/basis-ext-e2e.V8wKy9/out_native/ui_native.c roundtrip=/private/var/tmp/basis-ext-e2e.V8wKy9/out_native/basis_ui_roundtrip moonbit_init=1
+==> [external_app] Running C11 default-root interaction, reconnect & strict teardown verification...
+C11 default root verification passed: depth=7 views=17 texts=3 buttons=3 press_ops=1 reconnect=1 label_matched=1 clean=1
+==> [external_app] Running C11 comprehensive feature probe (Bold, secure+on_submit, asset:// PNG, canvas pointer, NavStack+BottomSheet, wake)...
+clang: error: unable to make temporary file: No such file or directory
+=== [3] Explicit Negative BASIS_EXTERNAL_TMPDIR Checks ===
+NEG [in_repo] rc=1 msg=BASIS_EXTERNAL_TMPDIR must be strictly outside basis repository (basis=/private/tmp/basis-verify-c5, got=/private/tmp/basis-verify-c5/_build/in_repo)
+IN_REPO_NOT_CREATED=1
+NEG [basis_root] rc=1 msg=BASIS_EXTERNAL_TMPDIR must be strictly outside basis repository (basis=/private/tmp/basis-verify-c5, got=/private/tmp/basis-verify-c5)
+NEG [basis_parent] rc=1 msg=BASIS_EXTERNAL_TMPDIR must be strictly outside basis repository (basis=/private/tmp/basis-verify-c5, got=/private/tmp)
+NEG [symlink_in_repo] rc=1 msg=BASIS_EXTERNAL_TMPDIR must be strictly outside basis repository (basis=/private/tmp/basis-verify-c5, got=/private/tmp/basis-verify-c5/_build)
+NEG [regular_file] rc=1 msg=Traceback (most recent call last):
+=== [4] Cross-check in /var/tmp Clean Clone ===
+Cloning into '/var/tmp/basis-verify-c5-vt'...
+done.
+HEAD is now at b2587bd fix(ci): resolve disjoint external temp base when basis repo lives under /tmp
+--- [4A] /var/tmp clone with TMPDIR=$PWD/_build/tmp ---
+==> [external_app] Verified external workspace outside basis repo: /private/tmp/basis-ext-e2e.zcKi0I
+==> [external_app] Verified 2 sub-package blueprints with 0 non-comment ignore(
+==> [external_app] Building read-only external multi-package app via build-ui-root.sh --external-mod...
+==> [ui_root] Building single release foreign_library archive via read-only external module wrapper (acme/field_notes/pages::field_notes_root)...
+Finished. moon: ran 62 tasks, now up to date
+Artifacts:
+  basis_bridge/app_entry/entry  native  /private/tmp/basis-ext-e2e.zcKi0I/out_native/tmp/ext-wrapper.cmSXwt/_build/native/release/build/basis_bridge/app_entry/entry/entry.a
+==> [ui_root] Compiling generated C and shared C11 verifier...
+==> [ui_root] Verifying single moonbit_init and #borrow ABI boundaries...
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=10 callbacks=7 failed=0 unknown=0
+Built single-archive UI v2 root: out=/private/tmp/basis-ext-e2e.zcKi0I/out_native archive=/private/tmp/basis-ext-e2e.zcKi0I/out_native/ui_native.a generated=/private/tmp/basis-ext-e2e.zcKi0I/out_native/ui_native.c roundtrip=/private/tmp/basis-ext-e2e.zcKi0I/out_native/basis_ui_roundtrip moonbit_init=1
+==> [external_app] Running C11 default-root interaction, reconnect & strict teardown verification...
+C11 default root verification passed: depth=7 views=17 texts=3 buttons=3 press_ops=1 reconnect=1 label_matched=1 clean=1
+==> [external_app] Running C11 comprehensive feature probe (Bold, secure+on_submit, asset:// PNG, canvas pointer, NavStack+BottomSheet, wake)...
+clang: error: unable to make temporary file: No such file or directory

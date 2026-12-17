@@ -1,0 +1,187 @@
+=== [A] Remote Android API 35 specific unit/instrumented test verification ===
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T20:55:11.2606613Z navigation ArticleDetail$PredictiveBack.onBackInvoked end
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T20:55:11.2607229Z navigation ArticleDetail$PredictiveBack.onBackInvoked onBackInvoked
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T20:55:11.2609034Z callback ArticleDetail$SystemBack.register registerOnBackInvokedCallback
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T20:55:11.2609697Z callback ArticleDetail$SystemBack.unregister unregisterOnBackInvokedCallback
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T20:55:11.2610330Z navigation ArticleDetail$SystemBack.onBackInvoked systemClose
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T20:55:13.0347150Z navigation ArticleDetail$PredictiveBack.onBackInvoked end
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T20:55:13.0347828Z navigation ArticleDetail$PredictiveBack.onBackInvoked onBackInvoked
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T20:55:13.0350036Z callback ArticleDetail$SystemBack.register registerOnBackInvokedCallback
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T20:55:13.0350864Z callback ArticleDetail$SystemBack.unregister unregisterOnBackInvokedCallback
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T20:55:13.0351748Z navigation ArticleDetail$SystemBack.onBackInvoked systemClose
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T20:55:14.8721956Z navigation ArticleDetail$PredictiveBack.onBackInvoked end
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T20:55:14.8752178Z navigation ArticleDetail$PredictiveBack.onBackInvoked onBackInvoked
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T20:55:14.8842164Z callback ArticleDetail$SystemBack.register registerOnBackInvokedCallback
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T20:55:14.8932131Z callback ArticleDetail$SystemBack.unregister unregisterOnBackInvokedCallback
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T20:55:14.8932849Z navigation ArticleDetail$SystemBack.onBackInvoked systemClose
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T21:02:10.7923785Z Note: /home/runner/work/basis/basis/platforms/android_ui/app/src/androidTest/java/lab/fluxion/basis/ui/BasisUIHostInstrumentedTest.java uses or overrides a deprecated API.
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T21:02:54.0296625Z Android UI APK verified: /home/runner/work/basis/basis/_build/hosts/ui_native/android/outputs/apk/debug/app-debug.apk (pkg=lab.fluxion.basis.ui, x86_64 + arm64-v8a, moonbit_init=1, external_assets=0)
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T21:02:55.0192240Z BasisUI Android unit compiled: [('lab.fluxion.basis.ui.BasisUIGeometryUnitTest', 'rgbaArgbRoundtripBijection'), ('lab.fluxion.basis.ui.BasisUIGeometryUnitTest', 'fixed2FormattingAndPixelSnapRoundtrip'), ('lab.fluxion.basis.ui.BasisUIGeometryUnitTest', 'deterministicMeasureFormulaMatchesCrossHostSpec'), ('lab.fluxion.basis.ui.BasisUIGeometryUnitTest', 'littleEndianWireAndJsonEscaping'), ('lab.fluxion.basis.ui.BasisUIGeometryUnitTest', 'listEditorWireKindsRolesAutofillAndSanitization'), ('lab.fluxion.basis.ui.BasisUIGeometryUnitTest', 'navCanvasKindsRolesHapticsAndColorClamping'), ('lab.fluxion.basis.ui.BasisUIGeometryUnitTest', 'mediaFormsConstantsAndImageUriValidation'), ('lab.fluxion.basis.ui.BasisUIGeometryUnitTest', 'androidBackDispatchAndRegistrationCoversApi30Through35')]
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T21:02:55.0197839Z BasisUI Android unit discovered: [('lab.fluxion.basis.ui.BasisUIGeometryUnitTest', 'fixed2FormattingAndPixelSnapRoundtrip'), ('lab.fluxion.basis.ui.BasisUIGeometryUnitTest', 'deterministicMeasureFormulaMatchesCrossHostSpec'), ('lab.fluxion.basis.ui.BasisUIGeometryUnitTest', 'littleEndianWireAndJsonEscaping'), ('lab.fluxion.basis.ui.BasisUIGeometryUnitTest', 'navCanvasKindsRolesHapticsAndColorClamping'), ('lab.fluxion.basis.ui.BasisUIGeometryUnitTest', 'rgbaArgbRoundtripBijection'), ('lab.fluxion.basis.ui.BasisUIGeometryUnitTest', 'listEditorWireKindsRolesAutofillAndSanitization'), ('lab.fluxion.basis.ui.BasisUIGeometryUnitTest', 'androidBackDispatchAndRegistrationCoversApi30Through35'), ('lab.fluxion.basis.ui.BasisUIGeometryUnitTest', 'mediaFormsConstantsAndImageUriValidation')]
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T21:02:55.4934804Z BasisUI Android instrumented compiled: [('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'liveActivityMountAndInteractiveViews'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'showcase15StepGoldenReconciliationFromViewHierarchy'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'showcaseTrajectoryWithRealStaticLayoutAndDraw'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'fourPartyStaggeredDeleteSameFrameABAAndDrawFlight'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'borrowUplinkPointerImageFailedWrapAndDirectDispose'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'listEditor18StepGoldenReconciliationFromViewHierarchy'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'listEditorScale50kWindowBoundsMeasureAndRealStaticLayout'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'nestedScrollViewMultilineComposingVersionFenceAndExactMeasure'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'navCanvas19StepGoldenReconciliationFromViewHierarchy'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'canvasBackingIncrementalDamageUnionBitExactWithTranslucentOverlapAndLastErase'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'navCanvasRealStaticLayoutFontScaleHapticDedupAndMultiTouchMotionEvent'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'def07NavAndSheetMonotonicTxIdSurvivesSameHostGenFullSync'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'def08OpenBottomSheetRemoveAndDestroyRestoresSiblingA11yAndInputAndHandlesDualSheets'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'def09NavOverlayTransitionTransformSyncsAcrossPhase2OrderAndResizeWithoutExtraFocusRestore'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'endurance200RoundsRealViewsStaticLayoutJniAndZeroLeaks'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'activityLaunchPreservesPreselectedDefaultRoot'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'nonButtonBoxPointerEventsMotionEventAndContainerPassthrough'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'scrollNodeViewHorizontalTouchDraggingDisabledAxisLockAndClamping'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'focusFailureAndFullSyncCorrectionUnpinsVirtualListRow'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'a11yIsolationBlocksTouchFocusAndReleasesActiveEditTextWithRestore'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'predictiveBackCallbackRegistersOnDemandAndFiltersIsolatedAndRootTargets'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'multiBottomSheetAggregateIsolationDynamicInsertReorderAndAllSiblingsFocusRestore'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'reconnectInstanceExtAndDynamicScaleSync'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'canvasTouchAutoFlushRedrawsWithoutManualTick'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'asyncWakeCoalescesConcurrentThreadsAndSafeAfterDisposeAndReconnect'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'realSystemBackPopsNavStackAndDismissesSheetWithoutFinishingActivity'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'edgeToEdgeAndSoftInputAdjustNothingPreventDoubleInsets'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'bottomSheetInterceptsChildDragDismissesAndTapBlankEmitsNoSpuriousTx'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'activityConfigChangeRecreatePreservesStateViaReconnectInstanceExt'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'staticLayoutTypographyWeightAlignMaxLinesAndEllipsis'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'mediaFormsEndToEndImagesCanvasDrawImageFormsClippingAndKeyboardAvoidance'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'mediaFormsFileUriTraversalUnregisterAnd200RoundBitmapFactoryZeroJniLeaks'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'staticRequestFrameForInstanceWakesAndRejectsInvalid')]
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T21:02:55.4961408Z BasisUI Android instrumented discovered: [('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'mediaFormsEndToEndImagesCanvasDrawImageFormsClippingAndKeyboardAvoidance'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'navCanvas19StepGoldenReconciliationFromViewHierarchy'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'activityConfigChangeRecreatePreservesStateViaReconnectInstanceExt'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'activityLaunchPreservesPreselectedDefaultRoot'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'endurance200RoundsRealViewsStaticLayoutJniAndZeroLeaks'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'a11yIsolationBlocksTouchFocusAndReleasesActiveEditTextWithRestore'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'listEditor18StepGoldenReconciliationFromViewHierarchy'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'staticRequestFrameForInstanceWakesAndRejectsInvalid'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'nonButtonBoxPointerEventsMotionEventAndContainerPassthrough'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'listEditorScale50kWindowBoundsMeasureAndRealStaticLayout'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'borrowUplinkPointerImageFailedWrapAndDirectDispose'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'fourPartyStaggeredDeleteSameFrameABAAndDrawFlight'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'def07NavAndSheetMonotonicTxIdSurvivesSameHostGenFullSync'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'realSystemBackPopsNavStackAndDismissesSheetWithoutFinishingActivity'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'showcaseTrajectoryWithRealStaticLayoutAndDraw'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'def09NavOverlayTransitionTransformSyncsAcrossPhase2OrderAndResizeWithoutExtraFocusRestore'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'multiBottomSheetAggregateIsolationDynamicInsertReorderAndAllSiblingsFocusRestore'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'scrollNodeViewHorizontalTouchDraggingDisabledAxisLockAndClamping'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'showcase15StepGoldenReconciliationFromViewHierarchy'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'staticLayoutTypographyWeightAlignMaxLinesAndEllipsis'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'canvasTouchAutoFlushRedrawsWithoutManualTick'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'edgeToEdgeAndSoftInputAdjustNothingPreventDoubleInsets'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'def08OpenBottomSheetRemoveAndDestroyRestoresSiblingA11yAndInputAndHandlesDualSheets'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'focusFailureAndFullSyncCorrectionUnpinsVirtualListRow'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'bottomSheetInterceptsChildDragDismissesAndTapBlankEmitsNoSpuriousTx'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'asyncWakeCoalescesConcurrentThreadsAndSafeAfterDisposeAndReconnect'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'predictiveBackCallbackRegistersOnDemandAndFiltersIsolatedAndRootTargets'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'mediaFormsFileUriTraversalUnregisterAnd200RoundBitmapFactoryZeroJniLeaks'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'liveActivityMountAndInteractiveViews'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'canvasBackingIncrementalDamageUnionBitExactWithTranslucentOverlapAndLastErase'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'nestedScrollViewMultilineComposingVersionFenceAndExactMeasure'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'navCanvasRealStaticLayoutFontScaleHapticDedupAndMultiTouchMotionEvent'), ('lab.fluxion.basis.ui.BasisUIHostInstrumentedTest', 'reconnectInstanceExtAndDynamicScaleSync')]
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T21:02:55.6373817Z Android UI host verification passed: abis=2 moonbit_init=1 unit_tests=8 android_tests=33 golden_reconciled=3 failed=0 unknown=0
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T21:03:47.3135538Z Android UI APK verified: /home/runner/work/basis/basis/_build/hosts/ui_native/android/outputs/apk/debug/app-debug.apk (pkg=lab.fluxion.external.fieldnotes, x86_64 + arm64-v8a, moonbit_init=1, external_assets=1)
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T21:03:49.6284854Z BASIS_UI_ANDROID_SMOKE_OK pkg=lab.fluxion.external.fieldnotes pid=6910 views=17 instance=1 accepted_frames=1 assets=asset://icons/badge.png(24x24) alive=1
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T21:06:06.4294886Z Rejected article retained system back (exit 1): Android ownership violation: missing listeners [ArticleDetail$SystemBack.unregister unregisterOnBackInvokedCallback]
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T21:06:10.3617796Z Rejected article system back registered wrong receiver (exit 1): Android ownership violation: ArticleDetail$SystemBack.register registerOnBackInvokedCallback registered foreign callback
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T21:07:03.9833985Z Rejected article focus includes illustration (exit 2): [fluxionlab/basis] test app/adaptive_wbtest.mbt:1540 ("A5 focused field fits after picture, keyboard and type changes") failed: src/app/adaptive_wbtest.mbt:1567:13-1570:14@fluxionlab/basis FAILED: `false` is not true
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T21:07:07.1448241Z Rejected article focus skipped on delivery (exit 2): [fluxionlab/basis] test app/adaptive_wbtest.mbt:1540 ("A5 focused field fits after picture, keyboard and type changes") failed: src/app/adaptive_wbtest.mbt:1567:13-1570:14@fluxionlab/basis FAILED: `false` is not true
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T21:07:10.1489229Z Rejected article focus overwrote native drag (exit 2): [fluxionlab/basis] test app/adaptive_wbtest.mbt:1629 ("A5 focus reveal respects active and earlier native scrolling") failed: src/app/adaptive_wbtest.mbt:1673:5-1673:50@fluxionlab/basis FAILED: `96 != 500`
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T21:07:13.0865711Z Rejected article focus forgot refused correction (exit 2): [fluxionlab/basis] test app/adaptive_wbtest.mbt:1683 ("A5 focus correction survives an intervening completion") failed: src/app/adaptive_wbtest.mbt:1700:3-1702:4@fluxionlab/basis FAILED: `false` is not true
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T21:07:16.6649214Z Rejected image removal confirmed tag alone (exit 2): [fluxionlab/basis] test app/adaptive_wbtest.mbt:1393 ("Rejected removal gates picture input by the surviving binding") failed: src/app/adaptive_wbtest.mbt:1449:11-1449:35@fluxionlab/basis FAILED: `false` is not true
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T21:07:19.6911681Z Rejected image removal skipped intermediate batch (exit 2): [fluxionlab/basis] test app/adaptive_wbtest.mbt:1512 ("Rejected removal distinguishes batch and publication boundaries") failed: src/app/adaptive_wbtest.mbt:1529:7-1529:37@fluxionlab/basis FAILED: `false` is not true
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T21:08:42.4731518Z Rejected standalone windowed root reaches wrong row (exit 2): [fluxionlab/basis] test app/windowed_test.mbt:2 ("standalone windowed root keeps edits across a trip to the end") failed: src/app/windowed_test.mbt:12:3-12:63@fluxionlab/basis FAILED: `"Row 9948" != "Row 10000"`
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T21:09:14.7165284Z Rejected density switch missing physical boxes (exit 2): [fluxionlab/basis] test app/editor_window_wbtest.mbt:855 ("editor density change republishes physical bounds until acknowledged") failed: src/app/editor_window_wbtest.mbt:877:9-877:38@fluxionlab/basis FAILED: `0 != 4`
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T21:09:17.8929988Z Rejected density switch stale physical offset (exit 2): [fluxionlab/basis] test app/editor_window_wbtest.mbt:855 ("editor density change republishes physical bounds until acknowledged") failed: src/app/editor_window_wbtest.mbt:877:9-877:38@fluxionlab/basis FAILED: `6 != 7`
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T21:09:21.0836110Z Rejected lost input on acknowledged removal (exit 2): [fluxionlab/basis] test app/editor_retry_wbtest.mbt:145 ("window callbacks across publication and offset correction") failed: src/app/editor_retry_wbtest.mbt:234:11-234:37@fluxionlab/basis FAILED: `false` is not true
+check (ubuntu-24.04, true)	UNKNOWN STEP	2026-12-17T21:09:24.3209824Z Rejected text input suppresses anchor correction (exit 2): [fluxionlab/basis] test app/editor_retry_wbtest.mbt:145 ("window callbacks across publication and offset correction") failed: src/app/editor_retry_wbtest.mbt:221:11-221:79@fluxionlab/basis FAILED: `Some(120) != Some(170)`
+
+=== [B] Strict 27-file boundary & Phase 1 lock & docs check on origin/main ===
+CHANGED_FILES_COUNT=27
+OUT_OF_BOUNDARY=0 []
+PHASE1_OR_OUTOFSCOPE_LOCK_HITS=0 []
+
+=== [C] Clean clone of origin/main (88c846eee4e3451ff4bafb5f2007de24d8e694e1) ===
+Cloning into '/tmp/basis-verify-c7'...
+done.
+HEAD is now at 88c846e Merge pull request #9 from fluxionlab/external-app-packaging-and-ios-build
+CLONE_HEAD=88c846eee4e3451ff4bafb5f2007de24d8e694e1
+src/README symlink check:
+README_SYMLINK_OK=1
+Android assets dir contents:
+total 8
+drwxr-xr-x@ 3 draco  wheel    96 Dec 18 07:09 .
+drwxr-xr-x@ 6 draco  wheel   192 Dec 18 07:09 ..
+-rw-r--r--@ 1 draco  wheel  1749 Dec 18 07:09 Article.png
+Syntax checks:
+BASH_SYNTAX_OK=1
+Xcode OTHER_CFLAGS check:
+    DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER = NO
+    OTHER_CFLAGS = -fwrapv -fno-strict-aliasing -ffp-contract=off
+    PRODUCT_BUNDLE_IDENTIFIER = lab.fluxion.basis.ui.host
+
+=== [D] Fresh clone (no _build/) K-3 test-external-app.sh with polluted TMPDIR + negative check ===
+BEFORE_NO_BUILD_DIR=1
+==> [external_app] Verified external workspace outside basis repo: /private/var/tmp/basis-ext-e2e.kUoFJn
+==> [external_app] Verified 2 sub-package blueprints with 0 non-comment ignore(
+==> [external_app] Building read-only external multi-package app via build-ui-root.sh --external-mod...
+==> [ui_root] Building single release foreign_library archive via read-only external module wrapper (acme/field_notes/pages::field_notes_root)...
+Finished. moon: ran 62 tasks, now up to date
+Artifacts:
+  basis_bridge/app_entry/entry  native  /private/var/tmp/basis-ext-e2e.kUoFJn/out_native/tmp/ext-wrapper.wSLwo7/_build/native/release/build/basis_bridge/app_entry/entry/entry.a
+==> [ui_root] Compiling generated C and shared C11 verifier...
+==> [ui_root] Verifying single moonbit_init and #borrow ABI boundaries...
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=10 callbacks=7 failed=0 unknown=0
+Built single-archive UI v2 root: out=/private/var/tmp/basis-ext-e2e.kUoFJn/out_native archive=/private/var/tmp/basis-ext-e2e.kUoFJn/out_native/ui_native.a generated=/private/var/tmp/basis-ext-e2e.kUoFJn/out_native/ui_native.c roundtrip=/private/var/tmp/basis-ext-e2e.kUoFJn/out_native/basis_ui_roundtrip moonbit_init=1
+==> [external_app] Running C11 default-root interaction, reconnect & strict teardown verification...
+C11 default root verification passed: depth=7 views=17 texts=3 buttons=3 press_ops=1 reconnect=1 label_matched=1 clean=1
+==> [external_app] Running C11 comprehensive feature probe (Bold, secure+on_submit, asset:// PNG, canvas pointer, NavStack+BottomSheet, wake)...
+C11 external feature probe passed: bold=1 secure_submit=1 asset_png=24x24 canvas_pointer=1 nav_stack=1 bottom_sheet=1 wakes=4 clean=1
+==> [external_app] Building & smoke-testing standalone iOS Simulator .app with external PNG asset...
+==> [ios_standalone] Using custom root C source: /private/var/tmp/basis-ext-e2e.kUoFJn/out_native/ui_native.c
+==> [ios_standalone] Compiling libbasis_ui.a for arm64-apple-ios16.0-simulator (iphonesimulator)...
+==> [ios_standalone] Using iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Device already booted, nothing to do.
+
+==> [ios_standalone] Building standalone BasisUI.app (bundle_id=lab.fluxion.external.fieldnotes, app_name=FieldNotes)...
+==> [ios_standalone] Bundling external assets from /private/var/tmp/basis-ext-e2e.kUoFJn/assets into /private/var/tmp/basis-ext-e2e.kUoFJn/out_ios/FieldNotes.app/assets/...
+==> [ios_standalone] Applying ad-hoc codesign and verifying bundle invariants...
+/private/var/tmp/basis-ext-e2e.kUoFJn/out_ios/FieldNotes.app: replacing existing signature
+==> [ios_standalone] Running Simulator --smoke-test for lab.fluxion.external.fieldnotes...
+BASIS_UI_IOS_SMOKE_OK views=17 accepted_frames=1 instance=1 assets=asset://icons/badge.png(24x24) alive=1
+iOS UI standalone app verified: app=/private/var/tmp/basis-ext-e2e.kUoFJn/out_ios/FieldNotes.app bundle_id=lab.fluxion.external.fieldnotes app_name=FieldNotes moonbit_init=1 assets=1 smoke=1 failed=0 unknown=0
+External multi-package app E2E passed: ext_root=/private/var/tmp/basis-ext-e2e.kUoFJn pkgs=2 readonly=1 c11=1 ios=1 android=0 failed=0 unknown=0
+AFTER_NO_BUILD_DIR=1
+BASIS_EXTERNAL_TMPDIR must be strictly outside basis repository (basis=/private/tmp/basis-verify-c7, got=/private/tmp/basis-verify-c7/_build/in_repo)
+NEG_IN_REPO_RC=1
+AFTER_NEG_NO_BUILD_DIR=1
+
+=== [E] K-1 checks on origin/main clean clone ===
+./_build/native/debug/test/fluxionlab/basis/ui_native/ui_native.blackbox_test.exe entry_test.mbt:0-3
+[fluxionlab/basis] test ui_native/entry_test.mbt:2 ("ui_native select_root(3..4) mount canvas_pointer invalid and dispose") ok
+[fluxionlab/basis] test ui_native/entry_test.mbt:60 ("ui_native REQ-05: ctx.request_frame invokes native wake hook cleanly and disposes") ok
+[fluxionlab/basis] test ui_native/entry_test.mbt:83 ("ui_native REQ-01: register_app_root replaces default root and disposes cleanly") ok
+Total tests: 3, passed: 3, failed: 0.
+==> [ui_root] Typechecking custom root across native, js, wasm-gc (--deny-warn)...
+Finished. moon: ran 30 tasks, now up to date
+Finished. moon: ran 29 tasks, now up to date
+Finished. moon: ran 29 tasks, now up to date
+==> [ui_root] Building single release foreign_library archive (src/ui_native)...
+Finished. moon: ran 60 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/ui_native  native  /private/tmp/basis-verify-c7/_build/hosts/ui_custom/tmp/build.KpXIUm/_build/native/release/build/fluxionlab/basis/ui_native/ui_native.a
+==> [ui_root] Compiling generated C and shared C11 verifier...
+==> [ui_root] Verifying single moonbit_init and #borrow ABI boundaries...
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=10 callbacks=7 failed=0 unknown=0
+Built single-archive UI v2 root: out=/tmp/basis-verify-c7/_build/hosts/ui_custom archive=/tmp/basis-verify-c7/_build/hosts/ui_custom/ui_native.a generated=/tmp/basis-verify-c7/_build/hosts/ui_custom/ui_native.c roundtrip=/tmp/basis-verify-c7/_build/hosts/ui_custom/basis_ui_roundtrip moonbit_init=1
+C11 default root verification passed: depth=5 views=13 texts=3 buttons=2 press_ops=1 reconnect=1 label_matched=1 clean=1
+==> [ios_ui] Using iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Device already booted, nothing to do.
+
+==> [ios_ui] Compiling libbasis_ui.a for arm64-apple-ios16.0 (iphoneos)...
+==> [ios_ui] Building BasisUI.app for iphoneos...
+2026-12-18 07:09:59.586 xcodebuild[76987:100151762] [MT] IDESchemeActionsInvocationRecord: Device <DVTiPhonePlaceholder: 0x7575c72440 (Any iOS Device | undefined_arch)> is missing operatingSystemVersion, operatingSystemVersionWithBuildNumber.
+/tmp/basis-verify-c7/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphoneos/BasisUI.app/BasisUI: Mach-O 64-bit executable arm64
+/tmp/basis-verify-c7/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphoneos/BasisUI.app/BasisUI:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOS
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+==> [ios_ui] Compiling libbasis_ui.a for arm64-apple-ios16.0-simulator (iphonesimulator)...
+==> [ios_ui] Running BasisUICustomRootTests on iOS Simulator...
+Writing result bundle at path:
+	/tmp/basis-verify-c7/_build/hosts/ui_native/ios/run.6UKwmD/tests.xcresult
+
+2026-12-18 07:10:14.751 xcodebuild[77107:100152296] [MT] IDETestOperationsObserverDebug: 1.189 elapsed -- Testing started completed.
+2026-12-18 07:10:14.751 xcodebuild[77107:100152296] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2026-12-18 07:10:14.751 xcodebuild[77107:100152296] [MT] IDETestOperationsObserverDebug: 1.189 sec, +1.189 sec -- end
+Testing started
+BasisUI XCTest summary: Passed 1 of 1
+BasisUI XCTest discovered [('BasisUICustomRootTests/testDefaultCustomRootMountAndInteractiveUIKit', 'Passed')]
+==> [ios_ui] Extracting BasisUICustomRootTests summary...
+BASIS_UI_IOS_CUSTOM_ROOT depth=5 views=13 texts=3 buttons=2 press_ops=1 reconnect=1 label_matched=1 clean=1
+/tmp/basis-verify-c7/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphonesimulator/BasisUI.app/BasisUI: Mach-O 64-bit executable arm64
+/tmp/basis-verify-c7/_build/hosts/ui_native/ios/DerivedData/Build/Products/Release-iphonesimulator/BasisUI.app/BasisUI:
+Load command 11
+      cmd LC_BUILD_VERSION
+  cmdsize 32
+ platform IOSSIMULATOR
+    minos 16.0
+      sdk 27.2
+   ntools 1
+     tool LD
+  version 27106.1
+iOS UI custom root verification passed: sdks=2 moonbit_init=1 tests=1 failed=0 unknown=0
+
+=== [F] K-2 standalone iOS build + --smoke-test check on origin/main clean clone ===
+==> [ios_standalone] Using custom root C source: /tmp/basis-verify-c7/_build/hosts/ui_custom/ui_native.c
+==> [ios_standalone] Compiling libbasis_ui.a for arm64-apple-ios16.0-simulator (iphonesimulator)...
+==> [ios_standalone] Using iOS Simulator 72082763-F9D0-4597-9569-6E702C6D3097
+Monitoring boot status for iPhone 18 Pro (72082763-F9D0-4597-9569-6E702C6D3097).
+Device already booted, nothing to do.
+
+==> [ios_standalone] Building standalone BasisUI.app (bundle_id=lab.fluxion.c7.verify, app_name=C7 Verify App)...
+==> [ios_standalone] Bundling external assets from /tmp/c7-assets.XVtpse into /tmp/c7-ios-out.xzkn0l/C7_Verify_App.app/assets/...
+==> [ios_standalone] Applying ad-hoc codesign and verifying bundle invariants...
+/tmp/c7-ios-out.xzkn0l/C7_Verify_App.app: replacing existing signature
+==> [ios_standalone] Running Simulator --smoke-test for lab.fluxion.c7.verify...
+BASIS_UI_IOS_SMOKE_OK views=13 accepted_frames=1 instance=1 assets=none alive=1
+iOS UI standalone app verified: app=/tmp/c7-ios-out.xzkn0l/C7_Verify_App.app bundle_id=lab.fluxion.c7.verify app_name=C7 Verify App moonbit_init=1 assets=1 smoke=1 failed=0 unknown=0
+NO_TEST_BUNDLE=1
+
+=== [G] Simulator residual check ===
+NO_SIMCTL_LAUNCH_PROCS=1

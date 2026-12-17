@@ -1,0 +1,18 @@
+=== Corrupt-PNG runtime smoke-test negative check ===
+PASS_REJECTED [ios-corrupt-png-smoke] rc=1 :: BASIS_UI_IOS_ASSET_FAILED source=asset://icon.png BASIS_UI_IOS_ASSET_LOADED source=asset://icons/badge.png width=32 height=16  
+PASS_REJECTED [ios-unknown-flag] rc=2 ::   --expect-asset <uri>     Expected asset:// URI (verified in bundle and during --smoke-test; repeatable)   --out <dir>              Output directory (default: _build/hosts/ui_ios_standalone)   --smoke-test             Install and launch standalone .app on iOS Simulator, verify mount/assets/zero-crash 
+PASS_REJECTED [ios-missing-custom-root] rc=1 :: Missing or empty --custom-root C source: /tmp/does-not-exist-basis.c 
+PASS_REJECTED [ios-missing-assets-dir] rc=1 :: Missing --assets-dir directory: /tmp/does-not-exist-basis-assets 
+PASS_REJECTED [ios-bad-expect-asset-scheme] rc=1 :: --expect-asset must start with asset://, got: 'icon.png' 
+PASS_REJECTED [ios-bad-expect-asset-traversal] rc=1 :: Unsafe asset:// relative path: 'asset://../icon.png' 
+PASS_REJECTED [ios-bad-bundle-id] rc=2 :: Invalid --bundle-id: bad bundle id! 
+PASS_REJECTED [ios-missing-expected-asset-failfast] rc=1 :: Expected asset not found or empty: asset://not_there.png (assets_dir=/tmp/basis-m02-standalone-demo/assets, builtin=/Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/platforms/shared/assets) 
+PASS_REJECTED [android-unknown-flag] rc=2 ::   --assets-dir <dir>        Read-only external directory merged into APK assets/ via Gradle sourceSets   --expect-asset <uri>      Expected asset:// URI (verified in APK and during smoke; repeatable)   --application-id <id>     Optional Android applicationId override (default: lab.fluxion.basis.ui) 
+PASS_REJECTED [android-duplicate-mode] rc=2 ::   --assets-dir <dir>        Read-only external directory merged into APK assets/ via Gradle sourceSets   --expect-asset <uri>      Expected asset:// URI (verified in APK and during smoke; repeatable)   --application-id <id>     Optional Android applicationId override (default: lab.fluxion.basis.ui) 
+PASS_REJECTED [android-missing-custom-root] rc=1 :: Missing or empty custom root C source: /tmp/does-not-exist-basis.c 
+PASS_REJECTED [android-missing-assets-dir] rc=1 :: Missing --assets-dir directory: /tmp/does-not-exist-basis-assets 
+PASS_REJECTED [android-bad-expect-asset-scheme] rc=1 :: --expect-asset must start with asset://, got: 'icon.png' 
+PASS_REJECTED [android-bad-expect-asset-traversal] rc=1 :: Unsafe asset:// relative path: 'asset://../Article.png' 
+PASS_REJECTED [android-missing-expected-asset] rc=1 :: Expected asset not found or empty: asset://missing_icon.png (assets_dir=/private/tmp/basis-m02-standalone-demo/assets, builtin=/Users/draco/Work/fluxionlab/basis/external-app-packaging-and-ios-build/platforms/android_ui/app/src/main/assets) 
+PASS_REJECTED [android-bad-application-id] rc=2 :: Invalid --application-id: not valid 
+PASS_REJECTED [android-assets-dir-missing-value] rc=2 ::   --assets-dir <dir>        Read-only external directory merged into APK assets/ via Gradle sourceSets   --expect-asset <uri>      Expected asset:// URI (verified in APK and during smoke; repeatable)   --application-id <id>     Optional Android applicationId override (default: lab.fluxion.basis.ui) 

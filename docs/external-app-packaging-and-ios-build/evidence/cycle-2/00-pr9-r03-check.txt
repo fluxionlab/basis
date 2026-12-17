@@ -1,0 +1,4 @@
+=== 5. Check PR #9 CI status ===
+check (macos-latest)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50135582539/job/154594111984	
+check (ubuntu-latest)	pass	11m7s	https://github.com/fluxionlab/basis/actions/runs/50135582539/job/154594112492	
+check (ubuntu-24.04, true)	pending	0	https://github.com/fluxionlab/basis/actions/runs/50135582539/job/154594112394	
