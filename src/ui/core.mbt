@@ -616,7 +616,14 @@ fn UiCore::register_view_cleanup(
     self.dirty_images.remove(vid)
     self.dirty_scroll_props.remove(vid)
     self.dirty_text_inputs.remove(vid)
-    // Explicitly null out every closure slot to break Perceus RC cycles.
+    // Explicitly null out every closure slot and effect handle to break Perceus RC cycles.
+    record.style_effect = None
+    record.bg_effect = None
+    record.border_effect = None
+    record.opacity_effect = None
+    record.a11y_effect = None
+    record.text_color_effect = None
+    record.image_tint_effect = None
     record.text_fn.val = None
     record.style_source.val = StyleSource::Static(@layout.flex_column())
     record.press_slot.val = None
@@ -2583,6 +2590,15 @@ pub fn UiApp::is_clean(self : UiApp) -> Bool {
   self.core.engine.diagnostics().is_clean() &&
   self.active_view_count() == 0 &&
   self.active_callback_slot_count() == 0 &&
+  self.core.virtual_lists.is_empty() &&
+  self.core.press_handlers.is_empty() &&
+  self.core.pointer_handlers.is_empty() &&
+  self.core.image_loaded_handlers.is_empty() &&
+  self.core.image_failed_handlers.is_empty() &&
+  self.core.scroll_handlers.is_empty() &&
+  self.core.text_input_change_handlers.is_empty() &&
+  self.core.text_input_state_handlers.is_empty() &&
+  self.core.text_input_focus_handlers.is_empty() &&
   self.core.nav_overlays.is_empty() &&
   self.core.canvases.is_empty() &&
   self.core.pending_canvas_layout_releases.is_empty() &&

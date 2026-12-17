@@ -70,31 +70,83 @@ import re, sys
 src = Path(sys.argv[1]).read_text(encoding="utf-8")
 fn_name = sys.argv[2]
 
-def strip_line_comments(line: str) -> str:
-    in_str = False
-    escaped = False
-    for idx, ch in enumerate(line):
-        if in_str:
-            if escaped:
-                escaped = False
-            elif ch == "\\":
-                escaped = True
-            elif ch == '"':
-                in_str = False
+def strip_comments_and_strings(line: str) -> str:
+    """Strip // comments, #| multiline strings, char literals, and string bodies
+    while preserving code inside MoonBit \\{...} string interpolations."""
+    if line.lstrip().startswith("#|"):
+        return ""
+    out: list[str] = []
+    # Stack entries: ("code", brace_depth) or ("str", 0)
+    stack: list[list] = [["code", 0]]
+    i = 0
+    n = len(line)
+    while i < n:
+        mode = stack[-1][0]
+        ch = line[i]
+        if mode == "str":
+            if ch == "\\":
+                if i + 1 < n and line[i + 1] == "{":
+                    out.append(" ")
+                    stack.append(["code", 1])
+                    i += 2
+                    continue
+                i += 2
+                continue
+            if ch == '"':
+                out.append('""')
+                stack.pop()
+                i += 1
+                continue
+            i += 1
             continue
+        # mode == "code"
+        if ch == "/" and i + 1 < n and line[i + 1] == "/":
+            break
         if ch == '"':
-            in_str = True
-        elif ch == "/" and idx + 1 < len(line) and line[idx + 1] == "/":
-            return line[:idx]
-    return line
+            stack.append(["str", 0])
+            i += 1
+            continue
+        if ch == "'":
+            out.append("''")
+            i += 1
+            escaped = False
+            while i < n:
+                c = line[i]
+                if escaped:
+                    escaped = False
+                elif c == "\\":
+                    escaped = True
+                elif c == "'":
+                    i += 1
+                    break
+                i += 1
+            continue
+        if ch == "{" and len(stack) > 1:
+            stack[-1][1] += 1
+            out.append(ch)
+            i += 1
+            continue
+        if ch == "}" and len(stack) > 1:
+            stack[-1][1] -= 1
+            if stack[-1][1] == 0:
+                out.append(" ")
+                stack.pop()
+            else:
+                out.append(ch)
+            i += 1
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
 
 ignore_lines = [
     i for i, raw in enumerate(src.splitlines(), 1)
-    if not raw.lstrip().startswith("#|") and "ignore(" in strip_line_comments(raw)
+    if "ignore(" in strip_comments_and_strings(raw)
 ]
 if ignore_lines:
     sys.exit(f"Custom business root {sys.argv[1]} must have 0 non-comment ignore(: found on lines {ignore_lines}")
-if not re.search(rf"^\s*pub\s+fn\s+{re.escape(fn_name)}\s*\(", src, re.M):
+cleaned_src = "\n".join(strip_comments_and_strings(line) for line in src.splitlines())
+if not re.search(rf"^\s*pub\s+fn\s+{re.escape(fn_name)}\s*\(", cleaned_src, re.M):
     sys.exit(f"Custom business root {sys.argv[1]} does not define `pub fn {fn_name}(...)`")
 PY
 
@@ -107,18 +159,92 @@ PY
   cp "$custom_file" "$source_dir/src/custom_root/root.mbt"
   python3 - "$source_dir/src/custom_root/root.mbt" "$source_dir/src/custom_root/moon.pkg" <<'PY'
 from pathlib import Path
-import sys
+import re, sys
 
-src = Path(sys.argv[1]).read_text(encoding="utf-8")
+def strip_comments_and_strings(line: str) -> str:
+    if line.lstrip().startswith("#|"):
+        return ""
+    out: list[str] = []
+    stack: list[list] = [["code", 0]]
+    i = 0
+    n = len(line)
+    while i < n:
+        mode = stack[-1][0]
+        ch = line[i]
+        if mode == "str":
+            if ch == "\\":
+                if i + 1 < n and line[i + 1] == "{":
+                    out.append(" ")
+                    stack.append(["code", 1])
+                    i += 2
+                    continue
+                i += 2
+                continue
+            if ch == '"':
+                out.append('""')
+                stack.pop()
+                i += 1
+                continue
+            i += 1
+            continue
+        if ch == "/" and i + 1 < n and line[i + 1] == "/":
+            break
+        if ch == '"':
+            stack.append(["str", 0])
+            i += 1
+            continue
+        if ch == "'":
+            out.append("''")
+            i += 1
+            escaped = False
+            while i < n:
+                c = line[i]
+                if escaped:
+                    escaped = False
+                elif c == "\\":
+                    escaped = True
+                elif c == "'":
+                    i += 1
+                    break
+                i += 1
+            continue
+        if ch == "{" and len(stack) > 1:
+            stack[-1][1] += 1
+            out.append(ch)
+            i += 1
+            continue
+        if ch == "}" and len(stack) > 1:
+            stack[-1][1] -= 1
+            if stack[-1][1] == 0:
+                out.append(" ")
+                stack.pop()
+            else:
+                out.append(ch)
+            i += 1
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+raw_src = Path(sys.argv[1]).read_text(encoding="utf-8")
+cleaned_src = "\n".join(strip_comments_and_strings(line) for line in raw_src.splitlines())
 imports = ['"fluxionlab/basis/ui"']
 optional_pkgs = [
     ("@ui_wire.", '"fluxionlab/basis/ui_wire"'),
     ("@delta.", '"fluxionlab/delta"'),
+    ("@core.", '"fluxionlab/delta/core"'),
+    ("@list.", '"fluxionlab/delta/list"'),
     ("@layout.", '"fluxionlab/layout"'),
+    ("@style.", '"fluxionlab/layout/style"'),
+    ("@text.", '"fluxionlab/layout/text"'),
+    ("@geom.", '"fluxionlab/layout/geom"'),
     ("@locus.", '"fluxionlab/locus"'),
+    ("@scene.", '"fluxionlab/locus/scene"'),
+    ("@input.", '"fluxionlab/locus/input"'),
+    ("@math.", '"fluxionlab/locus/math"'),
 ]
 for prefix, pkg in optional_pkgs:
-    if prefix in src:
+    if re.search(r"(?<![A-Za-z0-9_])" + re.escape(prefix), cleaned_src):
         imports.append(pkg)
 body = "import {\n" + "".join(f"  {pkg},\n" for pkg in sorted(set(imports))) + "}\n"
 Path(sys.argv[2]).write_text(body, encoding="utf-8")

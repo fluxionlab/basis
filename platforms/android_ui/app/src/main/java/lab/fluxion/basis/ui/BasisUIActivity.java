@@ -187,7 +187,7 @@ public final class BasisUIActivity extends Activity {
 
         BasisUIHost host = new BasisUIHost(1, 1, density, rootContainer);
         host.autoFlushInteractiveEvents = true;
-        int inst = host.mountShowcase(
+        int inst = host.mountDefaultRoot(
                 w, h, dark, pendingSafeTop, pendingSafeLeft, pendingSafeBottom, pendingSafeRight);
         if (inst <= 0) {
             host.destroyHost();

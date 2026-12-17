@@ -73,6 +73,15 @@ test "M-02 Step 1: 200-round composite Perceus RC self-capture + 50k virtual_lis
     assert_true(host.tick(app))
     assert_eq(app.active_canvas_count(), 1)
     assert_eq(app.active_nav_overlay_count(), 2)
+    // Verify self-capturing callbacks on detail scroll_view + bottom_sheet + canvas are registered.
+    assert_true(app.active_callback_slot_count() >= home_callbacks + 4)
+    let detail_scroll = host
+      .find_by_a11y_label("Endurance Detail Scroll")
+      .unwrap()
+    assert_true(
+      app.enqueue_event_bytes(host.encode_scroll(detail_scroll.view_id, 0.0, 4.0)),
+    )
+    assert_true(host.tick(app))
 
     // 3. Open bottom sheet and invoke sheet action button (self-capturing callback).
     let open_sheet_btn = host

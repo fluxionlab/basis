@@ -3653,4 +3653,55 @@ public final class BasisUIHostInstrumentedTest {
             });
         }
     }
+
+    @Test
+    public void activityLaunchPreservesPreselectedDefaultRoot() {
+        boolean bodyCompleted = false;
+        boolean needRestore = false;
+        try {
+            try (ActivityScenario<BasisUIActivity> setup =
+                    ActivityScenario.launch(BasisUIActivity.class)) {
+                awaitMounted(setup);
+                setup.onActivity(activity -> {
+                    assertNotNull(activity.uiHost);
+                    assertEquals(
+                            1,
+                            activity.uiHost.selectRoot(BasisUIGeometry.ROOT_NAV_CANVAS_GOLDEN));
+                });
+                needRestore = true;
+            }
+            try (ActivityScenario<BasisUIActivity> launched =
+                    ActivityScenario.launch(BasisUIActivity.class)) {
+                awaitMounted(launched);
+                launched.onActivity(activity -> {
+                    assertNotNull(activity.uiHost);
+                    assertTrue(activity.instanceId > 0);
+                    assertNotNull(
+                            "BasisUIActivity should mount preselected NavCanvas root via mountDefaultRoot",
+                            activity.uiHost.viewWithAccessibilityLabel("Main NavStack"));
+                    assertNull(
+                            "BasisUIActivity must not reset active_root to Showcase",
+                            activity.uiHost.viewWithAccessibilityLabel("Counter Title"));
+                    assertEquals(
+                            1,
+                            activity.uiHost.selectRoot(BasisUIGeometry.ROOT_SHOWCASE));
+                });
+                needRestore = false;
+            }
+            bodyCompleted = true;
+        } finally {
+            if (needRestore) {
+                try (ActivityScenario<BasisUIActivity> restore =
+                        ActivityScenario.launch(BasisUIActivity.class)) {
+                    awaitMounted(restore);
+                    restore.onActivity(activity -> {
+                        int restored = activity.uiHost.selectRoot(BasisUIGeometry.ROOT_SHOWCASE);
+                        if (bodyCompleted) {
+                            assertEquals(1, restored);
+                        }
+                    });
+                }
+            }
+        }
+    }
 }

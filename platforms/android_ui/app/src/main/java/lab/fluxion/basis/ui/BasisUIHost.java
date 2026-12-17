@@ -246,6 +246,26 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
         return nativeSelectRoot(rootKind);
     }
 
+    public int mountDefaultRoot(
+            double width,
+            double height,
+            boolean darkMode,
+            double safeTop,
+            double safeLeft,
+            double safeBottom,
+            double safeRight) {
+        return nativeMount(
+                hostGen,
+                width,
+                height,
+                scale,
+                darkMode ? 1 : 0,
+                safeTop,
+                safeLeft,
+                safeBottom,
+                safeRight);
+    }
+
     public int mountRoot(
             int rootKind,
             double width,
@@ -258,16 +278,8 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
         if (nativeSelectRoot(rootKind) != 1) {
             return 0;
         }
-        return nativeMount(
-                hostGen,
-                width,
-                height,
-                scale,
-                darkMode ? 1 : 0,
-                safeTop,
-                safeLeft,
-                safeBottom,
-                safeRight);
+        return mountDefaultRoot(
+                width, height, darkMode, safeTop, safeLeft, safeBottom, safeRight);
     }
 
     public int mountShowcase(
