@@ -6,7 +6,11 @@ def uiNativeDir = rootProject.file('../../_build/hosts/ui_native')
 layout.buildDirectory.set(new File(uiNativeDir, 'android'))
 
 def basisAssetsDirProp = project.findProperty('basisAssetsDir')
+def basisAssetsDirPath = (basisAssetsDirProp != null) ? basisAssetsDirProp.toString().trim() : ''
 def basisApplicationIdProp = project.findProperty('basisApplicationId')
+def resolvedApplicationId = (basisApplicationIdProp != null && !basisApplicationIdProp.toString().trim().isEmpty())
+        ? basisApplicationIdProp.toString().trim()
+        : 'lab.fluxion.basis.ui'
 
 android {
     namespace 'lab.fluxion.basis.ui'
@@ -15,9 +19,7 @@ android {
     ndkVersion '27.2.12479018'
 
     defaultConfig {
-        applicationId (basisApplicationIdProp != null && basisApplicationIdProp.toString().trim())
-                ? basisApplicationIdProp.toString().trim()
-                : 'lab.fluxion.basis.ui'
+        applicationId resolvedApplicationId
         minSdk 30
         targetSdk 35
         versionCode 1
@@ -32,14 +34,14 @@ android {
         }
     }
 
-    if (basisAssetsDirProp != null && basisAssetsDirProp.toString().trim()) {
-        def extraAssetsDir = new File(basisAssetsDirProp.toString().trim())
+    if (!basisAssetsDirPath.isEmpty()) {
+        def extraAssetsDir = new File(basisAssetsDirPath)
         if (!extraAssetsDir.isDirectory()) {
             throw new GradleException("basisAssetsDir does not exist or is not a directory: ${extraAssetsDir}")
         }
         sourceSets {
             main {
-                assets.srcDirs += [extraAssetsDir]
+                assets.srcDir(extraAssetsDir)
             }
         }
     }

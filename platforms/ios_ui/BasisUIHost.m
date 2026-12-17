@@ -579,8 +579,9 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                     if (resRoot.length > 0U) {
                         NSString *assetsCandidate = [[resRoot stringByAppendingPathComponent:@"assets"]
                             stringByAppendingPathComponent:relPath];
-                        decodedImage = basisUICreateImageFromFilePath(assetsCandidate);
-                        if (decodedImage == nil) {
+                        if ([[NSFileManager defaultManager] fileExistsAtPath:assetsCandidate]) {
+                            decodedImage = basisUICreateImageFromFilePath(assetsCandidate);
+                        } else {
                             NSString *rootCandidate = [resRoot stringByAppendingPathComponent:relPath];
                             decodedImage = basisUICreateImageFromFilePath(rootCandidate);
                         }

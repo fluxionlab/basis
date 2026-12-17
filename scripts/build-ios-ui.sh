@@ -346,8 +346,14 @@ if [[ $smoke_test -eq 1 ]]; then
   : > "$smoke_stdout"
   : > "$smoke_stderr"
 
+  simctl_pid=""
   cleanup_smoke() {
     xcrun simctl terminate "$device" "$bundle_id" >/dev/null 2>&1 || true
+    if [[ -n "$simctl_pid" ]]; then
+      kill "$simctl_pid" >/dev/null 2>&1 || true
+      wait "$simctl_pid" >/dev/null 2>&1 || true
+      simctl_pid=""
+    fi
     xcrun simctl uninstall "$device" "$bundle_id" >/dev/null 2>&1 || true
   }
   trap cleanup_smoke EXIT
@@ -355,35 +361,41 @@ if [[ $smoke_test -eq 1 ]]; then
   cleanup_smoke
   xcrun simctl install "$device" "$app_bundle"
 
-  launch_out=$(SIMCTL_CHILD_BASIS_SMOKE_TEST=1 xcrun simctl launch \
-    --stdout="$smoke_stdout" --stderr="$smoke_stderr" \
-    "$device" "$bundle_id")
-  echo "$launch_out"
-  app_pid=$(printf '%s\n' "$launch_out" | awk '{print $NF}')
-  if [[ ! "$app_pid" =~ ^[0-9]+$ ]]; then
-    echo "Failed to parse launched app PID from: $launch_out" >&2
-    exit 1
-  fi
+  # Use host-redirected `simctl launch --console` rather than `--stdout=<path>` because
+  # CoreSimulator / launchd_sim isolates `/tmp` and `/private/tmp` inside the simulator
+  # namespace, preventing `--stdout=/tmp/...` from writing back to host files.
+  SIMCTL_CHILD_BASIS_SMOKE_TEST=1 xcrun simctl launch --console \
+    "$device" "$bundle_id" > "$smoke_stdout" 2> "$smoke_stderr" &
+  simctl_pid=$!
 
-  smoke_summary=$(python3 - "$smoke_stdout" "$smoke_stderr" "$app_pid" ${expect_assets[@]+"${expect_assets[@]}"} <<'PY'
+  smoke_summary=$(python3 - "$smoke_stdout" "$smoke_stderr" "$simctl_pid" "$bundle_id" ${expect_assets[@]+"${expect_assets[@]}"} <<'PY'
 from pathlib import Path
 import os
 import re
+import subprocess
 import sys
 import time
 
 stdout_path = Path(sys.argv[1])
 stderr_path = Path(sys.argv[2])
-pid = int(sys.argv[3])
-expected_assets = sys.argv[4:]
+simctl_pid = int(sys.argv[3])
+bundle_id = sys.argv[4]
+expected_assets = sys.argv[5:]
 
 def is_alive(p: int) -> bool:
     try:
         os.kill(p, 0)
-        return True
     except OSError:
         return False
+    proc = subprocess.run(
+        ["ps", "-o", "state=", "-p", str(p)],
+        capture_output=True,
+        text=True,
+    )
+    state = proc.stdout.strip()
+    return bool(state) and not state.startswith("Z")
 
+pid_re = re.compile(rf"^{re.escape(bundle_id)}:\s*(\d+)\s*$", re.M)
 smoke_re = re.compile(
     r"^BASIS_UI_IOS_SMOKE mounted=1 views=(\d+) accepted_frames=(\d+) instance=(\d+)$",
     re.M,
@@ -398,12 +410,17 @@ asset_fail_re = re.compile(
 )
 
 deadline = time.monotonic() + 30.0
+app_pid = None
 matched_smoke = None
 loaded_assets = {}
 expected_set = set(expected_assets)
 
 while time.monotonic() < deadline:
     text = stdout_path.read_text(encoding="utf-8", errors="replace") if stdout_path.exists() else ""
+    if app_pid is None:
+        pm = pid_re.search(text)
+        if pm:
+            app_pid = int(pm.group(1))
     m = smoke_re.search(text)
     if m:
         views = int(m.group(1))
@@ -426,10 +443,19 @@ while time.monotonic() < deadline:
             loaded_assets[src] = (w, h)
     if matched_smoke is not None and all(uri in loaded_assets for uri in expected_assets):
         break
-    if not is_alive(pid):
+    if not is_alive(simctl_pid) or (app_pid is not None and not is_alive(app_pid)):
+        # Re-read once after exit in case the final lines flushed right as the process died.
+        text = stdout_path.read_text(encoding="utf-8", errors="replace") if stdout_path.exists() else ""
         err_text = stderr_path.read_text(encoding="utf-8", errors="replace") if stderr_path.exists() else ""
+        for fm in asset_fail_re.finditer(text):
+            failed_src = fm.group(1)
+            if failed_src in expected_set:
+                sys.exit(
+                    f"Expected asset failed to decode during iOS smoke test: {failed_src}\n"
+                    f"--- stdout ---\n{text}"
+                )
         sys.exit(
-            f"Standalone iOS app process {pid} exited prematurely before smoke criteria passed.\n"
+            f"Standalone iOS app process (app_pid={app_pid}, simctl_pid={simctl_pid}) exited prematurely before smoke criteria passed.\n"
             f"--- stdout ---\n{text}\n--- stderr ---\n{err_text}"
         )
     time.sleep(0.25)
@@ -439,16 +465,16 @@ if matched_smoke is None or not all(uri in loaded_assets for uri in expected_ass
     err_text = stderr_path.read_text(encoding="utf-8", errors="replace") if stderr_path.exists() else ""
     missing = [uri for uri in expected_assets if uri not in loaded_assets]
     sys.exit(
-        f"Standalone iOS smoke test timed out (matched_smoke={matched_smoke}, missing_assets={missing}).\n"
+        f"Standalone iOS smoke test timed out (app_pid={app_pid}, matched_smoke={matched_smoke}, missing_assets={missing}).\n"
         f"--- stdout ---\n{text}\n--- stderr ---\n{err_text}"
     )
 
 time.sleep(0.5)
-if not is_alive(pid):
+if not is_alive(simctl_pid) or (app_pid is not None and not is_alive(app_pid)):
     text = stdout_path.read_text(encoding="utf-8", errors="replace") if stdout_path.exists() else ""
     err_text = stderr_path.read_text(encoding="utf-8", errors="replace") if stderr_path.exists() else ""
     sys.exit(
-        f"Standalone iOS app process {pid} crashed during post-mount stability window.\n"
+        f"Standalone iOS app process (app_pid={app_pid}, simctl_pid={simctl_pid}) crashed during post-mount stability window.\n"
         f"--- stdout ---\n{text}\n--- stderr ---\n{err_text}"
     )
 
