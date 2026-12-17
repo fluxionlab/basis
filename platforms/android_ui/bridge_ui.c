@@ -1390,7 +1390,14 @@ JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeDecodeLocusW
         case BASIS_LOCUS_OP_POP_CLIP:
         case BASIS_LOCUS_OP_POP_OPACITY_LAYER:
         case BASIS_LOCUS_OP_DRAW_BOX_SHADOW:
+          break;
         case BASIS_LOCUS_OP_DRAW_IMAGE:
+          ok = push_i32(&cmd_ints, &ints_len, &ints_cap, cmd.image_id) &&
+               push_i32(&cmd_ints, &ints_len, &ints_cap, cmd.image_fit) &&
+               push_i32(&cmd_ints, &ints_len, &ints_cap, cmd.has_source_rect) &&
+               pack_locus_rect(&cmd_dbls, &dbls_len, &dbls_cap, &cmd.rect) &&
+               pack_locus_radii(&cmd_dbls, &dbls_len, &dbls_cap, &cmd.radii) &&
+               pack_locus_rect(&cmd_dbls, &dbls_len, &dbls_cap, &cmd.source_rect);
           break;
         case BASIS_LOCUS_OP_PUSH_CLIP_RECT:
           ok = pack_locus_rect(&cmd_dbls, &dbls_len, &dbls_cap, &cmd.rect);

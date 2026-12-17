@@ -93,7 +93,8 @@ public final class BasisUIGeometryUnitTest {
                 "OneTimeCode",
                 BasisUIGeometry.autofillKindName(BasisUIGeometry.AUTOFILL_ONE_TIME_CODE));
         assertEquals(1, BasisUIGeometry.BOX_STYLE_FLAG_POINTER_EVENTS);
-        assertEquals(1, BasisUIGeometry.BOX_STYLE_FLAGS_VALID_MASK);
+        assertEquals(2, BasisUIGeometry.BOX_STYLE_FLAG_CLIPS_TO_BOUNDS);
+        assertEquals(3, BasisUIGeometry.BOX_STYLE_FLAGS_VALID_MASK);
 
         assertEquals(0.0, BasisUIGeometry.sanitizeNonNegDouble(-0.0), 0.0);
         assertEquals(0.0, BasisUIGeometry.sanitizeNonNegDouble(-12.5), 0.0);
@@ -151,5 +152,55 @@ public final class BasisUIGeometryUnitTest {
         assertEquals(1.0, BasisUIGeometry.clampFontScale(Double.NaN), 0.0);
         assertEquals(1.5, BasisUIGeometry.clampFontScale(1.5), 0.0);
         assertEquals(8.0, BasisUIGeometry.clampFontScale(12.0), 0.0);
+    }
+
+    @Test
+    public void mediaFormsConstantsAndImageUriValidation() {
+        assertEquals(5, BasisUIGeometry.ROOT_MEDIA_FORMS);
+        assertEquals(16, BasisUIGeometry.OP_REGISTER_IMAGE);
+        assertEquals(17, BasisUIGeometry.OP_UNREGISTER_IMAGE);
+        assertEquals(14, BasisUIGeometry.UPLINK_TEXT_INPUT_SUBMIT);
+        assertEquals(28, BasisUIGeometry.STAT_ACTIVE_REGISTERED_IMAGES);
+        assertEquals(16, BasisUIGeometry.TEXT_INPUT_FLAG_SECURE);
+        assertEquals(32, BasisUIGeometry.TEXT_INPUT_FLAG_AUTOCORRECT);
+        assertEquals(63, BasisUIGeometry.TEXT_INPUT_FLAGS_VALID_MASK);
+
+        assertEquals("Username", BasisUIGeometry.autofillKindName(BasisUIGeometry.AUTOFILL_USERNAME));
+        assertEquals("Password", BasisUIGeometry.autofillKindName(BasisUIGeometry.AUTOFILL_PASSWORD));
+        assertEquals("Email", BasisUIGeometry.autofillKindName(BasisUIGeometry.AUTOFILL_EMAIL));
+
+        assertTrue(BasisUIGeometry.isSafeRelativeAssetPath("Article.png"));
+        assertTrue(BasisUIGeometry.isSafeRelativeAssetPath("icons/sub/logo.png"));
+        assertFalse(BasisUIGeometry.isSafeRelativeAssetPath(null));
+        assertFalse(BasisUIGeometry.isSafeRelativeAssetPath(""));
+        assertFalse(BasisUIGeometry.isSafeRelativeAssetPath("/Article.png"));
+        assertFalse(BasisUIGeometry.isSafeRelativeAssetPath("dir/"));
+        assertFalse(BasisUIGeometry.isSafeRelativeAssetPath("../Article.png"));
+        assertFalse(BasisUIGeometry.isSafeRelativeAssetPath("a/../b.png"));
+        assertFalse(BasisUIGeometry.isSafeRelativeAssetPath("a/./b.png"));
+        assertFalse(BasisUIGeometry.isSafeRelativeAssetPath("a//b.png"));
+        assertFalse(BasisUIGeometry.isSafeRelativeAssetPath("a\\b.png"));
+        assertFalse(BasisUIGeometry.isSafeRelativeAssetPath("a\0b.png"));
+
+        assertEquals(1, BasisUIGeometry.parseStrictMemoryImageId("1"));
+        assertEquals(42, BasisUIGeometry.parseStrictMemoryImageId("42"));
+        assertEquals(2147483647, BasisUIGeometry.parseStrictMemoryImageId("2147483647"));
+        assertEquals(0, BasisUIGeometry.parseStrictMemoryImageId(null));
+        assertEquals(0, BasisUIGeometry.parseStrictMemoryImageId(""));
+        assertEquals(0, BasisUIGeometry.parseStrictMemoryImageId("0"));
+        assertEquals(0, BasisUIGeometry.parseStrictMemoryImageId("01"));
+        assertEquals(0, BasisUIGeometry.parseStrictMemoryImageId("-1"));
+        assertEquals(0, BasisUIGeometry.parseStrictMemoryImageId("1a"));
+        assertEquals(0, BasisUIGeometry.parseStrictMemoryImageId("2147483648"));
+
+        assertEquals("/tmp/a.png", BasisUIGeometry.decodeSafeFileUriPath("file:///tmp/a.png"));
+        assertEquals(
+                "/tmp/my file.png",
+                BasisUIGeometry.decodeSafeFileUriPath("file:///tmp/my%20file.png"));
+        assertNull(BasisUIGeometry.decodeSafeFileUriPath("file:///tmp/bad%00.png"));
+        assertNull(BasisUIGeometry.decodeSafeFileUriPath("file:///tmp/bad\0.png"));
+        assertNull(BasisUIGeometry.decodeSafeFileUriPath("file:///tmp/bad%2"));
+        assertNull(BasisUIGeometry.decodeSafeFileUriPath("file://relative.png"));
+        assertNull(BasisUIGeometry.decodeSafeFileUriPath("https://example.invalid/a.png"));
     }
 }

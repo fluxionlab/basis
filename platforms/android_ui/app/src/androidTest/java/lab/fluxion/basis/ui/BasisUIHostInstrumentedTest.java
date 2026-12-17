@@ -10,7 +10,9 @@ import android.graphics.Canvas;
 import android.graphics.Insets;
 import android.os.Build;
 import android.os.SystemClock;
+import android.text.InputType;
 import android.text.StaticLayout;
+import android.text.method.PasswordTransformationMethod;
 import android.util.Base64;
 import android.util.Log;
 import android.view.KeyEvent;
@@ -23,6 +25,7 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityNodeProvider;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
+import android.widget.FrameLayout;
 import android.widget.ScrollView;
 
 import androidx.lifecycle.Lifecycle;
@@ -34,7 +37,10 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -342,6 +348,16 @@ public final class BasisUIHostInstrumentedTest {
         public boolean dispatchTextInputFocus(int viewId, boolean focused) {
             focusEvents.add(viewId + ":" + (focused ? 1 : 0));
             return true;
+        }
+
+        @Override
+        public boolean dispatchTextInputSubmit(int viewId) {
+            return true;
+        }
+
+        @Override
+        public Bitmap getRegisteredImageBitmap(int imageId) {
+            return null;
         }
 
         @Override
@@ -6091,6 +6107,721 @@ public final class BasisUIHostInstrumentedTest {
                 assertEquals(jniBaseline[1], diag[1]);
                 assertEquals(0, diag[2]);
             });
+        }
+    }
+
+    private static int appendSetImage(
+            byte[] buf, int off, int viewId, int requestId, int tintRgba, String source) {
+        int units = source.length();
+        int raw = 24 + units * 2;
+        int recLen = BasisUIGeometry.align8(raw);
+        Arrays.fill(buf, off, off + recLen, (byte) 0);
+        BasisUIGeometry.putU16LE(buf, off, BasisUIGeometry.OP_SET_IMAGE);
+        BasisUIGeometry.putU16LE(buf, off + 2, 0);
+        BasisUIGeometry.putI32LE(buf, off + 4, recLen);
+        BasisUIGeometry.putI32LE(buf, off + 8, viewId);
+        BasisUIGeometry.putI32LE(buf, off + 12, requestId);
+        BasisUIGeometry.putI32LE(buf, off + 16, tintRgba);
+        BasisUIGeometry.putI32LE(buf, off + 20, units);
+        for (int i = 0; i < units; i++) {
+            BasisUIGeometry.putU16LE(buf, off + 24 + i * 2, source.charAt(i));
+        }
+        return recLen;
+    }
+
+    private static int appendRegisterImageRgba8(
+            byte[] buf, int off, int imageId, int width, int height, byte[] rgbaPixels) {
+        int byteLen = rgbaPixels.length;
+        int recLen = BasisUIGeometry.align8(32 + byteLen);
+        Arrays.fill(buf, off, off + recLen, (byte) 0);
+        BasisUIGeometry.putU16LE(buf, off, BasisUIGeometry.OP_REGISTER_IMAGE);
+        BasisUIGeometry.putU16LE(buf, off + 2, 0);
+        BasisUIGeometry.putI32LE(buf, off + 4, recLen);
+        BasisUIGeometry.putI32LE(buf, off + 8, imageId);
+        BasisUIGeometry.putI32LE(buf, off + 12, BasisUIGeometry.IMAGE_FORMAT_RGBA8);
+        BasisUIGeometry.putI32LE(buf, off + 16, width);
+        BasisUIGeometry.putI32LE(buf, off + 20, height);
+        BasisUIGeometry.putI32LE(buf, off + 24, byteLen);
+        BasisUIGeometry.putI32LE(buf, off + 28, 0);
+        System.arraycopy(rgbaPixels, 0, buf, off + 32, byteLen);
+        return recLen;
+    }
+
+    private static int appendUnregisterImage(byte[] buf, int off, int imageId) {
+        Arrays.fill(buf, off, off + 16, (byte) 0);
+        BasisUIGeometry.putU16LE(buf, off, BasisUIGeometry.OP_UNREGISTER_IMAGE);
+        BasisUIGeometry.putU16LE(buf, off + 2, 0);
+        BasisUIGeometry.putI32LE(buf, off + 4, 16);
+        BasisUIGeometry.putI32LE(buf, off + 8, imageId);
+        BasisUIGeometry.putI32LE(buf, off + 12, 0);
+        return 16;
+    }
+
+    private static Bitmap renderViewToBitmap(View view, int w, int h) {
+        Bitmap bmp = Bitmap.createBitmap(Math.max(1, w), Math.max(1, h), Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bmp);
+        view.draw(canvas);
+        return bmp;
+    }
+
+    private static double horizontalAlphaCentroidX(Bitmap bmp) {
+        int w = bmp.getWidth();
+        int h = bmp.getHeight();
+        double weightedSum = 0.0;
+        double alphaSum = 0.0;
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                int alpha = (bmp.getPixel(x, y) >>> 24) & 0xFF;
+                if (alpha > 0) {
+                    weightedSum += ((double) x + 0.5) * (double) alpha;
+                    alphaSum += (double) alpha;
+                }
+            }
+        }
+        return (alphaSum > 0.0) ? (weightedSum / alphaSum) : -1.0;
+    }
+
+    @Test
+    public void staticLayoutTypographyWeightAlignMaxLinesAndEllipsis() {
+        try (ActivityScenario<BasisUIActivity> scenario = ActivityScenario.launch(BasisUIActivity.class)) {
+            awaitMounted(scenario);
+            scenario.onActivity(activity -> {
+                BasisUIViews.RootContainerView stage = new BasisUIViews.RootContainerView(activity);
+                activity.screen.addView(stage, new FrameLayout.LayoutParams(400, 200));
+                BasisUIHost host = new BasisUIHost(70, 1, 2.0, stage);
+                host.deterministicMeasure = false;
+                try {
+                    // 1. Bold (700) width must strictly exceed Regular (400).
+                    double[] reg = host.onMeasure(1, "TypographySample", 16.0, false, 0.0, 400, 0, 0, 0);
+                    double[] bold = host.onMeasure(2, "TypographySample", 16.0, false, 0.0, 700, 0, 0, 0);
+                    assertTrue("Bold width must strictly exceed Regular width", bold[0] > reg[0]);
+
+                    // 2. max_lines=2 truncation height < unclamped height & ellipsis applied on line 2.
+                    String longCopy =
+                            "Long multi-line copy designed to exceed two lines inside a 120px box so max_lines truncation and ellipsis are observable.";
+                    double[] unclamped =
+                            host.onMeasure(3, longCopy, 16.0, true, 120.0, 400, 0, 0, 0);
+                    double[] clamped =
+                            host.onMeasure(4, longCopy, 16.0, true, 120.0, 400, 0, 2, 1);
+                    assertTrue(unclamped[4] > 2.0);
+                    assertEquals(2.0, clamped[4], 0.001);
+                    assertTrue(clamped[1] < unclamped[1]);
+                    StaticLayout clampedLayout = host.getStaticLayout(4);
+                    assertNotNull(clampedLayout);
+                    assertEquals(2, clampedLayout.getLineCount());
+                    assertTrue(
+                            "Ellipsized max_lines=2 StaticLayout must report ellipsisCount > 0 on last line",
+                            clampedLayout.getEllipsisCount(1) > 0);
+
+                    // 3. Hard newline count ("A\nB\n" -> 3 lines in both constrained & unconstrained modes).
+                    double[] nlNoMax = host.onMeasure(5, "A\nB\n", 16.0, false, 0.0, 400, 0, 0, 0);
+                    double[] nlWithMax = host.onMeasure(6, "A\nB\n", 16.0, true, 200.0, 400, 0, 0, 0);
+                    assertEquals(3.0, nlNoMax[4], 0.001);
+                    assertEquals(3.0, nlWithMax[4], 0.001);
+
+                    // 4. Clean up direct measure entries before pool check.
+                    for (int id = 1; id <= 6; id++) {
+                        host.onPhysicalDestroy(id);
+                    }
+                    assertTrue(host.isPoolClean());
+                } finally {
+                    assertEquals(0, host.destroyHost());
+                    activity.screen.removeView(stage);
+                }
+            });
+        }
+    }
+
+    @Test
+    public void mediaFormsEndToEndImagesCanvasDrawImageFormsClippingAndKeyboardAvoidance() {
+        try (ActivityScenario<BasisUIActivity> scenario = ActivityScenario.launch(BasisUIActivity.class)) {
+            awaitMounted(scenario);
+
+            final BasisUIViews.RootContainerView[] stageHolder = new BasisUIViews.RootContainerView[1];
+            final BasisUIHost[] hostHolder = new BasisUIHost[1];
+            final int[] instHolder = new int[1];
+            final int[] jniBaseline = new int[3];
+
+            try {
+                scenario.onActivity(activity -> {
+                    // Verify Article.png is packaged into APK assets.
+                    try (InputStream is = activity.getAssets().open("Article.png")) {
+                        assertTrue("Article.png asset must be non-empty", is.read() >= 0);
+                    } catch (IOException e) {
+                        throw new AssertionError("Missing bundled asset Article.png", e);
+                    }
+
+                    int[] diag = activity.uiHost.getJniDiagnostics();
+                    System.arraycopy(diag, 0, jniBaseline, 0, 3);
+
+                    BasisUIViews.RootContainerView stage = new BasisUIViews.RootContainerView(activity);
+                    activity.screen.addView(stage, new FrameLayout.LayoutParams(780, 1600));
+                    stageHolder[0] = stage;
+
+                    BasisUIHost host = new BasisUIHost(71, 1, 2.0, stage);
+                    host.deterministicMeasure = false;
+                    host.autoFlushInteractiveEvents = true;
+                    host.enableSystemHaptics = false;
+                    assertTrue(host.isAutoLoadImages());
+                    hostHolder[0] = host;
+
+                    int inst = host.mountMediaForms(390.0, 800.0, false, 0.0, 0.0, 0.0, 0.0);
+                    assertTrue(inst > 0);
+                    instHolder[0] = inst;
+                    host.setActiveInstance(inst);
+
+                    // Initial mount frame; subsequent async image callbacks auto-flush without manual tickInstance!
+                    assertEquals(1, host.tickInstance(inst));
+                    assertEquals(3, host.getActiveRegisteredImageCount());
+                    assertEquals(
+                            3, host.stat(inst, BasisUIGeometry.STAT_ACTIVE_REGISTERED_IMAGES));
+                });
+
+                // Poll main thread WITHOUT calling manual tickInstance for async BitmapFactory/memory decodes & failures.
+                long deadline = SystemClock.uptimeMillis() + 5000L;
+                final boolean[] settled = { false };
+                final String[] lastStatus = { "" };
+                while (!settled[0] && SystemClock.uptimeMillis() < deadline) {
+                    scenario.onActivity(activity -> {
+                        BasisUIViews.TextNodeView st =
+                                (BasisUIViews.TextNodeView)
+                                        hostHolder[0].viewWithAccessibilityLabel("MediaFormsStatus");
+                        BasisUIViews.ImageNodeView tinted =
+                                (BasisUIViews.ImageNodeView)
+                                        hostHolder[0].viewWithAccessibilityLabel("TintedMemoryImage");
+                        if (st != null) {
+                            lastStatus[0] = st.renderedText;
+                            settled[0] =
+                                    st.renderedText.contains("loaded=3")
+                                            && st.renderedText.contains("failed=2")
+                                            && st.renderedText.contains("asset=288x96")
+                                            && tinted != null
+                                            && tinted.loadedBitmap != null;
+                        }
+                    });
+                    if (!settled[0]) {
+                        SystemClock.sleep(20);
+                    }
+                }
+                assertTrue(
+                        "Async image callbacks did not auto-flush; status=" + lastStatus[0],
+                        settled[0]);
+
+                scenario.onActivity(activity -> {
+                    BasisUIHost host = hostHolder[0];
+                    int inst = instHolder[0];
+                    host.layoutTree();
+
+                    // 1. Intrinsic size backfill & loadedBitmap on memory RGBA8, memory PNG, asset://Article.png.
+                    BasisUIViews.ImageNodeView memRgba =
+                            (BasisUIViews.ImageNodeView)
+                                    host.viewWithAccessibilityLabel("MemoryRgbaImage");
+                    BasisUIViews.ImageNodeView memPng =
+                            (BasisUIViews.ImageNodeView)
+                                    host.viewWithAccessibilityLabel("MemoryPngImage");
+                    BasisUIViews.ImageNodeView assetImg =
+                            (BasisUIViews.ImageNodeView)
+                                    host.viewWithAccessibilityLabel("AssetImage");
+                    BasisUIViews.ImageNodeView tintedImg =
+                            (BasisUIViews.ImageNodeView)
+                                    host.viewWithAccessibilityLabel("TintedMemoryImage");
+                    BasisUIViews.ImageNodeView invalidImg =
+                            (BasisUIViews.ImageNodeView)
+                                    host.viewWithAccessibilityLabel("InvalidAssetImage");
+                    BasisUIViews.ImageNodeView blockedHttp =
+                            (BasisUIViews.ImageNodeView)
+                                    host.viewWithAccessibilityLabel("BlockedHttpImage");
+                    assertNotNull(memRgba);
+                    assertNotNull(memPng);
+                    assertNotNull(assetImg);
+                    assertNotNull(tintedImg);
+                    assertNotNull(invalidImg);
+                    assertNotNull(blockedHttp);
+
+                    assertNotNull(memRgba.loadedBitmap);
+                    assertNotNull(memPng.loadedBitmap);
+                    assertNotNull(assetImg.loadedBitmap);
+                    assertNotNull(tintedImg.loadedBitmap);
+                    assertNull(invalidImg.loadedBitmap);
+                    assertNull(blockedHttp.loadedBitmap);
+
+                    assertEquals(288.0, BasisUIGeometry.pixelToLogical(assetImg.getWidth(), 2.0), 0.5);
+                    assertEquals(96.0, BasisUIGeometry.pixelToLogical(assetImg.getHeight(), 2.0), 0.5);
+                    assertEquals(2.0, BasisUIGeometry.pixelToLogical(memRgba.getWidth(), 2.0), 0.5);
+                    assertEquals(2.0, BasisUIGeometry.pixelToLogical(memRgba.getHeight(), 2.0), 0.5);
+                    assertEquals(2.0, BasisUIGeometry.pixelToLogical(memPng.getWidth(), 2.0), 0.5);
+                    assertEquals(2.0, BasisUIGeometry.pixelToLogical(memPng.getHeight(), 2.0), 0.5);
+
+                    // Unified unloaded & tint drawing readback:
+                    // - TintedMemoryImage (loaded, tint=0x0080ffff) -> blue tint (R=0, G~128, B=255, A=255).
+                    Bitmap tintedBmp = renderViewToBitmap(tintedImg, tintedImg.getWidth(), tintedImg.getHeight());
+                    try {
+                        int px = BasisUIGeometry.argbToRgba(
+                                tintedBmp.getPixel(tintedBmp.getWidth() / 2, tintedBmp.getHeight() / 2));
+                        assertEquals(0, (px >>> 24) & 0xFF);
+                        assertTrue(Math.abs(((px >>> 16) & 0xFF) - 128) <= 2);
+                        assertEquals(255, (px >>> 8) & 0xFF);
+                        assertEquals(255, px & 0xFF);
+                    } finally {
+                        tintedBmp.recycle();
+                    }
+
+                    // - InvalidAssetImage (unloaded, tint=Red 0xff0000ff) -> MUST stay transparent (not solid red).
+                    Bitmap invalidBmp =
+                            renderViewToBitmap(invalidImg, invalidImg.getWidth(), invalidImg.getHeight());
+                    try {
+                        int px = BasisUIGeometry.argbToRgba(
+                                invalidBmp.getPixel(invalidBmp.getWidth() / 2, invalidBmp.getHeight() / 2));
+                        assertEquals(0x00000000, px);
+                    } finally {
+                        invalidBmp.recycle();
+                    }
+
+                    // 2. @locus.RenderOp::DrawImage Android Canvas pixel readback (all 10 probes).
+                    BasisUIViews.CanvasNodeView canvas =
+                            (BasisUIViews.CanvasNodeView)
+                                    host.viewWithAccessibilityLabel("DrawImageCanvas");
+                    assertNotNull(canvas);
+                    assertTrue(canvas.hasBacking());
+                    assertEquals(0xff0000ff, canvas.sampleLogicalRgba(10.0, 10.0));
+                    assertEquals(0x00ff00ff, canvas.sampleLogicalRgba(30.0, 10.0));
+                    assertEquals(0x0000ffff, canvas.sampleLogicalRgba(10.0, 30.0));
+                    assertEquals(0xffff00ff, canvas.sampleLogicalRgba(30.0, 30.0));
+                    assertEquals(0xff0000ff, canvas.sampleLogicalRgba(50.0, 10.0));
+                    assertEquals(0x00ff00ff, canvas.sampleLogicalRgba(70.0, 10.0));
+                    assertEquals(0x0000ffff, canvas.sampleLogicalRgba(50.0, 30.0));
+                    assertEquals(0xffff00ff, canvas.sampleLogicalRgba(70.0, 30.0));
+                    assertEquals(0x00000000, canvas.sampleLogicalRgba(40.5, 0.5));
+                    assertEquals(0xffff00ff, canvas.sampleLogicalRgba(100.0, 20.0));
+
+                    // 3. Live StaticLayout typography in View tree.
+                    BasisUIViews.TextNodeView regText =
+                            (BasisUIViews.TextNodeView) host.viewWithAccessibilityLabel("RegularText");
+                    BasisUIViews.TextNodeView boldText =
+                            (BasisUIViews.TextNodeView) host.viewWithAccessibilityLabel("BoldText");
+                    BasisUIViews.TextNodeView reactText =
+                            (BasisUIViews.TextNodeView)
+                                    host.viewWithAccessibilityLabel("ReactiveWeightText");
+                    BasisUIViews.TextNodeView centeredText =
+                            (BasisUIViews.TextNodeView) host.viewWithAccessibilityLabel("CenteredText");
+                    BasisUIViews.TextNodeView rightText =
+                            (BasisUIViews.TextNodeView)
+                                    host.viewWithAccessibilityLabel("RightAlignedText");
+                    BasisUIViews.TextNodeView unclampedText =
+                            (BasisUIViews.TextNodeView) host.viewWithAccessibilityLabel("UnclampedText");
+                    BasisUIViews.TextNodeView clampedText =
+                            (BasisUIViews.TextNodeView) host.viewWithAccessibilityLabel("ClampedText");
+                    BasisUIViews.TextNodeView hardNewlineText =
+                            (BasisUIViews.TextNodeView)
+                                    host.viewWithAccessibilityLabel("HardNewlineText");
+                    BasisUIViews.ButtonNodeView toggleWeightBtn =
+                            (BasisUIViews.ButtonNodeView)
+                                    host.viewWithAccessibilityLabel("ToggleWeightBtn");
+                    assertNotNull(regText);
+                    assertNotNull(boldText);
+                    assertNotNull(reactText);
+                    assertNotNull(centeredText);
+                    assertNotNull(rightText);
+                    assertNotNull(unclampedText);
+                    assertNotNull(clampedText);
+                    assertNotNull(hardNewlineText);
+                    assertNotNull(toggleWeightBtn);
+
+                    assertTrue(boldText.pixelWidth() > regText.pixelWidth());
+                    assertTrue(clampedText.pixelHeight() < unclampedText.pixelHeight());
+                    StaticLayout clampedSL = host.getStaticLayout(clampedText.shapedTextId);
+                    assertNotNull(clampedSL);
+                    assertEquals(2, clampedSL.getLineCount());
+                    assertTrue(clampedSL.getEllipsisCount(1) > 0);
+                    assertTrue(hardNewlineText.pixelHeight() > regText.pixelHeight() * 2.2);
+
+                    int reactWBefore = reactText.pixelWidth();
+                    assertTrue(toggleWeightBtn.triggerPress());
+                    assertTrue(reactText.pixelWidth() > reactWBefore);
+
+                    Bitmap centerTxtBmp =
+                            renderViewToBitmap(centeredText, centeredText.getWidth(), centeredText.getHeight());
+                    Bitmap rightTxtBmp =
+                            renderViewToBitmap(rightText, rightText.getWidth(), rightText.getHeight());
+                    try {
+                        double centerCx = horizontalAlphaCentroidX(centerTxtBmp);
+                        double rightCx = horizontalAlphaCentroidX(rightTxtBmp);
+                        assertTrue(
+                                "Center-aligned text centroid expected near center, got " + centerCx,
+                                centerCx > centeredText.getWidth() * 0.35
+                                        && centerCx < centeredText.getWidth() * 0.65);
+                        assertTrue(
+                                "End-aligned text centroid expected near right, got " + rightCx,
+                                rightCx > rightText.getWidth() * 0.70);
+                    } finally {
+                        centerTxtBmp.recycle();
+                        rightTxtBmp.recycle();
+                    }
+
+                    // 4. ContainerBuilder::clips_to_bounds(true) hardware + software pixel clipping.
+                    BasisUIViews.NodeView clippedCard =
+                            host.viewWithAccessibilityLabel("ClippedCard");
+                    assertNotNull(clippedCard);
+                    assertTrue(clippedCard.isClipsToBounds());
+                    assertTrue(clippedCard.getClipToOutline());
+                    assertTrue(clippedCard.getClipChildren());
+
+                    ViewGroup cardParent = (ViewGroup) clippedCard.getParent();
+                    assertNotNull(cardParent);
+                    Bitmap parentBmp =
+                            renderViewToBitmap(cardParent, cardParent.getWidth(), cardParent.getHeight());
+                    try {
+                        int cx = clippedCard.getLeft();
+                        int cy = clippedCard.getTop();
+                        int insidePx =
+                                BasisUIGeometry.argbToRgba(parentBmp.getPixel(cx + 80, cy + 40));
+                        assertTrue("Inside ClippedCard must be green", ((insidePx >>> 16) & 0xFF) > 240);
+                        assertTrue(((insidePx >>> 24) & 0xFF) < 20);
+                        int rightOverflowPx =
+                                BasisUIGeometry.argbToRgba(parentBmp.getPixel(cx + 190, cy + 40));
+                        assertEquals(
+                                "Right overflow outside ClippedCard must be clipped",
+                                0x00000000,
+                                rightOverflowPx);
+                        int cornerPx =
+                                BasisUIGeometry.argbToRgba(parentBmp.getPixel(cx + 2, cy + 2));
+                        assertEquals(
+                                "Rounded corner outside r=16 arc must be clipped",
+                                0x00000000,
+                                cornerPx);
+                    } finally {
+                        parentBmp.recycle();
+                    }
+
+                    // 5. Form attributes, on_submit & dynamic unmount RC cleanup.
+                    BasisUIViews.EditTextNodeView emailField =
+                            (BasisUIViews.EditTextNodeView)
+                                    host.viewWithAccessibilityLabel("EmailField");
+                    BasisUIViews.EditTextNodeView pwField =
+                            (BasisUIViews.EditTextNodeView)
+                                    host.viewWithAccessibilityLabel("PasswordField");
+                    BasisUIViews.EditTextNodeView dynField =
+                            (BasisUIViews.EditTextNodeView)
+                                    host.viewWithAccessibilityLabel("DynamicSubmitField");
+                    BasisUIViews.ButtonNodeView toggleDynBtn =
+                            (BasisUIViews.ButtonNodeView)
+                                    host.viewWithAccessibilityLabel("ToggleDynamicBtn");
+                    BasisUIViews.TextNodeView statusView =
+                            (BasisUIViews.TextNodeView)
+                                    host.viewWithAccessibilityLabel("MediaFormsStatus");
+                    assertNotNull(emailField);
+                    assertNotNull(pwField);
+                    assertNotNull(dynField);
+                    assertNotNull(toggleDynBtn);
+                    assertNotNull(statusView);
+
+                    assertEquals(BasisUIGeometry.AUTOFILL_EMAIL, emailField.liveAutofillKind());
+                    assertEquals(
+                            InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS,
+                            emailField.getEditText().getInputType() & InputType.TYPE_MASK_VARIATION);
+                    assertEquals(
+                            EditorInfo.IME_ACTION_NEXT,
+                            emailField.getEditText().getImeOptions() & EditorInfo.IME_MASK_ACTION);
+                    assertTrue(
+                            (emailField.getEditText().getInputType()
+                                            & InputType.TYPE_TEXT_FLAG_AUTO_CORRECT)
+                                    != 0);
+                    assertFalse(
+                            emailField.getEditText().getTransformationMethod()
+                                    instanceof PasswordTransformationMethod);
+
+                    assertEquals(BasisUIGeometry.AUTOFILL_PASSWORD, pwField.liveAutofillKind());
+                    assertEquals(
+                            EditorInfo.IME_ACTION_DONE,
+                            pwField.getEditText().getImeOptions() & EditorInfo.IME_MASK_ACTION);
+                    assertEquals(
+                            0,
+                            pwField.getEditText().getInputType()
+                                    & InputType.TYPE_TEXT_FLAG_AUTO_CORRECT);
+                    assertTrue(
+                            pwField.getEditText().getTransformationMethod()
+                                    instanceof PasswordTransformationMethod);
+
+                    assertEquals(BasisUIGeometry.AUTOFILL_USERNAME, dynField.liveAutofillKind());
+                    assertEquals(
+                            EditorInfo.IME_ACTION_GO,
+                            dynField.getEditText().getImeOptions() & EditorInfo.IME_MASK_ACTION);
+
+                    // Real EditText IME submit fires on_submit & updates status text.
+                    assertTrue(pwField.getEditText().requestFocus());
+                    pwField.getEditText().append("s3cr3t");
+                    pwField.getEditText().onEditorAction(EditorInfo.IME_ACTION_DONE);
+                    assertTrue(
+                            "on_submit should increment submits=1, got: " + statusView.renderedText,
+                            statusView.renderedText.contains("submits=1"));
+
+                    // 6. Plain scroll_view keyboard avoidance when PasswordField is focused & keyboard rises.
+                    BasisUIViews.ScrollNodeView scrollView =
+                            (BasisUIViews.ScrollNodeView)
+                                    host.viewWithAccessibilityLabel("MediaFormsScroll");
+                    assertNotNull(scrollView);
+                    int baseContentHPx = scrollView.getContentContainer().getHeight();
+                    assertEquals(
+                            1,
+                            host.enqueueEnvironment(
+                                    false, 390.0, 800.0, 2.0, 0.0, 0.0, 0.0, 0.0, 300.0, 1.0, inst));
+                    assertEquals(1, host.tickInstance(inst));
+                    assertTrue(
+                            "Expected content height expansion >= +600px",
+                            scrollView.getContentContainer().getHeight() >= baseContentHPx + 598);
+                    assertTrue(
+                            "Expected plain scroll_view to auto-scroll focused PasswordField into view",
+                            scrollView.getInnerScrollView().getScrollY() > 0);
+
+                    // Dismiss keyboard -> content height restores cleanly.
+                    assertEquals(
+                            1,
+                            host.enqueueEnvironment(
+                                    false, 390.0, 800.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, inst));
+                    assertEquals(1, host.tickInstance(inst));
+                    assertTrue(
+                            Math.abs(scrollView.getContentContainer().getHeight() - baseContentHPx) <= 2);
+
+                    // 7. Unmount dynamic subtree -> registered image & on_submit callback cleaned up.
+                    int cbsBefore = host.stat(inst, BasisUIGeometry.STAT_ACTIVE_CALLBACKS);
+                    assertTrue(toggleDynBtn.triggerPress());
+                    assertEquals(2, host.getActiveRegisteredImageCount());
+                    assertEquals(
+                            2, host.stat(inst, BasisUIGeometry.STAT_ACTIVE_REGISTERED_IMAGES));
+                    assertEquals(
+                            cbsBefore - 1, host.stat(inst, BasisUIGeometry.STAT_ACTIVE_CALLBACKS));
+
+                    // Teardown & strict cleanliness.
+                    assertEquals(1, host.disposeInstance(inst));
+                    instHolder[0] = 0;
+                    assertTrue(host.isPoolClean());
+                    assertEquals(0, host.getActiveViewCount());
+                    assertEquals(0, host.getActiveRegisteredImageCount());
+                    assertEquals(0, host.getActiveCanvasBackingCount());
+                    assertEquals(0, host.destroyHost());
+                    hostHolder[0] = null;
+
+                    int[] jniAfter = activity.uiHost.getJniDiagnostics();
+                    assertEquals(jniBaseline[0], jniAfter[0]);
+                    assertEquals(jniBaseline[1], jniAfter[1]);
+                    assertEquals(0, jniAfter[2]);
+                });
+            } finally {
+                scenario.onActivity(activity -> {
+                    if (hostHolder[0] != null) {
+                        if (instHolder[0] > 0) {
+                            hostHolder[0].disposeInstance(instHolder[0]);
+                            instHolder[0] = 0;
+                        }
+                        assertEquals(0, hostHolder[0].destroyHost());
+                        hostHolder[0] = null;
+                    }
+                    if (stageHolder[0] != null && stageHolder[0].getParent() instanceof ViewGroup) {
+                        ((ViewGroup) stageHolder[0].getParent()).removeView(stageHolder[0]);
+                    }
+                    assertEquals(1, activity.uiHost.selectRoot(BasisUIGeometry.ROOT_SHOWCASE));
+                });
+            }
+        }
+    }
+
+    @Test
+    public void mediaFormsFileUriTraversalUnregisterAnd200RoundBitmapFactoryZeroJniLeaks() {
+        try (ActivityScenario<BasisUIActivity> scenario = ActivityScenario.launch(BasisUIActivity.class)) {
+            awaitMounted(scenario);
+
+            final byte[] png2x2 = new byte[] {
+                (byte) 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
+                0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02, 0x08,
+                0x06, 0x00, 0x00, 0x00, 0x72, (byte) 0xb6, 0x0d, 0x24, 0x00, 0x00, 0x00, 0x14,
+                0x49, 0x44, 0x41, 0x54, 0x78, (byte) 0x9c, 0x63, (byte) 0xf8, (byte) 0xcf,
+                (byte) 0xc0, (byte) 0xf0, 0x1f, 0x0c, (byte) 0x81, 0x34, 0x10, 0x30,
+                (byte) 0xfc, 0x07, 0x00, 0x47, (byte) 0xca, 0x08, (byte) 0xf8, (byte) 0x8b,
+                0x4e, 0x43, (byte) 0x85, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44,
+                (byte) 0xae, 0x42, 0x60, (byte) 0x82
+            };
+
+            final File[] tmpFileHolder = new File[1];
+            final BasisUIViews.RootContainerView[] stageHolder = new BasisUIViews.RootContainerView[1];
+            final BasisUIHost[] fhostHolder = new BasisUIHost[1];
+            final int[] jniBaseline = new int[3];
+
+            try {
+                // Part 1: file:/// PNG decode, asset://../ traversal rejection, source switch clear,
+                // and OP_REGISTER_IMAGE / OP_UNREGISTER_IMAGE lifecycle.
+                scenario.onActivity(activity -> {
+                    int[] diag = activity.uiHost.getJniDiagnostics();
+                    System.arraycopy(diag, 0, jniBaseline, 0, 3);
+
+                    File tmpFile = new File(activity.getCacheDir(), "basis_android_file_test.png");
+                    try (FileOutputStream fos = new FileOutputStream(tmpFile)) {
+                        fos.write(png2x2);
+                    } catch (IOException e) {
+                        throw new AssertionError("Failed to write temp PNG file", e);
+                    }
+                    tmpFileHolder[0] = tmpFile;
+
+                    BasisUIViews.RootContainerView stage = new BasisUIViews.RootContainerView(activity);
+                    activity.screen.addView(stage, new FrameLayout.LayoutParams(780, 1600));
+                    stageHolder[0] = stage;
+
+                    BasisUIHost fhost = new BasisUIHost(88, 1, 2.0, stage);
+                    fhost.deterministicMeasure = false;
+                    assertTrue(fhost.isAutoLoadImages());
+                    fhostHolder[0] = fhost;
+
+                    byte[] frame = new byte[2048];
+                    int off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendCreateView(frame, off, 1, BasisUIGeometry.VIEW_IMAGE);
+                    off += appendCreateView(frame, off, 2, BasisUIGeometry.VIEW_IMAGE);
+                    off += appendInsertChild(frame, off, 0, 1, 0);
+                    off += appendInsertChild(frame, off, 0, 2, 1);
+                    off += appendSetLayoutFrame(frame, off, 1, 0.0, 0.0, 20.0, 20.0);
+                    off += appendSetLayoutFrame(frame, off, 2, 24.0, 0.0, 20.0, 20.0);
+                    off += appendSetImage(frame, off, 1, 1, 0, "file://" + tmpFile.getAbsolutePath());
+                    off += appendSetImage(frame, off, 2, 2, 0, "asset://../Article.png");
+                    initDownlinkHeader(frame, off, 88, 1, 0, 8, BasisUIGeometry.FLAG_FULL_SYNC);
+                    assertEquals(1, fhost.submitFrame(Arrays.copyOf(frame, off)));
+                });
+
+                long fileDeadline = SystemClock.uptimeMillis() + 3000L;
+                final boolean[] fileLoaded = { false };
+                while (!fileLoaded[0] && SystemClock.uptimeMillis() < fileDeadline) {
+                    scenario.onActivity(activity -> {
+                        BasisUIViews.ImageNodeView img1 =
+                                (BasisUIViews.ImageNodeView) fhostHolder[0].viewForId(1);
+                        fileLoaded[0] = img1 != null && img1.loadedBitmap != null;
+                    });
+                    if (!fileLoaded[0]) {
+                        SystemClock.sleep(16);
+                    }
+                }
+                assertTrue("file:/// PNG did not decode asynchronously", fileLoaded[0]);
+                SystemClock.sleep(60);
+
+                scenario.onActivity(activity -> {
+                    BasisUIHost fhost = fhostHolder[0];
+                    BasisUIViews.ImageNodeView img1 = (BasisUIViews.ImageNodeView) fhost.viewForId(1);
+                    BasisUIViews.ImageNodeView img2 = (BasisUIViews.ImageNodeView) fhost.viewForId(2);
+                    assertNotNull(img1.loadedBitmap);
+                    assertEquals(2, img1.loadedBitmap.getWidth());
+                    assertEquals(2, img1.loadedBitmap.getHeight());
+                    assertNull("asset://../ traversal must be rejected", img2.loadedBitmap);
+
+                    // Switch img1 to nonexistent file -> clears loadedBitmap immediately and stays null.
+                    byte[] frame = new byte[2048];
+                    int off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendSetImage(
+                            frame, off, 1, 3, 0, "file:///nonexistent_basis_image_xyz.png");
+                    initDownlinkHeader(frame, off, 88, 2, 1, 1, 0);
+                    assertEquals(1, fhost.submitFrame(Arrays.copyOf(frame, off)));
+                    assertNull(img1.loadedBitmap);
+
+                    // Register memory://99 -> loads cleanly.
+                    byte[] white2x2 = new byte[16];
+                    Arrays.fill(white2x2, (byte) 0xFF);
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendRegisterImageRgba8(frame, off, 99, 2, 2, white2x2);
+                    off += appendSetImage(frame, off, 1, 4, 0, "memory://99");
+                    initDownlinkHeader(frame, off, 88, 3, 2, 2, 0);
+                    assertEquals(1, fhost.submitFrame(Arrays.copyOf(frame, off)));
+                    assertEquals(1, fhost.getActiveRegisteredImageCount());
+                });
+
+                long memDeadline = SystemClock.uptimeMillis() + 3000L;
+                final boolean[] memLoaded = { false };
+                while (!memLoaded[0] && SystemClock.uptimeMillis() < memDeadline) {
+                    scenario.onActivity(activity -> {
+                        BasisUIViews.ImageNodeView img1 =
+                                (BasisUIViews.ImageNodeView) fhostHolder[0].viewForId(1);
+                        memLoaded[0] = img1 != null && img1.loadedBitmap != null;
+                    });
+                    if (!memLoaded[0]) {
+                        SystemClock.sleep(16);
+                    }
+                }
+                assertTrue("memory://99 did not load asynchronously", memLoaded[0]);
+
+                scenario.onActivity(activity -> {
+                    BasisUIHost fhost = fhostHolder[0];
+                    BasisUIViews.ImageNodeView img1 = (BasisUIViews.ImageNodeView) fhost.viewForId(1);
+                    byte[] frame = new byte[512];
+                    int off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendUnregisterImage(frame, off, 99);
+                    initDownlinkHeader(frame, off, 88, 4, 3, 1, 0);
+                    assertEquals(1, fhost.submitFrame(Arrays.copyOf(frame, off)));
+                    assertEquals(0, fhost.getActiveRegisteredImageCount());
+
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendSetImage(frame, off, 1, 5, 0, "memory://99");
+                    initDownlinkHeader(frame, off, 88, 5, 4, 1, 0);
+                    assertEquals(1, fhost.submitFrame(Arrays.copyOf(frame, off)));
+                    assertNull(img1.loadedBitmap);
+                });
+                SystemClock.sleep(60);
+
+                scenario.onActivity(activity -> {
+                    BasisUIViews.ImageNodeView img1 =
+                            (BasisUIViews.ImageNodeView) fhostHolder[0].viewForId(1);
+                    assertNull("Unregistered memory://99 must fail to reload", img1.loadedBitmap);
+                    assertEquals(0, fhostHolder[0].destroyHost());
+                    fhostHolder[0] = null;
+                });
+
+                // Part 2: 200-round high-frequency ROOT_MEDIA_FORMS async BitmapFactory mount/dispose stress -> 0 JNI leaks!
+                for (int batch = 0; batch < 20; batch++) {
+                    final int batchIdx = batch;
+                    scenario.onActivity(activity -> {
+                        for (int r = 0; r < 10; r++) {
+                            int round = batchIdx * 10 + r;
+                            BasisUIHost host = new BasisUIHost(round + 1, 1, 2.0, stageHolder[0]);
+                            host.deterministicMeasure = false;
+                            host.autoFlushInteractiveEvents = true;
+                            host.enableSystemHaptics = false;
+                            int inst =
+                                    host.mountMediaForms(
+                                            390.0, 800.0, (round & 1) != 0, 0.0, 0.0, 0.0, 0.0);
+                            assertTrue(inst > 0);
+                            host.setActiveInstance(inst);
+                            assertEquals(1, host.tickInstance(inst));
+                            assertEquals(
+                                    "round " + round + " dispose not clean",
+                                    1,
+                                    host.disposeInstance(inst));
+                            assertTrue(host.isPoolClean());
+                            assertEquals(0, host.getActiveViewCount());
+                            assertEquals(0, host.getActiveRegisteredImageCount());
+                            assertEquals(0, host.getActiveCanvasBackingCount());
+                            assertEquals(0, host.destroyHost());
+                        }
+                    });
+                    SystemClock.sleep(10);
+                }
+
+                // Allow any in-flight background decodes to drain cleanly and assert zero JNI leaks.
+                SystemClock.sleep(150);
+                scenario.onActivity(activity -> {
+                    int[] diag = activity.uiHost.getJniDiagnostics();
+                    assertEquals(jniBaseline[0], diag[0]);
+                    assertEquals(jniBaseline[1], diag[1]);
+                    assertEquals(0, diag[2]);
+                });
+            } finally {
+                if (tmpFileHolder[0] != null) {
+                    //noinspection ResultOfMethodCallIgnored
+                    tmpFileHolder[0].delete();
+                }
+                scenario.onActivity(activity -> {
+                    if (fhostHolder[0] != null) {
+                        assertEquals(0, fhostHolder[0].destroyHost());
+                        fhostHolder[0] = null;
+                    }
+                    if (stageHolder[0] != null && stageHolder[0].getParent() instanceof ViewGroup) {
+                        ((ViewGroup) stageHolder[0].getParent()).removeView(stageHolder[0]);
+                    }
+                    assertEquals(1, activity.uiHost.selectRoot(BasisUIGeometry.ROOT_SHOWCASE));
+                });
+            }
         }
     }
 }

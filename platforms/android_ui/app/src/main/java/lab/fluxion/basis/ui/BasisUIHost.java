@@ -2,19 +2,26 @@ package lab.fluxion.basis.ui;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Typeface;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Layout;
 import android.text.StaticLayout;
 import android.text.TextPaint;
+import android.text.TextUtils;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityNodeProvider;
 
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -24,6 +31,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -35,6 +44,39 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
     public interface FrameCommitListener {
         void onFrameCommitted();
     }
+
+    private static final class ShapedTextEntry {
+        final StaticLayout layout;
+        final int textAlign;
+
+        ShapedTextEntry(StaticLayout layout, int textAlign) {
+            this.layout = layout;
+            this.textAlign = textAlign;
+        }
+    }
+
+    private static final class RegisteredImageEntry {
+        final int imageId;
+        final int width;
+        final int height;
+        final Bitmap bitmap;
+
+        RegisteredImageEntry(int imageId, int width, int height, Bitmap bitmap) {
+            this.imageId = imageId;
+            this.width = width;
+            this.height = height;
+            this.bitmap = bitmap;
+        }
+    }
+
+    private static final ExecutorService IMAGE_DECODE_EXECUTOR =
+            Executors.newFixedThreadPool(
+                    2,
+                    r -> {
+                        Thread t = new Thread(r, "basis-ui-image-decode");
+                        t.setDaemon(true);
+                        return t;
+                    });
 
     private final int hostGen;
     private double scale;
@@ -73,6 +115,8 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
     public boolean deterministicMeasure;
     public boolean autoFlushInteractiveEvents;
     public boolean enableSystemHaptics = true;
+    private boolean autoLoadImagesOverride;
+    private boolean autoLoadImagesValue;
 
     private int staticLayoutAllocCount;
     private int staticLayoutReleaseCount;
@@ -93,9 +137,11 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
     private int lastHapticKind = BasisUIGeometry.HAPTIC_NONE;
 
     private final Map<Integer, BasisUIViews.NodeView> viewsById = new HashMap<>();
-    private final Map<Integer, StaticLayout> staticLayouts = new HashMap<>();
+    private final Map<Integer, ShapedTextEntry> shapedTexts = new HashMap<>();
     private final LinkedHashSet<BasisUIViews.EditTextNodeView> dirtyInputs = new LinkedHashSet<>();
     private final Map<Integer, Integer> nextNavTxByViewId = new HashMap<>();
+    private final Object registeredImagesLock = new Object();
+    private final Map<Integer, RegisteredImageEntry> registeredImages = new HashMap<>();
 
     public BasisUIHost(
             int hostGen,
@@ -312,12 +358,216 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
         return count;
     }
 
+    public boolean isAutoLoadImages() {
+        return autoLoadImagesOverride ? autoLoadImagesValue : !deterministicMeasure;
+    }
+
+    public void setAutoLoadImages(boolean autoLoadImages) {
+        this.autoLoadImagesOverride = true;
+        this.autoLoadImagesValue = autoLoadImages;
+    }
+
+    public int getActiveRegisteredImageCount() {
+        synchronized (registeredImagesLock) {
+            return registeredImages.size();
+        }
+    }
+
+    private RegisteredImageEntry getRegisteredImageEntry(int imageId) {
+        if (imageId <= 0) {
+            return null;
+        }
+        synchronized (registeredImagesLock) {
+            return registeredImages.get(imageId);
+        }
+    }
+
+    @Override
+    public Bitmap getRegisteredImageBitmap(int imageId) {
+        RegisteredImageEntry entry = getRegisteredImageEntry(imageId);
+        return (entry != null) ? entry.bitmap : null;
+    }
+
+    private void clearRegisteredImages() {
+        synchronized (registeredImagesLock) {
+            registeredImages.clear();
+        }
+    }
+
+    private static Bitmap decodeRgba8Bitmap(
+            byte[] frame, int payloadOff, int byteLen, int width, int height) {
+        if (frame == null
+                || payloadOff < 0
+                || width <= 0
+                || height <= 0
+                || width > BasisUIGeometry.MAX_IMAGE_DIM
+                || height > BasisUIGeometry.MAX_IMAGE_DIM) {
+            return null;
+        }
+        long expectedBytes = (long) width * (long) height * 4L;
+        if (expectedBytes <= 0L
+                || expectedBytes > Integer.MAX_VALUE
+                || byteLen != (int) expectedBytes
+                || payloadOff + byteLen > frame.length) {
+            return null;
+        }
+        int pixelCount = width * height;
+        int[] argb = new int[pixelCount];
+        for (int i = 0; i < pixelCount; i++) {
+            int base = payloadOff + i * 4;
+            int r = frame[base] & 0xFF;
+            int g = frame[base + 1] & 0xFF;
+            int b = frame[base + 2] & 0xFF;
+            int a = frame[base + 3] & 0xFF;
+            argb[i] = (a << 24) | (r << 16) | (g << 8) | b;
+        }
+        return Bitmap.createBitmap(argb, width, height, Bitmap.Config.ARGB_8888);
+    }
+
+    private static Bitmap decodePngBytesBitmap(byte[] frame, int payloadOff, int byteLen) {
+        if (frame == null
+                || payloadOff < 0
+                || byteLen <= 0
+                || payloadOff + byteLen > frame.length) {
+            return null;
+        }
+        BitmapFactory.Options opts = new BitmapFactory.Options();
+        opts.inScaled = false;
+        opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
+        return BitmapFactory.decodeByteArray(frame, payloadOff, byteLen, opts);
+    }
+
+    private void scheduleAsyncImageLoad(int viewId, int requestId, String source) {
+        if (hostDestroyed.get() || hostHandle <= 0) {
+            return;
+        }
+        final WeakReference<BasisUIHost> hostRef = new WeakReference<>(this);
+        final AtomicBoolean destroyedFlag = this.hostDestroyed;
+        final int capturedHostGen = this.hostGen;
+        final String capturedSource = (source != null) ? source : "";
+        final Context appContext =
+                (rootContainer != null && rootContainer.getContext() != null)
+                        ? rootContainer.getContext().getApplicationContext()
+                        : null;
+
+        IMAGE_DECODE_EXECUTOR.execute(() -> {
+            if (destroyedFlag.get()) {
+                return;
+            }
+            Bitmap decoded = null;
+            double logicalW = 0.0;
+            double logicalH = 0.0;
+
+            if (capturedSource.startsWith("memory://")) {
+                int imageId = BasisUIGeometry.parseStrictMemoryImageId(capturedSource.substring(9));
+                if (imageId > 0) {
+                    BasisUIHost h = hostRef.get();
+                    if (h != null && !destroyedFlag.get()) {
+                        RegisteredImageEntry entry = h.getRegisteredImageEntry(imageId);
+                        if (entry != null && entry.bitmap != null && !entry.bitmap.isRecycled()) {
+                            decoded = entry.bitmap;
+                            logicalW = (double) entry.width;
+                            logicalH = (double) entry.height;
+                        }
+                    }
+                }
+            } else if (capturedSource.startsWith("asset://")) {
+                String relPath = capturedSource.substring(8);
+                if (BasisUIGeometry.isSafeRelativeAssetPath(relPath) && appContext != null) {
+                    BitmapFactory.Options opts = new BitmapFactory.Options();
+                    opts.inScaled = false;
+                    opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
+                    try (InputStream is = appContext.getAssets().open(relPath)) {
+                        decoded = BitmapFactory.decodeStream(is, null, opts);
+                    } catch (IOException | RuntimeException ignored) {
+                        decoded = null;
+                    }
+                    if (decoded != null && decoded.getWidth() > 0 && decoded.getHeight() > 0) {
+                        logicalW = (double) decoded.getWidth();
+                        logicalH = (double) decoded.getHeight();
+                    } else {
+                        decoded = null;
+                    }
+                }
+            } else if (capturedSource.startsWith("file:///")) {
+                String decodedPath = BasisUIGeometry.decodeSafeFileUriPath(capturedSource);
+                if (decodedPath != null) {
+                    File file = new File(decodedPath);
+                    if (file.isFile() && file.canRead()) {
+                        BitmapFactory.Options opts = new BitmapFactory.Options();
+                        opts.inScaled = false;
+                        opts.inPreferredConfig = Bitmap.Config.ARGB_8888;
+                        try {
+                            decoded = BitmapFactory.decodeFile(decodedPath, opts);
+                        } catch (RuntimeException ignored) {
+                            decoded = null;
+                        }
+                        if (decoded != null && decoded.getWidth() > 0 && decoded.getHeight() > 0) {
+                            logicalW = (double) decoded.getWidth();
+                            logicalH = (double) decoded.getHeight();
+                        } else {
+                            decoded = null;
+                        }
+                    }
+                }
+            }
+            // All other schemes (e.g. avatar://, http://, https://) perform zero network access
+            // and fall through with decoded == null -> async IMAGE_FAILED on main thread (N-01).
+
+            final Bitmap finalDecoded = decoded;
+            final double finalW = logicalW;
+            final double finalH = logicalH;
+            mainHandler.post(() -> {
+                if (destroyedFlag.get()) {
+                    return;
+                }
+                BasisUIHost strongHost = hostRef.get();
+                if (strongHost == null
+                        || strongHost.hostHandle <= 0
+                        || strongHost.hostGen != capturedHostGen) {
+                    return;
+                }
+                BasisUIViews.NodeView node = strongHost.viewsById.get(viewId);
+                if (!(node instanceof BasisUIViews.ImageNodeView)) {
+                    return;
+                }
+                BasisUIViews.ImageNodeView imgView = (BasisUIViews.ImageNodeView) node;
+                if (imgView.imageRequestId != requestId
+                        || !capturedSource.equals(imgView.imageSource)) {
+                    return;
+                }
+                if (finalDecoded != null && finalW > 0.0 && finalH > 0.0) {
+                    imgView.loadedBitmap = finalDecoded;
+                    imgView.invalidate();
+                    if (strongHost.activeInstance > 0) {
+                        int ok = strongHost.enqueueImageLoaded(
+                                viewId, requestId, finalW, finalH, strongHost.activeInstance);
+                        if (ok == 1) {
+                            strongHost.scheduleAutoFlushIfNeeded();
+                        }
+                    }
+                } else {
+                    imgView.loadedBitmap = null;
+                    imgView.invalidate();
+                    if (strongHost.activeInstance > 0) {
+                        int ok = strongHost.enqueueImageFailed(
+                                viewId, requestId, strongHost.activeInstance);
+                        if (ok == 1) {
+                            strongHost.scheduleAutoFlushIfNeeded();
+                        }
+                    }
+                }
+            });
+        });
+    }
+
     public int getLiveStaticLayoutCount() {
-        return staticLayouts.size();
+        return shapedTexts.size();
     }
 
     public StaticLayout getStaticLayout(int shapedTextId) {
-        return staticLayouts.get(shapedTextId);
+        ShapedTextEntry entry = shapedTexts.get(shapedTextId);
+        return (entry != null) ? entry.layout : null;
     }
 
     public void setRejectNextFrame(boolean reject) {
@@ -335,7 +585,7 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
 
     public boolean isPoolClean() {
         int[] stats = getPoolStats();
-        return stats[0] == 1 && staticLayouts.isEmpty();
+        return stats[0] == 1 && shapedTexts.isEmpty();
     }
 
     public boolean isShapedTextIdLive(int shapedTextId) {
@@ -449,6 +699,25 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
             double safeRight) {
         return mountRoot(
                 BasisUIGeometry.ROOT_ENDURANCE_COMPOSITE,
+                width,
+                height,
+                darkMode,
+                safeTop,
+                safeLeft,
+                safeBottom,
+                safeRight);
+    }
+
+    public int mountMediaForms(
+            double width,
+            double height,
+            boolean darkMode,
+            double safeTop,
+            double safeLeft,
+            double safeBottom,
+            double safeRight) {
+        return mountRoot(
+                BasisUIGeometry.ROOT_MEDIA_FORMS,
                 width,
                 height,
                 darkMode,
@@ -870,6 +1139,13 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
         return nativeEnqueueTextInputFocus(hostHandle, instance, viewId, focused);
     }
 
+    public int enqueueTextInputSubmit(int viewId, int instance) {
+        if (hostHandle <= 0 || instance <= 0) {
+            return 0;
+        }
+        return nativeEnqueueTextInputSubmit(hostHandle, instance, viewId);
+    }
+
     public void destroyAllViews() {
         List<Integer> toRetire = new ArrayList<>();
         // Pass 1: detach all views BEFORE removing any parent so focus/scroll callbacks
@@ -899,6 +1175,7 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
         }
         viewsById.clear();
         dirtyInputs.clear();
+        clearRegisteredImages();
         if (rootContainer != null) {
             rootContainer.removeAllViews();
         }
@@ -927,7 +1204,8 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
         int handle = hostHandle;
         hostHandle = 0;
         int leaked = nativeDestroyHost(handle);
-        staticLayouts.clear();
+        shapedTexts.clear();
+        clearRegisteredImages();
         return leaked;
     }
 
@@ -973,6 +1251,8 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
         String safeText = (text != null) ? text : "";
         TextPaint paint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
         paint.setTextSize((float) (fontSize * scale));
+        int clampedWeight = BasisUIGeometry.clampInt(fontWeight > 0 ? fontWeight : 400, 1, 1000);
+        paint.setTypeface(Typeface.create(Typeface.DEFAULT, clampedWeight, false));
 
         int outerWidthPx;
         if (hasMaxWidth && maxWidth > 0.0) {
@@ -981,12 +1261,29 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
             outerWidthPx = Math.max(1, (int) Math.ceil(Layout.getDesiredWidth(safeText, paint)));
         }
 
-        StaticLayout layout = StaticLayout.Builder
-                .obtain(safeText, 0, safeText.length(), paint, outerWidthPx)
-                .setIncludePad(false)
-                .build();
+        Layout.Alignment alignment;
+        if (textAlign == BasisUIGeometry.TEXT_ALIGN_CENTER) {
+            alignment = Layout.Alignment.ALIGN_CENTER;
+        } else if (textAlign == BasisUIGeometry.TEXT_ALIGN_END) {
+            alignment = Layout.Alignment.ALIGN_OPPOSITE;
+        } else {
+            alignment = Layout.Alignment.ALIGN_NORMAL;
+        }
 
-        staticLayouts.put(shapedTextId, layout);
+        StaticLayout.Builder builder = StaticLayout.Builder
+                .obtain(safeText, 0, safeText.length(), paint, outerWidthPx)
+                .setAlignment(alignment)
+                .setIncludePad(false);
+        if (maxLines > 0) {
+            builder.setMaxLines(maxLines);
+            if (ellipsis != 0) {
+                builder.setEllipsize(TextUtils.TruncateAt.END);
+                builder.setEllipsizedWidth(outerWidthPx);
+            }
+        }
+        StaticLayout layout = builder.build();
+
+        shapedTexts.put(shapedTextId, new ShapedTextEntry(layout, textAlign));
         staticLayoutAllocCount += 1;
         staticLayoutMeasureCount += 1;
 
@@ -1048,7 +1345,7 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
 
     @Override
     void onPhysicalDestroy(int shapedTextId) {
-        staticLayouts.remove(shapedTextId);
+        shapedTexts.remove(shapedTextId);
         staticLayoutReleaseCount += 1;
     }
 
@@ -1078,6 +1375,7 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
 
         List<Integer> retiredIds = new ArrayList<>();
         List<BasisUIViews.EditTextNodeView> pendingFocusCorrections = null;
+        LinkedHashSet<Integer> pendingImageLoadViewIds = null;
         boolean geometryChanged = false;
         applyingDownlinkFrame = true;
         try {
@@ -1107,6 +1405,7 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                 }
                 viewsById.clear();
                 dirtyInputs.clear();
+                clearRegisteredImages();
                 rootContainer.removeAllViews();
                 rootContainer.requestFocus();
             }
@@ -1357,7 +1656,15 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                         String source = BasisUIGeometry.readUtf16LE(frame, off + 24, units);
                         BasisUIViews.NodeView view = viewsById.get(viewId);
                         if (view instanceof BasisUIViews.ImageNodeView) {
-                            ((BasisUIViews.ImageNodeView) view).applyImage(requestId, tintRgba, source);
+                            boolean sourceChanged =
+                                    ((BasisUIViews.ImageNodeView) view)
+                                            .applyImage(requestId, tintRgba, source);
+                            if (sourceChanged && isAutoLoadImages() && requestId > 0) {
+                                if (pendingImageLoadViewIds == null) {
+                                    pendingImageLoadViewIds = new LinkedHashSet<>();
+                                }
+                                pendingImageLoadViewIds.add(viewId);
+                            }
                         }
                         break;
                     }
@@ -1388,6 +1695,9 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                         int inputFlags = BasisUIGeometry.readI32LE(frame, off + 32);
                         int autofillKind = BasisUIGeometry.readI32LE(frame, off + 36);
                         int textRgba = BasisUIGeometry.readI32LE(frame, off + 40);
+                        int kbRet = BasisUIGeometry.readI32LE(frame, off + 44);
+                        int keyboardType = kbRet & 0xFF;
+                        int returnKeyType = (kbRet >>> 8) & 0xFF;
                         double fontSize = BasisUIGeometry.readF64LE(frame, off + 48);
                         int textUnits = BasisUIGeometry.readI32LE(frame, off + 56);
                         int placeholderUnits = BasisUIGeometry.readI32LE(frame, off + 60);
@@ -1405,6 +1715,8 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                                     markedEnd,
                                     inputFlags,
                                     autofillKind,
+                                    keyboardType,
+                                    returnKeyType,
                                     textRgba,
                                     fontSize,
                                     text,
@@ -1493,6 +1805,39 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                         }
                         break;
                     }
+                    case BasisUIGeometry.OP_REGISTER_IMAGE: {
+                        int imageId = BasisUIGeometry.readI32LE(frame, off + 8);
+                        int fmtCode = BasisUIGeometry.readI32LE(frame, off + 12);
+                        int imgW = BasisUIGeometry.readI32LE(frame, off + 16);
+                        int imgH = BasisUIGeometry.readI32LE(frame, off + 20);
+                        int byteLen = BasisUIGeometry.readI32LE(frame, off + 24);
+                        Bitmap decoded = null;
+                        if (fmtCode == BasisUIGeometry.IMAGE_FORMAT_RGBA8) {
+                            decoded = decodeRgba8Bitmap(frame, off + 32, byteLen, imgW, imgH);
+                        } else if (fmtCode == BasisUIGeometry.IMAGE_FORMAT_PNG) {
+                            decoded = decodePngBytesBitmap(frame, off + 32, byteLen);
+                        }
+                        if (decoded != null
+                                && decoded.getWidth() > 0
+                                && decoded.getHeight() > 0
+                                && imageId > 0) {
+                            RegisteredImageEntry entry = new RegisteredImageEntry(
+                                    imageId, decoded.getWidth(), decoded.getHeight(), decoded);
+                            synchronized (registeredImagesLock) {
+                                registeredImages.put(imageId, entry);
+                            }
+                        }
+                        break;
+                    }
+                    case BasisUIGeometry.OP_UNREGISTER_IMAGE: {
+                        int imageId = BasisUIGeometry.readI32LE(frame, off + 8);
+                        if (imageId > 0) {
+                            synchronized (registeredImagesLock) {
+                                registeredImages.remove(imageId);
+                            }
+                        }
+                        break;
+                    }
                     case BasisUIGeometry.OP_DESTROY_VIEW: {
                         int viewId = BasisUIGeometry.readI32LE(frame, off + 8);
                         BasisUIViews.NodeView view = viewsById.remove(viewId);
@@ -1549,6 +1894,17 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
             for (BasisUIViews.EditTextNodeView ti : pendingFocusCorrections) {
                 if (viewsById.get(ti.viewId) == ti) {
                     ti.emitFocusCorrectionIfNeeded();
+                }
+            }
+        }
+        if (pendingImageLoadViewIds != null) {
+            for (int imgVid : pendingImageLoadViewIds) {
+                BasisUIViews.NodeView node = viewsById.get(imgVid);
+                if (node instanceof BasisUIViews.ImageNodeView) {
+                    BasisUIViews.ImageNodeView iv = (BasisUIViews.ImageNodeView) node;
+                    if (iv.imageRequestId > 0) {
+                        scheduleAsyncImageLoad(iv.viewId, iv.imageRequestId, iv.imageSource);
+                    }
                 }
             }
         }
@@ -1612,7 +1968,8 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
         }
         boolean drew = false;
         try {
-            StaticLayout layout = staticLayouts.get(shapedTextId);
+            ShapedTextEntry entry = shapedTexts.get(shapedTextId);
+            StaticLayout layout = (entry != null) ? entry.layout : null;
             if (layout != null) {
                 layout.getPaint().setColor(textArgb);
                 float dx = 0f;
@@ -1621,6 +1978,15 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                     float lineW = layout.getLineCount() > 0 ? layout.getLineWidth(0) : layout.getWidth();
                     dx = Math.max(0f, (float) Math.floor((widthPx - lineW) * 0.5));
                     dy = Math.max(0f, (float) Math.floor((heightPx - layout.getHeight()) * 0.5));
+                } else {
+                    int layoutW = layout.getWidth();
+                    if (widthPx > layoutW) {
+                        if (entry.textAlign == BasisUIGeometry.TEXT_ALIGN_CENTER) {
+                            dx = (float) Math.floor((widthPx - layoutW) * 0.5);
+                        } else if (entry.textAlign == BasisUIGeometry.TEXT_ALIGN_END) {
+                            dx = (float) (widthPx - layoutW);
+                        }
+                    }
                 }
                 int save = canvas.save();
                 canvas.translate(dx, dy);
@@ -1658,7 +2024,8 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
         }
         boolean drew = false;
         try {
-            StaticLayout layout = staticLayouts.get(shapedTextId);
+            ShapedTextEntry entry = shapedTexts.get(shapedTextId);
+            StaticLayout layout = (entry != null) ? entry.layout : null;
             if (layout != null) {
                 layout.getPaint().setColor(textArgb);
                 int save = canvas.save();
@@ -1798,6 +2165,19 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
         int ok = enqueueTextInputFocus(viewId, focused, activeInstance);
         if (ok == 1) {
             scheduleAutoFlushIfNeeded();
+        }
+        return ok == 1;
+    }
+
+    @Override
+    public boolean dispatchTextInputSubmit(int viewId) {
+        if (activeInstance <= 0) {
+            return false;
+        }
+        synchronizeDirtyInputs(activeInstance);
+        int ok = enqueueTextInputSubmit(viewId, activeInstance);
+        if (ok == 1 && autoFlushInteractiveEvents) {
+            return tickInstance(activeInstance) == 1;
         }
         return ok == 1;
     }

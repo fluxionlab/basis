@@ -1,5 +1,7 @@
 package lab.fluxion.basis.ui;
 
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
 /**
@@ -17,6 +19,7 @@ public final class BasisUIGeometry {
     public static final int ROOT_LIST_EDITOR_SCALE_50K = 2;
     public static final int ROOT_NAV_CANVAS_GOLDEN = 3;
     public static final int ROOT_ENDURANCE_COMPOSITE = 4;
+    public static final int ROOT_MEDIA_FORMS = 5;
 
     public static final int VIEW_COLUMN = 1;
     public static final int VIEW_ROW = 2;
@@ -46,9 +49,42 @@ public final class BasisUIGeometry {
 
     public static final int AUTOFILL_NONE = 0;
     public static final int AUTOFILL_ONE_TIME_CODE = 1;
+    public static final int AUTOFILL_USERNAME = 2;
+    public static final int AUTOFILL_PASSWORD = 3;
+    public static final int AUTOFILL_EMAIL = 4;
+
+    public static final int KEYBOARD_DEFAULT = 0;
+    public static final int KEYBOARD_EMAIL = 1;
+    public static final int KEYBOARD_NUMBER = 2;
+    public static final int KEYBOARD_DECIMAL = 3;
+    public static final int KEYBOARD_PHONE = 4;
+    public static final int KEYBOARD_URL = 5;
+
+    public static final int RETURN_KEY_DEFAULT = 0;
+    public static final int RETURN_KEY_DONE = 1;
+    public static final int RETURN_KEY_GO = 2;
+    public static final int RETURN_KEY_NEXT = 3;
+    public static final int RETURN_KEY_SEARCH = 4;
+    public static final int RETURN_KEY_SEND = 5;
+
+    public static final int TEXT_ALIGN_START = 0;
+    public static final int TEXT_ALIGN_CENTER = 1;
+    public static final int TEXT_ALIGN_END = 2;
+
+    public static final int IMAGE_FIT_FILL = 0;
+    public static final int IMAGE_FIT_CONTAIN = 1;
+    public static final int IMAGE_FIT_COVER = 2;
+    public static final int IMAGE_FIT_SCALE_DOWN = 3;
+    public static final int IMAGE_FIT_NONE = 4;
+
+    public static final int IMAGE_FORMAT_RGBA8 = 1;
+    public static final int IMAGE_FORMAT_PNG = 2;
+    public static final int MAX_IMAGE_ID = 2147483647;
+    public static final int MAX_IMAGE_DIM = 16384;
 
     public static final int BOX_STYLE_FLAG_POINTER_EVENTS = 1;
-    public static final int BOX_STYLE_FLAGS_VALID_MASK = 1;
+    public static final int BOX_STYLE_FLAG_CLIPS_TO_BOUNDS = 2;
+    public static final int BOX_STYLE_FLAGS_VALID_MASK = 3;
 
     public static final int SCROLL_FLAG_APPLY_OFFSET_CORRECTION = 1;
     public static final int SCROLL_FLAG_HORIZONTAL_ENABLED = 2;
@@ -61,6 +97,9 @@ public final class BasisUIGeometry {
     public static final int TEXT_INPUT_FLAG_MULTILINE = 2;
     public static final int TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION = 4;
     public static final int TEXT_INPUT_FLAG_EDITABLE = 8;
+    public static final int TEXT_INPUT_FLAG_SECURE = 16;
+    public static final int TEXT_INPUT_FLAG_AUTOCORRECT = 32;
+    public static final int TEXT_INPUT_FLAGS_VALID_MASK = 63;
 
     public static final double MAX_FONT_SCALE = 8.0;
 
@@ -138,6 +177,8 @@ public final class BasisUIGeometry {
     public static final int OP_SET_CANVAS_FRAME = 13;
     public static final int OP_SET_CANVAS_A11Y_NODES = 14;
     public static final int OP_TRIGGER_HAPTIC = 15;
+    public static final int OP_REGISTER_IMAGE = 16;
+    public static final int OP_UNREGISTER_IMAGE = 17;
 
     public static final int UPLINK_PRESS = 1;
     public static final int UPLINK_POINTER_DOWN = 2;
@@ -152,6 +193,7 @@ public final class BasisUIGeometry {
     public static final int UPLINK_NAV_TRANSACTION = 11;
     public static final int UPLINK_CANVAS_A11Y_ACTION = 12;
     public static final int UPLINK_CANVAS_BACKING_LOST = 13;
+    public static final int UPLINK_TEXT_INPUT_SUBMIT = 14;
 
     public static final int STAT_LAYOUT_SOLVES = 0;
     public static final int STAT_TEXT_MEASURES = 1;
@@ -181,6 +223,7 @@ public final class BasisUIGeometry {
     public static final int STAT_IS_STRICTLY_CLEAN = 25;
     public static final int STAT_ACTIVE_CANVASES = 26;
     public static final int STAT_ACTIVE_NAV_OVERLAYS = 27;
+    public static final int STAT_ACTIVE_REGISTERED_IMAGES = 28;
 
     private BasisUIGeometry() {}
 
@@ -435,10 +478,154 @@ public final class BasisUIGeometry {
     }
 
     public static String autofillKindName(int kind) {
-        if (kind == AUTOFILL_ONE_TIME_CODE) {
-            return "OneTimeCode";
+        switch (kind) {
+            case AUTOFILL_ONE_TIME_CODE:
+                return "OneTimeCode";
+            case AUTOFILL_USERNAME:
+                return "Username";
+            case AUTOFILL_PASSWORD:
+                return "Password";
+            case AUTOFILL_EMAIL:
+                return "Email";
+            case AUTOFILL_NONE:
+            default:
+                return "None";
         }
-        return "None";
+    }
+
+    /**
+     * Validates a relative asset path after `asset://`, rejecting empty strings, leading/trailing
+     * slashes, backslashes, NUL bytes, empty segments, and `.` / `..` path traversal segments.
+     */
+    public static boolean isSafeRelativeAssetPath(String relPath) {
+        if (relPath == null || relPath.isEmpty()) {
+            return false;
+        }
+        int len = relPath.length();
+        if (relPath.charAt(0) == '/' || relPath.charAt(len - 1) == '/') {
+            return false;
+        }
+        int segStart = 0;
+        for (int i = 0; i <= len; i++) {
+            if (i < len) {
+                char c = relPath.charAt(i);
+                if (c == '\\' || c == '\0') {
+                    return false;
+                }
+                if (c != '/') {
+                    continue;
+                }
+            }
+            int segLen = i - segStart;
+            if (segLen <= 0) {
+                return false;
+            }
+            if (segLen == 1 && relPath.charAt(segStart) == '.') {
+                return false;
+            }
+            if (segLen == 2
+                    && relPath.charAt(segStart) == '.'
+                    && relPath.charAt(segStart + 1) == '.') {
+                return false;
+            }
+            segStart = i + 1;
+        }
+        return true;
+    }
+
+    /**
+     * Parses a strict positive canonical base-10 image ID (`1..2147483647`, no leading zeros)
+     * after `memory://`. Returns 0 on invalid input.
+     */
+    public static int parseStrictMemoryImageId(String idStr) {
+        if (idStr == null || idStr.isEmpty()) {
+            return 0;
+        }
+        char first = idStr.charAt(0);
+        if (first < '1' || first > '9') {
+            return 0;
+        }
+        long acc = 0L;
+        for (int i = 0; i < idStr.length(); i++) {
+            char c = idStr.charAt(i);
+            if (c < '0' || c > '9') {
+                return 0;
+            }
+            acc = acc * 10L + (long) (c - '0');
+            if (acc > (long) MAX_IMAGE_ID) {
+                return 0;
+            }
+        }
+        return (int) acc;
+    }
+
+    private static int hexDigitValue(char c) {
+        if (c >= '0' && c <= '9') {
+            return c - '0';
+        }
+        if (c >= 'a' && c <= 'f') {
+            return 10 + (c - 'a');
+        }
+        if (c >= 'A' && c <= 'F') {
+            return 10 + (c - 'A');
+        }
+        return -1;
+    }
+
+    /**
+     * Validates and percent-decodes an absolute `file:///<abs_path>` URI into an absolute POSIX
+     * path, rejecting non-`file:///` URIs, raw or percent-encoded NUL bytes, and malformed escapes.
+     */
+    public static String decodeSafeFileUriPath(String source) {
+        if (source == null || !source.startsWith("file:///")) {
+            return null;
+        }
+        String raw = source.substring(7);
+        if (raw.length() <= 1 || raw.charAt(0) != '/') {
+            return null;
+        }
+        ByteArrayOutputStream out = new ByteArrayOutputStream(raw.length());
+        for (int i = 0; i < raw.length(); i++) {
+            char c = raw.charAt(i);
+            if (c == '\0') {
+                return null;
+            }
+            if (c == '%') {
+                if (i + 2 >= raw.length()) {
+                    return null;
+                }
+                int hi = hexDigitValue(raw.charAt(i + 1));
+                int lo = hexDigitValue(raw.charAt(i + 2));
+                if (hi < 0 || lo < 0) {
+                    return null;
+                }
+                int b = (hi << 4) | lo;
+                if (b == 0) {
+                    return null;
+                }
+                out.write(b);
+                i += 2;
+            } else if (Character.isHighSurrogate(c)
+                    && i + 1 < raw.length()
+                    && Character.isLowSurrogate(raw.charAt(i + 1))) {
+                byte[] utf8 = raw.substring(i, i + 2).getBytes(StandardCharsets.UTF_8);
+                out.write(utf8, 0, utf8.length);
+                i += 1;
+            } else {
+                byte[] utf8 = String.valueOf(c).getBytes(StandardCharsets.UTF_8);
+                out.write(utf8, 0, utf8.length);
+            }
+        }
+        String decoded = new String(out.toByteArray(), StandardCharsets.UTF_8);
+        if (decoded.length() <= 1 || decoded.charAt(0) != '/') {
+            return null;
+        }
+        for (int i = 0; i < decoded.length(); i++) {
+            if (decoded.charAt(i) == '\0') {
+                return null;
+            }
+        }
+        return decoded;
     }
 
     public static int readU16LE(byte[] buf, int off) {
