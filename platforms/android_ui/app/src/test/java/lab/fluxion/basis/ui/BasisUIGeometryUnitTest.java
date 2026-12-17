@@ -203,4 +203,52 @@ public final class BasisUIGeometryUnitTest {
         assertNull(BasisUIGeometry.decodeSafeFileUriPath("file://relative.png"));
         assertNull(BasisUIGeometry.decodeSafeFileUriPath("https://example.invalid/a.png"));
     }
+
+    @Test
+    public void androidBackDispatchAndRegistrationCoversApi30Through35() {
+        assertEquals(BasisUIGeometry.BACK_MODE_LEGACY, BasisUIGeometry.backDispatchModeForSdk(30));
+        assertEquals(BasisUIGeometry.BACK_MODE_LEGACY, BasisUIGeometry.backDispatchModeForSdk(32));
+        assertEquals(BasisUIGeometry.BACK_MODE_INVOKED_33, BasisUIGeometry.backDispatchModeForSdk(33));
+        assertEquals(BasisUIGeometry.BACK_MODE_ANIMATION_34, BasisUIGeometry.backDispatchModeForSdk(34));
+        assertEquals(BasisUIGeometry.BACK_MODE_ANIMATION_34, BasisUIGeometry.backDispatchModeForSdk(35));
+
+        assertFalse(BasisUIGeometry.supportsOnBackInvokedCallback(30));
+        assertFalse(BasisUIGeometry.supportsOnBackInvokedCallback(32));
+        assertTrue(BasisUIGeometry.supportsOnBackInvokedCallback(33));
+        assertTrue(BasisUIGeometry.supportsOnBackInvokedCallback(34));
+        assertTrue(BasisUIGeometry.supportsOnBackInvokedCallback(35));
+
+        // API 30-32: never registers OnBackInvokedCallback (uses onBackPressed fallback).
+        assertEquals(
+                BasisUIGeometry.BACK_REG_NOOP,
+                BasisUIGeometry.computeBackRegistrationTransition(30, true, true, true, true, false));
+        assertEquals(
+                BasisUIGeometry.BACK_REG_NOOP,
+                BasisUIGeometry.computeBackRegistrationTransition(32, true, true, true, true, false));
+
+        // API 33 (Android 13): registers OnBackInvokedCallback when target exists, unregisters at root/unmount.
+        assertEquals(
+                BasisUIGeometry.BACK_REG_REGISTER,
+                BasisUIGeometry.computeBackRegistrationTransition(33, true, true, true, true, false));
+        assertEquals(
+                BasisUIGeometry.BACK_REG_NOOP,
+                BasisUIGeometry.computeBackRegistrationTransition(33, true, true, true, true, true));
+        assertEquals(
+                BasisUIGeometry.BACK_REG_UNREGISTER,
+                BasisUIGeometry.computeBackRegistrationTransition(33, true, true, true, false, true));
+        assertEquals(
+                BasisUIGeometry.BACK_REG_UNREGISTER,
+                BasisUIGeometry.computeBackRegistrationTransition(33, true, false, false, false, true));
+        assertEquals(
+                BasisUIGeometry.BACK_REG_NOOP,
+                BasisUIGeometry.computeBackRegistrationTransition(33, false, true, true, true, false));
+
+        // API 34-35: registers and unregisters OnBackAnimationCallback (subinterface of OnBackInvokedCallback).
+        assertEquals(
+                BasisUIGeometry.BACK_REG_REGISTER,
+                BasisUIGeometry.computeBackRegistrationTransition(34, true, true, true, true, false));
+        assertEquals(
+                BasisUIGeometry.BACK_REG_UNREGISTER,
+                BasisUIGeometry.computeBackRegistrationTransition(35, true, true, true, false, true));
+    }
 }

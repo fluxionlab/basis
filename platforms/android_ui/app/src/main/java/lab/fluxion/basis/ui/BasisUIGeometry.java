@@ -674,6 +674,45 @@ public final class BasisUIGeometry {
         putI32LE(buf, off + 4, (int) ((bits >>> 32) & 0xFFFFFFFFL));
     }
 
+    public static final int BACK_MODE_LEGACY = 0;
+    public static final int BACK_MODE_INVOKED_33 = 1;
+    public static final int BACK_MODE_ANIMATION_34 = 2;
+
+    public static final int BACK_REG_NOOP = 0;
+    public static final int BACK_REG_REGISTER = 1;
+    public static final int BACK_REG_UNREGISTER = 2;
+
+    public static int backDispatchModeForSdk(int sdkInt) {
+        if (sdkInt >= 34) {
+            return BACK_MODE_ANIMATION_34;
+        }
+        if (sdkInt == 33) {
+            return BACK_MODE_INVOKED_33;
+        }
+        return BACK_MODE_LEGACY;
+    }
+
+    public static boolean supportsOnBackInvokedCallback(int sdkInt) {
+        return sdkInt >= 33;
+    }
+
+    public static int computeBackRegistrationTransition(
+            int sdkInt,
+            boolean hasCallback,
+            boolean mounted,
+            boolean hasHost,
+            boolean hasInteractiveTarget,
+            boolean currentlyRegistered) {
+        if (!supportsOnBackInvokedCallback(sdkInt) || !hasCallback) {
+            return BACK_REG_NOOP;
+        }
+        boolean shouldRegister = mounted && hasHost && hasInteractiveTarget;
+        if (shouldRegister == currentlyRegistered) {
+            return BACK_REG_NOOP;
+        }
+        return shouldRegister ? BACK_REG_REGISTER : BACK_REG_UNREGISTER;
+    }
+
     public static int align8(int n) {
         return (n + 7) & ~7;
     }

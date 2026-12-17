@@ -840,6 +840,18 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeRequestFrame(
   return (jint)basis_ui_request_frame((int32_t)instance);
 }
 
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeRequestFrameForInstance(
+    JNIEnv *env,
+    jclass cls,
+    jint instance) {
+  (void)env;
+  (void)cls;
+  if (instance <= 0) {
+    return 0;
+  }
+  return (jint)basis_ui_request_frame((int32_t)instance);
+}
+
 JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeStat(
     JNIEnv *env,
     jobject peer,
@@ -864,7 +876,7 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeEnqueuePress(
   basis_ui_uplink_event_t ev;
   memset(&ev, 0, sizeof(ev));
   ev.host_gen = h->host_gen;
-  ev.event_seq = h->next_event_seq++;
+  ev.event_seq = basis_ui_next_event_seq(&h->next_event_seq);
   ev.view_id = (int32_t)view_id;
   ev.kind = BASIS_UI_UPLINK_PRESS;
   return (jint)enqueue_encoded_event((int32_t)instance, &ev);
@@ -890,7 +902,7 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeEnqueuePointer(
   basis_ui_uplink_event_t ev;
   memset(&ev, 0, sizeof(ev));
   ev.host_gen = h->host_gen;
-  ev.event_seq = h->next_event_seq++;
+  ev.event_seq = basis_ui_next_event_seq(&h->next_event_seq);
   ev.view_id = (int32_t)view_id;
   ev.kind = (basis_ui_uplink_kind_t)kind;
   ev.x = (double)x;
@@ -914,7 +926,7 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeEnqueueImageLoad
   basis_ui_uplink_event_t ev;
   memset(&ev, 0, sizeof(ev));
   ev.host_gen = h->host_gen;
-  ev.event_seq = h->next_event_seq++;
+  ev.event_seq = basis_ui_next_event_seq(&h->next_event_seq);
   ev.view_id = (int32_t)view_id;
   ev.kind = BASIS_UI_UPLINK_IMAGE_LOADED;
   ev.request_id = (int32_t)request_id;
@@ -937,7 +949,7 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeEnqueueImageFail
   basis_ui_uplink_event_t ev;
   memset(&ev, 0, sizeof(ev));
   ev.host_gen = h->host_gen;
-  ev.event_seq = h->next_event_seq++;
+  ev.event_seq = basis_ui_next_event_seq(&h->next_event_seq);
   ev.view_id = (int32_t)view_id;
   ev.kind = BASIS_UI_UPLINK_IMAGE_FAILED;
   ev.request_id = (int32_t)request_id;
@@ -966,7 +978,7 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeEnqueueEnvironme
   basis_ui_uplink_event_t ev;
   memset(&ev, 0, sizeof(ev));
   ev.host_gen = h->host_gen;
-  ev.event_seq = h->next_event_seq++;
+  ev.event_seq = basis_ui_next_event_seq(&h->next_event_seq);
   ev.view_id = 0;
   ev.kind = BASIS_UI_UPLINK_ENVIRONMENT_CHANGED;
   ev.dark_mode = (int32_t)dark_mode;
@@ -1001,7 +1013,7 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeEnqueueScroll(
   basis_ui_uplink_event_t ev;
   memset(&ev, 0, sizeof(ev));
   ev.host_gen = h->host_gen;
-  ev.event_seq = h->next_event_seq++;
+  ev.event_seq = basis_ui_next_event_seq(&h->next_event_seq);
   ev.view_id = (int32_t)view_id;
   ev.kind = BASIS_UI_UPLINK_SCROLL_CHANGED;
   ev.scroll_flags = (int32_t)scroll_flags & BASIS_UI_SCROLL_EVENT_FLAGS_VALID_MASK;
@@ -1053,7 +1065,7 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeEnqueueTextInput
   basis_ui_uplink_event_t ev;
   memset(&ev, 0, sizeof(ev));
   ev.host_gen = h->host_gen;
-  ev.event_seq = h->next_event_seq++;
+  ev.event_seq = basis_ui_next_event_seq(&h->next_event_seq);
   ev.view_id = (int32_t)view_id;
   ev.kind = BASIS_UI_UPLINK_TEXT_INPUT_SNAPSHOT;
   ev.input_version = (int32_t)version;
@@ -1084,7 +1096,7 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeEnqueueTextInput
   basis_ui_uplink_event_t ev;
   memset(&ev, 0, sizeof(ev));
   ev.host_gen = h->host_gen;
-  ev.event_seq = h->next_event_seq++;
+  ev.event_seq = basis_ui_next_event_seq(&h->next_event_seq);
   ev.view_id = (int32_t)view_id;
   ev.kind = BASIS_UI_UPLINK_TEXT_INPUT_FOCUS;
   ev.focused = focused ? 1 : 0;
@@ -1104,7 +1116,7 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeEnqueueTextInput
   basis_ui_uplink_event_t ev;
   memset(&ev, 0, sizeof(ev));
   ev.host_gen = h->host_gen;
-  ev.event_seq = h->next_event_seq++;
+  ev.event_seq = basis_ui_next_event_seq(&h->next_event_seq);
   ev.view_id = (int32_t)view_id;
   ev.kind = BASIS_UI_UPLINK_TEXT_INPUT_SUBMIT;
   return (jint)enqueue_encoded_event((int32_t)instance, &ev);
@@ -1126,7 +1138,7 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeEnqueueNavTransa
   basis_ui_uplink_event_t ev;
   memset(&ev, 0, sizeof(ev));
   ev.host_gen = h->host_gen;
-  ev.event_seq = h->next_event_seq++;
+  ev.event_seq = basis_ui_next_event_seq(&h->next_event_seq);
   ev.view_id = (int32_t)view_id;
   ev.kind = BASIS_UI_UPLINK_NAV_TRANSACTION;
   ev.nav_tx_phase = (basis_ui_nav_tx_phase_t)phase;
@@ -1150,7 +1162,7 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeEnqueueCanvasA11
   basis_ui_uplink_event_t ev;
   memset(&ev, 0, sizeof(ev));
   ev.host_gen = h->host_gen;
-  ev.event_seq = h->next_event_seq++;
+  ev.event_seq = basis_ui_next_event_seq(&h->next_event_seq);
   ev.view_id = (int32_t)view_id;
   ev.kind = BASIS_UI_UPLINK_CANVAS_A11Y_ACTION;
   ev.canvas_a11y_action = (basis_ui_canvas_a11y_action_t)action;
@@ -1171,7 +1183,7 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeEnqueueCanvasBac
   basis_ui_uplink_event_t ev;
   memset(&ev, 0, sizeof(ev));
   ev.host_gen = h->host_gen;
-  ev.event_seq = h->next_event_seq++;
+  ev.event_seq = basis_ui_next_event_seq(&h->next_event_seq);
   ev.view_id = (int32_t)view_id;
   ev.kind = BASIS_UI_UPLINK_CANVAS_BACKING_LOST;
   return (jint)enqueue_encoded_event((int32_t)instance, &ev);
@@ -1843,7 +1855,7 @@ JNIEXPORT jboolean JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeVerifyBorrow
   basis_ui_uplink_event_t ev;
   memset(&ev, 0, sizeof(ev));
   ev.host_gen = h->host_gen;
-  ev.event_seq = h->next_event_seq++;
+  ev.event_seq = basis_ui_next_event_seq(&h->next_event_seq);
   ev.view_id = (int32_t)view_id;
   ev.kind = BASIS_UI_UPLINK_PRESS;
   uint8_t wire[96];

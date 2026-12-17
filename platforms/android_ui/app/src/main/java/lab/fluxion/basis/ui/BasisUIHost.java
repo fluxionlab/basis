@@ -219,6 +219,13 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
         return nativeRequestFrame(instance);
     }
 
+    /**
+     * Thread-safe static wake helper for external background tasks that only hold an instance ID.
+     */
+    public static int requestFrameForInstance(int instance) {
+        return UiNative.requestFrameForInstance(instance);
+    }
+
     private void unbindWakeIfBound(int instance) {
         if (boundWakeInstance <= 0 || hostHandle <= 0) {
             return;

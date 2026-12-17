@@ -20,6 +20,14 @@ abstract class UiNative {
     final native int nativeBindWake(int hostHandle, int instance);
     final native void nativeUnbindWake(int hostHandle, int instance);
     final native int nativeRequestFrame(int instance);
+    static native int nativeRequestFrameForInstance(int instance);
+
+    public static int requestFrameForInstance(int instance) {
+        if (instance <= 0) {
+            return 0;
+        }
+        return nativeRequestFrameForInstance(instance);
+    }
     final native int nativeStat(int instance, int field);
     final native int nativeEnqueuePress(int hostHandle, int instance, int viewId);
     final native int nativeEnqueuePointer(int hostHandle, int instance, int viewId, int kind, double x, double y);

@@ -6837,4 +6837,97 @@ public final class BasisUIHostInstrumentedTest {
             }
         }
     }
+
+    @Test
+    public void staticRequestFrameForInstanceWakesAndRejectsInvalid() {
+        try (ActivityScenario<BasisUIActivity> scenario = ActivityScenario.launch(BasisUIActivity.class)) {
+            awaitMounted(scenario);
+
+            assertEquals(0, BasisUIHost.requestFrameForInstance(0));
+            assertEquals(0, BasisUIHost.requestFrameForInstance(-1));
+            assertEquals(0, UiNative.requestFrameForInstance(0));
+            assertEquals(0, UiNative.requestFrameForInstance(999999));
+
+            final BasisUIViews.RootContainerView[] stageHolder = new BasisUIViews.RootContainerView[1];
+            final BasisUIHost[] hostHolder = new BasisUIHost[1];
+            final int[] instHolder = new int[1];
+            final int[] jniBaseline = new int[3];
+
+            try {
+                scenario.onActivity(activity -> {
+                    int[] diag = activity.uiHost.getJniDiagnostics();
+                    System.arraycopy(diag, 0, jniBaseline, 0, 3);
+
+                    BasisUIViews.RootContainerView stage = new BasisUIViews.RootContainerView(activity);
+                    activity.screen.addView(stage);
+                    stageHolder[0] = stage;
+
+                    BasisUIHost host = new BasisUIHost(91, 1, 2.0, stage);
+                    host.autoFlushInteractiveEvents = false;
+                    hostHolder[0] = host;
+
+                    int inst = host.mountShowcase(390.0, 600.0, false, 0.0, 0.0, 0.0, 0.0);
+                    assertTrue(inst > 0);
+                    instHolder[0] = inst;
+                    host.setActiveInstance(inst);
+                    assertEquals(1, host.tickInstance(inst));
+                    assertEquals(0, host.getWakeCount());
+                    assertEquals(0, host.getWakeFlushCount());
+
+                    AtomicInteger bgRc = new AtomicInteger(0);
+                    Thread bg = new Thread(() -> bgRc.set(BasisUIHost.requestFrameForInstance(inst)));
+                    bg.start();
+                    try {
+                        bg.join(5000L);
+                        assertFalse("Static wake background thread hung", bg.isAlive());
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        throw new AssertionError(e);
+                    }
+                    assertEquals(1, bgRc.get());
+                    assertEquals(1, host.getWakeCount());
+                });
+
+                long deadline = SystemClock.uptimeMillis() + 3000L;
+                boolean[] flushed = { false };
+                while (!flushed[0] && SystemClock.uptimeMillis() < deadline) {
+                    scenario.onActivity(activity -> flushed[0] = hostHolder[0].getWakeFlushCount() >= 1);
+                    if (!flushed[0]) {
+                        SystemClock.sleep(16);
+                    }
+                }
+                assertTrue("Expected static requestFrameForInstance wake flush", flushed[0]);
+
+                scenario.onActivity(activity -> {
+                    BasisUIHost host = hostHolder[0];
+                    int inst = instHolder[0];
+                    assertEquals(1, host.disposeInstance(inst));
+                    assertTrue(host.isPoolClean());
+                    assertEquals(0, BasisUIHost.requestFrameForInstance(inst));
+                    assertEquals(0, host.destroyHost());
+                    hostHolder[0] = null;
+                    instHolder[0] = 0;
+
+                    int[] diag = activity.uiHost.getJniDiagnostics();
+                    assertEquals(jniBaseline[0], diag[0]);
+                    assertEquals(jniBaseline[1], diag[1]);
+                    assertEquals(0, diag[2]);
+                });
+            } finally {
+                scenario.onActivity(activity -> {
+                    if (hostHolder[0] != null) {
+                        if (instHolder[0] > 0) {
+                            hostHolder[0].disposeInstance(instHolder[0]);
+                        }
+                        assertEquals(0, hostHolder[0].destroyHost());
+                        hostHolder[0] = null;
+                    }
+                    if (stageHolder[0] != null && stageHolder[0].getParent() instanceof ViewGroup) {
+                        ((ViewGroup) stageHolder[0].getParent()).removeView(stageHolder[0]);
+                    }
+                    assertEquals(1, activity.uiHost.selectRoot(BasisUIGeometry.ROOT_SHOWCASE));
+                });
+            }
+        }
+    }
 }

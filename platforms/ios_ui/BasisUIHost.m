@@ -1619,7 +1619,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     basis_ui_uplink_event_t ev;
     memset(&ev, 0, sizeof(ev));
     ev.host_gen = self.hostGen;
-    ev.event_seq = _nextEventSeq++;
+    ev.event_seq = basis_ui_next_event_seq(&_nextEventSeq);
     ev.view_id = viewId;
     ev.kind = BASIS_UI_UPLINK_PRESS;
     return [self enqueueEvent:&ev forInstance:instance];
@@ -1632,7 +1632,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     basis_ui_uplink_event_t ev;
     memset(&ev, 0, sizeof(ev));
     ev.host_gen = self.hostGen;
-    ev.event_seq = _nextEventSeq++;
+    ev.event_seq = basis_ui_next_event_seq(&_nextEventSeq);
     ev.view_id = viewId;
     ev.kind = kind;
     ev.x = (double)point.x;
@@ -1648,7 +1648,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     basis_ui_uplink_event_t ev;
     memset(&ev, 0, sizeof(ev));
     ev.host_gen = self.hostGen;
-    ev.event_seq = _nextEventSeq++;
+    ev.event_seq = basis_ui_next_event_seq(&_nextEventSeq);
     ev.view_id = viewId;
     ev.kind = BASIS_UI_UPLINK_IMAGE_LOADED;
     ev.request_id = requestId;
@@ -1663,7 +1663,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     basis_ui_uplink_event_t ev;
     memset(&ev, 0, sizeof(ev));
     ev.host_gen = self.hostGen;
-    ev.event_seq = _nextEventSeq++;
+    ev.event_seq = basis_ui_next_event_seq(&_nextEventSeq);
     ev.view_id = viewId;
     ev.kind = BASIS_UI_UPLINK_IMAGE_FAILED;
     ev.request_id = requestId;
@@ -1694,7 +1694,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     basis_ui_uplink_event_t ev;
     memset(&ev, 0, sizeof(ev));
     ev.host_gen = self.hostGen;
-    ev.event_seq = _nextEventSeq++;
+    ev.event_seq = basis_ui_next_event_seq(&_nextEventSeq);
     ev.view_id = 0;
     ev.kind = BASIS_UI_UPLINK_ENVIRONMENT_CHANGED;
     ev.dark_mode = darkMode ? 1 : 0;
@@ -1720,7 +1720,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     basis_ui_uplink_event_t ev;
     memset(&ev, 0, sizeof(ev));
     ev.host_gen = self.hostGen;
-    ev.event_seq = _nextEventSeq++;
+    ev.event_seq = basis_ui_next_event_seq(&_nextEventSeq);
     ev.view_id = viewId;
     ev.kind = BASIS_UI_UPLINK_NAV_TRANSACTION;
     ev.nav_tx_phase = phase;
@@ -1736,7 +1736,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     basis_ui_uplink_event_t ev;
     memset(&ev, 0, sizeof(ev));
     ev.host_gen = self.hostGen;
-    ev.event_seq = _nextEventSeq++;
+    ev.event_seq = basis_ui_next_event_seq(&_nextEventSeq);
     ev.view_id = viewId;
     ev.kind = BASIS_UI_UPLINK_CANVAS_A11Y_ACTION;
     ev.canvas_a11y_action = action;
@@ -1752,7 +1752,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     basis_ui_uplink_event_t ev;
     memset(&ev, 0, sizeof(ev));
     ev.host_gen = self.hostGen;
-    ev.event_seq = _nextEventSeq++;
+    ev.event_seq = basis_ui_next_event_seq(&_nextEventSeq);
     ev.view_id = viewId;
     ev.kind = BASIS_UI_UPLINK_CANVAS_BACKING_LOST;
     return [self enqueueEvent:&ev forInstance:instance];
@@ -1853,7 +1853,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     basis_ui_uplink_event_t ev;
     memset(&ev, 0, sizeof(ev));
     ev.host_gen = self.hostGen;
-    ev.event_seq = _nextEventSeq++;
+    ev.event_seq = basis_ui_next_event_seq(&_nextEventSeq);
     ev.view_id = viewId;
     ev.kind = BASIS_UI_UPLINK_SCROLL_CHANGED;
     ev.scroll_flags =
@@ -1897,7 +1897,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     basis_ui_uplink_event_t ev;
     memset(&ev, 0, sizeof(ev));
     ev.host_gen = self.hostGen;
-    ev.event_seq = _nextEventSeq++;
+    ev.event_seq = basis_ui_next_event_seq(&_nextEventSeq);
     ev.view_id = viewId;
     ev.kind = BASIS_UI_UPLINK_TEXT_INPUT_SNAPSHOT;
     ev.input_version = version;
@@ -1920,7 +1920,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     basis_ui_uplink_event_t ev;
     memset(&ev, 0, sizeof(ev));
     ev.host_gen = self.hostGen;
-    ev.event_seq = _nextEventSeq++;
+    ev.event_seq = basis_ui_next_event_seq(&_nextEventSeq);
     ev.view_id = viewId;
     ev.kind = BASIS_UI_UPLINK_TEXT_INPUT_FOCUS;
     ev.focused = focused ? 1 : 0;
@@ -1932,7 +1932,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     basis_ui_uplink_event_t ev;
     memset(&ev, 0, sizeof(ev));
     ev.host_gen = self.hostGen;
-    ev.event_seq = _nextEventSeq++;
+    ev.event_seq = basis_ui_next_event_seq(&_nextEventSeq);
     ev.view_id = viewId;
     ev.kind = BASIS_UI_UPLINK_TEXT_INPUT_SUBMIT;
     return [self enqueueEvent:&ev forInstance:instance];
