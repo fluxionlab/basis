@@ -21,6 +21,12 @@ extern "C" fn retire(shaped_text_id : Int32) -> Unit = "basis_ui_retire"
 extern "C" fn submit_frame(frame : Bytes, length : Int32) -> Int32 = "basis_ui_submit"
 
 ///|
+extern "C" fn request_frame_native(instance : Int32) -> Int32 = "basis_ui_request_frame"
+
+///|
+extern "C" fn unregister_wake_all(instance : Int32) -> Unit = "basis_ui_unregister_wake_all"
+
+///|
 priv struct NativeTextMeasurer {
   mut failed : Bool
 }
@@ -173,6 +179,7 @@ pub fn mount(
   }
   next_instance_id.val = if id == 2147483647 { 1 } else { id + 1 }
   instances[id] = app
+  app.set_wake_handler(Some(() => ignore(request_frame_native(id))))
   id
 }
 
@@ -312,6 +319,8 @@ pub fn reconnect(
 pub fn dispose(instance : Int32) -> Int32 {
   guard instances.get(instance) is Some(app) else { return 0 }
   instances.remove(instance)
+  app.set_wake_handler(None)
+  unregister_wake_all(instance)
   let measurer = NativeTextMeasurer::{ failed: false, }
   let ok = app.dispose(measurer) &&
     app.is_clean() &&

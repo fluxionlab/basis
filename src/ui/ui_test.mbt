@@ -1342,3 +1342,73 @@ test "7 symmetric builder bind_* methods update without relayout/remeasure and c
   assert_true(app.is_clean())
   assert_true(host.text_pool().is_clean())
 }
+
+///|
+test "REQ-05: ViewCtx::request_frame and UiApp::set_wake_handler dispatch, clear on dispose, and ignore after dispose" {
+  let wakes = Ref(0)
+  let btn_ref : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let captured_ctx_wake : Ref[(() -> Unit)?] = Ref(None)
+  let app = @ui.UiApp::mount(
+    ctx => {
+      captured_ctx_wake.val = Some(() => ctx.request_frame())
+      @ui.column(ctx)
+      ..children(col => {
+        btn_ref.val = @ui.static_button(col, "Wake")
+          ..on_press(() => col.request_frame())
+          .handle()
+      })
+      .mount()
+    },
+    host_gen=1,
+    width=390.0,
+    height=600.0,
+    scale=2.0,
+  ).unwrap()
+  let host = @ui.VirtualMobileHost::new(host_gen=1)
+  assert_true(host.tick(app))
+
+  // Calling request_frame before handler registration is a safe no-op.
+  app.request_frame()
+  assert_eq(wakes.val, 0)
+
+  // Registering wake handler does NOT inflate active_callback_slot_count().
+  let slots_before = app.active_callback_slot_count()
+  app.set_wake_handler(Some(() => wakes.val = wakes.val + 1))
+  assert_eq(app.active_callback_slot_count(), slots_before)
+
+  app.request_frame()
+  assert_eq(wakes.val, 1)
+
+  // Pressing the button invokes col.request_frame() -> wake handler.
+  let press_ev = host.encode_press(btn_ref.val.view_id())
+  assert_true(app.enqueue_event_bytes(press_ev))
+  assert_true(host.tick(app))
+  assert_eq(wakes.val, 2)
+
+  // Clearing wake handler stops further wake invocations.
+  app.set_wake_handler(None)
+  app.request_frame()
+  assert_eq(wakes.val, 2)
+
+  // Re-register, then dispose -> wake handler must be cleared and late calls ignored.
+  app.set_wake_handler(Some(() => wakes.val = wakes.val + 1))
+  app.request_frame()
+  assert_eq(wakes.val, 3)
+
+  host.destroy()
+  assert_true(app.dispose(host.text_pool()))
+  assert_true(app.is_clean())
+  assert_true(app.is_strictly_clean())
+  assert_true(host.text_pool().is_clean())
+
+  // Late request_frame & set_wake_handler after dispose must be safely ignored.
+  app.request_frame()
+  match captured_ctx_wake.val {
+    Some(f) => f()
+    None => ()
+  }
+  app.set_wake_handler(Some(() => wakes.val = wakes.val + 100))
+  app.request_frame()
+  assert_eq(wakes.val, 3)
+  assert_true(app.is_clean())
+}

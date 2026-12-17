@@ -81,6 +81,18 @@ pub fn ViewCtx::trigger_haptic(
 }
 
 ///|
+/// Requests the host to schedule a UI-thread flush without polling (`D-05`).
+pub fn ViewCtx::request_frame(self : ViewCtx) -> Unit {
+  if self.core.disposed {
+    return
+  }
+  match self.core.wake_handler.val {
+    Some(f) => f()
+    None => ()
+  }
+}
+
+///|
 pub fn[T : Eq] ViewCtx::atom(self : ViewCtx, initial : T) -> @delta.Atom[T] {
   self.owner.with_scope(() => @delta.atom(self.core.rt, initial))
 }

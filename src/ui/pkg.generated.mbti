@@ -489,9 +489,11 @@ pub fn UiApp::peak_virtual_list_layout_nodes(Self) -> Int32
 pub fn UiApp::peak_virtual_list_mounted_rows(Self) -> Int32
 pub fn UiApp::reconnect(Self, Int32, Double, Double, Double, &@text.TextMeasurer, dark_mode? : Bool, safe_area? : SafeAreaInsets, keyboard_inset? : Double, font_scale? : Double) -> Bool
 pub fn UiApp::reorder_children(Self, ViewHandle, Array[Int32]) -> Bool
+pub fn UiApp::request_frame(Self) -> Unit
 pub fn UiApp::runtime_diagnostics(Self) -> @core.RetainedDiagnostics
 pub fn UiApp::scroll_to(Self, ViewHandle, Double, Double) -> Bool
 pub fn UiApp::set_text_input_value(Self, ViewHandle, String, basis_version? : Int32) -> Bool
+pub fn UiApp::set_wake_handler(Self, (() -> Unit)?) -> Unit
 pub fn UiApp::stale_text_writes_ignored(Self) -> Int32
 pub fn UiApp::stats(Self) -> UiStats
 pub fn UiApp::text_input_state(Self, ViewHandle) -> TextInputState?
@@ -524,6 +526,7 @@ pub fn ViewCtx::font_scale(Self) -> Double
 pub fn ViewCtx::keyboard_inset(Self) -> Double
 pub fn ViewCtx::mount_dynamic(Self, () -> Bool, (Self) -> Unit) -> Unit
 pub fn ViewCtx::reorder_children(Self, ViewHandle, Array[Int32]) -> Bool
+pub fn ViewCtx::request_frame(Self) -> Unit
 pub fn ViewCtx::runtime(Self) -> @core.Runtime
 pub fn ViewCtx::safe_area(Self) -> SafeAreaInsets
 pub fn ViewCtx::scale_factor(Self) -> Double

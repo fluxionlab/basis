@@ -6,7 +6,7 @@ mkdir -p _build
 results=$(mktemp -d "$PWD/_build/discovery.XXXXXX")
 trap 'rm -rf "$results"' EXIT
 moon test "$@" --outline > "$results/outline"
-moon test "$@" -v 2>&1 | tee "$results/run"
+moon test --no-parallelize "$@" -v 2>&1 | tee "$results/run"
 python3 - "$results" <<'PY'
 from pathlib import Path
 import re

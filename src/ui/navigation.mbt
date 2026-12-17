@@ -703,7 +703,10 @@ pub fn navigation_stack(
         overlay.on_tx_commit_slot.val = None
         match overlay.nav_ctrl_binding_ref {
           Some(r) => {
-            r.val = None
+            match r.val {
+              Some(bound) if physical_equal(bound, overlay) => r.val = None
+              _ => ()
+            }
             overlay.nav_ctrl_binding_ref = None
           }
           None => ()
@@ -934,7 +937,10 @@ pub fn bottom_sheet(
         overlay.on_tx_commit_slot.val = None
         match overlay.sheet_ctrl_binding_ref {
           Some(r) => {
-            r.val = None
+            match r.val {
+              Some(bound) if physical_equal(bound, overlay) => r.val = None
+              _ => ()
+            }
             overlay.sheet_ctrl_binding_ref = None
           }
           None => ()

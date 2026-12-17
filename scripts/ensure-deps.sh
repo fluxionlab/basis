@@ -19,11 +19,22 @@ link_dep() {
       echo "error: override directory '$env_override' for fluxionlab/$name does not contain moon.mod" >&2
       exit 1
     fi
-    ln -sfn "$(cd "$env_override" && pwd)" "$TARGET_ROOT/.deps/$name"
+    ln -sfn "$(cd "$env_override" && pwd -P)" "$TARGET_ROOT/.deps/$name"
     return 0
   fi
 
-  if [[ -d "$TARGET_ROOT/.deps/$name" && -f "$TARGET_ROOT/.deps/$name/moon.mod" ]]; then
+  local dep_path="$TARGET_ROOT/.deps/$name"
+  if [[ -L "$dep_path" ]]; then
+    local link_target=""
+    link_target="$(readlink "$dep_path" || true)"
+    local resolved_target=""
+    if [[ -d "$dep_path" ]]; then
+      resolved_target="$(cd "$dep_path" 2>/dev/null && pwd -P || true)"
+    fi
+    if [[ "$link_target" != */_build/* && "$resolved_target" != */_build/* && -d "$dep_path" && -f "$dep_path/moon.mod" ]]; then
+      return 0
+    fi
+  elif [[ -d "$dep_path" && -f "$dep_path/moon.mod" ]]; then
     return 0
   fi
 
@@ -43,8 +54,12 @@ link_dep() {
   local resolved=""
   for candidate in "${candidates[@]}"; do
     if [[ -f "$candidate/moon.mod" ]]; then
-      resolved="$(cd "$candidate" && pwd)"
-      break
+      local physical=""
+      physical="$(cd "$candidate" && pwd -P)"
+      if [[ "$physical" != */_build/* ]]; then
+        resolved="$physical"
+        break
+      fi
     fi
   done
 
@@ -53,7 +68,7 @@ link_dep() {
     exit 1
   fi
 
-  ln -sfn "$resolved" "$TARGET_ROOT/.deps/$name"
+  ln -sfn "$resolved" "$dep_path"
 }
 
 link_dep "delta" "${DELTA_DIR:-}"

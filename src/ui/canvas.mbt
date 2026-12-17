@@ -856,7 +856,10 @@ pub fn canvas_view(ctx : ViewCtx) -> CanvasViewBuilder {
         }
         match canvas.controller_binding_ref {
           Some(r) => {
-            r.val = None
+            match r.val {
+              Some(b) if physical_equal(b.record, canvas) => r.val = None
+              _ => ()
+            }
             canvas.controller_binding_ref = None
           }
           None => ()
@@ -1167,6 +1170,14 @@ pub fn CanvasViewBuilder::controller(
 ) -> Unit {
   match self.canvas {
     Some(c) => {
+      match c.controller_binding_ref {
+        Some(old_ref) if !physical_equal(old_ref, ctrl.binding) =>
+          match old_ref.val {
+            Some(b) if physical_equal(b.record, c) => old_ref.val = None
+            _ => ()
+          }
+        _ => ()
+      }
       ctrl.binding.val = Some({ core: self.core, record: c })
       c.controller_binding_ref = Some(ctrl.binding)
     }

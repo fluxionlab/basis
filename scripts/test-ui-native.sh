@@ -58,7 +58,7 @@ clang "${common[@]}" "${strict[@]}" \
   "$out/basis_ui_host.o" \
   "$out/basis_ui_roundtrip.o" \
   "$out/ui_native.a" \
-  -lm -o "$out/basis_ui_roundtrip"
+  -pthread -lm -o "$out/basis_ui_roundtrip"
 
 "$out/basis_ui_roundtrip" \
   --golden-json "$out/c11_golden.json" \
@@ -82,7 +82,7 @@ clang "${common[@]}" "${strict[@]}" "${san_flags[@]}" \
   "$out/basis_ui_host.asan.o" \
   "$out/basis_ui_roundtrip.asan.o" \
   "$out/ui_native.a" \
-  -lm -o "$out/basis_ui_roundtrip_asan"
+  -pthread -lm -o "$out/basis_ui_roundtrip_asan"
 ASAN_OPTIONS="detect_leaks=0:halt_on_error=1" UBSAN_OPTIONS="print_stacktrace=1:halt_on_error=1" \
   "$out/basis_ui_roundtrip_asan" | tee "$out/roundtrip_asan.txt"
 grep -q "endurance_rounds=200 .*asan=1 clean=1" "$out/roundtrip_asan.txt"

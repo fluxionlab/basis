@@ -36,6 +36,12 @@ typedef struct {
   int32_t (*submit)(void *context, const uint8_t *frame, int32_t frame_len);
 } BasisUiCallbacks;
 
+/*
+ * Thread-safe persistent wake callback invoked OUTSIDE internal mutexes from
+ * any thread when `basis_ui_request_frame(instance)` is triggered.
+ */
+typedef void (*BasisUiWakeFn)(void *context, int32_t instance);
+
 enum {
   BASIS_UI_ROOT_SHOWCASE = 0,
   BASIS_UI_ROOT_LIST_EDITOR_GOLDEN = 1,
@@ -77,6 +83,18 @@ enum {
 
 /* C stub functions called by MoonBit (`src/ui_native/entry.mbt`). */
 void basis_ui_install(BasisUiCallbacks callbacks);
+/*
+ * Persistent thread-safe wake registry (safe across frames and background threads).
+ * `basis_ui_register_wake` waits for any in-flight callback on the same instance before
+ * replacing the handler. `basis_ui_unregister_wake` verifies `expected_context` ownership
+ * when non-NULL and drains all in-flight callbacks on that slot before returning.
+ * `basis_ui_request_frame` invokes the registered callback outside the mutex and returns
+ * 1 if dispatched, or 0 if unregistered/invalid/disposed.
+ */
+void basis_ui_register_wake(int32_t instance, BasisUiWakeFn wake, void *context);
+void basis_ui_unregister_wake(int32_t instance, void *expected_context);
+void basis_ui_unregister_wake_all(int32_t instance);
+int32_t basis_ui_request_frame(int32_t instance);
 int32_t basis_ui_shape(
     moonbit_string_t text,
     double font_size,

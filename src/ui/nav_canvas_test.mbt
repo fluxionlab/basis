@@ -2153,3 +2153,153 @@ test "M-03 R-10: VirtualMobileHost aggregates multi-BottomSheet isolation across
   h2.destroy()
   assert_true(h2.text_pool().is_clean())
 }
+
+///|
+test "REQ-06: CanvasController duplicate binding clears old ref and all 3 controllers survive same-tx departing reuse + 200-round clean" {
+  // Part A: Duplicate CanvasViewBuilder::controller binding must clear old controller immediately.
+  let ctrl1 = @ui.CanvasController::new()
+  let ctrl2 = @ui.CanvasController::new()
+  let ctrl_same = @ui.CanvasController::new()
+  let app_dup = @ui.UiApp::mount(
+    ctx => {
+      @ui.column(ctx)
+      ..children(col => {
+        @ui.canvas_view(col)
+        ..style(
+          @layout.flex_column().with_size(@layout.px(120.0), @layout.px(80.0)),
+        )
+        ..controller(ctrl1)
+        ..controller(ctrl2)
+        .mount()
+        @ui.canvas_view(col)
+        ..style(
+          @layout.flex_column().with_size(@layout.px(120.0), @layout.px(80.0)),
+        )
+        ..controller(ctrl_same)
+        ..controller(ctrl_same)
+        .mount()
+      })
+      .mount()
+    },
+    host_gen=1,
+    width=390.0,
+    height=600.0,
+    scale=2.0,
+  ).unwrap()
+  let host_dup = @ui.VirtualMobileHost::new(host_gen=1)
+  assert_true(host_dup.tick(app_dup))
+  assert_false(ctrl1.is_mounted())
+  assert_true(ctrl2.is_mounted())
+  assert_true(ctrl_same.is_mounted())
+  assert_true(app_dup.dispose(host_dup.text_pool()))
+  host_dup.destroy()
+  assert_false(ctrl1.is_mounted())
+  assert_false(ctrl2.is_mounted())
+  assert_false(ctrl_same.is_mounted())
+  assert_true(app_dup.is_clean())
+  assert_true(app_dup.is_strictly_clean())
+  assert_true(host_dup.text_pool().is_clean())
+
+  // Part B: Same-transaction pop (departing_overlays delayed cleanup) + push reusing
+  // CanvasController, NavController, and BottomSheetController across 200 rounds.
+  let outer_nav = @ui.NavController::new()
+  let shared_canvas = @ui.CanvasController::new()
+  let shared_nav = @ui.NavController::new()
+  let shared_sheet = @ui.BottomSheetController::new()
+  let latest_canvas_h : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let latest_nav_h : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let latest_sheet_h : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let build_reused_page : (@ui.ViewCtx) -> Unit = page_ctx => {
+    @ui.stack(page_ctx)
+    ..style(
+      @layout.flex_column().with_size(
+        @layout.percent(1.0),
+        @layout.percent(1.0),
+      ),
+    )
+    ..children(st => {
+      @ui.column(st)
+      ..children(col => {
+        latest_canvas_h.val = @ui.canvas_view(col)
+          ..style(
+            @layout.flex_column().with_size(@layout.px(100.0), @layout.px(60.0)),
+          )
+          ..controller(shared_canvas)
+          .handle()
+        latest_nav_h.val = @ui.navigation_stack(
+            col,
+            controller=shared_nav,
+            root_key="inner-root",
+            root=inner => @ui.static_text(inner, "Inner").mount(),
+          )
+          ..style(
+            @layout.flex_column().with_size(@layout.px(100.0), @layout.px(60.0)),
+          )
+          .handle()
+      })
+      .mount()
+      latest_sheet_h.val = @ui.bottom_sheet(st, controller=shared_sheet).handle()
+    })
+    .mount()
+  }
+  let app = @ui.UiApp::mount(
+    ctx => {
+      @ui.navigation_stack(
+        ctx,
+        controller=outer_nav,
+        root_key="home",
+        root=home => @ui.static_text(home, "Home").mount(),
+      )
+      ..style(
+        @layout.flex_column().with_size(
+          @layout.percent(1.0),
+          @layout.percent(1.0),
+        ),
+      )
+      .mount()
+    },
+    host_gen=1,
+    width=390.0,
+    height=600.0,
+    scale=2.0,
+  ).unwrap()
+  let host = @ui.VirtualMobileHost::new(host_gen=1)
+  assert_true(host.tick(app))
+
+  assert_true(outer_nav.push("page-0", build_reused_page))
+  assert_true(host.tick(app))
+  assert_true(shared_canvas.is_mounted())
+  assert_true(shared_nav.is_mounted())
+  assert_true(shared_sheet.is_mounted())
+
+  for round = 1; round <= 200; round = round + 1 {
+    // Pop previous page into departing_overlays, then immediately push a new page reusing all 3 controllers
+    // in the same transaction BEFORE host.tick disposes departing_overlays.
+    assert_true(outer_nav.pop())
+    assert_true(outer_nav.push("page-\{round}", build_reused_page))
+    let expected_canvas = latest_canvas_h.val
+    let expected_nav = latest_nav_h.val
+    let expected_sheet = latest_sheet_h.val
+    assert_true(host.tick(app))
+    assert_true(shared_canvas.is_mounted())
+    assert_eq(shared_canvas.view_handle(), expected_canvas)
+    assert_true(shared_nav.is_mounted())
+    assert_eq(shared_nav.view_handle(), expected_nav)
+    assert_true(shared_sheet.is_mounted())
+    assert_eq(shared_sheet.view_handle(), expected_sheet)
+  }
+
+  // Final pop without replacement must unbind all 3 controllers cleanly.
+  assert_true(outer_nav.pop())
+  assert_true(host.tick(app))
+  assert_false(shared_canvas.is_mounted())
+  assert_false(shared_nav.is_mounted())
+  assert_false(shared_sheet.is_mounted())
+
+  assert_true(app.dispose(host.text_pool()))
+  host.destroy()
+  assert_false(outer_nav.is_mounted())
+  assert_true(app.is_clean())
+  assert_true(app.is_strictly_clean())
+  assert_true(host.text_pool().is_clean())
+}

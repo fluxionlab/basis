@@ -340,6 +340,7 @@ priv struct UiCore {
   mut needs_full_sync : Bool
   mut has_computed_layout_once : Bool
   mut disposed : Bool
+  wake_handler : Ref[(() -> Unit)?]
   confirmed : ConfirmedHostState
   queued_events : Array[@ui_wire.UplinkEvent]
   mut layout_solves : Int32
@@ -1420,6 +1421,7 @@ pub fn UiApp::mount(
     needs_full_sync: true,
     has_computed_layout_once: false,
     disposed: false,
+    wake_handler: Ref(None),
     confirmed: ConfirmedHostState::new(),
     queued_events: [],
     layout_solves: 0,
@@ -2526,6 +2528,7 @@ pub fn UiApp::dispose(self : UiApp, measurer : &@layout.TextMeasurer) -> Bool {
     return false
   }
   c.disposed = true
+  c.wake_handler.val = None
   c.queued_events.clear()
   c.pending_haptics.clear()
   // Cancel all active canvas pointers BEFORE scope disposal so listeners receive Cancel cleanly.
@@ -2674,7 +2677,34 @@ pub fn UiApp::is_clean(self : UiApp) -> Bool {
   self.core.nav_overlays.is_empty() &&
   self.core.canvases.is_empty() &&
   self.core.pending_canvas_layout_releases.is_empty() &&
-  self.core.canvas_teardown_clean_ok
+  self.core.canvas_teardown_clean_ok &&
+  self.core.wake_handler.val is None
+}
+
+///|
+/// Registers or clears the host wake callback invoked by `request_frame()` (`D-05`).
+/// Cleared automatically on `UiApp::dispose`; ignored when already disposed.
+pub fn UiApp::set_wake_handler(
+  self : UiApp,
+  handler : (() -> Unit)?,
+) -> Unit {
+  if self.core.disposed {
+    self.core.wake_handler.val = None
+    return
+  }
+  self.core.wake_handler.val = handler
+}
+
+///|
+/// Requests the host to schedule a UI-thread flush without polling (`D-05`).
+pub fn UiApp::request_frame(self : UiApp) -> Unit {
+  if self.core.disposed {
+    return
+  }
+  match self.core.wake_handler.val {
+    Some(f) => f()
+    None => ()
+  }
 }
 
 ///|

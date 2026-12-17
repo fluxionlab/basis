@@ -17,10 +17,13 @@
 #include <assert.h>
 #include <inttypes.h>
 #include <math.h>
+#include <pthread.h>
+#include <stdatomic.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #if defined(__APPLE__)
 #include <mach/mach.h>
@@ -3852,6 +3855,180 @@ static void run_verify_default_root(
       label_matched);
 }
 
+typedef struct {
+  int32_t instance;
+  int32_t iterations;
+  _Atomic int32_t *dispatched;
+} wake_worker_arg_t;
+
+static void *wake_worker_thread(void *raw) {
+  wake_worker_arg_t *arg = (wake_worker_arg_t *)raw;
+  for (int32_t i = 0; i < arg->iterations; i++) {
+    int32_t ok = basis_ui_request_frame(arg->instance);
+    if (ok == 1) {
+      atomic_fetch_add_explicit(arg->dispatched, 1, memory_order_relaxed);
+    }
+  }
+  return NULL;
+}
+
+typedef struct {
+  pthread_mutex_t mu;
+  pthread_cond_t cv;
+  int entered;
+  int release;
+  int exited;
+  _Atomic int32_t calls;
+} wake_inflight_probe_t;
+
+static void wake_inflight_probe_cb(void *ctx, int32_t instance) {
+  (void)instance;
+  wake_inflight_probe_t *p = (wake_inflight_probe_t *)ctx;
+  atomic_fetch_add_explicit(&p->calls, 1, memory_order_relaxed);
+  pthread_mutex_lock(&p->mu);
+  p->entered = 1;
+  pthread_cond_broadcast(&p->cv);
+  while (!p->release) {
+    pthread_cond_wait(&p->cv, &p->mu);
+  }
+  p->exited = 1;
+  pthread_cond_broadcast(&p->cv);
+  pthread_mutex_unlock(&p->mu);
+}
+
+typedef struct {
+  int32_t instance;
+  wake_inflight_probe_t *probe;
+  _Atomic int32_t *unregister_done;
+} wake_unreg_thread_arg_t;
+
+static void *wake_unreg_thread(void *raw) {
+  wake_unreg_thread_arg_t *arg = (wake_unreg_thread_arg_t *)raw;
+  basis_ui_unregister_wake(arg->instance, arg->probe);
+  atomic_store_explicit(arg->unregister_done, 1, memory_order_release);
+  return NULL;
+}
+
+static void *wake_single_call_thread(void *raw) {
+  int32_t inst = *(int32_t *)raw;
+  int32_t res = basis_ui_request_frame(inst);
+  assert(res == 1);
+  return NULL;
+}
+
+static void test_abi_wake_multithreaded_and_ownership(void) {
+  /* Invalid/unregistered instances return 0 safely. */
+  assert(basis_ui_request_frame(0) == 0);
+  assert(basis_ui_request_frame(-1) == 0);
+  assert(basis_ui_request_frame(999999) == 0);
+
+  assert(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE) == 1);
+  int32_t inst = basis_ui_mount(1, 390.0, 844.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0);
+  assert(inst > 0);
+  /* Before registering a host wake callback, request_frame returns 0 cleanly. */
+  assert(basis_ui_request_frame(inst) == 0);
+
+  basis_ui_host_t host1;
+  assert(basis_ui_host_init(&host1, 1, 1) == BASIS_TEXT_POOL_OK);
+  basis_ui_host_bind_wake(&host1, inst);
+
+  /* 4 background threads fire 100 concurrent wakes each (400 total). */
+  pthread_t workers[4];
+  _Atomic int32_t dispatched = 0;
+  wake_worker_arg_t arg = {
+      .instance = inst,
+      .iterations = 100,
+      .dispatched = &dispatched,
+  };
+  for (int i = 0; i < 4; i++) {
+    assert(pthread_create(&workers[i], NULL, wake_worker_thread, &arg) == 0);
+  }
+  for (int i = 0; i < 4; i++) {
+    assert(pthread_join(workers[i], NULL) == 0);
+  }
+  assert(atomic_load_explicit(&dispatched, memory_order_acquire) == 400);
+  assert(atomic_load_explicit(&host1.wake_count, memory_order_acquire) == 400);
+  assert(atomic_load_explicit(&host1.wake_pending, memory_order_acquire) == 1);
+
+  /* 400 concurrent wakes coalesce into exactly 1 host tick/flush; second drain is a no-op (0 polling). */
+  int32_t frames_before = basis_ui_stat(inst, BASIS_UI_STAT_SUBMITTED_FRAMES);
+  assert(basis_ui_host_drain_wake(&host1, inst) == 1);
+  assert(basis_ui_stat(inst, BASIS_UI_STAT_SUBMITTED_FRAMES) == frames_before + 1);
+  assert(basis_ui_host_drain_wake(&host1, inst) == 0);
+  assert(basis_ui_stat(inst, BASIS_UI_STAT_SUBMITTED_FRAMES) == frames_before + 1);
+
+  /* Ownership-checked unregister during reconnect: host2 takes over wake, stale host1 unregister MUST NOT clear host2. */
+  basis_ui_host_t host2;
+  assert(basis_ui_host_init(&host2, 2, 5000) == BASIS_TEXT_POOL_OK);
+  basis_ui_host_bind_wake(&host2, inst);
+  basis_ui_host_unbind_wake(&host1, inst);
+  assert(basis_ui_request_frame(inst) == 1);
+  assert(atomic_load_explicit(&host1.wake_count, memory_order_acquire) == 400);
+  assert(atomic_load_explicit(&host2.wake_count, memory_order_acquire) == 1);
+
+  /* In-flight callback drain safety: unregister MUST block until active callback exits. */
+  wake_inflight_probe_t probe;
+  memset(&probe, 0, sizeof(probe));
+  assert(pthread_mutex_init(&probe.mu, NULL) == 0);
+  assert(pthread_cond_init(&probe.cv, NULL) == 0);
+  atomic_init(&probe.calls, 0);
+  basis_ui_register_wake(inst, wake_inflight_probe_cb, &probe);
+
+  pthread_t caller_tid;
+  assert(pthread_create(&caller_tid, NULL, wake_single_call_thread, &inst) == 0);
+  pthread_mutex_lock(&probe.mu);
+  while (!probe.entered) {
+    pthread_cond_wait(&probe.cv, &probe.mu);
+  }
+  pthread_mutex_unlock(&probe.mu);
+
+  _Atomic int32_t unreg_done = 0;
+  wake_unreg_thread_arg_t unreg_arg = {
+      .instance = inst,
+      .probe = &probe,
+      .unregister_done = &unreg_done,
+  };
+  pthread_t unreg_tid;
+  assert(pthread_create(&unreg_tid, NULL, wake_unreg_thread, &unreg_arg) == 0);
+
+  /* Give unregister thread time to enter cond_wait; it MUST NOT complete while callback is in-flight. */
+  struct timespec pause = {.tv_sec = 0, .tv_nsec = 20000000L};
+  (void)nanosleep(&pause, NULL);
+  assert(atomic_load_explicit(&unreg_done, memory_order_acquire) == 0);
+  /* New request_frame while draining returns 0 immediately (never enters callback again). */
+  assert(basis_ui_request_frame(inst) == 0);
+
+  pthread_mutex_lock(&probe.mu);
+  probe.release = 1;
+  pthread_cond_broadcast(&probe.cv);
+  pthread_mutex_unlock(&probe.mu);
+
+  assert(pthread_join(caller_tid, NULL) == 0);
+  assert(pthread_join(unreg_tid, NULL) == 0);
+  assert(atomic_load_explicit(&unreg_done, memory_order_acquire) == 1);
+  assert(probe.exited == 1);
+  assert(atomic_load_explicit(&probe.calls, memory_order_acquire) == 1);
+  assert(basis_ui_request_frame(inst) == 0);
+  pthread_cond_destroy(&probe.cv);
+  pthread_mutex_destroy(&probe.mu);
+
+  /* Re-bind host2, then dispose instance -> basis_ui_dispose unregisters wake and late calls return 0. */
+  basis_ui_host_bind_wake(&host2, inst);
+  assert(basis_ui_request_frame(inst) == 1);
+  assert(atomic_load_explicit(&host2.wake_count, memory_order_acquire) == 2);
+
+  basis_ui_host_destroy_views(&host1);
+  basis_ui_install(basis_ui_host_callbacks(&host1));
+  assert(basis_ui_dispose(inst) == 1);
+  basis_ui_install((BasisUiCallbacks){0});
+
+  assert(basis_ui_request_frame(inst) == 0);
+  assert(atomic_load_explicit(&host2.wake_count, memory_order_acquire) == 2);
+  assert(basis_text_pool_is_clean(&host1.pool));
+  assert(basis_ui_host_deinit(&host1) == 0);
+  assert(basis_ui_host_deinit(&host2) == 0);
+}
+
 int main(int argc, char **argv) {
   const char *golden_out = NULL;
   const char *list_editor_golden_out = NULL;
@@ -3908,6 +4085,7 @@ int main(int argc, char **argv) {
   test_abi_borrow_and_direct_dispose();
   test_abi_invalid_measure_auto_releases();
   test_abi_reconnect_ext();
+  test_abi_wake_multithreaded_and_ownership();
   test_select_root_and_diagnostics();
   test_nav_canvas_wire_negative_and_positive();
   test_canvas_backing_exact_damage_union_and_primitives();

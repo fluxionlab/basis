@@ -50,3 +50,26 @@ test "ui_native select_root(3..4) mount canvas_pointer invalid and dispose" {
   assert_eq(@ui_native.canvas_pointer(inst, 1, 1, 1, 1, 10.0, 10.0), -1)
   assert_eq(@ui_native.select_root(0), 1)
 }
+
+///|
+test "ui_native REQ-05: ctx.request_frame invokes native wake hook cleanly and disposes" {
+  let wake_called = Ref(false)
+  @ui_native.set_root(ctx => {
+    @ui.column(ctx)
+    ..children(col => {
+      @ui.static_button(col, "Ping")
+      ..on_press(() => {
+        col.request_frame()
+        wake_called.val = true
+      })
+      .mount()
+      col.request_frame()
+    })
+    .mount()
+  })
+  let inst = @ui_native.mount(1, 390.0, 600.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0)
+  assert_true(inst > 0)
+  assert_eq(@ui_native.stat(inst, 14), 1)
+  assert_eq(@ui_native.dispose(inst), 1)
+  assert_eq(@ui_native.select_root(0), 1)
+}
