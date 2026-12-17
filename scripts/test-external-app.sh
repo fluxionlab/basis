@@ -132,8 +132,10 @@ ext_proj="$ext_root/field_notes"
 ext_assets="$ext_root/assets"
 build_out="$ext_root/out_native"
 ios_out="$ext_root/out_ios"
+ext_tmp="$ext_root/tmp"
 
-mkdir -p "$ext_proj/src/models" "$ext_proj/src/pages" "$ext_assets/icons"
+mkdir -p "$ext_proj/src/models" "$ext_proj/src/pages" "$ext_assets/icons" "$ext_tmp"
+export TMPDIR="$ext_tmp"
 
 # Generate a valid 24x24 RGBA PNG icon strictly outside the basis repository.
 python3 - "$ext_assets/icons/badge.png" <<'PY'
