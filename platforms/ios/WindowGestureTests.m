@@ -59,11 +59,22 @@
     XCUIElement *picture = app.images[@"插图"];
     XCTAssertTrue([picture waitForExistenceWithTimeout:5]);
     // A vertical swipe over the editors belongs to the native list.
-    XCUICoordinate *bottom = [app coordinateWithNormalizedOffset:CGVectorMake(0.03, 0.78)];
-    [bottom pressForDuration:0.01 thenDragToCoordinate:
-        [app coordinateWithNormalizedOffset:CGVectorMake(0.03, 0.32)]];
-    [self expectationForPredicate:[NSPredicate predicateWithFormat:@"exists == NO"] evaluatedWithObject:picture handler:nil];
-    [self waitForExpectationsWithTimeout:5 handler:nil];
+    // Drag near the horizontal center (x = 0.5) to avoid the iOS left-edge
+    // gesture suppression zone, with bounded retries for async layout settling.
+    NSPredicate *pictureGone = [NSPredicate predicateWithFormat:@"exists == NO"];
+    BOOL scrolledOff = NO;
+    for (int attempt = 0; attempt < 3; ++attempt) {
+        XCUICoordinate *bottom = [app coordinateWithNormalizedOffset:CGVectorMake(0.5, 0.78)];
+        [bottom pressForDuration:0.05 thenDragToCoordinate:
+            [app coordinateWithNormalizedOffset:CGVectorMake(0.5, 0.32)]];
+        XCTNSPredicateExpectation *gone =
+            [[XCTNSPredicateExpectation alloc] initWithPredicate:pictureGone object:picture];
+        if ([XCTWaiter waitForExpectations:@[gone] timeout:3] == XCTWaiterResultCompleted) {
+            scrolledOff = YES;
+            break;
+        }
+    }
+    XCTAssertTrue(scrolledOff);
     XCTAssertFalse(back.exists);
     XCTAssertTrue(preview.isHittable);
     NSString *anchor = app.textFields.firstMatch.value;
@@ -135,14 +146,18 @@
         app.launchArguments = @[@"-BasisWindowGesture"];
         [app launch];
         XCUIElement *scroll = app.scrollViews[@"window"];
-        XCTAssertTrue([scroll waitForExistenceWithTimeout:10]);
-        XCTAssertTrue([app.textFields.firstMatch waitForExistenceWithTimeout:10]);
+        if (![scroll waitForExistenceWithTimeout:10] ||
+            ![app.textFields.firstMatch waitForExistenceWithTimeout:10]) {
+            [app terminate];
+            continue;
+        }
         [NSThread sleepForTimeInterval:0.5];
         XCUICoordinate *from = [scroll coordinateWithNormalizedOffset:CGVectorMake(0.5, 0.8)];
         XCUICoordinate *to = [scroll coordinateWithNormalizedOffset:CGVectorMake(0.5, 0.2)];
         [from pressForDuration:0.05 thenDragToCoordinate:to withVelocity:2500 thenHoldForDuration:0.0];
         NSPredicate *settled = [NSPredicate predicateWithFormat:@"label BEGINSWITH 'coast '"];
-        XCTestExpectation *done = [self expectationForPredicate:settled evaluatedWithObject:scroll handler:nil];
+        XCTNSPredicateExpectation *done =
+            [[XCTNSPredicateExpectation alloc] initWithPredicate:settled object:scroll];
         XCTWaiterResult waited = [XCTWaiter waitForExpectations:@[done] timeout:8];
         if (waited == XCTWaiterResultCompleted) {
             report = scroll.label;

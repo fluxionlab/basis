@@ -31,7 +31,12 @@ def declarations():
 
 
 archive = Counter(symbols(out / 'ui_native.a', 'T'))
-expected = Counter(['moonbit_init', 'basis_ui_install'])
+expected = Counter([
+    'moonbit_init',
+    'basis_ui_install',
+    'basis_ui_register_wake',
+    'basis_ui_unregister_wake',
+])
 expected.update(m[1] or m[2] for _, _, m in declarations())
 actual = Counter({
     name: count
@@ -70,6 +75,13 @@ if required_exports - exports:
     sys.exit(f'generated.o missing required exports: {sorted(required_exports - exports)}')
 if exports - called:
     sys.exit(f'uncalled generated exports: {sorted(exports - called)}')
+required_wake_calls = {
+    'basis_ui_register_wake',
+    'basis_ui_unregister_wake',
+    'basis_ui_request_frame',
+}
+if required_wake_calls - called:
+    sys.exit(f'uncalled wake C-ABI symbols: {sorted(required_wake_calls - called)}')
 
 seen = set()
 for path, block, m in declarations():

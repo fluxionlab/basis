@@ -20,6 +20,7 @@ import android.text.Spanned;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.view.VelocityTracker;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
@@ -2323,12 +2324,51 @@ public final class BasisUIViews {
      * vertical transition translation (DEF-09).
      */
     public static final class BottomSheetNodeView extends NavOverlayNodeView {
+        private final int touchSlop;
+        private final int minDismissVelocityPxPerSec;
         private boolean detached;
+        private boolean trackingDown;
         private boolean draggingSheet;
-        private float dragStartRawY;
+        private int activePointerId = MotionEvent.INVALID_POINTER_ID;
+        private float downRawX;
+        private float downRawY;
+        private float dragOriginRawY;
+        private VelocityTracker velocityTracker;
 
         public BottomSheetNodeView(Context context, int viewId, HostSink sink) {
             super(context, viewId, BasisUIGeometry.VIEW_BOTTOM_SHEET, sink);
+            ViewConfiguration vc = ViewConfiguration.get(context);
+            this.touchSlop = vc.getScaledTouchSlop();
+            this.minDismissVelocityPxPerSec =
+                    Math.max(vc.getScaledMinimumFlingVelocity() * 4, 600);
+        }
+
+        public int getTouchSlop() {
+            return touchSlop;
+        }
+
+        public int getMinDismissVelocityPxPerSec() {
+            return minDismissVelocityPxPerSec;
+        }
+
+        private void addMovementForVelocity(MotionEvent event) {
+            if (velocityTracker == null) {
+                velocityTracker = VelocityTracker.obtain();
+            }
+            MotionEvent copy = MotionEvent.obtain(event);
+            copy.setLocation(event.getRawX(), event.getRawY());
+            velocityTracker.addMovement(copy);
+            copy.recycle();
+        }
+
+        private void resetTouchTracking() {
+            trackingDown = false;
+            draggingSheet = false;
+            activePointerId = MotionEvent.INVALID_POINTER_ID;
+            if (velocityTracker != null) {
+                velocityTracker.recycle();
+                velocityTracker = null;
+            }
         }
 
         public boolean isSheetOpen() {
@@ -2407,36 +2447,133 @@ public final class BasisUIViews {
         }
 
         @Override
+        public boolean onInterceptTouchEvent(MotionEvent event) {
+            if (!isSheetOpen()) {
+                resetTouchTracking();
+                return false;
+            }
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_DOWN) {
+                resetTouchTracking();
+                trackingDown = true;
+                activePointerId = event.getPointerId(0);
+                downRawX = event.getRawX();
+                downRawY = event.getRawY();
+                dragOriginRawY = downRawY;
+                addMovementForVelocity(event);
+                return false;
+            } else if (action == MotionEvent.ACTION_MOVE) {
+                if (draggingSheet) {
+                    return true;
+                }
+                if (!trackingDown) {
+                    return false;
+                }
+                addMovementForVelocity(event);
+                float dx = Math.abs(event.getRawX() - downRawX);
+                float dy = event.getRawY() - downRawY;
+                if (dy > (float) touchSlop && dy > dx) {
+                    if (beginInteractiveTransaction() > 0) {
+                        draggingSheet = true;
+                        dragOriginRawY = downRawY;
+                        ViewParent parent = getParent();
+                        if (parent != null) {
+                            parent.requestDisallowInterceptTouchEvent(true);
+                        }
+                        float hPx = Math.max(1f, (float) pixelHeight());
+                        double progress =
+                                BasisUIGeometry.clampUnitProgress(
+                                        (double) (event.getRawY() - dragOriginRawY) / (double) hPx);
+                        updateInteractiveTransactionProgress(progress);
+                        return true;
+                    }
+                }
+                return false;
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                if (!draggingSheet) {
+                    resetTouchTracking();
+                }
+                return false;
+            }
+            return false;
+        }
+
+        @Override
         public boolean onTouchEvent(MotionEvent event) {
             if (!isSheetOpen()) {
+                resetTouchTracking();
                 return false;
             }
             int action = event.getActionMasked();
             float hPx = Math.max(1f, (float) pixelHeight());
             if (action == MotionEvent.ACTION_DOWN) {
-                dragStartRawY = event.getRawY();
-                draggingSheet = (beginInteractiveTransaction() > 0);
-                return true;
-            } else if (action == MotionEvent.ACTION_MOVE && draggingSheet) {
-                double progress =
-                        BasisUIGeometry.clampUnitProgress(
-                                (double) (event.getRawY() - dragStartRawY) / (double) hPx);
-                updateInteractiveTransactionProgress(progress);
-                return true;
-            } else if (action == MotionEvent.ACTION_UP && draggingSheet) {
-                double progress =
-                        BasisUIGeometry.clampUnitProgress(
-                                (double) (event.getRawY() - dragStartRawY) / (double) hPx);
-                draggingSheet = false;
-                if (progress >= 0.45) {
-                    commitInteractiveTransaction();
-                } else {
-                    cancelInteractiveTransaction();
+                if (!trackingDown) {
+                    resetTouchTracking();
+                    trackingDown = true;
+                    activePointerId = event.getPointerId(0);
+                    downRawX = event.getRawX();
+                    downRawY = event.getRawY();
+                    dragOriginRawY = downRawY;
+                    addMovementForVelocity(event);
                 }
                 return true;
-            } else if (action == MotionEvent.ACTION_CANCEL && draggingSheet) {
-                draggingSheet = false;
-                cancelInteractiveTransaction();
+            } else if (action == MotionEvent.ACTION_MOVE) {
+                if (!trackingDown && !draggingSheet) {
+                    return true;
+                }
+                addMovementForVelocity(event);
+                if (!draggingSheet) {
+                    float dx = Math.abs(event.getRawX() - downRawX);
+                    float dy = event.getRawY() - downRawY;
+                    if (dy > (float) touchSlop && dy > dx) {
+                        if (beginInteractiveTransaction() > 0) {
+                            draggingSheet = true;
+                            dragOriginRawY = downRawY;
+                            ViewParent parent = getParent();
+                            if (parent != null) {
+                                parent.requestDisallowInterceptTouchEvent(true);
+                            }
+                        }
+                    }
+                }
+                if (draggingSheet) {
+                    double progress =
+                            BasisUIGeometry.clampUnitProgress(
+                                    (double) (event.getRawY() - dragOriginRawY) / (double) hPx);
+                    updateInteractiveTransactionProgress(progress);
+                }
+                return true;
+            } else if (action == MotionEvent.ACTION_UP) {
+                if (draggingSheet) {
+                    addMovementForVelocity(event);
+                    float velocityY = 0f;
+                    if (velocityTracker != null) {
+                        velocityTracker.computeCurrentVelocity(1000);
+                        velocityY =
+                                (activePointerId != MotionEvent.INVALID_POINTER_ID)
+                                        ? velocityTracker.getYVelocity(activePointerId)
+                                        : velocityTracker.getYVelocity();
+                    }
+                    double progress =
+                            BasisUIGeometry.clampUnitProgress(
+                                    (double) (event.getRawY() - dragOriginRawY) / (double) hPx);
+                    resetTouchTracking();
+                    if (progress >= 0.45
+                            || (progress > 0.0 && velocityY >= (float) minDismissVelocityPxPerSec)) {
+                        commitInteractiveTransaction();
+                    } else {
+                        cancelInteractiveTransaction();
+                    }
+                } else {
+                    resetTouchTracking();
+                }
+                return true;
+            } else if (action == MotionEvent.ACTION_CANCEL) {
+                boolean wasDragging = draggingSheet;
+                resetTouchTracking();
+                if (wasDragging) {
+                    cancelInteractiveTransaction();
+                }
                 return true;
             }
             return true;
@@ -2445,7 +2582,7 @@ public final class BasisUIViews {
         @Override
         public void detachFromHost() {
             detached = true;
-            draggingSheet = false;
+            resetTouchTracking();
             if (getParent() instanceof ViewGroup) {
                 syncParentBottomSheetIsolation((ViewGroup) getParent(), this);
             }

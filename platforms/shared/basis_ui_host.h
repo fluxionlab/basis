@@ -6,6 +6,7 @@
 #include "basis_ui_canvas.h"
 #include "basis_ui_wire.h"
 
+#include <stdatomic.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -133,11 +134,18 @@ typedef struct basis_ui_host {
   int32_t *root_children;
   size_t root_child_count;
   size_t root_child_cap;
+  _Atomic int32_t wake_count;
+  _Atomic int32_t wake_pending;
+  int32_t bound_wake_instance;
 } basis_ui_host_t;
 
 int32_t basis_ui_host_init(basis_ui_host_t *host, int32_t host_gen, int32_t pool_start_id);
 void basis_ui_host_destroy_views(basis_ui_host_t *host);
 size_t basis_ui_host_deinit(basis_ui_host_t *host);
+
+void basis_ui_host_bind_wake(basis_ui_host_t *host, int32_t instance);
+void basis_ui_host_unbind_wake(basis_ui_host_t *host, int32_t instance);
+int32_t basis_ui_host_drain_wake(basis_ui_host_t *host, int32_t instance);
 
 BasisUiCallbacks basis_ui_host_callbacks(basis_ui_host_t *host);
 int32_t basis_ui_host_submit(basis_ui_host_t *host, const uint8_t *frame, int32_t frame_len);

@@ -2,24 +2,33 @@ package lab.fluxion.basis.ui;
 
 import static org.junit.Assert.*;
 
+import android.content.ComponentName;
+import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Insets;
 import android.os.Build;
 import android.os.SystemClock;
 import android.text.StaticLayout;
 import android.util.Base64;
 import android.util.Log;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.view.WindowManager;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityNodeProvider;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.widget.ScrollView;
 
+import androidx.lifecycle.Lifecycle;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -31,6 +40,9 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.zip.GZIPOutputStream;
 
 @RunWith(AndroidJUnit4.class)
@@ -5116,6 +5128,968 @@ public final class BasisUIHostInstrumentedTest {
                     }
                     assertEquals(1, activity.uiHost.selectRoot(BasisUIGeometry.ROOT_SHOWCASE));
                 }
+            });
+        }
+    }
+
+    private static float[] centerRelativeToAncestor(View child, ViewGroup ancestor) {
+        float x = child.getWidth() * 0.5f;
+        float y = child.getHeight() * 0.5f;
+        View cur = child;
+        while (cur != null && cur != ancestor) {
+            x += cur.getLeft();
+            y += cur.getTop();
+            if (!(cur.getParent() instanceof View)) {
+                break;
+            }
+            cur = (View) cur.getParent();
+        }
+        return new float[] { x, y };
+    }
+
+    private static void dispatchDragSequence(
+            View target, float startX, float startY, float endX, float endY, int steps, long stepMs) {
+        long downTime = SystemClock.uptimeMillis();
+        MotionEvent down =
+                MotionEvent.obtain(downTime, downTime, MotionEvent.ACTION_DOWN, startX, startY, 0);
+        try {
+            target.dispatchTouchEvent(down);
+        } finally {
+            down.recycle();
+        }
+        int safeSteps = Math.max(1, steps);
+        for (int i = 1; i <= safeSteps; i++) {
+            float t = (float) i / (float) safeSteps;
+            float cx = startX + (endX - startX) * t;
+            float cy = startY + (endY - startY) * t;
+            long eventTime = downTime + stepMs * i;
+            MotionEvent move =
+                    MotionEvent.obtain(downTime, eventTime, MotionEvent.ACTION_MOVE, cx, cy, 0);
+            try {
+                target.dispatchTouchEvent(move);
+            } finally {
+                move.recycle();
+            }
+        }
+        long upTime = downTime + stepMs * (safeSteps + 1);
+        MotionEvent up = MotionEvent.obtain(downTime, upTime, MotionEvent.ACTION_UP, endX, endY, 0);
+        try {
+            target.dispatchTouchEvent(up);
+        } finally {
+            up.recycle();
+        }
+    }
+
+    @Test
+    public void canvasTouchAutoFlushRedrawsWithoutManualTick() {
+        try (ActivityScenario<BasisUIActivity> scenario = ActivityScenario.launch(BasisUIActivity.class)) {
+            awaitMounted(scenario);
+
+            final BasisUIViews.RootContainerView[] stageHolder = new BasisUIViews.RootContainerView[1];
+            final BasisUIHost[] hostHolder = new BasisUIHost[1];
+            final BasisUIViews.CanvasNodeView[] canvasHolder = new BasisUIViews.CanvasNodeView[1];
+            final int[] instHolder = new int[1];
+            final int[] framesBeforeManualOff = new int[1];
+            final int[] framesBeforeAutoOn = new int[1];
+
+            try {
+                // Control A: autoFlushInteractiveEvents = false MUST NOT auto-flush on canvas touch.
+                scenario.onActivity(activity -> {
+                    BasisUIViews.RootContainerView stage = new BasisUIViews.RootContainerView(activity);
+                    activity.screen.addView(stage);
+                    stageHolder[0] = stage;
+                    BasisUIHost host = new BasisUIHost(71, 1, 2.0, stage);
+                    host.deterministicMeasure = true;
+                    host.autoFlushInteractiveEvents = false;
+                    hostHolder[0] = host;
+
+                    int inst = host.mountNavCanvasGolden(390.0, 600.0, false, 0.0, 0.0, 0.0, 0.0);
+                    assertTrue(inst > 0);
+                    instHolder[0] = inst;
+                    host.setActiveInstance(inst);
+                    assertEquals(1, host.tickInstance(inst));
+
+                    BasisUIViews.ButtonNodeView open4Btn =
+                            (BasisUIViews.ButtonNodeView) host.viewWithAccessibilityLabel("Open Item 4");
+                    assertNotNull(open4Btn);
+                    assertTrue(open4Btn.triggerPress());
+                    assertEquals(1, host.tickInstance(inst));
+
+                    BasisUIViews.CanvasNodeView chart =
+                            (BasisUIViews.CanvasNodeView) host.viewWithAccessibilityLabel("Chart Canvas");
+                    assertNotNull(chart);
+                    assertTrue(chart.hasBacking());
+                    assertEquals(0x2563ebff, chart.sampleLogicalRgba(40.0, 70.0));
+                    assertEquals(0x00000000, chart.sampleLogicalRgba(88.0, 70.0));
+                    canvasHolder[0] = chart;
+
+                    framesBeforeManualOff[0] = host.getAcceptedFrames();
+                    float s = (float) host.getScale();
+                    dispatchDragSequence(chart, 40f * s, 70f * s, 88f * s, 70f * s, 2, 10L);
+                });
+
+                SystemClock.sleep(100);
+
+                scenario.onActivity(activity -> {
+                    BasisUIHost host = hostHolder[0];
+                    BasisUIViews.CanvasNodeView chart = canvasHolder[0];
+                    assertEquals(
+                            "autoFlushInteractiveEvents=false must not auto-flush canvas pointer",
+                            framesBeforeManualOff[0],
+                            host.getAcceptedFrames());
+                    assertEquals(0x00000000, chart.sampleLogicalRgba(88.0, 70.0));
+                    assertEquals(1, host.disposeInstance(instHolder[0]));
+                    instHolder[0] = 0;
+                    assertTrue(host.isPoolClean());
+                    assertEquals(0, host.destroyHost());
+                    hostHolder[0] = null;
+                    activity.screen.removeView(stageHolder[0]);
+                    stageHolder[0] = null;
+                });
+
+                // Experiment B: autoFlushInteractiveEvents = true redraws canvas pixels WITHOUT manual tickInstance.
+                scenario.onActivity(activity -> {
+                    BasisUIViews.RootContainerView stage = new BasisUIViews.RootContainerView(activity);
+                    activity.screen.addView(stage);
+                    stageHolder[0] = stage;
+                    BasisUIHost host = new BasisUIHost(72, 1, 2.0, stage);
+                    host.deterministicMeasure = true;
+                    host.autoFlushInteractiveEvents = true;
+                    hostHolder[0] = host;
+
+                    int inst = host.mountNavCanvasGolden(390.0, 600.0, false, 0.0, 0.0, 0.0, 0.0);
+                    assertTrue(inst > 0);
+                    instHolder[0] = inst;
+                    host.setActiveInstance(inst);
+                    assertEquals(1, host.tickInstance(inst));
+
+                    BasisUIViews.ButtonNodeView open4Btn =
+                            (BasisUIViews.ButtonNodeView) host.viewWithAccessibilityLabel("Open Item 4");
+                    assertNotNull(open4Btn);
+                    assertTrue(open4Btn.triggerPress());
+
+                    BasisUIViews.CanvasNodeView chart =
+                            (BasisUIViews.CanvasNodeView) host.viewWithAccessibilityLabel("Chart Canvas");
+                    assertNotNull(chart);
+                    assertTrue(chart.hasBacking());
+                    assertEquals(0x2563ebff, chart.sampleLogicalRgba(40.0, 70.0));
+                    assertEquals(0x00000000, chart.sampleLogicalRgba(88.0, 70.0));
+                    canvasHolder[0] = chart;
+
+                    framesBeforeAutoOn[0] = host.getAcceptedFrames();
+                    float s = (float) host.getScale();
+                    // Dispatch real Android MotionEvents only; DO NOT call host.tickInstance().
+                    dispatchDragSequence(chart, 40f * s, 70f * s, 88f * s, 70f * s, 3, 12L);
+                });
+
+                long deadline = SystemClock.uptimeMillis() + 3000L;
+                boolean[] redrawn = { false };
+                while (!redrawn[0] && SystemClock.uptimeMillis() < deadline) {
+                    scenario.onActivity(activity -> {
+                        BasisUIHost host = hostHolder[0];
+                        BasisUIViews.CanvasNodeView chart = canvasHolder[0];
+                        if (host.getAcceptedFrames() > framesBeforeAutoOn[0]
+                                && chart.sampleLogicalRgba(88.0, 70.0) == 0x2563ebff
+                                && chart.sampleLogicalRgba(40.0, 70.0) == 0x00000000) {
+                            redrawn[0] = true;
+                        }
+                    });
+                    if (!redrawn[0]) {
+                        SystemClock.sleep(16);
+                    }
+                }
+                assertTrue(
+                        "Expected real MotionEvent drag on CanvasNodeView to auto-flush and redraw pixels without manual tickInstance",
+                        redrawn[0]);
+            } finally {
+                scenario.onActivity(activity -> {
+                    if (hostHolder[0] != null) {
+                        if (instHolder[0] > 0) {
+                            assertEquals(1, hostHolder[0].disposeInstance(instHolder[0]));
+                            instHolder[0] = 0;
+                            assertTrue(hostHolder[0].isPoolClean());
+                        }
+                        assertEquals(0, hostHolder[0].destroyHost());
+                        hostHolder[0] = null;
+                    }
+                    if (stageHolder[0] != null && stageHolder[0].getParent() instanceof ViewGroup) {
+                        ((ViewGroup) stageHolder[0].getParent()).removeView(stageHolder[0]);
+                    }
+                    assertEquals(1, activity.uiHost.selectRoot(BasisUIGeometry.ROOT_SHOWCASE));
+                });
+            }
+        }
+    }
+
+    @Test
+    public void asyncWakeCoalescesConcurrentThreadsAndSafeAfterDisposeAndReconnect() {
+        try (ActivityScenario<BasisUIActivity> scenario = ActivityScenario.launch(BasisUIActivity.class)) {
+            awaitMounted(scenario);
+
+            final BasisUIViews.RootContainerView[] stage1Holder = new BasisUIViews.RootContainerView[1];
+            final BasisUIViews.RootContainerView[] stage2Holder = new BasisUIViews.RootContainerView[1];
+            final BasisUIHost[] host1Holder = new BasisUIHost[1];
+            final BasisUIHost[] host2Holder = new BasisUIHost[1];
+            final int[] instHolder = new int[1];
+            final int[] jniBaseline = new int[3];
+
+            try {
+                // Phase 1: 4 concurrent background threads call requestFrame 50x each while main thread
+                // joins them -> all 200 wakes must coalesce into strictly 1 main-thread flush!
+                scenario.onActivity(activity -> {
+                    int[] diag = activity.uiHost.getJniDiagnostics();
+                    System.arraycopy(diag, 0, jniBaseline, 0, 3);
+
+                    BasisUIViews.RootContainerView stage1 = new BasisUIViews.RootContainerView(activity);
+                    activity.screen.addView(stage1);
+                    stage1Holder[0] = stage1;
+
+                    BasisUIHost host1 = new BasisUIHost(73, 1, 2.0, stage1);
+                    host1.autoFlushInteractiveEvents = false;
+                    host1Holder[0] = host1;
+
+                    int inst = host1.mountShowcase(390.0, 600.0, false, 0.0, 0.0, 0.0, 0.0);
+                    assertTrue(inst > 0);
+                    instHolder[0] = inst;
+                    host1.setActiveInstance(inst);
+                    assertEquals(1, host1.tickInstance(inst));
+                    assertEquals(0, host1.getWakeCount());
+                    assertEquals(0, host1.getWakeFlushCount());
+
+                    final int threadCount = 4;
+                    final int perThread = 50;
+                    CountDownLatch startLatch = new CountDownLatch(1);
+                    AtomicInteger dispatched = new AtomicInteger(0);
+                    Thread[] threads = new Thread[threadCount];
+                    for (int t = 0; t < threadCount; t++) {
+                        threads[t] =
+                                new Thread(() -> {
+                                    try {
+                                        assertTrue(startLatch.await(5, TimeUnit.SECONDS));
+                                    } catch (InterruptedException e) {
+                                        Thread.currentThread().interrupt();
+                                        throw new AssertionError(e);
+                                    }
+                                    for (int i = 0; i < perThread; i++) {
+                                        if (host1.requestFrame(inst) == 1) {
+                                            dispatched.incrementAndGet();
+                                        }
+                                    }
+                                });
+                        threads[t].start();
+                    }
+                    startLatch.countDown();
+                    for (Thread th : threads) {
+                        try {
+                            th.join(5000L);
+                            assertFalse("Background wake thread hung", th.isAlive());
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                            throw new AssertionError(e);
+                        }
+                    }
+                    assertEquals(threadCount * perThread, dispatched.get());
+                    assertEquals(threadCount * perThread, host1.getWakeCount());
+                    // Main thread has not returned to Looper yet -> 0 flushes executed so far.
+                    assertEquals(0, host1.getWakeFlushCount());
+                });
+
+                long deadline = SystemClock.uptimeMillis() + 3000L;
+                boolean[] flushed = { false };
+                while (!flushed[0] && SystemClock.uptimeMillis() < deadline) {
+                    scenario.onActivity(activity -> flushed[0] = host1Holder[0].getWakeFlushCount() >= 1);
+                    if (!flushed[0]) {
+                        SystemClock.sleep(16);
+                    }
+                }
+                assertTrue("Expected coalesced wake flush on main thread", flushed[0]);
+
+                // Idle check: confirm zero 60Hz polling timer keeps firing wakes or frames.
+                SystemClock.sleep(150);
+                scenario.onActivity(activity -> {
+                    BasisUIHost host1 = host1Holder[0];
+                    assertEquals(1, host1.getWakeFlushCount());
+                    assertEquals(200, host1.getWakeCount());
+                });
+
+                // Phase 2: Reconnect ownership guard -> destroying old host1 must NOT unregister host2 wake.
+                scenario.onActivity(activity -> {
+                    BasisUIHost host1 = host1Holder[0];
+                    int inst = instHolder[0];
+                    assertEquals(
+                            1,
+                            host1.reconnectInstanceExt(
+                                    inst, 74, 390.0, 600.0, 2.0, false, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0));
+                    assertTrue(host1.isPoolClean());
+
+                    BasisUIViews.RootContainerView stage2 = new BasisUIViews.RootContainerView(activity);
+                    activity.screen.addView(stage2);
+                    stage2Holder[0] = stage2;
+
+                    BasisUIHost host2 = new BasisUIHost(74, 2000, 2.0, stage2);
+                    host2Holder[0] = host2;
+                    host2.setActiveInstance(inst);
+                    assertEquals(1, host2.tickInstance(inst));
+
+                    // Destroying old host1 after host2 took ownership must leave host2 wake intact.
+                    assertEquals(0, host1.destroyHost());
+                    host1Holder[0] = null;
+                    activity.screen.removeView(stage1Holder[0]);
+                    stage1Holder[0] = null;
+
+                    AtomicInteger rc = new AtomicInteger(0);
+                    Thread bg = new Thread(() -> rc.set(host2.requestFrame(inst)));
+                    bg.start();
+                    try {
+                        bg.join(5000L);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        throw new AssertionError(e);
+                    }
+                    assertEquals(1, rc.get());
+                    assertEquals(1, host2.getWakeCount());
+                });
+
+                long deadline2 = SystemClock.uptimeMillis() + 3000L;
+                boolean[] host2Flushed = { false };
+                while (!host2Flushed[0] && SystemClock.uptimeMillis() < deadline2) {
+                    scenario.onActivity(activity -> host2Flushed[0] = host2Holder[0].getWakeFlushCount() >= 1);
+                    if (!host2Flushed[0]) {
+                        SystemClock.sleep(16);
+                    }
+                }
+                assertTrue("Expected host2 wake flush after old host1 destruction", host2Flushed[0]);
+
+                // Phase 3: Late wake after disposeInstance must safely return 0 and leak 0 JNI refs.
+                scenario.onActivity(activity -> {
+                    BasisUIHost host2 = host2Holder[0];
+                    int inst = instHolder[0];
+                    assertEquals(1, host2.getWakeFlushCount());
+                    assertEquals(1, host2.disposeInstance(inst));
+                    instHolder[0] = 0;
+                    assertTrue(host2.isPoolClean());
+
+                    AtomicInteger lateDispatched = new AtomicInteger(0);
+                    Thread late =
+                            new Thread(() -> {
+                                for (int i = 0; i < 20; i++) {
+                                    lateDispatched.addAndGet(host2.requestFrame(inst));
+                                }
+                            });
+                    late.start();
+                    try {
+                        late.join(5000L);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        throw new AssertionError(e);
+                    }
+                    assertEquals(0, lateDispatched.get());
+                    assertEquals(0, host2.destroyHost());
+                    host2Holder[0] = null;
+                    activity.screen.removeView(stage2Holder[0]);
+                    stage2Holder[0] = null;
+
+                    int[] jniAfter = activity.uiHost.getJniDiagnostics();
+                    assertEquals(jniBaseline[0], jniAfter[0]);
+                    assertEquals(jniBaseline[1], jniAfter[1]);
+                    assertEquals(0, jniAfter[2]);
+                });
+            } finally {
+                scenario.onActivity(activity -> {
+                    if (host2Holder[0] != null) {
+                        if (instHolder[0] > 0) {
+                            host2Holder[0].disposeInstance(instHolder[0]);
+                            instHolder[0] = 0;
+                        }
+                        host2Holder[0].destroyHost();
+                        host2Holder[0] = null;
+                    }
+                    if (host1Holder[0] != null) {
+                        if (instHolder[0] > 0) {
+                            host1Holder[0].disposeInstance(instHolder[0]);
+                            instHolder[0] = 0;
+                        }
+                        host1Holder[0].destroyHost();
+                        host1Holder[0] = null;
+                    }
+                    if (stage2Holder[0] != null && stage2Holder[0].getParent() instanceof ViewGroup) {
+                        ((ViewGroup) stage2Holder[0].getParent()).removeView(stage2Holder[0]);
+                    }
+                    if (stage1Holder[0] != null && stage1Holder[0].getParent() instanceof ViewGroup) {
+                        ((ViewGroup) stage1Holder[0].getParent()).removeView(stage1Holder[0]);
+                    }
+                });
+            }
+        }
+    }
+
+    @Test
+    public void realSystemBackPopsNavStackAndDismissesSheetWithoutFinishingActivity() {
+        boolean needRestore = false;
+        try {
+            try (ActivityScenario<BasisUIActivity> setup =
+                    ActivityScenario.launch(BasisUIActivity.class)) {
+                awaitMounted(setup);
+                setup.onActivity(activity -> {
+                    // Verify Manifest configChanges and adaptive non-hardcoded theme.
+                    try {
+                        ActivityInfo info =
+                                activity.getPackageManager()
+                                        .getActivityInfo(
+                                                new ComponentName(activity, BasisUIActivity.class), 0);
+                        int requiredChanges =
+                                ActivityInfo.CONFIG_ORIENTATION
+                                        | ActivityInfo.CONFIG_SCREEN_SIZE
+                                        | ActivityInfo.CONFIG_SMALLEST_SCREEN_SIZE
+                                        | ActivityInfo.CONFIG_SCREEN_LAYOUT
+                                        | ActivityInfo.CONFIG_UI_MODE
+                                        | ActivityInfo.CONFIG_FONT_SCALE
+                                        | ActivityInfo.CONFIG_DENSITY
+                                        | ActivityInfo.CONFIG_KEYBOARD
+                                        | ActivityInfo.CONFIG_KEYBOARD_HIDDEN
+                                        | ActivityInfo.CONFIG_NAVIGATION
+                                        | ActivityInfo.CONFIG_LOCALE
+                                        | ActivityInfo.CONFIG_LAYOUT_DIRECTION;
+                        assertEquals(requiredChanges, info.configChanges & requiredChanges);
+                    } catch (PackageManager.NameNotFoundException e) {
+                        throw new AssertionError(e);
+                    }
+                    assertEquals(R.style.Theme_BasisUI, activity.getApplicationInfo().theme);
+                    assertEquals(
+                            1,
+                            activity.uiHost.selectRoot(BasisUIGeometry.ROOT_NAV_CANVAS_GOLDEN));
+                });
+                needRestore = true;
+            }
+
+            try (ActivityScenario<BasisUIActivity> scenario =
+                    ActivityScenario.launch(BasisUIActivity.class)) {
+                awaitMounted(scenario);
+
+                scenario.onActivity(activity -> {
+                    BasisUIViews.NavStackNodeView nav =
+                            (BasisUIViews.NavStackNodeView)
+                                    activity.uiHost.viewWithAccessibilityLabel("Main NavStack");
+                    assertNotNull(nav);
+                    assertFalse(nav.canPop());
+                    assertNull(BasisUIActivity.findInteractiveBackTarget(activity.rootContainer));
+                    assertFalse(activity.isPredictiveBackRegistered());
+                    // API 30-33 fallback returns false at root so system handles default back.
+                    assertFalse(activity.handleLegacyBackPressed());
+
+                    BasisUIViews.ButtonNodeView open4Btn =
+                            (BasisUIViews.ButtonNodeView)
+                                    activity.uiHost.viewWithAccessibilityLabel("Open Item 4");
+                    assertNotNull(open4Btn);
+                    assertTrue(open4Btn.performClick());
+                    assertTrue(nav.canPop());
+                    if (Build.VERSION.SDK_INT >= 34) {
+                        assertTrue(activity.isPredictiveBackRegistered());
+                    }
+
+                    BasisUIViews.ButtonNodeView openSheetBtn =
+                            (BasisUIViews.ButtonNodeView)
+                                    activity.uiHost.viewWithAccessibilityLabel("Open Sheet");
+                    assertNotNull(openSheetBtn);
+                    assertTrue(openSheetBtn.performClick());
+                    BasisUIViews.BottomSheetNodeView sheet =
+                            (BasisUIViews.BottomSheetNodeView)
+                                    activity.uiHost.viewWithAccessibilityLabel("Detail Action Sheet");
+                    assertNotNull(sheet);
+                    assertTrue(sheet.isSheetOpen());
+                });
+
+                // Real system Back #1: dismisses BottomSheet without finishing Activity.
+                InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+                long d1 = SystemClock.uptimeMillis() + 3000L;
+                boolean[] sheetClosed = { false };
+                while (!sheetClosed[0] && SystemClock.uptimeMillis() < d1) {
+                    scenario.onActivity(activity -> {
+                        assertFalse(activity.isFinishing());
+                        BasisUIViews.BottomSheetNodeView sheet =
+                                (BasisUIViews.BottomSheetNodeView)
+                                        activity.uiHost.viewWithAccessibilityLabel("Detail Action Sheet");
+                        BasisUIViews.NavStackNodeView nav =
+                                (BasisUIViews.NavStackNodeView)
+                                        activity.uiHost.viewWithAccessibilityLabel("Main NavStack");
+                        sheetClosed[0] = (sheet != null && !sheet.isSheetOpen() && nav != null && nav.canPop());
+                    });
+                    if (!sheetClosed[0]) {
+                        SystemClock.sleep(16);
+                    }
+                }
+                assertTrue("Real system back #1 must dismiss BottomSheet and keep Detail page", sheetClosed[0]);
+                assertEquals(Lifecycle.State.RESUMED, scenario.getState());
+
+                // Real system Back #2: pops Detail page back to Home without finishing Activity.
+                InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+                long d2 = SystemClock.uptimeMillis() + 3000L;
+                boolean[] poppedToRoot = { false };
+                while (!poppedToRoot[0] && SystemClock.uptimeMillis() < d2) {
+                    scenario.onActivity(activity -> {
+                        assertFalse(activity.isFinishing());
+                        BasisUIViews.NavStackNodeView nav =
+                                (BasisUIViews.NavStackNodeView)
+                                        activity.uiHost.viewWithAccessibilityLabel("Main NavStack");
+                        poppedToRoot[0] =
+                                (nav != null
+                                        && !nav.canPop()
+                                        && BasisUIActivity.findInteractiveBackTarget(activity.rootContainer) == null
+                                        && !activity.isPredictiveBackRegistered());
+                    });
+                    if (!poppedToRoot[0]) {
+                        SystemClock.sleep(16);
+                    }
+                }
+                assertTrue("Real system back #2 must pop NavStack back to Home", poppedToRoot[0]);
+                assertEquals(Lifecycle.State.RESUMED, scenario.getState());
+
+                // Verify API 30-33 legacy back fallback handles Sheet -> NavStack -> root passthrough.
+                scenario.onActivity(activity -> {
+                    BasisUIViews.ButtonNodeView open4Btn =
+                            (BasisUIViews.ButtonNodeView)
+                                    activity.uiHost.viewWithAccessibilityLabel("Open Item 4");
+                    assertNotNull(open4Btn);
+                    assertTrue(open4Btn.performClick());
+                    BasisUIViews.ButtonNodeView openSheetBtn =
+                            (BasisUIViews.ButtonNodeView)
+                                    activity.uiHost.viewWithAccessibilityLabel("Open Sheet");
+                    assertNotNull(openSheetBtn);
+                    assertTrue(openSheetBtn.performClick());
+
+                    assertTrue(activity.handleLegacyBackPressed());
+                    BasisUIViews.BottomSheetNodeView sheet =
+                            (BasisUIViews.BottomSheetNodeView)
+                                    activity.uiHost.viewWithAccessibilityLabel("Detail Action Sheet");
+                    assertNotNull(sheet);
+                    assertFalse(sheet.isSheetOpen());
+
+                    assertTrue(activity.handleLegacyBackPressed());
+                    BasisUIViews.NavStackNodeView nav =
+                            (BasisUIViews.NavStackNodeView)
+                                    activity.uiHost.viewWithAccessibilityLabel("Main NavStack");
+                    assertNotNull(nav);
+                    assertFalse(nav.canPop());
+                    assertFalse(activity.handleLegacyBackPressed());
+                });
+
+                // Real system Back #3 at root with no open overlay: must NOT intercept; system takes over.
+                InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(KeyEvent.KEYCODE_BACK);
+                long d3 = SystemClock.uptimeMillis() + 3000L;
+                while (scenario.getState() == Lifecycle.State.RESUMED && SystemClock.uptimeMillis() < d3) {
+                    SystemClock.sleep(20);
+                }
+                assertNotEquals(
+                        "System back at root with no overlay must pass through to system default back",
+                        Lifecycle.State.RESUMED,
+                        scenario.getState());
+            }
+        } finally {
+            if (needRestore) {
+                try (ActivityScenario<BasisUIActivity> restore =
+                        ActivityScenario.launch(BasisUIActivity.class)) {
+                    awaitMounted(restore);
+                    restore.onActivity(activity -> {
+                        assertEquals(1, activity.uiHost.selectRoot(BasisUIGeometry.ROOT_SHOWCASE));
+                    });
+                }
+            }
+        }
+    }
+
+    @Test
+    public void edgeToEdgeAndSoftInputAdjustNothingPreventDoubleInsets() {
+        boolean needRestore = false;
+        try {
+            try (ActivityScenario<BasisUIActivity> setup =
+                    ActivityScenario.launch(BasisUIActivity.class)) {
+                awaitMounted(setup);
+                setup.onActivity(activity -> {
+                    assertEquals(
+                            1,
+                            activity.uiHost.selectRoot(BasisUIGeometry.ROOT_NAV_CANVAS_GOLDEN));
+                });
+                needRestore = true;
+            }
+
+            try (ActivityScenario<BasisUIActivity> scenario =
+                    ActivityScenario.launch(BasisUIActivity.class)) {
+                awaitMounted(scenario);
+                scenario.onActivity(activity -> {
+                    assertTrue(activity.isEdgeToEdgeConfigured());
+                    int adjustMode =
+                            activity.getWindow().getAttributes().softInputMode
+                                    & WindowManager.LayoutParams.SOFT_INPUT_MASK_ADJUST;
+                    assertEquals(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING, adjustMode);
+                    assertEquals(0, activity.screen.getPaddingTop());
+                    assertEquals(0, activity.screen.getPaddingBottom());
+                    assertEquals(0, activity.rootContainer.getPaddingTop());
+                    assertEquals(0, activity.rootContainer.getPaddingBottom());
+
+                    int heightBefore = activity.rootContainer.getHeight();
+                    assertTrue(heightBefore > 0);
+                    double density = Math.max(1.0, activity.getResources().getDisplayMetrics().density);
+                    int topPx = (int) Math.round(24.0 * density);
+                    int bottomPx = (int) Math.round(18.0 * density);
+                    int imePx = (int) Math.round(160.0 * density);
+                    WindowInsets syntheticInsets =
+                            new WindowInsets.Builder()
+                                    .setInsets(
+                                            WindowInsets.Type.systemBars(),
+                                            Insets.of(0, topPx, 0, bottomPx))
+                                    .setInsets(
+                                            WindowInsets.Type.ime(),
+                                            Insets.of(0, 0, 0, imePx))
+                                    .build();
+                    activity.screen.dispatchApplyWindowInsets(syntheticInsets);
+
+                    // No system padding/resize double-counting on rootContainer.
+                    assertEquals(0, activity.screen.getPaddingTop());
+                    assertEquals(0, activity.screen.getPaddingBottom());
+                    assertEquals(heightBefore, activity.rootContainer.getHeight());
+
+                    // MoonBit environment receives the exact logical safe_area and keyboard_inset once.
+                    BasisUIViews.TextNodeView envBar =
+                            (BasisUIViews.TextNodeView)
+                                    activity.uiHost.viewWithAccessibilityLabel("Env Status Bar");
+                    assertNotNull(envBar);
+                    assertTrue(
+                            "Expected SA:24/18 in " + envBar.renderedText,
+                            envBar.renderedText.contains("SA:24/18"));
+                    assertTrue(
+                            "Expected KB:160 in " + envBar.renderedText,
+                            envBar.renderedText.contains("KB:160"));
+                });
+            }
+        } finally {
+            if (needRestore) {
+                try (ActivityScenario<BasisUIActivity> restore =
+                        ActivityScenario.launch(BasisUIActivity.class)) {
+                    awaitMounted(restore);
+                    restore.onActivity(activity -> {
+                        assertEquals(1, activity.uiHost.selectRoot(BasisUIGeometry.ROOT_SHOWCASE));
+                    });
+                }
+            }
+        }
+    }
+
+    @Test
+    public void bottomSheetInterceptsChildDragDismissesAndTapBlankEmitsNoSpuriousTx() {
+        try (ActivityScenario<BasisUIActivity> scenario = ActivityScenario.launch(BasisUIActivity.class)) {
+            awaitMounted(scenario);
+
+            final BasisUIViews.RootContainerView[] stageHolder = new BasisUIViews.RootContainerView[1];
+            final BasisUIHost[] hostHolder = new BasisUIHost[1];
+            final int[] instHolder = new int[1];
+            final int[] framesBeforeChildTap = new int[1];
+
+            try {
+                // Part A: Tap on blank sheet background emits 0 NAV_TX_START/CANCEL;
+                // Part B: Tap on child Sheet Bump button still triggers normal button press.
+                scenario.onActivity(activity -> {
+                    BasisUIViews.RootContainerView stage = new BasisUIViews.RootContainerView(activity);
+                    activity.screen.addView(stage);
+                    stageHolder[0] = stage;
+                    BasisUIHost host = new BasisUIHost(75, 1, 2.0, stage);
+                    host.autoFlushInteractiveEvents = true;
+                    hostHolder[0] = host;
+
+                    int inst = host.mountNavCanvasGolden(390.0, 600.0, false, 0.0, 0.0, 0.0, 0.0);
+                    assertTrue(inst > 0);
+                    instHolder[0] = inst;
+                    host.setActiveInstance(inst);
+                    assertEquals(1, host.tickInstance(inst));
+
+                    BasisUIViews.ButtonNodeView open4Btn =
+                            (BasisUIViews.ButtonNodeView) host.viewWithAccessibilityLabel("Open Item 4");
+                    assertNotNull(open4Btn);
+                    assertTrue(open4Btn.triggerPress());
+                    BasisUIViews.ButtonNodeView openSheetBtn =
+                            (BasisUIViews.ButtonNodeView) host.viewWithAccessibilityLabel("Open Sheet");
+                    assertNotNull(openSheetBtn);
+                    assertTrue(openSheetBtn.triggerPress());
+                    host.layoutTree();
+
+                    BasisUIViews.BottomSheetNodeView sheet =
+                            (BasisUIViews.BottomSheetNodeView)
+                                    host.viewWithAccessibilityLabel("Detail Action Sheet");
+                    BasisUIViews.ButtonNodeView bumpBtn =
+                            (BasisUIViews.ButtonNodeView) host.viewWithAccessibilityLabel("Sheet Bump");
+                    assertNotNull(sheet);
+                    assertNotNull(bumpBtn);
+                    assertTrue(sheet.isSheetOpen());
+
+                    // Part A: Tap on blank corner (2, 2) with tiny jitter < touchSlop -> ZERO spurious tx!
+                    int framesBeforeTap = host.getAcceptedFrames();
+                    int submittedBeforeTap = host.stat(inst, BasisUIGeometry.STAT_SUBMITTED_FRAMES);
+                    float jitter = Math.max(1f, sheet.getTouchSlop() * 0.25f);
+                    dispatchDragSequence(sheet, 2f, 2f, 2f, 2f + jitter, 1, 10L);
+                    assertTrue(sheet.isSheetOpen());
+                    assertEquals(0, sheet.getActiveGestureTransactionId());
+                    assertEquals(framesBeforeTap, host.getAcceptedFrames());
+                    assertEquals(submittedBeforeTap, host.stat(inst, BasisUIGeometry.STAT_SUBMITTED_FRAMES));
+
+                    // Part B: Plain tap on child Sheet Bump button must still work cleanly.
+                    BasisUIViews.TextNodeView sheetTitle =
+                            (BasisUIViews.TextNodeView)
+                                    host.viewWithAccessibilityLabel("Action Sheet Title");
+                    assertNotNull(sheetTitle);
+                    assertTrue(sheetTitle.renderedText.contains("(taps:0)"));
+                    framesBeforeChildTap[0] = host.getAcceptedFrames();
+                    float[] btnCenter = centerRelativeToAncestor(bumpBtn, sheet);
+                    long tapNow = SystemClock.uptimeMillis();
+                    MotionEvent tapDown =
+                            MotionEvent.obtain(
+                                    tapNow, tapNow, MotionEvent.ACTION_DOWN, btnCenter[0], btnCenter[1], 0);
+                    MotionEvent tapUp =
+                            MotionEvent.obtain(
+                                    tapNow, tapNow + 10L, MotionEvent.ACTION_UP, btnCenter[0], btnCenter[1], 0);
+                    try {
+                        sheet.dispatchTouchEvent(tapDown);
+                        sheet.dispatchTouchEvent(tapUp);
+                    } finally {
+                        tapDown.recycle();
+                        tapUp.recycle();
+                    }
+                });
+
+                long tapDeadline = SystemClock.uptimeMillis() + 3000L;
+                boolean[] childClicked = { false };
+                while (!childClicked[0] && SystemClock.uptimeMillis() < tapDeadline) {
+                    scenario.onActivity(activity -> {
+                        BasisUIViews.TextNodeView title =
+                                (BasisUIViews.TextNodeView)
+                                        hostHolder[0].viewWithAccessibilityLabel("Action Sheet Title");
+                        childClicked[0] =
+                                title != null
+                                        && title.renderedText.contains("(taps:1)")
+                                        && hostHolder[0].getAcceptedFrames() > framesBeforeChildTap[0];
+                    });
+                    if (!childClicked[0]) {
+                        SystemClock.sleep(16);
+                    }
+                }
+                assertTrue("Tapping child button inside BottomSheet must invoke on_press and update taps:1", childClicked[0]);
+
+                // Part C: Dragging downward starting ON child button >= 45% height intercepts & dismisses sheet.
+                // Part D: Fast downward fling starting ON child button (< 45% distance, high velocity) dismisses sheet.
+                // Part E: Slow short drag (< 45% distance, low velocity) cancels and keeps sheet open.
+                scenario.onActivity(activity -> {
+                    BasisUIHost host = hostHolder[0];
+                    BasisUIViews.BottomSheetNodeView sheet =
+                            (BasisUIViews.BottomSheetNodeView)
+                                    host.viewWithAccessibilityLabel("Detail Action Sheet");
+                    BasisUIViews.ButtonNodeView bumpBtn =
+                            (BasisUIViews.ButtonNodeView) host.viewWithAccessibilityLabel("Sheet Bump");
+                    assertNotNull(sheet);
+                    assertNotNull(bumpBtn);
+                    assertTrue(sheet.isSheetOpen());
+
+                    float hPx = Math.max(100f, (float) sheet.pixelHeight());
+                    float[] btnCenter = centerRelativeToAncestor(bumpBtn, sheet);
+
+                    // Part C: distance >= 45% (60%) starting on child button.
+                    dispatchDragSequence(
+                            sheet,
+                            btnCenter[0],
+                            btnCenter[1],
+                            btnCenter[0],
+                            btnCenter[1] + hPx * 0.60f,
+                            4,
+                            40L);
+                    assertFalse(
+                            "Downward drag >= 45% starting on child button must intercept and dismiss BottomSheet",
+                            sheet.isSheetOpen());
+                    assertEquals(0, sheet.getActiveGestureTransactionId());
+
+                    // Re-open sheet for Part D (fast downward velocity fling < 45% distance).
+                    BasisUIViews.ButtonNodeView openSheetBtn =
+                            (BasisUIViews.ButtonNodeView) host.viewWithAccessibilityLabel("Open Sheet");
+                    assertNotNull(openSheetBtn);
+                    assertTrue(openSheetBtn.triggerPress());
+                    host.layoutTree();
+                    assertTrue(sheet.isSheetOpen());
+
+                    bumpBtn = (BasisUIViews.ButtonNodeView) host.viewWithAccessibilityLabel("Sheet Bump");
+                    assertNotNull(bumpBtn);
+                    btnCenter = centerRelativeToAncestor(bumpBtn, sheet);
+                    float shortFlingDist = Math.min(hPx * 0.30f, Math.max(sheet.getTouchSlop() + 36f, hPx * 0.22f));
+                    // Fast 20ms total -> > 2500 px/s >> minDismissVelocityPxPerSec.
+                    dispatchDragSequence(
+                            sheet,
+                            btnCenter[0],
+                            btnCenter[1],
+                            btnCenter[0],
+                            btnCenter[1] + shortFlingDist,
+                            2,
+                            8L);
+                    assertFalse(
+                            "Fast downward fling starting on child button must dismiss BottomSheet by velocity",
+                            sheet.isSheetOpen());
+
+                    // Re-open sheet for Part E (slow short drag < 45% distance -> cancel and stay open).
+                    assertTrue(openSheetBtn.triggerPress());
+                    host.layoutTree();
+                    assertTrue(sheet.isSheetOpen());
+                    bumpBtn = (BasisUIViews.ButtonNodeView) host.viewWithAccessibilityLabel("Sheet Bump");
+                    assertNotNull(bumpBtn);
+                    btnCenter = centerRelativeToAncestor(bumpBtn, sheet);
+                    float slowShortDist = Math.min(hPx * 0.22f, sheet.getTouchSlop() + 24f);
+                    // Slow 600ms drag -> velocity ~50 px/s << minDismissVelocityPxPerSec, progress < 0.45.
+                    dispatchDragSequence(
+                            sheet,
+                            btnCenter[0],
+                            btnCenter[1],
+                            btnCenter[0],
+                            btnCenter[1] + slowShortDist,
+                            3,
+                            200L);
+                    assertTrue(
+                            "Slow short downward drag (< 45% & low velocity) must cancel and keep BottomSheet open",
+                            sheet.isSheetOpen());
+                });
+            } finally {
+                scenario.onActivity(activity -> {
+                    if (hostHolder[0] != null) {
+                        if (instHolder[0] > 0) {
+                            assertEquals(1, hostHolder[0].disposeInstance(instHolder[0]));
+                            instHolder[0] = 0;
+                            assertTrue(hostHolder[0].isPoolClean());
+                        }
+                        assertEquals(0, hostHolder[0].destroyHost());
+                        hostHolder[0] = null;
+                    }
+                    if (stageHolder[0] != null && stageHolder[0].getParent() instanceof ViewGroup) {
+                        ((ViewGroup) stageHolder[0].getParent()).removeView(stageHolder[0]);
+                    }
+                    assertEquals(1, activity.uiHost.selectRoot(BasisUIGeometry.ROOT_SHOWCASE));
+                });
+            }
+        }
+    }
+
+    @Test
+    public void activityConfigChangeRecreatePreservesStateViaReconnectInstanceExt() {
+        final int[] origInstanceId = new int[1];
+        final int[] origHostGen = new int[1];
+        final int[] jniBaseline = new int[3];
+
+        try (ActivityScenario<BasisUIActivity> scenario = ActivityScenario.launch(BasisUIActivity.class)) {
+            awaitMounted(scenario);
+            scenario.onActivity(activity -> {
+                int[] diag = activity.uiHost.getJniDiagnostics();
+                System.arraycopy(diag, 0, jniBaseline, 0, 3);
+                origInstanceId[0] = activity.instanceId;
+                origHostGen[0] = activity.getHostGen();
+                assertTrue(origInstanceId[0] > 0);
+                assertEquals(1, origHostGen[0]);
+                assertEquals(0, activity.getConfigChangeReconnectCount());
+                assertEquals(
+                        0,
+                        activity.uiHost.stat(origInstanceId[0], BasisUIGeometry.STAT_RECONNECT_COUNT));
+
+                BasisUIViews.ButtonNodeView btnInc =
+                        (BasisUIViews.ButtonNodeView)
+                                activity.uiHost.viewWithAccessibilityLabel("Increment");
+                BasisUIViews.ButtonNodeView btnColor =
+                        (BasisUIViews.ButtonNodeView)
+                                activity.uiHost.viewWithAccessibilityLabel("Toggle Color");
+                BasisUIViews.TextNodeView counterTitle =
+                        (BasisUIViews.TextNodeView)
+                                activity.uiHost.viewWithAccessibilityLabel("Counter Title");
+                BasisUIViews.NodeView cardView =
+                        activity.uiHost.viewWithAccessibilityLabel("Profile Card");
+                assertNotNull(btnInc);
+                assertNotNull(btnColor);
+                assertNotNull(counterTitle);
+                assertNotNull(cardView);
+
+                assertTrue(btnInc.performClick());
+                assertTrue(btnInc.performClick());
+                assertTrue(btnColor.performClick());
+                assertEquals("Count: 2", counterTitle.renderedText);
+                assertEquals(0xdbeafeff, BasisUIGeometry.argbToRgba(cardView.getBgArgb()));
+            });
+
+            // Trigger real Android Activity configuration-change recreation.
+            scenario.recreate();
+            awaitMounted(scenario);
+
+            scenario.onActivity(activity -> {
+                assertEquals(
+                        "Activity recreate must retain the exact MoonBit instanceId",
+                        origInstanceId[0],
+                        activity.instanceId);
+                assertEquals(origHostGen[0] + 1, activity.getHostGen());
+                assertEquals(1, activity.getConfigChangeReconnectCount());
+                assertEquals(
+                        1,
+                        activity.uiHost.stat(activity.instanceId, BasisUIGeometry.STAT_RECONNECT_COUNT));
+
+                BasisUIViews.TextNodeView counterTitle =
+                        (BasisUIViews.TextNodeView)
+                                activity.uiHost.viewWithAccessibilityLabel("Counter Title");
+                BasisUIViews.NodeView cardView =
+                        activity.uiHost.viewWithAccessibilityLabel("Profile Card");
+                BasisUIViews.ButtonNodeView btnInc =
+                        (BasisUIViews.ButtonNodeView)
+                                activity.uiHost.viewWithAccessibilityLabel("Increment");
+                assertNotNull(counterTitle);
+                assertNotNull(cardView);
+                assertNotNull(btnInc);
+                assertEquals(
+                        "Counter state must survive Activity recreate via reconnectInstanceExt",
+                        "Count: 2",
+                        counterTitle.renderedText);
+                assertEquals(
+                        "Card color state must survive Activity recreate via reconnectInstanceExt",
+                        0xdbeafeff,
+                        BasisUIGeometry.argbToRgba(cardView.getBgArgb()));
+
+                // Interactive events and async wake continue working on the recreated host.
+                assertTrue(btnInc.performClick());
+                assertEquals("Count: 3", counterTitle.renderedText);
+
+                AtomicInteger wakeRc = new AtomicInteger(0);
+                Thread bg = new Thread(() -> wakeRc.set(activity.uiHost.requestFrame(activity.instanceId)));
+                bg.start();
+                try {
+                    bg.join(5000L);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new AssertionError(e);
+                }
+                assertEquals(1, wakeRc.get());
+
+                // Old host and text pool must be destroyed with 0 leaked hosts/refs.
+                int[] jniAfterRecreate = activity.uiHost.getJniDiagnostics();
+                assertEquals(jniBaseline[0], jniAfterRecreate[0]);
+                assertEquals(jniBaseline[1], jniAfterRecreate[1]);
+                assertEquals(0, jniAfterRecreate[2]);
+            });
+
+            long wakeDeadline = SystemClock.uptimeMillis() + 3000L;
+            boolean[] wakeFlushed = { false };
+            while (!wakeFlushed[0] && SystemClock.uptimeMillis() < wakeDeadline) {
+                scenario.onActivity(activity -> wakeFlushed[0] = activity.uiHost.getWakeFlushCount() >= 1);
+                if (!wakeFlushed[0]) {
+                    SystemClock.sleep(16);
+                }
+            }
+            assertTrue("Recreated host must receive and flush async wake", wakeFlushed[0]);
+        }
+
+        // After real ActivityScenario close (!isChangingConfigurations), old instance & host are disposed with 0 leaks.
+        try (ActivityScenario<BasisUIActivity> verifyClean =
+                ActivityScenario.launch(BasisUIActivity.class)) {
+            awaitMounted(verifyClean);
+            verifyClean.onActivity(activity -> {
+                assertNotEquals(origInstanceId[0], activity.instanceId);
+                int[] diag = activity.uiHost.getJniDiagnostics();
+                assertEquals(jniBaseline[0], diag[0]);
+                assertEquals(jniBaseline[1], diag[1]);
+                assertEquals(0, diag[2]);
             });
         }
     }

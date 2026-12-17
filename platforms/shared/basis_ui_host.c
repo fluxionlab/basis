@@ -405,6 +405,15 @@ static int32_t host_submit_cb(void *ctx, const uint8_t *frame, int32_t frame_len
   return basis_ui_host_submit(host, frame, frame_len);
 }
 
+static void host_wake_cb(void *ctx, int32_t instance) {
+  basis_ui_host_t *host = (basis_ui_host_t *)ctx;
+  if (host == NULL || instance <= 0) {
+    return;
+  }
+  atomic_fetch_add_explicit(&host->wake_count, 1, memory_order_relaxed);
+  atomic_store_explicit(&host->wake_pending, 1, memory_order_release);
+}
+
 int32_t basis_ui_host_init(basis_ui_host_t *host, int32_t host_gen, int32_t pool_start_id) {
   if (host == NULL || host_gen <= 0) {
     return BASIS_TEXT_POOL_ERR_INVALID_ARG;
@@ -412,7 +421,44 @@ int32_t basis_ui_host_init(basis_ui_host_t *host, int32_t host_gen, int32_t pool
   memset(host, 0, sizeof(*host));
   host->host_gen = host_gen;
   host->next_event_seq = 1;
+  atomic_init(&host->wake_count, 0);
+  atomic_init(&host->wake_pending, 0);
+  host->bound_wake_instance = 0;
   return basis_text_pool_init(&host->pool, pool_start_id, destroy_text_obj, host);
+}
+
+void basis_ui_host_bind_wake(basis_ui_host_t *host, int32_t instance) {
+  if (host == NULL || instance <= 0) {
+    return;
+  }
+  if (host->bound_wake_instance > 0 && host->bound_wake_instance != instance) {
+    basis_ui_unregister_wake(host->bound_wake_instance, host);
+  }
+  host->bound_wake_instance = instance;
+  basis_ui_register_wake(instance, host_wake_cb, host);
+}
+
+void basis_ui_host_unbind_wake(basis_ui_host_t *host, int32_t instance) {
+  if (host == NULL) {
+    return;
+  }
+  int32_t target = (instance > 0) ? instance : host->bound_wake_instance;
+  if (target > 0) {
+    basis_ui_unregister_wake(target, host);
+  }
+  if (host->bound_wake_instance == target) {
+    host->bound_wake_instance = 0;
+  }
+}
+
+int32_t basis_ui_host_drain_wake(basis_ui_host_t *host, int32_t instance) {
+  if (host == NULL || instance <= 0) {
+    return 0;
+  }
+  if (atomic_exchange_explicit(&host->wake_pending, 0, memory_order_acq_rel) == 0) {
+    return 0;
+  }
+  return basis_ui_host_tick(host, instance);
 }
 
 void basis_ui_host_destroy_views(basis_ui_host_t *host) {
@@ -445,6 +491,10 @@ void basis_ui_host_destroy_views(basis_ui_host_t *host) {
 size_t basis_ui_host_deinit(basis_ui_host_t *host) {
   if (host == NULL) {
     return 0;
+  }
+  if (host->bound_wake_instance > 0) {
+    basis_ui_unregister_wake(host->bound_wake_instance, host);
+    host->bound_wake_instance = 0;
   }
   basis_ui_host_destroy_views(host);
   free(host->views);

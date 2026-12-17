@@ -90,6 +90,9 @@ expected_native = {
     'nativeReconnect',
     'nativeReconnectExt',
     'nativeDispose',
+    'nativeBindWake',
+    'nativeUnbindWake',
+    'nativeRequestFrame',
     'nativeStat',
     'nativeEnqueuePress',
     'nativeEnqueuePointer',
@@ -120,7 +123,7 @@ expected_native = {
     'nativeJniDiagnostics',
     'nativeVerifyBorrowEnqueue',
 }
-expected_callbacks = {'onMeasure', 'onPhysicalDestroy', 'onApplyFrame', 'onDecodedLocusFrame'}
+expected_callbacks = {'onMeasure', 'onPhysicalDestroy', 'onApplyFrame', 'onDecodedLocusFrame', 'onWake'}
 
 if exports != {prefix + n for n in expected_native} or {n for n, _ in callbacks} != expected_callbacks:
     sys.exit(

@@ -4,6 +4,8 @@
 #import "BasisUIHost.h"
 
 #include <math.h>
+#include <pthread.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -578,6 +580,47 @@ static size_t appendSetNavOverlayProps(
     return self.pt;
 }
 @end
+
+@interface BasisUIRealTouch : UITouch
+@property (nonatomic, assign) CGPoint basisPoint;
+- (instancetype)initWithBasisPoint:(CGPoint)pt;
+@end
+
+@implementation BasisUIRealTouch
+- (instancetype)initWithBasisPoint:(CGPoint)pt {
+    self = [super init];
+    if (self != nil) {
+        _basisPoint = pt;
+    }
+    return self;
+}
+- (CGPoint)locationInView:(nullable UIView *)view {
+    (void)view;
+    return self.basisPoint;
+}
+@end
+
+typedef struct BasisUIWakeWorkerArg {
+    int32_t instance;
+    int32_t iterations;
+    _Atomic int32_t *dispatchedCount;
+    _Atomic int32_t *stopFlag;
+} BasisUIWakeWorkerArg;
+
+static void *basisUIWakeWorkerThread(void *raw) {
+    BasisUIWakeWorkerArg *arg = (BasisUIWakeWorkerArg *)raw;
+    for (int32_t i = 0; i < arg->iterations; i++) {
+        if (arg->stopFlag != NULL &&
+            atomic_load_explicit(arg->stopFlag, memory_order_acquire) != 0) {
+            break;
+        }
+        int32_t rc = basis_ui_request_frame(arg->instance);
+        if (rc == 1 && arg->dispatchedCount != NULL) {
+            atomic_fetch_add_explicit(arg->dispatchedCount, 1, memory_order_relaxed);
+        }
+    }
+    return NULL;
+}
 
 @interface BasisUIRecordingHostSink : NSObject <BasisUIHostSink>
 @property (nonatomic, strong, readonly) NSMutableArray<NSString *> *pointerEvents;
@@ -4790,6 +4833,291 @@ static BOOL awaitWeakObjectNil(__weak id *weakRef, NSTimeInterval timeoutSec) {
     XCTAssertEqual([host2 disposeInstance:inst], 1);
     XCTAssertTrue([host2 isPoolClean]);
     XCTAssertEqual([host2 deinitPool], 0U);
+    [stage2 removeFromSuperview];
+    XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE), 1);
+}
+
+- (void)testCanvasTouchAutoFlushRedrawsWithoutManualTick {
+    UIWindow *window = awaitLiveAppWindow(self);
+    XCTAssertNotNil(window);
+
+    UIView *stage = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 700.0)];
+    [window.rootViewController.view addSubview:stage];
+
+    __weak BasisUICanvasView *weakCanvas = nil;
+    @autoreleasepool {
+        BasisUIHost *host = [[BasisUIHost alloc] initWithHostGen:61
+                                                     poolStartId:1
+                                               rootContainerView:stage];
+        host.deterministicMeasure = NO;
+        host.enableSystemHaptics = NO;
+
+        XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_ENDURANCE_COMPOSITE), 1);
+        int32_t inst = basis_ui_mount(61, 390.0, 700.0, 2.0, 0, 20.0, 0.0, 16.0, 0.0);
+        XCTAssertGreaterThan(inst, 0);
+        host.activeInstance = inst;
+        XCTAssertEqual([host tickInstance:inst], 1);
+
+        BasisUIButtonView *pushBtn =
+            (BasisUIButtonView *)[host viewWithAccessibilityLabel:@"Endurance Push Detail"];
+        XCTAssertTrue([pushBtn isKindOfClass:[BasisUIButtonView class]]);
+        XCTAssertTrue([pushBtn triggerPress]);
+        XCTAssertEqual([host tickInstance:inst], 1);
+
+        BasisUICanvasView *canvasView =
+            (BasisUICanvasView *)[host viewWithAccessibilityLabel:@"Endurance Canvas"];
+        BasisUITextView *detailHeader =
+            (BasisUITextView *)[host viewWithAccessibilityLabel:@"Endurance Detail Header"];
+        XCTAssertTrue([canvasView isKindOfClass:[BasisUICanvasView class]]);
+        XCTAssertTrue([detailHeader isKindOfClass:[BasisUITextView class]]);
+        XCTAssertTrue(canvasView.hasBacking);
+        weakCanvas = canvasView;
+
+        // Baseline before touch drag: bar1 occupies x=20..64, y=36..92 (blue 0x2563ebff), Drag:0.
+        XCTAssertEqual([canvasView sampleLogicalRGBAWithX:40.0 y:60.0], 0x2563ebffU);
+        XCTAssertEqual([canvasView sampleLogicalRGBAWithX:96.0 y:60.0], 0x00000000U);
+        XCTAssertTrue([detailHeader.renderedText containsString:@"Drag:0"]);
+
+        // Enable autoFlushInteractiveEvents and drive real UIKit UITouch callbacks WITHOUT manual tickInstance.
+        host.autoFlushInteractiveEvents = YES;
+        int32_t framesBefore = host.acceptedFrames;
+        int32_t canvasFramesBefore = canvasView.canvasFrameCount;
+
+        BasisUIRealTouch *touch = [[BasisUIRealTouch alloc] initWithBasisPoint:CGPointMake(40.0, 60.0)];
+        XCTAssertTrue([touch isKindOfClass:[UITouch class]]);
+        NSSet<UITouch *> *touchSet = [NSSet setWithObject:touch];
+        [canvasView touchesBegan:touchSet withEvent:nil];
+        touch.basisPoint = CGPointMake(72.0, 60.0);
+        [canvasView touchesMoved:touchSet withEvent:nil];
+        touch.basisPoint = CGPointMake(96.0, 60.0);
+        [canvasView touchesMoved:touchSet withEvent:nil];
+        [canvasView touchesEnded:touchSet withEvent:nil];
+
+        // Drain main RunLoop only — NO manual [host tickInstance:inst] call!
+        CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.05, false);
+
+        XCTAssertEqual(host.acceptedFrames, framesBefore + 1);
+        XCTAssertEqual(canvasView.canvasFrameCount, canvasFramesBefore + 1);
+        XCTAssertEqual([canvasView sampleLogicalRGBAWithX:40.0 y:60.0], 0x00000000U);
+        XCTAssertEqual([canvasView sampleLogicalRGBAWithX:96.0 y:60.0], 0x2563ebffU);
+        XCTAssertTrue([detailHeader.renderedText containsString:@"Drag:2"]);
+
+        // With autoFlushInteractiveEvents=NO (golden replay mode), touch drag must NOT auto-flush.
+        host.autoFlushInteractiveEvents = NO;
+        int32_t framesBeforeManual = host.acceptedFrames;
+        BasisUIRealTouch *touchBack = [[BasisUIRealTouch alloc] initWithBasisPoint:CGPointMake(96.0, 60.0)];
+        NSSet<UITouch *> *touchBackSet = [NSSet setWithObject:touchBack];
+        [canvasView touchesBegan:touchBackSet withEvent:nil];
+        touchBack.basisPoint = CGPointMake(40.0, 60.0);
+        [canvasView touchesMoved:touchBackSet withEvent:nil];
+        [canvasView touchesEnded:touchBackSet withEvent:nil];
+        CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.03, false);
+        XCTAssertEqual(host.acceptedFrames, framesBeforeManual);
+        XCTAssertEqual([host tickInstance:inst], 1);
+        XCTAssertEqual([canvasView sampleLogicalRGBAWithX:40.0 y:60.0], 0x2563ebffU);
+
+        pushBtn = nil;
+        canvasView = nil;
+        detailHeader = nil;
+        XCTAssertEqual([host disposeInstance:inst], 1);
+        XCTAssertTrue([host isPoolClean]);
+        XCTAssertEqual(host.activeCanvasBackingCount, 0);
+        XCTAssertEqual([host deinitPool], 0U);
+        [CATransaction flush];
+    }
+
+    XCTAssertTrue(awaitWeakObjectNil(&weakCanvas, 1.0));
+    XCTAssertNil(weakCanvas);
+    [stage removeFromSuperview];
+    XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE), 1);
+}
+
+- (void)testAsyncWakeCoalescesConcurrentThreadsAndSafeAfterDisposeAndReconnect {
+    UIWindow *window = awaitLiveAppWindow(self);
+    XCTAssertNotNil(window);
+
+    UIView *stage1 = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 600.0)];
+    UIView *stage2 = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 600.0)];
+    [window.rootViewController.view addSubview:stage1];
+    [window.rootViewController.view addSubview:stage2];
+
+    // Invalid instances must return 0 safely.
+    XCTAssertEqual(basis_ui_request_frame(0), 0);
+    XCTAssertEqual(basis_ui_request_frame(-1), 0);
+
+    XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE), 1);
+    int32_t inst = basis_ui_mount(1, 390.0, 600.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0);
+    XCTAssertGreaterThan(inst, 0);
+
+    // Before any host registers wake for `inst`, request_frame returns 0 safely.
+    XCTAssertEqual(basis_ui_request_frame(inst), 0);
+
+    BasisUIHost *host1 = [[BasisUIHost alloc] initWithHostGen:1
+                                                  poolStartId:1
+                                            rootContainerView:stage1];
+    host1.autoFlushInteractiveEvents = NO;
+    host1.activeInstance = inst;
+    XCTAssertEqual([host1 tickInstance:inst], 1);
+
+    BasisUITextView *title1 = (BasisUITextView *)[host1 viewWithAccessibilityLabel:@"Counter Title"];
+    BasisUIButtonView *inc1 = (BasisUIButtonView *)[host1 viewWithAccessibilityLabel:@"Increment"];
+    XCTAssertNotNil(title1);
+    XCTAssertNotNil(inc1);
+    XCTAssertEqualObjects(title1.renderedText, @"Count: 0");
+
+    // Enqueue one press without calling tickInstance, then blast 400 concurrent wakes from 4 threads.
+    XCTAssertEqual([host1 enqueuePressForViewId:inc1.viewId instance:inst], 1);
+    int32_t framesBefore = host1.acceptedFrames;
+    int32_t wakeFlushesBefore = host1.wakeFlushCount;
+
+    _Atomic int32_t dispatched = 0;
+    pthread_t workers[4];
+    BasisUIWakeWorkerArg arg = {
+        .instance = inst,
+        .iterations = 100,
+        .dispatchedCount = &dispatched,
+        .stopFlag = NULL,
+    };
+    for (int i = 0; i < 4; i++) {
+        XCTAssertEqual(pthread_create(&workers[i], NULL, basisUIWakeWorkerThread, &arg), 0);
+    }
+    for (int i = 0; i < 4; i++) {
+        XCTAssertEqual(pthread_join(workers[i], NULL), 0);
+    }
+    XCTAssertEqual(atomic_load_explicit(&dispatched, memory_order_acquire), 400);
+    XCTAssertEqual(host1.wakeReceivedCount, 400);
+
+    // Drain main RunLoop once — all 400 background wakes MUST coalesce into EXACTLY 1 flush.
+    CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.05, false);
+    XCTAssertEqual(host1.wakeFlushCount, wakeFlushesBefore + 1);
+    XCTAssertEqual(host1.acceptedFrames, framesBefore + 1);
+    XCTAssertEqualObjects(title1.renderedText, @"Count: 1");
+
+    // Idle wait > 3 frames at 60Hz: must NOT poll or emit extra frames.
+    CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.06, false);
+    XCTAssertEqual(host1.wakeFlushCount, wakeFlushesBefore + 1);
+    XCTAssertEqual(host1.acceptedFrames, framesBefore + 1);
+
+    // Reconnect handoff: host1 reconnects -> host1 unregisters wake, then host2 takes over.
+    title1 = nil;
+    inc1 = nil;
+    XCTAssertEqual([host1 reconnectInstance:inst
+                                 newHostGen:2
+                                       size:CGSizeMake(390.0, 600.0)
+                                      scale:2.0
+                                   darkMode:NO
+                                   safeArea:UIEdgeInsetsZero],
+                   1);
+    XCTAssertEqual(basis_ui_request_frame(inst), 0);
+    XCTAssertTrue([host1 isPoolClean]);
+    XCTAssertEqual([host1 deinitPool], 0U);
+
+    __weak BasisUIHost *weakHost2 = nil;
+    @autoreleasepool {
+        // Overlapping takeover ownership check:
+        // Bind `host2Stale` to `inst` FIRST, then let `host2` overtake `inst` BEFORE
+        // `host2Stale` calls `activeInstance = 0` / `deinitPool`. The stale unregister with
+        // mismatched `expected_context` MUST NOT erase `host2`'s wake!
+        BasisUIHost *host2Stale = [[BasisUIHost alloc] initWithHostGen:2
+                                                           poolStartId:7000
+                                                     rootContainerView:stage1];
+        host2Stale.activeInstance = inst;
+
+        BasisUIHost *host2 = [[BasisUIHost alloc] initWithHostGen:2
+                                                      poolStartId:5000
+                                                rootContainerView:stage2];
+        weakHost2 = host2;
+        host2.autoFlushInteractiveEvents = NO;
+        host2.activeInstance = inst;
+        host2Stale.activeInstance = 0;
+        XCTAssertEqual([host2Stale deinitPool], 0U);
+        XCTAssertEqual(host2Stale.wakeReceivedCount, 0);
+        host2Stale = nil;
+
+        XCTAssertEqual([host2 tickInstance:inst], 1);
+
+        BasisUITextView *title2 =
+            (BasisUITextView *)[host2 viewWithAccessibilityLabel:@"Counter Title"];
+        BasisUIButtonView *inc2 =
+            (BasisUIButtonView *)[host2 viewWithAccessibilityLabel:@"Increment"];
+        XCTAssertEqualObjects(title2.renderedText, @"Count: 1");
+
+        XCTAssertEqual([host2 enqueuePressForViewId:inc2.viewId instance:inst], 1);
+        int32_t h2FramesBefore = host2.acceptedFrames;
+        int32_t h2WakeFlushesBefore = host2.wakeFlushCount;
+        XCTAssertEqual(basis_ui_request_frame(inst), 1);
+        XCTAssertEqual(host2.wakeReceivedCount, 1);
+        CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.05, false);
+        XCTAssertEqual(host2.wakeFlushCount, h2WakeFlushesBefore + 1);
+        XCTAssertEqual(host2.acceptedFrames, h2FramesBefore + 1);
+        XCTAssertEqualObjects(title2.renderedText, @"Count: 2");
+
+        // Queue a wake on main queue, then IMMEDIATELY dispose + dealloc host2 BEFORE draining RunLoop.
+        XCTAssertEqual(basis_ui_request_frame(inst), 1);
+        title2 = nil;
+        inc2 = nil;
+        XCTAssertEqual([host2 disposeInstance:inst], 1);
+        XCTAssertTrue([host2 isPoolClean]);
+        XCTAssertEqual([host2 deinitPool], 0U);
+        host2 = nil;
+    }
+
+    // Queued main-queue wake block must NOT strongly retain disposed host2, and draining must not crash.
+    XCTAssertTrue(awaitWeakObjectNil(&weakHost2, 1.0));
+    XCTAssertNil(weakHost2);
+    CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.05, false);
+
+    // Late concurrent wakes after dispose must all return 0 cleanly.
+    atomic_store_explicit(&dispatched, 0, memory_order_release);
+    for (int i = 0; i < 4; i++) {
+        XCTAssertEqual(pthread_create(&workers[i], NULL, basisUIWakeWorkerThread, &arg), 0);
+    }
+    for (int i = 0; i < 4; i++) {
+        XCTAssertEqual(pthread_join(workers[i], NULL), 0);
+    }
+    XCTAssertEqual(atomic_load_explicit(&dispatched, memory_order_acquire), 0);
+
+    // Abrupt host dealloc (without disposeInstance/deinitPool) under concurrent background wakes.
+    int32_t inst2 = basis_ui_mount(1, 390.0, 600.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0);
+    XCTAssertGreaterThan(inst2, 0);
+    __weak BasisUIHost *weakHost3 = nil;
+    _Atomic int32_t stopHammer = 0;
+    BasisUIWakeWorkerArg hammerArg = {
+        .instance = inst2,
+        .iterations = 2000,
+        .dispatchedCount = NULL,
+        .stopFlag = &stopHammer,
+    };
+    pthread_t hammer[2];
+    @autoreleasepool {
+        BasisUIHost *host3 = [[BasisUIHost alloc] initWithHostGen:1
+                                                      poolStartId:1
+                                                rootContainerView:stage1];
+        weakHost3 = host3;
+        host3.activeInstance = inst2;
+        XCTAssertEqual([host3 tickInstance:inst2], 1);
+        for (int i = 0; i < 2; i++) {
+            XCTAssertEqual(pthread_create(&hammer[i], NULL, basisUIWakeWorkerThread, &hammerArg), 0);
+        }
+        // Drop host3 abruptly while background threads are hammering basis_ui_request_frame(inst2).
+        host3 = nil;
+    }
+    atomic_store_explicit(&stopHammer, 1, memory_order_release);
+    for (int i = 0; i < 2; i++) {
+        XCTAssertEqual(pthread_join(hammer[i], NULL), 0);
+    }
+    XCTAssertTrue(awaitWeakObjectNil(&weakHost3, 1.0));
+    XCTAssertNil(weakHost3);
+    CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.05, false);
+    XCTAssertEqual(basis_ui_request_frame(inst2), 0);
+
+    BasisUIHost *cleanupHost = [[BasisUIHost alloc] initWithHostGen:1
+                                                        poolStartId:9000
+                                                  rootContainerView:stage1];
+    XCTAssertEqual([cleanupHost disposeInstance:inst2], 1);
+    XCTAssertEqual([cleanupHost deinitPool], 0U);
+
+    [stage1 removeFromSuperview];
     [stage2 removeFromSuperview];
     XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE), 1);
 }

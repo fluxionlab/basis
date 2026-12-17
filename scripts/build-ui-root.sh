@@ -324,6 +324,6 @@ clang "${common[@]}" "${strict[@]}" \
   "$out/basis_ui_host.o" \
   "$out/basis_ui_roundtrip.o" \
   "$out/ui_native.a" \
-  -lm -o "$out/basis_ui_roundtrip"
+  -pthread -lm -o "$out/basis_ui_roundtrip"
 
 echo "Built single-archive UI v2 root: out=$out archive=$out/ui_native.a generated=$out/ui_native.c roundtrip=$out/basis_ui_roundtrip moonbit_init=1"

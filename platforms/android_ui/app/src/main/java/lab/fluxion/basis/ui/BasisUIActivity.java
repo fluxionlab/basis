@@ -8,6 +8,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
+import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.window.BackEvent;
 import android.window.OnBackAnimationCallback;
@@ -18,12 +19,29 @@ import android.window.OnBackInvokedDispatcher;
  * Syncs safe area, IME keyboard inset, dynamic fontScale, dark mode, and Predictive Back.
  */
 public final class BasisUIActivity extends Activity {
+    private static final class RetainedSession {
+        final int instanceId;
+        final BasisUIHost oldHost;
+        final int nextHostGen;
+
+        RetainedSession(int instanceId, BasisUIHost oldHost, int nextHostGen) {
+            this.instanceId = instanceId;
+            this.oldHost = oldHost;
+            this.nextHostGen = nextHostGen;
+        }
+    }
+
     public FrameLayout screen;
     public BasisUIViews.RootContainerView rootContainer;
     public BasisUIHost uiHost;
     public int instanceId;
     public boolean mounted;
 
+    private int hostGen = 1;
+    private RetainedSession pendingRetained;
+    private boolean retainedForConfigChange;
+    private int configChangeReconnectCount;
+    private boolean edgeToEdgeConfigured;
     private double lastWidth;
     private double lastHeight;
     private double lastScale = 1.0;
@@ -43,8 +61,18 @@ public final class BasisUIActivity extends Activity {
     private boolean predictiveBackRegistered;
 
     @Override
+    @SuppressWarnings("deprecation")
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Object retained = getLastNonConfigurationInstance();
+        if (retained instanceof RetainedSession) {
+            pendingRetained = (RetainedSession) retained;
+        }
+        if (getWindow() != null) {
+            getWindow().setDecorFitsSystemWindows(false);
+            getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_NOTHING);
+            edgeToEdgeConfigured = true;
+        }
         screen = new FrameLayout(this);
         rootContainer = new BasisUIViews.RootContainerView(this);
         screen.addView(
@@ -70,6 +98,7 @@ public final class BasisUIActivity extends Activity {
             }
             return insets;
         });
+        screen.requestApplyInsets();
 
         rootContainer.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (!mounted) {
@@ -120,8 +149,9 @@ public final class BasisUIActivity extends Activity {
                     if (target instanceof BasisUIViews.NavStackNodeView) {
                         ((BasisUIViews.NavStackNodeView) target).onPredictiveBackInvoked();
                     } else if (target != null) {
-                        if (target.getActiveGestureTransactionId() <= 0) {
-                            target.beginInteractiveTransaction();
+                        if (target.getActiveGestureTransactionId() <= 0
+                                && target.beginInteractiveTransaction() <= 0) {
+                            return;
                         }
                         target.commitInteractiveTransaction();
                     }
@@ -133,6 +163,50 @@ public final class BasisUIActivity extends Activity {
 
     public boolean isPredictiveBackRegistered() {
         return predictiveBackRegistered;
+    }
+
+    public boolean isEdgeToEdgeConfigured() {
+        return edgeToEdgeConfigured;
+    }
+
+    public int getHostGen() {
+        return hostGen;
+    }
+
+    public int getConfigChangeReconnectCount() {
+        return configChangeReconnectCount;
+    }
+
+    /**
+     * Handles system back press on API 30-33 (or direct legacy fallback): dismisses an open
+     * BottomSheet or pops a non-root NavigationStack page and returns true; returns false at root
+     * with no open overlay so the system can run default back navigation.
+     */
+    public boolean handleLegacyBackPressed() {
+        if (!mounted || uiHost == null) {
+            return false;
+        }
+        BasisUIViews.NavOverlayNodeView target = findInteractiveBackTarget(rootContainer);
+        if (target == null) {
+            return false;
+        }
+        if (target instanceof BasisUIViews.NavStackNodeView) {
+            return ((BasisUIViews.NavStackNodeView) target).onPredictiveBackInvoked();
+        }
+        if (target.getActiveGestureTransactionId() <= 0
+                && target.beginInteractiveTransaction() <= 0) {
+            return false;
+        }
+        return target.commitInteractiveTransaction();
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        if (handleLegacyBackPressed()) {
+            return;
+        }
+        super.onBackPressed();
     }
 
     public void syncPredictiveBackRegistration() {
@@ -224,8 +298,61 @@ public final class BasisUIActivity extends Activity {
         double h = hPx / density;
         boolean dark = isDarkMode();
         double fs = currentFontScale();
+        double kb = BasisUIGeometry.sanitizeNonNegDouble(pendingKeyboardInset);
 
-        BasisUIHost host = new BasisUIHost(1, 1, density, rootContainer);
+        if (pendingRetained != null) {
+            RetainedSession retained = pendingRetained;
+            pendingRetained = null;
+            int nextGen = Math.max(2, retained.nextHostGen);
+            int inst = retained.instanceId;
+            BasisUIHost oldHost = retained.oldHost;
+            int reconnected =
+                    oldHost.reconnectInstanceExt(
+                            inst,
+                            nextGen,
+                            w,
+                            h,
+                            density,
+                            dark,
+                            pendingSafeTop,
+                            pendingSafeLeft,
+                            pendingSafeBottom,
+                            pendingSafeRight,
+                            kb,
+                            fs);
+            oldHost.destroyHost();
+            if (reconnected == 1) {
+                BasisUIHost newHost = new BasisUIHost(nextGen, 1, density, rootContainer);
+                newHost.autoFlushInteractiveEvents = true;
+                newHost.setActiveInstance(inst);
+                newHost.setFrameCommitListener(this::syncPredictiveBackRegistration);
+                hostGen = nextGen;
+                uiHost = newHost;
+                instanceId = inst;
+                mounted = true;
+                configChangeReconnectCount += 1;
+                lastWidth = w;
+                lastHeight = h;
+                lastScale = density;
+                lastSafeTop = pendingSafeTop;
+                lastSafeLeft = pendingSafeLeft;
+                lastSafeBottom = pendingSafeBottom;
+                lastSafeRight = pendingSafeRight;
+                lastKeyboardInset = kb;
+                lastFontScale = fs;
+                lastDarkMode = dark;
+                newHost.tickInstance(inst);
+                syncPredictiveBackRegistration();
+                return;
+            }
+            // Fallback: clean up retained MoonBit instance before cold mount.
+            BasisUIHost cleanupHost = new BasisUIHost(nextGen, 1, density, rootContainer);
+            cleanupHost.disposeInstance(inst);
+            cleanupHost.destroyHost();
+        }
+
+        hostGen = 1;
+        BasisUIHost host = new BasisUIHost(hostGen, 1, density, rootContainer);
         host.autoFlushInteractiveEvents = true;
         int inst = host.mountDefaultRoot(
                 w, h, dark, pendingSafeTop, pendingSafeLeft, pendingSafeBottom, pendingSafeRight);
@@ -248,8 +375,8 @@ public final class BasisUIActivity extends Activity {
         lastKeyboardInset = 0.0;
         lastFontScale = 1.0;
         lastDarkMode = dark;
-        if (pendingKeyboardInset > 0.0 || Math.abs(fs - 1.0) > 0.001) {
-            lastKeyboardInset = pendingKeyboardInset;
+        if (kb > 0.0 || Math.abs(fs - 1.0) > 0.001) {
+            lastKeyboardInset = kb;
             lastFontScale = fs;
             host.enqueueEnvironment(
                     dark,
@@ -260,7 +387,7 @@ public final class BasisUIActivity extends Activity {
                     pendingSafeLeft,
                     pendingSafeBottom,
                     pendingSafeRight,
-                    pendingKeyboardInset,
+                    kb,
                     fs,
                     inst);
         }
@@ -327,10 +454,42 @@ public final class BasisUIActivity extends Activity {
         syncEnvironmentNow();
     }
 
+    @Override
+    @SuppressWarnings("deprecation")
+    public Object onRetainNonConfigurationInstance() {
+        if (mounted && uiHost != null && instanceId > 0) {
+            BasisUIHost oldHost = uiHost;
+            int inst = instanceId;
+            int nextGen = hostGen + 1;
+            oldHost.detachForReconnect();
+            mounted = false;
+            instanceId = 0;
+            uiHost = null;
+            retainedForConfigChange = true;
+            syncPredictiveBackRegistration();
+            return new RetainedSession(inst, oldHost, nextGen);
+        }
+        if (pendingRetained != null) {
+            RetainedSession passThrough = pendingRetained;
+            pendingRetained = null;
+            retainedForConfigChange = true;
+            return passThrough;
+        }
+        return null;
+    }
+
     public boolean closeHost() {
+        boolean allClean = true;
+        if (pendingRetained != null) {
+            RetainedSession retained = pendingRetained;
+            pendingRetained = null;
+            int clean = retained.oldHost.disposeInstance(retained.instanceId);
+            int leaked = retained.oldHost.destroyHost();
+            allClean = (clean == 1 && leaked == 0);
+        }
         if (!mounted || uiHost == null) {
             syncPredictiveBackRegistration();
-            return true;
+            return allClean;
         }
         int inst = instanceId;
         BasisUIHost host = uiHost;
@@ -341,7 +500,7 @@ public final class BasisUIActivity extends Activity {
         syncPredictiveBackRegistration();
         int clean = host.disposeInstance(inst);
         int leaked = host.destroyHost();
-        return clean == 1 && leaked == 0;
+        return allClean && clean == 1 && leaked == 0;
     }
 
     @Override
@@ -354,7 +513,13 @@ public final class BasisUIActivity extends Activity {
             predictiveBackRegistered = false;
         }
         predictiveBackCallback = null;
-        closeHost();
+        if (retainedForConfigChange && isChangingConfigurations()) {
+            mounted = false;
+            instanceId = 0;
+            uiHost = null;
+        } else {
+            closeHost();
+        }
         super.onDestroy();
     }
 }
