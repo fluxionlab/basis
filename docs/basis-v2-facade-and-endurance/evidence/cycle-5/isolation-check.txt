@@ -1,0 +1,14 @@
+# M-04 Isolation & Sync Verification
+HEAD:        e2b6cab1e5b4ff09aebcb3e15fa628ab3f1ac310
+origin/main: e2b6cab1e5b4ff09aebcb3e15fa628ab3f1ac310
+RUN headSha: e2b6cab1e5b4ff09aebcb3e15fa628ab3f1ac310 conclusion=success jobs=[('check (macos-latest)', 'success'), ('check (ubuntu-24.04, true)', 'success'), ('check (ubuntu-latest)', 'success')]
+
+=== Phase 1 locked paths diff vs 3d9cc3c7 ===
+CLEAN (0 changes)
+
+=== .deps/{delta,layout,locus} status ===
+.deps/delta: CLEAN (HEAD fdbb1a366ce3d6f0c14a609d1eaed7fb3daeab03)
+.deps/layout: CLEAN (HEAD aa7a0a9256890d2c204b3a7a5b3a4c9bd69b9bea)
+.deps/locus: CLEAN (HEAD 116f929ff7db6be05f254072a23500578aa8f9cd)
+
+=== Working tree status (excluding docs/basis-v2-facade-and-endurance/) ===

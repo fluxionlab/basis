@@ -1,0 +1,41 @@
+# c1 Independent Verifier Evidence (M-01 / Step 1)
+
+- Commit verified (clean clone `/tmp/basis-c1-verify`): `01bdef754913a5b40babaf80ca30fbc485de03ac`
+- Baseline commit: `3d9cc3c7dd5d3e21598b64797905f5914a0a05aa`
+- Upstream deps (read-only, clean): `delta=fdbb1a3`, `layout=aa7a0a9`, `locus=116f929`
+
+## 1. Acceptance Commands Run on Clean Clone
+1. `moon fmt --check ./src README.mbt.md`: PASS (exit 0)
+2. `bash scripts/update-mbti.sh` + `git diff --exit-code -- 'src/*.mbti' 'src/**/*.mbti'`: PASS (0 drift)
+3. `python3 scripts/check-ui-facade.py`:
+   `UI facade check passed: ui_values=17 ui_types=33 ui_methods=359 builders=10 blueprints=3 leaked=0 ignore_hits=0 unknown=0`
+4. `python3 scripts/check-ui-facade.py --self-test-mutations`:
+   `UI facade qualification passed: mutations_rejected=10 ui_values=17 ui_types=33 ui_methods=359 builders=10 blueprints=3 leaked=0 ignore_hits=0 unknown=0`
+5. `python3 scripts/check-ui-list-editor-golden.py`:
+   `UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0`
+6. `python3 scripts/check-ui-nav-canvas-golden.py`:
+   `UI nav-and-canvas golden trajectory reconciled: steps=19 bytes=540703 demo_ignore_count=0 exact_match=1 failed=0 unknown=0`
+7. `python3 scripts/check-ui-nav-canvas-golden.py --self-test-mutations`:
+   `UI nav-and-canvas golden qualification passed: mutations_rejected=8 restored_steps=19 demo_ignore_count=0 exact_match=1 failed=0 unknown=0`
+8. `moon check --deny-warn` (`native`, `js`, `wasm-gc`): PASS (0 warnings across all targets)
+9. `bash scripts/test-moon.sh`:
+   - `native`: `Total tests: 184, passed: 184, failed: 0.` (includes `ui`, `ui_demos`, `ui/canvas_raster_wbtest.mbt`, `ui_native`, `ui_wire`, `app`, root `README.mbt.md`)
+   - `js`: `Total tests: 183, passed: 183, failed: 0.`
+   - `wasm-gc`: `Total tests: 183, passed: 183, failed: 0.`
+10. `bash scripts/test-ui-native.sh --c11-only`:
+   - `ui_native ABI passed: moonbit_init=1 exports=9 callbacks=5 failed=0 unknown=0`
+   - Regular C11 roundtrip: `pool_tests=4 wire_tests=2 canvas_tests=2 host_tests=2 abi_tests=3 showcase_steps=15 list_editor_steps=18 scale_50k=1 nav_canvas_steps=19 clean=1`
+   - Golden reconciliations: Q-01 `69407B exact_match=1`, Q-02 `422892B exact_match=1`, Q-03 `540703B demo_ignore_count=0 exact_match=1`
+   - ASan + UBSan roundtrip: PASS (`clean=1`)
+
+## 2. Adversarial Audit
+- Exact `.mbti` diff (`3d9cc3c7..01bdef75`):
+  - Removed: 11 values + 15 types + 21 methods = 47 leaked symbols (exact match with `D-01`/`K-1`).
+  - Added: 4 orthogonal methods (`ViewHandle::from_id`, `VirtualMobileHost::canvas_diff_against_full_redraw`, `VirtualView::canvas_pixel_size`, `VirtualView::sample_canvas_rgba`).
+- Extra negative attacks on `check-ui-facade.py`:
+  - Baseline `3d9cc3c7` `src/ui/pkg.generated.mbti`: REJECTED (`leaked=60`).
+  - 6 extra mutations (`pub trait`, `pub typealias`, `pub const`, wrong `.mount` return type, missing `.handle`, unknown `pub impl`): 6/6 REJECTED.
+- Phase 1 locked paths (`platforms/shared/{basis,editor,canvas}.{h,c}`, `platforms/android/bridge.c`, `platforms/android/app/src/main/java/*`, `platforms/ios/*`, `src/app/*`, `src/pkg.generated.mbti`): 0 changes.
+- Test/assertion parity across `src/ui/` + `src/ui_demos/`: 46 tests / 1,277 assertions -> 47 tests / 1,309 assertions (0 removed).
+- Stale references to old `src/ui/` demo/golden paths in `scripts/`, `platforms/`, `src/`: 0.
+- Non-comment `ignore` in `src/ui_demos/{showcase,list_editor_demo,nav_canvas_demo}.mbt`: 0.

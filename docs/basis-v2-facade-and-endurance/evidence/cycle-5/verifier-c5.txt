@@ -1,0 +1,85 @@
+# c5 Verifier Independent Evidence (M-04 Final Acceptance & Task Completion)
+
+- Timestamp (UTC): 2026-12-17T01:40Z
+- Verified Commit: e2b6cab1e5b4ff09aebcb3e15fa628ab3f1ac310
+- Baseline Commit: 3d9cc3c7dd5d3e21598b64797905f5914a0a05aa
+- Commits Since Baseline:
+  - 01bdef7 refactor(ui): seal public facade, isolate ui_demos, and add structural facade gate (M-01 Step 1)
+  - ecd8153 test(ui): add 200-round Perceus RC endurance root, 3-backend suite, and C11 RSS gate (M-02 Step 1)
+  - 5709b85 test(ui): add 200-round iOS UIKit/CoreText and Android View/JNI endurance suites (M-02 Step 2)
+  - e2b6cab docs(ui): add Phase 2 README doctest, replaceable root verifiers, and v2 guides (M-03 Step 1)
+
+## 1. Git Sync, Phase 1 Locked Paths, and .deps Isolation
+
+- `git rev-parse HEAD`: `e2b6cab1e5b4ff09aebcb3e15fa628ab3f1ac310`
+- `git fetch origin main && git rev-parse origin/main`: `e2b6cab1e5b4ff09aebcb3e15fa628ab3f1ac310` (EXACT MATCH)
+- `git status --porcelain`: only `?? docs/basis-v2-facade-and-endurance/` (0 uncommitted product code changes)
+- Phase 1 locked paths diff (`3d9cc3c7..e2b6cab1` across `platforms/shared/{basis,editor,canvas}.{h,c}`, `platforms/android/bridge.c`, `platforms/android/app/src/main/java`, `platforms/ios`, `src/app`): EMPTY (0 files changed)
+- Main repo `.deps/*`:
+  - `.deps/delta`: `fdbb1a366ce3d6f0c14a609d1eaed7fb3daeab03` (dirty=0)
+  - `.deps/layout`: `aa7a0a9256890d2c204b3a7a5b3a4c9bd69b9bea` (dirty=0)
+  - `.deps/locus`: `116f929ff7db6be05f254072a23500578aa8f9cd` (dirty=0)
+- `src/pkg.generated.mbti`: strictly `pub fn version() -> String` only.
+- `src/app/pkg.generated.mbti`: all 8 Phase 1 root functions (`adaptive`, `article`, `canvas`, `counter`, `document`, `editor`, `pairs`, `windowed`) preserved verbatim.
+
+## 2. Independent Clean-Clone Full 7/7 `bash scripts/ci.sh` Verification
+
+- Clone path: `/tmp/basis-c5-verify` (checked out `e2b6cab1e5b4ff09aebcb3e15fa628ab3f1ac310`, removed after verification)
+- Duration: `18m44s` (`2026-12-17T01:21:16Z` -> `2026-12-17T01:40:00Z`), Exit Code: `0`
+- Stage summary:
+  - `[0/7]` Dependencies ensured
+  - `[1/7]` `moon fmt --check ./src README.mbt.md` passed
+  - `[2/7]` `update-mbti.sh` zero drift; `check-ui-facade.py` passed (`ui_values=17 ui_types=33 ui_methods=359 builders=10 blueprints=5 leaked=0 ignore_hits=0 unknown=0`) and `--self-test-mutations` passed (`mutations_rejected=10`)
+  - `[3/7]` `moon check --deny-warn` zero warnings on native, js, wasm-gc
+  - `[4/7]` Native backend: `Total tests: 186, passed: 186, failed: 0.` (all 3 README doctests + `ui_demos/endurance_test.mbt` ok)
+  - `[5/7]` JS backend: `Total tests: 185, passed: 185, failed: 0.` (all 3 README doctests + `ui_demos/endurance_test.mbt` ok)
+  - `[6/7]` Wasm-GC backend: `Total tests: 185, passed: 185, failed: 0.` (all 3 README doctests + `ui_demos/endurance_test.mbt` ok)
+  - `[7/7]` Phase 1 XCTest suites (`31/31`, `3/3`, `9/9`, `9/9`, `5/5`), Phase 2 `test-ui-native.sh`:
+    - `ui_native ABI passed: moonbit_init=1 exports=9 callbacks=5 failed=0 unknown=0`
+    - C11 Release 200-round RSS: `endurance_rounds=200 rss_40=33669120 rss_80=33669120 rss_120=33701888 rss_160=33701888 rss_200=33701888 peak_rss=33701888 net_delta=32768 rss_stable=1 asan=0 clean=1`
+    - C11 ASan/UBSan 200-round: `endurance_rounds=200 rss_stable=1 asan=1 clean=1`
+    - Q-01 (15 steps, 69407 B), Q-02 (18 steps, 422892 B), Q-03 (19 steps, 540703 B, `demo_ignore_count=0`): all `exact_match=1 failed=0 unknown=0`
+    - Android UI JNI strict C11/nm check: `UI JNI verified: methods=36 callbacks=4 failed=0 unknown=0`
+    - iOS Simulator: `BASIS_UI_IOS_ENDURANCE rounds=200 normal=100 abrupt=100 weak_remaining=0 elapsed_ms=27651.4 clean=1`, `BASIS_UI_IOS_CUSTOM_ROOT depth=5 views=15 texts=3 buttons=3 press_ops=1 reconnect=1 label_matched=0 clean=1`, `iOS UI host verification passed: sdks=2 moonbit_init=1 tests=16 golden_reconciled=3 failed=0 unknown=0`
+    - `test-host-failures.sh` isolated failure propagation checks passed
+    - `==> All basis CI gates passed.`
+- Extra clean-clone check: `python3 scripts/check-ui-nav-canvas-golden.py --self-test-mutations` -> `mutations_rejected=8 restored_steps=19 demo_ignore_count=0 exact_match=1 failed=0 unknown=0`
+- Post-CI clean-clone `git status --porcelain`: empty; `.deps/*` dirty=0.
+
+## 3. Independent Live GitHub Actions Verification (`gh` CLI)
+
+- `gh run list --branch main --commit e2b6cab1e5b4ff09aebcb3e15fa628ab3f1ac310`:
+  - `RUN_ID=49925745079`, `attempt=4`, `status=completed`, `conclusion=success`, `headSha=e2b6cab1e5b4ff09aebcb3e15fa628ab3f1ac310`
+  - URL: `https://github.com/fluxionlab/basis/actions/runs/49925745079`
+- `gh run watch 49925745079 --exit-status`: exited `0` (`Run CI (49925745079) has already completed with 'success'`)
+- All 3 platform jobs verified via `gh run view 49925745079` and direct `gh api repos/fluxionlab/basis/actions/jobs/<id>/logs`:
+  1. `check (ubuntu-latest)` (Job `153910246504`, `success`, `22:54:10Z..23:03:49Z`):
+     - `UI facade check passed: ui_values=17 ui_types=33 ui_methods=359 builders=10 blueprints=5 leaked=0 ignore_hits=0 unknown=0` & `mutations_rejected=10`
+     - 3 backends: `native 186/186`, `js 185/185`, `wasm-gc 185/185` (all 3 README doctests + 200-round endurance test ok)
+     - Linux `/proc/self/statm` 200-round RSS: `endurance_rounds=200 rss_40=32665600 rss_80=32710656 rss_120=32710656 rss_160=32710656 rss_200=32710656 peak_rss=33988608 net_delta=45056 rss_stable=1 asan=0 clean=1` (retires `R-03`)
+     - ASan/UBSan: `asan=1 clean=1`, Q-01/Q-02/Q-03 `exact_match=1`, `UI JNI verified: methods=36 callbacks=4 failed=0 unknown=0`, `All basis CI gates passed.`
+  2. `check (ubuntu-24.04, true)` (Job `153910190258`, `success`, `22:54:10Z..23:19:35Z`):
+     - Same Linux 3-backend + C11 Release (`net_delta=61440 rss_stable=1 clean=1`) + ASan/UBSan + JNI verification
+     - Android API 35 emulator real `.so` + Views: 15 compiled & 15 discovered instrumented tests including `endurance200RoundsRealViewsStaticLayoutJniAndZeroLeaks`
+     - `BASIS_UI_ANDROID_ENDURANCE rounds=200 normal=100 abrupt=100 jni_leaks=0 elapsed_ms=17012 clean=1`
+     - `Android UI host verification passed: abis=2 moonbit_init=1 unit_tests=6 android_tests=15 golden_reconciled=3 failed=0 unknown=0` (retires `R-04`)
+     - `All basis CI gates passed.`
+  3. `check (macos-latest)` (Job `153910188353`, `success`, `23:56:17Z..01:18:23Z`):
+     - 3 backends (`186/185/185`), Phase 1 XCTest (`31/31`, `3/3`, `9/9`, `9/9`, `5/5`)
+     - C11 Release 200-round RSS: `net_delta=32768 rss_stable=1 asan=0 clean=1`, ASan/UBSan `asan=1 clean=1`
+     - iOS Simulator: 16 discovered & passed XCTests (including `BasisUICustomRootTests/testDefaultCustomRootMountAndInteractiveUIKit` and `BasisUIHostTests/testEndurance200RoundsRealUIKitCoreTextAndZeroLeaks`), `BASIS_UI_IOS_ENDURANCE rounds=200 normal=100 abrupt=100 weak_remaining=0 elapsed_ms=71996.5 clean=1`, `BASIS_UI_IOS_CUSTOM_ROOT depth=5 views=15 texts=3 buttons=3 press_ops=1 reconnect=1 label_matched=0 clean=1`, `iOS UI host verification passed: sdks=2 moonbit_init=1 tests=16 golden_reconciled=3 failed=0 unknown=0` (retires `R-05`)
+     - `All basis CI gates passed.`
+- Prior attempts (`attempt=1..3`) independently audited via `gh api`:
+  - `ubuntu-latest` and `ubuntu-24.04` passed on `attempt=1` (and every subsequent attempt).
+  - `macos-latest` `attempt=1` (Job `153875978584`): `reached_phase2_ui_native=False`, failed in Phase 1 `BasisUITests/WindowGestureTests/testArticleEdge` (exit 65).
+  - `macos-latest` `attempt=2` (Job `153892360532`): `reached_phase2_ui_native=False`, failed in Phase 1 `Editor` due to iOS 26.5 Simulator `[CandidateGeneration] Result accumulator timeout` OSLog line interleaved into stdout.
+  - `macos-latest` `attempt=3` (Job `153901322350`): `conclusion=cancelled`, `steps=0` (GitHub arm64 runner queue cancellation).
+  - Confirmed 0 Phase 2 failures across all attempts; `attempt=4` succeeded across all 3 jobs with zero code changes.
+
+## 4. Final Contract, Requirement, Milestone & Risk Audit
+
+- Core Goals & Contracts: `K-1` PASS, `K-2` PASS, `K-3` PASS (residual = 0 across all contracts).
+- Numbered Requirements: `R-01`..`R-08` 100% satisfied without relaxation or waiver.
+- Risks: `R-01` (retired `d1`), `R-02` (retired `d0`), `R-03` (retired `c5`), `R-04` (retired `c5`), `R-05` (retired `c5`) -> `5/5` retired.
+- Milestones: `M-01` (`c1`), `M-02` (`c3`), `M-03` (`c4`), `M-04` (`c5`) -> `4/4` completed.
+- Verdict: `已完成`.

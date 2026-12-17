@@ -1,0 +1,6 @@
+src/ pub values (1): ['version']
+src/app/ roots (8): ['adaptive', 'article', 'canvas', 'counter', 'document', 'editor', 'pairs', 'windowed']
+src/ui/ top-level pub values: total=28, leaked=11: ['list_editor_golden_expected_json', 'list_editor_golden_root', 'list_editor_scale_50k_root', 'nav_canvas_golden_expected_json', 'nav_canvas_golden_root', 'render_canvas_full_reference', 'run_list_editor_golden_trajectory', 'run_nav_canvas_golden_trajectory', 'run_showcase_golden_trajectory', 'showcase_card_root', 'showcase_golden_expected_json']
+src/ui/ pub types: total=48, leaked=14: ['GoldenScrollSnapshot', 'GoldenStepSnapshot', 'GoldenTextInputSnapshot', 'GoldenTrajectory', 'GoldenViewSnapshot', 'ListEditorItem', 'NavCanvasCardItem', 'NavCanvasGoldenA11yNode', 'NavCanvasGoldenCanvasSnapshot', 'NavCanvasGoldenNavOverlay', 'NavCanvasGoldenPixelProbe', 'NavCanvasGoldenStepSnapshot', 'NavCanvasGoldenTrajectory', 'NavCanvasGoldenViewSnapshot']
+src/ui/ pub methods: total=376, leaked=7: ['GoldenStepSnapshot::to_canonical_json', 'GoldenTrajectory::to_canonical_json', 'GoldenViewSnapshot::to_canonical_json', 'NavCanvasGoldenTrajectory::to_canonical_json', 'UiApp::canvas_pointer_raw', 'UiApp::dispatch_event_bytes', 'VirtualMobileHost::capture_view_snapshots']
+TOTAL_LEAKED_UI_SYMBOLS=32

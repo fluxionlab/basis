@@ -1,0 +1,13 @@
+sample 1: moon check native ./src ./src/ui = 0.381s
+sample 2: moon check native ./src ./src/ui = 0.022s
+sample 3: moon check native ./src ./src/ui = 0.021s
+sample 4: moon check native ./src ./src/ui = 0.021s
+sample 5: moon check native ./src ./src/ui = 0.021s
+median(5) moon_check_slice = 0.021s
+ui_native ABI passed: moonbit_init=1 exports=9 callbacks=5 failed=0 unknown=0
+C11 ui_native roundtrip passed: pool_tests=4 wire_tests=2 canvas_tests=2 host_tests=2 abi_tests=3 showcase_steps=15 list_editor_steps=18 scale_50k=1 nav_canvas_steps=19 clean=1
+UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+UI nav-and-canvas golden trajectory reconciled: steps=19 bytes=540703 demo_ignore_count=0 exact_match=1 failed=0 unknown=0
+C11 ui_native roundtrip passed: pool_tests=4 wire_tests=2 canvas_tests=2 host_tests=2 abi_tests=3 showcase_steps=15 list_editor_steps=18 scale_50k=1 nav_canvas_steps=19 clean=1
+baseline test-ui-native.sh --c11-only elapsed = 9.44s

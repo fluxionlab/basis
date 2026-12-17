@@ -1,0 +1,51 @@
+=== c2 Independent Verifier Report (M-02 / Step 1) ===
+Checkpoint verified: ecd8153b2cf313528dfc6c89615cb40322520697
+Clean clone path: /tmp/basis-c2-verify (detached HEAD, read-only .deps/{delta,layout,locus}, removed after verification)
+
+1. Format & MBTI
+- moon fmt --check ./src README.mbt.md: PASS (exit 0)
+- bash scripts/update-mbti.sh: zero drift (mbti_clean=1)
+
+2. Structural Facade Gate (K-1 non-regression + endurance_demo.mbt inclusion)
+- python3 scripts/check-ui-facade.py:
+  UI facade check passed: ui_values=17 ui_types=33 ui_methods=359 builders=10 blueprints=4 leaked=0 ignore_hits=0 unknown=0
+- python3 scripts/check-ui-facade.py --self-test-mutations:
+  UI facade qualification passed: mutations_rejected=10 ui_values=17 ui_types=33 ui_methods=359 builders=10 blueprints=4 leaked=0 ignore_hits=0 unknown=0
+
+3. Three-Backend Typecheck & Full Test Suite (with exact ci.sh package sets)
+- moon check --deny-warn --target native / js / wasm-gc: PASS (0 warnings)
+- bash scripts/test-moon.sh --target native (ALL_PKGS):
+  [fluxionlab/basis] test ui_demos/endurance_test.mbt:2 ("M-02 Step 1: 200-round composite Perceus RC self-capture + 50k virtual_list + nav + sheet + canvas + reject recovery") ok
+  Total tests: 185, passed: 185, failed: 0.
+  MoonBit discovery passed=185 failed=0 unknown=0
+- bash scripts/test-moon.sh --target js (ISOMORPHIC_PKGS):
+  [fluxionlab/basis] test ui_demos/endurance_test.mbt:2 (...) ok
+  Total tests: 184, passed: 184, failed: 0.
+  MoonBit discovery passed=184 failed=0 unknown=0
+- bash scripts/test-moon.sh --target wasm-gc (ISOMORPHIC_PKGS):
+  [fluxionlab/basis] test ui_demos/endurance_test.mbt:2 (...) ok
+  Total tests: 184, passed: 184, failed: 0.
+  MoonBit discovery passed=184 failed=0 unknown=0
+
+4. C11 Release (200-round RSS stability + 3 Goldens) & ASan+UBSan
+- bash scripts/test-ui-native.sh --c11-only: PASS (strict -std=c11 -Wall -Wextra -Werror -Wswitch-enum, 0 warnings)
+- ui_native ABI passed: moonbit_init=1 exports=9 callbacks=5 failed=0 unknown=0
+- Release 200-round summary:
+  C11 endurance 200-round summary: endurance_rounds=200 rss_40=33603584 rss_80=33603584 rss_120=33636352 rss_160=33652736 rss_200=33652736 peak_rss=33652736 net_delta=49152 rss_stable=1 asan=0 clean=1
+- Q-01 (69407B), Q-02 (422892B), Q-03 (540703B, demo_ignore_count=0): all exact_match=1
+- ASan+UBSan 200-round summary:
+  C11 endurance 200-round summary: endurance_rounds=200 rss_40=115032064 rss_80=149258240 rss_120=183468032 rss_160=217612288 rss_200=251871232 peak_rss=251871232 net_delta=136839168 rss_stable=1 asan=1 clean=1
+- python3 scripts/check-ui-nav-canvas-golden.py --self-test-mutations: 8/8 mutations rejected
+- Android UI JNI C11 check (bridge_ui.c + check-ui-jni.py):
+  UI JNI verified: methods=35 callbacks=4 failed=0 unknown=0
+
+5. Independent Adversarial Verification
+- Verified @delta.RxList::new performs defensive `initial.copy()` (so 50,000-row seed cache is immutable across rounds and each round genuinely allocates and frees a 50,000-row RxList + Fenwick height tree).
+- Verified structural removal of masking `.clear()` in `src/ui/core.mbt` `UiApp::dispose()`: all handler/view/canvas/overlay/list maps are strictly drained by `OwnerScope::on_cleanup`.
+- Independent negative control (different callback slot from worker's `press_slot` test): mutated `src/ui/core.mbt` in throwaway clone to disable `ti.on_change_slot.val = None` and `self.text_input_change_handlers.remove(vid)` (virtual_list row text_field on_change closures) and bypassed `basis_ui_dispose` cleanliness return:
+  FAIL: C11 endurance RSS instability detected (rss_40=54837248, rss_80=80232448, rss_120=106414080, rss_160=131760128, rss_200=157925376, net_delta=103088128)
+  rss_stable=0 (monotonic +98.3 MiB linear Perceus RC leak cleanly rejected).
+
+6. Isolation & Cleanliness
+- Phase 1 locked paths diff (3d9cc3c7..ecd8153b): empty (0 files changed)
+- .deps/delta (fdbb1a36), .deps/layout (aa7a0a92), .deps/locus (116f929f): all clean

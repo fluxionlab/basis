@@ -1,0 +1,31 @@
+=== Part 1 (B-02 slice): Exact non-comment ignore( count in demo blueprints vs src/ui library ===
+demo blueprint src/ui/showcase.mbt: ignore_count=0
+demo blueprint src/ui/list_editor_demo.mbt: ignore_count=0
+demo blueprint src/ui/nav_canvas_demo.mbt: ignore_count=0
+ui library total internal ignore_count=84
+=== Part 2 (B-01 real split-package compile & 0-leak verification) ===
+Finished. moon: ran 32 tasks, now up to date
+Finished. moon: ran 31 tasks, now up to date
+./_build/native/debug/test/fluxionlab/basis/ui/ui.whitebox_test.exe canvas_raster_probe_wbtest.mbt:0-1
+./_build/native/debug/test/fluxionlab/basis/ui_demos/ui_demos.blackbox_test.exe probe_test.mbt:0-1
+[fluxionlab/basis] test ui/canvas_raster_probe_wbtest.mbt:40 ("wbtest: SoftwareCanvasBacking stays package-private and testable") ok
+[fluxionlab/basis] test ui_demos/probe_test.mbt:2 ("e03: ui_demos uses only public src/ui API incl. canvas_pixel_size, sample_canvas_rgba, canvas_diff_against_full_redraw, and enqueue_event_bytes for duplicate tx") ok
+Total tests: 2, passed: 2, failed: 0.
+Finished. moon: ran 31 tasks, now up to date
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/ui/ui.whitebox_test.js canvas_raster_probe_wbtest.mbt:0-1
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/ui_demos/ui_demos.blackbox_test.js probe_test.mbt:0-1
+[fluxionlab/basis] test ui/canvas_raster_probe_wbtest.mbt:40 ("wbtest: SoftwareCanvasBacking stays package-private and testable") ok
+[fluxionlab/basis] test ui_demos/probe_test.mbt:2 ("e03: ui_demos uses only public src/ui API incl. canvas_pixel_size, sample_canvas_rgba, canvas_diff_against_full_redraw, and enqueue_event_bytes for duplicate tx") ok
+Total tests: 2, passed: 2, failed: 0.
+Finished. moon: ran 31 tasks, now up to date
+moonrun '--test-args=canvas_raster_probe_wbtest.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/ui/ui.whitebox_test.wasm --
+moonrun '--test-args=probe_test.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/ui_demos/ui_demos.blackbox_test.wasm --
+[fluxionlab/basis] test ui/canvas_raster_probe_wbtest.mbt:40 ("wbtest: SoftwareCanvasBacking stays package-private and testable") ok
+[fluxionlab/basis] test ui_demos/probe_test.mbt:2 ("e03: ui_demos uses only public src/ui API incl. canvas_pixel_size, sample_canvas_rgba, canvas_diff_against_full_redraw, and enqueue_event_bytes for duplicate tx") ok
+Total tests: 2, passed: 2, failed: 0.
+Finished. moon: ran 2 tasks, now up to date
+E-03 src/ui top-level pub values (17): ['bottom_sheet', 'box', 'button', 'canvas_view', 'column', 'image', 'image_reactive', 'multiline_text_field', 'navigation_stack', 'row', 'scroll_view', 'stack', 'static_button', 'static_text', 'text', 'text_field', 'virtual_list']
+E-03 src/ui pub types (33): ['BottomSheetBuilder', 'BottomSheetController', 'ButtonBuilder', 'CanvasController', 'CanvasPointerContext', 'CanvasPointerKind', 'CanvasPrepareContext', 'CanvasStats', 'CanvasViewBuilder', 'Color', 'ContainerBuilder', 'FourPartyTextPool', 'ImageBuilder', 'NavController', 'NavOverlayStats', 'NavStackBuilder', 'PointerEvent', 'PointerKind', 'RowItemCtx', 'SafeAreaInsets', 'ScrollEvent', 'ScrollViewBuilder', 'TextBuilder', 'TextFieldBuilder', 'TextInputState', 'UiApp', 'UiStats', 'ViewCtx', 'ViewHandle', 'VirtualListBuilder', 'VirtualListStats', 'VirtualMobileHost', 'VirtualView']
+E-03 src/ui pub methods: 359
+E-03 leaked_vals=0 leaked_types=0 leaked_methods=0
+E-03 PASS: 47/47 leaked symbols removed (SoftwareCanvasBacking + golden + demos + raw hooks), 0 remaining, 3-backend + ui_native --deny-warn compile & test OK

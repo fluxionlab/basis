@@ -1,0 +1,56 @@
+=== Negative Control A: Disable press_slot & press_handlers cleanup in src/ui/core.mbt ===
+--- [Neg-A1] Isomorphic endurance_test.mbt (expect FAIL on active_callback_slot_count > 0) ---
+./_build/native/debug/test/fluxionlab/basis/ui_demos/ui_demos.blackbox_test.exe showcase_test.mbt:0-2/nav_canvas_demo_test.mbt:0-1/list_editor_demo_test.mbt:0-7/endurance_test.mbt:0-1
+[fluxionlab/basis] test ui_demos/showcase_test.mbt:2 ("showcase_card_root deterministic trajectory on VirtualMobileHost") failed: src/ui_demos/showcase_test.mbt:165:3-165:62@fluxionlab/basis FAILED: `5 != 4`
+[fluxionlab/basis] test ui_demos/showcase_test.mbt:279 ("showcase_card_root golden trajectory invariants and cross-backend canonical JSON") failed: src/ui_demos/showcase_test.mbt:282:3-282:36@fluxionlab/basis FAILED: `false` is not true
+[fluxionlab/basis] test ui_demos/nav_canvas_demo_test.mbt:2 ("M-01 Step 2: 19-step nav_canvas_golden_root deterministic trajectory, incremental==full 0 diff, strictly clean") failed: src/ui_demos/nav_canvas_demo_test.mbt:4:3-4:36@fluxionlab/basis FAILED: `false` is not true
+[fluxionlab/basis] test ui_demos/list_editor_demo_test.mbt:2 ("list_editor_golden_root (1,000 rows): pinyin composing across Reorder, Grow Row 0, off-screen pin & return, departing reject+reconnect") failed: src/ui_demos/list_editor_demo_test.mbt:162:3-162:30@fluxionlab/basis FAILED: `false` is not true
+[fluxionlab/basis] test ui_demos/list_editor_demo_test.mbt:167 ("list_editor_scale_50k_root: 50,000 variable-height mixed rows obey constant view/scope/layout bounds") failed: src/ui_demos/list_editor_demo_test.mbt:219:3-219:30@fluxionlab/basis FAILED: `false` is not true
+[fluxionlab/basis] test ui_demos/list_editor_demo_test.mbt:224 ("DEF-01 regression: same-host reject FLAG_FULL_SYNC preserves non-zero scroll offset and TextInput version fence") failed: src/ui_demos/list_editor_demo_test.mbt:367:3-367:30@fluxionlab/basis FAILED: `false` is not true
+[fluxionlab/basis] test ui_demos/list_editor_demo_test.mbt:372 ("DEF-03 regression: expanded rows in 1,000-row and 50,000-row demos wrap within card width and grow height") failed: src/ui_demos/list_editor_demo_test.mbt:401:5-401:32@fluxionlab/basis FAILED: `false` is not true
+[fluxionlab/basis] test ui_demos/list_editor_demo_test.mbt:407 ("adversarial: dual-host consecutive reject resync while composing, reconnect, host2 initial reject, then commit") failed: src/ui_demos/list_editor_demo_test.mbt:511:3-511:30@fluxionlab/basis FAILED: `false` is not true
+[fluxionlab/basis] test ui_demos/list_editor_demo_test.mbt:516 ("Q-02 18-step list_editor golden trajectory invariants and canonical JSON match") failed: src/ui_demos/list_editor_demo_test.mbt:519:3-519:36@fluxionlab/basis FAILED: `false` is not true
+[fluxionlab/basis] test ui_demos/list_editor_demo_test.mbt:672 ("DEF-04 regression 1: departing row gaining focus or IME composition during rejected frame revives into mounted without losing state") failed: src/ui_demos/list_editor_demo_test.mbt:772:3-772:30@fluxionlab/basis FAILED: `false` is not true
+[fluxionlab/basis] test ui_demos/endurance_test.mbt:2 ("M-02 Step 1: 200-round composite Perceus RC self-capture + 50k virtual_list + nav + sheet + canvas + reject recovery") failed: src/ui_demos/endurance_test.mbt:147:7-147:66@fluxionlab/basis FAILED: `15 != 11`
+Total tests: 11, passed: 0, failed: 11.
+Neg-A1 exit_code=
+--- [Neg-A2] C11 test-ui-native.sh --c11-only (expect FAIL on leaked callback slot / dispose) ---
+==> [ui_native] Checking UI public facade invariants...
+UI facade check passed: ui_values=17 ui_types=33 ui_methods=359 builders=10 blueprints=4 leaked=0 ignore_hits=0 unknown=0
+==> [ui_native] Checking portable ISO C11 stub...
+==> [ui_native] Building foreign_library archive (release, --deny-warn)...
+Finished. moon: ran 6 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/ui_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/native/release/build/fluxionlab/basis/ui_native/ui_native.a
+==> [ui_native] Verifying generated C against src/ui_native/abi.h...
+==> [ui_native] Compiling shared C11 pool, wire codec, canvas, host, and roundtrip...
+==> [ui_native] Checking archive ABI, single moonbit_init, and #borrow boundaries...
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=9 callbacks=5 failed=0 unknown=0
+==> [ui_native] Linking and running C11 roundtrip + Q-01 (15-step), Q-02 (18-step), Q-03 (19-step) golden trajectories + 50,000-row scale + 200-round RSS endurance...
+Assertion failed: (basis_ui_dispose(inst) == 1), function test_abi_borrow_and_direct_dispose, file basis_ui_roundtrip.c, line 1177.
+scripts/test-ui-native.sh: line 66: 19581 Abort trap: 6           "$out/basis_ui_roundtrip" --golden-json "$out/c11_golden.json" --list-editor-golden-json "$out/c11_list_editor_golden.json" --nav-canvas-golden-json "$out/c11_nav_canvas_golden.json"
+     19582 Done                    | tee "$out/roundtrip.txt"
+Neg-A2 exit_code=134
+=== Negative Control B: Let all 200 rounds run with broken on_cleanup to prove C11 Release RSS gate rejects real Perceus RC cycle leak ===
+--- [Neg-B] C11 Release 200-round RSS stability gate (expect FAIL on rss_stable=0) ---
+==> [ui_native] Checking UI public facade invariants...
+UI facade check passed: ui_values=17 ui_types=33 ui_methods=359 builders=10 blueprints=4 leaked=0 ignore_hits=0 unknown=0
+==> [ui_native] Checking portable ISO C11 stub...
+==> [ui_native] Building foreign_library archive (release, --deny-warn)...
+Finished. moon: ran 4 tasks, now up to date
+Artifacts:
+  fluxionlab/basis/ui_native  native  /Users/draco/Work/fluxionlab/basis/main/_build/native/release/build/fluxionlab/basis/ui_native/ui_native.a
+==> [ui_native] Verifying generated C against src/ui_native/abi.h...
+==> [ui_native] Compiling shared C11 pool, wire codec, canvas, host, and roundtrip...
+==> [ui_native] Checking archive ABI, single moonbit_init, and #borrow boundaries...
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=9 callbacks=5 failed=0 unknown=0
+==> [ui_native] Linking and running C11 roundtrip + Q-01 (15-step), Q-02 (18-step), Q-03 (19-step) golden trajectories + 50,000-row scale + 200-round RSS endurance...
+FAIL: C11 endurance RSS instability detected (rss_40=55214080, rss_80=80904192, rss_120=106070016, rss_160=132268032, rss_200=157974528, net_delta=102760448)
+C11 endurance 200-round summary: endurance_rounds=200 rss_40=55214080 rss_80=80904192 rss_120=106070016 rss_160=132268032 rss_200=157974528 peak_rss=157974528 net_delta=102760448 rss_stable=0 asan=0 clean=1
+Neg-B exit_code=1

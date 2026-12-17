@@ -1,0 +1,22 @@
+=== E-01: README @ui doctest + src/moon.pkg for test ===
+Finished. moon: ran 2 tasks, now up to date
+E-01 src/pkg.generated.mbti unchanged: OK
+[fluxionlab/basis] test README.mbt.md:74 ("readme: composable ui card with zero ignore") ok
+E-01 target=native elapsed=1.71s OK
+[fluxionlab/basis] test README.mbt.md:74 ("readme: composable ui card with zero ignore") ok
+E-01 target=js elapsed=0.75s OK
+[fluxionlab/basis] test README.mbt.md:74 ("readme: composable ui card with zero ignore") ok
+E-01 target=wasm-gc elapsed=0.73s OK
+=== E-02: 200-round Perceus RC self-capture + 50k virtual_list + nav + sheet + canvas + reject ===
+./_build/native/debug/test/fluxionlab/basis/ui/ui.blackbox_test.exe d0_endurance_exp_test.mbt:0-1
+[fluxionlab/basis] test ui/d0_endurance_exp_test.mbt:2 ("d0 exp: 200-round composite 50k virtual_list + nav + sheet + canvas + self-capture Ref + reject") ok
+Total tests: 1, passed: 1, failed: 0.
+E-02 target=native 200_rounds_50k elapsed=3.88s OK
+/Users/draco/.nvm/versions/node/v26.13.0/bin/node --enable-source-maps ./_build/js/debug/test/fluxionlab/basis/ui/ui.blackbox_test.js d0_endurance_exp_test.mbt:0-1
+[fluxionlab/basis] test ui/d0_endurance_exp_test.mbt:2 ("d0 exp: 200-round composite 50k virtual_list + nav + sheet + canvas + self-capture Ref + reject") ok
+Total tests: 1, passed: 1, failed: 0.
+E-02 target=js 200_rounds_50k elapsed=2.12s OK
+moonrun '--test-args=d0_endurance_exp_test.mbt:0-1' ./_build/wasm-gc/debug/test/fluxionlab/basis/ui/ui.blackbox_test.wasm --
+[fluxionlab/basis] test ui/d0_endurance_exp_test.mbt:2 ("d0 exp: 200-round composite 50k virtual_list + nav + sheet + canvas + self-capture Ref + reject") ok
+Total tests: 1, passed: 1, failed: 0.
+E-02 target=wasm-gc 200_rounds_50k elapsed=1.47s OK
