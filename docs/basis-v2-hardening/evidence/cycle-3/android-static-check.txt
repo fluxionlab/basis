@@ -1,0 +1,32 @@
+Android unit tests discovered: count=6 (min=6)
+  - lab.fluxion.basis.ui.BasisUIGeometryUnitTest.rgbaArgbRoundtripBijection
+  - lab.fluxion.basis.ui.BasisUIGeometryUnitTest.fixed2FormattingAndPixelSnapRoundtrip
+  - lab.fluxion.basis.ui.BasisUIGeometryUnitTest.deterministicMeasureFormulaMatchesCrossHostSpec
+  - lab.fluxion.basis.ui.BasisUIGeometryUnitTest.littleEndianWireAndJsonEscaping
+  - lab.fluxion.basis.ui.BasisUIGeometryUnitTest.listEditorWireKindsRolesAutofillAndSanitization
+  - lab.fluxion.basis.ui.BasisUIGeometryUnitTest.navCanvasKindsRolesHapticsAndColorClamping
+Android androidTest tests discovered: count=19 (min=19)
+  - lab.fluxion.basis.ui.BasisUIHostInstrumentedTest.liveActivityMountAndInteractiveViews
+  - lab.fluxion.basis.ui.BasisUIHostInstrumentedTest.showcase15StepGoldenReconciliationFromViewHierarchy
+  - lab.fluxion.basis.ui.BasisUIHostInstrumentedTest.showcaseTrajectoryWithRealStaticLayoutAndDraw
+  - lab.fluxion.basis.ui.BasisUIHostInstrumentedTest.fourPartyStaggeredDeleteSameFrameABAAndDrawFlight
+  - lab.fluxion.basis.ui.BasisUIHostInstrumentedTest.borrowUplinkPointerImageFailedWrapAndDirectDispose
+  - lab.fluxion.basis.ui.BasisUIHostInstrumentedTest.listEditor18StepGoldenReconciliationFromViewHierarchy
+  - lab.fluxion.basis.ui.BasisUIHostInstrumentedTest.listEditorScale50kWindowBoundsMeasureAndRealStaticLayout
+  - lab.fluxion.basis.ui.BasisUIHostInstrumentedTest.nestedScrollViewMultilineComposingVersionFenceAndExactMeasure
+  - lab.fluxion.basis.ui.BasisUIHostInstrumentedTest.navCanvas19StepGoldenReconciliationFromViewHierarchy
+  - lab.fluxion.basis.ui.BasisUIHostInstrumentedTest.canvasBackingIncrementalDamageUnionBitExactWithTranslucentOverlapAndLastErase
+  - lab.fluxion.basis.ui.BasisUIHostInstrumentedTest.navCanvasRealStaticLayoutFontScaleHapticDedupAndMultiTouchMotionEvent
+  - lab.fluxion.basis.ui.BasisUIHostInstrumentedTest.def07NavAndSheetMonotonicTxIdSurvivesSameHostGenFullSync
+  - lab.fluxion.basis.ui.BasisUIHostInstrumentedTest.def08OpenBottomSheetRemoveAndDestroyRestoresSiblingA11yAndInputAndHandlesDualSheets
+  - lab.fluxion.basis.ui.BasisUIHostInstrumentedTest.def09NavOverlayTransitionTransformSyncsAcrossPhase2OrderAndResizeWithoutExtraFocusRestore
+  - lab.fluxion.basis.ui.BasisUIHostInstrumentedTest.endurance200RoundsRealViewsStaticLayoutJniAndZeroLeaks
+  - lab.fluxion.basis.ui.BasisUIHostInstrumentedTest.activityLaunchPreservesPreselectedDefaultRoot
+  - lab.fluxion.basis.ui.BasisUIHostInstrumentedTest.nonButtonBoxPointerEventsMotionEventAndContainerPassthrough
+  - lab.fluxion.basis.ui.BasisUIHostInstrumentedTest.scrollNodeViewHorizontalTouchDraggingDisabledAxisLockAndClamping
+  - lab.fluxion.basis.ui.BasisUIHostInstrumentedTest.focusFailureAndFullSyncCorrectionUnpinsVirtualListRow
+Balanced delimiters OK: platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIGeometry.java
+Balanced delimiters OK: platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIViews.java
+Balanced delimiters OK: platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIHost.java
+Balanced delimiters OK: platforms/android_ui/app/src/test/java/lab/fluxion/basis/ui/BasisUIGeometryUnitTest.java
+Balanced delimiters OK: platforms/android_ui/app/src/androidTest/java/lab/fluxion/basis/ui/BasisUIHostInstrumentedTest.java

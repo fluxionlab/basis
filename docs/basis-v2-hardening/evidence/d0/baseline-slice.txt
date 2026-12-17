@@ -1,0 +1,52 @@
+=== check-ui-facade sample 1 (rc=0, 0.05s) ===
+   UI facade check passed: ui_values=17 ui_types=33 ui_methods=359 builders=10 blueprints=5 leaked=0 ignore_hits=0 unknown=0
+=== check-ui-facade sample 2 (rc=0, 0.03s) ===
+   UI facade check passed: ui_values=17 ui_types=33 ui_methods=359 builders=10 blueprints=5 leaked=0 ignore_hits=0 unknown=0
+=== check-ui-facade sample 3 (rc=0, 0.03s) ===
+   UI facade check passed: ui_values=17 ui_types=33 ui_methods=359 builders=10 blueprints=5 leaked=0 ignore_hits=0 unknown=0
+=== check-ui-facade sample 4 (rc=0, 0.03s) ===
+   UI facade check passed: ui_values=17 ui_types=33 ui_methods=359 builders=10 blueprints=5 leaked=0 ignore_hits=0 unknown=0
+=== check-ui-facade sample 5 (rc=0, 0.03s) ===
+   UI facade check passed: ui_values=17 ui_types=33 ui_methods=359 builders=10 blueprints=5 leaked=0 ignore_hits=0 unknown=0
+METRIC check_ui_facade_median_s=0.032
+=== check-ui-facade --self-test-mutations (rc=0, 0.03s) ===
+   [PASS negative mutation rejected] ui_unauthorized_top_level_fn: src/ui/pkg.generated.mbti violation: leaked=0 ([]) unknown=1 (['val:debug_dump_tree'])
+     [PASS negative mutation rejected] ui_software_canvas_backing_type_leak: src/ui/pkg.generated.mbti violation: leaked=1 (['decl:type SoftwareCanvasBacking']) unknown=0 ([])
+     [PASS negative mutation rejected] ui_golden_symbol_leak: src/ui/pkg.generated.mbti violation: leaked=1 (['val:nav_canvas_golden_root']) unknown=0 ([])
+     [PASS negative mutation rejected] ui_builder_missing_mount: src/ui/pkg.generated.mbti builder ButtonBuilder missing `.mount(Self) -> Unit` (got None)
+     [PASS negative mutation rejected] ui_raw_hook_method_leak: src/ui/pkg.generated.mbti violation: leaked=1 (['method:UiApp::canvas_pointer_raw']) unknown=0 ([])
+     [PASS negative mutation rejected] demo_blueprint_ignore_injected: non-comment `ignore(` found in UI business blueprints/README: hits=1 (/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmpw4q5u770/showcase.mbt:[216])
+     [PASS negative mutation rejected] readme_ui_block_ignore_injected: non-comment `ignore(` found in UI business blueprints/README: hits=1 (/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmpw4q5u770/README_bad.mbt.md:[196])
+     [PASS negative mutation rejected] root_pkg_extra_export: src/pkg.generated.mbti leaked/extra exports: values=['leaked_root_helper'] types=[] methods=[] impls=[]
+     [PASS negative mutation rejected] app_pkg_missing_phase1_root: src/app/pkg.generated.mbti missing Phase 1 root(s): ['canvas']
+     [PASS negative mutation rejected] ui_struct_field_backing_leak: src/ui/pkg.generated.mbti violation: leaked=1 (['field:VirtualView.mut canvas_backing : SoftwareCanvasBacking?']) unknown=0 ([])
+   UI facade qualification passed: mutations_rejected=10 ui_values=17 ui_types=33 ui_methods=359 builders=10 blueprints=5 leaked=0 ignore_hits=0 unknown=0
+=== test-moon native all pkgs (rc=0, 8.78s) ===
+   K1/K2 N3 moon passed=60 failed=0 unknown=0 ms/record=2.185
+   K1/K2 N4 moon passed=156 failed=0 unknown=0 ms/record=2.185
+   CanvasE1 K1 supported PushTransform PopTransform DrawRectFill DrawTextRun unsupported PushClipRect PushClipRoundedRect PushClipPath PopClip PushOpacityLayer PopOpacityLayer DrawRectStroke DrawRoundedRectFill DrawRoundedRectStroke DrawBoxShadow DrawPathFill DrawPathStroke DrawImage
+   CanvasE1 K2 native Down Move Up Cancel Grey Red Blue Undo Lost Adjust Erase Remove_Chart Caption Rebind Drop_Label Switch synthetic Enter Leave excluded Wheel (touch input)
+   CanvasE1 root canvas, non-canvas roots adaptive article counter document editor pairs windowed
+   CanvasE3 K2 moon frames=32 callbacks=38 exits=6 pixels=2539520 passed=94 failed=0 unknown=0 ms/record=0.006366
+   CanvasE4 K1 moon frames=22 pools=2 recovery=1 closeWithCapture=3 callbacks=13 pixels=3194880 passed=57 failed=0 unknown=0 ms/record=0.010164
+   CanvasE1 K1 moon frames=11 packets=4 full=2 partial=2 failed=0 unknown=0
+   CanvasE1 K2 moon callbacks=6 terminal=2 exits=1 failed=0 unknown=0
+   CanvasE1 moon passed=23 failed=0 unknown=0 ms/record=0.003007
+   CanvasE2 K1 moon frames=13 pixels=2785280 packets=12 passed=40 failed=0 unknown=0 ms/record=0.009526
+   CanvasE1 bounds moon passed=106 failed=0 unknown=0
+=== test-ui-native --c11-only (rc=0, 12.55s) ===
+   UI ABI basis_ui_enqueue_event borrows event: Bytes
+   ui_native ABI passed: moonbit_init=1 exports=9 callbacks=5 failed=0 unknown=0
+   ==> [ui_native] Linking and running C11 roundtrip + Q-01 (15-step), Q-02 (18-step), Q-03 (19-step) golden trajectories + 50,000-row scale + 200-round RSS endurance...
+   C11 endurance 200-round summary: endurance_rounds=200 rss_40=33652736 rss_80=33652736 rss_120=34340864 rss_160=34357248 rss_200=34357248 peak_rss=34357248 net_delta=704512 rss_stable=1 asan=0 clean=1
+   C11 ui_native roundtrip passed: pool_tests=4 wire_tests=2 canvas_tests=2 host_tests=2 abi_tests=3 showcase_steps=15 list_editor_steps=18 scale_50k=1 nav_canvas_steps=19 endurance_rounds=200 rss_stable=1 clean=1
+   UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+   UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+   UI nav-and-canvas golden trajectory reconciled: steps=19 bytes=540703 demo_ignore_count=0 exact_match=1 failed=0 unknown=0
+   ==> [ui_native] Compiling and running C11 roundtrip under ASan + UBSan...
+   C11 endurance 200-round summary: endurance_rounds=200 rss_40=115015680 rss_80=149241856 rss_120=183451648 rss_160=217595904 rss_200=251854848 peak_rss=251854848 net_delta=136839168 rss_stable=1 asan=1 clean=1
+   C11 ui_native roundtrip passed: pool_tests=4 wire_tests=2 canvas_tests=2 host_tests=2 abi_tests=3 showcase_steps=15 list_editor_steps=18 scale_50k=1 nav_canvas_steps=19 endurance_rounds=200 rss_stable=1 clean=1
+   Finished. moon: ran 59 tasks, now up to date
+=== android_ui JNI Clang + check-ui-jni (rc=0, 0.12s) ===
+   UI JNI verified: methods=36 callbacks=4 failed=0 unknown=0
+SUMMARY facade_med=0.032s mut=0.03s moon_native=8.78s c11_full=12.55s jni=0.12s

@@ -1,0 +1,51 @@
+=== [1] Android UI JNI syntax & symbols check ===
+UI JNI verified: methods=36 callbacks=4 failed=0 unknown=0
+
+=== [2] Upstream .deps cleanliness check ===
+dep=delta status=[]
+dep=layout status=[]
+dep=locus status=[]
+
+=== [3] Phase 1 locked paths isolation check ===
+.github/workflows/ci.yml
+platforms/android_ui/app/src/androidTest/java/lab/fluxion/basis/ui/BasisUIHostInstrumentedTest.java
+platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIActivity.java
+platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIGeometry.java
+platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIHost.java
+platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIViews.java
+platforms/android_ui/app/src/test/java/lab/fluxion/basis/ui/BasisUIGeometryUnitTest.java
+platforms/ios_ui/BasisUIHost.m
+platforms/ios_ui/BasisUIHostTests.m
+platforms/ios_ui/BasisUIViews.h
+platforms/ios_ui/BasisUIViews.m
+platforms/shared/basis_ui_host.c
+platforms/shared/basis_ui_host.h
+platforms/shared/basis_ui_roundtrip.c
+platforms/shared/basis_ui_wire.c
+platforms/shared/basis_ui_wire.h
+scripts/build-android-ui.sh
+scripts/build-ui-root.sh
+scripts/check-ui-abi.py
+scripts/check-ui-facade.py
+scripts/test-ios-ui.sh
+src/ui/builders.mbt
+src/ui/canvas.mbt
+src/ui/canvas_raster.mbt
+src/ui/canvas_raster_wbtest.mbt
+src/ui/core.mbt
+src/ui/list_editor_test.mbt
+src/ui/nav_canvas_test.mbt
+src/ui/pkg.generated.mbti
+src/ui/ui_test.mbt
+src/ui/virtual_host.mbt
+src/ui_demos/endurance_demo.mbt
+src/ui_demos/endurance_test.mbt
+src/ui_native/abi.h
+src/ui_native/entry.mbt
+src/ui_native/entry_test.mbt
+src/ui_native/pkg.generated.mbti
+src/ui_wire/codec.mbt
+src/ui_wire/pkg.generated.mbti
+src/ui_wire/types.mbt
+src/ui_wire/wire_test.mbt
+isolation_ok=1 changed_files=41 violations=0

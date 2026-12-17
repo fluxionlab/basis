@@ -1,0 +1,212 @@
+=== Upstream subpackages ===
+--- delta ---
+.deps/delta/src/core/moon.pkg
+.deps/delta/src/list/moon.pkg
+.deps/delta/src/list_ops/moon.pkg
+.deps/delta/src/map/moon.pkg
+.deps/delta/src/moon.pkg
+.deps/delta/src/patch/moon.pkg
+.deps/delta/src/relational/moon.pkg
+.deps/delta/src/selection/moon.pkg
+.deps/delta/src/set/moon.pkg
+.deps/delta/src/time/moon.pkg
+--- layout ---
+.deps/layout/src/flex/moon.pkg
+.deps/layout/src/geom/moon.pkg
+.deps/layout/src/grid/moon.pkg
+.deps/layout/src/moon.pkg
+.deps/layout/src/style/moon.pkg
+.deps/layout/src/text/moon.pkg
+.deps/layout/src/tree/moon.pkg
+.deps/layout/src/wire/moon.pkg
+--- locus ---
+.deps/locus/src/display_list/moon.pkg
+.deps/locus/src/input/moon.pkg
+.deps/locus/src/math/moon.pkg
+.deps/locus/src/moon.pkg
+.deps/locus/src/primitive/moon.pkg
+.deps/locus/src/scene/moon.pkg
+.deps/locus/src/spatial/moon.pkg
+=== src/ui/pkg.generated.mbti structs ===
+pub struct BottomSheetBuilder {
+  // private fields
+}
+pub struct BottomSheetController {
+  // private fields
+}
+pub struct ButtonBuilder {
+  // private fields
+}
+pub struct CanvasController {
+  // private fields
+}
+pub struct CanvasPointerContext {
+  // private fields
+}
+pub struct CanvasPrepareContext {
+  // private fields
+}
+pub struct CanvasStats {
+  frames_emitted : Int32
+  noop_skips : Int32
+  empty_ops_clears : Int32
+  full_redraws : Int32
+  backing_lost_count : Int32
+  pointer_calls : Int32
+  active_pointers : Int32
+  active_captures : Int32
+  prevent_parent_pointers : Int32
+  active_scene_nodes : Int32
+  active_shaped_texts : Int32
+  pending_retired_shaped_texts : Int32
+  canvas_layout_held_texts : Int32
+  a11y_node_count : Int32
+}
+pub struct CanvasViewBuilder {
+  // private fields
+}
+pub struct Color {
+  // private fields
+}
+pub struct ContainerBuilder {
+  // private fields
+}
+pub struct FourPartyTextPool {
+  // private fields
+}
+pub struct ImageBuilder {
+  // private fields
+}
+pub struct NavController {
+  // private fields
+}
+pub struct NavOverlayStats {
+  depth : Int32
+  sheet_open : Bool
+  active_page_view_id : Int32
+  active_transaction_id : Int32
+  last_transaction_id : Int32
+  progress : Double
+  departing_count : Int32
+  disposal_count : Int32
+  commit_count : Int32
+  cancel_count : Int32
+}
+pub struct NavStackBuilder {
+  // private fields
+}
+pub struct PointerEvent {
+  // private fields
+}
+pub struct RowItemCtx[T, K] {
+  // private fields
+}
+pub struct SafeAreaInsets {
+  // private fields
+}
+pub struct ScrollEvent {
+  // private fields
+}
+pub struct ScrollViewBuilder {
+  // private fields
+}
+pub struct TextBuilder {
+  // private fields
+}
+pub struct TextFieldBuilder {
+  // private fields
+}
+pub struct TextInputState {
+  text : String
+  version : Int32
+  sel_start : Int32
+  sel_end : Int32
+  marked_start : Int32
+  marked_end : Int32
+  focused : Bool
+}
+pub struct UiApp {
+  // private fields
+}
+pub struct UiStats {
+  layout_solves : Int32
+  text_measures : Int32
+  layout_cache_hits : Int32
+  submitted_frames : Int32
+  rejected_frames : Int32
+  emitted_ops : Int32
+  emitted_bytes : Int32
+  last_frame_ops : Int32
+  last_frame_layout_solves : Int32
+  last_frame_text_measures : Int32
+  stale_image_events_ignored : Int32
+  reconnect_count : Int32
+}
+pub struct ViewCtx {
+  // private fields
+}
+pub struct ViewHandle {
+  // private fields
+}
+pub struct VirtualListBuilder[T, K] {
+  // private fields
+}
+pub struct VirtualListStats {
+  total_items : Int32
+  mounted_rows : Int32
+  pinned_rows : Int32
+  departing_rows : Int32
+  peak_mounted_rows : Int32
+  peak_layout_nodes : Int32
+  window_start : Int32
+  window_end : Int32
+  scroll_offset_y : Double
+  content_width : Double
+  content_height : Double
+  patch_batches : Int32
+  refused_batches : Int32
+  fenwick_updates : Int32
+  max_width_queries : Int32
+  offset_corrections : Int32
+}
+pub struct VirtualMobileHost {
+  // private fields
+}
+pub struct VirtualView {
+  view_id : Int32
+  kind : @ui_wire.ViewKind
+  mut parent_id : Int32
+  children : Array[Int32]
+  mut rect : @ui_wire.WireRect
+  mut box_style : @ui_wire.WireBoxStyle
+  mut shaped_text : @ui_wire.WireShapedText?
+  mut image_request_id : Int32
+  mut image_tint : UInt32
+  mut image_source : String
+  mut scroll_props : @ui_wire.WireScrollProps?
+  mut scroll_offset_x : Double
+  mut scroll_offset_y : Double
+  mut scroll_offset_resets : Int32
+  mut text_input_props : @ui_wire.WireTextInputProps?
+  mut text_input_version : Int32
+  mut text_input_text : String
+  mut text_input_sel_start : Int32
+  mut text_input_sel_end : Int32
+  mut text_input_marked_start : Int32
+  mut text_input_marked_end : Int32
+  mut text_input_focused : Bool
+  mut text_input_autofill : @ui_wire.AutofillKind
+  mut text_input_placeholder : String
+  mut text_input_applied_writes : Int32
+  mut text_input_ignored_stale_writes : Int32
+  mut nav_overlay_props : @ui_wire.WireNavOverlayProps?
+  mut a11y_isolated : Bool
+  mut focus_restore_count : Int32
+  mut canvas_frame : @ui_wire.WireCanvasFrame?
+  mut canvas_held_text_ids : Array[Int32]
+  mut canvas_a11y_nodes : Array[@ui_wire.WireCanvasA11yNode]
+  mut canvas_frame_count : Int32
+  mut canvas_redraw_count : Int32
+  mut canvas_full_redraw_count : Int32
+  // private fields
+}

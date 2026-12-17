@@ -1,0 +1,25 @@
+=== Phase 1 locked path check (diff against origin/main) ===
+(empty above = 0 Phase 1 locked path modifications)
+=== Upstream .deps cleanliness ===
+.deps/delta: 7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e dirty=0
+.deps/layout: aa7a0a9256890d2c204b3a7a5b3a4c9bd69b9bea dirty=0
+.deps/locus: 116f929ff7db6be05f254072a23500578aa8f9cd dirty=0
+=== Android @Test discovery & Java token balance check ===
+Android instrumented @Test count=23 (min=23)
+Android unit @Test count=6 (min=6)
+=== Changed files in M-03 Step 2 ===
+ .../basis/ui/BasisUIHostInstrumentedTest.java      | 643 ++++++++++++++++++++-
+ .../java/lab/fluxion/basis/ui/BasisUIActivity.java |  66 ++-
+ .../java/lab/fluxion/basis/ui/BasisUIHost.java     | 146 ++++-
+ .../java/lab/fluxion/basis/ui/BasisUIViews.java    | 291 ++++++----
+ .../main/java/lab/fluxion/basis/ui/UiNative.java   |   1 +
+ platforms/android_ui/bridge_ui.c                   |  41 ++
+ platforms/ios_ui/BasisUIHost.h                     |   8 +
+ platforms/ios_ui/BasisUIHost.m                     |  64 +-
+ platforms/ios_ui/BasisUIHostTests.m                | 440 ++++++++++++++
+ platforms/ios_ui/BasisUIViews.h                    |   6 +
+ platforms/ios_ui/BasisUIViews.m                    | 190 +++---
+ scripts/build-android-ui.sh                        |   2 +-
+ scripts/check-ui-jni.py                            |   1 +
+ scripts/test-ios-ui.sh                             |   2 +-
+ 14 files changed, 1667 insertions(+), 234 deletions(-)

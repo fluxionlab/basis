@@ -1,0 +1,7 @@
+MERGED_HEAD_SHA=00ab5059265ed35e023f98ff8701f3ae5e41d20b
+ORIGIN_MAIN_AFTER=111855cfbb285dd13adc037d2c00d4c951c3a978
+IS_ANCESTOR_RC=0
+{"baseRefName":"main","headRefName":"basis-v2-hardening","mergeCommit":{"oid":"111855cfbb285dd13adc037d2c00d4c951c3a978"},"mergedAt":"2026-12-17T05:13:05Z","number":6,"state":"MERGED","url":"https://github.com/fluxionlab/basis/pull/6"}
+111855c Merge pull request #6 from fluxionlab/basis-v2-hardening
+00ab505 feat(hosts): harden iOS/Android isolation touch/focus, Android on-demand predictive back, multi-BottomSheet aggregation, and nativeReconnectExt + dynamic scale (M-03 Step 2)
+1e04b9c feat(ui): aggregate multi-BottomSheet isolation, align locus wire/canvas 16384/dangling guard, and export basis_ui_reconnect_ext (M-03 Step 1)

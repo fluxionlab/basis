@@ -1,0 +1,5 @@
+[fluxionlab/basis] test ui/ui_test.mbt:1125 ("SetBoxStyle pointer_events flag propagates for non-button on_pointer views and stays false without handler") failed: src/ui/ui_test.mbt:1174:3-1174:88@fluxionlab/basis FAILED: `false` is not true
+[fluxionlab/basis] test ui/list_editor_test.mbt:933 ("plain scroll_view scroll_to clamps out-of-bounds, negative, NaN/Inf, disabled axes, and content shrink") failed: src/ui/list_editor_test.mbt:1047:3-1047:67@fluxionlab/basis FAILED: `500 != 0`
+diff:
+-500 +0
+Total tests: 55, passed: 53, failed: 2.

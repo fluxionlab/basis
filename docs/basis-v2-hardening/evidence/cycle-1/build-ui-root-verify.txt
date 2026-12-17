@@ -1,0 +1,41 @@
+=== [A] Default root build ===
+==> [ui_root] Building single release foreign_library archive (src/ui_native)...
+Artifacts:
+  fluxionlab/basis/ui_native  native  /Users/draco/Work/fluxionlab/basis/basis-v2-hardening/_build/native/release/build/fluxionlab/basis/ui_native/ui_native.a
+==> [ui_root] Compiling generated C and shared C11 verifier...
+==> [ui_root] Verifying single moonbit_init and #borrow ABI boundaries...
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=9 callbacks=5 failed=0 unknown=0
+Built single-archive UI v2 root: out=/Users/draco/Work/fluxionlab/basis/basis-v2-hardening/_build/hosts/ui_custom_default archive=/Users/draco/Work/fluxionlab/basis/basis-v2-hardening/_build/hosts/ui_custom_default/ui_native.a generated=/Users/draco/Work/fluxionlab/basis/basis-v2-hardening/_build/hosts/ui_custom_default/ui_native.c roundtrip=/Users/draco/Work/fluxionlab/basis/basis-v2-hardening/_build/hosts/ui_custom_default/basis_ui_roundtrip moonbit_init=1
+C11 default root verification passed: depth=5 views=15 texts=3 buttons=3 press_ops=1 reconnect=1 label_matched=0 clean=1
+=== [B] Existing custom_root_template.mbt (custom_orders_root) ===
+==> [ui_root] Typechecking custom root across native, js, wasm-gc (--deny-warn)...
+==> [ui_root] Building single release foreign_library archive (src/ui_native)...
+Artifacts:
+  fluxionlab/basis/ui_native  native  /Users/draco/Work/fluxionlab/basis/basis-v2-hardening/_build/hosts/ui_custom_tpl/tmp/build.ld8krt/_build/native/release/build/fluxionlab/basis/ui_native/ui_native.a
+==> [ui_root] Compiling generated C and shared C11 verifier...
+==> [ui_root] Verifying single moonbit_init and #borrow ABI boundaries...
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=9 callbacks=5 failed=0 unknown=0
+Built single-archive UI v2 root: out=/Users/draco/Work/fluxionlab/basis/basis-v2-hardening/_build/hosts/ui_custom_tpl archive=/Users/draco/Work/fluxionlab/basis/basis-v2-hardening/_build/hosts/ui_custom_tpl/ui_native.a generated=/Users/draco/Work/fluxionlab/basis/basis-v2-hardening/_build/hosts/ui_custom_tpl/ui_native.c roundtrip=/Users/draco/Work/fluxionlab/basis/basis-v2-hardening/_build/hosts/ui_custom_tpl/basis_ui_roundtrip moonbit_init=1
+C11 default root verification passed: depth=5 views=13 texts=3 buttons=2 press_ops=1 reconnect=1 label_matched=0 clean=1
+=== [C] Positive custom root (fake @locus./@scene./@math./ignore( in comments/strings + real @style./@text./@list./@core./@ui_wire.) ===
+==> [ui_root] Typechecking custom root across native, js, wasm-gc (--deny-warn)...
+==> [ui_root] Building single release foreign_library archive (src/ui_native)...
+Artifacts:
+  fluxionlab/basis/ui_native  native  /Users/draco/Work/fluxionlab/basis/basis-v2-hardening/_build/hosts/ui_custom_subpkg/tmp/build.7jAoeF/_build/native/release/build/fluxionlab/basis/ui_native/ui_native.a
+==> [ui_root] Compiling generated C and shared C11 verifier...
+==> [ui_root] Verifying single moonbit_init and #borrow ABI boundaries...
+UI ABI basis_ui_shape borrows text: String
+UI ABI basis_ui_submit borrows frame: Bytes
+UI ABI basis_ui_enqueue_event borrows event: Bytes
+ui_native ABI passed: moonbit_init=1 exports=9 callbacks=5 failed=0 unknown=0
+Built single-archive UI v2 root: out=/Users/draco/Work/fluxionlab/basis/basis-v2-hardening/_build/hosts/ui_custom_subpkg archive=/Users/draco/Work/fluxionlab/basis/basis-v2-hardening/_build/hosts/ui_custom_subpkg/ui_native.a generated=/Users/draco/Work/fluxionlab/basis/basis-v2-hardening/_build/hosts/ui_custom_subpkg/ui_native.c roundtrip=/Users/draco/Work/fluxionlab/basis/basis-v2-hardening/_build/hosts/ui_custom_subpkg/basis_ui_roundtrip moonbit_init=1
+C11 default root verification passed: depth=2 views=3 texts=1 buttons=1 press_ops=1 reconnect=1 label_matched=0 clean=1
+=== [D] Negative custom root (real ignore( after string literal must be rejected) ===
+Custom business root /var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.s6nJezPg6A/bad_ignore_root.mbt must have 0 non-comment ignore(: found on lines [4]
+PASS: bad_ignore_root rejected as expected

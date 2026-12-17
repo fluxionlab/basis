@@ -1,0 +1,27 @@
+=== [1] ci.yml @delta ref check ===
+31:          ref: ${{ inputs.upstream_main && 'main' || '7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e' }}
+PASS: ci.yml @delta ref updated
+=== [2] build-android-ui.sh CLI & --custom-root self-test ===
+2a (--bogus): rc=2 msg=Usage: scripts/build-android-ui.sh [build|test] [--custom-root <c-file>]
+2b (--custom-root missing arg): rc=2 msg=Usage: scripts/build-android-ui.sh [build|test] [--custom-root <c-file>]
+2c (--custom-root missing file): rc=1 msg=Missing or empty custom root C source: /nonexistent/ui_native.c
+2d (--custom-root empty file): rc=1 msg=Missing or empty custom root C source: /var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.n7mzfZSKem
+2e (--custom-root valid file): rc=1 msg=scripts/build-android-ui.sh: line 52: ANDROID_HOME: Android SDK required
+2f (duplicate mode): rc=2 msg=Usage: scripts/build-android-ui.sh [build|test] [--custom-root <c-file>]
+=== [3] Android instrumented @Test discovery regex check ===
+Android instrumented tests discovered: count=16
+PASS: 16 instrumented tests cleanly parsed including activityLaunchPreservesPreselectedDefaultRoot
+=== [4] Phase 1 locked paths & .deps/* cleanliness check ===
+.github/workflows/ci.yml
+platforms/android_ui/app/src/androidTest/java/lab/fluxion/basis/ui/BasisUIHostInstrumentedTest.java
+platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIActivity.java
+platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIHost.java
+scripts/build-android-ui.sh
+scripts/build-ui-root.sh
+scripts/check-ui-facade.py
+src/ui/core.mbt
+src/ui_demos/endurance_demo.mbt
+src/ui_demos/endurance_test.mbt
+CLEAN upstream .deps/delta (7a803b7)
+CLEAN upstream .deps/layout (aa7a0a9)
+CLEAN upstream .deps/locus (116f929)

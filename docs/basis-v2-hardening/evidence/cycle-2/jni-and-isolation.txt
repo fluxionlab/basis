@@ -1,0 +1,49 @@
+=== Android JNI + Clang strict check ===
+UI JNI verified: methods=36 callbacks=4 failed=0 unknown=0
+=== Changed files vs 8c3b317 (base) ===
+.github/workflows/ci.yml
+platforms/android_ui/app/src/androidTest/java/lab/fluxion/basis/ui/BasisUIHostInstrumentedTest.java
+platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIActivity.java
+platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIHost.java
+platforms/shared/basis_ui_host.c
+platforms/shared/basis_ui_host.h
+platforms/shared/basis_ui_roundtrip.c
+platforms/shared/basis_ui_wire.c
+platforms/shared/basis_ui_wire.h
+scripts/build-android-ui.sh
+scripts/build-ui-root.sh
+scripts/check-ui-facade.py
+src/ui/builders.mbt
+src/ui/canvas.mbt
+src/ui/core.mbt
+src/ui/list_editor_test.mbt
+src/ui/pkg.generated.mbti
+src/ui/ui_test.mbt
+src/ui_demos/endurance_demo.mbt
+src/ui_demos/endurance_test.mbt
+src/ui_wire/codec.mbt
+src/ui_wire/pkg.generated.mbti
+src/ui_wire/types.mbt
+src/ui_wire/wire_test.mbt
+=== Changed files vs HEAD (M-02 Step 1 only) ===
+platforms/shared/basis_ui_host.c
+platforms/shared/basis_ui_host.h
+platforms/shared/basis_ui_roundtrip.c
+platforms/shared/basis_ui_wire.c
+platforms/shared/basis_ui_wire.h
+scripts/check-ui-facade.py
+src/ui/builders.mbt
+src/ui/canvas.mbt
+src/ui/core.mbt
+src/ui/list_editor_test.mbt
+src/ui/pkg.generated.mbti
+src/ui/ui_test.mbt
+src/ui_wire/codec.mbt
+src/ui_wire/pkg.generated.mbti
+src/ui_wire/types.mbt
+src/ui_wire/wire_test.mbt
+=== Check .deps cleanliness ===
+.deps/delta: 0 dirty files
+.deps/layout: 0 dirty files
+.deps/locus: 0 dirty files
+=== Check Phase 1 locked paths ===

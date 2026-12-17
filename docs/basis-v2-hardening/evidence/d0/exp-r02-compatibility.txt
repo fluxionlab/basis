@@ -1,0 +1,15 @@
+=== Exp R-02 Part 1: Verify Q-01/Q-02/Q-03 demos have 0 non-canvas on_pointer calls ===
+src/ui_demos/showcase.mbt: []
+src/ui_demos/list_editor_demo.mbt: []
+src/ui_demos/nav_canvas_demo.mbt: [(379, '..on_pointer(pctx => {')]
+
+=== Exp R-02 Part 2: Verify SetBoxStyle offset +52 reserved sites ===
+src/ui_wire/codec.mbt: [(483, 'SetBoxStyle(style~, ..) => {'), (486, 'raise WireError::InvalidPayload("SetBoxStyle label length overflow")'), (590, 'SetBoxStyle(view_id~, style~) => {'), (592, 'raise WireError::InvalidPayload("SetBoxStyle view_id must be > 0")'), (752, 'SetBoxStyle(view_id~, style~) => {'), (1055, 'raise WireError::InvalidPayload("SetBoxStyle view_id must be > 0")'), (1068, 'if read_i32_le(bytes, offset + 52) != 0 {'), (1069, 'raise WireError::NonZeroReserved(offset + 52)')]
+platforms/shared/basis_ui_wire.c: [(483, 'int32_t reserved = basis_ui_wire_read_i32_le(rec + 52);')]
+platforms/shared/basis_ui_wire.h: [(200, '/* SetBoxStyle */')]
+
+=== Exp R-02 Part 3: Verify Q-03 golden isolated focused inputs & captureLiveSnapshot ===
+Q-03 golden isolated+focused view occurrences: 16
+iOS captureLiveSnapshot uses isInIsolatedSubtree ? _lastFocused : 2
+Android captureLiveSnapshot uses isInIsolatedSubtree ? lastFocused : 1
+R-02_EXPERIMENT_PASS

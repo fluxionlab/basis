@@ -1,0 +1,1 @@
+UI JNI verified: methods=36 callbacks=4 failed=0 unknown=0

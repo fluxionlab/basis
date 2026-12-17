@@ -1,0 +1,13 @@
+=== [RED 1] src/ui_wire validate_locus_wire_v1 ===
+[fluxionlab/basis] test ui_wire/wire_test.mbt:3224 ("M-03 R-11: validate_locus_wire_v1 strict opcodes 4, 5, 9..17 parity with C11") failed: src/ui_wire/wire_test.mbt:3423:3-3423:81@fluxionlab/basis FAILED: `true` is not false
+Total tests: 1, passed: 0, failed: 1.
+
+=== [RED 2] src/ui canvas_raster_wbtest & nav_canvas_test ===
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:1893 ("M-03 R-11: CanvasPrepareContext::measure_and_attach_text guards dangling node before measure (zero Party 1 leak)") failed: src/ui/nav_canvas_test.mbt:1960:3-1960:33@fluxionlab/basis FAILED: `2 != 0`
+diff:
+-2 +0
+[fluxionlab/basis] test ui/nav_canvas_test.mbt:1974 ("M-03 R-10: VirtualMobileHost aggregates multi-BottomSheet isolation across close, destroy, insert, reorder, and preserves NavigationStack") failed: src/ui/nav_canvas_test.mbt:2020:3-2020:56@fluxionlab/basis FAILED: `true` is not false
+[fluxionlab/basis] test ui/canvas_raster_wbtest.mbt:369 ("M-03 R-11: SoftwareCanvasBacking and VirtualMobileHost saturate physical dims at 16384") failed: src/ui/canvas_raster_wbtest.mbt:372:3-372:33@fluxionlab/basis FAILED: `200000 != 16384`
+diff:
+-200000 +16384
+Total tests: 3, passed: 0, failed: 3.
