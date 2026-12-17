@@ -5,6 +5,7 @@ import android.content.res.Configuration;
 import android.graphics.Insets;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -20,6 +21,8 @@ import android.window.OnBackInvokedDispatcher;
  * Syncs safe area, IME keyboard inset, dynamic fontScale, dark mode, and Predictive Back.
  */
 public final class BasisUIActivity extends Activity {
+    private static final String LOG_TAG = "BasisUI";
+
     private static final class RetainedSession {
         final int instanceId;
         final BasisUIHost oldHost;
@@ -402,6 +405,14 @@ public final class BasisUIActivity extends Activity {
         }
         host.tickInstance(inst);
         syncPredictiveBackRegistration();
+        Log.i(
+                LOG_TAG,
+                "BASIS_UI_ANDROID_SMOKE mounted=1 views="
+                        + host.getActiveViewCount()
+                        + " instance="
+                        + inst
+                        + " accepted_frames="
+                        + host.getAcceptedFrames());
     }
 
     public void syncEnvironmentNow() {

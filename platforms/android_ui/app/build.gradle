@@ -5,6 +5,9 @@ plugins {
 def uiNativeDir = rootProject.file('../../_build/hosts/ui_native')
 layout.buildDirectory.set(new File(uiNativeDir, 'android'))
 
+def basisAssetsDirProp = project.findProperty('basisAssetsDir')
+def basisApplicationIdProp = project.findProperty('basisApplicationId')
+
 android {
     namespace 'lab.fluxion.basis.ui'
     compileSdk 35
@@ -12,7 +15,9 @@ android {
     ndkVersion '27.2.12479018'
 
     defaultConfig {
-        applicationId 'lab.fluxion.basis.ui'
+        applicationId (basisApplicationIdProp != null && basisApplicationIdProp.toString().trim())
+                ? basisApplicationIdProp.toString().trim()
+                : 'lab.fluxion.basis.ui'
         minSdk 30
         targetSdk 35
         versionCode 1
@@ -23,6 +28,18 @@ android {
             cmake {
                 arguments "-DMOON_HOME=${System.getProperty('user.home')}/.moon",
                           "-DUI_NATIVE_DIR=${uiNativeDir}"
+            }
+        }
+    }
+
+    if (basisAssetsDirProp != null && basisAssetsDirProp.toString().trim()) {
+        def extraAssetsDir = new File(basisAssetsDirProp.toString().trim())
+        if (!extraAssetsDir.isDirectory()) {
+            throw new GradleException("basisAssetsDir does not exist or is not a directory: ${extraAssetsDir}")
+        }
+        sourceSets {
+            main {
+                assets.srcDirs += [extraAssetsDir]
             }
         }
     }

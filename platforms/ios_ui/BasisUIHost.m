@@ -5,6 +5,7 @@
 #include <inttypes.h>
 #include <math.h>
 #include <stdatomic.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -576,12 +577,12 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                 if (basisUIIsSafeRelativeAssetPath(relPath)) {
                     NSString *resRoot = capturedBundle.resourcePath;
                     if (resRoot.length > 0U) {
-                        NSString *candidate = [resRoot stringByAppendingPathComponent:relPath];
-                        decodedImage = basisUICreateImageFromFilePath(candidate);
+                        NSString *assetsCandidate = [[resRoot stringByAppendingPathComponent:@"assets"]
+                            stringByAppendingPathComponent:relPath];
+                        decodedImage = basisUICreateImageFromFilePath(assetsCandidate);
                         if (decodedImage == nil) {
-                            NSString *alt = [[resRoot stringByAppendingPathComponent:@"assets"]
-                                stringByAppendingPathComponent:relPath];
-                            decodedImage = basisUICreateImageFromFilePath(alt);
+                            NSString *rootCandidate = [resRoot stringByAppendingPathComponent:relPath];
+                            decodedImage = basisUICreateImageFromFilePath(rootCandidate);
                         }
                         if (decodedImage != nil && decodedImage.CGImage != NULL) {
                             logicalW = (double)CGImageGetWidth(decodedImage.CGImage);
@@ -624,6 +625,14 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
             if (decodedImage != nil && logicalW > 0.0 && logicalH > 0.0) {
                 imgView.loadedImage = decodedImage;
                 [imgView setNeedsDisplay];
+                if ([capturedSource hasPrefix:@"asset://"]) {
+                    const char *srcUtf8 = capturedSource.UTF8String ?: "";
+                    printf("BASIS_UI_IOS_ASSET_LOADED source=%s width=%d height=%d\n",
+                           srcUtf8,
+                           (int)llround(logicalW),
+                           (int)llround(logicalH));
+                    fflush(stdout);
+                }
                 if (strongHost.activeInstance > 0) {
                     int32_t ok = [strongHost enqueueImageLoadedForViewId:viewId
                                                                requestId:requestId
@@ -637,6 +646,11 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
             } else {
                 imgView.loadedImage = nil;
                 [imgView setNeedsDisplay];
+                if ([capturedSource hasPrefix:@"asset://"]) {
+                    const char *srcUtf8 = capturedSource.UTF8String ?: "";
+                    printf("BASIS_UI_IOS_ASSET_FAILED source=%s\n", srcUtf8);
+                    fflush(stdout);
+                }
                 if (strongHost.activeInstance > 0) {
                     int32_t ok = [strongHost enqueueImageFailedForViewId:viewId
                                                                requestId:requestId
@@ -2890,6 +2904,11 @@ static double basisUIDynamicTypeFontScale(void) {
                                       instance:inst];
     }
     (void)[host tickInstance:inst];
+    printf("BASIS_UI_IOS_SMOKE mounted=1 views=%lu accepted_frames=%" PRId32 " instance=%" PRId32 "\n",
+           (unsigned long)[host activeViewCount],
+           host.acceptedFrames,
+           inst);
+    fflush(stdout);
 }
 
 - (void)viewDidLayoutSubviews {
