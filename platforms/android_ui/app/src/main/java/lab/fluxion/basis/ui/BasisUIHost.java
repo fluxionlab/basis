@@ -24,6 +24,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Generic Phase 2 Android Views ViewRegistry + four-party StaticLayout pool host.
@@ -36,15 +38,37 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
 
     private final int hostGen;
     private double scale;
-    private final BasisUIViews.RootContainerView rootContainer;
+    private BasisUIViews.RootContainerView rootContainer;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private FrameCommitListener frameCommitListener;
     private int hostHandle;
     private int activeInstance;
+    private int boundWakeInstance;
     private int lastSeq;
     private boolean inDraw;
     private boolean applyingDownlinkFrame;
-    private boolean scheduledAutoFlush;
+    private final AtomicBoolean flushScheduled = new AtomicBoolean(false);
+    private final AtomicBoolean wakePending = new AtomicBoolean(false);
+    private final AtomicBoolean hostDestroyed = new AtomicBoolean(false);
+    private final AtomicInteger wakeCount = new AtomicInteger(0);
+    private final AtomicInteger pendingWakeInstance = new AtomicInteger(0);
+    private int wakeFlushCount;
+
+    private final Runnable coalescedFlushRunnable = () -> {
+        flushScheduled.set(false);
+        boolean hadWake = wakePending.getAndSet(false);
+        if (hostDestroyed.get() || hostHandle <= 0) {
+            return;
+        }
+        int targetInstance = pendingWakeInstance.get();
+        if (targetInstance <= 0 || activeInstance != targetInstance) {
+            return;
+        }
+        if (hadWake) {
+            wakeFlushCount += 1;
+        }
+        tickInstance(targetInstance);
+    };
 
     public boolean deterministicMeasure;
     public boolean autoFlushInteractiveEvents;
@@ -134,8 +158,68 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
         return activeInstance;
     }
 
+    public int getWakeCount() {
+        return wakeCount.get();
+    }
+
+    public int getWakeFlushCount() {
+        return wakeFlushCount;
+    }
+
+    public int requestFrame(int instance) {
+        if (instance <= 0) {
+            return 0;
+        }
+        return nativeRequestFrame(instance);
+    }
+
+    private void unbindWakeIfBound(int instance) {
+        if (boundWakeInstance <= 0 || hostHandle <= 0) {
+            return;
+        }
+        if (instance > 0 && boundWakeInstance != instance) {
+            return;
+        }
+        int bound = boundWakeInstance;
+        boundWakeInstance = 0;
+        nativeUnbindWake(hostHandle, bound);
+    }
+
     public void setActiveInstance(int instance) {
-        this.activeInstance = instance;
+        int normalized = (instance > 0) ? instance : 0;
+        if (this.activeInstance == normalized && this.boundWakeInstance == normalized) {
+            return;
+        }
+        int oldBound = this.boundWakeInstance;
+        this.activeInstance = normalized;
+        if (oldBound > 0 && oldBound != normalized) {
+            this.boundWakeInstance = 0;
+            if (hostHandle > 0) {
+                nativeUnbindWake(hostHandle, oldBound);
+            }
+        }
+        if (normalized > 0 && hostHandle > 0 && !hostDestroyed.get()) {
+            if (nativeBindWake(hostHandle, normalized) == 1) {
+                this.boundWakeInstance = normalized;
+            }
+        }
+    }
+
+    /**
+     * Detaches this host from the old Activity during configuration-change recreation so the
+     * MoonBit instance stays alive while views, listeners, wake binding, and Activity references
+     * are cleanly released ahead of reconnectInstanceExt() on the recreated Activity.
+     */
+    public void detachForReconnect() {
+        unbindWakeIfBound(0);
+        activeInstance = 0;
+        frameCommitListener = null;
+        mainHandler.removeCallbacks(coalescedFlushRunnable);
+        flushScheduled.set(false);
+        wakePending.set(false);
+        pendingWakeInstance.set(0);
+        destroyAllViews();
+        rootContainer = null;
     }
 
     public BasisUIViews.RootContainerView getRootContainer() {
@@ -441,6 +525,10 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
             double safeLeft,
             double safeBottom,
             double safeRight) {
+        unbindWakeIfBound(instance);
+        if (activeInstance == instance) {
+            activeInstance = 0;
+        }
         updateScale(newScale);
         destroyAllViews();
         if (hostHandle <= 0 || instance <= 0) {
@@ -473,6 +561,10 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
             double safeRight,
             double keyboardInset,
             double fontScale) {
+        unbindWakeIfBound(instance);
+        if (activeInstance == instance) {
+            activeInstance = 0;
+        }
         updateScale(newScale);
         destroyAllViews();
         if (hostHandle <= 0 || instance <= 0) {
@@ -495,15 +587,15 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
     }
 
     public int disposeInstance(int instance) {
+        unbindWakeIfBound(instance);
+        if (activeInstance == instance) {
+            activeInstance = 0;
+        }
         destroyAllViews();
         if (hostHandle <= 0 || instance <= 0) {
             return 0;
         }
-        int ok = nativeDispose(hostHandle, instance);
-        if (activeInstance == instance) {
-            activeInstance = 0;
-        }
-        return ok;
+        return nativeDispose(hostHandle, instance);
     }
 
     public int stat(int instance, int field) {
@@ -807,7 +899,9 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
         }
         viewsById.clear();
         dirtyInputs.clear();
-        rootContainer.removeAllViews();
+        if (rootContainer != null) {
+            rootContainer.removeAllViews();
+        }
         if (hostHandle > 0) {
             for (int id : toRetire) {
                 nativeViewRetire(hostHandle, id);
@@ -817,7 +911,16 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
     }
 
     public int destroyHost() {
+        hostDestroyed.set(true);
+        frameCommitListener = null;
+        mainHandler.removeCallbacks(coalescedFlushRunnable);
+        flushScheduled.set(false);
+        wakePending.set(false);
+        pendingWakeInstance.set(0);
+        unbindWakeIfBound(0);
+        activeInstance = 0;
         destroyAllViews();
+        rootContainer = null;
         if (hostHandle <= 0) {
             return 0;
         }
@@ -924,8 +1027,13 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
     }
 
     @Override
+    void onWake(int instance) {
+        scheduleCoalescedFlush(instance, true);
+    }
+
+    @Override
     boolean onApplyFrame(byte[] frame) {
-        if (frame == null || frame.length < BasisUIGeometry.HEADER_BYTES) {
+        if (frame == null || frame.length < BasisUIGeometry.HEADER_BYTES || rootContainer == null) {
             return false;
         }
         int frameSeq = BasisUIGeometry.readI32LE(frame, 16);
@@ -1414,6 +1522,9 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
     }
 
     public void layoutTree() {
+        if (rootContainer == null) {
+            return;
+        }
         layoutTreeCount += 1;
         int rootW = rootContainer.getWidth();
         int rootH = rootContainer.getHeight();
@@ -1550,15 +1661,26 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
         return ok == 1;
     }
 
+    private void scheduleCoalescedFlush(int instance, boolean isWake) {
+        if (instance <= 0 || hostDestroyed.get()) {
+            return;
+        }
+        if (isWake) {
+            wakeCount.incrementAndGet();
+            wakePending.set(true);
+        }
+        pendingWakeInstance.set(instance);
+        if (!flushScheduled.compareAndSet(false, true)) {
+            return;
+        }
+        if (!mainHandler.post(coalescedFlushRunnable)) {
+            flushScheduled.set(false);
+        }
+    }
+
     private void scheduleAutoFlushIfNeeded() {
-        if (autoFlushInteractiveEvents && activeInstance > 0 && !scheduledAutoFlush) {
-            scheduledAutoFlush = true;
-            mainHandler.post(() -> {
-                scheduledAutoFlush = false;
-                if (activeInstance > 0 && hostHandle > 0) {
-                    tickInstance(activeInstance);
-                }
-            });
+        if (autoFlushInteractiveEvents && activeInstance > 0 && !hostDestroyed.get()) {
+            scheduleCoalescedFlush(activeInstance, false);
         }
     }
 
@@ -1690,7 +1812,13 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
         if (activeInstance <= 0) {
             return -1;
         }
-        return dispatchCanvasPointer(viewId, pointerId, kind, logicalX, logicalY, activeInstance);
+        int flags =
+                dispatchCanvasPointer(
+                        viewId, pointerId, kind, logicalX, logicalY, activeInstance);
+        if (flags >= 0) {
+            scheduleAutoFlushIfNeeded();
+        }
+        return flags;
     }
 
     @Override

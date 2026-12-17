@@ -5,6 +5,9 @@
 #define CHECK_UI_JNI_H
 #define JNIEXPORT
 #define JNICALL
+#define JNI_OK 0
+#define JNI_EDETACHED (-2)
+#define JNI_VERSION_1_6 0x00010006
 typedef uint8_t jboolean;
 typedef int8_t jbyte;
 typedef uint16_t jchar;
@@ -15,11 +18,21 @@ typedef struct _jobject *jobject;
 typedef jobject jweak, jclass, jstring, jarray, jbyteArray, jintArray, jdoubleArray, jobjectArray;
 typedef struct _jmethodID *jmethodID;
 typedef const struct JNINativeInterface *JNIEnv;
+typedef const struct JNIInvokeInterface *JavaVM;
+struct JNIInvokeInterface {
+    jint (*DestroyJavaVM)(JavaVM *);
+    jint (*AttachCurrentThread)(JavaVM *, JNIEnv **, void *);
+    jint (*DetachCurrentThread)(JavaVM *);
+    jint (*GetEnv)(JavaVM *, void **, jint);
+};
 struct JNINativeInterface {
     jweak (*NewWeakGlobalRef)(JNIEnv *, jobject);
     void (*DeleteWeakGlobalRef)(JNIEnv *, jweak);
+    jobject (*NewLocalRef)(JNIEnv *, jobject);
     jboolean (*IsSameObject)(JNIEnv *, jobject, jobject);
     jboolean (*ExceptionCheck)(JNIEnv *);
+    void (*ExceptionClear)(JNIEnv *);
+    jint (*GetJavaVM)(JNIEnv *, JavaVM **);
     jstring (*NewString)(JNIEnv *, const jchar *, jsize);
     jobject (*CallObjectMethod)(JNIEnv *, jobject, jmethodID, ...);
     void (*DeleteLocalRef)(JNIEnv *, jobject);

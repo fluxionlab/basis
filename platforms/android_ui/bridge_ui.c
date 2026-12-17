@@ -6,6 +6,7 @@
 #include <jni.h>
 #include <limits.h>
 #include <math.h>
+#include <stdatomic.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -27,6 +28,7 @@ typedef struct AndroidUiHost {
   int32_t last_seq;
   int32_t next_event_seq;
   int32_t next_ticket_id;
+  int32_t bound_wake_instance;
   int reject_next;
   int pool_initialized;
   basis_text_pool_t pool;
@@ -35,6 +37,7 @@ typedef struct AndroidUiHost {
   jmethodID mid_on_physical_destroy;
   jmethodID mid_on_apply_frame;
   jmethodID mid_on_decoded_locus_frame;
+  jmethodID mid_on_wake;
   JNIEnv *active_env;
   jobject active_peer;
   AndroidDrawTicketSlot *tickets;
@@ -50,6 +53,7 @@ typedef struct {
 } JniScopeGuard;
 
 static int g_moonbit_initialized = 0;
+static _Atomic(JavaVM *) g_jvm = NULL;
 static int32_t g_next_host_handle = 1;
 static AndroidUiHost *g_hosts = NULL;
 static int32_t g_live_hosts = 0;
@@ -191,6 +195,51 @@ static void android_pool_destroy_fn(void *destroy_ctx, int32_t shaped_text_id, v
     return;
   }
   (*env)->CallVoidMethod(env, h->active_peer, h->mid_on_physical_destroy, (jint)shaped_text_id);
+}
+
+static void android_wake_cb(void *ctx, int32_t instance) {
+  AndroidUiHost *h = (AndroidUiHost *)ctx;
+  if (h == NULL || instance <= 0) {
+    return;
+  }
+  JavaVM *jvm = atomic_load_explicit(&g_jvm, memory_order_acquire);
+  if (jvm == NULL || h->owner == NULL || h->mid_on_wake == NULL) {
+    return;
+  }
+  JNIEnv *env = NULL;
+  int attached = 0;
+  void *raw_env = NULL;
+  jint env_rc = (*jvm)->GetEnv(jvm, &raw_env, JNI_VERSION_1_6);
+  if (env_rc == JNI_OK && raw_env != NULL) {
+    env = (JNIEnv *)raw_env;
+  } else if (env_rc == JNI_EDETACHED) {
+    if ((*jvm)->AttachCurrentThread(jvm, &env, NULL) != JNI_OK || env == NULL) {
+      return;
+    }
+    attached = 1;
+  } else {
+    return;
+  }
+
+  /*
+   * Promote weak global ref directly without touching the non-atomic UI-thread
+   * g_live_local_refs counter; balanced DeleteLocalRef guarantees 0 JNI ref leaks.
+   */
+  jobject peer = (*env)->NewLocalRef(env, h->owner);
+  if (peer != NULL && !(*env)->ExceptionCheck(env)) {
+    (*env)->CallVoidMethod(env, peer, h->mid_on_wake, (jint)instance);
+    if ((*env)->ExceptionCheck(env)) {
+      (*env)->ExceptionClear(env);
+    }
+  } else if ((*env)->ExceptionCheck(env)) {
+    (*env)->ExceptionClear(env);
+  }
+  if (peer != NULL) {
+    (*env)->DeleteLocalRef(env, peer);
+  }
+  if (attached) {
+    (void)(*jvm)->DetachCurrentThread(jvm);
+  }
 }
 
 static BasisUiMeasureResult android_measure_cb(
@@ -469,6 +518,10 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeCreateHost(
     jint host_gen,
     jint pool_start_id) {
   ensure_moonbit_init();
+  JavaVM *jvm = NULL;
+  if ((*env)->GetJavaVM(env, &jvm) == JNI_OK && jvm != NULL) {
+    atomic_store_explicit(&g_jvm, jvm, memory_order_release);
+  }
   jclass cls = (*env)->GetObjectClass(env, peer);
   if (cls != NULL) {
     g_live_local_refs += 1;
@@ -482,9 +535,10 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeCreateHost(
   jmethodID mid_apply = (*env)->GetMethodID(env, cls, "onApplyFrame", "([B)Z");
   jmethodID mid_decoded_locus =
       (*env)->GetMethodID(env, cls, "onDecodedLocusFrame", "(I[I[I[D)V");
+  jmethodID mid_wake = (*env)->GetMethodID(env, cls, "onWake", "(I)V");
   tracked_delete_local_ref(env, cls);
   if (mid_measure == NULL || mid_destroy == NULL || mid_apply == NULL ||
-      mid_decoded_locus == NULL || (*env)->ExceptionCheck(env)) {
+      mid_decoded_locus == NULL || mid_wake == NULL || (*env)->ExceptionCheck(env)) {
     return 0;
   }
 
@@ -523,6 +577,8 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeCreateHost(
   h->mid_on_physical_destroy = mid_destroy;
   h->mid_on_apply_frame = mid_apply;
   h->mid_on_decoded_locus_frame = mid_decoded_locus;
+  h->mid_on_wake = mid_wake;
+  h->bound_wake_instance = 0;
   h->next = g_hosts;
   g_hosts = h;
   g_live_hosts += 1;
@@ -537,6 +593,11 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeDestroyHost(
   while (*link != NULL) {
     AndroidUiHost *h = *link;
     if (h->handle == (int32_t)host_handle && (*env)->IsSameObject(env, peer, h->owner)) {
+      if (h->bound_wake_instance > 0) {
+        int32_t bound = h->bound_wake_instance;
+        h->bound_wake_instance = 0;
+        basis_ui_unregister_wake(bound, h);
+      }
       *link = h->next;
       g_live_hosts -= 1;
       size_t leaked = 0U;
@@ -631,6 +692,10 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeReconnect(
   if (h == NULL || instance <= 0) {
     return 0;
   }
+  if (h->bound_wake_instance == (int32_t)instance) {
+    h->bound_wake_instance = 0;
+    basis_ui_unregister_wake((int32_t)instance, h);
+  }
   JniScopeGuard guard = enter_scope(h, env, peer);
   basis_ui_install(make_callbacks(h));
   int32_t ok = basis_ui_reconnect(
@@ -670,6 +735,10 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeReconnectExt(
   if (h == NULL || instance <= 0) {
     return 0;
   }
+  if (h->bound_wake_instance == (int32_t)instance) {
+    h->bound_wake_instance = 0;
+    basis_ui_unregister_wake((int32_t)instance, h);
+  }
   JniScopeGuard guard = enter_scope(h, env, peer);
   basis_ui_install(make_callbacks(h));
   int32_t ok = basis_ui_reconnect_ext(
@@ -700,6 +769,10 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeDispose(
   if (h == NULL || instance <= 0) {
     return 0;
   }
+  if (h->bound_wake_instance == (int32_t)instance) {
+    h->bound_wake_instance = 0;
+    basis_ui_unregister_wake((int32_t)instance, h);
+  }
   JniScopeGuard guard = enter_scope(h, env, peer);
   basis_ui_install(make_callbacks(h));
   int32_t ok = basis_ui_dispose((int32_t)instance);
@@ -707,6 +780,56 @@ JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeDispose(
   basis_ui_install(empty);
   leave_scope(guard);
   return (jint)ok;
+}
+
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeBindWake(
+    JNIEnv *env,
+    jobject peer,
+    jint host_handle,
+    jint instance) {
+  AndroidUiHost *h = find_host(env, peer, (int32_t)host_handle);
+  if (h == NULL) {
+    return 0;
+  }
+  int32_t target = (instance > 0) ? (int32_t)instance : 0;
+  if (h->bound_wake_instance > 0 && h->bound_wake_instance != target) {
+    int32_t prev = h->bound_wake_instance;
+    h->bound_wake_instance = 0;
+    basis_ui_unregister_wake(prev, h);
+  }
+  if (target > 0) {
+    h->bound_wake_instance = target;
+    basis_ui_register_wake(target, android_wake_cb, h);
+  }
+  return 1;
+}
+
+JNIEXPORT void JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeUnbindWake(
+    JNIEnv *env,
+    jobject peer,
+    jint host_handle,
+    jint instance) {
+  AndroidUiHost *h = find_host(env, peer, (int32_t)host_handle);
+  if (h == NULL) {
+    return;
+  }
+  int32_t target = (instance > 0) ? (int32_t)instance : h->bound_wake_instance;
+  if (target <= 0) {
+    return;
+  }
+  if (h->bound_wake_instance == target) {
+    h->bound_wake_instance = 0;
+  }
+  basis_ui_unregister_wake(target, h);
+}
+
+JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeRequestFrame(
+    JNIEnv *env,
+    jobject peer,
+    jint instance) {
+  (void)env;
+  (void)peer;
+  return (jint)basis_ui_request_frame((int32_t)instance);
 }
 
 JNIEXPORT jint JNICALL Java_lab_fluxion_basis_ui_UiNative_nativeStat(
