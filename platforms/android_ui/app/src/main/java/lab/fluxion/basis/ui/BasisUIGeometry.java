@@ -47,6 +47,9 @@ public final class BasisUIGeometry {
     public static final int AUTOFILL_NONE = 0;
     public static final int AUTOFILL_ONE_TIME_CODE = 1;
 
+    public static final int BOX_STYLE_FLAG_POINTER_EVENTS = 1;
+    public static final int BOX_STYLE_FLAGS_VALID_MASK = 1;
+
     public static final int SCROLL_FLAG_APPLY_OFFSET_CORRECTION = 1;
     public static final int SCROLL_FLAG_HORIZONTAL_ENABLED = 2;
     public static final int SCROLL_FLAG_VERTICAL_ENABLED = 4;

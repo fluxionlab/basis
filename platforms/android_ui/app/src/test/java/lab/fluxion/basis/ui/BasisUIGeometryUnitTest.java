@@ -92,6 +92,8 @@ public final class BasisUIGeometryUnitTest {
         assertEquals(
                 "OneTimeCode",
                 BasisUIGeometry.autofillKindName(BasisUIGeometry.AUTOFILL_ONE_TIME_CODE));
+        assertEquals(1, BasisUIGeometry.BOX_STYLE_FLAG_POINTER_EVENTS);
+        assertEquals(1, BasisUIGeometry.BOX_STYLE_FLAGS_VALID_MASK);
 
         assertEquals(0.0, BasisUIGeometry.sanitizeNonNegDouble(-0.0), 0.0);
         assertEquals(0.0, BasisUIGeometry.sanitizeNonNegDouble(-12.5), 0.0);

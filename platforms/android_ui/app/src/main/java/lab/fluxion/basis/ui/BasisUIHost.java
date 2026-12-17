@@ -366,12 +366,22 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
         if (hostHandle <= 0 || instance <= 0) {
             return 0;
         }
-        synchronizeDirtyInputs(instance);
-        int ok = nativeTick(hostHandle, instance);
-        if (ok == 0) {
-            rejectedFrames += 1;
+        int prevActive = this.activeInstance;
+        if (prevActive <= 0) {
+            this.activeInstance = instance;
         }
-        return ok;
+        try {
+            synchronizeDirtyInputs(instance);
+            int ok = nativeTick(hostHandle, instance);
+            if (ok == 0) {
+                rejectedFrames += 1;
+            }
+            return ok;
+        } finally {
+            if (prevActive <= 0) {
+                this.activeInstance = prevActive;
+            }
+        }
     }
 
     public int submitFrame(byte[] frame) {
@@ -852,6 +862,7 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
         boolean isFullSync = (flags & BasisUIGeometry.FLAG_FULL_SYNC) != 0;
 
         List<Integer> retiredIds = new ArrayList<>();
+        List<BasisUIViews.EditTextNodeView> pendingFocusCorrections = null;
         boolean geometryChanged = false;
         applyingDownlinkFrame = true;
         try {
@@ -1080,6 +1091,7 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                         double cornerRadius = BasisUIGeometry.readF64LE(frame, off + 32);
                         double opacity = BasisUIGeometry.readF64LE(frame, off + 40);
                         int units = BasisUIGeometry.readI32LE(frame, off + 48);
+                        int boxStyleFlags = BasisUIGeometry.readI32LE(frame, off + 52);
                         String label = BasisUIGeometry.readUtf16LE(frame, off + 56, units);
                         BasisUIViews.NodeView view = viewsById.get(viewId);
                         if (view != null) {
@@ -1091,6 +1103,7 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                                     opacity,
                                     a11yRole,
                                     label,
+                                    boxStyleFlags,
                                     scale);
                         }
                         break;
@@ -1178,6 +1191,12 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                                     isFullSync,
                                     scale);
                             dirtyInputs.remove(ti);
+                            if (ti.needsFocusCorrection()) {
+                                if (pendingFocusCorrections == null) {
+                                    pendingFocusCorrections = new ArrayList<>();
+                                }
+                                pendingFocusCorrections.add(ti);
+                            }
                         }
                         break;
                     }
@@ -1299,6 +1318,14 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
         this.lastSeq = frameSeq;
         this.acceptedFrames += 1;
         this.lastFrameOps = opCount;
+
+        if (pendingFocusCorrections != null) {
+            for (BasisUIViews.EditTextNodeView ti : pendingFocusCorrections) {
+                if (viewsById.get(ti.viewId) == ti) {
+                    ti.emitFocusCorrectionIfNeeded();
+                }
+            }
+        }
         return true;
     }
 
@@ -1439,12 +1466,33 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
         return ok == 1;
     }
 
+    private void scheduleAutoFlushIfNeeded() {
+        if (autoFlushInteractiveEvents && activeInstance > 0 && !scheduledAutoFlush) {
+            scheduledAutoFlush = true;
+            mainHandler.post(() -> {
+                scheduledAutoFlush = false;
+                if (activeInstance > 0 && hostHandle > 0) {
+                    tickInstance(activeInstance);
+                }
+            });
+        }
+    }
+
+    @Override
+    public boolean isApplyingDownlinkFrame() {
+        return applyingDownlinkFrame;
+    }
+
     @Override
     public boolean dispatchPointer(int kind, int viewId, double logicalX, double logicalY) {
         if (activeInstance <= 0) {
             return false;
         }
-        return enqueuePointer(kind, viewId, logicalX, logicalY, activeInstance) == 1;
+        int ok = enqueuePointer(kind, viewId, logicalX, logicalY, activeInstance);
+        if (ok == 1) {
+            scheduleAutoFlushIfNeeded();
+        }
+        return ok == 1;
     }
 
     @Override
@@ -1473,15 +1521,7 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
             return;
         }
         dirtyInputs.add(inputView);
-        if (autoFlushInteractiveEvents && activeInstance > 0 && !scheduledAutoFlush) {
-            scheduledAutoFlush = true;
-            mainHandler.post(() -> {
-                scheduledAutoFlush = false;
-                if (activeInstance > 0 && hostHandle > 0) {
-                    tickInstance(activeInstance);
-                }
-            });
-        }
+        scheduleAutoFlushIfNeeded();
     }
 
     @Override
@@ -1514,7 +1554,11 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
         if (activeInstance <= 0) {
             return false;
         }
-        return enqueueTextInputFocus(viewId, focused, activeInstance) == 1;
+        int ok = enqueueTextInputFocus(viewId, focused, activeInstance);
+        if (ok == 1) {
+            scheduleAutoFlushIfNeeded();
+        }
+        return ok == 1;
     }
 
     @Override

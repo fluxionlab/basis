@@ -21,6 +21,7 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.ViewParent;
 import android.view.accessibility.AccessibilityEvent;
@@ -136,6 +137,8 @@ public final class BasisUIViews {
 
         boolean hasActiveInstance();
 
+        boolean isApplyingDownlinkFrame();
+
         double getScale();
     }
 
@@ -202,6 +205,7 @@ public final class BasisUIViews {
         protected float cornerRadiusPx = 0f;
         protected int a11yRole = BasisUIGeometry.A11Y_NONE;
         protected boolean a11yIsolated;
+        protected boolean pointerEventsEnabled;
 
         private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint strokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -323,6 +327,38 @@ public final class BasisUIViews {
             return a11yRole;
         }
 
+        public boolean isPointerEventsEnabled() {
+            return pointerEventsEnabled;
+        }
+
+        protected boolean handlesOwnTouchEvents() {
+            return false;
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent event) {
+            if (!pointerEventsEnabled || handlesOwnTouchEvents()) {
+                return super.onTouchEvent(event);
+            }
+            if (hostSink != null) {
+                double scale = hostSink.getScale();
+                double lx = BasisUIGeometry.pixelToLogical(Math.round(event.getX()), scale);
+                double ly = BasisUIGeometry.pixelToLogical(Math.round(event.getY()), scale);
+                int action = event.getActionMasked();
+                if (action == MotionEvent.ACTION_DOWN) {
+                    hostSink.dispatchPointer(
+                            BasisUIGeometry.UPLINK_POINTER_DOWN, viewId, lx, ly);
+                } else if (action == MotionEvent.ACTION_UP) {
+                    hostSink.dispatchPointer(
+                            BasisUIGeometry.UPLINK_POINTER_UP, viewId, lx, ly);
+                } else if (action == MotionEvent.ACTION_CANCEL) {
+                    hostSink.dispatchPointer(
+                            BasisUIGeometry.UPLINK_POINTER_CANCEL, viewId, lx, ly);
+                }
+            }
+            return true;
+        }
+
         /**
          * Updates snapped pixel bounds. Only marks dirty / calls requestLayout() when the
          * snapped pixel rectangle actually changed.
@@ -357,12 +393,15 @@ public final class BasisUIViews {
                 double opacity,
                 int a11yRole,
                 String a11yLabel,
+                int boxStyleFlags,
                 double scale) {
             this.bgArgb = BasisUIGeometry.rgbaToArgb(bgRgba);
             this.borderArgb = BasisUIGeometry.rgbaToArgb(borderRgba);
             this.borderWidthPx = (float) (borderWidth * scale);
             this.cornerRadiusPx = (float) (cornerRadius * scale);
             this.a11yRole = a11yRole;
+            this.pointerEventsEnabled =
+                    (boxStyleFlags & BasisUIGeometry.BOX_STYLE_FLAG_POINTER_EVENTS) != 0;
             setAlpha((float) opacity);
             String label = (a11yLabel != null) ? a11yLabel : "";
             setContentDescription(label);
@@ -534,6 +573,11 @@ public final class BasisUIViews {
             });
         }
 
+        @Override
+        protected boolean handlesOwnTouchEvents() {
+            return true;
+        }
+
         public boolean triggerPress() {
             if (hostSink == null) {
                 return false;
@@ -668,9 +712,17 @@ public final class BasisUIViews {
         private final class InnerScrollView extends ScrollView {
             boolean disallowIntercept;
             int canvasPreemptCount;
+            private final int touchSlop;
+            private boolean horizDragging;
+            private int activePointerId = MotionEvent.INVALID_POINTER_ID;
+            private float downX;
+            private float downY;
+            private float lastMotionX;
+            private float lastMotionY;
 
             InnerScrollView(Context context) {
                 super(context);
+                this.touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
                 setSaveEnabled(false);
                 setOverScrollMode(OVER_SCROLL_NEVER);
                 setVerticalScrollBarEnabled(false);
@@ -679,21 +731,229 @@ public final class BasisUIViews {
                 setClipChildren(true);
             }
 
+            boolean isHorizontalEnabled() {
+                return !hasScrollProps
+                        || (scrollFlags & BasisUIGeometry.SCROLL_FLAG_HORIZONTAL_ENABLED) != 0;
+            }
+
+            boolean isVerticalEnabled() {
+                return !hasScrollProps
+                        || (scrollFlags & BasisUIGeometry.SCROLL_FLAG_VERTICAL_ENABLED) != 0;
+            }
+
+            int maxScrollXPx() {
+                if (!isHorizontalEnabled()) {
+                    return 0;
+                }
+                int vw = Math.max(getWidth(), pixelWidth());
+                int cw = Math.max(contentWidthPx, contentContainer.getWidth());
+                return Math.max(0, cw - vw);
+            }
+
+            int maxScrollYPx() {
+                if (!isVerticalEnabled()) {
+                    return 0;
+                }
+                int vh = Math.max(getHeight(), pixelHeight());
+                int ch = Math.max(contentHeightPx, contentContainer.getHeight());
+                return Math.max(0, ch - vh);
+            }
+
+            int clampAxisScrollX(int x) {
+                if (!isHorizontalEnabled()) {
+                    return 0;
+                }
+                return BasisUIGeometry.clampInt(x, 0, maxScrollXPx());
+            }
+
+            int clampAxisScrollY(int y) {
+                if (!isVerticalEnabled()) {
+                    return 0;
+                }
+                return BasisUIGeometry.clampInt(y, 0, maxScrollYPx());
+            }
+
+            @Override
+            public void scrollTo(int x, int y) {
+                int clampedX = clampAxisScrollX(x);
+                int clampedY = clampAxisScrollY(y);
+                super.scrollTo(clampedX, clampedY);
+            }
+
             @Override
             public void requestDisallowInterceptTouchEvent(boolean disallowIntercept) {
                 this.disallowIntercept = disallowIntercept;
+                if (disallowIntercept) {
+                    horizDragging = false;
+                }
                 super.requestDisallowInterceptTouchEvent(disallowIntercept);
             }
 
             @Override
             public boolean onInterceptTouchEvent(MotionEvent ev) {
-                if (ev.getActionMasked() == MotionEvent.ACTION_DOWN && canvasPreemptCount == 0) {
+                int action = ev.getActionMasked();
+                if (action == MotionEvent.ACTION_DOWN && canvasPreemptCount == 0) {
                     disallowIntercept = false;
+                    horizDragging = false;
+                    activePointerId = ev.getPointerId(0);
+                    downX = ev.getX();
+                    downY = ev.getY();
+                    lastMotionX = downX;
+                    lastMotionY = downY;
                 }
                 if (disallowIntercept || canvasPreemptCount > 0) {
+                    horizDragging = false;
+                    return false;
+                }
+                boolean horiz = isHorizontalEnabled();
+                boolean vert = isVerticalEnabled();
+                if (!horiz && !vert) {
+                    return false;
+                }
+                if (horiz && action == MotionEvent.ACTION_MOVE) {
+                    int ptrIdx = (activePointerId != MotionEvent.INVALID_POINTER_ID)
+                            ? ev.findPointerIndex(activePointerId)
+                            : 0;
+                    if (ptrIdx >= 0) {
+                        float x = ev.getX(ptrIdx);
+                        float y = ev.getY(ptrIdx);
+                        float dx = x - downX;
+                        float dy = y - downY;
+                        if (Math.abs(dx) > touchSlop && (!vert || Math.abs(dx) >= Math.abs(dy))) {
+                            horizDragging = true;
+                            lastMotionX = downX;
+                            lastMotionY = downY;
+                            ViewParent parent = getParent();
+                            if (parent != null) {
+                                parent.requestDisallowInterceptTouchEvent(true);
+                            }
+                            return true;
+                        }
+                    }
+                } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    horizDragging = false;
+                    activePointerId = MotionEvent.INVALID_POINTER_ID;
+                }
+                if (!vert) {
                     return false;
                 }
                 return super.onInterceptTouchEvent(ev);
+            }
+
+            @Override
+            public boolean onTouchEvent(MotionEvent ev) {
+                if (disallowIntercept || canvasPreemptCount > 0) {
+                    horizDragging = false;
+                    return false;
+                }
+                boolean horiz = isHorizontalEnabled();
+                boolean vert = isVerticalEnabled();
+                if (!horiz && !vert) {
+                    return false;
+                }
+                int action = ev.getActionMasked();
+                if (horiz
+                        && (!vert
+                                || horizDragging
+                                || action == MotionEvent.ACTION_DOWN
+                                || action == MotionEvent.ACTION_MOVE)) {
+                    if (action == MotionEvent.ACTION_DOWN) {
+                        activePointerId = ev.getPointerId(0);
+                        downX = ev.getX();
+                        downY = ev.getY();
+                        lastMotionX = downX;
+                        lastMotionY = downY;
+                        horizDragging = false;
+                        if (!vert) {
+                            return true;
+                        }
+                        return super.onTouchEvent(ev);
+                    } else if (action == MotionEvent.ACTION_MOVE) {
+                        int ptrIdx = (activePointerId != MotionEvent.INVALID_POINTER_ID)
+                                ? ev.findPointerIndex(activePointerId)
+                                : 0;
+                        if (ptrIdx < 0) {
+                            ptrIdx = 0;
+                            activePointerId = ev.getPointerId(0);
+                        }
+                        float x = ev.getX(ptrIdx);
+                        float y = ev.getY(ptrIdx);
+                        if (!horizDragging) {
+                            float totalDx = x - downX;
+                            float totalDy = y - downY;
+                            if (Math.abs(totalDx) > touchSlop
+                                    && (!vert || Math.abs(totalDx) >= Math.abs(totalDy))) {
+                                horizDragging = true;
+                                lastMotionX = downX;
+                                lastMotionY = downY;
+                                ViewParent parent = getParent();
+                                if (parent != null) {
+                                    parent.requestDisallowInterceptTouchEvent(true);
+                                }
+                            }
+                        }
+                        if (horizDragging) {
+                            int deltaX = Math.round(lastMotionX - x);
+                            int deltaY = vert ? Math.round(lastMotionY - y) : 0;
+                            lastMotionX = x;
+                            lastMotionY = y;
+                            if (deltaX != 0 || deltaY != 0) {
+                                int targetX = clampAxisScrollX(getScrollX() + deltaX);
+                                int targetY = clampAxisScrollY(getScrollY() + deltaY);
+                                overrideScrollFlags = true;
+                                overrideDragging = true;
+                                overrideDecelerating = false;
+                                try {
+                                    scrollTo(targetX, targetY);
+                                } finally {
+                                    overrideScrollFlags = false;
+                                }
+                            }
+                            return true;
+                        }
+                        if (!vert) {
+                            return true;
+                        }
+                        return super.onTouchEvent(ev);
+                    } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                        boolean wasHoriz = horizDragging;
+                        horizDragging = false;
+                        activePointerId = MotionEvent.INVALID_POINTER_ID;
+                        if (wasHoriz) {
+                            overrideScrollFlags = true;
+                            overrideDragging = false;
+                            overrideDecelerating = false;
+                            try {
+                                dispatchNativeScrollChanged(getScrollX(), getScrollY());
+                            } finally {
+                                overrideScrollFlags = false;
+                            }
+                            return true;
+                        }
+                        if (!vert) {
+                            return true;
+                        }
+                        return super.onTouchEvent(ev);
+                    } else if (action == MotionEvent.ACTION_POINTER_UP) {
+                        int pointerIndex = ev.getActionIndex();
+                        int pointerId = ev.getPointerId(pointerIndex);
+                        if (pointerId == activePointerId) {
+                            int newIndex = (pointerIndex == 0) ? 1 : 0;
+                            if (newIndex < ev.getPointerCount()) {
+                                activePointerId = ev.getPointerId(newIndex);
+                                lastMotionX = ev.getX(newIndex);
+                                lastMotionY = ev.getY(newIndex);
+                            } else {
+                                activePointerId = MotionEvent.INVALID_POINTER_ID;
+                            }
+                        }
+                        return !vert || horizDragging || super.onTouchEvent(ev);
+                    }
+                }
+                if (!vert) {
+                    return false;
+                }
+                return super.onTouchEvent(ev);
             }
 
             @Override
@@ -742,11 +1002,19 @@ public final class BasisUIViews {
                 try {
                     super.onLayout(changed, l, t, r, b);
                     if (pendingCorrection) {
-                        if (getScrollX() != pendingScrollXPx || getScrollY() != pendingScrollYPx) {
-                            scrollTo(pendingScrollXPx, pendingScrollYPx);
+                        int targetX = clampAxisScrollX(pendingScrollXPx);
+                        int targetY = clampAxisScrollY(pendingScrollYPx);
+                        if (getScrollX() != targetX || getScrollY() != targetY) {
+                            scrollTo(targetX, targetY);
                             offsetCorrectionCount += 1;
                         }
                         pendingCorrection = false;
+                    } else {
+                        int clampedX = clampAxisScrollX(getScrollX());
+                        int clampedY = clampAxisScrollY(getScrollY());
+                        if (getScrollX() != clampedX || getScrollY() != clampedY) {
+                            scrollTo(clampedX, clampedY);
+                        }
                     }
                 } finally {
                     installingScroll = false;
@@ -811,6 +1079,7 @@ public final class BasisUIViews {
                 double offsetX,
                 double offsetY,
                 double scale) {
+            boolean flagsChanged = (!this.hasScrollProps || this.scrollFlags != flags);
             this.hasScrollProps = true;
             this.scrollFlags = flags;
             boolean applyCorrection =
@@ -837,16 +1106,27 @@ public final class BasisUIViews {
             }
 
             if (applyCorrection) {
-                int targetX = BasisUIGeometry.snapPixels(
-                        BasisUIGeometry.sanitizeNonNegDouble(offsetX), scale);
-                int targetY = BasisUIGeometry.snapPixels(
-                        BasisUIGeometry.sanitizeNonNegDouble(offsetY), scale);
+                int targetX = innerScrollView.clampAxisScrollX(
+                        BasisUIGeometry.snapPixels(
+                                BasisUIGeometry.sanitizeNonNegDouble(offsetX), scale));
+                int targetY = innerScrollView.clampAxisScrollY(
+                        BasisUIGeometry.snapPixels(
+                                BasisUIGeometry.sanitizeNonNegDouble(offsetY), scale));
                 this.pendingScrollXPx = targetX;
                 this.pendingScrollYPx = targetY;
                 this.pendingCorrection = true;
                 if (geomChanged
                         || innerScrollView.getScrollX() != targetX
                         || innerScrollView.getScrollY() != targetY) {
+                    innerScrollView.requestLayout();
+                    requestLayout();
+                    geomChanged = true;
+                }
+            } else if (flagsChanged) {
+                int clampedX = innerScrollView.clampAxisScrollX(innerScrollView.getScrollX());
+                int clampedY = innerScrollView.clampAxisScrollY(innerScrollView.getScrollY());
+                if (innerScrollView.getScrollX() != clampedX
+                        || innerScrollView.getScrollY() != clampedY) {
                     innerScrollView.requestLayout();
                     requestLayout();
                     geomChanged = true;
@@ -858,8 +1138,10 @@ public final class BasisUIViews {
         public void setScrollOffset(
                 double offsetX, double offsetY, boolean dragging, boolean decelerating) {
             double scale = (hostSink != null) ? hostSink.getScale() : 2.0;
-            int targetX = BasisUIGeometry.snapPixels(offsetX, scale);
-            int targetY = BasisUIGeometry.snapPixels(offsetY, scale);
+            int targetX = innerScrollView.clampAxisScrollX(
+                    BasisUIGeometry.snapPixels(offsetX, scale));
+            int targetY = innerScrollView.clampAxisScrollY(
+                    BasisUIGeometry.snapPixels(offsetY, scale));
             overrideScrollFlags = true;
             overrideDragging = dragging;
             overrideDecelerating = decelerating;
@@ -883,10 +1165,14 @@ public final class BasisUIViews {
                 return;
             }
             double scale = hostSink.getScale();
-            double ox = BasisUIGeometry.sanitizeNonNegDouble(
-                    BasisUIGeometry.pixelToLogical(scrollXPx, scale));
-            double oy = BasisUIGeometry.sanitizeNonNegDouble(
-                    BasisUIGeometry.pixelToLogical(scrollYPx, scale));
+            double ox = innerScrollView.isHorizontalEnabled()
+                    ? BasisUIGeometry.sanitizeNonNegDouble(
+                            BasisUIGeometry.pixelToLogical(scrollXPx, scale))
+                    : 0.0;
+            double oy = innerScrollView.isVerticalEnabled()
+                    ? BasisUIGeometry.sanitizeNonNegDouble(
+                            BasisUIGeometry.pixelToLogical(scrollYPx, scale))
+                    : 0.0;
             double vw = BasisUIGeometry.sanitizeNonNegDouble(
                     BasisUIGeometry.pixelToLogical(innerScrollView.getWidth(), scale));
             double vh = BasisUIGeometry.sanitizeNonNegDouble(
@@ -1202,6 +1488,8 @@ public final class BasisUIViews {
 
         private int appliedWriteCount;
         private int ignoredStaleWriteCount;
+        private boolean needsFocusCorrection;
+        private int focusCorrectionCount;
 
         public EditTextNodeView(Context context, int viewId, int viewKind, HostSink sink) {
             super(context, viewId, viewKind, sink);
@@ -1232,6 +1520,43 @@ public final class BasisUIViews {
 
         public int getIgnoredStaleWriteCount() {
             return ignoredStaleWriteCount;
+        }
+
+        public boolean needsFocusCorrection() {
+            return needsFocusCorrection;
+        }
+
+        public int getFocusCorrectionCount() {
+            return focusCorrectionCount;
+        }
+
+        public boolean emitFocusCorrectionIfNeeded() {
+            if (!needsFocusCorrection) {
+                return false;
+            }
+            needsFocusCorrection = false;
+            if (isInIsolatedSubtree()) {
+                this.lastFocused = true;
+                return false;
+            }
+            if (!innerEditText.isFocused() && editable) {
+                installing = true;
+                try {
+                    innerEditText.requestFocus();
+                } finally {
+                    installing = false;
+                }
+            }
+            if (innerEditText.isFocused()) {
+                this.lastFocused = true;
+                return false;
+            }
+            this.lastFocused = false;
+            this.focusCorrectionCount += 1;
+            if (hostSink == null || !hostSink.hasActiveInstance()) {
+                return false;
+            }
+            return hostSink.dispatchTextInputFocus(viewId, false);
         }
 
         void watchComposingSpans() {
@@ -1439,6 +1764,7 @@ public final class BasisUIViews {
                 boolean isFullSync,
                 double scale) {
             installing = true;
+            this.needsFocusCorrection = false;
             try {
                 this.hasTextInputProps = true;
                 this.autofillKind = autofillKind;
@@ -1481,7 +1807,11 @@ public final class BasisUIViews {
                                 }
                             }
                         }
-                        this.lastFocused = innerEditText.isFocused();
+                        boolean isNowFocused = innerEditText.isFocused();
+                        this.lastFocused = isNowFocused;
+                        if (wantFocused && !isNowFocused) {
+                            this.needsFocusCorrection = true;
+                        }
                     }
                 }
 
@@ -1531,6 +1861,10 @@ public final class BasisUIViews {
             } finally {
                 installing = false;
             }
+            if (this.needsFocusCorrection
+                    && (hostSink == null || !hostSink.isApplyingDownlinkFrame())) {
+                emitFocusCorrectionIfNeeded();
+            }
         }
 
         @Override
@@ -1566,6 +1900,7 @@ public final class BasisUIViews {
                 double opacity,
                 int a11yRole,
                 String a11yLabel,
+                int boxStyleFlags,
                 double scale) {
             super.applyBoxStyle(
                     bgRgba,
@@ -1575,6 +1910,7 @@ public final class BasisUIViews {
                     opacity,
                     a11yRole,
                     a11yLabel,
+                    boxStyleFlags,
                     scale);
             String label = (a11yLabel != null) ? a11yLabel : "";
             CharSequence prevDesc = innerEditText.getContentDescription();

@@ -3,6 +3,7 @@ package lab.fluxion.basis.ui;
 import static org.junit.Assert.*;
 
 import android.graphics.Bitmap;
+import android.graphics.Canvas;
 import android.os.SystemClock;
 import android.text.StaticLayout;
 import android.util.Base64;
@@ -14,6 +15,7 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityNodeProvider;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
+import android.widget.ScrollView;
 
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -27,6 +29,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Locale;
 import java.util.zip.GZIPOutputStream;
 
 @RunWith(AndroidJUnit4.class)
@@ -204,6 +207,17 @@ public final class BasisUIHostInstrumentedTest {
 
     private static int appendSetBoxStyle(
             byte[] buf, int off, int viewId, int bgRgba, int a11yRole, String label) {
+        return appendSetBoxStyle(buf, off, viewId, bgRgba, a11yRole, label, 0);
+    }
+
+    private static int appendSetBoxStyle(
+            byte[] buf,
+            int off,
+            int viewId,
+            int bgRgba,
+            int a11yRole,
+            String label,
+            int boxStyleFlags) {
         int units = label.length();
         int raw = 56 + units * 2;
         int recLen = BasisUIGeometry.align8(raw);
@@ -219,11 +233,181 @@ public final class BasisUIHostInstrumentedTest {
         BasisUIGeometry.putF64LE(buf, off + 32, 0.0);
         BasisUIGeometry.putF64LE(buf, off + 40, 1.0);
         BasisUIGeometry.putI32LE(buf, off + 48, units);
-        BasisUIGeometry.putI32LE(buf, off + 52, 0);
+        BasisUIGeometry.putI32LE(buf, off + 52, boxStyleFlags);
         for (int i = 0; i < units; i++) {
             BasisUIGeometry.putU16LE(buf, off + 56 + i * 2, label.charAt(i));
         }
         return recLen;
+    }
+
+    private static final class RecordingHostSink implements BasisUIViews.HostSink {
+        final double scale;
+        final List<String> pointerEvents = new ArrayList<>();
+        final List<Integer> pressViewIds = new ArrayList<>();
+        final List<String> scrollEvents = new ArrayList<>();
+        final List<String> focusEvents = new ArrayList<>();
+
+        RecordingHostSink(double scale) {
+            this.scale = scale;
+        }
+
+        void reset() {
+            pointerEvents.clear();
+            pressViewIds.clear();
+            scrollEvents.clear();
+            focusEvents.clear();
+        }
+
+        @Override
+        public boolean drawShapedText(
+                int shapedTextId,
+                Canvas canvas,
+                int widthPx,
+                int heightPx,
+                int textArgb,
+                boolean centered) {
+            return false;
+        }
+
+        @Override
+        public boolean drawCanvasShapedText(
+                int shapedTextId,
+                Canvas canvas,
+                float x,
+                float y,
+                float w,
+                float h,
+                int textArgb,
+                double targetScale) {
+            return false;
+        }
+
+        @Override
+        public boolean dispatchPress(int viewId) {
+            pressViewIds.add(viewId);
+            return true;
+        }
+
+        @Override
+        public boolean dispatchPointer(int kind, int viewId, double logicalX, double logicalY) {
+            pointerEvents.add(
+                    String.format(Locale.ROOT, "%d:%d:%.2f:%.2f", viewId, kind, logicalX, logicalY));
+            return true;
+        }
+
+        @Override
+        public boolean dispatchScroll(
+                int viewId,
+                double offsetX,
+                double offsetY,
+                double viewportW,
+                double viewportH,
+                boolean dragging,
+                boolean decelerating) {
+            scrollEvents.add(
+                    String.format(Locale.ROOT, "%d:%.2f:%.2f", viewId, offsetX, offsetY));
+            return true;
+        }
+
+        @Override
+        public void noteTextInputDirty(BasisUIViews.EditTextNodeView inputView) {}
+
+        @Override
+        public boolean dispatchTextInputSnapshot(
+                int viewId,
+                int version,
+                String text,
+                int selStart,
+                int selEnd,
+                int markedStart,
+                int markedEnd,
+                boolean focused) {
+            return true;
+        }
+
+        @Override
+        public boolean dispatchTextInputFocus(int viewId, boolean focused) {
+            focusEvents.add(viewId + ":" + (focused ? 1 : 0));
+            return true;
+        }
+
+        @Override
+        public boolean dispatchNavTransaction(
+                int viewId, int phase, int transactionId, double progress) {
+            return true;
+        }
+
+        @Override
+        public int nextNavTransactionId(int viewId) {
+            return 1;
+        }
+
+        @Override
+        public void noteObservedNavTransactionId(int viewId, int transactionId) {}
+
+        @Override
+        public int dispatchCanvasPointer(
+                int viewId, int pointerId, int kind, double logicalX, double logicalY) {
+            return 0;
+        }
+
+        @Override
+        public boolean dispatchCanvasA11yAction(int viewId, int action, int itemId) {
+            return true;
+        }
+
+        @Override
+        public boolean dispatchCanvasBackingLost(int viewId) {
+            return true;
+        }
+
+        @Override
+        public int[] computeCanvasBackingSize(
+                double logicalWidth, double logicalHeight, double scale) {
+            return new int[] { 1, 1 };
+        }
+
+        @Override
+        public boolean decodeLocusWire(
+                int viewId,
+                byte[] frameBytes,
+                int wireOffset,
+                int wireLen,
+                double scale,
+                int backingW,
+                int backingH) {
+            return false;
+        }
+
+        @Override
+        public void noteCanvasBackingAllocated() {}
+
+        @Override
+        public void noteCanvasBackingReleased() {}
+
+        @Override
+        public void onEditTextRequestLayout() {}
+
+        @Override
+        public void onEditTextMeasure() {}
+
+        @Override
+        public void focusFallbackContainer() {}
+
+        @Override
+        public boolean hasActiveInstance() {
+            return true;
+        }
+
+        @Override
+        public boolean isApplyingDownlinkFrame() {
+            return false;
+        }
+
+        @Override
+        public double getScale() {
+            return scale;
+        }
     }
 
     private static int appendSetShapedText(
@@ -3691,16 +3875,610 @@ public final class BasisUIHostInstrumentedTest {
             bodyCompleted = true;
         } finally {
             if (needRestore) {
+                final boolean assertRestore = bodyCompleted;
                 try (ActivityScenario<BasisUIActivity> restore =
                         ActivityScenario.launch(BasisUIActivity.class)) {
                     awaitMounted(restore);
                     restore.onActivity(activity -> {
                         int restored = activity.uiHost.selectRoot(BasisUIGeometry.ROOT_SHOWCASE);
-                        if (bodyCompleted) {
+                        if (assertRestore) {
                             assertEquals(1, restored);
                         }
                     });
                 }
+            }
+        }
+    }
+
+    @Test
+    public void nonButtonBoxPointerEventsMotionEventAndContainerPassthrough() {
+        try (ActivityScenario<BasisUIActivity> scenario = ActivityScenario.launch(BasisUIActivity.class)) {
+            awaitMounted(scenario);
+            final BasisUIViews.RootContainerView[] stageHolder = new BasisUIViews.RootContainerView[1];
+            final BasisUIHost[] hostHolder = new BasisUIHost[1];
+            final RecordingHostSink spy = new RecordingHostSink(2.0);
+            final long[] t0Holder = new long[1];
+
+            try {
+                scenario.onActivity(activity -> {
+                    BasisUIViews.RootContainerView stage = new BasisUIViews.RootContainerView(activity);
+                    activity.screen.addView(stage);
+                    BasisUIHost host = new BasisUIHost(51, 1, 2.0, stage);
+                    stageHolder[0] = stage;
+                    hostHolder[0] = host;
+
+                    byte[] frame = new byte[2048];
+                    // Negative control: unknown SetBoxStyle flag bit (2) MUST be rejected.
+                    int off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendCreateView(frame, off, 1, BasisUIGeometry.VIEW_BOX);
+                    off += appendInsertChild(frame, off, 0, 1, 0);
+                    off += appendSetBoxStyle(
+                            frame, off, 1, 0x2563ebff, BasisUIGeometry.A11Y_GROUP, "Bad", 2);
+                    initDownlinkHeader(frame, off, 51, 1, 0, 3, BasisUIGeometry.FLAG_FULL_SYNC);
+                    assertEquals(0, host.submitFrame(Arrays.copyOf(frame, off)));
+                    assertEquals(0, host.getActiveViewCount());
+
+                    // Frame 1: Stack(1) -> [Box(2, pointer_events=1), Box(3, pointer_events=0 overlapping on top), Button(4, pointer_events=1)]
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendCreateView(frame, off, 1, BasisUIGeometry.VIEW_STACK);
+                    off += appendCreateView(frame, off, 2, BasisUIGeometry.VIEW_BOX);
+                    off += appendCreateView(frame, off, 3, BasisUIGeometry.VIEW_BOX);
+                    off += appendCreateView(frame, off, 4, BasisUIGeometry.VIEW_BUTTON);
+                    off += appendInsertChild(frame, off, 0, 1, 0);
+                    off += appendInsertChild(frame, off, 1, 2, 0);
+                    off += appendInsertChild(frame, off, 1, 3, 1);
+                    off += appendInsertChild(frame, off, 1, 4, 2);
+                    off += appendSetLayoutFrame(frame, off, 1, 0.0, 0.0, 300.0, 200.0);
+                    off += appendSetLayoutFrame(frame, off, 2, 0.0, 0.0, 200.0, 100.0);
+                    off += appendSetLayoutFrame(frame, off, 3, 0.0, 0.0, 200.0, 100.0);
+                    off += appendSetLayoutFrame(frame, off, 4, 0.0, 110.0, 200.0, 50.0);
+                    off += appendSetBoxStyle(
+                            frame, off, 1, 0, BasisUIGeometry.A11Y_GROUP, "RootStack", 0);
+                    off += appendSetBoxStyle(
+                            frame,
+                            off,
+                            2,
+                            0x2563ebff,
+                            BasisUIGeometry.A11Y_GROUP,
+                            "PointerBox",
+                            BasisUIGeometry.BOX_STYLE_FLAG_POINTER_EVENTS);
+                    off += appendSetBoxStyle(
+                            frame, off, 3, 0, BasisUIGeometry.A11Y_GROUP, "OverlayBox", 0);
+                    off += appendSetBoxStyle(
+                            frame,
+                            off,
+                            4,
+                            0x16a34aff,
+                            BasisUIGeometry.A11Y_BUTTON,
+                            "PointerButton",
+                            BasisUIGeometry.BOX_STYLE_FLAG_POINTER_EVENTS);
+                    initDownlinkHeader(frame, off, 51, 1, 0, 16, BasisUIGeometry.FLAG_FULL_SYNC);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+
+                    BasisUIViews.NodeView stack = host.viewForId(1);
+                    BasisUIViews.NodeView box2 = host.viewForId(2);
+                    BasisUIViews.NodeView box3 = host.viewForId(3);
+                    BasisUIViews.ButtonNodeView btn4 =
+                            (BasisUIViews.ButtonNodeView) host.viewForId(4);
+                    assertNotNull(stack);
+                    assertNotNull(box2);
+                    assertNotNull(box3);
+                    assertNotNull(btn4);
+                    assertFalse(stack.isPointerEventsEnabled());
+                    assertTrue(box2.isPointerEventsEnabled());
+                    assertFalse(box3.isPointerEventsEnabled());
+                    assertTrue(btn4.isPointerEventsEnabled());
+
+                    box2.hostSink = spy;
+                    box3.hostSink = spy;
+                    btn4.hostSink = spy;
+
+                    // Real MotionEvent dispatched to stack at pixel (100, 60) = logical (50, 30):
+                    // non-listening box3 on top passes through to pointer-listening box2 underneath!
+                    long t0 = SystemClock.uptimeMillis();
+                    t0Holder[0] = t0;
+                    MotionEvent down = MotionEvent.obtain(t0, t0, MotionEvent.ACTION_DOWN, 100f, 60f, 0);
+                    MotionEvent move = MotionEvent.obtain(t0, t0 + 10, MotionEvent.ACTION_MOVE, 110f, 70f, 0);
+                    MotionEvent up = MotionEvent.obtain(t0, t0 + 20, MotionEvent.ACTION_UP, 120f, 80f, 0);
+                    try {
+                        assertTrue(stack.dispatchTouchEvent(down));
+                        assertTrue(stack.dispatchTouchEvent(move));
+                        assertTrue(stack.dispatchTouchEvent(up));
+                    } finally {
+                        down.recycle();
+                        move.recycle();
+                        up.recycle();
+                    }
+
+                    MotionEvent down2 = MotionEvent.obtain(t0 + 40, t0 + 40, MotionEvent.ACTION_DOWN, 80f, 40f, 0);
+                    MotionEvent cancel2 = MotionEvent.obtain(t0 + 40, t0 + 50, MotionEvent.ACTION_CANCEL, 80f, 40f, 0);
+                    try {
+                        assertTrue(stack.dispatchTouchEvent(down2));
+                        assertTrue(stack.dispatchTouchEvent(cancel2));
+                    } finally {
+                        down2.recycle();
+                        cancel2.recycle();
+                    }
+
+                    assertEquals(4, spy.pointerEvents.size());
+                    assertEquals("2:2:50.00:30.00", spy.pointerEvents.get(0));
+                    assertEquals("2:3:60.00:40.00", spy.pointerEvents.get(1));
+                    assertEquals("2:2:40.00:20.00", spy.pointerEvents.get(2));
+                    assertEquals("2:4:40.00:20.00", spy.pointerEvents.get(3));
+                    assertTrue(spy.pressViewIds.isEmpty());
+
+                    // Button4 with pointerEventsEnabled=true emits DOWN/UP once each + 1 posted press (no double dispatch).
+                    spy.reset();
+                    MotionEvent bDown = MotionEvent.obtain(t0 + 80, t0 + 80, MotionEvent.ACTION_DOWN, 100f, 250f, 0);
+                    MotionEvent bUp = MotionEvent.obtain(t0 + 80, t0 + 90, MotionEvent.ACTION_UP, 100f, 250f, 0);
+                    try {
+                        assertTrue(stack.dispatchTouchEvent(bDown));
+                        assertTrue(stack.dispatchTouchEvent(bUp));
+                    } finally {
+                        bDown.recycle();
+                        bUp.recycle();
+                    }
+                    assertEquals(2, spy.pointerEvents.size());
+                    assertEquals("4:2:50.00:15.00", spy.pointerEvents.get(0));
+                    assertEquals("4:3:50.00:15.00", spy.pointerEvents.get(1));
+                });
+
+                // Wait for Android View.onTouchEvent's posted PerformClick runnable on main Looper.
+                long deadline = SystemClock.uptimeMillis() + 3000L;
+                int[] pressCount = { 0 };
+                do {
+                    scenario.onActivity(activity -> pressCount[0] = spy.pressViewIds.size());
+                    if (pressCount[0] >= 1) {
+                        break;
+                    }
+                    SystemClock.sleep(16);
+                } while (SystemClock.uptimeMillis() < deadline);
+
+                scenario.onActivity(activity -> {
+                    BasisUIHost host = hostHolder[0];
+                    BasisUIViews.NodeView stack = host.viewForId(1);
+                    BasisUIViews.NodeView box2 = host.viewForId(2);
+                    BasisUIViews.NodeView box3 = host.viewForId(3);
+                    BasisUIViews.ButtonNodeView btn4 =
+                            (BasisUIViews.ButtonNodeView) host.viewForId(4);
+                    assertEquals(1, spy.pressViewIds.size());
+                    assertEquals(Integer.valueOf(4), spy.pressViewIds.get(0));
+
+                    // Frame 2: Toggle pointer_events OFF on box2 -> complete passthrough (dispatchTouchEvent == false).
+                    box2.hostSink = host;
+                    box3.hostSink = host;
+                    btn4.hostSink = host;
+                    byte[] frame = new byte[512];
+                    int off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendSetBoxStyle(
+                            frame, off, 2, 0x2563ebff, BasisUIGeometry.A11Y_GROUP, "PointerBox", 0);
+                    initDownlinkHeader(frame, off, 51, 2, 1, 1, 0);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+                    assertFalse(box2.isPointerEventsEnabled());
+
+                    spy.reset();
+                    box2.hostSink = spy;
+                    long t1 = t0Holder[0] + 120;
+                    MotionEvent passDown = MotionEvent.obtain(t1, t1, MotionEvent.ACTION_DOWN, 100f, 60f, 0);
+                    try {
+                        assertFalse(stack.dispatchTouchEvent(passDown));
+                    } finally {
+                        passDown.recycle();
+                    }
+                    assertTrue(spy.pointerEvents.isEmpty());
+
+                    box2.hostSink = host;
+                    host.destroyAllViews();
+                    assertEquals(0, host.getActiveViewCount());
+                });
+            } finally {
+                scenario.onActivity(activity -> {
+                    if (hostHolder[0] != null) {
+                        assertEquals(0, hostHolder[0].destroyHost());
+                        hostHolder[0] = null;
+                    }
+                    if (stageHolder[0] != null && stageHolder[0].getParent() instanceof ViewGroup) {
+                        ((ViewGroup) stageHolder[0].getParent()).removeView(stageHolder[0]);
+                    }
+                });
+            }
+        }
+    }
+
+    @Test
+    public void scrollNodeViewHorizontalTouchDraggingDisabledAxisLockAndClamping() {
+        try (ActivityScenario<BasisUIActivity> scenario = ActivityScenario.launch(BasisUIActivity.class)) {
+            awaitMounted(scenario);
+            scenario.onActivity(activity -> {
+                BasisUIViews.RootContainerView stage = new BasisUIViews.RootContainerView(activity);
+                activity.screen.addView(stage);
+                BasisUIHost host = new BasisUIHost(52, 1, 2.0, stage);
+
+                try {
+                    byte[] frame = new byte[2048];
+                    // Frame 1: Horizontal-only ScrollNodeView (viewport 300x200 = 600x400px, content 1000x800 = 2000x1600px).
+                    int off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendCreateView(frame, off, 1, BasisUIGeometry.VIEW_COLUMN);
+                    off += appendCreateView(frame, off, 2, BasisUIGeometry.VIEW_SCROLL_VIEW);
+                    off += appendInsertChild(frame, off, 0, 1, 0);
+                    off += appendInsertChild(frame, off, 1, 2, 0);
+                    off += appendSetLayoutFrame(frame, off, 1, 0.0, 0.0, 300.0, 200.0);
+                    off += appendSetLayoutFrame(frame, off, 2, 0.0, 0.0, 300.0, 200.0);
+                    off += appendSetScrollProps(
+                            frame,
+                            off,
+                            2,
+                            BasisUIGeometry.SCROLL_FLAG_APPLY_OFFSET_CORRECTION
+                                    | BasisUIGeometry.SCROLL_FLAG_HORIZONTAL_ENABLED,
+                            1000.0,
+                            800.0,
+                            120.0,
+                            90.0);
+                    initDownlinkHeader(frame, off, 52, 1, 0, 7, BasisUIGeometry.FLAG_FULL_SYNC);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+
+                    BasisUIViews.ScrollNodeView sv =
+                            (BasisUIViews.ScrollNodeView) host.viewForId(2);
+                    assertNotNull(sv);
+                    // Preserve ScrollView return type contract (D-02).
+                    ScrollView inner = sv.getInnerScrollView();
+                    assertNotNull(inner);
+                    // Horizontal enabled -> x=240px (120 logical); vertical disabled -> y locked to 0!
+                    assertEquals(240, inner.getScrollX());
+                    assertEquals(0, inner.getScrollY());
+
+                    RecordingHostSink spy = new RecordingHostSink(2.0);
+                    sv.hostSink = spy;
+
+                    // Native horizontal touch drag via real MotionEvent: drag left 200px & up 80px ->
+                    // X advances by 200px to 440px (220 logical), disabled Y stays 0px!
+                    int eventsBeforeDrag = sv.getScrollEventCount();
+                    long t0 = SystemClock.uptimeMillis();
+                    MotionEvent down = MotionEvent.obtain(t0, t0, MotionEvent.ACTION_DOWN, 400f, 200f, 0);
+                    MotionEvent move = MotionEvent.obtain(t0, t0 + 16, MotionEvent.ACTION_MOVE, 200f, 120f, 0);
+                    MotionEvent up = MotionEvent.obtain(t0, t0 + 32, MotionEvent.ACTION_UP, 200f, 120f, 0);
+                    try {
+                        assertTrue(sv.dispatchTouchEvent(down));
+                        assertTrue(sv.dispatchTouchEvent(move));
+                        assertTrue(sv.dispatchTouchEvent(up));
+                    } finally {
+                        down.recycle();
+                        move.recycle();
+                        up.recycle();
+                    }
+                    assertEquals(440, inner.getScrollX());
+                    assertEquals(0, inner.getScrollY());
+                    assertTrue(sv.getScrollEventCount() > eventsBeforeDrag);
+                    assertEquals("2:220.00:0.00", spy.scrollEvents.get(spy.scrollEvents.size() - 1));
+
+                    // Canvas preemption must block horizontal touch dragging.
+                    sv.setCanvasPreemptingScroll(true);
+                    MotionEvent pDown = MotionEvent.obtain(t0 + 60, t0 + 60, MotionEvent.ACTION_DOWN, 400f, 200f, 0);
+                    MotionEvent pMove = MotionEvent.obtain(t0 + 60, t0 + 76, MotionEvent.ACTION_MOVE, 200f, 200f, 0);
+                    MotionEvent pUp = MotionEvent.obtain(t0 + 60, t0 + 92, MotionEvent.ACTION_UP, 200f, 200f, 0);
+                    try {
+                        sv.dispatchTouchEvent(pDown);
+                        sv.dispatchTouchEvent(pMove);
+                        sv.dispatchTouchEvent(pUp);
+                    } finally {
+                        pDown.recycle();
+                        pMove.recycle();
+                        pUp.recycle();
+                    }
+                    assertEquals(440, inner.getScrollX());
+                    sv.setCanvasPreemptingScroll(false);
+
+                    // Frame 2: Out-of-bounds SetScrollProps correction clamps X to max (1000-300=700 logical = 1400px) & Y=0.
+                    sv.hostSink = host;
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendSetScrollProps(
+                            frame,
+                            off,
+                            2,
+                            BasisUIGeometry.SCROLL_FLAG_APPLY_OFFSET_CORRECTION
+                                    | BasisUIGeometry.SCROLL_FLAG_HORIZONTAL_ENABLED,
+                            1000.0,
+                            800.0,
+                            9999.0,
+                            500.0);
+                    initDownlinkHeader(frame, off, 52, 2, 1, 1, 0);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+                    assertEquals(1400, inner.getScrollX());
+                    assertEquals(0, inner.getScrollY());
+
+                    // Frame 3: Switch to Vertical-only WITHOUT APPLY_OFFSET_CORRECTION -> disabled X resets to 0!
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendSetScrollProps(
+                            frame,
+                            off,
+                            2,
+                            BasisUIGeometry.SCROLL_FLAG_VERTICAL_ENABLED,
+                            1000.0,
+                            800.0,
+                            0.0,
+                            0.0);
+                    initDownlinkHeader(frame, off, 52, 3, 2, 1, 0);
+                    assertEquals(1, host.submitFrame(Arrays.copyOf(frame, off)));
+                    assertEquals(0, inner.getScrollX());
+                    assertEquals(0, inner.getScrollY());
+
+                    // Out-of-bounds setScrollOffset in vertical-only clamps X=0, Y=max (800-200=600 logical = 1200px).
+                    sv.hostSink = spy;
+                    spy.reset();
+                    sv.setScrollOffset(250.0, 9999.0, false, false);
+                    assertEquals(0, inner.getScrollX());
+                    assertEquals(1200, inner.getScrollY());
+                    assertEquals("2:0.00:600.00", spy.scrollEvents.get(spy.scrollEvents.size() - 1));
+
+                    sv.hostSink = host;
+                    host.destroyAllViews();
+                    assertEquals(0, host.getActiveViewCount());
+                } finally {
+                    assertEquals(0, host.destroyHost());
+                    activity.screen.removeView(stage);
+                }
+            });
+        }
+    }
+
+    @Test
+    public void focusFailureAndFullSyncCorrectionUnpinsVirtualListRow() {
+        try (ActivityScenario<BasisUIActivity> scenario = ActivityScenario.launch(BasisUIActivity.class)) {
+            awaitMounted(scenario);
+            final BasisUIViews.RootContainerView[] stageHolder = new BasisUIViews.RootContainerView[1];
+            final BasisUIHost[] hostHolder = new BasisUIHost[1];
+            final int[] instHolder = new int[1];
+
+            try {
+                // Part A1: Real MoonBit ROOT_LIST_EDITOR_GOLDEN end-to-end (manual tick mode).
+                scenario.onActivity(activity -> {
+                    BasisUIViews.RootContainerView stage1 = new BasisUIViews.RootContainerView(activity);
+                    activity.screen.addView(stage1);
+                    BasisUIHost host1 = new BasisUIHost(1, 1, 2.0, stage1);
+                    host1.deterministicMeasure = true;
+                    stageHolder[0] = stage1;
+                    hostHolder[0] = host1;
+
+                    int inst = host1.mountRoot(
+                            BasisUIGeometry.ROOT_LIST_EDITOR_GOLDEN,
+                            390.0,
+                            600.0,
+                            false,
+                            0.0,
+                            0.0,
+                            0.0,
+                            0.0);
+                    assertTrue(inst > 0);
+                    instHolder[0] = inst;
+                    host1.setActiveInstance(inst);
+                    assertEquals(1, host1.tickInstance(inst));
+
+                    BasisUIViews.ScrollNodeView vl =
+                            (BasisUIViews.ScrollNodeView)
+                                    host1.viewWithAccessibilityLabel("Main Virtual List");
+                    BasisUIViews.EditTextNodeView inp1 =
+                            (BasisUIViews.EditTextNodeView)
+                                    host1.viewWithAccessibilityLabel("Input 1");
+                    assertNotNull(vl);
+                    assertNotNull(inp1);
+                    assertTrue(inp1.getEditText().requestFocus());
+                    host1.synchronizeDirtyInputs(inst);
+                    assertEquals(1, host1.tickInstance(inst));
+
+                    vl.setScrollOffset(0.0, 2000.0, true, false);
+                    assertEquals(1, host1.tickInstance(inst));
+                    assertEquals(1, host1.stat(inst, BasisUIGeometry.STAT_VL_PINNED_ROWS));
+
+                    // Reconnect to hostGen=2 on detached stage2 (requestFocus fails without firing host1 blur):
+                    // host2 emits TextInputFocus(false) during FLAG_FULL_SYNC -> next tick unpins row!
+                    assertEquals(
+                            1,
+                            host1.reconnectInstance(
+                                    inst, 2, 390.0, 600.0, 2.0, false, 0.0, 0.0, 0.0, 0.0));
+                    assertTrue(host1.isPoolClean());
+                    assertEquals(0, host1.destroyHost());
+                    activity.screen.removeView(stage1);
+                    stageHolder[0] = null;
+                    hostHolder[0] = null;
+
+                    BasisUIViews.RootContainerView stage2 = new BasisUIViews.RootContainerView(activity);
+                    BasisUIHost host2 = new BasisUIHost(2, 5000, 2.0, stage2);
+                    host2.deterministicMeasure = true;
+                    host2.setActiveInstance(inst);
+                    stageHolder[0] = stage2;
+                    hostHolder[0] = host2;
+
+                    assertEquals(1, host2.stat(inst, BasisUIGeometry.STAT_VL_PINNED_ROWS));
+                    assertEquals(1, host2.tickInstance(inst));
+                    BasisUIViews.EditTextNodeView inp1After =
+                            (BasisUIViews.EditTextNodeView)
+                                    host2.viewWithAccessibilityLabel("Input 1");
+                    assertNotNull(inp1After);
+                    assertFalse(inp1After.getEditText().isFocused());
+                    assertEquals(1, inp1After.getFocusCorrectionCount());
+                    assertEquals(1, host2.stat(inst, BasisUIGeometry.STAT_VL_PINNED_ROWS));
+
+                    assertEquals(1, host2.tickInstance(inst));
+                    assertEquals(0, host2.stat(inst, BasisUIGeometry.STAT_VL_PINNED_ROWS));
+
+                    // Part A2 (N-01): Attach stage2, focus, scroll to pin, reconnect to detached stage3
+                    // with autoFlushInteractiveEvents=true -> posted mainHandler tick auto-unpins row!
+                    activity.screen.addView(stage2);
+                    BasisUIViews.ScrollNodeView vl2 =
+                            (BasisUIViews.ScrollNodeView)
+                                    host2.viewWithAccessibilityLabel("Main Virtual List");
+                    assertNotNull(vl2);
+                    vl2.setScrollOffset(0.0, 0.0, false, false);
+                    assertEquals(1, host2.tickInstance(inst));
+                    BasisUIViews.EditTextNodeView inp1Again =
+                            (BasisUIViews.EditTextNodeView)
+                                    host2.viewWithAccessibilityLabel("Input 1");
+                    assertNotNull(inp1Again);
+                    assertTrue(inp1Again.getEditText().requestFocus());
+                    host2.synchronizeDirtyInputs(inst);
+                    assertEquals(1, host2.tickInstance(inst));
+                    vl2.setScrollOffset(0.0, 2000.0, true, false);
+                    assertEquals(1, host2.tickInstance(inst));
+                    assertEquals(1, host2.stat(inst, BasisUIGeometry.STAT_VL_PINNED_ROWS));
+
+                    assertEquals(
+                            1,
+                            host2.reconnectInstance(
+                                    inst, 3, 390.0, 600.0, 2.0, false, 0.0, 0.0, 0.0, 0.0));
+                    assertTrue(host2.isPoolClean());
+                    assertEquals(0, host2.destroyHost());
+                    activity.screen.removeView(stage2);
+                    stageHolder[0] = null;
+                    hostHolder[0] = null;
+
+                    BasisUIViews.RootContainerView stage3 = new BasisUIViews.RootContainerView(activity);
+                    BasisUIHost host3 = new BasisUIHost(3, 9000, 2.0, stage3);
+                    host3.deterministicMeasure = true;
+                    host3.setActiveInstance(inst);
+                    host3.autoFlushInteractiveEvents = true;
+                    stageHolder[0] = stage3;
+                    hostHolder[0] = host3;
+
+                    assertEquals(1, host3.tickInstance(inst));
+                });
+
+                // Wait for autoFlushInteractiveEvents mainHandler runnable to unpin row automatically.
+                long deadline = SystemClock.uptimeMillis() + 3000L;
+                int[] pinnedBox = { -1 };
+                do {
+                    scenario.onActivity(activity -> {
+                        BasisUIHost host = hostHolder[0];
+                        int inst = instHolder[0];
+                        pinnedBox[0] = host.stat(inst, BasisUIGeometry.STAT_VL_PINNED_ROWS);
+                    });
+                    if (pinnedBox[0] == 0) {
+                        break;
+                    }
+                    SystemClock.sleep(16);
+                } while (SystemClock.uptimeMillis() < deadline);
+                assertEquals(0, pinnedBox[0]);
+
+                // Part B: Non-editable wantFocused=true emits correction; isolated subtree NEVER emits correction.
+                scenario.onActivity(activity -> {
+                    BasisUIHost host = hostHolder[0];
+                    int inst = instHolder[0];
+                    host.autoFlushInteractiveEvents = false;
+                    assertEquals(1, host.disposeInstance(inst));
+                    assertTrue(host.isPoolClean());
+                    instHolder[0] = 0;
+
+                    BasisUIViews.RootContainerView stageB = new BasisUIViews.RootContainerView(activity);
+                    activity.screen.addView(stageB);
+                    BasisUIHost hostB = new BasisUIHost(53, 1, 2.0, stageB);
+                    try {
+                        byte[] frame = new byte[2048];
+                        // Frame 1: Non-isolated, editable=false, wantFocused=true -> requestFocus fails -> focusCorrectionCount=1.
+                        int off = BasisUIGeometry.HEADER_BYTES;
+                        off += appendCreateView(frame, off, 1, BasisUIGeometry.VIEW_STACK);
+                        off += appendCreateView(frame, off, 2, BasisUIGeometry.VIEW_BOX);
+                        off += appendCreateView(frame, off, 3, BasisUIGeometry.VIEW_TEXT_FIELD);
+                        off += appendCreateView(frame, off, 4, BasisUIGeometry.VIEW_BOTTOM_SHEET);
+                        off += appendInsertChild(frame, off, 0, 1, 0);
+                        off += appendInsertChild(frame, off, 1, 2, 0);
+                        off += appendInsertChild(frame, off, 2, 3, 0);
+                        off += appendInsertChild(frame, off, 1, 4, 1);
+                        off += appendSetLayoutFrame(frame, off, 1, 0.0, 0.0, 390.0, 600.0);
+                        off += appendSetLayoutFrame(frame, off, 2, 0.0, 0.0, 390.0, 600.0);
+                        off += appendSetLayoutFrame(frame, off, 3, 12.0, 20.0, 360.0, 36.0);
+                        off += appendSetLayoutFrame(frame, off, 4, 0.0, 300.0, 390.0, 300.0);
+                        off += appendSetTextInputProps(
+                                frame,
+                                off,
+                                3,
+                                0,
+                                0,
+                                0,
+                                -1,
+                                -1,
+                                BasisUIGeometry.TEXT_INPUT_FLAG_FOCUSED
+                                        | BasisUIGeometry.TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION,
+                                BasisUIGeometry.AUTOFILL_NONE,
+                                "locked",
+                                "Disabled");
+                        off += appendSetNavOverlayProps(frame, off, 4, 0, 0, 0, 0.0);
+                        initDownlinkHeader(frame, off, 53, 1, 0, 14, BasisUIGeometry.FLAG_FULL_SYNC);
+                        assertEquals(1, hostB.submitFrame(Arrays.copyOf(frame, off)));
+                        BasisUIViews.EditTextNodeView tfNonIso =
+                                (BasisUIViews.EditTextNodeView) hostB.viewForId(3);
+                        assertNotNull(tfNonIso);
+                        assertFalse(tfNonIso.getEditText().isFocused());
+                        assertEquals(1, tfNonIso.getFocusCorrectionCount());
+
+                        // Frame 2 (FULL_SYNC): Same non-editable TextField(3) with wantFocused=true,
+                        // BUT BottomSheet(4) opens & isolates Box(2) in same frame -> 0 correction, focused=true preserved!
+                        off = BasisUIGeometry.HEADER_BYTES;
+                        off += appendCreateView(frame, off, 1, BasisUIGeometry.VIEW_STACK);
+                        off += appendCreateView(frame, off, 2, BasisUIGeometry.VIEW_BOX);
+                        off += appendCreateView(frame, off, 3, BasisUIGeometry.VIEW_TEXT_FIELD);
+                        off += appendCreateView(frame, off, 4, BasisUIGeometry.VIEW_BOTTOM_SHEET);
+                        off += appendInsertChild(frame, off, 0, 1, 0);
+                        off += appendInsertChild(frame, off, 1, 2, 0);
+                        off += appendInsertChild(frame, off, 2, 3, 0);
+                        off += appendInsertChild(frame, off, 1, 4, 1);
+                        off += appendSetLayoutFrame(frame, off, 1, 0.0, 0.0, 390.0, 600.0);
+                        off += appendSetLayoutFrame(frame, off, 2, 0.0, 0.0, 390.0, 600.0);
+                        off += appendSetLayoutFrame(frame, off, 3, 12.0, 20.0, 360.0, 36.0);
+                        off += appendSetLayoutFrame(frame, off, 4, 0.0, 300.0, 390.0, 300.0);
+                        off += appendSetTextInputProps(
+                                frame,
+                                off,
+                                3,
+                                0,
+                                0,
+                                0,
+                                -1,
+                                -1,
+                                BasisUIGeometry.TEXT_INPUT_FLAG_FOCUSED
+                                        | BasisUIGeometry.TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION,
+                                BasisUIGeometry.AUTOFILL_NONE,
+                                "locked",
+                                "Disabled");
+                        off += appendSetNavOverlayProps(
+                                frame,
+                                off,
+                                4,
+                                0,
+                                0,
+                                BasisUIGeometry.NAV_FLAG_MODAL_A11Y_ISOLATE
+                                        | BasisUIGeometry.NAV_FLAG_SHEET_OPEN,
+                                0.0);
+                        initDownlinkHeader(frame, off, 53, 2, 0, 14, BasisUIGeometry.FLAG_FULL_SYNC);
+                        assertEquals(1, hostB.submitFrame(Arrays.copyOf(frame, off)));
+                        BasisUIViews.EditTextNodeView tfIso =
+                                (BasisUIViews.EditTextNodeView) hostB.viewForId(3);
+                        assertNotNull(tfIso);
+                        assertEquals(0, tfIso.getFocusCorrectionCount());
+                        assertTrue(tfIso.captureLiveSnapshot().focused);
+
+                        hostB.destroyAllViews();
+                        assertEquals(0, hostB.getActiveViewCount());
+                    } finally {
+                        assertEquals(0, hostB.destroyHost());
+                        activity.screen.removeView(stageB);
+                    }
+                });
+            } finally {
+                scenario.onActivity(activity -> {
+                    BasisUIHost host = hostHolder[0];
+                    if (host != null) {
+                        if (instHolder[0] > 0) {
+                            host.disposeInstance(instHolder[0]);
+                            instHolder[0] = 0;
+                        }
+                        assertEquals(0, host.destroyHost());
+                        hostHolder[0] = null;
+                    }
+                    BasisUIViews.RootContainerView stage = stageHolder[0];
+                    if (stage != null && stage.getParent() instanceof ViewGroup) {
+                        ((ViewGroup) stage.getParent()).removeView(stage);
+                    }
+                    assertEquals(1, activity.uiHost.selectRoot(BasisUIGeometry.ROOT_SHOWCASE));
+                });
             }
         }
     }
