@@ -78,3 +78,23 @@ test "ui_native REQ-05: ctx.request_frame invokes native wake hook cleanly and d
   assert_eq(@ui_native.dispose(inst), 1)
   assert_eq(@ui_native.select_root(0), 1)
 }
+
+///|
+test "ui_native REQ-01: register_app_root replaces default root and disposes cleanly" {
+  let mounted = Ref(0)
+  @ui_native.register_app_root(ctx => {
+    mounted.val = mounted.val + 1
+    @ui.column(ctx)
+    ..children(col => {
+      @ui.static_text(col, "External App Root").mount()
+      @ui.static_button(col, "Action").mount()
+    })
+    .mount()
+  })
+  let inst = @ui_native.mount(1, 390.0, 600.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0)
+  assert_true(inst > 0)
+  assert_eq(mounted.val, 1)
+  assert_eq(@ui_native.stat(inst, 12), 3)
+  assert_eq(@ui_native.dispose(inst), 1)
+  assert_eq(@ui_native.select_root(0), 1)
+}

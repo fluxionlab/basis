@@ -437,6 +437,15 @@ const char *basis_ui_a11y_role_name(basis_ui_a11y_role_t role);
 const char *basis_ui_autofill_kind_name(basis_ui_autofill_kind_t kind);
 const char *basis_ui_haptic_kind_name(basis_ui_haptic_kind_t kind);
 
+/* Saturating uplink event sequence allocator: increments up to INT32_MAX without signed overflow. */
+static inline int32_t basis_ui_next_event_seq(int32_t *counter) {
+  int32_t seq = *counter;
+  if (*counter < INT32_MAX) {
+    *counter += 1;
+  }
+  return seq;
+}
+
 #ifdef __cplusplus
 }
 #endif

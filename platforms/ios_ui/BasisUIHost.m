@@ -5,6 +5,7 @@
 #include <inttypes.h>
 #include <math.h>
 #include <stdatomic.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -576,12 +577,13 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                 if (basisUIIsSafeRelativeAssetPath(relPath)) {
                     NSString *resRoot = capturedBundle.resourcePath;
                     if (resRoot.length > 0U) {
-                        NSString *candidate = [resRoot stringByAppendingPathComponent:relPath];
-                        decodedImage = basisUICreateImageFromFilePath(candidate);
-                        if (decodedImage == nil) {
-                            NSString *alt = [[resRoot stringByAppendingPathComponent:@"assets"]
-                                stringByAppendingPathComponent:relPath];
-                            decodedImage = basisUICreateImageFromFilePath(alt);
+                        NSString *assetsCandidate = [[resRoot stringByAppendingPathComponent:@"assets"]
+                            stringByAppendingPathComponent:relPath];
+                        if ([[NSFileManager defaultManager] fileExistsAtPath:assetsCandidate]) {
+                            decodedImage = basisUICreateImageFromFilePath(assetsCandidate);
+                        } else {
+                            NSString *rootCandidate = [resRoot stringByAppendingPathComponent:relPath];
+                            decodedImage = basisUICreateImageFromFilePath(rootCandidate);
                         }
                         if (decodedImage != nil && decodedImage.CGImage != NULL) {
                             logicalW = (double)CGImageGetWidth(decodedImage.CGImage);
@@ -624,6 +626,14 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
             if (decodedImage != nil && logicalW > 0.0 && logicalH > 0.0) {
                 imgView.loadedImage = decodedImage;
                 [imgView setNeedsDisplay];
+                if ([capturedSource hasPrefix:@"asset://"]) {
+                    const char *srcUtf8 = capturedSource.UTF8String ?: "";
+                    printf("BASIS_UI_IOS_ASSET_LOADED source=%s width=%d height=%d\n",
+                           srcUtf8,
+                           (int)llround(logicalW),
+                           (int)llround(logicalH));
+                    fflush(stdout);
+                }
                 if (strongHost.activeInstance > 0) {
                     int32_t ok = [strongHost enqueueImageLoadedForViewId:viewId
                                                                requestId:requestId
@@ -637,6 +647,11 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
             } else {
                 imgView.loadedImage = nil;
                 [imgView setNeedsDisplay];
+                if ([capturedSource hasPrefix:@"asset://"]) {
+                    const char *srcUtf8 = capturedSource.UTF8String ?: "";
+                    printf("BASIS_UI_IOS_ASSET_FAILED source=%s\n", srcUtf8);
+                    fflush(stdout);
+                }
                 if (strongHost.activeInstance > 0) {
                     int32_t ok = [strongHost enqueueImageFailedForViewId:viewId
                                                                requestId:requestId
@@ -1619,7 +1634,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     basis_ui_uplink_event_t ev;
     memset(&ev, 0, sizeof(ev));
     ev.host_gen = self.hostGen;
-    ev.event_seq = _nextEventSeq++;
+    ev.event_seq = basis_ui_next_event_seq(&_nextEventSeq);
     ev.view_id = viewId;
     ev.kind = BASIS_UI_UPLINK_PRESS;
     return [self enqueueEvent:&ev forInstance:instance];
@@ -1632,7 +1647,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     basis_ui_uplink_event_t ev;
     memset(&ev, 0, sizeof(ev));
     ev.host_gen = self.hostGen;
-    ev.event_seq = _nextEventSeq++;
+    ev.event_seq = basis_ui_next_event_seq(&_nextEventSeq);
     ev.view_id = viewId;
     ev.kind = kind;
     ev.x = (double)point.x;
@@ -1648,7 +1663,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     basis_ui_uplink_event_t ev;
     memset(&ev, 0, sizeof(ev));
     ev.host_gen = self.hostGen;
-    ev.event_seq = _nextEventSeq++;
+    ev.event_seq = basis_ui_next_event_seq(&_nextEventSeq);
     ev.view_id = viewId;
     ev.kind = BASIS_UI_UPLINK_IMAGE_LOADED;
     ev.request_id = requestId;
@@ -1663,7 +1678,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     basis_ui_uplink_event_t ev;
     memset(&ev, 0, sizeof(ev));
     ev.host_gen = self.hostGen;
-    ev.event_seq = _nextEventSeq++;
+    ev.event_seq = basis_ui_next_event_seq(&_nextEventSeq);
     ev.view_id = viewId;
     ev.kind = BASIS_UI_UPLINK_IMAGE_FAILED;
     ev.request_id = requestId;
@@ -1694,7 +1709,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     basis_ui_uplink_event_t ev;
     memset(&ev, 0, sizeof(ev));
     ev.host_gen = self.hostGen;
-    ev.event_seq = _nextEventSeq++;
+    ev.event_seq = basis_ui_next_event_seq(&_nextEventSeq);
     ev.view_id = 0;
     ev.kind = BASIS_UI_UPLINK_ENVIRONMENT_CHANGED;
     ev.dark_mode = darkMode ? 1 : 0;
@@ -1720,7 +1735,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     basis_ui_uplink_event_t ev;
     memset(&ev, 0, sizeof(ev));
     ev.host_gen = self.hostGen;
-    ev.event_seq = _nextEventSeq++;
+    ev.event_seq = basis_ui_next_event_seq(&_nextEventSeq);
     ev.view_id = viewId;
     ev.kind = BASIS_UI_UPLINK_NAV_TRANSACTION;
     ev.nav_tx_phase = phase;
@@ -1736,7 +1751,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     basis_ui_uplink_event_t ev;
     memset(&ev, 0, sizeof(ev));
     ev.host_gen = self.hostGen;
-    ev.event_seq = _nextEventSeq++;
+    ev.event_seq = basis_ui_next_event_seq(&_nextEventSeq);
     ev.view_id = viewId;
     ev.kind = BASIS_UI_UPLINK_CANVAS_A11Y_ACTION;
     ev.canvas_a11y_action = action;
@@ -1752,7 +1767,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     basis_ui_uplink_event_t ev;
     memset(&ev, 0, sizeof(ev));
     ev.host_gen = self.hostGen;
-    ev.event_seq = _nextEventSeq++;
+    ev.event_seq = basis_ui_next_event_seq(&_nextEventSeq);
     ev.view_id = viewId;
     ev.kind = BASIS_UI_UPLINK_CANVAS_BACKING_LOST;
     return [self enqueueEvent:&ev forInstance:instance];
@@ -1853,7 +1868,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     basis_ui_uplink_event_t ev;
     memset(&ev, 0, sizeof(ev));
     ev.host_gen = self.hostGen;
-    ev.event_seq = _nextEventSeq++;
+    ev.event_seq = basis_ui_next_event_seq(&_nextEventSeq);
     ev.view_id = viewId;
     ev.kind = BASIS_UI_UPLINK_SCROLL_CHANGED;
     ev.scroll_flags =
@@ -1897,7 +1912,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     basis_ui_uplink_event_t ev;
     memset(&ev, 0, sizeof(ev));
     ev.host_gen = self.hostGen;
-    ev.event_seq = _nextEventSeq++;
+    ev.event_seq = basis_ui_next_event_seq(&_nextEventSeq);
     ev.view_id = viewId;
     ev.kind = BASIS_UI_UPLINK_TEXT_INPUT_SNAPSHOT;
     ev.input_version = version;
@@ -1920,7 +1935,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     basis_ui_uplink_event_t ev;
     memset(&ev, 0, sizeof(ev));
     ev.host_gen = self.hostGen;
-    ev.event_seq = _nextEventSeq++;
+    ev.event_seq = basis_ui_next_event_seq(&_nextEventSeq);
     ev.view_id = viewId;
     ev.kind = BASIS_UI_UPLINK_TEXT_INPUT_FOCUS;
     ev.focused = focused ? 1 : 0;
@@ -1932,7 +1947,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     basis_ui_uplink_event_t ev;
     memset(&ev, 0, sizeof(ev));
     ev.host_gen = self.hostGen;
-    ev.event_seq = _nextEventSeq++;
+    ev.event_seq = basis_ui_next_event_seq(&_nextEventSeq);
     ev.view_id = viewId;
     ev.kind = BASIS_UI_UPLINK_TEXT_INPUT_SUBMIT;
     return [self enqueueEvent:&ev forInstance:instance];
@@ -2890,6 +2905,11 @@ static double basisUIDynamicTypeFontScale(void) {
                                       instance:inst];
     }
     (void)[host tickInstance:inst];
+    printf("BASIS_UI_IOS_SMOKE mounted=1 views=%lu accepted_frames=%" PRId32 " instance=%" PRId32 "\n",
+           (unsigned long)[host activeViewCount],
+           host.acceptedFrames,
+           inst);
+    fflush(stdout);
 }
 
 - (void)viewDidLayoutSubviews {

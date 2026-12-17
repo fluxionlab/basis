@@ -109,9 +109,17 @@ fn is_valid_pos_double(v : Double) -> Bool {
 let active_root : Ref[(@ui.ViewCtx) -> Unit] = Ref(@ui_demos.showcase_card_root)
 
 ///|
-/// Replaces the business root blueprint mounted by `basis_ui_mount`.
-pub fn set_root(root : (@ui.ViewCtx) -> Unit) -> Unit {
+/// Registers the application's composable root blueprint mounted by `basis_ui_mount`.
+/// Intended as the public entry point for external multi-package MoonBit applications.
+pub fn register_app_root(root : (@ui.ViewCtx) -> Unit) -> Unit {
   active_root.val = root
+}
+
+///|
+/// Replaces the business root blueprint mounted by `basis_ui_mount`.
+/// Compatibility alias delegating to `register_app_root`.
+pub fn set_root(root : (@ui.ViewCtx) -> Unit) -> Unit {
+  register_app_root(root)
 }
 
 ///|

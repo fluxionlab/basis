@@ -15,6 +15,7 @@ void BasisUIEnsureMoonBitInit(void);
 
 @property (nonatomic, readonly) int32_t hostGen;
 @property (nonatomic, readonly) int32_t lastSeq;
+@property (nonatomic, assign) int32_t nextEventSeq;
 @property (nonatomic, assign) int32_t activeInstance;
 @property (nonatomic, assign) BOOL rejectNextFrame;
 @property (nonatomic, assign) BOOL deterministicMeasure;

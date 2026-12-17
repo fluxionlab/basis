@@ -5,6 +5,7 @@ import android.content.res.Configuration;
 import android.graphics.Insets;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -12,6 +13,7 @@ import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.window.BackEvent;
 import android.window.OnBackAnimationCallback;
+import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 
 /**
@@ -19,6 +21,8 @@ import android.window.OnBackInvokedDispatcher;
  * Syncs safe area, IME keyboard inset, dynamic fontScale, dark mode, and Predictive Back.
  */
 public final class BasisUIActivity extends Activity {
+    private static final String LOG_TAG = "BasisUI";
+
     private static final class RetainedSession {
         final int instanceId;
         final BasisUIHost oldHost;
@@ -108,7 +112,8 @@ public final class BasisUIActivity extends Activity {
             }
         });
 
-        if (Build.VERSION.SDK_INT >= 34) {
+        int backMode = BasisUIGeometry.backDispatchModeForSdk(Build.VERSION.SDK_INT);
+        if (Build.VERSION.SDK_INT >= 34 && backMode == BasisUIGeometry.BACK_MODE_ANIMATION_34) {
             OnBackAnimationCallback cb = new OnBackAnimationCallback() {
                 private BasisUIViews.NavOverlayNodeView activeTarget;
 
@@ -157,6 +162,9 @@ public final class BasisUIActivity extends Activity {
                     }
                 }
             };
+            predictiveBackCallback = cb;
+        } else if (Build.VERSION.SDK_INT == 33 && backMode == BasisUIGeometry.BACK_MODE_INVOKED_33) {
+            OnBackInvokedCallback cb = () -> handleLegacyBackPressed();
             predictiveBackCallback = cb;
         }
     }
@@ -210,19 +218,23 @@ public final class BasisUIActivity extends Activity {
     }
 
     public void syncPredictiveBackRegistration() {
-        if (Build.VERSION.SDK_INT < 34
-                || !(predictiveBackCallback instanceof OnBackAnimationCallback)) {
+        if (Build.VERSION.SDK_INT < 33
+                || !(predictiveBackCallback instanceof OnBackInvokedCallback)) {
             return;
         }
-        boolean shouldRegister =
-                mounted
-                        && uiHost != null
-                        && findInteractiveBackTarget(rootContainer) != null;
-        if (shouldRegister == predictiveBackRegistered) {
+        int action =
+                BasisUIGeometry.computeBackRegistrationTransition(
+                        Build.VERSION.SDK_INT,
+                        true,
+                        mounted,
+                        uiHost != null,
+                        mounted && uiHost != null && findInteractiveBackTarget(rootContainer) != null,
+                        predictiveBackRegistered);
+        if (action == BasisUIGeometry.BACK_REG_NOOP) {
             return;
         }
-        OnBackAnimationCallback cb = (OnBackAnimationCallback) predictiveBackCallback;
-        if (shouldRegister) {
+        OnBackInvokedCallback cb = (OnBackInvokedCallback) predictiveBackCallback;
+        if (action == BasisUIGeometry.BACK_REG_REGISTER) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                     OnBackInvokedDispatcher.PRIORITY_DEFAULT, cb);
             predictiveBackRegistered = true;
@@ -393,6 +405,14 @@ public final class BasisUIActivity extends Activity {
         }
         host.tickInstance(inst);
         syncPredictiveBackRegistration();
+        Log.i(
+                LOG_TAG,
+                "BASIS_UI_ANDROID_SMOKE mounted=1 views="
+                        + host.getActiveViewCount()
+                        + " instance="
+                        + inst
+                        + " accepted_frames="
+                        + host.getAcceptedFrames());
     }
 
     public void syncEnvironmentNow() {
@@ -505,11 +525,11 @@ public final class BasisUIActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-        if (Build.VERSION.SDK_INT >= 34
+        if (Build.VERSION.SDK_INT >= 33
                 && predictiveBackRegistered
-                && predictiveBackCallback instanceof OnBackAnimationCallback) {
+                && predictiveBackCallback instanceof OnBackInvokedCallback) {
             getOnBackInvokedDispatcher()
-                    .unregisterOnBackInvokedCallback((OnBackAnimationCallback) predictiveBackCallback);
+                    .unregisterOnBackInvokedCallback((OnBackInvokedCallback) predictiveBackCallback);
             predictiveBackRegistered = false;
         }
         predictiveBackCallback = null;

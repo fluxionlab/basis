@@ -6012,6 +6012,45 @@ static BOOL waitUntilCondition(NSTimeInterval timeoutSec, BOOL (^predicate)(void
     XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE), 1);
 }
 
+- (void)testEventSeqSaturationAtInt32Max {
+    BasisUIEnsureMoonBitInit();
+
+    int32_t seq = INT32_MAX - 1;
+    XCTAssertEqual(basis_ui_next_event_seq(&seq), INT32_MAX - 1);
+    XCTAssertEqual(seq, INT32_MAX);
+    XCTAssertEqual(basis_ui_next_event_seq(&seq), INT32_MAX);
+    XCTAssertEqual(seq, INT32_MAX);
+    XCTAssertEqual(basis_ui_next_event_seq(&seq), INT32_MAX);
+    XCTAssertEqual(seq, INT32_MAX);
+
+    XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE), 1);
+    UIView *stage = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 600.0)];
+    BasisUIHost *host = [[BasisUIHost alloc] initWithHostGen:1
+                                                 poolStartId:1
+                                           rootContainerView:stage];
+    host.autoFlushInteractiveEvents = NO;
+    int32_t inst = basis_ui_mount(1, 390.0, 600.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0);
+    XCTAssertGreaterThan(inst, 0);
+    host.activeInstance = inst;
+    XCTAssertEqual([host tickInstance:inst], 1);
+
+    BasisUINodeView *incBtn = [host viewWithAccessibilityLabel:@"Increment"];
+    XCTAssertNotNil(incBtn);
+    host.nextEventSeq = INT32_MAX - 1;
+    XCTAssertEqual([host enqueuePressForViewId:incBtn.viewId instance:inst], 1);
+    XCTAssertEqual(host.nextEventSeq, INT32_MAX);
+    XCTAssertEqual([host enqueuePressForViewId:incBtn.viewId instance:inst], 1);
+    XCTAssertEqual(host.nextEventSeq, INT32_MAX);
+    XCTAssertEqual([host enqueuePressForViewId:incBtn.viewId instance:inst], 1);
+    XCTAssertEqual(host.nextEventSeq, INT32_MAX);
+    XCTAssertEqual([host tickInstance:inst], 1);
+
+    [host destroyAllViews];
+    XCTAssertEqual([host disposeInstance:inst], 1);
+    XCTAssertTrue([host isPoolClean]);
+    XCTAssertEqual([host deinitPool], (size_t)0U);
+}
+
 @end
 
 typedef struct BasisUICustomTreeScan {

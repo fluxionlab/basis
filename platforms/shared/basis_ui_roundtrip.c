@@ -4327,6 +4327,41 @@ static void test_m01_media_forms_end_to_end(void) {
   assert(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE) == 1);
 }
 
+static void test_event_seq_saturation_at_int32_max(void) {
+  int32_t seq = INT32_MAX - 1;
+  assert(basis_ui_next_event_seq(&seq) == INT32_MAX - 1);
+  assert(seq == INT32_MAX);
+  assert(basis_ui_next_event_seq(&seq) == INT32_MAX);
+  assert(seq == INT32_MAX);
+  assert(basis_ui_next_event_seq(&seq) == INT32_MAX);
+  assert(seq == INT32_MAX);
+
+  assert(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE) == 1);
+  basis_ui_host_t host;
+  assert(basis_ui_host_init(&host, 1, 1) == BASIS_TEXT_POOL_OK);
+  int32_t inst = basis_ui_mount(1, 390.0, 600.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0);
+  assert(inst > 0);
+  assert(basis_ui_host_tick(&host, inst) == 1);
+
+  const basis_ui_view_t *btn = basis_ui_host_find_by_a11y_label(&host, "Increment");
+  assert(btn != NULL);
+  host.next_event_seq = INT32_MAX - 1;
+  assert(basis_ui_host_enqueue_press(&host, inst, btn->view_id) == 1);
+  assert(host.next_event_seq == INT32_MAX);
+  assert(basis_ui_host_enqueue_press(&host, inst, btn->view_id) == 1);
+  assert(host.next_event_seq == INT32_MAX);
+  assert(basis_ui_host_enqueue_press(&host, inst, btn->view_id) == 1);
+  assert(host.next_event_seq == INT32_MAX);
+  assert(basis_ui_host_tick(&host, inst) == 1);
+
+  basis_ui_host_destroy_views(&host);
+  basis_ui_install(basis_ui_host_callbacks(&host));
+  assert(basis_ui_dispose(inst) == 1);
+  basis_ui_install((BasisUiCallbacks){0});
+  assert(basis_text_pool_is_clean(&host.pool));
+  assert(basis_ui_host_deinit(&host) == 0);
+}
+
 int main(int argc, char **argv) {
   const char *golden_out = NULL;
   const char *list_editor_golden_out = NULL;
@@ -4380,6 +4415,7 @@ int main(int argc, char **argv) {
   test_host_scroll_and_text_input_fencing();
   test_host_box_style_pointer_events_flag();
   test_host_multi_bottom_sheet_aggregation();
+  test_event_seq_saturation_at_int32_max();
   test_abi_borrow_and_direct_dispose();
   test_abi_invalid_measure_auto_releases();
   test_abi_reconnect_ext();

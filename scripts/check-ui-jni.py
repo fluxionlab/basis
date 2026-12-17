@@ -52,7 +52,7 @@ src_no_comments = re.sub(r'//.*', '', src_no_comments)
 for line in src_no_comments.splitlines():
     if not re.search(r'\b(native|abstract)\b', line) or ' class ' in line:
         continue
-    m = re.fullmatch(r'\s*(final native|abstract)\s+(\S+)\s+(\w+)\(([^)]*)\);', line)
+    m = re.fullmatch(r'\s*(final native|static native|abstract)\s+(\S+)\s+(\w+)\(([^)]*)\);', line)
     if not m:
         sys.exit(f'unrecognized JNI declaration in {src_path}: {line.strip()}')
     kind, result, name, params = m.groups()
@@ -65,7 +65,8 @@ for line in src_no_comments.splitlines():
         callbacks.add((name, sig))
     else:
         exports.add(prefix + name)
-        args = ', '.join(['JNIEnv *', 'jobject'] + [c_types[t] for t in fields])
+        receiver = 'jclass' if kind == 'static native' else 'jobject'
+        args = ', '.join(['JNIEnv *', receiver] + [c_types[t] for t in fields])
         prototypes.append(f'JNIEXPORT {c_types[result]} JNICALL {prefix}{name}({args});')
 
 prototypes.append('#endif')
@@ -93,6 +94,7 @@ expected_native = {
     'nativeBindWake',
     'nativeUnbindWake',
     'nativeRequestFrame',
+    'nativeRequestFrameForInstance',
     'nativeStat',
     'nativeEnqueuePress',
     'nativeEnqueuePointer',

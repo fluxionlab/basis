@@ -1856,7 +1856,7 @@ int32_t basis_ui_host_enqueue_press(basis_ui_host_t *host, int32_t instance, int
   basis_ui_uplink_event_t ev;
   memset(&ev, 0, sizeof(ev));
   ev.host_gen = host->host_gen;
-  ev.event_seq = host->next_event_seq++;
+  ev.event_seq = basis_ui_next_event_seq(&host->next_event_seq);
   ev.view_id = view_id;
   ev.kind = BASIS_UI_UPLINK_PRESS;
   return basis_ui_host_enqueue_event(host, instance, &ev);
@@ -1872,7 +1872,7 @@ int32_t basis_ui_host_enqueue_pointer(
   basis_ui_uplink_event_t ev;
   memset(&ev, 0, sizeof(ev));
   ev.host_gen = host->host_gen;
-  ev.event_seq = host->next_event_seq++;
+  ev.event_seq = basis_ui_next_event_seq(&host->next_event_seq);
   ev.view_id = view_id;
   ev.kind = kind;
   ev.x = x;
@@ -1890,7 +1890,7 @@ int32_t basis_ui_host_enqueue_image_loaded(
   basis_ui_uplink_event_t ev;
   memset(&ev, 0, sizeof(ev));
   ev.host_gen = host->host_gen;
-  ev.event_seq = host->next_event_seq++;
+  ev.event_seq = basis_ui_next_event_seq(&host->next_event_seq);
   ev.view_id = view_id;
   ev.kind = BASIS_UI_UPLINK_IMAGE_LOADED;
   ev.request_id = request_id;
@@ -1907,7 +1907,7 @@ int32_t basis_ui_host_enqueue_image_failed(
   basis_ui_uplink_event_t ev;
   memset(&ev, 0, sizeof(ev));
   ev.host_gen = host->host_gen;
-  ev.event_seq = host->next_event_seq++;
+  ev.event_seq = basis_ui_next_event_seq(&host->next_event_seq);
   ev.view_id = view_id;
   ev.kind = BASIS_UI_UPLINK_IMAGE_FAILED;
   ev.request_id = request_id;
@@ -1956,7 +1956,7 @@ int32_t basis_ui_host_enqueue_environment_ext(
   basis_ui_uplink_event_t ev;
   memset(&ev, 0, sizeof(ev));
   ev.host_gen = host->host_gen;
-  ev.event_seq = host->next_event_seq++;
+  ev.event_seq = basis_ui_next_event_seq(&host->next_event_seq);
   ev.view_id = 0;
   ev.kind = BASIS_UI_UPLINK_ENVIRONMENT_CHANGED;
   ev.dark_mode = dark_mode;
@@ -1983,7 +1983,7 @@ int32_t basis_ui_host_enqueue_nav_transaction(
   basis_ui_uplink_event_t ev;
   memset(&ev, 0, sizeof(ev));
   ev.host_gen = host->host_gen;
-  ev.event_seq = host->next_event_seq++;
+  ev.event_seq = basis_ui_next_event_seq(&host->next_event_seq);
   ev.view_id = view_id;
   ev.kind = BASIS_UI_UPLINK_NAV_TRANSACTION;
   ev.nav_tx_phase = phase;
@@ -2001,7 +2001,7 @@ int32_t basis_ui_host_enqueue_canvas_a11y_action(
   basis_ui_uplink_event_t ev;
   memset(&ev, 0, sizeof(ev));
   ev.host_gen = host->host_gen;
-  ev.event_seq = host->next_event_seq++;
+  ev.event_seq = basis_ui_next_event_seq(&host->next_event_seq);
   ev.view_id = view_id;
   ev.kind = BASIS_UI_UPLINK_CANVAS_A11Y_ACTION;
   ev.canvas_a11y_action = action;
@@ -2024,7 +2024,7 @@ int32_t basis_ui_host_enqueue_canvas_backing_lost(
   basis_ui_uplink_event_t ev;
   memset(&ev, 0, sizeof(ev));
   ev.host_gen = host->host_gen;
-  ev.event_seq = host->next_event_seq++;
+  ev.event_seq = basis_ui_next_event_seq(&host->next_event_seq);
   ev.view_id = view_id;
   ev.kind = BASIS_UI_UPLINK_CANVAS_BACKING_LOST;
   return basis_ui_host_enqueue_event(host, instance, &ev);
@@ -2075,7 +2075,7 @@ int32_t basis_ui_host_enqueue_scroll(
   basis_ui_uplink_event_t ev;
   memset(&ev, 0, sizeof(ev));
   ev.host_gen = host->host_gen;
-  ev.event_seq = host->next_event_seq++;
+  ev.event_seq = basis_ui_next_event_seq(&host->next_event_seq);
   ev.view_id = view_id;
   ev.kind = BASIS_UI_UPLINK_SCROLL_CHANGED;
   ev.scroll_flags =
@@ -2120,7 +2120,7 @@ int32_t basis_ui_host_enqueue_text_input_snapshot(
   basis_ui_uplink_event_t ev;
   memset(&ev, 0, sizeof(ev));
   ev.host_gen = host->host_gen;
-  ev.event_seq = host->next_event_seq++;
+  ev.event_seq = basis_ui_next_event_seq(&host->next_event_seq);
   ev.view_id = view_id;
   ev.kind = BASIS_UI_UPLINK_TEXT_INPUT_SNAPSHOT;
   ev.input_version = next_ver;
@@ -2180,7 +2180,7 @@ int32_t basis_ui_host_enqueue_text_input_focus(
   basis_ui_uplink_event_t ev;
   memset(&ev, 0, sizeof(ev));
   ev.host_gen = host->host_gen;
-  ev.event_seq = host->next_event_seq++;
+  ev.event_seq = basis_ui_next_event_seq(&host->next_event_seq);
   ev.view_id = view_id;
   ev.kind = BASIS_UI_UPLINK_TEXT_INPUT_FOCUS;
   ev.focused = focused ? 1 : 0;
@@ -2197,7 +2197,7 @@ int32_t basis_ui_host_enqueue_text_input_submit(
   basis_ui_uplink_event_t ev;
   memset(&ev, 0, sizeof(ev));
   ev.host_gen = host->host_gen;
-  ev.event_seq = host->next_event_seq++;
+  ev.event_seq = basis_ui_next_event_seq(&host->next_event_seq);
   ev.view_id = view_id;
   ev.kind = BASIS_UI_UPLINK_TEXT_INPUT_SUBMIT;
   return basis_ui_host_enqueue_event(host, instance, &ev);

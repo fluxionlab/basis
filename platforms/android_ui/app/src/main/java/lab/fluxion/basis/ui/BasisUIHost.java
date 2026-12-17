@@ -12,6 +12,7 @@ import android.text.Layout;
 import android.text.StaticLayout;
 import android.text.TextPaint;
 import android.text.TextUtils;
+import android.util.Log;
 import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.view.ViewGroup;
@@ -41,6 +42,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  * Mirrors platforms/ios_ui/BasisUIHost.m and platforms/shared/basis_ui_host.c.
  */
 public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink {
+    private static final String LOG_TAG = "BasisUI";
+
     public interface FrameCommitListener {
         void onFrameCommitted();
     }
@@ -217,6 +220,13 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
             return 0;
         }
         return nativeRequestFrame(instance);
+    }
+
+    /**
+     * Thread-safe static wake helper for external background tasks that only hold an instance ID.
+     */
+    public static int requestFrameForInstance(int instance) {
+        return UiNative.requestFrameForInstance(instance);
     }
 
     private void unbindWakeIfBound(int instance) {
@@ -539,6 +549,16 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                 if (finalDecoded != null && finalW > 0.0 && finalH > 0.0) {
                     imgView.loadedBitmap = finalDecoded;
                     imgView.invalidate();
+                    if (capturedSource.startsWith("asset://")) {
+                        Log.i(
+                                LOG_TAG,
+                                "BASIS_UI_ANDROID_ASSET_LOADED source="
+                                        + capturedSource
+                                        + " width="
+                                        + Math.round(finalW)
+                                        + " height="
+                                        + Math.round(finalH));
+                    }
                     if (strongHost.activeInstance > 0) {
                         int ok = strongHost.enqueueImageLoaded(
                                 viewId, requestId, finalW, finalH, strongHost.activeInstance);
@@ -549,6 +569,9 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                 } else {
                     imgView.loadedBitmap = null;
                     imgView.invalidate();
+                    if (capturedSource.startsWith("asset://")) {
+                        Log.i(LOG_TAG, "BASIS_UI_ANDROID_ASSET_FAILED source=" + capturedSource);
+                    }
                     if (strongHost.activeInstance > 0) {
                         int ok = strongHost.enqueueImageFailed(
                                 viewId, requestId, strongHost.activeInstance);

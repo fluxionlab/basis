@@ -1,22 +1,56 @@
 #!/usr/bin/env bash
-# Build the independent Phase 2 Android UI host APK and optionally run unit + API 35 device tests.
+# Build the independent Phase 2 Android UI host APK and optionally run unit + API 35 device tests
+# or standalone external-asset/custom-root API 35 smoke verification.
 set -euo pipefail
 
+caller_pwd="$PWD"
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.moon/bin:$PATH"
 
 mode="build"
 mode_set=0
 custom_root=""
+assets_dir=""
+application_id=""
+expect_assets=()
 
 usage() {
-  echo "Usage: $0 [build|test] [--custom-root <c-file>]" >&2
+  cat >&2 <<'EOF'
+Usage: scripts/build-android-ui.sh [build|test|smoke] [options]
+  --custom-root <c-file>    Path to generated MoonBit C file (default: build src/ui_native)
+  --assets-dir <dir>        Read-only external directory merged into APK assets/ via Gradle sourceSets
+  --expect-asset <uri>      Expected asset:// URI (verified in APK and during smoke; repeatable)
+  --application-id <id>     Optional Android applicationId override (default: lab.fluxion.basis.ui)
+EOF
   exit 2
+}
+
+resolve_path() {
+  case "$1" in
+    /*) printf '%s\n' "$1" ;;
+    *) printf '%s/%s\n' "$caller_pwd" "$1" ;;
+  esac
+}
+
+validate_asset_uri() {
+  python3 - "$1" <<'PY'
+import sys
+
+uri = sys.argv[1]
+if not uri.startswith("asset://"):
+    sys.exit(f"--expect-asset must start with asset://, got: {uri!r}")
+rel = uri[len("asset://"):]
+if not rel or rel.startswith("/") or rel.endswith("/") or "\\" in rel or "\x00" in rel or "//" in rel:
+    sys.exit(f"Invalid asset:// relative path: {uri!r}")
+parts = rel.split("/")
+if any(p in ("", ".", "..") for p in parts):
+    sys.exit(f"Unsafe asset:// relative path: {uri!r}")
+PY
 }
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    build|test)
+    build|test|smoke)
       if [[ "$mode_set" -ne 0 ]]; then
         usage
       fi
@@ -29,8 +63,33 @@ while [[ $# -gt 0 ]]; do
       if [[ -n "$custom_root" || -z "$2" || "$2" == -* ]]; then
         usage
       fi
-      custom_root="$2"
+      custom_root="$(resolve_path "$2")"
       shift 2
+      ;;
+    --assets-dir)
+      [[ $# -ge 2 ]] || usage
+      if [[ -n "$assets_dir" || -z "$2" || "$2" == -* ]]; then
+        usage
+      fi
+      assets_dir="$(resolve_path "$2")"
+      shift 2
+      ;;
+    --expect-asset)
+      [[ $# -ge 2 && -n "$2" && "$2" != -* ]] || usage
+      validate_asset_uri "$2"
+      expect_assets+=("$2")
+      shift 2
+      ;;
+    --application-id)
+      [[ $# -ge 2 ]] || usage
+      if [[ -n "$application_id" || -z "$2" || "$2" == -* ]]; then
+        usage
+      fi
+      application_id="$2"
+      shift 2
+      ;;
+    -h|--help)
+      usage
       ;;
     *)
       usage
@@ -39,14 +98,53 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ -n "$custom_root" ]]; then
-  case "$custom_root" in
-    /*) ;;
-    *) custom_root="$PWD/$custom_root" ;;
-  esac
   if [[ ! -f "$custom_root" || ! -s "$custom_root" ]]; then
     echo "Missing or empty custom root C source: $custom_root" >&2
     exit 1
   fi
+fi
+
+if [[ -n "$assets_dir" ]]; then
+  if [[ ! -d "$assets_dir" ]]; then
+    echo "Missing --assets-dir directory: $assets_dir" >&2
+    exit 1
+  fi
+  assets_dir=$(python3 - "$assets_dir" <<'PY'
+from pathlib import Path
+import sys
+
+p = Path(sys.argv[1]).resolve()
+if not p.is_dir():
+    sys.exit(f"Missing --assets-dir directory: {p}")
+print(p)
+PY
+)
+fi
+
+if [[ -n "$application_id" ]]; then
+  if [[ ! "$application_id" =~ ^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$ ]]; then
+    echo "Invalid --application-id: $application_id" >&2
+    exit 2
+  fi
+fi
+
+if [[ ${#expect_assets[@]} -gt 0 ]]; then
+  python3 - "$assets_dir" "$PWD/platforms/android_ui/app/src/main/assets" "${expect_assets[@]}" <<'PY'
+from pathlib import Path
+import sys
+
+ext_dir = Path(sys.argv[1]) if sys.argv[1] else None
+builtin_dir = Path(sys.argv[2])
+for uri in sys.argv[3:]:
+    rel = uri[len("asset://"):]
+    ext_file = (ext_dir / rel) if ext_dir is not None else None
+    builtin_file = builtin_dir / rel
+    if (ext_file is not None and ext_file.is_file() and ext_file.stat().st_size > 0) or (
+        builtin_file.is_file() and builtin_file.stat().st_size > 0
+    ):
+        continue
+    sys.exit(f"Expected asset not found or empty: {uri} (assets_dir={ext_dir}, builtin={builtin_dir})")
+PY
 fi
 
 sdk=${ANDROID_HOME:?Android SDK required}
@@ -86,20 +184,41 @@ javac -h "$dir/jni" -d "$dir/jni" \
   exit 1
 }
 
+pkg_id="${application_id:-lab.fluxion.basis.ui}"
+
 gradle_args=(
   -p platforms/android_ui
   --project-cache-dir "$dir/project-cache"
   --no-daemon
   --console=plain
 )
+if [[ -n "$assets_dir" ]]; then
+  echo "==> [android_ui] Merging external read-only assets dir: $assets_dir"
+  gradle_args+=("-PbasisAssetsDir=$assets_dir")
+fi
+if [[ -n "$application_id" ]]; then
+  gradle_args+=("-PbasisApplicationId=$application_id")
+fi
 tasks=(:app:clean :app:assembleDebug)
 
 logger=""
+smoke_cleanup_pkg=""
+smoke_uninstall=0
 stop_logger() {
   if [[ -n "$logger" ]]; then
     kill "$logger" 2>/dev/null || true
     wait "$logger" 2>/dev/null || true
     logger=""
+  fi
+}
+cleanup_all() {
+  stop_logger
+  if [[ -n "$smoke_cleanup_pkg" && -n "${adb:-}" ]]; then
+    "$adb" shell am force-stop "$smoke_cleanup_pkg" >/dev/null 2>&1 || true
+    if [[ "$smoke_uninstall" -eq 1 ]]; then
+      "$adb" uninstall "$smoke_cleanup_pkg" >/dev/null 2>&1 || true
+    fi
+    smoke_cleanup_pkg=""
   fi
 }
 
@@ -112,7 +231,7 @@ if [[ "$mode" == test ]]; then
   : > "$dir/android_ui_logcat.txt"
   "$adb" logcat -v raw -T "${stamp}.000" -s BasisUI:I > "$dir/android_ui_logcat.txt" &
   logger=$!
-  trap stop_logger EXIT
+  trap cleanup_all EXIT
   tasks+=(:app:testDebugUnitTest :app:connectedDebugAndroidTest)
 fi
 
@@ -153,7 +272,162 @@ for abi in x86_64 arm64-v8a; do
   "${nm_tools[0]}" -D -g "$so" | awk '$2=="T" && $3=="moonbit_init" { n++ } END { exit n!=1 }'
 done
 
-echo "Android UI APK verified: $apk (x86_64 + arm64-v8a, moonbit_init=1)"
+packaged_assets=0
+if [[ -n "$assets_dir" || ${#expect_assets[@]} -gt 0 ]]; then
+  packaged_assets=$(python3 - "$apk" "$assets_dir" ${expect_assets[@]+"${expect_assets[@]}"} <<'PY'
+from pathlib import Path
+import sys
+import zipfile
+
+apk_path = Path(sys.argv[1])
+assets_dir = Path(sys.argv[2]) if sys.argv[2] else None
+expected_uris = sys.argv[3:]
+
+with zipfile.ZipFile(apk_path, "r") as zf:
+    entries = {info.filename: info.file_size for info in zf.infolist()}
+    copied = 0
+    if assets_dir is not None:
+        for item in sorted(assets_dir.rglob("*")):
+            if item.is_file():
+                rel = item.relative_to(assets_dir).as_posix()
+                apk_key = f"assets/{rel}"
+                if apk_key not in entries:
+                    sys.exit(f"External asset missing from APK: {apk_key}")
+                if entries[apk_key] != item.stat().st_size:
+                    sys.exit(
+                        f"External asset size mismatch in APK for {apk_key}: "
+                        f"apk={entries[apk_key]} src={item.stat().st_size}"
+                    )
+                copied += 1
+    for uri in expected_uris:
+        rel = uri[len("asset://"):]
+        apk_key = f"assets/{rel}"
+        if apk_key not in entries or entries[apk_key] <= 0:
+            sys.exit(f"Expected asset missing or empty in APK: {apk_key}")
+print(copied)
+PY
+)
+fi
+
+echo "Android UI APK verified: $apk (pkg=$pkg_id, x86_64 + arm64-v8a, moonbit_init=1, external_assets=$packaged_assets)"
+
+if [[ "$mode" == smoke ]]; then
+  adb="$sdk/platform-tools/adb"
+  [[ $("$adb" get-state) == device ]]
+  "$adb" shell getprop ro.product.cpu.abi | grep -E '^(arm64-v8a|x86_64)$'
+
+  smoke_cleanup_pkg="$pkg_id"
+  if [[ -n "$application_id" ]]; then
+    smoke_uninstall=1
+  fi
+  trap cleanup_all EXIT
+
+  echo "==> [android_ui] Installing APK and running API 35 smoke test for $pkg_id..."
+  "$adb" shell am force-stop "$pkg_id" >/dev/null 2>&1 || true
+  "$adb" uninstall "$pkg_id" >/dev/null 2>&1 || true
+  "$adb" install -r "$apk"
+
+  "$adb" logcat -G 16M >/dev/null 2>&1 || true
+  stamp=$("$adb" shell date +%s | tr -d '\r')
+  smoke_log="$dir/android_ui_smoke_logcat.txt"
+  : > "$smoke_log"
+  "$adb" logcat -v tag -T "${stamp}.000" -s BasisUI:I AndroidRuntime:E DEBUG:F > "$smoke_log" &
+  logger=$!
+
+  "$adb" shell am start -W -S -n "${pkg_id}/lab.fluxion.basis.ui.BasisUIActivity"
+
+  smoke_summary=$(python3 - "$smoke_log" "$adb" "$pkg_id" ${expect_assets[@]+"${expect_assets[@]}"} <<'PY'
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+
+log_path = Path(sys.argv[1])
+adb = sys.argv[2]
+pkg_id = sys.argv[3]
+expected_assets = sys.argv[4:]
+
+def get_pid() -> str:
+    proc = subprocess.run([adb, "shell", "pidof", pkg_id], capture_output=True, text=True)
+    return proc.stdout.strip()
+
+smoke_re = re.compile(
+    r"BASIS_UI_ANDROID_SMOKE mounted=1 views=(\d+) instance=(\d+)(?: accepted_frames=(\d+))?"
+)
+asset_re = re.compile(
+    r"BASIS_UI_ANDROID_ASSET_LOADED source=(\S+) width=(\d+) height=(\d+)"
+)
+asset_fail_re = re.compile(
+    r"BASIS_UI_ANDROID_ASSET_FAILED source=(\S+)"
+)
+crash_re = re.compile(r"(FATAL EXCEPTION|Fatal signal)")
+
+deadline = time.monotonic() + 30.0
+matched_smoke = None
+loaded_assets = {}
+expected_set = set(expected_assets)
+
+while time.monotonic() < deadline:
+    text = log_path.read_text(encoding="utf-8", errors="replace") if log_path.exists() else ""
+    if crash_re.search(text):
+        sys.exit(f"Fatal crash detected during Android smoke test for {pkg_id}:\n{text}")
+    m = smoke_re.search(text)
+    if m:
+        views = int(m.group(1))
+        inst = int(m.group(2))
+        frames = int(m.group(3)) if m.group(3) else 1
+        if views > 0 and inst > 0 and frames >= 1:
+            matched_smoke = (views, inst, frames)
+    for fm in asset_fail_re.finditer(text):
+        failed_src = fm.group(1)
+        if failed_src in expected_set:
+            sys.exit(
+                f"Expected asset failed to decode during Android smoke test: {failed_src}\n"
+                f"--- logcat ---\n{text}"
+            )
+    for am in asset_re.finditer(text):
+        src = am.group(1)
+        w = int(am.group(2))
+        h = int(am.group(3))
+        if w > 0 and h > 0:
+            loaded_assets[src] = (w, h)
+    if matched_smoke is not None and all(uri in loaded_assets for uri in expected_assets):
+        break
+    time.sleep(0.5)
+
+text = log_path.read_text(encoding="utf-8", errors="replace") if log_path.exists() else ""
+if crash_re.search(text):
+    sys.exit(f"Fatal crash detected during Android smoke test for {pkg_id}:\n{text}")
+if matched_smoke is None or not all(uri in loaded_assets for uri in expected_assets):
+    missing = [uri for uri in expected_assets if uri not in loaded_assets]
+    sys.exit(
+        f"Android smoke test timed out (matched_smoke={matched_smoke}, missing_assets={missing}).\n"
+        f"--- logcat ---\n{text}"
+    )
+
+time.sleep(1.0)
+pid = get_pid()
+text = log_path.read_text(encoding="utf-8", errors="replace") if log_path.exists() else ""
+if crash_re.search(text) or not pid:
+    sys.exit(
+        f"Android app {pkg_id} failed post-mount stability check (pid={pid!r}).\n"
+        f"--- logcat ---\n{text}"
+    )
+
+views, inst, frames = matched_smoke
+assets_summary = ",".join(f"{u}({loaded_assets[u][0]}x{loaded_assets[u][1]})" for u in expected_assets)
+print(
+    f"BASIS_UI_ANDROID_SMOKE_OK pkg={pkg_id} pid={pid} views={views} instance={inst} "
+    f"accepted_frames={frames} assets={assets_summary or 'none'} alive=1"
+)
+PY
+)
+  echo "$smoke_summary"
+  cleanup_all
+  trap - EXIT
+  echo "Android UI smoke test passed: apk=$apk pkg=$pkg_id abis=2 moonbit_init=1 assets=$packaged_assets failed=0 unknown=0"
+fi
 
 if [[ "$mode" == test ]]; then
   sleep 0.5

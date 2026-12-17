@@ -218,10 +218,17 @@ Phase 2 在 100% 保留 Phase 1 既有包与门禁的基础上，提供面向业
 - 同构层 [FourPartyTextPool](../src/ui/pkg.generated.mbti) 与可移植 C11 池 [basis_text_pool.h](../platforms/shared/basis_text_pool.h) 共用完全一致的四方引用计数状态机，区分四类持有者：`layout_held`（布局树）、`view_or_scene_held`（已呈现视图或画布场景节点）、`candidate_held`（待提交候选帧）与 `draw_in_flight`（在途绘制票据）。
 - 同一帧的 `A -> B -> A` 换回严格遵守 acquire-before-retire，防止提前物理释放（`premature_release_count == 0`）；跨宿主代重连（`basis_ui_reconnect`）先彻底排空旧池并归零旧宿主视图与 CoreText/StaticLayout 资源，再在新池分配新代句柄。
 
-### 8.4 可替换业务根单归档入口与零修改宿主验证
+### 8.4 可替换业务根单归档入口、外部独立多包接入与双端独立应用打包
 
-- [src/ui_native/](../src/ui_native/entry.mbt) 作为 Phase 2 唯一 `foreign_library` 导出入口，经 [scripts/check-ui-abi.py](../scripts/check-ui-abi.py) 强制校验恰好 `1` 个 `moonbit_init`、全部导出函数与 `#borrow` 边界。
-- 业务开发者按 [docs/ui-v2/run.md](ui-v2/run.md) 替换默认根（使用 [scripts/build-ui-root.sh](../scripts/build-ui-root.sh) 或直接替换 `src/ui_native/entry.mbt` 中单行 `active_root`），**无需修改任何 C11 / UIKit / JNI / Java 宿主代码**，即可通过 `basis_ui_roundtrip --verify-default-root` 与 `scripts/test-ios-ui.sh --custom-root`（通用测试类 `BasisUICustomRootTests`）完成跨层挂载、CoreText 绘制、按钮点击状态更新、重连与严格归零验证。
+- [src/ui_native/](../src/ui_native/entry.mbt) 作为 Phase 2 唯一 `foreign_library` 导出入口，公开 `pub fn register_app_root(root : (@ui.ViewCtx) -> Unit) -> Unit`（兼容 `set_root`），并经 [scripts/check-ui-abi.py](../scripts/check-ui-abi.py) 强制校验恰好 `1` 个 `moonbit_init`、全部 10 个导出符号与 `#borrow` 边界。
+- **外部独立多包业务仓库接入（推荐）**：真实业务工程位于 `basis` 仓库之外，拥有独立 `moon.mod`（声明依赖 `fluxionlab/basis@0.1.0`、`fluxionlab/delta@0.1.0`、`fluxionlab/layout@0.1.0`、`fluxionlab/locus@0.1.0`）与多个业务子包（如 `src/models/`、`src/pages/`）。因 MoonBit `1.0.0-rc2` C 后端仅发射最终 `foreign_library` 根包自身声明的 `#export_name`（依赖子包中的 `#export_name` 会被 DCE 裁剪），提供两种等价方式：
+  1. **只读桥接构建（零模板样板）**：在 `basis` 仓库根执行 `bash scripts/build-ui-root.sh --external-mod <ext-dir> --entry-pkg <pkg> --entry-fn <fn> [--out <dir>]`，在临时 `_build` 目录自动生成薄 `foreign_library` 包装模块（`fn init` 调用 `@ui_native.register_app_root(@app_entry_pkg.<fn>)` 并转发全部 9 个 `#export_name("basis_ui_*")` 符号），不向外部业务仓库或 `basis` 源码树写入任何文件，直接产出通过 `check-ui-abi.py` 与 `basis_ui_roundtrip --verify-default-root` 的 `ui_native.{a,c}`；
+  2. **外部仓自持薄入口包**：外部仓库亦可自行声明 `pkgtype(kind: "foreign_library")` 入口包，在 `fn init` 调用 `@ui_native.register_app_root(...)` 并转发 9 个 `basis_ui_*` 导出后，将生成的 `.c` 产物直接传给 `--custom-root`。
+- **静态资源放置与双端独立应用打包**：外部静态图片等资源统一放置于独立目录（如 `<assets-dir>/icons/badge.png`），在 MoonBit UI 中通过 `"asset://icons/badge.png"` 引用：
+  - **iOS 独立 `.app` 与 Simulator 烟测**（[scripts/build-ios-ui.sh](../scripts/build-ios-ui.sh)）：`bash scripts/build-ios-ui.sh --custom-root <out>/ui_native.c --assets-dir <assets-dir> --bundle-id <id> --app-name <name> --expect-asset asset://icons/badge.png --smoke-test`，不挂载依赖内置 Showcase 的 `BasisUIHostTests.xctest`，将资产复制到 `<App>.app/assets/` 并 ad-hoc 重签、校验 `_moonbit_init == 1`，在 Simulator 真实安装启动并校验首屏挂载、`asset://` 解码非零尺寸与零崩溃退出；
+  - **Android 双 ABI APK 打包与 API 35 烟测**（[scripts/build-android-ui.sh](../scripts/build-android-ui.sh)）：`build` / `smoke` 模式通过 `--assets-dir <dir>` 经 Gradle `-PbasisAssetsDir=<abs_dir>` 只读合入 `android.sourceSets.main.assets.srcDir`（不污染 `platforms/android_ui/app/src/main/assets/`），校验 `arm64-v8a` / `x86_64` 双 ABI `.so` 均满足 `check-ui-jni.py`（42 个 JNI 方法）与 `moonbit_init == 1`，并在 API 35 模拟器执行安装启动与资产解码烟测；
+  - **双端宿主确定性与兼容性加固**：Xcode 工程配置 `-fwrapv -fno-strict-aliasing -ffp-contract=off`；C11 / iOS / Android C 桥接的事件序列号统一在 `INT32_MAX` 饱和递增防溢出；Android `BasisUIActivity` 覆盖 API 30–35 全版本返回键（含 Android 13 `SDK_INT == 33` 的 `OnBackInvokedCallback` 注册与反注册）；`BasisUIHost.requestFrameForInstance(int)` / `UiNative.requestFrameForInstance(int)` 提供按实例 ID 的静态异步唤醒入口。
+- **既有单文件快捷模式与 CI 仓外端到端门禁**：`scripts/build-ui-root.sh --custom <mbt-file> <fn-name>` 与 `scripts/test-ios-ui.sh --custom-root` 100% 向后兼容；[scripts/test-external-app.sh](../scripts/test-external-app.sh) 已接入 `scripts/test-ui-native.sh` 与三平台 CI，每次运行都在 `$BASIS_ROOT` 之外的真实临时目录动态生成含 2 个子包与外部 PNG 资产的只读多包业务工程并贯通 C11、iOS Simulator 与 Android API 35 端到端验证。完整操作步骤见 [docs/ui-v2/run.md](ui-v2/run.md)。
 
 ### 8.5 200 轮跨页面高压长稳验收口径
 
