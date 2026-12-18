@@ -81,6 +81,15 @@ public final class BasisUIGeometry {
     public static final int IMAGE_FORMAT_PNG = 2;
     public static final int MAX_IMAGE_ID = 2147483647;
     public static final int MAX_IMAGE_DIM = 16384;
+    public static final long MAX_IMAGE_DECODED_BYTES = 64L * 1024L * 1024L;
+
+    public static boolean isImageDimensionsWithinBudget(int width, int height) {
+        if (width <= 0 || height <= 0 || width > MAX_IMAGE_DIM || height > MAX_IMAGE_DIM) {
+            return false;
+        }
+        long bytes = (long) width * (long) height * 4L;
+        return bytes > 0L && bytes <= MAX_IMAGE_DECODED_BYTES;
+    }
 
     public static final int BOX_STYLE_FLAG_POINTER_EVENTS = 1;
     public static final int BOX_STYLE_FLAG_CLIPS_TO_BOUNDS = 2;

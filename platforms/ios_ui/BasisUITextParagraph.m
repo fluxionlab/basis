@@ -49,7 +49,7 @@ static NSArray<NSString *> *splitHardNewlineSegments(NSString *text) {
         NSUInteger breakLen = 0U;
         if (ch == '\r' && (i + 1U) < len && [text characterAtIndex:(i + 1U)] == '\n') {
             breakLen = 2U;
-        } else if (ch == '\n' || ch == 0x2028 || ch == 0x2029) {
+        } else if (ch == '\r' || ch == '\n' || ch == 0x2028 || ch == 0x2029) {
             breakLen = 1U;
         }
         if (breakLen > 0U) {

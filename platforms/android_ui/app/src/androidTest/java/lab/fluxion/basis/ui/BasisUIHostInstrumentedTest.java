@@ -49,6 +49,8 @@ import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.zip.CRC32;
+import java.util.zip.Deflater;
 import java.util.zip.GZIPOutputStream;
 
 @RunWith(AndroidJUnit4.class)
@@ -6147,6 +6149,82 @@ public final class BasisUIHostInstrumentedTest {
         return recLen;
     }
 
+    private static int appendRegisterImagePng(byte[] buf, int off, int imageId, byte[] pngBytes) {
+        int byteLen = pngBytes.length;
+        int recLen = BasisUIGeometry.align8(32 + byteLen);
+        Arrays.fill(buf, off, off + recLen, (byte) 0);
+        BasisUIGeometry.putU16LE(buf, off, BasisUIGeometry.OP_REGISTER_IMAGE);
+        BasisUIGeometry.putU16LE(buf, off + 2, 0);
+        BasisUIGeometry.putI32LE(buf, off + 4, recLen);
+        BasisUIGeometry.putI32LE(buf, off + 8, imageId);
+        BasisUIGeometry.putI32LE(buf, off + 12, BasisUIGeometry.IMAGE_FORMAT_PNG);
+        BasisUIGeometry.putI32LE(buf, off + 16, 0);
+        BasisUIGeometry.putI32LE(buf, off + 20, 0);
+        BasisUIGeometry.putI32LE(buf, off + 24, byteLen);
+        BasisUIGeometry.putI32LE(buf, off + 28, 0);
+        System.arraycopy(pngBytes, 0, buf, off + 32, byteLen);
+        return recLen;
+    }
+
+    private static void writeU32BE(ByteArrayOutputStream out, int v) {
+        out.write((v >>> 24) & 0xFF);
+        out.write((v >>> 16) & 0xFF);
+        out.write((v >>> 8) & 0xFF);
+        out.write(v & 0xFF);
+    }
+
+    private static void writePngChunk(ByteArrayOutputStream out, String type, byte[] data) {
+        byte[] typeBytes = type.getBytes(StandardCharsets.US_ASCII);
+        writeU32BE(out, data.length);
+        out.write(typeBytes, 0, 4);
+        if (data.length > 0) {
+            out.write(data, 0, data.length);
+        }
+        CRC32 crc = new CRC32();
+        crc.update(typeBytes, 0, 4);
+        if (data.length > 0) {
+            crc.update(data, 0, data.length);
+        }
+        writeU32BE(out, (int) crc.getValue());
+    }
+
+    private static byte[] createSolidGrayscalePng(int width, int height) {
+        ByteArrayOutputStream out = new ByteArrayOutputStream(4096);
+        byte[] sig = new byte[] {
+            (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A
+        };
+        out.write(sig, 0, sig.length);
+
+        ByteArrayOutputStream ihdr = new ByteArrayOutputStream(13);
+        writeU32BE(ihdr, width);
+        writeU32BE(ihdr, height);
+        ihdr.write(1); // 1-bit depth
+        ihdr.write(0); // grayscale
+        ihdr.write(0); // deflate compression
+        ihdr.write(0); // default filter
+        ihdr.write(0); // no interlace
+        writePngChunk(out, "IHDR", ihdr.toByteArray());
+
+        int rowBytes = 1 + ((width + 7) / 8);
+        byte[] raw = new byte[height * rowBytes];
+        Deflater deflater = new Deflater();
+        deflater.setInput(raw, 0, raw.length);
+        deflater.finish();
+        ByteArrayOutputStream idat = new ByteArrayOutputStream(4096);
+        byte[] buf = new byte[4096];
+        while (!deflater.finished()) {
+            int n = deflater.deflate(buf);
+            if (n <= 0) {
+                break;
+            }
+            idat.write(buf, 0, n);
+        }
+        deflater.end();
+        writePngChunk(out, "IDAT", idat.toByteArray());
+        writePngChunk(out, "IEND", new byte[0]);
+        return out.toByteArray();
+    }
+
     private static int appendUnregisterImage(byte[] buf, int off, int imageId) {
         Arrays.fill(buf, off, off + 16, (byte) 0);
         BasisUIGeometry.putU16LE(buf, off, BasisUIGeometry.OP_UNREGISTER_IMAGE);
@@ -6165,11 +6243,17 @@ public final class BasisUIHostInstrumentedTest {
     }
 
     private static double horizontalAlphaCentroidX(Bitmap bmp) {
+        return horizontalAlphaCentroidXInYRange(bmp, 0, bmp.getHeight());
+    }
+
+    private static double horizontalAlphaCentroidXInYRange(Bitmap bmp, int yStart, int yEnd) {
         int w = bmp.getWidth();
         int h = bmp.getHeight();
+        int y0 = Math.max(0, yStart);
+        int y1 = Math.min(h, yEnd);
         double weightedSum = 0.0;
         double alphaSum = 0.0;
-        for (int y = 0; y < h; y++) {
+        for (int y = y0; y < y1; y++) {
             for (int x = 0; x < w; x++) {
                 int alpha = (bmp.getPixel(x, y) >>> 24) & 0xFF;
                 if (alpha > 0) {
@@ -6921,6 +7005,433 @@ public final class BasisUIHostInstrumentedTest {
                         }
                         assertEquals(0, hostHolder[0].destroyHost());
                         hostHolder[0] = null;
+                    }
+                    if (stageHolder[0] != null && stageHolder[0].getParent() instanceof ViewGroup) {
+                        ((ViewGroup) stageHolder[0].getParent()).removeView(stageHolder[0]);
+                    }
+                    assertEquals(1, activity.uiHost.selectRoot(BasisUIGeometry.ROOT_SHOWCASE));
+                });
+            }
+        }
+    }
+
+    @Test
+    public void adaptiveWidthTextAndCanvasTextAlignmentPixelReadback() {
+        try (ActivityScenario<BasisUIActivity> scenario = ActivityScenario.launch(BasisUIActivity.class)) {
+            awaitMounted(scenario);
+            scenario.onActivity(activity -> {
+                int[] jniBaseline = activity.uiHost.getJniDiagnostics();
+                BasisUIViews.RootContainerView stage = new BasisUIViews.RootContainerView(activity);
+                activity.screen.addView(stage, new FrameLayout.LayoutParams(400, 200));
+                BasisUIHost host = new BasisUIHost(92, 1, 2.0, stage);
+                host.deterministicMeasure = false;
+                List<Integer> allocatedIds = new ArrayList<>();
+                try {
+                    // 1. Adaptive-width single-line text measured with maxWidth=200.0 (layoutW=400px)
+                    //    but drawn inside its intrinsic FlexStart box (widthPx < layoutW).
+                    int[] singleAligns = {
+                        BasisUIGeometry.TEXT_ALIGN_CENTER,
+                        BasisUIGeometry.TEXT_ALIGN_END
+                    };
+                    for (int align : singleAligns) {
+                        int id = host.measureDirect("Hi", 16.0, true, 200.0);
+                        assertTrue(id > 0);
+                        allocatedIds.add(id);
+                        double[] m = host.onMeasure(id, "Hi", 16.0, true, 200.0, 400, align, 0, 0);
+                        StaticLayout sl = host.getStaticLayout(id);
+                        assertNotNull(sl);
+                        int adaptiveWpx = Math.max(1, (int) Math.ceil(m[0] * 2.0));
+                        int adaptiveHpx = Math.max(1, (int) Math.ceil(m[1] * 2.0));
+                        assertTrue(
+                                "Adaptive width must be strictly narrower than StaticLayout width",
+                                adaptiveWpx < sl.getWidth());
+
+                        Bitmap bmp = Bitmap.createBitmap(adaptiveWpx, adaptiveHpx, Bitmap.Config.ARGB_8888);
+                        try {
+                            Canvas c = new Canvas(bmp);
+                            assertTrue(host.drawShapedText(id, c, adaptiveWpx, adaptiveHpx, 0xFF000000, false));
+                            double cx = horizontalAlphaCentroidX(bmp);
+                            assertTrue(
+                                    "Adaptive-width aligned text (align=" + align + ") must draw visibly inside bounds, got " + cx,
+                                    cx > 0.0 && cx < adaptiveWpx);
+                        } finally {
+                            bmp.recycle();
+                        }
+
+                        // Also verify drawCanvasShapedText in adaptive-width bounds (widthPx < layoutW).
+                        Bitmap canvasAdaptBmp = Bitmap.createBitmap(adaptiveWpx, adaptiveHpx, Bitmap.Config.ARGB_8888);
+                        try {
+                            Canvas cc = new Canvas(canvasAdaptBmp);
+                            cc.scale(2.0f, 2.0f);
+                            assertTrue(
+                                    host.drawCanvasShapedText(
+                                            id, cc, 0f, 0f, (float) m[0], (float) m[1], 0xFF000000, 2.0));
+                            double ccx = horizontalAlphaCentroidX(canvasAdaptBmp);
+                            assertTrue(
+                                    "Adaptive-width canvas aligned text (align=" + align + ") must draw visibly inside bounds, got " + ccx,
+                                    ccx > 0.0 && ccx < adaptiveWpx);
+                        } finally {
+                            canvasAdaptBmp.recycle();
+                        }
+                    }
+
+                    // 2. Two-line adaptive-width text ("WWWWWWWW\nI") in FlexStart box:
+                    //    line 2 ("I") must be centered for CENTER and right-aligned for END.
+                    int twoLineCenterId = host.measureDirect("WWWWWWWW\nI", 16.0, true, 200.0);
+                    int twoLineEndId = host.measureDirect("WWWWWWWW\nI", 16.0, true, 200.0);
+                    assertTrue(twoLineCenterId > 0 && twoLineEndId > 0);
+                    allocatedIds.add(twoLineCenterId);
+                    allocatedIds.add(twoLineEndId);
+
+                    double[] m2c = host.onMeasure(
+                            twoLineCenterId, "WWWWWWWW\nI", 16.0, true, 200.0, 400,
+                            BasisUIGeometry.TEXT_ALIGN_CENTER, 0, 0);
+                    double[] m2e = host.onMeasure(
+                            twoLineEndId, "WWWWWWWW\nI", 16.0, true, 200.0, 400,
+                            BasisUIGeometry.TEXT_ALIGN_END, 0, 0);
+                    int w2px = Math.max(1, (int) Math.ceil(m2c[0] * 2.0));
+                    int h2px = Math.max(2, (int) Math.ceil(m2c[1] * 2.0));
+                    assertTrue(w2px < host.getStaticLayout(twoLineCenterId).getWidth());
+                    assertEquals(w2px, Math.max(1, (int) Math.ceil(m2e[0] * 2.0)));
+
+                    double bottomCenterCx;
+                    double bottomEndCx;
+                    Bitmap b2c = Bitmap.createBitmap(w2px, h2px, Bitmap.Config.ARGB_8888);
+                    Bitmap b2e = Bitmap.createBitmap(w2px, h2px, Bitmap.Config.ARGB_8888);
+                    try {
+                        assertTrue(host.drawShapedText(twoLineCenterId, new Canvas(b2c), w2px, h2px, 0xFF000000, false));
+                        assertTrue(host.drawShapedText(twoLineEndId, new Canvas(b2e), w2px, h2px, 0xFF000000, false));
+                        bottomCenterCx = horizontalAlphaCentroidXInYRange(b2c, h2px / 2, h2px);
+                        bottomEndCx = horizontalAlphaCentroidXInYRange(b2e, h2px / 2, h2px);
+                    } finally {
+                        b2c.recycle();
+                        b2e.recycle();
+                    }
+                    assertTrue(
+                            "Adaptive 2-line CENTER bottom line centroid expected near center, got " + bottomCenterCx + " / " + w2px,
+                            bottomCenterCx > w2px * 0.25 && bottomCenterCx < w2px * 0.75);
+                    assertTrue(
+                            "Adaptive 2-line END bottom line centroid expected near right edge, got " + bottomEndCx + " / " + w2px,
+                            bottomEndCx > w2px * 0.65 && bottomEndCx > bottomCenterCx);
+
+                    // 3. Canvas text alignment (START / CENTER / END) inside a 200x40 logical box at scale=2.0.
+                    int canvasStartId = host.measureDirect("Hi", 16.0, false, 0.0);
+                    int canvasCenterId = host.measureDirect("Hi", 16.0, false, 0.0);
+                    int canvasEndId = host.measureDirect("Hi", 16.0, false, 0.0);
+                    assertTrue(canvasStartId > 0 && canvasCenterId > 0 && canvasEndId > 0);
+                    allocatedIds.add(canvasStartId);
+                    allocatedIds.add(canvasCenterId);
+                    allocatedIds.add(canvasEndId);
+
+                    host.onMeasure(canvasStartId, "Hi", 16.0, false, 0.0, 400, BasisUIGeometry.TEXT_ALIGN_START, 0, 0);
+                    host.onMeasure(canvasCenterId, "Hi", 16.0, false, 0.0, 400, BasisUIGeometry.TEXT_ALIGN_CENTER, 0, 0);
+                    host.onMeasure(canvasEndId, "Hi", 16.0, false, 0.0, 400, BasisUIGeometry.TEXT_ALIGN_END, 0, 0);
+
+                    double[] canvasCentroids = new double[3];
+                    int[] canvasIds = { canvasStartId, canvasCenterId, canvasEndId };
+                    for (int idx = 0; idx < 3; idx++) {
+                        Bitmap cbmp = Bitmap.createBitmap(400, 80, Bitmap.Config.ARGB_8888);
+                        try {
+                            Canvas cc = new Canvas(cbmp);
+                            cc.scale(2.0f, 2.0f);
+                            assertTrue(
+                                    host.drawCanvasShapedText(
+                                            canvasIds[idx], cc, 0f, 0f, 200f, 40f, 0xFF000000, 2.0));
+                            canvasCentroids[idx] = horizontalAlphaCentroidX(cbmp);
+                        } finally {
+                            cbmp.recycle();
+                        }
+                    }
+                    assertTrue("Canvas START centroid expected near left, got " + canvasCentroids[0],
+                            canvasCentroids[0] > 0.0 && canvasCentroids[0] < 400.0 * 0.30);
+                    assertTrue("Canvas CENTER centroid expected near middle, got " + canvasCentroids[1],
+                            canvasCentroids[1] > 400.0 * 0.35 && canvasCentroids[1] < 400.0 * 0.65);
+                    assertTrue("Canvas END centroid expected near right, got " + canvasCentroids[2],
+                            canvasCentroids[2] > 400.0 * 0.70);
+                    assertTrue(canvasCentroids[0] < canvasCentroids[1] && canvasCentroids[1] < canvasCentroids[2]);
+
+                    for (int id : allocatedIds) {
+                        host.releaseLayout(id);
+                    }
+                    allocatedIds.clear();
+                    assertTrue(host.isPoolClean());
+                } finally {
+                    for (int id : allocatedIds) {
+                        host.releaseLayout(id);
+                    }
+                    assertEquals(0, host.destroyHost());
+                    activity.screen.removeView(stage);
+                    int[] diag = activity.uiHost.getJniDiagnostics();
+                    assertEquals(jniBaseline[0], diag[0]);
+                    assertEquals(jniBaseline[1], diag[1]);
+                    assertEquals(0, diag[2]);
+                }
+            });
+        }
+    }
+
+    @Test
+    public void imageDecodePrecheckOwnedRecycleAndRegistryUnregisterRaceSafety() {
+        try (ActivityScenario<BasisUIActivity> scenario = ActivityScenario.launch(BasisUIActivity.class)) {
+            awaitMounted(scenario);
+
+            final byte[] png2x2 = new byte[] {
+                (byte) 0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d,
+                0x49, 0x48, 0x44, 0x52, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02, 0x08,
+                0x06, 0x00, 0x00, 0x00, 0x72, (byte) 0xb6, 0x0d, 0x24, 0x00, 0x00, 0x00, 0x14,
+                0x49, 0x44, 0x41, 0x54, 0x78, (byte) 0x9c, 0x63, (byte) 0xf8, (byte) 0xcf,
+                (byte) 0xc0, (byte) 0xf0, 0x1f, 0x0c, (byte) 0x81, 0x34, 0x10, 0x30,
+                (byte) 0xfc, 0x07, 0x00, 0x47, (byte) 0xca, 0x08, (byte) 0xf8, (byte) 0x8b,
+                0x4e, 0x43, (byte) 0x85, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44,
+                (byte) 0xae, 0x42, 0x60, (byte) 0x82
+            };
+            final byte[] overBudgetPng = createSolidGrayscalePng(5000, 5000);
+            final byte[] overDimPng = createSolidGrayscalePng(BasisUIGeometry.MAX_IMAGE_DIM + 1, 1);
+
+            final File[] tmpOversizedHolder = new File[1];
+            final File[] tmpValidHolder = new File[1];
+            final BasisUIViews.RootContainerView[] stageHolder = new BasisUIViews.RootContainerView[1];
+            final BasisUIHost[] fhostHolder = new BasisUIHost[1];
+            final Bitmap[] bitmapTrackers = new Bitmap[3];
+            final int[] jniBaseline = new int[3];
+
+            try {
+                // 1. Pre-check rejects 5000x5000 (> 64 MiB) and 16385x1 (> MAX_IMAGE_DIM) in OP_REGISTER_IMAGE
+                //    and rejects 5000x5000 in file:/// async decode.
+                scenario.onActivity(activity -> {
+                    int[] diag = activity.uiHost.getJniDiagnostics();
+                    System.arraycopy(diag, 0, jniBaseline, 0, 3);
+
+                    File tmpOversized = new File(activity.getCacheDir(), "basis_android_oversized_test.png");
+                    File tmpValid = new File(activity.getCacheDir(), "basis_android_owned_test.png");
+                    try (FileOutputStream fos1 = new FileOutputStream(tmpOversized);
+                         FileOutputStream fos2 = new FileOutputStream(tmpValid)) {
+                        fos1.write(overBudgetPng);
+                        fos2.write(png2x2);
+                    } catch (IOException e) {
+                        throw new AssertionError("Failed to write temp PNG fixtures", e);
+                    }
+                    tmpOversizedHolder[0] = tmpOversized;
+                    tmpValidHolder[0] = tmpValid;
+
+                    BasisUIViews.RootContainerView stage = new BasisUIViews.RootContainerView(activity);
+                    activity.screen.addView(stage, new FrameLayout.LayoutParams(400, 400));
+                    stageHolder[0] = stage;
+
+                    BasisUIHost fhost = new BasisUIHost(93, 1, 2.0, stage);
+                    fhost.deterministicMeasure = false;
+                    fhostHolder[0] = fhost;
+
+                    int regBufSize =
+                            BasisUIGeometry.HEADER_BYTES
+                                    + BasisUIGeometry.align8(32 + overBudgetPng.length)
+                                    + BasisUIGeometry.align8(32 + overDimPng.length);
+                    byte[] regFrame = new byte[regBufSize];
+                    int off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendRegisterImagePng(regFrame, off, 501, overBudgetPng);
+                    off += appendRegisterImagePng(regFrame, off, 502, overDimPng);
+                    initDownlinkHeader(regFrame, off, 93, 1, 0, 2, BasisUIGeometry.FLAG_FULL_SYNC);
+                    assertEquals(1, fhost.submitFrame(Arrays.copyOf(regFrame, off)));
+                    assertEquals(
+                            "Oversized PNGs exceeding 64 MiB or MAX_IMAGE_DIM must be rejected",
+                            0,
+                            fhost.getActiveRegisteredImageCount());
+
+                    byte[] frame = new byte[2048];
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendCreateView(frame, off, 1, BasisUIGeometry.VIEW_IMAGE);
+                    off += appendInsertChild(frame, off, 0, 1, 0);
+                    off += appendSetLayoutFrame(frame, off, 1, 0.0, 0.0, 20.0, 20.0);
+                    off += appendSetImage(frame, off, 1, 1, 0, "file://" + tmpOversized.getAbsolutePath());
+                    initDownlinkHeader(frame, off, 93, 2, 1, 4, 0);
+                    assertEquals(1, fhost.submitFrame(Arrays.copyOf(frame, off)));
+                });
+
+                SystemClock.sleep(250);
+                scenario.onActivity(activity -> {
+                    BasisUIHost fhost = fhostHolder[0];
+                    BasisUIViews.ImageNodeView img1 = (BasisUIViews.ImageNodeView) fhost.viewForId(1);
+                    assertNull("Oversized 5000x5000 file:/// PNG must be rejected before decode", img1.loadedBitmap);
+
+                    // 2. Load valid private file:/// PNG -> owned bitmap must recycle on source switch.
+                    byte[] frame = new byte[2048];
+                    int off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendSetImage(frame, off, 1, 2, 0, "file://" + tmpValidHolder[0].getAbsolutePath());
+                    initDownlinkHeader(frame, off, 93, 3, 2, 1, 0);
+                    assertEquals(1, fhost.submitFrame(Arrays.copyOf(frame, off)));
+                });
+
+                long deadline = SystemClock.uptimeMillis() + 3000L;
+                final boolean[] loaded = { false };
+                while (!loaded[0] && SystemClock.uptimeMillis() < deadline) {
+                    scenario.onActivity(activity -> {
+                        BasisUIViews.ImageNodeView img1 =
+                                (BasisUIViews.ImageNodeView) fhostHolder[0].viewForId(1);
+                        loaded[0] = img1 != null && img1.loadedBitmap != null;
+                    });
+                    if (!loaded[0]) {
+                        SystemClock.sleep(16);
+                    }
+                }
+                assertTrue("Valid file:/// PNG did not decode asynchronously", loaded[0]);
+
+                scenario.onActivity(activity -> {
+                    BasisUIHost fhost = fhostHolder[0];
+                    BasisUIViews.ImageNodeView img1 = (BasisUIViews.ImageNodeView) fhost.viewForId(1);
+                    assertNotNull(img1.loadedBitmap);
+                    assertTrue("file:/// bitmap must be owned by ImageNodeView", img1.loadedBitmapOwned);
+                    assertFalse(img1.loadedBitmap.isRecycled());
+                    bitmapTrackers[0] = img1.loadedBitmap;
+
+                    // Register memory://99 and switch source -> old private file bitmap must recycle.
+                    byte[] white2x2 = new byte[16];
+                    Arrays.fill(white2x2, (byte) 0xFF);
+                    byte[] frame = new byte[2048];
+                    int off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendRegisterImageRgba8(frame, off, 99, 2, 2, white2x2);
+                    off += appendSetImage(frame, off, 1, 3, 0, "memory://99");
+                    initDownlinkHeader(frame, off, 93, 4, 3, 2, 0);
+                    assertEquals(1, fhost.submitFrame(Arrays.copyOf(frame, off)));
+                    assertTrue(
+                            "Switching ImageNodeView source must recycle previous owned bitmap",
+                            bitmapTrackers[0].isRecycled());
+                });
+
+                deadline = SystemClock.uptimeMillis() + 3000L;
+                loaded[0] = false;
+                while (!loaded[0] && SystemClock.uptimeMillis() < deadline) {
+                    scenario.onActivity(activity -> {
+                        BasisUIViews.ImageNodeView img1 =
+                                (BasisUIViews.ImageNodeView) fhostHolder[0].viewForId(1);
+                        loaded[0] = img1 != null && img1.loadedBitmap != null;
+                    });
+                    if (!loaded[0]) {
+                        SystemClock.sleep(16);
+                    }
+                }
+                assertTrue("memory://99 did not load asynchronously", loaded[0]);
+
+                scenario.onActivity(activity -> {
+                    BasisUIHost fhost = fhostHolder[0];
+                    BasisUIViews.ImageNodeView img1 = (BasisUIViews.ImageNodeView) fhost.viewForId(1);
+                    assertNotNull(img1.loadedBitmap);
+                    assertFalse("memory:// bitmap must not be owned by ImageNodeView", img1.loadedBitmapOwned);
+                    bitmapTrackers[1] = img1.loadedBitmap;
+                    assertSame(fhost.getRegisteredImageBitmap(99), bitmapTrackers[1]);
+
+                    // Switching ImageNodeView away from memory://99 must NOT recycle registry bitmap.
+                    byte[] frame = new byte[2048];
+                    int off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendSetImage(frame, off, 1, 4, 0, "file:///nonexistent_basis_recycle_test.png");
+                    initDownlinkHeader(frame, off, 93, 5, 4, 1, 0);
+                    assertEquals(1, fhost.submitFrame(Arrays.copyOf(frame, off)));
+                    assertNull(img1.loadedBitmap);
+                    assertFalse(
+                            "Switching ImageNodeView away from memory:// must keep registry bitmap live",
+                            bitmapTrackers[1].isRecycled());
+
+                    // Re-bind memory://99 before testing overwrite and unregister detach+recycle.
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendSetImage(frame, off, 1, 5, 0, "memory://99");
+                    initDownlinkHeader(frame, off, 93, 6, 5, 1, 0);
+                    assertEquals(1, fhost.submitFrame(Arrays.copyOf(frame, off)));
+                });
+
+                deadline = SystemClock.uptimeMillis() + 3000L;
+                loaded[0] = false;
+                while (!loaded[0] && SystemClock.uptimeMillis() < deadline) {
+                    scenario.onActivity(activity -> {
+                        BasisUIViews.ImageNodeView img1 =
+                                (BasisUIViews.ImageNodeView) fhostHolder[0].viewForId(1);
+                        loaded[0] = img1 != null && img1.loadedBitmap == bitmapTrackers[1];
+                    });
+                    if (!loaded[0]) {
+                        SystemClock.sleep(16);
+                    }
+                }
+                assertTrue("Re-binding memory://99 did not complete", loaded[0]);
+
+                scenario.onActivity(activity -> {
+                    BasisUIHost fhost = fhostHolder[0];
+                    BasisUIViews.ImageNodeView img1 = (BasisUIViews.ImageNodeView) fhost.viewForId(1);
+
+                    // 3. Same-ID OP_REGISTER_IMAGE overwrite must detach live view reference and recycle old bitmap.
+                    byte[] red2x2 = new byte[16];
+                    for (int i = 0; i < 4; i++) {
+                        red2x2[i * 4] = (byte) 0xFF;
+                        red2x2[i * 4 + 3] = (byte) 0xFF;
+                    }
+                    byte[] frame = new byte[2048];
+                    int off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendRegisterImageRgba8(frame, off, 99, 2, 2, red2x2);
+                    initDownlinkHeader(frame, off, 93, 7, 6, 1, 0);
+                    assertEquals(1, fhost.submitFrame(Arrays.copyOf(frame, off)));
+                    assertNull("Same-ID OP_REGISTER_IMAGE overwrite must detach live ImageNodeView", img1.loadedBitmap);
+                    assertTrue("Same-ID OP_REGISTER_IMAGE overwrite must recycle old registry bitmap", bitmapTrackers[1].isRecycled());
+                    bitmapTrackers[2] = fhost.getRegisteredImageBitmap(99);
+                    assertNotNull(bitmapTrackers[2]);
+                    assertFalse(bitmapTrackers[2].isRecycled());
+
+                    Bitmap renderAfterOverwrite = renderViewToBitmap(img1, 20, 20);
+                    renderAfterOverwrite.recycle();
+
+                    // Load new memory://99 bitmap, then OP_UNREGISTER_IMAGE must detach and recycle it.
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendSetImage(frame, off, 1, 6, 0, "memory://99");
+                    initDownlinkHeader(frame, off, 93, 8, 7, 1, 0);
+                    assertEquals(1, fhost.submitFrame(Arrays.copyOf(frame, off)));
+                });
+
+                deadline = SystemClock.uptimeMillis() + 3000L;
+                loaded[0] = false;
+                while (!loaded[0] && SystemClock.uptimeMillis() < deadline) {
+                    scenario.onActivity(activity -> {
+                        BasisUIViews.ImageNodeView img1 =
+                                (BasisUIViews.ImageNodeView) fhostHolder[0].viewForId(1);
+                        loaded[0] = img1 != null && img1.loadedBitmap == bitmapTrackers[2];
+                    });
+                    if (!loaded[0]) {
+                        SystemClock.sleep(16);
+                    }
+                }
+                assertTrue("Overwritten memory://99 did not load asynchronously", loaded[0]);
+
+                scenario.onActivity(activity -> {
+                    BasisUIHost fhost = fhostHolder[0];
+                    BasisUIViews.ImageNodeView img1 = (BasisUIViews.ImageNodeView) fhost.viewForId(1);
+                    byte[] frame = new byte[512];
+                    int off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendUnregisterImage(frame, off, 99);
+                    initDownlinkHeader(frame, off, 93, 9, 8, 1, 0);
+                    assertEquals(1, fhost.submitFrame(Arrays.copyOf(frame, off)));
+                    assertEquals(0, fhost.getActiveRegisteredImageCount());
+                    assertNull("OP_UNREGISTER_IMAGE must detach live ImageNodeView", img1.loadedBitmap);
+                    assertTrue("OP_UNREGISTER_IMAGE must recycle unregistered bitmap", bitmapTrackers[2].isRecycled());
+
+                    Bitmap renderAfterUnregister = renderViewToBitmap(img1, 20, 20);
+                    renderAfterUnregister.recycle();
+
+                    assertEquals(0, fhost.destroyHost());
+                    fhostHolder[0] = null;
+
+                    int[] diag = activity.uiHost.getJniDiagnostics();
+                    assertEquals(jniBaseline[0], diag[0]);
+                    assertEquals(jniBaseline[1], diag[1]);
+                    assertEquals(0, diag[2]);
+                });
+            } finally {
+                if (tmpOversizedHolder[0] != null) {
+                    //noinspection ResultOfMethodCallIgnored
+                    tmpOversizedHolder[0].delete();
+                }
+                if (tmpValidHolder[0] != null) {
+                    //noinspection ResultOfMethodCallIgnored
+                    tmpValidHolder[0].delete();
+                }
+                scenario.onActivity(activity -> {
+                    if (fhostHolder[0] != null) {
+                        assertEquals(0, fhostHolder[0].destroyHost());
+                        fhostHolder[0] = null;
                     }
                     if (stageHolder[0] != null && stageHolder[0].getParent() instanceof ViewGroup) {
                         ((ViewGroup) stageHolder[0].getParent()).removeView(stageHolder[0]);

@@ -4,7 +4,7 @@ Basis compiles MoonBit business logic to native code. The same application drive
 
 ## Run the example
 
-Use a Git checkout with symlinks, the [CI toolchain and dependency revisions](.github/workflows/ci.yml), MoonBit in `$HOME/.moon`, Node 22 or later, Python 3.10+ and Clang. Put matching checkouts of delta, layout and locus next to basis, or export `DELTA_DIR`, `LAYOUT_DIR` and `LOCUS_DIR` with their absolute paths. The workspace uses those sources directly. Run the following from the repository root.
+Use a Git checkout with symlinks, the [CI toolchain and dependency revisions](.github/workflows/ci.yml), MoonBit in `$HOME/.moon`, Node 22 or later, Python 3.10+ and Clang. Put matching checkouts of `delta`, `layout`, `locus`, and `headless` next to basis, or export `DELTA_DIR`, `LAYOUT_DIR`, `LOCUS_DIR`, and `HEADLESS_DIR` with their absolute paths (linked read-only under `.deps/{delta,layout,locus,headless}`). The workspace uses those sources directly (pinned Wave 1 upstream SHAs: `delta` `7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e`, `layout` `4639a577273d97fd9635fa73a875f631819d268f`, `locus` `51ecabf64e1aa16a222e028e22092f531191ebab`, `headless` `c0b970aba56d39059986fb3fc1bf9ca65e6ab001`). Run the following from the repository root.
 
 ```bash
 export PATH="$HOME/.moon/bin:$PATH"
@@ -57,7 +57,7 @@ The root runs once inside its owner scope. Mount takes a host generation, logica
 
 ## Phase 2 composable UI (`src/ui/`)
 
-For arbitrary-depth nested mobile layouts, import [fluxionlab/basis/ui](src/ui/pkg.generated.mbti). Each component function receives a `@ui.ViewCtx`, cascades builder properties with `..`, and terminates with `.mount() -> Unit` (zero `ignore(...)` warnings under `--deny-warn`) or `.handle() -> @ui.ViewHandle` when a handle is needed. Each component runs once in its own `@delta.OwnerScope`, and callback slots clear automatically in `on_cleanup` to prevent Perceus RC reference cycles.
+For arbitrary-depth nested mobile layouts, import [fluxionlab/basis/ui](src/ui/pkg.generated.mbti). Each component function receives a `@ui.ViewCtx`, cascades builder properties with `..`, and terminates with `.mount() -> Unit` (zero `ignore(...)` warnings under `--deny-warn`) or `.handle() -> @ui.ViewHandle` when a handle is needed. Each component runs once in its own `@delta.OwnerScope`, with view-scoped callback slots backed by `@delta.ScopedAction` / `@delta.ScopedCallback` / `@delta.ScopedCell` that clear automatically in `on_cleanup` to prevent Perceus RC reference cycles. Internally, `src/ui/` delegates virtual list height/max-width trees and reorder validation to `@headless` (`FenwickSizes`, `SpanMaxTree`, `validate_reorder_info`) without leaking `@headless` into the public `.mbti` facade and converts 31-bit text pool handles through `@layout.ShapedTextId::{from_pool_index, to_pool_index}`, while `src/ui_wire/` delegates embedded `@locus` v1 frame validation to zero-allocation `@locus.validate_frame_view`.
 
 ```mbt check
 ///|
@@ -196,7 +196,7 @@ import {
 }
 ```
 
-Export your composable root entry (for example `pub fn field_notes_root(ctx : @ui.ViewCtx) -> Unit` in `acme/field_notes/pages`, referencing bundled static images via `"asset://icons/badge.png"` and using zero `ignore(...)`). Because MoonBit's C backend emits `#export_name` symbols only from the final `foreign_library` root package, register the entry via `@ui_native.register_app_root` either automatically through `scripts/build-ui-root.sh --external-mod` (which generates a read-only temporary `foreign_library` wrapper forwarding all `basis_ui_*` exports) or from a thin `foreign_library` entry package inside your own repository:
+Export your composable root entry (for example `pub fn field_notes_root(ctx : @ui.ViewCtx) -> Unit` in `acme/field_notes/pages`, referencing bundled static images via `"asset://icons/badge.png"` and using zero `ignore(...)`). Because MoonBit's C backend emits `#export_name` symbols only from the final `foreign_library` root package, register the entry via `@ui_native.register_app_root` either automatically through `scripts/build-ui-root.sh --external-mod` (which bridges all four read-only upstreams `delta`/`layout`/`locus`/`headless` and generates a read-only temporary `foreign_library` wrapper forwarding all `basis_ui_*` exports) or from a thin `foreign_library` entry package inside your own repository:
 
 ```moonbit nocheck
 ///|

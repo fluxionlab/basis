@@ -212,13 +212,47 @@ static BOOL basisUIParseStrictMemoryImageId(NSString *idStr, int32_t *outId) {
     return YES;
 }
 
+static const uint64_t kBasisUIMaxDecodedImageBytes = 64ULL * 1024ULL * 1024ULL;
+
+static BOOL basisUIImageDimensionsWithinBudget(uint64_t width, uint64_t height) {
+    if (width == 0ULL || height == 0ULL ||
+        width > (uint64_t)BASIS_UI_MAX_IMAGE_DIM ||
+        height > (uint64_t)BASIS_UI_MAX_IMAGE_DIM) {
+        return NO;
+    }
+    uint64_t decodedBytes = width * height * 4ULL;
+    return decodedBytes > 0ULL && decodedBytes <= kBasisUIMaxDecodedImageBytes;
+}
+
+static BOOL basisUICheckImageSourceBounds(CGImageSourceRef src) {
+    if (src == NULL) {
+        return NO;
+    }
+    CFDictionaryRef props = CGImageSourceCopyPropertiesAtIndex(src, 0U, NULL);
+    if (props == NULL) {
+        return NO;
+    }
+    NSNumber *wNum = (__bridge NSNumber *)CFDictionaryGetValue(props, kCGImagePropertyPixelWidth);
+    NSNumber *hNum = (__bridge NSNumber *)CFDictionaryGetValue(props, kCGImagePropertyPixelHeight);
+    BOOL ok = NO;
+    if ([wNum isKindOfClass:[NSNumber class]] && [hNum isKindOfClass:[NSNumber class]]) {
+        int64_t w = wNum.longLongValue;
+        int64_t h = hNum.longLongValue;
+        if (w > 0 && h > 0) {
+            ok = basisUIImageDimensionsWithinBudget((uint64_t)w, (uint64_t)h);
+        }
+    }
+    CFRelease(props);
+    return ok;
+}
+
 static UIImage * _Nullable basisUICreateImageFromRGBA8(
     const uint8_t *bytes,
     int32_t byteLen,
     int32_t width,
     int32_t height) {
     if (bytes == NULL || width <= 0 || height <= 0 ||
-        width > BASIS_UI_MAX_IMAGE_DIM || height > BASIS_UI_MAX_IMAGE_DIM) {
+        !basisUIImageDimensionsWithinBudget((uint64_t)width, (uint64_t)height)) {
         return nil;
     }
     uint64_t expected = (uint64_t)width * (uint64_t)height * 4ULL;
@@ -270,6 +304,10 @@ static UIImage * _Nullable basisUICreateImageFromEncodedData(NSData *data) {
     if (src == NULL) {
         return nil;
     }
+    if (!basisUICheckImageSourceBounds(src)) {
+        CFRelease(src);
+        return nil;
+    }
     NSDictionary *opts = @{
         (__bridge id)kCGImageSourceShouldCacheImmediately : @YES,
         (__bridge id)kCGImageSourceShouldCache : @YES,
@@ -281,8 +319,7 @@ static UIImage * _Nullable basisUICreateImageFromEncodedData(NSData *data) {
     }
     size_t w = CGImageGetWidth(cgImg);
     size_t h = CGImageGetHeight(cgImg);
-    if (w == 0U || h == 0U ||
-        w > (size_t)BASIS_UI_MAX_IMAGE_DIM || h > (size_t)BASIS_UI_MAX_IMAGE_DIM) {
+    if (!basisUIImageDimensionsWithinBudget((uint64_t)w, (uint64_t)h)) {
         CGImageRelease(cgImg);
         return nil;
     }
@@ -307,6 +344,10 @@ static UIImage * _Nullable basisUICreateImageFromFilePath(NSString *filePath) {
     if (src == NULL) {
         return nil;
     }
+    if (!basisUICheckImageSourceBounds(src)) {
+        CFRelease(src);
+        return nil;
+    }
     NSDictionary *opts = @{
         (__bridge id)kCGImageSourceShouldCacheImmediately : @YES,
         (__bridge id)kCGImageSourceShouldCache : @YES,
@@ -318,8 +359,7 @@ static UIImage * _Nullable basisUICreateImageFromFilePath(NSString *filePath) {
     }
     size_t w = CGImageGetWidth(cgImg);
     size_t h = CGImageGetHeight(cgImg);
-    if (w == 0U || h == 0U ||
-        w > (size_t)BASIS_UI_MAX_IMAGE_DIM || h > (size_t)BASIS_UI_MAX_IMAGE_DIM) {
+    if (!basisUIImageDimensionsWithinBudget((uint64_t)w, (uint64_t)h)) {
         CGImageRelease(cgImg);
         return nil;
     }

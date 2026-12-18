@@ -28,6 +28,7 @@
 #if defined(__APPLE__)
 #include <mach/mach.h>
 #include <sys/resource.h>
+#include <unistd.h>
 #elif defined(__linux__)
 #include <sys/resource.h>
 #include <unistd.h>
@@ -4211,6 +4212,147 @@ static void test_m01_media_forms_end_to_end(void) {
            fv1->image_decoded_width == 288 && fv1->image_decoded_height == 96);
     assert(fv2 != NULL && fv2->image_load_state == -1);
     assert(basis_ui_host_deinit(&fhost) == 0);
+  }
+
+  /* Verify [Q02-P2-2]: UTF-16 surrogate pairs -> 4-byte UTF-8, lone surrogate -> IMAGE_FAILED (L-03),
+   * and file:/// %XX decoding with %00 / malformed % rejection. */
+  {
+    static const uint8_t kPng2x2[77] = {
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48,
+      0x44, 0x52, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x02, 0x08, 0x06, 0x00, 0x00,
+      0x00, 0x72, 0xb6, 0x0d, 0x24, 0x00, 0x00, 0x00, 0x14, 0x49, 0x44, 0x41, 0x54, 0x78,
+      0x9c, 0x63, 0xf8, 0xcf, 0xc0, 0xf0, 0x1f, 0x0c, 0x81, 0x34, 0x10, 0x30, 0xfc, 0x07,
+      0x00, 0x47, 0xca, 0x08, 0xf8, 0x8b, 0x4e, 0x43, 0x85, 0x00, 0x00, 0x00, 0x00, 0x49,
+      0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82
+    };
+    long pid = (long)getpid();
+    char path_emoji_space[256];
+    char path_pct00[256];
+    char path_pct_badhex[256];
+    char path_pct_trunc[256];
+    snprintf(path_emoji_space, sizeof(path_emoji_space),
+             "/tmp/basis_c11_%ld_\xf0\x9f\x98\x80 space.png", pid);
+    snprintf(path_pct00, sizeof(path_pct00), "/tmp/basis_c11_%ld_bad%%00.png", pid);
+    snprintf(path_pct_badhex, sizeof(path_pct_badhex), "/tmp/basis_c11_%ld_bad%%ZZ.png", pid);
+    snprintf(path_pct_trunc, sizeof(path_pct_trunc), "/tmp/basis_c11_%ld_bad%%2", pid);
+
+    const char *tmp_paths[4] = {
+      path_emoji_space, path_pct00, path_pct_badhex, path_pct_trunc
+    };
+    for (int t = 0; t < 4; t++) {
+      FILE *tfp = fopen(tmp_paths[t], "wb");
+      assert(tfp != NULL);
+      assert(fwrite(kPng2x2, 1U, sizeof(kPng2x2), tfp) == sizeof(kPng2x2));
+      assert(fclose(tfp) == 0);
+    }
+
+    /* Build UTF-16 URIs for the 6 test views. */
+    uint16_t u1[256];
+    size_t n1 = 0U;
+    char prefix1[128];
+    snprintf(prefix1, sizeof(prefix1), "file:///tmp/basis_c11_%ld_", pid);
+    for (size_t k = 0; prefix1[k] != '\0'; k++) {
+      u1[n1++] = (uint16_t)(unsigned char)prefix1[k];
+    }
+    u1[n1++] = 0xD83DU; /* U+1F600 high surrogate */
+    u1[n1++] = 0xDE00U; /* U+1F600 low surrogate */
+    const char *suffix1 = "%20space.png";
+    for (size_t k = 0; suffix1[k] != '\0'; k++) {
+      u1[n1++] = (uint16_t)(unsigned char)suffix1[k];
+    }
+
+    char uri2[320], uri3[320], uri4[320];
+    snprintf(uri2, sizeof(uri2), "file://%s", path_pct00);
+    snprintf(uri3, sizeof(uri3), "file://%s", path_pct_badhex);
+    snprintf(uri4, sizeof(uri4), "file://%s", path_pct_trunc);
+
+    uint16_t u5[64], u6[64];
+    size_t n5 = 0U, n6 = 0U;
+    const char *lone_pre = "file:///tmp/lone_";
+    const char *lone_suf = ".png";
+    for (size_t k = 0; lone_pre[k] != '\0'; k++) {
+      u5[n5++] = (uint16_t)(unsigned char)lone_pre[k];
+      u6[n6++] = (uint16_t)(unsigned char)lone_pre[k];
+    }
+    size_t lone_idx = n5;
+    u5[n5++] = (uint16_t)'X'; /* replaced with lone high surrogate 0xD83D after wire decode */
+    u6[n6++] = (uint16_t)'Y'; /* replaced with lone low surrogate 0xDE00 after wire decode */
+    for (size_t k = 0; lone_suf[k] != '\0'; k++) {
+      u5[n5++] = (uint16_t)(unsigned char)lone_suf[k];
+      u6[n6++] = (uint16_t)(unsigned char)lone_suf[k];
+    }
+
+    basis_ui_host_t uhost;
+    assert(basis_ui_host_init(&uhost, 10, 1) == BASIS_TEXT_POOL_OK);
+    uint8_t uframe[4096];
+    memset(uframe, 0, sizeof(uframe));
+    size_t uoff = 32U;
+    for (int32_t vid = 1; vid <= 6; vid++) {
+      put_u16_le(uframe + uoff + 0, BASIS_UI_OP_CREATE_VIEW);
+      put_i32_le(uframe + uoff + 4, 16);
+      put_i32_le(uframe + uoff + 8, vid);
+      put_i32_le(uframe + uoff + 12, BASIS_UI_VIEW_IMAGE);
+      uoff += 16U;
+    }
+
+    uint16_t u2[320], u3[320], u4[320];
+    size_t n2 = strlen(uri2), n3 = strlen(uri3), n4 = strlen(uri4);
+    for (size_t k = 0; k < n2; k++) u2[k] = (uint16_t)(unsigned char)uri2[k];
+    for (size_t k = 0; k < n3; k++) u3[k] = (uint16_t)(unsigned char)uri3[k];
+    for (size_t k = 0; k < n4; k++) u4[k] = (uint16_t)(unsigned char)uri4[k];
+
+    const uint16_t *uris[6] = { u1, u2, u3, u4, u5, u6 };
+    const size_t ulens[6] = { n1, n2, n3, n4, n5, n6 };
+    for (int32_t idx = 0; idx < 6; idx++) {
+      size_t rlen = (24U + ulens[idx] * 2U + 7U) & ~(size_t)7U;
+      put_u16_le(uframe + uoff + 0, BASIS_UI_OP_SET_IMAGE);
+      put_i32_le(uframe + uoff + 4, (int32_t)rlen);
+      put_i32_le(uframe + uoff + 8, idx + 1);
+      put_i32_le(uframe + uoff + 12, idx + 1);
+      put_u32_le(uframe + uoff + 16, 0U);
+      put_i32_le(uframe + uoff + 20, (int32_t)ulens[idx]);
+      for (size_t k = 0; k < ulens[idx]; k++) {
+        put_u16_le(uframe + uoff + 24U + k * 2U, uris[idx][k]);
+      }
+      uoff += rlen;
+    }
+
+    init_downlink_header(uframe, (uint32_t)uoff, 10, 1, 0, 12, BASIS_UI_FLAG_FULL_SYNC);
+    assert(basis_ui_host_submit(&uhost, uframe, (int32_t)uoff) == 1);
+    /* Inject lone surrogates directly into view image_source buffers to exercise host-level
+     * utf16_to_ascii_or_utf8_alloc rejection and L-03 IMAGE_FAILED non-hanging behavior. */
+    assert(uhost.view_count == 6U);
+    assert(uhost.views[4]->view_id == 5 && (size_t)uhost.views[4]->image_source_len > lone_idx);
+    assert(uhost.views[5]->view_id == 6 && (size_t)uhost.views[5]->image_source_len > lone_idx);
+    uhost.views[4]->image_source[lone_idx] = 0xD83DU;
+    uhost.views[5]->image_source[lone_idx] = 0xDE00U;
+
+    int32_t seq_before = uhost.next_event_seq;
+    assert(basis_ui_host_process_pending_images(&uhost, inst) == 6);
+
+    const basis_ui_view_t *uv1 = basis_ui_host_find_view(&uhost, 1);
+    const basis_ui_view_t *uv2 = basis_ui_host_find_view(&uhost, 2);
+    const basis_ui_view_t *uv3 = basis_ui_host_find_view(&uhost, 3);
+    const basis_ui_view_t *uv4 = basis_ui_host_find_view(&uhost, 4);
+    const basis_ui_view_t *uv5 = basis_ui_host_find_view(&uhost, 5);
+    const basis_ui_view_t *uv6 = basis_ui_host_find_view(&uhost, 6);
+
+    assert(uv1 != NULL && uv1->image_loaded_request_id == 1 && uv1->image_load_state == 1 &&
+           uv1->image_decoded_width == 2 && uv1->image_decoded_height == 2);
+    assert(uv2 != NULL && uv2->image_loaded_request_id == 2 && uv2->image_load_state == -1);
+    assert(uv3 != NULL && uv3->image_loaded_request_id == 3 && uv3->image_load_state == -1);
+    assert(uv4 != NULL && uv4->image_loaded_request_id == 4 && uv4->image_load_state == -1);
+    assert(uv5 != NULL && uv5->image_loaded_request_id == 5 && uv5->image_load_state == -1);
+    assert(uv6 != NULL && uv6->image_loaded_request_id == 6 && uv6->image_load_state == -1);
+    assert(uhost.image_load_success_count == 1);
+    assert(uhost.image_load_fail_count == 5);
+    assert(uhost.next_event_seq == seq_before + 6);
+    assert(basis_ui_host_process_pending_images(&uhost, inst) == 0);
+    assert(basis_ui_host_deinit(&uhost) == 0);
+
+    for (int t = 0; t < 4; t++) {
+      (void)remove(tmp_paths[t]);
+    }
   }
 
   /* Verify @locus.RenderOp::DrawImage pixel readback on DrawImageCanvas matches VirtualMobileHost 100%. */

@@ -443,7 +443,7 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
     if (bounds.size.width <= 0.0 || bounds.size.height <= 0.0) {
         return;
     }
-    if (self.imageTintRGBA != 0U) {
+    if ((self.imageTintRGBA & 0xffU) != 0U) {
         // Unified SRC_IN tint semantics matching Android PorterDuff.Mode.SRC_IN.
         CGContextSaveGState(ctx);
         CGContextBeginTransparencyLayerWithRect(ctx, bounds, NULL);

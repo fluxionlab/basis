@@ -2265,12 +2265,73 @@ static int is_safe_relative_asset_path(const char *rel) {
   return 1;
 }
 
+static int hex_digit_value(char ch) {
+  if (ch >= '0' && ch <= '9') {
+    return ch - '0';
+  }
+  if (ch >= 'a' && ch <= 'f') {
+    return 10 + (ch - 'a');
+  }
+  if (ch >= 'A' && ch <= 'F') {
+    return 10 + (ch - 'A');
+  }
+  return -1;
+}
+
+static int decode_file_uri_path_alloc(const char *uri, char **out_path) {
+  *out_path = NULL;
+  if (uri == NULL || strncmp(uri, "file:///", 8U) != 0) {
+    return 0;
+  }
+  const char *raw = uri + 7U; /* preserves leading '/' */
+  if (raw[0] != '/' || raw[1] == '\0') {
+    return 0;
+  }
+  size_t raw_len = strlen(raw);
+  char *buf = (char *)malloc(raw_len + 1U);
+  if (buf == NULL) {
+    return 0;
+  }
+  size_t pos = 0U;
+  for (size_t i = 0U; i < raw_len; i++) {
+    char ch = raw[i];
+    if (ch == '%') {
+      if (i + 2U >= raw_len) {
+        free(buf);
+        return 0;
+      }
+      int hi = hex_digit_value(raw[i + 1U]);
+      int lo = hex_digit_value(raw[i + 2U]);
+      if (hi < 0 || lo < 0) {
+        free(buf);
+        return 0;
+      }
+      unsigned int byte = (((unsigned int)hi) << 4) | (unsigned int)lo;
+      if (byte == 0U) {
+        free(buf);
+        return 0;
+      }
+      buf[pos++] = (char)byte;
+      i += 2U;
+    } else {
+      buf[pos++] = ch;
+    }
+  }
+  buf[pos] = '\0';
+  if (pos <= 1U || buf[0] != '/') {
+    free(buf);
+    return 0;
+  }
+  *out_path = buf;
+  return 1;
+}
+
 static int utf16_to_ascii_or_utf8_alloc(
     const uint16_t *u16,
     int32_t len,
     char **out_str) {
   *out_str = NULL;
-  if (len < 0) {
+  if (len < 0 || (len > 0 && u16 == NULL)) {
     return 0;
   }
   size_t cap = (size_t)len * 3U + 1U;
@@ -2281,7 +2342,30 @@ static int utf16_to_ascii_or_utf8_alloc(
   size_t pos = 0U;
   for (int32_t i = 0; i < len; i++) {
     uint32_t cp = u16[i];
-    if (cp < 0x80U) {
+    if (cp == 0U) {
+      free(buf);
+      return 0;
+    }
+    if (cp >= 0xd800U && cp <= 0xdbffU) {
+      if (i + 1 >= len) {
+        free(buf);
+        return 0;
+      }
+      uint32_t low = u16[i + 1];
+      if (low < 0xdc00U || low > 0xdfffU) {
+        free(buf);
+        return 0;
+      }
+      i += 1;
+      uint32_t scalar = 0x10000U + (((cp - 0xd800U) << 10) | (low - 0xdc00U));
+      buf[pos++] = (char)(0xf0U | (scalar >> 18));
+      buf[pos++] = (char)(0x80U | ((scalar >> 12) & 0x3fU));
+      buf[pos++] = (char)(0x80U | ((scalar >> 6) & 0x3fU));
+      buf[pos++] = (char)(0x80U | (scalar & 0x3fU));
+    } else if (cp >= 0xdc00U && cp <= 0xdfffU) {
+      free(buf);
+      return 0;
+    } else if (cp < 0x80U) {
       buf[pos++] = (char)cp;
     } else if (cp < 0x800U) {
       buf[pos++] = (char)(0xc0U | (cp >> 6));
@@ -2309,72 +2393,74 @@ int32_t basis_ui_host_process_pending_images(basis_ui_host_t *host, int32_t inst
       continue;
     }
     char *uri = NULL;
-    if (!utf16_to_ascii_or_utf8_alloc(v->image_source, v->image_source_len, &uri)) {
-      continue;
-    }
     int ok = 0;
     int32_t w = 0;
     int32_t h = 0;
     uint8_t *rgba = NULL;
     size_t rgba_len = 0U;
 
-    if (strncmp(uri, "memory://", 9U) == 0) {
-      const char *id_str = uri + 9U;
-      int64_t parsed = 0;
-      int valid_id = (id_str[0] != '\0');
-      for (const char *p = id_str; *p != '\0'; p++) {
-        if (*p < '0' || *p > '9') {
-          valid_id = 0;
-          break;
-        }
-        parsed = parsed * 10 + (*p - '0');
-        if (parsed > (int64_t)BASIS_UI_MAX_IMAGE_ID) {
-          valid_id = 0;
-          break;
-        }
-      }
-      if (valid_id && parsed > 0) {
-        basis_ui_rgba8_image_view_t img = {0};
-        if (basis_ui_host_resolve_image(host, (int32_t)parsed, &img)) {
-          rgba_len = (size_t)img.width * (size_t)img.height * 4U;
-          rgba = (uint8_t *)malloc(rgba_len);
-          if (rgba != NULL) {
-            memcpy(rgba, img.pixels, rgba_len);
-            w = img.width;
-            h = img.height;
-            ok = 1;
+    if (utf16_to_ascii_or_utf8_alloc(v->image_source, v->image_source_len, &uri) && uri != NULL) {
+      if (strncmp(uri, "memory://", 9U) == 0) {
+        const char *id_str = uri + 9U;
+        int64_t parsed = 0;
+        int valid_id = (id_str[0] != '\0');
+        for (const char *p = id_str; *p != '\0'; p++) {
+          if (*p < '0' || *p > '9') {
+            valid_id = 0;
+            break;
+          }
+          parsed = parsed * 10 + (*p - '0');
+          if (parsed > (int64_t)BASIS_UI_MAX_IMAGE_ID) {
+            valid_id = 0;
+            break;
           }
         }
-      }
-    } else if (strncmp(uri, "asset://", 8U) == 0) {
-      const char *rel = uri + 8U;
-      if (is_safe_relative_asset_path(rel)) {
-        const char *root = (host->asset_root != NULL && host->asset_root[0] != '\0')
-            ? host->asset_root
-            : "platforms/shared/assets";
-        size_t full_len = strlen(root) + 1U + strlen(rel) + 1U;
-        char *full_path = (char *)malloc(full_len);
-        if (full_path != NULL) {
-          snprintf(full_path, full_len, "%s/%s", root, rel);
+        if (valid_id && parsed > 0) {
+          basis_ui_rgba8_image_view_t img = {0};
+          if (basis_ui_host_resolve_image(host, (int32_t)parsed, &img)) {
+            rgba_len = (size_t)img.width * (size_t)img.height * 4U;
+            rgba = (uint8_t *)malloc(rgba_len);
+            if (rgba != NULL) {
+              memcpy(rgba, img.pixels, rgba_len);
+              w = img.width;
+              h = img.height;
+              ok = 1;
+            }
+          }
+        }
+      } else if (strncmp(uri, "asset://", 8U) == 0) {
+        const char *rel = uri + 8U;
+        if (is_safe_relative_asset_path(rel)) {
+          const char *root = (host->asset_root != NULL && host->asset_root[0] != '\0')
+              ? host->asset_root
+              : "platforms/shared/assets";
+          size_t full_len = strlen(root) + 1U + strlen(rel) + 1U;
+          char *full_path = (char *)malloc(full_len);
+          if (full_path != NULL) {
+            snprintf(full_path, full_len, "%s/%s", root, rel);
+            uint8_t *file_bytes = NULL;
+            size_t file_len = 0U;
+            if (read_entire_file_bytes(full_path, &file_bytes, &file_len)) {
+              ok = png_decode_rgba8_c11(file_bytes, file_len, &w, &h, &rgba, &rgba_len);
+              free(file_bytes);
+            }
+            free(full_path);
+          }
+        }
+      } else if (strncmp(uri, "file:///", 8U) == 0) {
+        char *abs_path = NULL;
+        if (decode_file_uri_path_alloc(uri, &abs_path)) {
           uint8_t *file_bytes = NULL;
           size_t file_len = 0U;
-          if (read_entire_file_bytes(full_path, &file_bytes, &file_len)) {
+          if (read_entire_file_bytes(abs_path, &file_bytes, &file_len)) {
             ok = png_decode_rgba8_c11(file_bytes, file_len, &w, &h, &rgba, &rgba_len);
             free(file_bytes);
           }
-          free(full_path);
+          free(abs_path);
         }
       }
-    } else if (strncmp(uri, "file:///", 8U) == 0) {
-      const char *abs_path = uri + 7U; /* preserves leading '/' */
-      uint8_t *file_bytes = NULL;
-      size_t file_len = 0U;
-      if (read_entire_file_bytes(abs_path, &file_bytes, &file_len)) {
-        ok = png_decode_rgba8_c11(file_bytes, file_len, &w, &h, &rgba, &rgba_len);
-        free(file_bytes);
-      }
+      /* All other schemes (including http:// and https://) perform zero network access and fail. */
     }
-    /* All other schemes (including http:// and https://) perform zero network access and fail. */
 
     free(uri);
     v->image_loaded_request_id = v->image_request_id;
