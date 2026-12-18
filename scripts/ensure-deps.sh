@@ -14,16 +14,27 @@ link_dep() {
   local name="$1"
   local env_override="$2"
 
+  local dep_path="$TARGET_ROOT/.deps/$name"
   if [[ -n "$env_override" ]]; then
     if [[ ! -f "$env_override/moon.mod" ]]; then
       echo "error: override directory '$env_override' for fluxionlab/$name does not contain moon.mod" >&2
       exit 1
     fi
-    ln -sfn "$(cd "$env_override" && pwd -P)" "$TARGET_ROOT/.deps/$name"
+    local override_physical=""
+    override_physical="$(cd "$env_override" && pwd -P)"
+    if [[ -d "$dep_path" && ! -L "$dep_path" ]]; then
+      local existing_physical=""
+      existing_physical="$(cd "$dep_path" && pwd -P)"
+      if [[ "$existing_physical" == "$override_physical" ]]; then
+        return 0
+      fi
+      echo "error: '$dep_path' is an existing real directory ($existing_physical) that differs from override '$override_physical'" >&2
+      exit 1
+    fi
+    ln -sfn "$override_physical" "$dep_path"
     return 0
   fi
 
-  local dep_path="$TARGET_ROOT/.deps/$name"
   if [[ -L "$dep_path" ]]; then
     local link_target=""
     link_target="$(readlink "$dep_path" || true)"
@@ -79,6 +90,10 @@ link_dep() {
     exit 1
   fi
 
+  if [[ -d "$dep_path" && ! -L "$dep_path" ]]; then
+    echo "error: '$dep_path' is an existing real directory without moon.mod; refusing to link inside it" >&2
+    exit 1
+  fi
   ln -sfn "$resolved" "$dep_path"
 }
 
