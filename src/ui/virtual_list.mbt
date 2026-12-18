@@ -1,202 +1,6 @@
 ///|
-priv struct FenwickIndex {
-  heights : Array[Double]
-  bit : Array[Double]
-  mut update_ops : Int32
-}
-
-///|
-fn FenwickIndex::empty() -> FenwickIndex {
-  { heights: [], bit: [0.0], update_ops: 0 }
-}
-
-///|
-fn FenwickIndex::from_heights(hs : Array[Double]) -> FenwickIndex {
-  let n = hs.length()
-  let heights = hs.copy()
-  let bit = Array::make(n + 1, 0.0)
-  for i = 0; i < n; i = i + 1 {
-    let idx = i + 1
-    bit[idx] = bit[idx] + heights[i]
-    let parent = idx + (idx & -idx)
-    if parent <= n {
-      bit[parent] = bit[parent] + bit[idx]
-    }
-  }
-  { heights, bit, update_ops: 0 }
-}
-
-///|
-fn FenwickIndex::height_at(self : FenwickIndex, idx : Int32) -> Double {
-  if idx >= 0 && idx < self.heights.length() {
-    self.heights[idx]
-  } else {
-    0.0
-  }
-}
-
-///|
-fn FenwickIndex::set_height(
-  self : FenwickIndex,
-  idx : Int32,
-  new_h : Double,
-) -> Unit {
-  let n = self.heights.length()
-  if idx < 0 || idx >= n {
-    return
-  }
-  let delta = new_h - self.heights[idx]
-  if delta == 0.0 {
-    return
-  }
-  self.heights[idx] = new_h
-  self.update_ops = self.update_ops + 1
-  let mut i = idx + 1
-  while i <= n {
-    self.bit[i] = self.bit[i] + delta
-    i = i + (i & -i)
-  }
-}
-
-///|
-fn FenwickIndex::prefix_sum(self : FenwickIndex, count : Int32) -> Double {
-  let n = self.heights.length()
-  let mut i = if count < 0 { 0 } else if count > n { n } else { count }
-  let mut sum = 0.0
-  while i > 0 {
-    sum = sum + self.bit[i]
-    i = i - (i & -i)
-  }
-  sum
-}
-
-///|
-fn FenwickIndex::total_height(self : FenwickIndex) -> Double {
-  self.prefix_sum(self.heights.length())
-}
-
-///|
-fn FenwickIndex::lower_bound(self : FenwickIndex, target : Double) -> Int32 {
-  let n = self.heights.length()
-  if n == 0 || target <= 0.0 {
-    return 0
-  }
-  let mut pos = 0
-  let mut acc = 0.0
-  let mut step = 1
-  while step * 2 <= n {
-    step = step * 2
-  }
-  while step > 0 {
-    let next = pos + step
-    if next <= n && acc + self.bit[next] <= target {
-      acc = acc + self.bit[next]
-      pos = next
-    }
-    step = step / 2
-  }
-  pos
-}
-
-///|
-priv struct MaxWidthTree {
-  n : Int32
-  size : Int32
-  tree : Array[Double]
-  mut queries : Int32
-}
-
-///|
-fn MaxWidthTree::empty() -> MaxWidthTree {
-  { n: 0, size: 1, tree: [0.0, 0.0], queries: 0 }
-}
-
-///|
-fn MaxWidthTree::from_widths(ws : Array[Double]) -> MaxWidthTree {
-  let n = ws.length()
-  if n == 0 {
-    return MaxWidthTree::empty()
-  }
-  let mut size = 1
-  while size < n {
-    size = size * 2
-  }
-  let tree = Array::make(size * 2, 0.0)
-  for i = 0; i < n; i = i + 1 {
-    tree[size + i] = ws[i]
-  }
-  for i = size - 1; i >= 1; i = i - 1 {
-    let l = tree[i * 2]
-    let r = tree[i * 2 + 1]
-    tree[i] = if l >= r { l } else { r }
-  }
-  { n, size, tree, queries: 0 }
-}
-
-///|
-fn MaxWidthTree::set_width(
-  self : MaxWidthTree,
-  idx : Int32,
-  new_w : Double,
-) -> Unit {
-  if idx < 0 || idx >= self.n {
-    return
-  }
-  let mut pos = self.size + idx
-  self.tree[pos] = new_w
-  pos = pos / 2
-  while pos >= 1 {
-    let l = self.tree[pos * 2]
-    let r = self.tree[pos * 2 + 1]
-    self.tree[pos] = if l >= r { l } else { r }
-    pos = pos / 2
-  }
-}
-
-///|
-fn MaxWidthTree::query_max(
-  self : MaxWidthTree,
-  left : Int32,
-  right : Int32,
-) -> Double {
-  if self.n == 0 {
-    return 0.0
-  }
-  let mut l = if left < 0 { 0 } else { left }
-  let mut r = if right > self.n { self.n } else { right }
-  if l >= r {
-    return 0.0
-  }
-  self.queries = self.queries + 1
-  l = l + self.size
-  r = r + self.size
-  let mut res = 0.0
-  while l < r {
-    if (l & 1) == 1 {
-      if self.tree[l] > res {
-        res = self.tree[l]
-      }
-      l = l + 1
-    }
-    if (r & 1) == 1 {
-      r = r - 1
-      if self.tree[r] > res {
-        res = self.tree[r]
-      }
-    }
-    l = l / 2
-    r = r / 2
-  }
-  res
-}
-
-///|
 fn snap_edge_logical(y : Double, scale : Double) -> Double {
-  let safe_scale = if is_finite_f64(scale) && scale > 0.0 {
-    scale
-  } else {
-    1.0
-  }
+  let safe_scale = if is_finite_f64(scale) && scale > 0.0 { scale } else { 1.0 }
   let safe_y = sanitize_non_neg(y)
   let r = @layout.round_rect_to_pixel_grid(
     @layout.Point::zero(),
@@ -277,9 +81,9 @@ priv struct VirtualListState[T, K] {
   scroll_record : ViewRecord
   scroll_state : ScrollState
   items : @delta.RxList[T]
-  key_of_ref : Ref[((T) -> K)?]
-  estimate_size_ref : Ref[((T, K) -> (Double, Double))?]
-  render_row_ref : Ref[((ViewCtx, RowItemCtx[T, K]) -> Unit)?]
+  key_of_cell : @delta.ScopedCell[(T) -> K]
+  estimate_size_cell : @delta.ScopedCell[(T, K) -> (Double, Double)]
+  render_row_cell : @delta.ScopedCell[(ViewCtx, RowItemCtx[T, K]) -> Unit]
   overscan : Int32
   mut fill_width : Bool
   mut cursor : Array[T]
@@ -288,8 +92,10 @@ priv struct VirtualListState[T, K] {
   mut key_to_index : Map[K, Int32]
   measured_heights : Map[K, Double]
   measured_widths : Map[K, Double]
-  mut fenwick : FenwickIndex
-  mut max_width_tree : MaxWidthTree
+  mut fenwick : @headless.FenwickSizes
+  mut max_width_tree : @headless.SpanMaxTree
+  mut fenwick_update_ops : Int32
+  mut max_width_queries : Int32
   pending_patches : Array[Array[@delta.ListPatch[T]]]
   mut patch_sub : @delta.PatchSubscription?
   mounted : Map[K, MountedRow[T]]
@@ -314,13 +120,44 @@ priv struct VirtualListState[T, K] {
 }
 
 ///|
+fn[T, K] VirtualListState::set_row_height(
+  self : VirtualListState[T, K],
+  idx : Int32,
+  new_h : Double,
+) -> Unit {
+  if self.fenwick.set_size(idx, new_h) {
+    self.fenwick_update_ops = self.fenwick_update_ops + 1
+  }
+}
+
+///|
+fn[T, K] VirtualListState::query_max_width(
+  self : VirtualListState[T, K],
+  left : Int32,
+  right : Int32,
+) -> Double {
+  let n = self.max_width_tree.length()
+  if n == 0 {
+    return 0.0
+  }
+  let l = if left < 0 { 0 } else if left > n { n } else { left }
+  let r = if right < 0 { 0 } else if right > n { n } else { right }
+  if l >= r {
+    return 0.0
+  }
+  self.max_width_queries = self.max_width_queries + 1
+  self.max_width_tree.query_max(l, r)
+}
+
+///|
 fn[T, K] VirtualListState::estimate_item_size(
   self : VirtualListState[T, K],
   item : T,
   key : K,
 ) -> (Double, Double) {
-  let pixel = 1.0 / (if self.core.scale_val > 0.0 { self.core.scale_val } else { 1.0 })
-  match self.estimate_size_ref.val {
+  let pixel = 1.0 /
+    (if self.core.scale_val > 0.0 { self.core.scale_val } else { 1.0 })
+  match self.estimate_size_cell.get() {
     Some(f) => {
       let (rw, rh) = f(item, key)
       let w = if is_finite_f64(rw) && rw > pixel { rw } else { pixel }
@@ -339,7 +176,7 @@ fn[T, K : Hash + Eq] VirtualListState::initialize_from_source(
     return
   }
   self.initialized = true
-  guard self.key_of_ref.val is Some(key_of) else { return }
+  guard self.key_of_cell.get() is Some(key_of) else { return }
   let raw = self.items.peek_array()
   self.cursor = raw.copy()
   let n = raw.length()
@@ -370,8 +207,10 @@ fn[T, K : Hash + Eq] VirtualListState::initialize_from_source(
   self.accepted = raw.copy()
   self.accepted_keys = keys
   self.key_to_index = k2i
-  self.fenwick = FenwickIndex::from_heights(hs)
-  self.max_width_tree = MaxWidthTree::from_widths(ws)
+  self.fenwick = @headless.FenwickSizes::from_sizes(hs)
+  self.max_width_tree = @headless.SpanMaxTree::from_spans(ws)
+  self.fenwick_update_ops = 0
+  self.max_width_queries = 0
   self.cursor_in_sync = true
 }
 
@@ -414,8 +253,8 @@ fn[T, K : Hash + Eq] VirtualListState::capture_scroll_anchor(
     return None
   }
   let scale = self.core.scale_val
-  let first_idx = self.fenwick.lower_bound(self.offset_y).min(old_n - 1)
-  let old_top = snap_edge_logical(self.fenwick.prefix_sum(first_idx), scale)
+  let first_idx = self.fenwick.index_at_offset(self.offset_y)
+  let old_top = snap_edge_logical(self.fenwick.offset_of(first_idx), scale)
   let anchor_within = self.offset_y - old_top
   match surviving_keys {
     None => Some((self.accepted_keys[first_idx], anchor_within))
@@ -448,7 +287,7 @@ fn[T, K : Hash + Eq] VirtualListState::restore_scroll_anchor(
         Some(new_anchor_idx) => {
           let scale = self.core.scale_val
           let new_top = snap_edge_logical(
-            self.fenwick.prefix_sum(new_anchor_idx),
+            self.fenwick.offset_of(new_anchor_idx),
             scale,
           )
           let desired = sanitize_non_neg(new_top + anchor_within)
@@ -472,7 +311,7 @@ fn[T, K : Hash + Eq] VirtualListState::consume_pending_patches(
   if self.pending_patches.is_empty() {
     return false
   }
-  guard self.key_of_ref.val is Some(key_of) else {
+  guard self.key_of_cell.get() is Some(key_of) else {
     self.pending_patches.clear()
     return false
   }
@@ -524,8 +363,8 @@ fn[T, K : Hash + Eq] VirtualListState::consume_pending_patches(
                   self.measured_heights.remove(k)
                   self.measured_widths.remove(k)
                   let (w, h) = self.estimate_item_size(new_value, k)
-                  self.fenwick.set_height(index, h)
-                  self.max_width_tree.set_width(index, w)
+                  self.set_row_height(index, h)
+                  ignore(self.max_width_tree.set_span(index, w))
                 }
               }
             }
@@ -541,6 +380,14 @@ fn[T, K : Hash + Eq] VirtualListState::consume_pending_patches(
     if all_patches.length() == 1 {
       match all_patches[0] {
         Reorder(info) => {
+          match @headless.validate_reorder_info(info, self.accepted.length()) {
+            Ok(_) => ()
+            Err(_) => {
+              self.refused_batches = self.refused_batches + 1
+              self.cursor_in_sync = false
+              return false
+            }
+          }
           let anchor = self.capture_scroll_anchor(None)
           info.apply_to_array(self.cursor)
           info.apply_to_array(self.accepted)
@@ -559,8 +406,8 @@ fn[T, K : Hash + Eq] VirtualListState::consume_pending_patches(
                   Some(mw) => mw
                   None => self.estimate_item_size(item, k).0
                 }
-                self.fenwick.set_height(dest, h)
-                self.max_width_tree.set_width(dest, w)
+                self.set_row_height(dest, h)
+                ignore(self.max_width_tree.set_span(dest, w))
                 match self.mounted.get(k) {
                   Some(row) => row.index_atom.set(dest)
                   None => ()
@@ -576,27 +423,35 @@ fn[T, K : Hash + Eq] VirtualListState::consume_pending_patches(
     }
   }
 
-  // General path: apply entire batch to cursor first (supports same-batch delete+insert).
+  // General path: apply entire batch to a working copy first (supports same-batch delete+insert).
+  // Any invalid Reorder refuses the entire batch without partially mutating cursor or accepted.
+  let mut next_cursor = self.cursor.copy()
   let touched_set_at_keys : Map[K, Unit] = Map([])
   for p in all_patches {
     match p {
       Splice(start~, delete_count~, inserted~, ..) =>
-        self.cursor = apply_splice_to_array(
-          self.cursor,
-          start,
-          delete_count,
-          inserted,
+        next_cursor = apply_splice_to_array(
+          next_cursor, start, delete_count, inserted,
         )
       SetAt(index~, new_value~, ..) =>
-        if index >= 0 && index < self.cursor.length() {
-          self.cursor[index] = new_value
+        if index >= 0 && index < next_cursor.length() {
+          next_cursor[index] = new_value
           touched_set_at_keys[key_of(new_value)] = ()
         }
-      ReplaceAll(new_items~, ..) => self.cursor = new_items.copy()
-      Clear(..) => self.cursor = []
-      Reorder(info) => info.apply_to_array(self.cursor)
+      ReplaceAll(new_items~, ..) => next_cursor = new_items.copy()
+      Clear(..) => next_cursor = []
+      Reorder(info) =>
+        match @headless.validate_reorder_info(info, next_cursor.length()) {
+          Ok(_) => info.apply_to_array(next_cursor)
+          Err(_) => {
+            self.refused_batches = self.refused_batches + 1
+            self.cursor_in_sync = false
+            return false
+          }
+        }
     }
   }
+  self.cursor = next_cursor
 
   // Validate key uniqueness across cursor.
   let n = self.cursor.length()
@@ -648,8 +503,10 @@ fn[T, K : Hash + Eq] VirtualListState::consume_pending_patches(
   self.accepted = self.cursor.copy()
   self.accepted_keys = new_keys
   self.key_to_index = new_k2i
-  self.fenwick = FenwickIndex::from_heights(new_hs)
-  self.max_width_tree = MaxWidthTree::from_widths(new_ws)
+  self.fenwick = @headless.FenwickSizes::from_sizes(new_hs)
+  self.max_width_tree = @headless.SpanMaxTree::from_spans(new_ws)
+  self.fenwick_update_ops = 0
+  self.max_width_queries = 0
   self.cursor_in_sync = true
 
   // Prune measured maps for deleted keys.
@@ -749,7 +606,7 @@ fn[T, K : Hash + Eq] VirtualListState::mount_row(
     }
     None => ()
   }
-  guard self.render_row_ref.val is Some(render_row) else { return None }
+  guard self.render_row_cell.get() is Some(render_row) else { return None }
   guard self.core.rt.try_create_child_scope(owner=self.scroll_record.owner)
     is Some(row_scope) else {
     return None
@@ -757,8 +614,8 @@ fn[T, K : Hash + Eq] VirtualListState::mount_row(
   let wrapper_vid = self.core.allocate_view_id()
   let wrapper_style = if self.fill_width && self.viewport_w > 0.0 {
     @layout.flex_column()
-      .with_width(@layout.px(self.viewport_w))
-      .with_flex_shrink(0.0)
+    .with_width(@layout.px(self.viewport_w))
+    .with_flex_shrink(0.0)
   } else {
     @layout.flex_column().with_flex_shrink(0.0)
   }
@@ -793,8 +650,10 @@ fn[T, K : Hash + Eq] VirtualListState::mount_row(
     slot_list: wrapper_record.slots,
     in_stack: false,
   }
-  let item_ctx : RowItemCtx[T, K] = { key_val: k, item_atom, index_atom }
-  self.core.rt.untrack(() => row_scope.with_scope(() => render_row(row_ctx, item_ctx)))
+  let item_ctx : RowItemCtx[T, K] = { key_val: k, item_atom, index_atom, }
+  self.core.rt.untrack(() => {
+    row_scope.with_scope(() => render_row(row_ctx, item_ctx))
+  })
   let row : MountedRow[T] = {
     scope: row_scope,
     wrapper_view_id: wrapper_vid,
@@ -802,7 +661,11 @@ fn[T, K : Hash + Eq] VirtualListState::mount_row(
     item_atom,
     index_atom,
     confirmed_on_host: false,
-    last_wrapper_width: if self.fill_width { self.viewport_w } else { 0.0 },
+    last_wrapper_width: if self.fill_width {
+      self.viewport_w
+    } else {
+      0.0
+    },
   }
   self.mounted[k] = row
   Some(row)
@@ -852,7 +715,7 @@ fn[T, K : Hash + Eq] VirtualListState::reconcile_window(
 ) -> Bool {
   let n = self.accepted.length()
   let scale = self.core.scale_val
-  let total_h = snap_edge_logical(self.fenwick.total_height(), scale)
+  let total_h = snap_edge_logical(self.fenwick.total_size(), scale)
   // Clamp scroll offset to valid scroll extent when viewport height is known.
   if self.viewport_h > 0.0 {
     let max_off = (total_h - self.viewport_h).max(0.0)
@@ -894,7 +757,7 @@ fn[T, K : Hash + Eq] VirtualListState::reconcile_window(
       let gw = if self.fill_width && self.viewport_w > 0.0 {
         self.viewport_w
       } else {
-        self.max_width_tree.query_max(0, n)
+        self.query_max_width(0, n)
       }
       layout_kids.push(self.ensure_gap_node(0, gw, total_h))
       used_gaps = 1
@@ -917,9 +780,11 @@ fn[T, K : Hash + Eq] VirtualListState::reconcile_window(
     return changed
   }
 
-  let first_vis = self.fenwick.lower_bound(self.offset_y).min(n - 1)
-  let last_vis_excl = (self.fenwick.lower_bound(self.offset_y + self.viewport_h) +
-    1).min(n)
+  let first_vis = self.fenwick.index_at_offset(self.offset_y)
+  let last_vis_excl = (self.fenwick.index_at_offset(
+    self.offset_y + self.viewport_h,
+  ) +
+  1).min(n)
   let win_start = (first_vis - self.overscan).max(0)
   let win_end = (last_vis_excl + self.overscan).min(n)
   self.window_start = win_start
@@ -981,10 +846,7 @@ fn[T, K : Hash + Eq] VirtualListState::reconcile_window(
         }
     }
     match row_opt {
-      Some(row) =>
-        if self.sync_row_wrapper_width(row) {
-          changed = true
-        }
+      Some(row) => if self.sync_row_wrapper_width(row) { changed = true }
       None => ()
     }
   }
@@ -996,13 +858,13 @@ fn[T, K : Hash + Eq] VirtualListState::reconcile_window(
   let mut cursor_idx = 0
   for idx in keep_indices {
     if idx > cursor_idx {
-      let top_px = snap_edge_logical(self.fenwick.prefix_sum(cursor_idx), scale)
-      let bot_px = snap_edge_logical(self.fenwick.prefix_sum(idx), scale)
+      let top_px = snap_edge_logical(self.fenwick.offset_of(cursor_idx), scale)
+      let bot_px = snap_edge_logical(self.fenwick.offset_of(idx), scale)
       let gh = (bot_px - top_px).max(0.0)
       let gw = if self.fill_width && self.viewport_w > 0.0 {
         self.viewport_w
       } else {
-        self.max_width_tree.query_max(cursor_idx, idx)
+        self.query_max_width(cursor_idx, idx)
       }
       new_layout_kids.push(self.ensure_gap_node(used_gaps, gw, gh))
       used_gaps = used_gaps + 1
@@ -1018,13 +880,13 @@ fn[T, K : Hash + Eq] VirtualListState::reconcile_window(
     cursor_idx = idx + 1
   }
   if cursor_idx < n {
-    let top_px = snap_edge_logical(self.fenwick.prefix_sum(cursor_idx), scale)
-    let bot_px = snap_edge_logical(self.fenwick.prefix_sum(n), scale)
+    let top_px = snap_edge_logical(self.fenwick.offset_of(cursor_idx), scale)
+    let bot_px = snap_edge_logical(self.fenwick.offset_of(n), scale)
     let gh = (bot_px - top_px).max(0.0)
     let gw = if self.fill_width && self.viewport_w > 0.0 {
       self.viewport_w
     } else {
-      self.max_width_tree.query_max(cursor_idx, n)
+      self.query_max_width(cursor_idx, n)
     }
     new_layout_kids.push(self.ensure_gap_node(used_gaps, gw, gh))
     used_gaps = used_gaps + 1
@@ -1106,17 +968,17 @@ fn[T, K : Hash + Eq] VirtualListState::measure_and_reconcile_pass(
     }
     None => ()
   }
-  // Backfill actual measured heights/widths of mounted rows into Fenwick & MaxWidthTree.
+  // Backfill actual measured heights/widths of mounted rows into @headless.FenwickSizes & @headless.SpanMaxTree.
   let scale = self.core.scale_val
   let pixel = 1.0 / (if scale > 0.0 { scale } else { 1.0 })
   let old_n = self.accepted.length()
   let anchor_idx = if self.offset_y > 0.0 && old_n > 0 {
-    self.fenwick.lower_bound(self.offset_y).min(old_n - 1)
+    self.fenwick.index_at_offset(self.offset_y)
   } else {
     -1
   }
   let old_anchor_top = if anchor_idx >= 0 {
-    snap_edge_logical(self.fenwick.prefix_sum(anchor_idx), scale)
+    snap_edge_logical(self.fenwick.offset_of(anchor_idx), scale)
   } else {
     0.0
   }
@@ -1132,10 +994,10 @@ fn[T, K : Hash + Eq] VirtualListState::measure_and_reconcile_pass(
             let actual_w = sanitize_non_neg(
               rr.width().max(rf.content_size().width()),
             ).max(pixel)
-            let prev_h = self.fenwick.height_at(idx)
+            let prev_h = self.fenwick.size_at(idx).unwrap_or(0.0)
             if (actual_h - prev_h).abs() > 0.001 {
               self.measured_heights[k] = actual_h
-              self.fenwick.set_height(idx, actual_h)
+              self.set_row_height(idx, actual_h)
               heights_changed = true
               if anchor_idx >= 0 && idx < anchor_idx {
                 above_anchor_changed = true
@@ -1149,7 +1011,7 @@ fn[T, K : Hash + Eq] VirtualListState::measure_and_reconcile_pass(
             }
             if (actual_w - prev_w).abs() > 0.001 {
               self.measured_widths[k] = actual_w
-              self.max_width_tree.set_width(idx, actual_w)
+              ignore(self.max_width_tree.set_span(idx, actual_w))
             }
           }
           None => ()
@@ -1159,7 +1021,7 @@ fn[T, K : Hash + Eq] VirtualListState::measure_and_reconcile_pass(
   }
   if above_anchor_changed && anchor_idx >= 0 && !self.user_scrolled_this_frame {
     let new_anchor_top = snap_edge_logical(
-      self.fenwick.prefix_sum(anchor_idx),
+      self.fenwick.offset_of(anchor_idx),
       scale,
     )
     let delta = new_anchor_top - old_anchor_top
@@ -1188,14 +1050,12 @@ fn[T, K] VirtualListState::finalize_scroll_props(
   self : VirtualListState[T, K],
 ) -> Unit {
   let scale = self.core.scale_val
-  let total_h = snap_edge_logical(self.fenwick.total_height(), scale)
+  let total_h = snap_edge_logical(self.fenwick.total_size(), scale)
   let content_w = if self.fill_width {
     self.viewport_w
   } else {
     snap_edge_logical(
-      self.max_width_tree.query_max(0, self.accepted.length()).max(
-        self.viewport_w,
-      ),
+      self.query_max_width(0, self.accepted.length()).max(self.viewport_w),
       scale,
     )
   }
@@ -1278,8 +1138,8 @@ fn[T, K] VirtualListState::stats(
     content_height: sanitize_non_neg(self.scroll_state.content_height),
     patch_batches: self.patch_batches,
     refused_batches: self.refused_batches,
-    fenwick_updates: self.fenwick.update_ops,
-    max_width_queries: self.max_width_tree.queries,
+    fenwick_updates: self.fenwick_update_ops,
+    max_width_queries: self.max_width_queries,
     offset_corrections: self.offset_corrections,
   }
 }
@@ -1309,21 +1169,29 @@ pub fn[T, K : Hash + Eq] virtual_list(
         Some(ss) => {
           let clamped_overscan = if overscan < 0 { 0 } else { overscan }
           let inbox : Array[Array[@delta.ListPatch[T]]] = []
-          let key_of_ref : Ref[((T) -> K)?] = Ref(Some(key_of))
-          let estimate_size_ref : Ref[((T, K) -> (Double, Double))?] = Ref(
-            Some(estimate_size),
+          let key_of_cell = @delta.ScopedCell::new(
+            ctx.core.rt,
+            key_of,
+            owner=rec.owner,
           )
-          let render_row_ref : Ref[((ViewCtx, RowItemCtx[T, K]) -> Unit)?] = Ref(
-            Some(render_row),
+          let estimate_size_cell = @delta.ScopedCell::new(
+            ctx.core.rt,
+            estimate_size,
+            owner=rec.owner,
+          )
+          let render_row_cell = @delta.ScopedCell::new(
+            ctx.core.rt,
+            render_row,
+            owner=rec.owner,
           )
           let state : VirtualListState[T, K] = {
             core: ctx.core,
             scroll_record: rec,
             scroll_state: ss,
             items,
-            key_of_ref,
-            estimate_size_ref,
-            render_row_ref,
+            key_of_cell,
+            estimate_size_cell,
+            render_row_cell,
             overscan: clamped_overscan,
             fill_width: true,
             cursor: [],
@@ -1332,8 +1200,10 @@ pub fn[T, K : Hash + Eq] virtual_list(
             key_to_index: {},
             measured_heights: {},
             measured_widths: {},
-            fenwick: FenwickIndex::empty(),
-            max_width_tree: MaxWidthTree::empty(),
+            fenwick: @headless.FenwickSizes::new(0, 0.0),
+            max_width_tree: @headless.SpanMaxTree::new(0, 0.0),
+            fenwick_update_ops: 0,
+            max_width_queries: 0,
             pending_patches: inbox,
             patch_sub: None,
             mounted: {},
@@ -1405,19 +1275,19 @@ pub fn[T, K : Hash + Eq] virtual_list(
               None => ()
             }
             state.pending_patches.clear()
-            state.key_of_ref.val = None
-            state.estimate_size_ref.val = None
-            state.render_row_ref.val = None
+            state.key_of_cell.clear()
+            state.estimate_size_cell.clear()
+            state.render_row_cell.clear()
             state.mounted.clear()
             state.departing.clear()
             state.gap_nodes.clear()
             state.last_layout_children.clear()
           })
-          { core: ctx.core, record: Some(rec), state: Some(state) }
+          { core: ctx.core, record: Some(rec), state: Some(state), }
         }
-        None => { core: ctx.core, record: None, state: None }
+        None => { core: ctx.core, record: None, state: None, }
       }
-    None => { core: ctx.core, record: None, state: None }
+    None => { core: ctx.core, record: None, state: None, }
   }
 }
 
@@ -1628,8 +1498,17 @@ pub fn[T, K] VirtualListBuilder::on_scroll(
     Some(rec) =>
       match rec.scroll_state {
         Some(ss) => {
-          ss.on_scroll_slot.val = Some(handler)
-          self.core.scroll_handlers[rec.id] = ss.on_scroll_slot
+          let slot_opt = bind_scoped_callback(
+            self.core.rt,
+            rec.owner,
+            ss.on_scroll_slot,
+            handler,
+          )
+          ss.on_scroll_slot = slot_opt
+          match slot_opt {
+            Some(slot) => self.core.scroll_handlers[rec.id] = slot
+            None => ()
+          }
         }
         None => ()
       }
@@ -1650,9 +1529,7 @@ pub fn[T, K] VirtualListBuilder::on_pointer(
 
 ///|
 /// Terminates a `virtual_list` cascade with `Unit` (zero `ignore(...)` warnings).
-pub fn[T, K] VirtualListBuilder::mount(
-  self : VirtualListBuilder[T, K],
-) -> Unit {
+pub fn[T, K] VirtualListBuilder::mount(self : VirtualListBuilder[T, K]) -> Unit {
   ignore(self)
 }
 
@@ -1662,7 +1539,7 @@ pub fn[T, K] VirtualListBuilder::handle(
   self : VirtualListBuilder[T, K],
 ) -> ViewHandle {
   match self.record {
-    Some(rec) => { id: rec.id }
+    Some(rec) => { id: rec.id, }
     None => ViewHandle::invalid()
   }
 }

@@ -320,3 +320,160 @@ test "A to B to A cancels the first pending scene retirement before drain" {
   assert_true(scene.diagnostics().is_strictly_clean())
   assert_true(rt.diagnostics().is_clean())
 }
+
+///|
+test "four-upstream contract: delta Scoped*, layout ShapedTextId pool seam, locus validate_frame_view, headless FenwickSizes/SpanMaxTree" {
+  // 1. @delta ScopedAction / ScopedCallback / ScopedCell lifecycle & DISPOSING rejection
+  let rt = @delta.Runtime::new()
+  let scope = rt.create_scope()
+  let hits : Array[Int32] = []
+  let action = @delta.ScopedAction::new(rt, () => hits.push(1), owner=scope)
+  let cb : @delta.ScopedCallback[Int32, Int32] = @delta.ScopedCallback::new(
+    rt,
+    x => x + 10,
+    owner=scope,
+  )
+  let cell = @delta.ScopedCell::new(rt, "hello", owner=scope)
+  assert_true(action.is_alive())
+  assert_true(cb.is_alive())
+  assert_true(cell.is_alive())
+  assert_true(action.run())
+  assert_eq(hits, [1])
+  assert_eq(cb.call(5), Some(15))
+  assert_eq(cell.get(), Some("hello"))
+  assert_true(cell.set("world"))
+  assert_eq(cell.get(), Some("world"))
+
+  let child = rt.try_create_child_scope(owner=scope).unwrap()
+  let rejected_during_dispose : Array[Bool] = []
+  child.on_cleanup(() => {
+    let late = @delta.ScopedAction::new(rt, () => hits.push(99), owner=scope)
+    rejected_during_dispose.push(late.is_alive())
+  })
+  scope.dispose()
+  assert_eq(rejected_during_dispose, [false])
+  assert_false(action.is_alive())
+  assert_false(cb.is_alive())
+  assert_false(cell.is_alive())
+  assert_false(action.run())
+  assert_eq(cb.call(5), None)
+  assert_eq(cell.get(), None)
+  assert_false(cell.set("after-dispose"))
+  assert_eq(hits, [1])
+  assert_true(rt.diagnostics().is_clean())
+
+  // 2. @layout.ShapedTextId::{from_pool_index, to_pool_index} -> @locus seam
+  let min_id = @layout.ShapedTextId::from_pool_index(1)
+  let max_id = @layout.ShapedTextId::from_pool_index(2147483647)
+  let zero_id = @layout.ShapedTextId::from_pool_index(0)
+  let neg_id = @layout.ShapedTextId::from_pool_index(-7)
+  let over_id = @layout.ShapedTextId::from_u64(2147483648UL)
+  assert_eq(min_id.to_pool_index(), Some(1))
+  assert_eq(max_id.to_pool_index(), Some(2147483647))
+  assert_eq(zero_id.to_pool_index(), None)
+  assert_eq(neg_id.to_pool_index(), None)
+  assert_eq(over_id.to_pool_index(), None)
+  assert_true(min_id.is_locus_compatible())
+  assert_true(max_id.is_locus_compatible())
+  assert_true(zero_id.is_locus_compatible())
+  assert_false(over_id.is_locus_compatible())
+
+  // 3. @locus.validate_frame_view zero-allocation validation (positive & negative mutations)
+  let scene = @locus.scene_graph(rt)
+  let node = scene.create_node(
+    visual=@locus.NodeVisual::from_text_run(
+      @locus.TextRunVisual::new(@locus.Color::black()),
+    ),
+  )
+  assert_true(scene.append_child(scene.root(), node))
+  assert_true(scene.set_rect(node, @locus.Rect::new(0.0, 0.0, 80.0, 20.0)))
+  assert_true(
+    scene.set_shaped_text(
+      node,
+      @locus.ShapedTextId::from_raw(min_id.to_pool_index().unwrap()),
+    ),
+  )
+  let wire = @locus.render_frame_wire(
+    scene,
+    viewport=@locus.Rect::new(0.0, 0.0, 100.0, 100.0),
+  )
+  let decoded = @locus.decode_frame(wire).unwrap()
+  assert_eq(@locus.validate_frame_view(wire[:]), Ok(decoded.ops().length()))
+  assert_true(
+    @locus.validate_frame_view(wire[:8])
+    is Err(@locus.WireError::TruncatedHeader),
+  )
+  // Corrupt header byte_length (bytes 16..19) while keeping 8-byte alignment.
+  let bad_len = FixedArray::makei(wire.length(), i => wire[i])
+  bad_len[16] = b'\x18'
+  bad_len[17] = b'\x00'
+  bad_len[18] = b'\x00'
+  bad_len[19] = b'\x00'
+  let bad_len_bytes = Bytes::from_array(bad_len)
+  assert_true(
+    @locus.validate_frame_view(bad_len_bytes[:])
+    is Err(@locus.WireError::LengthMismatch(expected=24, actual=_)),
+  )
+  // Corrupt magic (byte 0).
+  let bad_magic = FixedArray::makei(wire.length(), i => wire[i])
+  bad_magic[0] = b'\x00'
+  let bad_magic_bytes = Bytes::from_array(bad_magic)
+  assert_true(
+    @locus.validate_frame_view(bad_magic_bytes[:])
+    is Err(@locus.WireError::InvalidMagic(_)),
+  )
+  scene.dispose()
+  ignore(scene.drain_retired_shaped_texts())
+  assert_true(scene.diagnostics().is_strictly_clean())
+  assert_true(rt.diagnostics().is_clean())
+
+  // 4. @headless.FenwickSizes, SpanMaxTree & validate_reorder_info
+  let fenwick = @headless.FenwickSizes::from_sizes([40.0, 80.0, 60.0])
+  assert_eq(fenwick.total_size(), 180.0)
+  assert_eq(fenwick.offset_of(0), 0.0)
+  assert_eq(fenwick.offset_of(1), 40.0)
+  assert_eq(fenwick.offset_of(2), 120.0)
+  assert_eq(fenwick.index_at_offset(0.0), 0)
+  assert_eq(fenwick.index_at_offset(39.9), 0)
+  assert_eq(fenwick.index_at_offset(40.0), 1)
+  assert_eq(fenwick.index_at_offset(120.0), 2)
+  assert_true(fenwick.set_size(1, 100.0))
+  assert_false(fenwick.set_size(1, 100.0))
+  assert_eq(fenwick.size_at(1), Some(100.0))
+  assert_eq(fenwick.total_size(), 200.0)
+
+  let max_tree = @headless.SpanMaxTree::from_spans([120.0, 640.0, 300.0, 200.0])
+  assert_eq(max_tree.query_max(0, 4), 640.0)
+  assert_eq(max_tree.query_max(2, 4), 300.0)
+  assert_true(max_tree.set_span(1, 180.0))
+  assert_eq(max_tree.query_max(0, 4), 300.0)
+
+  assert_eq(
+    @headless.validate_reorder_info(@delta.ReorderInfo::from_swap(0, 2, 1), 4),
+    Ok(()),
+  )
+  assert_true(
+    @headless.validate_reorder_info(@delta.ReorderInfo::from_swap(0, 3, 2), 4)
+    is Err(_),
+  )
+  assert_true(
+    @headless.validate_reorder_info(
+      @delta.ReorderInfo::from_moves(
+        Swap,
+        [(0, 1), (1, 0)],
+        start=0,
+        new_start=1,
+        limit=2,
+      ),
+      4,
+    )
+    is Err(_),
+  )
+  assert_true(
+    @headless.validate_reorder_info(
+      @delta.ReorderInfo::from_moves(Reorder, [(0, 2), (1, 2)]),
+      4,
+    )
+    is Err(_),
+  )
+}

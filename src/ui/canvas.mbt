@@ -13,7 +13,7 @@ pub struct CanvasController {
 
 ///|
 pub fn CanvasController::new() -> CanvasController {
-  { binding: Ref(None) }
+  { binding: Ref(None), }
 }
 
 ///|
@@ -24,7 +24,7 @@ pub fn CanvasController::is_mounted(self : CanvasController) -> Bool {
 ///|
 pub fn CanvasController::view_handle(self : CanvasController) -> ViewHandle {
   match self.binding.val {
-    Some(b) => { id: b.record.view_id }
+    Some(b) => { id: b.record.view_id, }
     None => ViewHandle::invalid()
   }
 }
@@ -291,7 +291,8 @@ pub fn CanvasPrepareContext::measure_and_attach_text(
 ) -> Int32 {
   guard self.canvas.scene.contains(node) else { return 0 }
   let avail_w = match max_width {
-    Some(w) if is_finite_f64(w) && w > 0.0 => @layout.AvailableSpace::definite(w)
+    Some(w) if is_finite_f64(w) && w > 0.0 =>
+      @layout.AvailableSpace::definite(w)
     _ => @layout.AvailableSpace::max_content()
   }
   let res = self.measurer.measure(
@@ -300,14 +301,12 @@ pub fn CanvasPrepareContext::measure_and_attach_text(
     avail_w,
     @layout.AvailableSpace::max_content(),
   )
-  let raw_u64 = res.shaped_text_id().to_u64()
-  if raw_u64 == 0UL || raw_u64 > @ui_wire.MAX_SHAPED_TEXT_ID.to_uint64() {
-    return 0
-  }
-  let raw = raw_u64.to_int()
+  guard res.shaped_text_id().to_pool_index() is Some(raw) else { return 0 }
   self.canvas.canvas_layout_held[raw] = ()
   self.canvas.tracked_text_nodes[node] = ()
-  ignore(self.canvas.scene.set_shaped_text(node, @locus.ShapedTextId::from_raw(raw)))
+  ignore(
+    self.canvas.scene.set_shaped_text(node, @locus.ShapedTextId::from_raw(raw)),
+  )
   raw
 }
 
@@ -326,11 +325,9 @@ pub fn CanvasPrepareContext::attach_shared_layout_text(
     Some(v) if v.text_layout_node.is_valid() =>
       match self.core.engine.committed_frame(v.text_layout_node) {
         Some(frame) => {
-          let raw_u64 = frame.shaped_text_id().to_u64()
-          if raw_u64 == 0UL || raw_u64 > @ui_wire.MAX_SHAPED_TEXT_ID.to_uint64() {
+          guard frame.shaped_text_id().to_pool_index() is Some(raw) else {
             return 0
           }
-          let raw = raw_u64.to_int()
           self.canvas.tracked_text_nodes[node] = ()
           ignore(
             self.canvas.scene.set_shaped_text(
@@ -376,9 +373,12 @@ priv struct CanvasRecord {
   tracked_text_nodes : Map[@locus.SceneNodeId, Unit]
   mut a11y_nodes : Array[@ui_wire.WireCanvasA11yNode]
   mut a11y_effect : @delta.EffectHandle?
-  on_prepare_slot : Ref[((CanvasPrepareContext) -> Unit)?]
-  on_pointer_slot : Ref[((CanvasPointerContext) -> Unit)?]
-  on_a11y_action_slot : Ref[((Int32, @ui_wire.CanvasA11yActionKind) -> Unit)?]
+  mut on_prepare_slot : @delta.ScopedCallback[CanvasPrepareContext, Unit]?
+  mut on_pointer_slot : @delta.ScopedCallback[CanvasPointerContext, Unit]?
+  mut on_a11y_action_slot : @delta.ScopedCallback[
+    (Int32, @ui_wire.CanvasA11yActionKind),
+    Unit,
+  ]?
   mut controller_binding_ref : Ref[CanvasControllerBinding?]?
   mut last_logical_w : Double
   mut last_logical_h : Double
@@ -489,7 +489,11 @@ fn CanvasRecord::cancel_all_pointers(self : CanvasRecord) -> Unit {
     ignore(
       self.router.dispatch(
         self.scene,
-        @locus.PointerInput::new(@locus.PointerEventKind::Cancel, pos, pointer_id=pid),
+        @locus.PointerInput::new(
+          @locus.PointerEventKind::Cancel,
+          pos,
+          pointer_id=pid,
+        ),
       ),
     )
     ignore(self.router.release_pointer_capture(pid))
@@ -571,8 +575,8 @@ fn CanvasRecord::route_pointer(
     dispatch,
     consumed: had_capture || dispatch.propagation_stopped(),
   }
-  match self.on_pointer_slot.val {
-    Some(cb) => cb(pctx)
+  match self.on_pointer_slot {
+    Some(slot) => ignore(slot.call(pctx))
     None => ()
   }
   let is_captured_before_end = self.router.captured_node(pointer_id) is Some(_)
@@ -614,7 +618,7 @@ fn UiCore::drain_pending_canvas_layout_releases(
   self.pending_canvas_layout_releases.clear()
   for raw in batch {
     if raw > 0 && raw <= @ui_wire.MAX_SHAPED_TEXT_ID {
-      measurer.release(@layout.ShapedTextId::from_u64(raw.to_uint64()))
+      measurer.release(@layout.ShapedTextId::from_pool_index(raw))
     }
   }
 }
@@ -678,8 +682,8 @@ fn UiCore::emit_canvas_ops_for_view(
     canvas.last_logical_h = h
     canvas.last_scale = s
   }
-  match canvas.on_prepare_slot.val {
-    Some(cb) => {
+  match canvas.on_prepare_slot {
+    Some(slot) if slot.is_alive() => {
       let pctx : CanvasPrepareContext = {
         core: self,
         canvas,
@@ -690,9 +694,9 @@ fn UiCore::emit_canvas_ops_for_view(
         is_reconnect_resync: canvas.needs_resync_text,
         is_full_redraw: full_redraw,
       }
-      cb(pctx)
+      ignore(slot.call(pctx))
     }
-    None => ()
+    _ => ()
   }
   // Collect any canvas-owned Party 1 texts retired during prepare (released only on frame accept!).
   canvas.drain_retired_into_core(self)
@@ -707,7 +711,9 @@ fn UiCore::emit_canvas_ops_for_view(
     Some(cv) => cv.canvas_active_text_ids
     None => []
   }
-  let texts_changed = is_new_view || force_full || active_text_ids != prev_text_ids
+  let texts_changed = is_new_view ||
+    force_full ||
+    active_text_ids != prev_text_ids
   if df.is_noop() && !full_redraw && !texts_changed {
     canvas.noop_skips = canvas.noop_skips + 1
   } else if df.is_noop() && !full_redraw && texts_changed {
@@ -819,9 +825,9 @@ pub fn canvas_view(ctx : ViewCtx) -> CanvasViewBuilder {
         tracked_text_nodes: {},
         a11y_nodes: [],
         a11y_effect: None,
-        on_prepare_slot: Ref(None),
-        on_pointer_slot: Ref(None),
-        on_a11y_action_slot: Ref(None),
+        on_prepare_slot: None,
+        on_pointer_slot: None,
+        on_a11y_action_slot: None,
         controller_binding_ref: None,
         last_logical_w: 0.0,
         last_logical_h: 0.0,
@@ -844,9 +850,21 @@ pub fn canvas_view(ctx : ViewCtx) -> CanvasViewBuilder {
       let core = ctx.core
       scope.on_cleanup(() => {
         canvas.detached = true
-        canvas.on_prepare_slot.val = None
-        canvas.on_pointer_slot.val = None
-        canvas.on_a11y_action_slot.val = None
+        match canvas.on_prepare_slot {
+          Some(s) => s.clear()
+          None => ()
+        }
+        match canvas.on_pointer_slot {
+          Some(s) => s.clear()
+          None => ()
+        }
+        match canvas.on_a11y_action_slot {
+          Some(s) => s.clear()
+          None => ()
+        }
+        canvas.on_prepare_slot = None
+        canvas.on_pointer_slot = None
+        canvas.on_a11y_action_slot = None
         match canvas.a11y_effect {
           Some(eff) => {
             eff.dispose()
@@ -886,9 +904,9 @@ pub fn canvas_view(ctx : ViewCtx) -> CanvasViewBuilder {
         core.dirty_canvases.remove(vid)
       })
       ctx.core.topology_dirty = true
-      { core: ctx.core, record: Some(record), canvas: Some(canvas) }
+      { core: ctx.core, record: Some(record), canvas: Some(canvas), }
     }
-    None => { core: ctx.core, record: None, canvas: None }
+    None => { core: ctx.core, record: None, canvas: None, }
   }
 }
 
@@ -1080,7 +1098,19 @@ pub fn CanvasViewBuilder::on_prepare(
 ) -> Unit {
   match self.canvas {
     Some(c) => {
-      c.on_prepare_slot.val = Some(handler)
+      match c.on_prepare_slot {
+        Some(slot) => ignore(slot.set(handler))
+        None => {
+          let slot = @delta.ScopedCallback::new(
+            self.core.rt,
+            handler,
+            owner=c.owner,
+          )
+          if slot.is_alive() {
+            c.on_prepare_slot = Some(slot)
+          }
+        }
+      }
       c.dirty = true
       self.core.dirty_canvases[c.view_id] = ()
     }
@@ -1094,7 +1124,20 @@ pub fn CanvasViewBuilder::on_pointer(
   handler : (CanvasPointerContext) -> Unit,
 ) -> Unit {
   match self.canvas {
-    Some(c) => c.on_pointer_slot.val = Some(handler)
+    Some(c) =>
+      match c.on_pointer_slot {
+        Some(slot) => ignore(slot.set(handler))
+        None => {
+          let slot = @delta.ScopedCallback::new(
+            self.core.rt,
+            handler,
+            owner=c.owner,
+          )
+          if slot.is_alive() {
+            c.on_pointer_slot = Some(slot)
+          }
+        }
+      }
     None => ()
   }
 }
@@ -1105,7 +1148,24 @@ pub fn CanvasViewBuilder::on_a11y_action(
   handler : (Int32, @ui_wire.CanvasA11yActionKind) -> Unit,
 ) -> Unit {
   match self.canvas {
-    Some(c) => c.on_a11y_action_slot.val = Some(handler)
+    Some(c) => {
+      let wrapped = (pair : (Int32, @ui_wire.CanvasA11yActionKind)) => {
+        handler(pair.0, pair.1)
+      }
+      match c.on_a11y_action_slot {
+        Some(slot) => ignore(slot.set(wrapped))
+        None => {
+          let slot = @delta.ScopedCallback::new(
+            self.core.rt,
+            wrapped,
+            owner=c.owner,
+          )
+          if slot.is_alive() {
+            c.on_a11y_action_slot = Some(slot)
+          }
+        }
+      }
+    }
     None => ()
   }
 }
@@ -1178,7 +1238,7 @@ pub fn CanvasViewBuilder::controller(
           }
         _ => ()
       }
-      ctrl.binding.val = Some({ core: self.core, record: c })
+      ctrl.binding.val = Some({ core: self.core, record: c, })
       c.controller_binding_ref = Some(ctrl.binding)
     }
     None => ()
@@ -1195,7 +1255,7 @@ pub fn CanvasViewBuilder::mount(self : CanvasViewBuilder) -> Unit {
 /// Terminates a `canvas_view` cascade and returns its lightweight `ViewHandle`.
 pub fn CanvasViewBuilder::handle(self : CanvasViewBuilder) -> ViewHandle {
   match self.record {
-    Some(rec) => { id: rec.id }
+    Some(rec) => { id: rec.id, }
     None => ViewHandle::invalid()
   }
 }

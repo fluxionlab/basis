@@ -62,7 +62,7 @@ fn create_scroll_view_record(
 ///|
 /// Creates a Run-Once arbitrarily nestable native scroll container.
 pub fn scroll_view(ctx : ViewCtx) -> ScrollViewBuilder {
-  { core: ctx.core, record: create_scroll_view_record(ctx, false) }
+  { core: ctx.core, record: create_scroll_view_record(ctx, false), }
 }
 
 ///|
@@ -295,8 +295,17 @@ pub fn ScrollViewBuilder::on_scroll(
     Some(rec) =>
       match rec.scroll_state {
         Some(ss) => {
-          ss.on_scroll_slot.val = Some(handler)
-          self.core.scroll_handlers[rec.id] = ss.on_scroll_slot
+          let slot_opt = bind_scoped_callback(
+            self.core.rt,
+            rec.owner,
+            ss.on_scroll_slot,
+            handler,
+          )
+          ss.on_scroll_slot = slot_opt
+          match slot_opt {
+            Some(slot) => self.core.scroll_handlers[rec.id] = slot
+            None => ()
+          }
         }
         None => ()
       }
@@ -346,7 +355,7 @@ pub fn ScrollViewBuilder::mount(self : ScrollViewBuilder) -> Unit {
 /// Terminates a `scroll_view` cascade and returns its lightweight `ViewHandle`.
 pub fn ScrollViewBuilder::handle(self : ScrollViewBuilder) -> ViewHandle {
   match self.record {
-    Some(rec) => { id: rec.id }
+    Some(rec) => { id: rec.id, }
     None => ViewHandle::invalid()
   }
 }

@@ -11,8 +11,10 @@ test "scroll_view arbitrary nesting, bounds.origin preservation, scroll_to, and 
       accent_atom_ref.val = Some(a)
       @ui.column(ctx)
       ..style(
-        @layout.flex_column()
-        .with_size(@layout.percent(1.0), @layout.percent(1.0)),
+        @layout.flex_column().with_size(
+          @layout.percent(1.0),
+          @layout.percent(1.0),
+        ),
       )
       ..children(root => {
         let bh = @ui.box(root)
@@ -128,8 +130,10 @@ test "text_field & multiline_text_field: version fence, pinyin composing protect
       bound_text_ref.val = Some(bound_text)
       @ui.column(ctx)
       ..style(
-        @layout.flex_column()
-        .with_size(@layout.percent(1.0), @layout.percent(1.0)),
+        @layout.flex_column().with_size(
+          @layout.percent(1.0),
+          @layout.percent(1.0),
+        ),
       )
       ..children(root => {
         root.mount_dynamic(() => show_inputs.get(), branch => {
@@ -290,14 +294,16 @@ test "virtual_list: same-batch delete+insert & Reorder preserve OwnerScope, dupl
 
   let app = @ui.UiApp::mount(
     ctx => {
-      let data = ctx.scope().with_scope(() => {
-        @delta.rx_list(ctx.runtime(), [
-          (10, "Alpha", 280.0),
-          (20, "Beta", 300.0),
-          (30, "Gamma", 320.0),
-          (40, "Delta", 640.0),
-        ])
-      })
+      let data = ctx
+        .scope()
+        .with_scope(() => {
+          @delta.rx_list(ctx.runtime(), [
+            (10, "Alpha", 280.0),
+            (20, "Beta", 300.0),
+            (30, "Gamma", 320.0),
+            (40, "Delta", 640.0),
+          ])
+        })
       list_ref.val = Some(data)
       let vh = @ui.virtual_list(
           ctx,
@@ -310,8 +316,10 @@ test "virtual_list: same-batch delete+insert & Reorder preserve OwnerScope, dupl
             mount_counts[k] = mount_counts.get(k).unwrap_or(0) + 1
             @ui.column(rctx)
             ..style(
-              @layout.flex_column()
-              .with_size(@layout.px(ictx.peek_item().2), @layout.px(80.0)),
+              @layout.flex_column().with_size(
+                @layout.px(ictx.peek_item().2),
+                @layout.px(80.0),
+              ),
             )
             ..children(c => {
               @ui.text(c, () => ictx.index().to_string() + ":" + ictx.item().1)
@@ -328,7 +336,9 @@ test "virtual_list: same-batch delete+insert & Reorder preserve OwnerScope, dupl
         )
         ..fill_width(false)
         ..horizontal(true)
-        ..style(@layout.flex_column().with_size(@layout.px(320.0), @layout.px(200.0)))
+        ..style(
+          @layout.flex_column().with_size(@layout.px(320.0), @layout.px(200.0)),
+        )
         .handle()
       vl_handle.val = vh
     },
@@ -348,7 +358,9 @@ test "virtual_list: same-batch delete+insert & Reorder preserve OwnerScope, dupl
 
   // Same-batch delete + insert of key 20 MUST preserve its OwnerScope & view_id!
   let data = list_ref.val.unwrap()
-  data.runtime().batch(() => {
+  data
+  .runtime()
+  .batch(() => {
     ignore(data.splice(1, 1))
     ignore(data.splice(0, 0, inserted=[(20, "Beta-Moved", 300.0)]))
   })
@@ -394,12 +406,14 @@ test "virtual_list: 1x/2x/3x pixel edge monotonicity and departing revive after 
     let vl_h : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
     let app = @ui.UiApp::mount(
       ctx => {
-        let data = ctx.scope().with_scope(() => {
-          @delta.rx_list(
-            ctx.runtime(),
-            Array::makei(40, i => (i + 1, 47.33 + (i % 3).to_double() * 6.33)),
-          )
-        })
+        let data = ctx
+          .scope()
+          .with_scope(() => {
+            @delta.rx_list(
+              ctx.runtime(),
+              Array::makei(40, i => (i + 1, 47.33 + (i % 3).to_double() * 6.33)),
+            )
+          })
         let vh = @ui.virtual_list(
             ctx,
             data,
@@ -415,7 +429,10 @@ test "virtual_list: 1x/2x/3x pixel edge monotonicity and departing revive after 
             },
           )
           ..style(
-            @layout.flex_column().with_size(@layout.px(300.0), @layout.px(250.0)),
+            @layout.flex_column().with_size(
+              @layout.px(300.0),
+              @layout.px(250.0),
+            ),
           )
           .handle()
         vl_h.val = vh
@@ -459,9 +476,11 @@ test "virtual_list: 1x/2x/3x pixel edge monotonicity and departing revive after 
   let mounts : Map[Int32, Int32] = Map([])
   let app2 = @ui.UiApp::mount(
     ctx => {
-      let data = ctx.scope().with_scope(() => {
-        @delta.rx_list(ctx.runtime(), Array::makei(30, i => i + 1))
-      })
+      let data = ctx
+        .scope()
+        .with_scope(() => {
+          @delta.rx_list(ctx.runtime(), Array::makei(30, i => i + 1))
+        })
       let vh = @ui.virtual_list(
           ctx,
           data,
@@ -504,9 +523,7 @@ test "virtual_list: 1x/2x/3x pixel edge monotonicity and departing revive after 
 
   // Scroll back to 0.0 before retry -> Row 1 revives from departing with exact same scope & view_id!
   assert_true(
-    app2.enqueue_event_bytes(
-      host2.encode_scroll(vl_h2.val.view_id(), 0.0, 0.0),
-    ),
+    app2.enqueue_event_bytes(host2.encode_scroll(vl_h2.val.view_id(), 0.0, 0.0)),
   )
   assert_true(host2.tick(app2))
   assert_eq(
@@ -529,9 +546,11 @@ test "DEF-02 regression: pre-first-flush RxList splice, unshift, reorder, and se
 
   let app = @ui.UiApp::mount(
     ctx => {
-      let data = ctx.scope().with_scope(() => {
-        @delta.rx_list(ctx.runtime(), [(1, "One"), (2, "Two"), (3, "Three")])
-      })
+      let data = ctx
+        .scope()
+        .with_scope(() => {
+          @delta.rx_list(ctx.runtime(), [(1, "One"), (2, "Two"), (3, "Three")])
+        })
       list_ref.val = Some(data)
       let vh = @ui.virtual_list(
           ctx,
@@ -600,12 +619,14 @@ test "adversarial: off-screen pinned row deleted cleans up callbacks/scopes, rea
 
   let app = @ui.UiApp::mount(
     ctx => {
-      let data = ctx.scope().with_scope(() => {
-        @delta.rx_list(
-          ctx.runtime(),
-          Array::makei(40, i => (i + 1, "Row " + (i + 1).to_string())),
-        )
-      })
+      let data = ctx
+        .scope()
+        .with_scope(() => {
+          @delta.rx_list(
+            ctx.runtime(),
+            Array::makei(40, i => (i + 1, "Row " + (i + 1).to_string())),
+          )
+        })
       list_ref.val = Some(data)
       let ph = ctx.atom("Placeholder A")
       let hl = ctx.atom(false)
@@ -725,10 +746,12 @@ test "adversarial: empty virtual_list -> populate -> 10x height surge & shrink a
 
   let app = @ui.UiApp::mount(
     ctx => {
-      let data = ctx.scope().with_scope(() => {
-        let empty : Array[(Int32, Double)] = []
-        @delta.rx_list(ctx.runtime(), empty)
-      })
+      let data = ctx
+        .scope()
+        .with_scope(() => {
+          let empty : Array[(Int32, Double)] = []
+          @delta.rx_list(ctx.runtime(), empty)
+        })
       list_ref.val = Some(data)
       let vh = @ui.virtual_list(
           ctx,
@@ -764,7 +787,9 @@ test "adversarial: empty virtual_list -> populate -> 10x height surge & shrink a
   assert_eq(st_empty.mounted_rows, 0)
   assert_eq(st_empty.content_height, 0.0)
   assert_eq(
-    host.view(vl_h.val.view_id()).unwrap().scroll_props.unwrap().content_height(),
+    host.view(vl_h.val.view_id()).unwrap().scroll_props
+    .unwrap()
+    .content_height(),
     0.0,
   )
 
@@ -818,9 +843,11 @@ test "DEF-04 regression 2: departing row revived after viewport resize syncs fil
   let vl_h : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
   let app = @ui.UiApp::mount(
     ctx => {
-      let data = ctx.scope().with_scope(() => {
-        @delta.rx_list(ctx.runtime(), Array::makei(40, i => i + 1))
-      })
+      let data = ctx
+        .scope()
+        .with_scope(() => {
+          @delta.rx_list(ctx.runtime(), Array::makei(40, i => i + 1))
+        })
       let vh = @ui.virtual_list(
           ctx,
           data,
@@ -843,8 +870,10 @@ test "DEF-04 regression 2: departing row revived after viewport resize syncs fil
         )
         ..fill_width(true)
         ..style(
-          @layout.flex_column()
-          .with_size(@layout.percent(1.0), @layout.percent(1.0)),
+          @layout.flex_column().with_size(
+            @layout.percent(1.0),
+            @layout.percent(1.0),
+          ),
         )
         .handle()
       vl_h.val = vh
@@ -913,9 +942,7 @@ test "DEF-04 regression 2: departing row revived after viewport resize syncs fil
   host.reject_next_frame()
   assert_false(host.tick(app))
   assert_true(
-    app.enqueue_event_bytes(
-      host.encode_text_input_focus(inp1_id, focused=true),
-    ),
+    app.enqueue_event_bytes(host.encode_text_input_focus(inp1_id, focused=true)),
   )
   assert_true(host.tick(app))
   let card1_after_pin = host.find_by_a11y_label("ResizeCard 1").unwrap()
@@ -942,8 +969,7 @@ test "plain scroll_view scroll_to clamps out-of-bounds, negative, NaN/Inf, disab
       item_count_ref.val = Some(item_count)
       @ui.column(ctx)
       ..style(
-        @layout.flex_column()
-        .with_size(@layout.px(300.0), @layout.px(600.0)),
+        @layout.flex_column().with_size(@layout.px(300.0), @layout.px(600.0)),
       )
       ..children(root => {
         // 1. Vertical-only scroll_view: viewport 300x200, content height = item_count * 100
@@ -1099,6 +1125,146 @@ test "plain scroll_view scroll_to clamps out-of-bounds, negative, NaN/Inf, disab
 
   host.destroy()
   assert_true(app.dispose(host.text_pool()))
+  assert_true(app.is_clean())
+  assert_true(host.text_pool().is_clean())
+}
+
+///|
+test "virtual_list: invalid Reorder patches (out-of-bounds and overlapping) are refused in fast and general paths" {
+  let list_ref : Ref[@delta.RxList[(Int32, String)]?] = Ref(None)
+  let vl_handle : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+
+  let app = @ui.UiApp::mount(
+    ctx => {
+      let data = ctx
+        .scope()
+        .with_scope(() => {
+          @delta.rx_list(ctx.runtime(), [
+            (10, "Alpha"),
+            (20, "Beta"),
+            (30, "Gamma"),
+            (40, "Delta"),
+          ])
+        })
+      list_ref.val = Some(data)
+      vl_handle.val = @ui.virtual_list(
+          ctx,
+          data,
+          key_of=p => p.0,
+          estimate_size=(_, _) => (300.0, 60.0),
+          overscan=1,
+          render_row=(rctx, ictx) => {
+            @ui.box(rctx)
+            ..style(@layout.flex_column().with_height(@layout.px(60.0)))
+            ..children(c => {
+              @ui.text(c, () => ictx.index().to_string() + ":" + ictx.item().1)
+              ..a11y(label="Row" + ictx.key().to_string())
+              .mount()
+            })
+            .mount()
+          },
+        )
+        ..style(
+          @layout.flex_column().with_size(@layout.px(300.0), @layout.px(300.0)),
+        )
+        .handle()
+    },
+    width=300.0,
+    height=300.0,
+    scale=2.0,
+  ).unwrap()
+
+  let host = @ui.VirtualMobileHost::new(host_gen=1)
+  assert_true(host.tick(app))
+  assert_eq(app.virtual_list_stats(vl_handle.val).unwrap().refused_batches, 0)
+  assert_eq(
+    host.find_by_a11y_label("Row10").unwrap().shaped_text.unwrap().text(),
+    "0:Alpha",
+  )
+
+  let data = list_ref.val.unwrap()
+
+  // 1. Fast path 2: overlapping swap Reorder must be refused without mutating accepted state.
+  let overlap_swap = @delta.ReorderInfo::from_moves(
+    Swap,
+    [(0, 1), (1, 0)],
+    start=0,
+    new_start=1,
+    limit=2,
+  )
+  data.patch_channel().emit(@delta.ListPatch::Reorder(overlap_swap))
+  assert_true(host.tick(app))
+  let st1 = app.virtual_list_stats(vl_handle.val).unwrap()
+  assert_eq(st1.refused_batches, 1)
+  assert_eq(st1.total_items, 4)
+  assert_eq(
+    host.find_by_a11y_label("Row10").unwrap().shaped_text.unwrap().text(),
+    "0:Alpha",
+  )
+  assert_eq(
+    host.find_by_a11y_label("Row20").unwrap().shaped_text.unwrap().text(),
+    "1:Beta",
+  )
+
+  // 2. General path (when cursor_in_sync == false): out-of-bounds swap Reorder must be refused.
+  let oob_swap = @delta.ReorderInfo::from_swap(0, 3, 2)
+  data.patch_channel().emit(@delta.ListPatch::Reorder(oob_swap))
+  assert_true(host.tick(app))
+  let st2 = app.virtual_list_stats(vl_handle.val).unwrap()
+  assert_eq(st2.refused_batches, 2)
+  assert_eq(st2.total_items, 4)
+  assert_eq(
+    host.find_by_a11y_label("Row10").unwrap().shaped_text.unwrap().text(),
+    "0:Alpha",
+  )
+
+  // Recover sync via ReplaceAll, then test fast path 2 with out-of-bounds Reorder.
+  data.replace_data([(10, "Alpha"), (20, "Beta"), (30, "Gamma"), (40, "Delta")])
+  assert_true(host.tick(app))
+  assert_eq(app.virtual_list_stats(vl_handle.val).unwrap().total_items, 4)
+
+  data.patch_channel().emit(@delta.ListPatch::Reorder(oob_swap))
+  assert_true(host.tick(app))
+  let st3 = app.virtual_list_stats(vl_handle.val).unwrap()
+  assert_eq(st3.refused_batches, 3)
+  assert_eq(st3.total_items, 4)
+
+  // Recover sync, then test mixed general-path batch [Splice, invalid Reorder]:
+  // accepted MUST NOT be partially mutated by the Splice.
+  data.replace_data([(10, "Alpha"), (20, "Beta"), (30, "Gamma"), (40, "Delta")])
+  assert_true(host.tick(app))
+  data
+  .patch_channel()
+  .emit_batch([
+    @delta.ListPatch::Splice(start=0, delete_count=0, deleted=[], inserted=[
+      (99, "Injected"),
+    ]),
+    @delta.ListPatch::Reorder(
+      @delta.ReorderInfo::from_moves(Reorder, [(0, 2), (1, 2)]),
+    ),
+  ])
+  assert_true(host.tick(app))
+  let st4 = app.virtual_list_stats(vl_handle.val).unwrap()
+  assert_eq(st4.refused_batches, 4)
+  assert_eq(st4.total_items, 4)
+  assert_true(host.find_by_a11y_label("Row99") is None)
+  assert_eq(
+    host.find_by_a11y_label("Row10").unwrap().shaped_text.unwrap().text(),
+    "0:Alpha",
+  )
+
+  // Subsequent ReplaceAll restores normal operation cleanly.
+  data.replace_data([(10, "Alpha2"), (20, "Beta2")])
+  assert_true(host.tick(app))
+  let st5 = app.virtual_list_stats(vl_handle.val).unwrap()
+  assert_eq(st5.total_items, 2)
+  assert_eq(
+    host.find_by_a11y_label("Row10").unwrap().shaped_text.unwrap().text(),
+    "0:Alpha2",
+  )
+
+  assert_true(app.dispose(host.text_pool()))
+  host.destroy()
   assert_true(app.is_clean())
   assert_true(host.text_pool().is_clean())
 }

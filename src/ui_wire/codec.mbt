@@ -224,261 +224,6 @@ fn binary_search_i32(sorted : Array[Int32], target : Int32) -> Bool {
 }
 
 ///|
-fn check_locus_finite_rect(
-  bytes : Bytes,
-  off : Int32,
-) -> Unit raise WireError {
-  let x = read_f64_le(bytes, off)
-  let y = read_f64_le(bytes, off + 8)
-  let w = read_f64_le(bytes, off + 16)
-  let h = read_f64_le(bytes, off + 24)
-  if !is_finite(x) ||
-    !is_finite(y) ||
-    !is_finite(w) ||
-    w < 0.0 ||
-    !is_finite(h) ||
-    h < 0.0 ||
-    !is_finite(x + w) ||
-    !is_finite(y + h) {
-    raise WireError::InvalidPayload("invalid locus wire rect")
-  }
-}
-
-///|
-fn parse_locus_rect(
-  bytes : Bytes,
-  off : Int32,
-  remaining : Int32,
-) -> Int32 raise WireError {
-  if remaining < 32 {
-    raise WireError::InvalidPayload("truncated locus wire rect")
-  }
-  check_locus_finite_rect(bytes, off)
-  32
-}
-
-///|
-fn parse_locus_corner_radii(
-  bytes : Bytes,
-  off : Int32,
-  remaining : Int32,
-) -> Int32 raise WireError {
-  if remaining < 64 {
-    raise WireError::InvalidPayload("truncated locus corner radii")
-  }
-  for i = 0; i < 4; i = i + 1 {
-    let rx = read_f64_le(bytes, off + i * 16)
-    let ry = read_f64_le(bytes, off + i * 16 + 8)
-    if !is_finite(rx) ||
-      rx < 0.0 ||
-      !is_finite(ry) ||
-      ry < 0.0 ||
-      (rx == 0.0) != (ry == 0.0) {
-      raise WireError::InvalidPayload("invalid locus corner radii")
-    }
-  }
-  64
-}
-
-///|
-fn parse_locus_rounded_rect(
-  bytes : Bytes,
-  off : Int32,
-  remaining : Int32,
-) -> Int32 raise WireError {
-  let c1 = parse_locus_rect(bytes, off, remaining)
-  let c2 = parse_locus_corner_radii(bytes, off + c1, remaining - c1)
-  c1 + c2
-}
-
-///|
-fn parse_locus_color(
-  bytes : Bytes,
-  off : Int32,
-  remaining : Int32,
-) -> Int32 raise WireError {
-  if remaining < 32 {
-    raise WireError::InvalidPayload("truncated locus color")
-  }
-  let r = read_f64_le(bytes, off)
-  let g = read_f64_le(bytes, off + 8)
-  let b = read_f64_le(bytes, off + 16)
-  let a = read_f64_le(bytes, off + 24)
-  if !is_finite(r) ||
-    r < 0.0 ||
-    r > 1.0 ||
-    !is_finite(g) ||
-    g < 0.0 ||
-    g > 1.0 ||
-    !is_finite(b) ||
-    b < 0.0 ||
-    b > 1.0 ||
-    !is_finite(a) ||
-    a < 0.0 ||
-    a > 1.0 {
-    raise WireError::InvalidPayload("invalid locus color")
-  }
-  32
-}
-
-///|
-fn parse_locus_paint(
-  bytes : Bytes,
-  off : Int32,
-  remaining : Int32,
-) -> Int32 raise WireError {
-  if remaining < 8 {
-    raise WireError::InvalidPayload("truncated locus paint")
-  }
-  let kind = read_i32_le(bytes, off)
-  let aux = read_i32_le(bytes, off + 4)
-  let mut cur = 8
-  match kind {
-    0 => {
-      if aux != 0 {
-        raise WireError::InvalidPayload("non-zero locus Paint::None aux")
-      }
-      cur
-    }
-    1 => {
-      if aux != 0 {
-        raise WireError::InvalidPayload("non-zero locus Paint::Solid aux")
-      }
-      cur = cur + parse_locus_color(bytes, off + cur, remaining - cur)
-      cur
-    }
-    2 => {
-      if aux < 0 || remaining - cur < 32 {
-        raise WireError::InvalidPayload("invalid locus LinearGradient")
-      }
-      for i = 0; i < 4; i = i + 1 {
-        if !is_finite(read_f64_le(bytes, off + cur + i * 8)) {
-          raise WireError::InvalidPayload("non-finite locus LinearGradient coord")
-        }
-      }
-      cur = cur + 32
-      if aux > (remaining - cur) / 40 {
-        raise WireError::InvalidPayload("truncated locus LinearGradient stops")
-      }
-      for _i = 0; _i < aux; _i = _i + 1 {
-        let stop_off = read_f64_le(bytes, off + cur)
-        if !is_finite(stop_off) || stop_off < 0.0 || stop_off > 1.0 {
-          raise WireError::InvalidPayload("invalid locus gradient stop offset")
-        }
-        cur = cur + 8
-        cur = cur + parse_locus_color(bytes, off + cur, remaining - cur)
-      }
-      cur
-    }
-    3 => {
-      if aux < 0 || remaining - cur < 24 {
-        raise WireError::InvalidPayload("invalid locus RadialGradient")
-      }
-      let cx = read_f64_le(bytes, off + cur)
-      let cy = read_f64_le(bytes, off + cur + 8)
-      let rad = read_f64_le(bytes, off + cur + 16)
-      if !is_finite(cx) || !is_finite(cy) || !is_finite(rad) || rad < 0.0 {
-        raise WireError::InvalidPayload("invalid locus RadialGradient params")
-      }
-      cur = cur + 24
-      if aux > (remaining - cur) / 40 {
-        raise WireError::InvalidPayload("truncated locus RadialGradient stops")
-      }
-      for _i = 0; _i < aux; _i = _i + 1 {
-        let stop_off = read_f64_le(bytes, off + cur)
-        if !is_finite(stop_off) || stop_off < 0.0 || stop_off > 1.0 {
-          raise WireError::InvalidPayload("invalid locus gradient stop offset")
-        }
-        cur = cur + 8
-        cur = cur + parse_locus_color(bytes, off + cur, remaining - cur)
-      }
-      cur
-    }
-    _ => raise WireError::InvalidPayload("unknown locus paint kind")
-  }
-}
-
-///|
-fn parse_locus_stroke(
-  bytes : Bytes,
-  off : Int32,
-  remaining : Int32,
-) -> Int32 raise WireError {
-  if remaining < 32 {
-    raise WireError::InvalidPayload("truncated locus stroke")
-  }
-  let width = read_f64_le(bytes, off)
-  let miter = read_f64_le(bytes, off + 8)
-  let cap = read_i32_le(bytes, off + 16)
-  let join = read_i32_le(bytes, off + 20)
-  let align = read_i32_le(bytes, off + 24)
-  let pad = read_i32_le(bytes, off + 28)
-  if !is_finite(width) ||
-    width < 0.0 ||
-    !is_finite(miter) ||
-    miter < 0.0 ||
-    cap < 0 ||
-    cap > 2 ||
-    join < 0 ||
-    join > 2 ||
-    align < 0 ||
-    align > 2 ||
-    pad != 0 {
-    raise WireError::InvalidPayload("invalid locus stroke fields")
-  }
-  let pc = parse_locus_paint(bytes, off + 32, remaining - 32)
-  32 + pc
-}
-
-///|
-fn parse_locus_vector_path(
-  bytes : Bytes,
-  off : Int32,
-  remaining : Int32,
-) -> Int32 raise WireError {
-  if remaining < 8 {
-    raise WireError::InvalidPayload("truncated locus vector path")
-  }
-  let fill_rule = read_i32_le(bytes, off)
-  let cmd_count = read_i32_le(bytes, off + 4)
-  if (fill_rule != 0 && fill_rule != 1) || cmd_count < 0 {
-    raise WireError::InvalidPayload("invalid locus vector path header")
-  }
-  let mut cur = 8
-  for _i = 0; _i < cmd_count; _i = _i + 1 {
-    if remaining - cur < 8 {
-      raise WireError::InvalidPayload("truncated locus path command")
-    }
-    let tag = read_i32_le(bytes, off + cur)
-    let pad = read_i32_le(bytes, off + cur + 4)
-    if pad != 0 {
-      raise WireError::InvalidPayload("non-zero locus path command pad")
-    }
-    cur = cur + 8
-    let pts = match tag {
-      0 | 1 => 1
-      2 => 2
-      3 => 3
-      4 => 0
-      _ => raise WireError::InvalidPayload("unknown locus path command tag")
-    }
-    let need = pts * 16
-    if remaining - cur < need {
-      raise WireError::InvalidPayload("truncated locus path coordinates")
-    }
-    for _j = 0; _j < pts; _j = _j + 1 {
-      let px = read_f64_le(bytes, off + cur)
-      let py = read_f64_le(bytes, off + cur + 8)
-      if !is_finite(px) || !is_finite(py) {
-        raise WireError::InvalidPayload("non-finite locus path coordinate")
-      }
-      cur = cur + 16
-    }
-  }
-  cur
-}
-
-///|
 fn validate_locus_wire_v1(
   bytes : Bytes,
   start : Int32,
@@ -494,286 +239,39 @@ fn validate_locus_wire_v1(
   if start < 0 || wire_len > bytes.length() - start {
     raise WireError::RecordTruncated(start)
   }
-  let magic = read_u32_le(bytes, start)
-  if magic != LOCUS_WIRE_MAGIC {
-    raise WireError::InvalidPayload("invalid locus wire magic")
+  let command_count = match
+    @locus.validate_frame_view(bytes[start:start + wire_len]) {
+    Ok(count) => count
+    Err(@locus.WireError::LengthMismatch(expected~, actual~)) =>
+      raise WireError::LengthMismatch(expected=actual, actual=expected)
+    Err(@locus.WireError::RecordLengthMismatch(expected~, actual~, ..)) =>
+      raise WireError::LengthMismatch(expected~, actual~)
+    Err(@locus.WireError::UnalignedLength(n)) =>
+      raise WireError::BadAlignment(n)
+    Err(@locus.WireError::TruncatedHeader) =>
+      raise WireError::RecordTruncated(start)
+    Err(@locus.WireError::TruncatedPayload(offset~)) =>
+      raise WireError::RecordTruncated(start + offset)
+    Err(err) =>
+      raise WireError::InvalidPayload(
+        "invalid locus wire frame: " + @debug.to_string(err),
+      )
   }
-  let version = read_i32_le(bytes, start + 4)
-  if version != LOCUS_WIRE_VERSION {
-    raise WireError::InvalidPayload("unsupported locus wire version")
-  }
+  // Zero-allocation record-header walk to verify DrawTextRun shaped_text_id membership.
   let damage_count = read_i32_le(bytes, start + 8)
-  let command_count = read_i32_le(bytes, start + 12)
-  let byte_length = read_i32_le(bytes, start + 16)
-  let flags = read_i32_le(bytes, start + 20)
-  if damage_count < 0 || command_count < 0 {
-    raise WireError::InvalidPayload("negative locus wire count")
-  }
-  if byte_length != wire_len {
-    raise WireError::LengthMismatch(expected=wire_len, actual=byte_length)
-  }
-  if (flags & LOCUS_WIRE_FLAG_PIXEL_SNAPPED.lnot()) != 0 {
-    raise WireError::InvalidPayload("unknown locus wire flags")
-  }
-  let end = start + wire_len
-  let mut cursor = start + 24
-  if damage_count > (end - cursor) / 32 {
-    raise WireError::RecordTruncated(cursor)
-  }
-  for i = 0; i < damage_count; i = i + 1 {
-    check_locus_finite_rect(bytes, cursor)
-    cursor = cursor + 32
-  }
-  // Stack kinds: 1=Transform, 2=Clip, 3=OpacityLayer
-  let stack : Array[Int32] = []
-  for i = 0; i < command_count; i = i + 1 {
-    if end - cursor < 8 {
-      raise WireError::RecordTruncated(cursor)
-    }
+  let mut cursor = start + 24 + damage_count * 32
+  for _i = 0; _i < command_count; _i = _i + 1 {
     let op = read_i32_le(bytes, cursor)
     let rec_bytes = read_i32_le(bytes, cursor + 4)
-    if rec_bytes < 8 || (rec_bytes & 7) != 0 || rec_bytes > end - cursor {
-      raise WireError::InvalidPayload("invalid locus wire record length")
-    }
-    let payload_off = cursor + 8
-    let payload_len = rec_bytes - 8
-    match op {
-      1 => {
-        // PushTransform
-        if rec_bytes != 56 {
-          raise WireError::LengthMismatch(expected=56, actual=rec_bytes)
-        }
-        for j = 0; j < 6; j = j + 1 {
-          if !is_finite(read_f64_le(bytes, payload_off + j * 8)) {
-            raise WireError::InvalidPayload("non-finite locus transform")
-          }
-        }
-        stack.push(1)
-      }
-      2 => {
-        // PopTransform
-        if rec_bytes != 8 {
-          raise WireError::LengthMismatch(expected=8, actual=rec_bytes)
-        }
-        match stack.pop() {
-          Some(1) => ()
-          _ => raise WireError::InvalidPayload("unbalanced locus PopTransform")
-        }
-      }
-      3 => {
-        // PushClipRect
-        if rec_bytes != 40 {
-          raise WireError::LengthMismatch(expected=40, actual=rec_bytes)
-        }
-        let c = parse_locus_rect(bytes, payload_off, payload_len)
-        if c != payload_len {
-          raise WireError::InvalidPayload("trailing bytes in PushClipRect")
-        }
-        stack.push(2)
-      }
-      4 => {
-        // PushClipRoundedRect
-        if rec_bytes != 104 {
-          raise WireError::LengthMismatch(expected=104, actual=rec_bytes)
-        }
-        let c = parse_locus_rounded_rect(bytes, payload_off, payload_len)
-        if c != payload_len {
-          raise WireError::InvalidPayload(
-            "trailing bytes in PushClipRoundedRect",
-          )
-        }
-        stack.push(2)
-      }
-      5 => {
-        // PushClipPath
-        let c = parse_locus_vector_path(bytes, payload_off, payload_len)
-        if c != payload_len {
-          raise WireError::InvalidPayload("trailing bytes in PushClipPath")
-        }
-        stack.push(2)
-      }
-      6 => {
-        // PopClip
-        if rec_bytes != 8 {
-          raise WireError::LengthMismatch(expected=8, actual=rec_bytes)
-        }
-        match stack.pop() {
-          Some(2) => ()
-          _ => raise WireError::InvalidPayload("unbalanced locus PopClip")
-        }
-      }
-      7 => {
-        // PushOpacityLayer
-        if rec_bytes != 56 {
-          raise WireError::LengthMismatch(expected=56, actual=rec_bytes)
-        }
-        let opacity = read_f64_le(bytes, payload_off)
-        if !is_finite(opacity) || opacity < 0.0 || opacity > 1.0 {
-          raise WireError::InvalidPayload("invalid locus opacity")
-        }
-        ignore(parse_locus_rect(bytes, payload_off + 8, payload_len - 8))
-        let blend = read_i32_le(bytes, payload_off + 40)
-        let pad = read_i32_le(bytes, payload_off + 44)
-        if blend < 0 || blend > 9 || pad != 0 {
-          raise WireError::InvalidPayload("invalid locus opacity layer fields")
-        }
-        stack.push(3)
-      }
-      8 => {
-        // PopOpacityLayer
-        if rec_bytes != 8 {
-          raise WireError::LengthMismatch(expected=8, actual=rec_bytes)
-        }
-        match stack.pop() {
-          Some(3) => ()
-          _ =>
-            raise WireError::InvalidPayload("unbalanced locus PopOpacityLayer")
-        }
-      }
-      9 => {
-        // DrawRectFill
-        let c1 = parse_locus_rect(bytes, payload_off, payload_len)
-        let c2 = parse_locus_paint(bytes, payload_off + c1, payload_len - c1)
-        if c1 + c2 != payload_len {
-          raise WireError::InvalidPayload("trailing bytes in DrawRectFill")
-        }
-      }
-      10 => {
-        // DrawRectStroke
-        let c1 = parse_locus_rect(bytes, payload_off, payload_len)
-        let c2 = parse_locus_stroke(bytes, payload_off + c1, payload_len - c1)
-        if c1 + c2 != payload_len {
-          raise WireError::InvalidPayload("trailing bytes in DrawRectStroke")
-        }
-      }
-      11 => {
-        // DrawRoundedRectFill
-        let c1 = parse_locus_rounded_rect(bytes, payload_off, payload_len)
-        let c2 = parse_locus_paint(bytes, payload_off + c1, payload_len - c1)
-        if c1 + c2 != payload_len {
-          raise WireError::InvalidPayload(
-            "trailing bytes in DrawRoundedRectFill",
-          )
-        }
-      }
-      12 => {
-        // DrawRoundedRectStroke
-        let c1 = parse_locus_rounded_rect(bytes, payload_off, payload_len)
-        let c2 = parse_locus_stroke(bytes, payload_off + c1, payload_len - c1)
-        if c1 + c2 != payload_len {
-          raise WireError::InvalidPayload(
-            "trailing bytes in DrawRoundedRectStroke",
-          )
-        }
-      }
-      13 => {
-        // DrawBoxShadow (176 bytes)
-        if rec_bytes != 176 {
-          raise WireError::LengthMismatch(expected=176, actual=rec_bytes)
-        }
-        let c1 = parse_locus_rounded_rect(bytes, payload_off, payload_len)
-        let ox = read_f64_le(bytes, payload_off + c1)
-        let oy = read_f64_le(bytes, payload_off + c1 + 8)
-        let blur = read_f64_le(bytes, payload_off + c1 + 16)
-        let spread = read_f64_le(bytes, payload_off + c1 + 24)
-        if !is_finite(ox) ||
-          !is_finite(oy) ||
-          !is_finite(blur) ||
-          blur < 0.0 ||
-          !is_finite(spread) {
-          raise WireError::InvalidPayload("invalid DrawBoxShadow metrics")
-        }
-        ignore(
-          parse_locus_color(bytes, payload_off + c1 + 32, payload_len - c1 - 32),
-        )
-        let inset = read_i32_le(bytes, payload_off + c1 + 64)
-        let pad = read_i32_le(bytes, payload_off + c1 + 68)
-        if (inset != 0 && inset != 1) || pad != 0 {
-          raise WireError::InvalidPayload("invalid DrawBoxShadow flags")
-        }
-      }
-      14 => {
-        // DrawPathFill
-        let c1 = parse_locus_vector_path(bytes, payload_off, payload_len)
-        let c2 = parse_locus_paint(bytes, payload_off + c1, payload_len - c1)
-        if c1 + c2 != payload_len {
-          raise WireError::InvalidPayload("trailing bytes in DrawPathFill")
-        }
-      }
-      15 => {
-        // DrawPathStroke
-        let c1 = parse_locus_vector_path(bytes, payload_off, payload_len)
-        let c2 = parse_locus_stroke(bytes, payload_off + c1, payload_len - c1)
-        if c1 + c2 != payload_len {
-          raise WireError::InvalidPayload("trailing bytes in DrawPathStroke")
-        }
-      }
-      16 => {
-        // DrawTextRun (136 bytes)
-        if rec_bytes != 136 {
-          raise WireError::LengthMismatch(expected=136, actual=rec_bytes)
-        }
-        let shaped_text = read_i32_le(bytes, payload_off)
-        if shaped_text < 0 || shaped_text > MAX_SHAPED_TEXT_ID {
-          raise WireError::InvalidPayload("invalid DrawTextRun shaped_text_id")
-        }
-        if shaped_text > 0 && !binary_search_i32(active_text_ids, shaped_text) {
-          raise WireError::InvalidPayload(
-            "DrawTextRun shaped_text_id absent from active_text_ids",
-          )
-        }
-        let has_baseline = read_i32_le(bytes, payload_off + 4)
-        if has_baseline != 0 && has_baseline != 1 {
-          raise WireError::InvalidPayload("invalid DrawTextRun has_baseline")
-        }
-        let baseline = read_f64_le(bytes, payload_off + 8)
-        if !is_finite(baseline) {
-          raise WireError::InvalidPayload("non-finite DrawTextRun baseline")
-        }
-        ignore(parse_locus_rect(bytes, payload_off + 16, payload_len - 16))
-        ignore(parse_locus_color(bytes, payload_off + 48, payload_len - 48))
-        let deco = read_i32_le(bytes, payload_off + 80)
-        let has_deco_col = read_i32_le(bytes, payload_off + 84)
-        if deco < 0 || deco > 3 || (has_deco_col != 0 && has_deco_col != 1) {
-          raise WireError::InvalidPayload("invalid DrawTextRun decoration")
-        }
-        ignore(parse_locus_color(bytes, payload_off + 88, payload_len - 88))
-        let thickness = read_f64_le(bytes, payload_off + 120)
-        if !is_finite(thickness) || thickness < 0.0 {
-          raise WireError::InvalidPayload("invalid DrawTextRun thickness")
-        }
-      }
-      17 => {
-        // DrawImage (152 bytes)
-        if rec_bytes != 152 {
-          raise WireError::LengthMismatch(expected=152, actual=rec_bytes)
-        }
-        let image_id = read_i32_le(bytes, payload_off)
-        let fit = read_i32_le(bytes, payload_off + 4)
-        let has_src = read_i32_le(bytes, payload_off + 8)
-        let pad = read_i32_le(bytes, payload_off + 12)
-        if image_id < 0 ||
-          fit < 0 ||
-          fit > 4 ||
-          (has_src != 0 && has_src != 1) ||
-          pad != 0 {
-          raise WireError::InvalidPayload("invalid DrawImage fields")
-        }
-        ignore(parse_locus_rect(bytes, payload_off + 16, payload_len - 16))
-        ignore(parse_locus_rect(bytes, payload_off + 48, payload_len - 48))
-        ignore(
-          parse_locus_corner_radii(bytes, payload_off + 80, payload_len - 80),
+    if op == 16 {
+      let shaped_text = read_i32_le(bytes, cursor + 8)
+      if shaped_text > 0 && !binary_search_i32(active_text_ids, shaped_text) {
+        raise WireError::InvalidPayload(
+          "DrawTextRun shaped_text_id absent from active_text_ids",
         )
       }
-      _ => raise WireError::InvalidPayload("unknown locus wire opcode")
     }
     cursor = cursor + rec_bytes
-  }
-  if cursor != end {
-    raise WireError::InvalidPayload("trailing bytes in locus wire payload")
-  }
-  if !stack.is_empty() {
-    raise WireError::InvalidPayload("unclosed stack in locus wire payload")
   }
 }
 
@@ -1055,9 +553,7 @@ pub fn encode_frame(frame : DownlinkFrame) -> Bytes raise WireError {
     raise WireError::InvalidHeaderField("frame_seq must be > 0")
   }
   if frame.base_seq < 0 || frame.frame_seq <= frame.base_seq {
-    raise WireError::InvalidHeaderField(
-      "base_seq must be >= 0 and < frame_seq",
-    )
+    raise WireError::InvalidHeaderField("base_seq must be >= 0 and < frame_seq")
   }
   if (frame.flags & FLAG_FULL_SYNC.lnot()) != 0 {
     raise WireError::InvalidHeaderField("unknown downlink flags")
@@ -1317,9 +813,7 @@ pub fn decode_frame(bytes : Bytes) -> DownlinkFrame raise WireError {
   }
   let base_seq = read_i32_le(bytes, 20)
   if base_seq < 0 || frame_seq <= base_seq {
-    raise WireError::InvalidHeaderField(
-      "base_seq must be >= 0 and < frame_seq",
-    )
+    raise WireError::InvalidHeaderField("base_seq must be >= 0 and < frame_seq")
   }
   let op_count = read_i32_le(bytes, 24)
   if op_count < 0 {
@@ -1406,10 +900,7 @@ pub fn decode_frame(bytes : Bytes) -> DownlinkFrame raise WireError {
         let raw_len = 16 + count * 4
         let expected_len = checked_align8(raw_len)
         if expected_len != rec_len {
-          raise WireError::LengthMismatch(
-            expected=expected_len,
-            actual=rec_len,
-          )
+          raise WireError::LengthMismatch(expected=expected_len, actual=rec_len)
         }
         let child_ids : Array[Int32] = []
         for i = 0; i < count; i = i + 1 {
@@ -1559,8 +1050,9 @@ pub fn decode_frame(bytes : Bytes) -> DownlinkFrame raise WireError {
         let offset_y = read_f64_le(bytes, offset + 40)
         match
           WireScrollProps::try_new(
-            apply_offset_correction=(scroll_flags &
-              SCROLL_FLAG_APPLY_OFFSET_CORRECTION) !=
+            apply_offset_correction=(
+                scroll_flags & SCROLL_FLAG_APPLY_OFFSET_CORRECTION
+              ) !=
               0,
             horizontal_enabled=(scroll_flags & SCROLL_FLAG_HORIZONTAL_ENABLED) !=
               0,
@@ -1601,7 +1093,7 @@ pub fn decode_frame(bytes : Bytes) -> DownlinkFrame raise WireError {
         }
         let text_rgba = read_u32_le(bytes, offset + 40)
         let kb_ret = read_u32_le(bytes, offset + 44)
-        if (kb_ret >> 16) != 0U {
+        if kb_ret >> 16 != 0U {
           raise WireError::NonZeroReserved(offset + 44)
         }
         let keyboard_type = match
@@ -1633,8 +1125,9 @@ pub fn decode_frame(bytes : Bytes) -> DownlinkFrame raise WireError {
             marked_end~,
             focused=(input_flags & TEXT_INPUT_FLAG_FOCUSED) != 0,
             multiline=(input_flags & TEXT_INPUT_FLAG_MULTILINE) != 0,
-            apply_text_selection=(input_flags &
-              TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION) !=
+            apply_text_selection=(
+                input_flags & TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION
+              ) !=
               0,
             editable=(input_flags & TEXT_INPUT_FLAG_EDITABLE) != 0,
             secure=(input_flags & TEXT_INPUT_FLAG_SECURE) != 0,
@@ -1716,10 +1209,7 @@ pub fn decode_frame(bytes : Bytes) -> DownlinkFrame raise WireError {
         }
         let expected_len = ids_padded_len + wire_len
         if expected_len != rec_len {
-          raise WireError::LengthMismatch(
-            expected=expected_len,
-            actual=rec_len,
-          )
+          raise WireError::LengthMismatch(expected=expected_len, actual=rec_len)
         }
         let active_text_ids : Array[Int32] = []
         let mut prev_id = 0
@@ -1797,9 +1287,7 @@ pub fn decode_frame(bytes : Bytes) -> DownlinkFrame raise WireError {
           let rect = match WireRect::try_new(x, y, w, h) {
             Some(r) => r
             None =>
-              raise WireError::InvalidPayload(
-                "invalid SetCanvasA11yNodes rect",
-              )
+              raise WireError::InvalidPayload("invalid SetCanvasA11yNodes rect")
           }
           let label_units = read_i32_le(bytes, cursor + 48)
           let value_units = read_i32_le(bytes, cursor + 52)
@@ -1891,10 +1379,7 @@ pub fn decode_frame(bytes : Bytes) -> DownlinkFrame raise WireError {
         }
         let expected_len = checked_align8(32 + byte_len)
         if expected_len != rec_len {
-          raise WireError::LengthMismatch(
-            expected=expected_len,
-            actual=rec_len,
-          )
+          raise WireError::LengthMismatch(expected=expected_len, actual=rec_len)
         }
         match format {
           Rgba8 => {
@@ -1916,7 +1401,9 @@ pub fn decode_frame(bytes : Bytes) -> DownlinkFrame raise WireError {
               height < 0 ||
               height > MAX_IMAGE_DIM ||
               byte_len < 8 {
-              raise WireError::InvalidPayload("invalid RegisterImage PNG header")
+              raise WireError::InvalidPayload(
+                "invalid RegisterImage PNG header",
+              )
             }
         }
         check_zero_pad(bytes, offset + 32 + byte_len, rec_end)
@@ -1949,7 +1436,7 @@ pub fn decode_frame(bytes : Bytes) -> DownlinkFrame raise WireError {
   if ops.length() != op_count {
     raise WireError::OpCountMismatch(expected=op_count, actual=ops.length())
   }
-  { host_gen, frame_seq, base_seq, flags, ops }
+  { host_gen, frame_seq, base_seq, flags, ops, }
 }
 
 ///|
@@ -2014,7 +1501,9 @@ pub fn encode_event(event : UplinkEvent) -> Bytes raise WireError {
       validate_utf16_string(snap.text())
       let units = snap.text().length()
       if units < 0 || units > (MAX_ALIGNED_LEN - 64) / 2 {
-        raise WireError::InvalidPayload("TextInputSnapshot text length overflow")
+        raise WireError::InvalidPayload(
+          "TextInputSnapshot text length overflow",
+        )
       }
       (checked_align8(64 + units * 2), 0)
     }
@@ -2223,11 +1712,7 @@ pub fn decode_event(bytes : Bytes) -> UplinkEvent raise WireError {
       let safe_left = read_f64_le(bytes, 64)
       let safe_bottom = read_f64_le(bytes, 72)
       let safe_right = read_f64_le(bytes, 80)
-      let keyboard_inset = if len == 104 {
-        read_f64_le(bytes, 88)
-      } else {
-        0.0
-      }
+      let keyboard_inset = if len == 104 { read_f64_le(bytes, 88) } else { 0.0 }
       let font_scale = if len == 104 { read_f64_le(bytes, 96) } else { 1.0 }
       match
         WireEnvironment::try_new(
@@ -2400,5 +1885,5 @@ pub fn decode_event(bytes : Bytes) -> UplinkEvent raise WireError {
     }
     _ => raise WireError::UnknownOpcode(kind_code)
   }
-  { host_gen, event_seq, view_id, kind }
+  { host_gen, event_seq, view_id, kind, }
 }

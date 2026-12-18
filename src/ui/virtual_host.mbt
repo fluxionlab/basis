@@ -392,7 +392,7 @@ pub fn FourPartyTextPool::measure(
     first_baseline=font_size,
     last_baseline=font_size + line_h * (lines - 1).to_double(),
     line_count=lines,
-    shaped_text_id=@layout.ShapedTextId::from_u64(id.to_uint64()),
+    shaped_text_id=@layout.ShapedTextId::from_pool_index(id),
   )
 }
 
@@ -402,12 +402,10 @@ pub fn FourPartyTextPool::release(
   id : @layout.ShapedTextId,
 ) -> Unit {
   self.layout_release_count = self.layout_release_count + 1
-  let raw_u64 = id.to_u64()
-  if raw_u64 == 0UL || raw_u64 > @ui_wire.MAX_SHAPED_TEXT_ID.to_uint64() {
+  guard id.to_pool_index() is Some(raw) else {
     self.violation_count = self.violation_count + 1
     return
   }
-  let raw = raw_u64.to_int()
   match self.entries.get(raw) {
     Some(e) if e.layout_held => {
       e.layout_held = false

@@ -13,8 +13,8 @@ test "four-party text pool: shared ID staggered delete, same-frame A->B->A, and 
     @layout.AvailableSpace::max_content(),
     @layout.AvailableSpace::max_content(),
   )
-  let id_a = r_a.shaped_text_id().to_u64().to_int()
-  let id_b = r_b.shaped_text_id().to_u64().to_int()
+  let id_a = r_a.shaped_text_id().to_pool_index().unwrap()
+  let id_b = r_b.shaped_text_id().to_pool_index().unwrap()
   assert_true(id_a > 0 && id_b > 0 && id_a != id_b)
 
   // Two views share id_a; layout releases id_a while both views still hold it

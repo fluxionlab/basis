@@ -70,7 +70,7 @@ priv struct ScrollState {
   mut pending_offset_correction : Bool
   mut has_custom_content_size : Bool
   mut align_items_start : Bool
-  on_scroll_slot : Ref[((ScrollEvent) -> Unit)?]
+  mut on_scroll_slot : @delta.ScopedCallback[ScrollEvent, Unit]?
   mut on_scroll_internal : ((ScrollEvent) -> Unit)?
 }
 
@@ -86,7 +86,7 @@ fn ScrollState::new() -> ScrollState {
     pending_offset_correction: false,
     has_custom_content_size: false,
     align_items_start: false,
-    on_scroll_slot: Ref(None),
+    on_scroll_slot: None,
     on_scroll_internal: None,
   }
 }
@@ -135,10 +135,10 @@ priv struct TextInputRecord {
   mut value_effect : @delta.EffectHandle?
   mut placeholder_effect : @delta.EffectHandle?
   mut text_color_effect : @delta.EffectHandle?
-  on_change_slot : Ref[((String) -> Unit)?]
-  on_state_change_slot : Ref[((TextInputState) -> Unit)?]
-  on_focus_slot : Ref[((Bool) -> Unit)?]
-  on_submit_slot : Ref[(() -> Unit)?]
+  mut on_change_slot : @delta.ScopedCallback[String, Unit]?
+  mut on_state_change_slot : @delta.ScopedCallback[TextInputState, Unit]?
+  mut on_focus_slot : @delta.ScopedCallback[Bool, Unit]?
+  mut on_submit_slot : @delta.ScopedAction?
 }
 
 ///|
@@ -168,10 +168,10 @@ fn TextInputRecord::new(multiline : Bool) -> TextInputRecord {
     value_effect: None,
     placeholder_effect: None,
     text_color_effect: None,
-    on_change_slot: Ref(None),
-    on_state_change_slot: Ref(None),
-    on_focus_slot: Ref(None),
-    on_submit_slot: Ref(None),
+    on_change_slot: None,
+    on_state_change_slot: None,
+    on_focus_slot: None,
+    on_submit_slot: None,
   }
 }
 
@@ -247,7 +247,7 @@ priv struct ViewRecord {
   style_source : Ref[StyleSource]
   base_style : Ref[@layout.BoxStyle]
   mut style_effect : @delta.EffectHandle?
-  text_fn : Ref[(() -> String)?]
+  mut text_fn : @delta.ScopedCell[() -> String]?
   text_style : Ref[@layout.TextStyle]
   mut text_align : TextAlign
   mut text_ellipsis : Bool
@@ -264,10 +264,10 @@ priv struct ViewRecord {
   mut text_color_effect : @delta.EffectHandle?
   mut font_weight_effect : @delta.EffectHandle?
   mut image_tint_effect : @delta.EffectHandle?
-  press_slot : Ref[(() -> Unit)?]
-  pointer_slot : Ref[((PointerEvent) -> Unit)?]
-  image_loaded_slot : Ref[((Double, Double) -> Unit)?]
-  image_failed_slot : Ref[(() -> Unit)?]
+  mut press_slot : @delta.ScopedAction?
+  mut pointer_slot : @delta.ScopedCallback[PointerEvent, Unit]?
+  mut image_loaded_slot : @delta.ScopedCallback[(Double, Double), Unit]?
+  mut image_failed_slot : @delta.ScopedAction?
   mut scroll_state : ScrollState?
   mut text_input : TextInputRecord?
 }
@@ -305,7 +305,7 @@ priv struct ConfirmedHostState {
 
 ///|
 fn ConfirmedHostState::new() -> ConfirmedHostState {
-  { base_seq: 0, views: {}, root_children: [], registered_images: {} }
+  { base_seq: 0, views: {}, root_children: [], registered_images: {}, }
 }
 
 ///|
@@ -348,15 +348,21 @@ priv struct UiCore {
   mut images_dirty : Bool
   views : Map[Int32, ViewRecord]
   root_slots : Array[ChildSlot]
-  press_handlers : Map[Int32, Ref[(() -> Unit)?]]
-  pointer_handlers : Map[Int32, Ref[((PointerEvent) -> Unit)?]]
-  image_loaded_handlers : Map[Int32, Ref[((Double, Double) -> Unit)?]]
-  image_failed_handlers : Map[Int32, Ref[(() -> Unit)?]]
-  scroll_handlers : Map[Int32, Ref[((ScrollEvent) -> Unit)?]]
-  text_input_change_handlers : Map[Int32, Ref[((String) -> Unit)?]]
-  text_input_state_handlers : Map[Int32, Ref[((TextInputState) -> Unit)?]]
-  text_input_focus_handlers : Map[Int32, Ref[((Bool) -> Unit)?]]
-  text_input_submit_handlers : Map[Int32, Ref[(() -> Unit)?]]
+  press_handlers : Map[Int32, @delta.ScopedAction]
+  pointer_handlers : Map[Int32, @delta.ScopedCallback[PointerEvent, Unit]]
+  image_loaded_handlers : Map[
+    Int32,
+    @delta.ScopedCallback[(Double, Double), Unit],
+  ]
+  image_failed_handlers : Map[Int32, @delta.ScopedAction]
+  scroll_handlers : Map[Int32, @delta.ScopedCallback[ScrollEvent, Unit]]
+  text_input_change_handlers : Map[Int32, @delta.ScopedCallback[String, Unit]]
+  text_input_state_handlers : Map[
+    Int32,
+    @delta.ScopedCallback[TextInputState, Unit],
+  ]
+  text_input_focus_handlers : Map[Int32, @delta.ScopedCallback[Bool, Unit]]
+  text_input_submit_handlers : Map[Int32, @delta.ScopedAction]
   virtual_lists : Map[Int32, VirtualListHook]
   nav_overlays : Map[Int32, NavOverlayRecord]
   canvases : Map[Int32, CanvasRecord]
@@ -405,7 +411,10 @@ fn flatten_slots(slots : Array[ChildSlot], out : Array[Int32]) -> Unit {
 }
 
 ///|
-fn remove_direct_from_slots(slots : Array[ChildSlot], target_id : Int32) -> Bool {
+fn remove_direct_from_slots(
+  slots : Array[ChildSlot],
+  target_id : Int32,
+) -> Bool {
   for i = 0; i < slots.length(); i = i + 1 {
     match slots[i] {
       Direct(vid) if vid == target_id => {
@@ -433,7 +442,10 @@ fn remove_dynamic_from_slots(slots : Array[ChildSlot], slot_id : Int32) -> Bool 
 }
 
 ///|
-fn index_of_direct_in_slots(slots : Array[ChildSlot], target_id : Int32) -> Int32 {
+fn index_of_direct_in_slots(
+  slots : Array[ChildSlot],
+  target_id : Int32,
+) -> Int32 {
   let flat : Array[Int32] = []
   flatten_slots(slots, flat)
   for i = 0; i < flat.length(); i = i + 1 {
@@ -457,7 +469,10 @@ fn UiCore::parent_slots(self : UiCore, parent_id : Int32) -> Array[ChildSlot] {
 }
 
 ///|
-fn UiCore::parent_layout(self : UiCore, parent_id : Int32) -> @layout.LayoutNodeId {
+fn UiCore::parent_layout(
+  self : UiCore,
+  parent_id : Int32,
+) -> @layout.LayoutNodeId {
   if parent_id == 0 {
     self.host_root_layout
   } else {
@@ -512,9 +527,9 @@ fn UiCore::resolve_box_style(
           if style.height().is_auto() &&
             style.flex_grow() > 0.0 &&
             style.flex_basis().is_auto() {
-            style = style.with_flex_basis(@layout.px(0.0)).with_min_height(
-              @layout.px(0.0),
-            )
+            style = style
+              .with_flex_basis(@layout.px(0.0))
+              .with_min_height(@layout.px(0.0))
           }
         }
         if ss.align_items_start {
@@ -591,12 +606,16 @@ fn UiCore::mount_text_layout_for_text_view(
         }),
       )
   }
-  let text_fn_ref = record.text_fn
+  let text_fn_cell = record.text_fn
   let ts_ref = record.text_style
   ignore(
     self.engine.bind_text(node, scheduler=self.scheduler, () => {
-      let s = match text_fn_ref.val {
-        Some(f) => f()
+      let s = match text_fn_cell {
+        Some(cell) =>
+          match cell.get() {
+            Some(f) => f()
+            None => ""
+          }
         None => ""
       }
       (s, scaled_text_style(self, ts_ref.val))
@@ -629,17 +648,102 @@ fn UiCore::mount_text_layout_for_button_view(
   )
   record.text_layout_node = node
   ignore(self.engine.insert_child_at(record.layout_node, 0, node))
-  let text_fn_ref = record.text_fn
+  let text_fn_cell = record.text_fn
   let ts_ref = record.text_style
   ignore(
     self.engine.bind_text(node, scheduler=self.scheduler, () => {
-      let s = match text_fn_ref.val {
-        Some(f) => f()
+      let s = match text_fn_cell {
+        Some(cell) =>
+          match cell.get() {
+            Some(f) => f()
+            None => ""
+          }
         None => ""
       }
       (s, scaled_text_style(self, ts_ref.val))
     }),
   )
+}
+
+///|
+fn bind_scoped_action(
+  rt : @delta.Runtime,
+  owner : @delta.OwnerScope,
+  existing : @delta.ScopedAction?,
+  handler : () -> Unit,
+) -> @delta.ScopedAction? {
+  match existing {
+    Some(slot) => {
+      ignore(slot.set(handler))
+      if slot.is_alive() {
+        Some(slot)
+      } else {
+        None
+      }
+    }
+    None => {
+      let slot = @delta.ScopedAction::new(rt, handler, owner~)
+      if slot.is_alive() {
+        Some(slot)
+      } else {
+        None
+      }
+    }
+  }
+}
+
+///|
+fn[A] bind_scoped_callback(
+  rt : @delta.Runtime,
+  owner : @delta.OwnerScope,
+  existing : @delta.ScopedCallback[A, Unit]?,
+  handler : (A) -> Unit,
+) -> @delta.ScopedCallback[A, Unit]? {
+  match existing {
+    Some(slot) => {
+      ignore(slot.set(handler))
+      if slot.is_alive() {
+        Some(slot)
+      } else {
+        None
+      }
+    }
+    None => {
+      let slot = @delta.ScopedCallback::new(rt, handler, owner~)
+      if slot.is_alive() {
+        Some(slot)
+      } else {
+        None
+      }
+    }
+  }
+}
+
+///|
+fn[T] bind_scoped_cell(
+  rt : @delta.Runtime,
+  owner : @delta.OwnerScope,
+  existing : @delta.ScopedCell[T]?,
+  value : T,
+) -> @delta.ScopedCell[T]? {
+  match existing {
+    Some(cell) => {
+      ignore(cell.set(value))
+      if cell.is_alive() {
+        Some(cell)
+      } else {
+        None
+      }
+    }
+    None => {
+      let cell = @delta.ScopedCell::new(rt, value, owner~)
+      if cell.is_alive() {
+        Some(cell)
+      } else {
+        None
+      }
+    }
+  }
 }
 
 ///|
@@ -657,7 +761,7 @@ fn UiCore::register_view_cleanup(
     self.dirty_images.remove(vid)
     self.dirty_scroll_props.remove(vid)
     self.dirty_text_inputs.remove(vid)
-    // Explicitly null out every closure slot and effect handle to break Perceus RC cycles.
+    // Explicitly clear every closure slot and effect handle to break Perceus RC cycles.
     record.style_effect = None
     record.bg_effect = None
     record.border_effect = None
@@ -666,15 +770,39 @@ fn UiCore::register_view_cleanup(
     record.text_color_effect = None
     record.font_weight_effect = None
     record.image_tint_effect = None
-    record.text_fn.val = None
+    match record.text_fn {
+      Some(c) => c.clear()
+      None => ()
+    }
+    record.text_fn = None
     record.style_source.val = StyleSource::Static(@layout.flex_column())
-    record.press_slot.val = None
-    record.pointer_slot.val = None
-    record.image_loaded_slot.val = None
-    record.image_failed_slot.val = None
+    match record.press_slot {
+      Some(s) => s.clear()
+      None => ()
+    }
+    record.press_slot = None
+    match record.pointer_slot {
+      Some(s) => s.clear()
+      None => ()
+    }
+    record.pointer_slot = None
+    match record.image_loaded_slot {
+      Some(s) => s.clear()
+      None => ()
+    }
+    record.image_loaded_slot = None
+    match record.image_failed_slot {
+      Some(s) => s.clear()
+      None => ()
+    }
+    record.image_failed_slot = None
     match record.scroll_state {
       Some(ss) => {
-        ss.on_scroll_slot.val = None
+        match ss.on_scroll_slot {
+          Some(s) => s.clear()
+          None => ()
+        }
+        ss.on_scroll_slot = None
         ss.on_scroll_internal = None
       }
       None => ()
@@ -684,10 +812,26 @@ fn UiCore::register_view_cleanup(
         if ti.focused {
           self.plain_scroll_kb_dirty = true
         }
-        ti.on_change_slot.val = None
-        ti.on_state_change_slot.val = None
-        ti.on_focus_slot.val = None
-        ti.on_submit_slot.val = None
+        match ti.on_change_slot {
+          Some(s) => s.clear()
+          None => ()
+        }
+        match ti.on_state_change_slot {
+          Some(s) => s.clear()
+          None => ()
+        }
+        match ti.on_focus_slot {
+          Some(s) => s.clear()
+          None => ()
+        }
+        match ti.on_submit_slot {
+          Some(s) => s.clear()
+          None => ()
+        }
+        ti.on_change_slot = None
+        ti.on_state_change_slot = None
+        ti.on_focus_slot = None
+        ti.on_submit_slot = None
         ti.value_effect = None
         ti.placeholder_effect = None
         ti.text_color_effect = None
@@ -756,8 +900,7 @@ fn UiCore::register_image_internal(
   }
   let (format, width, height, payload) = match data {
     ImageData::Png(bytes) => {
-      if bytes.length() < 8 ||
-        bytes.length() > @ui_wire.MAX_IMAGE_ID - 64 {
+      if bytes.length() < 8 || bytes.length() > @ui_wire.MAX_IMAGE_ID - 64 {
         return ImageHandle::invalid()
       }
       (@ui_wire.WireImageFormat::Png, 0, 0, bytes)
@@ -777,7 +920,7 @@ fn UiCore::register_image_internal(
     }
   }
   let id = self.allocate_image_id()
-  self.registered_images[id] = { id, format, width, height, payload }
+  self.registered_images[id] = { id, format, width, height, payload, }
   self.images_dirty = true
   owner.on_cleanup(() => ignore(self.unregister_image_internal(id)))
   { id, }
@@ -850,14 +993,7 @@ fn UiCore::current_view_shaped_text(
     return None
   }
   let raw_id = match self.engine.committed_frame(record.text_layout_node) {
-    Some(frame) => {
-      let u = frame.shaped_text_id().to_u64()
-      if u <= @ui_wire.MAX_SHAPED_TEXT_ID.to_uint64() {
-        u.to_int()
-      } else {
-        0
-      }
-    }
+    Some(frame) => frame.shaped_text_id().to_pool_index().unwrap_or(0)
     None => 0
   }
   let text_str = match self.engine.text(record.text_layout_node) {
@@ -879,9 +1015,7 @@ fn UiCore::current_view_shaped_text(
 }
 
 ///|
-fn UiCore::current_view_image(
-  record : ViewRecord,
-) -> (Int32, UInt32, String)? {
+fn UiCore::current_view_image(record : ViewRecord) -> (Int32, UInt32, String)? {
   if record.kind != @ui_wire.ViewKind::Image {
     return None
   }
@@ -1157,50 +1291,28 @@ fn UiCore::dispatch_single_event(
   match event.kind {
     Press =>
       match self.press_handlers.get(event.view_id) {
-        Some(slot) =>
-          match slot.val {
-            Some(cb) => {
-              cb()
-              true
-            }
-            None => false
-          }
+        Some(slot) => slot.run()
         None => false
       }
     PointerDown(pt) =>
       match self.pointer_handlers.get(event.view_id) {
         Some(slot) =>
-          match slot.val {
-            Some(cb) => {
-              cb(PointerEvent::new(PointerKind::Down, pt.x(), pt.y()))
-              true
-            }
-            None => false
-          }
+          slot.call(PointerEvent::new(PointerKind::Down, pt.x(), pt.y()))
+          is Some(_)
         None => false
       }
     PointerUp(pt) =>
       match self.pointer_handlers.get(event.view_id) {
         Some(slot) =>
-          match slot.val {
-            Some(cb) => {
-              cb(PointerEvent::new(PointerKind::Up, pt.x(), pt.y()))
-              true
-            }
-            None => false
-          }
+          slot.call(PointerEvent::new(PointerKind::Up, pt.x(), pt.y()))
+          is Some(_)
         None => false
       }
     PointerCancel(pt) =>
       match self.pointer_handlers.get(event.view_id) {
         Some(slot) =>
-          match slot.val {
-            Some(cb) => {
-              cb(PointerEvent::new(PointerKind::Cancel, pt.x(), pt.y()))
-              true
-            }
-            None => false
-          }
+          slot.call(PointerEvent::new(PointerKind::Cancel, pt.x(), pt.y()))
+          is Some(_)
         None => false
       }
     ImageLoaded(request_id~, size~) =>
@@ -1210,11 +1322,7 @@ fn UiCore::dispatch_single_event(
           v.intrinsic_size.val = Some((size.width(), size.height()))
           self.apply_image_layout_style(v)
           match self.image_loaded_handlers.get(event.view_id) {
-            Some(slot) =>
-              match slot.val {
-                Some(cb) => cb(size.width(), size.height())
-                None => ()
-              }
+            Some(slot) => ignore(slot.call((size.width(), size.height())))
             None => ()
           }
           true
@@ -1229,11 +1337,7 @@ fn UiCore::dispatch_single_event(
         Some(v) if v.kind == @ui_wire.ViewKind::Image &&
           v.image_request_id == request_id => {
           match self.image_failed_handlers.get(event.view_id) {
-            Some(slot) =>
-              match slot.val {
-                Some(cb) => cb()
-                None => ()
-              }
+            Some(slot) => ignore(slot.run())
             None => ()
           }
           true
@@ -1290,8 +1394,8 @@ fn UiCore::dispatch_single_event(
                 Some(cb) => cb(scroll_ev)
                 None => ()
               }
-              match ss.on_scroll_slot.val {
-                Some(cb) => cb(scroll_ev)
+              match ss.on_scroll_slot {
+                Some(slot) => ignore(slot.call(scroll_ev))
                 None => ()
               }
               true
@@ -1322,13 +1426,16 @@ fn UiCore::dispatch_single_event(
     CanvasA11yAction(action~, item_id~) =>
       match self.canvases.get(event.view_id) {
         Some(canvas) if !canvas.detached =>
-          match canvas.on_a11y_action_slot.val {
-            Some(cb) => {
-              cb(item_id, action)
-              canvas.dirty = true
-              self.dirty_canvases[event.view_id] = ()
-              true
-            }
+          match canvas.on_a11y_action_slot {
+            Some(slot) =>
+              match slot.call((item_id, action)) {
+                Some(_) => {
+                  canvas.dirty = true
+                  self.dirty_canvases[event.view_id] = ()
+                  true
+                }
+                None => false
+              }
             None => false
           }
         _ => false
@@ -1349,14 +1456,7 @@ fn UiCore::dispatch_single_event(
       match self.views.get(event.view_id) {
         Some(v) if v.kind == @ui_wire.ViewKind::TextField =>
           match self.text_input_submit_handlers.get(event.view_id) {
-            Some(slot) =>
-              match slot.val {
-                Some(cb) => {
-                  cb()
-                  true
-                }
-                None => false
-              }
+            Some(slot) => slot.run()
             None => false
           }
         _ => false
@@ -1379,10 +1479,7 @@ fn UiCore::reorder_children_internal(
   }
   match parent.kind {
     Column | Row | Stack | Box => ()
-    ScrollView =>
-      if self.virtual_lists.contains(parent_id) {
-        return false
-      }
+    ScrollView => if self.virtual_lists.contains(parent_id) { return false }
     Text
     | Button
     | Image
@@ -1424,10 +1521,7 @@ fn UiCore::reorder_children_internal(
 }
 
 ///|
-fn UiCore::reconnect_rebuild_subtree(
-  self : UiCore,
-  parent_id : Int32,
-) -> Unit {
+fn UiCore::reconnect_rebuild_subtree(self : UiCore, parent_id : Int32) -> Unit {
   let parent_layout = self.parent_layout(parent_id)
   let children = self.flattened_children(parent_id)
   // Strictly ascending sibling index order per N-04.
@@ -1788,10 +1882,7 @@ fn UiCore::sync_plain_scroll_views(self : UiCore) -> Unit {
                       ss.offset_y +
                       tf_h
                     if tf_screen_bottom > visible_bottom {
-                      let needed_y = sv_abs_y +
-                        tf_rel_y +
-                        tf_h -
-                        visible_bottom
+                      let needed_y = sv_abs_y + tf_rel_y + tf_h - visible_bottom
                       let max_keep_top = sanitize_non_neg(tf_rel_y)
                       let next_y = sanitize_non_neg(needed_y).min(max_keep_top)
                       if next_y > desired_y {
@@ -1857,10 +1948,7 @@ pub fn UiApp::flush(
   let mut vl_changed_before = false
   for vid in vl_ids {
     match c.virtual_lists.get(vid) {
-      Some(hook) =>
-        if (hook.prepare_pass)() {
-          vl_changed_before = true
-        }
+      Some(hook) => if (hook.prepare_pass)() { vl_changed_before = true }
       None => ()
     }
   }
@@ -1929,12 +2017,12 @@ pub fn UiApp::flush(
   let ops : Array[@ui_wire.DownlinkOp] = []
   let preorder : Array[Int32] = []
   let emitted_canvas_texts : Map[Int32, Array[Int32]] = Map([])
-  let emitted_canvas_a11y : Map[Int32, Array[@ui_wire.WireCanvasA11yNode]] = Map(
-    [],
+  let emitted_canvas_a11y : Map[Int32, Array[@ui_wire.WireCanvasA11yNode]] = Map([],
   )
   // Auto-detect any canvas whose SceneGraph was dirtied directly via controller.
   for vid, cv in c.canvases {
-    if !cv.detached && (cv.dirty || cv.pending_full_redraw || cv.scene.is_dirty()) {
+    if !cv.detached &&
+      (cv.dirty || cv.pending_full_redraw || cv.scene.is_dirty()) {
       c.dirty_canvases[vid] = ()
     }
   }
@@ -2000,9 +2088,7 @@ pub fn UiApp::flush(
           )
           match c.current_view_shaped_text(v) {
             Some(st) =>
-              ops.push(
-                @ui_wire.DownlinkOp::SetShapedText(view_id=vid, text=st),
-              )
+              ops.push(@ui_wire.DownlinkOp::SetShapedText(view_id=vid, text=st))
             None => ()
           }
           match UiCore::current_view_image(v) {
@@ -2032,7 +2118,8 @@ pub fn UiApp::flush(
               )
             None => ()
           }
-          match c.current_view_nav_overlay_props(v, include_restore_focus=true) {
+          match
+            c.current_view_nav_overlay_props(v, include_restore_focus=true) {
             Some(nop) =>
               ops.push(
                 @ui_wire.DownlinkOp::SetNavOverlayProps(view_id=vid, props=nop),
@@ -2042,14 +2129,7 @@ pub fn UiApp::flush(
           match c.canvases.get(vid) {
             Some(canvas) =>
               c.emit_canvas_ops_for_view(
-                vid,
-                canvas,
-                rect,
-                measurer,
-                true,
-                true,
-                ops,
-                emitted_canvas_texts,
+                vid, canvas, rect, measurer, true, true, ops, emitted_canvas_texts,
                 emitted_canvas_a11y,
               )
             None => ()
@@ -2421,14 +2501,7 @@ pub fn UiApp::flush(
                 next_rect.height() != canvas.last_logical_h ||
                 c.scale_val != canvas.last_scale {
                 c.emit_canvas_ops_for_view(
-                  vid,
-                  canvas,
-                  next_rect,
-                  measurer,
-                  false,
-                  is_new_view,
-                  ops,
-                  emitted_canvas_texts,
+                  vid, canvas, next_rect, measurer, false, is_new_view, ops, emitted_canvas_texts,
                   emitted_canvas_a11y,
                 )
               }
@@ -2525,13 +2598,13 @@ pub fn UiApp::flush(
           SetBoxStyle(view_id~, style~) =>
             match c.confirmed.views.get(view_id) {
               Some(cv) =>
-                c.confirmed.views[view_id] = { ..cv, box_style: Some(style) }
+                c.confirmed.views[view_id] = { ..cv, box_style: Some(style), }
               None => ()
             }
           SetShapedText(view_id~, text~) =>
             match c.confirmed.views.get(view_id) {
               Some(cv) =>
-                c.confirmed.views[view_id] = { ..cv, shaped_text: Some(text) }
+                c.confirmed.views[view_id] = { ..cv, shaped_text: Some(text), }
               None => ()
             }
           SetImage(view_id~, request_id~, tint_rgba~, source~) =>
@@ -2621,10 +2694,7 @@ pub fn UiApp::flush(
       }
     } else {
       c.rebuild_confirmed_snapshot(
-        frame_seq,
-        preorder,
-        emitted_canvas_texts,
-        emitted_canvas_a11y,
+        frame_seq, preorder, emitted_canvas_texts, emitted_canvas_a11y,
       )
     }
     c.sync_confirmed_registered_images()
@@ -2912,70 +2982,76 @@ pub fn UiApp::active_view_count(self : UiApp) -> Int32 {
 pub fn UiApp::active_callback_slot_count(self : UiApp) -> Int32 {
   let mut count = 0
   for _, s in self.core.press_handlers {
-    if s.val is Some(_) {
+    if s.is_alive() {
       count = count + 1
     }
   }
   for _, s in self.core.pointer_handlers {
-    if s.val is Some(_) {
+    if s.is_alive() {
       count = count + 1
     }
   }
   for _, s in self.core.image_loaded_handlers {
-    if s.val is Some(_) {
+    if s.is_alive() {
       count = count + 1
     }
   }
   for _, s in self.core.image_failed_handlers {
-    if s.val is Some(_) {
+    if s.is_alive() {
       count = count + 1
     }
   }
   for _, s in self.core.scroll_handlers {
-    if s.val is Some(_) {
+    if s.is_alive() {
       count = count + 1
     }
   }
   for _, s in self.core.text_input_change_handlers {
-    if s.val is Some(_) {
+    if s.is_alive() {
       count = count + 1
     }
   }
   for _, s in self.core.text_input_state_handlers {
-    if s.val is Some(_) {
+    if s.is_alive() {
       count = count + 1
     }
   }
   for _, s in self.core.text_input_focus_handlers {
-    if s.val is Some(_) {
+    if s.is_alive() {
       count = count + 1
     }
   }
   for _, s in self.core.text_input_submit_handlers {
-    if s.val is Some(_) {
+    if s.is_alive() {
       count = count + 1
     }
   }
   for _, o in self.core.nav_overlays {
-    if o.on_dismiss_slot.val is Some(_) {
-      count = count + 1
+    match o.on_dismiss_slot {
+      Some(s) if s.is_alive() => count = count + 1
+      _ => ()
     }
-    if o.on_tx_cancel_slot.val is Some(_) {
-      count = count + 1
+    match o.on_tx_cancel_slot {
+      Some(s) if s.is_alive() => count = count + 1
+      _ => ()
     }
-    if o.on_tx_commit_slot.val is Some(_) {
-      count = count + 1
+    match o.on_tx_commit_slot {
+      Some(s) if s.is_alive() => count = count + 1
+      _ => ()
     }
   }
   for _, cv in self.core.canvases {
-    if cv.on_prepare_slot.val is Some(_) {
-      count = count + 1
+    match cv.on_prepare_slot {
+      Some(s) if s.is_alive() => count = count + 1
+      _ => ()
     }
-    if cv.on_pointer_slot.val is Some(_) {
-      count = count + 1
+    match cv.on_pointer_slot {
+      Some(s) if s.is_alive() => count = count + 1
+      _ => ()
     }
-    if cv.on_a11y_action_slot.val is Some(_) {
-      count = count + 1
+    match cv.on_a11y_action_slot {
+      Some(s) if s.is_alive() => count = count + 1
+      _ => ()
     }
   }
   count
@@ -3018,10 +3094,7 @@ pub fn UiApp::is_clean(self : UiApp) -> Bool {
 ///|
 /// Registers or clears the host wake callback invoked by `request_frame()` (`D-05`).
 /// Cleared automatically on `UiApp::dispose`; ignored when already disposed.
-pub fn UiApp::set_wake_handler(
-  self : UiApp,
-  handler : (() -> Unit)?,
-) -> Unit {
+pub fn UiApp::set_wake_handler(self : UiApp, handler : (() -> Unit)?) -> Unit {
   if self.core.disposed {
     self.core.wake_handler.val = None
     return
