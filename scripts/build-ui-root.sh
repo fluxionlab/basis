@@ -5,8 +5,16 @@
 # modifying any host code or dirtying the working tree).
 set -euo pipefail
 
+caller_pwd="$PWD"
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.moon/bin:$PATH"
+
+resolve_path() {
+  case "$1" in
+    /*) printf '%s\n' "$1" ;;
+    *) printf '%s/%s\n' "$caller_pwd" "$1" ;;
+  esac
+}
 
 custom_file=""
 custom_fn=""
@@ -28,14 +36,14 @@ EOF
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --custom)
-      [[ $# -ge 3 ]] || usage
-      custom_file="$2"
+      [[ $# -ge 3 && -n "$2" && -n "$3" ]] || usage
+      custom_file="$(resolve_path "$2")"
       custom_fn="$3"
       shift 3
       ;;
     --external-mod)
-      [[ $# -ge 2 ]] || usage
-      external_mod="$2"
+      [[ $# -ge 2 && -n "$2" ]] || usage
+      external_mod="$(resolve_path "$2")"
       shift 2
       ;;
     --entry-pkg)
@@ -49,8 +57,8 @@ while [[ $# -gt 0 ]]; do
       shift 2
       ;;
     --out)
-      [[ $# -ge 2 ]] || usage
-      out="$2"
+      [[ $# -ge 2 && -n "$2" ]] || usage
+      out="$(resolve_path "$2")"
       shift 2
       ;;
     *)
@@ -276,6 +284,7 @@ optional_pkgs = [
     ("@scene.", '"fluxionlab/locus/scene"'),
     ("@input.", '"fluxionlab/locus/input"'),
     ("@math.", '"fluxionlab/locus/math"'),
+    ("@headless.", '"fluxionlab/headless"'),
 ]
 for prefix, pkg in optional_pkgs:
     if re.search(r"(?<![A-Za-z0-9_])" + re.escape(prefix), cleaned_src):
@@ -397,7 +406,7 @@ if not ((pkg_dir / "moon.pkg").is_file() or (pkg_dir / "moon.pkg.json").is_file(
     sys.exit(f"Missing moon.pkg in resolved entry package directory: {pkg_dir}")
 
 dep_paths = []
-for dep_name in ("delta", "layout", "locus"):
+for dep_name in ("delta", "layout", "locus", "headless"):
     dep = (basis_root / ".deps" / dep_name).resolve()
     if not (dep / "moon.mod").is_file():
         sys.exit(f"Missing upstream dependency {dep_name} at {dep}; run bash scripts/ensure-deps.sh")

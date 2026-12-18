@@ -38,7 +38,18 @@ link_dep() {
     return 0
   fi
 
-  local candidates=(
+  local candidates=()
+  if [[ -n "${DELTA_DIR:-}" ]]; then
+    local delta_parent=""
+    delta_parent="$(dirname "$DELTA_DIR")"
+    candidates+=(
+      "$delta_parent/$name"
+      "$delta_parent/$name/main"
+    )
+  fi
+  candidates+=(
+    "$TARGET_ROOT/../.deps/$name"
+    "$TARGET_ROOT/../../.deps/$name"
     "$TARGET_ROOT/../$name"
     "$TARGET_ROOT/../$name/main"
     "$TARGET_ROOT/../../$name"
@@ -74,3 +85,4 @@ link_dep() {
 link_dep "delta" "${DELTA_DIR:-}"
 link_dep "layout" "${LAYOUT_DIR:-}"
 link_dep "locus" "${LOCUS_DIR:-}"
+link_dep "headless" "${HEADLESS_DIR:-}"

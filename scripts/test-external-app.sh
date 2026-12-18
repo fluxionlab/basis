@@ -134,8 +134,17 @@ build_out="$ext_root/out_native"
 ios_out="$ext_root/out_ios"
 ext_tmp="$ext_root/tmp"
 
-mkdir -p "$ext_proj/src/models" "$ext_proj/src/pages" "$ext_assets/icons" "$ext_tmp"
+mkdir -p "$ext_proj/src/models" "$ext_proj/src/pages" "$ext_assets/icons" "$ext_assets/_drafts" "$ext_tmp"
 export TMPDIR="$ext_tmp"
+
+# Populate hidden/metadata files in external assets dir to verify [Q03-P2-B]
+# filtering across iOS bundle copy and Android APK verification.
+printf 'ds-store-meta\n' > "$ext_assets/.DS_Store"
+: > "$ext_assets/icons/.gitkeep"
+printf 'thumbs-meta\n' > "$ext_assets/Thumbs.db"
+printf 'picasa-meta\n' > "$ext_assets/picasa.ini"
+printf 'backup-meta\n' > "$ext_assets/icons/badge.png~"
+printf 'draft-meta\n' > "$ext_assets/_drafts/ignored.png"
 
 # Generate a valid 24x24 RGBA PNG icon strictly outside the basis repository.
 python3 - "$ext_assets/icons/badge.png" <<'PY'
@@ -664,12 +673,57 @@ PY
 # Lock external repository read-only to prove zero writes into the external project.
 chmod -R a-w "$ext_proj"
 
-echo "==> [external_app] Building read-only external multi-package app via build-ui-root.sh --external-mod..."
-bash scripts/build-ui-root.sh \
-  --external-mod "$ext_proj" \
-  --entry-pkg acme/field_notes/pages \
-  --entry-fn field_notes_root \
-  --out "$build_out"
+echo "==> [external_app] Building read-only external multi-package app via build-ui-root.sh --external-mod (relative paths from external dir)..."
+(
+  cd "$ext_root"
+  bash "$BASIS_ROOT/scripts/build-ui-root.sh" \
+    --external-mod "field_notes" \
+    --entry-pkg acme/field_notes/pages \
+    --entry-fn field_notes_root \
+    --out "out_native"
+)
+[[ -x "$build_out/basis_ui_roundtrip" && -s "$build_out/ui_native.c" ]] || {
+  echo "Relative-path build-ui-root.sh --external-mod did not populate $build_out" >&2
+  exit 1
+}
+
+echo "==> [external_app] Verifying build-ui-root.sh --custom relative path & @headless auto-import..."
+cat > "$ext_root/custom_rel_root.mbt" <<'EOF'
+///|
+pub fn custom_rel_root(ctx : @ui.ViewCtx) -> Unit {
+  let ver = @headless.version()
+  let count = ctx.atom(0)
+  @ui.column(ctx)
+  ..a11y(role=@ui_wire.A11yRole::Group, label="Custom Rel Root")
+  ..children(col => {
+    @ui.text(col, () => "Headless \{ver}: \{count.get()}")
+    ..a11y(role=@ui_wire.A11yRole::Text, label="Custom Rel Status")
+    .mount()
+
+    @ui.static_button(col, "Bump")
+    ..a11y(role=@ui_wire.A11yRole::Button, label="Bump")
+    ..on_press(() => count.update(n => n + 1))
+    .mount()
+  })
+  .mount()
+}
+EOF
+(
+  cd "$ext_root"
+  bash "$BASIS_ROOT/scripts/build-ui-root.sh" \
+    --custom "custom_rel_root.mbt" custom_rel_root \
+    --out "out_custom_rel"
+)
+[[ -x "$ext_root/out_custom_rel/basis_ui_roundtrip" && -s "$ext_root/out_custom_rel/ui_native.a" ]] || {
+  echo "Relative-path build-ui-root.sh --custom did not populate $ext_root/out_custom_rel" >&2
+  exit 1
+}
+"$ext_root/out_custom_rel/basis_ui_roundtrip" \
+  --verify-default-root \
+  --expect-button "Bump" \
+  --expect-label "Custom Rel Status" \
+  --expect-before "Headless 0.1.0: 0" \
+  --expect-after "Headless 0.1.0: 1"
 
 echo "==> [external_app] Running C11 default-root interaction, reconnect & strict teardown verification..."
 "$build_out/basis_ui_roundtrip" \
@@ -835,6 +889,16 @@ if [[ $(uname -s) == Darwin ]]; then
     --expect-asset asset://icons/badge.png \
     --out "$ios_out" \
     --smoke-test
+  for skipped in ".DS_Store" "icons/.gitkeep" "Thumbs.db" "picasa.ini" "icons/badge.png~" "_drafts"; do
+    if [[ -e "$ios_out/FieldNotes.app/assets/$skipped" ]]; then
+      echo "Ignored asset unexpectedly copied into iOS bundle: $skipped" >&2
+      exit 1
+    fi
+  done
+  [[ -s "$ios_out/FieldNotes.app/assets/icons/badge.png" ]] || {
+    echo "Expected external asset missing from iOS bundle: icons/badge.png" >&2
+    exit 1
+  }
   ios_ran=1
 fi
 
