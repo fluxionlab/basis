@@ -1,0 +1,23 @@
+=== 1. R-01: Four upstreams, moon.mod, moon.work, ci.yml ===
+ci.yml OK: concurrency={"group"=>"${{ github.workflow }}-${{ github.ref }}", "cancel-in-progress"=>"${{ github.ref != 'refs/heads/main' }}"} desc="Check the latest main branches of delta, layout, locus and headless" repos=fluxionlab/delta,fluxionlab/headless,fluxionlab/layout,fluxionlab/locus
+=== 2. R-12: Locked paths, upstreams SHA/cleanliness, private paths ===
+locked_paths_check: changed=9 locked_hits=0 files=['.github/workflows/ci.yml', 'moon.mod', 'moon.work', 'scripts/build-android-ui.sh', 'scripts/build-ios-ui.sh', 'scripts/build-ui-root.sh', 'scripts/ci.sh', 'scripts/ensure-deps.sh', 'scripts/test-external-app.sh']
+upstream delta: sha=7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e dirty=0
+upstream layout: sha=4639a577273d97fd9635fa73a875f631819d268f dirty=0
+upstream locus: sha=51ecabf64e1aa16a222e028e22092f531191ebab dirty=0
+upstream headless: sha=c0b970aba56d39059986fb3fc1bf9ca65e6ab001 dirty=0
+private_path_scan: 0 hits
+=== 3. R-02: Adversarial ensure-deps.sh nested/CI/trailing-slash/_build-reject ===
+Case A (DELTA_DIR set, HEADLESS_DIR unset): OK -> /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/verifier-ensure-deps.c0zxs0rz/isolated_repo/.deps/headless
+Case B (DELTA_DIR trailing slash): OK -> /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/verifier-ensure-deps.c0zxs0rz/isolated_repo/.deps/headless
+Case C (all *_DIR unset, ../../.deps fallback): OK -> /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/verifier-ensure-deps.c0zxs0rz/isolated_repo/.deps/headless
+Case D (poisoned _build symlink replaced): OK -> /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/verifier-ensure-deps.c0zxs0rz/isolated_repo/.deps/headless
+=== 4. R-03 [Q03-P2-B]: Adversarial asset filter on actual embedded Python blocks ===
+Android positive OK: copied=4
+Android negative (missing real asset a~b.png) OK: External asset missing from APK: assets/icons/a~b.png
+Android negative (explicit --expect-asset .DS_Store) OK: Expected asset missing or empty in APK: assets/.DS_Store
+iOS copier OK (zero ignored files & zero empty ignored dirs): ['icons', 'icons/_leading_underscore_file.png', 'icons/a~b.png', 'icons/badge.png', 'sub', 'sub/normal.txt']
+=== 5. R-03 [Q03-P2-A]: Default --out when called from non-repo dir ===
+Default --out from non-repo dir OK -> stayed in basis/_build/hosts/ui_custom
+Relative --out from non-repo dir OK -> created caller_pwd/my_out/ui_native.a
+ALL ADVERSARIAL CHECKS PASSED

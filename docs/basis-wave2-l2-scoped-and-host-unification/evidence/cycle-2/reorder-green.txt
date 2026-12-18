@@ -1,0 +1,2 @@
+Total tests: 49, passed: 49, failed: 0.
+EXIT_CODE=0

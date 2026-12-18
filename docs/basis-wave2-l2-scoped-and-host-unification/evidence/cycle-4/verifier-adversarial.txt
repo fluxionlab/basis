@@ -1,0 +1,66 @@
+=== 1. Git ancestry & merge commit verification ===
+origin/main=f05fc88304d773c7cda96352c27c0b0ba3ef20c8
+parents=['0183e5d27b51383d92f5aa0834bdc21bef40591c', 'ed1210ab55bb43f68dc72fdfc5b6107e4ce3de86']
+MERGE_COMMIT_OK=1
+
+=== 2. R-12 Phase 1 Locked Paths & Task Dir Check ===
+TOTAL_CHANGED=38
+  CHANGED: .github/workflows/ci.yml
+  CHANGED: README.mbt.md
+  CHANGED: docs/agent-project-profile.md
+  CHANGED: docs/mobile-architecture-overview.md
+  CHANGED: moon.mod
+  CHANGED: moon.work
+  CHANGED: platforms/android_ui/app/src/androidTest/java/lab/fluxion/basis/ui/BasisUIHostInstrumentedTest.java
+  CHANGED: platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIGeometry.java
+  CHANGED: platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIHost.java
+  CHANGED: platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIViews.java
+  CHANGED: platforms/android_ui/app/src/test/java/lab/fluxion/basis/ui/BasisUIGeometryUnitTest.java
+  CHANGED: platforms/ios_ui/BasisUIHost.m
+  CHANGED: platforms/ios_ui/BasisUIHostTests.m
+  CHANGED: platforms/ios_ui/BasisUITextParagraph.m
+  CHANGED: platforms/ios_ui/BasisUIViews.m
+  CHANGED: platforms/shared/basis_ui_host.c
+  CHANGED: platforms/shared/basis_ui_roundtrip.c
+  CHANGED: scripts/build-android-ui.sh
+  CHANGED: scripts/build-ios-ui.sh
+  CHANGED: scripts/build-ui-root.sh
+  CHANGED: scripts/ci.sh
+  CHANGED: scripts/ensure-deps.sh
+  CHANGED: scripts/test-external-app.sh
+  CHANGED: src/moon.pkg
+  CHANGED: src/ui/builders.mbt
+  CHANGED: src/ui/canvas.mbt
+  CHANGED: src/ui/core.mbt
+  CHANGED: src/ui/list_editor_test.mbt
+  CHANGED: src/ui/moon.pkg
+  CHANGED: src/ui/navigation.mbt
+  CHANGED: src/ui/scroll.mbt
+  CHANGED: src/ui/text_input.mbt
+  CHANGED: src/ui/ui_test.mbt
+  CHANGED: src/ui/virtual_host.mbt
+  CHANGED: src/ui/virtual_list.mbt
+  CHANGED: src/ui_wire/codec.mbt
+  CHANGED: src/ui_wire/moon.pkg
+  CHANGED: src/upstream_contract_test.mbt
+LOCKED_PATH_HITS=0
+TASK_DOC_HITS=0
+
+=== 3. Private Absolute Path Scan across Product Files & All 38 Changed Files in origin/main ===
+SCANNED_PRODUCT_FILES=259
+PRIVATE_PATH_HITS=0
+
+=== 4. R-01 Pinned 4 Upstreams & CI Concurrency Verification in origin/main ===
+  upstream delta: sha=7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e match=True dirty=0
+  upstream layout: sha=4639a577273d97fd9635fa73a875f631819d268f match=True dirty=0
+  upstream locus: sha=51ecabf64e1aa16a222e028e22092f531191ebab match=True dirty=0
+  upstream headless: sha=c0b970aba56d39059986fb3fc1bf9ca65e6ab001 match=True dirty=0
+R01_UPSTREAMS_AND_CI_YML_OK=1
+
+=== 5. Adversarial Probes on scripts/ensure-deps.sh (commit ed1210a) ===
+  Probe A (re-entrant real dir + symlink alias + trailing slash): rc=0 nested_links=[]
+  Probe B (conflicting override vs real dir): rc=1 stderr=error: '/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-ensure-deps-adv-3ipr6twp/repo/.deps/headless' is an existing real directory (/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-ensure-deps-adv-3ipr6twp/repo/.deps/headless) that differs from override '/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-ensure-deps-adv-3ipr6twp/other_headless' entries=['moon.mod']
+  Probe C (empty real dir without moon.mod): rc=1 stderr=error: '/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-ensure-deps-adv-3ipr6twp/repo/.deps/headless' is an existing real directory without moon.mod; refusing to link inside it entries=[]
+  Probe D (poisoned _build symlink replacement): rc=0 resolved=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-ensure-deps-adv-3ipr6twp/headless
+  Probe E (locked test-host-failures.sh nested fixture without HEADLESS_DIR): rc=0 resolved=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-ensure-deps-adv-3ipr6twp/headless
+ALL_ADVERSARIAL_PROBES_OK=1

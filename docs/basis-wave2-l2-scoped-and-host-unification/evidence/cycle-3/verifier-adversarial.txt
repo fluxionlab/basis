@@ -1,0 +1,26 @@
+=== 1. R-12 Phase 1 Locked Paths Audit ===
+CHANGED_FILES=38 LOCKED_PATH_HITS=0 hits=[]
+
+=== 2. Four Read-Only Upstreams SHA & Cleanliness ===
+UPSTREAM delta: sha=7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e match=True dirty=0
+UPSTREAM layout: sha=4639a577273d97fd9635fa73a875f631819d268f match=True dirty=0
+UPSTREAM locus: sha=51ecabf64e1aa16a222e028e22092f531191ebab match=True dirty=0
+UPSTREAM headless: sha=c0b970aba56d39059986fb3fc1bf9ca65e6ab001 match=True dirty=0
+
+=== 3. Private Path Qualification & Product Scan ===
+SCANNED_TRACKED_FILES=261 PRIVATE_PATH_HITS=0
+
+=== 4. Android @Test Regex & scripts/check-ui-jni.py ===
+CHECK_UI_JNI=OK methods=42
+ANDROID_TEST_SCAN platforms/android_ui/app/src/test/java/lab/fluxion/basis/ui/BasisUIGeometryUnitTest.java: matched=9 raw=9 exact=True
+ANDROID_TEST_SCAN platforms/android_ui/app/src/androidTest/java/lab/fluxion/basis/ui/BasisUIHostInstrumentedTest.java: matched=35 raw=35 exact=True
+
+=== 5. C11 Adversarial Edge-Case Probe (ASan+UBSan) ===
+C11_ADVERSARIAL_PROBE_OK processed=7 success=1 fail=6 uplink=7 alloc_eq_free=1
+
+=== 6. Android Java Structural Balance & PNG Synthesis Check ===
+JAVA_BALANCE_OK platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIGeometry.java lines=729
+JAVA_BALANCE_OK platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIViews.java lines=4042
+JAVA_BALANCE_OK platforms/android_ui/app/src/main/java/lab/fluxion/basis/ui/BasisUIHost.java lines=3036
+JAVA_BALANCE_OK platforms/android_ui/app/src/test/java/lab/fluxion/basis/ui/BasisUIGeometryUnitTest.java lines=276
+JAVA_BALANCE_OK platforms/android_ui/app/src/androidTest/java/lab/fluxion/basis/ui/BasisUIHostInstrumentedTest.java lines=7445

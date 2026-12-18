@@ -1,0 +1,5 @@
+=== [Q03-P2-B] GREEN: actual build-android-ui.sh & build-ios-ui.sh embedded Python verifiers ===
+Android APK positive check PASSED: verified_count=2
+Android APK negative (missing real asset) PASSED: External asset missing from APK: assets/icons/_underscore_file.png
+Android APK negative (explicit --expect-asset) PASSED: Expected asset missing or empty in APK: assets/.DS_Store
+iOS copier positive check (incl. L-01 no empty ignored dirs) PASSED: copied=['icons', 'icons/_underscore_file.png', 'icons/badge.png']

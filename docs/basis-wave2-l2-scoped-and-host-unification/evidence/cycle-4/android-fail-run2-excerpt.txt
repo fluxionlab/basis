@@ -1,0 +1,43 @@
+=== Run 50216284792 job 154873053189 (Android emulator boot focus flake) excerpt ===
+2026-12-18T03:30:02.4000853Z 
+2026-12-18T03:30:02.4001824Z lab.fluxion.basis.WindowTest > documentToolbar[emulator-5554 - 15] [31mFAILED [0m
+2026-12-18T03:30:02.4002378Z 	java.lang.AssertionError
+2026-12-18T03:30:02.4002713Z 	at org.junit.Assert.fail(Assert.java:87)
+2026-12-18T03:30:03.2010907Z Tests on emulator-5554 - 15 failed: There was 27 failure(s).
+2026-12-18T03:30:03.2012517Z 
+2026-12-18T03:30:03.2012983Z Finished 27 tests on emulator-5554 - 15
+2026-12-18T03:30:03.8987930Z 
+2026-12-18T03:30:03.9017542Z > Task :app:connectedDebugAndroidTest FAILED
+2026-12-18T03:30:03.9048876Z gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__reactivecircus_android-emulator-runner-1797564294776.json
+2026-12-18T03:30:03.9987971Z 
+2026-12-18T03:30:04.0016546Z FAILURE: Build failed with an exception.
+2026-12-18T03:30:04.0046804Z 
+2026-12-18T03:30:04.0057263Z * What went wrong:
+2026-12-18T03:30:04.0058026Z Execution failed for task ':app:connectedDebugAndroidTest'.
+2026-12-18T03:30:04.0059264Z > There were failing tests. See the report at: file:///home/runner/work/basis/basis/_build/hosts/editor/android/reports/androidTests/connected/debug/index.html
+2026-12-18T03:30:04.0059985Z 
+2026-12-18T03:30:04.0060169Z * Try:
+2026-12-18T03:30:04.0060675Z > Run with --stacktrace option to get the stack trace.
+2026-12-18T03:30:04.0061279Z > Run with --info or --debug option to get more log output.
+2026-12-18T03:30:04.0061819Z > Run with --scan to get full insights.
+2026-12-18T03:30:04.0062308Z > Get more help at https://help.gradle.org.
+2026-12-18T03:30:04.0062615Z 
+2026-12-18T03:30:04.0062974Z BUILD FAILED in 5m 11s
+2026-12-18T03:30:04.0063804Z 74 actionable tasks: 73 executed, 1 up-to-date
+2026-12-18T03:30:04.4058482Z === FAILURE lab.fluxion.basis.EditorTest.oneTimeCode ===
+2026-12-18T03:30:04.4058922Z java.lang.AssertionError
+2026-12-18T03:30:04.4059259Z at org.junit.Assert.fail(Assert.java:87)
+2026-12-18T03:30:04.4059638Z at org.junit.Assert.assertTrue(Assert.java:42)
+2026-12-18T03:30:04.4059984Z at org.junit.Assert.assertNotNull(Assert.java:713)
+2026-12-18T03:30:04.4060347Z at org.junit.Assert.assertNotNull(Assert.java:723)
+2026-12-18T03:30:04.4060814Z at lab.fluxion.basis.EditorDevice.scenario(EditorDevice.java:100)
+2026-12-18T03:30:04.4061711Z at lab.fluxion.basis.EditorDevice.device(EditorDevice.java:86)
+2026-12-18T03:30:04.4062106Z at lab.fluxion.basis.EditorTest.oneTimeCode(EditorTest.java:120)
+2026-12-18T03:30:04.4062315Z 
+2026-12-18T03:30:04.4062635Z === FAILURE lab.fluxion.basis.EditorTest.pendingAndInFlight ===
+2026-12-18T03:30:04.4063117Z java.lang.AssertionError
+2026-12-18T03:30:04.4063436Z at org.junit.Assert.fail(Assert.java:87)
+2026-12-18T03:30:04.4063754Z at org.junit.Assert.assertTrue(Assert.java:42)
+2026-12-18T03:30:04.4064084Z at org.junit.Assert.assertNotNull(Assert.java:713)
+2026-12-18T03:30:04.4064399Z at org.junit.Assert.assertNotNull(Assert.java:723)
+2026-12-18T03:30:04.4064758Z at lab.fluxion.basis.EditorDevice.scenario(EditorDevice.java:100)

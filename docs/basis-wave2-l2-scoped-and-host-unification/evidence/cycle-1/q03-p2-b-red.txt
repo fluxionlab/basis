@@ -1,0 +1,3 @@
+=== [Q03-P2-B] RED: baseline build-android-ui.sh & build-ios-ui.sh asset filter ===
+Baseline Android verifier false-positive missing entries: ['assets/.DS_Store', 'assets/.hidden_dir/secret.png', 'assets/Thumbs.db', 'assets/_drafts/wip.png', 'assets/backup.png~', 'assets/icons/.gitkeep', 'assets/picasa.ini']
+Baseline iOS copier would copy unfiltered items: ['.DS_Store', '.hidden_dir', '.hidden_dir/secret.png', 'Thumbs.db', '_drafts', '_drafts/wip.png', 'backup.png~', 'icons', 'icons/.gitkeep', 'icons/badge.png', 'picasa.ini']

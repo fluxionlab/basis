@@ -1,0 +1,6 @@
+=== Reproducing GitHub Actions real-dir .deps with exported HEADLESS_DIR ===
+delta status: []
+layout status: []
+locus status: []
+headless status: [?? headless]
+RED_REPRODUCED: stray symlink .deps/headless/headless -> /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.JjKzfFKKeO/.deps/headless

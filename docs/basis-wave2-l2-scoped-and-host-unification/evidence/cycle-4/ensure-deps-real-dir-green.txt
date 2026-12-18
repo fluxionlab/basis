@@ -1,0 +1,15 @@
+=== Case 1: real .deps with all 4 *_DIR pointing to same physical dir ===
+delta status: []
+layout status: []
+locus status: []
+headless status: []
+=== Case 2: real .deps/headless with DIFFERENT HEADLESS_DIR must fail without polluting ===
+error: '/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.WfyeWzcVs3/repo/.deps/headless' is an existing real directory (/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.WfyeWzcVs3/repo/.deps/headless) that differs from override '/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.WfyeWzcVs3/other_headless'
+PASS: rejected differing real dir override
+=== Case 3: real .deps/headless without moon.mod must fail without polluting ===
+error: '/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.WfyeWzcVs3/bad_repo/.deps/headless' is an existing real directory without moon.mod; refusing to link inside it
+PASS: rejected real dir without moon.mod
+=== Case 4: symlink .deps/headless replaced by override ===
+PASS: symlink override updated cleanly
+=== Case 5: nested _build/negative fixture without HEADLESS_DIR ===
+PASS: nested fixture linked cleanly with zero pollution

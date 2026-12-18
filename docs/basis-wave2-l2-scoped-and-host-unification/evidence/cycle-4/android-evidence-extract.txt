@@ -1,0 +1,35 @@
+Android green job 154901953252 total log lines: 12615
+8535: 2026-12-18T04:35:36.9420749Z > Task :app:testDebugUnitTest
+8573: 2026-12-18T04:35:45.7455859Z > Task :app:connectedDebugAndroidTest
+10305: 2026-12-18T04:36:55.1755160Z > Task :app:testDebugUnitTest
+10338: 2026-12-18T04:37:04.4780546Z > Task :app:connectedDebugAndroidTest
+10903: 2026-12-18T04:38:51.0008888Z > Task :app:testDebugUnitTest
+10940: 2026-12-18T04:38:59.1011178Z > Task :app:connectedDebugAndroidTest
+11171: 2026-12-18T04:39:46.5307877Z > Task :app:testDebugUnitTest
+11209: 2026-12-18T04:39:56.9313387Z > Task :app:connectedDebugAndroidTest
+11679: 2026-12-18T04:40:44.4269267Z > Task :app:testDebugUnitTest
+11717: 2026-12-18T04:40:52.0275965Z > Task :app:connectedDebugAndroidTest
+11938: 2026-12-18T04:41:28.0632781Z UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+11939: 2026-12-18T04:41:28.0975809Z UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+11940: 2026-12-18T04:41:28.1406539Z UI nav-and-canvas golden trajectory reconciled: steps=19 bytes=540703 demo_ignore_count=0 exact_match=1 failed=0 unknown=0
+12011: 2026-12-18T04:41:55.6364565Z > Task :app:testDebugUnitTest
+12052: 2026-12-18T04:42:05.4357810Z > Task :app:connectedDebugAndroidTest
+12067: 2026-12-18T04:42:38.1534002Z Android UI APK verified: /home/runner/work/basis/basis/_build/hosts/ui_native/android/outputs/apk/debug/app-debug.apk (pkg=lab.fluxion.basis.ui, x86_64 + arm64-v8a, moonbit_init=1, external_assets=0)
+12068: 2026-12-18T04:42:39.0882786Z BasisUI Android unit compiled: [('lab.fluxion.basis.ui.BasisUIGeometryU... COUNT=9
+    -> contains imageDecodeDimensionAndByteBudgetBounds
+12069: 2026-12-18T04:42:39.0888560Z BasisUI Android unit discovered: [('lab.fluxion.basis.ui.BasisUIGeometr... COUNT=9
+    -> contains imageDecodeDimensionAndByteBudgetBounds
+12070: 2026-12-18T04:42:39.5771330Z BasisUI Android instrumented compiled: [('lab.fluxion.basis.ui.BasisUIH... COUNT=35
+    -> contains adaptiveWidthTextAndCanvasTextAlignmentPixelReadback
+    -> contains imageDecodePrecheckOwnedRecycleAndRegistryUnregisterRaceSafety
+12071: 2026-12-18T04:42:39.5798647Z BasisUI Android instrumented discovered: [('lab.fluxion.basis.ui.BasisU... COUNT=35
+    -> contains adaptiveWidthTextAndCanvasTextAlignmentPixelReadback
+    -> contains imageDecodePrecheckOwnedRecycleAndRegistryUnregisterRaceSafety
+12074: 2026-12-18T04:42:39.6265410Z UI golden trajectory reconciled: steps=15 bytes=69407 exact_match=1 failed=0 unknown=0
+12075: 2026-12-18T04:42:39.6601417Z UI list-editor golden trajectory reconciled: steps=18 bytes=422892 exact_match=1 failed=0 unknown=0
+12076: 2026-12-18T04:42:39.7017085Z UI nav-and-canvas golden trajectory reconciled: steps=19 bytes=540703 demo_ignore_count=0 exact_match=1 failed=0 unknown=0
+12119: 2026-12-18T04:43:40.8931383Z ==> [android_ui] Merging external read-only assets dir: /home/runner/work/_temp/basis-ext-e2e.WOlTFC/assets
+12186: 2026-12-18T04:44:01.5903218Z Android UI APK verified: /home/runner/work/basis/basis/_build/hosts/ui_native/android/outputs/apk/debug/app-debug.apk (pkg=lab.fluxion.external.fieldnotes, x86_64 + arm64-v8a, moonbit_init=1, external_assets=1)
+12199: 2026-12-18T04:44:03.8476528Z BASIS_UI_ANDROID_SMOKE_OK pkg=lab.fluxion.external.fieldnotes pid=6776 views=17 instance=1 accepted_frames=1 assets=asset://icons/badge.png(24x24) alive=1
+12200: 2026-12-18T04:44:04.0277219Z Android UI smoke test passed: apk=/home/runner/work/basis/basis/_build/hosts/ui_native/android/outputs/apk/debug/app-debug.apk pkg=lab.fluxion.external.fieldnotes abis=2 moonbit_init=1 assets=1 failed=0 unknown=0
+12519: 2026-12-18T04:56:10.2205028Z ==> All basis CI gates passed.

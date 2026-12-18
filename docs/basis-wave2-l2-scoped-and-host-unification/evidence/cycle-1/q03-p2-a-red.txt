@@ -1,0 +1,3 @@
+=== [Q03-P2-A] RED: baseline scripts/build-ui-root.sh from non-repo-root with relative paths ===
+Missing custom root source: my_root.mbt
+exit_code=1

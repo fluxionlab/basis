@@ -1,0 +1,19 @@
+=== Post-merge verification ===
+origin/main: f05fc88304d773c7cda96352c27c0b0ba3ef20c8
+branch HEAD: ed1210ab55bb43f68dc72fdfc5b6107e4ce3de86
+f05fc88 Merge pull request #10 from fluxionlab/basis-wave2-l2-scoped-and-host-unification
+ed1210a fix(scripts): avoid ln -sfn into real .deps directory in ensure-deps.sh (M-04-S1)
+2d31d84 fix(hosts,docs): close Q02-P1-1..3, Q02-P2-1..2 host edge defects and sync 4-upstream docs (M-03-S1)
+57cb574 refactor(ui,ui_wire): deduplicate L2 algorithms/wire validation and unify ShapedTextId/Scoped* containers (M-02-S1)
+a3d210d build(basis): integrate fluxionlab/headless upstream, CI concurrency, and packaging fixes (M-01-S1)
+=== PR view ===
+{"baseRefName":"main","headRefOid":"ed1210ab55bb43f68dc72fdfc5b6107e4ce3de86","mergeCommit":{"oid":"f05fc88304d773c7cda96352c27c0b0ba3ef20c8"},"mergedAt":"2026-12-18T04:57:32Z","number":10,"state":"MERGED","url":"https://github.com/fluxionlab/basis/pull/10"}
+=== Locked path & task doc check (0183e5d2..origin/main) ===
+TOTAL_CHANGED=38 LOCKED_PATH_HITS=0 TASK_DOC_HITS=0
+=== Private path scan on origin/main ===
+PRIVATE_PATH_HITS=0
+=== Four upstreams clean ===
+delta dirty=0
+layout dirty=0
+locus dirty=0
+headless dirty=0

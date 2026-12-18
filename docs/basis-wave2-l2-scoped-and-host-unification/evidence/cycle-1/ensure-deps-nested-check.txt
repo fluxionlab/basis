@@ -1,0 +1,9 @@
+--- Layout A: nested _build/negative.sim with DELTA_DIR set, HEADLESS_DIR unset ---
+Layout A delta -> /Users/draco/Work/fluxionlab/delta
+Layout A layout -> /Users/draco/Work/fluxionlab/layout/main
+Layout A locus -> /Users/draco/Work/fluxionlab/locus/main
+Layout A headless -> /Users/draco/Work/fluxionlab/headless/main
+--- Layout B: isolated root with NO hub siblings, only parent .deps/headless (CI layout) ---
+Layout B1 (DELTA_DIR set, HEADLESS_DIR unset) headless -> /private/tmp/ensure-deps-ci-sim.VqzHBX/repo/.deps/headless
+Layout B2 (all *_DIR unset, ../../.deps fallback) headless -> /private/tmp/ensure-deps-ci-sim.VqzHBX/repo/.deps/headless
+ensure-deps nested & CI layout verification PASSED

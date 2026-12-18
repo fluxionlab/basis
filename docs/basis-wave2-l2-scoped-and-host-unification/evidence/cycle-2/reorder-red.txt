@@ -1,0 +1,5 @@
+[fluxionlab/basis] test ui/list_editor_test.mbt:1107 ("virtual_list: invalid Reorder patches (out-of-bounds and overlapping) are refused in fast and general paths") failed: src/ui/list_editor_test.mbt:1168:3-1168:36@fluxionlab/basis FAILED: `0 != 1`
+diff:
+-0 +1
+Total tests: 49, passed: 48, failed: 1.
+EXIT_CODE=2

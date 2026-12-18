@@ -1,0 +1,40 @@
+=== 1. MBTI drift & facade leakage check on clean clone ===
+Finished. moon: ran 45 tasks, now up to date
+Finished. moon: ran 5 tasks, now up to date
+MBTI_GIT_DIFF_LINES=0
+UI_MBTI_LEAK_HITS=0
+UI_WIRE_MBTI_LOCUS_LEAK_HITS=0
+
+=== 2. Four upstream commits & zero pollution ===
+dep=delta sha=7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e dirty=0
+dep=layout sha=4639a577273d97fd9635fa73a875f631819d268f dirty=0
+dep=locus sha=51ecabf64e1aa16a222e028e22092f531191ebab dirty=0
+dep=headless sha=c0b970aba56d39059986fb3fc1bf9ca65e6ab001 dirty=0
+
+=== 3. Targeted 3-backend verification of ./src, ./src/ui_wire, ./src/ui ===
+--- target=native ---
+Total tests: 78, passed: 78, failed: 0.
+--- target=js ---
+Total tests: 78, passed: 78, failed: 0.
+--- target=wasm-gc ---
+Total tests: 78, passed: 78, failed: 0.
+
+=== 4. Adversarial negative mutation & contract probes (on disposable clone only) ===
+MUTATION_A_DRAW_TEXT_RUN_ACTIVE_IDS_RC=2
+   [fluxionlab/basis] test ui_wire/wire_test.mbt:2688 ("Q-03 wire negative mutations reject unknown flags, bad text IDs, unbalanced locus stack, bad env/nav/a11y") failed: src/ui_wire/wire_test.mbt:2793:3-2796:4@fluxionlab/basis FAILED: `false` is not true
+   Total tests: 18, passed: 17, failed: 1.
+MUTATION_B_VALIDATE_FRAME_VIEW_BYPASS_RC=2
+   [fluxionlab/basis] test ui_wire/wire_test.mbt:2688 ("Q-03 wire negative mutations reject unknown flags, bad text IDs, unbalanced locus stack, bad env/nav/a11y") failed: src/ui_wire/wire_test.mbt:2793:3-2796:4@fluxionlab/basis FAILED: `false` is not true
+   [fluxionlab/basis] test ui_wire/wire_test.mbt:3236 ("M-03 R-11: validate_locus_wire_v1 strict opcodes 4, 5, 9..17 parity with C11") failed: src/ui_wire/wire_test.mbt:3435:3-3435:81@fluxionlab/basis FAILED: `true` is not false
+   Total tests: 18, passed: 16, failed: 2.
+MUTATION_C_GENERAL_PATH_REORDER_RC=255
+MUTATION_D_FAST_PATH_REORDER_RC=2
+   [fluxionlab/basis] test ui/list_editor_test.mbt:1133 ("virtual_list: invalid Reorder patches (out-of-bounds and overlapping) are refused in fast and general paths") failed: src/ui/list_editor_test.mbt:1198:3-1198:36@fluxionlab/basis FAILED: `0 != 1`
+   Total tests: 49, passed: 48, failed: 1.
+PROBE_E_LENGTH_MISMATCH_EXACT_SWAP_RC=0
+   Total tests: 19, passed: 19, failed: 0.
+ALL_ADVERSARIAL_PROBES_PASSED=1
+
+=== 5. Phase 1 locked paths & private paths check ===
+LOCKED_PATH_HITS=0
+PRIVATE_PATH_HITS=0
