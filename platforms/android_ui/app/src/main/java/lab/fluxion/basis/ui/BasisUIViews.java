@@ -752,12 +752,33 @@ public final class BasisUIViews {
         public int imageRequestId;
         public int imageTintRgba;
         public Bitmap loadedBitmap;
+        public boolean loadedBitmapOwned;
 
         private final Paint bitmapPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         private final Rect dstRect = new Rect();
 
         public ImageNodeView(Context context, int viewId, HostSink sink) {
             super(context, viewId, BasisUIGeometry.VIEW_IMAGE, sink);
+        }
+
+        public void clearLoadedBitmap() {
+            Bitmap old = this.loadedBitmap;
+            boolean wasOwned = this.loadedBitmapOwned;
+            this.loadedBitmap = null;
+            this.loadedBitmapOwned = false;
+            if (wasOwned && old != null && !old.isRecycled()) {
+                old.recycle();
+            }
+        }
+
+        public void setLoadedBitmap(Bitmap bitmap, boolean owned) {
+            Bitmap old = this.loadedBitmap;
+            boolean wasOwned = this.loadedBitmapOwned;
+            this.loadedBitmap = bitmap;
+            this.loadedBitmapOwned = (bitmap != null) && owned;
+            if (wasOwned && old != null && old != bitmap && !old.isRecycled()) {
+                old.recycle();
+            }
         }
 
         public boolean applyImage(int requestId, int tintRgba, String source) {
@@ -771,7 +792,7 @@ public final class BasisUIViews {
             this.imageTintRgba = tintRgba;
             this.imageSource = nextSource;
             if (changed) {
-                this.loadedBitmap = null;
+                clearLoadedBitmap();
             }
             invalidate();
             return changed;
@@ -779,7 +800,7 @@ public final class BasisUIViews {
 
         @Override
         public void detachFromHost() {
-            this.loadedBitmap = null;
+            clearLoadedBitmap();
             super.detachFromHost();
         }
 

@@ -251,4 +251,25 @@ public final class BasisUIGeometryUnitTest {
                 BasisUIGeometry.BACK_REG_UNREGISTER,
                 BasisUIGeometry.computeBackRegistrationTransition(35, true, true, true, false, true));
     }
+
+    @Test
+    public void imageDecodeDimensionAndByteBudgetBounds() {
+        assertEquals(16384, BasisUIGeometry.MAX_IMAGE_DIM);
+        assertEquals(67108864L, BasisUIGeometry.MAX_IMAGE_DECODED_BYTES);
+
+        assertTrue(BasisUIGeometry.isImageDimensionsWithinBudget(1, 1));
+        assertTrue(BasisUIGeometry.isImageDimensionsWithinBudget(4096, 4096));
+        assertTrue(BasisUIGeometry.isImageDimensionsWithinBudget(16384, 1024));
+        assertTrue(BasisUIGeometry.isImageDimensionsWithinBudget(1024, 16384));
+
+        assertFalse(BasisUIGeometry.isImageDimensionsWithinBudget(0, 1));
+        assertFalse(BasisUIGeometry.isImageDimensionsWithinBudget(1, 0));
+        assertFalse(BasisUIGeometry.isImageDimensionsWithinBudget(-4, 4));
+        assertFalse(BasisUIGeometry.isImageDimensionsWithinBudget(4, -4));
+        assertFalse(BasisUIGeometry.isImageDimensionsWithinBudget(4097, 4096));
+        assertFalse(BasisUIGeometry.isImageDimensionsWithinBudget(5000, 5000));
+        assertFalse(BasisUIGeometry.isImageDimensionsWithinBudget(16385, 1));
+        assertFalse(BasisUIGeometry.isImageDimensionsWithinBudget(1, 16385));
+        assertFalse(BasisUIGeometry.isImageDimensionsWithinBudget(16384, 16384));
+    }
 }

@@ -283,13 +283,31 @@ apk_path = Path(sys.argv[1])
 assets_dir = Path(sys.argv[2]) if sys.argv[2] else None
 expected_uris = sys.argv[3:]
 
+def is_ignored_asset(rel: Path, is_dir: bool = False) -> bool:
+    parts = rel.parts
+    if not parts:
+        return True
+    if any(p.startswith(".") for p in parts):
+        return True
+    dir_parts = parts if is_dir else parts[:-1]
+    if any(p.startswith("_") for p in dir_parts):
+        return True
+    if not is_dir:
+        name = parts[-1]
+        if name.lower() in ("thumbs.db", "picasa.ini") or name.endswith("~"):
+            return True
+    return False
+
 with zipfile.ZipFile(apk_path, "r") as zf:
     entries = {info.filename: info.file_size for info in zf.infolist()}
     copied = 0
     if assets_dir is not None:
         for item in sorted(assets_dir.rglob("*")):
             if item.is_file():
-                rel = item.relative_to(assets_dir).as_posix()
+                rel_path = item.relative_to(assets_dir)
+                if is_ignored_asset(rel_path):
+                    continue
+                rel = rel_path.as_posix()
                 apk_key = f"assets/{rel}"
                 if apk_key not in entries:
                     sys.exit(f"External asset missing from APK: {apk_key}")

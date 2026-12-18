@@ -103,19 +103,19 @@ fn UiCore::apply_native_text_snapshot(
     self.virtual_list_dirty = true
   }
   if ti.live_text != old_text {
-    match ti.on_change_slot.val {
-      Some(cb) => cb(ti.live_text)
+    match ti.on_change_slot {
+      Some(slot) => ignore(slot.call(ti.live_text))
       None => ()
     }
   }
-  match ti.on_state_change_slot.val {
-    Some(cb) => cb(ti.to_state())
+  match ti.on_state_change_slot {
+    Some(slot) => ignore(slot.call(ti.to_state()))
     None => ()
   }
   if ti.focused != old_focused {
     self.plain_scroll_kb_dirty = true
-    match ti.on_focus_slot.val {
-      Some(cb) => cb(ti.focused)
+    match ti.on_focus_slot {
+      Some(slot) => ignore(slot.call(ti.focused))
       None => ()
     }
   }
@@ -139,12 +139,12 @@ fn UiCore::apply_native_text_focus(
   }
   if focused != old_focused {
     self.plain_scroll_kb_dirty = true
-    match ti.on_focus_slot.val {
-      Some(cb) => cb(focused)
+    match ti.on_focus_slot {
+      Some(slot) => ignore(slot.call(focused))
       None => ()
     }
-    match ti.on_state_change_slot.val {
-      Some(cb) => cb(ti.to_state())
+    match ti.on_state_change_slot {
+      Some(slot) => ignore(slot.call(ti.to_state()))
       None => ()
     }
   }
@@ -211,9 +211,9 @@ fn create_text_input(ctx : ViewCtx, multiline : Bool) -> TextFieldBuilder {
       ctx.core.views[vid] = record
       ctx.core.register_view_cleanup(record, ctx.slot_list)
       ctx.core.topology_dirty = true
-      { core: ctx.core, record: Some(record) }
+      { core: ctx.core, record: Some(record), }
     }
-    None => { core: ctx.core, record: None }
+    None => { core: ctx.core, record: None, }
   }
 }
 
@@ -726,8 +726,17 @@ pub fn TextFieldBuilder::on_change(
     Some(rec) =>
       match rec.text_input {
         Some(ti) => {
-          ti.on_change_slot.val = Some(handler)
-          self.core.text_input_change_handlers[rec.id] = ti.on_change_slot
+          let slot_opt = bind_scoped_callback(
+            self.core.rt,
+            rec.owner,
+            ti.on_change_slot,
+            handler,
+          )
+          ti.on_change_slot = slot_opt
+          match slot_opt {
+            Some(slot) => self.core.text_input_change_handlers[rec.id] = slot
+            None => ()
+          }
         }
         None => ()
       }
@@ -744,8 +753,17 @@ pub fn TextFieldBuilder::on_state_change(
     Some(rec) =>
       match rec.text_input {
         Some(ti) => {
-          ti.on_state_change_slot.val = Some(handler)
-          self.core.text_input_state_handlers[rec.id] = ti.on_state_change_slot
+          let slot_opt = bind_scoped_callback(
+            self.core.rt,
+            rec.owner,
+            ti.on_state_change_slot,
+            handler,
+          )
+          ti.on_state_change_slot = slot_opt
+          match slot_opt {
+            Some(slot) => self.core.text_input_state_handlers[rec.id] = slot
+            None => ()
+          }
         }
         None => ()
       }
@@ -762,8 +780,17 @@ pub fn TextFieldBuilder::on_focus(
     Some(rec) =>
       match rec.text_input {
         Some(ti) => {
-          ti.on_focus_slot.val = Some(handler)
-          self.core.text_input_focus_handlers[rec.id] = ti.on_focus_slot
+          let slot_opt = bind_scoped_callback(
+            self.core.rt,
+            rec.owner,
+            ti.on_focus_slot,
+            handler,
+          )
+          ti.on_focus_slot = slot_opt
+          match slot_opt {
+            Some(slot) => self.core.text_input_focus_handlers[rec.id] = slot
+            None => ()
+          }
         }
         None => ()
       }
@@ -780,8 +807,17 @@ pub fn TextFieldBuilder::on_submit(
     Some(rec) =>
       match rec.text_input {
         Some(ti) if !ti.multiline => {
-          ti.on_submit_slot.val = Some(handler)
-          self.core.text_input_submit_handlers[rec.id] = ti.on_submit_slot
+          let slot_opt = bind_scoped_action(
+            self.core.rt,
+            rec.owner,
+            ti.on_submit_slot,
+            handler,
+          )
+          ti.on_submit_slot = slot_opt
+          match slot_opt {
+            Some(slot) => self.core.text_input_submit_handlers[rec.id] = slot
+            None => ()
+          }
         }
         _ => ()
       }
@@ -810,7 +846,7 @@ pub fn TextFieldBuilder::mount(self : TextFieldBuilder) -> Unit {
 /// Terminates a `text_field` / `multiline_text_field` cascade and returns its `ViewHandle`.
 pub fn TextFieldBuilder::handle(self : TextFieldBuilder) -> ViewHandle {
   match self.record {
-    Some(rec) => { id: rec.id }
+    Some(rec) => { id: rec.id, }
     None => ViewHandle::invalid()
   }
 }

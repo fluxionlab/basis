@@ -1,3 +1,4 @@
+#import <ImageIO/ImageIO.h>
 #import <QuartzCore/QuartzCore.h>
 #import <XCTest/XCTest.h>
 
@@ -5337,9 +5338,10 @@ static BOOL waitUntilCondition(NSTimeInterval timeoutSec, BOOL (^predicate)(void
     double oneLineH = singleA->height;
     BasisUICoreTextParagraphDestroy(singleA);
 
-    // 2. Hard newlines (\n, \r\n, U+2028, U+2029) with trailing empty line in both hasMaxWidth=NO and YES.
+    // 2. Hard newlines (\n, \r, \r\n, U+2028, U+2029) with trailing empty line in both hasMaxWidth=NO and YES.
     NSArray<NSString *> *threeLineInputs = @[
         @"A\nB\n",
+        @"A\rB\r",
         @"A\r\nB\r\n",
         @"A\u2028B\u2028",
         @"A\u2029B\u2029",
@@ -5367,12 +5369,22 @@ static BOOL waitUntilCondition(NSTimeInterval timeoutSec, BOOL (^predicate)(void
         }
     }
 
-    // Bare "\n" must yield 2 empty lines.
-    BasisUICoreTextParagraph *bareNL = createCoreTextParaFromString(@"\n", 16.0, NO, 0.0);
-    XCTAssertTrue(bareNL != NULL);
-    XCTAssertEqual(bareNL->lineCount, 2);
-    XCTAssertGreaterThan(bareNL->height, oneLineH * 1.5);
-    BasisUICoreTextParagraphDestroy(bareNL);
+    // Bare "\n" and standalone "\r" must yield 2 empty lines in both hasMaxWidth=NO and YES.
+    NSArray<NSString *> *bareNewlines = @[ @"\n", @"\r" ];
+    for (NSString *bare in bareNewlines) {
+        for (int mode = 0; mode < 2; mode++) {
+            BOOL hasMax = (mode == 1);
+            BasisUICoreTextParagraph *bareNL =
+                createCoreTextParaFromString(bare, 16.0, hasMax, hasMax ? 200.0 : 0.0);
+            XCTAssertTrue(bareNL != NULL);
+            XCTAssertEqual(bareNL->lineCount, 2,
+                           @"Expected 2 lines for bare newline (hasMaxWidth=%d), got %d",
+                           hasMax ? 1 : 0,
+                           bareNL->lineCount);
+            XCTAssertGreaterThan(bareNL->height, oneLineH * 1.5);
+            BasisUICoreTextParagraphDestroy(bareNL);
+        }
+    }
 
     // 3. Extremely narrow widths (1.0 and 0.0001) with Emoji surrogate pairs & ZWJ compound Emoji.
     NSString *twoEmoji = @"😀😀";
@@ -6049,6 +6061,242 @@ static BOOL waitUntilCondition(NSTimeInterval timeoutSec, BOOL (^predicate)(void
     XCTAssertEqual([host disposeInstance:inst], 1);
     XCTAssertTrue([host isPoolClean]);
     XCTAssertEqual([host deinitPool], (size_t)0U);
+}
+
+static NSData * _Nullable createSolidGrayscalePng(size_t width, size_t height) {
+    size_t rowBytes = (width + 7U) / 8U;
+    size_t totalBytes = rowBytes * height;
+    void *zeros = calloc(1U, totalBytes);
+    if (zeros == NULL) {
+        return nil;
+    }
+    CFDataRef raw = CFDataCreateWithBytesNoCopy(
+        kCFAllocatorDefault, (const UInt8 *)zeros, (CFIndex)totalBytes, kCFAllocatorMalloc);
+    if (raw == NULL) {
+        free(zeros);
+        return nil;
+    }
+    CGDataProviderRef provider = CGDataProviderCreateWithCFData(raw);
+    CFRelease(raw);
+    if (provider == NULL) {
+        return nil;
+    }
+    CGColorSpaceRef cs = CGColorSpaceCreateDeviceGray();
+    CGImageRef img = CGImageCreate(
+        width,
+        height,
+        1U,
+        1U,
+        rowBytes,
+        cs,
+        (CGBitmapInfo)kCGImageAlphaNone,
+        provider,
+        NULL,
+        false,
+        kCGRenderingIntentDefault);
+    CGColorSpaceRelease(cs);
+    CGDataProviderRelease(provider);
+    if (img == NULL) {
+        return nil;
+    }
+    NSMutableData *pngData = [NSMutableData data];
+    CGImageDestinationRef dest =
+        CGImageDestinationCreateWithData((__bridge CFMutableDataRef)pngData, CFSTR("public.png"), 1U, NULL);
+    BOOL ok = NO;
+    if (dest != NULL) {
+        CGImageDestinationAddImage(dest, img, NULL);
+        ok = CGImageDestinationFinalize(dest);
+        CFRelease(dest);
+    }
+    CGImageRelease(img);
+    return ok ? pngData : nil;
+}
+
+static void sampleUIImageCenterRGBA(UIImage *image, uint8_t outRGBA[4]) {
+    memset(outRGBA, 0, 4U);
+    CGImageRef cg = image.CGImage;
+    if (cg == NULL) {
+        return;
+    }
+    size_t w = CGImageGetWidth(cg);
+    size_t h = CGImageGetHeight(cg);
+    if (w == 0U || h == 0U) {
+        return;
+    }
+    uint8_t *pixels = (uint8_t *)calloc(w * h, 4U);
+    if (pixels == NULL) {
+        return;
+    }
+    CGColorSpaceRef cs = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    CGContextRef ctx = CGBitmapContextCreate(
+        pixels,
+        w,
+        h,
+        8U,
+        w * 4U,
+        cs,
+        (CGBitmapInfo)kCGImageAlphaPremultipliedLast | kCGBitmapByteOrder32Big);
+    CGColorSpaceRelease(cs);
+    if (ctx != NULL) {
+        CGContextDrawImage(ctx, CGRectMake(0.0, 0.0, (CGFloat)w, (CGFloat)h), cg);
+        CGContextRelease(ctx);
+        size_t cx = w / 2U;
+        size_t cy = h / 2U;
+        memcpy(outRGBA, pixels + (cy * w + cx) * 4U, 4U);
+    }
+    free(pixels);
+}
+
+- (void)testImageDecodePrecheckRejectsOversizedPngAndAlphaZeroTintUntinted {
+    UIWindow *window = awaitLiveAppWindow(self);
+    XCTAssertNotNil(window);
+
+    UIView *stage = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 200.0, 200.0)];
+    [window.rootViewController.view addSubview:stage];
+
+    // Part A [Q02-P1-3]: PNGs exceeding 64 MiB decoded budget (5000x5000 = 100 MiB) or
+    // BASIS_UI_MAX_IMAGE_DIM (16385x1) must be rejected by CGImageSourceCopyPropertiesAtIndex
+    // pre-check in both OP_REGISTER_IMAGE (PNG bytes) and file:/// async decode.
+    NSData *overBudgetPng = createSolidGrayscalePng(5000U, 5000U);
+    XCTAssertNotNil(overBudgetPng);
+    XCTAssertGreaterThan(overBudgetPng.length, 0U);
+
+    NSData *overDimPng = createSolidGrayscalePng((size_t)BASIS_UI_MAX_IMAGE_DIM + 1U, 1U);
+    XCTAssertNotNil(overDimPng);
+    XCTAssertGreaterThan(overDimPng.length, 0U);
+
+    NSString *tmpOversizedPath = [NSTemporaryDirectory()
+        stringByAppendingPathComponent:
+            [NSString stringWithFormat:@"basis_ios_oversized_%u.png", arc4random()]];
+    XCTAssertTrue([overBudgetPng writeToFile:tmpOversizedPath atomically:YES]);
+    NSString *oversizedUri = [@"file://" stringByAppendingString:tmpOversizedPath];
+
+    @autoreleasepool {
+        BasisUIHost *host = [[BasisUIHost alloc] initWithHostGen:89
+                                                     poolStartId:1
+                                               rootContainerView:stage];
+        host.deterministicMeasure = NO;
+        XCTAssertTrue(host.autoLoadImages);
+
+        // 1. OP_REGISTER_IMAGE with 5000x5000 PNG (> 64 MiB) and 16385x1 PNG (> MAX_IMAGE_DIM).
+        size_t rec1Len = (32U + overBudgetPng.length + 7U) & ~(size_t)7U;
+        size_t rec2Len = (32U + overDimPng.length + 7U) & ~(size_t)7U;
+        size_t totalReg = BASIS_UI_HEADER_BYTES + rec1Len + rec2Len;
+        NSMutableData *regBuf = [NSMutableData dataWithLength:totalReg];
+        uint8_t *rp = (uint8_t *)regBuf.mutableBytes;
+        size_t roff = BASIS_UI_HEADER_BYTES;
+
+        putU16LE(rp + roff + 0, (uint16_t)BASIS_UI_OP_REGISTER_IMAGE);
+        putI32LE(rp + roff + 4, (int32_t)rec1Len);
+        putI32LE(rp + roff + 8, 501);
+        putI32LE(rp + roff + 12, BASIS_UI_IMAGE_FORMAT_PNG);
+        putI32LE(rp + roff + 16, 0);
+        putI32LE(rp + roff + 20, 0);
+        putI32LE(rp + roff + 24, (int32_t)overBudgetPng.length);
+        putI32LE(rp + roff + 28, 0);
+        memcpy(rp + roff + 32, overBudgetPng.bytes, overBudgetPng.length);
+        roff += rec1Len;
+
+        putU16LE(rp + roff + 0, (uint16_t)BASIS_UI_OP_REGISTER_IMAGE);
+        putI32LE(rp + roff + 4, (int32_t)rec2Len);
+        putI32LE(rp + roff + 8, 502);
+        putI32LE(rp + roff + 12, BASIS_UI_IMAGE_FORMAT_PNG);
+        putI32LE(rp + roff + 16, 0);
+        putI32LE(rp + roff + 20, 0);
+        putI32LE(rp + roff + 24, (int32_t)overDimPng.length);
+        putI32LE(rp + roff + 28, 0);
+        memcpy(rp + roff + 32, overDimPng.bytes, overDimPng.length);
+        roff += rec2Len;
+
+        initDownlinkHeader(rp, (uint32_t)roff, 89, 1, 0, 2, BASIS_UI_FLAG_FULL_SYNC);
+        XCTAssertEqual([host submitFrameBytes:rp length:(int32_t)roff], 1);
+        XCTAssertEqual(host.activeRegisteredImageCount, 0U,
+                       @"Oversized PNGs exceeding 64 MiB or MAX_IMAGE_DIM must be rejected");
+
+        // 2. file:/// async decode of 5000x5000 PNG (> 64 MiB) must be rejected.
+        uint8_t frame[2048];
+        size_t off = BASIS_UI_HEADER_BYTES;
+        off += appendCreateView(frame + off, 1, BASIS_UI_VIEW_IMAGE);
+        off += appendInsertChild(frame + off, 0, 1, 0);
+        off += appendSetLayoutFrame(frame + off, 1, 0.0, 0.0, 20.0, 20.0);
+        off += appendSetImageASCII(frame + off, 1, 1, 0U, oversizedUri.UTF8String);
+        initDownlinkHeader(frame, (uint32_t)off, 89, 2, 1, 4, 0);
+        XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+
+        BasisUIImageView *imgView = (BasisUIImageView *)[host viewForId:1];
+        XCTAssertTrue([imgView isKindOfClass:[BasisUIImageView class]]);
+        CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.25, false);
+        XCTAssertNil(imgView.loadedImage,
+                     @"Oversized 5000x5000 file:/// PNG (> 64 MiB) must not decode");
+
+        // Part B [Q02-P2-1]: imageTintRGBA with alpha == 0 (e.g. 0xff000000) must NOT tint,
+        // matching Android `(tintArgb >>> 24) != 0`; opaque tint (0xff0000ff) must tint red.
+        uint8_t greenPixels[16];
+        for (size_t i = 0U; i < 4U; i++) {
+            greenPixels[i * 4U + 0U] = 0x00U;
+            greenPixels[i * 4U + 1U] = 0xffU;
+            greenPixels[i * 4U + 2U] = 0x00U;
+            greenPixels[i * 4U + 3U] = 0xffU;
+        }
+        off = BASIS_UI_HEADER_BYTES;
+        memset(frame + off, 0, 48U);
+        putU16LE(frame + off + 0, (uint16_t)BASIS_UI_OP_REGISTER_IMAGE);
+        putI32LE(frame + off + 4, 48);
+        putI32LE(frame + off + 8, 77);
+        putI32LE(frame + off + 12, BASIS_UI_IMAGE_FORMAT_RGBA8);
+        putI32LE(frame + off + 16, 2);
+        putI32LE(frame + off + 20, 2);
+        putI32LE(frame + off + 24, 16);
+        putI32LE(frame + off + 28, 0);
+        memcpy(frame + off + 32, greenPixels, 16U);
+        off += 48U;
+        off += appendSetImageASCII(frame + off, 1, 2, 0xff000000U, "memory://77");
+        initDownlinkHeader(frame, (uint32_t)off, 89, 3, 2, 2, 0);
+        XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+        XCTAssertTrue(waitUntilCondition(2.0, ^BOOL {
+            return imgView.loadedImage != nil;
+        }), @"memory://77 green 2x2 image did not load");
+
+        UIGraphicsImageRendererFormat *fmt = [UIGraphicsImageRendererFormat defaultFormat];
+        fmt.scale = 1.0;
+        fmt.opaque = NO;
+        UIGraphicsImageRenderer *renderer =
+            [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(20.0, 20.0) format:fmt];
+        UIImage *alphaZeroRendered = [renderer imageWithActions:^(UIGraphicsImageRendererContext *rctx) {
+            (void)rctx;
+            [imgView drawRect:imgView.bounds];
+        }];
+        uint8_t pxZero[4] = {0, 0, 0, 0};
+        sampleUIImageCenterRGBA(alphaZeroRendered, pxZero);
+        XCTAssertGreaterThanOrEqual(pxZero[3], 250U,
+                                    @"alpha==0 tint (0xff000000) must leave image opaque untinted");
+        XCTAssertGreaterThanOrEqual(pxZero[1], 250U,
+                                    @"alpha==0 tint (0xff000000) must preserve green source channel");
+        XCTAssertLessThanOrEqual(pxZero[0], 5U,
+                                 @"alpha==0 tint (0xff000000) must not apply red tint");
+
+        // Now apply opaque red tint (0xff0000ff) with same request/source -> must tint solid red.
+        off = BASIS_UI_HEADER_BYTES;
+        off += appendSetImageASCII(frame + off, 1, 2, 0xff0000ffU, "memory://77");
+        initDownlinkHeader(frame, (uint32_t)off, 89, 4, 3, 1, 0);
+        XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+        XCTAssertNotNil(imgView.loadedImage);
+
+        UIImage *opaqueTintRendered = [renderer imageWithActions:^(UIGraphicsImageRendererContext *rctx) {
+            (void)rctx;
+            [imgView drawRect:imgView.bounds];
+        }];
+        uint8_t pxRed[4] = {0, 0, 0, 0};
+        sampleUIImageCenterRGBA(opaqueTintRendered, pxRed);
+        XCTAssertGreaterThanOrEqual(pxRed[3], 250U);
+        XCTAssertGreaterThanOrEqual(pxRed[0], 250U);
+        XCTAssertLessThanOrEqual(pxRed[1], 5U);
+
+        imgView = nil;
+        XCTAssertEqual([host deinitPool], 0U);
+    }
+    [[NSFileManager defaultManager] removeItemAtPath:tmpOversizedPath error:nil];
+    [stage removeFromSuperview];
 }
 
 @end

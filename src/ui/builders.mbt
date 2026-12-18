@@ -175,7 +175,8 @@ pub fn ViewCtx::mount_dynamic(
   visible : () -> Bool,
   build : (ViewCtx) -> Unit,
 ) -> Unit {
-  guard self.core.rt.try_create_child_scope(owner=self.owner) is Some(slot_scope) else {
+  guard self.core.rt.try_create_child_scope(owner=self.owner)
+    is Some(slot_scope) else {
     return
   }
   let core = self.core
@@ -183,7 +184,7 @@ pub fn ViewCtx::mount_dynamic(
   let parent_layout = self.parent_layout
   let owner_slot_list = self.slot_list
   let in_stack = self.in_stack
-  let dyn_slot : DynamicSlot = { id: core.allocate_slot_id(), slots: [] }
+  let dyn_slot : DynamicSlot = { id: core.allocate_slot_id(), slots: [], }
   owner_slot_list.push(ChildSlot::Dynamic(dyn_slot))
   let active_scope : Ref[@delta.OwnerScope?] = Ref(None)
   let mounted : Ref[Bool] = Ref(false)
@@ -225,7 +226,9 @@ pub fn ViewCtx::mount_dynamic(
               }
               match build_fn.val {
                 Some(b) =>
-                  core.rt.untrack(() => child_scope.with_scope(() => b(child_ctx)))
+                  core.rt.untrack(() => {
+                    child_scope.with_scope(() => b(child_ctx))
+                  })
                 None => ()
               }
             }
@@ -272,7 +275,7 @@ fn make_base_record(
     style_source: Ref(StyleSource::Static(default_style)),
     base_style: Ref(default_style),
     style_effect: None,
-    text_fn: Ref(None),
+    text_fn: None,
     text_style: Ref(@layout.TextStyle::default()),
     text_align: TextAlign::Start,
     text_ellipsis: false,
@@ -289,10 +292,10 @@ fn make_base_record(
     text_color_effect: None,
     font_weight_effect: None,
     image_tint_effect: None,
-    press_slot: Ref(None),
-    pointer_slot: Ref(None),
-    image_loaded_slot: Ref(None),
-    image_failed_slot: Ref(None),
+    press_slot: None,
+    pointer_slot: None,
+    image_loaded_slot: None,
+    image_failed_slot: None,
     scroll_state: None,
     text_input: None,
   }
@@ -457,8 +460,17 @@ fn attach_pointer_handler(
   rec : ViewRecord,
   handler : (PointerEvent) -> Unit,
 ) -> Unit {
-  rec.pointer_slot.val = Some(handler)
-  core.pointer_handlers[rec.id] = rec.pointer_slot
+  let slot_opt = bind_scoped_callback(
+    core.rt,
+    rec.owner,
+    rec.pointer_slot,
+    handler,
+  )
+  rec.pointer_slot = slot_opt
+  match slot_opt {
+    Some(slot) => core.pointer_handlers[rec.id] = slot
+    None => ()
+  }
   if !rec.visual.pointer_events {
     rec.visual.pointer_events = true
     core.dirty_box_styles[rec.id] = ()
@@ -525,15 +537,11 @@ fn set_explicit_position(
       Reactive(getter) =>
         if rec.layout_node.is_valid() {
           ignore(
-            core.engine.bind_style(
-              rec.layout_node,
-              scheduler=core.scheduler,
-              () => {
-                let s = getter()
-                rec.base_style.val = s
-                UiCore::resolve_box_style(rec, s)
-              },
-            ),
+            core.engine.bind_style(rec.layout_node, scheduler=core.scheduler, () => {
+              let s = getter()
+              rec.base_style.val = s
+              UiCore::resolve_box_style(rec, s)
+            }),
           )
         }
     }
@@ -592,9 +600,9 @@ fn create_container(
       ctx.core.views[vid] = record
       ctx.core.register_view_cleanup(record, ctx.slot_list)
       ctx.core.topology_dirty = true
-      { core: ctx.core, record: Some(record), is_stack }
+      { core: ctx.core, record: Some(record), is_stack, }
     }
-    None => { core: ctx.core, record: None, is_stack }
+    None => { core: ctx.core, record: None, is_stack, }
   }
 }
 
@@ -840,7 +848,7 @@ pub fn ContainerBuilder::mount(self : ContainerBuilder) -> Unit {
 /// Terminates a container cascade and returns its lightweight `ViewHandle`.
 pub fn ContainerBuilder::handle(self : ContainerBuilder) -> ViewHandle {
   match self.record {
-    Some(rec) => { id: rec.id }
+    Some(rec) => { id: rec.id, }
     None => ViewHandle::invalid()
   }
 }
@@ -868,7 +876,12 @@ pub fn text(ctx : ViewCtx, content : () -> String) -> TextBuilder {
         default_style,
         @ui_wire.A11yRole::Text,
       )
-      record.text_fn.val = Some(content)
+      record.text_fn = bind_scoped_cell(
+        ctx.core.rt,
+        scope,
+        record.text_fn,
+        content,
+      )
       ctx.slot_list.push(ChildSlot::Direct(vid))
       let sibling_idx = index_of_direct_in_slots(
         ctx.core.parent_slots(ctx.parent_view_id),
@@ -882,9 +895,9 @@ pub fn text(ctx : ViewCtx, content : () -> String) -> TextBuilder {
         sibling_idx,
       )
       ctx.core.topology_dirty = true
-      { core: ctx.core, record: Some(record) }
+      { core: ctx.core, record: Some(record), }
     }
-    None => { core: ctx.core, record: None }
+    None => { core: ctx.core, record: None, }
   }
 }
 
@@ -927,20 +940,20 @@ pub fn TextBuilder::position(
 ///|
 fn refresh_text_binding(core : UiCore, rec : ViewRecord) -> Unit {
   if rec.text_layout_node.is_valid() {
-    let text_fn_ref = rec.text_fn
+    let text_fn_cell = rec.text_fn
     let ts_ref = rec.text_style
     ignore(
-      core.engine.bind_text(
-        rec.text_layout_node,
-        scheduler=core.scheduler,
-        () => {
-          let s = match text_fn_ref.val {
-            Some(f) => f()
-            None => ""
-          }
-          (s, scaled_text_style(core, ts_ref.val))
-        },
-      ),
+      core.engine.bind_text(rec.text_layout_node, scheduler=core.scheduler, () => {
+        let s = match text_fn_cell {
+          Some(cell) =>
+            match cell.get() {
+              Some(f) => f()
+              None => ""
+            }
+          None => ""
+        }
+        (s, scaled_text_style(core, ts_ref.val))
+      }),
     )
   }
 }
@@ -1232,7 +1245,7 @@ pub fn TextBuilder::mount(self : TextBuilder) -> Unit {
 ///|
 pub fn TextBuilder::handle(self : TextBuilder) -> ViewHandle {
   match self.record {
-    Some(rec) => { id: rec.id }
+    Some(rec) => { id: rec.id, }
     None => ViewHandle::invalid()
   }
 }
@@ -1289,14 +1302,19 @@ pub fn button(ctx : ViewCtx, label : () -> String) -> ButtonBuilder {
       record.visual.bg_rgba = Color::rgb(37, 99, 235).to_rgba_u32()
       record.visual.corner_radius = 8.0
       record.text_rgba = Color::white().to_rgba_u32()
-      record.text_fn.val = Some(label)
+      record.text_fn = bind_scoped_cell(
+        ctx.core.rt,
+        scope,
+        record.text_fn,
+        label,
+      )
       ctx.core.views[vid] = record
       ctx.core.register_view_cleanup(record, ctx.slot_list)
       ctx.core.mount_text_layout_for_button_view(record)
       ctx.core.topology_dirty = true
-      { core: ctx.core, record: Some(record) }
+      { core: ctx.core, record: Some(record), }
     }
-    None => { core: ctx.core, record: None }
+    None => { core: ctx.core, record: None, }
   }
 }
 
@@ -1518,8 +1536,17 @@ pub fn ButtonBuilder::on_press(
 ) -> Unit {
   match self.record {
     Some(rec) => {
-      rec.press_slot.val = Some(handler)
-      self.core.press_handlers[rec.id] = rec.press_slot
+      let slot_opt = bind_scoped_action(
+        self.core.rt,
+        rec.owner,
+        rec.press_slot,
+        handler,
+      )
+      rec.press_slot = slot_opt
+      match slot_opt {
+        Some(slot) => self.core.press_handlers[rec.id] = slot
+        None => ()
+      }
     }
     None => ()
   }
@@ -1544,7 +1571,7 @@ pub fn ButtonBuilder::mount(self : ButtonBuilder) -> Unit {
 ///|
 pub fn ButtonBuilder::handle(self : ButtonBuilder) -> ViewHandle {
   match self.record {
-    Some(rec) => { id: rec.id }
+    Some(rec) => { id: rec.id, }
     None => ViewHandle::invalid()
   }
 }
@@ -1627,9 +1654,9 @@ fn create_image_view(
         }
       }
       ctx.core.topology_dirty = true
-      { core: ctx.core, record: Some(record) }
+      { core: ctx.core, record: Some(record), }
     }
-    None => { core: ctx.core, record: None }
+    None => { core: ctx.core, record: None, }
   }
 }
 
@@ -1856,8 +1883,17 @@ pub fn ImageBuilder::on_loaded(
 ) -> Unit {
   match self.record {
     Some(rec) => {
-      rec.image_loaded_slot.val = Some(handler)
-      self.core.image_loaded_handlers[rec.id] = rec.image_loaded_slot
+      let slot_opt = bind_scoped_callback(
+        self.core.rt,
+        rec.owner,
+        rec.image_loaded_slot,
+        pair => handler(pair.0, pair.1),
+      )
+      rec.image_loaded_slot = slot_opt
+      match slot_opt {
+        Some(slot) => self.core.image_loaded_handlers[rec.id] = slot
+        None => ()
+      }
     }
     None => ()
   }
@@ -1870,8 +1906,17 @@ pub fn ImageBuilder::on_failed(
 ) -> Unit {
   match self.record {
     Some(rec) => {
-      rec.image_failed_slot.val = Some(handler)
-      self.core.image_failed_handlers[rec.id] = rec.image_failed_slot
+      let slot_opt = bind_scoped_action(
+        self.core.rt,
+        rec.owner,
+        rec.image_failed_slot,
+        handler,
+      )
+      rec.image_failed_slot = slot_opt
+      match slot_opt {
+        Some(slot) => self.core.image_failed_handlers[rec.id] = slot
+        None => ()
+      }
     }
     None => ()
   }
@@ -1885,7 +1930,7 @@ pub fn ImageBuilder::mount(self : ImageBuilder) -> Unit {
 ///|
 pub fn ImageBuilder::handle(self : ImageBuilder) -> ViewHandle {
   match self.record {
-    Some(rec) => { id: rec.id }
+    Some(rec) => { id: rec.id, }
     None => ViewHandle::invalid()
   }
 }

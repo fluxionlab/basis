@@ -29,8 +29,9 @@ while IFS= read -r pkg_file; do
   fi
 done < <(find ./src -name "moon.pkg" | sort)
 
-echo "==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus})..."
+echo "==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus,headless})..."
 bash scripts/ensure-deps.sh "$ROOT_DIR"
+export HEADLESS_DIR="$(cd "$ROOT_DIR/.deps/headless" && pwd -P)"
 
 echo "==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)..."
 moon fmt --check ./src README.mbt.md
@@ -87,7 +88,7 @@ python3 scripts/check-canvas.py report "$host_results"
 echo "==> Verifying failure propagation in an isolated fixture..."
 bash scripts/test-host-failures.sh
 
-for dep in delta layout locus; do
+for dep in delta layout locus headless; do
   if [[ -e ".deps/$dep" ]] && git -C ".deps/$dep" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     if [[ -n "$(git -C ".deps/$dep" status --porcelain)" ]]; then
       echo "error: upstream .deps/$dep working tree was unexpectedly modified or polluted!" >&2

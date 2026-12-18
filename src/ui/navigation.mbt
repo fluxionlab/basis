@@ -31,9 +31,9 @@ priv struct NavOverlayRecord {
   open_atom : @delta.Atom[Bool]
   tx_atom : @delta.Atom[Int32]
   progress_atom : @delta.Atom[Double]
-  on_dismiss_slot : Ref[(() -> Unit)?]
-  on_tx_cancel_slot : Ref[((Int32) -> Unit)?]
-  on_tx_commit_slot : Ref[((Int32) -> Unit)?]
+  mut on_dismiss_slot : @delta.ScopedAction?
+  mut on_tx_cancel_slot : @delta.ScopedCallback[Int32, Unit]?
+  mut on_tx_commit_slot : @delta.ScopedCallback[Int32, Unit]?
   mut nav_ctrl_binding_ref : Ref[NavOverlayRecord?]?
   mut sheet_ctrl_binding_ref : Ref[NavOverlayRecord?]?
 }
@@ -136,10 +136,7 @@ fn NavOverlayRecord::mount_entry(
       disp_counter.val = disp_counter.val + 1
     }
   })
-  let dyn_slot : DynamicSlot = {
-    id: self.core.allocate_slot_id(),
-    slots: [],
-  }
+  let dyn_slot : DynamicSlot = { id: self.core.allocate_slot_id(), slots: [], }
   self.container_record.slots.push(ChildSlot::Dynamic(dyn_slot))
   let slot_ctx : ViewCtx = {
     core: self.core,
@@ -153,9 +150,9 @@ fn NavOverlayRecord::mount_entry(
     @layout.flex_column().with_width(@layout.percent(1.0))
   } else {
     @layout.flex_column()
-      .with_position(@layout.Position::Absolute)
-      .with_inset(@layout.dim_edges_uniform(@layout.px(0.0)))
-      .with_size(@layout.percent(1.0), @layout.percent(1.0))
+    .with_position(@layout.Position::Absolute)
+    .with_inset(@layout.dim_edges_uniform(@layout.px(0.0)))
+    .with_size(@layout.percent(1.0), @layout.percent(1.0))
   }
   let wrapper_handle = self.core.rt.untrack(() => {
     page_scope.with_scope(() => {
@@ -340,8 +337,8 @@ fn NavOverlayRecord::dismiss_sheet(self : NavOverlayRecord) -> Bool {
       self.commit_count = self.commit_count + 1
       self.detach_to_departing(entry)
       self.sync_atoms()
-      match self.on_dismiss_slot.val {
-        Some(cb) => cb()
+      match self.on_dismiss_slot {
+        Some(slot) => ignore(slot.run())
         None => ()
       }
       true
@@ -384,8 +381,8 @@ fn NavOverlayRecord::handle_transaction(
       self.cancel_count = self.cancel_count + 1
       self.core.dirty_nav_overlays[self.view_id] = ()
       self.sync_atoms()
-      match self.on_tx_cancel_slot.val {
-        Some(cb) => cb(tx_id)
+      match self.on_tx_cancel_slot {
+        Some(slot) => ignore(slot.call(tx_id))
         None => ()
       }
       true
@@ -400,13 +397,13 @@ fn NavOverlayRecord::handle_transaction(
           self.commit_count = self.commit_count + 1
           self.detach_to_departing(entry)
           self.sync_atoms()
-          match self.on_tx_commit_slot.val {
-            Some(cb) => cb(tx_id)
+          match self.on_tx_commit_slot {
+            Some(slot) => ignore(slot.call(tx_id))
             None => ()
           }
           if self.is_sheet {
-            match self.on_dismiss_slot.val {
-              Some(cb) => cb()
+            match self.on_dismiss_slot {
+              Some(slot) => ignore(slot.run())
               None => ()
             }
           }
@@ -427,7 +424,7 @@ pub struct NavController {
 
 ///|
 pub fn NavController::new() -> NavController {
-  { binding: Ref(None) }
+  { binding: Ref(None), }
 }
 
 ///|
@@ -438,7 +435,7 @@ pub fn NavController::is_mounted(self : NavController) -> Bool {
 ///|
 pub fn NavController::view_handle(self : NavController) -> ViewHandle {
   match self.binding.val {
-    Some(o) => { id: o.view_id }
+    Some(o) => { id: o.view_id, }
     None => ViewHandle::invalid()
   }
 }
@@ -521,7 +518,7 @@ pub struct BottomSheetController {
 
 ///|
 pub fn BottomSheetController::new() -> BottomSheetController {
-  { binding: Ref(None) }
+  { binding: Ref(None), }
 }
 
 ///|
@@ -534,7 +531,7 @@ pub fn BottomSheetController::view_handle(
   self : BottomSheetController,
 ) -> ViewHandle {
   match self.binding.val {
-    Some(o) => { id: o.view_id }
+    Some(o) => { id: o.view_id, }
     None => ViewHandle::invalid()
   }
 }
@@ -654,14 +651,15 @@ pub fn navigation_stack(
         @ui_wire.A11yRole::Group,
       )
       let (depth_atom, top_key_atom, open_atom, tx_atom, progress_atom) = scope.with_scope(() => {
-        (
-          @delta.atom(ctx.core.rt, 1),
-          @delta.atom(ctx.core.rt, root_key),
-          @delta.atom(ctx.core.rt, false),
-          @delta.atom(ctx.core.rt, 0),
-          @delta.atom(ctx.core.rt, 0.0),
-        )
-      })
+          (
+            @delta.atom(ctx.core.rt, 1),
+            @delta.atom(ctx.core.rt, root_key),
+            @delta.atom(ctx.core.rt, false),
+            @delta.atom(ctx.core.rt, 0),
+            @delta.atom(ctx.core.rt, 0.0),
+          )
+        },
+      )
       let overlay : NavOverlayRecord = {
         view_id: vid,
         is_sheet: false,
@@ -684,9 +682,9 @@ pub fn navigation_stack(
         open_atom,
         tx_atom,
         progress_atom,
-        on_dismiss_slot: Ref(None),
-        on_tx_cancel_slot: Ref(None),
-        on_tx_commit_slot: Ref(None),
+        on_dismiss_slot: None,
+        on_tx_cancel_slot: None,
+        on_tx_commit_slot: None,
         nav_ctrl_binding_ref: Some(controller.binding),
         sheet_ctrl_binding_ref: None,
       }
@@ -698,9 +696,21 @@ pub fn navigation_stack(
       let core = ctx.core
       scope.on_cleanup(() => {
         overlay.detached = true
-        overlay.on_dismiss_slot.val = None
-        overlay.on_tx_cancel_slot.val = None
-        overlay.on_tx_commit_slot.val = None
+        match overlay.on_dismiss_slot {
+          Some(s) => s.clear()
+          None => ()
+        }
+        match overlay.on_tx_cancel_slot {
+          Some(s) => s.clear()
+          None => ()
+        }
+        match overlay.on_tx_commit_slot {
+          Some(s) => s.clear()
+          None => ()
+        }
+        overlay.on_dismiss_slot = None
+        overlay.on_tx_cancel_slot = None
+        overlay.on_tx_commit_slot = None
         match overlay.nav_ctrl_binding_ref {
           Some(r) => {
             match r.val {
@@ -720,9 +730,9 @@ pub fn navigation_stack(
       overlay.root_page = overlay.mount_entry(root_key, root, false)
       overlay.sync_atoms()
       ctx.core.topology_dirty = true
-      { core: ctx.core, record: Some(record), overlay: Some(overlay) }
+      { core: ctx.core, record: Some(record), overlay: Some(overlay), }
     }
-    None => { core: ctx.core, record: None, overlay: None }
+    None => { core: ctx.core, record: None, overlay: None, }
   }
 }
 
@@ -808,7 +818,13 @@ pub fn NavStackBuilder::on_transaction_cancel(
   handler : (Int32) -> Unit,
 ) -> Unit {
   match self.overlay {
-    Some(o) => o.on_tx_cancel_slot.val = Some(handler)
+    Some(o) =>
+      o.on_tx_cancel_slot = bind_scoped_callback(
+        self.core.rt,
+        o.owner,
+        o.on_tx_cancel_slot,
+        handler,
+      )
     None => ()
   }
 }
@@ -819,7 +835,13 @@ pub fn NavStackBuilder::on_transaction_commit(
   handler : (Int32) -> Unit,
 ) -> Unit {
   match self.overlay {
-    Some(o) => o.on_tx_commit_slot.val = Some(handler)
+    Some(o) =>
+      o.on_tx_commit_slot = bind_scoped_callback(
+        self.core.rt,
+        o.owner,
+        o.on_tx_commit_slot,
+        handler,
+      )
     None => ()
   }
 }
@@ -834,7 +856,7 @@ pub fn NavStackBuilder::mount(self : NavStackBuilder) -> Unit {
 /// Terminates a `navigation_stack` cascade and returns its lightweight `ViewHandle`.
 pub fn NavStackBuilder::handle(self : NavStackBuilder) -> ViewHandle {
   match self.record {
-    Some(rec) => { id: rec.id }
+    Some(rec) => { id: rec.id, }
     None => ViewHandle::invalid()
   }
 }
@@ -888,14 +910,15 @@ pub fn bottom_sheet(
       )
       record.explicit_position = Some(@layout.Position::Absolute)
       let (depth_atom, top_key_atom, open_atom, tx_atom, progress_atom) = scope.with_scope(() => {
-        (
-          @delta.atom(ctx.core.rt, 0),
-          @delta.atom(ctx.core.rt, ""),
-          @delta.atom(ctx.core.rt, false),
-          @delta.atom(ctx.core.rt, 0),
-          @delta.atom(ctx.core.rt, 0.0),
-        )
-      })
+          (
+            @delta.atom(ctx.core.rt, 0),
+            @delta.atom(ctx.core.rt, ""),
+            @delta.atom(ctx.core.rt, false),
+            @delta.atom(ctx.core.rt, 0),
+            @delta.atom(ctx.core.rt, 0.0),
+          )
+        },
+      )
       let overlay : NavOverlayRecord = {
         view_id: vid,
         is_sheet: true,
@@ -918,9 +941,9 @@ pub fn bottom_sheet(
         open_atom,
         tx_atom,
         progress_atom,
-        on_dismiss_slot: Ref(None),
-        on_tx_cancel_slot: Ref(None),
-        on_tx_commit_slot: Ref(None),
+        on_dismiss_slot: None,
+        on_tx_cancel_slot: None,
+        on_tx_commit_slot: None,
         nav_ctrl_binding_ref: None,
         sheet_ctrl_binding_ref: Some(controller.binding),
       }
@@ -932,9 +955,21 @@ pub fn bottom_sheet(
       let core = ctx.core
       scope.on_cleanup(() => {
         overlay.detached = true
-        overlay.on_dismiss_slot.val = None
-        overlay.on_tx_cancel_slot.val = None
-        overlay.on_tx_commit_slot.val = None
+        match overlay.on_dismiss_slot {
+          Some(s) => s.clear()
+          None => ()
+        }
+        match overlay.on_tx_cancel_slot {
+          Some(s) => s.clear()
+          None => ()
+        }
+        match overlay.on_tx_commit_slot {
+          Some(s) => s.clear()
+          None => ()
+        }
+        overlay.on_dismiss_slot = None
+        overlay.on_tx_cancel_slot = None
+        overlay.on_tx_commit_slot = None
         match overlay.sheet_ctrl_binding_ref {
           Some(r) => {
             match r.val {
@@ -951,9 +986,9 @@ pub fn bottom_sheet(
         core.dirty_nav_overlays.remove(vid)
       })
       ctx.core.topology_dirty = true
-      { core: ctx.core, record: Some(record), overlay: Some(overlay) }
+      { core: ctx.core, record: Some(record), overlay: Some(overlay), }
     }
-    None => { core: ctx.core, record: None, overlay: None }
+    None => { core: ctx.core, record: None, overlay: None, }
   }
 }
 
@@ -1039,7 +1074,13 @@ pub fn BottomSheetBuilder::on_dismiss(
   handler : () -> Unit,
 ) -> Unit {
   match self.overlay {
-    Some(o) => o.on_dismiss_slot.val = Some(handler)
+    Some(o) =>
+      o.on_dismiss_slot = bind_scoped_action(
+        self.core.rt,
+        o.owner,
+        o.on_dismiss_slot,
+        handler,
+      )
     None => ()
   }
 }
@@ -1050,7 +1091,13 @@ pub fn BottomSheetBuilder::on_transaction_cancel(
   handler : (Int32) -> Unit,
 ) -> Unit {
   match self.overlay {
-    Some(o) => o.on_tx_cancel_slot.val = Some(handler)
+    Some(o) =>
+      o.on_tx_cancel_slot = bind_scoped_callback(
+        self.core.rt,
+        o.owner,
+        o.on_tx_cancel_slot,
+        handler,
+      )
     None => ()
   }
 }
@@ -1061,7 +1108,13 @@ pub fn BottomSheetBuilder::on_transaction_commit(
   handler : (Int32) -> Unit,
 ) -> Unit {
   match self.overlay {
-    Some(o) => o.on_tx_commit_slot.val = Some(handler)
+    Some(o) =>
+      o.on_tx_commit_slot = bind_scoped_callback(
+        self.core.rt,
+        o.owner,
+        o.on_tx_commit_slot,
+        handler,
+      )
     None => ()
   }
 }
@@ -1076,7 +1129,7 @@ pub fn BottomSheetBuilder::mount(self : BottomSheetBuilder) -> Unit {
 /// Terminates a `bottom_sheet` cascade and returns its lightweight `ViewHandle`.
 pub fn BottomSheetBuilder::handle(self : BottomSheetBuilder) -> ViewHandle {
   match self.record {
-    Some(rec) => { id: rec.id }
+    Some(rec) => { id: rec.id, }
     None => ViewHandle::invalid()
   }
 }

@@ -270,14 +270,33 @@ dst_root = app_root / "assets"
 plist_before = (app_root / "Info.plist").read_bytes()
 bin_before = (app_root / "BasisUI").stat().st_size
 
+def is_ignored_asset(rel: Path, is_dir: bool = False) -> bool:
+    parts = rel.parts
+    if not parts:
+        return True
+    if any(p.startswith(".") for p in parts):
+        return True
+    dir_parts = parts if is_dir else parts[:-1]
+    if any(p.startswith("_") for p in dir_parts):
+        return True
+    if not is_dir:
+        name = parts[-1]
+        if name.lower() in ("thumbs.db", "picasa.ini") or name.endswith("~"):
+            return True
+    return False
+
 dst_root.mkdir(parents=True, exist_ok=True)
 count = 0
 for item in sorted(src_root.rglob("*")):
     rel = item.relative_to(src_root)
     target = dst_root / rel
     if item.is_dir():
+        if is_ignored_asset(rel, is_dir=True):
+            continue
         target.mkdir(parents=True, exist_ok=True)
     elif item.is_file():
+        if is_ignored_asset(rel, is_dir=False):
+            continue
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(item, target)
         if not target.is_file() or target.stat().st_size != item.stat().st_size:

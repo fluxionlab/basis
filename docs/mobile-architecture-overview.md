@@ -4,16 +4,16 @@
 
 [项目画像](agent-project-profile.md)规定包边界与门禁。已实现的路径包括 Phase 2 [通用 `ViewCtx` 业务根替换指南](ui-v2/run.md) 以及 Phase 1 的[按钮和恢复](native-button-app/run.md)、[编辑器](keyed-editor/run.md)、[窗口列表](windowed-list/run.md)、[图文页](adaptive-content/run.md)、[交互导航](interactive-navigation/run.md)、[局部画布](embedded-canvas/run.md)及[可选身份验证](credential-entry/run.md)。以下约束也适用于扩展这些样例。第 7.2 节列出各阶段仍需收集的设备证据，第 8 节汇总 Phase 2 `ViewCtx` 体系、`on_cleanup` 闭包自清零、四方文本池与 200 轮高压长稳验收口径。
 
-下文的**历史基线实测**来自 basis `97e6fc3`、delta `539019b`、layout `be47f69`、locus `9c7dd47` 和 moonc `1.0.0-rc2`。同构实验在 native、js、wasm-gc 上复现。另有独立的 macOS C11 链接运行和 iOS 交叉链接实验。该历史实验没有运行 UIKit、模拟器 XCTest、Android NDK 宿主或双端真机基准。下文将旧版反例与接入时要求的语义分开，升级依赖后应按实际工作区复核。
+当前 Wave 2 正式接入并固定四个只读上游（`.deps/{delta,layout,locus,headless}`，可经 `DELTA_DIR`/`LAYOUT_DIR`/`LOCUS_DIR`/`HEADLESS_DIR` 指定）：`fluxionlab/delta` `7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e`、`fluxionlab/layout` `4639a577273d97fd9635fa73a875f631819d268f`、`fluxionlab/locus` `51ecabf64e1aa16a222e028e22092f531191ebab`、`fluxionlab/headless` `c0b970aba56d39059986fb3fc1bf9ca65e6ab001`。下文的**历史基线实测**来自早期 basis `97e6fc3`、delta `539019b`、layout `be47f69`、locus `9c7dd47` 和 moonc `1.0.0-rc2`。同构实验在 native、js、wasm-gc 上复现。另有独立的 macOS C11 链接运行和 iOS 交叉链接实验。该历史实验没有运行 UIKit、模拟器 XCTest、Android NDK 宿主或双端真机基准。下文将旧版反例与接入时要求的语义分开，升级依赖后应按实际工作区复核。
 
 ## 1. 分层和应用模型
 
 | 层 | 角色 | basis 的接入边界 |
 | --- | --- | --- |
-| L0 `delta` | 响应式依赖、所有权、结构化补丁 | 维护逻辑组件和绑定的生命周期 |
+| L0 `delta` | 响应式依赖、所有权、作用域回调容器与结构化补丁 | 维护逻辑组件和绑定生命周期；`src/ui/` 视图作用域回调槽位采用 `@delta.ScopedAction` / `@delta.ScopedCallback` / `@delta.ScopedCell` |
 | L1 `axiom` | 领域实体与业务规则 | 业务层可共享状态，移动端框架不依赖该仓 |
-| L2 `layout`、`locus` | 几何求解与文本测量、保留模式 2D 场景与命中 | 常规视图取布局框，自定义绘制区域使用场景图 |
-| L2 `headless` | 无头交互与数据投影方向 | 窗口化只约定行为，不新增仓间依赖 |
+| L2 `layout`、`locus` | 几何求解与文本测量、保留模式 2D 场景、命中与 v1 二进制校验 | 常规视图取布局框并通过 `@layout.ShapedTextId::{from_pool_index, to_pool_index}` 对接 31 位共享文本池；自定义绘制区域使用场景图，`src/ui_wire/` 委托 `@locus.validate_frame_view` 校验内嵌画布帧 |
+| L2 `headless` | 无头虚拟列表数据结构与排列补丁校验 | `src/ui/` 内部依赖 `fluxionlab/headless`（严禁泄漏至 `src/ui/pkg.generated.mbti`），委托 `@headless.FenwickSizes`/`SpanMaxTree` 与 `@headless.validate_reorder_info` |
 | L3 Web、Desktop、Mobile | Web 由 `facet` 对接 DOM，桌面针对多窗口与鼠键，移动端由 `basis` 对接触控与系统控件 | 共享声明式编程思路，按端选择物化和输入机制 |
 
 沿用 `facet` 的静态函数和 `..` 级联构建方式。蓝图构建阶段不调用平台 FFI。每个逻辑实例在独立子作用域内执行一次组件函数，属性通过可追踪读取闭包绑定，列表消费结构化补丁。内存宿主用于确定性回放。真实宿主负责 UIKit / Android Views、原生输入、滚动、导航、无障碍、资源持有和重连。
@@ -22,7 +22,7 @@
 
 ## 2. 从上游补丁到原生视图
 
-按 **delta → layout / locus → basis** 集成。先确认 delta 的显式子作用域能力，再分别验证两套 L2 的所有权、元数据和退役语义，最后运行 basis 的跨层回归。核对各工作区成员的 `src/**/pkg.generated.mbti`。下文的新版接口需要相应上游变更，不能假定三个远端分支已同步。
+按 **delta → layout / locus / headless → basis** 集成。先确认 delta 的显式子作用域与 `Scoped*` 生命周期容器能力，再分别验证三套 L2 的所有权、接缝、二进制校验、窗口数据结构与退役语义，最后运行 basis 的跨层回归。核对各工作区成员的 `src/**/pkg.generated.mbti`。下文的新版接口需要相应上游变更，不能假定四个远端分支已同步。
 
 ### 2.1 显式拥有延迟创建的行
 
@@ -89,7 +89,7 @@
 
 字体变化可能只改变首行基线。即使文本框固定宽高且裁剪溢出，祖先容器的基线和参与对齐的兄弟位置仍可能改变。宿主消费这一帧的全部补丁，验收时将增量结果与同一输入从头计算的结果逐框比较。
 
-布局的 `ShapedTextId` 使用 `UInt64`，0 表示空。场景图使用 `Int32`，非正值为空。共享池只分配 `1..2147483647`，转换前检查范围，禁止截断。调用 `scene.apply_layout_by_user_tag` 时要传目标场景节点的 `scene_node_id.to_u64()` 编码，若布局 tag 指向原生视图则先查映射。核对返回值。省略 `shaped_text` 会保留原值，清空须显式传 `shaped_text=@locus.ShapedTextId::none()`。
+布局的 `ShapedTextId` 使用 `UInt64`，0 表示空。场景图使用 `Int32`，非正值为空。共享池只分配 `1..2147483647`，`src/ui/` 统一经权威接缝 `@layout.ShapedTextId::from_pool_index` / `to_pool_index` 完成双向转换与范围校验，禁止裸 `from_u64`/`to_u64` 截断。调用 `scene.apply_layout_by_user_tag` 时要传目标场景节点的 `scene_node_id.to_u64()` 编码，若布局 tag 指向原生视图则先查映射。核对返回值。省略 `shaped_text` 会保留原值，清空须显式传 `shaped_text=@locus.ShapedTextId::none()`。
 
 ### 3.2 区分本地退役和物理释放
 
@@ -102,7 +102,7 @@
 
 ## 4. 局部画布与输入仲裁
 
-用 `@locus.scene_graph(rt)` 与 `@locus.pointer_router(rt)` 管理每个画布。`@locus.render_frame` 直接返回 `DisplayFrame`。走二进制通道时改用 `@locus.render_frame_wire` 生成 `Bytes`，可复用 `@locus.wire_encoder()`，在回放中用 `@locus.decode_frame` 验证解码结果。需要像素对齐时使用 `@locus.DisplayListConfig::with_pixel_snap(scale)`。
+用 `@locus.scene_graph(rt)` 与 `@locus.pointer_router(rt)` 管理每个画布。`@locus.render_frame` 直接返回 `DisplayFrame`。走二进制通道时改用 `@locus.render_frame_wire` 生成 `Bytes`，可复用 `@locus.wire_encoder()`，在 `src/ui_wire/` 中经零分配 `@locus.validate_frame_view` 校验内嵌画布帧并在回放中用 `@locus.decode_frame` 验证解码结果。需要像素对齐时使用 `@locus.DisplayListConfig::with_pixel_snap(scale)`。
 
 ### 4.1 以损伤区域更新持久背板
 
@@ -169,13 +169,13 @@ Native `String` 按 UTF-16 代码单元和 `Moonbit_array_length` 取长度，�
 
 ### 7.1 先建立可复核的工作区
 
-在仓库根执行下列命令。只读核对三个依赖的实际提交和工作树状态。修改代码后先运行 `bash scripts/update-mbti.sh` 并检查本仓接口差异。
+在仓库根执行下列命令（如需显式指定上游路径，可先导出 `DELTA_DIR`、`LAYOUT_DIR`、`LOCUS_DIR`、`HEADLESS_DIR`）。只读核对四个依赖的实际提交和工作树状态。修改代码后先运行 `bash scripts/update-mbti.sh` 并检查本仓接口差异。
 
 ```bash
 export PATH="$HOME/.moon/bin:$PATH"
 bash scripts/ensure-deps.sh
 moon version --all
-for dep in delta layout locus; do
+for dep in delta layout locus headless; do
   git -C ".deps/$dep" rev-parse HEAD
   git -C ".deps/$dep" status --short
 done
@@ -183,9 +183,9 @@ bash scripts/test-native-host-gate.sh
 bash scripts/ci.sh
 ```
 
-[moon.work](../moon.work) 直接选择工作区源码，`moon.mod` 的三个 `0.1.0` 不能锁定这些提交。[CI 工作流](../.github/workflows/ci.yml)在推送到 `main` 和拉取请求时，按完整提交 SHA 检出三个上游，并安装指定版本的 MoonBit。要单独检查最新上游，在 Actions → CI → Run workflow 中勾选 `upstream_main`。两种模式都在 Linux 和 macOS 上运行统一门禁。macOS 另需 iOS 模拟器，Android 专用作业还要求 SDK、NDK 和模拟器。
+[moon.work](../moon.work) 直接选择工作区源码（`.deps/{delta,layout,locus,headless}`），`moon.mod` 的四个 `0.1.0` 不能锁定这些提交。[CI 工作流](../.github/workflows/ci.yml)在推送到 `main` 和拉取请求时，按完整提交 SHA 检出四个上游（`delta` `7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e`、`layout` `4639a577273d97fd9635fa73a875f631819d268f`、`locus` `51ecabf64e1aa16a222e028e22092f531191ebab`、`headless` `c0b970aba56d39059986fb3fc1bf9ca65e6ab001`），并安装指定版本的 MoonBit。要单独检查最新上游，在 Actions → CI → Run workflow 中勾选 `upstream_main`。两种模式都在 Linux 和 macOS 上运行统一门禁。macOS 另需 iOS 模拟器，Android 专用作业还要求 SDK、NDK 和模拟器。
 
-更新依赖时，先确认 delta 的修复已进入远端 `main`，再核对 layout 和 locus。用干净检出验证三个远端提交并运行上述门禁，通过后再更新 CI 中的 SHA。当前 Android 的 SDK 和 NDK 版本同时受 CI、Gradle 与构建脚本约束，升级时一起核对。
+更新依赖时，先确认 delta 的修复已进入远端 `main`，再核对 layout、locus 与 headless。用干净检出验证四个远端提交并运行上述门禁，通过后再更新 CI 中的 SHA。当前 Android 的 SDK 和 NDK 版本同时受 CI、Gradle 与构建脚本约束，升级时一起核对。
 
 ### 7.2 逐阶段提供运行证据
 
@@ -211,7 +211,8 @@ Phase 2 在 100% 保留 Phase 1 既有包与门禁的基础上，提供面向业
 
 - 每个持续挂载的组件、条件分支（`ViewCtx::mount_dynamic`）、虚拟列表行与导航/抽屉页面都在独立的 `@delta.OwnerScope`（通过 `rt.try_create_child_scope` 创建）中仅构建一次（Run-Once）。
 - 在 MoonBit Native Perceus RC 下，按钮 `on_press`、指针 `on_pointer`、滚动 `on_scroll`、输入框 `on_change`/`on_focus`/`on_state_change`、图片 `on_loaded`/`on_failed`、导航/抽屉事务回调及画布 `on_prepare`/`on_pointer`/`on_a11y_action` 极易捕获 `Ref[ViewHandle]`、控制器（持有 `UiCore` 引用）或业务 `RxList`，形成 `UiCore -> callback_slot -> closure -> Ref/Controller/RxList -> UiCore` 强引用环。
-- `src/ui/` 为所有用户回调槽位在对应子作用域登记 `on_cleanup`：作用域销毁时**主动将回调槽位置空并移除句柄表项**，打破闭环，且 `UiApp::dispose` 严禁以掩盖性的 `.clear()` 绕过 `on_cleanup` 记账，确保任何遗漏在 `active_callback_slot_count()` 与 C11 RSS 门禁上立即红灯。
+- `src/ui/` 视图作用域回调槽位统一使用 `@delta.ScopedAction` / `@delta.ScopedCallback` / `@delta.ScopedCell` 托管，并在对应子作用域登记 `on_cleanup`：作用域销毁时**主动将回调槽位置空并移除句柄表项**，打破闭环，且 `UiApp::dispose` 严禁以掩盖性的 `.clear()` 绕过 `on_cleanup` 记账，确保任何遗漏在 `active_callback_slot_count()` 与 C11 RSS 门禁上立即红灯。
+- 虚拟列表的变高前缀和、最大宽区间查询与 `ListPatch::Reorder` 合法性校验统一委托 `@headless`（`FenwickSizes` / `SpanMaxTree` / `validate_reorder_info`），`src/ui/` 仅内部依赖 `@headless` 而不向公开 `.mbti` 门面暴露任何 `@headless` 类型；`src/ui_wire/` 统一委托 `@locus.validate_frame_view` 校验内嵌画布帧。
 
 ### 8.3 四方共享塑形文本池（`1..2147483647`）
 
@@ -222,12 +223,12 @@ Phase 2 在 100% 保留 Phase 1 既有包与门禁的基础上，提供面向业
 
 - [src/ui_native/](../src/ui_native/entry.mbt) 作为 Phase 2 唯一 `foreign_library` 导出入口，公开 `pub fn register_app_root(root : (@ui.ViewCtx) -> Unit) -> Unit`（兼容 `set_root`），并经 [scripts/check-ui-abi.py](../scripts/check-ui-abi.py) 强制校验恰好 `1` 个 `moonbit_init`、全部 10 个导出符号与 `#borrow` 边界。
 - **外部独立多包业务仓库接入（推荐）**：真实业务工程位于 `basis` 仓库之外，拥有独立 `moon.mod`（声明依赖 `fluxionlab/basis@0.1.0`、`fluxionlab/delta@0.1.0`、`fluxionlab/layout@0.1.0`、`fluxionlab/locus@0.1.0`）与多个业务子包（如 `src/models/`、`src/pages/`）。因 MoonBit `1.0.0-rc2` C 后端仅发射最终 `foreign_library` 根包自身声明的 `#export_name`（依赖子包中的 `#export_name` 会被 DCE 裁剪），提供两种等价方式：
-  1. **只读桥接构建（零模板样板）**：在 `basis` 仓库根执行 `bash scripts/build-ui-root.sh --external-mod <ext-dir> --entry-pkg <pkg> --entry-fn <fn> [--out <dir>]`，在临时 `_build` 目录自动生成薄 `foreign_library` 包装模块（`fn init` 调用 `@ui_native.register_app_root(@app_entry_pkg.<fn>)` 并转发全部 9 个 `#export_name("basis_ui_*")` 符号），不向外部业务仓库或 `basis` 源码树写入任何文件，直接产出通过 `check-ui-abi.py` 与 `basis_ui_roundtrip --verify-default-root` 的 `ui_native.{a,c}`；
+  1. **只读桥接构建（零模板样板）**：在 `basis` 仓库根或任意调用目录（相对路径按调用方 `$PWD` 解析）执行 `bash scripts/build-ui-root.sh --external-mod <ext-dir> --entry-pkg <pkg> --entry-fn <fn> [--out <dir>]`，在临时 `_build` 目录自动桥接四上游（`delta`/`layout`/`locus`/`headless`）并生成薄 `foreign_library` 包装模块（`fn init` 调用 `@ui_native.register_app_root(@app_entry_pkg.<fn>)` 并转发全部 9 个 `#export_name("basis_ui_*")` 符号），不向外部业务仓库或 `basis` 源码树写入任何文件，直接产出通过 `check-ui-abi.py` 与 `basis_ui_roundtrip --verify-default-root` 的 `ui_native.{a,c}`；
   2. **外部仓自持薄入口包**：外部仓库亦可自行声明 `pkgtype(kind: "foreign_library")` 入口包，在 `fn init` 调用 `@ui_native.register_app_root(...)` 并转发 9 个 `basis_ui_*` 导出后，将生成的 `.c` 产物直接传给 `--custom-root`。
 - **静态资源放置与双端独立应用打包**：外部静态图片等资源统一放置于独立目录（如 `<assets-dir>/icons/badge.png`），在 MoonBit UI 中通过 `"asset://icons/badge.png"` 引用：
   - **iOS 独立 `.app` 与 Simulator 烟测**（[scripts/build-ios-ui.sh](../scripts/build-ios-ui.sh)）：`bash scripts/build-ios-ui.sh --custom-root <out>/ui_native.c --assets-dir <assets-dir> --bundle-id <id> --app-name <name> --expect-asset asset://icons/badge.png --smoke-test`，不挂载依赖内置 Showcase 的 `BasisUIHostTests.xctest`，将资产复制到 `<App>.app/assets/` 并 ad-hoc 重签、校验 `_moonbit_init == 1`，在 Simulator 真实安装启动并校验首屏挂载、`asset://` 解码非零尺寸与零崩溃退出；
   - **Android 双 ABI APK 打包与 API 35 烟测**（[scripts/build-android-ui.sh](../scripts/build-android-ui.sh)）：`build` / `smoke` 模式通过 `--assets-dir <dir>` 经 Gradle `-PbasisAssetsDir=<abs_dir>` 只读合入 `android.sourceSets.main.assets.srcDir`（不污染 `platforms/android_ui/app/src/main/assets/`），校验 `arm64-v8a` / `x86_64` 双 ABI `.so` 均满足 `check-ui-jni.py`（42 个 JNI 方法）与 `moonbit_init == 1`，并在 API 35 模拟器执行安装启动与资产解码烟测；
-  - **双端宿主确定性与兼容性加固**：Xcode 工程配置 `-fwrapv -fno-strict-aliasing -ffp-contract=off`；C11 / iOS / Android C 桥接的事件序列号统一在 `INT32_MAX` 饱和递增防溢出；Android `BasisUIActivity` 覆盖 API 30–35 全版本返回键（含 Android 13 `SDK_INT == 33` 的 `OnBackInvokedCallback` 注册与反注册）；`BasisUIHost.requestFrameForInstance(int)` / `UiNative.requestFrameForInstance(int)` 提供按实例 ID 的静态异步唤醒入口。
+  - **双端宿主确定性与兼容性加固**：Xcode 工程配置 `-fwrapv -fno-strict-aliasing -ffp-contract=off`；C11 / iOS / Android C 桥接的事件序列号统一在 `INT32_MAX` 饱和递增防溢出；Android `StaticLayout` 普通文本与 Canvas 文本均按 `alignW = max(widthPx, maxLineWidthPx)` 执行水平对齐，iOS CoreText 硬换行统一覆盖独立 `\r`；双端图片解码均前置尺寸与 `64 MiB` 预算预检，Android 具备 OOM 降级、私有/注册表位图所有权分离与 `OP_UNREGISTER_IMAGE` / 同 ID 覆盖解绑回收防护；iOS 与 Android 统一 `alpha == 0` `tint` 语义，C11 宿主支持 UTF-16 代理对转 4 字节 UTF-8、孤立代理项 `IMAGE_FAILED` 上行及 `file:///` `%XX` 解码（拒绝 `%00` 与非法 `%`）；Android `BasisUIActivity` 覆盖 API 30–35 全版本返回键（含 Android 13 `SDK_INT == 33` 的 `OnBackInvokedCallback` 注册与反注册）；`BasisUIHost.requestFrameForInstance(int)` / `UiNative.requestFrameForInstance(int)` 提供按实例 ID 的静态异步唤醒入口。
 - **既有单文件快捷模式与 CI 仓外端到端门禁**：`scripts/build-ui-root.sh --custom <mbt-file> <fn-name>` 与 `scripts/test-ios-ui.sh --custom-root` 100% 向后兼容；[scripts/test-external-app.sh](../scripts/test-external-app.sh) 已接入 `scripts/test-ui-native.sh` 与三平台 CI，每次运行都在 `$BASIS_ROOT` 之外的真实临时目录动态生成含 2 个子包与外部 PNG 资产的只读多包业务工程并贯通 C11、iOS Simulator 与 Android API 35 端到端验证。完整操作步骤见 [docs/ui-v2/run.md](ui-v2/run.md)。
 
 ### 8.5 200 轮跨页面高压长稳验收口径
