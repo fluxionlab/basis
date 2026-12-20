@@ -3481,18 +3481,16 @@ pub fn UiApp::set_text_input_value(
 }
 
 ///|
-/// Programmatically focuses or blurs a `text_field` or `multiline_text_field`.
-pub fn UiApp::focus_text_input(
-  self : UiApp,
+fn UiCore::focus_text_input_internal(
+  self : UiCore,
   handle : ViewHandle,
   focused : Bool,
 ) -> Bool {
-  let c = self.core
   let vid = handle.view_id()
-  if c.disposed || vid <= 0 {
+  if self.disposed || vid <= 0 {
     return false
   }
-  match c.views.get(vid) {
+  match self.views.get(vid) {
     Some(v) if v.kind == @ui_wire.ViewKind::TextField ||
       v.kind == @ui_wire.ViewKind::MultilineTextField =>
       match v.text_input {
@@ -3500,13 +3498,16 @@ pub fn UiApp::focus_text_input(
           let was_pinned = ti.focused || ti.marked_start >= 0
           if ti.focused != focused {
             ti.focused = focused
-            c.dirty_text_inputs[vid] = ()
-            c.plain_scroll_kb_dirty = true
-            c.notify_dirty_outside_flush()
+            if ti.props_basis_version < ti.native_version {
+              ti.props_basis_version = ti.native_version
+            }
+            self.dirty_text_inputs[vid] = ()
+            self.plain_scroll_kb_dirty = true
+            self.notify_dirty_outside_flush()
           }
           let now_pinned = ti.focused || ti.marked_start >= 0
           if now_pinned != was_pinned {
-            c.virtual_list_dirty = true
+            self.virtual_list_dirty = true
           }
           true
         }
@@ -3514,6 +3515,69 @@ pub fn UiApp::focus_text_input(
       }
     _ => false
   }
+}
+
+///|
+fn UiCore::dismiss_keyboard_internal(self : UiCore) -> Bool {
+  if self.disposed {
+    return false
+  }
+  let mut blurred_any = false
+  for vid, v in self.views {
+    if v.kind == @ui_wire.ViewKind::TextField ||
+      v.kind == @ui_wire.ViewKind::MultilineTextField {
+      match v.text_input {
+        Some(ti) if ti.focused => {
+          let was_pinned = ti.focused || ti.marked_start >= 0
+          ti.focused = false
+          if ti.props_basis_version < ti.native_version {
+            ti.props_basis_version = ti.native_version
+          }
+          self.dirty_text_inputs[vid] = ()
+          self.plain_scroll_kb_dirty = true
+          let now_pinned = ti.focused || ti.marked_start >= 0
+          if now_pinned != was_pinned {
+            self.virtual_list_dirty = true
+          }
+          blurred_any = true
+        }
+        _ => ()
+      }
+    }
+  }
+  if blurred_any {
+    self.notify_dirty_outside_flush()
+  }
+  blurred_any
+}
+
+///|
+/// Programmatically focuses or blurs a `text_field` or `multiline_text_field`.
+pub fn UiApp::focus_text_input(
+  self : UiApp,
+  handle : ViewHandle,
+  focused : Bool,
+) -> Bool {
+  self.core.focus_text_input_internal(handle, focused)
+}
+
+///|
+/// Programmatically focuses or blurs a mounted `text_field` or `multiline_text_field`
+/// from component code (`ViewCtx`).
+pub fn ViewCtx::focus_text_input(
+  self : ViewCtx,
+  handle : ViewHandle,
+  focused : Bool,
+) -> Bool {
+  self.core.focus_text_input_internal(handle, focused)
+}
+
+///|
+/// Blurs any currently focused `text_field` or `multiline_text_field` in this app,
+/// requesting the host to dismiss the virtual keyboard. Returns `true` if at least
+/// one input was blurred, or `false` if none was focused.
+pub fn ViewCtx::dismiss_keyboard(self : ViewCtx) -> Bool {
+  self.core.dismiss_keyboard_internal()
 }
 
 ///|

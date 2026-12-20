@@ -12,6 +12,7 @@ import android.graphics.PorterDuffColorFilter;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.os.Bundle;
+import android.os.IBinder;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.NoCopySpan;
@@ -38,6 +39,7 @@ import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputConnectionWrapper;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ScrollView;
@@ -163,6 +165,101 @@ public final class BasisUIViews {
             // Prevent Android automatic initial focus search from focusing the first EditText on mount.
             setFocusableInTouchMode(true);
             setDescendantFocusability(FOCUS_BEFORE_DESCENDANTS);
+        }
+
+        private static boolean isInsideEditTextNode(View view) {
+            View cur = view;
+            while (cur != null) {
+                if (cur instanceof EditTextNodeView || cur instanceof EditText) {
+                    return true;
+                }
+                ViewParent parent = cur.getParent();
+                cur = (parent instanceof View) ? (View) parent : null;
+            }
+            return false;
+        }
+
+        private static boolean isPointInsideProtectedKeyboardView(
+                ViewGroup parent, float x, float y) {
+            for (int i = parent.getChildCount() - 1; i >= 0; i--) {
+                View child = parent.getChildAt(i);
+                if (child == null || child.getVisibility() != View.VISIBLE) {
+                    continue;
+                }
+                if (child instanceof NodeView && ((NodeView) child).isA11yIsolated()) {
+                    continue;
+                }
+                float childX = x + parent.getScrollX() - child.getLeft() - child.getTranslationX();
+                float childY = y + parent.getScrollY() - child.getTop() - child.getTranslationY();
+                boolean inBounds =
+                        childX >= 0f
+                                && childX < child.getWidth()
+                                && childY >= 0f
+                                && childY < child.getHeight();
+                if (child instanceof EditTextNodeView
+                        || child instanceof EditText
+                        || child instanceof ButtonNodeView) {
+                    if (inBounds) {
+                        return true;
+                    }
+                    continue;
+                }
+                if (child instanceof ViewGroup) {
+                    boolean clips =
+                            child instanceof ScrollNodeView
+                                    || child instanceof ScrollView
+                                    || (child instanceof NodeView
+                                            && ((NodeView) child).isClipsToBounds());
+                    if (!inBounds && clips) {
+                        continue;
+                    }
+                    if (isPointInsideProtectedKeyboardView((ViewGroup) child, childX, childY)) {
+                        return true;
+                    }
+                    if (inBounds
+                            && child instanceof NodeView
+                            && (((NodeView) child).isPointerEventsEnabled()
+                                    || ((NodeView) child).handlesOwnTouchEvents())) {
+                        return false;
+                    }
+                }
+            }
+            return false;
+        }
+
+        private void hideSoftKeyboard(View focusedView) {
+            Context ctx = getContext();
+            if (ctx == null) {
+                return;
+            }
+            Object service = ctx.getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (!(service instanceof InputMethodManager)) {
+                return;
+            }
+            IBinder token = (focusedView != null) ? focusedView.getWindowToken() : null;
+            if (token == null) {
+                token = getWindowToken();
+            }
+            if (token != null) {
+                ((InputMethodManager) service).hideSoftInputFromWindow(token, 0);
+            }
+        }
+
+        @Override
+        public boolean dispatchTouchEvent(MotionEvent ev) {
+            if (ev != null && ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                View focused = findFocus();
+                if (focused != null
+                        && isInsideEditTextNode(focused)
+                        && !isPointInsideProtectedKeyboardView(this, ev.getX(), ev.getY())) {
+                    hideSoftKeyboard(focused);
+                    requestFocus();
+                    if (focused.isFocused()) {
+                        focused.clearFocus();
+                    }
+                }
+            }
+            return super.dispatchTouchEvent(ev);
         }
 
         @Override

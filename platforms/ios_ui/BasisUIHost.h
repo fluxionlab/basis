@@ -11,7 +11,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 void BasisUIEnsureMoonBitInit(void);
 
-@interface BasisUIHost : NSObject <BasisUIHostSink>
+@interface BasisUIHost : NSObject <BasisUIHostSink, UIGestureRecognizerDelegate>
 
 @property (nonatomic, readonly) int32_t hostGen;
 @property (nonatomic, readonly) int32_t lastSeq;
@@ -42,6 +42,7 @@ void BasisUIEnsureMoonBitInit(void);
 @property (nonatomic, readonly) int32_t lastHapticSeq;
 @property (nonatomic, readonly) basis_ui_haptic_kind_t lastHapticKind;
 @property (nonatomic, readonly) UIView *rootContainerView;
+@property (nonatomic, readonly, nullable) UITapGestureRecognizer *keyboardDismissTapGesture;
 
 - (instancetype)initWithHostGen:(int32_t)hostGen
                     poolStartId:(int32_t)poolStartId

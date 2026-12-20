@@ -561,6 +561,8 @@ UI_ALLOWED_METHODS: dict[str, set[str]] = {
         "component",
         "computed",
         "dark_mode",
+        "dismiss_keyboard",
+        "focus_text_input",
         "font_scale",
         "keyboard_inset",
         "mount_dynamic",

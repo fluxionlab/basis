@@ -574,6 +574,7 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
         _innerScrollView.clipsToBounds = YES;
         _innerScrollView.opaque = NO;
         _innerScrollView.backgroundColor = UIColor.clearColor;
+        _innerScrollView.keyboardDismissMode = UIScrollViewKeyboardDismissModeOnDrag;
         _innerScrollView.delegate = self;
         _scrollAllowedByProps = YES;
         _canvasPreemptCount = 0;

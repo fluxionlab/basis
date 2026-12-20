@@ -7,6 +7,7 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.os.Handler;
+import android.os.IBinder;
 import android.os.Looper;
 import android.text.Layout;
 import android.text.StaticLayout;
@@ -18,6 +19,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.view.accessibility.AccessibilityNodeProvider;
+import android.view.inputmethod.InputMethodManager;
 
 import java.io.File;
 import java.io.IOException;
@@ -2487,6 +2489,20 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
     @Override
     public void focusFallbackContainer() {
         if (rootContainer != null) {
+            View focused = rootContainer.findFocus();
+            Context ctx = rootContainer.getContext();
+            if (ctx != null) {
+                Object service = ctx.getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (service instanceof InputMethodManager) {
+                    IBinder token = (focused != null) ? focused.getWindowToken() : null;
+                    if (token == null) {
+                        token = rootContainer.getWindowToken();
+                    }
+                    if (token != null) {
+                        ((InputMethodManager) service).hideSoftInputFromWindow(token, 0);
+                    }
+                }
+            }
             rootContainer.requestFocus();
         }
     }

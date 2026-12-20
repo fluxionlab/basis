@@ -617,6 +617,8 @@ pub fn[T : Eq] ViewCtx::atom(Self, T) -> @core.Atom[T]
 pub fn ViewCtx::component(Self, (Self) -> Unit) -> Unit
 pub fn[T : Eq] ViewCtx::computed(Self, () -> T) -> @core.Computed[T]
 pub fn ViewCtx::dark_mode(Self) -> Bool
+pub fn ViewCtx::dismiss_keyboard(Self) -> Bool
+pub fn ViewCtx::focus_text_input(Self, ViewHandle, Bool) -> Bool
 pub fn ViewCtx::font_scale(Self) -> Double
 pub fn ViewCtx::keyboard_inset(Self) -> Double
 pub fn ViewCtx::mount_dynamic(Self, () -> Bool, (Self) -> Unit) -> Unit
