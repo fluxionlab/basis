@@ -1792,9 +1792,10 @@ static void test_select_root_and_diagnostics(void) {
   /* Invalid root_kind rejected without clobbering the active root. */
   assert(basis_ui_select_root(BASIS_UI_ROOT_ENDURANCE_COMPOSITE) == 1);
   assert(basis_ui_select_root(BASIS_UI_ROOT_MEDIA_FORMS) == 1);
+  assert(basis_ui_select_root(BASIS_UI_ROOT_MODAL_SHEET_INTERACTIVE) == 1);
   assert(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE) == 1);
   assert(basis_ui_select_root(-1) == 0);
-  assert(basis_ui_select_root(6) == 0);
+  assert(basis_ui_select_root(7) == 0);
   assert(basis_ui_select_root(99) == 0);
 
   int32_t inst = basis_ui_mount(1, 390.0, 844.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0);

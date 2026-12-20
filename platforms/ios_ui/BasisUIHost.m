@@ -10,7 +10,6 @@
 #include <string.h>
 
 static NSInteger gBasisUiActiveCallDepth = 0;
-static _Thread_local int32_t gBasisUiSuppressInteractiveWakeDepth = 0;
 
 void BasisUIEnsureMoonBitInit(void) {
     static dispatch_once_t onceToken;
@@ -458,7 +457,7 @@ static void basisUIScheduleCoalescedFlush(BasisUIWakeBox *box, int32_t instance,
 }
 
 static void basisUIWakeCB(void *ctx, int32_t instance) {
-    if (ctx == NULL || instance <= 0 || gBasisUiSuppressInteractiveWakeDepth > 0) {
+    if (ctx == NULL || instance <= 0) {
         return;
     }
     BasisUIWakeBox *box = (__bridge BasisUIWakeBox *)ctx;
@@ -2239,18 +2238,11 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
     if (self.activeInstance <= 0) {
         return -1;
     }
-    BOOL suppressWake = !self.autoFlushInteractiveEvents;
-    if (suppressWake) {
-        gBasisUiSuppressInteractiveWakeDepth += 1;
-    }
     int32_t flags = [self dispatchCanvasPointerForViewId:viewId
                                                pointerId:pointerId
                                                     kind:kind
                                                    point:point
                                                 instance:self.activeInstance];
-    if (suppressWake) {
-        gBasisUiSuppressInteractiveWakeDepth -= 1;
-    }
     if (flags >= 0) {
         [self scheduleAutoFlushIfNeeded];
     }

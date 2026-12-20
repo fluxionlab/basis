@@ -784,3 +784,256 @@ test "M-01-S1 DEF-02 regression: wake_pending never latches across None->Some ha
   assert_eq(host.text_pool().violation_count(), 0)
   assert_eq(host.text_pool().premature_release_count(), 0)
 }
+
+///|
+test "M-01-S2 DEF-03 regression: ModalDialog backdrop real Box touch (PointerDown+PointerUp) dismisses when dismissible, ignores cancel and dismissible=false" {
+  let modal = @ui.ModalDialogController::new()
+  let dismiss_count = Ref(0)
+  let app = @ui.UiApp::mount(
+    ctx => {
+      @ui.stack(ctx)
+      ..children(sctx => {
+        @ui.static_text(sctx, "Base").a11y(label="Base")
+        @ui.modal_dialog(sctx, controller=modal)
+        ..a11y(role=@ui_wire.A11yRole::Dialog, label="Touch Modal")
+        ..on_dismiss(() => dismiss_count.val = dismiss_count.val + 1)
+        .mount()
+      })
+      .mount()
+    },
+    host_gen=1,
+    width=390.0,
+    height=844.0,
+    scale=2.0,
+  ).unwrap()
+  let host = @ui.VirtualMobileHost::new(host_gen=1)
+  assert_true(host.tick(app))
+
+  // 1. Non-dismissible modal: real Box touch (PointerDown + PointerUp) intercepts hits but MUST NOT close.
+  assert_true(
+    modal.present(
+      key="locked",
+      dismissible=false,
+      backdrop_label="Modal Overlay Backdrop",
+      mctx => @ui.static_text(mctx, "Locked").a11y(label="Locked"),
+    ),
+  )
+  assert_true(host.tick(app))
+  let locked_backdrop = host
+    .find_by_a11y_label("Modal Overlay Backdrop")
+    .unwrap()
+  assert_eq(locked_backdrop.kind, @ui_wire.ViewKind::Box)
+  assert_true(locked_backdrop.box_style.pointer_events())
+  assert_true(
+    app.enqueue_event_bytes(
+      host.encode_pointer(
+        locked_backdrop.view_id,
+        @ui.PointerKind::Down,
+        12.0,
+        12.0,
+      ),
+    ),
+  )
+  assert_true(
+    app.enqueue_event_bytes(
+      host.encode_pointer(
+        locked_backdrop.view_id,
+        @ui.PointerKind::Up,
+        12.0,
+        12.0,
+      ),
+    ),
+  )
+  assert_true(host.tick(app))
+  assert_true(modal.is_open())
+  assert_eq(dismiss_count.val, 0)
+
+  // 2. Dismissible modal: PointerDown -> PointerCancel -> PointerUp must NOT dismiss.
+  assert_true(
+    modal.present(
+      key="open_touch",
+      dismissible=true,
+      backdrop_label="Modal Overlay Backdrop",
+      mctx => @ui.static_text(mctx, "Open").a11y(label="Open"),
+    ),
+  )
+  assert_true(host.tick(app))
+  let open_backdrop = host.find_by_a11y_label("Modal Overlay Backdrop").unwrap()
+  assert_eq(open_backdrop.kind, @ui_wire.ViewKind::Box)
+  assert_true(open_backdrop.box_style.pointer_events())
+  assert_true(
+    app.enqueue_event_bytes(
+      host.encode_pointer(
+        open_backdrop.view_id,
+        @ui.PointerKind::Down,
+        12.0,
+        12.0,
+      ),
+    ),
+  )
+  assert_true(
+    app.enqueue_event_bytes(
+      host.encode_pointer(
+        open_backdrop.view_id,
+        @ui.PointerKind::Cancel,
+        12.0,
+        12.0,
+      ),
+    ),
+  )
+  assert_true(
+    app.enqueue_event_bytes(
+      host.encode_pointer(
+        open_backdrop.view_id,
+        @ui.PointerKind::Up,
+        12.0,
+        12.0,
+      ),
+    ),
+  )
+  assert_true(host.tick(app))
+  assert_true(modal.is_open())
+  assert_eq(dismiss_count.val, 0)
+
+  // 3. Dismissible modal: real Box touch (PointerDown + PointerUp) MUST close and fire on_dismiss once!
+  assert_true(
+    app.enqueue_event_bytes(
+      host.encode_pointer(
+        open_backdrop.view_id,
+        @ui.PointerKind::Down,
+        16.0,
+        16.0,
+      ),
+    ),
+  )
+  assert_true(
+    app.enqueue_event_bytes(
+      host.encode_pointer(
+        open_backdrop.view_id,
+        @ui.PointerKind::Up,
+        16.0,
+        16.0,
+      ),
+    ),
+  )
+  assert_true(host.tick(app))
+  assert_false(modal.is_open())
+  assert_eq(dismiss_count.val, 1)
+
+  assert_true(app.dispose(host.text_pool()))
+  host.destroy()
+  assert_true(app.is_strictly_clean())
+  assert_eq(host.text_pool().violation_count(), 0)
+  assert_eq(host.text_pool().premature_release_count(), 0)
+}
+
+///|
+test "M-01-S2 DEF-05 regression: canvas_pointer never triggers spurious wake or latches wake_pending across subsequent out-of-frame updates" {
+  let wakes = Ref(0)
+  let suppress_host_wake = Ref(false)
+  let canvas_handle : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let ext_atom : Ref[@delta.Atom[Int32]?] = Ref(None)
+  let drag_atom : Ref[@delta.Atom[Int32]?] = Ref(None)
+  let app = @ui.UiApp::mount(
+    ctx => {
+      let ea = ctx.atom(0)
+      let da = ctx.atom(0)
+      ext_atom.val = Some(ea)
+      drag_atom.val = Some(da)
+      @ui.column(ctx)
+      ..children(cctx => {
+        @ui.text(cctx, () => "ext=\{ea.get()} drag=\{da.get()}").a11y(
+          label="WakeStatus",
+        )
+        canvas_handle.val = @ui.canvas_view(cctx)
+          ..style(
+            @layout.flex_column().with_size(
+              @layout.px(200.0),
+              @layout.px(200.0),
+            ),
+          )
+          ..on_pointer(pctx => {
+            pctx.consume()
+            da.set(da.peek() + 1)
+            pctx.mark_dirty()
+          })
+          .handle()
+      })
+      .mount()
+    },
+    host_gen=1,
+    width=390.0,
+    height=844.0,
+    scale=2.0,
+  ).unwrap()
+  let host = @ui.VirtualMobileHost::new(host_gen=1)
+  assert_true(host.tick(app))
+  app.set_wake_handler(
+    Some(() => if !suppress_host_wake.val { wakes.val = wakes.val + 1 }),
+  )
+
+  // Simulate manual replay mode (!autoFlushInteractiveEvents) during canvas_pointer.
+  suppress_host_wake.val = true
+  let down_flags = app.canvas_pointer(
+    1,
+    canvas_handle.val,
+    1,
+    @ui.CanvasPointerKind::Down,
+    20.0,
+    20.0,
+  )
+  let up_flags = app.canvas_pointer(
+    1,
+    canvas_handle.val,
+    1,
+    @ui.CanvasPointerKind::Up,
+    24.0,
+    24.0,
+  )
+  suppress_host_wake.val = false
+  assert_true(down_flags >= 0)
+  assert_true(up_flags >= 0)
+  // canvas_pointer itself must NOT trigger spurious out-of-frame wake even if host does not suppress.
+  let down2 = app.canvas_pointer(
+    1,
+    canvas_handle.val,
+    2,
+    @ui.CanvasPointerKind::Down,
+    30.0,
+    30.0,
+  )
+  let up2 = app.canvas_pointer(
+    1,
+    canvas_handle.val,
+    2,
+    @ui.CanvasPointerKind::Up,
+    32.0,
+    32.0,
+  )
+  assert_true(down2 >= 0)
+  assert_true(up2 >= 0)
+  assert_eq(wakes.val, 0)
+
+  // Without calling manual tick/flush, a subsequent out-of-frame Atom update MUST fire wake_handler!
+  ext_atom.val.unwrap().set(1)
+  assert_eq(wakes.val, 1)
+
+  // Flushing drains both the canvas drag updates and the external Atom update cleanly.
+  assert_true(host.tick(app))
+  assert_eq(
+    host
+    .text_pool()
+    .text_of(
+      host.find_by_a11y_label("WakeStatus").unwrap().shaped_text
+      .unwrap()
+      .shaped_text_id(),
+    ),
+    Some("ext=1 drag=4"),
+  )
+
+  assert_true(app.dispose(host.text_pool()))
+  host.destroy()
+  assert_true(app.is_strictly_clean())
+  assert_eq(host.text_pool().violation_count(), 0)
+  assert_eq(host.text_pool().premature_release_count(), 0)
+}

@@ -165,6 +165,7 @@ public final class BasisUIGeometryUnitTest {
     @Test
     public void mediaFormsConstantsAndImageUriValidation() {
         assertEquals(5, BasisUIGeometry.ROOT_MEDIA_FORMS);
+        assertEquals(6, BasisUIGeometry.ROOT_MODAL_SHEET_INTERACTIVE);
         assertEquals(16, BasisUIGeometry.OP_REGISTER_IMAGE);
         assertEquals(17, BasisUIGeometry.OP_UNREGISTER_IMAGE);
         assertEquals(14, BasisUIGeometry.UPLINK_TEXT_INPUT_SUBMIT);

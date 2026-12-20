@@ -1,7 +1,8 @@
 ///|
 test "ui_native select_root(3..4) mount canvas_pointer invalid and dispose" {
   assert_eq(@ui_native.select_root(-1), 0)
-  assert_eq(@ui_native.select_root(6), 0)
+  assert_eq(@ui_native.select_root(7), 0)
+  assert_eq(@ui_native.select_root(6), 1)
   assert_eq(@ui_native.select_root(5), 1)
   let inst5 = @ui_native.mount(1, 390.0, 844.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0)
   assert_true(inst5 > 0)

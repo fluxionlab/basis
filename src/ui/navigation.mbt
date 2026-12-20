@@ -313,6 +313,22 @@ fn NavOverlayRecord::mount_modal_entry(
                 Some(slot) => self.core.press_handlers[b_vid] = slot
                 None => ()
               }
+              let pointer_armed : Ref[Bool] = Ref(false)
+              attach_pointer_handler(self.core, brec, ev => {
+                match ev.kind() {
+                  Down => pointer_armed.val = true
+                  Cancel => pointer_armed.val = false
+                  Up =>
+                    if pointer_armed.val {
+                      pointer_armed.val = false
+                      if self.modal_dismissible &&
+                        !self.detached &&
+                        !self.core.disposed {
+                        ignore(self.dismiss_modal())
+                      }
+                    }
+                }
+              })
             }
           }
           None => ()

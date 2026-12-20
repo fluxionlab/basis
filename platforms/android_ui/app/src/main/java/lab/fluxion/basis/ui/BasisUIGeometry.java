@@ -20,6 +20,7 @@ public final class BasisUIGeometry {
     public static final int ROOT_NAV_CANVAS_GOLDEN = 3;
     public static final int ROOT_ENDURANCE_COMPOSITE = 4;
     public static final int ROOT_MEDIA_FORMS = 5;
+    public static final int ROOT_MODAL_SHEET_INTERACTIVE = 6;
 
     public static final int VIEW_COLUMN = 1;
     public static final int VIEW_ROW = 2;

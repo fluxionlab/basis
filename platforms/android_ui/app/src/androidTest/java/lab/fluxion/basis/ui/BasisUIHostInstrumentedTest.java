@@ -7446,16 +7446,16 @@ public final class BasisUIHostInstrumentedTest {
     public void modalDialogRolesTwoLevelIsolationBackPriorityAndMultiPageBottomSheet() {
         try (ActivityScenario<BasisUIActivity> scenario =
                 ActivityScenario.launch(BasisUIActivity.class)) {
-            waitForMounted(scenario);
+            awaitMounted(scenario);
             BasisUIHost[] fhostHolder = new BasisUIHost[1];
-            FrameLayout[] stageHolder = new FrameLayout[1];
+            BasisUIViews.RootContainerView[] stageHolder = new BasisUIViews.RootContainerView[1];
             try {
                 scenario.onActivity(activity -> {
-                    FrameLayout stage = new FrameLayout(activity);
-                    stage.setLayoutParams(new FrameLayout.LayoutParams(390, 600));
-                    activity.rootContainer.addView(stage);
+                    BasisUIViews.RootContainerView stage =
+                            new BasisUIViews.RootContainerView(activity);
+                    activity.screen.addView(stage, new FrameLayout.LayoutParams(390, 600));
                     stageHolder[0] = stage;
-                    BasisUIHost fhost = new BasisUIHost(activity, 96, stage, null);
+                    BasisUIHost fhost = new BasisUIHost(96, 1, 2.0, stage);
                     fhostHolder[0] = fhost;
 
                     byte[] frame = new byte[4096];
@@ -7628,6 +7628,183 @@ public final class BasisUIHostInstrumentedTest {
             } finally {
                 scenario.onActivity(activity -> {
                     if (fhostHolder[0] != null) {
+                        assertEquals(0, fhostHolder[0].destroyHost());
+                        fhostHolder[0] = null;
+                    }
+                    if (stageHolder[0] != null && stageHolder[0].getParent() instanceof ViewGroup) {
+                        ((ViewGroup) stageHolder[0].getParent()).removeView(stageHolder[0]);
+                    }
+                    assertEquals(1, activity.uiHost.selectRoot(BasisUIGeometry.ROOT_SHOWCASE));
+                });
+            }
+        }
+    }
+
+    @Test
+    public void modalDialogRealTouchBackdropAndMultiPageBottomSheetGestureDismissEndToEnd() {
+        try (ActivityScenario<BasisUIActivity> scenario =
+                ActivityScenario.launch(BasisUIActivity.class)) {
+            awaitMounted(scenario);
+            BasisUIHost[] fhostHolder = new BasisUIHost[1];
+            BasisUIViews.RootContainerView[] stageHolder = new BasisUIViews.RootContainerView[1];
+            int[] instHolder = new int[1];
+            try {
+                scenario.onActivity(activity -> {
+                    BasisUIViews.RootContainerView stage =
+                            new BasisUIViews.RootContainerView(activity);
+                    activity.screen.addView(stage, new FrameLayout.LayoutParams(390, 600));
+                    stageHolder[0] = stage;
+                    BasisUIHost fhost = new BasisUIHost(97, 1, 2.0, stage);
+                    fhost.deterministicMeasure = false;
+                    fhost.autoFlushInteractiveEvents = false;
+                    fhostHolder[0] = fhost;
+
+                    int inst =
+                            fhost.mountRoot(
+                                    BasisUIGeometry.ROOT_MODAL_SHEET_INTERACTIVE,
+                                    390.0,
+                                    600.0,
+                                    false,
+                                    0.0,
+                                    0.0,
+                                    0.0,
+                                    0.0);
+                    assertTrue(inst > 0);
+                    instHolder[0] = inst;
+                    fhost.setActiveInstance(inst);
+                    assertEquals(1, fhost.tickInstance(inst));
+
+                    BasisUIViews.NodeView baseContent =
+                            fhost.viewWithAccessibilityLabel("Base Content");
+                    BasisUIViews.TextNodeView statusText =
+                            (BasisUIViews.TextNodeView)
+                                    fhost.viewWithAccessibilityLabel("Interactive Status");
+                    BasisUIViews.BottomSheetNodeView sheet =
+                            (BasisUIViews.BottomSheetNodeView)
+                                    fhost.viewWithAccessibilityLabel("Interactive BottomSheet");
+                    BasisUIViews.ModalDialogNodeView modal =
+                            (BasisUIViews.ModalDialogNodeView)
+                                    fhost.viewWithAccessibilityLabel("Interactive ModalDialog");
+                    BasisUIViews.ButtonNodeView openSheetBtn =
+                            (BasisUIViews.ButtonNodeView)
+                                    fhost.viewWithAccessibilityLabel("Open Two-Page Sheet");
+                    assertNotNull(baseContent);
+                    assertNotNull(statusText);
+                    assertNotNull(sheet);
+                    assertNotNull(modal);
+                    assertNotNull(openSheetBtn);
+
+                    // 1. Open 2-page BottomSheet -> page 1 invisible & isolated, page 2 visible & active.
+                    assertTrue(openSheetBtn.triggerPress());
+                    assertEquals(1, fhost.tickInstance(inst));
+                    assertEquals(2, sheet.getChildCount());
+                    BasisUIViews.NodeView sheetPage1 = (BasisUIViews.NodeView) sheet.getChildAt(0);
+                    BasisUIViews.NodeView sheetPage2 = (BasisUIViews.NodeView) sheet.getChildAt(1);
+                    assertTrue(baseContent.isA11yIsolated());
+                    assertFalse(sheet.isA11yIsolated());
+                    assertTrue(sheetPage1.isA11yIsolated());
+                    assertEquals(View.INVISIBLE, sheetPage1.getVisibility());
+                    assertFalse(sheetPage2.isA11yIsolated());
+                    assertEquals(View.VISIBLE, sheetPage2.getVisibility());
+                    assertTrue(statusText.renderedText.contains("SD:2 SDM:0 P1D:0 P2D:0"));
+
+                    // 2. Present non-dismissible Alert modal over open 2-page BottomSheet.
+                    BasisUIViews.ButtonNodeView sheetLockedBtn =
+                            (BasisUIViews.ButtonNodeView)
+                                    fhost.viewWithAccessibilityLabel("Sheet Present Locked Alert");
+                    assertNotNull(sheetLockedBtn);
+                    assertTrue(sheetLockedBtn.triggerPress());
+                    assertEquals(1, fhost.tickInstance(inst));
+                    assertTrue(modal.isModalOpen());
+                    assertFalse(modal.isA11yIsolated());
+                    assertTrue(sheet.isA11yIsolated());
+                    assertTrue(baseContent.isA11yIsolated());
+                    assertSame(modal, BasisUIActivity.findInteractiveBackTarget(stage));
+
+                    BasisUIViews.NodeView alertCard =
+                            fhost.viewWithAccessibilityLabel("Locked Alert Card");
+                    BasisUIViews.NodeView lockedBackdrop =
+                            fhost.viewWithAccessibilityLabel("Modal Overlay Backdrop");
+                    assertNotNull(alertCard);
+                    assertNotNull(lockedBackdrop);
+                    assertEquals(BasisUIGeometry.A11Y_ALERT, alertCard.getA11yRole());
+
+                    // 3. Real Android MotionEvent touch on non-dismissible backdrop intercepts but MUST NOT close.
+                    long t0 = SystemClock.uptimeMillis();
+                    MotionEvent lDown =
+                            MotionEvent.obtain(t0, t0, MotionEvent.ACTION_DOWN, 12f, 12f, 0);
+                    MotionEvent lUp =
+                            MotionEvent.obtain(t0, t0 + 10, MotionEvent.ACTION_UP, 12f, 12f, 0);
+                    assertTrue(lockedBackdrop.onTouchEvent(lDown));
+                    assertTrue(lockedBackdrop.onTouchEvent(lUp));
+                    lDown.recycle();
+                    lUp.recycle();
+                    assertEquals(1, fhost.tickInstance(inst));
+                    assertTrue(modal.isModalOpen());
+                    assertTrue(statusText.renderedText.contains("MO:1 MK:locked_alert MDM:0"));
+
+                    // Back transaction on non-dismissible modal MUST be rejected.
+                    assertTrue(modal.beginInteractiveTransaction() > 0);
+                    assertTrue(modal.commitInteractiveTransaction());
+                    assertEquals(1, fhost.tickInstance(inst));
+                    assertTrue(modal.isModalOpen());
+                    assertTrue(statusText.renderedText.contains("MO:1 MK:locked_alert MDM:0 MC:0"));
+
+                    // 4. Replace with dismissible Dialog modal -> real MotionEvent touch on backdrop MUST close!
+                    BasisUIViews.ButtonNodeView replaceBtn =
+                            (BasisUIViews.ButtonNodeView)
+                                    fhost.viewWithAccessibilityLabel("Replace With Dismissible");
+                    assertNotNull(replaceBtn);
+                    assertTrue(replaceBtn.triggerPress());
+                    assertEquals(1, fhost.tickInstance(inst));
+                    BasisUIViews.NodeView dialogCard =
+                            fhost.viewWithAccessibilityLabel("Dismissible Dialog Card");
+                    BasisUIViews.NodeView openBackdrop =
+                            fhost.viewWithAccessibilityLabel("Modal Overlay Backdrop");
+                    assertNotNull(dialogCard);
+                    assertNotNull(openBackdrop);
+                    assertEquals(BasisUIGeometry.A11Y_DIALOG, dialogCard.getA11yRole());
+
+                    long t1 = SystemClock.uptimeMillis();
+                    MotionEvent dDown =
+                            MotionEvent.obtain(t1, t1, MotionEvent.ACTION_DOWN, 12f, 12f, 0);
+                    MotionEvent dUp =
+                            MotionEvent.obtain(t1, t1 + 10, MotionEvent.ACTION_UP, 12f, 12f, 0);
+                    assertTrue(openBackdrop.onTouchEvent(dDown));
+                    assertTrue(openBackdrop.onTouchEvent(dUp));
+                    dDown.recycle();
+                    dUp.recycle();
+                    assertEquals(1, fhost.tickInstance(inst));
+                    assertEquals(1, fhost.tickInstance(inst));
+                    assertFalse(modal.isModalOpen());
+                    assertFalse(sheet.isA11yIsolated());
+                    assertTrue(baseContent.isA11yIsolated());
+                    assertTrue(statusText.renderedText.contains("MO:0 MK: MDM:1 MC:0 MD:2"));
+                    assertSame(sheet, BasisUIActivity.findInteractiveBackTarget(stage));
+
+                    // 5. Real interactive gesture commit on 2-page BottomSheet -> full-stack disposal!
+                    assertTrue(sheet.beginInteractiveTransaction() > 0);
+                    assertTrue(sheet.updateInteractiveTransactionProgress(0.65));
+                    assertEquals(1, fhost.tickInstance(inst));
+                    assertTrue(sheet.commitInteractiveTransaction());
+                    assertEquals(1, fhost.tickInstance(inst));
+                    assertEquals(1, fhost.tickInstance(inst));
+                    assertEquals(0, sheet.getChildCount());
+                    assertFalse(baseContent.isA11yIsolated());
+                    assertTrue(statusText.renderedText.contains("SD:0 SDM:1 P1D:1 P2D:1"));
+
+                    assertEquals(1, fhost.disposeInstance(inst));
+                    instHolder[0] = 0;
+                    assertEquals(0, fhost.destroyHost());
+                    fhostHolder[0] = null;
+                });
+            } finally {
+                scenario.onActivity(activity -> {
+                    if (fhostHolder[0] != null) {
+                        if (instHolder[0] > 0) {
+                            fhostHolder[0].disposeInstance(instHolder[0]);
+                            instHolder[0] = 0;
+                        }
                         assertEquals(0, fhostHolder[0].destroyHost());
                         fhostHolder[0] = null;
                     }

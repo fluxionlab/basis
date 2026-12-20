@@ -2603,6 +2603,17 @@ BOOL BasisUISyncParentBottomSheetIsolation(
     self.layer.sublayerTransform = CATransform3DIdentity;
 }
 
+- (BOOL)accessibilityPerformEscape {
+    if (!self.isModalOpen || self.a11yIsolated || self.hostSink == nil) {
+        return NO;
+    }
+    int32_t txId = [self beginInteractiveTransaction];
+    if (txId <= 0) {
+        return NO;
+    }
+    return [self commitInteractiveTransaction];
+}
+
 - (void)willMoveToSuperview:(UIView *)newSuperview {
     [super willMoveToSuperview:newSuperview];
     if (newSuperview == nil && !_detached && self.superview != nil) {

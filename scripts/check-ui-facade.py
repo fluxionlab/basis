@@ -1077,6 +1077,7 @@ def discover_blueprint_paths(repo_root: Path) -> list[Path]:
         repo_root / "src/ui_demos/nav_canvas_demo.mbt",
         repo_root / "src/ui_demos/endurance_demo.mbt",
         repo_root / "src/ui_demos/media_forms_demo.mbt",
+        repo_root / "src/ui_demos/modal_sheet_demo.mbt",
     ]
     paths = list(required)
     docs_ui = repo_root / "docs/ui-v2"

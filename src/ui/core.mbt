@@ -3259,7 +3259,24 @@ fn UiApp::canvas_pointer_raw(
   guard !c.disposed && host_gen == c.host_gen && view_id > 0 else { return -1 }
   guard CanvasPointerKind::from_code(kind_code) is Some(kind) else { return -1 }
   match c.canvases.get(view_id) {
-    Some(canvas) => canvas.route_pointer(c, pointer_id, kind, x, y)
+    Some(canvas) => {
+      // Synchronous host-driven pointer arbitration: the host controls whether
+      // to flush (e.g. `scheduleAutoFlushIfNeeded` vs manual replay), so suppress
+      // out-of-frame auto-wake here to avoid spurious flushes or latching
+      // `wake_pending = true` across the host boundary (`DEF-05`).
+      // Flush reactive scheduler tasks immediately while suppressed so no
+      // shared `Effect` stays stuck in `@delta`'s `scheduled == true` state,
+      // ensuring any subsequent out-of-frame `Atom` write on the same or any
+      // other effect reliably triggers `on_wake` without requiring a manual tick.
+      let prev_suppress = c.scheduler.suppress_auto_wake.val
+      c.scheduler.suppress_auto_wake.val = true
+      let result = canvas.route_pointer(c, pointer_id, kind, x, y)
+      if !c.disposed {
+        c.scheduler.flush()
+      }
+      c.scheduler.suppress_auto_wake.val = prev_suppress
+      result
+    }
     None => -1
   }
 }

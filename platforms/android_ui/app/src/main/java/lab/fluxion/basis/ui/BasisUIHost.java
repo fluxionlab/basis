@@ -99,7 +99,6 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
     private final AtomicBoolean hostDestroyed = new AtomicBoolean(false);
     private final AtomicInteger wakeCount = new AtomicInteger(0);
     private final AtomicInteger pendingWakeInstance = new AtomicInteger(0);
-    private static final ThreadLocal<Integer> suppressInteractiveWakeDepth = new ThreadLocal<>();
     private int wakeFlushCount;
 
     private final Runnable coalescedFlushRunnable = () -> {
@@ -1516,10 +1515,6 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
 
     @Override
     void onWake(int instance) {
-        Integer depth = suppressInteractiveWakeDepth.get();
-        if (depth != null && depth > 0) {
-            return;
-        }
         scheduleCoalescedFlush(instance, true);
     }
 
@@ -2410,27 +2405,9 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
         if (activeInstance <= 0) {
             return -1;
         }
-        boolean suppressWake = !autoFlushInteractiveEvents;
-        int prevDepth = 0;
-        if (suppressWake) {
-            Integer d = suppressInteractiveWakeDepth.get();
-            prevDepth = (d != null) ? d : 0;
-            suppressInteractiveWakeDepth.set(prevDepth + 1);
-        }
-        int flags;
-        try {
-            flags =
-                    dispatchCanvasPointer(
-                            viewId, pointerId, kind, logicalX, logicalY, activeInstance);
-        } finally {
-            if (suppressWake) {
-                if (prevDepth == 0) {
-                    suppressInteractiveWakeDepth.remove();
-                } else {
-                    suppressInteractiveWakeDepth.set(prevDepth);
-                }
-            }
-        }
+        int flags =
+                dispatchCanvasPointer(
+                        viewId, pointerId, kind, logicalX, logicalY, activeInstance);
         if (flags >= 0) {
             scheduleAutoFlushIfNeeded();
         }

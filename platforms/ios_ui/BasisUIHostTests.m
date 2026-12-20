@@ -4922,8 +4922,28 @@ static BOOL awaitWeakObjectNil(__weak id *weakRef, NSTimeInterval timeoutSec) {
         [canvasView touchesEnded:touchBackSet withEvent:nil];
         CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.03, false);
         XCTAssertEqual(host.acceptedFrames, framesBeforeManual);
-        XCTAssertEqual([host tickInstance:inst], 1);
+
+        // DEF-05 regression: without calling manual tickInstance, an explicit async wake
+        // MUST still flush both the pending canvas drag and any reactive updates cleanly!
+        int32_t wakeFlushesBefore = host.wakeFlushCount;
+        XCTAssertEqual(basis_ui_request_frame(inst), 1);
+        CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.05, false);
+        XCTAssertEqual(host.wakeFlushCount, wakeFlushesBefore + 1);
+        XCTAssertEqual(host.acceptedFrames, framesBeforeManual + 1);
         XCTAssertEqual([canvasView sampleLogicalRGBAWithX:40.0 y:60.0], 0x2563ebffU);
+
+        // Re-enabling autoFlushInteractiveEvents after manual canvas touch continues auto-flushing.
+        host.autoFlushInteractiveEvents = YES;
+        int32_t framesBeforeResume = host.acceptedFrames;
+        BasisUIRealTouch *touchAgain = [[BasisUIRealTouch alloc] initWithBasisPoint:CGPointMake(40.0, 60.0)];
+        NSSet<UITouch *> *touchAgainSet = [NSSet setWithObject:touchAgain];
+        [canvasView touchesBegan:touchAgainSet withEvent:nil];
+        touchAgain.basisPoint = CGPointMake(96.0, 60.0);
+        [canvasView touchesMoved:touchAgainSet withEvent:nil];
+        [canvasView touchesEnded:touchAgainSet withEvent:nil];
+        CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.05, false);
+        XCTAssertEqual(host.acceptedFrames, framesBeforeResume + 1);
+        XCTAssertEqual([canvasView sampleLogicalRGBAWithX:96.0 y:60.0], 0x2563ebffU);
 
         pushBtn = nil;
         canvasView = nil;
@@ -6299,219 +6319,6 @@ static void sampleUIImageCenterRGBA(UIImage *image, uint8_t outRGBA[4]) {
     [stage removeFromSuperview];
 }
 
-@end
-
-typedef struct BasisUICustomTreeScan {
-    NSInteger maxDepth;
-    NSUInteger nodeCount;
-    NSUInteger textCount;
-    NSUInteger buttonCount;
-} BasisUICustomTreeScan;
-
-static void scanBasisUICustomSubtree(
-    UIView *container,
-    NSInteger depth,
-    BasisUICustomTreeScan *outScan,
-    NSMutableArray<BasisUIButtonView *> *buttons) {
-    if (depth > 64) {
-        return;
-    }
-    for (UIView *sub in container.subviews) {
-        if ([sub isKindOfClass:[BasisUINodeView class]]) {
-            BasisUINodeView *node = (BasisUINodeView *)sub;
-            outScan->nodeCount += 1U;
-            if (depth > outScan->maxDepth) {
-                outScan->maxDepth = depth;
-            }
-            if ([node isKindOfClass:[BasisUIButtonView class]]) {
-                outScan->buttonCount += 1U;
-                [buttons addObject:(BasisUIButtonView *)node];
-            } else if ([node isKindOfClass:[BasisUITextView class]]) {
-                outScan->textCount += 1U;
-            }
-            scanBasisUICustomSubtree(node.contentContainerView, depth + 1, outScan, buttons);
-        } else {
-            scanBasisUICustomSubtree(sub, depth, outScan, buttons);
-        }
-    }
-}
-
-static NSString * _Nullable readCustomExpectEnv(NSString *name) {
-    NSDictionary<NSString *, NSString *> *env = NSProcessInfo.processInfo.environment;
-    NSString *val = env[name];
-    if (val.length == 0U) {
-        val = env[[@"TEST_RUNNER_" stringByAppendingString:name]];
-    }
-    return (val.length > 0U) ? val : nil;
-}
-
-@interface BasisUICustomRootTests : XCTestCase
-@end
-
-@implementation BasisUICustomRootTests
-
-- (void)testDefaultCustomRootMountAndInteractiveUIKit {
-    UIWindow *window = awaitLiveAppWindow(self);
-    XCTAssertNotNil(window);
-
-    // Confirm live host view controller mounted whatever default root is linked.
-    BasisUIHostViewController *vc = (BasisUIHostViewController *)window.rootViewController;
-    XCTAssertTrue([vc isKindOfClass:[BasisUIHostViewController class]]);
-    XCTAssertTrue(vc.mounted);
-    XCTAssertNotNil(vc.uiHost);
-    XCTAssertGreaterThan(vc.uiHost.activeViewCount, 0U);
-
-    // Mount an isolated instance directly against the linked default active_root (no basis_ui_select_root).
-    UIView *stage1 = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 844.0)];
-    [window addSubview:stage1];
-    BasisUIHost *host1 = [[BasisUIHost alloc] initWithHostGen:1
-                                                  poolStartId:1
-                                            rootContainerView:stage1];
-    host1.deterministicMeasure = NO;
-
-    int32_t inst = basis_ui_mount(1, 390.0, 844.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0);
-    XCTAssertGreaterThan(inst, 0);
-    host1.activeInstance = inst;
-    XCTAssertEqual([host1 tickInstance:inst], 1);
-
-    BasisUICustomTreeScan scan = {0, 0U, 0U, 0U};
-    NSMutableArray<BasisUIButtonView *> *buttons = [NSMutableArray array];
-    scanBasisUICustomSubtree(stage1, 1, &scan, buttons);
-    [buttons sortUsingComparator:^NSComparisonResult(BasisUIButtonView *a, BasisUIButtonView *b) {
-        if (a.viewId < b.viewId) {
-            return NSOrderedAscending;
-        }
-        if (a.viewId > b.viewId) {
-            return NSOrderedDescending;
-        }
-        return NSOrderedSame;
-    }];
-
-    XCTAssertGreaterThanOrEqual(scan.maxDepth, 2);
-    XCTAssertGreaterThanOrEqual(scan.nodeCount, 3U);
-    XCTAssertGreaterThanOrEqual(scan.textCount, 1U);
-    XCTAssertGreaterThanOrEqual(scan.buttonCount, 1U);
-
-    // Idle frame: 0 ops, 0 layout solves, 0 text measures.
-    XCTAssertEqual([host1 tickInstance:inst], 1);
-    XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_OPS), 0);
-    XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_LAYOUT_SOLVES), 0);
-    XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_TEXT_MEASURES), 0);
-
-    // Real CoreText drawing pass without re-shaping during draw.
-    [host1 renderTreeForCoreTextVerification];
-    XCTAssertGreaterThan(host1.coreTextDrawCount, 0);
-    XCTAssertEqual(host1.reShapeDuringDrawCount, 0);
-
-    NSString *expectButton = readCustomExpectEnv(@"BASIS_CUSTOM_EXPECT_BUTTON");
-    NSString *expectLabel = readCustomExpectEnv(@"BASIS_CUSTOM_EXPECT_LABEL");
-    NSString *expectBefore = readCustomExpectEnv(@"BASIS_CUSTOM_EXPECT_BEFORE");
-    NSString *expectAfter = readCustomExpectEnv(@"BASIS_CUSTOM_EXPECT_AFTER");
-
-    BasisUIButtonView *targetBtn = buttons.firstObject;
-    if (expectButton != nil) {
-        BasisUINodeView *found = [host1 viewWithAccessibilityLabel:expectButton];
-        XCTAssertTrue([found isKindOfClass:[BasisUIButtonView class]],
-                      @"Expected button '%@' not found in default root", expectButton);
-        targetBtn = (BasisUIButtonView *)found;
-    }
-    XCTAssertNotNil(targetBtn);
-
-    BasisUITextView *targetLabel = nil;
-    if (expectLabel != nil) {
-        BasisUINodeView *found = [host1 viewWithAccessibilityLabel:expectLabel];
-        XCTAssertTrue([found isKindOfClass:[BasisUITextView class]],
-                      @"Expected label '%@' not found in default root", expectLabel);
-        targetLabel = (BasisUITextView *)found;
-        if (expectBefore != nil) {
-            XCTAssertEqualObjects(targetLabel.renderedText, expectBefore);
-        }
-    }
-
-    // Trigger real button press and verify frame mutation + CoreText draw.
-    int32_t drawsBefore = host1.coreTextDrawCount;
-    XCTAssertTrue([targetBtn triggerPress]);
-    XCTAssertEqual([host1 tickInstance:inst], 1);
-    int32_t pressOps = basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_OPS);
-    XCTAssertGreaterThan(pressOps, 0);
-
-    [host1 renderTreeForCoreTextVerification];
-    XCTAssertGreaterThan(host1.coreTextDrawCount, drawsBefore);
-    XCTAssertEqual(host1.reShapeDuringDrawCount, 0);
-
-    int labelMatched = 0;
-    if (expectLabel != nil && expectAfter != nil) {
-        BasisUINodeView *foundAfter = [host1 viewWithAccessibilityLabel:expectLabel];
-        XCTAssertTrue([foundAfter isKindOfClass:[BasisUITextView class]]);
-        XCTAssertEqualObjects(((BasisUITextView *)foundAfter).renderedText, expectAfter);
-        labelMatched = 1;
-    }
-
-    // Reconnect to hostGen=2 with fresh pool >= 5000 and verify old host drains to 0.
-    targetBtn = nil;
-    targetLabel = nil;
-    [buttons removeAllObjects];
-    XCTAssertEqual([host1 reconnectInstance:inst
-                                 newHostGen:2
-                                       size:CGSizeMake(430.0, 932.0)
-                                      scale:3.0
-                                   darkMode:YES
-                                   safeArea:UIEdgeInsetsMake(47.0, 0.0, 34.0, 0.0)],
-                   1);
-    XCTAssertTrue([host1 isPoolClean]);
-    XCTAssertEqual(host1.activeViewCount, 0U);
-    XCTAssertEqual(countBasisNodeViewsInSubtree(stage1), 0U);
-    XCTAssertEqual(host1.cfReleaseCount, host1.cfAllocCount);
-    XCTAssertEqual([host1 deinitPool], 0U);
-    [stage1 removeFromSuperview];
-
-    UIView *stage2 = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 430.0, 932.0)];
-    [window addSubview:stage2];
-    BasisUIHost *host2 = [[BasisUIHost alloc] initWithHostGen:2
-                                                  poolStartId:5000
-                                            rootContainerView:stage2];
-    host2.deterministicMeasure = NO;
-    host2.activeInstance = inst;
-    XCTAssertEqual([host2 tickInstance:inst], 1);
-    XCTAssertGreaterThan(host2.activeViewCount, 0U);
-    [host2 renderTreeForCoreTextVerification];
-    XCTAssertGreaterThan(host2.coreTextDrawCount, 0);
-    XCTAssertEqual(host2.reShapeDuringDrawCount, 0);
-
-    if (expectLabel != nil && expectAfter != nil) {
-        BasisUINodeView *foundReconnect = [host2 viewWithAccessibilityLabel:expectLabel];
-        XCTAssertTrue([foundReconnect isKindOfClass:[BasisUITextView class]]);
-        XCTAssertEqualObjects(((BasisUITextView *)foundReconnect).renderedText, expectAfter);
-    }
-
-    // Strict teardown verification.
-    XCTAssertEqual([host2 disposeInstance:inst], 1);
-    [CATransaction flush];
-    XCTAssertTrue([host2 isPoolClean]);
-    XCTAssertEqual(host2.activeViewCount, 0U);
-    XCTAssertEqual(countBasisNodeViewsInSubtree(stage2), 0U);
-    XCTAssertEqual(host2.cfReleaseCount, host2.cfAllocCount);
-    XCTAssertEqual(host2.textPool->active_count, 0U);
-    XCTAssertEqual(host2.textPool->violation_count, 0);
-    XCTAssertEqual(host2.textPool->premature_release_count, 0);
-    XCTAssertEqual(host2.activeCanvasBackingCount, 0);
-    XCTAssertEqual(host2.reShapeDuringDrawCount, 0);
-    XCTAssertEqual([host2 deinitPool], 0U);
-    [stage2 removeFromSuperview];
-
-    fprintf(
-        stdout,
-        "BASIS_UI_IOS_CUSTOM_ROOT depth=%ld views=%lu texts=%lu buttons=%lu "
-        "press_ops=%" PRId32 " reconnect=1 label_matched=%d clean=1\n",
-        (long)scan.maxDepth,
-        (unsigned long)scan.nodeCount,
-        (unsigned long)scan.textCount,
-        (unsigned long)scan.buttonCount,
-        pressOps,
-        labelMatched);
-    fflush(stdout);
-}
-
 - (void)testModalDialogRolesTwoLevelIsolationFocusRestoreAndMultiPageBottomSheet {
     UIWindow *window = [[UIWindow alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 600.0)];
     UIView *stage = [[UIView alloc] initWithFrame:window.bounds];
@@ -6744,6 +6551,425 @@ static NSString * _Nullable readCustomExpectEnv(NSString *name) {
     XCTAssertEqual(host.activeViewCount, 0U);
     XCTAssertEqual([host deinitPool], 0U);
     [stage removeFromSuperview];
+}
+
+- (void)testModalDialogRealTouchBackdropAndMultiPageBottomSheetGestureDismissEndToEnd {
+    UIWindow *window = awaitLiveAppWindow(self);
+    XCTAssertNotNil(window);
+
+    UIView *stage = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 700.0)];
+    [window.rootViewController.view addSubview:stage];
+
+    __weak BasisUIModalDialogView *weakModal = nil;
+    __weak BasisUIBottomSheetView *weakSheet = nil;
+    @autoreleasepool {
+        BasisUIHost *host = [[BasisUIHost alloc] initWithHostGen:97
+                                                     poolStartId:1
+                                               rootContainerView:stage];
+        host.deterministicMeasure = NO;
+        host.enableSystemHaptics = NO;
+        host.autoFlushInteractiveEvents = NO;
+
+        XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_MODAL_SHEET_INTERACTIVE), 1);
+        int32_t inst = basis_ui_mount(97, 390.0, 700.0, 2.0, 0, 20.0, 0.0, 16.0, 0.0);
+        XCTAssertGreaterThan(inst, 0);
+        host.activeInstance = inst;
+        XCTAssertEqual([host tickInstance:inst], 1);
+        [stage layoutIfNeeded];
+
+        BasisUINodeView *baseContent = [host viewWithAccessibilityLabel:@"Base Content"];
+        BasisUITextView *statusText =
+            (BasisUITextView *)[host viewWithAccessibilityLabel:@"Interactive Status"];
+        BasisUIBottomSheetView *sheet =
+            (BasisUIBottomSheetView *)[host viewWithAccessibilityLabel:@"Interactive BottomSheet"];
+        BasisUIModalDialogView *modal =
+            (BasisUIModalDialogView *)[host viewWithAccessibilityLabel:@"Interactive ModalDialog"];
+        BasisUIButtonView *openSheetBtn =
+            (BasisUIButtonView *)[host viewWithAccessibilityLabel:@"Open Two-Page Sheet"];
+
+        XCTAssertTrue([baseContent isKindOfClass:[BasisUINodeView class]]);
+        XCTAssertTrue([statusText isKindOfClass:[BasisUITextView class]]);
+        XCTAssertTrue([sheet isKindOfClass:[BasisUIBottomSheetView class]]);
+        XCTAssertTrue([modal isKindOfClass:[BasisUIModalDialogView class]]);
+        XCTAssertTrue([openSheetBtn isKindOfClass:[BasisUIButtonView class]]);
+        XCTAssertNotNil(sheet.dismissPanGesture);
+        XCTAssertEqual(modal.gestureRecognizers.count, 0U);
+        weakModal = modal;
+        weakSheet = sheet;
+
+        // 1. Open 2-page BottomSheet -> only page 2 visible & unisolated, page 1 hidden & isolated.
+        XCTAssertTrue([openSheetBtn triggerPress]);
+        XCTAssertEqual([host tickInstance:inst], 1);
+        [stage layoutIfNeeded];
+
+        XCTAssertEqual(sheet.contentContainerView.subviews.count, 2U);
+        BasisUINodeView *sheetPage1 = (BasisUINodeView *)sheet.contentContainerView.subviews[0];
+        BasisUINodeView *sheetPage2 = (BasisUINodeView *)sheet.contentContainerView.subviews[1];
+        XCTAssertTrue(baseContent.a11yIsolated);
+        XCTAssertFalse(sheet.a11yIsolated);
+        XCTAssertTrue(sheetPage1.hidden);
+        XCTAssertTrue(sheetPage1.a11yIsolated);
+        XCTAssertFalse(sheetPage2.hidden);
+        XCTAssertFalse(sheetPage2.a11yIsolated);
+        XCTAssertTrue([statusText.renderedText containsString:@"SD:2 SDM:0 P1D:0 P2D:0"]);
+
+        // 2. Present non-dismissible Alert ModalDialog over the open 2-page BottomSheet.
+        BasisUIButtonView *sheetLockedBtn =
+            (BasisUIButtonView *)[host viewWithAccessibilityLabel:@"Sheet Present Locked Alert"];
+        XCTAssertTrue([sheetLockedBtn isKindOfClass:[BasisUIButtonView class]]);
+        XCTAssertTrue([sheetLockedBtn triggerPress]);
+        XCTAssertEqual([host tickInstance:inst], 1);
+        [stage layoutIfNeeded];
+
+        XCTAssertTrue(modal.isModalOpen);
+        XCTAssertFalse(modal.a11yIsolated);
+        XCTAssertTrue(modal.accessibilityViewIsModal);
+        XCTAssertTrue(sheet.a11yIsolated);
+        XCTAssertTrue(baseContent.a11yIsolated);
+
+        BasisUINodeView *alertCard = [host viewWithAccessibilityLabel:@"Locked Alert Card"];
+        BasisUINodeView *lockedBackdrop =
+            [host viewWithAccessibilityLabel:@"Modal Overlay Backdrop"];
+        XCTAssertNotNil(alertCard);
+        XCTAssertNotNil(lockedBackdrop);
+        XCTAssertEqual(alertCard.a11yRole, BASIS_UI_A11Y_ALERT);
+        XCTAssertTrue(lockedBackdrop.pointerEventsEnabled);
+        XCTAssertEqual([modal hitTest:CGPointMake(12.0, 12.0) withEvent:nil], lockedBackdrop);
+
+        // 3. Real UIKit touch (touchesBegan + touchesEnded) on non-dismissible backdrop MUST NOT dismiss!
+        BasisUIRealTouch *lockedTouch =
+            [[BasisUIRealTouch alloc] initWithBasisPoint:CGPointMake(12.0, 12.0)];
+        NSSet<UITouch *> *lockedTouchSet = [NSSet setWithObject:lockedTouch];
+        [lockedBackdrop touchesBegan:lockedTouchSet withEvent:nil];
+        [lockedBackdrop touchesEnded:lockedTouchSet withEvent:nil];
+        XCTAssertEqual([host tickInstance:inst], 1);
+        XCTAssertTrue(modal.isModalOpen);
+        XCTAssertTrue([statusText.renderedText containsString:@"MO:1 MK:locked_alert MDM:0 MC:0 MD:0 BT:0"]);
+
+        // VoiceOver escape on non-dismissible modal MUST also be blocked!
+        (void)[modal accessibilityPerformEscape];
+        XCTAssertEqual([host tickInstance:inst], 1);
+        XCTAssertTrue(modal.isModalOpen);
+        XCTAssertTrue([statusText.renderedText containsString:@"MO:1 MK:locked_alert MDM:0 MC:0 MD:0"]);
+
+        // 4. Replace with dismissible Dialog modal -> real UIKit touch on backdrop MUST dismiss!
+        BasisUIButtonView *replaceBtn =
+            (BasisUIButtonView *)[host viewWithAccessibilityLabel:@"Replace With Dismissible"];
+        XCTAssertTrue([replaceBtn isKindOfClass:[BasisUIButtonView class]]);
+        XCTAssertTrue([replaceBtn triggerPress]);
+        XCTAssertEqual([host tickInstance:inst], 1);
+        // Departing modal entry disposes in on_frame_accepted() after host confirms DestroyView;
+        // tick once more to flush the cleanup's reactive MD:1 counter update.
+        XCTAssertEqual([host tickInstance:inst], 1);
+        [stage layoutIfNeeded];
+
+        BasisUINodeView *dialogCard = [host viewWithAccessibilityLabel:@"Dismissible Dialog Card"];
+        BasisUINodeView *openBackdrop =
+            [host viewWithAccessibilityLabel:@"Modal Overlay Backdrop"];
+        XCTAssertNotNil(dialogCard);
+        XCTAssertNotNil(openBackdrop);
+        XCTAssertEqual(dialogCard.a11yRole, BASIS_UI_A11Y_DIALOG);
+        XCTAssertEqual([modal hitTest:CGPointMake(12.0, 12.0) withEvent:nil], openBackdrop);
+        XCTAssertTrue([statusText.renderedText containsString:@"MO:1 MK:dismissible_dialog MDM:0 MC:0 MD:1"]);
+
+        // Cancelled touch must NOT dismiss.
+        BasisUIRealTouch *cancelTouch =
+            [[BasisUIRealTouch alloc] initWithBasisPoint:CGPointMake(12.0, 12.0)];
+        NSSet<UITouch *> *cancelTouchSet = [NSSet setWithObject:cancelTouch];
+        [openBackdrop touchesBegan:cancelTouchSet withEvent:nil];
+        [openBackdrop touchesCancelled:cancelTouchSet withEvent:nil];
+        [openBackdrop touchesEnded:cancelTouchSet withEvent:nil];
+        XCTAssertEqual([host tickInstance:inst], 1);
+        XCTAssertTrue(modal.isModalOpen);
+
+        // Real completed touch (touchesBegan + touchesEnded) MUST dismiss modal & restore BottomSheet!
+        BasisUIRealTouch *dismissTouch =
+            [[BasisUIRealTouch alloc] initWithBasisPoint:CGPointMake(12.0, 12.0)];
+        NSSet<UITouch *> *dismissTouchSet = [NSSet setWithObject:dismissTouch];
+        [openBackdrop touchesBegan:dismissTouchSet withEvent:nil];
+        [openBackdrop touchesEnded:dismissTouchSet withEvent:nil];
+        XCTAssertEqual([host tickInstance:inst], 1);
+        XCTAssertEqual([host tickInstance:inst], 1);
+        [stage layoutIfNeeded];
+
+        XCTAssertFalse(modal.isModalOpen);
+        XCTAssertFalse(modal.userInteractionEnabled);
+        XCTAssertFalse(sheet.a11yIsolated);
+        XCTAssertTrue(sheet.accessibilityViewIsModal);
+        XCTAssertTrue(baseContent.a11yIsolated);
+        XCTAssertTrue([statusText.renderedText containsString:@"MO:0 MK: MDM:1 MC:0 MD:2"]);
+
+        // 5. Re-open dismissible modal from BottomSheet and dismiss via VoiceOver accessibilityPerformEscape.
+        BasisUIButtonView *sheetDismissibleBtn =
+            (BasisUIButtonView *)[host viewWithAccessibilityLabel:@"Sheet Present Dismissible"];
+        XCTAssertTrue([sheetDismissibleBtn isKindOfClass:[BasisUIButtonView class]]);
+        XCTAssertTrue([sheetDismissibleBtn triggerPress]);
+        XCTAssertEqual([host tickInstance:inst], 1);
+        XCTAssertTrue(modal.isModalOpen);
+
+        XCTAssertTrue([modal accessibilityPerformEscape]);
+        XCTAssertEqual([host tickInstance:inst], 1);
+        XCTAssertEqual([host tickInstance:inst], 1);
+        [stage layoutIfNeeded];
+        XCTAssertFalse(modal.isModalOpen);
+        XCTAssertFalse(sheet.a11yIsolated);
+        XCTAssertTrue([statusText.renderedText containsString:@"MO:0 MK: MDM:2 MC:1 MD:3"]);
+
+        // 6. Real interactive gesture transaction on 2-page BottomSheet -> full-stack disposal!
+        int32_t sheetTxId = [sheet beginInteractiveTransaction];
+        XCTAssertGreaterThan(sheetTxId, 0);
+        XCTAssertTrue([sheet updateInteractiveTransactionProgress:0.65]);
+        XCTAssertEqual([host tickInstance:inst], 1);
+        XCTAssertTrue([sheet commitInteractiveTransaction]);
+        XCTAssertEqual([host tickInstance:inst], 1);
+        XCTAssertEqual([host tickInstance:inst], 1);
+        [stage layoutIfNeeded];
+
+        XCTAssertEqual(sheet.contentContainerView.subviews.count, 0U);
+        XCTAssertFalse(baseContent.a11yIsolated);
+        XCTAssertTrue([statusText.renderedText containsString:@"SD:0 SDM:1 P1D:1 P2D:1"]);
+
+        baseContent = nil;
+        statusText = nil;
+        sheet = nil;
+        modal = nil;
+        openSheetBtn = nil;
+        sheetPage1 = nil;
+        sheetPage2 = nil;
+        sheetLockedBtn = nil;
+        alertCard = nil;
+        lockedBackdrop = nil;
+        replaceBtn = nil;
+        dialogCard = nil;
+        openBackdrop = nil;
+        sheetDismissibleBtn = nil;
+
+        XCTAssertEqual([host disposeInstance:inst], 1);
+        XCTAssertTrue([host isPoolClean]);
+        XCTAssertEqual(host.activeViewCount, 0U);
+        XCTAssertEqual([host deinitPool], 0U);
+        [CATransaction flush];
+    }
+
+    XCTAssertTrue(awaitWeakObjectNil(&weakModal, 1.0));
+    XCTAssertTrue(awaitWeakObjectNil(&weakSheet, 1.0));
+    XCTAssertNil(weakModal);
+    XCTAssertNil(weakSheet);
+    [stage removeFromSuperview];
+    XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE), 1);
+}
+
+@end
+
+typedef struct BasisUICustomTreeScan {
+    NSInteger maxDepth;
+    NSUInteger nodeCount;
+    NSUInteger textCount;
+    NSUInteger buttonCount;
+} BasisUICustomTreeScan;
+
+static void scanBasisUICustomSubtree(
+    UIView *container,
+    NSInteger depth,
+    BasisUICustomTreeScan *outScan,
+    NSMutableArray<BasisUIButtonView *> *buttons) {
+    if (depth > 64) {
+        return;
+    }
+    for (UIView *sub in container.subviews) {
+        if ([sub isKindOfClass:[BasisUINodeView class]]) {
+            BasisUINodeView *node = (BasisUINodeView *)sub;
+            outScan->nodeCount += 1U;
+            if (depth > outScan->maxDepth) {
+                outScan->maxDepth = depth;
+            }
+            if ([node isKindOfClass:[BasisUIButtonView class]]) {
+                outScan->buttonCount += 1U;
+                [buttons addObject:(BasisUIButtonView *)node];
+            } else if ([node isKindOfClass:[BasisUITextView class]]) {
+                outScan->textCount += 1U;
+            }
+            scanBasisUICustomSubtree(node.contentContainerView, depth + 1, outScan, buttons);
+        } else {
+            scanBasisUICustomSubtree(sub, depth, outScan, buttons);
+        }
+    }
+}
+
+static NSString * _Nullable readCustomExpectEnv(NSString *name) {
+    NSDictionary<NSString *, NSString *> *env = NSProcessInfo.processInfo.environment;
+    NSString *val = env[name];
+    if (val.length == 0U) {
+        val = env[[@"TEST_RUNNER_" stringByAppendingString:name]];
+    }
+    return (val.length > 0U) ? val : nil;
+}
+
+@interface BasisUICustomRootTests : XCTestCase
+@end
+
+@implementation BasisUICustomRootTests
+
+- (void)testDefaultCustomRootMountAndInteractiveUIKit {
+    UIWindow *window = awaitLiveAppWindow(self);
+    XCTAssertNotNil(window);
+
+    // Confirm live host view controller mounted whatever default root is linked.
+    BasisUIHostViewController *vc = (BasisUIHostViewController *)window.rootViewController;
+    XCTAssertTrue([vc isKindOfClass:[BasisUIHostViewController class]]);
+    XCTAssertTrue(vc.mounted);
+    XCTAssertNotNil(vc.uiHost);
+    XCTAssertGreaterThan(vc.uiHost.activeViewCount, 0U);
+
+    // Mount an isolated instance directly against the linked default active_root (no basis_ui_select_root).
+    UIView *stage1 = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 844.0)];
+    [window addSubview:stage1];
+    BasisUIHost *host1 = [[BasisUIHost alloc] initWithHostGen:1
+                                                  poolStartId:1
+                                            rootContainerView:stage1];
+    host1.deterministicMeasure = NO;
+
+    int32_t inst = basis_ui_mount(1, 390.0, 844.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0);
+    XCTAssertGreaterThan(inst, 0);
+    host1.activeInstance = inst;
+    XCTAssertEqual([host1 tickInstance:inst], 1);
+
+    BasisUICustomTreeScan scan = {0, 0U, 0U, 0U};
+    NSMutableArray<BasisUIButtonView *> *buttons = [NSMutableArray array];
+    scanBasisUICustomSubtree(stage1, 1, &scan, buttons);
+    [buttons sortUsingComparator:^NSComparisonResult(BasisUIButtonView *a, BasisUIButtonView *b) {
+        if (a.viewId < b.viewId) {
+            return NSOrderedAscending;
+        }
+        if (a.viewId > b.viewId) {
+            return NSOrderedDescending;
+        }
+        return NSOrderedSame;
+    }];
+
+    XCTAssertGreaterThanOrEqual(scan.maxDepth, 2);
+    XCTAssertGreaterThanOrEqual(scan.nodeCount, 3U);
+    XCTAssertGreaterThanOrEqual(scan.textCount, 1U);
+    XCTAssertGreaterThanOrEqual(scan.buttonCount, 1U);
+
+    // Idle frame: 0 ops, 0 layout solves, 0 text measures.
+    XCTAssertEqual([host1 tickInstance:inst], 1);
+    XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_OPS), 0);
+    XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_LAYOUT_SOLVES), 0);
+    XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_TEXT_MEASURES), 0);
+
+    // Real CoreText drawing pass without re-shaping during draw.
+    [host1 renderTreeForCoreTextVerification];
+    XCTAssertGreaterThan(host1.coreTextDrawCount, 0);
+    XCTAssertEqual(host1.reShapeDuringDrawCount, 0);
+
+    NSString *expectButton = readCustomExpectEnv(@"BASIS_CUSTOM_EXPECT_BUTTON");
+    NSString *expectLabel = readCustomExpectEnv(@"BASIS_CUSTOM_EXPECT_LABEL");
+    NSString *expectBefore = readCustomExpectEnv(@"BASIS_CUSTOM_EXPECT_BEFORE");
+    NSString *expectAfter = readCustomExpectEnv(@"BASIS_CUSTOM_EXPECT_AFTER");
+
+    BasisUIButtonView *targetBtn = buttons.firstObject;
+    if (expectButton != nil) {
+        BasisUINodeView *found = [host1 viewWithAccessibilityLabel:expectButton];
+        XCTAssertTrue([found isKindOfClass:[BasisUIButtonView class]],
+                      @"Expected button '%@' not found in default root", expectButton);
+        targetBtn = (BasisUIButtonView *)found;
+    }
+    XCTAssertNotNil(targetBtn);
+
+    BasisUITextView *targetLabel = nil;
+    if (expectLabel != nil) {
+        BasisUINodeView *found = [host1 viewWithAccessibilityLabel:expectLabel];
+        XCTAssertTrue([found isKindOfClass:[BasisUITextView class]],
+                      @"Expected label '%@' not found in default root", expectLabel);
+        targetLabel = (BasisUITextView *)found;
+        if (expectBefore != nil) {
+            XCTAssertEqualObjects(targetLabel.renderedText, expectBefore);
+        }
+    }
+
+    // Trigger real button press and verify frame mutation + CoreText draw.
+    int32_t drawsBefore = host1.coreTextDrawCount;
+    XCTAssertTrue([targetBtn triggerPress]);
+    XCTAssertEqual([host1 tickInstance:inst], 1);
+    int32_t pressOps = basis_ui_stat(inst, BASIS_UI_STAT_LAST_FRAME_OPS);
+    XCTAssertGreaterThan(pressOps, 0);
+
+    [host1 renderTreeForCoreTextVerification];
+    XCTAssertGreaterThan(host1.coreTextDrawCount, drawsBefore);
+    XCTAssertEqual(host1.reShapeDuringDrawCount, 0);
+
+    int labelMatched = 0;
+    if (expectLabel != nil && expectAfter != nil) {
+        BasisUINodeView *foundAfter = [host1 viewWithAccessibilityLabel:expectLabel];
+        XCTAssertTrue([foundAfter isKindOfClass:[BasisUITextView class]]);
+        XCTAssertEqualObjects(((BasisUITextView *)foundAfter).renderedText, expectAfter);
+        labelMatched = 1;
+    }
+
+    // Reconnect to hostGen=2 with fresh pool >= 5000 and verify old host drains to 0.
+    targetBtn = nil;
+    targetLabel = nil;
+    [buttons removeAllObjects];
+    XCTAssertEqual([host1 reconnectInstance:inst
+                                 newHostGen:2
+                                       size:CGSizeMake(430.0, 932.0)
+                                      scale:3.0
+                                   darkMode:YES
+                                   safeArea:UIEdgeInsetsMake(47.0, 0.0, 34.0, 0.0)],
+                   1);
+    XCTAssertTrue([host1 isPoolClean]);
+    XCTAssertEqual(host1.activeViewCount, 0U);
+    XCTAssertEqual(countBasisNodeViewsInSubtree(stage1), 0U);
+    XCTAssertEqual(host1.cfReleaseCount, host1.cfAllocCount);
+    XCTAssertEqual([host1 deinitPool], 0U);
+    [stage1 removeFromSuperview];
+
+    UIView *stage2 = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 430.0, 932.0)];
+    [window addSubview:stage2];
+    BasisUIHost *host2 = [[BasisUIHost alloc] initWithHostGen:2
+                                                  poolStartId:5000
+                                            rootContainerView:stage2];
+    host2.deterministicMeasure = NO;
+    host2.activeInstance = inst;
+    XCTAssertEqual([host2 tickInstance:inst], 1);
+    XCTAssertGreaterThan(host2.activeViewCount, 0U);
+    [host2 renderTreeForCoreTextVerification];
+    XCTAssertGreaterThan(host2.coreTextDrawCount, 0);
+    XCTAssertEqual(host2.reShapeDuringDrawCount, 0);
+
+    if (expectLabel != nil && expectAfter != nil) {
+        BasisUINodeView *foundReconnect = [host2 viewWithAccessibilityLabel:expectLabel];
+        XCTAssertTrue([foundReconnect isKindOfClass:[BasisUITextView class]]);
+        XCTAssertEqualObjects(((BasisUITextView *)foundReconnect).renderedText, expectAfter);
+    }
+
+    // Strict teardown verification.
+    XCTAssertEqual([host2 disposeInstance:inst], 1);
+    [CATransaction flush];
+    XCTAssertTrue([host2 isPoolClean]);
+    XCTAssertEqual(host2.activeViewCount, 0U);
+    XCTAssertEqual(countBasisNodeViewsInSubtree(stage2), 0U);
+    XCTAssertEqual(host2.cfReleaseCount, host2.cfAllocCount);
+    XCTAssertEqual(host2.textPool->active_count, 0U);
+    XCTAssertEqual(host2.textPool->violation_count, 0);
+    XCTAssertEqual(host2.textPool->premature_release_count, 0);
+    XCTAssertEqual(host2.activeCanvasBackingCount, 0);
+    XCTAssertEqual(host2.reShapeDuringDrawCount, 0);
+    XCTAssertEqual([host2 deinitPool], 0U);
+    [stage2 removeFromSuperview];
+
+    fprintf(
+        stdout,
+        "BASIS_UI_IOS_CUSTOM_ROOT depth=%ld views=%lu texts=%lu buttons=%lu "
+        "press_ops=%" PRId32 " reconnect=1 label_matched=%d clean=1\n",
+        (long)scan.maxDepth,
+        (unsigned long)scan.nodeCount,
+        (unsigned long)scan.textCount,
+        (unsigned long)scan.buttonCount,
+        pressOps,
+        labelMatched);
+    fflush(stdout);
 }
 
 @end
