@@ -292,12 +292,34 @@ static void remove_view_entry(basis_ui_host_t *host, int32_t view_id) {
   }
 }
 
+static int is_actively_isolating_modal_dialog(const basis_ui_view_t *v) {
+  if (v == NULL || v->kind != BASIS_UI_VIEW_MODAL_DIALOG || !v->has_nav_overlay_props) {
+    return 0;
+  }
+  return (v->nav_active_page_view_id > 0) &&
+         ((v->nav_flags & BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE) != 0);
+}
+
 static int is_actively_isolating_bottom_sheet(const basis_ui_view_t *v) {
   if (v == NULL || v->kind != BASIS_UI_VIEW_BOTTOM_SHEET || !v->has_nav_overlay_props) {
     return 0;
   }
   return ((v->nav_flags & BASIS_UI_NAV_FLAG_SHEET_OPEN) != 0) &&
          ((v->nav_flags & BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE) != 0);
+}
+
+static void sync_overlay_children_isolation(basis_ui_host_t *host, basis_ui_view_t *p) {
+  if (host == NULL || p == NULL || !p->has_nav_overlay_props) {
+    return;
+  }
+  int isolate = (p->nav_flags & BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE) != 0;
+  for (size_t i = 0; i < p->child_count; i++) {
+    basis_ui_view_t *child = find_view_mut(host, p->children[i]);
+    if (child != NULL) {
+      child->a11y_isolated =
+          (isolate && p->children[i] != p->nav_active_page_view_id) ? 1 : 0;
+    }
+  }
 }
 
 static void sync_parent_bottom_sheet_isolation(basis_ui_host_t *host, int32_t parent_id) {
@@ -311,11 +333,33 @@ static void sync_parent_bottom_sheet_isolation(basis_ui_host_t *host, int32_t pa
     child_count = host->root_child_count;
   } else {
     basis_ui_view_t *p = find_view_mut(host, parent_id);
-    if (p == NULL || p->kind == BASIS_UI_VIEW_NAVIGATION_STACK) {
+    if (p == NULL) {
+      return;
+    }
+    if (p->kind == BASIS_UI_VIEW_NAVIGATION_STACK ||
+        p->kind == BASIS_UI_VIEW_BOTTOM_SHEET ||
+        p->kind == BASIS_UI_VIEW_MODAL_DIALOG) {
+      sync_overlay_children_isolation(host, p);
       return;
     }
     children = p->children;
     child_count = p->child_count;
+  }
+  int32_t topmost_modal_id = 0;
+  for (size_t i = 0; i < child_count; i++) {
+    basis_ui_view_t *c = find_view_mut(host, children[i]);
+    if (is_actively_isolating_modal_dialog(c)) {
+      topmost_modal_id = c->view_id;
+    }
+  }
+  if (topmost_modal_id > 0) {
+    for (size_t i = 0; i < child_count; i++) {
+      basis_ui_view_t *c = find_view_mut(host, children[i]);
+      if (c != NULL) {
+        c->a11y_isolated = (c->view_id != topmost_modal_id) ? 1 : 0;
+      }
+    }
+    return;
   }
   int has_isolating_sheet = 0;
   for (size_t i = 0; i < child_count; i++) {
@@ -1560,15 +1604,10 @@ int32_t basis_ui_host_submit(basis_ui_host_t *host, const uint8_t *frame, int32_
             v->focus_restore_count += 1;
           }
           if (v->kind == BASIS_UI_VIEW_NAVIGATION_STACK) {
-            int isolate = (op.nav_flags & BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE) != 0;
-            for (size_t i = 0; i < v->child_count; i++) {
-              basis_ui_view_t *child = find_view_mut(host, v->children[i]);
-              if (child != NULL) {
-                child->a11y_isolated =
-                    (isolate && v->children[i] != op.nav_active_page_view_id) ? 1 : 0;
-              }
-            }
-          } else if (v->kind == BASIS_UI_VIEW_BOTTOM_SHEET) {
+            sync_overlay_children_isolation(host, v);
+          } else if (v->kind == BASIS_UI_VIEW_BOTTOM_SHEET ||
+                     v->kind == BASIS_UI_VIEW_MODAL_DIALOG) {
+            sync_overlay_children_isolation(host, v);
             if (v->parent_id >= 0) {
               sync_parent_bottom_sheet_isolation(host, v->parent_id);
             } else {
@@ -2909,7 +2948,8 @@ static void write_nav_canvas_view_preorder(
       fprintf(fp, ",\"input_version\":%" PRId32, v->text_input_version);
     }
     if (v->kind == BASIS_UI_VIEW_NAVIGATION_STACK ||
-        v->kind == BASIS_UI_VIEW_BOTTOM_SHEET) {
+        v->kind == BASIS_UI_VIEW_BOTTOM_SHEET ||
+        v->kind == BASIS_UI_VIEW_MODAL_DIALOG) {
       int32_t active_page = v->has_nav_overlay_props ? v->nav_active_page_view_id : 0;
       int32_t tx_id = v->has_nav_overlay_props ? v->nav_transaction_id : 0;
       int32_t nf = v->has_nav_overlay_props ? v->nav_flags : 0;

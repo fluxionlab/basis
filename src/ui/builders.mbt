@@ -16,7 +16,7 @@ pub fn ViewCtx::runtime(self : ViewCtx) -> @delta.Runtime {
 
 ///|
 pub fn ViewCtx::scheduler(self : ViewCtx) -> @delta.QueueScheduler {
-  self.core.scheduler
+  self.core.scheduler.inner
 }
 
 ///|
@@ -78,6 +78,7 @@ pub fn ViewCtx::trigger_haptic(
     _ => 0
   }
   self.core.pending_haptics.push((vid, kind, seq))
+  self.core.notify_dirty_outside_flush()
 }
 
 ///|
@@ -245,6 +246,104 @@ pub fn ViewCtx::mount_dynamic(
           }
           dyn_slot.slots.clear()
           core.topology_dirty = true
+        }
+      })
+    }),
+  )
+}
+
+///|
+/// Mounts a keyed Run-Once subtree inside an isolated child `@delta.OwnerScope`
+/// while preserving its exact sibling slot order in the parent (`REQ-02`, `D-02`):
+/// - `None -> Some(k)`: mounts `build(k, ctx)`.
+/// - `Some(k1) -> Some(k2)` with `k1 == k2`: keeps existing instance alive (zero rebuild).
+/// - `Some(k1) -> Some(k2)` with `k1 != k2`: cleanly disposes old scope, then mounts `build(k2, ctx)`.
+/// - `Some(k1) -> None`: cleanly disposes old scope.
+pub fn[K : Eq] ViewCtx::mount_keyed(
+  self : ViewCtx,
+  key : () -> K?,
+  build : (K, ViewCtx) -> Unit,
+) -> Unit {
+  guard self.core.rt.try_create_child_scope(owner=self.owner)
+    is Some(slot_scope) else {
+    return
+  }
+  let core = self.core
+  let parent_view_id = self.parent_view_id
+  let parent_layout = self.parent_layout
+  let owner_slot_list = self.slot_list
+  let in_stack = self.in_stack
+  let dyn_slot : DynamicSlot = { id: core.allocate_slot_id(), slots: [], }
+  owner_slot_list.push(ChildSlot::Dynamic(dyn_slot))
+  let active_scope : Ref[@delta.OwnerScope?] = Ref(None)
+  let active_key : Ref[K?] = Ref(None)
+  let key_fn : Ref[(() -> K?)?] = Ref(Some(key))
+  let build_fn : Ref[((K, ViewCtx) -> Unit)?] = Ref(Some(build))
+  slot_scope.on_cleanup(() => {
+    key_fn.val = None
+    build_fn.val = None
+    active_key.val = None
+    match active_scope.val {
+      Some(s) => {
+        active_scope.val = None
+        s.dispose()
+      }
+      None => ()
+    }
+    dyn_slot.slots.clear()
+    ignore(remove_dynamic_from_slots(owner_slot_list, dyn_slot.id))
+  })
+  ignore(
+    slot_scope.with_scope(() => {
+      @delta.autorun_with_options(core.rt, scheduler=core.scheduler, _ctx => {
+        let next_key = match key_fn.val {
+          Some(f) => f()
+          None => None
+        }
+        let unchanged = match (active_key.val, next_key) {
+          (None, None) => true
+          (Some(old_k), Some(new_k)) => old_k == new_k
+          _ => false
+        }
+        if unchanged {
+          return
+        }
+        match active_scope.val {
+          Some(s) => {
+            active_scope.val = None
+            active_key.val = None
+            s.dispose()
+            dyn_slot.slots.clear()
+            core.topology_dirty = true
+          }
+          None => ()
+        }
+        match next_key {
+          Some(k) =>
+            match core.rt.try_create_child_scope(owner=slot_scope) {
+              Some(child_scope) => {
+                active_scope.val = Some(child_scope)
+                active_key.val = Some(k)
+                let child_ctx : ViewCtx = {
+                  core,
+                  owner: child_scope,
+                  parent_view_id,
+                  parent_layout,
+                  slot_list: dyn_slot.slots,
+                  in_stack,
+                }
+                match build_fn.val {
+                  Some(b) =>
+                    core.rt.untrack(() => {
+                      child_scope.with_scope(() => b(k, child_ctx))
+                    })
+                  None => ()
+                }
+                core.topology_dirty = true
+              }
+              None => ()
+            }
+          None => ()
         }
       })
     }),

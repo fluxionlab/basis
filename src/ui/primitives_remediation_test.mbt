@@ -1,0 +1,607 @@
+///|
+test "M-01-S1 ModalDialog: two-level isolation over open BottomSheet, backdrop Press & dismissible back tx, Alert role, replace via departing_overlays, clean dispose" {
+  let sheet = @ui.BottomSheetController::new()
+  let modal = @ui.ModalDialogController::new()
+  let modal_dismisses = Ref(0)
+  let modal_commits = Ref(0)
+  let m1_disposals = Ref(0)
+  let m2_disposals = Ref(0)
+  let base_handle : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let sheet_handle : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let modal_handle : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let app = @ui.UiApp::mount(
+    ctx => {
+      @ui.stack(ctx)
+      ..children(sctx => {
+        base_handle.val = @ui.column(sctx)
+          ..a11y(label="Base Content")
+          ..children(bctx => {
+            @ui.static_text(bctx, "Base").a11y(label="Base Text")
+          })
+          .handle()
+        sheet_handle.val = @ui.bottom_sheet(sctx, controller=sheet)
+          ..a11y(label="Underlying Sheet")
+          .handle()
+        modal_handle.val = @ui.modal_dialog(sctx, controller=modal)
+          ..a11y(role=@ui_wire.A11yRole::Alert, label="Top Alert Modal")
+          ..on_dismiss(() => modal_dismisses.val = modal_dismisses.val + 1)
+          ..on_transaction_commit(_ => modal_commits.val = modal_commits.val + 1)
+          .handle()
+      })
+      .mount()
+    },
+    host_gen=1,
+    width=390.0,
+    height=844.0,
+    scale=2.0,
+  ).unwrap()
+  let host = @ui.VirtualMobileHost::new(host_gen=1)
+  assert_true(host.tick(app))
+  let base_id = base_handle.val.view_id()
+  let sheet_id = sheet_handle.val.view_id()
+  let modal_id = modal_handle.val.view_id()
+  let mv0 = host.view(modal_id).unwrap()
+  assert_eq(mv0.kind, @ui_wire.ViewKind::ModalDialog)
+  assert_eq(mv0.box_style.a11y_role(), @ui_wire.A11yRole::Alert)
+  assert_false(modal.is_open())
+
+  // Open underlying BottomSheet first: base is isolated, sheet & modal are evaluated at sheet level.
+  assert_true(
+    sheet.open(key="sheet_p1", pctx => {
+      @ui.static_text(pctx, "Sheet Page 1").a11y(label="Sheet Text")
+    }),
+  )
+  assert_true(host.tick(app))
+  assert_true(host.view(base_id).unwrap().a11y_isolated)
+  assert_false(host.view(sheet_id).unwrap().a11y_isolated)
+  assert_true(host.view(modal_id).unwrap().a11y_isolated)
+
+  // Present non-dismissible modal: isolates BOTH base AND open BottomSheet!
+  assert_true(
+    modal.present(
+      key="confirm_locked",
+      dismissible=false,
+      backdrop_label="Modal Overlay Backdrop",
+      mctx => {
+        mctx.scope().on_cleanup(() => m1_disposals.val = m1_disposals.val + 1)
+        @ui.static_text(mctx, "Locked Dialog").a11y(label="Locked Text")
+      },
+    ),
+  )
+  assert_true(host.tick(app))
+  assert_true(modal.is_open())
+  assert_eq(modal.top_key(), "confirm_locked")
+  assert_true(host.view(base_id).unwrap().a11y_isolated)
+  assert_true(host.view(sheet_id).unwrap().a11y_isolated)
+  assert_false(host.view(modal_id).unwrap().a11y_isolated)
+  assert_false(
+    host.view(modal_id).unwrap().nav_overlay_props.unwrap().sheet_open(),
+  )
+  assert_true(
+    host.view(modal_id).unwrap().nav_overlay_props.unwrap().modal_a11y_isolate(),
+  )
+
+  // Backdrop press on dismissible=false MUST NOT close modal.
+  let locked_backdrop = host
+    .find_by_a11y_label("Modal Overlay Backdrop")
+    .unwrap()
+  assert_true(
+    app.enqueue_event_bytes(host.encode_press(locked_backdrop.view_id)),
+  )
+  assert_true(host.tick(app))
+  assert_true(modal.is_open())
+  assert_eq(modal_dismisses.val, 0)
+
+  // Back transaction (Start -> Commit) on dismissible=false MUST be rejected.
+  assert_true(
+    app.enqueue_event_bytes(
+      host.encode_nav_transaction(
+        modal_id,
+        @ui_wire.NavTransactionPhase::Start,
+        1,
+      ),
+    ),
+  )
+  assert_true(
+    app.enqueue_event_bytes(
+      host.encode_nav_transaction(
+        modal_id,
+        @ui_wire.NavTransactionPhase::Commit,
+        1,
+      ),
+    ),
+  )
+  assert_true(host.tick(app))
+  assert_true(modal.is_open())
+  assert_eq(modal_commits.val, 0)
+  assert_eq(modal_dismisses.val, 0)
+
+  // Replace open modal with dismissible modal: old entry stays in departing_overlays until host accepts frame!
+  assert_true(
+    modal.present(
+      key="confirm_open",
+      dismissible=true,
+      backdrop_label="Modal Overlay Backdrop",
+      mctx => {
+        mctx.scope().on_cleanup(() => m2_disposals.val = m2_disposals.val + 1)
+        @ui.static_text(mctx, "Open Dialog").a11y(label="Open Text")
+      },
+    ),
+  )
+  assert_eq(m1_disposals.val, 0)
+  assert_eq(modal.stats().unwrap().departing_count, 1)
+  host.reject_next_frame()
+  assert_false(host.tick(app))
+  assert_eq(m1_disposals.val, 0)
+  assert_eq(modal.stats().unwrap().departing_count, 1)
+  assert_true(host.tick(app))
+  assert_eq(m1_disposals.val, 1)
+  assert_eq(modal.stats().unwrap().departing_count, 0)
+  assert_eq(modal.top_key(), "confirm_open")
+
+  // Backdrop press on dismissible=true closes modal, restores BottomSheet focus eligibility, fires on_dismiss once.
+  let open_backdrop = host.find_by_a11y_label("Modal Overlay Backdrop").unwrap()
+  assert_true(app.enqueue_event_bytes(host.encode_press(open_backdrop.view_id)))
+  assert_true(host.tick(app))
+  assert_false(modal.is_open())
+  assert_eq(modal.top_key(), "")
+  assert_eq(m2_disposals.val, 1)
+  assert_eq(modal_dismisses.val, 1)
+  assert_eq(host.view(modal_id).unwrap().focus_restore_count, 1)
+  assert_false(host.view(sheet_id).unwrap().a11y_isolated)
+  assert_true(host.view(base_id).unwrap().a11y_isolated)
+
+  // Present again and dismiss via WireNavTransaction (Start -> Commit).
+  assert_true(
+    modal.present(key="tx_modal", dismissible=true, mctx => {
+      @ui.static_text(mctx, "TX Dialog").a11y(label="TX Text")
+    }),
+  )
+  assert_true(host.tick(app))
+  assert_true(
+    app.enqueue_event_bytes(
+      host.encode_nav_transaction(
+        modal_id,
+        @ui_wire.NavTransactionPhase::Start,
+        2,
+      ),
+    ),
+  )
+  assert_true(
+    app.enqueue_event_bytes(
+      host.encode_nav_transaction(
+        modal_id,
+        @ui_wire.NavTransactionPhase::Commit,
+        2,
+      ),
+    ),
+  )
+  assert_true(host.tick(app))
+  assert_false(modal.is_open())
+  assert_eq(modal_commits.val, 1)
+  assert_eq(modal_dismisses.val, 2)
+  assert_eq(host.view(modal_id).unwrap().focus_restore_count, 2)
+
+  assert_true(app.dispose(host.text_pool()))
+  host.destroy()
+  assert_true(app.is_strictly_clean())
+  assert_eq(host.text_pool().violation_count(), 0)
+  assert_eq(host.text_pool().premature_release_count(), 0)
+}
+
+///|
+test "M-01-S1 NavController: pop_to_root, pop_until, replace_top, contains_key" {
+  let nav = @ui.NavController::new()
+  let cleanups : Array[String] = []
+  let app = @ui.UiApp::mount(
+    ctx => {
+      @ui.navigation_stack(ctx, controller=nav, root_key="home", root=rctx => {
+        @ui.static_text(rctx, "Home").a11y(label="Home")
+      }).mount()
+    },
+    host_gen=1,
+    width=390.0,
+    height=844.0,
+    scale=2.0,
+  ).unwrap()
+  let host = @ui.VirtualMobileHost::new(host_gen=1)
+  assert_true(host.tick(app))
+  assert_true(nav.contains_key("home"))
+  assert_false(nav.contains_key("hom"))
+  assert_false(nav.pop_to_root())
+  assert_false(
+    nav.replace_top("x", xctx => @ui.static_text(xctx, "X").a11y(label="X")),
+  )
+
+  // Push p1 -> p2 -> p3
+  for k in ["p1", "p2", "p3"] {
+    let key = k
+    assert_true(
+      nav.push(key, pctx => {
+        pctx.scope().on_cleanup(() => cleanups.push(key))
+        @ui.static_text(pctx, key).a11y(label=key)
+      }),
+    )
+  }
+  assert_true(host.tick(app))
+  assert_eq(nav.depth(), 4)
+  assert_eq(nav.top_key(), "p3")
+  assert_true(nav.contains_key("p2"))
+  assert_false(nav.contains_key("p2_extra"))
+
+  // replace_top p3 -> p3b keeps p1 & p2 alive.
+  assert_true(
+    nav.replace_top("p3b", pctx => {
+      pctx.scope().on_cleanup(() => cleanups.push("p3b"))
+      @ui.static_text(pctx, "p3b").a11y(label="p3b")
+    }),
+  )
+  assert_true(host.tick(app))
+  assert_eq(nav.depth(), 4)
+  assert_eq(nav.top_key(), "p3b")
+  assert_false(nav.contains_key("p3"))
+  assert_true(nav.contains_key("p3b"))
+  assert_eq(cleanups, ["p3"])
+
+  // pop_until top key is a no-op.
+  assert_false(nav.pop_until(k => k == "p3b"))
+  // pop_until p1 pops p3b and p2, keeping p1.
+  assert_true(nav.pop_until(k => k == "p1"))
+  assert_true(host.tick(app))
+  assert_eq(nav.depth(), 2)
+  assert_eq(nav.top_key(), "p1")
+  assert_eq(cleanups, ["p3", "p3b", "p2"])
+
+  // Push p4 -> p5 then pop_to_root clears back to home.
+  assert_true(
+    nav.push("p4", pctx => {
+      pctx.scope().on_cleanup(() => cleanups.push("p4"))
+      @ui.static_text(pctx, "p4").a11y(label="p4")
+    }),
+  )
+  assert_true(
+    nav.push("p5", pctx => {
+      pctx.scope().on_cleanup(() => cleanups.push("p5"))
+      @ui.static_text(pctx, "p5").a11y(label="p5")
+    }),
+  )
+  assert_true(host.tick(app))
+  assert_eq(nav.depth(), 4)
+  assert_true(nav.pop_to_root())
+  assert_true(host.tick(app))
+  assert_eq(nav.depth(), 1)
+  assert_eq(nav.top_key(), "home")
+  assert_eq(cleanups, ["p3", "p3b", "p2", "p5", "p4", "p1"])
+
+  assert_true(app.dispose(host.text_pool()))
+  host.destroy()
+  assert_true(app.is_strictly_clean())
+  assert_eq(host.text_pool().violation_count(), 0)
+  assert_eq(host.text_pool().premature_release_count(), 0)
+}
+
+///|
+test "M-01-S1 BottomSheetController multi-page stack: Display::None lower pages, a11y_isolated, pop vs full-stack dismiss/Commit single on_dismiss, FourPartyTextPool" {
+  let sheet = @ui.BottomSheetController::new()
+  let sheet_handle : Ref[@ui.ViewHandle] = Ref(@ui.ViewHandle::invalid())
+  let dismissals = Ref(0)
+  let commits = Ref(0)
+  let cleanups : Array[String] = []
+  let app = @ui.UiApp::mount(
+    ctx => {
+      sheet_handle.val = @ui.bottom_sheet(ctx, controller=sheet)
+        ..a11y(label="MultiPage Sheet")
+        ..on_dismiss(() => dismissals.val = dismissals.val + 1)
+        ..on_transaction_commit(_ => commits.val = commits.val + 1)
+        .handle()
+    },
+    host_gen=1,
+    width=390.0,
+    height=844.0,
+    scale=2.0,
+  ).unwrap()
+  let host = @ui.VirtualMobileHost::new(host_gen=1)
+  assert_true(host.tick(app))
+  let sid = sheet_handle.val.view_id()
+  assert_eq(sheet.depth(), 0)
+  assert_eq(sheet.top_key(), "")
+
+  // Push root page -> subpage 1 -> subpage 2.
+  assert_true(
+    sheet.push("root", pctx => {
+      pctx.scope().on_cleanup(() => cleanups.push("root"))
+      @ui.static_text(pctx, "Sheet Root").a11y(label="Sheet Root")
+    }),
+  )
+  assert_true(
+    sheet.push("sub1", pctx => {
+      pctx.scope().on_cleanup(() => cleanups.push("sub1"))
+      @ui.static_text(pctx, "Sheet Sub1").a11y(label="Sheet Sub1")
+    }),
+  )
+  assert_true(
+    sheet.push("sub2", pctx => {
+      pctx.scope().on_cleanup(() => cleanups.push("sub2"))
+      @ui.static_text(pctx, "Sheet Sub2").a11y(label="Sheet Sub2")
+    }),
+  )
+  assert_true(host.tick(app))
+  assert_true(sheet.is_open())
+  assert_eq(sheet.depth(), 3)
+  assert_eq(sheet.top_key(), "sub2")
+  assert_eq(dismissals.val, 0)
+
+  // Verify suspended lower pages are Display::None (zero geometry box) and a11y_isolated!
+  let sv = host.view(sid).unwrap()
+  assert_eq(sv.children.length(), 3)
+  let w0 = host.view(sv.children[0]).unwrap()
+  let w1 = host.view(sv.children[1]).unwrap()
+  let w2 = host.view(sv.children[2]).unwrap()
+  assert_true(w0.a11y_isolated)
+  assert_true(w1.a11y_isolated)
+  assert_false(w2.a11y_isolated)
+  assert_eq(w0.rect.height(), 0.0)
+  assert_eq(w1.rect.height(), 0.0)
+  assert_true(w2.rect.height() > 0.0)
+
+  // replace_top sub2 -> sub2b does not fire on_dismiss.
+  assert_true(
+    sheet.replace_top("sub2b", pctx => {
+      pctx.scope().on_cleanup(() => cleanups.push("sub2b"))
+      @ui.static_text(pctx, "Sheet Sub2b").a11y(label="Sheet Sub2b")
+    }),
+  )
+  assert_true(host.tick(app))
+  assert_eq(sheet.depth(), 3)
+  assert_eq(sheet.top_key(), "sub2b")
+  assert_eq(dismissals.val, 0)
+  assert_eq(cleanups, ["sub2"])
+
+  // pop(depth > 1) pops only top, restores sub1 to visible & reachable, does NOT fire on_dismiss!
+  assert_true(sheet.pop())
+  assert_true(host.tick(app))
+  assert_true(sheet.is_open())
+  assert_eq(sheet.depth(), 2)
+  assert_eq(sheet.top_key(), "sub1")
+  assert_eq(dismissals.val, 0)
+  assert_eq(cleanups, ["sub2", "sub2b"])
+  let sv_after_pop = host.view(sid).unwrap()
+  assert_true(host.view(sv_after_pop.children[0]).unwrap().a11y_isolated)
+  assert_false(host.view(sv_after_pop.children[1]).unwrap().a11y_isolated)
+  assert_true(host.view(sv_after_pop.children[1]).unwrap().rect.height() > 0.0)
+
+  // pop_to_root returns to root without closing.
+  assert_true(sheet.pop_to_root())
+  assert_true(host.tick(app))
+  assert_true(sheet.is_open())
+  assert_eq(sheet.depth(), 1)
+  assert_eq(sheet.top_key(), "root")
+  assert_eq(dismissals.val, 0)
+  assert_false(sheet.pop_to_root())
+
+  // Push two more pages, then gesture Commit MUST recycle ALL 3 pages in reverse order
+  // and wait for host frame acceptance before disposing, firing on_dismiss EXACTLY ONCE!
+  assert_true(
+    sheet.push("g1", pctx => {
+      pctx.scope().on_cleanup(() => cleanups.push("g1"))
+      @ui.static_text(pctx, "G1").a11y(label="G1")
+    }),
+  )
+  assert_true(
+    sheet.push("g2", pctx => {
+      pctx.scope().on_cleanup(() => cleanups.push("g2"))
+      @ui.static_text(pctx, "G2").a11y(label="G2")
+    }),
+  )
+  assert_true(host.tick(app))
+  assert_eq(sheet.depth(), 3)
+  let before_commit = cleanups.length()
+  assert_true(
+    app.enqueue_event_bytes(
+      host.encode_nav_transaction(sid, @ui_wire.NavTransactionPhase::Start, 1),
+    ),
+  )
+  assert_true(
+    app.enqueue_event_bytes(
+      host.encode_nav_transaction(sid, @ui_wire.NavTransactionPhase::Commit, 1),
+    ),
+  )
+  host.reject_next_frame()
+  assert_false(host.tick(app))
+  // Rejected frame: NO departing scope disposed yet!
+  assert_eq(cleanups.length(), before_commit)
+  assert_eq(sheet.stats().unwrap().departing_count, 3)
+  assert_eq(dismissals.val, 1)
+  assert_eq(commits.val, 1)
+  assert_true(host.tick(app))
+  assert_false(sheet.is_open())
+  assert_eq(sheet.depth(), 0)
+  assert_eq(sheet.stats().unwrap().departing_count, 0)
+  assert_eq(cleanups, ["sub2", "sub2b", "sub1", "g2", "g1", "root"])
+
+  // Test programmatic dismiss() on depth 2 also recycles full stack once.
+  assert_true(
+    sheet.push("d1", pctx => {
+      pctx.scope().on_cleanup(() => cleanups.push("d1"))
+      @ui.static_text(pctx, "D1").a11y(label="D1")
+    }),
+  )
+  assert_true(
+    sheet.push("d2", pctx => {
+      pctx.scope().on_cleanup(() => cleanups.push("d2"))
+      @ui.static_text(pctx, "D2").a11y(label="D2")
+    }),
+  )
+  assert_true(host.tick(app))
+  assert_true(sheet.dismiss())
+  assert_true(host.tick(app))
+  assert_false(sheet.is_open())
+  assert_eq(dismissals.val, 2)
+  assert_eq(cleanups, ["sub2", "sub2b", "sub1", "g2", "g1", "root", "d2", "d1"])
+
+  assert_true(app.dispose(host.text_pool()))
+  host.destroy()
+  assert_true(app.is_strictly_clean())
+  assert_eq(host.text_pool().violation_count(), 0)
+  assert_eq(host.text_pool().premature_release_count(), 0)
+}
+
+///|
+test "M-01-S1 ViewCtx::mount_keyed: None->Some, same key zero rebuild, key switch dispose-before-mount, None recycle" {
+  let key_atom : Ref[@delta.Atom[String?]?] = Ref(None)
+  let seq_events : Array[String] = []
+  let app = @ui.UiApp::mount(
+    ctx => {
+      let ka : @delta.Atom[String?] = ctx.atom(None)
+      key_atom.val = Some(ka)
+      ctx.mount_keyed(() => ka.get(), (k, kctx) => {
+        seq_events.push("mount:\{k}")
+        kctx.scope().on_cleanup(() => seq_events.push("dispose:\{k}"))
+        @ui.static_text(kctx, "Key=\{k}").a11y(label="Keyed:\{k}")
+      })
+    },
+    host_gen=1,
+    width=390.0,
+    height=844.0,
+    scale=2.0,
+  ).unwrap()
+  let host = @ui.VirtualMobileHost::new(host_gen=1)
+  assert_true(host.tick(app))
+  assert_eq(seq_events, [])
+  let ka = key_atom.val.unwrap()
+
+  // None -> Some("a")
+  ka.set(Some("a"))
+  assert_true(host.tick(app))
+  assert_eq(seq_events, ["mount:a"])
+  assert_true(host.find_by_a11y_label("Keyed:a") is Some(_))
+
+  // Some("a") -> Some("a"): zero rebuild, zero dispose
+  ka.set(Some("a"))
+  assert_true(host.tick(app))
+  assert_eq(seq_events, ["mount:a"])
+
+  // Some("a") -> Some("b"): disposes "a" BEFORE mounting "b"
+  ka.set(Some("b"))
+  assert_true(host.tick(app))
+  assert_eq(seq_events, ["mount:a", "dispose:a", "mount:b"])
+  assert_true(host.find_by_a11y_label("Keyed:a") is None)
+  assert_true(host.find_by_a11y_label("Keyed:b") is Some(_))
+
+  // Some("b") -> None: clean recycle
+  ka.set(None)
+  assert_true(host.tick(app))
+  assert_eq(seq_events, ["mount:a", "dispose:a", "mount:b", "dispose:b"])
+  assert_true(host.find_by_a11y_label("Keyed:b") is None)
+
+  assert_true(app.dispose(host.text_pool()))
+  host.destroy()
+  assert_true(app.is_strictly_clean())
+  assert_eq(host.text_pool().violation_count(), 0)
+  assert_eq(host.text_pool().premature_release_count(), 0)
+}
+
+///|
+test "M-01-S1 WakingQueueScheduler five-phase auto-wake & L-08 no spurious topology_dirty on departing cleanup" {
+  let wakes = Ref(0)
+  let count_atom : Ref[@delta.Atom[Int32]?] = Ref(None)
+  let cleanup_flag_atom : Ref[@delta.Atom[Int32]?] = Ref(None)
+  let nav = @ui.NavController::new()
+  let app = @ui.UiApp::mount(
+    ctx => {
+      let ca = ctx.atom(0)
+      let fa = ctx.atom(0)
+      count_atom.val = Some(ca)
+      cleanup_flag_atom.val = Some(fa)
+      @ui.navigation_stack(ctx, controller=nav, root_key="home", root=rctx => {
+        @ui.text(rctx, () => "c=\{ca.get()}|f=\{fa.get()}").a11y(label="Status")
+      }).mount()
+    },
+    host_gen=1,
+    width=390.0,
+    height=844.0,
+    scale=2.0,
+  ).unwrap()
+  app.set_wake_handler(Some(() => wakes.val = wakes.val + 1))
+  let host = @ui.VirtualMobileHost::new(host_gen=1)
+
+  // Phase 1: mount produces 0 wakes.
+  assert_eq(wakes.val, 0)
+  assert_true(host.tick(app))
+  assert_eq(wakes.val, 0)
+
+  // Phase 2: multiple out-of-frame mutations coalesce to EXACTLY 1 wake.
+  let ca = count_atom.val.unwrap()
+  let fa = cleanup_flag_atom.val.unwrap()
+  ca.set(1)
+  ca.set(2)
+  ca.set(3)
+  assert_eq(wakes.val, 1)
+  assert_true(host.tick(app))
+  assert_eq(
+    host
+    .text_pool()
+    .text_of(
+      host.find_by_a11y_label("Status").unwrap().shaped_text
+      .unwrap()
+      .shaped_text_id(),
+    ),
+    Some("c=3|f=0"),
+  )
+
+  // Phase 3: reconnect suppresses extra wakes (0 extra wakes).
+  assert_true(app.reconnect(2, 390.0, 844.0, 2.0, host.text_pool()))
+  assert_eq(wakes.val, 1)
+  let host2 = @ui.VirtualMobileHost::new(host_gen=2)
+  assert_true(host2.tick(app))
+  assert_eq(wakes.val, 1)
+
+  // Phase 4a (L-08): departing view own cleanup does NOT leave spurious topology_dirty -> next flush emits 0 ops!
+  assert_true(
+    nav.push("plain", pctx => @ui.static_text(pctx, "Plain").a11y(label="Plain")),
+  )
+  assert_eq(wakes.val, 2)
+  assert_true(host2.tick(app))
+  assert_true(nav.pop())
+  assert_eq(wakes.val, 3)
+  assert_true(host2.tick(app))
+  // Immediately follow up tick without any mutation: MUST emit 0 ops (no spurious topology_dirty!).
+  assert_true(host2.tick(app))
+  assert_eq(app.stats().last_frame_ops, 0)
+  assert_eq(wakes.val, 3)
+
+  // Phase 4b (L-03): departing user on_cleanup mutating an Atom triggers a follow-up wake AND delivers new text!
+  assert_true(
+    nav.push("writer", pctx => {
+      pctx.scope().on_cleanup(() => fa.set(42))
+      @ui.static_text(pctx, "Writer").a11y(label="Writer")
+    }),
+  )
+  assert_eq(wakes.val, 4)
+  assert_true(host2.tick(app))
+  assert_true(nav.pop())
+  assert_eq(wakes.val, 5)
+  assert_true(host2.tick(app))
+  // on_frame_accepted() ran after clearing本帧 suppression, so fa.set(42) woke the host!
+  assert_eq(wakes.val, 6)
+  assert_true(host2.tick(app))
+  assert_eq(
+    host2
+    .text_pool()
+    .text_of(
+      host2.find_by_a11y_label("Status").unwrap().shaped_text
+      .unwrap()
+      .shaped_text_id(),
+    ),
+    Some("c=3|f=42"),
+  )
+
+  // Phase 5: dispose clears wake_handler and silences late mutations.
+  assert_true(app.dispose(host2.text_pool()))
+  host2.destroy()
+  ca.set(99)
+  assert_eq(wakes.val, 6)
+  assert_true(app.is_strictly_clean())
+  assert_eq(host2.text_pool().violation_count(), 0)
+  assert_eq(host2.text_pool().premature_release_count(), 0)
+}

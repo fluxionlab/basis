@@ -357,7 +357,7 @@ int32_t basis_ui_wire_next_op(
       }
       int32_t view_id = basis_ui_wire_read_i32_le(rec + 8);
       int32_t kind_code = basis_ui_wire_read_i32_le(rec + 12);
-      if (view_id <= 0 || kind_code < 1 || kind_code > 13) {
+      if (view_id <= 0 || kind_code < 1 || kind_code > 14) {
         return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
       }
       out_op->opcode = BASIS_UI_OP_CREATE_VIEW;
@@ -475,7 +475,7 @@ int32_t basis_ui_wire_next_op(
       uint32_t bg_rgba = basis_ui_wire_read_u32_le(rec + 12);
       uint32_t border_rgba = basis_ui_wire_read_u32_le(rec + 16);
       int32_t role_code = basis_ui_wire_read_i32_le(rec + 20);
-      if (role_code < 0 || role_code > 10) {
+      if (role_code < 0 || role_code > 12) {
         return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
       }
       double border_width = basis_ui_wire_read_f64_le(rec + 24);
@@ -960,7 +960,7 @@ int32_t basis_ui_wire_next_canvas_a11y_node(
   int32_t role_code = basis_ui_wire_read_i32_le(p + 4);
   int32_t actions_mask = basis_ui_wire_read_i32_le(p + 8);
   int32_t reserved = basis_ui_wire_read_i32_le(p + 12);
-  if (item_id <= 0 || role_code < 0 || role_code > 10) {
+  if (item_id <= 0 || role_code < 0 || role_code > 12) {
     return BASIS_UI_WIRE_ERR_INVALID_PAYLOAD;
   }
   if ((actions_mask & ~BASIS_UI_CANVAS_A11Y_ACTIONS_VALID_MASK) != 0 || reserved != 0) {
@@ -1647,6 +1647,8 @@ const char *basis_ui_view_kind_name(basis_ui_view_kind_t kind) {
       return "BottomSheet";
     case BASIS_UI_VIEW_CANVAS_VIEW:
       return "CanvasView";
+    case BASIS_UI_VIEW_MODAL_DIALOG:
+      return "ModalDialog";
   }
   return "Unknown";
 }
@@ -1675,6 +1677,10 @@ const char *basis_ui_a11y_role_name(basis_ui_a11y_role_t role) {
       return "Adjustable";
     case BASIS_UI_A11Y_SHEET:
       return "Sheet";
+    case BASIS_UI_A11Y_DIALOG:
+      return "Dialog";
+    case BASIS_UI_A11Y_ALERT:
+      return "Alert";
   }
   return "Unknown";
 }

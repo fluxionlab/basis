@@ -533,7 +533,7 @@ static void test_wire_codec_positive_and_negative(void) {
   put_i32_le(f + 40, 1);
   put_i32_le(f + 44, BASIS_UI_VIEW_COLUMN);
   assert(basis_ui_wire_validate_frame(f, 48, NULL) == BASIS_UI_WIRE_OK);
-  /* Q-02 view kinds 8..10 and Q-03 view kinds 11..13 valid, 14 invalid. */
+  /* Q-02 view kinds 8..10, Q-03 view kinds 11..13, and ModalDialog 14 valid; 15 invalid. */
   put_i32_le(f + 44, BASIS_UI_VIEW_SCROLL_VIEW);
   assert(basis_ui_wire_validate_frame(f, 48, NULL) == BASIS_UI_WIRE_OK);
   put_i32_le(f + 44, BASIS_UI_VIEW_TEXT_FIELD);
@@ -546,7 +546,10 @@ static void test_wire_codec_positive_and_negative(void) {
   assert(basis_ui_wire_validate_frame(f, 48, NULL) == BASIS_UI_WIRE_OK);
   put_i32_le(f + 44, BASIS_UI_VIEW_CANVAS_VIEW);
   assert(basis_ui_wire_validate_frame(f, 48, NULL) == BASIS_UI_WIRE_OK);
-  put_i32_le(f + 44, 14);
+  put_i32_le(f + 44, BASIS_UI_VIEW_MODAL_DIALOG);
+  assert(basis_ui_wire_validate_frame(f, 48, NULL) == BASIS_UI_WIRE_OK);
+  assert(strcmp(basis_ui_view_kind_name(BASIS_UI_VIEW_MODAL_DIALOG), "ModalDialog") == 0);
+  put_i32_le(f + 44, 15);
   assert(basis_ui_wire_validate_frame(f, 48, NULL) == BASIS_UI_WIRE_ERR_INVALID_PAYLOAD);
   put_i32_le(f + 44, BASIS_UI_VIEW_COLUMN);
 
@@ -658,7 +661,7 @@ static void test_wire_codec_positive_and_negative(void) {
   put_u16_le(f + 66, 0x0041U);
   assert(basis_ui_wire_validate_frame(f, 72, NULL) == BASIS_UI_WIRE_ERR_INVALID_UTF16);
 
-  /* Q-02 A11yRole 6..7 and Q-03 A11yRole 8..10 valid, 11 invalid. */
+  /* Q-02 A11yRole 6..7, Q-03 A11yRole 8..10, and Dialog/Alert 11..12 valid; 13 invalid. */
   memset(f, 0, sizeof(f));
   init_downlink_header(f, 88, 1, 1, 0, 1, 0);
   put_u16_le(f + 32, BASIS_UI_OP_SET_BOX_STYLE);
@@ -675,7 +678,13 @@ static void test_wire_codec_positive_and_negative(void) {
   assert(basis_ui_wire_validate_frame(f, 88, NULL) == BASIS_UI_WIRE_OK);
   put_i32_le(f + 52, BASIS_UI_A11Y_SHEET);
   assert(basis_ui_wire_validate_frame(f, 88, NULL) == BASIS_UI_WIRE_OK);
-  put_i32_le(f + 52, 11);
+  put_i32_le(f + 52, BASIS_UI_A11Y_DIALOG);
+  assert(basis_ui_wire_validate_frame(f, 88, NULL) == BASIS_UI_WIRE_OK);
+  assert(strcmp(basis_ui_a11y_role_name(BASIS_UI_A11Y_DIALOG), "Dialog") == 0);
+  put_i32_le(f + 52, BASIS_UI_A11Y_ALERT);
+  assert(basis_ui_wire_validate_frame(f, 88, NULL) == BASIS_UI_WIRE_OK);
+  assert(strcmp(basis_ui_a11y_role_name(BASIS_UI_A11Y_ALERT), "Alert") == 0);
+  put_i32_le(f + 52, 13);
   assert(basis_ui_wire_validate_frame(f, 88, NULL) == BASIS_UI_WIRE_ERR_INVALID_PAYLOAD);
 
   /* Q-02 SetScrollProps (10) positive & negative checks. */
@@ -1312,6 +1321,91 @@ static void test_host_multi_bottom_sheet_aggregation(void) {
   /* NavigationStack isolation untouched throughout. */
   assert(basis_ui_host_find_view(&host, 21)->a11y_isolated == 0);
   assert(basis_ui_host_find_view(&host, 22)->a11y_isolated == 1);
+
+  assert(basis_ui_host_deinit(&host) == 0);
+}
+
+static void test_host_modal_dialog_and_sheet_multipage_isolation(void) {
+  basis_ui_host_t host;
+  assert(basis_ui_host_init(&host, 1, 1) == BASIS_TEXT_POOL_OK);
+
+  int32_t sheet_open_iso = BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE | BASIS_UI_NAV_FLAG_SHEET_OPEN;
+  int32_t modal_iso = BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE;
+  int32_t restore_flag = BASIS_UI_NAV_FLAG_RESTORE_FOCUS;
+
+  /* Frame 1: Stack(1) with Box(2), BottomSheet(3) with 2 pages (31 inactive, 32 active),
+     ModalDialog(4) with page 41 (closed initially). */
+  uint8_t f[1024];
+  size_t off = 32;
+  off += append_create_view(f + off, 1, BASIS_UI_VIEW_STACK);
+  off += append_create_view(f + off, 2, BASIS_UI_VIEW_BOX);
+  off += append_create_view(f + off, 3, BASIS_UI_VIEW_BOTTOM_SHEET);
+  off += append_create_view(f + off, 31, BASIS_UI_VIEW_COLUMN);
+  off += append_create_view(f + off, 32, BASIS_UI_VIEW_COLUMN);
+  off += append_create_view(f + off, 4, BASIS_UI_VIEW_MODAL_DIALOG);
+  off += append_create_view(f + off, 5, BASIS_UI_VIEW_MODAL_DIALOG);
+  off += append_create_view(f + off, 41, BASIS_UI_VIEW_STACK);
+  off += append_create_view(f + off, 51, BASIS_UI_VIEW_STACK);
+  off += append_insert_child(f + off, 0, 1, 0);
+  off += append_insert_child(f + off, 1, 2, 0);
+  off += append_insert_child(f + off, 1, 3, 1);
+  off += append_insert_child(f + off, 3, 31, 0);
+  off += append_insert_child(f + off, 3, 32, 1);
+  off += append_insert_child(f + off, 1, 4, 2);
+  off += append_insert_child(f + off, 1, 5, 3);
+  off += append_insert_child(f + off, 4, 41, 0);
+  off += append_insert_child(f + off, 5, 51, 0);
+  off += append_set_nav_overlay_props(f + off, 3, 32, sheet_open_iso);
+  off += append_set_nav_overlay_props(f + off, 4, 0, 0);
+  off += append_set_nav_overlay_props(f + off, 5, 0, 0);
+  init_downlink_header(f, (uint32_t)off, 1, 1, 0, 21, BASIS_UI_FLAG_FULL_SYNC);
+  assert(basis_ui_host_submit(&host, f, (int32_t)off) == 1);
+
+  /* Sheet level: Box(2) & closed modals isolated; sheet(3) open; sheet page 31 isolated, 32 active. */
+  assert(basis_ui_host_find_view(&host, 2)->a11y_isolated == 1);
+  assert(basis_ui_host_find_view(&host, 3)->a11y_isolated == 0);
+  assert(basis_ui_host_find_view(&host, 4)->a11y_isolated == 1);
+  assert(basis_ui_host_find_view(&host, 5)->a11y_isolated == 1);
+  assert(basis_ui_host_find_view(&host, 31)->a11y_isolated == 1);
+  assert(basis_ui_host_find_view(&host, 32)->a11y_isolated == 0);
+
+  /* Frame 2: Open ModalDialog(4) -> isolates Box(2), open BottomSheet(3), and closed ModalDialog(5)! */
+  off = 32;
+  off += append_set_nav_overlay_props(f + off, 4, 41, modal_iso);
+  init_downlink_header(f, (uint32_t)off, 1, 2, 1, 1, 0);
+  assert(basis_ui_host_submit(&host, f, (int32_t)off) == 1);
+  assert(basis_ui_host_find_view(&host, 2)->a11y_isolated == 1);
+  assert(basis_ui_host_find_view(&host, 3)->a11y_isolated == 1);
+  assert(basis_ui_host_find_view(&host, 4)->a11y_isolated == 0);
+  assert(basis_ui_host_find_view(&host, 5)->a11y_isolated == 1);
+
+  /* Frame 3: Open topmost ModalDialog(5) -> isolates lower ModalDialog(4) and BottomSheet(3)! */
+  off = 32;
+  off += append_set_nav_overlay_props(f + off, 5, 51, modal_iso);
+  init_downlink_header(f, (uint32_t)off, 1, 3, 2, 1, 0);
+  assert(basis_ui_host_submit(&host, f, (int32_t)off) == 1);
+  assert(basis_ui_host_find_view(&host, 2)->a11y_isolated == 1);
+  assert(basis_ui_host_find_view(&host, 3)->a11y_isolated == 1);
+  assert(basis_ui_host_find_view(&host, 4)->a11y_isolated == 1);
+  assert(basis_ui_host_find_view(&host, 5)->a11y_isolated == 0);
+
+  /* Frame 4: Close ModalDialog(5) with restore_focus -> falls back to ModalDialog(4)! */
+  off = 32;
+  off += append_set_nav_overlay_props(f + off, 5, 0, restore_flag);
+  init_downlink_header(f, (uint32_t)off, 1, 4, 3, 1, 0);
+  assert(basis_ui_host_submit(&host, f, (int32_t)off) == 1);
+  assert(basis_ui_host_find_view(&host, 5)->focus_restore_count == 1);
+  assert(basis_ui_host_find_view(&host, 4)->a11y_isolated == 0);
+  assert(basis_ui_host_find_view(&host, 3)->a11y_isolated == 1);
+
+  /* Frame 5: Close ModalDialog(4) with restore_focus -> falls back to open BottomSheet(3)! */
+  off = 32;
+  off += append_set_nav_overlay_props(f + off, 4, 0, restore_flag);
+  init_downlink_header(f, (uint32_t)off, 1, 5, 4, 1, 0);
+  assert(basis_ui_host_submit(&host, f, (int32_t)off) == 1);
+  assert(basis_ui_host_find_view(&host, 4)->focus_restore_count == 1);
+  assert(basis_ui_host_find_view(&host, 3)->a11y_isolated == 0);
+  assert(basis_ui_host_find_view(&host, 2)->a11y_isolated == 1);
 
   assert(basis_ui_host_deinit(&host) == 0);
 }
@@ -4557,6 +4651,7 @@ int main(int argc, char **argv) {
   test_host_scroll_and_text_input_fencing();
   test_host_box_style_pointer_events_flag();
   test_host_multi_bottom_sheet_aggregation();
+  test_host_modal_dialog_and_sheet_multipage_isolation();
   test_event_seq_saturation_at_int32_max();
   test_abi_borrow_and_direct_dispose();
   test_abi_invalid_measure_auto_releases();

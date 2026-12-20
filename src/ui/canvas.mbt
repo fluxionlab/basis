@@ -53,6 +53,7 @@ pub fn CanvasController::mark_dirty(self : CanvasController) -> Unit {
     Some(b) if !b.record.detached && !b.core.disposed => {
       b.record.dirty = true
       b.core.dirty_canvases[b.record.view_id] = ()
+      b.core.notify_dirty_outside_flush()
     }
     _ => ()
   }
@@ -66,6 +67,7 @@ pub fn CanvasController::request_full_redraw(self : CanvasController) -> Unit {
       b.record.dirty = true
       b.record.scene.mark_full_viewport_dirty()
       b.core.dirty_canvases[b.record.view_id] = ()
+      b.core.notify_dirty_outside_flush()
     }
     _ => ()
   }
@@ -81,6 +83,7 @@ pub fn CanvasController::set_a11y_nodes(
       b.record.a11y_nodes = nodes.copy()
       b.record.dirty = true
       b.core.dirty_canvases[b.record.view_id] = ()
+      b.core.notify_dirty_outside_flush()
     }
     _ => ()
   }
@@ -201,6 +204,7 @@ pub fn CanvasPointerContext::allow_parent_scroll(
 pub fn CanvasPointerContext::mark_dirty(self : CanvasPointerContext) -> Unit {
   self.canvas.dirty = true
   self.core.dirty_canvases[self.canvas.view_id] = ()
+  self.core.notify_dirty_outside_flush()
 }
 
 ///|
@@ -211,6 +215,7 @@ pub fn CanvasPointerContext::set_a11y_nodes(
   self.canvas.a11y_nodes = nodes.copy()
   self.canvas.dirty = true
   self.core.dirty_canvases[self.canvas.view_id] = ()
+  self.core.notify_dirty_outside_flush()
 }
 
 ///|
