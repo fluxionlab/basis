@@ -249,6 +249,12 @@ public final class BasisUIViews {
                         case BasisUIGeometry.A11Y_SHEET:
                             info.setClassName("android.view.ViewGroup");
                             break;
+                        case BasisUIGeometry.A11Y_DIALOG:
+                            info.setClassName("android.app.Dialog");
+                            break;
+                        case BasisUIGeometry.A11Y_ALERT:
+                            info.setClassName("android.app.AlertDialog");
+                            break;
                         case BasisUIGeometry.A11Y_TEXT:
                             info.setClassName("android.widget.TextView");
                             break;
@@ -2615,10 +2621,123 @@ public final class BasisUIViews {
         }
     }
 
+    static void syncOverlayDirectChildPages(
+            NavOverlayNodeView overlay, boolean hideInactive, View excludingView) {
+        if (overlay == null || !overlay.hasNavOverlayProps) {
+            return;
+        }
+        boolean isolate = (overlay.navFlags & BasisUIGeometry.NAV_FLAG_MODAL_A11Y_ISOLATE) != 0;
+        for (int i = 0; i < overlay.getChildCount(); i++) {
+            View sub = overlay.getChildAt(i);
+            if (sub == excludingView || !(sub instanceof NodeView)) {
+                continue;
+            }
+            NodeView child = (NodeView) sub;
+            boolean isActive = (child.viewId == overlay.navActivePageViewId);
+            boolean shouldIsolate = (isolate && !isActive);
+            child.setA11yIsolated(shouldIsolate);
+            if (hideInactive) {
+                child.setVisibility(shouldIsolate ? View.INVISIBLE : View.VISIBLE);
+            }
+        }
+    }
+
+    private static boolean isClosedModalOrSheet(View view) {
+        if (view instanceof ModalDialogNodeView) {
+            return !((ModalDialogNodeView) view).isModalOpen();
+        }
+        if (view instanceof BottomSheetNodeView) {
+            return !((BottomSheetNodeView) view).isSheetOpen();
+        }
+        return false;
+    }
+
+    static void restoreFocusAfterOverlayClose(
+            ViewGroup parent, View closingView, boolean hasAnyIsolating) {
+        if (parent == null) {
+            return;
+        }
+        if (hasAnyIsolating) {
+            NodeView topOverlay = null;
+            for (int i = 0; i < parent.getChildCount(); i++) {
+                View sub = parent.getChildAt(i);
+                if (sub == closingView) {
+                    continue;
+                }
+                if (sub instanceof ModalDialogNodeView) {
+                    ModalDialogNodeView modal = (ModalDialogNodeView) sub;
+                    if (modal.isActivelyIsolatingSiblings() && !modal.isA11yIsolated()) {
+                        topOverlay = modal;
+                    }
+                } else if (sub instanceof BottomSheetNodeView) {
+                    BottomSheetNodeView sheet = (BottomSheetNodeView) sub;
+                    if (sheet.isActivelyIsolatingSiblings() && !sheet.isA11yIsolated()) {
+                        topOverlay = sheet;
+                    }
+                }
+            }
+            if (topOverlay != null) {
+                restoreSavedFocusInSubtree(topOverlay);
+                topOverlay.sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED);
+            }
+            return;
+        }
+        List<NodeView> siblings = new ArrayList<>();
+        for (int i = 0; i < parent.getChildCount(); i++) {
+            View sub = parent.getChildAt(i);
+            if (sub != closingView && sub instanceof NodeView) {
+                NodeView sib = (NodeView) sub;
+                if (!sib.isA11yIsolated() && !isClosedModalOrSheet(sib)) {
+                    siblings.add(sib);
+                }
+            }
+        }
+        Collections.sort(siblings, (a, b) -> Integer.compare(a.viewId, b.viewId));
+        for (NodeView sib : siblings) {
+            restoreSavedFocusInSubtree(sib);
+        }
+        if (!siblings.isEmpty()) {
+            siblings.get(0).sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED);
+        }
+    }
+
     public static boolean syncParentBottomSheetIsolation(
             ViewGroup parentContainer, View excludingView) {
-        if (parentContainer == null || parentContainer instanceof NavStackNodeView) {
+        if (parentContainer == null) {
             return false;
+        }
+        if (parentContainer instanceof NavStackNodeView) {
+            syncOverlayDirectChildPages((NavOverlayNodeView) parentContainer, false, excludingView);
+            return false;
+        }
+        if (parentContainer instanceof BottomSheetNodeView
+                || parentContainer instanceof ModalDialogNodeView) {
+            syncOverlayDirectChildPages((NavOverlayNodeView) parentContainer, true, excludingView);
+            return false;
+        }
+        ModalDialogNodeView topmostModal = null;
+        for (int i = 0; i < parentContainer.getChildCount(); i++) {
+            View sub = parentContainer.getChildAt(i);
+            if (sub == excludingView) {
+                continue;
+            }
+            if (sub instanceof ModalDialogNodeView) {
+                ModalDialogNodeView modal = (ModalDialogNodeView) sub;
+                if (modal.isActivelyIsolatingSiblings()) {
+                    topmostModal = modal;
+                }
+            }
+        }
+        if (topmostModal != null) {
+            for (int i = 0; i < parentContainer.getChildCount(); i++) {
+                View sub = parentContainer.getChildAt(i);
+                if (sub == excludingView || !(sub instanceof NodeView)) {
+                    continue;
+                }
+                NodeView child = (NodeView) sub;
+                child.setA11yIsolated(child != topmostModal);
+            }
+            return true;
         }
         boolean hasIsolatingSheet = false;
         for (int i = 0; i < parentContainer.getChildCount(); i++) {
@@ -2733,30 +2852,14 @@ public final class BasisUIViews {
             boolean isOpen = isSheetOpen();
             boolean restoreFocus = (navFlags & BasisUIGeometry.NAV_FLAG_RESTORE_FOCUS) != 0;
 
+            syncOverlayDirectChildPages(this, true, null);
             setClickable(isOpen);
             ViewParent p = getParent();
             if (p instanceof ViewGroup && !(p instanceof NavStackNodeView)) {
                 ViewGroup parent = (ViewGroup) p;
                 boolean hasAnyIsolating = syncParentBottomSheetIsolation(parent, null);
                 if (!isOpen && !hasAnyIsolating && restoreFocus) {
-                    List<NodeView> siblings = new ArrayList<>();
-                    for (int i = 0; i < parent.getChildCount(); i++) {
-                        View sub = parent.getChildAt(i);
-                        if (sub != this && sub instanceof NodeView) {
-                            NodeView sib = (NodeView) sub;
-                            if (!sib.isA11yIsolated()) {
-                                siblings.add(sib);
-                            }
-                        }
-                    }
-                    Collections.sort(siblings, (a, b) -> Integer.compare(a.viewId, b.viewId));
-                    for (NodeView sib : siblings) {
-                        restoreSavedFocusInSubtree(sib);
-                    }
-                    if (!siblings.isEmpty()) {
-                        siblings.get(0).sendAccessibilityEvent(
-                                AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED);
-                    }
+                    restoreFocusAfterOverlayClose(parent, this, false);
                 }
             } else {
                 setA11yIsolated(false);
@@ -2911,6 +3014,90 @@ public final class BasisUIViews {
         public void detachFromHost() {
             detached = true;
             resetTouchTracking();
+            if (getParent() instanceof ViewGroup) {
+                syncParentBottomSheetIsolation((ViewGroup) getParent(), this);
+            }
+            super.detachFromHost();
+        }
+    }
+
+    /**
+     * Headless top-level ModalDialog overlay container. Intercepts hits and applies
+     * highest-priority two-level sibling TalkBack/touch/focus isolation when open,
+     * with NO vertical drag gesture and NO vertical translation animation.
+     */
+    public static final class ModalDialogNodeView extends NavOverlayNodeView {
+        private boolean detached;
+
+        public ModalDialogNodeView(Context context, int viewId, HostSink sink) {
+            super(context, viewId, BasisUIGeometry.VIEW_MODAL_DIALOG, sink);
+            setClickable(false);
+        }
+
+        public boolean isModalOpen() {
+            return navActivePageViewId > 0;
+        }
+
+        public boolean isActivelyIsolatingSiblings() {
+            if (detached || getParent() == null) {
+                return false;
+            }
+            boolean isolate = (navFlags & BasisUIGeometry.NAV_FLAG_MODAL_A11Y_ISOLATE) != 0;
+            return isModalOpen() && isolate;
+        }
+
+        @Override
+        protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            if (!detached && getParent() instanceof ViewGroup) {
+                syncParentBottomSheetIsolation((ViewGroup) getParent(), null);
+            }
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            if (!detached && getParent() instanceof ViewGroup) {
+                syncParentBottomSheetIsolation((ViewGroup) getParent(), this);
+            }
+            super.onDetachedFromWindow();
+        }
+
+        @Override
+        protected void syncOverlayAccessibilityAndFocus() {
+            boolean isOpen = isModalOpen();
+            boolean restoreFocus = (navFlags & BasisUIGeometry.NAV_FLAG_RESTORE_FOCUS) != 0;
+
+            syncOverlayDirectChildPages(this, true, null);
+            setClickable(isOpen);
+            ViewParent p = getParent();
+            if (p instanceof ViewGroup && !(p instanceof NavStackNodeView)) {
+                ViewGroup parent = (ViewGroup) p;
+                boolean hasAnyIsolating = syncParentBottomSheetIsolation(parent, null);
+                if (!isOpen && restoreFocus) {
+                    restoreFocusAfterOverlayClose(parent, this, hasAnyIsolating);
+                }
+            } else {
+                setA11yIsolated(false);
+            }
+        }
+
+        @Override
+        protected void syncTransitionVisualTransform() {
+            // ModalDialog does not apply vertical drag translation animation.
+            setTranslationY(0f);
+        }
+
+        @Override
+        public boolean dispatchTouchEvent(MotionEvent ev) {
+            if (a11yIsolated || !isModalOpen()) {
+                return false;
+            }
+            return super.dispatchTouchEvent(ev);
+        }
+
+        @Override
+        public void detachFromHost() {
+            detached = true;
             if (getParent() instanceof ViewGroup) {
                 syncParentBottomSheetIsolation((ViewGroup) getParent(), this);
             }
@@ -3931,6 +4118,12 @@ public final class BasisUIViews {
                     case BasisUIGeometry.A11Y_TEXT:
                         info.setClassName("android.widget.TextView");
                         break;
+                    case BasisUIGeometry.A11Y_DIALOG:
+                        info.setClassName("android.app.Dialog");
+                        break;
+                    case BasisUIGeometry.A11Y_ALERT:
+                        info.setClassName("android.app.AlertDialog");
+                        break;
                     default:
                         info.setClassName("android.view.View");
                         break;
@@ -4032,6 +4225,8 @@ public final class BasisUIViews {
                 return new NavStackNodeView(context, viewId, sink);
             case BasisUIGeometry.VIEW_BOTTOM_SHEET:
                 return new BottomSheetNodeView(context, viewId, sink);
+            case BasisUIGeometry.VIEW_MODAL_DIALOG:
+                return new ModalDialogNodeView(context, viewId, sink);
             case BasisUIGeometry.VIEW_CANVAS_VIEW:
                 return new CanvasNodeView(context, viewId, sink);
             default:

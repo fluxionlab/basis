@@ -228,6 +228,7 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
         case BASIS_UI_VIEW_MULTILINE_TEXT_FIELD:
         case BASIS_UI_VIEW_NAVIGATION_STACK:
         case BASIS_UI_VIEW_BOTTOM_SHEET:
+        case BASIS_UI_VIEW_MODAL_DIALOG:
         case BASIS_UI_VIEW_CANVAS_VIEW:
             break;
     }
@@ -274,6 +275,14 @@ static void releaseNativeFocusForIsolationInSubtree(UIView * _Nullable root) {
             self.accessibilityTraits = UIAccessibilityTraitAdjustable;
             break;
         case BASIS_UI_A11Y_SHEET:
+            self.isAccessibilityElement = NO;
+            self.accessibilityTraits = UIAccessibilityTraitNone;
+            break;
+        case BASIS_UI_A11Y_DIALOG:
+            self.isAccessibilityElement = NO;
+            self.accessibilityTraits = UIAccessibilityTraitNone;
+            break;
+        case BASIS_UI_A11Y_ALERT:
             self.isAccessibilityElement = NO;
             self.accessibilityTraits = UIAccessibilityTraitNone;
             break;
@@ -2225,13 +2234,148 @@ static void restoreSavedFocusInSubtree(UIView *root) {
 
 @interface BasisUIBottomSheetView ()
 @property (nonatomic, readonly) BOOL isActivelyIsolatingSiblings;
+- (void)syncDirectChildPagesIsolationExcluding:(UIView * _Nullable)excludingView;
 @end
+
+@interface BasisUIModalDialogView ()
+@property (nonatomic, readonly) BOOL isActivelyIsolatingSiblings;
+- (void)syncDirectChildPagesIsolationExcluding:(UIView * _Nullable)excludingView;
+@end
+
+static void syncOverlayDirectChildPages(
+    BasisUINavOverlayNodeView *overlay,
+    BOOL hideInactive,
+    UIView * _Nullable excludingView) {
+    if (overlay == nil || !overlay.hasNavOverlayProps) {
+        return;
+    }
+    BOOL isolate = (overlay.navFlags & BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE) != 0;
+    for (UIView *sub in overlay.contentContainerView.subviews) {
+        if (sub == excludingView || ![sub isKindOfClass:[BasisUINodeView class]]) {
+            continue;
+        }
+        BasisUINodeView *child = (BasisUINodeView *)sub;
+        BOOL isActive = (child.viewId == overlay.navActivePageViewId);
+        BOOL shouldIsolate = (isolate && !isActive);
+        child.a11yIsolated = shouldIsolate;
+        if (hideInactive) {
+            child.hidden = shouldIsolate;
+        }
+    }
+}
+
+static BOOL isClosedModalOrSheet(UIView *view) {
+    if ([view isKindOfClass:[BasisUIModalDialogView class]]) {
+        return !((BasisUIModalDialogView *)view).isModalOpen;
+    }
+    if ([view isKindOfClass:[BasisUIBottomSheetView class]]) {
+        return (((BasisUIBottomSheetView *)view).navFlags & BASIS_UI_NAV_FLAG_SHEET_OPEN) == 0;
+    }
+    return NO;
+}
+
+static void restoreFocusAfterOverlayClose(
+    UIView *parent,
+    UIView *closingView,
+    BOOL hasAnyIsolating) {
+    if (parent == nil) {
+        return;
+    }
+    if (hasAnyIsolating) {
+        BasisUINodeView *topOverlay = nil;
+        for (UIView *sub in parent.subviews) {
+            if (sub == closingView) {
+                continue;
+            }
+            if ([sub isKindOfClass:[BasisUIModalDialogView class]]) {
+                BasisUIModalDialogView *modal = (BasisUIModalDialogView *)sub;
+                if (modal.isActivelyIsolatingSiblings && !modal.a11yIsolated) {
+                    topOverlay = modal;
+                }
+            } else if ([sub isKindOfClass:[BasisUIBottomSheetView class]]) {
+                BasisUIBottomSheetView *sheet = (BasisUIBottomSheetView *)sub;
+                if (sheet.isActivelyIsolatingSiblings && !sheet.a11yIsolated) {
+                    topOverlay = sheet;
+                }
+            }
+        }
+        if (topOverlay != nil) {
+            restoreSavedFocusInSubtree(topOverlay);
+            UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, topOverlay);
+        }
+        return;
+    }
+    NSMutableArray<BasisUINodeView *> *siblings = [NSMutableArray array];
+    for (UIView *sub in parent.subviews) {
+        if (sub != closingView && [sub isKindOfClass:[BasisUINodeView class]]) {
+            BasisUINodeView *sib = (BasisUINodeView *)sub;
+            if (!sib.a11yIsolated && !isClosedModalOrSheet(sib)) {
+                [siblings addObject:sib];
+            }
+        }
+    }
+    [siblings sortUsingComparator:^NSComparisonResult(
+        BasisUINodeView *a, BasisUINodeView *b) {
+        if (a.viewId < b.viewId) {
+            return NSOrderedAscending;
+        }
+        if (a.viewId > b.viewId) {
+            return NSOrderedDescending;
+        }
+        return NSOrderedSame;
+    }];
+    for (BasisUINodeView *sib in siblings) {
+        restoreSavedFocusInSubtree(sib);
+    }
+    if (siblings.count > 0U) {
+        UIAccessibilityPostNotification(
+            UIAccessibilityScreenChangedNotification, siblings.firstObject);
+    }
+}
 
 BOOL BasisUISyncParentBottomSheetIsolation(
     UIView * _Nullable parentContainer,
     UIView * _Nullable excludingView) {
-    if (parentContainer == nil || [parentContainer isKindOfClass:[BasisUINavStackView class]]) {
+    if (parentContainer == nil) {
         return NO;
+    }
+    if ([parentContainer isKindOfClass:[BasisUINavStackView class]]) {
+        syncOverlayDirectChildPages(
+            (BasisUINavOverlayNodeView *)parentContainer, NO, excludingView);
+        return NO;
+    }
+    if ([parentContainer isKindOfClass:[BasisUIBottomSheetView class]] ||
+        [parentContainer isKindOfClass:[BasisUIModalDialogView class]]) {
+        syncOverlayDirectChildPages(
+            (BasisUINavOverlayNodeView *)parentContainer, YES, excludingView);
+        return NO;
+    }
+    BasisUIModalDialogView *topmostModal = nil;
+    for (UIView *sub in parentContainer.subviews) {
+        if (sub == excludingView) {
+            continue;
+        }
+        if ([sub isKindOfClass:[BasisUIModalDialogView class]]) {
+            BasisUIModalDialogView *modal = (BasisUIModalDialogView *)sub;
+            if (modal.isActivelyIsolatingSiblings) {
+                topmostModal = modal;
+            }
+        }
+    }
+    if (topmostModal != nil) {
+        for (UIView *sub in parentContainer.subviews) {
+            if (sub == excludingView || ![sub isKindOfClass:[BasisUINodeView class]]) {
+                continue;
+            }
+            BasisUINodeView *child = (BasisUINodeView *)sub;
+            BOOL isTop = (child == topmostModal);
+            child.a11yIsolated = !isTop;
+            if ([child isKindOfClass:[BasisUIModalDialogView class]] ||
+                [child isKindOfClass:[BasisUIBottomSheetView class]]) {
+                child.accessibilityViewIsModal = isTop;
+            }
+        }
+        return YES;
     }
     BOOL hasIsolatingSheet = NO;
     for (UIView *sub in parentContainer.subviews) {
@@ -2255,6 +2399,11 @@ BOOL BasisUISyncParentBottomSheetIsolation(
             [child isKindOfClass:[BasisUIBottomSheetView class]] &&
             ((BasisUIBottomSheetView *)child).isActivelyIsolatingSiblings;
         child.a11yIsolated = isIsolatingSelf ? NO : hasIsolatingSheet;
+        if ([child isKindOfClass:[BasisUIBottomSheetView class]]) {
+            child.accessibilityViewIsModal = isIsolatingSelf;
+        } else if ([child isKindOfClass:[BasisUIModalDialogView class]]) {
+            child.accessibilityViewIsModal = NO;
+        }
     }
     return hasIsolatingSheet;
 }
@@ -2330,42 +2479,22 @@ BOOL BasisUISyncParentBottomSheetIsolation(
     }
 }
 
+- (void)syncDirectChildPagesIsolationExcluding:(UIView * _Nullable)excludingView {
+    syncOverlayDirectChildPages(self, YES, excludingView);
+}
+
 - (void)syncOverlayAccessibilityAndFocus {
     BOOL isOpen = (self.navFlags & BASIS_UI_NAV_FLAG_SHEET_OPEN) != 0;
     BOOL isolate = ((self.navFlags & BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE) != 0) && isOpen;
     BOOL restoreFocus = (self.navFlags & BASIS_UI_NAV_FLAG_RESTORE_FOCUS) != 0;
 
+    [self syncDirectChildPagesIsolationExcluding:nil];
     self.accessibilityViewIsModal = isolate;
     UIView *parent = self.superview;
     if (parent != nil && ![parent isKindOfClass:[BasisUINavStackView class]]) {
         BOOL hasAnyIsolating = BasisUISyncParentBottomSheetIsolation(parent, nil);
         if (!isOpen && !hasAnyIsolating && restoreFocus) {
-            NSMutableArray<BasisUINodeView *> *siblings = [NSMutableArray array];
-            for (UIView *sub in parent.subviews) {
-                if (sub != self && [sub isKindOfClass:[BasisUINodeView class]]) {
-                    BasisUINodeView *sib = (BasisUINodeView *)sub;
-                    if (!sib.a11yIsolated) {
-                        [siblings addObject:sib];
-                    }
-                }
-            }
-            [siblings sortUsingComparator:^NSComparisonResult(
-                BasisUINodeView *a, BasisUINodeView *b) {
-                if (a.viewId < b.viewId) {
-                    return NSOrderedAscending;
-                }
-                if (a.viewId > b.viewId) {
-                    return NSOrderedDescending;
-                }
-                return NSOrderedSame;
-            }];
-            for (BasisUINodeView *sib in siblings) {
-                restoreSavedFocusInSubtree(sib);
-            }
-            if (siblings.count > 0U) {
-                UIAccessibilityPostNotification(
-                    UIAccessibilityScreenChangedNotification, siblings.firstObject);
-            }
+            restoreFocusAfterOverlayClose(parent, self, NO);
         }
     } else {
         self.a11yIsolated = NO;
@@ -2405,6 +2534,93 @@ BOOL BasisUISyncParentBottomSheetIsolation(
         [self removeGestureRecognizer:_dismissPanGesture];
         [_dismissPanGesture removeTarget:self action:NULL];
         _dismissPanGesture = nil;
+    }
+    [super detachFromHost];
+}
+
+@end
+
+@implementation BasisUIModalDialogView {
+    BOOL _detached;
+}
+
+- (instancetype)initWithViewId:(int32_t)viewId
+                          kind:(basis_ui_view_kind_t)kind
+                      hostSink:(id<BasisUIHostSink>)hostSink {
+    self = [super initWithViewId:viewId kind:kind hostSink:hostSink];
+    if (self != nil) {
+        self.userInteractionEnabled = NO;
+        _detached = NO;
+    }
+    return self;
+}
+
+- (BOOL)isModalOpen {
+    return self.navActivePageViewId > 0;
+}
+
+- (BOOL)defaultUserInteractionEnabledWhenUnisolated {
+    return self.isModalOpen;
+}
+
+- (BOOL)wantsDirectTouchHits {
+    return self.isModalOpen || self.pointerEventsEnabled;
+}
+
+- (BOOL)isActivelyIsolatingSiblings {
+    if (_detached || self.superview == nil) {
+        return NO;
+    }
+    BOOL isolate = (self.navFlags & BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE) != 0;
+    return self.isModalOpen && isolate;
+}
+
+- (void)syncDirectChildPagesIsolationExcluding:(UIView * _Nullable)excludingView {
+    syncOverlayDirectChildPages(self, YES, excludingView);
+}
+
+- (void)syncOverlayAccessibilityAndFocus {
+    BOOL isOpen = self.isModalOpen;
+    BOOL isolate = ((self.navFlags & BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE) != 0) && isOpen;
+    BOOL restoreFocus = (self.navFlags & BASIS_UI_NAV_FLAG_RESTORE_FOCUS) != 0;
+
+    [self syncDirectChildPagesIsolationExcluding:nil];
+    self.accessibilityViewIsModal = isolate;
+    UIView *parent = self.superview;
+    if (parent != nil && ![parent isKindOfClass:[BasisUINavStackView class]]) {
+        BOOL hasAnyIsolating = BasisUISyncParentBottomSheetIsolation(parent, nil);
+        if (!isOpen && restoreFocus) {
+            restoreFocusAfterOverlayClose(parent, self, hasAnyIsolating);
+        }
+    } else {
+        self.a11yIsolated = NO;
+        self.userInteractionEnabled = isOpen;
+    }
+}
+
+- (void)syncTransitionVisualTransform {
+    // ModalDialog does not apply vertical drag translation animation.
+    self.layer.sublayerTransform = CATransform3DIdentity;
+}
+
+- (void)willMoveToSuperview:(UIView *)newSuperview {
+    [super willMoveToSuperview:newSuperview];
+    if (newSuperview == nil && !_detached && self.superview != nil) {
+        (void)BasisUISyncParentBottomSheetIsolation(self.superview, self);
+    }
+}
+
+- (void)didMoveToSuperview {
+    [super didMoveToSuperview];
+    if (!_detached && self.superview != nil) {
+        (void)BasisUISyncParentBottomSheetIsolation(self.superview, nil);
+    }
+}
+
+- (void)detachFromHost {
+    _detached = YES;
+    if (self.superview != nil) {
+        (void)BasisUISyncParentBottomSheetIsolation(self.superview, self);
     }
     [super detachFromHost];
 }
@@ -2510,6 +2726,8 @@ BOOL BasisUISyncParentBottomSheetIsolation(
         case BASIS_UI_A11Y_SCROLL_AREA:
         case BASIS_UI_A11Y_CANVAS:
         case BASIS_UI_A11Y_SHEET:
+        case BASIS_UI_A11Y_DIALOG:
+        case BASIS_UI_A11Y_ALERT:
             traits = UIAccessibilityTraitNone;
             break;
     }
@@ -3547,6 +3765,8 @@ BasisUINodeView *BasisUICreateViewForKind(
             return [[BasisUINavStackView alloc] initWithViewId:viewId kind:kind hostSink:hostSink];
         case BASIS_UI_VIEW_BOTTOM_SHEET:
             return [[BasisUIBottomSheetView alloc] initWithViewId:viewId kind:kind hostSink:hostSink];
+        case BASIS_UI_VIEW_MODAL_DIALOG:
+            return [[BasisUIModalDialogView alloc] initWithViewId:viewId kind:kind hostSink:hostSink];
         case BASIS_UI_VIEW_CANVAS_VIEW:
             return [[BasisUICanvasView alloc] initWithViewId:viewId kind:kind hostSink:hostSink];
     }

@@ -252,6 +252,7 @@ public final class BasisUIActivity extends Activity {
                 && ((BasisUIViews.NodeView) root).isA11yIsolated()) {
             return null;
         }
+        BasisUIViews.NavOverlayNodeView foundSheet = null;
         BasisUIViews.NavStackNodeView foundNav = null;
         for (int i = root.getChildCount() - 1; i >= 0; i--) {
             View child = root.getChildAt(i);
@@ -259,19 +260,36 @@ public final class BasisUIActivity extends Activity {
                     && ((BasisUIViews.NodeView) child).isA11yIsolated()) {
                 continue;
             }
+            if (child instanceof BasisUIViews.ModalDialogNodeView) {
+                BasisUIViews.ModalDialogNodeView modal = (BasisUIViews.ModalDialogNodeView) child;
+                if (!modal.isModalOpen()) {
+                    continue;
+                }
+                BasisUIViews.NavOverlayNodeView nestedInModal = findInteractiveBackTarget(modal);
+                return (nestedInModal != null) ? nestedInModal : modal;
+            }
             if (child instanceof BasisUIViews.BottomSheetNodeView) {
                 BasisUIViews.BottomSheetNodeView sheet = (BasisUIViews.BottomSheetNodeView) child;
                 if (!sheet.isSheetOpen()) {
                     continue;
                 }
                 BasisUIViews.NavOverlayNodeView nestedInSheet = findInteractiveBackTarget(sheet);
-                return (nestedInSheet != null) ? nestedInSheet : sheet;
+                if (nestedInSheet instanceof BasisUIViews.ModalDialogNodeView) {
+                    return nestedInSheet;
+                }
+                if (foundSheet == null) {
+                    foundSheet = (nestedInSheet != null) ? nestedInSheet : sheet;
+                }
+                continue;
             }
             if (child instanceof ViewGroup) {
                 BasisUIViews.NavOverlayNodeView nested =
                         findInteractiveBackTarget((ViewGroup) child);
-                if (nested instanceof BasisUIViews.BottomSheetNodeView) {
+                if (nested instanceof BasisUIViews.ModalDialogNodeView) {
                     return nested;
+                }
+                if (nested instanceof BasisUIViews.BottomSheetNodeView && foundSheet == null) {
+                    foundSheet = nested;
                 }
                 if (nested instanceof BasisUIViews.NavStackNodeView && foundNav == null) {
                     foundNav = (BasisUIViews.NavStackNodeView) nested;
@@ -284,7 +302,7 @@ public final class BasisUIActivity extends Activity {
                 }
             }
         }
-        return foundNav;
+        return (foundSheet != null) ? foundSheet : foundNav;
     }
 
     private boolean isDarkMode() {

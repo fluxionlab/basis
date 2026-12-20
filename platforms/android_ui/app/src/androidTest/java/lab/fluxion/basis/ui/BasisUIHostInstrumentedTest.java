@@ -7441,4 +7441,202 @@ public final class BasisUIHostInstrumentedTest {
             }
         }
     }
+
+    @Test
+    public void modalDialogRolesTwoLevelIsolationBackPriorityAndMultiPageBottomSheet() {
+        try (ActivityScenario<BasisUIActivity> scenario =
+                ActivityScenario.launch(BasisUIActivity.class)) {
+            waitForMounted(scenario);
+            BasisUIHost[] fhostHolder = new BasisUIHost[1];
+            FrameLayout[] stageHolder = new FrameLayout[1];
+            try {
+                scenario.onActivity(activity -> {
+                    FrameLayout stage = new FrameLayout(activity);
+                    stage.setLayoutParams(new FrameLayout.LayoutParams(390, 600));
+                    activity.rootContainer.addView(stage);
+                    stageHolder[0] = stage;
+                    BasisUIHost fhost = new BasisUIHost(activity, 96, stage, null);
+                    fhostHolder[0] = fhost;
+
+                    byte[] frame = new byte[4096];
+                    int off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendCreateView(frame, off, 1, BasisUIGeometry.VIEW_STACK);
+                    off += appendCreateView(frame, off, 2, BasisUIGeometry.VIEW_BOX);
+                    off += appendCreateView(frame, off, 3, BasisUIGeometry.VIEW_BOTTOM_SHEET);
+                    off += appendCreateView(frame, off, 31, BasisUIGeometry.VIEW_BOX);
+                    off += appendCreateView(frame, off, 32, BasisUIGeometry.VIEW_BOX);
+                    off += appendCreateView(frame, off, 4, BasisUIGeometry.VIEW_MODAL_DIALOG);
+                    off += appendCreateView(frame, off, 41, BasisUIGeometry.VIEW_BOX);
+                    off += appendCreateView(frame, off, 5, BasisUIGeometry.VIEW_MODAL_DIALOG);
+                    off += appendCreateView(frame, off, 51, BasisUIGeometry.VIEW_BOX);
+
+                    off += appendInsertChild(frame, off, 0, 1, 0);
+                    off += appendInsertChild(frame, off, 1, 2, 0);
+                    off += appendInsertChild(frame, off, 1, 3, 1);
+                    off += appendInsertChild(frame, off, 3, 31, 0);
+                    off += appendInsertChild(frame, off, 3, 32, 1);
+                    off += appendInsertChild(frame, off, 1, 4, 2);
+                    off += appendInsertChild(frame, off, 4, 41, 0);
+                    off += appendInsertChild(frame, off, 1, 5, 3);
+                    off += appendInsertChild(frame, off, 5, 51, 0);
+
+                    off += appendSetLayoutFrame(frame, off, 1, 0.0, 0.0, 390.0, 600.0);
+                    off += appendSetLayoutFrame(frame, off, 2, 0.0, 0.0, 390.0, 600.0);
+                    off += appendSetLayoutFrame(frame, off, 3, 0.0, 200.0, 390.0, 400.0);
+                    off += appendSetLayoutFrame(frame, off, 31, 0.0, 0.0, 390.0, 400.0);
+                    off += appendSetLayoutFrame(frame, off, 32, 0.0, 0.0, 390.0, 400.0);
+                    off += appendSetLayoutFrame(frame, off, 4, 0.0, 0.0, 390.0, 600.0);
+                    off += appendSetLayoutFrame(frame, off, 41, 40.0, 180.0, 310.0, 240.0);
+                    off += appendSetLayoutFrame(frame, off, 5, 0.0, 0.0, 390.0, 600.0);
+                    off += appendSetLayoutFrame(frame, off, 51, 60.0, 200.0, 270.0, 200.0);
+
+                    off += appendSetBoxStyle(
+                            frame, off, 41, 0xffffffff, BasisUIGeometry.A11Y_DIALOG, "Confirm");
+                    off += appendSetBoxStyle(
+                            frame, off, 51, 0xffffffff, BasisUIGeometry.A11Y_ALERT, "Alert");
+                    off += appendSetNavOverlayProps(frame, off, 3, 0, 0, 0, 0.0);
+                    off += appendSetNavOverlayProps(frame, off, 4, 0, 0, 0, 0.0);
+                    off += appendSetNavOverlayProps(frame, off, 5, 0, 0, 0, 0.0);
+                    initDownlinkHeader(frame, off, 96, 1, 0, 32, BasisUIGeometry.FLAG_FULL_SYNC);
+                    assertEquals(1, fhost.submitFrame(Arrays.copyOf(frame, off)));
+
+                    BasisUIViews.NodeView baseBox = fhost.viewForId(2);
+                    BasisUIViews.BottomSheetNodeView sheet =
+                            (BasisUIViews.BottomSheetNodeView) fhost.viewForId(3);
+                    BasisUIViews.NodeView sheetPage1 = fhost.viewForId(31);
+                    BasisUIViews.NodeView sheetPage2 = fhost.viewForId(32);
+                    BasisUIViews.ModalDialogNodeView modal4 =
+                            (BasisUIViews.ModalDialogNodeView) fhost.viewForId(4);
+                    BasisUIViews.NodeView dialogCard = fhost.viewForId(41);
+                    BasisUIViews.ModalDialogNodeView modal5 =
+                            (BasisUIViews.ModalDialogNodeView) fhost.viewForId(5);
+                    BasisUIViews.NodeView alertCard = fhost.viewForId(51);
+
+                    assertEquals(BasisUIGeometry.A11Y_DIALOG, dialogCard.getA11yRole());
+                    assertEquals(BasisUIGeometry.A11Y_ALERT, alertCard.getA11yRole());
+                    assertFalse(modal4.isModalOpen());
+                    assertFalse(modal4.isClickable());
+                    assertNull(BasisUIActivity.findInteractiveBackTarget(stage));
+
+                    // Frame 2: Open multi-page BottomSheet (active=32) -> page 31 hidden & isolated.
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendSetNavOverlayProps(
+                            frame, off, 3, 32, 0,
+                            BasisUIGeometry.NAV_FLAG_MODAL_A11Y_ISOLATE
+                                    | BasisUIGeometry.NAV_FLAG_SHEET_OPEN,
+                            0.0);
+                    initDownlinkHeader(frame, off, 96, 2, 1, 1, 0);
+                    assertEquals(1, fhost.submitFrame(Arrays.copyOf(frame, off)));
+                    assertTrue(baseBox.isA11yIsolated());
+                    assertFalse(sheet.isA11yIsolated());
+                    assertTrue(sheetPage1.isA11yIsolated());
+                    assertEquals(View.INVISIBLE, sheetPage1.getVisibility());
+                    assertFalse(sheetPage2.isA11yIsolated());
+                    assertEquals(View.VISIBLE, sheetPage2.getVisibility());
+                    assertSame(sheet, BasisUIActivity.findInteractiveBackTarget(stage));
+
+                    // Frame 3: Open ModalDialog(4) with progress=0.75 -> beats Sheet(3), no vertical shift.
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendSetNavOverlayProps(
+                            frame, off, 4, 41, 1,
+                            BasisUIGeometry.NAV_FLAG_MODAL_A11Y_ISOLATE,
+                            0.75);
+                    initDownlinkHeader(frame, off, 96, 3, 2, 1, 0);
+                    assertEquals(1, fhost.submitFrame(Arrays.copyOf(frame, off)));
+                    assertTrue(modal4.isModalOpen());
+                    assertTrue(modal4.isClickable());
+                    assertEquals(0f, modal4.getTranslationY(), 0.001f);
+                    assertFalse(modal4.isA11yIsolated());
+                    assertTrue(sheet.isA11yIsolated());
+                    assertTrue(baseBox.isA11yIsolated());
+                    assertSame(modal4, BasisUIActivity.findInteractiveBackTarget(stage));
+
+                    // Frame 4: Open ModalDialog(5) -> topmost modal wins isolation & back priority.
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendSetNavOverlayProps(
+                            frame, off, 5, 51, 1,
+                            BasisUIGeometry.NAV_FLAG_MODAL_A11Y_ISOLATE,
+                            0.0);
+                    initDownlinkHeader(frame, off, 96, 4, 3, 1, 0);
+                    assertEquals(1, fhost.submitFrame(Arrays.copyOf(frame, off)));
+                    assertFalse(modal5.isA11yIsolated());
+                    assertTrue(modal4.isA11yIsolated());
+                    assertTrue(sheet.isA11yIsolated());
+                    assertSame(modal5, BasisUIActivity.findInteractiveBackTarget(stage));
+
+                    // Frame 5: Close ModalDialog(5) -> restores ModalDialog(4).
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendSetNavOverlayProps(
+                            frame, off, 5, 0, 0,
+                            BasisUIGeometry.NAV_FLAG_RESTORE_FOCUS,
+                            0.0);
+                    initDownlinkHeader(frame, off, 96, 5, 4, 1, 0);
+                    assertEquals(1, fhost.submitFrame(Arrays.copyOf(frame, off)));
+                    assertFalse(modal4.isA11yIsolated());
+                    assertTrue(sheet.isA11yIsolated());
+                    assertSame(modal4, BasisUIActivity.findInteractiveBackTarget(stage));
+
+                    // Frame 6: Close ModalDialog(4) -> restores Sheet(3), BaseBox stays isolated.
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendSetNavOverlayProps(
+                            frame, off, 4, 0, 0,
+                            BasisUIGeometry.NAV_FLAG_RESTORE_FOCUS,
+                            0.0);
+                    initDownlinkHeader(frame, off, 96, 6, 5, 1, 0);
+                    assertEquals(1, fhost.submitFrame(Arrays.copyOf(frame, off)));
+                    assertFalse(modal4.isModalOpen());
+                    assertFalse(modal4.isClickable());
+                    assertFalse(sheet.isA11yIsolated());
+                    assertTrue(baseBox.isA11yIsolated());
+                    assertSame(sheet, BasisUIActivity.findInteractiveBackTarget(stage));
+
+                    // Frame 7: Dismiss Sheet(3) removing both pages -> BaseBox unisolated, pages visible again.
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendRemoveChild(frame, off, 3, 31);
+                    off += appendRemoveChild(frame, off, 3, 32);
+                    off += appendSetNavOverlayProps(
+                            frame, off, 3, 0, 0,
+                            BasisUIGeometry.NAV_FLAG_RESTORE_FOCUS,
+                            0.0);
+                    initDownlinkHeader(frame, off, 96, 7, 6, 3, 0);
+                    assertEquals(1, fhost.submitFrame(Arrays.copyOf(frame, off)));
+                    assertEquals(View.VISIBLE, sheetPage1.getVisibility());
+                    assertEquals(View.VISIBLE, sheetPage2.getVisibility());
+                    assertFalse(baseBox.isA11yIsolated());
+                    assertNull(BasisUIActivity.findInteractiveBackTarget(stage));
+
+                    // Frame 8: Modal(4) opened alongside Sheet(3) (lower child index) still beats Sheet(3).
+                    off = BasisUIGeometry.HEADER_BYTES;
+                    off += appendSetNavOverlayProps(
+                            frame, off, 4, 41, 1,
+                            BasisUIGeometry.NAV_FLAG_MODAL_A11Y_ISOLATE,
+                            0.0);
+                    off += appendSetNavOverlayProps(
+                            frame, off, 3, 0, 0,
+                            BasisUIGeometry.NAV_FLAG_MODAL_A11Y_ISOLATE
+                                    | BasisUIGeometry.NAV_FLAG_SHEET_OPEN,
+                            0.0);
+                    initDownlinkHeader(frame, off, 96, 8, 7, 2, 0);
+                    assertEquals(1, fhost.submitFrame(Arrays.copyOf(frame, off)));
+                    assertFalse(modal4.isA11yIsolated());
+                    assertTrue(sheet.isA11yIsolated());
+                    assertSame(modal4, BasisUIActivity.findInteractiveBackTarget(stage));
+
+                    assertEquals(0, fhost.destroyHost());
+                    fhostHolder[0] = null;
+                });
+            } finally {
+                scenario.onActivity(activity -> {
+                    if (fhostHolder[0] != null) {
+                        assertEquals(0, fhostHolder[0].destroyHost());
+                        fhostHolder[0] = null;
+                    }
+                    if (stageHolder[0] != null && stageHolder[0].getParent() instanceof ViewGroup) {
+                        ((ViewGroup) stageHolder[0].getParent()).removeView(stageHolder[0]);
+                    }
+                    assertEquals(1, activity.uiHost.selectRoot(BasisUIGeometry.ROOT_SHOWCASE));
+                });
+            }
+        }
+    }
 }
