@@ -44,6 +44,8 @@ priv struct NavOverlayRecord {
   disposal_counter : Ref[Int32]
   mut commit_count : Int32
   mut cancel_count : Int32
+  mut stack_version : Int64
+  stack_version_atom : @delta.Atom[Int64]
   depth_atom : @delta.Atom[Int32]
   top_key_atom : @delta.Atom[String]
   open_atom : @delta.Atom[Bool]
@@ -134,6 +136,7 @@ fn NavOverlayRecord::sync_atoms(self : NavOverlayRecord) -> Unit {
   let is_open = (self.kind == Sheet || self.kind == Modal) &&
     !self.pushed_pages.is_empty()
   self.core.rt.batch(() => {
+    self.stack_version_atom.set(self.stack_version)
     self.depth_atom.set(depth)
     self.top_key_atom.set(top_key)
     self.open_atom.set(is_open)
@@ -412,6 +415,7 @@ fn NavOverlayRecord::push_page(
   match self.mount_entry(key, build, false) {
     Some(entry) => {
       self.pushed_pages.push(entry)
+      self.stack_version = self.stack_version + 1L
       self.core.topology_dirty = true
       self.core.dirty_nav_overlays[self.view_id] = ()
       self.sync_atoms()
@@ -434,6 +438,7 @@ fn NavOverlayRecord::pop_page(self : NavOverlayRecord) -> Bool {
   self.progress = 0.0
   match self.pushed_pages.pop() {
     Some(entry) => {
+      self.stack_version = self.stack_version + 1L
       self.pending_restore_focus = true
       self.commit_count = self.commit_count + 1
       self.detach_to_departing(entry)
@@ -461,6 +466,7 @@ fn NavOverlayRecord::pop_nav_to_root(self : NavOverlayRecord) -> Bool {
       None => break
     }
   }
+  self.stack_version = self.stack_version + 1L
   self.pending_restore_focus = true
   self.commit_count = self.commit_count + 1
   self.sync_atoms()
@@ -499,6 +505,7 @@ fn NavOverlayRecord::pop_nav_until(
     }
   }
   if popped_any {
+    self.stack_version = self.stack_version + 1L
     self.pending_restore_focus = true
     self.commit_count = self.commit_count + 1
     self.sync_atoms()
@@ -529,6 +536,7 @@ fn NavOverlayRecord::replace_nav_top(
         None => ()
       }
       self.pushed_pages.push(new_entry)
+      self.stack_version = self.stack_version + 1L
       self.core.topology_dirty = true
       self.core.dirty_nav_overlays[self.view_id] = ()
       self.sync_atoms()
@@ -544,7 +552,7 @@ fn NavOverlayRecord::contains_nav_key(
   self : NavOverlayRecord,
   key : String,
 ) -> Bool {
-  if self.depth_atom.get() <= 0 {
+  if self.stack_version_atom.get() < 0L {
     return false
   }
   match self.root_page {
@@ -577,6 +585,7 @@ fn NavOverlayRecord::open_sheet(
   match self.mount_entry(key, build, true) {
     Some(entry) => {
       self.pushed_pages.push(entry)
+      self.stack_version = self.stack_version + 1L
       self.sync_sheet_page_visibility()
       self.core.topology_dirty = true
       self.core.dirty_nav_overlays[self.view_id] = ()
@@ -603,6 +612,7 @@ fn NavOverlayRecord::push_sheet_page(
   match self.mount_entry(key, build, true) {
     Some(entry) => {
       self.pushed_pages.push(entry)
+      self.stack_version = self.stack_version + 1L
       self.sync_sheet_page_visibility()
       self.core.topology_dirty = true
       self.core.dirty_nav_overlays[self.view_id] = ()
@@ -629,6 +639,7 @@ fn NavOverlayRecord::pop_sheet_page(self : NavOverlayRecord) -> Bool {
   self.progress = 0.0
   match self.pushed_pages.pop() {
     Some(entry) => {
+      self.stack_version = self.stack_version + 1L
       self.commit_count = self.commit_count + 1
       self.detach_to_departing(entry)
       self.sync_sheet_page_visibility()
@@ -656,6 +667,7 @@ fn NavOverlayRecord::pop_sheet_to_root(self : NavOverlayRecord) -> Bool {
       None => break
     }
   }
+  self.stack_version = self.stack_version + 1L
   self.commit_count = self.commit_count + 1
   self.sync_sheet_page_visibility()
   self.sync_atoms()
@@ -684,6 +696,7 @@ fn NavOverlayRecord::replace_sheet_top(
         None => ()
       }
       self.pushed_pages.push(new_entry)
+      self.stack_version = self.stack_version + 1L
       self.sync_sheet_page_visibility()
       self.core.topology_dirty = true
       self.core.dirty_nav_overlays[self.view_id] = ()
@@ -711,6 +724,7 @@ fn NavOverlayRecord::dismiss_sheet(self : NavOverlayRecord) -> Bool {
       None => break
     }
   }
+  self.stack_version = self.stack_version + 1L
   self.pending_restore_focus = true
   self.commit_count = self.commit_count + 1
   self.sync_atoms()
@@ -746,6 +760,7 @@ fn NavOverlayRecord::present_modal(
       }
       self.modal_dismissible = dismissible
       self.pushed_pages.push(new_entry)
+      self.stack_version = self.stack_version + 1L
       self.core.topology_dirty = true
       self.core.dirty_nav_overlays[self.view_id] = ()
       self.sync_atoms()
@@ -773,6 +788,7 @@ fn NavOverlayRecord::dismiss_modal(self : NavOverlayRecord) -> Bool {
       None => break
     }
   }
+  self.stack_version = self.stack_version + 1L
   self.pending_restore_focus = true
   self.commit_count = self.commit_count + 1
   self.sync_atoms()
@@ -835,6 +851,7 @@ fn NavOverlayRecord::handle_transaction(
         NavStack =>
           match self.pushed_pages.pop() {
             Some(entry) => {
+              self.stack_version = self.stack_version + 1L
               self.pending_restore_focus = true
               self.commit_count = self.commit_count + 1
               self.detach_to_departing(entry)
@@ -861,6 +878,7 @@ fn NavOverlayRecord::handle_transaction(
               None => break
             }
           }
+          self.stack_version = self.stack_version + 1L
           self.pending_restore_focus = true
           self.commit_count = self.commit_count + 1
           self.sync_atoms()
@@ -1300,16 +1318,23 @@ pub fn navigation_stack(
         default_style,
         @ui_wire.A11yRole::Group,
       )
-      let (depth_atom, top_key_atom, open_atom, tx_atom, progress_atom) = scope.with_scope(() => {
-          (
-            @delta.atom(ctx.core.rt, 1),
-            @delta.atom(ctx.core.rt, root_key),
-            @delta.atom(ctx.core.rt, false),
-            @delta.atom(ctx.core.rt, 0),
-            @delta.atom(ctx.core.rt, 0.0),
-          )
-        },
-      )
+      let (
+        stack_version_atom,
+        depth_atom,
+        top_key_atom,
+        open_atom,
+        tx_atom,
+        progress_atom,
+      ) = scope.with_scope(() => {
+        (
+          @delta.atom(ctx.core.rt, 0L),
+          @delta.atom(ctx.core.rt, 1),
+          @delta.atom(ctx.core.rt, root_key),
+          @delta.atom(ctx.core.rt, false),
+          @delta.atom(ctx.core.rt, 0),
+          @delta.atom(ctx.core.rt, 0.0),
+        )
+      })
       let overlay : NavOverlayRecord = {
         view_id: vid,
         kind: NavStack,
@@ -1328,6 +1353,8 @@ pub fn navigation_stack(
         disposal_counter: Ref(0),
         commit_count: 0,
         cancel_count: 0,
+        stack_version: 0L,
+        stack_version_atom,
         depth_atom,
         top_key_atom,
         open_atom,
@@ -1561,16 +1588,23 @@ pub fn bottom_sheet(
         @ui_wire.A11yRole::Sheet,
       )
       record.explicit_position = Some(@layout.Position::Absolute)
-      let (depth_atom, top_key_atom, open_atom, tx_atom, progress_atom) = scope.with_scope(() => {
-          (
-            @delta.atom(ctx.core.rt, 0),
-            @delta.atom(ctx.core.rt, ""),
-            @delta.atom(ctx.core.rt, false),
-            @delta.atom(ctx.core.rt, 0),
-            @delta.atom(ctx.core.rt, 0.0),
-          )
-        },
-      )
+      let (
+        stack_version_atom,
+        depth_atom,
+        top_key_atom,
+        open_atom,
+        tx_atom,
+        progress_atom,
+      ) = scope.with_scope(() => {
+        (
+          @delta.atom(ctx.core.rt, 0L),
+          @delta.atom(ctx.core.rt, 0),
+          @delta.atom(ctx.core.rt, ""),
+          @delta.atom(ctx.core.rt, false),
+          @delta.atom(ctx.core.rt, 0),
+          @delta.atom(ctx.core.rt, 0.0),
+        )
+      })
       let overlay : NavOverlayRecord = {
         view_id: vid,
         kind: Sheet,
@@ -1589,6 +1623,8 @@ pub fn bottom_sheet(
         disposal_counter: Ref(0),
         commit_count: 0,
         cancel_count: 0,
+        stack_version: 0L,
+        stack_version_atom,
         depth_atom,
         top_key_atom,
         open_atom,
@@ -1837,16 +1873,23 @@ pub fn modal_dialog(
         @ui_wire.A11yRole::Dialog,
       )
       record.explicit_position = Some(@layout.Position::Absolute)
-      let (depth_atom, top_key_atom, open_atom, tx_atom, progress_atom) = scope.with_scope(() => {
-          (
-            @delta.atom(ctx.core.rt, 0),
-            @delta.atom(ctx.core.rt, ""),
-            @delta.atom(ctx.core.rt, false),
-            @delta.atom(ctx.core.rt, 0),
-            @delta.atom(ctx.core.rt, 0.0),
-          )
-        },
-      )
+      let (
+        stack_version_atom,
+        depth_atom,
+        top_key_atom,
+        open_atom,
+        tx_atom,
+        progress_atom,
+      ) = scope.with_scope(() => {
+        (
+          @delta.atom(ctx.core.rt, 0L),
+          @delta.atom(ctx.core.rt, 0),
+          @delta.atom(ctx.core.rt, ""),
+          @delta.atom(ctx.core.rt, false),
+          @delta.atom(ctx.core.rt, 0),
+          @delta.atom(ctx.core.rt, 0.0),
+        )
+      })
       let overlay : NavOverlayRecord = {
         view_id: vid,
         kind: Modal,
@@ -1865,6 +1908,8 @@ pub fn modal_dialog(
         disposal_counter: Ref(0),
         commit_count: 0,
         cancel_count: 0,
+        stack_version: 0L,
+        stack_version_atom,
         depth_atom,
         top_key_atom,
         open_atom,

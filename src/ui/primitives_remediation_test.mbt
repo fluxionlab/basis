@@ -605,3 +605,182 @@ test "M-01-S1 WakingQueueScheduler five-phase auto-wake & L-08 no spurious topol
   assert_eq(host2.text_pool().violation_count(), 0)
   assert_eq(host2.text_pool().premature_release_count(), 0)
 }
+
+///|
+test "M-01-S1 DEF-01 regression: NavController::contains_key reactively updates on replace_top and same-depth batch middle-page swap" {
+  let nav = @ui.NavController::new()
+  let rt_ref : Ref[@delta.Runtime?] = Ref(None)
+  let app = @ui.UiApp::mount(
+    ctx => {
+      rt_ref.val = Some(ctx.runtime())
+      @ui.column(ctx)
+      ..children(cctx => {
+        @ui.navigation_stack(cctx, controller=nav, root_key="home", root=rctx => {
+          @ui.static_text(rctx, "Home").a11y(label="Home")
+        }).mount()
+        @ui.text(cctx, () => {
+          "mid_old=\{nav.contains_key("mid_old")}|mid_new=\{nav.contains_key("mid_new")}|p1=\{nav.contains_key("p1")}|p1b=\{nav.contains_key("p1b")}"
+        }).a11y(label="ContainsProbe")
+      })
+      .mount()
+    },
+    host_gen=1,
+    width=390.0,
+    height=844.0,
+    scale=2.0,
+  ).unwrap()
+  let host = @ui.VirtualMobileHost::new(host_gen=1)
+  assert_true(host.tick(app))
+  let read_probe = () => {
+    host
+    .text_pool()
+    .text_of(
+      host.find_by_a11y_label("ContainsProbe").unwrap().shaped_text
+      .unwrap()
+      .shaped_text_id(),
+    )
+  }
+  assert_eq(
+    read_probe(),
+    Some("mid_old=false|mid_new=false|p1=false|p1b=false"),
+  )
+
+  // Push p1 -> replace_top p1b (same depth = 2).
+  assert_true(
+    nav.push("p1", pctx => @ui.static_text(pctx, "P1").a11y(label="P1")),
+  )
+  assert_true(host.tick(app))
+  assert_eq(read_probe(), Some("mid_old=false|mid_new=false|p1=true|p1b=false"))
+  assert_true(
+    nav.replace_top("p1b", pctx => {
+      @ui.static_text(pctx, "P1B").a11y(label="P1B")
+    }),
+  )
+  assert_true(host.tick(app))
+  assert_eq(nav.depth(), 2)
+  assert_eq(read_probe(), Some("mid_old=false|mid_new=false|p1=false|p1b=true"))
+
+  // Push mid_old -> top_same (depth = 4), then in one rt.batch swap ONLY middle page
+  // keeping BOTH depth (= 4) AND top_key (= "top_same") identical!
+  assert_true(
+    nav.push("mid_old", pctx => {
+      @ui.static_text(pctx, "MidOld").a11y(label="MidOld")
+    }),
+  )
+  assert_true(
+    nav.push("top_same", pctx => {
+      @ui.static_text(pctx, "TopSame").a11y(label="TopSame")
+    }),
+  )
+  assert_true(host.tick(app))
+  assert_eq(nav.depth(), 4)
+  assert_eq(read_probe(), Some("mid_old=true|mid_new=false|p1=false|p1b=true"))
+  let rt = rt_ref.val.unwrap()
+  rt.batch(() => {
+    assert_true(nav.pop())
+    assert_true(nav.pop())
+    assert_true(
+      nav.push("mid_new", pctx => {
+        @ui.static_text(pctx, "MidNew").a11y(label="MidNew")
+      }),
+    )
+    assert_true(
+      nav.push("top_same", pctx => {
+        @ui.static_text(pctx, "TopSame2").a11y(label="TopSame2")
+      }),
+    )
+  })
+  assert_true(host.tick(app))
+  assert_eq(nav.depth(), 4)
+  assert_eq(nav.top_key(), "top_same")
+  assert_eq(read_probe(), Some("mid_old=false|mid_new=true|p1=false|p1b=true"))
+
+  assert_true(app.dispose(host.text_pool()))
+  host.destroy()
+  assert_true(app.is_strictly_clean())
+  assert_eq(host.text_pool().violation_count(), 0)
+  assert_eq(host.text_pool().premature_release_count(), 0)
+}
+
+///|
+test "M-01-S1 DEF-02 regression: wake_pending never latches across None->Some handler, detach/reattach, or rejected flush" {
+  let wakes = Ref(0)
+  let count_atom : Ref[@delta.Atom[Int32]?] = Ref(None)
+  let app = @ui.UiApp::mount(
+    ctx => {
+      let ca = ctx.atom(0)
+      count_atom.val = Some(ca)
+      @ui.text(ctx, () => "n=\{ca.get()}").a11y(label="WakeVal")
+    },
+    host_gen=1,
+    width=390.0,
+    height=844.0,
+    scale=2.0,
+  ).unwrap()
+  let host = @ui.VirtualMobileHost::new(host_gen=1)
+  let ca = count_atom.val.unwrap()
+
+  // Path 1: dirty mutation while wake_handler is None, then register handler -> subsequent mutation MUST wake!
+  ca.set(1)
+  app.set_wake_handler(Some(() => wakes.val = wakes.val + 1))
+  ca.set(2)
+  assert_eq(wakes.val, 1)
+  // Multiple mutations before flush still coalesce to 1 wake.
+  ca.set(3)
+  assert_eq(wakes.val, 1)
+  assert_true(host.tick(app))
+  assert_eq(
+    host
+    .text_pool()
+    .text_of(
+      host.find_by_a11y_label("WakeVal").unwrap().shaped_text
+      .unwrap()
+      .shaped_text_id(),
+    ),
+    Some("n=3"),
+  )
+
+  // Path 2: detach handler (None), mutate dirty, reattach handler (Some) -> subsequent mutation MUST wake!
+  app.set_wake_handler(None)
+  ca.set(4)
+  assert_eq(wakes.val, 1)
+  app.set_wake_handler(Some(() => wakes.val = wakes.val + 1))
+  ca.set(5)
+  assert_eq(wakes.val, 2)
+  assert_true(host.tick(app))
+
+  // Path 3: wake fires, host calls flush but submit rejects frame -> subsequent mutation MUST wake again!
+  ca.set(6)
+  assert_eq(wakes.val, 3)
+  host.reject_next_frame()
+  assert_false(host.tick(app))
+  ca.set(7)
+  assert_eq(wakes.val, 4)
+  assert_true(host.tick(app))
+  assert_eq(
+    host
+    .text_pool()
+    .text_of(
+      host.find_by_a11y_label("WakeVal").unwrap().shaped_text
+      .unwrap()
+      .shaped_text_id(),
+    ),
+    Some("n=7"),
+  )
+
+  // Path 4: detach after an unconsumed wake, reattach fresh handler -> next mutation wakes new handler!
+  ca.set(8)
+  assert_eq(wakes.val, 5)
+  let wakes2 = Ref(0)
+  app.set_wake_handler(None)
+  app.set_wake_handler(Some(() => wakes2.val = wakes2.val + 1))
+  ca.set(9)
+  assert_eq(wakes2.val, 1)
+  assert_true(host.tick(app))
+
+  assert_true(app.dispose(host.text_pool()))
+  host.destroy()
+  assert_true(app.is_strictly_clean())
+  assert_eq(host.text_pool().violation_count(), 0)
+  assert_eq(host.text_pool().premature_release_count(), 0)
+}

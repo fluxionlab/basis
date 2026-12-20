@@ -324,6 +324,7 @@ priv struct WakingQueueScheduler {
   inner : @delta.QueueScheduler
   suppress_auto_wake : Ref[Bool]
   wake_pending : Ref[Bool]
+  missed_wake : Ref[Bool]
   on_wake : Ref[(() -> Unit)?]
 }
 
@@ -335,6 +336,7 @@ fn WakingQueueScheduler::new(
     inner: @delta.QueueScheduler::new(),
     suppress_auto_wake: Ref(true),
     wake_pending: Ref(false),
+    missed_wake: Ref(false),
     on_wake,
   }
 }
@@ -344,10 +346,13 @@ fn WakingQueueScheduler::notify_dirty_outside_flush(
   self : WakingQueueScheduler,
 ) -> Unit {
   if !self.suppress_auto_wake.val && !self.wake_pending.val {
-    self.wake_pending.val = true
     match self.on_wake.val {
-      Some(f) => f()
-      None => ()
+      Some(f) => {
+        self.wake_pending.val = true
+        self.missed_wake.val = false
+        f()
+      }
+      None => self.missed_wake.val = true
     }
   }
 }
@@ -1763,6 +1768,7 @@ pub fn UiApp::mount(
   rt.untrack(() => root_scope.with_scope(() => root_build(root_ctx)))
   scheduler.flush()
   scheduler.wake_pending.val = false
+  scheduler.missed_wake.val = false
   scheduler.suppress_auto_wake.val = false
   Some({ core, })
 }
@@ -2239,6 +2245,7 @@ pub fn UiApp::flush(
       ignore(c.engine.release_retired_shaped_texts(measurer))
       c.drain_pending_canvas_layout_releases(measurer)
       c.scheduler.wake_pending.val = false
+      c.scheduler.missed_wake.val = false
       c.scheduler.suppress_auto_wake.val = false
       return true
     }
@@ -2649,6 +2656,7 @@ pub fn UiApp::flush(
       cv.dirty = false
     }
     c.scheduler.wake_pending.val = false
+    c.scheduler.missed_wake.val = false
     c.scheduler.suppress_auto_wake.val = false
     return true
   }
@@ -2669,6 +2677,7 @@ pub fn UiApp::flush(
   }
   let encoded = @ui_wire.encode_frame(frame) catch {
     _ => {
+      c.scheduler.wake_pending.val = false
       c.scheduler.suppress_auto_wake.val = false
       return false
     }
@@ -2811,6 +2820,7 @@ pub fn UiApp::flush(
     // while `in_departing_cleanup` suppresses spurious `topology_dirty = true` from
     // `register_view_cleanup` on already-removed views (`L-08`).
     c.scheduler.wake_pending.val = false
+    c.scheduler.missed_wake.val = false
     c.scheduler.suppress_auto_wake.val = false
     c.in_departing_cleanup = true
     for vid in c.sorted_virtual_list_ids() {
@@ -2842,6 +2852,7 @@ pub fn UiApp::flush(
     }
     c.needs_full_sync = true
     c.rejected_frames = c.rejected_frames + 1
+    c.scheduler.wake_pending.val = false
     c.scheduler.suppress_auto_wake.val = false
     false
   }
@@ -3008,6 +3019,7 @@ pub fn UiApp::reconnect(
   c.reconnect_count = c.reconnect_count + 1
   c.scheduler.flush()
   c.scheduler.wake_pending.val = false
+  c.scheduler.missed_wake.val = false
   c.scheduler.suppress_auto_wake.val = false
   true
 }
@@ -3023,6 +3035,7 @@ pub fn UiApp::dispose(self : UiApp, measurer : &@layout.TextMeasurer) -> Bool {
   c.disposed = true
   c.scheduler.suppress_auto_wake.val = true
   c.scheduler.wake_pending.val = false
+  c.scheduler.missed_wake.val = false
   c.wake_handler.val = None
   c.queued_events.clear()
   c.pending_haptics.clear()
@@ -3197,7 +3210,16 @@ pub fn UiApp::set_wake_handler(self : UiApp, handler : (() -> Unit)?) -> Unit {
     self.core.wake_handler.val = None
     return
   }
+  self.core.scheduler.wake_pending.val = false
   self.core.wake_handler.val = handler
+  match handler {
+    Some(_) =>
+      if self.core.scheduler.missed_wake.val ||
+        self.core.scheduler.inner.pending_count() > 0 {
+        self.core.notify_dirty_outside_flush()
+      }
+    None => ()
+  }
 }
 
 ///|
