@@ -904,6 +904,17 @@ pub fn VirtualMobileHost::encode_text_input_submit(
 }
 
 ///|
+fn is_actively_isolating_modal_dialog(v : VirtualView) -> Bool {
+  if v.kind != @ui_wire.ViewKind::ModalDialog {
+    return false
+  }
+  match v.nav_overlay_props {
+    Some(props) => props.active_page_view_id() > 0 && props.modal_a11y_isolate()
+    None => false
+  }
+}
+
+///|
 fn is_actively_isolating_bottom_sheet(v : VirtualView) -> Bool {
   if v.kind != @ui_wire.ViewKind::BottomSheet {
     return false
@@ -915,8 +926,30 @@ fn is_actively_isolating_bottom_sheet(v : VirtualView) -> Bool {
 }
 
 ///|
-/// Recomputes direct-child `a11y_isolated` for a non-`NavigationStack` parent container
-/// by aggregating all live open isolating `BottomSheet` children (`R-10`, `D-04`).
+fn VirtualMobileHost::sync_overlay_children_isolation(
+  self : VirtualMobileHost,
+  parent : VirtualView,
+) -> Unit {
+  match parent.nav_overlay_props {
+    Some(props) => {
+      let active = props.active_page_view_id()
+      let isolate = props.modal_a11y_isolate()
+      for cid in parent.children {
+        match self.views.get(cid) {
+          Some(child) => child.a11y_isolated = isolate && cid != active
+          None => ()
+        }
+      }
+    }
+    None => ()
+  }
+}
+
+///|
+/// Recomputes direct-child `a11y_isolated` with two-level priority (`D-01`, `D-02`):
+/// 1. Topmost active isolating `ModalDialog` isolates ALL siblings (including open `BottomSheet`s).
+/// 2. Otherwise, any open isolating `BottomSheet` isolates non-sheet siblings.
+/// For overlay containers (`NavigationStack`, `BottomSheet`, `ModalDialog`), isolates non-active pages.
 fn VirtualMobileHost::sync_parent_bottom_sheet_isolation(
   self : VirtualMobileHost,
   parent_id : Int32,
@@ -929,13 +962,32 @@ fn VirtualMobileHost::sync_parent_bottom_sheet_isolation(
   } else {
     match self.views.get(parent_id) {
       Some(p) => {
-        if p.kind == @ui_wire.ViewKind::NavigationStack {
+        if p.kind == @ui_wire.ViewKind::NavigationStack ||
+          p.kind == @ui_wire.ViewKind::BottomSheet ||
+          p.kind == @ui_wire.ViewKind::ModalDialog {
+          self.sync_overlay_children_isolation(p)
           return
         }
         p.children
       }
       None => return
     }
+  }
+  let mut topmost_modal_id : Int32 = 0
+  for cid in children {
+    match self.views.get(cid) {
+      Some(c) if is_actively_isolating_modal_dialog(c) => topmost_modal_id = cid
+      _ => ()
+    }
+  }
+  if topmost_modal_id > 0 {
+    for cid in children {
+      match self.views.get(cid) {
+        Some(c) => c.a11y_isolated = cid != topmost_modal_id
+        None => ()
+      }
+    }
+    return
   }
   let mut has_isolating_sheet = false
   for cid in children {
@@ -1234,15 +1286,10 @@ pub fn VirtualMobileHost::submit(
               v.focus_restore_count = v.focus_restore_count + 1
             }
             if v.kind == @ui_wire.ViewKind::NavigationStack {
-              let active = props.active_page_view_id()
-              let isolate = props.modal_a11y_isolate()
-              for cid in v.children {
-                match self.views.get(cid) {
-                  Some(child) => child.a11y_isolated = isolate && cid != active
-                  None => ()
-                }
-              }
-            } else if v.kind == @ui_wire.ViewKind::BottomSheet {
+              self.sync_overlay_children_isolation(v)
+            } else if v.kind == @ui_wire.ViewKind::BottomSheet ||
+              v.kind == @ui_wire.ViewKind::ModalDialog {
+              self.sync_overlay_children_isolation(v)
               if v.parent_id >= 0 {
                 self.sync_parent_bottom_sheet_isolation(v.parent_id)
               } else {

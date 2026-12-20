@@ -31,6 +31,8 @@ pub fn image(ViewCtx, String) -> ImageBuilder
 
 pub fn image_reactive(ViewCtx, () -> String) -> ImageBuilder
 
+pub fn modal_dialog(ViewCtx, controller~ : ModalDialogController) -> ModalDialogBuilder
+
 pub fn multiline_text_field(ViewCtx) -> TextFieldBuilder
 
 pub fn navigation_stack(ViewCtx, controller~ : NavController, root~ : (ViewCtx) -> Unit, root_key? : String) -> NavStackBuilder
@@ -73,12 +75,18 @@ pub struct BottomSheetController {
   // private fields
 }
 pub fn BottomSheetController::active_transaction_id(Self) -> Int32
+pub fn BottomSheetController::depth(Self) -> Int32
 pub fn BottomSheetController::dismiss(Self) -> Bool
 pub fn BottomSheetController::is_mounted(Self) -> Bool
 pub fn BottomSheetController::is_open(Self) -> Bool
 pub fn BottomSheetController::new() -> Self
 pub fn BottomSheetController::open(Self, (ViewCtx) -> Unit, key? : String) -> Bool
+pub fn BottomSheetController::pop(Self) -> Bool
+pub fn BottomSheetController::pop_to_root(Self) -> Bool
+pub fn BottomSheetController::push(Self, String, (ViewCtx) -> Unit) -> Bool
+pub fn BottomSheetController::replace_top(Self, String, (ViewCtx) -> Unit) -> Bool
 pub fn BottomSheetController::stats(Self) -> NavOverlayStats?
+pub fn BottomSheetController::top_key(Self) -> String
 pub fn BottomSheetController::transition_progress(Self) -> Double
 pub fn BottomSheetController::view_handle(Self) -> ViewHandle
 
@@ -316,16 +324,46 @@ pub fn ImageHandle::is_valid(Self) -> Bool
 pub fn ImageHandle::locus_image_id(Self) -> @primitive.ImageId
 pub fn ImageHandle::uri(Self) -> String
 
+pub struct ModalDialogBuilder {
+  // private fields
+}
+pub fn ModalDialogBuilder::a11y(Self, role? : @ui_wire.A11yRole, label? : String) -> Unit
+pub fn ModalDialogBuilder::background(Self, Color) -> Unit
+pub fn ModalDialogBuilder::bind_background(Self, () -> Color) -> Unit
+pub fn ModalDialogBuilder::bind_style(Self, () -> @style.BoxStyle) -> Unit
+pub fn ModalDialogBuilder::handle(Self) -> ViewHandle
+pub fn ModalDialogBuilder::mount(Self) -> Unit
+pub fn ModalDialogBuilder::on_dismiss(Self, () -> Unit) -> Unit
+pub fn ModalDialogBuilder::on_transaction_cancel(Self, (Int32) -> Unit) -> Unit
+pub fn ModalDialogBuilder::on_transaction_commit(Self, (Int32) -> Unit) -> Unit
+pub fn ModalDialogBuilder::style(Self, @style.BoxStyle) -> Unit
+
+pub struct ModalDialogController {
+  // private fields
+}
+pub fn ModalDialogController::dismiss(Self) -> Bool
+pub fn ModalDialogController::is_mounted(Self) -> Bool
+pub fn ModalDialogController::is_open(Self) -> Bool
+pub fn ModalDialogController::new() -> Self
+pub fn ModalDialogController::present(Self, (ViewCtx) -> Unit, key? : String, dismissible? : Bool, backdrop_label? : String) -> Bool
+pub fn ModalDialogController::stats(Self) -> NavOverlayStats?
+pub fn ModalDialogController::top_key(Self) -> String
+pub fn ModalDialogController::view_handle(Self) -> ViewHandle
+
 pub struct NavController {
   // private fields
 }
 pub fn NavController::active_transaction_id(Self) -> Int32
 pub fn NavController::can_pop(Self) -> Bool
+pub fn NavController::contains_key(Self, String) -> Bool
 pub fn NavController::depth(Self) -> Int32
 pub fn NavController::is_mounted(Self) -> Bool
 pub fn NavController::new() -> Self
 pub fn NavController::pop(Self) -> Bool
+pub fn NavController::pop_to_root(Self) -> Bool
+pub fn NavController::pop_until(Self, (String) -> Bool) -> Bool
 pub fn NavController::push(Self, String, (ViewCtx) -> Unit) -> Bool
+pub fn NavController::replace_top(Self, String, (ViewCtx) -> Unit) -> Bool
 pub fn NavController::stats(Self) -> NavOverlayStats?
 pub fn NavController::top_key(Self) -> String
 pub fn NavController::transition_progress(Self) -> Double
@@ -582,6 +620,7 @@ pub fn ViewCtx::dark_mode(Self) -> Bool
 pub fn ViewCtx::font_scale(Self) -> Double
 pub fn ViewCtx::keyboard_inset(Self) -> Double
 pub fn ViewCtx::mount_dynamic(Self, () -> Bool, (Self) -> Unit) -> Unit
+pub fn[K : Eq] ViewCtx::mount_keyed(Self, () -> K?, (K, Self) -> Unit) -> Unit
 pub fn ViewCtx::register_image(Self, ImageData) -> ImageHandle
 pub fn ViewCtx::register_png_image(Self, Bytes) -> ImageHandle
 pub fn ViewCtx::register_rgba8_image(Self, Int32, Int32, Bytes) -> ImageHandle

@@ -155,6 +155,10 @@ pub fn select_root(root_kind : Int32) -> Int32 {
       active_root.val = @ui_demos.media_forms_root
       1
     }
+    6 => {
+      active_root.val = @ui_demos.modal_sheet_interactive_root
+      1
+    }
     _ => 0
   }
 }

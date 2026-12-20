@@ -296,6 +296,7 @@ pub(all) enum ViewKind {
   NavigationStack
   BottomSheet
   CanvasView
+  ModalDialog
 }
 
 ///|
@@ -314,6 +315,7 @@ pub fn ViewKind::to_code(self : ViewKind) -> Int32 {
     NavigationStack => 11
     BottomSheet => 12
     CanvasView => 13
+    ModalDialog => 14
   }
 }
 
@@ -333,6 +335,7 @@ pub fn ViewKind::from_code(code : Int32) -> ViewKind? {
     11 => Some(NavigationStack)
     12 => Some(BottomSheet)
     13 => Some(CanvasView)
+    14 => Some(ModalDialog)
     _ => None
   }
 }
@@ -352,6 +355,8 @@ pub(all) enum A11yRole {
   Canvas
   Adjustable
   Sheet
+  Dialog
+  Alert
 }
 
 ///|
@@ -368,6 +373,8 @@ pub fn A11yRole::to_code(self : A11yRole) -> Int32 {
     Canvas => 8
     Adjustable => 9
     Sheet => 10
+    Dialog => 11
+    Alert => 12
   }
 }
 
@@ -385,6 +392,8 @@ pub fn A11yRole::from_code(code : Int32) -> A11yRole? {
     8 => Some(Canvas)
     9 => Some(Adjustable)
     10 => Some(Sheet)
+    11 => Some(Dialog)
+    12 => Some(Alert)
     _ => Option::None
   }
 }
@@ -725,7 +734,7 @@ pub fn WireRect::new(
 
 ///|
 pub fn WireRect::zero() -> WireRect {
-  { x: 0.0, y: 0.0, width: 0.0, height: 0.0 }
+  { x: 0.0, y: 0.0, width: 0.0, height: 0.0, }
 }
 
 ///|
@@ -759,7 +768,7 @@ pub struct WirePoint {
 ///|
 pub fn WirePoint::try_new(x : Double, y : Double) -> WirePoint? {
   if is_finite(x) && is_finite(y) {
-    Some({ x: normalize_zero(x), y: normalize_zero(y) })
+    Some({ x: normalize_zero(x), y: normalize_zero(y), })
   } else {
     None
   }
@@ -767,7 +776,7 @@ pub fn WirePoint::try_new(x : Double, y : Double) -> WirePoint? {
 
 ///|
 pub fn WirePoint::new(x : Double, y : Double) -> WirePoint {
-  { x: sanitize_finite_double(x), y: sanitize_finite_double(y) }
+  { x: sanitize_finite_double(x), y: sanitize_finite_double(y), }
 }
 
 ///|
@@ -791,7 +800,7 @@ pub struct WireSize {
 ///|
 pub fn WireSize::try_new(width : Double, height : Double) -> WireSize? {
   if is_finite(width) && width >= 0.0 && is_finite(height) && height >= 0.0 {
-    Some({ width: normalize_zero(width), height: normalize_zero(height) })
+    Some({ width: normalize_zero(width), height: normalize_zero(height), })
   } else {
     None
   }
@@ -956,7 +965,7 @@ pub fn WireShapedText::try_new(
     shaped_text_id <= MAX_SHAPED_TEXT_ID &&
     is_finite(font_size) &&
     font_size > 0.0 {
-    Some({ shaped_text_id, text_rgba, font_size, text })
+    Some({ shaped_text_id, text_rgba, font_size, text, })
   } else {
     None
   }
@@ -1850,7 +1859,11 @@ pub fn WireNavOverlayProps::new(
     } else {
       active_page_view_id
     },
-    transaction_id: if transaction_id < 0 { 0 } else { transaction_id },
+    transaction_id: if transaction_id < 0 {
+      0
+    } else {
+      transaction_id
+    },
     modal_a11y_isolate,
     restore_focus,
     sheet_open,
@@ -1866,9 +1879,7 @@ pub fn WireNavOverlayProps::active_page_view_id(
 }
 
 ///|
-pub fn WireNavOverlayProps::transaction_id(
-  self : WireNavOverlayProps,
-) -> Int32 {
+pub fn WireNavOverlayProps::transaction_id(self : WireNavOverlayProps) -> Int32 {
   self.transaction_id
 }
 
@@ -2067,7 +2078,7 @@ pub fn WireCanvasA11yNode::try_new(
   value~ : String = "",
 ) -> WireCanvasA11yNode? {
   if item_id > 0 && (actions_mask & CANVAS_A11Y_ACTIONS_VALID_MASK.lnot()) == 0 {
-    Some({ item_id, role, actions_mask, rect, label, value })
+    Some({ item_id, role, actions_mask, rect, label, value, })
   } else {
     None
   }
@@ -2083,7 +2094,11 @@ pub fn WireCanvasA11yNode::new(
   value~ : String = "",
 ) -> WireCanvasA11yNode {
   {
-    item_id: if item_id <= 0 { 1 } else { item_id },
+    item_id: if item_id <= 0 {
+      1
+    } else {
+      item_id
+    },
     role,
     actions_mask: actions_mask & CANVAS_A11Y_ACTIONS_VALID_MASK,
     rect,
@@ -2141,7 +2156,7 @@ pub fn WireNavTransaction::try_new(
     is_finite(progress) &&
     progress >= 0.0 &&
     progress <= 1.0 {
-    Some({ phase, transaction_id, progress: normalize_zero(progress) })
+    Some({ phase, transaction_id, progress: normalize_zero(progress), })
   } else {
     None
   }
@@ -2162,7 +2177,11 @@ pub fn WireNavTransaction::new(
   }
   {
     phase,
-    transaction_id: if transaction_id <= 0 { 1 } else { transaction_id },
+    transaction_id: if transaction_id <= 0 {
+      1
+    } else {
+      transaction_id
+    },
     progress: p,
   }
 }
@@ -2199,7 +2218,7 @@ pub(all) enum DownlinkOp {
     view_id~ : Int32,
     request_id~ : Int32,
     tint_rgba~ : UInt32,
-    source~ : String
+    source~ : String,
   )
   DestroyView(view_id~ : Int32)
   SetScrollProps(view_id~ : Int32, props~ : WireScrollProps)
@@ -2213,7 +2232,7 @@ pub(all) enum DownlinkOp {
     format~ : WireImageFormat,
     width~ : Int32,
     height~ : Int32,
-    payload~ : Bytes
+    payload~ : Bytes,
   )
   UnregisterImage(image_id~ : Int32)
 }

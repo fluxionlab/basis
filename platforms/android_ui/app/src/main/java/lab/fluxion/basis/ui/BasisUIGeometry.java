@@ -20,6 +20,7 @@ public final class BasisUIGeometry {
     public static final int ROOT_NAV_CANVAS_GOLDEN = 3;
     public static final int ROOT_ENDURANCE_COMPOSITE = 4;
     public static final int ROOT_MEDIA_FORMS = 5;
+    public static final int ROOT_MODAL_SHEET_INTERACTIVE = 6;
 
     public static final int VIEW_COLUMN = 1;
     public static final int VIEW_ROW = 2;
@@ -34,6 +35,7 @@ public final class BasisUIGeometry {
     public static final int VIEW_NAVIGATION_STACK = 11;
     public static final int VIEW_BOTTOM_SHEET = 12;
     public static final int VIEW_CANVAS_VIEW = 13;
+    public static final int VIEW_MODAL_DIALOG = 14;
 
     public static final int A11Y_NONE = 0;
     public static final int A11Y_GROUP = 1;
@@ -46,6 +48,8 @@ public final class BasisUIGeometry {
     public static final int A11Y_CANVAS = 8;
     public static final int A11Y_ADJUSTABLE = 9;
     public static final int A11Y_SHEET = 10;
+    public static final int A11Y_DIALOG = 11;
+    public static final int A11Y_ALERT = 12;
 
     public static final int AUTOFILL_NONE = 0;
     public static final int AUTOFILL_ONE_TIME_CODE = 1;
@@ -430,6 +434,8 @@ public final class BasisUIGeometry {
                 return "BottomSheet";
             case VIEW_CANVAS_VIEW:
                 return "CanvasView";
+            case VIEW_MODAL_DIALOG:
+                return "ModalDialog";
             default:
                 return "Unknown";
         }
@@ -459,6 +465,10 @@ public final class BasisUIGeometry {
                 return "Adjustable";
             case A11Y_SHEET:
                 return "Sheet";
+            case A11Y_DIALOG:
+                return "Dialog";
+            case A11Y_ALERT:
+                return "Alert";
             default:
                 return "None";
         }

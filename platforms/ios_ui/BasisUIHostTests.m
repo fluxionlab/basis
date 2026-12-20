@@ -4922,8 +4922,28 @@ static BOOL awaitWeakObjectNil(__weak id *weakRef, NSTimeInterval timeoutSec) {
         [canvasView touchesEnded:touchBackSet withEvent:nil];
         CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.03, false);
         XCTAssertEqual(host.acceptedFrames, framesBeforeManual);
-        XCTAssertEqual([host tickInstance:inst], 1);
+
+        // DEF-05 regression: without calling manual tickInstance, an explicit async wake
+        // MUST still flush both the pending canvas drag and any reactive updates cleanly!
+        int32_t wakeFlushesBefore = host.wakeFlushCount;
+        XCTAssertEqual(basis_ui_request_frame(inst), 1);
+        CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.05, false);
+        XCTAssertEqual(host.wakeFlushCount, wakeFlushesBefore + 1);
+        XCTAssertEqual(host.acceptedFrames, framesBeforeManual + 1);
         XCTAssertEqual([canvasView sampleLogicalRGBAWithX:40.0 y:60.0], 0x2563ebffU);
+
+        // Re-enabling autoFlushInteractiveEvents after manual canvas touch continues auto-flushing.
+        host.autoFlushInteractiveEvents = YES;
+        int32_t framesBeforeResume = host.acceptedFrames;
+        BasisUIRealTouch *touchAgain = [[BasisUIRealTouch alloc] initWithBasisPoint:CGPointMake(40.0, 60.0)];
+        NSSet<UITouch *> *touchAgainSet = [NSSet setWithObject:touchAgain];
+        [canvasView touchesBegan:touchAgainSet withEvent:nil];
+        touchAgain.basisPoint = CGPointMake(96.0, 60.0);
+        [canvasView touchesMoved:touchAgainSet withEvent:nil];
+        [canvasView touchesEnded:touchAgainSet withEvent:nil];
+        CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.05, false);
+        XCTAssertEqual(host.acceptedFrames, framesBeforeResume + 1);
+        XCTAssertEqual([canvasView sampleLogicalRGBAWithX:96.0 y:60.0], 0x2563ebffU);
 
         pushBtn = nil;
         canvasView = nil;
@@ -6297,6 +6317,446 @@ static void sampleUIImageCenterRGBA(UIImage *image, uint8_t outRGBA[4]) {
     }
     [[NSFileManager defaultManager] removeItemAtPath:tmpOversizedPath error:nil];
     [stage removeFromSuperview];
+}
+
+- (void)testModalDialogRolesTwoLevelIsolationFocusRestoreAndMultiPageBottomSheet {
+    UIWindow *window = [[UIWindow alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 600.0)];
+    UIView *stage = [[UIView alloc] initWithFrame:window.bounds];
+    [window addSubview:stage];
+    [window makeKeyAndVisible];
+
+    BasisUIHost *host = [[BasisUIHost alloc] initWithHostGen:95
+                                                 poolStartId:1
+                                           rootContainerView:stage];
+    uint8_t frame[8192];
+
+    // Frame 1: Stack(1) -> [
+    //   BaseBox(2) -> BaseField(3),
+    //   BottomSheet(4) -> [SheetPage1(41), SheetPage2(42) -> SheetField(43)],
+    //   ModalDialog(5) -> ModalWrapper(50) -> [Backdrop(51, pointerEvents), DialogCard(52, A11Y_DIALOG)],
+    //   ModalDialog(6) -> AlertCard(61, A11Y_ALERT)
+    // ]
+    size_t off = BASIS_UI_HEADER_BYTES;
+    off += appendCreateView(frame + off, 1, BASIS_UI_VIEW_STACK);
+    off += appendCreateView(frame + off, 2, BASIS_UI_VIEW_BOX);
+    off += appendCreateView(frame + off, 3, BASIS_UI_VIEW_TEXT_FIELD);
+    off += appendCreateView(frame + off, 4, BASIS_UI_VIEW_BOTTOM_SHEET);
+    off += appendCreateView(frame + off, 41, BASIS_UI_VIEW_BOX);
+    off += appendCreateView(frame + off, 42, BASIS_UI_VIEW_BOX);
+    off += appendCreateView(frame + off, 43, BASIS_UI_VIEW_TEXT_FIELD);
+    off += appendCreateView(frame + off, 5, BASIS_UI_VIEW_MODAL_DIALOG);
+    off += appendCreateView(frame + off, 50, BASIS_UI_VIEW_STACK);
+    off += appendCreateView(frame + off, 51, BASIS_UI_VIEW_BOX);
+    off += appendCreateView(frame + off, 52, BASIS_UI_VIEW_BOX);
+    off += appendCreateView(frame + off, 6, BASIS_UI_VIEW_MODAL_DIALOG);
+    off += appendCreateView(frame + off, 61, BASIS_UI_VIEW_BOX);
+
+    off += appendInsertChild(frame + off, 0, 1, 0);
+    off += appendInsertChild(frame + off, 1, 2, 0);
+    off += appendInsertChild(frame + off, 2, 3, 0);
+    off += appendInsertChild(frame + off, 1, 4, 1);
+    off += appendInsertChild(frame + off, 4, 41, 0);
+    off += appendInsertChild(frame + off, 4, 42, 1);
+    off += appendInsertChild(frame + off, 42, 43, 0);
+    off += appendInsertChild(frame + off, 1, 5, 2);
+    off += appendInsertChild(frame + off, 5, 50, 0);
+    off += appendInsertChild(frame + off, 50, 51, 0);
+    off += appendInsertChild(frame + off, 50, 52, 1);
+    off += appendInsertChild(frame + off, 1, 6, 3);
+    off += appendInsertChild(frame + off, 6, 61, 0);
+
+    off += appendSetLayoutFrame(frame + off, 1, 0.0, 0.0, 390.0, 600.0);
+    off += appendSetLayoutFrame(frame + off, 2, 0.0, 0.0, 390.0, 600.0);
+    off += appendSetLayoutFrame(frame + off, 3, 12.0, 20.0, 360.0, 36.0);
+    off += appendSetLayoutFrame(frame + off, 4, 0.0, 200.0, 390.0, 400.0);
+    off += appendSetLayoutFrame(frame + off, 41, 0.0, 0.0, 390.0, 400.0);
+    off += appendSetLayoutFrame(frame + off, 42, 0.0, 0.0, 390.0, 400.0);
+    off += appendSetLayoutFrame(frame + off, 43, 12.0, 24.0, 360.0, 36.0);
+    off += appendSetLayoutFrame(frame + off, 5, 0.0, 0.0, 390.0, 600.0);
+    off += appendSetLayoutFrame(frame + off, 50, 0.0, 0.0, 390.0, 600.0);
+    off += appendSetLayoutFrame(frame + off, 51, 0.0, 0.0, 390.0, 600.0);
+    off += appendSetLayoutFrame(frame + off, 52, 40.0, 180.0, 310.0, 240.0);
+    off += appendSetLayoutFrame(frame + off, 6, 0.0, 0.0, 390.0, 600.0);
+    off += appendSetLayoutFrame(frame + off, 61, 60.0, 200.0, 270.0, 200.0);
+
+    off += appendSetBoxStyleWithFlags(
+        frame + off, 51, 0x00000080U, BASIS_UI_A11Y_GROUP, "Modal Overlay Backdrop",
+        BASIS_UI_BOX_STYLE_FLAG_POINTER_EVENTS);
+    off += appendSetBoxStyle(frame + off, 52, 0xffffffffU, BASIS_UI_A11Y_DIALOG, "Confirm Dialog");
+    off += appendSetBoxStyle(frame + off, 61, 0xffffffffU, BASIS_UI_A11Y_ALERT, "Danger Alert");
+    off += appendSetTextInputPropsASCII(
+        frame + off, 3, 0, 0, 0, -1, -1,
+        BASIS_UI_TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION | BASIS_UI_TEXT_INPUT_FLAG_EDITABLE,
+        BASIS_UI_AUTOFILL_NONE, "base", "Base");
+    off += appendSetTextInputPropsASCII(
+        frame + off, 43, 0, 0, 0, -1, -1,
+        BASIS_UI_TEXT_INPUT_FLAG_APPLY_TEXT_SELECTION | BASIS_UI_TEXT_INPUT_FLAG_EDITABLE,
+        BASIS_UI_AUTOFILL_NONE, "sheet", "Sheet");
+    off += appendSetNavOverlayProps(frame + off, 4, 0, 0, 0, 0.0);
+    off += appendSetNavOverlayProps(frame + off, 5, 0, 0, 0, 0.0);
+    off += appendSetNavOverlayProps(frame + off, 6, 0, 0, 0, 0.0);
+    initDownlinkHeader(frame, (uint32_t)off, 95, 1, 0, 47, BASIS_UI_FLAG_FULL_SYNC);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+    [stage layoutIfNeeded];
+
+    BasisUINodeView *baseBox = [host viewForId:2];
+    BasisUITextFieldView *baseField = (BasisUITextFieldView *)[host viewForId:3];
+    BasisUIBottomSheetView *sheet = (BasisUIBottomSheetView *)[host viewForId:4];
+    BasisUINodeView *sheetPage1 = [host viewForId:41];
+    BasisUINodeView *sheetPage2 = [host viewForId:42];
+    BasisUITextFieldView *sheetField = (BasisUITextFieldView *)[host viewForId:43];
+    BasisUIModalDialogView *modal5 = (BasisUIModalDialogView *)[host viewForId:5];
+    BasisUINodeView *backdrop5 = [host viewForId:51];
+    BasisUINodeView *dialogCard5 = [host viewForId:52];
+    BasisUIModalDialogView *modal6 = (BasisUIModalDialogView *)[host viewForId:6];
+    BasisUINodeView *alertCard6 = [host viewForId:61];
+
+    XCTAssertTrue([modal5 isKindOfClass:[BasisUIModalDialogView class]]);
+    XCTAssertTrue([modal6 isKindOfClass:[BasisUIModalDialogView class]]);
+    XCTAssertEqual(modal5.gestureRecognizers.count, 0U);
+    XCTAssertEqual(modal6.gestureRecognizers.count, 0U);
+    XCTAssertFalse(modal5.isModalOpen);
+    XCTAssertFalse(modal5.userInteractionEnabled);
+    XCTAssertEqual(dialogCard5.a11yRole, BASIS_UI_A11Y_DIALOG);
+    XCTAssertFalse(dialogCard5.isAccessibilityElement);
+    XCTAssertEqual(alertCard6.a11yRole, BASIS_UI_A11Y_ALERT);
+    XCTAssertFalse(alertCard6.isAccessibilityElement);
+    XCTAssertTrue([baseField.textField becomeFirstResponder]);
+    XCTAssertNil([modal5 hitTest:CGPointMake(20.0, 20.0) withEvent:nil]);
+
+    // Frame 2: Open BottomSheet with 2 pages (active = 42) -> only page 42 visible & interactive.
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendSetNavOverlayProps(
+        frame + off, 4, 42, 0,
+        BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE | BASIS_UI_NAV_FLAG_SHEET_OPEN, 0.0);
+    initDownlinkHeader(frame, (uint32_t)off, 95, 2, 1, 1, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+    XCTAssertTrue(baseBox.a11yIsolated);
+    XCTAssertFalse(baseField.textField.isFirstResponder);
+    XCTAssertFalse(sheet.a11yIsolated);
+    XCTAssertTrue(sheet.accessibilityViewIsModal);
+    XCTAssertTrue(sheetPage1.a11yIsolated);
+    XCTAssertTrue(sheetPage1.hidden);
+    XCTAssertFalse(sheetPage2.a11yIsolated);
+    XCTAssertFalse(sheetPage2.hidden);
+    XCTAssertTrue([sheetField.textField becomeFirstResponder]);
+
+    // Frame 3: Open ModalDialog(5) with progress=0.75 -> beats Sheet(4), zero vertical translation.
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendSetNavOverlayProps(
+        frame + off, 5, 50, 1,
+        BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE, 0.75);
+    initDownlinkHeader(frame, (uint32_t)off, 95, 3, 2, 1, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+    XCTAssertTrue(modal5.isModalOpen);
+    XCTAssertTrue(modal5.userInteractionEnabled);
+    XCTAssertFalse(modal5.a11yIsolated);
+    XCTAssertTrue(modal5.accessibilityViewIsModal);
+    XCTAssertTrue(CATransform3DEqualToTransform(modal5.layer.sublayerTransform, CATransform3DIdentity));
+    XCTAssertTrue(sheet.a11yIsolated);
+    XCTAssertFalse(sheet.accessibilityViewIsModal);
+    XCTAssertFalse(sheetField.textField.isFirstResponder);
+    XCTAssertTrue(baseBox.a11yIsolated);
+    XCTAssertEqual([modal5 hitTest:CGPointMake(10.0, 10.0) withEvent:nil], backdrop5);
+
+    // Frame 4: Open ModalDialog(6) -> topmost modal isolates lower ModalDialog(5), Sheet(4), BaseBox(2).
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendSetNavOverlayProps(
+        frame + off, 6, 61, 1,
+        BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE, 0.0);
+    initDownlinkHeader(frame, (uint32_t)off, 95, 4, 3, 1, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+    XCTAssertFalse(modal6.a11yIsolated);
+    XCTAssertTrue(modal6.accessibilityViewIsModal);
+    XCTAssertTrue(modal5.a11yIsolated);
+    XCTAssertFalse(modal5.accessibilityViewIsModal);
+    XCTAssertTrue(sheet.a11yIsolated);
+    XCTAssertTrue(baseBox.a11yIsolated);
+
+    // Frame 5: Close ModalDialog(6) with RESTORE_FOCUS -> restores ModalDialog(5), Sheet(4) stays isolated.
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendSetNavOverlayProps(
+        frame + off, 6, 0, 0,
+        BASIS_UI_NAV_FLAG_RESTORE_FOCUS, 0.0);
+    initDownlinkHeader(frame, (uint32_t)off, 95, 5, 4, 1, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+    XCTAssertEqual(modal6.focusRestoreCount, 1);
+    XCTAssertFalse(modal5.a11yIsolated);
+    XCTAssertTrue(modal5.accessibilityViewIsModal);
+    XCTAssertTrue(sheet.a11yIsolated);
+    XCTAssertTrue(baseBox.a11yIsolated);
+
+    // Frame 6: Close ModalDialog(5) with RESTORE_FOCUS -> restores Sheet(4) & SheetField(43), BaseBox stays isolated.
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendSetNavOverlayProps(
+        frame + off, 5, 0, 0,
+        BASIS_UI_NAV_FLAG_RESTORE_FOCUS, 0.0);
+    initDownlinkHeader(frame, (uint32_t)off, 95, 6, 5, 1, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+    XCTAssertFalse(modal5.isModalOpen);
+    XCTAssertFalse(modal5.userInteractionEnabled);
+    XCTAssertFalse(modal5.accessibilityViewIsModal);
+    XCTAssertFalse(sheet.a11yIsolated);
+    XCTAssertTrue(sheet.accessibilityViewIsModal);
+    XCTAssertTrue(sheetField.textField.isFirstResponder);
+    XCTAssertTrue(baseBox.a11yIsolated);
+
+    // Frame 7: Dismiss BottomSheet(4) removing both pages (full-stack commit) -> restores BaseBox(2) & un-hides pages.
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendRemoveChild(frame + off, 4, 41);
+    off += appendRemoveChild(frame + off, 4, 42);
+    off += appendSetNavOverlayProps(
+        frame + off, 4, 0, 0,
+        BASIS_UI_NAV_FLAG_RESTORE_FOCUS, 0.0);
+    initDownlinkHeader(frame, (uint32_t)off, 95, 7, 6, 3, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+    XCTAssertFalse(sheetPage1.hidden);
+    XCTAssertFalse(sheetPage2.hidden);
+    XCTAssertFalse(baseBox.a11yIsolated);
+    XCTAssertTrue(baseField.textField.isFirstResponder);
+    XCTAssertFalse(modal5.userInteractionEnabled);
+    XCTAssertFalse(modal6.userInteractionEnabled);
+
+    // Frame 8: Modal(5) opened BEFORE Sheet(4) (lower child index) still beats Sheet(4).
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendSetNavOverlayProps(frame + off, 5, 50, 1, BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE, 0.0);
+    off += appendSetNavOverlayProps(
+        frame + off, 4, 0, 0,
+        BASIS_UI_NAV_FLAG_MODAL_A11Y_ISOLATE | BASIS_UI_NAV_FLAG_SHEET_OPEN, 0.0);
+    initDownlinkHeader(frame, (uint32_t)off, 95, 8, 7, 2, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+    XCTAssertFalse(modal5.a11yIsolated);
+    XCTAssertTrue(modal5.accessibilityViewIsModal);
+    XCTAssertTrue(sheet.a11yIsolated);
+    XCTAssertFalse(sheet.accessibilityViewIsModal);
+    XCTAssertTrue(baseBox.a11yIsolated);
+
+    // Cleanup: destroy modal(5) while open -> Sheet(4) immediately becomes unisolated.
+    off = BASIS_UI_HEADER_BYTES;
+    off += appendRemoveChild(frame + off, 1, 5);
+    putU16LE(frame + off + 0, (uint16_t)BASIS_UI_OP_DESTROY_VIEW);
+    putU16LE(frame + off + 2, 0U);
+    putU32LE(frame + off + 4, 16U);
+    putI32LE(frame + off + 8, 5);
+    putI32LE(frame + off + 12, 0);
+    off += 16U;
+    initDownlinkHeader(frame, (uint32_t)off, 95, 9, 8, 2, 0);
+    XCTAssertEqual([host submitFrameBytes:frame length:(int32_t)off], 1);
+    XCTAssertFalse(sheet.a11yIsolated);
+    XCTAssertTrue(sheet.accessibilityViewIsModal);
+    XCTAssertTrue(baseBox.a11yIsolated);
+
+    [host destroyAllViews];
+    XCTAssertTrue([host isPoolClean]);
+    XCTAssertEqual(host.activeViewCount, 0U);
+    XCTAssertEqual([host deinitPool], 0U);
+    [stage removeFromSuperview];
+}
+
+- (void)testModalDialogRealTouchBackdropAndMultiPageBottomSheetGestureDismissEndToEnd {
+    UIWindow *window = awaitLiveAppWindow(self);
+    XCTAssertNotNil(window);
+
+    UIView *stage = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 700.0)];
+    [window.rootViewController.view addSubview:stage];
+
+    __weak BasisUIModalDialogView *weakModal = nil;
+    __weak BasisUIBottomSheetView *weakSheet = nil;
+    @autoreleasepool {
+        BasisUIHost *host = [[BasisUIHost alloc] initWithHostGen:97
+                                                     poolStartId:1
+                                               rootContainerView:stage];
+        host.deterministicMeasure = NO;
+        host.enableSystemHaptics = NO;
+        host.autoFlushInteractiveEvents = NO;
+
+        XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_MODAL_SHEET_INTERACTIVE), 1);
+        int32_t inst = basis_ui_mount(97, 390.0, 700.0, 2.0, 0, 20.0, 0.0, 16.0, 0.0);
+        XCTAssertGreaterThan(inst, 0);
+        host.activeInstance = inst;
+        XCTAssertEqual([host tickInstance:inst], 1);
+        [stage layoutIfNeeded];
+
+        BasisUINodeView *baseContent = [host viewWithAccessibilityLabel:@"Base Content"];
+        BasisUITextView *statusText =
+            (BasisUITextView *)[host viewWithAccessibilityLabel:@"Interactive Status"];
+        BasisUIBottomSheetView *sheet =
+            (BasisUIBottomSheetView *)[host viewWithAccessibilityLabel:@"Interactive BottomSheet"];
+        BasisUIModalDialogView *modal =
+            (BasisUIModalDialogView *)[host viewWithAccessibilityLabel:@"Interactive ModalDialog"];
+        BasisUIButtonView *openSheetBtn =
+            (BasisUIButtonView *)[host viewWithAccessibilityLabel:@"Open Two-Page Sheet"];
+
+        XCTAssertTrue([baseContent isKindOfClass:[BasisUINodeView class]]);
+        XCTAssertTrue([statusText isKindOfClass:[BasisUITextView class]]);
+        XCTAssertTrue([sheet isKindOfClass:[BasisUIBottomSheetView class]]);
+        XCTAssertTrue([modal isKindOfClass:[BasisUIModalDialogView class]]);
+        XCTAssertTrue([openSheetBtn isKindOfClass:[BasisUIButtonView class]]);
+        XCTAssertNotNil(sheet.dismissPanGesture);
+        XCTAssertEqual(modal.gestureRecognizers.count, 0U);
+        weakModal = modal;
+        weakSheet = sheet;
+
+        // 1. Open 2-page BottomSheet -> only page 2 visible & unisolated, page 1 hidden & isolated.
+        XCTAssertTrue([openSheetBtn triggerPress]);
+        XCTAssertEqual([host tickInstance:inst], 1);
+        [stage layoutIfNeeded];
+
+        XCTAssertEqual(sheet.contentContainerView.subviews.count, 2U);
+        BasisUINodeView *sheetPage1 = (BasisUINodeView *)sheet.contentContainerView.subviews[0];
+        BasisUINodeView *sheetPage2 = (BasisUINodeView *)sheet.contentContainerView.subviews[1];
+        XCTAssertTrue(baseContent.a11yIsolated);
+        XCTAssertFalse(sheet.a11yIsolated);
+        XCTAssertTrue(sheetPage1.hidden);
+        XCTAssertTrue(sheetPage1.a11yIsolated);
+        XCTAssertFalse(sheetPage2.hidden);
+        XCTAssertFalse(sheetPage2.a11yIsolated);
+        XCTAssertTrue([statusText.renderedText containsString:@"SD:2 SDM:0 P1D:0 P2D:0"]);
+
+        // 2. Present non-dismissible Alert ModalDialog over the open 2-page BottomSheet.
+        BasisUIButtonView *sheetLockedBtn =
+            (BasisUIButtonView *)[host viewWithAccessibilityLabel:@"Sheet Present Locked Alert"];
+        XCTAssertTrue([sheetLockedBtn isKindOfClass:[BasisUIButtonView class]]);
+        XCTAssertTrue([sheetLockedBtn triggerPress]);
+        XCTAssertEqual([host tickInstance:inst], 1);
+        [stage layoutIfNeeded];
+
+        XCTAssertTrue(modal.isModalOpen);
+        XCTAssertFalse(modal.a11yIsolated);
+        XCTAssertTrue(modal.accessibilityViewIsModal);
+        XCTAssertTrue(sheet.a11yIsolated);
+        XCTAssertTrue(baseContent.a11yIsolated);
+
+        BasisUINodeView *alertCard = [host viewWithAccessibilityLabel:@"Locked Alert Card"];
+        BasisUINodeView *lockedBackdrop =
+            [host viewWithAccessibilityLabel:@"Modal Overlay Backdrop"];
+        XCTAssertNotNil(alertCard);
+        XCTAssertNotNil(lockedBackdrop);
+        XCTAssertEqual(alertCard.a11yRole, BASIS_UI_A11Y_ALERT);
+        XCTAssertTrue(lockedBackdrop.pointerEventsEnabled);
+        XCTAssertEqual([modal hitTest:CGPointMake(12.0, 12.0) withEvent:nil], lockedBackdrop);
+
+        // 3. Real UIKit touch (touchesBegan + touchesEnded) on non-dismissible backdrop MUST NOT dismiss!
+        BasisUIRealTouch *lockedTouch =
+            [[BasisUIRealTouch alloc] initWithBasisPoint:CGPointMake(12.0, 12.0)];
+        NSSet<UITouch *> *lockedTouchSet = [NSSet setWithObject:lockedTouch];
+        [lockedBackdrop touchesBegan:lockedTouchSet withEvent:nil];
+        [lockedBackdrop touchesEnded:lockedTouchSet withEvent:nil];
+        XCTAssertEqual([host tickInstance:inst], 1);
+        XCTAssertTrue(modal.isModalOpen);
+        XCTAssertTrue([statusText.renderedText containsString:@"MO:1 MK:locked_alert MDM:0 MC:0 MD:0 BT:0"]);
+
+        // VoiceOver escape on non-dismissible modal MUST also be blocked!
+        (void)[modal accessibilityPerformEscape];
+        XCTAssertEqual([host tickInstance:inst], 1);
+        XCTAssertTrue(modal.isModalOpen);
+        XCTAssertTrue([statusText.renderedText containsString:@"MO:1 MK:locked_alert MDM:0 MC:0 MD:0"]);
+
+        // 4. Replace with dismissible Dialog modal -> real UIKit touch on backdrop MUST dismiss!
+        BasisUIButtonView *replaceBtn =
+            (BasisUIButtonView *)[host viewWithAccessibilityLabel:@"Replace With Dismissible"];
+        XCTAssertTrue([replaceBtn isKindOfClass:[BasisUIButtonView class]]);
+        XCTAssertTrue([replaceBtn triggerPress]);
+        XCTAssertEqual([host tickInstance:inst], 1);
+        // Departing modal entry disposes in on_frame_accepted() after host confirms DestroyView;
+        // tick once more to flush the cleanup's reactive MD:1 counter update.
+        XCTAssertEqual([host tickInstance:inst], 1);
+        [stage layoutIfNeeded];
+
+        BasisUINodeView *dialogCard = [host viewWithAccessibilityLabel:@"Dismissible Dialog Card"];
+        BasisUINodeView *openBackdrop =
+            [host viewWithAccessibilityLabel:@"Modal Overlay Backdrop"];
+        XCTAssertNotNil(dialogCard);
+        XCTAssertNotNil(openBackdrop);
+        XCTAssertEqual(dialogCard.a11yRole, BASIS_UI_A11Y_DIALOG);
+        XCTAssertEqual([modal hitTest:CGPointMake(12.0, 12.0) withEvent:nil], openBackdrop);
+        XCTAssertTrue([statusText.renderedText containsString:@"MO:1 MK:dismissible_dialog MDM:0 MC:0 MD:1"]);
+
+        // Cancelled touch must NOT dismiss.
+        BasisUIRealTouch *cancelTouch =
+            [[BasisUIRealTouch alloc] initWithBasisPoint:CGPointMake(12.0, 12.0)];
+        NSSet<UITouch *> *cancelTouchSet = [NSSet setWithObject:cancelTouch];
+        [openBackdrop touchesBegan:cancelTouchSet withEvent:nil];
+        [openBackdrop touchesCancelled:cancelTouchSet withEvent:nil];
+        [openBackdrop touchesEnded:cancelTouchSet withEvent:nil];
+        XCTAssertEqual([host tickInstance:inst], 1);
+        XCTAssertTrue(modal.isModalOpen);
+
+        // Real completed touch (touchesBegan + touchesEnded) MUST dismiss modal & restore BottomSheet!
+        BasisUIRealTouch *dismissTouch =
+            [[BasisUIRealTouch alloc] initWithBasisPoint:CGPointMake(12.0, 12.0)];
+        NSSet<UITouch *> *dismissTouchSet = [NSSet setWithObject:dismissTouch];
+        [openBackdrop touchesBegan:dismissTouchSet withEvent:nil];
+        [openBackdrop touchesEnded:dismissTouchSet withEvent:nil];
+        XCTAssertEqual([host tickInstance:inst], 1);
+        XCTAssertEqual([host tickInstance:inst], 1);
+        [stage layoutIfNeeded];
+
+        XCTAssertFalse(modal.isModalOpen);
+        XCTAssertFalse(modal.userInteractionEnabled);
+        XCTAssertFalse(sheet.a11yIsolated);
+        XCTAssertTrue(sheet.accessibilityViewIsModal);
+        XCTAssertTrue(baseContent.a11yIsolated);
+        XCTAssertTrue([statusText.renderedText containsString:@"MO:0 MK: MDM:1 MC:0 MD:2"]);
+
+        // 5. Re-open dismissible modal from BottomSheet and dismiss via VoiceOver accessibilityPerformEscape.
+        BasisUIButtonView *sheetDismissibleBtn =
+            (BasisUIButtonView *)[host viewWithAccessibilityLabel:@"Sheet Present Dismissible"];
+        XCTAssertTrue([sheetDismissibleBtn isKindOfClass:[BasisUIButtonView class]]);
+        XCTAssertTrue([sheetDismissibleBtn triggerPress]);
+        XCTAssertEqual([host tickInstance:inst], 1);
+        XCTAssertTrue(modal.isModalOpen);
+
+        XCTAssertTrue([modal accessibilityPerformEscape]);
+        XCTAssertEqual([host tickInstance:inst], 1);
+        XCTAssertEqual([host tickInstance:inst], 1);
+        [stage layoutIfNeeded];
+        XCTAssertFalse(modal.isModalOpen);
+        XCTAssertFalse(sheet.a11yIsolated);
+        XCTAssertTrue([statusText.renderedText containsString:@"MO:0 MK: MDM:2 MC:1 MD:3"]);
+
+        // 6. Real interactive gesture transaction on 2-page BottomSheet -> full-stack disposal!
+        int32_t sheetTxId = [sheet beginInteractiveTransaction];
+        XCTAssertGreaterThan(sheetTxId, 0);
+        XCTAssertTrue([sheet updateInteractiveTransactionProgress:0.65]);
+        XCTAssertEqual([host tickInstance:inst], 1);
+        XCTAssertTrue([sheet commitInteractiveTransaction]);
+        XCTAssertEqual([host tickInstance:inst], 1);
+        XCTAssertEqual([host tickInstance:inst], 1);
+        [stage layoutIfNeeded];
+
+        XCTAssertEqual(sheet.contentContainerView.subviews.count, 0U);
+        XCTAssertFalse(baseContent.a11yIsolated);
+        XCTAssertTrue([statusText.renderedText containsString:@"SD:0 SDM:1 P1D:1 P2D:1"]);
+
+        baseContent = nil;
+        statusText = nil;
+        sheet = nil;
+        modal = nil;
+        openSheetBtn = nil;
+        sheetPage1 = nil;
+        sheetPage2 = nil;
+        sheetLockedBtn = nil;
+        alertCard = nil;
+        lockedBackdrop = nil;
+        replaceBtn = nil;
+        dialogCard = nil;
+        openBackdrop = nil;
+        sheetDismissibleBtn = nil;
+
+        XCTAssertEqual([host disposeInstance:inst], 1);
+        XCTAssertTrue([host isPoolClean]);
+        XCTAssertEqual(host.activeViewCount, 0U);
+        XCTAssertEqual([host deinitPool], 0U);
+        [CATransaction flush];
+    }
+
+    XCTAssertTrue(awaitWeakObjectNil(&weakModal, 1.0));
+    XCTAssertTrue(awaitWeakObjectNil(&weakSheet, 1.0));
+    XCTAssertNil(weakModal);
+    XCTAssertNil(weakSheet);
+    [stage removeFromSuperview];
+    XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE), 1);
 }
 
 @end

@@ -274,6 +274,12 @@ uint32_t BasisUIRGBAFromCGColor(CGColorRef _Nullable cgColor);
 
 @end
 
+@interface BasisUIModalDialogView : BasisUINavOverlayNodeView
+
+@property (nonatomic, readonly) BOOL isModalOpen;
+
+@end
+
 @class BasisUICanvasView;
 
 @interface BasisUICanvasA11yElement : UIAccessibilityElement

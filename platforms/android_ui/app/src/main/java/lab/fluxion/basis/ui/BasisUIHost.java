@@ -1669,6 +1669,7 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                             if (child.parentViewId == parentId) {
                                 child.parentViewId = -1;
                                 child.setA11yIsolated(false);
+                                child.setVisibility(View.VISIBLE);
                             }
                             if (oldParent != null) {
                                 BasisUIViews.syncParentBottomSheetIsolation(oldParent, null);
@@ -1704,6 +1705,7 @@ public final class BasisUIHost extends UiNative implements BasisUIViews.HostSink
                                         if (nv.parentViewId == parentId) {
                                             nv.parentViewId = -1;
                                             nv.setA11yIsolated(false);
+                                            nv.setVisibility(View.VISIBLE);
                                         }
                                         geometryChanged = true;
                                     }

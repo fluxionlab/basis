@@ -154,6 +154,8 @@ pub(all) enum A11yRole {
   Canvas
   Adjustable
   Sheet
+  Dialog
+  Alert
 }
 pub fn A11yRole::from_code(Int32) -> Self?
 pub fn A11yRole::to_code(Self) -> Int32
@@ -301,6 +303,7 @@ pub(all) enum ViewKind {
   NavigationStack
   BottomSheet
   CanvasView
+  ModalDialog
 }
 pub fn ViewKind::from_code(Int32) -> Self?
 pub fn ViewKind::to_code(Self) -> Int32

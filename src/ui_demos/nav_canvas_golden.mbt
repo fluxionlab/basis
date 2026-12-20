@@ -432,7 +432,7 @@ fn collect_nav_canvas_view_snapshots(
           None
         }
         let text_input : GoldenTextInputSnapshot? = if v.kind ==
-            @ui_wire.ViewKind::TextField ||
+          @ui_wire.ViewKind::TextField ||
           v.kind == @ui_wire.ViewKind::MultilineTextField {
           Some({
             text: v.text_input_text,
@@ -450,8 +450,9 @@ fn collect_nav_canvas_view_snapshots(
           None
         }
         let nav_overlay : NavCanvasGoldenNavOverlay? = if v.kind ==
-            @ui_wire.ViewKind::NavigationStack ||
-          v.kind == @ui_wire.ViewKind::BottomSheet {
+          @ui_wire.ViewKind::NavigationStack ||
+          v.kind == @ui_wire.ViewKind::BottomSheet ||
+          v.kind == @ui_wire.ViewKind::ModalDialog {
           let props = match v.nav_overlay_props {
             Some(p) => p
             None => @ui_wire.WireNavOverlayProps::new()
@@ -658,19 +659,10 @@ pub fn run_nav_canvas_golden_trajectory() -> NavCanvasGoldenTrajectory raise @ui
 
   let note_id = host1.find_by_a11y_label("Detail Note Input").unwrap().view_id
   let open_sheet_id = host1.find_by_a11y_label("Open Sheet").unwrap().view_id
-  let sheet_id = host1
-    .find_by_a11y_label("Detail Action Sheet")
-    .unwrap()
-    .view_id
-  let detail_scroll_id = host1
-    .find_by_a11y_label("Detail Scroll View")
-    .unwrap()
-    .view_id
+  let sheet_id = host1.find_by_a11y_label("Detail Action Sheet").unwrap().view_id
+  let detail_scroll_id = host1.find_by_a11y_label("Detail Scroll View").unwrap().view_id
   let chart_id = host1.find_by_a11y_label("Chart Canvas").unwrap().view_id
-  let spark_id = host1
-    .find_by_a11y_label("Mini Sparkline Canvas")
-    .unwrap()
-    .view_id
+  let spark_id = host1.find_by_a11y_label("Mini Sparkline Canvas").unwrap().view_id
 
   // Step 5: detail_note_edit (uncommitted note text in detail page scope)
   ignore(
@@ -729,10 +721,7 @@ pub fn run_nav_canvas_golden_trajectory() -> NavCanvasGoldenTrajectory raise @ui
   )
   let ok7 = ok7a && ok7_prog_zero && host1.tick(app)
   let snap7 = record_nav_canvas_golden_step(
-    "sheet_drag_cancel",
-    host1,
-    app,
-    ok7,
+    "sheet_drag_cancel", host1, app, ok7,
   )
   // Duplicate finalized transaction must be discarded with 0 frame ops & unchanged cancel_count.
   let sheet_h = @ui.ViewHandle::from_id(sheet_id)
@@ -749,7 +738,7 @@ pub fn run_nav_canvas_golden_trajectory() -> NavCanvasGoldenTrajectory raise @ui
     dup7_tick &&
     app.stats().last_frame_ops == 0 &&
     app.nav_overlay_stats(sheet_h).unwrap().cancel_count == sheet_cancel_before
-  steps.push({ ..snap7, accepted: snap7.accepted && dup_sheet_cancel_ignored })
+  steps.push({ ..snap7, accepted: snap7.accepted && dup_sheet_cancel_ignored, })
 
   // Step 8: sheet_drag_commit (Start -> Progress -> Commit disposes sheet once & restores content a11y)
   ignore(
@@ -818,12 +807,7 @@ pub fn run_nav_canvas_golden_trajectory() -> NavCanvasGoldenTrajectory raise @ui
     ),
   )
   let ok9 = ok9a && ok9_prog_zero && host1.tick(app)
-  let snap9 = record_nav_canvas_golden_step(
-    "nav_swipe_cancel",
-    host1,
-    app,
-    ok9,
-  )
+  let snap9 = record_nav_canvas_golden_step("nav_swipe_cancel", host1, app, ok9)
   // Stale finalized tx=1 callback ignored with 0 frame ops & unchanged commit_count.
   let nav_h = @ui.ViewHandle::from_id(nav_id)
   let nav_commit_before = app.nav_overlay_stats(nav_h).unwrap().commit_count
@@ -839,51 +823,16 @@ pub fn run_nav_canvas_golden_trajectory() -> NavCanvasGoldenTrajectory raise @ui
     dup9_tick &&
     app.stats().last_frame_ops == 0 &&
     app.nav_overlay_stats(nav_h).unwrap().commit_count == nav_commit_before
-  steps.push({ ..snap9, accepted: snap9.accepted && dup_nav_commit_ignored })
+  steps.push({ ..snap9, accepted: snap9.accepted && dup_nav_commit_ignored, })
 
   // Step 10: canvas_multitouch_drag (sync 3-bit arbitration: 7, 7, 5, 5, 1 + incremental dirty-union redraw)
   let chart_h = @ui.ViewHandle::from_id(chart_id)
   let arb10 : Array[Int32] = [
-    app.canvas_pointer(
-      1,
-      chart_h,
-      1,
-      @ui.CanvasPointerKind::Down,
-      40.0,
-      70.0,
-    ),
-    app.canvas_pointer(
-      1,
-      chart_h,
-      1,
-      @ui.CanvasPointerKind::Move,
-      88.0,
-      70.0,
-    ),
-    app.canvas_pointer(
-      1,
-      chart_h,
-      2,
-      @ui.CanvasPointerKind::Down,
-      120.0,
-      70.0,
-    ),
-    app.canvas_pointer(
-      1,
-      chart_h,
-      1,
-      @ui.CanvasPointerKind::Up,
-      88.0,
-      70.0,
-    ),
-    app.canvas_pointer(
-      1,
-      chart_h,
-      2,
-      @ui.CanvasPointerKind::Up,
-      120.0,
-      70.0,
-    ),
+    app.canvas_pointer(1, chart_h, 1, @ui.CanvasPointerKind::Down, 40.0, 70.0),
+    app.canvas_pointer(1, chart_h, 1, @ui.CanvasPointerKind::Move, 88.0, 70.0),
+    app.canvas_pointer(1, chart_h, 2, @ui.CanvasPointerKind::Down, 120.0, 70.0),
+    app.canvas_pointer(1, chart_h, 1, @ui.CanvasPointerKind::Up, 88.0, 70.0),
+    app.canvas_pointer(1, chart_h, 2, @ui.CanvasPointerKind::Up, 120.0, 70.0),
   ]
   let ok10 = host1.tick(app)
   steps.push(
@@ -898,22 +847,8 @@ pub fn run_nav_canvas_golden_trajectory() -> NavCanvasGoldenTrajectory raise @ui
 
   // Step 11: canvas_blank_parent_scroll (blank area returns 0 -> parent Detail Scroll View scrolls to y=64)
   let arb11 : Array[Int32] = [
-    app.canvas_pointer(
-      1,
-      chart_h,
-      3,
-      @ui.CanvasPointerKind::Down,
-      280.0,
-      110.0,
-    ),
-    app.canvas_pointer(
-      1,
-      chart_h,
-      3,
-      @ui.CanvasPointerKind::Up,
-      280.0,
-      110.0,
-    ),
+    app.canvas_pointer(1, chart_h, 3, @ui.CanvasPointerKind::Down, 280.0, 110.0),
+    app.canvas_pointer(1, chart_h, 3, @ui.CanvasPointerKind::Up, 280.0, 110.0),
   ]
   ignore(
     app.enqueue_event_bytes(
@@ -948,7 +883,9 @@ pub fn run_nav_canvas_golden_trajectory() -> NavCanvasGoldenTrajectory raise @ui
 
   // Step 13: canvas_idle_noop (0 layout solves, 0 text measures, 0 ops; both canvases skip via is_noop)
   let ok13 = host1.tick(app)
-  steps.push(record_nav_canvas_golden_step("canvas_idle_noop", host1, app, ok13))
+  steps.push(
+    record_nav_canvas_golden_step("canvas_idle_noop", host1, app, ok13),
+  )
 
   // Step 14: canvas_delete_last_clear (Delete removes all Chart Canvas primitives -> empty-ops clear & active_text_count=0)
   ignore(
@@ -985,24 +922,16 @@ pub fn run_nav_canvas_golden_trajectory() -> NavCanvasGoldenTrajectory raise @ui
   let ok15 = host1.tick(app)
   steps.push(
     record_nav_canvas_golden_step(
-      "env_rotate_keyboard_font_scale",
-      host1,
-      app,
-      ok15,
+      "env_rotate_keyboard_font_scale", host1, app, ok15,
     ),
   )
 
   // Step 16: canvas_backing_lost_recover (Mini Sparkline Canvas recovers full backing with 0 layout solves)
-  ignore(
-    app.enqueue_event_bytes(host1.encode_canvas_backing_lost(spark_id)),
-  )
+  ignore(app.enqueue_event_bytes(host1.encode_canvas_backing_lost(spark_id)))
   let ok16 = host1.tick(app)
   steps.push(
     record_nav_canvas_golden_step(
-      "canvas_backing_lost_recover",
-      host1,
-      app,
-      ok16,
+      "canvas_backing_lost_recover", host1, app, ok16,
     ),
   )
 
@@ -1084,10 +1013,7 @@ pub fn run_nav_canvas_golden_trajectory() -> NavCanvasGoldenTrajectory raise @ui
   let ok18 = ok18a && reconnected && ok18_tick && host2_ids_fresh
   steps.push(
     record_nav_canvas_golden_step(
-      "repush_and_reconnect_host2",
-      host2,
-      app,
-      ok18,
+      "repush_and_reconnect_host2", host2, app, ok18,
     ),
   )
 
@@ -1098,22 +1024,8 @@ pub fn run_nav_canvas_golden_trajectory() -> NavCanvasGoldenTrajectory raise @ui
   let chart2_id = host2.find_by_a11y_label("Chart Canvas").unwrap().view_id
   let chart2_h = @ui.ViewHandle::from_id(chart2_id)
   let arb19 : Array[Int32] = [
-    app.canvas_pointer(
-      2,
-      chart2_h,
-      1,
-      @ui.CanvasPointerKind::Down,
-      40.0,
-      70.0,
-    ),
-    app.canvas_pointer(
-      2,
-      chart2_h,
-      2,
-      @ui.CanvasPointerKind::Down,
-      120.0,
-      70.0,
-    ),
+    app.canvas_pointer(2, chart2_h, 1, @ui.CanvasPointerKind::Down, 40.0, 70.0),
+    app.canvas_pointer(2, chart2_h, 2, @ui.CanvasPointerKind::Down, 120.0, 70.0),
   ]
   host2.destroy()
   let disposed_ok = app.dispose(host2.text_pool())

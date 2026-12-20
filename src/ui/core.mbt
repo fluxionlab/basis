@@ -317,9 +317,71 @@ fn ConfirmedHostState::clear(self : ConfirmedHostState) -> Unit {
 }
 
 ///|
+/// Internal scheduler wrapper that coalesces out-of-frame reactive dirty edges
+/// into a single `wake_handler` invocation while suppressing wakes during
+/// `mount`, `reconnect`, `flush`, and `dispose` (`D-03`, `REQ-02`).
+priv struct WakingQueueScheduler {
+  inner : @delta.QueueScheduler
+  suppress_auto_wake : Ref[Bool]
+  wake_pending : Ref[Bool]
+  missed_wake : Ref[Bool]
+  on_wake : Ref[(() -> Unit)?]
+}
+
+///|
+fn WakingQueueScheduler::new(
+  on_wake : Ref[(() -> Unit)?],
+) -> WakingQueueScheduler {
+  {
+    inner: @delta.QueueScheduler::new(),
+    suppress_auto_wake: Ref(true),
+    wake_pending: Ref(false),
+    missed_wake: Ref(false),
+    on_wake,
+  }
+}
+
+///|
+fn WakingQueueScheduler::notify_dirty_outside_flush(
+  self : WakingQueueScheduler,
+) -> Unit {
+  if !self.suppress_auto_wake.val && !self.wake_pending.val {
+    match self.on_wake.val {
+      Some(f) => {
+        self.wake_pending.val = true
+        self.missed_wake.val = false
+        f()
+      }
+      None => self.missed_wake.val = true
+    }
+  }
+}
+
+///|
+fn WakingQueueScheduler::flush(self : WakingQueueScheduler) -> Unit {
+  self.inner.flush()
+}
+
+///|
+fn WakingQueueScheduler::clear(self : WakingQueueScheduler) -> Unit {
+  self.inner.clear()
+}
+
+///|
+impl @delta.Scheduler for WakingQueueScheduler with fn schedule(self, task) {
+  @delta.Scheduler::schedule(self.inner, task)
+  self.notify_dirty_outside_flush()
+}
+
+///|
+impl @delta.Scheduler for WakingQueueScheduler with fn epoch(self) {
+  @delta.Scheduler::epoch(self.inner)
+}
+
+///|
 priv struct UiCore {
   rt : @delta.Runtime
-  scheduler : @delta.QueueScheduler
+  scheduler : WakingQueueScheduler
   engine : @layout.LayoutEngine
   root_scope : @delta.OwnerScope
   host_root_layout : @layout.LayoutNodeId
@@ -382,6 +444,7 @@ priv struct UiCore {
   mut viewport_dirty : Bool
   mut needs_full_sync : Bool
   mut has_computed_layout_once : Bool
+  mut in_departing_cleanup : Bool
   mut disposed : Bool
   wake_handler : Ref[(() -> Unit)?]
   confirmed : ConfirmedHostState
@@ -851,8 +914,17 @@ fn UiCore::register_view_cleanup(
     record.text_layout_scope = None
     record.layout_node = @layout.LayoutNodeId::invalid()
     record.text_layout_node = @layout.LayoutNodeId::invalid()
-    self.topology_dirty = true
+    if !self.in_departing_cleanup {
+      self.topology_dirty = true
+    }
   })
+}
+
+///|
+fn UiCore::notify_dirty_outside_flush(self : UiCore) -> Unit {
+  if !self.disposed {
+    self.scheduler.notify_dirty_outside_flush()
+  }
 }
 
 ///|
@@ -922,6 +994,7 @@ fn UiCore::register_image_internal(
   let id = self.allocate_image_id()
   self.registered_images[id] = { id, format, width, height, payload, }
   self.images_dirty = true
+  self.notify_dirty_outside_flush()
   owner.on_cleanup(() => ignore(self.unregister_image_internal(id)))
   { id, }
 }
@@ -933,6 +1006,7 @@ fn UiCore::unregister_image_internal(self : UiCore, id : Int32) -> Bool {
   }
   self.registered_images.remove(id)
   self.images_dirty = true
+  self.notify_dirty_outside_flush()
   true
 }
 
@@ -1059,7 +1133,8 @@ fn UiCore::current_view_nav_overlay_props(
   include_restore_focus~ : Bool = true,
 ) -> @ui_wire.WireNavOverlayProps? {
   if record.kind != @ui_wire.ViewKind::NavigationStack &&
-    record.kind != @ui_wire.ViewKind::BottomSheet {
+    record.kind != @ui_wire.ViewKind::BottomSheet &&
+    record.kind != @ui_wire.ViewKind::ModalDialog {
     return None
   }
   match self.nav_overlays.get(record.id) {
@@ -1487,6 +1562,7 @@ fn UiCore::reorder_children_internal(
     | MultilineTextField
     | NavigationStack
     | BottomSheet
+    | ModalDialog
     | CanvasView => return false
   }
   let current = self.flattened_children(parent_id)
@@ -1517,6 +1593,7 @@ fn UiCore::reorder_children_internal(
   }
   ignore(self.engine.set_children(parent.layout_node, layout_children))
   self.topology_dirty = true
+  self.notify_dirty_outside_flush()
   true
 }
 
@@ -1576,7 +1653,8 @@ pub fn UiApp::mount(
     return None
   }
   let rt = @delta.Runtime::new()
-  let scheduler = @delta.QueueScheduler::new()
+  let wake_handler : Ref[(() -> Unit)?] = Ref(None)
+  let scheduler = WakingQueueScheduler::new(wake_handler)
   let engine = @layout.LayoutEngine::new(rt)
   let root_scope = rt.create_scope()
   let host_root_layout = engine.create_node(
@@ -1661,8 +1739,9 @@ pub fn UiApp::mount(
     viewport_dirty: true,
     needs_full_sync: true,
     has_computed_layout_once: false,
+    in_departing_cleanup: false,
     disposed: false,
-    wake_handler: Ref(None),
+    wake_handler,
     confirmed: ConfirmedHostState::new(),
     queued_events: [],
     layout_solves: 0,
@@ -1688,6 +1767,9 @@ pub fn UiApp::mount(
   }
   rt.untrack(() => root_scope.with_scope(() => root_build(root_ctx)))
   scheduler.flush()
+  scheduler.wake_pending.val = false
+  scheduler.missed_wake.val = false
+  scheduler.suppress_auto_wake.val = false
   Some({ core, })
 }
 
@@ -1935,6 +2017,7 @@ pub fn UiApp::flush(
   if c.disposed {
     return false
   }
+  c.scheduler.suppress_auto_wake.val = true
   if !c.queued_events.is_empty() {
     let batch = c.queued_events.copy()
     c.queued_events.clear()
@@ -2161,6 +2244,9 @@ pub fn UiApp::flush(
       c.pending_haptics.is_empty() {
       ignore(c.engine.release_retired_shaped_texts(measurer))
       c.drain_pending_canvas_layout_releases(measurer)
+      c.scheduler.wake_pending.val = false
+      c.scheduler.missed_wake.val = false
+      c.scheduler.suppress_auto_wake.val = false
       return true
     }
     // Phase 1: newly registered memory images
@@ -2569,6 +2655,9 @@ pub fn UiApp::flush(
     for _, cv in c.canvases {
       cv.dirty = false
     }
+    c.scheduler.wake_pending.val = false
+    c.scheduler.missed_wake.val = false
+    c.scheduler.suppress_auto_wake.val = false
     return true
   }
   let base_seq = c.confirmed.base_seq
@@ -2586,7 +2675,13 @@ pub fn UiApp::flush(
     flags,
     ops,
   }
-  let encoded = @ui_wire.encode_frame(frame) catch { _ => return false }
+  let encoded = @ui_wire.encode_frame(frame) catch {
+    _ => {
+      c.scheduler.wake_pending.val = false
+      c.scheduler.suppress_auto_wake.val = false
+      return false
+    }
+  }
   c.last_submitted_seq = frame_seq
   let accepted = submit(encoded)
   if accepted {
@@ -2698,8 +2793,36 @@ pub fn UiApp::flush(
       )
     }
     c.sync_confirmed_registered_images()
+    for _, cv in c.canvases {
+      cv.pending_full_redraw = false
+      cv.needs_resync_text = false
+      cv.dirty = false
+    }
+    c.pending_haptics.clear()
+    c.needs_full_sync = false
+    c.viewport_dirty = false
+    c.topology_dirty = unresolved_vl_pass
+    c.virtual_list_dirty = false
     c.images_dirty = false
-    // Commit confirmed departing virtual_list rows & nav/sheet overlays BEFORE clearing topology_dirty!
+    c.dirty_box_styles.clear()
+    c.dirty_text_visuals.clear()
+    c.dirty_images.clear()
+    c.dirty_scroll_props.clear()
+    c.dirty_text_inputs.clear()
+    c.dirty_nav_overlays.clear()
+    c.dirty_canvases.clear()
+    c.submitted_frames = c.submitted_frames + 1
+    c.emitted_ops = c.emitted_ops + ops.length()
+    c.emitted_bytes = c.emitted_bytes + encoded.length()
+    c.last_frame_ops = ops.length()
+    // Reset wake suppression BEFORE disposing departing scopes so user `on_cleanup`
+    // writes to Atoms/controllers schedule a follow-up frame (`D-03`, `L-03`),
+    // while `in_departing_cleanup` suppresses spurious `topology_dirty = true` from
+    // `register_view_cleanup` on already-removed views (`L-08`).
+    c.scheduler.wake_pending.val = false
+    c.scheduler.missed_wake.val = false
+    c.scheduler.suppress_auto_wake.val = false
+    c.in_departing_cleanup = true
     for vid in c.sorted_virtual_list_ids() {
       match c.virtual_lists.get(vid) {
         Some(hook) => (hook.on_frame_accepted)()
@@ -2717,30 +2840,9 @@ pub fn UiApp::flush(
         None => ()
       }
     }
-    for _, cv in c.canvases {
-      cv.pending_full_redraw = false
-      cv.needs_resync_text = false
-      cv.dirty = false
-    }
-    c.pending_haptics.clear()
+    c.in_departing_cleanup = false
     ignore(c.engine.release_retired_shaped_texts(measurer))
     c.drain_pending_canvas_layout_releases(measurer)
-    c.needs_full_sync = false
-    c.viewport_dirty = false
-    c.topology_dirty = unresolved_vl_pass
-    c.virtual_list_dirty = false
-    c.images_dirty = false
-    c.dirty_box_styles.clear()
-    c.dirty_text_visuals.clear()
-    c.dirty_images.clear()
-    c.dirty_scroll_props.clear()
-    c.dirty_text_inputs.clear()
-    c.dirty_nav_overlays.clear()
-    c.dirty_canvases.clear()
-    c.submitted_frames = c.submitted_frames + 1
-    c.emitted_ops = c.emitted_ops + ops.length()
-    c.emitted_bytes = c.emitted_bytes + encoded.length()
-    c.last_frame_ops = ops.length()
     true
   } else {
     // Reject: keep confirmed snapshot, departing rows/overlays, pending haptics, and pending text releases untouched;
@@ -2750,6 +2852,8 @@ pub fn UiApp::flush(
     }
     c.needs_full_sync = true
     c.rejected_frames = c.rejected_frames + 1
+    c.scheduler.wake_pending.val = false
+    c.scheduler.suppress_auto_wake.val = false
     false
   }
 }
@@ -2794,6 +2898,7 @@ pub fn UiApp::reconnect(
     fs_ok else {
     return false
   }
+  c.scheduler.suppress_auto_wake.val = true
   // Pre-pass 0 (D-02 / B-02): dispose ONLY departing virtual_list rows & departing nav/sheet overlays,
   // 100% preserving active pushed pages and open bottom sheet.
   for vid in c.sorted_virtual_list_ids() {
@@ -2913,6 +3018,9 @@ pub fn UiApp::reconnect(
   c.has_computed_layout_once = false
   c.reconnect_count = c.reconnect_count + 1
   c.scheduler.flush()
+  c.scheduler.wake_pending.val = false
+  c.scheduler.missed_wake.val = false
+  c.scheduler.suppress_auto_wake.val = false
   true
 }
 
@@ -2925,6 +3033,9 @@ pub fn UiApp::dispose(self : UiApp, measurer : &@layout.TextMeasurer) -> Bool {
     return false
   }
   c.disposed = true
+  c.scheduler.suppress_auto_wake.val = true
+  c.scheduler.wake_pending.val = false
+  c.scheduler.missed_wake.val = false
   c.wake_handler.val = None
   c.queued_events.clear()
   c.pending_haptics.clear()
@@ -3099,7 +3210,16 @@ pub fn UiApp::set_wake_handler(self : UiApp, handler : (() -> Unit)?) -> Unit {
     self.core.wake_handler.val = None
     return
   }
+  self.core.scheduler.wake_pending.val = false
   self.core.wake_handler.val = handler
+  match handler {
+    Some(_) =>
+      if self.core.scheduler.missed_wake.val ||
+        self.core.scheduler.inner.pending_count() > 0 {
+        self.core.notify_dirty_outside_flush()
+      }
+    None => ()
+  }
 }
 
 ///|
@@ -3139,7 +3259,24 @@ fn UiApp::canvas_pointer_raw(
   guard !c.disposed && host_gen == c.host_gen && view_id > 0 else { return -1 }
   guard CanvasPointerKind::from_code(kind_code) is Some(kind) else { return -1 }
   match c.canvases.get(view_id) {
-    Some(canvas) => canvas.route_pointer(c, pointer_id, kind, x, y)
+    Some(canvas) => {
+      // Synchronous host-driven pointer arbitration: the host controls whether
+      // to flush (e.g. `scheduleAutoFlushIfNeeded` vs manual replay), so suppress
+      // out-of-frame auto-wake here to avoid spurious flushes or latching
+      // `wake_pending = true` across the host boundary (`DEF-05`).
+      // Flush reactive scheduler tasks immediately while suppressed so no
+      // shared `Effect` stays stuck in `@delta`'s `scheduled == true` state,
+      // ensuring any subsequent out-of-frame `Atom` write on the same or any
+      // other effect reliably triggers `on_wake` without requiring a manual tick.
+      let prev_suppress = c.scheduler.suppress_auto_wake.val
+      c.scheduler.suppress_auto_wake.val = true
+      let result = canvas.route_pointer(c, pointer_id, kind, x, y)
+      if !c.disposed {
+        c.scheduler.flush()
+      }
+      c.scheduler.suppress_auto_wake.val = prev_suppress
+      result
+    }
     None => -1
   }
 }
@@ -3295,6 +3432,7 @@ pub fn UiApp::scroll_to(
               c.dirty_scroll_props[vid] = ()
               (hook.on_scroll_to)(nx, ny)
               c.virtual_list_dirty = true
+              c.notify_dirty_outside_flush()
             }
             None => {
               let (nx, ny) = c.clamp_plain_scroll_offset(v, ss, x, y)
@@ -3302,6 +3440,7 @@ pub fn UiApp::scroll_to(
               ss.offset_y = ny
               ss.pending_offset_correction = true
               c.dirty_scroll_props[vid] = ()
+              c.notify_dirty_outside_flush()
             }
           }
           true
@@ -3331,6 +3470,12 @@ pub fn UiApp::set_text_input_value(
     Some(v) if v.kind == @ui_wire.ViewKind::TextField ||
       v.kind == @ui_wire.ViewKind::MultilineTextField =>
       c.apply_external_text_write(v, text, basis_version)
+      |> applied => {
+        if applied {
+          c.notify_dirty_outside_flush()
+        }
+        applied
+      }
     _ => false
   }
 }
@@ -3357,6 +3502,7 @@ pub fn UiApp::focus_text_input(
             ti.focused = focused
             c.dirty_text_inputs[vid] = ()
             c.plain_scroll_kb_dirty = true
+            c.notify_dirty_outside_flush()
           }
           let now_pinned = ti.focused || ti.marked_start >= 0
           if now_pinned != was_pinned {

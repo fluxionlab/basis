@@ -1092,6 +1092,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                     if (child.parentViewId == op.parent_id) {
                         child.parentViewId = -1;
                         child.a11yIsolated = NO;
+                        child.hidden = NO;
                     }
                     if (oldParent != nil) {
                         (void)BasisUISyncParentBottomSheetIsolation(oldParent, nil);
@@ -1128,6 +1129,7 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
                                 if (node.parentViewId == op.parent_id) {
                                     node.parentViewId = -1;
                                     node.a11yIsolated = NO;
+                                    node.hidden = NO;
                                 }
                             }
                         }

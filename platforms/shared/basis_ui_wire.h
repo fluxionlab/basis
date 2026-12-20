@@ -103,7 +103,8 @@ typedef enum basis_ui_view_kind {
   BASIS_UI_VIEW_MULTILINE_TEXT_FIELD = 10,
   BASIS_UI_VIEW_NAVIGATION_STACK = 11,
   BASIS_UI_VIEW_BOTTOM_SHEET = 12,
-  BASIS_UI_VIEW_CANVAS_VIEW = 13
+  BASIS_UI_VIEW_CANVAS_VIEW = 13,
+  BASIS_UI_VIEW_MODAL_DIALOG = 14
 } basis_ui_view_kind_t;
 
 typedef enum basis_ui_a11y_role {
@@ -117,7 +118,9 @@ typedef enum basis_ui_a11y_role {
   BASIS_UI_A11Y_SCROLL_AREA = 7,
   BASIS_UI_A11Y_CANVAS = 8,
   BASIS_UI_A11Y_ADJUSTABLE = 9,
-  BASIS_UI_A11Y_SHEET = 10
+  BASIS_UI_A11Y_SHEET = 10,
+  BASIS_UI_A11Y_DIALOG = 11,
+  BASIS_UI_A11Y_ALERT = 12
 } basis_ui_a11y_role_t;
 
 typedef enum basis_ui_autofill_kind {

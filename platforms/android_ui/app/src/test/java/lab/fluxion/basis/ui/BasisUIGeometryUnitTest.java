@@ -123,9 +123,17 @@ public final class BasisUIGeometryUnitTest {
         assertEquals(
                 "CanvasView",
                 BasisUIGeometry.viewKindName(BasisUIGeometry.VIEW_CANVAS_VIEW));
+        assertEquals(14, BasisUIGeometry.VIEW_MODAL_DIALOG);
+        assertEquals(
+                "ModalDialog",
+                BasisUIGeometry.viewKindName(BasisUIGeometry.VIEW_MODAL_DIALOG));
         assertEquals("Canvas", BasisUIGeometry.a11yRoleName(BasisUIGeometry.A11Y_CANVAS));
         assertEquals("Adjustable", BasisUIGeometry.a11yRoleName(BasisUIGeometry.A11Y_ADJUSTABLE));
         assertEquals("Sheet", BasisUIGeometry.a11yRoleName(BasisUIGeometry.A11Y_SHEET));
+        assertEquals(11, BasisUIGeometry.A11Y_DIALOG);
+        assertEquals("Dialog", BasisUIGeometry.a11yRoleName(BasisUIGeometry.A11Y_DIALOG));
+        assertEquals(12, BasisUIGeometry.A11Y_ALERT);
+        assertEquals("Alert", BasisUIGeometry.a11yRoleName(BasisUIGeometry.A11Y_ALERT));
 
         assertEquals("None", BasisUIGeometry.hapticKindName(BasisUIGeometry.HAPTIC_NONE));
         assertEquals("Light", BasisUIGeometry.hapticKindName(BasisUIGeometry.HAPTIC_LIGHT));
@@ -157,6 +165,7 @@ public final class BasisUIGeometryUnitTest {
     @Test
     public void mediaFormsConstantsAndImageUriValidation() {
         assertEquals(5, BasisUIGeometry.ROOT_MEDIA_FORMS);
+        assertEquals(6, BasisUIGeometry.ROOT_MODAL_SHEET_INTERACTIVE);
         assertEquals(16, BasisUIGeometry.OP_REGISTER_IMAGE);
         assertEquals(17, BasisUIGeometry.OP_UNREGISTER_IMAGE);
         assertEquals(14, BasisUIGeometry.UPLINK_TEXT_INPUT_SUBMIT);
