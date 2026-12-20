@@ -1,5 +1,6 @@
 #import <ImageIO/ImageIO.h>
 #import <QuartzCore/QuartzCore.h>
+#import <UIKit/UIGestureRecognizerSubclass.h>
 #import <XCTest/XCTest.h>
 
 #import "BasisUIHost.h"
@@ -582,18 +583,31 @@ static size_t appendSetNavOverlayProps(
 }
 @end
 
+@interface BasisUIHost (BasisUIKeyboardDismissTesting)
+- (void)handleKeyboardDismissTap:(UITapGestureRecognizer *)gesture;
+@end
+
 @interface BasisUIRealTouch : UITouch
 @property (nonatomic, assign) CGPoint basisPoint;
+@property (nonatomic, weak, nullable) UIView *basisView;
 - (instancetype)initWithBasisPoint:(CGPoint)pt;
+- (instancetype)initWithBasisPoint:(CGPoint)pt view:(nullable UIView *)view;
 @end
 
 @implementation BasisUIRealTouch
 - (instancetype)initWithBasisPoint:(CGPoint)pt {
+    return [self initWithBasisPoint:pt view:nil];
+}
+- (instancetype)initWithBasisPoint:(CGPoint)pt view:(nullable UIView *)view {
     self = [super init];
     if (self != nil) {
         _basisPoint = pt;
+        _basisView = view;
     }
     return self;
+}
+- (nullable UIView *)view {
+    return self.basisView;
 }
 - (CGPoint)locationInView:(nullable UIView *)view {
     (void)view;
@@ -6755,6 +6769,200 @@ static void sampleUIImageCenterRGBA(UIImage *image, uint8_t outRGBA[4]) {
     XCTAssertTrue(awaitWeakObjectNil(&weakSheet, 1.0));
     XCTAssertNil(weakModal);
     XCTAssertNil(weakSheet);
+    [stage removeFromSuperview];
+    XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE), 1);
+}
+
+- (void)testKeyboardDismissOnTapOutsideScrollDragButtonPreservationAndInputSwitching {
+    UIWindow *window = awaitLiveAppWindow(self);
+    XCTAssertNotNil(window);
+
+    UIView *stage = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, 390.0, 600.0)];
+    [window.rootViewController.view addSubview:stage];
+
+    XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_LIST_EDITOR_GOLDEN), 1);
+
+    __weak BasisUIHost *weakHost = nil;
+    __weak UITapGestureRecognizer *weakTap = nil;
+    @autoreleasepool {
+        BasisUIHost *host = [[BasisUIHost alloc] initWithHostGen:88
+                                                     poolStartId:1
+                                               rootContainerView:stage];
+        host.deterministicMeasure = YES;
+        host.enableSystemHaptics = NO;
+        host.autoFlushInteractiveEvents = NO;
+        weakHost = host;
+
+        UITapGestureRecognizer *tap = host.keyboardDismissTapGesture;
+        XCTAssertNotNil(tap);
+        weakTap = tap;
+        XCTAssertEqual(tap.delegate, host);
+        XCTAssertFalse(tap.cancelsTouchesInView);
+        XCTAssertFalse(tap.delaysTouchesBegan);
+        XCTAssertFalse(tap.delaysTouchesEnded);
+        XCTAssertTrue([stage.gestureRecognizers containsObject:tap]);
+
+        int32_t inst = basis_ui_mount(88, 390.0, 600.0, 2.0, 0, 0.0, 0.0, 0.0, 0.0);
+        XCTAssertGreaterThan(inst, 0);
+        host.activeInstance = inst;
+        XCTAssertEqual([host tickInstance:inst], 1);
+        [stage layoutIfNeeded];
+
+        BasisUIScrollView *vl =
+            (BasisUIScrollView *)[host viewWithAccessibilityLabel:@"Main Virtual List"];
+        BasisUITextView *header =
+            (BasisUITextView *)[host viewWithAccessibilityLabel:@"List Header Title"];
+        BasisUIButtonView *sendLikeBtn =
+            (BasisUIButtonView *)[host viewWithAccessibilityLabel:@"Btn Head Insert"];
+        BasisUITextFieldView *inp1 =
+            (BasisUITextFieldView *)[host viewWithAccessibilityLabel:@"Input 1"];
+        BasisUITextFieldView *inp2 =
+            (BasisUITextFieldView *)[host viewWithAccessibilityLabel:@"Input 2"];
+        BasisUIMultilineTextFieldView *inp3 =
+            (BasisUIMultilineTextFieldView *)[host viewWithAccessibilityLabel:@"Input 3"];
+
+        XCTAssertTrue([vl isKindOfClass:[BasisUIScrollView class]]);
+        XCTAssertTrue([header isKindOfClass:[BasisUITextView class]]);
+        XCTAssertTrue([sendLikeBtn isKindOfClass:[BasisUIButtonView class]]);
+        XCTAssertTrue([inp1 isKindOfClass:[BasisUITextFieldView class]]);
+        XCTAssertTrue([inp2 isKindOfClass:[BasisUITextFieldView class]]);
+        XCTAssertTrue([inp3 isKindOfClass:[BasisUIMultilineTextFieldView class]]);
+
+        // 1. ScrollView enables native drag-to-dismiss keyboard mode.
+        XCTAssertEqual(vl.scrollView.keyboardDismissMode, UIScrollViewKeyboardDismissModeOnDrag);
+
+        // Helper block to verify delegate decision & trigger real UITapGestureRecognizer handler.
+        BOOL (^simulateTapOnView)(UIView *) = ^BOOL(UIView *targetView) {
+            BasisUIRealTouch *touch =
+                [[BasisUIRealTouch alloc] initWithBasisPoint:CGPointMake(8.0, 8.0)
+                                                        view:targetView];
+            BOOL shouldReceive = [host gestureRecognizer:tap shouldReceiveTouch:touch];
+            if (shouldReceive) {
+                tap.state = UIGestureRecognizerStateEnded;
+                XCTAssertEqual(tap.state, UIGestureRecognizerStateEnded);
+                [host handleKeyboardDismissTap:tap];
+                tap.state = UIGestureRecognizerStatePossible;
+            }
+            return shouldReceive;
+        };
+
+        // 2. Single-line BasisUITextFieldView becomes firstResponder -> scroll offscreen pins row
+        //    in MoonBit -> tapping outside (static text / root / scrollView) resigns firstResponder
+        //    and syncs focused == false back to MoonBit (unpinning the row).
+        XCTAssertTrue([inp1.textField becomeFirstResponder]);
+        XCTAssertTrue(inp1.textField.isFirstResponder);
+        [host synchronizeDirtyInputsForInstance:inst];
+        XCTAssertEqual([host tickInstance:inst], 1);
+        [vl setScrollOffset:CGPointMake(0.0, 2000.0) dragging:YES decelerating:NO];
+        XCTAssertEqual([host tickInstance:inst], 1);
+        XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_VL_PINNED_ROWS), 1);
+
+        XCTAssertTrue(simulateTapOnView(header));
+        XCTAssertFalse(inp1.textField.isFirstResponder);
+        [host synchronizeDirtyInputsForInstance:inst];
+        XCTAssertEqual([host tickInstance:inst], 1);
+        XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_VL_PINNED_ROWS), 0);
+
+        // Scroll back to top and verify tapping rootContainerView & BasisUIScrollView also dismisses
+        // a focused BasisUIMultilineTextFieldView and syncs focused == false to MoonBit.
+        [vl setScrollOffset:CGPointMake(0.0, 0.0) dragging:NO decelerating:NO];
+        XCTAssertEqual([host tickInstance:inst], 1);
+        inp1 = (BasisUITextFieldView *)[host viewWithAccessibilityLabel:@"Input 1"];
+        inp2 = (BasisUITextFieldView *)[host viewWithAccessibilityLabel:@"Input 2"];
+        inp3 = (BasisUIMultilineTextFieldView *)[host viewWithAccessibilityLabel:@"Input 3"];
+        XCTAssertNotNil(inp1);
+        XCTAssertNotNil(inp2);
+        XCTAssertNotNil(inp3);
+
+        XCTAssertTrue([inp3.textView becomeFirstResponder]);
+        XCTAssertTrue(inp3.textView.isFirstResponder);
+        [host synchronizeDirtyInputsForInstance:inst];
+        XCTAssertEqual([host tickInstance:inst], 1);
+        [vl setScrollOffset:CGPointMake(0.0, 2000.0) dragging:YES decelerating:NO];
+        XCTAssertEqual([host tickInstance:inst], 1);
+        XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_VL_PINNED_ROWS), 1);
+
+        XCTAssertTrue(simulateTapOnView(vl.scrollView));
+        XCTAssertFalse(inp3.textView.isFirstResponder);
+        [host synchronizeDirtyInputsForInstance:inst];
+        XCTAssertEqual([host tickInstance:inst], 1);
+        XCTAssertEqual(basis_ui_stat(inst, BASIS_UI_STAT_VL_PINNED_ROWS), 0);
+
+        // Scroll back to top for button preservation & A -> B input switching.
+        [vl setScrollOffset:CGPointMake(0.0, 0.0) dragging:NO decelerating:NO];
+        XCTAssertEqual([host tickInstance:inst], 1);
+        inp1 = (BasisUITextFieldView *)[host viewWithAccessibilityLabel:@"Input 1"];
+        inp2 = (BasisUITextFieldView *)[host viewWithAccessibilityLabel:@"Input 2"];
+        inp3 = (BasisUIMultilineTextFieldView *)[host viewWithAccessibilityLabel:@"Input 3"];
+        XCTAssertNotNil(inp1);
+        XCTAssertNotNil(inp2);
+        XCTAssertNotNil(inp3);
+
+        // 3. While input is firstResponder, tapping BasisUIButtonView (e.g. chat Send button)
+        //    must be rejected by keyboardDismissTapGesture, deliver Press normally, and NOT blur input.
+        XCTAssertTrue([inp1.textField becomeFirstResponder]);
+        XCTAssertTrue(inp1.textField.isFirstResponder);
+        [host synchronizeDirtyInputsForInstance:inst];
+        XCTAssertEqual([host tickInstance:inst], 1);
+        NSString *headerBeforeBtn = [header.renderedText copy];
+
+        XCTAssertFalse(simulateTapOnView(sendLikeBtn));
+        UIButton *rawControl = [UIButton buttonWithType:UIButtonTypeSystem];
+        [stage addSubview:rawControl];
+        XCTAssertFalse(simulateTapOnView(rawControl));
+        [rawControl removeFromSuperview];
+
+        BasisUIRealTouch *btnTouch =
+            [[BasisUIRealTouch alloc] initWithBasisPoint:CGPointMake(10.0, 10.0) view:sendLikeBtn];
+        NSSet<UITouch *> *btnTouchSet = [NSSet setWithObject:btnTouch];
+        [sendLikeBtn touchesBegan:btnTouchSet withEvent:nil];
+        [sendLikeBtn touchesEnded:btnTouchSet withEvent:nil];
+        XCTAssertEqual([host tickInstance:inst], 1);
+        XCTAssertNotEqualObjects(header.renderedText, headerBeforeBtn);
+        XCTAssertTrue(inp1.textField.isFirstResponder);
+
+        // 4. Direct switching from Input A (inp1) to Input B (inp2, then inp3):
+        //    gesture delegate rejects touches on text inputs and their inner UITextField/UITextView,
+        //    and focus transfers smoothly to B.
+        XCTAssertFalse(simulateTapOnView(inp1));
+        XCTAssertFalse(simulateTapOnView(inp1.textField));
+        XCTAssertFalse(simulateTapOnView(inp2));
+        XCTAssertFalse(simulateTapOnView(inp2.textField));
+        XCTAssertTrue([inp2.textField becomeFirstResponder]);
+        XCTAssertFalse(inp1.textField.isFirstResponder);
+        XCTAssertTrue(inp2.textField.isFirstResponder);
+
+        XCTAssertFalse(simulateTapOnView(inp3));
+        XCTAssertFalse(simulateTapOnView(inp3.textView));
+        XCTAssertTrue([inp3.textView becomeFirstResponder]);
+        XCTAssertFalse(inp2.textField.isFirstResponder);
+        XCTAssertTrue(inp3.textView.isFirstResponder);
+
+        // Tapping stage (rootContainerView) dismisses inp3 cleanly.
+        XCTAssertTrue(simulateTapOnView(stage));
+        XCTAssertFalse(inp3.textView.isFirstResponder);
+
+        vl = nil;
+        header = nil;
+        sendLikeBtn = nil;
+        inp1 = nil;
+        inp2 = nil;
+        inp3 = nil;
+        tap = nil;
+
+        XCTAssertEqual([host disposeInstance:inst], 1);
+        XCTAssertTrue([host isPoolClean]);
+        XCTAssertEqual(host.activeViewCount, 0U);
+        XCTAssertEqual([host deinitPool], 0U);
+        XCTAssertNil(host.keyboardDismissTapGesture);
+        XCTAssertEqual(stage.gestureRecognizers.count, 0U);
+        [CATransaction flush];
+    }
+
+    XCTAssertTrue(awaitWeakObjectNil(&weakHost, 1.0));
+    XCTAssertTrue(awaitWeakObjectNil(&weakTap, 1.0));
+    XCTAssertNil(weakHost);
+    XCTAssertNil(weakTap);
     [stage removeFromSuperview];
     XCTAssertEqual(basis_ui_select_root(BASIS_UI_ROOT_SHOWCASE), 1);
 }

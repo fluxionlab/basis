@@ -384,6 +384,7 @@ static UIImage * _Nullable basisUICreateImageFromFilePath(NSString *filePath) {
     NSMutableDictionary<NSNumber *, NSNumber *> *_nextNavTxByViewId;
     NSMutableDictionary<NSNumber *, BasisUIRegisteredImage *> *_registeredImages;
     NSLock *_imageRegistryLock;
+    UITapGestureRecognizer *_keyboardDismissTapGesture;
 }
 
 @property (nonatomic, assign, readwrite) int32_t lastSeq;
@@ -529,8 +530,59 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
         int32_t rc = basis_text_pool_init(
             &_pool, poolStartId, basisUIPoolDestroyFn, (__bridge void *)self);
         _poolInitialized = (rc == BASIS_TEXT_POOL_OK);
+        if (_rootContainerView != nil) {
+            UITapGestureRecognizer *dismissTap =
+                [[UITapGestureRecognizer alloc] initWithTarget:self
+                                                        action:@selector(handleKeyboardDismissTap:)];
+            dismissTap.cancelsTouchesInView = NO;
+            dismissTap.delaysTouchesBegan = NO;
+            dismissTap.delaysTouchesEnded = NO;
+            dismissTap.delegate = self;
+            [_rootContainerView addGestureRecognizer:dismissTap];
+            _keyboardDismissTapGesture = dismissTap;
+        }
     }
     return self;
+}
+
+- (nullable UITapGestureRecognizer *)keyboardDismissTapGesture {
+    return _keyboardDismissTapGesture;
+}
+
+- (void)handleKeyboardDismissTap:(UITapGestureRecognizer *)gesture {
+    if (gesture == _keyboardDismissTapGesture &&
+        gesture.state == UIGestureRecognizerStateEnded) {
+        [_rootContainerView endEditing:YES];
+    }
+}
+
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer
+       shouldReceiveTouch:(UITouch *)touch {
+    if (gestureRecognizer != _keyboardDismissTapGesture) {
+        return YES;
+    }
+    UIView *cur = touch.view;
+    while (cur != nil) {
+        if ([cur isKindOfClass:[BasisUITextInputNodeView class]] ||
+            [cur isKindOfClass:[UITextField class]] ||
+            [cur isKindOfClass:[UITextView class]] ||
+            [cur isKindOfClass:[BasisUIButtonView class]] ||
+            [cur isKindOfClass:[UIControl class]]) {
+            return NO;
+        }
+        if (cur == _rootContainerView) {
+            break;
+        }
+        cur = cur.superview;
+    }
+    return YES;
+}
+
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer
+    shouldRecognizeSimultaneouslyWithGestureRecognizer:
+        (UIGestureRecognizer *)otherGestureRecognizer {
+    (void)otherGestureRecognizer;
+    return (gestureRecognizer == _keyboardDismissTapGesture);
 }
 
 - (void)dealloc {
@@ -1493,6 +1545,12 @@ static int32_t basisUISubmitCB(void *ctx, const uint8_t *frame, int32_t frameLen
 - (size_t)deinitPool {
     if (_wakeBox != nil) {
         atomic_store_explicit(&_wakeBox->disposed, 1, memory_order_release);
+    }
+    if (_keyboardDismissTapGesture != nil) {
+        _keyboardDismissTapGesture.delegate = nil;
+        [_keyboardDismissTapGesture removeTarget:self action:@selector(handleKeyboardDismissTap:)];
+        [_rootContainerView removeGestureRecognizer:_keyboardDismissTapGesture];
+        _keyboardDismissTapGesture = nil;
     }
     [self unregisterWakeIfBoundToInstance:0];
     _activeInstance = 0;
