@@ -10393,6 +10393,1263 @@ function opSetCanvasA11yNodes(id, nodes) {
 MJS
 m01_canvas_passed=5
 
+# ==============================================================================
+# [Q-03 M-02] Out-of-repo read-only full-feature E2E + HMR, CI wiring, docs & redlines (3 checks)
+# ==============================================================================
+m02_ci_docs_passed=0
+m02_ci_docs_failed=0
+m02_ci_docs_unknown=0
+
+echo "==> [web_ui Q-03 M-02 1/3] Verifying out-of-repo read-only (chmod a-w) multi-package full-feature app (Bold, secure+submit, asset:// PNG, draggable CanvasView LCDS pixels + sync arbitration + a11y + BackingLost, NavStack + multi-level BottomSheet + ModalDialog, async wake) & --watch HMR replay..."
+m02_ro_root="$ext_root/m02_ro_studio_workspace"
+m02_ro_theme="$m02_ro_root/studio_theme"
+m02_ro_app="$m02_ro_root/studio_app"
+mkdir -p "$m02_ro_theme/src" "$m02_ro_app/src/models" "$m02_ro_app/src/pages"
+
+cat > "$m02_ro_theme/moon.mod" <<'EOF'
+name = "acme/studio_theme"
+version = "0.1.0"
+source = "src"
+
+import {
+  "fluxionlab/basis@0.1.0",
+}
+EOF
+
+cat > "$m02_ro_theme/src/moon.pkg" <<'EOF'
+import {
+  "fluxionlab/basis/ui",
+}
+EOF
+
+cat > "$m02_ro_theme/src/theme.mbt" <<'EOF'
+///|
+pub fn studio_surface() -> @ui.Color {
+  @ui.Color::rgb(248, 250, 252)
+}
+
+///|
+pub fn studio_accent() -> @ui.Color {
+  @ui.Color::rgb(37, 99, 235)
+}
+EOF
+
+cat > "$m02_ro_app/moon.mod" <<'EOF'
+name = "acme/studio_app"
+version = "0.1.0"
+source = "src"
+
+import {
+  "acme/studio_theme@0.1.0",
+  "fluxionlab/basis@0.1.0",
+  "fluxionlab/delta@0.1.0",
+  "fluxionlab/layout@0.1.0",
+  "fluxionlab/locus@0.1.0",
+}
+EOF
+
+cat > "$m02_ro_app/moon.work" <<'EOF'
+members = [
+  ".",
+  "../studio_theme",
+]
+EOF
+
+cat > "$m02_ro_app/src/models/moon.pkg" <<'EOF'
+import {
+  "fluxionlab/basis/ui",
+  "fluxionlab/delta/core",
+}
+EOF
+
+cat > "$m02_ro_app/src/models/state.mbt" <<'EOF'
+///|
+pub struct StudioState {
+  passcode : @core.Atom[String]
+  submits : @core.Atom[Int32]
+  wakes : @core.Atom[Int32]
+  canvas_taps : @core.Atom[Int32]
+  a11y_count : @core.Atom[Int32]
+  badge_dims : @core.Atom[String]
+  marker_x : @core.Atom[Int32]
+  sheet_dismisses : @core.Atom[Int32]
+  modal_dismisses : @core.Atom[Int32]
+  nav : @ui.NavController
+  sheet : @ui.BottomSheetController
+  modal : @ui.ModalDialogController
+  canvas_ctrl : @ui.CanvasController
+}
+
+///|
+pub fn StudioState::new(ctx : @ui.ViewCtx) -> StudioState {
+  {
+    passcode: ctx.atom(""),
+    submits: ctx.atom(0),
+    wakes: ctx.atom(0),
+    canvas_taps: ctx.atom(0),
+    a11y_count: ctx.atom(0),
+    badge_dims: ctx.atom("pending"),
+    marker_x: ctx.atom(24),
+    sheet_dismisses: ctx.atom(0),
+    modal_dismisses: ctx.atom(0),
+    nav: @ui.NavController::new(),
+    sheet: @ui.BottomSheetController::new(),
+    modal: @ui.ModalDialogController::new(),
+    canvas_ctrl: @ui.CanvasController::new(),
+  }
+}
+
+///|
+pub fn StudioState::status_line(self : StudioState) -> String {
+  "W:\{self.badge_dims.get()} SUB:\{self.submits.get()} WK:\{self.wakes.get()} TAP:\{self.canvas_taps.get()} A11Y:\{self.a11y_count.get()} MX:\{self.marker_x.get()} SD:\{self.sheet_dismisses.get()} MD:\{self.modal_dismisses.get()} TAG:V1"
+}
+
+///|
+pub fn StudioState::bump_wake(self : StudioState, ctx : @ui.ViewCtx) -> Unit {
+  self.wakes.update(n => n + 1)
+  ctx.request_frame()
+}
+
+///|
+pub fn StudioState::record_submit(self : StudioState, ctx : @ui.ViewCtx) -> Unit {
+  self.submits.update(n => n + 1)
+  self.wakes.update(n => n + 1)
+  ctx.request_frame()
+}
+EOF
+
+cat > "$m02_ro_app/src/pages/moon.pkg" <<'EOF'
+import {
+  "acme/studio_app/models",
+  "acme/studio_theme" @theme,
+  "fluxionlab/basis/ui",
+  "fluxionlab/basis/ui_wire",
+  "fluxionlab/layout",
+  "fluxionlab/locus",
+}
+EOF
+
+cat > "$m02_ro_app/src/pages/app.mbt" <<'EOF'
+///|
+fn build_studio_home(home_ctx : @ui.ViewCtx, state : @models.StudioState) -> Unit {
+  let marker_node : Ref[@locus.SceneNodeId] = Ref(@locus.SceneNodeId::none())
+
+  @ui.scroll_view(home_ctx)
+  ..style(@layout.flex_column().with_size(@layout.percent(1.0), @layout.percent(1.0)))
+  ..background(@theme.studio_surface())
+  ..a11y(role=@ui_wire.A11yRole::ScrollArea, label="Studio Scroll")
+  ..children(sc => {
+    @ui.column(sc)
+    ..style(
+      @layout.flex_column()
+      .with_width(@layout.percent(1.0))
+      .with_padding(@layout.edges_uniform(12.0))
+      .with_gap(@layout.lp_px(10.0), @layout.lp_px(10.0))
+      .with_flex_shrink(0.0),
+    )
+    ..a11y(role=@ui_wire.A11yRole::Group, label="Studio Home Body")
+    ..children(col => {
+      @ui.row(col)
+      ..style(
+        @layout.flex_row()
+        .with_align_items(@layout.AlignItems::Center)
+        .with_gap(@layout.lp_px(10.0), @layout.lp_px(10.0)),
+      )
+      ..a11y(role=@ui_wire.A11yRole::Group, label="Studio Header")
+      ..children(hdr => {
+        @ui.image(hdr, "asset://icons/badge.png")
+        ..style(@layout.flex_column().with_size(@layout.px(24.0), @layout.px(24.0)))
+        ..corner_radius(6.0)
+        ..a11y(role=@ui_wire.A11yRole::Image, label="Studio Badge")
+        ..on_loaded((w, h) => state.badge_dims.set("\{w.round().to_int()}x\{h.round().to_int()}"))
+        .mount()
+
+        @ui.static_text(hdr, "Studio Canvas")
+        ..font_size(20.0)
+        ..font_weight(@ui.FontWeight::Bold)
+        ..color(@ui.Color::rgb(15, 23, 42))
+        ..a11y(role=@ui_wire.A11yRole::Header, label="Studio Title")
+        .mount()
+      })
+      .mount()
+
+      @ui.text(col, () => state.status_line())
+      ..font_size(13.0)
+      ..color(@ui.Color::rgb(30, 41, 59))
+      ..a11y(role=@ui_wire.A11yRole::Text, label="Studio Status")
+      .mount()
+
+      @ui.text_field(col)
+      ..style(@layout.flex_column().with_size(@layout.px(280.0), @layout.px(44.0)))
+      ..placeholder("Vault Passcode")
+      ..secure(true)
+      ..autofill(@ui_wire.AutofillKind::Password)
+      ..return_key_type(@ui_wire.ReturnKeyType::Done)
+      ..background(@ui.Color::white())
+      ..border(@ui.Color::rgb(203, 213, 225), 1.0)
+      ..corner_radius(8.0)
+      ..a11y(role=@ui_wire.A11yRole::TextField, label="Studio Passcode")
+      ..on_change(v => state.passcode.set(v))
+      ..on_submit(() => state.record_submit(col))
+      .mount()
+
+      @ui.row(col)
+      ..style(@layout.flex_row().with_gap(@layout.lp_px(8.0), @layout.lp_px(8.0)))
+      ..children(actions => {
+        @ui.static_button(actions, "Wake Async")
+        ..background(@theme.studio_accent())
+        ..a11y(role=@ui_wire.A11yRole::Button, label="Studio Wake")
+        ..on_press(() => state.bump_wake(actions))
+        .mount()
+
+        @ui.static_button(actions, "Open Detail")
+        ..background(@ui.Color::rgb(15, 118, 110))
+        ..a11y(role=@ui_wire.A11yRole::Button, label="Studio Open Detail")
+        ..on_press(() => {
+          let _ = state.nav.push("detail", dctx => {
+            @ui.column(dctx)
+            ..style(@layout.flex_column().with_size(@layout.percent(1.0), @layout.percent(1.0)).with_padding(@layout.edges_uniform(16.0)))
+            ..a11y(role=@ui_wire.A11yRole::Group, label="Studio Detail Page")
+            ..children(dc => {
+              @ui.static_text(dc, "Detail Screen")
+              ..font_weight(@ui.FontWeight::Bold)
+              ..a11y(role=@ui_wire.A11yRole::Header, label="Studio Detail Title")
+              .mount()
+
+              @ui.static_button(dc, "Back")
+              ..a11y(role=@ui_wire.A11yRole::Button, label="Studio Back")
+              ..on_press(() => {
+                let _ = state.nav.pop()
+              })
+              .mount()
+            })
+            .mount()
+          })
+        })
+        .mount()
+
+        @ui.static_button(actions, "Open Sheet")
+        ..background(@ui.Color::rgb(71, 85, 105))
+        ..a11y(role=@ui_wire.A11yRole::Button, label="Studio Open Sheet")
+        ..on_press(() => {
+          let _ = state.sheet.open(key="lvl1", sctx => {
+            @ui.column(sctx)
+            ..style(@layout.flex_column().with_padding(@layout.edges_uniform(12.0)).with_gap(@layout.lp_px(8.0), @layout.lp_px(8.0)))
+            ..a11y(role=@ui_wire.A11yRole::Group, label="Studio Sheet L1")
+            ..children(sb1 => {
+              @ui.static_text(sb1, "Sheet Level 1")
+              ..a11y(label="Studio Sheet L1 Title")
+              .mount()
+
+              @ui.static_button(sb1, "Push Sheet L2")
+              ..a11y(role=@ui_wire.A11yRole::Button, label="Studio Push Sheet L2")
+              ..on_press(() => {
+                let _ = state.sheet.push("lvl2", s2ctx => {
+                  @ui.column(s2ctx)
+                  ..style(@layout.flex_column().with_padding(@layout.edges_uniform(12.0)).with_gap(@layout.lp_px(8.0), @layout.lp_px(8.0)))
+                  ..a11y(role=@ui_wire.A11yRole::Group, label="Studio Sheet L2")
+                  ..children(sb2 => {
+                    @ui.static_text(sb2, "Sheet Level 2")
+                    ..a11y(label="Studio Sheet L2 Title")
+                    .mount()
+
+                    @ui.static_button(sb2, "Open Modal")
+                    ..a11y(role=@ui_wire.A11yRole::Button, label="Studio Open Modal")
+                    ..on_press(() => {
+                      let _ = state.modal.present(
+                        key="studio_modal",
+                        dismissible=true,
+                        backdrop_label="Studio Modal Backdrop",
+                        mctx => {
+                          @ui.column(mctx)
+                          ..style(@layout.flex_column().with_padding(@layout.edges_uniform(12.0)))
+                          ..a11y(role=@ui_wire.A11yRole::Dialog, label="Studio Modal Card")
+                          ..children(mc => {
+                            @ui.static_text(mc, "Confirm Action")
+                            ..a11y(label="Studio Modal Title")
+                            .mount()
+                          })
+                          .mount()
+                        },
+                      )
+                    })
+                    .mount()
+                  })
+                  .mount()
+                })
+              })
+              .mount()
+            })
+            .mount()
+          })
+        })
+        .mount()
+      })
+      .mount()
+
+      @ui.canvas_view(col)
+      ..style(
+        @layout.BoxStyle::default()
+        .with_size(@layout.px(280.0), @layout.px(120.0))
+        .with_flex_shrink(0.0),
+      )
+      ..controller(state.canvas_ctrl)
+      ..background(@ui.Color::white())
+      ..border(@ui.Color::rgb(203, 213, 225), 1.0)
+      ..corner_radius(10.0)
+      ..a11y(role=@ui_wire.A11yRole::Canvas, label="Studio Sketch Pad")
+      ..bind_a11y_nodes(() => {
+        let mx = state.marker_x.get().to_double()
+        [
+          @ui_wire.WireCanvasA11yNode::new(
+            item_id=101,
+            role=@ui_wire.A11yRole::Adjustable,
+            actions_mask=15,
+            rect=@ui_wire.WireRect::new(mx, 36.0, 36.0, 44.0),
+            label="Marker Slider",
+            value="x=\{state.marker_x.get()}",
+          ),
+        ]
+      })
+      ..setup((scene, _router, _scope) => {
+        let track = scene.create_node(
+          visual=@locus.NodeVisual::from_box(
+            @locus.BoxVisual::solid(@locus.Color::from_u32_rgba(0xe2e8f0ffU)),
+          ),
+          rect=@locus.Rect::new(16.0, 50.0, 248.0, 16.0),
+        )
+        let marker = scene.create_node(
+          visual=@locus.NodeVisual::from_box(
+            @locus.BoxVisual::solid(@locus.Color::from_u32_rgba(0x2563ebffU)),
+          ),
+          rect=@locus.Rect::new(24.0, 36.0, 36.0, 44.0),
+        )
+        let _ = scene.append_child(scene.root(), track)
+        let _ = scene.append_child(scene.root(), marker)
+        marker_node.val = marker
+      })
+      ..on_a11y_action((item_id, action) => {
+        if item_id == 101 {
+          state.a11y_count.update(n => n + 1)
+          let cur = state.marker_x.get()
+          let next_x = match action {
+            Increment => (cur + 40).min(220)
+            Decrement => (cur - 40).max(16)
+            Activate => 144
+            Delete => 24
+          }
+          state.marker_x.set(next_x)
+          state.canvas_ctrl.mark_dirty()
+          col.request_frame()
+        }
+      })
+      ..on_prepare(pctx => {
+        if pctx.scene().contains(marker_node.val) {
+          let _ = pctx
+            .scene()
+            .set_rect(
+              marker_node.val,
+              @locus.Rect::new(state.marker_x.get().to_double(), 36.0, 36.0, 44.0),
+            )
+        }
+      })
+      ..on_pointer(p => {
+        match p.kind() {
+          Down => {
+            p.consume()
+            p.prevent_parent_scroll()
+            if p.scene().contains(marker_node.val) {
+              let _ = p.set_pointer_capture(marker_node.val)
+            }
+            let nx = p.x().max(16.0).min(220.0).round().to_int()
+            state.marker_x.set(nx)
+            if p.scene().contains(marker_node.val) {
+              let _ = p
+                .scene()
+                .set_rect(
+                  marker_node.val,
+                  @locus.Rect::new(nx.to_double(), 36.0, 36.0, 44.0),
+                )
+            }
+            p.mark_dirty()
+            state.canvas_taps.update(n => n + 1)
+            col.request_frame()
+          }
+          Move => {
+            p.consume()
+            p.prevent_parent_scroll()
+            let nx = p.x().max(16.0).min(220.0).round().to_int()
+            state.marker_x.set(nx)
+            if p.scene().contains(marker_node.val) {
+              let _ = p
+                .scene()
+                .set_rect(
+                  marker_node.val,
+                  @locus.Rect::new(nx.to_double(), 36.0, 36.0, 44.0),
+                )
+            }
+            p.mark_dirty()
+            col.request_frame()
+          }
+          Up | Cancel => {
+            let _ = p.release_pointer_capture()
+            p.allow_parent_scroll()
+            p.consume()
+          }
+        }
+      })
+      .mount()
+    })
+    .mount()
+  })
+  .mount()
+}
+
+///|
+pub fn studio_root(ctx : @ui.ViewCtx) -> Unit {
+  let state = @models.StudioState::new(ctx)
+
+  @ui.stack(ctx)
+  ..style(@layout.flex_column().with_size(@layout.percent(1.0), @layout.percent(1.0)))
+  ..background(@theme.studio_surface())
+  ..a11y(role=@ui_wire.A11yRole::Group, label="Studio Root")
+  ..children(st => {
+    @ui.navigation_stack(
+      st,
+      controller=state.nav,
+      root_key="home",
+      root=home_ctx => build_studio_home(home_ctx, state),
+    )
+    ..style(
+      @layout.flex_column()
+      .with_position(@layout.Position::Absolute)
+      .with_inset(@layout.dim_edges_uniform(@layout.px(0.0)))
+      .with_size(@layout.percent(1.0), @layout.percent(1.0)),
+    )
+    ..a11y(role=@ui_wire.A11yRole::Group, label="Studio NavStack")
+    .mount()
+
+    @ui.bottom_sheet(st, controller=state.sheet)
+    ..a11y(role=@ui_wire.A11yRole::Sheet, label="Studio BottomSheet")
+    ..on_dismiss(() => state.sheet_dismisses.update(n => n + 1))
+    .mount()
+
+    @ui.modal_dialog(st, controller=state.modal)
+    ..a11y(role=@ui_wire.A11yRole::Dialog, label="Studio ModalDialog")
+    ..on_dismiss(() => state.modal_dismisses.update(n => n + 1))
+    .mount()
+  })
+  .mount()
+}
+EOF
+
+# Guard: zero non-comment ignore( across external studio blueprints.
+node - "$m02_ro_app/src" <<'JS'
+const fs = require("node:fs");
+const path = require("node:path");
+function walk(d, out) {
+  for (const name of fs.readdirSync(d)) {
+    const p = path.join(d, name);
+    const st = fs.statSync(p);
+    if (st.isDirectory()) walk(p, out);
+    else if (name.endsWith(".mbt")) out.push(p);
+  }
+}
+const files = [];
+walk(process.argv[2], files);
+if (files.length < 2) throw new Error(`expected >=2 .mbt files, got ${files.length}`);
+for (const f of files) {
+  const lines = fs.readFileSync(f, "utf8").split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const code = lines[i].replace(/\/\/.*$/, "").replace(/"(?:\\.|[^"\\])*"/g, '""');
+    if (code.includes("ignore(")) {
+      throw new Error(`non-comment ignore( in ${f}:${i + 1}`);
+    }
+  }
+}
+JS
+
+# Lock read-only BEFORE build and live serving (N-04).
+chmod -R a-w "$m02_ro_root"
+node - "$m02_ro_root" "$ext_root/m02_ro_before.json" <<'JS'
+const fs = require("node:fs");
+const path = require("node:path");
+function walk(dir, base, out) {
+  for (const name of fs.readdirSync(dir).sort()) {
+    const full = path.join(dir, name);
+    const st = fs.lstatSync(full);
+    out.push({ rel: path.relative(base, full), mode: st.mode, size: st.size, mtimeMs: Math.round(st.mtimeMs) });
+    if (st.isDirectory()) walk(full, base, out);
+  }
+}
+const entries = [];
+walk(process.argv[2], process.argv[2], entries);
+fs.writeFileSync(process.argv[3], JSON.stringify(entries, null, 2));
+JS
+
+m02_out_ro="$ext_root/m02_out_ro"
+(
+  cd "$m02_ro_root"
+  bash "$BASIS_ROOT/scripts/preview-web-ui.sh" \
+    --external-mod "studio_app" \
+    --entry-pkg pages \
+    --entry-fn studio_root \
+    --build-only \
+    --out "$m02_out_ro"
+)
+
+m02_ro_srv_log="$ext_root/m02_ro_serve.log"
+bash "$BASIS_ROOT/scripts/preview-web-ui.sh" \
+  --external-mod "$m02_ro_app" \
+  --entry-pkg pages \
+  --entry-fn studio_root \
+  --assets-dir "$ext_assets" \
+  --port 0 > "$m02_ro_srv_log" 2>&1 &
+m02_ro_srv_pid=$!
+bg_pids+=("$m02_ro_srv_pid")
+
+m02_ro_url=""
+for _ in $(seq 1 160); do
+  if [[ -f "$m02_ro_srv_log" ]]; then
+    m02_ro_url="$(grep -Eo 'http://127\.0\.0\.1:[0-9]+' "$m02_ro_srv_log" | head -n 1 || true)"
+    if [[ -n "$m02_ro_url" ]]; then break; fi
+  fi
+  sleep 0.05
+done
+if [[ -z "$m02_ro_url" ]]; then
+  echo "error: m02 read-only serve-web failed to start" >&2
+  cat "$m02_ro_srv_log" >&2
+  exit 1
+fi
+
+# Decoupled writable copy for --watch HMR replay (N-04).
+m02_rw_root="$ext_root/m02_rw_studio_workspace"
+cp -R "$m02_ro_root" "$m02_rw_root"
+chmod -R u+w "$m02_rw_root"
+m02_rw_app="$m02_rw_root/studio_app"
+m02_rw_srv_log="$ext_root/m02_rw_watch.log"
+bash "$BASIS_ROOT/scripts/preview-web-ui.sh" \
+  --external-mod "$m02_rw_app" \
+  --entry-pkg pages \
+  --entry-fn studio_root \
+  --assets-dir "$ext_assets" \
+  --watch \
+  --port 0 > "$m02_rw_srv_log" 2>&1 &
+m02_rw_srv_pid=$!
+bg_pids+=("$m02_rw_srv_pid")
+
+m02_rw_url=""
+for _ in $(seq 1 160); do
+  if [[ -f "$m02_rw_srv_log" ]]; then
+    m02_rw_url="$(grep -Eo 'http://127\.0\.0\.1:[0-9]+' "$m02_rw_srv_log" | head -n 1 || true)"
+    if [[ -n "$m02_rw_url" ]]; then break; fi
+  fi
+  sleep 0.05
+done
+if [[ -z "$m02_rw_url" ]]; then
+  echo "error: m02 writable --watch serve-web failed to start" >&2
+  cat "$m02_rw_srv_log" >&2
+  exit 1
+fi
+
+node --input-type=module - "$BASIS_ROOT/platforms/web_ui" "$m02_out_ro/bundle.js" "$m02_ro_url" "$m02_rw_url" "$m02_rw_app/src/models/state.mbt" <<'MJS'
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import vm from "node:vm";
+import { pathToFileURL } from "node:url";
+
+const [webUiDir, roBundlePath, roUrl, rwUrl, rwAppMbtPath] = process.argv.slice(2);
+const hostMod = await import(pathToFileURL(path.join(webUiDir, "host.js")).href);
+const wire = await import(pathToFileURL(path.join(webUiDir, "wire.js")).href);
+const mainMod = await import(pathToFileURL(path.join(webUiDir, "main.js")).href);
+
+function httpGetBuffer(urlStr) {
+  return new Promise((resolve, reject) => {
+    http.get(urlStr, (res) => {
+      const chunks = [];
+      res.on("data", (c) => chunks.push(c));
+      res.on("end", () => resolve({ status: res.statusCode, body: Buffer.concat(chunks) }));
+    }).on("error", reject);
+  });
+}
+
+function parsePngDims(buf) {
+  if (buf.length < 24 || buf[0] !== 0x89 || buf[1] !== 0x50 || buf[2] !== 0x4e || buf[3] !== 0x47) return null;
+  return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+}
+
+function parseCssRgba(str) {
+  const m = String(str || "").match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+  if (m) {
+    return [
+      Math.round(Number(m[1])),
+      Math.round(Number(m[2])),
+      Math.round(Number(m[3])),
+      m[4] !== undefined ? Math.round(Number(m[4]) * 255) : 255,
+    ];
+  }
+  const hx = String(str || "").match(/^#([0-9a-f]{6})$/i);
+  if (hx) {
+    const n = parseInt(hx[1], 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255, 255];
+  }
+  return [0, 0, 0, 255];
+}
+
+// Minimal deterministic RGBA8 software Canvas 2D backing supporting clip/clearRect/fillRect/transform/getImageData.
+function makeM02Canvas() {
+  let w = 1, h = 1;
+  let data = new Uint8ClampedArray(4);
+  const attrs = new Map();
+  const listeners = new Map();
+  let st = { m: [1, 0, 0, 1, 0, 0], clip: null, fillStyle: "#000000", strokeStyle: "#000000", lineWidth: 1, globalAlpha: 1, globalCompositeOperation: "source-over" };
+  const stack = [];
+  let rects = [];
+  const tx = (x, y) => [st.m[0] * x + st.m[2] * y + st.m[4], st.m[1] * x + st.m[3] * y + st.m[5]];
+  const pxRect = (x, y, rw, rh) => {
+    const p0 = tx(x, y), p1 = tx(x + rw, y + rh);
+    return [
+      Math.max(0, Math.floor(Math.min(p0[0], p1[0]))),
+      Math.max(0, Math.floor(Math.min(p0[1], p1[1]))),
+      Math.min(w, Math.ceil(Math.max(p0[0], p1[0]))),
+      Math.min(h, Math.ceil(Math.max(p0[1], p1[1]))),
+    ];
+  };
+  const ctx = {
+    get fillStyle() { return st.fillStyle; }, set fillStyle(v) { st.fillStyle = v; },
+    get strokeStyle() { return st.strokeStyle; }, set strokeStyle(v) { st.strokeStyle = v; },
+    get lineWidth() { return st.lineWidth; }, set lineWidth(v) { st.lineWidth = Number(v); },
+    get globalAlpha() { return st.globalAlpha; }, set globalAlpha(v) { st.globalAlpha = Number(v); },
+    get globalCompositeOperation() { return st.globalCompositeOperation; }, set globalCompositeOperation(v) { st.globalCompositeOperation = String(v); },
+    lineCap: "butt", lineJoin: "miter", miterLimit: 10, shadowColor: "transparent", shadowBlur: 0, shadowOffsetX: 0, shadowOffsetY: 0, font: "14px sans-serif", textBaseline: "alphabetic", textAlign: "left",
+    save() { stack.push({ ...st, m: st.m.slice(), clip: st.clip ? st.clip.slice() : null }); },
+    restore() { if (stack.length > 0) st = stack.pop(); },
+    setTransform(a, b, c, d, e, f) { st.m = [a, b, c, d, e, f]; },
+    transform(a, b, c, d, e, f) {
+      const m = st.m;
+      st.m = [m[0]*a+m[2]*b, m[1]*a+m[3]*b, m[0]*c+m[2]*d, m[1]*c+m[3]*d, m[0]*e+m[2]*f+m[4], m[1]*e+m[3]*f+m[5]];
+    },
+    scale(sx, sy) { ctx.transform(sx, 0, 0, sy, 0, 0); },
+    translate(dx, dy) { ctx.transform(1, 0, 0, 1, dx, dy); },
+    beginPath() { rects = []; },
+    rect(x, y, rw, rh) { rects.push(pxRect(x, y, rw, rh)); },
+    moveTo() {}, lineTo() {}, quadraticCurveTo() {}, bezierCurveTo() {}, closePath() {},
+    clip() {
+      const next = new Uint8Array(w * h);
+      for (const [x0, y0, x1, y1] of rects) {
+        for (let py = y0; py < y1; py++) {
+          for (let px = x0; px < x1; px++) {
+            const idx = py * w + px;
+            if (!st.clip || st.clip[idx]) next[idx] = 1;
+          }
+        }
+      }
+      st.clip = next;
+    },
+    clearRect(x, y, rw, rh) {
+      const [x0, y0, x1, y1] = pxRect(x, y, rw, rh);
+      for (let py = y0; py < y1; py++) {
+        for (let px = x0; px < x1; px++) {
+          const idx = py * w + px;
+          if (st.clip && !st.clip[idx]) continue;
+          const o = idx * 4;
+          data[o] = 0; data[o + 1] = 0; data[o + 2] = 0; data[o + 3] = 0;
+        }
+      }
+    },
+    fillRect(x, y, rw, rh) {
+      const [x0, y0, x1, y1] = pxRect(x, y, rw, rh);
+      const rgba = parseCssRgba(st.fillStyle);
+      for (let py = y0; py < y1; py++) {
+        for (let px = x0; px < x1; px++) {
+          const idx = py * w + px;
+          if (st.clip && !st.clip[idx]) continue;
+          const o = idx * 4;
+          data[o] = rgba[0]; data[o + 1] = rgba[1]; data[o + 2] = rgba[2]; data[o + 3] = rgba[3];
+        }
+      }
+    },
+    strokeRect() {},
+    fill() {
+      const rgba = parseCssRgba(st.fillStyle);
+      for (const [x0, y0, x1, y1] of rects) {
+        for (let py = y0; py < y1; py++) {
+          for (let px = x0; px < x1; px++) {
+            const idx = py * w + px;
+            if (st.clip && !st.clip[idx]) continue;
+            const o = idx * 4;
+            data[o] = rgba[0]; data[o + 1] = rgba[1]; data[o + 2] = rgba[2]; data[o + 3] = rgba[3];
+          }
+        }
+      }
+    },
+    stroke() {},
+    fillText() {},
+    drawImage() {},
+    createLinearGradient: () => ({ addColorStop() {} }),
+    createRadialGradient: () => ({ addColorStop() {} }),
+    measureText: (s) => ({ width: String(s || "").length * 7 }),
+    getImageData(x, y, rw, rh) {
+      const out = new Uint8ClampedArray(rw * rh * 4);
+      for (let j = 0; j < rh; j++) {
+        for (let i = 0; i < rw; i++) {
+          const px = x + i, py = y + j;
+          if (px < 0 || py < 0 || px >= w || py >= h) continue;
+          const so = (py * w + px) * 4, d = (j * rw + i) * 4;
+          out[d] = data[so]; out[d + 1] = data[so + 1]; out[d + 2] = data[so + 2]; out[d + 3] = data[so + 3];
+        }
+      }
+      return { width: rw, height: rh, data: out };
+    },
+  };
+  return {
+    tagName: "CANVAS",
+    get width() { return w; },
+    set width(v) { w = Math.max(1, v | 0); data = new Uint8ClampedArray(w * h * 4); st = { m: [1,0,0,1,0,0], clip: null, fillStyle: "#000000", strokeStyle: "#000000", lineWidth: 1, globalAlpha: 1, globalCompositeOperation: "source-over" }; stack.length = 0; },
+    get height() { return h; },
+    set height(v) { h = Math.max(1, v | 0); data = new Uint8ClampedArray(w * h * 4); st = { m: [1,0,0,1,0,0], clip: null, fillStyle: "#000000", strokeStyle: "#000000", lineWidth: 1, globalAlpha: 1, globalCompositeOperation: "source-over" }; stack.length = 0; },
+    get _rawData() { return data; },
+    style: { position: "", left: "", top: "", width: "", height: "", display: "", touchAction: "" },
+    classList: { add() {}, remove() {}, contains() { return false; } },
+    parentNode: null, children: [],
+    setAttribute: (k, v) => attrs.set(String(k), String(v)),
+    getAttribute: (k) => attrs.get(String(k)) ?? null,
+    removeAttribute: (k) => attrs.delete(String(k)),
+    hasAttribute: (k) => attrs.has(String(k)),
+    setPointerCapture() {},
+    releasePointerCapture() {},
+    hasPointerCapture() { return false; },
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: w, height: h }),
+    addEventListener: (t, fn) => { if (!listeners.has(t)) listeners.set(t, []); listeners.get(t).push(fn); },
+    removeEventListener: (t, fn) => { const a = listeners.get(t); if (a) { const i = a.indexOf(fn); if (i >= 0) a.splice(i, 1); } },
+    getContext: (k) => (k === "2d" ? ctx : null),
+  };
+}
+
+function pxAt(canvas, x, y) {
+  const o = (y * canvas.width + x) * 4;
+  const d = canvas._rawData;
+  return [d[o], d[o + 1], d[o + 2], d[o + 3]];
+}
+
+function makeStudioDom(baseUrl) {
+  const byId = new Map();
+  const docListeners = new Map();
+  const pendingLoads = [];
+  let activeElement = null;
+  const addL = (m, t, fn, c = false) => { const k = c ? `${t}:c` : t; if (!m.has(k)) m.set(k, []); m.get(k).push(fn); };
+  const remL = (m, t, fn, c = false) => { const k = c ? `${t}:c` : t; const a = m.get(k); if (a) { const i = a.indexOf(fn); if (i >= 0) a.splice(i, 1); } };
+  const makeEl = (tag) => {
+    if (String(tag).toLowerCase() === "canvas") return makeM02Canvas();
+    const attrs = new Map();
+    const listeners = new Map();
+    const style = { touchAction: "", position: "", left: "", top: "", width: "", height: "", pointerEvents: "", borderRadius: "", backgroundColor: "", fontWeight: "" };
+    let _src = "";
+    const el = {
+      tagName: String(tag).toUpperCase(),
+      className: "",
+      classList: { add() {}, remove() {}, contains() { return false; } },
+      style,
+      parentNode: null,
+      children: [],
+      childNodes: [],
+      hidden: false,
+      inert: false,
+      disabled: false,
+      checked: true,
+      type: "",
+      value: "",
+      selectionStart: 0,
+      selectionEnd: 0,
+      scrollLeft: 0,
+      scrollTop: 0,
+      clientWidth: 390,
+      clientHeight: 844,
+      naturalWidth: 0,
+      naturalHeight: 0,
+      onload: null,
+      onerror: null,
+      _textContent: "",
+      _listeners: listeners,
+      setSelectionRange(s, e) { el.selectionStart = s; el.selectionEnd = e; },
+      setPointerCapture() {},
+      releasePointerCapture() {},
+      hasPointerCapture() { return false; },
+      getBoundingClientRect() {
+        const w = parseFloat(style.width) || el.clientWidth || 280;
+        const h = parseFloat(style.height) || el.clientHeight || 120;
+        return { left: 0, top: 0, width: w, height: h };
+      },
+      setAttribute(k, v) { const key = String(k), val = String(v); attrs.set(key, val); if (key === "id") byId.set(val, el); if (key === "type") el.type = val; },
+      getAttribute(k) { return attrs.has(String(k)) ? attrs.get(String(k)) : null; },
+      removeAttribute(k) { attrs.delete(String(k)); },
+      hasAttribute(k) { return attrs.has(String(k)); },
+      focus() { if (!el.inert) activeElement = el; },
+      blur() { if (activeElement === el) { activeElement = null; el.dispatchEvent({ type: "blur" }); } },
+      click() { el.dispatchEvent({ type: "click" }); },
+      contains(node) { let c = node; while (c) { if (c === el) return true; c = c.parentNode; } return false; },
+      appendChild(c) { if (c.parentNode) { const p = c.parentNode.children; const i = p.indexOf(c); if (i >= 0) p.splice(i, 1); } el.children.push(c); el.childNodes = el.children; c.parentNode = el; return c; },
+      insertBefore(c, r) { if (!r) return el.appendChild(c); if (c.parentNode) { const p = c.parentNode.children; const i = p.indexOf(c); if (i >= 0) p.splice(i, 1); } const ri = el.children.indexOf(r); if (ri < 0) el.children.push(c); else el.children.splice(ri, 0, c); el.childNodes = el.children; c.parentNode = el; return c; },
+      removeChild(c) { const i = el.children.indexOf(c); if (i >= 0) { el.children.splice(i, 1); el.childNodes = el.children; c.parentNode = null; } return c; },
+      addEventListener(t, fn, c = false) { addL(listeners, t, fn, c); },
+      removeEventListener(t, fn, c = false) { remL(listeners, t, fn, c); },
+      querySelector(sel) {
+        if (sel === "[data-canvas-a11y-layer=\"true\"]") {
+          return el.children.find((ch) => ch.getAttribute && ch.getAttribute("data-canvas-a11y-layer") === "true") || null;
+        }
+        return null;
+      },
+      dispatchEvent(ev) {
+        const event = { target: el, currentTarget: el, propagationStopped: false, defaultPrevented: false, stopPropagation() { this.propagationStopped = true; }, preventDefault() { this.defaultPrevented = true; }, ...ev };
+        const path = [];
+        let node = el;
+        while (node) { path.push(node); node = node.parentNode; }
+        for (const fn of (docListeners.get(`${event.type}:c`) || []).slice()) fn(event);
+        if (event.propagationStopped) return true;
+        for (let i = path.length - 1; i >= 0; i--) { event.currentTarget = path[i]; for (const fn of (path[i]._listeners?.get(`${event.type}:c`) || []).slice()) fn(event); if (event.propagationStopped) return true; }
+        for (let i = 0; i < path.length; i++) { event.currentTarget = path[i]; for (const fn of (path[i]._listeners?.get(event.type) || []).slice()) fn(event); if (event.propagationStopped) return true; }
+        for (const fn of (docListeners.get(event.type) || []).slice()) fn(event);
+        return true;
+      },
+    };
+    if (String(tag).toLowerCase() === "img") {
+      Object.defineProperty(el, "src", {
+        get() { return _src; },
+        set(val) {
+          _src = String(val ?? "");
+          attrs.set("src", _src);
+          const url = _src.startsWith("/") ? `${baseUrl}${_src}` : _src;
+          const p = httpGetBuffer(url).then((res) => {
+            const dims = res.status === 200 ? parsePngDims(res.body) : null;
+            if (dims) { el.naturalWidth = dims.width; el.naturalHeight = dims.height; if (typeof el.onload === "function") el.onload(); }
+            else if (typeof el.onerror === "function") el.onerror();
+          }).catch(() => { if (typeof el.onerror === "function") el.onerror(); });
+          pendingLoads.push(p);
+        },
+      });
+    }
+    Object.defineProperty(el, "textContent", {
+      get() { return el._textContent; },
+      set(v) { el._textContent = String(v ?? ""); if (el._textContent === "") { for (const c of el.children) c.parentNode = null; el.children = []; el.childNodes = el.children; } },
+    });
+    return el;
+  };
+  const body = makeEl("body");
+  const viewport = makeEl("div");
+  viewport.setAttribute("id", "basis-viewport");
+  body.appendChild(viewport);
+  const preserveCb = makeEl("input");
+  preserveCb.setAttribute("id", "basis-hmr-preserve");
+  preserveCb.checked = true;
+  body.appendChild(preserveCb);
+  const doc = {
+    body,
+    viewport,
+    createElement: makeEl,
+    getElementById: (id) => byId.get(id) || null,
+    get activeElement() { return activeElement; },
+    set activeElement(v) { activeElement = v; },
+    addEventListener: (t, fn, c = false) => addL(docListeners, t, fn, c),
+    removeEventListener: (t, fn, c = false) => remL(docListeners, t, fn, c),
+    dispatchEvent(ev) {
+      const event = { target: doc, currentTarget: doc, propagationStopped: false, stopPropagation() { this.propagationStopped = true; }, preventDefault() {}, ...ev };
+      for (const fn of (docListeners.get(`${event.type}:c`) || []).slice()) fn(event);
+      if (event.propagationStopped) return true;
+      for (const fn of (docListeners.get(event.type) || []).slice()) fn(event);
+      return true;
+    },
+    async waitLoads() {
+      while (pendingLoads.length > 0) {
+        const batch = pendingLoads.splice(0, pendingLoads.length);
+        await Promise.all(batch);
+      }
+    },
+  };
+  return doc;
+}
+
+// Open SSE stream for live --watch reload events.
+function openSse(baseUrl) {
+  const events = [];
+  const waiters = [];
+  let req = null;
+  let closed = false;
+  const push = (ev) => {
+    for (let i = 0; i < waiters.length; i++) {
+      if (waiters[i].pred(ev)) { const w = waiters.splice(i, 1)[0]; clearTimeout(w.t); w.res(ev); return; }
+    }
+    events.push(ev);
+  };
+  const connect = () => {
+    req = http.get(`${baseUrl}/__events`, (res) => {
+      let buf = "";
+      let curEv = "message";
+      let curData = "";
+      res.setEncoding("utf8");
+      res.on("data", (chunk) => {
+        buf += chunk;
+        const lines = buf.split(/\r?\n/);
+        buf = lines.pop();
+        for (const line of lines) {
+          if (line.startsWith("event:")) curEv = line.slice(6).trim();
+          else if (line.startsWith("data:")) curData += line.slice(5).trim();
+          else if (line === "") {
+            if (curData) {
+              let parsed = curData;
+              try { parsed = JSON.parse(curData); } catch {}
+              push({ event: curEv, data: parsed });
+            }
+            curEv = "message"; curData = "";
+          }
+        }
+      });
+    });
+    req.on("error", () => { if (!closed) {} });
+  };
+  connect();
+  return {
+    next(pred, label, timeoutMs = 45000) {
+      const idx = events.findIndex(pred);
+      if (idx >= 0) return Promise.resolve(events.splice(idx, 1)[0]);
+      return new Promise((res, rej) => {
+        const t = setTimeout(() => rej(new Error(`SSE timeout waiting for ${label}`)), timeoutMs);
+        waiters.push({ pred, res, t });
+      });
+    },
+    close() { closed = true; if (req) req.destroy(); },
+  };
+}
+
+// ---------- Phase A: Read-only full-feature E2E (Bold, secure+submit, asset:// PNG, CanvasView pixels + sync drag + a11y + BackingLost, NavStack + multi-level BottomSheet + ModalDialog, wake, dispose=1) ----------
+{
+  const doc = makeStudioDom(roUrl);
+  const rafQ = new Map();
+  let nextRaf = 1;
+  const win = {
+    requestAnimationFrame(cb) { const id = nextRaf++; rafQ.set(id, cb); return id; },
+    cancelAnimationFrame(id) { rafQ.delete(id); },
+    setTimeout, clearTimeout, addEventListener() {}, removeEventListener() {},
+  };
+  const drainRaf = () => {
+    for (let i = 0; i < 6 && rafQ.size > 0; i++) {
+      const b = Array.from(rafQ.values()); rafQ.clear();
+      for (const cb of b) cb();
+    }
+  };
+  const host = hostMod.createBasisWebHost({ container: doc.viewport, doc, win, createCanvas: () => makeM02Canvas() });
+  const sandbox = {
+    Uint8Array, ArrayBuffer, DataView, Map, Set, Math, Number, String, Boolean,
+    Object, Array, Error, TypeError, RangeError, Intl, console, setTimeout, clearTimeout,
+    __BASIS_WEB_HOST__: host.adapter,
+    requestAnimationFrame: win.requestAnimationFrame, cancelAnimationFrame: win.cancelAnimationFrame,
+  };
+  sandbox.globalThis = sandbox;
+  vm.runInNewContext(fs.readFileSync(roBundlePath, "utf8"), sandbox, { filename: roBundlePath });
+  const bridge = sandbox.__BASIS_UI_BRIDGE__;
+
+  assert(host.mount(bridge, { hostGen: 1, width: 390, height: 844, scale: 1, darkMode: false }) > 0);
+  await doc.waitLoads();
+  drainRaf();
+
+  const statusText = () => host.findByLabel("Studio Status").text;
+  assert(statusText().includes("W:24x24"), `expected real HTTP PNG W:24x24, got '${statusText()}'`);
+  assert(statusText().includes("TAG:V1"), `expected TAG:V1, got '${statusText()}'`);
+
+  // Bold title check
+  const titleV = host.findByLabel("Studio Title");
+  assert(titleV && Number(titleV.el.style.fontWeight) >= 700, `expected bold title, got fontWeight='${titleV?.el?.style?.fontWeight}'`);
+
+  // Secure password field + on_submit + async wake
+  const pwV = host.findByLabel("Studio Passcode");
+  assert(pwV && pwV.el.getAttribute("type") === "password", `expected secure password input, got type='${pwV?.el?.getAttribute("type")}'`);
+  pwV.el.focus();
+  pwV.el.value = "s3cr3t";
+  pwV.el.selectionStart = 6; pwV.el.selectionEnd = 6;
+  pwV.el.dispatchEvent({ type: "input" });
+  pwV.el.dispatchEvent({ type: "keydown", key: "Enter", isComposing: false, keyCode: 13 });
+  drainRaf();
+  assert(statusText().includes("SUB:1 WK:1"), `expected SUB:1 WK:1 after password submit, got '${statusText()}'`);
+
+  // Draggable @ui.canvas_view pixel readback + sync canvasPointer + parent ScrollView lock/unlock
+  const sv = host.findByLabel("Studio Scroll");
+  const cv = host.findByLabel("Studio Sketch Pad");
+  assert(cv && cv.canvasEl && cv.canvasBacking, "CanvasView must have persistent <canvas> backing");
+  assert.equal(cv.el.getAttribute("data-canvas-backing-error"), null);
+  assert.deepEqual(pxAt(cv.canvasEl, 36, 58), [37, 99, 235, 255], "initial marker blue pixel must be at x=36");
+  assert.notDeepEqual(pxAt(cv.canvasEl, 160, 58), [37, 99, 235, 255], "marker blue pixel must NOT yet be at x=160");
+
+  cv.el.dispatchEvent({ type: "pointerdown", pointerId: 1, target: cv.canvasEl, clientX: 36, clientY: 58 });
+  assert.equal(sv.el.style.touchAction, "none", "PREVENT_PARENT must lock ancestor ScrollView");
+  cv.el.dispatchEvent({ type: "pointermove", pointerId: 1, target: cv.canvasEl, clientX: 160, clientY: 58 });
+  drainRaf();
+  assert.deepEqual(pxAt(cv.canvasEl, 175, 58), [37, 99, 235, 255], "marker blue pixel must move to x=175 after drag");
+  assert.notDeepEqual(pxAt(cv.canvasEl, 30, 58), [37, 99, 235, 255], "marker blue pixel must clear from old x=30");
+  cv.el.dispatchEvent({ type: "pointerup", pointerId: 1, target: cv.canvasEl, clientX: 160, clientY: 58 });
+  drainRaf();
+  assert.equal(sv.el.style.touchAction, "", "pointerup must release ancestor ScrollView lock");
+  assert(statusText().includes("TAP:1 A11Y:0 MX:160"), `expected TAP:1 A11Y:0 MX:160 after drag, got '${statusText()}'`);
+
+  // Virtual a11y node + CanvasA11yAction Increment
+  const a11yLayer = cv.el.querySelector('[data-canvas-a11y-layer="true"]');
+  assert(a11yLayer && a11yLayer.children.length === 1, "expected 1 virtual canvas a11y proxy node");
+  assert.equal(a11yLayer.children[0].getAttribute("data-canvas-a11y-item-id"), "101");
+  assert.equal(host.triggerCanvasA11yAction(cv.viewId, 101, 2), true);
+  drainRaf();
+  assert(statusText().includes("A11Y:1 MX:200"), `expected A11Y:1 MX:200 after a11y Increment, got '${statusText()}'`);
+  assert.deepEqual(pxAt(cv.canvasEl, 215, 58), [37, 99, 235, 255], "a11y Increment must repaint marker at x=215");
+
+  // CanvasBackingLost recovery
+  const blRes = host.triggerCanvasBackingLost(cv.viewId);
+  assert.equal(blRes, 1);
+  drainRaf();
+  assert.deepEqual(pxAt(cv.canvasEl, 215, 58), [37, 99, 235, 255], "CanvasBackingLost recovery must restore marker pixels");
+
+  // NavStack push/pop
+  host.findByLabel("Studio Open Detail").el.click();
+  drainRaf();
+  assert.equal(host.findByLabel("Studio NavStack").children.length, 2);
+  host.findByLabel("Studio Back").el.click();
+  drainRaf();
+  assert.equal(host.findByLabel("Studio NavStack").children.length, 1);
+
+  // Multi-level BottomSheet (L1 -> L2) + ModalDialog + Escape + dismiss
+  host.findByLabel("Studio Open Sheet").el.click();
+  drainRaf();
+  assert(host.findByLabel("Studio Sheet L1"), "BottomSheet L1 must mount");
+  host.findByLabel("Studio Push Sheet L2").el.click();
+  drainRaf();
+  assert(host.findByLabel("Studio Sheet L2"), "BottomSheet L2 must mount");
+  host.findByLabel("Studio Open Modal").el.click();
+  drainRaf();
+  assert.equal(host.findByLabel("Studio ModalDialog").el.getAttribute("data-modal-open"), "true");
+  doc.dispatchEvent({ type: "keydown", key: "Escape" });
+  drainRaf();
+  host.flush();
+  assert.equal(host.findByLabel("Studio ModalDialog").el.getAttribute("data-modal-open"), "false");
+  host.findByLabel("Studio BottomSheet").el.click();
+  drainRaf();
+  host.flush();
+
+  // Explicit Wake Async button
+  host.findByLabel("Studio Wake").el.click();
+  drainRaf();
+  assert(statusText().includes("WK:2") && statusText().includes("SD:1 MD:1"), `expected WK:2 and SD:1 MD:1, got '${statusText()}'`);
+
+  const disp = host.dispose();
+  assert.equal(disp.ok, true, `m02 read-only dispose must succeed: ${JSON.stringify(disp)}`);
+  assert.equal(disp.clean, 1);
+  assert.equal(disp.liveTexts, 0);
+  assert.equal(disp.liveViews, 0);
+  assert.equal(disp.liveImages, 0);
+  assert.equal(disp.activeObjectUrls, 0);
+  assert.equal(disp.pendingTimers, 0);
+  assert.equal(disp.globalListeners, 0);
+  assert.equal(disp.retireViolations, 0);
+}
+
+// ---------- Phase B: Writable copy --watch live HMR state replay ----------
+{
+  const sse = openSse(rwUrl);
+  const doc = makeStudioDom(rwUrl);
+  const rafQ = new Map();
+  let nextRaf = 1;
+  const win = {
+    Uint8Array, ArrayBuffer, DataView, Map, Set, Math, Number, String, Boolean,
+    Object, Array, Error, TypeError, RangeError, Intl, console, setTimeout, clearTimeout,
+    document: doc,
+    devicePixelRatio: 1,
+    location: { reload() { throw new Error("unexpected full page reload during HMR"); } },
+    addEventListener() {}, removeEventListener() {},
+    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    requestAnimationFrame(cb) { const id = nextRaf++; rafQ.set(id, cb); return id; },
+    cancelAnimationFrame(id) { rafQ.delete(id); },
+  };
+  win.globalThis = win;
+  const vmCtx = vm.createContext(win);
+  const loadFromRw = async (url) => {
+    const fullUrl = url.startsWith("/") ? `${rwUrl}${url}` : url;
+    const buf = (await httpGetBuffer(fullUrl)).body;
+    delete win.__BASIS_UI_BRIDGE__;
+    vm.runInContext(buf.toString("utf8"), vmCtx, { filename: fullUrl });
+    assert(win.__BASIS_UI_BRIDGE__, `bridge missing from ${fullUrl}`);
+    return win.__BASIS_UI_BRIDGE__;
+  };
+  try {
+    await sse.next((e) => e.event === "connected", "m02 hmr connected");
+    const state = await mainMod.bootWebPreview(win, { loadBundle: loadFromRw });
+    await doc.waitLoads();
+    for (let i = 0; i < 4 && rafQ.size > 0; i++) { const b = Array.from(rafQ.values()); rafQ.clear(); b.forEach((f) => f()); }
+
+    // Interact with V1: passcode submit + canvas virtual a11y Increment + open BottomSheet L1
+    const pw = state.host.findByLabel("Studio Passcode");
+    pw.el.focus();
+    pw.el.value = "hmr-pw";
+    pw.el.selectionStart = 6; pw.el.selectionEnd = 6;
+    pw.el.dispatchEvent({ type: "input" });
+    pw.el.dispatchEvent({ type: "keydown", key: "Enter", isComposing: false, keyCode: 13 });
+    state.host.flush();
+
+    const cv1 = state.host.findByLabel("Studio Sketch Pad");
+    assert.equal(state.host.triggerCanvasA11yAction(cv1.viewId, 101, 2), true);
+    state.host.flush();
+
+    state.host.findByLabel("Studio Open Sheet").el.click();
+    state.host.flush();
+    assert(state.host.findByLabel("Studio Sheet L1"), "Sheet L1 open before HMR");
+    const s1 = state.host.findByLabel("Studio Status").text;
+    assert(s1.includes("SUB:1 WK:1"), `expected SUB:1 WK:1, got '${s1}'`);
+    assert(s1.includes("A11Y:1 MX:64") && s1.includes("TAG:V1"), `expected A11Y:1 MX:64 and TAG:V1, got '${s1}'`);
+
+    // Modify source TAG:V1 -> TAG:V2 -> wait for live --watch SSE reload -> hotReload with replay
+    const orig = fs.readFileSync(rwAppMbtPath, "utf8");
+    const updated = orig.replace("TAG:V1", "TAG:V2");
+    assert.notEqual(updated, orig);
+    fs.writeFileSync(rwAppMbtPath, updated);
+
+    const reloadEv = await sse.next((e) => e.event === "reload", "m02 hmr reload v2");
+    assert.equal(reloadEv.data.kind, "bundle");
+    const hmrRes = await state.hotReload(reloadEv.data);
+    await doc.waitLoads();
+    for (let i = 0; i < 4 && rafQ.size > 0; i++) { const b = Array.from(rafQ.values()); rafQ.clear(); b.forEach((f) => f()); }
+
+    assert.equal(hmrRes.disposeResult.ok, true);
+    assert.equal(hmrRes.disposeResult.clean, 1);
+    assert.equal(hmrRes.replayResult.ok, true);
+
+    const s2 = state.host.findByLabel("Studio Status").text;
+    assert(s2.includes("TAG:V2"), `HMR V2 tag must appear, got '${s2}'`);
+    assert(s2.includes("SUB:1"), `HMR must preserve submit count, got '${s2}'`);
+    assert(s2.includes("A11Y:1 MX:64"), `HMR must preserve CanvasA11yAction, got '${s2}'`);
+    assert.equal(state.host.findByLabel("Studio Passcode").el.value, "hmr-pw");
+    assert(state.host.findByLabel("Studio Sheet L1"), "HMR must preserve open BottomSheet L1");
+    const cv2 = state.host.findByLabel("Studio Sketch Pad");
+    assert.deepEqual(pxAt(cv2.canvasEl, 76, 58), [37, 99, 235, 255], "HMR replayed a11y Increment must repaint marker pixels at x=76");
+
+    const finalDisp = state.host.dispose();
+    assert.equal(finalDisp.ok, true);
+    assert.equal(finalDisp.clean, 1);
+    assert.equal(finalDisp.liveTexts, 0);
+    assert.equal(finalDisp.liveViews, 0);
+    assert.equal(finalDisp.retireViolations, 0);
+  } finally {
+    sse.close();
+  }
+}
+console.log("    [PASS] M-02 1/3: Read-only chmod a-w external multi-pkg full-feature app (pixels, sync drag, a11y, BackingLost, NavStack+L2 Sheet+Modal, wake, dispose=1) & --watch HMR replay verified.");
+MJS
+
+# Verify ZERO writes to the read-only external workspace.
+node - "$m02_ro_root" "$ext_root/m02_ro_before.json" <<'JS'
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+function walk(dir, base, out) {
+  for (const name of fs.readdirSync(dir).sort()) {
+    const full = path.join(dir, name);
+    const st = fs.lstatSync(full);
+    out.push({ rel: path.relative(base, full), mode: st.mode, size: st.size, mtimeMs: Math.round(st.mtimeMs) });
+    if (st.isDirectory()) walk(full, base, out);
+  }
+}
+const after = [];
+walk(process.argv[2], process.argv[2], after);
+const before = JSON.parse(fs.readFileSync(process.argv[3], "utf8"));
+assert.deepEqual(after, before, "chmod -R a-w m02 studio workspace must receive ZERO writes");
+JS
+
+kill -TERM "$m02_ro_srv_pid" "$m02_rw_srv_pid" 2>/dev/null || true
+wait "$m02_ro_srv_pid" "$m02_rw_srv_pid" 2>/dev/null || true
+m02_ci_docs_passed=$((m02_ci_docs_passed + 1))
+
+echo "==> [web_ui Q-03 M-02 2/3] Verifying scripts/test-ui-native.sh wiring & locked test-host-failures.sh compatibility..."
+bash -n scripts/test-ui-native.sh
+bash -n scripts/test-host-failures.sh
+bash -n scripts/preview-web-ui.sh
+node - "$BASIS_ROOT" <<'JS'
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const root = process.argv[2];
+const uiNative = fs.readFileSync(path.join(root, "scripts/test-ui-native.sh"), "utf8");
+const c11ExitIdx = uiNative.indexOf('if [[ $c11_only -eq 1 ]]; then');
+const extAppIdx = uiNative.indexOf("bash scripts/test-external-app.sh");
+const webUiIdx = uiNative.indexOf("bash scripts/test-web-ui.sh");
+assert(c11ExitIdx >= 0, "missing --c11-only early exit in test-ui-native.sh");
+assert(extAppIdx > c11ExitIdx, "test-external-app.sh must run after --c11-only exit");
+assert(webUiIdx > extAppIdx, "test-web-ui.sh must run after --c11-only exit and test-external-app.sh");
+assert(uiNative.slice(webUiIdx).includes('tee "$out/web_ui.txt"'), "test-web-ui.sh output must be tee'd to $out/web_ui.txt");
+const previewShCode = fs.readFileSync(path.join(root, "scripts/preview-web-ui.sh"), "utf8")
+  .split(/\r?\n/)
+  .filter((l) => !l.trim().startsWith("#"))
+  .join("\n");
+assert(!/\bpython3?\b/.test(previewShCode), "preview-web-ui.sh must not invoke python");
+assert(!/\bnpm\b/.test(previewShCode), "preview-web-ui.sh must not invoke npm");
+console.log("    [PASS] M-02 2/3: test-ui-native.sh wiring strictly after --c11-only & zero python/npm in preview-web-ui.sh.");
+JS
+m02_ci_docs_passed=$((m02_ci_docs_passed + 1))
+
+echo "==> [web_ui Q-03 M-02 3/3] Verifying README symlink, 4 synchronized docs & zero private absolute paths..."
+[[ src/README.mbt.md -ef README.mbt.md ]] || { echo "error: src/README.mbt.md does not link to README.mbt.md" >&2; exit 1; }
+[[ "$(readlink src/README.mbt.md)" == "../README.mbt.md" ]] || { echo "error: src/README.mbt.md symlink must be relative ../README.mbt.md" >&2; exit 1; }
+node - "$BASIS_ROOT" <<'JS'
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const root = process.argv[2];
+
+const docSpecs = [
+  {
+    file: "README.mbt.md",
+    required: ["preview-web-ui.sh", "--external-mod", "--assets-dir", "--watch", "--open", "replay.js", "Backing Lost", "iOS Simulator", "Android Emulator"],
+  },
+  {
+    file: "docs/ui-v2/run.md",
+    required: ["preview-web-ui.sh", "--external-mod", "--assets-dir", "--watch", "--open", "replay.js", "toolbar.js", "inspector.js", "SetCanvasA11yNodes", "CanvasA11yAction", "CanvasBackingLost", "CoreText", "StaticLayout", "test-web-ui.sh"],
+  },
+  {
+    file: "docs/mobile-architecture-overview.md",
+    required: ["platforms/web_ui/", "preview-web-ui.sh", "locus_canvas.js", "canvasPointer", "SetCanvasA11yNodes", "CanvasBackingLost", "replay.js", "inspector.js", "test-web-ui.sh", "CoreText", "StaticLayout"],
+  },
+  {
+    file: "docs/agent-project-profile.md",
+    required: ["platforms/web_ui/", "preview-web-ui.sh", "test-web-ui.sh", "--external-mod", "--assets-dir", "--watch", "--open", "CanvasBackingLost", "iOS", "Android"],
+  },
+];
+
+for (const spec of docSpecs) {
+  const full = path.join(root, spec.file);
+  assert(fs.existsSync(full), `missing required doc: ${spec.file}`);
+  const txt = fs.readFileSync(full, "utf8");
+  for (const kw of spec.required) {
+    assert(txt.includes(kw), `doc ${spec.file} missing required keyword/command: ${kw}`);
+  }
+}
+
+// Private absolute path scan across docs, preview/test scripts, and web_ui modules.
+const privRe = new RegExp("(?:/" + "(?:Users|home)/[A-Za-z0-9._-]+|C:\\\\" + "Users\\\\[A-Za-z0-9._-]+)");
+const scanTargets = [
+  "README.mbt.md",
+  "docs/ui-v2/run.md",
+  "docs/mobile-architecture-overview.md",
+  "docs/agent-project-profile.md",
+  "scripts/preview-web-ui.sh",
+  "scripts/test-web-ui.sh",
+  "scripts/test-ui-native.sh",
+];
+for (const f of fs.readdirSync(path.join(root, "platforms/web_ui"))) {
+  scanTargets.push(path.join("platforms/web_ui", f));
+}
+for (const rel of scanTargets) {
+  const txt = fs.readFileSync(path.join(root, rel), "utf8");
+  const m = txt.match(privRe);
+  assert(!m, `private absolute path leak found in ${rel}: ${m ? m[0] : ""}`);
+}
+console.log("    [PASS] M-02 3/3: README symlink, 4 docs complete, zero private absolute paths.");
+JS
+m02_ci_docs_passed=$((m02_ci_docs_passed + 1))
+
 m01_remaining=$((7 - m01_passed))
 m02_remaining=$((4 - m02_passed))
 m03_web_remaining=$((2 - m03_passed))
@@ -10400,7 +11657,8 @@ m01_replay_remaining=$((5 - m01_replay_passed))
 m02_env_remaining=$((4 - m02_env_passed))
 m03_inspector_remaining=$((3 - m03_inspector_passed))
 m01_canvas_remaining=$((5 - m01_canvas_passed))
-echo "==> [web_ui] Summary: passed=$((m01_passed + m02_passed + m03_passed + m01_replay_passed + m02_env_passed + m03_inspector_passed + m01_canvas_passed)) failed=$((m01_failed + m02_failed + m03_failed + m01_replay_failed + m02_env_failed + m03_inspector_failed + m01_canvas_failed)) unknown=$((m01_unknown + m02_unknown + m03_unknown + m01_replay_unknown + m02_env_unknown + m03_inspector_unknown + m01_canvas_unknown)) m01_checks_passed=${m01_passed}/7 m01_checks_remaining=${m01_remaining} m02_capabilities_passed=${m02_passed}/4 m02_capabilities_remaining=${m02_remaining} m03_gates_passed=${m03_passed}/2 m03_web_gates_remaining=${m03_web_remaining} m01_replay_checks_passed=${m01_replay_passed}/5 m01_replay_checks_remaining=${m01_replay_remaining} m02_env_checks_passed=${m02_env_passed}/4 m02_env_checks_remaining=${m02_env_remaining} m03_inspector_gates_passed=${m03_inspector_passed}/3 m03_inspector_gates_remaining=${m03_inspector_remaining} m01_canvas_checks_passed=${m01_canvas_passed}/5 m01_canvas_checks_remaining=${m01_canvas_remaining}"
-if [[ "$m01_failed" -ne 0 || "$m01_unknown" -ne 0 || "$m02_failed" -ne 0 || "$m02_unknown" -ne 0 || "$m03_failed" -ne 0 || "$m03_unknown" -ne 0 || "$m01_replay_failed" -ne 0 || "$m01_replay_unknown" -ne 0 || "$m02_env_failed" -ne 0 || "$m02_env_unknown" -ne 0 || "$m03_inspector_failed" -ne 0 || "$m03_inspector_unknown" -ne 0 || "$m01_canvas_failed" -ne 0 || "$m01_canvas_unknown" -ne 0 ]]; then
+m02_ci_docs_remaining=$((3 - m02_ci_docs_passed))
+echo "==> [web_ui] Summary: passed=$((m01_passed + m02_passed + m03_passed + m01_replay_passed + m02_env_passed + m03_inspector_passed + m01_canvas_passed + m02_ci_docs_passed)) failed=$((m01_failed + m02_failed + m03_failed + m01_replay_failed + m02_env_failed + m03_inspector_failed + m01_canvas_failed + m02_ci_docs_failed)) unknown=$((m01_unknown + m02_unknown + m03_unknown + m01_replay_unknown + m02_env_unknown + m03_inspector_unknown + m01_canvas_unknown + m02_ci_docs_unknown)) m01_checks_passed=${m01_passed}/7 m01_checks_remaining=${m01_remaining} m02_capabilities_passed=${m02_passed}/4 m02_capabilities_remaining=${m02_remaining} m03_gates_passed=${m03_passed}/2 m03_web_gates_remaining=${m03_web_remaining} m01_replay_checks_passed=${m01_replay_passed}/5 m01_replay_checks_remaining=${m01_replay_remaining} m02_env_checks_passed=${m02_env_passed}/4 m02_env_checks_remaining=${m02_env_remaining} m03_inspector_gates_passed=${m03_inspector_passed}/3 m03_inspector_gates_remaining=${m03_inspector_remaining} m01_canvas_checks_passed=${m01_canvas_passed}/5 m01_canvas_checks_remaining=${m01_canvas_remaining} m02_ci_docs_checks_passed=${m02_ci_docs_passed}/3 m02_ci_docs_checks_remaining=${m02_ci_docs_remaining}"
+if [[ "$m01_failed" -ne 0 || "$m01_unknown" -ne 0 || "$m02_failed" -ne 0 || "$m02_unknown" -ne 0 || "$m03_failed" -ne 0 || "$m03_unknown" -ne 0 || "$m01_replay_failed" -ne 0 || "$m01_replay_unknown" -ne 0 || "$m02_env_failed" -ne 0 || "$m02_env_unknown" -ne 0 || "$m03_inspector_failed" -ne 0 || "$m03_inspector_unknown" -ne 0 || "$m01_canvas_failed" -ne 0 || "$m01_canvas_unknown" -ne 0 || "$m02_ci_docs_failed" -ne 0 || "$m02_ci_docs_unknown" -ne 0 ]]; then
   exit 1
 fi

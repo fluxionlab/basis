@@ -244,6 +244,38 @@ bash scripts/build-android-ui.sh smoke \
 bash scripts/test-external-app.sh
 ```
 
+## Live Web preview & style iteration (no simulator required)
+
+Iterate on layouts, typography, dark mode, safe areas, keyboard insets, `@locus` `CanvasView` drawings, and UX accessibility without starting an iOS Simulator or Android Emulator. The preview host (`platforms/web_ui/` + `scripts/preview-web-ui.sh`) compiles your app with `--target js` and runs a local POSIX C11 HTTP/SSE hot-reload server with **zero Python and zero `npm` runtime dependencies**.
+
+```bash
+# Preview the built-in showcase app with hot-reload and auto-open
+bash scripts/preview-web-ui.sh --watch --open
+
+# Preview a single-file custom ViewCtx root
+bash scripts/preview-web-ui.sh \
+  --custom docs/ui-v2/custom_root_template.mbt custom_orders_root \
+  --watch --open
+
+# Preview a read-only external multi-package MoonBit repository with static assets
+bash scripts/preview-web-ui.sh \
+  --external-mod /path/to/external-app \
+  --entry-pkg acme/field_notes/pages \
+  --entry-fn field_notes_root \
+  --assets-dir /path/to/external-assets \
+  --watch --open
+
+# Run the full Node 22+ automated Web host verification suite (includes CanvasView LCDS 17/17 & read-only external app)
+bash scripts/test-web-ui.sh
+```
+
+The browser preview bar includes:
+- **HMR state replay**: Records UI interactions (`replay.js`, including `Press`, `TextInputSnapshot`/`TextInputSubmit`, `NavTransaction`, `EnvironmentChanged`, and `CanvasA11yAction`), replays them automatically across `--watch` rebuilds, and supports `Step` / `Reset` / `Export` / `Import` trace JSON.
+- **Device environment simulation**: 5 presets (`iPhone SE`, `iPhone 14`, `iPhone 16 Pro`, `iPhone 16 Pro Max`, `Android`), Portrait/Landscape rotation, Fit-to-Window scaling, Light/Dark mode (`Alt+D`), Safe Area overlay and inset editors, simulated keyboard slider / `300pt` toggle, and Dynamic Font Scale (`0.85x–2.0x` with `1.0x`/`1.35x` presets).
+- **Inspector & UX Audit**: Visual box model, spacing rulers, searchable view tree, dual color formats, touch-target (`< 44pt`) and WCAG contrast (`4.5:1` / `3.0:1`) audit overlays, `@locus` `CanvasView` virtual accessibility proxy focus boxes & action buttons (`Activate` / `Increment` / `Decrement` / `Delete`), and one-click `Backing Lost` (`CanvasBackingLost`) recovery testing.
+
+**Platform boundary**: Web live preview is for rapid UI iteration and protocol verification. Before shipping, always validate final rendering and native behaviors on **iOS Simulator / device** (UIKit / CoreText / IME / safe area / gestures) and **Android Emulator / device** (Views / StaticLayout / ART GC / JNI / Predictive Back), as well as hardware-specific performance and identity services. See the [Phase 2 UI v2 guide](docs/ui-v2/run.md) for full options and differences.
+
 For Phase 1 fixed-slot roots (`src/app/` + `src/button_native/`), keep the root and switch hosts via the [native entry](src/button_native/entry.mbt), or keep the host and change the function passed to `@app.mount`. The [counter guide](docs/native-button-app/run.md) shows how to build, check symbols and install a selected root. Follow the platform prerequisites in that guide before running the full suite with `bash scripts/ci.sh`.
 
 | Root | Try it |

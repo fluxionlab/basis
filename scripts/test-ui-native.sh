@@ -141,3 +141,6 @@ fi
 
 echo "==> [ui_native] Running out-of-repo external multi-package app end-to-end verification..."
 bash scripts/test-external-app.sh | tee "$out/external_app.txt"
+
+echo "==> [ui_native] Running Web live-preview host end-to-end verification..."
+bash scripts/test-web-ui.sh | tee "$out/web_ui.txt"
