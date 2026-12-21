@@ -3170,7 +3170,7 @@ const { pathToFileURL } = require("node:url");
 
 const [webUiDir, builtinBundlePath] = process.argv.slice(2);
 
-function createScrollTestDoc() {
+function createScrollTestDoc({ floorScroll = false, maxScrollX = Infinity, maxScrollY = Infinity, simulateFocusAutoScroll = false } = {}) {
   let activeElement = null;
   function createEl(tagName) {
     const attrs = new Map();
@@ -3192,7 +3192,21 @@ function createScrollTestDoc() {
       getAttribute(k) { return attrs.has(String(k)) ? attrs.get(String(k)) : null; },
       removeAttribute(k) { attrs.delete(String(k)); },
       hasAttribute(k) { return attrs.has(String(k)); },
-      focus() { activeElement = el; },
+      focus() {
+        activeElement = el;
+        el.dispatchEvent({ type: "focus" });
+        if (simulateFocusAutoScroll) {
+          let p = el.parentNode;
+          while (p) {
+            if (p.getAttribute("data-view-kind") === "ScrollView") {
+              p.scrollTop = 414;
+              p.dispatchEvent({ type: "scroll" });
+              break;
+            }
+            p = p.parentNode;
+          }
+        }
+      },
       blur() { if (activeElement === el) { activeElement = null; el.dispatchEvent({ type: "blur" }); } },
       contains(node) { let c = node; while (c) { if (c === el) return true; c = c.parentNode; } return false; },
       appendChild(c) {
@@ -3211,16 +3225,32 @@ function createScrollTestDoc() {
         if (i >= 0) { el.children.splice(i, 1); el.childNodes = el.children; c.parentNode = null; }
         return c;
       },
-      addEventListener(t, fn) { if (!listeners.has(t)) listeners.set(t, []); listeners.get(t).push(fn); },
-      removeEventListener(t, fn) { const l = listeners.get(t); if (!l) return; const i = l.indexOf(fn); if (i >= 0) l.splice(i, 1); },
+      addEventListener(t, fn, capture = false) {
+        const key = capture ? `${t}:capture` : t;
+        if (!listeners.has(key)) listeners.set(key, []);
+        listeners.get(key).push(fn);
+      },
+      removeEventListener(t, fn, capture = false) {
+        const key = capture ? `${t}:capture` : t;
+        const l = listeners.get(key);
+        if (!l) return;
+        const i = l.indexOf(fn);
+        if (i >= 0) l.splice(i, 1);
+      },
       dispatchEvent(ev) {
         const event = { target: el, currentTarget: el, propagationStopped: false, stopPropagation() { this.propagationStopped = true; }, ...ev };
+        const path = [];
         let node = el;
-        while (node) {
-          event.currentTarget = node;
-          for (const fn of (node._listeners?.get(event.type) || []).slice()) fn(event);
+        while (node) { path.push(node); node = node.parentNode; }
+        for (let i = path.length - 1; i >= 0; i--) {
+          event.currentTarget = path[i];
+          for (const fn of (path[i]._listeners?.get(`${event.type}:capture`) || []).slice()) fn(event);
+          if (event.propagationStopped) return true;
+        }
+        for (let i = 0; i < path.length; i++) {
+          event.currentTarget = path[i];
+          for (const fn of (path[i]._listeners?.get(event.type) || []).slice()) fn(event);
           if (event.propagationStopped) break;
-          node = node.parentNode;
         }
         return true;
       },
@@ -3228,11 +3258,19 @@ function createScrollTestDoc() {
     };
     Object.defineProperty(el, "scrollLeft", {
       get() { return scrollLeft; },
-      set(v) { scrollLeft = v; if (typeof el._onScrollAssign === "function") el._onScrollAssign("x", v); },
+      set(v) {
+        const clamped = Math.max(0, Math.min(maxScrollX, v));
+        scrollLeft = floorScroll ? Math.floor(clamped) : clamped;
+        if (typeof el._onScrollAssign === "function") el._onScrollAssign("x", scrollLeft);
+      },
     });
     Object.defineProperty(el, "scrollTop", {
       get() { return scrollTop; },
-      set(v) { scrollTop = v; if (typeof el._onScrollAssign === "function") el._onScrollAssign("y", v); },
+      set(v) {
+        const clamped = Math.max(0, Math.min(maxScrollY, v));
+        scrollTop = floorScroll ? Math.floor(clamped) : clamped;
+        if (typeof el._onScrollAssign === "function") el._onScrollAssign("y", scrollTop);
+      },
     });
     Object.defineProperty(el, "textContent", {
       get() { return el._textContent; },
@@ -3328,30 +3366,37 @@ function recSetScrollProps(viewId, flags, cw, ch, ox, oy) {
   const initialRowCount = sv.contentEl.children.length;
   assert(initialRowCount > 0 && initialRowCount < 60, `initial windowed DOM row count must be bounded (<60), got ${initialRowCount}`);
 
-  // Focus an input inside row 1, then scroll -> input must blur!
+  // Focus an input inside row 1, then test user wheel & touchmove gestures blur it (DEF-04)!
   const input1 = host.findByLabel("Input 1");
   assert(input1);
   input1.el.focus();
-  input1.el.dispatchEvent({ type: "focus" });
   drainRaf();
   assert.equal(doc.activeElement, input1.el);
 
-  // Scroll far down to row ~900+
+  // User wheel gesture scroll far down to row ~900+ -> MUST blur focused TextField!
+  sv.el.dispatchEvent({ type: "wheel" });
   sv.el.scrollTop = 120000;
   sv.el.dispatchEvent({ type: "scroll" });
   drainRaf();
-  assert.equal(doc.activeElement, null, "scrolling must blur focused TextField");
+  assert.equal(doc.activeElement, null, "user wheel scroll must blur focused TextField");
   assert(host.getStats().blurOnScrollCount >= 1);
   const scrolledRowCount = sv.contentEl.children.length;
   assert(scrolledRowCount > 0 && scrolledRowCount < 60, `scrolled windowed DOM row count must stay bounded (<60), got ${scrolledRowCount}`);
   assert(host.findByLabel("Row Card 1") === null, "Row Card 1 must be recycled after scrolling to y=120000");
 
-  // Also test MultilineTextField (<textarea>) presence on a multiline row (key % 5 == 0 -> row 5 or key 3!)
+  // Scroll back to top via touchmove gesture -> also verify MultilineTextField (<textarea>) presence & touchmove blur!
+  sv.el.dispatchEvent({ type: "touchmove" });
   sv.el.scrollTop = 0;
   sv.el.dispatchEvent({ type: "scroll" });
   drainRaf();
   const multi = host.findByLabel("Input 3");
   assert(multi && multi.el.tagName === "TEXTAREA", "Input 3 must be a MultilineTextField <textarea>");
+  multi.el.focus();
+  drainRaf();
+  assert.equal(doc.activeElement, multi.el);
+  sv.el.dispatchEvent({ type: "touchmove" });
+  drainRaf();
+  assert.equal(doc.activeElement, null, "user touchmove scroll must blur focused MultilineTextField");
 
   const d50k = host.dispose();
   assert.equal(d50k.ok, true, `50k virtual list dispose must be clean: ${JSON.stringify(d50k)}`);
@@ -3414,7 +3459,80 @@ function recSetScrollProps(viewId, flags, cw, ch, ox, oy) {
   assert.equal(sentScrollOffsets[0].y, 900);
 
   assert.equal(sHost.dispose().ok, true);
-  console.log("    [PASS] R8.1 50k VirtualList bounded DOM, blur-on-scroll & R-04 async echo suppression fence verified.");
+
+  // 3. DEF-04 regression: real media_forms_root focus() auto-scroll below fold must PRESERVE focus!
+  const fDoc = createScrollTestDoc({ simulateFocusAutoScroll: true });
+  const fRaf = new Map();
+  let fNext = 1;
+  const fWin = {
+    requestAnimationFrame(cb) { const id = fNext++; fRaf.set(id, cb); return id; },
+    cancelAnimationFrame(id) { fRaf.delete(id); },
+    setTimeout,
+    clearTimeout,
+  };
+  const drainFRaf = () => { const b = Array.from(fRaf.values()); fRaf.clear(); for (const cb of b) cb(); };
+  const fHost = hostMod.createBasisWebHost({ container: fDoc.viewport, doc: fDoc, win: fWin });
+  const fEnv = loadBundleWithHost(builtinBundlePath, fHost.adapter);
+  assert.equal(fEnv.bridge.selectRoot(5), 1);
+  assert(fHost.mount(fEnv.bridge, { hostGen: 1, width: 390, height: 844, scale: 2 }) > 0);
+  const fPwd = fHost.findByLabel("PasswordField");
+  const fSv = fHost.findByLabel("MediaFormsScroll");
+  assert(fPwd && fSv);
+  fPwd.el.focus(); // triggers native auto-scroll scrollTop=414 + scroll event
+  drainFRaf();
+  assert.equal(fSv.el.scrollTop, 414);
+  assert.equal(fDoc.activeElement, fPwd.el, "DEF-04 focus() auto-scroll must NEVER blur PasswordField");
+  assert.equal(fHost.getStats().blurOnScrollCount, 0, "DEF-04 non-gesture auto-scroll must not increment blurOnScrollCount");
+  // Now user wheel scroll DOES blur PasswordField!
+  fSv.el.dispatchEvent({ type: "wheel" });
+  drainFRaf();
+  assert.equal(fDoc.activeElement, null, "DEF-04 user wheel gesture must blur PasswordField");
+  assert.equal(fHost.getStats().blurOnScrollCount, 1);
+  assert.equal(fHost.dispose().ok, true);
+
+  // 4. DEF-05 regression: X/Y dual-axis fractional flooring (45.8->45, 123.7->123) and container clamping (120->80, 900->500)
+  const fcScrolls = [];
+  const fcBridge = {
+    mount: () => 1, flush: () => 1, reconnect: () => 1, dispose: () => 1,
+    enqueueEvent(_inst, u8) {
+      const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+      if (dv.getInt32(24, true) === 8) {
+        fcScrolls.push({ x: dv.getFloat64(32, true), y: dv.getFloat64(40, true) });
+      }
+      return 1;
+    },
+  };
+  const fcDoc = createScrollTestDoc({ floorScroll: true, maxScrollX: 80, maxScrollY: 500 });
+  const fcHost = hostMod.createBasisWebHost({ container: fcDoc.viewport, doc: fcDoc, win: {}, bridge: fcBridge });
+  fcHost.mount(fcBridge, { hostGen: 1 });
+  assert.equal(fcHost.submit(encodeFrame({
+    hostGen: 1, frameSeq: 1, baseSeq: 0, flags: 1,
+    records: [recCreateView(40, 8), recSetLayoutFrame(40, 0, 0, 390, 800)],
+  })), 1);
+  const fcView = fcHost.getView(40);
+  // Fractional X/Y floored by browser
+  assert.equal(fcHost.submit(encodeFrame({
+    hostGen: 1, frameSeq: 2, baseSeq: 1, flags: 0,
+    records: [recSetScrollProps(40, 1 | 2 | 4, 1000, 5000, 45.8, 123.7)],
+  })), 1);
+  fcView.el.dispatchEvent({ type: "scroll" });
+  assert.equal(fcScrolls.length, 0, "DEF-05 floored fractional X/Y echo must be suppressed");
+  // Clamped X/Y exceeding browser maxScrollX=80, maxScrollY=500
+  assert.equal(fcHost.submit(encodeFrame({
+    hostGen: 1, frameSeq: 3, baseSeq: 2, flags: 0,
+    records: [recSetScrollProps(40, 1 | 2 | 4, 1000, 5000, 120, 900)],
+  })), 1);
+  await Promise.resolve();
+  fcView.el.dispatchEvent({ type: "scroll" });
+  assert.equal(fcScrolls.length, 0, "DEF-05 clamped X/Y echo must be suppressed");
+  // Real user scroll afterwards still emits!
+  fcView.el.scrollTop = 200;
+  fcView.el.dispatchEvent({ type: "scroll" });
+  assert.equal(fcScrolls.length, 1, "DEF-05 real user scroll after clamped echo must emit");
+  assert.equal(fcScrolls[0].y, 200);
+  assert.equal(fcHost.dispose().ok, true);
+
+  console.log("    [PASS] R8.1 50k VirtualList bounded DOM, wheel/touchmove blur, DEF-04 focus auto-scroll & DEF-05 floor/clamp echo fence verified.");
 })();
 JS
 m02_passed=$((m02_passed + 1))
@@ -3721,8 +3839,53 @@ function recSetTextInputProps({
   })), 1);
   assert.equal(iDoc.activeElement, null, "downlink focused=false must blur active input");
 
+  // DEF-03 regression (separate frame & same-frame) on both TextField and MultilineTextField!
+  for (const [vid, isSingle] of [[30, true], [31, false]]) {
+    const v = iHost.getView(vid);
+    // Case A: IME composing -> downlink focused=false (applyTextSelection=false) -> next frame write + refocus Enter
+    v.el.focus(); v.el.dispatchEvent({ type: "focus" });
+    v.el.dispatchEvent({ type: "compositionstart" });
+    v.el.value = "ni"; v.el.selectionStart = 2; v.el.selectionEnd = 2;
+    v.el.dispatchEvent({ type: "compositionupdate", data: "ni" });
+    assert.equal(v.isComposing, true);
+    const fBase = iHost.getStats().lastSeq;
+    assert.equal(iHost.submit(encodeFrame({
+      hostGen: 1, frameSeq: fBase + 1, baseSeq: fBase, flags: 0,
+      records: [recSetTextInputProps({ viewId: vid, basisVersion: v.localVersion, inputFlags: 8, text: "ni" })],
+    })), 1);
+    assert.equal(iDoc.activeElement, null, `DEF-03 Case A view ${vid} must blur`);
+    assert.equal(v.isComposing, false, `DEF-03 Case A view ${vid} must clear isComposing`);
+    assert.equal(v.markedStart, -1);
+    assert.equal(v.markedEnd, -1);
+    assert.equal(iHost.submit(encodeFrame({
+      hostGen: 1, frameSeq: fBase + 2, baseSeq: fBase + 1, flags: 0,
+      records: [recSetTextInputProps({ viewId: vid, basisVersion: v.localVersion, inputFlags: 8 | 4, text: "reset_val", selStart: 0, selEnd: 9 })],
+    })), 1);
+    assert.equal(v.el.value, "reset_val", `DEF-03 Case A view ${vid} subsequent write must apply`);
+
+    // Case B: IME composing -> SAME-FRAME downlink focused=false + applyTextSelection=true
+    v.el.focus(); v.el.dispatchEvent({ type: "focus" });
+    v.el.dispatchEvent({ type: "compositionstart" });
+    v.el.value = "wo"; v.el.selectionStart = 2; v.el.selectionEnd = 2;
+    v.el.dispatchEvent({ type: "compositionupdate", data: "wo" });
+    const fSame = iHost.getStats().lastSeq;
+    assert.equal(iHost.submit(encodeFrame({
+      hostGen: 1, frameSeq: fSame + 1, baseSeq: fSame, flags: 0,
+      records: [recSetTextInputProps({ viewId: vid, basisVersion: v.localVersion, inputFlags: 8 | 4, text: "cleared_by_app", selStart: 0, selEnd: 14 })],
+    })), 1);
+    assert.equal(iDoc.activeElement, null);
+    assert.equal(v.isComposing, false);
+    assert.equal(v.el.value, "cleared_by_app", `DEF-03 Case B view ${vid} same-frame write must apply`);
+    if (isSingle) {
+      const submitsBefore = captured.filter((e) => e.kind === 14).length;
+      v.el.focus(); v.el.dispatchEvent({ type: "focus" });
+      v.el.dispatchEvent({ type: "keydown", key: "Enter", isComposing: false, keyCode: 13 });
+      assert.equal(captured.filter((e) => e.kind === 14).length, submitsBefore + 1, "DEF-03 refocus Enter must emit TextInputSubmit");
+    }
+  }
+
   assert.equal(iHost.dispose().ok, true);
-  console.log("    [PASS] R8.2 TextField/MultilineTextField attrs, version/IME fence, Enter submit & blur verified.");
+  console.log("    [PASS] R8.2 TextField/MultilineTextField attrs, version/IME fence, DEF-03 downlink blur reset, Enter submit & blur verified.");
 })();
 JS
 m02_passed=$((m02_passed + 1))

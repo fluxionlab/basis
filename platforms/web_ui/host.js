@@ -673,6 +673,16 @@ export function createBasisWebHost(options = {}) {
     return null;
   }
 
+  function clearTextInputCompositionAndFocus(view) {
+    const wasComposing = view.isComposing;
+    view.isComposing = false;
+    view.markedStart = -1;
+    view.markedEnd = -1;
+    view.lastFocused = false;
+    if (focusedTextViewId === view.viewId) focusedTextViewId = 0;
+    return wasComposing;
+  }
+
   function blurActiveTextInput(reason = "tap") {
     const active = getActiveTextInputView();
     if (!active) return false;
@@ -689,12 +699,7 @@ export function createBasisWebHost(options = {}) {
       }
     }
     if (active.lastFocused) {
-      const wasComposing = active.isComposing;
-      active.isComposing = false;
-      active.markedStart = -1;
-      active.markedEnd = -1;
-      active.lastFocused = false;
-      if (focusedTextViewId === active.viewId) focusedTextViewId = 0;
+      const wasComposing = clearTextInputCompositionAndFocus(active);
       if (wasComposing) {
         emitTextInputSnapshot(active, true);
       }
@@ -935,12 +940,16 @@ export function createBasisWebHost(options = {}) {
         clearForUserScroll();
         blurActiveTextInput("scroll");
       });
-      add("touchstart", () => {
-        view.userScrollDragging = true;
-      });
       add("touchmove", () => {
         clearForUserScroll();
         blurActiveTextInput("scroll");
+      });
+      add("pointerdown", (ev) => {
+        if (disposed || view.a11yIsolated) return;
+        const tgt = ev && ev.target ? ev.target : view.el;
+        if (tgt === view.el) {
+          view.userScrollDragging = true;
+        }
       });
       add("scroll", () => {
         if (disposed || view.scrollSuppressSync) return;
@@ -960,10 +969,14 @@ export function createBasisWebHost(options = {}) {
           clearScrollSuppressionTimer(view);
           view.scrollSuppression = null;
         }
-        blurActiveTextInput("scroll");
-        scrollEventsSent += 1;
+        // Only user scroll gestures (wheel / touchmove / scrollbar pointerdown) blur focused inputs.
+        // Non-gesture scroll (e.g. browser focus() auto-scroll into view) must preserve focus (DEF-04).
         const dragging = Boolean(view.userScrollDragging);
         view.userScrollDragging = false;
+        if (dragging) {
+          blurActiveTextInput("scroll");
+        }
+        scrollEventsSent += 1;
         sendEvent(UplinkKind.ScrollChanged, view.viewId, {
           offsetX: ox,
           offsetY: oy,
@@ -986,12 +999,7 @@ export function createBasisWebHost(options = {}) {
       });
       add("blur", () => {
         if (disposed || view.installingInput) return;
-        const wasComposing = view.isComposing;
-        view.isComposing = false;
-        view.markedStart = -1;
-        view.markedEnd = -1;
-        view.lastFocused = false;
-        if (focusedTextViewId === view.viewId) focusedTextViewId = 0;
+        const wasComposing = clearTextInputCompositionAndFocus(view);
         if (wasComposing) {
           emitTextInputSnapshot(view, true);
         }
@@ -1633,7 +1641,6 @@ export function createBasisWebHost(options = {}) {
             const maxY = Math.max(0, op.contentHeight - v.height);
             const targetX = op.horizontalEnabled ? clampDouble(op.offsetX, 0, maxX) : 0;
             const targetY = op.verticalEnabled ? clampDouble(op.offsetY, 0, maxY) : 0;
-            armScrollSuppression(v, targetX, targetY);
             v.scrollSuppressSync = true;
             try {
               v.el.scrollLeft = targetX;
@@ -1641,6 +1648,14 @@ export function createBasisWebHost(options = {}) {
             } finally {
               v.scrollSuppressSync = false;
             }
+            // Arm suppression using ACTUAL DOM-committed offsets (after browser flooring/rounding/clamping, DEF-05).
+            const actualX = op.horizontalEnabled && Number.isFinite(v.el.scrollLeft)
+              ? Math.max(0, v.el.scrollLeft)
+              : 0;
+            const actualY = op.verticalEnabled && Number.isFinite(v.el.scrollTop)
+              ? Math.max(0, v.el.scrollTop)
+              : 0;
+            armScrollSuppression(v, actualX, actualY);
           }
           break;
         }
@@ -1704,8 +1719,7 @@ export function createBasisWebHost(options = {}) {
                     // Read-only in real browsers.
                   }
                 }
-                v.lastFocused = false;
-                if (focusedTextViewId === v.viewId) focusedTextViewId = 0;
+                clearTextInputCompositionAndFocus(v);
               }
             }
 
@@ -1813,7 +1827,7 @@ export function createBasisWebHost(options = {}) {
           cancelPendingImageLoad(v);
           clearScrollSuppressionTimer(v);
           v.scrollSuppression = null;
-          if (focusedTextViewId === op.viewId) focusedTextViewId = 0;
+          clearTextInputCompositionAndFocus(v);
           if (v.hasShapedText && v.shapedTextId > 0) {
             retired.push(v.shapedTextId);
           }
