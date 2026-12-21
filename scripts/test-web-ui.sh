@@ -8238,10 +8238,41 @@ pub fn audit_root(ctx : @ui.ViewCtx) -> Unit {
   })
   .mount()
 }
+
+///|
+pub fn static_noop_env_root(ctx : @ui.ViewCtx) -> Unit {
+  // DEF-M03-04: fixed-size static root that does NOT subscribe to ctx.dark_mode() or viewport env.
+  @ui.column(ctx)
+  ..style(
+    @layout.flex_column()
+    .with_size(@layout.px(320.0), @layout.px(240.0))
+    .with_padding(@layout.edges_uniform(16.0))
+    .with_gap(@layout.lp_px(12.0), @layout.lp_px(12.0)),
+  )
+  ..a11y(label="Static Noop Root")
+  ..children(c => {
+    @ui.static_text(c, "Static Viewport Text")
+    ..font_size(14.0)
+    ..color(@ui.Color::rgb(0x11, 0x18, 0x27))
+    ..a11y(label="Static Viewport Text")
+    .mount()
+
+    @ui.text_field(c)
+    ..style(@layout.flex_column().with_size(@layout.px(240.0), @layout.px(44.0)))
+    ..background(@ui.Color::transparent())
+    ..font_size(14.0)
+    ..color(@ui.Color::rgb(0x11, 0x18, 0x27))
+    ..placeholder("Type here")
+    ..a11y(label="Static Uncontrolled Input")
+    .mount()
+  })
+  .mount()
+}
 EOF
 m03_audit_out="$ext_root/m03_audit_build"
-mkdir -p "$m03_audit_out"
-node --input-type=module - "$BASIS_ROOT" "$m03_audit_mod" "$m03_audit_out" <<'MJS'
+m03_static_out="$ext_root/m03_static_build"
+mkdir -p "$m03_audit_out" "$m03_static_out"
+node --input-type=module - "$BASIS_ROOT" "$m03_audit_mod" "$m03_audit_out" "$m03_static_out" <<'MJS'
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -8249,7 +8280,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { pathToFileURL } from "node:url";
 
-const [, , basisRoot, extMod, outDir] = process.argv;
+const [, , basisRoot, extMod, outDir, staticOutDir] = process.argv;
 execFileSync("bash", [
   path.join(basisRoot, "scripts/preview-web-ui.sh"),
   "--external-mod", extMod,
@@ -8258,7 +8289,16 @@ execFileSync("bash", [
   "--build-only",
   "--out", outDir,
 ], { stdio: "pipe" });
+execFileSync("bash", [
+  path.join(basisRoot, "scripts/preview-web-ui.sh"),
+  "--external-mod", extMod,
+  "--entry-pkg", "acme/m03_audit_preview/pages",
+  "--entry-fn", "static_noop_env_root",
+  "--build-only",
+  "--out", staticOutDir,
+], { stdio: "pipe" });
 const bundleSrc = fs.readFileSync(path.join(outDir, "bundle.js"), "utf8");
+const staticBundleSrc = fs.readFileSync(path.join(staticOutDir, "bundle.js"), "utf8");
 
 const mainMod = await import(pathToFileURL(path.join(basisRoot, "platforms/web_ui/main.js")).href);
 const insp = await import(pathToFileURL(path.join(basisRoot, "platforms/web_ui/inspector.js")).href);
@@ -8454,7 +8494,114 @@ assert.equal(byId.get("basis-audit-overlay").children.length, 0);
 state.inspector.dispose();
 state.toolbar.dispose();
 assert.equal(state.host.dispose().ok, true);
-console.log("    [PASS] M-03 2/3: UX Audit auto-sync (scroll/clip/Sheet/Modal), nested opacity (FN+FP), Audit->Inspect tab switch & 0 false positives verified.");
+
+// Phase D (DEF-M03-04): Unsubscribed static root where bridge.flush() hits ops.is_empty() (acceptedFrames unchanged).
+// Verify Light->Dark contrast detection, uncontrolled TextField input, Dark->Light clearing, Rotate viewport sync,
+// sync host.flush() ops.is_empty() notification & zero idle refresh overhead without manual runAudit().
+byId.clear();
+rafQueue.clear();
+for (const [tag, id] of [
+  ["div", "basis-build-error"], ["span", "basis-build-error-loc"], ["div", "basis-build-error-msg"], ["pre", "basis-build-error-raw"],
+  ["span", "basis-hmr-status"], ["input", "basis-hmr-preserve"], ["button", "basis-replay-step"], ["span", "basis-replay-count"],
+  ["button", "basis-replay-reset"], ["button", "basis-replay-export"], ["button", "basis-replay-import"], ["input", "basis-replay-file"],
+  ["select", "basis-env-preset"], ["button", "basis-env-rotate"], ["span", "basis-env-dimensions"], ["input", "basis-env-fit"],
+  ["span", "basis-env-fit-scale"], ["button", "basis-env-dark"], ["input", "basis-env-safe-overlay"],
+  ["input", "basis-safe-top"], ["input", "basis-safe-left"], ["input", "basis-safe-bottom"], ["input", "basis-safe-right"],
+  ["input", "basis-env-keyboard"], ["span", "basis-env-keyboard-val"], ["button", "basis-env-keyboard-toggle"],
+  ["input", "basis-env-font-scale"], ["span", "basis-env-font-scale-val"], ["button", "basis-env-font-100"], ["button", "basis-env-font-135"],
+  ["button", "basis-inspect-toggle"], ["button", "basis-audit-toggle"], ["span", "basis-audit-count"],
+  ["aside", "basis-inspector-panel"], ["button", "basis-inspector-tab-inspect"], ["button", "basis-inspector-tab-audit"],
+  ["button", "basis-inspector-close"], ["div", "basis-inspector-pane-inspect"], ["div", "basis-inspector-pane-audit"],
+  ["input", "basis-tree-search"], ["button", "basis-tree-expand-all"], ["button", "basis-tree-collapse-all"],
+  ["div", "basis-inspector-tree"], ["div", "basis-inspector-detail"],
+  ["div", "basis-audit-summary"], ["div", "basis-audit-list"],
+  ["div", "basis-viewport-stage"], ["div", "basis-viewport-scaler"], ["div", "basis-viewport-frame"], ["div", "basis-viewport"],
+  ["div", "basis-safe-area-overlay"], ["div", "basis-keyboard-overlay"], ["div", "basis-audit-overlay"], ["div", "basis-inspector-overlay"],
+]) makeEl(tag, id);
+byId.get("basis-hmr-preserve").checked = true;
+byId.get("basis-env-fit").checked = true;
+delete sandbox.__BASIS_UI_BRIDGE__;
+const staticState = await mainMod.bootWebPreview(sandbox, {
+  loadBundle: async (url) => {
+    vm.runInNewContext(staticBundleSrc, sandbox, { filename: url });
+    return sandbox.__BASIS_UI_BRIDGE__;
+  },
+});
+drainRaf();
+
+// Idle closed: Light <-> Dark ops.is_empty() flush must keep refreshCount === 0.
+assert.equal(staticState.inspector.getState().refreshCount, 0);
+byId.get("basis-env-dark").dispatch("click");
+drainRaf();
+byId.get("basis-env-dark").dispatch("click");
+drainRaf();
+assert.equal(staticState.inspector.getState().refreshCount, 0, "DEF-M03-04: closed Inspector/Audit must incur 0 refreshes on ops.is_empty() flush");
+
+// Enable Audit in Light mode: dark text (#111827) on Light viewport (#F8FAFC) is compliant.
+staticState.inspector.setAuditEnabled(true);
+assert.equal(staticState.inspector.getLastAudit().viewportBgRgba, 0xf8fafcff);
+assert.equal(staticState.inspector.getLastAudit().issues.length, 0);
+
+// Light -> Dark (ops.is_empty(), acceptedFrames unchanged, NO manual runAudit):
+const framesL2D = staticState.host.getStats().acceptedFrames;
+const refL2D = staticState.inspector.getState().refreshCount;
+byId.get("basis-env-dark").dispatch("click");
+assert.equal(staticState.inspector.getState().refreshCount, refL2D, "must not blind-refresh before async rAF");
+drainRaf();
+assert.equal(staticState.host.getStats().acceptedFrames, framesL2D, "DEF-M03-04: unsubscribed Light->Dark must be ops.is_empty()");
+assert.equal(staticState.inspector.getState().refreshCount, refL2D + 1, "DEF-M03-04: Light->Dark ops.is_empty() flush must trigger exactly 1 refresh");
+assert.equal(staticState.inspector.getLastAudit().viewportBgRgba, 0x0f172aff, "DEF-M03-04: viewportBgRgba must auto-sync to dark");
+assert(staticState.inspector.getLastAudit().issues.some((i) => i.a11yLabel === "Static Viewport Text" && i.category === "contrast"), "DEF-M03-04: must auto-detect dark-on-dark contrast defect");
+assert.equal(byId.get("basis-audit-count").textContent, "1");
+assert.equal(byId.get("basis-audit-overlay").children.length, 1);
+
+// Uncontrolled TextField typing while Dark (ops.is_empty(), acceptedFrames unchanged):
+const staticInput = staticState.host.findByLabel("Static Uncontrolled Input");
+assert(staticInput);
+const framesInp = staticState.host.getStats().acceptedFrames;
+const refInp = staticState.inspector.getState().refreshCount;
+staticInput.el.value = "TypedDark";
+staticInput.el.selectionStart = 9;
+staticInput.el.selectionEnd = 9;
+staticInput.el.dispatch("input");
+drainRaf();
+assert.equal(staticState.host.getStats().acceptedFrames, framesInp, "DEF-M03-04: uncontrolled TextField input must be ops.is_empty()");
+assert.equal(staticState.inspector.getState().refreshCount, refInp + 1, "DEF-M03-04: uncontrolled TextField ops.is_empty() flush must trigger exactly 1 refresh");
+assert(staticState.inspector.getLastAudit().issues.some((i) => i.a11yLabel === "Static Uncontrolled Input" && i.category === "contrast"), "DEF-M03-04: must auto-detect typed TextField contrast defect");
+assert.equal(byId.get("basis-audit-count").textContent, "2");
+
+// Dark -> Light (ops.is_empty(), acceptedFrames unchanged, NO manual runAudit):
+const framesD2L = staticState.host.getStats().acceptedFrames;
+const refD2L = staticState.inspector.getState().refreshCount;
+byId.get("basis-env-dark").dispatch("click");
+drainRaf();
+assert.equal(staticState.host.getStats().acceptedFrames, framesD2L, "DEF-M03-04: unsubscribed Dark->Light must be ops.is_empty()");
+assert.equal(staticState.inspector.getState().refreshCount, refD2L + 1, "DEF-M03-04: Dark->Light ops.is_empty() flush must trigger exactly 1 refresh");
+assert.equal(staticState.inspector.getLastAudit().viewportBgRgba, 0xf8fafcff, "DEF-M03-04: viewportBgRgba must auto-sync back to light");
+assert.equal(staticState.inspector.getLastAudit().issues.length, 0, "DEF-M03-04: stale dark contrast issues must auto-clear");
+assert.equal(byId.get("basis-audit-count").textContent, "0");
+assert.equal(byId.get("basis-audit-overlay").children.length, 0);
+
+// Fixed-size Rotate (ops.is_empty(), acceptedFrames unchanged) + sync host.flush() check:
+const vpW0 = staticState.inspector.getSnapshot().viewportWidth;
+const vpH0 = staticState.inspector.getSnapshot().viewportHeight;
+const framesRot = staticState.host.getStats().acceptedFrames;
+const refRot = staticState.inspector.getState().refreshCount;
+byId.get("basis-env-rotate").dispatch("click");
+drainRaf();
+assert.equal(staticState.host.getStats().acceptedFrames, framesRot, "DEF-M03-04: fixed-size rotate must be ops.is_empty()");
+assert.equal(staticState.inspector.getState().refreshCount, refRot + 1, "DEF-M03-04: rotate ops.is_empty() flush must trigger exactly 1 refresh");
+assert.equal(staticState.inspector.getSnapshot().viewportWidth, vpH0);
+assert.equal(staticState.inspector.getSnapshot().viewportHeight, vpW0);
+
+const refSync = staticState.inspector.getState().refreshCount;
+assert.equal(staticState.host.flush(), 1);
+assert.equal(staticState.inspector.getState().refreshCount, refSync + 1, "DEF-M03-04: sync host.flush() ops.is_empty() must also trigger exactly 1 refresh");
+
+staticState.inspector.dispose();
+staticState.toolbar.dispose();
+assert.equal(staticState.host.dispose().ok, true);
+console.log("    [PASS] M-03 2/3: UX Audit auto-sync (scroll/clip/Sheet/Modal/ops.is_empty env & input), nested opacity (FN+FP), Audit->Inspect tab switch & 0 false positives verified.");
 MJS
 m03_inspector_passed=$((m03_inspector_passed + 1))
 
@@ -8689,12 +8836,14 @@ try {
   // Enable Inspect + Audit FIRST, THEN switch Dark + 1.35x -> async rAF commit must auto-refresh Inspector!
   state.inspector.setInspectEnabled(true);
   state.inspector.setAuditEnabled(true);
+  const framesBeforeEnv = state.host.getStats().acceptedFrames;
   const refreshesBeforeEnv = state.inspector.getState().refreshCount;
   state.toolbar.setDarkMode(true);
   state.toolbar.setFontScale(1.35);
   assert.equal(state.inspector.getState().refreshCount, refreshesBeforeEnv, "must NOT blind-refresh before async rAF frame commit");
   drainRaf();
-  assert(state.inspector.getState().refreshCount > refreshesBeforeEnv, "DEF-M03-01: async rAF EnvironmentChanged commit must auto-refresh Inspector");
+  assert(state.host.getStats().acceptedFrames > framesBeforeEnv, "subscribed root must emit downlink ops on Dark + 1.35x");
+  assert.equal(state.inspector.getState().refreshCount, refreshesBeforeEnv + 1, "DEF-M03-01/04: op-emitting rAF commit must trigger exactly 1 refresh (no double refresh)");
   assert.equal(state.inspector.getSnapshot().viewportBgRgba, 0x0f172aff, "Inspector snapshot must auto-sync dark viewport background after rAF commit");
 
   const cardV1 = state.host.findByLabel("Inspector Target Card");

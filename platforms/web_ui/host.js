@@ -1721,6 +1721,29 @@ export function createBasisWebHost(options = {}) {
     }
   }
 
+  function invokeBridgeFlush(targetInst) {
+    if (disposed || !bridge || typeof bridge.flush !== "function" || !(targetInst > 0)) {
+      return 0;
+    }
+    const framesBefore = acceptedFrames;
+    const res = bridge.flush(targetInst);
+    if (
+      !disposed &&
+      (res === 1 || res === true) &&
+      acceptedFrames === framesBefore &&
+      typeof onFrameCommitted === "function"
+    ) {
+      onFrameCommitted({
+        instanceId: targetInst,
+        hostGen,
+        frameSeq: lastSeq,
+        opCount: 0,
+        isReplaying: isReplayingEvent,
+      });
+    }
+    return res;
+  }
+
   function requestFrame(inst) {
     if (disposed) return 0;
     if (instanceId > 0 && inst > 0 && inst !== instanceId) return 0;
@@ -1733,8 +1756,8 @@ export function createBasisWebHost(options = {}) {
       rafScheduled = false;
       rafId = 0;
       rafFlushesTotal += 1;
-      if (bridge && typeof bridge.flush === "function" && targetInst > 0) {
-        bridge.flush(targetInst);
+      if (targetInst > 0) {
+        invokeBridgeFlush(targetInst);
       }
     };
     if (win && typeof win.requestAnimationFrame === "function") {
@@ -3272,14 +3295,14 @@ export function createBasisWebHost(options = {}) {
     if (instanceId <= 0) {
       return 0;
     }
-    bridge.flush(instanceId);
+    invokeBridgeFlush(instanceId);
     return instanceId;
   }
 
   function flush() {
     if (disposed || !bridge || instanceId <= 0) return 0;
     cancelPendingWake();
-    return bridge.flush(instanceId);
+    return invokeBridgeFlush(instanceId);
   }
 
   function reconnect(env = {}) {
@@ -3334,7 +3357,7 @@ export function createBasisWebHost(options = {}) {
       keyboardInset,
       fontScale,
     });
-    return bridge.flush(instanceId);
+    return invokeBridgeFlush(instanceId);
   }
 
   function refreshAssets(nextVersion = 0) {
