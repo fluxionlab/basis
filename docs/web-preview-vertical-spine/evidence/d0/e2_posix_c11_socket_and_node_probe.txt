@@ -1,0 +1,6 @@
+=== Compiling POSIX C11 socket+SSE probe (-std=c11 -Wall -Wextra -Werror) ===
+Compile exit: 0
+EPHEMERAL_PORT: 57710
+PROBES: {"r1":{"status":200,"body":"hello","ms":1.5},"r2":{"status":403,"body":"forbidden","ms":3.27},"r3":{"status":404,"body":"not found","ms":0.64},"r4":{"status":200,"body":"ok","ms":3.09},"r5":{"status":200,"body":"ok","ms":0.47},"r6":{"status":200,"body":"bye","ms":1.02}}
+SSE_EVENTS_COUNT: 3 SSE_RAW: ["event: connected\ndata: {\"gen\":1}","event: build_error\ndata: {\"file\":\"home.mbt\",\"line\":12}","event: reload\ndata: {\"gen\":2}"]
+PROBE_MS_SAMPLES: [0.47,0.64,1.02,1.5,3.09,3.27,4.14] MEDIAN_MS: 1.5

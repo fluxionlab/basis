@@ -1,0 +1,12 @@
+Finished. moon: ran 34 tasks, now up to date
+Artifacts:
+  fluxionlab/basis_tool  native  /private/tmp/basis-c2-adv2.9TcAms/repo/_build/basis_tool/native/release/build/basis_tool.exe
+root=0 views=15 canvasCount=0 heldTextIds=[] canvasFrames=[]
+root=1 views=80 canvasCount=0 heldTextIds=[] canvasFrames=[]
+root=2 views=80 canvasCount=0 heldTextIds=[] canvasFrames=[]
+root=3 views=104 canvasCount=0 heldTextIds=[] canvasFrames=[]
+root=4 views=50 canvasCount=0 heldTextIds=[] canvasFrames=[]
+root=5 views=30 canvasCount=1 heldTextIds=[[]] canvasFrames=[1]
+root=6 views=9 canvasCount=0 heldTextIds=[] canvasFrames=[]
+PROBE_F_ENV_CHANGED=PASS
+PROBE_G_CANVAS_TEXT_LIFECYCLE=PASS

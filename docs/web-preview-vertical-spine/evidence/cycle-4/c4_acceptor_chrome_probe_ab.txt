@@ -1,0 +1,13 @@
+CHROME_PROBE_A_B: {
+  "actual1": 124,
+  "leaked": [],
+  "afterDismiss": {
+    "active": false,
+    "isComposing": true,
+    "markedStart": 0
+  },
+  "afterExternalWrite": {
+    "value": "ni",
+    "textComposingWritesIgnored": 1
+  }
+}

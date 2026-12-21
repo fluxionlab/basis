@@ -1,0 +1,14 @@
+=== c=3 Real Headless Chrome CDP & Test-Suite Mutation Verification ===
+Timestamp: 2026-12-21T12:45:29Z
+Cloning into '/tmp/basis-c3-cdp.CD9ecz'...
+done.
+HEAD is now at 9ed9760 fix(web_ui): preserve focused subtree in ReorderChildren and lock sendEvent headers
+--- [1] Real Chromium CDP live DOM verification ---
+Server URL: http://127.0.0.1:58427/
+CHROME_CDP_RESULT: {"usingFallback":false,"counterBefore":"Count: 0","counterAfter":"Count: 1","reconOk":1,"subAfterResize":"Theme: Dark | Avatar: pending","focusedBefore":true,"focused1":true,"focused2":true,"realBlurEventsDuringReorder":0,"order1":[3,2,5],"order2":[5,3,2]}
+CHROME_CDP_PASS: real Chromium confirmed Canvas2D, click, DEF-01 zero-blur reorder, and DEF-02 post-reconnect resize!
+
+--- [2] Qualification: confirm updated scripts/test-web-ui.sh rejects reverted DEF-01 & DEF-02 ---
+PASS_NEG_MUTATION_1: updated test-web-ui.sh correctly REJECTED pre-fix host.js (DEF-01/DEF-02)
+NOTE: reverting only main.js passed because host.js sendEvent locks hostGen (structural defense-in-depth!)
+=== ALL CDP & QUALIFICATION CHECKS PASSED ===

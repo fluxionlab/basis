@@ -1,0 +1,11 @@
+=== DEF-03 / DEF-04 / DEF-05 Red-Green Proof (67c779a vs working tree) ===
+DEF-03_ime_downlink_blur_resets_composing_and_same_frame_write:
+  BEFORE (67c779a): FAIL (sameFrameOk=false submitOk=false value=ni isComposing=true)
+  AFTER  (HEAD+wt): PASS (sameFrameOk=true submitOk=true value=cleared_by_app isComposing=false)
+DEF-04_focus_autoscroll_preserves_focus_while_wheel_blurs:
+  BEFORE (67c779a): FAIL (autoScrollKeptFocus=false wheelBlurred=true blurOnScroll=1)
+  AFTER  (HEAD+wt): PASS (autoScrollKeptFocus=true wheelBlurred=true blurOnScroll=1)
+DEF-05_scroll_correction_floor_and_clamp_dual_axis_zero_echo:
+  BEFORE (67c779a): FAIL (floorLeaked=1 clampLeaked=1 realEmitted=false)
+  AFTER  (HEAD+wt): PASS (floorLeaked=0 clampLeaked=0 realEmitted=true)
+red_before=3/3 green_after=3/3

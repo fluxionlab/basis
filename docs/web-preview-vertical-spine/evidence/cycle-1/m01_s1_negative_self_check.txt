@@ -1,0 +1,8 @@
+=== [Self-Check 1] Negative mutation: remove basis-tool.sh two-level fallback ===
+mut1_exit=1
+error: basis_tool directory not found under <BASIS_ROOT>/_build/negative.webtest.drd4dg/tools/basis_tool
+=== [Self-Check 2] Negative mutation: degrade .. traversal 403 -> 404 in web_server_stub.c (then mv back with older mtime!) ===
+mut2_exit=1
+Expected 403 for /__assets/, got 404
+Expected 403 for /__assets/../moon.mod, got 404
+Expected 403 for /__assets/..%2fmoon.mod, got 404

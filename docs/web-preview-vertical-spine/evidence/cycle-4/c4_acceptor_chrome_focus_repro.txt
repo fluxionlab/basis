@@ -1,0 +1,23 @@
+SETUP_PARTIAL_VISIBLE: {"hasFocus":true,"clickX":87,"clickY":837,"pwdRect":{"top":829,"bottom":873},"svRect":{"top":0,"bottom":844},"scrollBeforeClick":373}
+AFTER_REAL_CLICK_ON_PARTIAL_PWD: {
+  "activeIsPwd": false,
+  "activeTag": "BODY",
+  "scrollAfterClick": 373,
+  "blurOnScrollCount": 0,
+  "log": []
+}
+AFTER_FULLY_VISIBLE_TYPE_ENTER: {
+  "pwdValue": "",
+  "status": "loaded=3 failed=2 submits=0 asset=288x96",
+  "activeIsPwd": false,
+  "disp": {
+    "ok": true,
+    "clean": 1,
+    "instanceId": 2,
+    "liveTexts": 0,
+    "liveViews": 0,
+    "liveImages": 0,
+    "activeObjectUrls": 0,
+    "retireViolations": 0
+  }
+}

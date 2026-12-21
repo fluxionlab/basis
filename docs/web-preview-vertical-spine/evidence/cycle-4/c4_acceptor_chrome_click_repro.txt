@@ -1,0 +1,2 @@
+REAL_CLICK_PARTIAL_CLIPPED_INPUT: {"activeIsPwd":true,"scrollAfter":373,"blurOnScroll":0,"log":["pwd:focus"]}
+REAL_CLICK_VISIBLE_TYPE_ENTER_BLUR: {"r2a":{"activeIsPwd":true,"pwdVal":"pw123","status":"loaded=3 failed=2 submits=1 asset=288x96"},"r2b":{"activeIsPwdAfterBlankTap":false,"blurOnTap":1}}

@@ -1,0 +1,29 @@
+=== Negative Mutation 1: Pre-M-03 host.js (4f1986ec) must FAIL test-web-ui.sh ===
+MUT1_RC=1
+
+    at [stdin]:260:12
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.13.0
+=== Negative Mutation 2: Disable R-05 IME reset during isolation must FAIL test-web-ui.sh ===
+MUT2_RC=1
+
+    at [stdin]:445:12
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: true,
+  expected: false,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v26.13.0
+=== Negative mutations 2/2 accurately rejected and host.js restored ===

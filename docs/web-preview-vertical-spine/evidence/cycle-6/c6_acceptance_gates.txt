@@ -1,0 +1,273 @@
+=== [1] scripts/test-web-ui.sh ===
+==> [web_ui] Verified disjoint external workspace: /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-web-e2e.9PO9yM
+==> [web_ui 1/7] Verifying scripts/basis-tool.sh two-level _build/negative.* fallback...
+Finished. moon: ran 34 tasks, now up to date
+Artifacts:
+  fluxionlab/basis_tool  native  /Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/_build/negative.webtest.wlYTUC/_build/basis_tool/native/release/build/basis_tool.exe
+    [PASS] basis-tool.sh two-level fallback & negative isolation verified.
+==> [web_ui 2/7] Preparing read-only external multi-package workspace & assets...
+    Building Mode 1 (built-in 7 roots)...
+Built Web UI preview bundle: out=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-web-e2e.9PO9yM/out_builtin bundle=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-web-e2e.9PO9yM/out_builtin/bundle.js bytes=2917473
+    Building Mode 2 (--custom single-file template) & qualifying negative custom roots...
+Built Web UI preview bundle: out=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-web-e2e.9PO9yM/out_custom bundle=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-web-e2e.9PO9yM/out_custom/bundle.js bytes=2099017
+    Building Mode 3 (--external-mod chmod -R a-w via relative paths)...
+Built Web UI preview bundle: out=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-web-e2e.9PO9yM/out_ext bundle=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-web-e2e.9PO9yM/out_ext/bundle.js bytes=2081958
+    [PASS] All 9 bridge entries (7 built-in + --custom + chmod -R a-w --external-mod), Uint8Array<->Bytes, rAF coalescing & dispose=1 verified.
+==> [web_ui 3/7 & 4/7] Verifying serve-web --port 0 static serving, --open hook & /__assets/ security...
+    [PASS] serve-web --port 0 static serving, default assets fallback, 403/404 filters & 0-write proof verified.
+==> [web_ui 5/7] Verifying --watch SSE reload / build_error / survival / recovery & --custom N-01...
+    [PASS] --watch SSE reload / build_error / new-client sync / recovery & --custom N-01 verified.
+==> [web_ui 6/7] Verifying preview-web-ui.sh under restricted PATH without python3 or npm...
+Built Web UI preview bundle: out=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-web-e2e.9PO9yM/out_restricted_trap bundle=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-web-e2e.9PO9yM/out_restricted_trap/bundle.js bytes=2081958
+Built Web UI preview bundle: out=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-web-e2e.9PO9yM/out_restricted_clean bundle=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-web-e2e.9PO9yM/out_restricted_clean/bundle.js bytes=2917473
+    [PASS] Restricted PATH (trap shadow + python3/npm-absent clean PATH) verified.
+==> [web_ui 7/7] Verifying production platforms/web_ui/ ES Modules across built-in, --custom & read-only --external-mod...
+    [PASS] Structural 14 ViewKind/17 DownlinkOp check, all 7 built-in + --custom + ro --external-mod DOM host, hit-through, A->B->A, rAF coalescing & main.js overlay verified.
+==> [web_ui M-02 1/4] Verifying R5 complex typography (hard newlines, Intl.Segmenter + fallback, max_lines/ellipsis, font_weight, text_align)...
+    [PASS] R5 complex typography (hard newlines, Segmenter + fallback, Emoji, max_lines/ellipsis, weight/align) verified.
+==> [web_ui M-02 2/4] Verifying R7 async images (asset://, memory:// PNG/RGBA8, SRC_IN tint, URL revoke, external block & R-04 race)...
+    [PASS] R7 async images (PNG/RGBA8 memory://, asset:// live HTTP, SRC_IN tint, URL revoke, external block & R-04 race) verified.
+==> [web_ui M-02 3/4] Verifying R8.1 ScrollView & 50,000-row VirtualList zero-echo scrolling (R-04 scroll race)...
+    [PASS] R8.1 50k VirtualList bounded DOM, wheel/touchmove blur, DEF-04 focus auto-scroll & DEF-05 floor/clamp echo fence verified.
+==> [web_ui M-02 4/4] Verifying R8.2 TextField/MultilineTextField attrs, version/IME fence, Enter submit & blur rules...
+    [PASS] R8.2 TextField/MultilineTextField attrs, version/IME fence, DEF-03 downlink blur reset, Enter submit & blur verified.
+==> [web_ui] Summary: passed=11 failed=0 unknown=0 m01_checks_passed=7/7 m01_checks_remaining=0 m02_capabilities_passed=4/4 m02_capabilities_remaining=0
+=== [2] preview-web-ui.sh --build-only ===
+Built Web UI preview bundle: out=/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/_build/web_ui bundle=/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/_build/web_ui/bundle.js bytes=2917473
+=== [3] check-ui-facade.py ===
+UI facade check passed: ui_values=18 ui_types=39 ui_methods=436 builders=11 blueprints=7 leaked=0 ignore_hits=0 unknown=0
+  [PASS negative mutation rejected] ui_unauthorized_top_level_fn: src/ui/pkg.generated.mbti violation: leaked=0 ([]) unknown=1 (['val:debug_dump_tree'])
+  [PASS negative mutation rejected] ui_software_canvas_backing_type_leak: src/ui/pkg.generated.mbti violation: leaked=1 (['decl:type SoftwareCanvasBacking']) unknown=0 ([])
+  [PASS negative mutation rejected] ui_golden_symbol_leak: src/ui/pkg.generated.mbti violation: leaked=1 (['val:nav_canvas_golden_root']) unknown=0 ([])
+  [PASS negative mutation rejected] ui_builder_missing_mount: src/ui/pkg.generated.mbti missing facade items: values=[] types=[] impls=[] missing_methods=['ButtonBuilder::mount'] (total_missing_methods=1)
+  [PASS negative mutation rejected] ui_raw_hook_method_leak: src/ui/pkg.generated.mbti violation: leaked=1 (['method:UiApp::canvas_pointer_raw']) unknown=0 ([])
+  [PASS negative mutation rejected] demo_blueprint_ignore_injected: non-comment `ignore(` found in UI business blueprints/README: hits=1 (/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmpu1g_bq94/showcase.mbt:[216])
+  [PASS negative mutation rejected] readme_ui_block_ignore_injected: non-comment `ignore(` found in UI business blueprints/README: hits=1 (/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmpu1g_bq94/README_bad.mbt.md:[262])
+  [PASS negative mutation rejected] root_pkg_extra_export: src/pkg.generated.mbti leaked/extra exports: values=['leaked_root_helper'] types=[] methods=[] impls=[]
+  [PASS negative mutation rejected] app_pkg_missing_phase1_root: src/app/pkg.generated.mbti missing Phase 1 root(s): ['canvas']
+  [PASS negative mutation rejected] ui_struct_field_backing_leak: src/ui/pkg.generated.mbti violation: leaked=1 (['field:VirtualView.mut canvas_backing : SoftwareCanvasBacking?']) unknown=0 ([])
+  [PASS negative mutation rejected] ui_missing_whitelisted_method: src/ui/pkg.generated.mbti missing facade items: values=[] types=[] impls=[] missing_methods=['ButtonBuilder::on_press'] (total_missing_methods=1)
+  [PASS negative mutation rejected] ui_opaque_struct_public_field_leak: src/ui/pkg.generated.mbti violation: leaked=1 (['opaque_field:UiApp.core_state : Int32']) unknown=0 ([])
+  [PASS negative mutation rejected] ui_opaque_struct_missing_private_marker: src/ui/pkg.generated.mbti violation: leaked=1 (['missing_private_fields:ViewCtx']) unknown=0 ([])
+  [PASS negative mutation rejected] ui_public_struct_forbidden_field_word: src/ui/pkg.generated.mbti violation: leaked=1 (['field:UiStats.debug_hook_raw : Int32']) unknown=0 ([])
+  [PASS negative mutation rejected] endurance_demo_missing_required: missing required UI business blueprint: /var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmpx714k1uk/src/ui_demos/endurance_demo.mbt
+  [PASS positive control] string_literal_ignore_allowed
+  [PASS negative mutation rejected] ignore_after_string_and_char_quote: non-comment `ignore(` found in UI business blueprints/README: hits=1 (/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmpx714k1uk/bad_after_str.mbt:[216])
+  [PASS negative mutation rejected] ignore_inside_string_interpolation: non-comment `ignore(` found in UI business blueprints/README: hits=1 (/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmpx714k1uk/bad_interp.mbt:[216])
+UI facade qualification passed: mutations_rejected=17 ui_values=18 ui_types=39 ui_methods=436 builders=11 blueprints=7 leaked=0 ignore_hits=0 unknown=0
+=== [4] moon fmt & check --deny-warn ===
+Finished. moon: no work to do
+Finished. moon: no work to do
+Finished. moon: no work to do
+Finished. moon: no work to do
+Finished. moon: no work to do
+=== [5] test-native-host-gate.sh ===
+Native host gate self-tests passed.
+=== [6] R11 red-line checks ===
+LOCKED_DIFF_LINES=0
+C_H_IN_WEB_UI=NONE
+zsh:47: command not found: rg
+PRIVATE_PATH_HITS=NONE
+DEP_delta_STATUS=CLEAN
+DEP_layout_STATUS=CLEAN
+DEP_locus_STATUS=CLEAN
+DEP_headless_STATUS=CLEAN
+ALL_C6_GATES_PASS=1
+GREP_PRIVATE_PATH_HITS=Binary file tools/basis_tool/_build/.moon_db matches
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:6:      "artifact": "/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/tools/basis_tool/_build/native/debug/check/basis_tool.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:11:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/abort/abort.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:16:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/archive/zip/zip.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:21:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/argparse/argparse.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:26:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/array/array.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:31:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/async.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:36:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/aqueue/aqueue.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:41:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/cond_var/cond_var.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:46:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/external_loop_integration/external_loop_integration.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:51:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/external_loop_integration/internal/external_loop_test/external_loop_test.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:56:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/fs/fs.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:61:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/http/http.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:66:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/internal/bytes_util/bytes_util.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:71:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/internal/c_buffer/c_buffer.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:76:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/internal/cancellable_queue/cancellable_queue.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:81:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/internal/coroutine/coroutine.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:86:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/internal/env_util/env_util.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:91:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/internal/errno_util/errno_util.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:96:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/internal/event_loop/event_loop.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:101:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/internal/fd_util/fd_util.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:106:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/internal/io_buffer/io_buffer.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:111:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/internal/pipe/pipe.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:116:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/internal/test_util/test_util.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:121:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/internal/tls_util/tls_util.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:126:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/io/io.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:131:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/js_async/js_async.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:136:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/os_error/os_error.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:141:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/process/process.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:146:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/raw_fd/raw_fd.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:151:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/raw_fd/internal/raw_fd_test_util/raw_fd_test_util.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:156:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/runtime_internal/runtime_internal.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:161:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/semaphore/semaphore.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:166:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/shell/shell.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:171:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/signal/signal.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:176:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/socket/socket.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:181:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/stdio/stdio.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:186:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/tls/tls.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:191:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/tty/tty.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:196:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/types/types.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:201:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/async/websocket/websocket.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:206:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/bench/bench.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:211:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/bigint/bigint.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:216:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/bool/bool.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:221:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/buffer/buffer.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:226:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/builtin/builtin.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:231:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/byte/byte.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:236:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/bytes/bytes.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:241:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/bytes/internal/regex_engine/regex_engine.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:246:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/bytes/internal/regex_engine/ast/ast.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:251:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/bytes/internal/regex_engine/shared_types/shared_types.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:256:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/bytes/internal/regex_engine/shared_types/byte_set/byte_set.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:261:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/bytes/internal/regex_engine/symbol_map/symbol_map.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:266:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/bytes/internal/regex_parser/regex_parser.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:271:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/char/char.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:276:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/cmp/cmp.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:281:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/compress/flate/flate.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:286:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/compress/flate/inspect_test/inspect_test.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:291:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/compress/gzip/gzip.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:296:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/compress/zlib/zlib.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:301:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/coverage/coverage.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:306:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/debug/debug.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:311:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/deque/deque.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:316:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/diff/diff.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:321:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/double/double.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:326:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/encoding/ascii/ascii.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:331:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/encoding/base64/base64.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:336:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/encoding/hex/hex.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:341:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/encoding/percent/percent.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:346:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/encoding/utf16/utf16.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:351:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/encoding/utf8/utf8.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:356:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/env/env.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:361:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/error/error.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:366:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/float/float.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:371:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/hashmap/hashmap.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:376:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/hashset/hashset.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:381:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/immut/hashmap/hashmap.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:386:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/immut/hashset/hashset.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:391:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/immut/internal/path/path.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:396:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/immut/internal/sparse_array/sparse_array.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:401:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/immut/priority_queue/priority_queue.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:406:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/immut/sorted_map/sorted_map.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:411:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/immut/sorted_set/sorted_set.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:416:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/immut/vector/vector.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:421:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/immut/vector_map/vector_map.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:426:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/int/int.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:431:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/int16/int16.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:436:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/int64/int64.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:441:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/internal/checksum/checksum.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:446:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/internal/edit_distance/edit_distance.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:451:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/internal/os_string/os_string.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:456:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/internal/path_test/path_test.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:461:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/internal/strconv/strconv.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:466:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/json/json.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:471:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/lazy/lazy.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:476:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/lazy_list/lazy_list.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:481:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/lexbuf/lexbuf.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:486:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/list/list.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:491:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/math/math.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:496:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/option/option.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:501:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/path/path.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:506:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/path/error/error.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:511:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/path/internal/ffi/ffi.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:516:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/path/internal/posix/posix.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:521:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/path/internal/unicode/unicode.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:526:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/path/internal/win32/win32.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:531:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/prelude/prelude.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:536:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/priority_queue/priority_queue.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:541:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/queue/queue.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:546:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/quickcheck/quickcheck.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:551:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/quickcheck/shrink/shrink.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:556:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/quickcheck/splitmix/splitmix.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:561:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/random/random.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:566:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/random/internal/random_source/random_source.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:571:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/range/range.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:576:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/ref/ref.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:581:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/result/result.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:586:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/set/set.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:591:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/simd/simd.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:596:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/sorted_map/sorted_map.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:601:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/sorted_set/sorted_set.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:606:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/strconv/strconv.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:611:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/string/string.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:616:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/string/internal/regex_engine/regex_engine.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:621:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/string/internal/regex_engine/ast/ast.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:626:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/string/internal/regex_engine/shared_types/shared_types.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:631:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/string/internal/regex_engine/shared_types/rechar_set/rechar_set.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:636:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/string/internal/regex_engine/symbol_map/symbol_map.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:641:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/string/internal/regex_parser/regex_parser.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:646:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/test/test.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:651:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/tuple/tuple.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:656:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/uint/uint.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:661:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/uint16/uint16.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:666:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/uint64/uint64.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:671:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/unit/unit.mi"
+tools/basis_tool/_build/native/debug/check/all_pkgs.json:676:      "artifact": "/Users/draco/.moon/lib/core/_build/native/release/bundle/v128/v128.mi"
+tools/basis_tool/_build/native/debug/check/packages.json:2:  "source_dir": "/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/tools/basis_tool",
+tools/basis_tool/_build/native/debug/check/packages.json:8:      "root-path": "/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/tools/basis_tool/src",
+tools/basis_tool/_build/native/debug/check/packages.json:12:        "/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/tools/basis_tool/src/check_abi.mbt": {
+tools/basis_tool/_build/native/debug/check/packages.json:25:        "/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/tools/basis_tool/src/fs.mbt": {
+tools/basis_tool/_build/native/debug/check/packages.json:38:        "/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/tools/basis_tool/src/ios_xcresult.mbt": {
+tools/basis_tool/_build/native/debug/check/packages.json:51:        "/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/tools/basis_tool/src/lex.mbt": {
+tools/basis_tool/_build/native/debug/check/packages.json:64:        "/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/tools/basis_tool/src/main.mbt": {
+tools/basis_tool/_build/native/debug/check/packages.json:77:        "/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/tools/basis_tool/src/ui_root.mbt": {
+tools/basis_tool/_build/native/debug/check/packages.json:90:        "/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/tools/basis_tool/src/web_preview.mbt": {
+tools/basis_tool/_build/native/debug/check/packages.json:111:          "fspath": "/Users/draco/.moon/lib/core/builtin"
+tools/basis_tool/_build/native/debug/check/packages.json:116:          "fspath": "/Users/draco/.moon/lib/core/encoding/base64"
+tools/basis_tool/_build/native/debug/check/packages.json:121:          "fspath": "/Users/draco/.moon/lib/core/encoding/utf8"
+tools/basis_tool/_build/native/debug/check/packages.json:126:          "fspath": "/Users/draco/.moon/lib/core/env"
+tools/basis_tool/_build/native/debug/check/packages.json:131:          "fspath": "/Users/draco/.moon/lib/core/hashmap"
+tools/basis_tool/_build/native/debug/check/packages.json:136:          "fspath": "/Users/draco/.moon/lib/core/hashset"
+tools/basis_tool/_build/native/debug/check/packages.json:141:          "fspath": "/Users/draco/.moon/lib/core/json"
+tools/basis_tool/_build/native/debug/check/packages.json:146:          "fspath": "/Users/draco/.moon/lib/core/prelude"
+tools/basis_tool/_build/native/debug/check/packages.json:153:          "fspath": "/Users/draco/.moon/lib/core/builtin"
+tools/basis_tool/_build/native/debug/check/packages.json:158:          "fspath": "/Users/draco/.moon/lib/core/prelude"
+tools/basis_tool/_build/native/debug/check/packages.json:165:          "fspath": "/Users/draco/.moon/lib/core/builtin"
+tools/basis_tool/_build/native/debug/check/packages.json:170:          "fspath": "/Users/draco/.moon/lib/core/prelude"
+tools/basis_tool/_build/native/debug/check/packages.json:173:      "artifact": "/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/tools/basis_tool/_build/native/debug/check/basis_tool.mi",
+tools/basis_tool/_build/native/debug/check/packages.json:178:        "/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/tools/basis_tool/src/check_abi.mbt",
+tools/basis_tool/_build/native/debug/check/packages.json:179:        "/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/tools/basis_tool/src/fs.mbt",
+tools/basis_tool/_build/native/debug/check/packages.json:180:        "/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/tools/basis_tool/src/ios_xcresult.mbt",
+tools/basis_tool/_build/native/debug/check/packages.json:181:        "/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/tools/basis_tool/src/lex.mbt",
+tools/basis_tool/_build/native/debug/check/packages.json:182:        "/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/tools/basis_tool/src/main.mbt",
+tools/basis_tool/_build/native/debug/check/packages.json:183:        "/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/tools/basis_tool/src/ui_root.mbt",
+tools/basis_tool/_build/native/debug/check/packages.json:184:        "/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/tools/basis_tool/src/web_preview.mbt",
+tools/basis_tool/_build/native/debug/check/packages.json:188:        "/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/tools/basis_tool/_build/native/debug/check/basis_tool.mi",
+tools/basis_tool/_build/native/debug/check/packages.json:194:        "/Users/draco/.moon/lib/core/_build/native/release/bundle/encoding/base64/base64.mi:base64",
+tools/basis_tool/_build/native/debug/check/packages.json:196:        "/Users/draco/.moon/lib/core/_build/native/release/bundle/env/env.mi:env",
+tools/basis_tool/_build/native/debug/check/packages.json:198:        "/Users/draco/.moon/lib/core/_build/native/release/bundle/hashmap/hashmap.mi:hashmap",
+tools/basis_tool/_build/native/debug/check/packages.json:200:        "/Users/draco/.moon/lib/core/_build/native/release/bundle/hashset/hashset.mi:hashset",
+tools/basis_tool/_build/native/debug/check/packages.json:202:        "/Users/draco/.moon/lib/core/_build/native/release/bundle/json/json.mi:json",
+tools/basis_tool/_build/native/debug/check/packages.json:204:        "/Users/draco/.moon/lib/core/_build/native/release/bundle/builtin/builtin.mi:moonbitlang/core/builtin",
+tools/basis_tool/_build/native/debug/check/packages.json:206:        "/Users/draco/.moon/lib/core/_build/native/release/bundle/prelude/prelude.mi:prelude",
+tools/basis_tool/_build/native/debug/check/packages.json:208:        "/Users/draco/.moon/lib/core/_build/native/release/bundle/encoding/utf8/utf8.mi:utf8",
+tools/basis_tool/_build/native/debug/check/packages.json:210:        "fluxionlab/basis_tool:/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/tools/basis_tool/src",
+tools/basis_tool/_build/native/debug/check/packages.json:214:        "/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/tools/basis_tool",
+tools/basis_tool/_build/native/debug/check/packages.json:216:        "/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/tools/basis_tool/_build/native/debug/check/all_pkgs.json"
+tools/basis_tool/_build/native/debug/check/packages.json:224:        "/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/tools/basis_tool/src/check_abi.mbt",
+tools/basis_tool/_build/native/debug/check/packages.json:226:        "/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/tools/basis_tool/src/fs.mbt",
+tools/basis_tool/_build/native/debug/check/packages.json:228:        "/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/tools/basis_tool/src/ios_xcresult.mbt",
+tools/basis_tool/_build/native/debug/check/packages.json:230:        "/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/tools/basis_tool/src/lex.mbt",
+tools/basis_tool/_build/native/debug/check/packages.json:232:        "/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/tools/basis_tool/src/main.mbt",
+tools/basis_tool/_build/native/debug/check/packages.json:234:        "/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/tools/basis_tool/src/ui_root.mbt",
+tools/basis_tool/_build/native/debug/check/packages.json:236:        "/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/tools/basis_tool/src/web_preview.mbt",
+tools/basis_tool/_build/native/debug/check/packages.json:241:        "/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/tools/basis_tool/_build/native/debug/check/basis_tool.blackbox_test.mi",
+tools/basis_tool/_build/native/debug/check/packages.json:247:        "/Users/draco/.moon/lib/core/_build/native/release/bundle/encoding/base64/base64.mi:base64",
+tools/basis_tool/_build/native/debug/check/packages.json:249:        "/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/tools/basis_tool/_build/native/debug/check/basis_tool.mi:basis_tool",
+tools/basis_tool/_build/native/debug/check/packages.json:251:        "/Users/draco/.moon/lib/core/_build/native/release/bundle/env/env.mi:env",
+tools/basis_tool/_build/native/debug/check/packages.json:253:        "/Users/draco/.moon/lib/core/_build/native/release/bundle/hashmap/hashmap.mi:hashmap",
+tools/basis_tool/_build/native/debug/check/packages.json:255:        "/Users/draco/.moon/lib/core/_build/native/release/bundle/hashset/hashset.mi:hashset",
+tools/basis_tool/_build/native/debug/check/packages.json:257:        "/Users/draco/.moon/lib/core/_build/native/release/bundle/json/json.mi:json",
+tools/basis_tool/_build/native/debug/check/packages.json:259:        "/Users/draco/.moon/lib/core/_build/native/release/bundle/builtin/builtin.mi:moonbitlang/core/builtin",
+tools/basis_tool/_build/native/debug/check/packages.json:261:        "/Users/draco/.moon/lib/core/_build/native/release/bundle/prelude/prelude.mi:prelude",
+tools/basis_tool/_build/native/debug/check/packages.json:263:        "/Users/draco/.moon/lib/core/_build/native/release/bundle/encoding/utf8/utf8.mi:utf8",
+tools/basis_tool/_build/native/debug/check/packages.json:265:        "fluxionlab/basis_tool_blackbox_test:/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/tools/basis_tool/src",
+tools/basis_tool/_build/native/debug/check/packages.json:270:        "/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/tools/basis_tool",
+tools/basis_tool/_build/native/debug/check/packages.json:272:        "/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/tools/basis_tool/_build/native/debug/check/all_pkgs.json"
+GIT_GREP_PRIVATE_PATH_HITS=NONE

@@ -1,0 +1,20 @@
+=== Merging PR #14 with --merge (no --delete-branch) ===
+=== PR #14 post-merge view ===
+{"baseRefName":"main","headRefName":"web-preview-vertical-spine","headRefOid":"7a2a7534d2fc4f92bed5107faefbaa12a2649767","mergeCommit":{"oid":"45f90a2935af0f9fd4b303dec4b89f731e5ecaff"},"mergedAt":"2026-12-21T16:52:32Z","number":14,"state":"MERGED","url":"https://github.com/fluxionlab/basis/pull/14"}
+=== Post-merge git fetch & ancestor check ===
+From github.com:fluxionlab/basis
+   98172d0..45f90a2  main       -> origin/main
+HEAD=7a2a7534d2fc4f92bed5107faefbaa12a2649767
+origin/web-preview-vertical-spine=7a2a7534d2fc4f92bed5107faefbaa12a2649767
+origin/main=45f90a2935af0f9fd4b303dec4b89f731e5ecaff
+is_ancestor=0 (PASS)
+=== Verify remote branch still exists ===
+7a2a7534d2fc4f92bed5107faefbaa12a2649767	refs/heads/web-preview-vertical-spine
+=== Verify .deps/* cleanliness ===
+.deps/delta: 7a803b7c2da4c4f4e5f927fd14d47aaf78712b8e status=0
+.deps/layout: 4639a577273d97fd9635fa73a875f631819d268f status=0
+.deps/locus: 51ecabf64e1aa16a222e028e22092f531191ebab status=0
+.deps/headless: c0b970aba56d39059986fb3fc1bf9ca65e6ab001 status=0
+=== git status -sb ===
+## web-preview-vertical-spine...origin/web-preview-vertical-spine
+?? docs/web-preview-vertical-spine/

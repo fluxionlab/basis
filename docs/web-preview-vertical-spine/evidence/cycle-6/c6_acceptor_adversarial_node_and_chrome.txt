@@ -1,0 +1,17 @@
+NODE_PROBE1_DIRECT_FOCUS: PASS {"dragBeforeFocus":false,"activeIsPwd":true,"scrollTop":318,"blurOnScroll":0,"pendingTimersBeforeDispose":2}
+NODE_PROBE2_BG_TAP_POINTERUP: PASS {"dragBeforeFocus":false,"activeIsPwd":true,"scrollTop":318,"blurOnScroll":0,"pendingTimersBeforeDispose":2}
+NODE_PROBE2B_BG_TAP_WINDOW_POINTERUP_OUTSIDE: PASS {"dragBeforeFocus":false,"activeIsPwd":true,"scrollTop":318,"blurOnScroll":0,"pendingTimersBeforeDispose":2}
+NODE_PROBE2C_SCROLLBAR_SWALLOWED_POINTERUP_POINTERMOVE_BUTTONS0: PASS {"dragBeforeFocus":false,"activeIsPwd":true,"scrollTop":318,"blurOnScroll":0,"pendingTimersBeforeDispose":2}
+NODE_PROBE3_OVERSCROLL_WHEEL_UP: PASS {"dragBeforeFocus":false,"activeIsPwd":true,"scrollTop":318,"blurOnScroll":0,"pendingTimersBeforeDispose":2}
+NODE_PROBE4_MID_SCROLL_WHEEL_IMMEDIATE_FOCUS: PASS {"dragBeforeFocus":true,"activeIsPwd":true,"scrollTop":318,"blurOnScroll":0,"pendingTimersBeforeDispose":2}
+NODE_PROBE5_BOUNDARY_TOUCHMOVE_IMMEDIATE_FOCUS: PASS {"dragBeforeFocus":true,"activeIsPwd":true,"scrollTop":318,"blurOnScroll":0,"pendingTimersBeforeDispose":2}
+NODE_PROBE6_RECONNECT_MID_TTL: PASS {"pendingBeforeTouch":1,"pendingAfterTouch":2,"pendingAfterReconnect":1,"disposeOk":true,"disposePending":0}
+CHROME_TEST1_DIRECT_FOCUS_AUTOSCROLL: PASS {"activeIsPwd":true,"scrollTop":318,"blurOnScrollDelta":0}
+CHROME_TEST2_REAL_CLICK_BG_THEN_FOCUS_AUTOSCROLL: PASS {"dragBeforeFocus":false,"activeIsPwd":true,"scrollTop":414,"blurOnScrollDelta":0}
+CHROME_TEST3_REAL_OVERSCROLL_WHEEL_THEN_FOCUS_AUTOSCROLL: PASS {"dragBeforeFocus":false,"activeIsPwd":true,"scrollTop":414,"blurOnScrollDelta":0}
+CHROME_TEST4_REAL_WHEEL_BLURS_FOCUSED_IME_INPUT: PASS {"activeIsEmail":false,"isComposing":false,"scrollTop":414,"blurOnScroll":1}
+CHROME_TEST5_MID_SCROLL_WHEEL_IMMEDIATE_FOCUS: PASS {"activeIsPwd":true,"scrollTop":414,"blurOnScrollDelta":0}
+CHROME_TEST6_CLICK_PARTIALLY_VISIBLE_INPUT: PASS {"activeIsPwd":true,"scrollTop":368,"blurOnScroll":0,"x":52,"y":839,"beforeScrollTop":368,"pwdTop":834,"pwdBottom":878,"svBottom":844}
+CHROME_TEST7_RECONNECT_AND_DISPOSE_CLEAN: PASS {"pendingBeforeTouch":0,"pendingAfterTouch":1,"reconOk":1,"oldTimerCleared":true,"newDragFalse":true,"disp":{"ok":true,"clean":1,"instanceId":8,"liveTexts":0,"liveViews":0,"liveImages":0,"activeObjectUrls":0,"pendingTimers":0,"retireViolations":0}}
+CHROME_TEST8_DEF03_AND_DEF05_NON_REGRESSION: PASS {"scrollsAfterFrac":0,"scrollsAfterClamp":0,"afterDownlink":{"activeIsTf":false,"isComposing":false,"value":"reset_ok"},"submits":1,"dispOk":true}
+ALL_ACCEPTOR_ADVERSARIAL_PROBES_PASS

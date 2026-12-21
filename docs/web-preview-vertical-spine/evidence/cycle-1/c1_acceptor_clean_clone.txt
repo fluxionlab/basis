@@ -1,0 +1,46 @@
+=== c=1 Independent Acceptor Verification (Clean Clone) ===
+Commit verified: 778a92f3b70e5bdabd970eedcae3273117ff80dd
+Baseline commit: 6f549e857ae5c0d97c64eb28f2d52880798d3391
+Environment: isolated temporary git clone (detached HEAD at 778a92f), linked read-only .deps/{delta,layout,locus,headless} via scripts/ensure-deps.sh, cleaned up after verification.
+
+1. bash scripts/test-web-ui.sh
+   Exit code: 0
+   Summary: passed=6 failed=0 unknown=0 m01_checks_passed=6/7 m01_checks_remaining=1
+   - [1/6] scripts/basis-tool.sh two-level _build/negative.* fallback & negative isolation: PASS
+   - [2/6] All 9 bridge entries (7 built-in + --custom + chmod -R a-w --external-mod), Uint8Array<->Bytes, rAF coalescing & dispose=1: PASS
+   - [3/6 & 4/6] serve-web --port 0 static serving, --open hook, default assets fallback, 21x 403 traversal/encoding + 12x 404 metadata filters & 0-write proof: PASS
+   - [5/6] --watch SSE reload / sibling package reload / build_error / last-good-bundle preservation / new-client error sync / recovery / asset reload & --custom N-01 ignore( re-validation + auto-import sync: PASS
+   - [6/6] Restricted PATH (trap shadow + python3/npm-absent clean PATH): PASS
+
+2. bash scripts/preview-web-ui.sh --build-only
+   Exit code: 0
+   Output: Built Web UI preview bundle: bytes=2917473
+
+3. python3 scripts/check-ui-facade.py --self-test-mutations
+   Exit code: 0
+   17 negative mutations rejected; leaked=0 ignore_hits=0 unknown=0
+
+4. Formatting, Cross-target Typecheck & Strict C11 Check
+   - moon fmt --check ./src README.mbt.md: exit 0
+   - moon check --deny-warn --target native ./src ./src/app ./src/ui_wire ./src/ui ./src/ui_demos ./src/ui_native: exit 0
+   - moon check --deny-warn --target js ./src ./src/app ./src/ui_wire ./src/ui ./src/ui_demos: exit 0
+   - moon check --deny-warn --target wasm-gc ./src ./src/app ./src/ui_wire ./src/ui ./src/ui_demos: exit 0
+   - (cd tools/basis_tool && moon fmt --check && moon check --deny-warn --target native): exit 0
+   - clang -std=c11 -Wall -Wextra -Werror -I "$HOME/.moon/include" -fsyntax-only tools/basis_tool/src/web_server_stub.c: exit 0
+   - bash scripts/test-native-host-gate.sh: exit 0
+
+5. Independent Adversarial Probes (beyond test-web-ui.sh)
+   - Direct CLI `scripts/basis-tool.sh gen-web-wrapper <basis_root> <wrapper_dir>` (positional Builtin) + `moon build --target js --release --deny-warn ./src/entry`: PASS
+   - Direct CLI `scripts/basis-tool.sh gen-web-wrapper --basis-root <basis_root> --out <wrapper_dir> --custom docs/ui-v2/custom_root_template.mbt custom_orders_root` + `moon build --target js --release --deny-warn ./src/entry`: PASS
+   - Invalid `--port 70000` rejected (non-zero exit): PASS
+   - Mutually exclusive `--custom` + `--external-mod` rejected (non-zero exit): PASS
+   - Wrapper directory inside `basis/src` rejected (non-zero exit): PASS
+   - Verified moonc v1.0.0-rc2 diagnostic formats (type error [4014] & promoted warning [0002]) match `parse_bracket_location` + `── ` message extraction + non-0xxx priority logic in `tools/basis_tool/src/web_preview.mbt`.
+   - Verified `validate_rel_path` in `tools/basis_tool/src/web_server_stub.c` aligns with `scripts/build-ios-ui.sh:259-290` (including `_`-prefixed directories blocked 404 while `_`-prefixed regular files allowed, and post-`realpath` re-validation blocking internal symlinks to hidden/metadata targets).
+
+6. R11 Redlines & Cleanliness
+   - Locked Phase 1 files & 3 public .mbti diff count vs baseline 6f549e8: 0
+   - platforms/web_ui/ *.c / *.h count: 0
+   - Private absolute path scan in changed files: NO_PRIVATE_PATHS
+   - Upstream .deps/{delta,layout,locus,headless} git status --porcelain: 0/0/0/0
+   - Clean clone temporary directory removed after verification.

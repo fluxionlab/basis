@@ -1,0 +1,8 @@
+=== Negative Mutation Proofs (M-02.S1) ===
+baseline_clean: 5/5 PASS
+  [CAUGHT] mut1_scroll_echo_fence_disabled: clean=PASS mutant=FAIL
+  [CAUGHT] mut2_stale_image_guard_disabled: clean=PASS mutant=FAIL
+  [CAUGHT] mut3_text_version_fence_disabled: clean=PASS mutant=FAIL
+  [CAUGHT] mut4_text_ime_fence_disabled: clean=PASS mutant=FAIL
+  [CAUGHT] mut5_capture_blur_removed: clean=PASS mutant=FAIL
+negative_mutations_caught=5/5

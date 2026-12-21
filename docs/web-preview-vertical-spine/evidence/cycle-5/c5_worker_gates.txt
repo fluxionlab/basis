@@ -1,0 +1,72 @@
+=== [1] test-web-ui.sh ===
+==> [web_ui] Verified disjoint external workspace: /private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-web-e2e.SaRNts
+==> [web_ui 1/7] Verifying scripts/basis-tool.sh two-level _build/negative.* fallback...
+Finished. moon: ran 34 tasks, now up to date
+Artifacts:
+  fluxionlab/basis_tool  native  /Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/_build/negative.webtest.1RdnRo/_build/basis_tool/native/release/build/basis_tool.exe
+    [PASS] basis-tool.sh two-level fallback & negative isolation verified.
+==> [web_ui 2/7] Preparing read-only external multi-package workspace & assets...
+    Building Mode 1 (built-in 7 roots)...
+Built Web UI preview bundle: out=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-web-e2e.SaRNts/out_builtin bundle=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-web-e2e.SaRNts/out_builtin/bundle.js bytes=2917473
+    Building Mode 2 (--custom single-file template) & qualifying negative custom roots...
+Built Web UI preview bundle: out=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-web-e2e.SaRNts/out_custom bundle=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-web-e2e.SaRNts/out_custom/bundle.js bytes=2099017
+    Building Mode 3 (--external-mod chmod -R a-w via relative paths)...
+Built Web UI preview bundle: out=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-web-e2e.SaRNts/out_ext bundle=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-web-e2e.SaRNts/out_ext/bundle.js bytes=2081958
+    [PASS] All 9 bridge entries (7 built-in + --custom + chmod -R a-w --external-mod), Uint8Array<->Bytes, rAF coalescing & dispose=1 verified.
+==> [web_ui 3/7 & 4/7] Verifying serve-web --port 0 static serving, --open hook & /__assets/ security...
+    [PASS] serve-web --port 0 static serving, default assets fallback, 403/404 filters & 0-write proof verified.
+==> [web_ui 5/7] Verifying --watch SSE reload / build_error / survival / recovery & --custom N-01...
+    [PASS] --watch SSE reload / build_error / new-client sync / recovery & --custom N-01 verified.
+==> [web_ui 6/7] Verifying preview-web-ui.sh under restricted PATH without python3 or npm...
+Built Web UI preview bundle: out=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-web-e2e.SaRNts/out_restricted_trap bundle=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-web-e2e.SaRNts/out_restricted_trap/bundle.js bytes=2081958
+Built Web UI preview bundle: out=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-web-e2e.SaRNts/out_restricted_clean bundle=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/basis-web-e2e.SaRNts/out_restricted_clean/bundle.js bytes=2917473
+    [PASS] Restricted PATH (trap shadow + python3/npm-absent clean PATH) verified.
+==> [web_ui 7/7] Verifying production platforms/web_ui/ ES Modules across built-in, --custom & read-only --external-mod...
+    [PASS] Structural 14 ViewKind/17 DownlinkOp check, all 7 built-in + --custom + ro --external-mod DOM host, hit-through, A->B->A, rAF coalescing & main.js overlay verified.
+==> [web_ui M-02 1/4] Verifying R5 complex typography (hard newlines, Intl.Segmenter + fallback, max_lines/ellipsis, font_weight, text_align)...
+    [PASS] R5 complex typography (hard newlines, Segmenter + fallback, Emoji, max_lines/ellipsis, weight/align) verified.
+==> [web_ui M-02 2/4] Verifying R7 async images (asset://, memory:// PNG/RGBA8, SRC_IN tint, URL revoke, external block & R-04 race)...
+    [PASS] R7 async images (PNG/RGBA8 memory://, asset:// live HTTP, SRC_IN tint, URL revoke, external block & R-04 race) verified.
+==> [web_ui M-02 3/4] Verifying R8.1 ScrollView & 50,000-row VirtualList zero-echo scrolling (R-04 scroll race)...
+    [PASS] R8.1 50k VirtualList bounded DOM, wheel/touchmove blur, DEF-04 focus auto-scroll & DEF-05 floor/clamp echo fence verified.
+==> [web_ui M-02 4/4] Verifying R8.2 TextField/MultilineTextField attrs, version/IME fence, Enter submit & blur rules...
+    [PASS] R8.2 TextField/MultilineTextField attrs, version/IME fence, DEF-03 downlink blur reset, Enter submit & blur verified.
+==> [web_ui] Summary: passed=11 failed=0 unknown=0 m01_checks_passed=7/7 m01_checks_remaining=0 m02_capabilities_passed=4/4 m02_capabilities_remaining=0
+=== [2] preview-web-ui.sh --build-only ===
+Built Web UI preview bundle: out=/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/_build/web_ui bundle=/Users/draco/Work/fluxionlab/basis/web-preview-vertical-spine/_build/web_ui/bundle.js bytes=2917473
+=== [3] check-ui-facade.py + --self-test-mutations ===
+UI facade check passed: ui_values=18 ui_types=39 ui_methods=436 builders=11 blueprints=7 leaked=0 ignore_hits=0 unknown=0
+  [PASS negative mutation rejected] ui_unauthorized_top_level_fn: src/ui/pkg.generated.mbti violation: leaked=0 ([]) unknown=1 (['val:debug_dump_tree'])
+  [PASS negative mutation rejected] ui_software_canvas_backing_type_leak: src/ui/pkg.generated.mbti violation: leaked=1 (['decl:type SoftwareCanvasBacking']) unknown=0 ([])
+  [PASS negative mutation rejected] ui_golden_symbol_leak: src/ui/pkg.generated.mbti violation: leaked=1 (['val:nav_canvas_golden_root']) unknown=0 ([])
+  [PASS negative mutation rejected] ui_builder_missing_mount: src/ui/pkg.generated.mbti missing facade items: values=[] types=[] impls=[] missing_methods=['ButtonBuilder::mount'] (total_missing_methods=1)
+  [PASS negative mutation rejected] ui_raw_hook_method_leak: src/ui/pkg.generated.mbti violation: leaked=1 (['method:UiApp::canvas_pointer_raw']) unknown=0 ([])
+  [PASS negative mutation rejected] demo_blueprint_ignore_injected: non-comment `ignore(` found in UI business blueprints/README: hits=1 (/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmpgf5_eodk/showcase.mbt:[216])
+  [PASS negative mutation rejected] readme_ui_block_ignore_injected: non-comment `ignore(` found in UI business blueprints/README: hits=1 (/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmpgf5_eodk/README_bad.mbt.md:[262])
+  [PASS negative mutation rejected] root_pkg_extra_export: src/pkg.generated.mbti leaked/extra exports: values=['leaked_root_helper'] types=[] methods=[] impls=[]
+  [PASS negative mutation rejected] app_pkg_missing_phase1_root: src/app/pkg.generated.mbti missing Phase 1 root(s): ['canvas']
+  [PASS negative mutation rejected] ui_struct_field_backing_leak: src/ui/pkg.generated.mbti violation: leaked=1 (['field:VirtualView.mut canvas_backing : SoftwareCanvasBacking?']) unknown=0 ([])
+  [PASS negative mutation rejected] ui_missing_whitelisted_method: src/ui/pkg.generated.mbti missing facade items: values=[] types=[] impls=[] missing_methods=['ButtonBuilder::on_press'] (total_missing_methods=1)
+  [PASS negative mutation rejected] ui_opaque_struct_public_field_leak: src/ui/pkg.generated.mbti violation: leaked=1 (['opaque_field:UiApp.core_state : Int32']) unknown=0 ([])
+  [PASS negative mutation rejected] ui_opaque_struct_missing_private_marker: src/ui/pkg.generated.mbti violation: leaked=1 (['missing_private_fields:ViewCtx']) unknown=0 ([])
+  [PASS negative mutation rejected] ui_public_struct_forbidden_field_word: src/ui/pkg.generated.mbti violation: leaked=1 (['field:UiStats.debug_hook_raw : Int32']) unknown=0 ([])
+  [PASS negative mutation rejected] endurance_demo_missing_required: missing required UI business blueprint: /var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmpj5yvy070/src/ui_demos/endurance_demo.mbt
+  [PASS positive control] string_literal_ignore_allowed
+  [PASS negative mutation rejected] ignore_after_string_and_char_quote: non-comment `ignore(` found in UI business blueprints/README: hits=1 (/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmpj5yvy070/bad_after_str.mbt:[216])
+  [PASS negative mutation rejected] ignore_inside_string_interpolation: non-comment `ignore(` found in UI business blueprints/README: hits=1 (/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmpj5yvy070/bad_interp.mbt:[216])
+UI facade qualification passed: mutations_rejected=17 ui_values=18 ui_types=39 ui_methods=436 builders=11 blueprints=7 leaked=0 ignore_hits=0 unknown=0
+=== [4] moon fmt & check (native + js) ===
+Finished. moon: no work to do
+Finished. moon: no work to do
+Finished. moon: no work to do
+=== [5] tools/basis_tool fmt & check ===
+Finished. moon: no work to do
+Finished. moon: no work to do
+=== [6] test-native-host-gate.sh ===
+Native host gate self-tests passed.
+=== [7] R11 red-line checks ===
+web_ui C/H files: 0
+locked_and_mbti_diff=EMPTY
+private_abs_path_hits=EMPTY
+deps_all_clean=YES
+ALL_C5_GATES_PASS

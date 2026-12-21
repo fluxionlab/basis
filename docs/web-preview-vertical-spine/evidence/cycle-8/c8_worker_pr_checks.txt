@@ -1,0 +1,6 @@
+=== Final PR #14 checks (clean) ===
+check (macos-latest)	pass	1h28m59s	https://github.com/fluxionlab/basis/actions/runs/50833145383/job/156885349687	
+check (ubuntu-24.04, true)	pass	34m49s	https://github.com/fluxionlab/basis/actions/runs/50833145383/job/156885350451	
+check (ubuntu-latest)	pass	18m2s	https://github.com/fluxionlab/basis/actions/runs/50833145383/job/156885350293	
+=== Final PR #14 checks JSON ===
+[{"bucket":"pass","completedAt":"2026-12-21T15:41:05Z","link":"https://github.com/fluxionlab/basis/actions/runs/50833145383/job/156885350293","name":"check (ubuntu-latest)","startedAt":"2026-12-21T15:23:03Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"2026-12-21T16:51:58Z","link":"https://github.com/fluxionlab/basis/actions/runs/50833145383/job/156885349687","name":"check (macos-latest)","startedAt":"2026-12-21T15:22:59Z","state":"SUCCESS","workflow":"CI"},{"bucket":"pass","completedAt":"2026-12-21T15:57:47Z","link":"https://github.com/fluxionlab/basis/actions/runs/50833145383/job/156885350451","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T15:22:58Z","state":"SUCCESS","workflow":"CI"}]

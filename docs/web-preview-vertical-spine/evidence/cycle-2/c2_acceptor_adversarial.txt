@@ -1,0 +1,42 @@
+=== [10] strict C11 syntax check on web_server_stub.c ===
+PASS clang strict C11
+=== [11] test-native-host-gate.sh ===
+Native host gate self-tests passed.
+=== [12] R11 redline checks ===
+LOCKED_DIFF=[]
+WEB_CH=[]
+PRIV_HITS=[]
+dep delta status=[]
+dep layout status=[]
+dep locus status=[]
+dep headless status=[]
+PASS R11 redlines
+=== [ADV-1] Real HTTP static routes for all ES Modules ===
+SERVER_URL=http://127.0.0.1:53012
+HTTP / => 200 text/html; charset=utf-8
+HTTP /styles.css => 200 text/css; charset=utf-8
+HTTP /main.js => 200 text/javascript; charset=utf-8
+HTTP /host.js => 200 text/javascript; charset=utf-8
+HTTP /wire.js => 200 text/javascript; charset=utf-8
+HTTP /text_measurer.js => 200 text/javascript; charset=utf-8
+HTTP /__bundle.js => 200 text/javascript; charset=utf-8
+=== [ADV-2] Adversarial Node probes (ReorderChildren focus, Pointer coords, Canvas active_text_ids, BoxStyle toggles, pushEnv) ===
+PROBE_A_CASE1_FOCUSED_MOVED=true movedCount=1
+PROBE_A_CASE2_FOCUSED_MOVED=false movedCount=1
+PROBE_D_POINTER_LOCAL_COORDS=PASS (12.5, 13.25)
+node:internal/process/promises:324
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+AssertionError [ERR_ASSERTION]: root 3 must have CanvasView
+    at [stdin]:189:3
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v26.13.0

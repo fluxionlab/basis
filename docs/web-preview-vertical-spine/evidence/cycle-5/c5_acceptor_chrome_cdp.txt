@@ -1,0 +1,7 @@
+CHROME_TEST1_DIRECT_FOCUS_AUTOSCROLL: {"activeIsPwd":true,"scrollTop":414,"blurOnScroll":0}
+CHROME_TEST2_REAL_CLICK_BG_THEN_FOCUS_AUTOSCROLL: {"dragBeforeFocus":true,"activeIsPwd":false,"scrollTop":414,"blurOnScrollDelta":1}
+CHROME_TEST3_REAL_OVERSCROLL_WHEEL_THEN_FOCUS_AUTOSCROLL: {"dragBeforeFocus":true,"activeIsPwd":false,"scrollTop":414,"blurOnScrollDelta":1}
+CHROME_TEST4_WHEEL_DOWN_BLURS_AND_CLEARS_IME: {"activeIsEmail":false,"isComposing":false,"scrollTop":414}
+Error: {"exceptionId":1,"text":"Uncaught (in promise) TypeError: Cannot read properties of null (reading 'el')","lineNumber":77,"columnNumber":33,"scriptId":"14","stackTrace":{"callFrames":[{"functionName":"","scriptId":"14","url":"","lineNumber":76,"columnNumber":32}]},"exception":{"type":"object","subtype":"error","className":"TypeError","description":"TypeError: Cannot read properties of null (reading 'el')\n    at <anonymous>:77:33","objectId":"4074480140998292234.2.1"}}
+    at evalJs ([stdin]:26:35)
+    at async main ([stdin]:150:15)

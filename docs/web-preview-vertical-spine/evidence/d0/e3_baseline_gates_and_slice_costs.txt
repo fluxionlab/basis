@@ -1,0 +1,11 @@
+=== Baseline C-01 & C-02 existence check (before implementation) ===
+MISSING_EXPECTED_RED: scripts/preview-web-ui.sh
+MISSING_EXPECTED_RED: scripts/test-web-ui.sh
+MISSING_EXPECTED_RED: platforms/web_ui/index.html
+=== Baseline C-03 6-gate slice run & per-gate cost measurement ===
+GATE name=1_moon_fmt rc=0 elapsed_ms=34
+GATE name=2_ui_facade rc=0 elapsed_ms=58
+GATE name=3_ui_facade_mutations rc=0 elapsed_ms=69
+GATE name=4_moon_check_js rc=0 elapsed_ms=44
+GATE name=5_moon_test_js_isomorphic rc=0 elapsed_ms=8511
+GATE name=6_deps_clean rc=0 elapsed_ms=69

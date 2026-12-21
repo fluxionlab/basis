@@ -1,0 +1,7 @@
+SERVER_URL=http://127.0.0.1:50801/
+CHROME_TEST1_DIRECT_FOCUS_AUTOSCROLL: {"activeIsPwd":true,"scrollTop":414,"blurOnScrollDelta":0}
+CHROME_TEST2_REAL_CLICK_BG_THEN_FOCUS_AUTOSCROLL: {"dragBeforeFocus":false,"activeIsPwd":true,"scrollTop":414,"blurOnScrollDelta":0}
+CHROME_TEST3_REAL_OVERSCROLL_WHEEL_THEN_FOCUS_AUTOSCROLL: {"dragBeforeFocus":false,"activeIsPwd":true,"scrollTop":414,"blurOnScrollDelta":0}
+CHROME_TEST4_WHEEL_DOWN_BLURS_AND_CLEARS_IME: {"activeIsEmail":false,"isComposing":false,"scrollTop":414,"blurOnScroll":1}
+CHROME_DISPOSE: {"ok":true,"clean":1,"instanceId":2,"liveTexts":0,"liveViews":0,"liveImages":0,"activeObjectUrls":0,"pendingTimers":0,"retireViolations":0}
+CHROME_ALL_PASS
