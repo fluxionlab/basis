@@ -251,6 +251,41 @@ export async function bootWebPreview(win = globalThis, options = {}) {
     return activeHost;
   }
 
+  function currentEnvForAction() {
+    if (toolbar) return toolbar.getEnv();
+    if (activeHost) return activeHost.getEnvironment();
+    return readBrowserEnv(win, viewportEl);
+  }
+
+  function syncToolbarFromHost(host = activeHost) {
+    if (toolbar && host && typeof host.getEnvironment === "function") {
+      toolbar.syncFromEnv(host.getEnvironment());
+    }
+  }
+
+  function resetPreviewToInitial() {
+    const curEnv = currentEnvForAction();
+    replay.clearHistory();
+    replay.setInitialEnv(curEnv);
+    const nextHost = remountFresh(curEnv);
+    syncToolbarFromHost(nextHost);
+    return nextHost;
+  }
+
+  function importTraceJsonAndReplay(jsonStr) {
+    const res = replay.importJson(jsonStr, { replace: true });
+    if (!res.ok) return res;
+    const targetEnv = replay.getInitialEnv() || currentEnvForAction();
+    const nextHost = remountFresh(targetEnv);
+    const replayResult = replay.replayAll({
+      host: nextHost,
+      fallbackEnv: targetEnv,
+      truncateOnFailure: true,
+    });
+    syncToolbarFromHost(nextHost);
+    return { ok: replayResult.ok, trace: res.trace, replayResult };
+  }
+
   async function performHotReload(info = { kind: "bundle", gen: 0 }) {
     if (!replay.isPreserveState()) {
       if (win.location && typeof win.location.reload === "function") {
@@ -264,7 +299,7 @@ export async function bootWebPreview(win = globalThis, options = {}) {
     }
     reloadInFlight = true;
     try {
-      const currentEnv = toolbar ? toolbar.getEnv() : (activeHost ? activeHost.getEnvironment() : readBrowserEnv(win, viewportEl));
+      const currentEnv = currentEnvForAction();
       const initialEnv = replay.getInitialEnv() || currentEnv;
       if (activeHost) {
         lastDisposeResult = activeHost.dispose();
@@ -282,9 +317,7 @@ export async function bootWebPreview(win = globalThis, options = {}) {
         fallbackEnv: currentEnv,
         truncateOnFailure: true,
       });
-      if (toolbar) {
-        toolbar.syncFromEnv(activeHost.getEnvironment());
-      }
+      syncToolbarFromHost(activeHost);
       hmrCount += 1;
       lastHotReload = {
         gen: nextGen,
@@ -353,17 +386,15 @@ export async function bootWebPreview(win = globalThis, options = {}) {
         replay.stepForward({
           host: activeHost,
           remount: (env) => remountFresh(env),
-          env: activeHost ? activeHost.getEnvironment() : readBrowserEnv(win, viewportEl),
+          env: currentEnvForAction(),
         });
+        syncToolbarFromHost(activeHost);
       });
     }
     const resetEl = doc.getElementById("basis-replay-reset");
     if (resetEl && typeof resetEl.addEventListener === "function") {
       resetEl.addEventListener("click", () => {
-        const currentEnv = activeHost ? activeHost.getEnvironment() : readBrowserEnv(win, viewportEl);
-        replay.clearHistory();
-        replay.setInitialEnv(currentEnv);
-        remountFresh(currentEnv);
+        resetPreviewToInitial();
       });
     }
     const exportEl = doc.getElementById("basis-replay-export");
@@ -388,15 +419,7 @@ export async function bootWebPreview(win = globalThis, options = {}) {
         if (!file) return;
         try {
           const text = typeof file.text === "function" ? await file.text() : "";
-          const imported = replay.importJson(text, { replace: true });
-          if (imported.ok) {
-            const targetEnv = replay.getInitialEnv() || (activeHost ? activeHost.getEnvironment() : readBrowserEnv(win, viewportEl));
-            const nextHost = remountFresh(targetEnv);
-            replay.replayAll({ host: nextHost, fallbackEnv: targetEnv, truncateOnFailure: true });
-            if (toolbar) {
-              toolbar.syncFromEnv(nextHost.getEnvironment());
-            }
-          }
+          importTraceJsonAndReplay(text);
         } finally {
           fileInput.value = "";
         }
@@ -510,23 +533,8 @@ export async function bootWebPreview(win = globalThis, options = {}) {
       toolbar,
       hotReload: (info) => performHotReload(info),
       refreshAssets: (info) => handleAssetsReload(info),
-      resetToInitial: () => {
-        const curEnv = toolbar ? toolbar.getEnv() : (activeHost ? activeHost.getEnvironment() : readBrowserEnv(win, viewportEl));
-        replay.clearHistory();
-        replay.setInitialEnv(curEnv);
-        const h = remountFresh(curEnv);
-        if (toolbar) toolbar.syncFromEnv(h.getEnvironment());
-        return h;
-      },
-      importTraceAndReplay: (jsonStr) => {
-        const res = replay.importJson(jsonStr, { replace: true });
-        if (!res.ok) return res;
-        const targetEnv = replay.getInitialEnv() || (activeHost ? activeHost.getEnvironment() : readBrowserEnv(win, viewportEl));
-        const nextHost = remountFresh(targetEnv);
-        const replayResult = replay.replayAll({ host: nextHost, fallbackEnv: targetEnv, truncateOnFailure: true });
-        if (toolbar) toolbar.syncFromEnv(nextHost.getEnvironment());
-        return { ok: replayResult.ok, trace: res.trace, replayResult };
-      },
+      resetToInitial: () => resetPreviewToInitial(),
+      importTraceAndReplay: (jsonStr) => importTraceJsonAndReplay(jsonStr),
       get hmrCount() {
         return hmrCount;
       },

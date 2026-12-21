@@ -705,23 +705,22 @@ export function createPreviewToolbar(options = {}) {
     }
   }
 
+  function isDarkModeShortcut(ev) {
+    if (!ev || ev.defaultPrevented || ev.isComposing === true) return false;
+    if (ev.altKey !== true || ev.ctrlKey || ev.metaKey || ev.shiftKey) return false;
+    const key = typeof ev.key === "string" ? ev.key : "";
+    const code = typeof ev.code === "string" ? ev.code : "";
+    // Standard Alt+D ("d" / "D") and macOS physical Option+D (key "∂", code "KeyD").
+    return key === "d" || key === "D" || (code === "KeyD" && (key === "∂" || key === ""));
+  }
+
   function onKeyDown(ev) {
-    if (disposed || !ev) return;
-    if (ev.defaultPrevented) return;
-    if (
-      ev.altKey === true &&
-      !ev.ctrlKey &&
-      !ev.metaKey &&
-      !ev.shiftKey &&
-      typeof ev.key === "string" &&
-      (ev.key === "d" || ev.key === "D")
-    ) {
-      if (isEditableTarget(ev.target, doc)) {
-        return;
-      }
-      if (typeof ev.preventDefault === "function") ev.preventDefault();
-      toggleDarkMode({ manual: true, emit: true });
+    if (disposed || !isDarkModeShortcut(ev)) return;
+    if (isEditableTarget(ev.target, doc)) {
+      return;
     }
+    if (typeof ev.preventDefault === "function") ev.preventDefault();
+    toggleDarkMode({ manual: true, emit: true });
   }
 
   function attach() {

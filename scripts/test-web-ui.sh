@@ -7207,20 +7207,42 @@ const handled = win.dispatchKey({ key: "d", altKey: true, target: doc.body });
 assert.equal(handled.defaultPrevented, true);
 assert.equal(tb.getEnv().darkMode, false, "Alt+D outside editable must toggle theme");
 
-// Negative controls: Alt+D inside INPUT, TEXTAREA, SELECT, contenteditable MUST be ignored.
+// DEF-M02-01 regression: macOS Option+D dispatches { altKey: true, key: "∂", code: "KeyD" }.
+const macHandled = win.dispatchKey({ key: "∂", code: "KeyD", altKey: true, target: doc.body });
+assert.equal(macHandled.defaultPrevented, true, "macOS Option+D must call preventDefault()");
+assert.equal(tb.getEnv().darkMode, true, "macOS Option+D must toggle darkMode");
+const macHandledBack = win.dispatchKey({ key: "∂", code: "KeyD", altKey: true, target: doc.body });
+assert.equal(macHandledBack.defaultPrevented, true);
+assert.equal(tb.getEnv().darkMode, false, "macOS Option+D second press must toggle back to Light");
+
+// Negative controls: Alt+D (incl. macOS Option+D) inside INPUT, TEXTAREA, SELECT, contenteditable or isComposing MUST be ignored.
 const countBefore = emitted.length;
 const ceEl = makeEl("div");
 ceEl.isContentEditable = true;
 const ceAttrEl = makeEl("div");
 ceAttrEl.setAttribute("contenteditable", "true");
+const shortcutVariants = [
+  { key: "d", altKey: true },
+  { key: "D", altKey: true },
+  { key: "∂", code: "KeyD", altKey: true },
+];
 for (const focusTarget of [makeEl("input"), makeEl("textarea"), makeEl("select"), ceEl, ceAttrEl]) {
-  const ev = win.dispatchKey({ key: "D", altKey: true, target: focusTarget });
-  assert.equal(ev.defaultPrevented, false, `Alt+D must be ignored in ${focusTarget.tagName}`);
+  for (const variant of shortcutVariants) {
+    const ev = win.dispatchKey({ ...variant, target: focusTarget });
+    assert.equal(ev.defaultPrevented, false, `Alt+D (${variant.key}) must be ignored in ${focusTarget.tagName}`);
+    assert.equal(tb.getEnv().darkMode, false);
+  }
+}
+for (const variant of shortcutVariants) {
+  const compEv = win.dispatchKey({ ...variant, isComposing: true, target: doc.body });
+  assert.equal(compEv.defaultPrevented, false, `Alt+D (${variant.key}) must be ignored during IME composition`);
   assert.equal(tb.getEnv().darkMode, false);
 }
 doc.activeElement = makeEl("input");
-win.dispatchKey({ key: "d", altKey: true, target: doc.body });
-assert.equal(tb.getEnv().darkMode, false, "Alt+D must check doc.activeElement as well");
+for (const variant of shortcutVariants) {
+  win.dispatchKey({ ...variant, target: doc.body });
+  assert.equal(tb.getEnv().darkMode, false, `Alt+D (${variant.key}) must check doc.activeElement as well`);
+}
 doc.activeElement = null;
 assert.equal(emitted.length, countBefore, "ignored shortcuts must emit 0 frames");
 
@@ -7652,9 +7674,63 @@ try {
   assert.equal(state.host.getEnvironment().fontScale, 1.35);
   assert.equal(state.host.getEnvironment().keyboardInset, 300);
 
+  // DEF-M02-02 regression: multi-env trace Step & Reset must keep host, toolbar, viewport, frame & overlays 100% synced!
+  const assertEnvSynced = (label) => {
+    const hEnv = state.host.getEnvironment();
+    const tEnv = state.toolbar.getEnv();
+    assert.deepEqual(tEnv, hEnv, `${label}: toolbar.getEnv() must match host.getEnvironment()`);
+    assert.equal(byId.get("basis-viewport").style.width, `${hEnv.width}px`, `${label}: viewport width`);
+    assert.equal(byId.get("basis-viewport").style.height, `${hEnv.height}px`, `${label}: viewport height`);
+    assert.equal(byId.get("basis-viewport-frame").style.width, `${hEnv.width}px`, `${label}: frame width`);
+    assert.equal(byId.get("basis-viewport-frame").style.height, `${hEnv.height}px`, `${label}: frame height`);
+    assert.equal(byId.get("basis-env-dark").getAttribute("aria-pressed"), hEnv.darkMode ? "true" : "false", `${label}: dark button`);
+    assert.equal(byId.get("basis-env-dark").textContent, hEnv.darkMode ? "Dark" : "Light", `${label}: dark button text`);
+    assert.equal(byId.get("basis-safe-top").value, String(hEnv.safeTop), `${label}: safeTop input`);
+    assert.equal(byId.get("basis-safe-bottom").value, String(hEnv.safeBottom), `${label}: safeBottom input`);
+    const safeTopBar = byId.get("basis-safe-area-overlay").children.find((c) => c.getAttribute("data-safe-edge") === "top");
+    if (safeTopBar) {
+      assert.equal(safeTopBar.style.height, `${hEnv.safeTop}px`, `${label}: safeTop overlay height`);
+    }
+    assert.equal(byId.get("basis-keyboard-overlay").hidden, hEnv.keyboardInset <= 0, `${label}: kb overlay visibility`);
+    assert.equal(byId.get("basis-keyboard-overlay").style.height, `${hEnv.keyboardInset}px`, `${label}: kb overlay height`);
+    assert.equal(byId.get("basis-env-font-scale-val").textContent, `${hEnv.fontScale.toFixed(2).replace(/0$/, "")}x`, `${label}: font readout`);
+  };
+  const stepTraceJson = JSON.stringify({
+    schema: "basis-web-trace/v1",
+    version: 1,
+    initialEnv: { width: 390, height: 844, scale: 3, darkMode: false, safeTop: 47, safeLeft: 0, safeBottom: 34, safeRight: 0, keyboardInset: 0, fontScale: 1.0 },
+    events: [
+      { kind: 7, kindName: "EnvironmentChanged", viewId: 0, viewKind: 0, a11yLabel: "", payload: { width: 375, height: 667, scale: 2, darkMode: false, safeTop: 20, safeLeft: 0, safeBottom: 0, safeRight: 0, keyboardInset: 0, fontScale: 1.0 } },
+      { kind: 1, kindName: "Press", viewId: state.host.findByLabel("Open HMR Sheet").viewId, viewKind: 6, a11yLabel: "Open HMR Sheet", payload: {} },
+      { kind: 7, kindName: "EnvironmentChanged", viewId: 0, viewKind: 0, a11yLabel: "", payload: { width: 393, height: 852, scale: 3, darkMode: true, safeTop: 59, safeLeft: 0, safeBottom: 34, safeRight: 0, keyboardInset: 300, fontScale: 1.35 } },
+    ],
+  });
+  const impRes = state.importTraceAndReplay(stepTraceJson);
+  assert.equal(impRes.ok, true);
+  assertEnvSynced("after importTraceAndReplay");
+  // Click Step -> restarts to initialEnv and applies event 0 (iPhone SE 375x667 Light kb=0).
+  byId.get("basis-replay-step").dispatch("click");
+  assert.equal(state.host.getEnvironment().width, 375);
+  assert.equal(state.host.getEnvironment().darkMode, false);
+  assert.equal(state.host.getEnvironment().keyboardInset, 0);
+  assert.equal(byId.get("basis-env-preset").value, "iphone-se");
+  assertEnvSynced("after Step to iPhone SE");
+  // Click Step again twice -> step through Press and back to iPhone 16 Pro Dark kb=300!
+  byId.get("basis-replay-step").dispatch("click");
+  assertEnvSynced("after Step 2 (Press)");
+  byId.get("basis-replay-step").dispatch("click");
+  assert.equal(state.host.getEnvironment().width, 393);
+  assert.equal(state.host.getEnvironment().darkMode, true);
+  assert.equal(state.host.getEnvironment().keyboardInset, 300);
+  assert.equal(byId.get("basis-env-preset").value, "iphone-16-pro");
+  assertEnvSynced("after Step 3 (back to iPhone 16 Pro Dark kb=300)");
+  // Click Reset -> single authoritative path keeps host, toolbar, frame & overlays identical.
+  byId.get("basis-replay-reset").dispatch("click");
+  assertEnvSynced("after Reset click");
+
   state.toolbar.dispose();
   assert.equal(state.host.dispose().ok, true);
-  console.log("    [PASS] M-02 4/4: Combined live --watch HMR (iPhone 16 Pro + Dark + 1.35x + KB 300pt + BottomSheet + input + V2 style) verified.");
+  console.log("    [PASS] M-02 4/4: Combined live --watch HMR (iPhone 16 Pro + Dark + 1.35x + KB 300pt + BottomSheet + input + V2 style) & Step/Reset sync verified.");
 } finally {
   sse.close();
 }
