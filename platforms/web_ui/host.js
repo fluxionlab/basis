@@ -1,14 +1,163 @@
 import {
   ARIA_ROLE_BY_CODE,
   DownlinkOp,
+  IMAGE_FORMAT_PNG,
+  IMAGE_FORMAT_RGBA8,
+  MAX_IMAGE_ID,
   UplinkKind,
   VIEW_KIND_NAMES,
   ViewKind,
   encodeEvent,
   rgbaToCss,
   validateAndDecodeFrame,
+  validateAssetRelativePath,
 } from "./wire.js";
 import { BASIS_FONT_STACK, createTextMeasurer } from "./text_measurer.js";
+
+const KEYBOARD_TYPE_INPUTMODE = Object.freeze({
+  0: "text",
+  1: "email",
+  2: "numeric",
+  3: "decimal",
+  4: "tel",
+  5: "url",
+});
+
+const RETURN_KEY_HINT = Object.freeze({
+  0: "",
+  1: "done",
+  2: "go",
+  3: "next",
+  4: "search",
+  5: "send",
+});
+
+const AUTOFILL_AUTOCOMPLETE = Object.freeze({
+  0: "off",
+  1: "one-time-code",
+  2: "username",
+  3: "current-password",
+  4: "email",
+});
+
+const CRC32_TABLE = (() => {
+  const tbl = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) {
+      c = (c & 1) !== 0 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    }
+    tbl[i] = c >>> 0;
+  }
+  return tbl;
+})();
+
+function crc32(bytes, start = 0, len = bytes.length - start) {
+  let c = 0xffffffff;
+  const end = start + len;
+  for (let i = start; i < end; i++) {
+    c = CRC32_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+  }
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function adler32(bytes) {
+  let s1 = 1;
+  let s2 = 0;
+  for (let i = 0; i < bytes.length; i++) {
+    s1 = (s1 + bytes[i]) % 65521;
+    s2 = (s2 + s1) % 65521;
+  }
+  return ((s2 << 16) | s1) >>> 0;
+}
+
+function writeU32Be(out, off, val) {
+  out[off] = (val >>> 24) & 0xff;
+  out[off + 1] = (val >>> 16) & 0xff;
+  out[off + 2] = (val >>> 8) & 0xff;
+  out[off + 3] = val & 0xff;
+}
+
+function makePngChunk(typeStr, data) {
+  const out = new Uint8Array(12 + data.length);
+  writeU32Be(out, 0, data.length);
+  for (let i = 0; i < 4; i++) out[4 + i] = typeStr.charCodeAt(i);
+  out.set(data, 8);
+  const crc = crc32(out, 4, 4 + data.length);
+  writeU32Be(out, 8 + data.length, crc);
+  return out;
+}
+
+export function encodeRgba8ToPng(width, height, rgba) {
+  const rowBytes = width * 4;
+  const raw = new Uint8Array(height * (1 + rowBytes));
+  for (let y = 0; y < height; y++) {
+    const dst = y * (1 + rowBytes);
+    raw[dst] = 0; // filter: None
+    raw.set(rgba.subarray(y * rowBytes, y * rowBytes + rowBytes), dst + 1);
+  }
+  const maxBlock = 65535;
+  const numBlocks = Math.max(1, Math.ceil(raw.length / maxBlock));
+  const zlibLen = 2 + raw.length + numBlocks * 5 + 4;
+  const zlib = new Uint8Array(zlibLen);
+  zlib[0] = 0x78;
+  zlib[1] = 0x01;
+  let pos = 2;
+  let srcOff = 0;
+  for (let b = 0; b < numBlocks; b++) {
+    const rem = raw.length - srcOff;
+    const len = Math.min(maxBlock, rem);
+    const isFinal = b === numBlocks - 1 ? 1 : 0;
+    zlib[pos++] = isFinal;
+    zlib[pos++] = len & 0xff;
+    zlib[pos++] = (len >>> 8) & 0xff;
+    const nlen = (~len) & 0xffff;
+    zlib[pos++] = nlen & 0xff;
+    zlib[pos++] = (nlen >>> 8) & 0xff;
+    zlib.set(raw.subarray(srcOff, srcOff + len), pos);
+    pos += len;
+    srcOff += len;
+  }
+  writeU32Be(zlib, pos, adler32(raw));
+
+  const sig = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+  const ihdrData = new Uint8Array(13);
+  writeU32Be(ihdrData, 0, width);
+  writeU32Be(ihdrData, 4, height);
+  ihdrData[8] = 8; // bit depth
+  ihdrData[9] = 6; // RGBA
+  ihdrData[10] = 0;
+  ihdrData[11] = 0;
+  ihdrData[12] = 0;
+  const ihdr = makePngChunk("IHDR", ihdrData);
+  const idat = makePngChunk("IDAT", zlib);
+  const iend = makePngChunk("IEND", new Uint8Array(0));
+  const png = new Uint8Array(sig.length + ihdr.length + idat.length + iend.length);
+  let off = 0;
+  for (const part of [sig, ihdr, idat, iend]) {
+    png.set(part, off);
+    off += part.length;
+  }
+  return png;
+}
+
+function encodeAssetUrl(baseUrl, relPath) {
+  const prefix = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
+  const encoded = relPath.split("/").map((seg) => encodeURIComponent(seg)).join("/");
+  return `${prefix}${encoded}`;
+}
+
+function parseStrictPositiveInt(str, maxVal) {
+  if (!/^[1-9][0-9]*$/.test(str)) return -1;
+  const n = Number(str);
+  if (!Number.isSafeInteger(n) || n <= 0 || n > maxVal) return -1;
+  return n;
+}
+
+function clampDouble(v, lo, hi) {
+  if (!Number.isFinite(v)) return lo;
+  return Math.max(lo, Math.min(hi, v));
+}
 
 function textAlignToCss(code) {
   if (code === 1) return "center";
@@ -46,7 +195,10 @@ export function createBasisWebHost(options = {}) {
     doc = typeof document !== "undefined" ? document : null,
     win = typeof globalThis !== "undefined" ? globalThis : null,
     createCanvas = null,
+    disableSegmenter = false,
+    assetBaseUrl = "/__assets/",
     urlApi = typeof URL !== "undefined" ? URL : null,
+    blobFactory = typeof Blob !== "undefined" ? (parts, opts) => new Blob(parts, opts) : null,
     bridge: initialBridge = null,
   } = options;
 
@@ -57,7 +209,7 @@ export function createBasisWebHost(options = {}) {
     throw new TypeError("createBasisWebHost requires a document implementation");
   }
 
-  const measurer = createTextMeasurer({ createCanvas, doc });
+  const measurer = createTextMeasurer({ createCanvas, doc, disableSegmenter });
   let bridge = initialBridge;
   let instanceId = 0;
   let hostGen = 1;
@@ -83,6 +235,67 @@ export function createBasisWebHost(options = {}) {
   let rootChildren = [];
   const registeredImages = new Map();
   const activeObjectUrls = new Set();
+  const pendingTimers = new Set();
+  let nextImageRegSeq = 1;
+  let focusedTextViewId = 0;
+
+  let staleImageCallbacksIgnored = 0;
+  let externalImageBlockedCount = 0;
+  let scrollEchoesSuppressed = 0;
+  let scrollEventsSent = 0;
+  let textWritesApplied = 0;
+  let textStaleWritesIgnored = 0;
+  let textComposingWritesIgnored = 0;
+  let textSubmitsSent = 0;
+  let blurOnTapCount = 0;
+  let blurOnScrollCount = 0;
+
+  function scheduleTimeout(fn, delayMs = 0) {
+    const setT = win && typeof win.setTimeout === "function" ? win.setTimeout : setTimeout;
+    const clearT = win && typeof win.clearTimeout === "function" ? win.clearTimeout : clearTimeout;
+    const handle = { id: 0, cleared: false, clearT };
+    handle.id = setT(() => {
+      pendingTimers.delete(handle);
+      if (handle.cleared || disposed) return;
+      fn();
+    }, delayMs);
+    pendingTimers.add(handle);
+    return handle;
+  }
+
+  function cancelTimeoutHandle(handle) {
+    if (!handle || handle.cleared) return;
+    handle.cleared = true;
+    pendingTimers.delete(handle);
+    try {
+      handle.clearT(handle.id);
+    } catch {
+      // Ignore stub clearTimeout errors.
+    }
+  }
+
+  function clearAllPendingTimers() {
+    for (const h of Array.from(pendingTimers)) {
+      cancelTimeoutHandle(h);
+    }
+  }
+
+  function createObjectUrlForBytes(bytes, mimeType) {
+    if (!urlApi || typeof urlApi.createObjectURL !== "function" || typeof blobFactory !== "function") {
+      return null;
+    }
+    try {
+      const blob = blobFactory([bytes], { type: mimeType });
+      const url = urlApi.createObjectURL(blob);
+      if (typeof url === "string" && url.length > 0) {
+        activeObjectUrls.add(url);
+        return url;
+      }
+    } catch {
+      // Fall through to null.
+    }
+    return null;
+  }
 
   function revokeUrlSafe(url) {
     if (!url) return;
@@ -99,8 +312,484 @@ export function createBasisWebHost(options = {}) {
   function clearRegisteredImages() {
     for (const img of registeredImages.values()) {
       if (img.objectUrl) revokeUrlSafe(img.objectUrl);
+      img.objectUrl = null;
     }
     registeredImages.clear();
+  }
+
+  function childHostEl(view) {
+    return view && view.contentEl ? view.contentEl : view.el;
+  }
+
+  function createCanvasElement() {
+    if (typeof createCanvas === "function") return createCanvas();
+    if (doc && typeof doc.createElement === "function") return doc.createElement("canvas");
+    return null;
+  }
+
+  function renderImagePresentation(view) {
+    if (view.kind !== ViewKind.Image) return;
+    const imgEl = view.imageEl;
+    const hasTint = (view.imageTintRgba & 0xff) !== 0;
+
+    if (!view.imageLoaded || !imgEl) {
+      if (imgEl) imgEl.style.display = "none";
+      if (view.imageTintCanvas) view.imageTintCanvas.style.display = "none";
+      view.el.setAttribute("data-image-tinted", "false");
+      view.el.removeAttribute("data-image-tint-rgba");
+      return;
+    }
+
+    if (!hasTint) {
+      imgEl.style.display = "block";
+      if (view.imageTintCanvas) view.imageTintCanvas.style.display = "none";
+      view.el.setAttribute("data-image-tinted", "false");
+      view.el.removeAttribute("data-image-tint-rgba");
+      return;
+    }
+
+    // SRC_IN tint semantics only after successful image load (never draw solid block on pending/failed).
+    let canvas = view.imageTintCanvas;
+    if (!canvas) {
+      canvas = createCanvasElement();
+      if (canvas) {
+        if (canvas.classList && typeof canvas.classList.add === "function") {
+          canvas.classList.add("basis-image-tint");
+        }
+        canvas.setAttribute("data-image-tint-canvas", "true");
+        canvas.style.position = "absolute";
+        canvas.style.left = "0px";
+        canvas.style.top = "0px";
+        canvas.style.width = "100%";
+        canvas.style.height = "100%";
+        canvas.style.pointerEvents = "none";
+        canvas.style.borderRadius = "inherit";
+        if (typeof view.el.appendChild === "function") {
+          view.el.appendChild(canvas);
+        }
+        view.imageTintCanvas = canvas;
+      }
+    }
+
+    const w = Math.max(1, Math.round(view.width > 0 ? view.width : (view.imageNaturalWidth || 1)));
+    const h = Math.max(1, Math.round(view.height > 0 ? view.height : (view.imageNaturalHeight || 1)));
+    let painted = false;
+    if (canvas) {
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = typeof canvas.getContext === "function" ? canvas.getContext("2d") : null;
+      if (ctx) {
+        ctx.clearRect(0, 0, w, h);
+        ctx.globalCompositeOperation = "source-over";
+        if (typeof ctx.drawImage === "function") {
+          ctx.drawImage(imgEl, 0, 0, w, h);
+        }
+        ctx.globalCompositeOperation = "source-in";
+        ctx.fillStyle = rgbaToCss(view.imageTintRgba);
+        if (typeof ctx.fillRect === "function") {
+          ctx.fillRect(0, 0, w, h);
+        }
+        ctx.globalCompositeOperation = "source-over";
+        painted = true;
+      }
+    }
+    if (painted) {
+      imgEl.style.display = "none";
+      canvas.style.display = "block";
+    } else {
+      imgEl.style.display = "block";
+    }
+    view.el.setAttribute("data-image-tinted", "true");
+    view.el.setAttribute("data-image-tint-rgba", `0x${(view.imageTintRgba >>> 0).toString(16).padStart(8, "0")}`);
+  }
+
+  function clearImageElementHandlers(view) {
+    if (view.imageEl) {
+      view.imageEl.onload = null;
+      view.imageEl.onerror = null;
+    }
+  }
+
+  function cancelPendingImageLoad(view) {
+    view.imageLoadToken += 1;
+    clearImageElementHandlers(view);
+  }
+
+  function dispatchImageFailedAsync(view, capturedHostGen, capturedViewId, capturedRequestId, capturedSource, capturedLoadToken, capturedMemId, capturedRegSeq) {
+    scheduleTimeout(() => {
+      const current = views.get(capturedViewId);
+      if (
+        disposed ||
+        hostGen !== capturedHostGen ||
+        current !== view ||
+        view.imageRequestId !== capturedRequestId ||
+        view.imageSource !== capturedSource ||
+        view.imageLoadToken !== capturedLoadToken
+      ) {
+        staleImageCallbacksIgnored += 1;
+        return;
+      }
+      if (capturedMemId > 0) {
+        const curReg = registeredImages.get(capturedMemId);
+        if (!curReg || curReg.regSeq !== capturedRegSeq) {
+          staleImageCallbacksIgnored += 1;
+          return;
+        }
+      }
+      view.imageLoaded = false;
+      view.el.setAttribute("data-image-state", "failed");
+      renderImagePresentation(view);
+      if (capturedRequestId > 0) {
+        sendEvent(UplinkKind.ImageFailed, capturedViewId, { requestId: capturedRequestId });
+        requestFrame(instanceId);
+      }
+    }, 0);
+  }
+
+  function startImageLoad(view, op) {
+    const sourceChanged = view.imageSource !== op.source;
+    const reqChanged = view.imageRequestId !== op.requestId;
+    view.imageRequestId = op.requestId;
+    view.imageTintRgba = op.tintRgba;
+    view.imageSource = op.source;
+    view.el.setAttribute("data-image-source", op.source);
+    view.el.setAttribute("data-image-request-id", String(op.requestId));
+
+    if (!sourceChanged && !reqChanged) {
+      renderImagePresentation(view);
+      return;
+    }
+
+    cancelPendingImageLoad(view);
+    view.imageLoaded = false;
+    view.imageNaturalWidth = 0;
+    view.imageNaturalHeight = 0;
+
+    if (!op.source) {
+      view.el.setAttribute("data-image-state", "empty");
+      if (view.imageEl) {
+        view.imageEl.removeAttribute("src");
+      }
+      renderImagePresentation(view);
+      return;
+    }
+
+    const capturedHostGen = hostGen;
+    const capturedViewId = view.viewId;
+    const capturedRequestId = op.requestId;
+    const capturedSource = op.source;
+    const capturedLoadToken = view.imageLoadToken;
+
+    let resolvedUrl = null;
+    let capturedMemId = 0;
+    let capturedRegSeq = 0;
+
+    if (op.source.startsWith("asset://")) {
+      const rel = op.source.slice("asset://".length);
+      const check = validateAssetRelativePath(rel);
+      if (!check.ok) {
+        externalImageBlockedCount += 1;
+        view.el.setAttribute("data-image-state", "loading");
+        renderImagePresentation(view);
+        dispatchImageFailedAsync(view, capturedHostGen, capturedViewId, capturedRequestId, capturedSource, capturedLoadToken, 0, 0);
+        return;
+      }
+      resolvedUrl = encodeAssetUrl(assetBaseUrl, check.path);
+    } else if (op.source.startsWith("memory://")) {
+      const idStr = op.source.slice("memory://".length);
+      const imgId = parseStrictPositiveInt(idStr, MAX_IMAGE_ID);
+      const reg = imgId > 0 ? registeredImages.get(imgId) : null;
+      if (!reg || !reg.objectUrl) {
+        view.el.setAttribute("data-image-state", "loading");
+        renderImagePresentation(view);
+        dispatchImageFailedAsync(view, capturedHostGen, capturedViewId, capturedRequestId, capturedSource, capturedLoadToken, 0, 0);
+        return;
+      }
+      resolvedUrl = reg.objectUrl;
+      capturedMemId = imgId;
+      capturedRegSeq = reg.regSeq;
+    } else {
+      // Strictly block http://, https://, file://, avatar://, data:, and any unknown scheme (ZERO network requests).
+      externalImageBlockedCount += 1;
+      view.el.setAttribute("data-image-state", "loading");
+      if (view.imageEl) view.imageEl.removeAttribute("src");
+      renderImagePresentation(view);
+      dispatchImageFailedAsync(view, capturedHostGen, capturedViewId, capturedRequestId, capturedSource, capturedLoadToken, 0, 0);
+      return;
+    }
+
+    let imgEl = view.imageEl;
+    if (!imgEl) {
+      imgEl = doc.createElement("img");
+      if (imgEl.classList && typeof imgEl.classList.add === "function") {
+        imgEl.classList.add("basis-image-img");
+      }
+      imgEl.setAttribute("alt", "");
+      imgEl.setAttribute("draggable", "false");
+      imgEl.style.position = "absolute";
+      imgEl.style.left = "0px";
+      imgEl.style.top = "0px";
+      imgEl.style.width = "100%";
+      imgEl.style.height = "100%";
+      imgEl.style.display = "none";
+      imgEl.style.pointerEvents = "none";
+      imgEl.style.borderRadius = "inherit";
+      if (typeof view.el.appendChild === "function") {
+        view.el.appendChild(imgEl);
+      }
+      view.imageEl = imgEl;
+    }
+
+    view.el.setAttribute("data-image-state", "loading");
+    renderImagePresentation(view);
+
+    const isStillValid = () => {
+      const current = views.get(capturedViewId);
+      if (
+        disposed ||
+        hostGen !== capturedHostGen ||
+        current !== view ||
+        view.imageRequestId !== capturedRequestId ||
+        view.imageSource !== capturedSource ||
+        view.imageLoadToken !== capturedLoadToken
+      ) {
+        staleImageCallbacksIgnored += 1;
+        return false;
+      }
+      if (capturedMemId > 0) {
+        const curReg = registeredImages.get(capturedMemId);
+        if (!curReg || curReg.regSeq !== capturedRegSeq) {
+          staleImageCallbacksIgnored += 1;
+          return false;
+        }
+      }
+      return true;
+    };
+
+    imgEl.onload = () => {
+      if (!isStillValid()) return;
+      clearImageElementHandlers(view);
+      const nw = Number.isFinite(imgEl.naturalWidth) && imgEl.naturalWidth > 0 ? imgEl.naturalWidth : (Number.isFinite(imgEl.width) && imgEl.width > 0 ? imgEl.width : 0);
+      const nh = Number.isFinite(imgEl.naturalHeight) && imgEl.naturalHeight > 0 ? imgEl.naturalHeight : (Number.isFinite(imgEl.height) && imgEl.height > 0 ? imgEl.height : 0);
+      if (nw <= 0 || nh <= 0) {
+        view.imageLoaded = false;
+        view.el.setAttribute("data-image-state", "failed");
+        renderImagePresentation(view);
+        if (capturedRequestId > 0) {
+          sendEvent(UplinkKind.ImageFailed, capturedViewId, { requestId: capturedRequestId });
+          requestFrame(instanceId);
+        }
+        return;
+      }
+      view.imageLoaded = true;
+      view.imageNaturalWidth = nw;
+      view.imageNaturalHeight = nh;
+      view.el.setAttribute("data-image-state", "loaded");
+      view.el.setAttribute("data-image-natural-width", String(nw));
+      view.el.setAttribute("data-image-natural-height", String(nh));
+      renderImagePresentation(view);
+      if (capturedRequestId > 0) {
+        sendEvent(UplinkKind.ImageLoaded, capturedViewId, {
+          requestId: capturedRequestId,
+          width: nw,
+          height: nh,
+        });
+        requestFrame(instanceId);
+      }
+    };
+
+    imgEl.onerror = () => {
+      if (!isStillValid()) return;
+      clearImageElementHandlers(view);
+      view.imageLoaded = false;
+      view.el.setAttribute("data-image-state", "failed");
+      renderImagePresentation(view);
+      if (capturedRequestId > 0) {
+        sendEvent(UplinkKind.ImageFailed, capturedViewId, { requestId: capturedRequestId });
+        requestFrame(instanceId);
+      }
+    };
+
+    imgEl.src = resolvedUrl;
+    if (typeof imgEl.getAttribute === "function" && imgEl.getAttribute("src") !== resolvedUrl) {
+      imgEl.setAttribute("src", resolvedUrl);
+    }
+  }
+
+  function findViewByElement(node) {
+    let cur = node;
+    while (cur && cur !== container) {
+      if (typeof cur.getAttribute === "function") {
+        const raw = cur.getAttribute("data-view-id");
+        if (raw) {
+          const v = views.get(Number(raw) | 0);
+          if (v) return v;
+        }
+      }
+      cur = cur.parentNode || null;
+    }
+    return null;
+  }
+
+  function isElementInsideInteractiveFocusTarget(node) {
+    let cur = node;
+    while (cur && cur !== container) {
+      const v = findViewByElement(cur);
+      if (!v) break;
+      if (
+        v.kind === ViewKind.TextField ||
+        v.kind === ViewKind.MultilineTextField ||
+        v.kind === ViewKind.Button
+      ) {
+        return true;
+      }
+      cur = v.el.parentNode || null;
+    }
+    return false;
+  }
+
+  function getActiveTextInputView() {
+    const activeEl = doc.activeElement || null;
+    if (activeEl) {
+      for (const v of views.values()) {
+        if (
+          (v.kind === ViewKind.TextField || v.kind === ViewKind.MultilineTextField) &&
+          v.el === activeEl
+        ) {
+          return v;
+        }
+      }
+    }
+    if (focusedTextViewId > 0) {
+      const v = views.get(focusedTextViewId);
+      if (
+        v &&
+        (v.kind === ViewKind.TextField || v.kind === ViewKind.MultilineTextField) &&
+        v.lastFocused
+      ) {
+        return v;
+      }
+    }
+    return null;
+  }
+
+  function blurActiveTextInput(reason = "tap") {
+    const active = getActiveTextInputView();
+    if (!active) return false;
+    if (reason === "tap") blurOnTapCount += 1;
+    else if (reason === "scroll") blurOnScrollCount += 1;
+    if (typeof active.el.blur === "function") {
+      active.el.blur();
+    }
+    if (doc.activeElement === active.el) {
+      try {
+        doc.activeElement = null;
+      } catch {
+        // Real browsers have read-only document.activeElement; blur() already updates it.
+      }
+    }
+    if (active.lastFocused) {
+      const wasComposing = active.isComposing;
+      active.isComposing = false;
+      active.markedStart = -1;
+      active.markedEnd = -1;
+      active.lastFocused = false;
+      if (focusedTextViewId === active.viewId) focusedTextViewId = 0;
+      if (wasComposing) {
+        emitTextInputSnapshot(active, true);
+      }
+      sendEvent(UplinkKind.TextInputFocus, active.viewId, { focused: false });
+      requestFrame(instanceId);
+    }
+    return true;
+  }
+
+  function readLiveTextSnapshot(view) {
+    const text = typeof view.el.value === "string" ? view.el.value : "";
+    const len = text.length;
+    const rawStart = typeof view.el.selectionStart === "number" ? view.el.selectionStart : len;
+    const rawEnd = typeof view.el.selectionEnd === "number" ? view.el.selectionEnd : rawStart;
+    const selStart = Math.max(0, Math.min(rawStart | 0, len));
+    const selEnd = Math.max(selStart, Math.min(rawEnd | 0, len));
+    let markedStart = -1;
+    let markedEnd = -1;
+    if (view.isComposing) {
+      markedStart = Math.max(0, Math.min(view.markedStart >= 0 ? view.markedStart : selStart, len));
+      markedEnd = Math.max(markedStart, Math.min(view.markedEnd >= markedStart ? view.markedEnd : selEnd, len));
+    }
+    return { text, selStart, selEnd, markedStart, markedEnd };
+  }
+
+  function emitTextInputSnapshot(view, force = false) {
+    if (view.installingInput || disposed) return false;
+    const snap = readLiveTextSnapshot(view);
+    if (
+      !force &&
+      snap.text === view.lastSentText &&
+      snap.selStart === view.lastSentSelStart &&
+      snap.selEnd === view.lastSentSelEnd &&
+      snap.markedStart === view.lastSentMarkedStart &&
+      snap.markedEnd === view.lastSentMarkedEnd
+    ) {
+      return false;
+    }
+    if (view.localVersion < 0x7fffffff) {
+      view.localVersion += 1;
+    }
+    view.lastSentText = snap.text;
+    view.lastSentSelStart = snap.selStart;
+    view.lastSentSelEnd = snap.selEnd;
+    view.lastSentMarkedStart = snap.markedStart;
+    view.lastSentMarkedEnd = snap.markedEnd;
+    const focused = doc.activeElement === view.el || view.lastFocused;
+    sendEvent(UplinkKind.TextInputSnapshot, view.viewId, {
+      version: view.localVersion,
+      text: snap.text,
+      selStart: snap.selStart,
+      selEnd: snap.selEnd,
+      markedStart: snap.markedStart,
+      markedEnd: snap.markedEnd,
+      focused,
+    });
+    requestFrame(instanceId);
+    return true;
+  }
+
+  function clearScrollSuppressionTimer(view) {
+    if (view.scrollSuppressionTimer) {
+      cancelTimeoutHandle(view.scrollSuppressionTimer);
+      view.scrollSuppressionTimer = null;
+    }
+  }
+
+  function armScrollSuppression(view, targetX, targetY) {
+    clearScrollSuppressionTimer(view);
+    const gen = view.scrollSuppressionGen + 1;
+    view.scrollSuppressionGen = gen;
+    view.scrollSuppression = {
+      gen,
+      hostGen,
+      targetX,
+      targetY,
+    };
+    view.scrollSuppressionTimer = scheduleTimeout(() => {
+      if (view.scrollSuppression && view.scrollSuppression.gen === gen) {
+        view.scrollSuppression = null;
+      }
+      view.scrollSuppressionTimer = null;
+    }, 50);
+  }
+
+  const onContainerPointerDown = (ev) => {
+    if (disposed) return;
+    const target = ev && ev.target ? ev.target : null;
+    if (!isElementInsideInteractiveFocusTarget(target)) {
+      blurActiveTextInput("tap");
+    }
+  };
+
+  if (typeof container.addEventListener === "function") {
+    container.addEventListener("pointerdown", onContainerPointerDown, true);
   }
 
   function cancelPendingWake() {
@@ -218,6 +907,12 @@ export function createBasisWebHost(options = {}) {
     const onPointer = (kind) => (ev) => {
       if (view.a11yIsolated) return;
       if (!defaultPointerEventsForKind(view.kind) && !view.pointerEvents) return;
+      if (kind === UplinkKind.PointerDown) {
+        const tgt = ev && ev.target ? ev.target : view.el;
+        if (!isElementInsideInteractiveFocusTarget(tgt)) {
+          blurActiveTextInput("tap");
+        }
+      }
       const pt = computeLocalPoint(view, ev);
       if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
       sendEvent(kind, view.viewId, { x: pt.x, y: pt.y });
@@ -227,6 +922,136 @@ export function createBasisWebHost(options = {}) {
     add("pointerdown", onPointer(UplinkKind.PointerDown));
     add("pointerup", onPointer(UplinkKind.PointerUp));
     add("pointercancel", onPointer(UplinkKind.PointerCancel));
+
+    if (view.kind === ViewKind.ScrollView) {
+      const clearForUserScroll = () => {
+        if (view.scrollSuppression) {
+          clearScrollSuppressionTimer(view);
+          view.scrollSuppression = null;
+        }
+        view.userScrollDragging = true;
+      };
+      add("wheel", () => {
+        clearForUserScroll();
+        blurActiveTextInput("scroll");
+      });
+      add("touchstart", () => {
+        view.userScrollDragging = true;
+      });
+      add("touchmove", () => {
+        clearForUserScroll();
+        blurActiveTextInput("scroll");
+      });
+      add("scroll", () => {
+        if (disposed || view.scrollSuppressSync) return;
+        const sp = view.scrollProps;
+        const horiz = sp ? sp.horizontalEnabled : true;
+        const vert = sp ? sp.verticalEnabled : true;
+        const rawX = Number.isFinite(view.el.scrollLeft) ? Math.max(0, view.el.scrollLeft) : 0;
+        const rawY = Number.isFinite(view.el.scrollTop) ? Math.max(0, view.el.scrollTop) : 0;
+        const ox = horiz ? rawX : 0;
+        const oy = vert ? rawY : 0;
+        const sup = view.scrollSuppression;
+        if (sup && sup.hostGen === hostGen) {
+          if (Math.abs(ox - sup.targetX) <= 0.5 && Math.abs(oy - sup.targetY) <= 0.5) {
+            scrollEchoesSuppressed += 1;
+            return;
+          }
+          clearScrollSuppressionTimer(view);
+          view.scrollSuppression = null;
+        }
+        blurActiveTextInput("scroll");
+        scrollEventsSent += 1;
+        const dragging = Boolean(view.userScrollDragging);
+        view.userScrollDragging = false;
+        sendEvent(UplinkKind.ScrollChanged, view.viewId, {
+          offsetX: ox,
+          offsetY: oy,
+          viewportW: Math.max(0, view.width),
+          viewportH: Math.max(0, view.height),
+          dragging,
+          decelerating: false,
+        });
+        requestFrame(instanceId);
+      });
+    }
+
+    if (view.kind === ViewKind.TextField || view.kind === ViewKind.MultilineTextField) {
+      add("focus", () => {
+        if (disposed || view.installingInput || view.a11yIsolated) return;
+        view.lastFocused = true;
+        focusedTextViewId = view.viewId;
+        sendEvent(UplinkKind.TextInputFocus, view.viewId, { focused: true });
+        requestFrame(instanceId);
+      });
+      add("blur", () => {
+        if (disposed || view.installingInput) return;
+        const wasComposing = view.isComposing;
+        view.isComposing = false;
+        view.markedStart = -1;
+        view.markedEnd = -1;
+        view.lastFocused = false;
+        if (focusedTextViewId === view.viewId) focusedTextViewId = 0;
+        if (wasComposing) {
+          emitTextInputSnapshot(view, true);
+        }
+        sendEvent(UplinkKind.TextInputFocus, view.viewId, { focused: false });
+        requestFrame(instanceId);
+      });
+      add("compositionstart", () => {
+        if (disposed || view.installingInput) return;
+        const text = typeof view.el.value === "string" ? view.el.value : "";
+        const start = typeof view.el.selectionStart === "number" ? view.el.selectionStart : text.length;
+        view.isComposing = true;
+        view.compStartPos = Math.max(0, Math.min(start | 0, text.length));
+        view.markedStart = view.compStartPos;
+        view.markedEnd = view.compStartPos;
+      });
+      add("compositionupdate", (ev) => {
+        if (disposed || view.installingInput) return;
+        const text = typeof view.el.value === "string" ? view.el.value : "";
+        const len = text.length;
+        const dataLen = ev && typeof ev.data === "string" ? ev.data.length : 0;
+        view.isComposing = true;
+        view.markedStart = Math.max(0, Math.min(view.compStartPos, len));
+        view.markedEnd = Math.max(view.markedStart, Math.min(view.markedStart + dataLen, len));
+        emitTextInputSnapshot(view, false);
+      });
+      add("compositionend", () => {
+        if (disposed || view.installingInput) return;
+        view.isComposing = false;
+        view.markedStart = -1;
+        view.markedEnd = -1;
+        emitTextInputSnapshot(view, true);
+      });
+      add("input", () => {
+        if (disposed || view.installingInput) return;
+        if (view.isComposing) {
+          const text = typeof view.el.value === "string" ? view.el.value : "";
+          const len = text.length;
+          const caret = typeof view.el.selectionEnd === "number" ? Math.min(view.el.selectionEnd | 0, len) : len;
+          view.markedStart = Math.max(0, Math.min(view.compStartPos, len));
+          view.markedEnd = Math.max(view.markedStart, caret);
+        }
+        emitTextInputSnapshot(view, false);
+      });
+      add("select", () => {
+        if (disposed || view.installingInput) return;
+        emitTextInputSnapshot(view, false);
+      });
+      if (view.kind === ViewKind.TextField) {
+        add("keydown", (ev) => {
+          if (disposed || view.installingInput || view.a11yIsolated) return;
+          if (!ev || ev.key !== "Enter") return;
+          if (view.isComposing || ev.isComposing || ev.keyCode === 229) return;
+          if (typeof ev.preventDefault === "function") ev.preventDefault();
+          emitTextInputSnapshot(view, false);
+          textSubmitsSent += 1;
+          sendEvent(UplinkKind.TextInputSubmit, view.viewId);
+          requestFrame(instanceId);
+        });
+      }
+    }
 
     view.listeners = listeners;
   }
@@ -252,7 +1077,30 @@ export function createBasisWebHost(options = {}) {
       el.classList.add("basis-node");
       if (kind === ViewKind.Button) el.classList.add("basis-button");
       if (kind === ViewKind.Text) el.classList.add("basis-text");
+      if (kind === ViewKind.Image) el.classList.add("basis-image");
+      if (kind === ViewKind.ScrollView) el.classList.add("basis-scroll");
+      if (kind === ViewKind.TextField || kind === ViewKind.MultilineTextField) el.classList.add("basis-input");
       if (kind === ViewKind.CanvasView) el.classList.add("basis-canvas-placeholder");
+    }
+    let contentEl = null;
+    if (kind === ViewKind.ScrollView) {
+      contentEl = doc.createElement("div");
+      contentEl.setAttribute("data-scroll-content", "true");
+      if (contentEl.classList && typeof contentEl.classList.add === "function") {
+        contentEl.classList.add("basis-scroll-content");
+      }
+      contentEl.style.position = "absolute";
+      contentEl.style.left = "0px";
+      contentEl.style.top = "0px";
+      contentEl.style.width = "0px";
+      contentEl.style.height = "0px";
+      contentEl.style.margin = "0px";
+      contentEl.style.padding = "0px";
+      contentEl.style.border = "none";
+      contentEl.style.pointerEvents = "none";
+      if (typeof el.appendChild === "function") {
+        el.appendChild(contentEl);
+      }
     }
     // Strict absolute positioning aligned to @layout SetLayoutFrame — zero CSS Flexbox/Grid.
     el.style.position = "absolute";
@@ -272,6 +1120,7 @@ export function createBasisWebHost(options = {}) {
       viewId,
       kind,
       el,
+      contentEl,
       parentId: -1,
       children: [],
       x: 0,
@@ -296,8 +1145,31 @@ export function createBasisWebHost(options = {}) {
       imageRequestId: 0,
       imageTintRgba: 0,
       imageSource: "",
+      imageEl: null,
+      imageTintCanvas: null,
+      imageLoaded: false,
+      imageLoadToken: 0,
+      imageNaturalWidth: 0,
+      imageNaturalHeight: 0,
       scrollProps: null,
+      scrollSuppressSync: false,
+      scrollSuppression: null,
+      scrollSuppressionGen: 0,
+      scrollSuppressionTimer: null,
+      userScrollDragging: false,
       textInputProps: null,
+      localVersion: 0,
+      isComposing: false,
+      compStartPos: 0,
+      markedStart: -1,
+      markedEnd: -1,
+      lastSentText: "",
+      lastSentSelStart: 0,
+      lastSentSelEnd: 0,
+      lastSentMarkedStart: -1,
+      lastSentMarkedEnd: -1,
+      lastFocused: false,
+      installingInput: false,
       navOverlayProps: null,
       canvasHeldTextIds: [],
       canvasFrameCount: 0,
@@ -499,7 +1371,11 @@ export function createBasisWebHost(options = {}) {
   }
 
   function destroyAllViews(retiredOut) {
+    clearAllPendingTimers();
     for (const view of views.values()) {
+      cancelPendingImageLoad(view);
+      clearScrollSuppressionTimer(view);
+      view.scrollSuppression = null;
       if (retiredOut) {
         if (view.hasShapedText && view.shapedTextId > 0) {
           retiredOut.push(view.shapedTextId);
@@ -515,6 +1391,7 @@ export function createBasisWebHost(options = {}) {
     }
     views.clear();
     rootChildren = [];
+    focusedTextViewId = 0;
     if (typeof container.textContent === "string") {
       container.textContent = "";
     }
@@ -605,7 +1482,7 @@ export function createBasisWebHost(options = {}) {
             removeFirst(parent.children, op.childId);
             const idx = Math.max(0, Math.min(op.index, parent.children.length));
             parent.children.splice(idx, 0, op.childId);
-            insertChildDomAt(parent.el, child.el, idx);
+            insertChildDomAt(childHostEl(parent), child.el, idx);
           }
           child.parentId = op.parentId;
           break;
@@ -619,7 +1496,7 @@ export function createBasisWebHost(options = {}) {
             const parent = views.get(op.parentId);
             if (parent) {
               removeFirst(parent.children, op.childId);
-              if (child) removeChildFromParentDom(parent.el, child.el);
+              if (child) removeChildFromParentDom(childHostEl(parent), child.el);
             }
           }
           if (child && child.parentId === op.parentId) {
@@ -637,7 +1514,7 @@ export function createBasisWebHost(options = {}) {
             if (parent) {
               const prevIds = parent.children.slice();
               parent.children = op.childIds.slice();
-              reorderChildrenDomMinimal(op.parentId, parent.el, prevIds, parent.children);
+              reorderChildrenDomMinimal(op.parentId, childHostEl(parent), prevIds, parent.children);
             }
           }
           break;
@@ -645,13 +1522,23 @@ export function createBasisWebHost(options = {}) {
         case DownlinkOp.RegisterImage: {
           const prev = registeredImages.get(op.imageId);
           if (prev && prev.objectUrl) revokeUrlSafe(prev.objectUrl);
+          const pngBytes =
+            op.format === IMAGE_FORMAT_PNG
+              ? op.payload
+              : op.format === IMAGE_FORMAT_RGBA8
+                ? encodeRgba8ToPng(op.width, op.height, op.payload)
+                : null;
+          const objectUrl = pngBytes ? createObjectUrlForBytes(pngBytes, "image/png") : null;
+          const regSeq = nextImageRegSeq++;
           registeredImages.set(op.imageId, {
             imageId: op.imageId,
             format: op.format,
             width: op.width,
             height: op.height,
             payload: op.payload,
-            objectUrl: null,
+            pngBytes,
+            objectUrl,
+            regSeq,
           });
           break;
         }
@@ -666,6 +1553,9 @@ export function createBasisWebHost(options = {}) {
           v.el.style.top = `${op.y}px`;
           v.el.style.width = `${op.width}px`;
           v.el.style.height = `${op.height}px`;
+          if (v.kind === ViewKind.Image && v.imageLoaded && (v.imageTintRgba & 0xff) !== 0) {
+            renderImagePresentation(v);
+          }
           break;
         }
         case DownlinkOp.SetBoxStyle: {
@@ -723,11 +1613,7 @@ export function createBasisWebHost(options = {}) {
         case DownlinkOp.SetImage: {
           const v = views.get(op.viewId);
           if (!v) break;
-          v.imageRequestId = op.requestId;
-          v.imageTintRgba = op.tintRgba;
-          v.imageSource = op.source;
-          v.el.setAttribute("data-image-source", op.source);
-          v.el.setAttribute("data-image-request-id", String(op.requestId));
+          startImageLoad(v, op);
           break;
         }
         case DownlinkOp.SetScrollProps: {
@@ -736,30 +1622,137 @@ export function createBasisWebHost(options = {}) {
           v.scrollProps = op;
           v.el.style.overflowX = op.horizontalEnabled ? "auto" : "hidden";
           v.el.style.overflowY = op.verticalEnabled ? "auto" : "hidden";
+          if (v.contentEl) {
+            v.contentEl.style.width = `${op.contentWidth}px`;
+            v.contentEl.style.height = `${op.contentHeight}px`;
+          }
+          v.el.setAttribute("data-content-width", String(op.contentWidth));
+          v.el.setAttribute("data-content-height", String(op.contentHeight));
+          if (op.applyOffsetCorrection) {
+            const maxX = Math.max(0, op.contentWidth - v.width);
+            const maxY = Math.max(0, op.contentHeight - v.height);
+            const targetX = op.horizontalEnabled ? clampDouble(op.offsetX, 0, maxX) : 0;
+            const targetY = op.verticalEnabled ? clampDouble(op.offsetY, 0, maxY) : 0;
+            armScrollSuppression(v, targetX, targetY);
+            v.scrollSuppressSync = true;
+            try {
+              v.el.scrollLeft = targetX;
+              v.el.scrollTop = targetY;
+            } finally {
+              v.scrollSuppressSync = false;
+            }
+          }
           break;
         }
         case DownlinkOp.SetTextInputProps: {
           const v = views.get(op.viewId);
           if (!v) break;
           v.textInputProps = op;
-          if (op.placeholder) {
-            v.el.setAttribute("placeholder", op.placeholder);
-          } else {
-            v.el.removeAttribute("placeholder");
+          v.installingInput = true;
+          try {
+            if (op.placeholder) {
+              v.el.setAttribute("placeholder", op.placeholder);
+            } else {
+              v.el.removeAttribute("placeholder");
+            }
+            if (!op.editable) {
+              v.el.setAttribute("readonly", "readonly");
+            } else {
+              v.el.removeAttribute("readonly");
+            }
+            if (v.kind === ViewKind.TextField) {
+              v.el.setAttribute("type", op.secure ? "password" : "text");
+            }
+            v.el.setAttribute("autocorrect", op.autocorrect ? "on" : "off");
+            v.el.setAttribute("spellcheck", op.autocorrect ? "true" : "false");
+            v.el.setAttribute("autocapitalize", op.autocorrect ? "sentences" : "none");
+            const inputMode = KEYBOARD_TYPE_INPUTMODE[op.keyboardType] || "text";
+            v.el.setAttribute("inputmode", inputMode);
+            v.el.setAttribute("data-keyboard-type", String(op.keyboardType));
+            const enterHint = RETURN_KEY_HINT[op.returnKeyType] || "";
+            if (enterHint) {
+              v.el.setAttribute("enterkeyhint", enterHint);
+            } else {
+              v.el.removeAttribute("enterkeyhint");
+            }
+            v.el.setAttribute("data-return-key-type", String(op.returnKeyType));
+            const autocomplete = AUTOFILL_AUTOCOMPLETE[op.autofillKind] || "off";
+            v.el.setAttribute("autocomplete", autocomplete);
+            v.el.setAttribute("data-autofill-kind", String(op.autofillKind));
+            v.el.style.color = rgbaToCss(op.textRgba);
+            v.el.style.fontSize = `${op.fontSize}px`;
+
+            if (header.isFullSync) {
+              v.localVersion = op.basisVersion;
+            }
+
+            if (header.isFullSync || op.basisVersion >= v.localVersion) {
+              if (op.focused && !v.a11yIsolated) {
+                if (doc.activeElement !== v.el && typeof v.el.focus === "function") {
+                  v.el.focus();
+                }
+                v.lastFocused = true;
+                focusedTextViewId = v.viewId;
+              } else if (!op.focused) {
+                if (doc.activeElement === v.el && typeof v.el.blur === "function") {
+                  v.el.blur();
+                }
+                if (doc.activeElement === v.el) {
+                  try {
+                    doc.activeElement = null;
+                  } catch {
+                    // Read-only in real browsers.
+                  }
+                }
+                v.lastFocused = false;
+                if (focusedTextViewId === v.viewId) focusedTextViewId = 0;
+              }
+            }
+
+            if (op.applyTextSelection) {
+              const versionOk = header.isFullSync || op.basisVersion >= v.localVersion;
+              const composingBlocked = !header.isFullSync && v.isComposing;
+              if (versionOk && !composingBlocked) {
+                if (header.isFullSync || v.el.value !== op.text) {
+                  v.el.value = op.text;
+                  if (!header.isFullSync) textWritesApplied += 1;
+                }
+                const len = op.text.length;
+                const ss = Math.max(0, Math.min(op.selStart | 0, len));
+                const se = Math.max(ss, Math.min(op.selEnd | 0, len));
+                if (typeof v.el.setSelectionRange === "function") {
+                  try {
+                    v.el.setSelectionRange(ss, se);
+                  } catch {
+                    // Ignore selection errors on unsupported input types.
+                  }
+                }
+                v.lastSentText = op.text;
+                v.lastSentSelStart = ss;
+                v.lastSentSelEnd = se;
+                if (header.isFullSync) {
+                  if (op.markedStart >= 0 && op.markedEnd >= op.markedStart && op.markedEnd <= len) {
+                    v.isComposing = true;
+                    v.markedStart = op.markedStart;
+                    v.markedEnd = op.markedEnd;
+                    v.compStartPos = op.markedStart;
+                  } else {
+                    v.isComposing = false;
+                    v.markedStart = -1;
+                    v.markedEnd = -1;
+                  }
+                  v.lastSentMarkedStart = v.markedStart;
+                  v.lastSentMarkedEnd = v.markedEnd;
+                }
+              } else if (composingBlocked) {
+                textComposingWritesIgnored += 1;
+              } else {
+                textStaleWritesIgnored += 1;
+              }
+            }
+          } finally {
+            v.installingInput = false;
           }
-          if (!op.editable) {
-            v.el.setAttribute("readonly", "readonly");
-          } else {
-            v.el.removeAttribute("readonly");
-          }
-          if (v.kind === ViewKind.TextField) {
-            v.el.setAttribute("type", op.secure ? "password" : "text");
-          }
-          if (op.applyTextSelection) {
-            v.el.value = op.text;
-          }
-          v.el.style.color = rgbaToCss(op.textRgba);
-          v.el.style.fontSize = `${op.fontSize}px`;
           break;
         }
         case DownlinkOp.SetNavOverlayProps: {
@@ -817,6 +1810,10 @@ export function createBasisWebHost(options = {}) {
         case DownlinkOp.DestroyView: {
           const v = views.get(op.viewId);
           if (!v) break;
+          cancelPendingImageLoad(v);
+          clearScrollSuppressionTimer(v);
+          v.scrollSuppression = null;
+          if (focusedTextViewId === op.viewId) focusedTextViewId = 0;
           if (v.hasShapedText && v.shapedTextId > 0) {
             retired.push(v.shapedTextId);
           }
@@ -830,7 +1827,7 @@ export function createBasisWebHost(options = {}) {
             const parent = views.get(v.parentId);
             if (parent) {
               removeFirst(parent.children, op.viewId);
-              removeChildFromParentDom(parent.el, v.el);
+              removeChildFromParentDom(childHostEl(parent), v.el);
             }
           }
           detachViewListeners(v);
@@ -975,11 +1972,15 @@ export function createBasisWebHost(options = {}) {
       };
     }
     cancelPendingWake();
+    clearAllPendingTimers();
     let clean = 1;
     if (bridge && instanceId > 0) {
       clean = bridge.dispose(instanceId);
     }
     disposed = true;
+    if (typeof container.removeEventListener === "function") {
+      container.removeEventListener("pointerdown", onContainerPointerDown, true);
+    }
     const retired = [];
     destroyAllViews(retired);
     for (const id of retired) {
@@ -1027,6 +2028,16 @@ export function createBasisWebHost(options = {}) {
       rafScheduled,
       rafSchedulesTotal,
       rafFlushesTotal,
+      staleImageCallbacksIgnored,
+      externalImageBlockedCount,
+      scrollEchoesSuppressed,
+      scrollEventsSent,
+      textWritesApplied,
+      textStaleWritesIgnored,
+      textComposingWritesIgnored,
+      textSubmitsSent,
+      blurOnTapCount,
+      blurOnScrollCount,
       text: measurer.getStats(),
     };
   }

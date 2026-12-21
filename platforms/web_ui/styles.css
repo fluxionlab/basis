@@ -60,6 +60,45 @@ html, body {
   word-break: break-word;
 }
 
+.basis-image {
+  overflow: hidden;
+}
+
+.basis-image-img,
+.basis-image-tint {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  border-radius: inherit;
+}
+
+.basis-scroll {
+  -webkit-overflow-scrolling: touch;
+}
+
+.basis-scroll-content {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  pointer-events: none;
+}
+
+.basis-input {
+  appearance: none;
+  -webkit-appearance: none;
+  outline: none;
+  background: transparent;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Hiragino Sans", "PingFang SC", Roboto, sans-serif;
+  resize: none;
+}
+
 .basis-canvas-placeholder {
   background-image: repeating-linear-gradient(
     45deg,

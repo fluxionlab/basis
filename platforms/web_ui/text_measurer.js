@@ -36,10 +36,10 @@ export function splitHardNewlines(text) {
   return segments;
 }
 
-function makeSegmenters() {
+function makeSegmenters(disableSegmenter = false) {
   let graphemeSeg = null;
   let wordSeg = null;
-  if (typeof Intl !== "undefined" && typeof Intl.Segmenter === "function") {
+  if (!disableSegmenter && typeof Intl !== "undefined" && typeof Intl.Segmenter === "function") {
     try {
       graphemeSeg = new Intl.Segmenter(undefined, { granularity: "grapheme" });
       wordSeg = new Intl.Segmenter(undefined, { granularity: "word" });
@@ -132,8 +132,12 @@ function fallbackMeasureWidth(str, fontSize, fontWeight, graphemeSeg) {
 }
 
 export function createTextMeasurer(options = {}) {
-  const { createCanvas, doc = typeof document !== "undefined" ? document : null } = options;
-  const { graphemeSeg, wordSeg } = makeSegmenters();
+  const {
+    createCanvas,
+    doc = typeof document !== "undefined" ? document : null,
+    disableSegmenter = false,
+  } = options;
+  const { graphemeSeg, wordSeg } = makeSegmenters(Boolean(disableSegmenter));
   let ctx = null;
   let usingFallback = false;
 

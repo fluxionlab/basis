@@ -2433,8 +2433,1303 @@ JS
 
 m01_passed=$((m01_passed + 1))
 
+# ---------------------------------------------------------------------------
+# M-02 (R5, R7, R8, R-04): 4 capabilities full positive/negative/race suite
+# ---------------------------------------------------------------------------
+m02_passed=0
+m02_failed=0
+m02_unknown=0
+
+echo "==> [web_ui M-02 1/4] Verifying R5 complex typography (hard newlines, Intl.Segmenter + fallback, max_lines/ellipsis, font_weight, text_align)..."
+node - "$BASIS_ROOT/platforms/web_ui" "$out_builtin/bundle.js" <<'JS'
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const { pathToFileURL } = require("node:url");
+
+const [webUiDir, builtinBundlePath] = process.argv.slice(2);
+
+function createMockClassList() {
+  const s = new Set();
+  return { add: (...a) => a.forEach((x) => s.add(x)), remove: (...a) => a.forEach((x) => s.delete(x)), contains: (x) => s.has(x) };
+}
+
+function createMockDocument() {
+  let activeElement = null;
+  function createEl(tagName) {
+    const attrs = new Map();
+    const listeners = new Map();
+    const style = {};
+    const el = {
+      tagName: String(tagName).toUpperCase(),
+      parentNode: null,
+      children: [],
+      childNodes: [],
+      style,
+      classList: createMockClassList(),
+      value: "",
+      _textContent: "",
+      clientWidth: 390,
+      clientHeight: 844,
+      scrollLeft: 0,
+      scrollTop: 0,
+      setAttribute(k, v) { attrs.set(String(k), String(v)); },
+      getAttribute(k) { return attrs.has(String(k)) ? attrs.get(String(k)) : null; },
+      removeAttribute(k) { attrs.delete(String(k)); },
+      hasAttribute(k) { return attrs.has(String(k)); },
+      focus() { activeElement = el; },
+      blur() { if (activeElement === el) activeElement = null; },
+      contains(node) { let c = node; while (c) { if (c === el) return true; c = c.parentNode; } return false; },
+      appendChild(c) {
+        if (c.parentNode) { const p = c.parentNode.children; const i = p.indexOf(c); if (i >= 0) p.splice(i, 1); }
+        el.children.push(c); el.childNodes = el.children; c.parentNode = el; return c;
+      },
+      insertBefore(c, r) {
+        if (!r) return el.appendChild(c);
+        if (c.parentNode) { const p = c.parentNode.children; const i = p.indexOf(c); if (i >= 0) p.splice(i, 1); }
+        const ri = el.children.indexOf(r);
+        if (ri < 0) el.children.push(c); else el.children.splice(ri, 0, c);
+        el.childNodes = el.children; c.parentNode = el; return c;
+      },
+      removeChild(c) {
+        const i = el.children.indexOf(c);
+        if (i >= 0) { el.children.splice(i, 1); el.childNodes = el.children; c.parentNode = null; }
+        return c;
+      },
+      addEventListener(t, fn) { if (!listeners.has(t)) listeners.set(t, []); listeners.get(t).push(fn); },
+      removeEventListener(t, fn) { const l = listeners.get(t); if (!l) return; const i = l.indexOf(fn); if (i >= 0) l.splice(i, 1); },
+      dispatchEvent(ev) {
+        const event = { target: el, currentTarget: el, propagationStopped: false, stopPropagation() { this.propagationStopped = true; }, ...ev };
+        let node = el;
+        while (node) {
+          event.currentTarget = node;
+          for (const fn of (node._listeners?.get(event.type) || []).slice()) fn(event);
+          if (event.propagationStopped) break;
+          node = node.parentNode;
+        }
+        return true;
+      },
+      _listeners: listeners,
+    };
+    Object.defineProperty(el, "textContent", {
+      get() { return el._textContent; },
+      set(v) {
+        el._textContent = String(v ?? "");
+        if (el._textContent === "") { for (const c of el.children) c.parentNode = null; el.children = []; el.childNodes = el.children; }
+      },
+    });
+    return el;
+  }
+  const viewport = createEl("div");
+  return { createElement: createEl, get activeElement() { return activeElement; }, viewport };
+}
+
+function createMockCanvas() {
+  let font = "400 14px sans-serif";
+  return {
+    getContext(kind) {
+      if (kind !== "2d") return null;
+      return {
+        get font() { return font; },
+        set font(v) { font = String(v); },
+        measureText(str) {
+          const m = font.match(/(\d+(?:\.\d+)?)px/);
+          const size = m ? parseFloat(m[1]) : 14;
+          let width = 0;
+          for (const ch of String(str ?? "")) {
+            const cp = ch.codePointAt(0) ?? 0;
+            width += cp > 0x2e7f ? size : size * 0.56;
+          }
+          return { width };
+        },
+        clearRect() {},
+        drawImage() {},
+        fillRect() {},
+      };
+    },
+  };
+}
+
+function hasLoneSurrogate(s) {
+  for (let i = 0; i < s.length; i++) {
+    const u = s.charCodeAt(i);
+    if (u >= 0xd800 && u <= 0xdbff) {
+      if (i + 1 >= s.length) return true;
+      const n = s.charCodeAt(i + 1);
+      if (n < 0xdc00 || n > 0xdfff) return true;
+      i += 1;
+    } else if (u >= 0xdc00 && u <= 0xdfff) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function loadBundleWithHost(bundlePath, hostGlobal) {
+  const rafQueue = new Map();
+  let nextId = 1;
+  const sandbox = {
+    Uint8Array, ArrayBuffer, DataView, Map, Set, Math, Number, String, Boolean,
+    Object, Array, Error, TypeError, RangeError, Intl, console, setTimeout, clearTimeout,
+    __BASIS_WEB_HOST__: hostGlobal,
+    requestAnimationFrame(cb) { const id = nextId++; rafQueue.set(id, cb); return id; },
+    cancelAnimationFrame(id) { rafQueue.delete(id); },
+  };
+  sandbox.globalThis = sandbox;
+  vm.runInNewContext(fs.readFileSync(bundlePath, "utf8"), sandbox, { filename: bundlePath });
+  return {
+    sandbox,
+    bridge: sandbox.__BASIS_UI_BRIDGE__,
+    drainRaf() { const b = Array.from(rafQueue.values()); rafQueue.clear(); for (const cb of b) cb(); },
+  };
+}
+
+(async () => {
+  const tmMod = await import(pathToFileURL(path.join(webUiDir, "text_measurer.js")).href);
+  const hostMod = await import(pathToFileURL(path.join(webUiDir, "host.js")).href);
+
+  // 1. Direct text_measurer.js checks across both Intl.Segmenter and no-Segmenter fallback.
+  for (const disableSegmenter of [false, true]) {
+    const m = tmMod.createTextMeasurer({ createCanvas: createMockCanvas, disableSegmenter });
+    const idEmpty = m.shape("", 16, 0, 0, 400, 0, 0, 0);
+    assert(idEmpty > 0);
+    assert.equal(m.lineCount(), 1, `empty string must be 1 line (fallback=${disableSegmenter})`);
+    assert.equal(m.metric(1), m.get(idEmpty).lineHeight, "empty string height == lineHeight");
+    assert.equal(m.metric(0), 0, "empty string width == 0");
+
+    for (const sep of ["\n", "\r\n", "\r", "\u2028", "\u2029"]) {
+      const idHard = m.shape(`A${sep}B${sep}`, 16, 0, 0, 400, 0, 0, 0);
+      assert.equal(m.lineCount(), 3, `hard newline U+${sep.charCodeAt(0).toString(16)} must keep trailing empty line`);
+      assert.deepEqual(m.get(idHard).lines, ["A", "B", ""]);
+      m.retire(idHard);
+    }
+
+    // CJK + Latin mixed wrap
+    const idMix = m.shape("你好世界 Hello Basis 预览测试", 16, 1, 96, 400, 0, 0, 0);
+    assert(m.lineCount() >= 2, `CJK+Latin mixed text must wrap (fallback=${disableSegmenter})`);
+    for (const line of m.get(idMix).lines) {
+      assert.equal(hasLoneSurrogate(line), false, "no lone UTF-16 surrogates in CJK wrap");
+    }
+
+    // Narrow Emoji must not split UTF-16 surrogate pairs
+    const idEmoji = m.shape("😀😀😀", 16, 1, 10, 400, 0, 0, 0);
+    assert.equal(m.lineCount(), 3, `narrow Emoji must advance one grapheme per line (fallback=${disableSegmenter})`);
+    for (const line of m.get(idEmoji).lines) {
+      assert.equal(hasLoneSurrogate(line), false, "no lone UTF-16 surrogates in Emoji wrap");
+    }
+
+    // max_lines truncation + ellipsis convergence even at very narrow width
+    const idEll = m.shape("Long multi-line copy designed to exceed two lines inside a 120px box", 16, 1, 120, 400, 0, 2, 1);
+    const eEll = m.get(idEll);
+    assert.equal(eEll.lines.length, 2, "max_lines=2 must truncate to 2 lines");
+    assert.equal(eEll.truncated, true);
+    assert(eEll.lines[1].endsWith("\u2026"), "ellipsized last line must end with U+2026");
+    assert(eEll.width <= 120 + 0.01, "ellipsized width must converge within max_width");
+
+    const idTinyEll = m.shape("ABCDEFGH", 16, 1, 4, 400, 0, 1, 1);
+    assert.equal(m.get(idTinyEll).lines[0], "\u2026", "tiny max_width ellipsis must still terminate with U+2026");
+
+    m.retire(idEmpty);
+    m.retire(idMix);
+    m.retire(idEmoji);
+    m.retire(idEll);
+    m.retire(idTinyEll);
+    assert.equal(m.liveCount(), 0, "ShapedTextId table must drain to 0");
+    assert.equal(m.getStats().retireViolations, 0, "retireViolations must be 0");
+  }
+
+  // 2. Real media_forms_root (selectRoot(5)) typography DOM checks.
+  const doc = createMockDocument();
+  const host = hostMod.createBasisWebHost({ container: doc.viewport, doc, win: {}, createCanvas: createMockCanvas });
+  const env = loadBundleWithHost(builtinBundlePath, host.adapter);
+  host.mount(env.bridge, { hostGen: 1, width: 390, height: 844, scale: 2 });
+  // Remount with media_forms_root (selectRoot(5))
+  assert.equal(host.dispose().ok, true);
+  const doc2 = createMockDocument();
+  const host2 = hostMod.createBasisWebHost({ container: doc2.viewport, doc: doc2, win: {}, createCanvas: createMockCanvas });
+  const env2 = loadBundleWithHost(builtinBundlePath, host2.adapter);
+  assert.equal(env2.bridge.selectRoot(5), 1, "selectRoot(5) must select media_forms_root");
+  assert(host2.mount(env2.bridge, { hostGen: 1, width: 390, height: 844, scale: 2 }) > 0);
+  // Update sandbox ref for rAF
+  const reg = host2.findByLabel("RegularText");
+  const bold = host2.findByLabel("BoldText");
+  const reactW = host2.findByLabel("ReactiveWeightText");
+  const centered = host2.findByLabel("CenteredText");
+  const right = host2.findByLabel("RightAlignedText");
+  const unclamped = host2.findByLabel("UnclampedText");
+  const clamped = host2.findByLabel("ClampedText");
+  const hardNl = host2.findByLabel("HardNewlineText");
+  const narrowEmoji = host2.findByLabel("NarrowEmojiText");
+  assert(reg && bold && reactW && centered && right && unclamped && clamped && hardNl && narrowEmoji, "all media_forms_root typography nodes must exist");
+
+  assert.equal(reg.el.style.fontWeight, "400");
+  assert.equal(bold.el.style.fontWeight, "700");
+  assert.equal(reactW.el.style.fontWeight, "400");
+  assert.equal(centered.el.style.textAlign, "center");
+  assert.equal(right.el.style.textAlign, "right");
+  assert.equal(hardNl.el.getAttribute("data-line-count"), "3", "HardNewlineText A\\nB\\n must be 3 lines");
+  assert.equal(hardNl.el.textContent, "A\nB\n");
+  assert(Number(narrowEmoji.el.getAttribute("data-line-count")) >= 2, "NarrowEmojiText must wrap across >= 2 lines");
+  assert.equal(hasLoneSurrogate(narrowEmoji.el.textContent), false, "NarrowEmojiText must never split surrogate pairs");
+  assert(Number(unclamped.el.getAttribute("data-line-count")) > Number(clamped.el.getAttribute("data-line-count")));
+  assert.equal(clamped.el.getAttribute("data-line-count"), "2");
+  assert.equal(clamped.el.getAttribute("data-ellipsized"), "true");
+  assert(clamped.el.textContent.endsWith("\u2026"), "ClampedText must end with ellipsis");
+
+  // Toggle reactive font_weight 400 -> 700
+  const toggleWeightBtn = host2.findByLabel("ToggleWeightBtn");
+  assert(toggleWeightBtn);
+  toggleWeightBtn.el.dispatchEvent({ type: "click" });
+  host2.flush();
+  assert.equal(host2.findByLabel("ReactiveWeightText").el.style.fontWeight, "700", "reactive font_weight must update to 700");
+
+  const d2 = host2.dispose();
+  assert.equal(d2.ok, true, `media_forms_root dispose must be clean: ${JSON.stringify(d2)}`);
+  assert.equal(d2.liveTexts, 0);
+  assert.equal(d2.retireViolations, 0);
+  console.log("    [PASS] R5 complex typography (hard newlines, Segmenter + fallback, Emoji, max_lines/ellipsis, weight/align) verified.");
+})();
+JS
+m02_passed=$((m02_passed + 1))
+
+echo "==> [web_ui M-02 2/4] Verifying R7 async images (asset://, memory:// PNG/RGBA8, SRC_IN tint, URL revoke, external block & R-04 race)..."
+# Start a short-lived serve-web instance for real HTTP /__assets/icons/badge.png fetch verification.
+m02_srv_log="$ext_root/m02_serve.log"
+bash "$BASIS_ROOT/scripts/preview-web-ui.sh" \
+  --external-mod "$ext_proj" \
+  --entry-pkg acme/web_field_notes/pages \
+  --entry-fn field_notes_root \
+  --assets-dir "$ext_assets" \
+  --port 0 >"$m02_srv_log" 2>&1 &
+m02_srv_pid=$!
+bg_pids+=("$m02_srv_pid")
+m02_url=""
+for _ in $(seq 1 100); do
+  if ! kill -0 "$m02_srv_pid" 2>/dev/null; then
+    echo "error: M-02 preview-web-ui.sh exited prematurely:" >&2
+    cat "$m02_srv_log" >&2
+    exit 1
+  fi
+  if [[ -f "$m02_srv_log" ]]; then
+    m02_url="$(grep -Eo 'http://127\.0\.0\.1:[0-9]+' "$m02_srv_log" | head -n 1 || true)"
+    if [[ -n "$m02_url" ]]; then break; fi
+  fi
+  sleep 0.1
+done
+if [[ -z "$m02_url" ]]; then
+  echo "error: M-02 serve-web did not print listening URL" >&2
+  cat "$m02_srv_log" >&2
+  exit 1
+fi
+
+node - "$BASIS_ROOT/platforms/web_ui" "$out_builtin/bundle.js" "$out_ext/bundle.js" "$m02_url" "$ext_assets/icons/badge.png" <<'JS'
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const http = require("node:http");
+const path = require("node:path");
+const vm = require("node:vm");
+const zlib = require("node:zlib");
+const { pathToFileURL } = require("node:url");
+
+const [webUiDir, builtinBundlePath, extBundlePath, serveUrl, badgePngPath] = process.argv.slice(2);
+
+function httpGetBuffer(url) {
+  return new Promise((resolve, reject) => {
+    http.get(url, (res) => {
+      const chunks = [];
+      res.on("data", (c) => chunks.push(c));
+      res.on("end", () => resolve({ status: res.statusCode, body: Buffer.concat(chunks) }));
+    }).on("error", reject);
+  });
+}
+
+function readPngDims(bytes) {
+  if (!bytes || bytes.length < 24) return null;
+  if (bytes[0] !== 0x89 || bytes[1] !== 0x50 || bytes[2] !== 0x4e || bytes[3] !== 0x47) return null;
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  return { w: dv.getUint32(16, false), h: dv.getUint32(20, false) };
+}
+
+function createUrlTracker() {
+  let seq = 1;
+  const live = new Map();
+  const created = [];
+  const revoked = [];
+  return {
+    createObjectURL(blob) {
+      const u = `blob:basis-test/${seq++}`;
+      live.set(u, blob);
+      created.push(u);
+      return u;
+    },
+    revokeObjectURL(u) {
+      if (live.has(u)) {
+        live.delete(u);
+        revoked.push(u);
+      }
+    },
+    getBlob: (u) => live.get(u) ?? null,
+    stats: () => ({ created: created.length, revoked: revoked.length, live: live.size }),
+  };
+}
+
+function createImageTestDoc() {
+  const imgRecords = [];
+  const canvasOps = [];
+  let activeElement = null;
+
+  function createEl(tagName) {
+    const tag = String(tagName).toUpperCase();
+    const attrs = new Map();
+    const listeners = new Map();
+    const style = {};
+    const el = {
+      tagName: tag,
+      parentNode: null,
+      children: [],
+      childNodes: [],
+      style,
+      classList: { add() {}, remove() {}, contains() { return false; } },
+      value: "",
+      _textContent: "",
+      naturalWidth: 0,
+      naturalHeight: 0,
+      onload: null,
+      onerror: null,
+      _src: "",
+      setAttribute(k, v) {
+        const key = String(k);
+        const val = String(v);
+        attrs.set(key, val);
+        if (tag === "IMG" && key === "src") {
+          el._src = val;
+          imgRecords.push({ el, url: val });
+        }
+      },
+      getAttribute(k) { return attrs.has(String(k)) ? attrs.get(String(k)) : null; },
+      removeAttribute(k) {
+        attrs.delete(String(k));
+        if (tag === "IMG" && k === "src") el._src = "";
+      },
+      hasAttribute(k) { return attrs.has(String(k)); },
+      focus() { activeElement = el; },
+      blur() { if (activeElement === el) activeElement = null; },
+      contains(node) { let c = node; while (c) { if (c === el) return true; c = c.parentNode; } return false; },
+      appendChild(c) {
+        if (c.parentNode) { const p = c.parentNode.children; const i = p.indexOf(c); if (i >= 0) p.splice(i, 1); }
+        el.children.push(c); el.childNodes = el.children; c.parentNode = el; return c;
+      },
+      insertBefore(c, r) {
+        if (!r) return el.appendChild(c);
+        if (c.parentNode) { const p = c.parentNode.children; const i = p.indexOf(c); if (i >= 0) p.splice(i, 1); }
+        const ri = el.children.indexOf(r);
+        if (ri < 0) el.children.push(c); else el.children.splice(ri, 0, c);
+        el.childNodes = el.children; c.parentNode = el; return c;
+      },
+      removeChild(c) {
+        const i = el.children.indexOf(c);
+        if (i >= 0) { el.children.splice(i, 1); el.childNodes = el.children; c.parentNode = null; }
+        return c;
+      },
+      addEventListener(t, fn) { if (!listeners.has(t)) listeners.set(t, []); listeners.get(t).push(fn); },
+      removeEventListener(t, fn) { const l = listeners.get(t); if (!l) return; const i = l.indexOf(fn); if (i >= 0) l.splice(i, 1); },
+      dispatchEvent(ev) {
+        const event = { target: el, currentTarget: el, propagationStopped: false, stopPropagation() { this.propagationStopped = true; }, ...ev };
+        let node = el;
+        while (node) {
+          event.currentTarget = node;
+          for (const fn of (node._listeners?.get(event.type) || []).slice()) fn(event);
+          if (event.propagationStopped) break;
+          node = node.parentNode;
+        }
+        return true;
+      },
+      getContext(kind) {
+        if (kind !== "2d") return null;
+        return {
+          _font: "400 14px sans-serif",
+          _gco: "source-over",
+          _fill: "",
+          get font() { return this._font; },
+          set font(v) { this._font = String(v); },
+          get globalCompositeOperation() { return this._gco; },
+          set globalCompositeOperation(v) { this._gco = v; canvasOps.push({ canvas: el, op: "gco", value: v }); },
+          get fillStyle() { return this._fill; },
+          set fillStyle(v) { this._fill = v; canvasOps.push({ canvas: el, op: "fillStyle", value: v }); },
+          measureText(s) {
+            const m = this._font.match(/(\d+(?:\.\d+)?)px/);
+            const size = m ? parseFloat(m[1]) : 14;
+            let w = 0; for (const ch of String(s ?? "")) w += (ch.codePointAt(0) ?? 0) > 0x2e7f ? size : size * 0.56;
+            return { width: w };
+          },
+          clearRect() { canvasOps.push({ canvas: el, op: "clearRect" }); },
+          drawImage(img, x, y, w, h) { canvasOps.push({ canvas: el, op: "drawImage", src: img.src, w, h }); },
+          fillRect(x, y, w, h) { canvasOps.push({ canvas: el, op: "fillRect", w, h, gco: this._gco, fill: this._fill }); },
+        };
+      },
+      _listeners: listeners,
+    };
+    if (tag === "IMG") {
+      Object.defineProperty(el, "src", {
+        get() { return el._src; },
+        set(v) {
+          el._src = String(v);
+          attrs.set("src", el._src);
+          imgRecords.push({ el, url: el._src });
+        },
+      });
+    }
+    Object.defineProperty(el, "textContent", {
+      get() { return el._textContent; },
+      set(v) {
+        el._textContent = String(v ?? "");
+        if (el._textContent === "") { for (const c of el.children) c.parentNode = null; el.children = []; el.childNodes = el.children; }
+      },
+    });
+    return el;
+  }
+
+  return {
+    createElement: createEl,
+    viewport: createEl("div"),
+    imgRecords,
+    canvasOps,
+    get activeElement() { return activeElement; },
+  };
+}
+
+function loadBundleWithHost(bundlePath, hostGlobal) {
+  const rafQueue = new Map();
+  let nextId = 1;
+  const sandbox = {
+    Uint8Array, ArrayBuffer, DataView, Map, Set, Math, Number, String, Boolean,
+    Object, Array, Error, TypeError, RangeError, Intl, console, setTimeout, clearTimeout,
+    __BASIS_WEB_HOST__: hostGlobal,
+    requestAnimationFrame(cb) { const id = nextId++; rafQueue.set(id, cb); return id; },
+    cancelAnimationFrame(id) { rafQueue.delete(id); },
+  };
+  sandbox.globalThis = sandbox;
+  vm.runInNewContext(fs.readFileSync(bundlePath, "utf8"), sandbox, { filename: bundlePath });
+  return {
+    bridge: sandbox.__BASIS_UI_BRIDGE__,
+    drainRaf() { const b = Array.from(rafQueue.values()); rafQueue.clear(); for (const cb of b) cb(); },
+  };
+}
+
+function encodeFrame({ hostGen = 1, frameSeq = 1, baseSeq = 0, flags = 1, records = [] }) {
+  const totalBytes = 32 + records.reduce((a, r) => a + r.byteLength, 0);
+  const buf = new ArrayBuffer(totalBytes);
+  const u8 = new Uint8Array(buf);
+  const dv = new DataView(buf);
+  dv.setUint32(0, 0x55534142, true); dv.setInt32(4, 1, true); dv.setUint32(8, totalBytes, true);
+  dv.setInt32(12, hostGen, true); dv.setInt32(16, frameSeq, true); dv.setInt32(20, baseSeq, true);
+  dv.setInt32(24, records.length, true); dv.setInt32(28, flags, true);
+  let off = 32; for (const r of records) { u8.set(r, off); off += r.byteLength; }
+  return u8;
+}
+
+function recCreateView(viewId, kind) {
+  const b = new ArrayBuffer(16); const dv = new DataView(b);
+  dv.setUint16(0, 1, true); dv.setUint16(2, 0, true); dv.setInt32(4, 16, true);
+  dv.setInt32(8, viewId, true); dv.setInt32(12, kind, true); return new Uint8Array(b);
+}
+
+function recDestroyView(viewId) {
+  const b = new ArrayBuffer(16); const dv = new DataView(b);
+  dv.setUint16(0, 9, true); dv.setUint16(2, 0, true); dv.setInt32(4, 16, true);
+  dv.setInt32(8, viewId, true); dv.setInt32(12, 0, true); return new Uint8Array(b);
+}
+
+function recRegisterImage(imageId, format, width, height, payload) {
+  const recLen = (32 + payload.byteLength + 7) & ~7;
+  const b = new ArrayBuffer(recLen); const u8 = new Uint8Array(b); const dv = new DataView(b);
+  dv.setUint16(0, 16, true); dv.setUint16(2, 0, true); dv.setInt32(4, recLen, true);
+  dv.setInt32(8, imageId, true); dv.setInt32(12, format, true);
+  dv.setInt32(16, width, true); dv.setInt32(20, height, true);
+  dv.setInt32(24, payload.byteLength, true); dv.setInt32(28, 0, true);
+  u8.set(payload, 32); return u8;
+}
+
+function recUnregisterImage(imageId) {
+  const b = new ArrayBuffer(16); const dv = new DataView(b);
+  dv.setUint16(0, 17, true); dv.setUint16(2, 0, true); dv.setInt32(4, 16, true);
+  dv.setInt32(8, imageId, true); dv.setInt32(12, 0, true); return new Uint8Array(b);
+}
+
+function recSetImage(viewId, requestId, tintRgba, source) {
+  const units = source.length;
+  const recLen = 24 + (((units * 2) + 7) & ~7);
+  const b = new ArrayBuffer(recLen); const dv = new DataView(b);
+  dv.setUint16(0, 8, true); dv.setUint16(2, 0, true); dv.setInt32(4, recLen, true);
+  dv.setInt32(8, viewId, true); dv.setInt32(12, requestId, true);
+  dv.setUint32(16, tintRgba >>> 0, true); dv.setInt32(20, units, true);
+  for (let i = 0; i < units; i++) dv.setUint16(24 + i * 2, source.charCodeAt(i), true);
+  return new Uint8Array(b);
+}
+
+(async () => {
+  const hostMod = await import(pathToFileURL(path.join(webUiDir, "host.js")).href);
+
+  // 1. Validate pure-JS RGBA8 -> PNG encoder with Node zlib.inflateSync!
+  const rgba2x2 = new Uint8Array([
+    255, 0, 0, 255,   0, 255, 0, 255,
+    0, 0, 255, 255,   255, 255, 0, 255,
+  ]);
+  const pngBytes = hostMod.encodeRgba8ToPng(2, 2, rgba2x2);
+  const dims = readPngDims(pngBytes);
+  assert.deepEqual(dims, { w: 2, h: 2 }, "encoded RGBA8 PNG must have valid 2x2 IHDR");
+  const idatOff = 8 + 25; // sig + IHDR
+  const idatLen = new DataView(pngBytes.buffer, pngBytes.byteOffset, pngBytes.byteLength).getUint32(idatOff, false);
+  const inflated = zlib.inflateSync(pngBytes.subarray(idatOff + 8, idatOff + 8 + idatLen));
+  assert.equal(inflated.length, 2 * (1 + 8));
+  assert.equal(inflated[0], 0);
+  assert.deepEqual(Array.from(inflated.subarray(1, 9)), Array.from(rgba2x2.subarray(0, 8)));
+
+  // 2. Real media_forms_root (selectRoot(5)): memory RGBA8/PNG, asset://, invalid, blocked https://, tint SRC_IN, UnregisterImage URL revoke
+  const doc = createImageTestDoc();
+  const urlTracker = createUrlTracker();
+  const rafQueue = new Map();
+  let nextRafId = 1;
+  const winObj = {
+    requestAnimationFrame(cb) { const id = nextRafId++; rafQueue.set(id, cb); return id; },
+    cancelAnimationFrame(id) { rafQueue.delete(id); },
+    setTimeout,
+    clearTimeout,
+  };
+  const drainRaf = () => { const b = Array.from(rafQueue.values()); rafQueue.clear(); for (const cb of b) cb(); };
+  const host = hostMod.createBasisWebHost({ container: doc.viewport, doc, win: winObj, urlApi: urlTracker });
+  const env = loadBundleWithHost(builtinBundlePath, host.adapter);
+  assert.equal(env.bridge.selectRoot(5), 1);
+  assert(host.mount(env.bridge, { hostGen: 1, width: 390, height: 844, scale: 2 }) > 0);
+
+  // Wait for async blocked https:// dispatchImageFailedAsync
+  await new Promise((r) => setTimeout(r, 20));
+  drainRaf();
+  env.drainRaf();
+
+  // Verify ZERO network requests for https://
+  assert.equal(doc.imgRecords.some((r) => /^https?:\/\//i.test(r.url)), false, "https:// image source must NEVER assign img.src");
+  const blockedView = host.findByLabel("BlockedHttpImage");
+  assert.equal(blockedView.el.getAttribute("data-image-state"), "failed");
+  assert.equal(blockedView.el.getAttribute("data-image-tinted"), "false");
+
+  // Verify TintedMemoryImage is NOT tinted (no solid block!) before onload completes.
+  const tintedView = host.findByLabel("TintedMemoryImage");
+  assert.equal(tintedView.el.getAttribute("data-image-tinted"), "false", "pending tinted image must NOT draw solid color block");
+  assert(tintedView.imageTintCanvas === null || tintedView.imageTintCanvas.style.display === "none");
+
+  // Verify InvalidAssetImage fails with NO solid red rectangle.
+  const invalidAsset = host.findByLabel("InvalidAssetImage");
+  assert(invalidAsset.imageEl && invalidAsset.imageEl.src === "/__assets/does_not_exist.png");
+  invalidAsset.imageEl.onerror();
+  assert.equal(invalidAsset.el.getAttribute("data-image-state"), "failed");
+  assert.equal(invalidAsset.el.getAttribute("data-image-tinted"), "false", "failed tinted image must NOT draw solid color block");
+
+  // Verify MemoryRgbaImage & MemoryPngImage decode real PNG Blobs
+  const memRgba = host.findByLabel("MemoryRgbaImage");
+  const memPng = host.findByLabel("MemoryPngImage");
+  assert(memRgba.imageEl.src.startsWith("blob:basis-test/"));
+  assert(memPng.imageEl.src.startsWith("blob:basis-test/"));
+  const rgbaBlobBytes = new Uint8Array(await urlTracker.getBlob(memRgba.imageEl.src).arrayBuffer());
+  const pngBlobBytes = new Uint8Array(await urlTracker.getBlob(memPng.imageEl.src).arrayBuffer());
+  const rgbaD = readPngDims(rgbaBlobBytes);
+  const pngD = readPngDims(pngBlobBytes);
+  assert.deepEqual(rgbaD, { w: 2, h: 2 });
+  assert.deepEqual(pngD, { w: 2, h: 2 });
+  memRgba.imageEl.naturalWidth = rgbaD.w; memRgba.imageEl.naturalHeight = rgbaD.h; memRgba.imageEl.onload();
+  memPng.imageEl.naturalWidth = pngD.w; memPng.imageEl.naturalHeight = pngD.h; memPng.imageEl.onload();
+
+  // Verify TintedMemoryImage SRC_IN draw sequence after onload!
+  tintedView.imageEl.naturalWidth = 2; tintedView.imageEl.naturalHeight = 2; tintedView.imageEl.onload();
+  assert.equal(tintedView.el.getAttribute("data-image-state"), "loaded");
+  assert.equal(tintedView.el.getAttribute("data-image-tinted"), "true");
+  assert.equal(tintedView.imageTintCanvas.style.display, "block");
+  assert.equal(tintedView.imageEl.style.display, "none");
+  const tOps = doc.canvasOps.filter((o) => o.canvas === tintedView.imageTintCanvas);
+  const drawIdx = tOps.findIndex((o) => o.op === "drawImage");
+  const srcInIdx = tOps.findIndex((o) => o.op === "gco" && o.value === "source-in");
+  const fillIdx = tOps.findIndex((o) => o.op === "fillRect" && o.gco === "source-in");
+  assert(drawIdx >= 0 && srcInIdx > drawIdx && fillIdx > srcInIdx, "SRC_IN tint must drawImage -> source-in -> fillRect");
+
+  // Verify AssetImage loads /__assets/Article.png
+  const assetView = host.findByLabel("AssetImage");
+  assert.equal(assetView.imageEl.src, "/__assets/Article.png");
+  assetView.imageEl.naturalWidth = 64; assetView.imageEl.naturalHeight = 48; assetView.imageEl.onload();
+
+  drainRaf();
+  env.drainRaf();
+  const statusAfterLoad = host.findByLabel("MediaFormsStatus").el.textContent;
+  assert.equal(statusAfterLoad, "loaded=3 failed=2 submits=0 asset=64x48", `unexpected status: ${statusAfterLoad}`);
+
+  // Unmount dynamic subtree -> DynamicMemoryImage UnregisterImage revokes ObjectURL!
+  const beforeUnmountLive = urlTracker.stats().live;
+  host.findByLabel("ToggleDynamicBtn").el.dispatchEvent({ type: "click" });
+  host.flush();
+  assert.equal(urlTracker.stats().live, beforeUnmountLive - 1, "UnregisterImage must immediately revokeObjectURL");
+
+  const dMedia = host.dispose();
+  assert.equal(dMedia.ok, true, `media_forms_root dispose must be clean: ${JSON.stringify(dMedia)}`);
+  assert.equal(dMedia.liveImages, 0);
+  assert.equal(dMedia.activeObjectUrls, 0);
+  assert.equal(urlTracker.stats().live, 0, "all created ObjectURLs must be revoked on dispose");
+  assert.equal(urlTracker.stats().created, urlTracker.stats().revoked);
+
+  // 3. Stale callback race press test (R-04): request swap, DestroyView, same-ID overwrite, reconnect!
+  const raceEvents = [];
+  const fakeBridge = {
+    mount: () => 1,
+    flush: () => 1,
+    reconnect: () => 1,
+    dispose: () => 1,
+    enqueueEvent(_inst, u8) {
+      const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+      raceEvents.push({ hostGen: dv.getInt32(12, true), viewId: dv.getInt32(20, true), kind: dv.getInt32(24, true), reqId: dv.getInt32(28, true) });
+      return 1;
+    },
+  };
+  const rDoc = createImageTestDoc();
+  const rUrls = createUrlTracker();
+  const rHost = hostMod.createBasisWebHost({ container: rDoc.viewport, doc: rDoc, win: {}, urlApi: rUrls, bridge: fakeBridge });
+  rHost.mount(fakeBridge, { hostGen: 1 });
+  assert.equal(rHost.submit(encodeFrame({
+    hostGen: 1, frameSeq: 1, baseSeq: 0, flags: 1,
+    records: [recCreateView(10, 7), recRegisterImage(7, 2, 2, 2, pngBytes), recSetImage(10, 1, 0, "asset://a.png")],
+  })), 1);
+  const v10 = rHost.getView(10);
+  const staleOnload1 = v10.imageEl.onload;
+  // Swap to requestId=2
+  assert.equal(rHost.submit(encodeFrame({
+    hostGen: 1, frameSeq: 2, baseSeq: 1, flags: 0,
+    records: [recSetImage(10, 2, 0, "asset://b.png")],
+  })), 1);
+  v10.imageEl.naturalWidth = 10; v10.imageEl.naturalHeight = 10;
+  staleOnload1(); // MUST be ignored
+  assert.equal(raceEvents.length, 0, "stale reqId=1 onload must be silently ignored");
+  assert(rHost.getStats().staleImageCallbacksIgnored >= 1);
+
+  // Same-ID RegisterImage overwrite must revoke previous ObjectURL immediately.
+  const firstMemUrlCount = rUrls.stats().live;
+  assert.equal(rHost.submit(encodeFrame({
+    hostGen: 1, frameSeq: 3, baseSeq: 2, flags: 0,
+    records: [recRegisterImage(7, 2, 2, 2, pngBytes), recSetImage(10, 3, 0, "memory://7")],
+  })), 1);
+  assert.equal(rUrls.stats().live, firstMemUrlCount, "same-ID RegisterImage overwrite must revoke old ObjectURL");
+  assert.equal(rUrls.stats().revoked, 1);
+  const staleOnloadMem = v10.imageEl.onload;
+  assert.equal(rHost.submit(encodeFrame({
+    hostGen: 1, frameSeq: 4, baseSeq: 3, flags: 0,
+    records: [recUnregisterImage(7), recDestroyView(10)],
+  })), 1);
+  assert.equal(rUrls.stats().live, 0, "UnregisterImage must revoke ObjectURL");
+  staleOnloadMem(); // Destroyed view + unregistered image MUST be ignored
+  assert.equal(raceEvents.length, 0, "post-DestroyView/UnregisterImage onload must be ignored");
+
+  // Reconnect bumps hostGen; late callback from gen 1 MUST be ignored
+  assert.equal(rHost.submit(encodeFrame({
+    hostGen: 1, frameSeq: 5, baseSeq: 4, flags: 0,
+    records: [recCreateView(11, 7), recSetImage(11, 1, 0, "asset://c.png")],
+  })), 1);
+  const staleOnloadGen1 = rHost.getView(11).imageEl.onload;
+  rHost.reconnect({ hostGen: 2 });
+  staleOnloadGen1();
+  assert.equal(raceEvents.length, 0, "post-reconnect gen=1 onload must be ignored");
+  assert.equal(rHost.dispose().ok, true);
+  assert.equal(rUrls.stats().live, 0);
+
+  // 4. External read-only multi-package app (out_ext/bundle.js) real asset://icons/badge.png HTTP fetch!
+  const eDoc = createImageTestDoc();
+  const eHost = hostMod.createBasisWebHost({ container: eDoc.viewport, doc: eDoc, win: {}, urlApi: createUrlTracker() });
+  const eEnv = loadBundleWithHost(extBundlePath, eHost.adapter);
+  assert(eHost.mount(eEnv.bridge, { hostGen: 1, width: 390, height: 844, scale: 2 }) > 0);
+  const extImgRec = eDoc.imgRecords.find((r) => r.url === "/__assets/icons/badge.png");
+  assert(extImgRec, "external app asset://icons/badge.png must map to /__assets/icons/badge.png");
+  const liveResp = await httpGetBuffer(`${serveUrl}${extImgRec.url}`);
+  assert.equal(liveResp.status, 200, "live serve-web must serve /__assets/icons/badge.png");
+  const expectedBadge = fs.readFileSync(badgePngPath);
+  assert(liveResp.body.equals(expectedBadge), "live HTTP asset bytes must match external badge.png");
+  const bDims = readPngDims(liveResp.body);
+  extImgRec.el.naturalWidth = bDims.w; extImgRec.el.naturalHeight = bDims.h; extImgRec.el.onload();
+  eEnv.drainRaf();
+  assert.equal(eHost.dispose().ok, true);
+
+  console.log("    [PASS] R7 async images (PNG/RGBA8 memory://, asset:// live HTTP, SRC_IN tint, URL revoke, external block & R-04 race) verified.");
+})();
+JS
+kill -TERM "$m02_srv_pid" 2>/dev/null || true
+wait "$m02_srv_pid" 2>/dev/null || true
+m02_passed=$((m02_passed + 1))
+
+echo "==> [web_ui M-02 3/4] Verifying R8.1 ScrollView & 50,000-row VirtualList zero-echo scrolling (R-04 scroll race)..."
+node - "$BASIS_ROOT/platforms/web_ui" "$out_builtin/bundle.js" <<'JS'
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const { pathToFileURL } = require("node:url");
+
+const [webUiDir, builtinBundlePath] = process.argv.slice(2);
+
+function createScrollTestDoc() {
+  let activeElement = null;
+  function createEl(tagName) {
+    const attrs = new Map();
+    const listeners = new Map();
+    const style = {};
+    let scrollLeft = 0;
+    let scrollTop = 0;
+    const el = {
+      tagName: String(tagName).toUpperCase(),
+      parentNode: null,
+      children: [],
+      childNodes: [],
+      style,
+      classList: { add() {}, remove() {}, contains() { return false; } },
+      value: "",
+      _textContent: "",
+      _onScrollAssign: null,
+      setAttribute(k, v) { attrs.set(String(k), String(v)); },
+      getAttribute(k) { return attrs.has(String(k)) ? attrs.get(String(k)) : null; },
+      removeAttribute(k) { attrs.delete(String(k)); },
+      hasAttribute(k) { return attrs.has(String(k)); },
+      focus() { activeElement = el; },
+      blur() { if (activeElement === el) { activeElement = null; el.dispatchEvent({ type: "blur" }); } },
+      contains(node) { let c = node; while (c) { if (c === el) return true; c = c.parentNode; } return false; },
+      appendChild(c) {
+        if (c.parentNode) { const p = c.parentNode.children; const i = p.indexOf(c); if (i >= 0) p.splice(i, 1); }
+        el.children.push(c); el.childNodes = el.children; c.parentNode = el; return c;
+      },
+      insertBefore(c, r) {
+        if (!r) return el.appendChild(c);
+        if (c.parentNode) { const p = c.parentNode.children; const i = p.indexOf(c); if (i >= 0) p.splice(i, 1); }
+        const ri = el.children.indexOf(r);
+        if (ri < 0) el.children.push(c); else el.children.splice(ri, 0, c);
+        el.childNodes = el.children; c.parentNode = el; return c;
+      },
+      removeChild(c) {
+        const i = el.children.indexOf(c);
+        if (i >= 0) { el.children.splice(i, 1); el.childNodes = el.children; c.parentNode = null; }
+        return c;
+      },
+      addEventListener(t, fn) { if (!listeners.has(t)) listeners.set(t, []); listeners.get(t).push(fn); },
+      removeEventListener(t, fn) { const l = listeners.get(t); if (!l) return; const i = l.indexOf(fn); if (i >= 0) l.splice(i, 1); },
+      dispatchEvent(ev) {
+        const event = { target: el, currentTarget: el, propagationStopped: false, stopPropagation() { this.propagationStopped = true; }, ...ev };
+        let node = el;
+        while (node) {
+          event.currentTarget = node;
+          for (const fn of (node._listeners?.get(event.type) || []).slice()) fn(event);
+          if (event.propagationStopped) break;
+          node = node.parentNode;
+        }
+        return true;
+      },
+      _listeners: listeners,
+    };
+    Object.defineProperty(el, "scrollLeft", {
+      get() { return scrollLeft; },
+      set(v) { scrollLeft = v; if (typeof el._onScrollAssign === "function") el._onScrollAssign("x", v); },
+    });
+    Object.defineProperty(el, "scrollTop", {
+      get() { return scrollTop; },
+      set(v) { scrollTop = v; if (typeof el._onScrollAssign === "function") el._onScrollAssign("y", v); },
+    });
+    Object.defineProperty(el, "textContent", {
+      get() { return el._textContent; },
+      set(v) {
+        el._textContent = String(v ?? "");
+        if (el._textContent === "") { for (const c of el.children) c.parentNode = null; el.children = []; el.childNodes = el.children; }
+      },
+    });
+    return el;
+  }
+  return {
+    createElement: createEl,
+    viewport: createEl("div"),
+    get activeElement() { return activeElement; },
+  };
+}
+
+function loadBundleWithHost(bundlePath, hostGlobal) {
+  const rafQueue = new Map();
+  let nextId = 1;
+  const sandbox = {
+    Uint8Array, ArrayBuffer, DataView, Map, Set, Math, Number, String, Boolean,
+    Object, Array, Error, TypeError, RangeError, Intl, console, setTimeout, clearTimeout,
+    __BASIS_WEB_HOST__: hostGlobal,
+    requestAnimationFrame(cb) { const id = nextId++; rafQueue.set(id, cb); return id; },
+    cancelAnimationFrame(id) { rafQueue.delete(id); },
+  };
+  sandbox.globalThis = sandbox;
+  vm.runInNewContext(fs.readFileSync(bundlePath, "utf8"), sandbox, { filename: bundlePath });
+  return {
+    bridge: sandbox.__BASIS_UI_BRIDGE__,
+    drainRaf() { const b = Array.from(rafQueue.values()); rafQueue.clear(); for (const cb of b) cb(); },
+  };
+}
+
+function encodeFrame({ hostGen = 1, frameSeq = 1, baseSeq = 0, flags = 1, records = [] }) {
+  const totalBytes = 32 + records.reduce((a, r) => a + r.byteLength, 0);
+  const buf = new ArrayBuffer(totalBytes); const u8 = new Uint8Array(buf); const dv = new DataView(buf);
+  dv.setUint32(0, 0x55534142, true); dv.setInt32(4, 1, true); dv.setUint32(8, totalBytes, true);
+  dv.setInt32(12, hostGen, true); dv.setInt32(16, frameSeq, true); dv.setInt32(20, baseSeq, true);
+  dv.setInt32(24, records.length, true); dv.setInt32(28, flags, true);
+  let off = 32; for (const r of records) { u8.set(r, off); off += r.byteLength; }
+  return u8;
+}
+
+function recCreateView(viewId, kind) {
+  const b = new ArrayBuffer(16); const dv = new DataView(b);
+  dv.setUint16(0, 1, true); dv.setUint16(2, 0, true); dv.setInt32(4, 16, true);
+  dv.setInt32(8, viewId, true); dv.setInt32(12, kind, true); return new Uint8Array(b);
+}
+
+function recSetLayoutFrame(viewId, x, y, w, h) {
+  const b = new ArrayBuffer(48); const dv = new DataView(b);
+  dv.setUint16(0, 5, true); dv.setUint16(2, 0, true); dv.setInt32(4, 48, true);
+  dv.setInt32(8, viewId, true); dv.setInt32(12, 0, true);
+  dv.setFloat64(16, x, true); dv.setFloat64(24, y, true); dv.setFloat64(32, w, true); dv.setFloat64(40, h, true);
+  return new Uint8Array(b);
+}
+
+function recSetScrollProps(viewId, flags, cw, ch, ox, oy) {
+  const b = new ArrayBuffer(48); const dv = new DataView(b);
+  dv.setUint16(0, 10, true); dv.setUint16(2, 0, true); dv.setInt32(4, 48, true);
+  dv.setInt32(8, viewId, true); dv.setInt32(12, flags, true);
+  dv.setFloat64(16, cw, true); dv.setFloat64(24, ch, true); dv.setFloat64(32, ox, true); dv.setFloat64(40, oy, true);
+  return new Uint8Array(b);
+}
+
+(async () => {
+  const hostMod = await import(pathToFileURL(path.join(webUiDir, "host.js")).href);
+
+  // 1. Real list_editor_scale_50k_root (selectRoot(2))
+  const doc = createScrollTestDoc();
+  const rafQueue = new Map();
+  let nextRafId = 1;
+  const winObj = {
+    requestAnimationFrame(cb) { const id = nextRafId++; rafQueue.set(id, cb); return id; },
+    cancelAnimationFrame(id) { rafQueue.delete(id); },
+    setTimeout,
+    clearTimeout,
+  };
+  const drainRaf = () => { const b = Array.from(rafQueue.values()); rafQueue.clear(); for (const cb of b) cb(); };
+  const host = hostMod.createBasisWebHost({ container: doc.viewport, doc, win: winObj });
+  const env = loadBundleWithHost(builtinBundlePath, host.adapter);
+  assert.equal(env.bridge.selectRoot(2), 1, "selectRoot(2) must select list_editor_scale_50k_root");
+  assert(host.mount(env.bridge, { hostGen: 1, width: 390, height: 844, scale: 2 }) > 0);
+
+  const sv = host.findByLabel("Main Virtual List");
+  assert(sv && sv.contentEl, "Main Virtual List must have contentEl");
+  assert.equal(sv.el.style.overflowX, "hidden");
+  assert.equal(sv.el.style.overflowY, "auto");
+  const totalH = parseFloat(sv.contentEl.style.height);
+  assert(totalH > 5_000_000, `50k virtual list contentHeight must exceed 5,000,000px, got ${totalH}`);
+  const initialRowCount = sv.contentEl.children.length;
+  assert(initialRowCount > 0 && initialRowCount < 60, `initial windowed DOM row count must be bounded (<60), got ${initialRowCount}`);
+
+  // Focus an input inside row 1, then scroll -> input must blur!
+  const input1 = host.findByLabel("Input 1");
+  assert(input1);
+  input1.el.focus();
+  input1.el.dispatchEvent({ type: "focus" });
+  drainRaf();
+  assert.equal(doc.activeElement, input1.el);
+
+  // Scroll far down to row ~900+
+  sv.el.scrollTop = 120000;
+  sv.el.dispatchEvent({ type: "scroll" });
+  drainRaf();
+  assert.equal(doc.activeElement, null, "scrolling must blur focused TextField");
+  assert(host.getStats().blurOnScrollCount >= 1);
+  const scrolledRowCount = sv.contentEl.children.length;
+  assert(scrolledRowCount > 0 && scrolledRowCount < 60, `scrolled windowed DOM row count must stay bounded (<60), got ${scrolledRowCount}`);
+  assert(host.findByLabel("Row Card 1") === null, "Row Card 1 must be recycled after scrolling to y=120000");
+
+  // Also test MultilineTextField (<textarea>) presence on a multiline row (key % 5 == 0 -> row 5 or key 3!)
+  sv.el.scrollTop = 0;
+  sv.el.dispatchEvent({ type: "scroll" });
+  drainRaf();
+  const multi = host.findByLabel("Input 3");
+  assert(multi && multi.el.tagName === "TEXTAREA", "Input 3 must be a MultilineTextField <textarea>");
+
+  const d50k = host.dispose();
+  assert.equal(d50k.ok, true, `50k virtual list dispose must be clean: ${JSON.stringify(d50k)}`);
+  assert.equal(d50k.liveTexts, 0);
+  assert.equal(d50k.liveViews, 0);
+  assert.equal(d50k.liveImages, 0);
+  assert.equal(d50k.activeObjectUrls, 0);
+
+  // 2. Synthetic R-04 async echo suppression fence test (sync + microtask + delayed setTimeout + consecutive corrections)
+  const sentScrollOffsets = [];
+  const fakeBridge = {
+    mount: () => 1, flush: () => 1, reconnect: () => 1, dispose: () => 1,
+    enqueueEvent(_inst, u8) {
+      const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+      if (dv.getInt32(24, true) === 8) {
+        sentScrollOffsets.push({ x: dv.getFloat64(32, true), y: dv.getFloat64(40, true) });
+      }
+      return 1;
+    },
+  };
+  const sDoc = createScrollTestDoc();
+  const sHost = hostMod.createBasisWebHost({ container: sDoc.viewport, doc: sDoc, win: {}, bridge: fakeBridge });
+  sHost.mount(fakeBridge, { hostGen: 1 });
+  assert.equal(sHost.submit(encodeFrame({
+    hostGen: 1, frameSeq: 1, baseSeq: 0, flags: 1,
+    records: [recCreateView(20, 8), recSetLayoutFrame(20, 0, 0, 390, 800)],
+  })), 1);
+  const sView = sHost.getView(20);
+  sView.el._onScrollAssign = () => {
+    // Synchronous echo inside setter!
+    sView.el.dispatchEvent({ type: "scroll" });
+  };
+
+  // Correction #1 -> offsetY = 400
+  assert.equal(sHost.submit(encodeFrame({
+    hostGen: 1, frameSeq: 2, baseSeq: 1, flags: 0,
+    records: [recSetScrollProps(20, 1 | 4, 390, 10000, 0, 400)], // APPLY_OFFSET_CORRECTION | VERTICAL
+  })), 1);
+  // Microtask echo at 400
+  await Promise.resolve();
+  sView.el.dispatchEvent({ type: "scroll" });
+  assert.equal(sentScrollOffsets.length, 0, "sync + microtask scroll echoes at 400 must be suppressed");
+
+  // Consecutive correction #2 -> offsetY = 650 before timer expires
+  assert.equal(sHost.submit(encodeFrame({
+    hostGen: 1, frameSeq: 3, baseSeq: 2, flags: 0,
+    records: [recSetScrollProps(20, 1 | 4, 390, 10000, 0, 650)],
+  })), 1);
+  // Delayed macrotask echo at 650
+  await new Promise((r) => setTimeout(r, 12));
+  sView.el.dispatchEvent({ type: "scroll" });
+  assert.equal(sentScrollOffsets.length, 0, "delayed macrotask scroll echo at 650 must be suppressed");
+  assert(sHost.getStats().scrollEchoesSuppressed >= 2, "scrollEchoesSuppressed counter must track suppressed async echoes");
+
+  // Real user scroll away from 650 -> 900 MUST emit ScrollChanged(0, 900)!
+  sView.el._onScrollAssign = null;
+  sView.el.scrollTop = 900;
+  sView.el.dispatchEvent({ type: "scroll" });
+  assert.equal(sentScrollOffsets.length, 1, "real user scroll to 900 must emit ScrollChanged");
+  assert.equal(sentScrollOffsets[0].y, 900);
+
+  assert.equal(sHost.dispose().ok, true);
+  console.log("    [PASS] R8.1 50k VirtualList bounded DOM, blur-on-scroll & R-04 async echo suppression fence verified.");
+})();
+JS
+m02_passed=$((m02_passed + 1))
+
+echo "==> [web_ui M-02 4/4] Verifying R8.2 TextField/MultilineTextField attrs, version/IME fence, Enter submit & blur rules..."
+node - "$BASIS_ROOT/platforms/web_ui" "$out_builtin/bundle.js" <<'JS'
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const { pathToFileURL } = require("node:url");
+
+const [webUiDir, builtinBundlePath] = process.argv.slice(2);
+
+function createInputTestDoc() {
+  let activeElement = null;
+  function createEl(tagName) {
+    const attrs = new Map();
+    const listeners = new Map();
+    const style = {};
+    const el = {
+      tagName: String(tagName).toUpperCase(),
+      parentNode: null,
+      children: [],
+      childNodes: [],
+      style,
+      classList: { add() {}, remove() {}, contains() { return false; } },
+      value: "",
+      selectionStart: 0,
+      selectionEnd: 0,
+      _textContent: "",
+      setSelectionRange(s, e) { el.selectionStart = s; el.selectionEnd = e; },
+      setAttribute(k, v) { attrs.set(String(k), String(v)); },
+      getAttribute(k) { return attrs.has(String(k)) ? attrs.get(String(k)) : null; },
+      removeAttribute(k) { attrs.delete(String(k)); },
+      hasAttribute(k) { return attrs.has(String(k)); },
+      focus() { activeElement = el; },
+      blur() { if (activeElement === el) { activeElement = null; el.dispatchEvent({ type: "blur" }); } },
+      contains(node) { let c = node; while (c) { if (c === el) return true; c = c.parentNode; } return false; },
+      appendChild(c) {
+        if (c.parentNode) { const p = c.parentNode.children; const i = p.indexOf(c); if (i >= 0) p.splice(i, 1); }
+        el.children.push(c); el.childNodes = el.children; c.parentNode = el; return c;
+      },
+      insertBefore(c, r) {
+        if (!r) return el.appendChild(c);
+        if (c.parentNode) { const p = c.parentNode.children; const i = p.indexOf(c); if (i >= 0) p.splice(i, 1); }
+        const ri = el.children.indexOf(r);
+        if (ri < 0) el.children.push(c); else el.children.splice(ri, 0, c);
+        el.childNodes = el.children; c.parentNode = el; return c;
+      },
+      removeChild(c) {
+        const i = el.children.indexOf(c);
+        if (i >= 0) { el.children.splice(i, 1); el.childNodes = el.children; c.parentNode = null; }
+        return c;
+      },
+      addEventListener(t, fn, capture = false) {
+        const key = capture ? `${t}:capture` : t;
+        if (!listeners.has(key)) listeners.set(key, []);
+        listeners.get(key).push(fn);
+      },
+      removeEventListener(t, fn, capture = false) {
+        const key = capture ? `${t}:capture` : t;
+        const l = listeners.get(key);
+        if (!l) return;
+        const i = l.indexOf(fn);
+        if (i >= 0) l.splice(i, 1);
+      },
+      dispatchEvent(ev) {
+        const event = { target: el, currentTarget: el, propagationStopped: false, stopPropagation() { this.propagationStopped = true; }, preventDefault() {}, ...ev };
+        const path = [];
+        let node = el;
+        while (node) { path.push(node); node = node.parentNode; }
+        for (let i = path.length - 1; i >= 0; i--) {
+          event.currentTarget = path[i];
+          for (const fn of (path[i]._listeners?.get(`${event.type}:capture`) || []).slice()) fn(event);
+          if (event.propagationStopped) return true;
+        }
+        for (let i = 0; i < path.length; i++) {
+          event.currentTarget = path[i];
+          for (const fn of (path[i]._listeners?.get(event.type) || []).slice()) fn(event);
+          if (event.propagationStopped) break;
+        }
+        return true;
+      },
+      _listeners: listeners,
+    };
+    Object.defineProperty(el, "textContent", {
+      get() { return el._textContent; },
+      set(v) {
+        el._textContent = String(v ?? "");
+        if (el._textContent === "") { for (const c of el.children) c.parentNode = null; el.children = []; el.childNodes = el.children; }
+      },
+    });
+    return el;
+  }
+  return { createElement: createEl, viewport: createEl("div"), get activeElement() { return activeElement; } };
+}
+
+function loadBundleWithHost(bundlePath, hostGlobal) {
+  const rafQueue = new Map();
+  let nextId = 1;
+  const sandbox = {
+    Uint8Array, ArrayBuffer, DataView, Map, Set, Math, Number, String, Boolean,
+    Object, Array, Error, TypeError, RangeError, Intl, console, setTimeout, clearTimeout,
+    __BASIS_WEB_HOST__: hostGlobal,
+    requestAnimationFrame(cb) { const id = nextId++; rafQueue.set(id, cb); return id; },
+    cancelAnimationFrame(id) { rafQueue.delete(id); },
+  };
+  sandbox.globalThis = sandbox;
+  vm.runInNewContext(fs.readFileSync(bundlePath, "utf8"), sandbox, { filename: bundlePath });
+  return {
+    bridge: sandbox.__BASIS_UI_BRIDGE__,
+    drainRaf() { const b = Array.from(rafQueue.values()); rafQueue.clear(); for (const cb of b) cb(); },
+  };
+}
+
+function encodeFrame({ hostGen = 1, frameSeq = 1, baseSeq = 0, flags = 1, records = [] }) {
+  const totalBytes = 32 + records.reduce((a, r) => a + r.byteLength, 0);
+  const buf = new ArrayBuffer(totalBytes); const u8 = new Uint8Array(buf); const dv = new DataView(buf);
+  dv.setUint32(0, 0x55534142, true); dv.setInt32(4, 1, true); dv.setUint32(8, totalBytes, true);
+  dv.setInt32(12, hostGen, true); dv.setInt32(16, frameSeq, true); dv.setInt32(20, baseSeq, true);
+  dv.setInt32(24, records.length, true); dv.setInt32(28, flags, true);
+  let off = 32; for (const r of records) { u8.set(r, off); off += r.byteLength; }
+  return u8;
+}
+
+function recCreateView(viewId, kind) {
+  const b = new ArrayBuffer(16); const dv = new DataView(b);
+  dv.setUint16(0, 1, true); dv.setUint16(2, 0, true); dv.setInt32(4, 16, true);
+  dv.setInt32(8, viewId, true); dv.setInt32(12, kind, true); return new Uint8Array(b);
+}
+
+function recSetTextInputProps({
+  viewId, basisVersion = 0, selStart = 0, selEnd = 0, markedStart = -1, markedEnd = -1,
+  inputFlags = 8 | 4, autofillKind = 0, keyboardType = 0, returnKeyType = 0,
+  textRgba = 0x0f172aff, fontSize = 15, text = "", placeholder = "",
+}) {
+  const tUnits = text.length;
+  const pUnits = placeholder.length;
+  const recLen = 64 + ((((tUnits + pUnits) * 2) + 7) & ~7);
+  const b = new ArrayBuffer(recLen); const dv = new DataView(b);
+  dv.setUint16(0, 11, true); dv.setUint16(2, 0, true); dv.setInt32(4, recLen, true);
+  dv.setInt32(8, viewId, true); dv.setInt32(12, basisVersion, true);
+  dv.setInt32(16, selStart, true); dv.setInt32(20, selEnd, true);
+  dv.setInt32(24, markedStart, true); dv.setInt32(28, markedEnd, true);
+  dv.setInt32(32, inputFlags, true); dv.setInt32(36, autofillKind, true);
+  dv.setUint32(40, textRgba >>> 0, true);
+  dv.setUint32(44, (keyboardType & 0xff) | ((returnKeyType & 0xff) << 8), true);
+  dv.setFloat64(48, fontSize, true);
+  dv.setInt32(56, tUnits, true); dv.setInt32(60, pUnits, true);
+  for (let i = 0; i < tUnits; i++) dv.setUint16(64 + i * 2, text.charCodeAt(i), true);
+  for (let i = 0; i < pUnits; i++) dv.setUint16(64 + tUnits * 2 + i * 2, placeholder.charCodeAt(i), true);
+  return new Uint8Array(b);
+}
+
+(async () => {
+  const hostMod = await import(pathToFileURL(path.join(webUiDir, "host.js")).href);
+
+  // 1. Real media_forms_root (selectRoot(5)) form attributes, Enter submit, IME Enter ignore & tap-to-blur
+  const doc = createInputTestDoc();
+  const rafQueue = new Map();
+  let nextRafId = 1;
+  const winObj = {
+    requestAnimationFrame(cb) { const id = nextRafId++; rafQueue.set(id, cb); return id; },
+    cancelAnimationFrame(id) { rafQueue.delete(id); },
+    setTimeout,
+    clearTimeout,
+  };
+  const drainRaf = () => { const b = Array.from(rafQueue.values()); rafQueue.clear(); for (const cb of b) cb(); };
+  const host = hostMod.createBasisWebHost({ container: doc.viewport, doc, win: winObj });
+  const env = loadBundleWithHost(builtinBundlePath, host.adapter);
+  assert.equal(env.bridge.selectRoot(5), 1);
+  assert(host.mount(env.bridge, { hostGen: 1, width: 390, height: 844, scale: 2 }) > 0);
+
+  const email = host.findByLabel("EmailField");
+  const pwd = host.findByLabel("PasswordField");
+  const dynField = host.findByLabel("DynamicSubmitField");
+  assert(email && pwd && dynField);
+
+  assert.equal(email.el.getAttribute("inputmode"), "email");
+  assert.equal(email.el.getAttribute("autocomplete"), "email");
+  assert.equal(email.el.getAttribute("enterkeyhint"), "next");
+  assert.equal(email.el.getAttribute("autocorrect"), "on");
+  assert.equal(email.el.getAttribute("type"), "text", "Email keeps type=text so setSelectionRange never throws");
+  assert.equal(pwd.el.getAttribute("type"), "password");
+  assert.equal(pwd.el.getAttribute("autocomplete"), "current-password");
+  assert.equal(pwd.el.getAttribute("enterkeyhint"), "done");
+  assert.equal(dynField.el.getAttribute("autocomplete"), "username");
+  assert.equal(dynField.el.getAttribute("enterkeyhint"), "go");
+
+  // Single-line Enter while NOT composing -> submits!
+  pwd.el.focus();
+  pwd.el.dispatchEvent({ type: "focus" });
+  pwd.el.value = "secret123";
+  pwd.el.selectionStart = 9; pwd.el.selectionEnd = 9;
+  pwd.el.dispatchEvent({ type: "input" });
+  pwd.el.dispatchEvent({ type: "keydown", key: "Enter", isComposing: false, keyCode: 13 });
+  drainRaf();
+  assert(host.findByLabel("MediaFormsStatus").el.textContent.includes("submits=1"), "non-composing Enter must emit TextInputSubmit");
+
+  // Enter during IME composition -> MUST NOT submit!
+  pwd.el.dispatchEvent({ type: "compositionstart" });
+  pwd.el.dispatchEvent({ type: "keydown", key: "Enter", isComposing: false, keyCode: 13 });
+  drainRaf();
+  assert(host.findByLabel("MediaFormsStatus").el.textContent.includes("submits=1"), "IME composing Enter must NOT submit");
+  pwd.el.dispatchEvent({ type: "compositionend" });
+
+  // Clicking a Button must NOT blur active input via container tap-to-blur handler!
+  const beforeBtnBlur = host.getStats().blurOnTapCount;
+  host.findByLabel("ToggleWeightBtn").el.dispatchEvent({ type: "pointerdown" });
+  assert.equal(host.getStats().blurOnTapCount, beforeBtnBlur, "tapping Button must not trigger tap-to-blur");
+
+  // Clicking non-input/non-button text label MUST blur active input!
+  assert.equal(doc.activeElement, pwd.el);
+  host.findByLabel("MediaFormsStatus").el.dispatchEvent({ type: "pointerdown" });
+  assert.equal(doc.activeElement, null, "tapping non-input/non-button area must blur active input");
+  assert.equal(host.getStats().blurOnTapCount, beforeBtnBlur + 1);
+
+  assert.equal(host.dispose().ok, true);
+
+  // 2. Synthetic basis_version + IME composition fence + MultilineTextField Enter + focused=false blur
+  const captured = [];
+  const fakeBridge = {
+    mount: () => 1, flush: () => 1, reconnect: () => 1, dispose: () => 1,
+    enqueueEvent(_inst, u8) {
+      const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+      const kind = dv.getInt32(24, true);
+      captured.push({
+        kind,
+        ver: dv.byteLength >= 36 ? dv.getInt32(32, true) : 0,
+        markedStart: dv.byteLength >= 48 ? dv.getInt32(44, true) : -1,
+        markedEnd: dv.byteLength >= 52 ? dv.getInt32(48, true) : -1,
+      });
+      return 1;
+    },
+  };
+  const iDoc = createInputTestDoc();
+  const iHost = hostMod.createBasisWebHost({ container: iDoc.viewport, doc: iDoc, win: {}, bridge: fakeBridge });
+  iHost.mount(fakeBridge, { hostGen: 1 });
+  assert.equal(iHost.submit(encodeFrame({
+    hostGen: 1, frameSeq: 1, baseSeq: 0, flags: 1,
+    records: [
+      recCreateView(30, 9),
+      recCreateView(31, 10),
+      recSetTextInputProps({ viewId: 30, basisVersion: 0, inputFlags: 8 | 4, text: "", placeholder: "Name" }),
+      recSetTextInputProps({ viewId: 31, basisVersion: 0, inputFlags: 2 | 4, text: "line1", placeholder: "Notes" }), // editable=false
+    ],
+  })), 1);
+
+  const single = iHost.getView(30);
+  const multi = iHost.getView(31);
+  assert.equal(multi.el.getAttribute("readonly"), "readonly", "editable=false must set readonly");
+  multi.el.dispatchEvent({ type: "keydown", key: "Enter", isComposing: false, keyCode: 13 });
+  assert.equal(captured.some((e) => e.kind === 14), false, "MultilineTextField Enter must NOT emit TextInputSubmit");
+
+  // User types "hi" -> localVersion = 1
+  single.el.focus();
+  single.el.dispatchEvent({ type: "focus" });
+  single.el.value = "hi"; single.el.selectionStart = 2; single.el.selectionEnd = 2;
+  single.el.dispatchEvent({ type: "input" });
+  assert.equal(single.localVersion, 1);
+
+  // Stale downlink basisVersion=0 < localVersion=1 -> MUST BE REJECTED
+  assert.equal(iHost.submit(encodeFrame({
+    hostGen: 1, frameSeq: 2, baseSeq: 1, flags: 0,
+    records: [recSetTextInputProps({ viewId: 30, basisVersion: 0, inputFlags: 1 | 8 | 4, text: "stale", selStart: 0, selEnd: 5 })],
+  })), 1);
+  assert.equal(single.el.value, "hi", "stale basis_version < localVersion must be rejected");
+  assert.equal(iHost.getStats().textStaleWritesIgnored, 1);
+
+  // IME composition active: even basisVersion=99 MUST NOT overwrite composing text!
+  single.el.dispatchEvent({ type: "compositionstart" });
+  single.el.value = "hinihao"; single.el.selectionStart = 7; single.el.selectionEnd = 7;
+  single.el.dispatchEvent({ type: "compositionupdate", data: "nihao" });
+  const compSnap = captured.filter((e) => e.kind === 9).at(-1);
+  assert(compSnap && compSnap.markedStart === 2 && compSnap.markedEnd === 7, `expected marked range [2,7], got ${JSON.stringify(compSnap)}`);
+  assert.equal(iHost.submit(encodeFrame({
+    hostGen: 1, frameSeq: 3, baseSeq: 2, flags: 0,
+    records: [recSetTextInputProps({ viewId: 30, basisVersion: 99, inputFlags: 1 | 8 | 4, text: "server_overwrite", selStart: 0, selEnd: 16 })],
+  })), 1);
+  assert.equal(single.el.value, "hinihao", "IME composing state must block downlink overwrite");
+  assert.equal(iHost.getStats().textComposingWritesIgnored, 1);
+
+  // End composition with committed text "hi你好" -> clears marked range
+  single.el.value = "hi你好"; single.el.selectionStart = 4; single.el.selectionEnd = 4;
+  single.el.dispatchEvent({ type: "compositionend" });
+  const endSnap = captured.filter((e) => e.kind === 9).at(-1);
+  assert.equal(endSnap.markedStart, -1);
+  assert.equal(endSnap.markedEnd, -1);
+
+  // Matching basisVersion >= localVersion AFTER compositionend -> APPLIED!
+  assert.equal(iHost.submit(encodeFrame({
+    hostGen: 1, frameSeq: 4, baseSeq: 3, flags: 0,
+    records: [recSetTextInputProps({ viewId: 30, basisVersion: single.localVersion, inputFlags: 1 | 8 | 4, text: "confirmed", selStart: 0, selEnd: 9 })],
+  })), 1);
+  assert.equal(single.el.value, "confirmed");
+  assert.equal(iHost.getStats().textWritesApplied, 1);
+
+  // Downlink focused=false -> MUST blur active input!
+  assert.equal(iDoc.activeElement, single.el);
+  assert.equal(iHost.submit(encodeFrame({
+    hostGen: 1, frameSeq: 5, baseSeq: 4, flags: 0,
+    records: [recSetTextInputProps({ viewId: 30, basisVersion: single.localVersion, inputFlags: 8, text: "confirmed" })],
+  })), 1);
+  assert.equal(iDoc.activeElement, null, "downlink focused=false must blur active input");
+
+  assert.equal(iHost.dispose().ok, true);
+  console.log("    [PASS] R8.2 TextField/MultilineTextField attrs, version/IME fence, Enter submit & blur verified.");
+})();
+JS
+m02_passed=$((m02_passed + 1))
+
 m01_remaining=$((7 - m01_passed))
-echo "==> [web_ui] Summary: passed=$m01_passed failed=$m01_failed unknown=$m01_unknown m01_checks_passed=${m01_passed}/7 m01_checks_remaining=${m01_remaining}"
-if [[ "$m01_failed" -ne 0 || "$m01_unknown" -ne 0 ]]; then
+m02_remaining=$((4 - m02_passed))
+echo "==> [web_ui] Summary: passed=$((m01_passed + m02_passed)) failed=$((m01_failed + m02_failed)) unknown=$((m01_unknown + m02_unknown)) m01_checks_passed=${m01_passed}/7 m01_checks_remaining=${m01_remaining} m02_capabilities_passed=${m02_passed}/4 m02_capabilities_remaining=${m02_remaining}"
+if [[ "$m01_failed" -ne 0 || "$m01_unknown" -ne 0 || "$m02_failed" -ne 0 || "$m02_unknown" -ne 0 ]]; then
   exit 1
 fi
