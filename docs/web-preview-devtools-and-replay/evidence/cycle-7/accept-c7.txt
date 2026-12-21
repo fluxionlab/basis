@@ -1,0 +1,77 @@
+=== c=7 Final Acceptance Evidence (origin/main clean clone) ===
+Verified-At-UTC: 2026-12-21T20:59:08Z .. 2026-12-21T21:24:25Z
+Origin-Main-SHA: 89e1fd65f4871705c04a237aabc9d9adad30acd1
+Worktree-HEAD-SHA: 09e593b1a7a441c55859732fbcec449f9cf79536
+PR: https://github.com/fluxionlab/basis/pull/15 (state=MERGED, mergedAt=2026-12-21T20:57:10Z)
+
+=== 1. Git & GitHub Independent Verification ===
+ORIGIN_MAIN=89e1fd65f4871705c04a237aabc9d9adad30acd1
+ORIGIN_BRANCH=09e593b1a7a441c55859732fbcec449f9cf79536	refs/heads/web-preview-devtools-and-replay
+CODE_50edb68_IN_MAIN=YES
+PRE_PR_55c9d3e_IN_MAIN=YES
+DIFF origin/main..HEAD (docs-only):
+  A docs/web-preview-devtools-and-replay/evidence/cycle-7/pr-checks.txt
+  A docs/web-preview-devtools-and-replay/evidence/cycle-7/pr-merge.txt
+  M docs/web-preview-devtools-and-replay/retro.md
+  M docs/web-preview-devtools-and-replay/web-preview-devtools-and-replay-acceptance.md
+  M docs/web-preview-devtools-and-replay/web-preview-devtools-and-replay.md
+
+gh pr checks 15:
+  All checks were successful (0 cancelled, 0 failing, 3 successful, 0 skipped, 0 pending)
+  - check (ubuntu-latest): SUCCESS (16m24s, https://github.com/fluxionlab/basis/actions/runs/50883255510/job/157060115674)
+  - check (ubuntu-24.04, true): SUCCESS (34m47s, https://github.com/fluxionlab/basis/actions/runs/50883255510/job/157060115567)
+  - check (macos-latest): SUCCESS (1h9m17s, https://github.com/fluxionlab/basis/actions/runs/50883255510/job/157060115119)
+
+=== 2. Clean Clone (origin/main 89e1fd65) R8 & Static Gates ===
+CLONE_HEAD=89e1fd65f4871705c04a237aabc9d9adad30acd1
+LOCKED_HITS=NONE (Phase 1 locked files & src/, src/app/, src/ui/ pkg.generated.mbti)
+WEB_CH=NONE (platforms/web_ui/ zero .c/.h)
+PRIV_HITS=NONE (zero /Users/ paths in product files)
+.deps/delta dirty: 0 (post-ci: 0)
+.deps/layout dirty: 0 (post-ci: 0)
+.deps/locus dirty: 0 (post-ci: 0)
+.deps/headless dirty: 0 (post-ci: 0)
+node --check: 7/7 OK (host.js, inspector.js, main.js, replay.js, text_measurer.js, toolbar.js, wire.js)
+check-ui-facade.py --self-test-mutations: PASS
+  UI facade qualification passed: mutations_rejected=17 ui_values=18 ui_types=39 ui_methods=436 builders=11 blueprints=7 leaked=0 ignore_hits=0 unknown=0
+tools/basis_tool: moon check --target native --deny-warn && moon test --target native: PASS (0 warnings)
+Restricted PATH (no python3, no npm): scripts/basis-tool.sh gen-web-wrapper + moon build --target js: PASS
+
+=== 3. Clean Clone (origin/main 89e1fd65) scripts/test-web-ui.sh ===
+Duration: 32s (including restricted PATH build)
+==> [web_ui] Summary: passed=25 failed=0 unknown=0 m01_checks_passed=7/7 m01_checks_remaining=0 m02_capabilities_passed=4/4 m02_capabilities_remaining=0 m03_gates_passed=2/2 m03_web_gates_remaining=0 m01_replay_checks_passed=5/5 m01_replay_checks_remaining=0 m02_env_checks_passed=4/4 m02_env_checks_remaining=0 m03_inspector_gates_passed=3/3 m03_inspector_gates_remaining=0
+
+=== 4. Clean Clone (origin/main 89e1fd65) Real Headless Chrome CDP Probe ===
+External multi-package --watch live server + Headless Chrome 159 CDP (hard timeout 90s):
+CHECK1_INITIAL_MOUNT=PASS initial=C7:DARK:count=0
+CHECK2_FIT_SCALE=PASS visualScale=0.5948
+CHECK3_AUDIT_UNDERLAY=PASS (detected underlay-tiny-btn <44pt & underlay-low-contrast)
+CHECK4_AUDIT_TO_INSPECT_DUAL_COLOR=PASS (#2563EB & Color::rgb(0x25, 0x63, 0xEB))
+CHECK5_INSPECT_CLICK_BLOCKED=PASS (real CDP click blocked while Inspect ON)
+CHECK6_MACOS_OPTION_D=PASS (key="∂", code="KeyD", altKey=true DARK->LIGHT & LIGHT->DARK)
+CHECK7_FONT_AND_KB_OVERLAY=PASS (1.35x + 300pt simulated keyboard overlay)
+CHECK8_SCALED_CLICK_SHEET_AND_A11Y_ISOLATED_AUDIT=PASS (real CDP click at 0.5948x opened BottomSheet, Audit auto-synced active layer hiding a11y_isolated underlay)
+CHECK9_LIVE_WATCH_HMR_REPLAY=PASS {"canary":"SURVIVED_HMR","header":"C7:DARK:count=0","inpVal":"HelloC7HMR","mirror":"Mirror:HelloC7HMR","fontVal":"1.35x","kbVal":"300pt","sheetTinyInAudit":true,"underlayInAudit":false}
+CHECK10_ZERO_RUNTIME_ERRORS=PASS
+ALL_CDP_CHECKS_PASSED=YES
+
+=== 5. Clean Clone (origin/main 89e1fd65) Full Serial 7/7 scripts/ci.sh ===
+CI_EXIT=0 DURATION_SEC=1139 (18m59s)
+==> [0/7] Ensuring local workspace dependencies (.deps/{delta,layout,locus,headless})...
+==> [1/7] Checking formatting (moon fmt --check ./src README.mbt.md)...
+==> [2/7] Updating & verifying package interfaces (.mbti)...
+UI facade qualification passed: mutations_rejected=17 ui_values=18 ui_types=39 ui_methods=436 builders=11 blueprints=7 leaked=0 ignore_hits=0 unknown=0
+==> [3/7] Typechecking across targets (moon check --deny-warn)...
+==> [4/7] Running test suite on native backend (and building foreign_library archives)...
+Total tests: 214, passed: 214, failed: 0.
+==> [5/7] Running isomorphic test suite on js backend...
+Total tests: 211, passed: 211, failed: 0.
+==> [6/7] Running isomorphic test suite on wasm-gc backend...
+Total tests: 211, passed: 211, failed: 0.
+==> [7/7] Checking native gate dispatch and running required C-ABI & host tests...
+  - ui_native release foreign_library, C11 roundtrip + Q-01/Q-02/Q-03 goldens + 50,000-row scale + 200-round RSS endurance: PASS
+  - ui_native ASan + UBSan: PASS
+  - Android UI JNI boundary & strict C11 bridge: PASS
+  - ios_ui iphoneos + iphonesimulator BasisUIHostTests + Q-01/Q-02/Q-03 goldens + 200-round endurance: PASS
+  - external_app read-only multi-package & --custom + standalone iOS Simulator .app --smoke-test: PASS
+==> All basis CI gates passed.

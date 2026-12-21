@@ -391,3 +391,69 @@
 - **本轮用量**：无（执行环境不向会话内暴露实时 token/费用计数）
 - **活动墙钟**：约 77 分钟（其中三平台 CI 守候 `74m46s`）
 - **下一步**：交由 `c=7` 独立验收者在 `origin/main` 干净克隆上完成终验。
+
+### c=7（核对 M-04.S1 工作者产物与派发 c=7 终验验收者前） | 主 agent
+- **使用的模型与强度**：Gemini Neon (High) / High
+- **结论**：核对 `M-04.S1` 工作者（`Gemini Neon (High)`，约 77 分钟，其中三平台 GitHub Actions CI `74m46s`）已完成 PR #15（`https://github.com/fluxionlab/basis/pull/15`）三平台全绿（`ubuntu-latest` `16m24s`、`ubuntu-24.04` API 35 `34m47s`、`macos-latest` `1h9m17s`）并 `--merge` 合入 `origin/main`（`89e1fd65f4871705c04a237aabc9d9adad30acd1`），保留远端分支 `origin/web-preview-devtools-and-replay`，已留下干净检查点提交（`55c9d3e`、`09e593b`）与完整「工作者提案」（提审 `M-04` 为 `待审`）。按模型放置表新起独立验收者（`Gemini Neon (High)`）在 `origin/main` 干净克隆上执行 `c=7` 终验。
+- **对上一轮预期的逐条核对**：无（交验收者独立核验）。
+- **本轮写下的预期与预计投入**：沿用 `c=6` 验收者写下的 `c=7` 终验预期。
+- **偏离某项做法时目的怎样仍被满足**：无偏离。
+- **证据位置**：`docs/web-preview-devtools-and-replay/web-preview-devtools-and-replay-acceptance.md`、`docs/web-preview-devtools-and-replay/evidence/cycle-7/{pr-checks,pr-merge}.txt`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 分钟（`04:59`）
+- **下一步**：等待 `c=7` 独立验收者在 `origin/main` 干净克隆完成终验并给出最终结论。
+
+
+### c=7（M-04 与全任务终验） | 验收者
+- **使用的模型与强度**：Gemini Neon (High) / High
+- **结论**：**`已完成`**。在已合入 PR #15（`https://github.com/fluxionlab/basis/pull/15`，状态 `MERGED`）的 `origin/main`（`89e1fd65f4871705c04a237aabc9d9adad30acd1`）干净克隆上完成全部终验核查，0 项未闭合缺陷：独立核实 `50edb68`/`55c9d3e` 均为 `origin/main` 祖先、`origin/main..HEAD` 仅含任务文档、远端分支 `origin/web-preview-devtools-and-replay` 完整保留、GitHub Actions 三平台 CI 3/3 全绿（`ubuntu-latest` `16m24s`、`ubuntu-24.04` API 35 `34m47s`、`macos-latest` `1h9m17s`）；干净克隆实测 R8 红线全绿（`LOCKED_HITS=NONE`、`WEB_CH=NONE`、`PRIV_HITS=NONE`、4 个 `.deps/*` 检前检后 0 脏）、`node --check` 7/7、受限无 `python3`/`npm` `PATH` 构建、`check-ui-facade.py --self-test-mutations` 17/17、`tools/basis_tool` `--deny-warn`、`bash scripts/test-web-ui.sh` 25/25（`32s`，`failed=0, unknown=0`）、真实 Headless Chrome CDP 10/10 端到端探针（外部多包 `--watch` 热重放、`0.5948x` 缩放点击、macOS `Option+D`、Inspect 屏蔽穿透与双格式色值、UX Audit `a11y_isolated` 实时联动、0 运行期异常）及完整串行 7/7 `bash scripts/ci.sh`（`1139s` / `18m59s`）零警告通过。已通过 `cycle.mjs` 记录 `m04_ci_platforms_remaining=0`，将 `M-04` 标为 `已完成`（`milestones: 4/4`，`risks: 5/5`），`cycle` 推进至 `7/6`，状态头置为 `status: 已完成`。
+- **对上一轮预期的逐条核对**：
+  1. 「工作者完成 `M-04.S1`：同步最新 `origin/main`、创建正式 PR、等待 GitHub Actions `ubuntu-latest`、`macos-latest`、`ubuntu-24.04` 三平台 CI 全绿并 `--merge` 合入 `origin/main`（保留远端分支），留存证据与『工作者提案』并将 `M-04` 标为 `待审`」：**命中**（独立核实 PR #15 `MERGED`、合并提交 `89e1fd65f4871705c04a237aabc9d9adad30acd1`、`gh pr checks 15` 3/3 全绿、远端分支 `origin/web-preview-devtools-and-replay` 保留、证据落盘 `evidence/cycle-7/{pre-pr-checks,test-web-ui,pr-checks,pr-merge}.txt`、`M-04` 提审为 `待审`）。
+  2. 「`c=7` 验收者在 `origin/main` 的干净克隆上核验 `git merge-base`、三平台 CI 状态、R8 红线、`bash scripts/test-web-ui.sh`（25/25）、真实 Chrome CDP 抽检及全量 7/7 `bash scripts/ci.sh` 全通，将 `M-04` 标为 `已完成`、任务状态置为 `已完成`」：**命中**（全部核验项均在 `origin/main` `89e1fd65` 干净克隆独立跑通，0 警告、0 失败、0 泄漏，`M-04` 与任务状态均已置为 `已完成`；证据见 `evidence/cycle-7/accept-c7.txt`）。
+  3. 「预计投入：1 次工作者会话（含三平台 CI 守候，预计 `60–115` 分钟活动墙钟［主要受 `macos-latest` 约 `89` 分钟制约］）+ 1 次验收者会话（`Gemini Neon (High)`，约 `22–28` 分钟活动墙钟［含 `origin/main` 干净克隆全量 `ci.sh` ~19 分钟］）」：**命中**（工作者 1 次约 `77` 分钟［含三平台 CI `74m46s`］，验收者 1 次约 `26` 分钟［含 `origin/main` 干净克隆全量 7/7 `ci.sh` `18m59s`］，主要预期与投入均命中）。
+  - 工作者运行记录说明核对：`origin/main` 合并为 `Already up to date.` 零新增代码改动，未重复耗时 19.5 分钟重跑本机 iOS `ci.sh` 而经 GitHub Actions 三平台全量 `ci.sh` 及本圈 `origin/main` 干净克隆全量 `ci.sh` 验证，完全满足验收记录约定与目的。
+- **本轮写下的预期与预计投入**：无（任务终验通过，进入终态收尾与队列接力）。
+- **偏离某项做法时目的怎样仍被满足**：无偏离。
+- **证据位置**：`docs/web-preview-devtools-and-replay/evidence/cycle-7/accept-c7.txt`、`docs/web-preview-devtools-and-replay/web-preview-devtools-and-replay-acceptance.md`、`docs/web-preview-devtools-and-replay/web-preview-devtools-and-replay.md`。
+- **本轮用量**：无（执行环境不向会话内暴露实时 token/费用计数）
+- **活动墙钟**：约 26 分钟（`20:59`–`21:25` UTC，含 `origin/main` 干净克隆全量 7/7 `ci.sh` `18m59s`）
+- **下一步**：交回主 agent 写入终态总结、按队列接力与隔离 worktree 条款提交同步终态文档至 `main` 并启动队列接力会话。
+
+---
+
+## 终态总结（主 agent）
+
+- **终止状态与原因**：**`已完成`**。全部 3 条核心目标与验收契约（`C-01..C-03`）通过，全部 4 个里程碑（`M-01..M-04`）`已完成`，全部 5 项风险（`R-01..R-05`）`已退休`，0 项未闭合缺陷。PR #15（`https://github.com/fluxionlab/basis/pull/15`）经 GitHub Actions 三平台 CI 全绿（`ubuntu-latest` `16m24s`、`ubuntu-24.04` API 35 `34m47s`、`macos-latest` `1h9m17s`）并 `--merge` 合入 `origin/main`（`89e1fd65f4871705c04a237aabc9d9adad30acd1`），`c=7` 独立验收者在 `origin/main` 干净克隆上复验 `bash scripts/test-web-ui.sh`（25/25）、真实 Headless Chrome CDP（10/10）与全量 7/7 `bash scripts/ci.sh`（`18m59s`）零警告通过。
+- **立项轮数、圈数与各里程碑最终状态**：
+  - 立项轮数：`design-round: 0/3`（首次立项一次通过，0 次修订）。
+  - 执行圈数：`cycle: 7/6`（初估 `C=6`，实际 `7` 圈）。
+  - 各里程碑最终状态：`M-01` `已完成`（`c=1`）、`M-02` `已完成`（`c=3`）、`M-03` `已完成`（`c=6`）、`M-04` `已完成`（`c=7`）。
+- **预期核对命中情况**：共 `23` 条可核对预期，**`16/23` 命中**（`d=0` `2/2`、`c=1` `3/3`、`c=2` `1/3`、`c=3` `3/3`、`c=4` `1/3`、`c=5` `0/3`、`c=6` `3/3`、`c=7` `3/3`；7 条未命中均由 `c=2`/`c=4`/`c=5` 真实 Headless Chrome CDP 对抗验收提前拦截阻塞实现缺陷所致，全部通过圈主预期与投入均 100% 命中）。
+- **评审账本统计**：阻塞问题 `0`、注意事项 `4`（`N-01..N-04`，均在实现期采纳落地）、驳回 `0`、转换为风险 `0`、范围外 `0`。
+- **再入次数与原因**：`reentries: 0`（无运行期复评或再设计）。
+- **实现缺陷、验证缺口、逃逸分布与结构性修改**：
+  - 实现缺陷总计 **`6`** 项（全部先红后绿修复并在干净克隆与真实 Chrome CDP 复验关闭，残余 `0`），独立验证缺口 `0` 项（`DEF-M03-01` 兼属验证体系缺陷，已同步修正测试）。
+  - 逃逸类别分布：**B 用例不足** `5` 项（`DEF-M02-01`、`DEF-M02-02`、`DEF-M03-02`、`DEF-M03-03`、`DEF-M03-04`）；**A 验证体系缺陷 + B 用例不足** `1` 项（`DEF-M03-01`）；**C 其他** `0` 项。
+  - 各「机制·模块」与结构性修改：
+    1. `上游契约不符·platforms/web_ui`（2 项：`DEF-M02-01`、`DEF-M03-04`）：`toolbar.js` 补齐 macOS 物理 `Option+D`（`key="∂", code="KeyD"`）及 `isComposing`/可编辑焦点负向拦截（`b407419`）；`host.js` 新增单一内部包装 `invokeBridgeFlush(targetInst)` 收口全部 4 处 `bridge.flush()` 出口并覆盖上游 `core.mbt:2641` `ops.is_empty()` 无 `submit()` 契约（`50edb68`）。
+    2. `多副本漂移·platforms/web_ui`（2 项：`DEF-M02-02` 及跨里程碑复发 `DEF-M03-01`）：`main.js` 6 处重挂/回放/单步/重置/导入入口统一收口至单一权威同步与重置路径（`b407419`）；废除 `main.js` 在异步 `requestFrame()` 前零散盲刷，改为 `host.js` 权威 `onFrameCommitted`/`onScrollChanged` 驱动并在批量重放合并单刷，且 `#basis-audit-overlay` 按 `visibleRect` 裁剪与关闭态零重建（`73f6013`）。
+    3. `状态模型缺维度·platforms/web_ui`（2 项：`DEF-M03-02`、`DEF-M03-03`）：`inspector.js` 实现预乘 alpha 离屏组合成 `compositeLayerChain` 消除嵌套 `opacity < 1` 假阴性+假阳性，并统一 `focusViewInInspector(viewId)` 确保 Audit 列表点击始终切回 `inspect` 详情页（`73f6013`）。
+- **进度量完整序列**：`m01_replay_checks_remaining(down): 5, 0 || m02_env_checks_remaining(down): 4, 0 || m02_blocking_defects_remaining(down): 2, 0 || m03_inspector_gates_remaining(down): 3, 0 || m03_blocking_defects_remaining(down): 3, 1, 0 || m04_ci_platforms_remaining(down): 4, 0`（状态头紧凑形式：`5, 0 || 4, 0 || 2, 0 || 3, 0 || 3, 1, 0 || 4, 0`）。
+- **主干既有缺陷及登记**：`0`（无新增登记）。
+- **对编号要求的全部取舍、理由与证据位置**：无（`R1..R9` 零取舍、零降级，全部 100% 达成）。
+- **各角色用量合计与实测单位成本（供下游 `Q-03` 估算引用）**：
+  - Token / 费用用量：执行环境不向会话内暴露实时 token/费用计数（记「无」）；外部付费验证实际支出 `$0`（硬预算上限 `$0`）。
+  - **主 agent**：立项 `7m` + 14 次派发/核对登记 `~7m` + 终态收口 `~2m`，合计约 `16m`。
+  - **独立评审**：`1` 次首次立项评审 `6m`；运行期复评 `0` 次（**复评次数与圈数之比：`0/7 = 0`**）。
+  - **工作者**（共 `7` 步次：`c=1` `9m`、`c=2` `7m`、`c=3` `3.5m`、`c=4` `26m`、`c=5` `7m`、`c=6` `7m`［升级 `Gemini Neon (High)`］、`c=7` `77m`）：
+    - 纯功能/修复步（不含全量 `ci.sh` 与远端 CI，`c=1,2,3,5,6` 5 步）：均值 **`6.7m`/步**，中位 **`7.0m`/步**；
+    - 含本机全量 7/7 `scripts/ci.sh` 步（`c=4`）：`26m`（单次 `ci.sh` `19m1s`）；
+    - 含正式 PR + 三平台 CI 合入步（`c=7`）：`77m`（`ubuntu-latest` `16m24s`、`ubuntu-24.04` `34m47s`、`macos-latest` `1h9m17s`）。
+  - **验收者**（共 `7` 圈：`c=1` `5m`、`c=2` `6m`、`c=3` `4m`、`c=4` `5m`、`c=5` `5m`、`c=6` `28m`、`c=7` `26m`）：
+    - 常规功能复验圈（不含全量 `ci.sh`，`c=1..c=5` 5 圈）：均值 **`5.0m`/圈**，中位 **`5.0m`/圈**；
+    - 含干净克隆全量 7/7 `scripts/ci.sh` 复验圈（`c=6..c=7` 2 圈）：**`26–28m`/圈**（单次干净克隆 `ci.sh` `18m56s–18m59s`）。
+- **人工介入次数**：`0` 次（全程无人值守一次收敛至终态）。
+- **对协议与下游运行的改进建议（3 项）**：
+  1. **前端工具/叠层状态同步应默认由 `host.js` 单一权威生命周期钩子驱动，杜绝在 `main.js` 按钮回调散落手工刷新**（证据：`DEF-M02-02` 与 `DEF-M03-01` 跨里程碑以 `多副本漂移·platforms/web_ui` 复发，改由 `host.js` `invokeBridgeFlush`/`onFrameCommitted`/`onScrollChanged` 统一通知后 `c=6`/`c=7` 一次零缺陷通过）。
+  2. **测试「自动实时刷新」不变量时，自动化用例严禁手工调用被测模块的 `refresh()`/`runAudit()` 辅助方法**（证据：`c=4` `DEF-M03-01` 逃逸系因原测试点击开 Sheet 后显式调用 `state.inspector.runAudit()` 掩盖了自动刷新缺失；移除手工调用后立即复现并锁死防复发）。
+  3. **验收者先跑轻量测试与真实 Headless Chrome CDP 对抗探针，检出纯 JS 阻塞缺陷时跳过已注定退回提交的 19m 本机 iOS `ci.sh`，仅在关闭里程碑前执行唯一一次干净克隆全量 `ci.sh`**（证据：`c=4`/`c=5` 各用 `5m` 高效拦截 `DEF-M03-01..04`，省去 `~39m` 无信息增量模拟器耗时，随后 `c=6`/`c=7` 完整跑通 `18m56s`/`18m59s` 全量 `ci.sh`）。
