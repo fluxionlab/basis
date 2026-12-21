@@ -1,6 +1,7 @@
 import { UplinkKind } from "./wire.js";
 import { createBasisWebHost } from "./host.js";
 import { createReplayController } from "./replay.js";
+import { DEFAULT_PRESET_ID, createPreviewToolbar, getPresetById } from "./toolbar.js";
 
 export function showBuildErrorOverlay(doc, payload) {
   const box = doc?.getElementById("basis-build-error");
@@ -209,6 +210,7 @@ export async function bootWebPreview(win = globalThis, options = {}) {
   let queuedReload = null;
   let activeHost = null;
   let activeBridge = null;
+  let toolbar = null;
 
   function makeHost(bridgeForMount = null) {
     return createBasisWebHost({
@@ -217,7 +219,17 @@ export async function bootWebPreview(win = globalThis, options = {}) {
       win,
       bridge: bridgeForMount,
       onEventSent: (rec) => replay.record(rec),
+      getVisualScale: () => (toolbar ? toolbar.getVisualScale() : 1),
     });
+  }
+
+  function pushEnvironmentToHost(nextEnv) {
+    if (!activeHost) return false;
+    const ok = activeHost.sendEvent(UplinkKind.EnvironmentChanged, 0, nextEnv);
+    if (ok) {
+      activeHost.requestFrame(activeHost.getInstanceId());
+    }
+    return ok;
   }
 
   function remountFresh(envOverride = null, nextBridge = null) {
@@ -252,7 +264,7 @@ export async function bootWebPreview(win = globalThis, options = {}) {
     }
     reloadInFlight = true;
     try {
-      const currentEnv = activeHost ? activeHost.getEnvironment() : readBrowserEnv(win, viewportEl);
+      const currentEnv = toolbar ? toolbar.getEnv() : (activeHost ? activeHost.getEnvironment() : readBrowserEnv(win, viewportEl));
       const initialEnv = replay.getInitialEnv() || currentEnv;
       if (activeHost) {
         lastDisposeResult = activeHost.dispose();
@@ -270,6 +282,9 @@ export async function bootWebPreview(win = globalThis, options = {}) {
         fallbackEnv: currentEnv,
         truncateOnFailure: true,
       });
+      if (toolbar) {
+        toolbar.syncFromEnv(activeHost.getEnvironment());
+      }
       hmrCount += 1;
       lastHotReload = {
         gen: nextGen,
@@ -378,6 +393,9 @@ export async function bootWebPreview(win = globalThis, options = {}) {
             const targetEnv = replay.getInitialEnv() || (activeHost ? activeHost.getEnvironment() : readBrowserEnv(win, viewportEl));
             const nextHost = remountFresh(targetEnv);
             replay.replayAll({ host: nextHost, fallbackEnv: targetEnv, truncateOnFailure: true });
+            if (toolbar) {
+              toolbar.syncFromEnv(nextHost.getEnvironment());
+            }
           }
         } finally {
           fileInput.value = "";
@@ -402,30 +420,83 @@ export async function bootWebPreview(win = globalThis, options = {}) {
     return { eventSource: es, host: null, replay };
   }
 
+  const hasToolbarShell = Boolean(
+    doc?.getElementById("basis-viewport-stage") || doc?.getElementById("basis-env-preset")
+  );
+  const baseBrowserEnv = readBrowserEnv(win, viewportEl);
+  const defaultPreset = getPresetById(DEFAULT_PRESET_ID);
+  const initialMountEnv = hasToolbarShell && defaultPreset
+    ? {
+        width: defaultPreset.width,
+        height: defaultPreset.height,
+        scale: defaultPreset.scale,
+        darkMode: baseBrowserEnv.darkMode,
+        safeTop: defaultPreset.safeTop,
+        safeLeft: defaultPreset.safeLeft,
+        safeBottom: defaultPreset.safeBottom,
+        safeRight: defaultPreset.safeRight,
+        keyboardInset: 0,
+        fontScale: 1.0,
+      }
+    : baseBrowserEnv;
+
+  toolbar = createPreviewToolbar({
+    doc,
+    win,
+    presetId: DEFAULT_PRESET_ID,
+    initialEnv: initialMountEnv,
+    onEnvironmentChange: (nextEnv) => {
+      pushEnvironmentToHost(nextEnv);
+    },
+  });
+
   activeHost = makeHost(null);
   try {
     const bridge = await loadBundleFn("/__bundle.js", { forceReload: false, gen: 1 });
     activeBridge = bridge;
-    const initBrowserEnv = readBrowserEnv(win, viewportEl);
-    replay.setInitialEnv(initBrowserEnv);
-    activeHost.mount(bridge, { hostGen: hostGenCounter, ...initBrowserEnv });
+    const initEnv = toolbar.getEnv();
+    replay.setInitialEnv(initEnv);
+    activeHost.mount(bridge, { hostGen: hostGenCounter, ...initEnv });
+    toolbar.attach();
 
-    const pushEnv = () => {
+    const handleResize = () => {
+      if (hasToolbarShell) {
+        // Only recompute visual Fit-to-Window scaling; never overwrite preset/theme/env (N-03).
+        toolbar.updateFitScale();
+        return;
+      }
       if (!activeHost) return;
       const next = readBrowserEnv(win, viewportEl);
+      toolbar.syncFromEnv(next);
+      activeHost.sendEvent(UplinkKind.EnvironmentChanged, 0, next);
+      activeHost.requestFrame(activeHost.getInstanceId());
+    };
+    const handleColorSchemeChange = () => {
+      if (!activeHost) return;
+      const dark =
+        typeof win.matchMedia === "function" && win.matchMedia("(prefers-color-scheme: dark)").matches;
+      if (hasToolbarShell) {
+        if (!toolbar.hasManualDarkOverride()) {
+          toolbar.setDarkMode(dark, { manual: false, emit: true });
+        }
+        return;
+      }
+      const next = readBrowserEnv(win, viewportEl);
+      toolbar.syncFromEnv(next);
       activeHost.sendEvent(UplinkKind.EnvironmentChanged, 0, next);
       activeHost.requestFrame(activeHost.getInstanceId());
     };
     if (typeof win.addEventListener === "function") {
-      win.addEventListener("resize", pushEnv);
+      win.addEventListener("resize", handleResize);
       win.addEventListener("beforeunload", () => {
+        if (toolbar) toolbar.dispose();
         if (activeHost) activeHost.dispose();
       });
     }
     if (typeof win.matchMedia === "function") {
       const mq = win.matchMedia("(prefers-color-scheme: dark)");
       if (mq && typeof mq.addEventListener === "function") {
-        mq.addEventListener("change", pushEnv);
+        mq.addEventListener("change", handleColorSchemeChange);
       }
     }
 
@@ -436,13 +507,16 @@ export async function bootWebPreview(win = globalThis, options = {}) {
       host: activeHost,
       bridge: activeBridge,
       replay,
+      toolbar,
       hotReload: (info) => performHotReload(info),
       refreshAssets: (info) => handleAssetsReload(info),
       resetToInitial: () => {
-        const curEnv = activeHost ? activeHost.getEnvironment() : readBrowserEnv(win, viewportEl);
+        const curEnv = toolbar ? toolbar.getEnv() : (activeHost ? activeHost.getEnvironment() : readBrowserEnv(win, viewportEl));
         replay.clearHistory();
         replay.setInitialEnv(curEnv);
-        return remountFresh(curEnv);
+        const h = remountFresh(curEnv);
+        if (toolbar) toolbar.syncFromEnv(h.getEnvironment());
+        return h;
       },
       importTraceAndReplay: (jsonStr) => {
         const res = replay.importJson(jsonStr, { replace: true });
@@ -450,6 +524,7 @@ export async function bootWebPreview(win = globalThis, options = {}) {
         const targetEnv = replay.getInitialEnv() || (activeHost ? activeHost.getEnvironment() : readBrowserEnv(win, viewportEl));
         const nextHost = remountFresh(targetEnv);
         const replayResult = replay.replayAll({ host: nextHost, fallbackEnv: targetEnv, truncateOnFailure: true });
+        if (toolbar) toolbar.syncFromEnv(nextHost.getEnvironment());
         return { ok: replayResult.ok, trace: res.trace, replayResult };
       },
       get hmrCount() {

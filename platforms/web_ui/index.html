@@ -17,26 +17,74 @@
   </div>
   <main id="basis-preview-shell" class="basis-preview-shell">
     <header id="basis-toolbar" class="basis-toolbar" role="toolbar" aria-label="Basis Preview Controls">
-      <div class="basis-toolbar-group basis-toolbar-brand-group">
-        <span class="basis-brand-badge">Basis Preview</span>
-        <span id="basis-hmr-status" class="basis-hmr-status" data-status="idle" role="status" aria-live="polite">Ready</span>
+      <div class="basis-toolbar-row">
+        <div class="basis-toolbar-group basis-toolbar-brand-group">
+          <span class="basis-brand-badge">Basis Preview</span>
+          <span id="basis-hmr-status" class="basis-hmr-status" data-status="idle" role="status" aria-live="polite">Ready</span>
+        </div>
+        <div class="basis-toolbar-group basis-toolbar-replay-group">
+          <label class="basis-toggle-label" title="Keep recorded interaction state across HMR reloads">
+            <input id="basis-hmr-preserve" type="checkbox" checked />
+            <span>Preserve State</span>
+          </label>
+          <button id="basis-replay-step" type="button" class="basis-tb-btn" title="Step forward through recorded events">
+            Step <span id="basis-replay-count" class="basis-tb-count">0</span>
+          </button>
+          <button id="basis-replay-reset" type="button" class="basis-tb-btn" title="Clear recorded history and reset to initial page">Reset</button>
+          <button id="basis-replay-export" type="button" class="basis-tb-btn" title="Export recorded trace as JSON">Export</button>
+          <button id="basis-replay-import" type="button" class="basis-tb-btn" title="Import and replay a trace JSON file">Import</button>
+          <input id="basis-replay-file" type="file" accept="application/json,.json" hidden />
+        </div>
       </div>
-      <div class="basis-toolbar-group basis-toolbar-replay-group">
-        <label class="basis-toggle-label" title="Keep recorded interaction state across HMR reloads">
-          <input id="basis-hmr-preserve" type="checkbox" checked />
-          <span>Preserve State</span>
-        </label>
-        <button id="basis-replay-step" type="button" class="basis-tb-btn" title="Step forward through recorded events">
-          Step <span id="basis-replay-count" class="basis-tb-count">0</span>
-        </button>
-        <button id="basis-replay-reset" type="button" class="basis-tb-btn" title="Clear recorded history and reset to initial page">Reset</button>
-        <button id="basis-replay-export" type="button" class="basis-tb-btn" title="Export recorded trace as JSON">Export</button>
-        <button id="basis-replay-import" type="button" class="basis-tb-btn" title="Import and replay a trace JSON file">Import</button>
-        <input id="basis-replay-file" type="file" accept="application/json,.json" hidden />
+      <div id="basis-env-bar" class="basis-toolbar-row basis-env-bar" role="group" aria-label="Device Environment Controls">
+        <div class="basis-toolbar-group">
+          <select id="basis-env-preset" class="basis-tb-select" aria-label="Device Preset"></select>
+          <button id="basis-env-rotate" type="button" class="basis-tb-btn" title="Rotate Portrait / Landscape" aria-pressed="false" data-orientation="portrait">Rotate</button>
+          <span id="basis-env-dimensions" class="basis-tb-mono">390×844 @3x</span>
+          <label class="basis-toggle-label" title="Scale preview frame visually to fit window without changing logical dimensions">
+            <input id="basis-env-fit" type="checkbox" checked />
+            <span>Fit</span>
+          </label>
+          <span id="basis-env-fit-scale" class="basis-tb-mono basis-tb-pill">100%</span>
+        </div>
+        <div class="basis-toolbar-group">
+          <button id="basis-env-dark" type="button" class="basis-tb-btn" title="Toggle Light / Dark theme (Alt+D)" aria-pressed="false">Light</button>
+          <label class="basis-toggle-label" title="Show semi-transparent safe area rulers">
+            <input id="basis-env-safe-overlay" type="checkbox" />
+            <span>Safe Area</span>
+          </label>
+          <div class="basis-safe-inputs" role="group" aria-label="Safe Area Insets">
+            <label class="basis-mini-field"><span>T</span><input id="basis-safe-top" type="number" min="0" max="200" step="1" value="47" aria-label="Safe Area Top" /></label>
+            <label class="basis-mini-field"><span>L</span><input id="basis-safe-left" type="number" min="0" max="200" step="1" value="0" aria-label="Safe Area Left" /></label>
+            <label class="basis-mini-field"><span>B</span><input id="basis-safe-bottom" type="number" min="0" max="200" step="1" value="34" aria-label="Safe Area Bottom" /></label>
+            <label class="basis-mini-field"><span>R</span><input id="basis-safe-right" type="number" min="0" max="200" step="1" value="0" aria-label="Safe Area Right" /></label>
+          </div>
+        </div>
+        <div class="basis-toolbar-group">
+          <label class="basis-slider-label" title="Simulated keyboard inset (0..360pt)">
+            <span>KB</span>
+            <input id="basis-env-keyboard" type="range" min="0" max="360" step="1" value="0" aria-label="Keyboard Inset" />
+            <span id="basis-env-keyboard-val" class="basis-tb-mono">0pt</span>
+          </label>
+          <button id="basis-env-keyboard-toggle" type="button" class="basis-tb-btn" title="Toggle 300pt simulated keyboard" aria-pressed="false">300pt</button>
+          <label class="basis-slider-label" title="Dynamic font scale (0.85x..2.0x)">
+            <span>Text</span>
+            <input id="basis-env-font-scale" type="range" min="0.85" max="2.0" step="0.05" value="1.0" aria-label="Font Scale" />
+            <span id="basis-env-font-scale-val" class="basis-tb-mono">1.0x</span>
+          </label>
+          <button id="basis-env-font-100" type="button" class="basis-tb-btn basis-tb-btn-sm" aria-pressed="true" data-active="true">1.0x</button>
+          <button id="basis-env-font-135" type="button" class="basis-tb-btn basis-tb-btn-sm" aria-pressed="false">1.35x</button>
+        </div>
       </div>
     </header>
     <div id="basis-viewport-stage" class="basis-viewport-stage">
-      <div id="basis-viewport" class="basis-viewport"></div>
+      <div id="basis-viewport-scaler" class="basis-viewport-scaler">
+        <div id="basis-viewport-frame" class="basis-viewport-frame" data-visual-scale="1" data-orientation="portrait">
+          <div id="basis-viewport" class="basis-viewport"></div>
+          <div id="basis-safe-area-overlay" class="basis-safe-area-overlay" hidden aria-hidden="true"></div>
+          <div id="basis-keyboard-overlay" class="basis-keyboard-overlay" hidden aria-hidden="true"></div>
+        </div>
+      </div>
     </div>
   </main>
   <script type="module" src="/main.js"></script>

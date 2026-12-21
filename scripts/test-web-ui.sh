@@ -6493,11 +6493,1182 @@ kill -TERM "$m01_hmr_pid" 2>/dev/null || true
 wait "$m01_hmr_pid" 2>/dev/null || true
 m01_replay_passed=$((m01_replay_passed + 2))
 
+# ---------------------------------------------------------------------------
+# [Q-02 M-02] Mobile environment simulation toolbar, visualScale & HMR combo
+# ---------------------------------------------------------------------------
+m02_env_passed=0
+m02_env_failed=0
+m02_env_unknown=0
+
+echo "==> [web_ui Q-02 M-02 1/4] Verifying 5 device presets, orientation flip & EnvironmentChanged 88B/104B payloads..."
+node --input-type=module - "$BASIS_ROOT" "$out_builtin/bundle.js" <<'MJS'
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import { pathToFileURL } from "node:url";
+
+const [repoRoot, bundlePath] = process.argv.slice(2);
+const webUiDir = path.join(repoRoot, "platforms/web_ui");
+const toolbarMod = await import(pathToFileURL(path.join(webUiDir, "toolbar.js")).href);
+const wireMod = await import(pathToFileURL(path.join(webUiDir, "wire.js")).href);
+const hostMod = await import(pathToFileURL(path.join(webUiDir, "host.js")).href);
+
+function createToolbarDom(stageW = 1200, stageH = 1000) {
+  const byId = new Map();
+  const makeEl = (tag, id = "") => {
+    const attrs = new Map();
+    const listeners = new Map();
+    const style = {};
+    const children = [];
+    const el = {
+      tagName: tag.toUpperCase(),
+      id,
+      className: "",
+      style,
+      children,
+      parentNode: null,
+      hidden: false,
+      checked: false,
+      value: "",
+      textContent: "",
+      clientWidth: id === "basis-viewport-stage" ? stageW : 0,
+      clientHeight: id === "basis-viewport-stage" ? stageH : 0,
+      scrollLeft: 0,
+      scrollTop: 0,
+      scrollWidth: 0,
+      scrollHeight: 0,
+      isContentEditable: false,
+      setAttribute(k, v) { attrs.set(k, String(v)); },
+      getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+      removeAttribute(k) { attrs.delete(k); },
+      appendChild(c) { c.parentNode = el; children.push(c); return c; },
+      removeChild(c) {
+        const i = children.indexOf(c);
+        if (i >= 0) children.splice(i, 1);
+        c.parentNode = null;
+        return c;
+      },
+      remove() {
+        if (el.parentNode) el.parentNode.removeChild(el);
+      },
+      addEventListener(type, fn, capture = false) {
+        const key = `${type}:${capture ? "c" : "b"}`;
+        if (!listeners.has(key)) listeners.set(key, []);
+        listeners.get(key).push(fn);
+      },
+      removeEventListener(type, fn, capture = false) {
+        const key = `${type}:${capture ? "c" : "b"}`;
+        const arr = listeners.get(key);
+        if (!arr) return;
+        const i = arr.indexOf(fn);
+        if (i >= 0) arr.splice(i, 1);
+      },
+      dispatch(type, ev = {}) {
+        const eventObj = { target: el, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, stopPropagation() {}, ...ev };
+        for (const key of [`${type}:c`, `${type}:b`]) {
+          for (const fn of (listeners.get(key) || []).slice()) fn(eventObj);
+        }
+        return eventObj;
+      },
+      getBoundingClientRect() {
+        return {
+          left: parseFloat(style.left || "0") || 0,
+          top: parseFloat(style.top || "0") || 0,
+          width: parseFloat(style.width || "0") || 0,
+          height: parseFloat(style.height || "0") || 0,
+        };
+      },
+      focus() { doc.activeElement = el; },
+      blur() { if (doc.activeElement === el) doc.activeElement = null; },
+      setSelectionRange() {},
+    };
+    if (id) byId.set(id, el);
+    return el;
+  };
+  const doc = {
+    body: makeEl("body"),
+    head: makeEl("head"),
+    activeElement: null,
+    createElement: (tag) => makeEl(tag),
+    getElementById: (id) => byId.get(id) || null,
+    querySelectorAll: () => [],
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  const ids = [
+    ["div", "basis-build-error"],
+    ["span", "basis-build-error-loc"],
+    ["div", "basis-build-error-msg"],
+    ["pre", "basis-build-error-raw"],
+    ["span", "basis-hmr-status"],
+    ["input", "basis-hmr-preserve"],
+    ["button", "basis-replay-step"],
+    ["span", "basis-replay-count"],
+    ["button", "basis-replay-reset"],
+    ["button", "basis-replay-export"],
+    ["button", "basis-replay-import"],
+    ["input", "basis-replay-file"],
+    ["select", "basis-env-preset"],
+    ["button", "basis-env-rotate"],
+    ["span", "basis-env-dimensions"],
+    ["input", "basis-env-fit"],
+    ["span", "basis-env-fit-scale"],
+    ["button", "basis-env-dark"],
+    ["input", "basis-env-safe-overlay"],
+    ["input", "basis-safe-top"],
+    ["input", "basis-safe-left"],
+    ["input", "basis-safe-bottom"],
+    ["input", "basis-safe-right"],
+    ["input", "basis-env-keyboard"],
+    ["span", "basis-env-keyboard-val"],
+    ["button", "basis-env-keyboard-toggle"],
+    ["input", "basis-env-font-scale"],
+    ["span", "basis-env-font-scale-val"],
+    ["button", "basis-env-font-100"],
+    ["button", "basis-env-font-135"],
+    ["div", "basis-viewport-stage"],
+    ["div", "basis-viewport-scaler"],
+    ["div", "basis-viewport-frame"],
+    ["div", "basis-viewport"],
+    ["div", "basis-safe-area-overlay"],
+    ["div", "basis-keyboard-overlay"],
+  ];
+  for (const [tag, id] of ids) makeEl(tag, id);
+  byId.get("basis-hmr-preserve").checked = true;
+  byId.get("basis-env-fit").checked = true;
+  byId.get("basis-env-safe-overlay").checked = false;
+  byId.get("basis-safe-area-overlay").hidden = true;
+  byId.get("basis-keyboard-overlay").hidden = true;
+  return { doc, byId, makeEl };
+}
+
+function loadRawBridge(code) {
+  let rafId = 1;
+  const rafQueue = new Map();
+  const winListeners = new Map();
+  const sandbox = {
+    console,
+    Uint8Array, Uint16Array, Uint32Array, Int8Array, Int16Array, Int32Array,
+    Float32Array, Float64Array, DataView, ArrayBuffer, Math, Number, String,
+    Boolean, Object, Array, Map, Set, JSON, Error, TypeError, RangeError, Date,
+    Promise, setTimeout, clearTimeout,
+    requestAnimationFrame: (cb) => { const id = rafId++; rafQueue.set(id, cb); return id; },
+    cancelAnimationFrame: (id) => { rafQueue.delete(id); },
+    addEventListener: (type, fn) => {
+      if (!winListeners.has(type)) winListeners.set(type, []);
+      winListeners.get(type).push(fn);
+    },
+    removeEventListener: (type, fn) => {
+      const arr = winListeners.get(type);
+      if (!arr) return;
+      const i = arr.indexOf(fn);
+      if (i >= 0) arr.splice(i, 1);
+    },
+    dispatchWindowEvent: (type, ev = {}) => {
+      const eventObj = { defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, ...ev };
+      for (const fn of (winListeners.get(type) || []).slice()) fn(eventObj);
+      return eventObj;
+    },
+    drainRaf: () => {
+      const cbs = Array.from(rafQueue.values());
+      rafQueue.clear();
+      for (const cb of cbs) cb(16);
+    },
+  };
+  sandbox.globalThis = sandbox;
+  sandbox.self = sandbox;
+  sandbox.window = sandbox;
+  vm.runInNewContext(code, sandbox, { filename: bundlePath });
+  return { bridge: sandbox.__BASIS_UI_BRIDGE__, sandbox };
+}
+
+const bundleCode = fs.readFileSync(bundlePath, "utf8");
+const { bridge, sandbox } = loadRawBridge(bundleCode);
+assert.equal(bridge.selectRoot(1), 1, "selectRoot(1) media/forms root");
+
+const { doc, byId } = createToolbarDom(1200, 1000);
+const capturedFrames = [];
+const origEnqueue = bridge.enqueueEvent;
+bridge.enqueueEvent = (inst, u8, len) => {
+  capturedFrames.push({ len, bytes: u8.slice(0, len) });
+  return origEnqueue(inst, u8, len);
+};
+
+const toolbar = toolbarMod.createPreviewToolbar({
+  doc,
+  win: sandbox,
+  presetId: "iphone-14",
+  onEnvironmentChange: (nextEnv) => {
+    host.sendEvent(wireMod.UplinkKind.EnvironmentChanged, 0, nextEnv);
+    host.requestFrame(host.getInstanceId());
+    sandbox.drainRaf();
+  },
+});
+
+const host = hostMod.createBasisWebHost({
+  container: byId.get("basis-viewport"),
+  doc,
+  win: sandbox,
+  getVisualScale: () => toolbar.getVisualScale(),
+});
+
+assert(host.mount(bridge, { hostGen: 1, ...toolbar.getEnv() }) > 0);
+toolbar.attach();
+
+assert.equal(toolbarMod.DEVICE_PRESETS.length, 5, "must provide 5 device presets");
+assert.equal(byId.get("basis-env-preset").children.length, 5, "preset select must populate all 5 options");
+
+const expectedPresets = [
+  ["iphone-se", 375, 667, 2, 20, 0, 0, 0],
+  ["iphone-14", 390, 844, 3, 47, 0, 34, 0],
+  ["iphone-16-pro", 393, 852, 3, 59, 0, 34, 0],
+  ["iphone-16-pro-max", 440, 956, 3, 62, 0, 34, 0],
+  ["android", 360, 800, 3, 24, 0, 16, 0],
+];
+
+// Verify all 5 presets drive MoonBit @ui with exact 88B EnvironmentChanged payloads.
+for (const [id, w, h, scale, st, sl, sb, sr] of expectedPresets) {
+  if (id === "iphone-14") continue;
+  capturedFrames.length = 0;
+  const res = toolbar.setPreset(id);
+  assert.equal(res.ok, true, `preset ${id} must succeed`);
+  assert.equal(capturedFrames.length, 1, `preset ${id} must emit 1 EnvironmentChanged`);
+  assert.equal(capturedFrames[0].len, 88, `preset ${id} with kb=0,fs=1 must encode as 88B`);
+  const dv = new DataView(capturedFrames[0].bytes.buffer, capturedFrames[0].bytes.byteOffset, capturedFrames[0].len);
+  assert.equal(dv.getInt32(24, true), wireMod.UplinkKind.EnvironmentChanged);
+  assert.equal(dv.getFloat64(32, true), w);
+  assert.equal(dv.getFloat64(40, true), h);
+  assert.equal(dv.getFloat64(48, true), scale);
+  assert.equal(dv.getFloat64(56, true), st);
+  assert.equal(dv.getFloat64(64, true), sl);
+  assert.equal(dv.getFloat64(72, true), sb);
+  assert.equal(dv.getFloat64(80, true), sr);
+  assert.equal(byId.get("basis-viewport").style.width, `${w}px`);
+  assert.equal(byId.get("basis-viewport").style.height, `${h}px`);
+  assert.equal(byId.get("basis-env-dimensions").textContent, `${w}×${h} @${scale}x`);
+}
+
+// Verify preset switch preserves darkMode, keyboardInset, and fontScale -> 104B payload.
+toolbar.setDarkMode(true);
+toolbar.setKeyboardInset(180);
+toolbar.setFontScale(1.35);
+capturedFrames.length = 0;
+toolbar.setPreset("iphone-14");
+assert.equal(capturedFrames.length, 1);
+assert.equal(capturedFrames[0].len, 104, "kb>0 or fs!=1 must encode as 104B");
+{
+  const dv = new DataView(capturedFrames[0].bytes.buffer, capturedFrames[0].bytes.byteOffset, capturedFrames[0].len);
+  assert.equal(dv.getInt32(28, true), 1, "darkMode preserved");
+  assert.equal(dv.getFloat64(88, true), 180, "keyboardInset preserved");
+  assert.equal(dv.getFloat64(96, true), 1.35, "fontScale preserved");
+}
+
+// Verify orientation flip swaps width/height and rotates safe areas losslessly (double flip restores).
+const beforeFlip = toolbar.getEnv();
+const flip1 = toolbar.toggleOrientation();
+assert.equal(flip1.ok, true);
+assert.equal(flip1.env.width, beforeFlip.height);
+assert.equal(flip1.env.height, beforeFlip.width);
+assert.equal(flip1.env.safeTop, 0);
+assert.equal(flip1.env.safeLeft, 47);
+assert.equal(flip1.env.safeBottom, 0);
+assert.equal(flip1.env.safeRight, 34);
+assert.equal(toolbar.getState().orientation, "landscape");
+assert.equal(byId.get("basis-env-rotate").getAttribute("data-orientation"), "landscape");
+
+const flip2 = toolbar.toggleOrientation();
+assert.equal(flip2.ok, true);
+assert.deepEqual(flip2.env, beforeFlip, "double orientation flip must restore exact portrait dimensions & safe areas");
+
+// Negative control: unknown preset rejected without emitting frame.
+capturedFrames.length = 0;
+const badPreset = toolbar.setPreset("nonexistent-phone");
+assert.equal(badPreset.ok, false);
+assert.equal(capturedFrames.length, 0);
+
+toolbar.dispose();
+assert.equal(toolbar.getListenerCount(), 0);
+assert.equal(host.dispose().ok, true);
+console.log("    [PASS] M-02 1/4: 5 device presets, lossless orientation flip & 88B/104B EnvironmentChanged wire payloads verified.");
+MJS
+m02_env_passed=$((m02_env_passed + 1))
+
+echo "==> [web_ui Q-02 M-02 2/4] Verifying Fit-to-Window decoupling, resize isolation (N-03) & scaled pointer/drag coords (R-04)..."
+node --input-type=module - "$BASIS_ROOT" "$out_builtin/bundle.js" <<'MJS'
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import { pathToFileURL } from "node:url";
+
+const [repoRoot, bundlePath] = process.argv.slice(2);
+const webUiDir = path.join(repoRoot, "platforms/web_ui");
+const toolbarMod = await import(pathToFileURL(path.join(webUiDir, "toolbar.js")).href);
+const wireMod = await import(pathToFileURL(path.join(webUiDir, "wire.js")).href);
+const hostMod = await import(pathToFileURL(path.join(webUiDir, "host.js")).href);
+const mainMod = await import(pathToFileURL(path.join(webUiDir, "main.js")).href);
+
+function createFullPreviewEnv(stageW, stageH) {
+  const byId = new Map();
+  const winListeners = new Map();
+  const mqListeners = new Map();
+  let rafId = 1;
+  const rafQueue = new Map();
+  const makeEl = (tag, id = "") => {
+    const attrs = new Map();
+    const listeners = new Map();
+    const style = {};
+    const children = [];
+    const el = {
+      tagName: tag.toUpperCase(),
+      id,
+      className: "",
+      style,
+      children,
+      parentNode: null,
+      hidden: false,
+      checked: false,
+      value: "",
+      textContent: "",
+      clientWidth: id === "basis-viewport-stage" ? stageW : (id === "basis-viewport" ? 390 : 0),
+      clientHeight: id === "basis-viewport-stage" ? stageH : (id === "basis-viewport" ? 844 : 0),
+      scrollLeft: 0, scrollTop: 0, scrollWidth: 0, scrollHeight: 0,
+      setAttribute(k, v) { attrs.set(k, String(v)); },
+      getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+      removeAttribute(k) { attrs.delete(k); },
+      appendChild(c) { c.parentNode = el; children.push(c); return c; },
+      removeChild(c) { const i = children.indexOf(c); if (i >= 0) children.splice(i, 1); c.parentNode = null; return c; },
+      remove() { if (el.parentNode) el.parentNode.removeChild(el); },
+      addEventListener(type, fn, capture = false) {
+        const key = `${type}:${capture ? "c" : "b"}`;
+        if (!listeners.has(key)) listeners.set(key, []);
+        listeners.get(key).push(fn);
+      },
+      removeEventListener(type, fn, capture = false) {
+        const key = `${type}:${capture ? "c" : "b"}`;
+        const arr = listeners.get(key);
+        if (!arr) return;
+        const i = arr.indexOf(fn);
+        if (i >= 0) arr.splice(i, 1);
+      },
+      dispatch(type, ev = {}) {
+        const e = { target: el, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, stopPropagation() {}, ...ev };
+        for (const key of [`${type}:c`, `${type}:b`]) {
+          for (const fn of (listeners.get(key) || []).slice()) fn(e);
+        }
+        return e;
+      },
+      getBoundingClientRect() {
+        return {
+          left: parseFloat(style.left || "0") || 0,
+          top: parseFloat(style.top || "0") || 0,
+          width: parseFloat(style.width || "0") || 0,
+          height: parseFloat(style.height || "0") || 0,
+        };
+      },
+      focus() { doc.activeElement = el; },
+      blur() { if (doc.activeElement === el) doc.activeElement = null; },
+      setSelectionRange() {},
+    };
+    if (id) byId.set(id, el);
+    return el;
+  };
+  const doc = {
+    body: makeEl("body"), head: makeEl("head"), activeElement: null,
+    createElement: (tag) => makeEl(tag),
+    getElementById: (id) => byId.get(id) || null,
+    querySelectorAll: () => [],
+    addEventListener() {}, removeEventListener() {},
+  };
+  for (const [tag, id] of [
+    ["div", "basis-build-error"], ["span", "basis-build-error-loc"], ["div", "basis-build-error-msg"], ["pre", "basis-build-error-raw"],
+    ["span", "basis-hmr-status"], ["input", "basis-hmr-preserve"], ["button", "basis-replay-step"], ["span", "basis-replay-count"],
+    ["button", "basis-replay-reset"], ["button", "basis-replay-export"], ["button", "basis-replay-import"], ["input", "basis-replay-file"],
+    ["select", "basis-env-preset"], ["button", "basis-env-rotate"], ["span", "basis-env-dimensions"], ["input", "basis-env-fit"],
+    ["span", "basis-env-fit-scale"], ["button", "basis-env-dark"], ["input", "basis-env-safe-overlay"],
+    ["input", "basis-safe-top"], ["input", "basis-safe-left"], ["input", "basis-safe-bottom"], ["input", "basis-safe-right"],
+    ["input", "basis-env-keyboard"], ["span", "basis-env-keyboard-val"], ["button", "basis-env-keyboard-toggle"],
+    ["input", "basis-env-font-scale"], ["span", "basis-env-font-scale-val"], ["button", "basis-env-font-100"], ["button", "basis-env-font-135"],
+    ["div", "basis-viewport-stage"], ["div", "basis-viewport-scaler"], ["div", "basis-viewport-frame"], ["div", "basis-viewport"],
+    ["div", "basis-safe-area-overlay"], ["div", "basis-keyboard-overlay"],
+  ]) makeEl(tag, id);
+  byId.get("basis-hmr-preserve").checked = true;
+  byId.get("basis-env-fit").checked = true;
+  const win = {
+    document: doc,
+    devicePixelRatio: 2,
+    matchMedia: () => ({ matches: false, addEventListener: (t, fn) => { mqListeners.set(t, fn); } }),
+    location: { reload() {} },
+    addEventListener: (type, fn) => {
+      if (!winListeners.has(type)) winListeners.set(type, []);
+      winListeners.get(type).push(fn);
+    },
+    removeEventListener: (type, fn) => {
+      const arr = winListeners.get(type);
+      if (!arr) return;
+      const i = arr.indexOf(fn);
+      if (i >= 0) arr.splice(i, 1);
+    },
+    requestAnimationFrame: (cb) => { const id = rafId++; rafQueue.set(id, cb); return id; },
+    cancelAnimationFrame: (id) => { rafQueue.delete(id); },
+    drainRaf: () => { const cbs = Array.from(rafQueue.values()); rafQueue.clear(); for (const cb of cbs) cb(16); },
+    EventSource: class { addEventListener() {} close() {} },
+  };
+  return { doc, byId, win, winListeners };
+}
+
+// Part A: Fit-to-Window scaling & window.resize isolation (N-03) via bootWebPreview.
+const bundleCode = fs.readFileSync(bundlePath, "utf8");
+const env = createFullPreviewEnv(600, 500);
+const sandbox = {
+  ...env.win,
+  console, Uint8Array, Uint16Array, Uint32Array, Int8Array, Int16Array, Int32Array,
+  Float32Array, Float64Array, DataView, ArrayBuffer, Math, Number, String, Boolean,
+  Object, Array, Map, Set, JSON, Error, TypeError, RangeError, Date, Promise,
+  setTimeout, clearTimeout,
+};
+sandbox.globalThis = sandbox;
+sandbox.self = sandbox;
+sandbox.window = sandbox;
+vm.runInNewContext(bundleCode, sandbox, { filename: bundlePath });
+const bridge = sandbox.__BASIS_UI_BRIDGE__;
+assert.equal(bridge.selectRoot(1), 1);
+
+const state = await mainMod.bootWebPreview(sandbox, {
+  loadBundle: async () => bridge,
+});
+env.win.drainRaf();
+
+const expectedFit = toolbarMod.computeFitScale(600, 500, 390, 844, 32);
+assert(expectedFit < 0.6 && expectedFit > 0.5, `expected fitScale ~0.5545, got ${expectedFit}`);
+assert.equal(state.toolbar.getVisualScale(), expectedFit);
+assert.equal(env.byId.get("basis-viewport-frame").style.transform, `scale(${expectedFit})`);
+assert.equal(env.byId.get("basis-viewport").style.width, "390px", "logical viewport width must stay untouched");
+assert.equal(env.byId.get("basis-viewport").style.height, "844px", "logical viewport height must stay untouched");
+assert.equal(state.host.getEnvironment().width, 390);
+assert.equal(state.host.getEnvironment().height, 844);
+assert.equal(state.host.getEnvironment().scale, 3, "logical scale must NOT change under fit scaling");
+
+// Select Android + Dark + 1.35x, then trigger window.resize -> must ONLY adjust fitScale, ZERO env change!
+state.toolbar.setPreset("android");
+state.toolbar.setDarkMode(true);
+state.toolbar.setFontScale(1.35);
+env.win.drainRaf();
+const eventsBeforeResize = state.replay.getSnapshot().eventCount;
+const envBeforeResize = state.host.getEnvironment();
+env.byId.get("basis-viewport-stage").clientWidth = 420;
+env.byId.get("basis-viewport-stage").clientHeight = 440;
+for (const fn of env.winListeners.get("resize") || []) fn();
+env.win.drainRaf();
+assert.equal(state.replay.getSnapshot().eventCount, eventsBeforeResize, "window.resize must NOT emit EnvironmentChanged in toolbar mode");
+assert.deepEqual(state.host.getEnvironment(), envBeforeResize, "window.resize must preserve chosen preset/theme/fontScale");
+assert.equal(state.toolbar.getVisualScale(), toolbarMod.computeFitScale(420, 440, 360, 800, 32));
+
+// Turning Fit off restores visualScale to 1.0 without altering logical env.
+state.toolbar.setFitToWindow(false);
+assert.equal(state.toolbar.getVisualScale(), 1.0);
+assert.equal(env.byId.get("basis-viewport-frame").style.transform, "none");
+assert.deepEqual(state.host.getEnvironment(), envBeforeResize);
+state.toolbar.dispose();
+assert.equal(state.host.dispose().ok, true);
+
+// Part B: Scaled coordinate conversion & drag thresholds/velocity in host.js (visualScale = 0.5).
+const VISUAL_SCALE = 0.5;
+const recEvents = [];
+const mkBuf = (records) => {
+  let payloadBytes = 0;
+  for (const r of records) payloadBytes += r.byteLength;
+  const totalBytes = 32 + payloadBytes;
+  const u8 = new Uint8Array(totalBytes);
+  const dv = new DataView(u8.buffer);
+  dv.setUint32(0, wireMod.DOWNLINK_MAGIC, true);
+  dv.setInt32(4, wireMod.PROTOCOL_VERSION, true);
+  dv.setUint32(8, totalBytes, true);
+  dv.setInt32(12, 1, true); // hostGen
+  dv.setInt32(16, 1, true); // frameSeq
+  dv.setInt32(20, 0, true); // baseSeq
+  dv.setInt32(24, records.length, true); // opCount
+  dv.setInt32(28, wireMod.FLAG_FULL_SYNC, true); // flags
+  let off = 32;
+  for (const r of records) {
+    u8.set(r, off);
+    off += r.byteLength;
+  }
+  return u8;
+};
+const recCreate = (id, kind) => {
+  const b = new ArrayBuffer(16); const d = new DataView(b);
+  d.setUint16(0, wireMod.DownlinkOp.CreateView, true); d.setUint16(2, 0, true); d.setInt32(4, 16, true);
+  d.setInt32(8, id, true); d.setInt32(12, kind, true);
+  return new Uint8Array(b);
+};
+const recInsert = (pid, cid, idx) => {
+  const b = new ArrayBuffer(24); const d = new DataView(b);
+  d.setUint16(0, wireMod.DownlinkOp.InsertChild, true); d.setUint16(2, 0, true); d.setInt32(4, 24, true);
+  d.setInt32(8, pid, true); d.setInt32(12, cid, true); d.setInt32(16, idx, true);
+  return new Uint8Array(b);
+};
+const recFrame = (id, x, y, w, h) => {
+  const b = new ArrayBuffer(48); const d = new DataView(b);
+  d.setUint16(0, wireMod.DownlinkOp.SetLayoutFrame, true); d.setUint16(2, 0, true); d.setInt32(4, 48, true);
+  d.setInt32(8, id, true); d.setInt32(12, 0, true);
+  d.setFloat64(16, x, true); d.setFloat64(24, y, true); d.setFloat64(32, w, true); d.setFloat64(40, h, true);
+  return new Uint8Array(b);
+};
+const recBoxStyle = (id, flags) => {
+  const b = new ArrayBuffer(56); const d = new DataView(b);
+  d.setUint16(0, wireMod.DownlinkOp.SetBoxStyle, true); d.setUint16(2, 0, true); d.setInt32(4, 56, true);
+  d.setInt32(8, id, true); d.setUint32(12, 0xffffffff, true); d.setUint32(16, 0, true); d.setInt32(20, 0, true);
+  d.setFloat64(24, 0, true); d.setFloat64(32, 0, true); d.setFloat64(40, 1, true);
+  d.setInt32(48, 0, true); d.setInt32(52, flags, true);
+  return new Uint8Array(b);
+};
+const recNavProps = (id, activePageViewId, flags) => {
+  const b = new ArrayBuffer(32); const d = new DataView(b);
+  d.setUint16(0, wireMod.DownlinkOp.SetNavOverlayProps, true); d.setUint16(2, 0, true); d.setInt32(4, 32, true);
+  d.setInt32(8, id, true); d.setInt32(12, activePageViewId, true); d.setInt32(16, 0, true);
+  d.setInt32(20, flags, true); d.setFloat64(24, 0, true);
+  return new Uint8Array(b);
+};
+
+const envB = createFullPreviewEnv(600, 500);
+let frameApplyStatus = 0;
+const syntheticBridge = {
+  mount: () => 1,
+  reconnect: () => 1,
+  dispose: () => 1,
+  enqueueEvent: (_inst, u8, len) => {
+    const dv = new DataView(u8.buffer, u8.byteOffset, len);
+    const viewId = dv.getInt32(20, true);
+    const kind = dv.getInt32(24, true);
+    const aux = dv.getInt32(28, true);
+    if (kind === wireMod.UplinkKind.PointerDown || kind === wireMod.UplinkKind.PointerUp) {
+      recEvents.push({ kind, viewId, x: dv.getFloat64(32, true), y: dv.getFloat64(40, true) });
+    } else if (kind === wireMod.UplinkKind.NavTransaction) {
+      recEvents.push({ kind, viewId, txId: dv.getInt32(32, true), phase: aux, progress: dv.getFloat64(40, true) });
+    }
+    return 1;
+  },
+  flush: () => {
+    // Phase 1 (structural), then Phase 2 (properties).
+    const frame = mkBuf([
+      recCreate(1, wireMod.ViewKind.NavigationStack),
+      recCreate(2, wireMod.ViewKind.Box),
+      recCreate(3, wireMod.ViewKind.Box),
+      recCreate(4, wireMod.ViewKind.BottomSheet),
+      recInsert(0, 1, 0),
+      recInsert(1, 2, 0),
+      recInsert(1, 3, 1),
+      recInsert(0, 4, 1),
+      recFrame(1, 0, 0, 390, 844),
+      recNavProps(1, 3, 0),
+      recFrame(2, 50, 100, 200, 120),
+      recBoxStyle(2, wireMod.BOX_STYLE_FLAG_POINTER_EVENTS),
+      recFrame(3, 0, 0, 390, 844),
+      recBoxStyle(3, 0),
+      recFrame(4, 0, 444, 390, 400),
+      recNavProps(4, 0, wireMod.NAV_FLAG_SHEET_OPEN),
+    ]);
+    frameApplyStatus = envB.win.__BASIS_WEB_HOST__.submit(frame, frame.byteLength);
+    return 1;
+  },
+};
+const hostB = hostMod.createBasisWebHost({
+  container: envB.byId.get("basis-viewport"),
+  doc: envB.doc,
+  win: envB.win,
+  getVisualScale: () => VISUAL_SCALE,
+});
+envB.win.__BASIS_WEB_HOST__ = hostB.adapter;
+hostB.mount(syntheticBridge, { hostGen: 1, width: 390, height: 844, scale: 2 });
+assert.equal(frameApplyStatus, 1, "synthetic wire frame must be accepted strictly");
+
+// 1) Box PointerDown with scaled clientX/clientY + slightly rounded rect.width (0.25px drift)
+const boxView = hostB.getView(2);
+boxView.el.getBoundingClientRect = () => ({ left: 100, top: 50, width: 100.25, height: 60 });
+boxView.el.dispatch("pointerdown", { clientX: 100 + 80 * (100.25 / 200), clientY: 50 + 40 * VISUAL_SCALE, target: boxView.el });
+assert.equal(recEvents.length, 1);
+assert(Math.abs(recEvents[0].x - 80) < 0.01, `expected logical x=80, got ${recEvents[0].x}`);
+assert(Math.abs(recEvents[0].y - 40) < 0.01, `expected logical y=40, got ${recEvents[0].y}`);
+
+// 2) Box PointerDown with offsetX/offsetY must NOT be double-scaled!
+boxView.el.dispatch("pointerdown", { offsetX: 25, offsetY: 17, target: boxView.el });
+assert.equal(recEvents.length, 2);
+assert.equal(recEvents[1].x, 25, "offsetX must NOT be divided by visualScale");
+assert.equal(recEvents[1].y, 17, "offsetY must NOT be divided by visualScale");
+
+// 3) NavigationStack edge-swipe under visualScale=0.5:
+//    logical x=40 (visual offset 20 <= 32) must NOT start a back-swipe!
+const navView = hostB.getView(1);
+navView.el.getBoundingClientRect = () => ({ left: 100, top: 50, width: 195, height: 422 });
+recEvents.length = 0;
+navView.el.dispatch("pointerdown", { clientX: 100 + 40 * VISUAL_SCALE, clientY: 200, pointerId: 7, timeStamp: 100, target: navView.el });
+envB.byId.get("basis-viewport").dispatch("pointermove", { clientX: 100 + 240 * VISUAL_SCALE, clientY: 200, pointerId: 7, timeStamp: 200 });
+envB.byId.get("basis-viewport").dispatch("pointerup", { clientX: 100 + 240 * VISUAL_SCALE, clientY: 200, pointerId: 7, timeStamp: 220 });
+assert.equal(recEvents.filter((e) => e.kind === wireMod.UplinkKind.NavTransaction).length, 0, "logical x=40 must NOT falsely trigger edge-swipe under 0.5x scale");
+
+//    logical x=12, drag right logical 200pt (visual 100px) -> progress 200/390 = 0.5128 >= 0.5 -> COMMIT!
+recEvents.length = 0;
+navView.el.dispatch("pointerdown", { clientX: 100 + 12 * VISUAL_SCALE, clientY: 200, pointerId: 8, timeStamp: 300, target: navView.el });
+envB.byId.get("basis-viewport").dispatch("pointermove", { clientX: 100 + 212 * VISUAL_SCALE, clientY: 200, pointerId: 8, timeStamp: 600 });
+envB.byId.get("basis-viewport").dispatch("pointerup", { clientX: 100 + 212 * VISUAL_SCALE, clientY: 200, pointerId: 8, timeStamp: 620 });
+const navTx = recEvents.filter((e) => e.kind === wireMod.UplinkKind.NavTransaction && e.viewId === 1);
+assert(navTx.some((e) => e.phase === wireMod.NavTransactionPhase.Commit), `scaled 200pt drag must commit NavStack (got ${JSON.stringify(navTx)})`);
+const progEv = navTx.find((e) => e.phase === wireMod.NavTransactionPhase.Progress);
+assert(progEv && Math.abs(progEv.progress - 200 / 390) < 0.01, `expected logical progress ~0.513, got ${JSON.stringify(progEv)}`);
+
+// 4) BottomSheet drag down logical 200pt (visual 100px) on 400pt sheet -> progress 0.50 >= 0.45 -> COMMIT!
+const sheetView = hostB.getView(4);
+sheetView.el.getBoundingClientRect = () => ({ left: 100, top: 272, width: 195, height: 200 });
+recEvents.length = 0;
+sheetView.el.dispatch("pointerdown", { clientX: 150, clientY: 272 + 20 * VISUAL_SCALE, pointerId: 9, timeStamp: 700, target: sheetView.el });
+envB.byId.get("basis-viewport").dispatch("pointermove", { clientX: 150, clientY: 272 + 220 * VISUAL_SCALE, pointerId: 9, timeStamp: 1000 });
+envB.byId.get("basis-viewport").dispatch("pointerup", { clientX: 150, clientY: 272 + 220 * VISUAL_SCALE, pointerId: 9, timeStamp: 1020 });
+const sheetTx = recEvents.filter((e) => e.kind === wireMod.UplinkKind.NavTransaction && e.viewId === 4);
+assert(sheetTx.some((e) => e.phase === wireMod.NavTransactionPhase.Commit), `scaled 200pt sheet drag must commit (got ${JSON.stringify(sheetTx)})`);
+const sheetProg = sheetTx.find((e) => e.phase === wireMod.NavTransactionPhase.Progress);
+assert(sheetProg && Math.abs(sheetProg.progress - 0.5) < 0.01, `expected logical sheet progress 0.5, got ${JSON.stringify(sheetProg)}`);
+
+assert.equal(hostB.dispose().ok, true);
+console.log("    [PASS] M-02 2/4: Fit-to-Window decoupling, resize isolation (N-03) & 0.5x scaled pointer/drag/velocity coords verified.");
+MJS
+m02_env_passed=$((m02_env_passed + 1))
+
+echo "==> [web_ui Q-02 M-02 3/4] Verifying Light/Dark + Alt+D guard, Safe Area overlay/clamping, Keyboard 300pt overlay & Font Scale clamping..."
+node --input-type=module - "$BASIS_ROOT" <<'MJS'
+import assert from "node:assert/strict";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+const [repoRoot] = process.argv.slice(2);
+const toolbarMod = await import(pathToFileURL(path.join(repoRoot, "platforms/web_ui/toolbar.js")).href);
+
+const byId = new Map();
+const winListeners = new Map();
+const makeEl = (tag, id = "") => {
+  const attrs = new Map();
+  const listeners = new Map();
+  const style = {};
+  const children = [];
+  const el = {
+    tagName: tag.toUpperCase(), id, className: "", style, children, parentNode: null,
+    hidden: false, checked: false, value: "", textContent: "", isContentEditable: false,
+    setAttribute(k, v) { attrs.set(k, String(v)); },
+    getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+    appendChild(c) { c.parentNode = el; children.push(c); return c; },
+    addEventListener(t, fn) { if (!listeners.has(t)) listeners.set(t, []); listeners.get(t).push(fn); },
+    removeEventListener(t, fn) { const a = listeners.get(t); if (!a) return; const i = a.indexOf(fn); if (i >= 0) a.splice(i, 1); },
+    dispatch(t, ev = {}) {
+      const e = { target: el, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, ...ev };
+      for (const fn of (listeners.get(t) || []).slice()) fn(e);
+      return e;
+    },
+  };
+  if (id) byId.set(id, el);
+  return el;
+};
+const doc = { body: makeEl("body"), activeElement: null, createElement: (t) => makeEl(t), getElementById: (id) => byId.get(id) || null };
+const win = {
+  addEventListener(t, fn) { if (!winListeners.has(t)) winListeners.set(t, []); winListeners.get(t).push(fn); },
+  removeEventListener(t, fn) { const a = winListeners.get(t); if (!a) return; const i = a.indexOf(fn); if (i >= 0) a.splice(i, 1); },
+  dispatchKey(ev) {
+    const e = { defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, ...ev };
+    for (const fn of (winListeners.get("keydown") || []).slice()) fn(e);
+    return e;
+  },
+};
+for (const [tag, id] of [
+  ["select", "basis-env-preset"], ["button", "basis-env-rotate"], ["span", "basis-env-dimensions"],
+  ["input", "basis-env-fit"], ["span", "basis-env-fit-scale"], ["button", "basis-env-dark"],
+  ["input", "basis-env-safe-overlay"], ["input", "basis-safe-top"], ["input", "basis-safe-left"],
+  ["input", "basis-safe-bottom"], ["input", "basis-safe-right"], ["input", "basis-env-keyboard"],
+  ["span", "basis-env-keyboard-val"], ["button", "basis-env-keyboard-toggle"],
+  ["input", "basis-env-font-scale"], ["span", "basis-env-font-scale-val"],
+  ["button", "basis-env-font-100"], ["button", "basis-env-font-135"],
+  ["div", "basis-viewport-stage"], ["div", "basis-viewport-scaler"], ["div", "basis-viewport-frame"],
+  ["div", "basis-viewport"], ["div", "basis-safe-area-overlay"], ["div", "basis-keyboard-overlay"],
+]) makeEl(tag, id);
+
+const emitted = [];
+const tb = toolbarMod.createPreviewToolbar({
+  doc, win, presetId: "iphone-14",
+  onEnvironmentChange: (e) => emitted.push(e),
+});
+tb.attach();
+
+// Light/Dark button + Alt+D shortcut.
+byId.get("basis-env-dark").dispatch("click");
+assert.equal(tb.getEnv().darkMode, true);
+assert.equal(byId.get("basis-env-dark").textContent, "Dark");
+assert.equal(byId.get("basis-env-dark").getAttribute("aria-pressed"), "true");
+
+const handled = win.dispatchKey({ key: "d", altKey: true, target: doc.body });
+assert.equal(handled.defaultPrevented, true);
+assert.equal(tb.getEnv().darkMode, false, "Alt+D outside editable must toggle theme");
+
+// Negative controls: Alt+D inside INPUT, TEXTAREA, SELECT, contenteditable MUST be ignored.
+const countBefore = emitted.length;
+const ceEl = makeEl("div");
+ceEl.isContentEditable = true;
+const ceAttrEl = makeEl("div");
+ceAttrEl.setAttribute("contenteditable", "true");
+for (const focusTarget of [makeEl("input"), makeEl("textarea"), makeEl("select"), ceEl, ceAttrEl]) {
+  const ev = win.dispatchKey({ key: "D", altKey: true, target: focusTarget });
+  assert.equal(ev.defaultPrevented, false, `Alt+D must be ignored in ${focusTarget.tagName}`);
+  assert.equal(tb.getEnv().darkMode, false);
+}
+doc.activeElement = makeEl("input");
+win.dispatchKey({ key: "d", altKey: true, target: doc.body });
+assert.equal(tb.getEnv().darkMode, false, "Alt+D must check doc.activeElement as well");
+doc.activeElement = null;
+assert.equal(emitted.length, countBefore, "ignored shortcuts must emit 0 frames");
+
+// Safe area overlay toggle + 4-edge numeric clamping & rejection.
+byId.get("basis-env-safe-overlay").checked = true;
+byId.get("basis-env-safe-overlay").dispatch("change");
+assert.equal(byId.get("basis-safe-area-overlay").hidden, false);
+const topBar = byId.get("basis-safe-area-overlay").children.find((c) => c.getAttribute("data-safe-edge") === "top");
+const botBar = byId.get("basis-safe-area-overlay").children.find((c) => c.getAttribute("data-safe-edge") === "bottom");
+assert.equal(topBar.style.height, "47px");
+assert.equal(botBar.style.height, "34px");
+
+const negSafe = tb.setSafeArea({ safeTop: -15 });
+assert.equal(negSafe.ok, true);
+assert.equal(negSafe.env.safeTop, 0, "negative safeTop must be clamped to 0");
+assert(negSafe.clampedFields.includes("safeTop"));
+assert.equal(byId.get("basis-safe-top").value, "0", "input value must sync back after clamping");
+assert.equal(topBar.hidden, true);
+
+const emBeforeBadSafe = emitted.length;
+const nanSafe = tb.setSafeArea({ safeLeft: "abc" });
+assert.equal(nanSafe.ok, false, "non-numeric safeLeft must be rejected");
+assert.equal(emitted.length, emBeforeBadSafe, "rejected safeLeft must emit 0 frames");
+
+// Keyboard inset slider (0..360), quick 300pt toggle & overlay sync + clamping/rejection.
+byId.get("basis-env-keyboard-toggle").dispatch("click");
+assert.equal(tb.getEnv().keyboardInset, 300);
+assert.equal(byId.get("basis-keyboard-overlay").hidden, false);
+assert.equal(byId.get("basis-keyboard-overlay").style.height, "300px");
+assert.equal(byId.get("basis-keyboard-overlay").getAttribute("data-inset"), "300");
+assert.equal(byId.get("basis-env-keyboard-val").textContent, "300pt");
+
+const overKb = tb.setKeyboardInset(999);
+assert.equal(overKb.env.keyboardInset, 360, "keyboardInset > 360 must be clamped to 360");
+const underKb = tb.setKeyboardInset(-40);
+assert.equal(underKb.env.keyboardInset, 0, "keyboardInset < 0 must be clamped to 0");
+assert.equal(byId.get("basis-keyboard-overlay").hidden, true);
+const badKb = tb.setKeyboardInset(NaN);
+assert.equal(badKb.ok, false);
+
+// Font scale slider (0.85..2.0) + 1.0x / 1.35x quick buttons + clamping/rejection.
+byId.get("basis-env-font-135").dispatch("click");
+assert.equal(tb.getEnv().fontScale, 1.35);
+assert.equal(byId.get("basis-env-font-scale-val").textContent, "1.35x");
+assert.equal(byId.get("basis-env-font-135").getAttribute("aria-pressed"), "true");
+byId.get("basis-env-font-100").dispatch("click");
+assert.equal(tb.getEnv().fontScale, 1.0);
+assert.equal(tb.setFontScale(0.4).env.fontScale, 0.85, "fontScale < 0.85 clamped to 0.85");
+assert.equal(tb.setFontScale(4.5).env.fontScale, 2.0, "fontScale > 2.0 clamped to 2.0");
+assert.equal(tb.setFontScale(Infinity).ok, false, "Infinity fontScale rejected");
+
+tb.dispose();
+assert.equal(tb.getListenerCount(), 0, "toolbar.dispose must remove all listeners");
+console.log("    [PASS] M-02 3/4: Dark+Alt+D focus guard, Safe Area overlay/clamping, Keyboard 300pt overlay & Font Scale clamping verified.");
+MJS
+m02_env_passed=$((m02_env_passed + 1))
+
+echo "==> [web_ui Q-02 M-02 4/4] Verifying combined live --watch HMR replay (iPhone 16 Pro + Dark + 1.35x + KB 300pt + BottomSheet + input)..."
+m02_hmr_mod="$ext_root/m02_env_hmr_mod"
+mkdir -p "$m02_hmr_mod/src/pages"
+cat > "$m02_hmr_mod/moon.mod" <<'EOF'
+name = "acme/hmr_env_preview"
+version = "0.1.0"
+source = "src"
+
+import {
+  "fluxionlab/basis@0.1.0",
+  "fluxionlab/layout@0.1.0",
+}
+EOF
+cat > "$m02_hmr_mod/src/pages/moon.pkg" <<'EOF'
+import {
+  "fluxionlab/basis/ui",
+  "fluxionlab/layout",
+}
+EOF
+cat > "$m02_hmr_mod/src/pages/root.mbt" <<'EOF'
+///|
+pub fn hmr_env_root(ctx : @ui.ViewCtx) -> Unit {
+  let sheet = @ui.BottomSheetController::new()
+  let note = ctx.atom("")
+  @ui.stack(ctx)
+  ..style(
+    @layout.flex_column().with_size(@layout.percent(1.0), @layout.percent(1.0)),
+  )
+  ..a11y(label="HMR Root Stack")
+  ..children(sctx => {
+    @ui.column(sctx)
+    ..style(
+      @layout.flex_column()
+      .with_size(@layout.percent(1.0), @layout.percent(1.0))
+      .with_padding(@layout.edges_uniform(16.0))
+      .with_gap(@layout.lp_px(12.0), @layout.lp_px(12.0)),
+    )
+    ..bind_background(() => {
+      if sctx.dark_mode() {
+        @ui.Color::rgb(0x0f, 0x17, 0x2a)
+      } else {
+        @ui.Color::rgb(0xf8, 0xfa, 0xfc)
+      }
+    })
+    ..children(c => {
+      @ui.static_text(c, "Sheet Style V1")
+      ..font_size(18.0)
+      ..a11y(label="HMR Title")
+      .mount()
+      @ui.box(c)
+      ..style(@layout.flex_column().with_size(@layout.px(200.0), @layout.px(64.0)))
+      ..corner_radius(8.0)
+      ..background(@ui.Color::rgb(0x25, 0x63, 0xeb))
+      ..a11y(label="Styled Card")
+      .mount()
+      @ui.static_button(c, "Open HMR Sheet")
+      ..style(@layout.flex_row().with_size(@layout.px(200.0), @layout.px(48.0)))
+      ..a11y(label="Open HMR Sheet")
+      ..on_press(() => {
+        let opened = sheet.open(key="hmr_env_sheet", sh => {
+          @ui.column(sh)
+          ..style(
+            @layout.flex_column()
+            .with_size(@layout.percent(1.0), @layout.percent(1.0))
+            .with_padding(@layout.edges_uniform(16.0))
+            .with_gap(@layout.lp_px(12.0), @layout.lp_px(12.0)),
+          )
+          ..background(@ui.Color::rgb(255, 255, 255))
+          ..children(sc => {
+            @ui.static_text(sc, "Inside Sheet")
+            ..font_size(16.0)
+            .mount()
+            @ui.text_field(sc)
+            ..style(@layout.flex_row().with_size(@layout.px(260.0), @layout.px(44.0)))
+            ..value("")
+            ..placeholder("Type note")
+            ..on_change(v => note.set(v))
+            ..a11y(label="Sheet Note Input")
+            .mount()
+            @ui.text(sc, () => "Mirror: " + note.get())
+            ..a11y(label="Sheet Note Mirror")
+            .mount()
+          })
+          .mount()
+        })
+        let _ = opened
+      })
+      .mount()
+    })
+    .mount()
+    @ui.bottom_sheet(sctx, controller=sheet)
+    ..style(
+      @layout.flex_column()
+      .with_position(@layout.Position::Absolute)
+      .with_inset(
+        @layout.DimensionEdges::new(
+          @layout.px(200.0),
+          @layout.px(0.0),
+          @layout.px(0.0),
+          @layout.px(0.0),
+        ),
+      ),
+    )
+    ..a11y(label="HMR Sheet")
+    .mount()
+  })
+  .mount()
+}
+EOF
+m02_log="$ext_root/m02_hmr_serve.log"
+bash "$BASIS_ROOT/scripts/preview-web-ui.sh" \
+  --external-mod "$m02_hmr_mod" \
+  --entry-pkg "acme/hmr_env_preview/pages" \
+  --entry-fn "hmr_env_root" \
+  --port 0 \
+  --watch >"$m02_log" 2>&1 &
+m02_hmr_pid=$!
+bg_pids+=("$m02_hmr_pid")
+m02_port=""
+for _ in $(seq 1 120); do
+  if ! kill -0 "$m02_hmr_pid" 2>/dev/null; then
+    echo "error: m02 HMR watch server exited early" >&2
+    cat "$m02_log" >&2
+    exit 1
+  fi
+  if grep -Eo 'http://127\.0\.0\.1:[0-9]+/' "$m02_log" >/dev/null 2>&1; then
+    m02_port="$(grep -Eo 'http://127\.0\.0\.1:[0-9]+/' "$m02_log" | head -n 1 | sed -E 's#http://127\.0\.0\.1:([0-9]+)/#\1#')"
+    break
+  fi
+  sleep 0.05
+done
+[[ -n "$m02_port" && "$m02_port" -gt 0 ]] || { echo "error: m02 HMR watch server failed to bind" >&2; cat "$m02_log" >&2; exit 1; }
+
+node --input-type=module - "$BASIS_ROOT" "http://127.0.0.1:${m02_port}" "$m02_hmr_mod/src/pages/root.mbt" <<'MJS'
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import vm from "node:vm";
+import { pathToFileURL } from "node:url";
+
+const [repoRoot, baseUrl, rootMbtPath] = process.argv.slice(2);
+const mainMod = await import(pathToFileURL(path.join(repoRoot, "platforms/web_ui/main.js")).href);
+
+function fetchText(url) {
+  return new Promise((resolve, reject) => {
+    http.get(url, (res) => {
+      let body = "";
+      res.setEncoding("utf8");
+      res.on("data", (chunk) => { body += chunk; });
+      res.on("end", () => resolve({ status: res.statusCode, body }));
+    }).on("error", reject);
+  });
+}
+
+function openSse(url) {
+  const queue = [];
+  const waiters = [];
+  let req = null;
+  let closed = false;
+  const push = (item) => {
+    if (waiters.length > 0) waiters.shift()(item);
+    else queue.push(item);
+  };
+  req = http.get(url, (res) => {
+    let buf = "";
+    res.setEncoding("utf8");
+    res.on("data", (chunk) => {
+      buf += chunk;
+      let idx;
+      while ((idx = buf.indexOf("\n\n")) >= 0) {
+        const block = buf.slice(0, idx);
+        buf = buf.slice(idx + 2);
+        let evName = "message";
+        const dataLines = [];
+        for (const line of block.split("\n")) {
+          if (line.startsWith("event:")) evName = line.slice(6).trim();
+          else if (line.startsWith("data:")) dataLines.push(line.slice(5).trim());
+        }
+        if (dataLines.length > 0) {
+          let parsed = dataLines.join("\n");
+          try { parsed = JSON.parse(parsed); } catch {}
+          push({ event: evName, data: parsed });
+        }
+      }
+    });
+  });
+  req.on("error", () => {});
+  return {
+    async next(predicate, label, timeoutMs = 20000) {
+      const deadline = Date.now() + timeoutMs;
+      while (!closed) {
+        for (let i = 0; i < queue.length; i++) {
+          if (predicate(queue[i])) return queue.splice(i, 1)[0];
+        }
+        const rem = deadline - Date.now();
+        if (rem <= 0) throw new Error(`SSE timeout waiting for ${label}`);
+        const item = await new Promise((resolve, reject) => {
+          const timer = setTimeout(() => reject(new Error(`SSE timeout waiting for ${label}`)), rem);
+          waiters.push((v) => { clearTimeout(timer); resolve(v); });
+        });
+        if (predicate(item)) return item;
+      }
+      throw new Error(`SSE closed while waiting for ${label}`);
+    },
+    close() { closed = true; if (req) req.destroy(); },
+  };
+}
+
+const byId = new Map();
+const winListeners = new Map();
+let rafId = 1;
+const rafQueue = new Map();
+let fullReloadCount = 0;
+const makeEl = (tag, id = "") => {
+  const attrs = new Map();
+  const listeners = new Map();
+  const style = {};
+  const children = [];
+  const el = {
+    tagName: tag.toUpperCase(), id, className: "", style, children, parentNode: null,
+    hidden: false, checked: false, value: "", textContent: "",
+    clientWidth: id === "basis-viewport-stage" ? 640 : (id === "basis-viewport" ? 390 : 0),
+    clientHeight: id === "basis-viewport-stage" ? 620 : (id === "basis-viewport" ? 844 : 0),
+    scrollLeft: 0, scrollTop: 0, scrollWidth: 0, scrollHeight: 0,
+    setAttribute(k, v) { attrs.set(k, String(v)); },
+    getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+    removeAttribute(k) { attrs.delete(k); },
+    appendChild(c) { c.parentNode = el; children.push(c); return c; },
+    removeChild(c) { const i = children.indexOf(c); if (i >= 0) children.splice(i, 1); c.parentNode = null; return c; },
+    remove() { if (el.parentNode) el.parentNode.removeChild(el); },
+    addEventListener(type, fn, capture = false) {
+      const key = `${type}:${capture ? "c" : "b"}`;
+      if (!listeners.has(key)) listeners.set(key, []);
+      listeners.get(key).push(fn);
+    },
+    removeEventListener(type, fn, capture = false) {
+      const key = `${type}:${capture ? "c" : "b"}`;
+      const arr = listeners.get(key);
+      if (!arr) return;
+      const i = arr.indexOf(fn);
+      if (i >= 0) arr.splice(i, 1);
+    },
+    dispatch(type, ev = {}) {
+      const e = { target: el, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, stopPropagation() {}, ...ev };
+      for (const key of [`${type}:c`, `${type}:b`]) {
+        for (const fn of (listeners.get(key) || []).slice()) fn(e);
+      }
+      return e;
+    },
+    getBoundingClientRect() {
+      return { left: parseFloat(style.left || "0") || 0, top: parseFloat(style.top || "0") || 0, width: parseFloat(style.width || "0") || 0, height: parseFloat(style.height || "0") || 0 };
+    },
+    focus() { doc.activeElement = el; },
+    blur() { if (doc.activeElement === el) doc.activeElement = null; },
+    setSelectionRange() {},
+  };
+  if (id) byId.set(id, el);
+  return el;
+};
+const doc = {
+  body: makeEl("body"), head: makeEl("head"), activeElement: null,
+  createElement: (t) => makeEl(t), getElementById: (id) => byId.get(id) || null,
+  querySelectorAll: () => [], addEventListener() {}, removeEventListener() {},
+};
+for (const [tag, id] of [
+  ["div", "basis-build-error"], ["span", "basis-build-error-loc"], ["div", "basis-build-error-msg"], ["pre", "basis-build-error-raw"],
+  ["span", "basis-hmr-status"], ["input", "basis-hmr-preserve"], ["button", "basis-replay-step"], ["span", "basis-replay-count"],
+  ["button", "basis-replay-reset"], ["button", "basis-replay-export"], ["button", "basis-replay-import"], ["input", "basis-replay-file"],
+  ["select", "basis-env-preset"], ["button", "basis-env-rotate"], ["span", "basis-env-dimensions"], ["input", "basis-env-fit"],
+  ["span", "basis-env-fit-scale"], ["button", "basis-env-dark"], ["input", "basis-env-safe-overlay"],
+  ["input", "basis-safe-top"], ["input", "basis-safe-left"], ["input", "basis-safe-bottom"], ["input", "basis-safe-right"],
+  ["input", "basis-env-keyboard"], ["span", "basis-env-keyboard-val"], ["button", "basis-env-keyboard-toggle"],
+  ["input", "basis-env-font-scale"], ["span", "basis-env-font-scale-val"], ["button", "basis-env-font-100"], ["button", "basis-env-font-135"],
+  ["div", "basis-viewport-stage"], ["div", "basis-viewport-scaler"], ["div", "basis-viewport-frame"], ["div", "basis-viewport"],
+  ["div", "basis-safe-area-overlay"], ["div", "basis-keyboard-overlay"],
+]) makeEl(tag, id);
+byId.get("basis-hmr-preserve").checked = true;
+byId.get("basis-env-fit").checked = true;
+
+const sandbox = {
+  console, Uint8Array, Uint16Array, Uint32Array, Int8Array, Int16Array, Int32Array,
+  Float32Array, Float64Array, DataView, ArrayBuffer, Math, Number, String, Boolean,
+  Object, Array, Map, Set, JSON, Error, TypeError, RangeError, Date, Promise,
+  setTimeout, clearTimeout,
+  document: doc,
+  devicePixelRatio: 2,
+  location: { reload: () => { fullReloadCount += 1; } },
+  matchMedia: () => ({ matches: false, addEventListener() {} }),
+  EventSource: class { addEventListener() {} close() {} },
+  addEventListener: (t, fn) => { if (!winListeners.has(t)) winListeners.set(t, []); winListeners.get(t).push(fn); },
+  removeEventListener: (t, fn) => { const a = winListeners.get(t); if (!a) return; const i = a.indexOf(fn); if (i >= 0) a.splice(i, 1); },
+  requestAnimationFrame: (cb) => { const id = rafId++; rafQueue.set(id, cb); return id; },
+  cancelAnimationFrame: (id) => { rafQueue.delete(id); },
+};
+sandbox.globalThis = sandbox; sandbox.self = sandbox; sandbox.window = sandbox;
+const drainRaf = () => { const cbs = Array.from(rafQueue.values()); rafQueue.clear(); for (const cb of cbs) cb(16); };
+
+const loadBundle = async (url) => {
+  const res = await fetchText(`${baseUrl}${url}`);
+  assert.equal(res.status, 200);
+  vm.runInNewContext(res.body, sandbox, { filename: url });
+  return sandbox.__BASIS_UI_BRIDGE__;
+};
+
+const sse = openSse(`${baseUrl}/__events`);
+try {
+  const state = await mainMod.bootWebPreview(sandbox, { loadBundle });
+  drainRaf();
+
+  // Drive full M-02 environment + M-01 interaction state.
+  state.toolbar.setPreset("iphone-16-pro");
+  state.toolbar.setDarkMode(true);
+  state.toolbar.setFontScale(1.35);
+  state.toolbar.toggleQuickKeyboard();
+  drainRaf();
+
+  const openBtn = state.host.findByLabel("Open HMR Sheet");
+  assert(openBtn);
+  openBtn.el.dispatch("click");
+  drainRaf();
+
+  const input = state.host.findByLabel("Sheet Note Input");
+  assert(input);
+  input.el.value = "Combo HMR Note!";
+  input.el.dispatch("input");
+  drainRaf();
+
+  // Modify external MoonBit source -> trigger live --watch SSE reload.
+  const v1Mbt = fs.readFileSync(rootMbtPath, "utf8");
+  const v2Mbt = v1Mbt
+    .replace("Sheet Style V1", "Sheet Style M02-V2")
+    .replace("corner_radius(8.0)", "corner_radius(22.0)")
+    .replace("@ui.Color::rgb(0x25, 0x63, 0xeb)", "@ui.Color::rgb(0x10, 0xb9, 0x81)");
+  assert(v2Mbt !== v1Mbt);
+  fs.writeFileSync(rootMbtPath, v2Mbt);
+
+  const reloadV2 = await sse.next((e) => e.event === "reload", "M-02 combo HMR reload");
+  assert.equal(reloadV2.data.kind, "bundle");
+  const hmrRes = await state.hotReload(reloadV2.data);
+  drainRaf();
+
+  assert.equal(fullReloadCount, 0, "combo HMR must not trigger location.reload()");
+  assert.equal(hmrRes.disposeResult.ok, true);
+  assert.equal(hmrRes.replayResult.ok, true);
+
+  const envAfter = state.host.getEnvironment();
+  assert.equal(envAfter.width, 393);
+  assert.equal(envAfter.height, 852);
+  assert.equal(envAfter.safeTop, 59);
+  assert.equal(envAfter.darkMode, true);
+  assert.equal(envAfter.fontScale, 1.35);
+  assert.equal(envAfter.keyboardInset, 300);
+
+  // Verify toolbar DOM & keyboard overlay stayed synced after replay.
+  assert.equal(byId.get("basis-env-preset").value, "iphone-16-pro");
+  assert.equal(byId.get("basis-env-dark").getAttribute("aria-pressed"), "true");
+  assert.equal(byId.get("basis-env-font-scale-val").textContent, "1.35x");
+  assert.equal(byId.get("basis-keyboard-overlay").hidden, false);
+  assert.equal(byId.get("basis-keyboard-overlay").style.height, "300px");
+
+  // Verify BottomSheet, typed text & new V2 styles survived HMR.
+  assert.equal(state.host.findByLabel("HMR Title").el.textContent, "Sheet Style M02-V2");
+  assert.equal(state.host.findByLabel("Styled Card").el.style.borderRadius, "22px");
+  assert.equal(state.host.findByLabel("Sheet Note Input").el.value, "Combo HMR Note!");
+  assert.equal(state.host.findByLabel("Sheet Note Mirror").el.textContent, "Mirror: Combo HMR Note!");
+
+  // Trigger resize after HMR -> must preserve all combo state!
+  byId.get("basis-viewport-stage").clientWidth = 500;
+  for (const fn of winListeners.get("resize") || []) fn();
+  assert.equal(state.host.getEnvironment().darkMode, true);
+  assert.equal(state.host.getEnvironment().fontScale, 1.35);
+  assert.equal(state.host.getEnvironment().keyboardInset, 300);
+
+  state.toolbar.dispose();
+  assert.equal(state.host.dispose().ok, true);
+  console.log("    [PASS] M-02 4/4: Combined live --watch HMR (iPhone 16 Pro + Dark + 1.35x + KB 300pt + BottomSheet + input + V2 style) verified.");
+} finally {
+  sse.close();
+}
+MJS
+kill -TERM "$m02_hmr_pid" 2>/dev/null || true
+wait "$m02_hmr_pid" 2>/dev/null || true
+m02_env_passed=$((m02_env_passed + 1))
+
 m01_remaining=$((7 - m01_passed))
 m02_remaining=$((4 - m02_passed))
 m03_web_remaining=$((2 - m03_passed))
 m01_replay_remaining=$((5 - m01_replay_passed))
-echo "==> [web_ui] Summary: passed=$((m01_passed + m02_passed + m03_passed + m01_replay_passed)) failed=$((m01_failed + m02_failed + m03_failed + m01_replay_failed)) unknown=$((m01_unknown + m02_unknown + m03_unknown + m01_replay_unknown)) m01_checks_passed=${m01_passed}/7 m01_checks_remaining=${m01_remaining} m02_capabilities_passed=${m02_passed}/4 m02_capabilities_remaining=${m02_remaining} m03_gates_passed=${m03_passed}/2 m03_web_gates_remaining=${m03_web_remaining} m01_replay_checks_passed=${m01_replay_passed}/5 m01_replay_checks_remaining=${m01_replay_remaining}"
-if [[ "$m01_failed" -ne 0 || "$m01_unknown" -ne 0 || "$m02_failed" -ne 0 || "$m02_unknown" -ne 0 || "$m03_failed" -ne 0 || "$m03_unknown" -ne 0 || "$m01_replay_failed" -ne 0 || "$m01_replay_unknown" -ne 0 ]]; then
+m02_env_remaining=$((4 - m02_env_passed))
+echo "==> [web_ui] Summary: passed=$((m01_passed + m02_passed + m03_passed + m01_replay_passed + m02_env_passed)) failed=$((m01_failed + m02_failed + m03_failed + m01_replay_failed + m02_env_failed)) unknown=$((m01_unknown + m02_unknown + m03_unknown + m01_replay_unknown + m02_env_unknown)) m01_checks_passed=${m01_passed}/7 m01_checks_remaining=${m01_remaining} m02_capabilities_passed=${m02_passed}/4 m02_capabilities_remaining=${m02_remaining} m03_gates_passed=${m03_passed}/2 m03_web_gates_remaining=${m03_web_remaining} m01_replay_checks_passed=${m01_replay_passed}/5 m01_replay_checks_remaining=${m01_replay_remaining} m02_env_checks_passed=${m02_env_passed}/4 m02_env_checks_remaining=${m02_env_remaining}"
+if [[ "$m01_failed" -ne 0 || "$m01_unknown" -ne 0 || "$m02_failed" -ne 0 || "$m02_unknown" -ne 0 || "$m03_failed" -ne 0 || "$m03_unknown" -ne 0 || "$m01_replay_failed" -ne 0 || "$m01_replay_unknown" -ne 0 || "$m02_env_failed" -ne 0 || "$m02_env_unknown" -ne 0 ]]; then
   exit 1
 fi

@@ -3,6 +3,7 @@ import {
   DownlinkOp,
   IMAGE_FORMAT_PNG,
   IMAGE_FORMAT_RGBA8,
+  MAX_FONT_SCALE,
   MAX_IMAGE_ID,
   NavTransactionPhase,
   UplinkKind,
@@ -202,7 +203,18 @@ export function createBasisWebHost(options = {}) {
     blobFactory = typeof Blob !== "undefined" ? (parts, opts) => new Blob(parts, opts) : null,
     bridge: initialBridge = null,
     onEventSent = null,
+    getVisualScale = null,
   } = options;
+
+  function resolveVisualScale() {
+    if (typeof getVisualScale === "function") {
+      const s = getVisualScale();
+      if (typeof s === "number" && Number.isFinite(s) && s > 0) {
+        return s;
+      }
+    }
+    return 1;
+  }
 
   if (!container) {
     throw new TypeError("createBasisWebHost requires a container element");
@@ -1202,9 +1214,10 @@ export function createBasisWebHost(options = {}) {
 
   function readEventClientPoint(view, ev) {
     if (ev && typeof ev.clientX === "number" && typeof ev.clientY === "number") {
+      const s = resolveVisualScale();
       return {
-        x: Number.isFinite(ev.clientX) ? ev.clientX : 0,
-        y: Number.isFinite(ev.clientY) ? ev.clientY : 0,
+        x: Number.isFinite(ev.clientX) ? ev.clientX / s : 0,
+        y: Number.isFinite(ev.clientY) ? ev.clientY / s : 0,
         hasCoords: true,
       };
     }
@@ -1749,11 +1762,28 @@ export function createBasisWebHost(options = {}) {
       lx = ev.offsetX;
       ly = ev.offsetY;
     } else if (ev && typeof ev.clientX === "number" && typeof ev.clientY === "number") {
+      const s = resolveVisualScale();
       const rect = typeof view.el.getBoundingClientRect === "function"
         ? view.el.getBoundingClientRect()
         : { left: view.x, top: view.y };
-      lx = ev.clientX - rect.left;
-      ly = ev.clientY - rect.top;
+      const scaleX =
+        typeof rect.width === "number" &&
+        Number.isFinite(rect.width) &&
+        rect.width > 0 &&
+        view.width > 0 &&
+        Math.abs(rect.width - view.width * s) <= 2
+          ? rect.width / view.width
+          : s;
+      const scaleY =
+        typeof rect.height === "number" &&
+        Number.isFinite(rect.height) &&
+        rect.height > 0 &&
+        view.height > 0 &&
+        Math.abs(rect.height - view.height * s) <= 2
+          ? rect.height / view.height
+          : s;
+      lx = (ev.clientX - rect.left) / scaleX;
+      ly = (ev.clientY - rect.top) / scaleY;
     }
     return {
       x: Number.isFinite(lx) ? lx : 0,
@@ -1772,7 +1802,10 @@ export function createBasisWebHost(options = {}) {
       safeBottom: Number.isFinite(env.safeBottom) && env.safeBottom >= 0 ? env.safeBottom : 0,
       safeRight: Number.isFinite(env.safeRight) && env.safeRight >= 0 ? env.safeRight : 0,
       keyboardInset: Number.isFinite(env.keyboardInset) && env.keyboardInset >= 0 ? env.keyboardInset : 0,
-      fontScale: Number.isFinite(env.fontScale) && env.fontScale > 0 ? env.fontScale : 1,
+      fontScale:
+        Number.isFinite(env.fontScale) && env.fontScale > 0 && env.fontScale <= MAX_FONT_SCALE
+          ? env.fontScale
+          : 1,
     };
   }
 
@@ -1845,6 +1878,10 @@ export function createBasisWebHost(options = {}) {
     if (ok) {
       if (kind === UplinkKind.EnvironmentChanged && viewId === 0) {
         currentEnv = normalizeEnvPayload(payload);
+        if (container && container.style) {
+          container.style.width = `${currentEnv.width}px`;
+          container.style.height = `${currentEnv.height}px`;
+        }
       }
       if (!isReplayingEvent && typeof onEventSent === "function") {
         const cleanPayload = extractRecordablePayload(kind, payload);
