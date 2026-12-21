@@ -38,19 +38,29 @@ resolve_path() {
 }
 
 validate_asset_uri() {
-  python3 - "$1" <<'PY'
-import sys
-
-uri = sys.argv[1]
-if not uri.startswith("asset://"):
-    sys.exit(f"--expect-asset must start with asset://, got: {uri!r}")
-rel = uri[len("asset://"):]
-if not rel or rel.startswith("/") or rel.endswith("/") or "\\" in rel or "\x00" in rel or "//" in rel:
-    sys.exit(f"Invalid asset:// relative path: {uri!r}")
-parts = rel.split("/")
-if any(p in ("", ".", "..") for p in parts):
-    sys.exit(f"Unsafe asset:// relative path: {uri!r}")
-PY
+  local uri="$1"
+  case "$uri" in
+    asset://*) ;;
+    *)
+      echo "--expect-asset must start with asset://, got: '$uri'" >&2
+      exit 1
+      ;;
+  esac
+  local rel="${uri#asset://}"
+  if [[ -z "$rel" || "$rel" == /* || "$rel" == */ || "$rel" == *\\* || "$rel" == *//* ]]; then
+    echo "Invalid asset:// relative path: '$uri'" >&2
+    exit 1
+  fi
+  local IFS='/'
+  local parts=()
+  read -r -a parts <<< "$rel"
+  local part
+  for part in "${parts[@]}"; do
+    if [[ -z "$part" || "$part" == "." || "$part" == ".." ]]; then
+      echo "Unsafe asset:// relative path: '$uri'" >&2
+      exit 1
+    fi
+  done
 }
 
 while [[ $# -gt 0 ]]; do
@@ -111,19 +121,19 @@ if [[ ! "$bundle_id" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*[A-Za-z0-9]$ ]]; then
   exit 2
 fi
 
-bundle_dir_name=$(python3 - "$app_name" <<'PY'
-import re, sys
-
-name = sys.argv[1]
-if not name or name.strip() != name or "/" in name or "\\" in name or "\x00" in name or ".." in name:
-    sys.exit(f"Invalid --app-name: {name!r}")
-if re.fullmatch(r"[A-Za-z0-9._-]+", name):
-    print(name)
-else:
-    safe = re.sub(r"[^A-Za-z0-9._-]+", "_", name).strip("._-")
-    print(safe or "BasisUI")
-PY
-)
+trimmed_app_name="$app_name"
+trimmed_app_name="${trimmed_app_name#"${trimmed_app_name%%[![:space:]]*}"}"
+trimmed_app_name="${trimmed_app_name%"${trimmed_app_name##*[![:space:]]}"}"
+if [[ -z "$app_name" || "$trimmed_app_name" != "$app_name" || "$app_name" == */* || "$app_name" == *\\* || "$app_name" == *..* ]]; then
+  echo "Invalid --app-name: '$app_name'" >&2
+  exit 1
+fi
+if [[ "$app_name" =~ ^[A-Za-z0-9._-]+$ ]]; then
+  bundle_dir_name="$app_name"
+else
+  bundle_dir_name="$(printf '%s' "$app_name" | sed -E 's/[^A-Za-z0-9._-]+/_/g; s/^[._-]+//; s/[._-]+$//')"
+  [[ -n "$bundle_dir_name" ]] || bundle_dir_name="BasisUI"
+fi
 
 if [[ -n "$custom_root" ]]; then
   if [[ ! -f "$custom_root" || ! -s "$custom_root" ]]; then
@@ -140,22 +150,20 @@ if [[ -n "$assets_dir" ]]; then
 fi
 
 if [[ ${#expect_assets[@]} -gt 0 ]]; then
-  python3 - "$assets_dir" "$PWD/platforms/shared/assets" "${expect_assets[@]}" <<'PY'
-from pathlib import Path
-import sys
-
-ext_dir = Path(sys.argv[1]) if sys.argv[1] else None
-builtin_dir = Path(sys.argv[2])
-for uri in sys.argv[3:]:
-    rel = uri[len("asset://"):]
-    ext_file = (ext_dir / rel) if ext_dir is not None else None
-    builtin_file = builtin_dir / rel
-    if (ext_file is not None and ext_file.is_file() and ext_file.stat().st_size > 0) or (
-        builtin_file.is_file() and builtin_file.stat().st_size > 0
-    ):
-        continue
-    sys.exit(f"Expected asset not found or empty: {uri} (assets_dir={ext_dir}, builtin={builtin_dir})")
-PY
+  builtin_dir="$PWD/platforms/shared/assets"
+  for uri in "${expect_assets[@]}"; do
+    rel="${uri#asset://}"
+    found_ok=0
+    if [[ -n "$assets_dir" && -f "$assets_dir/$rel" && -s "$assets_dir/$rel" ]]; then
+      found_ok=1
+    elif [[ -f "$builtin_dir/$rel" && -s "$builtin_dir/$rel" ]]; then
+      found_ok=1
+    fi
+    if [[ "$found_ok" -ne 1 ]]; then
+      echo "Expected asset not found or empty: $uri (assets_dir=${assets_dir:-None}, builtin=$builtin_dir)" >&2
+      exit 1
+    fi
+  done
 fi
 
 mkdir -p "$out/tmp"
@@ -206,23 +214,7 @@ xcrun libtool -static -o "$lib_dir/libbasis_ui.a" \
 device=""
 xcode_dest="generic/platform=iOS Simulator"
 if [[ $smoke_test -eq 1 ]]; then
-  device=$(xcrun simctl list -j devices available | python3 -c '
-import json, re, sys
-runtimes = json.load(sys.stdin)["devices"]
-versions = {
-    tuple(map(int, k.split(".iOS-")[1].split("-"))): devices
-    for k, devices in runtimes.items()
-    if re.search(r"\.iOS-\d+(?:-\d+)*$", k)
-}
-phones = [
-    d for key in sorted(versions, reverse=True)
-    for d in versions[key]
-    if d["name"].startswith("iPhone") and d["isAvailable"] and key[0] >= 17
-]
-if not phones:
-    sys.exit("An available iPhone simulator (iOS 17+) is required")
-print(next((d for d in phones if d["state"] == "Booted"), phones[0])["udid"])
-')
+  device=$(xcrun simctl list -j devices available | bash "$PWD/scripts/basis-tool.sh" select-sim)
   echo "==> [ios_standalone] Using iOS Simulator $device"
   xcrun simctl bootstatus "$device" -b
   xcode_dest="platform=iOS Simulator,id=$device"
@@ -258,58 +250,79 @@ cp -R "$built_app" "$app_bundle"
 copied_assets=0
 if [[ -n "$assets_dir" ]]; then
   echo "==> [ios_standalone] Bundling external assets from $assets_dir into $app_bundle/assets/..."
-  copied_assets=$(python3 - "$assets_dir" "$app_bundle" <<'PY'
-from pathlib import Path
-import shutil
-import sys
+  src_root="$(cd "$assets_dir" && pwd -P)"
+  dst_root="$app_bundle/assets"
+  plist_before="$(cksum "$app_bundle/Info.plist")"
+  bin_before="$(wc -c < "$app_bundle/BasisUI" | tr -d '[:space:]')"
+  mkdir -p "$dst_root"
 
-src_root = Path(sys.argv[1]).resolve()
-app_root = Path(sys.argv[2]).resolve()
-dst_root = app_root / "assets"
+  is_ignored_rel() {
+    local rel="$1"
+    local is_dir="$2"
+    local IFS='/'
+    local parts=()
+    read -r -a parts <<< "$rel"
+    local total="${#parts[@]}"
+    if [[ "$total" -eq 0 ]]; then
+      return 0
+    fi
+    local idx
+    for ((idx = 0; idx < total; idx++)); do
+      local seg="${parts[$idx]}"
+      if [[ "$seg" == .* ]]; then
+        return 0
+      fi
+      if [[ "$is_dir" -eq 1 || "$idx" -lt $((total - 1)) ]]; then
+        if [[ "$seg" == _* ]]; then
+          return 0
+        fi
+      fi
+    done
+    if [[ "$is_dir" -eq 0 ]]; then
+      local base="${parts[$((total - 1))]}"
+      local lower_base
+      lower_base="$(printf '%s' "$base" | tr '[:upper:]' '[:lower:]')"
+      if [[ "$lower_base" == "thumbs.db" || "$lower_base" == "picasa.ini" || "$base" == *~ ]]; then
+        return 0
+      fi
+    fi
+    return 1
+  }
 
-plist_before = (app_root / "Info.plist").read_bytes()
-bin_before = (app_root / "BasisUI").stat().st_size
+  while IFS= read -r -d '' item; do
+    rel="${item#"$src_root"/}"
+    target="$dst_root/$rel"
+    if [[ -d "$item" ]]; then
+      if is_ignored_rel "$rel" 1; then
+        continue
+      fi
+      mkdir -p "$target"
+    elif [[ -f "$item" ]]; then
+      if is_ignored_rel "$rel" 0; then
+        continue
+      fi
+      mkdir -p "$(dirname "$target")"
+      cp -p "$item" "$target"
+      src_sz="$(wc -c < "$item" | tr -d '[:space:]')"
+      dst_sz="$(wc -c < "$target" | tr -d '[:space:]')"
+      if [[ ! -f "$target" || "$dst_sz" != "$src_sz" ]]; then
+        echo "Failed to copy asset $rel into $target" >&2
+        exit 1
+      fi
+      copied_assets=$((copied_assets + 1))
+    fi
+  done < <(find "$src_root" -mindepth 1 -print0 | LC_ALL=C sort -z)
 
-def is_ignored_asset(rel: Path, is_dir: bool = False) -> bool:
-    parts = rel.parts
-    if not parts:
-        return True
-    if any(p.startswith(".") for p in parts):
-        return True
-    dir_parts = parts if is_dir else parts[:-1]
-    if any(p.startswith("_") for p in dir_parts):
-        return True
-    if not is_dir:
-        name = parts[-1]
-        if name.lower() in ("thumbs.db", "picasa.ini") or name.endswith("~"):
-            return True
-    return False
-
-dst_root.mkdir(parents=True, exist_ok=True)
-count = 0
-for item in sorted(src_root.rglob("*")):
-    rel = item.relative_to(src_root)
-    target = dst_root / rel
-    if item.is_dir():
-        if is_ignored_asset(rel, is_dir=True):
-            continue
-        target.mkdir(parents=True, exist_ok=True)
-    elif item.is_file():
-        if is_ignored_asset(rel, is_dir=False):
-            continue
-        target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(item, target)
-        if not target.is_file() or target.stat().st_size != item.stat().st_size:
-            sys.exit(f"Failed to copy asset {rel} into {target}")
-        count += 1
-
-if (app_root / "Info.plist").read_bytes() != plist_before:
-    sys.exit("Asset bundling unexpectedly modified Info.plist")
-if (app_root / "BasisUI").stat().st_size != bin_before:
-    sys.exit("Asset bundling unexpectedly modified BasisUI executable")
-print(count)
-PY
-)
+  plist_after="$(cksum "$app_bundle/Info.plist")"
+  bin_after="$(wc -c < "$app_bundle/BasisUI" | tr -d '[:space:]')"
+  if [[ "$plist_after" != "$plist_before" ]]; then
+    echo "Asset bundling unexpectedly modified Info.plist" >&2
+    exit 1
+  fi
+  if [[ "$bin_after" != "$bin_before" ]]; then
+    echo "Asset bundling unexpectedly modified BasisUI executable" >&2
+    exit 1
+  fi
 fi
 
 echo "==> [ios_standalone] Applying ad-hoc codesign and verifying bundle invariants..."
@@ -329,34 +342,28 @@ if [[ "$moonbit_init_count" -ne 1 ]]; then
   exit 1
 fi
 
-python3 - "$app_bundle" "$bundle_id" "$app_name" ${expect_assets[@]+"${expect_assets[@]}"} <<'PY'
-from pathlib import Path
-import plistlib
-import sys
-
-app_root = Path(sys.argv[1])
-expected_bundle_id = sys.argv[2]
-expected_app_name = sys.argv[3]
-expected_assets = sys.argv[4:]
-
-with (app_root / "Info.plist").open("rb") as f:
-    plist = plistlib.load(f)
-
-actual_id = plist.get("CFBundleIdentifier")
-actual_name = plist.get("CFBundleDisplayName")
-if actual_id != expected_bundle_id:
-    sys.exit(f"CFBundleIdentifier mismatch: expected={expected_bundle_id!r} actual={actual_id!r}")
-if actual_name != expected_app_name:
-    sys.exit(f"CFBundleDisplayName mismatch: expected={expected_app_name!r} actual={actual_name!r}")
-
-for uri in expected_assets:
-    rel = uri[len("asset://"):]
-    in_assets = app_root / "assets" / rel
-    in_root = app_root / rel
-    found = in_assets if in_assets.is_file() else (in_root if in_root.is_file() else None)
-    if found is None or found.stat().st_size == 0:
-        sys.exit(f"Expected asset missing or empty in .app bundle: {uri} (checked {in_assets} and {in_root})")
-PY
+actual_id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app_bundle/Info.plist" 2>/dev/null || true)"
+actual_name="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$app_bundle/Info.plist" 2>/dev/null || true)"
+if [[ "$actual_id" != "$bundle_id" ]]; then
+  echo "CFBundleIdentifier mismatch: expected='$bundle_id' actual='$actual_id'" >&2
+  exit 1
+fi
+if [[ "$actual_name" != "$app_name" ]]; then
+  echo "CFBundleDisplayName mismatch: expected='$app_name' actual='$actual_name'" >&2
+  exit 1
+fi
+for uri in ${expect_assets[@]+"${expect_assets[@]}"}; do
+  rel="${uri#asset://}"
+  in_assets="$app_bundle/assets/$rel"
+  in_root="$app_bundle/$rel"
+  if [[ -f "$in_assets" && -s "$in_assets" ]]; then
+    continue
+  elif [[ -f "$in_root" && -s "$in_root" ]]; then
+    continue
+  fi
+  echo "Expected asset missing or empty in .app bundle: $uri (checked $in_assets and $in_root)" >&2
+  exit 1
+done
 
 if [[ $smoke_test -eq 1 ]]; then
   echo "==> [ios_standalone] Running Simulator --smoke-test for $bundle_id..."
@@ -387,121 +394,140 @@ if [[ $smoke_test -eq 1 ]]; then
     "$device" "$bundle_id" > "$smoke_stdout" 2> "$smoke_stderr" &
   simctl_pid=$!
 
-  smoke_summary=$(python3 - "$smoke_stdout" "$smoke_stderr" "$simctl_pid" "$bundle_id" ${expect_assets[@]+"${expect_assets[@]}"} <<'PY'
-from pathlib import Path
-import os
-import re
-import subprocess
-import sys
-import time
+  is_pid_alive() {
+    local p="$1"
+    [[ -n "$p" ]] || return 1
+    kill -0 "$p" 2>/dev/null || return 1
+    local st=""
+    st="$(ps -o state= -p "$p" 2>/dev/null | tr -d '[:space:]' || true)"
+    [[ -n "$st" && "$st" != Z* ]]
+  }
 
-stdout_path = Path(sys.argv[1])
-stderr_path = Path(sys.argv[2])
-simctl_pid = int(sys.argv[3])
-bundle_id = sys.argv[4]
-expected_assets = sys.argv[5:]
+  has_expected_asset_failure() {
+    local file="$1"
+    local uri
+    for uri in ${expect_assets[@]+"${expect_assets[@]}"}; do
+      if grep -Fqx "BASIS_UI_IOS_ASSET_FAILED source=$uri" "$file" 2>/dev/null; then
+        printf '%s\n' "$uri"
+        return 0
+      fi
+    done
+    return 1
+  }
 
-def is_alive(p: int) -> bool:
-    try:
-        os.kill(p, 0)
-    except OSError:
-        return False
-    proc = subprocess.run(
-        ["ps", "-o", "state=", "-p", str(p)],
-        capture_output=True,
-        text=True,
-    )
-    state = proc.stdout.strip()
-    return bool(state) and not state.startswith("Z")
+  loaded_asset_dims() {
+    local file="$1"
+    local uri="$2"
+    awk -v target="source=$uri" '
+      $1 == "BASIS_UI_IOS_ASSET_LOADED" && $2 == target && $3 ~ /^width=[0-9]+$/ && $4 ~ /^height=[0-9]+$/ {
+        w = substr($3, 7) + 0
+        h = substr($4, 8) + 0
+        if (w > 0 && h > 0) {
+          dims = w "x" h
+        }
+      }
+      END {
+        if (dims != "") print dims
+      }
+    ' "$file"
+  }
 
-pid_re = re.compile(rf"^{re.escape(bundle_id)}:\s*(\d+)\s*$", re.M)
-smoke_re = re.compile(
-    r"^BASIS_UI_IOS_SMOKE mounted=1 views=(\d+) accepted_frames=(\d+) instance=(\d+)$",
-    re.M,
-)
-asset_re = re.compile(
-    r"^BASIS_UI_IOS_ASSET_LOADED source=(\S+) width=(\d+) height=(\d+)$",
-    re.M,
-)
-asset_fail_re = re.compile(
-    r"^BASIS_UI_IOS_ASSET_FAILED source=(\S+)$",
-    re.M,
-)
+  start_epoch="$(date +%s)"
+  deadline_epoch=$((start_epoch + 30))
+  app_pid=""
+  smoke_views=""
+  smoke_frames=""
+  smoke_inst=""
+  all_assets_loaded=0
 
-deadline = time.monotonic() + 30.0
-app_pid = None
-matched_smoke = None
-loaded_assets = {}
-expected_set = set(expected_assets)
-
-while time.monotonic() < deadline:
-    text = stdout_path.read_text(encoding="utf-8", errors="replace") if stdout_path.exists() else ""
-    if app_pid is None:
-        pm = pid_re.search(text)
-        if pm:
-            app_pid = int(pm.group(1))
-    m = smoke_re.search(text)
-    if m:
-        views = int(m.group(1))
-        frames = int(m.group(2))
-        inst = int(m.group(3))
-        if views > 0 and frames >= 1 and inst >= 1:
-            matched_smoke = (views, frames, inst)
-    for fm in asset_fail_re.finditer(text):
-        failed_src = fm.group(1)
-        if failed_src in expected_set:
-            sys.exit(
-                f"Expected asset failed to decode during iOS smoke test: {failed_src}\n"
-                f"--- stdout ---\n{text}"
-            )
-    for am in asset_re.finditer(text):
-        src = am.group(1)
-        w = int(am.group(2))
-        h = int(am.group(3))
-        if w > 0 and h > 0:
-            loaded_assets[src] = (w, h)
-    if matched_smoke is not None and all(uri in loaded_assets for uri in expected_assets):
+  while [[ "$(date +%s)" -le "$deadline_epoch" ]]; do
+    if [[ -f "$smoke_stdout" ]]; then
+      if [[ -z "$app_pid" ]]; then
+        app_pid="$(awk -v prefix="${bundle_id}:" '$1 == prefix && $2 ~ /^[0-9]+$/ { print $2; exit }' "$smoke_stdout" || true)"
+      fi
+      smoke_vals="$(awk '
+        $1 == "BASIS_UI_IOS_SMOKE" && $2 == "mounted=1" && $3 ~ /^views=[0-9]+$/ && $4 ~ /^accepted_frames=[0-9]+$/ && $5 ~ /^instance=[0-9]+$/ && NF == 5 {
+          v = substr($3, 7) + 0
+          f = substr($4, 17) + 0
+          i = substr($5, 10) + 0
+          if (v > 0 && f >= 1 && i >= 1) {
+            out = v " " f " " i
+          }
+        }
+        END {
+          if (out != "") print out
+        }
+      ' "$smoke_stdout" || true)"
+      if [[ -n "$smoke_vals" ]]; then
+        read -r smoke_views smoke_frames smoke_inst <<< "$smoke_vals"
+      fi
+      if failed_uri="$(has_expected_asset_failure "$smoke_stdout")"; then
+        echo "Expected asset failed to decode during iOS smoke test: $failed_uri" >&2
+        echo "--- stdout ---" >&2
+        cat "$smoke_stdout" >&2
+        exit 1
+      fi
+      all_assets_loaded=1
+      for uri in ${expect_assets[@]+"${expect_assets[@]}"}; do
+        if [[ -z "$(loaded_asset_dims "$smoke_stdout" "$uri")" ]]; then
+          all_assets_loaded=0
+          break
+        fi
+      done
+      if [[ -n "$smoke_views" && "$all_assets_loaded" -eq 1 ]]; then
         break
-    if not is_alive(simctl_pid) or (app_pid is not None and not is_alive(app_pid)):
-        # Re-read once after exit in case the final lines flushed right as the process died.
-        text = stdout_path.read_text(encoding="utf-8", errors="replace") if stdout_path.exists() else ""
-        err_text = stderr_path.read_text(encoding="utf-8", errors="replace") if stderr_path.exists() else ""
-        for fm in asset_fail_re.finditer(text):
-            failed_src = fm.group(1)
-            if failed_src in expected_set:
-                sys.exit(
-                    f"Expected asset failed to decode during iOS smoke test: {failed_src}\n"
-                    f"--- stdout ---\n{text}"
-                )
-        sys.exit(
-            f"Standalone iOS app process (app_pid={app_pid}, simctl_pid={simctl_pid}) exited prematurely before smoke criteria passed.\n"
-            f"--- stdout ---\n{text}\n--- stderr ---\n{err_text}"
-        )
-    time.sleep(0.25)
+      fi
+    fi
+    if ! is_pid_alive "$simctl_pid" || ([[ -n "$app_pid" ]] && ! is_pid_alive "$app_pid"); then
+      if [[ -f "$smoke_stdout" ]]; then
+        if failed_uri="$(has_expected_asset_failure "$smoke_stdout")"; then
+          echo "Expected asset failed to decode during iOS smoke test: $failed_uri" >&2
+          echo "--- stdout ---" >&2
+          cat "$smoke_stdout" >&2
+          exit 1
+        fi
+      fi
+      echo "Standalone iOS app process (app_pid=${app_pid:-None}, simctl_pid=$simctl_pid) exited prematurely before smoke criteria passed." >&2
+      echo "--- stdout ---" >&2
+      cat "$smoke_stdout" >&2 || true
+      echo "--- stderr ---" >&2
+      cat "$smoke_stderr" >&2 || true
+      exit 1
+    fi
+    sleep 0.25
+  done
 
-if matched_smoke is None or not all(uri in loaded_assets for uri in expected_assets):
-    text = stdout_path.read_text(encoding="utf-8", errors="replace") if stdout_path.exists() else ""
-    err_text = stderr_path.read_text(encoding="utf-8", errors="replace") if stderr_path.exists() else ""
-    missing = [uri for uri in expected_assets if uri not in loaded_assets]
-    sys.exit(
-        f"Standalone iOS smoke test timed out (app_pid={app_pid}, matched_smoke={matched_smoke}, missing_assets={missing}).\n"
-        f"--- stdout ---\n{text}\n--- stderr ---\n{err_text}"
-    )
+  if [[ -z "$smoke_views" || "$all_assets_loaded" -ne 1 ]]; then
+    missing_assets=""
+    for uri in ${expect_assets[@]+"${expect_assets[@]}"}; do
+      if [[ ! -f "$smoke_stdout" || -z "$(loaded_asset_dims "$smoke_stdout" "$uri")" ]]; then
+        missing_assets="${missing_assets:+$missing_assets,}$uri"
+      fi
+    done
+    echo "Standalone iOS smoke test timed out (app_pid=${app_pid:-None}, views=${smoke_views:-none}, missing_assets=[$missing_assets])." >&2
+    echo "--- stdout ---" >&2
+    cat "$smoke_stdout" >&2 || true
+    echo "--- stderr ---" >&2
+    cat "$smoke_stderr" >&2 || true
+    exit 1
+  fi
 
-time.sleep(0.5)
-if not is_alive(simctl_pid) or (app_pid is not None and not is_alive(app_pid)):
-    text = stdout_path.read_text(encoding="utf-8", errors="replace") if stdout_path.exists() else ""
-    err_text = stderr_path.read_text(encoding="utf-8", errors="replace") if stderr_path.exists() else ""
-    sys.exit(
-        f"Standalone iOS app process (app_pid={app_pid}, simctl_pid={simctl_pid}) crashed during post-mount stability window.\n"
-        f"--- stdout ---\n{text}\n--- stderr ---\n{err_text}"
-    )
+  sleep 0.5
+  if ! is_pid_alive "$simctl_pid" || ([[ -n "$app_pid" ]] && ! is_pid_alive "$app_pid"); then
+    echo "Standalone iOS app process (app_pid=${app_pid:-None}, simctl_pid=$simctl_pid) crashed during post-mount stability window." >&2
+    echo "--- stdout ---" >&2
+    cat "$smoke_stdout" >&2 || true
+    echo "--- stderr ---" >&2
+    cat "$smoke_stderr" >&2 || true
+    exit 1
+  fi
 
-views, frames, inst = matched_smoke
-assets_summary = ",".join(f"{u}({loaded_assets[u][0]}x{loaded_assets[u][1]})" for u in expected_assets)
-print(f"BASIS_UI_IOS_SMOKE_OK views={views} accepted_frames={frames} instance={inst} assets={assets_summary or 'none'} alive=1")
-PY
-)
+  assets_summary=""
+  for uri in ${expect_assets[@]+"${expect_assets[@]}"}; do
+    dims="$(loaded_asset_dims "$smoke_stdout" "$uri")"
+    assets_summary="${assets_summary:+$assets_summary,}$uri($dims)"
+  done
+  smoke_summary="BASIS_UI_IOS_SMOKE_OK views=$smoke_views accepted_frames=$smoke_frames instance=$smoke_inst assets=${assets_summary:-none} alive=1"
   echo "$smoke_summary"
   cleanup_smoke
   trap - EXIT
