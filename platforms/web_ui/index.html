@@ -16,7 +16,28 @@
     <pre id="basis-build-error-raw" class="basis-build-error-raw"></pre>
   </div>
   <main id="basis-preview-shell" class="basis-preview-shell">
-    <div id="basis-viewport" class="basis-viewport"></div>
+    <header id="basis-toolbar" class="basis-toolbar" role="toolbar" aria-label="Basis Preview Controls">
+      <div class="basis-toolbar-group basis-toolbar-brand-group">
+        <span class="basis-brand-badge">Basis Preview</span>
+        <span id="basis-hmr-status" class="basis-hmr-status" data-status="idle" role="status" aria-live="polite">Ready</span>
+      </div>
+      <div class="basis-toolbar-group basis-toolbar-replay-group">
+        <label class="basis-toggle-label" title="Keep recorded interaction state across HMR reloads">
+          <input id="basis-hmr-preserve" type="checkbox" checked />
+          <span>Preserve State</span>
+        </label>
+        <button id="basis-replay-step" type="button" class="basis-tb-btn" title="Step forward through recorded events">
+          Step <span id="basis-replay-count" class="basis-tb-count">0</span>
+        </button>
+        <button id="basis-replay-reset" type="button" class="basis-tb-btn" title="Clear recorded history and reset to initial page">Reset</button>
+        <button id="basis-replay-export" type="button" class="basis-tb-btn" title="Export recorded trace as JSON">Export</button>
+        <button id="basis-replay-import" type="button" class="basis-tb-btn" title="Import and replay a trace JSON file">Import</button>
+        <input id="basis-replay-file" type="file" accept="application/json,.json" hidden />
+      </div>
+    </header>
+    <div id="basis-viewport-stage" class="basis-viewport-stage">
+      <div id="basis-viewport" class="basis-viewport"></div>
+    </div>
   </main>
   <script type="module" src="/main.js"></script>
 </body>

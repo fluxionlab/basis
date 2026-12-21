@@ -977,6 +977,38 @@ void basis_tool_web_server_poll(int32_t timeout_ms) {
   }
 }
 
+static void broadcast_reload_kind(const char *kind) {
+  if (g_srv.build_error_json != NULL) {
+    return;
+  }
+  if (g_srv.generation < INT32_MAX) {
+    g_srv.generation += 1;
+  }
+  const char *safe_kind = "shell";
+  if (kind != NULL) {
+    if (strcmp(kind, "bundle") == 0) {
+      safe_kind = "bundle";
+    } else if (strcmp(kind, "assets") == 0) {
+      safe_kind = "assets";
+    } else if (strcmp(kind, "shell") == 0) {
+      safe_kind = "shell";
+    }
+  }
+  char reload_json[96];
+  (void)snprintf(
+      reload_json,
+      sizeof(reload_json),
+      "{\"gen\":%" PRId32 ",\"kind\":\"%s\"}",
+      g_srv.generation,
+      safe_kind);
+  sse_broadcast("reload", reload_json);
+  for (int i = 0; i < WEB_MAX_CLIENTS; i++) {
+    if (g_srv.clients[i].state == WEB_CLIENT_SSE && g_srv.clients[i].out_sent < g_srv.clients[i].out_len) {
+      flush_client_writes(&g_srv.clients[i]);
+    }
+  }
+}
+
 void basis_tool_web_server_set_bundle_and_reload(moonbit_bytes_t bundle_b) {
   int32_t blen = Moonbit_array_length(bundle_b);
   size_t new_len = blen > 0 ? (size_t)blen : 0U;
@@ -994,34 +1026,17 @@ void basis_tool_web_server_set_bundle_and_reload(moonbit_bytes_t bundle_b) {
   free(g_srv.build_error_json);
   g_srv.build_error_json = NULL;
 
-  if (g_srv.generation < INT32_MAX) {
-    g_srv.generation += 1;
-  }
-  char reload_json[64];
-  (void)snprintf(reload_json, sizeof(reload_json), "{\"gen\":%" PRId32 "}", g_srv.generation);
-  sse_broadcast("reload", reload_json);
-  for (int i = 0; i < WEB_MAX_CLIENTS; i++) {
-    if (g_srv.clients[i].state == WEB_CLIENT_SSE && g_srv.clients[i].out_sent < g_srv.clients[i].out_len) {
-      flush_client_writes(&g_srv.clients[i]);
-    }
-  }
+  broadcast_reload_kind("bundle");
+}
+
+void basis_tool_web_server_notify_reload_kind(moonbit_bytes_t kind_b) {
+  char *kind = web_bytes_to_cstr(kind_b);
+  broadcast_reload_kind(kind);
+  free(kind);
 }
 
 void basis_tool_web_server_notify_reload(void) {
-  if (g_srv.build_error_json != NULL) {
-    return;
-  }
-  if (g_srv.generation < INT32_MAX) {
-    g_srv.generation += 1;
-  }
-  char reload_json[64];
-  (void)snprintf(reload_json, sizeof(reload_json), "{\"gen\":%" PRId32 "}", g_srv.generation);
-  sse_broadcast("reload", reload_json);
-  for (int i = 0; i < WEB_MAX_CLIENTS; i++) {
-    if (g_srv.clients[i].state == WEB_CLIENT_SSE && g_srv.clients[i].out_sent < g_srv.clients[i].out_len) {
-      flush_client_writes(&g_srv.clients[i]);
-    }
-  }
+  broadcast_reload_kind("shell");
 }
 
 void basis_tool_web_server_set_build_error(moonbit_bytes_t err_json_b) {

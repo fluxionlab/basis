@@ -5406,10 +5406,1098 @@ kill -TERM "$full_srv_pid" 2>/dev/null || true
 wait "$full_srv_pid" 2>/dev/null || true
 m03_passed=$((m03_passed + 1))
 
+# ==============================================================================
+# [Q-02 M-01] IIFE HMR hot-swap, classified SSE, deterministic replay & fallback
+# ==============================================================================
+m01_replay_passed=0
+m01_replay_failed=0
+m01_replay_unknown=0
+
+echo "==> [web_ui Q-02 M-01 1/5] Verifying IIFE bundle isolation & classified SSE reload..."
+m01_cls_dir="$ext_root/m01_classified_sse"
+mkdir -p "$m01_cls_dir/assets/icons" "$m01_cls_dir/web_ui"
+cp "$BASIS_ROOT/platforms/web_ui/"* "$m01_cls_dir/web_ui/"
+cp "$ext_assets/icons/badge.png" "$m01_cls_dir/assets/icons/badge.png"
+m01_cls_log="$ext_root/m01_cls_serve.log"
+bash "$BASIS_ROOT/scripts/basis-tool.sh" serve-web \
+  --basis-root "$BASIS_ROOT" \
+  --external-mod "$ext_proj" \
+  --entry-pkg acme/web_field_notes/pages \
+  --entry-fn field_notes_root \
+  --assets-dir "$m01_cls_dir/assets" \
+  --web-ui-dir "$m01_cls_dir/web_ui" \
+  --port 0 \
+  --watch >"$m01_cls_log" 2>&1 &
+m01_cls_pid=$!
+bg_pids+=("$m01_cls_pid")
+m01_cls_port=""
+for _ in $(seq 1 120); do
+  if ! kill -0 "$m01_cls_pid" 2>/dev/null; then
+    echo "error: m01 classified SSE server exited early" >&2
+    cat "$m01_cls_log" >&2
+    exit 1
+  fi
+  if grep -Eo 'http://127\.0\.0\.1:[0-9]+/' "$m01_cls_log" >/dev/null 2>&1; then
+    m01_cls_port="$(grep -Eo 'http://127\.0\.0\.1:[0-9]+/' "$m01_cls_log" | head -n 1 | sed -E 's#http://127\.0\.0\.1:([0-9]+)/#\1#')"
+    break
+  fi
+  sleep 0.05
+done
+[[ -n "$m01_cls_port" && "$m01_cls_port" -gt 0 ]] || { echo "error: m01 classified SSE server failed to bind" >&2; cat "$m01_cls_log" >&2; exit 1; }
+
+node --input-type=module - "$BASIS_ROOT/platforms/web_ui" "$out_builtin/bundle.js" "$out_ext/bundle.js" "$m01_cls_port" "$m01_cls_dir" <<'MJS'
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import vm from "node:vm";
+import { pathToFileURL } from "node:url";
+
+const [webUiDir, builtinBundlePath, extBundlePath, portStr, clsDir] = process.argv.slice(2);
+const port = Number(portStr);
+const { createBasisWebHost } = await import(pathToFileURL(path.join(webUiDir, "host.js")).href);
+const { parseReloadPayload, connectLiveReload } = await import(pathToFileURL(path.join(webUiDir, "main.js")).href);
+
+function makeMiniEl(tag = "div") {
+  const attrs = new Map();
+  const listeners = new Map();
+  const el = {
+    tagName: tag.toUpperCase(),
+    style: {},
+    children: [],
+    parentNode: null,
+    classList: { add() {}, remove() {}, contains: () => false },
+    setAttribute(k, v) { attrs.set(k, String(v)); },
+    getAttribute(k) { return attrs.get(k) ?? null; },
+    removeAttribute(k) { attrs.delete(k); },
+    appendChild(c) { c.parentNode = el; el.children.push(c); return c; },
+    removeChild(c) { const i = el.children.indexOf(c); if (i >= 0) el.children.splice(i, 1); c.parentNode = null; },
+    insertBefore(c, ref) { const i = el.children.indexOf(ref); c.parentNode = el; if (i >= 0) el.children.splice(i, 0, c); else el.children.push(c); },
+    addEventListener(t, fn) { if (!listeners.has(t)) listeners.set(t, []); listeners.get(t).push(fn); },
+    removeEventListener(t, fn) { const arr = listeners.get(t); if (!arr) return; const i = arr.indexOf(fn); if (i >= 0) arr.splice(i, 1); },
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 390, height: 844 }),
+    textContent: "",
+    value: "",
+    focus() {},
+    blur() {},
+  };
+  return el;
+}
+
+function makeMiniDoc() {
+  const viewport = makeMiniEl("div");
+  viewport.clientWidth = 390;
+  viewport.clientHeight = 844;
+  return {
+    activeElement: null,
+    viewport,
+    createElement: (tag) => makeMiniEl(tag),
+    getElementById: (id) => (id === "basis-viewport" ? viewport : null),
+  };
+}
+
+// 1a. Both built-in and external bundles must be IIFE-wrapped.
+const builtinCode = fs.readFileSync(builtinBundlePath, "utf8");
+const extCode = fs.readFileSync(extBundlePath, "utf8");
+assert(builtinCode.startsWith("(() => {\n") && builtinCode.endsWith("\n})();\n"), "builtin bundle must be IIFE-wrapped");
+assert(extCode.startsWith("(() => {\n") && extCode.endsWith("\n})();\n"), "external bundle must be IIFE-wrapped");
+
+// 1b. Negative control: stripping IIFE wrapper and evaluating twice in the same realm MUST throw SyntaxError!
+const rawUnwrapped = builtinCode.slice("(() => {\n".length, -"\n})();\n".length);
+{
+  const negCtx = vm.createContext({
+    console, TextEncoder, TextDecoder, Uint8Array, Uint16Array, Int32Array, Uint32Array,
+    ArrayBuffer, DataView, Math, Map, Set, Object, Array, Number, String, Boolean, Error, TypeError, RangeError,
+    setTimeout, clearTimeout,
+  });
+  negCtx.globalThis = negCtx;
+  vm.runInContext(rawUnwrapped, negCtx, { filename: "unwrapped.js" });
+  let sawSyntaxErr = false;
+  try {
+    vm.runInContext(rawUnwrapped, negCtx, { filename: "unwrapped_2nd.js" });
+  } catch (err) {
+    sawSyntaxErr = Boolean(err && err.name === "SyntaxError" && String(err.message).includes("already been declared"));
+  }
+  assert.equal(sawSyntaxErr, true, "unwrapped MoonBit JS bundle 2nd eval in same realm MUST throw SyntaxError");
+}
+
+// 1c. Positive control: IIFE-wrapped bundle evaluated 3x consecutively in the SAME realm with clean dispose().
+{
+  const doc = makeMiniDoc();
+  const sandbox = {
+    console, TextEncoder, TextDecoder, Uint8Array, Uint16Array, Int32Array, Uint32Array,
+    ArrayBuffer, DataView, Math, Map, Set, Object, Array, Number, String, Boolean, Error, TypeError, RangeError,
+    setTimeout, clearTimeout,
+    document: doc,
+    requestAnimationFrame: () => 1,
+    cancelAnimationFrame: () => {},
+  };
+  sandbox.globalThis = sandbox;
+  const ctx = vm.createContext(sandbox);
+  for (let round = 1; round <= 3; round++) {
+    delete sandbox.__BASIS_UI_BRIDGE__;
+    vm.runInContext(builtinCode, ctx, { filename: `bundle_gen_${round}.js` });
+    assert(sandbox.__BASIS_UI_BRIDGE__, `round ${round} must install __BASIS_UI_BRIDGE__`);
+    const host = createBasisWebHost({ container: doc.viewport, doc, win: sandbox });
+    assert(host.mount(sandbox.__BASIS_UI_BRIDGE__, { hostGen: round, width: 390, height: 844, scale: 2 }) > 0);
+    assert(host.getStats().viewCount > 0);
+    const disp = host.dispose();
+    assert.equal(disp.ok, true, `round ${round} dispose must be strictly clean: ${JSON.stringify(disp)}`);
+    assert.equal(disp.clean, 1);
+    assert.equal(disp.liveTexts, 0);
+    assert.equal(disp.pendingTimers, 0);
+    assert.equal(disp.globalListeners, 0);
+    assert.equal(disp.retireViolations, 0);
+  }
+}
+
+// 1d. parseReloadPayload & connectLiveReload dispatch matrix (including Q-01 empty payload compat).
+assert.deepEqual(parseReloadPayload({}), { kind: "shell", gen: 0 });
+assert.deepEqual(parseReloadPayload({ data: '{"gen":4}' }), { kind: "bundle", gen: 4 });
+assert.deepEqual(parseReloadPayload({ data: '{"gen":5,"kind":"bundle"}' }), { kind: "bundle", gen: 5 });
+assert.deepEqual(parseReloadPayload({ data: '{"gen":6,"kind":"assets"}' }), { kind: "assets", gen: 6 });
+assert.deepEqual(parseReloadPayload({ data: '{"gen":7,"kind":"shell"}' }), { kind: "shell", gen: 7 });
+assert.deepEqual(parseReloadPayload({ data: "not-json" }), { kind: "shell", gen: 0 });
+
+{
+  const listeners = new Map();
+  let bundleCalls = 0, assetCalls = 0, fullCalls = 0;
+  const fakeWin = {
+    document: makeMiniDoc(),
+    location: { reload: () => { fullCalls += 1; } },
+    EventSource: class { addEventListener(k, fn) { listeners.set(k, fn); } },
+  };
+  connectLiveReload(fakeWin, {
+    onBundleReload: () => { bundleCalls += 1; },
+    onAssetsReload: () => { assetCalls += 1; },
+  });
+  listeners.get("reload")({ data: '{"gen":2,"kind":"bundle"}' });
+  listeners.get("reload")({ data: '{"gen":3,"kind":"assets"}' });
+  listeners.get("reload")({ data: '{"gen":4,"kind":"shell"}' });
+  listeners.get("reload")({});
+  assert.equal(bundleCalls, 1);
+  assert.equal(assetCalls, 1);
+  assert.equal(fullCalls, 2);
+}
+
+// 1e. Live --watch classified SSE payloads: assets -> kind:"assets", web_ui -> kind:"shell".
+function openSse() {
+  const queue = [];
+  const waiters = [];
+  let buf = "";
+  const req = http.get({ host: "127.0.0.1", port, path: "/__events" }, (res) => {
+    res.setEncoding("utf8");
+    res.on("data", (chunk) => {
+      buf += chunk;
+      let idx;
+      while ((idx = buf.indexOf("\n\n")) >= 0) {
+        const block = buf.slice(0, idx);
+        buf = buf.slice(idx + 2);
+        let event = "message";
+        const dataLines = [];
+        for (const l of block.split("\n")) {
+          if (l.startsWith("event:")) event = l.slice(6).trim();
+          else if (l.startsWith("data:")) dataLines.push(l.slice(5).trim());
+        }
+        const item = { event, data: JSON.parse(dataLines.join("\n")) };
+        if (waiters.length > 0 && waiters[0].pred(item)) {
+          const w = waiters.shift();
+          clearTimeout(w.t);
+          w.resolve(item);
+        } else {
+          queue.push(item);
+        }
+      }
+    });
+  });
+  return {
+    next(pred, label) {
+      while (queue.length > 0) {
+        const it = queue.shift();
+        if (pred(it)) return Promise.resolve(it);
+      }
+      return new Promise((resolve, reject) => {
+        const t = setTimeout(() => reject(new Error(`Timeout waiting for ${label}`)), 10000);
+        waiters.push({ pred, resolve, t });
+      });
+    },
+    close: () => req.destroy(),
+  };
+}
+
+const sse = openSse();
+try {
+  await sse.next((e) => e.event === "connected", "connected");
+  // Touch assets directory -> must emit reload with kind="assets".
+  fs.writeFileSync(path.join(clsDir, "assets", "icons", "new_badge.txt"), "asset-v2");
+  const assetEv = await sse.next((e) => e.event === "reload", "assets reload");
+  assert.equal(assetEv.data.kind, "assets", `expected kind=assets, got ${JSON.stringify(assetEv.data)}`);
+
+  // Touch web_ui directory -> must emit reload with kind="shell".
+  const cssPath = path.join(clsDir, "web_ui", "styles.css");
+  fs.writeFileSync(cssPath, fs.readFileSync(cssPath, "utf8") + "\n/* shell bump */\n");
+  const shellEv = await sse.next((e) => e.event === "reload", "shell reload");
+  assert.equal(shellEv.data.kind, "shell", `expected kind=shell, got ${JSON.stringify(shellEv.data)}`);
+} finally {
+  sse.close();
+}
+
+// 1f. Verify host.refreshAssets appends cache-busting ?v=<gen> without clearing image source attr.
+{
+  const doc = makeMiniDoc();
+  const seenSrcs = [];
+  const origCreate = doc.createElement;
+  doc.createElement = (tag) => {
+    const el = origCreate(tag);
+    if (tag === "img") {
+      let cur = "";
+      Object.defineProperty(el, "src", {
+        get: () => cur,
+        set: (v) => { cur = v; seenSrcs.push(v); },
+      });
+    }
+    return el;
+  };
+  const wireMod = await import(pathToFileURL(path.join(webUiDir, "wire.js")).href);
+  function encodeSyntheticFrame(records) {
+    let total = 32;
+    for (const r of records) total += r.recLen;
+    const buf = new ArrayBuffer(total);
+    const u8 = new Uint8Array(buf);
+    const dv = new DataView(buf);
+    dv.setUint32(0, wireMod.DOWNLINK_MAGIC, true);
+    dv.setInt32(4, 1, true);
+    dv.setUint32(8, total, true);
+    dv.setInt32(12, 1, true); // hostGen
+    dv.setInt32(16, 1, true); // frameSeq
+    dv.setInt32(20, 0, true); // baseSeq
+    dv.setInt32(24, records.length, true); // opCount
+    dv.setInt32(28, wireMod.FLAG_FULL_SYNC, true); // flags
+    let off = 32;
+    for (const r of records) {
+      dv.setUint16(off, r.op, true);
+      dv.setUint16(off + 2, 0, true);
+      dv.setInt32(off + 4, r.recLen, true);
+      r.write(dv, off);
+      off += r.recLen;
+    }
+    return u8;
+  }
+  const srcStr = "asset://icons/badge.png";
+  const imgRecLen = 24 + Math.ceil((srcStr.length * 2) / 8) * 8;
+  const host = createBasisWebHost({ container: doc.viewport, doc, win: { setTimeout, clearTimeout } });
+  const frame = encodeSyntheticFrame([
+    {
+      op: wireMod.DownlinkOp.CreateView,
+      recLen: 16,
+      write(dv, off) {
+        dv.setInt32(off + 8, 1, true);
+        dv.setInt32(off + 12, wireMod.ViewKind.Image, true);
+      },
+    },
+    {
+      op: wireMod.DownlinkOp.InsertChild,
+      recLen: 24,
+      write(dv, off) {
+        dv.setInt32(off + 8, 0, true);
+        dv.setInt32(off + 12, 1, true);
+        dv.setInt32(off + 16, 0, true);
+        dv.setInt32(off + 20, 0, true);
+      },
+    },
+    {
+      op: wireMod.DownlinkOp.SetImage,
+      recLen: imgRecLen,
+      write(dv, off) {
+        dv.setInt32(off + 8, 1, true);
+        dv.setInt32(off + 12, 7, true);
+        dv.setUint32(off + 16, 0, true);
+        dv.setInt32(off + 20, srcStr.length, true);
+        for (let i = 0; i < srcStr.length; i++) {
+          dv.setUint16(off + 24 + i * 2, srcStr.charCodeAt(i), true);
+        }
+      },
+    },
+  ]);
+  assert.equal(host.submit(frame), 1);
+  assert.equal(host.refreshAssets(9), 1);
+  assert(seenSrcs[0] === "/__assets/icons/badge.png", `initial src=${seenSrcs[0]}`);
+  assert(seenSrcs[1] === "/__assets/icons/badge.png?v=9", `refreshed src=${seenSrcs[1]}`);
+  assert.equal(host.getView(1).el.getAttribute("data-image-source"), "asset://icons/badge.png");
+  assert.equal(host.dispose().ok, true);
+}
+
+console.log("    [PASS] M-01 1/5: IIFE bundle isolation (neg+pos), 3x hot-swap & classified SSE (bundle/assets/shell) verified.");
+MJS
+kill -TERM "$m01_cls_pid" 2>/dev/null || true
+wait "$m01_cls_pid" 2>/dev/null || true
+m01_replay_passed=$((m01_replay_passed + 1))
+
+echo "==> [web_ui Q-02 M-01 2/5] Verifying 14/14 UplinkKind classification (unknown=0) & bounded event folding..."
+node --input-type=module - "$BASIS_ROOT/platforms/web_ui" <<'MJS'
+import assert from "node:assert/strict";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+const [webUiDir] = process.argv.slice(2);
+const { UplinkKind, NavTransactionPhase, ViewKind } = await import(pathToFileURL(path.join(webUiDir, "wire.js")).href);
+const { auditUplinkClassification, classifyUplinkKind, createReplayController } = await import(pathToFileURL(path.join(webUiDir, "replay.js")).href);
+
+// Structural check over ALL authoritative UplinkKind entries (14/14).
+const audit = auditUplinkClassification(UplinkKind);
+assert.equal(audit.total, 14, `expected 14 UplinkKind members, got ${audit.total}`);
+assert.equal(audit.record.length, 11, `expected 11 recordable kinds, got ${audit.record.length}`);
+assert.equal(audit.exclude.length, 3, `expected 3 excluded kinds, got ${audit.exclude.length}`);
+assert.equal(audit.unknown.length, 0);
+assert.equal(audit.ok, true);
+
+// Negative control: unknown UplinkKind MUST fail audit!
+const negAudit = auditUplinkClassification({ ...UplinkKind, SyntheticUnknownFuture: 999 });
+assert.equal(negAudit.ok, false);
+assert.equal(negAudit.unknown.length, 1);
+assert.equal(classifyUplinkKind(999), "unknown");
+
+// Folding bounds & non-folding safety boundaries.
+const t0 = performance.now();
+const replay = createReplayController({ initialEnv: { width: 390, height: 844, scale: 2, darkMode: false } });
+
+// Excluded & unknown events must NOT be recorded.
+assert.equal(replay.record({ kind: UplinkKind.ImageLoaded, viewId: 1, payload: {} }), false);
+assert.equal(replay.record({ kind: UplinkKind.ImageFailed, viewId: 1, payload: {} }), false);
+assert.equal(replay.record({ kind: UplinkKind.CanvasBackingLost, viewId: 1, payload: {} }), false);
+assert.equal(replay.record({ kind: 999, viewId: 1, payload: {} }), false);
+assert.equal(replay.getEvents().length, 0);
+
+// 200 consecutive ScrollChanged on same view -> 1 entry with final offset.
+for (let i = 1; i <= 200; i++) {
+  assert.equal(replay.record({
+    kind: UplinkKind.ScrollChanged, viewId: 10, viewKind: ViewKind.ScrollView,
+    payload: { offsetX: 0, offsetY: i * 10, viewportW: 390, viewportH: 600, dragging: true, decelerating: false },
+  }), true);
+}
+assert.equal(replay.getEvents().length, 1);
+assert.equal(replay.getEvents()[0].payload.offsetY, 2000);
+
+// Scroll on a different view must NOT fold into view 10.
+replay.record({
+  kind: UplinkKind.ScrollChanged, viewId: 11, viewKind: ViewKind.ScrollView,
+  payload: { offsetX: 0, offsetY: 50, viewportW: 390, viewportH: 600, dragging: false, decelerating: false },
+});
+assert.equal(replay.getEvents().length, 2);
+
+// 200 consecutive non-committing TextInputSnapshot on same view -> 1 entry with final text.
+for (let i = 1; i <= 200; i++) {
+  const txt = `t${i}`;
+  replay.record({
+    kind: UplinkKind.TextInputSnapshot, viewId: 20, viewKind: ViewKind.TextField,
+    payload: { text: txt, selStart: txt.length, selEnd: txt.length, markedStart: -1, markedEnd: -1, focused: true },
+  });
+}
+assert.equal(replay.getEvents().length, 3);
+assert.equal(replay.getEvents()[2].payload.text, "t200");
+
+// Intervening TextInputSubmit MUST prevent folding subsequent snapshot.
+replay.record({ kind: UplinkKind.TextInputSubmit, viewId: 20, viewKind: ViewKind.TextField, payload: {} });
+replay.record({
+  kind: UplinkKind.TextInputSnapshot, viewId: 20, viewKind: ViewKind.TextField,
+  payload: { text: "after", selStart: 5, selEnd: 5, focused: true },
+});
+assert.equal(replay.getEvents().length, 5);
+
+// 50 consecutive EnvironmentChanged -> 1 entry.
+for (let i = 1; i <= 50; i++) {
+  replay.record({
+    kind: UplinkKind.EnvironmentChanged, viewId: 0,
+    payload: { width: 390, height: 844, scale: 2, darkMode: i % 2 === 0, fontScale: 1 + i * 0.01 },
+  });
+}
+assert.equal(replay.getEvents().length, 6);
+assert.equal(replay.getEvents()[5].payload.darkMode, true);
+assert(Math.abs(replay.getEvents()[5].payload.fontScale - 1.5) < 1e-6);
+
+// NavTransaction: Start + 50x Progress (tx=1) + Commit -> 3 entries.
+replay.record({ kind: UplinkKind.NavTransaction, viewId: 30, viewKind: ViewKind.BottomSheet, payload: { transactionId: 1, phase: NavTransactionPhase.Start, progress: 0 } });
+for (let i = 1; i <= 50; i++) {
+  replay.record({ kind: UplinkKind.NavTransaction, viewId: 30, viewKind: ViewKind.BottomSheet, payload: { transactionId: 1, phase: NavTransactionPhase.Progress, progress: i / 100 } });
+}
+replay.record({ kind: UplinkKind.NavTransaction, viewId: 30, viewKind: ViewKind.BottomSheet, payload: { transactionId: 1, phase: NavTransactionPhase.Commit, progress: 1 } });
+// Different txId Progress must NOT fold across tx boundary.
+replay.record({ kind: UplinkKind.NavTransaction, viewId: 30, viewKind: ViewKind.BottomSheet, payload: { transactionId: 2, phase: NavTransactionPhase.Progress, progress: 0.2 } });
+replay.record({ kind: UplinkKind.NavTransaction, viewId: 30, viewKind: ViewKind.BottomSheet, payload: { transactionId: 3, phase: NavTransactionPhase.Progress, progress: 0.3 } });
+assert.equal(replay.getEvents().length, 11);
+assert.equal(replay.getEvents()[7].payload.progress, 0.5);
+
+const elapsedMs = performance.now() - t0;
+const snap = replay.getSnapshot();
+assert.equal(snap.rawRecordedCount, 507);
+assert.equal(snap.foldedCount, 496);
+assert(elapsedMs < 200, `folding 507 events must be fast, took ${elapsedMs.toFixed(2)}ms`);
+
+console.log(`    [PASS] M-01 2/5: 14/14 UplinkKind audit (11 rec / 3 excl / 0 unk) & 507->11 event folding (${elapsedMs.toFixed(2)}ms) verified.`);
+MJS
+m01_replay_passed=$((m01_replay_passed + 1))
+
+echo "==> [web_ui Q-02 M-01 3/5] Verifying trace JSON export/import round-trip, rejection guards & Step/Reset/Toggle UI..."
+node --input-type=module - "$BASIS_ROOT/platforms/web_ui" "$out_builtin/bundle.js" <<'MJS'
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import { pathToFileURL } from "node:url";
+
+const [webUiDir, builtinBundlePath] = process.argv.slice(2);
+const { UplinkKind } = await import(pathToFileURL(path.join(webUiDir, "wire.js")).href);
+const { parseAndValidateTraceJson } = await import(pathToFileURL(path.join(webUiDir, "replay.js")).href);
+const { bootWebPreview } = await import(pathToFileURL(path.join(webUiDir, "main.js")).href);
+
+// Negative trace JSON controls.
+const badCases = [
+  "",
+  "{bad json",
+  "[]",
+  JSON.stringify({ schema: "wrong", version: 1, events: [] }),
+  JSON.stringify({ schema: "basis-web-trace/v1", version: 2, events: [] }),
+  JSON.stringify({ schema: "basis-web-trace/v1", version: 1, events: "nope" }),
+  JSON.stringify({ schema: "basis-web-trace/v1", version: 1, events: [{ kind: 999, viewId: 1, payload: {} }] }),
+  JSON.stringify({ schema: "basis-web-trace/v1", version: 1, events: [{ kind: UplinkKind.ImageLoaded, viewId: 1, payload: {} }] }),
+  JSON.stringify({ schema: "basis-web-trace/v1", version: 1, events: [{ kind: UplinkKind.Press, kindName: "Wrong", viewId: 1, payload: {} }] }),
+  JSON.stringify({ schema: "basis-web-trace/v1", version: 1, events: [{ kind: UplinkKind.EnvironmentChanged, viewId: 1, payload: { width: 390, height: 844, scale: 2, darkMode: false } }] }),
+  JSON.stringify({ schema: "basis-web-trace/v1", version: 1, events: [{ kind: UplinkKind.EnvironmentChanged, viewId: 0, payload: { width: 390, height: 844, scale: 2, darkMode: false, safeTop: -5 } }] }),
+  JSON.stringify({ schema: "basis-web-trace/v1", version: 1, events: [{ kind: UplinkKind.EnvironmentChanged, viewId: 0, payload: { width: 390, height: 844, scale: 2, darkMode: false, fontScale: 99 } }] }),
+  JSON.stringify({ schema: "basis-web-trace/v1", version: 1, events: [{ kind: UplinkKind.TextInputSnapshot, viewId: 5, payload: { text: "hi", selStart: 0, selEnd: 9 } }] }),
+  JSON.stringify({ schema: "basis-web-trace/v1", version: 1, events: [{ kind: UplinkKind.TextInputSnapshot, viewId: 5, payload: { text: "\ud800", selStart: 0, selEnd: 1 } }] }),
+  JSON.stringify({ schema: "basis-web-trace/v1", version: 1, events: [{ kind: UplinkKind.NavTransaction, viewId: 5, payload: { transactionId: 1, phase: 2, progress: 1.5 } }] }),
+];
+for (const [idx, bad] of badCases.entries()) {
+  const res = parseAndValidateTraceJson(bad);
+  assert.equal(res.ok, false, `bad trace case #${idx} must be rejected: ${bad}`);
+}
+
+function makeDom() {
+  const byId = new Map();
+  function mk(tag, id = "") {
+    const attrs = new Map();
+    const listeners = new Map();
+    const el = {
+      tagName: tag.toUpperCase(),
+      id,
+      style: {},
+      children: [],
+      parentNode: null,
+      hidden: id === "basis-build-error",
+      checked: id === "basis-hmr-preserve",
+      textContent: "",
+      value: "",
+      clientWidth: id === "basis-viewport" ? 390 : 0,
+      clientHeight: id === "basis-viewport" ? 844 : 0,
+      classList: { add() {}, remove() {}, contains: () => false },
+      setAttribute(k, v) { attrs.set(k, String(v)); },
+      getAttribute(k) { return attrs.get(k) ?? null; },
+      removeAttribute(k) { attrs.delete(k); },
+      appendChild(c) { c.parentNode = el; el.children.push(c); return c; },
+      removeChild(c) { const i = el.children.indexOf(c); if (i >= 0) el.children.splice(i, 1); c.parentNode = null; },
+      insertBefore(c, ref) { const i = el.children.indexOf(ref); c.parentNode = el; if (i >= 0) el.children.splice(i, 0, c); else el.children.push(c); },
+      addEventListener(t, fn) { if (!listeners.has(t)) listeners.set(t, []); listeners.get(t).push(fn); },
+      removeEventListener(t, fn) { const arr = listeners.get(t); if (!arr) return; const i = arr.indexOf(fn); if (i >= 0) arr.splice(i, 1); },
+      dispatchEvent(ev) { for (const fn of (listeners.get(ev.type) || []).slice()) fn({ ...ev, target: ev.target || el, stopPropagation() {}, preventDefault() {} }); },
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 390, height: 844 }),
+      focus() { doc.activeElement = el; el.dispatchEvent({ type: "focus" }); },
+      blur() { if (doc.activeElement === el) doc.activeElement = null; el.dispatchEvent({ type: "blur" }); },
+      click() { el.dispatchEvent({ type: "click" }); },
+      setSelectionRange(a, b) { el.selectionStart = a; el.selectionEnd = b; },
+      selectionStart: 0,
+      selectionEnd: 0,
+    };
+    if (id) byId.set(id, el);
+    return el;
+  }
+  const doc = {
+    activeElement: null,
+    createElement: (tag) => mk(tag),
+    getElementById: (id) => byId.get(id) ?? null,
+    querySelectorAll: () => [],
+  };
+  mk("div", "basis-build-error");
+  mk("span", "basis-build-error-loc");
+  mk("div", "basis-build-error-msg");
+  mk("pre", "basis-build-error-raw");
+  mk("span", "basis-hmr-status");
+  mk("span", "basis-replay-count");
+  mk("input", "basis-hmr-preserve");
+  mk("button", "basis-replay-step");
+  mk("button", "basis-replay-reset");
+  mk("button", "basis-replay-export");
+  mk("button", "basis-replay-import");
+  mk("input", "basis-replay-file");
+  mk("div", "basis-viewport");
+  return doc;
+}
+
+const bundleCode = fs.readFileSync(builtinBundlePath, "utf8");
+function makeWin(doc) {
+  let fullReloads = 0;
+  const sseListeners = new Map();
+  const win = {
+    console, TextEncoder, TextDecoder, Uint8Array, Uint16Array, Int32Array, Uint32Array,
+    ArrayBuffer, DataView, Math, Map, Set, Object, Array, Number, String, Boolean, Error, TypeError, RangeError,
+    setTimeout, clearTimeout,
+    document: doc,
+    devicePixelRatio: 2,
+    location: { reload: () => { fullReloads += 1; } },
+    addEventListener() {},
+    removeEventListener() {},
+    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    EventSource: class { addEventListener(k, fn) { sseListeners.set(k, fn); } },
+    requestAnimationFrame: () => 1,
+    cancelAnimationFrame: () => {},
+    __getFullReloads: () => fullReloads,
+    __sseListeners: sseListeners,
+  };
+  win.globalThis = win;
+  return win;
+}
+
+// Boot modal_sheet_interactive_root (index 6 in built-in demo registry).
+const docA = makeDom();
+const winA = makeWin(docA);
+const ctxA = vm.createContext(winA);
+const loadFromCode = async () => {
+  delete winA.__BASIS_UI_BRIDGE__;
+  vm.runInContext(bundleCode, ctxA, { filename: "builtin_a.js" });
+  const br = winA.__BASIS_UI_BRIDGE__;
+  assert.equal(br.selectRoot(6), 1);
+  return br;
+};
+const stateA = await bootWebPreview(winA, { loadBundle: loadFromCode });
+const openBtn = stateA.host.findByLabel("Open Two-Page Sheet") || stateA.host.getViews().find((v) => v.kind === 6 && String(v.a11yLabel).includes("Sheet"));
+assert(openBtn, "expected Open Two-Page Sheet button in modal_sheet_interactive_root");
+openBtn.el.click();
+stateA.host.flush();
+const sheetOpenA = stateA.host.getViews().find((v) => v.kind === 12);
+assert.equal(sheetOpenA?.el.getAttribute("data-sheet-open"), "true", "sheet must open after click");
+
+// Change environment to dark mode via sendEvent.
+assert.equal(stateA.host.sendEvent(UplinkKind.EnvironmentChanged, 0, {
+  width: 390, height: 844, scale: 2, darkMode: true, safeTop: 0, safeLeft: 0, safeBottom: 0, safeRight: 0, keyboardInset: 0, fontScale: 1,
+}), true);
+stateA.host.flush();
+
+const exportedJson = stateA.replay.exportJson();
+assert.equal(stateA.host.dispose().ok, true);
+
+// Import into a brand new session -> must reproduce open sheet & darkMode!
+const docB = makeDom();
+const winB = makeWin(docB);
+const ctxB = vm.createContext(winB);
+const loadB = async () => {
+  delete winB.__BASIS_UI_BRIDGE__;
+  vm.runInContext(bundleCode, ctxB, { filename: "builtin_b.js" });
+  const br = winB.__BASIS_UI_BRIDGE__;
+  assert.equal(br.selectRoot(6), 1);
+  return br;
+};
+const stateB = await bootWebPreview(winB, { loadBundle: loadB });
+const importedRes = stateB.importTraceAndReplay(exportedJson);
+assert.equal(importedRes.ok, true, `importTraceAndReplay failed: ${JSON.stringify(importedRes)}`);
+assert.equal(stateB.host.getViews().find((v) => v.kind === 12)?.el.getAttribute("data-sheet-open"), "true");
+assert.equal(stateB.host.getEnvironment().darkMode, true);
+assert.equal(docB.getElementById("basis-hmr-status").getAttribute("data-status"), "replayed");
+
+// Reject invalid JSON via importTraceAndReplay without destroying live state.
+const badImp = stateB.importTraceAndReplay("{not valid");
+assert.equal(badImp.ok, false);
+assert.equal(docB.getElementById("basis-hmr-status").getAttribute("data-status"), "error");
+assert.equal(stateB.host.getViews().find((v) => v.kind === 12)?.el.getAttribute("data-sheet-open"), "true");
+
+// Step replay from start (1/N -> N/N) using toolbar Step button.
+const stepBtn = docB.getElementById("basis-replay-step");
+stepBtn.click();
+assert.equal(stateB.replay.getSnapshot().stepCursor, 1);
+assert.equal(docB.getElementById("basis-replay-count").textContent, "1/2");
+stepBtn.click();
+assert.equal(stateB.replay.getSnapshot().stepCursor, 2);
+assert.equal(stateB.host.getViews().find((v) => v.kind === 12)?.el.getAttribute("data-sheet-open"), "true");
+assert.equal(stateB.host.getEnvironment().darkMode, true);
+
+// Reset button clears history & returns to initial closed sheet.
+docB.getElementById("basis-replay-reset").click();
+assert.equal(stateB.replay.getSnapshot().eventCount, 0);
+assert.equal(stateB.host.getViews().find((v) => v.kind === 12)?.el.getAttribute("data-sheet-open"), "false");
+
+// Preserve State OFF -> bundle reload falls back to full location.reload().
+const preserveChk = docB.getElementById("basis-hmr-preserve");
+preserveChk.checked = false;
+preserveChk.dispatchEvent({ type: "change" });
+assert.equal(stateB.replay.isPreserveState(), false);
+await stateB.hotReload({ kind: "bundle", gen: 2 });
+assert.equal(winB.__getFullReloads(), 1, "preserveState=false must trigger location.reload()");
+assert.equal(stateB.host.dispose().ok, true);
+
+console.log("    [PASS] M-01 3/5: Trace JSON validation (15 bad cases rejected), round-trip, Step/Reset & Preserve toggle verified.");
+MJS
+m01_replay_passed=$((m01_replay_passed + 1))
+
+echo "==> [web_ui Q-02 M-01 4/5 & 5/5] Verifying live --watch external multi-pkg HMR replay (BottomSheet + input + style) & refactor degradation..."
+m01_hmr_mod="$ext_root/m01_hmr_ext_mod"
+mkdir -p "$m01_hmr_mod/src/pages"
+cat > "$m01_hmr_mod/moon.mod" <<'EOF'
+name = "acme/hmr_preview"
+version = "0.1.0"
+source = "src"
+
+import {
+  "fluxionlab/basis@0.1.0",
+  "fluxionlab/layout@0.1.0",
+}
+EOF
+cat > "$m01_hmr_mod/src/pages/moon.pkg" <<'EOF'
+import {
+  "fluxionlab/basis/ui",
+  "fluxionlab/layout",
+}
+EOF
+cat > "$m01_hmr_mod/src/pages/root.mbt" <<'EOF'
+///|
+pub fn hmr_sheet_root(ctx : @ui.ViewCtx) -> Unit {
+  let sheet = @ui.BottomSheetController::new()
+  let note = ctx.atom("")
+  let scroll_y = ctx.atom(0.0)
+  @ui.stack(ctx)
+  ..style(
+    @layout.flex_column().with_size(@layout.percent(1.0), @layout.percent(1.0)),
+  )
+  ..a11y(label="HMR Root Stack")
+  ..children(sctx => {
+    @ui.column(sctx)
+    ..style(
+      @layout.flex_column()
+      .with_size(@layout.percent(1.0), @layout.percent(1.0))
+      .with_padding(@layout.edges_uniform(16.0))
+      .with_gap(@layout.lp_px(12.0), @layout.lp_px(12.0)),
+    )
+    ..bind_background(() => {
+      if sctx.dark_mode() {
+        @ui.Color::rgb(0x0f, 0x17, 0x2a)
+      } else {
+        @ui.Color::rgb(0xf8, 0xfa, 0xfc)
+      }
+    })
+    ..children(c => {
+      @ui.static_text(c, "Sheet Style V1")
+      ..font_size(18.0)
+      ..a11y(label="HMR Title")
+      .mount()
+      @ui.box(c)
+      ..style(@layout.flex_column().with_size(@layout.px(200.0), @layout.px(64.0)))
+      ..corner_radius(8.0)
+      ..background(@ui.Color::rgb(0x25, 0x63, 0xeb))
+      ..a11y(label="Styled Card")
+      .mount()
+      @ui.static_button(c, "Open HMR Sheet")
+      ..style(@layout.flex_row().with_size(@layout.px(200.0), @layout.px(48.0)))
+      ..a11y(label="Open HMR Sheet")
+      ..on_press(() => {
+        let opened = sheet.open(key="hmr_sheet_p1", sh => {
+          @ui.column(sh)
+          ..style(
+            @layout.flex_column()
+            .with_size(@layout.percent(1.0), @layout.percent(1.0))
+            .with_padding(@layout.edges_uniform(16.0))
+            .with_gap(@layout.lp_px(12.0), @layout.lp_px(12.0)),
+          )
+          ..background(@ui.Color::rgb(255, 255, 255))
+          ..children(sc => {
+            @ui.static_text(sc, "Inside Sheet")
+            ..font_size(16.0)
+            .mount()
+            @ui.text_field(sc)
+            ..style(@layout.flex_row().with_size(@layout.px(260.0), @layout.px(44.0)))
+            ..value("")
+            ..placeholder("Type note")
+            ..on_change(v => note.set(v))
+            ..a11y(label="Sheet Note Input")
+            .mount()
+            @ui.text(sc, () => "Mirror: " + note.get())
+            ..a11y(label="Sheet Note Mirror")
+            .mount()
+          })
+          .mount()
+        })
+        let _ = opened
+      })
+      .mount()
+      @ui.scroll_view(c)
+      ..style(@layout.flex_column().with_size(@layout.px(300.0), @layout.px(180.0)))
+      ..on_scroll(ev => scroll_y.set(ev.offset_y()))
+      ..a11y(label="HMR Scroll")
+      ..children(sc => {
+        @ui.column(sc)
+        ..style(
+          @layout.flex_column()
+          .with_padding(@layout.edges_uniform(4.0))
+          .with_gap(@layout.lp_px(8.0), @layout.lp_px(8.0)),
+        )
+        ..children(lc => {
+          for i = 0; i < 20; i = i + 1 {
+            @ui.static_text(lc, "Row \{i}")
+            ..style(@layout.flex_row().with_height(@layout.px(40.0)))
+            .mount()
+          }
+        })
+        .mount()
+      })
+      .mount()
+    })
+    .mount()
+
+    @ui.bottom_sheet(sctx, controller=sheet)
+    ..style(
+      @layout.flex_column()
+      .with_position(@layout.Position::Absolute)
+      .with_inset(
+        @layout.DimensionEdges::new(
+          @layout.px(200.0),
+          @layout.px(0.0),
+          @layout.px(0.0),
+          @layout.px(0.0),
+        ),
+      ),
+    )
+    ..a11y(label="HMR Sheet")
+    .mount()
+  })
+  .mount()
+}
+EOF
+m01_hmr_log="$ext_root/m01_hmr_serve.log"
+bash "$BASIS_ROOT/scripts/preview-web-ui.sh" \
+  --external-mod "$m01_hmr_mod" \
+  --entry-pkg "acme/hmr_preview/pages" \
+  --entry-fn "hmr_sheet_root" \
+  --port 0 \
+  --watch >"$m01_hmr_log" 2>&1 &
+m01_hmr_pid=$!
+bg_pids+=("$m01_hmr_pid")
+m01_hmr_port=""
+for _ in $(seq 1 120); do
+  if ! kill -0 "$m01_hmr_pid" 2>/dev/null; then
+    echo "error: m01 HMR watch server exited early" >&2
+    cat "$m01_hmr_log" >&2
+    exit 1
+  fi
+  if grep -Eo 'http://127\.0\.0\.1:[0-9]+/' "$m01_hmr_log" >/dev/null 2>&1; then
+    m01_hmr_port="$(grep -Eo 'http://127\.0\.0\.1:[0-9]+/' "$m01_hmr_log" | head -n 1 | sed -E 's#http://127\.0\.0\.1:([0-9]+)/#\1#')"
+    break
+  fi
+  sleep 0.05
+done
+[[ -n "$m01_hmr_port" && "$m01_hmr_port" -gt 0 ]] || { echo "error: m01 HMR watch server failed to bind" >&2; cat "$m01_hmr_log" >&2; exit 1; }
+
+node --input-type=module - "$BASIS_ROOT/platforms/web_ui" "$m01_hmr_port" "$m01_hmr_mod/src/pages/root.mbt" <<'MJS'
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import vm from "node:vm";
+import { pathToFileURL } from "node:url";
+
+const [webUiDir, portStr, rootMbtPath] = process.argv.slice(2);
+const port = Number(portStr);
+const origMbt = fs.readFileSync(rootMbtPath, "utf8");
+const { UplinkKind } = await import(pathToFileURL(path.join(webUiDir, "wire.js")).href);
+const { bootWebPreview } = await import(pathToFileURL(path.join(webUiDir, "main.js")).href);
+
+function fetchText(reqPath) {
+  return new Promise((resolve, reject) => {
+    http.get({ host: "127.0.0.1", port, path: reqPath }, (res) => {
+      if (res.statusCode !== 200) {
+        reject(new Error(`GET ${reqPath} returned HTTP ${res.statusCode}`));
+        res.resume();
+        return;
+      }
+      const chunks = [];
+      res.on("data", (c) => chunks.push(c));
+      res.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    }).on("error", reject);
+  });
+}
+
+function openSse() {
+  const queue = [];
+  const waiters = [];
+  let buf = "";
+  const req = http.get({ host: "127.0.0.1", port, path: "/__events" }, (res) => {
+    res.setEncoding("utf8");
+    res.on("data", (chunk) => {
+      buf += chunk;
+      let idx;
+      while ((idx = buf.indexOf("\n\n")) >= 0) {
+        const block = buf.slice(0, idx);
+        buf = buf.slice(idx + 2);
+        let event = "message";
+        const dataLines = [];
+        for (const l of block.split("\n")) {
+          if (l.startsWith("event:")) event = l.slice(6).trim();
+          else if (l.startsWith("data:")) dataLines.push(l.slice(5).trim());
+        }
+        const item = { event, data: JSON.parse(dataLines.join("\n")) };
+        if (waiters.length > 0 && waiters[0].pred(item)) {
+          const w = waiters.shift();
+          clearTimeout(w.t);
+          w.resolve(item);
+        } else {
+          queue.push(item);
+        }
+      }
+    });
+  });
+  return {
+    next(pred, label) {
+      while (queue.length > 0) {
+        const it = queue.shift();
+        if (pred(it)) return Promise.resolve(it);
+      }
+      return new Promise((resolve, reject) => {
+        const t = setTimeout(() => reject(new Error(`Timeout waiting for ${label}`)), 25000);
+        waiters.push({ pred, resolve, t });
+      });
+    },
+    close: () => req.destroy(),
+  };
+}
+
+function makeDom() {
+  const byId = new Map();
+  function mk(tag, id = "") {
+    const attrs = new Map();
+    const listeners = new Map();
+    const el = {
+      tagName: tag.toUpperCase(),
+      id,
+      style: {},
+      children: [],
+      parentNode: null,
+      hidden: id === "basis-build-error",
+      checked: id === "basis-hmr-preserve",
+      textContent: "",
+      value: "",
+      scrollLeft: 0,
+      scrollTop: 0,
+      clientWidth: id === "basis-viewport" ? 390 : 0,
+      clientHeight: id === "basis-viewport" ? 844 : 0,
+      classList: { add() {}, remove() {}, contains: () => false },
+      setAttribute(k, v) { attrs.set(k, String(v)); },
+      getAttribute(k) { return attrs.get(k) ?? null; },
+      removeAttribute(k) { attrs.delete(k); },
+      appendChild(c) { c.parentNode = el; el.children.push(c); return c; },
+      removeChild(c) { const i = el.children.indexOf(c); if (i >= 0) el.children.splice(i, 1); c.parentNode = null; },
+      insertBefore(c, ref) { const i = el.children.indexOf(ref); c.parentNode = el; if (i >= 0) el.children.splice(i, 0, c); else el.children.push(c); },
+      addEventListener(t, fn) { if (!listeners.has(t)) listeners.set(t, []); listeners.get(t).push(fn); },
+      removeEventListener(t, fn) { const arr = listeners.get(t); if (!arr) return; const i = arr.indexOf(fn); if (i >= 0) arr.splice(i, 1); },
+      dispatchEvent(ev) { for (const fn of (listeners.get(ev.type) || []).slice()) fn({ ...ev, target: ev.target || el, stopPropagation() {}, preventDefault() {} }); },
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 390, height: 844 }),
+      focus() { doc.activeElement = el; el.dispatchEvent({ type: "focus" }); },
+      blur() { if (doc.activeElement === el) doc.activeElement = null; el.dispatchEvent({ type: "blur" }); },
+      click() { el.dispatchEvent({ type: "click" }); },
+      setSelectionRange(a, b) { el.selectionStart = a; el.selectionEnd = b; },
+      selectionStart: 0,
+      selectionEnd: 0,
+    };
+    if (id) byId.set(id, el);
+    return el;
+  }
+  const doc = {
+    activeElement: null,
+    createElement: (tag) => mk(tag),
+    getElementById: (id) => byId.get(id) ?? null,
+    querySelectorAll: () => [],
+  };
+  mk("div", "basis-build-error");
+  mk("span", "basis-build-error-loc");
+  mk("div", "basis-build-error-msg");
+  mk("pre", "basis-build-error-raw");
+  mk("span", "basis-hmr-status");
+  mk("span", "basis-replay-count");
+  mk("input", "basis-hmr-preserve");
+  mk("button", "basis-replay-step");
+  mk("button", "basis-replay-reset");
+  mk("button", "basis-replay-export");
+  mk("button", "basis-replay-import");
+  mk("input", "basis-replay-file");
+  mk("div", "basis-viewport");
+  return doc;
+}
+
+const doc = makeDom();
+let fullReloadCount = 0;
+const loadedUrls = [];
+const sse = openSse();
+const win = {
+  console, TextEncoder, TextDecoder, Uint8Array, Uint16Array, Int32Array, Uint32Array,
+  ArrayBuffer, DataView, Math, Map, Set, Object, Array, Number, String, Boolean, Error, TypeError, RangeError,
+  setTimeout, clearTimeout,
+  document: doc,
+  devicePixelRatio: 2,
+  location: { reload: () => { fullReloadCount += 1; } },
+  addEventListener() {},
+  removeEventListener() {},
+  matchMedia: () => ({ matches: false, addEventListener() {} }),
+  requestAnimationFrame: () => 1,
+  cancelAnimationFrame: () => {},
+};
+win.globalThis = win;
+const vmCtx = vm.createContext(win);
+
+async function loadFromServer(url) {
+  loadedUrls.push(url);
+  const jsCode = await fetchText(url);
+  delete win.__BASIS_UI_BRIDGE__;
+  vm.runInContext(jsCode, vmCtx, { filename: url });
+  assert(win.__BASIS_UI_BRIDGE__, `bridge missing after evaluating ${url}`);
+  return win.__BASIS_UI_BRIDGE__;
+}
+
+try {
+  await sse.next((e) => e.event === "connected", "hmr connected");
+  const state = await bootWebPreview(win, { loadBundle: loadFromServer });
+  assert(state.host.getStats().viewCount > 0);
+
+  // Verify V1 style & initial state.
+  assert.equal(state.host.findByLabel("HMR Title").el.textContent, "Sheet Style V1");
+  assert.equal(state.host.findByLabel("Styled Card").el.style.borderRadius, "8px");
+
+  // Interact: scroll list, switch dark mode, open BottomSheet, type text into sheet input.
+  const scroller = state.host.findByLabel("HMR Scroll");
+  scroller.el.scrollTop = 120;
+  scroller.el.dispatchEvent({ type: "scroll" });
+  state.host.flush();
+
+  assert.equal(state.host.sendEvent(UplinkKind.EnvironmentChanged, 0, {
+    width: 390, height: 844, scale: 2, darkMode: true,
+    safeTop: 0, safeLeft: 0, safeBottom: 0, safeRight: 0, keyboardInset: 0, fontScale: 1,
+  }), true);
+  state.host.flush();
+
+  state.host.findByLabel("Open HMR Sheet").el.click();
+  state.host.flush();
+  assert.equal(state.host.findByLabel("HMR Sheet").el.getAttribute("data-sheet-open"), "true");
+
+  const inputV1 = state.host.findByLabel("Sheet Note Input");
+  inputV1.el.focus();
+  inputV1.el.value = "HMR Kept Text";
+  inputV1.el.selectionStart = 13;
+  inputV1.el.selectionEnd = 13;
+  inputV1.el.dispatchEvent({ type: "input" });
+  state.host.flush();
+  assert.equal(state.host.findByLabel("Sheet Note Mirror").el.textContent, "Mirror: HMR Kept Text");
+
+  // --- M-01 4/5: Modify source style (color + corner_radius + title) -> live --watch HMR ---
+  const v2Mbt = origMbt
+    .replace('"Sheet Style V1"', '"Sheet Style V2"')
+    .replace("corner_radius(8.0)", "corner_radius(20.0)")
+    .replace("Color::rgb(0x25, 0x63, 0xeb)", "Color::rgb(0x10, 0xb9, 0x81)");
+  fs.writeFileSync(rootMbtPath, v2Mbt);
+
+  const reloadV2 = await sse.next((e) => e.event === "reload", "hmr reload v2");
+  assert.equal(reloadV2.data.kind, "bundle");
+  assert(reloadV2.data.gen >= 2);
+  const hmrResV2 = await state.hotReload(reloadV2.data);
+
+  assert.equal(fullReloadCount, 0, "style HMR must NOT trigger location.reload()");
+  assert.equal(hmrResV2.disposeResult.ok, true, `V1->V2 dispose must be clean: ${JSON.stringify(hmrResV2.disposeResult)}`);
+  assert.equal(hmrResV2.disposeResult.clean, 1);
+  assert.equal(hmrResV2.disposeResult.liveTexts, 0);
+  assert.equal(hmrResV2.disposeResult.pendingTimers, 0);
+  assert.equal(hmrResV2.disposeResult.globalListeners, 0);
+  assert.equal(hmrResV2.disposeResult.retireViolations, 0);
+  assert.equal(hmrResV2.replayResult.ok, true, `V1->V2 replay must succeed: ${JSON.stringify(hmrResV2.replayResult)}`);
+
+  // Verify preserved state + updated V2 styles!
+  assert.equal(state.host.findByLabel("HMR Sheet").el.getAttribute("data-sheet-open"), "true", "sheet must stay open after HMR");
+  assert.equal(state.host.findByLabel("Sheet Note Input").el.value, "HMR Kept Text", "input text must stay after HMR");
+  assert.equal(state.host.findByLabel("Sheet Note Mirror").el.textContent, "Mirror: HMR Kept Text");
+  assert.equal(state.host.getEnvironment().darkMode, true, "darkMode must persist after HMR");
+  assert.equal(state.host.findByLabel("HMR Title").el.textContent, "Sheet Style V2");
+  assert.equal(state.host.findByLabel("Styled Card").el.style.borderRadius, "20px");
+  assert.equal(state.host.findByLabel("Styled Card").el.style.backgroundColor, "rgb(16, 185, 129)");
+  assert.equal(state.host.findByLabel("HMR Scroll").el.scrollTop, 120, "scroll offset must be restored after HMR");
+
+  // Echo suppression check: an echo scroll event at offset 120 immediately after replay MUST be suppressed!
+  const beforeEcho = state.host.getStats().scrollEchoesSuppressed;
+  const beforeRecorded = state.replay.getSnapshot().rawRecordedCount;
+  state.host.findByLabel("HMR Scroll").el.dispatchEvent({ type: "scroll" });
+  assert.equal(state.host.getStats().scrollEchoesSuppressed, beforeEcho + 1, "post-replay scroll echo must be suppressed");
+  assert.equal(state.replay.getSnapshot().rawRecordedCount, beforeRecorded, "suppressed echo must NOT re-record");
+
+  // Post-HMR interactive typing must still pass the version fence!
+  const inputV2 = state.host.findByLabel("Sheet Note Input");
+  inputV2.el.value = "HMR Kept Text + More";
+  inputV2.el.selectionStart = 20;
+  inputV2.el.selectionEnd = 20;
+  inputV2.el.dispatchEvent({ type: "input" });
+  state.host.flush();
+  assert.equal(state.host.findByLabel("Sheet Note Mirror").el.textContent, "Mirror: HMR Kept Text + More");
+
+  console.log("    [PASS] M-01 4/5: Live external multi-pkg --watch HMR replayed BottomSheet + input + scroll + dark mode with V2 styles & zero echo.");
+
+  // --- M-01 5/5: Structural refactor removes TextField -> safe tail truncation & graceful banner ---
+  const v3Mbt = v2Mbt.replace(
+    /@ui\.text_field\(sc\)[\s\S]*?\.\.a11y\(label="Sheet Note Input"\)\n\s*\.mount\(\)/,
+    '@ui.static_text(sc, "Input Removed In V3")\n            ..a11y(label="Removed Placeholder")\n            .mount()'
+  );
+  assert(v3Mbt !== v2Mbt, "test regex must rewrite text_field in root.mbt");
+  fs.writeFileSync(rootMbtPath, v3Mbt);
+
+  const reloadV3 = await sse.next((e) => e.event === "reload", "hmr reload v3 refactor");
+  assert.equal(reloadV3.data.kind, "bundle");
+  const totalBeforeRefactor = state.replay.getSnapshot().eventCount;
+  const hmrResV3 = await state.hotReload(reloadV3.data);
+
+  assert.equal(fullReloadCount, 0, "refactor degradation must NOT trigger location.reload() or white-screen");
+  assert.equal(hmrResV3.disposeResult.ok, true, `V2->V3 dispose must be clean: ${JSON.stringify(hmrResV3.disposeResult)}`);
+  assert.equal(hmrResV3.replayResult.ok, false);
+  assert.equal(hmrResV3.replayResult.degraded, true);
+  assert(hmrResV3.replayResult.applied >= 1 && hmrResV3.replayResult.applied < totalBeforeRefactor,
+    `expected partial prefix kept, got ${JSON.stringify(hmrResV3.replayResult)}`);
+  assert.equal(state.replay.getSnapshot().eventCount, hmrResV3.replayResult.applied, "invalid tail must be truncated");
+  assert.equal(doc.getElementById("basis-hmr-status").getAttribute("data-status"), "degraded");
+  assert(doc.getElementById("basis-hmr-status").textContent.includes("Kept"), "degraded banner must report kept prefix");
+  assert.equal(state.host.getEnvironment().darkMode, true, "current simulated environment must remain synced after tail truncation");
+  assert(state.host.findByLabel("Removed Placeholder"), "refactored V3 view must be mounted and live");
+
+  // Exception / flush failure safety check inside replay controller.
+  const throwRes = state.replay.replayAll({
+    host: {
+      applyReplayEvent: () => { throw new Error("synthetic replay boom"); },
+      getEnvironment: () => ({ width: 390, height: 844, scale: 2, darkMode: false }),
+    },
+    fallbackEnv: { width: 390, height: 844, scale: 2, darkMode: true },
+  });
+  assert.equal(throwRes.ok, false);
+  assert.equal(throwRes.degraded, true);
+  assert.equal(throwRes.reason, "exception");
+
+  const finalDisp = state.host.dispose();
+  assert.equal(finalDisp.ok, true, `final dispose must be strictly clean: ${JSON.stringify(finalDisp)}`);
+  assert.equal(finalDisp.liveTexts, 0);
+  assert.equal(finalDisp.pendingTimers, 0);
+  assert.equal(finalDisp.globalListeners, 0);
+  assert.equal(finalDisp.retireViolations, 0);
+
+  console.log("    [PASS] M-01 5/5: Structural refactor tail truncation, env sync, exception safety & clean dispose verified.");
+} finally {
+  sse.close();
+}
+MJS
+kill -TERM "$m01_hmr_pid" 2>/dev/null || true
+wait "$m01_hmr_pid" 2>/dev/null || true
+m01_replay_passed=$((m01_replay_passed + 2))
+
 m01_remaining=$((7 - m01_passed))
 m02_remaining=$((4 - m02_passed))
 m03_web_remaining=$((2 - m03_passed))
-echo "==> [web_ui] Summary: passed=$((m01_passed + m02_passed + m03_passed)) failed=$((m01_failed + m02_failed + m03_failed)) unknown=$((m01_unknown + m02_unknown + m03_unknown)) m01_checks_passed=${m01_passed}/7 m01_checks_remaining=${m01_remaining} m02_capabilities_passed=${m02_passed}/4 m02_capabilities_remaining=${m02_remaining} m03_gates_passed=${m03_passed}/2 m03_web_gates_remaining=${m03_web_remaining}"
-if [[ "$m01_failed" -ne 0 || "$m01_unknown" -ne 0 || "$m02_failed" -ne 0 || "$m02_unknown" -ne 0 || "$m03_failed" -ne 0 || "$m03_unknown" -ne 0 ]]; then
+m01_replay_remaining=$((5 - m01_replay_passed))
+echo "==> [web_ui] Summary: passed=$((m01_passed + m02_passed + m03_passed + m01_replay_passed)) failed=$((m01_failed + m02_failed + m03_failed + m01_replay_failed)) unknown=$((m01_unknown + m02_unknown + m03_unknown + m01_replay_unknown)) m01_checks_passed=${m01_passed}/7 m01_checks_remaining=${m01_remaining} m02_capabilities_passed=${m02_passed}/4 m02_capabilities_remaining=${m02_remaining} m03_gates_passed=${m03_passed}/2 m03_web_gates_remaining=${m03_web_remaining} m01_replay_checks_passed=${m01_replay_passed}/5 m01_replay_checks_remaining=${m01_replay_remaining}"
+if [[ "$m01_failed" -ne 0 || "$m01_unknown" -ne 0 || "$m02_failed" -ne 0 || "$m02_unknown" -ne 0 || "$m03_failed" -ne 0 || "$m03_unknown" -ne 0 || "$m01_replay_failed" -ne 0 || "$m01_replay_unknown" -ne 0 ]]; then
   exit 1
 fi

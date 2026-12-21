@@ -18,7 +18,8 @@ extern "C" fn c_web_server_poll(timeout_ms : Int32) -> Unit = "basis_tool_web_se
 extern "C" fn c_web_server_set_bundle_and_reload(bundle : Bytes) -> Unit = "basis_tool_web_server_set_bundle_and_reload"
 
 ///|
-extern "C" fn c_web_server_notify_reload() -> Unit = "basis_tool_web_server_notify_reload"
+#borrow(kind)
+extern "C" fn c_web_server_notify_reload_kind(kind : Bytes) -> Unit = "basis_tool_web_server_notify_reload_kind"
 
 ///|
 #borrow(err_json)
@@ -1408,6 +1409,49 @@ fn cmd_gen_web_wrapper_cli(args : Array[String]) -> Unit {
 }
 
 ///|
+/// Wraps a compiled MoonBit JS bundle in an IIFE so repeated same-realm
+/// script evaluations never collide on top-level declarations (`$PanicError`).
+fn wrap_bundle_iife(raw : Bytes) -> Bytes {
+  let prefix = @utf8.encode("(() => {\n")
+  let suffix = @utf8.encode("\n})();\n")
+  let mut already_wrapped = raw.length() >= prefix.length() + suffix.length()
+  if already_wrapped {
+    for i = 0; i < prefix.length(); i = i + 1 {
+      if raw[i] != prefix[i] {
+        already_wrapped = false
+        break
+      }
+    }
+  }
+  if already_wrapped {
+    let tail_start = raw.length() - suffix.length()
+    for i = 0; i < suffix.length(); i = i + 1 {
+      if raw[tail_start + i] != suffix[i] {
+        already_wrapped = false
+        break
+      }
+    }
+  }
+  if already_wrapped {
+    return raw
+  }
+  let total = prefix.length() + raw.length() + suffix.length()
+  let out = FixedArray::make(total, b'\x00')
+  for i = 0; i < prefix.length(); i = i + 1 {
+    out[i] = prefix[i]
+  }
+  let base = prefix.length()
+  for i = 0; i < raw.length(); i = i + 1 {
+    out[base + i] = raw[i]
+  }
+  let tail = base + raw.length()
+  for i = 0; i < suffix.length(); i = i + 1 {
+    out[tail + i] = suffix[i]
+  }
+  Bytes::from_array(out)
+}
+
+///|
 fn find_built_web_bundle_path(wrapper_dir : String) -> String? {
   let cand1 = join_path(
     wrapper_dir, "_build/js/release/build/basis_bridge/web_entry/entry/entry.js",
@@ -1909,7 +1953,7 @@ fn cmd_serve_web_cli(args : Array[String]) -> Unit {
     }
   }
   let initial_bundle = match read_bytes_file_opt(bundle_path) {
-    Some(b) => b
+    Some(b) => wrap_bundle_iife(b)
     None => {
       if owns_wrapper {
         rm_rf_quiet(wrapper_dir)
@@ -1958,15 +2002,19 @@ fn cmd_serve_web_cli(args : Array[String]) -> Unit {
   } else {
     ""
   }
-  let mut committed_static_fp = if watch_mode {
-    fingerprint_path_str(assets_dir, 1) +
-    "|" +
+  let mut committed_assets_fp = if watch_mode {
+    fingerprint_path_str(assets_dir, 1)
+  } else {
+    ""
+  }
+  let mut committed_web_ui_fp = if watch_mode {
     fingerprint_path_str(web_ui_dir, 0)
   } else {
     ""
   }
   let mut candidate_src_fp = committed_src_fp
-  let mut candidate_static_fp = committed_static_fp
+  let mut candidate_assets_fp = committed_assets_fp
+  let mut candidate_web_ui_fp = committed_web_ui_fp
   let mut candidate_since_ms : Int64 = 0L
   let mut build_in_flight = false
   let mut last_scan_ms = c_monotonic_ms()
@@ -1992,7 +2040,8 @@ fn cmd_serve_web_cli(args : Array[String]) -> Unit {
           match find_built_web_bundle_path(wrapper_dir) {
             Some(bp) =>
               match read_bytes_file_opt(bp) {
-                Some(new_bundle) => {
+                Some(raw_bundle) => {
+                  let new_bundle = wrap_bundle_iife(raw_bundle)
                   if out_dir.length() > 0 {
                     write_bytes_file(
                       join_path(out_dir, "bundle.js"),
@@ -2023,20 +2072,25 @@ fn cmd_serve_web_cli(args : Array[String]) -> Unit {
     last_scan_ms = now_ms
 
     let cur_src_fp = fingerprint_paths_str(watch_src_roots, 0)
-    let cur_static_fp = fingerprint_path_str(assets_dir, 1) +
-      "|" +
-      fingerprint_path_str(web_ui_dir, 0)
+    let cur_assets_fp = fingerprint_path_str(assets_dir, 1)
+    let cur_web_ui_fp = fingerprint_path_str(web_ui_dir, 0)
 
-    if cur_src_fp == committed_src_fp && cur_static_fp == committed_static_fp {
+    if cur_src_fp == committed_src_fp &&
+      cur_assets_fp == committed_assets_fp &&
+      cur_web_ui_fp == committed_web_ui_fp {
       candidate_src_fp = committed_src_fp
-      candidate_static_fp = committed_static_fp
+      candidate_assets_fp = committed_assets_fp
+      candidate_web_ui_fp = committed_web_ui_fp
       candidate_since_ms = 0L
       continue
     }
 
-    if cur_src_fp != candidate_src_fp || cur_static_fp != candidate_static_fp {
+    if cur_src_fp != candidate_src_fp ||
+      cur_assets_fp != candidate_assets_fp ||
+      cur_web_ui_fp != candidate_web_ui_fp {
       candidate_src_fp = cur_src_fp
-      candidate_static_fp = cur_static_fp
+      candidate_assets_fp = cur_assets_fp
+      candidate_web_ui_fp = cur_web_ui_fp
       candidate_since_ms = now_ms
       continue
     }
@@ -2047,12 +2101,12 @@ fn cmd_serve_web_cli(args : Array[String]) -> Unit {
     }
 
     let src_changed = candidate_src_fp != committed_src_fp
-    let static_changed = candidate_static_fp != committed_static_fp
-    committed_src_fp = candidate_src_fp
-    committed_static_fp = candidate_static_fp
+    let assets_changed = candidate_assets_fp != committed_assets_fp
+    let web_ui_changed = candidate_web_ui_fp != committed_web_ui_fp
     candidate_since_ms = 0L
 
     if src_changed {
+      committed_src_fp = candidate_src_fp
       let mut pre_check_ok = true
       match mode {
         Custom(custom_file~, custom_fn~) => {
@@ -2075,8 +2129,13 @@ fn cmd_serve_web_cli(args : Array[String]) -> Unit {
           build_in_flight = true
         }
       }
-    } else if static_changed {
-      c_web_server_notify_reload()
+    } else if web_ui_changed {
+      committed_web_ui_fp = candidate_web_ui_fp
+      committed_assets_fp = candidate_assets_fp
+      c_web_server_notify_reload_kind(@utf8.encode("shell"))
+    } else if assets_changed {
+      committed_assets_fp = candidate_assets_fp
+      c_web_server_notify_reload_kind(@utf8.encode("assets"))
     }
   }
 

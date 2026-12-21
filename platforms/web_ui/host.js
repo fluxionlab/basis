@@ -201,6 +201,7 @@ export function createBasisWebHost(options = {}) {
     urlApi = typeof URL !== "undefined" ? URL : null,
     blobFactory = typeof Blob !== "undefined" ? (parts, opts) => new Blob(parts, opts) : null,
     bridge: initialBridge = null,
+    onEventSent = null,
   } = options;
 
   if (!container) {
@@ -221,6 +222,20 @@ export function createBasisWebHost(options = {}) {
   let lastFrameOps = 0;
   let rejectNext = false;
   let disposed = false;
+  let isReplayingEvent = false;
+  let assetCacheBust = 0;
+  let currentEnv = {
+    width: 390,
+    height: 844,
+    scale: 1,
+    darkMode: false,
+    safeTop: 0,
+    safeLeft: 0,
+    safeBottom: 0,
+    safeRight: 0,
+    keyboardInset: 0,
+    fontScale: 1,
+  };
 
   let lastHapticSeq = 0;
   let lastHapticKind = 0;
@@ -456,7 +471,11 @@ export function createBasisWebHost(options = {}) {
     }, 0);
   }
 
-  function startImageLoad(view, op) {
+  function startImageLoad(view, op, loadOpts = {}) {
+    const forceReload = Boolean(loadOpts && loadOpts.forceReload);
+    const cacheBust = Number.isInteger(loadOpts?.cacheBust) && loadOpts.cacheBust > 0
+      ? loadOpts.cacheBust
+      : assetCacheBust;
     const sourceChanged = view.imageSource !== op.source;
     const reqChanged = view.imageRequestId !== op.requestId;
     view.imageRequestId = op.requestId;
@@ -465,7 +484,7 @@ export function createBasisWebHost(options = {}) {
     view.el.setAttribute("data-image-source", op.source);
     view.el.setAttribute("data-image-request-id", String(op.requestId));
 
-    if (!sourceChanged && !reqChanged) {
+    if (!forceReload && !sourceChanged && !reqChanged) {
       renderImagePresentation(view);
       return;
     }
@@ -505,6 +524,9 @@ export function createBasisWebHost(options = {}) {
         return;
       }
       resolvedUrl = encodeAssetUrl(assetBaseUrl, check.path);
+      if (cacheBust > 0) {
+        resolvedUrl += `${resolvedUrl.includes("?") ? "&" : "?"}v=${cacheBust}`;
+      }
     } else if (op.source.startsWith("memory://")) {
       const idStr = op.source.slice("memory://".length);
       const imgId = parseStrictPositiveInt(idStr, MAX_IMAGE_ID);
@@ -1400,6 +1422,7 @@ export function createBasisWebHost(options = {}) {
   }
 
   const globalListeners = [];
+  let globalListenersAttached = false;
   function addGlobalListener(target, type, fn, capture = true) {
     if (target && typeof target.addEventListener === "function") {
       target.addEventListener(type, fn, capture);
@@ -1413,6 +1436,7 @@ export function createBasisWebHost(options = {}) {
       }
     }
     globalListeners.length = 0;
+    globalListenersAttached = false;
   }
 
   function clearSuppressNextDragClick() {
@@ -1635,31 +1659,36 @@ export function createBasisWebHost(options = {}) {
     }
   };
 
-  addGlobalListener(container, "click", onContainerClickCapture, true);
-  addGlobalListener(container, "pointerdown", onContainerPointerDown, true);
-  addGlobalListener(container, "pointerup", onGlobalPointerEnd, true);
-  addGlobalListener(container, "pointercancel", onGlobalPointerEnd, true);
-  addGlobalListener(container, "pointermove", onGlobalPointerMove, true);
-  addGlobalListener(container, "touchend", onGlobalTouchEnd, true);
-  addGlobalListener(container, "touchcancel", onGlobalTouchEnd, true);
-  addGlobalListener(container, "focusin", onContainerFocusIn, true);
-  addGlobalListener(container, "keydown", onGlobalKeyDown, false);
-  if (doc && doc !== container) {
-    addGlobalListener(doc, "pointermove", onGlobalPointerMove, true);
-    addGlobalListener(doc, "pointerup", onGlobalPointerEnd, true);
-    addGlobalListener(doc, "pointercancel", onGlobalPointerEnd, true);
-    addGlobalListener(doc, "touchend", onGlobalTouchEnd, true);
-    addGlobalListener(doc, "touchcancel", onGlobalTouchEnd, true);
-    addGlobalListener(doc, "keydown", onGlobalKeyDown, false);
+  function attachGlobalListeners() {
+    if (globalListenersAttached) return;
+    addGlobalListener(container, "click", onContainerClickCapture, true);
+    addGlobalListener(container, "pointerdown", onContainerPointerDown, true);
+    addGlobalListener(container, "pointerup", onGlobalPointerEnd, true);
+    addGlobalListener(container, "pointercancel", onGlobalPointerEnd, true);
+    addGlobalListener(container, "pointermove", onGlobalPointerMove, true);
+    addGlobalListener(container, "touchend", onGlobalTouchEnd, true);
+    addGlobalListener(container, "touchcancel", onGlobalTouchEnd, true);
+    addGlobalListener(container, "focusin", onContainerFocusIn, true);
+    addGlobalListener(container, "keydown", onGlobalKeyDown, false);
+    if (doc && doc !== container) {
+      addGlobalListener(doc, "pointermove", onGlobalPointerMove, true);
+      addGlobalListener(doc, "pointerup", onGlobalPointerEnd, true);
+      addGlobalListener(doc, "pointercancel", onGlobalPointerEnd, true);
+      addGlobalListener(doc, "touchend", onGlobalTouchEnd, true);
+      addGlobalListener(doc, "touchcancel", onGlobalTouchEnd, true);
+      addGlobalListener(doc, "keydown", onGlobalKeyDown, false);
+    }
+    if (win && win !== container && win !== doc) {
+      addGlobalListener(win, "pointermove", onGlobalPointerMove, true);
+      addGlobalListener(win, "pointerup", onGlobalPointerEnd, true);
+      addGlobalListener(win, "pointercancel", onGlobalPointerEnd, true);
+      addGlobalListener(win, "touchend", onGlobalTouchEnd, true);
+      addGlobalListener(win, "touchcancel", onGlobalTouchEnd, true);
+      addGlobalListener(win, "keydown", onGlobalKeyDown, false);
+    }
+    globalListenersAttached = true;
   }
-  if (win && win !== container && win !== doc) {
-    addGlobalListener(win, "pointermove", onGlobalPointerMove, true);
-    addGlobalListener(win, "pointerup", onGlobalPointerEnd, true);
-    addGlobalListener(win, "pointercancel", onGlobalPointerEnd, true);
-    addGlobalListener(win, "touchend", onGlobalTouchEnd, true);
-    addGlobalListener(win, "touchcancel", onGlobalTouchEnd, true);
-    addGlobalListener(win, "keydown", onGlobalKeyDown, false);
-  }
+  attachGlobalListeners();
 
   function cancelPendingWake() {
     if (!rafScheduled) return;
@@ -1732,6 +1761,68 @@ export function createBasisWebHost(options = {}) {
     };
   }
 
+  function normalizeEnvPayload(env = {}) {
+    return {
+      width: Number.isFinite(env.width) && env.width > 0 ? env.width : currentEnv.width,
+      height: Number.isFinite(env.height) && env.height > 0 ? env.height : currentEnv.height,
+      scale: Number.isFinite(env.scale) && env.scale > 0 ? env.scale : currentEnv.scale,
+      darkMode: Boolean(env.darkMode),
+      safeTop: Number.isFinite(env.safeTop) && env.safeTop >= 0 ? env.safeTop : 0,
+      safeLeft: Number.isFinite(env.safeLeft) && env.safeLeft >= 0 ? env.safeLeft : 0,
+      safeBottom: Number.isFinite(env.safeBottom) && env.safeBottom >= 0 ? env.safeBottom : 0,
+      safeRight: Number.isFinite(env.safeRight) && env.safeRight >= 0 ? env.safeRight : 0,
+      keyboardInset: Number.isFinite(env.keyboardInset) && env.keyboardInset >= 0 ? env.keyboardInset : 0,
+      fontScale: Number.isFinite(env.fontScale) && env.fontScale > 0 ? env.fontScale : 1,
+    };
+  }
+
+  function extractRecordablePayload(kind, payload) {
+    switch (kind) {
+      case UplinkKind.Press:
+      case UplinkKind.TextInputSubmit:
+        return {};
+      case UplinkKind.PointerDown:
+      case UplinkKind.PointerUp:
+      case UplinkKind.PointerCancel:
+        return { x: payload.x, y: payload.y };
+      case UplinkKind.EnvironmentChanged:
+        return normalizeEnvPayload(payload);
+      case UplinkKind.ScrollChanged:
+        return {
+          offsetX: payload.offsetX ?? 0,
+          offsetY: payload.offsetY ?? 0,
+          viewportW: payload.viewportW ?? 0,
+          viewportH: payload.viewportH ?? 0,
+          dragging: Boolean(payload.dragging),
+          decelerating: Boolean(payload.decelerating),
+        };
+      case UplinkKind.TextInputSnapshot:
+        return {
+          text: typeof payload.text === "string" ? payload.text : "",
+          selStart: payload.selStart | 0,
+          selEnd: payload.selEnd | 0,
+          markedStart: payload.markedStart === undefined ? -1 : (payload.markedStart | 0),
+          markedEnd: payload.markedEnd === undefined ? -1 : (payload.markedEnd | 0),
+          focused: Boolean(payload.focused),
+        };
+      case UplinkKind.TextInputFocus:
+        return { focused: Boolean(payload.focused) };
+      case UplinkKind.NavTransaction:
+        return {
+          transactionId: payload.transactionId | 0,
+          phase: payload.phase | 0,
+          progress: payload.progress ?? 0,
+        };
+      case UplinkKind.CanvasA11yAction:
+        return {
+          itemId: payload.itemId | 0,
+          action: payload.action | 0,
+        };
+      default:
+        return null;
+    }
+  }
+
   function sendEvent(kind, viewId, extra = {}) {
     if (disposed || !bridge || instanceId <= 0) return false;
     const seq = nextEventSeq;
@@ -1750,7 +1841,26 @@ export function createBasisWebHost(options = {}) {
     } catch {
       return false;
     }
-    return bridge.enqueueEvent(instanceId, u8, u8.byteLength) === 1;
+    const ok = bridge.enqueueEvent(instanceId, u8, u8.byteLength) === 1;
+    if (ok) {
+      if (kind === UplinkKind.EnvironmentChanged && viewId === 0) {
+        currentEnv = normalizeEnvPayload(payload);
+      }
+      if (!isReplayingEvent && typeof onEventSent === "function") {
+        const cleanPayload = extractRecordablePayload(kind, payload);
+        if (cleanPayload !== null) {
+          const targetView = viewId > 0 ? views.get(viewId) : null;
+          onEventSent({
+            kind,
+            viewId,
+            viewKind: targetView ? targetView.kind : 0,
+            a11yLabel: targetView ? (targetView.a11yLabel || "") : "",
+            payload: cleanPayload,
+          });
+        }
+      }
+    }
+    return ok;
   }
 
   function attachViewListeners(view) {
@@ -3060,6 +3170,7 @@ export function createBasisWebHost(options = {}) {
     if (nextBridge) bridge = nextBridge;
     if (!bridge) throw new TypeError("No bridge attached to BasisWebHost");
     disposed = false;
+    attachGlobalListeners();
     installGlobalHost();
     hostGen = env.hostGen ?? 1;
     lastSeq = 0;
@@ -3073,6 +3184,18 @@ export function createBasisWebHost(options = {}) {
     const safeRight = env.safeRight ?? 0;
     const keyboardInset = env.keyboardInset ?? 0;
     const fontScale = env.fontScale ?? 1;
+    currentEnv = normalizeEnvPayload({
+      width,
+      height,
+      scale,
+      darkMode: Boolean(darkMode),
+      safeTop,
+      safeLeft,
+      safeBottom,
+      safeRight,
+      keyboardInset,
+      fontScale,
+    });
 
     container.style.width = `${width}px`;
     container.style.height = `${height}px`;
@@ -3143,7 +3266,283 @@ export function createBasisWebHost(options = {}) {
     }
     container.style.width = `${width}px`;
     container.style.height = `${height}px`;
+    currentEnv = normalizeEnvPayload({
+      width,
+      height,
+      scale,
+      darkMode: Boolean(darkMode),
+      safeTop,
+      safeLeft,
+      safeBottom,
+      safeRight,
+      keyboardInset,
+      fontScale,
+    });
     return bridge.flush(instanceId);
+  }
+
+  function refreshAssets(nextVersion = 0) {
+    if (disposed) return 0;
+    if (Number.isInteger(nextVersion) && nextVersion > assetCacheBust) {
+      assetCacheBust = nextVersion;
+    } else {
+      assetCacheBust += 1;
+    }
+    let refreshed = 0;
+    for (const v of views.values()) {
+      if (
+        !v.detached &&
+        v.kind === ViewKind.Image &&
+        typeof v.imageSource === "string" &&
+        v.imageSource.startsWith("asset://")
+      ) {
+        startImageLoad(
+          v,
+          {
+            requestId: v.imageRequestId,
+            source: v.imageSource,
+            tintRgba: v.imageTintRgba,
+          },
+          { forceReload: true, cacheBust: assetCacheBust }
+        );
+        refreshed += 1;
+      }
+    }
+    return refreshed;
+  }
+
+  function applyReplayEvent(entry) {
+    if (disposed || !bridge || instanceId <= 0) {
+      return { ok: false, reason: "host_disposed", detail: "Host is disposed or unmounted" };
+    }
+    if (!entry || typeof entry !== "object") {
+      return { ok: false, reason: "invalid_entry", detail: "Replay entry must be an object" };
+    }
+    const kind = entry.kind | 0;
+    const viewId = entry.viewId | 0;
+    const expectedViewKind = Number.isInteger(entry.viewKind) ? entry.viewKind : 0;
+    const payload = entry.payload && typeof entry.payload === "object" ? entry.payload : {};
+
+    let targetView = null;
+    if (kind === UplinkKind.EnvironmentChanged) {
+      if (viewId !== 0) {
+        return { ok: false, reason: "invalid_view_id", detail: "EnvironmentChanged requires viewId=0" };
+      }
+    } else {
+      if (viewId <= 0) {
+        return { ok: false, reason: "invalid_view_id", detail: `Invalid viewId=${viewId}` };
+      }
+      targetView = views.get(viewId) ?? null;
+      if (!targetView || targetView.detached) {
+        return { ok: false, reason: "view_missing", detail: `View #${viewId} not found in current tree` };
+      }
+      if (expectedViewKind > 0 && targetView.kind !== expectedViewKind) {
+        return {
+          ok: false,
+          reason: "view_kind_mismatch",
+          detail: `View #${viewId} kind changed from ${expectedViewKind} to ${targetView.kind}`,
+        };
+      }
+    }
+
+    isReplayingEvent = true;
+    try {
+      let enqueued = false;
+      switch (kind) {
+        case UplinkKind.EnvironmentChanged: {
+          const nextEnv = normalizeEnvPayload(payload);
+          enqueued = sendEvent(kind, 0, nextEnv);
+          if (enqueued) {
+            container.style.width = `${nextEnv.width}px`;
+            container.style.height = `${nextEnv.height}px`;
+          }
+          break;
+        }
+        case UplinkKind.Press:
+          if (isInIsolatedSubtree(targetView)) {
+            return { ok: false, reason: "view_isolated", detail: `View #${viewId} is isolated` };
+          }
+          enqueued = sendEvent(kind, viewId);
+          break;
+        case UplinkKind.PointerDown:
+        case UplinkKind.PointerUp:
+        case UplinkKind.PointerCancel:
+          if (isInIsolatedSubtree(targetView)) {
+            return { ok: false, reason: "view_isolated", detail: `View #${viewId} is isolated` };
+          }
+          enqueued = sendEvent(kind, viewId, { x: payload.x ?? 0, y: payload.y ?? 0 });
+          break;
+        case UplinkKind.ScrollChanged: {
+          if (targetView.kind !== ViewKind.ScrollView) {
+            return { ok: false, reason: "view_kind_mismatch", detail: `View #${viewId} is not a ScrollView` };
+          }
+          const ox = Number.isFinite(payload.offsetX) && payload.offsetX >= 0 ? payload.offsetX : 0;
+          const oy = Number.isFinite(payload.offsetY) && payload.offsetY >= 0 ? payload.offsetY : 0;
+          armScrollSuppression(targetView, ox, oy);
+          targetView.el.scrollLeft = ox;
+          targetView.el.scrollTop = oy;
+          scrollEventsSent += 1;
+          enqueued = sendEvent(kind, viewId, {
+            offsetX: ox,
+            offsetY: oy,
+            viewportW: Number.isFinite(payload.viewportW) && payload.viewportW >= 0 ? payload.viewportW : Math.max(0, targetView.width),
+            viewportH: Number.isFinite(payload.viewportH) && payload.viewportH >= 0 ? payload.viewportH : Math.max(0, targetView.height),
+            dragging: Boolean(payload.dragging),
+            decelerating: Boolean(payload.decelerating),
+          });
+          break;
+        }
+        case UplinkKind.TextInputFocus: {
+          if (targetView.kind !== ViewKind.TextField && targetView.kind !== ViewKind.MultilineTextField) {
+            return { ok: false, reason: "view_kind_mismatch", detail: `View #${viewId} is not a text input` };
+          }
+          const wantFocus = Boolean(payload.focused);
+          if (wantFocus && isInIsolatedSubtree(targetView)) {
+            return { ok: false, reason: "view_isolated", detail: `Text input #${viewId} is isolated` };
+          }
+          targetView.installingInput = true;
+          try {
+            if (wantFocus) {
+              targetView.savedFocusForRestore = false;
+              if (doc.activeElement !== targetView.el && typeof targetView.el.focus === "function") {
+                targetView.el.focus();
+              }
+              targetView.lastFocused = true;
+              focusedTextViewId = targetView.viewId;
+            } else {
+              if (doc.activeElement === targetView.el && typeof targetView.el.blur === "function") {
+                targetView.el.blur();
+              }
+              clearTextInputCompositionAndFocus(targetView);
+            }
+          } finally {
+            targetView.installingInput = false;
+          }
+          enqueued = sendEvent(kind, viewId, { focused: wantFocus });
+          break;
+        }
+        case UplinkKind.TextInputSnapshot: {
+          if (targetView.kind !== ViewKind.TextField && targetView.kind !== ViewKind.MultilineTextField) {
+            return { ok: false, reason: "view_kind_mismatch", detail: `View #${viewId} is not a text input` };
+          }
+          if (isInIsolatedSubtree(targetView)) {
+            return { ok: false, reason: "view_isolated", detail: `Text input #${viewId} is isolated` };
+          }
+          const text = typeof payload.text === "string" ? payload.text : "";
+          const len = text.length;
+          const ss = Math.max(0, Math.min(payload.selStart | 0, len));
+          const se = Math.max(ss, Math.min(payload.selEnd | 0, len));
+          const ms = payload.markedStart === undefined ? -1 : (payload.markedStart | 0);
+          const me = payload.markedEnd === undefined ? -1 : (payload.markedEnd | 0);
+          const focused = Boolean(payload.focused);
+          if (targetView.localVersion < 0x7fffffff) {
+            targetView.localVersion += 1;
+          }
+          targetView.installingInput = true;
+          try {
+            targetView.el.value = text;
+            if (typeof targetView.el.setSelectionRange === "function") {
+              try {
+                targetView.el.setSelectionRange(ss, se);
+              } catch {
+                // Ignore selection errors on unsupported input types.
+              }
+            }
+            targetView.lastSentText = text;
+            targetView.lastSentSelStart = ss;
+            targetView.lastSentSelEnd = se;
+            targetView.lastSentMarkedStart = ms;
+            targetView.lastSentMarkedEnd = me;
+            targetView.isComposing = ms >= 0 && me >= ms && me <= len;
+            targetView.markedStart = ms;
+            targetView.markedEnd = me;
+            if (focused) {
+              if (doc.activeElement !== targetView.el && typeof targetView.el.focus === "function") {
+                targetView.el.focus();
+              }
+              targetView.lastFocused = true;
+              focusedTextViewId = targetView.viewId;
+            }
+          } finally {
+            targetView.installingInput = false;
+          }
+          enqueued = sendEvent(kind, viewId, {
+            version: targetView.localVersion,
+            text,
+            selStart: ss,
+            selEnd: se,
+            markedStart: ms,
+            markedEnd: me,
+            focused,
+          });
+          break;
+        }
+        case UplinkKind.TextInputSubmit:
+          if (targetView.kind !== ViewKind.TextField && targetView.kind !== ViewKind.MultilineTextField) {
+            return { ok: false, reason: "view_kind_mismatch", detail: `View #${viewId} is not a text input` };
+          }
+          textSubmitsSent += 1;
+          enqueued = sendEvent(kind, viewId);
+          break;
+        case UplinkKind.NavTransaction: {
+          if (
+            targetView.kind !== ViewKind.NavigationStack &&
+            targetView.kind !== ViewKind.BottomSheet &&
+            targetView.kind !== ViewKind.ModalDialog
+          ) {
+            return { ok: false, reason: "view_kind_mismatch", detail: `View #${viewId} is not a nav/overlay container` };
+          }
+          const txId = payload.transactionId | 0;
+          const phase = payload.phase | 0;
+          const progress = Number.isFinite(payload.progress) ? payload.progress : 0;
+          noteObservedNavTxId(viewId, txId);
+          navTransactionsSent += 1;
+          enqueued = sendEvent(kind, viewId, {
+            transactionId: txId,
+            phase,
+            progress,
+          });
+          if (enqueued) {
+            if (phase === NavTransactionPhase.Start || phase === NavTransactionPhase.Progress) {
+              targetView.activeGestureTxId = txId;
+            } else if (phase === NavTransactionPhase.Commit || phase === NavTransactionPhase.Cancel) {
+              if (targetView.activeGestureTxId === txId) {
+                targetView.activeGestureTxId = 0;
+              }
+            }
+          }
+          break;
+        }
+        case UplinkKind.CanvasA11yAction:
+          if (targetView.kind !== ViewKind.CanvasView) {
+            return { ok: false, reason: "view_kind_mismatch", detail: `View #${viewId} is not a CanvasView` };
+          }
+          enqueued = sendEvent(kind, viewId, {
+            itemId: payload.itemId | 0,
+            action: payload.action | 0,
+          });
+          break;
+        default:
+          return { ok: false, reason: "unsupported_kind", detail: `Unsupported replay kind=${kind}` };
+      }
+
+      if (!enqueued) {
+        return { ok: false, reason: "enqueue_rejected", detail: `Failed to enqueue kind=${kind} viewId=${viewId}` };
+      }
+      const flushed = flush();
+      if (flushed !== 1) {
+        return { ok: false, reason: "flush_failed", detail: `flush() returned ${flushed}` };
+      }
+      return { ok: true };
+    } catch (err) {
+      return {
+        ok: false,
+        reason: "exception",
+        detail: err instanceof Error ? err.message : String(err),
+      };
+    } finally {
+      isReplayingEvent = false;
+    }
   }
 
   function dispose() {
@@ -3252,6 +3651,9 @@ export function createBasisWebHost(options = {}) {
     sendEvent,
     requestFrame,
     unregisterWake,
+    applyReplayEvent,
+    refreshAssets,
+    getEnvironment: () => ({ ...currentEnv }),
     setRejectNext(flag) {
       rejectNext = Boolean(flag);
     },
