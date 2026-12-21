@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 0/3
-cycle: 1/6
+cycle: 2/6
 current-milestone: M-02
 milestones: 1/4
 risks: 3/5
-progress: m02_env_checks_remaining(down): 5, 0 || 4
+progress: m02_blocking_defects_remaining(down): 5, 0 || 4, 0 || 2
 reentries: 0
-next-step: M-02.S1（toolbar.js 移动端环境模拟控制栏、host.js visualScale 坐标换算、快捷键/安全区/软键盘/大字号滑块与 M-02 4 项回归）
+next-step: M-02.S1（修复 DEF-M02-01 macOS Option+D 快捷键与 DEF-M02-02 Step/Reset 工具栏同步收口，补先红后绿回归并重新提审 M-02）
 ```
 
 # Phase 2 Web 预览调试工具链与确定性 HMR 事件重放 — 设计文档

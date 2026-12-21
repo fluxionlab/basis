@@ -1,0 +1,20 @@
+DEF-M02-01 GREEN: {"beforeDark":false,"afterDark":true,"defaultPrevented":true}
+DEF-M02-02 GREEN (Step): {"hostEnv":{"w":375,"dark":false,"kb":0},"toolbarEnv":{"w":375,"dark":false,"kb":0},"viewportW":"375px","frameW":"375px","kbOverlayHidden":true,"presetVal":"iphone-se","darkText":"Light"}
+DEF-M02-02 GREEN (Reset): {"hostEnv":{"w":375,"dark":false,"kb":0},"toolbarEnv":{"w":375,"dark":false,"kb":0},"viewportW":"375px","frameW":"375px","kbOverlayHidden":true}
+=== check-ui-facade.py ===
+UI facade check passed: ui_values=18 ui_types=39 ui_methods=436 builders=11 blueprints=7 leaked=0 ignore_hits=0 unknown=0
+=== node --check ===
+OK syntax: platforms/web_ui/host.js
+OK syntax: platforms/web_ui/main.js
+OK syntax: platforms/web_ui/replay.js
+OK syntax: platforms/web_ui/text_measurer.js
+OK syntax: platforms/web_ui/toolbar.js
+OK syntax: platforms/web_ui/wire.js
+=== R8 redlines ===
+OK: 0 .c/.h in platforms/web_ui/
+OK: .deps/delta clean
+OK: .deps/layout clean
+OK: .deps/locus clean
+OK: .deps/headless clean
+OK: 0 private absolute paths
+OK: 0 locked/mbti files modified
