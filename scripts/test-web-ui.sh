@@ -3460,35 +3460,172 @@ function recSetScrollProps(viewId, flags, cw, ch, ox, oy) {
 
   assert.equal(sHost.dispose().ok, true);
 
-  // 3. DEF-04 regression: real media_forms_root focus() auto-scroll below fold must PRESERVE focus!
-  const fDoc = createScrollTestDoc({ simulateFocusAutoScroll: true });
-  const fRaf = new Map();
-  let fNext = 1;
-  const fWin = {
-    requestAnimationFrame(cb) { const id = fNext++; fRaf.set(id, cb); return id; },
-    cancelAnimationFrame(id) { fRaf.delete(id); },
-    setTimeout,
-    clearTimeout,
+  // 3. DEF-04 & DEF-06 regression: real media_forms_root focus() auto-scroll below fold must PRESERVE focus,
+  //    even after non-scrolling background taps (pointerdown+pointerup/pointercancel) or boundary wheel/touchmove!
+  const runMediaFormsFocusSequence = async (label, preGestureFn, expectDragClearedBeforeFocus = false) => {
+    const fDoc = createScrollTestDoc({ simulateFocusAutoScroll: true });
+    const fRaf = new Map();
+    let fNext = 1;
+    const fWin = {
+      requestAnimationFrame(cb) { const id = fNext++; fRaf.set(id, cb); return id; },
+      cancelAnimationFrame(id) { fRaf.delete(id); },
+      setTimeout,
+      clearTimeout,
+    };
+    const drainFRaf = () => { const b = Array.from(fRaf.values()); fRaf.clear(); for (const cb of b) cb(); };
+    const fHost = hostMod.createBasisWebHost({ container: fDoc.viewport, doc: fDoc, win: fWin });
+    const fEnv = loadBundleWithHost(builtinBundlePath, fHost.adapter);
+    const blurFocusEvents = [];
+    const origEnqueue = fEnv.bridge.enqueueEvent.bind(fEnv.bridge);
+    const wrappedBridge = {
+      ...fEnv.bridge,
+      enqueueEvent(inst, u8, len) {
+        const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+        const kind = dv.getInt32(24, true);
+        if (kind === 10 /* TextInputFocus */ && dv.getInt32(32, true) === 0) {
+          blurFocusEvents.push(dv.getInt32(20, true));
+        }
+        return origEnqueue(inst, u8, len);
+      },
+    };
+    assert.equal(fEnv.bridge.selectRoot(5), 1);
+    assert(fHost.mount(wrappedBridge, { hostGen: 1, width: 390, height: 844, scale: 2 }) > 0);
+    const fPwd = fHost.findByLabel("PasswordField");
+    const fSv = fHost.findByLabel("MediaFormsScroll");
+    assert(fPwd && fSv);
+
+    await preGestureFn(fSv, fHost, fDoc, drainFRaf);
+    drainFRaf();
+    if (expectDragClearedBeforeFocus) {
+      assert.equal(fSv.userScrollDragging, false, `${label}: userScrollDragging must already be false before focus()`);
+    }
+    const blursBefore = blurFocusEvents.length;
+    fPwd.el.focus(); // triggers native auto-scroll + scroll event
+    drainFRaf();
+    assert(fSv.el.scrollTop > 0, `${label}: focus() auto-scroll must scroll MediaFormsScroll (>0), got ${fSv.el.scrollTop}`);
+    assert.equal(fDoc.activeElement, fPwd.el, `${label}: focus() auto-scroll must NEVER blur PasswordField`);
+    assert.equal(fHost.getStats().blurOnScrollCount, 0, `${label}: non-gesture auto-scroll must not increment blurOnScrollCount`);
+    assert.equal(blurFocusEvents.length, blursBefore, `${label}: must not emit TextInputFocus(focused=false) during auto-scroll`);
+
+    // Positive check: user wheel gesture after focus DOES blur PasswordField & emit TextInputFocus(focused=false)
+    fSv.el.dispatchEvent({ type: "wheel", deltaX: 0, deltaY: 120 });
+    drainFRaf();
+    assert.equal(fDoc.activeElement, null, `${label}: user wheel gesture must blur PasswordField`);
+    assert.equal(fHost.getStats().blurOnScrollCount, 1);
+    assert.equal(blurFocusEvents.length, blursBefore + 1);
+    const disp = fHost.dispose();
+    assert.equal(disp.ok, true, `${label}: dispose must be clean: ${JSON.stringify(disp)}`);
+    assert.equal(disp.pendingTimers, 0, `${label}: dispose must cancel all pending timers`);
   };
-  const drainFRaf = () => { const b = Array.from(fRaf.values()); fRaf.clear(); for (const cb of b) cb(); };
-  const fHost = hostMod.createBasisWebHost({ container: fDoc.viewport, doc: fDoc, win: fWin });
-  const fEnv = loadBundleWithHost(builtinBundlePath, fHost.adapter);
-  assert.equal(fEnv.bridge.selectRoot(5), 1);
-  assert(fHost.mount(fEnv.bridge, { hostGen: 1, width: 390, height: 844, scale: 2 }) > 0);
-  const fPwd = fHost.findByLabel("PasswordField");
-  const fSv = fHost.findByLabel("MediaFormsScroll");
-  assert(fPwd && fSv);
-  fPwd.el.focus(); // triggers native auto-scroll scrollTop=414 + scroll event
-  drainFRaf();
-  assert(fSv.el.scrollTop > 0, `DEF-04 focus() auto-scroll must scroll MediaFormsScroll (>0), got ${fSv.el.scrollTop}`);
-  assert.equal(fDoc.activeElement, fPwd.el, "DEF-04 focus() auto-scroll must NEVER blur PasswordField");
-  assert.equal(fHost.getStats().blurOnScrollCount, 0, "DEF-04 non-gesture auto-scroll must not increment blurOnScrollCount");
-  // Now user wheel scroll DOES blur PasswordField!
-  fSv.el.dispatchEvent({ type: "wheel" });
-  drainFRaf();
-  assert.equal(fDoc.activeElement, null, "DEF-04 user wheel gesture must blur PasswordField");
-  assert.equal(fHost.getStats().blurOnScrollCount, 1);
-  assert.equal(fHost.dispose().ok, true);
+
+  await runMediaFormsFocusSequence("DEF-06 background tap (pointerdown+pointerup)", (sv) => {
+    sv.el.dispatchEvent({ type: "pointerdown" });
+    sv.el.dispatchEvent({ type: "pointerup" });
+  }, true);
+  await runMediaFormsFocusSequence("DEF-04 direct focus()", () => {}, true);
+  await runMediaFormsFocusSequence("DEF-06 background tap cancel (pointerdown+pointercancel)", (sv) => {
+    sv.el.dispatchEvent({ type: "pointerdown" });
+    sv.el.dispatchEvent({ type: "pointercancel" });
+  }, true);
+  await runMediaFormsFocusSequence("DEF-06 top-boundary overscroll wheel (deltaY=-120)", (sv) => {
+    sv.el.dispatchEvent({ type: "wheel", deltaX: 0, deltaY: -120 });
+  }, true);
+  await runMediaFormsFocusSequence("DEF-06 synthetic wheel without delta (no scroll)", (sv) => {
+    sv.el.dispatchEvent({ type: "wheel" });
+  }, false);
+  await runMediaFormsFocusSequence("DEF-06 boundary touchmove (no scroll)", (sv) => {
+    sv.el.dispatchEvent({ type: "touchmove" });
+  }, false);
+  await runMediaFormsFocusSequence("DEF-06 boundary touchmove + touchend (no scroll)", (sv) => {
+    sv.el.dispatchEvent({ type: "touchmove" });
+    sv.el.dispatchEvent({ type: "touchend" });
+  }, true);
+  await runMediaFormsFocusSequence("DEF-06 unconsumed touchmove TTL auto-expiry", async (sv) => {
+    sv.el.dispatchEvent({ type: "touchmove" });
+    assert.equal(sv.userScrollDragging, true);
+    await new Promise((r) => setTimeout(r, 140));
+  }, true);
+
+  // Active scrollbar drag (pointerdown held -> scroll -> pointerup) MUST still report dragging=true and blur,
+  // and downlink SetTextInputProps(focused=true) after boundary touchmove MUST preserve focus!
+  {
+    const dragEvents = [];
+    const dBridge = {
+      mount: () => 1, flush: () => 1, reconnect: () => 1, dispose: () => 1,
+      enqueueEvent(_inst, u8) {
+        const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+        const kind = dv.getInt32(24, true);
+        if (kind === 8) {
+          dragEvents.push({
+            kind,
+            offsetY: dv.getFloat64(40, true),
+            dragging: (dv.getInt32(28, true) & 1) !== 0,
+          });
+        }
+        return 1;
+      },
+    };
+    const dDoc = createScrollTestDoc({ simulateFocusAutoScroll: true });
+    const dHost = hostMod.createBasisWebHost({ container: dDoc.viewport, doc: dDoc, win: { setTimeout, clearTimeout }, bridge: dBridge });
+    dHost.mount(dBridge, { hostGen: 1 });
+    const recInsert = (parentId, childId, index) => {
+      const b = new ArrayBuffer(24); const dv = new DataView(b);
+      dv.setUint16(0, 2, true); dv.setUint16(2, 0, true); dv.setInt32(4, 24, true);
+      dv.setInt32(8, parentId, true); dv.setInt32(12, childId, true); dv.setInt32(16, index, true);
+      dv.setInt32(20, 0, true);
+      return new Uint8Array(b);
+    };
+    const recSetInputFocus = (viewId, focused, basisVer) => {
+      const b = new ArrayBuffer(64); const dv = new DataView(b);
+      dv.setUint16(0, 11, true); dv.setUint16(2, 0, true); dv.setInt32(4, 64, true);
+      dv.setInt32(8, viewId, true);
+      dv.setInt32(12, basisVer, true);
+      dv.setInt32(16, 0, true); dv.setInt32(20, 0, true);
+      dv.setInt32(24, -1, true); dv.setInt32(28, -1, true);
+      dv.setInt32(32, (focused ? 1 : 0) | 8, true); // TEXT_INPUT_FLAG_FOCUSED | TEXT_INPUT_FLAG_EDITABLE
+      dv.setInt32(36, 0, true);
+      dv.setUint32(40, 0x111111ff, true);
+      dv.setUint32(44, 0, true);
+      dv.setFloat64(48, 14, true);
+      dv.setInt32(56, 0, true); dv.setInt32(60, 0, true);
+      return new Uint8Array(b);
+    };
+    assert.equal(dHost.submit(encodeFrame({
+      hostGen: 1, frameSeq: 1, baseSeq: 0, flags: 1,
+      records: [
+        recCreateView(30, 8), // ScrollView
+        recCreateView(31, 9), // TextField
+        recInsert(0, 30, 0),
+        recInsert(30, 31, 0),
+        recSetLayoutFrame(30, 0, 0, 390, 800),
+        recSetLayoutFrame(31, 0, 900, 350, 44),
+        recSetScrollProps(30, 4, 390, 2000, 0, 0),
+      ],
+    })), 1);
+    const dSv = dHost.getView(30);
+    const dTf = dHost.getView(31);
+    // 1) Active scrollbar drag (pointerdown held -> scroll -> pointerup)
+    dSv.el.dispatchEvent({ type: "pointerdown" });
+    assert.equal(dSv.userScrollDragging, true);
+    dSv.el.scrollTop = 120;
+    dSv.el.dispatchEvent({ type: "scroll" });
+    assert.equal(dragEvents.length, 1);
+    assert.equal(dragEvents[0].dragging, true, "active scrollbar drag must report dragging=true");
+    dSv.el.dispatchEvent({ type: "pointerup" });
+    assert.equal(dSv.userScrollDragging, false, "pointerup must clear scrollbar drag state");
+    // 2) Boundary touchmove followed by downlink SetTextInputProps(focused=true) auto-scroll preserves focus!
+    dSv.el.scrollTop = 0;
+    dSv.el.dispatchEvent({ type: "touchmove" });
+    assert.equal(dHost.submit(encodeFrame({
+      hostGen: 1, frameSeq: 2, baseSeq: 1, flags: 0,
+      records: [recSetInputFocus(31, true, 1)],
+    })), 1);
+    assert.equal(dDoc.activeElement, dTf.el, "DEF-06 downlink focused=true auto-scroll after touchmove must preserve focus");
+    assert.equal(dHost.getStats().blurOnScrollCount, 0);
+    const dDisp = dHost.dispose();
+    assert.equal(dDisp.ok, true);
+    assert.equal(dDisp.pendingTimers, 0);
+  }
 
   // 4. DEF-05 regression: X/Y dual-axis fractional flooring (45.8->45, 123.7->123) and container clamping (120->80, 900->500)
   const fcScrolls = [];

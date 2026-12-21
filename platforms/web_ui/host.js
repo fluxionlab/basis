@@ -767,6 +767,100 @@ export function createBasisWebHost(options = {}) {
     }
   }
 
+  function clearUserScrollGestureTimer(view) {
+    if (view.userScrollGestureTimer) {
+      cancelTimeoutHandle(view.userScrollGestureTimer);
+      view.userScrollGestureTimer = null;
+    }
+  }
+
+  function syncUserScrollDragging(view) {
+    view.userScrollDragging = Boolean(view.userScrollPointerActive || view.userScrollGestureActive);
+  }
+
+  function clearUserScrollGesture(view) {
+    clearUserScrollGestureTimer(view);
+    view.userScrollGestureGen += 1;
+    view.userScrollGestureActive = false;
+    syncUserScrollDragging(view);
+  }
+
+  function clearUserScrollPointer(view) {
+    view.userScrollPointerActive = false;
+    syncUserScrollDragging(view);
+  }
+
+  function clearUserScrollState(view) {
+    clearUserScrollGestureTimer(view);
+    view.userScrollGestureGen += 1;
+    view.userScrollGestureActive = false;
+    view.userScrollPointerActive = false;
+    view.userScrollDragging = false;
+  }
+
+  function armUserScrollGesture(view, ttlMs = 100) {
+    clearUserScrollGestureTimer(view);
+    const gen = view.userScrollGestureGen + 1;
+    view.userScrollGestureGen = gen;
+    view.userScrollGestureActive = true;
+    syncUserScrollDragging(view);
+    view.userScrollGestureTimer = scheduleTimeout(() => {
+      if (view.userScrollGestureGen === gen) {
+        view.userScrollGestureActive = false;
+        view.userScrollGestureTimer = null;
+        syncUserScrollDragging(view);
+      }
+    }, ttlMs);
+  }
+
+  function clearAllScrollViewUserGestures() {
+    for (const v of views.values()) {
+      if (v.kind === ViewKind.ScrollView) {
+        clearUserScrollState(v);
+      }
+    }
+  }
+
+  function clearAllScrollViewPointerDrags(exceptViewId = 0) {
+    for (const v of views.values()) {
+      if (v.kind === ViewKind.ScrollView && v.viewId !== exceptViewId && v.userScrollPointerActive) {
+        clearUserScrollPointer(v);
+      }
+    }
+  }
+
+  function canWheelScroll(view, ev) {
+    if (!ev || (typeof ev.deltaX !== "number" && typeof ev.deltaY !== "number")) {
+      return true;
+    }
+    const sp = view.scrollProps;
+    const horiz = sp ? sp.horizontalEnabled : true;
+    const vert = sp ? sp.verticalEnabled : true;
+    const dx = Number.isFinite(ev.deltaX) ? ev.deltaX : 0;
+    const dy = Number.isFinite(ev.deltaY) ? ev.deltaY : 0;
+    if (dx === 0 && dy === 0) return false;
+
+    const curX = Number.isFinite(view.el.scrollLeft) ? Math.max(0, view.el.scrollLeft) : 0;
+    const curY = Number.isFinite(view.el.scrollTop) ? Math.max(0, view.el.scrollTop) : 0;
+
+    const domMaxX =
+      typeof view.el.scrollWidth === "number" && typeof view.el.clientWidth === "number"
+        ? Math.max(0, view.el.scrollWidth - view.el.clientWidth)
+        : sp && Number.isFinite(sp.contentWidth) && Number.isFinite(view.width)
+          ? Math.max(0, sp.contentWidth - view.width)
+          : Infinity;
+    const domMaxY =
+      typeof view.el.scrollHeight === "number" && typeof view.el.clientHeight === "number"
+        ? Math.max(0, view.el.scrollHeight - view.el.clientHeight)
+        : sp && Number.isFinite(sp.contentHeight) && Number.isFinite(view.height)
+          ? Math.max(0, sp.contentHeight - view.height)
+          : Infinity;
+
+    const canX = horiz && ((dx < 0 && curX > 0) || (dx > 0 && curX < domMaxX - 0.5));
+    const canY = vert && ((dy < 0 && curY > 0) || (dy > 0 && curY < domMaxY - 0.5));
+    return canX || canY;
+  }
+
   function armScrollSuppression(view, targetX, targetY) {
     clearScrollSuppressionTimer(view);
     const gen = view.scrollSuppressionGen + 1;
@@ -785,16 +879,75 @@ export function createBasisWebHost(options = {}) {
     }, 50);
   }
 
+  const globalListeners = [];
+  function addGlobalListener(target, type, fn, capture = true) {
+    if (target && typeof target.addEventListener === "function") {
+      target.addEventListener(type, fn, capture);
+      globalListeners.push([target, type, fn, capture]);
+    }
+  }
+  function removeAllGlobalListeners() {
+    for (const [target, type, fn, capture] of globalListeners) {
+      if (typeof target.removeEventListener === "function") {
+        target.removeEventListener(type, fn, capture);
+      }
+    }
+    globalListeners.length = 0;
+  }
+
   const onContainerPointerDown = (ev) => {
     if (disposed) return;
+    clearAllScrollViewPointerDrags();
     const target = ev && ev.target ? ev.target : null;
     if (!isElementInsideInteractiveFocusTarget(target)) {
       blurActiveTextInput("tap");
     }
   };
 
-  if (typeof container.addEventListener === "function") {
-    container.addEventListener("pointerdown", onContainerPointerDown, true);
+  const onGlobalPointerEnd = () => {
+    if (disposed) return;
+    clearAllScrollViewPointerDrags();
+  };
+
+  const onContainerPointerMove = (ev) => {
+    if (disposed) return;
+    if (ev && typeof ev.buttons === "number" && ev.buttons === 0) {
+      clearAllScrollViewPointerDrags();
+    }
+  };
+
+  const onGlobalTouchEnd = () => {
+    if (disposed) return;
+    for (const v of views.values()) {
+      if (v.kind === ViewKind.ScrollView && v.userScrollGestureActive) {
+        clearUserScrollGesture(v);
+      }
+    }
+  };
+
+  const onContainerFocusIn = () => {
+    if (disposed) return;
+    clearAllScrollViewUserGestures();
+  };
+
+  addGlobalListener(container, "pointerdown", onContainerPointerDown, true);
+  addGlobalListener(container, "pointerup", onGlobalPointerEnd, true);
+  addGlobalListener(container, "pointercancel", onGlobalPointerEnd, true);
+  addGlobalListener(container, "pointermove", onContainerPointerMove, true);
+  addGlobalListener(container, "touchend", onGlobalTouchEnd, true);
+  addGlobalListener(container, "touchcancel", onGlobalTouchEnd, true);
+  addGlobalListener(container, "focusin", onContainerFocusIn, true);
+  if (doc && doc !== container) {
+    addGlobalListener(doc, "pointerup", onGlobalPointerEnd, true);
+    addGlobalListener(doc, "pointercancel", onGlobalPointerEnd, true);
+    addGlobalListener(doc, "touchend", onGlobalTouchEnd, true);
+    addGlobalListener(doc, "touchcancel", onGlobalTouchEnd, true);
+  }
+  if (win && win !== container && win !== doc) {
+    addGlobalListener(win, "pointerup", onGlobalPointerEnd, true);
+    addGlobalListener(win, "pointercancel", onGlobalPointerEnd, true);
+    addGlobalListener(win, "touchend", onGlobalTouchEnd, true);
+    addGlobalListener(win, "touchcancel", onGlobalTouchEnd, true);
   }
 
   function cancelPendingWake() {
@@ -929,27 +1082,54 @@ export function createBasisWebHost(options = {}) {
     add("pointercancel", onPointer(UplinkKind.PointerCancel));
 
     if (view.kind === ViewKind.ScrollView) {
-      const clearForUserScroll = () => {
+      const clearSuppressionForUserScroll = () => {
         if (view.scrollSuppression) {
           clearScrollSuppressionTimer(view);
           view.scrollSuppression = null;
         }
-        view.userScrollDragging = true;
       };
-      add("wheel", () => {
-        clearForUserScroll();
+      add("wheel", (ev) => {
+        if (disposed || view.a11yIsolated) return;
         blurActiveTextInput("scroll");
+        if (canWheelScroll(view, ev)) {
+          clearSuppressionForUserScroll();
+          armUserScrollGesture(view);
+        }
       });
       add("touchmove", () => {
-        clearForUserScroll();
+        if (disposed || view.a11yIsolated) return;
+        clearSuppressionForUserScroll();
+        armUserScrollGesture(view);
         blurActiveTextInput("scroll");
+      });
+      add("touchend", () => {
+        if (disposed) return;
+        clearUserScrollGesture(view);
+      });
+      add("touchcancel", () => {
+        if (disposed) return;
+        clearUserScrollGesture(view);
       });
       add("pointerdown", (ev) => {
         if (disposed || view.a11yIsolated) return;
         const tgt = ev && ev.target ? ev.target : view.el;
         if (tgt === view.el) {
-          view.userScrollDragging = true;
+          clearAllScrollViewPointerDrags(view.viewId);
+          view.userScrollPointerActive = true;
+          syncUserScrollDragging(view);
         }
+      });
+      add("pointerup", () => {
+        if (disposed) return;
+        clearUserScrollPointer(view);
+      });
+      add("pointercancel", () => {
+        if (disposed) return;
+        clearUserScrollPointer(view);
+      });
+      add("lostpointercapture", () => {
+        if (disposed) return;
+        clearUserScrollPointer(view);
       });
       add("scroll", () => {
         if (disposed || view.scrollSuppressSync) return;
@@ -969,10 +1149,10 @@ export function createBasisWebHost(options = {}) {
           clearScrollSuppressionTimer(view);
           view.scrollSuppression = null;
         }
-        // Only user scroll gestures (wheel / touchmove / scrollbar pointerdown) blur focused inputs.
-        // Non-gesture scroll (e.g. browser focus() auto-scroll into view) must preserve focus (DEF-04).
-        const dragging = Boolean(view.userScrollDragging);
-        view.userScrollDragging = false;
+        // Only active user scroll gestures (wheel / touchmove / active scrollbar pointer drag)
+        // blur focused inputs. Non-gesture scroll (e.g. browser focus() auto-scroll) preserves focus (DEF-04/DEF-06).
+        const dragging = Boolean(view.userScrollPointerActive || view.userScrollGestureActive);
+        clearUserScrollGesture(view);
         if (dragging) {
           blurActiveTextInput("scroll");
         }
@@ -991,7 +1171,9 @@ export function createBasisWebHost(options = {}) {
 
     if (view.kind === ViewKind.TextField || view.kind === ViewKind.MultilineTextField) {
       add("focus", () => {
-        if (disposed || view.installingInput || view.a11yIsolated) return;
+        if (disposed) return;
+        clearAllScrollViewUserGestures();
+        if (view.installingInput || view.a11yIsolated) return;
         view.lastFocused = true;
         focusedTextViewId = view.viewId;
         sendEvent(UplinkKind.TextInputFocus, view.viewId, { focused: true });
@@ -1165,6 +1347,10 @@ export function createBasisWebHost(options = {}) {
       scrollSuppressionGen: 0,
       scrollSuppressionTimer: null,
       userScrollDragging: false,
+      userScrollPointerActive: false,
+      userScrollGestureActive: false,
+      userScrollGestureGen: 0,
+      userScrollGestureTimer: null,
       textInputProps: null,
       localVersion: 0,
       isComposing: false,
@@ -1384,6 +1570,7 @@ export function createBasisWebHost(options = {}) {
       cancelPendingImageLoad(view);
       clearScrollSuppressionTimer(view);
       view.scrollSuppression = null;
+      clearUserScrollState(view);
       if (retiredOut) {
         if (view.hasShapedText && view.shapedTextId > 0) {
           retiredOut.push(view.shapedTextId);
@@ -1637,6 +1824,7 @@ export function createBasisWebHost(options = {}) {
           v.el.setAttribute("data-content-width", String(op.contentWidth));
           v.el.setAttribute("data-content-height", String(op.contentHeight));
           if (op.applyOffsetCorrection) {
+            clearUserScrollGesture(v);
             const maxX = Math.max(0, op.contentWidth - v.width);
             const maxY = Math.max(0, op.contentHeight - v.height);
             const targetX = op.horizontalEnabled ? clampDouble(op.offsetX, 0, maxX) : 0;
@@ -1703,6 +1891,7 @@ export function createBasisWebHost(options = {}) {
 
             if (header.isFullSync || op.basisVersion >= v.localVersion) {
               if (op.focused && !v.a11yIsolated) {
+                clearAllScrollViewUserGestures();
                 if (doc.activeElement !== v.el && typeof v.el.focus === "function") {
                   v.el.focus();
                 }
@@ -1827,6 +2016,7 @@ export function createBasisWebHost(options = {}) {
           cancelPendingImageLoad(v);
           clearScrollSuppressionTimer(v);
           v.scrollSuppression = null;
+          clearUserScrollState(v);
           clearTextInputCompositionAndFocus(v);
           if (v.hasShapedText && v.shapedTextId > 0) {
             retired.push(v.shapedTextId);
@@ -1982,6 +2172,7 @@ export function createBasisWebHost(options = {}) {
         liveViews: views.size,
         liveImages: registeredImages.size,
         activeObjectUrls: activeObjectUrls.size,
+        pendingTimers: pendingTimers.size,
         retireViolations: measurer.getStats().retireViolations,
       };
     }
@@ -1992,9 +2183,7 @@ export function createBasisWebHost(options = {}) {
       clean = bridge.dispose(instanceId);
     }
     disposed = true;
-    if (typeof container.removeEventListener === "function") {
-      container.removeEventListener("pointerdown", onContainerPointerDown, true);
-    }
+    removeAllGlobalListeners();
     const retired = [];
     destroyAllViews(retired);
     for (const id of retired) {
@@ -2013,6 +2202,7 @@ export function createBasisWebHost(options = {}) {
         views.size === 0 &&
         registeredImages.size === 0 &&
         activeObjectUrls.size === 0 &&
+        pendingTimers.size === 0 &&
         mStats.retireViolations === 0,
       clean,
       instanceId: inst,
@@ -2020,6 +2210,7 @@ export function createBasisWebHost(options = {}) {
       liveViews: views.size,
       liveImages: registeredImages.size,
       activeObjectUrls: activeObjectUrls.size,
+      pendingTimers: pendingTimers.size,
       retireViolations: mStats.retireViolations,
     };
   }
@@ -2036,6 +2227,7 @@ export function createBasisWebHost(options = {}) {
       rootChildCount: rootChildren.length,
       registeredImageCount: registeredImages.size,
       activeObjectUrlCount: activeObjectUrls.size,
+      pendingTimerCount: pendingTimers.size,
       hapticCount,
       lastHapticSeq,
       lastHapticKind,
