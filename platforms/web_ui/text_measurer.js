@@ -259,7 +259,12 @@ export function createTextMeasurer(options = {}) {
   }
 
   function maybeDelete(id, entry) {
-    if (!entry.layoutHeld && entry.candidateHeld === 0 && entry.viewHeld === 0) {
+    if (
+      !entry.layoutHeld &&
+      entry.candidateHeld === 0 &&
+      entry.viewHeld === 0 &&
+      entry.drawInFlight === 0
+    ) {
       entries.delete(id);
       freed.add(id);
       totalFreed += 1;
@@ -340,6 +345,7 @@ export function createTextMeasurer(options = {}) {
       layoutHeld: true,
       candidateHeld: 0,
       viewHeld: 0,
+      drawInFlight: 0,
     };
 
     entries.set(id, entry);
@@ -415,6 +421,27 @@ export function createTextMeasurer(options = {}) {
     return true;
   }
 
+  function beginDrawFlight(id) {
+    const key = id | 0;
+    if (key <= 0 || freed.has(key)) return false;
+    const entry = entries.get(key);
+    if (!entry) return false;
+    entry.drawInFlight += 1;
+    return true;
+  }
+
+  function endDrawFlight(id) {
+    const key = id | 0;
+    const entry = entries.get(key);
+    if (!entry || entry.drawInFlight <= 0) {
+      retireViolations += 1;
+      return false;
+    }
+    entry.drawInFlight -= 1;
+    maybeDelete(key, entry);
+    return true;
+  }
+
   function get(id) {
     return entries.get(id | 0) ?? null;
   }
@@ -424,11 +451,16 @@ export function createTextMeasurer(options = {}) {
   }
 
   function getStats() {
+    let drawInFlightCount = 0;
+    for (const entry of entries.values()) {
+      drawInFlightCount += entry.drawInFlight;
+    }
     return {
       liveCount: entries.size,
       totalShaped,
       totalFreed,
       retireViolations,
+      drawInFlightCount,
       usingFallback,
     };
   }
@@ -450,6 +482,8 @@ export function createTextMeasurer(options = {}) {
     endCandidate,
     viewAcquire,
     viewRetire,
+    beginDrawFlight,
+    endDrawFlight,
     get,
     liveCount,
     getStats,

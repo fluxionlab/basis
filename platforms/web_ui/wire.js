@@ -1,3 +1,16 @@
+import {
+  LOCUS_WIRE_MAGIC,
+  LOCUS_WIRE_VERSION,
+  LOCUS_WIRE_HEADER_BYTES,
+  validateAndDecodeLocusFrame,
+} from "./locus_canvas.js";
+
+export {
+  LOCUS_WIRE_MAGIC,
+  LOCUS_WIRE_VERSION,
+  LOCUS_WIRE_HEADER_BYTES,
+};
+
 export const DOWNLINK_MAGIC = 0x55534142;
 export const UPLINK_MAGIC = 0x45554142;
 export const PROTOCOL_VERSION = 1;
@@ -9,10 +22,6 @@ export const MAX_SHAPED_TEXT_ID = 2147483647;
 export const MAX_IMAGE_ID = 2147483647;
 export const MAX_IMAGE_DIM = 16384;
 export const MAX_FONT_SCALE = 8.0;
-
-export const LOCUS_WIRE_MAGIC = 0x5344434c;
-export const LOCUS_WIRE_VERSION = 1;
-export const LOCUS_WIRE_HEADER_BYTES = 24;
 
 export const BOX_STYLE_FLAG_POINTER_EVENTS = 1;
 export const BOX_STYLE_FLAG_CLIPS_TO_BOUNDS = 2;
@@ -51,6 +60,20 @@ export const CANVAS_A11Y_ACTION_INCREMENT = 2;
 export const CANVAS_A11Y_ACTION_DECREMENT = 4;
 export const CANVAS_A11Y_ACTION_DELETE = 8;
 export const CANVAS_A11Y_ACTIONS_VALID_MASK = 15;
+
+export const CANVAS_A11Y_ACTION_CODE_ACTIVATE = 1;
+export const CANVAS_A11Y_ACTION_CODE_INCREMENT = 2;
+export const CANVAS_A11Y_ACTION_CODE_DECREMENT = 3;
+export const CANVAS_A11Y_ACTION_CODE_DELETE = 4;
+
+export const CANVAS_ARBITRATION_CONSUMED = 1;
+export const CANVAS_ARBITRATION_CAPTURED = 2;
+export const CANVAS_ARBITRATION_PREVENT_PARENT = 4;
+
+export const CANVAS_POINTER_DOWN = 1;
+export const CANVAS_POINTER_MOVE = 2;
+export const CANVAS_POINTER_UP = 3;
+export const CANVAS_POINTER_CANCEL = 4;
 
 export const IMAGE_FORMAT_RGBA8 = 1;
 export const IMAGE_FORMAT_PNG = 2;
@@ -347,24 +370,11 @@ export function validateAssetRelativePath(rel) {
   return { ok: true, path: rel };
 }
 
-function validateLocusWireHeader(wireU8) {
-  if (wireU8.byteLength === 0) return true;
-  if (wireU8.byteLength < LOCUS_WIRE_HEADER_BYTES || (wireU8.byteLength & 7) !== 0) {
-    return false;
-  }
-  const dv = new DataView(wireU8.buffer, wireU8.byteOffset, wireU8.byteLength);
-  const magic = dv.getUint32(0, true);
-  if (magic !== LOCUS_WIRE_MAGIC) return false;
-  const version = dv.getInt32(4, true);
-  if (version !== LOCUS_WIRE_VERSION) return false;
-  const damageCount = dv.getInt32(8, true);
-  const commandCount = dv.getInt32(12, true);
-  const byteLength = dv.getInt32(16, true);
-  const flags = dv.getInt32(20, true);
-  if (damageCount < 0 || commandCount < 0) return false;
-  if (byteLength !== wireU8.byteLength) return false;
-  if ((flags & ~1) !== 0) return false;
-  return true;
+function validateLocusWireHeader(wireU8, activeTextIds = null) {
+  const res = validateAndDecodeLocusFrame(wireU8, activeTextIds, {
+    decodeCommands: false,
+  });
+  return res.ok;
 }
 
 function decodeCanvasA11yNodes(u8, dv, startOff, entriesLen, nodeCount) {
@@ -902,7 +912,7 @@ export function validateAndDecodeFrame(input) {
           wireLen > 0
             ? u8.subarray(offset + idsPaddedLen, offset + idsPaddedLen + wireLen)
             : new Uint8Array(0);
-        if (!validateLocusWireHeader(wireBytes)) {
+        if (!validateLocusWireHeader(wireBytes, activeTextIds)) {
           return { ok: false, error: "INVALID_PAYLOAD" };
         }
         op = {
