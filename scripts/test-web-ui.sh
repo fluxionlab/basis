@@ -8155,6 +8155,50 @@ pub fn audit_root(ctx : @ui.ViewCtx) -> Unit {
         ..color(@ui.Color::rgb(0x0f, 0x17, 0x2a))
         ..a11y(label="Truncated Text Defect")
         .mount()
+
+        // 8. DEF-M03-02 false negative: white bg -> opacity(0.5) -> black card -> white text (~3.95:1 < 4.5:1)
+        @ui.box(c)
+        ..style(@layout.flex_column().with_size(@layout.px(240.0), @layout.px(40.0)))
+        ..opacity(0.5)
+        ..children(oc => {
+          @ui.box(oc)
+          ..style(@layout.flex_column().with_size(@layout.px(240.0), @layout.px(40.0)))
+          ..background(@ui.Color::rgb(0x00, 0x00, 0x00))
+          ..children(ic => {
+            @ui.static_text(ic, "Nested Opacity Defect")
+            ..font_size(14.0)
+            ..color(@ui.Color::rgb(0xff, 0xff, 0xff))
+            ..a11y(label="Nested Opacity Defect")
+            .mount()
+          })
+          .mount()
+        })
+        .mount()
+
+        // 9. DEF-M03-02 false positive: black bg -> opacity(0.5) -> white card -> black text (~5.32:1 >= 4.5:1)
+        @ui.box(c)
+        ..style(@layout.flex_column().with_size(@layout.px(240.0), @layout.px(40.0)))
+        ..background(@ui.Color::rgb(0x00, 0x00, 0x00))
+        ..children(bc => {
+          @ui.box(bc)
+          ..style(@layout.flex_column().with_size(@layout.px(240.0), @layout.px(40.0)))
+          ..opacity(0.5)
+          ..children(oc => {
+            @ui.box(oc)
+            ..style(@layout.flex_column().with_size(@layout.px(240.0), @layout.px(40.0)))
+            ..background(@ui.Color::rgb(0xff, 0xff, 0xff))
+            ..children(ic => {
+              @ui.static_text(ic, "Nested Opacity Compliant")
+              ..font_size(14.0)
+              ..color(@ui.Color::rgb(0x00, 0x00, 0x00))
+              ..a11y(label="Nested Opacity Compliant")
+              .mount()
+            })
+            .mount()
+          })
+          .mount()
+        })
+        .mount()
       })
       .mount()
     })
@@ -8325,54 +8369,92 @@ const state = await mainMod.bootWebPreview(sandbox, {
 });
 drainRaf();
 
-// Phase A: Base layer active -> MUST detect all 4 injected defects & 0 false positives on compliant controls.
+// Phase 0: Both Inspect & Audit closed -> refreshCount stays 0 (zero idle DOM rebuilds).
+assert.equal(state.inspector.getState().refreshCount, 0);
+
+// Phase A: Base layer active -> MUST detect all 5 injected defects (incl. DEF-M03-02 nested opacity) & 0 false positives.
 state.inspector.setAuditEnabled(true);
 const baseAudit = state.inspector.getLastAudit();
 const baseLabels = new Set(baseAudit.issues.map((i) => i.a11yLabel));
 assert(baseLabels.has("Tiny Defect Button"), "must detect <44pt button");
 assert(baseLabels.has("Low Contrast Defect"), "must detect low contrast text on white bg");
 assert(baseLabels.has("Composite Low Contrast Defect"), "must detect Porter-Duff composite low contrast text");
+assert(baseLabels.has("Nested Opacity Defect"), "DEF-M03-02: must detect white text inside opacity=0.5 black card over white bg");
 assert(baseLabels.has("Truncated Text Defect"), "must detect max_lines/ellipsis truncated text");
+assert(!baseLabels.has("Nested Opacity Compliant"), "DEF-M03-02: must NOT false-positive black text inside opacity=0.5 white card over black bg");
 assert(!baseLabels.has("Compliant Open Sheet"), "must NOT flag >=44pt button");
 assert(!baseLabels.has("Compliant Body Text"), "must NOT flag high contrast body text");
 assert(!baseLabels.has("Compliant Large Text"), "must NOT flag compliant large text (>=18pt, >=3.0:1)");
 assert(!baseLabels.has("Sheet Tiny Button"), "closed BottomSheet defects must NOT be scanned");
 assert.equal(baseAudit.byCategory.touch_target.length, 1);
-assert.equal(baseAudit.byCategory.contrast.length, 2);
+assert.equal(baseAudit.byCategory.contrast.length, 3);
 assert.equal(baseAudit.byCategory.truncation.length, 1);
-assert.equal(byId.get("basis-audit-overlay").children.length, 4);
+assert.equal(byId.get("basis-audit-overlay").children.length, 5);
 
-// Click an Audit list item -> auto-enables Inspect & selects corresponding node.
+// DEF-M03-01 live scroll sync & visibleRect clipping (NO manual runAudit/refresh call!).
+const baseScroll = state.host.findByLabel("Audit Base Scroll");
+assert(baseScroll);
+baseScroll.el.scrollTop = 120;
+baseScroll.el.dispatch("scroll");
+drainRaf();
+const overlayIdsAfterScroll = new Set(byId.get("basis-audit-overlay").children.map((e) => Number(e.getAttribute("data-audit-view-id"))));
+const tinyBtnId = state.host.findByLabel("Tiny Defect Button").viewId;
+assert(!overlayIdsAfterScroll.has(tinyBtnId), "DEF-M03-01: scrolled-out tiny button must be clipped from audit overlay");
+assert(byId.get("basis-audit-list").children.some((e) => Number(e.getAttribute("data-audit-list-view-id")) === tinyBtnId), "scrolled-out item must remain in audit list");
+baseScroll.el.scrollTop = 0;
+baseScroll.el.dispatch("scroll");
+drainRaf();
+assert.equal(byId.get("basis-audit-overlay").children.length, 5, "scrolling back to 0 must restore all 5 overlay boxes automatically");
+
+// Click an Audit list item when inspectEnabled=false -> auto-enables Inspect, selects node & shows inspect pane.
 const firstItem = byId.get("basis-audit-list").children[0];
 assert(firstItem);
 firstItem.dispatch("click");
 assert.equal(state.inspector.isInspectEnabled(), true);
+assert.equal(state.inspector.getState().activeTab, "inspect");
+assert.equal(byId.get("basis-inspector-pane-inspect").hidden, false);
 assert.equal(state.inspector.getSelectedViewId(), Number(firstItem.getAttribute("data-audit-list-view-id")));
 
-// Phase B: Open BottomSheet -> base defects are a11y_isolated and MUST have 0 false positives.
+// DEF-M03-03: Click Audit list item when inspectEnabled=true AND activeTab="audit" -> MUST switch back to inspect pane!
+state.inspector.setActiveTab("audit");
+assert.equal(state.inspector.getState().activeTab, "audit");
+assert.equal(byId.get("basis-inspector-pane-inspect").hidden, true);
+const secondItem = byId.get("basis-audit-list").children[1];
+assert(secondItem);
+secondItem.dispatch("click");
+assert.equal(state.inspector.getState().activeTab, "inspect", "DEF-M03-03: activeTab must switch back to inspect");
+assert.equal(byId.get("basis-inspector-pane-inspect").hidden, false, "DEF-M03-03: inspect detail pane must become visible");
+assert.equal(state.inspector.getSelectedViewId(), Number(secondItem.getAttribute("data-audit-list-view-id")));
+
+// Phase B: Open BottomSheet -> MUST auto-refresh via authoritative host frame commit (NO manual runAudit!).
 state.inspector.setInspectEnabled(false);
 state.host.findByLabel("Compliant Open Sheet").el.dispatch("click");
 drainRaf();
-const sheetAudit = state.inspector.runAudit();
+const sheetAudit = state.inspector.getLastAudit();
 const sheetLabels = new Set(sheetAudit.issues.map((i) => i.a11yLabel));
 assert(sheetAudit.isolatedCount > 0, "base layer must be recorded as isolated");
-assert(sheetLabels.has("Sheet Tiny Button"), "active BottomSheet tiny button must be detected");
+assert(sheetLabels.has("Sheet Tiny Button"), "DEF-M03-01: active BottomSheet tiny button must auto-appear");
 assert(!sheetLabels.has("Tiny Defect Button"), "isolated base tiny button must NOT be flagged");
 assert(!sheetLabels.has("Low Contrast Defect"), "isolated base contrast defect must NOT be flagged");
 assert(!sheetLabels.has("Composite Low Contrast Defect"), "isolated base composite defect must NOT be flagged");
+assert(!sheetLabels.has("Nested Opacity Defect"), "isolated base nested opacity defect must NOT be flagged");
 assert(!sheetLabels.has("Truncated Text Defect"), "isolated base truncation defect must NOT be flagged");
 assert(!sheetLabels.has("Compliant Open Modal"), "compliant >=44pt sheet button must NOT be flagged");
+assert.equal(byId.get("basis-audit-count").textContent, "1", "DEF-M03-01: count badge must auto-update to 1");
+assert.equal(byId.get("basis-audit-overlay").children.length, 1, "DEF-M03-01: overlay must auto-update to 1");
 
-// Phase C: Open ModalDialog on top of BottomSheet -> two-tier isolation yields 0 issues!
+// Phase C: Open ModalDialog on top of BottomSheet -> MUST auto-refresh to 0 issues (NO manual runAudit!).
 state.host.findByLabel("Compliant Open Modal").el.dispatch("click");
 drainRaf();
-const modalAudit = state.inspector.runAudit();
-assert.equal(modalAudit.issues.length, 0, "active ModalDialog with compliant content must report 0 issues across isolated sheet & base");
+const modalAudit = state.inspector.getLastAudit();
+assert.equal(modalAudit.issues.length, 0, "DEF-M03-01: active ModalDialog must auto-refresh to 0 issues");
+assert.equal(byId.get("basis-audit-count").textContent, "0");
+assert.equal(byId.get("basis-audit-overlay").children.length, 0);
 
 state.inspector.dispose();
 state.toolbar.dispose();
 assert.equal(state.host.dispose().ok, true);
-console.log("    [PASS] M-03 2/3: UX Audit 100% detected tiny target, contrast, Porter-Duff composite & truncation with 0 false positives across compliant/BottomSheet/ModalDialog layers.");
+console.log("    [PASS] M-03 2/3: UX Audit auto-sync (scroll/clip/Sheet/Modal), nested opacity (FN+FP), Audit->Inspect tab switch & 0 false positives verified.");
 MJS
 m03_inspector_passed=$((m03_inspector_passed + 1))
 
@@ -8604,12 +8686,16 @@ try {
   });
   drainRaf();
 
-  // Enable Dark + 1.35x + Inspect + Audit, select target card V1 (#2563EB).
-  state.toolbar.setDarkMode(true);
-  state.toolbar.setFontScale(1.35);
-  drainRaf();
+  // Enable Inspect + Audit FIRST, THEN switch Dark + 1.35x -> async rAF commit must auto-refresh Inspector!
   state.inspector.setInspectEnabled(true);
   state.inspector.setAuditEnabled(true);
+  const refreshesBeforeEnv = state.inspector.getState().refreshCount;
+  state.toolbar.setDarkMode(true);
+  state.toolbar.setFontScale(1.35);
+  assert.equal(state.inspector.getState().refreshCount, refreshesBeforeEnv, "must NOT blind-refresh before async rAF frame commit");
+  drainRaf();
+  assert(state.inspector.getState().refreshCount > refreshesBeforeEnv, "DEF-M03-01: async rAF EnvironmentChanged commit must auto-refresh Inspector");
+  assert.equal(state.inspector.getSnapshot().viewportBgRgba, 0x0f172aff, "Inspector snapshot must auto-sync dark viewport background after rAF commit");
 
   const cardV1 = state.host.findByLabel("Inspector Target Card");
   assert(cardV1);

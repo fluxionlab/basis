@@ -204,6 +204,8 @@ export function createBasisWebHost(options = {}) {
     bridge: initialBridge = null,
     onEventSent = null,
     getVisualScale = null,
+    onFrameCommitted = null,
+    onScrollChanged = null,
   } = options;
 
   function resolveVisualScale() {
@@ -2126,6 +2128,14 @@ export function createBasisWebHost(options = {}) {
           dragging,
           decelerating: false,
         });
+        if (typeof onScrollChanged === "function") {
+          onScrollChanged({
+            viewId: view.viewId,
+            offsetX: ox,
+            offsetY: oy,
+            isReplaying: isReplayingEvent,
+          });
+        }
         requestFrame(instanceId);
       });
     }
@@ -3183,6 +3193,15 @@ export function createBasisWebHost(options = {}) {
       if (!v.detached && views.get(v.viewId) === v) {
         emitTextInputSnapshot(v, true);
       }
+    }
+    if (typeof onFrameCommitted === "function") {
+      onFrameCommitted({
+        instanceId,
+        hostGen,
+        frameSeq: header.frameSeq,
+        opCount: header.opCount,
+        isReplaying: isReplayingEvent,
+      });
     }
     return 1;
   }

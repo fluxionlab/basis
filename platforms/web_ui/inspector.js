@@ -108,6 +108,63 @@ export function sourceOver(dst, src) {
   };
 }
 
+export function toPremul(color) {
+  const a = clamp01(color?.a ?? 0);
+  return {
+    r: clamp01(color?.r ?? 0) * a,
+    g: clamp01(color?.g ?? 0) * a,
+    b: clamp01(color?.b ?? 0) * a,
+    a,
+  };
+}
+
+export function overPremul(dst, src) {
+  const inv = 1 - clamp01(src.a);
+  return {
+    r: src.r + dst.r * inv,
+    g: src.g + dst.g * inv,
+    b: src.b + dst.b * inv,
+    a: src.a + dst.a * inv,
+  };
+}
+
+export function scalePremul(p, opacity) {
+  const op = clamp01(opacity);
+  return {
+    r: p.r * op,
+    g: p.g * op,
+    b: p.b * op,
+    a: p.a * op,
+  };
+}
+
+export function fromPremul(p) {
+  const a = clamp01(p.a);
+  if (a <= 0) {
+    return { r: 0, g: 0, b: 0, a: 0 };
+  }
+  return {
+    r: clamp01(p.r / a),
+    g: clamp01(p.g / a),
+    b: clamp01(p.b / a),
+    a,
+  };
+}
+
+// Isolated group compositing matching CSS / CALayer / Android RenderNode opacity semantics.
+export function compositeLayerChain(chain, viewportBgRgba, leafFgRgba = null) {
+  let acc = leafFgRgba === null ? { r: 0, g: 0, b: 0, a: 0 } : toPremul(unpackRgba(leafFgRgba));
+  if (Array.isArray(chain)) {
+    for (let i = chain.length - 1; i >= 0; i--) {
+      const layer = chain[i];
+      const layerBg = toPremul(unpackRgba(layer.bgRgba));
+      acc = scalePremul(overPremul(layerBg, acc), layer.opacity);
+    }
+  }
+  const vpBg = toPremul(unpackRgba(viewportBgRgba));
+  return fromPremul(overPremul(vpBg, acc));
+}
+
 export function srgbToLinear(c) {
   const x = clamp01(c);
   return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
@@ -216,7 +273,6 @@ export function buildViewSnapshot(host, env = null) {
   const viewportBgRgba = effectiveEnv.darkMode
     ? DEFAULT_DARK_VIEWPORT_BG_RGBA
     : DEFAULT_LIGHT_VIEWPORT_BG_RGBA;
-  const viewportBg = unpackRgba(viewportBgRgba);
   const viewportRect = { x: 0, y: 0, width: viewportWidth, height: viewportHeight };
 
   const nodes = [];
@@ -242,22 +298,6 @@ export function buildViewSnapshot(host, env = null) {
   const rootIds = host.getRootChildren() || [];
   let paintOrder = 0;
 
-  function computeEffectiveBg(bgStack) {
-    let acc = { r: viewportBg.r, g: viewportBg.g, b: viewportBg.b, a: 1 };
-    let startIdx = 0;
-    for (let i = bgStack.length - 1; i >= 0; i--) {
-      if (bgStack[i].a >= 0.9999) {
-        acc = { r: bgStack[i].r, g: bgStack[i].g, b: bgStack[i].b, a: 1 };
-        startIdx = i + 1;
-        break;
-      }
-    }
-    for (let i = startIdx; i < bgStack.length; i++) {
-      acc = sourceOver(acc, bgStack[i]);
-    }
-    return acc;
-  }
-
   function visit(
     viewId,
     parentEntry,
@@ -269,7 +309,7 @@ export function buildViewSnapshot(host, env = null) {
     parentInactive,
     parentClosed,
     parentHidden,
-    bgStack,
+    layerChain,
     depth,
     guardSet
   ) {
@@ -358,13 +398,8 @@ export function buildViewSnapshot(host, env = null) {
         ? Math.max(0, view.el.scrollTop)
         : 0;
 
-    const rawBg = unpackRgba(view.bgRgba);
-    const bgLayerAlpha = rawBg.a * selfOpacity;
-    const nextBgStack =
-      bgLayerAlpha > 0
-        ? bgStack.concat([{ r: rawBg.r, g: rawBg.g, b: rawBg.b, a: bgLayerAlpha }])
-        : bgStack;
-    const effectiveBg = computeEffectiveBg(nextBgStack);
+    const nextLayerChain = layerChain.concat([{ bgRgba: view.bgRgba >>> 0, opacity: selfOpacity }]);
+    const effectiveBg = compositeLayerChain(nextLayerChain, viewportBgRgba, null);
 
     const active =
       !inheritedIsolated &&
@@ -416,6 +451,7 @@ export function buildViewSnapshot(host, env = null) {
       selfOpacity,
       effectiveOpacity,
       effectiveBg,
+      compositeChain: nextLayerChain,
       a11yIsolated: ownIsolated,
       inheritedIsolated,
       insideClosed,
@@ -447,7 +483,7 @@ export function buildViewSnapshot(host, env = null) {
         insideInactive,
         insideClosed,
         insideHidden,
-        nextBgStack,
+        nextLayerChain,
         depth + 1,
         guardSet
       );
@@ -719,15 +755,8 @@ export function runUxAudit(host, env = null, existingSnapshot = null) {
     // 2. Contrast & truncation checks.
     const textMeta = getAuditTextMeta(entry);
     if (textMeta) {
-      const rawFg = unpackRgba(textMeta.textRgba);
-      const fgWithOpacity = {
-        r: rawFg.r,
-        g: rawFg.g,
-        b: rawFg.b,
-        a: rawFg.a * entry.effectiveOpacity,
-      };
-      const bg = entry.effectiveBg;
-      const compositedFg = sourceOver(bg, fgWithOpacity);
+      const bg = compositeLayerChain(entry.compositeChain, snapshot.viewportBgRgba, null);
+      const compositedFg = compositeLayerChain(entry.compositeChain, snapshot.viewportBgRgba, textMeta.textRgba);
       const ratio = contrastRatioFromColors(compositedFg, bg);
       const large = isLargeText(textMeta.fontSize, textMeta.fontWeight);
       const threshold = large ? WCAG_CONTRAST_LARGE : WCAG_CONTRAST_NORMAL;
@@ -910,6 +939,7 @@ export function createInspectorController(options = {}) {
   let lastSnapshot = null;
   let lastAudit = null;
   let lastCopied = null;
+  let refreshCount = 0;
   let disposed = false;
 
   const baseListeners = [];
@@ -1229,21 +1259,34 @@ export function createInspectorController(options = {}) {
     if (!auditEnabled || !lastAudit) return;
 
     for (const issue of lastAudit.issues) {
-      const r = issue.rect;
+      const entry = lastSnapshot ? lastSnapshot.byId.get(issue.viewId) || null : null;
+      const visRect = entry ? entry.visibleRect : issue.rect;
+      if (!visRect || visRect.width <= 0 || visRect.height <= 0) {
+        continue;
+      }
+      const isClipped =
+        entry &&
+        (visRect.x > entry.rect.x + 0.01 ||
+          visRect.y > entry.rect.y + 0.01 ||
+          visRect.width < entry.rect.width - 0.01 ||
+          visRect.height < entry.rect.height - 0.01);
       const box = makeDiv(doc, `basis-audit-box basis-audit-${issue.category}`);
-      setElStyle(box, "left", `${r.x}px`);
-      setElStyle(box, "top", `${r.y}px`);
-      setElStyle(box, "width", `${r.width}px`);
-      setElStyle(box, "height", `${r.height}px`);
+      setElStyle(box, "left", `${visRect.x}px`);
+      setElStyle(box, "top", `${visRect.y}px`);
+      setElStyle(box, "width", `${visRect.width}px`);
+      setElStyle(box, "height", `${visRect.height}px`);
       box.setAttribute("data-audit-issue-id", issue.id);
       box.setAttribute("data-audit-category", issue.category);
       box.setAttribute("data-audit-view-id", String(issue.viewId));
+      if (isClipped) {
+        box.setAttribute("data-audit-clipped", "true");
+      }
 
       const tag = makeDiv(
         doc,
         "basis-audit-tag",
         issue.category === "touch_target"
-          ? `${fmtNum(r.width)}×${fmtNum(r.height)}`
+          ? `${fmtNum(issue.actualWidth)}×${fmtNum(issue.actualHeight)}`
           : issue.category === "contrast"
             ? `${issue.ratio.toFixed(1)}:1`
             : issue.reason === "truncated"
@@ -1300,10 +1343,7 @@ export function createInspectorController(options = {}) {
       labelBtn.setAttribute("data-tree-select-id", String(entry.viewId));
       if (typeof labelBtn.addEventListener === "function") {
         labelBtn.addEventListener("click", () => {
-          if (!inspectEnabled) {
-            setInspectEnabled(true);
-          }
-          selectView(entry.viewId);
+          focusViewInInspector(entry.viewId);
         });
       }
       row.appendChild(labelBtn);
@@ -1490,18 +1530,26 @@ export function createInspectorController(options = {}) {
       btn.textContent = `[${issue.category}] #${issue.viewId} ${issue.kindName}${label} — ${issue.message}`;
       if (typeof btn.addEventListener === "function") {
         btn.addEventListener("click", () => {
-          if (!inspectEnabled) {
-            setInspectEnabled(true);
-          }
-          selectView(issue.viewId);
+          focusViewInInspector(issue.viewId);
         });
       }
       listEl.appendChild(btn);
     }
   }
 
+  function focusViewInInspector(viewId) {
+    if (!inspectEnabled) {
+      setInspectEnabled(true);
+    } else if (activeTab !== "inspect") {
+      setActiveTab("inspect");
+    }
+    selectView(viewId);
+  }
+
   function refresh() {
     if (disposed) return null;
+    if (!inspectEnabled && !auditEnabled) return null;
+    refreshCount += 1;
     const host = getHost();
     const env = getEnv();
     lastSnapshot = buildViewSnapshot(host, env);
@@ -1534,7 +1582,13 @@ export function createInspectorController(options = {}) {
       if (auditEnabled) activeTab = "audit";
     }
     syncOverlayListeners();
-    refresh();
+    if (inspectEnabled || auditEnabled) {
+      refresh();
+    } else {
+      renderToggleButtons();
+      renderOverlay();
+      renderAuditOverlay();
+    }
     const nowVisible = inspectEnabled || auditEnabled;
     if (wasVisible !== nowVisible) {
       onLayoutChange();
@@ -1552,11 +1606,16 @@ export function createInspectorController(options = {}) {
     auditEnabled = val;
     if (auditEnabled) {
       activeTab = "audit";
-      lastAudit = runUxAudit(getHost(), getEnv(), buildViewSnapshot(getHost(), getEnv()));
     } else if (inspectEnabled) {
       activeTab = "inspect";
     }
-    refresh();
+    if (inspectEnabled || auditEnabled) {
+      refresh();
+    } else {
+      renderToggleButtons();
+      renderOverlay();
+      renderAuditOverlay();
+    }
     const nowVisible = inspectEnabled || auditEnabled;
     if (wasVisible !== nowVisible) {
       onLayoutChange();
@@ -1669,7 +1728,12 @@ export function createInspectorController(options = {}) {
     if (colBtn) addTrackedListener(baseListeners, colBtn, "click", () => collapseAll());
 
     syncOverlayListeners();
-    refresh();
+    renderToggleButtons();
+    renderOverlay();
+    renderAuditOverlay();
+    if (inspectEnabled || auditEnabled) {
+      refresh();
+    }
   }
 
   function dispose() {
@@ -1745,6 +1809,7 @@ export function createInspectorController(options = {}) {
       baseListenerCount: baseListeners.length,
       totalListenerCount: overlayListeners.length + baseListeners.length,
       pendingTimers: pendingTimers.size,
+      refreshCount,
       issueCount: lastAudit ? lastAudit.issues.length : 0,
     }),
   };

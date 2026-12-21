@@ -213,10 +213,34 @@ export async function bootWebPreview(win = globalThis, options = {}) {
   let activeBridge = null;
   let toolbar = null;
   let inspector = null;
+  let inspectorBatchDepth = 0;
+  let inspectorDirtyInBatch = false;
 
   function refreshInspector() {
     if (inspector && typeof inspector.refresh === "function") {
       inspector.refresh();
+    }
+  }
+
+  function notifyInspectorFromHost(info = null) {
+    if (inspectorBatchDepth > 0 || info?.isReplaying) {
+      inspectorDirtyInBatch = true;
+      return;
+    }
+    refreshInspector();
+  }
+
+  function beginInspectorBatch() {
+    inspectorBatchDepth += 1;
+  }
+
+  function endInspectorBatch(forceRefresh = false) {
+    if (inspectorBatchDepth > 0) {
+      inspectorBatchDepth -= 1;
+    }
+    if (inspectorBatchDepth === 0 && (inspectorDirtyInBatch || forceRefresh)) {
+      inspectorDirtyInBatch = false;
+      refreshInspector();
     }
   }
 
@@ -228,6 +252,8 @@ export async function bootWebPreview(win = globalThis, options = {}) {
       bridge: bridgeForMount,
       onEventSent: (rec) => replay.record(rec),
       getVisualScale: () => (toolbar ? toolbar.getVisualScale() : 1),
+      onFrameCommitted: (info) => notifyInspectorFromHost(info),
+      onScrollChanged: (info) => notifyInspectorFromHost(info),
     });
   }
 
@@ -236,29 +262,32 @@ export async function bootWebPreview(win = globalThis, options = {}) {
     const ok = activeHost.sendEvent(UplinkKind.EnvironmentChanged, 0, nextEnv);
     if (ok) {
       activeHost.requestFrame(activeHost.getInstanceId());
-      refreshInspector();
     }
     return ok;
   }
 
   function remountFresh(envOverride = null, nextBridge = null) {
-    if (activeHost) {
-      lastDisposeResult = activeHost.dispose();
+    beginInspectorBatch();
+    try {
+      if (activeHost) {
+        lastDisposeResult = activeHost.dispose();
+      }
+      const targetBridge = nextBridge || activeBridge;
+      const mountEnv = envOverride || replay.getInitialEnv() || readBrowserEnv(win, viewportEl);
+      hostGenCounter += 1;
+      const nextHost = makeHost(null);
+      nextHost.mount(targetBridge, { ...mountEnv, hostGen: hostGenCounter });
+      activeHost = nextHost;
+      activeBridge = targetBridge;
+      if (previewState) {
+        previewState.host = activeHost;
+        previewState.bridge = activeBridge;
+        previewState.lastDisposeResult = lastDisposeResult;
+      }
+      return activeHost;
+    } finally {
+      endInspectorBatch(true);
     }
-    const targetBridge = nextBridge || activeBridge;
-    const mountEnv = envOverride || replay.getInitialEnv() || readBrowserEnv(win, viewportEl);
-    hostGenCounter += 1;
-    const nextHost = makeHost(null);
-    nextHost.mount(targetBridge, { ...mountEnv, hostGen: hostGenCounter });
-    activeHost = nextHost;
-    activeBridge = targetBridge;
-    if (previewState) {
-      previewState.host = activeHost;
-      previewState.bridge = activeBridge;
-      previewState.lastDisposeResult = lastDisposeResult;
-    }
-    refreshInspector();
-    return activeHost;
   }
 
   function currentEnvForAction() {
@@ -286,14 +315,19 @@ export async function bootWebPreview(win = globalThis, options = {}) {
     const res = replay.importJson(jsonStr, { replace: true });
     if (!res.ok) return res;
     const targetEnv = replay.getInitialEnv() || currentEnvForAction();
-    const nextHost = remountFresh(targetEnv);
-    const replayResult = replay.replayAll({
-      host: nextHost,
-      fallbackEnv: targetEnv,
-      truncateOnFailure: true,
-    });
-    syncToolbarFromHost(nextHost);
-    return { ok: replayResult.ok, trace: res.trace, replayResult };
+    beginInspectorBatch();
+    try {
+      const nextHost = remountFresh(targetEnv);
+      const replayResult = replay.replayAll({
+        host: nextHost,
+        fallbackEnv: targetEnv,
+        truncateOnFailure: true,
+      });
+      syncToolbarFromHost(nextHost);
+      return { ok: replayResult.ok, trace: res.trace, replayResult };
+    } finally {
+      endInspectorBatch(true);
+    }
   }
 
   async function performHotReload(info = { kind: "bundle", gen: 0 }) {
@@ -308,6 +342,7 @@ export async function bootWebPreview(win = globalThis, options = {}) {
       return { ok: true, queued: true };
     }
     reloadInFlight = true;
+    beginInspectorBatch();
     try {
       const currentEnv = currentEnvForAction();
       const initialEnv = replay.getInitialEnv() || currentEnv;
@@ -328,7 +363,6 @@ export async function bootWebPreview(win = globalThis, options = {}) {
         truncateOnFailure: true,
       });
       syncToolbarFromHost(activeHost);
-      refreshInspector();
       hmrCount += 1;
       lastHotReload = {
         gen: nextGen,
@@ -365,6 +399,7 @@ export async function bootWebPreview(win = globalThis, options = {}) {
       }
       return { ok: false, error: msg, disposeResult: lastDisposeResult };
     } finally {
+      endInspectorBatch(true);
       reloadInFlight = false;
       if (queuedReload) {
         const next = queuedReload;
@@ -394,13 +429,17 @@ export async function bootWebPreview(win = globalThis, options = {}) {
     const stepEl = doc.getElementById("basis-replay-step");
     if (stepEl && typeof stepEl.addEventListener === "function") {
       stepEl.addEventListener("click", () => {
-        replay.stepForward({
-          host: activeHost,
-          remount: (env) => remountFresh(env),
-          env: currentEnvForAction(),
-        });
-        syncToolbarFromHost(activeHost);
-        refreshInspector();
+        beginInspectorBatch();
+        try {
+          replay.stepForward({
+            host: activeHost,
+            remount: (env) => remountFresh(env),
+            env: currentEnvForAction(),
+          });
+          syncToolbarFromHost(activeHost);
+        } finally {
+          endInspectorBatch(true);
+        }
       });
     }
     const resetEl = doc.getElementById("basis-replay-reset");
@@ -519,7 +558,6 @@ export async function bootWebPreview(win = globalThis, options = {}) {
       toolbar.syncFromEnv(next);
       activeHost.sendEvent(UplinkKind.EnvironmentChanged, 0, next);
       activeHost.requestFrame(activeHost.getInstanceId());
-      refreshInspector();
     };
     const handleColorSchemeChange = () => {
       if (!activeHost) return;
@@ -535,7 +573,6 @@ export async function bootWebPreview(win = globalThis, options = {}) {
       toolbar.syncFromEnv(next);
       activeHost.sendEvent(UplinkKind.EnvironmentChanged, 0, next);
       activeHost.requestFrame(activeHost.getInstanceId());
-      refreshInspector();
     };
     if (typeof win.addEventListener === "function") {
       win.addEventListener("resize", handleResize);
