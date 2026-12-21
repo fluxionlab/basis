@@ -1,0 +1,179 @@
+:root {
+  color-scheme: light dark;
+  --basis-shell-bg: #0f172a;
+  --basis-viewport-bg: #f8fafc;
+  --basis-err-bg: rgba(15, 23, 42, 0.96);
+  --basis-err-border: #ef4444;
+  --basis-err-text: #f8fafc;
+  --basis-err-muted: #fca5a5;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Hiragino Sans", "PingFang SC", Roboto, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--basis-shell-bg);
+  overflow: hidden;
+}
+
+.basis-preview-shell {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+
+.basis-viewport {
+  position: relative;
+  width: 390px;
+  height: 844px;
+  background: var(--basis-viewport-bg);
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+}
+
+.basis-node {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Hiragino Sans", "PingFang SC", Roboto, sans-serif;
+}
+
+.basis-button {
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  background: transparent;
+  user-select: none;
+}
+
+.basis-text {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.basis-image {
+  overflow: hidden;
+}
+
+.basis-image-img,
+.basis-image-tint {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  border-radius: inherit;
+}
+
+.basis-scroll {
+  -webkit-overflow-scrolling: touch;
+}
+
+.basis-scroll-content {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  pointer-events: none;
+}
+
+.basis-input {
+  appearance: none;
+  -webkit-appearance: none;
+  outline: none;
+  background: transparent;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Hiragino Sans", "PingFang SC", Roboto, sans-serif;
+  resize: none;
+}
+
+.basis-canvas-placeholder {
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgba(148, 163, 184, 0.08),
+    rgba(148, 163, 184, 0.08) 8px,
+    transparent 8px,
+    transparent 16px
+  );
+}
+
+.basis-nav-stack,
+.basis-bottom-sheet,
+.basis-modal-dialog {
+  overflow: hidden;
+}
+
+.basis-node[data-a11y-isolated="true"],
+.basis-node[data-a11y-isolated="true"] * {
+  pointer-events: none !important;
+}
+
+.basis-build-error {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  z-index: 2147483647;
+  max-height: 55vh;
+  overflow: auto;
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1.5px solid var(--basis-err-border);
+  background: var(--basis-err-bg);
+  color: var(--basis-err-text);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+}
+
+.basis-build-error-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.basis-build-error-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--basis-err-border);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.basis-build-error-loc {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--basis-err-muted);
+}
+
+.basis-build-error-msg {
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+.basis-build-error-raw {
+  margin: 0;
+  padding: 10px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.4);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
