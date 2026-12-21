@@ -53,14 +53,14 @@
   4. **M-01 5/5 自动化回归与正负向对照**（[test-web-ui.sh](file:///Users/draco/Work/fluxionlab/basis/web-preview-devtools-and-replay/scripts/test-web-ui.sh)）：保留 Q-01 全部 13/13 断言并新增 `M-01 1/5..5/5`（IIFE 正负向与 3x 同域热替换 + 分类 SSE `"bundle"`/`"assets"`/`"shell"` + `refreshAssets`、14/14 `UplinkKind` 分类未知负例与 `507->11` 折叠 `1.12ms`、15 例坏轨迹 JSON 拒检 + 合法往返 + `Step`/`Reset`/`Preserve` 切换、真实仓外独立多包 `--watch` 样式修改免刷新 HMR 重放保留 `BottomSheet`/输入/滚动/暗色且新样式 `#10b981`/`20px` 生效与零滚动回声、结构重构移除 `TextField` 截断降级/环境同步/异常保护与 `dispose()` 严格洁净）。
 - **实际投入**：活动墙钟约 `9` 分钟（代码提交 `18d0250`）。
 - **对照预期的完成情况**：
-  - `bash scripts/test-web-ui.sh`：通过，`passed=18 failed=0 unknown=0 m01_checks_passed=7/7 m01_checks_remaining=0 m02_capabilities_passed=4/4 m02_capabilities_remaining=0 m03_gates_passed=2/2 m03_web_gates_remaining=0 m01_replay_checks_passed=5/5 m01_replay_checks_remaining=0`（24s，日志见 `evidence/cycle-1/test-web-ui.log`）。
-  - `cd tools/basis_tool && moon fmt && moon check --target native --deny-warn && moon test --target native`：零警告通过（日志见 `evidence/cycle-1/gates.log`）。
-  - `python3 scripts/check-ui-facade.py`：通过（`leaked=0 ignore_hits=0 unknown=0`，日志见 `evidence/cycle-1/gates.log`）。
-  - 受限无 `python3`/无 `npm` `PATH` `bash scripts/preview-web-ui.sh --build-only`：通过，产出 `bundle.js`（`2917489` bytes，首行 `(() => {`、末行 `})();`，日志见 `evidence/cycle-1/restricted-path.log`）。
-  - 红线检查：Phase 1 锁定文件与 3 份 `.mbti` 零改动、`platforms/web_ui/` `.c`/`.h` 数量 `0`、4 个 `.deps/*` 全部 `CLEAN`、私有绝对路径命中为空（日志见 `evidence/cycle-1/gates.log`）。
-- **进度量的本步值及来源**：`m01_replay_checks_remaining = 0`（来源：`evidence/cycle-1/test-web-ui.log` 末行汇总 `m01_replay_checks_passed=5/5 m01_replay_checks_remaining=0`）。
+  - `bash scripts/test-web-ui.sh`：通过，`passed=18 failed=0 unknown=0 m01_checks_passed=7/7 m01_checks_remaining=0 m02_capabilities_passed=4/4 m02_capabilities_remaining=0 m03_gates_passed=2/2 m03_web_gates_remaining=0 m01_replay_checks_passed=5/5 m01_replay_checks_remaining=0`（24s，日志见 `evidence/cycle-1/test-web-ui.txt`）。
+  - `cd tools/basis_tool && moon fmt && moon check --target native --deny-warn && moon test --target native`：零警告通过（日志见 `evidence/cycle-1/gates.txt`）。
+  - `python3 scripts/check-ui-facade.py`：通过（`leaked=0 ignore_hits=0 unknown=0`，日志见 `evidence/cycle-1/gates.txt`）。
+  - 受限无 `python3`/无 `npm` `PATH` `bash scripts/preview-web-ui.sh --build-only`：通过，产出 `bundle.js`（`2917489` bytes，首行 `(() => {`、末行 `})();`，日志见 `evidence/cycle-1/restricted-path.txt`）。
+  - 红线检查：Phase 1 锁定文件与 3 份 `.mbti` 零改动、`platforms/web_ui/` `.c`/`.h` 数量 `0`、4 个 `.deps/*` 全部 `CLEAN`、私有绝对路径命中为空（日志见 `evidence/cycle-1/gates.txt`）。
+- **进度量的本步值及来源**：`m01_replay_checks_remaining = 0`（来源：`evidence/cycle-1/test-web-ui.txt` 末行汇总 `m01_replay_checks_passed=5/5 m01_replay_checks_remaining=0`）。
 - **先红后绿 / 负向对照证据**：
-  - 原始未封装 `bundle.js` 同域二次 `vm.runInContext` 抛出 `SyntaxError`（含 `already been declared`），IIFE 封装后连续 3 次同域热替换 + 严格洁净 `dispose()` 全通（`evidence/cycle-1/test-web-ui.log` `M-01 1/5`）。
+  - 原始未封装 `bundle.js` 同域二次 `vm.runInContext` 抛出 `SyntaxError`（含 `already been declared`），IIFE 封装后连续 3 次同域热替换 + 严格洁净 `dispose()` 全通（`evidence/cycle-1/test-web-ui.txt` `M-01 1/5`）。
   - 合成未知 `UplinkKind(999)` 触发 `auditUplinkClassification` 失败且 `record()` 拒绝；15 例非法轨迹 JSON 全部被 `parseAndValidateTraceJson` 拒绝；重构删除 `TextField` 触发安全降级截断与 `degraded` 提示而不抛未捕获异常、不调用 `location.reload()`。
 - **同类范围与排除依据**：
   - 对照 `N-01`（旧桥接短路与空载荷 `reload({})` 兼容）与 `N-02`（14/14 `UplinkKind` 显式归类与重构截断后同步环境）全部一次处理到位。

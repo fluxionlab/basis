@@ -52,7 +52,7 @@
   1. 验收者在干净克隆复跑 `bash scripts/test-web-ui.sh` 通过 Q-01 13/13 + M-01 5/5（`m01_replay_checks_remaining=0`），并完成真实 Headless Chrome CDP（带硬超时）HMR 热重放与 `dispose()` 严格洁净核验。
   2. 预计投入：1 次验收者会话（`Gemini Neon (High)`，约 `6–10` 分钟活动墙钟）。
 - **偏离某项做法时目的怎样仍被满足**：无偏离（`M-01 1/5` 测试自定义 `--web-ui-dir` 时直接调用 `scripts/basis-tool.sh serve-web`，因 `scripts/preview-web-ui.sh` 未透传 `--web-ui-dir`，生产行为未受影响；HMR 热替换在 `main.js` 每次新建隔离 `createBasisWebHost` 并先 `dispose()` 旧实例，同时在 `host.js` 也补齐 `attachGlobalListeners()` 防重复绑定以兼顾单实例复挂）。
-- **证据位置**：代码提交 `18d0250`、`docs/web-preview-devtools-and-replay/web-preview-devtools-and-replay-acceptance.md`（工作者提案）、`docs/web-preview-devtools-and-replay/evidence/cycle-1/test-web-ui.log`、`docs/web-preview-devtools-and-replay/evidence/cycle-1/gates.log`、`docs/web-preview-devtools-and-replay/evidence/cycle-1/restricted-path.log`。
+- **证据位置**：代码提交 `18d0250`、`docs/web-preview-devtools-and-replay/web-preview-devtools-and-replay-acceptance.md`（工作者提案）、`docs/web-preview-devtools-and-replay/evidence/cycle-1/test-web-ui.txt`、`docs/web-preview-devtools-and-replay/evidence/cycle-1/gates.txt`、`docs/web-preview-devtools-and-replay/evidence/cycle-1/restricted-path.txt`。
 - **本轮用量**：无（执行环境不向会话内暴露实时 token/费用计数）
 - **活动墙钟**：约 9 分钟
 - **下一步**：交 `c=1` 验收者独立复验 `M-01`。
