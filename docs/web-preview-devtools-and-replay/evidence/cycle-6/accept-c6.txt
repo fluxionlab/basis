@@ -1,0 +1,50 @@
+# Independent Acceptance Evidence — Cycle 6 (M-03 Verification)
+
+- Verifier model: Gemini Neon (High)
+- Verified code commit (clean detached clone): `50edb6810db2cd13fdf256d69f56c962c6388d4b` (`fix(web_ui): unify bridge.flush boundary to notify ops.is_empty() frames (DEF-M03-04)`)
+- Worker docs commit: `015e0eb` (`docs(web-preview-devtools-and-replay): resubmit M-03.S1 after DEF-M03-04 fix (c=6)`)
+- Baseline commit: `d91933e9cf3933e18a303a2b6861616d47db51d6`
+
+## 1. Automated Web UI Regression (`bash scripts/test-web-ui.sh` on clean clone)
+- Result: PASS (exit 0, 32s)
+- Summary: `passed=25 failed=0 unknown=0 m01_checks_passed=7/7 m01_checks_remaining=0 m02_capabilities_passed=4/4 m02_capabilities_remaining=0 m03_gates_passed=2/2 m03_web_gates_remaining=0 m01_replay_checks_passed=5/5 m01_replay_checks_remaining=0 m02_env_checks_passed=4/4 m02_env_checks_remaining=0 m03_inspector_gates_passed=3/3 m03_inspector_gates_remaining=0`
+- Includes Q-01 13/13, M-01 5/5, M-02 4/4, M-03 3/3 (including `static_noop_env_root` Phase D `DEF-M03-04` ops.is_empty() bidirectional Light<->Dark, uncontrolled TextField input, fixed-size Rotate, sync `host.flush()`, idle 0 overhead, and op-emitting single-refresh assertions).
+
+## 2. Static, Facade, Tooling & R8 Redline Checks (on clean clone)
+- `python3 scripts/check-ui-facade.py`: PASS (`ui_values=18 ui_types=39 ui_methods=436 builders=11 blueprints=7 leaked=0 ignore_hits=0 unknown=0`)
+- `python3 scripts/check-ui-facade.py --self-test-mutations`: PASS (`mutations_rejected=17`)
+- `cd tools/basis_tool && moon check --target native --deny-warn && moon test --target native`: PASS (0 warnings)
+- `node --check platforms/web_ui/*.js`: PASS (7/7 files: `host.js`, `inspector.js`, `main.js`, `replay.js`, `text_measurer.js`, `toolbar.js`, `wire.js`)
+- `platforms/web_ui` `.c`/`.h` count: `0`
+- Phase 1 locked files & 3 `.mbti` (`src/`, `src/app/`, `src/ui/`) diff vs baseline `d91933e`: `0` lines
+- Private `/Users/` path hits in git-tracked code/scripts: `0`
+- `python3`/`npm` runtime dependency in preview chain: `0` (only comment in `scripts/preview-web-ui.sh:3`)
+- Read-only upstream `.deps/{delta,layout,locus,headless}` dirty count: `0`, `0`, `0`, `0`
+- Worker red/green evidence verified: `evidence/cycle-6/red-before-fix.txt` (4/4 target assertion failures `1 !== 2` on `ops.is_empty()` paths before fix) -> `evidence/cycle-6/green-after-fix.txt` (5/5 pass after fix).
+
+## 3. Real Headless Chrome CDP Adversarial Probe (on clean clone `50edb68`, hard timeouts)
+- `[PASS] TEST0_IDLE`: `{"r0":0,"r1":0}` (Inspect OFF & Audit OFF -> Light/Dark + Rotate toggles trigger 0 refreshes)
+- `[PASS] TEST1_INSPECT`: `{"scaleBefore":0.5154,"scaleInspect":0.5154,"btnId":8,"hoveredId":8,"selectedId":8,"siblingGuideCount":1,"guidesSiblings":1,"treeRows":4,"bgHex":"#2563EB","bgMb":"Color::rgb(0x25, 0x63, 0xEB)","borderHex":"#1E40AF80","borderMb":"Color::rgba(0x1E, 0x40, 0xAF, 0x80)","copied":"Color::rgb(0x25, 0x63, 0xEB)","overlayListenersOff":0}` (scaled `<1.0` hover/click hit-test, click-through blocked, sibling guides, tree search, dual opaque & rgba copy chips, 0 overlay listeners after disable)
+- `[PASS] TEST23_AUDIT_OPACITY_TAB`: `{"summary":["Truncated Label:truncation","Tiny Btn:touch_target","Low Contrast Text:contrast","Nested Opacity Defect:contrast","Bottom Tiny Btn:touch_target"],"nestedDefectRatio":3.98,"nestedCompliant":false,"compliantTitle":false,"openSheetBtn":false,"stateBeforeClick":{"inspect":true,"tab":"audit","inspectPaneHidden":true,"auditPaneHidden":false},"stateAfterClick":{"inspect":true,"tab":"inspect","inspectPaneHidden":false,"auditPaneHidden":true,"selectedId":6}}` (100% detection of 3 defect categories + DEF-M03-02 nested opacity group compositing 3.98:1 + 0 false positives + DEF-M03-03 Audit->Inspect tab switch)
+- `[PASS] TEST4AB_SCROLL_ISOLATION`: `{"tinyBoxBefore":"120px","bottomBoxBefore":false,"tinyBoxAfterScroll":false,"bottomBoxAfterScroll":"294px","framesDeltaSheet":1,"refDeltaSheet":1,"sheetIsolated":19,"sheetIssues":["Sheet Tiny Btn:touch_target"],"modalIsolated":26,"modalIssues":[],"afterModalCloseIssues":["Sheet Tiny Btn:touch_target"]}` (DEF-M03-01 live scroll clipping, 2-tier Sheet/Modal `a11y_isolated` live sync, op-emitting commit `framesDelta=1, refDelta=1` zero double refresh)
+- `[PASS] TEST5_HMR_DISPOSE`: `{"canary":"SURVIVED_HMR","hmrCount":1,"darkMode":true,"fontScale":1.35,"sheetInputVal":"HelloHMR","heroBgRgba":"10b981ff","hmrDisposeOk":true,"hmrDisposeClean":1,"hmrDisposeLiveTexts":0,"sheetIssues":["Sheet Tiny Btn:touch_target"],"inspListeners":0,"inspTimers":0,"finalDisposeOk":true,"finalDisposeClean":1,"finalDisposeLiveTexts":0}` (live `--watch` HMR preserves Dark+1.35x+open Sheet+typed text, updates Hero Card color `#2563EB -> #10B981`, strict clean dispose, 0 runtime exceptions)
+- `[PASS] TEST4D_NOOP_FLUSH`: `{"idleRef":0,"lightInitial":{"vpBg":"0xf8fafcff","issues":[]},"l2d":{"framesDelta":0,"refDelta":1,"vpBg":"0xf172aff","issues":["Static Viewport Text:contrast"],"badge":"1"},"inpStep":{"framesDelta":0,"refDelta":1,"issues":["Static Viewport Text:contrast","Static Uncontrolled Input:contrast"],"badge":"2"},"d2l":{"framesDelta":0,"refDelta":1,"vpBg":"0xf8fafcff","issues":[],"badge":"0"},"rot":{"framesDelta":0,"refDelta":1,"w0":390,"h0":844,"w1":844,"h1":390},"afterResetW":844,"afterResetIssues":0,"closedDelta":0,"dispOk":true,"dispClean":1,"dispLiveTexts":0}` (DEF-M03-04 closed across Light->Dark, uncontrolled TextField input, macOS Option+D Dark->Light, fixed-size Rotate, Reset, and panel-close 0 overhead; 0 runtime exceptions)
+
+## 4. Full Local 7/7 CI Gate (`bash scripts/ci.sh` on clean clone `50edb68`)
+- Result: PASS (exit 0, elapsed `1136s` / `18m 56s`)
+- `[0/7]` Ensuring local workspace dependencies: PASS
+- `[1/7]` Formatting (`moon fmt --check ./src README.mbt.md`): PASS
+- `[2/7]` Package interfaces (`.mbti`) & `check-ui-facade.py` (pos + 17/17 neg): PASS
+- `[3/7]` Typechecking across native, js, wasm-gc (`--deny-warn`): PASS
+- `[4/7]` Native tests & foreign_library archives: `Total tests: 214, passed: 214, failed: 0.`
+- `[5/7]` Isomorphic js tests: `Total tests: 211, passed: 211, failed: 0.`
+- `[6/7]` Isomorphic wasm-gc tests: `Total tests: 211, passed: 211, failed: 0.`
+- `[7/7]` Native gate dispatch & C-ABI/host tests (`ui_native` C11 roundtrip + Q-01/Q-02/Q-03 golden + 50k scale + 200-round RSS endurance + ASan/UBSan + Android JNI C11 check + iOS Simulator `BasisUIHostTests` + out-of-repo external multi-package standalone iOS `.app` smoke test + failure propagation): PASS
+- Final line: `==> All basis CI gates passed.`
+
+## 5. Verdict
+- `DEF-M03-04`: CLOSED (`50edb68`)
+- Remaining blocking defects in M-03: `0` (`m03_blocking_defects_remaining=0`)
+- Milestone `M-03`: `已完成` (`milestones: 3/4`)
+- Risk `R-05`: `已退休` (`risks: 5/5`)
+- Verdict: `接受` -> Advance to `M-04.S1`

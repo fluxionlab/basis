@@ -1,0 +1,14 @@
+Finished. moon: ran 34 tasks, now up to date
+Artifacts:
+  fluxionlab/basis_tool  native  /Users/draco/Work/fluxionlab/basis/web-preview-devtools-and-replay/_build/basis_tool/native/release/build/basis_tool.exe
+Built Web UI preview bundle: out=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.SBygtMfwzr bundle=/private/var/folders/9r/155c_1zj17jfky9mn950rc3r0000gp/T/tmp.SBygtMfwzr/bundle.js bytes=2917489
+IIFE check:
+(() => {
+
+})();
+web_ui files copied:
+total 5704
+drwx------@    3 draco  staff       96 Dec 22 01:53 .
+drwx------@ 6594 draco  staff   211008 Dec 22 01:53 ..
+-rw-r--r--@    1 draco  staff  2917489 Dec 22 01:53 bundle.js
+OK: restricted PATH build-only succeeded without python3/npm

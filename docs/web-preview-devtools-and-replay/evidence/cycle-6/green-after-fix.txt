@@ -1,0 +1,7 @@
+PASS: 0_idle_zero_refresh_on_noop_flush
+PASS: 1_light_to_dark_noop_flush_detects_contrast
+PASS: 2_uncontrolled_textfield_noop_flush_detects_contrast
+PASS: 3_dark_to_light_noop_flush_clears_contrast
+PASS: 4_rotate_noop_flush_updates_snapshot_viewport
+
+ALL_DEF_M03_04_CHECKS_PASSED

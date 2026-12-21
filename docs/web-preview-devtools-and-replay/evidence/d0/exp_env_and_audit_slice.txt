@@ -1,0 +1,2 @@
+[C-02 SLICE] 5/5 device/env presets via UplinkKind.EnvironmentChanged PASS: times_ms=[1.46,1.54,2.09,2.6,3.57] median_ms=2.09
+[C-03 SLICE] 5x live tree geometry/WCAG scan PASS: views=30 interactive=5 text=10 times_ms=[0.003,0.004,0.005,0.016,0.032] median_ms=0.005

@@ -1,0 +1,55 @@
+=== c=5 Independent Verification Evidence (M-03.S1 resubmission) ===
+Verified code commit (clean clone): 73f6013bed0c8e89671c89a2bad00490834f7d4e
+Base commit: d91933e9cf3933e18a303a2b6861616d47db51d6
+
+--- 1. Clean Clone R8 Redlines & Static Checks ---
+web_ui .c/.h count: 0
+locked/mbti diff count (d91933e..73f6013): 0
+tracked /Users/ hits in product/script files: 0
+upstream delta dirty: 0
+upstream layout dirty: 0
+upstream locus dirty: 0
+upstream headless dirty: 0
+node --check platforms/web_ui/*.js: 7/7 syntax ok (host.js, inspector.js, main.js, replay.js, text_measurer.js, toolbar.js, wire.js)
+tools/basis_tool moon check --target native --deny-warn && moon test --target native: PASS (0 warnings)
+python3 scripts/check-ui-facade.py: PASS (ui_values=18 ui_types=39 ui_methods=436 builders=11 blueprints=7 leaked=0 ignore_hits=0 unknown=0)
+python3 scripts/check-ui-facade.py --self-test-mutations: PASS (mutations_rejected=17)
+
+--- 2. Clean Clone scripts/test-web-ui.sh (31s) ---
+==> [web_ui] Summary: passed=25 failed=0 unknown=0 m01_checks_passed=7/7 m01_checks_remaining=0 m02_capabilities_passed=4/4 m02_capabilities_remaining=0 m03_gates_passed=2/2 m03_web_gates_remaining=0 m01_replay_checks_passed=5/5 m01_replay_checks_remaining=0 m02_env_checks_passed=4/4 m02_env_checks_remaining=0 m03_inspector_gates_passed=3/3 m03_inspector_gates_remaining=0
+
+--- 3. Real Headless Chrome CDP Adversarial Probe (clean clone 73f6013) ---
+TEST0_IDLE_OVERHEAD (PASS - DEF-M03-01):
+  idleDelta=0 (scrolling with Inspect=false & Audit=false triggers 0 inspector refreshes)
+TEST1_INSPECT_PICK (PASS):
+  scale=0.5201 tinyId=5 selected=5 guidesCount=6 recDelta=0 hasHexRgba=true (#2563EBCC) hasMoonRgba=true (Color::rgba(0x25, 0x63, 0xEB, 0xCC))
+TEST2_AUDIT_CLICK_WHEN_INSPECT_ON (PASS - DEF-M03-03 CLOSED):
+  beforeTab="audit" -> click first audit list item -> afterTab="inspect", afterInspectHidden=false
+TEST3_NESTED_OPACITY_AUDIT (PASS - DEF-M03-02 CLOSED):
+  Nested Opacity Defect (#FFFFFF text on #000000 card inside opacity=0.5 over #FFFFFF) detected at ratio=3.98:1 < 4.5:1;
+  Nested Opacity Compliant (#000000 text on #FFFFFF card inside opacity=0.5 over #000000) 0 false positives;
+  Truncated Label detected (truncation).
+TEST4AB_SCROLL_CLIP_AND_SHEET_LIVE_SYNC (PASS - DEF-M03-01 core CLOSED):
+  top0=46 -> scrollTop=60 -> partial={top:"0px", height:"18px", clipped:"true"}
+  scrollTop=300 -> outInOverlay=false, outInList=true
+  click "Open Sheet" (ZERO manual runAudit) -> sheetCount="1", sheetLabels=["Sheet Tiny Btn"]
+  click "Sheet Tiny Btn" (close sheet, ZERO manual runAudit) -> afterCloseCount="4"
+TEST4D_LIGHT_TO_DARK_NOOP_FLUSH (FAIL -> DEF-M03-04):
+  App has "Static Viewport Text" (#111827 on transparent viewport) and does NOT subscribe to env.dark_mode.
+  Light -> Dark click (#basis-env-dark), wait 300ms (NO manual runAudit):
+    beforeDark=false -> afterDark=true
+    framesBefore=3 -> framesAfter=3 (MoonBit src/ui/core.mbt:2641 skips submit() when ops.is_empty() && !needs_full_sync)
+    liveVpBg="0xf8fafcff" (STALE light viewport!), liveHasStaticDefect=false (FALSE NEGATIVE: missed 1.01:1 unreadable dark-on-dark text!)
+    manualAudit via st.inspector.runAudit(): manualVpBg="0xf172aff", manualHasStaticDefect=true (detected 1.01:1!)
+  Reverse direction (Dark -> Light click on diag_root.mbt, wait 300ms):
+    darkBefore=true -> darkAfter=false, framesBefore=1 -> framesAfter=1
+    vpBefore="0xf172aff" -> vpLive="0xf172aff" (STALE), issuesLive=["Tiny Btn:touch_target","Static Dark Text:contrast"] (FALSE POSITIVE!)
+    manualAudit: vpManual="0xf8fafcff", issuesManual=["Tiny Btn:touch_target"]
+  Code evidence:
+    platforms/web_ui/host.js:1737 (requestFrame run), :3275 (mount), :3282 (flush), :3337 (reconnect) call bridge.flush(...)
+    without notifying onFrameCommitted/onFlushCompleted when bridge.flush() returns with ops.is_empty() (no submit() call).
+TEST5_DISPOSE (PASS):
+  inspectorListeners=0 hostClean=1 liveTexts=0 EXCEPTIONS=[]
+
+--- 4. Clean Clone 7/7 scripts/ci.sh Deferral Note ---
+Zero files touched outside platforms/web_ui/ and scripts/test-web-ui.sh in 73f6013. Since M-03 is rejected (不接受) on 1 blocking JS implementation defect (DEF-M03-04 in platforms/web_ui/host.js), running the 19.5m iOS XCTest portion of scripts/ci.sh on 73f6013 adds no information and is deferred to c=6 clean-clone final verification before closing M-03.

@@ -1,0 +1,44 @@
+=== c=3 Independent Verification Evidence (M-02 Resubmission) ===
+Verified code commit: b407419bb5bdcf47cbd728e513208e4719ea7b9c (clean clone /tmp/basis-accept-c3.9E8Zpc, cleaned up after run)
+Baseline commit: d91933e9cf3933e18a303a2b6861616d47db51d6
+
+1. Clean-clone scripts/test-web-ui.sh (full 22/22 suite, 29s):
+   Summary: passed=22 failed=0 unknown=0
+   m01_checks_passed=7/7 m01_checks_remaining=0
+   m02_capabilities_passed=4/4 m02_capabilities_remaining=0
+   m03_gates_passed=2/2 m03_web_gates_remaining=0
+   m01_replay_checks_passed=5/5 m01_replay_checks_remaining=0
+   m02_env_checks_passed=4/4 m02_env_checks_remaining=0
+   - Includes DEF-M02-01 regression (macOS Option+D key="∂", code="KeyD" positive toggle + editable focus / doc.activeElement / isComposing negative guards)
+   - Includes DEF-M02-02 regression (multi-env importTraceAndReplay -> Step x3 -> Reset full host/toolbar/viewport/frame/controls/overlays consistency)
+
+2. Clean-clone python3 scripts/check-ui-facade.py (forward + --self-test-mutations):
+   UI facade check passed: ui_values=18 ui_types=39 ui_methods=436 builders=11 blueprints=7 leaked=0 ignore_hits=0 unknown=0
+   UI facade qualification passed: mutations_rejected=17 ui_values=18 ui_types=39 ui_methods=436 builders=11 blueprints=7 leaked=0 ignore_hits=0 unknown=0
+
+3. Clean-clone tools/basis_tool (moon check --target native --deny-warn && moon test --target native):
+   Passed with 0 warnings.
+
+4. R8 Redlines (git diff d91933e..b407419):
+   - Modified product files strictly within scope: platforms/web_ui/{host.js,index.html,main.js,replay.js,styles.css,toolbar.js}, scripts/test-web-ui.sh, tools/basis_tool/src/{web_preview.mbt,web_server_stub.c}
+   - Phase 1 locked files modified: 0
+   - .mbti files modified: 0
+   - .c/.h files in platforms/web_ui/: 0
+   - .deps/{delta,layout,locus,headless}: all CLEAN
+   - Private absolute paths (/Users/, /home/) in product diff: NONE
+   - Restricted PATH (no python3/npm): passed inside test-web-ui.sh 6/7
+
+5. Real Headless Chrome CDP Verification (hard timeout 45s, live serve-web --port 0):
+   - Window 620x520 -> visualScale=0.4147 (< 0.7), hostEnv=toolbarEnv (390x844 @3x, untouched by Fit-to-Window)
+   - Real CDP mouse click at scaled button rect -> hit exact viewId=12 ("Increment"), recorded Press
+   - Emulation resize to 860x680 -> visualScale updated 0.4147 -> 0.6422, 0 extra EnvironmentChanged emitted
+   - DEF-M02-01 real Chrome CDP:
+     * Input.dispatchKeyEvent(modifiers=1, key="∂", code="KeyD") toggled darkMode true -> false -> true (host, toolbar, #basis-env-dark text & aria-pressed all matched)
+     * Focused #basis-safe-top INPUT + Option+D / Alt+D -> 0 toggles, 0 extra events
+     * Synthetic KeyboardEvent(altKey=true, key="∂", code="KeyD", isComposing=true) -> defaultPrevented=false, 0 toggles
+   - DEF-M02-02 real Chrome CDP:
+     * importTraceAndReplay -> #basis-replay-step x4 (SE -> Press -> 16 Pro -> wrap SE) -> #basis-replay-reset from stepped SE state
+     * All 6 states verified: toolbarEnv deepEqual hostEnv, viewport.style.width == frame.style.width, getBoundingClientRect delta == (0.00, 0.00), #basis-keyboard-overlay hidden/height exact, #basis-env-preset & #basis-env-dark exact, Reset clears eventCount to 0 while keeping stepped SE env synced
+   - Clean dispose: ok=true, clean=1, liveTexts=0, liveViews=0, liveImages=0, activeObjectUrls=0, pendingTimers=0, globalListeners=0, retireViolations=0, toolbarListeners=0
+   - Runtime exceptions: 0
+   REAL_CHROME_CDP_C3_PASS=1

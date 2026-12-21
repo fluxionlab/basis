@@ -5406,10 +5406,3499 @@ kill -TERM "$full_srv_pid" 2>/dev/null || true
 wait "$full_srv_pid" 2>/dev/null || true
 m03_passed=$((m03_passed + 1))
 
+# ==============================================================================
+# [Q-02 M-01] IIFE HMR hot-swap, classified SSE, deterministic replay & fallback
+# ==============================================================================
+m01_replay_passed=0
+m01_replay_failed=0
+m01_replay_unknown=0
+
+echo "==> [web_ui Q-02 M-01 1/5] Verifying IIFE bundle isolation & classified SSE reload..."
+m01_cls_dir="$ext_root/m01_classified_sse"
+mkdir -p "$m01_cls_dir/assets/icons" "$m01_cls_dir/web_ui"
+cp "$BASIS_ROOT/platforms/web_ui/"* "$m01_cls_dir/web_ui/"
+cp "$ext_assets/icons/badge.png" "$m01_cls_dir/assets/icons/badge.png"
+m01_cls_log="$ext_root/m01_cls_serve.log"
+bash "$BASIS_ROOT/scripts/basis-tool.sh" serve-web \
+  --basis-root "$BASIS_ROOT" \
+  --external-mod "$ext_proj" \
+  --entry-pkg acme/web_field_notes/pages \
+  --entry-fn field_notes_root \
+  --assets-dir "$m01_cls_dir/assets" \
+  --web-ui-dir "$m01_cls_dir/web_ui" \
+  --port 0 \
+  --watch >"$m01_cls_log" 2>&1 &
+m01_cls_pid=$!
+bg_pids+=("$m01_cls_pid")
+m01_cls_port=""
+for _ in $(seq 1 120); do
+  if ! kill -0 "$m01_cls_pid" 2>/dev/null; then
+    echo "error: m01 classified SSE server exited early" >&2
+    cat "$m01_cls_log" >&2
+    exit 1
+  fi
+  if grep -Eo 'http://127\.0\.0\.1:[0-9]+/' "$m01_cls_log" >/dev/null 2>&1; then
+    m01_cls_port="$(grep -Eo 'http://127\.0\.0\.1:[0-9]+/' "$m01_cls_log" | head -n 1 | sed -E 's#http://127\.0\.0\.1:([0-9]+)/#\1#')"
+    break
+  fi
+  sleep 0.05
+done
+[[ -n "$m01_cls_port" && "$m01_cls_port" -gt 0 ]] || { echo "error: m01 classified SSE server failed to bind" >&2; cat "$m01_cls_log" >&2; exit 1; }
+
+node --input-type=module - "$BASIS_ROOT/platforms/web_ui" "$out_builtin/bundle.js" "$out_ext/bundle.js" "$m01_cls_port" "$m01_cls_dir" <<'MJS'
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import vm from "node:vm";
+import { pathToFileURL } from "node:url";
+
+const [webUiDir, builtinBundlePath, extBundlePath, portStr, clsDir] = process.argv.slice(2);
+const port = Number(portStr);
+const { createBasisWebHost } = await import(pathToFileURL(path.join(webUiDir, "host.js")).href);
+const { parseReloadPayload, connectLiveReload } = await import(pathToFileURL(path.join(webUiDir, "main.js")).href);
+
+function makeMiniEl(tag = "div") {
+  const attrs = new Map();
+  const listeners = new Map();
+  const el = {
+    tagName: tag.toUpperCase(),
+    style: {},
+    children: [],
+    parentNode: null,
+    classList: { add() {}, remove() {}, contains: () => false },
+    setAttribute(k, v) { attrs.set(k, String(v)); },
+    getAttribute(k) { return attrs.get(k) ?? null; },
+    removeAttribute(k) { attrs.delete(k); },
+    appendChild(c) { c.parentNode = el; el.children.push(c); return c; },
+    removeChild(c) { const i = el.children.indexOf(c); if (i >= 0) el.children.splice(i, 1); c.parentNode = null; },
+    insertBefore(c, ref) { const i = el.children.indexOf(ref); c.parentNode = el; if (i >= 0) el.children.splice(i, 0, c); else el.children.push(c); },
+    addEventListener(t, fn) { if (!listeners.has(t)) listeners.set(t, []); listeners.get(t).push(fn); },
+    removeEventListener(t, fn) { const arr = listeners.get(t); if (!arr) return; const i = arr.indexOf(fn); if (i >= 0) arr.splice(i, 1); },
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: 390, height: 844 }),
+    textContent: "",
+    value: "",
+    focus() {},
+    blur() {},
+  };
+  return el;
+}
+
+function makeMiniDoc() {
+  const viewport = makeMiniEl("div");
+  viewport.clientWidth = 390;
+  viewport.clientHeight = 844;
+  return {
+    activeElement: null,
+    viewport,
+    createElement: (tag) => makeMiniEl(tag),
+    getElementById: (id) => (id === "basis-viewport" ? viewport : null),
+  };
+}
+
+// 1a. Both built-in and external bundles must be IIFE-wrapped.
+const builtinCode = fs.readFileSync(builtinBundlePath, "utf8");
+const extCode = fs.readFileSync(extBundlePath, "utf8");
+assert(builtinCode.startsWith("(() => {\n") && builtinCode.endsWith("\n})();\n"), "builtin bundle must be IIFE-wrapped");
+assert(extCode.startsWith("(() => {\n") && extCode.endsWith("\n})();\n"), "external bundle must be IIFE-wrapped");
+
+// 1b. Negative control: stripping IIFE wrapper and evaluating twice in the same realm MUST throw SyntaxError!
+const rawUnwrapped = builtinCode.slice("(() => {\n".length, -"\n})();\n".length);
+{
+  const negCtx = vm.createContext({
+    console, TextEncoder, TextDecoder, Uint8Array, Uint16Array, Int32Array, Uint32Array,
+    ArrayBuffer, DataView, Math, Map, Set, Object, Array, Number, String, Boolean, Error, TypeError, RangeError,
+    setTimeout, clearTimeout,
+  });
+  negCtx.globalThis = negCtx;
+  vm.runInContext(rawUnwrapped, negCtx, { filename: "unwrapped.js" });
+  let sawSyntaxErr = false;
+  try {
+    vm.runInContext(rawUnwrapped, negCtx, { filename: "unwrapped_2nd.js" });
+  } catch (err) {
+    sawSyntaxErr = Boolean(err && err.name === "SyntaxError" && String(err.message).includes("already been declared"));
+  }
+  assert.equal(sawSyntaxErr, true, "unwrapped MoonBit JS bundle 2nd eval in same realm MUST throw SyntaxError");
+}
+
+// 1c. Positive control: IIFE-wrapped bundle evaluated 3x consecutively in the SAME realm with clean dispose().
+{
+  const doc = makeMiniDoc();
+  const sandbox = {
+    console, TextEncoder, TextDecoder, Uint8Array, Uint16Array, Int32Array, Uint32Array,
+    ArrayBuffer, DataView, Math, Map, Set, Object, Array, Number, String, Boolean, Error, TypeError, RangeError,
+    setTimeout, clearTimeout,
+    document: doc,
+    requestAnimationFrame: () => 1,
+    cancelAnimationFrame: () => {},
+  };
+  sandbox.globalThis = sandbox;
+  const ctx = vm.createContext(sandbox);
+  for (let round = 1; round <= 3; round++) {
+    delete sandbox.__BASIS_UI_BRIDGE__;
+    vm.runInContext(builtinCode, ctx, { filename: `bundle_gen_${round}.js` });
+    assert(sandbox.__BASIS_UI_BRIDGE__, `round ${round} must install __BASIS_UI_BRIDGE__`);
+    const host = createBasisWebHost({ container: doc.viewport, doc, win: sandbox });
+    assert(host.mount(sandbox.__BASIS_UI_BRIDGE__, { hostGen: round, width: 390, height: 844, scale: 2 }) > 0);
+    assert(host.getStats().viewCount > 0);
+    const disp = host.dispose();
+    assert.equal(disp.ok, true, `round ${round} dispose must be strictly clean: ${JSON.stringify(disp)}`);
+    assert.equal(disp.clean, 1);
+    assert.equal(disp.liveTexts, 0);
+    assert.equal(disp.pendingTimers, 0);
+    assert.equal(disp.globalListeners, 0);
+    assert.equal(disp.retireViolations, 0);
+  }
+}
+
+// 1d. parseReloadPayload & connectLiveReload dispatch matrix (including Q-01 empty payload compat).
+assert.deepEqual(parseReloadPayload({}), { kind: "shell", gen: 0 });
+assert.deepEqual(parseReloadPayload({ data: '{"gen":4}' }), { kind: "bundle", gen: 4 });
+assert.deepEqual(parseReloadPayload({ data: '{"gen":5,"kind":"bundle"}' }), { kind: "bundle", gen: 5 });
+assert.deepEqual(parseReloadPayload({ data: '{"gen":6,"kind":"assets"}' }), { kind: "assets", gen: 6 });
+assert.deepEqual(parseReloadPayload({ data: '{"gen":7,"kind":"shell"}' }), { kind: "shell", gen: 7 });
+assert.deepEqual(parseReloadPayload({ data: "not-json" }), { kind: "shell", gen: 0 });
+
+{
+  const listeners = new Map();
+  let bundleCalls = 0, assetCalls = 0, fullCalls = 0;
+  const fakeWin = {
+    document: makeMiniDoc(),
+    location: { reload: () => { fullCalls += 1; } },
+    EventSource: class { addEventListener(k, fn) { listeners.set(k, fn); } },
+  };
+  connectLiveReload(fakeWin, {
+    onBundleReload: () => { bundleCalls += 1; },
+    onAssetsReload: () => { assetCalls += 1; },
+  });
+  listeners.get("reload")({ data: '{"gen":2,"kind":"bundle"}' });
+  listeners.get("reload")({ data: '{"gen":3,"kind":"assets"}' });
+  listeners.get("reload")({ data: '{"gen":4,"kind":"shell"}' });
+  listeners.get("reload")({});
+  assert.equal(bundleCalls, 1);
+  assert.equal(assetCalls, 1);
+  assert.equal(fullCalls, 2);
+}
+
+// 1e. Live --watch classified SSE payloads: assets -> kind:"assets", web_ui -> kind:"shell".
+function openSse() {
+  const queue = [];
+  const waiters = [];
+  let buf = "";
+  const req = http.get({ host: "127.0.0.1", port, path: "/__events" }, (res) => {
+    res.setEncoding("utf8");
+    res.on("data", (chunk) => {
+      buf += chunk;
+      let idx;
+      while ((idx = buf.indexOf("\n\n")) >= 0) {
+        const block = buf.slice(0, idx);
+        buf = buf.slice(idx + 2);
+        let event = "message";
+        const dataLines = [];
+        for (const l of block.split("\n")) {
+          if (l.startsWith("event:")) event = l.slice(6).trim();
+          else if (l.startsWith("data:")) dataLines.push(l.slice(5).trim());
+        }
+        const item = { event, data: JSON.parse(dataLines.join("\n")) };
+        if (waiters.length > 0 && waiters[0].pred(item)) {
+          const w = waiters.shift();
+          clearTimeout(w.t);
+          w.resolve(item);
+        } else {
+          queue.push(item);
+        }
+      }
+    });
+  });
+  return {
+    next(pred, label) {
+      while (queue.length > 0) {
+        const it = queue.shift();
+        if (pred(it)) return Promise.resolve(it);
+      }
+      return new Promise((resolve, reject) => {
+        const t = setTimeout(() => reject(new Error(`Timeout waiting for ${label}`)), 10000);
+        waiters.push({ pred, resolve, t });
+      });
+    },
+    close: () => req.destroy(),
+  };
+}
+
+const sse = openSse();
+try {
+  await sse.next((e) => e.event === "connected", "connected");
+  // Touch assets directory -> must emit reload with kind="assets".
+  fs.writeFileSync(path.join(clsDir, "assets", "icons", "new_badge.txt"), "asset-v2");
+  const assetEv = await sse.next((e) => e.event === "reload", "assets reload");
+  assert.equal(assetEv.data.kind, "assets", `expected kind=assets, got ${JSON.stringify(assetEv.data)}`);
+
+  // Touch web_ui directory -> must emit reload with kind="shell".
+  const cssPath = path.join(clsDir, "web_ui", "styles.css");
+  fs.writeFileSync(cssPath, fs.readFileSync(cssPath, "utf8") + "\n/* shell bump */\n");
+  const shellEv = await sse.next((e) => e.event === "reload", "shell reload");
+  assert.equal(shellEv.data.kind, "shell", `expected kind=shell, got ${JSON.stringify(shellEv.data)}`);
+} finally {
+  sse.close();
+}
+
+// 1f. Verify host.refreshAssets appends cache-busting ?v=<gen> without clearing image source attr.
+{
+  const doc = makeMiniDoc();
+  const seenSrcs = [];
+  const origCreate = doc.createElement;
+  doc.createElement = (tag) => {
+    const el = origCreate(tag);
+    if (tag === "img") {
+      let cur = "";
+      Object.defineProperty(el, "src", {
+        get: () => cur,
+        set: (v) => { cur = v; seenSrcs.push(v); },
+      });
+    }
+    return el;
+  };
+  const wireMod = await import(pathToFileURL(path.join(webUiDir, "wire.js")).href);
+  function encodeSyntheticFrame(records) {
+    let total = 32;
+    for (const r of records) total += r.recLen;
+    const buf = new ArrayBuffer(total);
+    const u8 = new Uint8Array(buf);
+    const dv = new DataView(buf);
+    dv.setUint32(0, wireMod.DOWNLINK_MAGIC, true);
+    dv.setInt32(4, 1, true);
+    dv.setUint32(8, total, true);
+    dv.setInt32(12, 1, true); // hostGen
+    dv.setInt32(16, 1, true); // frameSeq
+    dv.setInt32(20, 0, true); // baseSeq
+    dv.setInt32(24, records.length, true); // opCount
+    dv.setInt32(28, wireMod.FLAG_FULL_SYNC, true); // flags
+    let off = 32;
+    for (const r of records) {
+      dv.setUint16(off, r.op, true);
+      dv.setUint16(off + 2, 0, true);
+      dv.setInt32(off + 4, r.recLen, true);
+      r.write(dv, off);
+      off += r.recLen;
+    }
+    return u8;
+  }
+  const srcStr = "asset://icons/badge.png";
+  const imgRecLen = 24 + Math.ceil((srcStr.length * 2) / 8) * 8;
+  const host = createBasisWebHost({ container: doc.viewport, doc, win: { setTimeout, clearTimeout } });
+  const frame = encodeSyntheticFrame([
+    {
+      op: wireMod.DownlinkOp.CreateView,
+      recLen: 16,
+      write(dv, off) {
+        dv.setInt32(off + 8, 1, true);
+        dv.setInt32(off + 12, wireMod.ViewKind.Image, true);
+      },
+    },
+    {
+      op: wireMod.DownlinkOp.InsertChild,
+      recLen: 24,
+      write(dv, off) {
+        dv.setInt32(off + 8, 0, true);
+        dv.setInt32(off + 12, 1, true);
+        dv.setInt32(off + 16, 0, true);
+        dv.setInt32(off + 20, 0, true);
+      },
+    },
+    {
+      op: wireMod.DownlinkOp.SetImage,
+      recLen: imgRecLen,
+      write(dv, off) {
+        dv.setInt32(off + 8, 1, true);
+        dv.setInt32(off + 12, 7, true);
+        dv.setUint32(off + 16, 0, true);
+        dv.setInt32(off + 20, srcStr.length, true);
+        for (let i = 0; i < srcStr.length; i++) {
+          dv.setUint16(off + 24 + i * 2, srcStr.charCodeAt(i), true);
+        }
+      },
+    },
+  ]);
+  assert.equal(host.submit(frame), 1);
+  assert.equal(host.refreshAssets(9), 1);
+  assert(seenSrcs[0] === "/__assets/icons/badge.png", `initial src=${seenSrcs[0]}`);
+  assert(seenSrcs[1] === "/__assets/icons/badge.png?v=9", `refreshed src=${seenSrcs[1]}`);
+  assert.equal(host.getView(1).el.getAttribute("data-image-source"), "asset://icons/badge.png");
+  assert.equal(host.dispose().ok, true);
+}
+
+console.log("    [PASS] M-01 1/5: IIFE bundle isolation (neg+pos), 3x hot-swap & classified SSE (bundle/assets/shell) verified.");
+MJS
+kill -TERM "$m01_cls_pid" 2>/dev/null || true
+wait "$m01_cls_pid" 2>/dev/null || true
+m01_replay_passed=$((m01_replay_passed + 1))
+
+echo "==> [web_ui Q-02 M-01 2/5] Verifying 14/14 UplinkKind classification (unknown=0) & bounded event folding..."
+node --input-type=module - "$BASIS_ROOT/platforms/web_ui" <<'MJS'
+import assert from "node:assert/strict";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+const [webUiDir] = process.argv.slice(2);
+const { UplinkKind, NavTransactionPhase, ViewKind } = await import(pathToFileURL(path.join(webUiDir, "wire.js")).href);
+const { auditUplinkClassification, classifyUplinkKind, createReplayController } = await import(pathToFileURL(path.join(webUiDir, "replay.js")).href);
+
+// Structural check over ALL authoritative UplinkKind entries (14/14).
+const audit = auditUplinkClassification(UplinkKind);
+assert.equal(audit.total, 14, `expected 14 UplinkKind members, got ${audit.total}`);
+assert.equal(audit.record.length, 11, `expected 11 recordable kinds, got ${audit.record.length}`);
+assert.equal(audit.exclude.length, 3, `expected 3 excluded kinds, got ${audit.exclude.length}`);
+assert.equal(audit.unknown.length, 0);
+assert.equal(audit.ok, true);
+
+// Negative control: unknown UplinkKind MUST fail audit!
+const negAudit = auditUplinkClassification({ ...UplinkKind, SyntheticUnknownFuture: 999 });
+assert.equal(negAudit.ok, false);
+assert.equal(negAudit.unknown.length, 1);
+assert.equal(classifyUplinkKind(999), "unknown");
+
+// Folding bounds & non-folding safety boundaries.
+const t0 = performance.now();
+const replay = createReplayController({ initialEnv: { width: 390, height: 844, scale: 2, darkMode: false } });
+
+// Excluded & unknown events must NOT be recorded.
+assert.equal(replay.record({ kind: UplinkKind.ImageLoaded, viewId: 1, payload: {} }), false);
+assert.equal(replay.record({ kind: UplinkKind.ImageFailed, viewId: 1, payload: {} }), false);
+assert.equal(replay.record({ kind: UplinkKind.CanvasBackingLost, viewId: 1, payload: {} }), false);
+assert.equal(replay.record({ kind: 999, viewId: 1, payload: {} }), false);
+assert.equal(replay.getEvents().length, 0);
+
+// 200 consecutive ScrollChanged on same view -> 1 entry with final offset.
+for (let i = 1; i <= 200; i++) {
+  assert.equal(replay.record({
+    kind: UplinkKind.ScrollChanged, viewId: 10, viewKind: ViewKind.ScrollView,
+    payload: { offsetX: 0, offsetY: i * 10, viewportW: 390, viewportH: 600, dragging: true, decelerating: false },
+  }), true);
+}
+assert.equal(replay.getEvents().length, 1);
+assert.equal(replay.getEvents()[0].payload.offsetY, 2000);
+
+// Scroll on a different view must NOT fold into view 10.
+replay.record({
+  kind: UplinkKind.ScrollChanged, viewId: 11, viewKind: ViewKind.ScrollView,
+  payload: { offsetX: 0, offsetY: 50, viewportW: 390, viewportH: 600, dragging: false, decelerating: false },
+});
+assert.equal(replay.getEvents().length, 2);
+
+// 200 consecutive non-committing TextInputSnapshot on same view -> 1 entry with final text.
+for (let i = 1; i <= 200; i++) {
+  const txt = `t${i}`;
+  replay.record({
+    kind: UplinkKind.TextInputSnapshot, viewId: 20, viewKind: ViewKind.TextField,
+    payload: { text: txt, selStart: txt.length, selEnd: txt.length, markedStart: -1, markedEnd: -1, focused: true },
+  });
+}
+assert.equal(replay.getEvents().length, 3);
+assert.equal(replay.getEvents()[2].payload.text, "t200");
+
+// Intervening TextInputSubmit MUST prevent folding subsequent snapshot.
+replay.record({ kind: UplinkKind.TextInputSubmit, viewId: 20, viewKind: ViewKind.TextField, payload: {} });
+replay.record({
+  kind: UplinkKind.TextInputSnapshot, viewId: 20, viewKind: ViewKind.TextField,
+  payload: { text: "after", selStart: 5, selEnd: 5, focused: true },
+});
+assert.equal(replay.getEvents().length, 5);
+
+// 50 consecutive EnvironmentChanged -> 1 entry.
+for (let i = 1; i <= 50; i++) {
+  replay.record({
+    kind: UplinkKind.EnvironmentChanged, viewId: 0,
+    payload: { width: 390, height: 844, scale: 2, darkMode: i % 2 === 0, fontScale: 1 + i * 0.01 },
+  });
+}
+assert.equal(replay.getEvents().length, 6);
+assert.equal(replay.getEvents()[5].payload.darkMode, true);
+assert(Math.abs(replay.getEvents()[5].payload.fontScale - 1.5) < 1e-6);
+
+// NavTransaction: Start + 50x Progress (tx=1) + Commit -> 3 entries.
+replay.record({ kind: UplinkKind.NavTransaction, viewId: 30, viewKind: ViewKind.BottomSheet, payload: { transactionId: 1, phase: NavTransactionPhase.Start, progress: 0 } });
+for (let i = 1; i <= 50; i++) {
+  replay.record({ kind: UplinkKind.NavTransaction, viewId: 30, viewKind: ViewKind.BottomSheet, payload: { transactionId: 1, phase: NavTransactionPhase.Progress, progress: i / 100 } });
+}
+replay.record({ kind: UplinkKind.NavTransaction, viewId: 30, viewKind: ViewKind.BottomSheet, payload: { transactionId: 1, phase: NavTransactionPhase.Commit, progress: 1 } });
+// Different txId Progress must NOT fold across tx boundary.
+replay.record({ kind: UplinkKind.NavTransaction, viewId: 30, viewKind: ViewKind.BottomSheet, payload: { transactionId: 2, phase: NavTransactionPhase.Progress, progress: 0.2 } });
+replay.record({ kind: UplinkKind.NavTransaction, viewId: 30, viewKind: ViewKind.BottomSheet, payload: { transactionId: 3, phase: NavTransactionPhase.Progress, progress: 0.3 } });
+assert.equal(replay.getEvents().length, 11);
+assert.equal(replay.getEvents()[7].payload.progress, 0.5);
+
+const elapsedMs = performance.now() - t0;
+const snap = replay.getSnapshot();
+assert.equal(snap.rawRecordedCount, 507);
+assert.equal(snap.foldedCount, 496);
+assert(elapsedMs < 200, `folding 507 events must be fast, took ${elapsedMs.toFixed(2)}ms`);
+
+console.log(`    [PASS] M-01 2/5: 14/14 UplinkKind audit (11 rec / 3 excl / 0 unk) & 507->11 event folding (${elapsedMs.toFixed(2)}ms) verified.`);
+MJS
+m01_replay_passed=$((m01_replay_passed + 1))
+
+echo "==> [web_ui Q-02 M-01 3/5] Verifying trace JSON export/import round-trip, rejection guards & Step/Reset/Toggle UI..."
+node --input-type=module - "$BASIS_ROOT/platforms/web_ui" "$out_builtin/bundle.js" <<'MJS'
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import { pathToFileURL } from "node:url";
+
+const [webUiDir, builtinBundlePath] = process.argv.slice(2);
+const { UplinkKind } = await import(pathToFileURL(path.join(webUiDir, "wire.js")).href);
+const { parseAndValidateTraceJson } = await import(pathToFileURL(path.join(webUiDir, "replay.js")).href);
+const { bootWebPreview } = await import(pathToFileURL(path.join(webUiDir, "main.js")).href);
+
+// Negative trace JSON controls.
+const badCases = [
+  "",
+  "{bad json",
+  "[]",
+  JSON.stringify({ schema: "wrong", version: 1, events: [] }),
+  JSON.stringify({ schema: "basis-web-trace/v1", version: 2, events: [] }),
+  JSON.stringify({ schema: "basis-web-trace/v1", version: 1, events: "nope" }),
+  JSON.stringify({ schema: "basis-web-trace/v1", version: 1, events: [{ kind: 999, viewId: 1, payload: {} }] }),
+  JSON.stringify({ schema: "basis-web-trace/v1", version: 1, events: [{ kind: UplinkKind.ImageLoaded, viewId: 1, payload: {} }] }),
+  JSON.stringify({ schema: "basis-web-trace/v1", version: 1, events: [{ kind: UplinkKind.Press, kindName: "Wrong", viewId: 1, payload: {} }] }),
+  JSON.stringify({ schema: "basis-web-trace/v1", version: 1, events: [{ kind: UplinkKind.EnvironmentChanged, viewId: 1, payload: { width: 390, height: 844, scale: 2, darkMode: false } }] }),
+  JSON.stringify({ schema: "basis-web-trace/v1", version: 1, events: [{ kind: UplinkKind.EnvironmentChanged, viewId: 0, payload: { width: 390, height: 844, scale: 2, darkMode: false, safeTop: -5 } }] }),
+  JSON.stringify({ schema: "basis-web-trace/v1", version: 1, events: [{ kind: UplinkKind.EnvironmentChanged, viewId: 0, payload: { width: 390, height: 844, scale: 2, darkMode: false, fontScale: 99 } }] }),
+  JSON.stringify({ schema: "basis-web-trace/v1", version: 1, events: [{ kind: UplinkKind.TextInputSnapshot, viewId: 5, payload: { text: "hi", selStart: 0, selEnd: 9 } }] }),
+  JSON.stringify({ schema: "basis-web-trace/v1", version: 1, events: [{ kind: UplinkKind.TextInputSnapshot, viewId: 5, payload: { text: "\ud800", selStart: 0, selEnd: 1 } }] }),
+  JSON.stringify({ schema: "basis-web-trace/v1", version: 1, events: [{ kind: UplinkKind.NavTransaction, viewId: 5, payload: { transactionId: 1, phase: 2, progress: 1.5 } }] }),
+];
+for (const [idx, bad] of badCases.entries()) {
+  const res = parseAndValidateTraceJson(bad);
+  assert.equal(res.ok, false, `bad trace case #${idx} must be rejected: ${bad}`);
+}
+
+function makeDom() {
+  const byId = new Map();
+  function mk(tag, id = "") {
+    const attrs = new Map();
+    const listeners = new Map();
+    const el = {
+      tagName: tag.toUpperCase(),
+      id,
+      style: {},
+      children: [],
+      parentNode: null,
+      hidden: id === "basis-build-error",
+      checked: id === "basis-hmr-preserve",
+      textContent: "",
+      value: "",
+      clientWidth: id === "basis-viewport" ? 390 : 0,
+      clientHeight: id === "basis-viewport" ? 844 : 0,
+      classList: { add() {}, remove() {}, contains: () => false },
+      setAttribute(k, v) { attrs.set(k, String(v)); },
+      getAttribute(k) { return attrs.get(k) ?? null; },
+      removeAttribute(k) { attrs.delete(k); },
+      appendChild(c) { c.parentNode = el; el.children.push(c); return c; },
+      removeChild(c) { const i = el.children.indexOf(c); if (i >= 0) el.children.splice(i, 1); c.parentNode = null; },
+      insertBefore(c, ref) { const i = el.children.indexOf(ref); c.parentNode = el; if (i >= 0) el.children.splice(i, 0, c); else el.children.push(c); },
+      addEventListener(t, fn) { if (!listeners.has(t)) listeners.set(t, []); listeners.get(t).push(fn); },
+      removeEventListener(t, fn) { const arr = listeners.get(t); if (!arr) return; const i = arr.indexOf(fn); if (i >= 0) arr.splice(i, 1); },
+      dispatchEvent(ev) { for (const fn of (listeners.get(ev.type) || []).slice()) fn({ ...ev, target: ev.target || el, stopPropagation() {}, preventDefault() {} }); },
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 390, height: 844 }),
+      focus() { doc.activeElement = el; el.dispatchEvent({ type: "focus" }); },
+      blur() { if (doc.activeElement === el) doc.activeElement = null; el.dispatchEvent({ type: "blur" }); },
+      click() { el.dispatchEvent({ type: "click" }); },
+      setSelectionRange(a, b) { el.selectionStart = a; el.selectionEnd = b; },
+      selectionStart: 0,
+      selectionEnd: 0,
+    };
+    if (id) byId.set(id, el);
+    return el;
+  }
+  const doc = {
+    activeElement: null,
+    createElement: (tag) => mk(tag),
+    getElementById: (id) => byId.get(id) ?? null,
+    querySelectorAll: () => [],
+  };
+  mk("div", "basis-build-error");
+  mk("span", "basis-build-error-loc");
+  mk("div", "basis-build-error-msg");
+  mk("pre", "basis-build-error-raw");
+  mk("span", "basis-hmr-status");
+  mk("span", "basis-replay-count");
+  mk("input", "basis-hmr-preserve");
+  mk("button", "basis-replay-step");
+  mk("button", "basis-replay-reset");
+  mk("button", "basis-replay-export");
+  mk("button", "basis-replay-import");
+  mk("input", "basis-replay-file");
+  mk("div", "basis-viewport");
+  return doc;
+}
+
+const bundleCode = fs.readFileSync(builtinBundlePath, "utf8");
+function makeWin(doc) {
+  let fullReloads = 0;
+  const sseListeners = new Map();
+  const win = {
+    console, TextEncoder, TextDecoder, Uint8Array, Uint16Array, Int32Array, Uint32Array,
+    ArrayBuffer, DataView, Math, Map, Set, Object, Array, Number, String, Boolean, Error, TypeError, RangeError,
+    setTimeout, clearTimeout,
+    document: doc,
+    devicePixelRatio: 2,
+    location: { reload: () => { fullReloads += 1; } },
+    addEventListener() {},
+    removeEventListener() {},
+    matchMedia: () => ({ matches: false, addEventListener() {} }),
+    EventSource: class { addEventListener(k, fn) { sseListeners.set(k, fn); } },
+    requestAnimationFrame: () => 1,
+    cancelAnimationFrame: () => {},
+    __getFullReloads: () => fullReloads,
+    __sseListeners: sseListeners,
+  };
+  win.globalThis = win;
+  return win;
+}
+
+// Boot modal_sheet_interactive_root (index 6 in built-in demo registry).
+const docA = makeDom();
+const winA = makeWin(docA);
+const ctxA = vm.createContext(winA);
+const loadFromCode = async () => {
+  delete winA.__BASIS_UI_BRIDGE__;
+  vm.runInContext(bundleCode, ctxA, { filename: "builtin_a.js" });
+  const br = winA.__BASIS_UI_BRIDGE__;
+  assert.equal(br.selectRoot(6), 1);
+  return br;
+};
+const stateA = await bootWebPreview(winA, { loadBundle: loadFromCode });
+const openBtn = stateA.host.findByLabel("Open Two-Page Sheet") || stateA.host.getViews().find((v) => v.kind === 6 && String(v.a11yLabel).includes("Sheet"));
+assert(openBtn, "expected Open Two-Page Sheet button in modal_sheet_interactive_root");
+openBtn.el.click();
+stateA.host.flush();
+const sheetOpenA = stateA.host.getViews().find((v) => v.kind === 12);
+assert.equal(sheetOpenA?.el.getAttribute("data-sheet-open"), "true", "sheet must open after click");
+
+// Change environment to dark mode via sendEvent.
+assert.equal(stateA.host.sendEvent(UplinkKind.EnvironmentChanged, 0, {
+  width: 390, height: 844, scale: 2, darkMode: true, safeTop: 0, safeLeft: 0, safeBottom: 0, safeRight: 0, keyboardInset: 0, fontScale: 1,
+}), true);
+stateA.host.flush();
+
+const exportedJson = stateA.replay.exportJson();
+assert.equal(stateA.host.dispose().ok, true);
+
+// Import into a brand new session -> must reproduce open sheet & darkMode!
+const docB = makeDom();
+const winB = makeWin(docB);
+const ctxB = vm.createContext(winB);
+const loadB = async () => {
+  delete winB.__BASIS_UI_BRIDGE__;
+  vm.runInContext(bundleCode, ctxB, { filename: "builtin_b.js" });
+  const br = winB.__BASIS_UI_BRIDGE__;
+  assert.equal(br.selectRoot(6), 1);
+  return br;
+};
+const stateB = await bootWebPreview(winB, { loadBundle: loadB });
+const importedRes = stateB.importTraceAndReplay(exportedJson);
+assert.equal(importedRes.ok, true, `importTraceAndReplay failed: ${JSON.stringify(importedRes)}`);
+assert.equal(stateB.host.getViews().find((v) => v.kind === 12)?.el.getAttribute("data-sheet-open"), "true");
+assert.equal(stateB.host.getEnvironment().darkMode, true);
+assert.equal(docB.getElementById("basis-hmr-status").getAttribute("data-status"), "replayed");
+
+// Reject invalid JSON via importTraceAndReplay without destroying live state.
+const badImp = stateB.importTraceAndReplay("{not valid");
+assert.equal(badImp.ok, false);
+assert.equal(docB.getElementById("basis-hmr-status").getAttribute("data-status"), "error");
+assert.equal(stateB.host.getViews().find((v) => v.kind === 12)?.el.getAttribute("data-sheet-open"), "true");
+
+// Step replay from start (1/N -> N/N) using toolbar Step button.
+const stepBtn = docB.getElementById("basis-replay-step");
+stepBtn.click();
+assert.equal(stateB.replay.getSnapshot().stepCursor, 1);
+assert.equal(docB.getElementById("basis-replay-count").textContent, "1/2");
+stepBtn.click();
+assert.equal(stateB.replay.getSnapshot().stepCursor, 2);
+assert.equal(stateB.host.getViews().find((v) => v.kind === 12)?.el.getAttribute("data-sheet-open"), "true");
+assert.equal(stateB.host.getEnvironment().darkMode, true);
+
+// Reset button clears history & returns to initial closed sheet.
+docB.getElementById("basis-replay-reset").click();
+assert.equal(stateB.replay.getSnapshot().eventCount, 0);
+assert.equal(stateB.host.getViews().find((v) => v.kind === 12)?.el.getAttribute("data-sheet-open"), "false");
+
+// Preserve State OFF -> bundle reload falls back to full location.reload().
+const preserveChk = docB.getElementById("basis-hmr-preserve");
+preserveChk.checked = false;
+preserveChk.dispatchEvent({ type: "change" });
+assert.equal(stateB.replay.isPreserveState(), false);
+await stateB.hotReload({ kind: "bundle", gen: 2 });
+assert.equal(winB.__getFullReloads(), 1, "preserveState=false must trigger location.reload()");
+assert.equal(stateB.host.dispose().ok, true);
+
+console.log("    [PASS] M-01 3/5: Trace JSON validation (15 bad cases rejected), round-trip, Step/Reset & Preserve toggle verified.");
+MJS
+m01_replay_passed=$((m01_replay_passed + 1))
+
+echo "==> [web_ui Q-02 M-01 4/5 & 5/5] Verifying live --watch external multi-pkg HMR replay (BottomSheet + input + style) & refactor degradation..."
+m01_hmr_mod="$ext_root/m01_hmr_ext_mod"
+mkdir -p "$m01_hmr_mod/src/pages"
+cat > "$m01_hmr_mod/moon.mod" <<'EOF'
+name = "acme/hmr_preview"
+version = "0.1.0"
+source = "src"
+
+import {
+  "fluxionlab/basis@0.1.0",
+  "fluxionlab/layout@0.1.0",
+}
+EOF
+cat > "$m01_hmr_mod/src/pages/moon.pkg" <<'EOF'
+import {
+  "fluxionlab/basis/ui",
+  "fluxionlab/layout",
+}
+EOF
+cat > "$m01_hmr_mod/src/pages/root.mbt" <<'EOF'
+///|
+pub fn hmr_sheet_root(ctx : @ui.ViewCtx) -> Unit {
+  let sheet = @ui.BottomSheetController::new()
+  let note = ctx.atom("")
+  let scroll_y = ctx.atom(0.0)
+  @ui.stack(ctx)
+  ..style(
+    @layout.flex_column().with_size(@layout.percent(1.0), @layout.percent(1.0)),
+  )
+  ..a11y(label="HMR Root Stack")
+  ..children(sctx => {
+    @ui.column(sctx)
+    ..style(
+      @layout.flex_column()
+      .with_size(@layout.percent(1.0), @layout.percent(1.0))
+      .with_padding(@layout.edges_uniform(16.0))
+      .with_gap(@layout.lp_px(12.0), @layout.lp_px(12.0)),
+    )
+    ..bind_background(() => {
+      if sctx.dark_mode() {
+        @ui.Color::rgb(0x0f, 0x17, 0x2a)
+      } else {
+        @ui.Color::rgb(0xf8, 0xfa, 0xfc)
+      }
+    })
+    ..children(c => {
+      @ui.static_text(c, "Sheet Style V1")
+      ..font_size(18.0)
+      ..a11y(label="HMR Title")
+      .mount()
+      @ui.box(c)
+      ..style(@layout.flex_column().with_size(@layout.px(200.0), @layout.px(64.0)))
+      ..corner_radius(8.0)
+      ..background(@ui.Color::rgb(0x25, 0x63, 0xeb))
+      ..a11y(label="Styled Card")
+      .mount()
+      @ui.static_button(c, "Open HMR Sheet")
+      ..style(@layout.flex_row().with_size(@layout.px(200.0), @layout.px(48.0)))
+      ..a11y(label="Open HMR Sheet")
+      ..on_press(() => {
+        let opened = sheet.open(key="hmr_sheet_p1", sh => {
+          @ui.column(sh)
+          ..style(
+            @layout.flex_column()
+            .with_size(@layout.percent(1.0), @layout.percent(1.0))
+            .with_padding(@layout.edges_uniform(16.0))
+            .with_gap(@layout.lp_px(12.0), @layout.lp_px(12.0)),
+          )
+          ..background(@ui.Color::rgb(255, 255, 255))
+          ..children(sc => {
+            @ui.static_text(sc, "Inside Sheet")
+            ..font_size(16.0)
+            .mount()
+            @ui.text_field(sc)
+            ..style(@layout.flex_row().with_size(@layout.px(260.0), @layout.px(44.0)))
+            ..value("")
+            ..placeholder("Type note")
+            ..on_change(v => note.set(v))
+            ..a11y(label="Sheet Note Input")
+            .mount()
+            @ui.text(sc, () => "Mirror: " + note.get())
+            ..a11y(label="Sheet Note Mirror")
+            .mount()
+          })
+          .mount()
+        })
+        let _ = opened
+      })
+      .mount()
+      @ui.scroll_view(c)
+      ..style(@layout.flex_column().with_size(@layout.px(300.0), @layout.px(180.0)))
+      ..on_scroll(ev => scroll_y.set(ev.offset_y()))
+      ..a11y(label="HMR Scroll")
+      ..children(sc => {
+        @ui.column(sc)
+        ..style(
+          @layout.flex_column()
+          .with_padding(@layout.edges_uniform(4.0))
+          .with_gap(@layout.lp_px(8.0), @layout.lp_px(8.0)),
+        )
+        ..children(lc => {
+          for i = 0; i < 20; i = i + 1 {
+            @ui.static_text(lc, "Row \{i}")
+            ..style(@layout.flex_row().with_height(@layout.px(40.0)))
+            .mount()
+          }
+        })
+        .mount()
+      })
+      .mount()
+    })
+    .mount()
+
+    @ui.bottom_sheet(sctx, controller=sheet)
+    ..style(
+      @layout.flex_column()
+      .with_position(@layout.Position::Absolute)
+      .with_inset(
+        @layout.DimensionEdges::new(
+          @layout.px(200.0),
+          @layout.px(0.0),
+          @layout.px(0.0),
+          @layout.px(0.0),
+        ),
+      ),
+    )
+    ..a11y(label="HMR Sheet")
+    .mount()
+  })
+  .mount()
+}
+EOF
+m01_hmr_log="$ext_root/m01_hmr_serve.log"
+bash "$BASIS_ROOT/scripts/preview-web-ui.sh" \
+  --external-mod "$m01_hmr_mod" \
+  --entry-pkg "acme/hmr_preview/pages" \
+  --entry-fn "hmr_sheet_root" \
+  --port 0 \
+  --watch >"$m01_hmr_log" 2>&1 &
+m01_hmr_pid=$!
+bg_pids+=("$m01_hmr_pid")
+m01_hmr_port=""
+for _ in $(seq 1 120); do
+  if ! kill -0 "$m01_hmr_pid" 2>/dev/null; then
+    echo "error: m01 HMR watch server exited early" >&2
+    cat "$m01_hmr_log" >&2
+    exit 1
+  fi
+  if grep -Eo 'http://127\.0\.0\.1:[0-9]+/' "$m01_hmr_log" >/dev/null 2>&1; then
+    m01_hmr_port="$(grep -Eo 'http://127\.0\.0\.1:[0-9]+/' "$m01_hmr_log" | head -n 1 | sed -E 's#http://127\.0\.0\.1:([0-9]+)/#\1#')"
+    break
+  fi
+  sleep 0.05
+done
+[[ -n "$m01_hmr_port" && "$m01_hmr_port" -gt 0 ]] || { echo "error: m01 HMR watch server failed to bind" >&2; cat "$m01_hmr_log" >&2; exit 1; }
+
+node --input-type=module - "$BASIS_ROOT/platforms/web_ui" "$m01_hmr_port" "$m01_hmr_mod/src/pages/root.mbt" <<'MJS'
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import vm from "node:vm";
+import { pathToFileURL } from "node:url";
+
+const [webUiDir, portStr, rootMbtPath] = process.argv.slice(2);
+const port = Number(portStr);
+const origMbt = fs.readFileSync(rootMbtPath, "utf8");
+const { UplinkKind } = await import(pathToFileURL(path.join(webUiDir, "wire.js")).href);
+const { bootWebPreview } = await import(pathToFileURL(path.join(webUiDir, "main.js")).href);
+
+function fetchText(reqPath) {
+  return new Promise((resolve, reject) => {
+    http.get({ host: "127.0.0.1", port, path: reqPath }, (res) => {
+      if (res.statusCode !== 200) {
+        reject(new Error(`GET ${reqPath} returned HTTP ${res.statusCode}`));
+        res.resume();
+        return;
+      }
+      const chunks = [];
+      res.on("data", (c) => chunks.push(c));
+      res.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    }).on("error", reject);
+  });
+}
+
+function openSse() {
+  const queue = [];
+  const waiters = [];
+  let buf = "";
+  const req = http.get({ host: "127.0.0.1", port, path: "/__events" }, (res) => {
+    res.setEncoding("utf8");
+    res.on("data", (chunk) => {
+      buf += chunk;
+      let idx;
+      while ((idx = buf.indexOf("\n\n")) >= 0) {
+        const block = buf.slice(0, idx);
+        buf = buf.slice(idx + 2);
+        let event = "message";
+        const dataLines = [];
+        for (const l of block.split("\n")) {
+          if (l.startsWith("event:")) event = l.slice(6).trim();
+          else if (l.startsWith("data:")) dataLines.push(l.slice(5).trim());
+        }
+        const item = { event, data: JSON.parse(dataLines.join("\n")) };
+        if (waiters.length > 0 && waiters[0].pred(item)) {
+          const w = waiters.shift();
+          clearTimeout(w.t);
+          w.resolve(item);
+        } else {
+          queue.push(item);
+        }
+      }
+    });
+  });
+  return {
+    next(pred, label) {
+      while (queue.length > 0) {
+        const it = queue.shift();
+        if (pred(it)) return Promise.resolve(it);
+      }
+      return new Promise((resolve, reject) => {
+        const t = setTimeout(() => reject(new Error(`Timeout waiting for ${label}`)), 25000);
+        waiters.push({ pred, resolve, t });
+      });
+    },
+    close: () => req.destroy(),
+  };
+}
+
+function makeDom() {
+  const byId = new Map();
+  function mk(tag, id = "") {
+    const attrs = new Map();
+    const listeners = new Map();
+    const el = {
+      tagName: tag.toUpperCase(),
+      id,
+      style: {},
+      children: [],
+      parentNode: null,
+      hidden: id === "basis-build-error",
+      checked: id === "basis-hmr-preserve",
+      textContent: "",
+      value: "",
+      scrollLeft: 0,
+      scrollTop: 0,
+      clientWidth: id === "basis-viewport" ? 390 : 0,
+      clientHeight: id === "basis-viewport" ? 844 : 0,
+      classList: { add() {}, remove() {}, contains: () => false },
+      setAttribute(k, v) { attrs.set(k, String(v)); },
+      getAttribute(k) { return attrs.get(k) ?? null; },
+      removeAttribute(k) { attrs.delete(k); },
+      appendChild(c) { c.parentNode = el; el.children.push(c); return c; },
+      removeChild(c) { const i = el.children.indexOf(c); if (i >= 0) el.children.splice(i, 1); c.parentNode = null; },
+      insertBefore(c, ref) { const i = el.children.indexOf(ref); c.parentNode = el; if (i >= 0) el.children.splice(i, 0, c); else el.children.push(c); },
+      addEventListener(t, fn) { if (!listeners.has(t)) listeners.set(t, []); listeners.get(t).push(fn); },
+      removeEventListener(t, fn) { const arr = listeners.get(t); if (!arr) return; const i = arr.indexOf(fn); if (i >= 0) arr.splice(i, 1); },
+      dispatchEvent(ev) { for (const fn of (listeners.get(ev.type) || []).slice()) fn({ ...ev, target: ev.target || el, stopPropagation() {}, preventDefault() {} }); },
+      getBoundingClientRect: () => ({ left: 0, top: 0, width: 390, height: 844 }),
+      focus() { doc.activeElement = el; el.dispatchEvent({ type: "focus" }); },
+      blur() { if (doc.activeElement === el) doc.activeElement = null; el.dispatchEvent({ type: "blur" }); },
+      click() { el.dispatchEvent({ type: "click" }); },
+      setSelectionRange(a, b) { el.selectionStart = a; el.selectionEnd = b; },
+      selectionStart: 0,
+      selectionEnd: 0,
+    };
+    if (id) byId.set(id, el);
+    return el;
+  }
+  const doc = {
+    activeElement: null,
+    createElement: (tag) => mk(tag),
+    getElementById: (id) => byId.get(id) ?? null,
+    querySelectorAll: () => [],
+  };
+  mk("div", "basis-build-error");
+  mk("span", "basis-build-error-loc");
+  mk("div", "basis-build-error-msg");
+  mk("pre", "basis-build-error-raw");
+  mk("span", "basis-hmr-status");
+  mk("span", "basis-replay-count");
+  mk("input", "basis-hmr-preserve");
+  mk("button", "basis-replay-step");
+  mk("button", "basis-replay-reset");
+  mk("button", "basis-replay-export");
+  mk("button", "basis-replay-import");
+  mk("input", "basis-replay-file");
+  mk("div", "basis-viewport");
+  return doc;
+}
+
+const doc = makeDom();
+let fullReloadCount = 0;
+const loadedUrls = [];
+const sse = openSse();
+const win = {
+  console, TextEncoder, TextDecoder, Uint8Array, Uint16Array, Int32Array, Uint32Array,
+  ArrayBuffer, DataView, Math, Map, Set, Object, Array, Number, String, Boolean, Error, TypeError, RangeError,
+  setTimeout, clearTimeout,
+  document: doc,
+  devicePixelRatio: 2,
+  location: { reload: () => { fullReloadCount += 1; } },
+  addEventListener() {},
+  removeEventListener() {},
+  matchMedia: () => ({ matches: false, addEventListener() {} }),
+  requestAnimationFrame: () => 1,
+  cancelAnimationFrame: () => {},
+};
+win.globalThis = win;
+const vmCtx = vm.createContext(win);
+
+async function loadFromServer(url) {
+  loadedUrls.push(url);
+  const jsCode = await fetchText(url);
+  delete win.__BASIS_UI_BRIDGE__;
+  vm.runInContext(jsCode, vmCtx, { filename: url });
+  assert(win.__BASIS_UI_BRIDGE__, `bridge missing after evaluating ${url}`);
+  return win.__BASIS_UI_BRIDGE__;
+}
+
+try {
+  await sse.next((e) => e.event === "connected", "hmr connected");
+  const state = await bootWebPreview(win, { loadBundle: loadFromServer });
+  assert(state.host.getStats().viewCount > 0);
+
+  // Verify V1 style & initial state.
+  assert.equal(state.host.findByLabel("HMR Title").el.textContent, "Sheet Style V1");
+  assert.equal(state.host.findByLabel("Styled Card").el.style.borderRadius, "8px");
+
+  // Interact: scroll list, switch dark mode, open BottomSheet, type text into sheet input.
+  const scroller = state.host.findByLabel("HMR Scroll");
+  scroller.el.scrollTop = 120;
+  scroller.el.dispatchEvent({ type: "scroll" });
+  state.host.flush();
+
+  assert.equal(state.host.sendEvent(UplinkKind.EnvironmentChanged, 0, {
+    width: 390, height: 844, scale: 2, darkMode: true,
+    safeTop: 0, safeLeft: 0, safeBottom: 0, safeRight: 0, keyboardInset: 0, fontScale: 1,
+  }), true);
+  state.host.flush();
+
+  state.host.findByLabel("Open HMR Sheet").el.click();
+  state.host.flush();
+  assert.equal(state.host.findByLabel("HMR Sheet").el.getAttribute("data-sheet-open"), "true");
+
+  const inputV1 = state.host.findByLabel("Sheet Note Input");
+  inputV1.el.focus();
+  inputV1.el.value = "HMR Kept Text";
+  inputV1.el.selectionStart = 13;
+  inputV1.el.selectionEnd = 13;
+  inputV1.el.dispatchEvent({ type: "input" });
+  state.host.flush();
+  assert.equal(state.host.findByLabel("Sheet Note Mirror").el.textContent, "Mirror: HMR Kept Text");
+
+  // --- M-01 4/5: Modify source style (color + corner_radius + title) -> live --watch HMR ---
+  const v2Mbt = origMbt
+    .replace('"Sheet Style V1"', '"Sheet Style V2"')
+    .replace("corner_radius(8.0)", "corner_radius(20.0)")
+    .replace("Color::rgb(0x25, 0x63, 0xeb)", "Color::rgb(0x10, 0xb9, 0x81)");
+  fs.writeFileSync(rootMbtPath, v2Mbt);
+
+  const reloadV2 = await sse.next((e) => e.event === "reload", "hmr reload v2");
+  assert.equal(reloadV2.data.kind, "bundle");
+  assert(reloadV2.data.gen >= 2);
+  const hmrResV2 = await state.hotReload(reloadV2.data);
+
+  assert.equal(fullReloadCount, 0, "style HMR must NOT trigger location.reload()");
+  assert.equal(hmrResV2.disposeResult.ok, true, `V1->V2 dispose must be clean: ${JSON.stringify(hmrResV2.disposeResult)}`);
+  assert.equal(hmrResV2.disposeResult.clean, 1);
+  assert.equal(hmrResV2.disposeResult.liveTexts, 0);
+  assert.equal(hmrResV2.disposeResult.pendingTimers, 0);
+  assert.equal(hmrResV2.disposeResult.globalListeners, 0);
+  assert.equal(hmrResV2.disposeResult.retireViolations, 0);
+  assert.equal(hmrResV2.replayResult.ok, true, `V1->V2 replay must succeed: ${JSON.stringify(hmrResV2.replayResult)}`);
+
+  // Verify preserved state + updated V2 styles!
+  assert.equal(state.host.findByLabel("HMR Sheet").el.getAttribute("data-sheet-open"), "true", "sheet must stay open after HMR");
+  assert.equal(state.host.findByLabel("Sheet Note Input").el.value, "HMR Kept Text", "input text must stay after HMR");
+  assert.equal(state.host.findByLabel("Sheet Note Mirror").el.textContent, "Mirror: HMR Kept Text");
+  assert.equal(state.host.getEnvironment().darkMode, true, "darkMode must persist after HMR");
+  assert.equal(state.host.findByLabel("HMR Title").el.textContent, "Sheet Style V2");
+  assert.equal(state.host.findByLabel("Styled Card").el.style.borderRadius, "20px");
+  assert.equal(state.host.findByLabel("Styled Card").el.style.backgroundColor, "rgb(16, 185, 129)");
+  assert.equal(state.host.findByLabel("HMR Scroll").el.scrollTop, 120, "scroll offset must be restored after HMR");
+
+  // Echo suppression check: an echo scroll event at offset 120 immediately after replay MUST be suppressed!
+  const beforeEcho = state.host.getStats().scrollEchoesSuppressed;
+  const beforeRecorded = state.replay.getSnapshot().rawRecordedCount;
+  state.host.findByLabel("HMR Scroll").el.dispatchEvent({ type: "scroll" });
+  assert.equal(state.host.getStats().scrollEchoesSuppressed, beforeEcho + 1, "post-replay scroll echo must be suppressed");
+  assert.equal(state.replay.getSnapshot().rawRecordedCount, beforeRecorded, "suppressed echo must NOT re-record");
+
+  // Post-HMR interactive typing must still pass the version fence!
+  const inputV2 = state.host.findByLabel("Sheet Note Input");
+  inputV2.el.value = "HMR Kept Text + More";
+  inputV2.el.selectionStart = 20;
+  inputV2.el.selectionEnd = 20;
+  inputV2.el.dispatchEvent({ type: "input" });
+  state.host.flush();
+  assert.equal(state.host.findByLabel("Sheet Note Mirror").el.textContent, "Mirror: HMR Kept Text + More");
+
+  console.log("    [PASS] M-01 4/5: Live external multi-pkg --watch HMR replayed BottomSheet + input + scroll + dark mode with V2 styles & zero echo.");
+
+  // --- M-01 5/5: Structural refactor removes TextField -> safe tail truncation & graceful banner ---
+  const v3Mbt = v2Mbt.replace(
+    /@ui\.text_field\(sc\)[\s\S]*?\.\.a11y\(label="Sheet Note Input"\)\n\s*\.mount\(\)/,
+    '@ui.static_text(sc, "Input Removed In V3")\n            ..a11y(label="Removed Placeholder")\n            .mount()'
+  );
+  assert(v3Mbt !== v2Mbt, "test regex must rewrite text_field in root.mbt");
+  fs.writeFileSync(rootMbtPath, v3Mbt);
+
+  const reloadV3 = await sse.next((e) => e.event === "reload", "hmr reload v3 refactor");
+  assert.equal(reloadV3.data.kind, "bundle");
+  const totalBeforeRefactor = state.replay.getSnapshot().eventCount;
+  const hmrResV3 = await state.hotReload(reloadV3.data);
+
+  assert.equal(fullReloadCount, 0, "refactor degradation must NOT trigger location.reload() or white-screen");
+  assert.equal(hmrResV3.disposeResult.ok, true, `V2->V3 dispose must be clean: ${JSON.stringify(hmrResV3.disposeResult)}`);
+  assert.equal(hmrResV3.replayResult.ok, false);
+  assert.equal(hmrResV3.replayResult.degraded, true);
+  assert(hmrResV3.replayResult.applied >= 1 && hmrResV3.replayResult.applied < totalBeforeRefactor,
+    `expected partial prefix kept, got ${JSON.stringify(hmrResV3.replayResult)}`);
+  assert.equal(state.replay.getSnapshot().eventCount, hmrResV3.replayResult.applied, "invalid tail must be truncated");
+  assert.equal(doc.getElementById("basis-hmr-status").getAttribute("data-status"), "degraded");
+  assert(doc.getElementById("basis-hmr-status").textContent.includes("Kept"), "degraded banner must report kept prefix");
+  assert.equal(state.host.getEnvironment().darkMode, true, "current simulated environment must remain synced after tail truncation");
+  assert(state.host.findByLabel("Removed Placeholder"), "refactored V3 view must be mounted and live");
+
+  // Exception / flush failure safety check inside replay controller.
+  const throwRes = state.replay.replayAll({
+    host: {
+      applyReplayEvent: () => { throw new Error("synthetic replay boom"); },
+      getEnvironment: () => ({ width: 390, height: 844, scale: 2, darkMode: false }),
+    },
+    fallbackEnv: { width: 390, height: 844, scale: 2, darkMode: true },
+  });
+  assert.equal(throwRes.ok, false);
+  assert.equal(throwRes.degraded, true);
+  assert.equal(throwRes.reason, "exception");
+
+  const finalDisp = state.host.dispose();
+  assert.equal(finalDisp.ok, true, `final dispose must be strictly clean: ${JSON.stringify(finalDisp)}`);
+  assert.equal(finalDisp.liveTexts, 0);
+  assert.equal(finalDisp.pendingTimers, 0);
+  assert.equal(finalDisp.globalListeners, 0);
+  assert.equal(finalDisp.retireViolations, 0);
+
+  console.log("    [PASS] M-01 5/5: Structural refactor tail truncation, env sync, exception safety & clean dispose verified.");
+} finally {
+  sse.close();
+}
+MJS
+kill -TERM "$m01_hmr_pid" 2>/dev/null || true
+wait "$m01_hmr_pid" 2>/dev/null || true
+m01_replay_passed=$((m01_replay_passed + 2))
+
+# ---------------------------------------------------------------------------
+# [Q-02 M-02] Mobile environment simulation toolbar, visualScale & HMR combo
+# ---------------------------------------------------------------------------
+m02_env_passed=0
+m02_env_failed=0
+m02_env_unknown=0
+
+echo "==> [web_ui Q-02 M-02 1/4] Verifying 5 device presets, orientation flip & EnvironmentChanged 88B/104B payloads..."
+node --input-type=module - "$BASIS_ROOT" "$out_builtin/bundle.js" <<'MJS'
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import { pathToFileURL } from "node:url";
+
+const [repoRoot, bundlePath] = process.argv.slice(2);
+const webUiDir = path.join(repoRoot, "platforms/web_ui");
+const toolbarMod = await import(pathToFileURL(path.join(webUiDir, "toolbar.js")).href);
+const wireMod = await import(pathToFileURL(path.join(webUiDir, "wire.js")).href);
+const hostMod = await import(pathToFileURL(path.join(webUiDir, "host.js")).href);
+
+function createToolbarDom(stageW = 1200, stageH = 1000) {
+  const byId = new Map();
+  const makeEl = (tag, id = "") => {
+    const attrs = new Map();
+    const listeners = new Map();
+    const style = {};
+    const children = [];
+    const el = {
+      tagName: tag.toUpperCase(),
+      id,
+      className: "",
+      style,
+      children,
+      parentNode: null,
+      hidden: false,
+      checked: false,
+      value: "",
+      textContent: "",
+      clientWidth: id === "basis-viewport-stage" ? stageW : 0,
+      clientHeight: id === "basis-viewport-stage" ? stageH : 0,
+      scrollLeft: 0,
+      scrollTop: 0,
+      scrollWidth: 0,
+      scrollHeight: 0,
+      isContentEditable: false,
+      setAttribute(k, v) { attrs.set(k, String(v)); },
+      getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+      removeAttribute(k) { attrs.delete(k); },
+      appendChild(c) { c.parentNode = el; children.push(c); return c; },
+      removeChild(c) {
+        const i = children.indexOf(c);
+        if (i >= 0) children.splice(i, 1);
+        c.parentNode = null;
+        return c;
+      },
+      remove() {
+        if (el.parentNode) el.parentNode.removeChild(el);
+      },
+      addEventListener(type, fn, capture = false) {
+        const key = `${type}:${capture ? "c" : "b"}`;
+        if (!listeners.has(key)) listeners.set(key, []);
+        listeners.get(key).push(fn);
+      },
+      removeEventListener(type, fn, capture = false) {
+        const key = `${type}:${capture ? "c" : "b"}`;
+        const arr = listeners.get(key);
+        if (!arr) return;
+        const i = arr.indexOf(fn);
+        if (i >= 0) arr.splice(i, 1);
+      },
+      dispatch(type, ev = {}) {
+        const eventObj = { target: el, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, stopPropagation() {}, ...ev };
+        for (const key of [`${type}:c`, `${type}:b`]) {
+          for (const fn of (listeners.get(key) || []).slice()) fn(eventObj);
+        }
+        return eventObj;
+      },
+      getBoundingClientRect() {
+        return {
+          left: parseFloat(style.left || "0") || 0,
+          top: parseFloat(style.top || "0") || 0,
+          width: parseFloat(style.width || "0") || 0,
+          height: parseFloat(style.height || "0") || 0,
+        };
+      },
+      focus() { doc.activeElement = el; },
+      blur() { if (doc.activeElement === el) doc.activeElement = null; },
+      setSelectionRange() {},
+    };
+    if (id) byId.set(id, el);
+    return el;
+  };
+  const doc = {
+    body: makeEl("body"),
+    head: makeEl("head"),
+    activeElement: null,
+    createElement: (tag) => makeEl(tag),
+    getElementById: (id) => byId.get(id) || null,
+    querySelectorAll: () => [],
+    addEventListener() {},
+    removeEventListener() {},
+  };
+  const ids = [
+    ["div", "basis-build-error"],
+    ["span", "basis-build-error-loc"],
+    ["div", "basis-build-error-msg"],
+    ["pre", "basis-build-error-raw"],
+    ["span", "basis-hmr-status"],
+    ["input", "basis-hmr-preserve"],
+    ["button", "basis-replay-step"],
+    ["span", "basis-replay-count"],
+    ["button", "basis-replay-reset"],
+    ["button", "basis-replay-export"],
+    ["button", "basis-replay-import"],
+    ["input", "basis-replay-file"],
+    ["select", "basis-env-preset"],
+    ["button", "basis-env-rotate"],
+    ["span", "basis-env-dimensions"],
+    ["input", "basis-env-fit"],
+    ["span", "basis-env-fit-scale"],
+    ["button", "basis-env-dark"],
+    ["input", "basis-env-safe-overlay"],
+    ["input", "basis-safe-top"],
+    ["input", "basis-safe-left"],
+    ["input", "basis-safe-bottom"],
+    ["input", "basis-safe-right"],
+    ["input", "basis-env-keyboard"],
+    ["span", "basis-env-keyboard-val"],
+    ["button", "basis-env-keyboard-toggle"],
+    ["input", "basis-env-font-scale"],
+    ["span", "basis-env-font-scale-val"],
+    ["button", "basis-env-font-100"],
+    ["button", "basis-env-font-135"],
+    ["div", "basis-viewport-stage"],
+    ["div", "basis-viewport-scaler"],
+    ["div", "basis-viewport-frame"],
+    ["div", "basis-viewport"],
+    ["div", "basis-safe-area-overlay"],
+    ["div", "basis-keyboard-overlay"],
+  ];
+  for (const [tag, id] of ids) makeEl(tag, id);
+  byId.get("basis-hmr-preserve").checked = true;
+  byId.get("basis-env-fit").checked = true;
+  byId.get("basis-env-safe-overlay").checked = false;
+  byId.get("basis-safe-area-overlay").hidden = true;
+  byId.get("basis-keyboard-overlay").hidden = true;
+  return { doc, byId, makeEl };
+}
+
+function loadRawBridge(code) {
+  let rafId = 1;
+  const rafQueue = new Map();
+  const winListeners = new Map();
+  const sandbox = {
+    console,
+    Uint8Array, Uint16Array, Uint32Array, Int8Array, Int16Array, Int32Array,
+    Float32Array, Float64Array, DataView, ArrayBuffer, Math, Number, String,
+    Boolean, Object, Array, Map, Set, JSON, Error, TypeError, RangeError, Date,
+    Promise, setTimeout, clearTimeout,
+    requestAnimationFrame: (cb) => { const id = rafId++; rafQueue.set(id, cb); return id; },
+    cancelAnimationFrame: (id) => { rafQueue.delete(id); },
+    addEventListener: (type, fn) => {
+      if (!winListeners.has(type)) winListeners.set(type, []);
+      winListeners.get(type).push(fn);
+    },
+    removeEventListener: (type, fn) => {
+      const arr = winListeners.get(type);
+      if (!arr) return;
+      const i = arr.indexOf(fn);
+      if (i >= 0) arr.splice(i, 1);
+    },
+    dispatchWindowEvent: (type, ev = {}) => {
+      const eventObj = { defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, ...ev };
+      for (const fn of (winListeners.get(type) || []).slice()) fn(eventObj);
+      return eventObj;
+    },
+    drainRaf: () => {
+      const cbs = Array.from(rafQueue.values());
+      rafQueue.clear();
+      for (const cb of cbs) cb(16);
+    },
+  };
+  sandbox.globalThis = sandbox;
+  sandbox.self = sandbox;
+  sandbox.window = sandbox;
+  vm.runInNewContext(code, sandbox, { filename: bundlePath });
+  return { bridge: sandbox.__BASIS_UI_BRIDGE__, sandbox };
+}
+
+const bundleCode = fs.readFileSync(bundlePath, "utf8");
+const { bridge, sandbox } = loadRawBridge(bundleCode);
+assert.equal(bridge.selectRoot(1), 1, "selectRoot(1) media/forms root");
+
+const { doc, byId } = createToolbarDom(1200, 1000);
+const capturedFrames = [];
+const origEnqueue = bridge.enqueueEvent;
+bridge.enqueueEvent = (inst, u8, len) => {
+  capturedFrames.push({ len, bytes: u8.slice(0, len) });
+  return origEnqueue(inst, u8, len);
+};
+
+const toolbar = toolbarMod.createPreviewToolbar({
+  doc,
+  win: sandbox,
+  presetId: "iphone-14",
+  onEnvironmentChange: (nextEnv) => {
+    host.sendEvent(wireMod.UplinkKind.EnvironmentChanged, 0, nextEnv);
+    host.requestFrame(host.getInstanceId());
+    sandbox.drainRaf();
+  },
+});
+
+const host = hostMod.createBasisWebHost({
+  container: byId.get("basis-viewport"),
+  doc,
+  win: sandbox,
+  getVisualScale: () => toolbar.getVisualScale(),
+});
+
+assert(host.mount(bridge, { hostGen: 1, ...toolbar.getEnv() }) > 0);
+toolbar.attach();
+
+assert.equal(toolbarMod.DEVICE_PRESETS.length, 5, "must provide 5 device presets");
+assert.equal(byId.get("basis-env-preset").children.length, 5, "preset select must populate all 5 options");
+
+const expectedPresets = [
+  ["iphone-se", 375, 667, 2, 20, 0, 0, 0],
+  ["iphone-14", 390, 844, 3, 47, 0, 34, 0],
+  ["iphone-16-pro", 393, 852, 3, 59, 0, 34, 0],
+  ["iphone-16-pro-max", 440, 956, 3, 62, 0, 34, 0],
+  ["android", 360, 800, 3, 24, 0, 16, 0],
+];
+
+// Verify all 5 presets drive MoonBit @ui with exact 88B EnvironmentChanged payloads.
+for (const [id, w, h, scale, st, sl, sb, sr] of expectedPresets) {
+  if (id === "iphone-14") continue;
+  capturedFrames.length = 0;
+  const res = toolbar.setPreset(id);
+  assert.equal(res.ok, true, `preset ${id} must succeed`);
+  assert.equal(capturedFrames.length, 1, `preset ${id} must emit 1 EnvironmentChanged`);
+  assert.equal(capturedFrames[0].len, 88, `preset ${id} with kb=0,fs=1 must encode as 88B`);
+  const dv = new DataView(capturedFrames[0].bytes.buffer, capturedFrames[0].bytes.byteOffset, capturedFrames[0].len);
+  assert.equal(dv.getInt32(24, true), wireMod.UplinkKind.EnvironmentChanged);
+  assert.equal(dv.getFloat64(32, true), w);
+  assert.equal(dv.getFloat64(40, true), h);
+  assert.equal(dv.getFloat64(48, true), scale);
+  assert.equal(dv.getFloat64(56, true), st);
+  assert.equal(dv.getFloat64(64, true), sl);
+  assert.equal(dv.getFloat64(72, true), sb);
+  assert.equal(dv.getFloat64(80, true), sr);
+  assert.equal(byId.get("basis-viewport").style.width, `${w}px`);
+  assert.equal(byId.get("basis-viewport").style.height, `${h}px`);
+  assert.equal(byId.get("basis-env-dimensions").textContent, `${w}×${h} @${scale}x`);
+}
+
+// Verify preset switch preserves darkMode, keyboardInset, and fontScale -> 104B payload.
+toolbar.setDarkMode(true);
+toolbar.setKeyboardInset(180);
+toolbar.setFontScale(1.35);
+capturedFrames.length = 0;
+toolbar.setPreset("iphone-14");
+assert.equal(capturedFrames.length, 1);
+assert.equal(capturedFrames[0].len, 104, "kb>0 or fs!=1 must encode as 104B");
+{
+  const dv = new DataView(capturedFrames[0].bytes.buffer, capturedFrames[0].bytes.byteOffset, capturedFrames[0].len);
+  assert.equal(dv.getInt32(28, true), 1, "darkMode preserved");
+  assert.equal(dv.getFloat64(88, true), 180, "keyboardInset preserved");
+  assert.equal(dv.getFloat64(96, true), 1.35, "fontScale preserved");
+}
+
+// Verify orientation flip swaps width/height and rotates safe areas losslessly (double flip restores).
+const beforeFlip = toolbar.getEnv();
+const flip1 = toolbar.toggleOrientation();
+assert.equal(flip1.ok, true);
+assert.equal(flip1.env.width, beforeFlip.height);
+assert.equal(flip1.env.height, beforeFlip.width);
+assert.equal(flip1.env.safeTop, 0);
+assert.equal(flip1.env.safeLeft, 47);
+assert.equal(flip1.env.safeBottom, 0);
+assert.equal(flip1.env.safeRight, 34);
+assert.equal(toolbar.getState().orientation, "landscape");
+assert.equal(byId.get("basis-env-rotate").getAttribute("data-orientation"), "landscape");
+
+const flip2 = toolbar.toggleOrientation();
+assert.equal(flip2.ok, true);
+assert.deepEqual(flip2.env, beforeFlip, "double orientation flip must restore exact portrait dimensions & safe areas");
+
+// Negative control: unknown preset rejected without emitting frame.
+capturedFrames.length = 0;
+const badPreset = toolbar.setPreset("nonexistent-phone");
+assert.equal(badPreset.ok, false);
+assert.equal(capturedFrames.length, 0);
+
+toolbar.dispose();
+assert.equal(toolbar.getListenerCount(), 0);
+assert.equal(host.dispose().ok, true);
+console.log("    [PASS] M-02 1/4: 5 device presets, lossless orientation flip & 88B/104B EnvironmentChanged wire payloads verified.");
+MJS
+m02_env_passed=$((m02_env_passed + 1))
+
+echo "==> [web_ui Q-02 M-02 2/4] Verifying Fit-to-Window decoupling, resize isolation (N-03) & scaled pointer/drag coords (R-04)..."
+node --input-type=module - "$BASIS_ROOT" "$out_builtin/bundle.js" <<'MJS'
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import { pathToFileURL } from "node:url";
+
+const [repoRoot, bundlePath] = process.argv.slice(2);
+const webUiDir = path.join(repoRoot, "platforms/web_ui");
+const toolbarMod = await import(pathToFileURL(path.join(webUiDir, "toolbar.js")).href);
+const wireMod = await import(pathToFileURL(path.join(webUiDir, "wire.js")).href);
+const hostMod = await import(pathToFileURL(path.join(webUiDir, "host.js")).href);
+const mainMod = await import(pathToFileURL(path.join(webUiDir, "main.js")).href);
+
+function createFullPreviewEnv(stageW, stageH) {
+  const byId = new Map();
+  const winListeners = new Map();
+  const mqListeners = new Map();
+  let rafId = 1;
+  const rafQueue = new Map();
+  const makeEl = (tag, id = "") => {
+    const attrs = new Map();
+    const listeners = new Map();
+    const style = {};
+    const children = [];
+    const el = {
+      tagName: tag.toUpperCase(),
+      id,
+      className: "",
+      style,
+      children,
+      parentNode: null,
+      hidden: false,
+      checked: false,
+      value: "",
+      textContent: "",
+      clientWidth: id === "basis-viewport-stage" ? stageW : (id === "basis-viewport" ? 390 : 0),
+      clientHeight: id === "basis-viewport-stage" ? stageH : (id === "basis-viewport" ? 844 : 0),
+      scrollLeft: 0, scrollTop: 0, scrollWidth: 0, scrollHeight: 0,
+      setAttribute(k, v) { attrs.set(k, String(v)); },
+      getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+      removeAttribute(k) { attrs.delete(k); },
+      appendChild(c) { c.parentNode = el; children.push(c); return c; },
+      removeChild(c) { const i = children.indexOf(c); if (i >= 0) children.splice(i, 1); c.parentNode = null; return c; },
+      remove() { if (el.parentNode) el.parentNode.removeChild(el); },
+      addEventListener(type, fn, capture = false) {
+        const key = `${type}:${capture ? "c" : "b"}`;
+        if (!listeners.has(key)) listeners.set(key, []);
+        listeners.get(key).push(fn);
+      },
+      removeEventListener(type, fn, capture = false) {
+        const key = `${type}:${capture ? "c" : "b"}`;
+        const arr = listeners.get(key);
+        if (!arr) return;
+        const i = arr.indexOf(fn);
+        if (i >= 0) arr.splice(i, 1);
+      },
+      dispatch(type, ev = {}) {
+        const e = { target: el, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, stopPropagation() {}, ...ev };
+        for (const key of [`${type}:c`, `${type}:b`]) {
+          for (const fn of (listeners.get(key) || []).slice()) fn(e);
+        }
+        return e;
+      },
+      getBoundingClientRect() {
+        return {
+          left: parseFloat(style.left || "0") || 0,
+          top: parseFloat(style.top || "0") || 0,
+          width: parseFloat(style.width || "0") || 0,
+          height: parseFloat(style.height || "0") || 0,
+        };
+      },
+      focus() { doc.activeElement = el; },
+      blur() { if (doc.activeElement === el) doc.activeElement = null; },
+      setSelectionRange() {},
+    };
+    if (id) byId.set(id, el);
+    return el;
+  };
+  const doc = {
+    body: makeEl("body"), head: makeEl("head"), activeElement: null,
+    createElement: (tag) => makeEl(tag),
+    getElementById: (id) => byId.get(id) || null,
+    querySelectorAll: () => [],
+    addEventListener() {}, removeEventListener() {},
+  };
+  for (const [tag, id] of [
+    ["div", "basis-build-error"], ["span", "basis-build-error-loc"], ["div", "basis-build-error-msg"], ["pre", "basis-build-error-raw"],
+    ["span", "basis-hmr-status"], ["input", "basis-hmr-preserve"], ["button", "basis-replay-step"], ["span", "basis-replay-count"],
+    ["button", "basis-replay-reset"], ["button", "basis-replay-export"], ["button", "basis-replay-import"], ["input", "basis-replay-file"],
+    ["select", "basis-env-preset"], ["button", "basis-env-rotate"], ["span", "basis-env-dimensions"], ["input", "basis-env-fit"],
+    ["span", "basis-env-fit-scale"], ["button", "basis-env-dark"], ["input", "basis-env-safe-overlay"],
+    ["input", "basis-safe-top"], ["input", "basis-safe-left"], ["input", "basis-safe-bottom"], ["input", "basis-safe-right"],
+    ["input", "basis-env-keyboard"], ["span", "basis-env-keyboard-val"], ["button", "basis-env-keyboard-toggle"],
+    ["input", "basis-env-font-scale"], ["span", "basis-env-font-scale-val"], ["button", "basis-env-font-100"], ["button", "basis-env-font-135"],
+    ["div", "basis-viewport-stage"], ["div", "basis-viewport-scaler"], ["div", "basis-viewport-frame"], ["div", "basis-viewport"],
+    ["div", "basis-safe-area-overlay"], ["div", "basis-keyboard-overlay"],
+  ]) makeEl(tag, id);
+  byId.get("basis-hmr-preserve").checked = true;
+  byId.get("basis-env-fit").checked = true;
+  const win = {
+    document: doc,
+    devicePixelRatio: 2,
+    matchMedia: () => ({ matches: false, addEventListener: (t, fn) => { mqListeners.set(t, fn); } }),
+    location: { reload() {} },
+    addEventListener: (type, fn) => {
+      if (!winListeners.has(type)) winListeners.set(type, []);
+      winListeners.get(type).push(fn);
+    },
+    removeEventListener: (type, fn) => {
+      const arr = winListeners.get(type);
+      if (!arr) return;
+      const i = arr.indexOf(fn);
+      if (i >= 0) arr.splice(i, 1);
+    },
+    requestAnimationFrame: (cb) => { const id = rafId++; rafQueue.set(id, cb); return id; },
+    cancelAnimationFrame: (id) => { rafQueue.delete(id); },
+    drainRaf: () => { const cbs = Array.from(rafQueue.values()); rafQueue.clear(); for (const cb of cbs) cb(16); },
+    EventSource: class { addEventListener() {} close() {} },
+  };
+  return { doc, byId, win, winListeners };
+}
+
+// Part A: Fit-to-Window scaling & window.resize isolation (N-03) via bootWebPreview.
+const bundleCode = fs.readFileSync(bundlePath, "utf8");
+const env = createFullPreviewEnv(600, 500);
+const sandbox = {
+  ...env.win,
+  console, Uint8Array, Uint16Array, Uint32Array, Int8Array, Int16Array, Int32Array,
+  Float32Array, Float64Array, DataView, ArrayBuffer, Math, Number, String, Boolean,
+  Object, Array, Map, Set, JSON, Error, TypeError, RangeError, Date, Promise,
+  setTimeout, clearTimeout,
+};
+sandbox.globalThis = sandbox;
+sandbox.self = sandbox;
+sandbox.window = sandbox;
+vm.runInNewContext(bundleCode, sandbox, { filename: bundlePath });
+const bridge = sandbox.__BASIS_UI_BRIDGE__;
+assert.equal(bridge.selectRoot(1), 1);
+
+const state = await mainMod.bootWebPreview(sandbox, {
+  loadBundle: async () => bridge,
+});
+env.win.drainRaf();
+
+const expectedFit = toolbarMod.computeFitScale(600, 500, 390, 844, 32);
+assert(expectedFit < 0.6 && expectedFit > 0.5, `expected fitScale ~0.5545, got ${expectedFit}`);
+assert.equal(state.toolbar.getVisualScale(), expectedFit);
+assert.equal(env.byId.get("basis-viewport-frame").style.transform, `scale(${expectedFit})`);
+assert.equal(env.byId.get("basis-viewport").style.width, "390px", "logical viewport width must stay untouched");
+assert.equal(env.byId.get("basis-viewport").style.height, "844px", "logical viewport height must stay untouched");
+assert.equal(state.host.getEnvironment().width, 390);
+assert.equal(state.host.getEnvironment().height, 844);
+assert.equal(state.host.getEnvironment().scale, 3, "logical scale must NOT change under fit scaling");
+
+// Select Android + Dark + 1.35x, then trigger window.resize -> must ONLY adjust fitScale, ZERO env change!
+state.toolbar.setPreset("android");
+state.toolbar.setDarkMode(true);
+state.toolbar.setFontScale(1.35);
+env.win.drainRaf();
+const eventsBeforeResize = state.replay.getSnapshot().eventCount;
+const envBeforeResize = state.host.getEnvironment();
+env.byId.get("basis-viewport-stage").clientWidth = 420;
+env.byId.get("basis-viewport-stage").clientHeight = 440;
+for (const fn of env.winListeners.get("resize") || []) fn();
+env.win.drainRaf();
+assert.equal(state.replay.getSnapshot().eventCount, eventsBeforeResize, "window.resize must NOT emit EnvironmentChanged in toolbar mode");
+assert.deepEqual(state.host.getEnvironment(), envBeforeResize, "window.resize must preserve chosen preset/theme/fontScale");
+assert.equal(state.toolbar.getVisualScale(), toolbarMod.computeFitScale(420, 440, 360, 800, 32));
+
+// Turning Fit off restores visualScale to 1.0 without altering logical env.
+state.toolbar.setFitToWindow(false);
+assert.equal(state.toolbar.getVisualScale(), 1.0);
+assert.equal(env.byId.get("basis-viewport-frame").style.transform, "none");
+assert.deepEqual(state.host.getEnvironment(), envBeforeResize);
+state.toolbar.dispose();
+assert.equal(state.host.dispose().ok, true);
+
+// Part B: Scaled coordinate conversion & drag thresholds/velocity in host.js (visualScale = 0.5).
+const VISUAL_SCALE = 0.5;
+const recEvents = [];
+const mkBuf = (records) => {
+  let payloadBytes = 0;
+  for (const r of records) payloadBytes += r.byteLength;
+  const totalBytes = 32 + payloadBytes;
+  const u8 = new Uint8Array(totalBytes);
+  const dv = new DataView(u8.buffer);
+  dv.setUint32(0, wireMod.DOWNLINK_MAGIC, true);
+  dv.setInt32(4, wireMod.PROTOCOL_VERSION, true);
+  dv.setUint32(8, totalBytes, true);
+  dv.setInt32(12, 1, true); // hostGen
+  dv.setInt32(16, 1, true); // frameSeq
+  dv.setInt32(20, 0, true); // baseSeq
+  dv.setInt32(24, records.length, true); // opCount
+  dv.setInt32(28, wireMod.FLAG_FULL_SYNC, true); // flags
+  let off = 32;
+  for (const r of records) {
+    u8.set(r, off);
+    off += r.byteLength;
+  }
+  return u8;
+};
+const recCreate = (id, kind) => {
+  const b = new ArrayBuffer(16); const d = new DataView(b);
+  d.setUint16(0, wireMod.DownlinkOp.CreateView, true); d.setUint16(2, 0, true); d.setInt32(4, 16, true);
+  d.setInt32(8, id, true); d.setInt32(12, kind, true);
+  return new Uint8Array(b);
+};
+const recInsert = (pid, cid, idx) => {
+  const b = new ArrayBuffer(24); const d = new DataView(b);
+  d.setUint16(0, wireMod.DownlinkOp.InsertChild, true); d.setUint16(2, 0, true); d.setInt32(4, 24, true);
+  d.setInt32(8, pid, true); d.setInt32(12, cid, true); d.setInt32(16, idx, true);
+  return new Uint8Array(b);
+};
+const recFrame = (id, x, y, w, h) => {
+  const b = new ArrayBuffer(48); const d = new DataView(b);
+  d.setUint16(0, wireMod.DownlinkOp.SetLayoutFrame, true); d.setUint16(2, 0, true); d.setInt32(4, 48, true);
+  d.setInt32(8, id, true); d.setInt32(12, 0, true);
+  d.setFloat64(16, x, true); d.setFloat64(24, y, true); d.setFloat64(32, w, true); d.setFloat64(40, h, true);
+  return new Uint8Array(b);
+};
+const recBoxStyle = (id, flags) => {
+  const b = new ArrayBuffer(56); const d = new DataView(b);
+  d.setUint16(0, wireMod.DownlinkOp.SetBoxStyle, true); d.setUint16(2, 0, true); d.setInt32(4, 56, true);
+  d.setInt32(8, id, true); d.setUint32(12, 0xffffffff, true); d.setUint32(16, 0, true); d.setInt32(20, 0, true);
+  d.setFloat64(24, 0, true); d.setFloat64(32, 0, true); d.setFloat64(40, 1, true);
+  d.setInt32(48, 0, true); d.setInt32(52, flags, true);
+  return new Uint8Array(b);
+};
+const recNavProps = (id, activePageViewId, flags) => {
+  const b = new ArrayBuffer(32); const d = new DataView(b);
+  d.setUint16(0, wireMod.DownlinkOp.SetNavOverlayProps, true); d.setUint16(2, 0, true); d.setInt32(4, 32, true);
+  d.setInt32(8, id, true); d.setInt32(12, activePageViewId, true); d.setInt32(16, 0, true);
+  d.setInt32(20, flags, true); d.setFloat64(24, 0, true);
+  return new Uint8Array(b);
+};
+
+const envB = createFullPreviewEnv(600, 500);
+let frameApplyStatus = 0;
+const syntheticBridge = {
+  mount: () => 1,
+  reconnect: () => 1,
+  dispose: () => 1,
+  enqueueEvent: (_inst, u8, len) => {
+    const dv = new DataView(u8.buffer, u8.byteOffset, len);
+    const viewId = dv.getInt32(20, true);
+    const kind = dv.getInt32(24, true);
+    const aux = dv.getInt32(28, true);
+    if (kind === wireMod.UplinkKind.PointerDown || kind === wireMod.UplinkKind.PointerUp) {
+      recEvents.push({ kind, viewId, x: dv.getFloat64(32, true), y: dv.getFloat64(40, true) });
+    } else if (kind === wireMod.UplinkKind.NavTransaction) {
+      recEvents.push({ kind, viewId, txId: dv.getInt32(32, true), phase: aux, progress: dv.getFloat64(40, true) });
+    }
+    return 1;
+  },
+  flush: () => {
+    // Phase 1 (structural), then Phase 2 (properties).
+    const frame = mkBuf([
+      recCreate(1, wireMod.ViewKind.NavigationStack),
+      recCreate(2, wireMod.ViewKind.Box),
+      recCreate(3, wireMod.ViewKind.Box),
+      recCreate(4, wireMod.ViewKind.BottomSheet),
+      recInsert(0, 1, 0),
+      recInsert(1, 2, 0),
+      recInsert(1, 3, 1),
+      recInsert(0, 4, 1),
+      recFrame(1, 0, 0, 390, 844),
+      recNavProps(1, 3, 0),
+      recFrame(2, 50, 100, 200, 120),
+      recBoxStyle(2, wireMod.BOX_STYLE_FLAG_POINTER_EVENTS),
+      recFrame(3, 0, 0, 390, 844),
+      recBoxStyle(3, 0),
+      recFrame(4, 0, 444, 390, 400),
+      recNavProps(4, 0, wireMod.NAV_FLAG_SHEET_OPEN),
+    ]);
+    frameApplyStatus = envB.win.__BASIS_WEB_HOST__.submit(frame, frame.byteLength);
+    return 1;
+  },
+};
+const hostB = hostMod.createBasisWebHost({
+  container: envB.byId.get("basis-viewport"),
+  doc: envB.doc,
+  win: envB.win,
+  getVisualScale: () => VISUAL_SCALE,
+});
+envB.win.__BASIS_WEB_HOST__ = hostB.adapter;
+hostB.mount(syntheticBridge, { hostGen: 1, width: 390, height: 844, scale: 2 });
+assert.equal(frameApplyStatus, 1, "synthetic wire frame must be accepted strictly");
+
+// 1) Box PointerDown with scaled clientX/clientY + slightly rounded rect.width (0.25px drift)
+const boxView = hostB.getView(2);
+boxView.el.getBoundingClientRect = () => ({ left: 100, top: 50, width: 100.25, height: 60 });
+boxView.el.dispatch("pointerdown", { clientX: 100 + 80 * (100.25 / 200), clientY: 50 + 40 * VISUAL_SCALE, target: boxView.el });
+assert.equal(recEvents.length, 1);
+assert(Math.abs(recEvents[0].x - 80) < 0.01, `expected logical x=80, got ${recEvents[0].x}`);
+assert(Math.abs(recEvents[0].y - 40) < 0.01, `expected logical y=40, got ${recEvents[0].y}`);
+
+// 2) Box PointerDown with offsetX/offsetY must NOT be double-scaled!
+boxView.el.dispatch("pointerdown", { offsetX: 25, offsetY: 17, target: boxView.el });
+assert.equal(recEvents.length, 2);
+assert.equal(recEvents[1].x, 25, "offsetX must NOT be divided by visualScale");
+assert.equal(recEvents[1].y, 17, "offsetY must NOT be divided by visualScale");
+
+// 3) NavigationStack edge-swipe under visualScale=0.5:
+//    logical x=40 (visual offset 20 <= 32) must NOT start a back-swipe!
+const navView = hostB.getView(1);
+navView.el.getBoundingClientRect = () => ({ left: 100, top: 50, width: 195, height: 422 });
+recEvents.length = 0;
+navView.el.dispatch("pointerdown", { clientX: 100 + 40 * VISUAL_SCALE, clientY: 200, pointerId: 7, timeStamp: 100, target: navView.el });
+envB.byId.get("basis-viewport").dispatch("pointermove", { clientX: 100 + 240 * VISUAL_SCALE, clientY: 200, pointerId: 7, timeStamp: 200 });
+envB.byId.get("basis-viewport").dispatch("pointerup", { clientX: 100 + 240 * VISUAL_SCALE, clientY: 200, pointerId: 7, timeStamp: 220 });
+assert.equal(recEvents.filter((e) => e.kind === wireMod.UplinkKind.NavTransaction).length, 0, "logical x=40 must NOT falsely trigger edge-swipe under 0.5x scale");
+
+//    logical x=12, drag right logical 200pt (visual 100px) -> progress 200/390 = 0.5128 >= 0.5 -> COMMIT!
+recEvents.length = 0;
+navView.el.dispatch("pointerdown", { clientX: 100 + 12 * VISUAL_SCALE, clientY: 200, pointerId: 8, timeStamp: 300, target: navView.el });
+envB.byId.get("basis-viewport").dispatch("pointermove", { clientX: 100 + 212 * VISUAL_SCALE, clientY: 200, pointerId: 8, timeStamp: 600 });
+envB.byId.get("basis-viewport").dispatch("pointerup", { clientX: 100 + 212 * VISUAL_SCALE, clientY: 200, pointerId: 8, timeStamp: 620 });
+const navTx = recEvents.filter((e) => e.kind === wireMod.UplinkKind.NavTransaction && e.viewId === 1);
+assert(navTx.some((e) => e.phase === wireMod.NavTransactionPhase.Commit), `scaled 200pt drag must commit NavStack (got ${JSON.stringify(navTx)})`);
+const progEv = navTx.find((e) => e.phase === wireMod.NavTransactionPhase.Progress);
+assert(progEv && Math.abs(progEv.progress - 200 / 390) < 0.01, `expected logical progress ~0.513, got ${JSON.stringify(progEv)}`);
+
+// 4) BottomSheet drag down logical 200pt (visual 100px) on 400pt sheet -> progress 0.50 >= 0.45 -> COMMIT!
+const sheetView = hostB.getView(4);
+sheetView.el.getBoundingClientRect = () => ({ left: 100, top: 272, width: 195, height: 200 });
+recEvents.length = 0;
+sheetView.el.dispatch("pointerdown", { clientX: 150, clientY: 272 + 20 * VISUAL_SCALE, pointerId: 9, timeStamp: 700, target: sheetView.el });
+envB.byId.get("basis-viewport").dispatch("pointermove", { clientX: 150, clientY: 272 + 220 * VISUAL_SCALE, pointerId: 9, timeStamp: 1000 });
+envB.byId.get("basis-viewport").dispatch("pointerup", { clientX: 150, clientY: 272 + 220 * VISUAL_SCALE, pointerId: 9, timeStamp: 1020 });
+const sheetTx = recEvents.filter((e) => e.kind === wireMod.UplinkKind.NavTransaction && e.viewId === 4);
+assert(sheetTx.some((e) => e.phase === wireMod.NavTransactionPhase.Commit), `scaled 200pt sheet drag must commit (got ${JSON.stringify(sheetTx)})`);
+const sheetProg = sheetTx.find((e) => e.phase === wireMod.NavTransactionPhase.Progress);
+assert(sheetProg && Math.abs(sheetProg.progress - 0.5) < 0.01, `expected logical sheet progress 0.5, got ${JSON.stringify(sheetProg)}`);
+
+assert.equal(hostB.dispose().ok, true);
+console.log("    [PASS] M-02 2/4: Fit-to-Window decoupling, resize isolation (N-03) & 0.5x scaled pointer/drag/velocity coords verified.");
+MJS
+m02_env_passed=$((m02_env_passed + 1))
+
+echo "==> [web_ui Q-02 M-02 3/4] Verifying Light/Dark + Alt+D guard, Safe Area overlay/clamping, Keyboard 300pt overlay & Font Scale clamping..."
+node --input-type=module - "$BASIS_ROOT" <<'MJS'
+import assert from "node:assert/strict";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+const [repoRoot] = process.argv.slice(2);
+const toolbarMod = await import(pathToFileURL(path.join(repoRoot, "platforms/web_ui/toolbar.js")).href);
+
+const byId = new Map();
+const winListeners = new Map();
+const makeEl = (tag, id = "") => {
+  const attrs = new Map();
+  const listeners = new Map();
+  const style = {};
+  const children = [];
+  const el = {
+    tagName: tag.toUpperCase(), id, className: "", style, children, parentNode: null,
+    hidden: false, checked: false, value: "", textContent: "", isContentEditable: false,
+    setAttribute(k, v) { attrs.set(k, String(v)); },
+    getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+    appendChild(c) { c.parentNode = el; children.push(c); return c; },
+    addEventListener(t, fn) { if (!listeners.has(t)) listeners.set(t, []); listeners.get(t).push(fn); },
+    removeEventListener(t, fn) { const a = listeners.get(t); if (!a) return; const i = a.indexOf(fn); if (i >= 0) a.splice(i, 1); },
+    dispatch(t, ev = {}) {
+      const e = { target: el, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, ...ev };
+      for (const fn of (listeners.get(t) || []).slice()) fn(e);
+      return e;
+    },
+  };
+  if (id) byId.set(id, el);
+  return el;
+};
+const doc = { body: makeEl("body"), activeElement: null, createElement: (t) => makeEl(t), getElementById: (id) => byId.get(id) || null };
+const win = {
+  addEventListener(t, fn) { if (!winListeners.has(t)) winListeners.set(t, []); winListeners.get(t).push(fn); },
+  removeEventListener(t, fn) { const a = winListeners.get(t); if (!a) return; const i = a.indexOf(fn); if (i >= 0) a.splice(i, 1); },
+  dispatchKey(ev) {
+    const e = { defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, ...ev };
+    for (const fn of (winListeners.get("keydown") || []).slice()) fn(e);
+    return e;
+  },
+};
+for (const [tag, id] of [
+  ["select", "basis-env-preset"], ["button", "basis-env-rotate"], ["span", "basis-env-dimensions"],
+  ["input", "basis-env-fit"], ["span", "basis-env-fit-scale"], ["button", "basis-env-dark"],
+  ["input", "basis-env-safe-overlay"], ["input", "basis-safe-top"], ["input", "basis-safe-left"],
+  ["input", "basis-safe-bottom"], ["input", "basis-safe-right"], ["input", "basis-env-keyboard"],
+  ["span", "basis-env-keyboard-val"], ["button", "basis-env-keyboard-toggle"],
+  ["input", "basis-env-font-scale"], ["span", "basis-env-font-scale-val"],
+  ["button", "basis-env-font-100"], ["button", "basis-env-font-135"],
+  ["div", "basis-viewport-stage"], ["div", "basis-viewport-scaler"], ["div", "basis-viewport-frame"],
+  ["div", "basis-viewport"], ["div", "basis-safe-area-overlay"], ["div", "basis-keyboard-overlay"],
+]) makeEl(tag, id);
+
+const emitted = [];
+const tb = toolbarMod.createPreviewToolbar({
+  doc, win, presetId: "iphone-14",
+  onEnvironmentChange: (e) => emitted.push(e),
+});
+tb.attach();
+
+// Light/Dark button + Alt+D shortcut.
+byId.get("basis-env-dark").dispatch("click");
+assert.equal(tb.getEnv().darkMode, true);
+assert.equal(byId.get("basis-env-dark").textContent, "Dark");
+assert.equal(byId.get("basis-env-dark").getAttribute("aria-pressed"), "true");
+
+const handled = win.dispatchKey({ key: "d", altKey: true, target: doc.body });
+assert.equal(handled.defaultPrevented, true);
+assert.equal(tb.getEnv().darkMode, false, "Alt+D outside editable must toggle theme");
+
+// DEF-M02-01 regression: macOS Option+D dispatches { altKey: true, key: "∂", code: "KeyD" }.
+const macHandled = win.dispatchKey({ key: "∂", code: "KeyD", altKey: true, target: doc.body });
+assert.equal(macHandled.defaultPrevented, true, "macOS Option+D must call preventDefault()");
+assert.equal(tb.getEnv().darkMode, true, "macOS Option+D must toggle darkMode");
+const macHandledBack = win.dispatchKey({ key: "∂", code: "KeyD", altKey: true, target: doc.body });
+assert.equal(macHandledBack.defaultPrevented, true);
+assert.equal(tb.getEnv().darkMode, false, "macOS Option+D second press must toggle back to Light");
+
+// Negative controls: Alt+D (incl. macOS Option+D) inside INPUT, TEXTAREA, SELECT, contenteditable or isComposing MUST be ignored.
+const countBefore = emitted.length;
+const ceEl = makeEl("div");
+ceEl.isContentEditable = true;
+const ceAttrEl = makeEl("div");
+ceAttrEl.setAttribute("contenteditable", "true");
+const shortcutVariants = [
+  { key: "d", altKey: true },
+  { key: "D", altKey: true },
+  { key: "∂", code: "KeyD", altKey: true },
+];
+for (const focusTarget of [makeEl("input"), makeEl("textarea"), makeEl("select"), ceEl, ceAttrEl]) {
+  for (const variant of shortcutVariants) {
+    const ev = win.dispatchKey({ ...variant, target: focusTarget });
+    assert.equal(ev.defaultPrevented, false, `Alt+D (${variant.key}) must be ignored in ${focusTarget.tagName}`);
+    assert.equal(tb.getEnv().darkMode, false);
+  }
+}
+for (const variant of shortcutVariants) {
+  const compEv = win.dispatchKey({ ...variant, isComposing: true, target: doc.body });
+  assert.equal(compEv.defaultPrevented, false, `Alt+D (${variant.key}) must be ignored during IME composition`);
+  assert.equal(tb.getEnv().darkMode, false);
+}
+doc.activeElement = makeEl("input");
+for (const variant of shortcutVariants) {
+  win.dispatchKey({ ...variant, target: doc.body });
+  assert.equal(tb.getEnv().darkMode, false, `Alt+D (${variant.key}) must check doc.activeElement as well`);
+}
+doc.activeElement = null;
+assert.equal(emitted.length, countBefore, "ignored shortcuts must emit 0 frames");
+
+// Safe area overlay toggle + 4-edge numeric clamping & rejection.
+byId.get("basis-env-safe-overlay").checked = true;
+byId.get("basis-env-safe-overlay").dispatch("change");
+assert.equal(byId.get("basis-safe-area-overlay").hidden, false);
+const topBar = byId.get("basis-safe-area-overlay").children.find((c) => c.getAttribute("data-safe-edge") === "top");
+const botBar = byId.get("basis-safe-area-overlay").children.find((c) => c.getAttribute("data-safe-edge") === "bottom");
+assert.equal(topBar.style.height, "47px");
+assert.equal(botBar.style.height, "34px");
+
+const negSafe = tb.setSafeArea({ safeTop: -15 });
+assert.equal(negSafe.ok, true);
+assert.equal(negSafe.env.safeTop, 0, "negative safeTop must be clamped to 0");
+assert(negSafe.clampedFields.includes("safeTop"));
+assert.equal(byId.get("basis-safe-top").value, "0", "input value must sync back after clamping");
+assert.equal(topBar.hidden, true);
+
+const emBeforeBadSafe = emitted.length;
+const nanSafe = tb.setSafeArea({ safeLeft: "abc" });
+assert.equal(nanSafe.ok, false, "non-numeric safeLeft must be rejected");
+assert.equal(emitted.length, emBeforeBadSafe, "rejected safeLeft must emit 0 frames");
+
+// Keyboard inset slider (0..360), quick 300pt toggle & overlay sync + clamping/rejection.
+byId.get("basis-env-keyboard-toggle").dispatch("click");
+assert.equal(tb.getEnv().keyboardInset, 300);
+assert.equal(byId.get("basis-keyboard-overlay").hidden, false);
+assert.equal(byId.get("basis-keyboard-overlay").style.height, "300px");
+assert.equal(byId.get("basis-keyboard-overlay").getAttribute("data-inset"), "300");
+assert.equal(byId.get("basis-env-keyboard-val").textContent, "300pt");
+
+const overKb = tb.setKeyboardInset(999);
+assert.equal(overKb.env.keyboardInset, 360, "keyboardInset > 360 must be clamped to 360");
+const underKb = tb.setKeyboardInset(-40);
+assert.equal(underKb.env.keyboardInset, 0, "keyboardInset < 0 must be clamped to 0");
+assert.equal(byId.get("basis-keyboard-overlay").hidden, true);
+const badKb = tb.setKeyboardInset(NaN);
+assert.equal(badKb.ok, false);
+
+// Font scale slider (0.85..2.0) + 1.0x / 1.35x quick buttons + clamping/rejection.
+byId.get("basis-env-font-135").dispatch("click");
+assert.equal(tb.getEnv().fontScale, 1.35);
+assert.equal(byId.get("basis-env-font-scale-val").textContent, "1.35x");
+assert.equal(byId.get("basis-env-font-135").getAttribute("aria-pressed"), "true");
+byId.get("basis-env-font-100").dispatch("click");
+assert.equal(tb.getEnv().fontScale, 1.0);
+assert.equal(tb.setFontScale(0.4).env.fontScale, 0.85, "fontScale < 0.85 clamped to 0.85");
+assert.equal(tb.setFontScale(4.5).env.fontScale, 2.0, "fontScale > 2.0 clamped to 2.0");
+assert.equal(tb.setFontScale(Infinity).ok, false, "Infinity fontScale rejected");
+
+tb.dispose();
+assert.equal(tb.getListenerCount(), 0, "toolbar.dispose must remove all listeners");
+console.log("    [PASS] M-02 3/4: Dark+Alt+D focus guard, Safe Area overlay/clamping, Keyboard 300pt overlay & Font Scale clamping verified.");
+MJS
+m02_env_passed=$((m02_env_passed + 1))
+
+echo "==> [web_ui Q-02 M-02 4/4] Verifying combined live --watch HMR replay (iPhone 16 Pro + Dark + 1.35x + KB 300pt + BottomSheet + input)..."
+m02_hmr_mod="$ext_root/m02_env_hmr_mod"
+mkdir -p "$m02_hmr_mod/src/pages"
+cat > "$m02_hmr_mod/moon.mod" <<'EOF'
+name = "acme/hmr_env_preview"
+version = "0.1.0"
+source = "src"
+
+import {
+  "fluxionlab/basis@0.1.0",
+  "fluxionlab/layout@0.1.0",
+}
+EOF
+cat > "$m02_hmr_mod/src/pages/moon.pkg" <<'EOF'
+import {
+  "fluxionlab/basis/ui",
+  "fluxionlab/layout",
+}
+EOF
+cat > "$m02_hmr_mod/src/pages/root.mbt" <<'EOF'
+///|
+pub fn hmr_env_root(ctx : @ui.ViewCtx) -> Unit {
+  let sheet = @ui.BottomSheetController::new()
+  let note = ctx.atom("")
+  @ui.stack(ctx)
+  ..style(
+    @layout.flex_column().with_size(@layout.percent(1.0), @layout.percent(1.0)),
+  )
+  ..a11y(label="HMR Root Stack")
+  ..children(sctx => {
+    @ui.column(sctx)
+    ..style(
+      @layout.flex_column()
+      .with_size(@layout.percent(1.0), @layout.percent(1.0))
+      .with_padding(@layout.edges_uniform(16.0))
+      .with_gap(@layout.lp_px(12.0), @layout.lp_px(12.0)),
+    )
+    ..bind_background(() => {
+      if sctx.dark_mode() {
+        @ui.Color::rgb(0x0f, 0x17, 0x2a)
+      } else {
+        @ui.Color::rgb(0xf8, 0xfa, 0xfc)
+      }
+    })
+    ..children(c => {
+      @ui.static_text(c, "Sheet Style V1")
+      ..font_size(18.0)
+      ..a11y(label="HMR Title")
+      .mount()
+      @ui.box(c)
+      ..style(@layout.flex_column().with_size(@layout.px(200.0), @layout.px(64.0)))
+      ..corner_radius(8.0)
+      ..background(@ui.Color::rgb(0x25, 0x63, 0xeb))
+      ..a11y(label="Styled Card")
+      .mount()
+      @ui.static_button(c, "Open HMR Sheet")
+      ..style(@layout.flex_row().with_size(@layout.px(200.0), @layout.px(48.0)))
+      ..a11y(label="Open HMR Sheet")
+      ..on_press(() => {
+        let opened = sheet.open(key="hmr_env_sheet", sh => {
+          @ui.column(sh)
+          ..style(
+            @layout.flex_column()
+            .with_size(@layout.percent(1.0), @layout.percent(1.0))
+            .with_padding(@layout.edges_uniform(16.0))
+            .with_gap(@layout.lp_px(12.0), @layout.lp_px(12.0)),
+          )
+          ..background(@ui.Color::rgb(255, 255, 255))
+          ..children(sc => {
+            @ui.static_text(sc, "Inside Sheet")
+            ..font_size(16.0)
+            .mount()
+            @ui.text_field(sc)
+            ..style(@layout.flex_row().with_size(@layout.px(260.0), @layout.px(44.0)))
+            ..value("")
+            ..placeholder("Type note")
+            ..on_change(v => note.set(v))
+            ..a11y(label="Sheet Note Input")
+            .mount()
+            @ui.text(sc, () => "Mirror: " + note.get())
+            ..a11y(label="Sheet Note Mirror")
+            .mount()
+          })
+          .mount()
+        })
+        let _ = opened
+      })
+      .mount()
+    })
+    .mount()
+    @ui.bottom_sheet(sctx, controller=sheet)
+    ..style(
+      @layout.flex_column()
+      .with_position(@layout.Position::Absolute)
+      .with_inset(
+        @layout.DimensionEdges::new(
+          @layout.px(200.0),
+          @layout.px(0.0),
+          @layout.px(0.0),
+          @layout.px(0.0),
+        ),
+      ),
+    )
+    ..a11y(label="HMR Sheet")
+    .mount()
+  })
+  .mount()
+}
+EOF
+m02_log="$ext_root/m02_hmr_serve.log"
+bash "$BASIS_ROOT/scripts/preview-web-ui.sh" \
+  --external-mod "$m02_hmr_mod" \
+  --entry-pkg "acme/hmr_env_preview/pages" \
+  --entry-fn "hmr_env_root" \
+  --port 0 \
+  --watch >"$m02_log" 2>&1 &
+m02_hmr_pid=$!
+bg_pids+=("$m02_hmr_pid")
+m02_port=""
+for _ in $(seq 1 120); do
+  if ! kill -0 "$m02_hmr_pid" 2>/dev/null; then
+    echo "error: m02 HMR watch server exited early" >&2
+    cat "$m02_log" >&2
+    exit 1
+  fi
+  if grep -Eo 'http://127\.0\.0\.1:[0-9]+/' "$m02_log" >/dev/null 2>&1; then
+    m02_port="$(grep -Eo 'http://127\.0\.0\.1:[0-9]+/' "$m02_log" | head -n 1 | sed -E 's#http://127\.0\.0\.1:([0-9]+)/#\1#')"
+    break
+  fi
+  sleep 0.05
+done
+[[ -n "$m02_port" && "$m02_port" -gt 0 ]] || { echo "error: m02 HMR watch server failed to bind" >&2; cat "$m02_log" >&2; exit 1; }
+
+node --input-type=module - "$BASIS_ROOT" "http://127.0.0.1:${m02_port}" "$m02_hmr_mod/src/pages/root.mbt" <<'MJS'
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import vm from "node:vm";
+import { pathToFileURL } from "node:url";
+
+const [repoRoot, baseUrl, rootMbtPath] = process.argv.slice(2);
+const mainMod = await import(pathToFileURL(path.join(repoRoot, "platforms/web_ui/main.js")).href);
+
+function fetchText(url) {
+  return new Promise((resolve, reject) => {
+    http.get(url, (res) => {
+      let body = "";
+      res.setEncoding("utf8");
+      res.on("data", (chunk) => { body += chunk; });
+      res.on("end", () => resolve({ status: res.statusCode, body }));
+    }).on("error", reject);
+  });
+}
+
+function openSse(url) {
+  const queue = [];
+  const waiters = [];
+  let req = null;
+  let closed = false;
+  const push = (item) => {
+    if (waiters.length > 0) waiters.shift()(item);
+    else queue.push(item);
+  };
+  req = http.get(url, (res) => {
+    let buf = "";
+    res.setEncoding("utf8");
+    res.on("data", (chunk) => {
+      buf += chunk;
+      let idx;
+      while ((idx = buf.indexOf("\n\n")) >= 0) {
+        const block = buf.slice(0, idx);
+        buf = buf.slice(idx + 2);
+        let evName = "message";
+        const dataLines = [];
+        for (const line of block.split("\n")) {
+          if (line.startsWith("event:")) evName = line.slice(6).trim();
+          else if (line.startsWith("data:")) dataLines.push(line.slice(5).trim());
+        }
+        if (dataLines.length > 0) {
+          let parsed = dataLines.join("\n");
+          try { parsed = JSON.parse(parsed); } catch {}
+          push({ event: evName, data: parsed });
+        }
+      }
+    });
+  });
+  req.on("error", () => {});
+  return {
+    async next(predicate, label, timeoutMs = 20000) {
+      const deadline = Date.now() + timeoutMs;
+      while (!closed) {
+        for (let i = 0; i < queue.length; i++) {
+          if (predicate(queue[i])) return queue.splice(i, 1)[0];
+        }
+        const rem = deadline - Date.now();
+        if (rem <= 0) throw new Error(`SSE timeout waiting for ${label}`);
+        const item = await new Promise((resolve, reject) => {
+          const timer = setTimeout(() => reject(new Error(`SSE timeout waiting for ${label}`)), rem);
+          waiters.push((v) => { clearTimeout(timer); resolve(v); });
+        });
+        if (predicate(item)) return item;
+      }
+      throw new Error(`SSE closed while waiting for ${label}`);
+    },
+    close() { closed = true; if (req) req.destroy(); },
+  };
+}
+
+const byId = new Map();
+const winListeners = new Map();
+let rafId = 1;
+const rafQueue = new Map();
+let fullReloadCount = 0;
+const makeEl = (tag, id = "") => {
+  const attrs = new Map();
+  const listeners = new Map();
+  const style = {};
+  const children = [];
+  const el = {
+    tagName: tag.toUpperCase(), id, className: "", style, children, parentNode: null,
+    hidden: false, checked: false, value: "", textContent: "",
+    clientWidth: id === "basis-viewport-stage" ? 640 : (id === "basis-viewport" ? 390 : 0),
+    clientHeight: id === "basis-viewport-stage" ? 620 : (id === "basis-viewport" ? 844 : 0),
+    scrollLeft: 0, scrollTop: 0, scrollWidth: 0, scrollHeight: 0,
+    setAttribute(k, v) { attrs.set(k, String(v)); },
+    getAttribute(k) { return attrs.has(k) ? attrs.get(k) : null; },
+    removeAttribute(k) { attrs.delete(k); },
+    appendChild(c) { c.parentNode = el; children.push(c); return c; },
+    removeChild(c) { const i = children.indexOf(c); if (i >= 0) children.splice(i, 1); c.parentNode = null; return c; },
+    remove() { if (el.parentNode) el.parentNode.removeChild(el); },
+    addEventListener(type, fn, capture = false) {
+      const key = `${type}:${capture ? "c" : "b"}`;
+      if (!listeners.has(key)) listeners.set(key, []);
+      listeners.get(key).push(fn);
+    },
+    removeEventListener(type, fn, capture = false) {
+      const key = `${type}:${capture ? "c" : "b"}`;
+      const arr = listeners.get(key);
+      if (!arr) return;
+      const i = arr.indexOf(fn);
+      if (i >= 0) arr.splice(i, 1);
+    },
+    dispatch(type, ev = {}) {
+      const e = { target: el, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, stopPropagation() {}, ...ev };
+      for (const key of [`${type}:c`, `${type}:b`]) {
+        for (const fn of (listeners.get(key) || []).slice()) fn(e);
+      }
+      return e;
+    },
+    getBoundingClientRect() {
+      return { left: parseFloat(style.left || "0") || 0, top: parseFloat(style.top || "0") || 0, width: parseFloat(style.width || "0") || 0, height: parseFloat(style.height || "0") || 0 };
+    },
+    focus() { doc.activeElement = el; },
+    blur() { if (doc.activeElement === el) doc.activeElement = null; },
+    setSelectionRange() {},
+  };
+  if (id) byId.set(id, el);
+  return el;
+};
+const doc = {
+  body: makeEl("body"), head: makeEl("head"), activeElement: null,
+  createElement: (t) => makeEl(t), getElementById: (id) => byId.get(id) || null,
+  querySelectorAll: () => [], addEventListener() {}, removeEventListener() {},
+};
+for (const [tag, id] of [
+  ["div", "basis-build-error"], ["span", "basis-build-error-loc"], ["div", "basis-build-error-msg"], ["pre", "basis-build-error-raw"],
+  ["span", "basis-hmr-status"], ["input", "basis-hmr-preserve"], ["button", "basis-replay-step"], ["span", "basis-replay-count"],
+  ["button", "basis-replay-reset"], ["button", "basis-replay-export"], ["button", "basis-replay-import"], ["input", "basis-replay-file"],
+  ["select", "basis-env-preset"], ["button", "basis-env-rotate"], ["span", "basis-env-dimensions"], ["input", "basis-env-fit"],
+  ["span", "basis-env-fit-scale"], ["button", "basis-env-dark"], ["input", "basis-env-safe-overlay"],
+  ["input", "basis-safe-top"], ["input", "basis-safe-left"], ["input", "basis-safe-bottom"], ["input", "basis-safe-right"],
+  ["input", "basis-env-keyboard"], ["span", "basis-env-keyboard-val"], ["button", "basis-env-keyboard-toggle"],
+  ["input", "basis-env-font-scale"], ["span", "basis-env-font-scale-val"], ["button", "basis-env-font-100"], ["button", "basis-env-font-135"],
+  ["div", "basis-viewport-stage"], ["div", "basis-viewport-scaler"], ["div", "basis-viewport-frame"], ["div", "basis-viewport"],
+  ["div", "basis-safe-area-overlay"], ["div", "basis-keyboard-overlay"],
+]) makeEl(tag, id);
+byId.get("basis-hmr-preserve").checked = true;
+byId.get("basis-env-fit").checked = true;
+
+const sandbox = {
+  console, Uint8Array, Uint16Array, Uint32Array, Int8Array, Int16Array, Int32Array,
+  Float32Array, Float64Array, DataView, ArrayBuffer, Math, Number, String, Boolean,
+  Object, Array, Map, Set, JSON, Error, TypeError, RangeError, Date, Promise,
+  setTimeout, clearTimeout,
+  document: doc,
+  devicePixelRatio: 2,
+  location: { reload: () => { fullReloadCount += 1; } },
+  matchMedia: () => ({ matches: false, addEventListener() {} }),
+  EventSource: class { addEventListener() {} close() {} },
+  addEventListener: (t, fn) => { if (!winListeners.has(t)) winListeners.set(t, []); winListeners.get(t).push(fn); },
+  removeEventListener: (t, fn) => { const a = winListeners.get(t); if (!a) return; const i = a.indexOf(fn); if (i >= 0) a.splice(i, 1); },
+  requestAnimationFrame: (cb) => { const id = rafId++; rafQueue.set(id, cb); return id; },
+  cancelAnimationFrame: (id) => { rafQueue.delete(id); },
+};
+sandbox.globalThis = sandbox; sandbox.self = sandbox; sandbox.window = sandbox;
+const drainRaf = () => { const cbs = Array.from(rafQueue.values()); rafQueue.clear(); for (const cb of cbs) cb(16); };
+
+const loadBundle = async (url) => {
+  const res = await fetchText(`${baseUrl}${url}`);
+  assert.equal(res.status, 200);
+  vm.runInNewContext(res.body, sandbox, { filename: url });
+  return sandbox.__BASIS_UI_BRIDGE__;
+};
+
+const sse = openSse(`${baseUrl}/__events`);
+try {
+  const state = await mainMod.bootWebPreview(sandbox, { loadBundle });
+  drainRaf();
+
+  // Drive full M-02 environment + M-01 interaction state.
+  state.toolbar.setPreset("iphone-16-pro");
+  state.toolbar.setDarkMode(true);
+  state.toolbar.setFontScale(1.35);
+  state.toolbar.toggleQuickKeyboard();
+  drainRaf();
+
+  const openBtn = state.host.findByLabel("Open HMR Sheet");
+  assert(openBtn);
+  openBtn.el.dispatch("click");
+  drainRaf();
+
+  const input = state.host.findByLabel("Sheet Note Input");
+  assert(input);
+  input.el.value = "Combo HMR Note!";
+  input.el.dispatch("input");
+  drainRaf();
+
+  // Modify external MoonBit source -> trigger live --watch SSE reload.
+  const v1Mbt = fs.readFileSync(rootMbtPath, "utf8");
+  const v2Mbt = v1Mbt
+    .replace("Sheet Style V1", "Sheet Style M02-V2")
+    .replace("corner_radius(8.0)", "corner_radius(22.0)")
+    .replace("@ui.Color::rgb(0x25, 0x63, 0xeb)", "@ui.Color::rgb(0x10, 0xb9, 0x81)");
+  assert(v2Mbt !== v1Mbt);
+  fs.writeFileSync(rootMbtPath, v2Mbt);
+
+  const reloadV2 = await sse.next((e) => e.event === "reload", "M-02 combo HMR reload");
+  assert.equal(reloadV2.data.kind, "bundle");
+  const hmrRes = await state.hotReload(reloadV2.data);
+  drainRaf();
+
+  assert.equal(fullReloadCount, 0, "combo HMR must not trigger location.reload()");
+  assert.equal(hmrRes.disposeResult.ok, true);
+  assert.equal(hmrRes.replayResult.ok, true);
+
+  const envAfter = state.host.getEnvironment();
+  assert.equal(envAfter.width, 393);
+  assert.equal(envAfter.height, 852);
+  assert.equal(envAfter.safeTop, 59);
+  assert.equal(envAfter.darkMode, true);
+  assert.equal(envAfter.fontScale, 1.35);
+  assert.equal(envAfter.keyboardInset, 300);
+
+  // Verify toolbar DOM & keyboard overlay stayed synced after replay.
+  assert.equal(byId.get("basis-env-preset").value, "iphone-16-pro");
+  assert.equal(byId.get("basis-env-dark").getAttribute("aria-pressed"), "true");
+  assert.equal(byId.get("basis-env-font-scale-val").textContent, "1.35x");
+  assert.equal(byId.get("basis-keyboard-overlay").hidden, false);
+  assert.equal(byId.get("basis-keyboard-overlay").style.height, "300px");
+
+  // Verify BottomSheet, typed text & new V2 styles survived HMR.
+  assert.equal(state.host.findByLabel("HMR Title").el.textContent, "Sheet Style M02-V2");
+  assert.equal(state.host.findByLabel("Styled Card").el.style.borderRadius, "22px");
+  assert.equal(state.host.findByLabel("Sheet Note Input").el.value, "Combo HMR Note!");
+  assert.equal(state.host.findByLabel("Sheet Note Mirror").el.textContent, "Mirror: Combo HMR Note!");
+
+  // Trigger resize after HMR -> must preserve all combo state!
+  byId.get("basis-viewport-stage").clientWidth = 500;
+  for (const fn of winListeners.get("resize") || []) fn();
+  assert.equal(state.host.getEnvironment().darkMode, true);
+  assert.equal(state.host.getEnvironment().fontScale, 1.35);
+  assert.equal(state.host.getEnvironment().keyboardInset, 300);
+
+  // DEF-M02-02 regression: multi-env trace Step & Reset must keep host, toolbar, viewport, frame & overlays 100% synced!
+  const assertEnvSynced = (label) => {
+    const hEnv = state.host.getEnvironment();
+    const tEnv = state.toolbar.getEnv();
+    assert.deepEqual(tEnv, hEnv, `${label}: toolbar.getEnv() must match host.getEnvironment()`);
+    assert.equal(byId.get("basis-viewport").style.width, `${hEnv.width}px`, `${label}: viewport width`);
+    assert.equal(byId.get("basis-viewport").style.height, `${hEnv.height}px`, `${label}: viewport height`);
+    assert.equal(byId.get("basis-viewport-frame").style.width, `${hEnv.width}px`, `${label}: frame width`);
+    assert.equal(byId.get("basis-viewport-frame").style.height, `${hEnv.height}px`, `${label}: frame height`);
+    assert.equal(byId.get("basis-env-dark").getAttribute("aria-pressed"), hEnv.darkMode ? "true" : "false", `${label}: dark button`);
+    assert.equal(byId.get("basis-env-dark").textContent, hEnv.darkMode ? "Dark" : "Light", `${label}: dark button text`);
+    assert.equal(byId.get("basis-safe-top").value, String(hEnv.safeTop), `${label}: safeTop input`);
+    assert.equal(byId.get("basis-safe-bottom").value, String(hEnv.safeBottom), `${label}: safeBottom input`);
+    const safeTopBar = byId.get("basis-safe-area-overlay").children.find((c) => c.getAttribute("data-safe-edge") === "top");
+    if (safeTopBar) {
+      assert.equal(safeTopBar.style.height, `${hEnv.safeTop}px`, `${label}: safeTop overlay height`);
+    }
+    assert.equal(byId.get("basis-keyboard-overlay").hidden, hEnv.keyboardInset <= 0, `${label}: kb overlay visibility`);
+    assert.equal(byId.get("basis-keyboard-overlay").style.height, `${hEnv.keyboardInset}px`, `${label}: kb overlay height`);
+    assert.equal(byId.get("basis-env-font-scale-val").textContent, `${hEnv.fontScale.toFixed(2).replace(/0$/, "")}x`, `${label}: font readout`);
+  };
+  const stepTraceJson = JSON.stringify({
+    schema: "basis-web-trace/v1",
+    version: 1,
+    initialEnv: { width: 390, height: 844, scale: 3, darkMode: false, safeTop: 47, safeLeft: 0, safeBottom: 34, safeRight: 0, keyboardInset: 0, fontScale: 1.0 },
+    events: [
+      { kind: 7, kindName: "EnvironmentChanged", viewId: 0, viewKind: 0, a11yLabel: "", payload: { width: 375, height: 667, scale: 2, darkMode: false, safeTop: 20, safeLeft: 0, safeBottom: 0, safeRight: 0, keyboardInset: 0, fontScale: 1.0 } },
+      { kind: 1, kindName: "Press", viewId: state.host.findByLabel("Open HMR Sheet").viewId, viewKind: 6, a11yLabel: "Open HMR Sheet", payload: {} },
+      { kind: 7, kindName: "EnvironmentChanged", viewId: 0, viewKind: 0, a11yLabel: "", payload: { width: 393, height: 852, scale: 3, darkMode: true, safeTop: 59, safeLeft: 0, safeBottom: 34, safeRight: 0, keyboardInset: 300, fontScale: 1.35 } },
+    ],
+  });
+  const impRes = state.importTraceAndReplay(stepTraceJson);
+  assert.equal(impRes.ok, true);
+  assertEnvSynced("after importTraceAndReplay");
+  // Click Step -> restarts to initialEnv and applies event 0 (iPhone SE 375x667 Light kb=0).
+  byId.get("basis-replay-step").dispatch("click");
+  assert.equal(state.host.getEnvironment().width, 375);
+  assert.equal(state.host.getEnvironment().darkMode, false);
+  assert.equal(state.host.getEnvironment().keyboardInset, 0);
+  assert.equal(byId.get("basis-env-preset").value, "iphone-se");
+  assertEnvSynced("after Step to iPhone SE");
+  // Click Step again twice -> step through Press and back to iPhone 16 Pro Dark kb=300!
+  byId.get("basis-replay-step").dispatch("click");
+  assertEnvSynced("after Step 2 (Press)");
+  byId.get("basis-replay-step").dispatch("click");
+  assert.equal(state.host.getEnvironment().width, 393);
+  assert.equal(state.host.getEnvironment().darkMode, true);
+  assert.equal(state.host.getEnvironment().keyboardInset, 300);
+  assert.equal(byId.get("basis-env-preset").value, "iphone-16-pro");
+  assertEnvSynced("after Step 3 (back to iPhone 16 Pro Dark kb=300)");
+  // Click Reset -> single authoritative path keeps host, toolbar, frame & overlays identical.
+  byId.get("basis-replay-reset").dispatch("click");
+  assertEnvSynced("after Reset click");
+
+  state.toolbar.dispose();
+  assert.equal(state.host.dispose().ok, true);
+  console.log("    [PASS] M-02 4/4: Combined live --watch HMR (iPhone 16 Pro + Dark + 1.35x + KB 300pt + BottomSheet + input + V2 style) & Step/Reset sync verified.");
+} finally {
+  sse.close();
+}
+MJS
+kill -TERM "$m02_hmr_pid" 2>/dev/null || true
+wait "$m02_hmr_pid" 2>/dev/null || true
+m02_env_passed=$((m02_env_passed + 1))
+
+m03_inspector_passed=0
+m03_inspector_failed=0
+m03_inspector_unknown=0
+
+echo "==> [web_ui Q-02 M-03 1/3] Verifying Inspect box model, parent/sibling rulers, ScrollView offset, 0.5x pick, dual color formats, tree search, click blocking & zero leak..."
+node --input-type=module - "$BASIS_ROOT" <<'MJS'
+import assert from "node:assert/strict";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+const basisRoot = process.argv[2];
+const wire = await import(pathToFileURL(path.join(basisRoot, "platforms/web_ui/wire.js")).href);
+const insp = await import(pathToFileURL(path.join(basisRoot, "platforms/web_ui/inspector.js")).href);
+
+const makeEl = (tag, id = "") => {
+  const attrs = new Map();
+  const listeners = new Map();
+  const classes = new Set();
+  const style = {};
+  const el = {
+    tagName: tag.toUpperCase(),
+    id,
+    style,
+    value: "",
+    textContent: "",
+    hidden: false,
+    scrollLeft: 0,
+    scrollTop: 0,
+    children: [],
+    parentNode: null,
+    className: "",
+    classList: {
+      add: (...names) => { for (const n of names) if (n) classes.add(n); },
+      remove: (...names) => { for (const n of names) classes.delete(n); },
+      contains: (n) => classes.has(n),
+    },
+    setAttribute(k, v) { attrs.set(k, String(v)); },
+    getAttribute(k) { return attrs.get(k) ?? null; },
+    removeAttribute(k) { attrs.delete(k); },
+    appendChild(child) { child.parentNode = el; el.children.push(child); return child; },
+    removeChild(child) { const i = el.children.indexOf(child); if (i >= 0) el.children.splice(i, 1); child.parentNode = null; return child; },
+    addEventListener(type, fn) { if (!listeners.has(type)) listeners.set(type, []); listeners.get(type).push(fn); },
+    removeEventListener(type, fn) {
+      const a = listeners.get(type);
+      if (!a) return;
+      const i = a.indexOf(fn);
+      if (i >= 0) a.splice(i, 1);
+    },
+    getListenerCount() {
+      let n = 0;
+      for (const a of listeners.values()) n += a.length;
+      return n;
+    },
+    dispatch(type, extra = {}) {
+      let prevented = false;
+      let stopped = false;
+      const ev = {
+        type, target: el, currentTarget: el,
+        preventDefault() { prevented = true; },
+        stopPropagation() { stopped = true; },
+        ...extra,
+      };
+      for (const fn of (listeners.get(type) || []).slice()) fn(ev);
+      return { ev, prevented, stopped };
+    },
+    getBoundingClientRect() {
+      return { left: 100, top: 80, width: 195, height: 422 };
+    },
+  };
+  if (id) byId.set(id, el);
+  return el;
+};
+
+const byId = new Map();
+const doc = {
+  createElement: (t) => makeEl(t),
+  getElementById: (id) => byId.get(id) || null,
+};
+for (const [tag, id] of [
+  ["button", "basis-inspect-toggle"], ["button", "basis-audit-toggle"], ["span", "basis-audit-count"],
+  ["aside", "basis-inspector-panel"], ["button", "basis-inspector-tab-inspect"], ["button", "basis-inspector-tab-audit"],
+  ["button", "basis-inspector-close"], ["div", "basis-inspector-pane-inspect"], ["div", "basis-inspector-pane-audit"],
+  ["input", "basis-tree-search"], ["button", "basis-tree-expand-all"], ["button", "basis-tree-collapse-all"],
+  ["div", "basis-inspector-tree"], ["div", "basis-inspector-detail"],
+  ["div", "basis-audit-summary"], ["div", "basis-audit-list"],
+  ["div", "basis-viewport"], ["div", "basis-audit-overlay"], ["div", "basis-inspector-overlay"],
+]) makeEl(tag, id);
+
+// Dual color format assertions (opaque + translucent + transparent).
+const opaque = insp.formatDualColor(0x2563ebff);
+assert.equal(opaque.hex, "#2563EB");
+assert.equal(opaque.moonbit, "Color::rgb(0x25, 0x63, 0xEB)");
+const translucent = insp.formatDualColor(0x10b98180);
+assert.equal(translucent.hex, "#10B98180");
+assert.equal(translucent.moonbit, "Color::rgba(0x10, 0xB9, 0x81, 0x80)");
+const transparent = insp.formatDualColor(0x00000000);
+assert.equal(transparent.hex, "#00000000");
+assert.equal(transparent.moonbit, "Color::rgba(0x00, 0x00, 0x00, 0x00)");
+
+// Build deterministic synthetic host with nested ScrollView & sibling layout.
+const shapedMap = new Map([
+  [1, { fontSize: 16, fontWeight: 700, maxLines: 2, ellipsis: true, truncated: false, width: 140, height: 22, lines: ["Card Title"] }],
+]);
+const scrollEl = makeEl("div");
+scrollEl.scrollTop = 40;
+scrollEl.scrollLeft = 0;
+
+const viewMap = new Map([
+  [1, {
+    viewId: 1, kind: wire.ViewKind.Column, parentId: 0, children: [2], detached: false,
+    x: 0, y: 0, width: 390, height: 844,
+    bgRgba: 0xffffffff, borderRgba: 0, borderWidth: 0, cornerRadius: 0, opacity: 1,
+    a11yRole: 1, a11yLabel: "Root Column", pointerEvents: false, clipsToBounds: false, a11yIsolated: false,
+    hasShapedText: false, shapedTextId: 0, text: "", textRgba: 0, fontSize: 14, el: makeEl("div"),
+  }],
+  [2, {
+    viewId: 2, kind: wire.ViewKind.ScrollView, parentId: 1, children: [3, 4], detached: false,
+    x: 0, y: 50, width: 390, height: 600,
+    bgRgba: 0xf8fafcff, borderRgba: 0, borderWidth: 0, cornerRadius: 0, opacity: 1,
+    a11yRole: 7, a11yLabel: "Main Scroll", pointerEvents: false, clipsToBounds: true, a11yIsolated: false,
+    hasShapedText: false, shapedTextId: 0, text: "", textRgba: 0, fontSize: 14, el: scrollEl,
+  }],
+  [3, {
+    viewId: 3, kind: wire.ViewKind.Box, parentId: 2, children: [5], detached: false,
+    x: 20, y: 60, width: 200, height: 100,
+    bgRgba: 0x2563ebff, borderRgba: 0x10b98180, borderWidth: 2, cornerRadius: 14, opacity: 0.9,
+    a11yRole: 1, a11yLabel: "Primary Card", pointerEvents: false, clipsToBounds: false, a11yIsolated: false,
+    hasShapedText: false, shapedTextId: 0, text: "", textRgba: 0, fontSize: 14, el: makeEl("div"),
+  }],
+  [4, {
+    viewId: 4, kind: wire.ViewKind.Button, parentId: 2, children: [], detached: false,
+    x: 20, y: 176, width: 200, height: 48,
+    bgRgba: 0x0f172aff, borderRgba: 0, borderWidth: 0, cornerRadius: 10, opacity: 1,
+    a11yRole: 3, a11yLabel: "Submit Action", pointerEvents: true, clipsToBounds: false, a11yIsolated: false,
+    hasShapedText: false, shapedTextId: 0, text: "", textRgba: 0, fontSize: 14, el: makeEl("button"),
+  }],
+  [5, {
+    viewId: 5, kind: wire.ViewKind.Text, parentId: 3, children: [], detached: false,
+    x: 16, y: 12, width: 160, height: 24,
+    bgRgba: 0x00000000, borderRgba: 0, borderWidth: 0, cornerRadius: 0, opacity: 1,
+    a11yRole: 2, a11yLabel: "Card Heading", pointerEvents: false, clipsToBounds: false, a11yIsolated: false,
+    hasShapedText: true, shapedTextId: 1, text: "Card Title", textRgba: 0xffffffff, fontSize: 16, el: makeEl("div"),
+  }],
+]);
+const mockHost = {
+  getRootChildren: () => [1],
+  getView: (id) => viewMap.get(id) || null,
+  getViews: () => Array.from(viewMap.values()),
+  getEnvironment: () => ({ width: 390, height: 844, scale: 3, darkMode: false }),
+  measurer: { get: (id) => shapedMap.get(id) || null },
+};
+
+let visualScale = 0.5;
+let businessClicks = 0;
+let copiedValues = [];
+let layoutToggleCalls = 0;
+const inspector = insp.createInspectorController({
+  doc,
+  win: { setTimeout, clearTimeout },
+  getHost: () => mockHost,
+  getEnv: () => mockHost.getEnvironment(),
+  getVisualScale: () => visualScale,
+  onLayoutChange: () => { layoutToggleCalls += 1; },
+  clipboardWrite: async (t) => { copiedValues.push(t); return true; },
+});
+inspector.attach();
+
+// Initially disabled: overlay has 0 listeners and business clicks pass through.
+assert.equal(inspector.isInspectEnabled(), false);
+assert.equal(inspector.getState().overlayListenerCount, 0);
+byId.get("basis-inspector-overlay").hidden && (businessClicks += 1);
+assert.equal(businessClicks, 1);
+
+// Enable Inspect mode.
+inspector.setInspectEnabled(true);
+assert.equal(inspector.isInspectEnabled(), true);
+assert.equal(layoutToggleCalls, 1);
+assert.equal(byId.get("basis-inspector-overlay").hidden, false);
+assert(inspector.getState().overlayListenerCount > 0);
+
+// ScrollView offset check: view #3 is at (20, 50+60-40=70, 200, 100); #5 is at (36, 82, 160, 24).
+const snap = inspector.getSnapshot();
+assert.deepEqual(snap.byId.get(3).rect, { x: 20, y: 70, width: 200, height: 100 });
+assert.deepEqual(snap.byId.get(5).rect, { x: 36, y: 82, width: 160, height: 24 });
+
+// At visualScale=0.5, logical (50, 90) maps to client (100+25=125, 80+45=125) -> hits #5 ("Card Heading").
+const ov = byId.get("basis-inspector-overlay");
+const clickRes = ov.dispatch("click", { clientX: 125, clientY: 125 });
+assert.equal(clickRes.prevented, true, "Inspect overlay must preventDefault()");
+assert.equal(clickRes.stopped, true, "Inspect overlay must stopPropagation()");
+assert.equal(inspector.getSelectedViewId(), 5, "0.5x scaled click must pick inner Text #5 after scroll offset");
+
+// Select #3 to verify parent insets, sibling gap (176 - 160 = 16pt) & dual color formats.
+inspector.selectView(3);
+const guides = inspector.computeSpacingGuides(3);
+assert.equal(guides.parent.top, 20, "parent top inset after scrollTop=40 (70 - 50)");
+assert.equal(guides.parent.left, 20);
+assert.equal(guides.parent.right, 170);
+assert.equal(guides.siblings.length, 1);
+assert.equal(guides.siblings[0].siblingId, 4);
+assert.equal(guides.siblings[0].gap, 16);
+
+const detailEl = byId.get("basis-inspector-detail");
+const colorRows = detailEl.children.filter((c) => c.getAttribute("data-color-field"));
+const bgRow = colorRows.find((r) => r.getAttribute("data-color-field") === "background");
+const borderRow = colorRows.find((r) => r.getAttribute("data-color-field") === "border");
+assert.equal(bgRow.getAttribute("data-color-hex"), "#2563EB");
+assert.equal(bgRow.getAttribute("data-color-moonbit"), "Color::rgb(0x25, 0x63, 0xEB)");
+assert.equal(borderRow.getAttribute("data-color-hex"), "#10B98180");
+assert.equal(borderRow.getAttribute("data-color-moonbit"), "Color::rgba(0x10, 0xB9, 0x81, 0x80)");
+
+// Test copy chip.
+const findAll = (el, pred, out = []) => {
+  if (pred(el)) out.push(el);
+  for (const c of el.children || []) findAll(c, pred, out);
+  return out;
+};
+const mbChip = findAll(bgRow, (e) => e.getAttribute("data-copy-value") === "Color::rgb(0x25, 0x63, 0xEB)")[0];
+assert(mbChip);
+mbChip.dispatch("click");
+assert.equal(inspector.getLastCopied(), "Color::rgb(0x25, 0x63, 0xEB)");
+assert(copiedValues.includes("Color::rgb(0x25, 0x63, 0xEB)"));
+
+// Verify #5 detail exposes fontSize, fontWeight, max_lines, ellipsis & a11y.
+inspector.selectView(5);
+const detailTexts = findAll(detailEl, (e) => Boolean(e.textContent)).map((e) => e.textContent).join(" | ");
+assert(detailTexts.includes("16pt"));
+assert(detailTexts.includes("700"));
+assert(detailTexts.includes("max_lines"));
+assert(detailTexts.includes("ellipsis"));
+assert(detailTexts.includes("Card Heading"));
+
+// Tree collapse / expand & search by id / ViewKind / a11y_label.
+inspector.setNodeCollapsed(3, true);
+let treeIds = byId.get("basis-inspector-tree").children.map((r) => Number(r.getAttribute("data-tree-view-id")));
+assert(!treeIds.includes(5), "collapsing #3 must hide child #5");
+inspector.expandAll();
+treeIds = byId.get("basis-inspector-tree").children.map((r) => Number(r.getAttribute("data-tree-view-id")));
+assert(treeIds.includes(5));
+
+inspector.setSearchQuery("Submit");
+treeIds = byId.get("basis-inspector-tree").children.map((r) => Number(r.getAttribute("data-tree-view-id")));
+assert(treeIds.includes(4) && treeIds.includes(2) && treeIds.includes(1) && !treeIds.includes(3));
+inspector.setSearchQuery("Button");
+treeIds = byId.get("basis-inspector-tree").children.map((r) => Number(r.getAttribute("data-tree-view-id")));
+assert(treeIds.includes(4) && !treeIds.includes(5));
+inspector.setSearchQuery("#5");
+treeIds = byId.get("basis-inspector-tree").children.map((r) => Number(r.getAttribute("data-tree-view-id")));
+assert(treeIds.includes(5) && treeIds.includes(3) && !treeIds.includes(4));
+
+// Disable Inspect -> overlay hidden & 0 listeners remain.
+inspector.setInspectEnabled(false);
+assert.equal(byId.get("basis-inspector-overlay").hidden, true);
+assert.equal(inspector.getState().overlayListenerCount, 0);
+assert.equal(ov.getListenerCount(), 0);
+inspector.dispose();
+assert.equal(inspector.getState().totalListenerCount, 0);
+assert.equal(inspector.getState().pendingTimers, 0);
+console.log("    [PASS] M-03 1/3: Inspect box model, parent/sibling rulers, ScrollView offset, 0.5x pick, dual color formats, tree search, click blocking & 0 leak verified.");
+MJS
+m03_inspector_passed=$((m03_inspector_passed + 1))
+
+echo "==> [web_ui Q-02 M-03 2/3] Verifying UX Audit (real external multi-pkg defects + compliant controls + BottomSheet/ModalDialog a11y_isolated zero false positives)..."
+m03_audit_mod="$ext_root/m03_audit_mod"
+mkdir -p "$m03_audit_mod/src/pages"
+cat > "$m03_audit_mod/moon.mod" <<'EOF'
+name = "acme/m03_audit_preview"
+version = "0.1.0"
+source = "src"
+
+import {
+  "fluxionlab/basis@0.1.0",
+  "fluxionlab/layout@0.1.0",
+}
+EOF
+cat > "$m03_audit_mod/src/pages/moon.pkg" <<'EOF'
+import {
+  "fluxionlab/basis/ui",
+  "fluxionlab/layout",
+}
+EOF
+cat > "$m03_audit_mod/src/pages/root.mbt" <<'EOF'
+///|
+pub fn audit_root(ctx : @ui.ViewCtx) -> Unit {
+  let sheet = @ui.BottomSheetController::new()
+  let modal = @ui.ModalDialogController::new()
+  @ui.stack(ctx)
+  ..style(
+    @layout.flex_column().with_size(@layout.percent(1.0), @layout.percent(1.0)),
+  )
+  ..a11y(label="Audit Root")
+  ..children(sctx => {
+    @ui.scroll_view(sctx)
+    ..style(
+      @layout.flex_column().with_size(@layout.percent(1.0), @layout.percent(1.0)),
+    )
+    ..background(@ui.Color::rgb(0xff, 0xff, 0xff))
+    ..a11y(label="Audit Base Scroll")
+    ..children(sc => {
+      @ui.column(sc)
+      ..style(
+        @layout.flex_column()
+        .with_size(@layout.percent(1.0), @layout.auto_dim())
+        .with_padding(@layout.edges_uniform(16.0))
+        .with_gap(@layout.lp_px(12.0), @layout.lp_px(12.0)),
+      )
+      ..background(@ui.Color::rgb(0xff, 0xff, 0xff))
+      ..children(c => {
+        // 1. Injected small touch target (< 44pt)
+        @ui.static_button(c, "X")
+        ..style(@layout.flex_row().with_size(@layout.px(30.0), @layout.px(32.0)))
+        ..background(@ui.Color::rgb(0x1d, 0x4e, 0xd8))
+        ..text_color(@ui.Color::rgb(0xff, 0xff, 0xff))
+        ..a11y(label="Tiny Defect Button")
+        .mount()
+
+        // 2. Compliant button (>= 44pt) - negative control
+        @ui.static_button(c, "Open Sheet")
+        ..style(@layout.flex_row().with_size(@layout.px(180.0), @layout.px(48.0)))
+        ..background(@ui.Color::rgb(0x1d, 0x4e, 0xd8))
+        ..text_color(@ui.Color::rgb(0xff, 0xff, 0xff))
+        ..a11y(label="Compliant Open Sheet")
+        ..on_press(() => {
+          let opened = sheet.open(key="audit_sheet", sh => {
+            @ui.column(sh)
+            ..style(
+              @layout.flex_column()
+              .with_size(@layout.percent(1.0), @layout.percent(1.0))
+              .with_padding(@layout.edges_uniform(16.0))
+              .with_gap(@layout.lp_px(12.0), @layout.lp_px(12.0)),
+            )
+            ..background(@ui.Color::rgb(0xff, 0xff, 0xff))
+            ..children(shc => {
+              @ui.static_button(shc, "S")
+              ..style(@layout.flex_row().with_size(@layout.px(28.0), @layout.px(28.0)))
+              ..background(@ui.Color::rgb(0x0f, 0x17, 0x2a))
+              ..text_color(@ui.Color::rgb(0xff, 0xff, 0xff))
+              ..a11y(label="Sheet Tiny Button")
+              .mount()
+              @ui.static_button(shc, "Open Modal")
+              ..style(@layout.flex_row().with_size(@layout.px(180.0), @layout.px(48.0)))
+              ..background(@ui.Color::rgb(0x0f, 0x17, 0x2a))
+              ..text_color(@ui.Color::rgb(0xff, 0xff, 0xff))
+              ..a11y(label="Compliant Open Modal")
+              ..on_press(() => {
+                let mopened = modal.present(key="audit_modal", md => {
+                  @ui.column(md)
+                  ..style(
+                    @layout.flex_column()
+                    .with_size(@layout.percent(1.0), @layout.percent(1.0))
+                    .with_padding(@layout.edges_uniform(16.0)),
+                  )
+                  ..background(@ui.Color::rgb(0xff, 0xff, 0xff))
+                  ..children(mc => {
+                    @ui.static_text(mc, "Modal Compliant Text")
+                    ..font_size(16.0)
+                    ..color(@ui.Color::rgb(0x0f, 0x17, 0x2a))
+                    ..a11y(label="Modal Ok Text")
+                    .mount()
+                  })
+                  .mount()
+                })
+                let _ = mopened
+              })
+              .mount()
+            })
+            .mount()
+          })
+          let _ = opened
+        })
+        .mount()
+
+        // 3. Injected low contrast text on white bg
+        @ui.static_text(c, "Low contrast caption")
+        ..font_size(14.0)
+        ..color(@ui.Color::rgb(0xcc, 0xcc, 0xcc))
+        ..a11y(label="Low Contrast Defect")
+        .mount()
+
+        // 4. Injected translucent backdrop composite low contrast text (white on rgba(0,0,0,0.2) over white => #CCCCCC)
+        @ui.box(c)
+        ..style(@layout.flex_column().with_size(@layout.px(240.0), @layout.px(48.0)))
+        ..background(@ui.Color::rgba(0x00, 0x00, 0x00, 0x33))
+        ..a11y(label="Translucent Card")
+        ..children(tc => {
+          @ui.static_text(tc, "White on 20% scrim")
+          ..font_size(14.0)
+          ..color(@ui.Color::rgb(0xff, 0xff, 0xff))
+          ..a11y(label="Composite Low Contrast Defect")
+          .mount()
+        })
+        .mount()
+
+        // 5. Compliant high contrast text - negative control
+        @ui.static_text(c, "Readable body copy")
+        ..font_size(14.0)
+        ..color(@ui.Color::rgb(0x0f, 0x17, 0x2a))
+        ..a11y(label="Compliant Body Text")
+        .mount()
+
+        // 6. Compliant large text (>= 18pt, ratio ~3.54:1 >= 3.0:1) - negative control
+        @ui.static_text(c, "Large Heading")
+        ..font_size(20.0)
+        ..color(@ui.Color::rgb(0x88, 0x88, 0x88))
+        ..a11y(label="Compliant Large Text")
+        .mount()
+
+        // 7. Injected truncated text (max_lines=1 + ellipsis)
+        @ui.static_text(c, "This is a deliberately very long single line label that must truncate cleanly")
+        ..style(@layout.flex_column().with_size(@layout.px(120.0), @layout.auto_dim()))
+        ..font_size(14.0)
+        ..max_lines(1)
+        ..ellipsis(true)
+        ..color(@ui.Color::rgb(0x0f, 0x17, 0x2a))
+        ..a11y(label="Truncated Text Defect")
+        .mount()
+
+        // 8. DEF-M03-02 false negative: white bg -> opacity(0.5) -> black card -> white text (~3.95:1 < 4.5:1)
+        @ui.box(c)
+        ..style(@layout.flex_column().with_size(@layout.px(240.0), @layout.px(40.0)))
+        ..opacity(0.5)
+        ..children(oc => {
+          @ui.box(oc)
+          ..style(@layout.flex_column().with_size(@layout.px(240.0), @layout.px(40.0)))
+          ..background(@ui.Color::rgb(0x00, 0x00, 0x00))
+          ..children(ic => {
+            @ui.static_text(ic, "Nested Opacity Defect")
+            ..font_size(14.0)
+            ..color(@ui.Color::rgb(0xff, 0xff, 0xff))
+            ..a11y(label="Nested Opacity Defect")
+            .mount()
+          })
+          .mount()
+        })
+        .mount()
+
+        // 9. DEF-M03-02 false positive: black bg -> opacity(0.5) -> white card -> black text (~5.32:1 >= 4.5:1)
+        @ui.box(c)
+        ..style(@layout.flex_column().with_size(@layout.px(240.0), @layout.px(40.0)))
+        ..background(@ui.Color::rgb(0x00, 0x00, 0x00))
+        ..children(bc => {
+          @ui.box(bc)
+          ..style(@layout.flex_column().with_size(@layout.px(240.0), @layout.px(40.0)))
+          ..opacity(0.5)
+          ..children(oc => {
+            @ui.box(oc)
+            ..style(@layout.flex_column().with_size(@layout.px(240.0), @layout.px(40.0)))
+            ..background(@ui.Color::rgb(0xff, 0xff, 0xff))
+            ..children(ic => {
+              @ui.static_text(ic, "Nested Opacity Compliant")
+              ..font_size(14.0)
+              ..color(@ui.Color::rgb(0x00, 0x00, 0x00))
+              ..a11y(label="Nested Opacity Compliant")
+              .mount()
+            })
+            .mount()
+          })
+          .mount()
+        })
+        .mount()
+      })
+      .mount()
+    })
+    .mount()
+
+    @ui.bottom_sheet(sctx, controller=sheet)
+    ..style(
+      @layout.flex_column()
+      .with_position(@layout.Position::Absolute)
+      .with_inset(
+        @layout.DimensionEdges::new(
+          @layout.px(220.0),
+          @layout.px(0.0),
+          @layout.px(0.0),
+          @layout.px(0.0),
+        ),
+      ),
+    )
+    ..a11y(label="Audit Sheet")
+    .mount()
+
+    @ui.modal_dialog(sctx, controller=modal)
+    ..style(
+      @layout.flex_column()
+      .with_position(@layout.Position::Absolute)
+      .with_inset(
+        @layout.DimensionEdges::new(
+          @layout.px(180.0),
+          @layout.px(24.0),
+          @layout.px(180.0),
+          @layout.px(24.0),
+        ),
+      ),
+    )
+    ..a11y(label="Audit Modal")
+    .mount()
+  })
+  .mount()
+}
+
+///|
+pub fn static_noop_env_root(ctx : @ui.ViewCtx) -> Unit {
+  // DEF-M03-04: fixed-size static root that does NOT subscribe to ctx.dark_mode() or viewport env.
+  @ui.column(ctx)
+  ..style(
+    @layout.flex_column()
+    .with_size(@layout.px(320.0), @layout.px(240.0))
+    .with_padding(@layout.edges_uniform(16.0))
+    .with_gap(@layout.lp_px(12.0), @layout.lp_px(12.0)),
+  )
+  ..a11y(label="Static Noop Root")
+  ..children(c => {
+    @ui.static_text(c, "Static Viewport Text")
+    ..font_size(14.0)
+    ..color(@ui.Color::rgb(0x11, 0x18, 0x27))
+    ..a11y(label="Static Viewport Text")
+    .mount()
+
+    @ui.text_field(c)
+    ..style(@layout.flex_column().with_size(@layout.px(240.0), @layout.px(44.0)))
+    ..background(@ui.Color::transparent())
+    ..font_size(14.0)
+    ..color(@ui.Color::rgb(0x11, 0x18, 0x27))
+    ..placeholder("Type here")
+    ..a11y(label="Static Uncontrolled Input")
+    .mount()
+  })
+  .mount()
+}
+EOF
+m03_audit_out="$ext_root/m03_audit_build"
+m03_static_out="$ext_root/m03_static_build"
+mkdir -p "$m03_audit_out" "$m03_static_out"
+node --input-type=module - "$BASIS_ROOT" "$m03_audit_mod" "$m03_audit_out" "$m03_static_out" <<'MJS'
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import { pathToFileURL } from "node:url";
+
+const [, , basisRoot, extMod, outDir, staticOutDir] = process.argv;
+execFileSync("bash", [
+  path.join(basisRoot, "scripts/preview-web-ui.sh"),
+  "--external-mod", extMod,
+  "--entry-pkg", "acme/m03_audit_preview/pages",
+  "--entry-fn", "audit_root",
+  "--build-only",
+  "--out", outDir,
+], { stdio: "pipe" });
+execFileSync("bash", [
+  path.join(basisRoot, "scripts/preview-web-ui.sh"),
+  "--external-mod", extMod,
+  "--entry-pkg", "acme/m03_audit_preview/pages",
+  "--entry-fn", "static_noop_env_root",
+  "--build-only",
+  "--out", staticOutDir,
+], { stdio: "pipe" });
+const bundleSrc = fs.readFileSync(path.join(outDir, "bundle.js"), "utf8");
+const staticBundleSrc = fs.readFileSync(path.join(staticOutDir, "bundle.js"), "utf8");
+
+const mainMod = await import(pathToFileURL(path.join(basisRoot, "platforms/web_ui/main.js")).href);
+const insp = await import(pathToFileURL(path.join(basisRoot, "platforms/web_ui/inspector.js")).href);
+const wire = await import(pathToFileURL(path.join(basisRoot, "platforms/web_ui/wire.js")).href);
+
+// Direct math sanity checks on Porter-Duff + WCAG + overflow tolerance.
+const white = insp.unpackRgba(0xffffffff);
+const scrim = { r: 0, g: 0, b: 0, a: 0x33 / 255 };
+const comp = insp.sourceOver(white, scrim);
+assert(insp.contrastRatioFromColors(white, comp) < 2.0);
+assert.equal(insp.isLargeText(18, 400), true);
+assert.equal(insp.isLargeText(14, 700), true);
+assert.equal(insp.isLargeText(14, 400), false);
+assert(Math.abs(insp.computeContrastRatio(0x000000ff, 0xffffffff) - 21.0) < 0.05);
+const overflowHost = {
+  getRootChildren: () => [1],
+  getView: (id) => id === 1 ? {
+    viewId: 1, kind: wire.ViewKind.Text, parentId: 0, children: [], detached: false,
+    x: 0, y: 0, width: 100, height: 20, bgRgba: 0xffffffff, borderRgba: 0, borderWidth: 0, cornerRadius: 0,
+    opacity: 1, a11yRole: 2, a11yLabel: "Overflow Check", pointerEvents: false, clipsToBounds: false, a11yIsolated: false,
+    hasShapedText: true, shapedTextId: 10, text: "Hi", textRgba: 0x000000ff, fontSize: 14, el: {},
+  } : null,
+  getEnvironment: () => ({ width: 390, height: 844, darkMode: false }),
+  measurer: { get: () => ({ fontSize: 14, fontWeight: 400, maxLines: 0, ellipsis: false, truncated: false, width: 104, height: 18 }) },
+};
+assert.equal(insp.runUxAudit(overflowHost).byCategory.truncation.length, 1);
+overflowHost.measurer.get = () => ({ fontSize: 14, fontWeight: 400, maxLines: 0, ellipsis: false, truncated: false, width: 100.4, height: 20.4 });
+assert.equal(insp.runUxAudit(overflowHost).byCategory.truncation.length, 0, "within 0.5pt tolerance must not false-positive");
+
+const byId = new Map();
+const rafQueue = new Map();
+let rafId = 1;
+const makeEl = (tag, id = "") => {
+  const attrs = new Map();
+  const listeners = new Map();
+  const classes = new Set();
+  const style = {};
+  const el = {
+    tagName: tag.toUpperCase(), id, style, value: "", textContent: "", hidden: false,
+    scrollLeft: 0, scrollTop: 0, clientWidth: 390, clientHeight: 844, children: [], parentNode: null, className: "",
+    classList: {
+      add: (...ns) => ns.forEach((n) => n && classes.add(n)),
+      remove: (...ns) => ns.forEach((n) => classes.delete(n)),
+      contains: (n) => classes.has(n),
+    },
+    setAttribute: (k, v) => attrs.set(k, String(v)),
+    getAttribute: (k) => attrs.get(k) ?? null,
+    removeAttribute: (k) => attrs.delete(k),
+    appendChild: (c) => { c.parentNode = el; el.children.push(c); return c; },
+    removeChild: (c) => { const i = el.children.indexOf(c); if (i >= 0) el.children.splice(i, 1); c.parentNode = null; return c; },
+    addEventListener: (t, fn) => { if (!listeners.has(t)) listeners.set(t, []); listeners.get(t).push(fn); },
+    removeEventListener: (t, fn) => { const a = listeners.get(t); if (!a) return; const i = a.indexOf(fn); if (i >= 0) a.splice(i, 1); },
+    dispatch: (t, extra = {}) => {
+      const ev = { type: t, target: el, currentTarget: el, preventDefault() {}, stopPropagation() {}, ...extra };
+      for (const fn of (listeners.get(t) || []).slice()) fn(ev);
+    },
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: parseFloat(style.width || "390") || 390, height: parseFloat(style.height || "844") || 844 }),
+  };
+  if (id) byId.set(id, el);
+  return el;
+};
+const doc = {
+  body: makeEl("body"), head: makeEl("head"), activeElement: null,
+  createElement: (t) => makeEl(t), getElementById: (id) => byId.get(id) || null, querySelectorAll: () => [],
+};
+for (const [tag, id] of [
+  ["div", "basis-build-error"], ["span", "basis-build-error-loc"], ["div", "basis-build-error-msg"], ["pre", "basis-build-error-raw"],
+  ["span", "basis-hmr-status"], ["input", "basis-hmr-preserve"], ["button", "basis-replay-step"], ["span", "basis-replay-count"],
+  ["button", "basis-replay-reset"], ["button", "basis-replay-export"], ["button", "basis-replay-import"], ["input", "basis-replay-file"],
+  ["select", "basis-env-preset"], ["button", "basis-env-rotate"], ["span", "basis-env-dimensions"], ["input", "basis-env-fit"],
+  ["span", "basis-env-fit-scale"], ["button", "basis-env-dark"], ["input", "basis-env-safe-overlay"],
+  ["input", "basis-safe-top"], ["input", "basis-safe-left"], ["input", "basis-safe-bottom"], ["input", "basis-safe-right"],
+  ["input", "basis-env-keyboard"], ["span", "basis-env-keyboard-val"], ["button", "basis-env-keyboard-toggle"],
+  ["input", "basis-env-font-scale"], ["span", "basis-env-font-scale-val"], ["button", "basis-env-font-100"], ["button", "basis-env-font-135"],
+  ["button", "basis-inspect-toggle"], ["button", "basis-audit-toggle"], ["span", "basis-audit-count"],
+  ["aside", "basis-inspector-panel"], ["button", "basis-inspector-tab-inspect"], ["button", "basis-inspector-tab-audit"],
+  ["button", "basis-inspector-close"], ["div", "basis-inspector-pane-inspect"], ["div", "basis-inspector-pane-audit"],
+  ["input", "basis-tree-search"], ["button", "basis-tree-expand-all"], ["button", "basis-tree-collapse-all"],
+  ["div", "basis-inspector-tree"], ["div", "basis-inspector-detail"],
+  ["div", "basis-audit-summary"], ["div", "basis-audit-list"],
+  ["div", "basis-viewport-stage"], ["div", "basis-viewport-scaler"], ["div", "basis-viewport-frame"], ["div", "basis-viewport"],
+  ["div", "basis-safe-area-overlay"], ["div", "basis-keyboard-overlay"], ["div", "basis-audit-overlay"], ["div", "basis-inspector-overlay"],
+]) makeEl(tag, id);
+byId.get("basis-hmr-preserve").checked = true;
+byId.get("basis-env-fit").checked = true;
+
+const sandbox = {
+  console, Uint8Array, Uint16Array, Uint32Array, Int8Array, Int16Array, Int32Array,
+  Float32Array, Float64Array, DataView, ArrayBuffer, Math, Number, String, Boolean,
+  Object, Array, Map, Set, JSON, Error, TypeError, RangeError, Date, Promise,
+  setTimeout, clearTimeout,
+  document: doc, devicePixelRatio: 2,
+  location: { reload() {} },
+  matchMedia: () => ({ matches: false, addEventListener() {} }),
+  EventSource: class { addEventListener() {} close() {} },
+  addEventListener() {}, removeEventListener() {},
+  requestAnimationFrame: (cb) => { const id = rafId++; rafQueue.set(id, cb); return id; },
+  cancelAnimationFrame: (id) => rafQueue.delete(id),
+};
+sandbox.globalThis = sandbox; sandbox.self = sandbox; sandbox.window = sandbox;
+const drainRaf = () => { const cbs = Array.from(rafQueue.values()); rafQueue.clear(); for (const cb of cbs) cb(16); };
+
+const state = await mainMod.bootWebPreview(sandbox, {
+  loadBundle: async (url) => {
+    vm.runInNewContext(bundleSrc, sandbox, { filename: url });
+    return sandbox.__BASIS_UI_BRIDGE__;
+  },
+});
+drainRaf();
+
+// Phase 0: Both Inspect & Audit closed -> refreshCount stays 0 (zero idle DOM rebuilds).
+assert.equal(state.inspector.getState().refreshCount, 0);
+
+// Phase A: Base layer active -> MUST detect all 5 injected defects (incl. DEF-M03-02 nested opacity) & 0 false positives.
+state.inspector.setAuditEnabled(true);
+const baseAudit = state.inspector.getLastAudit();
+const baseLabels = new Set(baseAudit.issues.map((i) => i.a11yLabel));
+assert(baseLabels.has("Tiny Defect Button"), "must detect <44pt button");
+assert(baseLabels.has("Low Contrast Defect"), "must detect low contrast text on white bg");
+assert(baseLabels.has("Composite Low Contrast Defect"), "must detect Porter-Duff composite low contrast text");
+assert(baseLabels.has("Nested Opacity Defect"), "DEF-M03-02: must detect white text inside opacity=0.5 black card over white bg");
+assert(baseLabels.has("Truncated Text Defect"), "must detect max_lines/ellipsis truncated text");
+assert(!baseLabels.has("Nested Opacity Compliant"), "DEF-M03-02: must NOT false-positive black text inside opacity=0.5 white card over black bg");
+assert(!baseLabels.has("Compliant Open Sheet"), "must NOT flag >=44pt button");
+assert(!baseLabels.has("Compliant Body Text"), "must NOT flag high contrast body text");
+assert(!baseLabels.has("Compliant Large Text"), "must NOT flag compliant large text (>=18pt, >=3.0:1)");
+assert(!baseLabels.has("Sheet Tiny Button"), "closed BottomSheet defects must NOT be scanned");
+assert.equal(baseAudit.byCategory.touch_target.length, 1);
+assert.equal(baseAudit.byCategory.contrast.length, 3);
+assert.equal(baseAudit.byCategory.truncation.length, 1);
+assert.equal(byId.get("basis-audit-overlay").children.length, 5);
+
+// DEF-M03-01 live scroll sync & visibleRect clipping (NO manual runAudit/refresh call!).
+const baseScroll = state.host.findByLabel("Audit Base Scroll");
+assert(baseScroll);
+baseScroll.el.scrollTop = 120;
+baseScroll.el.dispatch("scroll");
+drainRaf();
+const overlayIdsAfterScroll = new Set(byId.get("basis-audit-overlay").children.map((e) => Number(e.getAttribute("data-audit-view-id"))));
+const tinyBtnId = state.host.findByLabel("Tiny Defect Button").viewId;
+assert(!overlayIdsAfterScroll.has(tinyBtnId), "DEF-M03-01: scrolled-out tiny button must be clipped from audit overlay");
+assert(byId.get("basis-audit-list").children.some((e) => Number(e.getAttribute("data-audit-list-view-id")) === tinyBtnId), "scrolled-out item must remain in audit list");
+baseScroll.el.scrollTop = 0;
+baseScroll.el.dispatch("scroll");
+drainRaf();
+assert.equal(byId.get("basis-audit-overlay").children.length, 5, "scrolling back to 0 must restore all 5 overlay boxes automatically");
+
+// Click an Audit list item when inspectEnabled=false -> auto-enables Inspect, selects node & shows inspect pane.
+const firstItem = byId.get("basis-audit-list").children[0];
+assert(firstItem);
+firstItem.dispatch("click");
+assert.equal(state.inspector.isInspectEnabled(), true);
+assert.equal(state.inspector.getState().activeTab, "inspect");
+assert.equal(byId.get("basis-inspector-pane-inspect").hidden, false);
+assert.equal(state.inspector.getSelectedViewId(), Number(firstItem.getAttribute("data-audit-list-view-id")));
+
+// DEF-M03-03: Click Audit list item when inspectEnabled=true AND activeTab="audit" -> MUST switch back to inspect pane!
+state.inspector.setActiveTab("audit");
+assert.equal(state.inspector.getState().activeTab, "audit");
+assert.equal(byId.get("basis-inspector-pane-inspect").hidden, true);
+const secondItem = byId.get("basis-audit-list").children[1];
+assert(secondItem);
+secondItem.dispatch("click");
+assert.equal(state.inspector.getState().activeTab, "inspect", "DEF-M03-03: activeTab must switch back to inspect");
+assert.equal(byId.get("basis-inspector-pane-inspect").hidden, false, "DEF-M03-03: inspect detail pane must become visible");
+assert.equal(state.inspector.getSelectedViewId(), Number(secondItem.getAttribute("data-audit-list-view-id")));
+
+// Phase B: Open BottomSheet -> MUST auto-refresh via authoritative host frame commit (NO manual runAudit!).
+state.inspector.setInspectEnabled(false);
+state.host.findByLabel("Compliant Open Sheet").el.dispatch("click");
+drainRaf();
+const sheetAudit = state.inspector.getLastAudit();
+const sheetLabels = new Set(sheetAudit.issues.map((i) => i.a11yLabel));
+assert(sheetAudit.isolatedCount > 0, "base layer must be recorded as isolated");
+assert(sheetLabels.has("Sheet Tiny Button"), "DEF-M03-01: active BottomSheet tiny button must auto-appear");
+assert(!sheetLabels.has("Tiny Defect Button"), "isolated base tiny button must NOT be flagged");
+assert(!sheetLabels.has("Low Contrast Defect"), "isolated base contrast defect must NOT be flagged");
+assert(!sheetLabels.has("Composite Low Contrast Defect"), "isolated base composite defect must NOT be flagged");
+assert(!sheetLabels.has("Nested Opacity Defect"), "isolated base nested opacity defect must NOT be flagged");
+assert(!sheetLabels.has("Truncated Text Defect"), "isolated base truncation defect must NOT be flagged");
+assert(!sheetLabels.has("Compliant Open Modal"), "compliant >=44pt sheet button must NOT be flagged");
+assert.equal(byId.get("basis-audit-count").textContent, "1", "DEF-M03-01: count badge must auto-update to 1");
+assert.equal(byId.get("basis-audit-overlay").children.length, 1, "DEF-M03-01: overlay must auto-update to 1");
+
+// Phase C: Open ModalDialog on top of BottomSheet -> MUST auto-refresh to 0 issues (NO manual runAudit!).
+state.host.findByLabel("Compliant Open Modal").el.dispatch("click");
+drainRaf();
+const modalAudit = state.inspector.getLastAudit();
+assert.equal(modalAudit.issues.length, 0, "DEF-M03-01: active ModalDialog must auto-refresh to 0 issues");
+assert.equal(byId.get("basis-audit-count").textContent, "0");
+assert.equal(byId.get("basis-audit-overlay").children.length, 0);
+
+state.inspector.dispose();
+state.toolbar.dispose();
+assert.equal(state.host.dispose().ok, true);
+
+// Phase D (DEF-M03-04): Unsubscribed static root where bridge.flush() hits ops.is_empty() (acceptedFrames unchanged).
+// Verify Light->Dark contrast detection, uncontrolled TextField input, Dark->Light clearing, Rotate viewport sync,
+// sync host.flush() ops.is_empty() notification & zero idle refresh overhead without manual runAudit().
+byId.clear();
+rafQueue.clear();
+for (const [tag, id] of [
+  ["div", "basis-build-error"], ["span", "basis-build-error-loc"], ["div", "basis-build-error-msg"], ["pre", "basis-build-error-raw"],
+  ["span", "basis-hmr-status"], ["input", "basis-hmr-preserve"], ["button", "basis-replay-step"], ["span", "basis-replay-count"],
+  ["button", "basis-replay-reset"], ["button", "basis-replay-export"], ["button", "basis-replay-import"], ["input", "basis-replay-file"],
+  ["select", "basis-env-preset"], ["button", "basis-env-rotate"], ["span", "basis-env-dimensions"], ["input", "basis-env-fit"],
+  ["span", "basis-env-fit-scale"], ["button", "basis-env-dark"], ["input", "basis-env-safe-overlay"],
+  ["input", "basis-safe-top"], ["input", "basis-safe-left"], ["input", "basis-safe-bottom"], ["input", "basis-safe-right"],
+  ["input", "basis-env-keyboard"], ["span", "basis-env-keyboard-val"], ["button", "basis-env-keyboard-toggle"],
+  ["input", "basis-env-font-scale"], ["span", "basis-env-font-scale-val"], ["button", "basis-env-font-100"], ["button", "basis-env-font-135"],
+  ["button", "basis-inspect-toggle"], ["button", "basis-audit-toggle"], ["span", "basis-audit-count"],
+  ["aside", "basis-inspector-panel"], ["button", "basis-inspector-tab-inspect"], ["button", "basis-inspector-tab-audit"],
+  ["button", "basis-inspector-close"], ["div", "basis-inspector-pane-inspect"], ["div", "basis-inspector-pane-audit"],
+  ["input", "basis-tree-search"], ["button", "basis-tree-expand-all"], ["button", "basis-tree-collapse-all"],
+  ["div", "basis-inspector-tree"], ["div", "basis-inspector-detail"],
+  ["div", "basis-audit-summary"], ["div", "basis-audit-list"],
+  ["div", "basis-viewport-stage"], ["div", "basis-viewport-scaler"], ["div", "basis-viewport-frame"], ["div", "basis-viewport"],
+  ["div", "basis-safe-area-overlay"], ["div", "basis-keyboard-overlay"], ["div", "basis-audit-overlay"], ["div", "basis-inspector-overlay"],
+]) makeEl(tag, id);
+byId.get("basis-hmr-preserve").checked = true;
+byId.get("basis-env-fit").checked = true;
+delete sandbox.__BASIS_UI_BRIDGE__;
+const staticState = await mainMod.bootWebPreview(sandbox, {
+  loadBundle: async (url) => {
+    vm.runInNewContext(staticBundleSrc, sandbox, { filename: url });
+    return sandbox.__BASIS_UI_BRIDGE__;
+  },
+});
+drainRaf();
+
+// Idle closed: Light <-> Dark ops.is_empty() flush must keep refreshCount === 0.
+assert.equal(staticState.inspector.getState().refreshCount, 0);
+byId.get("basis-env-dark").dispatch("click");
+drainRaf();
+byId.get("basis-env-dark").dispatch("click");
+drainRaf();
+assert.equal(staticState.inspector.getState().refreshCount, 0, "DEF-M03-04: closed Inspector/Audit must incur 0 refreshes on ops.is_empty() flush");
+
+// Enable Audit in Light mode: dark text (#111827) on Light viewport (#F8FAFC) is compliant.
+staticState.inspector.setAuditEnabled(true);
+assert.equal(staticState.inspector.getLastAudit().viewportBgRgba, 0xf8fafcff);
+assert.equal(staticState.inspector.getLastAudit().issues.length, 0);
+
+// Light -> Dark (ops.is_empty(), acceptedFrames unchanged, NO manual runAudit):
+const framesL2D = staticState.host.getStats().acceptedFrames;
+const refL2D = staticState.inspector.getState().refreshCount;
+byId.get("basis-env-dark").dispatch("click");
+assert.equal(staticState.inspector.getState().refreshCount, refL2D, "must not blind-refresh before async rAF");
+drainRaf();
+assert.equal(staticState.host.getStats().acceptedFrames, framesL2D, "DEF-M03-04: unsubscribed Light->Dark must be ops.is_empty()");
+assert.equal(staticState.inspector.getState().refreshCount, refL2D + 1, "DEF-M03-04: Light->Dark ops.is_empty() flush must trigger exactly 1 refresh");
+assert.equal(staticState.inspector.getLastAudit().viewportBgRgba, 0x0f172aff, "DEF-M03-04: viewportBgRgba must auto-sync to dark");
+assert(staticState.inspector.getLastAudit().issues.some((i) => i.a11yLabel === "Static Viewport Text" && i.category === "contrast"), "DEF-M03-04: must auto-detect dark-on-dark contrast defect");
+assert.equal(byId.get("basis-audit-count").textContent, "1");
+assert.equal(byId.get("basis-audit-overlay").children.length, 1);
+
+// Uncontrolled TextField typing while Dark (ops.is_empty(), acceptedFrames unchanged):
+const staticInput = staticState.host.findByLabel("Static Uncontrolled Input");
+assert(staticInput);
+const framesInp = staticState.host.getStats().acceptedFrames;
+const refInp = staticState.inspector.getState().refreshCount;
+staticInput.el.value = "TypedDark";
+staticInput.el.selectionStart = 9;
+staticInput.el.selectionEnd = 9;
+staticInput.el.dispatch("input");
+drainRaf();
+assert.equal(staticState.host.getStats().acceptedFrames, framesInp, "DEF-M03-04: uncontrolled TextField input must be ops.is_empty()");
+assert.equal(staticState.inspector.getState().refreshCount, refInp + 1, "DEF-M03-04: uncontrolled TextField ops.is_empty() flush must trigger exactly 1 refresh");
+assert(staticState.inspector.getLastAudit().issues.some((i) => i.a11yLabel === "Static Uncontrolled Input" && i.category === "contrast"), "DEF-M03-04: must auto-detect typed TextField contrast defect");
+assert.equal(byId.get("basis-audit-count").textContent, "2");
+
+// Dark -> Light (ops.is_empty(), acceptedFrames unchanged, NO manual runAudit):
+const framesD2L = staticState.host.getStats().acceptedFrames;
+const refD2L = staticState.inspector.getState().refreshCount;
+byId.get("basis-env-dark").dispatch("click");
+drainRaf();
+assert.equal(staticState.host.getStats().acceptedFrames, framesD2L, "DEF-M03-04: unsubscribed Dark->Light must be ops.is_empty()");
+assert.equal(staticState.inspector.getState().refreshCount, refD2L + 1, "DEF-M03-04: Dark->Light ops.is_empty() flush must trigger exactly 1 refresh");
+assert.equal(staticState.inspector.getLastAudit().viewportBgRgba, 0xf8fafcff, "DEF-M03-04: viewportBgRgba must auto-sync back to light");
+assert.equal(staticState.inspector.getLastAudit().issues.length, 0, "DEF-M03-04: stale dark contrast issues must auto-clear");
+assert.equal(byId.get("basis-audit-count").textContent, "0");
+assert.equal(byId.get("basis-audit-overlay").children.length, 0);
+
+// Fixed-size Rotate (ops.is_empty(), acceptedFrames unchanged) + sync host.flush() check:
+const vpW0 = staticState.inspector.getSnapshot().viewportWidth;
+const vpH0 = staticState.inspector.getSnapshot().viewportHeight;
+const framesRot = staticState.host.getStats().acceptedFrames;
+const refRot = staticState.inspector.getState().refreshCount;
+byId.get("basis-env-rotate").dispatch("click");
+drainRaf();
+assert.equal(staticState.host.getStats().acceptedFrames, framesRot, "DEF-M03-04: fixed-size rotate must be ops.is_empty()");
+assert.equal(staticState.inspector.getState().refreshCount, refRot + 1, "DEF-M03-04: rotate ops.is_empty() flush must trigger exactly 1 refresh");
+assert.equal(staticState.inspector.getSnapshot().viewportWidth, vpH0);
+assert.equal(staticState.inspector.getSnapshot().viewportHeight, vpW0);
+
+const refSync = staticState.inspector.getState().refreshCount;
+assert.equal(staticState.host.flush(), 1);
+assert.equal(staticState.inspector.getState().refreshCount, refSync + 1, "DEF-M03-04: sync host.flush() ops.is_empty() must also trigger exactly 1 refresh");
+
+staticState.inspector.dispose();
+staticState.toolbar.dispose();
+assert.equal(staticState.host.dispose().ok, true);
+console.log("    [PASS] M-03 2/3: UX Audit auto-sync (scroll/clip/Sheet/Modal/ops.is_empty env & input), nested opacity (FN+FP), Audit->Inspect tab switch & 0 false positives verified.");
+MJS
+m03_inspector_passed=$((m03_inspector_passed + 1))
+
+echo "==> [web_ui Q-02 M-03 3/3] Verifying live --watch HMR + env combo (Dark + 1.35x + scaled) synced with Inspector & UX Audit..."
+m03_hmr_mod="$ext_root/m03_hmr_inspector_mod"
+mkdir -p "$m03_hmr_mod/src/pages"
+cat > "$m03_hmr_mod/moon.mod" <<'EOF'
+name = "acme/m03_hmr_inspector"
+version = "0.1.0"
+source = "src"
+
+import {
+  "fluxionlab/basis@0.1.0",
+  "fluxionlab/layout@0.1.0",
+}
+EOF
+cat > "$m03_hmr_mod/src/pages/moon.pkg" <<'EOF'
+import {
+  "fluxionlab/basis/ui",
+  "fluxionlab/layout",
+}
+EOF
+cat > "$m03_hmr_mod/src/pages/root.mbt" <<'EOF'
+///|
+pub fn inspector_hmr_root(ctx : @ui.ViewCtx) -> Unit {
+  @ui.column(ctx)
+  ..style(
+    @layout.flex_column()
+    .with_size(@layout.percent(1.0), @layout.percent(1.0))
+    .with_padding(@layout.edges_uniform(16.0))
+    .with_gap(@layout.lp_px(12.0), @layout.lp_px(12.0)),
+  )
+  ..bind_background(() => {
+    if ctx.dark_mode() {
+      @ui.Color::rgb(0x0f, 0x17, 0x2a)
+    } else {
+      @ui.Color::rgb(0xf8, 0xfa, 0xfc)
+    }
+  })
+  ..a11y(label="Inspector HMR Root")
+  ..children(c => {
+    @ui.box(c)
+    ..style(@layout.flex_column().with_size(@layout.px(220.0), @layout.px(64.0)))
+    ..corner_radius(8.0)
+    ..background(@ui.Color::rgb(0x25, 0x63, 0xeb))
+    ..a11y(label="Inspector Target Card")
+    .mount()
+    @ui.static_button(c, "Hi")
+    ..style(@layout.flex_row().with_size(@layout.px(32.0), @layout.px(32.0)))
+    ..background(@ui.Color::rgb(0x1d, 0x4e, 0xd8))
+    ..text_color(@ui.Color::rgb(0xff, 0xff, 0xff))
+    ..a11y(label="Small HMR Button")
+    .mount()
+  })
+  .mount()
+}
+EOF
+m03_hmr_log="$ext_root/m03_hmr_serve.log"
+bash "$BASIS_ROOT/scripts/preview-web-ui.sh" \
+  --external-mod "$m03_hmr_mod" \
+  --entry-pkg "acme/m03_hmr_inspector/pages" \
+  --entry-fn "inspector_hmr_root" \
+  --port 0 \
+  --watch >"$m03_hmr_log" 2>&1 &
+m03_hmr_pid=$!
+bg_pids+=("$m03_hmr_pid")
+m03_port=""
+for _ in $(seq 1 120); do
+  if ! kill -0 "$m03_hmr_pid" 2>/dev/null; then
+    echo "error: m03 HMR watch server exited early" >&2
+    cat "$m03_hmr_log" >&2
+    exit 1
+  fi
+  if grep -Eo 'http://127\.0\.0\.1:[0-9]+/' "$m03_hmr_log" >/dev/null 2>&1; then
+    m03_port="$(grep -Eo 'http://127\.0\.0\.1:[0-9]+/' "$m03_hmr_log" | head -n 1 | sed -E 's#http://127\.0\.0\.1:([0-9]+)/#\1#')"
+    break
+  fi
+  sleep 0.25
+done
+[[ -n "$m03_port" ]] || { echo "error: m03 HMR server did not print URL" >&2; cat "$m03_hmr_log" >&2; exit 1; }
+
+node --input-type=module - "$BASIS_ROOT" "http://127.0.0.1:${m03_port}" "$m03_hmr_mod/src/pages/root.mbt" <<'MJS'
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import vm from "node:vm";
+import { pathToFileURL } from "node:url";
+
+const [, , basisRoot, baseUrl, rootMbtPath] = process.argv;
+const mainMod = await import(pathToFileURL(path.join(basisRoot, "platforms/web_ui/main.js")).href);
+
+const fetchText = (url) => new Promise((resolve, reject) => {
+  http.get(url, (res) => {
+    const chunks = [];
+    res.on("data", (d) => chunks.push(d));
+    res.on("end", () => resolve({ status: res.statusCode, body: Buffer.concat(chunks).toString("utf8") }));
+  }).on("error", reject);
+});
+const openSse = (url) => {
+  const queue = [];
+  const waiters = [];
+  let req = null;
+  let buf = "";
+  const push = (ev) => { const w = waiters.shift(); if (w) w(ev); else queue.push(ev); };
+  req = http.get(url, (res) => {
+    res.setEncoding("utf8");
+    res.on("data", (chunk) => {
+      buf += chunk;
+      let idx;
+      while ((idx = buf.indexOf("\n\n")) >= 0) {
+        const block = buf.slice(0, idx);
+        buf = buf.slice(idx + 2);
+        let event = "message";
+        let data = "";
+        for (const line of block.split("\n")) {
+          if (line.startsWith("event:")) event = line.slice(6).trim();
+          else if (line.startsWith("data:")) data += line.slice(5).trim();
+        }
+        if (data) {
+          try { push({ event, data: JSON.parse(data) }); } catch { push({ event, data }); }
+        }
+      }
+    });
+  });
+  return {
+    next(pred, label, timeoutMs = 45000) {
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error(`SSE timeout: ${label}`)), timeoutMs);
+        const loop = () => {
+          while (queue.length > 0) {
+            const ev = queue.shift();
+            if (pred(ev)) { clearTimeout(timer); resolve(ev); return; }
+          }
+          waiters.push((ev) => {
+            if (pred(ev)) { clearTimeout(timer); resolve(ev); }
+            else loop();
+          });
+        };
+        loop();
+      });
+    },
+    close() { if (req) req.destroy(); },
+  };
+};
+
+const byId = new Map();
+const rafQueue = new Map();
+let rafId = 1;
+const makeEl = (tag, id = "") => {
+  const attrs = new Map();
+  const listeners = new Map();
+  const classes = new Set();
+  const style = {};
+  const el = {
+    tagName: tag.toUpperCase(), id, style, value: "", textContent: "", hidden: false,
+    scrollLeft: 0, scrollTop: 0, clientWidth: 390, clientHeight: 844, children: [], parentNode: null, className: "",
+    classList: {
+      add: (...ns) => ns.forEach((n) => n && classes.add(n)),
+      remove: (...ns) => ns.forEach((n) => classes.delete(n)),
+      contains: (n) => classes.has(n),
+    },
+    setAttribute: (k, v) => attrs.set(k, String(v)),
+    getAttribute: (k) => attrs.get(k) ?? null,
+    removeAttribute: (k) => attrs.delete(k),
+    appendChild: (c) => { c.parentNode = el; el.children.push(c); return c; },
+    removeChild: (c) => { const i = el.children.indexOf(c); if (i >= 0) el.children.splice(i, 1); c.parentNode = null; return c; },
+    addEventListener: (t, fn) => { if (!listeners.has(t)) listeners.set(t, []); listeners.get(t).push(fn); },
+    removeEventListener: (t, fn) => { const a = listeners.get(t); if (!a) return; const i = a.indexOf(fn); if (i >= 0) a.splice(i, 1); },
+    dispatch: (t, extra = {}) => {
+      const ev = { type: t, target: el, currentTarget: el, preventDefault() {}, stopPropagation() {}, ...extra };
+      for (const fn of (listeners.get(t) || []).slice()) fn(ev);
+    },
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: parseFloat(style.width || "390") || 390, height: parseFloat(style.height || "844") || 844 }),
+  };
+  if (id) byId.set(id, el);
+  return el;
+};
+const doc = {
+  body: makeEl("body"), head: makeEl("head"), activeElement: null,
+  createElement: (t) => makeEl(t), getElementById: (id) => byId.get(id) || null, querySelectorAll: () => [],
+};
+for (const [tag, id] of [
+  ["div", "basis-build-error"], ["span", "basis-build-error-loc"], ["div", "basis-build-error-msg"], ["pre", "basis-build-error-raw"],
+  ["span", "basis-hmr-status"], ["input", "basis-hmr-preserve"], ["button", "basis-replay-step"], ["span", "basis-replay-count"],
+  ["button", "basis-replay-reset"], ["button", "basis-replay-export"], ["button", "basis-replay-import"], ["input", "basis-replay-file"],
+  ["select", "basis-env-preset"], ["button", "basis-env-rotate"], ["span", "basis-env-dimensions"], ["input", "basis-env-fit"],
+  ["span", "basis-env-fit-scale"], ["button", "basis-env-dark"], ["input", "basis-env-safe-overlay"],
+  ["input", "basis-safe-top"], ["input", "basis-safe-left"], ["input", "basis-safe-bottom"], ["input", "basis-safe-right"],
+  ["input", "basis-env-keyboard"], ["span", "basis-env-keyboard-val"], ["button", "basis-env-keyboard-toggle"],
+  ["input", "basis-env-font-scale"], ["span", "basis-env-font-scale-val"], ["button", "basis-env-font-100"], ["button", "basis-env-font-135"],
+  ["button", "basis-inspect-toggle"], ["button", "basis-audit-toggle"], ["span", "basis-audit-count"],
+  ["aside", "basis-inspector-panel"], ["button", "basis-inspector-tab-inspect"], ["button", "basis-inspector-tab-audit"],
+  ["button", "basis-inspector-close"], ["div", "basis-inspector-pane-inspect"], ["div", "basis-inspector-pane-audit"],
+  ["input", "basis-tree-search"], ["button", "basis-tree-expand-all"], ["button", "basis-tree-collapse-all"],
+  ["div", "basis-inspector-tree"], ["div", "basis-inspector-detail"],
+  ["div", "basis-audit-summary"], ["div", "basis-audit-list"],
+  ["div", "basis-viewport-stage"], ["div", "basis-viewport-scaler"], ["div", "basis-viewport-frame"], ["div", "basis-viewport"],
+  ["div", "basis-safe-area-overlay"], ["div", "basis-keyboard-overlay"], ["div", "basis-audit-overlay"], ["div", "basis-inspector-overlay"],
+]) makeEl(tag, id);
+byId.get("basis-hmr-preserve").checked = true;
+byId.get("basis-env-fit").checked = true;
+
+const sandbox = {
+  console, Uint8Array, Uint16Array, Uint32Array, Int8Array, Int16Array, Int32Array,
+  Float32Array, Float64Array, DataView, ArrayBuffer, Math, Number, String, Boolean,
+  Object, Array, Map, Set, JSON, Error, TypeError, RangeError, Date, Promise,
+  setTimeout, clearTimeout,
+  document: doc, devicePixelRatio: 2,
+  location: { reload() {} },
+  matchMedia: () => ({ matches: false, addEventListener() {} }),
+  EventSource: class { addEventListener() {} close() {} },
+  addEventListener() {}, removeEventListener() {},
+  requestAnimationFrame: (cb) => { const id = rafId++; rafQueue.set(id, cb); return id; },
+  cancelAnimationFrame: (id) => rafQueue.delete(id),
+};
+sandbox.globalThis = sandbox; sandbox.self = sandbox; sandbox.window = sandbox;
+const drainRaf = () => { const cbs = Array.from(rafQueue.values()); rafQueue.clear(); for (const cb of cbs) cb(16); };
+
+const sse = openSse(`${baseUrl}/__events`);
+try {
+  const state = await mainMod.bootWebPreview(sandbox, {
+    loadBundle: async (url) => {
+      const res = await fetchText(`${baseUrl}${url}`);
+      assert.equal(res.status, 200);
+      vm.runInNewContext(res.body, sandbox, { filename: url });
+      return sandbox.__BASIS_UI_BRIDGE__;
+    },
+  });
+  drainRaf();
+
+  // Enable Inspect + Audit FIRST, THEN switch Dark + 1.35x -> async rAF commit must auto-refresh Inspector!
+  state.inspector.setInspectEnabled(true);
+  state.inspector.setAuditEnabled(true);
+  const framesBeforeEnv = state.host.getStats().acceptedFrames;
+  const refreshesBeforeEnv = state.inspector.getState().refreshCount;
+  state.toolbar.setDarkMode(true);
+  state.toolbar.setFontScale(1.35);
+  assert.equal(state.inspector.getState().refreshCount, refreshesBeforeEnv, "must NOT blind-refresh before async rAF frame commit");
+  drainRaf();
+  assert(state.host.getStats().acceptedFrames > framesBeforeEnv, "subscribed root must emit downlink ops on Dark + 1.35x");
+  assert.equal(state.inspector.getState().refreshCount, refreshesBeforeEnv + 1, "DEF-M03-01/04: op-emitting rAF commit must trigger exactly 1 refresh (no double refresh)");
+  assert.equal(state.inspector.getSnapshot().viewportBgRgba, 0x0f172aff, "Inspector snapshot must auto-sync dark viewport background after rAF commit");
+
+  const cardV1 = state.host.findByLabel("Inspector Target Card");
+  assert(cardV1);
+  state.inspector.selectView(cardV1.viewId);
+  const bgRowV1 = byId.get("basis-inspector-detail").children.find((e) => e.getAttribute("data-color-field") === "background");
+  assert.equal(bgRowV1.getAttribute("data-color-hex"), "#2563EB");
+  assert.equal(state.inspector.getLastAudit().byCategory.touch_target.length, 1);
+
+  // Trigger real --watch HMR changing card color (#2563EB -> #10B981) and fixing small button (32x32 -> 120x48).
+  const v1Mbt = fs.readFileSync(rootMbtPath, "utf8");
+  const v2Mbt = v1Mbt
+    .replace("@ui.Color::rgb(0x25, 0x63, 0xeb)", "@ui.Color::rgb(0x10, 0xb9, 0x81)")
+    .replace("@layout.px(32.0), @layout.px(32.0)", "@layout.px(120.0), @layout.px(48.0)");
+  assert(v2Mbt !== v1Mbt);
+  fs.writeFileSync(rootMbtPath, v2Mbt);
+
+  const reloadV2 = await sse.next((e) => e.event === "reload", "M-03 HMR reload");
+  assert.equal(reloadV2.data.kind, "bundle");
+  const hmrRes = await state.hotReload(reloadV2.data);
+  drainRaf();
+  assert.equal(hmrRes.disposeResult.ok, true);
+  assert.equal(hmrRes.replayResult.ok, true);
+
+  // Verify Inspector auto-synced to V2 color & Audit cleared fixed touch target!
+  const cardV2 = state.host.findByLabel("Inspector Target Card");
+  assert(cardV2);
+  state.inspector.selectView(cardV2.viewId);
+  const bgRowV2 = byId.get("basis-inspector-detail").children.find((e) => e.getAttribute("data-color-field") === "background");
+  assert.equal(bgRowV2.getAttribute("data-color-hex"), "#10B981");
+  assert.equal(bgRowV2.getAttribute("data-color-moonbit"), "Color::rgb(0x10, 0xB9, 0x81)");
+  assert.equal(state.inspector.getLastAudit().byCategory.touch_target.length, 0, "fixed V2 button must clear touch_target issue");
+  assert.equal(state.host.getEnvironment().darkMode, true);
+  assert.equal(state.host.getEnvironment().fontScale, 1.35);
+
+  state.inspector.dispose();
+  state.toolbar.dispose();
+  assert.equal(state.inspector.getState().totalListenerCount, 0);
+  assert.equal(state.host.dispose().ok, true);
+  console.log("    [PASS] M-03 3/3: Live --watch HMR + env combo synced cleanly with Inspector dual color formats & UX Audit re-scan.");
+} finally {
+  sse.close();
+}
+MJS
+kill -TERM "$m03_hmr_pid" 2>/dev/null || true
+wait "$m03_hmr_pid" 2>/dev/null || true
+m03_inspector_passed=$((m03_inspector_passed + 1))
+
 m01_remaining=$((7 - m01_passed))
 m02_remaining=$((4 - m02_passed))
 m03_web_remaining=$((2 - m03_passed))
-echo "==> [web_ui] Summary: passed=$((m01_passed + m02_passed + m03_passed)) failed=$((m01_failed + m02_failed + m03_failed)) unknown=$((m01_unknown + m02_unknown + m03_unknown)) m01_checks_passed=${m01_passed}/7 m01_checks_remaining=${m01_remaining} m02_capabilities_passed=${m02_passed}/4 m02_capabilities_remaining=${m02_remaining} m03_gates_passed=${m03_passed}/2 m03_web_gates_remaining=${m03_web_remaining}"
-if [[ "$m01_failed" -ne 0 || "$m01_unknown" -ne 0 || "$m02_failed" -ne 0 || "$m02_unknown" -ne 0 || "$m03_failed" -ne 0 || "$m03_unknown" -ne 0 ]]; then
+m01_replay_remaining=$((5 - m01_replay_passed))
+m02_env_remaining=$((4 - m02_env_passed))
+m03_inspector_remaining=$((3 - m03_inspector_passed))
+echo "==> [web_ui] Summary: passed=$((m01_passed + m02_passed + m03_passed + m01_replay_passed + m02_env_passed + m03_inspector_passed)) failed=$((m01_failed + m02_failed + m03_failed + m01_replay_failed + m02_env_failed + m03_inspector_failed)) unknown=$((m01_unknown + m02_unknown + m03_unknown + m01_replay_unknown + m02_env_unknown + m03_inspector_unknown)) m01_checks_passed=${m01_passed}/7 m01_checks_remaining=${m01_remaining} m02_capabilities_passed=${m02_passed}/4 m02_capabilities_remaining=${m02_remaining} m03_gates_passed=${m03_passed}/2 m03_web_gates_remaining=${m03_web_remaining} m01_replay_checks_passed=${m01_replay_passed}/5 m01_replay_checks_remaining=${m01_replay_remaining} m02_env_checks_passed=${m02_env_passed}/4 m02_env_checks_remaining=${m02_env_remaining} m03_inspector_gates_passed=${m03_inspector_passed}/3 m03_inspector_gates_remaining=${m03_inspector_remaining}"
+if [[ "$m01_failed" -ne 0 || "$m01_unknown" -ne 0 || "$m02_failed" -ne 0 || "$m02_unknown" -ne 0 || "$m03_failed" -ne 0 || "$m03_unknown" -ne 0 || "$m01_replay_failed" -ne 0 || "$m01_replay_unknown" -ne 0 || "$m02_env_failed" -ne 0 || "$m02_env_unknown" -ne 0 || "$m03_inspector_failed" -ne 0 || "$m03_inspector_unknown" -ne 0 ]]; then
   exit 1
 fi

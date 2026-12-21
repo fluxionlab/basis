@@ -1,0 +1,3 @@
+DEF-M02-01 RED: {"beforeDark":false,"afterDark":false,"defaultPrevented":false,"expectedDark":true}
+DEF-M02-02 RED (Step): {"hostEnv":{"w":375,"dark":false,"kb":0},"toolbarEnv":{"w":393,"dark":true,"kb":300},"viewportW":"375px","frameW":"393px","kbOverlayHidden":false,"kbOverlayHeight":"300px","presetVal":"iphone-16-pro","darkText":"Dark"}
+DEF-M02-02 RED (Reset): {"hostEnv":{"w":375,"dark":false,"kb":0},"toolbarEnv":{"w":393,"dark":true,"kb":300},"viewportW":"375px","frameW":"393px","kbOverlayHidden":false,"kbOverlayHeight":"300px"}

@@ -1,0 +1,55 @@
+# c=2 Independent Acceptance Verification Log (Clean Clone @ 68f8eb6)
+
+- Clean clone commit: 68f8eb67a471a12c7d019ac7d5166172f0510252
+- Clean clone directory: /tmp/basis-accept-c2 (removed after verification)
+- Upstream deps linked read-only via ensure-deps.sh: delta/layout/locus/headless all CLEAN
+
+## 1. Automated Gates in Clean Clone (Duration: 33s)
+- bash scripts/test-web-ui.sh:
+  Summary: passed=22 failed=0 unknown=0 m01_checks_passed=7/7 m01_checks_remaining=0 m02_capabilities_passed=4/4 m02_capabilities_remaining=0 m03_gates_passed=2/2 m03_web_gates_remaining=0 m01_replay_checks_passed=5/5 m01_replay_checks_remaining=0 m02_env_checks_passed=4/4 m02_env_checks_remaining=0
+- tools/basis_tool (moon check --target native --deny-warn && moon test --target native):
+  PASS (0 warnings, 0 failures)
+- python3 scripts/check-ui-facade.py (positive + --self-test-mutations):
+  UI facade qualification passed: mutations_rejected=17 ui_values=18 ui_types=39 ui_methods=436 builders=11 blueprints=7 leaked=0 ignore_hits=0 unknown=0
+- Restricted PATH (no python3, no npm) bash scripts/preview-web-ui.sh --build-only:
+  PASS, bundle.js=2917489 bytes
+
+## 2. R8 Red-Line Checks (d91933e..68f8eb6)
+- Phase 1 locked files & src/{,app/,ui/}pkg.generated.mbti diff: EMPTY (0 changes)
+- platforms/web_ui/ .c/.h count: 0
+- .deps/{delta,layout,locus,headless}: all CLEAN
+- Tracked private absolute paths (/Users/) in platforms/, tools/, scripts/: ZERO_TRACKED_PRIVATE_PATHS
+
+## 3. Real Headless Chrome CDP Adversarial Probe (Hard Timeout 60s, Clean Clone @ 68f8eb6)
+- Live preview-web-ui.sh --external-mod --watch on external multi-pkg module (acme/cdp_m02_preview):
+  - CHECK 1 (Fit-to-Window < 1.0 @ Chrome 720x540): visualScale=0.4384, frameTransform="scale(0.4384)", logical viewport=390x844 @3x untouched, EnvReadout="Env:390x844 dark fs=1 kb=0 sa=47,0,34,0" -> PASS
+  - CHECK 2 (Scaled real mouse clicks @ visualScale=0.4384):
+    - Direct click on Pointer Pad (logical 150,60): received "Pt:150,59" (<=1pt truncation) -> PASS
+    - Child-target click inside Pointer Pad (logical 40,20, clientX/rect branch): received "Pt:40,20" -> PASS
+  - CHECK 3 (NavigationStack edge swipe @ visualScale=0.4384):
+    - False edge-swipe starting at logical x=48 (visual ~21px <= 32px), drag dx=240pt: detailStillPresent=true -> PASS
+    - True edge-swipe starting at logical x=12, drag dx=240pt: popped cleanly -> PASS
+  - CHECK 4 (BottomSheet drag @ visualScale=0.4384):
+    - Small drag dy=60pt: cancelled cleanly (sheetOpen="true") -> PASS
+    - Large drag dy=280pt: committed dismiss cleanly (sheetOpen="false") -> PASS
+  - CHECK 5a/5b (5 presets via real DOM <select> + double Rotate): all 5 presets verified; double orientation flip lossless -> PASS
+  - CHECK 5c (Real Chrome resize 720x540 -> 1100x980, N-03): evBefore=20 evAfter=20 (0 EnvironmentChanged emitted), preset/darkMode/fontScale preserved, visualScale grew 0.4343 -> 0.9883 -> PASS
+  - CHECK 5d (Alt+D shortcut):
+    - Standard Alt+D (key="d", code="KeyD", modifiers=1): darkMode toggled true -> false -> PASS
+    - macOS Option+D (key="∂", code="KeyD", modifiers=1): darkMode stayed false (NOT toggled!) -> FAIL (DEF-M02-01)
+    - Focus guard inside #basis-safe-top and MoonBit TextField: ignored -> PASS
+  - CHECK 5e/5f (Overlays & click-through): safeOverlay visible, safeTop=-25 clamped to "0", kbOverlay visible height="300px" pointerEvents="none", button click with KB overlay active succeeded ("Clicks:1") -> PASS
+  - CHECK 6 (Live --watch HMR combo: iPhone 16 Pro + Dark + 1.35x + KB 300pt + BottomSheet + "Real Chrome M02!" -> V2 source edit):
+    - window.__ACCEPT_C2_CANARY__ === "SURVIVED_M02_HMR" (zero full reload)
+    - disposeResult: ok=true, clean=1, liveTexts=0, liveViews=0, liveImages=0, activeObjectUrls=0, pendingTimers=0, globalListeners=0, retireViolations=0
+    - replayResult: ok=true, applied=31/31
+    - State & V2 styles preserved: title="CDP M02 V2", padRadius="24px", padBg="rgb(16, 185, 129)", sheetOpen="true", inputVal="Real Chrome M02!", mirror="Mirror:Real Chrome M02!", env=393x852 dark fs=1.35 kb=300, toolbar synced
+    - Chrome Runtime.exceptionThrown=0, consoleErrors=0 -> PASS
+
+## 4. Blocking Defect Reproductions (@ 68f8eb6)
+- DEF-M02-01 (macOS Option+D ignored in platforms/web_ui/toolbar.js:711-718):
+  Command: node repro dispatching { altKey: true, key: "∂", code: "KeyD" } to createPreviewToolbar
+  Output: DEF-M02-01 repro: {"beforeDark":false,"afterMacDark":false,"defaultPrevented":false}
+- DEF-M02-02 (Step / Reset desync between activeHost and toolbar/frame/overlays in platforms/web_ui/main.js:350-368):
+  Command: node repro recording iPhone SE(Light,kb=0) -> Press -> iPhone 16 Pro(Dark,kb=300), then clicking #basis-replay-step
+  Output: DEF-M02-02 repro after Step click: {"hostEnv":{"w":375,"dark":false,"kb":0},"toolbarEnv":{"w":393,"dark":true,"kb":300},"kbOverlayHidden":false,"kbOverlayHeight":"300px","darkBtnText":"Dark","presetSelectVal":"iphone-16-pro","viewportW":"375px","frameW":"393px"}
