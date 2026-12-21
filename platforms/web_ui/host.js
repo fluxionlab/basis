@@ -445,18 +445,28 @@ export function createBasisWebHost(options = {}) {
     return { ready: false, pending: false };
   }
 
-  function redrawCanvasFromCache(view, forceFull = true) {
-    if (!view || view.detached || !view.canvasBacking || !view.canvasLastFrameWire) return;
-    if (view.canvasLastFrameWire.byteLength === 0) return;
+  function redrawCanvasFromCache(view) {
+    if (!view || view.detached || !view.canvasBacking) return;
+    const pf = view.canvasBacking.pendingFrame;
+    if (!pf || !pf.wireBytes || pf.wireBytes.byteLength === 0) return;
+    // Fence against retired activeTextIds if a newer frame changed held text set (`DEF-03`).
+    const heldSet = new Set(view.canvasHeldTextIds);
+    for (const tid of pf.activeTextIds) {
+      if (tid > 0 && !heldSet.has(tid)) {
+        view.canvasBacking.pendingImageIds.clear();
+        view.canvasBacking.pendingFrame = null;
+        return;
+      }
+    }
     const res = applyLocusFrameToBacking(
       view.canvasBacking,
       {
-        logicalWidth: view.canvasLogicalWidth,
-        logicalHeight: view.canvasLogicalHeight,
-        scale: view.canvasScale,
-        fullRedraw: forceFull,
-        activeTextIds: view.canvasLastFrameActiveIds,
-        wireBytes: view.canvasLastFrameWire,
+        logicalWidth: pf.logicalWidth,
+        logicalHeight: pf.logicalHeight,
+        scale: pf.scale,
+        fullRedraw: Boolean(pf.fullRedraw),
+        activeTextIds: pf.activeTextIds,
+        wireBytes: pf.wireBytes,
       },
       {
         createCanvas: createCanvasElement,
@@ -502,7 +512,7 @@ export function createBasisWebHost(options = {}) {
           v.canvasBacking &&
           v.canvasBacking.pendingImageIds.has(capturedId)
         ) {
-          redrawCanvasFromCache(v, true);
+          redrawCanvasFromCache(v);
         }
       }
     };
@@ -575,9 +585,11 @@ export function createBasisWebHost(options = {}) {
     }
   }
 
-  function releaseAllCanvasPointers(view) {
+  function releaseAllCanvasPointers(view, notifyBridge = false) {
     if (!view || view.kind !== ViewKind.CanvasView) return;
-    for (const [domId, rec] of view.activeCanvasPointers.entries()) {
+    const entries = Array.from(view.activeCanvasPointers.entries());
+    view.activeCanvasPointers.clear();
+    for (const [domId, rec] of entries) {
       if (rec.captured && typeof view.el.releasePointerCapture === "function") {
         try {
           view.el.releasePointerCapture(domId);
@@ -585,9 +597,137 @@ export function createBasisWebHost(options = {}) {
           // Synthetic/detached elements may throw NotFoundError.
         }
       }
+      if (
+        notifyBridge &&
+        !disposed &&
+        !view.detached &&
+        bridge &&
+        typeof bridge.canvasPointer === "function" &&
+        instanceId > 0
+      ) {
+        canvasPointerCalls += 1;
+        bridge.canvasPointer(
+          instanceId,
+          hostGen,
+          view.viewId,
+          rec.basisPointerId,
+          CANVAS_POINTER_CANCEL,
+          0,
+          0
+        );
+      }
     }
-    view.activeCanvasPointers.clear();
     releaseCanvasScrollLocks(view);
+  }
+
+  function handleCanvasPointer(view, ev, kindCode) {
+    if (disposed || !view || view.detached || isInIsolatedSubtree(view)) return;
+    const domId = ev && typeof ev.pointerId === "number" ? ev.pointerId : 0;
+    const isEnd = kindCode === CANVAS_POINTER_UP || kindCode === CANVAS_POINTER_CANCEL;
+    let rec = view.activeCanvasPointers.get(domId);
+
+    if (kindCode === CANVAS_POINTER_DOWN) {
+      // Recover gracefully if an uncaptured pointer missed its previous release (`DEF-01`).
+      if (rec) {
+        handleCanvasPointer(view, { pointerId: domId, target: view.el }, CANVAS_POINTER_CANCEL);
+      }
+      const tgt = ev && ev.target ? ev.target : view.el;
+      if (!isElementInsideInteractiveFocusTarget(tgt)) {
+        blurActiveTextInput("tap");
+      }
+      const basisPointerId = view.canvasNextPointerId++;
+      rec = {
+        domId,
+        basisPointerId,
+        captured: false,
+        preventing: false,
+      };
+      view.activeCanvasPointers.set(domId, rec);
+    } else if (!rec) {
+      return;
+    }
+
+    const pt = computeLocalPoint(view, ev);
+    if (isEnd) {
+      view.activeCanvasPointers.delete(domId);
+    }
+
+    let mask = 0;
+    if (bridge && typeof bridge.canvasPointer === "function" && instanceId > 0) {
+      canvasPointerCalls += 1;
+      mask =
+        bridge.canvasPointer(
+          instanceId,
+          hostGen,
+          view.viewId,
+          rec.basisPointerId,
+          kindCode,
+          pt.x,
+          pt.y
+        ) | 0;
+    }
+
+    if (mask < 0) {
+      if (rec.captured && typeof view.el.releasePointerCapture === "function") {
+        try {
+          view.el.releasePointerCapture(domId);
+        } catch {
+          // Ignore release errors for synthetic events.
+        }
+      }
+      view.activeCanvasPointers.delete(domId);
+      syncCanvasScrollLocks(view);
+      return;
+    }
+
+    if ((mask & CANVAS_ARBITRATION_CONSUMED) !== 0) {
+      if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+    }
+    if (!isEnd && (mask & CANVAS_ARBITRATION_CAPTURED) !== 0) {
+      rec.captured = true;
+      if (typeof view.el.setPointerCapture === "function") {
+        try {
+          view.el.setPointerCapture(domId);
+        } catch {
+          // Synthetic/detached events may throw NotFoundError.
+        }
+      }
+    }
+    if (!isEnd && (mask & CANVAS_ARBITRATION_PREVENT_PARENT) !== 0) {
+      rec.preventing = true;
+      if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+      if (activeNavGesture) {
+        const g = activeNavGesture;
+        activeNavGesture = null;
+        if (g.startedTx) cancelNavTransaction(g.view);
+      }
+    } else if (!isEnd) {
+      rec.preventing = false;
+    }
+    if (
+      kindCode === CANVAS_POINTER_DOWN &&
+      activeNavGesture &&
+      ((mask & CANVAS_ARBITRATION_PREVENT_PARENT) !== 0 ||
+        (mask & CANVAS_ARBITRATION_CONSUMED) !== 0)
+    ) {
+      const g = activeNavGesture;
+      activeNavGesture = null;
+      if (g.startedTx) cancelNavTransaction(g.view);
+    }
+
+    if (isEnd && rec.captured && typeof view.el.releasePointerCapture === "function") {
+      try {
+        view.el.releasePointerCapture(domId);
+      } catch {
+        // Ignore release errors for synthetic events.
+      }
+    }
+
+    syncCanvasScrollLocks(view);
+
+    if (mask !== 0 || isEnd) {
+      requestFrame(instanceId);
+    }
   }
 
   function canvasActionBitToCode(bit) {
@@ -624,7 +764,7 @@ export function createBasisWebHost(options = {}) {
     for (const v of views.values()) {
       if (v.detached || v.kind !== ViewKind.CanvasView) continue;
       if (tid > 0 && v.viewId !== tid) continue;
-      releaseAllCanvasPointers(v);
+      releaseAllCanvasPointers(v, true);
       resetCanvasBackingState(v.canvasBacking);
       v.canvasBacking.backingLostCount += 1;
       v.el.setAttribute("data-canvas-backing-lost", "true");
@@ -1896,6 +2036,12 @@ export function createBasisWebHost(options = {}) {
     if (ev) lastHandledGestureMoveEvent = ev;
     if (ev && typeof ev.buttons === "number" && ev.buttons === 0) {
       clearAllScrollViewPointerDrags();
+      const domId = typeof ev.pointerId === "number" ? ev.pointerId : 0;
+      for (const v of views.values()) {
+        if (v.kind === ViewKind.CanvasView && v.activeCanvasPointers && v.activeCanvasPointers.has(domId)) {
+          handleCanvasPointer(v, ev, CANVAS_POINTER_CANCEL);
+        }
+      }
       if (activeNavGesture) {
         const g = activeNavGesture;
         activeNavGesture = null;
@@ -1975,6 +2121,17 @@ export function createBasisWebHost(options = {}) {
     if (ev && ev === lastHandledGestureEndEvent) return;
     if (ev) lastHandledGestureEndEvent = ev;
     clearAllScrollViewPointerDrags();
+    // Always close out matching active CanvasView pointers even if released outside
+    // the canvas (`mask=0`, `CONSUMED` without capture, etc. -> `DEF-01`).
+    if (ev && (ev.type === "pointerup" || ev.type === "pointercancel")) {
+      const domId = typeof ev.pointerId === "number" ? ev.pointerId : 0;
+      const endKind = ev.type === "pointercancel" ? CANVAS_POINTER_CANCEL : CANVAS_POINTER_UP;
+      for (const v of views.values()) {
+        if (v.kind === ViewKind.CanvasView && v.activeCanvasPointers && v.activeCanvasPointers.has(domId)) {
+          handleCanvasPointer(v, ev, endKind);
+        }
+      }
+    }
     if (!activeNavGesture) return;
     const g = activeNavGesture;
     if (
@@ -2350,108 +2507,11 @@ export function createBasisWebHost(options = {}) {
     }
 
     if (view.kind === ViewKind.CanvasView) {
-      const handleCanvasPointer = (kindCode) => (ev) => {
-        if (disposed || view.detached || isInIsolatedSubtree(view)) return;
-        const domId = ev && typeof ev.pointerId === "number" ? ev.pointerId : 0;
-        let rec = view.activeCanvasPointers.get(domId);
-
-        if (kindCode === CANVAS_POINTER_DOWN) {
-          if (rec) return;
-          const tgt = ev && ev.target ? ev.target : view.el;
-          if (!isElementInsideInteractiveFocusTarget(tgt)) {
-            blurActiveTextInput("tap");
-          }
-          const basisPointerId = view.canvasNextPointerId++;
-          rec = {
-            domId,
-            basisPointerId,
-            captured: false,
-            preventing: false,
-          };
-          view.activeCanvasPointers.set(domId, rec);
-        } else if (kindCode === CANVAS_POINTER_MOVE) {
-          if (!rec) return;
-        } else {
-          if (!rec) return;
-        }
-
-        const pt = computeLocalPoint(view, ev);
-        let mask = 0;
-        if (bridge && typeof bridge.canvasPointer === "function" && instanceId > 0) {
-          canvasPointerCalls += 1;
-          mask =
-            bridge.canvasPointer(
-              instanceId,
-              hostGen,
-              view.viewId,
-              rec.basisPointerId,
-              kindCode,
-              pt.x,
-              pt.y
-            ) | 0;
-        }
-
-        const isEnd = kindCode === CANVAS_POINTER_UP || kindCode === CANVAS_POINTER_CANCEL;
-        if (mask >= 0) {
-          if ((mask & CANVAS_ARBITRATION_CONSUMED) !== 0) {
-            if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
-          }
-          if (!isEnd && (mask & CANVAS_ARBITRATION_CAPTURED) !== 0) {
-            rec.captured = true;
-            if (typeof view.el.setPointerCapture === "function") {
-              try {
-                view.el.setPointerCapture(domId);
-              } catch {
-                // Synthetic/detached events may throw NotFoundError.
-              }
-            }
-          }
-          if (!isEnd && (mask & CANVAS_ARBITRATION_PREVENT_PARENT) !== 0) {
-            rec.preventing = true;
-            if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
-            if (activeNavGesture) {
-              const g = activeNavGesture;
-              activeNavGesture = null;
-              if (g.startedTx) cancelNavTransaction(g.view);
-            }
-          } else if (!isEnd) {
-            rec.preventing = false;
-          }
-          if (
-            kindCode === CANVAS_POINTER_DOWN &&
-            activeNavGesture &&
-            ((mask & CANVAS_ARBITRATION_PREVENT_PARENT) !== 0 ||
-              (mask & CANVAS_ARBITRATION_CONSUMED) !== 0)
-          ) {
-            const g = activeNavGesture;
-            activeNavGesture = null;
-            if (g.startedTx) cancelNavTransaction(g.view);
-          }
-        }
-
-        if (isEnd) {
-          if (rec.captured && typeof view.el.releasePointerCapture === "function") {
-            try {
-              view.el.releasePointerCapture(domId);
-            } catch {
-              // Ignore release errors for synthetic events.
-            }
-          }
-          view.activeCanvasPointers.delete(domId);
-        }
-
-        syncCanvasScrollLocks(view);
-
-        if (mask >= 0 && (mask !== 0 || isEnd)) {
-          requestFrame(instanceId);
-        }
-      };
-
-      add("pointerdown", handleCanvasPointer(CANVAS_POINTER_DOWN));
-      add("pointermove", handleCanvasPointer(CANVAS_POINTER_MOVE));
-      add("pointerup", handleCanvasPointer(CANVAS_POINTER_UP));
-      add("pointercancel", handleCanvasPointer(CANVAS_POINTER_CANCEL));
-      add("lostpointercapture", handleCanvasPointer(CANVAS_POINTER_CANCEL));
+      add("pointerdown", (ev) => handleCanvasPointer(view, ev, CANVAS_POINTER_DOWN));
+      add("pointermove", (ev) => handleCanvasPointer(view, ev, CANVAS_POINTER_MOVE));
+      add("pointerup", (ev) => handleCanvasPointer(view, ev, CANVAS_POINTER_UP));
+      add("pointercancel", (ev) => handleCanvasPointer(view, ev, CANVAS_POINTER_CANCEL));
+      add("lostpointercapture", (ev) => handleCanvasPointer(view, ev, CANVAS_POINTER_CANCEL));
     } else {
       const onPointer = (kind) => (ev) => {
         if (isInIsolatedSubtree(view)) return;

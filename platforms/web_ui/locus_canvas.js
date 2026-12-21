@@ -1050,12 +1050,28 @@ function adjustRadiiForStroke(radii, delta) {
 }
 
 function computeImageDrawRects(destRect, srcWidth, srcHeight, sourceRect, fit) {
-  const sx = sourceRect ? sourceRect.x : 0;
-  const sy = sourceRect ? sourceRect.y : 0;
-  const sw = sourceRect ? sourceRect.width : srcWidth;
-  const sh = sourceRect ? sourceRect.height : srcHeight;
-  if (sw <= 0 || sh <= 0 || destRect.width <= 0 || destRect.height <= 0) {
+  if (srcWidth <= 0 || srcHeight <= 0 || destRect.width <= 0 || destRect.height <= 0) {
     return null;
+  }
+  let sx = 0;
+  let sy = 0;
+  let sw = srcWidth;
+  let sh = srcHeight;
+  if (sourceRect) {
+    if (sourceRect.width <= 0 || sourceRect.height <= 0) {
+      return null;
+    }
+    const cx0 = Math.max(0, sourceRect.x);
+    const cy0 = Math.max(0, sourceRect.y);
+    const cx1 = Math.min(srcWidth, sourceRect.x + sourceRect.width);
+    const cy1 = Math.min(srcHeight, sourceRect.y + sourceRect.height);
+    if (cx1 <= cx0 || cy1 <= cy0) {
+      return null;
+    }
+    sx = cx0;
+    sy = cy0;
+    sw = cx1 - cx0;
+    sh = cy1 - cy0;
   }
   const dw = destRect.width;
   const dh = destRect.height;
@@ -1163,6 +1179,8 @@ export function createCanvasBackingState(canvasEl = null) {
     lastFullRedraw: false,
     lastRenderError: null,
     pendingImageIds: new Set(),
+    pendingFrame: null,
+    frameGen: 0,
     opCounts: new Array(18).fill(0),
     lastValidWireBytes: null,
     lastValidActiveTextIds: [],
@@ -1198,6 +1216,21 @@ export function resetCanvasBackingState(backing) {
     backing.canvasEl.height = 1;
   }
   backing.pendingImageIds.clear();
+  backing.pendingFrame = null;
+  backing.frameGen += 1;
+}
+
+function maxTransformedRectX(rect, m) {
+  const x0 = rect.x;
+  const y0 = rect.y;
+  const x1 = rect.x + rect.width;
+  const y1 = rect.y + rect.height;
+  return Math.max(
+    m.a * x0 + m.c * y0 + m.e,
+    m.a * x1 + m.c * y0 + m.e,
+    m.a * x0 + m.c * y1 + m.e,
+    m.a * x1 + m.c * y1 + m.e
+  );
 }
 
 function replayCommands(
@@ -1220,6 +1253,7 @@ function replayCommands(
   let currentTransform = { a: scale, b: 0, c: 0, d: scale, e: 0, f: 0 };
   const transformStack = [];
   const opacityStack = [];
+  let emptySkipDepth = 0;
 
   if (typeof activeCtx.setTransform === "function") {
     activeCtx.setTransform(scale, 0, 0, scale, 0, 0);
@@ -1231,6 +1265,18 @@ function replayCommands(
     const cmd = commands[i];
     if (opCounts && cmd.op >= 1 && cmd.op <= 17) {
       opCounts[cmd.op] += 1;
+    }
+    if (emptySkipDepth > 0) {
+      if (cmd.op === LocusOp.PushOpacityLayer) {
+        opacityStack.push({ kind: "empty_skip" });
+        emptySkipDepth += 1;
+      } else if (cmd.op === LocusOp.PopOpacityLayer) {
+        const layer = opacityStack.pop();
+        if (layer && layer.kind === "empty_skip") {
+          emptySkipDepth -= 1;
+        }
+      }
+      continue;
     }
     switch (cmd.op) {
       case LocusOp.PushTransform: {
@@ -1276,6 +1322,12 @@ function replayCommands(
         if (!compositeOp) {
           throw new Error(`Unknown BlendMode tag: ${cmd.blendMode}`);
         }
+        const b = cmd.bounds;
+        if (!b || b.width <= 0 || b.height <= 0) {
+          opacityStack.push({ kind: "empty_skip" });
+          emptySkipDepth += 1;
+          break;
+        }
         const needOffscreen = cmd.opacity < 1 || cmd.blendMode !== LocusBlendMode.Normal;
         let offCanvas = null;
         let offCtx = null;
@@ -1288,6 +1340,13 @@ function replayCommands(
           }
         }
         if (offCtx) {
+          // Clip BOTH parent compositing target and offscreen drawing surface to
+          // `bounds` in the current transform space so Porter-Duff ops (DstIn, SrcIn,
+          // Clear, etc.) never touch pixels outside the layer bounds (`DEF-04`).
+          activeCtx.save();
+          activeCtx.beginPath();
+          activeCtx.rect(b.x, b.y, b.width, b.height);
+          activeCtx.clip("nonzero");
           opacityStack.push({
             kind: "offscreen",
             parentCtx: activeCtx,
@@ -1318,8 +1377,14 @@ function replayCommands(
               currentTransform.f
             );
           }
+          activeCtx.beginPath();
+          activeCtx.rect(b.x, b.y, b.width, b.height);
+          activeCtx.clip("nonzero");
         } else {
           activeCtx.save();
+          activeCtx.beginPath();
+          activeCtx.rect(b.x, b.y, b.width, b.height);
+          activeCtx.clip("nonzero");
           activeCtx.globalAlpha *= clamp(cmd.opacity, 0, 1);
           activeCtx.globalCompositeOperation = compositeOp;
           opacityStack.push({ kind: "inline" });
@@ -1329,10 +1394,11 @@ function replayCommands(
       case LocusOp.PopOpacityLayer: {
         const layer = opacityStack.pop();
         if (!layer) break;
-        if (layer.kind === "offscreen") {
+        if (layer.kind === "empty_skip") {
+          if (emptySkipDepth > 0) emptySkipDepth -= 1;
+        } else if (layer.kind === "offscreen") {
           activeCtx.restore();
           const parent = layer.parentCtx;
-          parent.save();
           if (typeof parent.setTransform === "function") {
             parent.setTransform(1, 0, 0, 1, 0, 0);
           }
@@ -1417,7 +1483,14 @@ function replayCommands(
         const sh = cmd.shadow;
         if (!sh || !sh.color || sh.color.a <= 0) break;
         const shadowCss = locusColorToCss(sh.color);
-        const pad = Math.max(20, Math.abs(sh.offsetX) + Math.abs(sh.offsetY) + sh.blurRadius * 4 + Math.abs(sh.spreadRadius) * 2 + 16);
+        const scaleX = Math.hypot(currentTransform.a, currentTransform.b);
+        const scaleY = Math.hypot(currentTransform.c, currentTransform.d);
+        const blurScale = Math.max(1e-6, (scaleX + scaleY) * 0.5);
+        const scaledBlur = sh.blurRadius * blurScale;
+        const pad = Math.max(
+          40,
+          Math.abs(sh.offsetX) + Math.abs(sh.offsetY) + sh.blurRadius * 4 + Math.abs(sh.spreadRadius) * 2 + 32
+        );
         activeCtx.save();
         if (sh.inset) {
           traceRoundedRectPath(activeCtx, cmd.rect, cmd.radii, false);
@@ -1430,16 +1503,38 @@ function replayCommands(
             height: innerRect.height,
           };
           const innerRadii = adjustRadiiForStroke(cmd.radii, -sh.spreadRadius);
+          const outerFrame = {
+            x: cmd.rect.x - pad,
+            y: cmd.rect.y - pad,
+            width: cmd.rect.width + pad * 2,
+            height: cmd.rect.height + pad * 2,
+          };
+          const shiftPhys = Math.ceil(
+            Math.max(0, maxTransformedRectX(outerFrame, currentTransform)) +
+              Math.max(physW, physH) +
+              scaledBlur * 4 +
+              256
+          );
+          if (typeof activeCtx.setTransform === "function") {
+            activeCtx.setTransform(
+              currentTransform.a,
+              currentTransform.b,
+              currentTransform.c,
+              currentTransform.d,
+              currentTransform.e - shiftPhys,
+              currentTransform.f
+            );
+          }
           activeCtx.beginPath();
-          activeCtx.rect(cmd.rect.x - pad, cmd.rect.y - pad, cmd.rect.width + pad * 2, cmd.rect.height + pad * 2);
+          activeCtx.rect(outerFrame.x, outerFrame.y, outerFrame.width, outerFrame.height);
           if (shiftedInner.width > 0 && shiftedInner.height > 0) {
             traceRoundedRectPath(activeCtx, shiftedInner, innerRadii, true);
           }
           activeCtx.shadowColor = shadowCss;
-          activeCtx.shadowBlur = sh.blurRadius;
-          activeCtx.shadowOffsetX = 0;
+          activeCtx.shadowBlur = scaledBlur;
+          activeCtx.shadowOffsetX = shiftPhys;
           activeCtx.shadowOffsetY = 0;
-          activeCtx.fillStyle = shadowCss;
+          activeCtx.fillStyle = "rgba(0, 0, 0, 1)";
           activeCtx.fill("evenodd");
         } else {
           const outerRect = adjustRectForStroke(cmd.rect, sh.spreadRadius);
@@ -1464,11 +1559,29 @@ function replayCommands(
             width: outerRect.width,
             height: outerRect.height,
           };
+          // Render opaque caster strictly off-screen and cast ONLY shadowColor back into view
+          // with CTM-scaled shadowBlur (`DEF-05` single-pass exact alpha & HiDPI consistency).
+          const shiftPhys = Math.ceil(
+            Math.max(0, maxTransformedRectX(shiftedOuter, currentTransform)) +
+              Math.max(physW, physH) +
+              scaledBlur * 4 +
+              256
+          );
+          if (typeof activeCtx.setTransform === "function") {
+            activeCtx.setTransform(
+              currentTransform.a,
+              currentTransform.b,
+              currentTransform.c,
+              currentTransform.d,
+              currentTransform.e - shiftPhys,
+              currentTransform.f
+            );
+          }
           activeCtx.shadowColor = shadowCss;
-          activeCtx.shadowBlur = sh.blurRadius;
-          activeCtx.shadowOffsetX = 0;
+          activeCtx.shadowBlur = scaledBlur;
+          activeCtx.shadowOffsetX = shiftPhys;
           activeCtx.shadowOffsetY = 0;
-          activeCtx.fillStyle = shadowCss;
+          activeCtx.fillStyle = "rgba(0, 0, 0, 1)";
           traceRoundedRectPath(activeCtx, shiftedOuter, outerRadii, false);
           activeCtx.fill("nonzero");
         }
@@ -1656,12 +1769,105 @@ export function applyLocusFrameToBacking(backing, frame, opts = {}) {
     return { ok: false, error: size.error, rendered: false, clearedAll: false };
   }
 
+  // Validate wire payload FIRST before mutating canvas size, pixels, or backing metadata (`DEF-02b`).
+  let decoded = null;
+  if (wireBytes.byteLength > 0) {
+    decoded = validateAndDecodeLocusFrame(wireBytes, activeTextIds, {
+      decodeCommands: true,
+    });
+    if (!decoded.ok) {
+      backing.lastRenderError = decoded.error;
+      return { ok: false, error: decoded.error, rendered: false, clearedAll: false };
+    }
+  }
+
   const canvas = backing.canvasEl;
   const sizeChanged =
     !backing.initialized ||
     backing.physW !== size.width ||
     backing.physH !== size.height ||
     backing.scale !== size.scale;
+
+  const ctx =
+    canvas && typeof canvas.getContext === "function" ? canvas.getContext("2d") : null;
+  if (
+    !ctx ||
+    typeof ctx.save !== "function" ||
+    typeof ctx.restore !== "function" ||
+    typeof ctx.clearRect !== "function"
+  ) {
+    if (sizeChanged && canvas) {
+      canvas.width = size.width;
+      canvas.height = size.height;
+    }
+    backing.logicalWidth = logicalWidth;
+    backing.logicalHeight = logicalHeight;
+    backing.scale = size.scale;
+    backing.physW = size.width;
+    backing.physH = size.height;
+    backing.initialized = true;
+    backing.lastRenderError = null;
+    backing.lastWireLen = wireBytes.byteLength;
+    backing.lastFullRedraw = Boolean(fullRedraw);
+    backing.pendingImageIds.clear();
+    backing.pendingFrame = null;
+    backing.frameGen += 1;
+    return { ok: true, rendered: false, clearedAll: false, noContext: true };
+  }
+
+  // wireLen === 0: update activeTextIds (done by host), clear only on fullRedraw or resize.
+  if (wireBytes.byteLength === 0) {
+    const shouldClear = Boolean(fullRedraw) || sizeChanged;
+    if (sizeChanged && canvas) {
+      canvas.width = size.width;
+      canvas.height = size.height;
+    }
+    backing.logicalWidth = logicalWidth;
+    backing.logicalHeight = logicalHeight;
+    backing.scale = size.scale;
+    backing.physW = size.width;
+    backing.physH = size.height;
+    backing.initialized = true;
+    backing.lastRenderError = null;
+    backing.lastWireLen = 0;
+    backing.lastFullRedraw = Boolean(fullRedraw);
+    backing.pendingImageIds.clear();
+    backing.pendingFrame = null;
+    backing.frameGen += 1;
+    if (shouldClear) {
+      ctx.save();
+      if (typeof ctx.setTransform === "function") ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, size.width, size.height);
+      ctx.restore();
+      backing.fullRedrawCount += 1;
+      backing.lastDamageCount = 0;
+      backing.lastCommandCount = 0;
+    } else {
+      backing.skipCount += 1;
+    }
+    return { ok: true, rendered: false, clearedAll: shouldClear, emptyWire: true };
+  }
+
+  const { damageRects, commands } = decoded;
+  const shouldFullRedraw = Boolean(fullRedraw) || sizeChanged;
+  const physDamage = shouldFullRedraw
+    ? []
+    : computePhysicalDamageRects(damageRects, size.scale, size.width, size.height);
+
+  // Strict Section 4.1 (`DEF-02a`): on incremental frames, empty damage_count or
+  // empty clipped physical damage union MUST skip both clearRect and command replay.
+  if (!shouldFullRedraw && (damageRects.length === 0 || physDamage.length === 0)) {
+    backing.lastRenderError = null;
+    backing.lastWireLen = wireBytes.byteLength;
+    backing.lastFullRedraw = false;
+    backing.lastDamageCount = damageRects.length;
+    backing.lastCommandCount = commands.length;
+    backing.pendingImageIds.clear();
+    backing.pendingFrame = null;
+    backing.frameGen += 1;
+    backing.skipCount += 1;
+    return { ok: true, rendered: false, clearedAll: false, skipped: true };
+  }
 
   if (sizeChanged && canvas) {
     canvas.width = size.width;
@@ -1677,57 +1883,13 @@ export function applyLocusFrameToBacking(backing, frame, opts = {}) {
   backing.lastRenderError = null;
   backing.lastWireLen = wireBytes.byteLength;
   backing.lastFullRedraw = Boolean(fullRedraw);
-
-  const ctx =
-    canvas && typeof canvas.getContext === "function" ? canvas.getContext("2d") : null;
-  if (
-    !ctx ||
-    typeof ctx.save !== "function" ||
-    typeof ctx.restore !== "function" ||
-    typeof ctx.clearRect !== "function"
-  ) {
-    return { ok: true, rendered: false, clearedAll: false, noContext: true };
-  }
-
-  // wireLen === 0: update activeTextIds (done by host), clear only on fullRedraw or resize.
-  if (wireBytes.byteLength === 0) {
-    const shouldClear = Boolean(fullRedraw) || sizeChanged;
-    if (shouldClear) {
-      ctx.save();
-      if (typeof ctx.setTransform === "function") ctx.setTransform(1, 0, 0, 1, 0, 0);
-      ctx.clearRect(0, 0, size.width, size.height);
-      ctx.restore();
-      backing.pendingImageIds.clear();
-      backing.fullRedrawCount += 1;
-      backing.lastDamageCount = 0;
-      backing.lastCommandCount = 0;
-    } else {
-      backing.skipCount += 1;
-    }
-    return { ok: true, rendered: false, clearedAll: shouldClear, emptyWire: true };
-  }
-
-  const decoded = validateAndDecodeLocusFrame(wireBytes, activeTextIds, {
-    decodeCommands: true,
-  });
-  if (!decoded.ok) {
-    backing.lastRenderError = decoded.error;
-    return { ok: false, error: decoded.error, rendered: false, clearedAll: false };
-  }
-
-  const { damageRects, commands } = decoded;
   backing.lastDamageCount = damageRects.length;
   backing.lastCommandCount = commands.length;
   backing.lastValidWireBytes = wireBytes.slice();
   backing.lastValidActiveTextIds = activeTextIds.slice();
-
-  const shouldFullRedraw = Boolean(fullRedraw) || sizeChanged;
-  if (!shouldFullRedraw && damageRects.length === 0 && commands.length === 0) {
-    backing.skipCount += 1;
-    return { ok: true, rendered: false, clearedAll: false, skipped: true };
-  }
-
+  backing.frameGen += 1;
   backing.pendingImageIds.clear();
+  backing.pendingFrame = null;
 
   const replayOpts = {
     physW: size.width,
@@ -1750,27 +1912,11 @@ export function applyLocusFrameToBacking(backing, frame, opts = {}) {
     ctx.restore();
     backing.renderCount += 1;
     backing.fullRedrawCount += 1;
-    return {
-      ok: true,
-      rendered: true,
-      clearedAll: true,
-      commandCount: commands.length,
-      damageCount: damageRects.length,
-      pendingImages: Array.from(backing.pendingImageIds),
-    };
-  }
-
-  // Incremental frame: construct a SINGLE non-zero winding union clip over all
-  // non-empty physical damage rects, clearRect once, and replay commands once.
-  const physDamage = computePhysicalDamageRects(damageRects, size.scale, size.width, size.height);
-  if (physDamage.length === 0 && commands.length === 0) {
-    backing.skipCount += 1;
-    return { ok: true, rendered: false, clearedAll: false, skipped: true };
-  }
-
-  ctx.save();
-  if (typeof ctx.setTransform === "function") ctx.setTransform(1, 0, 0, 1, 0, 0);
-  if (physDamage.length > 0) {
+  } else {
+    // Incremental frame: construct a SINGLE non-zero winding union clip over all
+    // non-empty physical damage rects, clearRect once, and replay commands once.
+    ctx.save();
+    if (typeof ctx.setTransform === "function") ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.beginPath();
     for (let i = 0; i < physDamage.length; i++) {
       const r = physDamage[i];
@@ -1779,19 +1925,33 @@ export function applyLocusFrameToBacking(backing, frame, opts = {}) {
     ctx.clip("nonzero");
     ctx.clearRect(0, 0, size.width, size.height);
     backing.damageUnionClearCount += 1;
+    if (commands.length > 0) {
+      replayCommands(ctx, commands, replayOpts);
+    }
+    ctx.restore();
+    backing.renderCount += 1;
+    backing.incrementalRedrawCount += 1;
   }
-  if (commands.length > 0) {
-    replayCommands(ctx, commands, replayOpts);
-  }
-  ctx.restore();
 
-  backing.renderCount += 1;
-  backing.incrementalRedrawCount += 1;
+  // Remember exact frame metadata (including original `fullRedraw` flag!) only while
+  // async PNG images remain pending (`DEF-03`).
+  if (backing.pendingImageIds.size > 0) {
+    backing.pendingFrame = {
+      wireBytes: wireBytes.slice(),
+      activeTextIds: activeTextIds.slice(),
+      logicalWidth,
+      logicalHeight,
+      scale,
+      fullRedraw: shouldFullRedraw,
+      frameGen: backing.frameGen,
+    };
+  }
+
   return {
     ok: true,
     rendered: true,
-    clearedAll: false,
-    damageUnionRects: physDamage.length,
+    clearedAll: shouldFullRedraw,
+    damageUnionRects: shouldFullRedraw ? 0 : physDamage.length,
     commandCount: commands.length,
     damageCount: damageRects.length,
     pendingImages: Array.from(backing.pendingImageIds),

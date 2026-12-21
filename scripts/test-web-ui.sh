@@ -9156,22 +9156,33 @@ function makeSoftCanvas(tag = "canvas") {
   const applyShadowForMask = (maskFn) => {
     const srgba = parseCssColor(st.shadowColor);
     if (srgba[3] <= 0) return;
+    const fillRgba = Array.isArray(st.fillStyle) ? st.fillStyle : parseCssColor(String(st.fillStyle));
+    const casterAlpha = Number.isFinite(fillRgba[3]) ? fillRgba[3] : 1;
+    const baseAlpha = srgba[3] * casterAlpha;
+    if (baseAlpha <= 0) return;
     const blur = Math.max(0, Math.round(st.shadowBlur));
     const ox = st.shadowOffsetX || 0;
     const oy = st.shadowOffsetY || 0;
+    const step = blur > 8 ? Math.max(1, Math.floor(blur / 4)) : 1;
+    const rad = Math.max(0, blur);
     for (let y = 0; y < _h; y++) {
       for (let x = 0; x < _w; x++) {
         if (st.clip && !st.clip[y * _w + x]) continue;
-        if (maskFn(x + 0.5 - ox, y + 0.5 - oy)) {
-          writePx(x, y, srgba, srgba[3]);
-        } else if (blur > 0) {
-          let hit = false;
-          for (let dy = -blur; dy <= blur && !hit; dy += Math.max(1, blur)) {
-            for (let dx = -blur; dx <= blur && !hit; dx += Math.max(1, blur)) {
-              if (maskFn(x + 0.5 - ox + dx, y + 0.5 - oy + dy)) hit = true;
-            }
+        if (rad === 0) {
+          if (maskFn(x + 0.5 - ox, y + 0.5 - oy)) {
+            writePx(x, y, srgba, baseAlpha);
           }
-          if (hit) writePx(x, y, srgba, srgba[3] * 0.45);
+          continue;
+        }
+        let sum = 0, cnt = 0;
+        for (let dy = -rad; dy <= rad; dy += step) {
+          for (let dx = -rad; dx <= rad; dx += step) {
+            cnt += 1;
+            if (maskFn(x + 0.5 - ox + dx, y + 0.5 - oy + dy)) sum += 1;
+          }
+        }
+        if (sum > 0) {
+          writePx(x, y, srgba, baseAlpha * (sum / cnt));
         }
       }
     }
@@ -10112,6 +10123,272 @@ function opSetCanvasA11yNodes(id, nodes) {
   }
 
   console.log("    [PASS] M-01 5/5: Built-in nav_canvas_golden_root, endurance_composite_root & media_forms_root DrawImageCanvas rendered & disposed clean=1.");
+}
+
+// ---------------- DEF-01..DEF-05 Regression Suite ----------------
+{
+  const failures = [];
+  const checkDef = async (name, fn) => {
+    try {
+      await fn();
+      console.log(`    [PASS] ${name}`);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      failures.push(`${name}: ${msg}`);
+      console.error(`    [FAIL] ${name}: ${msg}`);
+    }
+  };
+
+  // DEF-01: Uncaptured pointer released outside CanvasView + mask < 0 must NOT deadlock next pointerdown with same pointerId.
+  await checkDef("DEF-01 pointer lifecycle no deadlock (outside release & mask<0)", () => {
+    const doc = makeDom();
+    let mask = 0;
+    let calls = 0;
+    const kinds = [];
+    let hostRef = null;
+    const win = {
+      requestAnimationFrame: () => 1, cancelAnimationFrame: () => {}, setTimeout, clearTimeout,
+      _listeners: [],
+      addEventListener(t, fn, c = false) { this._listeners.push({ t, fn, c: Boolean(c) }); },
+      removeEventListener(t, fn, c = false) {
+        const i = this._listeners.findIndex((r) => r.t === t && r.fn === fn && r.c === Boolean(c));
+        if (i >= 0) this._listeners.splice(i, 1);
+      },
+      dispatchEvent(ev) {
+        if (!ev.target) ev.target = doc.body;
+        ev.preventDefault = () => { ev.defaultPrevented = true; };
+        ev.stopPropagation = () => {};
+        for (const r of this._listeners.filter((x) => x.t === ev.type && x.c).slice()) r.fn(ev);
+      },
+    };
+    const fakeBridge = {
+      mount: () => 1, reconnect: () => 1, dispose: () => 1, enqueueEvent: () => 1,
+      canvasPointer(_inst, _gen, _vid, _pid, k) { calls += 1; kinds.push(k); return mask; },
+      flush() {
+        if (hostRef && hostRef.getStats().acceptedFrames === 0) {
+          const f = makeDownlink(1, true, [
+            opCreateView(1, wire.ViewKind.ScrollView),
+            opCreateView(2, wire.ViewKind.CanvasView),
+            opInsertChild(0, 1, 0),
+            opInsertChild(1, 2, 0),
+            opSetLayout(1, 0, 0, 200, 200),
+            opSetLayout(2, 0, 0, 200, 200),
+          ]);
+          hostRef.submit(f, f.byteLength);
+        }
+        return 1;
+      },
+    };
+    hostRef = hostMod.createBasisWebHost({ container: doc.viewport, doc, win, createCanvas: () => makeSoftCanvas() });
+    hostRef.mount(fakeBridge, { hostGen: 1, width: 200, height: 200, scale: 1 });
+    const cv = hostRef.getView(2);
+    const sv = hostRef.getView(1);
+
+    // 1) mask=0 (uncaptured), release on window (outside canvas), re-press same pointerId=1
+    mask = 0;
+    cv.el.dispatchEvent({ type: "pointerdown", pointerId: 1, target: cv.canvasEl, clientX: 10, clientY: 10 });
+    win.dispatchEvent({ type: "pointerup", pointerId: 1, target: doc.body, clientX: 300, clientY: 300 });
+    assert.equal(cv.activeCanvasPointers.size, 0, "outside pointerup must clear activeCanvasPointers");
+    const callsBefore2nd = calls;
+    cv.el.dispatchEvent({ type: "pointerdown", pointerId: 1, target: cv.canvasEl, clientX: 20, clientY: 20 });
+    assert.equal(calls, callsBefore2nd + 1, "second pointerdown with same pointerId must NOT deadlock");
+    win.dispatchEvent({ type: "pointerup", pointerId: 1, target: doc.body, clientX: 20, clientY: 20 });
+    assert.equal(cv.activeCanvasPointers.size, 0);
+
+    // 2) mask=CONSUMED (no capture), outside release
+    mask = wire.CANVAS_ARBITRATION_CONSUMED;
+    cv.el.dispatchEvent({ type: "pointerdown", pointerId: 2, target: cv.canvasEl, clientX: 10, clientY: 10 });
+    win.dispatchEvent({ type: "pointercancel", pointerId: 2, target: doc.body, clientX: 10, clientY: 10 });
+    assert.equal(cv.activeCanvasPointers.size, 0);
+
+    // 3) mask < 0 must NOT leak activeCanvasPointers or scroll lock
+    mask = -1;
+    const beforeErr = calls;
+    cv.el.dispatchEvent({ type: "pointerdown", pointerId: 3, target: cv.canvasEl, clientX: 5, clientY: 5 });
+    assert.equal(calls, beforeErr + 1);
+    assert.equal(cv.activeCanvasPointers.size, 0, "mask < 0 must clean up activeCanvasPointers");
+    assert.equal(sv.el.style.touchAction, "", "mask < 0 must not leave ScrollView locked");
+    assert.equal(hostRef.dispose().ok, true);
+  });
+
+  // DEF-02: Empty physical damage skips repaint even when commands > 0; malformed frame preserves existing backing size & pixels.
+  await checkDef("DEF-02 empty physDamage skip & malformed frame zero side-effects", () => {
+    const c = makeSoftCanvas();
+    const b = lc.createCanvasBackingState(c);
+    const semiRed = new LcdsBuilder()
+      .addOp(lc.LocusOp.DrawRectFill, (w) => { w.pushRect(0, 0, 40, 40); w.pushSolid(1, 0, 0, 0.5); })
+      .build();
+    lc.applyLocusFrameToBacking(b, { logicalWidth: 40, logicalHeight: 40, scale: 1, fullRedraw: true, activeTextIds: [], wireBytes: semiRed });
+    assert.deepEqual(pxAt(c, 10, 10), [255, 0, 0, 128]);
+
+    // Off-canvas damage rect + non-empty command -> physDamage.length === 0 -> must SKIP!
+    const offDmg = new LcdsBuilder()
+      .addDamage(100, 100, 20, 20)
+      .addOp(lc.LocusOp.DrawRectFill, (w) => { w.pushRect(0, 0, 40, 40); w.pushSolid(1, 0, 0, 0.5); })
+      .build();
+    const rOff = lc.applyLocusFrameToBacking(b, { logicalWidth: 40, logicalHeight: 40, scale: 1, fullRedraw: false, activeTextIds: [], wireBytes: offDmg });
+    assert.equal(rOff.rendered, false, "off-canvas physDamage must skip render");
+    assert.deepEqual(pxAt(c, 10, 10), [255, 0, 0, 128], "must NOT double-blend when physDamage is empty");
+
+    // Zero damage rects + non-empty command -> must SKIP!
+    const zeroDmg = new LcdsBuilder()
+      .addOp(lc.LocusOp.DrawRectFill, (w) => { w.pushRect(0, 0, 40, 40); w.pushSolid(1, 0, 0, 0.5); })
+      .build();
+    const rZero = lc.applyLocusFrameToBacking(b, { logicalWidth: 40, logicalHeight: 40, scale: 1, fullRedraw: false, activeTextIds: [], wireBytes: zeroDmg });
+    assert.equal(rZero.rendered, false, "damage_count===0 incremental frame must skip render");
+    assert.deepEqual(pxAt(c, 10, 10), [255, 0, 0, 128]);
+
+    // Malformed frame WITH changed dimensions must preserve 40x40 green pixels untouched!
+    const green = new LcdsBuilder()
+      .addOp(lc.LocusOp.DrawRectFill, (w) => { w.pushRect(0, 0, 40, 40); w.pushSolid(0, 1, 0, 1); })
+      .build();
+    lc.applyLocusFrameToBacking(b, { logicalWidth: 40, logicalHeight: 40, scale: 1, fullRedraw: true, activeTextIds: [], wireBytes: green });
+    const bad = green.slice();
+    new DataView(bad.buffer).setUint32(0, 0xdeadbeef, true);
+    const rBad = lc.applyLocusFrameToBacking(b, { logicalWidth: 80, logicalHeight: 80, scale: 1, fullRedraw: true, activeTextIds: [], wireBytes: bad });
+    assert.equal(rBad.ok, false);
+    assert.equal(b.physW, 40, "malformed frame must not mutate physW");
+    assert.equal(c.width, 40, "malformed frame must not resize canvas");
+    assert.deepEqual(pxAt(c, 10, 10), [0, 255, 0, 255], "malformed frame must preserve existing pixels");
+  });
+
+  // DEF-03: Async PNG decode redraws incremental frame strictly within its damage union; source_rect safely clamped.
+  await checkDef("DEF-03 async PNG incremental redraw preserves undamaged region & source_rect clamp", () => {
+    const doc = makeDom();
+    let pendingImgEl = null;
+    const origCreate = doc.createElement;
+    doc.createElement = (tag) => {
+      const el = origCreate(tag);
+      if (String(tag).toLowerCase() === "img") pendingImgEl = el;
+      return el;
+    };
+    const origUrl = globalThis.URL;
+    const fakeUrlApi = { createObjectURL: () => "blob:fake-png-1", revokeObjectURL: () => {} };
+    let hostRef = null;
+    const win = { requestAnimationFrame: () => 1, cancelAnimationFrame: () => {}, setTimeout, clearTimeout, addEventListener: () => {}, removeEventListener: () => {} };
+    const fakeBridge = {
+      mount: () => 1, reconnect: () => 1, dispose: () => 1, enqueueEvent: () => 1, canvasPointer: () => 0,
+      flush() {
+        if (hostRef && hostRef.getStats().acceptedFrames === 0) {
+          const f1 = makeDownlink(1, true, [
+            opCreateView(5, wire.ViewKind.CanvasView),
+            opInsertChild(0, 5, 0),
+            opSetLayout(5, 0, 0, 100, 50),
+            opSetCanvasFrame(5, 1, 100, 50, 1, [], new LcdsBuilder().addOp(lc.LocusOp.DrawRectFill, (w) => { w.pushRect(0, 0, 40, 40); w.pushSolid(0, 0, 1, 1); }).build()),
+          ]);
+          hostRef.submit(f1, f1.byteLength);
+        }
+        return 1;
+      },
+    };
+    hostRef = hostMod.createBasisWebHost({ container: doc.viewport, doc, win, createCanvas: () => makeSoftCanvas(), urlApi: fakeUrlApi, blobFactory: (p) => p });
+    hostRef.mount(fakeBridge, { hostGen: 1, width: 100, height: 50, scale: 1 });
+    const cv = hostRef.getView(5);
+    assert.deepEqual(pxAt(cv.canvasEl, 10, 10), [0, 0, 255, 255]);
+
+    // Register PNG image 9 (not decoded yet) + incremental frame damaging only (50,0,40,40)
+    const pngHdr = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+    const opReg = new Uint8Array(40);
+    const rdv = new DataView(opReg.buffer);
+    rdv.setInt32(0, wire.DownlinkOp.RegisterImage, true); rdv.setInt32(4, 40, true);
+    rdv.setInt32(8, 9, true); rdv.setInt32(12, wire.IMAGE_FORMAT_PNG, true);
+    rdv.setInt32(16, 2, true); rdv.setInt32(20, 2, true); rdv.setInt32(24, 8, true);
+    opReg.set(pngHdr, 32);
+    const drawImgWire = new LcdsBuilder()
+      .addDamage(50, 0, 40, 40)
+      .addOp(lc.LocusOp.DrawImage, (w) => {
+        w.pushI32(9); w.pushI32(lc.LocusImageFit.Fill); w.pushI32(1); w.pushI32(0);
+        w.pushRect(50, 0, 40, 40); w.pushRect(-1, -1, 10, 10); w.pushRadii(0);
+      })
+      .build();
+    const f2 = makeDownlink(2, false, [opReg, opSetCanvasFrame(5, 0, 100, 50, 1, [], drawImgWire)]);
+    assert.equal(hostRef.submit(f2, f2.byteLength), 1);
+    assert(pendingImgEl && typeof pendingImgEl.onload === "function", "PNG decode img element must be created");
+
+    // Complete async PNG decode as 2x2 opaque green
+    pendingImgEl.naturalWidth = 2;
+    pendingImgEl.naturalHeight = 2;
+    pendingImgEl._decodedRgba = new Uint8ClampedArray([
+      0, 255, 0, 255,  0, 255, 0, 255,
+      0, 255, 0, 255,  0, 255, 0, 255,
+    ]);
+    pendingImgEl.onload();
+    assert.deepEqual(pxAt(cv.canvasEl, 10, 10), [0, 0, 255, 255], "async PNG redraw must preserve undamaged blue box");
+    assert.deepEqual(pxAt(cv.canvasEl, 60, 10), [0, 255, 0, 255], "async PNG redraw must paint green image in damaged rect (clamped source_rect)");
+
+    // Empty intersection source_rect must safely skip without throwing
+    const cSrc = makeSoftCanvas(); const bSrc = lc.createCanvasBackingState(cSrc);
+    const outSrcWire = new LcdsBuilder().addOp(lc.LocusOp.DrawImage, (w) => {
+      w.pushI32(9); w.pushI32(0); w.pushI32(1); w.pushI32(0);
+      w.pushRect(0, 0, 20, 20); w.pushRect(10, 10, 5, 5); w.pushRadii(0);
+    }).build();
+    const rOut = lc.applyLocusFrameToBacking(bSrc, { logicalWidth: 20, logicalHeight: 20, scale: 1, fullRedraw: true, activeTextIds: [], wireBytes: outSrcWire }, { resolveImage: (id) => hostRef.resolveCanvasImage(id) });
+    assert.equal(rOut.ok, true);
+    assert.deepEqual(pxAt(cSrc, 5, 5), [0, 0, 0, 0]);
+    assert.equal(hostRef.dispose().ok, true);
+    void origUrl;
+  });
+
+  // DEF-04: PushOpacityLayer strictly clipped to bounds across all 10 BlendModes (esp. DstIn, SrcIn, Clear) + empty bounds skip.
+  await checkDef("DEF-04 PushOpacityLayer bounds isolation across 10 BlendModes & empty bounds", () => {
+    for (const bm of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]) {
+      const c = makeSoftCanvas();
+      const b = lc.createCanvasBackingState(c);
+      const wireBm = new LcdsBuilder()
+        .addOp(lc.LocusOp.DrawRectFill, (w) => { w.pushRect(0, 0, 100, 100); w.pushSolid(0, 0, 1, 1); })
+        .addOp(lc.LocusOp.PushOpacityLayer, (w) => { w.pushF64(1.0); w.pushRect(20, 20, 40, 40); w.pushI32(bm); w.pushI32(0); })
+        .addOp(lc.LocusOp.DrawRectFill, (w) => { w.pushRect(25, 25, 20, 20); w.pushSolid(1, 0, 0, 1); })
+        .addOp(lc.LocusOp.PopOpacityLayer, () => {})
+        .build();
+      const res = lc.applyLocusFrameToBacking(b, { logicalWidth: 100, logicalHeight: 100, scale: 1, fullRedraw: true, activeTextIds: [], wireBytes: wireBm }, { createCanvas: () => makeSoftCanvas() });
+      assert.equal(res.ok, true);
+      assert.deepEqual(pxAt(c, 5, 5), [0, 0, 255, 255], `BlendMode ${bm} must NOT alter pixels outside bounds (5,5)`);
+    }
+    // Empty bounds skips layer completely
+    const cE = makeSoftCanvas(); const bE = lc.createCanvasBackingState(cE);
+    const wireEmpty = new LcdsBuilder()
+      .addOp(lc.LocusOp.DrawRectFill, (w) => { w.pushRect(0, 0, 50, 50); w.pushSolid(0, 0, 1, 1); })
+      .addOp(lc.LocusOp.PushOpacityLayer, (w) => { w.pushF64(1.0); w.pushRect(10, 10, 0, 20); w.pushI32(lc.LocusBlendMode.DstIn); w.pushI32(0); })
+      .addOp(lc.LocusOp.DrawRectFill, (w) => { w.pushRect(0, 0, 50, 50); w.pushSolid(1, 0, 0, 1); })
+      .addOp(lc.LocusOp.PopOpacityLayer, () => {})
+      .build();
+    lc.applyLocusFrameToBacking(bE, { logicalWidth: 50, logicalHeight: 50, scale: 1, fullRedraw: true, activeTextIds: [], wireBytes: wireEmpty }, { createCanvas: () => makeSoftCanvas() });
+    assert.deepEqual(pxAt(cE, 25, 25), [0, 0, 255, 255], "empty bounds opacity layer must be skipped");
+  });
+
+  // DEF-05: DrawBoxShadow HiDPI blur scaling consistency & single-pass semi-transparent alpha (no double-blend).
+  await checkDef("DEF-05 DrawBoxShadow HiDPI scale consistency & single-pass alpha", () => {
+    const shWire = new LcdsBuilder()
+      .addOp(lc.LocusOp.DrawBoxShadow, (w) => {
+        w.pushRect(20, 20, 30, 30); w.pushRadii(0);
+        w.pushF64(0); w.pushF64(0); w.pushF64(8); w.pushF64(0);
+        w.pushColor(0, 0, 0, 1); w.pushI32(0); w.pushI32(0);
+      }).build();
+    const c1 = makeSoftCanvas(); const b1 = lc.createCanvasBackingState(c1);
+    const c2 = makeSoftCanvas(); const b2 = lc.createCanvasBackingState(c2);
+    lc.applyLocusFrameToBacking(b1, { logicalWidth: 100, logicalHeight: 100, scale: 1, fullRedraw: true, activeTextIds: [], wireBytes: shWire });
+    lc.applyLocusFrameToBacking(b2, { logicalWidth: 100, logicalHeight: 100, scale: 2, fullRedraw: true, activeTextIds: [], wireBytes: shWire });
+    const a1 = pxAt(c1, 54, 35)[3];
+    const a2 = pxAt(c2, 108, 70)[3];
+    assert(a1 > 0 && a2 > 0, `expected shadow pixels at dx=4pt (got a1=${a1}, a2=${a2})`);
+    assert(Math.abs(a1 - a2) <= 25, `HiDPI shadowBlur must match across scale=1/2 (got a1=${a1}, a2=${a2})`);
+
+    // Semi-transparent single-pass alpha (blur=4, offset=(16,0), rgba(0,0,0,0.4) -> core alpha <= 105, NOT 126+)
+    const semiWire = new LcdsBuilder()
+      .addOp(lc.LocusOp.DrawBoxShadow, (w) => {
+        w.pushRect(10, 10, 40, 40); w.pushRadii(0);
+        w.pushF64(16); w.pushF64(0); w.pushF64(4); w.pushF64(0);
+        w.pushColor(0, 0, 0, 0.4); w.pushI32(0); w.pushI32(0);
+      }).build();
+    const cs = makeSoftCanvas(); const bs = lc.createCanvasBackingState(cs);
+    lc.applyLocusFrameToBacking(bs, { logicalWidth: 100, logicalHeight: 100, scale: 1, fullRedraw: true, activeTextIds: [], wireBytes: semiWire });
+    const coreA = pxAt(cs, 58, 30)[3];
+    assert(coreA >= 90 && coreA <= 106, `semi-transparent shadow core alpha must be single-pass ~102 (got ${coreA})`);
+  });
+
+  if (failures.length > 0) {
+    throw new Error(`DEF regression failures:\n${failures.join("\n")}`);
+  }
 }
 MJS
 m01_canvas_passed=5
