@@ -1,13 +1,13 @@
 ```text
 status: 实现中
 design-round: 0/3
-cycle: 4/6
+cycle: 5/6
 current-milestone: M-03
 milestones: 2/4
 risks: 4/5
-progress: m03_blocking_defects_remaining(down): 5, 0 || 4, 0 || 2, 0 || 3, 0 || 3
+progress: m03_blocking_defects_remaining(down): 5, 0 || 4, 0 || 2, 0 || 3, 0 || 3, 1
 reentries: 0
-next-step: M-03.S1（修复 DEF-M03-01/02/03：单一权威 host 提交与滚动驱动 Inspector/Audit 实时刷新与可见裁剪、完整祖先组 opacity+Porter-Duff 对比度合成、Audit 列表点击切回 Inspector 详情页；补齐先红后绿回归并重新提审 M-03）
+next-step: M-03.S1（修复 DEF-M03-04：在 host.js 全部 bridge.flush() 完成边界覆盖 ops.is_empty() 无提交帧路径，确保未订阅暗色/环境的静态页面在 EnvironmentChanged 或无下行 op 文本输入 flush 后 Inspector/Audit 实时刷新；补齐先红后绿回归并重新提审 M-03）
 ```
 
 # Phase 2 Web 预览调试工具链与确定性 HMR 事件重放 — 设计文档
@@ -141,7 +141,7 @@ next-step: M-03.S1（修复 DEF-M03-01/02/03：单一权威 host 提交与滚动
 |---|---|---|---|---|---|---|---|---|
 | **M-01**（竖切，**已完成**） | `R1`、`R2`、`R7`(a-c)、`R8` | 无 | `bundle.js` IIFE 可重复热载；`replay.js` 实现事件录制、折叠压缩、同页 HMR 自动重放、结构重构安全降级提示、单步/重置与轨迹 JSON 导出/导入；外部多包 `--watch` 改样式后 `BottomSheet`+输入原地保持且新样式生效 | `bash scripts/test-web-ui.sh`；`cd tools/basis_tool && moon check --target native --deny-warn && moon test --target native`；`python3 scripts/check-ui-facade.py`；受限 PATH 检查；验收者真实 Chrome CDP 探针 | `R-03`（已退休） | `m01_replay_checks_remaining(down)`: `5 -> 0` | `1–2` 圈（实测 `1` 圈） | **`M-01.S1`**：实现 `web_preview.mbt`/`web_server_stub.c` IIFE 与分类 SSE、`host.js` 重放钩子、`replay.js`、`main.js`/`index.html`/`styles.css` HMR 状态栏与 `test-web-ui.sh` M-01 5 项断言 |
 | **M-02**（**已完成**） | `R3`、`R4`、`R7`(d)、`R8` | `M-01` | 紧凑环境模拟控制栏上线：5 机型预设、横竖屏、Fit-to-Window 缩放（解耦 `@ui` 逻辑尺寸且精确换算指针/拖拽坐标）、Light/Dark + 快捷键（含 macOS `Option+D`）、安全区标尺与四边自定义、`keyboard_inset` 滑块/`300pt`/模拟软键盘遮罩、`font_scale` `0.85x..2.0x`/`1.0x`/`1.35x`；组合场景「暗色 + `1.35x` + `BottomSheet` + 输入 -> `--watch` 热重放」与 `Step`/`Reset` 工具栏单一权威同步全通过 | `bash scripts/test-web-ui.sh`；`python3 scripts/check-ui-facade.py`；验收者真实 Chrome CDP 缩放/环境探针 | `R-04`（已退休） | `m02_env_checks_remaining(down)`: `4 -> 0`；`m02_blocking_defects_remaining(down)`: `2 -> 0` | `1–2` 圈（实测 `2` 圈） | **`M-02.S1`**：实现 `toolbar.js`、`host.js` `visualScale` 坐标换算、外壳 UI 与快捷键集成及 `test-web-ui.sh` M-02 4 项断言（含组合 HMR 场景与 `DEF-M02-01/02` 回归） |
-| **M-03**（**待审**） | `R5`、`R6`、`R7`(e)、`R8` | `M-02` | Inspect 盒模型/父壁与兄弟间距标尺、`#RRGGBB` + `Color::rgb(...)` 双格式可复制色值、可折叠视图树检索与一键 UX Audit（`<44pt` 热区、WCAG 对比度、文本截断，尊重 `a11y_isolated` 活跃层零误报）；本机全量 7/7 `bash scripts/ci.sh` 零警告通过 | `bash scripts/test-web-ui.sh`；`python3 scripts/check-ui-facade.py --self-test-mutations`；串行全量 7/7 `bash scripts/ci.sh`；红线/上游/私有路径检查；验收者真实 Chrome CDP Inspector/Audit 探针 | `R-05` | `m03_inspector_gates_remaining(down)`: `3 -> 0`；`m03_blocking_defects_remaining(down)`: `3 -> 0` | `1–2` 圈 | **`M-03.S1`**：实现 `inspector.js`、外壳 Inspector/视图树/Audit 面板、`test-web-ui.sh` M-03 3 项断言，并串行跑通本机全量 7/7 `bash scripts/ci.sh` |
+| **M-03**（**待审**） | `R5`、`R6`、`R7`(e)、`R8` | `M-02` | Inspect 盒模型/父壁与兄弟间距标尺、`#RRGGBB` + `Color::rgb(...)` 双格式可复制色值、可折叠视图树检索与一键 UX Audit（`<44pt` 热区、WCAG 对比度、文本截断，尊重 `a11y_isolated` 活跃层零误报）；本机全量 7/7 `bash scripts/ci.sh` 零警告通过 | `bash scripts/test-web-ui.sh`；`python3 scripts/check-ui-facade.py --self-test-mutations`；串行全量 7/7 `bash scripts/ci.sh`；红线/上游/私有路径检查；验收者真实 Chrome CDP Inspector/Audit 探针 | `R-05` | `m03_inspector_gates_remaining(down)`: `3 -> 0`；`m03_blocking_defects_remaining(down)`: `3 -> 1 -> 0` | `1–2` 圈 | **`M-03.S1`**：实现 `inspector.js`、外壳 Inspector/视图树/Audit 面板、`test-web-ui.sh` M-03 3 项断言，并串行跑通本机全量 7/7 `bash scripts/ci.sh` |
 | **M-04** | `R9`、`R8` | `M-03` | 同步最新 `origin/main`、创建正式 PR、GitHub Actions `ubuntu-latest`/`macos-latest`/`ubuntu-24.04` 三平台 CI 全绿并 `--merge` 合入 `origin/main`（保留远端分支），验收者在 `origin/main` 干净克隆终验通过 | `gh pr checks web-preview-devtools-and-replay --watch`；`git merge-base --is-ancestor`；`origin/main` 干净克隆运行 `bash scripts/test-web-ui.sh` + 7/7 `bash scripts/ci.sh` | 无（全部风险已在 `M-03` 前退休） | `m04_ci_platforms_remaining(down)`: `4 -> 0` | `1` 圈 | **`M-04.S1`**：合并 `origin/main`、本机终检、推送建 PR、守三平台 CI 全绿并 `--merge` 合入 `main` |
 
 **量反映不了的各里程碑附加完成条件**：
