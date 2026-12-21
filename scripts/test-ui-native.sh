@@ -70,7 +70,7 @@ for unit in basis_text_pool basis_ui_wire basis_ui_canvas basis_ui_host basis_ui
 done
 
 echo "==> [ui_native] Checking archive ABI, single moonbit_init, and #borrow boundaries..."
-python3 scripts/check-ui-abi.py "$out"
+bash scripts/check-ui-abi.sh "$out"
 
 echo "==> [ui_native] Linking and running C11 roundtrip + Q-01 (15-step), Q-02 (18-step), Q-03 (19-step) golden trajectories + 50,000-row scale + 200-round RSS endurance..."
 clang "${common[@]}" "${strict[@]}" \

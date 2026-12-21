@@ -79,23 +79,7 @@ project=(
   -derivedDataPath "$out/DerivedData"
 )
 
-device=$(xcrun simctl list -j devices available | python3 -c '
-import json, re, sys
-runtimes = json.load(sys.stdin)["devices"]
-versions = {
-    tuple(map(int, k.split(".iOS-")[1].split("-"))): devices
-    for k, devices in runtimes.items()
-    if re.search(r"\.iOS-\d+(?:-\d+)*$", k)
-}
-phones = [
-    d for key in sorted(versions, reverse=True)
-    for d in versions[key]
-    if d["name"].startswith("iPhone") and d["isAvailable"] and key[0] >= 17
-]
-if not phones:
-    sys.exit("An available iPhone simulator (iOS 17+) is required")
-print(next((d for d in phones if d["state"] == "Booted"), phones[0])["udid"])
-')
+device=$(xcrun simctl list -j devices available | bash "$PWD/scripts/basis-tool.sh" select-sim)
 
 echo "==> [ios_ui] Using iOS Simulator $device"
 xcrun simctl bootstatus "$device" -b
@@ -187,43 +171,11 @@ for sdk in iphoneos iphonesimulator; do
       exit "$status"
     fi
 
-    passed_count=$(xcrun xcresulttool get test-results summary --path "$result" | python3 -c '
-import json, sys
-r = json.load(sys.stdin)
-print("BasisUI XCTest summary:", r["result"], r["passedTests"], "of", r["totalTestCount"], file=sys.stderr)
-if (
-    r["result"] != "Passed"
-    or not r["passedTests"]
-    or r["passedTests"] != r["totalTestCount"]
-    or r.get("runtimeWarnings")
-):
-    sys.exit(f"BasisUI XCTest failed or emitted runtime warnings: {r}")
-print(r["passedTests"])
-')
+    passed_count=$(xcrun xcresulttool get test-results summary --path "$result" | bash "$PWD/scripts/basis-tool.sh" check-xcresult-summary)
 
     bundle="$out/DerivedData/Build/Products/Release-$sdk/BasisUI.app/PlugIns/BasisUIHostTests.xctest/BasisUIHostTests"
-    xcrun xcresulttool get test-results tests --path "$result" | python3 -c '
-import json, re, subprocess, sys
-
-def walk(node):
-    if node.get("nodeType") == "Test Case":
-        yield node["nodeIdentifier"], node["result"]
-    for child in node.get("children", []):
-        yield from walk(child)
-
-custom_root = sys.argv[2] == "1"
-cases = [case for node in json.load(sys.stdin)["testNodes"] for case in walk(node)]
-print("BasisUI XCTest discovered", cases)
-symbols = subprocess.check_output(["nm", "-j", sys.argv[1]], text=True)
-expected = re.findall(r"^-\[(\w+) (test\w+)\]$", symbols, re.M)
-if custom_root:
-    expected = [(cls, name) for cls, name in expected if cls == "BasisUICustomRootTests"]
-    min_cases = 1
-else:
-    min_cases = 29
-if len(expected) < min_cases or sorted(cases) != sorted((cls + "/" + name, "Passed") for cls, name in expected):
-    sys.exit(f"Missing, failed, or unknown BasisUIHostTests cases. Compiled={expected} Executed={cases}")
-' "$bundle" "$custom_root"
+    nm -j "$bundle" > "$out/tmp/xctest_symbols.txt"
+    xcrun xcresulttool get test-results tests --path "$result" | bash "$PWD/scripts/basis-tool.sh" check-xcresult-tests "$custom_root" "$out/tmp/xctest_symbols.txt"
 
     if [[ $custom_root -eq 1 ]]; then
       echo "==> [ios_ui] Extracting BasisUICustomRootTests summary..."
@@ -231,109 +183,10 @@ if len(expected) < min_cases or sorted(cases) != sorted((cls + "/" + name, "Pass
       if [[ -n "$expect_label" && -n "$expect_after" ]]; then
         require_label_match=1
       fi
-      xcrun xcresulttool get log --type action --path "$result" | python3 -c '
-import json, re, sys
-
-require_label_match = sys.argv[1] == "1"
-custom_lines = []
-
-def scan(value):
-    if isinstance(value, dict):
-        if "testName" in value:
-            for line in value.get("emittedOutput", "").splitlines():
-                if "BASIS_UI_IOS_CUSTOM_ROOT " in line:
-                    idx = line.index("BASIS_UI_IOS_CUSTOM_ROOT ")
-                    custom_lines.append(line[idx:].strip())
-        else:
-            for child in value.values():
-                scan(child)
-    elif isinstance(value, list):
-        for child in value:
-            scan(child)
-
-scan(json.load(sys.stdin))
-if not custom_lines:
-    sys.exit("Missing BASIS_UI_IOS_CUSTOM_ROOT summary in xcresult")
-summary = custom_lines[-1]
-m = re.search(
-    r"^BASIS_UI_IOS_CUSTOM_ROOT depth=(\d+) views=(\d+) texts=(\d+) buttons=(\d+) press_ops=(\d+) reconnect=1 label_matched=([01]) clean=1$",
-    summary,
-)
-if not m:
-    sys.exit(f"Invalid BASIS_UI_IOS_CUSTOM_ROOT summary: {summary}")
-if require_label_match and m.group(6) != "1":
-    sys.exit(f"Expected label_matched=1 for custom root check, got: {summary}")
-print(summary)
-' "$require_label_match"
+      xcrun xcresulttool get log --type action --path "$result" | bash "$PWD/scripts/basis-tool.sh" extract-xcresult-custom-root "$require_label_match"
     else
       echo "==> [ios_ui] Extracting iOS UIView-readback Q-01 (15-step), Q-02 (18-step) & Q-03 (19-step) golden JSONs and 200-round endurance summary..."
-      xcrun xcresulttool get log --type action --path "$result" | python3 -c '
-import base64, json, re, sys
-from pathlib import Path
-
-targets = [
-    ("BASIS_UI_GOLDEN", Path(sys.argv[1])),
-    ("BASIS_UI_LIST_EDITOR_GOLDEN", Path(sys.argv[2])),
-    ("BASIS_UI_NAV_CANVAS_GOLDEN", Path(sys.argv[3])),
-]
-state = {
-    prefix: {"chunks": [], "collecting": False, "done": False}
-    for prefix, _ in targets
-}
-endurance_lines = []
-custom_lines = []
-
-def scan(value):
-    if isinstance(value, dict):
-        if "testName" in value:
-            for line in value.get("emittedOutput", "").splitlines():
-                if "BASIS_UI_IOS_ENDURANCE " in line:
-                    idx = line.index("BASIS_UI_IOS_ENDURANCE ")
-                    endurance_lines.append(line[idx:].strip())
-                if "BASIS_UI_IOS_CUSTOM_ROOT " in line:
-                    idx = line.index("BASIS_UI_IOS_CUSTOM_ROOT ")
-                    custom_lines.append(line[idx:].strip())
-                for prefix, _ in targets:
-                    s = state[prefix]
-                    if s["done"]:
-                        continue
-                    if f"{prefix}_BEGIN" in line:
-                        s["chunks"].clear()
-                        s["collecting"] = True
-                    elif f"{prefix}_END" in line and s["collecting"]:
-                        s["collecting"] = False
-                        s["done"] = True
-                    elif s["collecting"] and f"{prefix}_B64 " in line:
-                        marker = f"{prefix}_B64 "
-                        idx = line.index(marker) + len(marker)
-                        s["chunks"].append(line[idx:].strip())
-        else:
-            for child in value.values():
-                scan(child)
-    elif isinstance(value, list):
-        for child in value:
-            scan(child)
-
-scan(json.load(sys.stdin))
-for prefix, out_path in targets:
-    s = state[prefix]
-    if not s["done"] or not s["chunks"]:
-        sys.exit(f"Failed to extract {prefix}_B64 payload from BasisUIHostTests xcresult")
-    decoded = base64.b64decode("".join(s["chunks"])).decode("utf-8")
-    out_path.write_text(decoded, encoding="utf-8")
-if not endurance_lines or not re.search(
-    r"^BASIS_UI_IOS_ENDURANCE rounds=200 normal=100 abrupt=100 weak_remaining=0 elapsed_ms=[0-9.]+ clean=1$",
-    endurance_lines[-1],
-):
-    sys.exit(f"Missing or invalid BASIS_UI_IOS_ENDURANCE summary in xcresult: {endurance_lines}")
-if not custom_lines or not re.search(
-    r"^BASIS_UI_IOS_CUSTOM_ROOT depth=\d+ views=\d+ texts=\d+ buttons=\d+ press_ops=\d+ reconnect=1 label_matched=[01] clean=1$",
-    custom_lines[-1],
-):
-    sys.exit(f"Missing or invalid BASIS_UI_IOS_CUSTOM_ROOT summary in xcresult: {custom_lines}")
-print(endurance_lines[-1])
-print(custom_lines[-1])
-' "$out/ios_golden.json" "$out/ios_list_editor_golden.json" "$out/ios_nav_canvas_golden.json"
+      xcrun xcresulttool get log --type action --path "$result" | bash "$PWD/scripts/basis-tool.sh" extract-xcresult-goldens "$out/ios_golden.json" "$out/ios_list_editor_golden.json" "$out/ios_nav_canvas_golden.json"
 
       python3 scripts/check-ui-golden.py "$out/ios_golden.json" | tee "$out/ios_golden_check.txt"
       python3 scripts/check-ui-list-editor-golden.py "$out/ios_list_editor_golden.json" | tee "$out/ios_list_editor_golden_check.txt"
