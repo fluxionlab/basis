@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Basis Web UI Preview</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="basis-build-error" class="basis-build-error" hidden role="alert" aria-live="assertive">
+    <div class="basis-build-error-header">
+      <span class="basis-build-error-badge">Build Error</span>
+      <span id="basis-build-error-loc" class="basis-build-error-loc"></span>
+    </div>
+    <div id="basis-build-error-msg" class="basis-build-error-msg"></div>
+    <pre id="basis-build-error-raw" class="basis-build-error-raw"></pre>
+  </div>
+  <main id="basis-preview-shell" class="basis-preview-shell">
+    <div id="basis-viewport" class="basis-viewport"></div>
+  </main>
+  <script type="module" src="/main.js"></script>
+</body>
+</html>
