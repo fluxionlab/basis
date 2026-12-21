@@ -180,12 +180,13 @@ export function createBasisWebHost(options = {}) {
     if (disposed || !bridge || instanceId <= 0) return false;
     const seq = nextEventSeq;
     if (nextEventSeq < 0x7fffffff) nextEventSeq += 1;
+    const safeExtra = extra && typeof extra === "object" ? extra : {};
     const payload = {
+      ...safeExtra,
       hostGen,
       eventSeq: seq,
       viewId,
       kind,
-      ...extra,
     };
     let u8;
     try {
@@ -331,17 +332,127 @@ export function createBasisWebHost(options = {}) {
     }
   }
 
-  function reorderChildrenDomMinimal(parentEl, orderedIds) {
-    for (let i = 0; i < orderedIds.length; i++) {
-      const childView = views.get(orderedIds[i]);
+  function containsNode(ancestor, node) {
+    if (!ancestor || !node) return false;
+    if (typeof ancestor.contains === "function") {
+      return ancestor.contains(node);
+    }
+    let cur = node;
+    while (cur) {
+      if (cur === ancestor) return true;
+      cur = cur.parentNode || null;
+    }
+    return false;
+  }
+
+  function childListOf(el) {
+    return el.children || el.childNodes || [];
+  }
+
+  function indexOfChild(parentEl, targetEl) {
+    const kids = childListOf(parentEl);
+    for (let i = 0; i < kids.length; i++) {
+      if (kids[i] === targetEl) return i;
+    }
+    return -1;
+  }
+
+  function reorderChildrenDomMinimal(parentId, parentEl, prevIds, orderedIds) {
+    const orderedSet = new Set(orderedIds);
+    // 1. Remove any omitted/stale children from parent DOM and reset their parentId.
+    for (const oldId of prevIds) {
+      if (orderedSet.has(oldId)) continue;
+      const oldView = views.get(oldId);
+      if (oldView) {
+        removeChildFromParentDom(parentEl, oldView.el);
+        if (oldView.parentId === parentId) {
+          oldView.parentId = -1;
+        }
+      }
+    }
+
+    // 2. Build desired element list and maintain cross-parent child list consistency.
+    const desiredEls = [];
+    const desiredElSet = new Set();
+    for (const cid of orderedIds) {
+      const childView = views.get(cid);
       if (!childView) continue;
-      const kids = parentEl.children || parentEl.childNodes || [];
-      const currentAtIndex = kids[i] ?? null;
-      if (currentAtIndex !== childView.el) {
-        if (currentAtIndex && typeof parentEl.insertBefore === "function") {
-          parentEl.insertBefore(childView.el, currentAtIndex);
+      if (childView.parentId !== parentId) {
+        if (childView.parentId === 0) {
+          removeFirst(rootChildren, cid);
+        } else if (childView.parentId > 0) {
+          const oldParent = views.get(childView.parentId);
+          if (oldParent) removeFirst(oldParent.children, cid);
+        }
+        childView.parentId = parentId;
+      }
+      if (!desiredElSet.has(childView.el)) {
+        desiredElSet.add(childView.el);
+        desiredEls.push(childView.el);
+      }
+    }
+
+    // Also drop any unexpected DOM child not present in desiredEls.
+    const existingSnapshot = Array.from(childListOf(parentEl));
+    for (const el of existingSnapshot) {
+      if (!desiredElSet.has(el)) {
+        removeChildFromParentDom(parentEl, el);
+      }
+    }
+
+    // 3. Anchor on the surviving direct child containing doc.activeElement (if any) so it is
+    //    NEVER passed as the moved node to insertBefore/appendChild/removeChild (avoids blur).
+    const activeEl = doc.activeElement || null;
+    let anchorIdx = -1;
+    if (activeEl) {
+      for (let i = 0; i < desiredEls.length; i++) {
+        if (desiredEls[i].parentNode === parentEl && containsNode(desiredEls[i], activeEl)) {
+          anchorIdx = i;
+          break;
+        }
+      }
+    }
+
+    if (anchorIdx >= 0) {
+      // Move left-side siblings right-to-left immediately before desiredEls[i + 1].
+      for (let i = anchorIdx - 1; i >= 0; i--) {
+        const el = desiredEls[i];
+        const refEl = desiredEls[i + 1];
+        if (el === refEl) continue;
+        const refPos = indexOfChild(parentEl, refEl);
+        const kids = childListOf(parentEl);
+        if (refPos > 0 && kids[refPos - 1] === el) continue;
+        if (typeof parentEl.insertBefore === "function") {
+          parentEl.insertBefore(el, refEl);
+        }
+      }
+      // Move right-side siblings left-to-right immediately after desiredEls[i - 1].
+      for (let i = anchorIdx + 1; i < desiredEls.length; i++) {
+        const el = desiredEls[i];
+        const prevEl = desiredEls[i - 1];
+        const prevPos = indexOfChild(parentEl, prevEl);
+        const kids = childListOf(parentEl);
+        const refEl = prevPos >= 0 && prevPos + 1 < kids.length ? kids[prevPos + 1] : null;
+        if (refEl === el) continue;
+        if (refEl && typeof parentEl.insertBefore === "function") {
+          parentEl.insertBefore(el, refEl);
         } else if (typeof parentEl.appendChild === "function") {
-          parentEl.appendChild(childView.el);
+          parentEl.appendChild(el);
+        }
+      }
+      return;
+    }
+
+    // No focused surviving child: standard minimal left-to-right in-place reorder.
+    for (let i = 0; i < desiredEls.length; i++) {
+      const el = desiredEls[i];
+      const kids = childListOf(parentEl);
+      const currentAtIndex = kids[i] ?? null;
+      if (currentAtIndex !== el) {
+        if (currentAtIndex && typeof parentEl.insertBefore === "function") {
+          parentEl.insertBefore(el, currentAtIndex);
+        } else if (typeof parentEl.appendChild === "function") {
+          parentEl.appendChild(el);
         }
       }
     }
@@ -518,21 +629,15 @@ export function createBasisWebHost(options = {}) {
         }
         case DownlinkOp.ReorderChildren: {
           if (op.parentId === 0) {
+            const prevIds = rootChildren.slice();
             rootChildren = op.childIds.slice();
-            for (const cid of rootChildren) {
-              const c = views.get(cid);
-              if (c) c.parentId = 0;
-            }
-            reorderChildrenDomMinimal(container, rootChildren);
+            reorderChildrenDomMinimal(0, container, prevIds, rootChildren);
           } else {
             const parent = views.get(op.parentId);
             if (parent) {
+              const prevIds = parent.children.slice();
               parent.children = op.childIds.slice();
-              for (const cid of parent.children) {
-                const c = views.get(cid);
-                if (c) c.parentId = op.parentId;
-              }
-              reorderChildrenDomMinimal(parent.el, parent.children);
+              reorderChildrenDomMinimal(op.parentId, parent.el, prevIds, parent.children);
             }
           }
           break;

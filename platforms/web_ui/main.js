@@ -73,7 +73,6 @@ function readBrowserEnv(win, viewportEl) {
   const darkMode =
     typeof win.matchMedia === "function" && win.matchMedia("(prefers-color-scheme: dark)").matches;
   return {
-    hostGen: 1,
     width,
     height,
     scale,
@@ -97,7 +96,7 @@ export async function bootWebPreview(win = globalThis) {
   const host = createBasisWebHost({ container: viewportEl, doc, win });
   try {
     const bridge = await loadBundleScript(win, "/__bundle.js");
-    const env = readBrowserEnv(win, viewportEl);
+    const env = { hostGen: 1, ...readBrowserEnv(win, viewportEl) };
     host.mount(bridge, env);
 
     const pushEnv = () => {

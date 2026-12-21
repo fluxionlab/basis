@@ -1565,20 +1565,194 @@ function createMockElement(tagName) {
   return el;
 }
 
+function containsNode(ancestor, node) {
+  let cur = node;
+  while (cur) {
+    if (cur === ancestor) return true;
+    cur = cur.parentNode || null;
+  }
+  return false;
+}
+
 function createMockDocument() {
   const byId = new Map();
-  const viewport = createMockElement("div");
+  let activeElement = null;
+  let blurCount = 0;
+
+  function maybeBlurMovedSubtree(node) {
+    if (activeElement && containsNode(node, activeElement)) {
+      blurCount += 1;
+      activeElement = null;
+    }
+  }
+
+  function createEl(tagName) {
+    const attrs = new Map();
+    const listeners = new Map();
+    const style = {};
+    const el = {
+      tagName: String(tagName).toUpperCase(),
+      parentNode: null,
+      children: [],
+      childNodes: [],
+      style,
+      classList: createMockClassList(),
+      value: "",
+      hidden: false,
+      _textContent: "",
+      clientWidth: 390,
+      clientHeight: 844,
+      setAttribute(name, val) {
+        attrs.set(String(name), String(val));
+      },
+      getAttribute(name) {
+        return attrs.has(String(name)) ? attrs.get(String(name)) : null;
+      },
+      removeAttribute(name) {
+        attrs.delete(String(name));
+      },
+      hasAttribute(name) {
+        return attrs.has(String(name));
+      },
+      focus() {
+        activeElement = el;
+      },
+      blur() {
+        if (activeElement === el) {
+          activeElement = null;
+          blurCount += 1;
+        }
+      },
+      contains(node) {
+        return containsNode(el, node);
+      },
+      appendChild(child) {
+        if (child.parentNode) {
+          // Real browsers detach and blur focused subtrees when passed as moved node to appendChild.
+          maybeBlurMovedSubtree(child);
+          const prevList = child.parentNode.children;
+          const existing = prevList.indexOf(child);
+          if (existing >= 0) prevList.splice(existing, 1);
+          child.parentNode.childNodes = prevList;
+        }
+        el.children.push(child);
+        el.childNodes = el.children;
+        child.parentNode = el;
+        return child;
+      },
+      insertBefore(child, refNode) {
+        if (!refNode) return el.appendChild(child);
+        if (child.parentNode) {
+          // Real browsers detach and blur focused subtrees when passed as moved node to insertBefore.
+          maybeBlurMovedSubtree(child);
+          const prevList = child.parentNode.children;
+          const existing = prevList.indexOf(child);
+          if (existing >= 0) prevList.splice(existing, 1);
+          child.parentNode.childNodes = prevList;
+        }
+        const refIdx = el.children.indexOf(refNode);
+        if (refIdx < 0) {
+          el.children.push(child);
+        } else {
+          el.children.splice(refIdx, 0, child);
+        }
+        el.childNodes = el.children;
+        child.parentNode = el;
+        return child;
+      },
+      removeChild(child) {
+        const idx = el.children.indexOf(child);
+        if (idx >= 0) {
+          maybeBlurMovedSubtree(child);
+          el.children.splice(idx, 1);
+          el.childNodes = el.children;
+          child.parentNode = null;
+        }
+        return child;
+      },
+      addEventListener(type, fn) {
+        if (!listeners.has(type)) listeners.set(type, []);
+        listeners.get(type).push(fn);
+      },
+      removeEventListener(type, fn) {
+        const list = listeners.get(type);
+        if (!list) return;
+        const idx = list.indexOf(fn);
+        if (idx >= 0) list.splice(idx, 1);
+      },
+      dispatchEvent(ev) {
+        const event = {
+          target: el,
+          currentTarget: el,
+          propagationStopped: false,
+          stopPropagation() {
+            this.propagationStopped = true;
+          },
+          ...ev,
+        };
+        let node = el;
+        while (node) {
+          event.currentTarget = node;
+          const list = node._listeners?.get(event.type) || [];
+          for (const fn of list.slice()) {
+            fn(event);
+          }
+          if (event.propagationStopped) break;
+          node = node.parentNode;
+        }
+        return true;
+      },
+      getBoundingClientRect() {
+        let x = parseFloat(style.left) || 0;
+        let y = parseFloat(style.top) || 0;
+        let p = el.parentNode;
+        while (p && p.style) {
+          x += parseFloat(p.style.left) || 0;
+          y += parseFloat(p.style.top) || 0;
+          p = p.parentNode;
+        }
+        return {
+          left: x,
+          top: y,
+          width: parseFloat(style.width) || 0,
+          height: parseFloat(style.height) || 0,
+          right: x + (parseFloat(style.width) || 0),
+          bottom: y + (parseFloat(style.height) || 0),
+        };
+      },
+      _listeners: listeners,
+    };
+    Object.defineProperty(el, "textContent", {
+      get() {
+        return el._textContent;
+      },
+      set(val) {
+        el._textContent = String(val ?? "");
+        if (el._textContent === "") {
+          for (const c of el.children) {
+            maybeBlurMovedSubtree(c);
+            c.parentNode = null;
+          }
+          el.children = [];
+          el.childNodes = el.children;
+        }
+      },
+    });
+    return el;
+  }
+
+  const viewport = createEl("div");
   viewport.setAttribute("id", "basis-viewport");
   byId.set("basis-viewport", viewport);
 
-  const errBox = createMockElement("div");
+  const errBox = createEl("div");
   errBox.setAttribute("id", "basis-build-error");
   errBox.hidden = true;
-  const errLoc = createMockElement("span");
+  const errLoc = createEl("span");
   errLoc.setAttribute("id", "basis-build-error-loc");
-  const errMsg = createMockElement("div");
+  const errMsg = createEl("div");
   errMsg.setAttribute("id", "basis-build-error-msg");
-  const errRaw = createMockElement("pre");
+  const errRaw = createEl("pre");
   errRaw.setAttribute("id", "basis-build-error-raw");
   byId.set("basis-build-error", errBox);
   byId.set("basis-build-error-loc", errLoc);
@@ -1586,10 +1760,19 @@ function createMockDocument() {
   byId.set("basis-build-error-raw", errRaw);
 
   return {
-    createElement: (tag) => createMockElement(tag),
+    createElement: createEl,
     getElementById: (id) => byId.get(id) ?? null,
-    head: createMockElement("head"),
-    body: createMockElement("body"),
+    get activeElement() {
+      return activeElement;
+    },
+    get blurCount() {
+      return blurCount;
+    },
+    resetBlurCount() {
+      blurCount = 0;
+    },
+    head: createEl("head"),
+    body: createEl("body"),
     viewport,
     errBox,
     errLoc,
@@ -1902,10 +2085,28 @@ function recSetShapedText(viewId, shapedTextId, text) {
     assert.equal(hitEl, incBtn.el, "non-interactive overlay must not swallow Button hit-test");
     doc.viewport.removeChild(overlay);
 
-    // Send PointerDown + PointerUp with local coordinates + click Press -> rAF flush -> Count: 1!
+    // Send PointerDown + PointerUp with local coordinates + click Press -> verify decoded (x, y) & rAF flush -> Count: 1!
+    const capturedEvents = [];
+    const origEnqueue = env.bridge.enqueueEvent;
+    env.bridge.enqueueEvent = (inst, u8, len) => {
+      capturedEvents.push(new Uint8Array(u8));
+      return origEnqueue(inst, u8, len);
+    };
     incBtn.el.dispatchEvent({ type: "pointerdown", clientX: incRect.left + 12, clientY: incRect.top + 6 });
     incBtn.el.dispatchEvent({ type: "pointerup", clientX: incRect.left + 12, clientY: incRect.top + 6 });
     incBtn.el.dispatchEvent({ type: "click" });
+    env.bridge.enqueueEvent = origEnqueue;
+    assert.equal(capturedEvents.length, 3, "expected PointerDown, PointerUp, Press uplink events");
+    const pdDv = new DataView(capturedEvents[0].buffer);
+    const puDv = new DataView(capturedEvents[1].buffer);
+    const prDv = new DataView(capturedEvents[2].buffer);
+    assert.equal(pdDv.getInt32(24, true), wire.UplinkKind.PointerDown);
+    assert.equal(pdDv.getFloat64(32, true), 12);
+    assert.equal(pdDv.getFloat64(40, true), 6);
+    assert.equal(puDv.getInt32(24, true), wire.UplinkKind.PointerUp);
+    assert.equal(puDv.getFloat64(32, true), 12);
+    assert.equal(puDv.getFloat64(40, true), 6);
+    assert.equal(prDv.getInt32(24, true), wire.UplinkKind.Press);
     assert.equal(env.getPendingRafCount(), 1, "multiple interactions in one tick coalesce to 1 rAF");
     env.drainOneRafFrame();
     assert.equal(counterTitle.el.textContent, "Count: 1", "Button Press must update reactive DOM text");
@@ -2037,10 +2238,109 @@ function recSetShapedText(viewId, shapedTextId, text) {
     assert.equal(host.dispose().ok, true);
   }
 
-  // 8. main.js SSE live-reload error overlay + reload recovery + bootWebPreview integration.
+  // 8. DEF-01 regression: ReorderChildren preserves focused node/subtree (0 blur) across
+  //    parentId == 0 and parentId > 0, removes stale omitted children, and maintains cross-parent consistency.
+  {
+    const recInsert = (p, c, i) => {
+      const u = new Uint8Array(24), dv = new DataView(u.buffer);
+      dv.setUint16(0, 2, true); dv.setInt32(4, 24, true);
+      dv.setInt32(8, p, true); dv.setInt32(12, c, true); dv.setInt32(16, i, true);
+      return u;
+    };
+    const recReorder = (p, ids) => {
+      const raw = 16 + ids.length * 4, len = (raw + 7) & ~7;
+      const u = new Uint8Array(len), dv = new DataView(u.buffer);
+      dv.setUint16(0, 4, true); dv.setInt32(4, len, true);
+      dv.setInt32(8, p, true); dv.setInt32(12, ids.length, true);
+      ids.forEach((id, i) => dv.setInt32(16 + i * 4, id, true));
+      return u;
+    };
+
+    // Multi-direction nested focus reorder (parentId > 0).
+    for (const [label, nextOrder] of [
+      ["[2,3,5]->[3,2,5]", [3, 2, 5]],
+      ["[2,3,5]->[5,3,2]", [5, 3, 2]],
+      ["[2,3,5]->[5,2,3]", [5, 2, 3]],
+      ["[2,3,5]->[2,5,3]", [2, 5, 3]],
+    ]) {
+      const doc = createMockDocument();
+      const host = createBasisWebHost({ container: doc.viewport, doc, win: {}, createCanvas: createMockCanvas });
+      assert.equal(host.submit(encodeSyntheticFrame({
+        hostGen: 1, frameSeq: 1, baseSeq: 0, flags: 1,
+        records: [
+          recCreateView(1, wire.ViewKind.Column),
+          recCreateView(2, wire.ViewKind.Box),
+          recCreateView(3, wire.ViewKind.Box),
+          recCreateView(4, wire.ViewKind.TextField),
+          recCreateView(5, wire.ViewKind.Box),
+          recInsert(0, 1, 0),
+          recInsert(1, 2, 0),
+          recInsert(1, 3, 1),
+          recInsert(3, 4, 0),
+          recInsert(1, 5, 2),
+        ],
+      })), 1);
+      const input = host.getView(4).el;
+      input.focus();
+      doc.resetBlurCount();
+      assert.equal(host.submit(encodeSyntheticFrame({
+        hostGen: 1, frameSeq: 2, baseSeq: 1, flags: 0,
+        records: [recReorder(1, nextOrder)],
+      })), 1);
+      const domOrder = host.getView(1).el.children.map((c) => Number(c.getAttribute("data-view-id")));
+      assert.deepEqual(domOrder, nextOrder, `DEF-01 DOM order mismatch for ${label}`);
+      assert.equal(doc.blurCount, 0, `DEF-01 unexpected blur on ${label}`);
+      assert.equal(doc.activeElement, input, `DEF-01 activeElement lost on ${label}`);
+      assert.equal(host.dispose().ok, true);
+    }
+
+    // Root-level (parentId == 0) reorder with direct focus + stale omission + cross-parent move.
+    {
+      const doc = createMockDocument();
+      const host = createBasisWebHost({ container: doc.viewport, doc, win: {}, createCanvas: createMockCanvas });
+      assert.equal(host.submit(encodeSyntheticFrame({
+        hostGen: 1, frameSeq: 1, baseSeq: 0, flags: 1,
+        records: [
+          recCreateView(1, wire.ViewKind.Box),
+          recCreateView(2, wire.ViewKind.TextField),
+          recCreateView(3, wire.ViewKind.Box),
+          recCreateView(4, wire.ViewKind.Box),
+          recInsert(0, 1, 0),
+          recInsert(0, 2, 1),
+          recInsert(0, 3, 2),
+          recInsert(3, 4, 0),
+        ],
+      })), 1);
+      const rootInput = host.getView(2).el;
+      rootInput.focus();
+      doc.resetBlurCount();
+      // Move 4 from parent 3 into root, omit 1 (stale), keep focused 2 stationary:
+      assert.equal(host.submit(encodeSyntheticFrame({
+        hostGen: 1, frameSeq: 2, baseSeq: 1, flags: 0,
+        records: [recReorder(0, [2, 4, 3])],
+      })), 1);
+      assert.equal(doc.blurCount, 0, "DEF-01 root reorder must not blur focused sibling");
+      assert.equal(doc.activeElement, rootInput);
+      assert.deepEqual(
+        doc.viewport.children.map((c) => Number(c.getAttribute("data-view-id"))),
+        [2, 4, 3],
+        "DEF-01 root DOM must drop stale child 1 and adopt cross-parent child 4"
+      );
+      assert.equal(host.getView(1).parentId, -1, "omitted stale child parentId must reset to -1");
+      assert.equal(host.getView(4).parentId, 0, "adopted child parentId must update to 0");
+      assert.deepEqual(host.getView(3).children, [], "old parent children list must drop moved child 4");
+      assert.equal(host.dispose().ok, true);
+    }
+  }
+
+  // 9. DEF-02 regression: main.js SSE live-reload error overlay + bootWebPreview reconnect(hostGen=2)
+  //    followed by resize/prefers-color-scheme update + sendEvent refuses extra header spoofing.
   {
     const doc = createMockDocument();
     const sseListeners = new Map();
+    const winListeners = new Map();
+    const mqListeners = new Map();
+    let darkMode = false;
     let reloaded = false;
     class MockEventSource {
       constructor(url) {
@@ -2055,6 +2355,17 @@ function recSetShapedText(viewId, shapedTextId, text) {
     env.sandbox.document = doc;
     env.sandbox.location = { reload: () => { reloaded = true; } };
     env.sandbox.devicePixelRatio = 2;
+    env.sandbox.addEventListener = (type, fn) => {
+      if (!winListeners.has(type)) winListeners.set(type, []);
+      winListeners.get(type).push(fn);
+    };
+    env.sandbox.matchMedia = () => ({
+      get matches() { return darkMode; },
+      addEventListener(type, fn) {
+        if (!mqListeners.has(type)) mqListeners.set(type, []);
+        mqListeners.get(type).push(fn);
+      },
+    });
     assert.equal(env.bridge.selectRoot(0), 1);
 
     const booted = await mainMod.bootWebPreview(env.sandbox);
@@ -2068,7 +2379,52 @@ function recSetShapedText(viewId, shapedTextId, text) {
     sseListeners.get("reload")({});
     assert.equal(doc.errBox.hidden, true, "reload must hide overlay");
     assert.equal(reloaded, true, "reload must call location.reload()");
+
+    // Reconnect with hostGen=2, then trigger resize + prefers-color-scheme change -> must send hostGen=2!
+    assert.equal(booted.host.reconnect({ hostGen: 2, width: 390, height: 844, scale: 2, darkMode: false }), 1);
+    darkMode = true;
+    for (const fn of winListeners.get("resize") || []) fn();
+    env.drainOneRafFrame();
+    const afterResize = booted.host.findByLabel("Status Subtitle");
+    assert(afterResize && afterResize.el.textContent.includes("Theme: Dark"), "DEF-02 resize after reconnect(hostGen=2) must update UI to Dark");
+
+    darkMode = false;
+    for (const fn of mqListeners.get("change") || []) fn();
+    env.drainOneRafFrame();
+    const afterMq = booted.host.findByLabel("Status Subtitle");
+    assert(afterMq && afterMq.el.textContent.includes("Theme: Light"), "DEF-02 prefers-color-scheme change after reconnect(hostGen=2) must update UI to Light");
     assert.equal(booted.host.dispose().ok, true);
+
+    // sendEvent must never allow extra to override authoritative hostGen/eventSeq/viewId/kind.
+    const captured = [];
+    const fakeBridge = {
+      mount: () => 1,
+      flush: () => 1,
+      reconnect: () => 1,
+      dispose: () => 1,
+      enqueueEvent: (_inst, u8) => {
+        captured.push(new Uint8Array(u8));
+        return 1;
+      },
+    };
+    const spoofHost = createBasisWebHost({ container: createMockDocument().viewport, doc: createMockDocument(), win: {}, bridge: fakeBridge });
+    spoofHost.mount(fakeBridge, { hostGen: 2 });
+    assert.equal(
+      spoofHost.sendEvent(wire.UplinkKind.Press, 5, {
+        hostGen: 1,
+        eventSeq: 999,
+        viewId: 99,
+        kind: wire.UplinkKind.ImageFailed,
+        requestId: 1,
+      }),
+      true
+    );
+    const dv = new DataView(captured[0].buffer);
+    assert.equal(dv.getInt32(12, true), 2, "DEF-02 sendEvent must keep authoritative hostGen");
+    assert.equal(dv.getInt32(16, true), 1, "DEF-02 sendEvent must keep authoritative eventSeq");
+    assert.equal(dv.getInt32(20, true), 5, "DEF-02 sendEvent must keep authoritative viewId");
+    assert.equal(dv.getInt32(24, true), wire.UplinkKind.Press, "DEF-02 sendEvent must keep authoritative kind");
+    spoofHost.dispose();
   }
 
   console.log("    [PASS] Structural 14 ViewKind/17 DownlinkOp check, all 7 built-in + --custom + ro --external-mod DOM host, hit-through, A->B->A, rAF coalescing & main.js overlay verified.");
