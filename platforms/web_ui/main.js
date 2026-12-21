@@ -2,6 +2,7 @@ import { UplinkKind } from "./wire.js";
 import { createBasisWebHost } from "./host.js";
 import { createReplayController } from "./replay.js";
 import { DEFAULT_PRESET_ID, createPreviewToolbar, getPresetById } from "./toolbar.js";
+import { createInspectorController } from "./inspector.js";
 
 export function showBuildErrorOverlay(doc, payload) {
   const box = doc?.getElementById("basis-build-error");
@@ -211,6 +212,13 @@ export async function bootWebPreview(win = globalThis, options = {}) {
   let activeHost = null;
   let activeBridge = null;
   let toolbar = null;
+  let inspector = null;
+
+  function refreshInspector() {
+    if (inspector && typeof inspector.refresh === "function") {
+      inspector.refresh();
+    }
+  }
 
   function makeHost(bridgeForMount = null) {
     return createBasisWebHost({
@@ -228,6 +236,7 @@ export async function bootWebPreview(win = globalThis, options = {}) {
     const ok = activeHost.sendEvent(UplinkKind.EnvironmentChanged, 0, nextEnv);
     if (ok) {
       activeHost.requestFrame(activeHost.getInstanceId());
+      refreshInspector();
     }
     return ok;
   }
@@ -248,6 +257,7 @@ export async function bootWebPreview(win = globalThis, options = {}) {
       previewState.bridge = activeBridge;
       previewState.lastDisposeResult = lastDisposeResult;
     }
+    refreshInspector();
     return activeHost;
   }
 
@@ -318,6 +328,7 @@ export async function bootWebPreview(win = globalThis, options = {}) {
         truncateOnFailure: true,
       });
       syncToolbarFromHost(activeHost);
+      refreshInspector();
       hmrCount += 1;
       lastHotReload = {
         gen: nextGen,
@@ -389,6 +400,7 @@ export async function bootWebPreview(win = globalThis, options = {}) {
           env: currentEnvForAction(),
         });
         syncToolbarFromHost(activeHost);
+        refreshInspector();
       });
     }
     const resetEl = doc.getElementById("basis-replay-reset");
@@ -482,6 +494,20 @@ export async function bootWebPreview(win = globalThis, options = {}) {
     activeHost.mount(bridge, { hostGen: hostGenCounter, ...initEnv });
     toolbar.attach();
 
+    inspector = createInspectorController({
+      doc,
+      win,
+      getHost: () => activeHost,
+      getEnv: () => currentEnvForAction(),
+      getVisualScale: () => (toolbar ? toolbar.getVisualScale() : 1),
+      onLayoutChange: () => {
+        if (hasToolbarShell && toolbar) {
+          toolbar.updateFitScale();
+        }
+      },
+    });
+    inspector.attach();
+
     const handleResize = () => {
       if (hasToolbarShell) {
         // Only recompute visual Fit-to-Window scaling; never overwrite preset/theme/env (N-03).
@@ -493,6 +519,7 @@ export async function bootWebPreview(win = globalThis, options = {}) {
       toolbar.syncFromEnv(next);
       activeHost.sendEvent(UplinkKind.EnvironmentChanged, 0, next);
       activeHost.requestFrame(activeHost.getInstanceId());
+      refreshInspector();
     };
     const handleColorSchemeChange = () => {
       if (!activeHost) return;
@@ -508,10 +535,12 @@ export async function bootWebPreview(win = globalThis, options = {}) {
       toolbar.syncFromEnv(next);
       activeHost.sendEvent(UplinkKind.EnvironmentChanged, 0, next);
       activeHost.requestFrame(activeHost.getInstanceId());
+      refreshInspector();
     };
     if (typeof win.addEventListener === "function") {
       win.addEventListener("resize", handleResize);
       win.addEventListener("beforeunload", () => {
+        if (inspector) inspector.dispose();
         if (toolbar) toolbar.dispose();
         if (activeHost) activeHost.dispose();
       });
@@ -531,6 +560,7 @@ export async function bootWebPreview(win = globalThis, options = {}) {
       bridge: activeBridge,
       replay,
       toolbar,
+      inspector,
       hotReload: (info) => performHotReload(info),
       refreshAssets: (info) => handleAssetsReload(info),
       resetToInitial: () => resetPreviewToInitial(),

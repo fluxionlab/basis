@@ -7739,12 +7739,931 @@ kill -TERM "$m02_hmr_pid" 2>/dev/null || true
 wait "$m02_hmr_pid" 2>/dev/null || true
 m02_env_passed=$((m02_env_passed + 1))
 
+m03_inspector_passed=0
+m03_inspector_failed=0
+m03_inspector_unknown=0
+
+echo "==> [web_ui Q-02 M-03 1/3] Verifying Inspect box model, parent/sibling rulers, ScrollView offset, 0.5x pick, dual color formats, tree search, click blocking & zero leak..."
+node --input-type=module - "$BASIS_ROOT" <<'MJS'
+import assert from "node:assert/strict";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+const basisRoot = process.argv[2];
+const wire = await import(pathToFileURL(path.join(basisRoot, "platforms/web_ui/wire.js")).href);
+const insp = await import(pathToFileURL(path.join(basisRoot, "platforms/web_ui/inspector.js")).href);
+
+const makeEl = (tag, id = "") => {
+  const attrs = new Map();
+  const listeners = new Map();
+  const classes = new Set();
+  const style = {};
+  const el = {
+    tagName: tag.toUpperCase(),
+    id,
+    style,
+    value: "",
+    textContent: "",
+    hidden: false,
+    scrollLeft: 0,
+    scrollTop: 0,
+    children: [],
+    parentNode: null,
+    className: "",
+    classList: {
+      add: (...names) => { for (const n of names) if (n) classes.add(n); },
+      remove: (...names) => { for (const n of names) classes.delete(n); },
+      contains: (n) => classes.has(n),
+    },
+    setAttribute(k, v) { attrs.set(k, String(v)); },
+    getAttribute(k) { return attrs.get(k) ?? null; },
+    removeAttribute(k) { attrs.delete(k); },
+    appendChild(child) { child.parentNode = el; el.children.push(child); return child; },
+    removeChild(child) { const i = el.children.indexOf(child); if (i >= 0) el.children.splice(i, 1); child.parentNode = null; return child; },
+    addEventListener(type, fn) { if (!listeners.has(type)) listeners.set(type, []); listeners.get(type).push(fn); },
+    removeEventListener(type, fn) {
+      const a = listeners.get(type);
+      if (!a) return;
+      const i = a.indexOf(fn);
+      if (i >= 0) a.splice(i, 1);
+    },
+    getListenerCount() {
+      let n = 0;
+      for (const a of listeners.values()) n += a.length;
+      return n;
+    },
+    dispatch(type, extra = {}) {
+      let prevented = false;
+      let stopped = false;
+      const ev = {
+        type, target: el, currentTarget: el,
+        preventDefault() { prevented = true; },
+        stopPropagation() { stopped = true; },
+        ...extra,
+      };
+      for (const fn of (listeners.get(type) || []).slice()) fn(ev);
+      return { ev, prevented, stopped };
+    },
+    getBoundingClientRect() {
+      return { left: 100, top: 80, width: 195, height: 422 };
+    },
+  };
+  if (id) byId.set(id, el);
+  return el;
+};
+
+const byId = new Map();
+const doc = {
+  createElement: (t) => makeEl(t),
+  getElementById: (id) => byId.get(id) || null,
+};
+for (const [tag, id] of [
+  ["button", "basis-inspect-toggle"], ["button", "basis-audit-toggle"], ["span", "basis-audit-count"],
+  ["aside", "basis-inspector-panel"], ["button", "basis-inspector-tab-inspect"], ["button", "basis-inspector-tab-audit"],
+  ["button", "basis-inspector-close"], ["div", "basis-inspector-pane-inspect"], ["div", "basis-inspector-pane-audit"],
+  ["input", "basis-tree-search"], ["button", "basis-tree-expand-all"], ["button", "basis-tree-collapse-all"],
+  ["div", "basis-inspector-tree"], ["div", "basis-inspector-detail"],
+  ["div", "basis-audit-summary"], ["div", "basis-audit-list"],
+  ["div", "basis-viewport"], ["div", "basis-audit-overlay"], ["div", "basis-inspector-overlay"],
+]) makeEl(tag, id);
+
+// Dual color format assertions (opaque + translucent + transparent).
+const opaque = insp.formatDualColor(0x2563ebff);
+assert.equal(opaque.hex, "#2563EB");
+assert.equal(opaque.moonbit, "Color::rgb(0x25, 0x63, 0xEB)");
+const translucent = insp.formatDualColor(0x10b98180);
+assert.equal(translucent.hex, "#10B98180");
+assert.equal(translucent.moonbit, "Color::rgba(0x10, 0xB9, 0x81, 0x80)");
+const transparent = insp.formatDualColor(0x00000000);
+assert.equal(transparent.hex, "#00000000");
+assert.equal(transparent.moonbit, "Color::rgba(0x00, 0x00, 0x00, 0x00)");
+
+// Build deterministic synthetic host with nested ScrollView & sibling layout.
+const shapedMap = new Map([
+  [1, { fontSize: 16, fontWeight: 700, maxLines: 2, ellipsis: true, truncated: false, width: 140, height: 22, lines: ["Card Title"] }],
+]);
+const scrollEl = makeEl("div");
+scrollEl.scrollTop = 40;
+scrollEl.scrollLeft = 0;
+
+const viewMap = new Map([
+  [1, {
+    viewId: 1, kind: wire.ViewKind.Column, parentId: 0, children: [2], detached: false,
+    x: 0, y: 0, width: 390, height: 844,
+    bgRgba: 0xffffffff, borderRgba: 0, borderWidth: 0, cornerRadius: 0, opacity: 1,
+    a11yRole: 1, a11yLabel: "Root Column", pointerEvents: false, clipsToBounds: false, a11yIsolated: false,
+    hasShapedText: false, shapedTextId: 0, text: "", textRgba: 0, fontSize: 14, el: makeEl("div"),
+  }],
+  [2, {
+    viewId: 2, kind: wire.ViewKind.ScrollView, parentId: 1, children: [3, 4], detached: false,
+    x: 0, y: 50, width: 390, height: 600,
+    bgRgba: 0xf8fafcff, borderRgba: 0, borderWidth: 0, cornerRadius: 0, opacity: 1,
+    a11yRole: 7, a11yLabel: "Main Scroll", pointerEvents: false, clipsToBounds: true, a11yIsolated: false,
+    hasShapedText: false, shapedTextId: 0, text: "", textRgba: 0, fontSize: 14, el: scrollEl,
+  }],
+  [3, {
+    viewId: 3, kind: wire.ViewKind.Box, parentId: 2, children: [5], detached: false,
+    x: 20, y: 60, width: 200, height: 100,
+    bgRgba: 0x2563ebff, borderRgba: 0x10b98180, borderWidth: 2, cornerRadius: 14, opacity: 0.9,
+    a11yRole: 1, a11yLabel: "Primary Card", pointerEvents: false, clipsToBounds: false, a11yIsolated: false,
+    hasShapedText: false, shapedTextId: 0, text: "", textRgba: 0, fontSize: 14, el: makeEl("div"),
+  }],
+  [4, {
+    viewId: 4, kind: wire.ViewKind.Button, parentId: 2, children: [], detached: false,
+    x: 20, y: 176, width: 200, height: 48,
+    bgRgba: 0x0f172aff, borderRgba: 0, borderWidth: 0, cornerRadius: 10, opacity: 1,
+    a11yRole: 3, a11yLabel: "Submit Action", pointerEvents: true, clipsToBounds: false, a11yIsolated: false,
+    hasShapedText: false, shapedTextId: 0, text: "", textRgba: 0, fontSize: 14, el: makeEl("button"),
+  }],
+  [5, {
+    viewId: 5, kind: wire.ViewKind.Text, parentId: 3, children: [], detached: false,
+    x: 16, y: 12, width: 160, height: 24,
+    bgRgba: 0x00000000, borderRgba: 0, borderWidth: 0, cornerRadius: 0, opacity: 1,
+    a11yRole: 2, a11yLabel: "Card Heading", pointerEvents: false, clipsToBounds: false, a11yIsolated: false,
+    hasShapedText: true, shapedTextId: 1, text: "Card Title", textRgba: 0xffffffff, fontSize: 16, el: makeEl("div"),
+  }],
+]);
+const mockHost = {
+  getRootChildren: () => [1],
+  getView: (id) => viewMap.get(id) || null,
+  getViews: () => Array.from(viewMap.values()),
+  getEnvironment: () => ({ width: 390, height: 844, scale: 3, darkMode: false }),
+  measurer: { get: (id) => shapedMap.get(id) || null },
+};
+
+let visualScale = 0.5;
+let businessClicks = 0;
+let copiedValues = [];
+let layoutToggleCalls = 0;
+const inspector = insp.createInspectorController({
+  doc,
+  win: { setTimeout, clearTimeout },
+  getHost: () => mockHost,
+  getEnv: () => mockHost.getEnvironment(),
+  getVisualScale: () => visualScale,
+  onLayoutChange: () => { layoutToggleCalls += 1; },
+  clipboardWrite: async (t) => { copiedValues.push(t); return true; },
+});
+inspector.attach();
+
+// Initially disabled: overlay has 0 listeners and business clicks pass through.
+assert.equal(inspector.isInspectEnabled(), false);
+assert.equal(inspector.getState().overlayListenerCount, 0);
+byId.get("basis-inspector-overlay").hidden && (businessClicks += 1);
+assert.equal(businessClicks, 1);
+
+// Enable Inspect mode.
+inspector.setInspectEnabled(true);
+assert.equal(inspector.isInspectEnabled(), true);
+assert.equal(layoutToggleCalls, 1);
+assert.equal(byId.get("basis-inspector-overlay").hidden, false);
+assert(inspector.getState().overlayListenerCount > 0);
+
+// ScrollView offset check: view #3 is at (20, 50+60-40=70, 200, 100); #5 is at (36, 82, 160, 24).
+const snap = inspector.getSnapshot();
+assert.deepEqual(snap.byId.get(3).rect, { x: 20, y: 70, width: 200, height: 100 });
+assert.deepEqual(snap.byId.get(5).rect, { x: 36, y: 82, width: 160, height: 24 });
+
+// At visualScale=0.5, logical (50, 90) maps to client (100+25=125, 80+45=125) -> hits #5 ("Card Heading").
+const ov = byId.get("basis-inspector-overlay");
+const clickRes = ov.dispatch("click", { clientX: 125, clientY: 125 });
+assert.equal(clickRes.prevented, true, "Inspect overlay must preventDefault()");
+assert.equal(clickRes.stopped, true, "Inspect overlay must stopPropagation()");
+assert.equal(inspector.getSelectedViewId(), 5, "0.5x scaled click must pick inner Text #5 after scroll offset");
+
+// Select #3 to verify parent insets, sibling gap (176 - 160 = 16pt) & dual color formats.
+inspector.selectView(3);
+const guides = inspector.computeSpacingGuides(3);
+assert.equal(guides.parent.top, 20, "parent top inset after scrollTop=40 (70 - 50)");
+assert.equal(guides.parent.left, 20);
+assert.equal(guides.parent.right, 170);
+assert.equal(guides.siblings.length, 1);
+assert.equal(guides.siblings[0].siblingId, 4);
+assert.equal(guides.siblings[0].gap, 16);
+
+const detailEl = byId.get("basis-inspector-detail");
+const colorRows = detailEl.children.filter((c) => c.getAttribute("data-color-field"));
+const bgRow = colorRows.find((r) => r.getAttribute("data-color-field") === "background");
+const borderRow = colorRows.find((r) => r.getAttribute("data-color-field") === "border");
+assert.equal(bgRow.getAttribute("data-color-hex"), "#2563EB");
+assert.equal(bgRow.getAttribute("data-color-moonbit"), "Color::rgb(0x25, 0x63, 0xEB)");
+assert.equal(borderRow.getAttribute("data-color-hex"), "#10B98180");
+assert.equal(borderRow.getAttribute("data-color-moonbit"), "Color::rgba(0x10, 0xB9, 0x81, 0x80)");
+
+// Test copy chip.
+const findAll = (el, pred, out = []) => {
+  if (pred(el)) out.push(el);
+  for (const c of el.children || []) findAll(c, pred, out);
+  return out;
+};
+const mbChip = findAll(bgRow, (e) => e.getAttribute("data-copy-value") === "Color::rgb(0x25, 0x63, 0xEB)")[0];
+assert(mbChip);
+mbChip.dispatch("click");
+assert.equal(inspector.getLastCopied(), "Color::rgb(0x25, 0x63, 0xEB)");
+assert(copiedValues.includes("Color::rgb(0x25, 0x63, 0xEB)"));
+
+// Verify #5 detail exposes fontSize, fontWeight, max_lines, ellipsis & a11y.
+inspector.selectView(5);
+const detailTexts = findAll(detailEl, (e) => Boolean(e.textContent)).map((e) => e.textContent).join(" | ");
+assert(detailTexts.includes("16pt"));
+assert(detailTexts.includes("700"));
+assert(detailTexts.includes("max_lines"));
+assert(detailTexts.includes("ellipsis"));
+assert(detailTexts.includes("Card Heading"));
+
+// Tree collapse / expand & search by id / ViewKind / a11y_label.
+inspector.setNodeCollapsed(3, true);
+let treeIds = byId.get("basis-inspector-tree").children.map((r) => Number(r.getAttribute("data-tree-view-id")));
+assert(!treeIds.includes(5), "collapsing #3 must hide child #5");
+inspector.expandAll();
+treeIds = byId.get("basis-inspector-tree").children.map((r) => Number(r.getAttribute("data-tree-view-id")));
+assert(treeIds.includes(5));
+
+inspector.setSearchQuery("Submit");
+treeIds = byId.get("basis-inspector-tree").children.map((r) => Number(r.getAttribute("data-tree-view-id")));
+assert(treeIds.includes(4) && treeIds.includes(2) && treeIds.includes(1) && !treeIds.includes(3));
+inspector.setSearchQuery("Button");
+treeIds = byId.get("basis-inspector-tree").children.map((r) => Number(r.getAttribute("data-tree-view-id")));
+assert(treeIds.includes(4) && !treeIds.includes(5));
+inspector.setSearchQuery("#5");
+treeIds = byId.get("basis-inspector-tree").children.map((r) => Number(r.getAttribute("data-tree-view-id")));
+assert(treeIds.includes(5) && treeIds.includes(3) && !treeIds.includes(4));
+
+// Disable Inspect -> overlay hidden & 0 listeners remain.
+inspector.setInspectEnabled(false);
+assert.equal(byId.get("basis-inspector-overlay").hidden, true);
+assert.equal(inspector.getState().overlayListenerCount, 0);
+assert.equal(ov.getListenerCount(), 0);
+inspector.dispose();
+assert.equal(inspector.getState().totalListenerCount, 0);
+assert.equal(inspector.getState().pendingTimers, 0);
+console.log("    [PASS] M-03 1/3: Inspect box model, parent/sibling rulers, ScrollView offset, 0.5x pick, dual color formats, tree search, click blocking & 0 leak verified.");
+MJS
+m03_inspector_passed=$((m03_inspector_passed + 1))
+
+echo "==> [web_ui Q-02 M-03 2/3] Verifying UX Audit (real external multi-pkg defects + compliant controls + BottomSheet/ModalDialog a11y_isolated zero false positives)..."
+m03_audit_mod="$ext_root/m03_audit_mod"
+mkdir -p "$m03_audit_mod/src/pages"
+cat > "$m03_audit_mod/moon.mod" <<'EOF'
+name = "acme/m03_audit_preview"
+version = "0.1.0"
+source = "src"
+
+import {
+  "fluxionlab/basis@0.1.0",
+  "fluxionlab/layout@0.1.0",
+}
+EOF
+cat > "$m03_audit_mod/src/pages/moon.pkg" <<'EOF'
+import {
+  "fluxionlab/basis/ui",
+  "fluxionlab/layout",
+}
+EOF
+cat > "$m03_audit_mod/src/pages/root.mbt" <<'EOF'
+///|
+pub fn audit_root(ctx : @ui.ViewCtx) -> Unit {
+  let sheet = @ui.BottomSheetController::new()
+  let modal = @ui.ModalDialogController::new()
+  @ui.stack(ctx)
+  ..style(
+    @layout.flex_column().with_size(@layout.percent(1.0), @layout.percent(1.0)),
+  )
+  ..a11y(label="Audit Root")
+  ..children(sctx => {
+    @ui.scroll_view(sctx)
+    ..style(
+      @layout.flex_column().with_size(@layout.percent(1.0), @layout.percent(1.0)),
+    )
+    ..background(@ui.Color::rgb(0xff, 0xff, 0xff))
+    ..a11y(label="Audit Base Scroll")
+    ..children(sc => {
+      @ui.column(sc)
+      ..style(
+        @layout.flex_column()
+        .with_size(@layout.percent(1.0), @layout.auto_dim())
+        .with_padding(@layout.edges_uniform(16.0))
+        .with_gap(@layout.lp_px(12.0), @layout.lp_px(12.0)),
+      )
+      ..background(@ui.Color::rgb(0xff, 0xff, 0xff))
+      ..children(c => {
+        // 1. Injected small touch target (< 44pt)
+        @ui.static_button(c, "X")
+        ..style(@layout.flex_row().with_size(@layout.px(30.0), @layout.px(32.0)))
+        ..background(@ui.Color::rgb(0x1d, 0x4e, 0xd8))
+        ..text_color(@ui.Color::rgb(0xff, 0xff, 0xff))
+        ..a11y(label="Tiny Defect Button")
+        .mount()
+
+        // 2. Compliant button (>= 44pt) - negative control
+        @ui.static_button(c, "Open Sheet")
+        ..style(@layout.flex_row().with_size(@layout.px(180.0), @layout.px(48.0)))
+        ..background(@ui.Color::rgb(0x1d, 0x4e, 0xd8))
+        ..text_color(@ui.Color::rgb(0xff, 0xff, 0xff))
+        ..a11y(label="Compliant Open Sheet")
+        ..on_press(() => {
+          let opened = sheet.open(key="audit_sheet", sh => {
+            @ui.column(sh)
+            ..style(
+              @layout.flex_column()
+              .with_size(@layout.percent(1.0), @layout.percent(1.0))
+              .with_padding(@layout.edges_uniform(16.0))
+              .with_gap(@layout.lp_px(12.0), @layout.lp_px(12.0)),
+            )
+            ..background(@ui.Color::rgb(0xff, 0xff, 0xff))
+            ..children(shc => {
+              @ui.static_button(shc, "S")
+              ..style(@layout.flex_row().with_size(@layout.px(28.0), @layout.px(28.0)))
+              ..background(@ui.Color::rgb(0x0f, 0x17, 0x2a))
+              ..text_color(@ui.Color::rgb(0xff, 0xff, 0xff))
+              ..a11y(label="Sheet Tiny Button")
+              .mount()
+              @ui.static_button(shc, "Open Modal")
+              ..style(@layout.flex_row().with_size(@layout.px(180.0), @layout.px(48.0)))
+              ..background(@ui.Color::rgb(0x0f, 0x17, 0x2a))
+              ..text_color(@ui.Color::rgb(0xff, 0xff, 0xff))
+              ..a11y(label="Compliant Open Modal")
+              ..on_press(() => {
+                let mopened = modal.present(key="audit_modal", md => {
+                  @ui.column(md)
+                  ..style(
+                    @layout.flex_column()
+                    .with_size(@layout.percent(1.0), @layout.percent(1.0))
+                    .with_padding(@layout.edges_uniform(16.0)),
+                  )
+                  ..background(@ui.Color::rgb(0xff, 0xff, 0xff))
+                  ..children(mc => {
+                    @ui.static_text(mc, "Modal Compliant Text")
+                    ..font_size(16.0)
+                    ..color(@ui.Color::rgb(0x0f, 0x17, 0x2a))
+                    ..a11y(label="Modal Ok Text")
+                    .mount()
+                  })
+                  .mount()
+                })
+                let _ = mopened
+              })
+              .mount()
+            })
+            .mount()
+          })
+          let _ = opened
+        })
+        .mount()
+
+        // 3. Injected low contrast text on white bg
+        @ui.static_text(c, "Low contrast caption")
+        ..font_size(14.0)
+        ..color(@ui.Color::rgb(0xcc, 0xcc, 0xcc))
+        ..a11y(label="Low Contrast Defect")
+        .mount()
+
+        // 4. Injected translucent backdrop composite low contrast text (white on rgba(0,0,0,0.2) over white => #CCCCCC)
+        @ui.box(c)
+        ..style(@layout.flex_column().with_size(@layout.px(240.0), @layout.px(48.0)))
+        ..background(@ui.Color::rgba(0x00, 0x00, 0x00, 0x33))
+        ..a11y(label="Translucent Card")
+        ..children(tc => {
+          @ui.static_text(tc, "White on 20% scrim")
+          ..font_size(14.0)
+          ..color(@ui.Color::rgb(0xff, 0xff, 0xff))
+          ..a11y(label="Composite Low Contrast Defect")
+          .mount()
+        })
+        .mount()
+
+        // 5. Compliant high contrast text - negative control
+        @ui.static_text(c, "Readable body copy")
+        ..font_size(14.0)
+        ..color(@ui.Color::rgb(0x0f, 0x17, 0x2a))
+        ..a11y(label="Compliant Body Text")
+        .mount()
+
+        // 6. Compliant large text (>= 18pt, ratio ~3.54:1 >= 3.0:1) - negative control
+        @ui.static_text(c, "Large Heading")
+        ..font_size(20.0)
+        ..color(@ui.Color::rgb(0x88, 0x88, 0x88))
+        ..a11y(label="Compliant Large Text")
+        .mount()
+
+        // 7. Injected truncated text (max_lines=1 + ellipsis)
+        @ui.static_text(c, "This is a deliberately very long single line label that must truncate cleanly")
+        ..style(@layout.flex_column().with_size(@layout.px(120.0), @layout.auto_dim()))
+        ..font_size(14.0)
+        ..max_lines(1)
+        ..ellipsis(true)
+        ..color(@ui.Color::rgb(0x0f, 0x17, 0x2a))
+        ..a11y(label="Truncated Text Defect")
+        .mount()
+      })
+      .mount()
+    })
+    .mount()
+
+    @ui.bottom_sheet(sctx, controller=sheet)
+    ..style(
+      @layout.flex_column()
+      .with_position(@layout.Position::Absolute)
+      .with_inset(
+        @layout.DimensionEdges::new(
+          @layout.px(220.0),
+          @layout.px(0.0),
+          @layout.px(0.0),
+          @layout.px(0.0),
+        ),
+      ),
+    )
+    ..a11y(label="Audit Sheet")
+    .mount()
+
+    @ui.modal_dialog(sctx, controller=modal)
+    ..style(
+      @layout.flex_column()
+      .with_position(@layout.Position::Absolute)
+      .with_inset(
+        @layout.DimensionEdges::new(
+          @layout.px(180.0),
+          @layout.px(24.0),
+          @layout.px(180.0),
+          @layout.px(24.0),
+        ),
+      ),
+    )
+    ..a11y(label="Audit Modal")
+    .mount()
+  })
+  .mount()
+}
+EOF
+m03_audit_out="$ext_root/m03_audit_build"
+mkdir -p "$m03_audit_out"
+node --input-type=module - "$BASIS_ROOT" "$m03_audit_mod" "$m03_audit_out" <<'MJS'
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import { pathToFileURL } from "node:url";
+
+const [, , basisRoot, extMod, outDir] = process.argv;
+execFileSync("bash", [
+  path.join(basisRoot, "scripts/preview-web-ui.sh"),
+  "--external-mod", extMod,
+  "--entry-pkg", "acme/m03_audit_preview/pages",
+  "--entry-fn", "audit_root",
+  "--build-only",
+  "--out", outDir,
+], { stdio: "pipe" });
+const bundleSrc = fs.readFileSync(path.join(outDir, "bundle.js"), "utf8");
+
+const mainMod = await import(pathToFileURL(path.join(basisRoot, "platforms/web_ui/main.js")).href);
+const insp = await import(pathToFileURL(path.join(basisRoot, "platforms/web_ui/inspector.js")).href);
+const wire = await import(pathToFileURL(path.join(basisRoot, "platforms/web_ui/wire.js")).href);
+
+// Direct math sanity checks on Porter-Duff + WCAG + overflow tolerance.
+const white = insp.unpackRgba(0xffffffff);
+const scrim = { r: 0, g: 0, b: 0, a: 0x33 / 255 };
+const comp = insp.sourceOver(white, scrim);
+assert(insp.contrastRatioFromColors(white, comp) < 2.0);
+assert.equal(insp.isLargeText(18, 400), true);
+assert.equal(insp.isLargeText(14, 700), true);
+assert.equal(insp.isLargeText(14, 400), false);
+assert(Math.abs(insp.computeContrastRatio(0x000000ff, 0xffffffff) - 21.0) < 0.05);
+const overflowHost = {
+  getRootChildren: () => [1],
+  getView: (id) => id === 1 ? {
+    viewId: 1, kind: wire.ViewKind.Text, parentId: 0, children: [], detached: false,
+    x: 0, y: 0, width: 100, height: 20, bgRgba: 0xffffffff, borderRgba: 0, borderWidth: 0, cornerRadius: 0,
+    opacity: 1, a11yRole: 2, a11yLabel: "Overflow Check", pointerEvents: false, clipsToBounds: false, a11yIsolated: false,
+    hasShapedText: true, shapedTextId: 10, text: "Hi", textRgba: 0x000000ff, fontSize: 14, el: {},
+  } : null,
+  getEnvironment: () => ({ width: 390, height: 844, darkMode: false }),
+  measurer: { get: () => ({ fontSize: 14, fontWeight: 400, maxLines: 0, ellipsis: false, truncated: false, width: 104, height: 18 }) },
+};
+assert.equal(insp.runUxAudit(overflowHost).byCategory.truncation.length, 1);
+overflowHost.measurer.get = () => ({ fontSize: 14, fontWeight: 400, maxLines: 0, ellipsis: false, truncated: false, width: 100.4, height: 20.4 });
+assert.equal(insp.runUxAudit(overflowHost).byCategory.truncation.length, 0, "within 0.5pt tolerance must not false-positive");
+
+const byId = new Map();
+const rafQueue = new Map();
+let rafId = 1;
+const makeEl = (tag, id = "") => {
+  const attrs = new Map();
+  const listeners = new Map();
+  const classes = new Set();
+  const style = {};
+  const el = {
+    tagName: tag.toUpperCase(), id, style, value: "", textContent: "", hidden: false,
+    scrollLeft: 0, scrollTop: 0, clientWidth: 390, clientHeight: 844, children: [], parentNode: null, className: "",
+    classList: {
+      add: (...ns) => ns.forEach((n) => n && classes.add(n)),
+      remove: (...ns) => ns.forEach((n) => classes.delete(n)),
+      contains: (n) => classes.has(n),
+    },
+    setAttribute: (k, v) => attrs.set(k, String(v)),
+    getAttribute: (k) => attrs.get(k) ?? null,
+    removeAttribute: (k) => attrs.delete(k),
+    appendChild: (c) => { c.parentNode = el; el.children.push(c); return c; },
+    removeChild: (c) => { const i = el.children.indexOf(c); if (i >= 0) el.children.splice(i, 1); c.parentNode = null; return c; },
+    addEventListener: (t, fn) => { if (!listeners.has(t)) listeners.set(t, []); listeners.get(t).push(fn); },
+    removeEventListener: (t, fn) => { const a = listeners.get(t); if (!a) return; const i = a.indexOf(fn); if (i >= 0) a.splice(i, 1); },
+    dispatch: (t, extra = {}) => {
+      const ev = { type: t, target: el, currentTarget: el, preventDefault() {}, stopPropagation() {}, ...extra };
+      for (const fn of (listeners.get(t) || []).slice()) fn(ev);
+    },
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: parseFloat(style.width || "390") || 390, height: parseFloat(style.height || "844") || 844 }),
+  };
+  if (id) byId.set(id, el);
+  return el;
+};
+const doc = {
+  body: makeEl("body"), head: makeEl("head"), activeElement: null,
+  createElement: (t) => makeEl(t), getElementById: (id) => byId.get(id) || null, querySelectorAll: () => [],
+};
+for (const [tag, id] of [
+  ["div", "basis-build-error"], ["span", "basis-build-error-loc"], ["div", "basis-build-error-msg"], ["pre", "basis-build-error-raw"],
+  ["span", "basis-hmr-status"], ["input", "basis-hmr-preserve"], ["button", "basis-replay-step"], ["span", "basis-replay-count"],
+  ["button", "basis-replay-reset"], ["button", "basis-replay-export"], ["button", "basis-replay-import"], ["input", "basis-replay-file"],
+  ["select", "basis-env-preset"], ["button", "basis-env-rotate"], ["span", "basis-env-dimensions"], ["input", "basis-env-fit"],
+  ["span", "basis-env-fit-scale"], ["button", "basis-env-dark"], ["input", "basis-env-safe-overlay"],
+  ["input", "basis-safe-top"], ["input", "basis-safe-left"], ["input", "basis-safe-bottom"], ["input", "basis-safe-right"],
+  ["input", "basis-env-keyboard"], ["span", "basis-env-keyboard-val"], ["button", "basis-env-keyboard-toggle"],
+  ["input", "basis-env-font-scale"], ["span", "basis-env-font-scale-val"], ["button", "basis-env-font-100"], ["button", "basis-env-font-135"],
+  ["button", "basis-inspect-toggle"], ["button", "basis-audit-toggle"], ["span", "basis-audit-count"],
+  ["aside", "basis-inspector-panel"], ["button", "basis-inspector-tab-inspect"], ["button", "basis-inspector-tab-audit"],
+  ["button", "basis-inspector-close"], ["div", "basis-inspector-pane-inspect"], ["div", "basis-inspector-pane-audit"],
+  ["input", "basis-tree-search"], ["button", "basis-tree-expand-all"], ["button", "basis-tree-collapse-all"],
+  ["div", "basis-inspector-tree"], ["div", "basis-inspector-detail"],
+  ["div", "basis-audit-summary"], ["div", "basis-audit-list"],
+  ["div", "basis-viewport-stage"], ["div", "basis-viewport-scaler"], ["div", "basis-viewport-frame"], ["div", "basis-viewport"],
+  ["div", "basis-safe-area-overlay"], ["div", "basis-keyboard-overlay"], ["div", "basis-audit-overlay"], ["div", "basis-inspector-overlay"],
+]) makeEl(tag, id);
+byId.get("basis-hmr-preserve").checked = true;
+byId.get("basis-env-fit").checked = true;
+
+const sandbox = {
+  console, Uint8Array, Uint16Array, Uint32Array, Int8Array, Int16Array, Int32Array,
+  Float32Array, Float64Array, DataView, ArrayBuffer, Math, Number, String, Boolean,
+  Object, Array, Map, Set, JSON, Error, TypeError, RangeError, Date, Promise,
+  setTimeout, clearTimeout,
+  document: doc, devicePixelRatio: 2,
+  location: { reload() {} },
+  matchMedia: () => ({ matches: false, addEventListener() {} }),
+  EventSource: class { addEventListener() {} close() {} },
+  addEventListener() {}, removeEventListener() {},
+  requestAnimationFrame: (cb) => { const id = rafId++; rafQueue.set(id, cb); return id; },
+  cancelAnimationFrame: (id) => rafQueue.delete(id),
+};
+sandbox.globalThis = sandbox; sandbox.self = sandbox; sandbox.window = sandbox;
+const drainRaf = () => { const cbs = Array.from(rafQueue.values()); rafQueue.clear(); for (const cb of cbs) cb(16); };
+
+const state = await mainMod.bootWebPreview(sandbox, {
+  loadBundle: async (url) => {
+    vm.runInNewContext(bundleSrc, sandbox, { filename: url });
+    return sandbox.__BASIS_UI_BRIDGE__;
+  },
+});
+drainRaf();
+
+// Phase A: Base layer active -> MUST detect all 4 injected defects & 0 false positives on compliant controls.
+state.inspector.setAuditEnabled(true);
+const baseAudit = state.inspector.getLastAudit();
+const baseLabels = new Set(baseAudit.issues.map((i) => i.a11yLabel));
+assert(baseLabels.has("Tiny Defect Button"), "must detect <44pt button");
+assert(baseLabels.has("Low Contrast Defect"), "must detect low contrast text on white bg");
+assert(baseLabels.has("Composite Low Contrast Defect"), "must detect Porter-Duff composite low contrast text");
+assert(baseLabels.has("Truncated Text Defect"), "must detect max_lines/ellipsis truncated text");
+assert(!baseLabels.has("Compliant Open Sheet"), "must NOT flag >=44pt button");
+assert(!baseLabels.has("Compliant Body Text"), "must NOT flag high contrast body text");
+assert(!baseLabels.has("Compliant Large Text"), "must NOT flag compliant large text (>=18pt, >=3.0:1)");
+assert(!baseLabels.has("Sheet Tiny Button"), "closed BottomSheet defects must NOT be scanned");
+assert.equal(baseAudit.byCategory.touch_target.length, 1);
+assert.equal(baseAudit.byCategory.contrast.length, 2);
+assert.equal(baseAudit.byCategory.truncation.length, 1);
+assert.equal(byId.get("basis-audit-overlay").children.length, 4);
+
+// Click an Audit list item -> auto-enables Inspect & selects corresponding node.
+const firstItem = byId.get("basis-audit-list").children[0];
+assert(firstItem);
+firstItem.dispatch("click");
+assert.equal(state.inspector.isInspectEnabled(), true);
+assert.equal(state.inspector.getSelectedViewId(), Number(firstItem.getAttribute("data-audit-list-view-id")));
+
+// Phase B: Open BottomSheet -> base defects are a11y_isolated and MUST have 0 false positives.
+state.inspector.setInspectEnabled(false);
+state.host.findByLabel("Compliant Open Sheet").el.dispatch("click");
+drainRaf();
+const sheetAudit = state.inspector.runAudit();
+const sheetLabels = new Set(sheetAudit.issues.map((i) => i.a11yLabel));
+assert(sheetAudit.isolatedCount > 0, "base layer must be recorded as isolated");
+assert(sheetLabels.has("Sheet Tiny Button"), "active BottomSheet tiny button must be detected");
+assert(!sheetLabels.has("Tiny Defect Button"), "isolated base tiny button must NOT be flagged");
+assert(!sheetLabels.has("Low Contrast Defect"), "isolated base contrast defect must NOT be flagged");
+assert(!sheetLabels.has("Composite Low Contrast Defect"), "isolated base composite defect must NOT be flagged");
+assert(!sheetLabels.has("Truncated Text Defect"), "isolated base truncation defect must NOT be flagged");
+assert(!sheetLabels.has("Compliant Open Modal"), "compliant >=44pt sheet button must NOT be flagged");
+
+// Phase C: Open ModalDialog on top of BottomSheet -> two-tier isolation yields 0 issues!
+state.host.findByLabel("Compliant Open Modal").el.dispatch("click");
+drainRaf();
+const modalAudit = state.inspector.runAudit();
+assert.equal(modalAudit.issues.length, 0, "active ModalDialog with compliant content must report 0 issues across isolated sheet & base");
+
+state.inspector.dispose();
+state.toolbar.dispose();
+assert.equal(state.host.dispose().ok, true);
+console.log("    [PASS] M-03 2/3: UX Audit 100% detected tiny target, contrast, Porter-Duff composite & truncation with 0 false positives across compliant/BottomSheet/ModalDialog layers.");
+MJS
+m03_inspector_passed=$((m03_inspector_passed + 1))
+
+echo "==> [web_ui Q-02 M-03 3/3] Verifying live --watch HMR + env combo (Dark + 1.35x + scaled) synced with Inspector & UX Audit..."
+m03_hmr_mod="$ext_root/m03_hmr_inspector_mod"
+mkdir -p "$m03_hmr_mod/src/pages"
+cat > "$m03_hmr_mod/moon.mod" <<'EOF'
+name = "acme/m03_hmr_inspector"
+version = "0.1.0"
+source = "src"
+
+import {
+  "fluxionlab/basis@0.1.0",
+  "fluxionlab/layout@0.1.0",
+}
+EOF
+cat > "$m03_hmr_mod/src/pages/moon.pkg" <<'EOF'
+import {
+  "fluxionlab/basis/ui",
+  "fluxionlab/layout",
+}
+EOF
+cat > "$m03_hmr_mod/src/pages/root.mbt" <<'EOF'
+///|
+pub fn inspector_hmr_root(ctx : @ui.ViewCtx) -> Unit {
+  @ui.column(ctx)
+  ..style(
+    @layout.flex_column()
+    .with_size(@layout.percent(1.0), @layout.percent(1.0))
+    .with_padding(@layout.edges_uniform(16.0))
+    .with_gap(@layout.lp_px(12.0), @layout.lp_px(12.0)),
+  )
+  ..bind_background(() => {
+    if ctx.dark_mode() {
+      @ui.Color::rgb(0x0f, 0x17, 0x2a)
+    } else {
+      @ui.Color::rgb(0xf8, 0xfa, 0xfc)
+    }
+  })
+  ..a11y(label="Inspector HMR Root")
+  ..children(c => {
+    @ui.box(c)
+    ..style(@layout.flex_column().with_size(@layout.px(220.0), @layout.px(64.0)))
+    ..corner_radius(8.0)
+    ..background(@ui.Color::rgb(0x25, 0x63, 0xeb))
+    ..a11y(label="Inspector Target Card")
+    .mount()
+    @ui.static_button(c, "Hi")
+    ..style(@layout.flex_row().with_size(@layout.px(32.0), @layout.px(32.0)))
+    ..background(@ui.Color::rgb(0x1d, 0x4e, 0xd8))
+    ..text_color(@ui.Color::rgb(0xff, 0xff, 0xff))
+    ..a11y(label="Small HMR Button")
+    .mount()
+  })
+  .mount()
+}
+EOF
+m03_hmr_log="$ext_root/m03_hmr_serve.log"
+bash "$BASIS_ROOT/scripts/preview-web-ui.sh" \
+  --external-mod "$m03_hmr_mod" \
+  --entry-pkg "acme/m03_hmr_inspector/pages" \
+  --entry-fn "inspector_hmr_root" \
+  --port 0 \
+  --watch >"$m03_hmr_log" 2>&1 &
+m03_hmr_pid=$!
+bg_pids+=("$m03_hmr_pid")
+m03_port=""
+for _ in $(seq 1 120); do
+  if ! kill -0 "$m03_hmr_pid" 2>/dev/null; then
+    echo "error: m03 HMR watch server exited early" >&2
+    cat "$m03_hmr_log" >&2
+    exit 1
+  fi
+  if grep -Eo 'http://127\.0\.0\.1:[0-9]+/' "$m03_hmr_log" >/dev/null 2>&1; then
+    m03_port="$(grep -Eo 'http://127\.0\.0\.1:[0-9]+/' "$m03_hmr_log" | head -n 1 | sed -E 's#http://127\.0\.0\.1:([0-9]+)/#\1#')"
+    break
+  fi
+  sleep 0.25
+done
+[[ -n "$m03_port" ]] || { echo "error: m03 HMR server did not print URL" >&2; cat "$m03_hmr_log" >&2; exit 1; }
+
+node --input-type=module - "$BASIS_ROOT" "http://127.0.0.1:${m03_port}" "$m03_hmr_mod/src/pages/root.mbt" <<'MJS'
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import http from "node:http";
+import path from "node:path";
+import vm from "node:vm";
+import { pathToFileURL } from "node:url";
+
+const [, , basisRoot, baseUrl, rootMbtPath] = process.argv;
+const mainMod = await import(pathToFileURL(path.join(basisRoot, "platforms/web_ui/main.js")).href);
+
+const fetchText = (url) => new Promise((resolve, reject) => {
+  http.get(url, (res) => {
+    const chunks = [];
+    res.on("data", (d) => chunks.push(d));
+    res.on("end", () => resolve({ status: res.statusCode, body: Buffer.concat(chunks).toString("utf8") }));
+  }).on("error", reject);
+});
+const openSse = (url) => {
+  const queue = [];
+  const waiters = [];
+  let req = null;
+  let buf = "";
+  const push = (ev) => { const w = waiters.shift(); if (w) w(ev); else queue.push(ev); };
+  req = http.get(url, (res) => {
+    res.setEncoding("utf8");
+    res.on("data", (chunk) => {
+      buf += chunk;
+      let idx;
+      while ((idx = buf.indexOf("\n\n")) >= 0) {
+        const block = buf.slice(0, idx);
+        buf = buf.slice(idx + 2);
+        let event = "message";
+        let data = "";
+        for (const line of block.split("\n")) {
+          if (line.startsWith("event:")) event = line.slice(6).trim();
+          else if (line.startsWith("data:")) data += line.slice(5).trim();
+        }
+        if (data) {
+          try { push({ event, data: JSON.parse(data) }); } catch { push({ event, data }); }
+        }
+      }
+    });
+  });
+  return {
+    next(pred, label, timeoutMs = 45000) {
+      return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error(`SSE timeout: ${label}`)), timeoutMs);
+        const loop = () => {
+          while (queue.length > 0) {
+            const ev = queue.shift();
+            if (pred(ev)) { clearTimeout(timer); resolve(ev); return; }
+          }
+          waiters.push((ev) => {
+            if (pred(ev)) { clearTimeout(timer); resolve(ev); }
+            else loop();
+          });
+        };
+        loop();
+      });
+    },
+    close() { if (req) req.destroy(); },
+  };
+};
+
+const byId = new Map();
+const rafQueue = new Map();
+let rafId = 1;
+const makeEl = (tag, id = "") => {
+  const attrs = new Map();
+  const listeners = new Map();
+  const classes = new Set();
+  const style = {};
+  const el = {
+    tagName: tag.toUpperCase(), id, style, value: "", textContent: "", hidden: false,
+    scrollLeft: 0, scrollTop: 0, clientWidth: 390, clientHeight: 844, children: [], parentNode: null, className: "",
+    classList: {
+      add: (...ns) => ns.forEach((n) => n && classes.add(n)),
+      remove: (...ns) => ns.forEach((n) => classes.delete(n)),
+      contains: (n) => classes.has(n),
+    },
+    setAttribute: (k, v) => attrs.set(k, String(v)),
+    getAttribute: (k) => attrs.get(k) ?? null,
+    removeAttribute: (k) => attrs.delete(k),
+    appendChild: (c) => { c.parentNode = el; el.children.push(c); return c; },
+    removeChild: (c) => { const i = el.children.indexOf(c); if (i >= 0) el.children.splice(i, 1); c.parentNode = null; return c; },
+    addEventListener: (t, fn) => { if (!listeners.has(t)) listeners.set(t, []); listeners.get(t).push(fn); },
+    removeEventListener: (t, fn) => { const a = listeners.get(t); if (!a) return; const i = a.indexOf(fn); if (i >= 0) a.splice(i, 1); },
+    dispatch: (t, extra = {}) => {
+      const ev = { type: t, target: el, currentTarget: el, preventDefault() {}, stopPropagation() {}, ...extra };
+      for (const fn of (listeners.get(t) || []).slice()) fn(ev);
+    },
+    getBoundingClientRect: () => ({ left: 0, top: 0, width: parseFloat(style.width || "390") || 390, height: parseFloat(style.height || "844") || 844 }),
+  };
+  if (id) byId.set(id, el);
+  return el;
+};
+const doc = {
+  body: makeEl("body"), head: makeEl("head"), activeElement: null,
+  createElement: (t) => makeEl(t), getElementById: (id) => byId.get(id) || null, querySelectorAll: () => [],
+};
+for (const [tag, id] of [
+  ["div", "basis-build-error"], ["span", "basis-build-error-loc"], ["div", "basis-build-error-msg"], ["pre", "basis-build-error-raw"],
+  ["span", "basis-hmr-status"], ["input", "basis-hmr-preserve"], ["button", "basis-replay-step"], ["span", "basis-replay-count"],
+  ["button", "basis-replay-reset"], ["button", "basis-replay-export"], ["button", "basis-replay-import"], ["input", "basis-replay-file"],
+  ["select", "basis-env-preset"], ["button", "basis-env-rotate"], ["span", "basis-env-dimensions"], ["input", "basis-env-fit"],
+  ["span", "basis-env-fit-scale"], ["button", "basis-env-dark"], ["input", "basis-env-safe-overlay"],
+  ["input", "basis-safe-top"], ["input", "basis-safe-left"], ["input", "basis-safe-bottom"], ["input", "basis-safe-right"],
+  ["input", "basis-env-keyboard"], ["span", "basis-env-keyboard-val"], ["button", "basis-env-keyboard-toggle"],
+  ["input", "basis-env-font-scale"], ["span", "basis-env-font-scale-val"], ["button", "basis-env-font-100"], ["button", "basis-env-font-135"],
+  ["button", "basis-inspect-toggle"], ["button", "basis-audit-toggle"], ["span", "basis-audit-count"],
+  ["aside", "basis-inspector-panel"], ["button", "basis-inspector-tab-inspect"], ["button", "basis-inspector-tab-audit"],
+  ["button", "basis-inspector-close"], ["div", "basis-inspector-pane-inspect"], ["div", "basis-inspector-pane-audit"],
+  ["input", "basis-tree-search"], ["button", "basis-tree-expand-all"], ["button", "basis-tree-collapse-all"],
+  ["div", "basis-inspector-tree"], ["div", "basis-inspector-detail"],
+  ["div", "basis-audit-summary"], ["div", "basis-audit-list"],
+  ["div", "basis-viewport-stage"], ["div", "basis-viewport-scaler"], ["div", "basis-viewport-frame"], ["div", "basis-viewport"],
+  ["div", "basis-safe-area-overlay"], ["div", "basis-keyboard-overlay"], ["div", "basis-audit-overlay"], ["div", "basis-inspector-overlay"],
+]) makeEl(tag, id);
+byId.get("basis-hmr-preserve").checked = true;
+byId.get("basis-env-fit").checked = true;
+
+const sandbox = {
+  console, Uint8Array, Uint16Array, Uint32Array, Int8Array, Int16Array, Int32Array,
+  Float32Array, Float64Array, DataView, ArrayBuffer, Math, Number, String, Boolean,
+  Object, Array, Map, Set, JSON, Error, TypeError, RangeError, Date, Promise,
+  setTimeout, clearTimeout,
+  document: doc, devicePixelRatio: 2,
+  location: { reload() {} },
+  matchMedia: () => ({ matches: false, addEventListener() {} }),
+  EventSource: class { addEventListener() {} close() {} },
+  addEventListener() {}, removeEventListener() {},
+  requestAnimationFrame: (cb) => { const id = rafId++; rafQueue.set(id, cb); return id; },
+  cancelAnimationFrame: (id) => rafQueue.delete(id),
+};
+sandbox.globalThis = sandbox; sandbox.self = sandbox; sandbox.window = sandbox;
+const drainRaf = () => { const cbs = Array.from(rafQueue.values()); rafQueue.clear(); for (const cb of cbs) cb(16); };
+
+const sse = openSse(`${baseUrl}/__events`);
+try {
+  const state = await mainMod.bootWebPreview(sandbox, {
+    loadBundle: async (url) => {
+      const res = await fetchText(`${baseUrl}${url}`);
+      assert.equal(res.status, 200);
+      vm.runInNewContext(res.body, sandbox, { filename: url });
+      return sandbox.__BASIS_UI_BRIDGE__;
+    },
+  });
+  drainRaf();
+
+  // Enable Dark + 1.35x + Inspect + Audit, select target card V1 (#2563EB).
+  state.toolbar.setDarkMode(true);
+  state.toolbar.setFontScale(1.35);
+  drainRaf();
+  state.inspector.setInspectEnabled(true);
+  state.inspector.setAuditEnabled(true);
+
+  const cardV1 = state.host.findByLabel("Inspector Target Card");
+  assert(cardV1);
+  state.inspector.selectView(cardV1.viewId);
+  const bgRowV1 = byId.get("basis-inspector-detail").children.find((e) => e.getAttribute("data-color-field") === "background");
+  assert.equal(bgRowV1.getAttribute("data-color-hex"), "#2563EB");
+  assert.equal(state.inspector.getLastAudit().byCategory.touch_target.length, 1);
+
+  // Trigger real --watch HMR changing card color (#2563EB -> #10B981) and fixing small button (32x32 -> 120x48).
+  const v1Mbt = fs.readFileSync(rootMbtPath, "utf8");
+  const v2Mbt = v1Mbt
+    .replace("@ui.Color::rgb(0x25, 0x63, 0xeb)", "@ui.Color::rgb(0x10, 0xb9, 0x81)")
+    .replace("@layout.px(32.0), @layout.px(32.0)", "@layout.px(120.0), @layout.px(48.0)");
+  assert(v2Mbt !== v1Mbt);
+  fs.writeFileSync(rootMbtPath, v2Mbt);
+
+  const reloadV2 = await sse.next((e) => e.event === "reload", "M-03 HMR reload");
+  assert.equal(reloadV2.data.kind, "bundle");
+  const hmrRes = await state.hotReload(reloadV2.data);
+  drainRaf();
+  assert.equal(hmrRes.disposeResult.ok, true);
+  assert.equal(hmrRes.replayResult.ok, true);
+
+  // Verify Inspector auto-synced to V2 color & Audit cleared fixed touch target!
+  const cardV2 = state.host.findByLabel("Inspector Target Card");
+  assert(cardV2);
+  state.inspector.selectView(cardV2.viewId);
+  const bgRowV2 = byId.get("basis-inspector-detail").children.find((e) => e.getAttribute("data-color-field") === "background");
+  assert.equal(bgRowV2.getAttribute("data-color-hex"), "#10B981");
+  assert.equal(bgRowV2.getAttribute("data-color-moonbit"), "Color::rgb(0x10, 0xB9, 0x81)");
+  assert.equal(state.inspector.getLastAudit().byCategory.touch_target.length, 0, "fixed V2 button must clear touch_target issue");
+  assert.equal(state.host.getEnvironment().darkMode, true);
+  assert.equal(state.host.getEnvironment().fontScale, 1.35);
+
+  state.inspector.dispose();
+  state.toolbar.dispose();
+  assert.equal(state.inspector.getState().totalListenerCount, 0);
+  assert.equal(state.host.dispose().ok, true);
+  console.log("    [PASS] M-03 3/3: Live --watch HMR + env combo synced cleanly with Inspector dual color formats & UX Audit re-scan.");
+} finally {
+  sse.close();
+}
+MJS
+kill -TERM "$m03_hmr_pid" 2>/dev/null || true
+wait "$m03_hmr_pid" 2>/dev/null || true
+m03_inspector_passed=$((m03_inspector_passed + 1))
+
 m01_remaining=$((7 - m01_passed))
 m02_remaining=$((4 - m02_passed))
 m03_web_remaining=$((2 - m03_passed))
 m01_replay_remaining=$((5 - m01_replay_passed))
 m02_env_remaining=$((4 - m02_env_passed))
-echo "==> [web_ui] Summary: passed=$((m01_passed + m02_passed + m03_passed + m01_replay_passed + m02_env_passed)) failed=$((m01_failed + m02_failed + m03_failed + m01_replay_failed + m02_env_failed)) unknown=$((m01_unknown + m02_unknown + m03_unknown + m01_replay_unknown + m02_env_unknown)) m01_checks_passed=${m01_passed}/7 m01_checks_remaining=${m01_remaining} m02_capabilities_passed=${m02_passed}/4 m02_capabilities_remaining=${m02_remaining} m03_gates_passed=${m03_passed}/2 m03_web_gates_remaining=${m03_web_remaining} m01_replay_checks_passed=${m01_replay_passed}/5 m01_replay_checks_remaining=${m01_replay_remaining} m02_env_checks_passed=${m02_env_passed}/4 m02_env_checks_remaining=${m02_env_remaining}"
-if [[ "$m01_failed" -ne 0 || "$m01_unknown" -ne 0 || "$m02_failed" -ne 0 || "$m02_unknown" -ne 0 || "$m03_failed" -ne 0 || "$m03_unknown" -ne 0 || "$m01_replay_failed" -ne 0 || "$m01_replay_unknown" -ne 0 || "$m02_env_failed" -ne 0 || "$m02_env_unknown" -ne 0 ]]; then
+m03_inspector_remaining=$((3 - m03_inspector_passed))
+echo "==> [web_ui] Summary: passed=$((m01_passed + m02_passed + m03_passed + m01_replay_passed + m02_env_passed + m03_inspector_passed)) failed=$((m01_failed + m02_failed + m03_failed + m01_replay_failed + m02_env_failed + m03_inspector_failed)) unknown=$((m01_unknown + m02_unknown + m03_unknown + m01_replay_unknown + m02_env_unknown + m03_inspector_unknown)) m01_checks_passed=${m01_passed}/7 m01_checks_remaining=${m01_remaining} m02_capabilities_passed=${m02_passed}/4 m02_capabilities_remaining=${m02_remaining} m03_gates_passed=${m03_passed}/2 m03_web_gates_remaining=${m03_web_remaining} m01_replay_checks_passed=${m01_replay_passed}/5 m01_replay_checks_remaining=${m01_replay_remaining} m02_env_checks_passed=${m02_env_passed}/4 m02_env_checks_remaining=${m02_env_remaining} m03_inspector_gates_passed=${m03_inspector_passed}/3 m03_inspector_gates_remaining=${m03_inspector_remaining}"
+if [[ "$m01_failed" -ne 0 || "$m01_unknown" -ne 0 || "$m02_failed" -ne 0 || "$m02_unknown" -ne 0 || "$m03_failed" -ne 0 || "$m03_unknown" -ne 0 || "$m01_replay_failed" -ne 0 || "$m01_replay_unknown" -ne 0 || "$m02_env_failed" -ne 0 || "$m02_env_unknown" -ne 0 || "$m03_inspector_failed" -ne 0 || "$m03_inspector_unknown" -ne 0 ]]; then
   exit 1
 fi

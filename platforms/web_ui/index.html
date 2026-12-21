@@ -35,6 +35,12 @@
           <button id="basis-replay-import" type="button" class="basis-tb-btn" title="Import and replay a trace JSON file">Import</button>
           <input id="basis-replay-file" type="file" accept="application/json,.json" hidden />
         </div>
+        <div class="basis-toolbar-group basis-toolbar-devtools-group">
+          <button id="basis-inspect-toggle" type="button" class="basis-tb-btn" title="Toggle visual Inspect mode (box model, spacing rulers, tree & styles)" aria-pressed="false">Inspect</button>
+          <button id="basis-audit-toggle" type="button" class="basis-tb-btn" title="Run UX & WCAG accessibility audit overlay on active layer" aria-pressed="false">
+            Audit <span id="basis-audit-count" class="basis-tb-count">0</span>
+          </button>
+        </div>
       </div>
       <div id="basis-env-bar" class="basis-toolbar-row basis-env-bar" role="group" aria-label="Device Environment Controls">
         <div class="basis-toolbar-group">
@@ -77,14 +83,40 @@
         </div>
       </div>
     </header>
-    <div id="basis-viewport-stage" class="basis-viewport-stage">
-      <div id="basis-viewport-scaler" class="basis-viewport-scaler">
-        <div id="basis-viewport-frame" class="basis-viewport-frame" data-visual-scale="1" data-orientation="portrait">
-          <div id="basis-viewport" class="basis-viewport"></div>
-          <div id="basis-safe-area-overlay" class="basis-safe-area-overlay" hidden aria-hidden="true"></div>
-          <div id="basis-keyboard-overlay" class="basis-keyboard-overlay" hidden aria-hidden="true"></div>
+    <div class="basis-workspace">
+      <div id="basis-viewport-stage" class="basis-viewport-stage">
+        <div id="basis-viewport-scaler" class="basis-viewport-scaler">
+          <div id="basis-viewport-frame" class="basis-viewport-frame" data-visual-scale="1" data-orientation="portrait">
+            <div id="basis-viewport" class="basis-viewport"></div>
+            <div id="basis-safe-area-overlay" class="basis-safe-area-overlay" hidden aria-hidden="true"></div>
+            <div id="basis-keyboard-overlay" class="basis-keyboard-overlay" hidden aria-hidden="true"></div>
+            <div id="basis-audit-overlay" class="basis-audit-overlay" hidden aria-hidden="true"></div>
+            <div id="basis-inspector-overlay" class="basis-inspector-overlay" hidden aria-hidden="true"></div>
+          </div>
         </div>
       </div>
+      <aside id="basis-inspector-panel" class="basis-inspector-panel" hidden aria-label="Inspector and UX Audit Panel">
+        <div class="basis-inspector-header">
+          <div class="basis-inspector-tabs" role="tablist">
+            <button id="basis-inspector-tab-inspect" type="button" class="basis-tb-btn basis-tb-btn-sm" role="tab" aria-selected="true" data-active="true">Inspector</button>
+            <button id="basis-inspector-tab-audit" type="button" class="basis-tb-btn basis-tb-btn-sm" role="tab" aria-selected="false">Audit</button>
+          </div>
+          <button id="basis-inspector-close" type="button" class="basis-tb-btn basis-tb-btn-sm" title="Close panel" aria-label="Close Inspector Panel">×</button>
+        </div>
+        <div id="basis-inspector-pane-inspect" class="basis-inspector-pane" role="tabpanel">
+          <div class="basis-tree-controls">
+            <input id="basis-tree-search" type="search" class="basis-tree-search" placeholder="Filter by id, kind, a11y label..." aria-label="Filter view tree" />
+            <button id="basis-tree-expand-all" type="button" class="basis-tb-btn basis-tb-btn-sm" title="Expand all">+</button>
+            <button id="basis-tree-collapse-all" type="button" class="basis-tb-btn basis-tb-btn-sm" title="Collapse all">−</button>
+          </div>
+          <div id="basis-inspector-tree" class="basis-inspector-tree" role="tree" aria-label="View Tree"></div>
+          <div id="basis-inspector-detail" class="basis-inspector-detail" aria-label="Selected View Details"></div>
+        </div>
+        <div id="basis-inspector-pane-audit" class="basis-inspector-pane" role="tabpanel" hidden>
+          <div id="basis-audit-summary" class="basis-audit-summary" role="status" aria-live="polite">Audit idle</div>
+          <div id="basis-audit-list" class="basis-audit-list" aria-label="UX Audit Issues"></div>
+        </div>
+      </aside>
     </div>
   </main>
   <script type="module" src="/main.js"></script>
