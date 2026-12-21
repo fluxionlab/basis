@@ -4,6 +4,7 @@ import {
   IMAGE_FORMAT_PNG,
   IMAGE_FORMAT_RGBA8,
   MAX_IMAGE_ID,
+  NavTransactionPhase,
   UplinkKind,
   VIEW_KIND_NAMES,
   ViewKind,
@@ -236,6 +237,13 @@ export function createBasisWebHost(options = {}) {
   const registeredImages = new Map();
   const activeObjectUrls = new Set();
   const pendingTimers = new Set();
+  const nextNavTxByViewId = new Map();
+  let activeNavGesture = null;
+  let suppressNextDragClickView = null;
+  let suppressNextDragClickTimer = null;
+  let lastHandledGestureMoveEvent = null;
+  let lastHandledGestureEndEvent = null;
+  let lastHandledEscapeEvent = null;
   let nextImageRegSeq = 1;
   let focusedTextViewId = 0;
 
@@ -249,6 +257,8 @@ export function createBasisWebHost(options = {}) {
   let textSubmitsSent = 0;
   let blurOnTapCount = 0;
   let blurOnScrollCount = 0;
+  let navTransactionsSent = 0;
+  let focusRestoreCount = 0;
 
   function scheduleTimeout(fn, delayMs = 0) {
     const setT = win && typeof win.setTimeout === "function" ? win.setTimeout : setTimeout;
@@ -673,14 +683,524 @@ export function createBasisWebHost(options = {}) {
     return null;
   }
 
-  function clearTextInputCompositionAndFocus(view) {
-    const wasComposing = view.isComposing;
+  function resetTextInputComposition(view) {
+    const wasComposing = Boolean(view.isComposing);
     view.isComposing = false;
     view.markedStart = -1;
     view.markedEnd = -1;
+    return wasComposing;
+  }
+
+  function clearTextInputCompositionAndFocus(view) {
+    const wasComposing = resetTextInputComposition(view);
     view.lastFocused = false;
+    view.savedFocusForRestore = false;
     if (focusedTextViewId === view.viewId) focusedTextViewId = 0;
     return wasComposing;
+  }
+
+  function isBottomSheetOpen(view) {
+    return Boolean(
+      view &&
+      view.kind === ViewKind.BottomSheet &&
+      view.navOverlayProps &&
+      view.navOverlayProps.sheetOpen
+    );
+  }
+
+  function isModalDialogOpen(view) {
+    return Boolean(
+      view &&
+      view.kind === ViewKind.ModalDialog &&
+      view.navOverlayProps &&
+      view.navOverlayProps.activePageViewId > 0
+    );
+  }
+
+  function isClosedModalOrSheet(view) {
+    if (!view) return false;
+    if (view.kind === ViewKind.ModalDialog) return !isModalDialogOpen(view);
+    if (view.kind === ViewKind.BottomSheet) return !isBottomSheetOpen(view);
+    return false;
+  }
+
+  function isModalActivelyIsolating(view) {
+    return Boolean(
+      view &&
+      view.kind === ViewKind.ModalDialog &&
+      !view.detached &&
+      view.parentId >= 0 &&
+      isModalDialogOpen(view) &&
+      view.navOverlayProps &&
+      view.navOverlayProps.modalA11yIsolate
+    );
+  }
+
+  function isSheetActivelyIsolating(view) {
+    return Boolean(
+      view &&
+      view.kind === ViewKind.BottomSheet &&
+      !view.detached &&
+      view.parentId >= 0 &&
+      isBottomSheetOpen(view) &&
+      view.navOverlayProps &&
+      view.navOverlayProps.modalA11yIsolate
+    );
+  }
+
+  function isInIsolatedSubtree(view) {
+    let cur = view;
+    let guard = 0;
+    while (cur && guard < 1024) {
+      if (cur.a11yIsolated) return true;
+      cur = cur.parentId > 0 ? views.get(cur.parentId) || null : null;
+      guard += 1;
+    }
+    return false;
+  }
+
+  function wantsPointerHits(view) {
+    if (!view) return false;
+    if (view.pointerEvents === true) return true;
+    if (defaultPointerEventsForKind(view.kind)) return true;
+    if (view.kind === ViewKind.NavigationStack) return true;
+    if (view.kind === ViewKind.BottomSheet) return isBottomSheetOpen(view);
+    if (view.kind === ViewKind.ModalDialog) return isModalDialogOpen(view);
+    return false;
+  }
+
+  function getChildIdsForParent(parentId) {
+    if (parentId === 0) return rootChildren;
+    const parent = views.get(parentId);
+    return parent ? parent.children : null;
+  }
+
+  function noteObservedNavTxId(viewId, txId) {
+    if (viewId <= 0 || txId <= 0) return;
+    const cur = nextNavTxByViewId.get(viewId) || 1;
+    const nextMin = txId < 0x7fffffff ? txId + 1 : 0x7fffffff;
+    if (nextMin > cur) {
+      nextNavTxByViewId.set(viewId, nextMin);
+    }
+  }
+
+  function allocateNavTxId(viewId) {
+    if (viewId <= 0) return 0;
+    const cur = nextNavTxByViewId.get(viewId) || 1;
+    const next = cur < 0x7fffffff ? cur + 1 : 1;
+    nextNavTxByViewId.set(viewId, next);
+    return cur;
+  }
+
+  function canStartNavTransaction(view) {
+    if (!view || disposed || view.detached || isInIsolatedSubtree(view)) return false;
+    if (view.kind === ViewKind.NavigationStack) {
+      return (
+        view.children.length > 1 ||
+        Boolean(view.navOverlayProps && view.navOverlayProps.modalA11yIsolate)
+      );
+    }
+    if (view.kind === ViewKind.BottomSheet) {
+      return isBottomSheetOpen(view);
+    }
+    if (view.kind === ViewKind.ModalDialog) {
+      return isModalDialogOpen(view);
+    }
+    return false;
+  }
+
+  function beginNavTransaction(view) {
+    if (!canStartNavTransaction(view) || view.activeGestureTxId > 0) return 0;
+    const txId = allocateNavTxId(view.viewId);
+    if (txId <= 0) return 0;
+    const ok = sendEvent(UplinkKind.NavTransaction, view.viewId, {
+      phase: NavTransactionPhase.Start,
+      transactionId: txId,
+      progress: 0,
+    });
+    if (!ok) return 0;
+    navTransactionsSent += 1;
+    view.activeGestureTxId = txId;
+    requestFrame(instanceId);
+    return txId;
+  }
+
+  function updateNavTransactionProgress(view, progress) {
+    if (!view || disposed || view.activeGestureTxId <= 0) return false;
+    const ok = sendEvent(UplinkKind.NavTransaction, view.viewId, {
+      phase: NavTransactionPhase.Progress,
+      transactionId: view.activeGestureTxId,
+      progress: clampDouble(progress, 0, 1),
+    });
+    if (ok) {
+      navTransactionsSent += 1;
+      requestFrame(instanceId);
+    }
+    return ok;
+  }
+
+  function commitNavTransaction(view) {
+    if (!view) return false;
+    const txId = view.activeGestureTxId;
+    view.activeGestureTxId = 0;
+    if (disposed || txId <= 0) return false;
+    const ok = sendEvent(UplinkKind.NavTransaction, view.viewId, {
+      phase: NavTransactionPhase.Commit,
+      transactionId: txId,
+      progress: 0,
+    });
+    if (ok) {
+      navTransactionsSent += 1;
+      requestFrame(instanceId);
+    }
+    return ok;
+  }
+
+  function cancelNavTransaction(view) {
+    if (!view) return false;
+    const txId = view.activeGestureTxId;
+    view.activeGestureTxId = 0;
+    if (disposed || txId <= 0) return false;
+    const ok = sendEvent(UplinkKind.NavTransaction, view.viewId, {
+      phase: NavTransactionPhase.Cancel,
+      transactionId: txId,
+      progress: 0,
+    });
+    if (ok) {
+      navTransactionsSent += 1;
+      requestFrame(instanceId);
+    }
+    return ok;
+  }
+
+  function releaseFocusForIsolationInSubtree(rootView, pendingSnapshotsOut = null) {
+    if (!rootView) return;
+    if (rootView.kind === ViewKind.TextField || rootView.kind === ViewKind.MultilineTextField) {
+      const isCurrentlyFocused =
+        doc.activeElement === rootView.el ||
+        rootView.lastFocused ||
+        focusedTextViewId === rootView.viewId;
+      if (isCurrentlyFocused) {
+        const text = typeof rootView.el.value === "string" ? rootView.el.value : "";
+        const len = text.length;
+        const rawStart = typeof rootView.el.selectionStart === "number" ? rootView.el.selectionStart : len;
+        const rawEnd = typeof rootView.el.selectionEnd === "number" ? rootView.el.selectionEnd : rawStart;
+        rootView.savedSelStart = Math.max(0, Math.min(rawStart | 0, len));
+        rootView.savedSelEnd = Math.max(rootView.savedSelStart, Math.min(rawEnd | 0, len));
+        const wasComposing = resetTextInputComposition(rootView);
+        if (wasComposing) {
+          if (pendingSnapshotsOut) {
+            pendingSnapshotsOut.push(rootView);
+          } else {
+            emitTextInputSnapshot(rootView, true);
+          }
+        }
+        rootView.savedFocusForRestore = true;
+        rootView.lastFocused = true;
+        if (focusedTextViewId === rootView.viewId) {
+          focusedTextViewId = 0;
+        }
+        rootView.installingInput = true;
+        try {
+          if (typeof rootView.el.blur === "function") {
+            rootView.el.blur();
+          }
+          if (doc.activeElement === rootView.el) {
+            try {
+              doc.activeElement = null;
+            } catch {
+              // Real browsers have read-only document.activeElement.
+            }
+          }
+        } finally {
+          rootView.installingInput = false;
+        }
+      } else if (rootView.isComposing) {
+        resetTextInputComposition(rootView);
+      }
+    }
+    for (const cid of rootView.children) {
+      const child = views.get(cid);
+      if (child) releaseFocusForIsolationInSubtree(child, pendingSnapshotsOut);
+    }
+  }
+
+  function syncSubtreePointerEvents(rootView) {
+    if (!rootView) return;
+    syncElementPointerEvents(rootView);
+    for (const cid of rootView.children) {
+      const child = views.get(cid);
+      if (child) syncSubtreePointerEvents(child);
+    }
+  }
+
+  function setViewA11yIsolated(view, isolated, pendingSnapshotsOut = null) {
+    if (!view) return;
+    const next = Boolean(isolated);
+    const was = Boolean(view.a11yIsolated);
+    view.a11yIsolated = next;
+    if (next) {
+      view.el.setAttribute("aria-hidden", "true");
+      view.el.setAttribute("inert", "");
+      view.el.inert = true;
+      view.el.setAttribute("data-a11y-isolated", "true");
+    } else {
+      view.el.removeAttribute("aria-hidden");
+      view.el.removeAttribute("inert");
+      view.el.inert = false;
+      view.el.removeAttribute("data-a11y-isolated");
+    }
+    if (!was && next) {
+      if (activeNavGesture && activeNavGesture.view === view) {
+        if (activeNavGesture.startedTx) {
+          cancelNavTransaction(view);
+        }
+        activeNavGesture = null;
+      }
+      releaseFocusForIsolationInSubtree(view, pendingSnapshotsOut);
+    }
+    syncSubtreePointerEvents(view);
+  }
+
+  function restoreSavedFocusInSubtree(rootView) {
+    if (!rootView || rootView.a11yIsolated || isClosedModalOrSheet(rootView)) {
+      return false;
+    }
+    if (
+      (rootView.kind === ViewKind.TextField || rootView.kind === ViewKind.MultilineTextField) &&
+      rootView.savedFocusForRestore &&
+      !isInIsolatedSubtree(rootView)
+    ) {
+      rootView.savedFocusForRestore = false;
+      resetTextInputComposition(rootView);
+      clearAllScrollViewUserGestures();
+      rootView.installingInput = true;
+      try {
+        if (doc.activeElement !== rootView.el && typeof rootView.el.focus === "function") {
+          rootView.el.focus();
+        }
+        const len = typeof rootView.el.value === "string" ? rootView.el.value.length : 0;
+        const ss = Math.max(0, Math.min(rootView.savedSelStart | 0, len));
+        const se = Math.max(ss, Math.min(rootView.savedSelEnd | 0, len));
+        if (typeof rootView.el.setSelectionRange === "function") {
+          try {
+            rootView.el.setSelectionRange(ss, se);
+          } catch {
+            // Ignore selection errors on unsupported input types.
+          }
+        }
+        rootView.lastFocused = true;
+        focusedTextViewId = rootView.viewId;
+        focusRestoreCount += 1;
+      } finally {
+        rootView.installingInput = false;
+      }
+      return true;
+    }
+    for (const cid of rootView.children) {
+      const child = views.get(cid);
+      if (child && restoreSavedFocusInSubtree(child)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function restoreFocusAfterOverlayClose(parentId, closingViewId, hasAnyIsolating) {
+    const childIds = getChildIdsForParent(parentId);
+    if (!childIds) return;
+    if (hasAnyIsolating) {
+      let topOverlay = null;
+      for (const cid of childIds) {
+        if (cid === closingViewId) continue;
+        const child = views.get(cid);
+        if (!child || child.a11yIsolated) continue;
+        if (isModalActivelyIsolating(child) || isSheetActivelyIsolating(child)) {
+          topOverlay = child;
+        }
+      }
+      if (topOverlay) {
+        restoreSavedFocusInSubtree(topOverlay);
+      }
+      return;
+    }
+    const siblings = [];
+    for (const cid of childIds) {
+      if (cid === closingViewId) continue;
+      const sib = views.get(cid);
+      if (sib && !sib.a11yIsolated && !isClosedModalOrSheet(sib)) {
+        siblings.push(sib);
+      }
+    }
+    siblings.sort((a, b) => a.viewId - b.viewId);
+    for (const sib of siblings) {
+      if (restoreSavedFocusInSubtree(sib)) break;
+    }
+  }
+
+  function syncTransitionVisualTransform(view) {
+    if (!view || !view.navOverlayProps) return;
+    const progress = clampDouble(view.navOverlayProps.progress, 0, 1);
+    if (view.kind === ViewKind.NavigationStack) {
+      const shiftX = progress > 0 && view.width > 0 ? progress * view.width : 0;
+      const activeId = view.navOverlayProps.activePageViewId;
+      for (const cid of view.children) {
+        const child = views.get(cid);
+        if (!child) continue;
+        const isActive = cid === activeId;
+        child.el.style.transform = isActive && shiftX > 0 ? `translateX(${shiftX}px)` : "";
+      }
+    } else if (view.kind === ViewKind.BottomSheet) {
+      const isOpen = isBottomSheetOpen(view);
+      const shiftY = isOpen && progress > 0 && view.height > 0 ? progress * view.height : 0;
+      view.el.style.transform = shiftY > 0 ? `translateY(${shiftY}px)` : "";
+    } else if (view.kind === ViewKind.ModalDialog) {
+      view.el.style.transform = "";
+    }
+  }
+
+  function syncOverlayDirectChildPages(overlay, hideInactive, excludingViewId = 0, pendingSnapshotsOut = null) {
+    if (!overlay || !overlay.navOverlayProps) return;
+    const isolate = Boolean(overlay.navOverlayProps.modalA11yIsolate);
+    const activeId = overlay.navOverlayProps.activePageViewId;
+    for (const cid of overlay.children) {
+      if (cid === excludingViewId) continue;
+      const child = views.get(cid);
+      if (!child) continue;
+      const isActive = cid === activeId;
+      const shouldIsolate = isolate && !isActive;
+      setViewA11yIsolated(child, shouldIsolate, pendingSnapshotsOut);
+      if (overlay.kind === ViewKind.NavigationStack) {
+        if (isolate && isActive) {
+          child.el.setAttribute("aria-modal", "true");
+        } else {
+          child.el.removeAttribute("aria-modal");
+        }
+      }
+      if (hideInactive) {
+        child.el.hidden = shouldIsolate;
+        child.el.style.display = shouldIsolate ? "none" : "";
+      }
+    }
+  }
+
+  function syncParentOverlayIsolation(parentId, excludingViewId = 0, pendingSnapshotsOut = null) {
+    if (parentId < 0) return false;
+    if (parentId > 0) {
+      const parentView = views.get(parentId);
+      if (!parentView) return false;
+      if (parentView.kind === ViewKind.NavigationStack) {
+        syncOverlayDirectChildPages(parentView, false, excludingViewId, pendingSnapshotsOut);
+        syncTransitionVisualTransform(parentView);
+        return false;
+      }
+      if (parentView.kind === ViewKind.BottomSheet || parentView.kind === ViewKind.ModalDialog) {
+        syncOverlayDirectChildPages(parentView, true, excludingViewId, pendingSnapshotsOut);
+        syncTransitionVisualTransform(parentView);
+        return false;
+      }
+    }
+
+    const childIds = getChildIdsForParent(parentId);
+    if (!childIds) return false;
+
+    // Tier 1: Topmost actively isolating ModalDialog beats BottomSheet & normal siblings.
+    let topmostModal = null;
+    for (const cid of childIds) {
+      if (cid === excludingViewId) continue;
+      const child = views.get(cid);
+      if (isModalActivelyIsolating(child)) {
+        topmostModal = child;
+      }
+    }
+    if (topmostModal) {
+      for (const cid of childIds) {
+        if (cid === excludingViewId) continue;
+        const child = views.get(cid);
+        if (!child) continue;
+        const isTop = child === topmostModal;
+        setViewA11yIsolated(child, !isTop, pendingSnapshotsOut);
+        if (child.kind === ViewKind.ModalDialog || child.kind === ViewKind.BottomSheet) {
+          if (isTop) {
+            child.el.setAttribute("aria-modal", "true");
+          } else {
+            child.el.removeAttribute("aria-modal");
+          }
+        }
+      }
+      return true;
+    }
+
+    // Tier 2: Actively isolating BottomSheet isolates all non-isolating siblings.
+    let hasIsolatingSheet = false;
+    for (const cid of childIds) {
+      if (cid === excludingViewId) continue;
+      const child = views.get(cid);
+      if (isSheetActivelyIsolating(child)) {
+        hasIsolatingSheet = true;
+        break;
+      }
+    }
+    for (const cid of childIds) {
+      if (cid === excludingViewId) continue;
+      const child = views.get(cid);
+      if (!child) continue;
+      const isIsolatingSelf = isSheetActivelyIsolating(child);
+      setViewA11yIsolated(child, isIsolatingSelf ? false : hasIsolatingSheet, pendingSnapshotsOut);
+      if (child.kind === ViewKind.BottomSheet) {
+        if (isIsolatingSelf) {
+          child.el.setAttribute("aria-modal", "true");
+        } else {
+          child.el.removeAttribute("aria-modal");
+        }
+      } else if (child.kind === ViewKind.ModalDialog) {
+        child.el.removeAttribute("aria-modal");
+      }
+    }
+    return hasIsolatingSheet;
+  }
+
+  function findTopmostOpenModalDialog() {
+    let top = null;
+    const walk = (ids) => {
+      for (const cid of ids) {
+        const v = views.get(cid);
+        if (!v || v.detached) continue;
+        if (v.kind === ViewKind.ModalDialog && isModalDialogOpen(v) && !isInIsolatedSubtree(v)) {
+          top = v;
+        }
+        if (v.children.length > 0) {
+          walk(v.children);
+        }
+      }
+    };
+    walk(rootChildren);
+    return top;
+  }
+
+  function readEventClientPoint(view, ev) {
+    if (ev && typeof ev.clientX === "number" && typeof ev.clientY === "number") {
+      return {
+        x: Number.isFinite(ev.clientX) ? ev.clientX : 0,
+        y: Number.isFinite(ev.clientY) ? ev.clientY : 0,
+        hasCoords: true,
+      };
+    }
+    if (ev && typeof ev.offsetX === "number" && typeof ev.offsetY === "number") {
+      return {
+        x: Number.isFinite(ev.offsetX) ? ev.offsetX : 0,
+        y: Number.isFinite(ev.offsetY) ? ev.offsetY : 0,
+        hasCoords: true,
+      };
+    }
+    return { x: 0, y: 0, hasCoords: false };
+  }
+
+  function readEventTimestamp(ev) {
+    if (ev && typeof ev.timeStamp === "number" && Number.isFinite(ev.timeStamp)) {
+      return ev.timeStamp;
+    }
+    return Date.now();
   }
 
   function blurActiveTextInput(reason = "tap") {
@@ -895,8 +1415,37 @@ export function createBasisWebHost(options = {}) {
     globalListeners.length = 0;
   }
 
+  function clearSuppressNextDragClick() {
+    suppressNextDragClickView = null;
+    if (suppressNextDragClickTimer) {
+      cancelTimeoutHandle(suppressNextDragClickTimer);
+      suppressNextDragClickTimer = null;
+    }
+  }
+
+  function armSuppressNextDragClick(view) {
+    clearSuppressNextDragClick();
+    suppressNextDragClickView = view || null;
+    suppressNextDragClickTimer = scheduleTimeout(() => {
+      suppressNextDragClickView = null;
+      suppressNextDragClickTimer = null;
+    }, 0);
+  }
+
+  const onContainerClickCapture = (ev) => {
+    if (disposed || !suppressNextDragClickView) return;
+    const suppressedView = suppressNextDragClickView;
+    const target = ev && ev.target ? ev.target : null;
+    clearSuppressNextDragClick();
+    if (target && containsNode(suppressedView.el, target)) {
+      if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
+      if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+    }
+  };
+
   const onContainerPointerDown = (ev) => {
     if (disposed) return;
+    clearSuppressNextDragClick();
     clearAllScrollViewPointerDrags();
     const target = ev && ev.target ? ev.target : null;
     if (!isElementInsideInteractiveFocusTarget(target)) {
@@ -904,15 +1453,158 @@ export function createBasisWebHost(options = {}) {
     }
   };
 
-  const onGlobalPointerEnd = () => {
+  const onGlobalPointerMove = (ev) => {
     if (disposed) return;
-    clearAllScrollViewPointerDrags();
-  };
-
-  const onContainerPointerMove = (ev) => {
-    if (disposed) return;
+    if (ev && ev === lastHandledGestureMoveEvent) return;
+    if (ev) lastHandledGestureMoveEvent = ev;
     if (ev && typeof ev.buttons === "number" && ev.buttons === 0) {
       clearAllScrollViewPointerDrags();
+      if (activeNavGesture) {
+        const g = activeNavGesture;
+        activeNavGesture = null;
+        if (g.startedTx) cancelNavTransaction(g.view);
+      }
+      return;
+    }
+    if (!activeNavGesture) return;
+    const g = activeNavGesture;
+    if (
+      g.view.detached ||
+      !views.has(g.view.viewId) ||
+      isInIsolatedSubtree(g.view)
+    ) {
+      activeNavGesture = null;
+      if (g.startedTx) cancelNavTransaction(g.view);
+      return;
+    }
+    if (
+      g.pointerId !== null &&
+      ev &&
+      typeof ev.pointerId === "number" &&
+      ev.pointerId !== g.pointerId
+    ) {
+      return;
+    }
+    const pt = readEventClientPoint(g.view, ev);
+    if (!pt.hasCoords) return;
+    const now = readEventTimestamp(ev);
+    const dt = now - g.lastTime;
+    if (dt >= 8) {
+      g.velocityX = ((pt.x - g.lastX) * 1000) / dt;
+      g.velocityY = ((pt.y - g.lastY) * 1000) / dt;
+      g.lastMoveTime = now;
+      g.lastMoveDt = dt;
+    } else if (pt.x !== g.lastX || pt.y !== g.lastY) {
+      g.velocityX = 0;
+      g.velocityY = 0;
+    }
+    g.lastX = pt.x;
+    g.lastY = pt.y;
+    g.lastTime = now;
+
+    const dx = pt.x - g.startX;
+    const dy = pt.y - g.startY;
+    if (g.kind === ViewKind.NavigationStack) {
+      if (!g.startedTx && dx >= 8 && dx >= Math.abs(dy)) {
+        const txId = beginNavTransaction(g.view);
+        if (txId > 0) {
+          g.startedTx = true;
+          blurActiveTextInput("scroll");
+        }
+      }
+      if (g.startedTx) {
+        const w = g.view.width > 1 ? g.view.width : 390;
+        g.lastProgress = clampDouble(dx / w, 0, 1);
+        updateNavTransactionProgress(g.view, g.lastProgress);
+      }
+    } else if (g.kind === ViewKind.BottomSheet) {
+      if (!g.startedTx && dy >= 8 && dy >= Math.abs(dx)) {
+        const txId = beginNavTransaction(g.view);
+        if (txId > 0) {
+          g.startedTx = true;
+          blurActiveTextInput("scroll");
+        }
+      }
+      if (g.startedTx) {
+        const h = g.view.height > 1 ? g.view.height : 300;
+        g.lastProgress = clampDouble(dy / h, 0, 1);
+        updateNavTransactionProgress(g.view, g.lastProgress);
+      }
+    }
+  };
+
+  const onGlobalPointerEnd = (ev) => {
+    if (disposed) return;
+    if (ev && ev === lastHandledGestureEndEvent) return;
+    if (ev) lastHandledGestureEndEvent = ev;
+    clearAllScrollViewPointerDrags();
+    if (!activeNavGesture) return;
+    const g = activeNavGesture;
+    if (
+      g.pointerId !== null &&
+      ev &&
+      typeof ev.pointerId === "number" &&
+      ev.pointerId !== g.pointerId
+    ) {
+      return;
+    }
+    activeNavGesture = null;
+    if (ev && ev.type === "pointercancel") {
+      if (g.startedTx) cancelNavTransaction(g.view);
+      return;
+    }
+    if (g.startedTx) {
+      armSuppressNextDragClick(g.view);
+      const pt = readEventClientPoint(g.view, ev);
+      let progress = g.lastProgress;
+      let vx = g.velocityX;
+      let vy = g.velocityY;
+      if (pt.hasCoords) {
+        const now = readEventTimestamp(ev);
+        const dt = now - g.lastTime;
+        if (dt >= 8 && (pt.x !== g.lastX || pt.y !== g.lastY)) {
+          vx = ((pt.x - g.lastX) * 1000) / dt;
+          vy = ((pt.y - g.lastY) * 1000) / dt;
+        } else if (now - g.lastMoveTime >= 80) {
+          vx = 0;
+          vy = 0;
+        }
+        if (g.kind === ViewKind.NavigationStack) {
+          const w = g.view.width > 1 ? g.view.width : 390;
+          progress = clampDouble((pt.x - g.startX) / w, 0, 1);
+        } else if (g.kind === ViewKind.BottomSheet) {
+          const h = g.view.height > 1 ? g.view.height : 300;
+          progress = clampDouble((pt.y - g.startY) / h, 0, 1);
+        }
+      }
+      if (g.kind === ViewKind.NavigationStack) {
+        if (progress >= 0.5 || vx >= 600) {
+          commitNavTransaction(g.view);
+        } else {
+          cancelNavTransaction(g.view);
+        }
+      } else if (g.kind === ViewKind.BottomSheet) {
+        if (progress >= 0.45 || vy >= 600) {
+          commitNavTransaction(g.view);
+        } else {
+          cancelNavTransaction(g.view);
+        }
+      }
+      return;
+    }
+    // Non-drag backdrop click on open BottomSheet empty space -> Start -> Commit dismiss.
+    if (
+      g.kind === ViewKind.BottomSheet &&
+      g.targetIsSelf &&
+      (!ev || !ev.target || ev.target === g.view.el) &&
+      isBottomSheetOpen(g.view) &&
+      !isInIsolatedSubtree(g.view)
+    ) {
+      const txId = beginNavTransaction(g.view);
+      if (txId > 0) {
+        g.view.suppressNextBackdropClick = true;
+        commitNavTransaction(g.view);
+      }
     }
   };
 
@@ -930,24 +1622,43 @@ export function createBasisWebHost(options = {}) {
     clearAllScrollViewUserGestures();
   };
 
+  const onGlobalKeyDown = (ev) => {
+    if (disposed || !ev || ev.key !== "Escape") return;
+    if (ev === lastHandledEscapeEvent) return;
+    const modal = findTopmostOpenModalDialog();
+    if (!modal) return;
+    lastHandledEscapeEvent = ev;
+    if (typeof ev.preventDefault === "function") ev.preventDefault();
+    const txId = beginNavTransaction(modal);
+    if (txId > 0) {
+      commitNavTransaction(modal);
+    }
+  };
+
+  addGlobalListener(container, "click", onContainerClickCapture, true);
   addGlobalListener(container, "pointerdown", onContainerPointerDown, true);
   addGlobalListener(container, "pointerup", onGlobalPointerEnd, true);
   addGlobalListener(container, "pointercancel", onGlobalPointerEnd, true);
-  addGlobalListener(container, "pointermove", onContainerPointerMove, true);
+  addGlobalListener(container, "pointermove", onGlobalPointerMove, true);
   addGlobalListener(container, "touchend", onGlobalTouchEnd, true);
   addGlobalListener(container, "touchcancel", onGlobalTouchEnd, true);
   addGlobalListener(container, "focusin", onContainerFocusIn, true);
+  addGlobalListener(container, "keydown", onGlobalKeyDown, false);
   if (doc && doc !== container) {
+    addGlobalListener(doc, "pointermove", onGlobalPointerMove, true);
     addGlobalListener(doc, "pointerup", onGlobalPointerEnd, true);
     addGlobalListener(doc, "pointercancel", onGlobalPointerEnd, true);
     addGlobalListener(doc, "touchend", onGlobalTouchEnd, true);
     addGlobalListener(doc, "touchcancel", onGlobalTouchEnd, true);
+    addGlobalListener(doc, "keydown", onGlobalKeyDown, false);
   }
   if (win && win !== container && win !== doc) {
+    addGlobalListener(win, "pointermove", onGlobalPointerMove, true);
     addGlobalListener(win, "pointerup", onGlobalPointerEnd, true);
     addGlobalListener(win, "pointercancel", onGlobalPointerEnd, true);
     addGlobalListener(win, "touchend", onGlobalTouchEnd, true);
     addGlobalListener(win, "touchcancel", onGlobalTouchEnd, true);
+    addGlobalListener(win, "keydown", onGlobalKeyDown, false);
   }
 
   function cancelPendingWake() {
@@ -998,9 +1709,7 @@ export function createBasisWebHost(options = {}) {
   }
 
   function syncElementPointerEvents(view) {
-    const interactive =
-      !view.a11yIsolated &&
-      (defaultPointerEventsForKind(view.kind) || view.pointerEvents === true);
+    const interactive = !isInIsolatedSubtree(view) && wantsPointerHits(view);
     view.el.style.pointerEvents = interactive ? "auto" : "none";
   }
 
@@ -1046,16 +1755,22 @@ export function createBasisWebHost(options = {}) {
 
   function attachViewListeners(view) {
     const listeners = [];
-    const add = (type, fn) => {
+    const add = (type, fn, capture = false) => {
       if (typeof view.el.addEventListener === "function") {
-        view.el.addEventListener(type, fn);
-        listeners.push([type, fn]);
+        view.el.addEventListener(type, fn, capture);
+        listeners.push([type, fn, capture]);
       }
     };
 
     if (view.kind === ViewKind.Button) {
+      add("mousedown", (ev) => {
+        if (isInIsolatedSubtree(view)) return;
+        // Preserve active TextField focus on button press (matches UIKit UIButton) so
+        // overlays opened from buttons can save and restore input focus cleanly (R-05).
+        if (ev && typeof ev.preventDefault === "function") ev.preventDefault();
+      });
       add("click", (ev) => {
-        if (view.a11yIsolated) return;
+        if (isInIsolatedSubtree(view)) return;
         if (ev && typeof ev.stopPropagation === "function") ev.stopPropagation();
         sendEvent(UplinkKind.Press, view.viewId);
         requestFrame(instanceId);
@@ -1063,7 +1778,7 @@ export function createBasisWebHost(options = {}) {
     }
 
     const onPointer = (kind) => (ev) => {
-      if (view.a11yIsolated) return;
+      if (isInIsolatedSubtree(view)) return;
       if (!defaultPointerEventsForKind(view.kind) && !view.pointerEvents) return;
       if (kind === UplinkKind.PointerDown) {
         const tgt = ev && ev.target ? ev.target : view.el;
@@ -1081,6 +1796,105 @@ export function createBasisWebHost(options = {}) {
     add("pointerup", onPointer(UplinkKind.PointerUp));
     add("pointercancel", onPointer(UplinkKind.PointerCancel));
 
+    if (view.kind === ViewKind.NavigationStack) {
+      add(
+        "pointerdown",
+        (ev) => {
+          if (disposed || !canStartNavTransaction(view)) return;
+          if (activeNavGesture) return;
+          const local = computeLocalPoint(view, ev);
+          if (local.x > 32) return;
+          const pt = readEventClientPoint(view, ev);
+          if (!pt.hasCoords) return;
+          const now = readEventTimestamp(ev);
+          activeNavGesture = {
+            view,
+            kind: ViewKind.NavigationStack,
+            pointerId: ev && typeof ev.pointerId === "number" ? ev.pointerId : null,
+            startX: pt.x,
+            startY: pt.y,
+            lastX: pt.x,
+            lastY: pt.y,
+            lastTime: now,
+            lastMoveTime: now,
+            lastMoveDt: 0,
+            velocityX: 0,
+            velocityY: 0,
+            lastProgress: 0,
+            startedTx: false,
+            targetIsSelf: false,
+          };
+        },
+        true
+      );
+    }
+
+    if (view.kind === ViewKind.BottomSheet) {
+      add(
+        "pointerdown",
+        (ev) => {
+          if (disposed || !canStartNavTransaction(view)) return;
+          if (activeNavGesture) return;
+          view.suppressNextBackdropClick = false;
+          const target = ev && ev.target ? ev.target : view.el;
+          const targetView = findViewByElement(target);
+          if (
+            targetView &&
+            (targetView.kind === ViewKind.TextField ||
+              targetView.kind === ViewKind.MultilineTextField)
+          ) {
+            return;
+          }
+          // Do not hijack drag if pointer started inside a scrolled descendant ScrollView.
+          let curScroll = targetView;
+          while (curScroll && curScroll !== view) {
+            if (
+              curScroll.kind === ViewKind.ScrollView &&
+              Number.isFinite(curScroll.el.scrollTop) &&
+              curScroll.el.scrollTop > 0.5
+            ) {
+              return;
+            }
+            curScroll = curScroll.parentId > 0 ? views.get(curScroll.parentId) || null : null;
+          }
+          const pt = readEventClientPoint(view, ev);
+          const now = readEventTimestamp(ev);
+          activeNavGesture = {
+            view,
+            kind: ViewKind.BottomSheet,
+            pointerId: ev && typeof ev.pointerId === "number" ? ev.pointerId : null,
+            startX: pt.x,
+            startY: pt.y,
+            lastX: pt.x,
+            lastY: pt.y,
+            lastTime: now,
+            lastMoveTime: now,
+            lastMoveDt: 0,
+            velocityX: 0,
+            velocityY: 0,
+            lastProgress: 0,
+            startedTx: false,
+            targetIsSelf: target === view.el,
+          };
+        },
+        true
+      );
+      add("click", (ev) => {
+        if (disposed || !isBottomSheetOpen(view) || isInIsolatedSubtree(view)) return;
+        const target = ev && ev.target ? ev.target : view.el;
+        if (target !== view.el) return;
+        if (view.suppressNextBackdropClick) {
+          view.suppressNextBackdropClick = false;
+          return;
+        }
+        if (view.activeGestureTxId > 0) return;
+        const txId = beginNavTransaction(view);
+        if (txId > 0) {
+          commitNavTransaction(view);
+        }
+      });
+    }
+
     if (view.kind === ViewKind.ScrollView) {
       const clearSuppressionForUserScroll = () => {
         if (view.scrollSuppression) {
@@ -1089,7 +1903,7 @@ export function createBasisWebHost(options = {}) {
         }
       };
       add("wheel", (ev) => {
-        if (disposed || view.a11yIsolated) return;
+        if (disposed || isInIsolatedSubtree(view)) return;
         blurActiveTextInput("scroll");
         if (canWheelScroll(view, ev)) {
           clearSuppressionForUserScroll();
@@ -1097,7 +1911,7 @@ export function createBasisWebHost(options = {}) {
         }
       });
       add("touchmove", () => {
-        if (disposed || view.a11yIsolated) return;
+        if (disposed || isInIsolatedSubtree(view)) return;
         clearSuppressionForUserScroll();
         armUserScrollGesture(view);
         blurActiveTextInput("scroll");
@@ -1111,7 +1925,7 @@ export function createBasisWebHost(options = {}) {
         clearUserScrollGesture(view);
       });
       add("pointerdown", (ev) => {
-        if (disposed || view.a11yIsolated) return;
+        if (disposed || isInIsolatedSubtree(view)) return;
         const tgt = ev && ev.target ? ev.target : view.el;
         if (tgt === view.el) {
           clearAllScrollViewPointerDrags(view.viewId);
@@ -1173,7 +1987,17 @@ export function createBasisWebHost(options = {}) {
       add("focus", () => {
         if (disposed) return;
         clearAllScrollViewUserGestures();
-        if (view.installingInput || view.a11yIsolated) return;
+        if (view.installingInput) return;
+        if (isInIsolatedSubtree(view)) {
+          view.installingInput = true;
+          try {
+            if (typeof view.el.blur === "function") view.el.blur();
+          } finally {
+            view.installingInput = false;
+          }
+          return;
+        }
+        view.savedFocusForRestore = false;
         view.lastFocused = true;
         focusedTextViewId = view.viewId;
         sendEvent(UplinkKind.TextInputFocus, view.viewId, { focused: true });
@@ -1189,7 +2013,7 @@ export function createBasisWebHost(options = {}) {
         requestFrame(instanceId);
       });
       add("compositionstart", () => {
-        if (disposed || view.installingInput) return;
+        if (disposed || view.installingInput || isInIsolatedSubtree(view)) return;
         const text = typeof view.el.value === "string" ? view.el.value : "";
         const start = typeof view.el.selectionStart === "number" ? view.el.selectionStart : text.length;
         view.isComposing = true;
@@ -1198,7 +2022,7 @@ export function createBasisWebHost(options = {}) {
         view.markedEnd = view.compStartPos;
       });
       add("compositionupdate", (ev) => {
-        if (disposed || view.installingInput) return;
+        if (disposed || view.installingInput || isInIsolatedSubtree(view)) return;
         const text = typeof view.el.value === "string" ? view.el.value : "";
         const len = text.length;
         const dataLen = ev && typeof ev.data === "string" ? ev.data.length : 0;
@@ -1209,13 +2033,15 @@ export function createBasisWebHost(options = {}) {
       });
       add("compositionend", () => {
         if (disposed || view.installingInput) return;
-        view.isComposing = false;
-        view.markedStart = -1;
-        view.markedEnd = -1;
+        if (isInIsolatedSubtree(view)) {
+          resetTextInputComposition(view);
+          return;
+        }
+        resetTextInputComposition(view);
         emitTextInputSnapshot(view, true);
       });
       add("input", () => {
-        if (disposed || view.installingInput) return;
+        if (disposed || view.installingInput || isInIsolatedSubtree(view)) return;
         if (view.isComposing) {
           const text = typeof view.el.value === "string" ? view.el.value : "";
           const len = text.length;
@@ -1226,12 +2052,12 @@ export function createBasisWebHost(options = {}) {
         emitTextInputSnapshot(view, false);
       });
       add("select", () => {
-        if (disposed || view.installingInput) return;
+        if (disposed || view.installingInput || isInIsolatedSubtree(view)) return;
         emitTextInputSnapshot(view, false);
       });
       if (view.kind === ViewKind.TextField) {
         add("keydown", (ev) => {
-          if (disposed || view.installingInput || view.a11yIsolated) return;
+          if (disposed || view.installingInput || isInIsolatedSubtree(view)) return;
           if (!ev || ev.key !== "Enter") return;
           if (view.isComposing || ev.isComposing || ev.keyCode === 229) return;
           if (typeof ev.preventDefault === "function") ev.preventDefault();
@@ -1249,8 +2075,8 @@ export function createBasisWebHost(options = {}) {
   function detachViewListeners(view) {
     if (!view.listeners) return;
     if (typeof view.el.removeEventListener === "function") {
-      for (const [type, fn] of view.listeners) {
-        view.el.removeEventListener(type, fn);
+      for (const [type, fn, capture] of view.listeners) {
+        view.el.removeEventListener(type, fn, capture);
       }
     }
     view.listeners = [];
@@ -1270,6 +2096,9 @@ export function createBasisWebHost(options = {}) {
       if (kind === ViewKind.Image) el.classList.add("basis-image");
       if (kind === ViewKind.ScrollView) el.classList.add("basis-scroll");
       if (kind === ViewKind.TextField || kind === ViewKind.MultilineTextField) el.classList.add("basis-input");
+      if (kind === ViewKind.NavigationStack) el.classList.add("basis-nav-stack");
+      if (kind === ViewKind.BottomSheet) el.classList.add("basis-bottom-sheet");
+      if (kind === ViewKind.ModalDialog) el.classList.add("basis-modal-dialog");
       if (kind === ViewKind.CanvasView) el.classList.add("basis-canvas-placeholder");
     }
     let contentEl = null;
@@ -1304,7 +2133,12 @@ export function createBasisWebHost(options = {}) {
     el.style.height = "0px";
     el.style.backgroundColor = "transparent";
     el.style.opacity = "1";
-    el.style.overflow = "visible";
+    el.style.overflow =
+      kind === ViewKind.NavigationStack ||
+      kind === ViewKind.BottomSheet ||
+      kind === ViewKind.ModalDialog
+        ? "hidden"
+        : "visible";
 
     const view = {
       viewId,
@@ -1313,6 +2147,7 @@ export function createBasisWebHost(options = {}) {
       contentEl,
       parentId: -1,
       children: [],
+      detached: false,
       x: 0,
       y: 0,
       width: 0,
@@ -1363,8 +2198,13 @@ export function createBasisWebHost(options = {}) {
       lastSentMarkedStart: -1,
       lastSentMarkedEnd: -1,
       lastFocused: false,
+      savedFocusForRestore: false,
+      savedSelStart: 0,
+      savedSelEnd: 0,
       installingInput: false,
       navOverlayProps: null,
+      activeGestureTxId: 0,
+      suppressNextBackdropClick: false,
       canvasHeldTextIds: [],
       canvasFrameCount: 0,
       canvasLogicalWidth: 0,
@@ -1566,7 +2406,12 @@ export function createBasisWebHost(options = {}) {
 
   function destroyAllViews(retiredOut) {
     clearAllPendingTimers();
+    clearSuppressNextDragClick();
+    activeNavGesture = null;
+    nextNavTxByViewId.clear();
     for (const view of views.values()) {
+      view.detached = true;
+      view.activeGestureTxId = 0;
       cancelPendingImageLoad(view);
       clearScrollSuppressionTimer(view);
       view.scrollSuppression = null;
@@ -1651,6 +2496,7 @@ export function createBasisWebHost(options = {}) {
 
     // Phase C: Apply mutations in strict acquire-before-retire order.
     const retired = [];
+    const postFrameCompositionSnapshots = [];
     if (header.isFullSync) {
       destroyAllViews(retired);
     }
@@ -1666,6 +2512,15 @@ export function createBasisWebHost(options = {}) {
         case DownlinkOp.InsertChild: {
           const child = views.get(op.childId);
           if (!child) break;
+          const oldParentId = child.parentId;
+          if (oldParentId >= 0 && oldParentId !== op.parentId) {
+            if (oldParentId === 0) {
+              removeFirst(rootChildren, op.childId);
+            } else {
+              const oldParent = views.get(oldParentId);
+              if (oldParent) removeFirst(oldParent.children, op.childId);
+            }
+          }
           if (op.parentId === 0) {
             removeFirst(rootChildren, op.childId);
             const idx = Math.max(0, Math.min(op.index, rootChildren.length));
@@ -1680,10 +2535,15 @@ export function createBasisWebHost(options = {}) {
             insertChildDomAt(childHostEl(parent), child.el, idx);
           }
           child.parentId = op.parentId;
+          if (oldParentId >= 0 && oldParentId !== op.parentId) {
+            syncParentOverlayIsolation(oldParentId, 0, postFrameCompositionSnapshots);
+          }
+          syncParentOverlayIsolation(op.parentId, 0, postFrameCompositionSnapshots);
           break;
         }
         case DownlinkOp.RemoveChild: {
           const child = views.get(op.childId);
+          const oldParentId = child ? child.parentId : -1;
           if (op.parentId === 0) {
             removeFirst(rootChildren, op.childId);
             if (child) removeChildFromParentDom(container, child.el);
@@ -1696,22 +2556,63 @@ export function createBasisWebHost(options = {}) {
           }
           if (child && child.parentId === op.parentId) {
             child.parentId = -1;
+            setViewA11yIsolated(child, false, postFrameCompositionSnapshots);
+            child.el.hidden = false;
+            child.el.style.display = "";
+          }
+          if (oldParentId >= 0) {
+            syncParentOverlayIsolation(oldParentId, 0, postFrameCompositionSnapshots);
+          }
+          if (op.parentId >= 0 && op.parentId !== oldParentId) {
+            syncParentOverlayIsolation(op.parentId, 0, postFrameCompositionSnapshots);
           }
           break;
         }
         case DownlinkOp.ReorderChildren: {
+          const touchedOldParents = new Set();
+          for (const cid of op.childIds) {
+            const cv = views.get(cid);
+            if (cv && cv.parentId >= 0 && cv.parentId !== op.parentId) {
+              touchedOldParents.add(cv.parentId);
+            }
+          }
+          const orderedSet = new Set(op.childIds);
           if (op.parentId === 0) {
             const prevIds = rootChildren.slice();
             rootChildren = op.childIds.slice();
             reorderChildrenDomMinimal(0, container, prevIds, rootChildren);
+            for (const oldId of prevIds) {
+              if (!orderedSet.has(oldId)) {
+                const ov = views.get(oldId);
+                if (ov) {
+                  setViewA11yIsolated(ov, false, postFrameCompositionSnapshots);
+                  ov.el.hidden = false;
+                  ov.el.style.display = "";
+                }
+              }
+            }
           } else {
             const parent = views.get(op.parentId);
             if (parent) {
               const prevIds = parent.children.slice();
               parent.children = op.childIds.slice();
               reorderChildrenDomMinimal(op.parentId, childHostEl(parent), prevIds, parent.children);
+              for (const oldId of prevIds) {
+                if (!orderedSet.has(oldId)) {
+                  const ov = views.get(oldId);
+                  if (ov) {
+                    setViewA11yIsolated(ov, false, postFrameCompositionSnapshots);
+                    ov.el.hidden = false;
+                    ov.el.style.display = "";
+                  }
+                }
+              }
             }
           }
+          for (const oldPid of touchedOldParents) {
+            syncParentOverlayIsolation(oldPid, 0, postFrameCompositionSnapshots);
+          }
+          syncParentOverlayIsolation(op.parentId, 0, postFrameCompositionSnapshots);
           break;
         }
         case DownlinkOp.RegisterImage: {
@@ -1751,6 +2652,14 @@ export function createBasisWebHost(options = {}) {
           if (v.kind === ViewKind.Image && v.imageLoaded && (v.imageTintRgba & 0xff) !== 0) {
             renderImagePresentation(v);
           }
+          if (
+            v.navOverlayProps &&
+            (v.kind === ViewKind.NavigationStack ||
+              v.kind === ViewKind.BottomSheet ||
+              v.kind === ViewKind.ModalDialog)
+          ) {
+            syncTransitionVisualTransform(v);
+          }
           break;
         }
         case DownlinkOp.SetBoxStyle: {
@@ -1775,7 +2684,12 @@ export function createBasisWebHost(options = {}) {
           } else {
             v.el.style.boxShadow = "none";
           }
-          if (v.kind !== ViewKind.ScrollView) {
+          if (
+            v.kind !== ViewKind.ScrollView &&
+            v.kind !== ViewKind.NavigationStack &&
+            v.kind !== ViewKind.BottomSheet &&
+            v.kind !== ViewKind.ModalDialog
+          ) {
             v.el.style.overflow = op.clipsToBounds ? "hidden" : "visible";
           }
           const roleName = ARIA_ROLE_BY_CODE[op.a11yRole] || "";
@@ -1890,14 +2804,23 @@ export function createBasisWebHost(options = {}) {
             }
 
             if (header.isFullSync || op.basisVersion >= v.localVersion) {
-              if (op.focused && !v.a11yIsolated) {
-                clearAllScrollViewUserGestures();
-                if (doc.activeElement !== v.el && typeof v.el.focus === "function") {
-                  v.el.focus();
+              if (op.focused) {
+                if (isInIsolatedSubtree(v)) {
+                  const len = op.text.length;
+                  v.savedFocusForRestore = true;
+                  v.savedSelStart = Math.max(0, Math.min(op.selStart | 0, len));
+                  v.savedSelEnd = Math.max(v.savedSelStart, Math.min(op.selEnd | 0, len));
+                  v.lastFocused = true;
+                } else {
+                  v.savedFocusForRestore = false;
+                  clearAllScrollViewUserGestures();
+                  if (doc.activeElement !== v.el && typeof v.el.focus === "function") {
+                    v.el.focus();
+                  }
+                  v.lastFocused = true;
+                  focusedTextViewId = v.viewId;
                 }
-                v.lastFocused = true;
-                focusedTextViewId = v.viewId;
-              } else if (!op.focused) {
+              } else {
                 if (doc.activeElement === v.el && typeof v.el.blur === "function") {
                   v.el.blur();
                 }
@@ -1962,8 +2885,51 @@ export function createBasisWebHost(options = {}) {
           const v = views.get(op.viewId);
           if (!v) break;
           v.navOverlayProps = op;
+          noteObservedNavTxId(v.viewId, op.transactionId);
           v.el.setAttribute("data-nav-active-page", String(op.activePageViewId));
           v.el.setAttribute("data-nav-progress", String(op.progress));
+          v.el.setAttribute("data-nav-tx-id", String(op.transactionId));
+          v.el.setAttribute("data-nav-flags", String(op.navFlags));
+          if (v.kind === ViewKind.NavigationStack) {
+            syncOverlayDirectChildPages(v, false, 0, postFrameCompositionSnapshots);
+            syncTransitionVisualTransform(v);
+            if (op.restoreFocus && op.activePageViewId > 0) {
+              const activeChild = views.get(op.activePageViewId);
+              if (activeChild) {
+                restoreSavedFocusInSubtree(activeChild);
+              }
+            }
+          } else if (v.kind === ViewKind.BottomSheet) {
+            const isOpen = isBottomSheetOpen(v);
+            v.el.setAttribute("data-sheet-open", isOpen ? "true" : "false");
+            syncOverlayDirectChildPages(v, true, 0, postFrameCompositionSnapshots);
+            syncTransitionVisualTransform(v);
+            const parentView = v.parentId > 0 ? views.get(v.parentId) : null;
+            if (v.parentId >= 0 && (!parentView || parentView.kind !== ViewKind.NavigationStack)) {
+              const hasAnyIsolating = syncParentOverlayIsolation(v.parentId, 0, postFrameCompositionSnapshots);
+              if (!isOpen && !hasAnyIsolating && op.restoreFocus) {
+                restoreFocusAfterOverlayClose(v.parentId, v.viewId, false);
+              }
+            } else {
+              setViewA11yIsolated(v, false, postFrameCompositionSnapshots);
+              syncElementPointerEvents(v);
+            }
+          } else if (v.kind === ViewKind.ModalDialog) {
+            const isOpen = isModalDialogOpen(v);
+            v.el.setAttribute("data-modal-open", isOpen ? "true" : "false");
+            syncOverlayDirectChildPages(v, true, 0, postFrameCompositionSnapshots);
+            syncTransitionVisualTransform(v);
+            const parentView = v.parentId > 0 ? views.get(v.parentId) : null;
+            if (v.parentId >= 0 && (!parentView || parentView.kind !== ViewKind.NavigationStack)) {
+              const hasAnyIsolating = syncParentOverlayIsolation(v.parentId, 0, postFrameCompositionSnapshots);
+              if (!isOpen && op.restoreFocus) {
+                restoreFocusAfterOverlayClose(v.parentId, v.viewId, hasAnyIsolating);
+              }
+            } else {
+              setViewA11yIsolated(v, false, postFrameCompositionSnapshots);
+              syncElementPointerEvents(v);
+            }
+          }
           break;
         }
         case DownlinkOp.SetCanvasFrame: {
@@ -2013,6 +2979,13 @@ export function createBasisWebHost(options = {}) {
         case DownlinkOp.DestroyView: {
           const v = views.get(op.viewId);
           if (!v) break;
+          const oldParentId = v.parentId;
+          v.detached = true;
+          v.activeGestureTxId = 0;
+          if (activeNavGesture && activeNavGesture.view === v) {
+            activeNavGesture = null;
+          }
+          nextNavTxByViewId.delete(op.viewId);
           cancelPendingImageLoad(v);
           clearScrollSuppressionTimer(v);
           v.scrollSuppression = null;
@@ -2036,6 +3009,9 @@ export function createBasisWebHost(options = {}) {
           }
           detachViewListeners(v);
           views.delete(op.viewId);
+          if (oldParentId >= 0) {
+            syncParentOverlayIsolation(oldParentId, op.viewId, postFrameCompositionSnapshots);
+          }
           break;
         }
         default:
@@ -2054,6 +3030,13 @@ export function createBasisWebHost(options = {}) {
     lastSeq = header.frameSeq;
     acceptedFrames += 1;
     lastFrameOps = header.opCount;
+
+    // Emit clean committed snapshots for any IME-composing inputs cleared by overlay isolation (R-05).
+    for (const v of postFrameCompositionSnapshots) {
+      if (!v.detached && views.get(v.viewId) === v) {
+        emitTextInputSnapshot(v, true);
+      }
+    }
     return 1;
   }
 
@@ -2173,11 +3156,13 @@ export function createBasisWebHost(options = {}) {
         liveImages: registeredImages.size,
         activeObjectUrls: activeObjectUrls.size,
         pendingTimers: pendingTimers.size,
+        globalListeners: globalListeners.length,
         retireViolations: measurer.getStats().retireViolations,
       };
     }
     cancelPendingWake();
     clearAllPendingTimers();
+    activeNavGesture = null;
     let clean = 1;
     if (bridge && instanceId > 0) {
       clean = bridge.dispose(instanceId);
@@ -2203,6 +3188,7 @@ export function createBasisWebHost(options = {}) {
         registeredImages.size === 0 &&
         activeObjectUrls.size === 0 &&
         pendingTimers.size === 0 &&
+        globalListeners.length === 0 &&
         mStats.retireViolations === 0,
       clean,
       instanceId: inst,
@@ -2211,6 +3197,7 @@ export function createBasisWebHost(options = {}) {
       liveImages: registeredImages.size,
       activeObjectUrls: activeObjectUrls.size,
       pendingTimers: pendingTimers.size,
+      globalListeners: globalListeners.length,
       retireViolations: mStats.retireViolations,
     };
   }
@@ -2228,6 +3215,7 @@ export function createBasisWebHost(options = {}) {
       registeredImageCount: registeredImages.size,
       activeObjectUrlCount: activeObjectUrls.size,
       pendingTimerCount: pendingTimers.size,
+      globalListenerCount: globalListeners.length,
       hapticCount,
       lastHapticSeq,
       lastHapticKind,
@@ -2244,6 +3232,9 @@ export function createBasisWebHost(options = {}) {
       textSubmitsSent,
       blurOnTapCount,
       blurOnScrollCount,
+      navTransactionsSent,
+      focusRestoreCount,
+      activeNavGesture: activeNavGesture !== null,
       text: measurer.getStats(),
     };
   }

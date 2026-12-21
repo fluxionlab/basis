@@ -109,6 +109,17 @@ html, body {
   );
 }
 
+.basis-nav-stack,
+.basis-bottom-sheet,
+.basis-modal-dialog {
+  overflow: hidden;
+}
+
+.basis-node[data-a11y-isolated="true"],
+.basis-node[data-a11y-isolated="true"] * {
+  pointer-events: none !important;
+}
+
 .basis-build-error {
   position: fixed;
   top: 12px;

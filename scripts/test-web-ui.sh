@@ -4027,9 +4027,1389 @@ function recSetTextInputProps({
 JS
 m02_passed=$((m02_passed + 1))
 
+# ==============================================================================
+# M-03: NavigationStack / BottomSheet / ModalDialog two-tier isolation, R-05 IME
+#       isolation & focus restore, 14 ViewKind structural population audit &
+#       read-only external multi-package full-feature suite (R9, R10, C-02)
+# ==============================================================================
+m03_passed=0
+m03_failed=0
+m03_unknown=0
+
+echo "==> [web_ui M-03 1/2] Verifying R9/R-05 NavigationStack, BottomSheet, ModalDialog, two-tier isolation & IME focus restore..."
+node - "$BASIS_ROOT/platforms/web_ui" "$out_builtin/bundle.js" <<'JS'
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const { pathToFileURL } = require("node:url");
+
+const [webUiDir, builtinBundlePath] = process.argv.slice(2);
+
+function createOverlayTestDoc() {
+  let activeElement = null;
+  const docListeners = new Map();
+  function addL(map, t, fn, capture = false) {
+    const k = capture ? `${t}:capture` : t;
+    if (!map.has(k)) map.set(k, []);
+    map.get(k).push(fn);
+  }
+  function remL(map, t, fn, capture = false) {
+    const k = capture ? `${t}:capture` : t;
+    const arr = map.get(k);
+    if (!arr) return;
+    const i = arr.indexOf(fn);
+    if (i >= 0) arr.splice(i, 1);
+  }
+  function createEl(tagName) {
+    const attrs = new Map();
+    const listeners = new Map();
+    const style = {};
+    const el = {
+      tagName: String(tagName).toUpperCase(),
+      parentNode: null,
+      children: [],
+      childNodes: [],
+      style,
+      classList: { add() {}, remove() {}, contains() { return false; } },
+      hidden: false,
+      inert: false,
+      value: "",
+      selectionStart: 0,
+      selectionEnd: 0,
+      scrollLeft: 0,
+      scrollTop: 0,
+      _textContent: "",
+      setSelectionRange(s, e) { el.selectionStart = s; el.selectionEnd = e; },
+      setAttribute(k, v) { attrs.set(String(k), String(v)); },
+      getAttribute(k) { return attrs.has(String(k)) ? attrs.get(String(k)) : null; },
+      removeAttribute(k) { attrs.delete(String(k)); },
+      hasAttribute(k) { return attrs.has(String(k)); },
+      getBoundingClientRect() {
+        let left = 0, top = 0, cur = el;
+        while (cur) {
+          const lx = parseFloat(cur.style.left);
+          const ly = parseFloat(cur.style.top);
+          if (Number.isFinite(lx)) left += lx;
+          if (Number.isFinite(ly)) top += ly;
+          cur = cur.parentNode;
+        }
+        const width = parseFloat(el.style.width) || 0;
+        const height = parseFloat(el.style.height) || 0;
+        return { left, top, width, height, right: left + width, bottom: top + height };
+      },
+      focus() {
+        if (el.inert) return;
+        activeElement = el;
+      },
+      blur() {
+        if (activeElement === el) {
+          activeElement = null;
+          el.dispatchEvent({ type: "blur" });
+        }
+      },
+      contains(node) { let c = node; while (c) { if (c === el) return true; c = c.parentNode; } return false; },
+      appendChild(c) {
+        if (c.parentNode) { const p = c.parentNode.children; const i = p.indexOf(c); if (i >= 0) p.splice(i, 1); }
+        el.children.push(c); el.childNodes = el.children; c.parentNode = el; return c;
+      },
+      insertBefore(c, r) {
+        if (!r) return el.appendChild(c);
+        if (c.parentNode) { const p = c.parentNode.children; const i = p.indexOf(c); if (i >= 0) p.splice(i, 1); }
+        const ri = el.children.indexOf(r);
+        if (ri < 0) el.children.push(c); else el.children.splice(ri, 0, c);
+        el.childNodes = el.children; c.parentNode = el; return c;
+      },
+      removeChild(c) {
+        const i = el.children.indexOf(c);
+        if (i >= 0) { el.children.splice(i, 1); el.childNodes = el.children; c.parentNode = null; }
+        return c;
+      },
+      addEventListener(t, fn, capture = false) { addL(listeners, t, fn, capture); },
+      removeEventListener(t, fn, capture = false) { remL(listeners, t, fn, capture); },
+      dispatchEvent(ev) {
+        const event = {
+          target: el,
+          currentTarget: el,
+          propagationStopped: false,
+          defaultPrevented: false,
+          stopPropagation() { this.propagationStopped = true; },
+          preventDefault() { this.defaultPrevented = true; },
+          ...ev,
+        };
+        const path = [];
+        let node = el;
+        while (node) { path.push(node); node = node.parentNode; }
+        // Capture from doc -> root -> el
+        for (const fn of (docListeners.get(`${event.type}:capture`) || []).slice()) fn(event);
+        if (event.propagationStopped) return true;
+        for (let i = path.length - 1; i >= 0; i--) {
+          event.currentTarget = path[i];
+          for (const fn of (path[i]._listeners?.get(`${event.type}:capture`) || []).slice()) fn(event);
+          if (event.propagationStopped) return true;
+        }
+        // Bubble from el -> root -> doc
+        for (let i = 0; i < path.length; i++) {
+          event.currentTarget = path[i];
+          for (const fn of (path[i]._listeners?.get(event.type) || []).slice()) fn(event);
+          if (event.propagationStopped) return true;
+        }
+        for (const fn of (docListeners.get(event.type) || []).slice()) fn(event);
+        return true;
+      },
+      _listeners: listeners,
+    };
+    Object.defineProperty(el, "textContent", {
+      get() { return el._textContent; },
+      set(v) {
+        el._textContent = String(v ?? "");
+        if (el._textContent === "") { for (const c of el.children) c.parentNode = null; el.children = []; el.childNodes = el.children; }
+      },
+    });
+    return el;
+  }
+  const viewport = createEl("div");
+  const doc = {
+    createElement: createEl,
+    viewport,
+    get activeElement() { return activeElement; },
+    set activeElement(v) { activeElement = v; },
+    addEventListener(t, fn, capture = false) { addL(docListeners, t, fn, capture); },
+    removeEventListener(t, fn, capture = false) { remL(docListeners, t, fn, capture); },
+    dispatchEvent(ev) {
+      const event = {
+        target: doc,
+        currentTarget: doc,
+        propagationStopped: false,
+        defaultPrevented: false,
+        stopPropagation() { this.propagationStopped = true; },
+        preventDefault() { this.defaultPrevented = true; },
+        ...ev,
+      };
+      for (const fn of (docListeners.get(`${event.type}:capture`) || []).slice()) fn(event);
+      if (event.propagationStopped) return true;
+      for (const fn of (docListeners.get(event.type) || []).slice()) fn(event);
+      return true;
+    },
+    _docListenerCount() {
+      let n = 0;
+      for (const arr of docListeners.values()) n += arr.length;
+      return n;
+    },
+  };
+  return doc;
+}
+
+function loadBundleWithHost(bundlePath, hostGlobal) {
+  const rafQueue = new Map();
+  let nextId = 1;
+  const sandbox = {
+    Uint8Array, ArrayBuffer, DataView, Map, Set, Math, Number, String, Boolean,
+    Object, Array, Error, TypeError, RangeError, Intl, console, setTimeout, clearTimeout,
+    __BASIS_WEB_HOST__: hostGlobal,
+    requestAnimationFrame(cb) { const id = nextId++; rafQueue.set(id, cb); return id; },
+    cancelAnimationFrame(id) { rafQueue.delete(id); },
+  };
+  sandbox.globalThis = sandbox;
+  vm.runInNewContext(fs.readFileSync(bundlePath, "utf8"), sandbox, { filename: bundlePath });
+  return {
+    bridge: sandbox.__BASIS_UI_BRIDGE__,
+    drainRaf() { const b = Array.from(rafQueue.values()); rafQueue.clear(); for (const cb of b) cb(); },
+  };
+}
+
+function createHostWin() {
+  const rafQueue = new Map();
+  let nextRafId = 1;
+  const winListeners = new Map();
+  const winObj = {
+    requestAnimationFrame(cb) { const id = nextRafId++; rafQueue.set(id, cb); return id; },
+    cancelAnimationFrame(id) { rafQueue.delete(id); },
+    setTimeout,
+    clearTimeout,
+    addEventListener(t, fn, capture = false) {
+      const k = capture ? `${t}:capture` : t;
+      if (!winListeners.has(k)) winListeners.set(k, []);
+      winListeners.get(k).push(fn);
+    },
+    removeEventListener(t, fn, capture = false) {
+      const k = capture ? `${t}:capture` : t;
+      const arr = winListeners.get(k);
+      if (!arr) return;
+      const i = arr.indexOf(fn);
+      if (i >= 0) arr.splice(i, 1);
+    },
+    _listenerCount() {
+      let n = 0;
+      for (const arr of winListeners.values()) n += arr.length;
+      return n;
+    },
+  };
+  const drainRaf = (maxRounds = 4) => {
+    for (let r = 0; r < maxRounds && rafQueue.size > 0; r++) {
+      const b = Array.from(rafQueue.values());
+      rafQueue.clear();
+      for (const cb of b) cb();
+    }
+  };
+  return { winObj, drainRaf };
+}
+
+(async () => {
+  const hostMod = await import(pathToFileURL(path.join(webUiDir, "host.js")).href);
+  const wire = await import(pathToFileURL(path.join(webUiDir, "wire.js")).href);
+
+  // =========================================================================
+  // 1. modal_sheet_interactive_root (selectRoot(6)) end-to-end journey
+  // =========================================================================
+  {
+    const doc = createOverlayTestDoc();
+    const { winObj, drainRaf } = createHostWin();
+    const host = hostMod.createBasisWebHost({ container: doc.viewport, doc, win: winObj });
+    const env = loadBundleWithHost(builtinBundlePath, host.adapter);
+    assert.equal(env.bridge.selectRoot(6), 1, "selectRoot(6) modal_sheet_interactive_root");
+    assert(host.mount(env.bridge, { hostGen: 1, width: 390, height: 700, scale: 2 }) > 0);
+    drainRaf();
+
+    const baseContent = host.findByLabel("Base Content");
+    const statusText = host.findByLabel("Interactive Status");
+    const sheet = host.findByLabel("Interactive BottomSheet");
+    const modal = host.findByLabel("Interactive ModalDialog");
+    const openSheetBtn = host.findByLabel("Open Two-Page Sheet");
+    const baseActionBtn = host.findByLabel("Base Action");
+    assert(baseContent && statusText && sheet && modal && openSheetBtn && baseActionBtn);
+
+    const statusStr = () => {
+      assert(statusText.el.textContent.length > 0);
+      return statusText.text;
+    };
+    // Closed overlays must NOT block clicks to underlying base buttons.
+    assert.equal(sheet.el.style.pointerEvents, "none");
+    assert.equal(modal.el.style.pointerEvents, "none");
+    assert.equal(baseContent.a11yIsolated, false);
+    baseActionBtn.el.dispatchEvent({ type: "click" });
+    drainRaf();
+    assert(statusStr().includes("BT:1"), `expected BT:1, got ${statusStr()}`);
+
+    // Open 2-page BottomSheet -> only page 2 visible & active; page 1 hidden/isolated & preserved; Base isolated.
+    openSheetBtn.el.dispatchEvent({ type: "click" });
+    drainRaf();
+    assert.equal(sheet.children.length, 2, "2-page BottomSheet must keep both pages mounted");
+    const sheetPage1 = host.getView(sheet.children[0]);
+    const sheetPage2 = host.getView(sheet.children[1]);
+    assert.equal(baseContent.a11yIsolated, true);
+    assert.equal(baseContent.el.inert, true);
+    assert.equal(baseContent.el.getAttribute("aria-hidden"), "true");
+    assert.equal(baseActionBtn.el.style.pointerEvents, "none");
+    assert.equal(sheet.a11yIsolated, false);
+    assert.equal(sheet.el.getAttribute("aria-modal"), "true");
+    assert.equal(sheet.el.style.pointerEvents, "auto");
+    assert.equal(sheetPage1.a11yIsolated, true);
+    assert.equal(sheetPage1.el.hidden, true);
+    assert.equal(sheetPage1.el.style.display, "none");
+    assert.equal(sheetPage2.a11yIsolated, false);
+    assert.equal(sheetPage2.el.hidden, false);
+    assert.equal(sheetPage2.el.style.display, "");
+    assert(statusStr().includes("SD:2 SDM:0 P1D:0 P2D:0"), statusStr());
+
+    // Clicking isolated Base Action while BottomSheet is open MUST NOT fire.
+    baseActionBtn.el.dispatchEvent({ type: "click" });
+    drainRaf();
+    assert(statusStr().includes("BT:1"), "isolated Base Action must remain blocked");
+
+    // Downward drag CANCEL on BottomSheet starting on a Button (< 0.45 threshold) ->
+    // translateY feedback, snap back, AND suppress trailing browser click on the Button!
+    const sheetLockedBtn = host.findByLabel("Sheet Present Locked Alert");
+    const sheetDismBtn = host.findByLabel("Sheet Present Dismissible");
+    assert(sheetLockedBtn && sheetDismBtn);
+    sheetLockedBtn.el.dispatchEvent({ type: "pointerdown", pointerId: 1, clientX: 195, clientY: 260, buttons: 1, timeStamp: 100 });
+    sheetLockedBtn.el.dispatchEvent({ type: "pointermove", pointerId: 1, clientX: 195, clientY: 360, buttons: 1, timeStamp: 250 });
+    drainRaf();
+    assert(sheet.el.style.transform.startsWith("translateY("), `expected translateY during sheet drag, got '${sheet.el.style.transform}'`);
+    sheetLockedBtn.el.dispatchEvent({ type: "pointerup", pointerId: 1, clientX: 195, clientY: 360, buttons: 0, timeStamp: 350 });
+    sheetLockedBtn.el.dispatchEvent({ type: "click" }); // trailing browser click after drag must be suppressed!
+    drainRaf();
+    assert.equal(sheet.el.style.transform, "", "cancelled sheet drag must reset translateY");
+    assert(statusStr().includes("SD:2 SDM:0 P1D:0 P2D:0 MO:0"), "cancelled sheet drag over button must keep sheet open and suppress trailing click");
+
+    // Present locked Alert ModalDialog over open 2-page BottomSheet -> two-level isolation (Modal > Sheet > Base)!
+    sheetLockedBtn.el.dispatchEvent({ type: "click" });
+    drainRaf();
+
+    assert.equal(modal.el.getAttribute("data-modal-open"), "true");
+    assert.equal(modal.a11yIsolated, false);
+    assert.equal(modal.el.getAttribute("aria-modal"), "true");
+    assert.equal(modal.el.style.pointerEvents, "auto");
+    assert.equal(sheet.a11yIsolated, true, "ModalDialog must isolate open BottomSheet");
+    assert.equal(sheet.el.inert, true);
+    assert.equal(sheet.el.getAttribute("aria-hidden"), "true");
+    assert.equal(sheet.el.style.pointerEvents, "none");
+    assert.equal(sheetDismBtn.el.style.pointerEvents, "none");
+    assert.equal(baseContent.a11yIsolated, true);
+
+    // Clicking isolated BottomSheet button under open ModalDialog MUST NOT fire.
+    sheetDismBtn.el.dispatchEvent({ type: "click" });
+    drainRaf();
+    assert(statusStr().includes("MO:1 MK:locked_alert"), "isolated sheet button must not replace locked modal");
+
+    const alertCard = host.findByLabel("Locked Alert Card");
+    const lockedBackdrop = host.findByLabel("Modal Overlay Backdrop");
+    assert(alertCard && lockedBackdrop);
+    assert.equal(alertCard.el.getAttribute("role"), "alertdialog");
+    assert.equal(lockedBackdrop.pointerEvents, true);
+
+    // Non-dismissible backdrop tap MUST NOT close modal.
+    lockedBackdrop.el.dispatchEvent({ type: "pointerdown", clientX: 12, clientY: 12 });
+    lockedBackdrop.el.dispatchEvent({ type: "pointerup", clientX: 12, clientY: 12 });
+    drainRaf();
+    assert(statusStr().includes("MO:1 MK:locked_alert MDM:0 MC:0 MD:0"), statusStr());
+
+    // Escape key on non-dismissible modal MUST NOT close modal.
+    doc.dispatchEvent({ type: "keydown", key: "Escape" });
+    drainRaf();
+    assert(statusStr().includes("MO:1 MK:locked_alert MDM:0 MC:0 MD:0"), "Escape on locked alert must not dismiss");
+
+    // Replace with dismissible Dialog modal -> cancelled backdrop touch does NOT close, completed touch DOES close!
+    const replaceBtn = host.findByLabel("Replace With Dismissible");
+    assert(replaceBtn);
+    replaceBtn.el.dispatchEvent({ type: "click" });
+    drainRaf();
+    host.flush();
+    const dialogCard = host.findByLabel("Dismissible Dialog Card");
+    const openBackdrop = host.findByLabel("Modal Overlay Backdrop");
+    assert(dialogCard && openBackdrop);
+    assert.equal(dialogCard.el.getAttribute("role"), "dialog");
+    assert(statusStr().includes("MO:1 MK:dismissible_dialog MDM:0 MC:0 MD:1"), statusStr());
+
+    // Cancelled touch must NOT dismiss.
+    openBackdrop.el.dispatchEvent({ type: "pointerdown", clientX: 12, clientY: 12 });
+    openBackdrop.el.dispatchEvent({ type: "pointercancel", clientX: 12, clientY: 12 });
+    openBackdrop.el.dispatchEvent({ type: "pointerup", clientX: 12, clientY: 12 });
+    drainRaf();
+    assert.equal(modal.el.getAttribute("data-modal-open"), "true");
+
+    // Completed backdrop touch MUST dismiss modal & demote isolation back to BottomSheet!
+    openBackdrop.el.dispatchEvent({ type: "pointerdown", clientX: 12, clientY: 12 });
+    openBackdrop.el.dispatchEvent({ type: "pointerup", clientX: 12, clientY: 12 });
+    drainRaf();
+    host.flush();
+    assert.equal(modal.el.getAttribute("data-modal-open"), "false");
+    assert.equal(modal.el.style.pointerEvents, "none");
+    assert.equal(sheet.a11yIsolated, false, "BottomSheet must become interactive after ModalDialog closes");
+    assert.equal(sheet.el.inert, false);
+    assert.equal(sheet.el.getAttribute("aria-modal"), "true");
+    assert.equal(baseContent.a11yIsolated, true, "Base Content must stay isolated while BottomSheet remains open");
+    assert(statusStr().includes("MO:0 MK: MDM:1 MC:0 MD:2"), statusStr());
+
+    // Re-open dismissible modal from restored BottomSheet & dismiss via Escape key -> NavTransaction Start -> Commit!
+    sheetDismBtn.el.dispatchEvent({ type: "click" });
+    drainRaf();
+    assert.equal(modal.el.getAttribute("data-modal-open"), "true");
+    doc.dispatchEvent({ type: "keydown", key: "Escape" });
+    drainRaf();
+    host.flush();
+    assert.equal(modal.el.getAttribute("data-modal-open"), "false");
+    assert.equal(sheet.a11yIsolated, false);
+    assert(statusStr().includes("MO:0 MK: MDM:2 MC:1 MD:3"), `expected Escape commit MC:1, got ${statusStr()}`);
+
+    // Downward drag COMMIT on 2-page BottomSheet (>= 0.45 threshold) -> full-stack disposal & Base Content unisolated!
+    sheetPage2.el.dispatchEvent({ type: "pointerdown", pointerId: 2, clientX: 195, clientY: 220, buttons: 1, timeStamp: 500 });
+    sheetPage2.el.dispatchEvent({ type: "pointermove", pointerId: 2, clientX: 195, clientY: 560, buttons: 1, timeStamp: 650 });
+    drainRaf();
+    assert(sheet.el.style.transform.startsWith("translateY("));
+    sheetPage2.el.dispatchEvent({ type: "pointerup", pointerId: 2, clientX: 195, clientY: 560, buttons: 0, timeStamp: 750 });
+    drainRaf();
+    host.flush();
+    assert.equal(sheet.el.getAttribute("data-sheet-open"), "false");
+    assert.equal(sheet.el.style.pointerEvents, "none");
+    assert.equal(baseContent.a11yIsolated, false);
+    assert.equal(baseContent.el.inert, false);
+    assert.equal(baseActionBtn.el.style.pointerEvents, "auto");
+    assert(statusStr().includes("SD:0 SDM:1 P1D:1 P2D:1"), statusStr());
+
+    baseActionBtn.el.dispatchEvent({ type: "click" });
+    drainRaf();
+    assert(statusStr().includes("BT:2"), "restored Base Action must be clickable");
+
+    const disp = host.dispose();
+    assert.equal(disp.ok, true, `modal_sheet_interactive_root dispose clean: ${JSON.stringify(disp)}`);
+    assert.equal(disp.globalListeners, 0);
+    assert.equal(doc._docListenerCount(), 0, "doc listeners must be 0 after dispose");
+    assert.equal(winObj._listenerCount(), 0, "win listeners must be 0 after dispose");
+  }
+
+  // =========================================================================
+  // 2. nav_canvas_golden_root (selectRoot(3)): NavigationStack edge swipe
+  //    cancel/commit, BottomSheet backdrop tap, CanvasView pool cleanup & R-05
+  //    IME composition isolation + focus restoration across NavStack & Sheet
+  // =========================================================================
+  {
+    const doc = createOverlayTestDoc();
+    const { winObj, drainRaf } = createHostWin();
+    const host = hostMod.createBasisWebHost({ container: doc.viewport, doc, win: winObj });
+    const env = loadBundleWithHost(builtinBundlePath, host.adapter);
+    assert.equal(env.bridge.selectRoot(3), 1, "selectRoot(3) nav_canvas_golden_root");
+    assert(host.mount(env.bridge, { hostGen: 1, width: 390, height: 844, scale: 2 }) > 0);
+    drainRaf();
+
+    const navStack = host.getViews().find((v) => v.kind === wire.ViewKind.NavigationStack);
+    const searchInput = host.findByLabel("Search Input");
+    const openItem1 = host.findByLabel("Open Item 1");
+    assert(navStack && searchInput && openItem1);
+
+    // Focus Search Input & enter active IME composition BEFORE pushing Detail page (R-05).
+    searchInput.el.focus();
+    searchInput.el.dispatchEvent({ type: "focus" });
+    searchInput.el.dispatchEvent({ type: "compositionstart" });
+    searchInput.el.value = "nihao";
+    searchInput.el.selectionStart = 5;
+    searchInput.el.selectionEnd = 5;
+    searchInput.el.dispatchEvent({ type: "compositionupdate", data: "nihao" });
+    assert.equal(searchInput.isComposing, true);
+    assert.equal(doc.activeElement, searchInput.el);
+
+    // Push detail-1 page via Open Item 1 button.
+    openItem1.el.dispatchEvent({ type: "mousedown" });
+    openItem1.el.dispatchEvent({ type: "click" });
+    drainRaf();
+    assert.equal(navStack.children.length, 2);
+    const homePage = host.getView(navStack.children[0]);
+    const detailPage = host.getView(navStack.children[1]);
+    assert.equal(homePage.a11yIsolated, true);
+    assert.equal(homePage.el.inert, true);
+    assert.equal(homePage.el.getAttribute("aria-hidden"), "true");
+    assert.equal(detailPage.a11yIsolated, false);
+
+    // R-05: Search Input must have been blurred with IME state cleared & savedFocusForRestore=true.
+    assert.equal(doc.activeElement, null, "isolated Search Input must be blurred");
+    assert.equal(searchInput.isComposing, false, "R-05 isolation must clear isComposing");
+    assert.equal(searchInput.markedStart, -1);
+    assert.equal(searchInput.markedEnd, -1);
+    assert.equal(searchInput.savedFocusForRestore, true);
+
+    // Verify CanvasView placeholder active_text_ids are held while detail-1 is mounted.
+    const chartCanvas = host.findByLabel("Chart Canvas");
+    assert(chartCanvas && chartCanvas.kind === wire.ViewKind.CanvasView);
+    assert(chartCanvas.canvasHeldTextIds.length > 0, "Chart Canvas must hold active_text_ids");
+
+    // On detail-1: focus Detail Note Input in IME composition, open Detail Action Sheet, then tap sheet backdrop!
+    const detailNote = host.findByLabel("Detail Note Input");
+    const openSheetBtn = host.findByLabel("Open Sheet");
+    const detailSheet = host.findByLabel("Detail Action Sheet");
+    assert(detailNote && openSheetBtn && detailSheet);
+
+    detailNote.el.focus();
+    detailNote.el.dispatchEvent({ type: "focus" });
+    detailNote.el.dispatchEvent({ type: "compositionstart" });
+    detailNote.el.value = "caogao";
+    detailNote.el.selectionStart = 6;
+    detailNote.el.selectionEnd = 6;
+    detailNote.el.dispatchEvent({ type: "compositionupdate", data: "caogao" });
+    assert.equal(detailNote.isComposing, true);
+
+    openSheetBtn.el.dispatchEvent({ type: "mousedown" });
+    openSheetBtn.el.dispatchEvent({ type: "click" });
+    drainRaf();
+    assert.equal(detailSheet.el.getAttribute("data-sheet-open"), "true");
+    assert.equal(doc.activeElement, null, "Detail Note Input must blur on BottomSheet isolation");
+    assert.equal(detailNote.isComposing, false, "R-05 Detail Note Input IME must clear on sheet isolation");
+    assert.equal(detailNote.savedFocusForRestore, true);
+
+    // Click empty backdrop on Detail Action Sheet (target === detailSheet.el) -> Start -> Commit dismiss!
+    detailSheet.el.dispatchEvent({ type: "pointerdown", pointerId: 3, clientX: 195, clientY: 60, buttons: 1, timeStamp: 100 });
+    detailSheet.el.dispatchEvent({ type: "pointerup", pointerId: 3, clientX: 195, clientY: 60, buttons: 0, timeStamp: 160 });
+    drainRaf();
+    host.flush();
+    assert.equal(detailSheet.el.getAttribute("data-sheet-open"), "false");
+    assert.equal(doc.activeElement, detailNote.el, "R-05 Detail Note Input focus must restore after BottomSheet close");
+    assert.equal(detailNote.isComposing, false, "R-05 restored Detail Note Input must not have stale isComposing");
+
+    // NavigationStack left-edge back swipe CANCEL (progress 100/390 ~ 0.256 < 0.5).
+    navStack.el.dispatchEvent({ type: "pointerdown", pointerId: 4, clientX: 10, clientY: 400, offsetX: 10, offsetY: 400, buttons: 1, timeStamp: 300 });
+    navStack.el.dispatchEvent({ type: "pointermove", pointerId: 4, clientX: 110, clientY: 400, buttons: 1, timeStamp: 500 });
+    drainRaf();
+    assert(detailPage.el.style.transform.startsWith("translateX("), `expected translateX during edge swipe, got '${detailPage.el.style.transform}'`);
+    navStack.el.dispatchEvent({ type: "pointerup", pointerId: 4, clientX: 110, clientY: 400, buttons: 0, timeStamp: 650 });
+    drainRaf();
+    assert.equal(detailPage.el.style.transform, "", "cancelled edge swipe must reset translateX");
+    assert.equal(navStack.children.length, 2, "cancelled edge swipe must keep detail page pushed");
+
+    // NavigationStack left-edge back swipe COMMIT (progress 250/390 ~ 0.641 >= 0.5).
+    navStack.el.dispatchEvent({ type: "pointerdown", pointerId: 5, clientX: 8, clientY: 400, offsetX: 8, offsetY: 400, buttons: 1, timeStamp: 800 });
+    navStack.el.dispatchEvent({ type: "pointermove", pointerId: 5, clientX: 258, clientY: 400, buttons: 1, timeStamp: 950 });
+    drainRaf();
+    assert(detailPage.el.style.transform.startsWith("translateX("));
+    navStack.el.dispatchEvent({ type: "pointerup", pointerId: 5, clientX: 258, clientY: 400, buttons: 0, timeStamp: 1050 });
+    drainRaf();
+    host.flush();
+    assert.equal(navStack.children.length, 1, "committed edge swipe must pop detail page");
+    assert.equal(homePage.a11yIsolated, false);
+    assert.equal(homePage.el.inert, false);
+
+    // R-05: Search Input focus restored after NavigationStack pop & Enter submit works without stale IME lock!
+    assert.equal(doc.activeElement, searchInput.el, "R-05 Search Input focus must restore after NavigationStack pop");
+    assert.equal(searchInput.isComposing, false);
+    const submitsBefore = host.getStats().textSubmitsSent;
+    searchInput.el.dispatchEvent({ type: "keydown", key: "Enter", isComposing: false, keyCode: 13 });
+    assert.equal(host.getStats().textSubmitsSent, submitsBefore + 1, "R-05 restored input Enter must emit TextInputSubmit");
+
+    const disp = host.dispose();
+    assert.equal(disp.ok, true, `nav_canvas_golden_root dispose clean: ${JSON.stringify(disp)}`);
+    assert.equal(disp.liveTexts, 0);
+    assert.equal(disp.globalListeners, 0);
+  }
+
+  // =========================================================================
+  // 3. Synthetic two-tier R-05 focus priority & downlink write after restore
+  //    (Modal > Sheet > Base, all with IME-composing inputs + DestroyView cleanup)
+  // =========================================================================
+  {
+    function encodeFrame({ hostGen = 1, frameSeq = 1, baseSeq = 0, flags = 1, records = [] }) {
+      const totalBytes = 32 + records.reduce((a, r) => a + r.byteLength, 0);
+      const buf = new ArrayBuffer(totalBytes); const u8 = new Uint8Array(buf); const dv = new DataView(buf);
+      dv.setUint32(0, 0x55534142, true); dv.setInt32(4, 1, true); dv.setUint32(8, totalBytes, true);
+      dv.setInt32(12, hostGen, true); dv.setInt32(16, frameSeq, true); dv.setInt32(20, baseSeq, true);
+      dv.setInt32(24, records.length, true); dv.setInt32(28, flags, true);
+      let off = 32; for (const r of records) { u8.set(r, off); off += r.byteLength; }
+      return u8;
+    }
+    function recCreateView(viewId, kind) {
+      const b = new ArrayBuffer(16); const dv = new DataView(b);
+      dv.setUint16(0, 1, true); dv.setUint16(2, 0, true); dv.setInt32(4, 16, true);
+      dv.setInt32(8, viewId, true); dv.setInt32(12, kind, true); return new Uint8Array(b);
+    }
+    function recInsertChild(parentId, childId, index) {
+      const b = new ArrayBuffer(24); const dv = new DataView(b);
+      dv.setUint16(0, 2, true); dv.setUint16(2, 0, true); dv.setInt32(4, 24, true);
+      dv.setInt32(8, parentId, true); dv.setInt32(12, childId, true); dv.setInt32(16, index, true);
+      return new Uint8Array(b);
+    }
+    function recSetNavOverlay(viewId, activePageId, txId, navFlags, progress = 0) {
+      const b = new ArrayBuffer(32); const dv = new DataView(b);
+      dv.setUint16(0, 12, true); dv.setUint16(2, 0, true); dv.setInt32(4, 32, true);
+      dv.setInt32(8, viewId, true); dv.setInt32(12, activePageId, true); dv.setInt32(16, txId, true);
+      dv.setInt32(20, navFlags, true); dv.setFloat64(24, progress, true);
+      return new Uint8Array(b);
+    }
+    function recSetTextInput(viewId, basisVersion, inputFlags, text, selStart = 0, selEnd = 0) {
+      const tUnits = text.length;
+      const recLen = 64 + (((tUnits * 2) + 7) & ~7);
+      const b = new ArrayBuffer(recLen); const dv = new DataView(b);
+      dv.setUint16(0, 11, true); dv.setUint16(2, 0, true); dv.setInt32(4, recLen, true);
+      dv.setInt32(8, viewId, true); dv.setInt32(12, basisVersion, true);
+      dv.setInt32(16, selStart, true); dv.setInt32(20, selEnd, true);
+      dv.setInt32(24, -1, true); dv.setInt32(28, -1, true);
+      dv.setInt32(32, inputFlags, true); dv.setInt32(36, 0, true);
+      dv.setUint32(40, 0x0f172aff, true); dv.setUint32(44, 0, true);
+      dv.setFloat64(48, 14, true); dv.setInt32(56, tUnits, true); dv.setInt32(60, 0, true);
+      for (let i = 0; i < tUnits; i++) dv.setUint16(64 + i * 2, text.charCodeAt(i), true);
+      return new Uint8Array(b);
+    }
+    function recDestroyView(viewId) {
+      const b = new ArrayBuffer(16); const dv = new DataView(b);
+      dv.setUint16(0, 9, true); dv.setUint16(2, 0, true); dv.setInt32(4, 16, true);
+      dv.setInt32(8, viewId, true); return new Uint8Array(b);
+    }
+
+    const events = [];
+    const fakeBridge = {
+      mount: () => 1, flush: () => 1, reconnect: () => 1, dispose: () => 1,
+      enqueueEvent(_inst, u8) {
+        const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+        events.push({
+          viewId: dv.getInt32(20, true),
+          kind: dv.getInt32(24, true),
+          markedStart: dv.byteLength >= 48 ? dv.getInt32(44, true) : -1,
+          markedEnd: dv.byteLength >= 52 ? dv.getInt32(48, true) : -1,
+        });
+        return 1;
+      },
+    };
+    const sDoc = createOverlayTestDoc();
+    const { winObj: sWin } = createHostWin();
+    const sHost = hostMod.createBasisWebHost({ container: sDoc.viewport, doc: sDoc, win: sWin, bridge: fakeBridge });
+    sHost.mount(fakeBridge, { hostGen: 1 });
+    // Tree: root Stack(1) -> [BaseCol(2) -> BaseInput(3), Sheet(4) -> SheetPage(5) -> SheetInput(6), Modal(7) -> ModalPage(8)]
+    assert.equal(sHost.submit(encodeFrame({
+      hostGen: 1, frameSeq: 1, baseSeq: 0, flags: 1,
+      records: [
+        recCreateView(1, 3), recCreateView(2, 1), recCreateView(3, 9),
+        recCreateView(4, 12), recCreateView(5, 1), recCreateView(6, 9),
+        recCreateView(7, 14), recCreateView(8, 1),
+        recInsertChild(0, 1, 0),
+        recInsertChild(1, 2, 0), recInsertChild(2, 3, 0),
+        recInsertChild(1, 4, 1), recInsertChild(4, 5, 0), recInsertChild(5, 6, 0),
+        recInsertChild(1, 7, 2), recInsertChild(7, 8, 0),
+        recSetTextInput(3, 0, 8 | 4, "base"),
+        recSetTextInput(6, 0, 8 | 4, "sheet"),
+        recSetNavOverlay(4, 0, 0, 0, 0),
+        recSetNavOverlay(7, 0, 0, 0, 0),
+      ],
+    })), 1);
+
+    const baseTf = sHost.getView(3);
+    const sheetTf = sHost.getView(6);
+    const baseCol = sHost.getView(2);
+    const sheetV = sHost.getView(4);
+
+    // Focus baseTf in IME composition with caret at [2, 2].
+    baseTf.el.focus(); baseTf.el.dispatchEvent({ type: "focus" });
+    baseTf.el.selectionStart = 2; baseTf.el.selectionEnd = 2;
+    baseTf.el.dispatchEvent({ type: "compositionstart" });
+    baseTf.el.value = "banise"; baseTf.el.selectionStart = 4; baseTf.el.selectionEnd = 4;
+    baseTf.el.dispatchEvent({ type: "compositionupdate", data: "ni" });
+    assert.equal(baseTf.isComposing, true);
+
+    // Open Sheet -> isolates BaseCol, clears baseTf IME, saves focus, emits clean marked=-1 snapshot.
+    assert.equal(sHost.submit(encodeFrame({
+      hostGen: 1, frameSeq: 2, baseSeq: 1, flags: 0,
+      records: [recSetNavOverlay(4, 5, 0, 1 | 4, 0)],
+    })), 1);
+    assert.equal(sDoc.activeElement, null);
+    assert.equal(baseTf.isComposing, false);
+    assert.equal(baseTf.savedFocusForRestore, true);
+    const cleanSnap = events.filter((e) => e.viewId === 3 && e.kind === 9).at(-1);
+    assert(cleanSnap && cleanSnap.markedStart === -1 && cleanSnap.markedEnd === -1, "isolation must flush clean non-composing snapshot");
+
+    // Focus sheetTf in IME composition, then open ModalDialog -> isolates Sheet & clears sheetTf IME!
+    sheetTf.el.focus(); sheetTf.el.dispatchEvent({ type: "focus" });
+    sheetTf.el.dispatchEvent({ type: "compositionstart" });
+    sheetTf.el.value = "shwo"; sheetTf.el.selectionStart = 4; sheetTf.el.selectionEnd = 4;
+    sheetTf.el.dispatchEvent({ type: "compositionupdate", data: "wo" });
+    assert.equal(sheetTf.isComposing, true);
+
+    assert.equal(sHost.submit(encodeFrame({
+      hostGen: 1, frameSeq: 3, baseSeq: 2, flags: 0,
+      records: [recSetNavOverlay(7, 8, 0, 1, 0)],
+    })), 1);
+    assert.equal(sheetV.a11yIsolated, true);
+    assert.equal(sDoc.activeElement, null);
+    assert.equal(sheetTf.isComposing, false);
+    assert.equal(sheetTf.savedFocusForRestore, true);
+
+    // Close ModalDialog with restore_focus=true -> MUST restore focus to Sheet (higher tier), NOT Base!
+    assert.equal(sHost.submit(encodeFrame({
+      hostGen: 1, frameSeq: 4, baseSeq: 3, flags: 0,
+      records: [recSetNavOverlay(7, 0, 0, 2, 0)],
+    })), 1);
+    assert.equal(sheetV.a11yIsolated, false);
+    assert.equal(baseCol.a11yIsolated, true);
+    assert.equal(sDoc.activeElement, sheetTf.el, "closing Modal over Sheet must restore focus to Sheet first");
+    assert.equal(sheetTf.isComposing, false);
+    // Downlink text write on restored sheetTf MUST succeed (not blocked by stale isComposing)!
+    assert.equal(sHost.submit(encodeFrame({
+      hostGen: 1, frameSeq: 5, baseSeq: 4, flags: 0,
+      records: [recSetTextInput(6, sheetTf.localVersion, 1 | 8 | 4, "sheet_ok", 8, 8)],
+    })), 1);
+    assert.equal(sheetTf.el.value, "sheet_ok");
+
+    // Close Sheet with restore_focus=true -> MUST restore focus to Base!
+    assert.equal(sHost.submit(encodeFrame({
+      hostGen: 1, frameSeq: 6, baseSeq: 5, flags: 0,
+      records: [recSetNavOverlay(4, 0, 0, 2, 0)],
+    })), 1);
+    assert.equal(baseCol.a11yIsolated, false);
+    assert.equal(sDoc.activeElement, baseTf.el, "closing Sheet must restore focus to Base");
+    assert.equal(baseTf.isComposing, false);
+    assert.equal(sHost.submit(encodeFrame({
+      hostGen: 1, frameSeq: 7, baseSeq: 6, flags: 0,
+      records: [recSetTextInput(3, baseTf.localVersion, 1 | 8 | 4, "base_ok", 7, 7)],
+    })), 1);
+    assert.equal(baseTf.el.value, "base_ok");
+    const subBefore = events.filter((e) => e.viewId === 3 && e.kind === 14).length;
+    baseTf.el.dispatchEvent({ type: "keydown", key: "Enter", isComposing: false, keyCode: 13 });
+    assert.equal(events.filter((e) => e.viewId === 3 && e.kind === 14).length, subBefore + 1);
+
+    // Re-open ModalDialog then DestroyView(ModalDialog) -> BaseCol must immediately unisolate!
+    assert.equal(sHost.submit(encodeFrame({
+      hostGen: 1, frameSeq: 8, baseSeq: 7, flags: 0,
+      records: [recSetNavOverlay(7, 8, 0, 1, 0)],
+    })), 1);
+    assert.equal(baseCol.a11yIsolated, true);
+    assert.equal(sHost.submit(encodeFrame({
+      hostGen: 1, frameSeq: 9, baseSeq: 8, flags: 0,
+      records: [recDestroyView(7)],
+    })), 1);
+    assert.equal(baseCol.a11yIsolated, false, "DestroyView of open ModalDialog must release sibling isolation");
+
+    const sDisp = sHost.dispose();
+    assert.equal(sDisp.ok, true);
+    assert.equal(sDisp.globalListeners, 0);
+    assert.equal(sDoc._docListenerCount(), 0);
+    assert.equal(sWin._listenerCount(), 0);
+  }
+
+  console.log("    [PASS] R9/R-05 NavigationStack, BottomSheet, ModalDialog, two-tier isolation, Escape, drag gestures & IME focus restore verified.");
+})();
+JS
+m03_passed=$((m03_passed + 1))
+
+echo "==> [web_ui M-03 2/2] Verifying structural 14-ViewKind population audit & comprehensive chmod a-w external multi-package app..."
+ro_full_root="$ext_root/ro_full_workspace"
+full_theme="$ro_full_root/full_theme"
+full_app="$ro_full_root/full_app"
+mkdir -p "$full_theme/src" "$full_app/src/models" "$full_app/src/pages"
+
+cat > "$full_theme/moon.mod" <<'EOF'
+name = "acme/web_full_theme"
+version = "0.1.0"
+source = "src"
+
+import {
+  "fluxionlab/basis@0.1.0",
+}
+EOF
+
+cat > "$full_theme/src/moon.pkg" <<'EOF'
+import {
+  "fluxionlab/basis/ui",
+}
+EOF
+
+cat > "$full_theme/src/theme.mbt" <<'EOF'
+///|
+pub fn surface_bg() -> @ui.Color {
+  @ui.Color::rgb(248, 250, 252)
+}
+
+///|
+pub fn accent_blue() -> @ui.Color {
+  @ui.Color::rgb(37, 99, 235)
+}
+EOF
+
+cat > "$full_app/moon.mod" <<'EOF'
+name = "acme/web_full_app"
+version = "0.1.0"
+source = "src"
+
+import {
+  "acme/web_full_theme@0.1.0",
+  "fluxionlab/basis@0.1.0",
+  "fluxionlab/delta@0.1.0",
+  "fluxionlab/layout@0.1.0",
+  "fluxionlab/locus@0.1.0",
+}
+EOF
+
+cat > "$full_app/moon.work" <<'EOF'
+members = [
+  ".",
+  "../full_theme",
+]
+EOF
+
+cat > "$full_app/src/models/moon.pkg" <<'EOF'
+import {
+  "fluxionlab/basis/ui",
+  "fluxionlab/delta/core",
+}
+EOF
+
+cat > "$full_app/src/models/state.mbt" <<'EOF'
+///|
+pub struct FullAppState {
+  note : @core.Atom[String]
+  submits : @core.Atom[Int32]
+  modal_dismisses : @core.Atom[Int32]
+  sheet_dismisses : @core.Atom[Int32]
+}
+
+///|
+pub fn FullAppState::new(ctx : @ui.ViewCtx) -> FullAppState {
+  {
+    note: ctx.atom(""),
+    submits: ctx.atom(0),
+    modal_dismisses: ctx.atom(0),
+    sheet_dismisses: ctx.atom(0),
+  }
+}
+EOF
+
+cat > "$full_app/src/pages/moon.pkg" <<'EOF'
+import {
+  "acme/web_full_app/models",
+  "acme/web_full_theme" @theme,
+  "fluxionlab/basis/ui",
+  "fluxionlab/basis/ui_wire",
+  "fluxionlab/layout",
+  "fluxionlab/locus",
+}
+EOF
+
+cat > "$full_app/src/pages/app.mbt" <<'EOF'
+///|
+pub fn full_suite_root(ctx : @ui.ViewCtx) -> Unit {
+  let state = @models.FullAppState::new(ctx)
+  let nav = @ui.NavController::new()
+  let sheet = @ui.BottomSheetController::new()
+  let modal = @ui.ModalDialogController::new()
+  let canvas_ctrl = @ui.CanvasController::new()
+  let cap_node : Ref[@locus.SceneNodeId] = Ref(@locus.SceneNodeId::none())
+  let img_w = ctx.atom(0)
+
+  @ui.stack(ctx)
+  ..style(@layout.flex_column().with_size(@layout.percent(1.0), @layout.percent(1.0)))
+  ..a11y(role=@ui_wire.A11yRole::Group, label="Full Root Stack")
+  ..children(root_stack => {
+    @ui.navigation_stack(
+      root_stack,
+      controller=nav,
+      root_key="home",
+      root=home_ctx => {
+        @ui.column(home_ctx)
+        ..style(
+          @layout.flex_column()
+          .with_size(@layout.percent(1.0), @layout.percent(1.0))
+          .with_padding(@layout.edges_uniform(12.0))
+          .with_gap(@layout.lp_px(8.0), @layout.lp_px(8.0)),
+        )
+        ..background(@theme.surface_bg())
+        ..a11y(role=@ui_wire.A11yRole::Group, label="Full Home Page")
+        ..children(col => {
+          @ui.row(col)
+          ..style(
+            @layout.flex_row()
+            .with_align_items(@layout.AlignItems::Center)
+            .with_gap(@layout.lp_px(8.0), @layout.lp_px(8.0)),
+          )
+          ..a11y(role=@ui_wire.A11yRole::Group, label="Full Header Row")
+          ..children(row => {
+            @ui.image(row, "asset://icons/badge.png")
+            ..style(@layout.flex_column().with_size(@layout.px(24.0), @layout.px(24.0)))
+            ..a11y(role=@ui_wire.A11yRole::Image, label="Full Badge Image")
+            ..on_loaded((w, _h) => img_w.set(w.to_int()))
+            .mount()
+
+            @ui.text(row, () => {
+              "双语预览 FullSuite W:\{img_w.get()} SUB:\{state.submits.get()} SD:\{state.sheet_dismisses.get()} MD:\{state.modal_dismisses.get()} N:\{state.note.get()}"
+            })
+            ..font_size(14.0)
+            ..font_weight(@ui.FontWeight::Bold)
+            ..text_align(@ui.TextAlign::Start)
+            ..max_lines(2)
+            ..ellipsis(true)
+            ..a11y(role=@ui_wire.A11yRole::Header, label="Full Status Text")
+            .mount()
+          })
+          .mount()
+
+          @ui.box(col)
+          ..style(@layout.flex_column().with_padding(@layout.edges_uniform(8.0)))
+          ..border(@theme.accent_blue(), 1.0)
+          ..corner_radius(8.0)
+          ..a11y(role=@ui_wire.A11yRole::Group, label="Full Form Box")
+          ..children(box_ctx => {
+            @ui.text_field(box_ctx)
+            ..value("")
+            ..placeholder("单行搜索")
+            ..return_key_type(@ui_wire.ReturnKeyType::Done)
+            ..a11y(role=@ui_wire.A11yRole::TextField, label="Full Single Input")
+            ..on_change(v => state.note.set(v))
+            ..on_submit(() => state.submits.update(n => n + 1))
+            .mount()
+
+            @ui.multiline_text_field(box_ctx)
+            ..value("第一行\n第二行")
+            ..placeholder("多行备注")
+            ..style(@layout.flex_column().with_height(@layout.px(56.0)))
+            ..a11y(role=@ui_wire.A11yRole::TextField, label="Full Multi Input")
+            .mount()
+          })
+          .mount()
+
+          @ui.scroll_view(col)
+          ..style(@layout.flex_column().with_flex_grow(1.0).with_gap(@layout.lp_px(8.0), @layout.lp_px(8.0)))
+          ..a11y(role=@ui_wire.A11yRole::ScrollArea, label="Full ScrollView")
+          ..children(sc => {
+            @ui.canvas_view(sc)
+            ..style(@layout.BoxStyle::default().with_size(@layout.px(240.0), @layout.px(48.0)).with_flex_shrink(0.0))
+            ..a11y(role=@ui_wire.A11yRole::Canvas, label="Full Canvas Placeholder")
+            ..controller(canvas_ctrl)
+            ..setup((scene, _router, _scope) => {
+              let cap = scene.create_node(
+                visual=@locus.NodeVisual::from_text_run(@locus.TextRunVisual::new(@locus.Color::black())),
+                rect=@locus.Rect::new(4.0, 4.0, 200.0, 20.0),
+              )
+              let _ = scene.append_child(scene.root(), cap)
+              cap_node.val = cap
+              let _ = canvas_ctrl
+            })
+            ..on_prepare(pctx => {
+              if pctx.scene().contains(cap_node.val) {
+                let _ = pctx.measure_and_attach_text(
+                  cap_node.val,
+                  "Canvas Pool Text",
+                  style=@layout.TextStyle::default().with_font_size(12.0),
+                  max_width=200.0,
+                )
+              }
+            })
+            .mount()
+
+            @ui.static_button(sc, "Push Detail")
+            ..background(@theme.accent_blue())
+            ..a11y(role=@ui_wire.A11yRole::Button, label="Full Push Detail")
+            ..on_press(() => {
+              let _ = nav.push("detail", dctx => {
+                @ui.column(dctx)
+                ..style(@layout.flex_column().with_size(@layout.percent(1.0), @layout.percent(1.0)).with_padding(@layout.edges_uniform(16.0)))
+                ..a11y(label="Full Detail Page")
+                ..children(dc => {
+                  @ui.static_text(dc, "Detail View")
+                  ..a11y(label="Full Detail Title")
+                  .mount()
+                })
+                .mount()
+              })
+            })
+            .mount()
+
+            @ui.static_button(sc, "Open Sheet")
+            ..a11y(role=@ui_wire.A11yRole::Button, label="Full Open Sheet")
+            ..on_press(() => {
+              let _ = sheet.open(key="ext_sheet", sctx => {
+                @ui.column(sctx)
+                ..style(@layout.flex_column().with_padding(@layout.edges_uniform(12.0)))
+                ..a11y(label="Full Sheet Body")
+                ..children(sb => {
+                  @ui.static_button(sb, "Open Modal From Sheet")
+                  ..a11y(label="Full Sheet Open Modal")
+                  ..on_press(() => {
+                    let _ = modal.present(
+                      key="ext_modal",
+                      dismissible=true,
+                      backdrop_label="Full Modal Backdrop",
+                      mctx => {
+                        @ui.column(mctx)
+                        ..style(@layout.flex_column().with_padding(@layout.edges_uniform(12.0)))
+                        ..a11y(role=@ui_wire.A11yRole::Dialog, label="Full Modal Card")
+                        ..children(mc => {
+                          @ui.static_text(mc, "External Modal")
+                          ..a11y(label="Full Modal Title")
+                          .mount()
+                        })
+                        .mount()
+                      },
+                    )
+                  })
+                  .mount()
+                })
+                .mount()
+              })
+            })
+            .mount()
+          })
+          .mount()
+        })
+        .mount()
+      },
+    )
+    ..a11y(label="Full NavStack")
+    .mount()
+
+    @ui.bottom_sheet(root_stack, controller=sheet)
+    ..a11y(label="Full BottomSheet")
+    ..on_dismiss(() => state.sheet_dismisses.update(n => n + 1))
+    .mount()
+
+    @ui.modal_dialog(root_stack, controller=modal)
+    ..a11y(role=@ui_wire.A11yRole::Dialog, label="Full ModalDialog")
+    ..on_dismiss(() => state.modal_dismisses.update(n => n + 1))
+    .mount()
+  })
+  .mount()
+}
+EOF
+
+chmod -R a-w "$ro_full_root"
+
+# Snapshot read-only full external workspace BEFORE build.
+node - "$ro_full_root" "$ext_root/ro_full_before.json" <<'JS'
+const fs = require("node:fs");
+const path = require("node:path");
+function walk(dir, base, out) {
+  for (const name of fs.readdirSync(dir).sort()) {
+    const full = path.join(dir, name);
+    const st = fs.lstatSync(full);
+    out.push({ rel: path.relative(base, full), mode: st.mode, size: st.size, mtimeMs: Math.round(st.mtimeMs) });
+    if (st.isDirectory()) walk(full, base, out);
+  }
+}
+const entries = [];
+walk(process.argv[2], process.argv[2], entries);
+fs.writeFileSync(process.argv[3], JSON.stringify(entries, null, 2));
+JS
+
+out_full_ext="$ext_root/out_full_ext"
+(
+  cd "$ro_full_root"
+  bash "$BASIS_ROOT/scripts/preview-web-ui.sh" \
+    --external-mod "full_app" \
+    --entry-pkg pages \
+    --entry-fn full_suite_root \
+    --build-only \
+    --out "$out_full_ext"
+)
+
+# Verify ZERO writes to the read-only full external workspace.
+node - "$ro_full_root" "$ext_root/ro_full_before.json" <<'JS'
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+function walk(dir, base, out) {
+  for (const name of fs.readdirSync(dir).sort()) {
+    const full = path.join(dir, name);
+    const st = fs.lstatSync(full);
+    out.push({ rel: path.relative(base, full), mode: st.mode, size: st.size, mtimeMs: Math.round(st.mtimeMs) });
+    if (st.isDirectory()) walk(full, base, out);
+  }
+}
+const after = [];
+walk(process.argv[2], process.argv[2], after);
+const before = JSON.parse(fs.readFileSync(process.argv[3], "utf8"));
+assert.deepEqual(after, before, "chmod -R a-w full external workspace must receive ZERO writes");
+JS
+
+# Serve full external app assets via preview-web-ui.sh --port 0 and verify ALL 14 ViewKinds structurally!
+full_srv_log="$ext_root/full_srv.log"
+bash "$BASIS_ROOT/scripts/preview-web-ui.sh" \
+  --external-mod "$full_app" \
+  --entry-pkg pages \
+  --entry-fn full_suite_root \
+  --assets-dir "$ext_assets" \
+  --port 0 > "$full_srv_log" 2>&1 &
+full_srv_pid=$!
+bg_pids+=("$full_srv_pid")
+
+full_srv_url=""
+for _ in $(seq 1 160); do
+  if [[ -f "$full_srv_log" ]]; then
+    full_srv_url="$(grep -Eo 'http://127\.0\.0\.1:[0-9]+' "$full_srv_log" | head -n 1 || true)"
+    if [[ -n "$full_srv_url" ]]; then break; fi
+  fi
+  sleep 0.05
+done
+if [[ -z "$full_srv_url" ]]; then
+  echo "error: full external serve-web failed to start" >&2
+  cat "$full_srv_log" >&2
+  exit 1
+fi
+
+node - "$BASIS_ROOT/src/ui_wire/pkg.generated.mbti" "$BASIS_ROOT/platforms/web_ui" \
+  "$out_full_ext/bundle.js" "$full_srv_url" <<'JS'
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const http = require("node:http");
+const path = require("node:path");
+const vm = require("node:vm");
+const { pathToFileURL } = require("node:url");
+
+const [mbtiPath, webUiDir, fullBundlePath, srvUrl] = process.argv.slice(2);
+
+// Structural population derivation from src/ui_wire/pkg.generated.mbti (NO hardcoded list!).
+const mbtiSrc = fs.readFileSync(mbtiPath, "utf8");
+const m = mbtiSrc.match(/pub\(all\)\s+enum\s+ViewKind\s*\{([\s\S]*?)\}/);
+assert(m, "Could not parse pub(all) enum ViewKind from src/ui_wire/pkg.generated.mbti");
+const authoritativeViewKinds = m[1]
+  .split(/\r?\n/)
+  .map((l) => l.trim())
+  .filter((l) => l && !l.startsWith("//"))
+  .map((l) => l.replace(/\(.*$/, "").trim());
+assert(authoritativeViewKinds.length > 0, "empty ViewKind population");
+
+function httpGetBuffer(urlStr) {
+  return new Promise((resolve, reject) => {
+    http.get(urlStr, (res) => {
+      const chunks = [];
+      res.on("data", (c) => chunks.push(c));
+      res.on("end", () => resolve({ status: res.statusCode, body: Buffer.concat(chunks) }));
+    }).on("error", reject);
+  });
+}
+
+function parsePngDims(buf) {
+  if (buf.length < 24 || buf[0] !== 0x89 || buf[1] !== 0x50 || buf[2] !== 0x4e || buf[3] !== 0x47) return null;
+  return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+}
+
+function createFullDoc(baseUrl) {
+  let activeElement = null;
+  const docListeners = new Map();
+  const pendingLoads = [];
+  function addL(map, t, fn, capture = false) {
+    const k = capture ? `${t}:capture` : t;
+    if (!map.has(k)) map.set(k, []);
+    map.get(k).push(fn);
+  }
+  function remL(map, t, fn, capture = false) {
+    const k = capture ? `${t}:capture` : t;
+    const arr = map.get(k);
+    if (!arr) return;
+    const i = arr.indexOf(fn);
+    if (i >= 0) arr.splice(i, 1);
+  }
+  function createEl(tagName) {
+    const attrs = new Map();
+    const listeners = new Map();
+    const style = {};
+    let _src = "";
+    const el = {
+      tagName: String(tagName).toUpperCase(),
+      parentNode: null,
+      children: [],
+      childNodes: [],
+      style,
+      classList: { add() {}, remove() {}, contains() { return false; } },
+      hidden: false,
+      inert: false,
+      value: "",
+      selectionStart: 0,
+      selectionEnd: 0,
+      scrollLeft: 0,
+      scrollTop: 0,
+      naturalWidth: 0,
+      naturalHeight: 0,
+      onload: null,
+      onerror: null,
+      _textContent: "",
+      setSelectionRange(s, e) { el.selectionStart = s; el.selectionEnd = e; },
+      setAttribute(k, v) { attrs.set(String(k), String(v)); },
+      getAttribute(k) { return attrs.has(String(k)) ? attrs.get(String(k)) : null; },
+      removeAttribute(k) { attrs.delete(String(k)); },
+      hasAttribute(k) { return attrs.has(String(k)); },
+      focus() { if (!el.inert) activeElement = el; },
+      blur() { if (activeElement === el) { activeElement = null; el.dispatchEvent({ type: "blur" }); } },
+      contains(node) { let c = node; while (c) { if (c === el) return true; c = c.parentNode; } return false; },
+      appendChild(c) {
+        if (c.parentNode) { const p = c.parentNode.children; const i = p.indexOf(c); if (i >= 0) p.splice(i, 1); }
+        el.children.push(c); el.childNodes = el.children; c.parentNode = el; return c;
+      },
+      insertBefore(c, r) {
+        if (!r) return el.appendChild(c);
+        if (c.parentNode) { const p = c.parentNode.children; const i = p.indexOf(c); if (i >= 0) p.splice(i, 1); }
+        const ri = el.children.indexOf(r);
+        if (ri < 0) el.children.push(c); else el.children.splice(ri, 0, c);
+        el.childNodes = el.children; c.parentNode = el; return c;
+      },
+      removeChild(c) {
+        const i = el.children.indexOf(c);
+        if (i >= 0) { el.children.splice(i, 1); el.childNodes = el.children; c.parentNode = null; }
+        return c;
+      },
+      addEventListener(t, fn, capture = false) { addL(listeners, t, fn, capture); },
+      removeEventListener(t, fn, capture = false) { remL(listeners, t, fn, capture); },
+      dispatchEvent(ev) {
+        const event = {
+          target: el, currentTarget: el, propagationStopped: false,
+          stopPropagation() { this.propagationStopped = true; }, preventDefault() {}, ...ev,
+        };
+        const path = [];
+        let node = el;
+        while (node) { path.push(node); node = node.parentNode; }
+        for (const fn of (docListeners.get(`${event.type}:capture`) || []).slice()) fn(event);
+        if (event.propagationStopped) return true;
+        for (let i = path.length - 1; i >= 0; i--) {
+          event.currentTarget = path[i];
+          for (const fn of (path[i]._listeners?.get(`${event.type}:capture`) || []).slice()) fn(event);
+          if (event.propagationStopped) return true;
+        }
+        for (let i = 0; i < path.length; i++) {
+          event.currentTarget = path[i];
+          for (const fn of (path[i]._listeners?.get(event.type) || []).slice()) fn(event);
+          if (event.propagationStopped) return true;
+        }
+        for (const fn of (docListeners.get(event.type) || []).slice()) fn(event);
+        return true;
+      },
+      _listeners: listeners,
+    };
+    if (String(tagName).toLowerCase() === "img") {
+      Object.defineProperty(el, "src", {
+        get() { return _src; },
+        set(val) {
+          _src = String(val ?? "");
+          attrs.set("src", _src);
+          const url = _src.startsWith("/") ? `${baseUrl}${_src}` : _src;
+          const p = httpGetBuffer(url).then((res) => {
+            const dims = res.status === 200 ? parsePngDims(res.body) : null;
+            if (dims) {
+              el.naturalWidth = dims.width;
+              el.naturalHeight = dims.height;
+              if (typeof el.onload === "function") el.onload();
+            } else if (typeof el.onerror === "function") {
+              el.onerror();
+            }
+          }).catch(() => {
+            if (typeof el.onerror === "function") el.onerror();
+          });
+          pendingLoads.push(p);
+        },
+      });
+    }
+    Object.defineProperty(el, "textContent", {
+      get() { return el._textContent; },
+      set(v) {
+        el._textContent = String(v ?? "");
+        if (el._textContent === "") { for (const c of el.children) c.parentNode = null; el.children = []; el.childNodes = el.children; }
+      },
+    });
+    return el;
+  }
+  const doc = {
+    createElement: createEl,
+    viewport: createEl("div"),
+    get activeElement() { return activeElement; },
+    set activeElement(v) { activeElement = v; },
+    addEventListener(t, fn, capture = false) { addL(docListeners, t, fn, capture); },
+    removeEventListener(t, fn, capture = false) { remL(docListeners, t, fn, capture); },
+    dispatchEvent(ev) {
+      const event = { target: doc, currentTarget: doc, propagationStopped: false, stopPropagation() { this.propagationStopped = true; }, preventDefault() {}, ...ev };
+      for (const fn of (docListeners.get(`${event.type}:capture`) || []).slice()) fn(event);
+      if (event.propagationStopped) return true;
+      for (const fn of (docListeners.get(event.type) || []).slice()) fn(event);
+      return true;
+    },
+    async waitLoads() {
+      while (pendingLoads.length > 0) {
+        const batch = pendingLoads.splice(0, pendingLoads.length);
+        await Promise.all(batch);
+      }
+    },
+  };
+  return doc;
+}
+
+(async () => {
+  const hostMod = await import(pathToFileURL(path.join(webUiDir, "host.js")).href);
+  const wire = await import(pathToFileURL(path.join(webUiDir, "wire.js")).href);
+
+  const doc = createFullDoc(srvUrl);
+  const rafQueue = new Map();
+  let nextRaf = 1;
+  const winObj = {
+    requestAnimationFrame(cb) { const id = nextRaf++; rafQueue.set(id, cb); return id; },
+    cancelAnimationFrame(id) { rafQueue.delete(id); },
+    setTimeout,
+    clearTimeout,
+  };
+  const drainRaf = () => {
+    for (let r = 0; r < 4 && rafQueue.size > 0; r++) {
+      const b = Array.from(rafQueue.values());
+      rafQueue.clear();
+      for (const cb of b) cb();
+    }
+  };
+  const host = hostMod.createBasisWebHost({ container: doc.viewport, doc, win: winObj });
+  const sandbox = {
+    Uint8Array, ArrayBuffer, DataView, Map, Set, Math, Number, String, Boolean,
+    Object, Array, Error, TypeError, RangeError, Intl, console, setTimeout, clearTimeout,
+    __BASIS_WEB_HOST__: host.adapter,
+    requestAnimationFrame: winObj.requestAnimationFrame,
+    cancelAnimationFrame: winObj.cancelAnimationFrame,
+  };
+  sandbox.globalThis = sandbox;
+  vm.runInNewContext(fs.readFileSync(fullBundlePath, "utf8"), sandbox, { filename: fullBundlePath });
+  const bridge = sandbox.__BASIS_UI_BRIDGE__;
+
+  assert(host.mount(bridge, { hostGen: 1, width: 390, height: 844, scale: 2 }) > 0);
+  await doc.waitLoads();
+  drainRaf();
+
+  // Collect observed ViewKinds from DOM & verify 100% coverage of all 14 structurally derived ViewKinds!
+  const observedKinds = new Set();
+  const unknownKinds = [];
+  const authSet = new Set(authoritativeViewKinds);
+  for (const v of host.getViews()) {
+    const name = v.el.getAttribute("data-view-kind");
+    if (!authSet.has(name)) {
+      unknownKinds.push(name);
+    } else {
+      observedKinds.add(name);
+    }
+  }
+  assert.equal(unknownKinds.length, 0, `unknown ViewKinds encountered: ${JSON.stringify(unknownKinds)}`);
+  const missingKinds = authoritativeViewKinds.filter((k) => !observedKinds.has(k));
+  assert.deepEqual(missingKinds, [], `missing ViewKinds from full external app: ${JSON.stringify(missingKinds)}`);
+  assert.equal(observedKinds.size, authoritativeViewKinds.length);
+  assert.equal(authoritativeViewKinds.length, 14, "expected 14 ViewKind variants");
+
+  // Verify live HTTP asset://icons/badge.png loaded 24x24 & updated reactive status!
+  const statusView = host.findByLabel("Full Status Text");
+  const fullStatusStr = () => {
+    assert(statusView.el.textContent.length > 0);
+    return statusView.text;
+  };
+  assert(fullStatusStr().includes("W:24"), `expected live HTTP badge W:24, got '${fullStatusStr()}'`);
+  const canvasV = host.findByLabel("Full Canvas Placeholder");
+  assert(canvasV && canvasV.canvasHeldTextIds.length === 1, "CanvasView placeholder must hold active_text_ids");
+
+  // Verify IME isolation -> Sheet -> Modal -> Escape -> Sheet backdrop -> restored focus + Enter submit!
+  const singleTf = host.findByLabel("Full Single Input");
+  singleTf.el.focus();
+  singleTf.el.dispatchEvent({ type: "focus" });
+  singleTf.el.dispatchEvent({ type: "compositionstart" });
+  singleTf.el.value = "测试";
+  singleTf.el.selectionStart = 2; singleTf.el.selectionEnd = 2;
+  singleTf.el.dispatchEvent({ type: "compositionupdate", data: "测试" });
+
+  host.findByLabel("Full Open Sheet").el.dispatchEvent({ type: "mousedown" });
+  host.findByLabel("Full Open Sheet").el.dispatchEvent({ type: "click" });
+  drainRaf();
+  assert.equal(doc.activeElement, null);
+  assert.equal(singleTf.isComposing, false);
+
+  host.findByLabel("Full Sheet Open Modal").el.dispatchEvent({ type: "click" });
+  drainRaf();
+  assert.equal(host.findByLabel("Full BottomSheet").a11yIsolated, true);
+  assert.equal(host.findByLabel("Full ModalDialog").el.getAttribute("data-modal-open"), "true");
+
+  // Escape closes ModalDialog
+  doc.dispatchEvent({ type: "keydown", key: "Escape" });
+  drainRaf();
+  host.flush();
+  assert.equal(host.findByLabel("Full ModalDialog").el.getAttribute("data-modal-open"), "false");
+  assert.equal(host.findByLabel("Full BottomSheet").a11yIsolated, false);
+
+  // Backdrop click closes BottomSheet & restores focus to Full Single Input
+  const extSheet = host.findByLabel("Full BottomSheet");
+  extSheet.el.dispatchEvent({ type: "click" });
+  drainRaf();
+  host.flush();
+  assert.equal(doc.activeElement, singleTf.el, "External app must restore focus after sheet close");
+  assert.equal(singleTf.isComposing, false);
+  singleTf.el.dispatchEvent({ type: "keydown", key: "Enter", isComposing: false, keyCode: 13 });
+  drainRaf();
+  assert(fullStatusStr().includes("SUB:1 SD:1 MD:1"), `expected SUB:1 SD:1 MD:1, got '${fullStatusStr()}'`);
+
+  // Push NavigationStack detail page -> reconnect preserves active page -> dispose strictly clean!
+  host.findByLabel("Full Push Detail").el.dispatchEvent({ type: "click" });
+  drainRaf();
+  assert.equal(host.findByLabel("Full NavStack").children.length, 2);
+  assert.equal(host.reconnect({ hostGen: 2, width: 414, height: 896, scale: 2, darkMode: true, fontScale: 1.15 }), 1);
+  assert.equal(host.findByLabel("Full NavStack").children.length, 2, "reconnect must preserve pushed NavigationStack page");
+
+  const disp = host.dispose();
+  assert.equal(disp.ok, true, `full external app dispose clean: ${JSON.stringify(disp)}`);
+  assert.equal(disp.liveTexts, 0);
+  assert.equal(disp.liveViews, 0);
+  assert.equal(disp.liveImages, 0);
+  assert.equal(disp.activeObjectUrls, 0);
+  assert.equal(disp.pendingTimers, 0);
+  assert.equal(disp.globalListeners, 0);
+
+  console.log(`    [PASS] Structural 14/14 ViewKind population audit (unknown=0) & read-only external full-feature app verified.`);
+})();
+JS
+
+kill -TERM "$full_srv_pid" 2>/dev/null || true
+wait "$full_srv_pid" 2>/dev/null || true
+m03_passed=$((m03_passed + 1))
+
 m01_remaining=$((7 - m01_passed))
 m02_remaining=$((4 - m02_passed))
-echo "==> [web_ui] Summary: passed=$((m01_passed + m02_passed)) failed=$((m01_failed + m02_failed)) unknown=$((m01_unknown + m02_unknown)) m01_checks_passed=${m01_passed}/7 m01_checks_remaining=${m01_remaining} m02_capabilities_passed=${m02_passed}/4 m02_capabilities_remaining=${m02_remaining}"
-if [[ "$m01_failed" -ne 0 || "$m01_unknown" -ne 0 || "$m02_failed" -ne 0 || "$m02_unknown" -ne 0 ]]; then
+m03_web_remaining=$((2 - m03_passed))
+echo "==> [web_ui] Summary: passed=$((m01_passed + m02_passed + m03_passed)) failed=$((m01_failed + m02_failed + m03_failed)) unknown=$((m01_unknown + m02_unknown + m03_unknown)) m01_checks_passed=${m01_passed}/7 m01_checks_remaining=${m01_remaining} m02_capabilities_passed=${m02_passed}/4 m02_capabilities_remaining=${m02_remaining} m03_gates_passed=${m03_passed}/2 m03_web_gates_remaining=${m03_web_remaining}"
+if [[ "$m01_failed" -ne 0 || "$m01_unknown" -ne 0 || "$m02_failed" -ne 0 || "$m02_unknown" -ne 0 || "$m03_failed" -ne 0 || "$m03_unknown" -ne 0 ]]; then
   exit 1
 fi
