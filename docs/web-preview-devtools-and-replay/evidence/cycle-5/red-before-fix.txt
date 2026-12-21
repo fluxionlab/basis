@@ -1,0 +1,6 @@
+RED: DEF-M03-02 FALSE_NEGATIVE: expected 1 contrast defect (white on 50% black over white = 3.95:1), got 0
+RED: DEF-M03-02 FALSE_POSITIVE: expected 0 contrast defects (black on 50% white over black = 5.32:1), got 1 (Contrast 3.98:1 < 4.5:1 (normal))
+RED: DEF-M03-03 TAB_STUCK: activeTab=audit inspectPaneHidden=true
+RED: DEF-M03-01 UNCLIPPED_OVERLAY: scrolled-out issue still drew 1 overlay box(es)
+RED: DEF-M03-01 NO_HOST_HOOKS: host.js missing onFrameCommitted / onScrollChanged authoritative notifications
+RED_COUNT=5
