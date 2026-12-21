@@ -378,3 +378,16 @@
 - **本轮用量**：无
 - **活动墙钟**：< 1 分钟（`03:41`）
 - **下一步**：等待 `M-04.S1` 工作者完成三平台 CI 守候、`--merge` 合入 `origin/main` 与「工作者提案」。
+
+### c=7（M-04.S1 同步 origin/main、三平台 CI 全绿并 --merge 合入 main） | 工作者
+- **使用的模型与强度**：Gemini Neon (High) / High
+- **结论**：完成 `M-04.S1`，已将 `M-04` 标为 `待审`。同步 `origin/main`（`Already up to date.`，零代码冲突）、复检 R8 红线/`check-ui-facade.py --self-test-mutations`（17/17）/`tools/basis_tool` `--deny-warn`/`bash scripts/test-web-ui.sh`（25/25，`28s`）全通；提交 `55c9d3e` 推送并创建 PR #15（`https://github.com/fluxionlab/basis/pull/15`）；全程守候 GitHub Actions 三平台 CI 全绿（`ubuntu-latest` `16m24s`、`ubuntu-24.04` API 35 `34m47s`、`macos-latest` `1h9m17s`）；执行 `gh pr merge web-preview-devtools-and-replay --merge`（保留远端分支）合入 `origin/main`（合并提交 `89e1fd65f4871705c04a237aabc9d9adad30acd1`），核验 `git merge-base --is-ancestor 55c9d3e origin/main` 通过且 `origin/web-preview-devtools-and-replay` 远端分支保留。
+- **对上一轮预期的逐条核对**：无（工作者不判定验收预期，交 `c=7` 独立验收者核对）。
+- **本轮写下的预期与预计投入**：
+  1. `c=7` 验收者在 `origin/main`（`89e1fd6`）干净克隆上核验 `git merge-base`、PR #15 `MERGED` 与三平台 CI 全绿、远端分支保留、R8 红线、`bash scripts/test-web-ui.sh`（25/25）、真实 Chrome CDP 抽检及全量 7/7 `bash scripts/ci.sh` 全部通过，将 `M-04` 与任务状态置为 `已完成`。
+  2. 预计投入：1 次验收者会话（`Gemini Neon (High)`，约 `22–28` 分钟活动墙钟［含干净克隆全量 7/7 `ci.sh` ~19 分钟］）。
+- **偏离某项做法时目的怎样仍被满足**：无偏离（因 `origin/main` 与当前分支合并为 `Already up to date.` 无新增代码提交，遵循验收记录规定未重复耗时 19.5 分钟重跑本机 iOS `ci.sh`，已通过 GitHub Actions 三平台全量 `ci.sh` 验证）。
+- **证据位置**：PR #15（`https://github.com/fluxionlab/basis/pull/15`）、合并提交 `89e1fd65f4871705c04a237aabc9d9adad30acd1`、预合并提交 `55c9d3e38e3b31186043ae789f4c025a31c7b9b3`、`docs/web-preview-devtools-and-replay/evidence/cycle-7/{pre-pr-checks,test-web-ui,pr-checks,pr-merge}.txt`、`docs/web-preview-devtools-and-replay/web-preview-devtools-and-replay-acceptance.md`。
+- **本轮用量**：无（执行环境不向会话内暴露实时 token/费用计数）
+- **活动墙钟**：约 77 分钟（其中三平台 CI 守候 `74m46s`）
+- **下一步**：交由 `c=7` 独立验收者在 `origin/main` 干净克隆上完成终验。

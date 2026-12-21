@@ -1,0 +1,11 @@
+=== Timestamp ===
+2026-12-21T20:57:07Z
+=== Merge PR #15 (--merge, keeping remote branch) ===
+=== Fetch origin & verify ancestor ===
+LOCAL_HEAD=55c9d3e38e3b31186043ae789f4c025a31c7b9b3
+ORIGIN_MAIN=89e1fd65f4871705c04a237aabc9d9adad30acd1
+IS_ANCESTOR=YES
+=== Verify remote branch retained ===
+55c9d3e38e3b31186043ae789f4c025a31c7b9b3	refs/heads/web-preview-devtools-and-replay
+=== PR JSON ===
+{"baseRefName":"main","headRefName":"web-preview-devtools-and-replay","mergeCommit":{"oid":"89e1fd65f4871705c04a237aabc9d9adad30acd1"},"mergedAt":"2026-12-21T20:57:10Z","number":15,"state":"MERGED","statusCheckRollup":[{"__typename":"CheckRun","completedAt":"2026-12-21T19:58:33Z","conclusion":"SUCCESS","detailsUrl":"https://github.com/fluxionlab/basis/actions/runs/50883255510/job/157060115674","name":"check (ubuntu-latest)","startedAt":"2026-12-21T19:42:09Z","status":"COMPLETED","workflowName":"CI"},{"__typename":"CheckRun","completedAt":"2026-12-21T20:56:22Z","conclusion":"SUCCESS","detailsUrl":"https://github.com/fluxionlab/basis/actions/runs/50883255510/job/157060115119","name":"check (macos-latest)","startedAt":"2026-12-21T19:47:05Z","status":"COMPLETED","workflowName":"CI"},{"__typename":"CheckRun","completedAt":"2026-12-21T20:16:52Z","conclusion":"SUCCESS","detailsUrl":"https://github.com/fluxionlab/basis/actions/runs/50883255510/job/157060115567","name":"check (ubuntu-24.04, true)","startedAt":"2026-12-21T19:42:05Z","status":"COMPLETED","workflowName":"CI"}],"url":"https://github.com/fluxionlab/basis/pull/15"}

@@ -57,4 +57,18 @@
 
 ## 工作者提案
 
-（待 `M-04.S1` 工作者填写）
+- **本步做了什么**：
+  1. **分支同步与零冲突/红线终检**：执行 `git fetch origin && git merge --no-edit origin/main`（返回 `Already up to date.`，`origin/main` 领先提交数为 `0`，零冲突、无产品代码修改）；复核 R8 全部红线（Phase 1 锁定文件与 3 份 `.mbti` 零改动、`platforms/web_ui/` 零 `.c`/`.h`、产品文件零 `/Users/` 私有路径、4 个 `.deps/*` 零污染）、`python3 scripts/check-ui-facade.py --self-test-mutations`（17/17 负向拒检通过）、`tools/basis_tool` `--deny-warn` 与 `bash scripts/test-web-ui.sh`（25/25 通过，`28s`），证据留存于 `docs/web-preview-devtools-and-replay/evidence/cycle-7/{pre-pr-checks,test-web-ui}.txt`。
+  2. **推送并创建正式 PR**：提交 `c=6` 验收记录与 `M-04.S1` 预检证据（检查点提交 `55c9d3e38e3b31186043ae789f4c025a31c7b9b3`），推送 `origin/web-preview-devtools-and-replay`，通过 `gh pr create --base main --head web-preview-devtools-and-replay --fill` 创建正式 PR #15（`https://github.com/fluxionlab/basis/pull/15`）。
+  3. **守候三平台 GitHub Actions CI 全绿**：按规范先轮询确认检查已注册，再运行 `gh pr checks web-preview-devtools-and-replay --watch --interval 30` 全程守候三平台 CI 全部绿灯通过（总耗时 `1h14m46s`，证据见 `docs/web-preview-devtools-and-replay/evidence/cycle-7/pr-checks.txt`）：
+     - `check (ubuntu-latest)`：`pass`（`16m24s`，`https://github.com/fluxionlab/basis/actions/runs/50883255510/job/157060115674`）
+     - `check (ubuntu-24.04, true)`（Android API 35 模拟器）：`pass`（`34m47s`，`https://github.com/fluxionlab/basis/actions/runs/50883255510/job/157060115567`）
+     - `check (macos-latest)`（iOS 模拟器）：`pass`（`1h9m17s`，`https://github.com/fluxionlab/basis/actions/runs/50883255510/job/157060115119`）
+  4. **`--merge` 合入 `origin/main` 且保留远端分支**：执行 `gh pr merge web-preview-devtools-and-replay --merge`（未传 `--delete-branch`），于 `2026-12-21T20:57:10Z` 合入 `origin/main`（合并提交 SHA：`89e1fd65f4871705c04a237aabc9d9adad30acd1`，PR #15 状态 `MERGED`）；`git fetch origin && git merge-base --is-ancestor 55c9d3e38e3b31186043ae789f4c025a31c7b9b3 origin/main` 返回 `0`（`IS_ANCESTOR=YES`），且 `git ls-remote --heads origin web-preview-devtools-and-replay` 确认远端分支仍存在（证据见 `docs/web-preview-devtools-and-replay/evidence/cycle-7/pr-merge.txt`）。
+  5. 已在设计文档中将 `M-04` 标为 `待审`。
+- **实际投入**：1 次工作者会话（`Gemini Neon (High)`），活动墙钟约 `77` 分钟（其中等待 GitHub Actions 三平台 CI `74m46s`，本地同步/检查/建 PR/合并约 `2.5m`）。
+- **对照预期的完成情况**：全部 3 条不变量（分支同步与 R8 红线终检、推送建 PR 与三平台 GitHub Actions CI 全绿、`--merge` 合入 `origin/main` 且保留远端分支）及本步全部完成条件均已达成并留存原始命令输出证据。
+- **进度量的本步值及来源**：`m04_ci_platforms_remaining` = `1`（由工作者侧完成的 3/3 平台 CI 作业 `ubuntu-latest`、`ubuntu-24.04`、`macos-latest` 与 PR #15 `--merge` 合入均已通过，仅余 `c=7` 验收者在 `origin/main` 干净克隆终验后归零；证据来源：`evidence/cycle-7/{pr-checks,pr-merge}.txt`）。
+- **下一步提案及理由**：交 `c=7` 独立验收者在 `origin/main`（`89e1fd65f4871705c04a237aabc9d9adad30acd1`）的干净克隆上独立核验 `git merge-base`、三平台 CI 状态、远端分支保留、R8 红线、`bash scripts/test-web-ui.sh`（25/25）、真实 Chrome CDP 抽检及全量 7/7 `bash scripts/ci.sh`，通过后将 `M-04` 标为 `已完成`、状态头置为 `已完成`。
+- **复评或换量提案**：无。
+- **向主 agent 提过的问题及得到的回答**：无。
