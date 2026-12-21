@@ -38,6 +38,38 @@ html, body {
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
 }
 
+.basis-node {
+  position: absolute;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Hiragino Sans", "PingFang SC", Roboto, sans-serif;
+}
+
+.basis-button {
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  background: transparent;
+  user-select: none;
+}
+
+.basis-text {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.basis-canvas-placeholder {
+  background-image: repeating-linear-gradient(
+    45deg,
+    rgba(148, 163, 184, 0.08),
+    rgba(148, 163, 184, 0.08) 8px,
+    transparent 8px,
+    transparent 16px
+  );
+}
+
 .basis-build-error {
   position: fixed;
   top: 12px;

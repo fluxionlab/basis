@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Automated end-to-end verification for the Basis Web live-preview host (`C-01`, `C-02`).
-# M-01.S1 slice coverage (6/7 M-01 checks; Check 7 full DOM materializer lands in M-01.S2):
+# M-01 complete coverage (7/7 M-01 checks):
 #   1. scripts/basis-tool.sh two-level _build/negative.* fallback (R11)
 #   2. gen-web-wrapper & --target js --release --deny-warn across all 3 modes / 9 roots,
 #      Uint8Array <-> Bytes lossless bridge, rAF wake coalescing, reconnect ext, dispose=1 (R1, R2)
@@ -9,6 +9,10 @@
 #   5. --watch incremental hot-reload SSE state machine (reload / build_error / new-client sync /
 #      recovery / --custom ignore( re-validation N-01) (R4)
 #   6. Restricted PATH execution with python3 and npm masked/absent (R3)
+#   7. Production platforms/web_ui/ ES Module host (wire.js, text_measurer.js, host.js, main.js):
+#      structural 14 ViewKind / 17 DownlinkOp check, geometry/inset-border/clipping/hit-through,
+#      Button Press + Pointer local coords, rAF coalescing, CanvasView placeholder, A->B->A text
+#      lifecycle, ReorderChildren minimal move, live-reload error overlay, reconnect & dispose=1 (R5, R6, R10)
 set -euo pipefail
 
 if [[ $# -ne 0 ]]; then
@@ -146,7 +150,7 @@ m01_unknown=0
 # ==============================================================================
 # [1/6] scripts/basis-tool.sh two-level _build/negative.* fallback (R11)
 # ==============================================================================
-echo "==> [web_ui 1/6] Verifying scripts/basis-tool.sh two-level _build/negative.* fallback..."
+echo "==> [web_ui 1/7] Verifying scripts/basis-tool.sh two-level _build/negative.* fallback..."
 mkdir -p "$BASIS_ROOT/_build"
 neg_fixture="$(mktemp -d "$BASIS_ROOT/_build/negative.webtest.XXXXXX")"
 mkdir -p "$neg_fixture/scripts"
@@ -178,7 +182,7 @@ echo "    [PASS] basis-tool.sh two-level fallback & negative isolation verified.
 # ==============================================================================
 # [2/6] gen-web-wrapper & --target js across 3 modes / 9 roots + R2 JS bridge
 # ==============================================================================
-echo "==> [web_ui 2/6] Preparing read-only external multi-package workspace & assets..."
+echo "==> [web_ui 2/7] Preparing read-only external multi-package workspace & assets..."
 ro_root="$ext_root/ro_workspace"
 ext_theme="$ro_root/shared_theme"
 ext_proj="$ro_root/field_notes"
@@ -779,7 +783,7 @@ echo "    [PASS] All 9 bridge entries (7 built-in + --custom + chmod -R a-w --ex
 # ==============================================================================
 # [3/6] & [4/6] serve-web --port 0 static serving, --open hook, /__assets/ 403 & 404
 # ==============================================================================
-echo "==> [web_ui 3/6 & 4/6] Verifying serve-web --port 0 static serving, --open hook & /__assets/ security..."
+echo "==> [web_ui 3/7 & 4/7] Verifying serve-web --port 0 static serving, --open hook & /__assets/ security..."
 
 # Create an assets copy containing a symlink escaping outside assets root to test symlink 403 escape protection.
 assets_with_symlink="$ext_root/assets_symlink_test"
@@ -1027,7 +1031,7 @@ echo "    [PASS] serve-web --port 0 static serving, default assets fallback, 403
 # ==============================================================================
 # [5/6] --watch incremental rebuild SSE reload / build_error / recovery + N-01
 # ==============================================================================
-echo "==> [web_ui 5/6] Verifying --watch SSE reload / build_error / survival / recovery & --custom N-01..."
+echo "==> [web_ui 5/7] Verifying --watch SSE reload / build_error / survival / recovery & --custom N-01..."
 rw_proj="$ext_root/rw_workspace/field_notes"
 rw_theme="$ext_root/rw_workspace/shared_theme"
 rw_assets="$ext_root/rw_assets"
@@ -1339,7 +1343,7 @@ echo "    [PASS] --watch SSE reload / build_error / new-client sync / recovery &
 # ==============================================================================
 # [6/6] Restricted PATH without python3 or npm (R3, C-01)
 # ==============================================================================
-echo "==> [web_ui 6/6] Verifying preview-web-ui.sh under restricted PATH without python3 or npm..."
+echo "==> [web_ui 6/7] Verifying preview-web-ui.sh under restricted PATH without python3 or npm..."
 
 # Mode A: Trap shadow executables at front of PATH that fail immediately if invoked.
 trap_bin="$ext_root/trap_bin"
@@ -1397,6 +1401,681 @@ PATH="$clean_bin" bash "$BASIS_ROOT/scripts/preview-web-ui.sh" \
 
 m01_passed=$((m01_passed + 1))
 echo "    [PASS] Restricted PATH (trap shadow + python3/npm-absent clean PATH) verified."
+
+# ==============================================================================
+# [7/7] Production platforms/web_ui/ ES Module host, DOM geometry, hit-through,
+#       events, rAF coalescing, error overlay, reconnect & dispose=1 (R5, R6, R10)
+# ==============================================================================
+echo "==> [web_ui 7/7] Verifying production platforms/web_ui/ ES Modules across built-in, --custom & read-only --external-mod..."
+
+node - \
+  "$BASIS_ROOT/platforms/web_ui" \
+  "$BASIS_ROOT/src/ui_wire/pkg.generated.mbti" \
+  "$out_builtin/bundle.js" \
+  "$out_custom/bundle.js" \
+  "$out_ext/bundle.js" <<'JS'
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const { pathToFileURL } = require("node:url");
+
+const [webUiDir, wireMbtiPath, builtinBundlePath, customBundlePath, extBundlePath] = process.argv.slice(2);
+
+function createMockClassList() {
+  const set = new Set();
+  return {
+    add: (...names) => names.forEach((n) => set.add(n)),
+    remove: (...names) => names.forEach((n) => set.delete(n)),
+    contains: (n) => set.has(n),
+    toArray: () => Array.from(set),
+  };
+}
+
+function createMockElement(tagName) {
+  const attrs = new Map();
+  const listeners = new Map();
+  const style = {};
+  const el = {
+    tagName: String(tagName).toUpperCase(),
+    parentNode: null,
+    children: [],
+    childNodes: [],
+    style,
+    classList: createMockClassList(),
+    value: "",
+    hidden: false,
+    _textContent: "",
+    clientWidth: 390,
+    clientHeight: 844,
+    setAttribute(name, val) {
+      attrs.set(String(name), String(val));
+    },
+    getAttribute(name) {
+      return attrs.has(String(name)) ? attrs.get(String(name)) : null;
+    },
+    removeAttribute(name) {
+      attrs.delete(String(name));
+    },
+    hasAttribute(name) {
+      return attrs.has(String(name));
+    },
+    appendChild(child) {
+      if (child.parentNode && child.parentNode !== el) {
+        child.parentNode.removeChild(child);
+      }
+      const existing = el.children.indexOf(child);
+      if (existing >= 0) el.children.splice(existing, 1);
+      el.children.push(child);
+      el.childNodes = el.children;
+      child.parentNode = el;
+      return child;
+    },
+    insertBefore(child, refNode) {
+      if (!refNode) return el.appendChild(child);
+      if (child.parentNode && child.parentNode !== el) {
+        child.parentNode.removeChild(child);
+      }
+      const prevIdx = el.children.indexOf(child);
+      if (prevIdx >= 0) el.children.splice(prevIdx, 1);
+      const refIdx = el.children.indexOf(refNode);
+      if (refIdx < 0) {
+        el.children.push(child);
+      } else {
+        el.children.splice(refIdx, 0, child);
+      }
+      el.childNodes = el.children;
+      child.parentNode = el;
+      return child;
+    },
+    removeChild(child) {
+      const idx = el.children.indexOf(child);
+      if (idx >= 0) {
+        el.children.splice(idx, 1);
+        el.childNodes = el.children;
+        child.parentNode = null;
+      }
+      return child;
+    },
+    addEventListener(type, fn) {
+      if (!listeners.has(type)) listeners.set(type, []);
+      listeners.get(type).push(fn);
+    },
+    removeEventListener(type, fn) {
+      const list = listeners.get(type);
+      if (!list) return;
+      const idx = list.indexOf(fn);
+      if (idx >= 0) list.splice(idx, 1);
+    },
+    dispatchEvent(ev) {
+      const event = {
+        target: el,
+        currentTarget: el,
+        propagationStopped: false,
+        stopPropagation() {
+          this.propagationStopped = true;
+        },
+        ...ev,
+      };
+      let node = el;
+      while (node) {
+        event.currentTarget = node;
+        const list = node._listeners?.get(event.type) || [];
+        for (const fn of list.slice()) {
+          fn(event);
+        }
+        if (event.propagationStopped) break;
+        node = node.parentNode;
+      }
+      return true;
+    },
+    getBoundingClientRect() {
+      let x = parseFloat(style.left) || 0;
+      let y = parseFloat(style.top) || 0;
+      let p = el.parentNode;
+      while (p && p.style) {
+        x += parseFloat(p.style.left) || 0;
+        y += parseFloat(p.style.top) || 0;
+        p = p.parentNode;
+      }
+      return {
+        left: x,
+        top: y,
+        width: parseFloat(style.width) || 0,
+        height: parseFloat(style.height) || 0,
+        right: x + (parseFloat(style.width) || 0),
+        bottom: y + (parseFloat(style.height) || 0),
+      };
+    },
+    _listeners: listeners,
+  };
+  Object.defineProperty(el, "textContent", {
+    get() {
+      return el._textContent;
+    },
+    set(val) {
+      el._textContent = String(val ?? "");
+      if (el._textContent === "") {
+        for (const c of el.children) c.parentNode = null;
+        el.children = [];
+        el.childNodes = el.children;
+      }
+    },
+  });
+  return el;
+}
+
+function createMockDocument() {
+  const byId = new Map();
+  const viewport = createMockElement("div");
+  viewport.setAttribute("id", "basis-viewport");
+  byId.set("basis-viewport", viewport);
+
+  const errBox = createMockElement("div");
+  errBox.setAttribute("id", "basis-build-error");
+  errBox.hidden = true;
+  const errLoc = createMockElement("span");
+  errLoc.setAttribute("id", "basis-build-error-loc");
+  const errMsg = createMockElement("div");
+  errMsg.setAttribute("id", "basis-build-error-msg");
+  const errRaw = createMockElement("pre");
+  errRaw.setAttribute("id", "basis-build-error-raw");
+  byId.set("basis-build-error", errBox);
+  byId.set("basis-build-error-loc", errLoc);
+  byId.set("basis-build-error-msg", errMsg);
+  byId.set("basis-build-error-raw", errRaw);
+
+  return {
+    createElement: (tag) => createMockElement(tag),
+    getElementById: (id) => byId.get(id) ?? null,
+    head: createMockElement("head"),
+    body: createMockElement("body"),
+    viewport,
+    errBox,
+    errLoc,
+    errMsg,
+    errRaw,
+  };
+}
+
+function createMockCanvas() {
+  let font = "400 14px sans-serif";
+  return {
+    getContext(kind) {
+      if (kind !== "2d") return null;
+      return {
+        get font() {
+          return font;
+        },
+        set font(v) {
+          font = String(v);
+        },
+        measureText(str) {
+          const m = font.match(/(\d+(?:\.\d+)?)px/);
+          const size = m ? parseFloat(m[1]) : 14;
+          let width = 0;
+          for (const ch of String(str ?? "")) {
+            const cp = ch.codePointAt(0) ?? 0;
+            width += cp > 0x2e7f ? size : size * 0.56;
+          }
+          return { width };
+        },
+      };
+    },
+  };
+}
+
+function hitTest(rootEl, x, y) {
+  function walk(node) {
+    for (let i = node.children.length - 1; i >= 0; i--) {
+      const child = node.children[i];
+      const hit = walk(child);
+      if (hit) return hit;
+    }
+    if (node === rootEl) return null;
+    if (node.style.pointerEvents === "none") return null;
+    const r = node.getBoundingClientRect();
+    if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
+      return node;
+    }
+    return null;
+  }
+  return walk(rootEl);
+}
+
+function loadBundleWithHost(bundlePath, hostGlobal) {
+  const rafQueue = new Map();
+  let nextRafId = 1;
+  let rafScheduledCount = 0;
+  const sandbox = {
+    Uint8Array,
+    ArrayBuffer,
+    DataView,
+    Map,
+    Set,
+    Math,
+    Number,
+    String,
+    Boolean,
+    Object,
+    Array,
+    Error,
+    TypeError,
+    RangeError,
+    Intl,
+    console,
+    setTimeout,
+    clearTimeout,
+    __BASIS_WEB_HOST__: hostGlobal,
+    requestAnimationFrame(cb) {
+      rafScheduledCount++;
+      const id = nextRafId++;
+      rafQueue.set(id, cb);
+      return id;
+    },
+    cancelAnimationFrame(id) {
+      rafQueue.delete(id);
+    },
+  };
+  sandbox.globalThis = sandbox;
+  const code = fs.readFileSync(bundlePath, "utf8");
+  vm.runInNewContext(code, sandbox, { filename: bundlePath });
+  return {
+    sandbox,
+    bridge: sandbox.__BASIS_UI_BRIDGE__,
+    getRafScheduledCount: () => rafScheduledCount,
+    getPendingRafCount: () => rafQueue.size,
+    drainOneRafFrame() {
+      const batch = Array.from(rafQueue.entries());
+      rafQueue.clear();
+      for (const [, cb] of batch) cb();
+      return batch.length;
+    },
+  };
+}
+
+function parseEnumVariants(src, enumName) {
+  const re = new RegExp(`pub\\(all\\) enum ${enumName} \\{([\\s\\S]*?)\\n\\}`);
+  const match = src.match(re);
+  assert(match, `Could not find enum ${enumName} in pkg.generated.mbti`);
+  const variants = [];
+  for (const line of match[1].split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    const nameMatch = trimmed.match(/^([A-Za-z_][A-Za-z0-9_]*)/);
+    if (nameMatch) variants.push(nameMatch[1]);
+  }
+  return variants;
+}
+
+function encodeSyntheticFrame({ hostGen = 1, frameSeq = 1, baseSeq = 0, flags = 1, records = [] }) {
+  const recTotal = records.reduce((acc, r) => acc + r.byteLength, 0);
+  const totalBytes = 32 + recTotal;
+  const buf = new ArrayBuffer(totalBytes);
+  const u8 = new Uint8Array(buf);
+  const dv = new DataView(buf);
+  dv.setUint32(0, 0x55534142, true);
+  dv.setInt32(4, 1, true);
+  dv.setUint32(8, totalBytes, true);
+  dv.setInt32(12, hostGen, true);
+  dv.setInt32(16, frameSeq, true);
+  dv.setInt32(20, baseSeq, true);
+  dv.setInt32(24, records.length, true);
+  dv.setInt32(28, flags, true);
+  let off = 32;
+  for (const r of records) {
+    u8.set(r, off);
+    off += r.byteLength;
+  }
+  return u8;
+}
+
+function recCreateView(viewId, kind) {
+  const b = new ArrayBuffer(16);
+  const dv = new DataView(b);
+  dv.setUint16(0, 1, true);
+  dv.setUint16(2, 0, true);
+  dv.setInt32(4, 16, true);
+  dv.setInt32(8, viewId, true);
+  dv.setInt32(12, kind, true);
+  return new Uint8Array(b);
+}
+
+function recDestroyView(viewId) {
+  const b = new ArrayBuffer(16);
+  const dv = new DataView(b);
+  dv.setUint16(0, 9, true);
+  dv.setUint16(2, 0, true);
+  dv.setInt32(4, 16, true);
+  dv.setInt32(8, viewId, true);
+  dv.setInt32(12, 0, true);
+  return new Uint8Array(b);
+}
+
+function recSetShapedText(viewId, shapedTextId, text) {
+  const units = text.length;
+  const strBytes = units * 2;
+  const alignedStr = (strBytes + 7) & ~7;
+  const recLen = 32 + alignedStr;
+  const b = new ArrayBuffer(recLen);
+  const dv = new DataView(b);
+  dv.setUint16(0, 7, true);
+  dv.setUint16(2, 0, true);
+  dv.setInt32(4, recLen, true);
+  dv.setInt32(8, viewId, true);
+  dv.setInt32(12, shapedTextId, true);
+  dv.setUint32(16, 0x0f172aff, true);
+  dv.setInt32(20, units, true);
+  dv.setFloat64(24, 14, true);
+  for (let i = 0; i < units; i++) {
+    dv.setUint16(32 + i * 2, text.charCodeAt(i), true);
+  }
+  return new Uint8Array(b);
+}
+
+(async () => {
+  const wire = await import(pathToFileURL(path.join(webUiDir, "wire.js")).href);
+  const { createTextMeasurer } = await import(pathToFileURL(path.join(webUiDir, "text_measurer.js")).href);
+  const { createBasisWebHost } = await import(pathToFileURL(path.join(webUiDir, "host.js")).href);
+  const mainMod = await import(pathToFileURL(path.join(webUiDir, "main.js")).href);
+
+  // 1. Structural population check against src/ui_wire/pkg.generated.mbti (zero unknown).
+  const mbtiSrc = fs.readFileSync(wireMbtiPath, "utf8");
+  const viewKinds = parseEnumVariants(mbtiSrc, "ViewKind");
+  const downlinkOps = parseEnumVariants(mbtiSrc, "DownlinkOp");
+  assert.equal(viewKinds.length, 14, "expected 14 ViewKind variants in pkg.generated.mbti");
+  assert.equal(downlinkOps.length, 17, "expected 17 DownlinkOp variants in pkg.generated.mbti");
+  for (const vk of viewKinds) {
+    assert(vk in wire.ViewKind, `wire.ViewKind missing ${vk}`);
+    assert.equal(wire.VIEW_KIND_NAMES[wire.ViewKind[vk]], vk, `VIEW_KIND_NAMES mismatch for ${vk}`);
+  }
+  for (const op of downlinkOps) {
+    assert(op in wire.DownlinkOp, `wire.DownlinkOp missing ${op}`);
+  }
+
+  // Verify hard newline splitting preserves trailing empty line ("A\nB\n" -> 3 lines).
+  const tm = createTextMeasurer({ createCanvas: createMockCanvas });
+  const idNl = tm.shape("A\nB\n", 14, 0, 0, 400, 0, 0, 0);
+  assert.equal(tm.lineCount(), 3, "trailing empty line must count as line 3");
+  assert.equal(tm.get(idNl).lines.length, 3);
+  tm.retire(idNl);
+  assert.equal(tm.liveCount(), 0);
+
+  // 2. Negative wire & frame rejection tests.
+  const badOpRec = new Uint8Array(16);
+  new DataView(badOpRec.buffer).setUint16(0, 99, true);
+  new DataView(badOpRec.buffer).setInt32(4, 16, true);
+  assert.equal(wire.validateAndDecodeFrame(encodeSyntheticFrame({ records: [badOpRec] })).ok, false);
+  assert.equal(wire.validateAndDecodeFrame(encodeSyntheticFrame({ records: [recCreateView(1, 99)] })).ok, false);
+  assert.equal(
+    wire.validateAndDecodeFrame(encodeSyntheticFrame({ records: [recDestroyView(1), recCreateView(2, 1)] })).ok,
+    false,
+    "out-of-order phase frame must be rejected"
+  );
+
+  // 3. Run all 7 built-in roots (0..6) through REAL host.js + wire.js + text_measurer.js.
+  let sawCanvasPlaceholder = false;
+  for (let rk = 0; rk <= 6; rk++) {
+    const doc = createMockDocument();
+    const env = loadBundleWithHost(builtinBundlePath, null);
+    const host = createBasisWebHost({
+      container: doc.viewport,
+      doc,
+      win: env.sandbox,
+      createCanvas: createMockCanvas,
+    });
+    assert.equal(env.bridge.selectRoot(rk), 1, `selectRoot(${rk})`);
+    const inst = host.mount(env.bridge, { hostGen: 1, width: 390, height: 844, scale: 2, darkMode: false });
+    assert(inst > 0, `host.mount built-in root ${rk}`);
+    const st1 = host.getStats();
+    assert.equal(st1.rejectedFrames, 0, `root ${rk} must not reject any frame`);
+    assert(st1.acceptedFrames >= 1, `root ${rk} must accept initial frame`);
+    assert(st1.viewCount > 0, `root ${rk} must materialize DOM views`);
+
+    for (const v of host.getViews()) {
+      assert.equal(v.el.style.position, "absolute", "every view must use absolute positioning");
+      assert.equal(v.el.style.boxSizing, "border-box", "every view must use border-box");
+      assert.notEqual(v.el.style.display, "flex", "must not use CSS Flexbox on business nodes");
+      assert.notEqual(v.el.style.display, "grid", "must not use CSS Grid on business nodes");
+      if (v.kind === wire.ViewKind.CanvasView) {
+        sawCanvasPlaceholder = true;
+        assert.equal(v.el.getAttribute("data-canvas-placeholder"), "true");
+      }
+    }
+
+    assert.equal(host.reconnect({ hostGen: 2, width: 390, height: 844, scale: 2, darkMode: true, fontScale: 1.15 }), 1);
+    assert.equal(host.getStats().hostGen, 2);
+    assert.equal(host.getStats().rejectedFrames, 0);
+
+    const disp = host.dispose();
+    assert.equal(disp.ok, true, `root ${rk} dispose ok`);
+    assert.equal(disp.clean, 1, `root ${rk} bridge dispose clean=1`);
+    assert.equal(disp.liveTexts, 0, `root ${rk} liveTexts=0`);
+    assert.equal(disp.liveViews, 0, `root ${rk} liveViews=0`);
+    assert.equal(disp.retireViolations, 0, `root ${rk} retireViolations=0`);
+  }
+  assert(sawCanvasPlaceholder, "expected at least one built-in root to materialize CanvasView placeholder");
+
+  // 4. Deep assertions on showcase_card_root: inset border, hit-through, pointer local coords, Button Press,
+  //    Details toggle, ReorderChildren minimal move, reconnect dark mode, and dispose=1.
+  {
+    const doc = createMockDocument();
+    const env = loadBundleWithHost(builtinBundlePath, null);
+    const host = createBasisWebHost({
+      container: doc.viewport,
+      doc,
+      win: env.sandbox,
+      createCanvas: createMockCanvas,
+    });
+    assert.equal(env.bridge.selectRoot(0), 1);
+    host.mount(env.bridge, { hostGen: 1, width: 390, height: 844, scale: 2, darkMode: false });
+
+    const profileCard = host.findByLabel("Profile Card");
+    assert(profileCard, "Profile Card must exist");
+    assert(String(profileCard.el.style.boxShadow).startsWith("inset 0 0 0 1px"), "1px border must use inset boxShadow");
+    assert.equal(profileCard.el.style.border, "none", "CSS border must stay none to avoid child origin shift");
+
+    const badgeStack = host.findByLabel("Badge Stack");
+    const actionBar = host.findByLabel("Action Bar");
+    const incBtn = host.findByLabel("Increment");
+    const detailsBtn = host.findByLabel("Toggle Details");
+    const counterTitle = host.findByLabel("Counter Title");
+    const statusSubtitle = host.findByLabel("Status Subtitle");
+    assert(badgeStack && actionBar && incBtn && detailsBtn && counterTitle && statusSubtitle);
+    assert.equal(badgeStack.el.style.pointerEvents, "none", "non-interactive Stack must pass through");
+    assert.equal(actionBar.el.style.pointerEvents, "none", "non-interactive Row must pass through");
+    assert.equal(incBtn.el.style.pointerEvents, "auto", "Button must accept pointer events");
+    assert.equal(incBtn.el.textContent, "Increment", "SetShapedText must populate Button text (N-02)");
+    assert.equal(counterTitle.el.textContent, "Count: 0");
+
+    // Negative hit-through: insert a non-interactive full-coverage sibling overlay on top of Increment button.
+    const overlay = doc.createElement("div");
+    overlay.style.position = "absolute";
+    overlay.style.left = "0px";
+    overlay.style.top = "0px";
+    overlay.style.width = "390px";
+    overlay.style.height = "844px";
+    overlay.style.pointerEvents = "none";
+    doc.viewport.appendChild(overlay);
+    const incRect = incBtn.el.getBoundingClientRect();
+    const hitEl = hitTest(doc.viewport, incRect.left + 8, incRect.top + 8);
+    assert.equal(hitEl, incBtn.el, "non-interactive overlay must not swallow Button hit-test");
+    doc.viewport.removeChild(overlay);
+
+    // Send PointerDown + PointerUp with local coordinates + click Press -> rAF flush -> Count: 1!
+    incBtn.el.dispatchEvent({ type: "pointerdown", clientX: incRect.left + 12, clientY: incRect.top + 6 });
+    incBtn.el.dispatchEvent({ type: "pointerup", clientX: incRect.left + 12, clientY: incRect.top + 6 });
+    incBtn.el.dispatchEvent({ type: "click" });
+    assert.equal(env.getPendingRafCount(), 1, "multiple interactions in one tick coalesce to 1 rAF");
+    env.drainOneRafFrame();
+    assert.equal(counterTitle.el.textContent, "Count: 1", "Button Press must update reactive DOM text");
+
+    // Toggle Details -> mounts conditional Details Panel.
+    detailsBtn.el.dispatchEvent({ type: "click" });
+    env.drainOneRafFrame();
+    assert(host.findByLabel("Details Panel"), "Details Panel should mount after Toggle Details");
+
+    // Negative frame rejection checks on live host.
+    assert.equal(host.submit(encodeSyntheticFrame({ hostGen: 1, frameSeq: 99, baseSeq: 1, flags: 0, records: [recCreateView(999, 99)] })), 0);
+    assert.equal(host.submit(encodeSyntheticFrame({ hostGen: 1, frameSeq: 99, baseSeq: 1, flags: 0, records: [badOpRec] })), 0);
+    host.setRejectNext(true);
+    assert.equal(host.submit(encodeSyntheticFrame({ hostGen: 1, frameSeq: 99, baseSeq: host.getStats().lastSeq, flags: 0, records: [] })), 0);
+
+    // Verify ReorderChildren performs minimal in-place DOM move without calling removeChild on unchanged nodes.
+    const parentEl = actionBar.el;
+    let removeCalls = 0;
+    const origRemove = parentEl.removeChild;
+    parentEl.removeChild = (c) => {
+      removeCalls++;
+      return origRemove.call(parentEl, c);
+    };
+    const origChildren = actionBar.children.slice();
+    const swapped = [origChildren[0], origChildren[2], origChildren[1]];
+    const reorderRecBuf = new ArrayBuffer(16 + 16);
+    const rdv = new DataView(reorderRecBuf);
+    rdv.setUint16(0, 4, true);
+    rdv.setUint16(2, 0, true);
+    rdv.setInt32(4, 32, true);
+    rdv.setInt32(8, actionBar.viewId, true);
+    rdv.setInt32(12, 3, true);
+    rdv.setInt32(16, swapped[0], true);
+    rdv.setInt32(20, swapped[1], true);
+    rdv.setInt32(24, swapped[2], true);
+    assert.equal(
+      host.submit(
+        encodeSyntheticFrame({
+          hostGen: 1,
+          frameSeq: host.getStats().lastSeq + 1,
+          baseSeq: host.getStats().lastSeq,
+          flags: 0,
+          records: [new Uint8Array(reorderRecBuf)],
+        })
+      ),
+      1
+    );
+    assert.equal(removeCalls, 0, "ReorderChildren must move nodes in place without removeChild detaching");
+    parentEl.removeChild = origRemove;
+
+    // Reconnect in dark mode.
+    assert.equal(host.reconnect({ hostGen: 2, width: 390, height: 844, scale: 2, darkMode: true }), 1);
+    const darkSubtitle = host.findByLabel("Status Subtitle");
+    assert(darkSubtitle && darkSubtitle.el.textContent.includes("Theme: Dark"), "reconnect darkMode must re-materialize");
+
+    const disp = host.dispose();
+    assert.equal(disp.ok, true);
+    assert.equal(disp.liveTexts, 0);
+    assert.equal(disp.liveViews, 0);
+    assert.equal(disp.retireViolations, 0);
+  }
+
+  // 5. ShapedTextId A -> B -> A acquire-before-retire & Phase B rejection safety test.
+  {
+    const doc = createMockDocument();
+    const host = createBasisWebHost({ container: doc.viewport, doc, win: {}, createCanvas: createMockCanvas });
+    const idA = host.measurer.shape("Alpha", 14, 0, 0, 400, 0, 0, 0);
+    const idB = host.measurer.shape("Beta", 14, 0, 0, 400, 0, 0, 0);
+    assert.equal(host.submit(encodeSyntheticFrame({
+      hostGen: 1, frameSeq: 1, baseSeq: 0, flags: 1,
+      records: [recCreateView(1, wire.ViewKind.Text), recSetShapedText(1, idA, "Alpha")],
+    })), 1);
+    // Reject next frame referencing idB -> idB candidateHeld cancelled, idA still alive.
+    host.setRejectNext(true);
+    assert.equal(host.submit(encodeSyntheticFrame({
+      hostGen: 1, frameSeq: 2, baseSeq: 1, flags: 0,
+      records: [recSetShapedText(1, idB, "Beta")],
+    })), 0);
+    assert(host.measurer.get(idA), "idA must remain alive after rejected frame");
+    // Same-frame A -> B -> A must keep A alive without premature release.
+    assert.equal(host.submit(encodeSyntheticFrame({
+      hostGen: 1, frameSeq: 2, baseSeq: 1, flags: 0,
+      records: [recSetShapedText(1, idB, "Beta"), recSetShapedText(1, idA, "Alpha")],
+    })), 1);
+    assert(host.measurer.get(idA), "idA must survive same-frame A->B->A");
+    host.measurer.retire(idA);
+    host.measurer.retire(idB);
+    assert(host.measurer.get(idA), "idA viewHeld keeps it alive after layout retire");
+    assert.equal(host.measurer.get(idB), null, "idB must be freed once layoutHeld and viewHeld are 0");
+    assert.equal(host.dispose().ok, true);
+    assert.equal(host.measurer.liveCount(), 0);
+    assert.equal(host.measurer.getStats().retireViolations, 0);
+  }
+
+  // 6. Mode 2 (--custom) single-file template root through real host.js.
+  {
+    const doc = createMockDocument();
+    const env = loadBundleWithHost(customBundlePath, null);
+    const host = createBasisWebHost({ container: doc.viewport, doc, win: env.sandbox, createCanvas: createMockCanvas });
+    assert.equal(env.bridge.selectRoot(0), 1);
+    host.mount(env.bridge, { hostGen: 1, width: 390, height: 844, scale: 2, darkMode: false });
+    const summary = host.findByLabel("Order Summary");
+    const addBtn = host.findByLabel("Add Order");
+    assert(summary && addBtn);
+    assert.equal(summary.el.textContent, "Orders: 0");
+    addBtn.el.dispatchEvent({ type: "click" });
+    env.drainOneRafFrame();
+    assert.equal(summary.el.textContent, "Orders: 1");
+    assert.equal(host.dispose().ok, true);
+  }
+
+  // 7. Mode 3 (chmod -R a-w --external-mod) root through real host.js + 3x rAF wake coalescing.
+  {
+    const doc = createMockDocument();
+    const env = loadBundleWithHost(extBundlePath, null);
+    const host = createBasisWebHost({ container: doc.viewport, doc, win: env.sandbox, createCanvas: createMockCanvas });
+    host.mount(env.bridge, { hostGen: 1, width: 390, height: 844, scale: 2, darkMode: false });
+    const summary = host.findByLabel("External Summary");
+    const wakeBtn = host.findByLabel("Triple Wake");
+    assert(summary && wakeBtn);
+    assert.equal(summary.el.textContent, "Field Notes | taps=0 | wakes=0");
+    const rafBefore = env.getRafScheduledCount();
+    wakeBtn.el.dispatchEvent({ type: "click" });
+    assert.equal(env.getRafScheduledCount() - rafBefore, 1, "click schedules 1 rAF");
+    env.drainOneRafFrame();
+    assert.equal(summary.el.textContent, "Field Notes | taps=1 | wakes=3");
+    assert(env.getPendingRafCount() <= 1, "3x request_frame() inside on_press must coalesce to <=1 pending rAF");
+    if (env.getPendingRafCount() === 1) env.drainOneRafFrame();
+    assert.equal(host.dispose().ok, true);
+  }
+
+  // 8. main.js SSE live-reload error overlay + reload recovery + bootWebPreview integration.
+  {
+    const doc = createMockDocument();
+    const sseListeners = new Map();
+    let reloaded = false;
+    class MockEventSource {
+      constructor(url) {
+        assert.equal(url, "/__events");
+      }
+      addEventListener(name, fn) {
+        sseListeners.set(name, fn);
+      }
+    }
+    const env = loadBundleWithHost(builtinBundlePath, null);
+    env.sandbox.EventSource = MockEventSource;
+    env.sandbox.document = doc;
+    env.sandbox.location = { reload: () => { reloaded = true; } };
+    env.sandbox.devicePixelRatio = 2;
+    assert.equal(env.bridge.selectRoot(0), 1);
+
+    const booted = await mainMod.bootWebPreview(env.sandbox);
+    assert(booted.host && booted.host.getStats().viewCount > 0, "bootWebPreview must mount initial root");
+    sseListeners.get("build_error")({
+      data: JSON.stringify({ file: "pages.mbt", line: 3, column: 2, message: "syntax error", raw: "let x = (" }),
+    });
+    assert.equal(doc.errBox.hidden, false, "build_error must show overlay");
+    assert.equal(doc.errLoc.textContent, "pages.mbt:3:2");
+    assert.equal(doc.errMsg.textContent, "syntax error");
+    sseListeners.get("reload")({});
+    assert.equal(doc.errBox.hidden, true, "reload must hide overlay");
+    assert.equal(reloaded, true, "reload must call location.reload()");
+    assert.equal(booted.host.dispose().ok, true);
+  }
+
+  console.log("    [PASS] Structural 14 ViewKind/17 DownlinkOp check, all 7 built-in + --custom + ro --external-mod DOM host, hit-through, A->B->A, rAF coalescing & main.js overlay verified.");
+})();
+JS
+
+m01_passed=$((m01_passed + 1))
 
 m01_remaining=$((7 - m01_passed))
 echo "==> [web_ui] Summary: passed=$m01_passed failed=$m01_failed unknown=$m01_unknown m01_checks_passed=${m01_passed}/7 m01_checks_remaining=${m01_remaining}"
