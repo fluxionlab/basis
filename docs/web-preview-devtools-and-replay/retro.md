@@ -335,3 +335,46 @@
 - **本轮用量**：无
 - **活动墙钟**：约 7 分钟
 - **下一步**：交由 `c=6` 独立验收者复验 `M-03.S1`。
+
+### c=6（核对 M-03.S1 升级工作者产物与派发 c=6 验收者前） | 主 agent
+- **使用的模型与强度**：Gemini Neon (High) / High
+- **结论**：核对升级后的 `M-03.S1` 工作者（`Gemini Neon (High)`，约 8 分钟）已留下干净检查点提交（`50edb68`、`015e0eb`，已推送 `origin/web-preview-devtools-and-replay`）、先红后绿证据与完整「工作者提案」（重新提审 `M-03` 为 `待审`，实测 `scripts/test-web-ui.sh` 25/25 与真实 Chrome CDP `TEST4D` 全通）。按模型放置表新起独立验收者（`Gemini Neon (High)`）执行 `c=6` 独立复验（含干净克隆真实 Chrome CDP `TEST0..TEST5` 与全量 7/7 `bash scripts/ci.sh`）。
+- **对上一轮预期的逐条核对**：无（交验收者独立核验）。
+- **本轮写下的预期与预计投入**：沿用 `c=5` 验收者写下的 `c=6` 预期。
+- **偏离某项做法时目的怎样仍被满足**：无偏离。
+- **证据位置**：`docs/web-preview-devtools-and-replay/web-preview-devtools-and-replay-acceptance.md`、提交 `50edb68` / `015e0eb`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 分钟（`03:10`）
+- **下一步**：等待 `c=6` 独立验收者完成干净克隆全量复验并给出结论。
+
+
+### c=6（M-03 续修独立验收） | 验收者
+- **使用的模型与强度**：Gemini Neon (High) / High
+- **结论**：**`接受`**。在最后代码提交 `50edb68` 的干净克隆上独立复验，`DEF-M03-04` 已彻底闭合，0 项未闭合阻塞或非阻塞实现缺陷：`bash scripts/test-web-ui.sh` 25/25（32s，`m03_inspector_gates_remaining=0, failed=0, unknown=0`）、`python3 scripts/check-ui-facade.py`（正向 + `--self-test-mutations` 17/17 负向拒检）、`tools/basis_tool` `--deny-warn`、`node --check` 7/7、全部 R8 红线及 4 `.deps/*` 洁净度均通过；真实 Headless Chrome CDP 对抗探针（`TEST0_IDLE`、`TEST1_INSPECT`、`TEST23_AUDIT_OPACITY_TAB`、`TEST4AB_SCROLL_ISOLATION`、`TEST5_HMR_DISPOSE`、`TEST4D_NOOP_FLUSH`）全通且 0 运行期异常；干净克隆完整串行 7/7 `bash scripts/ci.sh`（`1136s` / `18m56s`，`native 214/214`, `js 211/211`, `wasm-gc 211/211`, `ui_native` + ASan/UBSan + Android JNI + iOS Simulator `BasisUIHostTests` + 外部多包独立 `.app` 冒烟 + 失败传播）零警告通过。已将 `M-03` 标为 `已完成`（`milestones: 3/4`），退休最后一项风险 `R-05`（`risks: 5/5`），记录 `m03_blocking_defects_remaining=0` 并将 `current-milestone` 切换至 `M-04`、换量为 `m04_ci_platforms_remaining(down): 4`（理由：`M-03` 全部功能与本机 7/7 `ci.sh` 归零关闭，切入最终合入里程碑 `M-04` 的 4 项门禁：`ubuntu-latest`、`macos-latest`、`ubuntu-24.04` API 35 及 `origin/main` 合入与干净克隆终验），`cycle` 推进至 `6/6`，`next-step` 置为 `M-04.S1`。注：`cycle` 已达立项初估 `C=6`，但因全部功能里程碑（`M-01..M-03`）与风险（`R-01..R-05`）均已关闭且仅剩明确的 `M-04.S1` PR 合入终验 1 步，按共享规范无需停止或复评，直接推进至 `M-04.S1`。
+- **缺陷检索行**：
+  - `缺陷 | R4 / R6（未订阅环境静态根在 ops.is_empty() flush 后的实时同步） | 上游契约不符·platforms/web_ui | host.js 仅在 submit() 内通知 onFrameCommitted，忽略 core.mbt:2641 ops.is_empty() 跳过 submit() 契约 | DEF-M03-04（已关闭） | 50edb68 / docs/web-preview-devtools-and-replay/evidence/cycle-6/accept-c6.txt`
+- **对上一轮预期的逐条核对**：
+  1. 「工作者闭合 `DEF-M03-04`（含 `host.js` 全部 `bridge.flush()` 出口覆盖 `ops.is_empty()` 且不重复通知，及 `scripts/test-web-ui.sh` 先红后绿回归），留有检查点提交与『工作者提案』并将 `M-03` 标为 `待审`；验收者在干净克隆上复跑 `bash scripts/test-web-ui.sh` 25/25 全通且 `m03_blocking_defects_remaining=0`」：**命中**（代码提交 `50edb68`、文档提交 `015e0eb`，`evidence/cycle-6/{red-before-fix,green-after-fix}.txt` 核实先红 4/4 失败 -> 后绿 5/5 全通；干净克隆 `bash scripts/test-web-ui.sh` 25/25 全通，`m03_blocking_defects_remaining=0`，证据见 `evidence/cycle-6/accept-c6.txt`）。
+  2. 「验收者在干净克隆上复验 `check-ui-facade.py --self-test-mutations`、全部 R8 红线、真实 Headless Chrome CDP（`TEST0..TEST5` 含 `TEST4D` Light<->Dark `ops.is_empty()` 双向实时同步全通）与全量 7/7 `bash scripts/ci.sh` 全部通过，将 `M-03` 标为 `已完成` 并退休 `R-05`」：**命中**（`check-ui-facade.py` 正向 + 17/17 负向、R8 红线、Chrome CDP `TEST0..TEST5` 含 `TEST4D` 双向 `ops.is_empty()` 全部通过，且干净克隆全量 7/7 `bash scripts/ci.sh` `18m56s` 零警告通过；`M-03` 已标为 `已完成`、`R-05` 已退休；证据见 `evidence/cycle-6/accept-c6.txt`）。
+  3. 「预计投入：1 次工作者会话（约 `4–8` 分钟活动墙钟）+ 1 次验收者会话（`Gemini Neon (High)`，约 `24–30` 分钟活动墙钟［含干净克隆全量 7/7 `ci.sh` ~19.5 分钟］）」：**命中**（工作者 1 次约 `7–8` 分钟，验收者 1 次约 `28` 分钟［含干净克隆 `ci.sh` `18m56s`］，全部主要预期命中）。
+  - 工作者运行记录说明核对：工作者仅改 `platforms/web_ui/host.js` 与 `scripts/test-web-ui.sh`，按上圈验收记录约定将唯一一次全量 7/7 `bash scripts/ci.sh` 留由本圈验收者干净克隆执行，目的完全满足。
+- **本轮写下的预期与预计投入**：
+  1. 工作者完成 `M-04.S1`：同步最新 `origin/main`、创建正式 PR、等待 GitHub Actions `ubuntu-latest`、`macos-latest`、`ubuntu-24.04` 三平台 CI 全绿并 `--merge` 合入 `origin/main`（保留远端分支），留存证据与「工作者提案」并将 `M-04` 标为 `待审`。
+  2. `c=7` 验收者在 `origin/main` 的干净克隆上核验 `git merge-base`、三平台 CI 状态、R8 红线、`bash scripts/test-web-ui.sh`（25/25）、真实 Chrome CDP 抽检及全量 7/7 `bash scripts/ci.sh` 全通，将 `M-04` 标为 `已完成`、任务状态置为 `已完成`。
+  3. 预计投入：1 次工作者会话（含三平台 CI 守候，预计 `60–115` 分钟活动墙钟［主要受 `macos-latest` 约 `89` 分钟制约］）+ 1 次验收者会话（`Gemini Neon (High)`，约 `22–28` 分钟活动墙钟［含 `origin/main` 干净克隆全量 `ci.sh` ~19 分钟］）。
+- **偏离某项做法时目的怎样仍被满足**：无偏离。
+- **证据位置**：`docs/web-preview-devtools-and-replay/evidence/cycle-6/accept-c6.txt`、`docs/web-preview-devtools-and-replay/web-preview-devtools-and-replay-acceptance.md`、`docs/web-preview-devtools-and-replay/web-preview-devtools-and-replay.md`。
+- **本轮用量**：无（执行环境不向会话内暴露实时 token/费用计数）
+- **活动墙钟**：约 28 分钟（含干净克隆全量 7/7 `ci.sh` `18m56s`）
+- **下一步**：主 agent 按状态头派发新工作者执行 `M-04.S1`（同步 `origin/main`、建正式 PR、守候三平台 CI 全绿并 `--merge` 合入 `main`）。
+
+### c=7（处理 c=6 验收结论与派发 M-04.S1 工作者前） | 主 agent
+- **使用的模型与强度**：Gemini Neon (High) / High
+- **结论**：收到 `c=6` 独立验收者结论 `接受`（`DEF-M03-04` 已闭合，`M-03` 标为 `已完成`，`R-05` 退休，`milestones: 3/4`，`risks: 5/5`，`cycle: 6/6`，`progress: m04_ci_platforms_remaining(down): 5, 0 || 4, 0 || 2, 0 || 3, 0 || 3, 1, 0 || 4`，干净克隆 `test-web-ui.sh` 25/25、真实 Chrome CDP `TEST0..TEST5`+`TEST4D` 与全量 7/7 `ci.sh`［`18m56s`］全绿）。核对状态头与验收记录「下一步要达成的结果」均指向 `M-04.S1`，完全一致。沿用 `c=6` 升级后的强模型工作者放置（`Gemini Neon (High)`）新起工作者执行 `M-04.S1`（同步 `origin/main`、创建正式 PR、等待三平台 CI 全绿并 `--merge` 合入 `origin/main` 且保留远端分支）。
+- **对上一轮预期的逐条核对**：无（由 `c=6` 验收者已完成核对）。
+- **本轮写下的预期与预计投入**：沿用 `c=6` 验收者写下的 `c=7` 预期。
+- **偏离某项做法时目的怎样仍被满足**：无偏离（`cycle` 到达初始估算 `6/6` 按共享规范不自动触发停止或复评，当前 3/4 里程碑与 5/5 风险均已闭合，仅余最终合入里程碑 `M-04`）。
+- **证据位置**：`docs/web-preview-devtools-and-replay/web-preview-devtools-and-replay-acceptance.md`、`docs/web-preview-devtools-and-replay/evidence/cycle-6/accept-c6.txt`。
+- **本轮用量**：无
+- **活动墙钟**：< 1 分钟（`03:41`）
+- **下一步**：等待 `M-04.S1` 工作者完成三平台 CI 守候、`--merge` 合入 `origin/main` 与「工作者提案」。
